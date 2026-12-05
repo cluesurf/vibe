@@ -1,6 +1,7 @@
 {
   "mode": "full",
-  "elapsed_ms": 151.532,
+  "elapsed_ms": 173.549,
+  "boundary_protocol": "Apples-to-apples Dirichlet open balls at matched radius R_m plus full-patch boundary-free infinite-lattice return walks and exact volumetric boundary-to-volume ratios (zero curvature-branched observables)",
   "universes": [
     {
       "id": "e2_hex63",
@@ -24,18 +25,32 @@
         "is_fourth_order_isotropic": true
       },
       "spectral_and_sink": {
-        "ball_spectral_radius_norm": 0.992036507564,
-        "effective_spectral_gap": 0.000000000000,
-        "return_walk_2r": 9.670436625966e-3,
-        "return_walk_rho_est": 0.847328171495,
+        "matched_ball_radius": 3,
+        "matched_ball_num_cells": 37,
+        "matched_ball_dirichlet_rho_norm": 0.891530487048,
+        "matched_ball_dirichlet_gap_upper_bound": 0.108469512952,
+        "matched_return_walk_prob": 4.372427983539e-2,
+        "matched_return_walk_rho_est": 0.593545173109,
+        "matched_boundary_to_volume_ratio": 0.486486486486,
+        "matched_unitary_core_return": 0.152952612488,
+        "matched_unitary_trapped_norm": 0.632303675345,
+        "full_ball_dirichlet_rho_norm": 0.992036507564,
+        "full_ball_dirichlet_gap_upper_bound": 0.007963492436,
+        "full_return_walk_prob": 9.670436625966e-3,
+        "full_return_walk_rho_est": 0.847328171495,
+        "open_ball_markov_return_prob": 0.318974791264,
+        "single_walker_qec_margin": 0.471172592301,
+        "single_walker_qec_fidelity": 0.792339347661,
         "shell_growth_ratio_last": 1.076923076923,
-        "walk_backflow_eta": 1.000000000000,
-        "qec_margin_open_final": 0.019083966587,
-        "qec_fidelity_open_final": 0.500000003039,
-        "qec_bath_entropy_open_final": 0.692418608042,
-        "qec_margin_closed_final": 0.019083966587,
-        "qec_fidelity_closed_final": 0.500000003039,
-        "sustains_open_sink_cooling": false
+        "full_boundary_to_volume_ratio": 0.133122028526,
+        "boundary_ratio_r10": 0.181268882175,
+        "boundary_ratio_r50": 0.039210560711,
+        "bulk_trapped_eta_r50": 0.960789439289,
+        "bulk_qec_margin_r50": 0.242808682762,
+        "bulk_qec_fidelity_r50": 0.500256293819,
+        "bulk_qec_bath_entropy_r50": 0.570098574311,
+        "constant_density_bulk_cooling_sustained": false,
+        "single_walker_polya_regime": "recurrent_2d_flat_log"
       },
       "channel_mixing": {
         "bare_line_parity_max_drift": 0,
@@ -44,9 +59,9 @@
         "holonomy_delta_v1": 0,
         "holonomy_z_l_commutator_errors": 0,
         "holonomy_line_parity_max_drift": 1,
-        "grover_unitarity_max_err": 8.215650382226e-15,
-        "grover_line_parity_broken": true,
-        "grover_channel_mixing_entropy": 2.447041842878
+        "dft24_unitarity_max_err": 8.215650382226e-15,
+        "dft24_line_parity_broken": true,
+        "dft24_channel_mixing_entropy": 2.447041842878
       }
     },
     {
@@ -71,18 +86,32 @@
         "is_fourth_order_isotropic": true
       },
       "spectral_and_sink": {
-        "ball_spectral_radius_norm": 0.734810242930,
-        "effective_spectral_gap": 0.265189757070,
-        "return_walk_2r": 7.407050182899e-3,
-        "return_walk_rho_est": 0.612300379631,
+        "matched_ball_radius": 3,
+        "matched_ball_num_cells": 121,
+        "matched_ball_dirichlet_rho_norm": 0.643408026668,
+        "matched_ball_dirichlet_gap_upper_bound": 0.356591973332,
+        "matched_return_walk_prob": 2.726337448560e-2,
+        "matched_return_walk_rho_est": 0.548609429729,
+        "matched_boundary_to_volume_ratio": 0.743801652893,
+        "matched_unitary_core_return": 0.076973933277,
+        "matched_unitary_trapped_norm": 0.203024780883,
+        "full_ball_dirichlet_rho_norm": 0.734810242930,
+        "full_ball_dirichlet_gap_upper_bound": 0.265189757070,
+        "full_return_walk_prob": 7.407050182899e-3,
+        "full_return_walk_rho_est": 0.612300379631,
+        "open_ball_markov_return_prob": 0.215862251522,
+        "single_walker_qec_margin": 0.474772073204,
+        "single_walker_qec_fidelity": 0.807967209526,
         "shell_growth_ratio_last": 3.732142857143,
-        "walk_backflow_eta": 0.224998550070,
-        "qec_margin_open_final": 0.474489841210,
-        "qec_fidelity_open_final": 0.806739082642,
-        "qec_bath_entropy_open_final": 0.118770543634,
-        "qec_margin_closed_final": 0.019083966587,
-        "qec_fidelity_closed_final": 0.500000003039,
-        "sustains_open_sink_cooling": true
+        "full_boundary_to_volume_ratio": 0.732904734074,
+        "boundary_ratio_r10": 0.732051988096,
+        "boundary_ratio_r50": 0.732050807569,
+        "bulk_trapped_eta_r50": 0.267949192431,
+        "bulk_qec_margin_r50": 0.473073720024,
+        "bulk_qec_fidelity_r50": 0.800582615386,
+        "bulk_qec_bath_entropy_r50": 0.123889615199,
+        "constant_density_bulk_cooling_sustained": true,
+        "single_walker_polya_regime": "hyperbolic_exponential_transient"
       },
       "channel_mixing": {
         "bare_line_parity_max_drift": 0,
@@ -91,9 +120,9 @@
         "holonomy_delta_v1": 0,
         "holonomy_z_l_commutator_errors": 0,
         "holonomy_line_parity_max_drift": 1,
-        "grover_unitarity_max_err": 1.332267629550e-14,
-        "grover_line_parity_broken": true,
-        "grover_channel_mixing_entropy": 2.450383647998
+        "dft24_unitarity_max_err": 1.332267629550e-14,
+        "dft24_line_parity_broken": true,
+        "dft24_channel_mixing_entropy": 2.450383647998
       }
     },
     {
@@ -118,18 +147,32 @@
         "is_fourth_order_isotropic": false
       },
       "spectral_and_sink": {
-        "ball_spectral_radius_norm": 0.948501874842,
-        "effective_spectral_gap": 0.000000000000,
-        "return_walk_2r": 5.269436774144e-3,
-        "return_walk_rho_est": 0.645872831606,
+        "matched_ball_radius": 3,
+        "matched_ball_num_cells": 147,
+        "matched_ball_dirichlet_rho_norm": 0.848430435100,
+        "matched_ball_dirichlet_gap_upper_bound": 0.151569564900,
+        "matched_return_walk_prob": 1.414609053498e-2,
+        "matched_return_walk_rho_est": 0.491782124612,
+        "matched_boundary_to_volume_ratio": 0.625850340136,
+        "matched_unitary_core_return": 0.033739210536,
+        "matched_unitary_trapped_norm": 0.208989276028,
+        "full_ball_dirichlet_rho_norm": 0.948501874842,
+        "full_ball_dirichlet_gap_upper_bound": 0.051498125158,
+        "full_return_walk_prob": 5.269436774144e-3,
+        "full_return_walk_rho_est": 0.645872831606,
+        "open_ball_markov_return_prob": 0.126655021237,
+        "single_walker_qec_margin": 0.477231619469,
+        "single_walker_qec_fidelity": 0.818677535520,
         "shell_growth_ratio_last": 1.436507936508,
-        "walk_backflow_eta": 1.000000000000,
-        "qec_margin_open_final": 0.019083966587,
-        "qec_fidelity_open_final": 0.500000003039,
-        "qec_bath_entropy_open_final": 0.692418608042,
-        "qec_margin_closed_final": 0.019083966587,
-        "qec_fidelity_closed_final": 0.500000003039,
-        "sustains_open_sink_cooling": false
+        "full_boundary_to_volume_ratio": 0.392199349946,
+        "boundary_ratio_r10": 0.258847842935,
+        "boundary_ratio_r50": 0.058232075854,
+        "bulk_trapped_eta_r50": 0.941767924146,
+        "bulk_qec_margin_r50": 0.291521025053,
+        "bulk_qec_fidelity_r50": 0.501856811145,
+        "bulk_qec_bath_entropy_r50": 0.511934440834,
+        "constant_density_bulk_cooling_sustained": false,
+        "single_walker_polya_regime": "polya_transient_flat_polynomial"
       },
       "channel_mixing": {
         "bare_line_parity_max_drift": 0,
@@ -138,9 +181,9 @@
         "holonomy_delta_v1": 0,
         "holonomy_z_l_commutator_errors": 0,
         "holonomy_line_parity_max_drift": 1,
-        "grover_unitarity_max_err": 7.327471962526e-15,
-        "grover_line_parity_broken": true,
-        "grover_channel_mixing_entropy": 2.479941988660
+        "dft24_unitarity_max_err": 7.327471962526e-15,
+        "dft24_line_parity_broken": true,
+        "dft24_channel_mixing_entropy": 2.479941988660
       }
     },
     {
@@ -165,18 +208,32 @@
         "is_fourth_order_isotropic": false
       },
       "spectral_and_sink": {
-        "ball_spectral_radius_norm": 0.614468978201,
-        "effective_spectral_gap": 0.385531021799,
-        "return_walk_2r": 5.248069763184e-3,
-        "return_walk_rho_est": 0.518799979130,
+        "matched_ball_radius": 3,
+        "matched_ball_num_cells": 277,
+        "matched_ball_dirichlet_rho_norm": 0.552529030797,
+        "matched_ball_dirichlet_gap_upper_bound": 0.447470969203,
+        "matched_return_walk_prob": 1.275634765625e-2,
+        "matched_return_walk_rho_est": 0.483378939398,
+        "matched_boundary_to_volume_ratio": 0.808664259928,
+        "matched_unitary_core_return": 0.035225634371,
+        "matched_unitary_trapped_norm": 0.065717935890,
+        "full_ball_dirichlet_rho_norm": 0.614468978201,
+        "full_ball_dirichlet_gap_upper_bound": 0.385531021799,
+        "full_return_walk_prob": 5.248069763184e-3,
+        "full_return_walk_rho_est": 0.518799979130,
+        "open_ball_markov_return_prob": 0.151219330560,
+        "single_walker_qec_margin": 0.476603519952,
+        "single_walker_qec_fidelity": 0.815941860331,
         "shell_growth_ratio_last": 5.017857142857,
-        "walk_backflow_eta": 0.109855408241,
-        "qec_margin_open_final": 0.477642110304,
-        "qec_fidelity_open_final": 0.820465242515,
-        "qec_bath_entropy_open_final": 0.107078927576,
-        "qec_margin_closed_final": 0.019083966589,
-        "qec_fidelity_closed_final": 0.500000003039,
-        "sustains_open_sink_cooling": true
+        "full_boundary_to_volume_ratio": 0.802284082798,
+        "boundary_ratio_r10": 0.800000364089,
+        "boundary_ratio_r50": 0.800000000000,
+        "bulk_trapped_eta_r50": 0.200000000000,
+        "bulk_qec_margin_r50": 0.475247524752,
+        "bulk_qec_fidelity_r50": 0.810036755405,
+        "bulk_qec_bath_entropy_r50": 0.115998766096,
+        "constant_density_bulk_cooling_sustained": true,
+        "single_walker_polya_regime": "hyperbolic_exponential_transient"
       },
       "channel_mixing": {
         "bare_line_parity_max_drift": 0,
@@ -185,9 +242,9 @@
         "holonomy_delta_v1": 0,
         "holonomy_z_l_commutator_errors": 0,
         "holonomy_line_parity_max_drift": 1,
-        "grover_unitarity_max_err": 7.993605777301e-15,
-        "grover_line_parity_broken": true,
-        "grover_channel_mixing_entropy": 2.443784431192
+        "dft24_unitarity_max_err": 7.993605777301e-15,
+        "dft24_line_parity_broken": true,
+        "dft24_channel_mixing_entropy": 2.443784431192
       }
     },
     {
@@ -212,18 +269,32 @@
         "is_fourth_order_isotropic": true
       },
       "spectral_and_sink": {
-        "ball_spectral_radius_norm": 0.883566428510,
-        "effective_spectral_gap": 0.000000000000,
-        "return_walk_2r": 2.789082023505e-3,
-        "return_walk_rho_est": 0.479383035217,
+        "matched_ball_radius": 3,
+        "matched_ball_num_cells": 625,
+        "matched_ball_dirichlet_rho_norm": 0.822689632648,
+        "matched_ball_dirichlet_gap_upper_bound": 0.177310367352,
+        "matched_return_walk_prob": 4.767272698045e-3,
+        "matched_return_walk_rho_est": 0.410246608276,
+        "matched_boundary_to_volume_ratio": 0.729600000000,
+        "matched_unitary_core_return": 0.007567724144,
+        "matched_unitary_trapped_norm": 0.078098046637,
+        "full_ball_dirichlet_rho_norm": 0.883566428510,
+        "full_ball_dirichlet_gap_upper_bound": 0.116433571490,
+        "full_return_walk_prob": 2.789082023505e-3,
+        "full_return_walk_rho_est": 0.479383035217,
+        "open_ball_markov_return_prob": 0.056089675646,
+        "single_walker_qec_margin": 0.478861790075,
+        "single_walker_qec_fidelity": 0.825774733405,
         "shell_growth_ratio_last": 2.315789473684,
-        "walk_backflow_eta": 1.000000000000,
-        "qec_margin_open_final": 0.019083966587,
-        "qec_fidelity_open_final": 0.500000003039,
-        "qec_bath_entropy_open_final": 0.692418608042,
-        "qec_margin_closed_final": 0.019083966587,
-        "qec_fidelity_closed_final": 0.500000003039,
-        "sustains_open_sink_cooling": false
+        "full_boundary_to_volume_ratio": 0.628197501487,
+        "boundary_ratio_r10": 0.329231588215,
+        "boundary_ratio_r50": 0.076878729722,
+        "bulk_trapped_eta_r50": 0.923121270278,
+        "bulk_qec_margin_r50": 0.324269754952,
+        "bulk_qec_fidelity_r50": 0.506253350198,
+        "bulk_qec_bath_entropy_r50": 0.464856911141,
+        "constant_density_bulk_cooling_sustained": false,
+        "single_walker_polya_regime": "polya_transient_flat_polynomial"
       },
       "channel_mixing": {
         "bare_line_parity_max_drift": 0,
@@ -232,9 +303,9 @@
         "holonomy_delta_v1": 0,
         "holonomy_z_l_commutator_errors": 0,
         "holonomy_line_parity_max_drift": 0,
-        "grover_unitarity_max_err": 1.310063169058e-14,
-        "grover_line_parity_broken": true,
-        "grover_channel_mixing_entropy": 2.476213805078
+        "dft24_unitarity_max_err": 1.310063169058e-14,
+        "dft24_line_parity_broken": true,
+        "dft24_channel_mixing_entropy": 2.476213805078
       }
     },
     {
@@ -259,18 +330,32 @@
         "is_fourth_order_isotropic": true
       },
       "spectral_and_sink": {
-        "ball_spectral_radius_norm": 0.237142781541,
-        "effective_spectral_gap": 0.762857218459,
-        "return_walk_2r": 5.066169142233e-4,
-        "return_walk_rho_est": 0.282344900050,
+        "matched_ball_radius": 3,
+        "matched_ball_num_cells": 8857,
+        "matched_ball_dirichlet_rho_norm": 0.237142781541,
+        "matched_ball_dirichlet_gap_upper_bound": 0.762857218459,
+        "matched_return_walk_prob": 5.066169142233e-4,
+        "matched_return_walk_rho_est": 0.282344900050,
+        "matched_boundary_to_volume_ratio": 0.945692672462,
+        "matched_unitary_core_return": 0.002184282425,
+        "matched_unitary_trapped_norm": 0.000405883513,
+        "full_ball_dirichlet_rho_norm": 0.237142781541,
+        "full_ball_dirichlet_gap_upper_bound": 0.762857218459,
+        "full_return_walk_prob": 5.066169142233e-4,
+        "full_return_walk_rho_est": 0.282344900050,
+        "open_ball_markov_return_prob": 0.044115842832,
+        "single_walker_qec_margin": 0.479115516888,
+        "single_walker_qec_fidelity": 0.826878596073,
         "shell_growth_ratio_last": 18.368421052632,
-        "walk_backflow_eta": 0.022424551411,
-        "qec_margin_open_final": 0.479559975965,
-        "qec_fidelity_open_final": 0.828811515409,
-        "qec_bath_entropy_open_final": 0.099746703535,
-        "qec_margin_closed_final": 0.019083966587,
-        "qec_fidelity_closed_final": 0.500000003039,
-        "sustains_open_sink_cooling": true
+        "full_boundary_to_volume_ratio": 0.945692672462,
+        "boundary_ratio_r10": 0.945291537580,
+        "boundary_ratio_r50": 0.945291537436,
+        "bulk_trapped_eta_r50": 0.054708462564,
+        "bulk_qec_margin_r50": 0.478891372252,
+        "bulk_qec_fidelity_r50": 0.825903447863,
+        "bulk_qec_bath_entropy_r50": 0.102322892065,
+        "constant_density_bulk_cooling_sustained": true,
+        "single_walker_polya_regime": "hyperbolic_exponential_transient"
       },
       "channel_mixing": {
         "bare_line_parity_max_drift": 0,
@@ -279,9 +364,9 @@
         "holonomy_delta_v1": 0,
         "holonomy_z_l_commutator_errors": 0,
         "holonomy_line_parity_max_drift": 0,
-        "grover_unitarity_max_err": 2.980948821119e-12,
-        "grover_line_parity_broken": true,
-        "grover_channel_mixing_entropy": 2.477165729892
+        "dft24_unitarity_max_err": 2.980948821119e-12,
+        "dft24_line_parity_broken": true,
+        "dft24_channel_mixing_entropy": 2.477165729892
       }
     }
   ],
@@ -296,7 +381,8 @@
       "mass_gap_err": 0.000000000000e0,
       "max_abs_group_velocity": 1.000000000007,
       "theoretical_speed_cap": 1.000000000000,
-      "strictly_sub_cap": true
+      "sub_cap_within_tol": true,
+      "strictly_sub_cap": false
     },
     {
       "shells_l": 1,
@@ -308,6 +394,7 @@
       "mass_gap_err": 5.551115123126e-17,
       "max_abs_group_velocity": 0.939372712860,
       "theoretical_speed_cap": 1.000000000000,
+      "sub_cap_within_tol": true,
       "strictly_sub_cap": true
     },
     {
@@ -320,6 +407,7 @@
       "mass_gap_err": 0.000000000000e0,
       "max_abs_group_velocity": 0.764842187284,
       "theoretical_speed_cap": 1.000000000000,
+      "sub_cap_within_tol": true,
       "strictly_sub_cap": true
     },
     {
@@ -332,7 +420,8 @@
       "mass_gap_err": 0.000000000000e0,
       "max_abs_group_velocity": 0.500000000025,
       "theoretical_speed_cap": 0.500000000000,
-      "strictly_sub_cap": true
+      "sub_cap_within_tol": true,
+      "strictly_sub_cap": false
     },
     {
       "shells_l": 2,
@@ -344,6 +433,7 @@
       "mass_gap_err": 0.000000000000e0,
       "max_abs_group_velocity": 0.469686356436,
       "theoretical_speed_cap": 0.500000000000,
+      "sub_cap_within_tol": true,
       "strictly_sub_cap": true
     },
     {
@@ -356,6 +446,7 @@
       "mass_gap_err": 5.551115123126e-17,
       "max_abs_group_velocity": 0.382421093659,
       "theoretical_speed_cap": 0.500000000000,
+      "sub_cap_within_tol": true,
       "strictly_sub_cap": true
     },
     {
@@ -368,7 +459,8 @@
       "mass_gap_err": 6.938893903907e-18,
       "max_abs_group_velocity": 0.333333333358,
       "theoretical_speed_cap": 0.333333333333,
-      "strictly_sub_cap": true
+      "sub_cap_within_tol": true,
+      "strictly_sub_cap": false
     },
     {
       "shells_l": 3,
@@ -380,6 +472,7 @@
       "mass_gap_err": 1.387778780781e-17,
       "max_abs_group_velocity": 0.313124237628,
       "theoretical_speed_cap": 0.333333333333,
+      "sub_cap_within_tol": true,
       "strictly_sub_cap": true
     },
     {
@@ -392,6 +485,7 @@
       "mass_gap_err": 2.775557561563e-17,
       "max_abs_group_velocity": 0.254947395772,
       "theoretical_speed_cap": 0.333333333333,
+      "sub_cap_within_tol": true,
       "strictly_sub_cap": true
     },
     {
@@ -404,7 +498,8 @@
       "mass_gap_err": 0.000000000000e0,
       "max_abs_group_velocity": 0.250000000013,
       "theoretical_speed_cap": 0.250000000000,
-      "strictly_sub_cap": true
+      "sub_cap_within_tol": true,
+      "strictly_sub_cap": false
     },
     {
       "shells_l": 4,
@@ -416,6 +511,7 @@
       "mass_gap_err": 1.387778780781e-17,
       "max_abs_group_velocity": 0.234843178215,
       "theoretical_speed_cap": 0.250000000000,
+      "sub_cap_within_tol": true,
       "strictly_sub_cap": true
     },
     {
@@ -428,6 +524,7 @@
       "mass_gap_err": 0.000000000000e0,
       "max_abs_group_velocity": 0.191210546829,
       "theoretical_speed_cap": 0.250000000000,
+      "sub_cap_within_tol": true,
       "strictly_sub_cap": true
     }
   ]

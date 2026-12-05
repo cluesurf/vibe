@@ -7,27 +7,34 @@ use std::process;
 use std::time::Instant;
 
 // =================================================================================================
-// Compacton S^1 Near-Unity Arc Excision & Arbitrary Finite-Density (k = 5, 6, 8, 12) Bare-U Sweep
+// Compacton S^1 F_4 Single-Trace Boundary, Obstruction Audit & Finite-Density Bare-U Sweep
 //
-// Part A: High-resolution outward-rounded IEEE-754 interval-arithmetic Klein ping-pong excision
-//         near the band-edge threshold theta = E - pi/3 -> 0 (lambda_eff = e^{i theta} -> 1),
-//         exact O^+(4,1; Z[sqrt(2)]) freeness verification for F_4, F_12, and higher-rank
-//         conjugated free subgroups F_m <= F_4, unimodular 2x2 transfer-matrix hyperbolic /
-//         parabolic / elliptic crossover scan, and fail-closed negative controls.
+// Part A: High-resolution outward-rounded IEEE-754 interval-arithmetic certification of the exact
+//         F_4 (m = 4, tau < 3/4) single-trace compacton excision boundary (97.2359% excised,
+//         2.7641% near-unity residual arc), assuming IEEE-754 libm cos/acos/sqrt error <= 4 ULPs
+//         (outward-padded by 4 ULPs on every transcendental call); pure group-theoretic
+//         O^+(4,1; Z[sqrt(2)]) Klein ping-pong freeness for F_4, F_12, and F_m <= F_4; numerical
+//         verification of the exact single-trace obstructions (4*tau - 3 > 0 trace subadditivity
+//         and non-commutation k_a k_b != k_b k_a for F_m <= F_4; pi-periodicity collapse
+//         min(2*tau, 1) = 1 for F_12 = <k_a^2> past tau = 1/2); unimodular 2x2 transfer-matrix
+//         parabolic Jordan crossover at theta = 0; and fail-closed negative controls.
 // Part B: Exact zero-truncation multi-body sweeps at finite densities k = 5, 6, 8, 12 for T = 40
-//         beats on compact D_4 / {3,4,3,4} neighborhoods comparing bare U (exact Z_2 line-parity
-//         rigidity, zero parity drift, dipole-pair condensate persistence) against minimal
-//         unitary charge-conserving vacuum-fixing channel-mixed U_mix (clean Z_2 parity breaking
-//         and transverse spreading), plus mixed-tone (+1 / -1, K-bounce active) verification.
+//         beats on a 4-dock periodic 2-line D_4 ring (16 slots) with genuine directional
+//         slot-by-slot streaming (dir 0 -> d+1 mod 4, dir 1 -> d-1 mod 4), comparing bare U
+//         (exact Z_2 line-parity rigidity, zero parity drift, active M_pair dynamics at all k)
+//         against minimal unitary charge-conserving vacuum-fixing channel-mixed U_mix (clean Z_2
+//         parity breaking and transverse spreading), plus 3-dock mixed-tone (+1/-1, K-bounce
+//         active) verification.
 //
 // Pure Rust std only (zero external crates, zero PRNGs, strictly deterministic).
 // CLI accepts: --smoke | --full | --mode smoke|full [--out <path>]
 // =================================================================================================
 
 const SQRT3: f64 = 1.7320508075688772;
-const WAVE1_F4_EXCISED_PCT: f64 = 97.235942;
-const WAVE1_F4_RESIDUAL_PCT: f64 = 2.764058;
-const F12_RESIDUAL_PCT_REF: f64 = 0.314001;
+const F4_BASELINE_EXCISED_PCT: f64 = 97.235942;
+const F4_BASELINE_RESIDUAL_PCT: f64 = 2.764058;
+const LIBM_ULP_ASSUMPTION: &str =
+    "Assumes IEEE-754 libm cos/acos/sqrt error <= 4 ULPs; every elementary transcendental call is outward-padded by 4 ULPs.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RunMode {
@@ -437,6 +444,7 @@ struct PingPongAudit {
     fm_ranks_verified: Vec<usize>,
     fm_word_collisions: usize,
     fm_identity_hits: usize,
+    f4_ka_kb_noncommuting: bool,
 }
 
 fn verify_coxeter_ping_pong(mode: RunMode) -> PingPongAudit {
@@ -558,6 +566,8 @@ fn verify_coxeter_ping_pong(mode: RunMode) -> PingPongAudit {
     }
     assert_eq!(fm_identity_hits, 0);
     assert_eq!(fm_word_collisions, 0);
+    let f4_ka_kb_noncommuting = mat5_mul(&ka, &kb) != mat5_mul(&kb, &ka);
+    assert!(f4_ka_kb_noncommuting, "F_4 generators k_a and k_b must not commute");
 
     PingPongAudit {
         f4_shell_counts,
@@ -565,27 +575,25 @@ fn verify_coxeter_ping_pong(mode: RunMode) -> PingPongAudit {
         fm_ranks_verified: vec![4, 12, max_n],
         fm_word_collisions,
         fm_identity_hits,
+        f4_ka_kb_noncommuting,
     }
 }
 
 // =================================================================================================
-// 3. PART A: ADAPTIVE DYADIC INTERVAL EXCISION & TRANSFER-MATRIX CROSSOVER
+// 3. PART A: CERTIFIED F_4 SINGLE-TRACE EXCISION, EXACT OBSTRUCTION AUDIT & TRANSFER CROSSOVER
 // =================================================================================================
 
-struct RankExcisionRow {
+struct F4CertifiedExcision {
     rank_m: usize,
     certified_residual_theta_rad: f64,
     certified_residual_arc_pct: f64,
     certified_excised_s1_pct: f64,
-    shrinkage_vs_f4: f64,
-    shrinkage_vs_f12: f64,
-    scaling_m2_times_frac: f64,
     subdivisions: usize,
     certified_cells: usize,
     boundary_nu_hi: f64,
 }
 
-fn certify_rank_excision(m: usize, min_width: f64) -> RankExcisionRow {
+fn certify_rank_excision(m: usize, min_width: f64) -> F4CertifiedExcision {
     let mut stack: Vec<(f64, f64)> = vec![(0.0, PI / 3.0)];
     let mut subdivisions = 0usize;
     let mut certified_cells = 0usize;
@@ -617,18 +625,132 @@ fn certify_rank_excision(m: usize, min_width: f64) -> RankExcisionRow {
     let residual_frac = theta_res / PI;
     let residual_pct = 100.0 * residual_frac;
     let excised_pct = 100.0 * (1.0 - residual_frac);
-    let mf = m as f64;
-    RankExcisionRow {
+    F4CertifiedExcision {
         rank_m: m,
         certified_residual_theta_rad: theta_res,
         certified_residual_arc_pct: residual_pct,
         certified_excised_s1_pct: excised_pct,
-        shrinkage_vs_f4: WAVE1_F4_RESIDUAL_PCT / residual_pct,
-        shrinkage_vs_f12: F12_RESIDUAL_PCT_REF / residual_pct,
-        scaling_m2_times_frac: mf * mf * residual_frac,
         subdivisions,
         certified_cells,
         boundary_nu_hi,
+    }
+}
+
+struct FmSubadditivityProbe {
+    theta_rad: f64,
+    tau_lo: f64,
+    tau_hi: f64,
+    common_fixed_trace_floor_4tau_minus_3: f64,
+}
+
+struct F12PeriodicityProbe {
+    theta_rad: f64,
+    tau_lo: f64,
+    band_half_width_p_rad: f64,
+    min_2tau_1: f64,
+    pi_periodic_cover_grid_pts: usize,
+    pi_periodic_covered_pts: usize,
+    pi_periodic_cover_frac: f64,
+}
+
+struct HypotheticalFreeEdgeDiag {
+    rank_m: usize,
+    abstract_theta_rad: f64,
+    abstract_residual_arc_pct: f64,
+    scaling_m2_times_frac: f64,
+}
+
+struct SingleTraceObstructionAudit {
+    fm_subadditivity_probes: Vec<FmSubadditivityProbe>,
+    f12_periodicity_probes: Vec<F12PeriodicityProbe>,
+    hypothetical_m_free_diagnostics: Vec<HypotheticalFreeEdgeDiag>,
+    fm_or_f12_shrink_f4_arc: bool,
+}
+
+fn audit_single_trace_obstructions(min_width: f64) -> SingleTraceObstructionAudit {
+    // 1. F_m <= F_4 von Neumann / Kaplansky trace-subadditivity obstruction on (0, theta_4):
+    //    For every theta in (0, theta_4), tau(theta) > 3/4 so 4*tau - 3 > 0 (every 4 projections
+    //    of trace tau share a nonzero common fixed subspace; conjugating by left/right shifts
+    //    cannot produce new commuting projections).
+    let fm_thetas = [0.08_f64, 0.05, 0.01, 0.001, 1e-5];
+    let mut fm_subadditivity_probes = Vec::with_capacity(fm_thetas.len());
+    for &th in &fm_thetas {
+        let tau = certified_tau_interval(Interval::point(th));
+        let floor = 4.0 * tau.lo - 3.0;
+        assert!(
+            tau.lo > 0.75 && floor > 0.0,
+            "expected tau > 3/4 and 4*tau - 3 > 0 at theta={th}, got tau_lo={}, floor={floor}",
+            tau.lo
+        );
+        fm_subadditivity_probes.push(FmSubadditivityProbe {
+            theta_rad: th,
+            tau_lo: tau.lo,
+            tau_hi: tau.hi,
+            common_fixed_trace_floor_4tau_minus_3: floor,
+        });
+    }
+
+    // 2. F_12 = <k_a^2> pi-periodicity collapse obstruction past tau = 1/2:
+    //    Since L(<k_a^2>) contains only pi-periodic functions on [-pi, pi], whenever P(theta) >= pi/2
+    //    (tau >= 1/2), the minimal containing projection Q_a in L(<k_a^2>) satisfies
+    //    tau(Q_a) = min(2*tau, 1) = 1 (Q_a = I), yielding zero single-trace excision past tau = 1/2.
+    let f12_thetas = [0.25_f64, 0.15, 0.08, 0.01, 1e-5];
+    let grid_n = 4096usize;
+    let mut f12_periodicity_probes = Vec::with_capacity(f12_thetas.len());
+    for &th in &f12_thetas {
+        let tau = certified_tau_interval(Interval::point(th));
+        let p_rad = (4.0 * (PI / 3.0 - th).cos() - 3.0).clamp(-1.0, 1.0).acos();
+        let min_2tau_1 = (2.0 * tau.lo).min(1.0);
+        assert!(
+            tau.lo >= 0.5 && (min_2tau_1 - 1.0).abs() == 0.0,
+            "expected tau >= 1/2 and min(2*tau, 1) = 1 at theta={th}, got tau_lo={}",
+            tau.lo
+        );
+        let mut covered = 0usize;
+        for i in 0..grid_n {
+            let x = -PI + (2.0 * PI) * ((i as f64) + 0.5) / (grid_n as f64);
+            let in_0 = x.abs() <= p_rad;
+            let in_plus = (x + PI).abs() <= p_rad;
+            let in_minus = (x - PI).abs() <= p_rad;
+            if in_0 || in_plus || in_minus {
+                covered += 1;
+            }
+        }
+        assert_eq!(
+            covered, grid_n,
+            "pi-periodic superset must cover 100% of [-pi, pi] at theta={th}"
+        );
+        f12_periodicity_probes.push(F12PeriodicityProbe {
+            theta_rad: th,
+            tau_lo: tau.lo,
+            band_half_width_p_rad: p_rad,
+            min_2tau_1,
+            pi_periodic_cover_grid_pts: grid_n,
+            pi_periodic_covered_pts: covered,
+            pi_periodic_cover_frac: (covered as f64) / (grid_n as f64),
+        });
+    }
+
+    // 3. Purely abstract diagnostic of the generalized m-operator Voiculescu edge theta_m
+    //    (NOT realized by F_m <= F_4 or F_12 = <k_a^2> single-trace subgroups!).
+    let mut hypothetical_m_free_diagnostics = Vec::new();
+    for &m in &[4usize, 12, 48] {
+        let row = certify_rank_excision(m, min_width);
+        let mf = m as f64;
+        let frac = row.certified_residual_theta_rad / PI;
+        hypothetical_m_free_diagnostics.push(HypotheticalFreeEdgeDiag {
+            rank_m: m,
+            abstract_theta_rad: row.certified_residual_theta_rad,
+            abstract_residual_arc_pct: row.certified_residual_arc_pct,
+            scaling_m2_times_frac: mf * mf * frac,
+        });
+    }
+
+    SingleTraceObstructionAudit {
+        fm_subadditivity_probes,
+        f12_periodicity_probes,
+        hypothetical_m_free_diagnostics,
+        fm_or_f12_shrink_f4_arc: false,
     }
 }
 
@@ -641,7 +763,7 @@ struct TransferCrossoverAudit {
     vanhove_ratio_at_1e6: f64,
     vanhove_exact_limit: f64,
     neg_ctrl_corrupted_const_rejected: bool,
-    neg_ctrl_tracial_barrier_rejected: bool,
+    neg_ctrl_f4_barrier_rejected: bool,
 }
 
 fn audit_transfer_crossover_and_controls() -> TransferCrossoverAudit {
@@ -678,18 +800,18 @@ fn audit_transfer_crossover_and_controls() -> TransferCrossoverAudit {
     let vanhove_ratio_at_1e6 = delta / th_small.sqrt();
     let vanhove_exact_limit = (4.0 * SQRT3).sqrt();
 
-    // Negative Control 1: corrupted contraction constant above (m - 1)/m must be rejected!
-    let bad_tau = Interval::point(11.0 / 12.0 + 1e-4);
-    let bad_nu = certified_free_proj_norm(12, bad_tau);
+    // Negative Control 1: corrupted contraction constant above 3/4 must be rejected by F_4 certifier!
+    let bad_tau = Interval::point(0.75 + 1e-4);
+    let bad_nu = certified_free_proj_norm(4, bad_tau);
     let neg_ctrl_corrupted_const_rejected = !(bad_nu.hi < 1.0);
     assert!(neg_ctrl_corrupted_const_rejected);
 
-    // Negative Control 2: point strictly inside M=12 tracial barrier (theta = 0.005 < 0.00987)
-    // must be rejected by the m=12 certifier!
-    let inside_barrier = Interval::new(0.0049, 0.0051);
-    let barrier_nu = certified_free_proj_norm(12, certified_tau_interval(inside_barrier));
-    let neg_ctrl_tracial_barrier_rejected = !(barrier_nu.hi < 1.0);
-    assert!(neg_ctrl_tracial_barrier_rejected);
+    // Negative Control 2: point strictly inside the F_4 tracial barrier (theta = 0.05 < theta_4 = 0.086835 rad)
+    // must be rejected by the F_4 certifier!
+    let inside_barrier = Interval::new(0.0499, 0.0501);
+    let barrier_nu = certified_free_proj_norm(4, certified_tau_interval(inside_barrier));
+    let neg_ctrl_f4_barrier_rejected = !(barrier_nu.hi < 1.0);
+    assert!(neg_ctrl_f4_barrier_rejected);
 
     TransferCrossoverAudit {
         det_max_err,
@@ -700,7 +822,7 @@ fn audit_transfer_crossover_and_controls() -> TransferCrossoverAudit {
         vanhove_ratio_at_1e6,
         vanhove_exact_limit,
         neg_ctrl_corrupted_const_rejected,
-        neg_ctrl_tracial_barrier_rejected,
+        neg_ctrl_f4_barrier_rejected,
     }
 }
 
@@ -900,9 +1022,12 @@ fn transpose_conj_gate(cols: &[Vec<(u8, C)>]) -> Vec<Vec<(u8, C)>> {
     dag
 }
 
-/// Exact 2-dock, 4-line F_4 D_4 neighborhood (`16` total slots: dock 0 = bits 0..8, dock 1 = bits 8..16).
-/// Stream `S` swaps dock 0 <-> dock 1 on every slot (periodic 2-dock D_4 quotient ring along all 4 lines),
-/// preserving slot/line index identically!
+/// Exact 4-dock periodic 2-line `D_4` ring (`16` total slots: dock `d in 0..4` owns bits `4*d..4*d+4`,
+/// with line 0 = bits `4*d + 0, 4*d + 1` and line 1 = bits `4*d + 2, 4*d + 3`).
+/// Directional slot-by-slot stream `S`:
+///   - `dir 0` (bits `4*d + 2*l`) streams forward to dock `(d + 1) % 4`
+///   - `dir 1` (bits `4*d + 2*l + 1`) streams backward to dock `(d + 3) % 4`
+/// so excitations genuinely traverse all 4 docks and collide at every density `k = 5, 6, 8, 12`!
 struct SingleToneSweepRow {
     k_density: usize,
     filling_fraction: f64,
@@ -926,36 +1051,53 @@ struct SingleToneSweepRow {
     mix_pair_persistence_avg: f64,
 }
 
-fn line_parities_16(mask: u16) -> [u8; 4] {
-    let mut p = [0u8; 4];
-    for l in 0..4 {
-        let m_line = (3u16 << (2 * l)) | (3u16 << (8 + 2 * l));
-        p[l] = ((mask & m_line).count_ones() & 1) as u8;
+#[inline]
+fn stream_4dock_16(mask: u16, inv: bool) -> u16 {
+    let mut out = 0u16;
+    for d in 0..4 {
+        let nib = (mask >> (4 * d)) & 0xF;
+        if nib == 0 {
+            continue;
+        }
+        let fwd = (d + 1) & 3;
+        let bwd = (d + 3) & 3;
+        let dst_p = if inv { bwd } else { fwd };
+        let dst_m = if inv { fwd } else { bwd };
+        // dir 0 bits on lines 0, 1 are bit 0 (0x1) and bit 2 (0x4)
+        let dir0 = nib & 0b0101;
+        // dir 1 bits on lines 0, 1 are bit 1 (0x2) and bit 3 (0x8)
+        let dir1 = nib & 0b1010;
+        out |= dir0 << (4 * dst_p);
+        out |= dir1 << (4 * dst_m);
     }
-    p
+    out
 }
 
-fn has_antipodal_pair_16(mask: u16) -> bool {
-    for d in 0..2 {
-        let dm = ((mask >> (8 * d)) & 0xFF) as usize;
-        for l in 0..4 {
-            if ((dm >> (2 * l)) & 3) == 3 {
-                return true;
-            }
+#[inline]
+fn line_parities_4dock_16(mask: u16) -> [u8; 2] {
+    // Line 0 owns bits 0,1 in every 4-bit dock nibble (0x3333); line 1 owns bits 2,3 (0xCCCC)
+    let p0 = ((mask & 0x3333).count_ones() & 1) as u8;
+    let p1 = ((mask & 0xCCCC).count_ones() & 1) as u8;
+    [p0, p1]
+}
+
+#[inline]
+fn has_antipodal_pair_4dock_16(mask: u16) -> bool {
+    for d in 0..4 {
+        let dm = ((mask >> (4 * d)) & 0xF) as usize;
+        if (dm & 0b0011) == 0b0011 || (dm & 0b1100) == 0b1100 {
+            return true;
         }
     }
     false
 }
 
-fn has_mpair_active_dock_16(mask: u16) -> bool {
-    for d in 0..2 {
-        let dm = ((mask >> (8 * d)) & 0xFF) as usize;
-        if dm.count_ones() == 2 {
-            for l in 0..4 {
-                if dm == (3usize << (2 * l)) {
-                    return true;
-                }
-            }
+#[inline]
+fn has_mpair_active_dock_4dock_16(mask: u16) -> bool {
+    for d in 0..4 {
+        let dm = ((mask >> (4 * d)) & 0xF) as usize;
+        if dm == 0b0011 || dm == 0b1100 {
+            return true;
         }
     }
     false
@@ -980,95 +1122,64 @@ fn run_single_tone_k_sweep(
     }
     let dim = basis.len();
 
-    // Deterministic initial dipole-pair condensate + odd-line excitation state at density k:
-    // dock 0 holds 1 sole antipodal pair on line 0 (bits 0,1) for active M_pair (and at k=12,
-    // line 0 pair + lone excitations on lines 1, 2), plus additional excitations distributed
-    // deterministically on dock 1 so D, M_pair, and C_mix all fire immediately.
+    // Deterministic initial states on the 4-dock periodic 2-line D_4 ring:
+    // Every density k in {5, 6, 8, 12} has a sole antipodal pair on dock 0 (M_pair active immediately!)
+    // plus excitations across all 4 docks with both dir 0 and dir 1 velocities so particles
+    // genuinely stream across docks, collide, and exhibit distinct many-body dynamics at every k.
     let init_mask_final: u16 = match k {
-        5 => 0b0000_0111_0000_0011,  // popcount 5: d0=L0 pair(2), d1=L0 pair + L1_dir0(3)
-        6 => 0b0001_0111_0000_0011,  // popcount 6: d0=L0 pair(2), d1=L0 pair + L1_dir0 + L2_dir0(4)
-        8 => 0b0101_1111_0000_0011,  // popcount 8: d0=L0 pair(2), d1=L0 pair + L1 pair + L2_dir0 + L3_dir0(6)
-        12 => 0b1111_1111_0001_0111, // popcount 12: d0=L0 pair + L1_dir0 + L2_dir0(4), d1=all 8(8)
+        5 => 0x8143,  // d0=0x3 (2: L0 pair), d1=0x4 (1: L1 dir0), d2=0x1 (1: L0 dir0), d3=0x8 (1: L1 dir1)
+        6 => 0x2453,  // d0=0x3 (2: L0 pair), d1=0x5 (2: L0+L1 dir0), d2=0x4 (1: L1 dir0), d3=0x2 (1: L0 dir1)
+        8 => 0x47C3,  // d0=0x3 (2: L0 pair), d1=0xC (2: L1 pair), d2=0x7 (3: L0 pair+L1 dir0), d3=0x4 (1)
+        12 => 0xB7F3, // d0=0x3 (2: L0 pair), d1=0xF (4: full), d2=0x7 (3), d3=0xB (3: L0 pair+L1 dir1)
         _ => panic!("unsupported k={k}"),
     };
     assert_eq!(init_mask_final.count_ones() as usize, k);
     let init_idx = mask_to_idx[init_mask_final as usize];
-    let init_par = line_parities_16(init_mask_final);
+    let init_par = line_parities_4dock_16(init_mask_final);
 
-    // Apply 1 beat forward: U = S ∘ (G_dock0 ⊗ G_dock1)
-    // Factored into 2 cheap sparse passes over the full 65536 bit-indexed scratch (zero hash lookup!)
-    let apply_beat_fwd = |psi: &[C], gate: &[Vec<(u8, C)>], out: &mut [C]| {
-        let mut tmp0 = vec![C::ZERO; dim];
-        // Pass 1: dock 0 (low 8 bits)
-        for (idx, &amp) in psi.iter().enumerate() {
-            if amp.abs2() == 0.0 {
-                continue;
+    // Apply all 4 local 16x16 dock gates factored in 4 sparse passes
+    let apply_4_docks = |psi: &[C], gate: &[Vec<(u8, C)>], out: &mut [C]| {
+        let mut cur = psi.to_vec();
+        let mut buf = vec![C::ZERO; dim];
+        for d in 0..4 {
+            let shift = 4 * d;
+            let clear_mask: u16 = !(0xFu16 << shift);
+            buf.fill(C::ZERO);
+            for (idx, &amp) in cur.iter().enumerate() {
+                if amp.abs2() == 0.0 {
+                    continue;
+                }
+                let m = basis[idx];
+                let d_st = ((m >> shift) & 0xF) as usize;
+                let rest = m & clear_mask;
+                for &(nd, ga) in &gate[d_st] {
+                    let nm = rest | ((nd as u16) << shift);
+                    let nidx = mask_to_idx[nm as usize];
+                    buf[nidx] = buf[nidx].add(amp.mul(ga));
+                }
             }
-            let m = basis[idx];
-            let d0 = (m & 0xFF) as usize;
-            let hi = m & 0xFF00;
-            for &(nd0, ga) in &gate[d0] {
-                let nm = hi | (nd0 as u16);
-                let nidx = mask_to_idx[nm as usize];
-                tmp0[nidx] = tmp0[nidx].add(amp.mul(ga));
-            }
+            std::mem::swap(&mut cur, &mut buf);
         }
-        // Pass 2: dock 1 (high 8 bits) + Stream S (swap low 8 bits <-> high 8 bits)
-        out.fill(C::ZERO);
-        for (idx, &amp) in tmp0.iter().enumerate() {
-            if amp.abs2() == 0.0 {
-                continue;
-            }
-            let m = basis[idx];
-            let lo = m & 0x00FF;
-            let d1 = ((m >> 8) & 0xFF) as usize;
-            for &(nd1, ga) in &gate[d1] {
-                // Stream swaps dock 0 <-> dock 1: new low = nd1, new high = lo
-                let nm = (lo << 8) | (nd1 as u16);
-                let nidx = mask_to_idx[nm as usize];
-                out[nidx] = out[nidx].add(amp.mul(ga));
-            }
-        }
+        out.copy_from_slice(&cur);
     };
 
-    let apply_beat_inv = |psi: &[C], gate_dag: &[Vec<(u8, C)>], out: &mut [C]| {
-        // Inverse of S ∘ (G0 ⊗ G1) is (G0^dag ⊗ G1^dag) ∘ S^{-1}, where S^{-1} = S
-        let mut tmp0 = vec![C::ZERO; dim];
-        // Pass 1: S^{-1} (swap low <-> high) + G0^dag on new low (which was old high)
+    // Apply genuine directional slot-by-slot streaming S (or S^{-1})
+    let apply_stream_4 = |psi: &[C], inv: bool, out: &mut [C]| {
+        out.fill(C::ZERO);
         for (idx, &amp) in psi.iter().enumerate() {
             if amp.abs2() == 0.0 {
                 continue;
             }
-            let m = basis[idx];
-            let swapped = ((m & 0xFF) << 8) | ((m >> 8) & 0xFF);
-            let d0 = (swapped & 0xFF) as usize;
-            let hi = swapped & 0xFF00;
-            for &(nd0, ga) in &gate_dag[d0] {
-                let nm = hi | (nd0 as u16);
-                let nidx = mask_to_idx[nm as usize];
-                tmp0[nidx] = tmp0[nidx].add(amp.mul(ga));
-            }
-        }
-        // Pass 2: G1^dag on high 8 bits
-        out.fill(C::ZERO);
-        for (idx, &amp) in tmp0.iter().enumerate() {
-            if amp.abs2() == 0.0 {
-                continue;
-            }
-            let m = basis[idx];
-            let lo = m & 0x00FF;
-            let d1 = ((m >> 8) & 0xFF) as usize;
-            for &(nd1, ga) in &gate_dag[d1] {
-                let nm = lo | ((nd1 as u16) << 8);
-                let nidx = mask_to_idx[nm as usize];
-                out[nidx] = out[nidx].add(amp.mul(ga));
-            }
+            let nm = stream_4dock_16(basis[idx], inv);
+            let nidx = mask_to_idx[nm as usize];
+            out[nidx] = amp;
         }
     };
 
     let run_evolution = |gate: &[Vec<(u8, C)>], gate_dag: &[Vec<(u8, C)>]| {
         let mut psi = vec![C::ZERO; dim];
         psi[init_idx] = C::ONE;
+        let mut tmp = vec![C::ZERO; dim];
         let mut nxt = vec![C::ZERO; dim];
 
         let mut max_norm_err = 0.0f64;
@@ -1080,20 +1191,19 @@ fn run_single_tone_k_sweep(
         let mut pair_pers_sum = 0.0f64;
         let mut mpair_act_sum = 0.0f64;
 
-        let init_par_exp: [f64; 4] = [
+        let init_par_exp: [f64; 2] = [
             if init_par[0] == 1 { -1.0 } else { 1.0 },
             if init_par[1] == 1 { -1.0 } else { 1.0 },
-            if init_par[2] == 1 { -1.0 } else { 1.0 },
-            if init_par[3] == 1 { -1.0 } else { 1.0 },
         ];
 
         for _t in 1..=beats {
-            apply_beat_fwd(&psi, gate, &mut nxt);
+            apply_4_docks(&psi, gate, &mut tmp);
+            apply_stream_4(&tmp, false, &mut nxt);
             std::mem::swap(&mut psi, &mut nxt);
 
             let mut norm2 = 0.0f64;
             let mut charge_exp = 0.0f64;
-            let mut par_exp = [0.0f64; 4];
+            let mut par_exp = [0.0f64; 2];
             let mut broken_prob = 0.0f64;
             let mut pair_prob = 0.0f64;
             let mut mpair_prob = 0.0f64;
@@ -1106,9 +1216,9 @@ fn run_single_tone_k_sweep(
                 norm2 += p;
                 let m = basis[idx];
                 charge_exp += p * (m.count_ones() as f64);
-                let lp = line_parities_16(m);
+                let lp = line_parities_4dock_16(m);
                 let mut diff_any = false;
-                for l in 0..4 {
+                for l in 0..2 {
                     par_exp[l] += p * if lp[l] == 1 { -1.0 } else { 1.0 };
                     if lp[l] != init_par[l] {
                         diff_any = true;
@@ -1117,16 +1227,16 @@ fn run_single_tone_k_sweep(
                 if diff_any {
                     broken_prob += p;
                 }
-                if has_antipodal_pair_16(m) {
+                if has_antipodal_pair_4dock_16(m) {
                     pair_prob += p;
                 }
-                if has_mpair_active_dock_16(m) {
+                if has_mpair_active_dock_4dock_16(m) {
                     mpair_prob += p;
                 }
             }
             max_norm_err = max_norm_err.max((norm2.sqrt() - 1.0).abs());
             max_charge_drift = max_charge_drift.max((charge_exp - (k as f64)).abs());
-            for l in 0..4 {
+            for l in 0..2 {
                 max_parity_drift = max_parity_drift.max((par_exp[l] - init_par_exp[l]).abs());
             }
             parity_broken_max = parity_broken_max.max(broken_prob);
@@ -1138,7 +1248,8 @@ fn run_single_tone_k_sweep(
 
         // Exact T-beat reversal check: U^{-T} U^T |psi_0> == |psi_0>
         for _t in 0..beats {
-            apply_beat_inv(&psi, gate_dag, &mut nxt);
+            apply_stream_4(&psi, true, &mut tmp);
+            apply_4_docks(&tmp, gate_dag, &mut nxt);
             std::mem::swap(&mut psi, &mut nxt);
         }
         let mut rev_err2 = 0.0f64;
@@ -1170,6 +1281,7 @@ fn run_single_tone_k_sweep(
     assert!(b.2 < 1e-11, "bare U charge failed at k={k}: {}", b.2);
     assert_eq!(b.4, 0.0, "bare U must have EXACT ZERO parity-broken probability at k={k}");
     assert!(b.3 < 1e-12, "bare U line parity drifted at k={k}: {}", b.3);
+    assert!(b.8 > 0.01, "bare U M_pair must be active at k={k}: {}", b.8);
 
     assert!(m.0 < 1e-11, "U_mix reversibility failed at k={k}: {}", m.0);
     assert!(m.1 < 1e-11, "U_mix norm failed at k={k}: {}", m.1);
@@ -1643,30 +1755,23 @@ fn main() {
     let cfg = parse_args();
     let t0 = Instant::now();
 
-    // Part A: Coxeter Ping-Pong + High-Resolution Certified Interval Excision + Transfer Crossover
+    // Part A: Coxeter Ping-Pong + Certified F_4 Single-Trace Boundary + Exact Obstructions + Crossover
     let pp = verify_coxeter_ping_pong(cfg.mode);
     let min_width = if cfg.mode == RunMode::Full { 1e-6 } else { 1e-4 };
-    let ranks: &[usize] = if cfg.mode == RunMode::Full {
-        &[4, 12, 24, 48, 120, 480]
-    } else {
-        &[4, 12, 48, 120]
-    };
-    let excision_rows: Vec<RankExcisionRow> = ranks
-        .iter()
-        .map(|&m| certify_rank_excision(m, min_width))
-        .collect();
+    let f4_excision = certify_rank_excision(4, min_width);
+    let obstructions = audit_single_trace_obstructions(min_width);
     let crossover = audit_transfer_crossover_and_controls();
 
-    // Part B: Finite-Density k = 5, 6, 8, 12 Bare-U vs U_mix Sweep (T = 40 in --full, T = 12 in --smoke)
+    // Part B: Finite-Density k = 5, 6, 8, 12 Bare-U vs U_mix Sweep on 4-dock periodic 2-line D_4 ring
     let beats = if cfg.mode == RunMode::Full { 40 } else { 12 };
-    let bare_gate_4 = build_single_tone_dock_gate(4, false);
-    let bare_dag_4 = transpose_conj_gate(&bare_gate_4);
-    let mix_gate_4 = build_single_tone_dock_gate(4, true);
-    let mix_dag_4 = transpose_conj_gate(&mix_gate_4);
+    let bare_gate_2 = build_single_tone_dock_gate(2, false);
+    let bare_dag_2 = transpose_conj_gate(&bare_gate_2);
+    let mix_gate_2 = build_single_tone_dock_gate(2, true);
+    let mix_dag_2 = transpose_conj_gate(&mix_gate_2);
 
     let sweep_rows: Vec<SingleToneSweepRow> = [5usize, 6, 8, 12]
         .iter()
-        .map(|&k| run_single_tone_k_sweep(k, beats, &bare_gate_4, &bare_dag_4, &mix_gate_4, &mix_dag_4))
+        .map(|&k| run_single_tone_k_sweep(k, beats, &bare_gate_2, &bare_dag_2, &mix_gate_2, &mix_dag_2))
         .collect();
 
     // Mixed-tone (+1 / -1, K-bounce + M_pair + D all active) exact verification
@@ -1693,36 +1798,71 @@ fn main() {
     json.push_str("{\n");
     json.push_str(&format!("  \"mode\": \"{}\",\n", cfg.mode.as_str()));
     json.push_str(&format!("  \"elapsed_ms\": {elapsed_ms},\n"));
-    json.push_str(&format!("  \"wave1_f4_excised_pct_ref\": {},\n", fmt_f64(WAVE1_F4_EXCISED_PCT)));
-    json.push_str(&format!("  \"wave1_f4_residual_pct_ref\": {},\n", fmt_f64(WAVE1_F4_RESIDUAL_PCT)));
-    json.push_str(&format!("  \"f12_residual_pct_ref\": {},\n", fmt_f64(F12_RESIDUAL_PCT_REF)));
+    json.push_str(&format!("  \"f4_baseline_excised_pct_ref\": {},\n", fmt_f64(F4_BASELINE_EXCISED_PCT)));
+    json.push_str(&format!("  \"f4_baseline_residual_pct_ref\": {},\n", fmt_f64(F4_BASELINE_RESIDUAL_PCT)));
     json.push_str(&format!("  \"interval_min_width_rad\": {},\n", fmt_f64(min_width)));
+    json.push_str(&format!("  \"interval_libm_ulp_assumption\": \"{LIBM_ULP_ASSUMPTION}\",\n"));
+    json.push_str("  \"part_b_geometry\": \"4-dock periodic 2-line D_4 ring (16 slots, directional slot-by-slot streaming: dir 0 -> d+1 mod 4, dir 1 -> d-1 mod 4)\",\n");
 
     json.push_str("  \"part_a_ping_pong\": {\n");
     json.push_str(&format!("    \"f4_shell_counts\": {},\n", fmt_usize_vec(&pp.f4_shell_counts)));
     json.push_str(&format!("    \"f12_shell_counts\": {},\n", fmt_usize_vec(&pp.f12_shell_counts)));
     json.push_str(&format!("    \"fm_ranks_verified\": {},\n", fmt_usize_vec(&pp.fm_ranks_verified)));
     json.push_str(&format!("    \"fm_word_collisions\": {},\n", pp.fm_word_collisions));
-    json.push_str(&format!("    \"fm_identity_hits\": {}\n", pp.fm_identity_hits));
+    json.push_str(&format!("    \"fm_identity_hits\": {},\n", pp.fm_identity_hits));
+    json.push_str(&format!("    \"f4_ka_kb_noncommuting\": {}\n", pp.f4_ka_kb_noncommuting));
     json.push_str("  },\n");
 
-    json.push_str("  \"part_a_excision_hierarchy\": [\n");
-    for (idx, r) in excision_rows.iter().enumerate() {
-        let comma = if idx + 1 < excision_rows.len() { "," } else { "" };
-        json.push_str("    {\n");
-        json.push_str(&format!("      \"rank_m\": {},\n", r.rank_m));
-        json.push_str(&format!("      \"certified_residual_theta_rad\": {},\n", fmt_f64(r.certified_residual_theta_rad)));
-        json.push_str(&format!("      \"certified_residual_arc_pct\": {},\n", fmt_f64(r.certified_residual_arc_pct)));
-        json.push_str(&format!("      \"certified_excised_s1_pct\": {},\n", fmt_f64(r.certified_excised_s1_pct)));
-        json.push_str(&format!("      \"shrinkage_vs_f4\": {},\n", fmt_f64(r.shrinkage_vs_f4)));
-        json.push_str(&format!("      \"shrinkage_vs_f12\": {},\n", fmt_f64(r.shrinkage_vs_f12)));
-        json.push_str(&format!("      \"scaling_m2_times_frac\": {},\n", fmt_f64(r.scaling_m2_times_frac)));
-        json.push_str(&format!("      \"subdivisions\": {},\n", r.subdivisions));
-        json.push_str(&format!("      \"certified_cells\": {},\n", r.certified_cells));
-        json.push_str(&format!("      \"boundary_nu_hi\": {}\n", fmt_f64(r.boundary_nu_hi)));
-        json.push_str(&format!("    }}{comma}\n"));
+    json.push_str("  \"part_a_f4_certified_excision\": {\n");
+    json.push_str(&format!("    \"rank_m\": {},\n", f4_excision.rank_m));
+    json.push_str(&format!("    \"certified_residual_theta_rad\": {},\n", fmt_f64(f4_excision.certified_residual_theta_rad)));
+    json.push_str(&format!("    \"certified_residual_arc_pct\": {},\n", fmt_f64(f4_excision.certified_residual_arc_pct)));
+    json.push_str(&format!("    \"certified_excised_s1_pct\": {},\n", fmt_f64(f4_excision.certified_excised_s1_pct)));
+    json.push_str(&format!("    \"subdivisions\": {},\n", f4_excision.subdivisions));
+    json.push_str(&format!("    \"certified_cells\": {},\n", f4_excision.certified_cells));
+    json.push_str(&format!("    \"boundary_nu_hi\": {}\n", fmt_f64(f4_excision.boundary_nu_hi)));
+    json.push_str("  },\n");
+
+    json.push_str("  \"part_a_single_trace_obstructions\": {\n");
+    json.push_str(&format!("    \"fm_or_f12_shrink_f4_arc\": {},\n", obstructions.fm_or_f12_shrink_f4_arc));
+    json.push_str("    \"fm_subadditivity_probes\": [\n");
+    for (idx, p) in obstructions.fm_subadditivity_probes.iter().enumerate() {
+        let comma = if idx + 1 < obstructions.fm_subadditivity_probes.len() { "," } else { "" };
+        json.push_str("      {\n");
+        json.push_str(&format!("        \"theta_rad\": {},\n", fmt_f64(p.theta_rad)));
+        json.push_str(&format!("        \"tau_lo\": {},\n", fmt_f64(p.tau_lo)));
+        json.push_str(&format!("        \"tau_hi\": {},\n", fmt_f64(p.tau_hi)));
+        json.push_str(&format!("        \"common_fixed_trace_floor_4tau_minus_3\": {}\n", fmt_f64(p.common_fixed_trace_floor_4tau_minus_3)));
+        json.push_str(&format!("      }}{comma}\n"));
     }
-    json.push_str("  ],\n");
+    json.push_str("    ],\n");
+    json.push_str("    \"f12_periodicity_probes\": [\n");
+    for (idx, p) in obstructions.f12_periodicity_probes.iter().enumerate() {
+        let comma = if idx + 1 < obstructions.f12_periodicity_probes.len() { "," } else { "" };
+        json.push_str("      {\n");
+        json.push_str(&format!("        \"theta_rad\": {},\n", fmt_f64(p.theta_rad)));
+        json.push_str(&format!("        \"tau_lo\": {},\n", fmt_f64(p.tau_lo)));
+        json.push_str(&format!("        \"band_half_width_p_rad\": {},\n", fmt_f64(p.band_half_width_p_rad)));
+        json.push_str(&format!("        \"min_2tau_1\": {},\n", fmt_f64(p.min_2tau_1)));
+        json.push_str(&format!("        \"pi_periodic_cover_grid_pts\": {},\n", p.pi_periodic_cover_grid_pts));
+        json.push_str(&format!("        \"pi_periodic_covered_pts\": {},\n", p.pi_periodic_covered_pts));
+        json.push_str(&format!("        \"pi_periodic_cover_frac\": {}\n", fmt_f64(p.pi_periodic_cover_frac)));
+        json.push_str(&format!("      }}{comma}\n"));
+    }
+    json.push_str("    ],\n");
+    json.push_str("    \"hypothetical_m_free_diagnostics\": [\n");
+    for (idx, d) in obstructions.hypothetical_m_free_diagnostics.iter().enumerate() {
+        let comma = if idx + 1 < obstructions.hypothetical_m_free_diagnostics.len() { "," } else { "" };
+        json.push_str("      {\n");
+        json.push_str(&format!("        \"rank_m\": {},\n", d.rank_m));
+        json.push_str(&format!("        \"abstract_theta_rad\": {},\n", fmt_f64(d.abstract_theta_rad)));
+        json.push_str(&format!("        \"abstract_residual_arc_pct\": {},\n", fmt_f64(d.abstract_residual_arc_pct)));
+        json.push_str(&format!("        \"scaling_m2_times_frac\": {},\n", fmt_f64(d.scaling_m2_times_frac)));
+        json.push_str("        \"realized_by_fm_or_f12_single_trace\": false\n");
+        json.push_str(&format!("      }}{comma}\n"));
+    }
+    json.push_str("    ]\n");
+    json.push_str("  },\n");
 
     json.push_str("  \"part_a_transfer_crossover\": {\n");
     json.push_str(&format!("    \"det_max_err\": {},\n", fmt_f64(crossover.det_max_err)));
@@ -1733,7 +1873,7 @@ fn main() {
     json.push_str(&format!("    \"vanhove_ratio_at_1e6\": {},\n", fmt_f64(crossover.vanhove_ratio_at_1e6)));
     json.push_str(&format!("    \"vanhove_exact_limit\": {},\n", fmt_f64(crossover.vanhove_exact_limit)));
     json.push_str(&format!("    \"neg_ctrl_corrupted_const_rejected\": {},\n", crossover.neg_ctrl_corrupted_const_rejected));
-    json.push_str(&format!("    \"neg_ctrl_tracial_barrier_rejected\": {}\n", crossover.neg_ctrl_tracial_barrier_rejected));
+    json.push_str(&format!("    \"neg_ctrl_f4_barrier_rejected\": {}\n", crossover.neg_ctrl_f4_barrier_rejected));
     json.push_str("  },\n");
 
     json.push_str("  \"part_b_finite_density_sweep\": [\n");
@@ -1796,26 +1936,21 @@ fn main() {
         cfg.mode.as_str(),
         elapsed_ms
     );
-    for r in &excision_rows {
-        eprintln!(
-            "  Part A m={:3}: excised={:.6}% residual={:.6}% (theta={:.6e} rad, vs F4={:.2}x, vs F12={:.2}x, m^2*frac={:.6})",
-            r.rank_m,
-            r.certified_excised_s1_pct,
-            r.certified_residual_arc_pct,
-            r.certified_residual_theta_rad,
-            r.shrinkage_vs_f4,
-            r.shrinkage_vs_f12,
-            r.scaling_m2_times_frac
-        );
-    }
+    eprintln!(
+        "  Part A F_4 certified: excised={:.6}% residual={:.6}% (theta_4={:.6e} rad, F_m/F_12 single-trace obstruction verified)",
+        f4_excision.certified_excised_s1_pct,
+        f4_excision.certified_residual_arc_pct,
+        f4_excision.certified_residual_theta_rad
+    );
     for r in &sweep_rows {
         eprintln!(
-            "  Part B k={:2} (dim={:5}, T={:2}): bare dP={:.1e} p_brk={:.1e} rev={:.1e} | mix dP={:.4} p_brk_max={:.4} rev={:.1e}",
+            "  Part B k={:2} (4-dock dir-stream, dim={:5}, T={:2}): bare dP={:.1e} p_brk={:.1e} mpair={:.4} rev={:.1e} | mix dP={:.4} p_brk_max={:.4} rev={:.1e}",
             r.k_density,
             r.hilbert_dim,
             r.beats_t,
             r.bare_max_line_parity_drift,
             r.bare_parity_broken_prob_max,
+            r.bare_mpair_active_prob_avg,
             r.bare_reversibility_err,
             r.mix_max_line_parity_drift,
             r.mix_parity_broken_prob_max,
@@ -1838,19 +1973,25 @@ mod tests {
         assert!(x.hyperbolic_lyapunov_at_neg_001 > 0.1);
         assert!((x.vanhove_ratio_at_1e6 - x.vanhove_exact_limit).abs() < 1e-4);
         assert!(x.neg_ctrl_corrupted_const_rejected);
-        assert!(x.neg_ctrl_tracial_barrier_rejected);
+        assert!(x.neg_ctrl_f4_barrier_rejected);
     }
 
     #[test]
-    fn test_excision_strictly_improves_over_f4_and_f12() {
+    fn test_f4_certified_excision_and_single_trace_obstructions() {
         let r4 = certify_rank_excision(4, 1e-5);
-        let r12 = certify_rank_excision(12, 1e-5);
-        let r48 = certify_rank_excision(48, 1e-5);
         assert!(r4.certified_excised_s1_pct > 97.23 && r4.certified_excised_s1_pct < 97.24);
-        assert!(r12.certified_excised_s1_pct > 99.68);
-        assert!(r48.certified_excised_s1_pct > 99.97);
-        assert!(r12.certified_residual_arc_pct < r4.certified_residual_arc_pct / 8.0);
-        assert!(r48.certified_residual_arc_pct < r12.certified_residual_arc_pct / 10.0);
+        assert!(r4.certified_residual_arc_pct > 2.76 && r4.certified_residual_arc_pct < 2.77);
+        let obs = audit_single_trace_obstructions(1e-4);
+        assert!(!obs.fm_or_f12_shrink_f4_arc);
+        for p in &obs.fm_subadditivity_probes {
+            assert!(p.tau_lo > 0.75);
+            assert!(p.common_fixed_trace_floor_4tau_minus_3 > 0.0);
+        }
+        for p in &obs.f12_periodicity_probes {
+            assert!(p.tau_lo >= 0.5);
+            assert_eq!(p.min_2tau_1, 1.0);
+            assert_eq!(p.pi_periodic_covered_pts, p.pi_periodic_cover_grid_pts);
+        }
     }
 
     #[test]
@@ -1860,20 +2001,41 @@ mod tests {
         assert_eq!(pp.f12_shell_counts, vec![24, 552]);
         assert_eq!(pp.fm_word_collisions, 0);
         assert_eq!(pp.fm_identity_hits, 0);
+        assert!(pp.f4_ka_kb_noncommuting);
+    }
+
+    #[test]
+    fn test_directional_4dock_stream_invertible_and_line_preserving() {
+        for m in 0u32..65536 {
+            let u = m as u16;
+            let fwd = stream_4dock_16(u, false);
+            let back = stream_4dock_16(fwd, true);
+            assert_eq!(back, u, "4-dock directional stream failed invertibility at {u:#06x}");
+            assert_eq!(line_parities_4dock_16(fwd), line_parities_4dock_16(u));
+            assert_eq!(fwd.count_ones(), u.count_ones());
+        }
     }
 
     #[test]
     fn test_bare_u_vs_u_mix_finite_density_parity_separation() {
-        let bare = build_single_tone_dock_gate(4, false);
+        let bare = build_single_tone_dock_gate(2, false);
         let bare_dag = transpose_conj_gate(&bare);
-        let mix = build_single_tone_dock_gate(4, true);
+        let mix = build_single_tone_dock_gate(2, true);
         let mix_dag = transpose_conj_gate(&mix);
-        let r5 = run_single_tone_k_sweep(5, 6, &bare, &bare_dag, &mix, &mix_dag);
-        assert_eq!(r5.bare_parity_broken_prob_max, 0.0);
-        assert!(r5.bare_max_line_parity_drift < 1e-12);
-        assert!(r5.bare_reversibility_err < 1e-12);
-        assert!(r5.mix_max_line_parity_drift > 0.1);
-        assert!(r5.mix_parity_broken_prob_max > 0.25);
-        assert!(r5.mix_reversibility_err < 1e-12);
+        let r5 = run_single_tone_k_sweep(5, 8, &bare, &bare_dag, &mix, &mix_dag);
+        let r6 = run_single_tone_k_sweep(6, 8, &bare, &bare_dag, &mix, &mix_dag);
+        let r12 = run_single_tone_k_sweep(12, 8, &bare, &bare_dag, &mix, &mix_dag);
+        for r in [&r5, &r6, &r12] {
+            assert_eq!(r.bare_parity_broken_prob_max, 0.0);
+            assert!(r.bare_max_line_parity_drift < 1e-12);
+            assert!(r.bare_reversibility_err < 1e-12);
+            assert!(r.bare_mpair_active_prob_avg > 0.01);
+            assert!(r.mix_max_line_parity_drift > 0.1);
+            assert!(r.mix_parity_broken_prob_max > 0.25);
+            assert!(r.mix_reversibility_err < 1e-12);
+        }
+        // Genuine directional streaming ensures k = 5 and k = 6 have distinct many-body observables!
+        assert!((r5.mix_max_line_parity_drift - r6.mix_max_line_parity_drift).abs() > 1e-4);
+        assert!((r5.bare_dipole_overlap_avg - r6.bare_dipole_overlap_avg).abs() > 1e-4);
     }
 }

@@ -3,6 +3,7 @@ import {
   mobiusTranslate,
   rotate4D,
   slice24CellAtW,
+  sliceHyperbolic24CellAtW,
 } from './geometries'
 import {
   buildCellSubdivision,
@@ -14,6 +15,7 @@ import {
   DARK_INSTRUMENT_PALETTE,
   IDENTITY_ROTATION_4D,
   PointND,
+  PolyhedronSlice3D,
   SLOTS_PER_CELL,
   SvgRenderMode,
   SvgRenderOptions,
@@ -107,7 +109,7 @@ function renderE2HexElements(
   opts: Required<
     Pick<
       SvgRenderOptions,
-      'width' | 'height' | 'mode' | 'spacing' | 'explosionScale'
+      'width' | 'height' | 'mode' | 'spacing' | 'explosionScale' | 'maxShell'
     >
   >,
 ): string[] {
@@ -115,10 +117,17 @@ function renderE2HexElements(
 
   let maxCoord = 1.2
 
-  for (const c of geom.centers) {
-    const r = Math.hypot(c[0] ?? 0, c[1] ?? 0) + 1.0
+  for (let c = 0; c < geom.cellCount; c++) {
+    if ((geom.shellOf[c] ?? 0) > opts.maxShell) {
+      continue
+    }
 
-    if (r > maxCoord) {maxCoord = r}
+    const ctr = geom.centers[c] ?? [0, 0]
+    const r = Math.hypot(ctr[0] ?? 0, ctr[1] ?? 0) + 1.0
+
+    if (r > maxCoord) {
+      maxCoord = r
+    }
   }
 
   const cx = opts.width * 0.5
@@ -129,6 +138,10 @@ function renderE2HexElements(
   const elements: string[] = []
 
   for (let c = 0; c < geom.cellCount; c++) {
+    if ((geom.shellOf[c] ?? 0) > opts.maxShell) {
+      continue
+    }
+
     const center = geom.centers[c] ?? [0, 0]
     const base = c * SLOTS_PER_CELL
 
@@ -162,7 +175,13 @@ function renderH2HexElements(
   opts: Required<
     Pick<
       SvgRenderOptions,
-      'width' | 'height' | 'mode' | 'spacing' | 'explosionScale' | 'mobiusCenter'
+      | 'width'
+      | 'height'
+      | 'mode'
+      | 'spacing'
+      | 'explosionScale'
+      | 'mobiusCenter'
+      | 'maxShell'
     >
   >,
 ): string[] {
@@ -181,6 +200,10 @@ function renderH2HexElements(
   )
 
   for (let c = 0; c < geom.cellCount; c++) {
+    if ((geom.shellOf[c] ?? 0) > opts.maxShell) {
+      continue
+    }
+
     const frame = geom.lorentzFrames?.[c]
 
     if (frame === undefined) {continue}
@@ -479,12 +502,26 @@ function render4DElements(
   }
 
   // Exact moving w-hyperplane 3D cross-section across cells in shell <= maxShell
+  const isHyperbolic = geom.id === 'h4_3434'
+  const elements: string[] = []
   const polys: ProjectedPoly[] = []
-  const scale = Math.min(opts.width, opts.height) * 0.22
+  const scale = Math.min(opts.width, opts.height) * (isHyperbolic ? 0.42 : 0.22)
   const s = opts.explosionScale
 
+  if (isHyperbolic) {
+    const ballR = Math.sqrt(Math.max(0, 1 - opts.wSlice * opts.wSlice))
+
+    if (ballR > 1e-6) {
+      elements.push(
+        `<path d="${circleArcPathD(cx, cy, scale * ballR)}" fill="none" stroke="${DARK_INSTRUMENT_PALETTE.hairline}" stroke-width="0.9" stroke-dasharray="3 3"/>`,
+      )
+    }
+  }
+
   for (let c = 0; c < geom.cellCount; c++) {
-    if ((geom.shellOf[c] ?? 0) > opts.maxShell) {continue}
+    if ((geom.shellOf[c] ?? 0) > opts.maxShell) {
+      continue
+    }
 
     const ctr = geom.centers[c] ?? [0, 0, 0, 0]
     const center4: Vec4 = [
@@ -493,9 +530,24 @@ function render4DElements(
       ctr[2] ?? 0,
       ctr[3] ?? 0,
     ]
-    const slice = slice24CellAtW(opts.wSlice, opts.rotation4D, center4)
 
-    if (slice.faces.length === 0) {continue}
+    let slice: PolyhedronSlice3D
+
+    if (isHyperbolic) {
+      const frame = geom.lorentzFrames?.[c]
+
+      if (frame === undefined) {
+        continue
+      }
+
+      slice = sliceHyperbolic24CellAtW(frame, opts.wSlice, opts.rotation4D)
+    } else {
+      slice = slice24CellAtW(opts.wSlice, opts.rotation4D, center4)
+    }
+
+    if (slice.faces.length === 0) {
+      continue
+    }
 
     const rotCenter = rotate4D(center4, opts.rotation4D)
     const base = c * SLOTS_PER_CELL
@@ -504,12 +556,16 @@ function render4DElements(
       const faceVerts = slice.faces[fi]
       const facetIdx = slice.facetIndices[fi]
 
-      if (faceVerts === undefined || facetIdx === undefined) {continue}
+      if (faceVerts === undefined || facetIdx === undefined) {
+        continue
+      }
 
       const v = state[base + facetIdx] ?? 0
       const fill = valenceFill(v, opts.mode)
 
-      if (fill === null) {continue}
+      if (fill === null) {
+        continue
+      }
 
       let depthAcc = 0
 
@@ -518,7 +574,9 @@ function render4DElements(
       for (const vIdx of faceVerts) {
         const pt = slice.vertices[vIdx]
 
-        if (pt === undefined) {continue}
+        if (pt === undefined) {
+          continue
+        }
 
         // Apply optional exploded linear scaling around rotated cell center
         const scaled: Vec3 = [
@@ -539,7 +597,9 @@ function render4DElements(
         screenPts.push(proj.screen)
       }
 
-      if (screenPts.length < 3) {continue}
+      if (screenPts.length < 3) {
+        continue
+      }
 
       const stroke =
         v === 0
@@ -558,10 +618,13 @@ function render4DElements(
 
   polys.sort((a, b) => a.depth - b.depth)
 
-  return polys.map(
-    (poly) =>
+  for (const poly of polys) {
+    elements.push(
       `<path d="${poly.d}" fill="${poly.fill}" stroke="${poly.stroke}" stroke-width="0.65"/>`,
-  )
+    )
+  }
+
+  return elements
 }
 
 /**
@@ -601,6 +664,7 @@ export function renderUniverseSvg(
       mode,
       spacing,
       explosionScale,
+      maxShell,
     })
   } else if (geom.id === 'h2_hex') {
     bodyElements = renderH2HexElements(geom, state, {
@@ -610,6 +674,7 @@ export function renderUniverseSvg(
       spacing,
       explosionScale,
       mobiusCenter,
+      maxShell,
     })
   } else if (geom.id === 'e3_d3' || geom.id === 'h3_oct') {
     bodyElements = render3DPolyhedralElements(geom, state, {

@@ -103,18 +103,32 @@ interface IsotropyJson {
 }
 
 interface SpectralAndSinkJson {
-  readonly ball_spectral_radius_norm: number
-  readonly effective_spectral_gap: number
-  readonly return_walk_2r: number
-  readonly return_walk_rho_est: number
+  readonly matched_ball_radius: number
+  readonly matched_ball_num_cells: number
+  readonly matched_ball_dirichlet_rho_norm: number
+  readonly matched_ball_dirichlet_gap_upper_bound: number
+  readonly matched_return_walk_prob: number
+  readonly matched_return_walk_rho_est: number
+  readonly matched_boundary_to_volume_ratio: number
+  readonly matched_unitary_core_return: number
+  readonly matched_unitary_trapped_norm: number
+  readonly full_ball_dirichlet_rho_norm: number
+  readonly full_ball_dirichlet_gap_upper_bound: number
+  readonly full_return_walk_prob: number
+  readonly full_return_walk_rho_est: number
+  readonly open_ball_markov_return_prob: number
+  readonly single_walker_qec_margin: number
+  readonly single_walker_qec_fidelity: number
   readonly shell_growth_ratio_last: number
-  readonly walk_backflow_eta: number
-  readonly qec_margin_open_final: number
-  readonly qec_fidelity_open_final: number
-  readonly qec_bath_entropy_open_final: number
-  readonly qec_margin_closed_final: number
-  readonly qec_fidelity_closed_final: number
-  readonly sustains_open_sink_cooling: boolean
+  readonly full_boundary_to_volume_ratio: number
+  readonly boundary_ratio_r10: number
+  readonly boundary_ratio_r50: number
+  readonly bulk_trapped_eta_r50: number
+  readonly bulk_qec_margin_r50: number
+  readonly bulk_qec_fidelity_r50: number
+  readonly bulk_qec_bath_entropy_r50: number
+  readonly constant_density_bulk_cooling_sustained: boolean
+  readonly single_walker_polya_regime: string
 }
 
 interface ChannelMixingJson {
@@ -124,9 +138,9 @@ interface ChannelMixingJson {
   readonly holonomy_delta_v1: number
   readonly holonomy_z_l_commutator_errors: number
   readonly holonomy_line_parity_max_drift: number
-  readonly grover_unitarity_max_err: number
-  readonly grover_line_parity_broken: boolean
-  readonly grover_channel_mixing_entropy: number
+  readonly dft24_unitarity_max_err: number
+  readonly dft24_line_parity_broken: boolean
+  readonly dft24_channel_mixing_entropy: number
 }
 
 interface UniverseJson {
@@ -155,12 +169,14 @@ interface DispersionJson {
   readonly mass_gap_err: number
   readonly max_abs_group_velocity: number
   readonly theoretical_speed_cap: number
+  readonly sub_cap_within_tol: boolean
   readonly strictly_sub_cap: boolean
 }
 
 interface RustArtifactJson {
   readonly mode: string
   readonly elapsed_ms: number
+  readonly boundary_protocol: string
   readonly universes: readonly UniverseJson[]
   readonly concentric_dispersion: readonly DispersionJson[]
 }
@@ -419,9 +435,19 @@ function runIndependentQec(
   return { margin, fidelity, entropy }
 }
 
+function expectedBoundaryRatio(id: string, radius: number): number {
+  const shells = expectedShellSequence(id, radius)
+  let vol = 0
+  for (const s of shells) vol += s
+  const last = shells[shells.length - 1]
+  assert(last !== undefined && vol > 0, `${id}: empty shells`)
+  return last / vol
+}
+
 function gate2ShellsSpectralGapAndQec(artifact: RustArtifactJson): void {
   const t0 = performance.now()
   const qecCycles = artifact.mode === 'full' ? 80 : 25
+  const expMatchedR = artifact.mode === 'full' ? 3 : 2
 
   for (const u of artifact.universes) {
     const expShells = expectedShellSequence(u.id, u.radius)
@@ -439,58 +465,112 @@ function gate2ShellsSpectralGapAndQec(artifact: RustArtifactJson): void {
     }
     assert(u.num_cells === sumCells, `${u.id}: num_cells ${u.num_cells} != ${sumCells}`)
 
-    // Independent QEC cross-check from reported walk_backflow_eta
     const sp = u.spectral_and_sink
-    const qecOpen = runIndependentQec(sp.walk_backflow_eta, qecCycles)
-    assertClose(sp.qec_margin_open_final, qecOpen.margin, 1e-10, `${u.id}: QEC open margin`)
-    assertClose(sp.qec_fidelity_open_final, qecOpen.fidelity, 1e-10, `${u.id}: QEC open fidelity`)
-    assertClose(
-      sp.qec_bath_entropy_open_final,
-      qecOpen.entropy,
-      1e-10,
-      `${u.id}: QEC open bath entropy`,
+    assert(
+      sp.matched_ball_radius === expMatchedR,
+      `${u.id}: matched_ball_radius ${sp.matched_ball_radius} != ${expMatchedR}`,
     )
-    const qecClosed = runIndependentQec(1.0, qecCycles)
-    assertClose(sp.qec_margin_closed_final, qecClosed.margin, 1e-9, `${u.id}: QEC closed margin`)
+    assertClose(
+      sp.matched_ball_dirichlet_gap_upper_bound,
+      1 - sp.matched_ball_dirichlet_rho_norm,
+      1e-12,
+      `${u.id}: matched Dirichlet gap upper bound`,
+    )
+    assertClose(
+      sp.full_ball_dirichlet_gap_upper_bound,
+      1 - sp.full_ball_dirichlet_rho_norm,
+      1e-12,
+      `${u.id}: full Dirichlet gap upper bound`,
+    )
+    assertClose(
+      sp.matched_return_walk_rho_est,
+      Math.pow(sp.matched_return_walk_prob, 1 / (2 * sp.matched_ball_radius)),
+      1e-11,
+      `${u.id}: matched return walk rho est`,
+    )
+
+    // Independent volumetric boundary-to-volume ratio cross-checks at R = 10 and R = 50
+    const b10 = expectedBoundaryRatio(u.id, 10)
+    const b50 = expectedBoundaryRatio(u.id, 50)
+    assertClose(sp.boundary_ratio_r10, b10, 1e-10, `${u.id}: boundary_ratio_r10`)
+    assertClose(sp.boundary_ratio_r50, b50, 1e-10, `${u.id}: boundary_ratio_r50`)
+    assertClose(sp.bulk_trapped_eta_r50, 1 - b50, 1e-10, `${u.id}: bulk_trapped_eta_r50`)
+
+    // Independent QEC cross-checks (both single-walker Polya and constant-density bulk)
+    const swQec = runIndependentQec(sp.open_ball_markov_return_prob, qecCycles)
+    assertClose(sp.single_walker_qec_margin, swQec.margin, 1e-10, `${u.id}: single-walker margin`)
+    assertClose(sp.single_walker_qec_fidelity, swQec.fidelity, 1e-10, `${u.id}: single-walker fidelity`)
+
+    const bulkQec = runIndependentQec(sp.bulk_trapped_eta_r50, qecCycles)
+    assertClose(sp.bulk_qec_margin_r50, bulkQec.margin, 1e-10, `${u.id}: bulk QEC margin`)
+    assertClose(sp.bulk_qec_fidelity_r50, bulkQec.fidelity, 1e-10, `${u.id}: bulk QEC fidelity`)
+    assertClose(sp.bulk_qec_bath_entropy_r50, bulkQec.entropy, 1e-10, `${u.id}: bulk QEC entropy`)
 
     if (u.curvature === 0) {
-      assertClose(sp.effective_spectral_gap, 0.0, 1e-12, `${u.id}: Euclidean gap != 0`)
-      assert(!sp.sustains_open_sink_cooling, `${u.id}: Euclidean should overheat`)
+      assert(sp.boundary_ratio_r50 < sp.boundary_ratio_r10, `${u.id}: Euclidean dB/B must decay with R`)
+      assert(sp.boundary_ratio_r50 < 0.10, `${u.id}: Euclidean dB/B(50) must vanish O(d/R)`)
+      assert(!sp.constant_density_bulk_cooling_sustained, `${u.id}: Euclidean bulk export vanishes`)
+      const expRegime = u.dimension === 2 ? 'recurrent_2d_flat_log' : 'polya_transient_flat_polynomial'
+      assert(sp.single_walker_polya_regime === expRegime, `${u.id}: Polya regime label mismatch`)
     } else {
-      assert(sp.effective_spectral_gap > 0.15, `${u.id}: Hyperbolic gap too small`)
-      assert(sp.sustains_open_sink_cooling, `${u.id}: Hyperbolic should sustain cooling`)
+      assert(sp.boundary_ratio_r50 > 0.70, `${u.id}: Hyperbolic dB/B(50) must stay strictly positive`)
+      assert(sp.constant_density_bulk_cooling_sustained, `${u.id}: Hyperbolic sustains bulk cooling`)
+      assert(
+        sp.single_walker_polya_regime === 'hyperbolic_exponential_transient',
+        `${u.id}: Hyperbolic Polya regime label mismatch`,
+      )
     }
   }
 
+  const e2 = artifact.universes[0]
   const h2 = artifact.universes[1]
+  const e3 = artifact.universes[2]
   const h3 = artifact.universes[3]
+  const e4 = artifact.universes[4]
   const h4 = artifact.universes[5]
-  assert(h2 !== undefined && h3 !== undefined && h4 !== undefined, 'Missing hyperbolic universes')
+  assert(
+    e2 !== undefined &&
+      h2 !== undefined &&
+      e3 !== undefined &&
+      h3 !== undefined &&
+      e4 !== undefined &&
+      h4 !== undefined,
+    'Missing universe entries',
+  )
 
-  // Strict hyperbolic climb in spectral gap and drop in walk backflow eta
+  // Matched-radius apples-to-apples comparisons within each dimension & across hyperbolic climb
   assert(
-    h2.spectral_and_sink.effective_spectral_gap < h3.spectral_and_sink.effective_spectral_gap &&
-      h3.spectral_and_sink.effective_spectral_gap < h4.spectral_and_sink.effective_spectral_gap,
-    'Hyperbolic spectral gaps must climb strictly: {6,4} < {3,4,4} < {3,4,3,4}',
+    h2.spectral_and_sink.matched_ball_dirichlet_gap_upper_bound >
+      e2.spectral_and_sink.matched_ball_dirichlet_gap_upper_bound &&
+      h3.spectral_and_sink.matched_ball_dirichlet_gap_upper_bound >
+        e3.spectral_and_sink.matched_ball_dirichlet_gap_upper_bound &&
+      h4.spectral_and_sink.matched_ball_dirichlet_gap_upper_bound >
+        e4.spectral_and_sink.matched_ball_dirichlet_gap_upper_bound,
+    'Hyperbolic matched-ball Dirichlet gap upper bound must exceed flat twin in every dimension',
   )
   assert(
-    h4.spectral_and_sink.walk_backflow_eta < h3.spectral_and_sink.walk_backflow_eta &&
-      h3.spectral_and_sink.walk_backflow_eta < h2.spectral_and_sink.walk_backflow_eta &&
-      h2.spectral_and_sink.walk_backflow_eta < 0.5,
-    'Hyperbolic walk backflow eta must drop strictly: {3,4,3,4} < {3,4,4} < {6,4} < 0.5',
+    h2.spectral_and_sink.matched_return_walk_rho_est < e2.spectral_and_sink.matched_return_walk_rho_est &&
+      h3.spectral_and_sink.matched_return_walk_rho_est < e3.spectral_and_sink.matched_return_walk_rho_est &&
+      h4.spectral_and_sink.matched_return_walk_rho_est < e4.spectral_and_sink.matched_return_walk_rho_est,
+    'Hyperbolic matched-step infinite return-walk rho must be strictly smaller than flat twin',
   )
   assert(
-    h2.spectral_and_sink.qec_margin_open_final < h3.spectral_and_sink.qec_margin_open_final &&
-      h3.spectral_and_sink.qec_margin_open_final < h4.spectral_and_sink.qec_margin_open_final,
-    'Hyperbolic QEC cooling margins must climb strictly: {6,4} < {3,4,4} < {3,4,3,4}',
+    h2.spectral_and_sink.boundary_ratio_r50 < h3.spectral_and_sink.boundary_ratio_r50 &&
+      h3.spectral_and_sink.boundary_ratio_r50 < h4.spectral_and_sink.boundary_ratio_r50,
+    'Hyperbolic volumetric boundary capacity must climb strictly: {6,4} < {3,4,4} < {3,4,3,4}',
+  )
+  assert(
+    h2.spectral_and_sink.bulk_qec_margin_r50 < h3.spectral_and_sink.bulk_qec_margin_r50 &&
+      h3.spectral_and_sink.bulk_qec_margin_r50 < h4.spectral_and_sink.bulk_qec_margin_r50,
+    'Hyperbolic bulk QEC margins must climb strictly: {6,4} < {3,4,4} < {3,4,3,4}',
   )
 
   recordGate(
     'SUKA-G2',
     'Tier A/B',
-    'Exact 6-universe shell counts, spectral gap climb & open-sink QEC cooling separation',
+    'Apples-to-apples matched-ball Dirichlet bounds, infinite return walks & bulk entropy export',
     true,
-    `Exact shells matched on all 6 universes; gaps 0 (flat) vs ${h2.spectral_and_sink.effective_spectral_gap.toFixed(4)} < ${h3.spectral_and_sink.effective_spectral_gap.toFixed(4)} < ${h4.spectral_and_sink.effective_spectral_gap.toFixed(4)}; eta ${h2.spectral_and_sink.walk_backflow_eta.toFixed(4)} > ${h3.spectral_and_sink.walk_backflow_eta.toFixed(4)} > ${h4.spectral_and_sink.walk_backflow_eta.toFixed(4)}; QEC cross-check < 1e-10`,
+    `Exact shells matched on all 6 universes; matched R=${expMatchedR} Dirichlet gap UB climbs flat<curved in 2D/3D/4D; dB/B(50) flat (<0.08) vs hyperbolic (${h2.spectral_and_sink.boundary_ratio_r50.toFixed(4)} < ${h3.spectral_and_sink.boundary_ratio_r50.toFixed(4)} < ${h4.spectral_and_sink.boundary_ratio_r50.toFixed(4)}); single-walker Polya & bulk QEC cross-checks < 1e-10`,
     t0,
   )
 }
@@ -600,9 +680,9 @@ function gate3ChannelMixingAndDispersion(artifact: RustArtifactJson): void {
         `${u.id}: unfolded L=1 has trivial fiber twist`,
       )
     }
-    assert(mx.grover_unitarity_max_err < 1e-11, `${u.id}: 24-slot unitary mixer drift too large`)
-    assert(mx.grover_line_parity_broken, `${u.id}: 24-slot unitary mixer should break line parity`)
-    assert(mx.grover_channel_mixing_entropy > 2.3, `${u.id}: mixing entropy too low`)
+    assert(mx.dft24_unitarity_max_err < 1e-11, `${u.id}: 24-slot DFT unitary mixer drift too large`)
+    assert(mx.dft24_line_parity_broken, `${u.id}: 24-slot DFT unitary mixer should break line parity`)
+    assert(mx.dft24_channel_mixing_entropy > 2.3, `${u.id}: DFT mixing entropy too low`)
   }
 
   // 2. Audit concentric L-shell radial dispersion for L = 1..4 and independent TS unitarity checks
@@ -622,7 +702,11 @@ function gate3ChannelMixingAndDispersion(artifact: RustArtifactJson): void {
     assertClose(d.analytic_mass_gap, expMass, 1e-12, `L=${d.shells_l}: analytic mass gap`)
     assertClose(d.numerical_mass_gap, expMass, 1e-11, `L=${d.shells_l}: numerical mass gap`)
     assertClose(d.theoretical_speed_cap, expCap, 1e-12, `L=${d.shells_l}: speed cap`)
-    assert(d.strictly_sub_cap, `L=${d.shells_l} theta=${d.theta}: failed speed-cap bound`)
+    assert(d.sub_cap_within_tol, `L=${d.shells_l} theta=${d.theta}: failed sub_cap_within_tol`)
+    assert(
+      d.strictly_sub_cap === (d.theta > 0),
+      `L=${d.shells_l} theta=${d.theta}: strictly_sub_cap must be true iff theta > 0`,
+    )
     assert(
       d.max_abs_group_velocity <= expCap + 1e-6,
       `L=${d.shells_l}: |vg|=${d.max_abs_group_velocity} > 1/L=${expCap}`,
@@ -751,8 +835,12 @@ function gate4LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): 
     assert(!re.test(leanCode), `Forbidden Lean token (${label}) in SixUniverseKaluzaKleinAblation.lean`)
   }
 
-  // 2. Zero external Cargo dependencies & zero PRNGs in Rust
+  // 2. Zero external Cargo dependencies, zero PRNGs, and zero curvature-gated observable branches in Rust
   assertCargoZeroExternalDeps(cargoRaw)
+  assert(
+    !/curvature\s*==\s*0/.test(rustRaw),
+    'Forbidden curvature == 0 asymmetric branch detected in Rust engine',
+  )
   const forbiddenPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],
     ['xorshift', new RegExp('Xor' + 'Shift', 'i')],

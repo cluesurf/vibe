@@ -1,91 +1,133 @@
 {
   "mode": "full",
-  "elapsed_ms": 156,
-  "wave1_f4_excised_pct_ref": 97.235942000000,
-  "wave1_f4_residual_pct_ref": 2.764058000000,
-  "f12_residual_pct_ref": 0.314001000000,
+  "elapsed_ms": 188,
+  "f4_baseline_excised_pct_ref": 97.235942000000,
+  "f4_baseline_residual_pct_ref": 2.764058000000,
   "interval_min_width_rad": 1.000000000000e-6,
+  "interval_libm_ulp_assumption": "Assumes IEEE-754 libm cos/acos/sqrt error <= 4 ULPs; every elementary transcendental call is outward-padded by 4 ULPs.",
+  "part_b_geometry": "4-dock periodic 2-line D_4 ring (16 slots, directional slot-by-slot streaming: dir 0 -> d+1 mod 4, dir 1 -> d-1 mod 4)",
   "part_a_ping_pong": {
     "f4_shell_counts": [8, 56, 392, 2744],
     "f12_shell_counts": [24, 552],
     "fm_ranks_verified": [4, 12, 8],
     "fm_word_collisions": 0,
-    "fm_identity_hits": 0
+    "fm_identity_hits": 0,
+    "f4_ka_kb_noncommuting": true
   },
-  "part_a_excision_hierarchy": [
-    {
-      "rank_m": 4,
-      "certified_residual_theta_rad": 0.086835696293,
-      "certified_residual_arc_pct": 2.764066060384,
-      "certified_excised_s1_pct": 97.235933939616,
-      "shrinkage_vs_f4": 0.999997083867,
-      "shrinkage_vs_f12": 0.113601119923,
-      "scaling_m2_times_frac": 0.442250569661,
-      "subdivisions": 86960,
-      "certified_cells": 11,
-      "boundary_nu_hi": 1.000000000000
-    },
-    {
-      "rank_m": 12,
-      "certified_residual_theta_rad": 0.009865014468,
-      "certified_residual_arc_pct": 0.314013163249,
-      "certified_excised_s1_pct": 99.685986836751,
-      "shrinkage_vs_f4": 8.802363478664,
-      "shrinkage_vs_f12": 0.999961265163,
-      "scaling_m2_times_frac": 0.452178955078,
-      "subdivisions": 9890,
-      "certified_cells": 13,
-      "boundary_nu_hi": 0.999999999991
-    },
-    {
-      "rank_m": 24,
-      "certified_residual_theta_rad": 0.002471746387,
-      "certified_residual_arc_pct": 0.078678131104,
-      "certified_excised_s1_pct": 99.921321868896,
-      "shrinkage_vs_f4": 35.131210683733,
-      "shrinkage_vs_f12": 3.990956516073,
-      "scaling_m2_times_frac": 0.453186035156,
-      "subdivisions": 2488,
-      "certified_cells": 14,
-      "boundary_nu_hi": 0.999999999953
-    },
-    {
-      "rank_m": 48,
-      "certified_residual_theta_rad": 0.000619184953,
-      "certified_residual_arc_pct": 0.019709269206,
-      "certified_excised_s1_pct": 99.980290730794,
-      "shrinkage_vs_f4": 140.241526519742,
-      "shrinkage_vs_f12": 15.931640931097,
-      "scaling_m2_times_frac": 0.454101562500,
-      "subdivisions": 633,
-      "certified_cells": 14,
-      "boundary_nu_hi": 0.999999996530
-    },
-    {
-      "rank_m": 120,
-      "certified_residual_theta_rad": 0.000099868541,
-      "certified_residual_arc_pct": 0.003178914388,
-      "certified_excised_s1_pct": 99.996821085612,
-      "shrinkage_vs_f4": 869.497464422400,
-      "shrinkage_vs_f12": 98.776173772800,
-      "scaling_m2_times_frac": 0.457763671875,
-      "subdivisions": 115,
-      "certified_cells": 16,
-      "boundary_nu_hi": 0.999999952514
-    },
-    {
-      "rank_m": 480,
-      "certified_residual_theta_rad": 6.990797861458e-6,
-      "certified_residual_arc_pct": 0.000222524007,
-      "certified_excised_s1_pct": 99.999777475993,
-      "shrinkage_vs_f4": 12421.392348891430,
-      "shrinkage_vs_f12": 1411.088196754286,
-      "scaling_m2_times_frac": 0.512695312500,
-      "subdivisions": 24,
-      "certified_cells": 18,
-      "boundary_nu_hi": 0.999997970776
-    }
-  ],
+  "part_a_f4_certified_excision": {
+    "rank_m": 4,
+    "certified_residual_theta_rad": 0.086835696293,
+    "certified_residual_arc_pct": 2.764066060384,
+    "certified_excised_s1_pct": 97.235933939616,
+    "subdivisions": 86960,
+    "certified_cells": 11,
+    "boundary_nu_hi": 1.000000000000
+  },
+  "part_a_single_trace_obstructions": {
+    "fm_or_f12_shrink_f4_arc": false,
+    "fm_subadditivity_probes": [
+      {
+        "theta_rad": 0.080000000000,
+        "tau_lo": 0.760276957290,
+        "tau_hi": 0.760276957290,
+        "common_fixed_trace_floor_4tau_minus_3": 0.041107829161
+      },
+      {
+        "theta_rad": 0.050000000000,
+        "tau_lo": 0.811298461671,
+        "tau_hi": 0.811298461671,
+        "common_fixed_trace_floor_4tau_minus_3": 0.245193846685
+      },
+      {
+        "theta_rad": 0.010000000000,
+        "tau_lo": 0.916095141760,
+        "tau_hi": 0.916095141760,
+        "common_fixed_trace_floor_4tau_minus_3": 0.664380567041
+      },
+      {
+        "theta_rad": 0.001000000000,
+        "tau_lo": 0.973501388384,
+        "tau_hi": 0.973501388384,
+        "common_fixed_trace_floor_4tau_minus_3": 0.894005553536
+      },
+      {
+        "theta_rad": 0.000010000000,
+        "tau_lo": 0.997350517450,
+        "tau_hi": 0.997350517450,
+        "common_fixed_trace_floor_4tau_minus_3": 0.989402069799
+      }
+    ],
+    "f12_periodicity_probes": [
+      {
+        "theta_rad": 0.250000000000,
+        "tau_lo": 0.565765848876,
+        "band_half_width_p_rad": 1.777405834482,
+        "min_2tau_1": 1.000000000000,
+        "pi_periodic_cover_grid_pts": 4096,
+        "pi_periodic_covered_pts": 4096,
+        "pi_periodic_cover_frac": 1.000000000000
+      },
+      {
+        "theta_rad": 0.150000000000,
+        "tau_lo": 0.668429692201,
+        "band_half_width_p_rad": 2.099933810460,
+        "min_2tau_1": 1.000000000000,
+        "pi_periodic_cover_grid_pts": 4096,
+        "pi_periodic_covered_pts": 4096,
+        "pi_periodic_cover_frac": 1.000000000000
+      },
+      {
+        "theta_rad": 0.080000000000,
+        "tau_lo": 0.760276957290,
+        "band_half_width_p_rad": 2.388480503717,
+        "min_2tau_1": 1.000000000000,
+        "pi_periodic_cover_grid_pts": 4096,
+        "pi_periodic_covered_pts": 4096,
+        "pi_periodic_cover_frac": 1.000000000000
+      },
+      {
+        "theta_rad": 0.010000000000,
+        "tau_lo": 0.916095141760,
+        "band_half_width_p_rad": 2.877997767343,
+        "min_2tau_1": 1.000000000000,
+        "pi_periodic_cover_grid_pts": 4096,
+        "pi_periodic_covered_pts": 4096,
+        "pi_periodic_cover_frac": 1.000000000000
+      },
+      {
+        "theta_rad": 0.000010000000,
+        "tau_lo": 0.997350517450,
+        "band_half_width_p_rad": 3.133269058675,
+        "min_2tau_1": 1.000000000000,
+        "pi_periodic_cover_grid_pts": 4096,
+        "pi_periodic_covered_pts": 4096,
+        "pi_periodic_cover_frac": 1.000000000000
+      }
+    ],
+    "hypothetical_m_free_diagnostics": [
+      {
+        "rank_m": 4,
+        "abstract_theta_rad": 0.086835696293,
+        "abstract_residual_arc_pct": 2.764066060384,
+        "scaling_m2_times_frac": 0.442250569661,
+        "realized_by_fm_or_f12_single_trace": false
+      },
+      {
+        "rank_m": 12,
+        "abstract_theta_rad": 0.009865014468,
+        "abstract_residual_arc_pct": 0.314013163249,
+        "scaling_m2_times_frac": 0.452178955078,
+        "realized_by_fm_or_f12_single_trace": false
+      },
+      {
+        "rank_m": 48,
+        "abstract_theta_rad": 0.000619184953,
+        "abstract_residual_arc_pct": 0.019709269206,
+        "scaling_m2_times_frac": 0.454101562500,
+        "realized_by_fm_or_f12_single_trace": false
+      }
+    ]
+  },
   "part_a_transfer_crossover": {
     "det_max_err": 0.0,
     "parabolic_trace_at_zero": -2.000000000000,
@@ -95,7 +137,7 @@
     "vanhove_ratio_at_1e6": 2.632148405864,
     "vanhove_exact_limit": 2.632148025905,
     "neg_ctrl_corrupted_const_rejected": true,
-    "neg_ctrl_tracial_barrier_rejected": true
+    "neg_ctrl_f4_barrier_rejected": true
   },
   "part_b_finite_density_sweep": [
     {
@@ -103,65 +145,65 @@
       "filling_fraction": 0.312500000000,
       "hilbert_dim": 4368,
       "beats_t": 40,
-      "bare_reversibility_err": 1.721127603409e-14,
-      "bare_max_norm_err": 8.104628079764e-15,
-      "bare_max_charge_drift": 8.082423619271e-14,
-      "bare_max_line_parity_drift": 1.609823385706e-14,
+      "bare_reversibility_err": 3.687723634375e-15,
+      "bare_max_norm_err": 1.332267629550e-15,
+      "bare_max_charge_drift": 2.042810365310e-14,
+      "bare_max_line_parity_drift": 2.886579864025e-15,
       "bare_parity_broken_prob_max": 0.0,
-      "bare_dipole_overlap_avg": 0.150639904580,
-      "bare_pair_persistence_avg": 1.000000000000,
-      "bare_mpair_active_prob_avg": 1.000000000000,
-      "mix_reversibility_err": 1.472211674835e-14,
-      "mix_max_norm_err": 7.438494264989e-15,
-      "mix_max_charge_drift": 7.371880883511e-14,
-      "mix_max_line_parity_drift": 1.866095456857,
-      "mix_parity_broken_prob_max": 0.933047728428,
-      "mix_parity_broken_prob_avg": 0.501049138730,
-      "mix_dipole_overlap_avg": 0.044184329505,
-      "mix_pair_persistence_avg": 1.000000000000
+      "bare_dipole_overlap_avg": 0.019469339720,
+      "bare_pair_persistence_avg": 0.956097732557,
+      "bare_mpair_active_prob_avg": 0.948846977076,
+      "mix_reversibility_err": 1.295071100070e-14,
+      "mix_max_norm_err": 6.217248937901e-15,
+      "mix_max_charge_drift": 7.283063041541e-14,
+      "mix_max_line_parity_drift": 1.115376092128,
+      "mix_parity_broken_prob_max": 0.557688046064,
+      "mix_parity_broken_prob_avg": 0.497385572711,
+      "mix_dipole_overlap_avg": 0.001142711552,
+      "mix_pair_persistence_avg": 0.523123126514
     },
     {
       "k_density": 6,
       "filling_fraction": 0.375000000000,
       "hilbert_dim": 8008,
       "beats_t": 40,
-      "bare_reversibility_err": 2.679422229106e-14,
-      "bare_max_norm_err": 1.254552017826e-14,
-      "bare_max_charge_drift": 1.509903313490e-13,
-      "bare_max_line_parity_drift": 2.498001805407e-14,
+      "bare_reversibility_err": 4.845895410744e-15,
+      "bare_max_norm_err": 2.664535259100e-15,
+      "bare_max_charge_drift": 3.463895836830e-14,
+      "bare_max_line_parity_drift": 5.329070518201e-15,
       "bare_parity_broken_prob_max": 0.0,
-      "bare_dipole_overlap_avg": 0.107972476145,
-      "bare_pair_persistence_avg": 1.000000000000,
-      "bare_mpair_active_prob_avg": 1.000000000000,
-      "mix_reversibility_err": 1.907478906517e-14,
-      "mix_max_norm_err": 8.326672684689e-15,
-      "mix_max_charge_drift": 1.003641614261e-13,
-      "mix_max_line_parity_drift": 1.866095456857,
-      "mix_parity_broken_prob_max": 0.933047728428,
-      "mix_parity_broken_prob_avg": 0.501049138730,
-      "mix_dipole_overlap_avg": 0.022675227599,
-      "mix_pair_persistence_avg": 1.000000000000
+      "bare_dipole_overlap_avg": 0.028520492397,
+      "bare_pair_persistence_avg": 0.755069961069,
+      "bare_mpair_active_prob_avg": 0.417321495846,
+      "mix_reversibility_err": 6.543637985758e-15,
+      "mix_max_norm_err": 3.552713678801e-15,
+      "mix_max_charge_drift": 5.062616992291e-14,
+      "mix_max_line_parity_drift": 1.026955282527,
+      "mix_parity_broken_prob_max": 0.513477641264,
+      "mix_parity_broken_prob_avg": 0.492841076663,
+      "mix_dipole_overlap_avg": 0.000844976860,
+      "mix_pair_persistence_avg": 0.731491380691
     },
     {
       "k_density": 8,
       "filling_fraction": 0.500000000000,
       "hilbert_dim": 12870,
       "beats_t": 40,
-      "bare_reversibility_err": 4.372930024767e-14,
-      "bare_max_norm_err": 2.087219286295e-14,
-      "bare_max_charge_drift": 3.339550858072e-13,
-      "bare_max_line_parity_drift": 4.174438572591e-14,
+      "bare_reversibility_err": 1.487734915759e-14,
+      "bare_max_norm_err": 7.993605777301e-15,
+      "bare_max_charge_drift": 1.270095140171e-13,
+      "bare_max_line_parity_drift": 1.587618925214e-14,
       "bare_parity_broken_prob_max": 0.0,
-      "bare_dipole_overlap_avg": 0.107972476145,
+      "bare_dipole_overlap_avg": 0.092355996166,
       "bare_pair_persistence_avg": 1.000000000000,
-      "bare_mpair_active_prob_avg": 1.000000000000,
-      "mix_reversibility_err": 4.065926197337e-14,
-      "mix_max_norm_err": 1.942890293094e-14,
-      "mix_max_charge_drift": 3.108624468950e-13,
-      "mix_max_line_parity_drift": 1.587358690543,
-      "mix_parity_broken_prob_max": 0.793679345272,
-      "mix_parity_broken_prob_avg": 0.441734462555,
-      "mix_dipole_overlap_avg": 0.067894155337,
+      "bare_mpair_active_prob_avg": 0.989349045824,
+      "mix_reversibility_err": 8.039004112810e-15,
+      "mix_max_norm_err": 4.884981308351e-15,
+      "mix_max_charge_drift": 7.727152251391e-14,
+      "mix_max_line_parity_drift": 1.062141383814,
+      "mix_parity_broken_prob_max": 0.531070691907,
+      "mix_parity_broken_prob_avg": 0.498908884773,
+      "mix_dipole_overlap_avg": 0.000880288538,
       "mix_pair_persistence_avg": 1.000000000000
     },
     {
@@ -169,21 +211,21 @@
       "filling_fraction": 0.750000000000,
       "hilbert_dim": 1820,
       "beats_t": 40,
-      "bare_reversibility_err": 6.085742093769e-14,
-      "bare_max_norm_err": 3.030908857227e-14,
-      "bare_max_charge_drift": 7.265299473147e-13,
-      "bare_max_line_parity_drift": 6.050715484207e-14,
+      "bare_reversibility_err": 4.830180971564e-14,
+      "bare_max_norm_err": 2.398081733190e-14,
+      "bare_max_charge_drift": 5.666578317687e-13,
+      "bare_max_line_parity_drift": 4.796163466381e-14,
       "bare_parity_broken_prob_max": 0.0,
-      "bare_dipole_overlap_avg": 0.171875000000,
+      "bare_dipole_overlap_avg": 0.109304681702,
       "bare_pair_persistence_avg": 1.000000000000,
-      "bare_mpair_active_prob_avg": 0.0,
-      "mix_reversibility_err": 5.568356392834e-14,
-      "mix_max_norm_err": 2.786659791809e-14,
-      "mix_max_charge_drift": 6.696865284539e-13,
-      "mix_max_line_parity_drift": 1.997285517741,
-      "mix_parity_broken_prob_max": 0.998642758871,
-      "mix_parity_broken_prob_avg": 0.506869806755,
-      "mix_dipole_overlap_avg": 0.060164739064,
+      "bare_mpair_active_prob_avg": 0.910329646780,
+      "mix_reversibility_err": 4.504495386664e-14,
+      "mix_max_norm_err": 2.231548279497e-14,
+      "mix_max_charge_drift": 5.382361223383e-13,
+      "mix_max_line_parity_drift": 1.044138371752,
+      "mix_parity_broken_prob_max": 0.522069185876,
+      "mix_parity_broken_prob_avg": 0.482521660732,
+      "mix_dipole_overlap_avg": 0.004798236952,
       "mix_pair_persistence_avg": 1.000000000000
     }
   ],

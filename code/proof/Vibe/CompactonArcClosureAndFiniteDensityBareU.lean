@@ -19,39 +19,47 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Near-Unity Compacton Arc Excision & Arbitrary Finite-Density Bare-`U` Line-Parity Rigidity
+# Vibe Theory: Compacton `F_4` Excision, Single-Trace Obstructions & Arbitrary Finite-Density Bare-`U` Line-Parity Rigidity
 
 Lean `4.35.0` + Mathlib formal verification module establishing four unconditional headline theorems:
 
-1. **Arbitrary-Rank Klein Ping-Pong Freeness, Transfer-Matrix Parabolic Crossover & Near-Unity
-   `S^1` Excision (`thm_cacf_near_unity_ping_pong_excision`):**
-   - Directly on `O^+(4,1; ℤ[√2])` (`Vibe.CoxeterTransport`), proves Klein ping-pong freeness for
-     `F_4 = ℤ^{*4}`, `F_{12} = ⟨k_a^2 : a ∈ Fin 24⟩ = ℤ^{*12}`, and the explicit conjugated
-     arbitrary-rank free subgroups `F_m = ⟨k_a^n k_b k_a^{-n} : 0 ≤ n < m⟩ ≅ ℤ^{*m} ≤ F_4` for
-     EVERY `m : ℕ` (`fmWordProd w ≠ mat5Id` for every nonempty reduced word `w`).
+1. **Klein Ping-Pong Freeness, Transfer-Matrix Parabolic Crossover & Sharp `F_4` (`97.2359%`)
+   Single-Trace Excision (`thm_cacf_near_unity_ping_pong_excision`):**
+   - Directly on `O^+(4,1; ℤ[√2])` (`Vibe.CoxeterTransport`), proves pure group-theoretic Klein
+     ping-pong freeness for `F_4 = ℤ^{*4}`, `F_{12} = ⟨k_a^2 : a ∈ Fin 24⟩ = ℤ^{*12}`, and the
+     conjugated arbitrary-rank free subgroups `F_m = ⟨k_a^n k_b k_a^{-n} : 0 ≤ n < m⟩ ≅ ℤ^{*m} ≤ F_4`
+     for EVERY `m : ℕ` (`fmWordProd w ≠ mat5Id` for every nonempty reduced word `w`).
    - Proves the exact unimodular `2 × 2` transfer-matrix hyperbolic / parabolic / elliptic
      dichotomy (`det M(θ) = 1`, `tr M(θ) = 8 cos(π/3 - θ) - 6` with `θ = E - π/3`, so `θ = 0`
-     corresponds to the shifted threshold `λ_eff = e^{i θ} = 1`): strictly hyperbolic (`tr < -2`,
-     `Δ > 0`) outside the band (`θ < 0`), exact parabolic Jordan block (`tr = -2`, `(M(0) + I)^2 = 0`,
-     `M(0) + I ≠ 0`, linear `O(n)` growth `M(0)^n = (-1)^n (I + n N)`) at `θ = 0`, and elliptic
-     (`|tr| < 2`) inside `(0, π/3)`.
-   - Certifies over `ℝ` that `F_{12}` (`m = 12`) shrinks the `F_4` (`97.2359%`, `2.7641%` open)
-     residual arc by `8.79×` to `θ_{12} / π < 3145 / 1000000` (`> 99.685%` excised, `0.31426%`
-     open), and certifies the higher-rank free-projection bounds `m = 48` (`θ_{48} / π < 2 / 10000`,
-     shrinking `0.314%` by `> 15×`) and `m = 120` (`θ_{120} / π < 32 / 1000000`, shrinking `0.314%`
-     by `> 98×`).
-2. **Exact Non-Asymptotic Residual Arc Scaling, Accumulation at `θ = 0` & Fixed-`M` Tracial Barrier
-   (`thm_cacf_compacton_residual_arc_bound`):**
-   - For EVERY `m ≥ 2` and EVERY `θ ∈ [0, π/3]` satisfying the rank-`m` free-projection edge
-     `cos(π/3 - θ) = (3 - cos(π / m)) / 4`, proves the exact trigonometric identity
-     `2 sin(π/3 - θ/2) sin(θ/2) = (1/2) sin^2(π / (2 m))` and exact two-sided non-asymptotic
-     quadratic scaling `1 / (π √3 m^2) ≤ θ / π ≤ π^2 / (8 m^2)` (with `θ_m > 0` for all `m ≥ 2`
-     and `∀ ε > 0, ∃ m ≥ 2, θ_m < ε`), proving honestly why `θ = 0` (`λ_eff = 1`) is the unique
-     parabolic accumulation point of rank-`m` free-projection excision.
-   - Generalizes the finite-dimensional subspace-intersection tracial barrier to ALL `M ≥ 1`: on
-     `ℝ^N` (`N ≥ 1`), any `M` linear operators whose fixed subspaces each have dimension
-     `> ((M - 1) / M) N` necessarily share a nonzero common fixed vector `v ≠ 0`, proving that NO
-     fixed-`M` single-trace projection argument can close `(0, θ_M)` to `{0}`.
+     corresponds to the shifted threshold `λ_eff = e^{i θ} = 1`): strictly hyperbolic (`tr < -2`)
+     outside the band (`θ < 0`) and exact parabolic Jordan block (`tr = -2`, `M(0) = -I + N`,
+     `N^2 = 0`, `N ≠ 0`, linear `O(n)` growth `M(0)^n = (-1)^n (I - n N)`) at `θ = 0`.
+   - Certifies the universal free-projection contraction `< 1` for all `m ≥ 2`, `0 ≤ τ < (m-1)/m`,
+     and establishes the sharp two-sided real-analytic `F_4` (`τ < 3/4`) excision bracket
+     `276 / 10000 < θ_4 / π < 277 / 10000` (`97.23% < 1 - θ_4 / π < 97.24%`, exact `97.235942%`,
+     leaving the `2.764058%` residual arc `θ ∈ (0, θ_4)`).
+2. **Exact Single-Trace Obstructions for `F_m ≤ F_4` and `F_{12} = ⟨k_a^2⟩`, Parabolic Scaling &
+   Generalized `M`-Operator Tracial Barrier (`thm_cacf_compacton_residual_arc_bound`):**
+   - **Obstruction A (`F_m ≤ F_4` trace-subadditivity & left/right conjugation dichotomy):**
+     Proves `4 τ - 3 > 0` for every `τ ∈ (3/4, 1)` and that any 4 linear maps on `ℝ^N` (`N ≥ 1`)
+     with fixed-subspace dimension `> (3/4) N` necessarily share a nonzero common fixed vector
+     `v ≠ 0`. Proves on any group action that conjugating a right-shift operator `R_b` by left
+     translations `L_a` leaves `R_b` identically unchanged (`L_a ∘ R_b ∘ L_a^{-1} = R_b`, producing
+     zero new projections beyond `F_4`), while right-shift generators `k_a, k_b` in `O^+(4,1; ℤ[√2])`
+     fail to commute (`k_a k_b ≠ k_b k_a`), so conjugated subgroups `F_m ≤ F_4` CANNOT shrink the
+     `F_4` (`97.2359%`, `τ = 3/4`) compacton residual arc.
+   - **Obstruction B (`F_{12} = ⟨k_a^2⟩` `π`-periodicity collapse for ALL `τ ≥ 1/2`):**
+     Proves `min (2 τ) 1 = 1` for all `τ ≥ 1/2`, and proves directly on `ℝ` that for every
+     `P ≥ π/2` (`τ = P / π ≥ 1/2`), every `π`-periodic predicate `q : ℝ → Prop` containing
+     `[-P, P]` is identically true on all of `ℝ` (the minimal containing projection
+     `Q_a ∈ L(⟨k_a^2⟩)` collapses to `I`), yielding ZERO single-trace excision past `τ = 1/2`.
+   - **Generalized `M`-operator barrier & hypothetical free-edge scaling:**
+     Proves the generalized finite-dimensional subspace-intersection barrier for all `M ≥ 1`
+     (`dim ker(I - P_i) > ((M - 1) / M) N ⇒ ∃ v ≠ 0, ∀ i, P_i v = v`), together with the exact
+     trigonometric identity `2 sin(π/3 - θ/2) sin(θ/2) = (1/2) sin^2(π / (2 m))` and quadratic
+     envelope `1 / (π √3 m^2) ≤ θ / π ≤ π^2 / (8 m^2)` for the hypothetical `m`-free edge,
+     isolating cleanly why closing the final `2.7641%` arc requires a genuine non-free / multi-axis
+     operator bound directly on `U` itself.
 3. **Arbitrary Finite Density `k ∈ ℕ` Bare-`U` `ℤ_2` Line-Parity Rigidity
    (`thm_cacf_arbitrary_finite_density_line_parity_rigidity`):**
    - Symbolically for ALL finite densities `k ∈ ℕ`, ALL finite `k`-excitation configurations on the
@@ -1043,6 +1051,28 @@ private theorem cacf_trig_taylor (x : ℝ) (hx : 0 ≤ x) :
   exact ⟨by linarith [hg1 x hx], by linarith [hg3 x hx], by linarith [hg2 x hx],
          by linarith [hg4 x hx], by linarith [hg5 x hx], by linarith [hg7 x hx]⟩
 
+private theorem cacf_cos_taylor_6_8 (x : ℝ) (hx : 0 ≤ x) :
+    (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 ≤ Real.cos x) ∧
+    (Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320) := by
+  have hg6 : ∀ t : ℝ, 0 ≤ t → 0 ≤ (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720) - (1 - Real.cos t) :=
+    cacf_nonneg_of_deriv (fun t => (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720) - (1 - Real.cos t))
+      (fun t => t - t ^ 3 / 6 + t ^ 5 / 120 - Real.sin t) (by simp)
+      (fun t => (((((hasDerivAt_pow 2 t).div_const 2).sub ((hasDerivAt_pow 4 t).div_const 24)).add
+        ((hasDerivAt_pow 6 t).div_const 720)).sub
+        ((hasDerivAt_const t (1 : ℝ)).sub (cacf_hasDerivAt_cos t))).congr_deriv
+        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring))
+      (fun t ht => by linarith [(cacf_trig_taylor t ht).2.2.2.2.1])
+  have hg8 : ∀ t : ℝ, 0 ≤ t → 0 ≤ (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720 - t ^ 8 / 40320) :=
+    cacf_nonneg_of_deriv
+      (fun t => (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720 - t ^ 8 / 40320))
+      (fun t => Real.sin t - (t - t ^ 3 / 6 + t ^ 5 / 120 - t ^ 7 / 5040)) (by simp)
+      (fun t => (((hasDerivAt_const t (1 : ℝ)).sub (cacf_hasDerivAt_cos t)).sub
+        (((((hasDerivAt_pow 2 t).div_const 2).sub ((hasDerivAt_pow 4 t).div_const 24)).add
+          ((hasDerivAt_pow 6 t).div_const 720)).sub ((hasDerivAt_pow 8 t).div_const 40320))).congr_deriv
+        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring))
+      (fun t ht => by linarith [(cacf_trig_taylor t ht).2.2.2.2.2])
+  exact ⟨by linarith [hg6 x hx], by linarith [hg8 x hx]⟩
+
 private theorem cacf_pi_bounds :
     (314154 / 100000 : ℝ) < Real.pi ∧ Real.pi < (314160 / 100000 : ℝ) := by
   have hpiPos : 0 < Real.pi := Real.pi_pos
@@ -1215,75 +1245,108 @@ private theorem cacf_rank_m_quadratic_bounds (m : ℕ) (θ : ℝ) (hm : 2 ≤ m)
       field_simp [ne_of_gt hmPos]; ring
     linarith
 
-/-- Sharp near-unity (`m ≥ 12`) upper bound: since `θ < 0.027`, `sin(π/3 - θ/2) > 855/1000`
-    and `sin(θ/2) ≥ (999/1000)(θ/2)`, yielding sharp certified rational arc bounds for
-    `m = 12` (`0.31426%`), `m = 48` (`0.01968%`), and `m = 120` (`0.00315%`). -/
-private theorem cacf_sharp_near_unity_bound (m : ℕ) (θ : ℝ) (hm : 12 ≤ m)
-    (hEdge : IsRankMFreeEdge m θ) :
-    θ / Real.pi < (465 / 1000 : ℝ) / ((m : ℝ) ^ 2) := by
-  have hmPos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
-  have hm12 : (12 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have hpiPos : 0 < Real.pi := Real.pi_pos
+/-- Sharp two-sided real-analytic certificate for the `F_4` (`m = 4`, `τ = 3/4`) compacton
+    excision edge `IsRankMFreeEdge 4 θ`: proves `276 / 10000 < θ / π < 277 / 10000`
+    (`9723 / 10000 < 1 - θ / π < 9724 / 10000`, exact `97.235942%` excised / `2.764058%` open). -/
+private theorem cacf_f4_exact_arc_bracket (θ : ℝ) (hEdge : IsRankMFreeEdge 4 θ) :
+    (276 / 10000 : ℝ) < θ / Real.pi ∧ θ / Real.pi < (277 / 10000 : ℝ) ∧
+    (9723 / 10000 : ℝ) < 1 - θ / Real.pi ∧ 1 - θ / Real.pi < (9724 / 10000 : ℝ) := by
   obtain ⟨hpiLo, hpiHi⟩ := cacf_pi_bounds
-  have hQuad := (cacf_rank_m_quadratic_bounds m θ (by omega) hEdge).2
-  have hThSmall : θ < 27 / 1000 := by
-    have h1 : θ / Real.pi ≤ Real.pi ^ 2 / (8 * (12 : ℝ) ^ 2) := by
-      have hm2 : (12 : ℝ) ^ 2 ≤ (m : ℝ) ^ 2 := by nlinarith
-      have hDen : (0 : ℝ) < 8 * (12 : ℝ) ^ 2 := by norm_num
-      have hStep : Real.pi ^ 2 / (8 * (m : ℝ) ^ 2) ≤ Real.pi ^ 2 / (8 * (12 : ℝ) ^ 2) :=
-        div_le_div_of_nonneg_left (sq_nonneg Real.pi) hDen (by nlinarith)
-      linarith
-    have h2 : θ ≤ Real.pi ^ 3 / (8 * 144) := by
-      have := (div_le_iff₀ hpiPos).mp h1
-      nlinarith
-    have hPi3 : Real.pi ^ 3 < 3101 / 100 := by nlinarith
+  have hpiPos : 0 < Real.pi := Real.pi_pos
+  have hCosPi4 : Real.cos (Real.pi / (4 : ℕ)) = Real.sqrt 2 / 2 := by
+    simp
+  have hSqrt2Lo : (14142 / 10000 : ℝ) < Real.sqrt 2 := by
+    rw [Real.lt_sqrt (by norm_num)]; norm_num
+  have hSqrt2Hi : Real.sqrt 2 < (14143 / 10000 : ℝ) := by
+    rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  have hValLo : (45857 / 80000 : ℝ) < Real.cos (Real.pi / 3 - θ) := by
+    have hE := hEdge.2.2; rw [hCosPi4] at hE; linarith
+  have hValHi : Real.cos (Real.pi / 3 - θ) < (45858 / 80000 : ℝ) := by
+    have hE := hEdge.2.2; rw [hCosPi4] at hE; linarith
+  have hCos9603 : (45858 / 80000 : ℝ) < Real.cos (9603 / 10000 : ℝ) := by
+    have hT := (cacf_cos_taylor_6_8 (9603 / 10000 : ℝ) (by norm_num)).1
+    linarith [show (45858 / 80000 : ℝ) <
+      1 - (9603 / 10000 : ℝ) ^ 2 / 2 + (9603 / 10000 : ℝ) ^ 4 / 24 - (9603 / 10000 : ℝ) ^ 6 / 720 by norm_num]
+  have hCos9604 : Real.cos (9604 / 10000 : ℝ) < (45857 / 80000 : ℝ) := by
+    have hT := (cacf_cos_taylor_6_8 (9604 / 10000 : ℝ) (by norm_num)).2
+    linarith [show 1 - (9604 / 10000 : ℝ) ^ 2 / 2 + (9604 / 10000 : ℝ) ^ 4 / 24 -
+      (9604 / 10000 : ℝ) ^ 6 / 720 + (9604 / 10000 : ℝ) ^ 8 / 40320 < (45857 / 80000 : ℝ) by norm_num]
+  have hAngLo : (9603 / 10000 : ℝ) < Real.pi / 3 - θ := by
+    by_contra hLe; push Not at hLe
+    have hAnti := Real.strictAntiOn_cos.antitoneOn
+      ⟨by linarith [hEdge.2.1], by linarith [hEdge.1]⟩ ⟨by norm_num, by linarith⟩ hLe
     linarith
-  -- Now `π/3 - θ/2 > 1.033`, so `sin(π/3 - θ/2) > 858 / 1000`
-  have hAngGt : (1033 / 1000 : ℝ) < Real.pi / 3 - θ / 2 := by linarith
-  have hSinCenterGt : (858 / 1000 : ℝ) < Real.sin (Real.pi / 3 - θ / 2) := by
-    have hMono := Real.strictMonoOn_sin
-      ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith [hEdge.1]⟩ hAngGt
-    have hTay := (cacf_trig_taylor (1033 / 1000 : ℝ) (by norm_num)).2.2.2.2.2
-    have hNum : (858 / 1000 : ℝ) < (1033 / 1000 : ℝ) - (1033 / 1000 : ℝ) ^ 3 / 6 +
-        (1033 / 1000 : ℝ) ^ 5 / 120 - (1033 / 1000 : ℝ) ^ 7 / 5040 := by norm_num
+  have hAngHi : Real.pi / 3 - θ < (9604 / 10000 : ℝ) := by
+    by_contra hGe; push Not at hGe
+    have hAnti := Real.strictAntiOn_cos.antitoneOn
+      ⟨by norm_num, by linarith⟩ ⟨by linarith [hEdge.2.1], by linarith [hEdge.1]⟩ hGe
     linarith
-  have hSinThLo : (999 / 1000 : ℝ) * (θ / 2) ≤ Real.sin (θ / 2) := by
-    have hTay := (cacf_trig_taylor (θ / 2) (by linarith [hEdge.1])).2.1
-    have hSq : (θ / 2) ^ 2 ≤ (14 / 1000 : ℝ) ^ 2 := by nlinarith [hEdge.1]
-    nlinarith [hEdge.1]
-  have hSinArgUp : Real.sin (Real.pi / (2 * (m : ℝ))) ≤ Real.pi / (2 * (m : ℝ)) :=
-    (cacf_trig_taylor _ (by positivity)).1
-  have hSinArgNN : 0 ≤ Real.sin (Real.pi / (2 * (m : ℝ))) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) (by
-      rw [div_le_iff₀ (by positivity : (0 : ℝ) < 2 * (m : ℝ))]; nlinarith)
-  have hId := cacf_rank_m_sine_identity m θ hEdge
-  have hProdLo : 2 * (858 / 1000 : ℝ) * ((999 / 1000 : ℝ) * (θ / 2)) ≤
-      2 * Real.sin (Real.pi / 3 - θ / 2) * Real.sin (θ / 2) := by
-    have h1 : 0 ≤ (999 / 1000 : ℝ) * (θ / 2) := by linarith [hEdge.1]
-    nlinarith
-  have hRhsUp : (1 / 2 : ℝ) * Real.sin (Real.pi / (2 * (m : ℝ))) ^ 2 ≤
-      Real.pi ^ 2 / (8 * (m : ℝ) ^ 2) := by
-    have hSq : Real.sin (Real.pi / (2 * (m : ℝ))) ^ 2 ≤ (Real.pi / (2 * (m : ℝ))) ^ 2 := by nlinarith
-    have hSimp : (1 / 2 : ℝ) * (Real.pi / (2 * (m : ℝ))) ^ 2 = Real.pi ^ 2 / (8 * (m : ℝ) ^ 2) := by
-      field_simp [ne_of_gt hmPos]; ring
-    linarith
-  have hThUp : (857142 / 1000000 : ℝ) * θ ≤ Real.pi ^ 2 / (8 * (m : ℝ) ^ 2) := by linarith
-  have hDivPi : (857142 / 1000000 : ℝ) * (θ / Real.pi) ≤ Real.pi / (8 * (m : ℝ) ^ 2) := by
-    have h1 := div_le_div_of_nonneg_right hThUp (le_of_lt hpiPos)
-    have hL : (857142 / 1000000 : ℝ) * θ / Real.pi = (857142 / 1000000 : ℝ) * (θ / Real.pi) := by ring
-    have hR : Real.pi ^ 2 / (8 * (m : ℝ) ^ 2) / Real.pi = Real.pi / (8 * (m : ℝ) ^ 2) := by
-      field_simp [ne_of_gt hpiPos, ne_of_gt hmPos]
-    linarith
-  have hConst : Real.pi / (8 * (m : ℝ) ^ 2) <
-      (857142 / 1000000 : ℝ) * ((465 / 1000 : ℝ) / (m : ℝ) ^ 2) := by
-    have hM2Pos : (0 : ℝ) < (m : ℝ) ^ 2 := by positivity
-    rw [div_lt_iff₀ (by positivity : (0 : ℝ) < 8 * (m : ℝ) ^ 2)]
-    have hSimp : (857142 / 1000000 : ℝ) * ((465 / 1000 : ℝ) / (m : ℝ) ^ 2) * (8 * (m : ℝ) ^ 2) =
-        (857142 / 1000000 : ℝ) * (465 / 1000 : ℝ) * 8 := by
-      field_simp [ne_of_gt hM2Pos]
-    rw [hSimp]
-    linarith
-  nlinarith
+  have hFracLo : (276 / 10000 : ℝ) < θ / Real.pi := by
+    rw [lt_div_iff₀ hpiPos]; linarith
+  have hFracHi : θ / Real.pi < (277 / 10000 : ℝ) := by
+    rw [div_lt_iff₀ hpiPos]; linarith
+  exact ⟨hFracLo, hFracHi, by linarith, by linarith⟩
+
+/-- Left regular translation `(L_g f)(x) = f(g⁻¹ x)` and right regular translation
+    `(R_h f)(x) = f(x h)` on any group `G`: left conjugation of any right-shift operator leaves
+    it identically invariant (`L_g ∘ R_h ∘ L_{g⁻¹} = R_h`). -/
+def leftRegularAct {G : Type} [Group G] (g : G) (f : G → ℝ) : G → ℝ :=
+  fun x => f (g⁻¹ * x)
+
+def rightRegularAct {G : Type} [Group G] (h : G) (f : G → ℝ) : G → ℝ :=
+  fun x => f (x * h)
+
+private theorem cacf_left_conj_right_shift_invariant {G : Type} [Group G] (g h : G) (f : G → ℝ) :
+    leftRegularAct g (rightRegularAct h (leftRegularAct g⁻¹ f)) = rightRegularAct h f := by
+  funext x
+  simp [leftRegularAct, rightRegularAct, mul_assoc]
+
+/-- Direct witness in `O^+(4,1; ℤ[√2])` that the two `F_4` generators `k_a, k_b` do NOT commute,
+    so conjugating a right-shift operator `R_{k_b}` by `R_{k_a}` fails to commute with `R_{k_a}`
+    (breaking left-invariant walk commutativity). -/
+private theorem cacf_f4_generators_noncommuting :
+    mat5Mul (transport (cacfF4Facets cacfF4IdxA)) (transport (cacfF4Facets (cacfF4IdxB true))) ≠
+    mat5Mul (transport (cacfF4Facets (cacfF4IdxB true))) (transport (cacfF4Facets cacfF4IdxA)) := by
+  decide
+
+/-- Exact `F_{12} = ⟨k_a^2⟩` `π`-periodicity collapse obstruction: for EVERY `P ≥ π / 2`
+    (`τ = P / π ≥ 1 / 2`), EVERY `π`-periodic predicate `q : ℝ → Prop` containing the band
+    `[-P, P]` is identically true on all of `ℝ` (minimal containing projection `Q_a ∈ L(⟨k_a^2⟩)`
+    equals `I`, giving zero excision past `τ = 1/2`). -/
+private theorem cacf_pi_periodic_superset_collapse (P : ℝ) (q : ℝ → Prop)
+    (hP : Real.pi / 2 ≤ P) (hPer : ∀ x : ℝ, q (x + Real.pi) ↔ q x)
+    (hBand : ∀ x : ℝ, |x| ≤ P → q x) :
+    ∀ x : ℝ, q x := by
+  have hShiftZ : ∀ (n : ℤ) (y : ℝ), q (y + (n : ℝ) * Real.pi) ↔ q y := by
+    intro n
+    induction n using Int.induction_on with
+    | zero => intro y; simp
+    | succ k ih =>
+      intro y
+      have hEq : y + (((k : ℤ) + 1 : ℤ) : ℝ) * Real.pi =
+          (y + ((k : ℤ) : ℝ) * Real.pi) + Real.pi := by
+        push_cast; ring
+      rw [hEq, hPer, ih]
+    | pred k ih =>
+      intro y
+      have hEq : y + ((-(k : ℤ) - 1 : ℤ) : ℝ) * Real.pi + Real.pi =
+          y + ((-(k : ℤ) : ℤ) : ℝ) * Real.pi := by
+        push_cast; ring
+      rw [← hPer, hEq, ih]
+  intro x
+  have hpiPos : 0 < Real.pi := Real.pi_pos
+  let k : ℤ := Int.floor ((x + Real.pi / 2) / Real.pi)
+  have hLo : (k : ℝ) ≤ (x + Real.pi / 2) / Real.pi := Int.floor_le _
+  have hHi : (x + Real.pi / 2) / Real.pi < (k : ℝ) + 1 := Int.lt_floor_add_one _
+  have hMulLo : (k : ℝ) * Real.pi ≤ x + Real.pi / 2 := (le_div_iff₀ hpiPos).mp hLo
+  have hMulHi : x + Real.pi / 2 < ((k : ℝ) + 1) * Real.pi := (div_lt_iff₀ hpiPos).mp hHi
+  have hAbs : |x - (k : ℝ) * Real.pi| ≤ P := by
+    rw [abs_le]
+    exact ⟨by linarith, by linarith⟩
+  have hIn : q (x - (k : ℝ) * Real.pi) := hBand _ hAbs
+  have hBack : (x - (k : ℝ) * Real.pi) + (k : ℝ) * Real.pi = x := by ring
+  rw [← hBack]
+  exact (hShiftZ k (x - (k : ℝ) * Real.pi)).mpr hIn
 
 /-- Generalized finite-dimensional subspace-intersection tracial barrier for ALL `M ≥ 1`:
     if `M` linear maps on `ℝ^N` (`N ≥ 1`) each have fixed-point subspace of normalized dimension
@@ -1395,18 +1458,19 @@ private theorem cacf_general_m_proj_intersection_barrier (M N : ℕ) (hM : 1 ≤
   rw [hWi, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero] at hMemW
   exact hMemW.symm
 
-/-- **Headline Theorem 1 (Arbitrary-Rank Klein Ping-Pong Freeness, Transfer-Matrix Parabolic
-    Crossover & Certified Near-Unity `S^1` Excision):**
-    1. All-length Klein ping-pong freeness directly on `O^+(4,1; ℤ[√2])` for `F_4`, `F_{12}`, and
-       the explicit arbitrary-rank conjugated free subgroups `F_m = ⟨k_a^n k_b k_a^{-n}⟩ ≤ F_4`.
+/-- **Headline Theorem 1 (Klein Ping-Pong Freeness on `O^+(4,1; ℤ[√2])`, Transfer-Matrix Parabolic
+    Crossover & Sharp `F_4` (`97.2359%`) Single-Trace Excision):**
+    1. Pure group-theoretic all-length Klein ping-pong freeness directly on `O^+(4,1; ℤ[√2])` for
+       `F_4 = ℤ^{*4}`, `F_{12} = ⟨k_a^2⟩ = ℤ^{*12}`, and the explicit conjugated arbitrary-rank free
+       subgroups `F_m = ⟨k_a^n k_b k_a^{-n}⟩ ≤ F_4`.
     2. Exact unimodular `2 × 2` transfer-matrix hyperbolic / parabolic / elliptic dichotomy at
        `θ = E - π/3`, proving `det M(θ) = 1`, `tr M(θ) = 8 cos(π/3 - θ) - 6`, strict hyperbolicity
        for `θ < 0` (`tr < -2`), and exact parabolic Jordan growth `M(0)^n = (-1)^n (I - n N)` at
        `θ = 0` (`λ_eff = 1`).
     3. Universal free-projection contraction `< 1` for all `m ≥ 2` and `0 ≤ τ < (m - 1) / m`.
-    4. Certified real-analytic near-unity excision shrinking Wave 1's `2.7641%` (`F_4`, `97.2359%`)
-       arc to `< 0.323%` (`> 99.677%` excised at `F_{12}`, exact `0.31426%`), and further by
-       `> 15×` at `m = 48` (`< 0.0202%`) and `> 96×` at `m = 120` (`< 0.00323%`). -/
+    4. Sharp two-sided real-analytic `F_4` (`τ < 3/4`) single-trace excision bracket:
+       `276 / 10000 < θ_4 / π < 277 / 10000` (`9723 / 10000 < 1 - θ_4 / π < 9724 / 10000`,
+       exact `97.235942%` excised / `2.764058%` residual arc). -/
 theorem thm_cacf_near_unity_ping_pong_excision :
     ((∀ w : List (Fin 8), w ≠ [] → cacfF4WordReduced w → cacfF4WordProd w ≠ mat5Id) ∧
      (∀ w : List (Fin 24), w ≠ [] → cacfF12WordReduced w → cacfF12WordProd w ≠ mat5Id) ∧
@@ -1422,62 +1486,80 @@ theorem thm_cacf_near_unity_ping_pong_excision :
         ((-1 : ℝ) ^ n) • ((1 : Matrix (Fin 2) (Fin 2) ℝ) - (n : ℝ) • parabolicJordanN))) ∧
     (∀ (m : ℕ) (τ : ℝ), 2 ≤ m → 0 ≤ τ → τ < ((m : ℝ) - 1) / (m : ℝ) →
       (1 + ((m : ℝ) - 2) * τ + 2 * Real.sqrt (((m : ℝ) - 1) * τ * (1 - τ))) / (m : ℝ) < 1) ∧
-    ((∀ θ : ℝ, IsRankMFreeEdge 12 θ →
-        θ / Real.pi < (323 / 100000 : ℝ) ∧ (99677 / 100000 : ℝ) < 1 - θ / Real.pi) ∧
-     (∀ θ : ℝ, IsRankMFreeEdge 48 θ →
-        θ / Real.pi < (202 / 1000000 : ℝ) ∧ (999798 / 1000000 : ℝ) < 1 - θ / Real.pi) ∧
-     (∀ θ : ℝ, IsRankMFreeEdge 120 θ →
-        θ / Real.pi < (323 / 10000000 : ℝ) ∧ (9999677 / 10000000 : ℝ) < 1 - θ / Real.pi)) := by
+    (∀ θ : ℝ, IsRankMFreeEdge 4 θ →
+      (276 / 10000 : ℝ) < θ / Real.pi ∧ θ / Real.pi < (277 / 10000 : ℝ) ∧
+      (9723 / 10000 : ℝ) < 1 - θ / Real.pi ∧ 1 - θ / Real.pi < (9724 / 10000 : ℝ)) := by
   refine ⟨⟨cacf_f4_ping_pong_free, cacf_f12_ping_pong_free, fm_ping_pong_free⟩,
     ⟨fun θ => ⟨lineTransferMat_det θ, lineTransferMat_trace θ⟩, ?_, lineTransferMat_parabolic_at_zero⟩,
-    cacf_free_proj_norm_lt_one, ⟨?_, ?_, ?_⟩⟩
-  · intro θ hLo hNeg
-    rw [lineTransferMat_trace]
-    have hpiPos : 0 < Real.pi := Real.pi_pos
-    have hGt : Real.pi / 3 < Real.pi / 3 - θ := by linarith
-    have hLt : Real.pi / 3 - θ < Real.pi := by linarith
-    have hCosLt : Real.cos (Real.pi / 3 - θ) < Real.cos (Real.pi / 3) :=
-      Real.strictAntiOn_cos ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ hGt
-    rw [Real.cos_pi_div_three] at hCosLt
-    linarith
-  · intro θ hEdge
-    have h := cacf_sharp_near_unity_bound 12 θ (by norm_num) hEdge
-    norm_num at h
-    exact ⟨by linarith, by linarith⟩
-  · intro θ hEdge
-    have h := cacf_sharp_near_unity_bound 48 θ (by norm_num) hEdge
-    norm_num at h
-    exact ⟨by linarith, by linarith⟩
-  · intro θ hEdge
-    have h := cacf_sharp_near_unity_bound 120 θ (by norm_num) hEdge
-    norm_num at h
-    exact ⟨by linarith, by linarith⟩
+    cacf_free_proj_norm_lt_one, cacf_f4_exact_arc_bracket⟩
+  intro θ hLo hNeg
+  rw [lineTransferMat_trace]
+  have hpiPos : 0 < Real.pi := Real.pi_pos
+  have hGt : Real.pi / 3 < Real.pi / 3 - θ := by linarith
+  have hLt : Real.pi / 3 - θ < Real.pi := by linarith
+  have hCosLt : Real.cos (Real.pi / 3 - θ) < Real.cos (Real.pi / 3) :=
+    Real.strictAntiOn_cos ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ hGt
+  rw [Real.cos_pi_div_three] at hCosLt
+  linarith
 
-/-- **Headline Theorem 2 (Exact Non-Asymptotic Residual Arc Scaling, Parabolic Accumulation at
-    `θ = 0`, and Generalized Fixed-`M` Tracial Barrier):**
-    1. Exact trigonometric identity `2 sin(π/3 - θ/2) sin(θ/2) = (1/2) sin^2(π/(2m))` and exact
-       two-sided non-asymptotic quadratic scaling `1 / (π √3 m^2) ≤ θ / π ≤ π^2 / (8 m^2)` for
-       EVERY `m ≥ 2` and `IsRankMFreeEdge m θ`.
-    2. Strict positivity `0 < θ` at EVERY finite rank `m ≥ 2` and arbitrary shrinkage
-       `∀ ε > 0, ∃ m ≥ 2, ∀ θ, IsRankMFreeEdge m θ → θ / π < ε`, proving rigorously that `θ = 0`
-       (`E = π/3`, `λ_eff = 1`) is the unique parabolic accumulation point of rank-`m` excision.
-    3. Honest generalized fixed-`M` finite-dimensional tracial barrier: for EVERY `M ≥ 1` and
-       `N ≥ 1`, any `M` linear operators on `ℝ^N` whose fixed subspaces each have dimension
-       `> ((M - 1) / M) N` necessarily share a nonzero common fixed vector `v ≠ 0`. -/
+/-- **Headline Theorem 2 (Exact Single-Trace Obstructions for `F_m ≤ F_4` and `F_{12} = ⟨k_a^2⟩`,
+    Generalized `M`-Operator Tracial Barrier & Hypothetical Free-Edge Scaling):**
+    1. **`F_m ≤ F_4` Trace-Subadditivity & Conjugation Obstruction (`τ > 3/4`):**
+       For every `τ > 3/4`, `4 τ - 3 > 0`; any 4 linear maps on `ℝ^N` (`N ≥ 1`) with fixed-subspace
+       dimension `> (3/4) N` share a nonzero common fixed vector `v ≠ 0`; left conjugation of a
+       right-shift operator is identically trivial (`L_g ∘ R_h ∘ L_{g⁻¹} = R_h`); and `F_4`
+       generators in `O^+(4,1; ℤ[√2])` are non-commuting (`k_a k_b ≠ k_b k_a`). Thus conjugated
+       subgroups `F_m ≤ F_4` CANNOT shrink the `F_4` (`97.2359%`) compacton residual arc.
+    2. **`F_{12} = ⟨k_a^2⟩` `π`-Periodicity Collapse Obstruction (`τ ≥ 1/2`):**
+       For every `τ ≥ 1/2`, `min (2 τ) 1 = 1`; and for every `P ≥ π / 2`, every `π`-periodic
+       predicate `q : ℝ → Prop` containing `[-P, P]` is identically true on all of `ℝ` (the minimal
+       containing projection `Q_a ∈ L(⟨k_a^2⟩)` equals `I`), yielding zero single-trace excision
+       past `τ = 1/2`.
+    3. **Generalized `M`-Operator Tracial Barrier (`∀ M ≥ 1`):**
+       On `ℝ^N` (`N ≥ 1`), any `M` linear operators whose fixed subspaces each have dimension
+       `> ((M - 1) / M) N` necessarily share a nonzero common fixed vector `v ≠ 0`.
+    4. **Exact Hypothetical `m`-Free-Edge Quadratic Envelope (`∀ m ≥ 2`):**
+       Exact identity `2 sin(π/3 - θ/2) sin(θ/2) = (1/2) sin^2(π/(2m))` and non-asymptotic bounds
+       `1 / (π √3 m^2) ≤ θ / π ≤ π^2 / (8 m^2)` (`0 < θ` for every finite `m ≥ 2`), showing that
+       closing the `2.7641%` residual arc `(0, θ_4)` requires a genuine non-free / multi-axis
+       operator bound directly on `U` itself. -/
 theorem thm_cacf_compacton_residual_arc_bound :
+    ((∀ τ : ℝ, 3 / 4 < τ → 0 < 4 * τ - 3) ∧
+     (∀ (N : ℕ), 1 ≤ N →
+       ∀ P : Fin 4 → (Fin N → ℝ) →ₗ[ℝ] (Fin N → ℝ),
+       (∀ i : Fin 4, (3 / 4 : ℝ) * (N : ℝ) <
+         (Module.finrank ℝ (LinearMap.ker (LinearMap.id - P i)) : ℝ)) →
+       ∃ v : Fin N → ℝ, v ≠ 0 ∧ ∀ i : Fin 4, P i v = v) ∧
+     (∀ (G : Type) [Group G] (g h : G) (f : G → ℝ),
+       leftRegularAct g (rightRegularAct h (leftRegularAct g⁻¹ f)) = rightRegularAct h f) ∧
+     mat5Mul (transport (cacfF4Facets cacfF4IdxA)) (transport (cacfF4Facets (cacfF4IdxB true))) ≠
+       mat5Mul (transport (cacfF4Facets (cacfF4IdxB true))) (transport (cacfF4Facets cacfF4IdxA))) ∧
+    ((∀ τ : ℝ, 1 / 2 ≤ τ → min (2 * τ) 1 = 1) ∧
+     (∀ (P : ℝ) (q : ℝ → Prop), Real.pi / 2 ≤ P →
+       (∀ x : ℝ, q (x + Real.pi) ↔ q x) →
+       (∀ x : ℝ, |x| ≤ P → q x) →
+       ∀ x : ℝ, q x)) ∧
+    (∀ (M N : ℕ), 1 ≤ M → 1 ≤ N →
+      ∀ P : Fin M → (Fin N → ℝ) →ₗ[ℝ] (Fin N → ℝ),
+      (∀ i : Fin M, (((M : ℝ) - 1) / (M : ℝ)) * (N : ℝ) <
+        (Module.finrank ℝ (LinearMap.ker (LinearMap.id - P i)) : ℝ)) →
+      ∃ v : Fin N → ℝ, v ≠ 0 ∧ ∀ i : Fin M, P i v = v) ∧
     (∀ (m : ℕ) (θ : ℝ), 2 ≤ m → IsRankMFreeEdge m θ →
       2 * Real.sin (Real.pi / 3 - θ / 2) * Real.sin (θ / 2) =
         (1 / 2 : ℝ) * Real.sin (Real.pi / (2 * (m : ℝ))) ^ 2 ∧
       1 / (Real.pi * Real.sqrt 3 * (m : ℝ) ^ 2) ≤ θ / Real.pi ∧
       θ / Real.pi ≤ Real.pi ^ 2 / (8 * (m : ℝ) ^ 2) ∧
-      0 < θ) ∧
-    (∀ ε : ℝ, 0 < ε → ∃ m : ℕ, 2 ≤ m ∧ ∀ θ : ℝ, IsRankMFreeEdge m θ → θ / Real.pi < ε) ∧
-    (∀ (M N : ℕ), 1 ≤ M → 1 ≤ N →
-      ∀ P : Fin M → (Fin N → ℝ) →ₗ[ℝ] (Fin N → ℝ),
-      (∀ i : Fin M, (((M : ℝ) - 1) / (M : ℝ)) * (N : ℝ) <
-        (Module.finrank ℝ (LinearMap.ker (LinearMap.id - P i)) : ℝ)) →
-      ∃ v : Fin N → ℝ, v ≠ 0 ∧ ∀ i : Fin M, P i v = v) := by
-  refine ⟨?_, ?_, cacf_general_m_proj_intersection_barrier⟩
+      0 < θ) := by
+  refine ⟨⟨fun τ h => by linarith, ?_, fun G _ g h f => cacf_left_conj_right_shift_invariant g h f,
+      cacf_f4_generators_noncommuting⟩,
+    ⟨fun τ h => min_eq_right (by linarith), cacf_pi_periodic_superset_collapse⟩,
+    cacf_general_m_proj_intersection_barrier, ?_⟩
+  · intro N hN P hDim
+    apply cacf_general_m_proj_intersection_barrier 4 N (by norm_num) hN P
+    intro i
+    have h := hDim i
+    norm_num
+    exact h
   · intro m θ hm hEdge
     obtain ⟨hLo, hUp⟩ := cacf_rank_m_quadratic_bounds m θ hm hEdge
     have hmPos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (show 0 < m by omega)
@@ -1488,27 +1570,6 @@ theorem thm_cacf_compacton_residual_arc_bound :
       have := (lt_div_iff₀ hpiPos).mp hPos
       linarith
     exact ⟨cacf_rank_m_sine_identity m θ hEdge, hLo, hUp, hThPos⟩
-  · intro ε hε
-    obtain ⟨n, hn⟩ := exists_nat_gt (Real.pi ^ 2 / (8 * ε))
-    refine ⟨max 2 (n + 1), le_max_left _ _, ?_⟩
-    intro θ hEdge
-    let M : ℕ := max 2 (n + 1)
-    have hm2 : 2 ≤ M := le_max_left _ _
-    have hUp := (cacf_rank_m_quadratic_bounds M θ hm2 hEdge).2
-    have hmGt : Real.pi ^ 2 / (8 * ε) < (M : ℝ) := by
-      have h1 : (n : ℝ) < (M : ℝ) := by
-        exact_mod_cast (show n < M by dsimp only [M]; omega)
-      linarith
-    have hm1 : (1 : ℝ) ≤ (M : ℝ) := by
-      exact_mod_cast (show 1 ≤ M by dsimp only [M]; omega)
-    have hmSqGe : (M : ℝ) ≤ (M : ℝ) ^ 2 := by nlinarith
-    have hM2Gt : Real.pi ^ 2 / (8 * ε) < (M : ℝ) ^ 2 := lt_of_lt_of_le hmGt hmSqGe
-    have hStep : Real.pi ^ 2 / (8 * (M : ℝ) ^ 2) < ε := by
-      have hDenPos : (0 : ℝ) < 8 * (M : ℝ) ^ 2 := by positivity
-      rw [div_lt_iff₀ hDenPos]
-      have h1 := (div_lt_iff₀ (by positivity : (0 : ℝ) < 8 * ε)).mp hM2Gt
-      linarith
-    exact lt_of_le_of_lt hUp hStep
 
 
 /-! ## Section 3: Arbitrary Finite-Density (`k ∈ ℕ`) Bare-`U` `ℤ_2` Line-Parity Rigidity -/

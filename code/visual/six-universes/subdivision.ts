@@ -154,6 +154,96 @@ export function projectH3LocalKleinToGlobalKlein(
   return [x1 / x0, x2 / x0, x3 / x0]
 }
 
+/**
+ * Projects a local Klein 4-ball point inside the central {3,4,3,4} ideal
+ * 24-cell through a cell's 5x5 O+(4,1) Lorentz frame into global Klein 4-ball
+ * coordinates. Works smoothly even on ideal boundary vertices.
+ */
+export function projectH4LocalKleinToGlobalKlein(
+  lorentzFrame: Float64Array,
+  localKlein: Vec4,
+): Vec4 {
+  const k1 = localKlein[0]
+  const k2 = localKlein[1]
+  const k3 = localKlein[2]
+  const k4 = localKlein[3]
+  const x0 =
+    (lorentzFrame[0] ?? 1) +
+    (lorentzFrame[1] ?? 0) * k1 +
+    (lorentzFrame[2] ?? 0) * k2 +
+    (lorentzFrame[3] ?? 0) * k3 +
+    (lorentzFrame[4] ?? 0) * k4
+  const x1 =
+    (lorentzFrame[5] ?? 0) +
+    (lorentzFrame[6] ?? 1) * k1 +
+    (lorentzFrame[7] ?? 0) * k2 +
+    (lorentzFrame[8] ?? 0) * k3 +
+    (lorentzFrame[9] ?? 0) * k4
+  const x2 =
+    (lorentzFrame[10] ?? 0) +
+    (lorentzFrame[11] ?? 0) * k1 +
+    (lorentzFrame[12] ?? 1) * k2 +
+    (lorentzFrame[13] ?? 0) * k3 +
+    (lorentzFrame[14] ?? 0) * k4
+  const x3 =
+    (lorentzFrame[15] ?? 0) +
+    (lorentzFrame[16] ?? 0) * k1 +
+    (lorentzFrame[17] ?? 0) * k2 +
+    (lorentzFrame[18] ?? 1) * k3 +
+    (lorentzFrame[19] ?? 0) * k4
+  const x4 =
+    (lorentzFrame[20] ?? 0) +
+    (lorentzFrame[21] ?? 0) * k1 +
+    (lorentzFrame[22] ?? 0) * k2 +
+    (lorentzFrame[23] ?? 0) * k3 +
+    (lorentzFrame[24] ?? 1) * k4
+
+  if (Math.abs(x0) < 1e-12) {
+    return [0, 0, 0, 0]
+  }
+
+  return [x1 / x0, x2 / x0, x3 / x0, x4 / x0]
+}
+
+/** Exact 3D planar polygon area via fan cross-product magnitude. */
+export function polygonArea3D(pts: readonly PointND[]): number {
+  if (pts.length < 3) {
+    return 0
+  }
+
+  const p0 = pts[0]
+
+  if (p0 === undefined) {
+    return 0
+  }
+
+  const a0: Vec3 = [p0[0] ?? 0, p0[1] ?? 0, p0[2] ?? 0]
+
+  let sx = 0
+  let sy = 0
+  let sz = 0
+
+  for (let i = 1; i + 1 < pts.length; i++) {
+    const p1 = pts[i]
+    const p2 = pts[i + 1]
+
+    if (p1 === undefined || p2 === undefined) {
+      continue
+    }
+
+    const c = cross3(
+      sub3([p1[0] ?? 0, p1[1] ?? 0, p1[2] ?? 0], a0),
+      sub3([p2[0] ?? 0, p2[1] ?? 0, p2[2] ?? 0], a0),
+    )
+
+    sx += c[0]
+    sy += c[1]
+    sz += c[2]
+  }
+
+  return 0.5 * Math.sqrt(sx * sx + sy * sy + sz * sz)
+}
+
 // ---------------------------------------------------------------------------
 // 1. E2 {6,3}: 6 sectors x 4 concentric layers
 // ---------------------------------------------------------------------------
@@ -290,6 +380,12 @@ function sampleKleinPolygonToPoincare(
   return out
 }
 
+/**
+ * Subdivides the central {6,4} hyperbolic hexagon into 6 sectors x 4 concentric
+ * layers in Klein coordinates and projects them to the Poincaré disk.
+ * Note: `equal_measure` equalizes Klein-disk Euclidean area (r_j = sqrt(j/4)),
+ * which is distinct from the intrinsic hyperbolic area element dA_H on H^2.
+ */
 export function subdivideH2Hex(
   spacing: SubdivisionSpacing = 'equal_radial',
 ): CellSubdivision {
@@ -384,11 +480,17 @@ export function getRhombicDodecahedronFace(facet: number): readonly Vec3[] {
   return verts
 }
 
+/**
+ * Subdivides each of the 12 rhombic faces of the D3 Voronoi rhombic
+ * dodecahedron into 2 concentric rhombi around the face center at fixed
+ * apex-to-facet height h = 1/sqrt(2). Because the apex height is fixed, BOTH
+ * 2D face area and 3D pyramid volume scale as r^2; `equal_measure` therefore
+ * splits at r = sqrt(0.5) for exact 50% / 50% area and volume equality.
+ */
 export function subdivideE3D3(
   spacing: SubdivisionSpacing = 'equal_radial',
 ): CellSubdivision {
-  // Equal radial: 0.5; equal 3D pyramid volume: (1/2)^(1/3) ~= 0.7937
-  const splitRadius = spacing === 'equal_measure' ? Math.cbrt(0.5) : 0.5
+  const splitRadius = spacing === 'equal_measure' ? Math.sqrt(0.5) : 0.5
   const regions: SubdividedRegion[] = []
 
   for (let f = 0; f < 12; f++) {
@@ -461,11 +563,20 @@ export function getIdealOctahedronFace(facet: number): readonly Vec3[] {
   return verts
 }
 
+/**
+ * Subdivides each of the 8 triangular faces of the {3,4,4} ideal octahedron
+ * into 3 concentric triangular layers in local Klein 3-ball coordinates at
+ * fixed Klein apex-to-facet height h = 1/sqrt(3). Because the apex height is
+ * fixed, BOTH 2D Klein face area and 3D Klein pyramid volume scale as r^2;
+ * `equal_measure` uses r_j = sqrt(j / 3) for exact 1/3 : 1/3 : 1/3 Klein-ball
+ * Euclidean area/volume equality (distinct from intrinsic hyperbolic metric
+ * measure dV_H, which concentrates toward the ideal vertices on d_inf H^3).
+ */
 export function subdivideH3Oct(
   spacing: SubdivisionSpacing = 'equal_radial',
 ): CellSubdivision {
   const radii: number[] = [0, 1, 2, 3].map((j) =>
-    spacing === 'equal_measure' ? Math.cbrt(j / 3) : j / 3,
+    spacing === 'equal_measure' ? Math.sqrt(j / 3) : j / 3,
   )
   const regions: SubdividedRegion[] = []
 

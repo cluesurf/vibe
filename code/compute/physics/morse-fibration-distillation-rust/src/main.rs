@@ -1442,8 +1442,9 @@ struct SliceStats {
     norm_laplacian_gap: f64,
     norm_laplacian_top: f64,
     unnorm_laplacian_gap: f64,
-    spatial_eigs_3d: [f64; 3],
-    isotropy_ratio_max_over_min: f64,
+    spatial_eigs_4d: [f64; 4],
+    best_3d_subspace_isotropy_ratio: f64,
+    ambient_top3_isotropy_ratio: f64,
 }
 
 fn symmetric_4x4_eigs(mut a: [[f64; 4]; 4]) -> [f64; 4] {
@@ -1700,12 +1701,16 @@ fn analyze_slice_graph(name: &str, adj: &[Vec<usize>], coords_4d: &[[f64; 4]]) -
         }
     }
     let eigs4 = symmetric_4x4_eigs(cov);
-    // Top 3 eigenvalues represent the 3D slice extent (the smallest is transverse to the 3D slice)
-    let spatial_eigs_3d = [eigs4[1], eigs4[2], eigs4[3]];
-    let isotropy_ratio = if spatial_eigs_3d[0] > 1e-12 {
-        clean_f64(spatial_eigs_3d[2] / spatial_eigs_3d[0])
+    // All four sorted eigenvalues of the 4D hyperboloid-tangent covariance tensor are recorded.
+    // For a thin slab (e.g. Morse h in {0,1} or flat Z^3 embedded in R^4), eigs4[0] is the
+    // transverse normal direction and eigs4[1..4] span the 3D slice. For a parabolically curved
+    // horosphere, the three intrinsic horosphere axes form eigs4[0..3] while ambient parabolic
+    // bending toward the cusp creates the largest eigenvalue eigs4[3].
+    let top3_ratio = clean_f64(eigs4[3] / eigs4[1].max(1e-12));
+    let best_3d_ratio = if eigs4[0] > 1e-12 {
+        clean_f64(top3_ratio.min(eigs4[2] / eigs4[0]))
     } else {
-        clean_f64(eigs4[3] / eigs4[1].max(1e-12))
+        top3_ratio
     };
 
     SliceStats {
@@ -1720,8 +1725,9 @@ fn analyze_slice_graph(name: &str, adj: &[Vec<usize>], coords_4d: &[[f64; 4]]) -
         norm_laplacian_gap,
         norm_laplacian_top,
         unnorm_laplacian_gap,
-        spatial_eigs_3d,
-        isotropy_ratio_max_over_min: isotropy_ratio,
+        spatial_eigs_4d: eigs4,
+        best_3d_subspace_isotropy_ratio: best_3d_ratio,
+        ambient_top3_isotropy_ratio: top3_ratio,
     }
 }
 
@@ -2005,7 +2011,7 @@ fn fmt_homology_json(h: &FlagHomology) -> String {
 
 fn fmt_slice_json(s: &SliceStats) -> String {
     format!(
-        "{{\"name\": \"{}\", \"vertices\": {}, \"edges\": {}, \"lcc_vertices\": {}, \"lcc_fraction\": {}, \"mean_degree\": {}, \"min_degree\": {}, \"max_degree\": {}, \"norm_laplacian_gap\": {}, \"norm_laplacian_top\": {}, \"unnorm_laplacian_gap\": {}, \"spatial_eigs_3d\": {}, \"isotropy_ratio_max_over_min\": {}}}",
+        "{{\"name\": \"{}\", \"vertices\": {}, \"edges\": {}, \"lcc_vertices\": {}, \"lcc_fraction\": {}, \"mean_degree\": {}, \"min_degree\": {}, \"max_degree\": {}, \"norm_laplacian_gap\": {}, \"norm_laplacian_top\": {}, \"unnorm_laplacian_gap\": {}, \"spatial_eigs_4d\": {}, \"best_3d_subspace_isotropy_ratio\": {}, \"ambient_top3_isotropy_ratio\": {}}}",
         s.name,
         s.vertices,
         s.edges,
@@ -2017,8 +2023,9 @@ fn fmt_slice_json(s: &SliceStats) -> String {
         fmt_f64(s.norm_laplacian_gap),
         fmt_f64(s.norm_laplacian_top),
         fmt_f64(s.unnorm_laplacian_gap),
-        fmt_f64_arr(&s.spatial_eigs_3d),
-        fmt_f64(s.isotropy_ratio_max_over_min)
+        fmt_f64_arr(&s.spatial_eigs_4d),
+        fmt_f64(s.best_3d_subspace_isotropy_ratio),
+        fmt_f64(s.ambient_top3_isotropy_ratio)
     )
 }
 
@@ -2731,6 +2738,35 @@ fn main() {
         let (ver_cells, viols) = verify_retraction_on_ball(&ball_3434, smask, &sgens);
         assert_eq!(viols, 0, "Word-length contraction violated for {}", label);
 
+        // Compute cone_edge_speed_ratio directly on an explicit non-commuting geodesic witness
+        // w = [g0, g1, g0, ...] of length walk_steps_4d inside S, stepping through both Cayley balls
+        let mut pair_noncomm: Option<(usize, usize)> = None;
+        for ia in 0..sgens.len() {
+            for ib in (ia + 1)..sgens.len() {
+                if ((adj[sgens[ia]] >> sgens[ib]) & 1) == 0 {
+                    pair_noncomm = Some((ia, ib));
+                    break;
+                }
+            }
+            if pair_noncomm.is_some() {
+                break;
+            }
+        }
+        let (ia, ib) = pair_noncomm.expect("Subgroup S must contain a non-commuting generator pair");
+        let mut cur_24 = 0usize;
+        let mut cur_s = 0usize;
+        for step in 0..walk_steps_4d {
+            let s_idx = if step % 2 == 0 { ia } else { ib };
+            let g24 = sgens[s_idx];
+            cur_24 = ball_3434.adj[cur_24][g24].expect("Geodesic step left B_r(Gamma_24)");
+            cur_s = s_ball.adj[cur_s][s_idx].expect("Geodesic step left B_r(W(S))");
+        }
+        let d_24 = ball_3434.dist[cur_24];
+        let d_s = s_ball.dist[cur_s];
+        assert_eq!(d_24, walk_steps_4d, "Non-commuting alternating word must be geodesic in W(Gamma_24)");
+        assert_eq!(d_s, walk_steps_4d, "Retracted alternating word must be geodesic in W(S)");
+        let cone_edge_ratio = clean_f64((d_s as f64) / (d_24 as f64));
+
         dist_rows.push(DistillationRow {
             label: label.to_string(),
             schlafli: schlafli.to_string(),
@@ -2756,7 +2792,7 @@ fn main() {
             mean_word_len_pushed_t: ml_lazy,
             mean_word_len_raw_t: ml_raw,
             ballistic_speed_ratio_t4: speed_ratio,
-            cone_edge_speed_ratio: 1.0,
+            cone_edge_speed_ratio: cone_edge_ratio,
             retraction_verified_cells: ver_cells,
             retraction_length_contraction_violations: viols,
         });

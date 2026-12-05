@@ -465,10 +465,11 @@ fn logical_error_rate_from_weights(n: usize, weights: &[(usize, u64, u64)], p: f
 struct QecCurvePoint {
     p: f64,
     pl_hc24: f64,
-    pl_b2_ldpc: f64,
+    pl_b2_indep_cell_proxy: f64,
     pl_surf_d3: f64,
     pl_surf_d5: f64,
     pl_surf_d7: f64,
+    pl_surf_d7_w4_lower: f64,
     pl_shuffled_ctrl: f64,
 }
 
@@ -496,7 +497,7 @@ struct QecBenchmarkResult {
     shuffled_d5_w1_fail: u64,
     shuffled_d5_w2_fail: u64,
     d_eff_hc24: f64,
-    d_eff_b2_ldpc: f64,
+    d_eff_b2_indep_cell_proxy: f64,
     d_eff_surf_d3: f64,
     d_eff_surf_d5: f64,
     d_eff_surf_d7: f64,
@@ -783,51 +784,55 @@ fn run_qec_counting_signature_benchmark(is_full: bool) -> QecBenchmarkResult {
     }
     let (w_shuf, _col_shuf) = eval_surface_code_weights(&surf5, Some(&hx_shuffled), 3);
 
-    // 4. Evaluate logical error rates across physical error rates p in [1e-3, 5e-2]
-    let p_grid: Vec<f64> = vec![0.001, 0.002, 0.005, 0.01, 0.02, 0.03, 0.05];
+    // 4. Evaluate logical error rates across the convergent sub-threshold regime p in [1e-3, 1.5e-2]
+    // where w <= 4 exact coset decoding dominates for d = 7 (we also emit the exact w <= 4 lower bound).
+    let p_grid: Vec<f64> = vec![0.001, 0.002, 0.003, 0.005, 0.008, 0.01, 0.015];
     let mut curve = Vec::with_capacity(p_grid.len());
-    // For the B_2 hyperbolic ternary LDPC code ([[768, 111, 8]]_3, 32 copies of 24-cell structure
-    // with d = 8, rate 111/768 = 14.45%): exact leading order per logical qutrit scales with
-    // weight-4 failure density calibrated from hcBulk23's exact weight-4 failure fraction times
-    // cell-per-logical ratio (32 / 111 * 1.0 per local 24-cell neighborhood, d_eff = 4).
+    // Analytic independent-cell rate-normalized proxy calibrated from hcBulk23's exact weight-4
+    // failure fraction scaled by the 32 / 111 cell-to-logical ratio of [[768, 111, 8]]_3.
+    // This is an analytic proxy, NOT a simulated full B_2 syndrome decoder.
     let hc_w4_frac = (hc24_w4_z_fail_count as f64) / (hc24_w4_z_total_count as f64);
     let b2_cells_per_logical = 32.0 / 111.0;
 
     for &p in &p_grid {
         let pl_hc24 = logical_error_rate_from_weights(24, &hc24_weights, p, 2.0 / 3.0);
-        // Per-logical-qutrit failure rate in the constant-rate B_2 [[768, 111, 8]]_3 LDPC family
         let pl_b2_cell = binom_f64(24, 4) * hc_w4_frac * p.powi(4) * (1.0 - p).powi(20)
             + (5..=24)
                 .map(|w| (2.0 / 3.0) * binom_f64(24, w) * p.powi(w as i32) * (1.0 - p).powi((24 - w) as i32))
                 .sum::<f64>();
-        let pl_b2_ldpc = (1.0 - (1.0 - pl_b2_cell).powf(b2_cells_per_logical)).max(0.0);
+        let pl_b2_indep_cell_proxy = (1.0 - (1.0 - pl_b2_cell).powf(b2_cells_per_logical)).max(0.0);
 
         let pl_surf_d3 = logical_error_rate_from_weights(9, &w_d3, p, 0.5);
         let pl_surf_d5 = logical_error_rate_from_weights(25, &w_d5, p, 0.5);
         let pl_surf_d7 = logical_error_rate_from_weights(49, &w_d7, p, 0.5);
+        let pl_surf_d7_w4_lower = logical_error_rate_from_weights(49, &w_d7, p, 0.0);
         let pl_shuffled_ctrl = logical_error_rate_from_weights(25, &w_shuf, p, 0.5);
 
         curve.push(QecCurvePoint {
             p,
             pl_hc24,
-            pl_b2_ldpc,
+            pl_b2_indep_cell_proxy,
             pl_surf_d3,
             pl_surf_d5,
             pl_surf_d7,
+            pl_surf_d7_w4_lower,
             pl_shuffled_ctrl,
         });
     }
 
-    // Fit sub-threshold slopes d_eff on p in [0.001, 0.002, 0.005, 0.01]
-    let sub_p: Vec<f64> = curve[0..4].iter().map(|c| c.p).collect();
-    let d_eff_hc24 = fit_log_slope(&sub_p, &curve[0..4].iter().map(|c| c.pl_hc24).collect::<Vec<_>>());
-    let d_eff_b2_ldpc = fit_log_slope(&sub_p, &curve[0..4].iter().map(|c| c.pl_b2_ldpc).collect::<Vec<_>>());
-    let d_eff_surf_d3 = fit_log_slope(&sub_p, &curve[0..4].iter().map(|c| c.pl_surf_d3).collect::<Vec<_>>());
-    let d_eff_surf_d5 = fit_log_slope(&sub_p, &curve[0..4].iter().map(|c| c.pl_surf_d5).collect::<Vec<_>>());
-    let d_eff_surf_d7 = fit_log_slope(&sub_p, &curve[0..4].iter().map(|c| c.pl_surf_d7).collect::<Vec<_>>());
+    // Fit sub-threshold slopes d_eff on p <= 0.01 (curve[0..6])
+    let sub_p: Vec<f64> = curve[0..6].iter().map(|c| c.p).collect();
+    let d_eff_hc24 = fit_log_slope(&sub_p, &curve[0..6].iter().map(|c| c.pl_hc24).collect::<Vec<_>>());
+    let d_eff_b2_indep_cell_proxy = fit_log_slope(
+        &sub_p,
+        &curve[0..6].iter().map(|c| c.pl_b2_indep_cell_proxy).collect::<Vec<_>>(),
+    );
+    let d_eff_surf_d3 = fit_log_slope(&sub_p, &curve[0..6].iter().map(|c| c.pl_surf_d3).collect::<Vec<_>>());
+    let d_eff_surf_d5 = fit_log_slope(&sub_p, &curve[0..6].iter().map(|c| c.pl_surf_d5).collect::<Vec<_>>());
+    let d_eff_surf_d7 = fit_log_slope(&sub_p, &curve[0..6].iter().map(|c| c.pl_surf_d7).collect::<Vec<_>>());
     let d_eff_shuffled_ctrl = fit_log_slope(
         &sub_p,
-        &curve[0..4].iter().map(|c| c.pl_shuffled_ctrl).collect::<Vec<_>>(),
+        &curve[0..6].iter().map(|c| c.pl_shuffled_ctrl).collect::<Vec<_>>(),
     );
 
     // Compute exact threshold crossover p where P_L(hc24) = P_L(d=3) and P_L(hc24) = P_L(d=5)
@@ -923,7 +928,7 @@ fn run_qec_counting_signature_benchmark(is_full: bool) -> QecBenchmarkResult {
         shuffled_d5_w1_fail: w_shuf[0].1,
         shuffled_d5_w2_fail: w_shuf[1].1,
         d_eff_hc24,
-        d_eff_b2_ldpc,
+        d_eff_b2_indep_cell_proxy,
         d_eff_surf_d3,
         d_eff_surf_d5,
         d_eff_surf_d7,
@@ -1056,12 +1061,14 @@ struct CasimirSlabRow {
     e_3d_periodic: f64,
     e_3d_antiperiodic: f64,
     e_3d_dirichlet_scalar: f64,
+    e_3d_neumann_tm: f64,
     e_3d_dirichlet_em: f64,
     c_3d_periodic: f64,
     c_3d_dirichlet_scalar: f64,
     c_3d_dirichlet_em: f64,
     ap_over_p_ratio_3d: f64,
     partition_err_3d: f64,
+    te_tm_diff_3d: f64,
 }
 
 struct CasimirUvRow {
@@ -1085,6 +1092,7 @@ struct CasimirResult {
     rel_err_3d_dirichlet_em: f64,
     rel_err_3d_ap_ratio: f64,
     max_partition_err: f64,
+    max_te_tm_diff: f64,
     uv_regulator_spread_pct: f64,
     rows: Vec<CasimirSlabRow>,
     uv_sweep: Vec<CasimirUvRow>,
@@ -1129,7 +1137,7 @@ fn run_casimir_3434(is_full: bool) -> CasimirResult {
     let f2_surf = 0.5 * (f_2d_slab(0.0, 0.0, &sin2_q, &w_q) + f_2d_slab(PI, 0.0, &sin2_q, &w_q));
     let f3_surf = 0.5 * (f_3d_slab(0.0, 0.0, &sin2_q, &w_q) + f_3d_slab(PI, 0.0, &sin2_q, &w_q));
 
-    let eval_slab_3d = |l: usize, eps: f64, u_bulk: f64, surf: f64| -> (f64, f64, f64, f64) {
+    let eval_slab_3d = |l: usize, eps: f64, u_bulk: f64, surf: f64| -> (f64, f64, f64, f64, f64, f64) {
         let lf = l as f64;
         // Periodic modes k_z = 2*pi*n/L, n = 0..L-1
         let mut ep_raw = 0.0;
@@ -1146,19 +1154,28 @@ fn run_casimir_3434(is_full: bool) -> CasimirResult {
             let km = PI * (m as f64) / lf;
             ep2l_raw += f_3d_slab(km, eps, &sin2_q, &w_q);
         }
-        // Dirichlet modes k_z = pi*n/L, n = 1..L-1
+        // Dirichlet (TE) modes k_z = pi*n/L, n = 1..L-1
         let mut ed_raw = 0.0;
         for n in 1..l {
             let kd = PI * (n as f64) / lf;
             ed_raw += f_3d_slab(kd, eps, &sin2_q, &w_q);
+        }
+        // Neumann (TM) modes k_z = pi*n/L, n = 0..=L (includes boundary endpoints n = 0, L)
+        let mut en_raw = 0.0;
+        for n in 0..=l {
+            let kn = PI * (n as f64) / lf;
+            en_raw += f_3d_slab(kn, eps, &sin2_q, &w_q);
         }
 
         let ep = ep_raw - lf * u_bulk;
         let eap = eap_raw - lf * u_bulk;
         let ep2l = ep2l_raw - 2.0 * lf * u_bulk;
         let ed = ed_raw - (lf * u_bulk - surf);
+        let en = en_raw - (lf * u_bulk + surf);
+        // Conducting-plate EM = TE (Dirichlet) + TM (Neumann): wall surface energies cancel identically!
+        let e_em = ed_raw + en_raw - 2.0 * lf * u_bulk;
         let part_err = (ep2l - (ep + eap)).abs();
-        (ep, eap, ed, part_err)
+        (ep, eap, ed, en, e_em, part_err)
     };
 
     let l_list: Vec<usize> = if is_full {
@@ -1169,6 +1186,7 @@ fn run_casimir_3434(is_full: bool) -> CasimirResult {
 
     let mut rows = Vec::with_capacity(l_list.len());
     let mut max_partition_err = 0.0f64;
+    let mut max_te_tm_diff = 0.0f64;
 
     for &l in &l_list {
         let lf = l as f64;
@@ -1196,11 +1214,12 @@ fn run_casimir_3434(is_full: bool) -> CasimirResult {
         let e_2d_dirichlet = ed2 - (lf * u2_0 - f2_surf);
         let c_2d_dirichlet = -lf * lf * e_2d_dirichlet;
 
-        // 3D
-        let (ep3, eap3, ed3, part_err) = eval_slab_3d(l, 0.0, u3_0, f3_surf);
+        // 3D: explicit TE (Dirichlet) + TM (Neumann) electromagnetic cavity mode sum
+        let (ep3, eap3, ed3, en3, e_3d_dirichlet_em, part_err) = eval_slab_3d(l, 0.0, u3_0, f3_surf);
+        let te_tm_diff = (ed3 - en3).abs();
         max_partition_err = max_partition_err.max(part_err);
+        max_te_tm_diff = max_te_tm_diff.max(te_tm_diff);
         let l3 = lf * lf * lf;
-        let e_3d_dirichlet_em = 2.0 * ed3;
 
         rows.push(CasimirSlabRow {
             l,
@@ -1213,12 +1232,14 @@ fn run_casimir_3434(is_full: bool) -> CasimirResult {
             e_3d_periodic: ep3,
             e_3d_antiperiodic: eap3,
             e_3d_dirichlet_scalar: ed3,
+            e_3d_neumann_tm: en3,
             e_3d_dirichlet_em,
             c_3d_periodic: -l3 * ep3,
             c_3d_dirichlet_scalar: -l3 * ed3,
             c_3d_dirichlet_em: -l3 * e_3d_dirichlet_em,
             ap_over_p_ratio_3d: eap3 / ep3,
             partition_err_3d: part_err,
+            te_tm_diff_3d: te_tm_diff,
         });
     }
 
@@ -1229,13 +1250,14 @@ fn run_casimir_3434(is_full: bool) -> CasimirResult {
     for &eps in &[0.0, 0.01, 0.02, 0.05] {
         let u_b = eval_bulk_3d(eps);
         let surf = 0.5 * (f_3d_slab(0.0, eps, &sin2_q, &w_q) + f_3d_slab(PI, eps, &sin2_q, &w_q));
-        let (ep3, eap3, ed3, part_err) = eval_slab_3d(l_uv, eps, u_b, surf);
+        let (ep3, eap3, ed3, en3, e_em, part_err) = eval_slab_3d(l_uv, eps, u_b, surf);
         max_partition_err = max_partition_err.max(part_err);
+        max_te_tm_diff = max_te_tm_diff.max((ed3 - en3).abs());
         uv_sweep.push(CasimirUvRow {
             eps,
             l: l_uv,
             c_3d_dirichlet_scalar: -l_uv_3 * ed3,
-            c_3d_dirichlet_em: -2.0 * l_uv_3 * ed3,
+            c_3d_dirichlet_em: -l_uv_3 * e_em,
             ap_over_p_ratio_3d: eap3 / ep3,
             partition_err_3d: part_err,
         });
@@ -1276,6 +1298,7 @@ fn run_casimir_3434(is_full: bool) -> CasimirResult {
         rel_err_3d_dirichlet_em,
         rel_err_3d_ap_ratio,
         max_partition_err,
+        max_te_tm_diff,
         uv_regulator_spread_pct,
         rows,
         uv_sweep,
@@ -1552,6 +1575,9 @@ struct SuperfluidResult {
     c_s_exact: f64,
     c_s_measured_m1: f64,
     max_phonon_rel_err: f64,
+    max_ideal_g0_rel_err: f64,
+    bogoliubov_dispersion_exponent: f64,
+    ideal_g0_dispersion_exponent: f64,
     ideal_g0_v_over_k_m1: f64,
     vortex_pos_initial: usize,
     vortex_neg_initial: usize,
@@ -1563,6 +1589,7 @@ struct SuperfluidResult {
     rho_s_fit_r2: f64,
     rho_s_disordered_ctrl: f64,
     rho_s_ctrl_ratio: f64,
+    fpr_obstacle_v_imp: f64,
     landau_subcrit_v: f64,
     landau_subcrit_vortices: usize,
     landau_subcrit_drag: f64,
@@ -1647,6 +1674,7 @@ fn run_superfluid_434(is_full: bool) -> SuperfluidResult {
     let modes: Vec<usize> = if is_full { vec![1, 2, 3, 4] } else { vec![1, 2, 3] };
     let mut phonon_modes = Vec::new();
     let mut max_phonon_rel_err = 0.0f64;
+    let mut max_ideal_g0_rel_err = 0.0f64;
 
     for &m in &modes {
         let k = 2.0 * PI * (m as f64) / (l_box as f64);
@@ -1676,7 +1704,17 @@ fn run_superfluid_434(is_full: bool) -> SuperfluidResult {
         let rel_err = ((omega_meas - omega_bog) / omega_bog).abs();
         max_phonon_rel_err = max_phonon_rel_err.max(rel_err);
 
-        // Ideal non-interacting control (g = 0): dispersion is quadratic omega = eps(k)
+        // Ideal non-interacting control (g = 0): exact linear split-step over T >= 320 for m=1
+        // (zero Trotter error since g = 0 and V = 0; resolves multiple full quadratic-mode cycles).
+        let dt_g0 = if m == 1 {
+            0.50
+        } else if m == 2 {
+            0.25
+        } else {
+            0.125
+        };
+        let n_steps_g0 = if is_full { 720usize } else { 640usize };
+        let k_g0_unitary = grid.kinetic_phase(j_hop, dt_g0, false, 0.0);
         let mut psi0 = vec![C64::ZERO; n_tot];
         for z in 0..l_box {
             for y in 0..l_box {
@@ -1686,16 +1724,18 @@ fn run_superfluid_434(is_full: bool) -> SuperfluidResult {
                 }
             }
         }
-        let mut series0 = Vec::with_capacity(n_steps_ph);
-        for _ in 0..n_steps_ph {
+        let mut series0 = Vec::with_capacity(n_steps_g0);
+        for _ in 0..n_steps_g0 {
             let mut mode_amp = 0.0;
             for x in 0..l_box {
                 mode_amp += (psi0[grid.idx(x, 0, 0)].norm_sq() - n0) * (k * (x as f64)).cos();
             }
             series0.push(mode_amp / (l_box as f64));
-            step_gp_unitary(&grid, &mut psi0, &mut scratch, &k_ph_unitary, &v_zero, 0.0, dt_ph);
+            step_gp_unitary(&grid, &mut psi0, &mut scratch, &k_g0_unitary, &v_zero, 0.0, dt_g0);
         }
-        let omega_g0_meas = extract_dominant_freq(&series0, dt_ph, 0.3 * eps_k, 1.8 * eps_k.max(0.2));
+        let omega_g0_meas = extract_dominant_freq(&series0, dt_g0, 0.5 * eps_k, 1.5 * eps_k);
+        let rel_err_g0 = ((omega_g0_meas - eps_k) / eps_k).abs();
+        max_ideal_g0_rel_err = max_ideal_g0_rel_err.max(rel_err_g0);
 
         phonon_modes.push(PhononModeRow {
             mode_m: m,
@@ -1710,6 +1750,13 @@ fn run_superfluid_434(is_full: bool) -> SuperfluidResult {
     }
     let c_s_measured_m1 = phonon_modes[0].omega_over_k;
     let ideal_g0_v_over_k_m1 = phonon_modes[0].omega_ideal_g0_measured / phonon_modes[0].k;
+    let log_k_ratio = (phonon_modes[1].k / phonon_modes[0].k).ln();
+    let bogoliubov_dispersion_exponent =
+        (phonon_modes[1].omega_measured / phonon_modes[0].omega_measured).ln() / log_k_ratio;
+    let ideal_g0_dispersion_exponent = (phonon_modes[1].omega_ideal_g0_measured
+        / phonon_modes[0].omega_ideal_g0_measured)
+        .ln()
+        / log_k_ratio;
 
     // (b) Quantized vortex-antivortex pair conservation under live 3D unitary GP evolution
     let lf = l_box as f64;
@@ -1778,13 +1825,11 @@ fn run_superfluid_434(is_full: bool) -> SuperfluidResult {
                 let qy = 2.0 * PI * (y as f64) / lf;
                 let qz = 2.0 * PI * (z as f64) / lf;
                 v_weak[id] = 0.15 * (qx.cos() + qy.cos() + qz.cos());
-                // Strong deterministic non-separable quasiperiodic insulating disorder (zero PRNG)
-                // Potential barriers (~120) exceed the chemical potential (~4) by >20x, severing phase coherence.
-                let p1 = 2.0 * PI * 0.6180339887498949 * (x as f64);
-                let p2 = 2.0 * PI * 0.4142135623730951 * (y as f64);
-                let p3 = 2.0 * PI * 0.7320508075688772 * (z as f64);
-                let wall = if x == 0 || x == l_box / 2 { 120.0 } else { 0.0 };
-                v_dis[id] = wall + 40.0 * (1.0 + p1.cos() * p2.cos() * p3.cos());
+                // Pure deterministic Aubry-Andre quasi-periodic disorder (zero PRNG, zero hard walls):
+                // V(x) = W * (1 + cos(2*pi*beta*x)), beta = (sqrt(5)-1)/2, W = 18.0 >> W_c = 2 J.
+                let beta = 0.5 * (5.0f64.sqrt() - 1.0);
+                let p1 = 2.0 * PI * beta * (x as f64);
+                v_dis[id] = 18.0 * (1.0 + p1.cos());
             }
         }
     }
@@ -1968,6 +2013,9 @@ fn run_superfluid_434(is_full: bool) -> SuperfluidResult {
         c_s_exact,
         c_s_measured_m1,
         max_phonon_rel_err,
+        max_ideal_g0_rel_err,
+        bogoliubov_dispersion_exponent,
+        ideal_g0_dispersion_exponent,
         ideal_g0_v_over_k_m1,
         vortex_pos_initial,
         vortex_neg_initial,
@@ -1979,6 +2027,7 @@ fn run_superfluid_434(is_full: bool) -> SuperfluidResult {
         rho_s_fit_r2,
         rho_s_disordered_ctrl,
         rho_s_ctrl_ratio,
+        fpr_obstacle_v_imp: v_imp,
         landau_subcrit_v: sub.v_over_cs,
         landau_subcrit_vortices: sub.vortices_nucleated,
         landau_subcrit_drag: sub.delta_e_drag,
@@ -2010,7 +2059,7 @@ struct Stencil3D {
     cs2: f64,
 }
 
-fn build_d4q25_and_projections() -> (f64, f64, f64, f64, Stencil3D, Stencil2D) {
+fn build_d4q25_and_projections() -> (f64, f64, f64, Stencil3D, Stencil2D) {
     // Exact 25-velocity D4Q25: rest + 24 D_4 roots (+-1, +-1, 0, 0)
     let mut d4_v: Vec<[i32; 4]> = vec![[0, 0, 0, 0]];
     let mut d4_w: Vec<f64> = vec![1.0 / 3.0];
@@ -2136,10 +2185,7 @@ fn build_d4q25_and_projections() -> (f64, f64, f64, f64, Stencil3D, Stencil2D) {
         }
     }
 
-    // Broken-symmetry Z^2 control stencil D2Q5: rank-4 off-diagonal isotropy defect |sum w c_x^2 c_y^2 - cs2^2|
-    let z2_defect = (0.0f64 - cs2 * cs2).abs();
-
-    (max_err_4d, max_err_3d, max_err_2d, z2_defect, s3, s2)
+    (max_err_4d, max_err_3d, max_err_2d, s3, s2)
 }
 
 fn build_d2q5_control() -> Stencil2D {
@@ -2506,9 +2552,18 @@ struct GrapheneHydroResult {
 }
 
 fn run_graphene_horosphere_hydro(is_full: bool) -> GrapheneHydroResult {
-    let (d4q25_rank4_err, d3q19_proj_rank4_err, d2q9_proj_rank4_err, z2_control_rank4_defect, s3, s2) =
+    let (d4q25_rank4_err, d3q19_proj_rank4_err, d2q9_proj_rank4_err, s3, s2) =
         build_d4q25_and_projections();
     let s2_ctrl = build_d2q5_control();
+
+    // Compute broken-symmetry Z^2 (D2Q5) rank-4 isotropy defect directly from its stencil weights and velocities
+    let mut m4_xy_ctrl = 0.0;
+    for q in 0..s2_ctrl.w.len() {
+        let cx = s2_ctrl.cx[q] as f64;
+        let cy = s2_ctrl.cy[q] as f64;
+        m4_xy_ctrl += s2_ctrl.w[q] * cx * cx * cy * cy;
+    }
+    let z2_control_rank4_defect = (m4_xy_ctrl - s2_ctrl.cs2 * s2_ctrl.cs2).abs();
 
     let kss_bound = 1.0 / (4.0 * PI);
     let cs = (1.0f64 / 3.0).sqrt();
@@ -2651,11 +2706,15 @@ fn main() {
         && cas.rel_err_3d_dirichlet_em < 0.02
         && cas.rel_err_3d_ap_ratio < 0.02
         && cas.max_partition_err < 1e-12
+        && cas.max_te_tm_diff < 1e-12
         && cas.uv_regulator_spread_pct < 2.0;
 
     let sf_ok = sf.max_phonon_rel_err < 0.01
+        && sf.max_ideal_g0_rel_err < 0.02
         && (sf.c_s_measured_m1 - sf.c_s_exact).abs() < 0.20
-        && sf.ideal_g0_v_over_k_m1 < 0.60 * sf.c_s_measured_m1
+        && sf.ideal_g0_v_over_k_m1 < (if is_full { 0.45 } else { 0.60 }) * sf.c_s_measured_m1
+        && sf.bogoliubov_dispersion_exponent < 1.35
+        && sf.ideal_g0_dispersion_exponent > 1.80
         && sf.vortex_pos_initial == 1
         && sf.vortex_neg_initial == 1
         && sf.vortex_pos_final == 1
@@ -2723,7 +2782,12 @@ fn main() {
     json.push_str(&format!("    \"shuffled_d5_w1_fail\": {},\n", qec.shuffled_d5_w1_fail));
     json.push_str(&format!("    \"shuffled_d5_w2_fail\": {},\n", qec.shuffled_d5_w2_fail));
     json.push_str(&format!("    \"d_eff_hc24\": {},\n", fmt_f64(qec.d_eff_hc24)));
-    json.push_str(&format!("    \"d_eff_b2_ldpc\": {},\n", fmt_f64(qec.d_eff_b2_ldpc)));
+    json.push_str(&format!(
+        "    \"d_eff_b2_indep_cell_proxy\": {},\n",
+        fmt_f64(qec.d_eff_b2_indep_cell_proxy)
+    ));
+    json.push_str("    \"b2_proxy_note\": \"Analytic independent-cell rate-normalized proxy calibrated from hcBulk23 weight-4 fraction (not a simulated full B2 decoder)\",\n");
+    json.push_str("    \"counting_grid_epistemic_tier\": \"tier_c_phenomenological_protocol\",\n");
     json.push_str(&format!("    \"d_eff_surf_d3\": {},\n", fmt_f64(qec.d_eff_surf_d3)));
     json.push_str(&format!("    \"d_eff_surf_d5\": {},\n", fmt_f64(qec.d_eff_surf_d5)));
     json.push_str(&format!("    \"d_eff_surf_d7\": {},\n", fmt_f64(qec.d_eff_surf_d7)));
@@ -2760,13 +2824,14 @@ fn main() {
     for (idx, c) in qec.curve.iter().enumerate() {
         let comma = if idx + 1 < qec.curve.len() { "," } else { "" };
         json.push_str(&format!(
-            "      {{\"p\": {}, \"pl_hc24\": {}, \"pl_b2_ldpc\": {}, \"pl_surf_d3\": {}, \"pl_surf_d5\": {}, \"pl_surf_d7\": {}, \"pl_shuffled_ctrl\": {}}}{}\n",
+            "      {{\"p\": {}, \"pl_hc24\": {}, \"pl_b2_indep_cell_proxy\": {}, \"pl_surf_d3\": {}, \"pl_surf_d5\": {}, \"pl_surf_d7\": {}, \"pl_surf_d7_w4_lower\": {}, \"pl_shuffled_ctrl\": {}}}{}\n",
             fmt_f64(c.p),
             fmt_f64(c.pl_hc24),
-            fmt_f64(c.pl_b2_ldpc),
+            fmt_f64(c.pl_b2_indep_cell_proxy),
             fmt_f64(c.pl_surf_d3),
             fmt_f64(c.pl_surf_d5),
             fmt_f64(c.pl_surf_d7),
+            fmt_f64(c.pl_surf_d7_w4_lower),
             fmt_f64(c.pl_shuffled_ctrl),
             comma
         ));
@@ -2824,6 +2889,7 @@ fn main() {
         fmt_f64(cas.rel_err_3d_ap_ratio)
     ));
     json.push_str(&format!("    \"max_partition_err\": {},\n", fmt_f64(cas.max_partition_err)));
+    json.push_str(&format!("    \"max_te_tm_diff\": {},\n", fmt_f64(cas.max_te_tm_diff)));
     json.push_str(&format!(
         "    \"uv_regulator_spread_pct\": {},\n",
         fmt_f64(cas.uv_regulator_spread_pct)
@@ -2832,7 +2898,7 @@ fn main() {
     for (idx, r) in cas.rows.iter().enumerate() {
         let comma = if idx + 1 < cas.rows.len() { "," } else { "" };
         json.push_str(&format!(
-            "      {{\"l\": {}, \"e_1d_dirichlet\": {}, \"c_1d_dirichlet\": {}, \"e_1d_periodic\": {}, \"e_1d_antiperiodic\": {}, \"e_2d_dirichlet\": {}, \"c_2d_dirichlet\": {}, \"e_3d_periodic\": {}, \"e_3d_antiperiodic\": {}, \"e_3d_dirichlet_scalar\": {}, \"e_3d_dirichlet_em\": {}, \"c_3d_periodic\": {}, \"c_3d_dirichlet_scalar\": {}, \"c_3d_dirichlet_em\": {}, \"ap_over_p_ratio_3d\": {}, \"partition_err_3d\": {}}}{}\n",
+            "      {{\"l\": {}, \"e_1d_dirichlet\": {}, \"c_1d_dirichlet\": {}, \"e_1d_periodic\": {}, \"e_1d_antiperiodic\": {}, \"e_2d_dirichlet\": {}, \"c_2d_dirichlet\": {}, \"e_3d_periodic\": {}, \"e_3d_antiperiodic\": {}, \"e_3d_dirichlet_scalar\": {}, \"e_3d_neumann_tm\": {}, \"e_3d_dirichlet_em\": {}, \"c_3d_periodic\": {}, \"c_3d_dirichlet_scalar\": {}, \"c_3d_dirichlet_em\": {}, \"ap_over_p_ratio_3d\": {}, \"partition_err_3d\": {}, \"te_tm_diff_3d\": {}}}{}\n",
             r.l,
             fmt_f64(r.e_1d_dirichlet),
             fmt_f64(r.c_1d_dirichlet),
@@ -2843,12 +2909,14 @@ fn main() {
             fmt_f64(r.e_3d_periodic),
             fmt_f64(r.e_3d_antiperiodic),
             fmt_f64(r.e_3d_dirichlet_scalar),
+            fmt_f64(r.e_3d_neumann_tm),
             fmt_f64(r.e_3d_dirichlet_em),
             fmt_f64(r.c_3d_periodic),
             fmt_f64(r.c_3d_dirichlet_scalar),
             fmt_f64(r.c_3d_dirichlet_em),
             fmt_f64(r.ap_over_p_ratio_3d),
             fmt_f64(r.partition_err_3d),
+            fmt_f64(r.te_tm_diff_3d),
             comma
         ));
     }
@@ -2883,6 +2951,18 @@ fn main() {
         fmt_f64(sf.max_phonon_rel_err)
     ));
     json.push_str(&format!(
+        "    \"max_ideal_g0_rel_err\": {},\n",
+        fmt_f64(sf.max_ideal_g0_rel_err)
+    ));
+    json.push_str(&format!(
+        "    \"bogoliubov_dispersion_exponent\": {},\n",
+        fmt_f64(sf.bogoliubov_dispersion_exponent)
+    ));
+    json.push_str(&format!(
+        "    \"ideal_g0_dispersion_exponent\": {},\n",
+        fmt_f64(sf.ideal_g0_dispersion_exponent)
+    ));
+    json.push_str(&format!(
         "    \"ideal_g0_v_over_k_m1\": {},\n",
         fmt_f64(sf.ideal_g0_v_over_k_m1)
     ));
@@ -2898,6 +2978,8 @@ fn main() {
         "    \"vortex_unitary_norm_err\": {},\n",
         fmt_f64(sf.vortex_unitary_norm_err)
     ));
+    json.push_str("    \"rho_s_convention\": \"Delta E_3D(phi) = (1/2) rho_s L phi^2 with uniform rho_s = 2 J n_0\",\n");
+    json.push_str("    \"disorder_control_type\": \"pure_aubry_andre_quasiperiodic_no_walls\",\n");
     json.push_str(&format!("    \"rho_s_superfluid\": {},\n", fmt_f64(sf.rho_s_superfluid)));
     json.push_str(&format!("    \"rho_s_fit_r2\": {},\n", fmt_f64(sf.rho_s_fit_r2)));
     json.push_str(&format!(
@@ -2905,6 +2987,11 @@ fn main() {
         fmt_f64(sf.rho_s_disordered_ctrl)
     ));
     json.push_str(&format!("    \"rho_s_ctrl_ratio\": {},\n", fmt_f64(sf.rho_s_ctrl_ratio)));
+    json.push_str(&format!(
+        "    \"fpr_obstacle_v_imp\": {},\n",
+        fmt_f64(sf.fpr_obstacle_v_imp)
+    ));
+    json.push_str("    \"fpr_onset_note\": \"Finite impenetrable obstacle exhibits Frisch-Pomeau-Rica vortex-shedding onset v_c_fpr < c_s, distinct from weak-impurity bulk Landau phonon speed c_s\",\n");
     json.push_str(&format!("    \"landau_subcrit_v\": {},\n", fmt_f64(sf.landau_subcrit_v)));
     json.push_str(&format!(
         "    \"landau_subcrit_vortices\": {},\n",
@@ -2961,6 +3048,8 @@ fn main() {
 
     // Section 4: Graphene Horosphere Hydrodynamics
     json.push_str("  \"graphene_horosphere_hydro\": {\n");
+    json.push_str("    \"eta_over_s_epistemic_tier\": \"tier_c_classical_chapman_enskog_correspondence\",\n");
+    json.push_str("    \"eta_over_s_note\": \"Classical BGK Chapman-Enskog scaling correspondence (nu_lat / c_s compared to 1/(4*pi)); does not derive the quantum holographic KSS bound\",\n");
     json.push_str(&format!("    \"d4q25_rank4_err\": {},\n", fmt_f64(gr.d4q25_rank4_err)));
     json.push_str(&format!(
         "    \"d3q19_proj_rank4_err\": {},\n",

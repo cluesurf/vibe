@@ -1333,9 +1333,12 @@ struct QldpcReport {
     css_orthogonality_defects: usize,
     w_x: usize,
     w_z: usize,
+    local_triangles_checked: usize,
+    d_z_all_96_completed: bool,
     d_z_exact_or_lb: usize,
     d_z_is_exact: bool,
     d_z_ub: usize,
+    d_x_all_96_completed: bool,
     d_x_exact_or_lb: usize,
     d_x_is_exact: bool,
     d_x_ub: usize,
@@ -1595,9 +1598,15 @@ fn compute_qldpc_gf3(
     let chi_betti = (b0 as i64) - (b1 as i64) + (b2 as i64) - (b3 as i64) + (b4 as i64);
     assert_eq!(chi_betti, n as i64);
 
-    // Distance bounds
+    // Exhaustive all-96-local-triangle branch-and-bound distance certification.
+    // Every Cayley quotient is cell-transitive under left-multiplication by G (which preserves the
+    // GF(3) chain complex up to global orientation sign), so sweeping all 96 local triangles of
+    // cell 0 covers every Aut(H_X, H_Z)-orbit even when W(F_4) triangle-transitivity is broken.
+    let mut local_triangles_checked = 0usize;
+    let mut d_z_all_96_completed = false;
     let mut d_z_val = 0usize;
     let mut d_z_exact = false;
+    let mut d_x_all_96_completed = false;
     let mut d_x_val = 0usize;
     let mut d_x_exact = false;
     let mut d_z_ub = n_tri;
@@ -1616,37 +1625,83 @@ fn compute_qldpc_gf3(
                 tri_to_octs[tid].push((oid, s));
             }
         }
-        let z_res = exact_min_cycle_gf3(
-            n_tri,
-            &d2t_rows,
-            &tri_to_edges,
-            &z_basis,
-            max_search_w,
-            tri_id[0],
-            node_limit,
-        );
-        let x_res = exact_min_cycle_gf3(
-            n_tri,
-            &d3_rows,
-            &tri_to_octs,
-            &x_basis,
-            max_search_w,
-            tri_id[0],
-            node_limit,
-        );
-        if !z_res.hit_limit && z_res.best_nontriv < usize::MAX {
-            d_z_val = z_res.best_nontriv;
+
+        let mut z_best = usize::MAX;
+        let mut z_all_ok = true;
+        let mut x_best = usize::MAX;
+        let mut x_all_ok = true;
+
+        for t in 0..96 {
+            let start_tid = tri_id[t];
+            local_triangles_checked += 1;
+
+            let z_cap = if z_best < usize::MAX {
+                max_search_w.min(z_best.saturating_sub(1))
+            } else {
+                max_search_w
+            };
+            if z_cap >= 1 {
+                let z_res = exact_min_cycle_gf3(
+                    n_tri,
+                    &d2t_rows,
+                    &tri_to_edges,
+                    &z_basis,
+                    z_cap,
+                    start_tid,
+                    node_limit,
+                );
+                if z_res.best_nontriv < z_best {
+                    z_best = z_res.best_nontriv;
+                }
+                if z_res.hit_limit {
+                    z_all_ok = false;
+                }
+            }
+
+            let x_cap = if x_best < usize::MAX {
+                max_search_w.min(x_best.saturating_sub(1))
+            } else {
+                max_search_w
+            };
+            if x_cap >= 1 {
+                let x_res = exact_min_cycle_gf3(
+                    n_tri,
+                    &d3_rows,
+                    &tri_to_octs,
+                    &x_basis,
+                    x_cap,
+                    start_tid,
+                    node_limit,
+                );
+                if x_res.best_nontriv < x_best {
+                    x_best = x_res.best_nontriv;
+                }
+                if x_res.hit_limit {
+                    x_all_ok = false;
+                }
+            }
+        }
+
+        d_z_all_96_completed = z_all_ok;
+        if z_best < usize::MAX {
+            d_z_ub = z_best;
+        }
+        if z_all_ok && z_best < usize::MAX {
+            d_z_val = z_best;
             d_z_exact = true;
-            d_z_ub = z_res.best_nontriv;
-        } else if !z_res.hit_limit {
+        } else if z_all_ok {
             d_z_val = max_search_w + 1;
             d_z_exact = false;
         }
-        if !x_res.hit_limit && x_res.best_nontriv < usize::MAX {
-            d_x_val = x_res.best_nontriv;
+
+        d_x_all_96_completed = x_all_ok;
+        if x_best < usize::MAX {
+            d_x_ub = x_best;
+        }
+        if x_all_ok && x_best < usize::MAX {
+            d_x_val = x_best;
             d_x_exact = true;
-            d_x_ub = x_res.best_nontriv;
-        } else if !x_res.hit_limit {
+        } else if x_all_ok {
             d_x_val = max_search_w + 1;
             d_x_exact = false;
         }
@@ -1654,13 +1709,13 @@ fn compute_qldpc_gf3(
     if !d_z_exact {
         if let Some(ub) = explicit_nontrivial_logical_upper_bound(n_tri, &x_basis, &z_basis, &d2t_rows)
         {
-            d_z_ub = ub;
+            d_z_ub = d_z_ub.min(ub);
         }
     }
     if !d_x_exact {
         if let Some(ub) = explicit_nontrivial_logical_upper_bound(n_tri, &z_basis, &x_basis, &d3_rows)
         {
-            d_x_ub = ub;
+            d_x_ub = d_x_ub.min(ub);
         }
     }
 
@@ -1684,9 +1739,12 @@ fn compute_qldpc_gf3(
         css_orthogonality_defects: nil_d2_d3,
         w_x: 6,
         w_z: 8,
+        local_triangles_checked,
+        d_z_all_96_completed,
         d_z_exact_or_lb: d_z_val,
         d_z_is_exact: d_z_exact,
         d_z_ub,
+        d_x_all_96_completed,
         d_x_exact_or_lb: d_x_val,
         d_x_is_exact: d_x_exact,
         d_x_ub,
@@ -2432,9 +2490,12 @@ fn run_pipeline(full: bool) -> String {
         out.push_str(&format!("      \"css_orthogonality_defects\": {},\n", q.css_orthogonality_defects));
         out.push_str(&format!("      \"w_x\": {},\n", q.w_x));
         out.push_str(&format!("      \"w_z\": {},\n", q.w_z));
+        out.push_str(&format!("      \"local_triangles_checked\": {},\n", q.local_triangles_checked));
+        out.push_str(&format!("      \"d_z_all_96_completed\": {},\n", q.d_z_all_96_completed));
         out.push_str(&format!("      \"d_z_exact_or_lb\": {},\n", q.d_z_exact_or_lb));
         out.push_str(&format!("      \"d_z_is_exact\": {},\n", q.d_z_is_exact));
         out.push_str(&format!("      \"d_z_ub\": {},\n", q.d_z_ub));
+        out.push_str(&format!("      \"d_x_all_96_completed\": {},\n", q.d_x_all_96_completed));
         out.push_str(&format!("      \"d_x_exact_or_lb\": {},\n", q.d_x_exact_or_lb));
         out.push_str(&format!("      \"d_x_is_exact\": {},\n", q.d_x_is_exact));
         out.push_str(&format!("      \"d_x_ub\": {}\n", q.d_x_ub));
@@ -2638,6 +2699,9 @@ mod tests {
         assert_eq!(qr.nilpotency_d1_d2_defects, 0);
         assert_eq!(qr.nilpotency_d2_d3_defects, 0);
         assert_eq!(qr.euler_chi_from_betti, 64);
+        assert_eq!(qr.local_triangles_checked, 96);
+        assert!(qr.d_z_all_96_completed);
+        assert!(qr.d_x_all_96_completed);
     }
 
     #[test]

@@ -26,6 +26,7 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     let mut full_mode = false;
     let mut b2_only = false;
+    let mut spectral_only = false;
     let mut out_path: Option<String> = None;
     let mut n_threads = thread::available_parallelism()
         .map(|n| n.get().min(12))
@@ -44,6 +45,10 @@ fn main() {
             }
             "--b2-only" => {
                 b2_only = true;
+                i += 1;
+            }
+            "--spectral-only" => {
+                spectral_only = true;
                 i += 1;
             }
             "--out" => {
@@ -77,9 +82,17 @@ fn main() {
         let _b2 = b2_qldpc::run_b2_exact_distance(full_mode);
         return;
     }
+    if spectral_only {
+        let _spec = spectral::run_spectral_survivor_kill(full_mode, n_threads);
+        return;
+    }
 
-    let spec = spectral::run_spectral_survivor_kill(full_mode, n_threads);
-    let b2 = b2_qldpc::run_b2_exact_distance(full_mode);
+    let (spec, b2) = thread::scope(|s| {
+        let h_b2 = s.spawn(|| b2_qldpc::run_b2_exact_distance(full_mode));
+        let spec_res = spectral::run_spectral_survivor_kill(full_mode, n_threads);
+        let b2_res = h_b2.join().expect("b2 thread panicked");
+        (spec_res, b2_res)
+    });
 
     let total_elapsed_ms = t_total.elapsed().as_secs_f64() * 1000.0;
     println!(
@@ -113,25 +126,15 @@ fn main() {
         writeln!(w, "    \"l1_pair_exact\": {:.12},", spec.l1_pair_exact).unwrap();
         writeln!(w, "    \"l2_triple_exact\": {:.12},", spec.l2_triple_exact).unwrap();
         writeln!(w, "    \"l3_quad_exact\": {:.12},", spec.l3_quad_exact).unwrap();
-        writeln!(w, "    \"krylov_window_k_min\": {},", spec.krylov_window_k_min).unwrap();
-        writeln!(w, "    \"krylov_window_k_max\": {},", spec.krylov_window_k_max).unwrap();
-        writeln!(w, "    \"krylov_r_lo\": {:.15},", spec.krylov_r_lo).unwrap();
-        writeln!(w, "    \"krylov_r_hi\": {:.15},", spec.krylov_r_hi).unwrap();
-        writeln!(w, "    \"krylov_mu0_lo\": {:.12},", spec.krylov_mu0_lo).unwrap();
-        writeln!(w, "    \"krylov_mu0_hi\": {:.12},", spec.krylov_mu0_hi).unwrap();
-        writeln!(w, "    \"krylov_mu1_lo\": {:.12},", spec.krylov_mu1_lo).unwrap();
-        writeln!(w, "    \"krylov_mu1_hi\": {:.12},", spec.krylov_mu1_hi).unwrap();
-        writeln!(w, "    \"krylov_mu2_lo\": {:.12},", spec.krylov_mu2_lo).unwrap();
-        writeln!(w, "    \"krylov_mu2_hi\": {:.12},", spec.krylov_mu2_hi).unwrap();
-        writeln!(w, "    \"krylov_mu3_lo\": {:.12},", spec.krylov_mu3_lo).unwrap();
-        writeln!(w, "    \"krylov_mu3_hi\": {:.12},", spec.krylov_mu3_hi).unwrap();
-        writeln!(w, "    \"krylov_mu1_dp_asymp\": {:.12},", spec.krylov_mu1_dp_asymp).unwrap();
-        writeln!(w, "    \"krylov_mu1_self_check_diff\": {:.6e},", spec.krylov_mu1_self_check_diff).unwrap();
-        writeln!(w, "    \"krylov_opt_alpha_num\": {},", spec.krylov_opt_alpha_num).unwrap();
-        writeln!(w, "    \"krylov_opt_alpha_den\": {},", spec.krylov_opt_alpha_den).unwrap();
-        writeln!(w, "    \"krylov_rayleigh_asymp\": {:.12},", spec.krylov_rayleigh_asymp).unwrap();
-        writeln!(w, "    \"krylov_rayleigh_finite_cert\": {:.12},", spec.krylov_rayleigh_finite_cert).unwrap();
-        writeln!(w, "    \"krylov_tail_eps\": {:.6e},", spec.krylov_tail_eps).unwrap();
+        writeln!(w, "    \"l4p_split_quads\": {},", spec.l4p_split_quads).unwrap();
+        writeln!(w, "    \"l4p_total_states\": {},", spec.l4p_total_states).unwrap();
+        writeln!(w, "    \"l4p_total_transitions\": {},", spec.l4p_total_transitions).unwrap();
+        writeln!(w, "    \"l4p_mass_fraction_split\": {:.9},", spec.l4p_mass_fraction_split).unwrap();
+        writeln!(w, "    \"l4p_lift_parity_err\": {:.6e},", spec.l4p_lift_parity_err).unwrap();
+        writeln!(w, "    \"l4p_asymp_exact\": {:.12},", spec.l4p_asymp_exact).unwrap();
+        writeln!(w, "    \"l4p_cert_window_k\": {},", spec.l4p_cert_window_k).unwrap();
+        writeln!(w, "    \"l4p_cert_m_trunc\": {},", spec.l4p_cert_m_trunc).unwrap();
+        writeln!(w, "    \"l4p_finite_cert_f64\": {:.12},", spec.l4p_finite_cert_f64).unwrap();
         writeln!(w, "    \"best_lower_cert_num\": \"{}\",", spec.best_lower_cert_num).unwrap();
         writeln!(w, "    \"best_lower_cert_den\": \"{}\",", spec.best_lower_cert_den).unwrap();
         writeln!(w, "    \"best_lower_cert_f64\": {:.12},", spec.best_lower_cert_f64).unwrap();
@@ -140,15 +143,17 @@ fn main() {
         writeln!(w, "    \"neg_ctrl_cubic_sign_flip_verified\": {},", spec.neg_ctrl_cubic_sign_flip_verified).unwrap();
         writeln!(w, "    \"eliminated_count_vs_u_cert\": {},", spec.eliminated_count_vs_u_cert).unwrap();
         writeln!(w, "    \"survivors_remaining_vs_u_cert\": {},", spec.survivors_remaining_vs_u_cert).unwrap();
-        writeln!(w, "    \"eliminated_count_vs_u7\": {},", spec.eliminated_count_vs_u7).unwrap();
-        writeln!(w, "    \"survivors_remaining_vs_u7\": {},", spec.survivors_remaining_vs_u7).unwrap();
+        writeln!(w, "    \"external_u7_ref_num\": \"789343379044279\",").unwrap();
+        writeln!(w, "    \"external_u7_ref_den\": \"68979860000000\",").unwrap();
+        writeln!(w, "    \"eliminated_count_vs_external_u7_ref\": {},", spec.eliminated_count_vs_u7).unwrap();
+        writeln!(w, "    \"survivors_remaining_vs_external_u7_ref\": {},", spec.survivors_remaining_vs_u7).unwrap();
         writeln!(w, "    \"elapsed_ms\": {:.3},", spec.elapsed_ms).unwrap();
         writeln!(w, "    \"candidates\": [").unwrap();
         for (idx, &(id, deg, h, root, st_uc, st_u7)) in spec.candidates.iter().enumerate() {
             let comma = if idx + 1 < spec.candidates.len() { "," } else { "" };
             writeln!(
                 w,
-                "      {{\"id\": {}, \"degree\": {}, \"height\": {}, \"root\": {:.12}, \"status_vs_u_cert\": \"{}\", \"status_vs_u7\": \"{}\"}}{}",
+                "      {{\"id\": {}, \"degree\": {}, \"height\": {}, \"root\": {:.12}, \"status_vs_u_cert\": \"{}\", \"status_vs_external_u7_ref\": \"{}\"}}{}",
                 id, deg, h, root, st_uc, st_u7, comma
             )
             .unwrap();
@@ -174,8 +179,8 @@ fn main() {
         writeln!(w, "    \"inactive_c1_eq1_max_c2\": {},", b2.inactive_c1_eq1_max_c2).unwrap();
         writeln!(w, "    \"inactive_dual_t_star_num\": {},", b2.inactive_dual_t_star_num).unwrap();
         writeln!(w, "    \"inactive_dual_t_star_den\": {},", b2.inactive_dual_t_star_den).unwrap();
-        writeln!(w, "    \"wave1_lower_bound\": {},", b2.wave1_lower_bound).unwrap();
-        writeln!(w, "    \"wave1_upper_bound\": {},", b2.wave1_upper_bound).unwrap();
+        writeln!(w, "    \"prior_lower_bound\": {},", b2.prior_lower_bound).unwrap();
+        writeln!(w, "    \"prior_upper_bound\": {},", b2.prior_upper_bound).unwrap();
         writeln!(w, "    \"new_lower_bound\": {},", b2.new_lower_bound).unwrap();
         writeln!(w, "    \"new_upper_bound\": {},", b2.new_upper_bound).unwrap();
         writeln!(w, "    \"lower_by_w0\": [").unwrap();
@@ -251,5 +256,29 @@ mod tests {
         assert!(rep.full_481_nontrivial_anticommute_verified);
         assert!(rep.neg_ctrl_corrupted_rejected);
         assert!(rep.neg_ctrl_trivial_stab_rejected);
+    }
+
+    #[test]
+    fn test_spectral_smoke_and_lift_parity() {
+        let spec = spectral::run_spectral_survivor_kill(false, 4);
+        assert!(spec.upper_reg24_ok);
+        assert!(spec.upper_shells_0_7_ok);
+        assert!(spec.neg_ctrl_corrupt_schur_rejected);
+        assert!(spec.neg_ctrl_cubic_sign_flip_verified);
+        assert!(spec.l4p_lift_parity_err < 1e-10);
+        assert!(spec.best_lower_cert_f64 > 11.43);
+        assert!(spec.best_lower_cert_f64 < spec.upper_cert_f64);
+    }
+
+    #[test]
+    fn test_strict_ulp_outward_rounding() {
+        assert_eq!(spectral::next_down_nonneg(0.0), 0.0);
+        assert_eq!(spectral::next_up_nonneg(0.0), f64::from_bits(1));
+        let lo = spectral::div_lo(1.0, 3.0);
+        let hi = spectral::div_hi(1.0, 3.0);
+        assert!(lo < 1.0 / 3.0 && 1.0 / 3.0 < hi);
+        assert!(spectral::mul_lo(lo, 3.0) < 1.0 && spectral::mul_hi(hi, 3.0) > 1.0);
+        let s2 = spectral::sqrt_lo(2.0);
+        assert!(spectral::mul_hi(s2, s2) <= 2.0);
     }
 }

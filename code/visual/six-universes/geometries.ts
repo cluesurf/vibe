@@ -785,6 +785,18 @@ function makeH3ReflectionMatrix(normal: Vec4): Int32Array {
   return mat
 }
 
+const MAX_EXACT_LORENTZ_INT = 1_000_000_000
+
+function assertSafeLorentzInt(value: number, context: string): number {
+  if (!Number.isSafeInteger(value) || Math.abs(value) > MAX_EXACT_LORENTZ_INT) {
+    throw new RangeError(
+      `Integer overflow guard triggered in ${context}: entry ${value} exceeds +/-${MAX_EXACT_LORENTZ_INT}`,
+    )
+  }
+
+  return value
+}
+
 function mulIntMat(a: Int32Array, b: Int32Array, n: number): Int32Array {
   const out = new Int32Array(n * n)
 
@@ -796,7 +808,7 @@ function mulIntMat(a: Int32Array, b: Int32Array, n: number): Int32Array {
         s += (a[r * n + k] ?? 0) * (b[k * n + c] ?? 0)
       }
 
-      out[r * n + c] = s
+      out[r * n + c] = assertSafeLorentzInt(s, `mulIntMat(${n}x${n})`)
     }
   }
 
@@ -1205,41 +1217,24 @@ function makeInitialBoundingCube(bound: number): PolyFace[] {
   ]
 }
 
-/**
- * Exact 3D cross-section of a Voronoi 24-cell (optionally rotated in 4D and
- * shifted to `center`) intersected with the moving hyperplane `w = wSlice`.
- * At w = 0 (identity rotation, origin center), returns the exact rhombic
- * dodecahedron with 12 rhombic faces and 14 vertices.
- */
-export function slice24CellAtW(
+type HalfSpace3D = {
+  readonly normal: Vec3
+  readonly rhs: number
+  readonly facetIndex: number
+}
+
+function clipHalfSpacesToSlice3D(
+  halfSpaces: readonly HalfSpace3D[],
   w: number,
-  rotation: Rotation4D = IDENTITY_ROTATION_4D,
-  center: Vec4 = [0, 0, 0, 0],
+  bound: number,
 ): PolyhedronSlice3D {
   const EPS = 1e-8
-  const rotCenter = rotate4D(center, rotation)
-  const bound =
-    Math.max(
-      Math.abs(rotCenter[0]),
-      Math.abs(rotCenter[1]),
-      Math.abs(rotCenter[2]),
-    ) + 2.5
 
   let faces: PolyFace[] = makeInitialBoundingCube(bound)
 
-  for (let f = 0; f < D4_ROOTS.length; f++) {
-    const root = D4_ROOTS[f]
-
-    if (root === undefined) {continue}
-
-    const rotRoot = rotate4D(root, rotation)
-    const n3: Vec3 = [rotRoot[0], rotRoot[1], rotRoot[2]]
-    const centerDot =
-      rotRoot[0] * rotCenter[0] +
-      rotRoot[1] * rotCenter[1] +
-      rotRoot[2] * rotCenter[2] +
-      rotRoot[3] * rotCenter[3]
-    const rhs = 1 + centerDot - rotRoot[3] * w
+  for (const hs of halfSpaces) {
+    const n3 = hs.normal
+    const rhs = hs.rhs
     const nLen = norm3(n3)
 
     if (nLen < 1e-12) {
@@ -1317,7 +1312,7 @@ export function slice24CellAtW(
         nextFaces.push({
           points: sorted,
           normal: unitN,
-          facetIndex: f,
+          facetIndex: hs.facetIndex,
         })
       }
     }
@@ -1346,7 +1341,9 @@ export function slice24CellAtW(
     for (let i = 0; i < vertices.length; i++) {
       const q = vertices[i]
 
-      if (q === undefined) {continue}
+      if (q === undefined) {
+        continue
+      }
 
       const dx = p[0] - q[0]
       const dy = p[1] - q[1]
@@ -1395,6 +1392,116 @@ export function slice24CellAtW(
     faceNormals,
     facetIndices,
   }
+}
+
+/**
+ * Exact 3D cross-section of a Euclidean Voronoi 24-cell (optionally rotated in
+ * 4D and shifted to `center`) intersected with the moving hyperplane `w`.
+ * At w = 0 (identity rotation, origin center), returns the exact rhombic
+ * dodecahedron with 12 rhombic faces and 14 vertices.
+ */
+export function slice24CellAtW(
+  w: number,
+  rotation: Rotation4D = IDENTITY_ROTATION_4D,
+  center: Vec4 = [0, 0, 0, 0],
+): PolyhedronSlice3D {
+  const rotCenter = rotate4D(center, rotation)
+  const bound =
+    Math.max(
+      Math.abs(rotCenter[0]),
+      Math.abs(rotCenter[1]),
+      Math.abs(rotCenter[2]),
+    ) + 2.5
+  const halfSpaces: HalfSpace3D[] = []
+
+  for (let f = 0; f < D4_ROOTS.length; f++) {
+    const root = D4_ROOTS[f]
+
+    if (root === undefined) {
+      continue
+    }
+
+    const rotRoot = rotate4D(root, rotation)
+    const centerDot =
+      rotRoot[0] * rotCenter[0] +
+      rotRoot[1] * rotCenter[1] +
+      rotRoot[2] * rotCenter[2] +
+      rotRoot[3] * rotCenter[3]
+
+    halfSpaces.push({
+      normal: [rotRoot[0], rotRoot[1], rotRoot[2]],
+      rhs: 1 + centerDot - rotRoot[3] * w,
+      facetIndex: f,
+    })
+  }
+
+  return clipHalfSpacesToSlice3D(halfSpaces, w, bound)
+}
+
+/**
+ * Maps local spacelike facet normal n_f = (1, r_f) of the central ideal 24-cell
+ * through a cell's 5x5 O+(4,1) Lorentz frame M to m_f = M n_f.
+ * A global Klein 4-ball point p = (x, y, z, w) lies inside cell M(P_0) iff
+ * m_f[1]*x + m_f[2]*y + m_f[3]*z + m_f[4]*w <= m_f[0] for all f = 0..23.
+ */
+export function transformH4FacetNormal(
+  lorentzFrame: Float64Array,
+  facet: number,
+): Vec5 {
+  const r = D4_ROOTS[facet] ?? [1, 1, 0, 0]
+  const out: [number, number, number, number, number] = [0, 0, 0, 0, 0]
+
+  for (let row = 0; row < 5; row++) {
+    const b = row * 5
+
+    out[row] =
+      (lorentzFrame[b + 0] ?? 0) * 1 +
+      (lorentzFrame[b + 1] ?? 0) * r[0] +
+      (lorentzFrame[b + 2] ?? 0) * r[1] +
+      (lorentzFrame[b + 3] ?? 0) * r[2] +
+      (lorentzFrame[b + 4] ?? 0) * r[3]
+  }
+
+  return out
+}
+
+/**
+ * Exact 3D cross-section of a hyperbolic ideal 24-cell M(P_0) in {3,4,3,4}
+ * inside global Klein 4-ball coordinates, intersected with the hyperplane `w`.
+ * Because M in O+(4,1) preserves the Minkowski form J = diag(-1,1,1,1,1),
+ * every facet half-space transforms exactly to <Y, M n_f>_J <= 0, keeping all
+ * cells strictly inside the unit Klein 4-ball (x^2 + y^2 + z^2 + w^2 <= 1)
+ * with pairwise disjoint interiors.
+ */
+export function sliceHyperbolic24CellAtW(
+  lorentzFrame: Float64Array,
+  w: number,
+  rotation: Rotation4D = IDENTITY_ROTATION_4D,
+): PolyhedronSlice3D {
+  if (Math.abs(w) >= 1) {
+    return {
+      w,
+      vertices: [],
+      faces: [],
+      faceNormals: [],
+      facetIndices: [],
+    }
+  }
+
+  const halfSpaces: HalfSpace3D[] = []
+
+  for (let f = 0; f < D4_ROOTS.length; f++) {
+    const m = transformH4FacetNormal(lorentzFrame, f)
+    const spatial = rotate4D([m[1], m[2], m[3], m[4]], rotation)
+
+    halfSpaces.push({
+      normal: [spatial[0], spatial[1], spatial[2]],
+      rhs: m[0] - spatial[3] * w,
+      facetIndex: f,
+    })
+  }
+
+  return clipHalfSpacesToSlice3D(halfSpaces, w, 1.05)
 }
 
 // ---------------------------------------------------------------------------

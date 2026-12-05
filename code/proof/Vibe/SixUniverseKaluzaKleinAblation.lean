@@ -46,13 +46,14 @@ Euclidean and hyperbolic geometries in 2D, 3D, and 4D (`{6,3}`, `{6,4}`, `D_3`, 
    face-dependent `Z_3` holonomy collision).
 
 3. **`thm_suka_six_universe_curvature_gap_and_sink_separation`**:
-   Proves exact polynomial shell growths for `{6,3}`, `D_3`, `D_4` versus exact exponential RACG
-   shell growths for `{6,4}` (`2 + sqrt 3`), `{3,4,4}` (`9 * 5^{n-1} - 1`, exact base `5`), and
-   `{3,4,3,4}` (`> 18`, directly bridging `Vibe.CuspGrowth`), proves strict ordering
-   `1 < 2 + sqrt 3 < 5 < 18`, vanishing Euclidean surface-to-volume gap `2 d / (2 R + 1) -> 0`,
-   the discrete Cheeger-spectral-gap lower bound `1 - rho / d >= (h / d)^2 / 2 > 0`, and the exact
-   open-sink QEC cooling margin theorem separating sustained hyperbolic cooling `M(t) >= M_* > 0`
-   (`eta < 1`) from flat/closed-bath overheating collapse `M(t) -> 0` (`eta = 1`).
+   Proves exact closed-form polynomial shell growth sequences for `{6,3}`, `D_3`, `D_4` versus exact
+   RACG recurrence exponential shell growth sequences for `{6,4}` (`2 + sqrt 3`), `{3,4,4}`
+   (`9 * 5^{n-1} - 1`, exact base `5`), and `{3,4,3,4}` (`> 18`, directly bridging `Vibe.CuspGrowth`),
+   proves strict ordering `1 < 2 + sqrt 3 < 5 < 18`, vanishing Euclidean surface-to-volume ratio
+   `2 d / (2 R + 1) -> 0`, the elementary algebraic corollary of Cheeger's spectral-radius bound
+   (taking `rho <= sqrt(d^2 - h^2)` as hypothesis to deduce `1 - rho / d >= (h / d)^2 / 2 > 0`),
+   and the exact open-sink QEC cooling margin theorem separating sustained hyperbolic cooling
+   `M(t) >= M_* > 0` (`eta < 1`) from closed/saturated-bath overheating collapse `M(t) -> 0` (`eta = 1`).
 
 4. **`thm_suka_concentric_shell_dispersion_and_mass_gap`**:
    Constructs the exact unitary `2 L`-component concentric radial-shell Bloch step `U_L(k, theta)`
@@ -688,22 +689,22 @@ theorem thm_suka_kk_channel_folding_unitarity_and_z3_fiber :
 
 /-! ## Section 3: Six-Universe Curvature, Spectral Gap & Open-Sink QEC Separation -/
 
-/-- Exact shell population of 2D Euclidean hexagonal `{6,3}`: `1, 6, 12, 18, ...`. -/
+/-- Closed-form coordination shell sequence of 2D Euclidean hexagonal `{6,3}`: `1, 6, 12, 18, ...`. -/
 def shellE2 : ℕ → ℕ
   | 0 => 1
   | n + 1 => 6 * (n + 1)
 
-/-- Exact shell population of 3D Euclidean `D_3` (FCC): `1, 12, 42, 92, 162, ...`. -/
+/-- Closed-form coordination shell sequence of 3D Euclidean `D_3` (FCC): `1, 12, 42, 92, 162, ...`. -/
 def shellE3 : ℕ → ℕ
   | 0 => 1
   | n + 1 => 10 * (n + 1) ^ 2 + 2
 
-/-- Exact shell population of 4D Euclidean `D_4` (`{3,4,3,3}`): `1, 24, 144, 456, 1056, ...`. -/
+/-- Closed-form coordination shell sequence of 4D Euclidean `D_4` (`{3,4,3,3}`): `1, 24, 144, 456, 1056, ...`. -/
 def shellE4 : ℕ → ℕ
   | 0 => 1
   | n + 1 => 16 * (n + 1) ^ 3 + 8 * (n + 1)
 
-/-- Exact RACG shell population of 2D hyperbolic `{6,4}` (`W(C_6)`):
+/-- Closed-form RACG shell recurrence of 2D hyperbolic `{6,4}` (`W(C_6)`):
     `1, 6, 24, 90, 336, ...` with `a_{n+2} = 4 a_{n+1} - a_n` (`n >= 1`). -/
 def shellH2 : ℕ → ℕ
   | 0 => 1
@@ -711,7 +712,7 @@ def shellH2 : ℕ → ℕ
   | 2 => 24
   | n + 3 => 4 * shellH2 (n + 2) - shellH2 (n + 1)
 
-/-- Exact RACG shell population of 3D hyperbolic `{3,4,4}` (`W(Q_3)`):
+/-- Closed-form RACG shell recurrence of 3D hyperbolic `{3,4,4}` (`W(Q_3)`):
     `1, 8, 44, 224, 1124, ...` with `a_{n+2} = 6 a_{n+1} - 5 a_n` (`n >= 1`). -/
 def shellH3 : ℕ → ℕ
   | 0 => 1
@@ -894,8 +895,9 @@ theorem hyperbolic_dominates_euclidean_shells :
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn; exact h3 k
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn; exact h4 k
 
-/-- Discrete Cheeger-to-spectral-gap bound: whenever `0 < h <= d` and `rho <= sqrt(d^2 - h^2)`,
-    the spectral gap satisfies `1 - rho / d >= (h / d)^2 / 2 > 0`. -/
+/-- Algebraic corollary of Cheeger's spectral-radius bound: taking the discrete Cheeger inequality
+    `rho <= sqrt(d^2 - h^2)` (`0 < h <= d`) as hypothesis, proves `1 - rho / d >= (h / d)^2 / 2 > 0`
+    via `sqrt(1 - x^2) <= 1 - x^2 / 2`. -/
 -- [helper]
 theorem cheeger_spectral_gap_lower_bound (d h rho : ℝ)
     (hd : 0 < d) (hh : 0 < h) (hLe : h ≤ d)
@@ -1003,11 +1005,12 @@ theorem open_sink_qec_margin_vs_closed_collapse (p : ℝ) (hp0 : 0 < p) (hpHalf 
     linarith
 
 /-- Headline Theorem 3 (`thm_suka_six_universe_curvature_gap_and_sink_separation`):
-    Exact six-universe growth and spectral-gap separation: Euclidean polynomial growth and vanishing
-    isoperimetric ratio `2 d / (2 R + 1) -> 0` vs hyperbolic exponential growth
-    `1 < 2 + sqrt 3 < 5 < 18` (`{6,4}`, `{3,4,4}`, `{3,4,3,4}` bridged to `Vibe.CuspGrowth`),
-    Cheeger-spectral-gap lower bound `1 - rho / d >= (h / d)^2 / 2 > 0`, and open-sink QEC cooling
-    margin survival `M(t) >= M_* > 0` (`eta < 1`) vs closed/flat collapse `M(t) = (1/2)(1 - 2 p)^t`. -/
+    Exact six-universe growth and sink separation: closed-form Euclidean polynomial shell sequences
+    and vanishing surface-to-volume ratio `2 d / (2 R + 1) -> 0` vs exact RACG hyperbolic exponential
+    shell sequences `1 < 2 + sqrt 3 < 5 < 18` (`{6,4}`, `{3,4,4}`, `{3,4,3,4}` bridged to
+    `Vibe.CuspGrowth`), algebraic Cheeger corollary (`rho <= sqrt(d^2 - h^2)` implies
+    `1 - rho / d >= (h / d)^2 / 2 > 0`), and open-sink QEC cooling margin survival
+    `M(t) >= M_* > 0` (`eta < 1`) vs closed/saturated-bath collapse `M(t) = (1/2)(1 - 2 p)^t`. -/
 theorem thm_suka_six_universe_curvature_gap_and_sink_separation :
     (lambdaH2 ^ 2 - 4 * lambdaH2 + 1 = 0 ∧
      (1 : ℝ) < lambdaH2 ∧ lambdaH2 < 5 ∧ (5 : ℝ) < 18) ∧

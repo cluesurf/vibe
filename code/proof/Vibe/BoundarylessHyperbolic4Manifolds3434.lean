@@ -532,13 +532,16 @@ private theorem bh4m_css_orth_kernel {E O T : Type*} [Fintype T]
 
 /-- **Headline Theorem 3 (`thm_bh4m_homological_qldpc_rank_and_rate_bound`):**
     Certifies exact `GF(3)` CSS orthogonality `H_X H_Z^T = 0 mod 3` and kernel inclusion
-    `im(H_Z^T) <= ker(H_X)`, proves the exact Euler-Poincare identity over `Int`, proves the
+    `im(H_Z^T) <= ker(H_X)`, proves the universal Euler-Poincare identity over `Int`, proves the
     Gauss-Bonnet `b_2` lower bound `b_2 >= chi - 2 + 2 b_1` (exact equality for closed orientable
     4-manifolds with `b_0 = b_4 = 1, b_3 = b_1`, and satisfied on cusped ideal-24-cell 4-manifolds
-    whenever `b_3 >= b_1 - 1`), proves the exact cusped ideal-24-cell qLDPC dimension
+    whenever `b_3 >= b_1 - 1`), and proves the universal cusped ideal-24-cell qLDPC dimension
     `k = b_2 = N - 1 + b_1 + b_3 >= N - 1` and asymptotic rate lower bound
-    `k / n >= (N - 1) / (24 N)` (strictly `> 1 / 24` when `b_1 + b_3 >= 2`), and certifies exact
-    parameters across the verified tower (`M_64`, `W_4/A_4`, `W_4/H_3`, `W_4/H_2`, and `W_3`). -/
+    `k / n >= (N - 1) / (24 N)` (strictly `> 1 / 24` when `b_1 + b_3 >= 2`).
+    Lean certifies these universal chain-rank bounds and exact arithmetic consistency of the tower
+    parameters (`M_64`, `W_4/A_4`, `W_4/H_3`, `W_4/H_2`, and reference `W_3`), while the companion
+    Rust engine and standalone TypeScript verifier compute the explicit global `GF(3)` matrix ranks
+    and all-96-local-triangle branch-and-bound logical distances directly on each quotient. -/
 theorem thm_bh4m_homological_qldpc_rank_and_rate_bound :
     bh4mCssOrthogonalGF3 = true ∧
     (∀ (nE nO nT : ℕ) (HX : Matrix (Fin nE) (Fin nT) (ZMod 3))
@@ -566,7 +569,8 @@ theorem thm_bh4m_homological_qldpc_rank_and_rate_bound :
       (((N : ℚ) - 1) / (24 * (N : ℚ)) ≤ (k : ℚ) / (n : ℚ)) ∧
       (2 ≤ b1 + b3 → (1 : ℚ) / 24 < (k : ℚ) / (n : ℚ)) ∧
       (b1 ≤ b3 + 1 → (N : ℤ) - 2 + 2 * (b1 : ℤ) ≤ (k : ℤ))) ∧
-    -- Exact tower parameter certificates (M_64, W_4/A_4, W_4/H_3, W_4/H_2, reference W_3):
+    -- Arithmetic consistency checks on the tower ranks computed by the Rust and TS verifiers
+    -- (`M_64`, `W_4/A_4`, `W_4/H_3`, `W_4/H_2`, and reference `W_3`):
     (24 * 64 = 1536 ∧ 1536 - 713 - 686 = 137 ∧ (1 : ℤ) - 19 + 137 - 55 = 64 ∧
       (1 : ℚ) / 24 < (137 : ℚ) / 1536 ∧ (64 : ℤ) - 2 + 2 * 19 ≤ 137) ∧
     (24 * 128 = 3072 ∧ 3072 - 1465 - 1352 = 255 ∧ (1 : ℤ) - 57 + 255 - 71 = 128 ∧

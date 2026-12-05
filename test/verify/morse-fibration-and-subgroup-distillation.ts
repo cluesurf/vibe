@@ -129,8 +129,9 @@ type SliceStatsJson = {
   readonly norm_laplacian_gap: number
   readonly norm_laplacian_top: number
   readonly unnorm_laplacian_gap: number
-  readonly spatial_eigs_3d: readonly [number, number, number]
-  readonly isotropy_ratio_max_over_min: number
+  readonly spatial_eigs_4d: readonly [number, number, number, number]
+  readonly best_3d_subspace_isotropy_ratio: number
+  readonly ambient_top3_isotropy_ratio: number
 }
 
 type DistillationRowJson = {
@@ -496,21 +497,36 @@ function tsCheckGf2Homology(mask: number): {
       tris.push([a, b, c])
     }
   }
-  // Check d1 * d2 = 0 over Z
+  // Build explicit integer incidence matrices d1 (f0 x f1) and d2 (f1 x f2) and verify d1 * d2 = 0
+  const f0Mat = verts.length
+  const f1Mat = edges.length
+  const f2Mat = tris.length
+  const d1: Int8Array[] = Array.from({ length: f0Mat }, () => new Int8Array(f1Mat))
+  for (let ei = 0; ei < f1Mat; ei++) {
+    const [u, v] = edges[ei]!
+    d1[vIdx[u]!]![ei] = -1
+    d1[vIdx[v]!]![ei] = 1
+  }
+  const d2: Int8Array[] = Array.from({ length: f1Mat }, () => new Int8Array(f2Mat))
+  for (let ti = 0; ti < f2Mat; ti++) {
+    const [a, b, c] = tris[ti]!
+    const eab = emap[a]![b]!
+    const eac = emap[a]![c]!
+    const ebc = emap[b]![c]!
+    assert(eab >= 0 && eac >= 0 && ebc >= 0, 'Triangle edge missing from induced edge table')
+    d2[ebc]![ti] = 1
+    d2[eac]![ti] = -1
+    d2[eab]![ti] = 1
+  }
   let d1d2Zero = true
-  for (const [a, b, c] of tris) {
-    // d2(a,b,c) = (b,c) - (a,c) + (a,b)
-    // d1(u,v) = +v - u
-    const acc = new Map<number, number>()
-    const add = (v: number, delta: number) => acc.set(v, (acc.get(v) ?? 0) + delta)
-    add(c, 1)
-    add(b, -1)
-    add(c, -1)
-    add(a, 1)
-    add(b, 1)
-    add(a, -1)
-    for (const val of acc.values()) {
-      if (val !== 0) d1d2Zero = false
+  for (let r = 0; r < f0Mat; r++) {
+    const row = d1[r]!
+    for (let c = 0; c < f2Mat; c++) {
+      let sum = 0
+      for (let k = 0; k < f1Mat; k++) {
+        sum += row[k]! * d2[k]![c]!
+      }
+      if (sum !== 0) d1d2Zero = false
     }
   }
   // Connected components
@@ -979,12 +995,16 @@ function gate3IndependentBestvinaBradyMorseAudit(data: RustArtifactJson, modeLab
   assert(cmp.flat_horosphere_slice.lcc_fraction === 1, 'Flat horosphere ball must be connected')
   assert(cmp.flat_horosphere_slice.norm_laplacian_gap > 0, 'Invalid horosphere Laplacian gap')
   assert(
-    Math.abs(cmp.euclidean_z3_baseline.isotropy_ratio_max_over_min - 1.0) < 1e-9,
+    Math.abs(cmp.euclidean_z3_baseline.best_3d_subspace_isotropy_ratio - 1.0) < 1e-9,
     'Euclidean Z^3 L1-ball must have exact 3D isotropy ratio 1.0',
   )
   assert(
-    cmp.morse_slice.isotropy_ratio_max_over_min < cmp.flat_horosphere_slice.isotropy_ratio_max_over_min,
-    'Morse slice tangent 3D isotropy must be tighter than parabolically bent horosphere embedding',
+    Math.abs(cmp.flat_horosphere_slice.best_3d_subspace_isotropy_ratio - 1.0) < 1e-9,
+    'Flat {4,3,4} horosphere must have exact intrinsic 3D subspace isotropy ratio 1.0',
+  )
+  assert(
+    cmp.morse_slice.ambient_top3_isotropy_ratio < cmp.flat_horosphere_slice.ambient_top3_isotropy_ratio,
+    'Morse slice ambient 4D spread must have smaller top-3 ratio than parabolically bent horosphere embedding',
   )
 
   recordGate(
@@ -992,7 +1012,7 @@ function gate3IndependentBestvinaBradyMorseAudit(data: RustArtifactJson, modeLab
     'Tier A / C',
     'Independent Bestvina-Brady Homology, Simplicial Collapse & 3D Morse Slice Audit',
     true,
-    `opt mask=${opt.mask_plus}: Lk+/Lk- collapsible to tree (f=(12,26,15,0), beta=(1,0,0), 0 torsion) | D_inf^3 8-twist best beta=(1,1,0) | Morse gap=${cmp.morse_slice.norm_laplacian_gap.toFixed(5)} (iso=${cmp.morse_slice.isotropy_ratio_max_over_min.toFixed(3)}) vs horosphere gap=${cmp.flat_horosphere_slice.norm_laplacian_gap.toFixed(5)}`,
+    `opt mask=${opt.mask_plus}: Lk+/Lk- collapsible to tree (f=(12,26,15,0), beta=(1,0,0), 0 torsion) | D_inf^3 8-twist best beta=(1,1,0) | Morse gap=${cmp.morse_slice.norm_laplacian_gap.toFixed(5)} (3d_iso=${cmp.morse_slice.best_3d_subspace_isotropy_ratio.toFixed(3)}, amb=${cmp.morse_slice.ambient_top3_isotropy_ratio.toFixed(3)}) vs horosphere gap=${cmp.flat_horosphere_slice.norm_laplacian_gap.toFixed(5)} (3d_iso=1.000, amb=${cmp.flat_horosphere_slice.ambient_top3_isotropy_ratio.toFixed(2)})`,
     t0,
   )
 }

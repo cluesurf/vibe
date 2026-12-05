@@ -1,0 +1,12 @@
+[package]
+name = "spin-orbit-bands-magnetism-d4-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic verification engine for Thomas precession, Dirac spin-orbit splitting, D3/D4/{4,3,4} Bloch bands and Peierls gaps, Heisenberg FM/AFM magnons and Mermin-Wagner scaling, and Tier-C effective nuclear liquid-drop binding and Bohr-Wheeler fissility"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

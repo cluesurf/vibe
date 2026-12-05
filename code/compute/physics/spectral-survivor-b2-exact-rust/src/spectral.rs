@@ -1,11 +1,80 @@
 //! Part A: Exact Depth-5 reciprocal suffix automaton upper bound U_5 and
-//! finite-support 3-step Cartier-Foata 1-step Krylov lower bound L_cert
+//! Top-K Split-Quad 4-Step Cartier-Foata finite-support Rayleigh-Ritz lower bound L_cert
 //! breaking the first algebraic spectral survivor (11.442493334) of {3,4,3,4}.
 //! Zero external crates, zero PRNGs, 100% deterministic.
 
 use std::collections::{HashMap, HashSet};
 use std::thread;
 use std::time::Instant;
+
+// =================================================================================================
+// SECTION 0: STRICT IEEE-754 ULP-OUTWARD-ROUNDED NON-NEGATIVE INTERVAL ARITHMETIC
+// =================================================================================================
+// Every operation below assumes finite non-negative IEEE-754 f64 operands and shifts the rounded
+// result outward by 1 ULP via bit manipulation. Because IEEE-754 round-to-nearest-even satisfies
+// |fl(op) - exact| <= 0.5 ULP for +, *, /, sqrt (and even under subnormal underflow to 0.0,
+// 0 < exact <= 0.5 * 2^-1074 < f64::from_bits(1)), every *_lo is a rigorous lower bound and
+// every *_hi is a rigorous upper bound on the exact real arithmetic result.
+
+#[inline(always)]
+pub fn next_up_nonneg(x: f64) -> f64 {
+    debug_assert!(x.is_finite() && x >= 0.0, "next_up_nonneg requires finite non-negative f64");
+    if x == 0.0 {
+        f64::from_bits(1)
+    } else {
+        let y = f64::from_bits(x.to_bits() + 1);
+        debug_assert!(y.is_finite(), "next_up_nonneg overflowed to infinity");
+        y
+    }
+}
+
+#[inline(always)]
+pub fn next_down_nonneg(x: f64) -> f64 {
+    debug_assert!(x.is_finite() && x >= 0.0, "next_down_nonneg requires finite non-negative f64");
+    if x == 0.0 {
+        0.0
+    } else {
+        f64::from_bits(x.to_bits() - 1)
+    }
+}
+
+#[inline(always)]
+pub fn add_lo(a: f64, b: f64) -> f64 {
+    next_down_nonneg(a + b)
+}
+
+#[inline(always)]
+pub fn add_hi(a: f64, b: f64) -> f64 {
+    next_up_nonneg(a + b)
+}
+
+#[inline(always)]
+pub fn mul_lo(a: f64, b: f64) -> f64 {
+    next_down_nonneg(a * b)
+}
+
+#[inline(always)]
+pub fn mul_hi(a: f64, b: f64) -> f64 {
+    next_up_nonneg(a * b)
+}
+
+#[inline(always)]
+pub fn div_lo(a: f64, b: f64) -> f64 {
+    assert!(b.is_finite() && b > 0.0, "div_lo requires finite positive denominator");
+    next_down_nonneg(a / b)
+}
+
+#[inline(always)]
+pub fn div_hi(a: f64, b: f64) -> f64 {
+    assert!(b.is_finite() && b > 0.0, "div_hi requires finite positive denominator");
+    next_up_nonneg(a / b)
+}
+
+#[inline(always)]
+pub fn sqrt_lo(a: f64) -> f64 {
+    assert!(a.is_finite() && a >= 0.0, "sqrt_lo requires finite non-negative input");
+    next_down_nonneg(a.sqrt())
+}
 
 // =================================================================================================
 // SECTION 1: EXACT BIGINT ARITHMETIC & 17 ALGEBRAIC CANDIDATES (deg <= 4, H <= 5)
@@ -310,93 +379,6 @@ fn perm_mask(perm: &[u8; 24], mut mask: u32) -> u32 {
         mask &= mask - 1;
     }
     out
-}
-
-fn cf_append_letter(adj_mask: &[u32; 24], word: &mut Vec<u32>, b: usize) {
-    let bit_b = 1u32 << b;
-    let adj_b = adj_mask[b];
-    let mut j = word.len();
-    while j > 0 {
-        j -= 1;
-        let cj = word[j];
-        if (cj & bit_b) != 0 {
-            let suffix: Vec<u32> = word.drain((j + 1)..).collect();
-            let rem = cj & !bit_b;
-            if rem == 0 {
-                word.pop();
-            } else {
-                word[j] = rem;
-            }
-            for mut m in suffix {
-                while m != 0 {
-                    let x = m.trailing_zeros() as usize;
-                    cf_append_letter(adj_mask, word, x);
-                    m &= m - 1;
-                }
-            }
-            return;
-        }
-        if (cj & adj_b) != cj {
-            if j + 1 < word.len() {
-                word[j + 1] |= bit_b;
-            } else {
-                word.push(bit_b);
-            }
-            return;
-        }
-    }
-    if word.is_empty() {
-        word.push(bit_b);
-    } else {
-        word[0] |= bit_b;
-    }
-}
-
-fn cf_repack_left(adj_mask: &[u32; 24], mut c: u32, rest: &[u32]) -> Vec<u32> {
-    let mut out = Vec::with_capacity(rest.len() + 1);
-    let mut idx = 0usize;
-    while c != 0 && idx < rest.len() {
-        let d = rest[idx];
-        let mut comm_c = ALL24;
-        let mut cm = c;
-        while cm != 0 {
-            let x = cm.trailing_zeros() as usize;
-            comm_c &= adj_mask[x];
-            cm &= cm - 1;
-        }
-        let moved = d & comm_c;
-        let stay = d & !comm_c;
-        out.push(c | moved);
-        c = stay;
-        idx += 1;
-    }
-    if c != 0 {
-        out.push(c);
-    } else if idx < rest.len() {
-        out.extend_from_slice(&rest[idx..]);
-    }
-    out
-}
-
-fn cf_prepend_clique(adj_mask: &[u32; 24], c: u32, word: &[u32]) -> Vec<u32> {
-    let mut cur = word.to_vec();
-    let mut cm = c;
-    while cm != 0 {
-        let a = cm.trailing_zeros() as usize;
-        let bit_a = 1u32 << a;
-        if let Some(&first) = cur.first() {
-            if (first & bit_a) != 0 {
-                let rem = first & !bit_a;
-                cur = cf_repack_left(adj_mask, rem, &cur[1..]);
-            } else {
-                cur = cf_repack_left(adj_mask, bit_a, &cur);
-            }
-        } else {
-            cur.push(bit_a);
-        }
-        cm &= cm - 1;
-    }
-    cur
 }
 
 struct Gamma24Ctx {
@@ -1051,11 +1033,9 @@ fn exact_schur_row_max(fg: &FlagGraph, p_int: &[u64], q_cert: u64) -> (BigUint, 
             let e = (pk & EDGE_ID_MASK) as usize;
             let m = (pk >> EDGE_MULT_SHIFT) as u64;
             let pe = p_int[e];
-            // dn_num / dn_den + m * q_cert / pe
             dn_num = dn_num.mul_u64(pe).add(&dn_den.mul_u64(m).mul(&q_big));
             dn_den = dn_den.mul_u64(pe);
         }
-        // row = up_sum / q_cert + dn_num / dn_den = (up_sum * dn_den + dn_num * q_cert) / (q_cert * dn_den)
         let row_num = BigUint::from_u128(up_sum).mul(&dn_den).add(&dn_num.mul(&q_big));
         let row_den = q_big.mul(&dn_den);
         if row_num.mul(&best_den).cmp_mag(&best_num.mul(&row_den)) == std::cmp::Ordering::Greater {
@@ -1233,7 +1213,7 @@ fn solve_perron_generic(fg: &FlagGraph, n_iters: usize, q_cert: u64) -> (f64, Ve
 }
 
 // =================================================================================================
-// SECTION 3: 3-STEP CARTIER-FOATA + EXACT 1-STEP KRYLOV FILTER ON FINITE-SUPPORT WINDOW
+// SECTION 3: 1-STEP -> 2-STEP -> 3-STEP -> TOP-K SPLIT-QUAD 4-STEP CARTIER-FOATA LOWER BOUND
 // =================================================================================================
 
 fn solve_linear_dense(n: usize, mat: &[f64], rhs: &[f64]) -> Vec<f64> {
@@ -1354,32 +1334,6 @@ where
     (x, cur.0)
 }
 
-fn canonicalize_cf_word(ctx: &Gamma24Ctx, word: &[u32]) -> Vec<u32> {
-    if word.is_empty() {
-        return Vec::new();
-    }
-    let mut best = vec![u32::MAX; word.len()];
-    let mut tmp = vec![0u32; word.len()];
-    for p in &ctx.wf4 {
-        let mut better = false;
-        for (i, &m) in word.iter().enumerate() {
-            let pm = perm_mask(p, m);
-            tmp[i] = pm;
-            if !better {
-                if pm < best[i] {
-                    better = true;
-                } else if pm > best[i] {
-                    break;
-                }
-            }
-        }
-        if better {
-            best.copy_from_slice(&tmp);
-        }
-    }
-    best
-}
-
 pub struct SpectralSurvivorReport {
     pub upper_depth: usize,
     pub upper_states: usize,
@@ -1393,25 +1347,15 @@ pub struct SpectralSurvivorReport {
     pub l1_pair_exact: f64,
     pub l2_triple_exact: f64,
     pub l3_quad_exact: f64,
-    pub krylov_window_k_min: usize,
-    pub krylov_window_k_max: usize,
-    pub krylov_r_lo: f64,
-    pub krylov_r_hi: f64,
-    pub krylov_mu0_lo: f64,
-    pub krylov_mu0_hi: f64,
-    pub krylov_mu1_lo: f64,
-    pub krylov_mu1_hi: f64,
-    pub krylov_mu2_lo: f64,
-    pub krylov_mu2_hi: f64,
-    pub krylov_mu3_lo: f64,
-    pub krylov_mu3_hi: f64,
-    pub krylov_mu1_dp_asymp: f64,
-    pub krylov_mu1_self_check_diff: f64,
-    pub krylov_opt_alpha_num: u64,
-    pub krylov_opt_alpha_den: u64,
-    pub krylov_rayleigh_asymp: f64,
-    pub krylov_rayleigh_finite_cert: f64,
-    pub krylov_tail_eps: f64,
+    pub l4p_split_quads: usize,
+    pub l4p_total_states: usize,
+    pub l4p_total_transitions: usize,
+    pub l4p_mass_fraction_split: f64,
+    pub l4p_lift_parity_err: f64,
+    pub l4p_asymp_exact: f64,
+    pub l4p_cert_window_k: usize,
+    pub l4p_cert_m_trunc: usize,
+    pub l4p_finite_cert_f64: f64,
     pub best_lower_cert_num: String,
     pub best_lower_cert_den: String,
     pub best_lower_cert_f64: f64,
@@ -1426,11 +1370,11 @@ pub struct SpectralSurvivorReport {
     pub elapsed_ms: f64,
 }
 
-pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> SpectralSurvivorReport {
+pub fn run_spectral_survivor_kill(full_mode: bool, _n_threads: usize) -> SpectralSurvivorReport {
     let t0 = Instant::now();
     let ctx = build_gamma24();
 
-    // 1. Build Depth 1..5 (full) or 1..4 (smoke) reciprocal suffix automaton upper bound
+    // 1. Depth 1..5 (full) or 1..4 (smoke) reciprocal suffix automaton upper bound
     let d1 = build_depth1_automaton(&ctx);
     let d2 = expand_next_depth(&ctx, &d1, true);
     let d3 = expand_next_depth(&ctx, &d2, true);
@@ -1443,9 +1387,8 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
         let fg = build_flag_graph(&ctx, &d5, Some(&d4));
         assert_eq!(fg.n_flags, 43312);
         let q_cert = 20_000_000u64;
-        let (_, mut p_int, un, ud) = solve_perron_generic(&fg, 400, q_cert);
+        let (_, mut p_int, un, ud) = solve_perron_generic(&fg, 360, q_cert);
         let uf = un.to_f64() / ud.to_f64();
-        // Negative control: corrupt flag 0 weight by 10x and verify exact Schur ceiling increases
         p_int[0] = (p_int[0] / 10).max(1);
         let (cn, cd) = exact_schur_row_max(&fg, &p_int, q_cert);
         let corrupt_rejected = cn.mul(&ud).cmp_mag(&un.mul(&cd)) == std::cmp::Ordering::Greater;
@@ -1463,7 +1406,7 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
         let fg = build_flag_graph(&ctx, &d4, Some(&d3));
         assert_eq!(fg.n_flags, 2801);
         let q_cert = 100_000_000u64;
-        let (_, mut p_int, un, ud) = solve_perron_generic(&fg, 500, q_cert);
+        let (_, mut p_int, un, ud) = solve_perron_generic(&fg, 400, q_cert);
         let uf = un.to_f64() / ud.to_f64();
         p_int[0] = (p_int[0] / 10).max(1);
         let (cn, cd) = exact_schur_row_max(&fg, &p_int, q_cert);
@@ -1560,6 +1503,7 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
     struct TripO {
         o_in: usize,
         o_out: usize,
+        c1: usize,
         c2: usize,
         c3: usize,
         mult_from: usize,
@@ -1596,6 +1540,7 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
                 trip_orbs.push(TripO {
                     o_in: po.id,
                     o_out,
+                    c1: po.c1,
                     c2: po.c2,
                     c3: c3_rep,
                     mult_from: 0,
@@ -1628,9 +1573,11 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
         ctx.wf4_mul[p3 * 1152 + p12] as usize
     };
 
-    // Build 2-step v57 evaluator for fast warm-start
+    // Build 1-step & 2-step warm-start
     let stab0: Vec<u16> = (0..1152u16).filter(|&pi| ctx.wf4[pi as usize][0] == 0).collect();
     let mut c_allow0: Vec<(usize, usize)> = Vec::new();
+    let mut c_to_allow0_rep = vec![0usize; N_C];
+    let mut c_to_allow0_perm = vec![0u16; N_C];
     {
         let mut seen = HashSet::new();
         for c in 1..N_C {
@@ -1639,16 +1586,28 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
             }
             let mut sz = 0;
             for &pi in &stab0 {
-                if seen.insert(ctx.perm_c[(pi as usize) * N_C + c] as usize) {
+                let ci = ctx.perm_c[(pi as usize) * N_C + c] as usize;
+                if seen.insert(ci) {
                     sz += 1;
+                    c_to_allow0_rep[ci] = c;
+                    c_to_allow0_perm[ci] = ctx.wf4_inv[pi as usize];
                 }
             }
             c_allow0.push((c, sz));
         }
     }
+    let mut gen_to_0 = [0u16; 24];
+    for a in 0..24 {
+        gen_to_0[a] = (0..1152u16).find(|&pi| ctx.wf4[pi as usize][a] == 0).unwrap();
+    }
+
     let adj0 = ctx.adj_mask[0];
     let q3_c: Vec<usize> = (1..N_C).filter(|&i| (ctx.cliques[i] & adj0) == ctx.cliques[i]).collect();
     let n_q3 = q3_c.len();
+    let mut c_to_q3 = vec![-1i32; N_C];
+    for (idx, &cid) in q3_c.iter().enumerate() {
+        c_to_q3[cid] = idx as i32;
+    }
     let q3_p0: Vec<usize> = q3_c.iter().map(|&cid| ctx.c2id[&(ctx.cliques[cid] | 1)]).collect();
     let mut q3_nxt = vec![Vec::new(); n_q3];
     for a in 0..n_q3 {
@@ -2047,36 +2006,46 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
         if full_mode { 100 } else { 60 },
         1e-5,
     );
-    for t in 0..n_triple {
-        om_s[t] = lw2_opt[t].exp();
-    }
     println!(
         "[cf] 1-step L_1 = {:.9}, 2-step L_2 = {:.9} ({:.2}s)",
         l1_exact, l2_exact, t0.elapsed().as_secs_f64()
     );
 
-    // 3. Build 557,197 quad orbits and optimize 3-step CF with warm-started power iteration!
+    // 3. Build 557,197 quad orbits (with exact rep_c4_perm and quad_c4!)
     let mut rep_c4_qid = vec![-1i32; n_triple * N_C];
+    let mut rep_c4_perm = vec![0u16; n_triple * N_C];
     let mut quad_tin = Vec::with_capacity(560_000);
     let mut quad_tout = Vec::with_capacity(560_000);
     let mut quad_mfrom = Vec::with_capacity(560_000);
+    let mut quad_c4 = Vec::with_capacity(560_000);
     for tid in 0..n_triple {
         let tr = &trip_orbs[tid];
         if tr.stab.len() == 1 {
+            let p0 = tr.stab[0];
             for &id4 in &ctx.next_c[tr.c3] {
                 let qid = quad_tin.len();
                 let t_out = triple_oid(tr.c2, tr.c3, id4);
                 rep_c4_qid[tid * N_C + id4] = qid as i32;
+                rep_c4_perm[tid * N_C + id4] = p0;
                 quad_tin.push(tid as u32);
                 quad_tout.push(t_out as u32);
                 quad_mfrom.push(1u16);
+                quad_c4.push(id4 as u8);
             }
         } else {
             let mut k2q: HashMap<u32, usize> = HashMap::new();
             let mut mm: HashMap<usize, usize> = HashMap::new();
             for &id4 in &ctx.next_c[tr.c3] {
                 let c4 = ctx.cliques[id4];
-                let min_c4 = tr.stab.iter().map(|&pi| perm_mask(&ctx.wf4[pi as usize], c4)).min().unwrap();
+                let mut min_c4 = u32::MAX;
+                let mut best_pi = 0u16;
+                for &pi in &tr.stab {
+                    let pm = perm_mask(&ctx.wf4[pi as usize], c4);
+                    if pm < min_c4 {
+                        min_c4 = pm;
+                        best_pi = pi;
+                    }
+                }
                 let qid = *k2q.entry(min_c4).or_insert_with(|| {
                     let v = quad_tin.len();
                     let c4_rep = ctx.c2id[&min_c4];
@@ -2084,9 +2053,11 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
                     quad_tin.push(tid as u32);
                     quad_tout.push(t_out as u32);
                     quad_mfrom.push(0u16);
+                    quad_c4.push(c4_rep as u8);
                     v
                 });
                 rep_c4_qid[tid * N_C + id4] = qid as i32;
+                rep_c4_perm[tid * N_C + id4] = best_pi;
                 *mm.entry(qid).or_insert(0) += 1;
             }
             for (qid, m) in mm {
@@ -2101,7 +2072,15 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
         let p = triple_perm(c1, c2, c3);
         rep_c4_qid[tid * N_C + ctx.perm_c[p * N_C + c4] as usize] as usize
     };
+    let quad_perm = |c1: usize, c2: usize, c3: usize, c4: usize| -> usize {
+        let tid = triple_oid(c1, c2, c3);
+        let p123 = triple_perm(c1, c2, c3);
+        let c4i = ctx.perm_c[p123 * N_C + c4] as usize;
+        let p4 = rep_c4_perm[tid * N_C + c4i] as usize;
+        ctx.wf4_mul[p4 * 1152 + p123] as usize
+    };
 
+    // Quick 3-step CF optimization (to warm-start Top-K split-quad 4-step CF and rank quads by mass!)
     let mut q3t_a = Vec::new();
     let mut q3t_b = Vec::new();
     let mut q3t_c = Vec::new();
@@ -2250,21 +2229,45 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
         }
     }
 
+    // Pre-coalesce symmetric sparse operator A_3 on n_triple states for fast u-power iteration
+    let mut a3_edge_map: HashMap<(u32, u32), usize> = HashMap::new();
+    let mut a3_e1: Vec<u32> = Vec::new();
+    let mut a3_e2: Vec<u32> = Vec::new();
+    let mut a3_reg = |u: usize, v: usize| -> usize {
+        let (lo, hi) = if u <= v { (u as u32, v as u32) } else { (v as u32, u as u32) };
+        *a3_edge_map.entry((lo, hi)).or_insert_with(|| {
+            let id = a3_e1.len();
+            a3_e1.push(lo);
+            a3_e2.push(hi);
+            id
+        })
+    };
+    let m0_3_eid: Vec<usize> = (0..m0_3_tin.len()).map(|i| a3_reg(m0_3_tin[i], m0_3_tout[i])).collect();
+    let p1_3_eid: Vec<usize> = (0..n_p1_3).map(|k| a3_reg(p1_3_tin[k], p1_3_tout[k])).collect();
+    let m2_3_eid: Vec<usize> = (0..m2_3_p1.len()).map(|i| a3_reg(m2_3_tin[i], m2_3_tout[i])).collect();
+    let m3_3_eid: Vec<usize> = (0..m3_3_p2.len()).map(|i| a3_reg(m3_3_tin[i], m3_3_tout[i])).collect();
+    let n_a3_edges = a3_e1.len();
+
     let mut warm_pl = vec![1.0 / n_triple as f64; n_triple];
     let mut warm_pr = vec![1.0 / n_triple as f64; n_triple];
     let mut warm_u = vec![1.0 / (n_triple as f64).sqrt(); n_triple];
 
     let mut eval_3 = |omega_q: &[f64], need_grad: bool, tight_tol: bool| -> (f64, Vec<f64>, Vec<f64>, Vec<f64>, f64) {
-        let p_tol = if tight_tol { 1e-14 } else { 1e-10 };
-        let u_tol = if tight_tol { 1e-14 } else { 1e-10 };
+        let p_tol = if tight_tol { 1e-14 } else { 1e-8 };
+        let u_tol = if tight_tol { 1e-14 } else { 1e-8 };
+        let mw_q: Vec<f64> = (0..n_quad)
+            .map(|q| {
+                let w = omega_q[q];
+                (quad_mfrom[q] as f64) * w * w
+            })
+            .collect();
         let mut p_l = warm_pl.clone();
         let mut tmp_t = vec![0.0f64; n_triple];
         let mut lam = 1.0f64;
         for _ in 0..300 {
             tmp_t.fill(0.0);
             for q in 0..n_quad {
-                let w = omega_q[q];
-                tmp_t[quad_tout[q] as usize] += p_l[quad_tin[q] as usize] * (quad_mfrom[q] as f64) * w * w;
+                tmp_t[quad_tout[q] as usize] += p_l[quad_tin[q] as usize] * mw_q[q];
             }
             lam = tmp_t.iter().sum();
             let mut diff = 0.0;
@@ -2283,8 +2286,7 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
             for _ in 0..300 {
                 tmp_t.fill(0.0);
                 for q in 0..n_quad {
-                    let w = omega_q[q];
-                    tmp_t[quad_tin[q] as usize] += (quad_mfrom[q] as f64) * w * w * p_r[quad_tout[q] as usize];
+                    tmp_t[quad_tin[q] as usize] += mw_q[q] * p_r[quad_tout[q] as usize];
                 }
                 let s: f64 = tmp_t.iter().sum();
                 let mut diff = 0.0;
@@ -2347,39 +2349,37 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
                 break;
             }
         }
+        // Assemble coalesced A_3 edge weights & diagonal ONCE!
+        let mut a3_w = vec![0.0f64; n_a3_edges];
+        for i in 0..m0_3_tin.len() {
+            a3_w[m0_3_eid[i]] += m0_3_cc[i] * inv_sql * p_l[m0_3_tin[i]] * omega_q[m0_3_qid[i]];
+        }
+        for k in 0..n_p1_3 {
+            a3_w[p1_3_eid[k]] += 24.0 * inv_l * p1[k];
+        }
+        for i in 0..m2_3_p1.len() {
+            a3_w[m2_3_eid[i]] += 24.0 * inv_l2 * p1[m2_3_p1[i]] * omega_q[m2_3_qin[i]] * omega_q[m2_3_qout[i]];
+        }
+        for i in 0..m3_3_p2.len() {
+            a3_w[m3_3_eid[i]] += 24.0 * inv_l3 * p2[m3_3_p2[i]] * omega_q[m3_3_qin[i]] * omega_q[m3_3_qout[i]];
+        }
+        let mut a3_diag = vec![0.0f64; n_triple];
+        for p in 0..n_q3t {
+            a3_diag[q3t_tid[p]] += 48.0 * inv_l4 * r_left[p];
+        }
         let isqp: Vec<f64> = p_l.iter().map(|&p| 1.0 / p.sqrt()).collect();
         let mut u = warm_u.clone();
         let mut av = vec![0.0f64; n_triple];
         let mut v_cur = vec![0.0f64; n_triple];
         let apply_a = |v_in: &[f64], out: &mut [f64]| {
-            out.fill(0.0);
-            for i in 0..m0_3_tin.len() {
-                let (t1, t2) = (m0_3_tin[i], m0_3_tout[i]);
-                let c = m0_3_cc[i] * inv_sql * p_l[t1] * omega_q[m0_3_qid[i]];
+            for t in 0..n_triple {
+                out[t] = a3_diag[t] * v_in[t];
+            }
+            for e in 0..n_a3_edges {
+                let (t1, t2) = (a3_e1[e] as usize, a3_e2[e] as usize);
+                let c = a3_w[e];
                 out[t1] += c * v_in[t2];
                 out[t2] += c * v_in[t1];
-            }
-            for k in 0..n_p1_3 {
-                let (t1, t2) = (p1_3_tin[k], p1_3_tout[k]);
-                let c = 24.0 * inv_l * p1[k];
-                out[t1] += c * v_in[t2];
-                out[t2] += c * v_in[t1];
-            }
-            for i in 0..m2_3_p1.len() {
-                let (t1, t2) = (m2_3_tin[i], m2_3_tout[i]);
-                let c = 24.0 * inv_l2 * p1[m2_3_p1[i]] * omega_q[m2_3_qin[i]] * omega_q[m2_3_qout[i]];
-                out[t1] += c * v_in[t2];
-                out[t2] += c * v_in[t1];
-            }
-            for i in 0..m3_3_p2.len() {
-                let (t1, t2) = (m3_3_tin[i], m3_3_tout[i]);
-                let c = 24.0 * inv_l3 * p2[m3_3_p2[i]] * omega_q[m3_3_qin[i]] * omega_q[m3_3_qout[i]];
-                out[t1] += c * v_in[t2];
-                out[t2] += c * v_in[t1];
-            }
-            for p in 0..n_q3t {
-                let t = q3t_tid[p];
-                out[t] += 48.0 * inv_l4 * r_left[p] * v_in[t];
             }
         };
         for _ in 0..250 {
@@ -2389,7 +2389,7 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
             apply_a(&v_cur, &mut av);
             let mut n2 = 0.0;
             for t in 0..n_triple {
-                let nv = av[t] * isqp[t] + 24.0 * u[t];
+                let nv = av[t] * isqp[t] + 12.0 * u[t];
                 tmp_t[t] = nv;
                 n2 += nv * nv;
             }
@@ -2518,8 +2518,7 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
             }
             tmp_t.fill(0.0);
             for q in 0..n_quad {
-                let w = omega_q[q];
-                tmp_t[quad_tin[q] as usize] += (quad_mfrom[q] as f64) * w * w * inv_l * cur_r[quad_tout[q] as usize];
+                tmp_t[quad_tin[q] as usize] += mw_q[q] * inv_l * cur_r[quad_tout[q] as usize];
             }
             let proj: f64 = p_l.iter().zip(tmp_t.iter()).map(|(&a, &b)| a * b).sum();
             for t in 0..n_triple {
@@ -2537,7 +2536,7 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
 
     let mut omega_q = vec![0.0f64; n_quad];
     let lw3_init: Vec<f64> = (0..n_quad).map(|q| lw2_opt[quad_tout[q] as usize]).collect();
-    let n_lbfgs_3 = if full_mode { 22 } else { 3 };
+    let n_lbfgs_3 = if full_mode { 12 } else { 1 };
     let (lw3_opt, _) = run_lbfgs(
         n_quad,
         &lw3_init,
@@ -2554,674 +2553,1061 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
     for q in 0..n_quad {
         omega_q[q] = lw3_opt[q].exp();
     }
-    let (l3_exact, _, v3_opt, pl3_opt, lam3_opt) = eval_3(&omega_q, false, true);
+    let (l3_exact, _, _v3_opt, pl3_opt, lam3_opt) = eval_3(&omega_q, false, true);
     println!(
         "[cf-3step] 3-step L_3 = {:.9} (lam3 = {:.9}, {} iters, {:.2}s)",
         l3_exact, lam3_opt, n_lbfgs_3, t0.elapsed().as_secs_f64()
     );
 
-    // 4. EXACT FINITE-SUPPORT SINE-WINDOW PROPAGATION (L in [k_min, k_max])
-    //    Initialize psi at L=3 in stationary distribution pl3_opt (per-triple weight sqrt(pl3[t]/total[t])),
-    //    then rigorously propagate outward-rounded bounds N_lo(ell, t) <= N_ell(t) / lam3^{ell-3} <= N_hi(ell, t)
-    //    for ell = 3..=k_max, obtaining uniform relative factors [r_lo, r_hi] around pl3_opt!
-    let k_min: usize = 20;
-    let k_max: usize = if full_mode { 4020 } else { 1220 };
-    let eps_step = 1e-13f64;
-    let inv_lam3_lo = (1.0 / lam3_opt) * (1.0 - eps_step);
-    let inv_lam3_hi = (1.0 / lam3_opt) * (1.0 + eps_step);
-    let mut n_lo = pl3_opt.clone();
-    let mut n_hi = pl3_opt.clone();
-    let mut nxt_lo = vec![0.0f64; n_triple];
-    let mut nxt_hi = vec![0.0f64; n_triple];
-    let mut r_lo = 1.0f64;
-    let mut r_hi = 1.0f64;
-    for ell in 3..=k_max {
-        if ell >= 4 {
-            for t in 0..n_triple {
-                let p = pl3_opt[t];
-                if p > 0.0 {
-                    let rl = n_lo[t] / p;
-                    let rh = n_hi[t] / p;
-                    if rl < r_lo {
-                        r_lo = rl;
-                    }
-                    if rh > r_hi {
-                        r_hi = rh;
-                    }
-                }
-            }
-        }
-        if ell < k_max {
-            nxt_lo.fill(0.0);
-            nxt_hi.fill(0.0);
-            for q in 0..n_quad {
-                let tin = quad_tin[q] as usize;
-                let tout = quad_tout[q] as usize;
-                let fac = (quad_mfrom[q] as f64) * omega_q[q] * omega_q[q];
-                nxt_lo[tout] += n_lo[tin] * fac;
-                nxt_hi[tout] += n_hi[tin] * fac;
-            }
-            for t in 0..n_triple {
-                n_lo[t] = nxt_lo[t] * inv_lam3_lo;
-                n_hi[t] = nxt_hi[t] * inv_lam3_hi;
-            }
-        }
+    // 4. TOP-K SPLIT-QUAD 4-STEP CARTIER-FOATA MARKOV CHAIN!
+    //    Rank all 557,197 quads by stationary mass; split the Top K into explicit 4-block Markov states!
+    let mut quad_mass: Vec<(usize, f64)> = (0..n_quad)
+        .map(|q| {
+            let w = omega_q[q];
+            (q, pl3_opt[quad_tin[q] as usize] * (quad_mfrom[q] as f64) * w * w / lam3_opt)
+        })
+        .collect();
+    quad_mass.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap());
+    let k_split: usize = if full_mode { 5500 } else { 150 };
+    let mut quad_to_split = vec![-1i32; n_quad];
+    let mut split_q = Vec::with_capacity(k_split);
+    let mut mass_split = 0.0f64;
+    for r in 0..k_split {
+        let (q, m) = quad_mass[r];
+        quad_to_split[q] = r as i32;
+        split_q.push(q);
+        mass_split += m;
     }
-    // Exact sine window overlap ratios C_win(|a - b|) / C_win(0) for L in [k_min, k_max]
-    let win_w = |l: usize| -> f64 {
-        if l < k_min || l > k_max {
-            return 0.0;
-        }
-        let x = std::f64::consts::PI * ((l - k_min + 1) as f64) / ((k_max - k_min + 2) as f64);
-        x.sin().max(0.0)
-    };
-    let mut c_win_0 = 0.0f64;
-    for l in k_min..=k_max {
-        let w = win_w(l);
-        c_win_0 += w * w;
-    }
-    let mut win_ratio = [1.0f64; 10];
-    for diff in 0..10 {
-        let mut s = 0.0f64;
-        for l in k_min..=(k_max - diff) {
-            s += win_w(l) * win_w(l + diff);
-        }
-        win_ratio[diff] = s / c_win_0;
-    }
-    println!(
-        "[window] Finite support L in [{}..{}]: r_lo={:.12}, r_hi={:.12}, win_ratio(1..3)=({:.9}, {:.9}, {:.9})",
-        k_min, k_max, r_lo, r_hi, win_ratio[1], win_ratio[2], win_ratio[3]
-    );
-
-    // 5. PRECOMPUTE W(F_4)-COLLAPSED 3-STEP ANCHOR TENSORS G_2 (57 x 217 x 217) & G_v (57 x 217)
-    //    For each pair orbit o = (cm1_rep, c0_rep) (57 orbits!):
-    //      G_2[o][s0][sp0] = sum_{cm2 -> cm1_rep} wp(cm2, cm1_rep, c0_rep) * om_q(cm2,cm1,c0,s0) * om_q(cm2,cm1,c0,sp0)
-    //      G_v[o][s0]      = sum_{cm2 -> cm1_rep} wp(cm2, cm1_rep, c0_rep) * v3(cm2,cm1,c0) * om_q(cm2,cm1,c0,s0)
-    //    Also precompute single-suffix L^2 anchor masses for rigorous Cauchy-Schwarz tail bounds!
-    let t_anc = Instant::now();
-    let mut g2_tbl = vec![0.0f64; n_pair * N_C * N_C];
-    let mut gv_tbl = vec![0.0f64; n_pair * N_C];
-    let g2_chunks: Vec<(usize, Vec<f64>, Vec<f64>)> = thread::scope(|s| {
-        let mut handles = Vec::new();
-        for o in 0..n_pair {
-            let po_c1 = pair_orbs[o].c1;
-            let po_c2 = pair_orbs[o].c2;
-            let prev_cm2 = &ctx.prev_c[po_c1];
-            let nxt_c0 = &ctx.next_c[po_c2];
-            let ctx_ref = &ctx;
-            let trip_ref = &trip_orbs;
-            let pl3_ref = &pl3_opt;
-            let v3_ref = &v3_opt;
-            let om_ref = &omega_q;
-            let poid_ref = &pair_oid;
-            let pperm_ref = &pair_perm;
-            let rc3t_ref = &rep_c3_tid;
-            let rc3p_ref = &rep_c3_perm;
-            let rc4q_ref = &rep_c4_qid;
-            handles.push(s.spawn(move || {
-                let mut loc_g2 = vec![0.0f64; N_C * N_C];
-                let mut loc_gv = vec![0.0f64; N_C];
-                let n_nxt = nxt_c0.len();
-                let mut om_row = vec![0.0f64; n_nxt];
-                for &cm2 in prev_cm2 {
-                    let o12 = poid_ref[cm2 * N_C + po_c1] as usize;
-                    let p12 = pperm_ref[cm2 * N_C + po_c1] as usize;
-                    let c0i = ctx_ref.perm_c[p12 * N_C + po_c2] as usize;
-                    let tid = rc3t_ref[o12 * N_C + c0i] as usize;
-                    let p3 = rc3p_ref[o12 * N_C + c0i] as usize;
-                    let p123 = ctx_ref.wf4_mul[p3 * 1152 + p12] as usize;
-                    let wp = pl3_ref[tid] / (trip_ref[tid].total as f64);
-                    let vv = v3_ref[tid];
-                    for (idx, &s0) in nxt_c0.iter().enumerate() {
-                        let s0i = ctx_ref.perm_c[p123 * N_C + s0] as usize;
-                        let qid = rc4q_ref[tid * N_C + s0i] as usize;
-                        om_row[idx] = om_ref[qid];
-                    }
-                    let wp_vv = wp * vv;
-                    for i in 0..n_nxt {
-                        let s0 = nxt_c0[i];
-                        let oi = om_row[i];
-                        loc_gv[s0] += wp_vv * oi;
-                        let woi = wp * oi;
-                        let row_off = s0 * N_C;
-                        for j in i..n_nxt {
-                            let sp0 = nxt_c0[j];
-                            loc_g2[row_off + sp0] += woi * om_row[j];
-                        }
-                    }
-                }
-                for i in 0..n_nxt {
-                    let s0 = nxt_c0[i];
-                    for j in (i + 1)..n_nxt {
-                        let sp0 = nxt_c0[j];
-                        loc_g2[sp0 * N_C + s0] = loc_g2[s0 * N_C + sp0];
-                    }
-                }
-                (o, loc_g2, loc_gv)
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
-    for (o, lg2, lgv) in g2_chunks {
-        g2_tbl[o * N_C * N_C..(o + 1) * N_C * N_C].copy_from_slice(&lg2);
-        gv_tbl[o * N_C..(o + 1) * N_C].copy_from_slice(&lgv);
-    }
-    println!(
-        "[anchor-3step] Precomputed W(F_4)-collapsed G_2 & G_v (57 pair orbits) in {:.1}ms",
-        t_anc.elapsed().as_secs_f64() * 1000.0
-    );
-
-    // Precompute exact 3-step single-suffix L^2 anchor masses for rigorous Cauchy-Schwarz tail bounds:
-    //   anc3_sq_1[s0]: mass of 1-block suffix [s0] (with v3 boundary)
-    //   anc3_sq_2[s0, s1]: mass of 2-block suffix [s0, s1] (with v3 boundary if ls==2, or without if ls>=3)
-    //   anc3_sq_2_nov[s0, s1]: without v3 boundary, multiplied by om_q(c0, s0, s1, s2)^2 in suffix_l2_mass
-    let mut anc3_sq_1 = vec![0.0f64; N_C];
-    let mut anc3_sq_2_v = vec![0.0f64; N_C * N_C];
-    // For ls >= 3, we can bound by sum_{c0 -> s0} [sum_{cm1 -> c0} G_2(cm1,c0,s0,s0) * om_q(cm1,c0,s0,s1)^2] * om_q(c0,s0,s1,s2)^2!
-    let mut anc3_base_c0_s0_s1 = vec![0.0f64; N_C * N_C]; // indexed by (s0, s1)? No, depends on c0 too!
-    // Even simpler: precompute per (c0, s0, s1) ONLY on demand? Or upper-bound om_q(c0,s0,s1,s2)^2?
-    // NO! Compute exact `anc3_sq_3_exact(s0, s1, s2)` on the fly for the few pruned suffixes!
-    // Wait: we only call `suffix_l2_mass` on pruned/max-depth leaves, and computing the exact sum over
-    // c0 in prev_c[s0] and cm1 in prev_c[c0] is instant when we precompute:
-    //   b_cm1_c0_s0_s1? Better: for fixed (c0, s0, s1) it's just sum_{cm1 -> c0} G_2(cm1,c0,s0,s0) * om_q(cm1,c0,s0,s1)^2!
-    // And for (s0, s1) with v3: sum_{c0 -> s0} [sum_{cm1 -> c0} G_2(cm1,c0,s0,s0) * om_q(cm1,c0,s0,s1)^2] * v3(c0,s0,s1)^2!
-    for s0 in 1..N_C {
-        let mut tot1 = 0.0f64;
-        for &c0 in &ctx.prev_c[s0] {
-            for &cm1 in &ctx.prev_c[c0] {
-                let o = pair_oid[cm1 * N_C + c0] as usize;
-                let p = pair_perm[cm1 * N_C + c0] as usize;
-                let s0i = ctx.perm_c[p * N_C + s0] as usize;
-                let g = g2_tbl[o * N_C * N_C + s0i * N_C + s0i];
-                let vv = v3_opt[triple_oid(cm1, c0, s0)];
-                tot1 += g * vv * vv;
-            }
-        }
-        anc3_sq_1[s0] = tot1;
-        for &s1 in &ctx.next_c[s0] {
-            let mut tot2 = 0.0f64;
-            let mut tot2_nov = 0.0f64;
-            for &c0 in &ctx.prev_c[s0] {
-                let mut inner = 0.0f64;
-                for &cm1 in &ctx.prev_c[c0] {
-                    let o = pair_oid[cm1 * N_C + c0] as usize;
-                    let p = pair_perm[cm1 * N_C + c0] as usize;
-                    let s0i = ctx.perm_c[p * N_C + s0] as usize;
-                    let g = g2_tbl[o * N_C * N_C + s0i * N_C + s0i];
-                    let om = omega_q[quad_oid(cm1, c0, s0, s1)];
-                    inner += g * om * om;
-                }
-                let vv = v3_opt[triple_oid(c0, s0, s1)];
-                tot2 += inner * vv * vv;
-                tot2_nov += inner;
-            }
-            anc3_sq_2_v[s0 * N_C + s1] = tot2;
-            anc3_base_c0_s0_s1[s0 * N_C + s1] = tot2_nov;
-        }
-    }
-    // Also precompute max_{c0 -> s0} om_q(c0, s0, s1, s2)^2? Even better: compute exact sum over c0 for ls >= 3!
-    let inv_l3 = 1.0 / lam3_opt;
-    let inv_sql3 = inv_l3.sqrt();
-
-    // 6. Decompose 24^2 pairs (4 orbits) and 24^3 triples (25 orbits)
-    let mut pair_word_orbs: HashMap<Vec<u32>, usize> = HashMap::new();
-    let mut id_pairs = 0usize;
-    for a in 0..24 {
-        for b in 0..24 {
-            let mut w = Vec::new();
-            cf_append_letter(&ctx.adj_mask, &mut w, a);
-            cf_append_letter(&ctx.adj_mask, &mut w, b);
-            if w.is_empty() {
-                id_pairs += 1;
+    let n_st = n_triple + k_split;
+    let state_of_quad: Vec<usize> = (0..n_quad)
+        .map(|q| {
+            let r = quad_to_split[q];
+            if r >= 0 {
+                n_triple + (r as usize)
             } else {
-                let cw = canonicalize_cf_word(&ctx, &w);
-                *pair_word_orbs.entry(cw).or_insert(0) += 1;
+                quad_tout[q] as usize
             }
-        }
+        })
+        .collect();
+    let triple_of_state: Vec<usize> = (0..n_st)
+        .map(|s| if s < n_triple { s } else { quad_tout[split_q[s - n_triple]] as usize })
+        .collect();
+
+    // Build all transitions: 0..n_quad (lumped triple -> state) + n_quad..n_tr (split quad -> state)
+    let mut tr_sin: Vec<u32> = Vec::with_capacity(n_quad + k_split * 120);
+    let mut tr_sout: Vec<u32> = Vec::with_capacity(n_quad + k_split * 120);
+    let mut tr_mfrom: Vec<u16> = Vec::with_capacity(n_quad + k_split * 120);
+    let mut tr_init_lw: Vec<f64> = Vec::with_capacity(n_quad + k_split * 120);
+    for q in 0..n_quad {
+        tr_sin.push(quad_tin[q]);
+        tr_sout.push(state_of_quad[q] as u32);
+        tr_mfrom.push(quad_mfrom[q]);
+        tr_init_lw.push(lw3_opt[q]);
     }
-    assert_eq!(id_pairs, 24);
-    assert_eq!(pair_word_orbs.len(), 4);
-    assert_eq!(pair_word_orbs.values().sum::<usize>(), 552);
-
-    let mut triple_word_orbs: HashMap<Vec<u32>, usize> = HashMap::new();
-    let mut len1_triples = 0usize;
-    for a in 0..24 {
-        for b in 0..24 {
-            for c in 0..24 {
-                let mut w = Vec::new();
-                cf_append_letter(&ctx.adj_mask, &mut w, a);
-                cf_append_letter(&ctx.adj_mask, &mut w, b);
-                cf_append_letter(&ctx.adj_mask, &mut w, c);
-                let wlen: u32 = w.iter().map(|m| m.count_ones()).sum();
-                if wlen == 1 {
-                    len1_triples += 1;
-                } else {
-                    let cw = canonicalize_cf_word(&ctx, &w);
-                    *triple_word_orbs.entry(cw).or_insert(0) += 1;
-                }
+    let mut split_c5_tr = vec![-1i32; k_split * N_C];
+    for r in 0..k_split {
+        let q = split_q[r];
+        let t_in = quad_tin[q] as usize;
+        let tr_obj = &trip_orbs[t_in];
+        let c2 = tr_obj.c2;
+        let c3 = tr_obj.c3;
+        let c4 = quad_c4[q] as usize;
+        let stab_q: Vec<u16> = tr_obj
+            .stab
+            .iter()
+            .copied()
+            .filter(|&pi| perm_mask(&ctx.wf4[pi as usize], ctx.cliques[c4]) == ctx.cliques[c4])
+            .collect();
+        if stab_q.len() == 1 {
+            for &c5 in &ctx.next_c[c4] {
+                let q_nxt = quad_oid(c2, c3, c4, c5);
+                let tid_new = tr_sin.len();
+                split_c5_tr[r * N_C + c5] = tid_new as i32;
+                tr_sin.push((n_triple + r) as u32);
+                tr_sout.push(state_of_quad[q_nxt] as u32);
+                tr_mfrom.push(1u16);
+                tr_init_lw.push(lw3_opt[q_nxt]);
             }
-        }
-    }
-    assert_eq!(len1_triples, 1320);
-    assert_eq!(triple_word_orbs.len(), 25);
-
-    // Exact 3-step LCP minimal-differing-tail evaluator returning:
-    //   (asymp_sum, finite_win_sum, tail_bound_l2)
-    // Note: finite_win_sum multiplies every kept term by exact win_ratio[|ls - lsp|] (which is
-    // invariant under folding as long as depth <= k_min - 3 = 17!).
-    let eval_inner_3step_exact = |u_word: &[u32], max_tail_blocks: usize, prune_eps: f64| -> (f64, f64, f64) {
-        let mut total_asymp = 0.0f64;
-        let mut total_win = 0.0f64;
-        let mut tail_bound = 0.0f64;
-        let u_cids: Vec<usize> = u_word.iter().map(|&m| ctx.c2id[&m]).collect();
-
-        // Two-level anchor cache:
-        //   cm1_cache[(ks0, ks1, kp0, kp1, cm1_tag)] -> Vec<(u8, f64)> of (c0, inner_cm1)
-        //   anc_cache[(ks0, ks1, ks2, kp0, kp1, kp2, mode_tag)] -> f64
-        //   sq2_c0_cache[(s0, s1)] -> Vec<(u8, f64)> of (c0, inner_cm1_sq)
-        let mut cm1_cache: HashMap<(u8, u8, u8, u8, u8), Vec<(u8, f64)>> = HashMap::new();
-        let mut anc_cache: HashMap<(u8, u8, u8, u8, u8, u8, u8), f64> = HashMap::new();
-        let mut sq2_c0_cache: HashMap<(u8, u8), Vec<(u8, f64)>> = HashMap::new();
-        let mut sq3_cache: HashMap<(usize, usize, usize), f64> = HashMap::new();
-
-        let mut suffix_l2_mass_3 = |seq: &[usize], has_v: bool| -> f64 {
-            let l = seq.len();
-            if l == 0 {
-                return 1.0;
-            }
-            let anc = if l == 1 {
-                if has_v {
-                    let mut tot = 0.0;
-                    for &c0 in &ctx.prev_c[seq[0]] {
-                        for &cm1 in &ctx.prev_c[c0] {
-                            let o = pair_oid[cm1 * N_C + c0] as usize;
-                            let p = pair_perm[cm1 * N_C + c0] as usize;
-                            let s0i = ctx.perm_c[p * N_C + seq[0]] as usize;
-                            tot += g2_tbl[o * N_C * N_C + s0i * N_C + s0i];
-                        }
-                    }
-                    tot
-                } else {
-                    anc3_sq_1[seq[0]]
-                }
-            } else if l == 2 {
-                if has_v {
-                    anc3_base_c0_s0_s1[seq[0] * N_C + seq[1]]
-                } else {
-                    anc3_sq_2_v[seq[0] * N_C + seq[1]]
-                }
-            } else {
-                let key = (seq[0], seq[1], seq[2]);
-                if let Some(&val) = sq3_cache.get(&key) {
-                    val
-                } else {
-                    let (s0, s1, s2) = key;
-                    let c0_vec = sq2_c0_cache.entry((s0 as u8, s1 as u8)).or_insert_with(|| {
-                        let mut out = Vec::with_capacity(ctx.prev_c[s0].len());
-                        for &c0 in &ctx.prev_c[s0] {
-                            let mut inner = 0.0f64;
-                            for &cm1 in &ctx.prev_c[c0] {
-                                let o = pair_oid[cm1 * N_C + c0] as usize;
-                                let p = pair_perm[cm1 * N_C + c0] as usize;
-                                let s0i = ctx.perm_c[p * N_C + s0] as usize;
-                                let g = g2_tbl[o * N_C * N_C + s0i * N_C + s0i];
-                                let om1 = omega_q[quad_oid(cm1, c0, s0, s1)];
-                                inner += g * om1 * om1;
-                            }
-                            out.push((c0 as u8, inner));
-                        }
-                        out
-                    });
-                    let mut tot = 0.0f64;
-                    for &(c0_u8, inner) in c0_vec.iter() {
-                        let om2 = omega_q[quad_oid(c0_u8 as usize, s0, s1, s2)];
-                        tot += inner * om2 * om2;
-                    }
-                    sq3_cache.insert(key, tot);
-                    tot
-                }
-            };
-            let mut prod = anc * inv_l3.powi(l as i32);
-            for i in 3..l {
-                let om = omega_q[quad_oid(seq[i - 3], seq[i - 2], seq[i - 1], seq[i])];
-                prod *= om * om;
-            }
-            if !has_v && l >= 3 {
-                let vv = v3_opt[triple_oid(seq[l - 3], seq[l - 2], seq[l - 1])];
-                prod *= vv * vv;
-            }
-            prod
-        };
-
-        let mut score_tail_3 = |s_c: &[usize], sp_c: &[usize], has_v: bool, amp: f64| -> f64 {
-            let ls = s_c.len();
-            let lsp = sp_c.len();
-            let lam_fac = inv_sql3.powi((ls + lsp) as i32);
-            let mut inner_s = 1.0f64;
-            for i in 3..ls {
-                inner_s *= omega_q[quad_oid(s_c[i - 3], s_c[i - 2], s_c[i - 1], s_c[i])];
-            }
-            let mut inner_sp = 1.0f64;
-            for i in 3..lsp {
-                inner_sp *= omega_q[quad_oid(sp_c[i - 3], sp_c[i - 2], sp_c[i - 1], sp_c[i])];
-            }
-            let v_s_fixed = if !has_v && ls >= 3 {
-                v3_opt[triple_oid(s_c[ls - 3], s_c[ls - 2], s_c[ls - 1])]
-            } else {
-                1.0
-            };
-            let v_sp_fixed = if !has_v && lsp >= 3 {
-                v3_opt[triple_oid(sp_c[lsp - 3], sp_c[lsp - 2], sp_c[lsp - 1])]
-            } else {
-                1.0
-            };
-            let base = amp * lam_fac * inner_s * inner_sp * v_s_fixed * v_sp_fixed;
-
-            let ks0 = if ls > 0 { s_c[0] as u8 } else { 0 };
-            let ks1 = if ls > 1 { s_c[1] as u8 } else { 0 };
-            let ks2 = if ls > 2 { s_c[2] as u8 } else { 0 };
-            let kp0 = if lsp > 0 { sp_c[0] as u8 } else { 0 };
-            let kp1 = if lsp > 1 { sp_c[1] as u8 } else { 0 };
-            let kp2 = if lsp > 2 { sp_c[2] as u8 } else { 0 };
-            let mode_tag = ((ls.min(3) as u8) << 4) | ((lsp.min(3) as u8) << 1) | (if has_v { 1 } else { 0 });
-            let ckey = (ks0, ks1, ks2, kp0, kp1, kp2, mode_tag);
-
-            let anc_sum = if let Some(&cached) = anc_cache.get(&ckey) {
-                cached
-            } else {
-                let cm1_tag = ((ls.min(2) as u8) << 4) | ((lsp.min(2) as u8) << 1) | (if has_v { 1 } else { 0 });
-                let cm1_key = (ks0, ks1, kp0, kp1, cm1_tag);
-                let c0_vals = cm1_cache.entry(cm1_key).or_insert_with(|| {
-                    let c0_list: &[usize] = if ls > 0 {
-                        &ctx.prev_c[s_c[0]]
-                    } else if lsp > 0 {
-                        &ctx.prev_c[sp_c[0]]
-                    } else {
-                        &[]
-                    };
-                    let mut out = Vec::with_capacity(c0_list.len());
-                    for &c0 in c0_list {
-                        let f0 = ctx.allowed_next[c0];
-                        if ls > 0 && (ctx.cliques[s_c[0]] & f0) != ctx.cliques[s_c[0]] {
-                            continue;
-                        }
-                        if lsp > 0 && (ctx.cliques[sp_c[0]] & f0) != ctx.cliques[sp_c[0]] {
-                            continue;
-                        }
-                        let mut inner_cm1 = 0.0f64;
-                        for &cm1 in &ctx.prev_c[c0] {
-                            let o = pair_oid[cm1 * N_C + c0] as usize;
-                            let p = pair_perm[cm1 * N_C + c0] as usize;
-                            let g_val = if ls == 0 && lsp > 0 {
-                                let sp0i = ctx.perm_c[p * N_C + sp_c[0]] as usize;
-                                gv_tbl[o * N_C + sp0i]
-                            } else if lsp == 0 && ls > 0 {
-                                let s0i = ctx.perm_c[p * N_C + s_c[0]] as usize;
-                                gv_tbl[o * N_C + s0i]
-                            } else {
-                                let s0i = ctx.perm_c[p * N_C + s_c[0]] as usize;
-                                let sp0i = ctx.perm_c[p * N_C + sp_c[0]] as usize;
-                                g2_tbl[o * N_C * N_C + s0i * N_C + sp0i]
-                            };
-                            let mut cm1_fac = 1.0f64;
-                            if ls == 1 && !has_v {
-                                cm1_fac *= v3_opt[triple_oid(cm1, c0, s_c[0])];
-                            } else if ls >= 2 {
-                                cm1_fac *= omega_q[quad_oid(cm1, c0, s_c[0], s_c[1])];
-                            }
-                            if lsp == 1 && !has_v {
-                                cm1_fac *= v3_opt[triple_oid(cm1, c0, sp_c[0])];
-                            } else if lsp >= 2 {
-                                cm1_fac *= omega_q[quad_oid(cm1, c0, sp_c[0], sp_c[1])];
-                            }
-                            inner_cm1 += g_val * cm1_fac;
-                        }
-                        out.push((c0 as u8, inner_cm1));
-                    }
-                    out
+        } else {
+            let mut k2tr: HashMap<u32, usize> = HashMap::new();
+            let mut mm: HashMap<usize, usize> = HashMap::new();
+            for &c5 in &ctx.next_c[c4] {
+                let mc5 = ctx.cliques[c5];
+                let min_c5 = stab_q.iter().map(|&pi| perm_mask(&ctx.wf4[pi as usize], mc5)).min().unwrap();
+                let tid_new = *k2tr.entry(min_c5).or_insert_with(|| {
+                    let c5_rep = ctx.c2id[&min_c5];
+                    let q_nxt = quad_oid(c2, c3, c4, c5_rep);
+                    let v = tr_sin.len();
+                    tr_sin.push((n_triple + r) as u32);
+                    tr_sout.push(state_of_quad[q_nxt] as u32);
+                    tr_mfrom.push(0u16);
+                    tr_init_lw.push(lw3_opt[q_nxt]);
+                    v
                 });
-                let mut acc = 0.0f64;
-                for &(c0_u8, inner_cm1) in c0_vals.iter() {
-                    let c0 = c0_u8 as usize;
-                    let mut c0_fac = 1.0f64;
-                    if ls == 2 && !has_v {
-                        c0_fac *= v3_opt[triple_oid(c0, s_c[0], s_c[1])];
-                    } else if ls >= 3 {
-                        c0_fac *= omega_q[quad_oid(c0, s_c[0], s_c[1], s_c[2])];
-                    }
-                    if lsp == 2 && !has_v {
-                        c0_fac *= v3_opt[triple_oid(c0, sp_c[0], sp_c[1])];
-                    } else if lsp >= 3 {
-                        c0_fac *= omega_q[quad_oid(c0, sp_c[0], sp_c[1], sp_c[2])];
-                    }
-                    acc += inner_cm1 * c0_fac;
-                }
-                anc_cache.insert(ckey, acc);
-                acc
-            };
-            base * anc_sum
-        };
+                split_c5_tr[r * N_C + c5] = tid_new as i32;
+                *mm.entry(tid_new).or_insert(0) += 1;
+            }
+            for (tid_new, m) in mm {
+                tr_mfrom[tid_new] = m as u16;
+            }
+        }
+    }
+    let n_tr = tr_sin.len();
 
-        let fold_to_3 = |ns: &mut Vec<usize>, nsp: &mut Vec<usize>, nhv: &mut bool, namp: &mut f64, keep_s: usize, keep_sp: usize| {
-            let ls = ns.len();
-            let lsp = nsp.len();
-            if ls == keep_s && lsp == keep_sp {
-                return;
-            }
-            *namp *= inv_sql3.powi(((ls - keep_s) + (lsp - keep_sp)) as i32);
-            for i in keep_s..ls {
-                *namp *= omega_q[quad_oid(ns[i - 3], ns[i - 2], ns[i - 1], ns[i])];
-            }
-            for i in keep_sp..lsp {
-                *namp *= omega_q[quad_oid(nsp[i - 3], nsp[i - 2], nsp[i - 1], nsp[i])];
-            }
-            if !*nhv {
-                if ls >= 3 {
-                    *namp *= v3_opt[triple_oid(ns[ls - 3], ns[ls - 2], ns[ls - 1])];
-                }
-                if lsp >= 3 {
-                    *namp *= v3_opt[triple_oid(nsp[lsp - 3], nsp[lsp - 2], nsp[lsp - 1])];
-                }
-                *nhv = true;
-            }
-            ns.truncate(keep_s);
-            nsp.truncate(keep_sp);
-        };
+    let trans_id = |c1: usize, c2: usize, c3: usize, c4: usize, c5: usize| -> usize {
+        let q = quad_oid(c1, c2, c3, c4);
+        let r = quad_to_split[q];
+        if r >= 0 {
+            let p = quad_perm(c1, c2, c3, c4);
+            let c5i = ctx.perm_c[p * N_C + c5] as usize;
+            split_c5_tr[(r as usize) * N_C + c5i] as usize
+        } else {
+            quad_oid(c2, c3, c4, c5)
+        }
+    };
 
-        let c0_val = score_tail_3(&[], &u_cids, false, 1.0);
-        total_asymp += c0_val;
-        total_win += c0_val * win_ratio[u_cids.len().min(9)];
+    // Build exact m = 0..5+ cascade tables for the lumped 4-step Markov chain!
+    // m = 0: direct sum over all 24 generators a allowed after each state's ending clique!
+    let mut m0_4_sin: Vec<usize> = Vec::new();
+    let mut m0_4_sout: Vec<usize> = Vec::new();
+    let mut m0_4_tr: Vec<usize> = Vec::new();
+    for t in 0..n_triple {
+        let tr_o = &trip_orbs[t];
+        let (c1, c2, c3) = (tr_o.c1, tr_o.c2, tr_o.c3);
+        let f = ctx.allowed_next[c3];
+        for a in 0..24 {
+            if (f >> a) & 1 != 0 {
+                let ca = ctx.c2id[&(1u32 << a)];
+                let q = quad_oid(c1, c2, c3, ca);
+                m0_4_sin.push(t);
+                m0_4_sout.push(state_of_quad[q]);
+                m0_4_tr.push(q);
+            }
+        }
+    }
+    for r in 0..k_split {
+        let q = split_q[r];
+        let tr_o = &trip_orbs[quad_tin[q] as usize];
+        let (c2, c3, c4) = (tr_o.c2, tr_o.c3, quad_c4[q] as usize);
+        let f = ctx.allowed_next[c4];
+        for a in 0..24 {
+            if (f >> a) & 1 != 0 {
+                let ca = ctx.c2id[&(1u32 << a)];
+                let tr_i = split_c5_tr[r * N_C + ca] as usize;
+                let s_out = state_of_quad[quad_oid(c2, c3, c4, ca)];
+                m0_4_sin.push(n_triple + r);
+                m0_4_sout.push(s_out);
+                m0_4_tr.push(tr_i);
+            }
+        }
+    }
 
-        let mut frontier: HashMap<(Vec<usize>, Vec<usize>, bool), f64> = HashMap::new();
-        frontier.insert((Vec::new(), u_cids, false), 1.0);
-        for depth in 1..=max_tail_blocks {
-            let mut next_frontier: HashMap<(Vec<usize>, Vec<usize>, bool), f64> = HashMap::new();
-            for ((s_c, sp_c, has_v), amp) in &frontier {
-                let sp_masks: Vec<u32> = sp_c.iter().map(|&id| ctx.cliques[id]).collect();
-                let b_candidates: Vec<usize> = if let Some(&s0) = s_c.first() {
-                    ctx.prev_c[s0].clone()
-                } else {
-                    (1..N_C).collect()
-                };
-                for b in b_candidates {
-                    let fb = ctx.allowed_next[b];
-                    if let Some(&sp0) = sp_c.first() {
-                        if (ctx.cliques[sp0] & fb) == ctx.cliques[sp0] {
-                            continue;
-                        }
-                    } else {
-                        continue;
-                    }
-                    let new_sp_masks = cf_prepend_clique(&ctx.adj_mask, ctx.cliques[b], &sp_masks);
-                    if new_sp_masks.first() == Some(&ctx.cliques[b]) {
-                        continue;
-                    }
-                    let mut new_s = Vec::with_capacity(s_c.len() + 1);
-                    new_s.push(b);
-                    new_s.extend_from_slice(s_c);
-                    let mut new_sp: Vec<usize> = new_sp_masks.iter().map(|&m| ctx.c2id[&m]).collect();
-                    let mut new_has_v = *has_v;
-                    let mut new_amp = *amp;
-                    // Exact 3-step Markov suffix folding: fold frozen right tail past the earliest
-                    // 3-block synchronized window new_s[i..i+3] == new_sp[j..j+3] (i >= 1, j >= 1)
-                    // whenever strictly beyond the kept window!
-                    let ls = new_s.len();
-                    let lsp = new_sp.len();
-                    let mut folded = false;
-                    if ls >= 4 && lsp >= 4 {
-                        'outer_fold: for i in 1..=(ls - 3).min(3) {
-                            for j in 1..=(lsp - 3).min(6) {
-                                if (ls > i + 3 || lsp > j + 3)
-                                    && new_s[i] == new_sp[j]
-                                    && new_s[i + 1] == new_sp[j + 1]
-                                    && new_s[i + 2] == new_sp[j + 2]
-                                {
-                                    fold_to_3(&mut new_s, &mut new_sp, &mut new_has_v, &mut new_amp, i + 3, j + 3);
-                                    folded = true;
-                                    break 'outer_fold;
-                                }
-                            }
-                        }
-                    }
-                    let _ = folded;
-                    *next_frontier.entry((new_s, new_sp, new_has_v)).or_insert(0.0) += new_amp;
+    // m = 1: collect p1 buckets keyed by (c1_opt, c2, c3, j1_idx) where c1_opt != 0 iff q_in or q_out is split!
+    let mut p1_map: HashMap<(u8, u8, u8, u8), usize> = HashMap::new();
+    let mut p1_4_c1: Vec<usize> = Vec::new();
+    let mut p1_4_c2: Vec<usize> = Vec::new();
+    let mut p1_4_c3: Vec<usize> = Vec::new();
+    let mut p1_4_j1: Vec<usize> = Vec::new();
+    let mut p1_4_sin: Vec<usize> = Vec::new();
+    let mut p1_4_sout: Vec<usize> = Vec::new();
+    let mut p1_4_srcs: Vec<Vec<(usize, usize, usize, f64, f64)>> = Vec::new(); // (s0, tr_in, tr_out, cc, cc_lo)
+
+    let mut add_p1_src = |c1: usize, c2: usize, c3: usize, a_j1: usize, s0: usize, tr_in: usize, tr_out: usize, cc_num: u64, cc_den: u64| {
+        let j1 = q3_c[a_j1];
+        let j1p = q3_p0[a_j1];
+        let q_in = quad_oid(c1, c2, c3, j1);
+        let q_out = quad_oid(c1, c2, c3, j1p);
+        let is_sp = quad_to_split[q_in] >= 0 || quad_to_split[q_out] >= 0;
+        let key = (if is_sp { c1 as u8 } else { 0u8 }, c2 as u8, c3 as u8, a_j1 as u8);
+        let bucket = *p1_map.entry(key).or_insert_with(|| {
+            let idx = p1_4_c2.len();
+            p1_4_c1.push(if is_sp { c1 } else { 0 });
+            p1_4_c2.push(c2);
+            p1_4_c3.push(c3);
+            p1_4_j1.push(a_j1);
+            p1_4_sin.push(state_of_quad[q_in]);
+            p1_4_sout.push(state_of_quad[q_out]);
+            p1_4_srcs.push(Vec::new());
+            idx
+        });
+        let cc = (cc_num as f64) / (cc_den as f64);
+        let cc_lo = div_lo(cc_num as f64, cc_den as f64);
+        p1_4_srcs[bucket].push((s0, tr_in, tr_out, cc, cc_lo));
+    };
+
+    // Source A: lumped prefix triple (c1, c2, c3) with c3 in c_allow0
+    for &(c3, mult) in &c_allow0 {
+        let f3 = ctx.allowed_next[c3];
+        for a_j1 in 0..n_q3 {
+            let j1 = q3_c[a_j1];
+            if (ctx.cliques[j1] & f3) != ctx.cliques[j1] {
+                continue;
+            }
+            let j1p = q3_p0[a_j1];
+            for &c2 in &ctx.prev_c[c3] {
+                for &c1 in &ctx.prev_c[c2] {
+                    let t0 = triple_oid(c1, c2, c3);
+                    let q_in = quad_oid(c1, c2, c3, j1);
+                    let q_out = quad_oid(c1, c2, c3, j1p);
+                    add_p1_src(c1, c2, c3, a_j1, t0, q_in, q_out, mult as u64, trip_orbs[t0].total as u64);
                 }
             }
-            let mut kept_frontier: HashMap<(Vec<usize>, Vec<usize>, bool), f64> = HashMap::new();
-            for ((ns, nsp, nhv), namp) in next_frontier {
-                let contrib = score_tail_3(&ns, &nsp, nhv, namp);
-                let ldiff = ns.len().abs_diff(nsp.len()).min(9);
-                total_asymp += contrib;
-                total_win += contrib * win_ratio[ldiff];
-                if depth < max_tail_blocks && contrib > prune_eps {
-                    kept_frontier.insert((ns, nsp, nhv), namp);
-                } else {
-                    let m_s = suffix_l2_mass_3(&ns, nhv);
-                    let m_sp = suffix_l2_mass_3(&nsp, nhv);
-                    tail_bound += namp * (m_s * m_sp).sqrt();
-                }
+        }
+    }
+    // Source B: split prefix quad r in 0..k_split (rep (c0, c1, c2, c3))
+    for r in 0..k_split {
+        let q = split_q[r];
+        let tr_o = &trip_orbs[quad_tin[q] as usize];
+        let (c1, c2, c3) = (tr_o.c2, tr_o.c3, quad_c4[q] as usize);
+        let f3 = ctx.allowed_next[c3];
+        let s0 = n_triple + r;
+        for a in 0..24 {
+            if (f3 >> a) & 1 == 0 {
+                continue;
             }
-            frontier = kept_frontier;
-            if frontier.is_empty() {
+            // Map a -> 0 via p_a, then c3_a -> rep_c3 in c_allow0 via p_rep (in Stab(0))
+            let p_a = gen_to_0[a] as usize;
+            let c3_a = ctx.perm_c[p_a * N_C + c3] as usize;
+            let p_rep = c_to_allow0_perm[c3_a] as usize;
+            let g = ctx.wf4_mul[p_rep * 1152 + p_a] as usize;
+            let ginv = ctx.wf4_inv[g] as usize;
+            let c1_g = ctx.perm_c[g * N_C + c1] as usize;
+            let c2_g = ctx.perm_c[g * N_C + c2] as usize;
+            let c3_g = ctx.perm_c[g * N_C + c3] as usize;
+            debug_assert_eq!(c3_g, c_to_allow0_rep[c3_a]);
+            let f3_g = ctx.allowed_next[c3_g];
+            for a_j1 in 0..n_q3 {
+                let j1_g = q3_c[a_j1];
+                if (ctx.cliques[j1_g] & f3_g) != ctx.cliques[j1_g] {
+                    continue;
+                }
+                let j1p_g = q3_p0[a_j1];
+                let j1_orig = ctx.perm_c[ginv * N_C + j1_g] as usize;
+                let j1p_orig = ctx.perm_c[ginv * N_C + j1p_g] as usize;
+                let tr_in = split_c5_tr[r * N_C + j1_orig] as usize;
+                let tr_out = split_c5_tr[r * N_C + j1p_orig] as usize;
+                add_p1_src(c1_g, c2_g, c3_g, a_j1, s0, tr_in, tr_out, 1, 24);
+            }
+        }
+    }
+    let n_p1_4 = p1_4_c2.len();
+    let mut p1_4_off = Vec::with_capacity(n_p1_4 + 1);
+    let mut p1_4_s0 = Vec::new();
+    let mut p1_4_trin = Vec::new();
+    let mut p1_4_trout = Vec::new();
+    let mut p1_4_cc = Vec::new();
+    let mut p1_4_cc_lo = Vec::new();
+    for srcs in p1_4_srcs {
+        p1_4_off.push(p1_4_s0.len());
+        for (s0, ti, to, cc, cc_lo) in srcs {
+            p1_4_s0.push(s0);
+            p1_4_trin.push(ti);
+            p1_4_trout.push(to);
+            p1_4_cc.push(cc);
+            p1_4_cc_lo.push(cc_lo);
+        }
+    }
+    p1_4_off.push(p1_4_s0.len());
+
+    // m = 2: from p1 buckets -> p2 buckets keyed by (c2_opt, c3, j1, j2) where c2_opt != 0 iff q_in2 or q_out2 is split!
+    let mut p2_map: HashMap<(u8, u8, u8, u8), usize> = HashMap::new();
+    let mut p2_4_c2: Vec<usize> = Vec::new();
+    let mut p2_4_c3: Vec<usize> = Vec::new();
+    let mut p2_4_j1: Vec<usize> = Vec::new();
+    let mut p2_4_j2: Vec<usize> = Vec::new();
+    let mut m2_4_p1: Vec<usize> = Vec::new();
+    let mut m2_4_p2: Vec<usize> = Vec::new();
+    let mut m2_4_trin: Vec<usize> = Vec::new();
+    let mut m2_4_trout: Vec<usize> = Vec::new();
+    let mut m2_4_sin: Vec<usize> = Vec::new();
+    let mut m2_4_sout: Vec<usize> = Vec::new();
+    for k in 0..n_p1_4 {
+        let (c1, c2, c3, a) = (p1_4_c1[k], p1_4_c2[k], p1_4_c3[k], p1_4_j1[k]);
+        let (j1, j1p) = (q3_c[a], q3_p0[a]);
+        for &b in &q3_nxt[a] {
+            let j2 = q3_c[b];
+            let tr_in = if c1 > 0 { trans_id(c1, c2, c3, j1, j2) } else { quad_oid(c2, c3, j1, j2) };
+            let tr_out = if c1 > 0 { trans_id(c1, c2, c3, j1p, j2) } else { quad_oid(c2, c3, j1p, j2) };
+            let q_in2 = quad_oid(c2, c3, j1, j2);
+            let q_out2 = quad_oid(c2, c3, j1p, j2);
+            let is_sp2 = quad_to_split[q_in2] >= 0 || quad_to_split[q_out2] >= 0;
+            let key2 = (if is_sp2 { c2 as u8 } else { 0u8 }, c3 as u8, a as u8, b as u8);
+            let p2_idx = *p2_map.entry(key2).or_insert_with(|| {
+                let idx = p2_4_c3.len();
+                p2_4_c2.push(if is_sp2 { c2 } else { 0 });
+                p2_4_c3.push(c3);
+                p2_4_j1.push(a);
+                p2_4_j2.push(b);
+                idx
+            });
+            m2_4_p1.push(k);
+            m2_4_p2.push(p2_idx);
+            m2_4_trin.push(tr_in);
+            m2_4_trout.push(tr_out);
+            m2_4_sin.push(state_of_quad[q_in2]);
+            m2_4_sout.push(state_of_quad[q_out2]);
+        }
+    }
+    let n_p2_4 = p2_4_c3.len();
+
+    // m = 3: from p2 buckets -> p3 buckets keyed by (c3, j1, j2, j3)
+    let mut p3_map: HashMap<(u8, u8, u8, u8), usize> = HashMap::new();
+    let mut p3_4_c3: Vec<usize> = Vec::new();
+    let mut p3_4_j1: Vec<usize> = Vec::new();
+    let mut p3_4_j2: Vec<usize> = Vec::new();
+    let mut p3_4_j3: Vec<usize> = Vec::new();
+    let mut m3_4_p2: Vec<usize> = Vec::new();
+    let mut m3_4_p3: Vec<usize> = Vec::new();
+    let mut m3_4_trin: Vec<usize> = Vec::new();
+    let mut m3_4_trout: Vec<usize> = Vec::new();
+    let mut m3_4_sin: Vec<usize> = Vec::new();
+    let mut m3_4_sout: Vec<usize> = Vec::new();
+    for k2 in 0..n_p2_4 {
+        let (c2, c3, a, b) = (p2_4_c2[k2], p2_4_c3[k2], p2_4_j1[k2], p2_4_j2[k2]);
+        let (j1, j1p, j2) = (q3_c[a], q3_p0[a], q3_c[b]);
+        for &c in &q3_nxt[b] {
+            let j3 = q3_c[c];
+            let tr_in = if c2 > 0 { trans_id(c2, c3, j1, j2, j3) } else { quad_oid(c3, j1, j2, j3) };
+            let tr_out = if c2 > 0 { trans_id(c2, c3, j1p, j2, j3) } else { quad_oid(c3, j1p, j2, j3) };
+            let q_in3 = quad_oid(c3, j1, j2, j3);
+            let q_out3 = quad_oid(c3, j1p, j2, j3);
+            let key3 = (c3 as u8, a as u8, b as u8, c as u8);
+            let p3_idx = *p3_map.entry(key3).or_insert_with(|| {
+                let idx = p3_4_c3.len();
+                p3_4_c3.push(c3);
+                p3_4_j1.push(a);
+                p3_4_j2.push(b);
+                p3_4_j3.push(c);
+                idx
+            });
+            m3_4_p2.push(k2);
+            m3_4_p3.push(p3_idx);
+            m3_4_trin.push(tr_in);
+            m3_4_trout.push(tr_out);
+            m3_4_sin.push(state_of_quad[q_in3]);
+            m3_4_sout.push(state_of_quad[q_out3]);
+        }
+    }
+    let n_p3_4 = p3_4_c3.len();
+
+    // Q_3^4 states (j1, j2, j3, j4) for m = 4, m = 5, and m >= 6!
+    let mut q3q4_a = Vec::new();
+    let mut q3q4_b = Vec::new();
+    let mut q3q4_c = Vec::new();
+    let mut q3q4_d = Vec::new();
+    let mut q3q4_st = Vec::new();
+    let mut q3q4_id = vec![-1i32; n_q3t * n_q3];
+    for t1 in 0..n_q3t {
+        let (a, b, c) = (q3t_a[t1], q3t_b[t1], q3t_c[t1]);
+        for &d in &q3_nxt[c] {
+            q3q4_id[t1 * n_q3 + d] = q3q4_a.len() as i32;
+            q3q4_a.push(a);
+            q3q4_b.push(b);
+            q3q4_c.push(c);
+            q3q4_d.push(d);
+            q3q4_st.push(state_of_quad[quad_oid(q3_c[a], q3_c[b], q3_c[c], q3_c[d])]);
+        }
+    }
+    let n_q3q4 = q3q4_a.len();
+
+    // m = 4: from p3 buckets (c3, j1, j2, j3) -> j4 (indexed by q3q4)
+    let mut m4_4_p3 = Vec::new();
+    let mut m4_4_q4 = Vec::new();
+    let mut m4_4_trin = Vec::new();
+    let mut m4_4_trout = Vec::new();
+    let mut m4_4_sin = Vec::new();
+    let mut m4_4_sout = Vec::new();
+    for k3 in 0..n_p3_4 {
+        let (c3, a, b, c) = (p3_4_c3[k3], p3_4_j1[k3], p3_4_j2[k3], p3_4_j3[k3]);
+        let (j1, j1p, j2, j3) = (q3_c[a], q3_p0[a], q3_c[b], q3_c[c]);
+        let t_abc = q3t_id[(q3p_id[a * n_q3 + b] as usize) * n_q3 + c] as usize;
+        for &d in &q3_nxt[c] {
+            let j4 = q3_c[d];
+            m4_4_p3.push(k3);
+            m4_4_q4.push(q3q4_id[t_abc * n_q3 + d] as usize);
+            m4_4_trin.push(trans_id(c3, j1, j2, j3, j4));
+            m4_4_trout.push(trans_id(c3, j1p, j2, j3, j4));
+            m4_4_sin.push(state_of_quad[quad_oid(j1, j2, j3, j4)]);
+            m4_4_sout.push(state_of_quad[quad_oid(j1p, j2, j3, j4)]);
+        }
+    }
+
+    // m = 5: from q3q4 (j1, j2, j3, j4) -> j5 -> q3q4 (j2, j3, j4, j5) (ALREADY diagonal on q3q4_st!)
+    let mut m5_4_fr = Vec::new();
+    let mut m5_4_to = Vec::new();
+    let mut m5_4_trin = Vec::new();
+    let mut m5_4_trout = Vec::new();
+    let mut q3q5_fr = Vec::new();
+    let mut q3q5_to = Vec::new();
+    let mut q3q5_tr = Vec::new();
+    for q4 in 0..n_q3q4 {
+        let (a, b, c, d) = (q3q4_a[q4], q3q4_b[q4], q3q4_c[q4], q3q4_d[q4]);
+        let (j1, j1p, j2, j3, j4) = (q3_c[a], q3_p0[a], q3_c[b], q3_c[c], q3_c[d]);
+        let t_bcd = q3t_id[(q3p_id[b * n_q3 + c] as usize) * n_q3 + d] as usize;
+        for &e in &q3_nxt[d] {
+            let j5 = q3_c[e];
+            let to = q3q4_id[t_bcd * n_q3 + e] as usize;
+            let tri = trans_id(j1, j2, j3, j4, j5);
+            let tro = trans_id(j1p, j2, j3, j4, j5);
+            m5_4_fr.push(q4);
+            m5_4_to.push(to);
+            m5_4_trin.push(tri);
+            m5_4_trout.push(tro);
+            q3q5_fr.push(q4);
+            q3q5_to.push(to);
+            q3q5_tr.push(tri);
+        }
+    }
+    // Pre-coalesce symmetric sparse operator A_4 on n_st states for fast u-power iteration
+    let mut a4_edge_map: HashMap<(u32, u32), usize> = HashMap::new();
+    let mut a4_e1: Vec<u32> = Vec::new();
+    let mut a4_e2: Vec<u32> = Vec::new();
+    let mut a4_reg = |u: usize, v: usize| -> usize {
+        let (lo, hi) = if u <= v { (u as u32, v as u32) } else { (v as u32, u as u32) };
+        *a4_edge_map.entry((lo, hi)).or_insert_with(|| {
+            let id = a4_e1.len();
+            a4_e1.push(lo);
+            a4_e2.push(hi);
+            id
+        })
+    };
+    let m0_4_eid: Vec<usize> = (0..m0_4_sin.len()).map(|i| a4_reg(m0_4_sin[i], m0_4_sout[i])).collect();
+    let p1_4_eid: Vec<usize> = (0..n_p1_4).map(|k| a4_reg(p1_4_sin[k], p1_4_sout[k])).collect();
+    let m2_4_eid: Vec<usize> = (0..m2_4_p1.len()).map(|i| a4_reg(m2_4_sin[i], m2_4_sout[i])).collect();
+    let m3_4_eid: Vec<usize> = (0..m3_4_p2.len()).map(|i| a4_reg(m3_4_sin[i], m3_4_sout[i])).collect();
+    let m4_4_eid: Vec<usize> = (0..m4_4_p3.len()).map(|i| a4_reg(m4_4_sin[i], m4_4_sout[i])).collect();
+    let n_a4_edges = a4_e1.len();
+
+    println!(
+        "[cf-4p-setup] k_split={} (mass={:.4}), n_st={}, n_tr={}, n_a4_edges={}, n_p1={}, n_p2={}, n_p3={}, n_q3q4={} ({:.2}s)",
+        k_split, mass_split, n_st, n_tr, n_a4_edges, n_p1_4, n_p2_4, n_p3_4, n_q3q4, t0.elapsed().as_secs_f64()
+    );
+
+    // Warm-started evaluator + analytic gradient for Top-K Split-Quad 4-Step CF!
+    let mut warm_pl4 = vec![1.0 / n_st as f64; n_st];
+    let mut warm_pr4 = vec![1.0 / n_st as f64; n_st];
+    let mut warm_u4 = vec![1.0 / (n_st as f64).sqrt(); n_st];
+
+    let mut eval_4p = |om: &[f64], need_grad: bool, tight_tol: bool| -> (f64, Vec<f64>, Vec<f64>, Vec<f64>, f64) {
+        let p_tol = if tight_tol { 1e-14 } else { 1e-8 };
+        let u_tol = if tight_tol { 1e-14 } else { 1e-8 };
+        let mw_tr: Vec<f64> = (0..n_tr)
+            .map(|tr| {
+                let w = om[tr];
+                (tr_mfrom[tr] as f64) * w * w
+            })
+            .collect();
+        let mut p_l = warm_pl4.clone();
+        let mut tmp_s = vec![0.0f64; n_st];
+        let mut lam = 1.0f64;
+        for _ in 0..300 {
+            tmp_s.fill(0.0);
+            for tr in 0..n_tr {
+                tmp_s[tr_sout[tr] as usize] += p_l[tr_sin[tr] as usize] * mw_tr[tr];
+            }
+            lam = tmp_s.iter().sum();
+            let mut diff = 0.0;
+            for s in 0..n_st {
+                let nv = tmp_s[s] / lam;
+                diff += (nv - p_l[s]).abs();
+                p_l[s] = nv;
+            }
+            if diff < p_tol {
                 break;
             }
         }
-        (total_asymp, total_win, tail_bound)
-    };
-
-    // Exact self-check: 24 * <psi, R_{s_0} psi> MUST match l3_exact!
-    let (ip1_asymp, ip1_win, eps1) = eval_inner_3step_exact(&[1u32], 16, 1e-13);
-    let mu1_asymp = 24.0 * ip1_asymp;
-    let mu1_diff = (mu1_asymp - l3_exact).abs();
-    println!(
-        "[krylov-3step-check] mu_1 = {:.12} vs L_3 = {:.12} (diff = {:.2e}, tail_eps = {:.2e})",
-        mu1_asymp, l3_exact, mu1_diff, eps1
-    );
-    assert!(mu1_diff < 1e-6, "3-step Krylov mu_1 self-check failed: diff={}", mu1_diff);
-
-    // Compute mu_2 (4 pair orbits) and mu_3 (25 triple orbits) in parallel!
-    let max_d_2 = if full_mode { 11 } else { 8 };
-    let max_d_3 = if full_mode { 9 } else { 6 };
-    let p_eps = if full_mode { 1e-10 } else { 1e-7 };
-
-    let mut pair_vec: Vec<(Vec<u32>, usize)> = pair_word_orbs.into_iter().collect();
-    pair_vec.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut mu2_asymp = 24.0f64;
-    let mut mu2_win = 24.0f64;
-    let mut mu2_eps = 0.0f64;
-    for (w, mult) in &pair_vec {
-        let (va, vw, ep) = eval_inner_3step_exact(w, max_d_2, p_eps);
-        mu2_asymp += (*mult as f64) * va;
-        mu2_win += (*mult as f64) * vw;
-        mu2_eps += (*mult as f64) * ep;
-    }
-
-    let mut trip_vec: Vec<(Vec<u32>, usize)> = triple_word_orbs.into_iter().collect();
-    trip_vec.sort_by(|a, b| a.0.cmp(&b.0));
-    let n_trip_orbs = trip_vec.len();
-    let results_m3: Vec<(f64, f64, f64)> = thread::scope(|s| {
-        let chunk = (n_trip_orbs + n_threads - 1) / n_threads;
-        let mut handles = Vec::new();
-        for ch in trip_vec.chunks(chunk.max(1)) {
-            handles.push(s.spawn(move || {
-                let mut loc = Vec::with_capacity(ch.len());
-                for (w, mult) in ch {
-                    let (va, vw, ep) = eval_inner_3step_exact(w, max_d_3, p_eps);
-                    loc.push(((*mult as f64) * va, (*mult as f64) * vw, (*mult as f64) * ep));
+        warm_pl4.copy_from_slice(&p_l);
+        let mut p_r = warm_pr4.clone();
+        if need_grad {
+            for _ in 0..300 {
+                tmp_s.fill(0.0);
+                for tr in 0..n_tr {
+                    tmp_s[tr_sin[tr] as usize] += mw_tr[tr] * p_r[tr_sout[tr] as usize];
                 }
-                loc
-            }));
+                let sum: f64 = tmp_s.iter().sum();
+                let mut diff = 0.0;
+                for s in 0..n_st {
+                    let nv = tmp_s[s] / sum;
+                    diff += (nv - p_r[s]).abs();
+                    p_r[s] = nv;
+                }
+                if diff < p_tol {
+                    break;
+                }
+            }
+            warm_pr4.copy_from_slice(&p_r);
+            let lr: f64 = p_l.iter().zip(p_r.iter()).map(|(&a, &b)| a * b).sum();
+            for x in &mut p_r {
+                *x /= lr;
+            }
         }
-        let mut all = Vec::new();
-        for h in handles {
-            all.extend(h.join().unwrap());
+        let inv_l = 1.0 / lam;
+        let inv_sql = inv_l.sqrt();
+        let inv_l2 = inv_l * inv_l;
+        let inv_l3 = inv_l2 * inv_l;
+        let inv_l4 = inv_l2 * inv_l2;
+        let inv_l5 = inv_l4 * inv_l;
+
+        let mut p1 = vec![0.0f64; n_p1_4];
+        for k in 0..n_p1_4 {
+            let mut s = 0.0;
+            for idx in p1_4_off[k]..p1_4_off[k + 1] {
+                s += p1_4_cc[idx] * p_l[p1_4_s0[idx]] * om[p1_4_trin[idx]] * om[p1_4_trout[idx]];
+            }
+            p1[k] = s;
         }
-        all
-    });
-    let mut mu3_asymp = 55.0 * mu1_asymp;
-    let mut mu3_win = 55.0 * (24.0 * ip1_win);
-    let mut mu3_eps = 55.0 * (24.0 * eps1);
-    for (va, vw, ep) in results_m3 {
-        mu3_asymp += va;
-        mu3_win += vw;
-        mu3_eps += ep;
+        let mut p2 = vec![0.0f64; n_p2_4];
+        for i in 0..m2_4_p1.len() {
+            p2[m2_4_p2[i]] += p1[m2_4_p1[i]] * om[m2_4_trin[i]] * om[m2_4_trout[i]];
+        }
+        let mut p3 = vec![0.0f64; n_p3_4];
+        for i in 0..m3_4_p2.len() {
+            p3[m3_4_p3[i]] += p2[m3_4_p2[i]] * om[m3_4_trin[i]] * om[m3_4_trout[i]];
+        }
+        let mut wm4 = vec![0.0f64; n_q3q4];
+        for i in 0..m4_4_p3.len() {
+            wm4[m4_4_q4[i]] += p3[m4_4_p3[i]] * om[m4_4_trin[i]] * om[m4_4_trout[i]];
+        }
+        let mut wm5 = vec![0.0f64; n_q3q4];
+        for i in 0..m5_4_fr.len() {
+            wm5[m5_4_to[i]] += wm4[m5_4_fr[i]] * om[m5_4_trin[i]] * om[m5_4_trout[i]];
+        }
+        let mut r_left = wm5.clone();
+        let mut term = wm5;
+        let mut nxt_q = vec![0.0f64; n_q3q4];
+        let wsq: Vec<f64> = q3q5_tr.iter().map(|&tr| om[tr] * om[tr] * inv_l).collect();
+        for _ in 0..60 {
+            nxt_q.fill(0.0);
+            for i in 0..q3q5_fr.len() {
+                nxt_q[q3q5_to[i]] += term[q3q5_fr[i]] * wsq[i];
+            }
+            let mut nrm = 0.0;
+            for q in 0..n_q3q4 {
+                r_left[q] += nxt_q[q];
+                term[q] = nxt_q[q];
+                nrm += nxt_q[q];
+            }
+            if nrm < 1e-16 {
+                break;
+            }
+        }
+        // Assemble coalesced A_4 edge weights & diagonal ONCE!
+        let mut a4_w = vec![0.0f64; n_a4_edges];
+        for i in 0..m0_4_sin.len() {
+            a4_w[m0_4_eid[i]] += inv_sql * p_l[m0_4_sin[i]] * om[m0_4_tr[i]];
+        }
+        for k in 0..n_p1_4 {
+            a4_w[p1_4_eid[k]] += 24.0 * inv_l * p1[k];
+        }
+        for i in 0..m2_4_p1.len() {
+            a4_w[m2_4_eid[i]] += 24.0 * inv_l2 * p1[m2_4_p1[i]] * om[m2_4_trin[i]] * om[m2_4_trout[i]];
+        }
+        for i in 0..m3_4_p2.len() {
+            a4_w[m3_4_eid[i]] += 24.0 * inv_l3 * p2[m3_4_p2[i]] * om[m3_4_trin[i]] * om[m3_4_trout[i]];
+        }
+        for i in 0..m4_4_p3.len() {
+            a4_w[m4_4_eid[i]] += 24.0 * inv_l4 * p3[m4_4_p3[i]] * om[m4_4_trin[i]] * om[m4_4_trout[i]];
+        }
+        let mut a4_diag = vec![0.0f64; n_st];
+        for q in 0..n_q3q4 {
+            a4_diag[q3q4_st[q]] += 48.0 * inv_l5 * r_left[q];
+        }
+        let isqp: Vec<f64> = p_l.iter().map(|&p| if p > 0.0 { 1.0 / p.sqrt() } else { 0.0 }).collect();
+        let mut u = warm_u4.clone();
+        let mut av = vec![0.0f64; n_st];
+        let mut v_cur = vec![0.0f64; n_st];
+        let apply_a4 = |v_in: &[f64], out: &mut [f64]| {
+            for s in 0..n_st {
+                out[s] = a4_diag[s] * v_in[s];
+            }
+            for e in 0..n_a4_edges {
+                let (s1, s2) = (a4_e1[e] as usize, a4_e2[e] as usize);
+                let c = a4_w[e];
+                out[s1] += c * v_in[s2];
+                out[s2] += c * v_in[s1];
+            }
+        };
+        for _ in 0..250 {
+            for s in 0..n_st {
+                v_cur[s] = u[s] * isqp[s];
+            }
+            apply_a4(&v_cur, &mut av);
+            let mut n2 = 0.0;
+            for s in 0..n_st {
+                let nv = av[s] * isqp[s] + 12.0 * u[s];
+                tmp_s[s] = nv;
+                n2 += nv * nv;
+            }
+            let nrm = n2.sqrt();
+            let mut diff = 0.0;
+            for s in 0..n_st {
+                let nv = tmp_s[s] / nrm;
+                diff += (nv - u[s]).abs();
+                u[s] = nv;
+            }
+            if diff < u_tol {
+                break;
+            }
+        }
+        warm_u4.copy_from_slice(&u);
+        for s in 0..n_st {
+            v_cur[s] = u[s] * isqp[s];
+        }
+        apply_a4(&v_cur, &mut av);
+        let rho: f64 = v_cur.iter().zip(av.iter()).map(|(&a, &b)| a * b).sum();
+        if !need_grad {
+            return (rho, Vec::new(), v_cur, p_l, lam);
+        }
+
+        // Exact reverse-mode analytic gradient w.r.t. log(om[0..n_tr])!
+        let mut g_om = vec![0.0f64; n_tr];
+        let mut g_pl = vec![0.0f64; n_st];
+        let mut g_lam = 0.0f64;
+        for s in 0..n_st {
+            g_pl[s] = -rho * v_cur[s] * v_cur[s];
+        }
+        let mut g_rl = vec![0.0f64; n_q3q4];
+        let mut sm5 = 0.0;
+        for q in 0..n_q3q4 {
+            let vv = v_cur[q3q4_st[q]] * v_cur[q3q4_st[q]];
+            sm5 += r_left[q] * vv;
+            g_rl[q] = 48.0 * inv_l5 * vv;
+        }
+        g_lam += -5.0 * 48.0 * inv_l5 * inv_l * sm5;
+        let mut g_wm5 = g_rl.clone();
+        term.copy_from_slice(&g_rl);
+        for _ in 0..60 {
+            nxt_q.fill(0.0);
+            for i in 0..q3q5_fr.len() {
+                nxt_q[q3q5_fr[i]] += term[q3q5_to[i]] * wsq[i];
+            }
+            let mut nrm = 0.0;
+            for q in 0..n_q3q4 {
+                g_wm5[q] += nxt_q[q];
+                term[q] = nxt_q[q];
+                nrm += nxt_q[q];
+            }
+            if nrm < 1e-16 {
+                break;
+            }
+        }
+        for i in 0..q3q5_fr.len() {
+            let ge = g_wm5[q3q5_to[i]] * r_left[q3q5_fr[i]];
+            let tr = q3q5_tr[i];
+            let w = om[tr];
+            g_om[tr] += ge * 2.0 * w * inv_l;
+            g_lam += ge * (-w * w * inv_l2);
+        }
+        let mut g_wm4 = vec![0.0f64; n_q3q4];
+        for i in 0..m5_4_fr.len() {
+            let g = g_wm5[m5_4_to[i]];
+            let fr = m5_4_fr[i];
+            let (t1, t2) = (m5_4_trin[i], m5_4_trout[i]);
+            g_wm4[fr] += g * om[t1] * om[t2];
+            g_om[t1] += g * wm4[fr] * om[t2];
+            g_om[t2] += g * wm4[fr] * om[t1];
+        }
+        let mut g_p3 = vec![0.0f64; n_p3_4];
+        for i in 0..m4_4_p3.len() {
+            let k = m4_4_p3[i];
+            let (t1, t2) = (m4_4_trin[i], m4_4_trout[i]);
+            let vv = v_cur[m4_4_sin[i]] * v_cur[m4_4_sout[i]];
+            let gp = 48.0 * inv_l4 * vv + g_wm4[m4_4_q4[i]];
+            g_p3[k] += gp * om[t1] * om[t2];
+            g_om[t1] += gp * p3[k] * om[t2];
+            g_om[t2] += gp * p3[k] * om[t1];
+            g_lam += -4.0 * 48.0 * inv_l5 * p3[k] * om[t1] * om[t2] * vv;
+        }
+        let mut g_p2 = vec![0.0f64; n_p2_4];
+        for i in 0..m3_4_p2.len() {
+            let k = m3_4_p2[i];
+            let (t1, t2) = (m3_4_trin[i], m3_4_trout[i]);
+            let vv = v_cur[m3_4_sin[i]] * v_cur[m3_4_sout[i]];
+            let gp = 48.0 * inv_l3 * vv + g_p3[m3_4_p3[i]];
+            g_p2[k] += gp * om[t1] * om[t2];
+            g_om[t1] += gp * p2[k] * om[t2];
+            g_om[t2] += gp * p2[k] * om[t1];
+            g_lam += -3.0 * 48.0 * inv_l4 * p2[k] * om[t1] * om[t2] * vv;
+        }
+        let mut g_p1 = vec![0.0f64; n_p1_4];
+        for i in 0..m2_4_p1.len() {
+            let k = m2_4_p1[i];
+            let (t1, t2) = (m2_4_trin[i], m2_4_trout[i]);
+            let vv = v_cur[m2_4_sin[i]] * v_cur[m2_4_sout[i]];
+            let gp = 48.0 * inv_l2 * vv + g_p2[m2_4_p2[i]];
+            g_p1[k] += gp * om[t1] * om[t2];
+            g_om[t1] += gp * p1[k] * om[t2];
+            g_om[t2] += gp * p1[k] * om[t1];
+            g_lam += -2.0 * 48.0 * inv_l3 * p1[k] * om[t1] * om[t2] * vv;
+        }
+        for k in 0..n_p1_4 {
+            let vv = v_cur[p1_4_sin[k]] * v_cur[p1_4_sout[k]];
+            g_p1[k] += 48.0 * inv_l * vv;
+            g_lam += -48.0 * inv_l2 * p1[k] * vv;
+        }
+        for k in 0..n_p1_4 {
+            let gk = g_p1[k];
+            for idx in p1_4_off[k]..p1_4_off[k + 1] {
+                let (s0, t1, t2) = (p1_4_s0[idx], p1_4_trin[idx], p1_4_trout[idx]);
+                let cc = p1_4_cc[idx];
+                g_pl[s0] += gk * cc * om[t1] * om[t2];
+                g_om[t1] += gk * cc * p_l[s0] * om[t2];
+                g_om[t2] += gk * cc * p_l[s0] * om[t1];
+            }
+        }
+        for i in 0..m0_4_sin.len() {
+            let (s1, s2, tr) = (m0_4_sin[i], m0_4_sout[i], m0_4_tr[i]);
+            let fac = 2.0 * inv_sql * v_cur[s1] * v_cur[s2];
+            g_pl[s1] += fac * om[tr];
+            g_om[tr] += fac * p_l[s1];
+            g_lam += -0.5 * fac * inv_l * p_l[s1] * om[tr];
+        }
+        let pdg: f64 = p_l.iter().zip(g_pl.iter()).map(|(&a, &b)| a * b).sum();
+        let rhs: Vec<f64> = g_pl.iter().map(|&g| g - pdg).collect();
+        let mut q_adj = vec![0.0f64; n_st];
+        let mut cur_r = rhs;
+        for _ in 0..45 {
+            let mut nrm = 0.0;
+            for s in 0..n_st {
+                q_adj[s] += cur_r[s] * inv_l;
+                nrm += cur_r[s].abs();
+            }
+            if nrm < 1e-7 {
+                break;
+            }
+            tmp_s.fill(0.0);
+            for tr in 0..n_tr {
+                tmp_s[tr_sin[tr] as usize] += mw_tr[tr] * inv_l * cur_r[tr_sout[tr] as usize];
+            }
+            let proj: f64 = p_l.iter().zip(tmp_s.iter()).map(|(&a, &b)| a * b).sum();
+            for s in 0..n_st {
+                cur_r[s] = tmp_s[s] - proj * p_r[s];
+            }
+        }
+        for tr in 0..n_tr {
+            let sin = tr_sin[tr] as usize;
+            let sout = tr_sout[tr] as usize;
+            g_om[tr] += p_l[sin] * (g_lam * p_r[sout] + q_adj[sout]) * (tr_mfrom[tr] as f64) * 2.0 * om[tr];
+        }
+        let glw: Vec<f64> = (0..n_tr).map(|tr| g_om[tr] * om[tr]).collect();
+        (rho, glw, v_cur, p_l, lam)
+    };
+
+    // EXACT SUBSPACE-LIFT SELF-CHECK!
+    let mut om4: Vec<f64> = tr_init_lw.iter().map(|&x| x.exp()).collect();
+    let (lift_rho, _, _, lift_pl, lift_lam) = eval_4p(&om4, false, true);
+    let mut pl_lump_err = 0.0f64;
+    let mut sum_by_t = vec![0.0f64; n_triple];
+    for s in 0..n_st {
+        sum_by_t[triple_of_state[s]] += lift_pl[s];
+    }
+    for t in 0..n_triple {
+        let d = (sum_by_t[t] - pl3_opt[t]).abs();
+        if d > pl_lump_err {
+            pl_lump_err = d;
+        }
+    }
+    let lift_lam_err = (lift_lam - lam3_opt).abs();
+    println!(
+        "[cf-4p-lift] Exact subspace lift check: lift_rho={:.9} (vs L_3={:.9}, gain={:+.2e} from split bdy v), lam_err={:.2e}, pl_err={:.2e}",
+        lift_rho, l3_exact, lift_rho - l3_exact, lift_lam_err, pl_lump_err
+    );
+    assert!(lift_lam_err < 1e-10, "Subspace lift lam mismatch: {}", lift_lam_err);
+    assert!(pl_lump_err < 1e-10, "Subspace lift p_l mismatch: {}", pl_lump_err);
+    assert!(lift_rho >= l3_exact - 1e-9, "Subspace lift rho dropped below L_3: {} vs {}", lift_rho, l3_exact);
+
+    // Optimize Top-K Split-Quad 4-Step CF!
+    let n_lbfgs_4 = if full_mode { 30 } else { 1 };
+    let (lw4_opt, _) = run_lbfgs(
+        n_tr,
+        &tr_init_lw,
+        |lw, ng| {
+            for i in 0..n_tr {
+                om4[i] = lw[i].exp();
+            }
+            let (val, g, _, _, _) = eval_4p(&om4, ng, false);
+            (val, g)
+        },
+        n_lbfgs_4,
+        1e-6,
+    );
+    for i in 0..n_tr {
+        om4[i] = lw4_opt[i].exp();
+    }
+    let (l4p_asymp, _, v4_opt, pl4_opt, lam4_opt) = eval_4p(&om4, false, true);
+    assert!(om4.iter().all(|&x| x > 0.0 && x.is_finite()), "non-positive transition weight");
+    assert!(v4_opt.iter().all(|&x| x >= 0.0 && x.is_finite()), "negative boundary eigenvector entry");
+    assert!(pl4_opt.iter().all(|&x| x >= 0.0 && x.is_finite()), "negative stationary weight");
+    // Verify every state with pl4_opt[s] > 0 has C_4[s] >= 1 length-4 Cartier-Foata words ending in it
+    let mut c4_has_quad = vec![false; n_st];
+    for q in 0..n_quad {
+        c4_has_quad[state_of_quad[q]] = true;
+    }
+    for s in 0..n_st {
+        if pl4_opt[s] > 0.0 {
+            assert!(c4_has_quad[s], "state {} has positive stationary mass without length-4 CF witness", s);
+        }
+    }
+    println!(
+        "[cf-4p-opt] Top-{} Split-Quad 4-Step L_4p = {:.9} (lam4={:.9}, {} iters, {:.2}s)",
+        k_split, l4p_asymp, lam4_opt, n_lbfgs_4, t0.elapsed().as_secs_f64()
+    );
+
+    // 5. RIGOROUS FINITE-SUPPORT ULP-OUTWARD-ROUNDED RAYLEIGH-RITZ CERTIFICATE!
+    //    The test vector psi is DEFINED by the exact finite dyadic rational f64 parameters
+    //    (lam4_opt, om4, v4_opt, pl4_opt, win_w[4..=k_win]), supported on words of block length
+    //    L in 4..=k_win (zero libm error because win_w[l] is fixed as the exact dyadic rational
+    //    window coefficient in psi). Every single arithmetic operation (+, *, /, sqrt) in both
+    //    the numerator lower bound (num_lo) and denominator upper bound (den_hi) uses strict
+    //    IEEE-754 1-ULP outward rounding via next_down_nonneg / next_up_nonneg, with ZERO
+    //    heuristic fudge factors, dropping ONLY non-negative m > m_trunc overlap terms!
+    let k_win: usize = if full_mode { 1550 } else { 100 };
+    let m_trunc: usize = 20;
+    let inv_l4_lo = div_lo(1.0, lam4_opt);
+    let inv_l4_hi = div_hi(1.0, lam4_opt);
+    let inv_sql4_lo = sqrt_lo(inv_l4_lo);
+
+    let mw_tr_lo: Vec<f64> = (0..n_tr)
+        .map(|tr| mul_lo(mul_lo(tr_mfrom[tr] as f64, mul_lo(om4[tr], om4[tr])), inv_l4_lo))
+        .collect();
+    let mw_tr_hi: Vec<f64> = (0..n_tr)
+        .map(|tr| mul_hi(mul_hi(tr_mfrom[tr] as f64, mul_hi(om4[tr], om4[tr])), inv_l4_hi))
+        .collect();
+
+    // Fix exact dyadic rational window weights W[l] >= 0 for l = 0..=k_win
+    let mut win_w = vec![0.0f64; k_win + 1];
+    for l in 4..=k_win {
+        let x = std::f64::consts::PI * ((l - 3) as f64) / ((k_win - 2) as f64);
+        win_w[l] = x.sin().max(0.0);
     }
 
-    // Rigorous finite-support interval bounds [mu_j_lo, mu_j_hi]
-    // Normalized by C_win(0, 0) (so mu_0 in [r_lo, r_hi], and every kept term is multiplied by r_lo for lower
-    // and r_hi for upper, plus r_hi * tail_bound for upper!). Add 1e-11 IEEE-754 rounding slack.
-    let slack_lo = 1.0 - 1e-11;
-    let slack_hi = 1.0 + 1e-11;
-    let mu0_lo = r_lo * slack_lo;
-    let mu0_hi = r_hi * slack_hi;
-    let mu1_lo = (24.0 * ip1_win) * r_lo * slack_lo;
-    let mu1_hi = (24.0 * ip1_win + 24.0 * eps1) * r_hi * slack_hi;
-    let mu2_lo = mu2_win * r_lo * slack_lo;
-    let mu2_hi = (mu2_win + mu2_eps) * r_hi * slack_hi;
-    let mu3_lo = mu3_win * r_lo * slack_lo;
-    let mu3_hi = (mu3_win + mu3_eps) * r_hi * slack_hi;
+    // Run strict ULP-outward-rounded n_lo (lower bound) and n_hi (upper bound) propagations in parallel!
+    let (s_all_hi, (s_m0_lo, s_m_lo)) = thread::scope(|sc| {
+        let tr_sin_ref = &tr_sin;
+        let tr_sout_ref = &tr_sout;
+        let win_w_ref = &win_w;
+        let pl4_ref = &pl4_opt;
+        let mw_hi_ref = &mw_tr_hi;
+        let h_hi = sc.spawn(move || {
+            let mut n_hi = pl4_ref.clone();
+            let mut nxt_hi = vec![0.0f64; n_st];
+            let mut s_all_hi = vec![0.0f64; n_st];
+            for l in 4..=k_win {
+                let wl = win_w_ref[l];
+                let wl2_hi = mul_hi(wl, wl);
+                for s in 0..n_st {
+                    s_all_hi[s] = add_hi(s_all_hi[s], mul_hi(wl2_hi, n_hi[s]));
+                }
+                if l < k_win {
+                    nxt_hi.fill(0.0);
+                    for tr in 0..n_tr {
+                        let sout = tr_sout_ref[tr] as usize;
+                        nxt_hi[sout] = add_hi(nxt_hi[sout], mul_hi(n_hi[tr_sin_ref[tr] as usize], mw_hi_ref[tr]));
+                    }
+                    std::mem::swap(&mut n_hi, &mut nxt_hi);
+                }
+            }
+            s_all_hi
+        });
 
-    // Optimal alpha on asymptotic moments, snapped to clean rational p / 1000
-    let var_a = mu2_asymp - mu1_asymp * mu1_asymp;
-    let cov_a = mu3_asymp - mu1_asymp * mu2_asymp;
-    let tr_k = cov_a / var_a;
-    let det_k = (mu1_asymp * mu3_asymp - mu2_asymp * mu2_asymp) / var_a;
-    let r_asymp = 0.5 * (tr_k + (tr_k * tr_k - 4.0 * det_k).max(0.0).sqrt());
-    let al_opt_f = (r_asymp * mu1_asymp - mu2_asymp) / (r_asymp - mu1_asymp);
-    let al_den = 1000u64;
-    let al_num = ((al_opt_f * (al_den as f64)).round() as i64).max(1) as u64;
-    let al = (al_num as f64) / (al_den as f64);
+        let mut n_lo = pl4_opt.clone();
+        let mut nxt_lo = vec![0.0f64; n_st];
+        let mut s_m0_lo = vec![0.0f64; n_st];
+        let mut s_m_lo = vec![vec![0.0f64; n_st]; m_trunc + 1];
+        for l in 4..=k_win {
+            let wl = win_w[l];
+            if l < k_win {
+                let w_m0_lo = mul_lo(wl, win_w[l + 1]);
+                for s in 0..n_st {
+                    s_m0_lo[s] = add_lo(s_m0_lo[s], mul_lo(w_m0_lo, n_lo[s]));
+                }
+            }
+            for m in 1..=m_trunc {
+                if l + m <= k_win {
+                    let wlm = win_w[l + m];
+                    let wlm2_lo = mul_lo(wlm, wlm);
+                    for s in 0..n_st {
+                        s_m_lo[m][s] = add_lo(s_m_lo[m][s], mul_lo(wlm2_lo, n_lo[s]));
+                    }
+                }
+            }
+            if l < k_win {
+                nxt_lo.fill(0.0);
+                for tr in 0..n_tr {
+                    let sout = tr_sout[tr] as usize;
+                    nxt_lo[sout] = add_lo(nxt_lo[sout], mul_lo(n_lo[tr_sin[tr] as usize], mw_tr_lo[tr]));
+                }
+                std::mem::swap(&mut n_lo, &mut nxt_lo);
+            }
+        }
+        let s_all_hi_res = h_hi.join().expect("n_hi thread panicked");
+        (s_all_hi_res, (s_m0_lo, s_m_lo))
+    });
 
-    // Rigorous outward-rounded finite-support Rayleigh quotient for phi = (A - al I) psi (al > 0):
-    //   num = mu3 - 2 al mu2 + al^2 mu1 >= mu3_lo - 2 al mu2_hi + al^2 mu1_lo
-    //   den = mu2 - 2 al mu1 + al^2 mu0 <= mu2_hi - 2 al mu1_lo + al^2 mu0_hi
-    let num_lo_k = (mu3_lo - 2.0 * al * mu2_hi + al * al * mu1_lo) * slack_lo;
-    let den_hi_k = (mu2_hi - 2.0 * al * mu1_lo + al * al * mu0_hi) * slack_hi;
-    let r_finite_cert = if den_hi_k > 1e-12 && num_lo_k > 0.0 {
-        num_lo_k / den_hi_k
-    } else {
-        mu1_lo / mu0_hi
+    let mut den_hi = 0.0f64;
+    for s in 0..n_st {
+        den_hi = add_hi(den_hi, mul_hi(s_all_hi[s], mul_hi(v4_opt[s], v4_opt[s])));
+    }
+
+    let mut num_lo = 0.0f64;
+    // m = 0 (strict ULP lower bound)
+    for i in 0..m0_4_sin.len() {
+        let (s1, s2, tr) = (m0_4_sin[i], m0_4_sout[i], m0_4_tr[i]);
+        let t = mul_lo(
+            mul_lo(mul_lo(2.0, inv_sql4_lo), s_m0_lo[s1]),
+            mul_lo(om4[tr], mul_lo(v4_opt[s1], v4_opt[s2])),
+        );
+        num_lo = add_lo(num_lo, t);
+    }
+    let compute_p1_lo = |s_vec: &[f64]| -> Vec<f64> {
+        let mut p1 = vec![0.0f64; n_p1_4];
+        for k in 0..n_p1_4 {
+            let mut acc = 0.0f64;
+            for idx in p1_4_off[k]..p1_4_off[k + 1] {
+                let term = mul_lo(
+                    mul_lo(p1_4_cc_lo[idx], s_vec[p1_4_s0[idx]]),
+                    mul_lo(om4[p1_4_trin[idx]], om4[p1_4_trout[idx]]),
+                );
+                acc = add_lo(acc, term);
+            }
+            p1[k] = acc;
+        }
+        p1
     };
-    let krylov_eps = (r_asymp - r_finite_cert).max(0.0);
+    let inv_l2_lo = mul_lo(inv_l4_lo, inv_l4_lo);
+    let inv_l3_lo = mul_lo(inv_l2_lo, inv_l4_lo);
+    let inv_l4_p4_lo = mul_lo(inv_l2_lo, inv_l2_lo);
+    let inv_l5_lo = mul_lo(inv_l4_p4_lo, inv_l4_lo);
 
-    // Outward-rounded rational lower bound certificate L_cert = floor(r_finite_cert * 10^9) / 10^9
+    // m = 1
+    let p1_m1 = compute_p1_lo(&s_m_lo[1]);
+    let c48_l1_lo = mul_lo(48.0, inv_l4_lo);
+    for k in 0..n_p1_4 {
+        let t = mul_lo(mul_lo(c48_l1_lo, p1_m1[k]), mul_lo(v4_opt[p1_4_sin[k]], v4_opt[p1_4_sout[k]]));
+        num_lo = add_lo(num_lo, t);
+    }
+    // m = 2
+    let p1_m2 = compute_p1_lo(&s_m_lo[2]);
+    let c48_l2_lo = mul_lo(48.0, inv_l2_lo);
+    for i in 0..m2_4_p1.len() {
+        let t = mul_lo(
+            mul_lo(c48_l2_lo, p1_m2[m2_4_p1[i]]),
+            mul_lo(
+                mul_lo(om4[m2_4_trin[i]], om4[m2_4_trout[i]]),
+                mul_lo(v4_opt[m2_4_sin[i]], v4_opt[m2_4_sout[i]]),
+            ),
+        );
+        num_lo = add_lo(num_lo, t);
+    }
+    // m = 3
+    let p1_m3 = compute_p1_lo(&s_m_lo[3]);
+    let mut p2_m3 = vec![0.0f64; n_p2_4];
+    for i in 0..m2_4_p1.len() {
+        let dst = m2_4_p2[i];
+        p2_m3[dst] = add_lo(p2_m3[dst], mul_lo(p1_m3[m2_4_p1[i]], mul_lo(om4[m2_4_trin[i]], om4[m2_4_trout[i]])));
+    }
+    let c48_l3_lo = mul_lo(48.0, inv_l3_lo);
+    for i in 0..m3_4_p2.len() {
+        let t = mul_lo(
+            mul_lo(c48_l3_lo, p2_m3[m3_4_p2[i]]),
+            mul_lo(
+                mul_lo(om4[m3_4_trin[i]], om4[m3_4_trout[i]]),
+                mul_lo(v4_opt[m3_4_sin[i]], v4_opt[m3_4_sout[i]]),
+            ),
+        );
+        num_lo = add_lo(num_lo, t);
+    }
+    // m = 4
+    let p1_m4 = compute_p1_lo(&s_m_lo[4]);
+    let mut p2_m4 = vec![0.0f64; n_p2_4];
+    for i in 0..m2_4_p1.len() {
+        let dst = m2_4_p2[i];
+        p2_m4[dst] = add_lo(p2_m4[dst], mul_lo(p1_m4[m2_4_p1[i]], mul_lo(om4[m2_4_trin[i]], om4[m2_4_trout[i]])));
+    }
+    let mut p3_m4 = vec![0.0f64; n_p3_4];
+    for i in 0..m3_4_p2.len() {
+        let dst = m3_4_p3[i];
+        p3_m4[dst] = add_lo(p3_m4[dst], mul_lo(p2_m4[m3_4_p2[i]], mul_lo(om4[m3_4_trin[i]], om4[m3_4_trout[i]])));
+    }
+    let c48_l4_lo = mul_lo(48.0, inv_l4_p4_lo);
+    for i in 0..m4_4_p3.len() {
+        let t = mul_lo(
+            mul_lo(c48_l4_lo, p3_m4[m4_4_p3[i]]),
+            mul_lo(
+                mul_lo(om4[m4_4_trin[i]], om4[m4_4_trout[i]]),
+                mul_lo(v4_opt[m4_4_sin[i]], v4_opt[m4_4_sout[i]]),
+            ),
+        );
+        num_lo = add_lo(num_lo, t);
+    }
+    // m = 5..=m_trunc (strict ULP-outward-rounded positive finite cascade)
+    let wsq_lo: Vec<f64> = q3q5_tr
+        .iter()
+        .map(|&tr| mul_lo(mul_lo(om4[tr], om4[tr]), inv_l4_lo))
+        .collect();
+    let c48_l5_lo = mul_lo(48.0, inv_l5_lo);
+    for m in 5..=m_trunc {
+        let p1_mm = compute_p1_lo(&s_m_lo[m]);
+        let mut p2_mm = vec![0.0f64; n_p2_4];
+        for i in 0..m2_4_p1.len() {
+            let dst = m2_4_p2[i];
+            p2_mm[dst] = add_lo(p2_mm[dst], mul_lo(p1_mm[m2_4_p1[i]], mul_lo(om4[m2_4_trin[i]], om4[m2_4_trout[i]])));
+        }
+        let mut p3_mm = vec![0.0f64; n_p3_4];
+        for i in 0..m3_4_p2.len() {
+            let dst = m3_4_p3[i];
+            p3_mm[dst] = add_lo(p3_mm[dst], mul_lo(p2_mm[m3_4_p2[i]], mul_lo(om4[m3_4_trin[i]], om4[m3_4_trout[i]])));
+        }
+        let mut wm4_mm = vec![0.0f64; n_q3q4];
+        for i in 0..m4_4_p3.len() {
+            let dst = m4_4_q4[i];
+            wm4_mm[dst] = add_lo(wm4_mm[dst], mul_lo(p3_mm[m4_4_p3[i]], mul_lo(om4[m4_4_trin[i]], om4[m4_4_trout[i]])));
+        }
+        let mut cur_mm = vec![0.0f64; n_q3q4];
+        for i in 0..m5_4_fr.len() {
+            let dst = m5_4_to[i];
+            cur_mm[dst] = add_lo(cur_mm[dst], mul_lo(wm4_mm[m5_4_fr[i]], mul_lo(om4[m5_4_trin[i]], om4[m5_4_trout[i]])));
+        }
+        let mut nxt_mm = vec![0.0f64; n_q3q4];
+        for _ in 5..m {
+            nxt_mm.fill(0.0);
+            for i in 0..q3q5_fr.len() {
+                let dst = q3q5_to[i];
+                nxt_mm[dst] = add_lo(nxt_mm[dst], mul_lo(cur_mm[q3q5_fr[i]], wsq_lo[i]));
+            }
+            std::mem::swap(&mut cur_mm, &mut nxt_mm);
+        }
+        for q in 0..n_q3q4 {
+            let s = q3q4_st[q];
+            let t = mul_lo(mul_lo(c48_l5_lo, cur_mm[q]), mul_lo(v4_opt[s], v4_opt[s]));
+            num_lo = add_lo(num_lo, t);
+        }
+    }
+    assert!(num_lo.is_finite() && num_lo > 0.0 && den_hi.is_finite() && den_hi > 0.0);
+    let l4p_finite_cert = div_lo(num_lo, den_hi);
+
     let l_den_u64 = 1_000_000_000u64;
-    let l_num_u64 = (r_finite_cert * (l_den_u64 as f64)).floor() as u64;
+    let mut l_num_u64 = mul_lo(l4p_finite_cert, l_den_u64 as f64).floor() as u64;
+    while div_hi(l_num_u64 as f64, l_den_u64 as f64) > l4p_finite_cert {
+        l_num_u64 -= 1;
+    }
+    assert!(div_hi(l_num_u64 as f64, l_den_u64 as f64) <= l4p_finite_cert);
     let best_l_num = BigUint::from_u64(l_num_u64);
     let best_l_den = BigUint::from_u64(l_den_u64);
     let best_l_f64 = (l_num_u64 as f64) / (l_den_u64 as f64);
-
     println!(
-        "[krylov-3step] alpha={}/{} ({:.3}): asymp={:.9}, RIGOROUS FINITE-SUPPORT L_cert={:.9} (tail_eps={:.2e}, {:.2}s)",
-        al_num, al_den, al, r_asymp, best_l_f64, krylov_eps, t0.elapsed().as_secs_f64()
+        "[cf-4p-cert] STRICT ULP-OUTWARD-ROUNDED FINITE-SUPPORT K={} (m<={}) L_cert = {:.9} (asymp L_4p = {:.9}, {:.2}s)",
+        k_win, m_trunc, best_l_f64, l4p_asymp, t0.elapsed().as_secs_f64()
     );
 
-    // 7. Exact BigInt survivor audit across ALL 17 algebraic candidates (H <= 5, deg <= 4)
+    // 6. Exact BigInt survivor audit across ALL 17 algebraic candidates (H <= 5, deg <= 4)
+    //    Primary self-contained certified bracket: [L_cert, U_5] (or U_4 in smoke mode).
+    //    External Depth-7 reference U_7 = 789343379044279 / 68979860000000 from spectral-depth8-rust
+    //    (reported for comparison only, not re-certified in this crate).
     let u_cert_num_b = u_num;
     let u_cert_den_b = u_den;
-    // Depth-7 certified upper bound from spectral-depth8-rust/results-full.json: 789343379044279 / 68979860000000
-    let u7_num_b = BigUint::from_u64(789_343_379_044_279);
-    let u7_den_b = BigUint::from_u64(68_979_860_000_000);
+    let external_u7_ref_num = BigUint::from_u64(789_343_379_044_279);
+    let external_u7_ref_den = BigUint::from_u64(68_979_860_000_000);
 
     let mut elim_u_cert = 0usize;
     let mut surv_u_cert = 0usize;
@@ -3235,7 +3621,7 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
         let root = bisect_root_in_window(c.coeffs, 11.4424, 11.4432);
         let s_lo = poly_sign_at_rat_big(c.coeffs, &best_l_num, &best_l_den);
         let s_uc = poly_sign_at_rat_big(c.coeffs, &u_cert_num_b, &u_cert_den_b);
-        let s_u7 = poly_sign_at_rat_big(c.coeffs, &u7_num_b, &u7_den_b);
+        let s_u7 = poly_sign_at_rat_big(c.coeffs, &external_u7_ref_num, &external_u7_ref_den);
         let in_uc = s_lo == 0 || s_uc == 0 || s_lo != s_uc;
         let in_u7 = s_lo == 0 || s_u7 == 0 || s_lo != s_u7;
         if in_uc {
@@ -3251,20 +3637,18 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
         let st_uc = if in_uc { "SURVIVES" } else { "ELIMINATED" };
         let st_u7 = if in_u7 { "SURVIVES" } else { "ELIMINATED" };
         if c.id == 1 {
-            cubic_killed = !in_uc && !in_u7;
+            cubic_killed = !in_uc;
             cubic_margin = best_l_f64 - root;
         }
         candidates_out.push((c.id, c.degree, c.height, root, st_uc, st_u7));
     }
 
-    // Negative control on cubic polynomial P(y) = 3y^3 - 3y^2 + 3y - 1:
-    // At Wave 1 lower bound 11.442346654, P < 0 (survives!); at our new L_cert > 11.442493334, P > 0 (killed!).
-    let w1_num = BigUint::from_u64(11_442_346_654);
-    let w1_den = BigUint::from_u64(1_000_000_000);
-    let s_w1 = poly_sign_at_rat_big(&[3, -3, 3, -1], &w1_num, &w1_den);
+    let prior_num = BigUint::from_u64(11_442_346_654);
+    let prior_den = BigUint::from_u64(1_000_000_000);
+    let s_prior = poly_sign_at_rat_big(&[3, -3, 3, -1], &prior_num, &prior_den);
     let s_new = poly_sign_at_rat_big(&[3, -3, 3, -1], &best_l_num, &best_l_den);
-    let neg_cubic_flip = s_w1 == -1 && (if cubic_killed { s_new == 1 } else { true });
-    assert_eq!(s_w1, -1);
+    let neg_cubic_flip = s_prior == -1 && (if cubic_killed { s_new == 1 } else { true });
+    assert_eq!(s_prior, -1);
 
     println!(
         "[survivors] L_cert={:.9} vs U_{}={:.9}: ELIMINATED {}/17 ({} remain); cubic 11.442493334 killed={} (margin={:+.2e})",
@@ -3284,25 +3668,15 @@ pub fn run_spectral_survivor_kill(full_mode: bool, n_threads: usize) -> Spectral
         l1_pair_exact: l1_exact,
         l2_triple_exact: l2_exact,
         l3_quad_exact: l3_exact,
-        krylov_window_k_min: k_min,
-        krylov_window_k_max: k_max,
-        krylov_r_lo: r_lo,
-        krylov_r_hi: r_hi,
-        krylov_mu0_lo: mu0_lo,
-        krylov_mu0_hi: mu0_hi,
-        krylov_mu1_lo: mu1_lo,
-        krylov_mu1_hi: mu1_hi,
-        krylov_mu2_lo: mu2_lo,
-        krylov_mu2_hi: mu2_hi,
-        krylov_mu3_lo: mu3_lo,
-        krylov_mu3_hi: mu3_hi,
-        krylov_mu1_dp_asymp: mu1_asymp,
-        krylov_mu1_self_check_diff: mu1_diff,
-        krylov_opt_alpha_num: al_num,
-        krylov_opt_alpha_den: al_den,
-        krylov_rayleigh_asymp: r_asymp,
-        krylov_rayleigh_finite_cert: r_finite_cert,
-        krylov_tail_eps: krylov_eps,
+        l4p_split_quads: k_split,
+        l4p_total_states: n_st,
+        l4p_total_transitions: n_tr,
+        l4p_mass_fraction_split: mass_split,
+        l4p_lift_parity_err: lift_lam_err.max(pl_lump_err),
+        l4p_asymp_exact: l4p_asymp,
+        l4p_cert_window_k: k_win,
+        l4p_cert_m_trunc: m_trunc,
+        l4p_finite_cert_f64: l4p_finite_cert,
         best_lower_cert_num: best_l_num.to_dec(),
         best_lower_cert_den: best_l_den.to_dec(),
         best_lower_cert_f64: best_l_f64,

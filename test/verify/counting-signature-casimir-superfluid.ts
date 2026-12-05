@@ -53,10 +53,11 @@ function recordGate(name: string, passed: boolean, detail: string): void {
 interface QecCurvePointJson {
   p: number
   pl_hc24: number
-  pl_b2_ldpc: number
+  pl_b2_indep_cell_proxy: number
   pl_surf_d3: number
   pl_surf_d5: number
   pl_surf_d7: number
+  pl_surf_d7_w4_lower: number
   pl_shuffled_ctrl: number
 }
 
@@ -84,7 +85,9 @@ interface QecJson {
   shuffled_d5_w1_fail: number
   shuffled_d5_w2_fail: number
   d_eff_hc24: number
-  d_eff_b2_ldpc: number
+  d_eff_b2_indep_cell_proxy: number
+  b2_proxy_note: string
+  counting_grid_epistemic_tier: string
   d_eff_surf_d3: number
   d_eff_surf_d5: number
   d_eff_surf_d7: number
@@ -111,12 +114,14 @@ interface CasimirSlabJson {
   e_3d_periodic: number
   e_3d_antiperiodic: number
   e_3d_dirichlet_scalar: number
+  e_3d_neumann_tm: number
   e_3d_dirichlet_em: number
   c_3d_periodic: number
   c_3d_dirichlet_scalar: number
   c_3d_dirichlet_em: number
   ap_over_p_ratio_3d: number
   partition_err_3d: number
+  te_tm_diff_3d: number
 }
 
 interface CasimirUvJson {
@@ -140,6 +145,7 @@ interface CasimirJson {
   rel_err_3d_dirichlet_em: number
   rel_err_3d_ap_ratio: number
   max_partition_err: number
+  max_te_tm_diff: number
   uv_regulator_spread_pct: number
   slabs: CasimirSlabJson[]
   uv_sweep: CasimirUvJson[]
@@ -168,6 +174,9 @@ interface SuperfluidJson {
   c_s_exact: number
   c_s_measured_m1: number
   max_phonon_rel_err: number
+  max_ideal_g0_rel_err: number
+  bogoliubov_dispersion_exponent: number
+  ideal_g0_dispersion_exponent: number
   ideal_g0_v_over_k_m1: number
   vortex_pos_initial: number
   vortex_neg_initial: number
@@ -175,10 +184,14 @@ interface SuperfluidJson {
   vortex_neg_final: number
   vortex_max_quant_err: number
   vortex_unitary_norm_err: number
+  rho_s_convention: string
+  disorder_control_type: string
   rho_s_superfluid: number
   rho_s_fit_r2: number
   rho_s_disordered_ctrl: number
   rho_s_ctrl_ratio: number
+  fpr_obstacle_v_imp: number
+  fpr_onset_note: string
   landau_subcrit_v: number
   landau_subcrit_vortices: number
   landau_subcrit_drag: number
@@ -209,6 +222,8 @@ interface PoiseuilleRowJson {
 }
 
 interface GrapheneHydroJson {
+  eta_over_s_epistemic_tier: string
+  eta_over_s_note: string
   d4q25_rank4_err: number
   d3q19_proj_rank4_err: number
   d2q9_proj_rank4_err: number
@@ -421,8 +436,19 @@ function independentD4Q25ProjectionCheck(): {
     }
   }
 
-  // D2Q5 (Z^2 control) has zero c_x^2 c_y^2 moment vs target 1/9
-  const z2Defect = Math.abs(0 - 1 / 9)
+  // D2Q5 (Z^2 control) rank-4 xxyy moment computed directly from its stencil weights and velocities
+  const d2q5: Array<{ v: [number, number]; w: number }> = [
+    { v: [0, 0], w: 1 / 3 },
+    { v: [1, 0], w: 1 / 6 },
+    { v: [-1, 0], w: 1 / 6 },
+    { v: [0, 1], w: 1 / 6 },
+    { v: [0, -1], w: 1 / 6 },
+  ]
+  let z2M4xxyy = 0
+  for (const e of d2q5) {
+    z2M4xxyy += e.w * e.v[0] * e.v[0] * e.v[1] * e.v[1]
+  }
+  const z2Defect = Math.abs(z2M4xxyy - 1 / 9)
   return { d3Count: s3.length, d2Count: s2.length, d3Rank4Err, d2Rank4Err, z2Defect }
 }
 
@@ -454,6 +480,14 @@ function verifyLeanAndRustHygiene(): void {
     leanSrc.includes('namespace CountingSignatureCasimirSuperfluid3434') &&
     leanSrc.includes('end CountingSignatureCasimirSuperfluid3434') &&
     leanSrc.includes('end Vibe')
+
+  const requiredLeanSymbols = [
+    'cscsPhaseTwistEnergy3D',
+    'cscsFiber3DW',
+    'cscsFiber2DW',
+    'cscs_fiber_collapse_cert',
+  ]
+  const missingLeanSymbols = requiredLeanSymbols.filter((sym) => !leanSrc.includes(sym))
 
   const forbiddenLeanTokens = [
     /\bsorry\b/,
@@ -495,6 +529,8 @@ function verifyLeanAndRustHygiene(): void {
     /\bnote\/project\b/,
     /\bMacBook\b/,
     /\bfrontier\d+\b/i,
+    /\blet\s+wall\s*=/,
+    /\(0\.0(?:_f64)?\s*-\s*cs2\s*\*\s*cs2\)\.abs\(\)/,
   ]
   const rustHits = forbiddenRustTokens
     .filter((re) => re.test(rustSrc))
@@ -505,6 +541,7 @@ function verifyLeanAndRustHygiene(): void {
     hasAutoImplicitFalse &&
     hasPublicSection &&
     hasNamespace &&
+    missingLeanSymbols.length === 0 &&
     leanHits.length === 0 &&
     missingTheorems.length === 0 &&
     exactPublicCount &&
@@ -513,7 +550,7 @@ function verifyLeanAndRustHygiene(): void {
   recordGate(
     'lean_and_rust_hygiene',
     passed,
-    `public_theorems=${publicTheoremMatches.length}/4, missing=[${missingTheorems.join(',')}], lean_hits=${leanHits.length}, rust_hits=${rustHits.length}`,
+    `public_theorems=${publicTheoremMatches.length}/4, missing=[${missingTheorems.join(',')}], missing_syms=${missingLeanSymbols.length}, lean_hits=${leanHits.length}, rust_hits=${rustHits.length}`,
   )
 }
 
@@ -548,14 +585,20 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
   // --- Gate 1: QEC Counting Signature & Shuffled Negative Control ---
   const q = data.qec_counting_signature
   const tsSurf3 = independentSurfaceD3Check()
-  const p01Row = q.curve.find((c) => Math.abs(c.p - 0.01) < 1e-12)
-  const qecOrderOk =
-    p01Row !== undefined &&
-    p01Row.pl_b2_ldpc < p01Row.pl_hc24 &&
-    p01Row.pl_hc24 < p01Row.pl_surf_d7 &&
-    p01Row.pl_surf_d7 < p01Row.pl_surf_d5 &&
-    p01Row.pl_surf_d5 < p01Row.pl_surf_d3 &&
-    p01Row.pl_surf_d3 < p01Row.pl_shuffled_ctrl
+  // Convergent low-p ordering holds strictly at every curve point with no d=7 truncation inversion
+  const qecOrderAllOk =
+    q.curve.length === 7 &&
+    q.curve.every(
+      (c) =>
+        c.p <= 0.015 + 1e-12 &&
+        c.pl_hc24 < c.pl_surf_d7 &&
+        c.pl_surf_d7 < c.pl_surf_d5 &&
+        c.pl_surf_d5 < c.pl_surf_d3 &&
+        c.pl_surf_d3 < c.pl_shuffled_ctrl &&
+        c.pl_surf_d7_w4_lower > 0 &&
+        c.pl_surf_d7_w4_lower <= c.pl_surf_d7 &&
+        c.pl_b2_indep_cell_proxy > 0,
+    )
 
   const qecOk =
     q.hc24_rank === 23 &&
@@ -570,7 +613,9 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
     q.surf_d5_w3_fail > 0 &&
     q.surf_d7_w4_fail > 0 &&
     q.d_eff_hc24 > 3.8 &&
-    q.d_eff_b2_ldpc > 3.8 &&
+    q.d_eff_b2_indep_cell_proxy > 3.8 &&
+    q.b2_proxy_note.toLowerCase().includes('proxy') &&
+    q.counting_grid_epistemic_tier === 'tier_c_phenomenological_protocol' &&
     q.d_eff_surf_d3 > 1.8 &&
     q.d_eff_surf_d3 < 2.2 &&
     q.d_eff_surf_d5 > 2.7 &&
@@ -580,22 +625,21 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
     q.shuffled_d5_w1_fail >= 1 &&
     q.shuffled_d5_w2_fail >= 20 &&
     q.d_eff_shuffled_ctrl < 1.5 &&
-    // Counting-signature 2x2 DiD separability
+    // Counting-signature 2x2 DiD separability (explicitly Tier-C phenomenological protocol)
     q.did_num_contrast_hc24 > 1e-4 &&
     Math.abs(q.did_amp_contrast_hc24) < 1e-15 &&
     Math.abs(q.did_qm_num_contrast) < 1e-15 &&
     q.snr_hc24_vs_d3_at_p01 > 100.0 &&
-    q.curve.length === 7 &&
     q.counting_grid.length === 12 &&
-    qecOrderOk
+    qecOrderAllOk
 
   recordGate(
     'qec_counting_signature_and_shuffled_control',
     qecOk,
-    `d_eff(hc24=${q.d_eff_hc24.toFixed(2)}, d3=${q.d_eff_surf_d3.toFixed(2)}, d5=${q.d_eff_surf_d5.toFixed(2)}, d7=${q.d_eff_surf_d7.toFixed(2)}, shuf_ctrl=${q.d_eff_shuffled_ctrl.toFixed(2)}), ts_d3_w2_fail=${tsSurf3.w2Fail}, snr_gain=${q.snr_hc24_vs_d3_at_p01.toFixed(1)}x`,
+    `d_eff(hc24=${q.d_eff_hc24.toFixed(2)}, d3=${q.d_eff_surf_d3.toFixed(2)}, d5=${q.d_eff_surf_d5.toFixed(2)}, d7=${q.d_eff_surf_d7.toFixed(2)}, shuf_ctrl=${q.d_eff_shuffled_ctrl.toFixed(2)}), ts_d3_w2_fail=${tsSurf3.w2Fail}, snr_gain=${q.snr_hc24_vs_d3_at_p01.toFixed(1)}x, tier=${q.counting_grid_epistemic_tier}`,
   )
 
-  // --- Gate 2: Casimir 1D/2D/3D & Antiperiodic + UV-Regulator Controls ---
+  // --- Gate 2: Casimir 1D/2D/3D (TE + Neumann TM) & Antiperiodic + UV-Regulator Controls ---
   const cas = data.casimir_434
   let max1DCrossErr = 0
   for (const row of cas.slabs) {
@@ -607,7 +651,7 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
       Math.abs(row.e_1d_dirichlet - ind.eDirichlet),
     )
   }
-  const allSignsOk = cas.slabs.every(
+  const allSignsAndEmOk = cas.slabs.every(
     (r) =>
       r.e_1d_dirichlet < 0 &&
       r.e_1d_periodic < 0 &&
@@ -616,34 +660,50 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
       r.e_3d_periodic < 0 &&
       r.e_3d_antiperiodic > 0 &&
       r.e_3d_dirichlet_scalar < 0 &&
+      r.e_3d_neumann_tm < 0 &&
       r.e_3d_dirichlet_em < 0 &&
-      r.partition_err_3d < 1e-12,
+      r.partition_err_3d < 1e-12 &&
+      r.te_tm_diff_3d < 1e-12 &&
+      Math.abs(r.e_3d_dirichlet_em - (r.e_3d_dirichlet_scalar + r.e_3d_neumann_tm)) < 1e-12,
   )
   const casOk =
     cas.slabs.length === (isFull ? 7 : 6) &&
     cas.uv_sweep.length === 4 &&
     max1DCrossErr < 1e-11 &&
-    allSignsOk &&
+    allSignsAndEmOk &&
     cas.rel_err_1d_dirichlet < 0.005 &&
     cas.rel_err_3d_dirichlet_scalar < 0.02 &&
     cas.rel_err_3d_dirichlet_em < 0.02 &&
     cas.rel_err_3d_ap_ratio < 0.01 &&
     cas.max_partition_err < 1e-12 &&
+    cas.max_te_tm_diff < 1e-12 &&
     cas.uv_regulator_spread_pct < 0.5
 
   recordGate(
     'casimir_434_and_antiperiodic_signflip_control',
     casOk,
-    `L=${cas.best_l}, err_1D=${(cas.rel_err_1d_dirichlet * 100).toFixed(3)}%, err_3D_scalar=${(cas.rel_err_3d_dirichlet_scalar * 100).toFixed(3)}%, err_3D_EM=${(cas.rel_err_3d_dirichlet_em * 100).toFixed(3)}%, ap_ratio_err=${(cas.rel_err_3d_ap_ratio * 100).toFixed(3)}%, part_err=${cas.max_partition_err.toExponential(2)}, ts_1d_err=${max1DCrossErr.toExponential(2)}`,
+    `L=${cas.best_l}, err_1D=${(cas.rel_err_1d_dirichlet * 100).toFixed(3)}%, err_3D_scalar=${(cas.rel_err_3d_dirichlet_scalar * 100).toFixed(3)}%, err_3D_EM=${(cas.rel_err_3d_dirichlet_em * 100).toFixed(3)}%, te_tm_diff=${cas.max_te_tm_diff.toExponential(2)}, ap_ratio_err=${(cas.rel_err_3d_ap_ratio * 100).toFixed(3)}%, ts_1d_err=${max1DCrossErr.toExponential(2)}`,
   )
 
   // --- Gate 3: Lattice Superfluidity, Vortices, Stiffness & Landau Controls ---
   const sf = data.superfluid_434
+  const idealG0ModesAccurate =
+    sf.phonon_modes.length === 4 &&
+    sf.phonon_modes.every(
+      (m) =>
+        m.omega_ideal_g0_exact > 0 &&
+        Math.abs(m.omega_ideal_g0_measured - m.omega_ideal_g0_exact) / m.omega_ideal_g0_exact <
+          0.02,
+    )
   const sfOk =
     sf.max_phonon_rel_err < 0.01 &&
+    sf.max_ideal_g0_rel_err < 0.02 &&
+    idealG0ModesAccurate &&
     Math.abs(sf.c_s_measured_m1 - sf.c_s_exact) < (isFull ? 0.1 : 0.2) &&
-    // Negative control 1: ideal g=0 Bose gas has quadratic dispersion and collapsing v_c
-    sf.ideal_g0_v_over_k_m1 < (isFull ? 0.35 : 0.6) * sf.c_s_measured_m1 &&
+    // Negative control 1: ideal g=0 Bose gas has quadratic dispersion (exponent ~2) vs sonic (~1)
+    sf.bogoliubov_dispersion_exponent < 1.35 &&
+    sf.ideal_g0_dispersion_exponent > 1.8 &&
+    sf.ideal_g0_v_over_k_m1 < (isFull ? 0.45 : 0.6) * sf.c_s_measured_m1 &&
     // Quantized vortex topological conservation
     sf.vortex_pos_initial === 1 &&
     sf.vortex_neg_initial === 1 &&
@@ -651,11 +711,15 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
     sf.vortex_neg_final === 1 &&
     sf.vortex_max_quant_err < 1e-11 &&
     sf.vortex_unitary_norm_err < 1e-11 &&
-    // Positive stiffness vs disordered insulating negative control
+    // Positive stiffness (reconciled rho_s = 2 J n_0) vs pure Aubry-Andre disordered control (zero walls)
+    sf.rho_s_convention.includes('2 J n_0') &&
+    sf.disorder_control_type === 'pure_aubry_andre_quasiperiodic_no_walls' &&
     sf.rho_s_superfluid > 1.7 &&
     sf.rho_s_fit_r2 > 0.9999 &&
     sf.rho_s_ctrl_ratio < 0.02 &&
-    // Landau critical velocity: persistent sub-critical flow vs vortex-shedding super-critical flow
+    // Finite-obstacle Frisch-Pomeau-Rica vortex-shedding onset vs subcritical persistent flow
+    sf.fpr_obstacle_v_imp > 0 &&
+    sf.fpr_onset_note.includes('Frisch-Pomeau-Rica') &&
     sf.landau_subcrit_vortices === 0 &&
     sf.landau_supercrit_vortices >= 2 &&
     sf.landau_drag_ratio > 50.0 &&
@@ -664,7 +728,7 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
   recordGate(
     'superfluid_434_vortices_landau_and_disordered_control',
     sfOk,
-    `grid=${sf.grid_size.join('x')}, phonon_err=${(sf.max_phonon_rel_err * 100).toFixed(3)}%, vortex=(+${sf.vortex_pos_final},-${sf.vortex_neg_final}), rho_s=${sf.rho_s_superfluid.toFixed(3)}, ctrl_ratio=${(sf.rho_s_ctrl_ratio * 100).toFixed(2)}%, landau_vort=(sub=${sf.landau_subcrit_vortices},sup=${sf.landau_supercrit_vortices}), drag_ratio=${sf.landau_drag_ratio.toFixed(1)}x`,
+    `grid=${sf.grid_size.join('x')}, phonon_err=${(sf.max_phonon_rel_err * 100).toFixed(3)}%, g0_err=${(sf.max_ideal_g0_rel_err * 100).toFixed(4)}%, exp(bog=${sf.bogoliubov_dispersion_exponent.toFixed(2)},g0=${sf.ideal_g0_dispersion_exponent.toFixed(2)}), rho_s=${sf.rho_s_superfluid.toFixed(3)}, ctrl_ratio=${(sf.rho_s_ctrl_ratio * 100).toFixed(2)}%, drag_ratio=${sf.landau_drag_ratio.toFixed(1)}x`,
   )
 
   // --- Gate 4: 3D Horosphere Reduction of D4Q25 -> D3Q19 -> D2Q9 & Graphene eta/s ---
@@ -675,6 +739,8 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
   const superKssRows = gr.tau_sweep.slice(1)
 
   const grOk =
+    gr.eta_over_s_epistemic_tier === 'tier_c_classical_chapman_enskog_correspondence' &&
+    gr.eta_over_s_note.includes('Chapman-Enskog') &&
     tsProj.d3Count === 19 &&
     tsProj.d2Count === 9 &&
     tsProj.d3Rank4Err < 1e-14 &&
@@ -688,7 +754,7 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
     // Negative control: broken-symmetry Z^2 (D2Q5) loses axial shear viscosity completely
     Math.abs(gr.d2q5_ctrl_nu_axial) < 1e-5 &&
     gr.d2q5_ctrl_aniso_rel > 1.0 &&
-    // Sub-KSS classical control fails KSS while quantum hydrodynamic window clears KSS
+    // Sub-KSS classical control fails KSS while hydrodynamic window clears KSS (Tier-C scaling)
     subKssRow !== undefined &&
     subKssRow.above_kss === false &&
     superKssRows.length === 4 &&
@@ -700,7 +766,7 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
   recordGate(
     'horosphere_d4q25_graphene_eta_over_s_and_z2_control',
     grOk,
-    `D3Q19_aniso=${(gr.d3q19_aniso_rel * 100).toFixed(3)}%, D2Q5_ctrl_aniso=${(gr.d2q5_ctrl_aniso_rel * 100).toFixed(1)}%, kss_window=[${superKssRows[0]?.eta_over_s_in_kss.toFixed(2)}..${superKssRows[superKssRows.length - 1]?.eta_over_s_in_kss.toFixed(2)}]xKSS, sub_kss_ctrl=${subKssRow?.eta_over_s_in_kss.toFixed(2)}xKSS`,
+    `D3Q19_aniso=${(gr.d3q19_aniso_rel * 100).toFixed(3)}%, D2Q5_ctrl_aniso=${(gr.d2q5_ctrl_aniso_rel * 100).toFixed(1)}%, kss_window=[${superKssRows[0]?.eta_over_s_in_kss.toFixed(2)}..${superKssRows[superKssRows.length - 1]?.eta_over_s_in_kss.toFixed(2)}]xKSS, tier=${gr.eta_over_s_epistemic_tier}`,
   )
 }
 

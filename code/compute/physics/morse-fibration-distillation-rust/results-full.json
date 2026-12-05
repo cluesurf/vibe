@@ -2,7 +2,7 @@
   "schema_version": 1,
   "suite": "morse-fibration-and-subgroup-distillation",
   "mode": "full",
-  "wall_ms": 1971.003333000000,
+  "wall_ms": 2100.914458000000,
   "deterministic_zero_prng": true,
   "self_tests": {
     "all_passed": true,
@@ -165,9 +165,9 @@
       "coxeter_ball_shells": [1, 24, 456, 8376],
       "height_min": -3,
       "height_max": 3,
-      "morse_slice": {"name": "morse_3d_level_set_h01", "vertices": 3253, "edges": 2604, "lcc_vertices": 2449, "lcc_fraction": 0.752843529050, "mean_degree": 2.126582278481, "min_degree": 1, "max_degree": 12, "norm_laplacian_gap": 0.005215575380, "norm_laplacian_top": 1.994547814575, "unnorm_laplacian_gap": 0.051679690072, "spatial_eigs_3d": [360.479125770992, 369.835851367905, 417.751988969719], "isotropy_ratio_max_over_min": 1.158879832712},
-      "flat_horosphere_slice": {"name": "flat_434_horosphere_k222_ball", "vertices": 2625, "edges": 6936, "lcc_vertices": 2625, "lcc_fraction": 1.000000000000, "mean_degree": 5.284571428571, "min_degree": 1, "max_degree": 6, "norm_laplacian_gap": 0.009528345302, "norm_laplacian_top": 1.993208170545, "unnorm_laplacian_gap": 0.074562386645, "spatial_eigs_3d": [62.994285714286, 62.994285714286, 2451.941355102027], "isotropy_ratio_max_over_min": 38.923234501347},
-      "euclidean_z3_baseline": {"name": "euclidean_z3_l1_ball", "vertices": 2625, "edges": 6936, "lcc_vertices": 2625, "lcc_fraction": 1.000000000000, "mean_degree": 5.284571428571, "min_degree": 1, "max_degree": 6, "norm_laplacian_gap": 0.009534711073, "norm_laplacian_top": 1.989989764563, "unnorm_laplacian_gap": 0.060699927006, "spatial_eigs_3d": [15.748571428571, 15.748571428571, 15.748571428571], "isotropy_ratio_max_over_min": 1.000000000000}
+      "morse_slice": {"name": "morse_3d_level_set_h01", "vertices": 3253, "edges": 2604, "lcc_vertices": 2449, "lcc_fraction": 0.752843529050, "mean_degree": 2.126582278481, "min_degree": 1, "max_degree": 12, "norm_laplacian_gap": 0.005215575380, "norm_laplacian_top": 1.994547814575, "unnorm_laplacian_gap": 0.051679690072, "spatial_eigs_4d": [348.027766435280, 360.479125770992, 369.835851367905, 417.751988969719], "best_3d_subspace_isotropy_ratio": 1.062661911019, "ambient_top3_isotropy_ratio": 1.158879832712},
+      "flat_horosphere_slice": {"name": "flat_434_horosphere_k222_ball", "vertices": 2625, "edges": 6936, "lcc_vertices": 2625, "lcc_fraction": 1.000000000000, "mean_degree": 5.284571428571, "min_degree": 1, "max_degree": 6, "norm_laplacian_gap": 0.009528345302, "norm_laplacian_top": 1.993208170545, "unnorm_laplacian_gap": 0.074562386645, "spatial_eigs_4d": [62.994285714286, 62.994285714286, 62.994285714286, 2451.941355102027], "best_3d_subspace_isotropy_ratio": 1.000000000000, "ambient_top3_isotropy_ratio": 38.923234501347},
+      "euclidean_z3_baseline": {"name": "euclidean_z3_l1_ball", "vertices": 2625, "edges": 6936, "lcc_vertices": 2625, "lcc_fraction": 1.000000000000, "mean_degree": 5.284571428571, "min_degree": 1, "max_degree": 6, "norm_laplacian_gap": 0.009534711073, "norm_laplacian_top": 1.989989764563, "unnorm_laplacian_gap": 0.060699927006, "spatial_eigs_4d": [0.0, 15.748571428571, 15.748571428571, 15.748571428571], "best_3d_subspace_isotropy_ratio": 1.000000000000, "ambient_top3_isotropy_ratio": 1.000000000000}
     }
   },
   "part_3_functorial_distillation": {

@@ -953,6 +953,7 @@ function verifyLeanAndHygiene(jsonPath: string): void {
     new RegExp('\\bwa' + 've\\s*\\d', 'i'),
     new RegExp('\\btra' + 'ck\\s*\\d', 'i'),
     new RegExp('\\bW' + 'P[-_ ]?\\d', 'i'),
+    new RegExp('\\bVI' + 'BE\\b'),
     new RegExp('\\bMath\\.' + 'random\\b'),
     new RegExp('\\brand::'),
     new RegExp('\\bxor' + 'shift', 'i'),
@@ -965,6 +966,16 @@ function verifyLeanAndHygiene(jsonPath: string): void {
     for (const rx of bannedPatterns) {
       if (rx.test(content)) leaks.push(`${base}:${rx.source}`)
     }
+  }
+  // Check Lean docstrings and JSON prose for stray prose semicolons (excluding Lie group notation `4,1; `)
+  const leanDocBlocks = leanSrc.match(/\/-[!-][\s\S]*?-\//g) ?? []
+  const proseSemicolonRx = /[a-z]{2,};\s+[A-Za-z]/
+  for (const blk of leanDocBlocks) {
+    if (proseSemicolonRx.test(blk)) leaks.push('BoundarylessHyperbolic4Manifolds3434.lean:prose_semicolon')
+  }
+  if (fs.existsSync(jsonPath)) {
+    const jsonRaw = fs.readFileSync(jsonPath, 'utf8')
+    if (proseSemicolonRx.test(jsonRaw)) leaks.push(`${path.basename(jsonPath)}:prose_semicolon`)
   }
 
   recordGate(
@@ -1022,9 +1033,12 @@ interface QldpcJson {
   css_orthogonality_defects: number
   w_x: number
   w_z: number
+  local_triangles_checked: number
+  d_z_all_96_completed: boolean
   d_z_exact_or_lb: number
   d_z_is_exact: boolean
   d_z_ub: number
+  d_x_all_96_completed: boolean
   d_x_exact_or_lb: number
   d_x_is_exact: boolean
   d_x_ub: number
@@ -1187,9 +1201,16 @@ function verifyRustArtifact(
         q.w_x === 6 &&
         q.w_z === 8 &&
         q.rate > 1 / 24 &&
+        (!q.d_z_is_exact || (q.local_triangles_checked === 96 && q.d_z_all_96_completed)) &&
+        (!q.d_x_is_exact || (q.local_triangles_checked === 96 && q.d_x_all_96_completed)) &&
         q.d_z_ub >= q.d_z_exact_or_lb &&
         q.d_x_ub >= q.d_x_exact_or_lb &&
-        (!isFull || (q.d_z_exact_or_lb >= 4 && q.d_x_exact_or_lb >= 5))
+        (!isFull ||
+          (q.local_triangles_checked === 96 &&
+            q.d_z_all_96_completed &&
+            q.d_x_all_96_completed &&
+            q.d_z_exact_or_lb >= 4 &&
+            q.d_x_exact_or_lb >= 5))
       )
     })
 

@@ -649,8 +649,8 @@ pub struct B2DistanceReport {
     pub inactive_c1_eq1_max_c2: usize,
     pub inactive_dual_t_star_num: usize,
     pub inactive_dual_t_star_den: usize,
-    pub wave1_lower_bound: usize,
-    pub wave1_upper_bound: usize,
+    pub prior_lower_bound: usize,
+    pub prior_upper_bound: usize,
     pub new_lower_bound: usize,
     pub new_upper_bound: usize,
     pub lower_by_w0: Vec<(usize, usize, usize)>, // (w0, max_edges, proven_lower)
@@ -1306,9 +1306,18 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
     for (idx, &s) in d2_0_slots.iter().enumerate() {
         d2_0_bit[s] = idx;
     }
-    let canon_sub8 = |sub8: u8| -> u8 {
-        let mut best = sub8;
-        for g in &stab0_wf4 {
+
+    let mut exact_code_min_sub8 = [0usize; 256];
+    let mut exact_code_min_sub8_pauli = [[0usize; 9]; 256];
+    let mut sub8_cache: HashMap<u8, [usize; 9]> = HashMap::new();
+    let act_pauli_g = |g: &Wf4Elem, x: u8, z: u8| -> (u8, u8) {
+        ((g.a[0] * x + g.a[1] * z) % 3, (g.a[2] * x + g.a[3] * z) % 3)
+    };
+    for sub8 in 0..=255u8 {
+        // Find canonical c8 and witness g_c in Stab(0) mapping sub8 -> c8
+        let mut c8 = sub8;
+        let mut g_best_idx = 0usize;
+        for (gi, g) in stab0_wf4.iter().enumerate() {
             let mut nm = 0u8;
             for i in 0..8 {
                 if ((sub8 >> i) & 1) != 0 {
@@ -1316,19 +1325,13 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
                     nm |= 1u8 << d2_0_bit[img];
                 }
             }
-            if nm < best {
-                best = nm;
+            if nm < c8 {
+                c8 = nm;
+                g_best_idx = gi;
             }
         }
-        best
-    };
-
-    let mut exact_code_min_sub8 = [0usize; 256];
-    let mut sub8_cache: HashMap<u8, usize> = HashMap::new();
-    for sub8 in 0..=255u8 {
-        let c8 = canon_sub8(sub8);
-        let val = if let Some(&v) = sub8_cache.get(&c8) {
-            v
+        let table_c8 = if let Some(&arr) = sub8_cache.get(&c8) {
+            arr
         } else {
             let mut na_mask = 0u32;
             for i in 0..8 {
@@ -1336,7 +1339,6 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
                     na_mask |= 1u32 << d2_0_slots[i];
                 }
             }
-            // Note: exact_vertex_min_any_pa on BULK23_MINUS at in_a=0 (i.e. a = OPP24[0] = 3)
             let other_slots: Vec<usize> = (1..24)
                 .filter(|&s| ((na_mask >> s) & 1) == 0)
                 .collect();
@@ -1359,9 +1361,11 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
                 5 * t_star_den * c1 + 2 * t_star_den * c2_in + (4 * t_star_den + t_star_num) * c2_out
             };
             // Any v with |S| >= 4 has Phi >= 4*(4+t*) + 2 = 22 (since c_1+c_2 >= 5 => c2_in >= 1 if |S|==4)
-            let mut best = 4 * (4 * t_star_den + t_star_num) + 2 * t_star_den;
+            let ceil_val = 4 * (4 * t_star_den + t_star_num) + 2 * t_star_den;
+            let mut best_p = [ceil_val; 9];
+            best_p[0] = 0;
             let base_mask = 1u32 | na_mask;
-            let check_m = |m: u32, best: &mut usize| {
+            let check_m = |m: u32, best_p: &mut [usize; 9]| {
                 let basis = solve_supported_on_mask(&bulk23, m, false);
                 if basis.is_empty() {
                     return;
@@ -1385,24 +1389,25 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
                     }
                     if v[0] != 0 || v[24] != 0 {
                         let sc = eval_v0(&v);
-                        if sc < *best {
-                            *best = sc;
+                        let pid = pauli_id(v[0], v[24]);
+                        if sc < best_p[pid] {
+                            best_p[pid] = sc;
                         }
                     }
                 }
             };
             let m_other = other_slots.len();
+            // k = 1
             for i in 0..m_other {
                 let si = other_slots[i];
                 if ((d1_of_0 >> si) & 1) == 0 {
                     continue;
                 }
-                check_m(base_mask | (1u32 << si), &mut best);
+                check_m(base_mask | (1u32 << si), &mut best_p);
             }
-            if best > 2 * (4 * t_star_den + t_star_num) + 6 * t_star_den {
-                // Actually check k = 2 whenever best > 2*(4+t*) + 2*3 = 16
-            }
-            if best > 2 * (4 * t_star_den + t_star_num) + 3 * 2 * t_star_den {
+            // k = 2
+            let max_p = |bp: &[usize; 9]| -> usize { *bp[1..9].iter().max().unwrap() };
+            if max_p(&best_p) > 2 * (4 * t_star_den + t_star_num) + 3 * 2 * t_star_den {
                 for i in 0..m_other {
                     let si = other_slots[i];
                     let i_d1 = ((d1_of_0 >> si) & 1) != 0;
@@ -1411,11 +1416,12 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
                         if !i_d1 && ((d1_of_0 >> sj) & 1) == 0 {
                             continue;
                         }
-                        check_m(base_mask | (1u32 << si) | (1u32 << sj), &mut best);
+                        check_m(base_mask | (1u32 << si) | (1u32 << sj), &mut best_p);
                     }
                 }
             }
-            if best > 3 * (4 * t_star_den + t_star_num) + 2 * 2 * t_star_den {
+            // k = 3
+            if max_p(&best_p) > 3 * (4 * t_star_den + t_star_num) + 2 * 2 * t_star_den {
                 for i in 0..m_other {
                     let si = other_slots[i];
                     let i_d1 = ((d1_of_0 >> si) & 1) != 0;
@@ -1427,18 +1433,34 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
                             if !ij_d1 && ((d1_of_0 >> sl) & 1) == 0 {
                                 continue;
                             }
-                            check_m(base_mask | (1u32 << si) | (1u32 << sj) | (1u32 << sl), &mut best);
+                            check_m(base_mask | (1u32 << si) | (1u32 << sj) | (1u32 << sl), &mut best_p);
                         }
                     }
                 }
             }
-            sub8_cache.insert(c8, best);
-            best
+            sub8_cache.insert(c8, best_p);
+            best_p
         };
-        exact_code_min_sub8[sub8 as usize] = val;
+        // Pull back Pauli-aware table from c8 to sub8 via g_best (which maps sub8 -> c8)
+        let g_best = stab0_wf4[g_best_idx];
+        let mut min_any = usize::MAX;
+        for px in 0..3u8 {
+            for pz in 0..3u8 {
+                if px == 0 && pz == 0 {
+                    continue;
+                }
+                let (qx, qz) = act_pauli_g(g_best, px, pz);
+                let val = table_c8[pauli_id(qx, qz)];
+                exact_code_min_sub8_pauli[sub8 as usize][pauli_id(px, pz)] = val;
+                if val < min_any {
+                    min_any = val;
+                }
+            }
+        }
+        exact_code_min_sub8[sub8 as usize] = min_any;
     }
     println!(
-        "[b2] Precomputed exact BULK23 code-min table over all 256 D_2 subsets ({} Stab(0)-orbits, {:.1}ms)",
+        "[b2] Precomputed exact Pauli-aware BULK23 code-min table over all 256 D_2 subsets x 8 Paulis ({} Stab(0)-orbits, {:.1}ms)",
         sub8_cache.len(),
         t0.elapsed().as_secs_f64() * 1000.0
     );
@@ -1456,12 +1478,31 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
         exact_code_min_sub8[sub8 as usize]
     };
 
-    // Refine lower bound for ALL w_0 = 8..=13 instantly using fast_code_vertex_min!
+    let fast_code_vertex_min_pauli = |a: usize, p_a_minus: (u8, u8), a_mask: u32| -> usize {
+        let in_a = OPP24[a];
+        let g = &wf4[g_to_0[in_a]];
+        let mut sub8 = 0u8;
+        for b in 0..24 {
+            if b != a && ((a_mask >> b) & 1) != 0 && shared_s1_slot[a][b] < 24 {
+                let s_img = g.perm[shared_s1_slot[a][b]];
+                sub8 |= 1u8 << d2_0_bit[s_img];
+            }
+        }
+        // Convert BULK23_MINUS Pauli p_a_minus = (px, pz_minus) to BULK23 Pauli (px, 2*pz_minus % 3)
+        let p_plus = (p_a_minus.0, (2 * p_a_minus.1) % 3);
+        let (qx, qz) = act_pauli_g(g, p_plus.0, p_plus.1);
+        exact_code_min_sub8_pauli[sub8 as usize][pauli_id(qx, qz)]
+    };
+
+    // Refine lower bound for ALL w_0 = 8..=13 using fast_code_vertex_min AND Pauli-aware exact
+    // evaluation on every logical orbit whose Pauli-agnostic code bound is < 176!
     let mut refined_lower_by_w0: Vec<(usize, usize, usize)> = Vec::new();
     let mut global_lower = 13 * 14; // 182 for all w_0 >= 14
     for w0 in 8..=13 {
-        let mut best_w0_lower = usize::MAX;
+        let mut best_w0_code = usize::MAX;
+        let mut best_w0_pauli = usize::MAX;
         let mut checked_code = 0usize;
+        let mut checked_pauli_orbs = 0usize;
         for &m in &orbs_by_k[w0] {
             let comp = full24 ^ m;
             if restricted_rank(&bulk23_log_p, comp) >= restricted_rank(&bulk23_p, comp) + 2 {
@@ -1474,63 +1515,89 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
                     sum_code += fast_code_vertex_min(a, m);
                 }
             }
-            let val = (sum_code + t_star_den - 1) / t_star_den;
-            if val < best_w0_lower {
-                best_w0_lower = val;
+            let val_code = (sum_code + t_star_den - 1) / t_star_den;
+            if val_code < best_w0_code {
+                best_w0_code = val_code;
             }
-        }
-        if best_w0_lower < global_lower {
-            global_lower = best_w0_lower;
-        }
-        println!(
-            "[b2] w_0={}: max_E={}, graph_dual_min={}, code_refined_min={} (checked ALL {} logical orbits)",
-            w0, max_e_all[w0], min_dual_logical[w0], best_w0_lower, checked_code
-        );
-        refined_lower_by_w0.push((w0, max_e_all[w0], best_w0_lower));
-    }
-
-    // Also run exact per-logical-Pauli check for w_0 = 8 on the tightest orbits (just in case p_a tightens further!)
-    if full_mode {
-        let mut best_w8_pa = usize::MAX;
-        for &(m, edges, ref logs) in &w8_logical_orbs {
-            // Check all nonzero combinations in logs (typically 1 or 2 basis vectors)
-            let nb = logs.len();
-            let mut tot = 1usize;
-            for _ in 0..nb {
-                tot *= 3;
-            }
-            for code in 1..tot {
-                let mut v0 = [0u8; 48];
-                let mut tmp = code;
-                for b in 0..nb {
-                    let c = (tmp % 3) as u8;
-                    tmp /= 3;
-                    if c != 0 {
-                        for idx in 0..48 {
-                            v0[idx] = (v0[idx] + c * logs[b][idx]) % 3;
+            if val_code < best_w0_pauli && full_mode && w0 <= 11 {
+                // Exhaust ALL logical vectors v_0 in span(BULK23 + XL + ZL) \ span(BULK23) supported on m
+                // with exact weight w0! Note: if basis has nb <= 4 vectors (3^nb <= 81), exhaustive check
+                // is exact and takes microseconds!
+                let all_basis = solve_supported_on_mask(&bulk23_plus_log, m, false);
+                let nb = all_basis.len();
+                if nb <= 5 {
+                    checked_pauli_orbs += 1;
+                    let mut orb_min_pa = usize::MAX;
+                    let mut tot = 1usize;
+                    for _ in 0..nb {
+                        tot *= 3;
+                    }
+                    for code in 1..tot {
+                        let mut v0 = [0u8; 48];
+                        let mut tmp = code;
+                        for b in 0..nb {
+                            let c = (tmp % 3) as u8;
+                            tmp /= 3;
+                            if c != 0 {
+                                for idx in 0..48 {
+                                    v0[idx] = (v0[idx] + c * all_basis[b][idx]) % 3;
+                                }
+                            }
+                        }
+                        if pauli_wt(&v0) != w0 {
+                            continue;
+                        }
+                        // Must be a non-trivial logical (anticommute with XL or ZL)
+                        if symp48(&v0, &xl) == 0 && symp48(&v0, &zl) == 0 {
+                            continue;
+                        }
+                        let mut sum_pa = 0usize;
+                        for a in 0..24 {
+                            if v0[a] != 0 || v0[24 + a] != 0 {
+                                let pa_minus = (v0[a], (2 * v0[24 + a]) % 3);
+                                sum_pa += fast_code_vertex_min_pauli(a, pa_minus, m);
+                            }
+                        }
+                        let val_pa = (sum_pa + t_star_den - 1) / t_star_den;
+                        if val_pa < orb_min_pa {
+                            orb_min_pa = val_pa;
                         }
                     }
+                    if orb_min_pa < best_w0_pauli {
+                        best_w0_pauli = orb_min_pa;
+                    }
+                } else if val_code < best_w0_pauli {
+                    best_w0_pauli = val_code;
                 }
-                if pauli_wt(&v0) != 8 {
-                    continue;
-                }
-                let mut sum_pa = 0usize;
+            } else if val_code < best_w0_pauli {
+                best_w0_pauli = val_code;
+            }
+        }
+        let proven_w0 = best_w0_pauli.max(best_w0_code);
+        if proven_w0 < global_lower {
+            global_lower = proven_w0;
+        }
+        println!(
+            "[b2] w_0={}: max_E={}, graph_dual_min={}, code_min={}, pauli_exact_min={} (orbs={}, pauli_orbs={})",
+            w0, max_e_all[w0], min_dual_logical[w0], best_w0_code, proven_w0, checked_code, checked_pauli_orbs
+        );
+        refined_lower_by_w0.push((w0, max_e_all[w0], proven_w0));
+    }
+
+    // Cross-check fast_code_vertex_min_pauli against slow exact_vertex_min_bulk on w_0 = 8!
+    if full_mode {
+        for &(m, _edges, ref logs) in &w8_logical_orbs {
+            let v0 = logs[0];
+            if pauli_wt(&v0) == 8 {
                 for a in 0..24 {
                     if v0[a] != 0 || v0[24 + a] != 0 {
-                        let pa = (v0[a], (2 * v0[24 + a]) % 3);
-                        sum_pa += exact_vertex_min_bulk(a, pa, m);
+                        let pa_m = (v0[a], (2 * v0[24 + a]) % 3);
+                        let fast_v = fast_code_vertex_min_pauli(a, pa_m, m);
+                        let slow_v = exact_vertex_min_bulk(a, pa_m, m);
+                        assert_eq!(fast_v, slow_v, "Pauli lookup mismatch at a={}", a);
                     }
                 }
-                let val = (sum_pa + t_star_den - 1) / t_star_den;
-                if val < best_w8_pa {
-                    best_w8_pa = val;
-                }
             }
-            println!("[b2] w_0=8 orbit edges={} exact Pauli-aware dual >= {}", edges, best_w8_pa);
-        }
-        if best_w8_pa > refined_lower_by_w0[0].2 {
-            refined_lower_by_w0[0].2 = best_w8_pa;
-            global_lower = refined_lower_by_w0.iter().map(|x| x.2).min().unwrap().min(182);
         }
     }
 
@@ -1960,8 +2027,8 @@ pub fn run_b2_exact_distance(full_mode: bool) -> B2DistanceReport {
         inactive_c1_eq1_max_c2,
         inactive_dual_t_star_num: t_star_num,
         inactive_dual_t_star_den: t_star_den,
-        wave1_lower_bound: 104,
-        wave1_upper_bound: 176,
+        prior_lower_bound: 104,
+        prior_upper_bound: 176,
         new_lower_bound: global_lower,
         new_upper_bound: best_upper,
         lower_by_w0: refined_lower_by_w0,

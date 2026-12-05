@@ -38,31 +38,38 @@ suite (`test/verify/counting-signature-casimir-superfluid.ts`).
    Exact finite-cutoff mode-partition identity `∑_{m < 2 L} f(m) = E_P(L) + E_AP(L)` and
    even-symmetry Dirichlet half-sum decomposition for arbitrary slab thickness `L` and dispersion
    `f`, unconditional negativity of the exponentially UV-regulated 1D Casimir vacuum remainder
-   `E_1D(L, ε) < 0` for all `L > 0, ε > 0`, exact 3D `{4,3,4}` Dirichlet scalar (`-π² / (1440 L³)`)
-   and 2-polarization electromagnetic (`-π² / (720 L³)`) Casimir energies with `HasDerivAt`
-   attractive forces `-π² / (480 L⁴)` and `-π² / (240 L⁴)`, and exact antiperiodic repulsive
-   `+7/8` sign-flip identity `E_AP^(3D)(L) = E_P^(3D)(2 L) - E_P^(3D)(L) = -(7/8) E_P^(3D)(L) > 0`.
+   `E_1D(L, ε) < 0` for all `L > 0, ε > 0`, and exact continuum IR 3D Casimir `HasDerivAt`
+   identities for Dirichlet scalar (`-π² / (1440 L³)`), 2-polarization electromagnetic
+   (`-π² / (720 L³)`), attractive forces `-π² / (480 L⁴)` and `-π² / (240 L⁴)`, and antiperiodic
+   repulsive `+7/8` sign-flip `E_AP^(3D)(L) = E_P^(3D)(2 L) - E_P^(3D)(L) = -(7/8) E_P^(3D)(L) > 0`
+   (the discrete `{4,3,4}` lattice mode-sum convergence to these continuum IR coefficients, including
+   separate TE Dirichlet and TM Neumann mode sums, is verified numerically in Rust).
 
 3. **`Vibe.CountingSignatureCasimirSuperfluid3434.thm_cscs_superfluid_goldstone_stiffness_bound`**:
    Exact Bogoliubov-Goldstone phonon dispersion `ω_B(q) = √(J q² (J q² + 2 g n₀))` with gapless
    zero mode `ω_B(0) = 0`, sonic speed `c_s = √(2 J g n₀) > 0`, strict Landau critical velocity
    lower bound `c_s < ω_B(q) / |q|` with `O(q³)` stiffening `ω_B(q) ≤ c_s |q| + J q²` for all
    `q ≠ 0`, exact ideal-gas negative control (`g = 0 → inf_{q ≠ 0} ω_B(q)/|q| = 0`), exact
-   `HasDerivAt` phase-twist superfluid stiffness `ρ_s = L E''(0) = J > 0` with quartic bracket
-   `(1/2)(J/L) φ² - (J/(24 L³)) φ⁴ ≤ E(φ) ≤ (1/2)(J/L) φ²`, discrete `{4,3,4}` kinetic band
-   bounds `0 ≤ ε_lat(k) ≤ 12 J`, and exact integer topological stability of quantized `2π n`
-   vortex circulation under continuous deformations smaller than `2π`.
+   `HasDerivAt` 3D `{4,3,4}` phase-twist energy `E_3D(φ) = 2 J n₀ L³ (1 - cos(φ / L))` giving
+   superfluid stiffness `ρ_s = E_3D''(0) / L = 2 J n₀ > 0` (matching the Rust 3D GP convention
+   `ΔE_3D(φ) = (1 / 2) ρ_s L φ²`) with quartic bracket
+   `(1/2)(2 J n₀) L φ² - (J n₀ / (12 L)) φ⁴ ≤ E_3D(φ) ≤ (1/2)(2 J n₀) L φ²`, discrete `{4,3,4}`
+   kinetic band bounds `0 ≤ ε_lat(k) ≤ 12 J`, and exact integer topological stability of quantized
+   `2π n` vortex circulation under continuous deformations smaller than `2π`.
 
 4. **`Vibe.CountingSignatureCasimirSuperfluid3434.thm_cscs_horosphere_graphene_viscosity_reduction`**:
-   Exact 4D `D4Q25` → 3D `{4,3,4}` horosphere `D3Q19` (`w = 1/3, 1/18, 1/36`) → 2D graphene sheet
-   `D2Q9` (`w = 4/9, 1/9, 1/36`) dimensional reduction directly from `Vibe.Base.D4.root24`,
-   certifying exact `O(3)` and `O(2)` rank-2 and rank-4 tensor isotropy and exact quartic
-   contraction `∑ w_q (c_q · k)⁴ = (1/3) |k|⁴` (eliminating `O(k⁴ a²)` anisotropy so viscosity
-   discretization error enters at `O(k⁶ a⁴)`), explicit broken-symmetry `ℤ²` (`D2Q5`) rank-4
-   failure witness (`∑ w_q c_{q,0}² c_{q,1}² = 0 ≠ 1/9`), exact Chapman-Enskog graphene Dirac-fluid
-   KSS threshold `η/s ≥ 1 / (4π) ↔ τ ≥ 1/2 + √3 / (4π)`, and exact Poiseuille normalized curvature
-   relation `κ(R) = 3 (1 - 1 / R)` separating ideal (`R = 3/2, κ = 1`), super-ideal (`R > 3/2`),
-   and slip-dominated (`R < 3/2`) regimes.
+   Exact 4D `D4Q25` → 3D `{4,3,4}` horosphere `D3Q19` → 2D graphene sheet `D2Q9` dimensional
+   reduction directly from `Vibe.Base.D4.root24`, including explicit finite fiber-sum proofs
+   certifying that summing `D4Q25` weights over the `c₃` fiber collapses onto the exact `19`
+   `D3Q19` velocities with weights `(1/3, 6 × 1/18, 12 × 1/36)` (and `0` on all `8` corners) and
+   summing over `(c₂, c₃)` collapses onto the exact `9` `D2Q9` velocities with weights
+   `(4/9, 4 × 1/9, 4 × 1/36)`, exact `O(3)` and `O(2)` rank-2 and rank-4 tensor isotropy and
+   quartic contraction `∑ w_q (c_q · k)⁴ = (1/3) |k|⁴` (cancelling `O(k⁴ a²)` anisotropy),
+   explicit broken-symmetry `ℤ²` (`D2Q5`) rank-4 failure witness (`∑ w_q c_{q,0}² c_{q,1}² = 0 ≠ 1/9`),
+   algebraic comparison of the Tier-C classical Chapman-Enskog scaling correspondence
+   `ν_lat / c_s = (√3 / 3)(τ - 1/2)` against the holographic KSS reference value `1 / (4π)`
+   (identifying `τ_KSS = 1/2 + √3 / (4π)` without claiming a quantum KSS derivation), and exact
+   Poiseuille normalized curvature relation `κ(R) = 3 (1 - 1 / R)`.
 -/
 
 set_option autoImplicit false
@@ -125,7 +132,7 @@ private theorem cscs_sinh_cubic_bound (u : ℝ) (hu : 0 ≤ u) :
     refine cscs_nonneg_of_hasDerivAt_nonneg
       (fun t => Real.exp t + Real.exp (-t) - 2 - t ^ 2)
       (fun t => Real.exp t - Real.exp (-t) - 2 * t)
-      (by simp) ?_ h1
+      (by norm_num) ?_ h1
     intro t
     have hA := ((Real.hasDerivAt_exp t).add (cscs_exp_neg_deriv t)).sub (hasDerivAt_const t (2 : ℝ))
     have hB : HasDerivAt (fun s : ℝ => s ^ 2) ((2 : ℕ) * t ^ (2 - 1)) t := hasDerivAt_pow 2 t
@@ -460,17 +467,20 @@ private theorem cscs_inv_cube_deriv (L : ℝ) (hL : L ≠ 0) :
     _ = -(3 : ℝ) / L ^ 4 := mul_div_mul_right (-(3 : ℝ)) (L ^ 4) hL2
     _ = -(3 / L ^ 4) := by ring
 
-/-- Headline Theorem 2 (Native `{4,3,4}` Casimir Mode-Partition, UV-Regulated Negativity & `1/L³` Scaling):
-    1. Exact finite-cutoff mode partition `∑_{m < 2 L} f(m) = E_P(L) + E_AP(L)` for every `L : ℕ`
-       and arbitrary dispersion `f : ℕ → ℝ`, together with the exact even-symmetry Dirichlet
-       decomposition `∑_{m < 2(k+1)} f(m) = f(0) + f(k+1) + 2 ∑_{n < k} f(n+1)`.
+/-- Headline Theorem 2 (Casimir Mode-Partition, UV-Regulated 1D Negativity & Continuum IR `1/L³` Scaling):
+    1. Exact discrete finite-cutoff mode partition `∑_{m < 2 L} f(m) = E_P(L) + E_AP(L)` for every
+       `L : ℕ` and arbitrary dispersion `f : ℕ → ℝ`, together with the exact even-symmetry
+       Dirichlet decomposition `∑_{m < 2(k+1)} f(m) = f(0) + f(k+1) + 2 ∑_{n < k} f(n+1)`.
     2. Unconditional negativity of the smooth exponentially UV-regulated 1D Dirichlet Casimir
        remainder `E_1D(L, ε) < 0` for ALL `L > 0, ε > 0`.
-    3. Exact 3D `{4,3,4}` Dirichlet scalar (`-π² / (1440 L³) < 0`) and 2-polarization EM
-       (`-π² / (720 L³) < 0`) vacuum energies, exact `HasDerivAt` attractive forces
-       `F_D(L) = -∂E_D/∂L = -π² / (480 L⁴) < 0` and `F_EM(L) = -π² / (240 L⁴) < 0`,
-       exact Dirichlet-to-periodic factor `E_D(L) = (1 / 2) E_P(2 L)`, and exact antiperiodic
-       repulsive `+7/8` sign-flip `E_AP(L) = -(7 / 8) E_P(L) = 7 π² / (720 L³) > 0`. -/
+    3. Exact continuum IR 3D Casimir `HasDerivAt` identities for Dirichlet scalar
+       (`-π² / (1440 L³) < 0`) and 2-polarization EM (`-π² / (720 L³) < 0`) vacuum energies,
+       attractive forces `F_D(L) = -∂E_D/∂L = -π² / (480 L⁴) < 0` and
+       `F_EM(L) = -π² / (240 L⁴) < 0`, exact Dirichlet-to-periodic factor
+       `E_D(L) = (1 / 2) E_P(2 L)`, and exact antiperiodic repulsive `+7/8` sign-flip
+       `E_AP(L) = -(7 / 8) E_P(L) = 7 π² / (720 L³) > 0` (the discrete `{4,3,4}` lattice
+       mode-sum convergence to these continuum IR coefficients, including independent TE Dirichlet
+       and TM Neumann sums, is verified numerically in Rust). -/
 theorem thm_cscs_d4_casimir_attractive_scaling :
     (∀ (f : ℕ → ℝ) (L : ℕ),
       ∑ m ∈ Finset.range (2 * L), f m = cscsPeriodicSum f L + cscsAntiPeriodicSum f L) ∧
@@ -500,7 +510,7 @@ theorem thm_cscs_d4_casimir_attractive_scaling :
     have hFn : (fun t : ℝ => (-(Real.pi ^ 2 / 1440)) * (t ^ 3)⁻¹) = cscsCasimir3DDirichletScalar := by
       funext t
       unfold cscsCasimir3DDirichletScalar
-      rw [div_eq_mul_inv, mul_inv]
+      rw [div_eq_mul_inv, div_eq_mul_inv, mul_inv]
       ring
     have hMul := hInvD.const_mul (-(Real.pi ^ 2 / 1440))
     rw [hFn] at hMul
@@ -550,19 +560,22 @@ noncomputable def cscsSoundSpeed (J g n0 : ℝ) : ℝ :=
 noncomputable def cscsLatticeKinetic3D (J : ℝ) (k : Fin 3 → ℝ) : ℝ :=
   2 * J * (3 - Real.cos (k 0) - Real.cos (k 1) - Real.cos (k 2))
 
-/-- Discrete XY phase-twist energy `E_twist(J, L, φ) = J L (1 - cos(φ / L))` on a ring of length `L`. -/
-noncomputable def cscsPhaseTwistEnergy (J L phi : ℝ) : ℝ :=
-  J * L * (1 - Real.cos (phi / L))
+/-- Total 3D `{4,3,4}` Gross-Pitaevskii phase-twist energy on an `L × L × L` torus of density `n₀`:
+    `E_3D(J, n₀, L, φ) = 2 J n₀ L³ (1 - cos(φ / L)) = ∑_{x,y,z} J n₀ |e^{i φ / L} - 1|²`.
+    Expanding at small `φ` gives `ΔE_3D(φ) = (1 / 2) ρ_s L φ² + O(φ⁴ / L)` with `ρ_s = 2 J n₀`,
+    matching the 3D Rust phase-twist convention identically. -/
+noncomputable def cscsPhaseTwistEnergy3D (J n0 L phi : ℝ) : ℝ :=
+  2 * J * n0 * L ^ 3 * (1 - Real.cos (phi / L))
 
-/-- First derivative of phase-twist energy `E'(φ) = J sin(φ / L)`. -/
-noncomputable def cscsPhaseTwistDeriv1 (J L phi : ℝ) : ℝ :=
-  J * Real.sin (phi / L)
+/-- First derivative of 3D phase-twist energy `E_3D'(φ) = 2 J n₀ L² sin(φ / L)`. -/
+noncomputable def cscsPhaseTwistDeriv1 (J n0 L phi : ℝ) : ℝ :=
+  2 * J * n0 * L ^ 2 * Real.sin (phi / L)
 
-/-- Second derivative of phase-twist energy `E''(φ) = (J / L) cos(φ / L)`. -/
-noncomputable def cscsPhaseTwistDeriv2 (J L phi : ℝ) : ℝ :=
-  (J / L) * Real.cos (phi / L)
+/-- Second derivative of 3D phase-twist energy `E_3D''(φ) = 2 J n₀ L cos(φ / L)`. -/
+noncomputable def cscsPhaseTwistDeriv2 (J n0 L phi : ℝ) : ℝ :=
+  2 * J * n0 * L * Real.cos (phi / L)
 
-/-- Headline Theorem 3 (Superfluid Goldstone Dispersion, Stiffness `ρ_s > 0`, Landau Velocity & Vortices):
+/-- Headline Theorem 3 (Superfluid Goldstone Dispersion, Stiffness `ρ_s = 2 J n₀ > 0`, Landau Velocity & Vortices):
     1. Bogoliubov-Goldstone dispersion (`J > 0, g > 0, n₀ > 0`):
        gapless zero mode `ω_B(0) = 0`, exact sonic speed `c_s = √(2 J g n₀) > 0`,
        exact `ω_B(q)² = c_s² q² + J² q⁴`, strict Landau critical velocity lower bound
@@ -571,10 +584,11 @@ noncomputable def cscsPhaseTwistDeriv2 (J L phi : ℝ) : ℝ :=
     2. Ideal non-interacting Bose gas negative control (`g = 0`): `ω_B(J, 0, n₀, q) = J q²`, so
        for every `v > 0` there exists `q > 0` with `ω_B(J, 0, n₀, q) / q < v` (Landau velocity
        collapses to zero when `g = 0`).
-    3. Phase-twist superfluid stiffness (`J > 0, L > 0`): exact `HasDerivAt` first and second
-       derivatives `E'(φ) = J sin(φ / L)` and `E''(φ) = (J / L) cos(φ / L)`, giving `E(0) = 0`,
-       `E'(0) = 0`, positive stiffness `ρ_s = L E''(0) = J > 0`, and global quartic bracket
-       `(1 / 2) (J / L) φ² - (J / (24 L³)) φ⁴ ≤ E(φ) ≤ (1 / 2) (J / L) φ²` for ALL `φ : ℝ`.
+    3. 3D `{4,3,4}` phase-twist superfluid stiffness (`J > 0, n₀ > 0, L > 0`): exact `HasDerivAt`
+       first and second derivatives of `E_3D(φ) = 2 J n₀ L³ (1 - cos(φ / L))`, giving `E_3D(0) = 0`,
+       `E_3D'(0) = 0`, positive superfluid stiffness `ρ_s = E_3D''(0) / L = 2 J n₀ > 0`, and global
+       quartic bracket `(1 / 2) (2 J n₀) L φ² - (J n₀ / (12 L)) φ⁴ ≤ E_3D(φ) ≤ (1 / 2) (2 J n₀) L φ²`
+       for ALL `φ : ℝ`.
     4. Exact `{4,3,4}` 3D lattice kinetic band bounds `0 ≤ ε_lat(k) ≤ 12 J` (`ε_lat(0) = 0`), and
        exact integer topological protection of quantized `2π n` vortex circulation under any
        continuous deformation changing total circulation by strictly less than `2π`. -/
@@ -591,18 +605,18 @@ theorem thm_cscs_superfluid_goldstone_stiffness_bound :
     (∀ J n0 : ℝ, 0 < J →
       (∀ q : ℝ, cscsBogoliubovOmega J 0 n0 q = J * q ^ 2) ∧
       (∀ v : ℝ, 0 < v → ∃ q : ℝ, 0 < q ∧ cscsBogoliubovOmega J 0 n0 q / q < v)) ∧
-    (∀ J L : ℝ, 0 < J → 0 < L →
+    (∀ J n0 L : ℝ, 0 < J → 0 < n0 → 0 < L →
       (∀ phi : ℝ,
-        HasDerivAt (cscsPhaseTwistEnergy J L) (cscsPhaseTwistDeriv1 J L phi) phi ∧
-        HasDerivAt (cscsPhaseTwistDeriv1 J L) (cscsPhaseTwistDeriv2 J L phi) phi) ∧
-      cscsPhaseTwistEnergy J L 0 = 0 ∧
-      cscsPhaseTwistDeriv1 J L 0 = 0 ∧
-      L * cscsPhaseTwistDeriv2 J L 0 = J ∧
-      0 < L * cscsPhaseTwistDeriv2 J L 0 ∧
+        HasDerivAt (cscsPhaseTwistEnergy3D J n0 L) (cscsPhaseTwistDeriv1 J n0 L phi) phi ∧
+        HasDerivAt (cscsPhaseTwistDeriv1 J n0 L) (cscsPhaseTwistDeriv2 J n0 L phi) phi) ∧
+      cscsPhaseTwistEnergy3D J n0 L 0 = 0 ∧
+      cscsPhaseTwistDeriv1 J n0 L 0 = 0 ∧
+      cscsPhaseTwistDeriv2 J n0 L 0 / L = 2 * J * n0 ∧
+      0 < cscsPhaseTwistDeriv2 J n0 L 0 / L ∧
       (∀ phi : ℝ,
-        (1 / 2 : ℝ) * (J / L) * phi ^ 2 - (J / (24 * L ^ 3)) * phi ^ 4 ≤
-          cscsPhaseTwistEnergy J L phi ∧
-        cscsPhaseTwistEnergy J L phi ≤ (1 / 2 : ℝ) * (J / L) * phi ^ 2)) ∧
+        (1 / 2 : ℝ) * (2 * J * n0) * L * phi ^ 2 - (J * n0 / (12 * L)) * phi ^ 4 ≤
+          cscsPhaseTwistEnergy3D J n0 L phi ∧
+        cscsPhaseTwistEnergy3D J n0 L phi ≤ (1 / 2 : ℝ) * (2 * J * n0) * L * phi ^ 2)) ∧
     (∀ (J : ℝ) (k : Fin 3 → ℝ), 0 ≤ J →
       cscsLatticeKinetic3D J (fun _ => 0) = 0 ∧
       0 ≤ cscsLatticeKinetic3D J k ∧
@@ -678,11 +692,11 @@ theorem thm_cscs_superfluid_goldstone_stiffness_bound :
         _ = v / 2 := mul_one _
     rw [hCancel]
     linarith
-  · intro J L hJ hL
+  · intro J n0 L hJ hn0 hL
     have hLNe : L ≠ 0 := ne_of_gt hL
     have hDerivs : ∀ phi : ℝ,
-        HasDerivAt (cscsPhaseTwistEnergy J L) (cscsPhaseTwistDeriv1 J L phi) phi ∧
-        HasDerivAt (cscsPhaseTwistDeriv1 J L) (cscsPhaseTwistDeriv2 J L phi) phi := by
+        HasDerivAt (cscsPhaseTwistEnergy3D J n0 L) (cscsPhaseTwistDeriv1 J n0 L phi) phi ∧
+        HasDerivAt (cscsPhaseTwistDeriv1 J n0 L) (cscsPhaseTwistDeriv2 J n0 L phi) phi := by
       intro phi
       have hArg : HasDerivAt (fun s : ℝ => s / L) (1 / L) phi := (hasDerivAt_id phi).div_const L
       constructor
@@ -690,54 +704,63 @@ theorem thm_cscs_superfluid_goldstone_stiffness_bound :
           simpa only [Function.comp_def] using (Real.hasDerivAt_cos (phi / L)).comp phi hArg
         have hSub : HasDerivAt (fun s : ℝ => 1 - Real.cos (s / L))
             (0 - -Real.sin (phi / L) * (1 / L)) phi := (hasDerivAt_const phi (1 : ℝ)).sub hCos
-        have hMul := hSub.const_mul (J * L)
-        have hFn : (fun s : ℝ => J * L * (1 - Real.cos (s / L))) = cscsPhaseTwistEnergy J L := rfl
+        have hMul := hSub.const_mul (2 * J * n0 * L ^ 3)
+        have hFn : (fun s : ℝ => 2 * J * n0 * L ^ 3 * (1 - Real.cos (s / L))) =
+            cscsPhaseTwistEnergy3D J n0 L := rfl
         rw [hFn] at hMul
         refine hMul.congr_deriv ?_
         unfold cscsPhaseTwistDeriv1
         calc
-          J * L * (0 - -Real.sin (phi / L) * (1 / L))
-              = J * Real.sin (phi / L) * (L / L) := by ring
-          _ = J * Real.sin (phi / L) * 1 := by rw [div_self hLNe]
-          _ = J * Real.sin (phi / L) := mul_one _
+          2 * J * n0 * L ^ 3 * (0 - -Real.sin (phi / L) * (1 / L))
+              = 2 * J * n0 * L ^ 2 * Real.sin (phi / L) * (L / L) := by ring
+          _ = 2 * J * n0 * L ^ 2 * Real.sin (phi / L) * 1 := by rw [div_self hLNe]
+          _ = 2 * J * n0 * L ^ 2 * Real.sin (phi / L) := mul_one _
       · have hSin : HasDerivAt (fun s : ℝ => Real.sin (s / L)) (Real.cos (phi / L) * (1 / L)) phi := by
           simpa only [Function.comp_def] using (Real.hasDerivAt_sin (phi / L)).comp phi hArg
-        have hMul := hSin.const_mul J
-        have hFn : (fun s : ℝ => J * Real.sin (s / L)) = cscsPhaseTwistDeriv1 J L := rfl
+        have hMul := hSin.const_mul (2 * J * n0 * L ^ 2)
+        have hFn : (fun s : ℝ => 2 * J * n0 * L ^ 2 * Real.sin (s / L)) =
+            cscsPhaseTwistDeriv1 J n0 L := rfl
         rw [hFn] at hMul
         refine hMul.congr_deriv ?_
         unfold cscsPhaseTwistDeriv2
-        ring
+        calc
+          2 * J * n0 * L ^ 2 * (Real.cos (phi / L) * (1 / L))
+              = 2 * J * n0 * L * Real.cos (phi / L) * (L / L) := by ring
+          _ = 2 * J * n0 * L * Real.cos (phi / L) * 1 := by rw [div_self hLNe]
+          _ = 2 * J * n0 * L * Real.cos (phi / L) := mul_one _
     refine ⟨hDerivs, ?_, ?_, ?_, ?_, ?_⟩
-    · unfold cscsPhaseTwistEnergy
+    · unfold cscsPhaseTwistEnergy3D
       simp
     · unfold cscsPhaseTwistDeriv1
       simp
     · unfold cscsPhaseTwistDeriv2
       simp only [zero_div, Real.cos_zero, mul_one]
-      exact mul_div_cancel₀ J hLNe
+      exact mul_div_cancel_right₀ (2 * J * n0) hLNe
     · unfold cscsPhaseTwistDeriv2
       simp only [zero_div, Real.cos_zero, mul_one]
-      rw [mul_div_cancel₀ J hLNe]
-      exact hJ
+      rw [mul_div_cancel_right₀ (2 * J * n0) hLNe]
+      positivity
     · intro phi
       obtain ⟨hLow, hUp⟩ := cscs_one_sub_cos_bounds (phi / L)
-      have hJLPos : 0 < J * L := mul_pos hJ hL
-      have hMulLow := mul_le_mul_of_nonneg_left hLow (le_of_lt hJLPos)
-      have hMulUp := mul_le_mul_of_nonneg_left hUp (le_of_lt hJLPos)
-      have hT1 : J * L * ((phi / L) ^ 2 / 2) = (1 / 2 : ℝ) * (J / L) * phi ^ 2 := by
+      have hPrefPos : 0 < 2 * J * n0 * L ^ 3 := by positivity
+      have hMulLow := mul_le_mul_of_nonneg_left hLow (le_of_lt hPrefPos)
+      have hMulUp := mul_le_mul_of_nonneg_left hUp (le_of_lt hPrefPos)
+      have hL2Ne : L ^ 2 ≠ 0 := pow_ne_zero 2 hLNe
+      have hL3Ne : L ^ 3 ≠ 0 := pow_ne_zero 3 hLNe
+      have hT1 : 2 * J * n0 * L ^ 3 * ((phi / L) ^ 2 / 2) =
+          (1 / 2 : ℝ) * (2 * J * n0) * L * phi ^ 2 := by
         calc
-          J * L * ((phi / L) ^ 2 / 2)
-              = (1 / 2 : ℝ) * (J / L) * phi ^ 2 * (L / L) := by ring
-          _ = (1 / 2 : ℝ) * (J / L) * phi ^ 2 * 1 := by rw [div_self hLNe]
-          _ = (1 / 2 : ℝ) * (J / L) * phi ^ 2 := mul_one _
-      have hT2 : J * L * ((phi / L) ^ 4 / 24) = (J / (24 * L ^ 3)) * phi ^ 4 := by
+          2 * J * n0 * L ^ 3 * ((phi / L) ^ 2 / 2)
+              = ((1 / 2 : ℝ) * (2 * J * n0) * L * phi ^ 2) * (L ^ 2 / L ^ 2) := by ring
+          _ = ((1 / 2 : ℝ) * (2 * J * n0) * L * phi ^ 2) * 1 := by rw [div_self hL2Ne]
+          _ = (1 / 2 : ℝ) * (2 * J * n0) * L * phi ^ 2 := mul_one _
+      have hT2 : 2 * J * n0 * L ^ 3 * ((phi / L) ^ 4 / 24) = (J * n0 / (12 * L)) * phi ^ 4 := by
         calc
-          J * L * ((phi / L) ^ 4 / 24)
-              = (J / (24 * L ^ 3)) * phi ^ 4 * (L / L) := by ring
-          _ = (J / (24 * L ^ 3)) * phi ^ 4 * 1 := by rw [div_self hLNe]
-          _ = (J / (24 * L ^ 3)) * phi ^ 4 := mul_one _
-      unfold cscsPhaseTwistEnergy
+          2 * J * n0 * L ^ 3 * ((phi / L) ^ 4 / 24)
+              = ((J * n0 / (12 * L)) * phi ^ 4) * (L ^ 3 / L ^ 3) := by ring
+          _ = ((J * n0 / (12 * L)) * phi ^ 4) * 1 := by rw [div_self hL3Ne]
+          _ = (J * n0 / (12 * L)) * phi ^ 4 := mul_one _
+      unfold cscsPhaseTwistEnergy3D
       constructor
       · linarith [hMulUp, hT1, hT2]
       · linarith [hMulLow, hT1]
@@ -750,7 +773,7 @@ theorem thm_cscs_superfluid_goldstone_stiffness_bound :
     have hc1 := hCosBd (k 1)
     have hc2 := hCosBd (k 2)
     unfold cscsLatticeKinetic3D
-    refine ⟨by simp, ?_, ?_⟩
+    refine ⟨by simp only [Real.cos_zero]; ring, ?_, ?_⟩
     · nlinarith
     · nlinarith
   · intro n1 n2 hLt
@@ -763,12 +786,22 @@ theorem thm_cscs_superfluid_goldstone_stiffness_bound :
     have hAbsLt1 : |((n2 - n1 : ℤ) : ℝ)| < 1 := by nlinarith
     have hIntBounds : (-1 : ℝ) < ((n2 - n1 : ℤ) : ℝ) ∧ ((n2 - n1 : ℤ) : ℝ) < 1 :=
       abs_lt.mp hAbsLt1
-    have hLowZ : (-1 : ℤ) < n2 - n1 := Int.cast_lt.mp (by simpa using hIntBounds.1)
-    have hUpZ : n2 - n1 < (1 : ℤ) := Int.cast_lt.mp (by simpa using hIntBounds.2)
+    have hLowZ : (-1 : ℤ) < n2 - n1 := by exact_mod_cast hIntBounds.1
+    have hUpZ : n2 - n1 < (1 : ℤ) := by exact_mod_cast hIntBounds.2
     omega
 
 
 /-! ## Section 4: 4D `D4Q25` → 3D `{4,3,4}` `D3Q19` → 2D Graphene `D2Q9` Reduction & KSS `η/s` Bound -/
+
+/-- Exact integer numerator `36 * w_q` for `D4Q25` (`12` on rest velocity, `1` on each `D₄` root). -/
+def cscsD4Q25W36 (q : Fin 25) : ℕ :=
+  if q.val = 0 then 12 else 1
+
+/-- Exact integer `D4Q25` velocity coordinates (`0` for `q = 0`, `Vibe.Base.D4.root24` for `q ≥ 1`). -/
+def cscsD4Q25CInt (q : Fin 25) (μ : Fin 4) : ℤ :=
+  match q with
+  | ⟨0, _⟩ => 0
+  | ⟨k + 1, hk⟩ => Vibe.Base.D4.root24 ⟨k, Nat.lt_of_succ_lt_succ hk⟩ μ
 
 /-- Exact `D4Q25` equilibrium weights: `w_0 = 1/3` and `w_a = 1/36` on the 24 `D₄` roots. -/
 noncomputable def cscsD4Q25W (q : Fin 25) : ℝ :=
@@ -779,6 +812,39 @@ def cscsD4Q25C (q : Fin 25) (μ : Fin 4) : ℝ :=
   match q with
   | ⟨0, _⟩ => 0
   | ⟨k + 1, hk⟩ => (Vibe.Base.D4.root24 ⟨k, Nat.lt_of_succ_lt_succ hk⟩ μ : ℝ)
+
+/-- Exact fiber-sum weight numerator `36 * w_{D3Q19}(v_x, v_y, v_z)` obtained by summing `D4Q25`
+    over the fourth bulk coordinate `c₃` onto the 3D `{4,3,4}` horosphere. -/
+def cscsFiber3DW36 (vx vy vz : ℤ) : ℕ :=
+  ∑ q : Fin 25,
+    if cscsD4Q25CInt q 0 = vx ∧ cscsD4Q25CInt q 1 = vy ∧ cscsD4Q25CInt q 2 = vz then
+      cscsD4Q25W36 q
+    else 0
+
+/-- Exact fiber-sum weight numerator `36 * w_{D2Q9}(v_x, v_y)` obtained by summing `D4Q25` over
+    `(c₂, c₃)` onto the 2D graphene sheet. -/
+def cscsFiber2DW36 (vx vy : ℤ) : ℕ :=
+  ∑ q : Fin 25,
+    if cscsD4Q25CInt q 0 = vx ∧ cscsD4Q25CInt q 1 = vy then cscsD4Q25W36 q else 0
+
+/-- Real-valued fiber-sum weight in `D3Q19` projected from `D4Q25` along `c₃`. -/
+noncomputable def cscsFiber3DW (vx vy vz : ℤ) : ℝ :=
+  ∑ q : Fin 25,
+    if cscsD4Q25CInt q 0 = vx ∧ cscsD4Q25CInt q 1 = vy ∧ cscsD4Q25CInt q 2 = vz then
+      cscsD4Q25W q
+    else 0
+
+/-- Real-valued fiber-sum weight in `D2Q9` projected from `D4Q25` along `(c₂, c₃)`. -/
+noncomputable def cscsFiber2DW (vx vy : ℤ) : ℝ :=
+  ∑ q : Fin 25,
+    if cscsD4Q25CInt q 0 = vx ∧ cscsD4Q25CInt q 1 = vy then cscsD4Q25W q else 0
+
+/-- Coordinate table `{-1, 0, 1}` indexed by `Fin 3` for decidable fiber-collapse verification. -/
+def cscsTritInt (t : Fin 3) : ℤ :=
+  match t.val with
+  | 0 => -1
+  | 1 => 0
+  | _ => 1
 
 /-- 3D `{4,3,4}` horosphere projection of `D4Q25` along `x₃` (yielding `D3Q19` with weights
     `1/3`, `6 × (1/18)`, `12 × (1/36)`). -/
@@ -807,16 +873,18 @@ def cscsD2Q5C (q : Fin 5) (a : Fin 2) : ℝ :=
 def cscsDelta {d : ℕ} (i j : Fin d) : ℝ :=
   if i = j then 1 else 0
 
-/-- Dimensionless Chapman-Enskog graphene Dirac-fluid viscosity-to-entropy ratio
-    `(η / s) / (ℏ / k_B) = ν / c_s = (√3 / 3) (τ - 1 / 2)` for `c_s = 1 / √3`. -/
+/-- Tier-C classical Chapman-Enskog scaling correspondence `(ν_lat / c_s) = (√3 / 3)(τ - 1 / 2)`
+    for `c_s = 1 / √3`, compared algebraically against the holographic KSS reference value `1/(4π)`
+    (classical relaxation scaling only, not a quantum derivation of the KSS bound). -/
 noncomputable def cscsGrapheneEtaOverS (tau : ℝ) : ℝ :=
   (Real.sqrt 3 / 3) * (tau - 1 / 2)
 
-/-- Kovtun-Son-Starinets holographic lower bound `1 / (4 π)`. -/
+/-- Kovtun-Son-Starinets holographic reference value `1 / (4 π)`. -/
 noncomputable def cscsKssBound : ℝ :=
   1 / (4 * Real.pi)
 
-/-- Exact relaxation threshold `τ_KSS = 1 / 2 + √3 / (4 π)` saturating `η / s = 1 / (4 π)`. -/
+/-- Classical BGK relaxation parameter `τ_KSS = 1 / 2 + √3 / (4 π)` at which the Chapman-Enskog
+    correspondence `ν_lat / c_s` equals the KSS reference value `1 / (4 π)`. -/
 noncomputable def cscsTauKss : ℝ :=
   1 / 2 + Real.sqrt 3 / (4 * Real.pi)
 
@@ -898,7 +966,7 @@ private theorem cscs_delta_embed3 (i j : Fin 3) :
   · have hNe : (⟨i.val, by omega⟩ : Fin 4) ≠ ⟨j.val, by omega⟩ := by
       intro hEq
       apply h
-      exact Fin.ext (congrArg Fin.val hEq)
+      exact Fin.ext (by simpa using congrArg Fin.val hEq)
     simp only [h, hNe, ↓reduceIte]
 
 private theorem cscs_delta_embed2 (a b : Fin 2) :
@@ -909,24 +977,98 @@ private theorem cscs_delta_embed2 (a b : Fin 2) :
   · have hNe : (⟨a.val, by omega⟩ : Fin 4) ≠ ⟨b.val, by omega⟩ := by
       intro hEq
       apply h
-      exact Fin.ext (congrArg Fin.val hEq)
+      exact Fin.ext (by simpa using congrArg Fin.val hEq)
     simp only [h, hNe, ↓reduceIte]
 
-/-- Headline Theorem 4 (3D `{4,3,4}` Horosphere & 2D Graphene Viscosity Reduction from `D4Q25` + KSS Bound):
-    1. Exact 3D `{4,3,4}` horosphere (`D3Q19`) projection of `D4Q25`:
+private theorem cscs_d4q25_w_eq_w36 (q : Fin 25) :
+    cscsD4Q25W q = (cscsD4Q25W36 q : ℝ) / 36 := by
+  unfold cscsD4Q25W cscsD4Q25W36
+  by_cases h : q.val = 0
+  · simp only [h, ↓reduceIte]
+    norm_num
+  · simp only [h, ↓reduceIte]
+    norm_num
+
+private theorem cscs_fiber3d_eq_w36 (vx vy vz : ℤ) :
+    cscsFiber3DW vx vy vz = (cscsFiber3DW36 vx vy vz : ℝ) / 36 := by
+  unfold cscsFiber3DW cscsFiber3DW36
+  rw [Nat.cast_sum, div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  by_cases h : cscsD4Q25CInt q 0 = vx ∧ cscsD4Q25CInt q 1 = vy ∧ cscsD4Q25CInt q 2 = vz
+  · rw [ite_eq_left h, ite_eq_left h, cscs_d4q25_w_eq_w36, div_eq_mul_inv]
+  · rw [ite_eq_right h, ite_eq_right h, Nat.cast_zero, zero_mul]
+
+private theorem cscs_fiber2d_eq_w36 (vx vy : ℤ) :
+    cscsFiber2DW vx vy = (cscsFiber2DW36 vx vy : ℝ) / 36 := by
+  unfold cscsFiber2DW cscsFiber2DW36
+  rw [Nat.cast_sum, div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  by_cases h : cscsD4Q25CInt q 0 = vx ∧ cscsD4Q25CInt q 1 = vy
+  · rw [ite_eq_left h, ite_eq_left h, cscs_d4q25_w_eq_w36, div_eq_mul_inv]
+  · rw [ite_eq_right h, ite_eq_right h, Nat.cast_zero, zero_mul]
+
+private theorem cscs_fiber_collapse_cert :
+    (∀ tx ty tz : Fin 3,
+      let vx := cscsTritInt tx
+      let vy := cscsTritInt ty
+      let vz := cscsTritInt tz
+      let n2 := vx * vx + vy * vy + vz * vz
+      cscsFiber3DW36 vx vy vz =
+        if n2 = 0 then 12 else if n2 = 1 then 2 else if n2 = 2 then 1 else 0) ∧
+    (∑ tx : Fin 3, ∑ ty : Fin 3, ∑ tz : Fin 3,
+      if 0 < cscsFiber3DW36 (cscsTritInt tx) (cscsTritInt ty) (cscsTritInt tz) then 1 else 0) = 19 ∧
+    (∀ tx ty : Fin 3,
+      let vx := cscsTritInt tx
+      let vy := cscsTritInt ty
+      let n2 := vx * vx + vy * vy
+      cscsFiber2DW36 vx vy =
+        if n2 = 0 then 16 else if n2 = 1 then 4 else 1) ∧
+    (∑ tx : Fin 3, ∑ ty : Fin 3,
+      if 0 < cscsFiber2DW36 (cscsTritInt tx) (cscsTritInt ty) then 1 else 0) = 9 := by
+  decide
+
+/-- Headline Theorem 4 (3D `{4,3,4}` Horosphere & 2D Graphene Viscosity Reduction from `D4Q25` + Tier-C KSS Correspondence):
+    1. Exact finite fiber-sum collapses of `D4Q25`:
+       - Summing `D4Q25` weights along `c₃` yields the exact `19`-velocity `D3Q19` stencil on
+         `{-1, 0, 1}³` with weights `1/3` (rest), `1/18` (`6` axial), `1/36` (`12` diagonal),
+         and `0` (`8` cube corners).
+       - Summing `D4Q25` weights along `(c₂, c₃)` yields the exact `9`-velocity `D2Q9` stencil on
+         `{-1, 0, 1}²` with weights `4/9` (rest), `1/9` (`4` axial), and `1/36` (`4` diagonal).
+    2. Exact 3D `{4,3,4}` horosphere (`D3Q19`) projection of `D4Q25`:
        `∑ w_q = 1`, exact `O(3)` rank-2 moment `(1/3) δ_{ij}`, exact `O(3)` rank-4 isotropic tensor
        `(1/9)(δ_{ij} δ_{kl} + δ_{ik} δ_{jl} + δ_{il} δ_{jk})`, and exact quartic wavevector
        contraction `∑ w_q (c_q · k)⁴ = (1/3) (k₀² + k₁² + k₂²)²` (cancelling `O(k⁴ a²)` anisotropy).
-    2. Exact 2D graphene sheet (`D2Q9`) projection of `D4Q25`:
+    3. Exact 2D graphene sheet (`D2Q9`) projection of `D4Q25`:
        exact `O(2)` rank-2 moment `(1/3) δ_{ab}`, exact `O(2)` rank-4 isotropic tensor, and exact
        quartic wavevector contraction `∑ w_q (c_q · k)⁴ = (1/3) (k₀² + k₁²)²`, directly contrasted
        against the broken-symmetry `ℤ²` (`D2Q5`) control where `∑ w_q c_{q,0}² c_{q,1}² = 0 ≠ 1/9`.
-    3. Exact Chapman-Enskog graphene Dirac-fluid KSS threshold:
-       `cscsGrapheneEtaOverS τ ≥ cscsKssBound ↔ cscsTauKss ≤ τ`, attaining exact equality at
-       `τ = cscsTauKss = 1 / 2 + √3 / (4 π)`, with strict violation for `1 / 2 < τ < cscsTauKss`.
-    4. Exact Poiseuille normalized curvature law `κ(R) = 3 (1 - 1 / R)`:
-       `κ(3 / 2) = 1`, and for all `R > 0`, `1 < κ(R) ↔ 3 / 2 < R` and `κ(R) < 1 ↔ R < 3 / 2`. -/
+    4. Exact algebraic threshold for the Tier-C classical Chapman-Enskog scaling correspondence
+       `ν_lat / c_s = (√3 / 3)(τ - 1 / 2)` compared to the KSS reference value `1 / (4 π)`:
+       `cscsGrapheneEtaOverS τ ≥ cscsKssBound ↔ cscsTauKss ≤ τ` (`τ_KSS = 1 / 2 + √3 / (4 π)`),
+       together with the exact Poiseuille normalized curvature law `κ(R) = 3 (1 - 1 / R)`. -/
 theorem thm_cscs_horosphere_graphene_viscosity_reduction :
+    ((∀ tx ty tz : Fin 3,
+        let vx := cscsTritInt tx
+        let vy := cscsTritInt ty
+        let vz := cscsTritInt tz
+        let n2 := vx * vx + vy * vy + vz * vz
+        cscsFiber3DW vx vy vz =
+          if n2 = 0 then (1 / 3 : ℝ)
+          else if n2 = 1 then (1 / 18 : ℝ)
+          else if n2 = 2 then (1 / 36 : ℝ)
+          else 0) ∧
+      (∑ tx : Fin 3, ∑ ty : Fin 3, ∑ tz : Fin 3,
+        if 0 < cscsFiber3DW36 (cscsTritInt tx) (cscsTritInt ty) (cscsTritInt tz) then 1 else 0) = 19 ∧
+      (∀ tx ty : Fin 3,
+        let vx := cscsTritInt tx
+        let vy := cscsTritInt ty
+        let n2 := vx * vx + vy * vy
+        cscsFiber2DW vx vy =
+          if n2 = 0 then (4 / 9 : ℝ)
+          else if n2 = 1 then (1 / 9 : ℝ)
+          else (1 / 36 : ℝ)) ∧
+      (∑ tx : Fin 3, ∑ ty : Fin 3,
+        if 0 < cscsFiber2DW36 (cscsTritInt tx) (cscsTritInt ty) then 1 else 0) = 9) ∧
     ((∑ q : Fin 25, cscsD4Q25W q) = 1 ∧
       (∀ i j : Fin 3,
         (∑ q : Fin 25, cscsD4Q25W q * cscsHoro3DC q i * cscsHoro3DC q j) =
@@ -1052,7 +1194,47 @@ theorem thm_cscs_horosphere_graphene_viscosity_reduction :
           = (Real.sqrt 3 * Real.sqrt 3) / (3 * (4 * Real.pi)) := by ring
       _ = 3 / (3 * (4 * Real.pi)) := by rw [hSqrt3Mul]
       _ = 1 / (4 * Real.pi) := by ring
-  refine ⟨⟨hW1, h3R2, h3R4, ?_⟩, ⟨h2R2, h2R4, ?_, hD2Q5Zero, ?_⟩, ⟨?_, ?_, hKssEq, ?_, ?_⟩,
+  have hFiber3D : ∀ tx ty tz : Fin 3,
+      let vx := cscsTritInt tx
+      let vy := cscsTritInt ty
+      let vz := cscsTritInt tz
+      let n2 := vx * vx + vy * vy + vz * vz
+      cscsFiber3DW vx vy vz =
+        if n2 = 0 then (1 / 3 : ℝ)
+        else if n2 = 1 then (1 / 18 : ℝ)
+        else if n2 = 2 then (1 / 36 : ℝ)
+        else 0 := by
+    intro tx ty tz
+    dsimp only
+    rw [cscs_fiber3d_eq_w36, cscs_fiber_collapse_cert.1 tx ty tz]
+    set n2 := cscsTritInt tx * cscsTritInt tx + cscsTritInt ty * cscsTritInt ty +
+      cscsTritInt tz * cscsTritInt tz
+    by_cases h0 : n2 = 0
+    · simp only [h0, ↓reduceIte]; norm_num
+    · by_cases h1 : n2 = 1
+      · simp only [h1, ↓reduceIte]; norm_num
+      · by_cases h2 : n2 = 2
+        · simp only [h2, ↓reduceIte]; norm_num
+        · simp only [h0, h1, h2, ↓reduceIte]; norm_num
+  have hFiber2D : ∀ tx ty : Fin 3,
+      let vx := cscsTritInt tx
+      let vy := cscsTritInt ty
+      let n2 := vx * vx + vy * vy
+      cscsFiber2DW vx vy =
+        if n2 = 0 then (4 / 9 : ℝ)
+        else if n2 = 1 then (1 / 9 : ℝ)
+        else (1 / 36 : ℝ) := by
+    intro tx ty
+    dsimp only
+    rw [cscs_fiber2d_eq_w36, cscs_fiber_collapse_cert.2.2.1 tx ty]
+    set n2 := cscsTritInt tx * cscsTritInt tx + cscsTritInt ty * cscsTritInt ty
+    by_cases h0 : n2 = 0
+    · simp only [h0, ↓reduceIte]; norm_num
+    · by_cases h1 : n2 = 1
+      · simp only [h1, ↓reduceIte]; norm_num
+      · simp only [h0, h1, ↓reduceIte]; norm_num
+  refine ⟨⟨hFiber3D, cscs_fiber_collapse_cert.2.1, hFiber2D, cscs_fiber_collapse_cert.2.2.2⟩,
+    ⟨hW1, h3R2, h3R4, ?_⟩, ⟨h2R2, h2R4, ?_, hD2Q5Zero, ?_⟩, ⟨?_, ?_, hKssEq, ?_, ?_⟩,
     ⟨?_, ?_, ?_⟩⟩
   · intro k
     let k4 : Fin 4 → ℝ := fun μ =>

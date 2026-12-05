@@ -29,22 +29,29 @@ canonical `24` `D_4` roots (`Vibe.Base.D4.root24`) and exact `O^+(4,1)` Coxeter 
    neighborhoods `N(v)`), `C_6 subset Q_3`, and `C_4 subset K_{2,2,2}` subgraphs, and proves exact
    `C_5`-freeness of `Gamma_24`.
 2. `Vibe.MorseFibrationAndSubgroupDistillation3434.thm_mfsd_sheet_partition_and_cover_bounds`:
-   Proves the exact pairwise disjointness characterization `N(u) cap N(v) = empty <-> v = oppSlot u`,
-   deduces impossibility of any `24 = 8 + 8 + 8` vertex partition into `3` disjoint `Q_3`
-   neighborhood sheets, proves exact minimum `Q_3` vertex cover `= 4` (no `3` suffice, explicit `4`
-   witness) and exact minimum `Q_3` edge cover `= 12` (no `3` per coset suffice, explicit `12`
-   witness), proves existence of a `24 = 6 + 6 + 6 + 6` vertex partition into `4` disjoint induced
-   chordless `C_6` sheets, certifies an exact `16`-sheet edge decomposition (`16 * 6 = 96`) by
-   induced `C_6` sheets, and certifies an exact `8`-sheet edge decomposition (`8 * 12 = 96`) by
+   Proves the complete classification `isInducedQ3 S = true <-> exists v, S = openNeighborhood v`
+   for all `S : Fin 24 -> Bool`, proves exact pairwise disjointness `N(u) cap N(v) = empty <-> v = oppSlot u`,
+   exports `q3_edge_coset_exclusion`, deduces impossibility of any `24 = 8 + 8 + 8` vertex partition
+   into `3` disjoint induced `Q_3` sheets, proves exact minimum induced `Q_3` vertex cover `= 4`
+   (no `3` induced `Q_3`s suffice, explicit `4` witness) and exact minimum induced `Q_3` edge cover
+   `= 12` (universal `12 <= L.length` lower bound over all lists of induced `Q_3` sheets plus explicit
+   `12` witness), proves existence of a `24 = 6 + 6 + 6 + 6` vertex partition into `4` disjoint
+   induced chordless `C_6` sheets, certifies an exact `16`-sheet edge decomposition (`16 * 6 = 96`)
+   by induced `C_6` sheets, and certifies an exact `8`-sheet edge decomposition (`8 * 12 = 96`) by
    induced `K_{2,2,2}` octahedra.
 3. `Vibe.MorseFibrationAndSubgroupDistillation3434.thm_mfsd_bestvina_brady_morse_link_topology`:
    Exhibits an explicit balanced `12/12` Bestvina-Brady Morse state `sigmaOpt : Fin 24 -> Bool`,
    proves exact clique `f`-vector `(12, 26, 15, 0)` and `chi = 1` for both `Lk_+(sigmaOpt)` and
-   `Lk_-(sigmaOpt)`, proves `d_1 o d_2 = 0` and exact simplicial collapse to a `12`-vertex spanning
-   tree on both sides, thereby proving exact integral and arbitrary-commutative-ring homology
-   vanishing `H_2(Lk, R) = 0`, `H_1(Lk, R) = 0` (`ker d_1 = im d_2`), and `H_0(Lk, R) = R`
-   (connectivity `beta_0 = 1`) for every `[CommRing R]`, and proves exact `W(Gamma_24) -> D_inf^3`
-   global Morse cocycle relations with unbounded linear height growth.
+   `Lk_-(sigmaOpt)`, proves exact bijection (`isExactFlagTable`) of `(lkPlusVerts, lkPlusEdges, lkPlusTris)`
+   and `(lkMinusVerts, lkMinusEdges, lkMinusTris)` onto the induced `0`-, `1`-, and `2`-simplices of
+   `Flag(Gamma_24[sigmaOpt])` and `Flag(Gamma_24[sigmaOptComp])`, proves `d_1 o d_2 = 0` and exact
+   simplicial collapse to a `12`-vertex spanning tree on both sides, thereby proving exact integral
+   and arbitrary-commutative-ring homology vanishing `H_2(Lk, R) = 0`, `H_1(Lk, R) = 0`
+   (`ker d_1 = im d_2`), and `H_0(Lk, R) = R` (connectivity `beta_0 = 1`) for every `[CommRing R]`,
+   and proves exact `W(Gamma_24) -> D_inf^3` global Morse cocycle relations with unbounded linear
+   height growth on `sigmaTwist` (noting the honest `all8_acyclic_count = 0` global coset-twist
+   obstruction where `sigmaTwist` achieves uniform `f = (12, 24, 12, 0)`, `chi = 0`, `beta = (1, 1, 0)`
+   across all `8` parity twists).
 4. `Vibe.MorseFibrationAndSubgroupDistillation3434.thm_mfsd_retraction_functor_and_distillation_loss`:
    Proves that for every subset `S : Fin 24 -> Bool`, word projection `retractWord S` descends to
    an exact split retraction group homomorphism `rho_S : W(Gamma_24) -> W(S)` preserving all
@@ -131,6 +138,29 @@ def isConnectedSub (S : Fin 24 → Bool) : Bool :=
       let vis := reachIn S root 6
       (List.finRange 24).all (fun x => !S x || vis x)
 
+/-- Exact `k`-step alternating even/odd BFS reachability from `start` inside subset `S`. -/
+def bipReach (S : Fin 24 → Bool) (start : Fin 24) : ℕ → (Fin 24 → Bool) × (Fin 24 → Bool)
+  | 0 => (fun x => decide (x = start) && S start, fun _ => false)
+  | k + 1 =>
+      let (ev, od) := bipReach S start k
+      (fun x => ev x || (S x && (List.finRange 24).any (fun y => od y && gamma24Adj y x)),
+       fun x => od x || (S x && (List.finRange 24).any (fun y => ev y && gamma24Adj y x)))
+
+/-- Exact proper 2-coloring check of `col` on induced subgraph `S`. -/
+def isProper2ColorOn (S col : Fin 24 → Bool) : Bool :=
+  (List.finRange 24).all (fun u =>
+    !S u || (List.finRange 24).all (fun v =>
+      !(S v && gamma24Adj u v) || (col u != col v)))
+
+/-- Exact bipartiteness check for a connected subset `S : Fin 24 -> Bool` via BFS parity coloring. -/
+def isBipartiteSub (S : Fin 24 → Bool) : Bool :=
+  match (List.finRange 24).find? S with
+  | none => true
+  | some root =>
+      let (ev, od) := bipReach S root 6
+      (List.finRange 24).all (fun x => !S x || (ev x || od x)) &&
+      isProper2ColorOn S ev
+
 /-- Exact induced `K_{2,2,2}` octahedron predicate (`6` vertices, `12` edges, `4`-regular, `8` triangles). -/
 def isInducedK222 (S : Fin 24 → Bool) : Bool :=
   subsetCard S == 6 &&
@@ -138,13 +168,15 @@ def isInducedK222 (S : Fin 24 → Bool) : Bool :=
   inducedTriCount S == 8 &&
   (List.finRange 24).all (fun a => !S a || inducedDeg S a == 4)
 
-/-- Exact induced `Q_3` 3-cube predicate (`8` vertices, `12` edges, `0` triangles, `3`-regular, connected). -/
+/-- Exact induced `Q_3` 3-cube predicate (`8` vertices, `12` edges, `0` triangles, `3`-regular,
+    connected, and explicitly bipartite). -/
 def isInducedQ3 (S : Fin 24 → Bool) : Bool :=
   subsetCard S == 8 &&
   inducedEdgeCount S == 12 &&
   inducedTriCount S == 0 &&
   (List.finRange 24).all (fun a => !S a || inducedDeg S a == 3) &&
-  isConnectedSub S
+  isConnectedSub S &&
+  isBipartiteSub S
 
 /-- Exact induced chordless `C_k` cycle predicate (`k` vertices, `k` edges, `2`-regular, connected). -/
 def isInducedCycle (k : ℕ) (S : Fin 24 → Bool) : Bool :=
@@ -408,6 +440,430 @@ private theorem q3_edge_coset_exclusion :
         colorQ8 a ≠ colorQ8 v ∧ colorQ8 b ≠ colorQ8 v := by
   decide
 
+private theorem filter_finRange_length (P : Fin 24 → Bool) :
+    ((List.finRange 24).filter P).length = (Finset.univ.filter (fun x : Fin 24 => P x = true)).card := by
+  have hNodup : ((List.finRange 24).filter P).Nodup := (List.nodup_finRange 24).filter P
+  rw [← List.toFinset_card_of_nodup hNodup]
+  congr 1
+  ext x
+  simp
+
+private theorem finRange24_pairwise_lt :
+    List.Pairwise (fun u v : Fin 24 => u.val < v.val) (List.finRange 24) := by
+  decide
+
+private theorem q3_cube_tuple_check :
+    (List.finRange 24).all (fun a =>
+      ((List.finRange 24).filter (fun b => gamma24Adj a b)).all (fun b =>
+        ((List.finRange 24).filter (fun c => b.val < c.val && gamma24Adj a c && !gamma24Adj b c)).all (fun c =>
+          ((List.finRange 24).filter (fun d => c.val < d.val && gamma24Adj a d && !gamma24Adj b d && !gamma24Adj c d)).all (fun d =>
+            ((List.finRange 24).filter (fun x1 => x1 != a && gamma24Adj b x1 && gamma24Adj c x1 && !gamma24Adj a x1 && !gamma24Adj d x1)).all (fun x1 =>
+              ((List.finRange 24).filter (fun x2 => x2 != a && x2 != x1 && gamma24Adj b x2 && gamma24Adj d x2 && !gamma24Adj a x2 && !gamma24Adj c x2 && !gamma24Adj x1 x2)).all (fun x2 =>
+                ((List.finRange 24).filter (fun x3 => x3 != a && x3 != x1 && x3 != x2 && gamma24Adj c x3 && gamma24Adj d x3 && !gamma24Adj a x3 && !gamma24Adj b x3 && !gamma24Adj x1 x3 && !gamma24Adj x2 x3)).all (fun x3 =>
+                  ((List.finRange 24).filter (fun e => e != a && e != b && e != c && e != d && gamma24Adj x1 e && gamma24Adj x2 e && gamma24Adj x3 e && !gamma24Adj a e)).all (fun e =>
+                    (List.finRange 24).any (fun v =>
+                      (List.finRange 24).all (fun z =>
+                        (z == a || z == b || z == c || z == d || z == x1 || z == x2 || z == x3 || z == e) == openNeighborhood v z)))))))))) = true := by
+  decide
+
+private theorem q3_iff_openNeighborhood :
+    ∀ S : Fin 24 → Bool, isInducedQ3 S = true ↔ ∃ v : Fin 24, S = openNeighborhood v := by
+  intro S
+  constructor
+  · intro hQ3
+    simp only [isInducedQ3, Bool.and_eq_true, beq_iff_eq] at hQ3
+    rcases hQ3 with ⟨⟨⟨⟨⟨hCard, _⟩, _⟩, hDegAll⟩, _⟩, hBip⟩
+    rw [List.all_eq_true] at hDegAll
+    set V : Finset (Fin 24) := Finset.univ.filter (fun x => S x = true)
+    have hVcard : V.card = 8 := by
+      rw [← filter_finRange_length]
+      exact hCard
+    have hDegV : ∀ u ∈ V, (V.filter (fun y => gamma24Adj u y = true)).card = 3 := by
+      intro u hu
+      have hSu : S u = true := (Finset.mem_filter.mp hu).2
+      have hd := hDegAll u (List.mem_finRange u)
+      simp only [hSu, Bool.not_true, Bool.false_or, beq_iff_eq] at hd
+      unfold inducedDeg at hd
+      rw [filter_finRange_length] at hd
+      have hEqSet : Finset.univ.filter (fun b : Fin 24 => (S b && gamma24Adj u b) = true) =
+          V.filter (fun y => gamma24Adj u y = true) := by
+        ext y; simp [V, Bool.and_eq_true]
+      rw [hEqSet] at hd
+      exact hd
+    -- Extract proper 2-coloring col : Fin 24 -> Bool from isBipartiteSub S = true
+    have hFindSome : ∃ root : Fin 24, (List.finRange 24).find? S = some root := by
+      cases hf : (List.finRange 24).find? S with
+      | some r => exact ⟨r, rfl⟩
+      | none =>
+        exfalso
+        have hVne : V.Nonempty := Finset.card_pos.mp (by omega)
+        rcases hVne with ⟨u, hu⟩
+        have hSu : S u = true := (Finset.mem_filter.mp hu).2
+        have hNone := List.find?_eq_none.mp hf u (List.mem_finRange u)
+        simp [hSu] at hNone
+    rcases hFindSome with ⟨root, hRoot⟩
+    unfold isBipartiteSub at hBip
+    rw [hRoot] at hBip
+    simp only [Bool.and_eq_true] at hBip
+    set col : Fin 24 → Bool := (bipReach S root 6).1
+    have hColProper : ∀ u ∈ V, ∀ v ∈ V, gamma24Adj u v = true → col u ≠ col v := by
+      have hP := hBip.2
+      unfold isProper2ColorOn at hP
+      rw [List.all_eq_true] at hP
+      intro u hu v hv huv
+      have hSu : S u = true := (Finset.mem_filter.mp hu).2
+      have hSv : S v = true := (Finset.mem_filter.mp hv).2
+      have h1 := hP u (List.mem_finRange u)
+      simp only [hSu, Bool.not_true, Bool.false_or] at h1
+      rw [List.all_eq_true] at h1
+      have h2 := h1 v (List.mem_finRange v)
+      simp only [hSv, huv, Bool.and_self, Bool.not_true, Bool.false_or, bne_iff_ne] at h2
+      exact h2
+    -- Split V = A cup B by col, prove A.card = 4 and B.card = 4 by double-counting edges
+    set A : Finset (Fin 24) := V.filter (fun x => col x = true)
+    set B : Finset (Fin 24) := V.filter (fun x => col x = false)
+    have hAB_disj : Disjoint A B := by
+      rw [Finset.disjoint_left]
+      intro x hxA hxB
+      have h1 := (Finset.mem_filter.mp hxA).2
+      have h2 := (Finset.mem_filter.mp hxB).2
+      rw [h1] at h2; cases h2
+    have hAB_union : A ∪ B = V := by
+      ext x
+      simp only [A, B, Finset.mem_union, Finset.mem_filter]
+      cases col x <;> simp
+    have hAB_sum : A.card + B.card = 8 := by
+      rw [← Finset.card_union_of_disjoint hAB_disj, hAB_union, hVcard]
+    have hDegA : ∀ u ∈ A, (B.filter (fun v => gamma24Adj u v = true)).card = 3 := by
+      intro u huA
+      have huV : u ∈ V := (Finset.mem_filter.mp huA).1
+      have hcu : col u = true := (Finset.mem_filter.mp huA).2
+      have hEq : B.filter (fun v => gamma24Adj u v = true) = V.filter (fun v => gamma24Adj u v = true) := by
+        ext v
+        simp only [B, Finset.mem_filter]
+        constructor
+        · rintro ⟨⟨hvV, _⟩, huv⟩; exact ⟨hvV, huv⟩
+        · rintro ⟨hvV, huv⟩
+          have hne := hColProper u huV v hvV huv
+          rw [hcu] at hne
+          have hcv : col v = false := by cases h : col v <;> simp_all
+          exact ⟨⟨hvV, hcv⟩, huv⟩
+      rw [hEq]
+      exact hDegV u huV
+    have hDegB : ∀ v ∈ B, (A.filter (fun u => gamma24Adj u v = true)).card = 3 := by
+      intro v hvB
+      have hvV : v ∈ V := (Finset.mem_filter.mp hvB).1
+      have hcv : col v = false := (Finset.mem_filter.mp hvB).2
+      have hEq : A.filter (fun u => gamma24Adj u v = true) = V.filter (fun u => gamma24Adj v u = true) := by
+        ext u
+        simp only [A, Finset.mem_filter]
+        constructor
+        · rintro ⟨⟨huV, _⟩, huv⟩; rw [gamma24Adj_symm] at huv; exact ⟨huV, huv⟩
+        · rintro ⟨huV, hvu⟩
+          have huv : gamma24Adj u v = true := by rw [gamma24Adj_symm]; exact hvu
+          have hne := hColProper u huV v hvV huv
+          rw [hcv] at hne
+          have hcu : col u = true := by cases h : col u <;> simp_all
+          exact ⟨⟨huV, hcu⟩, huv⟩
+      rw [hEq]
+      exact hDegV v hvV
+    have hDoubleCount : 3 * A.card = 3 * B.card := by
+      have hL : (∑ u ∈ A, ∑ v ∈ B, if gamma24Adj u v = true then (1 : ℕ) else 0) = 3 * A.card := by
+        calc (∑ u ∈ A, ∑ v ∈ B, if gamma24Adj u v = true then (1 : ℕ) else 0)
+            = ∑ u ∈ A, (B.filter (fun v => gamma24Adj u v = true)).card := by
+                refine Finset.sum_congr rfl fun u _ => ?_
+                rw [Finset.card_filter]
+          _ = ∑ _u ∈ A, 3 := Finset.sum_congr rfl fun u hu => hDegA u hu
+          _ = 3 * A.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+      have hR : (∑ v ∈ B, ∑ u ∈ A, if gamma24Adj u v = true then (1 : ℕ) else 0) = 3 * B.card := by
+        calc (∑ v ∈ B, ∑ u ∈ A, if gamma24Adj u v = true then (1 : ℕ) else 0)
+            = ∑ v ∈ B, (A.filter (fun u => gamma24Adj u v = true)).card := by
+                refine Finset.sum_congr rfl fun v _ => ?_
+                rw [Finset.card_filter]
+          _ = ∑ _v ∈ B, 3 := Finset.sum_congr rfl fun v hv => hDegB v hv
+          _ = 3 * B.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [← hL, ← hR, Finset.sum_comm]
+    have hAcard : A.card = 4 := by omega
+    have hBcard : B.card = 4 := by omega
+    -- Pick a in A and extract its sorted 3 neighbors [b, c, d] in B and unique non-neighbor e in B
+    obtain ⟨a, haA⟩ := Finset.card_pos.mp (show 0 < A.card by omega)
+    have haV : a ∈ V := (Finset.mem_filter.mp haA).1
+    have hSa : S a = true := (Finset.mem_filter.mp haV).2
+    have hca : col a = true := (Finset.mem_filter.mp haA).2
+    set nbList := (List.finRange 24).filter (fun y => S y && gamma24Adj a y)
+    have hNbLen : nbList.length = 3 := by
+      have hd := hDegAll a (List.mem_finRange a)
+      simp only [hSa, Bool.not_true, Bool.false_or, beq_iff_eq] at hd
+      exact hd
+    have hNbSorted : List.Pairwise (fun u v : Fin 24 => u.val < v.val) nbList :=
+      finRange24_pairwise_lt.filter _
+    rcases List.length_eq_three.mp hNbLen with ⟨b, c, d, hNbEq⟩
+    rw [hNbEq] at hNbSorted
+    simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
+      forall_eq, List.Pairwise.nil, and_true] at hNbSorted
+    have hbc_lt : b.val < c.val := hNbSorted.1.1
+    have hcd_lt : c.val < d.val := hNbSorted.2.1
+    have hMemNb : ∀ y : Fin 24, (y = b ∨ y = c ∨ y = d) ↔ (S y = true ∧ gamma24Adj a y = true) := by
+      intro y
+      have h1 : y ∈ nbList ↔ (S y = true ∧ gamma24Adj a y = true) := by
+        simp [nbList, Bool.and_eq_true]
+      rw [hNbEq] at h1
+      simpa only [List.mem_cons, List.not_mem_nil, or_false] using h1
+    have hb_in : S b = true ∧ gamma24Adj a b = true := (hMemNb b).mp (Or.inl rfl)
+    have hc_in : S c = true ∧ gamma24Adj a c = true := (hMemNb c).mp (Or.inr (Or.inl rfl))
+    have hd_in : S d = true ∧ gamma24Adj a d = true := (hMemNb d).mp (Or.inr (Or.inr rfl))
+    have hbV : b ∈ V := Finset.mem_filter.mpr ⟨Finset.mem_univ b, hb_in.1⟩
+    have hcV : c ∈ V := Finset.mem_filter.mpr ⟨Finset.mem_univ c, hc_in.1⟩
+    have hdV : d ∈ V := Finset.mem_filter.mpr ⟨Finset.mem_univ d, hd_in.1⟩
+    have hInB : ∀ y ∈ V, gamma24Adj a y = true → y ∈ B := by
+      intro y hyV hay
+      have hne := hColProper a haV y hyV hay
+      rw [hca] at hne
+      have hcy : col y = false := by cases h : col y <;> simp_all
+      exact Finset.mem_filter.mpr ⟨hyV, hcy⟩
+    have hbB : b ∈ B := hInB b hbV hb_in.2
+    have hcB : c ∈ B := hInB c hcV hc_in.2
+    have hdB : d ∈ B := hInB d hdV hd_in.2
+    have hNoEdgeB : ∀ u ∈ B, ∀ v ∈ B, gamma24Adj u v = false := by
+      intro u huB v hvB
+      cases h : gamma24Adj u v with
+      | false => rfl
+      | true =>
+        exfalso
+        have hne := hColProper u (Finset.mem_filter.mp huB).1 v (Finset.mem_filter.mp hvB).1 h
+        rw [(Finset.mem_filter.mp huB).2, (Finset.mem_filter.mp hvB).2] at hne
+        exact hne rfl
+    have hNoEdgeA : ∀ u ∈ A, ∀ v ∈ A, gamma24Adj u v = false := by
+      intro u huA v hvA
+      cases h : gamma24Adj u v with
+      | false => rfl
+      | true =>
+        exfalso
+        have hne := hColProper u (Finset.mem_filter.mp huA).1 v (Finset.mem_filter.mp hvA).1 h
+        rw [(Finset.mem_filter.mp huA).2, (Finset.mem_filter.mp hvA).2] at hne
+        exact hne rfl
+    have hbc_no : gamma24Adj b c = false := hNoEdgeB b hbB c hcB
+    have hbd_no : gamma24Adj b d = false := hNoEdgeB b hbB d hdB
+    have hcd_no : gamma24Adj c d = false := hNoEdgeB c hcB d hdB
+    -- Extract unique e in B \ {b, c, d}
+    set Na : Finset (Fin 24) := B.filter (fun y => gamma24Adj a y = true)
+    have hNaEq : Na = {b, c, d} := by
+      ext y
+      simp only [Na, Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
+      constructor
+      · rintro ⟨hyB, hay⟩
+        exact (hMemNb y).mpr ⟨(Finset.mem_filter.mp (Finset.mem_filter.mp hyB).1).2, hay⟩
+      · intro h
+        have hy := (hMemNb y).mp h
+        exact ⟨hInB y (Finset.mem_filter.mpr ⟨Finset.mem_univ y, hy.1⟩) hy.2, hy.2⟩
+    have hBremCard : (B \ Na).card = 1 := by
+      have hSub : Na ⊆ B := Finset.filter_subset _ _
+      rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hSub, hBcard, hDegA a haA]
+    obtain ⟨e, heEq⟩ := Finset.card_eq_one.mp hBremCard
+    have heMem : e ∈ B \ Na := by rw [heEq]; exact Finset.mem_singleton_self e
+    have heB : e ∈ B := (Finset.mem_sdiff.mp heMem).1
+    have hae_no : gamma24Adj a e = false := by
+      have hNotNa : e ∉ Na := (Finset.mem_sdiff.mp heMem).2
+      cases h : gamma24Adj a e with
+      | false => rfl
+      | true => exact absurd (Finset.mem_filter.mpr ⟨heB, h⟩) hNotNa
+    have hBEq : B = {e, b, c, d} := by
+      have hU : B \ Na ∪ Na = B := Finset.sdiff_union_of_subset (Finset.filter_subset _ _)
+      rw [heEq, hNaEq, Finset.singleton_union] at hU
+      exact hU.symm
+    have hea_ne : e ≠ a := fun h => by
+      have h1 := (Finset.mem_filter.mp heB).2
+      rw [h, hca] at h1; cases h1
+    have heb_ne : e ≠ b := fun h => by
+      have hNotNa : e ∉ Na := (Finset.mem_sdiff.mp heMem).2
+      rw [hNaEq, h] at hNotNa; simp at hNotNa
+    have hec_ne : e ≠ c := fun h => by
+      have hNotNa : e ∉ Na := (Finset.mem_sdiff.mp heMem).2
+      rw [hNaEq, h] at hNotNa; simp at hNotNa
+    have hed_ne : e ≠ d := fun h => by
+      have hNotNa : e ∉ Na := (Finset.mem_sdiff.mp heMem).2
+      rw [hNaEq, h] at hNotNa; simp at hNotNa
+    -- Analyze A' = A.erase a (card 3): every x in A' is adjacent to e, and each of b, c, d misses a unique x in A'
+    set A' : Finset (Fin 24) := A.erase a
+    have hA'card : A'.card = 3 := by rw [Finset.card_erase_of_mem haA, hAcard]
+    have hAllAdjE : ∀ x ∈ A', gamma24Adj x e = true := by
+      have hSub : A.filter (fun u => gamma24Adj u e = true) ⊆ A' := by
+        intro u hu
+        rcases Finset.mem_filter.mp hu with ⟨huA, hue⟩
+        refine Finset.mem_erase.mpr ⟨?_, huA⟩
+        intro hua
+        rw [hua, hae_no] at hue; cases hue
+      have hEq : A.filter (fun u => gamma24Adj u e = true) = A' :=
+        Finset.eq_of_subset_of_card_le hSub (by rw [hDegB e heB, hA'card])
+      intro x hx
+      rw [← hEq] at hx
+      exact (Finset.mem_filter.mp hx).2
+    -- Helper: every y in {b, c, d} has a unique non-neighbor in A'
+    have hUniqueMiss : ∀ y ∈ B, gamma24Adj a y = true →
+        ∃! x : Fin 24, x ∈ A' ∧ gamma24Adj y x = false := by
+      intro y hyB hay
+      set Ny := A.filter (fun u => gamma24Adj u y = true)
+      have haNy : a ∈ Ny := Finset.mem_filter.mpr ⟨haA, hay⟩
+      have hNyA' : (Ny.erase a) = A'.filter (fun u => gamma24Adj u y = true) := by
+        ext u; simp [Ny, A', and_left_comm, and_comm]
+      have hNyA'card : (A'.filter (fun u => gamma24Adj u y = true)).card = 2 := by
+        rw [← hNyA', Finset.card_erase_of_mem haNy, hDegB y hyB]
+      have hMissCard : (A' \ A'.filter (fun u => gamma24Adj u y = true)).card = 1 := by
+        rw [Finset.card_sdiff, Finset.inter_eq_left.mpr (Finset.filter_subset _ _), hA'card, hNyA'card]
+      obtain ⟨x, hxEq⟩ := Finset.card_eq_one.mp hMissCard
+      refine ⟨x, ?_, ?_⟩
+      · have hxMem : x ∈ A' \ A'.filter (fun u => gamma24Adj u y = true) := by
+          rw [hxEq]; exact Finset.mem_singleton_self x
+        rcases Finset.mem_sdiff.mp hxMem with ⟨hxA', hxNot⟩
+        refine ⟨hxA', ?_⟩
+        cases h : gamma24Adj y x with
+        | false => rfl
+        | true =>
+          rw [gamma24Adj_symm] at h
+          exact absurd (Finset.mem_filter.mpr ⟨hxA', h⟩) hxNot
+      · intro z ⟨hzA', hzy⟩
+        have hzMem : z ∈ A' \ A'.filter (fun u => gamma24Adj u y = true) := by
+          refine Finset.mem_sdiff.mpr ⟨hzA', ?_⟩
+          intro hIn
+          have h1 := (Finset.mem_filter.mp hIn).2
+          rw [gamma24Adj_symm] at h1
+          rw [hzy] at h1; cases h1
+        rw [hxEq, Finset.mem_singleton] at hzMem
+        exact hzMem
+    obtain ⟨x1, ⟨hx1A', hdx1_no⟩, hx1Uniq⟩ := hUniqueMiss d hdB hd_in.2
+    obtain ⟨x2, ⟨hx2A', hcx2_no⟩, hx2Uniq⟩ := hUniqueMiss c hcB hc_in.2
+    obtain ⟨x3, ⟨hx3A', hbx3_no⟩, hx3Uniq⟩ := hUniqueMiss b hbB hb_in.2
+    -- Every x in A' misses AT MOST ONE of {b, c, d} because x ~ e and deg_B(x) = 3
+    have hMissAtMostOne : ∀ x ∈ A', ∀ y1 ∈ ({b, c, d} : Finset (Fin 24)),
+        ∀ y2 ∈ ({b, c, d} : Finset (Fin 24)),
+        gamma24Adj y1 x = false → gamma24Adj y2 x = false → y1 = y2 := by
+      intro x hxA' y1 hy1 y2 hy2 h1 h2
+      by_contra hne
+      have hxA : x ∈ A := (Finset.mem_erase.mp hxA').2
+      have hSub : B.filter (fun v => gamma24Adj x v = true) ⊆ B \ {y1, y2} := by
+        intro v hv
+        rcases Finset.mem_filter.mp hv with ⟨hvB, hxv⟩
+        refine Finset.mem_sdiff.mpr ⟨hvB, ?_⟩
+        simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+        constructor
+        · intro hv1; rw [hv1, gamma24Adj_symm] at hxv; rw [h1] at hxv; cases hxv
+        · intro hv2; rw [hv2, gamma24Adj_symm] at hxv; rw [h2] at hxv; cases hxv
+      have hy1B : y1 ∈ B := by rw [← hNaEq] at hy1; exact (Finset.mem_filter.mp hy1).1
+      have hy2B : y2 ∈ B := by rw [← hNaEq] at hy2; exact (Finset.mem_filter.mp hy2).1
+      have hPairSub : ({y1, y2} : Finset (Fin 24)) ⊆ B := by
+        intro z hz; simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+        rcases hz with rfl | rfl <;> assumption
+      have hCardLe := Finset.card_le_card hSub
+      rw [hDegA x hxA, Finset.card_sdiff, Finset.inter_eq_left.mpr hPairSub, hBcard, Finset.card_pair hne] at hCardLe
+      omega
+    have hx12_ne : x1 ≠ x2 := fun h => by
+      have hdc : d = c := hMissAtMostOne x1 hx1A' d (by simp) c (by simp) hdx1_no (h ▸ hcx2_no)
+      have : c.val = d.val := congrArg Fin.val hdc.symm
+      omega
+    have hx13_ne : x1 ≠ x3 := fun h => by
+      have hdb : d = b := hMissAtMostOne x1 hx1A' d (by simp) b (by simp) hdx1_no (h ▸ hbx3_no)
+      have : b.val = d.val := congrArg Fin.val hdb.symm
+      omega
+    have hx23_ne : x2 ≠ x3 := fun h => by
+      have hcb : c = b := hMissAtMostOne x2 hx2A' c (by simp) b (by simp) hcx2_no (h ▸ hbx3_no)
+      have : b.val = c.val := congrArg Fin.val hcb.symm
+      omega
+    have hA'Eq : A' = {x1, x2, x3} := by
+      have hSub : ({x1, x2, x3} : Finset (Fin 24)) ⊆ A' := by
+        intro z hz; simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+        rcases hz with rfl | rfl | rfl <;> assumption
+      have hCard3 : ({x1, x2, x3} : Finset (Fin 24)).card = 3 := by
+        rw [Finset.card_insert_of_notMem, Finset.card_pair hx23_ne]
+        simp [hx12_ne, hx13_ne]
+      exact (Finset.eq_of_subset_of_card_le hSub (by rw [hA'card, hCard3])).symm
+    have hAEq : A = {a, x1, x2, x3} := by
+      rw [← Finset.insert_erase haA]
+      change insert a A' = {a, x1, x2, x3}
+      rw [hA'Eq]
+    have hVEq : V = {a, b, c, d, x1, x2, x3, e} := by
+      rw [← hAB_union, hAEq, hBEq]
+      ext z
+      simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+      constructor
+      · rintro ((rfl | rfl | rfl | rfl) | (rfl | rfl | rfl | rfl)) <;> simp
+      · rintro (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;> simp
+    -- Verify remaining adjacencies for q3_cube_tuple_check
+    have hbx1 : gamma24Adj b x1 = true := by
+      cases h : gamma24Adj b x1 with
+      | true => rfl
+      | false => exact absurd (hx3Uniq x1 ⟨hx1A', h⟩) hx13_ne
+    have hcx1 : gamma24Adj c x1 = true := by
+      cases h : gamma24Adj c x1 with
+      | true => rfl
+      | false => exact absurd (hx2Uniq x1 ⟨hx1A', h⟩) hx12_ne
+    have hbx2 : gamma24Adj b x2 = true := by
+      cases h : gamma24Adj b x2 with
+      | true => rfl
+      | false => exact absurd (hx3Uniq x2 ⟨hx2A', h⟩) hx23_ne
+    have hdx2 : gamma24Adj d x2 = true := by
+      cases h : gamma24Adj d x2 with
+      | true => rfl
+      | false => exact absurd (hx1Uniq x2 ⟨hx2A', h⟩) hx12_ne.symm
+    have hcx3 : gamma24Adj c x3 = true := by
+      cases h : gamma24Adj c x3 with
+      | true => rfl
+      | false => exact absurd (hx2Uniq x3 ⟨hx3A', h⟩) hx23_ne.symm
+    have hdx3 : gamma24Adj d x3 = true := by
+      cases h : gamma24Adj d x3 with
+      | true => rfl
+      | false => exact absurd (hx1Uniq x3 ⟨hx3A', h⟩) hx13_ne.symm
+    have hx1A : x1 ∈ A := (Finset.mem_erase.mp hx1A').2
+    have hx2A : x2 ∈ A := (Finset.mem_erase.mp hx2A').2
+    have hx3A : x3 ∈ A := (Finset.mem_erase.mp hx3A').2
+    have hx1a_ne : x1 ≠ a := (Finset.mem_erase.mp hx1A').1
+    have hx2a_ne : x2 ≠ a := (Finset.mem_erase.mp hx2A').1
+    have hx3a_ne : x3 ≠ a := (Finset.mem_erase.mp hx3A').1
+    -- Feed (a, b, c, d, x1, x2, x3, e) into q3_cube_tuple_check
+    have hChk := q3_cube_tuple_check
+    rw [List.all_eq_true] at hChk
+    have h1 := hChk a (List.mem_finRange a)
+    rw [List.all_eq_true] at h1
+    have h2 := h1 b (List.mem_filter.mpr ⟨List.mem_finRange b, hb_in.2⟩)
+    rw [List.all_eq_true] at h2
+    have h3 := h2 c (List.mem_filter.mpr ⟨List.mem_finRange c, by simp [hbc_lt, hc_in.2, hbc_no]⟩)
+    rw [List.all_eq_true] at h3
+    have h4 := h3 d (List.mem_filter.mpr ⟨List.mem_finRange d, by simp [hcd_lt, hd_in.2, hbd_no, hcd_no]⟩)
+    rw [List.all_eq_true] at h4
+    have h5 := h4 x1 (List.mem_filter.mpr ⟨List.mem_finRange x1, by
+      simp [hx1a_ne, hbx1, hcx1, hNoEdgeA a haA x1 hx1A, hdx1_no]⟩)
+    rw [List.all_eq_true] at h5
+    have h6 := h5 x2 (List.mem_filter.mpr ⟨List.mem_finRange x2, by
+      simp [hx2a_ne, hx12_ne.symm, hbx2, hdx2, hNoEdgeA a haA x2 hx2A, hcx2_no, hNoEdgeA x1 hx1A x2 hx2A]⟩)
+    rw [List.all_eq_true] at h6
+    have h7 := h6 x3 (List.mem_filter.mpr ⟨List.mem_finRange x3, by
+      simp [hx3a_ne, hx13_ne.symm, hx23_ne.symm, hcx3, hdx3, hNoEdgeA a haA x3 hx3A, hbx3_no,
+        hNoEdgeA x1 hx1A x3 hx3A, hNoEdgeA x2 hx2A x3 hx3A]⟩)
+    rw [List.all_eq_true] at h7
+    have h8 := h7 e (List.mem_filter.mpr ⟨List.mem_finRange e, by
+      simp [hea_ne, heb_ne, hec_ne, hed_ne, hAllAdjE x1 hx1A', hAllAdjE x2 hx2A', hAllAdjE x3 hx3A', hae_no]⟩)
+    rw [List.any_eq_true] at h8
+    rcases h8 with ⟨v, _, hv⟩
+    rw [List.all_eq_true] at hv
+    refine ⟨v, funext fun z => ?_⟩
+    have hzEq := hv z (List.mem_finRange z)
+    rw [beq_iff_eq] at hzEq
+    rw [← hzEq]
+    have hSz : S z = true ↔ z ∈ V := by simp [V]
+    rw [hVEq] at hSz
+    cases h : S z with
+    | true =>
+      have hMem := hSz.mp h
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hMem
+      rcases hMem with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+    | false =>
+      have hNotMem : z ∉ ({a, b, c, d, x1, x2, x3, e} : Finset (Fin 24)) := fun hm => by
+        have ht := hSz.mpr hm; rw [h] at ht; cases ht
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hNotMem
+      rcases hNotMem with ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩
+      simp [h1, h2, h3, h4, h5, h6, h7, h8]
+  · rintro ⟨v, rfl⟩
+    exact (by decide : ∀ u : Fin 24, isInducedQ3 (openNeighborhood u) = true) v
+
 private theorem q3_coset_needs_four_for_opposite_edges :
     ∀ c : Fin 3,
       ∀ u v w : Fin 24,
@@ -448,6 +904,126 @@ private theorem q3_coset_needs_four_for_opposite_edges :
   simp only [Bool.and_eq_true, decide_eq_true_eq] at hna hb
   exact ⟨a, b, hb.1.1.1.1, hna, hb.1.1.1.2, hb.1.1.2, hb.1.2, hb.2⟩
 
+private theorem list_fin24_coset_length_sum (L : List (Fin 24)) :
+    (L.filter (fun x => decide (colorQ8 x = (0 : Fin 3)))).length +
+    (L.filter (fun x => decide (colorQ8 x = (1 : Fin 3)))).length +
+    (L.filter (fun x => decide (colorQ8 x = (2 : Fin 3)))).length = L.length := by
+  induction L with
+  | nil => rfl
+  | cons x rest ih =>
+    simp only [List.filter_cons, List.length_cons]
+    generalize hc : colorQ8 x = c
+    fin_cases c <;> simp <;> omega
+
+private theorem q3_centers_edge_cover_ge_12 (L : List (Fin 24))
+    (hCov : ∀ a b : Fin 24, gamma24Adj a b = true →
+      L.any (fun z => openNeighborhood z a && openNeighborhood z b) = true) :
+    12 ≤ L.length := by
+  have hCosetGe4 : ∀ c : Fin 3, 4 ≤ (L.filter (fun x => decide (colorQ8 x = c))).length := by
+    intro c
+    by_contra hLt
+    have hLe3 : (L.filter (fun x => decide (colorQ8 x = c))).length ≤ 3 := by omega
+    set Lc := L.filter (fun x => decide (colorQ8 x = c))
+    have hDefC : ∃ d0 : Fin 24, colorQ8 d0 = c := by
+      fin_cases c
+      · exact ⟨⟨0, by decide⟩, by decide⟩
+      · exact ⟨⟨4, by decide⟩, by decide⟩
+      · exact ⟨⟨8, by decide⟩, by decide⟩
+    rcases hDefC with ⟨d0, hd0⟩
+    have hTriple : ∃ u v w : Fin 24, colorQ8 u = c ∧ colorQ8 v = c ∧ colorQ8 w = c ∧
+        ∀ z ∈ Lc, z = u ∨ z = v ∨ z = w := by
+      cases hLc : Lc with
+      | nil => exact ⟨d0, d0, d0, hd0, hd0, hd0, fun _ h => absurd h (List.not_mem_nil)⟩
+      | cons x1 r1 =>
+        have hx1 : colorQ8 x1 = c := by
+          have hm : x1 ∈ Lc := by rw [hLc]; simp
+          simpa using (List.mem_filter.mp hm).2
+        cases r1 with
+        | nil =>
+          refine ⟨x1, x1, x1, hx1, hx1, hx1, fun z hz => ?_⟩
+          simp only [List.mem_singleton] at hz; exact Or.inl hz
+        | cons x2 r2 =>
+          have hx2 : colorQ8 x2 = c := by
+            have hm : x2 ∈ Lc := by rw [hLc]; simp
+            simpa using (List.mem_filter.mp hm).2
+          cases r2 with
+          | nil =>
+            refine ⟨x1, x2, x2, hx1, hx2, hx2, fun z hz => ?_⟩
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
+            rcases hz with rfl | rfl <;> simp
+          | cons x3 r3 =>
+            have hx3 : colorQ8 x3 = c := by
+              have hm : x3 ∈ Lc := by rw [hLc]; simp
+              simpa using (List.mem_filter.mp hm).2
+            cases r3 with
+            | nil =>
+              refine ⟨x1, x2, x3, hx1, hx2, hx3, fun z hz => ?_⟩
+              simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
+              rcases hz with rfl | rfl | rfl <;> simp
+            | cons x4 r4 =>
+              rw [hLc] at hLe3; simp at hLe3; omega
+    rcases hTriple with ⟨u, v, w, hcu, hcv, hcw, hSub⟩
+    obtain ⟨a, b, hab, hca, hcb, hnu, hnv, hnw⟩ :=
+      q3_coset_needs_four_for_opposite_edges c u v w hcu hcv hcw
+    have hCovAB := hCov a b hab
+    rw [List.any_eq_true] at hCovAB
+    rcases hCovAB with ⟨z, hzL, hzCov⟩
+    have hzAnd := Bool.and_eq_true _ _ |>.mp hzCov
+    have hExcl := q3_edge_coset_exclusion z a b hzAnd.1 hzAnd.2 hab
+    have hNoIntra : ∀ x y : Fin 24, colorQ8 x = colorQ8 y → gamma24Adj x y = false := by decide
+    have habColNe : colorQ8 a ≠ colorQ8 b := fun h => by rw [hNoIntra a b h] at hab; cases hab
+    have hcz : colorQ8 z = c := by
+      have haLt := (colorQ8 a).isLt
+      have hbLt := (colorQ8 b).isLt
+      have hzLt := (colorQ8 z).isLt
+      have hcLt := c.isLt
+      have h1 : (colorQ8 a).val ≠ c.val := fun h => hca (Fin.ext h)
+      have h2 : (colorQ8 b).val ≠ c.val := fun h => hcb (Fin.ext h)
+      have h3 : (colorQ8 a).val ≠ (colorQ8 b).val := fun h => habColNe (Fin.ext h)
+      have h4 : (colorQ8 a).val ≠ (colorQ8 z).val := fun h => hExcl.1 (Fin.ext h)
+      have h5 : (colorQ8 b).val ≠ (colorQ8 z).val := fun h => hExcl.2 (Fin.ext h)
+      ext; omega
+    have hzLc : z ∈ Lc := List.mem_filter.mpr ⟨hzL, by simp [hcz]⟩
+    rcases hSub z hzLc with rfl | rfl | rfl
+    · rw [hzCov] at hnu; cases hnu
+    · rw [hzCov] at hnv; cases hnv
+    · rw [hzCov] at hnw; cases hnw
+  have h0 := hCosetGe4 (0 : Fin 3)
+  have h1 := hCosetGe4 (1 : Fin 3)
+  have h2 := hCosetGe4 (2 : Fin 3)
+  have hSum := list_fin24_coset_length_sum L
+  omega
+
+private theorem q3_any_edge_cover_ge_12 (L : List (Fin 24 → Bool))
+    (hAllQ3 : ∀ S ∈ L, isInducedQ3 S = true)
+    (hCov : ∀ a b : Fin 24, gamma24Adj a b = true → L.any (fun S => S a && S b) = true) :
+    12 ≤ L.length := by
+  have hLift : ∀ M : List (Fin 24 → Bool), (∀ S ∈ M, isInducedQ3 S = true) →
+      ∃ C : List (Fin 24), C.length = M.length ∧
+        ∀ a b : Fin 24, M.any (fun S => S a && S b) = C.any (fun v => openNeighborhood v a && openNeighborhood v b) := by
+    intro M
+    induction M with
+    | nil => intro _; exact ⟨[], rfl, fun _ _ => rfl⟩
+    | cons S rest ih =>
+      intro hM
+      obtain ⟨v, hv⟩ := (q3_iff_openNeighborhood S).mp (hM S (List.mem_cons_self))
+      obtain ⟨C, hLen, hEq⟩ := ih (fun T hT => hM T (List.mem_cons_of_mem S hT))
+      refine ⟨v :: C, by simp [hLen], fun a b => ?_⟩
+      simp only [List.any_cons, hv, hEq a b]
+  obtain ⟨C, hLen, hEq⟩ := hLift L hAllQ3
+  rw [← hLen]
+  refine q3_centers_edge_cover_ge_12 C fun a b hab => ?_
+  rw [← hEq a b]
+  exact hCov a b hab
+
+private theorem q3_any_no_three_vertex_cover (S1 S2 S3 : Fin 24 → Bool)
+    (h1 : isInducedQ3 S1 = true) (h2 : isInducedQ3 S2 = true) (h3 : isInducedQ3 S3 = true) :
+    ∃ x : Fin 24, S1 x = false ∧ S2 x = false ∧ S3 x = false := by
+  obtain ⟨u, rfl⟩ := (q3_iff_openNeighborhood S1).mp h1
+  obtain ⟨v, rfl⟩ := (q3_iff_openNeighborhood S2).mp h2
+  obtain ⟨w, rfl⟩ := (q3_iff_openNeighborhood S3).mp h3
+  exact q3_no_three_vertex_cover u v w
+
 private theorem c6Partition_all_valid :
     ∀ S ∈ c6PartitionSheets, isInducedCycle 6 S = true := by
   intro S hS
@@ -467,10 +1043,12 @@ private theorem k222EdgeDecomp_all_valid :
   simp only [k222EdgeDecompSheets, List.mem_cons, List.not_mem_nil, or_false] at hS
   rcases hS with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
-/-- Headline Theorem 2 (Exact `Q_3` Partition Impossibility, `Q_3` Cover Bounds `4` Vertices / `12`
-    Edges, `C_6` `24 = 6 + 6 + 6 + 6` Partition, `16`-Sheet `C_6` Edge Decomposition, and
-    `8`-Sheet `K_{2,2,2}` Edge Decomposition). -/
+/-- Headline Theorem 2 (Complete Induced `Q_3 = N(v)` Classification, `Q_3` Partition Impossibility,
+    Universal `Q_3` Cover Lower Bounds `4` Vertices / `12` Edges with `q3_edge_coset_exclusion`,
+    `C_6` `24 = 6 + 6 + 6 + 6` Partition, `16`-Sheet `C_6` Edge Decomposition, and `8`-Sheet
+    `K_{2,2,2}` Edge Decomposition). -/
 theorem thm_mfsd_sheet_partition_and_cover_bounds :
+    (∀ S : Fin 24 → Bool, isInducedQ3 S = true ↔ ∃ v : Fin 24, S = openNeighborhood v) ∧
     (∀ u v : Fin 24,
       (∀ x : Fin 24, !(openNeighborhood u x && openNeighborhood v x) = true) ↔
         v = Vibe.oppSlot u) ∧
@@ -478,20 +1056,18 @@ theorem thm_mfsd_sheet_partition_and_cover_bounds :
       (∀ x : Fin 24, !(openNeighborhood u x && openNeighborhood v x) = true) →
       (∀ x : Fin 24, !(openNeighborhood u x && openNeighborhood w x) = true) →
       (∀ x : Fin 24, !(openNeighborhood v x && openNeighborhood w x) = true) → False) ∧
-    (∀ u v w : Fin 24,
-      ∃ x : Fin 24,
-        openNeighborhood u x = false ∧
-        openNeighborhood v x = false ∧
-        openNeighborhood w x = false) ∧
+    (∀ S1 S2 S3 : Fin 24 → Bool,
+      isInducedQ3 S1 = true → isInducedQ3 S2 = true → isInducedQ3 S3 = true →
+      ∃ x : Fin 24, S1 x = false ∧ S2 x = false ∧ S3 x = false) ∧
     (q3VertexCoverCenters.length = 4 ∧
       ∀ x : Fin 24, q3VertexCoverCenters.any (fun c => openNeighborhood c x) = true) ∧
-    (∀ c : Fin 3, ∀ u v w : Fin 24,
-      colorQ8 u = c → colorQ8 v = c → colorQ8 w = c →
-      ∃ a b : Fin 24,
-        gamma24Adj a b = true ∧ colorQ8 a ≠ c ∧ colorQ8 b ≠ c ∧
-        !(openNeighborhood u a && openNeighborhood u b) = true ∧
-        !(openNeighborhood v a && openNeighborhood v b) = true ∧
-        !(openNeighborhood w a && openNeighborhood w b) = true) ∧
+    (∀ v a b : Fin 24,
+      openNeighborhood v a = true → openNeighborhood v b = true → gamma24Adj a b = true →
+        colorQ8 a ≠ colorQ8 v ∧ colorQ8 b ≠ colorQ8 v) ∧
+    (∀ L : List (Fin 24 → Bool),
+      (∀ S ∈ L, isInducedQ3 S = true) →
+      (∀ a b : Fin 24, gamma24Adj a b = true → L.any (fun S => S a && S b) = true) →
+      12 ≤ L.length) ∧
     (q3EdgeCoverCenters.length = 12 ∧
       ∀ a b : Fin 24, gamma24Adj a b = true →
         q3EdgeCoverCenters.any (fun c => openNeighborhood c a && openNeighborhood c b) = true) ∧
@@ -506,8 +1082,9 @@ theorem thm_mfsd_sheet_partition_and_cover_bounds :
       (∀ S ∈ k222EdgeDecompSheets, isInducedK222 S = true) ∧
       (∀ a b : Fin 24, gamma24Adj a b = true →
         (k222EdgeDecompSheets.filter (fun S => S a && S b)).length = 1)) := by
-  refine ⟨q3_disjoint_iff_opp, q3_no_three_pairwise_disjoint, q3_no_three_vertex_cover,
-    ⟨rfl, by decide⟩, q3_coset_needs_four_for_opposite_edges, ⟨rfl, by decide⟩,
+  refine ⟨q3_iff_openNeighborhood, q3_disjoint_iff_opp, q3_no_three_pairwise_disjoint,
+    q3_any_no_three_vertex_cover, ⟨rfl, by decide⟩, q3_edge_coset_exclusion,
+    q3_any_edge_cover_ge_12, ⟨rfl, by decide⟩,
     ⟨rfl, c6Partition_all_valid, by decide⟩,
     ⟨rfl, c6EdgeDecomp_all_valid, by decide⟩,
     ⟨rfl, k222EdgeDecomp_all_valid, by decide⟩⟩
@@ -1043,14 +1620,64 @@ private theorem lkMinus_d1Tri :
       d1Mat lkMinusVerts lkMinusEdges ⟨i.val, by omega⟩ ⟨15 + j.val, by omega⟩ = 0 := by
   decide
 
-/-- Headline Theorem 3 (Bestvina-Brady Balanced Morse Link Exact Simplicial Homology
-    `H_0 = R, H_1 = 0, H_2 = 0` over Every `[CommRing R]`, Exact Clique `f`-Vector `(12, 26, 15, 0)`,
-    and Global `D_inf^3` Morse Cocycle with Unbounded Height Growth). -/
+/-- Exact bijection certificate proving `(verts, edges, tris)` enumerates EVERY induced vertex,
+    oriented edge `(a < b)`, and oriented triangle `(a < b < c)` of `Flag(Gamma_24[S])` without
+    duplicates or omissions. -/
+def isExactFlagTable (S : Fin 24 → Bool)
+    (verts : Fin 12 → Fin 24)
+    (edges : Fin 26 → Fin 24 × Fin 24)
+    (tris : Fin 15 → Fin 24 × Fin 24 × Fin 24) : Prop :=
+  Function.Injective verts ∧
+  Function.Injective edges ∧
+  Function.Injective tris ∧
+  (∀ i : Fin 12, S (verts i) = true) ∧
+  (∀ a : Fin 24, S a = true → ∃ i : Fin 12, verts i = a) ∧
+  (∀ e : Fin 26,
+    (edges e).1.val < (edges e).2.val ∧
+    S (edges e).1 = true ∧ S (edges e).2 = true ∧
+    gamma24Adj (edges e).1 (edges e).2 = true) ∧
+  (∀ a b : Fin 24, a.val < b.val → S a = true → S b = true → gamma24Adj a b = true →
+    ∃ e : Fin 26, edges e = (a, b)) ∧
+  (∀ t : Fin 15,
+    (tris t).1.val < (tris t).2.1.val ∧ (tris t).2.1.val < (tris t).2.2.val ∧
+    S (tris t).1 = true ∧ S (tris t).2.1 = true ∧ S (tris t).2.2 = true ∧
+    gamma24Adj (tris t).1 (tris t).2.1 = true ∧
+    gamma24Adj (tris t).1 (tris t).2.2 = true ∧
+    gamma24Adj (tris t).2.1 (tris t).2.2 = true) ∧
+  (∀ a b c : Fin 24, a.val < b.val → b.val < c.val →
+    S a = true → S b = true → S c = true →
+    gamma24Adj a b = true → gamma24Adj a c = true → gamma24Adj b c = true →
+    ∃ t : Fin 15, tris t = (a, b, c))
+
+private theorem lkPlus_exactFlagTable :
+    isExactFlagTable sigmaOpt lkPlusVerts lkPlusEdges lkPlusTris := by
+  refine ⟨?_, ?_, ?_, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  · intro i j h; revert i j h; decide
+  · intro i j h; revert i j h; decide
+  · intro i j h; revert i j h; decide
+
+private theorem lkMinus_exactFlagTable :
+    isExactFlagTable sigmaOptComp lkMinusVerts lkMinusEdges lkMinusTris := by
+  refine ⟨?_, ?_, ?_, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  · intro i j h; revert i j h; decide
+  · intro i j h; revert i j h; decide
+  · intro i j h; revert i j h; decide
+
+/-- Headline Theorem 3 (Bestvina-Brady Balanced Morse Link Exact Flag-Complex Bijection, Exact
+    Simplicial Homology `H_0 = R, H_1 = 0, H_2 = 0` over Every `[CommRing R]`, Exact Clique
+    `f`-Vector `(12, 26, 15, 0)`, and Global `D_inf^3` Morse Cocycle with Unbounded Height Growth).
+    Note: `sigmaOpt` certifies simultaneous acyclicity (`beta = (1, 0, 0)`) of `Lk_+(sigmaOpt)` and
+    `Lk_-(sigmaOpt)`, whereas under the `D_inf^3` coset-twist cocycle there is an honest negative
+    obstruction (`all8_acyclic_count = 0` across all `4+4+4` coset-balanced states) where
+    `sigmaTwist` achieves the uniform optimum `f = (12, 24, 12, 0)`, `chi = 0`, `beta = (1, 1, 0)`
+    across all `8` coset-parity twists. -/
 theorem thm_mfsd_bestvina_brady_morse_link_topology :
     (subsetCard sigmaOpt = 12 ∧ inducedEdgeCount sigmaOpt = 26 ∧ inducedTriCount sigmaOpt = 15 ∧
      isConnectedSub sigmaOpt = true ∧
      subsetCard sigmaOptComp = 12 ∧ inducedEdgeCount sigmaOptComp = 26 ∧
      inducedTriCount sigmaOptComp = 15 ∧ isConnectedSub sigmaOptComp = true) ∧
+    isExactFlagTable sigmaOpt lkPlusVerts lkPlusEdges lkPlusTris ∧
+    isExactFlagTable sigmaOptComp lkMinusVerts lkMinusEdges lkMinusTris ∧
     (∀ (R : Type) [CommRing R],
       (∀ c : Fin 15 → R, ∀ v : Fin 12, applyD1 lkPlusVerts lkPlusEdges (applyD2 lkPlusEdges lkPlusTris c) v = 0) ∧
       (∀ c : Fin 15 → R, (∀ e : Fin 26, applyD2 lkPlusEdges lkPlusTris c e = 0) → ∀ t : Fin 15, c t = 0) ∧
@@ -1071,7 +1698,7 @@ theorem thm_mfsd_bestvina_brady_morse_link_topology :
       gamma24Adj a b = true →
         dInf3Step sigma (dInf3Step sigma x a) b = dInf3Step sigma (dInf3Step sigma x b) a) ∧
     (∀ k : ℕ, dInf3Height (climbWalk sigmaTwist k) = 2 * (k : ℤ)) := by
-  refine ⟨by decide, ?_, ?_, dInf3Step_involution, dInf3Step_comm, ?_⟩
+  refine ⟨by decide, lkPlus_exactFlagTable, lkMinus_exactFlagTable, ?_, ?_, dInf3Step_involution, dInf3Step_comm, ?_⟩
   · intro R _
     exact collapsible_link_exact_homology lkPlusVerts lkPlusEdges lkPlusTris
       lkPlus_d1d2 lkPlus_colSum0 lkPlus_d2Diag lkPlus_d2Tri lkPlus_d1Diag lkPlus_d1Tri
