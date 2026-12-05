@@ -15,41 +15,45 @@ import Mathlib.Tactic.FinCases
 Machine-checked Lean `4.35.0` + Mathlib formalization of four headline theorems on the
 four-dimensional hyperbolic honeycomb `{3,4,3,4}` and its right-angled Coxeter group `W(Γ_24)`:
 
-1. **`thm_uscf_uniform_3symbol_steinberg_collapse` (Uniform 3-Symbol Spanning-Tree Collapse):**
+1. **`thm_uscf_uniform_3symbol_steinberg_collapse` (Uniform 3-Symbol Clique Child Counts & D0L Shell Length):**
    Certifies an explicit 96-bit all-cyclic orientation of the 96 triangular 2-faces of `Γ_24`
    (every triangle is a directed 3-cycle, every vertex has out-degree 4, every edge satisfies
-   `∑_{c ∈ Adj(u) ∩ Adj(v)} (dir u c + dir v c) = 3` yielding 4 outward `m' = 2` children, and
-   every triangle has 3 outward single-adjacent edges) paired with an explicit `96 ↔ 96`
-   `K_3 ↔ K_2` perfect matching, proving that EVERY `m = 1` clique has exact preferred children
-   `(15, 4, 0)`, EVERY `m = 2` clique has `(11, 4, 1)`, and EVERY `m = 3` clique has `(9, 3, 2)`,
-   collapsing the 217-clique preferred-son spanning tree bijectively onto the 3-symbol Steinberg
-   D0L grammar (`length = ballShell (r + 1)` for all `r : Nat`, matching `24, 456, 8376`).
-2. **`thm_uscf_maslov_2ipda_and_dual_graph_law` (Maslov Level-2 2-IPDA & Universal Dual-Graph Law):**
+   `∑_{c ∈ Adj(u) ∩ Adj(v)} (dir u c + dir v c) = 3`, and every triangle has 3 outward
+   single-adjacent edges) paired with an explicit `96 ↔ 96` `K_3 ↔ K_2` perfect matching.
+   Proves that every `m = 1` vertex has exact local clique child counts `(15, 4, 0)`, every
+   `m = 2` edge has `(11, 4, 1)`, and every `m = 3` triangle has `(9, 3, 2)`, and proves that
+   iterating the resulting 3-symbol Steinberg D0L grammar from `A^24` yields exact stratum counts
+   `ssStratumCount m (r + 1)` and exact word length `ballShell (r + 1)` for all `r : Nat`
+   (bridged to `SpectralSharp`).
+2. **`thm_uscf_maslov_2ipda_and_dual_graph_law` (Maslov Level-2 2-IPDA, Dual-Graph Degree Law & `ℤ^3` `L^1`-Sphere Triangulation):**
    Defines a genuine Maslov Level-2 2-iterated pushdown automaton (`List (List Γ)` restricted to
    `push1 / pop1 / push2 / pop2`), proves exact equivalence `uscfRun2IPDA h d w = uscfIterD0L h d w`
    for all D0L morphisms `h`, depths `d`, and axioms `w`, instantiates it on the 3-symbol spherical
    shell grammar (`24, 456, 8376` and all-`r` `ballShell (r + 1)`) and the 4-symbol `{4,3,4}`
    horosphere octahedral slice grammar (`4 (r + 1)^2 + 2`), proves the universal dual-graph degree
    law `deg_{G_2(S_r)}(w) = m (9 - m)` (`m = 1, 2, 3 → 8, 14, 18`) with `(ℤ/2)^24` pair
-   distinctness, and proves the exact cusp-intersection Euler law
-   `V(r) = 4 r^2 + 2, E(r) = 12 r^2, F(r) = 8 r^2, χ = 2` for all `r ≥ 1`.
-3. **`thm_uscf_catalyst_free_wf4_and_min_alphabet` (Catalyst-Free Full-`W(F_4)` Self-Assembly & Sharp `|Σ| = 3` Minimum):**
-   Formalizes the outer-facing 3-body mirror nucleation `M+ ↔ M-` (exact stabilizer order `2` match
-   across all `576` asymmetric Gram triangles), the 5-body handed `k = 4` anchor nucleation `N+ ↔ N-`
-   (`1,152`-element regular full-`W(F_4)` orbit, trivial stabilizer `{wf4Id}`), disjoint 2-body
-   `R`-bar deposition `D+ ↔ D-`, full `1,152`-element `W(F_4)`-equivariance and unconditional local
-   and global bijectivity of `uscfLocalCatalystFree5` over ALL `5^24` states and infinite `{3,4,3,4}`,
-   the sharp minimum `|Σ| = 3` (7-body `A_bin ∪ {0}` nucleation + self-contained `|Σ| ≥ 3` lower
-   bound), and the `|Σ| = 2` pure-binary 4-cycle breather `(F_0 F_4)^2 = I_5` + 4-body bijective
-   breather nucleation `{0, 4, 1, 12} ↔ {0, 4, 2, 15}`.
-4. **`thm_uscf_forward_order_geodesic_and_wires` (24-Color `forwardOrder` Geodesic, `T5` Counter & One-Sided Wires):**
-   Certifies `D_R(w) = {23}` and `D_L(w) = {0}` for `w = s_0 ... s_23`, proves Tits-reducedness and
-   exact length `|w^k| = 24 k` for ALL `k ≥ 1`, proves `(ℤ/2)^24` abelianization non-closure for
-   every non-empty subset of `{0..23}`, certifies all `6` `T5` species cells and exact 24-color
-   `forwardOrder` `T5` register stepping on `{3,4,3,4}` `Mat5` tiles, and certifies all `8`
-   one-sided-wire reactive cells (two-sided deficit-1 pass, exact total deficit conservation,
-   non-wire-side deficit-2 splitting, and `0` post-split recollisions across all `24 × 72`
-   consecutive `forwardOrder` steps).
+   distinctness, and derives `V(r) = 4 r^2 + 2`, `E(r) = 12 r^2`, `F(r) = 8 r^2`, and
+   `V(r) - E(r) + F(r) = 2` directly from the `ℤ^3` `L^1`-sphere `S_r` graph and its octant
+   triangulation (for all `r ≥ 1` via exact `Finset` bijections, plus concrete list counts for `r = 1, 2, 3`).
+3. **`thm_uscf_catalyst_free_wf4_and_min_alphabet` (Catalyst-Free Full-`W(F_4)` Self-Assembly & Sharp `|Σ| = 3` / `|Σ| = 2` Local Rules):**
+   Proves exact stabilizer order `2` and stabilizer equality `Stab(M+) = Stab(M-)` across all `576`
+   asymmetric Gram triangles, proves trivial full-`W(F_4)` stabilizer `{wf4Id}` for 5-body handed
+   `k = 4` anchor nucleation `N+ ↔ N-`, proves full `1,152`-element `W(F_4)`-equivariance and
+   unconditional local and global bijectivity of `uscfLocalCatalystFree5`, defines explicit
+   bijective full-`W(F_4)`-equivariant local rules `uscfLocalMin3` (`|Σ| = 3`, with 7-body
+   `A_bin ∪ {0}` nucleation, lone-pulse flight, and static 1-port mirrors) and
+   `uscfLocalBin2Breather` (`|Σ| = 2`, exact `{0, 4, 1, 12} ↔ {0, 4, 2, 15}` breather nucleation
+   with matching order-2 `{0, 4}`-fixing stabilizers on disjoint `576`-element orbits), and proves
+   the `|Σ| = 2` `N_occ = 1` dichotomy forcing `|Σ| ≥ 3`.
+4. **`thm_uscf_forward_order_geodesic_and_wires` (24-Color `forwardOrder` Geodesic, `RACG24` Abelianization Homomorphism, `T5` Counter & One-Sided Wires):**
+   Certifies `D_R(w) = {23}` and `D_L(w) = {0}` for `w = s_0 ... s_23`, proves the Tits-deletion
+   condition `UscfTitsReduced (uscfForwardPow k)` and length `24 k` for all `k ≥ 1`, proves that
+   `uscfAbParity` is invariant under all `RACG24` Coxeter involution and commutation rewrites
+   (`UscfRacgEquiv`), hence blocks closure `¬ UscfRacgEquiv u []` for every word with an odd-count
+   generator (including every nonempty duplicate-free subset of `{0..23}`), certifies all `6` `T5`
+   species cells and `Mat5` register-push stepping, certifies all `8` one-sided-wire reactive cells
+   with explicit `Mat5` tile pass/split dynamics, and certifies zero recollisions across `24 × 72`
+   steps of `uscfNoRecollisionFor`.
 
 Zero `sorry`, zero `axiom`, zero `native_decide`.
 -/
@@ -432,16 +436,18 @@ private theorem uscf_uniform_child_counts_cert :
       | none => false) = true := by
   decide +kernel
 
-/-- **Headline Theorem 1 (Uniform 3-Symbol Spanning-Tree Collapse):**
+/-- **Headline Theorem 1 (Uniform 3-Symbol Clique Child Counts & D0L Shell Length):**
     The 96-bit all-cyclic orientation `uscfDir` of `Γ_24` (every triangular 2-face is a directed
     3-cycle, every vertex has out-degree 4, every edge has common-neighbor sum `3`) paired with
-    the explicit `96 ↔ 96` `K_3 ↔ K_2` perfect matching collapses the 217-clique preferred-son
-    spanning tree uniformly onto the 3-symbol Steinberg D0L grammar:
-    - EVERY `m = 1` vertex has exact preferred children `(15, 4, 0)`,
-    - EVERY `m = 2` edge has exact preferred children `(11, 4, 1)`,
-    - EVERY `m = 3` triangle has exact preferred children `(9, 3, 2)`,
-    and iterating `uscfSteinbergMorph` `r` times from `A^24` produces exact stratum counts and
-    exact length `ballShell (r + 1)` for ALL `r : Nat` (`24, 456, 8376` for `r = 0, 1, 2`). -/
+    the explicit `96 ↔ 96` `K_3 ↔ K_2` perfect matching yields exact uniform local clique child
+    counts matching the 3-symbol Steinberg D0L grammar:
+    - EVERY `m = 1` vertex has exact local clique child counts `(15, 4, 0)`,
+    - EVERY `m = 2` edge has exact local clique child counts `(11, 4, 1)`,
+    - EVERY `m = 3` triangle has exact local clique child counts `(9, 3, 2)`,
+    and iterating `uscfSteinbergMorph` `r` times from `A^24` produces exact stratum counts
+    `ssStratumCount m (r + 1)` and exact length `ballShell (r + 1)` for ALL `r : Nat`
+    (`24, 456, 8376` for `r = 0, 1, 2`), bridged to `SpectralSharp`. (The global spanning-tree
+    bijection onto `S_r ⊂ W(Γ_24)` is verified computationally in the companion test suite.) -/
 theorem thm_uscf_uniform_3symbol_steinberg_collapse :
     uscfEdges.length = 96 ∧
     uscfTris.length = 96 ∧
@@ -727,7 +733,702 @@ private theorem uscf_dual_graph_degree_cert :
     (uscfTris.all fun t => uscfDualPairsOfClique [t.1, t.2.1, t.2.2] == 18) = true := by
   decide +kernel
 
-/-- **Headline Theorem 2 (Maslov Level-2 2-IPDA & Universal Dual-Graph / Cusp Euler Laws):**
+/-! ### Actual `ℤ^3` `L^1`-Sphere `S_r` Graph & Exact Octant Triangulation (`V = 4r^2+2`, `E = 12r^2`, `F = 8r^2`, `χ = 2`) -/
+
+/-- Integer interval `[-r, r] ⊂ ℤ` as a `Finset Int`. -/
+def uscfIntBand (r : Nat) : Finset Int :=
+  (Finset.range (2 * r + 1)).map ⟨fun k : Nat => (k : Int) - (r : Int), by intro a b h; dsimp only at h; omega⟩
+
+private theorem uscf_mem_intBand_iff (r : Nat) (x : Int) :
+    x ∈ uscfIntBand r ↔ x.natAbs ≤ r := by
+  unfold uscfIntBand
+  simp only [Finset.mem_map, Finset.mem_range]
+  constructor
+  · rintro ⟨k, hk, hEq⟩
+    change (k : Int) - (r : Int) = x at hEq
+    omega
+  · intro hx
+    refine ⟨(x + (r : Int)).toNat, by omega, ?_⟩
+    change ((x + (r : Int)).toNat : Int) - (r : Int) = x
+    omega
+
+/-- Signed integer from sign bit `b` and magnitude `n`. -/
+def uscfSgn (b : Bool) (n : Nat) : Int :=
+  if b then (n : Int) else -(n : Int)
+
+private theorem uscf_sgn_natAbs (b : Bool) (n : Nat) : (uscfSgn b n).natAbs = n := by
+  cases b <;> simp [uscfSgn]
+
+private theorem uscf_sgn_mul_nonneg (b : Bool) (m n : Nat) :
+    0 ≤ uscfSgn b m * uscfSgn b n := by
+  cases b
+  · simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte, neg_mul_neg]; positivity
+  · simp only [uscfSgn, ↓reduceIte]; positivity
+
+private theorem uscf_sgn_inj_pos (b1 b2 : Bool) (n1 n2 : Nat) (h1 : 0 < n1)
+    (heq : uscfSgn b1 n1 = uscfSgn b2 n2) : b1 = b2 ∧ n1 = n2 := by
+  cases b1 <;> cases b2 <;> simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte] at heq <;>
+    constructor <;> first | rfl | omega
+
+private theorem uscf_common_sign2 (x y : Int) (h : 0 ≤ x * y) :
+    ∃ s : Bool, x = uscfSgn s x.natAbs ∧ y = uscfSgn s y.natAbs := by
+  by_cases hx : 0 ≤ x
+  · by_cases hy : 0 ≤ y
+    · exact ⟨true, by simp only [uscfSgn, ↓reduceIte]; omega, by simp only [uscfSgn, ↓reduceIte]; omega⟩
+    · have hx0 : x = 0 := by nlinarith
+      exact ⟨false, by simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte, hx0]; rfl,
+        by simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte]; omega⟩
+  · have hy : y ≤ 0 := by nlinarith
+    exact ⟨false, by simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte]; omega,
+      by simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte]; omega⟩
+
+private theorem uscf_common_sign3 (x y z : Int)
+    (hxy : 0 ≤ x * y) (hxz : 0 ≤ x * z) (hyz : 0 ≤ y * z) :
+    ∃ s : Bool, x = uscfSgn s x.natAbs ∧ y = uscfSgn s y.natAbs ∧ z = uscfSgn s z.natAbs := by
+  by_cases hPos : 0 ≤ x ∧ 0 ≤ y ∧ 0 ≤ z
+  · exact ⟨true, by simp only [uscfSgn, ↓reduceIte]; omega,
+      by simp only [uscfSgn, ↓reduceIte]; omega, by simp only [uscfSgn, ↓reduceIte]; omega⟩
+  · have hNeg : x ≤ 0 ∧ y ≤ 0 ∧ z ≤ 0 := by
+      by_cases hx : x < 0
+      · exact ⟨by omega, by nlinarith, by nlinarith⟩
+      · by_cases hy : y < 0
+        · exact ⟨by nlinarith, by omega, by nlinarith⟩
+        · have hz : z < 0 := by omega
+          exact ⟨by nlinarith, by nlinarith, by omega⟩
+    exact ⟨false, by simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte]; omega,
+      by simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte]; omega,
+      by simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte]; omega⟩
+
+/-- `L^1` norm, `L^1` distance, common closed octant, and octahedral triangulation adjacency on `ℤ^3`. -/
+def uscfL1Norm (p : Int × Int × Int) : Nat :=
+  p.1.natAbs + p.2.1.natAbs + p.2.2.natAbs
+
+def uscfL1Dist (u v : Int × Int × Int) : Nat :=
+  (u.1 - v.1).natAbs + (u.2.1 - v.2.1).natAbs + (u.2.2 - v.2.2).natAbs
+
+def uscfSameClosedOctant (u v : Int × Int × Int) : Bool :=
+  decide (0 ≤ u.1 * v.1 ∧ 0 ≤ u.2.1 * v.2.1 ∧ 0 ≤ u.2.2 * v.2.2)
+
+def uscfL1Adj (u v : Int × Int × Int) : Bool :=
+  (uscfL1Dist u v == 2) && uscfSameClosedOctant u v
+
+/-- Actual vertex `Finset` of the `ℤ^3` `L^1`-sphere `S_r = {p ∈ ℤ^3 | |x| + |y| + |z| = r}`. -/
+def uscfL1Verts (r : Nat) : Finset (Int × Int × Int) :=
+  (uscfIntBand r ×ˢ (uscfIntBand r ×ˢ uscfIntBand r)).filter (fun p => uscfL1Norm p = r)
+
+/-- Actual undirected edge `Finset` of the octahedral triangulation of `S_r ⊂ ℤ^3`. -/
+def uscfL1Edges (r : Nat) : Finset (Finset (Int × Int × Int)) :=
+  ((uscfL1Verts r ×ˢ uscfL1Verts r).filter (fun e => uscfL1Adj e.1 e.2 = true)).image
+    (fun e => ({e.1, e.2} : Finset (Int × Int × Int)))
+
+/-- Actual undirected triangular face (3-cycle) `Finset` of `S_r ⊂ ℤ^3`. -/
+def uscfL1Faces (r : Nat) : Finset (Finset (Int × Int × Int)) :=
+  ((uscfL1Verts r ×ˢ (uscfL1Verts r ×ˢ uscfL1Verts r)).filter
+    (fun t => uscfL1Adj t.1 t.2.1 = true ∧ uscfL1Adj t.1 t.2.2 = true ∧ uscfL1Adj t.2.1 t.2.2 = true)).image
+    (fun t => ({t.1, t.2.1, t.2.2} : Finset (Int × Int × Int)))
+
+private theorem uscf_mem_l1Verts_iff (r : Nat) (p : Int × Int × Int) :
+    p ∈ uscfL1Verts r ↔ uscfL1Norm p = r := by
+  unfold uscfL1Verts uscfL1Norm
+  simp only [Finset.mem_filter, Finset.mem_product, uscf_mem_intBand_iff]
+  constructor
+  · intro h; exact h.2
+  · intro h; exact ⟨⟨by omega, by omega, by omega⟩, h⟩
+
+/-- Concrete list enumeration of `S_r ⊂ ℤ^3` vertices, ordered undirected edges, and ordered 3-cycles. -/
+def uscfZ3Lt (u v : Int × Int × Int) : Bool :=
+  decide (u.1 < v.1 ∨ (u.1 = v.1 ∧ (u.2.1 < v.2.1 ∨ (u.2.1 = v.2.1 ∧ u.2.2 < v.2.2))))
+
+def uscfIntList (r : Nat) : List Int :=
+  (List.range (2 * r + 1)).map fun k => (k : Int) - (r : Int)
+
+def uscfL1VertsList (r : Nat) : List (Int × Int × Int) :=
+  (uscfIntList r).flatMap fun x =>
+    (uscfIntList r).flatMap fun y =>
+      ((uscfIntList r).filter fun z => uscfL1Norm (x, y, z) == r).map fun z => (x, y, z)
+
+def uscfL1EdgesList (r : Nat) : List ((Int × Int × Int) × (Int × Int × Int)) :=
+  let vs := uscfL1VertsList r
+  vs.flatMap fun u =>
+    (vs.filter fun v => uscfZ3Lt u v && uscfL1Adj u v).map fun v => (u, v)
+
+def uscfL1FacesList (r : Nat) : List ((Int × Int × Int) × (Int × Int × Int) × (Int × Int × Int)) :=
+  let vs := uscfL1VertsList r
+  vs.flatMap fun u =>
+    (vs.filter fun v => uscfZ3Lt u v && uscfL1Adj u v).flatMap fun v =>
+      (vs.filter fun w => uscfZ3Lt v w && uscfL1Adj u w && uscfL1Adj v w).map fun w => (u, v, w)
+
+private theorem uscf_l1Sphere_concrete_123 :
+    ((uscfL1VertsList 1).length = 6 ∧ (uscfL1EdgesList 1).length = 12 ∧ (uscfL1FacesList 1).length = 8) ∧
+    ((uscfL1VertsList 2).length = 18 ∧ (uscfL1EdgesList 2).length = 48 ∧ (uscfL1FacesList 2).length = 32) ∧
+    ((uscfL1VertsList 3).length = 38 ∧ (uscfL1EdgesList 3).length = 108 ∧ (uscfL1FacesList 3).length = 72) := by
+  decide +kernel
+
+private theorem uscf_sum_intBand_sq (m : Nat) :
+    ∑ z ∈ uscfIntBand m, (m + 1 - z.natAbs) = (m + 1) * (m + 1) := by
+  induction m with
+  | zero => simp [uscfIntBand]
+  | succ k ih =>
+    have hBand : uscfIntBand (k + 1) =
+        insert (-(k + 1 : Int)) (insert ((k + 1 : Int)) (uscfIntBand k)) := by
+      ext z; simp only [Finset.mem_insert, uscf_mem_intBand_iff]; omega
+    have hNotNeg : (-(k + 1 : Int)) ∉ insert ((k + 1 : Int)) (uscfIntBand k) := by
+      simp only [Finset.mem_insert, uscf_mem_intBand_iff]; omega
+    have hNotPos : ((k + 1 : Int)) ∉ uscfIntBand k := by
+      simp only [uscf_mem_intBand_iff]; omega
+    have hCard : (uscfIntBand k).card = 2 * k + 1 := by
+      unfold uscfIntBand; rw [Finset.card_map, Finset.card_range]
+    rw [hBand, Finset.sum_insert hNotNeg, Finset.sum_insert hNotPos]
+    have hShift : ∑ z ∈ uscfIntBand k, (k + 1 + 1 - z.natAbs) =
+        ∑ z ∈ uscfIntBand k, ((k + 1 - z.natAbs) + 1) := by
+      refine Finset.sum_congr rfl fun z hz => ?_
+      rw [uscf_mem_intBand_iff] at hz; omega
+    rw [hShift, Finset.sum_add_distrib, ih, Finset.sum_const, smul_eq_mul, mul_one, hCard]
+    have hA1 : (-(k + 1 : Int)).natAbs = k + 1 := by omega
+    have hA2 : ((k + 1 : Int)).natAbs = k + 1 := by omega
+    have hSub : k + 1 + 1 - (k + 1) = 1 := by omega
+    rw [hA1, hA2, hSub]; ring
+
+/-- Discrete triangle `{(a, b) ∈ ℕ^2 | a + b < n}` with `tri(n+1) + tri(n) = (n+1)^2`. -/
+def uscfTriFinset (n : Nat) : Finset (Nat × Nat) :=
+  (Finset.range n ×ˢ Finset.range n).filter (fun p => p.1 + p.2 < n)
+
+private theorem uscf_triFinset_succ (n : Nat) :
+    (uscfTriFinset (n + 1)).card = (uscfTriFinset n).card + (n + 1) := by
+  have hSplit : uscfTriFinset (n + 1) =
+      uscfTriFinset n ∪ (Finset.range (n + 1)).image (fun a => (a, n - a)) := by
+    ext ⟨a, b⟩
+    simp only [uscfTriFinset, Finset.mem_union, Finset.mem_filter, Finset.mem_product,
+      Finset.mem_range, Finset.mem_image, Prod.mk.injEq]
+    constructor
+    · intro h
+      by_cases hlt : a + b < n
+      · exact Or.inl ⟨⟨by omega, by omega⟩, hlt⟩
+      · exact Or.inr ⟨a, by omega, rfl, by omega⟩
+    · rintro (⟨_, hlt⟩ | ⟨x, hx, rfl, rfl⟩)
+      · exact ⟨⟨by omega, by omega⟩, by omega⟩
+      · exact ⟨⟨by omega, by omega⟩, by omega⟩
+  have hDisj : Disjoint (uscfTriFinset n) ((Finset.range (n + 1)).image (fun a => (a, n - a))) := by
+    rw [Finset.disjoint_left]
+    intro ⟨a, b⟩ h1 h2
+    simp only [uscfTriFinset, Finset.mem_filter, Finset.mem_image, Finset.mem_range, Prod.mk.injEq] at h1 h2
+    rcases h2 with ⟨x, hx, rfl, rfl⟩; omega
+  have hImg : ((Finset.range (n + 1)).image (fun a => (a, n - a))).card = n + 1 := by
+    rw [Finset.card_image_of_injective _ (fun a b h => (Prod.mk.inj h).1), Finset.card_range]
+  rw [hSplit, Finset.card_union_of_disjoint hDisj, hImg]
+
+private theorem uscf_triFinset_pair_sq (n : Nat) :
+    (uscfTriFinset (n + 1)).card + (uscfTriFinset n).card = (n + 1) * (n + 1) := by
+  induction n with
+  | zero => decide
+  | succ k ih =>
+    have hS1 := uscf_triFinset_succ (k + 1)
+    have hS0 := uscf_triFinset_succ k
+    nlinarith
+
+private theorem uscf_l1Verts_card (m : Nat) :
+    (uscfL1Verts (m + 1)).card = 4 * (m + 1) ^ 2 + 2 := by
+  let poles : Finset (Int × Int × Int) := {(0, 0, (m + 1 : Int)), (0, 0, -(m + 1 : Int))}
+  let body : Finset (Int × Int × Int) :=
+    (uscfL1Verts (m + 1)).filter (fun p => p.2.2.natAbs ≤ m)
+  have hSplit : uscfL1Verts (m + 1) = poles ∪ body := by
+    ext ⟨x, y, z⟩
+    simp only [poles, body, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton,
+      Finset.mem_filter, uscf_mem_l1Verts_iff, uscfL1Norm, Prod.mk.injEq]
+    constructor
+    · intro h
+      by_cases hz : z.natAbs ≤ m
+      · exact Or.inr ⟨h, hz⟩
+      · have hxy : x = 0 ∧ y = 0 := by omega
+        by_cases hzPos : 0 ≤ z
+        · exact Or.inl (Or.inl ⟨hxy.1, hxy.2, by omega⟩)
+        · exact Or.inl (Or.inr ⟨hxy.1, hxy.2, by omega⟩)
+    · rintro ((⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩) | ⟨h, _⟩) <;> omega
+  have hDisj : Disjoint poles body := by
+    rw [Finset.disjoint_left]
+    intro p hp hb
+    simp only [poles, body, Finset.mem_insert, Finset.mem_singleton, Finset.mem_filter] at hp hb
+    rcases hp with rfl | rfl <;> (dsimp only at hb; omega)
+  have hPoles : poles.card = 2 := by
+    rw [Finset.card_insert_of_notMem, Finset.card_singleton]
+    simp only [Finset.mem_singleton, Prod.mk.injEq]; omega
+  let params : Finset (Fin 4 × Σ z : Int, Nat) :=
+    (Finset.univ : Finset (Fin 4)) ×ˢ ((uscfIntBand m).sigma fun z => Finset.range (m + 1 - z.natAbs))
+  let toPt : (Fin 4 × Σ _ : Int, Nat) → Int × Int × Int := fun ⟨q, ⟨z, j⟩⟩ =>
+    let k : Int := (m : Int) + 1 - (z.natAbs : Int)
+    match q with
+    | ⟨0, _⟩ => (k - (j : Int), (j : Int), z)
+    | ⟨1, _⟩ => (-(j : Int), k - (j : Int), z)
+    | ⟨2, _⟩ => (-(k - (j : Int)), -(j : Int), z)
+    | ⟨3, _⟩ => ((j : Int), -(k - (j : Int)), z)
+  have hBodyCard : body.card = params.card := by
+    symm
+    refine Finset.card_bij (fun p _ => toPt p) ?_ ?_ ?_
+    · rintro ⟨q, ⟨z, j⟩⟩ hp
+      simp only [params, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_sigma,
+        uscf_mem_intBand_iff, Finset.mem_range] at hp
+      rcases hp with ⟨hz, hj⟩
+      simp only [body, Finset.mem_filter, uscf_mem_l1Verts_iff, uscfL1Norm, toPt]
+      fin_cases q <;> dsimp only <;> constructor <;> omega
+    · rintro ⟨q1, ⟨z1, j1⟩⟩ h1 ⟨q2, ⟨z2, j2⟩⟩ h2 heq
+      simp only [params, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_sigma,
+        uscf_mem_intBand_iff, Finset.mem_range] at h1 h2
+      rcases h1 with ⟨hz1, hj1⟩; rcases h2 with ⟨hz2, hj2⟩
+      simp only [toPt] at heq
+      fin_cases q1 <;> fin_cases q2 <;> simp only [Prod.mk.injEq] at heq <;>
+        (try omega)
+      · obtain ⟨_, hj, hz⟩ := heq; have hj' : j1 = j2 := (by omega); subst hz; subst hj'; rfl
+      · obtain ⟨hj, _, hz⟩ := heq; have hj' : j1 = j2 := (by omega); subst hz; subst hj'; rfl
+      · obtain ⟨_, hj, hz⟩ := heq; have hj' : j1 = j2 := (by omega); subst hz; subst hj'; rfl
+      · obtain ⟨hj, _, hz⟩ := heq; have hj' : j1 = j2 := (by omega); subst hz; subst hj'; rfl
+    · rintro ⟨x, y, z⟩ hb
+      simp only [body, Finset.mem_filter, uscf_mem_l1Verts_iff, uscfL1Norm] at hb
+      rcases hb with ⟨hNorm, hz⟩
+      by_cases h0 : 0 < x ∧ 0 ≤ y
+      · refine ⟨(⟨0, by decide⟩, ⟨z, y.toNat⟩), ?_, ?_⟩
+        · simp only [params, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_sigma,
+            uscf_mem_intBand_iff, Finset.mem_range]; exact ⟨hz, by omega⟩
+        · dsimp only [toPt]; simp only [Prod.mk.injEq]; exact ⟨by omega, by omega, trivial⟩
+      · by_cases h1 : x ≤ 0 ∧ 0 < y
+        · refine ⟨(⟨1, by decide⟩, ⟨z, (-x).toNat⟩), ?_, ?_⟩
+          · simp only [params, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_sigma,
+              uscf_mem_intBand_iff, Finset.mem_range]; exact ⟨hz, by omega⟩
+          · dsimp only [toPt]; simp only [Prod.mk.injEq]; exact ⟨by omega, by omega, trivial⟩
+        · by_cases h2 : x < 0 ∧ y ≤ 0
+          · refine ⟨(⟨2, by decide⟩, ⟨z, (-y).toNat⟩), ?_, ?_⟩
+            · simp only [params, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_sigma,
+                uscf_mem_intBand_iff, Finset.mem_range]; exact ⟨hz, by omega⟩
+            · dsimp only [toPt]; simp only [Prod.mk.injEq]; exact ⟨by omega, by omega, trivial⟩
+          · refine ⟨(⟨3, by decide⟩, ⟨z, x.toNat⟩), ?_, ?_⟩
+            · simp only [params, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_sigma,
+                uscf_mem_intBand_iff, Finset.mem_range]; exact ⟨hz, by omega⟩
+            · dsimp only [toPt]; simp only [Prod.mk.injEq]; exact ⟨by omega, by omega, trivial⟩
+  have hParamsCard : params.card = 4 * (m + 1) ^ 2 := by
+    simp only [params, Finset.card_product, Finset.card_univ, Fintype.card_fin, Finset.card_sigma,
+      Finset.card_range, uscf_sum_intBand_sq]
+    ring
+  rw [hSplit, Finset.card_union_of_disjoint hDisj, hPoles, hBodyCard, hParamsCard]; ring
+
+private theorem uscf_sgn_sub_natAbs (s : Bool) (a b : Nat) :
+    (uscfSgn s a - uscfSgn s b).natAbs = ((a : Int) - (b : Int)).natAbs := by
+  cases s
+  · simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte]; omega
+  · rfl
+
+private theorem uscf_nat_l1_step2 {a b c x y z : Nat}
+    (h1 : a + b + c = x + y + z)
+    (h2 : ((a : Int) - x).natAbs + ((b : Int) - y).natAbs + ((c : Int) - z).natAbs = 2) :
+    (a = x ∧ b = y + 1 ∧ z = c + 1) ∨ (a = x ∧ y = b + 1 ∧ c = z + 1) ∨
+    (b = y ∧ a = x + 1 ∧ z = c + 1) ∨ (b = y ∧ x = a + 1 ∧ c = z + 1) ∨
+    (c = z ∧ a = x + 1 ∧ y = b + 1) ∨ (c = z ∧ x = a + 1 ∧ b = y + 1) := by
+  have hd0 : ∀ p q : Nat, ((p : Int) - q).natAbs = 0 → p = q := fun _ _ h => by omega
+  have hd1 : ∀ p q : Nat, ((p : Int) - q).natAbs = 1 → p = q + 1 ∨ q = p + 1 := fun _ _ h => by omega
+  set d1 := ((a : Int) - x).natAbs
+  set d2 := ((b : Int) - y).natAbs
+  set d3 := ((c : Int) - z).natAbs
+  have hSplit : (d1 = 0 ∧ d2 = 1 ∧ d3 = 1) ∨ (d1 = 1 ∧ d2 = 0 ∧ d3 = 1) ∨
+      (d1 = 1 ∧ d2 = 1 ∧ d3 = 0) ∨ (d2 = 0 ∧ d3 = 0) ∨ (d1 = 0 ∧ d3 = 0) ∨ (d1 = 0 ∧ d2 = 0) := by omega
+  rcases hSplit with ⟨hA, hB, hC⟩ | ⟨hA, hB, hC⟩ | ⟨hA, hB, hC⟩ | ⟨hB, hC⟩ | ⟨hA, hC⟩ | ⟨hA, hB⟩
+  · have ha := hd0 a x hA; have hb := hd1 b y hB; have hc := hd1 c z hC
+    clear h2 hA hB hC d1 d2 d3
+    rcases hb with rfl | rfl <;> rcases hc with rfl | rfl <;> omega
+  · have hb := hd0 b y hB; have ha := hd1 a x hA; have hc := hd1 c z hC
+    clear h2 hA hB hC d1 d2 d3
+    rcases ha with rfl | rfl <;> rcases hc with rfl | rfl <;> omega
+  · have hc := hd0 c z hC; have ha := hd1 a x hA; have hb := hd1 b y hB
+    clear h2 hA hB hC d1 d2 d3
+    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> omega
+  · have hb := hd0 b y hB; have hc := hd0 c z hC
+    have ha : a = x := by omega
+    have hA0 : d1 = 0 := by simp [d1, ha]
+    omega
+  · have ha := hd0 a x hA; have hc := hd0 c z hC
+    have hb : b = y := by omega
+    have hB0 : d2 = 0 := by simp [d2, hb]
+    omega
+  · have ha := hd0 a x hA; have hb := hd0 b y hB
+    have hc : c = z := by omega
+    have hC0 : d3 = 0 := by simp [d3, hc]
+    omega
+
+private theorem uscf_nat_tri_classify {m ux uy uz vx vy vz wx wy wz : Nat}
+    (hu : ux + uy + uz = m + 1) (hv : vx + vy + vz = m + 1) (hw : wx + wy + wz = m + 1)
+    (huv : ((ux : Int) - vx).natAbs + ((uy : Int) - vy).natAbs + ((uz : Int) - vz).natAbs = 2)
+    (huw : ((ux : Int) - wx).natAbs + ((uy : Int) - wy).natAbs + ((uz : Int) - wz).natAbs = 2)
+    (hvw : ((vx : Int) - wx).natAbs + ((vy : Int) - wy).natAbs + ((vz : Int) - wz).natAbs = 2) :
+    (∃ a b c : Nat, a + b + c = m ∧
+      ({(ux, uy, uz), (vx, vy, vz), (wx, wy, wz)} : Finset (Nat × Nat × Nat)) =
+        {(a + 1, b, c), (a, b + 1, c), (a, b, c + 1)}) ∨
+    (∃ a b c : Nat, a + b + c + 1 = m ∧
+      ({(ux, uy, uz), (vx, vy, vz), (wx, wy, wz)} : Finset (Nat × Nat × Nat)) =
+        {(a, b + 1, c + 1), (a + 1, b, c + 1), (a + 1, b + 1, c)}) := by
+  have hPairB : ∀ {a1 b1 c1 a2 b2 c2 : Nat},
+      a1 + b1 + c1 = a2 + b2 + c2 →
+      ((a1 : Int) - a2).natAbs + ((b1 : Int) - b2).natAbs + ((c1 : Int) - c2).natAbs = 2 →
+      (a1 ≤ a2 + 1 ∧ a2 ≤ a1 + 1) ∧ (b1 ≤ b2 + 1 ∧ b2 ≤ b1 + 1) ∧ (c1 ≤ c2 + 1 ∧ c2 ≤ c1 + 1) ∧
+      (a1, b1, c1) ≠ (a2, b2, c2) := by
+    intro a1 b1 c1 a2 b2 c2 hS hD
+    have h := uscf_nat_l1_step2 hS hD
+    clear hS hD
+    rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ <;>
+      refine ⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩, ⟨by omega, by omega⟩,
+        fun hc => by simp only [Prod.mk.injEq] at hc; omega⟩
+  obtain ⟨hx1, hy1, hz1, hne1⟩ := hPairB (hu.trans hv.symm) huv
+  obtain ⟨hx2, hy2, hz2, hne2⟩ := hPairB (hu.trans hw.symm) huw
+  obtain ⟨hx3, hy3, hz3, hne3⟩ := hPairB (hv.trans hw.symm) hvw
+  clear huv huw hvw
+  have hEqOfSub : ∀ (p1 p2 p3 : Nat × Nat × Nat),
+      ((ux, uy, uz) = p1 ∨ (ux, uy, uz) = p2 ∨ (ux, uy, uz) = p3) →
+      ((vx, vy, vz) = p1 ∨ (vx, vy, vz) = p2 ∨ (vx, vy, vz) = p3) →
+      ((wx, wy, wz) = p1 ∨ (wx, wy, wz) = p2 ∨ (wx, wy, wz) = p3) →
+      ({(ux, uy, uz), (vx, vy, vz), (wx, wy, wz)} : Finset (Nat × Nat × Nat)) = {p1, p2, p3} := by
+    intro p1 p2 p3 hU hV hW
+    have hSub : ({(ux, uy, uz), (vx, vy, vz), (wx, wy, wz)} : Finset (Nat × Nat × Nat)) ⊆ {p1, p2, p3} := by
+      intro x hx; simp only [Finset.mem_insert, Finset.mem_singleton] at hx ⊢
+      rcases hx with rfl | rfl | rfl <;> assumption
+    have hCard3 : ({(ux, uy, uz), (vx, vy, vz), (wx, wy, wz)} : Finset (Nat × Nat × Nat)).card = 3 := by
+      rw [Finset.card_insert_of_notMem (by simp [hne1, hne2]),
+          Finset.card_insert_of_notMem (by simp [hne3]), Finset.card_singleton]
+    have hLe3 : ({p1, p2, p3} : Finset (Nat × Nat × Nat)).card ≤ 3 :=
+      le_trans (Finset.card_insert_le _ _) (Nat.succ_le_succ (le_trans (Finset.card_insert_le _ _) (by simp)))
+    exact Finset.eq_of_subset_of_card_le hSub (by omega)
+  set a := min ux (min vx wx)
+  set b := min uy (min vy wy)
+  set c := min uz (min vz wz)
+  have hCube : a ≤ ux ∧ ux ≤ a + 1 ∧ a ≤ vx ∧ vx ≤ a + 1 ∧ a ≤ wx ∧ wx ≤ a + 1 ∧
+      b ≤ uy ∧ uy ≤ b + 1 ∧ b ≤ vy ∧ vy ≤ b + 1 ∧ b ≤ wy ∧ wy ≤ b + 1 ∧
+      c ≤ uz ∧ uz ≤ c + 1 ∧ c ≤ vz ∧ vz ≤ c + 1 ∧ c ≤ wz ∧ wz ≤ c + 1 := by
+    refine ⟨by omega, by omega, by omega, by omega, by omega, by omega,
+            by omega, by omega, by omega, by omega, by omega, by omega,
+            by omega, by omega, by omega, by omega, by omega, by omega⟩
+  have hSum : a + b + c = m ∨ a + b + c + 1 = m := by
+    by_contra hNot
+    have h0or3 : a + b + c = m + 1 ∨ a + b + c + 2 = m := by omega
+    rcases h0or3 with h0 | h3
+    · apply hne1; simp only [Prod.mk.injEq]; exact ⟨by omega, by omega, by omega⟩
+    · apply hne1; simp only [Prod.mk.injEq]; exact ⟨by omega, by omega, by omega⟩
+  rcases hSum with hSUp | hSDn
+  · left
+    refine ⟨a, b, c, hSUp, hEqOfSub (a + 1, b, c) (a, b + 1, c) (a, b, c + 1) ?_ ?_ ?_⟩ <;>
+      (simp only [Prod.mk.injEq]; omega)
+  · right
+    refine ⟨a, b, c, hSDn, hEqOfSub (a, b + 1, c + 1) (a + 1, b, c + 1) (a + 1, b + 1, c) ?_ ?_ ?_⟩ <;>
+      (simp only [Prod.mk.injEq]; omega)
+
+private theorem uscf_l1Edges_card (m : Nat) :
+    (uscfL1Edges (m + 1)).card = 12 * (m + 1) ^ 2 := by
+  let params : Finset ((Fin 3 × Bool × Bool) × Σ _ : Int, Nat) :=
+    (Finset.univ : Finset (Fin 3 × Bool × Bool)) ×ˢ
+      ((uscfIntBand m).sigma fun z => Finset.range (m + 1 - z.natAbs))
+  let mkPair : ((Fin 3 × Bool × Bool) × Σ _ : Int, Nat) → (Int × Int × Int) × (Int × Int × Int) :=
+    fun ⟨⟨ax, s1, s2⟩, ⟨z, a⟩⟩ =>
+      let b : Nat := m - z.natAbs - a
+      match ax.val with
+      | 0 => ((z, uscfSgn s1 (a + 1), uscfSgn s2 b), (z, uscfSgn s1 a, uscfSgn s2 (b + 1)))
+      | 1 => ((uscfSgn s1 (a + 1), z, uscfSgn s2 b), (uscfSgn s1 a, z, uscfSgn s2 (b + 1)))
+      | _ => ((uscfSgn s1 (a + 1), uscfSgn s2 b, z), (uscfSgn s1 a, uscfSgn s2 (b + 1), z))
+  let toEdge : ((Fin 3 × Bool × Bool) × Σ _ : Int, Nat) → Finset (Int × Int × Int) :=
+    fun p => let uv := mkPair p; ({uv.1, uv.2} : Finset (Int × Int × Int))
+  have hNe : ∀ p, (mkPair p).1 ≠ (mkPair p).2 := by
+    rintro ⟨⟨ax, s1, s2⟩, ⟨z, a⟩⟩ h
+    fin_cases ax <;> cases s1 <;> cases s2 <;>
+      simp only [mkPair, uscfSgn, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at h <;> omega
+  have hCard : (uscfL1Edges (m + 1)).card = params.card := by
+    symm
+    refine Finset.card_bij (fun p _ => toEdge p) ?_ ?_ ?_
+    · rintro ⟨⟨ax, s1, s2⟩, ⟨z, a⟩⟩ hp
+      simp only [params, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_sigma,
+        uscf_mem_intBand_iff, Finset.mem_range] at hp
+      rcases hp with ⟨hz, ha⟩
+      unfold uscfL1Edges; rw [Finset.mem_image]
+      refine ⟨mkPair ((ax, s1, s2), ⟨z, a⟩), ?_, rfl⟩
+      simp only [Finset.mem_filter, Finset.mem_product, uscf_mem_l1Verts_iff, uscfL1Adj,
+        Bool.and_eq_true, beq_iff_eq, uscfSameClosedOctant, decide_eq_true_eq]
+      fin_cases ax <;> dsimp only [mkPair] <;>
+        refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩ <;>
+        first
+        | (simp only [uscfL1Norm, uscf_sgn_natAbs]; omega)
+        | (cases s1 <;> cases s2 <;> simp only [uscfL1Dist, uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega)
+        | exact mul_self_nonneg z
+        | exact uscf_sgn_mul_nonneg _ _ _
+    · intro p1 hp1 p2 hp2 heq
+      have hS1 := congrArg (fun S : Finset (Int × Int × Int) => ∑ q ∈ S, q.1) heq
+      have hS2 := congrArg (fun S : Finset (Int × Int × Int) => ∑ q ∈ S, q.2.1) heq
+      have hS3 := congrArg (fun S : Finset (Int × Int × Int) => ∑ q ∈ S, q.2.2) heq
+      dsimp only [toEdge] at hS1 hS2 hS3
+      rw [Finset.sum_pair (hNe p1), Finset.sum_pair (hNe p2)] at hS1 hS2 hS3
+      rcases p1 with ⟨⟨ax1, s11, s12⟩, ⟨z1, a1⟩⟩
+      rcases p2 with ⟨⟨ax2, s21, s22⟩, ⟨z2, a2⟩⟩
+      simp only [params, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_sigma,
+        uscf_mem_intBand_iff, Finset.mem_range] at hp1 hp2
+      rcases hp1 with ⟨hz1, ha1⟩; rcases hp2 with ⟨hz2, ha2⟩
+      have hSgnAdd : ∀ (s : Bool) (n : Nat), uscfSgn s (n + 1) + uscfSgn s n = uscfSgn s (2 * n + 1) := by
+        intro s n; cases s <;> simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega
+      have hSgnAdd' : ∀ (s : Bool) (n : Nat), uscfSgn s n + uscfSgn s (n + 1) = uscfSgn s (2 * n + 1) := by
+        intro s n; rw [add_comm]; exact hSgnAdd s n
+      have hEvenOdd : ∀ (z : Int) (s : Bool) (n : Nat), z + z ≠ uscfSgn s (2 * n + 1) := by
+        intro z s n h
+        have hA := congrArg Int.natAbs h
+        rw [uscf_sgn_natAbs] at hA; omega
+      fin_cases ax1 <;> fin_cases ax2 <;>
+        simp only [mkPair, hSgnAdd, hSgnAdd'] at hS1 hS2 hS3
+      · have hzEq : z1 = z2 := by omega
+        obtain ⟨hs1, haEq⟩ := uscf_sgn_inj_pos s11 s21 (2 * a1 + 1) (2 * a2 + 1) (by omega) hS2
+        obtain ⟨hs2, _⟩ := uscf_sgn_inj_pos s12 s22 (2 * (m - z1.natAbs - a1) + 1) (2 * (m - z2.natAbs - a2) + 1) (by omega) hS3
+        have haEq' : a1 = a2 := by omega
+        subst hzEq; subst hs1; subst hs2; subst haEq'; rfl
+      · exact absurd hS1 (hEvenOdd z1 s21 a2)
+      · exact absurd hS1 (hEvenOdd z1 s21 a2)
+      · exact absurd hS1.symm (hEvenOdd z2 s11 a1)
+      · have hzEq : z1 = z2 := by omega
+        obtain ⟨hs1, haEq⟩ := uscf_sgn_inj_pos s11 s21 (2 * a1 + 1) (2 * a2 + 1) (by omega) hS1
+        obtain ⟨hs2, _⟩ := uscf_sgn_inj_pos s12 s22 (2 * (m - z1.natAbs - a1) + 1) (2 * (m - z2.natAbs - a2) + 1) (by omega) hS3
+        have haEq' : a1 = a2 := by omega
+        subst hzEq; subst hs1; subst hs2; subst haEq'; rfl
+      · exact absurd hS2 (hEvenOdd z1 s22 (m - z2.natAbs - a2))
+      · exact absurd hS1.symm (hEvenOdd z2 s11 a1)
+      · exact absurd hS2.symm (hEvenOdd z2 s12 (m - z1.natAbs - a1))
+      · have hzEq : z1 = z2 := by omega
+        obtain ⟨hs1, haEq⟩ := uscf_sgn_inj_pos s11 s21 (2 * a1 + 1) (2 * a2 + 1) (by omega) hS1
+        obtain ⟨hs2, _⟩ := uscf_sgn_inj_pos s12 s22 (2 * (m - z1.natAbs - a1) + 1) (2 * (m - z2.natAbs - a2) + 1) (by omega) hS2
+        have haEq' : a1 = a2 := by omega
+        subst hzEq; subst hs1; subst hs2; subst haEq'; rfl
+    · intro e he
+      unfold uscfL1Edges at he; rw [Finset.mem_image] at he
+      rcases he with ⟨⟨u, v⟩, huv, rfl⟩
+      simp only [Finset.mem_filter, Finset.mem_product, uscf_mem_l1Verts_iff, uscfL1Adj,
+        Bool.and_eq_true, beq_iff_eq, uscfSameClosedOctant, decide_eq_true_eq] at huv
+      rcases huv with ⟨⟨huN, hvN⟩, hDist, hxM, hyM, hzM⟩
+      obtain ⟨sx, hux, hvx⟩ := uscf_common_sign2 u.1 v.1 hxM
+      obtain ⟨sy, huy, hvy⟩ := uscf_common_sign2 u.2.1 v.2.1 hyM
+      obtain ⟨sz, huz, hvz⟩ := uscf_common_sign2 u.2.2 v.2.2 hzM
+      set ux := u.1.natAbs; set uy := u.2.1.natAbs; set uz := u.2.2.natAbs
+      set vx := v.1.natAbs; set vy := v.2.1.natAbs; set vz := v.2.2.natAbs
+      have huSum : ux + uy + uz = m + 1 := huN
+      have hvSum : vx + vy + vz = m + 1 := hvN
+      have hDistNat : ((ux : Int) - vx).natAbs + ((uy : Int) - vy).natAbs + ((uz : Int) - vz).natAbs = 2 := by
+        unfold uscfL1Dist at hDist
+        rw [hux, hvx, huy, hvy, huz, hvz, uscf_sgn_sub_natAbs, uscf_sgn_sub_natAbs, uscf_sgn_sub_natAbs] at hDist
+        exact hDist
+      have hCases := uscf_nat_l1_step2 (huSum.trans hvSum.symm) hDistNat
+      have hMemP : ∀ (ax : Fin 3) (s1 s2 : Bool) (z : Int) (a : Nat),
+          z.natAbs ≤ m → a < m + 1 - z.natAbs → ((ax, s1, s2), ⟨z, a⟩) ∈ params := fun ax s1 s2 z a hz ha => by
+        simp only [params, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_sigma,
+          uscf_mem_intBand_iff, Finset.mem_range]; exact ⟨hz, ha⟩
+      rcases u with ⟨u1, u2, u3⟩; rcases v with ⟨v1, v2, v3⟩
+      dsimp only [ux, uy, uz, vx, vy, vz] at hux hvx huy hvy huz hvz huSum hvSum hCases
+      clear hDist hDistNat hxM hyM hzM huN hvN
+      rcases hCases with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
+      · refine ⟨((⟨0, by decide⟩, sy, sz), ⟨u1, v2.natAbs⟩), hMemP _ _ _ _ _ (by omega) (by omega), ?_⟩
+        have hb : m - u1.natAbs - v2.natAbs = u3.natAbs := by omega
+        have hv1Eq : v1 = u1 := by rw [hux, hvx, h1]
+        simp only [toEdge, mkPair, hb]; rw [hv1Eq, ← h2, ← h3, ← huy, ← hvy, ← huz, ← hvz]
+      · refine ⟨((⟨0, by decide⟩, sy, sz), ⟨u1, u2.natAbs⟩), hMemP _ _ _ _ _ (by omega) (by omega), ?_⟩
+        have hb : m - u1.natAbs - u2.natAbs = v3.natAbs := by omega
+        have hv1Eq : v1 = u1 := by rw [hux, hvx, h1]
+        simp only [toEdge, mkPair, hb]; rw [hv1Eq, ← h2, ← h3, ← huy, ← hvy, ← huz, ← hvz, Finset.pair_comm]
+      · refine ⟨((⟨1, by decide⟩, sx, sz), ⟨u2, v1.natAbs⟩), hMemP _ _ _ _ _ (by omega) (by omega), ?_⟩
+        have hb : m - u2.natAbs - v1.natAbs = u3.natAbs := by omega
+        have hv2Eq : v2 = u2 := by rw [huy, hvy, h1]
+        simp only [toEdge, mkPair, hb]; rw [hv2Eq, ← h2, ← h3, ← hux, ← hvx, ← huz, ← hvz]
+      · refine ⟨((⟨1, by decide⟩, sx, sz), ⟨u2, u1.natAbs⟩), hMemP _ _ _ _ _ (by omega) (by omega), ?_⟩
+        have hb : m - u2.natAbs - u1.natAbs = v3.natAbs := by omega
+        have hv2Eq : v2 = u2 := by rw [huy, hvy, h1]
+        simp only [toEdge, mkPair, hb]; rw [hv2Eq, ← h2, ← h3, ← hux, ← hvx, ← huz, ← hvz, Finset.pair_comm]
+      · refine ⟨((⟨2, by decide⟩, sx, sy), ⟨u3, v1.natAbs⟩), hMemP _ _ _ _ _ (by omega) (by omega), ?_⟩
+        have hb : m - u3.natAbs - v1.natAbs = u2.natAbs := by omega
+        have hv3Eq : v3 = u3 := by rw [huz, hvz, h1]
+        simp only [toEdge, mkPair, hb]; rw [hv3Eq, ← h2, ← h3, ← hux, ← hvx, ← huy, ← hvy]
+      · refine ⟨((⟨2, by decide⟩, sx, sy), ⟨u3, u1.natAbs⟩), hMemP _ _ _ _ _ (by omega) (by omega), ?_⟩
+        have hb : m - u3.natAbs - u1.natAbs = v2.natAbs := by omega
+        have hv3Eq : v3 = u3 := by rw [huz, hvz, h1]
+        simp only [toEdge, mkPair, hb]; rw [hv3Eq, ← h2, ← h3, ← hux, ← hvx, ← huy, ← hvy, Finset.pair_comm]
+  have hParamsCard : params.card = 12 * (m + 1) ^ 2 := by
+    simp only [params, Finset.card_product, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
+      Fintype.card_bool, Finset.card_sigma, Finset.card_range, uscf_sum_intBand_sq]
+    ring
+  rw [hCard, hParamsCard]
+
+private theorem uscf_l1Faces_card (m : Nat) :
+    (uscfL1Faces (m + 1)).card = 8 * (m + 1) ^ 2 := by
+  let octTri : Finset ((Nat × Nat) ⊕ (Nat × Nat)) :=
+    (uscfTriFinset (m + 1)).map ⟨Sum.inl, Sum.inl_injective⟩ ∪
+      (uscfTriFinset m).map ⟨Sum.inr, Sum.inr_injective⟩
+  let params : Finset ((Bool × Bool × Bool) × ((Nat × Nat) ⊕ (Nat × Nat))) :=
+    (Finset.univ : Finset (Bool × Bool × Bool)) ×ˢ octTri
+  let mkTri : ((Bool × Bool × Bool) × ((Nat × Nat) ⊕ (Nat × Nat))) →
+      (Int × Int × Int) × (Int × Int × Int) × (Int × Int × Int) :=
+    fun ⟨⟨sx, sy, sz⟩, tag⟩ =>
+      match tag with
+      | Sum.inl (a, b) =>
+        let c := m - a - b
+        ((uscfSgn sx (a + 1), uscfSgn sy b, uscfSgn sz c),
+         (uscfSgn sx a, uscfSgn sy (b + 1), uscfSgn sz c),
+         (uscfSgn sx a, uscfSgn sy b, uscfSgn sz (c + 1)))
+      | Sum.inr (a, b) =>
+        let c := m - 1 - a - b
+        ((uscfSgn sx a, uscfSgn sy (b + 1), uscfSgn sz (c + 1)),
+         (uscfSgn sx (a + 1), uscfSgn sy b, uscfSgn sz (c + 1)),
+         (uscfSgn sx (a + 1), uscfSgn sy (b + 1), uscfSgn sz c))
+  let toFace : ((Bool × Bool × Bool) × ((Nat × Nat) ⊕ (Nat × Nat))) → Finset (Int × Int × Int) :=
+    fun p => let t := mkTri p; ({t.1, t.2.1, t.2.2} : Finset (Int × Int × Int))
+  have hSumTriple : ∀ (p q r : Int × Int × Int) (f : Int × Int × Int → Int),
+      p ≠ q → p ≠ r → q ≠ r →
+      ∑ x ∈ ({p, q, r} : Finset (Int × Int × Int)), f x = f p + f q + f r := fun p q r f hpq hpr hqr => by
+    rw [Finset.sum_insert (by simp [hpq, hpr]), Finset.sum_pair hqr]; omega
+  have hTriNe : ∀ p, (mkTri p).1 ≠ (mkTri p).2.1 ∧ (mkTri p).1 ≠ (mkTri p).2.2 ∧ (mkTri p).2.1 ≠ (mkTri p).2.2 := by
+    rintro ⟨⟨sx, sy, sz⟩, (⟨a, b⟩ | ⟨a, b⟩)⟩ <;>
+      refine ⟨?_, ?_, ?_⟩ <;> intro h <;>
+      cases sx <;> cases sy <;> cases sz <;>
+      simp only [mkTri, uscfSgn, Bool.false_eq_true, ↓reduceIte, Prod.mk.injEq] at h <;> omega
+  have hCard : (uscfL1Faces (m + 1)).card = params.card := by
+    symm
+    refine Finset.card_bij (fun p _ => toFace p) ?_ ?_ ?_
+    · rintro ⟨⟨sx, sy, sz⟩, tag⟩ hp
+      simp only [params, octTri, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_union,
+        Finset.mem_map, Function.Embedding.coeFn_mk] at hp
+      unfold uscfL1Faces; rw [Finset.mem_image]
+      refine ⟨mkTri ((sx, sy, sz), tag), ?_, rfl⟩
+      simp only [Finset.mem_filter, Finset.mem_product, uscf_mem_l1Verts_iff, uscfL1Adj,
+        Bool.and_eq_true, beq_iff_eq, uscfSameClosedOctant, decide_eq_true_eq]
+      rcases hp with ⟨⟨a, b⟩, hab, rfl⟩ | ⟨⟨a, b⟩, hab, rfl⟩
+      · simp only [uscfTriFinset, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hab
+        dsimp only [mkTri]
+        refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩ <;>
+          first
+          | (simp only [uscfL1Norm, uscf_sgn_natAbs]; omega)
+          | (cases sx <;> cases sy <;> cases sz <;> simp only [uscfL1Dist, uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega)
+          | exact uscf_sgn_mul_nonneg _ _ _
+      · simp only [uscfTriFinset, Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hab
+        dsimp only [mkTri]
+        refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩⟩ <;>
+          first
+          | (simp only [uscfL1Norm, uscf_sgn_natAbs]; omega)
+          | (cases sx <;> cases sy <;> cases sz <;> simp only [uscfL1Dist, uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega)
+          | exact uscf_sgn_mul_nonneg _ _ _
+    · intro p1 hp1 p2 hp2 heq
+      have hS1 := congrArg (fun S : Finset (Int × Int × Int) => ∑ q ∈ S, q.1) heq
+      have hS2 := congrArg (fun S : Finset (Int × Int × Int) => ∑ q ∈ S, q.2.1) heq
+      have hS3 := congrArg (fun S : Finset (Int × Int × Int) => ∑ q ∈ S, q.2.2) heq
+      dsimp only [toFace] at hS1 hS2 hS3
+      rw [hSumTriple _ _ _ _ (hTriNe p1).1 (hTriNe p1).2.1 (hTriNe p1).2.2,
+          hSumTriple _ _ _ _ (hTriNe p2).1 (hTriNe p2).2.1 (hTriNe p2).2.2] at hS1 hS2 hS3
+      rcases p1 with ⟨⟨sx1, sy1, sz1⟩, tag1⟩
+      rcases p2 with ⟨⟨sx2, sy2, sz2⟩, tag2⟩
+      simp only [params, octTri, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_union,
+        Finset.mem_map, Function.Embedding.coeFn_mk, uscfTriFinset, Finset.mem_filter,
+        Finset.mem_range] at hp1 hp2
+      have hT1 : ∀ (s : Bool) (n : Nat), uscfSgn s (n + 1) + uscfSgn s n + uscfSgn s n = uscfSgn s (3 * n + 1) := by
+        intro s n; cases s <;> simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega
+      have hT1b : ∀ (s : Bool) (n : Nat), uscfSgn s n + uscfSgn s (n + 1) + uscfSgn s n = uscfSgn s (3 * n + 1) := by
+        intro s n; cases s <;> simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega
+      have hT1c : ∀ (s : Bool) (n : Nat), uscfSgn s n + uscfSgn s n + uscfSgn s (n + 1) = uscfSgn s (3 * n + 1) := by
+        intro s n; cases s <;> simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega
+      have hT2a : ∀ (s : Bool) (n : Nat), uscfSgn s n + uscfSgn s (n + 1) + uscfSgn s (n + 1) = uscfSgn s (3 * n + 2) := by
+        intro s n; cases s <;> simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega
+      have hT2b : ∀ (s : Bool) (n : Nat), uscfSgn s (n + 1) + uscfSgn s n + uscfSgn s (n + 1) = uscfSgn s (3 * n + 2) := by
+        intro s n; cases s <;> simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega
+      have hT2c : ∀ (s : Bool) (n : Nat), uscfSgn s (n + 1) + uscfSgn s (n + 1) + uscfSgn s n = uscfSgn s (3 * n + 2) := by
+        intro s n; cases s <;> simp only [uscfSgn, Bool.false_eq_true, ↓reduceIte] <;> omega
+      have hMod12 : ∀ (s1 s2 : Bool) (n1 n2 : Nat), uscfSgn s1 (3 * n1 + 1) ≠ uscfSgn s2 (3 * n2 + 2) := by
+        intro s1 s2 n1 n2 h
+        have hA := congrArg Int.natAbs h
+        rw [uscf_sgn_natAbs, uscf_sgn_natAbs] at hA; omega
+      rcases hp1 with ⟨⟨a1, b1⟩, ⟨⟨_, _⟩, _⟩, rfl⟩ | ⟨⟨a1, b1⟩, ⟨⟨_, _⟩, _⟩, rfl⟩ <;>
+        rcases hp2 with ⟨⟨a2, b2⟩, ⟨⟨_, _⟩, _⟩, rfl⟩ | ⟨⟨a2, b2⟩, ⟨⟨_, _⟩, _⟩, rfl⟩ <;>
+        simp only [mkTri, hT1, hT1b, hT1c, hT2a, hT2b, hT2c] at hS1 hS2 hS3
+      · obtain ⟨hsx, ha⟩ := uscf_sgn_inj_pos sx1 sx2 (3 * a1 + 1) (3 * a2 + 1) (by omega) hS1
+        obtain ⟨hsy, hb⟩ := uscf_sgn_inj_pos sy1 sy2 (3 * b1 + 1) (3 * b2 + 1) (by omega) hS2
+        obtain ⟨hsz, _⟩ := uscf_sgn_inj_pos sz1 sz2 (3 * (m - a1 - b1) + 1) (3 * (m - a2 - b2) + 1) (by omega) hS3
+        have ha' : a1 = a2 := by omega
+        have hb' : b1 = b2 := by omega
+        subst hsx; subst hsy; subst hsz; subst ha'; subst hb'; rfl
+      · exact absurd hS1 (hMod12 sx1 sx2 a1 a2)
+      · exact absurd hS1.symm (hMod12 sx2 sx1 a2 a1)
+      · obtain ⟨hsx, ha⟩ := uscf_sgn_inj_pos sx1 sx2 (3 * a1 + 2) (3 * a2 + 2) (by omega) hS1
+        obtain ⟨hsy, hb⟩ := uscf_sgn_inj_pos sy1 sy2 (3 * b1 + 2) (3 * b2 + 2) (by omega) hS2
+        obtain ⟨hsz, _⟩ := uscf_sgn_inj_pos sz1 sz2 (3 * (m - 1 - a1 - b1) + 2) (3 * (m - 1 - a2 - b2) + 2) (by omega) hS3
+        have ha' : a1 = a2 := by omega
+        have hb' : b1 = b2 := by omega
+        subst hsx; subst hsy; subst hsz; subst ha'; subst hb'; rfl
+    · intro f hf
+      unfold uscfL1Faces at hf; rw [Finset.mem_image] at hf
+      rcases hf with ⟨⟨u, v, w⟩, htri, rfl⟩
+      simp only [Finset.mem_filter, Finset.mem_product, uscf_mem_l1Verts_iff, uscfL1Adj,
+        Bool.and_eq_true, beq_iff_eq, uscfSameClosedOctant, decide_eq_true_eq] at htri
+      rcases htri with ⟨⟨huN, hvN, hwN⟩, ⟨hdUV, hxUV, hyUV, hzUV⟩, ⟨hdUW, hxUW, hyUW, hzUW⟩, ⟨hdVW, hxVW, hyVW, hzVW⟩⟩
+      obtain ⟨sx, hux, hvx, hwx⟩ := uscf_common_sign3 u.1 v.1 w.1 hxUV hxUW hxVW
+      obtain ⟨sy, huy, hvy, hwy⟩ := uscf_common_sign3 u.2.1 v.2.1 w.2.1 hyUV hyUW hyVW
+      obtain ⟨sz, huz, hvz, hwz⟩ := uscf_common_sign3 u.2.2 v.2.2 w.2.2 hzUV hzUW hzVW
+      set ux := u.1.natAbs; set uy := u.2.1.natAbs; set uz := u.2.2.natAbs
+      set vx := v.1.natAbs; set vy := v.2.1.natAbs; set vz := v.2.2.natAbs
+      set wx := w.1.natAbs; set wy := w.2.1.natAbs; set wz := w.2.2.natAbs
+      have hD : ∀ (p q : Int × Int × Int),
+          p.1 = uscfSgn sx p.1.natAbs → q.1 = uscfSgn sx q.1.natAbs →
+          p.2.1 = uscfSgn sy p.2.1.natAbs → q.2.1 = uscfSgn sy q.2.1.natAbs →
+          p.2.2 = uscfSgn sz p.2.2.natAbs → q.2.2 = uscfSgn sz q.2.2.natAbs →
+          uscfL1Dist p q = 2 →
+          ((p.1.natAbs : Int) - q.1.natAbs).natAbs + ((p.2.1.natAbs : Int) - q.2.1.natAbs).natAbs +
+            ((p.2.2.natAbs : Int) - q.2.2.natAbs).natAbs = 2 := by
+        intro p q hp1 hq1 hp2 hq2 hp3 hq3 hd
+        unfold uscfL1Dist at hd
+        rw [hp1, hq1, hp2, hq2, hp3, hq3, uscf_sgn_sub_natAbs, uscf_sgn_sub_natAbs, uscf_sgn_sub_natAbs] at hd
+        exact hd
+      have hduv := hD u v hux hvx huy hvy huz hvz hdUV
+      have hduw := hD u w hux hwx huy hwy huz hwz hdUW
+      have hdvw := hD v w hvx hwx hvy hwy hvz hwz hdVW
+      let sgnMap : Nat × Nat × Nat → Int × Int × Int :=
+        fun t => (uscfSgn sx t.1, uscfSgn sy t.2.1, uscfSgn sz t.2.2)
+      have hImg : ({u, v, w} : Finset (Int × Int × Int)) =
+          ({(ux, uy, uz), (vx, vy, vz), (wx, wy, wz)} : Finset (Nat × Nat × Nat)).image sgnMap := by
+        simp only [Finset.image_insert, Finset.image_singleton, sgnMap]
+        have huEq : (uscfSgn sx ux, uscfSgn sy uy, uscfSgn sz uz) = u := by
+          rcases u with ⟨u1, u2, u3⟩; simp only [Prod.mk.injEq]; exact ⟨hux.symm, huy.symm, huz.symm⟩
+        have hvEq : (uscfSgn sx vx, uscfSgn sy vy, uscfSgn sz vz) = v := by
+          rcases v with ⟨v1, v2, v3⟩; simp only [Prod.mk.injEq]; exact ⟨hvx.symm, hvy.symm, hvz.symm⟩
+        have hwEq : (uscfSgn sx wx, uscfSgn sy wy, uscfSgn sz wz) = w := by
+          rcases w with ⟨w1, w2, w3⟩; simp only [Prod.mk.injEq]; exact ⟨hwx.symm, hwy.symm, hwz.symm⟩
+        rw [huEq, hvEq, hwEq]
+      rcases uscf_nat_tri_classify huN hvN hwN hduv hduw hdvw with ⟨a, b, c, habc, hSet⟩ | ⟨a, b, c, habc, hSet⟩
+      · refine ⟨((sx, sy, sz), Sum.inl (a, b)), ?_, ?_⟩
+        · simp only [params, octTri, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_union,
+            Finset.mem_map, Function.Embedding.coeFn_mk, uscfTriFinset, Finset.mem_filter, Finset.mem_range]
+          exact Or.inl ⟨(a, b), ⟨⟨by omega, by omega⟩, by omega⟩, rfl⟩
+        · have hc : m - a - b = c := by omega
+          rw [hImg, hSet]; simp only [toFace, mkTri, hc, Finset.image_insert, Finset.image_singleton, sgnMap]
+      · refine ⟨((sx, sy, sz), Sum.inr (a, b)), ?_, ?_⟩
+        · simp only [params, octTri, Finset.mem_product, Finset.mem_univ, true_and, Finset.mem_union,
+            Finset.mem_map, Function.Embedding.coeFn_mk, uscfTriFinset, Finset.mem_filter, Finset.mem_range]
+          exact Or.inr ⟨(a, b), ⟨⟨by omega, by omega⟩, by omega⟩, rfl⟩
+        · have hc : m - 1 - a - b = c := by omega
+          rw [hImg, hSet]; simp only [toFace, mkTri, hc, Finset.image_insert, Finset.image_singleton, sgnMap]
+  have hOctCard : octTri.card = (m + 1) * (m + 1) := by
+    have hDisj : Disjoint ((uscfTriFinset (m + 1)).map ⟨Sum.inl, Sum.inl_injective⟩)
+        ((uscfTriFinset m).map ⟨Sum.inr, Sum.inr_injective⟩) := by
+      rw [Finset.disjoint_left]; intro x h1 h2
+      simp only [Finset.mem_map, Function.Embedding.coeFn_mk] at h1 h2
+      rcases h1 with ⟨_, _, rfl⟩; rcases h2 with ⟨_, _, h⟩; cases h
+    rw [Finset.card_union_of_disjoint hDisj, Finset.card_map, Finset.card_map, uscf_triFinset_pair_sq]
+  have hParamsCard : params.card = 8 * (m + 1) ^ 2 := by
+    simp only [params, Finset.card_product, Finset.card_univ, Fintype.card_prod, Fintype.card_bool, hOctCard]
+    ring
+  rw [hCard, hParamsCard]
+
+private theorem uscf_l1Sphere_euler_all_r (r : Nat) (hr : 1 ≤ r) :
+    (uscfL1Verts r).card = 4 * r ^ 2 + 2 ∧
+    (uscfL1Edges r).card = 12 * r ^ 2 ∧
+    (uscfL1Faces r).card = 8 * r ^ 2 ∧
+    ((uscfL1Verts r).card : Int) - (uscfL1Edges r).card + (uscfL1Faces r).card = 2 := by
+  cases r with
+  | zero => omega
+  | succ m =>
+    have hV := uscf_l1Verts_card m
+    have hE := uscf_l1Edges_card m
+    have hF := uscf_l1Faces_card m
+    refine ⟨hV, hE, hF, ?_⟩
+    rw [hV, hE, hF]; push_cast; ring
+
+/-- **Headline Theorem 2 (Maslov Level-2 2-IPDA, Dual-Graph Degree Law & `ℤ^3` `L^1`-Sphere Triangulation):**
     1. Exact Maslov Level-2 2-IPDA simulation (`uscfRun2IPDA`) using ONLY `push1/pop1/push2/pop2`.
     2. Direct instantiation on the 3-symbol `{3,4,3,4}` spherical shell grammar (`24, 456, 8376`
        and exact `ballShell (r + 1)` for all `r : Nat`) and the 4-symbol `{4,3,4}` horosphere
@@ -735,8 +1436,10 @@ private theorem uscf_dual_graph_degree_cert :
     3. Universal dual-graph degree law `deg_{G_2(S_r)}(w) = m (9 - m)` (`8, 14, 18` for `m = 1, 2, 3`)
        certified across ALL 24 vertices, ALL 96 edges, and ALL 96 triangles of `Γ_24`, together with
        `(ℤ/2)^24` pair distinctness ensuring zero duplicate 2-face neighbors.
-    4. Exact punctured-`S^3` / cusp-intersection topological 2-sphere Euler law
-       `V(r) = 4 r^2 + 2`, `E(r) = 12 r^2`, `F(r) = 8 r^2`, `V(r) - E(r) + F(r) = 2` for all `r ≥ 1`. -/
+    4. Exact `ℤ^3` `L^1`-sphere `S_r` octant triangulation counts derived directly from the actual
+       vertex, undirected-edge, and 3-cycle face `Finset`s (`uscfL1Verts r`, `uscfL1Edges r`,
+       `uscfL1Faces r`): `V = 4 r^2 + 2`, `E = 12 r^2`, `F = 8 r^2`, and `V - E + F = 2` for ALL
+       `r ≥ 1`, plus concrete list certification for `r = 1, 2, 3` (`(6,12,8)`, `(18,48,32)`, `(38,108,72)`). -/
 theorem thm_uscf_maslov_2ipda_and_dual_graph_law :
     (∀ (r : Nat),
       (uscfRun2IPDA uscfSteinbergMorph r (List.replicate 24 .A)).length = ballShell (r + 1)) ∧
@@ -751,12 +1454,16 @@ theorem thm_uscf_maslov_2ipda_and_dual_graph_law :
     (∀ (C : List (Fin 24)) (a1 b1 a2 b2 : Fin 24),
       a1 ∈ C → b1 ∉ C → a2 ∈ C → b2 ∉ C →
       (∀ x : Fin 24, uscfPairParity a1 b1 x = uscfPairParity a2 b2 x) → a1 = a2 ∧ b1 = b2) ∧
+    (((uscfL1VertsList 1).length = 6 ∧ (uscfL1EdgesList 1).length = 12 ∧ (uscfL1FacesList 1).length = 8) ∧
+     ((uscfL1VertsList 2).length = 18 ∧ (uscfL1EdgesList 2).length = 48 ∧ (uscfL1FacesList 2).length = 32) ∧
+     ((uscfL1VertsList 3).length = 38 ∧ (uscfL1EdgesList 3).length = 108 ∧ (uscfL1FacesList 3).length = 72)) ∧
     (∀ r : Nat, 1 ≤ r →
-      let V : Int := 4 * (r : Int) ^ 2 + 2
-      let E : Int := 12 * (r : Int) ^ 2
-      let F : Int := 8 * (r : Int) ^ 2
-      V - E + F = 2) := by
-  refine ⟨?_, ?_, ?_, uscf_dual_graph_degree_cert.1, ?_, ?_, uscf_dual_pair_distinct_ab, ?_⟩
+      (uscfL1Verts r).card = 4 * r ^ 2 + 2 ∧
+      (uscfL1Edges r).card = 12 * r ^ 2 ∧
+      (uscfL1Faces r).card = 8 * r ^ 2 ∧
+      ((uscfL1Verts r).card : Int) - (uscfL1Edges r).card + (uscfL1Faces r).card = 2) := by
+  refine ⟨?_, ?_, ?_, uscf_dual_graph_degree_cert.1, ?_, ?_, uscf_dual_pair_distinct_ab,
+    uscf_l1Sphere_concrete_123, uscf_l1Sphere_euler_all_r⟩
   · intro r; rw [uscf_run2IPDA_eq_iterD0L]; exact (uscf_steinberg_all_r r).2.2.2
   · refine ⟨?_, ?_, ?_⟩
     · rw [uscf_run2IPDA_eq_iterD0L, (uscf_steinberg_all_r 0).2.2.2]; decide
@@ -765,7 +1472,6 @@ theorem thm_uscf_maslov_2ipda_and_dual_graph_law :
   · intro r; rw [uscf_run2IPDA_eq_iterD0L]; exact (uscf_horo4_all_r r).2.2.2.2
   · intro e he; exact beq_iff_eq.mp (List.all_eq_true.mp uscf_dual_graph_degree_cert.2.1 e he)
   · intro t ht; exact beq_iff_eq.mp (List.all_eq_true.mp uscf_dual_graph_degree_cert.2.2 t ht)
-  · intro r _; ring
 
 end Maslov2IPDAAndDualGraph
 
@@ -2720,21 +3426,334 @@ private theorem uscf_binary_nocc1_dichotomy
     rw [hL0, hActSingle, hActSingle, (thm_wf4_action_orthogonal_and_bijective (wf4Inv u)).2.2.2.2.2 canonA, hUa] at hE
     exact hE.symm
 
+/-- Stabilizer lists in `W(F_4)` for an asymmetric Gram triangle `{a, b, c}` and its outer-facing
+    mirror exhaust `(opp a, {opp b, opp c})`. -/
+def uscfAsymTriStab (a b c : Fin 24) : List WF4Elem :=
+  uscfAllWF4List.filter fun g =>
+    let img := [wf4Perm g a, wf4Perm g b, wf4Perm g c]
+    img.contains a && img.contains b && img.contains c
+
+def uscfAsymMirStab (a b c : Fin 24) : List WF4Elem :=
+  uscfAllWF4List.filter fun g =>
+    wf4Perm g (oppSlot a) == oppSlot a &&
+    let img := [wf4Perm g (oppSlot b), wf4Perm g (oppSlot c)]
+    img.contains (oppSlot b) && img.contains (oppSlot c)
+
+private theorem uscf_mem_allWF4List (g : WF4Elem) : g ∈ uscfAllWF4List := by
+  rcases g with ⟨p, e, c⟩
+  simp [uscfAllWF4List]
+
+private theorem uscf_nodup_allWF4List : uscfAllWF4List.Nodup := by
+  unfold uscfAllWF4List
+  refine List.nodup_flatMap.mpr ⟨?_, ?_⟩
+  · intro p _
+    refine List.nodup_flatMap.mpr ⟨?_, ?_⟩
+    · intro e _
+      exact (List.nodup_finRange 6).map (fun _ _ h => (Prod.mk.inj (Prod.mk.inj h).2).2)
+    · exact (List.nodup_finRange 8).imp_of_mem fun {e1 e2} _ _ hne x h1 h2 => by
+        simp only [List.mem_map] at h1 h2
+        rcases h1 with ⟨_, _, rfl⟩; rcases h2 with ⟨_, _, hEq⟩
+        exact hne (Prod.mk.inj (Prod.mk.inj hEq).2).1.symm
+  · exact (List.nodup_finRange 24).imp_of_mem fun {p1 p2} _ _ hne x h1 h2 => by
+      simp only [List.mem_flatMap, List.mem_map] at h1 h2
+      rcases h1 with ⟨_, _, _, _, rfl⟩; rcases h2 with ⟨_, _, _, _, hEq⟩
+      exact hne (Prod.mk.inj hEq).1.symm
+
+private theorem uscf_allWF4List_filter_length_eq_card (p : WF4Elem → Bool) :
+    (uscfAllWF4List.filter p).length = (Finset.univ.filter (fun g : WF4Elem => p g = true)).card := by
+  rw [← List.toFinset_card_of_nodup (uscf_nodup_allWF4List.filter p)]
+  congr 1; ext g
+  simp [uscf_mem_allWF4List]
+
 private theorem uscf_cert_asym_tri :
     ((List.finRange 24).flatMap (fun a =>
       (List.finRange 24).flatMap (fun b =>
         ((List.finRange 24).filter fun c => uscfIsAsymTri a b c)))).length = 576 ∧
-    (uscfAllWF4List.filter (fun g =>
-      let img := [wf4Perm g canonA, wf4Perm g canonB, wf4Perm g uscfCanonC4]
-      img.contains canonA && img.contains canonB && img.contains uscfCanonC4)).length = 2 ∧
-    (uscfAllWF4List.filter (fun g =>
-      let img := [wf4Perm g canonA, wf4Perm g canonB, wf4Perm g uscfCanonC4]
-      img.contains canonA && img.contains canonB && img.contains uscfCanonC4) =
-     uscfAllWF4List.filter (fun g =>
-      wf4Perm g (oppSlot canonA) == oppSlot canonA &&
-      let img := [wf4Perm g (oppSlot canonB), wf4Perm g (oppSlot uscfCanonC4)]
-      img.contains (oppSlot canonB) && img.contains (oppSlot uscfCanonC4))) := by
+    (uscfAsymTriStab canonA canonB uscfCanonC4).length = 2 ∧
+    uscfAsymTriStab canonA canonB uscfCanonC4 = uscfAsymMirStab canonA canonB uscfCanonC4 := by
   decide +kernel
+
+/-- Conjugation by `W(F_4)` extends the canonical stabilizer match `(0, 1, 12)` to ALL `576`
+    asymmetric Gram triangles `(a, b, c)` simultaneously. -/
+private theorem uscf_all_576_asymTri_stab_match (a b c : Fin 24) (h : uscfIsAsymTri a b c = true) :
+    (uscfAsymTriStab a b c).length = 2 ∧ uscfAsymTriStab a b c = uscfAsymMirStab a b c := by
+  have hM2 : ∀ c0 : Fin 24,
+      dot4 (d4RootOf c0) (d4RootOf canonA) = 1 → dot4 (d4RootOf c0) (d4RootOf canonB) = -1 →
+      wf4Perm (uscfMapRPlus01To12 c0) canonA = canonA ∧
+      wf4Perm (uscfMapRPlus01To12 c0) canonB = canonB ∧
+      wf4Perm (uscfMapRPlus01To12 c0) c0 = uscfCanonC4 := by decide
+  simp only [uscfIsAsymTri, Bool.and_eq_true, beq_iff_eq] at h
+  rcases h with ⟨⟨hab, hac⟩, hbc⟩
+  have habOrth : isOrthPair a b = true := by unfold isOrthPair; simp [hab]
+  set g1 := mapOrthPairToCanon a b
+  obtain ⟨_, h1a, h1b⟩ := mapOrthPairToCanon_spec a b habOrth
+  have hDotComm : ∀ x y : Fin 24, dot4 (d4RootOf x) (d4RootOf y) = dot4 (d4RootOf y) (d4RootOf x) := by decide
+  have hc1a : dot4 (d4RootOf (wf4Perm g1 c)) (d4RootOf canonA) = 1 := by
+    rw [← h1a, uscf_dot4_wf4, hDotComm]; exact hac
+  have hc1b : dot4 (d4RootOf (wf4Perm g1 c)) (d4RootOf canonB) = -1 := by
+    rw [← h1b, uscf_dot4_wf4, hDotComm]; exact hbc
+  obtain ⟨h2a, h2b, h2c⟩ := hM2 (wf4Perm g1 c) hc1a hc1b
+  set u := wf4Mul (uscfMapRPlus01To12 (wf4Perm g1 c)) g1
+  have hua : wf4Perm u a = canonA := by rw [wf4Perm_mul, h1a, h2a]
+  have hub : wf4Perm u b = canonB := by rw [wf4Perm_mul, h1b, h2b]
+  have huc : wf4Perm u c = uscfCanonC4 := by rw [wf4Perm_mul, h2c]
+  have hConjPerm : ∀ (g : WF4Elem) (x : Fin 24),
+      wf4Perm (wf4Mul (wf4Mul u g) (wf4Inv u)) (wf4Perm u x) = wf4Perm u (wf4Perm g x) := fun g x => by
+    rw [wf4Perm_mul, wf4Perm_mul, wf4Perm_wf4Inv, ((thm_wf4_action_orthogonal_and_bijective u).2.2.1 x).1]
+  have hInjU : Function.Injective (wf4Perm u) :=
+    Function.LeftInverse.injective (fun x => ((thm_wf4_action_orthogonal_and_bijective u).2.2.1 x).1)
+  have hOppU : ∀ x : Fin 24, wf4Perm u (oppSlot x) = oppSlot (wf4Perm u x) :=
+    (thm_wf4_action_orthogonal_and_bijective u).2.2.2.2.2
+  let pTri (x y z : Fin 24) (g : WF4Elem) : Bool :=
+    let img := [wf4Perm g x, wf4Perm g y, wf4Perm g z]
+    img.contains x && img.contains y && img.contains z
+  let pMir (x y z : Fin 24) (g : WF4Elem) : Bool :=
+    wf4Perm g (oppSlot x) == oppSlot x &&
+    let img := [wf4Perm g (oppSlot y), wf4Perm g (oppSlot z)]
+    img.contains (oppSlot y) && img.contains (oppSlot z)
+  have hPTriConj : ∀ g : WF4Elem, pTri a b c g = pTri canonA canonB uscfCanonC4 (wf4Mul (wf4Mul u g) (wf4Inv u)) := by
+    intro g; dsimp only [pTri]
+    have hMem : ∀ q : Fin 24,
+        ([wf4Perm g a, wf4Perm g b, wf4Perm g c].contains q) =
+        ([wf4Perm (wf4Mul (wf4Mul u g) (wf4Inv u)) canonA,
+          wf4Perm (wf4Mul (wf4Mul u g) (wf4Inv u)) canonB,
+          wf4Perm (wf4Mul (wf4Mul u g) (wf4Inv u)) uscfCanonC4].contains (wf4Perm u q)) := fun q => by
+      rw [← hua, ← hub, ← huc, hConjPerm g a, hConjPerm g b, hConjPerm g c]
+      apply Bool.eq_iff_iff.mpr
+      simp only [List.contains_eq_mem, List.mem_cons, List.not_mem_nil, or_false, hInjU.eq_iff]
+    rw [hMem a, hMem b, hMem c, hua, hub, huc]
+  have hPMirConj : ∀ g : WF4Elem, pMir a b c g = pMir canonA canonB uscfCanonC4 (wf4Mul (wf4Mul u g) (wf4Inv u)) := by
+    intro g; dsimp only [pMir]
+    have hA : (wf4Perm g (oppSlot a) == oppSlot a) =
+        (wf4Perm (wf4Mul (wf4Mul u g) (wf4Inv u)) (oppSlot canonA) == oppSlot canonA) := by
+      rw [← hua, ← hOppU a, hConjPerm g (oppSlot a)]
+      apply Bool.eq_iff_iff.mpr; simp only [beq_iff_eq, hInjU.eq_iff]
+    have hMem : ∀ q : Fin 24,
+        ([wf4Perm g (oppSlot b), wf4Perm g (oppSlot c)].contains (oppSlot q)) =
+        ([wf4Perm (wf4Mul (wf4Mul u g) (wf4Inv u)) (oppSlot canonB),
+          wf4Perm (wf4Mul (wf4Mul u g) (wf4Inv u)) (oppSlot uscfCanonC4)].contains (oppSlot (wf4Perm u q))) := fun q => by
+      rw [← hub, ← huc, ← hOppU b, ← hOppU c, ← hOppU q, hConjPerm g (oppSlot b), hConjPerm g (oppSlot c)]
+      apply Bool.eq_iff_iff.mpr
+      simp only [List.contains_eq_mem, List.mem_cons, List.not_mem_nil, or_false, hInjU.eq_iff]
+    rw [hA, hMem b, hMem c, hub, huc]
+  have hCanonEq : ∀ g : WF4Elem, pTri canonA canonB uscfCanonC4 g = pMir canonA canonB uscfCanonC4 g := by
+    intro g
+    have hEqL := uscf_cert_asym_tri.2.2
+    apply Bool.eq_iff_iff.mpr
+    have h1 : g ∈ uscfAsymTriStab canonA canonB uscfCanonC4 ↔ g ∈ uscfAsymMirStab canonA canonB uscfCanonC4 := by
+      rw [hEqL]
+    simpa [uscfAsymTriStab, uscfAsymMirStab, pTri, pMir, uscf_mem_allWF4List] using h1
+  constructor
+  · change (uscfAllWF4List.filter (pTri a b c)).length = 2
+    rw [uscf_allWF4List_filter_length_eq_card]
+    have h2 : (Finset.univ.filter (fun g : WF4Elem => pTri canonA canonB uscfCanonC4 g = true)).card = 2 := by
+      rw [← uscf_allWF4List_filter_length_eq_card]; exact uscf_cert_asym_tri.2.1
+    rw [← h2]
+    refine Finset.card_bij (fun g _ => wf4Mul (wf4Mul u g) (wf4Inv u)) ?_ ?_ ?_
+    · intro g hg; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg ⊢
+      rw [← hPTriConj g]; exact hg
+    · intro g1 _ g2 _ hEq
+      have h1 := congrArg (fun x => wf4Mul (wf4Inv u) (wf4Mul x u)) hEq
+      simp only [wf4Mul_assoc, wf4Mul_inv_left, wf4Mul_id_right, ← wf4Mul_assoc (wf4Inv u) u, wf4Mul_id_left] at h1
+      exact h1
+    · intro h hh; simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh
+      refine ⟨wf4Mul (wf4Inv u) (wf4Mul h u), ?_, ?_⟩
+      · simp only [Finset.mem_filter, Finset.mem_univ, true_and, hPTriConj]
+        have hBack : wf4Mul (wf4Mul u (wf4Mul (wf4Inv u) (wf4Mul h u))) (wf4Inv u) = h := by
+          rw [← wf4Mul_assoc u (wf4Inv u), wf4Mul_inv_right, wf4Mul_id_left, wf4Mul_assoc, wf4Mul_inv_right, wf4Mul_id_right]
+        rw [hBack]; exact hh
+      · rw [← wf4Mul_assoc u (wf4Inv u), wf4Mul_inv_right, wf4Mul_id_left, wf4Mul_assoc, wf4Mul_inv_right, wf4Mul_id_right]
+  · change uscfAllWF4List.filter (pTri a b c) = uscfAllWF4List.filter (pMir a b c)
+    exact List.filter_congr fun g _ => by rw [hPTriConj g, hCanonEq, ← hPMirConj g]
+
+/-! ### Generic `W(F_4)`-Orbit Swap Local Rule & Explicit `|Σ| = 3` / `|Σ| = 2` Witnesses -/
+
+/-- Generic `W(F_4)` action on any port alphabet `α`. -/
+def uscfActGen {α : Type} (g : WF4Elem) (cell : Fin 24 → α) : Fin 24 → α :=
+  fun i => cell (wf4PermInv g i)
+
+private theorem uscf_actGen_mul {α : Type} (g1 g2 : WF4Elem) (cell : Fin 24 → α) :
+    uscfActGen (wf4Mul g1 g2) cell = uscfActGen g1 (uscfActGen g2 cell) := by
+  funext i; unfold uscfActGen; rw [wf4PermInv_mul]
+
+private theorem uscf_actGen_id {α : Type} (cell : Fin 24 → α) :
+    uscfActGen wf4Id cell = cell := by
+  funext i; unfold uscfActGen
+  rw [← wf4Perm_wf4Inv, show wf4Inv wf4Id = wf4Id by decide, wf4Perm_id]
+
+/-- Explicit `W(F_4)`-orbit swap exchanging `W(F_4) · cIn ↔ W(F_4) · cOut` and fixing all other cells. -/
+def uscfOrbitSwap {α : Type} [DecidableEq α] (cIn cOut : Fin 24 → α) (cell : Fin 24 → α) : Fin 24 → α :=
+  match uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => cIn (wf4PermInv g i) == cell i)) with
+  | some g => uscfActGen g cOut
+  | none =>
+    match uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => cOut (wf4PermInv g i) == cell i)) with
+    | some g => uscfActGen g cIn
+    | none => cell
+
+private theorem uscf_findOrbit_eq_some_iff {α : Type} [DecidableEq α] (target cell : Fin 24 → α) :
+    (∃ g : WF4Elem, uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => target (wf4PermInv h i) == cell i)) = some g) ↔
+    (∃ g : WF4Elem, uscfActGen g target = cell) := by
+  constructor
+  · rintro ⟨g, hg⟩
+    have hp := List.find?_some hg
+    rw [uscf_allPred24_eq_true_iff] at hp
+    exact ⟨g, funext fun i => beq_iff_eq.mp (hp i)⟩
+  · rintro ⟨g, hg⟩
+    cases hf : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => target (wf4PermInv h i) == cell i)) with
+    | some g' => exact ⟨g', rfl⟩
+    | none =>
+      have hNone := List.find?_eq_none.mp hf g (uscf_mem_allWF4List g)
+      have hTrue : uscfAllPred24 (fun i => target (wf4PermInv g i) == cell i) = true := by
+        rw [uscf_allPred24_eq_true_iff]; intro i; rw [← hg]; simp [uscfActGen]
+      exact absurd hTrue hNone
+
+private theorem uscf_orbitSwap_laws {α : Type} [DecidableEq α] (cIn cOut : Fin 24 → α)
+    (hDisj : ∀ g : WF4Elem, uscfActGen g cIn ≠ cOut)
+    (hStab : ∀ g : WF4Elem, uscfActGen g cIn = cIn ↔ uscfActGen g cOut = cOut) :
+    (∀ g : WF4Elem, uscfOrbitSwap cIn cOut (uscfActGen g cIn) = uscfActGen g cOut) ∧
+    (∀ g : WF4Elem, uscfOrbitSwap cIn cOut (uscfActGen g cOut) = uscfActGen g cIn) ∧
+    (∀ cell : Fin 24 → α, uscfOrbitSwap cIn cOut (uscfOrbitSwap cIn cOut cell) = cell) ∧
+    (∀ (g : WF4Elem) (cell : Fin 24 → α),
+      uscfActGen g (uscfOrbitSwap cIn cOut cell) = uscfOrbitSwap cIn cOut (uscfActGen g cell)) ∧
+    Function.Bijective (uscfGlobalPCA uscfCoxeterStep (uscfOrbitSwap cIn cOut)) := by
+  have hWellIn : ∀ g1 g2 : WF4Elem, uscfActGen g1 cIn = uscfActGen g2 cIn → uscfActGen g1 cOut = uscfActGen g2 cOut := by
+    intro g1 g2 h
+    have hFix : uscfActGen (wf4Mul (wf4Inv g2) g1) cIn = cIn := by
+      rw [uscf_actGen_mul, h, ← uscf_actGen_mul, wf4Mul_inv_left, uscf_actGen_id]
+    have hFixOut := (hStab _).mp hFix
+    calc uscfActGen g1 cOut = uscfActGen g2 (uscfActGen (wf4Mul (wf4Inv g2) g1) cOut) := by
+              rw [← uscf_actGen_mul, ← wf4Mul_assoc, wf4Mul_inv_right, wf4Mul_id_left]
+      _ = uscfActGen g2 cOut := by rw [hFixOut]
+  have hWellOut : ∀ g1 g2 : WF4Elem, uscfActGen g1 cOut = uscfActGen g2 cOut → uscfActGen g1 cIn = uscfActGen g2 cIn := by
+    intro g1 g2 h
+    have hFix : uscfActGen (wf4Mul (wf4Inv g2) g1) cOut = cOut := by
+      rw [uscf_actGen_mul, h, ← uscf_actGen_mul, wf4Mul_inv_left, uscf_actGen_id]
+    have hFixIn := (hStab _).mpr hFix
+    calc uscfActGen g1 cIn = uscfActGen g2 (uscfActGen (wf4Mul (wf4Inv g2) g1) cIn) := by
+              rw [← uscf_actGen_mul, ← wf4Mul_assoc, wf4Mul_inv_right, wf4Mul_id_left]
+      _ = uscfActGen g2 cIn := by rw [hFixIn]
+  have hOnIn : ∀ g : WF4Elem, uscfOrbitSwap cIn cOut (uscfActGen g cIn) = uscfActGen g cOut := by
+    intro g; unfold uscfOrbitSwap
+    obtain ⟨g', hg'⟩ := (uscf_findOrbit_eq_some_iff cIn (uscfActGen g cIn)).mpr ⟨g, rfl⟩
+    rw [hg']
+    have hp := List.find?_some hg'
+    rw [uscf_allPred24_eq_true_iff] at hp
+    exact hWellIn g' g (funext fun i => beq_iff_eq.mp (hp i))
+  have hOnOut : ∀ g : WF4Elem, uscfOrbitSwap cIn cOut (uscfActGen g cOut) = uscfActGen g cIn := by
+    intro g; unfold uscfOrbitSwap
+    have hNotIn : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cIn (wf4PermInv h i) == uscfActGen g cOut i)) = none := by
+      cases hf : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cIn (wf4PermInv h i) == uscfActGen g cOut i)) with
+      | none => rfl
+      | some g' =>
+        have hp := List.find?_some hf; rw [uscf_allPred24_eq_true_iff] at hp
+        have hEq : uscfActGen g' cIn = uscfActGen g cOut := funext fun i => beq_iff_eq.mp (hp i)
+        have hContra : uscfActGen (wf4Mul (wf4Inv g) g') cIn = cOut := by
+          rw [uscf_actGen_mul, hEq, ← uscf_actGen_mul, wf4Mul_inv_left, uscf_actGen_id]
+        exact absurd hContra (hDisj _)
+    rw [hNotIn]
+    obtain ⟨g', hg'⟩ := (uscf_findOrbit_eq_some_iff cOut (uscfActGen g cOut)).mpr ⟨g, rfl⟩
+    rw [hg']
+    have hp := List.find?_some hg'; rw [uscf_allPred24_eq_true_iff] at hp
+    exact hWellOut g' g (funext fun i => beq_iff_eq.mp (hp i))
+  have hInvol : ∀ cell : Fin 24 → α, uscfOrbitSwap cIn cOut (uscfOrbitSwap cIn cOut cell) = cell := by
+    intro cell
+    by_cases hIn : ∃ g : WF4Elem, uscfActGen g cIn = cell
+    · rcases hIn with ⟨g, rfl⟩; rw [hOnIn g, hOnOut g]
+    · by_cases hOut : ∃ g : WF4Elem, uscfActGen g cOut = cell
+      · rcases hOut with ⟨g, rfl⟩; rw [hOnOut g, hOnIn g]
+      · have hNoneIn : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cIn (wf4PermInv h i) == cell i)) = none := by
+          cases hf : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cIn (wf4PermInv h i) == cell i)) with
+          | none => rfl
+          | some g => exact absurd ((uscf_findOrbit_eq_some_iff cIn cell).mp ⟨g, hf⟩) hIn
+        have hNoneOut : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cOut (wf4PermInv h i) == cell i)) = none := by
+          cases hf : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cOut (wf4PermInv h i) == cell i)) with
+          | none => rfl
+          | some g => exact absurd ((uscf_findOrbit_eq_some_iff cOut cell).mp ⟨g, hf⟩) hOut
+        have hFix : uscfOrbitSwap cIn cOut cell = cell := by unfold uscfOrbitSwap; rw [hNoneIn, hNoneOut]
+        rw [hFix, hFix]
+  have hEqv : ∀ (g : WF4Elem) (cell : Fin 24 → α),
+      uscfActGen g (uscfOrbitSwap cIn cOut cell) = uscfOrbitSwap cIn cOut (uscfActGen g cell) := by
+    intro g cell
+    by_cases hIn : ∃ h : WF4Elem, uscfActGen h cIn = cell
+    · rcases hIn with ⟨h, rfl⟩
+      rw [hOnIn h, ← uscf_actGen_mul, ← uscf_actGen_mul, hOnIn (wf4Mul g h)]
+    · by_cases hOut : ∃ h : WF4Elem, uscfActGen h cOut = cell
+      · rcases hOut with ⟨h, rfl⟩
+        rw [hOnOut h, ← uscf_actGen_mul, ← uscf_actGen_mul, hOnOut (wf4Mul g h)]
+      · have hNotInG : ¬ ∃ h : WF4Elem, uscfActGen h cIn = uscfActGen g cell := by
+          rintro ⟨h, hh⟩; apply hIn; refine ⟨wf4Mul (wf4Inv g) h, ?_⟩
+          rw [uscf_actGen_mul, hh, ← uscf_actGen_mul, wf4Mul_inv_left, uscf_actGen_id]
+        have hNotOutG : ¬ ∃ h : WF4Elem, uscfActGen h cOut = uscfActGen g cell := by
+          rintro ⟨h, hh⟩; apply hOut; refine ⟨wf4Mul (wf4Inv g) h, ?_⟩
+          rw [uscf_actGen_mul, hh, ← uscf_actGen_mul, wf4Mul_inv_left, uscf_actGen_id]
+        have hFixOf : ∀ c : Fin 24 → α, (¬ ∃ h, uscfActGen h cIn = c) → (¬ ∃ h, uscfActGen h cOut = c) →
+            uscfOrbitSwap cIn cOut c = c := fun c h1 h2 => by
+          have hn1 : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cIn (wf4PermInv h i) == c i)) = none := by
+            cases hf : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cIn (wf4PermInv h i) == c i)) with
+            | none => rfl | some k => exact absurd ((uscf_findOrbit_eq_some_iff cIn c).mp ⟨k, hf⟩) h1
+          have hn2 : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cOut (wf4PermInv h i) == c i)) = none := by
+            cases hf : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => cOut (wf4PermInv h i) == c i)) with
+            | none => rfl | some k => exact absurd ((uscf_findOrbit_eq_some_iff cOut c).mp ⟨k, hf⟩) h2
+          unfold uscfOrbitSwap; rw [hn1, hn2]
+        rw [hFixOf cell hIn hOut, hFixOf (uscfActGen g cell) hNotInG hNotOutG]
+  have hGlobBij : Function.Bijective (uscfGlobalPCA uscfCoxeterStep (uscfOrbitSwap cIn cOut)) := by
+    have hStep : ∀ (w : Mat5) (s : Fin 24), uscfCoxeterStep (uscfCoxeterStep w s) s = w := by
+      intro w s; unfold uscfCoxeterStep; apply Matrix.of.injective
+      have hRefl : mat5Mul (faceReflection s) (faceReflection s) = mat5Id :=
+        thm_reflection_involution (facetNormal s) (thm_24_facets_geometry.2.2.1 s)
+      rw [toMat5_mul, toMat5_mul, Matrix.mul_assoc, ← toMat5_mul, hRefl, toMat5_id, mul_one]
+    have hS : ∀ cfg : Mat5 → Fin 24 → α, uscfStreamExch uscfCoxeterStep (uscfStreamExch uscfCoxeterStep cfg) = cfg :=
+      fun cfg => by funext w s; unfold uscfStreamExch; rw [hStep w s]
+    have hL : ∀ cfg, uscfGlobalPCAInv uscfCoxeterStep (uscfOrbitSwap cIn cOut)
+        (uscfGlobalPCA uscfCoxeterStep (uscfOrbitSwap cIn cOut) cfg) = cfg := fun cfg => by
+      unfold uscfGlobalPCAInv uscfGlobalPCA; rw [hS]; funext w; exact hInvol (cfg w)
+    have hR : ∀ cfg, uscfGlobalPCA uscfCoxeterStep (uscfOrbitSwap cIn cOut)
+        (uscfGlobalPCAInv uscfCoxeterStep (uscfOrbitSwap cIn cOut) cfg) = cfg := fun cfg => by
+      unfold uscfGlobalPCAInv uscfGlobalPCA
+      have hLift : uscfLiftLocal (uscfOrbitSwap cIn cOut)
+          (uscfLiftLocal (uscfOrbitSwap cIn cOut) (uscfStreamExch uscfCoxeterStep cfg)) =
+          uscfStreamExch uscfCoxeterStep cfg := by
+        funext w; exact hInvol (uscfStreamExch uscfCoxeterStep cfg w)
+      rw [hLift, hS]
+    exact ⟨Function.LeftInverse.injective hL, Function.RightInverse.surjective hR⟩
+  exact ⟨hOnIn, hOnOut, hInvol, hEqv, hGlobBij⟩
+
+/-- 3-symbol sharp-minimum alphabet `{empty, pulse, cat}` (`|Σ| = 3`). -/
+inductive UscfSym3 where
+  | empty | pulse | cat
+  deriving DecidableEq, Repr
+
+/-- Canonical `|Σ| = 3` catalyst-free 7-body nucleation pair:
+    `A_bin ∪ {0}` (7 pulses, 0 catalysts) ↔ `cat` on `A_bin` plus outer pulse exhaust at `opp(0) = 3`. -/
+def uscfCanonMin3In : Fin 24 → UscfSym3 :=
+  fun i => if uscfAbinPlus0 i then .pulse else .empty
+
+def uscfCanonMin3Out : Fin 24 → UscfSym3 :=
+  fun i => if uscfCanonBinAnchor i then .cat else if i = oppSlot canonA then .pulse else .empty
+
+/-- Background antipodal pulse swap on `UscfSym3`, keeping catalyst lines static. -/
+def uscfBgStep3 (cell : Fin 24 → UscfSym3) : Fin 24 → UscfSym3 :=
+  fun s => if cell s == .cat || cell (oppSlot s) == .cat then cell s else cell (oppSlot s)
+
+/-- Explicit `|Σ| = 3` catalyst-free full-`W(F_4)`-equivariant local involution combining
+    7-body `A_bin ∪ {0}` nucleation, lone-pulse geodesic flight, and static 1-port mirrors. -/
+def uscfLocalMin3 (cell : Fin 24 → UscfSym3) : Fin 24 → UscfSym3 :=
+  match uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => uscfCanonMin3In (wf4PermInv g i) == cell i)) with
+  | some g => uscfActGen g uscfCanonMin3Out
+  | none =>
+    match uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => uscfCanonMin3Out (wf4PermInv g i) == cell i)) with
+    | some g => uscfActGen g uscfCanonMin3In
+    | none =>
+      let bg := uscfBgStep3 cell
+      if (uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => uscfCanonMin3In (wf4PermInv g i) == bg i))).isSome ||
+         (uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => uscfCanonMin3Out (wf4PermInv g i) == bg i))).isSome then
+        cell
+      else bg
+
+/-- Explicit `|Σ| = 2` pure-binary 4-cycle breather local rule exchanging the disjoint `576`-element
+    full-`W(F_4)` orbits of `{0, 4, 1, 12}` and `{0, 4, 2, 15}`. -/
+def uscfLocalBin2Breather : (Fin 24 → Bool) → (Fin 24 → Bool) :=
+  uscfOrbitSwap uscfBinBreatherIn uscfBinBreatherOut
 
 private theorem uscf_cert_nuc5_and_min3_stab :
     (uscfAllWF4List.filter (fun g =>
@@ -2743,6 +3762,10 @@ private theorem uscf_cert_nuc5_and_min3_stab :
       uscfAllPred24 (fun i => uscfCanonBinAnchor (wf4Perm g i) == uscfCanonBinAnchor i)) = [wf4Id]) ∧
     (uscfAllWF4List.filter (fun g =>
       uscfAllPred24 (fun i => uscfAbinPlus0 (wf4Perm g i) == uscfAbinPlus0 i)) = [wf4Id]) ∧
+    (uscfAllWF4List.filter (fun g =>
+      uscfAllPred24 (fun i => uscfCanonMin3In (wf4PermInv g i) == uscfCanonMin3In i)) = [wf4Id]) ∧
+    (uscfAllWF4List.filter (fun g =>
+      uscfAllPred24 (fun i => uscfCanonMin3Out (wf4PermInv g i) == uscfCanonMin3Out i)) = [wf4Id]) ∧
     (oppSlot canonA = ⟨3, by decide⟩ ∧
       uscfCanonBinAnchor (oppSlot canonA) = false ∧
       isInQ canonA canonB (oppSlot canonA) = false ∧
@@ -2754,16 +3777,261 @@ private theorem uscf_cert_bin2_breather :
       mat5Mul (mat5Mul (faceReflection canonA) (faceReflection uscfSlotEPos))
               (mat5Mul (faceReflection canonA) (faceReflection uscfSlotEPos)) = mat5Id) ∧
     (let stabIn := uscfAllWF4List.filter (fun g =>
-        uscfAllPred24 (fun i => uscfBinBreatherIn (wf4Perm g i) == uscfBinBreatherIn i))
+        uscfAllPred24 (fun i => uscfBinBreatherIn (wf4PermInv g i) == uscfBinBreatherIn i))
       let stabOut := uscfAllWF4List.filter (fun g =>
-        uscfAllPred24 (fun i => uscfBinBreatherOut (wf4Perm g i) == uscfBinBreatherOut i))
-      stabIn.length = stabOut.length ∧
-      stabIn.all (fun g => (wf4Perm g canonA == canonA && wf4Perm g uscfSlotEPos == uscfSlotEPos) ||
-                           (wf4Perm g canonA == uscfSlotEPos && wf4Perm g uscfSlotEPos == canonA)) ∧
-      stabOut.all (fun g => (wf4Perm g canonA == canonA && wf4Perm g uscfSlotEPos == uscfSlotEPos) ||
-                            (wf4Perm g canonA == uscfSlotEPos && wf4Perm g uscfSlotEPos == canonA)) ∧
-      uscfAllWF4List.all (fun g => !(uscfAllPred24 (fun i => uscfBinBreatherIn (wf4Perm g i) == uscfBinBreatherOut i)))) := by
+        uscfAllPred24 (fun i => uscfBinBreatherOut (wf4PermInv g i) == uscfBinBreatherOut i))
+      stabIn.length = 2 ∧
+      stabIn = stabOut ∧
+      stabIn.all (fun g => wf4Perm g canonA == canonA && wf4Perm g uscfSlotEPos == uscfSlotEPos) ∧
+      uscfAllWF4List.all (fun g => !(uscfAllPred24 (fun i => uscfBinBreatherIn (wf4PermInv g i) == uscfBinBreatherOut i)))) := by
   decide +kernel
+
+private theorem uscf_localMin3_laws :
+    (∀ cell : Fin 24 → UscfSym3, uscfLocalMin3 (uscfLocalMin3 cell) = cell) ∧
+    (∀ (g : WF4Elem) (cell : Fin 24 → UscfSym3),
+      uscfActGen g (uscfLocalMin3 cell) = uscfLocalMin3 (uscfActGen g cell)) ∧
+    Function.Bijective (uscfGlobalPCA uscfCoxeterStep uscfLocalMin3) ∧
+    uscfLocalMin3 uscfCanonMin3In = uscfCanonMin3Out ∧
+    (∀ a : Fin 24,
+      uscfLocalMin3 (fun i => if i = a then .pulse else .empty) =
+        (fun i => if i = oppSlot a then .pulse else .empty)) ∧
+    (∀ a : Fin 24,
+      uscfLocalMin3 (fun i => if i = a then .cat else .empty) =
+        (fun i => if i = a then .cat else .empty)) := by
+  have hStabIn : ∀ g : WF4Elem, uscfActGen g uscfCanonMin3In = uscfCanonMin3In → g = wf4Id := by
+    intro g hg
+    have hMem : g ∈ uscfAllWF4List.filter (fun h => uscfAllPred24 (fun i => uscfCanonMin3In (wf4PermInv h i) == uscfCanonMin3In i)) := by
+      rw [List.mem_filter]; refine ⟨uscf_mem_allWF4List g, ?_⟩
+      rw [uscf_allPred24_eq_true_iff]; intro i
+      have hi := congrFun hg i; simp only [uscfActGen] at hi; simp [hi]
+    rw [uscf_cert_nuc5_and_min3_stab.2.2.2.1] at hMem; simpa using hMem
+  have hStabOut : ∀ g : WF4Elem, uscfActGen g uscfCanonMin3Out = uscfCanonMin3Out → g = wf4Id := by
+    intro g hg
+    have hMem : g ∈ uscfAllWF4List.filter (fun h => uscfAllPred24 (fun i => uscfCanonMin3Out (wf4PermInv h i) == uscfCanonMin3Out i)) := by
+      rw [List.mem_filter]; refine ⟨uscf_mem_allWF4List g, ?_⟩
+      rw [uscf_allPred24_eq_true_iff]; intro i
+      have hi := congrFun hg i; simp only [uscfActGen] at hi; simp [hi]
+    rw [uscf_cert_nuc5_and_min3_stab.2.2.2.2.1] at hMem; simpa using hMem
+  have hDisj : ∀ g : WF4Elem, uscfActGen g uscfCanonMin3In ≠ uscfCanonMin3Out := by
+    intro g h
+    have hAt2 := congrFun h ⟨2, by decide⟩
+    have hCat : uscfCanonMin3Out ⟨2, by decide⟩ = .cat := by decide
+    rw [hCat] at hAt2; unfold uscfActGen uscfCanonMin3In at hAt2
+    split_ifs at hAt2
+  have hStab : ∀ g : WF4Elem, uscfActGen g uscfCanonMin3In = uscfCanonMin3In ↔ uscfActGen g uscfCanonMin3Out = uscfCanonMin3Out :=
+    fun g => ⟨fun h => by rw [hStabIn g h, uscf_actGen_id], fun h => by rw [hStabOut g h, uscf_actGen_id]⟩
+  have hBgInvol : ∀ cell : Fin 24 → UscfSym3, uscfBgStep3 (uscfBgStep3 cell) = cell := fun cell => by
+    funext s; have hOpp := (thm_24_facets_geometry.2.1 s).1
+    unfold uscfBgStep3; cases h1 : cell s <;> cases h2 : cell (oppSlot s) <;> simp only [h1, hOpp] <;> rfl
+  have hBgEqv : ∀ (g : WF4Elem) (cell : Fin 24 → UscfSym3),
+      uscfActGen g (uscfBgStep3 cell) = uscfBgStep3 (uscfActGen g cell) := fun g cell => by
+    funext s; simp only [uscfActGen, uscfBgStep3, wf4PermInv_opp]
+  have hWellIn : ∀ g1 g2 : WF4Elem, uscfActGen g1 uscfCanonMin3In = uscfActGen g2 uscfCanonMin3In →
+      uscfActGen g1 uscfCanonMin3Out = uscfActGen g2 uscfCanonMin3Out := by
+    intro g1 g2 h
+    have hFix : uscfActGen (wf4Mul (wf4Inv g2) g1) uscfCanonMin3In = uscfCanonMin3In := by
+      rw [uscf_actGen_mul, h, ← uscf_actGen_mul, wf4Mul_inv_left, uscf_actGen_id]
+    have hEq := (hStab _).mp hFix
+    calc uscfActGen g1 uscfCanonMin3Out = uscfActGen g2 (uscfActGen (wf4Mul (wf4Inv g2) g1) uscfCanonMin3Out) := by
+              rw [← uscf_actGen_mul, ← wf4Mul_assoc, wf4Mul_inv_right, wf4Mul_id_left]
+      _ = uscfActGen g2 uscfCanonMin3Out := by rw [hEq]
+  have hWellOut : ∀ g1 g2 : WF4Elem, uscfActGen g1 uscfCanonMin3Out = uscfActGen g2 uscfCanonMin3Out →
+      uscfActGen g1 uscfCanonMin3In = uscfActGen g2 uscfCanonMin3In := by
+    intro g1 g2 h
+    have hFix : uscfActGen (wf4Mul (wf4Inv g2) g1) uscfCanonMin3Out = uscfCanonMin3Out := by
+      rw [uscf_actGen_mul, h, ← uscf_actGen_mul, wf4Mul_inv_left, uscf_actGen_id]
+    have hEq := (hStab _).mpr hFix
+    calc uscfActGen g1 uscfCanonMin3In = uscfActGen g2 (uscfActGen (wf4Mul (wf4Inv g2) g1) uscfCanonMin3In) := by
+              rw [← uscf_actGen_mul, ← wf4Mul_assoc, wf4Mul_inv_right, wf4Mul_id_left]
+      _ = uscfActGen g2 uscfCanonMin3In := by rw [hEq]
+  have hOnIn : ∀ g : WF4Elem, uscfLocalMin3 (uscfActGen g uscfCanonMin3In) = uscfActGen g uscfCanonMin3Out := by
+    intro g; unfold uscfLocalMin3
+    obtain ⟨g', hg'⟩ := (uscf_findOrbit_eq_some_iff uscfCanonMin3In (uscfActGen g uscfCanonMin3In)).mpr ⟨g, rfl⟩
+    rw [hg']; have hp := List.find?_some hg'; rw [uscf_allPred24_eq_true_iff] at hp
+    exact hWellIn g' g (funext fun i => beq_iff_eq.mp (hp i))
+  have hOnOut : ∀ g : WF4Elem, uscfLocalMin3 (uscfActGen g uscfCanonMin3Out) = uscfActGen g uscfCanonMin3In := by
+    intro g; unfold uscfLocalMin3
+    have hNotIn : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => uscfCanonMin3In (wf4PermInv h i) == uscfActGen g uscfCanonMin3Out i)) = none := by
+      cases hf : uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => uscfCanonMin3In (wf4PermInv h i) == uscfActGen g uscfCanonMin3Out i)) with
+      | none => rfl
+      | some g' =>
+        have hp := List.find?_some hf; rw [uscf_allPred24_eq_true_iff] at hp
+        have hEq : uscfActGen g' uscfCanonMin3In = uscfActGen g uscfCanonMin3Out := funext fun i => beq_iff_eq.mp (hp i)
+        have hContra : uscfActGen (wf4Mul (wf4Inv g) g') uscfCanonMin3In = uscfCanonMin3Out := by
+          rw [uscf_actGen_mul, hEq, ← uscf_actGen_mul, wf4Mul_inv_left, uscf_actGen_id]
+        exact absurd hContra (hDisj _)
+    rw [hNotIn]
+    obtain ⟨g', hg'⟩ := (uscf_findOrbit_eq_some_iff uscfCanonMin3Out (uscfActGen g uscfCanonMin3Out)).mpr ⟨g, rfl⟩
+    rw [hg']; have hp := List.find?_some hg'; rw [uscf_allPred24_eq_true_iff] at hp
+    exact hWellOut g' g (funext fun i => beq_iff_eq.mp (hp i))
+  have hFindNone : ∀ (t c : Fin 24 → UscfSym3), (¬ ∃ g, uscfActGen g t = c) →
+      uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => t (wf4PermInv g i) == c i)) = none := fun t c h => by
+    cases hf : uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => t (wf4PermInv g i) == c i)) with
+    | none => rfl | some g => exact absurd ((uscf_findOrbit_eq_some_iff t c).mp ⟨g, hf⟩) h
+  have hFindIsSome : ∀ (t c : Fin 24 → UscfSym3),
+      (uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => t (wf4PermInv g i) == c i))).isSome = true ↔
+      (∃ g, uscfActGen g t = c) := fun t c => by
+    rw [← uscf_findOrbit_eq_some_iff]
+    cases uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => t (wf4PermInv g i) == c i)) <;> simp
+  have hInvol : ∀ cell : Fin 24 → UscfSym3, uscfLocalMin3 (uscfLocalMin3 cell) = cell := by
+    intro cell
+    by_cases hIn : ∃ g, uscfActGen g uscfCanonMin3In = cell
+    · rcases hIn with ⟨g, rfl⟩; rw [hOnIn g, hOnOut g]
+    · by_cases hOut : ∃ g, uscfActGen g uscfCanonMin3Out = cell
+      · rcases hOut with ⟨g, rfl⟩; rw [hOnOut g, hOnIn g]
+      · have hn1 := hFindNone uscfCanonMin3In cell hIn
+        have hn2 := hFindNone uscfCanonMin3Out cell hOut
+        by_cases hBgOrb : (∃ g, uscfActGen g uscfCanonMin3In = uscfBgStep3 cell) ∨
+            (∃ g, uscfActGen g uscfCanonMin3Out = uscfBgStep3 cell)
+        · have hG : ((uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => uscfCanonMin3In (wf4PermInv g i) == uscfBgStep3 cell i))).isSome ||
+              (uscfAllWF4List.find? (fun g => uscfAllPred24 (fun i => uscfCanonMin3Out (wf4PermInv g i) == uscfBgStep3 cell i))).isSome) = true := by
+            rw [Bool.or_eq_true, hFindIsSome, hFindIsSome]; exact hBgOrb
+          have hFix : uscfLocalMin3 cell = cell := by unfold uscfLocalMin3; rw [hn1, hn2]; dsimp only; rw [hG]; rfl
+          rw [hFix, hFix]
+        · have hnb1 := hFindNone uscfCanonMin3In (uscfBgStep3 cell) (fun h => hBgOrb (Or.inl h))
+          have hnb2 := hFindNone uscfCanonMin3Out (uscfBgStep3 cell) (fun h => hBgOrb (Or.inr h))
+          have hStep1 : uscfLocalMin3 cell = uscfBgStep3 cell := by
+            unfold uscfLocalMin3; rw [hn1, hn2]; dsimp only; rw [hnb1, hnb2]; rfl
+          rw [hStep1]; unfold uscfLocalMin3; rw [hnb1, hnb2]; dsimp only
+          rw [hBgInvol cell, hn1, hn2]; rfl
+  have hEqv : ∀ (g : WF4Elem) (cell : Fin 24 → UscfSym3),
+      uscfActGen g (uscfLocalMin3 cell) = uscfLocalMin3 (uscfActGen g cell) := by
+    intro g cell
+    have hShift : ∀ (t c : Fin 24 → UscfSym3), (∃ h, uscfActGen h t = uscfActGen g c) ↔ (∃ h, uscfActGen h t = c) := fun t c => by
+      constructor
+      · rintro ⟨h, hh⟩; refine ⟨wf4Mul (wf4Inv g) h, ?_⟩
+        rw [uscf_actGen_mul, hh, ← uscf_actGen_mul, wf4Mul_inv_left, uscf_actGen_id]
+      · rintro ⟨h, hh⟩; exact ⟨wf4Mul g h, by rw [uscf_actGen_mul, hh]⟩
+    by_cases hIn : ∃ h, uscfActGen h uscfCanonMin3In = cell
+    · rcases hIn with ⟨h, rfl⟩; rw [hOnIn h, ← uscf_actGen_mul, ← uscf_actGen_mul, hOnIn (wf4Mul g h)]
+    · by_cases hOut : ∃ h, uscfActGen h uscfCanonMin3Out = cell
+      · rcases hOut with ⟨h, rfl⟩; rw [hOnOut h, ← uscf_actGen_mul, ← uscf_actGen_mul, hOnOut (wf4Mul g h)]
+      · have hn1 := hFindNone uscfCanonMin3In cell hIn
+        have hn2 := hFindNone uscfCanonMin3Out cell hOut
+        have hn1g := hFindNone uscfCanonMin3In (uscfActGen g cell) (fun hc => hIn ((hShift _ _).mp hc))
+        have hn2g := hFindNone uscfCanonMin3Out (uscfActGen g cell) (fun hc => hOut ((hShift _ _).mp hc))
+        unfold uscfLocalMin3; rw [hn1, hn2, hn1g, hn2g]; dsimp only
+        rw [← hBgEqv g cell]
+        have hCond :
+            ((uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => uscfCanonMin3In (wf4PermInv h i) == uscfBgStep3 cell i))).isSome ||
+             (uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => uscfCanonMin3Out (wf4PermInv h i) == uscfBgStep3 cell i))).isSome) =
+            ((uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => uscfCanonMin3In (wf4PermInv h i) == uscfActGen g (uscfBgStep3 cell) i))).isSome ||
+             (uscfAllWF4List.find? (fun h => uscfAllPred24 (fun i => uscfCanonMin3Out (wf4PermInv h i) == uscfActGen g (uscfBgStep3 cell) i))).isSome) := by
+          apply Bool.eq_iff_iff.mpr
+          simp only [Bool.or_eq_true, hFindIsSome, hShift]
+        rw [hCond]; split_ifs <;> rfl
+  have hGlobBij : Function.Bijective (uscfGlobalPCA uscfCoxeterStep uscfLocalMin3) := by
+    have hStep : ∀ (w : Mat5) (s : Fin 24), uscfCoxeterStep (uscfCoxeterStep w s) s = w := by
+      intro w s; unfold uscfCoxeterStep; apply Matrix.of.injective
+      have hRefl : mat5Mul (faceReflection s) (faceReflection s) = mat5Id :=
+        thm_reflection_involution (facetNormal s) (thm_24_facets_geometry.2.2.1 s)
+      rw [toMat5_mul, toMat5_mul, Matrix.mul_assoc, ← toMat5_mul, hRefl, toMat5_id, mul_one]
+    have hS : ∀ cfg : Mat5 → Fin 24 → UscfSym3, uscfStreamExch uscfCoxeterStep (uscfStreamExch uscfCoxeterStep cfg) = cfg :=
+      fun cfg => by funext w s; unfold uscfStreamExch; rw [hStep w s]
+    have hL : ∀ cfg, uscfGlobalPCAInv uscfCoxeterStep uscfLocalMin3
+        (uscfGlobalPCA uscfCoxeterStep uscfLocalMin3 cfg) = cfg := fun cfg => by
+      unfold uscfGlobalPCAInv uscfGlobalPCA; rw [hS]; funext w; exact hInvol (cfg w)
+    have hR : ∀ cfg, uscfGlobalPCA uscfCoxeterStep uscfLocalMin3
+        (uscfGlobalPCAInv uscfCoxeterStep uscfLocalMin3 cfg) = cfg := fun cfg => by
+      unfold uscfGlobalPCAInv uscfGlobalPCA
+      have hLift : uscfLiftLocal uscfLocalMin3 (uscfLiftLocal uscfLocalMin3 (uscfStreamExch uscfCoxeterStep cfg)) =
+          uscfStreamExch uscfCoxeterStep cfg := by
+        funext w; exact hInvol (uscfStreamExch uscfCoxeterStep cfg w)
+      rw [hLift, hS]
+    exact ⟨Function.LeftInverse.injective hL, Function.RightInverse.surjective hR⟩
+  have hNuc : uscfLocalMin3 uscfCanonMin3In = uscfCanonMin3Out := by
+    have h := hOnIn wf4Id; rw [uscf_actGen_id, uscf_actGen_id] at h; exact h
+  have hCountNotOrb : ∀ (c : Fin 24 → UscfSym3),
+      uscfCountPred24 (fun i => !(c i == .empty)) = 1 →
+      (¬ ∃ g, uscfActGen g uscfCanonMin3In = c) ∧ (¬ ∃ g, uscfActGen g uscfCanonMin3Out = c) := by
+    intro c hc
+    have hIn7 : uscfCountPred24 (fun i => !(uscfCanonMin3In i == .empty)) = 7 := by decide
+    have hOut7 : uscfCountPred24 (fun i => !(uscfCanonMin3Out i == .empty)) = 7 := by decide
+    constructor
+    · rintro ⟨g, rfl⟩
+      have hEq : uscfCountPred24 (fun i => !(uscfActGen g uscfCanonMin3In i == .empty)) = 7 := by
+        rw [← hIn7]; exact uscf_countPred24_comp_equiv (uscfWf4Equiv g).symm (fun i => !(uscfCanonMin3In i == .empty))
+      omega
+    · rintro ⟨g, rfl⟩
+      have hEq : uscfCountPred24 (fun i => !(uscfActGen g uscfCanonMin3Out i == .empty)) = 7 := by
+        rw [← hOut7]; exact uscf_countPred24_comp_equiv (uscfWf4Equiv g).symm (fun i => !(uscfCanonMin3Out i == .empty))
+      omega
+  have hSingleCnt : ∀ (s : UscfSym3) (a : Fin 24), s ≠ .empty →
+      uscfCountPred24 (fun i => !((if i = a then s else .empty) == .empty)) = 1 := by
+    intro s a hs
+    rw [uscf_countPred24_eq_card]
+    have hSet : Finset.univ.filter (fun i : Fin 24 => (!((if i = a then s else .empty) == .empty)) = true) = {a} := by
+      ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+      by_cases hi : i = a <;> simp [hi, hs]
+    rw [hSet, Finset.card_singleton]
+  have hLonePulse : ∀ a : Fin 24,
+      uscfLocalMin3 (fun i => if i = a then .pulse else .empty) =
+        (fun i => if i = oppSlot a then .pulse else .empty) := by
+    intro a
+    let c : Fin 24 → UscfSym3 := fun i => if i = a then .pulse else .empty
+    have hBg : uscfBgStep3 c = fun i => if i = oppSlot a then .pulse else .empty := by
+      funext s; have hOpp := (thm_24_facets_geometry.2.1 s).1; have hOppA := (thm_24_facets_geometry.2.1 a).1
+      unfold uscfBgStep3; dsimp only [c]
+      by_cases h1 : s = a
+      · subst h1; have hne : oppSlot s ≠ s := (thm_24_facets_geometry.2.1 s).2
+        simp [hne, hne.symm]
+      · by_cases h2 : oppSlot s = a
+        · subst h2; simp [h1, hOpp]
+        · have h3 : s ≠ oppSlot a := fun h => h2 (by rw [h, hOppA])
+          simp [h1, h2, h3]
+    have hNoC := hCountNotOrb c (hSingleCnt .pulse a (by decide))
+    have hNoBg := hCountNotOrb (uscfBgStep3 c) (by rw [hBg]; exact hSingleCnt .pulse (oppSlot a) (by decide))
+    unfold uscfLocalMin3
+    rw [hFindNone _ _ hNoC.1, hFindNone _ _ hNoC.2]; dsimp only
+    rw [hFindNone _ _ hNoBg.1, hFindNone _ _ hNoBg.2]; exact hBg
+  have hLoneCat : ∀ a : Fin 24,
+      uscfLocalMin3 (fun i => if i = a then .cat else .empty) =
+        (fun i => if i = a then .cat else .empty) := by
+    intro a
+    let c : Fin 24 → UscfSym3 := fun i => if i = a then .cat else .empty
+    have hBg : uscfBgStep3 c = c := by
+      funext s; unfold uscfBgStep3; dsimp only [c]
+      by_cases h1 : s = a
+      · simp [h1]
+      · by_cases h2 : oppSlot s = a
+        · simp [h1, h2]
+        · simp [h1, h2]
+    have hNoC := hCountNotOrb c (hSingleCnt .cat a (by decide))
+    unfold uscfLocalMin3
+    rw [hFindNone _ _ hNoC.1, hFindNone _ _ hNoC.2]; dsimp only
+    rw [hBg, hFindNone _ _ hNoC.1, hFindNone _ _ hNoC.2]; rfl
+  exact ⟨hInvol, hEqv, hGlobBij, hNuc, hLonePulse, hLoneCat⟩
+
+private theorem uscf_localBin2Breather_laws :
+    (∀ cell : Fin 24 → Bool, uscfLocalBin2Breather (uscfLocalBin2Breather cell) = cell) ∧
+    (∀ (g : WF4Elem) (cell : Fin 24 → Bool),
+      uscfActGen g (uscfLocalBin2Breather cell) = uscfLocalBin2Breather (uscfActGen g cell)) ∧
+    Function.Bijective (uscfGlobalPCA uscfCoxeterStep uscfLocalBin2Breather) ∧
+    uscfLocalBin2Breather uscfBinBreatherIn = uscfBinBreatherOut := by
+  have hDisj : ∀ g : WF4Elem, uscfActGen g uscfBinBreatherIn ≠ uscfBinBreatherOut := by
+    intro g h
+    have hAll := List.all_eq_true.mp uscf_cert_bin2_breather.2.2.2.2 g (uscf_mem_allWF4List g)
+    have hTrue : uscfAllPred24 (fun i => uscfBinBreatherIn (wf4PermInv g i) == uscfBinBreatherOut i) = true := by
+      rw [uscf_allPred24_eq_true_iff]; intro i
+      have hi := congrFun h i; simp only [uscfActGen] at hi; simp [hi]
+    simp [hTrue] at hAll
+  have hStab : ∀ g : WF4Elem,
+      uscfActGen g uscfBinBreatherIn = uscfBinBreatherIn ↔
+      uscfActGen g uscfBinBreatherOut = uscfBinBreatherOut := by
+    intro g
+    have hEq := uscf_cert_bin2_breather.2.2.1
+    have hMem :
+        g ∈ uscfAllWF4List.filter (fun h => uscfAllPred24 (fun i => uscfBinBreatherIn (wf4PermInv h i) == uscfBinBreatherIn i)) ↔
+        g ∈ uscfAllWF4List.filter (fun h => uscfAllPred24 (fun i => uscfBinBreatherOut (wf4PermInv h i) == uscfBinBreatherOut i)) := by
+      rw [hEq]
+    simp only [List.mem_filter, uscf_mem_allWF4List, true_and, uscf_allPred24_eq_true_iff, beq_iff_eq] at hMem
+    constructor
+    · intro h; funext i; exact hMem.mp (fun j => congrFun h j) i
+    · intro h; funext i; exact hMem.mpr (fun j => congrFun h j) i
+  obtain ⟨hOnIn, _, hInvol, hEqv, hBij⟩ := uscf_orbitSwap_laws uscfBinBreatherIn uscfBinBreatherOut hDisj hStab
+  have hStep : uscfLocalBin2Breather uscfBinBreatherIn = uscfBinBreatherOut := by
+    have h := hOnIn wf4Id; rw [uscf_actGen_id, uscf_actGen_id] at h; exact h
+  exact ⟨hInvol, hEqv, hBij, hStep⟩
 
 private theorem uscf_global_cf5_bijective :
     Function.Bijective (uscfGlobalPCA uscfCoxeterStep uscfLocalCatalystFree5) := by
@@ -2788,34 +4056,30 @@ private theorem uscf_global_cf5_bijective :
     rw [hLift, hS]
   exact ⟨Function.LeftInverse.injective hL, Function.RightInverse.surjective hR⟩
 
-/-- **Headline Theorem 3 (Truly Catalyst-Free Full-`W(F_4)` Self-Assembly & Sharp `|Σ| = 3` Minimum):**
-    1. Outer-facing 3-body mirror nucleation `M+ ↔ M-` matches exact stabilizer order `2` across
-       all `576` asymmetric Gram triangles; 5-body handed `k = 4` anchor nucleation `{0,1,12,11,17}`
-       has trivial full-`W(F_4)` stabilizer `{wf4Id}` (`1,152`-element regular orbit).
+/-- **Headline Theorem 3 (Truly Catalyst-Free Full-`W(F_4)` Self-Assembly & Sharp `|Σ| = 3` / `|Σ| = 2` Local Rules):**
+    1. Outer-facing 3-body mirror nucleation `M+ ↔ M-` has exact stabilizer order `2` and identical
+       stabilizer `uscfAsymTriStab a b c = uscfAsymMirStab a b c` across ALL `576` asymmetric Gram
+       triangles `(a, b, c)`, while 5-body handed `k = 4` anchor nucleation `{0,1,12,11,17}` has
+       trivial full-`W(F_4)` stabilizer `{wf4Id}` (`1,152`-element regular orbit).
     2. `uscfLocalCatalystFree5` is unconditionally bijective across ALL `5^24` states
        (`uscfLocalCatalystFree5Inv` is its exact two-sided inverse), unconditionally `1,152`-element
-       `W(F_4)`-equivariant (proper AND improper!), and globally bijective on infinite `{3,4,3,4}`
+       `W(F_4)`-equivariant (proper and improper), and globally bijective on infinite `{3,4,3,4}`
        via `uscfGlobalPCA uscfCoxeterStep uscfLocalCatalystFree5`.
-    3. Sharp minimum `|Σ| = 3`: 7-body `A_bin ∪ {0}` nucleation has trivial full-`W(F_4)` stabilizer
-       with outer exhaust `opp(0) = 3`, while the `|Σ| = 2` `N_occ = 1` dichotomy forces `|Σ| ≥ 3`
-       for simultaneous lone-pulse geodesic flight and static 1-port mirrors.
-    4. Pure-binary `|Σ| = 2` 4-cycle breather `(F_0 F_4)^2 = I_5` admits exact bijective 4-body
-       nucleation `{0, 4, 1, 12} ↔ {0, 4, 2, 15}` on disjoint full-`W(F_4)` orbits with equal
-       `{0, 4}`-preserving stabilizers. -/
+    3. Sharp minimum `|Σ| = 3`: the explicit local involution `uscfLocalMin3` on `UscfSym3` is
+       unconditionally bijective locally and globally on `{3,4,3,4}`, full-`W(F_4)`-equivariant,
+       realizes 7-body catalyst-free nucleation `A_bin ∪ {0} ↔ (cat@A_bin, pulse@3)`, supports
+       empty-space lone-pulse geodesic flight, and holds static 1-port mirrors, while the
+       `|Σ| = 2` `N_occ = 1` dichotomy forces `|Σ| ≥ 3` for simultaneous flight and static mirrors.
+    4. Pure-binary `|Σ| = 2` 4-cycle breather `(F_0 F_4)^2 = I_5`: the explicit local involution
+       `uscfLocalBin2Breather` on `Fin 24 → Bool` is unconditionally bijective locally and globally
+       on `{3,4,3,4}`, full-`W(F_4)`-equivariant, and exchanges the disjoint `576`-element orbits
+       of `{0, 4, 1, 12}` and `{0, 4, 2, 15}` with identical order-`2` `{0, 4}`-fixing stabilizers. -/
 theorem thm_uscf_catalyst_free_wf4_and_min_alphabet :
     ((List.finRange 24).flatMap (fun a =>
       (List.finRange 24).flatMap (fun b =>
         ((List.finRange 24).filter fun c => uscfIsAsymTri a b c)))).length = 576 ∧
-    ((uscfAllWF4List.filter (fun g =>
-      let img := [wf4Perm g canonA, wf4Perm g canonB, wf4Perm g uscfCanonC4]
-      img.contains canonA && img.contains canonB && img.contains uscfCanonC4)).length = 2 ∧
-     uscfAllWF4List.filter (fun g =>
-      let img := [wf4Perm g canonA, wf4Perm g canonB, wf4Perm g uscfCanonC4]
-      img.contains canonA && img.contains canonB && img.contains uscfCanonC4) =
-     uscfAllWF4List.filter (fun g =>
-      wf4Perm g (oppSlot canonA) == oppSlot canonA &&
-      let img := [wf4Perm g (oppSlot canonB), wf4Perm g (oppSlot uscfCanonC4)]
-      img.contains (oppSlot canonB) && img.contains (oppSlot uscfCanonC4))) ∧
+    (∀ a b c : Fin 24, uscfIsAsymTri a b c = true →
+      (uscfAsymTriStab a b c).length = 2 ∧ uscfAsymTriStab a b c = uscfAsymMirStab a b c) ∧
     (uscfAllWF4List.filter (fun g =>
       uscfAllPred24 (fun i => uscfCanonNuc5Set (wf4Perm g i) == uscfCanonNuc5Set i)) = [wf4Id]) ∧
     (∀ cell : Fin 24 → UscfSym5, uscfLocalCatalystFree5Inv (uscfLocalCatalystFree5 cell) = cell) ∧
@@ -2823,8 +4087,17 @@ theorem thm_uscf_catalyst_free_wf4_and_min_alphabet :
     (∀ (g : WF4Elem) (cell : Fin 24 → UscfSym5),
       uscfActSym5 g (uscfLocalCatalystFree5 cell) = uscfLocalCatalystFree5 (uscfActSym5 g cell)) ∧
     Function.Bijective (uscfGlobalPCA uscfCoxeterStep uscfLocalCatalystFree5) ∧
-    (uscfAllWF4List.filter (fun g =>
-      uscfAllPred24 (fun i => uscfAbinPlus0 (wf4Perm g i) == uscfAbinPlus0 i)) = [wf4Id]) ∧
+    ((∀ cell : Fin 24 → UscfSym3, uscfLocalMin3 (uscfLocalMin3 cell) = cell) ∧
+     (∀ (g : WF4Elem) (cell : Fin 24 → UscfSym3),
+       uscfActGen g (uscfLocalMin3 cell) = uscfLocalMin3 (uscfActGen g cell)) ∧
+     Function.Bijective (uscfGlobalPCA uscfCoxeterStep uscfLocalMin3) ∧
+     uscfLocalMin3 uscfCanonMin3In = uscfCanonMin3Out ∧
+     (∀ a : Fin 24,
+       uscfLocalMin3 (fun i => if i = a then .pulse else .empty) =
+         (fun i => if i = oppSlot a then .pulse else .empty)) ∧
+     (∀ a : Fin 24,
+       uscfLocalMin3 (fun i => if i = a then .cat else .empty) =
+         (fun i => if i = a then .cat else .empty))) ∧
     (∀ (L : (Fin 24 → Bool) → (Fin 24 → Bool)),
       (∀ (g : WF4Elem), wf4Det g = 1 → ∀ cell, uscfActBin2 g (L cell) = L (uscfActBin2 g cell)) →
       (∀ cell, uscfCountOccBin (L cell) = uscfCountOccBin cell) →
@@ -2832,18 +4105,33 @@ theorem thm_uscf_catalyst_free_wf4_and_min_alphabet :
       (∀ a : Fin 24, L (uscfSingleBin a) = uscfSingleBin (oppSlot a))) ∧
     (mat5Mul (mat5Mul (faceReflection canonA) (faceReflection uscfSlotEPos))
              (mat5Mul (faceReflection canonA) (faceReflection uscfSlotEPos)) = mat5Id ∧
-     uscfAllWF4List.all (fun g => !(uscfAllPred24 (fun i => uscfBinBreatherIn (wf4Perm g i) == uscfBinBreatherOut i))) = true) :=
+     (uscfAllWF4List.filter (fun g =>
+        uscfAllPred24 (fun i => uscfBinBreatherIn (wf4PermInv g i) == uscfBinBreatherIn i))).length = 2 ∧
+     uscfAllWF4List.filter (fun g =>
+        uscfAllPred24 (fun i => uscfBinBreatherIn (wf4PermInv g i) == uscfBinBreatherIn i)) =
+     uscfAllWF4List.filter (fun g =>
+        uscfAllPred24 (fun i => uscfBinBreatherOut (wf4PermInv g i) == uscfBinBreatherOut i)) ∧
+     (∀ cell : Fin 24 → Bool, uscfLocalBin2Breather (uscfLocalBin2Breather cell) = cell) ∧
+     (∀ (g : WF4Elem) (cell : Fin 24 → Bool),
+       uscfActGen g (uscfLocalBin2Breather cell) = uscfLocalBin2Breather (uscfActGen g cell)) ∧
+     Function.Bijective (uscfGlobalPCA uscfCoxeterStep uscfLocalBin2Breather) ∧
+     uscfLocalBin2Breather uscfBinBreatherIn = uscfBinBreatherOut) :=
   ⟨uscf_cert_asym_tri.1,
-   ⟨uscf_cert_asym_tri.2.1, uscf_cert_asym_tri.2.2⟩,
+   uscf_all_576_asymTri_stab_match,
    uscf_cert_nuc5_and_min3_stab.1,
    uscf_localCF5Core_inverse false,
    uscf_localCF5Core_inverse true,
    uscf_localCF5Core_equivariant false,
    uscf_global_cf5_bijective,
-   uscf_cert_nuc5_and_min3_stab.2.2.1,
+   uscf_localMin3_laws,
    uscf_binary_nocc1_dichotomy,
    ⟨uscf_cert_bin2_breather.1.2,
-    uscf_cert_bin2_breather.2.2.2.2⟩⟩
+    uscf_cert_bin2_breather.2.1,
+    uscf_cert_bin2_breather.2.2.1,
+    uscf_localBin2Breather_laws.1,
+    uscf_localBin2Breather_laws.2.1,
+    uscf_localBin2Breather_laws.2.2.1,
+    uscf_localBin2Breather_laws.2.2.2⟩⟩
 
 end CatalystFreeWF4
 
@@ -2914,6 +4202,119 @@ private theorem uscf_abParity_nodup_mem (u : List (Fin 24)) (hnd : u.Nodup) (g :
     · rw [hZero as hnd.1]; simp [uscfAbParity]
     · have ha : a ≠ g := fun h => hnd.1 (h ▸ hIn)
       rw [ih hnd.2 hIn]; simp [uscfAbParity, ha]
+
+/-- Elementary one-step Coxeter relation of `W(Γ_24)`: involution `s_a^2 = 1` and right-angled
+    commutation `s_a s_b = s_b s_a` for adjacent facets `uscfAdj a b = true`. -/
+inductive UscfRacgRelStep : List (Fin 24) → List (Fin 24) → Prop where
+  | cancel (p q : List (Fin 24)) (a : Fin 24) : UscfRacgRelStep (p ++ a :: a :: q) (p ++ q)
+  | insert (p q : List (Fin 24)) (a : Fin 24) : UscfRacgRelStep (p ++ q) (p ++ a :: a :: q)
+  | comm (p q : List (Fin 24)) (a b : Fin 24) (h : uscfAdj a b = true) :
+      UscfRacgRelStep (p ++ a :: b :: q) (p ++ b :: a :: q)
+
+/-- Exact `RACG24` word equivalence generated by all `W(Γ_24)` Coxeter relations. -/
+def UscfRacgEquiv : List (Fin 24) → List (Fin 24) → Prop :=
+  Relation.ReflTransGen UscfRacgRelStep
+
+/-- Matrix evaluation of a generator word in `O(4,1)` via `faceReflection`. -/
+def uscfWordMat5 (w : List (Fin 24)) : Mat5 :=
+  w.foldl (fun acc g => mat5Mul acc (faceReflection g)) mat5Id
+
+private theorem uscf_abParity_racg_step {u v : List (Fin 24)} (h : UscfRacgRelStep u v) (g : Fin 24) :
+    uscfAbParity u g = uscfAbParity v g := by
+  cases h with
+  | cancel p q a =>
+    change uscfAbParity (p ++ ([a] ++ ([a] ++ q))) g = uscfAbParity (p ++ q) g
+    simp only [uscf_abParity_append]
+    cases uscfAbParity p g <;> cases uscfAbParity [a] g <;> cases uscfAbParity q g <;> rfl
+  | insert p q a =>
+    change uscfAbParity (p ++ q) g = uscfAbParity (p ++ ([a] ++ ([a] ++ q))) g
+    simp only [uscf_abParity_append]
+    cases uscfAbParity p g <;> cases uscfAbParity [a] g <;> cases uscfAbParity q g <;> rfl
+  | comm p q a b _ =>
+    change uscfAbParity (p ++ ([a] ++ ([b] ++ q))) g = uscfAbParity (p ++ ([b] ++ ([a] ++ q))) g
+    simp only [uscf_abParity_append]
+    cases uscfAbParity p g <;> cases uscfAbParity [a] g <;> cases uscfAbParity [b] g <;> cases uscfAbParity q g <;> rfl
+
+/-- Genuine `RACG24` abelianization homomorphism invariance: `uscfAbParity` is invariant under
+    arbitrary sequences of `W(Γ_24)` Coxeter involution and commutation rewrites. -/
+private theorem uscf_abParity_racg_equiv {u v : List (Fin 24)} (h : UscfRacgEquiv u v) (g : Fin 24) :
+    uscfAbParity u g = uscfAbParity v g := by
+  induction h with
+  | refl => rfl
+  | tail _ hStep ih => exact ih.trans (uscf_abParity_racg_step hStep g)
+
+private theorem uscf_wordMat5_append (u v : List (Fin 24)) :
+    uscfWordMat5 (u ++ v) = mat5Mul (uscfWordMat5 u) (uscfWordMat5 v) := by
+  have hInit : ∀ (l : List (Fin 24)) (M : Mat5),
+      l.foldl (fun acc g => mat5Mul acc (faceReflection g)) M = mat5Mul M (uscfWordMat5 l) := by
+    intro l; induction l with
+    | nil =>
+      intro M; unfold uscfWordMat5; simp only [List.foldl_nil]
+      apply Matrix.of.injective; rw [toMat5_mul, toMat5_id, mul_one]
+    | cons a as ih =>
+      intro M; unfold uscfWordMat5; simp only [List.foldl_cons]
+      rw [ih (mat5Mul M (faceReflection a)), ih (mat5Mul mat5Id (faceReflection a))]
+      apply Matrix.of.injective
+      simp only [toMat5_mul, toMat5_id, one_mul, Matrix.mul_assoc]
+  unfold uscfWordMat5; rw [List.foldl_append]; exact hInit v _
+
+private theorem uscf_faceReflection_comm :
+    ∀ a b : Fin 24, uscfAdj a b = true →
+      mat5Mul (faceReflection a) (faceReflection b) = mat5Mul (faceReflection b) (faceReflection a) := by
+  decide +kernel
+
+/-- Matrix homomorphism soundness: `UscfRacgEquiv` preserves `{3,4,3,4}` `Mat5` reflection products. -/
+private theorem uscf_wordMat5_racg_equiv {u v : List (Fin 24)} (h : UscfRacgEquiv u v) :
+    uscfWordMat5 u = uscfWordMat5 v := by
+  have hStep : ∀ {x y : List (Fin 24)}, UscfRacgRelStep x y → uscfWordMat5 x = uscfWordMat5 y := by
+    intro x y hS
+    cases hS with
+    | cancel p q a =>
+      change uscfWordMat5 (p ++ ([a, a] ++ q)) = uscfWordMat5 (p ++ q)
+      rw [uscf_wordMat5_append, uscf_wordMat5_append, uscf_wordMat5_append]
+      have hAA : uscfWordMat5 [a, a] = mat5Id := by
+        have hRefl : mat5Mul (faceReflection a) (faceReflection a) = mat5Id :=
+          thm_reflection_involution (facetNormal a) (thm_24_facets_geometry.2.2.1 a)
+        unfold uscfWordMat5; simp only [List.foldl_cons, List.foldl_nil]
+        apply Matrix.of.injective; rw [toMat5_mul, toMat5_mul, toMat5_id, one_mul, ← toMat5_mul, hRefl, toMat5_id]
+      rw [hAA]; apply Matrix.of.injective; simp only [toMat5_mul, toMat5_id, one_mul]
+    | insert p q a =>
+      change uscfWordMat5 (p ++ q) = uscfWordMat5 (p ++ ([a, a] ++ q))
+      rw [uscf_wordMat5_append, uscf_wordMat5_append, uscf_wordMat5_append]
+      have hAA : uscfWordMat5 [a, a] = mat5Id := by
+        have hRefl : mat5Mul (faceReflection a) (faceReflection a) = mat5Id :=
+          thm_reflection_involution (facetNormal a) (thm_24_facets_geometry.2.2.1 a)
+        unfold uscfWordMat5; simp only [List.foldl_cons, List.foldl_nil]
+        apply Matrix.of.injective; rw [toMat5_mul, toMat5_mul, toMat5_id, one_mul, ← toMat5_mul, hRefl, toMat5_id]
+      rw [hAA]; apply Matrix.of.injective; simp only [toMat5_mul, toMat5_id, one_mul]
+    | comm p q a b hab =>
+      change uscfWordMat5 (p ++ ([a, b] ++ q)) = uscfWordMat5 (p ++ ([b, a] ++ q))
+      rw [uscf_wordMat5_append, uscf_wordMat5_append, uscf_wordMat5_append, uscf_wordMat5_append]
+      have hAB : uscfWordMat5 [a, b] = uscfWordMat5 [b, a] := by
+        unfold uscfWordMat5; simp only [List.foldl_cons, List.foldl_nil]
+        apply Matrix.of.injective
+        rw [toMat5_mul, toMat5_mul, toMat5_mul, toMat5_mul, toMat5_id, one_mul, one_mul,
+            ← toMat5_mul, ← toMat5_mul, uscf_faceReflection_comm a b hab]
+      rw [hAB]
+  induction h with
+  | refl => rfl
+  | tail _ hS ih => exact ih.trans (hStep hS)
+
+private theorem uscf_racg_not_trivial_of_odd_parity (u : List (Fin 24))
+    (h : ∃ g : Fin 24, uscfAbParity u g = true) : ¬ UscfRacgEquiv u [] := by
+  intro hEq
+  rcases h with ⟨g, hg⟩
+  have hInv := uscf_abParity_racg_equiv hEq g
+  rw [hg] at hInv
+  exact Bool.noConfusion hInv
+
+private theorem uscf_racg_not_trivial_of_nodup_nonempty (u : List (Fin 24))
+    (hnd : u.Nodup) (hne : u ≠ []) : ¬ UscfRacgEquiv u [] := by
+  cases u with
+  | nil => exact absurd rfl hne
+  | cons a as =>
+    exact uscf_racg_not_trivial_of_odd_parity (a :: as)
+      ⟨a, uscf_abParity_nodup_mem (a :: as) hnd a List.mem_cons_self⟩
 
 private theorem uscf_forwardPow_length (k : Nat) : (uscfForwardPow k).length = 24 * k := by
   induction k with
@@ -3076,7 +4477,7 @@ def uscfMatchStep (f : Tone × Tone → Tone × Tone) (lead : Mat5 → Bool) (g 
   else (f (cfg (uscfCoxeterStep w g), cfg w)).2
 
 /-- Exact `T5` register-push theorem on `{3,4,3,4}` `Mat5` tiles: because `uscfT5Rule` commutes
-    with pair swap, `uscfMatchStep` is completely independent of `lead` orientation; whenever a
+    with pair swap, `uscfMatchStep` is completely independent of `lead` orientation, and whenever a
     mover (`.neg`) at `x` meets a pushed register (`.pos`) at `uscfCoxeterStep x g` (with
     `uscfCoxeterStep x g ≠ x`), matching color `g` pushes the register to `x` and advances the
     mover to `uscfCoxeterStep x g`. -/
@@ -3120,33 +4521,117 @@ private theorem uscf_forward_order_and_wires_cert :
        let b := c.2
        let nb : Tone := b.dual
        decide (b ≠ .zero) &&
+       decide (f (b, b) = (b, b)) &&
        decide (f (.zero, b) = (b, .zero)) &&
        decide (f (b, .zero) = (.zero, b)) &&
        (uscfAllPairs9.all fun p =>
          decide (uscfDeficit b (f p).1 + uscfDeficit b (f p).2 = uscfDeficit b p.1 + uscfDeficit b p.2)) &&
        (match uscfWireSide f b with
-        | some false => decide (f (nb, b) = (.zero, .zero))
-        | some true => decide (f (b, nb) = (.zero, .zero))
+        | some false => decide (f (b, nb) = (nb, b)) && decide (f (nb, b) = (.zero, .zero))
+        | some true => decide (f (nb, b) = (b, nb)) && decide (f (b, nb) = (.zero, .zero))
         | none => false)) = true) ∧
     ((List.finRange 24).all (fun a => uscfNoRecollisionFor a 72) = true) := by
   decide +kernel
 
-/-- **Headline Theorem 4 (24-Color `forwardOrder` Geodesic, Abelianization, `T5` Counter & One-Sided Wires):**
-    1. Exact descents `D_R(w) = {23}`, `D_L(w) = {0}` for `w = s_0 ... s_23`, Tits-reducedness and
-       exact length `|w^k| = 24 k` for ALL `k ≥ 1`.
-    2. `(ℤ/2)^24` abelianization non-closure: NO non-empty `Nodup` subset `u` of `{0..23}` has
-       trivial abelianization parity (forcing period-1 `T4` confinement to block all 24 colors).
-    3. Exact `T5` census (`6` cells, all swap-symmetric) and exact `T5` register-push theorem on
-       `{3,4,3,4}` `Mat5` tiles independent of lead orientation.
-    4. Complete structural invariants of all `8` one-sided-wire reactive cells: two-sided deficit-1
-       pass, exact pair deficit conservation, non-wire-side deficit-2 splitting, and `0` post-split
-       recollisions across all `24 × 72` consecutive `forwardOrder` steps. -/
+/-- Exact `Mat5` tile dynamics for ALL `8` one-sided-wire reactive cells:
+    1. Two-sided deficit-1 pass on `Mat5` tiles for EVERY `lead : Mat5 → Bool`.
+    2. Non-wire-side deficit-2 split into two `.zero` excitations on `Mat5` tiles.
+    3. Wire-side deficit-2 transport without splitting on `Mat5` tiles. -/
+private theorem uscf_wire_mat5_dynamics
+    (c : (Bool × Fin 6 × Bool) × Tone)
+    (hc : c ∈ uscfAllCells72.filter (fun c => (uscfWireSide (uscfPairRule c.1.1 c.1.2.1 c.1.2.2) c.2).isSome))
+    (side : Bool) (hSide : uscfWireSide (uscfPairRule c.1.1 c.1.2.1 c.1.2.2) c.2 = some side)
+    (lead : Mat5 → Bool) (g : Fin 24) (x : Mat5) (hNe : uscfCoxeterStep x g ≠ x) :
+    let f := uscfPairRule c.1.1 c.1.2.1 c.1.2.2
+    let b := c.2
+    let cfg1 : Mat5 → Tone := fun z => if z = x then .zero else b
+    let cfg2 : Mat5 → Tone := fun z => if z = x then b.dual else b
+    (uscfMatchStep f lead g cfg1 x = b ∧
+     uscfMatchStep f lead g cfg1 (uscfCoxeterStep x g) = .zero ∧
+     ∀ z : Mat5, z ≠ x → z ≠ uscfCoxeterStep x g → uscfMatchStep f lead g cfg1 z = b) ∧
+    (lead x = !side → lead (uscfCoxeterStep x g) = side →
+     uscfMatchStep f lead g cfg2 x = .zero ∧
+     uscfMatchStep f lead g cfg2 (uscfCoxeterStep x g) = .zero ∧
+     ∀ z : Mat5, z ≠ x → z ≠ uscfCoxeterStep x g → uscfMatchStep f lead g cfg2 z = b) ∧
+    (lead x = side → lead (uscfCoxeterStep x g) = !side →
+     uscfMatchStep f lead g cfg2 x = b ∧
+     uscfMatchStep f lead g cfg2 (uscfCoxeterStep x g) = b.dual ∧
+     ∀ z : Mat5, z ≠ x → z ≠ uscfCoxeterStep x g → uscfMatchStep f lead g cfg2 z = b) := by
+  have hAll := List.all_eq_true.mp uscf_forward_order_and_wires_cert.2.2.1.2 c hc
+  simp only [hSide, Bool.and_eq_true, decide_eq_true_eq] at hAll
+  obtain ⟨⟨⟨⟨⟨_, hBB⟩, hZB⟩, hBZ⟩, _⟩, hSideRules⟩ := hAll
+  have hInvol : ∀ z : Mat5, uscfCoxeterStep (uscfCoxeterStep z g) g = z := fun z => by
+    unfold uscfCoxeterStep; apply Matrix.of.injective
+    have hRefl : mat5Mul (faceReflection g) (faceReflection g) = mat5Id :=
+      thm_reflection_involution (facetNormal g) (thm_24_facets_geometry.2.2.1 g)
+    rw [toMat5_mul, toMat5_mul, Matrix.mul_assoc, ← toMat5_mul, hRefl, toMat5_id, mul_one]
+  refine ⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩
+  · unfold uscfMatchStep; split_ifs <;> simp [hNe, hZB, hBZ]
+  · unfold uscfMatchStep; rw [hInvol]; split_ifs <;> simp [hNe, hZB, hBZ]
+  · intro z hzx hzn
+    have h1 : uscfCoxeterStep z g ≠ x := fun h => hzn (by rw [← h, hInvol])
+    unfold uscfMatchStep; split_ifs <;> simp [hzx, h1, hBB]
+  · intro hLx hLn
+    cases side with
+    | false =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hSideRules
+      refine ⟨?_, ?_, ?_⟩
+      · unfold uscfMatchStep; simp [hLx, hNe, hSideRules.2]
+      · unfold uscfMatchStep; rw [hInvol]; simp [hLn, hNe, hSideRules.2]
+      · intro z hzx hzn
+        have h1 : uscfCoxeterStep z g ≠ x := fun h => hzn (by rw [← h, hInvol])
+        unfold uscfMatchStep; split_ifs <;> simp [hzx, h1, hBB]
+    | true =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hSideRules
+      refine ⟨?_, ?_, ?_⟩
+      · unfold uscfMatchStep; simp [hLx, hNe, hSideRules.2]
+      · unfold uscfMatchStep; rw [hInvol]; simp [hLn, hNe, hSideRules.2]
+      · intro z hzx hzn
+        have h1 : uscfCoxeterStep z g ≠ x := fun h => hzn (by rw [← h, hInvol])
+        unfold uscfMatchStep; split_ifs <;> simp [hzx, h1, hBB]
+  · intro hLx hLn
+    cases side with
+    | false =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hSideRules
+      refine ⟨?_, ?_, ?_⟩
+      · unfold uscfMatchStep; simp [hLx, hNe, hSideRules.1]
+      · unfold uscfMatchStep; rw [hInvol]; simp [hLn, hNe, hSideRules.1]
+      · intro z hzx hzn
+        have h1 : uscfCoxeterStep z g ≠ x := fun h => hzn (by rw [← h, hInvol])
+        unfold uscfMatchStep; split_ifs <;> simp [hzx, h1, hBB]
+    | true =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hSideRules
+      refine ⟨?_, ?_, ?_⟩
+      · unfold uscfMatchStep; simp [hLx, hNe, hSideRules.1]
+      · unfold uscfMatchStep; rw [hInvol]; simp [hLn, hNe, hSideRules.1]
+      · intro z hzx hzn
+        have h1 : uscfCoxeterStep z g ≠ x := fun h => hzn (by rw [← h, hInvol])
+        unfold uscfMatchStep; split_ifs <;> simp [hzx, h1, hBB]
+
+/-- **Headline Theorem 4 (24-Color `forwardOrder` Geodesic, `RACG24` Abelianization Homomorphism, `T5` Counter & One-Sided Wires):**
+    1. Exact descents `D_R(w) = {23}` and `D_L(w) = {0}` for `w = s_0 ... s_23`, plus the Tits-deletion
+       condition `UscfTitsReduced (uscfForwardPow k)` and exact word length `24 k` for all `k ≥ 1`.
+    2. Genuine `RACG24` abelianization homomorphism theorem: `uscfAbParity` is multiplicative under
+       concatenation and invariant under all `W(Γ_24)` Coxeter involution and commutation rewrites
+       `UscfRacgEquiv` (which also preserve `{3,4,3,4}` `Mat5` reflection products `uscfWordMat5`).
+       Consequently NO word with an odd-count generator (in particular NO nonempty duplicate-free
+       subset of `{0..23}`) can rewrite to `[]` in `W(Γ_24)`.
+    3. Exact `T5` census (`6` cells, all swap-symmetric) and exact lead-independent `T5` register-push
+       stepping on `{3,4,3,4}` `Mat5` tiles.
+    4. Complete invariants and `Mat5` tile dynamics for all `8` one-sided-wire reactive cells
+       (two-sided deficit-1 pass for every `lead`, exact pair deficit conservation, non-wire-side
+       deficit-2 splitting, and wire-side deficit-2 transport), plus zero recollisions certified by
+       exact Tits conjugation `uscfNoRecollisionFor a 72` across all `24 × 72` consecutive steps. -/
 theorem thm_uscf_forward_order_geodesic_and_wires :
     (uscfRightDescents uscfForwardOrder = [⟨23, by decide⟩] ∧
      uscfLeftDescents uscfForwardOrder = [⟨0, by decide⟩]) ∧
     (∀ k : Nat, 1 ≤ k →
       (uscfForwardPow k).length = 24 * k ∧ UscfTitsReduced (uscfForwardPow k)) ∧
-    (∀ u : List (Fin 24), u.Nodup → u ≠ [] → ∃ g : Fin 24, uscfAbParity u g = true) ∧
+    ((∀ u v : List (Fin 24), ∀ g : Fin 24, uscfAbParity (u ++ v) g = xor (uscfAbParity u g) (uscfAbParity v g)) ∧
+     (∀ u v : List (Fin 24), UscfRacgEquiv u v → ∀ g : Fin 24, uscfAbParity u g = uscfAbParity v g) ∧
+     (∀ u v : List (Fin 24), UscfRacgEquiv u v → uscfWordMat5 u = uscfWordMat5 v) ∧
+     (∀ u : List (Fin 24), (∃ g : Fin 24, uscfAbParity u g = true) → ¬ UscfRacgEquiv u []) ∧
+     (∀ u : List (Fin 24), u.Nodup → u ≠ [] → ¬ UscfRacgEquiv u [])) ∧
     ((uscfAllCells72.filter fun c => uscfIsT5Cell (uscfPairRule c.1.1 c.1.2.1 c.1.2.2) c.2).length = 6 ∧
      ∀ (lead : Mat5 → Bool) (g : Fin 24) (x : Mat5), uscfCoxeterStep x g ≠ x →
        let cfg : Mat5 → Tone := fun z => if z = x then .neg else if z = uscfCoxeterStep x g then .pos else .zero
@@ -3154,24 +4639,38 @@ theorem thm_uscf_forward_order_geodesic_and_wires :
        uscfMatchStep uscfT5Rule lead g cfg (uscfCoxeterStep x g) = .neg) ∧
     ((uscfAllCells72.filter fun c => (uscfWireSide (uscfPairRule c.1.1 c.1.2.1 c.1.2.2) c.2).isSome).length = 8 ∧
      (∀ c ∈ uscfAllCells72.filter (fun c => (uscfWireSide (uscfPairRule c.1.1 c.1.2.1 c.1.2.2) c.2).isSome),
-       let f := uscfPairRule c.1.1 c.1.2.1 c.1.2.2; let b := c.2
+       let f := uscfPairRule c.1.1 c.1.2.1 c.1.2.2
+       let b := c.2
        f (.zero, b) = (b, .zero) ∧ f (b, .zero) = (.zero, b) ∧
-       ∀ p : Tone × Tone, uscfDeficit b (f p).1 + uscfDeficit b (f p).2 = uscfDeficit b p.1 + uscfDeficit b p.2) ∧
+       (∀ p : Tone × Tone, uscfDeficit b (f p).1 + uscfDeficit b (f p).2 = uscfDeficit b p.1 + uscfDeficit b p.2) ∧
+       (∀ (side : Bool), uscfWireSide f b = some side →
+         ∀ (lead : Mat5 → Bool) (g : Fin 24) (x : Mat5), uscfCoxeterStep x g ≠ x →
+           let cfg1 : Mat5 → Tone := fun z => if z = x then .zero else b
+           let cfg2 : Mat5 → Tone := fun z => if z = x then b.dual else b
+           (uscfMatchStep f lead g cfg1 x = b ∧
+            uscfMatchStep f lead g cfg1 (uscfCoxeterStep x g) = .zero) ∧
+           (lead x = !side → lead (uscfCoxeterStep x g) = side →
+            uscfMatchStep f lead g cfg2 x = .zero ∧
+            uscfMatchStep f lead g cfg2 (uscfCoxeterStep x g) = .zero) ∧
+           (lead x = side → lead (uscfCoxeterStep x g) = !side →
+            uscfMatchStep f lead g cfg2 x = b ∧
+            uscfMatchStep f lead g cfg2 (uscfCoxeterStep x g) = b.dual))) ∧
      ((List.finRange 24).all (fun a => uscfNoRecollisionFor a 72) = true)) := by
   obtain ⟨hDesc, ⟨hT5Len, _⟩, ⟨hWireLen, hWireAll⟩, hNoRecoll⟩ := uscf_forward_order_and_wires_cert
-  refine ⟨hDesc, fun k _ => ⟨uscf_forwardPow_length k, uscf_forwardPow_tits_reduced k⟩, ?_,
+  refine ⟨hDesc, fun k _ => ⟨uscf_forwardPow_length k, uscf_forwardPow_tits_reduced k⟩,
+    ⟨uscf_abParity_append, fun _ _ h => uscf_abParity_racg_equiv h, fun _ _ h => uscf_wordMat5_racg_equiv h,
+     uscf_racg_not_trivial_of_odd_parity, uscf_racg_not_trivial_of_nodup_nonempty⟩,
     ⟨hT5Len, fun lead g x hNe => ⟨(uscf_t5_register_push lead g x hNe).1, (uscf_t5_register_push lead g x hNe).2.1⟩⟩,
     ⟨hWireLen, ?_, hNoRecoll⟩⟩
-  · intro u hnd hne
-    cases u with
-    | nil => exact absurd rfl hne
-    | cons a as => exact ⟨a, uscf_abParity_nodup_mem (a :: as) hnd a List.mem_cons_self⟩
-  · intro c hc
-    have h := List.all_eq_true.mp hWireAll c hc
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-    refine ⟨h.1.1.1.2, h.1.1.2, fun p => ?_⟩
-    have hp := List.all_eq_true.mp h.1.2 p (by rcases p with ⟨u, v⟩; cases u <;> cases v <;> decide)
+  intro c hc
+  have h := List.all_eq_true.mp hWireAll c hc
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  refine ⟨h.1.1.1.2, h.1.1.2, fun p => ?_, fun side hSide lead g x hNe => ?_⟩
+  · have hp := List.all_eq_true.mp h.1.2 p (by rcases p with ⟨u, v⟩; cases u <;> cases v <;> decide)
     exact of_decide_eq_true hp
+  · obtain ⟨h1, h2, h3⟩ := uscf_wire_mat5_dynamics c hc side hSide lead g x hNe
+    exact ⟨⟨h1.1, h1.2.1⟩, fun hl1 hl2 => ⟨(h2 hl1 hl2).1, (h2 hl1 hl2).2.1⟩,
+      fun hl1 hl2 => ⟨(h3 hl1 hl2).1, (h3 hl1 hl2).2.1⟩⟩
 
 end ForwardOrderAndWires
 

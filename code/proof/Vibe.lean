@@ -179,6 +179,19 @@ import Vibe.D4SU3GlueballAndRishonQuantumLink
 import Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT
 import Vibe.Ternary4DAutonomousQECAndNonAbelianBell
 import Vibe.D4SU3ContinuumScalingAndMultiStarGap
+import Vibe.CyclotomicBoundStatesAndCompactonThreshold
+import Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry
+import Vibe.HurwitzCompositionAlgebra
+import Vibe.UniformSteinbergContoursAndCatalystFreeCA
+import Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin
+import Vibe.RACGCartierFoataBijectionAndCensus
+import Vibe.SpectralDepth4Data
+import Vibe.SpectralDepth4Bracket
+import Vibe.D4BalabanCoercivityAndIntegratedArmGap
+import Vibe.DistributedAssociativeMemory3434
+import Vibe.MultiscaleHyperbolicSimulation
+import Vibe.HyperbolicMorphismsAndDistortion
+import Vibe.DiscreteToContinuousHomomorphism
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -323,6 +336,19 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT`: Exact 1+1D `3-4-5-0` chiral anomaly cancellation & 3-site periodic ring Gauss law vs anomalous `3-4-4-0` obstruction, chiral transversality & massless gauge-boson stiffness criterion, `Spin(7)` many-body Luttinger propagator zero & mirror-wall gap, Ostrogradsky ghost obstruction (`c_4 > 0`) vs Osterwalder-Schrader Källén-Lehmann Lorentzian lightcone isotropy (`c_4 = 0`), dim-8 astrophysical Lorentz suppression hierarchy, and honest continuum chiral/Lorentzian QFT Tier-C boundary
 - `Vibe.Ternary4DAutonomousQECAndNonAbelianBell`: Exact 4D `GF(3)` hypercube & 3-simplex chain-complex nilpotency (`∂_2 ∂_3 = 0 mod 3`), non-degeneracy weights & `b_2(T^4) = 6`, Bravyi-Haah-Michnicki exponential splitting vs unprotected linear scaling, `Q_8 < SU(2)` group homomorphism (`Vibe.Base.Q8.mat_mul`) & color-singlet invariance, bipartite `9 × 9` Eberhard & CHSH arrival-efficiency threshold, zero-link Fraunhofer spreading obstruction, and honest bare-`U` QEC & Bell Tier-C boundary
 - `Vibe.D4SU3ContinuumScalingAndMultiStarGap`: Root-derived 4D `D_4` `R`-edge `Q_3` bipartition & exact `B_9(U)`/`B_7(R)` external incidences via `decide` on `Vibe.Base.D4.root24`, formal Weitz (2005) Theorem 2.5 overlap-obstruction theorem (`t = 0` strict minimum across all `t ∈ (0, 1]` + Spin-Pair 2D Ising counterexample + weighted `2 × 2` matrix-power decay), valid `t = 0` `m = 4` `U`-star `SU(3)` mass-gap record strictly past `0.5635` at `beta = 575/1000` (`> 2.70× β_BE^{SU(3)}`) and sharp `SU(2)` ceiling at `294/1000` with negative controls, `D_4` vs `Z^4` Wilson-flow normalization (`48/36 = 4/3`) and `8^3 × 10` volume scaling (`80/27`), `W(F_4)` rotational-breaking `O(a^2)` cancellation + exact WLS recovery, and honest Tier-C continuum/crossover boundary
+- `Vibe.CyclotomicBoundStatesAndCompactonThreshold`: Universal all-`k`, all-momentum `P` `Sym^k` contact-eigenvalue identity & quadratic bound-state dispersion, exact `k = 4` `ℤ[ω][1/7]` tetron certificate, free `F_4`/`F_{12}` subgroup `S^1` spectral excision (`97.2359%` coverage), and sharp `t_crit = 1/36` compacton-breather threshold
+- `Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry`: General-`L` 4D `D_4` simplicial `2L` edge-isoperimetry, 4D hyperbolic ternary qLDPC Gauss-Bonnet scaling & `768`-cell congruence code, and `B_2` IR distance bracket `104 ≤ d^(0)(B_2) ≤ 176` paired with linear-time `O(N)` peeling
+- `Vibe.HurwitzCompositionAlgebra`: Elementary machine-checked Hurwitz `1, 2, 4, 8` composition-algebra classification via Clifford-dimension divisibility, real Clifford dimension pinching, and explicit `ℝ, ℂ, ℍ, 𝕆` norm-multiplicativity witnesses
+- `Vibe.UniformSteinbergContoursAndCatalystFreeCA`: Uniform 3-symbol Steinberg contour collapse, deterministic 2-IPDA Maslov/D0L equivalence & dual-graph law, catalyst-free full-`W(F_4)` reversible CA with sharp minimum alphabet, and 24-color `forwardOrder` geodesic wire schedules
+- `Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin`: Exact `{3,4,3,4}` greedy wall-pairing & horosphere isometry (unit-stretch routing), parameter-free strictly site-local 24-port `W(F_4)` coin `3 × 3` spectral reduction & rank-4 isotropy, and Collins-Perez rapidity divergence bound
+- `Vibe.RACGCartierFoataBijectionAndCensus`: Van der Waerden / Tits-Cartier-Foata formal bijection `RACG_24 ≃ ValidCF` via explicit left action, `S_1` diamond `H^1 = 0` vanishing, and `{5,3,3,4}` twin `Γ_120` census & Depth-1 spectral bound
+- `Vibe.SpectralDepth4Data`: Generated pure-data `2,197`-state / `2,801`-flag Depth-4 Cartier-Foata automaton transition & reciprocal-flag tables (`0` theorems)
+- `Vibe.SpectralDepth4Bracket`: Denominator-free Depth-4 Cartier-Foata automaton & reciprocity verification, Depth-4 Nagnibeda Schur upper bound (`U_4`) with finite-subgraph bridge, and tightened combined `{3,4,3,4}` spectral bracket
+- `Vibe.D4BalabanCoercivityAndIntegratedArmGap`: 4D `D_4` spanning-tree external-valence conservation (`160/11`), integrated-arm `B_9` Dobrushin contraction schema for `SU(2)`/`SU(3)`, 4D `D_4` Balaban optical gap `12` & Voronoi UV coercivity floor, and honest Clay crossover scope boundary
+- `Vibe.DistributedAssociativeMemory3434`: Zero-global-bus `2R + w` pipelined Steinberg-tree Blelloch associative processor on `{3,4,3,4}`, Cheeger/wall/quotient bisection separation, hyperbolic memory packing & Lyapunov attraction (`β_c = 3`), ternary VSA coherence & Golay CAM, and bijective Landauer-reversible recall sink
+- `Vibe.MultiscaleHyperbolicSimulation`: Exact `{3,4,3,4}` ball-volume recurrence, bit-exact Sparse Cartier-Foata causal-cone simulation, `W(F_4)` Cone-HashLife DAG memoization soundness, `16^k` 4D `D_4` Voronoi RG/AMR hierarchy, `3 × 3` Steinberg open-boundary impedance passivity, and Shannon/Kolmogorov incompressible high-entropy no-go
+- `Vibe.HyperbolicMorphismsAndDistortion`: Exact 4D-to-3D/2D right-angled Coxeter retraction homomorphisms, functorial cellular-automaton factor criterion, `ℚ(√2)` vs `ℚ(√5)` 4D honeycomb incommensurability atlas, and 2D/3D Euclidean embedding distortion & wire-length lower bounds
+- `Vibe.DiscreteToContinuousHomomorphism`: Exact `D_4` `2×` Kempf-Shannon bandlimited sampling isomorphism, exact continuous pseudo-differential & functional PDE representations with `O(a^4)` Klein-Gordon limit, `D4Q24` 4D isotropic Navier-Stokes hydrodynamic PDE, palindromic BCH odd-order cancellation & `L = 2^k` Voronoi cochain tower, and Nyquist bandwidth-doubling no-go
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

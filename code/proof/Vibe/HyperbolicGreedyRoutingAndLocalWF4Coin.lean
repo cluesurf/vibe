@@ -1416,6 +1416,584 @@ private theorem normSq_pi9_hShift_e4 (k : Fin 4 → ℝ) (hk : 0 < ∑ μ : Fin 
   field_simp [hSne]
   ring
 
+/-! ### Explicit `24 x 24` Site-Local Coin, Exact Krylov Action, and `3 x 3` Secular Determinant -/
+
+private theorem wf4PiInt_symm (r : Fin 5) (a b : Fin 24) :
+    wf4PiInt r a b = wf4PiInt r b a := by
+  revert a b
+  fin_cases r <;> decide
+
+private theorem wf4Pi_symm (r : Fin 5) (a b : Fin 24) :
+    wf4Pi r a b = wf4Pi r b a := by
+  unfold wf4Pi
+  rw [wf4PiInt_symm]
+
+/-- Unit-modulus eigenphases `(e^{i M}, e^{i pi}, e^{i phi_9}, e^{-i M}, e^{i pi})` assigned to
+    the 5 `W(F_4)` isotypic blocks `(V_1, V_2, V_9, V_4, V_8)`. -/
+noncomputable def wf4CoinPhase (M phi9 : ℝ) : Fin 5 → ℂ
+  | ⟨0, _⟩ => Complex.exp ((M : ℂ) * Complex.I)
+  | ⟨1, _⟩ => Complex.exp ((Real.pi : ℂ) * Complex.I)
+  | ⟨2, _⟩ => Complex.exp ((phi9 : ℂ) * Complex.I)
+  | ⟨3, _⟩ => Complex.exp (((-M : ℝ) : ℂ) * Complex.I)
+  | ⟨4, _⟩ => Complex.exp ((Real.pi : ℂ) * Complex.I)
+
+/-- Strictly site-local `24 x 24` `W(F_4)` unitary coin assembled directly from the 5 rational
+    spectral projectors: `C_local(M, phi_9) = sum_r e^{i theta_r} Pi_r`. -/
+noncomputable def wf4LocalCoin (M phi9 : ℝ) (a b : Fin 24) : ℂ :=
+  ∑ r : Fin 5, wf4CoinPhase M phi9 r * ((wf4Pi r a b : ℝ) : ℂ)
+
+/-- Full `24 x 24` Bloch walk unitary `U_24(M, phi_9, k) = diag(e^{i H_shift(k)}) C_local(M, phi_9)`. -/
+noncomputable def wf4LocalBlochWalk (M phi9 : ℝ) (k : Fin 4 → ℝ) (a b : Fin 24) : ℂ :=
+  Complex.exp ((hShift k a : ℂ) * Complex.I) * wf4LocalCoin M phi9 a b
+
+private theorem conj_exp_mul_I (θ : ℝ) :
+    starRingEnd ℂ (Complex.exp ((θ : ℂ) * Complex.I)) =
+      Complex.exp (-((θ : ℂ) * Complex.I)) := by
+  rw [← Complex.exp_conj, map_mul, Complex.conj_ofReal, Complex.conj_I]
+  ring_nf
+
+private theorem conj_mul_exp_mul_I (θ : ℝ) :
+    starRingEnd ℂ (Complex.exp ((θ : ℂ) * Complex.I)) *
+      Complex.exp ((θ : ℂ) * Complex.I) = 1 := by
+  rw [conj_exp_mul_I, ← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
+
+private theorem wf4CoinPhase_norm_one (M phi9 : ℝ) (r : Fin 5) :
+    starRingEnd ℂ (wf4CoinPhase M phi9 r) * wf4CoinPhase M phi9 r = 1 := by
+  fin_cases r
+  · exact conj_mul_exp_mul_I M
+  · exact conj_mul_exp_mul_I Real.pi
+  · exact conj_mul_exp_mul_I phi9
+  · exact conj_mul_exp_mul_I (-M)
+  · exact conj_mul_exp_mul_I Real.pi
+
+private theorem wf4LocalCoin_unitary (M phi9 : ℝ) (a b : Fin 24) :
+    (∑ m : Fin 24, starRingEnd ℂ (wf4LocalCoin M phi9 m a) * wf4LocalCoin M phi9 m b) =
+      if a = b then 1 else 0 := by
+  have hTerm : ∀ m : Fin 24,
+      starRingEnd ℂ (wf4LocalCoin M phi9 m a) * wf4LocalCoin M phi9 m b =
+        ∑ r : Fin 5, ∑ s : Fin 5,
+          (starRingEnd ℂ (wf4CoinPhase M phi9 r) * wf4CoinPhase M phi9 s) *
+            (((wf4Pi r a m : ℝ) : ℂ) * ((wf4Pi s m b : ℝ) : ℂ)) := by
+    intro m
+    unfold wf4LocalCoin
+    rw [map_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun r _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun s _ => ?_
+    rw [map_mul, Complex.conj_ofReal, wf4Pi_symm r m a]
+    ring
+  simp_rw [hTerm]
+  rw [Finset.sum_comm]
+  have hInner : ∀ r : Fin 5,
+      (∑ m : Fin 24, ∑ s : Fin 5,
+        (starRingEnd ℂ (wf4CoinPhase M phi9 r) * wf4CoinPhase M phi9 s) *
+          (((wf4Pi r a m : ℝ) : ℂ) * ((wf4Pi s m b : ℝ) : ℂ))) =
+      ((wf4Pi r a b : ℝ) : ℂ) := by
+    intro r
+    rw [Finset.sum_comm]
+    have hS : ∀ s : Fin 5,
+        (∑ m : Fin 24,
+          (starRingEnd ℂ (wf4CoinPhase M phi9 r) * wf4CoinPhase M phi9 s) *
+            (((wf4Pi r a m : ℝ) : ℂ) * ((wf4Pi s m b : ℝ) : ℂ))) =
+        if r = s then ((wf4Pi r a b : ℝ) : ℂ) else 0 := by
+      intro s
+      rw [← Finset.mul_sum]
+      have hOrthoQ := wf4Pi_ortho r s a b
+      have hOrthoC :
+          (∑ m : Fin 24, ((wf4Pi r a m : ℝ) : ℂ) * ((wf4Pi s m b : ℝ) : ℂ)) =
+            if r = s then ((wf4Pi r a b : ℝ) : ℂ) else 0 := by
+        have hCast := congrArg (fun q : ℚ => ((q : ℝ) : ℂ)) hOrthoQ
+        by_cases hrs : r = s <;>
+          simp only [hrs, ↓reduceIte, Rat.cast_sum, Rat.cast_mul, Rat.cast_zero,
+            Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_zero] at hCast ⊢ <;>
+          exact hCast
+      rw [hOrthoC]
+      by_cases hrs : r = s
+      · subst hrs
+        simp [wf4CoinPhase_norm_one]
+      · simp [hrs]
+    simp_rw [hS]
+    rw [Finset.sum_eq_single r]
+    · simp
+    · intro s _ hsr; simp [Ne.symm hsr]
+    · intro h; exact absurd (Finset.mem_univ r) h
+  simp_rw [hInner]
+  have hCompQ := wf4Pi_complete a b
+  have hCompC := congrArg (fun q : ℚ => ((q : ℝ) : ℂ)) hCompQ
+  by_cases hab : a = b <;>
+    simp only [hab, ↓reduceIte, Rat.cast_sum, Rat.cast_one, Rat.cast_zero,
+      Complex.ofReal_sum, Complex.ofReal_one, Complex.ofReal_zero] at hCompC ⊢ <;>
+    exact hCompC
+
+private theorem wf4LocalBlochWalk_unitary (M phi9 : ℝ) (k : Fin 4 → ℝ) (a b : Fin 24) :
+    (∑ m : Fin 24,
+      starRingEnd ℂ (wf4LocalBlochWalk M phi9 k m a) * wf4LocalBlochWalk M phi9 k m b) =
+      if a = b then 1 else 0 := by
+  have hStep : ∀ m : Fin 24,
+      starRingEnd ℂ (wf4LocalBlochWalk M phi9 k m a) * wf4LocalBlochWalk M phi9 k m b =
+        starRingEnd ℂ (wf4LocalCoin M phi9 m a) * wf4LocalCoin M phi9 m b := by
+    intro m
+    unfold wf4LocalBlochWalk
+    rw [map_mul]
+    have hPhase := conj_mul_exp_mul_I (hShift k m)
+    calc
+      starRingEnd ℂ (Complex.exp ((hShift k m : ℂ) * Complex.I)) *
+          starRingEnd ℂ (wf4LocalCoin M phi9 m a) *
+          (Complex.exp ((hShift k m : ℂ) * Complex.I) * wf4LocalCoin M phi9 m b)
+        = (starRingEnd ℂ (Complex.exp ((hShift k m : ℂ) * Complex.I)) *
+            Complex.exp ((hShift k m : ℂ) * Complex.I)) *
+          (starRingEnd ℂ (wf4LocalCoin M phi9 m a) * wf4LocalCoin M phi9 m b) := by ring
+      _ = starRingEnd ℂ (wf4LocalCoin M phi9 m a) * wf4LocalCoin M phi9 m b := by
+          rw [hPhase, one_mul]
+  simp_rw [hStep]
+  exact wf4LocalCoin_unitary M phi9 a b
+
+/-- Normalized scalar singlet basis vector `|e_1> = (1 / sqrt 24) * 1` in `V_1`. -/
+noncomputable def e1State (_a : Fin 24) : ℝ :=
+  1 / Real.sqrt 24
+
+/-- Normalized traceless quadrupole basis vector `|e_9(k)>` in `V_9`. -/
+noncomputable def e9State (k : Fin 4 → ℝ) (a : Fin 24) : ℝ :=
+  ((∑ μ : Fin 4, (root24Coord a μ : ℝ) * k μ) ^ 2 - (∑ μ : Fin 4, k μ ^ 2) / 2) /
+    Real.sqrt (6 * (∑ μ : Fin 4, k μ ^ 2) ^ 2)
+
+private theorem wf4Pi_on_e1 (r : Fin 5) (a : Fin 24) :
+    (∑ b : Fin 24, (wf4Pi r a b : ℝ) * e1State b) =
+      if r = 0 then e1State a else 0 := by
+  have hOrtho := wf4Pi_ortho r 0 a a
+  have hPull :
+      (∑ b : Fin 24, (wf4Pi r a b : ℝ) * e1State b) =
+        (∑ b : Fin 24, (wf4Pi r a b : ℝ) * (wf4Pi 0 b a : ℝ)) * (24 / Real.sqrt 24) := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun b _ => ?_
+    have h0 : (wf4Pi 0 b a : ℝ) = 1 / 24 := by
+      unfold wf4Pi; norm_num [wf4PiInt]
+    unfold e1State
+    rw [h0]
+    ring
+  rw [hPull]
+  have hCast := congrArg (Rat.cast : ℚ → ℝ) hOrtho
+  by_cases hr : r = 0
+  · subst hr
+    simp only [↓reduceIte, Rat.cast_sum, Rat.cast_mul] at hCast ⊢
+    rw [hCast]
+    have h0 : (wf4Pi 0 a a : ℝ) = 1 / 24 := by
+      unfold wf4Pi; norm_num [wf4PiInt]
+    unfold e1State
+    rw [h0]
+    ring
+  · simp only [hr, ↓reduceIte, Rat.cast_sum, Rat.cast_mul, Rat.cast_zero] at hCast ⊢
+    rw [hCast, zero_mul]
+
+private theorem wf4Pi_on_e4 (r : Fin 5) (k : Fin 4 → ℝ) (a : Fin 24) :
+    (∑ b : Fin 24, (wf4Pi r a b : ℝ) * e4State k b) =
+      if r = 3 then e4State k a else 0 := by
+  have hFix : ∀ x : Fin 24, (∑ m : Fin 24, (wf4Pi 3 x m : ℝ) * e4State k m) = e4State k x := by
+    intro x
+    have hPull :
+        (∑ m : Fin 24, (wf4Pi 3 x m : ℝ) * e4State k m) =
+          (∑ m : Fin 24, (pi4 x m : ℝ) * (∑ μ : Fin 4, (root24Coord m μ : ℝ) * k μ)) /
+            Real.sqrt (12 * ∑ μ : Fin 4, k μ ^ 2) := by
+      rw [← sum_div_eq]
+      refine Finset.sum_congr rfl fun m _ => ?_
+      change (wf4Pi 3 x m : ℝ) * ((∑ μ : Fin 4, (root24Coord m μ : ℝ) * k μ) /
+        Real.sqrt (12 * ∑ μ : Fin 4, k μ ^ 2)) =
+        (wf4Pi 3 x m : ℝ) * (∑ μ : Fin 4, (root24Coord m μ : ℝ) * k μ) /
+          Real.sqrt (12 * ∑ μ : Fin 4, k μ ^ 2)
+      ring
+    rw [hPull, pi4_on_rootDot]
+    rfl
+  by_cases hr : r = 3
+  · subst hr
+    simp only [↓reduceIte]
+    exact hFix a
+  · simp only [hr, ↓reduceIte]
+    have hSub :
+        (∑ b : Fin 24, (wf4Pi r a b : ℝ) * e4State k b) =
+          ∑ b : Fin 24, (wf4Pi r a b : ℝ) * (∑ m : Fin 24, (wf4Pi 3 b m : ℝ) * e4State k m) := by
+      refine Finset.sum_congr rfl fun b _ => by rw [hFix b]
+    rw [hSub]
+    simp_rw [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_eq_zero fun m _ => ?_
+    have hFac :
+        (∑ b : Fin 24, (wf4Pi r a b : ℝ) * ((wf4Pi 3 b m : ℝ) * e4State k m)) =
+          (∑ b : Fin 24, (wf4Pi r a b : ℝ) * (wf4Pi 3 b m : ℝ)) * e4State k m := by
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun b _ => by ring
+    rw [hFac]
+    have hOrtho := congrArg (Rat.cast : ℚ → ℝ) (wf4Pi_ortho r 3 a m)
+    simp only [hr, ↓reduceIte, Rat.cast_sum, Rat.cast_mul, Rat.cast_zero] at hOrtho
+    rw [hOrtho, zero_mul]
+
+private theorem wf4Pi_on_e9 (r : Fin 5) (k : Fin 4 → ℝ) (a : Fin 24) :
+    (∑ b : Fin 24, (wf4Pi r a b : ℝ) * e9State k b) =
+      if r = 2 then e9State k a else 0 := by
+  have hRowZero : ∀ x : Fin 24, (∑ m : Fin 24, (pi9 x m : ℝ)) = 0 := by
+    intro x
+    have hO := congrArg (Rat.cast : ℚ → ℝ) (wf4Pi_ortho 2 0 x x)
+    simp only [show (2 : Fin 5) ≠ 0 by decide, ↓reduceIte, Rat.cast_sum, Rat.cast_mul,
+      Rat.cast_zero] at hO
+    have hPull :
+        (∑ m : Fin 24, (wf4Pi 2 x m : ℝ) * (wf4Pi 0 m x : ℝ)) =
+          (∑ m : Fin 24, (pi9 x m : ℝ)) / 24 := by
+      rw [← sum_div_eq]
+      refine Finset.sum_congr rfl fun m _ => ?_
+      have h0 : (wf4Pi 0 m x : ℝ) = 1 / 24 := by
+        unfold wf4Pi; norm_num [wf4PiInt]
+      change (wf4Pi 2 x m : ℝ) * (wf4Pi 0 m x : ℝ) = (wf4Pi 2 x m : ℝ) / 24
+      rw [h0]
+      ring
+    rw [hPull] at hO
+    linarith
+  have hFix : ∀ x : Fin 24, (∑ m : Fin 24, (wf4Pi 2 x m : ℝ) * e9State k m) = e9State k x := by
+    intro x
+    set S : ℝ := ∑ μ : Fin 4, k μ ^ 2
+    have hPull :
+        (∑ m : Fin 24, (wf4Pi 2 x m : ℝ) * e9State k m) =
+          ((∑ m : Fin 24, (pi9 x m : ℝ) * (∑ μ : Fin 4, (root24Coord m μ : ℝ) * k μ) ^ 2) -
+           (S / 2) * (∑ m : Fin 24, (pi9 x m : ℝ))) / Real.sqrt (6 * S ^ 2) := by
+      rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← sum_div_eq]
+      refine Finset.sum_congr rfl fun m _ => ?_
+      change (wf4Pi 2 x m : ℝ) *
+          (((∑ μ : Fin 4, (root24Coord m μ : ℝ) * k μ) ^ 2 - S / 2) / Real.sqrt (6 * S ^ 2)) =
+        ((wf4Pi 2 x m : ℝ) * (∑ μ : Fin 4, (root24Coord m μ : ℝ) * k μ) ^ 2 -
+          (S / 2) * (wf4Pi 2 x m : ℝ)) / Real.sqrt (6 * S ^ 2)
+      ring
+    rw [hPull, pi9_on_rootDotSq, hRowZero]
+    unfold e9State
+    ring
+  by_cases hr : r = 2
+  · subst hr
+    simp only [↓reduceIte]
+    exact hFix a
+  · simp only [hr, ↓reduceIte]
+    have hSub :
+        (∑ b : Fin 24, (wf4Pi r a b : ℝ) * e9State k b) =
+          ∑ b : Fin 24, (wf4Pi r a b : ℝ) * (∑ m : Fin 24, (wf4Pi 2 b m : ℝ) * e9State k m) := by
+      refine Finset.sum_congr rfl fun b _ => by rw [hFix b]
+    rw [hSub]
+    simp_rw [Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_eq_zero fun m _ => ?_
+    have hFac :
+        (∑ b : Fin 24, (wf4Pi r a b : ℝ) * ((wf4Pi 2 b m : ℝ) * e9State k m)) =
+          (∑ b : Fin 24, (wf4Pi r a b : ℝ) * (wf4Pi 2 b m : ℝ)) * e9State k m := by
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun b _ => by ring
+    rw [hFac]
+    have hOrtho := congrArg (Rat.cast : ℚ → ℝ) (wf4Pi_ortho r 2 a m)
+    simp only [hr, ↓reduceIte, Rat.cast_sum, Rat.cast_mul, Rat.cast_zero] at hOrtho
+    rw [hOrtho, zero_mul]
+
+private theorem wf4LocalCoin_krylov_eigenstates (M phi9 : ℝ) (k : Fin 4 → ℝ) (a : Fin 24) :
+    (∑ b : Fin 24, wf4LocalCoin M phi9 a b * (e1State b : ℂ)) =
+      Complex.exp ((M : ℂ) * Complex.I) * (e1State a : ℂ) ∧
+    (∑ b : Fin 24, wf4LocalCoin M phi9 a b * (e4State k b : ℂ)) =
+      Complex.exp (((-M : ℝ) : ℂ) * Complex.I) * (e4State k a : ℂ) ∧
+    (∑ b : Fin 24, wf4LocalCoin M phi9 a b * (e9State k b : ℂ)) =
+      Complex.exp ((phi9 : ℂ) * Complex.I) * (e9State k a : ℂ) := by
+  have hGen : ∀ (v : Fin 24 → ℝ) (idx : Fin 5),
+      (∀ r : Fin 5, (∑ b : Fin 24, (wf4Pi r a b : ℝ) * v b) = if r = idx then v a else 0) →
+      (∑ b : Fin 24, wf4LocalCoin M phi9 a b * (v b : ℂ)) =
+        wf4CoinPhase M phi9 idx * (v a : ℂ) := by
+    intro v idx hv
+    have hExp : ∀ b : Fin 24,
+        wf4LocalCoin M phi9 a b * (v b : ℂ) =
+          ∑ r : Fin 5, wf4CoinPhase M phi9 r * (((wf4Pi r a b : ℝ) * v b : ℝ) : ℂ) := by
+      intro b
+      unfold wf4LocalCoin
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun r _ => by push_cast; ring
+    simp_rw [hExp]
+    rw [Finset.sum_comm]
+    have hTerm : ∀ r : Fin 5,
+        (∑ b : Fin 24, wf4CoinPhase M phi9 r * (((wf4Pi r a b : ℝ) * v b : ℝ) : ℂ)) =
+          if r = idx then wf4CoinPhase M phi9 idx * (v a : ℂ) else 0 := by
+      intro r
+      rw [← Finset.mul_sum, ← Complex.ofReal_sum, hv r]
+      by_cases hri : r = idx
+      · subst hri; simp
+      · simp [hri]
+    simp_rw [hTerm]
+    rw [Finset.sum_eq_single idx]
+    · simp
+    · intro r _ hri; simp [hri]
+    · intro h; exact absurd (Finset.mem_univ idx) h
+  exact ⟨hGen e1State 0 (fun r => wf4Pi_on_e1 r a),
+    hGen (e4State k) 3 (fun r => wf4Pi_on_e4 r k a),
+    hGen (e9State k) 2 (fun r => wf4Pi_on_e9 r k a)⟩
+
+private theorem krylov_exact_hShift_and_moments (k : Fin 4 → ℝ) (hk : 0 < ∑ μ : Fin 4, k μ ^ 2) :
+    (∀ a : Fin 24, hShift k a * e1State a = (Real.sqrt (∑ μ : Fin 4, k μ ^ 2) / 2) * e4State k a) ∧
+    (∀ a : Fin 24, hShift k a * e4State k a =
+      (Real.sqrt (∑ μ : Fin 4, k μ ^ 2) / 2) * e1State a +
+      (Real.sqrt (∑ μ : Fin 4, k μ ^ 2) / 2) * e9State k a) ∧
+    ((∑ a : Fin 24, e1State a ^ 2 * hShift k a ^ 2) = (∑ μ : Fin 4, k μ ^ 2) / 4) ∧
+    ((∑ a : Fin 24, e1State a ^ 2 * hShift k a ^ 4) = (∑ μ : Fin 4, k μ ^ 2) ^ 2 / 8) ∧
+    ((∑ a : Fin 24, e4State k a ^ 2 * hShift k a ^ 2) = (∑ μ : Fin 4, k μ ^ 2) / 2) := by
+  set S : ℝ := ∑ μ : Fin 4, k μ ^ 2
+  have hSpos : 0 < S := hk
+  have hSnn : 0 ≤ S := le_of_lt hSpos
+  have hSne : S ≠ 0 := ne_of_gt hSpos
+  have hSqrtSpos : 0 < Real.sqrt S := Real.sqrt_pos.mpr hSpos
+  have hSqrtSne : Real.sqrt S ≠ 0 := ne_of_gt hSqrtSpos
+  have hSqrt2pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  have hSqrt6pos : (0 : ℝ) < Real.sqrt 6 := Real.sqrt_pos.mpr (by norm_num)
+  have hSqrt12pos : (0 : ℝ) < Real.sqrt 12 := Real.sqrt_pos.mpr (by norm_num)
+  have hSqrt24pos : (0 : ℝ) < Real.sqrt 24 := Real.sqrt_pos.mpr (by norm_num)
+  have hSqrt12S : Real.sqrt (12 * S) = Real.sqrt 12 * Real.sqrt S :=
+    Real.sqrt_mul (by norm_num) S
+  have hSqrt6S2 : Real.sqrt (6 * S ^ 2) = Real.sqrt 6 * S := by
+    rw [Real.sqrt_mul (by norm_num), Real.sqrt_sq hSnn]
+  have hSqrt24_eq : Real.sqrt 24 = 2 * Real.sqrt 6 := by
+    rw [show (24 : ℝ) = 2 ^ 2 * 6 by norm_num, Real.sqrt_mul (by norm_num),
+      Real.sqrt_sq (by norm_num)]
+  have hSqrt12_eq : Real.sqrt 12 = Real.sqrt 2 * Real.sqrt 6 := by
+    rw [show (12 : ℝ) = 2 * 6 by norm_num, Real.sqrt_mul (by norm_num)]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro a
+    unfold hShift e1State e4State
+    change (∑ μ : Fin 4, (root24Coord a μ : ℝ) * k μ) / Real.sqrt 2 * (1 / Real.sqrt 24) =
+      Real.sqrt S / 2 * ((∑ μ : Fin 4, (root24Coord a μ : ℝ) * k μ) / Real.sqrt (12 * S))
+    rw [hSqrt12S, hSqrt24_eq, hSqrt12_eq]
+    have h2 : Real.sqrt 2 ≠ 0 := ne_of_gt hSqrt2pos
+    have h6 : Real.sqrt 6 ≠ 0 := ne_of_gt hSqrt6pos
+    field_simp [h2, h6, hSqrtSne]
+  · intro a
+    unfold hShift e1State e4State e9State
+    change (∑ μ : Fin 4, (root24Coord a μ : ℝ) * k μ) / Real.sqrt 2 *
+        ((∑ μ : Fin 4, (root24Coord a μ : ℝ) * k μ) / Real.sqrt (12 * S)) =
+      Real.sqrt S / 2 * (1 / Real.sqrt 24) +
+      Real.sqrt S / 2 *
+        (((∑ μ : Fin 4, (root24Coord a μ : ℝ) * k μ) ^ 2 - S / 2) / Real.sqrt (6 * S ^ 2))
+    rw [hSqrt12S, hSqrt6S2, hSqrt24_eq, hSqrt12_eq]
+    have h2 : Real.sqrt 2 ≠ 0 := ne_of_gt hSqrt2pos
+    have h6 : Real.sqrt 6 ≠ 0 := ne_of_gt hSqrt6pos
+    have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hSqS : Real.sqrt S ^ 2 = S := Real.sq_sqrt hSnn
+    field_simp [h2, h6, hSne, hSqrtSne]
+    rw [hSq2, hSqS]
+    ring
+  · have hTerm : ∀ a : Fin 24,
+        e1State a ^ 2 * hShift k a ^ 2 =
+          (∑ μ : Fin 4, (root24Coord a μ : ℝ) * k μ) ^ 2 / 48 := by
+      intro a
+      unfold e1State hShift
+      rw [div_pow, div_pow, one_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 24),
+        Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+      ring
+    simp_rw [hTerm]
+    rw [sum_div_eq, root24Coord_sum_dot_sq]
+    change 12 * S / 48 = S / 4
+    ring
+  · have hTerm : ∀ a : Fin 24,
+        e1State a ^ 2 * hShift k a ^ 4 =
+          (∑ μ : Fin 4, (root24Coord a μ : ℝ) * k μ) ^ 4 / 96 := by
+      intro a
+      unfold e1State hShift
+      have hSq2 : Real.sqrt 2 ^ 4 = 4 := by
+        rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+        norm_num
+      rw [div_pow, div_pow, one_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 24), hSq2]
+      ring
+    simp_rw [hTerm]
+    rw [sum_div_eq, root24Coord_sum_dot_pow4]
+    change 12 * S ^ 2 / 96 = S ^ 2 / 8
+    ring
+  · have hTerm : ∀ a : Fin 24,
+        e4State k a ^ 2 * hShift k a ^ 2 =
+          (∑ μ : Fin 4, (root24Coord a μ : ℝ) * k μ) ^ 4 / (24 * S) := by
+      intro a
+      unfold e4State hShift
+      rw [div_pow, div_pow, Real.sq_sqrt (by positivity : (0 : ℝ) ≤ 12 * S),
+        Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
+      ring
+    simp_rw [hTerm]
+    rw [sum_div_eq, root24Coord_sum_dot_pow4]
+    change 12 * S ^ 2 / (24 * S) = S / 2
+    field_simp [hSne]
+    ring
+
+/-- Exact `3 x 3` shift unitary `S_3(kappa) = exp(i H_3(kappa))` on the Krylov triple
+    `{|e_1>, |e_4(k)>, |e_9(k)>}` induced by `H_shift |e_1> = (kappa/2) |e_4>` and
+    `H_shift |e_4> = (kappa/2)(|e_1> + |e_9>)`. -/
+noncomputable def blochS3 (κ : ℝ) (i j : Fin 3) : ℂ :=
+  let c : ℂ := (Real.cos (κ / Real.sqrt 2) : ℂ)
+  let s : ℂ := Complex.I * ((Real.sin (κ / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ)
+  if i = 0 then
+    if j = 0 then (1 + c) / 2 else if j = 1 then s else (c - 1) / 2
+  else if i = 1 then
+    if j = 1 then c else s
+  else
+    if j = 0 then (c - 1) / 2 else if j = 1 then s else (1 + c) / 2
+
+/-- Diagonal `3 x 3` coin restriction `C_3(M, phi_9) = diag(e^{i M}, e^{-i M}, e^{i phi_9})`. -/
+noncomputable def blochC3 (M phi9 : ℝ) (i j : Fin 3) : ℂ :=
+  if i = 0 ∧ j = 0 then Complex.exp ((M : ℂ) * Complex.I)
+  else if i = 1 ∧ j = 1 then Complex.exp (((-M : ℝ) : ℂ) * Complex.I)
+  else if i = 2 ∧ j = 2 then Complex.exp ((phi9 : ℂ) * Complex.I)
+  else 0
+
+/-- Exact `3 x 3` reduced Bloch unitary `U_3(M, phi_9, kappa) = S_3(kappa) C_3(M, phi_9)`. -/
+noncomputable def blochU3 (M phi9 κ : ℝ) (i j : Fin 3) : ℂ :=
+  ∑ m : Fin 3, blochS3 κ i m * blochC3 M phi9 m j
+
+/-- Explicit `3 x 3` complex determinant. -/
+def det3 (A : Fin 3 → Fin 3 → ℂ) : ℂ :=
+  A 0 0 * (A 1 1 * A 2 2 - A 1 2 * A 2 1) -
+  A 0 1 * (A 1 0 * A 2 2 - A 1 2 * A 2 0) +
+  A 0 2 * (A 1 0 * A 2 1 - A 1 1 * A 2 0)
+
+/-- Exact real secular function `F(M, phi_9, E, kappa)` factored directly from
+    `det(e^{i E} I_3 - U_3(M, phi_9, kappa))`. -/
+noncomputable def secularF (M phi9 E κ : ℝ) : ℝ :=
+  Real.sin ((3 * E - phi9) / 2) -
+  ((1 + Real.cos (κ / Real.sqrt 2)) / 2) * Real.sin ((E + 2 * M - phi9) / 2) -
+  Real.cos (κ / Real.sqrt 2) * Real.sin ((E - 2 * M - phi9) / 2) -
+  ((1 + Real.cos (κ / Real.sqrt 2)) / 2) * Real.sin ((E + phi9) / 2)
+
+/-- Exact `kappa^2` Taylor coefficient of `secularF M phi9 (M + c2 kappa^2 + c4 kappa^4) kappa`. -/
+noncomputable def secularCoeff2 (M phi9 c2 : ℝ) : ℝ :=
+  (-2 * c2 * Real.sin M + (1 / 4) * Real.cos M) * Real.sin ((M - phi9) / 2)
+
+/-- Exact `kappa^4` Taylor coefficient of `secularF M phi9 (M + c2 kappa^2 + c4 kappa^4) kappa`. -/
+noncomputable def secularCoeff4 (M phi9 c2 c4 : ℝ) : ℝ :=
+  (-2 * c4 * Real.sin M - c2 ^ 2 * Real.cos M +
+    (1 / 8) * c2 * Real.sin M - (1 / 96) * Real.cos M) * Real.sin ((M - phi9) / 2) +
+  (-c2 ^ 2 * Real.sin M + (1 / 4) * c2 * Real.cos M) * Real.cos ((M - phi9) / 2)
+
+private theorem complex_two_I_sin (θ : ℝ) :
+    2 * Complex.I * (Real.sin θ : ℂ) =
+      Complex.exp ((θ : ℂ) * Complex.I) - Complex.exp (-(θ : ℂ) * Complex.I) := by
+  have h1 := Complex.exp_mul_I (θ : ℂ)
+  have h2 := Complex.exp_mul_I (-(θ : ℂ))
+  rw [Complex.cos_neg, Complex.sin_neg] at h2
+  have hNeg : -(θ : ℂ) * Complex.I = (-(θ : ℂ)) * Complex.I := by ring
+  rw [hNeg, h1, h2]
+  simp only [Complex.ofReal_sin]
+  ring
+
+private theorem blochU3_secular_det (M phi9 E κ : ℝ) :
+    det3 (fun i j => (if i = j then Complex.exp ((E : ℂ) * Complex.I) else 0) - blochU3 M phi9 κ i j) =
+      2 * Complex.I * Complex.exp ((((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I) *
+        (secularF M phi9 E κ : ℂ) := by
+  unfold det3 blochU3 blochS3 blochC3 secularF
+  simp only [Fin.sum_univ_three, Fin.isValue,
+    show (0 : Fin 3) ≠ 1 by decide, show (0 : Fin 3) ≠ 2 by decide,
+    show (1 : Fin 3) ≠ 0 by decide, show (1 : Fin 3) ≠ 2 by decide,
+    show (2 : Fin 3) ≠ 0 by decide, show (2 : Fin 3) ≠ 1 by decide,
+    and_self, and_false, false_and, ↓reduceIte,
+    mul_zero, add_zero, zero_add, zero_sub]
+  set c : ℂ := (Real.cos (κ / Real.sqrt 2) : ℂ)
+  set s : ℂ := Complex.I * ((Real.sin (κ / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ)
+  set lam : ℂ := Complex.exp ((E : ℂ) * Complex.I)
+  set ea : ℂ := Complex.exp ((M : ℂ) * Complex.I)
+  set eb : ℂ := Complex.exp (((-M : ℝ) : ℂ) * Complex.I)
+  set ep : ℂ := Complex.exp ((phi9 : ℂ) * Complex.I)
+  set phase : ℂ := Complex.exp ((((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I)
+  have hS2 : s ^ 2 = (c ^ 2 - 1) / 2 := by
+    dsimp only [s, c]
+    have hSinSq : Real.sin (κ / Real.sqrt 2) ^ 2 = 1 - Real.cos (κ / Real.sqrt 2) ^ 2 := by
+      linarith [Real.sin_sq_add_cos_sq (κ / Real.sqrt 2)]
+    have hSqrt2 : (Real.sqrt 2 : ℝ) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hReal : (Real.sin (κ / Real.sqrt 2) / Real.sqrt 2) ^ 2 =
+        (1 - Real.cos (κ / Real.sqrt 2) ^ 2) / 2 := by
+      rw [div_pow, hSinSq, hSqrt2]
+    have hC := congrArg (Complex.ofReal : ℝ → ℂ) hReal
+    simp only [Complex.ofReal_pow, Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_one,
+      Complex.ofReal_ofNat] at hC
+    calc
+      (Complex.I * ((Real.sin (κ / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ)) ^ 2
+        = Complex.I ^ 2 * (((Real.sin (κ / Real.sqrt 2) : ℂ) / (Real.sqrt 2 : ℂ)) ^ 2) := by
+          rw [Complex.ofReal_div]; ring
+      _ = (-1 : ℂ) * ((1 - (Real.cos (κ / Real.sqrt 2) : ℂ) ^ 2) / 2) := by
+          rw [Complex.I_sq, hC]
+      _ = ((Real.cos (κ / Real.sqrt 2) : ℂ) ^ 2 - 1) / 2 := by ring
+  have hAB : ea * eb = 1 := by
+    dsimp only [ea, eb]
+    rw [← Complex.exp_add]
+    have h0 : (M : ℂ) * Complex.I + ((-M : ℝ) : ℂ) * Complex.I = 0 := by push_cast; ring
+    rw [h0, Complex.exp_zero]
+  have hExp1 : phase * (2 * Complex.I * (Real.sin ((3 * E - phi9) / 2) : ℂ)) = lam ^ 3 - ep := by
+    rw [complex_two_I_sin, mul_sub]
+    dsimp only [phase, lam, ep]
+    rw [← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_nat_mul]
+    have hA : (((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I +
+        (((3 * E - phi9) / 2 : ℝ) : ℂ) * Complex.I =
+        ((3 : ℕ) : ℂ) * ((E : ℂ) * Complex.I) := by push_cast; ring
+    have hB : (((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I +
+        -(((3 * E - phi9) / 2 : ℝ) : ℂ) * Complex.I =
+        (phi9 : ℂ) * Complex.I := by push_cast; ring
+    rw [hA, hB]
+  have hExp2 : phase * (2 * Complex.I * (Real.sin ((E + 2 * M - phi9) / 2) : ℂ)) =
+      lam ^ 2 * ea - lam * eb * ep := by
+    rw [complex_two_I_sin, mul_sub]
+    dsimp only [phase, lam, ea, eb, ep]
+    rw [← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_nat_mul, ← Complex.exp_add,
+      ← Complex.exp_add, ← Complex.exp_add]
+    have hA : (((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I +
+        (((E + 2 * M - phi9) / 2 : ℝ) : ℂ) * Complex.I =
+        ((2 : ℕ) : ℂ) * ((E : ℂ) * Complex.I) + (M : ℂ) * Complex.I := by push_cast; ring
+    have hB : (((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I +
+        -(((E + 2 * M - phi9) / 2 : ℝ) : ℂ) * Complex.I =
+        (E : ℂ) * Complex.I + ((-M : ℝ) : ℂ) * Complex.I + (phi9 : ℂ) * Complex.I := by
+      push_cast; ring
+    rw [hA, hB]
+  have hExp3 : phase * (2 * Complex.I * (Real.sin ((E - 2 * M - phi9) / 2) : ℂ)) =
+      lam ^ 2 * eb - lam * ea * ep := by
+    rw [complex_two_I_sin, mul_sub]
+    dsimp only [phase, lam, ea, eb, ep]
+    rw [← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_nat_mul, ← Complex.exp_add,
+      ← Complex.exp_add, ← Complex.exp_add]
+    have hA : (((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I +
+        (((E - 2 * M - phi9) / 2 : ℝ) : ℂ) * Complex.I =
+        ((2 : ℕ) : ℂ) * ((E : ℂ) * Complex.I) + ((-M : ℝ) : ℂ) * Complex.I := by push_cast; ring
+    have hB : (((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I +
+        -(((E - 2 * M - phi9) / 2 : ℝ) : ℂ) * Complex.I =
+        (E : ℂ) * Complex.I + (M : ℂ) * Complex.I + (phi9 : ℂ) * Complex.I := by
+      push_cast; ring
+    rw [hA, hB]
+  have hExp4 : phase * (2 * Complex.I * (Real.sin ((E + phi9) / 2) : ℂ)) =
+      lam ^ 2 * ep - lam := by
+    rw [complex_two_I_sin, mul_sub]
+    dsimp only [phase, lam, ep]
+    rw [← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    have hA : (((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I +
+        (((E + phi9) / 2 : ℝ) : ℂ) * Complex.I =
+        ((2 : ℕ) : ℂ) * ((E : ℂ) * Complex.I) + (phi9 : ℂ) * Complex.I := by push_cast; ring
+    have hB : (((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I +
+        -(((E + phi9) / 2 : ℝ) : ℂ) * Complex.I =
+        (E : ℂ) * Complex.I := by push_cast; ring
+    rw [hA, hB]
+  simp only [Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_add,
+    Complex.ofReal_one, Complex.ofReal_ofNat]
+  have hRHS :
+      2 * Complex.I * phase *
+        ((Real.sin ((3 * E - phi9) / 2) : ℂ) -
+         (1 + c) / 2 * (Real.sin ((E + 2 * M - phi9) / 2) : ℂ) -
+         c * (Real.sin ((E - 2 * M - phi9) / 2) : ℂ) -
+         (1 + c) / 2 * (Real.sin ((E + phi9) / 2) : ℂ)) =
+      (lam ^ 3 - ep) -
+      (1 + c) / 2 * (lam ^ 2 * ea - lam * eb * ep) -
+      c * (lam ^ 2 * eb - lam * ea * ep) -
+      (1 + c) / 2 * (lam ^ 2 * ep - lam) := by
+    calc
+      2 * Complex.I * phase *
+          ((Real.sin ((3 * E - phi9) / 2) : ℂ) -
+           (1 + c) / 2 * (Real.sin ((E + 2 * M - phi9) / 2) : ℂ) -
+           c * (Real.sin ((E - 2 * M - phi9) / 2) : ℂ) -
+           (1 + c) / 2 * (Real.sin ((E + phi9) / 2) : ℂ))
+        = phase * (2 * Complex.I * (Real.sin ((3 * E - phi9) / 2) : ℂ)) -
+          (1 + c) / 2 * (phase * (2 * Complex.I * (Real.sin ((E + 2 * M - phi9) / 2) : ℂ))) -
+          c * (phase * (2 * Complex.I * (Real.sin ((E - 2 * M - phi9) / 2) : ℂ))) -
+          (1 + c) / 2 * (phase * (2 * Complex.I * (Real.sin ((E + phi9) / 2) : ℂ))) := by ring
+      _ = _ := by rw [hExp1, hExp2, hExp3, hExp4]
+  rw [hRHS]
+  linear_combination
+    (-lam * ea * eb - lam * eb * ep + 2 * ea * eb * ep) * hS2 +
+    (lam * (1 + c) / 2 - ep) * hAB
+
 /-- Exact closed-form quadratic dispersion coefficient `c_2(M) = (1/8) cot M` of the site-local
     `W(F_4)` 24-port coin. -/
 noncomputable def localC2 (M : ℝ) : ℝ :=
@@ -1479,6 +2057,49 @@ private theorem secular_3x3_trig_identities (E M phi9 : ℝ) :
     have h3 : (-M - phi9) / 2 = -((M + phi9) / 2) := by ring
     rw [h3, Real.cos_neg, h1, h2, Real.cos_add, Real.cos_sub]
     ring
+
+private theorem secularF_shifted_exact (M phi9 Δ κ : ℝ) :
+    secularF M phi9 (M + Δ) κ =
+      -4 * Real.sin (Δ / 2) *
+        (Real.sin M * Real.cos (Δ / 2) + Real.cos M * Real.sin (Δ / 2)) *
+        (Real.sin ((M - phi9) / 2) * Real.cos (Δ / 2) +
+          Real.cos ((M - phi9) / 2) * Real.sin (Δ / 2)) +
+      (1 - Real.cos (κ / Real.sqrt 2)) *
+        ((Real.cos M * Real.sin ((M - phi9) / 2)) * Real.cos (Δ / 2) +
+         (2 * Real.cos M * Real.cos ((M - phi9) / 2) +
+          Real.sin M * Real.sin ((M - phi9) / 2)) * Real.sin (Δ / 2)) := by
+  have ⟨h1, h2, h3⟩ := secular_3x3_trig_identities (M + Δ) M phi9
+  have hSplit :
+      secularF M phi9 (M + Δ) κ =
+        (Real.sin ((3 * (M + Δ) - phi9) / 2) - Real.sin ((M + Δ + 2 * M - phi9) / 2) -
+         Real.sin ((M + Δ + phi9) / 2) - Real.sin ((M + Δ - 2 * M - phi9) / 2)) +
+        (1 - Real.cos (κ / Real.sqrt 2)) *
+          ((1 / 2) * Real.sin ((M + Δ + 2 * M - phi9) / 2) +
+           Real.sin ((M + Δ - 2 * M - phi9) / 2) +
+           (1 / 2) * Real.sin ((M + Δ + phi9) / 2)) := by
+    unfold secularF; ring
+  rw [hSplit, h1]
+  have hS1 : (M + Δ - M) / 2 = Δ / 2 := by ring
+  have hS2 : (M + Δ + M) / 2 = M + Δ / 2 := by ring
+  have hS3 : (M + Δ - phi9) / 2 = (M - phi9) / 2 + Δ / 2 := by ring
+  have hG1 : (M + Δ + 2 * M - phi9) / 2 = (3 * M - phi9) / 2 + Δ / 2 := by ring
+  have hG2 : (M + Δ - 2 * M - phi9) / 2 = (-M - phi9) / 2 + Δ / 2 := by ring
+  have hG3 : (M + Δ + phi9) / 2 = (M + phi9) / 2 + Δ / 2 := by ring
+  rw [hS1, hS2, hS3, hG1, hG2, hG3, Real.sin_add, Real.sin_add, Real.sin_add, Real.sin_add,
+    Real.sin_add]
+  have hG :
+      (1 / 2) * (Real.sin ((3 * M - phi9) / 2) * Real.cos (Δ / 2) +
+        Real.cos ((3 * M - phi9) / 2) * Real.sin (Δ / 2)) +
+      (Real.sin ((-M - phi9) / 2) * Real.cos (Δ / 2) +
+        Real.cos ((-M - phi9) / 2) * Real.sin (Δ / 2)) +
+      (1 / 2) * (Real.sin ((M + phi9) / 2) * Real.cos (Δ / 2) +
+        Real.cos ((M + phi9) / 2) * Real.sin (Δ / 2)) =
+      ((1 / 2) * Real.sin ((3 * M - phi9) / 2) + (1 / 2) * Real.sin ((M + phi9) / 2) +
+        Real.sin ((-M - phi9) / 2)) * Real.cos (Δ / 2) +
+      2 * ((1 / 4) * Real.cos ((3 * M - phi9) / 2) + (1 / 4) * Real.cos ((M + phi9) / 2) +
+        (1 / 2) * Real.cos ((-M - phi9) / 2)) * Real.sin (Δ / 2) := by ring
+  rw [hG, h2, h3]
+  ring
 
 private theorem localKurtosis_eq_ratio (M phi9 : ℝ)
     (hSin : Real.sin M ≠ 0) (hCos : Real.cos M ≠ 0)
@@ -1782,15 +2403,629 @@ private theorem localKurtosis_neg_control_bounds (M : ℝ) (hM0 : 0 < M) (hM1 : 
   rw [abs_of_neg hNeg]
   nlinarith
 
+private theorem abs_sin_sub_id_le (u : ℝ) (hu : |u| ≤ 1 / 4) :
+    |Real.sin u - u| ≤ |u| ^ 3 / 6 := by
+  rcases lt_trichotomy u 0 with hNeg | rfl | hPos
+  · have hPos' : 0 < -u := by linarith
+    have hLe' : -u ≤ 1 / 4 := by rwa [abs_of_neg hNeg] at hu
+    obtain ⟨_, hLe, hGe, _, _, _, _, _⟩ := hgrc_small_trig_bounds (-u) hPos' hLe'
+    rw [Real.sin_neg] at hLe hGe
+    rw [abs_of_neg hNeg]
+    rw [abs_le]
+    constructor <;> linarith
+  · simp
+  · have hLe' : u ≤ 1 / 4 := by rwa [abs_of_pos hPos] at hu
+    obtain ⟨_, hLe, hGe, _, _, _, _, _⟩ := hgrc_small_trig_bounds u hPos hLe'
+    rw [abs_of_pos hPos]
+    rw [abs_le]
+    constructor <;> linarith
+
+private theorem abs_one_sub_cos_le (u : ℝ) (hu : |u| ≤ 1 / 4) :
+    |1 - Real.cos u| ≤ |u| ^ 2 / 2 := by
+  rcases lt_trichotomy u 0 with hNeg | rfl | hPos
+  · have hPos' : 0 < -u := by linarith
+    have hLe' : -u ≤ 1 / 4 := by rwa [abs_of_neg hNeg] at hu
+    obtain ⟨_, _, _, _, _, hCosLo, _, _⟩ := hgrc_small_trig_bounds (-u) hPos' hLe'
+    rw [Real.cos_neg] at hCosLo
+    have hCosLe1 : Real.cos u ≤ 1 := by nlinarith [Real.sin_sq_add_cos_sq u, sq_nonneg (Real.sin u)]
+    rw [abs_of_neg hNeg, abs_le]
+    constructor <;> nlinarith
+  · simp
+  · have hLe' : u ≤ 1 / 4 := by rwa [abs_of_pos hPos] at hu
+    obtain ⟨_, _, _, _, _, hCosLo, _, _⟩ := hgrc_small_trig_bounds u hPos hLe'
+    have hCosLe1 : Real.cos u ≤ 1 := by nlinarith [Real.sin_sq_add_cos_sq u, sq_nonneg (Real.sin u)]
+    rw [abs_of_pos hPos, abs_le]
+    constructor <;> nlinarith
+
+private theorem abs_one_sub_cos_poly_le (u : ℝ) (hu : |u| ≤ 1 / 4) :
+    |(1 - Real.cos u) - (u ^ 2 / 2 - u ^ 4 / 24)| ≤ |u| ^ 6 / 720 := by
+  rcases lt_trichotomy u 0 with hNeg | rfl | hPos
+  · have hPos' : 0 < -u := by linarith
+    have hLe' : -u ≤ 1 / 4 := by rwa [abs_of_neg hNeg] at hu
+    obtain ⟨_, _, _, _, _, _, hCosUp, hCosLo4⟩ := hgrc_small_trig_bounds (-u) hPos' hLe'
+    rw [Real.cos_neg] at hCosUp hCosLo4
+    have hPow2 : (-u) ^ 2 = u ^ 2 := by ring
+    have hPow4 : (-u) ^ 4 = u ^ 4 := by ring
+    have hPow6 : (-u) ^ 6 = u ^ 6 := by ring
+    rw [hPow2, hPow4] at hCosUp hCosLo4
+    rw [hPow6] at hCosLo4
+    rw [abs_of_neg hNeg, hPow6, abs_le]
+    constructor <;> linarith
+  · simp
+  · have hLe' : u ≤ 1 / 4 := by rwa [abs_of_pos hPos] at hu
+    obtain ⟨_, _, _, _, _, _, hCosUp, hCosLo4⟩ := hgrc_small_trig_bounds u hPos hLe'
+    rw [abs_of_pos hPos, abs_le]
+    constructor <;> linarith
+
+private theorem secular_layer_bound
+    (sM cM sA cA Δ s c x x0 rs rc rx κ B : ℝ)
+    (hsM : |sM| ≤ 1) (hcM : |cM| ≤ 1) (hsA : |sA| ≤ 1) (hcA : |cA| ≤ 1)
+    (hs : |s| ≤ 1) (hc : |c| ≤ 1) (hΔh : |Δ / 2| ≤ 1 / 4) (hΔ : |Δ| ≤ B * |κ| ^ 2)
+    (hκ1 : |κ| ≤ 1) (hX0 : |x0| ≤ |κ| ^ 2 / 4)
+    (hRs : |rs| ≤ (B ^ 3 / 48) * |κ| ^ 6) (hRc : |rc| ≤ (B ^ 2 / 8) * |κ| ^ 4)
+    (hRx : |rx| ≤ |κ| ^ 6 / 5760)
+    (hEqS : rs = s - Δ / 2) (hEqC : rc = 1 - c) (hEqX : rx = x - x0) (hB1 : 1 ≤ B) :
+    |((-4 * s * (sM * c + cM * s) * (sA * c + cA * s)) -
+        (-4 * (Δ / 2) * (sM + cM * (Δ / 2)) * (sA + cA * (Δ / 2)))) +
+      (x * ((cM * sA) * c + (2 * cM * cA + sM * sA) * s) -
+        x0 * (cM * sA + (2 * cM * cA + sM * sA) * (Δ / 2)))| ≤
+      (3 * B ^ 3 + 3 * B ^ 2 + 1) * |κ| ^ 6 := by
+  have hProd1 : ∀ u v : ℝ, |u| ≤ 1 → |v| ≤ 1 → |u * v| ≤ 1 := fun u v hu hv => by
+    rw [abs_mul]
+    have h1 : |u| * |v| ≤ 1 * |v| := mul_le_mul_of_nonneg_right hu (abs_nonneg v)
+    linarith
+  have hA1 : |sM * c + cM * s| ≤ 2 := by
+    have t := abs_add_le (sM * c) (cM * s)
+    linarith [hProd1 sM c hsM hc, hProd1 cM s hcM hs]
+  have hB1' : |sA * c + cA * s| ≤ 2 := by
+    have t := abs_add_le (sA * c) (cA * s)
+    linarith [hProd1 sA c hsA hc, hProd1 cA s hcA hs]
+  have hA0 : |sM + cM * (Δ / 2)| ≤ 2 := by
+    have t := abs_add_le sM (cM * (Δ / 2))
+    have h2 : |cM * (Δ / 2)| ≤ 1 := hProd1 cM (Δ / 2) hcM (by linarith)
+    linarith
+  have hCS : |cM * sA| ≤ 1 := hProd1 cM sA hcM hsA
+  have hCoeffG : |2 * cM * cA + sM * sA| ≤ 3 := by
+    have hEq : 2 * cM * cA + sM * sA = 2 * (cM * cA) + sM * sA := by ring
+    rw [hEq]
+    have t := abs_add_le (2 * (cM * cA)) (sM * sA)
+    rw [abs_mul 2 (cM * cA), abs_of_pos (by norm_num : (0 : ℝ) < 2)] at t
+    linarith [hProd1 cM cA hcM hcA, hProd1 sM sA hsM hsA]
+  have hG1 : |(cM * sA) * c + (2 * cM * cA + sM * sA) * s| ≤ 4 := by
+    have t := abs_add_le ((cM * sA) * c) ((2 * cM * cA + sM * sA) * s)
+    rw [abs_mul (cM * sA) c, abs_mul (2 * cM * cA + sM * sA) s] at t
+    have h1 : |cM * sA| * |c| ≤ 1 * |c| := mul_le_mul_of_nonneg_right hCS (abs_nonneg c)
+    have h2 : |2 * cM * cA + sM * sA| * |s| ≤ 3 * |s| :=
+      mul_le_mul_of_nonneg_right hCoeffG (abs_nonneg s)
+    linarith
+  have hDiffA : |(sM * c + cM * s) - (sM + cM * (Δ / 2))| ≤ |rs| + |rc| := by
+    have hEq : (sM * c + cM * s) - (sM + cM * (Δ / 2)) = cM * rs - sM * rc := by
+      rw [hEqS, hEqC]; ring
+    rw [hEq]
+    have t := abs_sub (cM * rs) (sM * rc)
+    rw [abs_mul cM rs, abs_mul sM rc] at t
+    have h1 : |cM| * |rs| ≤ 1 * |rs| := mul_le_mul_of_nonneg_right hcM (abs_nonneg rs)
+    have h2 : |sM| * |rc| ≤ 1 * |rc| := mul_le_mul_of_nonneg_right hsM (abs_nonneg rc)
+    linarith
+  have hDiffB : |(sA * c + cA * s) - (sA + cA * (Δ / 2))| ≤ |rs| + |rc| := by
+    have hEq : (sA * c + cA * s) - (sA + cA * (Δ / 2)) = cA * rs - sA * rc := by
+      rw [hEqS, hEqC]; ring
+    rw [hEq]
+    have t := abs_sub (cA * rs) (sA * rc)
+    rw [abs_mul cA rs, abs_mul sA rc] at t
+    have h1 : |cA| * |rs| ≤ 1 * |rs| := mul_le_mul_of_nonneg_right hcA (abs_nonneg rs)
+    have h2 : |sA| * |rc| ≤ 1 * |rc| := mul_le_mul_of_nonneg_right hsA (abs_nonneg rc)
+    linarith
+  have hDiffG : |((cM * sA) * c + (2 * cM * cA + sM * sA) * s) -
+      (cM * sA + (2 * cM * cA + sM * sA) * (Δ / 2))| ≤ 3 * |rs| + |rc| := by
+    have hEq : ((cM * sA) * c + (2 * cM * cA + sM * sA) * s) -
+        (cM * sA + (2 * cM * cA + sM * sA) * (Δ / 2)) =
+        (2 * cM * cA + sM * sA) * rs - (cM * sA) * rc := by
+      rw [hEqS, hEqC]; ring
+    rw [hEq]
+    have t := abs_sub ((2 * cM * cA + sM * sA) * rs) ((cM * sA) * rc)
+    rw [abs_mul (2 * cM * cA + sM * sA) rs, abs_mul (cM * sA) rc] at t
+    have h1 : |2 * cM * cA + sM * sA| * |rs| ≤ 3 * |rs| :=
+      mul_le_mul_of_nonneg_right hCoeffG (abs_nonneg rs)
+    have h2 : |cM * sA| * |rc| ≤ 1 * |rc| :=
+      mul_le_mul_of_nonneg_right hCS (abs_nonneg rc)
+    linarith
+  have hL1 : |(-4 * s * (sM * c + cM * s) * (sA * c + cA * s)) -
+      (-4 * (Δ / 2) * (sM + cM * (Δ / 2)) * (sA + cA * (Δ / 2)))| ≤
+      16 * |rs| + 8 * |Δ| * (|rs| + |rc|) := by
+    have hEq : (-4 * s * (sM * c + cM * s) * (sA * c + cA * s)) -
+        (-4 * (Δ / 2) * (sM + cM * (Δ / 2)) * (sA + cA * (Δ / 2))) =
+        -4 * (rs * (sM * c + cM * s) * (sA * c + cA * s) +
+          (Δ / 2) * ((sM * c + cM * s) - (sM + cM * (Δ / 2))) * (sA * c + cA * s) +
+          (Δ / 2) * (sM + cM * (Δ / 2)) * ((sA * c + cA * s) - (sA + cA * (Δ / 2)))) := by
+      rw [hEqS]; ring
+    rw [hEq, abs_mul, abs_neg, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
+    have t1 := abs_add_le
+      (rs * (sM * c + cM * s) * (sA * c + cA * s) +
+        (Δ / 2) * ((sM * c + cM * s) - (sM + cM * (Δ / 2))) * (sA * c + cA * s))
+      ((Δ / 2) * (sM + cM * (Δ / 2)) * ((sA * c + cA * s) - (sA + cA * (Δ / 2))))
+    have t2 := abs_add_le
+      (rs * (sM * c + cM * s) * (sA * c + cA * s))
+      ((Δ / 2) * ((sM * c + cM * s) - (sM + cM * (Δ / 2))) * (sA * c + cA * s))
+    have m1 : |rs * (sM * c + cM * s) * (sA * c + cA * s)| ≤ 4 * |rs| := by
+      rw [abs_mul, abs_mul]
+      have hAB : |sM * c + cM * s| * |sA * c + cA * s| ≤ 4 := by
+        have := mul_le_mul hA1 hB1' (abs_nonneg _) (by norm_num : (0 : ℝ) ≤ 2)
+        linarith
+      have := mul_le_mul_of_nonneg_left hAB (abs_nonneg rs)
+      linarith
+    have m2 : |(Δ / 2) * ((sM * c + cM * s) - (sM + cM * (Δ / 2))) * (sA * c + cA * s)| ≤
+        |Δ| * (|rs| + |rc|) := by
+      rw [abs_mul, abs_mul, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+      have hM : |(sM * c + cM * s) - (sM + cM * (Δ / 2))| * |sA * c + cA * s| ≤
+          2 * (|rs| + |rc|) := by
+        have := mul_le_mul hDiffA hB1' (abs_nonneg _) (by positivity)
+        linarith
+      have := mul_le_mul_of_nonneg_left hM (div_nonneg (abs_nonneg Δ) (by norm_num : (0 : ℝ) ≤ 2))
+      linarith
+    have m3 : |(Δ / 2) * (sM + cM * (Δ / 2)) * ((sA * c + cA * s) - (sA + cA * (Δ / 2)))| ≤
+        |Δ| * (|rs| + |rc|) := by
+      rw [abs_mul, abs_mul, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+      have hM : |sM + cM * (Δ / 2)| * |(sA * c + cA * s) - (sA + cA * (Δ / 2))| ≤
+          2 * (|rs| + |rc|) := by
+        have := mul_le_mul hA0 hDiffB (abs_nonneg _) (by norm_num)
+        linarith
+      have := mul_le_mul_of_nonneg_left hM (div_nonneg (abs_nonneg Δ) (by norm_num : (0 : ℝ) ≤ 2))
+      linarith
+    linarith
+  have hL2 : |x * ((cM * sA) * c + (2 * cM * cA + sM * sA) * s) -
+      x0 * (cM * sA + (2 * cM * cA + sM * sA) * (Δ / 2))| ≤
+      4 * |rx| + (|κ| ^ 2 / 4) * (3 * |rs| + |rc|) := by
+    have hEq : x * ((cM * sA) * c + (2 * cM * cA + sM * sA) * s) -
+        x0 * (cM * sA + (2 * cM * cA + sM * sA) * (Δ / 2)) =
+        rx * ((cM * sA) * c + (2 * cM * cA + sM * sA) * s) +
+        x0 * (((cM * sA) * c + (2 * cM * cA + sM * sA) * s) -
+          (cM * sA + (2 * cM * cA + sM * sA) * (Δ / 2))) := by
+      rw [hEqX]; ring
+    rw [hEq]
+    have t := abs_add_le
+      (rx * ((cM * sA) * c + (2 * cM * cA + sM * sA) * s))
+      (x0 * (((cM * sA) * c + (2 * cM * cA + sM * sA) * s) -
+        (cM * sA + (2 * cM * cA + sM * sA) * (Δ / 2))))
+    rw [abs_mul, abs_mul] at t
+    have m1 : |rx| * |(cM * sA) * c + (2 * cM * cA + sM * sA) * s| ≤ 4 * |rx| := by
+      have := mul_le_mul_of_nonneg_left hG1 (abs_nonneg rx); linarith
+    have m2 : |x0| * |((cM * sA) * c + (2 * cM * cA + sM * sA) * s) -
+        (cM * sA + (2 * cM * cA + sM * sA) * (Δ / 2))| ≤
+        (|κ| ^ 2 / 4) * (3 * |rs| + |rc|) :=
+      mul_le_mul hX0 hDiffG (abs_nonneg _) (by positivity)
+    linarith
+  have hTri := abs_add_le
+    ((-4 * s * (sM * c + cM * s) * (sA * c + cA * s)) -
+      (-4 * (Δ / 2) * (sM + cM * (Δ / 2)) * (sA + cA * (Δ / 2))))
+    (x * ((cM * sA) * c + (2 * cM * cA + sM * sA) * s) -
+      x0 * (cM * sA + (2 * cM * cA + sM * sA) * (Δ / 2)))
+  have hD2 : |Δ| / 2 ≤ 1 / 4 := by
+    rwa [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)] at hΔh
+  have hΔ1 : |Δ| ≤ 1 := by linarith
+  have hκ2le : |κ| ^ 2 ≤ 1 := pow_le_one₀ (abs_nonneg κ) hκ1
+  have hΔrs : |Δ| * |rs| ≤ (B ^ 3 / 48) * |κ| ^ 6 := by
+    have h1 : |Δ| * |rs| ≤ 1 * |rs| := mul_le_mul_of_nonneg_right hΔ1 (abs_nonneg rs)
+    linarith
+  have hΔrc : |Δ| * |rc| ≤ (B ^ 3 / 8) * |κ| ^ 6 := by
+    have h1 := mul_le_mul hΔ hRc (abs_nonneg rc) (by positivity)
+    have hEq : B * |κ| ^ 2 * (B ^ 2 / 8 * |κ| ^ 4) = (B ^ 3 / 8) * |κ| ^ 6 := by ring
+    linarith
+  have hK2rs : |κ| ^ 2 * |rs| ≤ (B ^ 3 / 48) * |κ| ^ 6 := by
+    have h1 : |κ| ^ 2 * |rs| ≤ 1 * |rs| := mul_le_mul_of_nonneg_right hκ2le (abs_nonneg rs)
+    linarith
+  have hK2rc : |κ| ^ 2 * |rc| ≤ (B ^ 2 / 8) * |κ| ^ 6 := by
+    have h1 := mul_le_mul_of_nonneg_left hRc (sq_nonneg |κ|)
+    have hEq : |κ| ^ 2 * (B ^ 2 / 8 * |κ| ^ 4) = (B ^ 2 / 8) * |κ| ^ 6 := by ring
+    linarith
+  have hK6nn : 0 ≤ |κ| ^ 6 := by positivity
+  have hB3nn : 0 ≤ B ^ 3 := by positivity
+  have hB2nn : 0 ≤ B ^ 2 := by positivity
+  have hB3k : 0 ≤ B ^ 3 * |κ| ^ 6 := mul_nonneg hB3nn hK6nn
+  have hB2k : 0 ≤ B ^ 2 * |κ| ^ 6 := mul_nonneg hB2nn hK6nn
+  linarith
+
+private theorem secularF_taylor_o6 (M phi9 c2 c4 : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧ ∃ C : ℝ, 0 ≤ C ∧
+      ∀ κ : ℝ, |κ| ≤ δ →
+        |secularF M phi9 (M + c2 * κ ^ 2 + c4 * κ ^ 4) κ -
+          (secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4)| ≤
+          C * |κ| ^ 6 := by
+  set B : ℝ := |c2| + |c4| + 1
+  have hBge1 : 1 ≤ B := by dsimp only [B]; linarith [abs_nonneg c2, abs_nonneg c4]
+  have hBpos : 0 < B := by linarith
+  set δ : ℝ := 1 / (4 * B)
+  have hδpos : 0 < δ := by positivity
+  have hδle : δ ≤ 1 / 4 := by
+    dsimp only [δ]
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith
+  have hPolyBound : ∃ P : ℝ, 0 ≤ P ∧ ∀ κ : ℝ, |κ| ≤ 1 →
+      |-4 * ((c2 * κ ^ 2 + c4 * κ ^ 4) / 2) *
+          (Real.sin M + Real.cos M * ((c2 * κ ^ 2 + c4 * κ ^ 4) / 2)) *
+          (Real.sin ((M - phi9) / 2) + Real.cos ((M - phi9) / 2) * ((c2 * κ ^ 2 + c4 * κ ^ 4) / 2)) +
+        (κ ^ 2 / 4 - κ ^ 4 / 96) *
+          (Real.cos M * Real.sin ((M - phi9) / 2) +
+           (2 * Real.cos M * Real.cos ((M - phi9) / 2) +
+            Real.sin M * Real.sin ((M - phi9) / 2)) * ((c2 * κ ^ 2 + c4 * κ ^ 4) / 2)) -
+        (secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4)| ≤
+        P * |κ| ^ 6 := by
+    set sM := Real.sin M
+    set cM := Real.cos M
+    set sA := Real.sin ((M - phi9) / 2)
+    set cA := Real.cos ((M - phi9) / 2)
+    have hFactor : ∀ κ : ℝ,
+        -4 * ((c2 * κ ^ 2 + c4 * κ ^ 4) / 2) *
+            (sM + cM * ((c2 * κ ^ 2 + c4 * κ ^ 4) / 2)) *
+            (sA + cA * ((c2 * κ ^ 2 + c4 * κ ^ 4) / 2)) +
+          (κ ^ 2 / 4 - κ ^ 4 / 96) *
+            (cM * sA + (2 * cM * cA + sM * sA) * ((c2 * κ ^ 2 + c4 * κ ^ 4) / 2)) -
+          (secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4) =
+          κ ^ 6 *
+            ((-2 * c2 * c4 * (cM * sA + sM * cA) - (1 / 2) * c2 ^ 3 * cM * cA +
+              (1 / 4) * c4 * (cM * cA + (1 / 2) * sM * sA) -
+              (1 / 96) * c2 * (cM * cA + (1 / 2) * sM * sA)) +
+             κ ^ 2 * (-c4 ^ 2 * (cM * sA + sM * cA) - (3 / 2) * c2 ^ 2 * c4 * cM * cA -
+              (1 / 96) * c4 * (cM * cA + (1 / 2) * sM * sA)) +
+             κ ^ 4 * (-(3 / 2) * c2 * c4 ^ 2 * cM * cA) +
+             κ ^ 6 * (-(1 / 2) * c4 ^ 3 * cM * cA)) := by
+      intro κ
+      unfold secularCoeff2 secularCoeff4
+      dsimp only [sM, cM, sA, cA]
+      ring
+    set p0 := -2 * c2 * c4 * (cM * sA + sM * cA) - (1 / 2) * c2 ^ 3 * cM * cA +
+      (1 / 4) * c4 * (cM * cA + (1 / 2) * sM * sA) -
+      (1 / 96) * c2 * (cM * cA + (1 / 2) * sM * sA)
+    set p2 := -c4 ^ 2 * (cM * sA + sM * cA) - (3 / 2) * c2 ^ 2 * c4 * cM * cA -
+      (1 / 96) * c4 * (cM * cA + (1 / 2) * sM * sA)
+    set p4 := -(3 / 2) * c2 * c4 ^ 2 * cM * cA
+    set p6 := -(1 / 2) * c4 ^ 3 * cM * cA
+    refine ⟨|p0| + |p2| + |p4| + |p6|, by positivity, fun κ hκ1 => ?_⟩
+    rw [hFactor κ, abs_mul]
+    have hK6 : |κ ^ 6| = |κ| ^ 6 := abs_pow κ 6
+    rw [hK6]
+    have hPowLe : ∀ n : ℕ, |κ| ^ n ≤ 1 := fun n => pow_le_one₀ (abs_nonneg κ) hκ1
+    have hPolyLe : |p0 + κ ^ 2 * p2 + κ ^ 4 * p4 + κ ^ 6 * p6| ≤ |p0| + |p2| + |p4| + |p6| := by
+      have t1 := abs_add_le (p0 + κ ^ 2 * p2 + κ ^ 4 * p4) (κ ^ 6 * p6)
+      have t2 := abs_add_le (p0 + κ ^ 2 * p2) (κ ^ 4 * p4)
+      have t3 := abs_add_le p0 (κ ^ 2 * p2)
+      have m2 : |κ ^ 2 * p2| ≤ |p2| := by
+        rw [abs_mul, abs_pow]
+        nlinarith [hPowLe 2, abs_nonneg p2]
+      have m4 : |κ ^ 4 * p4| ≤ |p4| := by
+        rw [abs_mul, abs_pow]
+        nlinarith [hPowLe 4, abs_nonneg p4]
+      have m6 : |κ ^ 6 * p6| ≤ |p6| := by
+        rw [abs_mul, abs_pow]
+        nlinarith [hPowLe 6, abs_nonneg p6]
+      linarith
+    rw [mul_comm]
+    exact mul_le_mul_of_nonneg_right hPolyLe (by positivity)
+  obtain ⟨P, hPnn, hPbound⟩ := hPolyBound
+  set C : ℝ := P + (3 * B ^ 3 + 3 * B ^ 2 + 1)
+  refine ⟨δ, hδpos, C, by positivity, fun κ hκδ => ?_⟩
+  have hκ14 : |κ| ≤ 1 / 4 := le_trans hκδ hδle
+  have hκ1 : |κ| ≤ 1 := by linarith
+  have hκ2le : |κ| ^ 2 ≤ 1 := pow_le_one₀ (abs_nonneg κ) hκ1
+  set Δ : ℝ := c2 * κ ^ 2 + c4 * κ ^ 4
+  have hΔle : |Δ| ≤ B * |κ| ^ 2 := by
+    dsimp only [Δ, B]
+    have h1 : |c2 * κ ^ 2 + c4 * κ ^ 4| ≤ |c2 * κ ^ 2| + |c4 * κ ^ 4| := abs_add_le _ _
+    rw [abs_mul, abs_mul, abs_pow, abs_pow] at h1
+    have hK4 : |κ| ^ 4 ≤ |κ| ^ 2 := by
+      rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add]
+      nlinarith [hκ2le, sq_nonneg |κ|]
+    nlinarith [abs_nonneg c4, sq_nonneg |κ|]
+  have hΔhalfLe : |Δ / 2| ≤ 1 / 4 := by
+    rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+    have hBκ : B * |κ| ≤ 1 / 4 := by
+      have := mul_le_mul_of_nonneg_left hκδ (le_of_lt hBpos)
+      have hEq : B * δ = 1 / 4 := by dsimp only [δ]; field_simp [ne_of_gt hBpos]
+      linarith
+    have hBκ2 : B * |κ| ^ 2 ≤ 1 / 4 := by
+      nlinarith [show |κ| ^ 2 = |κ| * |κ| by ring, abs_nonneg κ]
+    linarith
+  have hSqrt2Ge1 : (1 : ℝ) ≤ Real.sqrt 2 := by
+    rw [Real.le_sqrt (by norm_num) (by norm_num)]; norm_num
+  have hUle : |κ / Real.sqrt 2| ≤ 1 / 4 := by
+    rw [abs_div, abs_of_pos (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2))]
+    have hDiv : |κ| / Real.sqrt 2 ≤ |κ| := div_le_self (abs_nonneg κ) hSqrt2Ge1
+    linarith
+  have hRs : |Real.sin (Δ / 2) - Δ / 2| ≤ (B ^ 3 / 48) * |κ| ^ 6 := by
+    have h0 := abs_sin_sub_id_le (Δ / 2) hΔhalfLe
+    have h1 : |Δ / 2| ^ 3 ≤ (B * |κ| ^ 2 / 2) ^ 3 := by
+      refine pow_le_pow_left₀ (abs_nonneg _) ?_ 3
+      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+      linarith
+    have h2 : (B * |κ| ^ 2 / 2) ^ 3 / 6 = (B ^ 3 / 48) * |κ| ^ 6 := by ring
+    linarith
+  have hRc : |1 - Real.cos (Δ / 2)| ≤ (B ^ 2 / 8) * |κ| ^ 4 := by
+    have h0 := abs_one_sub_cos_le (Δ / 2) hΔhalfLe
+    have h1 : |Δ / 2| ^ 2 ≤ (B * |κ| ^ 2 / 2) ^ 2 := by
+      refine pow_le_pow_left₀ (abs_nonneg _) ?_ 2
+      rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+      linarith
+    have h2 : (B * |κ| ^ 2 / 2) ^ 2 / 2 = (B ^ 2 / 8) * |κ| ^ 4 := by ring
+    linarith
+  have hRx : |(1 - Real.cos (κ / Real.sqrt 2)) - (κ ^ 2 / 4 - κ ^ 4 / 96)| ≤ |κ| ^ 6 / 5760 := by
+    have h0 := abs_one_sub_cos_poly_le (κ / Real.sqrt 2) hUle
+    have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hSq4 : Real.sqrt 2 ^ 4 = 4 := by
+      have : Real.sqrt 2 ^ 4 = (Real.sqrt 2 ^ 2) ^ 2 := by ring
+      rw [this, hSq2]; norm_num
+    have hSq6 : Real.sqrt 2 ^ 6 = 8 := by
+      have : Real.sqrt 2 ^ 6 = (Real.sqrt 2 ^ 2) ^ 3 := by ring
+      rw [this, hSq2]; norm_num
+    have hP2 : (κ / Real.sqrt 2) ^ 2 / 2 = κ ^ 2 / 4 := by rw [div_pow, hSq2]; ring
+    have hP4 : (κ / Real.sqrt 2) ^ 4 / 24 = κ ^ 4 / 96 := by rw [div_pow, hSq4]; ring
+    have hP6 : |κ / Real.sqrt 2| ^ 6 / 720 = |κ| ^ 6 / 5760 := by
+      rw [abs_div, abs_of_pos (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 2)), div_pow, hSq6]
+      ring
+    rw [hP2, hP4, hP6] at h0
+    exact h0
+  have hX0le : |κ ^ 2 / 4 - κ ^ 4 / 96| ≤ |κ| ^ 2 / 4 := by
+    have hPos : 0 ≤ κ ^ 2 / 4 - κ ^ 4 / 96 := by
+      have : κ ^ 4 ≤ κ ^ 2 := by
+        rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add]
+        have hsq : κ ^ 2 ≤ 1 := by
+          have := sq_abs κ
+          nlinarith [hκ2le]
+        nlinarith [sq_nonneg κ]
+      linarith [sq_nonneg κ]
+    rw [abs_of_nonneg hPos, ← sq_abs κ]
+    have : 0 ≤ κ ^ 4 := by positivity
+    linarith
+  have hAddAssoc : M + c2 * κ ^ 2 + c4 * κ ^ 4 = M + Δ := by dsimp only [Δ]; ring
+  rw [hAddAssoc, secularF_shifted_exact]
+  have hLayer := secular_layer_bound
+    (Real.sin M) (Real.cos M) (Real.sin ((M - phi9) / 2)) (Real.cos ((M - phi9) / 2))
+    Δ (Real.sin (Δ / 2)) (Real.cos (Δ / 2)) (1 - Real.cos (κ / Real.sqrt 2))
+    (κ ^ 2 / 4 - κ ^ 4 / 96) (Real.sin (Δ / 2) - Δ / 2) (1 - Real.cos (Δ / 2))
+    ((1 - Real.cos (κ / Real.sqrt 2)) - (κ ^ 2 / 4 - κ ^ 4 / 96)) κ B
+    (Real.abs_sin_le_one M) (Real.abs_cos_le_one M)
+    (Real.abs_sin_le_one _) (Real.abs_cos_le_one _)
+    (Real.abs_sin_le_one _) (Real.abs_cos_le_one _)
+    hΔhalfLe hΔle hκ1 hX0le hRs hRc hRx rfl rfl rfl hBge1
+  have hL3 := hPbound κ hκ1
+  have hDecomp :
+      (-4 * Real.sin (Δ / 2) *
+          (Real.sin M * Real.cos (Δ / 2) + Real.cos M * Real.sin (Δ / 2)) *
+          (Real.sin ((M - phi9) / 2) * Real.cos (Δ / 2) +
+            Real.cos ((M - phi9) / 2) * Real.sin (Δ / 2)) +
+        (1 - Real.cos (κ / Real.sqrt 2)) *
+          ((Real.cos M * Real.sin ((M - phi9) / 2)) * Real.cos (Δ / 2) +
+           (2 * Real.cos M * Real.cos ((M - phi9) / 2) +
+            Real.sin M * Real.sin ((M - phi9) / 2)) * Real.sin (Δ / 2))) -
+        (secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4) =
+      (((-4 * Real.sin (Δ / 2) *
+          (Real.sin M * Real.cos (Δ / 2) + Real.cos M * Real.sin (Δ / 2)) *
+          (Real.sin ((M - phi9) / 2) * Real.cos (Δ / 2) +
+            Real.cos ((M - phi9) / 2) * Real.sin (Δ / 2))) -
+        (-4 * (Δ / 2) *
+          (Real.sin M + Real.cos M * (Δ / 2)) *
+          (Real.sin ((M - phi9) / 2) + Real.cos ((M - phi9) / 2) * (Δ / 2)))) +
+       ((1 - Real.cos (κ / Real.sqrt 2)) *
+          ((Real.cos M * Real.sin ((M - phi9) / 2)) * Real.cos (Δ / 2) +
+           (2 * Real.cos M * Real.cos ((M - phi9) / 2) +
+            Real.sin M * Real.sin ((M - phi9) / 2)) * Real.sin (Δ / 2)) -
+        (κ ^ 2 / 4 - κ ^ 4 / 96) *
+          (Real.cos M * Real.sin ((M - phi9) / 2) +
+           (2 * Real.cos M * Real.cos ((M - phi9) / 2) +
+            Real.sin M * Real.sin ((M - phi9) / 2)) * (Δ / 2)))) +
+      (-4 * (Δ / 2) *
+          (Real.sin M + Real.cos M * (Δ / 2)) *
+          (Real.sin ((M - phi9) / 2) + Real.cos ((M - phi9) / 2) * (Δ / 2)) +
+        (κ ^ 2 / 4 - κ ^ 4 / 96) *
+          (Real.cos M * Real.sin ((M - phi9) / 2) +
+           (2 * Real.cos M * Real.cos ((M - phi9) / 2) +
+            Real.sin M * Real.sin ((M - phi9) / 2)) * (Δ / 2)) -
+        (secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4)) := by ring
+  rw [hDecomp]
+  have hTri := abs_add_le
+    (((-4 * Real.sin (Δ / 2) *
+        (Real.sin M * Real.cos (Δ / 2) + Real.cos M * Real.sin (Δ / 2)) *
+        (Real.sin ((M - phi9) / 2) * Real.cos (Δ / 2) +
+          Real.cos ((M - phi9) / 2) * Real.sin (Δ / 2))) -
+      (-4 * (Δ / 2) *
+        (Real.sin M + Real.cos M * (Δ / 2)) *
+        (Real.sin ((M - phi9) / 2) + Real.cos ((M - phi9) / 2) * (Δ / 2)))) +
+     ((1 - Real.cos (κ / Real.sqrt 2)) *
+        ((Real.cos M * Real.sin ((M - phi9) / 2)) * Real.cos (Δ / 2) +
+         (2 * Real.cos M * Real.cos ((M - phi9) / 2) +
+          Real.sin M * Real.sin ((M - phi9) / 2)) * Real.sin (Δ / 2)) -
+      (κ ^ 2 / 4 - κ ^ 4 / 96) *
+        (Real.cos M * Real.sin ((M - phi9) / 2) +
+         (2 * Real.cos M * Real.cos ((M - phi9) / 2) +
+          Real.sin M * Real.sin ((M - phi9) / 2)) * (Δ / 2))))
+    (-4 * (Δ / 2) *
+        (Real.sin M + Real.cos M * (Δ / 2)) *
+        (Real.sin ((M - phi9) / 2) + Real.cos ((M - phi9) / 2) * (Δ / 2)) +
+      (κ ^ 2 / 4 - κ ^ 4 / 96) *
+        (Real.cos M * Real.sin ((M - phi9) / 2) +
+         (2 * Real.cos M * Real.cos ((M - phi9) / 2) +
+          Real.sin M * Real.sin ((M - phi9) / 2)) * (Δ / 2)) -
+      (secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4))
+  dsimp only [C]
+  linarith
+
+private theorem localInertiaRatio_eq_inv_8M_c2 (M : ℝ)
+    (hM : M ≠ 0) (hSin : Real.sin M ≠ 0) (hCos : Real.cos M ≠ 0) :
+    1 / (8 * M * localC2 M) = localInertiaRatio M := by
+  unfold localC2 localInertiaRatio
+  rw [Real.tan_eq_sin_div_cos]
+  field_simp [hM, hSin, hCos]
+
+private theorem secular_uniquely_determines_c2_c4 (M phi9 c2 c4 : ℝ)
+    (hSin : Real.sin M ≠ 0) (hCos : Real.cos M ≠ 0)
+    (hAlpha : Real.sin ((M - phi9) / 2) ≠ 0) :
+    (∃ δ : ℝ, 0 < δ ∧ ∃ C : ℝ, 0 ≤ C ∧
+      ∀ κ : ℝ, |κ| ≤ δ →
+        |secularF M phi9 (M + c2 * κ ^ 2 + c4 * κ ^ 4) κ| ≤ C * |κ| ^ 6) ↔
+    (c2 = localC2 M ∧ c4 = localC4 M phi9) := by
+  have hC2iff : secularCoeff2 M phi9 c2 = 0 ↔ c2 = localC2 M := by
+    unfold secularCoeff2 localC2
+    constructor
+    · intro h
+      have h0 : -2 * c2 * Real.sin M + (1 / 4) * Real.cos M = 0 :=
+        (mul_eq_zero.mp h).resolve_right hAlpha
+      field_simp [hSin]
+      linarith
+    · intro h
+      rw [h]
+      field_simp [hSin]
+      ring
+  have hC4iff : secularCoeff4 M phi9 (localC2 M) c4 = 0 ↔ c4 = localC4 M phi9 := by
+    unfold secularCoeff4 localC2 localC4
+    rw [Real.tan_eq_sin_div_cos]
+    constructor
+    · intro h
+      have hMul : (-2 * c4 * Real.sin M - (1 / 8 * (Real.cos M / Real.sin M)) ^ 2 * Real.cos M +
+          1 / 8 * (1 / 8 * (Real.cos M / Real.sin M)) * Real.sin M - 1 / 96 * Real.cos M) *
+          Real.sin ((M - phi9) / 2) +
+        (-(1 / 8 * (Real.cos M / Real.sin M)) ^ 2 * Real.sin M +
+          1 / 4 * (1 / 8 * (Real.cos M / Real.sin M)) * Real.cos M) *
+          Real.cos ((M - phi9) / 2) = 0 := h
+      have hClear :
+          (Real.sin M ^ 2 * Real.cos M * Real.sin ((M - phi9) / 2)) *
+            (c4 - (-(1 / 192) * (Real.cos M / Real.sin M) +
+              (1 / 128) * (Real.cos M / Real.sin M) ^ 2 *
+                (Real.cos ((M - phi9) / 2) / Real.sin ((M - phi9) / 2) +
+                 Real.sin M / Real.cos M - Real.cos M / Real.sin M))) = 0 := by
+        have hEq :
+            (Real.sin M ^ 2 * Real.cos M * Real.sin ((M - phi9) / 2)) *
+              (c4 - (-(1 / 192) * (Real.cos M / Real.sin M) +
+                (1 / 128) * (Real.cos M / Real.sin M) ^ 2 *
+                  (Real.cos ((M - phi9) / 2) / Real.sin ((M - phi9) / 2) +
+                   Real.sin M / Real.cos M - Real.cos M / Real.sin M))) =
+            -(1 / 2) * Real.sin M * Real.cos M *
+              ((-2 * c4 * Real.sin M - (1 / 8 * (Real.cos M / Real.sin M)) ^ 2 * Real.cos M +
+                  1 / 8 * (1 / 8 * (Real.cos M / Real.sin M)) * Real.sin M - 1 / 96 * Real.cos M) *
+                  Real.sin ((M - phi9) / 2) +
+                (-(1 / 8 * (Real.cos M / Real.sin M)) ^ 2 * Real.sin M +
+                  1 / 4 * (1 / 8 * (Real.cos M / Real.sin M)) * Real.cos M) *
+                  Real.cos ((M - phi9) / 2)) := by
+          field_simp [hSin, hCos, hAlpha]
+          ring
+        rw [hEq, hMul, mul_zero]
+      have hFacNe : Real.sin M ^ 2 * Real.cos M * Real.sin ((M - phi9) / 2) ≠ 0 :=
+        mul_ne_zero (mul_ne_zero (pow_ne_zero 2 hSin) hCos) hAlpha
+      have hSub := (mul_eq_zero.mp hClear).resolve_left hFacNe
+      linarith
+    · intro h
+      rw [h]
+      field_simp [hSin, hCos, hAlpha]
+      ring
+  obtain ⟨δ1, hδ1pos, C1, hC1nn, hT⟩ := secularF_taylor_o6 M phi9 c2 c4
+  constructor
+  · rintro ⟨δ2, hδ2pos, C2, hC2nn, hV⟩
+    set δ := min δ1 δ2
+    have hδpos : 0 < δ := lt_min hδ1pos hδ2pos
+    have hComb : ∀ κ : ℝ, |κ| ≤ δ →
+        |secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4| ≤
+          (C1 + C2) * |κ| ^ 6 := by
+      intro κ hκ
+      have h1 := hT κ (le_trans hκ (min_le_left _ _))
+      have h2 := hV κ (le_trans hκ (min_le_right _ _))
+      have hEq : secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4 =
+          secularF M phi9 (M + c2 * κ ^ 2 + c4 * κ ^ 4) κ -
+          (secularF M phi9 (M + c2 * κ ^ 2 + c4 * κ ^ 4) κ -
+            (secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4)) := by ring
+      rw [hEq]
+      have hSub := abs_sub (secularF M phi9 (M + c2 * κ ^ 2 + c4 * κ ^ 4) κ)
+        (secularF M phi9 (M + c2 * κ ^ 2 + c4 * κ ^ 4) κ -
+          (secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4))
+      linarith
+    have hA2Zero : secularCoeff2 M phi9 c2 = 0 := by
+      by_contra hNe
+      set a2 := |secularCoeff2 M phi9 c2|
+      have ha2pos : 0 < a2 := abs_pos.mpr hNe
+      set b4 := |secularCoeff4 M phi9 c2 c4|
+      set M_bd := b4 + C1 + C2 + 1
+      have hMpos : 0 < M_bd := by dsimp only [M_bd]; positivity
+      set κ := min (min δ 1) (Real.sqrt (a2 / (2 * M_bd)))
+      have hκpos : 0 < κ := lt_min (lt_min hδpos (by norm_num)) (Real.sqrt_pos.mpr (by positivity))
+      have hκleδ : |κ| ≤ δ := by
+        rw [abs_of_pos hκpos]; exact le_trans (min_le_left _ _) (min_le_left _ _)
+      have hκle1 : κ ≤ 1 := le_trans (min_le_left _ _) (min_le_right _ _)
+      have hκleS : κ ≤ Real.sqrt (a2 / (2 * M_bd)) := min_le_right _ _
+      have hκ2le : κ ^ 2 ≤ a2 / (2 * M_bd) := by
+        have h1 : κ ^ 2 ≤ Real.sqrt (a2 / (2 * M_bd)) ^ 2 :=
+          pow_le_pow_left₀ (le_of_lt hκpos) hκleS 2
+        rwa [Real.sq_sqrt (by positivity)] at h1
+      have hB := hComb κ hκleδ
+      rw [abs_of_pos hκpos] at hB
+      have hLo : a2 * κ ^ 2 - b4 * κ ^ 4 ≤
+          |secularCoeff2 M phi9 c2 * κ ^ 2 + secularCoeff4 M phi9 c2 c4 * κ ^ 4| := by
+        have h1 := abs_sub_abs_le_abs_sub
+          (secularCoeff2 M phi9 c2 * κ ^ 2) (-(secularCoeff4 M phi9 c2 c4 * κ ^ 4))
+        rw [sub_neg_eq_add, abs_neg, abs_mul, abs_mul,
+          abs_of_pos (pow_pos hκpos 2), abs_of_pos (pow_pos hκpos 4)] at h1
+        exact h1
+      have hK6leK4 : κ ^ 6 ≤ κ ^ 4 := by
+        rw [show (6 : ℕ) = 4 + 2 by rfl, pow_add]
+        have : κ ^ 2 ≤ 1 := pow_le_one₀ (le_of_lt hκpos) hκle1
+        nlinarith [pow_pos hκpos 4]
+      have hUp : (b4 + C1 + C2) * κ ^ 4 < a2 * κ ^ 2 := by
+        have h1 : M_bd * κ ^ 2 ≤ a2 / 2 := by
+          have := mul_le_mul_of_nonneg_left hκ2le (le_of_lt hMpos)
+          have hEq : M_bd * (a2 / (2 * M_bd)) = a2 / 2 := by field_simp [ne_of_gt hMpos]
+          linarith
+        have h2 : (b4 + C1 + C2) * κ ^ 2 < M_bd * κ ^ 2 := by
+          dsimp only [M_bd]; nlinarith [pow_pos hκpos 2]
+        have h3 : (b4 + C1 + C2) * κ ^ 4 = ((b4 + C1 + C2) * κ ^ 2) * κ ^ 2 := by ring
+        nlinarith [pow_pos hκpos 2]
+      nlinarith
+    have hC2eq : c2 = localC2 M := hC2iff.mp hA2Zero
+    have hA4Zero : secularCoeff4 M phi9 c2 c4 = 0 := by
+      by_contra hNe
+      set a4 := |secularCoeff4 M phi9 c2 c4|
+      have ha4pos : 0 < a4 := abs_pos.mpr hNe
+      set M_bd := C1 + C2 + 1
+      have hMpos : 0 < M_bd := by dsimp only [M_bd]; positivity
+      set κ := min δ (Real.sqrt (a4 / (2 * M_bd)))
+      have hκpos : 0 < κ := lt_min hδpos (Real.sqrt_pos.mpr (by positivity))
+      have hκleδ : |κ| ≤ δ := by rw [abs_of_pos hκpos]; exact min_le_left _ _
+      have hκ2le : κ ^ 2 ≤ a4 / (2 * M_bd) := by
+        have h1 : κ ^ 2 ≤ Real.sqrt (a4 / (2 * M_bd)) ^ 2 :=
+          pow_le_pow_left₀ (le_of_lt hκpos) (min_le_right _ _) 2
+        rwa [Real.sq_sqrt (by positivity)] at h1
+      have hB := hComb κ hκleδ
+      rw [hA2Zero, zero_mul, zero_add, abs_mul, abs_of_pos (pow_pos hκpos 4),
+        abs_of_pos hκpos] at hB
+      have hUp : (C1 + C2) * κ ^ 6 < a4 * κ ^ 4 := by
+        have h1 : M_bd * κ ^ 2 ≤ a4 / 2 := by
+          have := mul_le_mul_of_nonneg_left hκ2le (le_of_lt hMpos)
+          have hEq : M_bd * (a4 / (2 * M_bd)) = a4 / 2 := by field_simp [ne_of_gt hMpos]
+          linarith
+        have h2 : (C1 + C2) * κ ^ 2 < M_bd * κ ^ 2 := by
+          dsimp only [M_bd]; nlinarith [pow_pos hκpos 2]
+        have h3 : (C1 + C2) * κ ^ 6 = ((C1 + C2) * κ ^ 2) * κ ^ 4 := by ring
+        nlinarith [pow_pos hκpos 4]
+      linarith
+    rw [hC2eq] at hA4Zero
+    exact ⟨hC2eq, hC4iff.mp hA4Zero⟩
+  · rintro ⟨rfl, rfl⟩
+    refine ⟨δ1, hδ1pos, C1, hC1nn, fun κ hκ => ?_⟩
+    have h0 := hT κ hκ
+    have h2 : secularCoeff2 M phi9 (localC2 M) = 0 := hC2iff.mpr rfl
+    have h4 : secularCoeff4 M phi9 (localC2 M) (localC4 M phi9) = 0 := hC4iff.mpr rfl
+    rw [h2, h4] at h0
+    simpa using h0
+
 /-- Headline Theorem 2 (Strictly Site-Local `W(F_4)` 24-Port Relativistic Coin, Exact `3 x 3`
-    Reduction, `O(4)` Isotropy, Parameter-Free `phi_9 = pi` Bound, Exact `phi_9*(M)`, and
-    Non-Relativistic Negative Control):
-    Certifies the 5 rational spectral projectors of the `W(F_4)` association scheme, their exact
-    Clebsch-Gordan selection zeros and `O(4)`-isotropic norms `|k|^2 / 4`, the exact `3 x 3`
-    secular identities and kurtosis formula `rho_local(M, phi_9)`, the parameter-free `phi_9 = pi`
-    improvement over the global cross-line mixer (`> 10x` smaller kurtosis defect), existence of
-    the exact finite-`M` relativistic phase `phi_9*(M)` with `rho_local(M, phi_9*(M)) = 1`, and
-    the rank-1 negative control `rho_local(M, -M) = -(1/3) M tan M -> 0`. -/
+    Reduction, `O(4)` Isotropy, Secular Determinant Derivation, Parameter-Free `phi_9 = pi` Bound,
+    Exact `phi_9*(M)`, and Non-Relativistic Negative Control):
+    Certifies the 5 rational spectral projectors of the `W(F_4)` association scheme, unitarity of
+    the projector-assembled `24 x 24` site-local coin `wf4LocalCoin` and Bloch walk
+    `wf4LocalBlochWalk`, exact Clebsch-Gordan selection zeros, exact pointwise Krylov action
+    `H_shift |e_1> = (|k|/2) |e_4>`, `H_shift |e_4> = (|k|/2)(|e_1> + |e_9>)`, exact `24 x 24`
+    shift moments `|k|^2 / 4, |k|^4 / 8, |k|^2 / 2`, the exact `3 x 3` reduced Bloch determinant
+    `det3 (e^{i E} I_3 - blochU3 M phi_9 kappa) = 2 i e^{i (3 E + phi_9) / 2} secularF`,
+    the if-and-only-if `O(kappa^6)` secular derivation of `localC2`, `localInertiaRatio`,
+    `localC4`, and `localKurtosis`, the parameter-free `phi_9 = pi` bound (`> 10x` tighter than
+    the global cross-line mixer), existence of the exact finite-`M` relativistic phase `phi_9*(M)`
+    achieving `localKurtosis M phi_9*(M) = 1`, and the rank-1 negative control
+    `localKurtosis M (-M) = -(1/3) M tan M -> 0`. -/
 theorem thm_hgrc_local_wf4_coin_3x3_reduction_and_isotropy :
     ((∀ (r s : Fin 5) (a b : Fin 24),
         (∑ m : Fin 24, wf4Pi r a m * wf4Pi s m b) = if r = s then wf4Pi r a b else 0) ∧
@@ -1799,7 +3034,15 @@ theorem thm_hgrc_local_wf4_coin_3x3_reduction_and_isotropy :
       (∑ a : Fin 24, pi8 a a) = 8) ∧
      (∀ a b : Fin 24, (∑ r : Fin 5, wf4Pi r a b) = if a = b then 1 else 0) ∧
      (∀ (g : Fin 4) (r : Fin 5) (a b : Fin 24),
-        wf4Pi r (wf4Gen g a) (wf4Gen g b) = wf4Pi r a b)) ∧
+        wf4Pi r (wf4Gen g a) (wf4Gen g b) = wf4Pi r a b) ∧
+     (∀ (M phi9 : ℝ) (a b : Fin 24),
+        (∑ m : Fin 24,
+          starRingEnd ℂ (wf4LocalCoin M phi9 m a) * wf4LocalCoin M phi9 m b) =
+          if a = b then 1 else 0) ∧
+     (∀ (M phi9 : ℝ) (k : Fin 4 → ℝ) (a b : Fin 24),
+        (∑ m : Fin 24,
+          starRingEnd ℂ (wf4LocalBlochWalk M phi9 k m a) * wf4LocalBlochWalk M phi9 k m b) =
+          if a = b then 1 else 0)) ∧
     ((∀ (b : Fin 5), b ≠ 3 → ∀ (k : Fin 4 → ℝ) (i j : Fin 24),
         (∑ m : Fin 24, (wf4Pi 0 i m : ℝ) * hShift k m * (wf4Pi b m j : ℝ)) = 0) ∧
      (∀ (k : Fin 4 → ℝ) (i j : Fin 24),
@@ -1812,17 +3055,37 @@ theorem thm_hgrc_local_wf4_coin_3x3_reduction_and_isotropy :
      (∀ k : Fin 4 → ℝ, 0 < ∑ μ : Fin 4, k μ ^ 2 →
         (∑ a : Fin 24, (e4State k a) ^ 2) = 1 ∧
         (∑ a : Fin 24, (∑ b : Fin 24, (pi9 a b : ℝ) * hShift k b * e4State k b) ^ 2) =
-          (∑ μ : Fin 4, k μ ^ 2) / 4)) ∧
-    ((∀ E M phi9 : ℝ,
-        (Real.sin ((3 * E - phi9) / 2) - Real.sin ((E + 2 * M - phi9) / 2) -
-          Real.sin ((E + phi9) / 2) - Real.sin ((E - 2 * M - phi9) / 2) =
-          -4 * Real.sin ((E - M) / 2) * Real.sin ((E + M) / 2) * Real.sin ((E - phi9) / 2)) ∧
-        ((1 / 2) * Real.sin ((3 * M - phi9) / 2) + (1 / 2) * Real.sin ((M + phi9) / 2) +
-          Real.sin ((-M - phi9) / 2) =
-          Real.cos M * Real.sin ((M - phi9) / 2)) ∧
-        ((1 / 4) * Real.cos ((3 * M - phi9) / 2) + (1 / 4) * Real.cos ((M + phi9) / 2) +
-          (1 / 2) * Real.cos ((-M - phi9) / 2) =
-          Real.cos M * Real.cos ((M - phi9) / 2) + (1 / 2) * Real.sin M * Real.sin ((M - phi9) / 2))) ∧
+          (∑ μ : Fin 4, k μ ^ 2) / 4) ∧
+     (∀ (M phi9 : ℝ) (k : Fin 4 → ℝ) (a : Fin 24),
+        (∑ b : Fin 24, wf4LocalCoin M phi9 a b * (e1State b : ℂ)) =
+          Complex.exp ((M : ℂ) * Complex.I) * (e1State a : ℂ) ∧
+        (∑ b : Fin 24, wf4LocalCoin M phi9 a b * (e4State k b : ℂ)) =
+          Complex.exp (((-M : ℝ) : ℂ) * Complex.I) * (e4State k a : ℂ) ∧
+        (∑ b : Fin 24, wf4LocalCoin M phi9 a b * (e9State k b : ℂ)) =
+          Complex.exp ((phi9 : ℂ) * Complex.I) * (e9State k a : ℂ)) ∧
+     (∀ k : Fin 4 → ℝ, 0 < ∑ μ : Fin 4, k μ ^ 2 →
+        (∀ a : Fin 24,
+          hShift k a * e1State a = (Real.sqrt (∑ μ : Fin 4, k μ ^ 2) / 2) * e4State k a) ∧
+        (∀ a : Fin 24,
+          hShift k a * e4State k a =
+            (Real.sqrt (∑ μ : Fin 4, k μ ^ 2) / 2) * e1State a +
+            (Real.sqrt (∑ μ : Fin 4, k μ ^ 2) / 2) * e9State k a) ∧
+        ((∑ a : Fin 24, e1State a ^ 2 * hShift k a ^ 2) = (∑ μ : Fin 4, k μ ^ 2) / 4) ∧
+        ((∑ a : Fin 24, e1State a ^ 2 * hShift k a ^ 4) = (∑ μ : Fin 4, k μ ^ 2) ^ 2 / 8) ∧
+        ((∑ a : Fin 24, e4State k a ^ 2 * hShift k a ^ 2) = (∑ μ : Fin 4, k μ ^ 2) / 2))) ∧
+    ((∀ M phi9 E κ : ℝ,
+        det3 (fun i j =>
+          (if i = j then Complex.exp ((E : ℂ) * Complex.I) else 0) - blochU3 M phi9 κ i j) =
+          2 * Complex.I * Complex.exp ((((3 * E + phi9) / 2 : ℝ) : ℂ) * Complex.I) *
+            (secularF M phi9 E κ : ℂ)) ∧
+     (∀ M phi9 c2 c4 : ℝ,
+        Real.sin M ≠ 0 → Real.cos M ≠ 0 → Real.sin ((M - phi9) / 2) ≠ 0 →
+        ((∃ δ : ℝ, 0 < δ ∧ ∃ C : ℝ, 0 ≤ C ∧
+            ∀ κ : ℝ, |κ| ≤ δ →
+              |secularF M phi9 (M + c2 * κ ^ 2 + c4 * κ ^ 4) κ| ≤ C * |κ| ^ 6) ↔
+          (c2 = localC2 M ∧ c4 = localC4 M phi9))) ∧
+     (∀ M : ℝ, M ≠ 0 → Real.sin M ≠ 0 → Real.cos M ≠ 0 →
+        1 / (8 * M * localC2 M) = localInertiaRatio M) ∧
      (∀ M phi9 : ℝ, Real.sin M ≠ 0 → Real.cos M ≠ 0 → Real.sin ((M - phi9) / 2) ≠ 0 →
         -2 * M * localC4 M phi9 / (localC2 M) ^ 2 = localKurtosis M phi9) ∧
      (∀ M : ℝ, 0 < M → M ≤ 1 / 4 →
@@ -1835,13 +3098,17 @@ theorem thm_hgrc_local_wf4_coin_3x3_reduction_and_isotropy :
         localKurtosis M (-M) = -(1 / 3) * M * Real.tan M ∧
         localKurtosis M (-M) < 0 ∧
         |localKurtosis M (-M)| ≤ (1 / 3) * M ^ 2 * (1 + M ^ 2))) := by
-  refine ⟨⟨wf4Pi_ortho, wf4Pi_traces, wf4Pi_complete, wf4Pi_equivariant⟩,
+  refine ⟨⟨wf4Pi_ortho, wf4Pi_traces, wf4Pi_complete, wf4Pi_equivariant,
+      wf4LocalCoin_unitary, wf4LocalBlochWalk_unitary⟩,
     ⟨fun b hb k i j => cg_zero_of_int 0 b (cg_int_zeros_1 b hb) k i j,
      fun k i j => cg_zero_of_int 1 3 cg_int_zeros_24 k i j,
      fun k i j => cg_zero_of_int 4 3 cg_int_zeros_84 k i j,
      normSq_pi4_hShift_v1,
-     normSq_pi9_hShift_e4⟩,
-    ⟨secular_3x3_trig_identities, localKurtosis_eq_ratio, ?_⟩⟩
+     normSq_pi9_hShift_e4,
+     wf4LocalCoin_krylov_eigenstates,
+     krylov_exact_hShift_and_moments⟩,
+    ⟨blochU3_secular_det, secular_uniquely_determines_c2_c4, localInertiaRatio_eq_inv_8M_c2,
+     localKurtosis_eq_ratio, ?_⟩⟩
   intro M hM0 hM1
   obtain ⟨hRlo, hRhi, hKpos, hKhi, hBetter⟩ := hgrc_local_kurtosis_pi_bounds M hM0 hM1
   obtain ⟨hNegLt, hNegAbs⟩ := localKurtosis_neg_control_bounds M hM0 hM1

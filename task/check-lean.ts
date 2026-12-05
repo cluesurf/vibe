@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1371
+const MIN_HEADLINE_THEOREM_COUNT = 1427
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1584,6 +1584,74 @@ const REQUIRED_THEOREMS = [
   'thm_dsm_d4_vs_z4_wilson_flow_and_volume_normalization',
   'thm_dsm_wf4_rotational_cancellation_and_wls_scaling',
   'thm_dsm_tier_c_continuum_and_crossover_boundary',
+  // Vibe.CyclotomicBoundStatesAndCompactonThreshold (5 headline)
+  'thm_cbct_universal_symk_contact_identity',
+  'thm_cbct_all_k_dispersion_quadratic',
+  'thm_cbct_tetron_z_omega_1_7_certificate',
+  'thm_cbct_free_f4_f12_subgroups_and_97pct_excision',
+  'thm_cbct_sharp_compacton_threshold_and_breathers',
+  // Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry (3 headline)
+  'thm_hqdi_d4_simplicial_isoperimetric_2L',
+  'thm_hqdi_hyperbolic_qldpc_gauss_bonnet_and_768',
+  'thm_hqdi_b2_distance_bracket_and_peeling',
+  // Vibe.HurwitzCompositionAlgebra (4 headline)
+  'thm_hca_clifford_dim_dvd',
+  'thm_hca_real_clifford_dim_pinch',
+  'thm_hca_hurwitz_composition_algebra_dim',
+  'thm_hca_hurwitz_witnesses_1_2_4_8',
+  // Vibe.UniformSteinbergContoursAndCatalystFreeCA (5 headline)
+  'thm_uscf_uniform_3symbol_steinberg_collapse',
+  'uscf_run2IPDA_eq_iterD0L',
+  'thm_uscf_maslov_2ipda_and_dual_graph_law',
+  'thm_uscf_catalyst_free_wf4_and_min_alphabet',
+  'thm_uscf_forward_order_geodesic_and_wires',
+  // Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin (3 headline)
+  'thm_hgrc_greedy_wall_pairing_and_horosphere_isometry',
+  'thm_hgrc_local_wf4_coin_3x3_reduction_and_isotropy',
+  'thm_hgrc_collins_perez_rapidity_divergence',
+  // Vibe.RACGCartierFoataBijectionAndCensus (5 headline)
+  'thm_rcfb_rat_reciprocal_schur_bound',
+  'rcfb_cfLeftActRaw_valid',
+  'thm_rcfb_racg24_equiv_valid_cf',
+  'thm_rcfb_s1_diamond_h1_vanishes',
+  'thm_rcfb_5334_gamma120_and_depth1_bound',
+  // Vibe.SpectralDepth4Bracket (4 headline)
+  'sd4_rat_reciprocal_schur_bound',
+  'thm_sd4_depth4_automaton_and_reciprocity',
+  'thm_sd4_depth4_nagnibeda_upper_and_subgraph_bound',
+  'thm_sd4_combined_spectral_bracket',
+  // Vibe.D4BalabanCoercivityAndIntegratedArmGap (4 headline)
+  'thm_dbig_d4_spanning_tree_conservation',
+  'thm_dbig_integrated_arm_b9_contraction_schema',
+  'thm_dbig_d4_balaban_optical_gap_12_and_voronoi_coercivity',
+  'thm_dbig_clay_crossover_scope_boundary',
+  // Vibe.DistributedAssociativeMemory3434 (8 headline)
+  'localReduce_add_exact',
+  'localReduce_or_exact',
+  'blelloch_2R_exact',
+  'thm_dam_pipelined_steinberg_asc_2R_plus_w',
+  'thm_dam_cheeger_wall_bisection_separation',
+  'thm_dam_hyperbolic_memory_packing_and_lyapunov',
+  'thm_dam_ternary_vsa_coherence_and_golay_cam',
+  'thm_dam_bijective_landauer_recall_sink',
+  // Vibe.MultiscaleHyperbolicSimulation (6 headline)
+  'mhs_ballVolume_exact',
+  'thm_mhs_sparse_cf_causal_cone_exact',
+  'thm_mhs_wf4_dag_memo_soundness',
+  'thm_mhs_d4_voronoi_rg_16_pow_k',
+  'thm_mhs_steinberg_impedance_passivity',
+  'thm_mhs_shannon_kolmogorov_nogo',
+  // Vibe.HyperbolicMorphismsAndDistortion (4 headline)
+  'thm_hmd_racg_retraction_homomorphisms',
+  'thm_hmd_functorial_ca_factor_criterion',
+  'thm_hmd_4d_honeycomb_incommensurability_atlas',
+  'thm_hmd_euclidean_embedding_distortion_and_wirelength',
+  // Vibe.DiscreteToContinuousHomomorphism (5 headline)
+  'thm_dch_d4_kempf_shannon_2x_sampling',
+  'thm_dch_exact_continuous_pde_representations',
+  'thm_dch_d4q24_isotropic_navier_stokes',
+  'thm_dch_palindromic_bch_and_cochain_tower',
+  'thm_dch_nyquist_bandwidth_doubling_nogo',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

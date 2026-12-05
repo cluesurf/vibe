@@ -12,6 +12,7 @@ import Mathlib.Data.Matrix.Basic
 import Mathlib.Data.Matrix.Mul
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Logic.Function.Iterate
+import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -21,22 +22,26 @@ import Mathlib.Tactic.Positivity
 # Vibe Theory: Hyper-Scale Multiscale Hyperbolic Simulation Foundations
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification suite establishing five structural
-theorems governing exact hyper-scale (`10^{12}`–`10^{18}+`) simulation on the `{3,4,3,4}`
+theorems governing exact hyper-scale (`10^{12}` to `10^{18}+`) simulation on the `{3,4,3,4}`
 hyperbolic honeycomb and 4D `D_4` lattice, paired with an exact information-theoretic no-go
-boundary:
+boundary. Hyper-scale simulation applies strictly to finite-support, symmetry-structured, or
+smooth low-entropy regimes, never to arbitrary incompressible high-entropy states (Theorem 5):
 
 1. **`Vibe.MultiscaleHyperbolic.thm_mhs_sparse_cf_causal_cone_exact`**:
    Constructive finite-support semantics for any 1-hop local vacuum-fixing transition rule `U`
    on a symmetric local graph `(V, nbrs, depth)`: evolving strictly the active support plus its
    1-hop halo is 100% bit-exact at all times `t` (`sparseEvolve = U^[t]`), remains confined to
-   `depth ≤ r0 + t`, and certifies ambient `{3,4,3,4}` causal balls `|B_{10}| > 4.3 × 10^{12}`
-   and `|B_{15}| > 8.9 × 10^{18}` directly from `Vibe.ballShell`.
+   `depth ≤ r0 + t`, and certifies exact `{3,4,3,4}` ambient ball volumes
+   `|B_{10}| = 6,044,731,352,545`, `|B_{12}| = 2,019,612,192,090,625`, and
+   `|B_{15}| = 12,334,014,453,764,797,273` directly from `Vibe.ballShell`.
 2. **`Vibe.MultiscaleHyperbolic.thm_mhs_wf4_dag_memo_soundness`**:
-   Exact symmetry-modulo canonical DAG (Hyperbolic HashLife) soundness for any group `G` acting
-   on sub-cones with `G`-equivariant dynamics `U`: canonicalizing `c ↦ g_c • c`, evolving `U^k`,
-   and un-canonicalizing via `g_c⁻¹` equals exact `U^k(c)` with zero error, merges every
-   `G`-orbit onto a single memo key, and certifies the exact `W(F_4)` order `1,152 = 3 × 384`
-   and `{3,4,3,4}` facet/clique stabilizer indices `(1152, 48, 12)`.
+   Exact symmetry-modulo hash-consed canonical DAG (Hyperbolic HashLife) soundness and orbit
+   compression for any group `G` acting on sub-cones with `G`-equivariant dynamics `U`:
+   canonicalizing `c ↦ canonRep canon c`, memoizing `U^k` once per canonical key in
+   `dagTable canon S`, and un-canonicalizing via `(canon c)⁻¹` equals exact `U^k(c)` with zero
+   error, bounds unique table entries by `|G| * |dagTable canon S| ≤ |S|` on free `G`-invariant
+   sets (giving `1,152x` compression on regular `W(F_4)` orbits), and certifies exact `W(F_4)`
+   order `1,152 = 3 × 384` and `{3,4,3,4}` facet/clique stabilizer indices `(1152, 48, 12)`.
 3. **`Vibe.MultiscaleHyperbolic.thm_mhs_d4_voronoi_rg_16_pow_k`**:
    Constructive `ℤ`-linear isomorphism `D_4 ≃ ℤ^4` establishing exact index `[D_4 : 2 D_4] = 16`
    via explicit 16-coset decomposition, `K`-level Voronoi RG volume amplification `16^K`
@@ -47,13 +52,14 @@ boundary:
    Exact `3 × 3` Steinberg shell transfer matrix `T = [[15, 11, 9], [4, 4, 3], [0, 1, 2]]`
    proving `tr(T) = 21`, `det(T) = 23`, exact characteristic cubic `λ^3 - 21 λ^2 + 51 λ - 23`,
    exact shell-sum identity `∑ (T^(r-1) [24, 0, 0]^T) = ballShell r`, uniform outward-flux
-   dominance (`outDeg k ≥ 21 > 3 ≥ inDeg k`), dominant eigenvalue bound `λ > 18` (`λ⁻¹ < 1/18`),
-   and scattering reflection passivity `|R(Y)| ≤ 1` with exact matched-impedance zero reflection
-   `R(Y_0) = 0` versus reflective-wall `|R(0)| = 1`.
+   dominance (`outDeg k ≥ 21 > 3 ≥ inDeg k`), IVT existence of the real Perron eigenvalue
+   `λ ∈ (18, 19)` with `λ⁻¹ < 1/18`, and passive boundary scattering `|R(y0, y)| ≤ 1` directly
+   at the Steinberg-matched outward admittance `y0 = 1 - λ⁻¹ ∈ (17/18, 1)` (`R(y0, y0) = 0`
+   versus reflective-wall `R(y0, 0) = 1`).
 5. **`Vibe.MultiscaleHyperbolic.thm_mhs_shannon_kolmogorov_nogo`**:
    Exact finite-counting (`Fintype.card`) Kolmogorov/Shannon compression lower bound: for any
    finite state space `Ω` (including `3^N` ternary and `2^{24 N}` 24-channel configurations) and
-   any `< M`-bit lossless simulator, at least `|Ω| - 2^M` states fail reconstruction; certifies
+   any `< M`-bit lossless simulator, at least `|Ω| - 2^M` states fail reconstruction, certifying
    `3^{|B_{10}|} > 2^{6 × 10^{12}}` (`> 750 GB` for incompressible generic ternary states on
    `B_{10}`), cleanly separating sparse/symmetric/RG-compressible regimes from high-entropy chaos.
 
@@ -206,9 +212,9 @@ theorem mhs_ballVolume_exact :
     ballVolume 2 = 481 ∧
     ballVolume 3 = 8857 ∧
     ballVolume 4 = 162049 ∧
-    4300000000000 < ballVolume 10 ∧
-    2000000000000000 < ballVolume 12 ∧
-    8900000000000000000 < ballVolume 15 := by
+    ballVolume 10 = 6044731352545 ∧
+    ballVolume 12 = 2019612192090625 ∧
+    ballVolume 15 = 12334014453764797273 := by
   decide
 
 /-- Headline Theorem 1 (Exact Sparse Causal-Cone Soundness on `{3,4,3,4}`):
@@ -219,8 +225,10 @@ theorem mhs_ballVolume_exact :
        - every cell outside `haloIter G t S` stays identically at `vac`,
        - every active cell at beat `t` satisfies `G.depth v ≤ r0 + t`, so for any ambient ball
          radius `R` and horizon `t ≤ R - r0`, the entire evolution stays strictly inside `B_R`.
-    2. Directly certifies `{3,4,3,4}` ambient ball volumes `|B_3| = 8,857`, `|B_4| = 162,049`,
-       `|B_{10}| > 4.3 × 10^{12}`, `|B_{12}| > 2.0 × 10^{15}`, and `|B_{15}| > 8.9 × 10^{18}`. -/
+    2. Directly certifies exact `{3,4,3,4}` ambient ball volumes `|B_3| = 8,857`,
+       `|B_4| = 162,049`, `|B_{10}| = 6,044,731,352,545` (`> 4.3 × 10^{12}`),
+       `|B_{12}| = 2,019,612,192,090,625` (`> 2.0 × 10^{15}`), and
+       `|B_{15}| = 12,334,014,453,764,797,273` (`> 8.9 × 10^{18}`). -/
 theorem thm_mhs_sparse_cf_causal_cone_exact :
     (∀ {V Q : Type*} [DecidableEq V] (G : LocalGraph V) (U : (V → Q) → (V → Q)) (vac : Q),
       IsOneHopLocal G U → U (fun _ => vac) = (fun _ => vac) →
@@ -234,9 +242,9 @@ theorem thm_mhs_sparse_cf_causal_cone_exact :
           (r0 + t ≤ R → ∀ v, R < G.depth v → U^[t] x v = vac)) ∧
     (ballVolume 3 = 8857 ∧
      ballVolume 4 = 162049 ∧
-     4300000000000 < ballVolume 10 ∧
-     2000000000000000 < ballVolume 12 ∧
-     8900000000000000000 < ballVolume 15) := by
+     ballVolume 10 = 6044731352545 ∧
+     ballVolume 12 = 2019612192090625 ∧
+     ballVolume 15 = 12334014453764797273) := by
   refine ⟨?_, mhs_ballVolume_exact.2.2.2.1, mhs_ballVolume_exact.2.2.2.2.1,
     mhs_ballVolume_exact.2.2.2.2.2.1, mhs_ballVolume_exact.2.2.2.2.2.2.1,
     mhs_ballVolume_exact.2.2.2.2.2.2.2⟩
@@ -251,17 +259,30 @@ theorem thm_mhs_sparse_cf_causal_cone_exact :
   omega
 
 
-/-! ## Section 2: `W(F_4)`-Equivariant Canonical DAG / Hyperbolic HashLife Soundness -/
+/-! ## Section 2: `W(F_4)`-Equivariant Hash-Consed Canonical DAG / Hyperbolic HashLife Soundness -/
 
 /-- A dynamics `U : C → C` is `G`-equivariant when `U (g • c) = g • U c` for all `g ∈ G, c ∈ C`. -/
 def IsGroupEquivariant (G : Type*) {C : Type*} [Group G] [MulAction G C] (U : C → C) : Prop :=
   ∀ (g : G) (c : C), U (g • c) = g • U c
 
-/-- Canonicalized `k`-step memoized evaluation: map `c` to canonical representative `canon c • c`,
+/-- Canonical orbit representative `canonRep canon c := canon c • c` used as the hash-consed DAG key. -/
+def canonRep {G C : Type*} [Group G] [MulAction G C] (canon : C → G) (c : C) : C :=
+  canon c • c
+
+/-- Finite hash-consed canonical DAG table storing each unique canonical key in `S` once. -/
+def dagTable {G C : Type*} [Group G] [MulAction G C] [DecidableEq C]
+    (canon : C → G) (S : Finset C) : Finset C :=
+  S.image (canonRep canon)
+
+/-- Canonicalized `k`-step memoized evaluation: map `c` to canonical key `canonRep canon c`,
     evaluate `U^[k]` once on the canonical representative, and invert `canon c`. -/
 def canonicalMemoEval {G C : Type*} [Group G] [MulAction G C]
     (U : C → C) (canon : C → G) (k : ℕ) (c : C) : C :=
-  (canon c)⁻¹ • U^[k] (canon c • c)
+  (canon c)⁻¹ • U^[k] (canonRep canon c)
+
+/-- A canonicalizer `canon` is orbit-invariant when every `G`-translate maps to the same key. -/
+def IsOrbitCanonical {G C : Type*} [Group G] [MulAction G C] (canon : C → G) : Prop :=
+  ∀ (g : G) (c : C), canonRep canon (g • c) = canonRep canon c
 
 private theorem equivariant_iterate {G C : Type*} [Group G] [MulAction G C]
     (U : C → C) (hEq : IsGroupEquivariant G U) :
@@ -274,6 +295,51 @@ private theorem equivariant_iterate {G C : Type*} [Group G] [MulAction G C]
     intro g c
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih g c, hEq g (U^[n] c)]
 
+private theorem dagTable_orbit_compression {G C : Type*} [Group G] [Fintype G]
+    [MulAction G C] [DecidableEq C]
+    (canon : C → G) (hOrb : IsOrbitCanonical canon) (S : Finset C)
+    (hInv : ∀ (g : G) (c : C), c ∈ S → g • c ∈ S)
+    (hFree : ∀ c ∈ S, ∀ g1 g2 : G, g1 • c = g2 • c → g1 = g2) :
+    Fintype.card G * (dagTable canon S).card ≤ S.card := by
+  have hFib := Finset.card_eq_sum_card_fiberwise
+    (f := canonRep canon) (s := S) (t := dagTable canon S)
+    (fun c hc => Finset.mem_image_of_mem (canonRep canon) hc)
+  have hEach : ∀ r ∈ dagTable canon S,
+      Fintype.card G ≤ (S.filter (fun c => canonRep canon c = r)).card := by
+    intro r hr
+    rcases Finset.mem_image.mp hr with ⟨c0, hc0S, hc0r⟩
+    have hMap : Finset.image (fun g : G => g • c0) Finset.univ ⊆
+        S.filter (fun c => canonRep canon c = r) := by
+      intro x hx
+      rcases Finset.mem_image.mp hx with ⟨g, _, rfl⟩
+      exact Finset.mem_filter.mpr ⟨hInv g c0 hc0S, (hOrb g c0).trans hc0r⟩
+    have hInj : Set.InjOn (fun g : G => g • c0) (Finset.univ : Finset G) := by
+      intro g1 _ g2 _ hEq
+      exact hFree c0 hc0S g1 g2 hEq
+    calc Fintype.card G
+        = (Finset.univ : Finset G).card := (Finset.card_univ).symm
+      _ = (Finset.image (fun g : G => g • c0) Finset.univ).card :=
+          (Finset.card_image_of_injOn hInj).symm
+      _ ≤ (S.filter (fun c => canonRep canon c = r)).card := Finset.card_le_card hMap
+  calc Fintype.card G * (dagTable canon S).card
+      = ∑ _r ∈ dagTable canon S, Fintype.card G := by
+          rw [Finset.sum_const, smul_eq_mul, Nat.mul_comm]
+    _ ≤ ∑ r ∈ dagTable canon S, (S.filter (fun c => canonRep canon c = r)).card :=
+          Finset.sum_le_sum hEach
+    _ = S.card := hFib.symm
+
+private theorem dagTable_orbit_cover_bound {G C : Type*} [Group G] [MulAction G C] [DecidableEq C]
+    (canon : C → G) (hOrb : IsOrbitCanonical canon) (S R : Finset C)
+    (hCover : ∀ c ∈ S, ∃ r ∈ R, ∃ g : G, g • r = c) :
+    (dagTable canon S).card ≤ R.card := by
+  have hSub : dagTable canon S ⊆ R.image (canonRep canon) := by
+    intro k hk
+    rcases Finset.mem_image.mp hk with ⟨c, hcS, rfl⟩
+    rcases hCover c hcS with ⟨r, hrR, g, hgr⟩
+    rw [← hgr, hOrb g r]
+    exact Finset.mem_image_of_mem (canonRep canon) hrR
+  exact le_trans (Finset.card_le_card hSub) Finset.card_image_le
+
 /-- Exact `W(F_4)` symmetry order and `{3,4,3,4}` clique stabilizer orders:
     `|W(F_4)| = 1,152 = 3 × |B_4|`, facet stabilizer `|B_3| = 48` (`1152 / 24`),
     2-clique stabilizer `12` (`1152 / 96`), and 3-clique stabilizer `12` (`1152 / 96`,
@@ -284,15 +350,21 @@ def b3StabOrder : ℕ := 48
 def clique2StabOrder : ℕ := 12
 def clique3PointwiseStabOrder : ℕ := 2
 
-/-- Headline Theorem 2 (`W(F_4)`-Equivariant Canonical DAG / Hyperbolic HashLife Soundness):
+/-- Headline Theorem 2 (`W(F_4)`-Equivariant Hash-Consed Canonical DAG / Hyperbolic HashLife Soundness):
     1. For ANY symmetry group `G` acting on sub-cones `C`, any `G`-equivariant rule `U`, and
        ANY canonicalizer `canon : C → G`:
        - `U^[k]` is `G`-equivariant for every horizon `k : ℕ`,
        - `canonicalMemoEval U canon k c = U^[k] c` identically (strictly zero approximation error),
-       - if two sub-cones `c₁, c₂` share the same canonical representative (`canon c₁ • c₁ =
-         canon c₂ • c₂`), a SINGLE memoized canonical evaluation `r = U^[k] (canon c₁ • c₁)`
+       - if two sub-cones `c₁, c₂` share the same canonical key (`canonRep canon c₁ =
+         canonRep canon c₂`), a SINGLE memoized evaluation `r = U^[k] (canonRep canon c₁)`
          recovers BOTH exact futures via `(canon c₁)⁻¹ • r` and `(canon c₂)⁻¹ • r`.
-    2. Exact `W(F_4)` orbit-stabilizer identities on the 24-cell:
+    2. Hash-consed canonical DAG compression bounds:
+       - for any finite `G`-invariant set `S` covered by a set `R` of orbit representatives,
+         `(dagTable canon S).card ≤ R.card` (at most one memo evaluation per `G`-orbit),
+       - for any finite group `G` acting freely on a `G`-invariant set `S`,
+         `Fintype.card G * (dagTable canon S).card ≤ S.card` (`1,152x` compression on regular
+         `W(F_4)` orbits).
+    3. Exact `W(F_4)` orbit-stabilizer identities on the 24-cell:
        `|W(F_4)| = 1,152 = 3 × 384 = 24 × 48 = 96 × 12`, linking directly to
        `Vibe.cliques1_24.length = 24`, `Vibe.cliques2_24.length = 96`, and
        `Vibe.cliques3_24.length = 96`. -/
@@ -301,20 +373,32 @@ theorem thm_mhs_wf4_dag_memo_soundness :
       IsGroupEquivariant G U →
       (∀ (k : ℕ) (g : G) (c : C), U^[k] (g • c) = g • U^[k] c) ∧
       (∀ (k : ℕ) (c : C), canonicalMemoEval U canon k c = U^[k] c) ∧
-      (∀ (k : ℕ) (c1 c2 : C), canon c1 • c1 = canon c2 • c2 →
-        let r := U^[k] (canon c1 • c1)
+      (∀ (k : ℕ) (c1 c2 : C), canonRep canon c1 = canonRep canon c2 →
+        let r := U^[k] (canonRep canon c1)
         (canon c1)⁻¹ • r = U^[k] c1 ∧ (canon c2)⁻¹ • r = U^[k] c2)) ∧
+    (∀ {G C : Type*} [Group G] [MulAction G C] [DecidableEq C]
+      (canon : C → G) (S R : Finset C),
+      IsOrbitCanonical canon →
+      (∀ c ∈ S, ∃ r ∈ R, ∃ g : G, g • r = c) →
+      (dagTable canon S).card ≤ R.card) ∧
+    (∀ {G C : Type*} [Group G] [Fintype G] [MulAction G C] [DecidableEq C]
+      (canon : C → G) (S : Finset C),
+      IsOrbitCanonical canon →
+      (∀ (g : G) (c : C), c ∈ S → g • c ∈ S) →
+      (∀ c ∈ S, ∀ g1 g2 : G, g1 • c = g2 • c → g1 = g2) →
+      Fintype.card G * (dagTable canon S).card ≤ S.card) ∧
     (wf4Order = 1152 ∧
      wf4Order = 3 * b4Order ∧
      wf4Order = Vibe.cliques1_24.length * b3StabOrder ∧
      wf4Order = Vibe.cliques2_24.length * clique2StabOrder ∧
      wf4Order = Vibe.cliques3_24.length * (6 * clique3PointwiseStabOrder)) := by
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, fun canon S R hOrb hCov => dagTable_orbit_cover_bound canon hOrb S R hCov,
+    fun canon S hOrb hInv hFree => dagTable_orbit_compression canon hOrb S hInv hFree, ?_⟩
   · intro G C _ _ U canon hEq
     have hIt := equivariant_iterate U hEq
     have hMemo : ∀ (k : ℕ) (c : C), canonicalMemoEval U canon k c = U^[k] c := by
       intro k c
-      unfold canonicalMemoEval
+      unfold canonicalMemoEval canonRep
       rw [hIt k (canon c) c, inv_smul_smul]
     refine ⟨hIt, hMemo, ?_⟩
     intro k c1 c2 hSame
@@ -588,9 +672,39 @@ def steinbergOutDeg : Fin 3 → ℕ
 /-- Exact inward degree `k ∈ {1, 2, 3}` of a shell cell of type `k`. -/
 def steinbergInDeg (k : Fin 3) : ℕ := k.val + 1
 
+/-- Real-valued Steinberg characteristic cubic `p(λ) = λ^3 - 21 λ^2 + 51 λ - 23`. -/
+def steinbergCharPolyReal (lam : ℝ) : ℝ :=
+  lam ^ 3 - 21 * lam ^ 2 + 51 * lam - 23
+
+/-- Matched Steinberg outward radial admittance `Y_0(λ) = 1 - λ⁻¹` associated with an outward
+    geometric decay factor `λ⁻¹` per shell. -/
+noncomputable def steinbergOutwardAdmittance (lam : ℝ) : ℝ :=
+  1 - lam⁻¹
+
 /-- Reflection coefficient `R(Y_0, Y) = (Y_0 - Y) / (Y_0 + Y)` of a passive boundary with
     admittance `Y ≥ 0` terminating a channel of characteristic admittance `Y_0 > 0`. -/
 noncomputable def reflectionCoeff (y0 y : ℝ) : ℝ := (y0 - y) / (y0 + y)
+
+private theorem steinberg_perron_root_exists :
+    ∃ lam : ℝ, 18 < lam ∧ lam < 19 ∧ steinbergCharPolyReal lam = 0 ∧ lam⁻¹ < (18 : ℝ)⁻¹ := by
+  have hCont : ContinuousOn steinbergCharPolyReal (Set.Icc (18 : ℝ) 19) := by
+    unfold steinbergCharPolyReal
+    fun_prop
+  have h18 : steinbergCharPolyReal 18 = -77 := by
+    unfold steinbergCharPolyReal; norm_num
+  have h19 : steinbergCharPolyReal 19 = 224 := by
+    unfold steinbergCharPolyReal; norm_num
+  have h0Mem : (0 : ℝ) ∈ Set.Icc (steinbergCharPolyReal 18) (steinbergCharPolyReal 19) := by
+    rw [h18, h19]; constructor <;> norm_num
+  obtain ⟨lam, hIcc, hZero⟩ := intermediate_value_Icc (by norm_num : (18 : ℝ) ≤ 19) hCont h0Mem
+  have hNe18 : lam ≠ 18 := by
+    intro h; rw [h, h18] at hZero; norm_num at hZero
+  have hNe19 : lam ≠ 19 := by
+    intro h; rw [h, h19] at hZero; norm_num at hZero
+  have hGt18 : 18 < lam := lt_of_le_of_ne hIcc.1 hNe18.symm
+  have hLt19 : lam < 19 := lt_of_le_of_ne hIcc.2 hNe19
+  have hInv : lam⁻¹ < (18 : ℝ)⁻¹ := (inv_lt_inv₀ (by linarith) (by norm_num)).mpr hGt18
+  exact ⟨lam, hGt18, hLt19, hZero, hInv⟩
 
 private theorem steinberg_vec_cubic_bundle :
     ∀ n : ℕ,
@@ -677,12 +791,13 @@ private theorem reflectionCoeff_passive (y0 y : ℝ) (hy0 : 0 < y0) (hy : 0 ≤ 
     2. Exact shell-sum identity: for ALL `r : ℕ`, `steinbergShellSum r = Vibe.ballShell (r + 1)`.
     3. Exact uniform outward-flux dominance on every shell type `k ∈ {0, 1, 2}`:
        `outDeg k + inDeg k = 24` and `7 * inDeg k ≤ outDeg k` (`outDeg k ≥ 21 > 3 ≥ inDeg k`).
-    4. Dominant Steinberg eigenvalue root bracket `18 < λ < 19` (`p(18) = -77 < 0 < 224 = p(19)`),
-       yielding strict outward amplitude decay `λ⁻¹ < 1 / 18` per shell for any `λ > 18`.
-    5. Passive boundary impedance stability: for any channel admittance `y0 > 0` and passive
-       boundary `y ≥ 0`, `|R(y0, y)| ≤ 1` (strictly `< 1` for `y > 0`), exact zero reflection
-       `R(y0, y0) = 0` at matched Steinberg impedance, versus `R(y0, 0) = 1` (100% reflection)
-       on a reflective wall! -/
+    4. Exact IVT existence of the real Perron eigenvalue `λ ∈ (18, 19)` (`p(18) = -77 < 0 < 224 =
+       p(19)`), with strict outward decay `λ⁻¹ < 1 / 18` AND matched Steinberg outward admittance
+       `y0 = steinbergOutwardAdmittance λ = 1 - λ⁻¹ ∈ (17 / 18, 1)` satisfying passive boundary
+       stability `|R(y0, y)| ≤ 1` (`< 1` for `y > 0`), exact zero reflection `R(y0, y0) = 0`, and
+       reflective-wall `R(y0, 0) = 1`.
+    5. General passive boundary impedance stability for any channel admittance `y0 > 0` and
+       passive boundary `y ≥ 0`. -/
 theorem thm_mhs_steinberg_impedance_passivity :
     ((steinbergMat 0 0 + steinbergMat 1 1 + steinbergMat 2 2 = 21) ∧
      steinbergMat.det = 23 ∧
@@ -690,7 +805,14 @@ theorem thm_mhs_steinberg_impedance_passivity :
     (∀ r : ℕ, steinbergShellSum r = Vibe.ballShell (r + 1)) ∧
     (∀ k : Fin 3, steinbergOutDeg k + steinbergInDeg k = 24 ∧ 7 * steinbergInDeg k ≤ steinbergOutDeg k) ∧
     (steinbergCharPoly 18 = -77 ∧ steinbergCharPoly 19 = 224 ∧
-     (∀ lam : ℝ, 18 < lam → lam⁻¹ < (18 : ℝ)⁻¹)) ∧
+     (∃ lam : ℝ, 18 < lam ∧ lam < 19 ∧ steinbergCharPolyReal lam = 0 ∧ lam⁻¹ < (18 : ℝ)⁻¹ ∧
+       (17 : ℝ) / 18 < steinbergOutwardAdmittance lam ∧
+       steinbergOutwardAdmittance lam < 1 ∧
+       (∀ y : ℝ, 0 ≤ y →
+         |reflectionCoeff (steinbergOutwardAdmittance lam) y| ≤ 1 ∧
+         (0 < y → |reflectionCoeff (steinbergOutwardAdmittance lam) y| < 1) ∧
+         reflectionCoeff (steinbergOutwardAdmittance lam) (steinbergOutwardAdmittance lam) = 0 ∧
+         reflectionCoeff (steinbergOutwardAdmittance lam) 0 = 1))) ∧
     (∀ y0 y : ℝ, 0 < y0 → 0 ≤ y →
       |reflectionCoeff y0 y| ≤ 1 ∧
       (0 < y → |reflectionCoeff y0 y| < 1) ∧
@@ -699,12 +821,21 @@ theorem thm_mhs_steinberg_impedance_passivity :
   refine ⟨⟨by decide, ?_, steinberg_char_poly_exact⟩,
     steinberg_shell_sum_eq_ballShell,
     by decide,
-    ⟨by decide, by decide, fun lam hLam => (inv_lt_inv₀ (by linarith) (by norm_num)).mpr hLam⟩,
+    ⟨by decide, by decide, ?_⟩,
     reflectionCoeff_passive⟩
-  rw [Matrix.det_fin_three]
-  simp only [steinbergMat, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.isValue]
-  norm_num
+  · rw [Matrix.det_fin_three]
+    simp only [steinbergMat, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
+      Matrix.cons_val_one, Matrix.cons_val_fin_one, Fin.isValue]
+    norm_num
+  · obtain ⟨lam, hGt18, hLt19, hZero, hInv⟩ := steinberg_perron_root_exists
+    have hInvPos : (0 : ℝ) < lam⁻¹ := inv_pos.mpr (by linarith)
+    have hY0Lo : (17 : ℝ) / 18 < steinbergOutwardAdmittance lam := by
+      unfold steinbergOutwardAdmittance; linarith
+    have hY0Hi : steinbergOutwardAdmittance lam < 1 := by
+      unfold steinbergOutwardAdmittance; linarith
+    have hY0Pos : (0 : ℝ) < steinbergOutwardAdmittance lam := by linarith
+    exact ⟨lam, hGt18, hLt19, hZero, hInv, hY0Lo, hY0Hi,
+      fun y hy => reflectionCoeff_passive (steinbergOutwardAdmittance lam) y hY0Pos hy⟩
 
 
 /-! ## Section 5: Honest Kolmogorov / Shannon Compression No-Go Theorem -/

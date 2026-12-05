@@ -258,17 +258,88 @@ recordCheck(
   `tested=${hurwitzPairsTested} pairs across dim={1,2,4,8}, defects=${hurwitzDefects}`,
 )
 
-// Negative controls for n = 3, 5, 6 (exact Clifford divisibility & determinant obstructions + 3D cross-product failure)
-function cliffordDivisibilityAllows(n: number): boolean {
-  if (n === 1) return true
-  if (n % 2 === 1) return false // det(M_0)^2 = (-1)^n = -1 impossible in R
-  const k = n / 2
-  const pow2 = 1 << (k - 1)
-  return (2 * k) % pow2 === 0
+// Negative controls for n = 3, 5, 6:
+// (1) Exact real Clifford Cl_{0, n-1} minimal real representation dimension obstruction (dim_R(irrep) > n)
+// (2) Concrete odd-dimension skew-symmetric determinant collapse det(S) = 0 in n = 3 and n = 5
+// (3) Concrete n = 6 obstruction: J_1^2 = -I_6 splits R^6 = C^3, so any J_2 anticommuting with J_1
+//     induces a 3x3 complex skew-symmetric matrix B (B^T = -B), which always has det(B) = 0 (3 is odd)
+// (4) Concrete 3D cross-product norm-multiplicativity failure witness
+function minimalRealCliffordModuleDim(m: number): number {
+  // Real Clifford algebra Cl_{0, m} (Bott period 8): minimal faithful real module dimension
+  // m mod 8: 0->1, 1->2, 2->4, 3->4, 4->8, 5->8, 6->8, 7->8, multiplying by 16 per +8
+  const base = [1, 2, 4, 4, 8, 8, 8, 8] as const
+  const q = Math.floor(m / 8)
+  const r = m % 8
+  return base[r]! * (1 << (4 * q))
+}
+
+function hurwitzCliffordAllows(n: number): boolean {
+  // For an n-dimensional composition algebra, R^n carries a real Cl_{0, n-1} module, so
+  // minimalRealCliffordModuleDim(n - 1) must divide n (and in particular be <= n).
+  const minDim = minimalRealCliffordModuleDim(n - 1)
+  return n >= minDim && n % minDim === 0
+}
+
+function detBig(M: readonly (readonly bigint[])[]): bigint {
+  const n = M.length
+  if (n === 1) return M[0]![0]!
+  if (n === 2) return M[0]![0]! * M[1]![1]! - M[0]![1]! * M[1]![0]!
+  let sum = 0n
+  for (let c = 0; c < n; c++) {
+    const sub: bigint[][] = []
+    for (let r = 1; r < n; r++) {
+      const row: bigint[] = []
+      for (let j = 0; j < n; j++) if (j !== c) row.push(M[r]![j]!)
+      sub.push(row)
+    }
+    const term = M[0]![c]! * detBig(sub)
+    sum += c % 2 === 0 ? term : -term
+  }
+  return sum
+}
+
+function skewMatrixBig(n: number, seed: number): bigint[][] {
+  const M = Array.from({ length: n }, () => Array<bigint>(n).fill(0n))
+  let idx = 1
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const v = BigInt(((seed * (idx + 3) + idx * idx * 5) % 9) - 4)
+      M[i]![j] = v
+      M[j]![i] = -v
+      idx++
+    }
+  }
+  return M
+}
+
+// Verify exact det = 0 for 32 deterministic skew-symmetric 3x3 and 5x5 matrices
+let oddSkewNonZero = 0
+for (let s = 1; s <= 16; s++) {
+  if (detBig(skewMatrixBig(3, s)) !== 0n) oddSkewNonZero++
+  if (detBig(skewMatrixBig(5, s)) !== 0n) oddSkewNonZero++
+}
+
+// Verify n = 6 obstruction: any 6x6 real skew-symmetric J_2 anticommuting with J_1 = diag(J, J, J)
+// takes block form [[A, B], [B, -A]] with A^T = -A and B^T = -B in 3x3, so its C^3 matrix (A + i B)
+// is 3x3 complex skew-symmetric and det(J_2) = |det_C(A + i B)|^2 = 0 identically!
+let n6AntiCommNonZero = 0
+for (let s = 1; s <= 16; s++) {
+  const A = skewMatrixBig(3, s)
+  const B = skewMatrixBig(3, s + 50)
+  const J2: bigint[][] = Array.from({ length: 6 }, () => Array<bigint>(6).fill(0n))
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      J2[i]![j] = A[i]![j]!
+      J2[i]![j + 3] = B[i]![j]!
+      J2[i + 3]![j] = B[i]![j]!
+      J2[i + 3]![j + 3] = -A[i]![j]!
+    }
+  }
+  if (detBig(J2) !== 0n) n6AntiCommNonZero++
 }
 
 const allowed1to16: number[] = []
-for (let n = 1; n <= 16; n++) if (cliffordDivisibilityAllows(n)) allowed1to16.push(n)
+for (let n = 1; n <= 16; n++) if (hurwitzCliffordAllows(n)) allowed1to16.push(n)
 
 // Explicit n = 3 cross-product failure witness: u = (1, 1, 0), v = (1, 0, 1) -> ||u x v||^2 = 3 != 4 = ||u||^2 ||v||^2
 const u3 = [1n, 1n, 0n] as const
@@ -279,14 +350,20 @@ const cross3 = [
   u3[0] * v3[1] - u3[1] * v3[0],
 ] as const
 const n3CrossFails = normSqBig(cross3) !== normSqBig(u3) * normSqBig(v3)
-const neg356Blocked = !cliffordDivisibilityAllows(3) && !cliffordDivisibilityAllows(5) && !cliffordDivisibilityAllows(6)
+const neg356Blocked =
+  !hurwitzCliffordAllows(3) &&
+  !hurwitzCliffordAllows(5) &&
+  !hurwitzCliffordAllows(6) &&
+  minimalRealCliffordModuleDim(2) === 4 &&
+  minimalRealCliffordModuleDim(4) === 8 &&
+  minimalRealCliffordModuleDim(5) === 8
 
 recordCheck(
   'G1',
   'G1.2',
-  'Hurwitz negative controls for n = 3, 5, 6 (Clifford pinch & 3D cross-product failure)',
-  allowed1to16.join(',') === '1,2,4,8' && neg356Blocked && n3CrossFails,
-  `allowed(1..16)=[${allowed1to16.join(',')}], n=3,5,6 blocked=${neg356Blocked}, 3D ||u x v||^2=${normSqBig(cross3)} != ${normSqBig(u3) * normSqBig(v3)}`,
+  'Hurwitz negative controls for n = 3, 5, 6 (Clifford module dims, skew det=0 obstructions, 3D failure)',
+  allowed1to16.join(',') === '1,2,4,8' && neg356Blocked && oddSkewNonZero === 0 && n6AntiCommNonZero === 0 && n3CrossFails,
+  `allowed(1..16)=[${allowed1to16.join(',')}], minClDim(3,5,6)=(4,8,8), skewDet!=0(n=3,5)=${oddSkewNonZero}/32, n=6 antiCommDet!=0=${n6AntiCommNonZero}/16, 3D ||u x v||^2=${normSqBig(cross3)} != ${normSqBig(u3) * normSqBig(v3)}`,
 )
 
 // =================================================================================================
@@ -531,17 +608,41 @@ for (let r = 1; r <= 3; r++) {
     if (S[i]!.every(g => L_CUSP.has(g))) inCusp.push(i)
   }
   const cuspSet = new Set<number>(inCusp)
+  const cuspAdj = new Map<number, Set<number>>()
   let cuspEdges = 0
   for (const u of inCusp) {
-    for (const v of gAdj[u]!) if (cuspSet.has(v)) cuspEdges++
+    const nbs = new Set<number>()
+    for (const v of gAdj[u]!) {
+      if (cuspSet.has(v)) {
+        nbs.add(v)
+        cuspEdges++
+      }
+    }
+    cuspAdj.set(u, nbs)
   }
   cuspEdges /= 2
+  // Explicitly enumerate every actual triangular face (unordered 3-cycle {u, v, w} with u < v < w)
+  // in the induced cusp L^1-sphere graph G_2(S_r) ∩ L_CUSP (zero formula hardcoding!)
+  let cuspFaces = 0
+  for (let a = 0; a < inCusp.length; a++) {
+    const u = inCusp[a]!
+    const uNbs = cuspAdj.get(u)!
+    for (let b = a + 1; b < inCusp.length; b++) {
+      const v = inCusp[b]!
+      if (!uNbs.has(v)) continue
+      const vNbs = cuspAdj.get(v)!
+      for (let c = b + 1; c < inCusp.length; c++) {
+        const w = inCusp[c]!
+        if (uNbs.has(w) && vNbs.has(w)) cuspFaces++
+      }
+    }
+  }
   const V = inCusp.length
   const E = cuspEdges
-  const F = 8 * r * r
+  const F = cuspFaces
   const chi = V - E + F
   cuspSummaries.push(`r=${r}:(V=${V},E=${E},F=${F},chi=${chi})`)
-  if (V !== 4 * r * r + 2 || E !== 12 * r * r || chi !== 2) cuspEulerOK = false
+  if (V !== 4 * r * r + 2 || E !== 12 * r * r || F !== 8 * r * r || chi !== 2) cuspEulerOK = false
 }
 
 recordCheck(

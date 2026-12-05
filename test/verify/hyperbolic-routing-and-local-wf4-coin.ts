@@ -93,6 +93,8 @@ type AssocRowJson = {
   readonly hops_over_ln_n: number
   readonly cubic_3d_mean_hops: number
   readonly speedup_vs_cubic: number
+  readonly cubic_3d_torus_mean_hops: number
+  readonly speedup_vs_cubic_torus: number
 }
 
 type HorosphereRowJson = {
@@ -153,6 +155,9 @@ type ShellCpRowJson = {
   readonly points: number
   readonly mean_t2: number
   readonly mean_x2: number
+  readonly mean_y2: number
+  readonly mean_z2: number
+  readonly transverse_axis_parity_diff: number
   readonly invariant_diff: number
   readonly anisotropy_ratio: number
 }
@@ -199,6 +204,7 @@ type RustArtifactJson = {
     readonly pairwise_in_ball: readonly PairwiseRowJson[]
     readonly deep_infinite_routing: readonly DeepRowJson[]
     readonly associative_search_scaling: readonly AssocRowJson[]
+    readonly cubic_3d_baseline_note: string
     readonly fault_tolerance_b3: {
       readonly tested_pairs: number
       readonly delivery_rate: number
@@ -207,7 +213,15 @@ type RustArtifactJson = {
       readonly tree_24_survival_upper_bound: number
     }
     readonly matched_24_regular_control: {
+      readonly construction: string
       readonly vertices: number
+      readonly simple_24_regular_verified: boolean
+      readonly min_degree: number
+      readonly max_degree: number
+      readonly self_loops: number
+      readonly multi_edges: number
+      readonly asymmetric_edges: number
+      readonly swaps_accepted: number
       readonly triangles_per_vertex: number
       readonly four_cycles_per_vertex: number
       readonly honeycomb_3434_four_cycles_per_vertex: number
@@ -229,6 +243,10 @@ type RustArtifactJson = {
     readonly dispersion_rows: readonly CoinRowJson[]
   }
   readonly part_d_collins_perez: {
+    readonly metric_signature_convention: {
+      readonly fixed_spatial_cutoff: string
+      readonly minkowski_rapidity_cutoff: string
+    }
     readonly exact_spatial_anomaly_1_over_24pi2: number
     readonly schwinger_proper_time_delta_cp: number
     readonly fixed_spatial_cutoff_rows: readonly SpatialCpRowJson[]
@@ -719,11 +737,17 @@ function buildTsWf4Projectors(): {
   return { projs, orthoErr, compErr, equivarianceErr }
 }
 
-function tsScalarBranchEnergy(
+function tsUnitaryEigenpairs(
   projs: readonly (readonly (readonly number[])[])[],
   thetas: readonly [number, number, number, number, number],
   k: readonly [number, number, number, number],
-): number {
+): {
+  readonly uRe: Float64Array
+  readonly uIm: Float64Array
+  readonly vRe: Float64Array
+  readonly vIm: Float64Array
+  readonly phases: Float64Array
+} {
   const invSqrt2 = Math.SQRT1_2
   const phRe = thetas.map((t) => Math.cos(t))
   const phIm = thetas.map((t) => Math.sin(t))
@@ -746,7 +770,6 @@ function tsScalarBranchEnergy(
       uIm[i * 24 + j] = sr * ci + si * cr
     }
   }
-  // Hermitian H = (e^{i phi} U + (e^{i phi} U)^H) / 2
   const phi = 0.3712984123
   const rr = Math.cos(phi)
   const ri = Math.sin(phi)
@@ -766,7 +789,7 @@ function tsScalarBranchEnergy(
   const vIm = new Float64Array(24 * 24)
   for (let i = 0; i < 24; i++) vRe[i * 24 + i] = 1
 
-  for (let sweep = 0; sweep < 45; sweep++) {
+  for (let sweep = 0; sweep < 80; sweep++) {
     let maxOff = 0
     for (let p = 0; p < 24; p++) {
       for (let q = p + 1; q < 24; q++) {
@@ -774,7 +797,7 @@ function tsScalarBranchEnergy(
         const pi = hIm[p * 24 + q]!
         const mag = Math.hypot(pr, pi)
         if (mag > maxOff) maxOff = mag
-        if (mag < 1e-15) continue
+        if (mag < 1e-16) continue
         const ear = pr / mag
         const eai = pi / mag
         const diff = hRe[q * 24 + q]! - hRe[p * 24 + p]!
@@ -833,11 +856,49 @@ function tsScalarBranchEnergy(
         }
       }
     }
-    if (maxOff < 1e-14) break
+    if (maxOff < 1e-15) break
   }
 
+  const phases = new Float64Array(24)
+  for (let col = 0; col < 24; col++) {
+    let rqR = 0
+    let rqI = 0
+    for (let i = 0; i < 24; i++) {
+      let uvR = 0
+      let uvI = 0
+      for (let j = 0; j < 24; j++) {
+        const ur = uRe[i * 24 + j]!
+        const ui = uIm[i * 24 + j]!
+        const vr = vRe[j * 24 + col]!
+        const vi = vIm[j * 24 + col]!
+        uvR += ur * vr - ui * vi
+        uvI += ur * vi + ui * vr
+      }
+      const vr = vRe[i * 24 + col]!
+      const vi = vIm[i * 24 + col]!
+      rqR += vr * uvR + vi * uvI
+      rqI += vr * uvI - vi * uvR
+    }
+    phases[col] = Math.atan2(rqI, rqR)
+  }
+  return { uRe, uIm, vRe, vIm, phases }
+}
+
+function tsExtractDispersionKato(
+  projs: readonly (readonly (readonly number[])[])[],
+  thetas: readonly [number, number, number, number, number],
+  dir: readonly [number, number, number, number],
+): { readonly c2: number; readonly c4: number; readonly rho: number } {
+  const nrm = Math.hypot(dir[0], dir[1], dir[2], dir[3])
+  const n: [number, number, number, number] = [
+    dir[0] / nrm,
+    dir[1] / nrm,
+    dir[2] / nrm,
+    dir[3] / nrm,
+  ]
+  const { uRe: cRe, uIm: cIm, vRe, vIm, phases } = tsUnitaryEigenpairs(projs, thetas, [0, 0, 0, 0])
   let bestOv = -1
-  let bestE = 0
+  let e0 = 0
   for (let col = 0; col < 24; col++) {
     let sR = 0
     let sI = 0
@@ -847,61 +908,150 @@ function tsScalarBranchEnergy(
     }
     const ov = (sR * sR + sI * sI) / 24
     if (ov > bestOv) {
-      let rqR = 0
-      let rqI = 0
-      for (let i = 0; i < 24; i++) {
-        let uvR = 0
-        let uvI = 0
-        for (let j = 0; j < 24; j++) {
-          const ur = uRe[i * 24 + j]!
-          const ui = uIm[i * 24 + j]!
-          const vr = vRe[j * 24 + col]!
-          const vi = vIm[j * 24 + col]!
-          uvR += ur * vr - ui * vi
-          uvI += ur * vi + ui * vr
-        }
-        const vr = vRe[i * 24 + col]!
-        const vi = vIm[i * 24 + col]!
-        rqR += vr * uvR + vi * uvI
-        rqI += vr * uvI - vi * uvR
-      }
       bestOv = ov
-      bestE = Math.atan2(rqI, rqR)
+      e0 = phases[col]!
     }
   }
-  return bestE
-}
-
-function tsExtractDispersion(
-  projs: readonly (readonly (readonly number[])[])[],
-  thetas: readonly [number, number, number, number, number],
-  dir: readonly [number, number, number, number],
-  h: number,
-): { readonly c2: number; readonly c4: number } {
-  const nrm = Math.hypot(dir[0], dir[1], dir[2], dir[3])
-  const n: [number, number, number, number] = [
-    dir[0] / nrm,
-    dir[1] / nrm,
-    dir[2] / nrm,
-    dir[3] / nrm,
-  ]
-  const e0 = tsScalarBranchEnergy(projs, thetas, [0, 0, 0, 0])
-  const diff = (s: number): number => {
-    let d = tsScalarBranchEnergy(projs, thetas, [s * n[0], s * n[1], s * n[2], s * n[3]]) - e0
-    while (d > Math.PI) d -= 2 * Math.PI
-    while (d < -Math.PI) d += 2 * Math.PI
-    return d
+  const lam0R = Math.cos(e0)
+  const lam0I = Math.sin(e0)
+  const resRe = new Float64Array(24 * 24)
+  const resIm = new Float64Array(24 * 24)
+  for (let col = 0; col < 24; col++) {
+    let sR = 0
+    let sI = 0
+    for (let i = 0; i < 24; i++) {
+      sR += vRe[i * 24 + col]!
+      sI += vIm[i * 24 + col]!
+    }
+    if ((sR * sR + sI * sI) / 24 > 0.5) continue
+    const dR = lam0R - Math.cos(phases[col]!)
+    const dI = lam0I - Math.sin(phases[col]!)
+    const dn2 = dR * dR + dI * dI
+    const invR = dR / dn2
+    const invI = -dI / dn2
+    for (let i = 0; i < 24; i++) {
+      const vir = vRe[i * 24 + col]!
+      const vii = vIm[i * 24 + col]!
+      const tR = invR * vir - invI * vii
+      const tI = invR * vii + invI * vir
+      for (let j = 0; j < 24; j++) {
+        const vjr = vRe[j * 24 + col]!
+        const vji = vIm[j * 24 + col]!
+        resRe[i * 24 + j] = resRe[i * 24 + j]! + (tR * vjr + tI * vji)
+        resIm[i * 24 + j] = resIm[i * 24 + j]! + (tI * vjr - tR * vji)
+      }
+    }
   }
-  const h2 = h * h
-  const y1 = diff(h) / h2
-  const y2 = diff(2 * h) / (4 * h2)
-  const y3 = diff(3 * h) / (9 * h2)
-  const d12 = (y2 - y1) / 3
-  const d23 = (y3 - y2) / 5
-  const c6 = (d23 - d12) / (8 * h2 * h2)
-  const c4 = (d12 - 5 * c6 * h2 * h2) / h2
-  const c2 = y1 - c4 * h2 - c6 * h2 * h2
-  return { c2, c4 }
+  const invSqrt2 = Math.SQRT1_2
+  const hDiag = new Float64Array(24)
+  for (let a = 0; a < 24; a++) {
+    const ra = ROOTS_24[a]!
+    hDiag[a] = (ra[0] * n[0] + ra[1] * n[1] + ra[2] * n[2] + ra[3] * n[3]) * invSqrt2
+  }
+  const facts = [1, 1, 2, 6, 24]
+  const ipR = [1, 0, -1, 0, 1]
+  const ipI = [0, 1, 0, -1, 0]
+  const uOpsRe: Float64Array[] = [new Float64Array(0)]
+  const uOpsIm: Float64Array[] = [new Float64Array(0)]
+  for (let j = 1; j <= 4; j++) {
+    const mRe = new Float64Array(24 * 24)
+    const mIm = new Float64Array(24 * 24)
+    for (let a = 0; a < 24; a++) {
+      const sc = Math.pow(hDiag[a]!, j) / facts[j]!
+      const fR = ipR[j]! * sc
+      const fI = ipI[j]! * sc
+      for (let b = 0; b < 24; b++) {
+        const cr = cRe[a * 24 + b]!
+        const ci = cIm[a * 24 + b]!
+        mRe[a * 24 + b] = fR * cr - fI * ci
+        mIm[a * 24 + b] = fR * ci + fI * cr
+      }
+    }
+    uOpsRe.push(mRe)
+    uOpsIm.push(mIm)
+  }
+  const invSqrt24 = 1 / Math.sqrt(24)
+  const psiRe: Float64Array[] = Array.from({ length: 5 }, () => new Float64Array(24))
+  const psiIm: Float64Array[] = Array.from({ length: 5 }, () => new Float64Array(24))
+  psiRe[0]!.fill(invSqrt24)
+  const lamR = new Float64Array(5)
+  const lamI = new Float64Array(5)
+  lamR[0] = lam0R
+  lamI[0] = lam0I
+  for (let ord = 1; ord <= 4; ord++) {
+    const rhsR = new Float64Array(24)
+    const rhsI = new Float64Array(24)
+    for (let j = 1; j <= ord; j++) {
+      const opR = uOpsRe[j]!
+      const opI = uOpsIm[j]!
+      const pR = psiRe[ord - j]!
+      const pI = psiIm[ord - j]!
+      for (let r = 0; r < 24; r++) {
+        let aR = 0
+        let aI = 0
+        for (let c = 0; c < 24; c++) {
+          const mr = opR[r * 24 + c]!
+          const mi = opI[r * 24 + c]!
+          const vr = pR[c]!
+          const vi = pI[c]!
+          aR += mr * vr - mi * vi
+          aI += mr * vi + mi * vr
+        }
+        rhsR[r] = rhsR[r]! + aR
+        rhsI[r] = rhsI[r]! + aI
+      }
+    }
+    let lR = 0
+    let lI = 0
+    for (let a = 0; a < 24; a++) {
+      lR += invSqrt24 * rhsR[a]!
+      lI += invSqrt24 * rhsI[a]!
+    }
+    lamR[ord] = lR
+    lamI[ord] = lI
+    for (let j = 1; j < ord; j++) {
+      const ljR = lamR[j]!
+      const ljI = lamI[j]!
+      const pR = psiRe[ord - j]!
+      const pI = psiIm[ord - j]!
+      for (let a = 0; a < 24; a++) {
+        rhsR[a] = rhsR[a]! - (ljR * pR[a]! - ljI * pI[a]!)
+        rhsI[a] = rhsI[a]! - (ljR * pI[a]! + ljI * pR[a]!)
+      }
+    }
+    let pr0R = 0
+    let pr0I = 0
+    for (let a = 0; a < 24; a++) {
+      pr0R += invSqrt24 * rhsR[a]!
+      pr0I += invSqrt24 * rhsI[a]!
+    }
+    for (let a = 0; a < 24; a++) {
+      rhsR[a] = rhsR[a]! - pr0R * invSqrt24
+      rhsI[a] = rhsI[a]! - pr0I * invSqrt24
+    }
+    const outR = psiRe[ord]!
+    const outI = psiIm[ord]!
+    for (let r = 0; r < 24; r++) {
+      let aR = 0
+      let aI = 0
+      for (let c = 0; c < 24; c++) {
+        const mr = resRe[r * 24 + c]!
+        const mi = resIm[r * 24 + c]!
+        aR += mr * rhsR[c]! - mi * rhsI[c]!
+        aI += mr * rhsI[c]! + mi * rhsR[c]!
+      }
+      outR[r] = aR
+      outI[r] = aI
+    }
+  }
+  const u2R = lamR[2]! * lam0R + lamI[2]! * lam0I
+  const u2I = lamI[2]! * lam0R - lamR[2]! * lam0I
+  const u4I = lamI[4]! * lam0R - lamR[4]! * lam0I
+  const log4I = u4I - u2R * u2I
+  const c2 = u2I
+  const c4 = log4I
+  const rho = (-2 * e0 * c4) / (c2 * c2)
+  return { c2, c4, rho }
 }
 
 // =================================================================================================
@@ -1170,14 +1320,30 @@ function gate2IndependentHyperbolicRoutingAndControls(
   for (const row of pa.associative_search_scaling) {
     assert(row.recall_rate === 1, 'Associative recall must be 100%')
     assert(row.speedup_vs_cubic > 1.4, 'Expected speedup over 3D cubic')
+    assert(
+      Math.abs(row.cubic_3d_torus_mean_hops - 0.75 * row.cubic_3d_mean_hops) < 1e-12,
+      'Torus 3D baseline must equal 0.75 * open-box baseline',
+    )
+    assert(row.speedup_vs_cubic_torus > 1.1, 'Expected speedup over periodic 3-torus')
   }
+  assert(
+    pa.cubic_3d_baseline_note.includes('[0, L]^3') && pa.cubic_3d_baseline_note.includes('3-torus'),
+    'Missing [0, L]^3 vs periodic 3-torus baseline documentation',
+  )
   assert(
     pa.fault_tolerance_b3.delivery_rate > pa.fault_tolerance_b3.tree_24_survival_upper_bound + 0.02,
     'Fault-tolerant B_3 delivery must beat 24-regular tree upper bound',
   )
+  const ctrl = pa.matched_24_regular_control
+  assert(ctrl.simple_24_regular_verified === true, 'Control graph must be verified simple 24-regular')
+  assert(ctrl.min_degree === 24 && ctrl.max_degree === 24, 'Control graph degree != 24 everywhere')
   assert(
-    pa.matched_24_regular_control.triangles_per_vertex > 0.1 &&
-      pa.matched_24_regular_control.four_cycles_per_vertex < 30,
+    ctrl.self_loops === 0 && ctrl.multi_edges === 0 && ctrl.asymmetric_edges === 0,
+    'Control graph must have zero self-loops, zero multi-edges, and exact symmetry',
+  )
+  assert(ctrl.swaps_accepted > 100000, 'Control graph edge-swap mixing count too low')
+  assert(
+    ctrl.triangles_per_vertex > 0.1 && ctrl.four_cycles_per_vertex < 30,
     'Matched 24-regular control must separate from {3,4,3,4} (0 triangles, 96 4-cycles)',
   )
 
@@ -1267,38 +1433,56 @@ function gate4IndependentLocalWf4CoinAudit(data: RustArtifactJson): void {
   )
 
   let maxTsRustDiff = 0
+  let maxRelErrDef = 0
+  let maxRelErrNeg = 0
   for (const row of pc.dispersion_rows) {
     const m = row.m
-    const h = m * 0.04
     const c2Exact = 0.125 / Math.tan(m)
     const rExact = Math.tan(m) / m
     const rhoPiExact = m / Math.tan(m) - (m / 3) * Math.tan(m) + m * Math.tan(0.5 * m)
     const rhoNegExact = -(m / 3) * Math.tan(m)
 
-    // Independent TS 24x24 diagonalization for phi9 = pi (axis & body4), phi9*, and phi9 = -M
+    // Independent TS 24x24 Jacobi + 4th-order Kato extraction for phi9 = pi (axis & body4), phi9*, -M
     const thPi: [number, number, number, number, number] = [m, Math.PI, Math.PI, -m, Math.PI]
-    const tsAxis = tsExtractDispersion(projs, thPi, [1, 0, 0, 0], h)
-    const tsBody = tsExtractDispersion(projs, thPi, [1, 1, 1, 1], h)
-    const tsRhoPi = (-2 * m * tsAxis.c4) / (tsAxis.c2 * tsAxis.c2)
+    const tsAxis = tsExtractDispersionKato(projs, thPi, [1, 0, 0, 0])
+    const tsBody = tsExtractDispersionKato(projs, thPi, [1, 1, 1, 1])
+    const tsRhoPi = tsAxis.rho
     const tsAnisoC4 = Math.abs(tsAxis.c4 - tsBody.c4) / Math.abs(tsAxis.c4)
 
     const thStar: [number, number, number, number, number] = [m, Math.PI, row.phi9_star, -m, Math.PI]
-    const tsStar = tsExtractDispersion(projs, thStar, [1, 0, 0, 0], h)
-    const tsRhoStar = (-2 * m * tsStar.c4) / (tsStar.c2 * tsStar.c2)
+    const tsStar = tsExtractDispersionKato(projs, thStar, [1, 0, 0, 0])
+    const tsRhoStar = tsStar.rho
 
     const thNeg: [number, number, number, number, number] = [m, -m, -m, -m, -m]
-    const tsNeg = tsExtractDispersion(projs, thNeg, [1, 0, 0, 0], h)
-    const tsRhoNeg = (-2 * m * tsNeg.c4) / (tsNeg.c2 * tsNeg.c2)
+    const tsNeg = tsExtractDispersionKato(projs, thNeg, [1, 0, 0, 0])
+    const tsRhoNeg = tsNeg.rho
 
-    assert(Math.abs(tsAxis.c2 - c2Exact) / c2Exact < 1e-8, `TS c2 mismatch at M=${m}`)
-    assert(Math.abs(tsRhoPi - rhoPiExact) < 5e-5, `TS rho(pi) mismatch at M=${m}`)
-    assert(tsAnisoC4 < 1e-5, `TS O(k^4) anisotropy too large at M=${m}: ${tsAnisoC4}`)
-    assert(Math.abs(tsRhoStar - 1) < 1e-5, `TS rho(phi9*) != 1 at M=${m}: ${tsRhoStar}`)
-    assert(tsRhoNeg < 0 && Math.abs(tsRhoNeg - rhoNegExact) < 5e-5, `TS negative control mismatch at M=${m}`)
-    assert(row.defect_ratio_global_over_local > 13, `Expected > 13x defect improvement over global mixer`)
+    // Tightened < 1e-9 relative error on c_2 and r_local (both Rust and TS)
+    assert(Math.abs(row.c2_num - c2Exact) / c2Exact < 1e-9, `Rust c2 rel err >= 1e-9 at M=${m}`)
+    assert(Math.abs(tsAxis.c2 - c2Exact) / c2Exact < 1e-9, `TS c2 rel err >= 1e-9 at M=${m}`)
+    assert(Math.abs(row.r_local_num - rExact) / rExact < 1e-9, `Rust r_local rel err >= 1e-9 at M=${m}`)
     assert(Math.abs(row.r_local_exact - rExact) < 1e-12, 'R_local formula mismatch')
+
+    // Tightened < 1e-4 relative error on 1 - rho_pi_num and rho_neg_num (both Rust and TS)
+    const defExact = 1 - rhoPiExact
+    const rustDefRel = Math.abs((1 - row.rho_pi_num) - defExact) / defExact
+    const tsDefRel = Math.abs((1 - tsRhoPi) - defExact) / defExact
+    const rustNegRel = Math.abs(row.rho_neg_num - rhoNegExact) / Math.abs(rhoNegExact)
+    const tsNegRel = Math.abs(tsRhoNeg - rhoNegExact) / Math.abs(rhoNegExact)
+    assert(rustDefRel < 1e-4, `Rust 1-rho_pi rel err too large at M=${m}: ${rustDefRel}`)
+    assert(tsDefRel < 1e-4, `TS 1-rho_pi rel err too large at M=${m}: ${tsDefRel}`)
+    assert(row.rho_neg_num < 0 && rustNegRel < 1e-4, `Rust rho_neg rel err too large at M=${m}: ${rustNegRel}`)
+    assert(tsRhoNeg < 0 && tsNegRel < 1e-4, `TS rho_neg rel err too large at M=${m}: ${tsNegRel}`)
+
+    assert(row.c2_aniso < 1e-12 && row.c4_aniso < 1e-12, `Rust O(4) isotropy exceeded 1e-12 at M=${m}`)
+    assert(tsAnisoC4 < 1e-12, `TS O(k^4) anisotropy too large at M=${m}: ${tsAnisoC4}`)
+    assert(Math.abs(row.rho_star_num - 1) < 1e-11, `Rust rho(phi9*) != 1 at M=${m}: ${row.rho_star_num}`)
+    assert(Math.abs(tsRhoStar - 1) < 1e-11, `TS rho(phi9*) != 1 at M=${m}: ${tsRhoStar}`)
+    assert(row.defect_ratio_global_over_local > 13, `Expected > 13x defect improvement over global mixer`)
     assert(row.finite_k_axis_body_diff < 1e-14, 'Finite-k O(4) isotropy broken')
 
+    maxRelErrDef = Math.max(maxRelErrDef, rustDefRel, tsDefRel)
+    maxRelErrNeg = Math.max(maxRelErrNeg, rustNegRel, tsNegRel)
     maxTsRustDiff = Math.max(
       maxTsRustDiff,
       Math.abs(tsAxis.c2 - row.c2_num),
@@ -1307,14 +1491,14 @@ function gate4IndependentLocalWf4CoinAudit(data: RustArtifactJson): void {
       Math.abs(tsRhoNeg - row.rho_neg_num),
     )
   }
-  assert(maxTsRustDiff < 1e-7, `TS vs Rust coin dispersion discrepancy: ${maxTsRustDiff}`)
+  assert(maxTsRustDiff < 1e-9, `TS vs Rust coin dispersion discrepancy: ${maxTsRustDiff}`)
 
   recordGate(
     'HGRC-G4',
     'Tier A',
-    'Independent TS 24x24 W(F_4) Projectors, Equivariance & Unitary Dispersion Cross-Check',
+    'Independent TS 24x24 W(F_4) Projectors, Equivariance & Unitary Kato Dispersion Cross-Check',
     true,
-    `ortho=${orthoErr.toExponential(2)}, W(F_4)-equiv=${equivarianceErr.toExponential(2)}, ${pc.dispersion_rows.length} masses (phi9=pi, phi9*, neg -M) TS-vs-Rust max diff=${maxTsRustDiff.toExponential(2)}`,
+    `ortho=${orthoErr.toExponential(2)}, W(F_4)-equiv=${equivarianceErr.toExponential(2)}, 1-rho_pi rel=${maxRelErrDef.toExponential(2)}, rho_neg rel=${maxRelErrNeg.toExponential(2)}, TS-vs-Rust=${maxTsRustDiff.toExponential(2)}`,
     t0,
   )
 }
@@ -1322,6 +1506,11 @@ function gate4IndependentLocalWf4CoinAudit(data: RustArtifactJson): void {
 function gate5CollinsPerezRapidityAudit(data: RustArtifactJson): void {
   const t0 = performance.now()
   const pd = data.part_d_collins_perez
+  assert(
+    pd.metric_signature_convention.fixed_spatial_cutoff.includes('Euclidean') &&
+      pd.metric_signature_convention.minkowski_rapidity_cutoff.includes('Minkowski'),
+    'Missing Part D metric signature convention documentation',
+  )
   const exactLim = 1 / (24 * Math.PI * Math.PI)
   assert(Math.abs(pd.exact_spatial_anomaly_1_over_24pi2 - exactLim) < 1e-15, '1/(24 pi^2) mismatch')
   assert(pd.schwinger_proper_time_delta_cp === 0, 'Schwinger proper-time anomaly must be 0')
@@ -1357,7 +1546,16 @@ function gate5CollinsPerezRapidityAudit(data: RustArtifactJson): void {
 
   let prevAniso = 0
   for (const row of pd.discrete_o31_shell_rows) {
-    assert(Math.abs(row.invariant_diff - 1) < 1e-12, 'Discrete hyperboloid <t^2>-3<x^2> != 1')
+    assert(row.transverse_axis_parity_diff < 1e-12, 'Discrete hyperboloid transverse axis parity broken')
+    assert(
+      Math.abs(row.mean_y2 - row.mean_x2) < 1e-12 && Math.abs(row.mean_z2 - row.mean_x2) < 1e-12,
+      'Discrete hyperboloid x/y/z parity mismatch',
+    )
+    assert(
+      Math.abs(row.mean_t2 - (row.mean_x2 + row.mean_y2 + row.mean_z2) - 1) < 1e-11,
+      'Discrete hyperboloid <t^2>-<x^2+y^2+z^2> != 1',
+    )
+    assert(Math.abs(row.invariant_diff - 1) < 1e-12, 'Discrete hyperboloid invariant_diff != 1')
     assert(row.anisotropy_ratio > prevAniso, 'Discrete hyperboloid anisotropy must grow with t_max')
     prevAniso = row.anisotropy_ratio
   }

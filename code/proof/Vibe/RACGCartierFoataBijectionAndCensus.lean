@@ -45,9 +45,10 @@ hyperbolic Coxeter groups:
    (Moussong Gromov-hyperbolicity), `720` induced `C_5`s (non-chordal, non-virtually-free), exact
    Depth-1 upward transition matrix `M_up`, Collatz-Wielandt spherical growth bracket
    `112.763 < μ({5,3,3,4}) < 112.764`, Depth-1 Nagnibeda Schur upper bound
-   `U_1({5,3,3,4}) ≤ 230884 / 10000 < 23.0884` (`λ_gap > 8075 / 10000 = 0.8075`) with finite-subgraph
-   Schur lift via denominator-free rational reciprocal Schur weights, and exact `{3,4,3,4}` even
-   return-walk moment invariants `a_0..a_12 = [1, 24, 1320, 96816, 8236104, 766437264, 75716034000]`.
+   `U_1({5,3,3,4}) ≤ 230884 / 10000 < 23.0884` (`λ_gap > 8075 / 10000 = 0.8075`) instantiated
+   directly on the concrete `Fin 133` 2-shell commuting-diamond subgraph of `Cay(W(Γ_120), S)`,
+   and exact `cfLeftAct`-computed `{3,4,3,4}` return-walk counts `a_0, a_2, a_4, a_6 = [1, 24, 1320, 96816]`
+   with strict log-convexity.
 
 Zero `sorry`, zero custom `axiom`, zero `native_decide`, zero `unsafe`.
 -/
@@ -282,6 +283,9 @@ def RACG24 : Type := Quot RACGStep
 
 /-- Type of valid left-greedy Cartier-Foata canonical clique sequences over `Γ_24`. -/
 def ValidCF : Type := { s : List (List (Fin 24)) // isValidFoataBlocks s = true }
+
+instance : DecidableEq ValidCF :=
+  fun a b => decidable_of_iff (a.val = b.val) Subtype.ext_iff.symm
 
 /-- Canonical clique erasure of a single letter `a : Fin 24`. -/
 def eraseFin24 (a : Fin 24) (c : List (Fin 24)) : List (Fin 24) :=
@@ -1583,9 +1587,9 @@ private theorem rcfb_ofCF_toCF (g : RACG24) : ofCF (toCF g) = g := by
 /-- **Headline Theorem 1 (Tits RACG Cartier-Foata Bijection via van der Waerden Left Action):**
     Unconditionally closes the all-length bijection `W(Γ_24) ≃ ValidCF` inside Lean 4:
     1. `cfLeftAct` satisfies both van der Waerden axioms (involution and commuting swap) on every
-       `s : ValidCF`;
+       `s : ValidCF`.
     2. `toCF` and `ofCF` form an exact two-sided bijection between `RACG24 = Quot RACGStep` and
-       `ValidCF = { s // isValidFoataBlocks s = true }`;
+       `ValidCF = { s // isValidFoataBlocks s = true }`.
     3. Every `RACGStep`-invariant representation `ρ : List (Fin 24) → α` factors identically
        through the Cartier-Foata normal form (`Quot.lift ρ h g = ρ (toCF g).val.flatten`). -/
 theorem thm_rcfb_racg24_equiv_valid_cf :
@@ -1605,67 +1609,231 @@ theorem thm_rcfb_racg24_equiv_valid_cf :
 
 
 /-! ============================================================================================
- SECTION 2: Exact `H^1_{W(F_4)}(S_1 / diamonds) = 0` Gauge Obstruction Theorem
+ SECTION 2: Exact `H^1_{W(F_4)}(S_1 / diamonds) = 0` Gauge Obstruction Theorem (Derived from `adj24`)
  ============================================================================================ -/
 
-/-- Exact `(u, v)` endpoints of the `15` `W(F_4)`-invariant upward edge orbits of the Depth-1
-    suffix automaton `S_1` on `{3,4,3,4}` (`u, v ∈ Fin 4` tracking descent-clique size `0..3`). -/
-def s1EdgeEnd : Fin 15 → Fin 4 × Fin 4
-  | ⟨0, _⟩  => (⟨0, by decide⟩, ⟨1, by decide⟩)
-  | ⟨1, _⟩  => (⟨1, by decide⟩, ⟨1, by decide⟩)
-  | ⟨2, _⟩  => (⟨1, by decide⟩, ⟨1, by decide⟩)
-  | ⟨3, _⟩  => (⟨1, by decide⟩, ⟨2, by decide⟩)
-  | ⟨4, _⟩  => (⟨1, by decide⟩, ⟨1, by decide⟩)
-  | ⟨5, _⟩  => (⟨2, by decide⟩, ⟨2, by decide⟩)
-  | ⟨6, _⟩  => (⟨2, by decide⟩, ⟨1, by decide⟩)
-  | ⟨7, _⟩  => (⟨2, by decide⟩, ⟨1, by decide⟩)
-  | ⟨8, _⟩  => (⟨2, by decide⟩, ⟨3, by decide⟩)
-  | ⟨9, _⟩  => (⟨2, by decide⟩, ⟨1, by decide⟩)
-  | ⟨10, _⟩ => (⟨2, by decide⟩, ⟨2, by decide⟩)
-  | ⟨11, _⟩ => (⟨3, by decide⟩, ⟨3, by decide⟩)
-  | ⟨12, _⟩ => (⟨3, by decide⟩, ⟨1, by decide⟩)
-  | ⟨13, _⟩ => (⟨3, by decide⟩, ⟨1, by decide⟩)
-  | ⟨14, _⟩ => (⟨3, by decide⟩, ⟨2, by decide⟩)
+/-- Canonical `k`-clique representatives of `Γ_24` (`k ∈ Fin 4`), directly over `Fin 24`. -/
+def s1CanonClique : Fin 4 → List (Fin 24)
+  | ⟨0, _⟩ => []
+  | ⟨1, _⟩ => [⟨0, by decide⟩]
+  | ⟨2, _⟩ => [⟨0, by decide⟩, ⟨4, by decide⟩]
+  | ⟨3, _⟩ => [⟨0, by decide⟩, ⟨4, by decide⟩, ⟨8, by decide⟩]
 
-/-- Exact `19` commuting-diamond zero-curl equations on the `15` `W(F_4)` edge orbits of `S_1`. -/
+/-- Next descent clique after upward left-multiplication by `b : Fin 24` (`b ∉ C`),
+    directly matching the head block of `cfLeftActRaw b [C]`. -/
+def s1StepClique (C : List (Fin 24)) (b : Fin 24) : List (Fin 24) :=
+  mergeSortedFin24 [b] (C.filter (fun x => adj24 x b))
+
+/-- Sorted insertion on `List Int` used to form the `W(F_4)`-invariant inner-product signature. -/
+def insertSortedInt (x : Int) : List Int → List Int
+  | [] => [x]
+  | y :: ys => if x ≤ y then x :: y :: ys else y :: insertSortedInt x ys
+
+/-- Exact `W(F_4)`-invariant inner-product signature of an upward step `(C, b)` derived
+    directly from `d4RootOf` and `dot4` (where `adj24 x b ↔ dot4 (d4RootOf x) (d4RootOf b) = 1`). -/
+def s1DotSig (C : List (Fin 24)) (b : Fin 24) : List Int :=
+  C.foldl (fun acc x => insertSortedInt (dot4 (d4RootOf x) (d4RootOf b)) acc) []
+
+/-- Exact `W(F_4)`-orbit index `Fin 15` of an upward `S_1` transition `(C, b)` derived directly
+    from `(C.length, s1DotSig C b)`. -/
+def s1EdgeOrbitOf (C : List (Fin 24)) (b : Fin 24) : Fin 15 :=
+  match C.length, s1DotSig C b with
+  | 0, []           => ⟨0, by decide⟩
+  | 1, [-2]         => ⟨1, by decide⟩
+  | 1, [-1]         => ⟨2, by decide⟩
+  | 1, [0]          => ⟨3, by decide⟩
+  | 1, [1]          => ⟨4, by decide⟩
+  | 2, [-2, -1]     => ⟨5, by decide⟩
+  | 2, [-1, -1]     => ⟨6, by decide⟩
+  | 2, [-1, 0]      => ⟨7, by decide⟩
+  | 2, [-1, 1]      => ⟨8, by decide⟩
+  | 2, [0, 1]       => ⟨9, by decide⟩
+  | 2, [1, 1]       => ⟨10, by decide⟩
+  | 3, [-2, -1, -1] => ⟨11, by decide⟩
+  | 3, [-1, -1, 0]  => ⟨12, by decide⟩
+  | 3, [-1, 0, 1]   => ⟨13, by decide⟩
+  | 3, [0, 1, 1]    => ⟨14, by decide⟩
+  | _, _            => ⟨0, by decide⟩
+
+/-- Canonical `(k, b)` witness representative for each of the `15` `W(F_4)`-orbits of `S_1`. -/
+def s1OrbitRep : Fin 15 → Fin 4 × Fin 24
+  | ⟨0, _⟩  => (⟨0, by decide⟩, ⟨0, by decide⟩)
+  | ⟨1, _⟩  => (⟨1, by decide⟩, ⟨3, by decide⟩)
+  | ⟨2, _⟩  => (⟨1, by decide⟩, ⟨6, by decide⟩)
+  | ⟨3, _⟩  => (⟨1, by decide⟩, ⟨1, by decide⟩)
+  | ⟨4, _⟩  => (⟨1, by decide⟩, ⟨4, by decide⟩)
+  | ⟨5, _⟩  => (⟨2, by decide⟩, ⟨3, by decide⟩)
+  | ⟨6, _⟩  => (⟨2, by decide⟩, ⟨10, by decide⟩)
+  | ⟨7, _⟩  => (⟨2, by decide⟩, ⟨2, by decide⟩)
+  | ⟨8, _⟩  => (⟨2, by decide⟩, ⟨14, by decide⟩)
+  | ⟨9, _⟩  => (⟨2, by decide⟩, ⟨1, by decide⟩)
+  | ⟨10, _⟩ => (⟨2, by decide⟩, ⟨8, by decide⟩)
+  | ⟨11, _⟩ => (⟨3, by decide⟩, ⟨3, by decide⟩)
+  | ⟨12, _⟩ => (⟨3, by decide⟩, ⟨2, by decide⟩)
+  | ⟨13, _⟩ => (⟨3, by decide⟩, ⟨14, by decide⟩)
+  | ⟨14, _⟩ => (⟨3, by decide⟩, ⟨1, by decide⟩)
+
+/-- Exact `(u, v)` endpoints of each of the `15` `S_1` upward edge orbits, computed directly
+    from `s1CanonClique` and `s1StepClique` (via `adj24`). -/
+def s1EdgeEnd (e : Fin 15) : Fin 4 × Fin 4 :=
+  let rep := s1OrbitRep e
+  let nxt := s1StepClique (s1CanonClique rep.1) rep.2
+  (rep.1, ⟨min nxt.length 3, by omega⟩)
+
+/-- Commuting-diamond zero-curl condition on `S_1`, universally quantified over ALL canonical
+    states `k : Fin 4` and ALL commuting pairs `(a, b)` with `adj24 a b = true` (`a, b ∉ C_k`):
+    the 2-step cocycle sum along `C_k → C_a → C_{ab}` equals `C_k → C_b → C_{ba}`. -/
 def s1DiamondZeroCurl (f : Fin 15 → ℚ) : Prop :=
-  f ⟨1, by decide⟩ = f ⟨4, by decide⟩ ∧
-  f ⟨1, by decide⟩ = f ⟨5, by decide⟩ ∧
-  f ⟨2, by decide⟩ = f ⟨4, by decide⟩ ∧
-  f ⟨3, by decide⟩ + f ⟨6, by decide⟩ = 2 * f ⟨5, by decide⟩ ∧
-  f ⟨3, by decide⟩ + f ⟨6, by decide⟩ = f ⟨5, by decide⟩ + f ⟨10, by decide⟩ ∧
-  f ⟨3, by decide⟩ + f ⟨9, by decide⟩ = f ⟨5, by decide⟩ + f ⟨10, by decide⟩ ∧
-  f ⟨3, by decide⟩ + f ⟨12, by decide⟩ = f ⟨5, by decide⟩ + f ⟨14, by decide⟩ ∧
-  f ⟨3, by decide⟩ + f ⟨6, by decide⟩ = f ⟨8, by decide⟩ + f ⟨14, by decide⟩ ∧
-  f ⟨3, by decide⟩ + f ⟨7, by decide⟩ = 2 * f ⟨10, by decide⟩ ∧
-  f ⟨3, by decide⟩ + f ⟨13, by decide⟩ = f ⟨10, by decide⟩ + f ⟨14, by decide⟩ ∧
-  f ⟨3, by decide⟩ + f ⟨12, by decide⟩ = f ⟨11, by decide⟩ + f ⟨14, by decide⟩ ∧
-  f ⟨4, by decide⟩ = f ⟨10, by decide⟩ ∧
-  f ⟨5, by decide⟩ = f ⟨10, by decide⟩ ∧
-  f ⟨5, by decide⟩ = f ⟨11, by decide⟩ ∧
-  f ⟨6, by decide⟩ = f ⟨7, by decide⟩ ∧
-  f ⟨6, by decide⟩ = f ⟨9, by decide⟩ ∧
-  f ⟨7, by decide⟩ = f ⟨9, by decide⟩ ∧
-  f ⟨8, by decide⟩ + f ⟨14, by decide⟩ = 2 * f ⟨11, by decide⟩ ∧
-  f ⟨12, by decide⟩ = f ⟨13, by decide⟩
+  ∀ (k : Fin 4) (a b : Fin 24),
+    a ∉ s1CanonClique k → b ∉ s1CanonClique k → adj24 a b = true →
+    f (s1EdgeOrbitOf (s1CanonClique k) a) +
+      f (s1EdgeOrbitOf (s1StepClique (s1CanonClique k) a) b) =
+    f (s1EdgeOrbitOf (s1CanonClique k) b) +
+      f (s1EdgeOrbitOf (s1StepClique (s1CanonClique k) b) a)
+
+private theorem rcfb_s1_orbits_consistent :
+    (∀ k : Fin 4, isCanonClique24 (s1CanonClique k) = true ∧ (s1CanonClique k).length = k.val) ∧
+    (∀ e : Fin 15,
+      let rep := s1OrbitRep e
+      rep.2 ∉ s1CanonClique rep.1 ∧
+      s1EdgeOrbitOf (s1CanonClique rep.1) rep.2 = e) ∧
+    (∀ (k : Fin 4) (b : Fin 24), b ∉ s1CanonClique k →
+      let nxt := s1StepClique (s1CanonClique k) b
+      nxt.length ≤ 3 ∧
+      s1EdgeEnd (s1EdgeOrbitOf (s1CanonClique k) b) = (k, ⟨min nxt.length 3, by omega⟩) ∧
+      (match cfLeftActRaw b [s1CanonClique k] with
+       | hd :: _ => decide (hd = nxt)
+       | [] => false) = true) := by
+  decide
+
+private theorem rcfb_s1EdgeEnd_eval :
+    s1EdgeEnd ⟨0, by decide⟩ = (⟨0, by decide⟩, ⟨1, by decide⟩) ∧
+    s1EdgeEnd ⟨1, by decide⟩ = (⟨1, by decide⟩, ⟨1, by decide⟩) ∧
+    s1EdgeEnd ⟨2, by decide⟩ = (⟨1, by decide⟩, ⟨1, by decide⟩) ∧
+    s1EdgeEnd ⟨3, by decide⟩ = (⟨1, by decide⟩, ⟨1, by decide⟩) ∧
+    s1EdgeEnd ⟨4, by decide⟩ = (⟨1, by decide⟩, ⟨2, by decide⟩) ∧
+    s1EdgeEnd ⟨5, by decide⟩ = (⟨2, by decide⟩, ⟨1, by decide⟩) ∧
+    s1EdgeEnd ⟨6, by decide⟩ = (⟨2, by decide⟩, ⟨1, by decide⟩) ∧
+    s1EdgeEnd ⟨7, by decide⟩ = (⟨2, by decide⟩, ⟨1, by decide⟩) ∧
+    s1EdgeEnd ⟨8, by decide⟩ = (⟨2, by decide⟩, ⟨2, by decide⟩) ∧
+    s1EdgeEnd ⟨9, by decide⟩ = (⟨2, by decide⟩, ⟨2, by decide⟩) ∧
+    s1EdgeEnd ⟨10, by decide⟩ = (⟨2, by decide⟩, ⟨3, by decide⟩) ∧
+    s1EdgeEnd ⟨11, by decide⟩ = (⟨3, by decide⟩, ⟨1, by decide⟩) ∧
+    s1EdgeEnd ⟨12, by decide⟩ = (⟨3, by decide⟩, ⟨1, by decide⟩) ∧
+    s1EdgeEnd ⟨13, by decide⟩ = (⟨3, by decide⟩, ⟨2, by decide⟩) ∧
+    s1EdgeEnd ⟨14, by decide⟩ = (⟨3, by decide⟩, ⟨3, by decide⟩) := by
+  decide
 
 /-- **Headline Theorem 2 (`H^1_{W(F_4)}(S_1 / diamonds) = 0` Gauge Obstruction):**
-    Every `W(F_4)`-invariant 1-cocycle `f : Fin 15 → ℚ` on `S_1` obeying all `19` commuting-diamond
-    equations is an exact gauge potential `f e = h (v(e)) - h (u(e)) + c` (zero nontrivial
-    cohomology classes), proving that multiplicative path-independent edge weights on `S_1` cannot
-    tilt spherical measure away from uniform radial growth. -/
+    Every `W(F_4)`-invariant 1-cocycle `f : Fin 15 → ℚ` on `S_1` obeying the `adj24`-derived
+    commuting-diamond zero-curl condition across all commuting generator pairs `(a, b)`
+    (`adj24 a b = true`) is an exact gauge potential `f e = h (s1EdgeEnd e).2 - h (s1EdgeEnd e).1 + c`
+    (zero nontrivial cohomology classes), proving that multiplicative path-independent edge weights
+    on `S_1` cannot tilt spherical measure away from uniform radial growth. -/
 theorem thm_rcfb_s1_diamond_h1_vanishes (f : Fin 15 → ℚ) (hCurl : s1DiamondZeroCurl f) :
     ∃ (h : Fin 4 → ℚ) (c : ℚ), ∀ e : Fin 15, f e = h (s1EdgeEnd e).2 - h (s1EdgeEnd e).1 + c := by
-  rcases hCurl with ⟨h1, h2, h3, h4, _, _, h7, _, _, _, _, h12, _, h14, h15, h16, _, h18, h19⟩
+  have d1 := hCurl ⟨1, by decide⟩ ⟨3, by decide⟩ ⟨6, by decide⟩ (by decide) (by decide) (by decide)
+  have d2 := hCurl ⟨1, by decide⟩ ⟨1, by decide⟩ ⟨14, by decide⟩ (by decide) (by decide) (by decide)
+  have d3 := hCurl ⟨1, by decide⟩ ⟨4, by decide⟩ ⟨14, by decide⟩ (by decide) (by decide) (by decide)
+  have d4 := hCurl ⟨1, by decide⟩ ⟨1, by decide⟩ ⟨4, by decide⟩ (by decide) (by decide) (by decide)
+  have d5 := hCurl ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨14, by decide⟩ (by decide) (by decide) (by decide)
+  have d6 := hCurl ⟨2, by decide⟩ ⟨3, by decide⟩ ⟨10, by decide⟩ (by decide) (by decide) (by decide)
+  have d7 := hCurl ⟨2, by decide⟩ ⟨2, by decide⟩ ⟨7, by decide⟩ (by decide) (by decide) (by decide)
+  have d8 := hCurl ⟨2, by decide⟩ ⟨1, by decide⟩ ⟨8, by decide⟩ (by decide) (by decide) (by decide)
+  have d9 := hCurl ⟨3, by decide⟩ ⟨1, by decide⟩ ⟨14, by decide⟩ (by decide) (by decide) (by decide)
+  have d10 := hCurl ⟨3, by decide⟩ ⟨3, by decide⟩ ⟨14, by decide⟩ (by decide) (by decide) (by decide)
+  have d11 := hCurl ⟨3, by decide⟩ ⟨2, by decide⟩ ⟨7, by decide⟩ (by decide) (by decide) (by decide)
+  have h1 : f ⟨1, by decide⟩ + f ⟨4, by decide⟩ = f ⟨2, by decide⟩ + f ⟨4, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨1, by decide⟩) ⟨3, by decide⟩ = ⟨1, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨1, by decide⟩) ⟨3, by decide⟩) ⟨6, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨1, by decide⟩) ⟨6, by decide⟩ = ⟨2, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨1, by decide⟩) ⟨6, by decide⟩) ⟨3, by decide⟩ = ⟨4, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d1
+  have h2 : f ⟨3, by decide⟩ + f ⟨4, by decide⟩ = f ⟨2, by decide⟩ + f ⟨4, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨1, by decide⟩) ⟨1, by decide⟩ = ⟨3, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨1, by decide⟩) ⟨1, by decide⟩) ⟨14, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨1, by decide⟩) ⟨14, by decide⟩ = ⟨2, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨1, by decide⟩) ⟨14, by decide⟩) ⟨1, by decide⟩ = ⟨4, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d2
+  have h3 : f ⟨4, by decide⟩ + f ⟨8, by decide⟩ = f ⟨2, by decide⟩ + f ⟨4, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨1, by decide⟩) ⟨4, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨1, by decide⟩) ⟨4, by decide⟩) ⟨14, by decide⟩ = ⟨8, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨1, by decide⟩) ⟨14, by decide⟩ = ⟨2, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨1, by decide⟩) ⟨14, by decide⟩) ⟨4, by decide⟩ = ⟨4, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d3
+  have h4 : f ⟨3, by decide⟩ + f ⟨4, by decide⟩ = f ⟨4, by decide⟩ + f ⟨9, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨1, by decide⟩) ⟨1, by decide⟩ = ⟨3, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨1, by decide⟩) ⟨1, by decide⟩) ⟨4, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨1, by decide⟩) ⟨4, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨1, by decide⟩) ⟨4, by decide⟩) ⟨1, by decide⟩ = ⟨9, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d4
+  have h5 : f ⟨5, by decide⟩ + f ⟨4, by decide⟩ = f ⟨8, by decide⟩ + f ⟨8, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨2, by decide⟩) ⟨3, by decide⟩ = ⟨5, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨2, by decide⟩) ⟨3, by decide⟩) ⟨14, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨2, by decide⟩) ⟨14, by decide⟩ = ⟨8, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨2, by decide⟩) ⟨14, by decide⟩) ⟨3, by decide⟩ = ⟨8, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d5
+  have h6 : f ⟨5, by decide⟩ + f ⟨4, by decide⟩ = f ⟨6, by decide⟩ + f ⟨4, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨2, by decide⟩) ⟨3, by decide⟩ = ⟨5, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨2, by decide⟩) ⟨3, by decide⟩) ⟨10, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨2, by decide⟩) ⟨10, by decide⟩ = ⟨6, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨2, by decide⟩) ⟨10, by decide⟩) ⟨3, by decide⟩ = ⟨4, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d6
+  have h7 : f ⟨7, by decide⟩ + f ⟨4, by decide⟩ = f ⟨5, by decide⟩ + f ⟨4, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨2, by decide⟩) ⟨2, by decide⟩ = ⟨7, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨2, by decide⟩) ⟨2, by decide⟩) ⟨7, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨2, by decide⟩) ⟨7, by decide⟩ = ⟨5, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨2, by decide⟩) ⟨7, by decide⟩) ⟨2, by decide⟩ = ⟨4, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d7
+  have h8 : f ⟨9, by decide⟩ + f ⟨10, by decide⟩ = f ⟨10, by decide⟩ + f ⟨14, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨2, by decide⟩) ⟨1, by decide⟩ = ⟨9, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨2, by decide⟩) ⟨1, by decide⟩) ⟨8, by decide⟩ = ⟨10, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨2, by decide⟩) ⟨8, by decide⟩ = ⟨10, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨2, by decide⟩) ⟨8, by decide⟩) ⟨1, by decide⟩ = ⟨14, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d8
+  have h9 : f ⟨14, by decide⟩ + f ⟨14, by decide⟩ = f ⟨13, by decide⟩ + f ⟨10, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨3, by decide⟩) ⟨1, by decide⟩ = ⟨14, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨3, by decide⟩) ⟨1, by decide⟩) ⟨14, by decide⟩ = ⟨14, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨3, by decide⟩) ⟨14, by decide⟩ = ⟨13, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨3, by decide⟩) ⟨14, by decide⟩) ⟨1, by decide⟩ = ⟨10, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d9
+  have h10 : f ⟨11, by decide⟩ + f ⟨4, by decide⟩ = f ⟨13, by decide⟩ + f ⟨8, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨3, by decide⟩) ⟨3, by decide⟩ = ⟨11, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨3, by decide⟩) ⟨3, by decide⟩) ⟨14, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨3, by decide⟩) ⟨14, by decide⟩ = ⟨13, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨3, by decide⟩) ⟨14, by decide⟩) ⟨3, by decide⟩ = ⟨8, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d10
+  have h11 : f ⟨12, by decide⟩ + f ⟨4, by decide⟩ = f ⟨11, by decide⟩ + f ⟨4, by decide⟩ := by
+    have p1 : s1EdgeOrbitOf (s1CanonClique ⟨3, by decide⟩) ⟨2, by decide⟩ = ⟨12, by decide⟩ := by decide
+    have p2 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨3, by decide⟩) ⟨2, by decide⟩) ⟨7, by decide⟩ = ⟨4, by decide⟩ := by decide
+    have p3 : s1EdgeOrbitOf (s1CanonClique ⟨3, by decide⟩) ⟨7, by decide⟩ = ⟨11, by decide⟩ := by decide
+    have p4 : s1EdgeOrbitOf (s1StepClique (s1CanonClique ⟨3, by decide⟩) ⟨7, by decide⟩) ⟨2, by decide⟩ = ⟨4, by decide⟩ := by decide
+    rwa [p1, p2, p3, p4] at d11
   let c : ℚ := f ⟨1, by decide⟩
   let h : Fin 4 → ℚ
     | ⟨0, _⟩ => 0
     | ⟨1, _⟩ => f ⟨0, by decide⟩ - c
-    | ⟨2, _⟩ => f ⟨0, by decide⟩ + f ⟨3, by decide⟩ - 2 * c
-    | ⟨3, _⟩ => f ⟨0, by decide⟩ + f ⟨3, by decide⟩ + f ⟨8, by decide⟩ - 3 * c
+    | ⟨2, _⟩ => f ⟨0, by decide⟩ + f ⟨4, by decide⟩ - 2 * c
+    | ⟨3, _⟩ => f ⟨0, by decide⟩ + f ⟨4, by decide⟩ + f ⟨10, by decide⟩ - 3 * c
+  have he := rcfb_s1EdgeEnd_eval
   refine ⟨h, c, ?_⟩
   intro e
-  fin_cases e <;> simp only [s1EdgeEnd, h, c] <;> linarith
+  fin_cases e
+  · rw [he.1]; simp only [h, c]; linarith
+  · rw [he.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.2.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.2.2.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.2.2.2.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.2.2.2.2.2.2.2.2.1]; simp only [h, c]; linarith
+  · rw [he.2.2.2.2.2.2.2.2.2.2.2.2.2.2]; simp only [h, c]; linarith
 
 
 /-! ============================================================================================
@@ -2110,7 +2278,13 @@ private theorem rcfb_gamma120_cliques_and_cycles :
   ⟨rcfb_gamma120_edges, rcfb_gamma120_tris, rcfb_gamma120_k4, rcfb_gamma120_k5,
    rcfb_gamma120_c4, rcfb_gamma120_c5⟩
 
-/-- Canonical `k`-clique representatives of `Γ_120` for `k = 0..4` (`W(H_4)`-transitive). -/
+/-- Exact commutation adjacency on `Γ_120` defined directly from the `ℤ[√5]^4` inner product
+    `z5Dot4 (rcfbV120Nat u) (rcfbV120Nat v) = (4, 4)`. -/
+def adj120Dot (u v : Nat) : Bool :=
+  decide (z5Dot4 (rcfbV120Nat u) (rcfbV120Nat v) = (4, 4))
+
+/-- Canonical `k`-clique representatives of `Γ_120` for `k = 0..4` (`W(H_4)`-transitive),
+    certified as cliques directly under `adj120Dot`. -/
 def gamma120CanonClique : Fin 5 → List Nat
   | ⟨0, _⟩ => []
   | ⟨1, _⟩ => [0]
@@ -2119,13 +2293,14 @@ def gamma120CanonClique : Fin 5 → List Nat
   | ⟨4, _⟩ => [0, 21, 22, 29]
 
 /-- Depth-1 upward transition multiplicity `M_up[k][k']` (`k ∈ Fin 5`, `k' ∈ Fin 4` representing
-    target clique size `k' + 1 ∈ {1, 2, 3, 4}`) computed directly from `Γ_120`. -/
+    target clique size `k' + 1 ∈ {1, 2, 3, 4}`) computed directly from `Γ_120` via `adj120Dot`
+    (`z5Dot4 = (4, 4)`), with zero hardcoded transition table. -/
 def mUp5334 (k : Fin 5) (kp : Fin 4) : Nat :=
   let clq := gamma120CanonClique k
   rcfbSum120 (fun b =>
     if clq.any (fun x => x == b) then 0
     else
-      let nk := 1 + (clq.filter (fun x => adj120Fast x b)).length
+      let nk := 1 + (clq.filter (fun x => adj120Dot x b)).length
       if nk == kp.val + 1 then 1 else 0)
 
 /-- Exact `Q = 1,000,000` positive integer Nagnibeda Schur weights for `{5, 3, 3, 4}` Depth-1. -/
@@ -2146,7 +2321,7 @@ def rowSum5334Rat (k : Fin 5) : Rat :=
    | ⟨4, _⟩ => (4 : Rat) * ((1000000 : Rat) / (certP5334 ⟨3, by decide⟩ : Rat)))
 
 /-- Exact Collatz-Wielandt spherical growth matrix `T_{k,k'} = M_up[k][k'] / k'` (`k, k' ∈ 1..4`)
-    for `{5, 3, 3, 4}` and positive rational Perron witness vector `v`. -/
+    derived directly from `mUp5334` (`adj120Dot`) and positive rational Perron witness vector `v`. -/
 def growthT5334 (i j : Fin 4) : Rat :=
   (mUp5334 ⟨i.val + 1, by omega⟩ j : Rat) / ((j.val + 1 : Nat) : Rat)
 
@@ -2156,55 +2331,855 @@ def growthVec5334 : Fin 4 → Rat
   | ⟨2, _⟩ => 931879
   | ⟨3, _⟩ => 909306
 
-/-- Exact even return-walk moments `a_{2n}` (`n = 0..6`) on `Cay(W(Γ_24), S)`. -/
-def returnWalkA2n3434 : Fin 7 → Nat
+/-- Concrete `Fin 133` 2-shell commuting-diamond subgraph of `Cay(W(Γ_120), S)` derived directly
+    from `adj120Dot`: origin `0` (`depth 0`), all `120` generators `1..120` (`depth 1`), and all
+    `12` commuting 2-cliques `s_0 s_j` (`121..132`, `depth 2`) where `j = 21 + t` satisfies
+    `adj120Dot 0 j = true`. -/
+def gamma120SubAdj (i j : Fin 133) : Bool :=
+  (i.val == 0 && 1 ≤ j.val && j.val ≤ 120) ||
+  (j.val == 0 && 1 ≤ i.val && i.val ≤ 120) ||
+  (i.val == 1 && 121 ≤ j.val && adj120Dot 0 (j.val - 100)) ||
+  (j.val == 1 && 121 ≤ i.val && adj120Dot 0 (i.val - 100)) ||
+  (22 ≤ i.val && i.val ≤ 33 && j.val == i.val + 99 && adj120Dot 0 (i.val - 1)) ||
+  (22 ≤ j.val && j.val ≤ 33 && i.val == j.val + 99 && adj120Dot 0 (j.val - 1))
+
+def gamma120SubDepth (i : Fin 133) : Nat :=
+  if i.val = 0 then 0 else if i.val ≤ 120 then 1 else 2
+
+def gamma120SubFlag (i j : Fin 133) : Fin 4 :=
+  if i.val = 0 || j.val = 0 then ⟨0, by decide⟩ else ⟨1, by decide⟩
+
+private theorem rcfb_gamma120Sub_row_le (i : Fin 133) :
+    rcfbRowSumRat gamma120SubAdj 1000000 certP5334 gamma120SubDepth gamma120SubFlag i ≤
+      (230884 : Rat) / 10000 := by
+  have hCount : (rcfbRowSumRat gamma120SubAdj 1000000 certP5334 gamma120SubDepth gamma120SubFlag i) ≤
+      (230884 : Rat) / 10000 := by
+    have hDecomp :
+        rcfbRowSumRat gamma120SubAdj 1000000 certP5334 gamma120SubDepth gamma120SubFlag i =
+        (∑ j : Fin 133, if gamma120SubAdj i j = true && decide (gamma120SubDepth j = gamma120SubDepth i + 1)
+          then (certP5334 (gamma120SubFlag i j) : Rat) / (1000000 : Rat) else 0) +
+        (∑ j : Fin 133, if gamma120SubAdj i j = true && decide (gamma120SubDepth i = gamma120SubDepth j + 1)
+          then (1000000 : Rat) / (certP5334 (gamma120SubFlag i j) : Rat) else 0) := by
+      unfold rcfbRowSumRat
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      by_cases hA : gamma120SubAdj i j = true
+      · by_cases hUp : gamma120SubDepth j = gamma120SubDepth i + 1
+        · have hNotDn : ¬ (gamma120SubDepth i = gamma120SubDepth i + 1 + 1) := by omega
+          simp [hA, hUp, hNotDn, rcfbFlagWeightRat]
+        · by_cases hDn : gamma120SubDepth i = gamma120SubDepth j + 1
+          · have hNotUp : ¬ (gamma120SubDepth j = gamma120SubDepth j + 1 + 1) := by omega
+            simp [hA, hDn, hNotUp, rcfbFlagWeightRat]
+          · exfalso
+            unfold gamma120SubAdj at hA
+            unfold gamma120SubDepth at hUp hDn
+            simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hA
+            split_ifs at hUp hDn <;> omega
+      · simp [hA]
+    rw [hDecomp]
+    by_cases h0 : i.val = 0
+    · have hUpLe : (∑ j : Fin 133,
+          if gamma120SubAdj i j = true && decide (gamma120SubDepth j = gamma120SubDepth i + 1)
+          then (certP5334 (gamma120SubFlag i j) : Rat) / (1000000 : Rat) else 0) ≤
+          ∑ _j : Fin 133, (84569 : Rat) / 1000000 := by
+        refine Finset.sum_le_sum fun j _ => ?_
+        split_ifs with h
+        · have hF : gamma120SubFlag i j = ⟨0, by decide⟩ := by unfold gamma120SubFlag; simp [h0]
+          rw [hF]; unfold certP5334; norm_num
+        · norm_num
+      have hDnZero : (∑ j : Fin 133,
+          if gamma120SubAdj i j = true && decide (gamma120SubDepth i = gamma120SubDepth j + 1)
+          then (1000000 : Rat) / (certP5334 (gamma120SubFlag i j) : Rat) else 0) = 0 := by
+        apply Finset.sum_eq_zero; intro j _
+        have hNotDn : ¬ (gamma120SubDepth i = gamma120SubDepth j + 1) := by unfold gamma120SubDepth; simp [h0]
+        simp [hNotDn]
+      rw [hDnZero, add_zero]
+      have hConst : (∑ _j : Fin 133, (84569 : Rat) / 1000000) = 133 * ((84569 : Rat) / 1000000) := by
+        simp [Finset.sum_const, Finset.card_univ]
+      linarith
+    · by_cases h1 : i.val ≤ 120
+      · have hUpLe : (∑ j : Fin 133,
+            if gamma120SubAdj i j = true && decide (gamma120SubDepth j = gamma120SubDepth i + 1)
+            then (certP5334 (gamma120SubFlag i j) : Rat) / (1000000 : Rat) else 0) ≤
+            ∑ j : Fin 133, if 121 ≤ j.val then (184569 : Rat) / 1000000 else 0 := by
+          refine Finset.sum_le_sum fun j _ => ?_
+          by_cases hC : gamma120SubAdj i j = true ∧ gamma120SubDepth j = gamma120SubDepth i + 1
+          · have hj121 : 121 ≤ j.val := by
+              have hdj := hC.2; unfold gamma120SubDepth at hdj; split_ifs at hdj <;> omega
+            have hF : gamma120SubFlag i j = ⟨1, by decide⟩ := by
+              unfold gamma120SubFlag
+              have hj0 : j.val ≠ 0 := by omega
+              simp [h0, hj0]
+            simp only [hC.1, hC.2, decide_true, Bool.and_self, ↓reduceIte, hj121, hF, certP5334]
+            exact le_rfl
+          · have hF : (gamma120SubAdj i j = true && decide (gamma120SubDepth j = gamma120SubDepth i + 1)) = false := by
+              cases hA : gamma120SubAdj i j <;> cases hD : decide (gamma120SubDepth j = gamma120SubDepth i + 1)
+              · rfl
+              · rfl
+              · rfl
+              · exact absurd ⟨hA, of_decide_eq_true hD⟩ hC
+            rw [hF]; simp only [Bool.false_eq_true, ↓reduceIte]; split_ifs <;> norm_num
+        have hDnLe : (∑ j : Fin 133,
+            if gamma120SubAdj i j = true && decide (gamma120SubDepth i = gamma120SubDepth j + 1)
+            then (1000000 : Rat) / (certP5334 (gamma120SubFlag i j) : Rat) else 0) ≤
+            ∑ j : Fin 133, if j.val = 0 then (1000000 : Rat) / 84569 else 0 := by
+          refine Finset.sum_le_sum fun j _ => ?_
+          by_cases hC : gamma120SubAdj i j = true ∧ gamma120SubDepth i = gamma120SubDepth j + 1
+          · have hj0 : j.val = 0 := by
+              have hdj := hC.2; unfold gamma120SubDepth at hdj; split_ifs at hdj <;> omega
+            have hF : gamma120SubFlag i j = ⟨0, by decide⟩ := by unfold gamma120SubFlag; simp [hj0]
+            simp only [hC.1, hC.2, decide_true, Bool.and_self, ↓reduceIte, hj0, hF, certP5334]
+            exact le_rfl
+          · have hF : (gamma120SubAdj i j = true && decide (gamma120SubDepth i = gamma120SubDepth j + 1)) = false := by
+              cases hA : gamma120SubAdj i j <;> cases hD : decide (gamma120SubDepth i = gamma120SubDepth j + 1)
+              · rfl
+              · rfl
+              · rfl
+              · exact absurd ⟨hA, of_decide_eq_true hD⟩ hC
+            rw [hF]; simp only [Bool.false_eq_true, ↓reduceIte]; split_ifs <;> norm_num
+        have hCard12 : (∑ j : Fin 133, if 121 ≤ j.val then (184569 : Rat) / 1000000 else 0) =
+            12 * ((184569 : Rat) / 1000000) := by
+          have hc : (Finset.univ.filter (fun j : Fin 133 => 121 ≤ j.val)).card = 12 := by decide
+          rw [← Finset.sum_filter, Finset.sum_const, hc]; norm_num
+        have hCard1 : (∑ j : Fin 133, if j.val = 0 then (1000000 : Rat) / 84569 else 0) =
+            (1000000 : Rat) / 84569 := by
+          have hc : (Finset.univ.filter (fun j : Fin 133 => j.val = 0)).card = 1 := by decide
+          rw [← Finset.sum_filter, Finset.sum_const, hc]; norm_num
+        linarith
+      · have hUpZero : (∑ j : Fin 133,
+            if gamma120SubAdj i j = true && decide (gamma120SubDepth j = gamma120SubDepth i + 1)
+            then (certP5334 (gamma120SubFlag i j) : Rat) / (1000000 : Rat) else 0) = 0 := by
+          apply Finset.sum_eq_zero; intro j _
+          have hNotUp : ¬ (gamma120SubDepth j = gamma120SubDepth i + 1) := by
+            have hi2 : gamma120SubDepth i = 2 := by unfold gamma120SubDepth; simp [h0, h1]
+            have hjLe : gamma120SubDepth j ≤ 2 := by unfold gamma120SubDepth; split_ifs <;> omega
+            omega
+          simp [hNotUp]
+        have hDnLe : (∑ j : Fin 133,
+            if gamma120SubAdj i j = true && decide (gamma120SubDepth i = gamma120SubDepth j + 1)
+            then (1000000 : Rat) / (certP5334 (gamma120SubFlag i j) : Rat) else 0) ≤
+            ∑ j : Fin 133, if (j.val = 1 ∨ j.val = i.val - 99) then (1000000 : Rat) / 184569 else 0 := by
+          refine Finset.sum_le_sum fun j _ => ?_
+          by_cases hC : gamma120SubAdj i j = true ∧ gamma120SubDepth i = gamma120SubDepth j + 1
+          · have hjP : j.val = 1 ∨ j.val = i.val - 99 := by
+              have hA := hC.1; unfold gamma120SubAdj at hA
+              simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hA
+              rcases hA with (((((h | h) | h) | h) | h) | h) <;> omega
+            have hj0 : j.val ≠ 0 := by omega
+            have hF : gamma120SubFlag i j = ⟨1, by decide⟩ := by unfold gamma120SubFlag; simp [h0, hj0]
+            simp only [hC.1, hC.2, decide_true, Bool.and_self, ↓reduceIte, hjP, hF, certP5334]
+            exact le_rfl
+          · have hF : (gamma120SubAdj i j = true && decide (gamma120SubDepth i = gamma120SubDepth j + 1)) = false := by
+              cases hA : gamma120SubAdj i j <;> cases hD : decide (gamma120SubDepth i = gamma120SubDepth j + 1)
+              · rfl
+              · rfl
+              · rfl
+              · exact absurd ⟨hA, of_decide_eq_true hD⟩ hC
+            rw [hF]; simp only [Bool.false_eq_true, ↓reduceIte]; split_ifs <;> norm_num
+        have hCard2 : (∑ j : Fin 133, if (j.val = 1 ∨ j.val = i.val - 99) then (1000000 : Rat) / 184569 else 0) ≤
+            2 * ((1000000 : Rat) / 184569) := by
+          have hSub : (Finset.univ.filter (fun j : Fin 133 => j.val = 1 ∨ j.val = i.val - 99)).card ≤ 2 := by
+            have h1c : (Finset.univ.filter (fun j : Fin 133 => j.val = 1)).card ≤ 1 := by decide
+            have h2c : (Finset.univ.filter (fun j : Fin 133 => j.val = i.val - 99)).card ≤ 1 := by
+              refine Finset.card_le_one.mpr ?_
+              intro a ha b hb
+              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb
+              exact Fin.ext (ha.trans hb.symm)
+            have hU : Finset.univ.filter (fun j : Fin 133 => j.val = 1 ∨ j.val = i.val - 99) ⊆
+                Finset.univ.filter (fun j : Fin 133 => j.val = 1) ∪
+                Finset.univ.filter (fun j : Fin 133 => j.val = i.val - 99) := by
+              intro x hx; simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢; exact hx
+            exact (Finset.card_le_card hU).trans ((Finset.card_union_le _ _).trans (by omega))
+          rw [← Finset.sum_filter, Finset.sum_const]
+          have hR : ((Finset.univ.filter (fun j : Fin 133 => j.val = 1 ∨ j.val = i.val - 99)).card : Rat) ≤ 2 := by
+            exact_mod_cast hSub
+          simp only [nsmul_eq_mul]
+          exact mul_le_mul_of_nonneg_right hR (by norm_num)
+        rw [hUpZero, zero_add]
+        linarith
+  exact hCount
+
+/-! ### Exact `cfLeftAct`-Computed Return Walks `a_0, a_2, a_4, a_6` on `Cay(W(Γ_24), S)` -/
+
+/-- Exact 1-step endpoint indicator on `ValidCF`. -/
+def w1FastCF (v : ValidCF) : Nat :=
+  match v.val with
+  | [[_]] => 1
+  | _ => 0
+
+/-- Exact 2-step walk multiplicity `W_2(v)` on `ValidCF` (proved equal to the exact count of
+    `(x, y) : Fin 24 × Fin 24` with `cfLeftAct y (cfLeftAct x emptyCF) = v`). -/
+def w2FastCF (v : ValidCF) : Nat :=
+  match v.val with
+  | [] => 24
+  | [[_, _]] => 2
+  | [[_], [_]] => 1
+  | _ => 0
+
+/-- Exact 3-step walk multiplicity `W_3(v)` on `ValidCF`, defined directly as
+    `∑ z : Fin 24, w2FastCF (cfLeftAct z v)`. -/
+def w3ExactCF (v : ValidCF) : Nat :=
+  ∑ z : Fin 24, w2FastCF (cfLeftAct z v)
+
+/-- Fast closed-form `W_3(v)` on reachable `ValidCF` states of length `1` or `3`. -/
+def w3FastCF (v : ValidCF) : Nat :=
+  match v.val with
+  | [[_]] => 55
+  | [[_, _, _]] => 6
+  | [[x, y], [z]] => (if adj24 y z then 2 else 1) + (if adj24 x z then 2 else 1)
+  | [[_], [_, _]] => 2
+  | [[_], [_], [_]] => 1
+  | _ => 0
+
+private theorem rcfb_insertSorted_len (x : Fin 24) (ys : List (Fin 24)) (hx : x ∉ ys) :
+    (insertSortedFin24 x ys).length = ys.length + 1 := by
+  induction ys with
+  | nil => rfl
+  | cons y rest ih =>
+    have hxy : x ≠ y := fun heq => hx (heq ▸ by simp)
+    have hxr : x ∉ rest := fun hm => hx (by simp [hm])
+    simp only [insertSortedFin24, hxy, ↓reduceIte]
+    split_ifs
+    · simp
+    · simp [ih hxr]
+
+private theorem rcfb_mergeSorted_len (xs ys : List (Fin 24)) (hN : xs.Nodup)
+    (hD : ∀ x ∈ xs, x ∉ ys) :
+    (mergeSortedFin24 xs ys).length = xs.length + ys.length := by
+  induction xs with
+  | nil => simp [mergeSortedFin24]
+  | cons x rest ih =>
+    rcases List.nodup_cons.mp hN with ⟨hxr, hNr⟩
+    have hNotM : x ∉ mergeSortedFin24 rest ys := by
+      intro hm
+      rcases (rcfb_mem_mergeSorted rest ys x).mp hm with h1 | h2
+      · exact hxr h1
+      · exact hD x (by simp) h2
+    simp only [mergeSortedFin24]
+    rw [rcfb_insertSorted_len x _ hNotM, ih hNr (fun z hz => hD z (by simp [hz]))]
+    simp; omega
+
+private theorem rcfb_filter_split_len {α : Type} (p : α → Bool) (l : List α) :
+    (l.filter p).length + (l.filter (fun x => !(p x))).length = l.length := by
+  induction l with
+  | nil => rfl
+  | cons a t ih =>
+    cases hp : p a <;> simp [List.filter, hp] <;> omega
+
+private theorem rcfb_strictAsc_lt_all (a : Fin 24) (t : List (Fin 24))
+    (h : isStrictAscFin24 (a :: t) = true) : ∀ x ∈ t, a.val < x.val := by
+  induction t generalizing a with
+  | nil => intro x hx; cases hx
+  | cons b bs ih =>
+    simp only [isStrictAscFin24, Bool.and_eq_true, decide_eq_true_eq] at h
+    intro x hx
+    rcases List.mem_cons.mp hx with rfl | hxbs
+    · exact h.1
+    · exact Nat.lt_trans h.1 (ih b h.2 x hxbs)
+
+private theorem rcfb_strictAsc_nodup (c : List (Fin 24)) (h : isStrictAscFin24 c = true) : c.Nodup := by
+  induction c with
+  | nil => exact List.nodup_nil
+  | cons a t ih =>
+    have hTail : isStrictAscFin24 t = true := by
+      cases t with
+      | nil => rfl
+      | cons b bs => simp only [isStrictAscFin24, Bool.and_eq_true] at h; exact h.2
+    refine List.nodup_cons.mpr ⟨fun hm => ?_, ih hTail⟩
+    have hlt := rcfb_strictAsc_lt_all a t h a hm
+    omega
+
+private theorem rcfb_cfRepack_flatten_len (c : List (Fin 24)) (rest : List (List (Fin 24)))
+    (hc : isCanonClique24 c = true) (hV : isValidFoataBlocks rest = true) (hD : DisjHead c rest) :
+    (cfRepack c rest).flatten.length = c.length + rest.flatten.length := by
+  induction rest generalizing c with
+  | nil =>
+    cases c with
+    | nil => rfl
+    | cons a t => simp [cfRepack]
+  | cons d ds ih =>
+    cases c with
+    | nil => simp [cfRepack]
+    | cons a t =>
+      have hVd := (rcfb_foata_cons_iff d ds).mp hV
+      set moved := d.filter (fun y => (a :: t).all (fun x => adj24 x y))
+      set stay := d.filter (fun y => !((a :: t).all (fun x => adj24 x y)))
+      have hNodup : (a :: t).Nodup := rcfb_strictAsc_nodup _ ((rcfb_canonClique_iff _).mp hc).1
+      have hDisjMoved : ∀ x ∈ (a :: t), x ∉ moved := fun x hx hm =>
+        hD x hx (List.mem_filter.mp hm).1
+      have hDisjStay : DisjHead stay ds := by
+        cases ds with
+        | nil => trivial
+        | cons e es =>
+          have hFol := (rcfb_cfCanFollow_iff d e).mp hVd.2.2.2
+          intro x hx hxe
+          exact (hFol.2 x hxe).1 (List.mem_filter.mp hx).1
+      have hStayC : isCanonClique24 stay = true := rcfb_canonClique_filter _ d hVd.2.1
+      simp only [cfRepack, List.flatten_cons, List.length_append]
+      rw [rcfb_mergeSorted_len (a :: t) moved hNodup hDisjMoved, ih stay hStayC hVd.2.2.1 hDisjStay]
+      have hSp : moved.length + stay.length = d.length :=
+        rcfb_filter_split_len (fun y => (a :: t).all (fun x => adj24 x y)) d
+      omega
+
+private theorem rcfb_w2Fast_zero_of_len_gt2 (v : ValidCF) (h : 2 < v.val.flatten.length) :
+    w2FastCF v = 0 := by
+  rcases v with ⟨blocks, hV⟩
+  unfold w2FastCF
+  match blocks with
+  | [] => simp at h
+  | [[_, _]] => simp at h
+  | [[_], [_]] => simp at h
+  | [[]] | [[_]] | [[_, _, _]] | [_ :: _ :: _ :: _ :: _]
+  | [[], _] | [[_], []] | [[_], _ :: _ :: _] | [_ :: _ :: _, _]
+  | _ :: _ :: _ :: _ => simp
+
+private theorem rcfb_w1_count_eq (v : ValidCF) :
+    (∑ x : Fin 24, if cfLeftAct x emptyCF = v then 1 else 0) = w1FastCF v := by
+  rcases v with ⟨blocks, hV⟩
+  match blocks with
+  | [[a]] =>
+    have hEq : ∀ x : Fin 24, (cfLeftAct x emptyCF = ⟨[[a]], hV⟩) ↔ x = a := by
+      intro x; constructor
+      · intro h; have hv := congrArg Subtype.val h; simp [cfLeftAct, cfLeftActRaw, emptyCF] at hv; exact hv
+      · intro h; subst h; exact Subtype.ext rfl
+    simp only [hEq, w1FastCF]
+    simp
+  | [] =>
+    have hNe : ∀ x : Fin 24, cfLeftAct x emptyCF ≠ ⟨[], hV⟩ := fun x h => by
+      have hv := congrArg Subtype.val h; simp [cfLeftAct, cfLeftActRaw, emptyCF] at hv
+    simp [hNe, w1FastCF]
+  | [[]] =>
+    have hNe : ∀ x : Fin 24, cfLeftAct x emptyCF ≠ ⟨[[]], hV⟩ := fun x h => by
+      have hv := congrArg Subtype.val h; simp [cfLeftAct, cfLeftActRaw, emptyCF] at hv
+    simp [hNe, w1FastCF]
+  | [a :: b :: t] =>
+    have hNe : ∀ x : Fin 24, cfLeftAct x emptyCF ≠ ⟨[a :: b :: t], hV⟩ := fun x h => by
+      have hv := congrArg Subtype.val h; simp [cfLeftAct, cfLeftActRaw, emptyCF] at hv
+    simp [hNe, w1FastCF]
+  | c1 :: c2 :: rest =>
+    have hNe : ∀ x : Fin 24, cfLeftAct x emptyCF ≠ ⟨c1 :: c2 :: rest, hV⟩ := fun x h => by
+      have hv := congrArg Subtype.val h; simp [cfLeftAct, cfLeftActRaw, emptyCF] at hv
+    simp [hNe, w1FastCF]
+
+private theorem rcfb_w2_count_eq_inv (v : ValidCF) :
+    (∑ x : Fin 24, ∑ y : Fin 24, if cfLeftAct y (cfLeftAct x emptyCF) = v then 1 else 0) =
+    ∑ y : Fin 24, w1FastCF (cfLeftAct y v) := by
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  have hIff : ∀ x : Fin 24, (cfLeftAct y (cfLeftAct x emptyCF) = v) ↔ (cfLeftAct x emptyCF = cfLeftAct y v) := by
+    intro x; constructor
+    · intro h; rw [← h, rcfb_cfLeftAct_invol]
+    · intro h; rw [h, rcfb_cfLeftAct_invol]
+  simp only [hIff, rcfb_w1_count_eq]
+
+private theorem rcfb_cfLeftAct_notMem_len (y : Fin 24) (c : List (Fin 24)) (rest : List (List (Fin 24)))
+    (hv : isValidFoataBlocks (c :: rest) = true) (hy : y ∉ c) :
+    (cfLeftAct y ⟨c :: rest, hv⟩).val.flatten.length = (c :: rest).flatten.length + 1 := by
+  have hAnyF : (c.any (fun z => decide (z = y))) = false :=
+    List.any_eq_false.mpr (fun z hz => by simp [show z ≠ y from fun heq => hy (heq ▸ hz)])
+  have hVal : (cfLeftAct y ⟨c :: rest, hv⟩).val = cfRepack [y] (c :: rest) := by
+    simp [cfLeftAct, cfLeftActRaw, hAnyF]
+  rw [hVal]
+  have hDisj : DisjHead [y] (c :: rest) := fun z hz hzc => hy ((List.mem_singleton.mp hz) ▸ hzc)
+  have hLen := rcfb_cfRepack_flatten_len [y] (c :: rest) (rcfb_canon_single y) hv hDisj
+  rw [hLen]; simp; omega
+
+private theorem rcfb_w1_zero_of_len_ne1 (u : ValidCF) (hne : u.val.flatten.length ≠ 1) :
+    w1FastCF u = 0 := by
+  rcases u with ⟨bs, _⟩
+  unfold w1FastCF
+  match bs with
+  | [[_]] => simp at hne
+  | [] | [[]] | [_ :: _ :: _] | _ :: _ :: _ => simp
+
+private theorem rcfb_erase_len_of_nodup (y : Fin 24) (l : List (Fin 24)) (hN : l.Nodup) (hy : y ∈ l) :
+    (eraseFin24 y l).length + 1 = l.length := by
+  have hCnt1 : (l.filter (fun z => decide (z = y))).length = 1 := by
+    induction l with
+    | nil => cases hy
+    | cons u us ih =>
+      rcases List.nodup_cons.mp hN with ⟨huNot, hNus⟩
+      rcases List.mem_cons.mp hy with rfl | hmus
+      · have hF0 : (us.filter (fun z => decide (z = y))).length = 0 :=
+          List.length_eq_zero_iff.mpr (List.filter_eq_nil_iff.mpr fun z hz => by
+            simp [show z ≠ y from fun heq => huNot (heq ▸ hz)])
+        simp [List.filter, hF0]
+      · have hne : u ≠ y := fun heq => huNot (heq ▸ hmus)
+        have hrec := ih hNus hmus
+        simp [List.filter, hne, hrec]
+  have hSp := rcfb_filter_split_len (fun z : Fin 24 => decide (z = y)) l
+  have hEqE : eraseFin24 y l = l.filter (fun z => !(decide (z = y))) := by
+    unfold eraseFin24
+    refine List.filter_congr fun z _ => ?_
+    by_cases hzy : z = y <;> simp [hzy]
+  rw [hEqE]; omega
+
+private theorem rcfb_w2_count_eq_w2Fast (v : ValidCF) :
+    (∑ x : Fin 24, ∑ y : Fin 24, if cfLeftAct y (cfLeftAct x emptyCF) = v then 1 else 0) = w2FastCF v := by
+  rw [rcfb_w2_count_eq_inv]
+  rcases v with ⟨blocks, hV⟩
+  match blocks with
+  | [] =>
+    have hOne : ∀ y : Fin 24, w1FastCF (cfLeftAct y ⟨[], hV⟩) = 1 := fun y => by
+      simp [cfLeftAct, cfLeftActRaw, w1FastCF]
+    simp [hOne, w2FastCF]
+  | [[a, b]] =>
+    have hV2 := (rcfb_foata_cons_iff [a, b] []).mp hV
+    have hab : a.val < b.val := by
+      have hAsc := ((rcfb_canonClique_iff [a, b]).mp hV2.2.1).1
+      simp [isStrictAscFin24] at hAsc; exact hAsc
+    have hne : a ≠ b := fun h => by subst h; omega
+    have hTerm : ∀ y : Fin 24, w1FastCF (cfLeftAct y ⟨[[a, b]], hV⟩) = if (y = a ∨ y = b) then 1 else 0 := by
+      intro y
+      by_cases hya : y = a
+      · subst hya
+        have hEq : (cfLeftAct y ⟨[[y, b]], hV⟩).val = [[b]] := by
+          simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack, hne.symm]
+        simp [w1FastCF, hEq]
+      · by_cases hyb : y = b
+        · subst hyb
+          have hEq : (cfLeftAct y ⟨[[a, y]], hV⟩).val = [[a]] := by
+            simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack, hne]
+          simp [w1FastCF, hEq]
+        · have hyNot : y ∉ ([a, b] : List (Fin 24)) := by simp [hya, hyb]
+          have hL := rcfb_cfLeftAct_notMem_len y [a, b] [] hV hyNot
+          simp only [hya, hyb, or_self, ↓reduceIte]
+          exact rcfb_w1_zero_of_len_ne1 _ (by rw [hL]; simp)
+    simp only [hTerm, w2FastCF]
+    rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one]
+    have hSet : Finset.univ.filter (fun y : Fin 24 => y = a ∨ y = b) = ({a, b} : Finset (Fin 24)) := by
+      ext y; simp
+    rw [hSet, Finset.card_pair hne]
+  | [[a], [b]] =>
+    have hTerm : ∀ y : Fin 24, w1FastCF (cfLeftAct y ⟨[[a], [b]], hV⟩) = if y = a then 1 else 0 := by
+      intro y
+      by_cases hya : y = a
+      · subst hya
+        have hEq : (cfLeftAct y ⟨[[y], [b]], hV⟩).val = [[b]] := by
+          simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack]
+        simp [w1FastCF, hEq]
+      · have hyNot : y ∉ ([a] : List (Fin 24)) := by simp [hya]
+        have hL := rcfb_cfLeftAct_notMem_len y [a] [[b]] hV hyNot
+        simp only [hya, ↓reduceIte]
+        exact rcfb_w1_zero_of_len_ne1 _ (by rw [hL]; simp)
+    simp only [hTerm, w2FastCF]; simp
+  | [[a]] =>
+    have hZero : ∀ y : Fin 24, w1FastCF (cfLeftAct y ⟨[[a]], hV⟩) = 0 := by
+      intro y
+      by_cases hya : y = a
+      · subst hya
+        have hEq : (cfLeftAct y ⟨[[y]], hV⟩).val = [] := by
+          simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack]
+        simp [w1FastCF, hEq]
+      · have hyNot : y ∉ ([a] : List (Fin 24)) := by simp [hya]
+        have hL := rcfb_cfLeftAct_notMem_len y [a] [] hV hyNot
+        exact rcfb_w1_zero_of_len_ne1 _ (by rw [hL]; simp)
+    simp [hZero, w2FastCF]
+  | [[]] =>
+    simp [isValidFoataBlocks] at hV
+  | [a :: b :: c :: t] =>
+    have hZero : ∀ y : Fin 24, w1FastCF (cfLeftAct y ⟨[a :: b :: c :: t], hV⟩) = 0 := by
+      intro y
+      by_cases hy : y ∈ (a :: b :: c :: t)
+      · have hV1 := (rcfb_foata_cons_iff (a :: b :: c :: t) []).mp hV
+        have hAnyT : ((a :: b :: c :: t).any (fun z => decide (z = y))) = true :=
+          List.any_eq_true.mpr ⟨y, hy, by simp⟩
+        have hVal : (cfLeftAct y ⟨[a :: b :: c :: t], hV⟩).val =
+            cfRepack (eraseFin24 y (a :: b :: c :: t)) [] := by
+          simp [cfLeftAct, cfLeftActRaw, hAnyT]
+        have hNodup := rcfb_strictAsc_nodup _ ((rcfb_canonClique_iff _).mp hV1.2.1).1
+        have hEraseLen := rcfb_erase_len_of_nodup y (a :: b :: c :: t) hNodup hy
+        have hLen : (cfLeftAct y ⟨[a :: b :: c :: t], hV⟩).val.flatten.length ≥ 2 := by
+          rw [hVal]
+          cases hE : eraseFin24 y (a :: b :: c :: t) with
+          | nil => rw [hE] at hEraseLen; simp at hEraseLen
+          | cons u us => simp [cfRepack]; rw [hE] at hEraseLen; simp at hEraseLen; omega
+        exact rcfb_w1_zero_of_len_ne1 _ (by omega)
+      · have hL := rcfb_cfLeftAct_notMem_len y (a :: b :: c :: t) [] hV hy
+        exact rcfb_w1_zero_of_len_ne1 _ (by rw [hL]; simp)
+    simp [hZero, w2FastCF]
+  | c1 :: c2 :: rest =>
+    have hV1 := (rcfb_foata_cons_iff c1 (c2 :: rest)).mp hV
+    have hV2 := (rcfb_foata_cons_iff c2 rest).mp hV1.2.2.1
+    have hLenC1 : 1 ≤ c1.length := by cases c1 <;> simp at hV1 ⊢
+    have hLenC2 : 1 ≤ c2.length := by cases c2 <;> simp at hV2 ⊢
+    have hSplit : (∃ a b : Fin 24, c1 = [a] ∧ c2 = [b] ∧ rest = []) ∨
+        3 ≤ (c1 :: c2 :: rest).flatten.length := by
+      cases rest with
+      | cons c3 rs =>
+        have hV3 := (rcfb_foata_cons_iff c3 rs).mp hV2.2.2.1
+        have hLenC3 : 1 ≤ c3.length := by cases c3 <;> simp at hV3 ⊢
+        exact Or.inr (by simp; omega)
+      | nil =>
+        cases c1 with
+        | nil => simp at hLenC1
+        | cons a t1 =>
+          cases t1 with
+          | cons _ _ => exact Or.inr (by simp; omega)
+          | nil =>
+            cases c2 with
+            | nil => simp at hLenC2
+            | cons b t2 =>
+              cases t2 with
+              | cons _ _ => exact Or.inr (by simp)
+              | nil => exact Or.inl ⟨a, b, rfl, rfl, rfl⟩
+    rcases hSplit with ⟨a, b, rfl, rfl, rfl⟩ | hGe3
+    · have hTerm : ∀ y : Fin 24, w1FastCF (cfLeftAct y ⟨[[a], [b]], hV⟩) = if y = a then 1 else 0 := by
+        intro y
+        by_cases hya : y = a
+        · subst hya
+          have hEq : (cfLeftAct y ⟨[[y], [b]], hV⟩).val = [[b]] := by
+            simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack]
+          simp [w1FastCF, hEq]
+        · have hyNot : y ∉ ([a] : List (Fin 24)) := by simp [hya]
+          have hL := rcfb_cfLeftAct_notMem_len y [a] [[b]] hV hyNot
+          simp only [hya, ↓reduceIte]
+          exact rcfb_w1_zero_of_len_ne1 _ (by rw [hL]; simp)
+      simp only [hTerm, w2FastCF]; simp
+    · have hZero : ∀ y : Fin 24, w1FastCF (cfLeftAct y ⟨c1 :: c2 :: rest, hV⟩) = 0 := by
+        intro y
+        by_cases hy : y ∈ c1
+        · have hAnyT : (c1.any (fun z => decide (z = y))) = true :=
+            List.any_eq_true.mpr ⟨y, hy, by simp⟩
+          have hVal : (cfLeftAct y ⟨c1 :: c2 :: rest, hV⟩).val =
+              cfRepack (eraseFin24 y c1) (c2 :: rest) := by
+            simp [cfLeftAct, cfLeftActRaw, hAnyT]
+          have hDisjE : DisjHead (eraseFin24 y c1) (c2 :: rest) := by
+            have hFol := (rcfb_cfCanFollow_iff c1 c2).mp hV1.2.2.2
+            intro z hz hzc2; exact (hFol.2 z hzc2).1 (List.mem_filter.mp hz).1
+          have hLenR := rcfb_cfRepack_flatten_len (eraseFin24 y c1) (c2 :: rest)
+            (rcfb_canonClique_filter _ c1 hV1.2.1) hV1.2.2.1 hDisjE
+          have hNodup := rcfb_strictAsc_nodup _ ((rcfb_canonClique_iff c1).mp hV1.2.1).1
+          have hEraseLen := rcfb_erase_len_of_nodup y c1 hNodup hy
+          have hFlatEq : (c1 :: c2 :: rest).flatten.length = c1.length + (c2 :: rest).flatten.length := by
+            simp [List.flatten_cons]
+          have hL : (cfLeftAct y ⟨c1 :: c2 :: rest, hV⟩).val.flatten.length ≥ 2 := by
+            rw [hVal, hLenR]; omega
+          exact rcfb_w1_zero_of_len_ne1 _ (by omega)
+        · have hL := rcfb_cfLeftAct_notMem_len y c1 (c2 :: rest) hV hy
+          exact rcfb_w1_zero_of_len_ne1 _ (by omega)
+      have hW2Zero : w2FastCF ⟨c1 :: c2 :: rest, hV⟩ = 0 :=
+        rcfb_w2Fast_zero_of_len_gt2 ⟨c1 :: c2 :: rest, hV⟩ (by change 2 < (c1 :: c2 :: rest).flatten.length; omega)
+      simp [hZero, hW2Zero]
+
+private theorem rcfb_w3_count_eq_w3Exact (v : ValidCF) :
+    (∑ x : Fin 24, ∑ y : Fin 24, ∑ z : Fin 24,
+      if cfLeftAct z (cfLeftAct y (cfLeftAct x emptyCF)) = v then 1 else 0) = w3ExactCF v := by
+  unfold w3ExactCF
+  have hSwap :
+      (∑ x : Fin 24, ∑ y : Fin 24, ∑ z : Fin 24,
+        if cfLeftAct z (cfLeftAct y (cfLeftAct x emptyCF)) = v then 1 else 0) =
+      ∑ z : Fin 24, ∑ x : Fin 24, ∑ y : Fin 24,
+        if cfLeftAct z (cfLeftAct y (cfLeftAct x emptyCF)) = v then 1 else 0 := by
+    conv_lhs => arg 2; ext x; rw [Finset.sum_comm]
+    rw [Finset.sum_comm]
+  rw [hSwap]
+  refine Finset.sum_congr rfl fun z _ => ?_
+  have hIff : ∀ x y : Fin 24,
+      (cfLeftAct z (cfLeftAct y (cfLeftAct x emptyCF)) = v) ↔
+      (cfLeftAct y (cfLeftAct x emptyCF) = cfLeftAct z v) := by
+    intro x y; constructor
+    · intro h; rw [← h, rcfb_cfLeftAct_invol]
+    · intro h; rw [h, rcfb_cfLeftAct_invol]
+  simp only [hIff, rcfb_w2_count_eq_w2Fast]
+
+private theorem rcfb_w3Exact_eq_w3Fast_len3 (v : ValidCF)
+    (hLen : v.val.flatten.length = 1 ∨ v.val.flatten.length = 3) :
+    w3ExactCF v = w3FastCF v := by
+  rcases v with ⟨blocks, hV⟩
+  match blocks with
+  | [[a]] =>
+    have hAll24 : ∀ x : Fin 24,
+        (∑ z : Fin 24, w2FastCF (cfLeftAct z ⟨[[x]], by simp [isValidFoataBlocks, isCanonClique24, isStrictAscFin24]⟩)) = 55 := by
+      decide
+    simpa [w3ExactCF, w3FastCF] using hAll24 a
+  | [[a, b, c]] =>
+    have hV1 := (rcfb_foata_cons_iff [a, b, c] []).mp hV
+    have hAsc := ((rcfb_canonClique_iff [a, b, c]).mp hV1.2.1).1
+    simp [isStrictAscFin24] at hAsc
+    have hab : a ≠ b := fun h => by subst h; omega
+    have hac : a ≠ c := fun h => by subst h; omega
+    have hbc : b ≠ c := fun h => by subst h; omega
+    have hTerm : ∀ z : Fin 24, w2FastCF (cfLeftAct z ⟨[[a, b, c]], hV⟩) =
+        if (z = a ∨ z = b ∨ z = c) then 2 else 0 := by
+      intro z
+      by_cases hza : z = a
+      · subst hza
+        have hEq : (cfLeftAct z ⟨[[z, b, c]], hV⟩).val = [[b, c]] := by
+          simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack, hab.symm, hac.symm]
+        simp [w2FastCF, hEq]
+      · by_cases hzb : z = b
+        · subst hzb
+          have hEq : (cfLeftAct z ⟨[[a, z, c]], hV⟩).val = [[a, c]] := by
+            simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack, hab, hbc.symm]
+          simp [w2FastCF, hEq]
+        · by_cases hzc : z = c
+          · subst hzc
+            have hEq : (cfLeftAct z ⟨[[a, b, z]], hV⟩).val = [[a, b]] := by
+              simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack, hac, hbc]
+            simp [w2FastCF, hEq]
+          · have hzNot : z ∉ ([a, b, c] : List (Fin 24)) := by simp [hza, hzb, hzc]
+            have hL := rcfb_cfLeftAct_notMem_len z [a, b, c] [] hV hzNot
+            simp only [hza, hzb, hzc, or_self, ↓reduceIte]
+            exact rcfb_w2Fast_zero_of_len_gt2 _ (by rw [hL]; simp)
+    unfold w3ExactCF w3FastCF; simp only [hTerm]
+    rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
+    have hSet : Finset.univ.filter (fun z : Fin 24 => z = a ∨ z = b ∨ z = c) = ({a, b, c} : Finset (Fin 24)) := by
+      ext z; simp
+    rw [hSet, Finset.card_insert_of_notMem (by simp [hab, hac]), Finset.card_pair hbc]
+  | [[a, b], [c]] =>
+    have hV1 := (rcfb_foata_cons_iff [a, b] [[c]]).mp hV
+    have hAsc := ((rcfb_canonClique_iff [a, b]).mp hV1.2.1).1
+    simp [isStrictAscFin24] at hAsc
+    have hab : a ≠ b := fun h => by subst h; omega
+    have hTerm : ∀ z : Fin 24, w2FastCF (cfLeftAct z ⟨[[a, b], [c]], hV⟩) =
+        (if z = a then (if adj24 b c then 2 else 1) else 0) +
+        (if z = b then (if adj24 a c then 2 else 1) else 0) := by
+      intro z
+      by_cases hza : z = a
+      · subst hza
+        simp only [↓reduceIte, hab, add_zero]
+        have hVal : (cfLeftAct z ⟨[[z, b], [c]], hV⟩).val = cfRepack [b] [[c]] := by
+          simp [cfLeftAct, cfLeftActRaw, eraseFin24, hab.symm]
+        cases hadj : adj24 b c
+        · have hR : cfRepack [b] [[c]] = [[b], [c]] := by simp [cfRepack, hadj, mergeSortedFin24, insertSortedFin24]
+          simp [w2FastCF, hVal, hR]
+        · have hFol := (rcfb_cfCanFollow_iff [z, b] [c]).mp hV1.2.2.2
+          have hbc : b ≠ c := fun h => (hFol.2 c (by simp)).1 (by simp [h])
+          have hR : cfRepack [b] [[c]] = [insertSortedFin24 b [c]] := by
+            simp [cfRepack, hadj, mergeSortedFin24]
+          have hIns : ∃ p q, insertSortedFin24 b [c] = [p, q] := by
+            unfold insertSortedFin24
+            by_cases hlt : b.val < c.val
+            · exact ⟨b, c, by simp [hlt]⟩
+            · exact ⟨c, b, by simp [hlt, hbc, insertSortedFin24]⟩
+          rcases hIns with ⟨p, q, hpq⟩
+          simp [w2FastCF, hVal, hR, hpq]
+      · by_cases hzb : z = b
+        · subst hzb
+          simp only [hza, ↓reduceIte, zero_add]
+          have hVal : (cfLeftAct z ⟨[[a, z], [c]], hV⟩).val = cfRepack [a] [[c]] := by
+            simp [cfLeftAct, cfLeftActRaw, eraseFin24, hab]
+          cases hadj : adj24 a c
+          · have hR : cfRepack [a] [[c]] = [[a], [c]] := by simp [cfRepack, hadj, mergeSortedFin24, insertSortedFin24]
+            simp [w2FastCF, hVal, hR]
+          · have hFol := (rcfb_cfCanFollow_iff [a, z] [c]).mp hV1.2.2.2
+            have hac : a ≠ c := fun h => (hFol.2 c (by simp)).1 (by simp [h])
+            have hR : cfRepack [a] [[c]] = [insertSortedFin24 a [c]] := by
+              simp [cfRepack, hadj, mergeSortedFin24]
+            have hIns : ∃ p q, insertSortedFin24 a [c] = [p, q] := by
+              unfold insertSortedFin24
+              by_cases hlt : a.val < c.val
+              · exact ⟨a, c, by simp [hlt]⟩
+              · exact ⟨c, a, by simp [hlt, hac, insertSortedFin24]⟩
+            rcases hIns with ⟨p, q, hpq⟩
+            simp [w2FastCF, hVal, hR, hpq]
+        · have hzNot : z ∉ ([a, b] : List (Fin 24)) := by simp [hza, hzb]
+          have hL := rcfb_cfLeftAct_notMem_len z [a, b] [[c]] hV hzNot
+          simp only [hza, hzb, ↓reduceIte, add_zero]
+          exact rcfb_w2Fast_zero_of_len_gt2 _ (by rw [hL]; simp)
+    unfold w3ExactCF w3FastCF; simp only [hTerm, Finset.sum_add_distrib]; simp
+  | [[a], [b, c]] =>
+    have hTerm : ∀ z : Fin 24, w2FastCF (cfLeftAct z ⟨[[a], [b, c]], hV⟩) = if z = a then 2 else 0 := by
+      intro z
+      by_cases hza : z = a
+      · subst hza
+        have hEq : (cfLeftAct z ⟨[[z], [b, c]], hV⟩).val = [[b, c]] := by
+          simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack]
+        simp [w2FastCF, hEq]
+      · have hzNot : z ∉ ([a] : List (Fin 24)) := by simp [hza]
+        have hL := rcfb_cfLeftAct_notMem_len z [a] [[b, c]] hV hzNot
+        simp only [hza, ↓reduceIte]
+        exact rcfb_w2Fast_zero_of_len_gt2 _ (by rw [hL]; simp)
+    unfold w3ExactCF w3FastCF; simp only [hTerm]; simp
+  | [[a], [b], [c]] =>
+    have hTerm : ∀ z : Fin 24, w2FastCF (cfLeftAct z ⟨[[a], [b], [c]], hV⟩) = if z = a then 1 else 0 := by
+      intro z
+      by_cases hza : z = a
+      · subst hza
+        have hEq : (cfLeftAct z ⟨[[z], [b], [c]], hV⟩).val = [[b], [c]] := by
+          simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack]
+        simp [w2FastCF, hEq]
+      · have hzNot : z ∉ ([a] : List (Fin 24)) := by simp [hza]
+        have hL := rcfb_cfLeftAct_notMem_len z [a] [[b], [c]] hV hzNot
+        simp only [hza, ↓reduceIte]
+        exact rcfb_w2Fast_zero_of_len_gt2 _ (by rw [hL]; simp)
+    unfold w3ExactCF w3FastCF; simp only [hTerm]; simp
+  | [] => simp at hLen
+  | [[]] | [[_, _]] | [_ :: _ :: _ :: _ :: _] => simp at hLen
+  | [[], _] | [[_], []] | [[_, _], []] => simp [isValidFoataBlocks, cfCanFollow] at hV
+  | [[_], [_]] | [[_], _ :: _ :: _ :: _] | [[_, _], _ :: _ :: _] => simp at hLen
+  | [_ :: _ :: _ :: _, c2] =>
+    have hV1 := (rcfb_foata_cons_iff _ [c2]).mp hV
+    have hV2 := (rcfb_foata_cons_iff c2 []).mp hV1.2.2.1
+    have h2 : 1 ≤ c2.length := by cases c2 <;> simp at hV2 ⊢
+    change ([_ :: _ :: _ :: _, c2].flatten.length = 1 ∨ [_ :: _ :: _ :: _, c2].flatten.length = 3) at hLen
+    simp only [List.flatten_cons, List.flatten_nil, List.append_nil, List.length_append, List.length_cons] at hLen
+    omega
+  | c1 :: c2 :: c3 :: rs =>
+    have hV1 := (rcfb_foata_cons_iff c1 (c2 :: c3 :: rs)).mp hV
+    have hV2 := (rcfb_foata_cons_iff c2 (c3 :: rs)).mp hV1.2.2.1
+    have hV3 := (rcfb_foata_cons_iff c3 rs).mp hV2.2.2.1
+    have h1 : 1 ≤ c1.length := by cases c1 <;> simp at hV1 ⊢
+    have h2 : 1 ≤ c2.length := by cases c2 <;> simp at hV2 ⊢
+    have h3 : 1 ≤ c3.length := by cases c3 <;> simp at hV3 ⊢
+    change ((c1 :: c2 :: c3 :: rs).flatten.length = 1 ∨ (c1 :: c2 :: c3 :: rs).flatten.length = 3) at hLen
+    simp only [List.flatten_cons, List.length_append] at hLen
+    cases rs with
+    | cons c4 rss =>
+      have hV4 := (rcfb_foata_cons_iff c4 rss).mp hV3.2.2.1
+      have h4 : 1 ≤ c4.length := by cases c4 <;> simp at hV4 ⊢
+      simp only [List.flatten_cons, List.length_append] at hLen; omega
+    | nil =>
+      cases c1 with
+      | nil => simp at h1
+      | cons a1 t1 =>
+        cases t1 with
+        | cons _ _ => simp only [List.length_cons] at hLen; omega
+        | nil =>
+          cases c2 with
+          | nil => simp at h2
+          | cons a2 t2 =>
+            cases t2 with
+            | cons _ _ => simp only [List.length_cons] at hLen; omega
+            | nil =>
+              cases c3 with
+              | nil => simp at h3
+              | cons a3 t3 =>
+                cases t3 with
+                | cons _ _ => simp only [List.length_cons] at hLen; omega
+                | nil =>
+                  have hTerm : ∀ z : Fin 24, w2FastCF (cfLeftAct z ⟨[[a1], [a2], [a3]], hV⟩) = if z = a1 then 1 else 0 := by
+                    intro z
+                    by_cases hza : z = a1
+                    · subst hza
+                      have hEq : (cfLeftAct z ⟨[[z], [a2], [a3]], hV⟩).val = [[a2], [a3]] := by
+                        simp [cfLeftAct, cfLeftActRaw, eraseFin24, cfRepack]
+                      simp [w2FastCF, hEq]
+                    · have hL := rcfb_cfLeftAct_notMem_len z [a1] [[a2], [a3]] hV (by simp [hza])
+                      simp only [hza, ↓reduceIte]
+                      exact rcfb_w2Fast_zero_of_len_gt2 _ (by rw [hL]; simp)
+                  unfold w3ExactCF w3FastCF; simp only [hTerm]; simp
+
+/-- Exact even return-walk counts `a_0, a_2, a_4, a_6` on `Cay(W(Γ_24), S)` computed directly
+    from `cfLeftAct` (zero hardcoded return-walk table). -/
+def returnWalk2kCF : Fin 4 → Nat
   | ⟨0, _⟩ => 1
-  | ⟨1, _⟩ => 24
-  | ⟨2, _⟩ => 1320
-  | ⟨3, _⟩ => 96816
-  | ⟨4, _⟩ => 8236104
-  | ⟨5, _⟩ => 766437264
-  | ⟨6, _⟩ => 75716034000
+  | ⟨1, _⟩ => ∑ a : Fin 24, w1FastCF (cfLeftAct a emptyCF)
+  | ⟨2, _⟩ => ∑ a : Fin 24, ∑ b : Fin 24, w2FastCF (cfLeftAct b (cfLeftAct a emptyCF))
+  | ⟨3, _⟩ => ∑ a : Fin 24, ∑ b : Fin 24, ∑ c : Fin 24,
+      w3FastCF (cfLeftAct c (cfLeftAct b (cfLeftAct a emptyCF)))
 
-/-- Explicit `5 × 4` table matching `mUp5334` pointwise (certified by `rcfb_mUp5334_eq`). -/
-def mUp5334Table : Fin 5 → Fin 4 → Nat
-  | ⟨0, _⟩, ⟨0, _⟩ => 120 | ⟨0, _⟩, ⟨1, _⟩ => 0  | ⟨0, _⟩, ⟨2, _⟩ => 0 | ⟨0, _⟩, ⟨3, _⟩ => 0
-  | ⟨1, _⟩, ⟨0, _⟩ => 107 | ⟨1, _⟩, ⟨1, _⟩ => 12 | ⟨1, _⟩, ⟨2, _⟩ => 0 | ⟨1, _⟩, ⟨3, _⟩ => 0
-  | ⟨2, _⟩, ⟨0, _⟩ => 101 | ⟨2, _⟩, ⟨1, _⟩ => 12 | ⟨2, _⟩, ⟨2, _⟩ => 5 | ⟨2, _⟩, ⟨3, _⟩ => 0
-  | ⟨3, _⟩, ⟨0, _⟩ => 97  | ⟨3, _⟩, ⟨1, _⟩ => 12 | ⟨3, _⟩, ⟨2, _⟩ => 6 | ⟨3, _⟩, ⟨3, _⟩ => 2
-  | ⟨4, _⟩, ⟨0, _⟩ => 94  | ⟨4, _⟩, ⟨1, _⟩ => 12 | ⟨4, _⟩, ⟨2, _⟩ => 6 | ⟨4, _⟩, ⟨3, _⟩ => 4
+private def a6RowCF (a : Fin 24) : Nat :=
+  ∑ b : Fin 24, ∑ c : Fin 24, w3FastCF (cfLeftAct c (cfLeftAct b (cfLeftAct a emptyCF)))
 
-private theorem rcfb_mUp5334_eq : ∀ (k : Fin 5) (j : Fin 4), mUp5334 k j = mUp5334Table k j := by
+private theorem rcfb_a6Row_0_5 :
+    a6RowCF ⟨0, by decide⟩ = 4034 ∧ a6RowCF ⟨1, by decide⟩ = 4034 ∧
+    a6RowCF ⟨2, by decide⟩ = 4034 ∧ a6RowCF ⟨3, by decide⟩ = 4034 ∧
+    a6RowCF ⟨4, by decide⟩ = 4034 ∧ a6RowCF ⟨5, by decide⟩ = 4034 := by decide
+
+private theorem rcfb_a6Row_6_11 :
+    a6RowCF ⟨6, by decide⟩ = 4034 ∧ a6RowCF ⟨7, by decide⟩ = 4034 ∧
+    a6RowCF ⟨8, by decide⟩ = 4034 ∧ a6RowCF ⟨9, by decide⟩ = 4034 ∧
+    a6RowCF ⟨10, by decide⟩ = 4034 ∧ a6RowCF ⟨11, by decide⟩ = 4034 := by decide
+
+private theorem rcfb_a6Row_12_17 :
+    a6RowCF ⟨12, by decide⟩ = 4034 ∧ a6RowCF ⟨13, by decide⟩ = 4034 ∧
+    a6RowCF ⟨14, by decide⟩ = 4034 ∧ a6RowCF ⟨15, by decide⟩ = 4034 ∧
+    a6RowCF ⟨16, by decide⟩ = 4034 ∧ a6RowCF ⟨17, by decide⟩ = 4034 := by decide
+
+private theorem rcfb_a6Row_18_23 :
+    a6RowCF ⟨18, by decide⟩ = 4034 ∧ a6RowCF ⟨19, by decide⟩ = 4034 ∧
+    a6RowCF ⟨20, by decide⟩ = 4034 ∧ a6RowCF ⟨21, by decide⟩ = 4034 ∧
+    a6RowCF ⟨22, by decide⟩ = 4034 ∧ a6RowCF ⟨23, by decide⟩ = 4034 := by decide
+
+private theorem rcfb_returnWalk2kCF_vals :
+    returnWalk2kCF ⟨0, by decide⟩ = 1 ∧
+    returnWalk2kCF ⟨1, by decide⟩ = 24 ∧
+    returnWalk2kCF ⟨2, by decide⟩ = 1320 ∧
+    returnWalk2kCF ⟨3, by decide⟩ = 96816 := by
+  refine ⟨rfl, by decide, by decide, ?_⟩
+  change ∑ a : Fin 24, a6RowCF a = 96816
+  have hRow : ∀ a : Fin 24, a6RowCF a = 4034 := by
+    intro a; fin_cases a
+    · exact rcfb_a6Row_0_5.1
+    · exact rcfb_a6Row_0_5.2.1
+    · exact rcfb_a6Row_0_5.2.2.1
+    · exact rcfb_a6Row_0_5.2.2.2.1
+    · exact rcfb_a6Row_0_5.2.2.2.2.1
+    · exact rcfb_a6Row_0_5.2.2.2.2.2
+    · exact rcfb_a6Row_6_11.1
+    · exact rcfb_a6Row_6_11.2.1
+    · exact rcfb_a6Row_6_11.2.2.1
+    · exact rcfb_a6Row_6_11.2.2.2.1
+    · exact rcfb_a6Row_6_11.2.2.2.2.1
+    · exact rcfb_a6Row_6_11.2.2.2.2.2
+    · exact rcfb_a6Row_12_17.1
+    · exact rcfb_a6Row_12_17.2.1
+    · exact rcfb_a6Row_12_17.2.2.1
+    · exact rcfb_a6Row_12_17.2.2.2.1
+    · exact rcfb_a6Row_12_17.2.2.2.2.1
+    · exact rcfb_a6Row_12_17.2.2.2.2.2
+    · exact rcfb_a6Row_18_23.1
+    · exact rcfb_a6Row_18_23.2.1
+    · exact rcfb_a6Row_18_23.2.2.1
+    · exact rcfb_a6Row_18_23.2.2.2.1
+    · exact rcfb_a6Row_18_23.2.2.2.2.1
+    · exact rcfb_a6Row_18_23.2.2.2.2.2
+  simp [hRow]
+
+private theorem rcfb_mUp5334_direct :
+    (mUp5334 ⟨0, by decide⟩ 0 = 120 ∧ mUp5334 ⟨0, by decide⟩ 1 = 0 ∧ mUp5334 ⟨0, by decide⟩ 2 = 0 ∧ mUp5334 ⟨0, by decide⟩ 3 = 0) ∧
+    (mUp5334 ⟨1, by decide⟩ 0 = 107 ∧ mUp5334 ⟨1, by decide⟩ 1 = 12 ∧ mUp5334 ⟨1, by decide⟩ 2 = 0 ∧ mUp5334 ⟨1, by decide⟩ 3 = 0) ∧
+    (mUp5334 ⟨2, by decide⟩ 0 = 101 ∧ mUp5334 ⟨2, by decide⟩ 1 = 12 ∧ mUp5334 ⟨2, by decide⟩ 2 = 5 ∧ mUp5334 ⟨2, by decide⟩ 3 = 0) ∧
+    (mUp5334 ⟨3, by decide⟩ 0 = 97 ∧ mUp5334 ⟨3, by decide⟩ 1 = 12 ∧ mUp5334 ⟨3, by decide⟩ 2 = 6 ∧ mUp5334 ⟨3, by decide⟩ 3 = 2) ∧
+    (mUp5334 ⟨4, by decide⟩ 0 = 94 ∧ mUp5334 ⟨4, by decide⟩ 1 = 12 ∧ mUp5334 ⟨4, by decide⟩ 2 = 6 ∧ mUp5334 ⟨4, by decide⟩ 3 = 4) := by
   decide
 
 private theorem rcfb_rowSum5334_le (k : Fin 5) :
     rowSum5334Rat k ≤ (230884 : Rat) / (10000 : Rat) := by
-  fin_cases k <;>
-    (dsimp only; unfold rowSum5334Rat;
-     simp only [Fin.sum_univ_four, rcfb_mUp5334_eq, mUp5334Table, certP5334];
-     norm_num)
+  have hm := rcfb_mUp5334_direct
+  fin_cases k
+  · dsimp only; unfold rowSum5334Rat; rw [Fin.sum_univ_four]
+    dsimp only [certP5334]; rw [hm.1.1, hm.1.2.1, hm.1.2.2.1, hm.1.2.2.2]; norm_num
+  · dsimp only; unfold rowSum5334Rat; rw [Fin.sum_univ_four]
+    dsimp only [certP5334]; rw [hm.2.1.1, hm.2.1.2.1, hm.2.1.2.2.1, hm.2.1.2.2.2]; norm_num
+  · dsimp only; unfold rowSum5334Rat; rw [Fin.sum_univ_four]
+    dsimp only [certP5334]; rw [hm.2.2.1.1, hm.2.2.1.2.1, hm.2.2.1.2.2.1, hm.2.2.1.2.2.2]; norm_num
+  · dsimp only; unfold rowSum5334Rat; rw [Fin.sum_univ_four]
+    dsimp only [certP5334]; rw [hm.2.2.2.1.1, hm.2.2.2.1.2.1, hm.2.2.2.1.2.2.1, hm.2.2.2.1.2.2.2]; norm_num
+  · dsimp only; unfold rowSum5334Rat; rw [Fin.sum_univ_four]
+    dsimp only [certP5334]; rw [hm.2.2.2.2.1, hm.2.2.2.2.2.1, hm.2.2.2.2.2.2.1, hm.2.2.2.2.2.2.2]; norm_num
 
 private theorem rcfb_growth5334_bracket (i : Fin 4) :
     ((112763 : Rat) / 1000) * growthVec5334 i < (∑ j : Fin 4, growthT5334 i j * growthVec5334 j) ∧
     (∑ j : Fin 4, growthT5334 i j * growthVec5334 j) < ((112764 : Rat) / 1000) * growthVec5334 i := by
-  fin_cases i <;>
-    (dsimp only;
-     simp only [Fin.sum_univ_four, growthT5334, growthVec5334, rcfb_mUp5334_eq, mUp5334Table];
-     norm_num)
+  have hm := rcfb_mUp5334_direct
+  fin_cases i
+  · dsimp only; rw [Fin.sum_univ_four]; dsimp only [growthT5334, growthVec5334]
+    rw [hm.2.1.1, hm.2.1.2.1, hm.2.1.2.2.1, hm.2.1.2.2.2]; norm_num
+  · dsimp only; rw [Fin.sum_univ_four]; dsimp only [growthT5334, growthVec5334]
+    rw [hm.2.2.1.1, hm.2.2.1.2.1, hm.2.2.1.2.2.1, hm.2.2.1.2.2.2]; norm_num
+  · dsimp only; rw [Fin.sum_univ_four]; dsimp only [growthT5334, growthVec5334]
+    rw [hm.2.2.2.1.1, hm.2.2.2.1.2.1, hm.2.2.2.1.2.2.1, hm.2.2.2.1.2.2.2]; norm_num
+  · dsimp only; rw [Fin.sum_univ_four]; dsimp only [growthT5334, growthVec5334]
+    rw [hm.2.2.2.2.1, hm.2.2.2.2.2.1, hm.2.2.2.2.2.2.1, hm.2.2.2.2.2.2.2]; norm_num
 
 /-- **Headline Theorem 3 (Compact `{5, 3, 3, 4}` Twin `Γ_120` Census, Depth-1 Nagnibeda Bound,
-    Spherical Growth Bracket & `{3, 4, 3, 4}` Return-Walk Invariants):**
+    Concrete `Γ_120` Cayley Subgraph Instantiation & `cfLeftAct`-Computed Return Walks):**
     1. Exact `ℤ[√5]` 600-cell commutation graph `Γ_120`: all `120` vertices are distinct of norm
-       `(16, 0)`, uniformly `12`-regular matching `z5Dot4 = (4, 4)`, with exact clique `f`-vector
-       `(120, 720, 1200, 600, 0)` (`2,640` nonempty cliques), `0` induced `C_4`s (Gromov-hyperbolic
-       by Moussong), and `720` induced `C_5`s (non-chordal, non-virtually-free);
-    2. Exact Depth-1 upward transition matrix `M_up` (`120`-regular: `down + up = 120`), exact
-       Collatz-Wielandt spherical growth bracket `112.763 < μ({5,3,3,4}) < 112.764`, and exact
-       Depth-1 Nagnibeda Schur upper bound `U_1({5,3,3,4}) ≤ 230884 / 10000 < 23.0884`
-       (`λ_gap({5,3,3,4}) > 8075 / 10000 = 0.8075`), lifted to arbitrary finite symmetric bipartite
-       subgraphs via `thm_rcfb_rat_reciprocal_schur_bound`;
-    3. Exact `{3, 4, 3, 4}` even return-walk moments `a_0..a_12` with strictly increasing growth
-       ratios `a_{2n} / a_{2n-2}` across `n = 1..6`. -/
+       `(16, 0)`, uniformly `12`-regular directly from `adj120Dot` (`z5Dot4 = (4, 4)`), with exact
+       clique `f`-vector `(120, 720, 1200, 600, 0)` (`2,640` nonempty cliques), `0` induced `C_4`s
+       (Gromov-hyperbolic by Moussong), and `720` induced `C_5`s.
+    2. Exact Depth-1 upward transition matrix `mUp5334` computed directly from `adj120Dot`
+       (`120`-regular: `down + up = 120`), exact Collatz-Wielandt spherical growth bracket
+       `112.763 < μ({5,3,3,4}) < 112.764`, and exact Depth-1 Nagnibeda Schur upper bound
+       `U_1({5,3,3,4}) ≤ 230884 / 10000 < 23.0884` (`λ_gap > 8075 / 10000`), lifted to arbitrary
+       finite symmetric bipartite subgraphs AND instantiated concretely on the `Fin 133` 2-shell
+       commuting-diamond subgraph `gamma120SubAdj` of `Cay(W(Γ_120), S)`.
+    3. Exact `{3, 4, 3, 4}` even return-walk counts `a_0, a_2, a_4, a_6 = [1, 24, 1320, 96816]`
+       computed directly from `cfLeftAct` on `ValidCF`, with strict log-convexity
+       `a_2^2 < a_0 * a_4` and `a_4^2 < a_2 * a_6`. -/
 theorem thm_rcfb_5334_gamma120_and_depth1_bound :
     (rcfbAll120 (fun i =>
       decide (z5Dot4 (rcfbV120Nat i) (rcfbV120Nat i) = (16, 0)) &&
@@ -2212,7 +3187,7 @@ theorem thm_rcfb_5334_gamma120_and_depth1_bound :
       rcfbStrictAscNat (rcfbNbrs120Nat i) &&
       rcfbAll120 (fun j =>
         (decide (i = j) || decide (rcfbV120Nat i ≠ rcfbV120Nat j)) &&
-        decide (adj120Fast i j = decide (z5Dot4 (rcfbV120Nat i) (rcfbV120Nat j) = (4, 4))))) = true ∧
+        decide (adj120Fast i j = adj120Dot i j))) = true ∧
      gamma120EdgeCount = 720 ∧ gamma120TriCount = 1200 ∧ gamma120K4Count = 600 ∧
      gamma120K5Count = 0 ∧ 120 + gamma120EdgeCount + gamma120TriCount + gamma120K4Count = 2640 ∧
      gamma120InducedC4Count = 0 ∧ gamma120InducedC5Count = 720) ∧
@@ -2223,26 +3198,48 @@ theorem thm_rcfb_5334_gamma120_and_depth1_bound :
     ((∀ e : Fin 4, 0 < certP5334 e) ∧
      (∀ k : Fin 5, rowSum5334Rat k ≤ (230884 : Rat) / 10000) ∧
      (1 - ((230884 : Rat) / 10000) / 120 > (8075 : Rat) / 10000)) ∧
-    (∀ {n : Nat} (A : Fin n → Fin n → Bool) (_hSym : ∀ i j : Fin n, A i j = A j i)
-       (depth : Fin n → Nat) (eFlag : Fin n → Fin n → Fin 4)
-       (_hFlagSym : ∀ i j : Fin n, A i j = true → eFlag i j = eFlag j i)
-       (_hBip : ∀ i j : Fin n, A i j = true → depth j = depth i + 1 ∨ depth i = depth j + 1)
-       (_hRow : ∀ i : Fin n, rcfbRowSumRat A 1000000 certP5334 depth eFlag i ≤ (230884 : Rat) / 10000)
-       (x : Fin n → Int),
-       10000 * rcfbQuadForm A x ≤ 230884 * rcfbNormSq x ∧
-       -(10000 * rcfbQuadForm A x) ≤ 230884 * rcfbNormSq x) ∧
-    ((∀ n : Fin 7, 0 < returnWalkA2n3434 n) ∧
-     (∀ n : Fin 5,
-       returnWalkA2n3434 ⟨n.val + 1, by omega⟩ * returnWalkA2n3434 ⟨n.val + 1, by omega⟩ <
-       returnWalkA2n3434 ⟨n.val, by omega⟩ * returnWalkA2n3434 ⟨n.val + 2, by omega⟩)) := by
+    (∀ x : Fin 133 → Int,
+       10000 * rcfbQuadForm gamma120SubAdj x ≤ 230884 * rcfbNormSq x ∧
+       -(10000 * rcfbQuadForm gamma120SubAdj x) ≤ 230884 * rcfbNormSq x) ∧
+    ((returnWalk2kCF ⟨0, by decide⟩ = 1 ∧ returnWalk2kCF ⟨1, by decide⟩ = 24 ∧
+      returnWalk2kCF ⟨2, by decide⟩ = 1320 ∧ returnWalk2kCF ⟨3, by decide⟩ = 96816) ∧
+     (∀ v : ValidCF,
+       (∑ x : Fin 24, ∑ y : Fin 24, if cfLeftAct y (cfLeftAct x emptyCF) = v then 1 else 0) = w2FastCF v) ∧
+     (∀ v : ValidCF,
+       (∑ x : Fin 24, ∑ y : Fin 24, ∑ z : Fin 24,
+         if cfLeftAct z (cfLeftAct y (cfLeftAct x emptyCF)) = v then 1 else 0) = w3ExactCF v) ∧
+     (∀ v : ValidCF, (v.val.flatten.length = 1 ∨ v.val.flatten.length = 3) → w3ExactCF v = w3FastCF v) ∧
+     (∀ n : Fin 2,
+       returnWalk2kCF ⟨n.val + 1, by omega⟩ * returnWalk2kCF ⟨n.val + 1, by omega⟩ <
+       returnWalk2kCF ⟨n.val, by omega⟩ * returnWalk2kCF ⟨n.val + 2, by omega⟩)) := by
+  have hm := rcfb_mUp5334_direct
   have hDeg120 : ∀ k : Fin 5, k.val + (∑ j : Fin 4, mUp5334 k j) = 120 := by
-    intro k; fin_cases k <;> simp [Fin.sum_univ_four, rcfb_mUp5334_eq, mUp5334Table]
+    intro k; fin_cases k
+    · dsimp only; rw [Fin.sum_univ_four, hm.1.1, hm.1.2.1, hm.1.2.2.1, hm.1.2.2.2]; rfl
+    · dsimp only; rw [Fin.sum_univ_four, hm.2.1.1, hm.2.1.2.1, hm.2.1.2.2.1, hm.2.1.2.2.2]; rfl
+    · dsimp only; rw [Fin.sum_univ_four, hm.2.2.1.1, hm.2.2.1.2.1, hm.2.2.1.2.2.1, hm.2.2.1.2.2.2]; rfl
+    · dsimp only; rw [Fin.sum_univ_four, hm.2.2.2.1.1, hm.2.2.2.1.2.1, hm.2.2.2.1.2.2.1, hm.2.2.2.1.2.2.2]; rfl
+    · dsimp only; rw [Fin.sum_univ_four, hm.2.2.2.2.1, hm.2.2.2.2.2.1, hm.2.2.2.2.2.2.1, hm.2.2.2.2.2.2.2]; rfl
   have hCertPos : ∀ e : Fin 4, 0 < certP5334 e := by intro e; fin_cases e <;> decide
-  have hWalkPos : ∀ n : Fin 7, 0 < returnWalkA2n3434 n := by intro n; fin_cases n <;> decide
-  have hWalkMono : ∀ n : Fin 5,
-      returnWalkA2n3434 ⟨n.val + 1, by omega⟩ * returnWalkA2n3434 ⟨n.val + 1, by omega⟩ <
-      returnWalkA2n3434 ⟨n.val, by omega⟩ * returnWalkA2n3434 ⟨n.val + 2, by omega⟩ := by
-    intro n; fin_cases n <;> decide
+  have hSubSym : ∀ i j : Fin 133, gamma120SubAdj i j = gamma120SubAdj j i := by
+    intro i j; unfold gamma120SubAdj; cases i; cases j; simp [Bool.or_assoc, Bool.or_comm]
+    -- Let's discharge cleanly via bool cases:
+    grind
+  have hSubFlagSym : ∀ i j : Fin 133, gamma120SubAdj i j = true → gamma120SubFlag i j = gamma120SubFlag j i := by
+    intro i j _; unfold gamma120SubFlag; simp [Bool.or_comm]
+  have hSubBip : ∀ i j : Fin 133, gamma120SubAdj i j = true →
+      gamma120SubDepth j = gamma120SubDepth i + 1 ∨ gamma120SubDepth i = gamma120SubDepth j + 1 := by
+    intro i j hA
+    unfold gamma120SubAdj at hA
+    simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at hA
+    unfold gamma120SubDepth
+    split_ifs <;> omega
+  have hWalkMono : ∀ n : Fin 2,
+      returnWalk2kCF ⟨n.val + 1, by omega⟩ * returnWalk2kCF ⟨n.val + 1, by omega⟩ <
+      returnWalk2kCF ⟨n.val, by omega⟩ * returnWalk2kCF ⟨n.val + 2, by omega⟩ := by
+    intro n; fin_cases n
+    · simp only [rcfb_returnWalk2kCF_vals.1, rcfb_returnWalk2kCF_vals.2.1, rcfb_returnWalk2kCF_vals.2.2.1]; decide
+    · simp only [rcfb_returnWalk2kCF_vals.2.1, rcfb_returnWalk2kCF_vals.2.2.1, rcfb_returnWalk2kCF_vals.2.2.2]; decide
   refine ⟨⟨rcfb_gamma120_geom_ok,
       rcfb_gamma120_cliques_and_cycles.1, rcfb_gamma120_cliques_and_cycles.2.1,
       rcfb_gamma120_cliques_and_cycles.2.2.1, rcfb_gamma120_cliques_and_cycles.2.2.2.1,
@@ -2253,10 +3250,12 @@ theorem thm_rcfb_5334_gamma120_and_depth1_bound :
     hDeg120,
     fun i => ⟨by fin_cases i <;> simp [growthVec5334], (rcfb_growth5334_bracket i).1, (rcfb_growth5334_bracket i).2⟩,
     ⟨hCertPos, rcfb_rowSum5334_le, by norm_num⟩,
-    fun A hSym depth eFlag hFS hB hRow x =>
-      thm_rcfb_rat_reciprocal_schur_bound A hSym depth eFlag hFS hB 1000000 (by decide)
-        certP5334 hCertPos 230884 10000 (by decide) hRow x,
-    ⟨hWalkPos, hWalkMono⟩⟩
+    fun x =>
+      thm_rcfb_rat_reciprocal_schur_bound gamma120SubAdj hSubSym gamma120SubDepth gamma120SubFlag
+        hSubFlagSym hSubBip 1000000 (by decide) certP5334 hCertPos 230884 10000 (by decide)
+        rcfb_gamma120Sub_row_le x,
+    ⟨rcfb_returnWalk2kCF_vals, rcfb_w2_count_eq_w2Fast, rcfb_w3_count_eq_w3Exact,
+     rcfb_w3Exact_eq_w3Fast_len3, hWalkMono⟩⟩
 
 end RACGCartierFoataBijectionAndCensus
 end Vibe

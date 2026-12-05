@@ -1,5 +1,5 @@
 // =================================================================================================
-// CYCLOTOMIC ALL-K BOUND STATES, 97.24% FREE-SUBGROUP EXCISION & SHARP COMPACTON THRESHOLD VERIFIER
+// CYCLOTOMIC ALL-K BOUND STATES, 97.2359% FREE-SUBGROUP EXCISION & SHARP COMPACTON BOUND VERIFIER
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -15,7 +15,7 @@
 //              negative controls.
 //   - CBCT-G2: Exact O^+(4,1; Z[sqrt(2)]) facet reflections and transports, 8-facet independent set
 //              F_4 = Z^{*4} and F_12 = Z^{*12} Cayley-tree shell verification (zero collisions),
-//              free-projection norm < 1 for tau < 3/4, 97.24% S^1 excision, bipartite symmetry,
+//              free-projection norm < 1 for tau < 3/4, 97.2359% S^1 excision, bipartite symmetry,
 //              honest von Neumann tracial barrier for tau > 11/12, and sharpness negative controls.
 //   - CBCT-G3: W(F_4)^+ group generation (order 576, 5 orbitals matching W(F_4)), 5-irrep Bose-Mesner
 //              character table, exact Q-unitary coins at t=1/36 and t=1/144, exact infinite-{3,4,3,4}
@@ -715,7 +715,7 @@ function runGate1(): Record<string, unknown> {
 }
 
 // -------------------------------------------------------------------------------------------------
-// GATE 2: Free Subgroups F_4 = Z^{*4} & F_12 = Z^{*12}, 97.24% S^1 Excision & Tracial Barrier
+// GATE 2: Free Subgroups F_4 = Z^{*4} & F_12 = Z^{*12}, 97.2359% S^1 Excision & Tracial Barrier
 // -------------------------------------------------------------------------------------------------
 
 function runGate2(): Record<string, unknown> {
@@ -817,7 +817,7 @@ function runGate2(): Record<string, unknown> {
     shellF12 = nxt
   }
 
-  // 2e. Free-projection norm < 1 for tau < 3/4, 97.24% excision, and von Neumann barrier
+  // 2e. Free-projection norm < 1 for tau < 3/4, 97.2359% excision, and finite-dim intersection barrier
   const vNormF4 = (tau: number): number => (1 + 2 * tau + 2 * Math.sqrt(3 * tau * (1 - tau))) / 4
   for (const tau of [0.0, 0.25, 0.5, 0.7, 0.74, 0.7499]) {
     assert(vNormF4(tau) < 1, `F_4 projection norm not < 1 at tau=${tau}`)
@@ -830,7 +830,7 @@ function runGate2(): Record<string, unknown> {
   const openArcF4 = (E_F4 - Math.PI / 3) / Math.PI
   const excisedFrac = 1 - openArcF4
   assert(E_F4 < 1.1341 && E_F4 > 1.1340, `E_F4 out of bracket: ${E_F4}`)
-  assert(excisedFrac > 0.9723 && excisedFrac < 0.9724, `excised fraction out of bracket: ${excisedFrac}`)
+  assert(excisedFrac > 0.97235 && excisedFrac < 0.97236, `excised fraction out of bracket: ${excisedFrac}`)
 
   // Honest von Neumann tracial dimension barrier for 12 lines: tau > 11/12 => 12*tau - 11 > 0
   const P_BAR = (11 / 12) * Math.PI

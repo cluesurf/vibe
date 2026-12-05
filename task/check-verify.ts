@@ -195,6 +195,16 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/ternary-4d-qec-nonabelian-bell.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/d4-su3-continuum-multistar.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/webgpu-packed-scaling.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/cyclotomic-bound-states-and-excision.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/hyperbolic-ternary-qldpc-and-d4-isoperimetry.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/hurwitz-contours-and-catalyst-free.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/hyperbolic-routing-and-local-wf4-coin.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/spectral-survivor-and-census.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-balaban-and-integrated-arm-gap.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/distributed-associative-memory-3434.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/multiscale-hyperbolic-simulation.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/hyperbolic-morphisms-and-distortion.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/discrete-to-continuous-homomorphism.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

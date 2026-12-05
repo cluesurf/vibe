@@ -843,7 +843,7 @@ fn unitary_eigenphases(u: &[[C64; 24]; 24]) -> (Vec<(f64, [C64; 24])>, f64) {
         v[i][i] = C64::ONE;
     }
 
-    for _sweep in 0..45 {
+    for _sweep in 0..80 {
         let mut max_off = 0.0f64;
         for p in 0..24 {
             for q in (p + 1)..24 {
@@ -852,7 +852,7 @@ fn unitary_eigenphases(u: &[[C64; 24]; 24]) -> (Vec<(f64, [C64; 24])>, f64) {
                 if mag > max_off {
                     max_off = mag;
                 }
-                if mag < 1e-15 {
+                if mag < 1e-16 {
                     continue;
                 }
                 let e_ia = hpq.scale(1.0 / mag);
@@ -888,7 +888,7 @@ fn unitary_eigenphases(u: &[[C64; 24]; 24]) -> (Vec<(f64, [C64; 24])>, f64) {
                 }
             }
         }
-        if max_off < 1e-14 {
+        if max_off < 1e-15 {
             break;
         }
     }
@@ -973,48 +973,140 @@ fn scalar_branch_energy(
     (best_e, best_ov, max_res)
 }
 
-fn extract_dispersion_taylor(
+fn extract_dispersion_kato(
     projs: &[[[f64; 24]; 24]; 5],
     thetas: &[f64; 5],
     u_roots: &[[f64; 4]; 24],
     dir: [f64; 4],
-    h: f64,
-) -> (f64, f64, f64, f64) {
+) -> (f64, f64, f64, f64, f64) {
     let nrm = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] + dir[3] * dir[3]).sqrt();
     let n = [dir[0] / nrm, dir[1] / nrm, dir[2] / nrm, dir[3] / nrm];
-    let mut max_res = 0.0f64;
-    let mut eval = |s: f64| -> f64 {
-        let k = [s * n[0], s * n[1], s * n[2], s * n[3]];
-        let (e, _, res) = scalar_branch_energy(projs, thetas, u_roots, &k);
-        if res > max_res {
-            max_res = res;
+    // Assemble exact 24x24 coin matrix C = sum_r e^{i theta_r} Pi_r
+    let c_mat = build_walk_matrix(projs, thetas, u_roots, &[0.0, 0.0, 0.0, 0.0]);
+    let (eigs, max_res) = unitary_eigenphases(&c_mat);
+    let inv_sqrt24 = 1.0 / 24.0f64.sqrt();
+    let mut psi0 = [C64::ZERO; 24];
+    for i in 0..24 {
+        psi0[i] = C64::new(inv_sqrt24, 0.0);
+    }
+    // Locate the scalar branch eigenvalue e0 from the 24x24 Jacobi spectrum of C
+    let mut best_ov = -1.0f64;
+    let mut e0 = 0.0f64;
+    for (e, vec) in &eigs {
+        let mut s = C64::ZERO;
+        for i in 0..24 {
+            s = s.add(vec[i]);
         }
-        e
+        let ov = s.norm2() / 24.0;
+        if ov > best_ov {
+            best_ov = ov;
+            e0 = *e;
+        }
+    }
+    assert!(best_ov > 0.999999, "scalar singlet must be exact eigenstate of C");
+    let lam0 = C64::cis(e0);
+    // Build exact 24x24 reduced resolvent R = Q (lam0 I - C)^{-1} Q directly from Jacobi eigenpairs
+    let mut res_mat = [[C64::ZERO; 24]; 24];
+    for (e, vec) in &eigs {
+        let mut s = C64::ZERO;
+        for i in 0..24 {
+            s = s.add(vec[i]);
+        }
+        let ov = s.norm2() / 24.0;
+        if ov > 0.5 {
+            continue;
+        }
+        let diff = lam0.sub(C64::cis(*e));
+        assert!(diff.norm() > 1e-9, "degenerate non-scalar mode at scalar energy");
+        let inv_d = diff.conj().scale(1.0 / diff.norm2());
+        for i in 0..24 {
+            for j in 0..24 {
+                res_mat[i][j] = res_mat[i][j].add(inv_d.mul(vec[i]).mul(vec[j].conj()));
+            }
+        }
+    }
+    // Diagonal shift generator h_a = n . u_a along unit direction n
+    let mut h_diag = [0.0f64; 24];
+    for a in 0..24 {
+        h_diag[a] = n[0] * u_roots[a][0]
+            + n[1] * u_roots[a][1]
+            + n[2] * u_roots[a][2]
+            + n[3] * u_roots[a][3];
+    }
+    // Perturbation operators U_j = (1 / j!) (i H)^j C for j = 1..4 on C^24
+    let mut u_ops = [[[C64::ZERO; 24]; 24]; 5];
+    let facts = [1.0f64, 1.0, 2.0, 6.0, 24.0];
+    let i_pows = [
+        C64::new(1.0, 0.0),
+        C64::new(0.0, 1.0),
+        C64::new(-1.0, 0.0),
+        C64::new(0.0, -1.0),
+        C64::new(1.0, 0.0),
+    ];
+    for j in 1..=4 {
+        for a in 0..24 {
+            let coef = i_pows[j].scale(h_diag[a].powi(j as i32) / facts[j]);
+            for b in 0..24 {
+                u_ops[j][a][b] = coef.mul(c_mat[a][b]);
+            }
+        }
+    }
+    let mat_vec24 = |m: &[[C64; 24]; 24], v: &[C64; 24]| -> [C64; 24] {
+        let mut out = [C64::ZERO; 24];
+        for r in 0..24 {
+            let mut acc = C64::ZERO;
+            for c in 0..24 {
+                acc = acc.add(m[r][c].mul(v[c]));
+            }
+            out[r] = acc;
+        }
+        out
     };
-    let e0 = eval(0.0);
-    let mut diff = |s: f64| -> f64 {
-        let mut d = eval(s) - e0;
-        while d > PI {
-            d -= 2.0 * PI;
+    let dot24 = |a: &[C64; 24], b: &[C64; 24]| -> C64 {
+        let mut acc = C64::ZERO;
+        for i in 0..24 {
+            acc = acc.add(a[i].conj().mul(b[i]));
         }
-        while d < -PI {
-            d += 2.0 * PI;
-        }
-        d
+        acc
     };
-    let f1 = diff(h);
-    let f2 = diff(2.0 * h);
-    let f3 = diff(3.0 * h);
-    let h2 = h * h;
-    let y1 = f1 / h2;
-    let y2 = f2 / (4.0 * h2);
-    let y3 = f3 / (9.0 * h2);
-    let d12 = (y2 - y1) / 3.0;
-    let d23 = (y3 - y2) / 5.0;
-    let c6 = (d23 - d12) / (8.0 * h2 * h2);
-    let c4 = (d12 - 5.0 * c6 * h2 * h2) / h2;
-    let c2 = y1 - c4 * h2 - c6 * h2 * h2;
-    (e0, c2, c4, max_res)
+    // Exact 4th-order Kato-Rayleigh-Schrodinger recurrence on C^24
+    let mut psi = [[C64::ZERO; 24]; 5];
+    let mut lam = [C64::ZERO; 5];
+    psi[0] = psi0;
+    lam[0] = lam0;
+    for order in 1..=4 {
+        let mut rhs = [C64::ZERO; 24];
+        for j in 1..=order {
+            let uv = mat_vec24(&u_ops[j], &psi[order - j]);
+            for a in 0..24 {
+                rhs[a] = rhs[a].add(uv[a]);
+            }
+        }
+        lam[order] = dot24(&psi0, &rhs);
+        for j in 1..order {
+            let lj = lam[j];
+            for a in 0..24 {
+                rhs[a] = rhs[a].sub(lj.mul(psi[order - j][a]));
+            }
+        }
+        // Project rhs orthogonal to psi0 and apply R
+        let proj0 = dot24(&psi0, &rhs);
+        for a in 0..24 {
+            rhs[a] = rhs[a].sub(proj0.mul(psi0[a]));
+        }
+        psi[order] = mat_vec24(&res_mat, &rhs);
+    }
+    assert!(lam[1].norm() < 1e-12, "odd order lam_1 nonzero: {:.3e}", lam[1].norm());
+    assert!(lam[3].norm() < 1e-9, "odd order lam_3 nonzero: {:.3e}", lam[3].norm());
+    let u2 = lam[2].mul(lam0.conj());
+    let u4 = lam[4].mul(lam0.conj());
+    let log4 = u4.sub(u2.mul(u2).scale(0.5));
+    assert!(u2.re.abs() < 1e-11, "non-unitary Re(u2): {:.3e}", u2.re.abs());
+    assert!(log4.re.abs() < 1e-9, "non-unitary Re(log4): {:.3e}", log4.re.abs());
+    let c2 = u2.im;
+    let c4 = log4.im;
+    let rho = -2.0 * e0 * c4 / (c2 * c2);
+    (e0, c2, c4, rho, max_res)
 }
 
 // ============================================================================
@@ -1390,8 +1482,9 @@ fn main() {
         }
         let mean_hops = (hops_sum as f64) / (ok as f64);
         let cubic_mean_hops = (n as f64).powf(1.0 / 3.0);
+        let cubic_torus_mean_hops = 0.75 * cubic_mean_hops;
         assoc_rows_json.push(format!(
-            "      {{\"radius\": {}, \"cells\": {}, \"stored_memories\": {}, \"queries\": {}, \"recall_rate\": {}, \"mean_hops\": {}, \"max_hops\": {}, \"hops_over_ln_n\": {}, \"cubic_3d_mean_hops\": {}, \"speedup_vs_cubic\": {}}}",
+            "      {{\"radius\": {}, \"cells\": {}, \"stored_memories\": {}, \"queries\": {}, \"recall_rate\": {}, \"mean_hops\": {}, \"max_hops\": {}, \"hops_over_ln_n\": {}, \"cubic_3d_mean_hops\": {}, \"speedup_vs_cubic\": {}, \"cubic_3d_torus_mean_hops\": {}, \"speedup_vs_cubic_torus\": {}}}",
             r_val,
             n,
             k_mem,
@@ -1402,6 +1495,8 @@ fn main() {
             fmt_f64(mean_hops / (n as f64).ln()),
             fmt_f64(cubic_mean_hops),
             fmt_f64(cubic_mean_hops / mean_hops),
+            fmt_f64(cubic_torus_mean_hops),
+            fmt_f64(cubic_torus_mean_hops / mean_hops),
         ));
     }
 
@@ -1435,59 +1530,140 @@ fn main() {
     let ft_mean_d = (ft_dist_sum as f64) / (ft_tot as f64);
     let tree_surv = (23.0f64 / 24.0).powf(ft_mean_d);
 
-    // Deterministic 24-regular non-abelian affine-Schreier control on N = 8857 (matching B_3)
-    // 12 coprime non-commuting affine bijections f_k(u) = (a_k * u + b_k) mod N and their inverses
+    // Deterministic simple 24-regular non-abelian expander control on N = 8857 (matching B_3)
+    // Start from a guaranteed simple 24-regular circulant graph (12 distinct strides in 1..(N-1)/2)
+    // and apply deterministic zero-PRNG degree-preserving double-edge swaps to break abelian cycles
+    // while strictly preserving simplicity, 24-regularity, zero self-loops, and exact symmetry.
     let n_ctrl = b3.cells;
-    let affine_params: [(usize, usize); 12] = [
-        (3, 1),
-        (5, 7),
-        (11, 23),
-        (19, 41),
-        (29, 83),
-        (43, 131),
-        (67, 211),
-        (97, 353),
-        (137, 509),
-        (191, 733),
-        (263, 1019),
-        (359, 1427),
+    let ctrl_strides: [usize; 12] = [
+        1, 7, 29, 83, 197, 431, 887, 1523, 2297, 3041, 3673, 4159,
     ];
+    for idx in 0..12 {
+        assert!(ctrl_strides[idx] >= 1 && 2 * ctrl_strides[idx] < n_ctrl);
+        if idx > 0 {
+            assert!(ctrl_strides[idx] > ctrl_strides[idx - 1]);
+        }
+    }
     let mut ctrl_adj: Vec<Vec<usize>> = vec![Vec::with_capacity(24); n_ctrl];
-    for &(a, b) in &affine_params {
-        assert_eq!(gcd_usize(a, n_ctrl), 1);
+    let mut ctrl_edges: Vec<(usize, usize)> = Vec::with_capacity(12 * n_ctrl);
+    for &s in &ctrl_strides {
         for u in 0..n_ctrl {
-            let v = (a * u + b) % n_ctrl;
-            if u != v {
-                ctrl_adj[u].push(v);
-                ctrl_adj[v].push(u);
+            let v = (u + s) % n_ctrl;
+            ctrl_adj[u].push(v);
+            ctrl_adj[v].push(u);
+            ctrl_edges.push((u, v));
+        }
+    }
+    let m_edges = ctrl_edges.len();
+    assert_eq!(m_edges, 12 * n_ctrl);
+    let swap_proposals = 4 * m_edges;
+    let mut ctrl_swaps_accepted = 0usize;
+    for step in 0..swap_proposals {
+        let i = step % m_edges;
+        let round = step / m_edges;
+        let j = (step.wrapping_mul(42509) + round.wrapping_mul(7919) + 137) % m_edges;
+        if i == j {
+            continue;
+        }
+        let (u, v) = ctrl_edges[i];
+        let (x, y) = ctrl_edges[j];
+        if u == x || u == y || v == x || v == y {
+            continue;
+        }
+        let (a_new, b_new) = if step % 2 == 0 { (x, y) } else { (y, x) };
+        if ctrl_adj[u].contains(&a_new) || ctrl_adj[v].contains(&b_new) {
+            continue;
+        }
+        let pos_uv = ctrl_adj[u].iter().position(|&w| w == v).unwrap();
+        let pos_vu = ctrl_adj[v].iter().position(|&w| w == u).unwrap();
+        let pos_xa = ctrl_adj[a_new].iter().position(|&w| w == b_new).unwrap();
+        let pos_yb = ctrl_adj[b_new].iter().position(|&w| w == a_new).unwrap();
+        ctrl_adj[u][pos_uv] = a_new;
+        ctrl_adj[a_new][pos_xa] = u;
+        ctrl_adj[v][pos_vu] = b_new;
+        ctrl_adj[b_new][pos_yb] = v;
+        ctrl_edges[i] = (u, a_new);
+        ctrl_edges[j] = (v, b_new);
+        ctrl_swaps_accepted += 1;
+    }
+    // Exhaustive simple 24-regularity audit over EVERY vertex u in 0..N
+    let mut ctrl_min_deg = usize::MAX;
+    let mut ctrl_max_deg = 0usize;
+    let mut ctrl_self_loops = 0usize;
+    let mut ctrl_multi_edges = 0usize;
+    let mut ctrl_asym_edges = 0usize;
+    for u in 0..n_ctrl {
+        ctrl_adj[u].sort_unstable();
+        let deg = ctrl_adj[u].len();
+        if deg < ctrl_min_deg {
+            ctrl_min_deg = deg;
+        }
+        if deg > ctrl_max_deg {
+            ctrl_max_deg = deg;
+        }
+        for idx in 0..deg {
+            let v = ctrl_adj[u][idx];
+            if v == u {
+                ctrl_self_loops += 1;
+            }
+            if idx > 0 && ctrl_adj[u][idx] == ctrl_adj[u][idx - 1] {
+                ctrl_multi_edges += 1;
             }
         }
     }
-    // Average triangles and 4-cycles across 200 deterministic vertices
-    let sample_ctrl = 200usize;
-    let ctrl_stride = coprime_stride(n_ctrl, 41);
+    for u in 0..n_ctrl {
+        for &v in &ctrl_adj[u] {
+            if ctrl_adj[v].binary_search(&u).is_err() {
+                ctrl_asym_edges += 1;
+            }
+        }
+    }
+    let ctrl_simple_24_regular_ok = ctrl_min_deg == 24
+        && ctrl_max_deg == 24
+        && ctrl_self_loops == 0
+        && ctrl_multi_edges == 0
+        && ctrl_asym_edges == 0;
+    assert!(
+        ctrl_simple_24_regular_ok,
+        "Control graph failed simple 24-regularity audit: deg=[{},{}], loops={}, multi={}, asym={}",
+        ctrl_min_deg, ctrl_max_deg, ctrl_self_loops, ctrl_multi_edges, ctrl_asym_edges
+    );
+    // Exact global triangle and 4-cycle census across ALL N = 8857 vertices
     let mut ctrl_c3_sum = 0usize;
     let mut ctrl_c4_sum = 0usize;
-    for si in 0..sample_ctrl {
-        let u0 = (si * ctrl_stride + 5) % n_ctrl;
+    for u0 in 0..n_ctrl {
         let nbs = &ctrl_adj[u0];
-        for a in 0..nbs.len() {
-            for b in (a + 1)..nbs.len() {
-                let u = nbs[a];
+        for a in 0..24 {
+            let u = nbs[a];
+            let adj_u = &ctrl_adj[u];
+            for b in (a + 1)..24 {
                 let v = nbs[b];
-                if ctrl_adj[u].contains(&v) {
+                if adj_u.binary_search(&v).is_ok() {
                     ctrl_c3_sum += 1;
                 }
-                for &w in &ctrl_adj[u] {
-                    if w != u0 && ctrl_adj[v].contains(&w) {
-                        ctrl_c4_sum += 1;
+                let adj_v = &ctrl_adj[v];
+                let mut iu = 0usize;
+                let mut iv = 0usize;
+                while iu < 24 && iv < 24 {
+                    let wu = adj_u[iu];
+                    let wv = adj_v[iv];
+                    if wu == wv {
+                        if wu != u0 {
+                            ctrl_c4_sum += 1;
+                        }
+                        iu += 1;
+                        iv += 1;
+                    } else if wu < wv {
+                        iu += 1;
+                    } else {
+                        iv += 1;
                     }
                 }
             }
         }
     }
-    let ctrl_c3 = (ctrl_c3_sum as f64) / (sample_ctrl as f64);
-    let ctrl_c4 = (ctrl_c4_sum as f64) / (sample_ctrl as f64);
+    let ctrl_c3 = (ctrl_c3_sum as f64) / (n_ctrl as f64);
+    let ctrl_c4 = (ctrl_c4_sum as f64) / (n_ctrl as f64);
 
     // ========================================================================
     // PART B: IR HOROSPHERE ISOMETRIC EMBEDDING & UV S_3 AdS_4/CFT_3 CORRELATOR
@@ -1727,7 +1903,6 @@ fn main() {
     let mut coin_max_eig_res = 0.0f64;
     let mut coin_rows_json = Vec::new();
     for &m_val in &[0.01f64, 0.05, 0.10, 0.20] {
-        let h = m_val * 0.04;
         let c2_exact = 0.125 / m_val.tan();
         let r_exact = m_val.tan() / m_val;
         let rho_pi_formula =
@@ -1738,21 +1913,23 @@ fn main() {
         let phi9_star = m_val - 2.0 * (1.0 / cot_alpha_star).atan();
         let rho_neg_formula = -(m_val / 3.0) * m_val.tan();
 
-        // Parameter-free phi9 = pi
+        // Parameter-free phi9 = pi (exact 4th-order 24x24 Kato perturbation on U_24(k))
         let th_pi = [m_val, PI, PI, -m_val, PI];
         let mut c2_pi_dirs = [0.0f64; 4];
         let mut c4_pi_dirs = [0.0f64; 4];
+        let mut rho_pi_dirs = [0.0f64; 4];
         for (di, &dir) in dirs.iter().enumerate() {
-            let (_, c2, c4, res) = extract_dispersion_taylor(&projs, &th_pi, &u_roots, dir, h);
+            let (_, c2, c4, rho, res) = extract_dispersion_kato(&projs, &th_pi, &u_roots, dir);
             c2_pi_dirs[di] = c2;
             c4_pi_dirs[di] = c4;
+            rho_pi_dirs[di] = rho;
             if res > coin_max_eig_res {
                 coin_max_eig_res = res;
             }
         }
         let c2_pi = c2_pi_dirs[0];
         let c4_pi = c4_pi_dirs[0];
-        let rho_pi_num = -2.0 * m_val * c4_pi / (c2_pi * c2_pi);
+        let rho_pi_num = rho_pi_dirs[0];
         let r_pi_num = 0.25 / (2.0 * m_val * c2_pi);
         let c2_aniso = (c2_pi_dirs.iter().cloned().fold(f64::NEG_INFINITY, f64::max)
             - c2_pi_dirs.iter().cloned().fold(f64::INFINITY, f64::min))
@@ -1765,21 +1942,19 @@ fn main() {
 
         // Exact finite-M relativistic phase phi9*(M)
         let th_star = [m_val, PI, phi9_star, -m_val, PI];
-        let (_, c2_st, c4_st, res_st) =
-            extract_dispersion_taylor(&projs, &th_star, &u_roots, dirs[0], h);
+        let (_, _, _, rho_star_num, res_st) =
+            extract_dispersion_kato(&projs, &th_star, &u_roots, dirs[0]);
         if res_st > coin_max_eig_res {
             coin_max_eig_res = res_st;
         }
-        let rho_star_num = -2.0 * m_val * c4_st / (c2_st * c2_st);
 
         // Negative control phi9 = -M (rank-1 scalar coin -> non-relativistic Schrodinger)
         let th_neg = [m_val, -m_val, -m_val, -m_val, -m_val];
-        let (_, c2_ng, c4_ng, res_ng) =
-            extract_dispersion_taylor(&projs, &th_neg, &u_roots, dirs[0], h);
+        let (_, _, _, rho_neg_num, res_ng) =
+            extract_dispersion_kato(&projs, &th_neg, &u_roots, dirs[0]);
         if res_ng > coin_max_eig_res {
             coin_max_eig_res = res_ng;
         }
-        let rho_neg_num = -2.0 * m_val * c4_ng / (c2_ng * c2_ng);
 
         // Finite-k O(4) isotropy probe at |k| = M / 2
         let k_probe = 0.5 * m_val;
@@ -1907,6 +2082,8 @@ fn main() {
         let mut count = 0usize;
         let mut sum_t2 = 0.0f64;
         let mut sum_x2 = 0.0f64;
+        let mut sum_y2 = 0.0f64;
+        let mut sum_z2 = 0.0f64;
         for t in 1..=t_max {
             let r2 = t * t - 1;
             let rmax = (r2 as f64).sqrt() as i64;
@@ -1927,18 +2104,34 @@ fn main() {
                         count += mult;
                         sum_t2 += (mult as f64) * (t * t) as f64;
                         sum_x2 += (mult as f64) * (x * x) as f64;
+                        sum_y2 += (mult as f64) * (y * y) as f64;
+                        sum_z2 += (mult as f64) * (z * z) as f64;
                     }
                 }
             }
         }
+        let mean_t2 = sum_t2 / (count as f64);
+        let mean_x2 = sum_x2 / (count as f64);
+        let mean_y2 = sum_y2 / (count as f64);
+        let mean_z2 = sum_z2 / (count as f64);
+        let parity_diff = (mean_x2 - mean_y2)
+            .abs()
+            .max((mean_x2 - mean_z2).abs())
+            .max((mean_y2 - mean_z2).abs());
+        assert!(parity_diff < 1e-12, "transverse axis parity broken: {}", parity_diff);
+        let inv_diff = mean_t2 - (mean_x2 + mean_y2 + mean_z2);
+        assert!((inv_diff - 1.0).abs() < 1e-12);
         cp_shell_json.push(format!(
-            "      {{\"t_max\": {}, \"points\": {}, \"mean_t2\": {}, \"mean_x2\": {}, \"invariant_diff\": {}, \"anisotropy_ratio\": {}}}",
+            "      {{\"t_max\": {}, \"points\": {}, \"mean_t2\": {}, \"mean_x2\": {}, \"mean_y2\": {}, \"mean_z2\": {}, \"transverse_axis_parity_diff\": {}, \"invariant_diff\": {}, \"anisotropy_ratio\": {}}}",
             t_max,
             count,
-            fmt_f64(sum_t2 / (count as f64)),
-            fmt_f64(sum_x2 / (count as f64)),
-            fmt_f64((sum_t2 - 3.0 * sum_x2) / (count as f64)),
-            fmt_f64((sum_t2 + sum_x2) / (count as f64)),
+            fmt_f64(mean_t2),
+            fmt_f64(mean_x2),
+            fmt_f64(mean_y2),
+            fmt_f64(mean_z2),
+            fmt_f64(parity_diff),
+            fmt_f64(inv_diff),
+            fmt_f64(mean_t2 + mean_x2),
         ));
     }
 
@@ -2029,6 +2222,7 @@ fn main() {
     \"pairwise_in_ball\": [\n{}\n    ],\n\
     \"deep_infinite_routing\": [\n{}\n    ],\n\
     \"associative_search_scaling\": [\n{}\n    ],\n\
+    \"cubic_3d_baseline_note\": \"Open-box [0, L]^3 L1 mean separation is L = N^(1/3) across three independent uniform coordinates. On a periodic 3-torus (Z/LZ)^3 the mean L1 separation is (3/4) N^(1/3), which is reported alongside in cubic_3d_torus_mean_hops and speedup_vs_cubic_torus.\",\n\
     \"fault_tolerance_b3\": {{\n\
       \"tested_pairs\": {},\n\
       \"delivery_rate\": {},\n\
@@ -2037,7 +2231,15 @@ fn main() {
       \"tree_24_survival_upper_bound\": {}\n\
     }},\n\
     \"matched_24_regular_control\": {{\n\
+      \"construction\": \"simple-circulant-plus-deterministic-degree-preserving-edge-swaps\",\n\
       \"vertices\": {},\n\
+      \"simple_24_regular_verified\": {},\n\
+      \"min_degree\": {},\n\
+      \"max_degree\": {},\n\
+      \"self_loops\": {},\n\
+      \"multi_edges\": {},\n\
+      \"asymmetric_edges\": {},\n\
+      \"swaps_accepted\": {},\n\
       \"triangles_per_vertex\": {},\n\
       \"four_cycles_per_vertex\": {},\n\
       \"honeycomb_3434_four_cycles_per_vertex\": 96\n\
@@ -2059,6 +2261,10 @@ fn main() {
     \"dispersion_rows\": [\n{}\n    ]\n\
   }},\n\
   \"part_d_collins_perez\": {{\n\
+    \"metric_signature_convention\": {{\n\
+      \"fixed_spatial_cutoff\": \"Euclidean (+,+,+,+) after Wick rotation q_0 -> i q_4, where Lorentz invariance requires I_00 = I_11 and the violation is I_00 - I_11\",\n\
+      \"minkowski_rapidity_cutoff\": \"Minkowski (-,+,+,+) real-time signature, where Lorentz invariance requires I_00 = -I_11 and the violation is |I_00 + I_11|\"\n\
+    }},\n\
     \"exact_spatial_anomaly_1_over_24pi2\": {},\n\
     \"schwinger_proper_time_delta_cp\": 0.0,\n\
     \"fixed_spatial_cutoff_rows\": [\n{}\n    ],\n\
@@ -2103,6 +2309,13 @@ fn main() {
         fmt_f64(ft_mean_d),
         fmt_f64(tree_surv),
         n_ctrl,
+        ctrl_simple_24_regular_ok,
+        ctrl_min_deg,
+        ctrl_max_deg,
+        ctrl_self_loops,
+        ctrl_multi_edges,
+        ctrl_asym_edges,
+        ctrl_swaps_accepted,
         fmt_f64(ctrl_c3),
         fmt_f64(ctrl_c4),
         fmt_usize_slice(&layer_slots),

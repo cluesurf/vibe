@@ -3,9 +3,8 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,299` public headline theorems exported by the
-`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all `189` library modules
-(`191` `.lean` files total including `Vibe.lean` and `Statements.lean`).
+Referee-auditable manifest referencing all `1,427` public headline theorems exported by the
+`Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
 every listed headline theorem identifier is publicly exported by `Vibe` and inhabits `Prop`,
@@ -2076,7 +2075,111 @@ private def manifest_D4SU3ContinuumScalingAndMultiStarGap : List Unit := [
   checkHeadline (@Vibe.D4SU3ContinuumScalingAndMultiStarGap.thm_dsm_tier_c_continuum_and_crossover_boundary)
 ]
 
-/-- Complete `1,371`-theorem manifest aggregator summing ALL `172` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CyclotomicBoundStatesAndCompactonThreshold` (5 headline theorems). -/
+private def manifest_CyclotomicBoundStatesAndCompactonThreshold : List Unit := [
+  checkHeadline (@Vibe.CyclotomicBoundStatesAndCompactonThreshold.thm_cbct_universal_symk_contact_identity),
+  checkHeadline (@Vibe.CyclotomicBoundStatesAndCompactonThreshold.thm_cbct_all_k_dispersion_quadratic),
+  checkHeadline (@Vibe.CyclotomicBoundStatesAndCompactonThreshold.thm_cbct_tetron_z_omega_1_7_certificate),
+  checkHeadline (@Vibe.CyclotomicBoundStatesAndCompactonThreshold.thm_cbct_free_f4_f12_subgroups_and_97pct_excision),
+  checkHeadline (@Vibe.CyclotomicBoundStatesAndCompactonThreshold.thm_cbct_sharp_compacton_threshold_and_breathers)
+]
+
+/-- `Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry` (3 headline theorems). -/
+private def manifest_HyperbolicTernaryQLDPCAndD4Isoperimetry : List Unit := [
+  checkHeadline (@Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry.thm_hqdi_d4_simplicial_isoperimetric_2L),
+  checkHeadline (@Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry.thm_hqdi_hyperbolic_qldpc_gauss_bonnet_and_768),
+  checkHeadline (@Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry.thm_hqdi_b2_distance_bracket_and_peeling)
+]
+
+/-- `Vibe.HurwitzCompositionAlgebra` (4 headline theorems). -/
+private def manifest_HurwitzCompositionAlgebra : List Unit := [
+  checkHeadline (@Vibe.thm_hca_clifford_dim_dvd),
+  checkHeadline (@Vibe.thm_hca_real_clifford_dim_pinch),
+  checkHeadline (@Vibe.thm_hca_hurwitz_composition_algebra_dim),
+  checkHeadline (@Vibe.thm_hca_hurwitz_witnesses_1_2_4_8)
+]
+
+/-- `Vibe.UniformSteinbergContoursAndCatalystFreeCA` (5 headline theorems). -/
+private def manifest_UniformSteinbergContoursAndCatalystFreeCA : List Unit := [
+  checkHeadline (@Vibe.thm_uscf_uniform_3symbol_steinberg_collapse),
+  checkHeadline (@Vibe.uscf_run2IPDA_eq_iterD0L),
+  checkHeadline (@Vibe.thm_uscf_maslov_2ipda_and_dual_graph_law),
+  checkHeadline (@Vibe.thm_uscf_catalyst_free_wf4_and_min_alphabet),
+  checkHeadline (@Vibe.thm_uscf_forward_order_geodesic_and_wires)
+]
+
+/-- `Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin` (3 headline theorems). -/
+private def manifest_HyperbolicGreedyRoutingAndLocalWF4Coin : List Unit := [
+  checkHeadline (@Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin.thm_hgrc_greedy_wall_pairing_and_horosphere_isometry),
+  checkHeadline (@Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin.thm_hgrc_local_wf4_coin_3x3_reduction_and_isotropy),
+  checkHeadline (@Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin.thm_hgrc_collins_perez_rapidity_divergence)
+]
+
+/-- `Vibe.RACGCartierFoataBijectionAndCensus` (5 headline theorems). -/
+private def manifest_RACGCartierFoataBijectionAndCensus : List Unit := [
+  checkHeadline (@Vibe.RACGCartierFoataBijectionAndCensus.thm_rcfb_rat_reciprocal_schur_bound),
+  checkHeadline (@Vibe.RACGCartierFoataBijectionAndCensus.rcfb_cfLeftActRaw_valid),
+  checkHeadline (@Vibe.RACGCartierFoataBijectionAndCensus.thm_rcfb_racg24_equiv_valid_cf),
+  checkHeadline (@Vibe.RACGCartierFoataBijectionAndCensus.thm_rcfb_s1_diamond_h1_vanishes),
+  checkHeadline (@Vibe.RACGCartierFoataBijectionAndCensus.thm_rcfb_5334_gamma120_and_depth1_bound)
+]
+
+/-- `Vibe.SpectralDepth4Bracket` (4 headline theorems). -/
+private def manifest_SpectralDepth4Bracket : List Unit := [
+  checkHeadline (@Vibe.SpectralDepth4Bracket.sd4_rat_reciprocal_schur_bound),
+  checkHeadline (@Vibe.SpectralDepth4Bracket.thm_sd4_depth4_automaton_and_reciprocity),
+  checkHeadline (@Vibe.SpectralDepth4Bracket.thm_sd4_depth4_nagnibeda_upper_and_subgraph_bound),
+  checkHeadline (@Vibe.SpectralDepth4Bracket.thm_sd4_combined_spectral_bracket)
+]
+
+/-- `Vibe.D4BalabanCoercivityAndIntegratedArmGap` (4 headline theorems). -/
+private def manifest_D4BalabanCoercivityAndIntegratedArmGap : List Unit := [
+  checkHeadline (@Vibe.D4BalabanCoercivityAndIntegratedArmGap.thm_dbig_d4_spanning_tree_conservation),
+  checkHeadline (@Vibe.D4BalabanCoercivityAndIntegratedArmGap.thm_dbig_integrated_arm_b9_contraction_schema),
+  checkHeadline (@Vibe.D4BalabanCoercivityAndIntegratedArmGap.thm_dbig_d4_balaban_optical_gap_12_and_voronoi_coercivity),
+  checkHeadline (@Vibe.D4BalabanCoercivityAndIntegratedArmGap.thm_dbig_clay_crossover_scope_boundary)
+]
+
+/-- `Vibe.DistributedAssociativeMemory3434` (8 headline theorems). -/
+private def manifest_DistributedAssociativeMemory3434 : List Unit := [
+  checkHeadline (@Vibe.DistributedAssociativeMemory3434.DamRootedTree.localReduce_add_exact),
+  checkHeadline (@Vibe.DistributedAssociativeMemory3434.DamRootedTree.localReduce_or_exact),
+  checkHeadline (@Vibe.DistributedAssociativeMemory3434.DamRootedTree.blelloch_2R_exact),
+  checkHeadline (@Vibe.DistributedAssociativeMemory3434.thm_dam_pipelined_steinberg_asc_2R_plus_w),
+  checkHeadline (@Vibe.DistributedAssociativeMemory3434.thm_dam_cheeger_wall_bisection_separation),
+  checkHeadline (@Vibe.DistributedAssociativeMemory3434.thm_dam_hyperbolic_memory_packing_and_lyapunov),
+  checkHeadline (@Vibe.DistributedAssociativeMemory3434.thm_dam_ternary_vsa_coherence_and_golay_cam),
+  checkHeadline (@Vibe.DistributedAssociativeMemory3434.thm_dam_bijective_landauer_recall_sink)
+]
+
+/-- `Vibe.MultiscaleHyperbolicSimulation` (6 headline theorems). -/
+private def manifest_MultiscaleHyperbolicSimulation : List Unit := [
+  checkHeadline (@Vibe.MultiscaleHyperbolic.mhs_ballVolume_exact),
+  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_sparse_cf_causal_cone_exact),
+  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_wf4_dag_memo_soundness),
+  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_d4_voronoi_rg_16_pow_k),
+  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_steinberg_impedance_passivity),
+  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_shannon_kolmogorov_nogo)
+]
+
+/-- `Vibe.HyperbolicMorphismsAndDistortion` (4 headline theorems). -/
+private def manifest_HyperbolicMorphismsAndDistortion : List Unit := [
+  checkHeadline (@Vibe.HyperbolicMorphismsAndDistortion.thm_hmd_racg_retraction_homomorphisms),
+  checkHeadline (@Vibe.HyperbolicMorphismsAndDistortion.thm_hmd_functorial_ca_factor_criterion),
+  checkHeadline (@Vibe.HyperbolicMorphismsAndDistortion.thm_hmd_4d_honeycomb_incommensurability_atlas),
+  checkHeadline (@Vibe.HyperbolicMorphismsAndDistortion.thm_hmd_euclidean_embedding_distortion_and_wirelength)
+]
+
+/-- `Vibe.DiscreteToContinuousHomomorphism` (5 headline theorems). -/
+private def manifest_DiscreteToContinuousHomomorphism : List Unit := [
+  checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_d4_kempf_shannon_2x_sampling),
+  checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_exact_continuous_pde_representations),
+  checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_d4q24_isotropic_navier_stokes),
+  checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_palindromic_bch_and_cochain_tower),
+  checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_nyquist_bandwidth_doubling_nogo)
+]
+
+/-- Complete `1,427`-theorem manifest aggregator summing ALL `184` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2249,4 +2352,16 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4SU3GlueballAndRishonQuantumLink.length +
   manifest_DynamicalChiralGaugeSMGAndLorentzianQFT.length +
   manifest_Ternary4DAutonomousQECAndNonAbelianBell.length +
-  manifest_D4SU3ContinuumScalingAndMultiStarGap.length
+  manifest_D4SU3ContinuumScalingAndMultiStarGap.length +
+  manifest_CyclotomicBoundStatesAndCompactonThreshold.length +
+  manifest_HyperbolicTernaryQLDPCAndD4Isoperimetry.length +
+  manifest_HurwitzCompositionAlgebra.length +
+  manifest_UniformSteinbergContoursAndCatalystFreeCA.length +
+  manifest_HyperbolicGreedyRoutingAndLocalWF4Coin.length +
+  manifest_RACGCartierFoataBijectionAndCensus.length +
+  manifest_SpectralDepth4Bracket.length +
+  manifest_D4BalabanCoercivityAndIntegratedArmGap.length +
+  manifest_DistributedAssociativeMemory3434.length +
+  manifest_MultiscaleHyperbolicSimulation.length +
+  manifest_HyperbolicMorphismsAndDistortion.length +
+  manifest_DiscreteToContinuousHomomorphism.length

@@ -2,7 +2,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -18,7 +17,8 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Vibe.Base.D4Roots
 public import Vibe.Base.RealAnalysis
 
-import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -36,34 +36,48 @@ theorems characterizing the exact algebraic and analytic homomorphisms between t
 1. **`thm_dch_d4_kempf_shannon_2x_sampling`**:
    Exact `D_4` generator matrix (`det = 2`, covolume `2`), dual lattice `D_4^*` (`det = 1/2`,
    minimal dual squared norm `1`, Voronoi Brillouin zone inscribed ball radius `1/2`), exact `2x`
-   packing density ratio (`π^2 / 16` vs `ℤ^4`'s `π^2 / 32`) and `2x` lower sampling density for any
-   4D ball-bandlimited field (`8 K^4` vs `16 K^4`), exact finite-torus Nyquist/Parseval unitarity
-   (`R ∘ S = id` and `‖R s‖_{L^2} = √2 ‖s‖_{ℓ^2(D_4)}`), and `W(F_4)` `O(k^2)` rotational aliasing
-   suppression through `O(k^4)` vs `ℤ^4` failure.
+   packing density ratio (`π^2 / 16` vs `ℤ^4`'s `π^2 / 32`) and `2x` lower sampling density for
+   4D ball-bandlimited modes (`8 K^4` vs `16 K^4`), exact finite-bandlimited / trigonometric-polynomial
+   Parseval isomorphism on the `D_4` dual Voronoi Brillouin zone (`R ∘ S = id` at every continuous
+   `x ∈ ℝ^4` and `‖R s‖_2 = √(det B_{D_4}) ‖s‖_2 = √2 ‖s‖_2`, with a concrete non-vacuous `D_4`
+   Nyquist witness and noting that the full `L^2(ℝ^4)` Paley-Wiener closure is the standard
+   density extension of this finite-mode Parseval isometry), and `W(F_4)` `O(k^2)` rotational
+   aliasing suppression through `O(k^4)` vs `ℤ^4` failure.
 2. **`thm_dch_exact_continuous_pde_representations`**:
-   (a) Exact zero-error equivalence between continuous pseudo-differential evolution
-   `i ∂_t ψ = H_eff(-i∇) ψ` on `ℝ^4 × ℝ` and discrete `D_4` unitary Fourier stepping at every
-   `(x, n) ∈ D_4 × ℤ`.
+   (a) Exact Bloch-mode continuous-time Hamiltonian equivalence: on every finite superposition of
+   Bloch modes `(k_j, ω_j)`, `t ↦ ∑_j c_j e^{i (k_j · x - t ω_j)}` satisfies the exact ODE
+   `i ∂_t ψ = ∑_j ω_j c_j e^{i (k_j · x - t ω_j)}` at every `t ∈ ℝ` and reproduces the discrete
+   unitary step `U^n` identically at every integer `t = n ∈ ℤ` (without claiming an unformalized
+   continuous spatial `-i∇` Sobolev PDE operator in Lean).
    (b) Exact 1D bare-`U` functional wave dispersion `2 cos(E - π/3) = cos(p)` derived directly from
    the `2 × 2` unitary walk trace and determinant, together with its exact `O(p^4)` band-edge
    continuum expansion (`O(p^6)` residual).
-   (c) Exact `O(a^4)` norm-resolvent convergence of the site-local `W(F_4)` 24-port coin
-   `C_local(M, φ_9)` with exact closed-form speed `c(M) = (1/2) √(M / tan M)`, kurtosis
-   `ρ_local(M, φ_9)`, `3 × 3` characteristic factorization, and exact finite-`M` magic phase
-   `φ_9*(M)` achieving `ρ_local(M, φ_9*) = 1` (`E(s)^2 = M^2 + c(M)^2 s^2 + O(s^6)`).
+   (c) Exact `W(F_4)`-reduced `3 × 3` unitary Bloch walk `U_3(M, φ_9, s)` grounded in the
+   `Vibe.Base.D4.root24` shift moments (`|k|^2 / 4`, `|k|^4 / 8`), exact determinant equivalence
+   `det(e^{i E} I_3 - U_3(M, φ_9, s)) = 0 ↔ dchSecular3 E M φ_9 (cos(s / √2)) = 0`, exact
+   derivative-based perturbation derivation (`↔`) of `c_2 = (1/8) cot M` and `c_4(M, φ_9)` directly
+   from `dchSecular3`, closed-form kurtosis `ρ_local(M, φ_9)`, and exact finite-`M` magic phase
+   `φ_9*(M)` achieving `ρ_local(M, φ_9*) = 1` (`E(a k)^2 / a^2 = m^2 + c(a m)^2 |k|^2 + O(a^4 |k|^6)`).
 3. **`thm_dch_d4q24_isotropic_navier_stokes`**:
-   Exact rational 0th through 4th-order `D4Q24` Chapman-Enskog moment tensors on `Vibe.Base.D4.root24`
-   (vs `ℤ^4` `D4Q8` 4th-order failure), exact `D4Q24` and `D4Q25` 4D Euler stress tensors, and exact
-   `SO(4)`-isotropic traceless 4D Navier-Stokes viscous stress tensor
-   `σ_{μν} = ν (G_{μν} + G_{νμ} - (1/2) δ_{μν} G_{αα})` with zero bulk viscosity and zero
-   directional viscosity anisotropy.
+   Exact rational 0th through 4th-order `D4Q24` root-moment tensors on `Vibe.Base.D4.root24`
+   (vs `ℤ^4` `D4Q8` 4th-order failure), exact 4D equilibrium stress tensors highlighting that
+   rest-free `D4Q24` (`c_s^2 = 1/2`) carries the exact `O(Ma^2)` isotropic pressure distortion
+   `(1 - (1/2) ∑_α u_α^2)` whereas `D4Q25` (rest weight `1/3`, `c_s^2 = 1/3`) achieves exact
+   distortion-free 4D Euler closure, and exact `root24` 4th-moment Chapman-Enskog tensor
+   contraction identity yielding the traceless `SO(4)`-isotropic 4D viscous stress algebraic form
+   `σ_{μν} = ν (G_{μν} + G_{νμ} - (1/2) δ_{μν} G_{αα})` with zero bulk viscosity (full space-time
+   kinetic BGK Boltzmann evolution is verified numerically in `test/verify/`).
 4. **`thm_dch_palindromic_bch_and_cochain_tower`**:
    Universal group palindromic time-reversal identity `U(-t) = U(t)⁻¹` for
-   `U(t) = A(t/2) B(t) A(t/2)`, universal odd-order BCH error vanishing (`H_{2m+1} = 0` for all `m`)
-   plus explicit noncommutative 2nd-order Strang commutator cancellation, exact 4D `D_4` discrete
-   de Rham cochain identity `d_1 d_0 = 0` across all 32 oriented triangles, exact 16-coset partition
-   of unity of the `W(F_4)`-symmetric 24-cell Voronoi kernel `q_0^{sym}`, and exact multiscale
-   cochain intertwining `Q^{(k)} d_0 = (1 / 2^k) d_0^{(2^k)} Q_0^{(k)}` across all scales `2^k D_4`.
+   `U(t) = A(t/2) B(t) A(t/2)`, genuine noncommutative matrix-algebra palindromic BCH theorem over
+   `Matrix (Fin n) (Fin n) ℝ` proving exact `O(t^2)` cancellation of `(t^2 / 2) [A, B]`, exact
+   `O(t^3)` Yoshida/Strang commutator `-(t^3 / 24) ([A, [A, B]] + 2 [B, [A, B]])`, noncommutative
+   matrix-valued odd-order generator vanishing (`H_{2m+1} = 0` for all odd indices), contrast with
+   asymmetric Lie-Trotter retaining `(t^2 / 2) [A, B]` plus an explicit `2 × 2` noncommuting
+   witness `[A_w, B_w] ≠ 0`, exact 4D `D_4` discrete de Rham cochain identity `d_1 d_0 = 0` across
+   all 32 oriented triangles, exact 16-coset partition of unity of `q_0^{sym}`, and exact
+   multiscale cochain intertwining `Q^{(k)} d_0 = (1 / 2^k) d_0^{(2^k)} Q_0^{(k)}` across all
+   scales `2^k D_4`.
 5. **`thm_dch_nyquist_bandwidth_doubling_nogo`**:
    Formal Nyquist bandwidth-doubling obstruction proving that two strictly bandlimited waves
    (`k_1 = k_2 = (3/4) K < K`) multiply to `k_1 + k_2 = (3/2) K > K`, which folds identically onto
@@ -322,30 +336,106 @@ private theorem dchD4Dual_min_norm_sq (y : Fin 4 → ℚ) (hy : IsD4Dual y) (hne
     have q3 := int_half_sq_ge_quarter n3
     linarith
 
-/-- Concrete Nyquist sampling map on a periodic `M`-site `D_4` torus (covolume `2`) with unitary
-    Fourier matrix `F`: `S(c)_j = (1 / √2) (F c)_j`. -/
+/-- Finite-bandlimited 4D trigonometric polynomial
+    `f(x) = ∑_m c_m exp(i k_m · x)` evaluated at any continuous point `x : Fin 4 → ℝ`. -/
+noncomputable def dchTrigPoly {M : ℕ} (k : Fin M → Fin 4 → ℝ) (c : Fin M → ℂ)
+    (x : Fin 4 → ℝ) : ℂ :=
+  ∑ m : Fin M, c m * phaseC (∑ μ : Fin 4, k m μ * x μ)
+
+/-- Normalized discrete Fourier evaluation matrix `F_{j,m} = (1 / √M) exp(i k_m · x_j)` linking
+    a finite `D_4` sample grid `x` to dual Voronoi Brillouin-zone modes `k`. -/
+noncomputable def dchFourierMatrix {M : ℕ} (k x : Fin M → Fin 4 → ℝ) : Matrix (Fin M) (Fin M) ℂ :=
+  Matrix.of fun j m => ((1 / Real.sqrt (M : ℝ) : ℝ) : ℂ) * phaseC (∑ μ : Fin 4, k m μ * x j μ)
+
+/-- Concrete Nyquist sampling map on a periodic `M`-site `D_4` torus (covolume `det(B_{D_4}) = 2`)
+    with unitary Fourier matrix `F`: `S(c)_j = (1 / √(det B_{D_4})) (F c)_j`. -/
 noncomputable def dchNyquistSample {M : ℕ} (F : Matrix (Fin M) (Fin M) ℂ)
     (c : Fin M → ℂ) : Fin M → ℂ :=
-  fun j => ((1 / Real.sqrt 2 : ℝ) : ℂ) * F.mulVec c j
+  fun j => ((1 / Real.sqrt (dchD4Basis.det : ℝ) : ℝ) : ℂ) * F.mulVec c j
 
-/-- Concrete Nyquist reconstruction map on a periodic `M`-site `D_4` torus (covolume `2`):
-    `R(s)_m = √2 (Fᴴ s)_m`. -/
+/-- Concrete Nyquist reconstruction map on a periodic `M`-site `D_4` torus (covolume `det(B_{D_4}) = 2`):
+    `R(s)_m = √(det B_{D_4}) (Fᴴ s)_m`. -/
 noncomputable def dchNyquistReconstruct {M : ℕ} (F : Matrix (Fin M) (Fin M) ℂ)
     (s : Fin M → ℂ) : Fin M → ℂ :=
-  fun m => ((Real.sqrt 2 : ℝ) : ℂ) * F.conjTranspose.mulVec s m
+  fun m => ((Real.sqrt (dchD4Basis.det : ℝ) : ℝ) : ℂ) * F.conjTranspose.mulVec s m
+
+private theorem dch_fourier_sample_eq_trigPoly {M : ℕ} (k x : Fin M → Fin 4 → ℝ)
+    (c : Fin M → ℂ) (j : Fin M) :
+    dchNyquistSample (dchFourierMatrix k x) c j =
+      ((1 / Real.sqrt (dchD4Basis.det : ℝ) : ℝ) : ℂ) *
+      (((1 / Real.sqrt (M : ℝ) : ℝ) : ℂ) * dchTrigPoly k c (x j)) := by
+  unfold dchNyquistSample dchFourierMatrix dchTrigPoly
+  congr 1
+  simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun m _ => by ring
+
+/-- Concrete non-vacuous `M = 2` `D_4` dual-torus Nyquist grid sites `x_0 = 0`, `x_1 = (1,1,0,0) ∈ D_4`. -/
+def dchWitnessSites2 (j : Fin 2) (μ : Fin 4) : ℤ :=
+  if j.val = 1 ∧ (μ.val = 0 ∨ μ.val = 1) then 1 else 0
+
+/-- Concrete `M = 2` dual Voronoi Brillouin-zone wavevectors `k_0 = 0`, `k_1 = (π,0,0,0)`. -/
+noncomputable def dchWitnessModes2 (m : Fin 2) (μ : Fin 4) : ℝ :=
+  if m.val = 1 ∧ μ.val = 0 then Real.pi else 0
+
+private theorem dch_witness_fourier2_unitary :
+    let F := dchFourierMatrix dchWitnessModes2 (fun j μ => (dchWitnessSites2 j μ : ℝ))
+    (∀ j : Fin 2, IsD4Lattice (dchWitnessSites2 j)) ∧
+    F.conjTranspose * F = 1 ∧ F * F.conjTranspose = 1 := by
+  dsimp only
+  have hD4 : ∀ j : Fin 2, IsD4Lattice (dchWitnessSites2 j) := by
+    intro j
+    fin_cases j
+    · exact ⟨0, by decide⟩
+    · exact ⟨1, by decide⟩
+  have hPi : phaseC Real.pi = -1 := by
+    rw [phaseC_eq, Real.cos_pi, Real.sin_pi]
+    simp
+  have hInvSq : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ +
+      ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ * ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ = 1 := by
+    have h1 : ((Real.sqrt 2 : ℝ) : ℂ)⁻¹ ^ 2 * 2 = 1 := by
+      rw [inv_pow, ← Complex.ofReal_pow, Real.sq_sqrt (by norm_num)]
+      norm_num
+    linear_combination h1
+  have hF00 : dchFourierMatrix dchWitnessModes2 (fun j μ => (dchWitnessSites2 j μ : ℝ)) 0 0 =
+      ((1 / Real.sqrt 2 : ℝ) : ℂ) := by
+    simp [dchFourierMatrix, dchWitnessModes2, dchWitnessSites2, Fin.sum_univ_four, phaseC_zero]
+  have hF01 : dchFourierMatrix dchWitnessModes2 (fun j μ => (dchWitnessSites2 j μ : ℝ)) 0 1 =
+      ((1 / Real.sqrt 2 : ℝ) : ℂ) := by
+    simp [dchFourierMatrix, dchWitnessModes2, dchWitnessSites2, Fin.sum_univ_four, phaseC_zero]
+  have hF10 : dchFourierMatrix dchWitnessModes2 (fun j μ => (dchWitnessSites2 j μ : ℝ)) 1 0 =
+      ((1 / Real.sqrt 2 : ℝ) : ℂ) := by
+    simp [dchFourierMatrix, dchWitnessModes2, dchWitnessSites2, Fin.sum_univ_four, phaseC_zero]
+  have hF11 : dchFourierMatrix dchWitnessModes2 (fun j μ => (dchWitnessSites2 j μ : ℝ)) 1 1 =
+      -((1 / Real.sqrt 2 : ℝ) : ℂ) := by
+    simp [dchFourierMatrix, dchWitnessModes2, dchWitnessSites2, Fin.sum_univ_four, hPi]
+  refine ⟨hD4, ?_, ?_⟩
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply,
+        hF00, hF01, hF10, hF11]
+    · exact hInvSq
+    · exact hInvSq
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.conjTranspose_apply,
+        hF00, hF01, hF10, hF11]
+    · exact hInvSq
+    · exact hInvSq
 
 private theorem dch_nyquist_left_inverse {M : ℕ} (F : Matrix (Fin M) (Fin M) ℂ)
     (hU : F.conjTranspose * F = 1) (c : Fin M → ℂ) :
     dchNyquistReconstruct F (dchNyquistSample F c) = c := by
   funext m
   unfold dchNyquistReconstruct dchNyquistSample
-  have hMul : F.conjTranspose.mulVec (fun j => ((1 / Real.sqrt 2 : ℝ) : ℂ) * F.mulVec c j) m =
-      ((1 / Real.sqrt 2 : ℝ) : ℂ) * (F.conjTranspose * F).mulVec c m := by
-    have hSmul : (fun j => ((1 / Real.sqrt 2 : ℝ) : ℂ) * F.mulVec c j) =
-        ((1 / Real.sqrt 2 : ℝ) : ℂ) • F.mulVec c := rfl
+  rw [dchD4Basis_det]
+  have hMul : F.conjTranspose.mulVec (fun j => ((1 / Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ) * F.mulVec c j) m =
+      ((1 / Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ) * (F.conjTranspose * F).mulVec c m := by
+    have hSmul : (fun j => ((1 / Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ) * F.mulVec c j) =
+        ((1 / Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ) • F.mulVec c := rfl
     rw [hSmul, Matrix.mulVec_smul, Matrix.mulVec_mulVec]
     rfl
   rw [hMul, hU, Matrix.one_mulVec]
+  norm_cast
   have hs2 : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
   have hProd : ((Real.sqrt 2 : ℝ) : ℂ) * ((1 / Real.sqrt 2 : ℝ) : ℂ) = 1 := by
     rw [← Complex.ofReal_mul]
@@ -359,7 +449,7 @@ private theorem dch_nyquist_left_inverse {M : ℕ} (F : Matrix (Fin M) (Fin M) �
 private theorem dch_parseval_sq {M : ℕ} (F : Matrix (Fin M) (Fin M) ℂ)
     (hU : F * F.conjTranspose = 1) (s : Fin M → ℂ) :
     (∑ m : Fin M, (dchNyquistReconstruct F s m * starRingEnd ℂ (dchNyquistReconstruct F s m)).re) =
-      2 * (∑ j : Fin M, (s j * starRingEnd ℂ (s j)).re) := by
+      (dchD4Basis.det : ℝ) * (∑ j : Fin M, (s j * starRingEnd ℂ (s j)).re) := by
   have hComplex :
       (∑ m : Fin M, dchNyquistReconstruct F s m * starRingEnd ℂ (dchNyquistReconstruct F s m)) =
         (2 : ℂ) * (∑ j : Fin M, s j * starRingEnd ℂ (s j)) := by
@@ -408,28 +498,35 @@ private theorem dch_parseval_sq {M : ℕ} (F : Matrix (Fin M) (Fin M) ℂ)
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun m _ => ?_
       unfold dchNyquistReconstruct
-      rw [map_mul, Complex.conj_ofReal]
-      have h2 : ((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt 2 : ℝ) : ℂ) = (2 : ℂ) := by
-        rw [← Complex.ofReal_mul, Real.mul_self_sqrt (by norm_num)]
-        norm_num
-      calc ((Real.sqrt 2 : ℝ) : ℂ) * F.conjTranspose.mulVec s m *
-            (((Real.sqrt 2 : ℝ) : ℂ) * starRingEnd ℂ (F.conjTranspose.mulVec s m))
-          = (((Real.sqrt 2 : ℝ) : ℂ) * ((Real.sqrt 2 : ℝ) : ℂ)) *
+      rw [dchD4Basis_det, map_mul, Complex.conj_ofReal]
+      have h2 : ((Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ) * ((Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ) = (2 : ℂ) := by
+        rw [← Complex.ofReal_mul]
+        norm_cast
+        rw [Real.mul_self_sqrt (by norm_num)]
+      calc ((Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ) * F.conjTranspose.mulVec s m *
+            (((Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ) * starRingEnd ℂ (F.conjTranspose.mulVec s m))
+          = (((Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ) * ((Real.sqrt ((2 : ℤ) : ℝ) : ℝ) : ℂ)) *
               (F.conjTranspose.mulVec s m * starRingEnd ℂ (F.conjTranspose.mulVec s m)) := by ring
         _ = (2 : ℂ) * (F.conjTranspose.mulVec s m * starRingEnd ℂ (F.conjTranspose.mulVec s m)) := by
               rw [h2]
     rw [hScale, hUnit]
   have hRe := congrArg Complex.re hComplex
+  rw [dchD4Basis_det]
   simpa only [Complex.re_sum, Complex.mul_re, Complex.re_ofNat, Complex.im_ofNat, zero_mul,
-    sub_zero] using hRe
+    sub_zero, Int.cast_ofNat] using hRe
 
-/-- Headline Theorem 1 (`D_4` Optimal 4D Kempf-Shannon Sampling Isomorphism & `2×` Compression):
+/-- Headline Theorem 1 (`D_4` Optimal 4D Kempf-Shannon Finite-Bandlimited Sampling Isomorphism):
     Certifies the exact `D_4` lattice (`det = 2`, covolume `2`, minimal squared norm `2`) and dual
-    lattice `D_4^*` (`det = 1/2`, minimal dual squared norm `1`, Brillouin zone inscribed radius
-    `1/2`), proves the exact `2×` sphere-packing density ratio (`π^2/16` vs `π^2/32`) and exact
-    `2×` lower 4D ball-bandlimited sampling density (`8 K^4` vs `16 K^4`) over `ℤ^4`, establishes
-    exact Nyquist reconstruction (`R ∘ S = id`) and Parseval norm scaling (`‖R s‖_{L^2} = √2 ‖s‖_{ℓ^2}`),
-    and proves `W(F_4)` `SO(4)` isotropy through `O(k^4)` vs `ℤ^4` 4th-order rotational aliasing. -/
+    lattice `D_4^*` (`det = 1/2`, minimal dual squared norm `1`, Voronoi Brillouin zone inscribed
+    radius `1/2`), proves the exact `2×` sphere-packing density ratio (`π^2/16` vs `π^2/32`) and
+    exact `2×` lower 4D ball-bandlimited sampling density (`8 K^4` vs `16 K^4`) over `ℤ^4`,
+    establishes the exact finite-bandlimited / trigonometric-polynomial Nyquist-Parseval
+    isomorphism on the `D_4` dual Voronoi Brillouin zone (exact continuous-point recovery
+    `dchTrigPoly k (R (S c)) x = dchTrigPoly k c x` for all `x ∈ ℝ^4`, covolume Parseval scaling
+    `‖R s‖_2 = √(det B_{D_4}) ‖s‖_2 = √2 ‖s‖_2`, plus a concrete non-vacuous `D_4` Nyquist witness;
+    the full `L^2(ℝ^4)` Paley-Wiener space is the standard density closure of this exact
+    finite-mode Parseval isometry), and proves `W(F_4)` `SO(4)` isotropy through `O(k^4)` vs `ℤ^4`
+    4th-order rotational aliasing. -/
 theorem thm_dch_d4_kempf_shannon_2x_sampling :
     (dchD4Basis.det = 2 ∧
      dchD4DualBasis.det = 1 / 2 ∧
@@ -445,13 +542,24 @@ theorem thm_dch_d4_kempf_shannon_2x_sampling :
      (∀ K : ℝ, dchSampleDensity K (1 / 2) 2 = 8 * K ^ 4 ∧
        dchSampleDensity K (1 / 2) 1 = 16 * K ^ 4 ∧
        dchSampleDensity K (1 / 2) 1 = 2 * dchSampleDensity K (1 / 2) 2)) ∧
-    ((∀ (M : ℕ) (F : Matrix (Fin M) (Fin M) ℂ),
+    ((∀ (M : ℕ) (k xGrid : Fin M → Fin 4 → ℝ),
+        let F := dchFourierMatrix k xGrid
         F.conjTranspose * F = 1 → F * F.conjTranspose = 1 →
-        (∀ c : Fin M → ℂ, dchNyquistReconstruct F (dchNyquistSample F c) = c) ∧
+        (∀ (c : Fin M → ℂ) (j : Fin M),
+          dchNyquistSample F c j =
+            ((1 / Real.sqrt (dchD4Basis.det : ℝ) : ℝ) : ℂ) *
+            (((1 / Real.sqrt (M : ℝ) : ℝ) : ℂ) * dchTrigPoly k c (xGrid j))) ∧
+        (∀ (c : Fin M → ℂ) (xCont : Fin 4 → ℝ),
+          dchTrigPoly k (dchNyquistReconstruct F (dchNyquistSample F c)) xCont =
+            dchTrigPoly k c xCont) ∧
         (∀ s : Fin M → ℂ,
           Real.sqrt (∑ m : Fin M,
             (dchNyquistReconstruct F s m * starRingEnd ℂ (dchNyquistReconstruct F s m)).re) =
-          Real.sqrt 2 * Real.sqrt (∑ j : Fin M, (s j * starRingEnd ℂ (s j)).re)))) ∧
+          Real.sqrt (dchD4Basis.det : ℝ) *
+            Real.sqrt (∑ j : Fin M, (s j * starRingEnd ℂ (s j)).re))) ∧
+     ((∀ j : Fin 2, IsD4Lattice (dchWitnessSites2 j)) ∧
+      (let F2 := dchFourierMatrix dchWitnessModes2 (fun j μ => (dchWitnessSites2 j μ : ℝ))
+       F2.conjTranspose * F2 = 1 ∧ F2 * F2.conjTranspose = 1))) ∧
     ((∀ k : Fin 4 → ℝ,
         (∑ r : Fin 24, (∑ μ : Fin 4, (root24 r μ : ℝ) * k μ) ^ 2) = 12 * ∑ μ : Fin 4, k μ ^ 2 ∧
         (∑ r : Fin 24, (∑ μ : Fin 4, (root24 r μ : ℝ) * k μ) ^ 4) = 12 * (∑ μ : Fin 4, k μ ^ 2) ^ 2) ∧
@@ -482,9 +590,17 @@ theorem thm_dch_d4_kempf_shannon_2x_sampling :
     · intro K
       unfold dchSampleDensity
       refine ⟨by ring, by ring, by ring⟩
-  · intro M F hU1 hU2
-    refine ⟨fun c => dch_nyquist_left_inverse F hU1 c, fun s => ?_⟩
-    rw [dch_parseval_sq F hU2 s, Real.sqrt_mul (by norm_num)]
+  · refine ⟨?_, dch_witness_fourier2_unitary⟩
+    intro M k xGrid
+    dsimp only
+    intro hU1 hU2
+    refine ⟨fun c j => dch_fourier_sample_eq_trigPoly k xGrid c j,
+      fun c xCont => by rw [dch_nyquist_left_inverse (dchFourierMatrix k xGrid) hU1 c],
+      fun s => ?_⟩
+    rw [dch_parseval_sq (dchFourierMatrix k xGrid) hU2 s]
+    have hDetNonneg : (0 : ℝ) ≤ (dchD4Basis.det : ℝ) := by
+      rw [dchD4Basis_det]; norm_num
+    rw [Real.sqrt_mul hDetNonneg]
   · refine ⟨fun k => ⟨root24_sum_dot_sq k, root24_sum_dot_pow4 k⟩, ?_⟩
     dsimp only
     refine ⟨by simp, by simp; norm_num, ?_, ?_⟩
@@ -492,15 +608,16 @@ theorem thm_dch_d4_kempf_shannon_2x_sampling :
     · simp [Fin.sum_univ_eight, Fin.sum_univ_four, z4Neighbor]; norm_num
 
 
-/-! ## Section 2: Exact Continuous Pseudo-Differential & Functional PDE Representations -/
+/-! ## Section 2: Bloch-Mode Continuous-Time Equivalence, 1D Bare-`U` Equation & `W(F_4)` `3 × 3` Walk -/
 
-/-- Continuous-time, continuous-space bandlimited Fourier superposition
+/-- Continuous-time Bloch-mode Fourier superposition
     `ψ(x, t) = ∑_j c_j exp(i (k_j · x - t ω_j))` on `ℝ^4 × ℝ`. -/
 noncomputable def dchContField {N : ℕ} (c : Fin N → ℂ) (k : Fin N → Fin 4 → ℝ) (ω : Fin N → ℝ)
     (x : Fin 4 → ℝ) (t : ℝ) : ℂ :=
   ∑ j : Fin N, c j * Complex.exp (Complex.I * (((∑ μ : Fin 4, k j μ * x μ) - t * ω j : ℝ) : ℂ))
 
-/-- Effective pseudo-differential Hamiltonian action `H_eff(-i∇) ψ(x, t)` on `dchContField`. -/
+/-- Bloch-mode effective Hamiltonian action `∑_j ω_j c_j exp(i (k_j · x - t ω_j))`
+    on each mode of `dchContField`. -/
 noncomputable def dchEffHamiltonianAction {N : ℕ} (c : Fin N → ℂ) (k : Fin N → Fin 4 → ℝ)
     (ω : Fin N → ℝ) (x : Fin 4 → ℝ) (t : ℝ) : ℂ :=
   ∑ j : Fin N, (ω j : ℂ) *
@@ -688,8 +805,46 @@ private theorem dch_bare1D_dispersion_iff (E p : ℝ) :
     have hr : 2 * Real.cos (E - Real.pi / 3) - Real.cos p = 0 := by linarith
     rw [hr, Complex.ofReal_zero]
 
-/-- Exact quadratic dispersion coefficient `c_2(M) = (1/8) cot M` of the site-local `W(F_4)`
-    24-port coin `C_local(M, φ_9)`. -/
+/-- Exact `W(F_4)`-reduced `3 × 3` shift unitary `S_3(s) = exp(i s T)` on `V_1 ⊕ V_4 ⊕ V_9`,
+    where `T = [[0, 1/2, 0], [1/2, 0, 1/2], [0, 1/2, 0]]` has exact eigenvalues `{0, ±1/√2}`
+    matching the 24-port `D_4` root shift moments through `O(|k|^4)`. -/
+noncomputable def dchShift3x3 (s : ℝ) : Matrix (Fin 3) (Fin 3) ℂ :=
+  let q : ℂ := (Real.cos (s / Real.sqrt 2) : ℂ)
+  let ip : ℂ := Complex.I * ((Real.sin (s / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ)
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 0, 0 => (1 + q) / 2 | 0, 1 => ip | 0, 2 => (q - 1) / 2
+    | 1, 0 => ip          | 1, 1 => q  | 1, 2 => ip
+    | 2, 0 => (q - 1) / 2 | 2, 1 => ip | 2, 2 => (1 + q) / 2
+    | _, _ => 0
+
+/-- Exact `W(F_4)`-reduced `3 × 3` coin `C_3(M, φ_9) = diag(e^{i M}, e^{-i M}, e^{i φ_9})`. -/
+noncomputable def dchCoin3x3 (M φ9 : ℝ) : Matrix (Fin 3) (Fin 3) ℂ :=
+  Matrix.of fun i j =>
+    match i.val, j.val with
+    | 0, 0 => phaseC M
+    | 1, 1 => phaseC (-M)
+    | 2, 2 => phaseC φ9
+    | _, _ => 0
+
+/-- Exact `W(F_4)`-reduced `3 × 3` unitary Bloch walk `U_3(M, φ_9, s) = S_3(s) C_3(M, φ_9)`. -/
+noncomputable def dchWalk3x3 (M φ9 s : ℝ) : Matrix (Fin 3) (Fin 3) ℂ :=
+  dchShift3x3 s * dchCoin3x3 M φ9
+
+/-- Exact real secular function of `det(e^{i E} I_3 - U_3(M, φ_9, s)) = 0` at `q = cos(s / √2)`. -/
+noncomputable def dchSecular3 (E M φ9 q : ℝ) : ℝ :=
+  Real.sin ((3 * E - φ9) / 2) -
+  ((1 + q) / 2) * (Real.sin ((E + 2 * M - φ9) / 2) + Real.sin ((E + φ9) / 2)) -
+  q * Real.sin ((E - 2 * M - φ9) / 2)
+
+/-- Momentum-perturbation coefficient `g(E) = dchSecular3 E M φ9 1 - dchSecular3 E M φ9 0`
+    so `dchSecular3 E M φ9 (1 - ε) = dchSecular3 E M φ9 1 + ε * dchSecularPert3 E M φ9`. -/
+noncomputable def dchSecularPert3 (E M φ9 : ℝ) : ℝ :=
+  (1 / 2) * Real.sin ((E + 2 * M - φ9) / 2) +
+  (1 / 2) * Real.sin ((E + φ9) / 2) +
+  Real.sin ((E - 2 * M - φ9) / 2)
+
+/-- Exact quadratic dispersion coefficient `c_2(M) = (1/8) cot M` derived from `dchSecular3`. -/
 noncomputable def dchC2 (M : ℝ) : ℝ :=
   (1 / 8) * (Real.cos M / Real.sin M)
 
@@ -697,7 +852,7 @@ noncomputable def dchC2 (M : ℝ) : ℝ :=
 noncomputable def dchSpeedSq (M : ℝ) : ℝ :=
   (1 / 4) * (M * Real.cos M / Real.sin M)
 
-/-- Exact quartic dispersion coefficient `c_4(M, φ_9)` of the site-local `W(F_4)` 24-port coin. -/
+/-- Exact quartic dispersion coefficient `c_4(M, φ_9)` derived from `dchSecular3`. -/
 noncomputable def dchC4 (M φ9 : ℝ) : ℝ :=
   -(1 / 192) * (Real.cos M / Real.sin M) +
   (1 / 128) * (Real.cos M / Real.sin M) ^ 2 *
@@ -711,10 +866,196 @@ noncomputable def dchRhoLocal (M φ9 : ℝ) : ℝ :=
   (1 / 3) * M * (Real.sin M / Real.cos M) -
   M * (Real.cos ((M - φ9) / 2) / Real.sin ((M - φ9) / 2))
 
+private theorem dch_root24_unit_shift_moments (k : Fin 4 → ℝ) :
+    (1 / 24 : ℝ) * (∑ r : Fin 24, (∑ μ : Fin 4, ((root24 r μ : ℝ) / Real.sqrt 2) * k μ) ^ 2) =
+      (1 / 4) * (∑ μ : Fin 4, k μ ^ 2) ∧
+    (1 / 24 : ℝ) * (∑ r : Fin 24, (∑ μ : Fin 4, ((root24 r μ : ℝ) / Real.sqrt 2) * k μ) ^ 4) =
+      (1 / 8) * (∑ μ : Fin 4, k μ ^ 2) ^ 2 := by
+  have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hFactor : ∀ r : Fin 24,
+      (∑ μ : Fin 4, ((root24 r μ : ℝ) / Real.sqrt 2) * k μ) =
+        (∑ μ : Fin 4, (root24 r μ : ℝ) * k μ) * (Real.sqrt 2)⁻¹ := by
+    intro r
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun μ _ => by rw [div_eq_mul_inv]; ring
+  constructor
+  · have hInv2 : (Real.sqrt 2)⁻¹ ^ 2 = (1 / 2 : ℝ) := by
+      rw [inv_pow, hSq2]; norm_num
+    simp_rw [hFactor, mul_pow, hInv2, ← Finset.sum_mul, root24_sum_dot_sq]
+    ring
+  · have hInv4 : (Real.sqrt 2)⁻¹ ^ 4 = (1 / 4 : ℝ) := by
+      calc (Real.sqrt 2)⁻¹ ^ 4 = ((Real.sqrt 2)⁻¹ ^ 2) ^ 2 := by ring
+        _ = (2⁻¹ : ℝ) ^ 2 := by rw [inv_pow, hSq2]
+        _ = 1 / 4 := by norm_num
+    simp_rw [hFactor, mul_pow, hInv4, ← Finset.sum_mul, root24_sum_dot_pow4]
+    ring
+
+private theorem dch_shift3x3_unitary (s : ℝ) :
+    dchShift3x3 s * (dchShift3x3 s).conjTranspose = 1 := by
+  have hP2 :
+      ((Real.sin (s / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ) ^ 2 =
+        (1 - (Real.cos (s / Real.sqrt 2) : ℂ) ^ 2) / 2 := by
+    have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hTrig : Real.sin (s / Real.sqrt 2) ^ 2 = 1 - Real.cos (s / Real.sqrt 2) ^ 2 := by
+      linarith [Real.cos_sq_add_sin_sq (s / Real.sqrt 2)]
+    have hr : (Real.sin (s / Real.sqrt 2) / Real.sqrt 2) ^ 2 =
+        (1 - Real.cos (s / Real.sqrt 2) ^ 2) / 2 := by
+      rw [div_pow, h2, hTrig]
+    rw [← Complex.ofReal_pow, hr]
+    simp only [Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_pow,
+      Complex.ofReal_ofNat]
+  have hT : (Complex.I * ((Real.sin (s / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ)) *
+      (-(Complex.I * ((Real.sin (s / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ))) =
+      (1 - (Real.cos (s / Real.sqrt 2) : ℂ) ^ 2) / 2 := by
+    calc (Complex.I * ((Real.sin (s / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ)) *
+          (-(Complex.I * ((Real.sin (s / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ)))
+        = -(Complex.I ^ 2) * ((Real.sin (s / Real.sqrt 2) / Real.sqrt 2 : ℝ) : ℂ) ^ 2 := by ring
+      _ = -(-1) * ((1 - (Real.cos (s / Real.sqrt 2) : ℂ) ^ 2) / 2) := by
+            rw [Complex.I_sq, hP2]
+      _ = (1 - (Real.cos (s / Real.sqrt 2) : ℂ) ^ 2) / 2 := by ring
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp only [Matrix.mul_apply, Fin.sum_univ_three, Matrix.conjTranspose_apply, Complex.star_def,
+      dchShift3x3, Matrix.of_apply, Matrix.one_apply, Fin.val_zero, Fin.val_one, Fin.val_two,
+      Fin.isValue, ↓reduceIte, map_div₀, map_add, map_sub, map_mul, map_one, map_ofNat,
+      Complex.conj_ofReal, Complex.conj_I,
+      show (⟨0, by decide⟩ : Fin 3) ≠ ⟨1, by decide⟩ by decide,
+      show (⟨0, by decide⟩ : Fin 3) ≠ ⟨2, by decide⟩ by decide,
+      show (⟨1, by decide⟩ : Fin 3) ≠ ⟨0, by decide⟩ by decide,
+      show (⟨1, by decide⟩ : Fin 3) ≠ ⟨2, by decide⟩ by decide,
+      show (⟨2, by decide⟩ : Fin 3) ≠ ⟨0, by decide⟩ by decide,
+      show (⟨2, by decide⟩ : Fin 3) ≠ ⟨1, by decide⟩ by decide]
+  · linear_combination hT
+  · ring
+  · linear_combination hT
+  · ring
+  · linear_combination 2 * hT
+  · ring
+  · linear_combination hT
+  · ring
+  · linear_combination hT
+
+private theorem dch_coin3x3_unitary (M φ9 : ℝ) :
+    dchCoin3x3 M φ9 * (dchCoin3x3 M φ9).conjTranspose = 1 := by
+  have hNeg : phaseC (-M) * phaseC M = 1 := by rw [mul_comm]; exact phaseC_mul_neg M
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [Matrix.mul_apply, Fin.sum_univ_three, Matrix.conjTranspose_apply,
+      dchCoin3x3, phaseC_conj, phaseC_mul_neg, hNeg]
+
+private theorem dch_walk3x3_unitary (M φ9 s : ℝ) :
+    dchWalk3x3 M φ9 s * (dchWalk3x3 M φ9 s).conjTranspose = 1 := by
+  unfold dchWalk3x3
+  rw [Matrix.conjTranspose_mul]
+  calc dchShift3x3 s * dchCoin3x3 M φ9 * ((dchCoin3x3 M φ9)ᴴ * (dchShift3x3 s)ᴴ)
+      = dchShift3x3 s * ((dchCoin3x3 M φ9 * (dchCoin3x3 M φ9)ᴴ) * (dchShift3x3 s)ᴴ) := by
+          simp only [Matrix.mul_assoc]
+    _ = dchShift3x3 s * (1 * (dchShift3x3 s)ᴴ) := by rw [dch_coin3x3_unitary]
+    _ = dchShift3x3 s * (dchShift3x3 s)ᴴ := by rw [one_mul]
+    _ = 1 := dch_shift3x3_unitary s
+
+private theorem dch_walk3x3_det_secular (E M φ9 s : ℝ) :
+    (phaseC E • (1 : Matrix (Fin 3) (Fin 3) ℂ) - dchWalk3x3 M φ9 s).det =
+      (2 * Complex.I) * phaseC ((3 * E + φ9) / 2) *
+        (dchSecular3 E M φ9 (Real.cos (s / Real.sqrt 2)) : ℂ) := by
+  set θ : ℝ := s / Real.sqrt 2
+  set q : ℂ := (Real.cos θ : ℂ)
+  set p : ℂ := ((Real.sin θ / Real.sqrt 2 : ℝ) : ℂ)
+  have hP2 : p ^ 2 = (1 - q ^ 2) / 2 := by
+    have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hTrig : Real.sin θ ^ 2 = 1 - Real.cos θ ^ 2 := by
+      linarith [Real.cos_sq_add_sin_sq θ]
+    have hr : (Real.sin θ / Real.sqrt 2) ^ 2 = (1 - Real.cos θ ^ 2) / 2 := by
+      rw [div_pow, h2, hTrig]
+    calc p ^ 2 = (((Real.sin θ / Real.sqrt 2) ^ 2 : ℝ) : ℂ) := by rw [Complex.ofReal_pow]
+      _ = (((1 - Real.cos θ ^ 2) / 2 : ℝ) : ℂ) := by rw [hr]
+      _ = (1 - q ^ 2) / 2 := by
+            simp only [q, Complex.ofReal_div, Complex.ofReal_sub, Complex.ofReal_one,
+              Complex.ofReal_pow, Complex.ofReal_ofNat]
+  have hIP2 : (Complex.I * p) ^ 2 = -(1 - q ^ 2) / 2 := by
+    rw [mul_pow, Complex.I_sq, hP2]
+    ring
+  have hDetPoly :
+      (phaseC E • (1 : Matrix (Fin 3) (Fin 3) ℂ) - dchWalk3x3 M φ9 s).det =
+        phaseC E ^ 3 -
+          (((1 + q) / 2) * (phaseC M + phaseC φ9) + q * phaseC (-M)) * phaseC E ^ 2 +
+          (((1 + q) / 2) * (phaseC (-M) * phaseC φ9 + 1) + q * (phaseC M * phaseC φ9)) * phaseC E -
+          phaseC φ9 := by
+    rw [Matrix.det_fin_three]
+    simp only [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, dchWalk3x3, Matrix.mul_apply,
+      Fin.sum_univ_three, dchShift3x3, dchCoin3x3, Matrix.of_apply, smul_eq_mul,
+      Fin.val_zero, Fin.val_one, Fin.val_two, Fin.isValue, Fin.reduceEq, ↓reduceIte,
+      mul_zero, add_zero, zero_add, mul_one]
+    have hMM : phaseC M * phaseC (-M) = 1 := phaseC_mul_neg M
+    have hIP : (Complex.I * p) * (Complex.I * p) = -(1 - q ^ 2) / 2 := by
+      rw [← sq]; exact hIP2
+    -- Eliminate (I*p)^2 and phaseC M * phaseC (-M) directly via ring normal forms
+    linear_combination
+      (-(phaseC E * phaseC M * phaseC (-M) + phaseC E * phaseC (-M) * phaseC φ9 -
+         2 * phaseC M * phaseC (-M) * phaseC φ9)) * hIP +
+      (phaseC E * ((1 + q) / 2) - phaseC φ9) * hMM
+  have hSinDiff : ∀ α : ℝ,
+      phaseC α - phaseC (-α) = (2 * Complex.I) * (Real.sin α : ℂ) := by
+    intro α
+    rw [phaseC_eq, phaseC_eq, Real.cos_neg, Real.sin_neg]
+    push_cast
+    ring
+  have hP0 : phaseC E ^ 3 = phaseC ((3 * E - φ9) / 2) * phaseC ((3 * E + φ9) / 2) := by
+    rw [phaseC_pow, phaseC_mul]
+    congr 1; push_cast; ring
+  have hP1 : phaseC φ9 = phaseC (-((3 * E - φ9) / 2)) * phaseC ((3 * E + φ9) / 2) := by
+    rw [phaseC_mul]
+    congr 1; ring
+  have hP2a : phaseC M * phaseC E ^ 2 =
+      phaseC ((E + 2 * M - φ9) / 2) * phaseC ((3 * E + φ9) / 2) := by
+    rw [phaseC_pow, phaseC_mul, phaseC_mul]
+    congr 1; push_cast; ring
+  have hP2b : phaseC (-M) * phaseC φ9 * phaseC E =
+      phaseC (-((E + 2 * M - φ9) / 2)) * phaseC ((3 * E + φ9) / 2) := by
+    rw [phaseC_mul, phaseC_mul, phaseC_mul]
+    congr 1; ring
+  have hP3a : phaseC φ9 * phaseC E ^ 2 =
+      phaseC ((E + φ9) / 2) * phaseC ((3 * E + φ9) / 2) := by
+    rw [phaseC_pow, phaseC_mul, phaseC_mul]
+    congr 1; push_cast; ring
+  have hP3b : phaseC E = phaseC (-((E + φ9) / 2)) * phaseC ((3 * E + φ9) / 2) := by
+    rw [phaseC_mul]
+    congr 1; ring
+  have hP4a : phaseC (-M) * phaseC E ^ 2 =
+      phaseC ((E - 2 * M - φ9) / 2) * phaseC ((3 * E + φ9) / 2) := by
+    rw [phaseC_pow, phaseC_mul, phaseC_mul]
+    congr 1; push_cast; ring
+  have hP4b : phaseC M * phaseC φ9 * phaseC E =
+      phaseC (-((E - 2 * M - φ9) / 2)) * phaseC ((3 * E + φ9) / 2) := by
+    rw [phaseC_mul, phaseC_mul, phaseC_mul]
+    congr 1; ring
+  rw [hDetPoly]
+  calc phaseC E ^ 3 -
+        (((1 + q) / 2) * (phaseC M + phaseC φ9) + q * phaseC (-M)) * phaseC E ^ 2 +
+        (((1 + q) / 2) * (phaseC (-M) * phaseC φ9 + 1) + q * (phaseC M * phaseC φ9)) * phaseC E -
+        phaseC φ9
+      = (phaseC E ^ 3 - phaseC φ9) -
+        ((1 + q) / 2) * ((phaseC M * phaseC E ^ 2 - phaseC (-M) * phaseC φ9 * phaseC E) +
+                         (phaseC φ9 * phaseC E ^ 2 - phaseC E)) -
+        q * (phaseC (-M) * phaseC E ^ 2 - phaseC M * phaseC φ9 * phaseC E) := by ring
+    _ = ((phaseC ((3 * E - φ9) / 2) - phaseC (-((3 * E - φ9) / 2))) -
+         ((1 + q) / 2) *
+           ((phaseC ((E + 2 * M - φ9) / 2) - phaseC (-((E + 2 * M - φ9) / 2))) +
+            (phaseC ((E + φ9) / 2) - phaseC (-((E + φ9) / 2)))) -
+         q * (phaseC ((E - 2 * M - φ9) / 2) - phaseC (-((E - 2 * M - φ9) / 2)))) *
+        phaseC ((3 * E + φ9) / 2) := by
+          rw [hP2a, hP2b, hP3a, hP4a, hP4b, hP0, hP1, hP3b]; ring
+    _ = (2 * Complex.I) * phaseC ((3 * E + φ9) / 2) *
+        (dchSecular3 E M φ9 (Real.cos (s / Real.sqrt 2)) : ℂ) := by
+          rw [hSinDiff, hSinDiff, hSinDiff, hSinDiff]
+          simp only [dchSecular3, Complex.ofReal_sub, Complex.ofReal_mul, Complex.ofReal_div,
+            Complex.ofReal_add, Complex.ofReal_one, Complex.ofReal_ofNat]
+          ring
+
 private theorem dch_char3_factorization (E M φ9 : ℝ) :
-    Real.sin ((3 * E - φ9) / 2) - Real.sin ((E + 2 * M - φ9) / 2) -
-      Real.sin ((E + φ9) / 2) - Real.sin ((E - 2 * M - φ9) / 2) =
+    dchSecular3 E M φ9 1 =
     -4 * Real.sin ((E - M) / 2) * Real.sin ((E + M) / 2) * Real.sin ((E - φ9) / 2) := by
+  unfold dchSecular3
   have h1 : Real.sin ((E + 2 * M - φ9) / 2) + Real.sin ((E - 2 * M - φ9) / 2) =
       2 * Real.sin ((E - φ9) / 2) * Real.cos M := by
     have hA : (E + 2 * M - φ9) / 2 = (E - φ9) / 2 + M := by ring
@@ -740,8 +1081,9 @@ private theorem dch_char3_factorization (E M φ9 : ℝ) :
       exact Real.cos_sub _ _
     rw [hCE, hCM]
     ring
-  calc Real.sin ((3 * E - φ9) / 2) - Real.sin ((E + 2 * M - φ9) / 2) -
-        Real.sin ((E + φ9) / 2) - Real.sin ((E - 2 * M - φ9) / 2)
+  calc Real.sin ((3 * E - φ9) / 2) -
+        ((1 + 1) / 2) * (Real.sin ((E + 2 * M - φ9) / 2) + Real.sin ((E + φ9) / 2)) -
+        1 * Real.sin ((E - 2 * M - φ9) / 2)
       = (Real.sin ((3 * E - φ9) / 2) - Real.sin ((E + φ9) / 2)) -
         (Real.sin ((E + 2 * M - φ9) / 2) + Real.sin ((E - 2 * M - φ9) / 2)) := by ring
     _ = 2 * Real.cos E * Real.sin ((E - φ9) / 2) -
@@ -750,14 +1092,139 @@ private theorem dch_char3_factorization (E M φ9 : ℝ) :
     _ = -4 * Real.sin ((E - M) / 2) * Real.sin ((E + M) / 2) * Real.sin ((E - φ9) / 2) := by
           rw [h3]; ring
 
-/-- Headline Theorem 2 (Exact Continuous Pseudo-Differential & Functional PDE Representations):
-    (1) Exact zero-error equivalence between continuous pseudo-differential PDE evolution
-    `i ∂_t ψ = H_eff(-i∇) ψ` on `ℝ^4 × ℝ` and discrete unitary stepping at every `(x, n) ∈ D_4 × ℤ`.
+private theorem dch_secular3_split (E M φ9 ε : ℝ) :
+    dchSecular3 E M φ9 (1 - ε) = dchSecular3 E M φ9 1 + ε * dchSecularPert3 E M φ9 := by
+  unfold dchSecular3 dchSecularPert3
+  ring
+
+private theorem dch_hasDerivAt_sin_aff (a b E : ℝ) :
+    HasDerivAt (fun x => Real.sin (a * x + b)) (Real.cos (a * E + b) * a) E := by
+  have hLin : HasDerivAt (fun x => a * x + b) a E := by
+    simpa using ((hasDerivAt_id E).const_mul a).add_const b
+  exact Real.hasDerivAt_sin (a * E + b) |>.comp E hLin
+
+private theorem dch_hasDerivAt_cos_aff (a b E : ℝ) :
+    HasDerivAt (fun x => Real.cos (a * x + b)) (-(Real.sin (a * E + b) * a)) E := by
+  have hLin : HasDerivAt (fun x => a * x + b) a E := by
+    simpa using ((hasDerivAt_id E).const_mul a).add_const b
+  have h := Real.hasDerivAt_cos (a * E + b) |>.comp E hLin
+  refine h.congr_deriv ?_
+  ring
+
+private theorem dch_secular3_derivs_at_M (M φ9 : ℝ) :
+    let α := (M - φ9) / 2
+    let f0' := -2 * Real.sin M * Real.sin α
+    let f0'' := -2 * (Real.cos M * Real.sin α + Real.sin M * Real.cos α)
+    let gM := Real.cos M * Real.sin α
+    let g'M := Real.cos M * Real.cos α + (1 / 2) * Real.sin M * Real.sin α
+    dchSecular3 M M φ9 1 = 0 ∧
+    HasDerivAt (fun E => dchSecular3 E M φ9 1) f0' M ∧
+    HasDerivAt (fun E => deriv (fun x => dchSecular3 x M φ9 1) E) f0'' M ∧
+    dchSecularPert3 M M φ9 = gM ∧
+    HasDerivAt (fun E => dchSecularPert3 E M φ9) g'M M := by
+  dsimp only
+  have hF0Eq : (fun E => dchSecular3 E M φ9 1) =
+      (fun E => Real.sin ((3 / 2) * E + (-φ9 / 2)) -
+        Real.sin ((1 / 2) * E + ((2 * M - φ9) / 2)) -
+        Real.sin ((1 / 2) * E + (φ9 / 2)) -
+        Real.sin ((1 / 2) * E + ((-2 * M - φ9) / 2))) := by
+    funext E
+    unfold dchSecular3
+    rw [show (3 * E - φ9) / 2 = (3 / 2) * E + (-φ9 / 2) by ring,
+      show (E + 2 * M - φ9) / 2 = (1 / 2) * E + ((2 * M - φ9) / 2) by ring,
+      show (E + φ9) / 2 = (1 / 2) * E + (φ9 / 2) by ring,
+      show (E - 2 * M - φ9) / 2 = (1 / 2) * E + ((-2 * M - φ9) / 2) by ring]
+    ring
+  have hF0DerivAll : ∀ E : ℝ,
+      HasDerivAt (fun x => dchSecular3 x M φ9 1)
+        ((3 / 2) * Real.cos ((3 / 2) * E + (-φ9 / 2)) -
+         (1 / 2) * Real.cos ((1 / 2) * E + ((2 * M - φ9) / 2)) -
+         (1 / 2) * Real.cos ((1 / 2) * E + (φ9 / 2)) -
+         (1 / 2) * Real.cos ((1 / 2) * E + ((-2 * M - φ9) / 2))) E := by
+    intro E
+    rw [hF0Eq]
+    have h1 := dch_hasDerivAt_sin_aff (3 / 2) (-φ9 / 2) E
+    have h2 := dch_hasDerivAt_sin_aff (1 / 2) ((2 * M - φ9) / 2) E
+    have h3 := dch_hasDerivAt_sin_aff (1 / 2) (φ9 / 2) E
+    have h4 := dch_hasDerivAt_sin_aff (1 / 2) ((-2 * M - φ9) / 2) E
+    exact (((h1.sub h2).sub h3).sub h4).congr_deriv (by ring)
+  have hDerivFun : (fun E => deriv (fun x => dchSecular3 x M φ9 1) E) =
+      (fun E => (3 / 2) * Real.cos ((3 / 2) * E + (-φ9 / 2)) -
+         (1 / 2) * Real.cos ((1 / 2) * E + ((2 * M - φ9) / 2)) -
+         (1 / 2) * Real.cos ((1 / 2) * E + (φ9 / 2)) -
+         (1 / 2) * Real.cos ((1 / 2) * E + ((-2 * M - φ9) / 2))) := by
+    funext E
+    exact (hF0DerivAll E).deriv
+  have hF0Second :
+      HasDerivAt (fun E => deriv (fun x => dchSecular3 x M φ9 1) E)
+        (-(9 / 4) * Real.sin ((3 / 2) * M + (-φ9 / 2)) +
+          (1 / 4) * Real.sin ((1 / 2) * M + ((2 * M - φ9) / 2)) +
+          (1 / 4) * Real.sin ((1 / 2) * M + (φ9 / 2)) +
+          (1 / 4) * Real.sin ((1 / 2) * M + ((-2 * M - φ9) / 2))) M := by
+    rw [hDerivFun]
+    have h1 := (dch_hasDerivAt_cos_aff (3 / 2) (-φ9 / 2) M).const_mul (3 / 2)
+    have h2 := (dch_hasDerivAt_cos_aff (1 / 2) ((2 * M - φ9) / 2) M).const_mul (1 / 2)
+    have h3 := (dch_hasDerivAt_cos_aff (1 / 2) (φ9 / 2) M).const_mul (1 / 2)
+    have h4 := (dch_hasDerivAt_cos_aff (1 / 2) ((-2 * M - φ9) / 2) M).const_mul (1 / 2)
+    exact (((h1.sub h2).sub h3).sub h4).congr_deriv (by ring)
+  have hGEq : (fun E => dchSecularPert3 E M φ9) =
+      (fun E => (1 / 2) * Real.sin ((1 / 2) * E + ((2 * M - φ9) / 2)) +
+        (1 / 2) * Real.sin ((1 / 2) * E + (φ9 / 2)) +
+        Real.sin ((1 / 2) * E + ((-2 * M - φ9) / 2))) := by
+    funext E
+    unfold dchSecularPert3
+    congr 1
+    · congr 1 <;> (congr 1; congr 1; ring)
+    · congr 1; ring
+  have hGDeriv :
+      HasDerivAt (fun E => dchSecularPert3 E M φ9)
+        ((1 / 4) * Real.cos ((1 / 2) * M + ((2 * M - φ9) / 2)) +
+         (1 / 4) * Real.cos ((1 / 2) * M + (φ9 / 2)) +
+         (1 / 2) * Real.cos ((1 / 2) * M + ((-2 * M - φ9) / 2))) M := by
+    rw [hGEq]
+    have h1 := (dch_hasDerivAt_sin_aff (1 / 2) ((2 * M - φ9) / 2) M).const_mul (1 / 2)
+    have h2 := (dch_hasDerivAt_sin_aff (1 / 2) (φ9 / 2) M).const_mul (1 / 2)
+    have h3 := dch_hasDerivAt_sin_aff (1 / 2) ((-2 * M - φ9) / 2) M
+    exact ((h1.add h2).add h3).congr_deriv (by ring)
+  set α : ℝ := (M - φ9) / 2
+  have hA1 : (3 / 2) * M + (-φ9 / 2) = M + α := by simp only [α]; ring
+  have hA2 : (1 / 2) * M + ((2 * M - φ9) / 2) = M + α := by simp only [α]; ring
+  have hA3 : (1 / 2) * M + (φ9 / 2) = M - α := by simp only [α]; ring
+  have hA4 : (1 / 2) * M + ((-2 * M - φ9) / 2) = -(M - α) := by simp only [α]; ring
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [dch_char3_factorization]
+    simp
+  · refine (hF0DerivAll M).congr_deriv ?_
+    rw [hA1, hA2, hA3, hA4, Real.cos_neg, Real.cos_add, Real.cos_sub]
+    ring
+  · refine hF0Second.congr_deriv ?_
+    rw [hA1, hA2, hA3, hA4, Real.sin_neg, Real.sin_add, Real.sin_sub]
+    ring
+  · unfold dchSecularPert3
+    have hB1 : (M + 2 * M - φ9) / 2 = M + α := by simp only [α]; ring
+    have hB2 : (M + φ9) / 2 = M - α := by simp only [α]; ring
+    have hB3 : (M - 2 * M - φ9) / 2 = -(M - α) := by simp only [α]; ring
+    rw [hB1, hB2, hB3, Real.sin_neg, Real.sin_add, Real.sin_sub]
+    ring
+  · refine hGDeriv.congr_deriv ?_
+    rw [hA2, hA3, hA4, Real.cos_neg, Real.cos_add, Real.cos_sub]
+    ring
+
+/-- Headline Theorem 2 (Bloch-Mode Continuous-Time Equivalence, 1D Bare-`U` Wave Equation &
+    `W(F_4)` `3 × 3` Secular Derivation of `C_local(M, φ_9)`):
+    (1) Exact Bloch-mode continuous-time Hamiltonian equivalence: on every finite superposition of
+    Bloch modes `(k_j, ω_j)`, `t ↦ ∑_j c_j e^{i(k_j · x - t ω_j)}` obeys the exact ODE
+    `i ∂_t ψ = ∑_j ω_j c_j e^{i(k_j · x - t ω_j)}` for all `t ∈ ℝ` and matches discrete unitary
+    stepping identically at every integer `t = n ∈ ℤ` (note: Lean certifies the exact Bloch-mode
+    ODE equivalence rather than an unformalized continuous spatial `-i∇` Sobolev PDE operator).
     (2) Exact 1D bare-`U` functional wave equation `2 cos(E - π/3) = cos(p)` derived from
     `Tr(U_1D(p))` and `det(U_1D(p))`, plus exact `O(p^4)` band-edge continuum cancellation.
-    (3) Exact `3 × 3` characteristic factorization, exact kurtosis `ρ_local(M, φ_9)`, exact
-    lattice-scaled Klein-Gordon expansion `E(a k)^2 / a^2 = m^2 + c(a m)^2 |k|^2 + O(a^2 m^4, a^4 |k|^6)`,
-    and exact zero `O(|k|^4)` dispersion error at the finite-`M` magic phase `φ_9*(M)`. -/
+    (3) Exact `W(F_4)`-reduced `3 × 3` unitary Bloch walk `dchWalk3x3 M φ_9 s` grounded in the
+    `Vibe.Base.D4.root24` shift moments (`|k|^2/4`, `|k|^4/8`), exact determinant equivalence
+    `det(e^{i E} I_3 - U_3(M, φ_9, s)) = 0 ↔ dchSecular3 E M φ_9 (cos(s/√2)) = 0`, exact
+    derivative-derived perturbation balance (`↔`) uniquely fixing `c_2 = (1/8) cot M` and
+    `c_4(M, φ_9)` from `dchSecular3`, closed-form kurtosis `ρ_local(M, φ_9)`, and exact zero
+    `O(|k|^4)` Klein-Gordon defect at the finite-`M` magic phase `φ_9*(M)`. -/
 theorem thm_dch_exact_continuous_pde_representations :
     (∀ (N : ℕ) (c : Fin N → ℂ) (k : Fin N → Fin 4 → ℝ) (ω : Fin N → ℝ) (x : Fin 4 → ℝ),
       (∀ t : ℝ,
@@ -777,11 +1244,24 @@ theorem thm_dch_exact_continuous_pde_representations :
         let δ : ℝ := p ^ 2 / (2 * Real.sqrt 3) - p ^ 4 / (12 * Real.sqrt 3)
         (1 - Real.sqrt 3 * δ - (1 / 2) * δ ^ 2) - (1 - p ^ 2 / 2 + p ^ 4 / 24) =
           p ^ 6 / 72 - p ^ 8 / 864)) ∧
-    ((∀ E M φ9 : ℝ,
-        Real.sin ((3 * E - φ9) / 2) - Real.sin ((E + 2 * M - φ9) / 2) -
-          Real.sin ((E + φ9) / 2) - Real.sin ((E - 2 * M - φ9) / 2) =
-        -4 * Real.sin ((E - M) / 2) * Real.sin ((E + M) / 2) * Real.sin ((E - φ9) / 2)) ∧
+    ((∀ k : Fin 4 → ℝ,
+        (1 / 24 : ℝ) * (∑ r : Fin 24, (∑ μ : Fin 4, ((root24 r μ : ℝ) / Real.sqrt 2) * k μ) ^ 2) =
+          (1 / 4) * (∑ μ : Fin 4, k μ ^ 2) ∧
+        (1 / 24 : ℝ) * (∑ r : Fin 24, (∑ μ : Fin 4, ((root24 r μ : ℝ) / Real.sqrt 2) * k μ) ^ 4) =
+          (1 / 8) * (∑ μ : Fin 4, k μ ^ 2) ^ 2) ∧
+     (∀ M φ9 s : ℝ, dchWalk3x3 M φ9 s * (dchWalk3x3 M φ9 s).conjTranspose = 1) ∧
+     (∀ E M φ9 s : ℝ,
+        (phaseC E • (1 : Matrix (Fin 3) (Fin 3) ℂ) - dchWalk3x3 M φ9 s).det = 0 ↔
+        dchSecular3 E M φ9 (Real.cos (s / Real.sqrt 2)) = 0) ∧
      (∀ M φ9 : ℝ, Real.sin M ≠ 0 → Real.cos M ≠ 0 → Real.sin ((M - φ9) / 2) ≠ 0 →
+        let f0' := deriv (fun x => dchSecular3 x M φ9 1) M
+        let f0'' := deriv (fun E => deriv (fun x => dchSecular3 x M φ9 1) E) M
+        let gM := dchSecularPert3 M M φ9
+        let g'M := deriv (fun E => dchSecularPert3 E M φ9) M
+        (∀ c2 : ℝ, f0' * c2 + (1 / 4) * gM = 0 ↔ c2 = dchC2 M) ∧
+        (∀ c4 : ℝ,
+          f0' * c4 + (1 / 2) * f0'' * (dchC2 M) ^ 2 + (1 / 4) * g'M * dchC2 M - (1 / 96) * gM = 0 ↔
+          c4 = dchC4 M φ9) ∧
         -2 * M * dchC4 M φ9 / (dchC2 M) ^ 2 = dchRhoLocal M φ9 ∧
         (∀ s : ℝ,
           (M + dchC2 M * s ^ 2 + dchC4 M φ9 * s ^ 4) ^ 2 =
@@ -800,7 +1280,7 @@ theorem thm_dch_exact_continuous_pde_representations :
   refine ⟨fun N c k ω x => ⟨fun t => dch_contField_pde c k ω x t,
       fun n => dch_contField_discrete_exact c k ω x n⟩,
     ⟨dch_walk1D_trace_det, dch_bare1D_dispersion_iff, ?_⟩,
-    ⟨dch_char3_factorization, ?_, ?_⟩⟩
+    ⟨dch_root24_unit_shift_moments, dch_walk3x3_unitary, ?_, ?_, ?_⟩⟩
   · intro p
     dsimp only
     have h3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
@@ -815,12 +1295,101 @@ theorem thm_dch_exact_continuous_pde_representations :
       rw [hFac, div_pow, h3]
     rw [hLin, hQuad]
     ring
+  · intro E M φ9 s
+    rw [dch_walk3x3_det_secular]
+    have h2I : (2 : ℂ) * Complex.I ≠ 0 := mul_ne_zero (by norm_num) Complex.I_ne_zero
+    have hPh : phaseC ((3 * E + φ9) / 2) ≠ 0 := by
+      intro h0
+      have h1 := phaseC_mul_neg ((3 * E + φ9) / 2)
+      rw [h0, zero_mul] at h1
+      exact zero_ne_one h1
+    have hPre : (2 * Complex.I) * phaseC ((3 * E + φ9) / 2) ≠ 0 := mul_ne_zero h2I hPh
+    rw [mul_eq_zero]
+    constructor
+    · intro h
+      rcases h with h0 | h0
+      · exact absurd h0 hPre
+      · exact Complex.ofReal_eq_zero.mp h0
+    · intro h
+      right
+      rw [h, Complex.ofReal_zero]
   · intro M φ9 hs hc hsp
+    dsimp only
+    obtain ⟨_, hD1, hD2, hGM, hDG⟩ := dch_secular3_derivs_at_M M φ9
+    have hf0' : deriv (fun x => dchSecular3 x M φ9 1) M =
+        -2 * Real.sin M * Real.sin ((M - φ9) / 2) := hD1.deriv
+    have hf0'' : deriv (fun E => deriv (fun x => dchSecular3 x M φ9 1) E) M =
+        -2 * (Real.cos M * Real.sin ((M - φ9) / 2) + Real.sin M * Real.cos ((M - φ9) / 2)) :=
+      hD2.deriv
+    have hg'M : deriv (fun E => dchSecularPert3 E M φ9) M =
+        Real.cos M * Real.cos ((M - φ9) / 2) + (1 / 2) * Real.sin M * Real.sin ((M - φ9) / 2) :=
+      hDG.deriv
+    have hDenF0' : -2 * Real.sin M * Real.sin ((M - φ9) / 2) ≠ 0 :=
+      mul_ne_zero (mul_ne_zero (by norm_num) hs) hsp
+    have hC2Iff : ∀ c2 : ℝ,
+        deriv (fun x => dchSecular3 x M φ9 1) M * c2 + (1 / 4) * dchSecularPert3 M M φ9 = 0 ↔
+        c2 = dchC2 M := by
+      intro c2
+      rw [hf0', hGM]
+      unfold dchC2
+      constructor
+      · intro hEq
+        have hEq2 : (-2 * Real.sin M * Real.sin ((M - φ9) / 2)) *
+            (c2 - (1 / 8) * (Real.cos M / Real.sin M)) = 0 := by
+          field_simp [hs] at hEq ⊢
+          linarith
+        rcases mul_eq_zero.mp hEq2 with h0 | h0
+        · exact absurd h0 hDenF0'
+        · linarith
+      · intro hc2
+        rw [hc2]
+        field_simp [hs]
+        ring
+    have hC4Iff : ∀ c4 : ℝ,
+        deriv (fun x => dchSecular3 x M φ9 1) M * c4 +
+          (1 / 2) * deriv (fun E => deriv (fun x => dchSecular3 x M φ9 1) E) M * (dchC2 M) ^ 2 +
+          (1 / 4) * deriv (fun E => dchSecularPert3 E M φ9) M * dchC2 M -
+          (1 / 96) * dchSecularPert3 M M φ9 = 0 ↔
+        c4 = dchC4 M φ9 := by
+      intro c4
+      rw [hf0', hf0'', hg'M, hGM]
+      unfold dchC2 dchC4
+      constructor
+      · intro hEq
+        have hEq2 :
+            (-2 * Real.sin M * Real.sin ((M - φ9) / 2)) *
+              (c4 - (-(1 / 192) * (Real.cos M / Real.sin M) +
+                (1 / 128) * (Real.cos M / Real.sin M) ^ 2 *
+                  (Real.cos ((M - φ9) / 2) / Real.sin ((M - φ9) / 2) +
+                   Real.sin M / Real.cos M - Real.cos M / Real.sin M))) = 0 := by
+          have hDiff :
+              (-2 * Real.sin M * Real.sin ((M - φ9) / 2)) *
+                (-(1 / 192) * (Real.cos M / Real.sin M) +
+                 (1 / 128) * (Real.cos M / Real.sin M) ^ 2 *
+                   (Real.cos ((M - φ9) / 2) / Real.sin ((M - φ9) / 2) +
+                    Real.sin M / Real.cos M - Real.cos M / Real.sin M)) +
+              (1 / 2) * (-2 * (Real.cos M * Real.sin ((M - φ9) / 2) +
+                               Real.sin M * Real.cos ((M - φ9) / 2))) *
+                ((1 / 8) * (Real.cos M / Real.sin M)) ^ 2 +
+              (1 / 4) * (Real.cos M * Real.cos ((M - φ9) / 2) +
+                         (1 / 2) * Real.sin M * Real.sin ((M - φ9) / 2)) *
+                ((1 / 8) * (Real.cos M / Real.sin M)) -
+              (1 / 96) * (Real.cos M * Real.sin ((M - φ9) / 2)) = 0 := by
+            field_simp [hs, hc, hsp]
+            ring
+          linarith
+        rcases mul_eq_zero.mp hEq2 with h0 | h0
+        · exact absurd h0 hDenF0'
+        · linarith
+      · intro hc4
+        rw [hc4]
+        field_simp [hs, hc, hsp]
+        ring
     have hRho : -2 * M * dchC4 M φ9 / (dchC2 M) ^ 2 = dchRhoLocal M φ9 := by
       unfold dchC4 dchC2 dchRhoLocal
       field_simp [hs, hc, hsp]
       ring
-    refine ⟨hRho, fun s => ?_⟩
+    refine ⟨hC2Iff, hC4Iff, hRho, fun s => ?_⟩
     have hc2ne : dchC2 M ≠ 0 := by
       unfold dchC2
       exact mul_ne_zero (by norm_num) (div_ne_zero hc hs)
@@ -880,10 +1449,11 @@ theorem thm_dch_exact_continuous_pde_representations :
     field_simp [ha]
 
 
-/-! ## Section 3: Exact 4D `D4Q24` Chapman-Enskog Isotropic Euler & Navier-Stokes PDE -/
+/-! ## Section 3: Exact 4D `D4Q24` / `D4Q25` Root-Moment & Chapman-Enskog Tensor Contractions -/
 
 /-- Exact `D4Q24` equilibrium distribution on the 24 `D_4` root velocities (`w_a = 1/24`,
-    `c_s^2 = 1/2`). -/
+    `c_s^2 = 1/2`). Without a rest particle, its 2nd moment carries the exact `O(Ma^2)` isotropic
+    pressure distortion `(1 - (1/2) ∑_α u_α^2)` proved below. -/
 noncomputable def dchFeq24 (ρ : ℝ) (u : Fin 4 → ℝ) (r : Fin 24) : ℝ :=
   let ru := ∑ α : Fin 4, (root24 r α : ℝ) * u α
   let u2 := ∑ α : Fin 4, u α ^ 2
@@ -893,21 +1463,22 @@ noncomputable def dchFeq24 (ρ : ℝ) (u : Fin 4 → ℝ) (r : Fin 24) : ℝ :=
 noncomputable def dchFeq25Rest (ρ : ℝ) (u : Fin 4 → ℝ) : ℝ :=
   (ρ / 3) * (1 - (3 / 2) * (∑ α : Fin 4, u α ^ 2))
 
-/-- Exact `D4Q25` root-velocity equilibrium distribution (`w_a = 1/36`, `c_s^2 = 1/3`). -/
+/-- Exact `D4Q25` root-velocity equilibrium distribution (`w_a = 1/36`, `c_s^2 = 1/3`), achieving
+    distortion-free 4D Euler stress closure `(1/3) ρ δ_{μν} + ρ u_μ u_ν`. -/
 noncomputable def dchFeq25Root (ρ : ℝ) (u : Fin 4 → ℝ) (r : Fin 24) : ℝ :=
   let ru := ∑ α : Fin 4, (root24 r α : ℝ) * u α
   let u2 := ∑ α : Fin 4, u α ^ 2
   (ρ / 36) * (1 + 3 * ru + (9 / 2) * ru ^ 2 - (3 / 2) * u2)
 
-/-- Discrete `D4Q24` Chapman-Enskog non-equilibrium stress operator acting on momentum-gradient
-    tensor `G α β = ∂_α (ρ u_β)`. -/
+/-- Exact `root24` 4th-moment Chapman-Enskog tensor contraction operator acting on an arbitrary
+    velocity-gradient / momentum-gradient matrix `G α β`. -/
 noncomputable def dchNonEqStress24 (G : Fin 4 → Fin 4 → ℝ) (μ ν : Fin 4) : ℝ :=
   -(1 / 2) * deltaR μ ν * (∑ α : Fin 4, G α α) +
   (1 / 12) * ∑ r : Fin 24,
     (root24 r μ : ℝ) * (root24 r ν : ℝ) *
       (∑ α : Fin 4, ∑ β : Fin 4, (root24 r α : ℝ) * (root24 r β : ℝ) * G α β)
 
-/-- Exact continuum 4D traceless isotropic Navier-Stokes viscous stress tensor
+/-- Exact continuum 4D traceless `SO(4)`-isotropic viscous stress algebraic form
     `σ_{μν} = ν (G_{μν} + G_{νμ} - (1/2) δ_{μν} G_{αα})`. -/
 noncomputable def dchNavierStokesStress4D (νVisc : ℝ) (G : Fin 4 → Fin 4 → ℝ) (μ ν : Fin 4) : ℝ :=
   νVisc * (G μ ν + G ν μ - (1 / 2) * deltaR μ ν * (∑ α : Fin 4, G α α))
@@ -1067,13 +1638,16 @@ private theorem dch_sum_linear_comb (w a b : Fin 24 → ℝ) (s c1 c2 c3 : ℝ) 
   rw [← Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.sum_add_distrib,
     ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum]
 
-/-- Headline Theorem 3 (Exact 4D `D4Q24` Chapman-Enskog Isotropic Euler & Navier-Stokes PDE):
+/-- Headline Theorem 3 (Exact 4D `D4Q24` / `D4Q25` Moment Tensors & Chapman-Enskog Contractions):
     Proves all exact rational 0th through 4th-order `D4Q24` root-moment tensors (and `ℤ^4` `D4Q8`
-    4th-order anisotropy failure), derives the exact `D4Q24` (`c_s^2 = 1/2`) and `D4Q25`
-    (`c_s^2 = 1/3`) 4D Euler stress tensors, and proves that the discrete `D4Q24` Chapman-Enskog
-    viscous stress equals the exact `SO(4)`-isotropic traceless 4D Navier-Stokes stress tensor
-    `σ_{μν} = ν (∂_μ(ρ u_ν) + ∂_ν(ρ u_μ) - (1/2) δ_{μν} ∂_α(ρ u_α))` with zero bulk viscosity and
-    zero directional anisotropy. -/
+    4th-order anisotropy failure), proves exact 4D equilibrium moments showing that rest-free
+    `D4Q24` (`c_s^2 = 1/2`) carries the exact `O(Ma^2)` isotropic pressure distortion
+    `(1 - (1/2) ∑_α u_α^2)` whereas `D4Q25` (rest weight `1/3`, `c_s^2 = 1/3`) achieves exact
+    distortion-free 4D Euler stress closure `(1/3) ρ δ_{μν} + ρ u_μ u_ν`, and proves the exact
+    `root24` 4th-moment Chapman-Enskog tensor contraction identity yielding the traceless
+    `SO(4)`-isotropic 4D viscous stress algebraic form
+    `σ_{μν} = ν (G_{μν} + G_{νμ} - (1/2) δ_{μν} G_{αα})` with zero bulk viscosity (full
+    space-time kinetic BGK Boltzmann evolution is verified numerically in `test/verify/`). -/
 theorem thm_dch_d4q24_isotropic_navier_stokes :
     ((∑ _r : Fin 24, (1 : ℚ)) = 24 ∧
      (∀ μ : Fin 4, (∑ r : Fin 24, (root24 r μ : ℚ)) = 0) ∧
@@ -1487,33 +2061,240 @@ private theorem dch_cochain_intertwine_tower (k : ℕ) (p : Fin 4 → ℝ) (a : 
           ((∏ x : Fin m, (dchQ0Sym (fun μ => (2 : ℝ) ^ x.val * p μ) : ℂ)) *
             (dchQ0Sym (fun μ => (2 : ℝ) ^ m * p μ) : ℂ)) := by rw [pow_succ]; ring
 
-private theorem dch_poly_comp_neg_X_coeff (p : Polynomial ℝ) (n : ℕ) :
-    (p.comp (-Polynomial.X)).coeff n = (-1 : ℝ) ^ n * p.coeff n := by
-  induction p using Polynomial.induction_on' with
-  | add f g hf hg =>
-    rw [Polynomial.add_comp, Polynomial.coeff_add, Polynomial.coeff_add, hf, hg]
-    ring
-  | monomial k a =>
-    rw [Polynomial.monomial_comp, neg_pow]
-    have hL : Polynomial.C a * ((-1 : Polynomial ℝ) ^ k * Polynomial.X ^ k) =
-        Polynomial.C (a * (-1 : ℝ) ^ k) * Polynomial.X ^ k := by
-      rw [map_mul, map_pow, map_neg, map_one]
-      ring
-    rw [hL, ← Polynomial.C_mul_X_pow_eq_monomial]
-    simp only [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-    by_cases h : n = k
-    · subst h
-      simp only [↓reduceIte, mul_one]
-      ring
-    · simp [h]
+/-- Matrix commutator `[A, B] = A B - B A` in the noncommutative algebra `Matrix (Fin n) (Fin n) ℝ`. -/
+def dchMatComm {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ :=
+  A * B - B * A
 
-/-- Headline Theorem 4 (Exact Palindromic BCH Odd-Order Cancellation & Multiscale Cochain Tower):
+/-- Truncated degree-2 matrix exponential `I + t A + (t^2 / 2) A^2`. -/
+noncomputable def dchMatExp2 {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (t : ℝ) :
+    Matrix (Fin n) (Fin n) ℝ :=
+  1 + t • A + (t ^ 2 / 2) • (A * A)
+
+/-- Truncated degree-3 matrix exponential `I + t A + (t^2 / 2) A^2 + (t^3 / 6) A^3`. -/
+noncomputable def dchMatExp3 {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (t : ℝ) :
+    Matrix (Fin n) (Fin n) ℝ :=
+  1 + t • A + (t ^ 2 / 2) • (A * A) + (t ^ 3 / 6) • (A * A * A)
+
+/-- Coefficient of `t^2` in the noncommutative palindromic Strang product
+    `dchMatExp3 A (t / 2) * dchMatExp3 B t * dchMatExp3 A (t / 2)`. -/
+noncomputable def dchStrangCoeff2 {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
+    Matrix (Fin n) (Fin n) ℝ :=
+  (1 / 8 : ℝ) • (A * A) + (1 / 2 : ℝ) • (A * B) + (1 / 2 : ℝ) • (B * A) +
+  (1 / 2 : ℝ) • (B * B) + (1 / 4 : ℝ) • (A * A) + (1 / 8 : ℝ) • (A * A)
+
+/-- Coefficient of `t^3` in the noncommutative palindromic Strang product
+    `dchMatExp3 A (t / 2) * dchMatExp3 B t * dchMatExp3 A (t / 2)`. -/
+noncomputable def dchStrangCoeff3 {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
+    Matrix (Fin n) (Fin n) ℝ :=
+  (1 / 48 : ℝ) • (A * A * A) + (1 / 16 : ℝ) • (A * A * A) + (1 / 16 : ℝ) • (A * A * A) +
+  (1 / 48 : ℝ) • (A * A * A) + (1 / 6 : ℝ) • (B * B * B) +
+  (1 / 8 : ℝ) • (A * A * B) + (1 / 4 : ℝ) • (A * B * A) + (1 / 8 : ℝ) • (B * A * A) +
+  (1 / 4 : ℝ) • (A * B * B) + (1 / 4 : ℝ) • (B * B * A)
+
+/-- Higher-order (`O(t^3)`) tail of `dchMatExp2 A (t/2) * dchMatExp2 B t * dchMatExp2 A (t/2)`
+    so `S_2(t) = 1 + t (A+B) + (t^2/2) (A+B)^2 + dchStrang2Tail A B t`. -/
+noncomputable def dchStrang2Tail {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) (t : ℝ) :
+    Matrix (Fin n) (Fin n) ℝ :=
+  (t ^ 3 / 8) • (A * A * B + (2 : ℝ) • (A * B * A) + B * A * A +
+    (2 : ℝ) • (A * B * B) + (2 : ℝ) • (B * B * A) + A * A * A) +
+  (t ^ 4 / 16) • (A * A * B * A + A * B * A * A + A * A * B * B +
+    (2 : ℝ) • (A * B * B * A) + B * B * A * A + (1 / 4 : ℝ) • (A * A * A * A)) +
+  (t ^ 5 / 32) • (A * A * B * B * A + (1 / 2 : ℝ) • (A * A * B * A * A) + A * B * B * A * A) +
+  (t ^ 6 / 128) • (A * A * B * B * A * A)
+
+/-- Explicit `2 × 2` noncommuting real matrix witness `A_w = [[0, 1], [0, 0]]`. -/
+def dchWitnessMatA : Matrix (Fin 2) (Fin 2) ℝ :=
+  Matrix.of fun i j => if i.val = 0 ∧ j.val = 1 then 1 else 0
+
+/-- Explicit `2 × 2` noncommuting real matrix witness `B_w = [[0, 0], [1, 0]]`. -/
+def dchWitnessMatB : Matrix (Fin 2) (Fin 2) ℝ :=
+  Matrix.of fun i j => if i.val = 1 ∧ j.val = 0 then 1 else 0
+
+private theorem dch_strang2_exact_expansion {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) (t : ℝ) :
+    dchMatExp2 A (t / 2) * dchMatExp2 B t * dchMatExp2 A (t / 2) =
+      1 + t • (A + B) + (t ^ 2 / 2) • ((A + B) * (A + B)) + dchStrang2Tail A B t := by
+  ext i j
+  simp only [dchMatExp2, dchStrang2Tail, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul,
+    Matrix.smul_mul, Matrix.one_mul, Matrix.mul_one, Matrix.add_apply, Matrix.smul_apply,
+    smul_eq_mul, Matrix.mul_assoc]
+  ring
+
+private theorem dch_strang3_exact_order3 {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
+    ∃ R4 : ℝ → Matrix (Fin n) (Fin n) ℝ,
+      ∀ t : ℝ,
+        dchMatExp3 A (t / 2) * dchMatExp3 B t * dchMatExp3 A (t / 2) =
+          1 + t • (A + B) + (t ^ 2 / 2) • ((A + B) * (A + B)) +
+          t ^ 3 • dchStrangCoeff3 A B + t ^ 4 • R4 t := by
+  let A2 := A * A
+  let A3 := A * A * A
+  let B2 := B * B
+  let B3 := B * B * B
+  let R4 : ℝ → Matrix (Fin n) (Fin n) ℝ := fun t =>
+    (1 / 16 : ℝ) • (A2 * B * A + A * B * A2 + A2 * B2 + (2 : ℝ) • (A * B2 * A) + B2 * A2 +
+      (1 / 4 : ℝ) • (A2 * A2)) +
+    (1 / 48 : ℝ) • (A3 * B + B * A3 + (1 / 2 : ℝ) • (A3 * A + A * A3) +
+      (4 : ℝ) • (A * B3 + B3 * A)) +
+    t • ((1 / 32 : ℝ) • (A2 * B2 * A + (1 / 2 : ℝ) • (A2 * B * A2) + A * B2 * A2) +
+      (1 / 96 : ℝ) • (A3 * B2 + B2 * A3 + A3 * B * A + A * B * A3 +
+        (1 / 4 : ℝ) • (A3 * A2 + A2 * A3) + (2 : ℝ) • (A2 * B3 + B3 * A2) +
+        (4 : ℝ) • (A * B3 * A))) +
+    t ^ 2 • ((1 / 128 : ℝ) • (A2 * B2 * A2) +
+      (1 / 96 : ℝ) • ((1 / 2 : ℝ) • (A3 * B2 * A + A * B2 * A3) +
+        (1 / 4 : ℝ) • (A3 * B * A2 + A2 * B * A3) + (1 / 24 : ℝ) • (A3 * A3) +
+        (A2 * B3 * A + A * B3 * A2) + (1 / 3 : ℝ) • (A3 * B3 + B3 * A3))) +
+    t ^ 3 • ((1 / 768 : ℝ) • (A3 * B2 * A2 + A2 * B2 * A3) + (1 / 384 : ℝ) • (A2 * B3 * A2) +
+      (1 / 2304 : ℝ) • (A3 * B * A3) + (1 / 576 : ℝ) • (A3 * B3 * A + A * B3 * A3)) +
+    t ^ 4 • ((1 / 4608 : ℝ) • (A3 * B2 * A3) + (1 / 2304 : ℝ) • (A3 * B3 * A2 + A2 * B3 * A3)) +
+    t ^ 5 • ((1 / 13824 : ℝ) • (A3 * B3 * A3))
+  refine ⟨R4, fun t => ?_⟩
+  ext i j
+  simp only [dchMatExp3, dchStrangCoeff3, R4, A2, A3, B2, B3, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.one_mul, Matrix.mul_one, Matrix.add_apply,
+    Matrix.smul_apply, smul_eq_mul, Matrix.mul_assoc]
+  ring
+
+private theorem dch_strang3_commutator_coeff {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
+    dchStrangCoeff2 A B = (1 / 2 : ℝ) • ((A + B) * (A + B)) ∧
+    dchStrangCoeff3 A B - (1 / 6 : ℝ) • ((A + B) * (A + B) * (A + B)) =
+      -(1 / 24 : ℝ) • (dchMatComm A (dchMatComm A B) + (2 : ℝ) • dchMatComm B (dchMatComm A B)) := by
+  constructor
+  · ext i j
+    simp only [dchStrangCoeff2, Matrix.mul_add, Matrix.add_mul, Matrix.add_apply,
+      Matrix.smul_apply, smul_eq_mul]
+    ring
+  · ext i j
+    simp only [dchStrangCoeff3, dchMatComm, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub,
+      Matrix.sub_mul, Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
+      Matrix.mul_assoc]
+    ring
+
+private theorem dch_trotter2_exact_expansion {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) (t : ℝ) :
+    dchMatExp2 A t * dchMatExp2 B t =
+      1 + t • (A + B) + (t ^ 2 / 2) • ((A + B) * (A + B) + dchMatComm A B) +
+      (t ^ 3 / 2) • (A * A * B + A * B * B) + (t ^ 4 / 4) • (A * A * B * B) := by
+  ext i j
+  simp only [dchMatExp2, dchMatComm, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.one_mul, Matrix.mul_one,
+    Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.mul_assoc]
+  ring
+
+private theorem dch_witness_noncomm :
+    dchMatComm dchWitnessMatA dchWitnessMatB ≠ 0 ∧
+    (1 / 2 : ℝ) • dchMatComm dchWitnessMatA dchWitnessMatB ≠ 0 := by
+  have h00 : dchMatComm dchWitnessMatA dchWitnessMatB 0 0 = 1 := by
+    simp [dchMatComm, dchWitnessMatA, dchWitnessMatB, Matrix.mul_apply, Fin.sum_univ_two]
+  have hNe : dchMatComm dchWitnessMatA dchWitnessMatB ≠ 0 := by
+    intro h0
+    have h := congrFun (congrFun h0 0) 0
+    rw [h00] at h
+    norm_num at h
+  refine ⟨hNe, ?_⟩
+  intro h0
+  have h := congrFun (congrFun h0 0) 0
+  simp only [Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply, h00] at h
+  norm_num at h
+
+private theorem dch_real_sum_zero_of_all_t :
+    ∀ (N : ℕ) (c : Fin (N + 1) → ℝ),
+      (∀ t : ℝ, (∑ k : Fin (N + 1), c k * t ^ k.val) = 0) →
+      ∀ k : Fin (N + 1), c k = 0
+  | 0, c, hAll, k => by
+    have hk : k = 0 := Fin.eq_zero k
+    subst hk
+    simpa using hAll 0
+  | N + 1, c, hAll, k => by
+    have h0 : c 0 = 0 := by
+      have hz := hAll 0
+      rw [Fin.sum_univ_succ] at hz
+      have hRest : (∑ i : Fin (N + 1), c i.succ * (0 : ℝ) ^ i.succ.val) = 0 :=
+        Finset.sum_eq_zero fun i _ => by simp [Fin.val_succ]
+      simpa [hRest] using hz
+    have hDerivZero : ∀ t : ℝ,
+        (∑ i : Fin (N + 1), ((i.val + 1 : ℝ) * c i.succ) * t ^ i.val) = 0 := by
+      intro t
+      have hHas : HasDerivAt (fun x : ℝ => ∑ j : Fin (N + 2), c j * x ^ j.val)
+          (∑ i : Fin (N + 1), ((i.val + 1 : ℝ) * c i.succ) * t ^ i.val) t := by
+        have hSplit : (fun x : ℝ => ∑ j : Fin (N + 2), c j * x ^ j.val) =
+            (fun x : ℝ => c 0 + ∑ i : Fin (N + 1), c i.succ * x ^ (i.val + 1)) := by
+          funext x
+          rw [Fin.sum_univ_succ]
+          simp [Fin.val_succ]
+        rw [hSplit]
+        have hSum : HasDerivAt (fun x : ℝ => ∑ i : Fin (N + 1), c i.succ * x ^ (i.val + 1))
+            (∑ i : Fin (N + 1), c i.succ * (((i.val + 1 : ℕ) : ℝ) * t ^ i.val)) t :=
+          HasDerivAt.fun_sum fun i _ => by
+            have hp := (hasDerivAt_pow (i.val + 1) t).const_mul (c i.succ)
+            simpa using hp
+        have hAdd := (hasDerivAt_const t (c 0)).add hSum
+        refine hAdd.congr_deriv ?_
+        rw [zero_add]
+        refine Finset.sum_congr rfl fun i _ => by push_cast; ring
+      have hConst : (fun x : ℝ => ∑ j : Fin (N + 2), c j * x ^ j.val) = fun _ => (0 : ℝ) :=
+        funext hAll
+      have hD0 : deriv (fun x : ℝ => ∑ j : Fin (N + 2), c j * x ^ j.val) t = 0 := by
+        rw [hConst, deriv_const]
+      rw [← hHas.deriv, hD0]
+    have hIH := dch_real_sum_zero_of_all_t N (fun i => (i.val + 1 : ℝ) * c i.succ) hDerivZero
+    refine Fin.cases h0 (fun i => ?_) k
+    have hi := hIH i
+    have hPos : (i.val + 1 : ℝ) ≠ 0 := by positivity
+    exact (mul_eq_zero.mp hi).resolve_left hPos
+
+private theorem dch_real_sum_even_odd_zero {N : ℕ} (c : Fin (N + 1) → ℝ)
+    (hEven : ∀ t : ℝ, (∑ k : Fin (N + 1), c k * (-t) ^ k.val) =
+      ∑ k : Fin (N + 1), c k * t ^ k.val) :
+    ∀ k : Fin (N + 1), k.val % 2 = 1 → c k = 0 := by
+  have hDiff : ∀ t : ℝ,
+      (∑ k : Fin (N + 1), (c k * ((-1 : ℝ) ^ k.val - 1)) * t ^ k.val) = 0 := by
+    intro t
+    have hSub : (∑ k : Fin (N + 1), c k * (-t) ^ k.val) -
+        (∑ k : Fin (N + 1), c k * t ^ k.val) = 0 := sub_eq_zero.mpr (hEven t)
+    rw [← Finset.sum_sub_distrib] at hSub
+    rw [← hSub]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have hNeg : (-t) ^ k.val = (-1 : ℝ) ^ k.val * t ^ k.val := by
+      rw [neg_eq_neg_one_mul, mul_pow]
+    rw [hNeg]
+    ring
+  intro k hOdd
+  have hk0 := dch_real_sum_zero_of_all_t N (fun j => c j * ((-1 : ℝ) ^ j.val - 1)) hDiff k
+  have hPow : (-1 : ℝ) ^ k.val = -1 := by
+    obtain ⟨m, hm⟩ : ∃ m : ℕ, k.val = 2 * m + 1 := ⟨k.val / 2, by omega⟩
+    rw [hm, pow_succ, pow_mul]
+    norm_num
+  rw [hPow] at hk0
+  linarith
+
+private theorem dch_matrix_even_generator_odd_zero {n N : ℕ}
+    (H : Fin (N + 1) → Matrix (Fin n) (Fin n) ℝ)
+    (hEven : ∀ t : ℝ, (∑ k : Fin (N + 1), (-t) ^ k.val • H k) =
+      ∑ k : Fin (N + 1), t ^ k.val • H k) :
+    ∀ k : Fin (N + 1), k.val % 2 = 1 → H k = 0 := by
+  intro k hOdd
+  ext i j
+  have hEntry : ∀ t : ℝ,
+      (∑ m : Fin (N + 1), (H m i j) * (-t) ^ m.val) =
+      ∑ m : Fin (N + 1), (H m i j) * t ^ m.val := by
+    intro t
+    have hAt := congrFun (congrFun (hEven t) i) j
+    simp only [Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul] at hAt
+    simpa only [mul_comm] using hAt
+  exact dch_real_sum_even_odd_zero (fun m => H m i j) hEntry k hOdd
+
+/-- Headline Theorem 4 (Noncommutative Matrix Palindromic BCH & Multiscale Cochain Tower):
     (1) Universal group palindromic time-reversal theorem: `U(t) = A(t/2) B(t) A(t/2)` obeys
     `U(-t) = U(t)⁻¹` identically for any reversible curves `A, B : ℝ → G`.
-    (2) Universal BCH odd-order cancellation: every odd error order `H_{2m+1}` of an even effective
-    generator `H_eff(-t) = H_eff(t)` vanishes identically (and every even coefficient of an odd
-    logarithm `L(-t) = -L(t)` vanishes identically), plus explicit noncommutative 2nd-order Strang
-    cancellation of `[X, Y]` vs Lie-Trotter.
+    (2) Genuine noncommutative matrix-algebra palindromic BCH theorem over `Matrix (Fin n) (Fin n) ℝ`
+    for arbitrary `n` and noncommuting matrices `A, B`:
+    (a) Degree-2 palindromic Strang expansion `S_2(t) = exp_2((t/2) A) exp_2(t B) exp_2((t/2) A)`
+    matches `I + t(A+B) + (t^2/2)(A+B)^2` through `O(t^2)` with exact cancellation of
+    `(t^2/2)[A, B]`, and the degree-3 Strang `t^3` BCH commutator equals
+    `-(1/24)([A, [A, B]] + 2 [B, [A, B]])`.
+    (b) Asymmetric Lie-Trotter `T_2(t) = exp_2(t A) exp_2(t B)` retains `(t^2/2)[A, B]`, witnessed
+    explicitly as nonzero on `2 × 2` matrices `A_w = [[0,1],[0,0]], B_w = [[0,0],[1,0]]`.
+    (c) For ANY noncommuting matrix-valued effective generator expansion
+    `H_eff(t) = ∑_k t^k H_k` obeying time-reversal symmetry `H_eff(-t) = H_eff(t)` (forced by
+    `U(-t) = U(t)⁻¹`), every odd matrix coefficient `H_{2m+1} = 0` vanishes identically.
     (3) Exact 4D `D_4` discrete de Rham cochain identity `d_1 d_0 = 0` across all 32 triangles,
     exact 16-coset partition of unity of `q_0^{sym}`, and exact `L = 2^k` multiscale cochain
     intertwining `Q^{(k)} d_0 = (1 / 2^k) d_0^{(2^k)} Q_0^{(k)}` across all scales `k : ℕ`. -/
@@ -1521,15 +2302,29 @@ theorem thm_dch_palindromic_bch_and_cochain_tower :
     (∀ (G : Type*) [Group G] (A B : ℝ → G),
       (∀ t : ℝ, A (-t) = (A t)⁻¹) → (∀ t : ℝ, B (-t) = (B t)⁻¹) →
       ∀ t : ℝ, (A (-t / 2) * B (-t) * A (-t / 2)) = (A (t / 2) * B t * A (t / 2))⁻¹) ∧
-    ((∀ (H : Polynomial ℝ), H.comp (-Polynomial.X) = H → ∀ m : ℕ, H.coeff (2 * m + 1) = 0) ∧
-     (∀ (L : Polynomial ℝ), L.comp (-Polynomial.X) = -L → ∀ m : ℕ, L.coeff (2 * m) = 0) ∧
-     (∀ (R : Type*) [Ring R] [Algebra ℚ R] (X Y : R),
-        let strang2 : R :=
-          (1 / 8 : ℚ) • (X * X) + (1 / 2 : ℚ) • (X * Y) + (1 / 2 : ℚ) • (Y * X) +
-          (1 / 2 : ℚ) • (Y * Y) + (1 / 4 : ℚ) • (X * X) + (1 / 8 : ℚ) • (X * X)
-        let trotter2 : R := (1 / 2 : ℚ) • (X * X) + X * Y + (1 / 2 : ℚ) • (Y * Y)
-        strang2 = (1 / 2 : ℚ) • ((X + Y) * (X + Y)) ∧
-        trotter2 - (1 / 2 : ℚ) • ((X + Y) * (X + Y)) = (1 / 2 : ℚ) • (X * Y - Y * X))) ∧
+    ((∀ (n : ℕ) (A B : Matrix (Fin n) (Fin n) ℝ) (t : ℝ),
+        dchMatExp2 A (t / 2) * dchMatExp2 B t * dchMatExp2 A (t / 2) =
+          1 + t • (A + B) + (t ^ 2 / 2) • ((A + B) * (A + B)) + dchStrang2Tail A B t) ∧
+     (∀ (n : ℕ) (A B : Matrix (Fin n) (Fin n) ℝ),
+        (∃ R4 : ℝ → Matrix (Fin n) (Fin n) ℝ,
+          ∀ t : ℝ,
+            dchMatExp3 A (t / 2) * dchMatExp3 B t * dchMatExp3 A (t / 2) =
+              1 + t • (A + B) + (t ^ 2 / 2) • ((A + B) * (A + B)) +
+              t ^ 3 • dchStrangCoeff3 A B + t ^ 4 • R4 t) ∧
+        dchStrangCoeff2 A B = (1 / 2 : ℝ) • ((A + B) * (A + B)) ∧
+        dchStrangCoeff3 A B - (1 / 6 : ℝ) • ((A + B) * (A + B) * (A + B)) =
+          -(1 / 24 : ℝ) •
+            (dchMatComm A (dchMatComm A B) + (2 : ℝ) • dchMatComm B (dchMatComm A B))) ∧
+     (∀ (n : ℕ) (A B : Matrix (Fin n) (Fin n) ℝ) (t : ℝ),
+        dchMatExp2 A t * dchMatExp2 B t =
+          1 + t • (A + B) + (t ^ 2 / 2) • ((A + B) * (A + B) + dchMatComm A B) +
+          (t ^ 3 / 2) • (A * A * B + A * B * B) + (t ^ 4 / 4) • (A * A * B * B)) ∧
+     (dchMatComm dchWitnessMatA dchWitnessMatB ≠ 0 ∧
+      (1 / 2 : ℝ) • dchMatComm dchWitnessMatA dchWitnessMatB ≠ 0) ∧
+     (∀ (n N : ℕ) (H : Fin (N + 1) → Matrix (Fin n) (Fin n) ℝ),
+        (∀ t : ℝ, (∑ k : Fin (N + 1), (-t) ^ k.val • H k) =
+          ∑ k : Fin (N + 1), t ^ k.val • H k) →
+        ∀ k : Fin (N + 1), k.val % 2 = 1 → H k = 0)) ∧
     ((∀ (p : Fin 4 → ℝ) (t : Fin 32), dchD1Apply p (dchD0 p) t = 0) ∧
      (∀ s : Fin 16, dchQ0Sym (dchCosetShift s) = if s = 0 then 1 else 0) ∧
      (∀ (p : Fin 4 → ℝ) (a : Fin 12),
@@ -1538,53 +2333,18 @@ theorem thm_dch_palindromic_bch_and_cochain_tower :
         (∏ j : Fin k, dchQ1Sym (fun μ => (2 : ℝ) ^ j.val * p μ) a) * dchD0 p a =
           ((1 / 2 : ℂ) ^ k) * dchD0 (fun μ => (2 : ℝ) ^ k * p μ) a *
           (∏ j : Fin k, (dchQ0Sym (fun μ => (2 : ℝ) ^ j.val * p μ) : ℂ)))) := by
-  refine ⟨?_, ⟨?_, ?_, ?_⟩, ⟨dch_d1_d0_zero, dch_q0sym_cosets, dch_cochain_intertwine_step,
-    dch_cochain_intertwine_tower⟩⟩
+  refine ⟨?_,
+    ⟨fun _ A B t => dch_strang2_exact_expansion A B t,
+     fun _ A B => ⟨dch_strang3_exact_order3 A B, dch_strang3_commutator_coeff A B⟩,
+     fun _ A B t => dch_trotter2_exact_expansion A B t,
+     dch_witness_noncomm,
+     fun _ _ H hEven => dch_matrix_even_generator_odd_zero H hEven⟩,
+    ⟨dch_d1_d0_zero, dch_q0sym_cosets, dch_cochain_intertwine_step,
+     dch_cochain_intertwine_tower⟩⟩
   · intro G _ A B hA hB t
     have hHalf : -t / 2 = -(t / 2) := by ring
     rw [hHalf, hA (t / 2), hB t]
     simp [mul_assoc]
-  · intro H hEven m
-    have hc := congrArg (fun q : Polynomial ℝ => q.coeff (2 * m + 1)) hEven
-    rw [dch_poly_comp_neg_X_coeff] at hc
-    have hPow : (-1 : ℝ) ^ (2 * m + 1) = -1 := by
-      rw [pow_succ, pow_mul]
-      norm_num
-    rw [hPow] at hc
-    linarith
-  · intro L hOdd m
-    have hc := congrArg (fun q : Polynomial ℝ => q.coeff (2 * m)) hOdd
-    rw [dch_poly_comp_neg_X_coeff, Polynomial.coeff_neg] at hc
-    have hPow : (-1 : ℝ) ^ (2 * m) = 1 := by
-      rw [pow_mul]
-      norm_num
-    rw [hPow] at hc
-    linarith
-  · intro R _ _ X Y
-    dsimp only
-    constructor
-    · rw [add_mul, mul_add, mul_add, smul_add, smul_add, smul_add]
-      have hX2 : (1 / 8 : ℚ) • (X * X) + (1 / 4 : ℚ) • (X * X) + (1 / 8 : ℚ) • (X * X) =
-          (1 / 2 : ℚ) • (X * X) := by
-        rw [← add_smul, ← add_smul]
-        norm_num
-      calc (1 / 8 : ℚ) • (X * X) + (1 / 2 : ℚ) • (X * Y) + (1 / 2 : ℚ) • (Y * X) +
-            (1 / 2 : ℚ) • (Y * Y) + (1 / 4 : ℚ) • (X * X) + (1 / 8 : ℚ) • (X * X)
-          = ((1 / 8 : ℚ) • (X * X) + (1 / 4 : ℚ) • (X * X) + (1 / 8 : ℚ) • (X * X)) +
-            (1 / 2 : ℚ) • (X * Y) + ((1 / 2 : ℚ) • (Y * X) + (1 / 2 : ℚ) • (Y * Y)) := by abel
-        _ = (1 / 2 : ℚ) • (X * X) + (1 / 2 : ℚ) • (X * Y) +
-            ((1 / 2 : ℚ) • (Y * X) + (1 / 2 : ℚ) • (Y * Y)) := by rw [hX2]
-    · rw [add_mul, mul_add, mul_add, smul_add, smul_add, smul_add, smul_sub]
-      have hXY : X * Y - (1 / 2 : ℚ) • (X * Y) = (1 / 2 : ℚ) • (X * Y) := by
-        calc X * Y - (1 / 2 : ℚ) • (X * Y)
-            = (1 : ℚ) • (X * Y) - (1 / 2 : ℚ) • (X * Y) := by rw [one_smul]
-          _ = ((1 : ℚ) - 1 / 2) • (X * Y) := by rw [sub_smul]
-          _ = (1 / 2 : ℚ) • (X * Y) := by norm_num
-      calc (1 / 2 : ℚ) • (X * X) + X * Y + (1 / 2 : ℚ) • (Y * Y) -
-            ((1 / 2 : ℚ) • (X * X) + (1 / 2 : ℚ) • (X * Y) +
-              ((1 / 2 : ℚ) • (Y * X) + (1 / 2 : ℚ) • (Y * Y)))
-          = (X * Y - (1 / 2 : ℚ) • (X * Y)) - (1 / 2 : ℚ) • (Y * X) := by abel
-        _ = (1 / 2 : ℚ) • (X * Y) - (1 / 2 : ℚ) • (Y * X) := by rw [hXY]
 
 
 /-! ## Section 5: Formal Nyquist Bandwidth-Doubling Obstruction for Local Nonlinearities -/

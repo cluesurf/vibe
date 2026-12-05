@@ -33,45 +33,50 @@ lower-dimensional and sibling geometric spaces:
 
 1. **Universal RACG Retraction Homomorphism Theorem (`thm_hmd_racg_retraction_homomorphisms`):**
    Constructs the genuine group quotient `RACG S comm = Quot (RACGEq comm)` with full `Group`
-   structure (`RACG24 := RACG (Fin 24) adj24`, linked directly to `O^+(4,1; ℤ[√2])` via
-   `evalRACG`). For EVERY subset `Λ : Fin 24 → Bool`, constructs the split surjective group
+   structure (`RACG24 := RACG (Fin 24) adj24`, linked directly to `O^+(4,1, ℤ[√2])` via
+   `evalRACG24`). For EVERY subset `Λ : Fin 24 → Bool`, constructs the split surjective group
    homomorphism `retractHom Λ : RACG24 →* RACGSub Λ` with section `inclHom Λ : RACGSub Λ →* RACG24`
    (`retractHom Λ (inclHom Λ x) = x`), proves 1-Lipschitzness on Cayley word length
    (`(retractWord Λ w).length ≤ w.length`) and isometric convexity of `W_Λ`, and instantiates
    five concrete geometric target homomorphisms via `decide`:
-   - `ℍ^4 ↠ 𝔼^3` (`{4,3,4}`, `D_∞^3`): `Λ = isLayerFacet` (`K_{2,2,2}`, `6` vertices, `12` edges, `8` triangles);
-   - `ℍ^4 ↠ ℍ^3` (`Q_3` wall cube): `Λ = isWallFacet` (`8` vertices, `12` edges, `0` triangles);
-   - `ℍ^4 ↠ ℍ^2` (`PGL_2(ℤ) ≅ (ℤ/2)^{*3}`): ideal triangle triple `{0, 1, 20}` (`3` vertices, `0` edges, all pairwise `2 B = -2`);
-   - `ℍ^4 ↠ Tree` (`(ℤ/2)^{*8}`): 8-facet independent set `{0, 1, 2, 3, 20, 21, 22, 23}` (`8` vertices, `0` edges);
+   - `ℍ^4 ↠ 𝔼^3` (`{4,3,4}`, `D_∞^3`): `Λ = isLayerFacet` (`K_{2,2,2}`, `6` vertices, `12` edges, `8` triangles)
+   - `ℍ^4 ↠ ℍ^3` (`Q_3` wall cube): `Λ = isWallFacet` (`8` vertices, `12` edges, `0` triangles)
+   - `ℍ^4 ↠ ℍ^2` (`PGL_2(ℤ) ≅ (ℤ/2)^{*3}`): ideal triangle triple `{0, 1, 20}` (`3` vertices, `0` edges, all pairwise `2 B = -2`)
+   - `ℍ^4 ↠ Tree` (`(ℤ/2)^{*8}`): 8-facet independent set `{0, 1, 2, 3, 20, 21, 22, 23}` (`8` vertices, `0` edges)
    - `ℍ^4 ↠ S^3 / S^2` (`(ℤ/2)^3, (ℤ/2)^2`): commuting 3-clique `{0, 4, 8}` and 2-clique `{0, 4}`.
 2. **Functorial CA Factor Criterion & Non-Commuting Wall Obstruction (`thm_hmd_functorial_ca_factor_criterion`):**
-   Bridges `retractHom Λ` directly to `Vibe.SimulationContract.Contract` and
-   `Vibe.Compute.Lumpable`: proves the exact necessary-and-sufficient descent criterion for
-   partitioned/shift generator-`a` swaps (`a ∈ Λ` acts as `s_a`, `a ∉ Λ` acts trivially on fibers,
-   lifting to arbitrary finite schedules), proves non-commutativity of the cusp kernel
-   (`s_0 s_2 ≠ s_2 s_0`, `s_0 s_2 s_0 ≠ s_2` in `ker(retractHom L_cusp)`), proves `B_4 ⊂ W(F_4)`
-   transitivity on all 24 facets, and constructs explicit finite witnesses proving that ANY local
-   rule coupling a `Λ`-port to a non-commuting `Λ^c`-port (and any non-trivial `B_4`-isotropic rule
-   on `{3,4,3,4}`) violates fiber invariance and is NOT lumpable onto 3D `𝔼^3`.
+   Bridges `retractHom Λ` directly to `SimContract` and `IsLumpable` (matching
+   `Vibe.SimulationContract.Contract` and `Vibe.Compute.Lumpable`): proves the exact
+   necessary-and-sufficient descent criterion for partitioned/shift generator-`a` swaps (`a ∈ Λ`
+   acts as `s_a`, `a ∉ Λ` acts trivially on fibers, lifting to arbitrary finite schedules), proves
+   non-commutativity of the cusp kernel (`s_0 s_2 ≠ s_2 s_0`, `s_0 s_2 s_0 ≠ s_2` in
+   `ker(retractHom L_cusp)`), proves `B_4 ⊂ W(F_4)` transitivity on all 24 facets, and constructs
+   explicit finite witnesses proving that ANY local rule coupling a `Λ`-port to a non-commuting
+   `Λ^c`-port (and any non-trivial `B_4`-isotropic rule on `{3,4,3,4}`) violates fiber invariance
+   and is NOT lumpable onto 3D `𝔼^3`.
 3. **Formal `ℚ(√2)` vs `ℚ(√5)` Arithmetic Incommensurability Atlas (`thm_hmd_4d_honeycomb_incommensurability_atlas`):**
    Constructively proves irrationality of `√2`, `√5`, `√10`, proves `√2 ∉ ℚ(√5)`, `√5 ∉ ℚ(√2)`,
-   `ℚ(√2) ∩ ℚ(√5) = ℚ`, certifies `4 cos^2(π/5) = (3 + √5)/2 ∉ ℚ(√2)` and `sinh ℓ_{3434} = 2√2 ∉ ℚ(√5)`
-   bridged to `Vibe.CoxeterTransport.thm_coxeter_transport_preserves_lorentz`, and classifies ALL 7
-   finite-covolume regular 4D hyperbolic honeycombs from `Vibe.Uniqueness4D` into the disjoint
-   cusped `ℚ(√2)` class (`{3,4,3,4}`, `{4,3,4,3}`) and compact `ℚ(√5)` class
-   (`{3,3,3,5}`, `{5,3,3,3}`, `{4,3,3,5}`, `{5,3,3,4}`, `{5,3,3,5}`).
+   and `ℚ(√2) ∩ ℚ(√5) = ℚ`, constructs the actual `5 × 5` real Coxeter doubled Gram matrix
+   `coxeterGram5 (h : Schlafli4D)` and its Vinberg 2-cycle invariant `vinbergCycle2 h k`, and
+   proves directly from `coxeterGram5 h` across ALL 7 finite-covolume regular 4D hyperbolic
+   honeycombs (`Vibe.Uniqueness4D`) that the 5 compact honeycombs have Vinberg adjoint trace-field
+   generator `(3 + √5)/2 ∈ ℚ(√5) \ ℚ(√2)` while the 2 paracompact honeycombs (`{3,4,3,4}` and
+   `{4,3,4,3}`) have all `coxeterGram5` entries in `ℚ(√2)`, off-diagonal entry `-√2 ∉ ℚ(√5)`,
+   rational 2-cycle invariants in `ℚ ⊂ ℚ(√2)`, and geodesic step `sinh ℓ_{3434} = 2√2 ∉ ℚ(√5)`.
 4. **Sharp Metric-Distortion, Physical-Chip Wire-Length Lower Bounds, Conformal Metric & Lossy Projection Error (`thm_hmd_euclidean_embedding_distortion_and_wirelength`):**
    - Pigeonhole exponential edge-stretch lower bound: using `ballVol R ≥ ballShell R ≥ 18^R`, any
      injective embedding `B_R ↪ ℤ^d` (`d ≥ 1`, `R ≥ 1`) obeys `(18^R) ≤ (2 R L_max + 1)^d`, hence
      `L_max ≥ (18^{R/d} - 1) / (2 R)` (`Ω(N^{1/d} / log N)` for `d = 2, 3`).
    - Exact Cheeger expansion from Depth-3 spectral radius (`24 - ρ ≥ 125458 / 10000`) and universal
      hyperplane-slicing total `L^1` wire-length lower bound for ANY injective `d`-dimensional chip
-     embedding of an `h_E`-expander: `∑_{(u,v) ∈ E} ‖f(u) - f(v)‖_1 ≥ h_E * T * ((N / 2)^{1/d} - 1)`
-     (`Ω(N^{1 + 1/d})` with explicit constants for every `d ≥ 1`).
+     embedding of an `h_E`-expander: summing over directed edges (`totalWireLengthL1 E f`, twice the
+     undirected sum), `totalWireLengthL1 E f ≥ 2 * h_E * T * ((N / 2)^{1/d} - 1)`, equivalently
+     `∑_{{u,v} ∈ E} ‖f(u) - f(v)‖_1 ≥ h_E * T * ((N / 2)^{1/d} - 1)` (`Ω(N^{1 + 1/d})` with
+     explicit constants for every `d ≥ 1`).
    - Exact conformal upper-half-space hyperboloid metric identity
      `-B(u, w) = (y_u^2 + y_w^2 + 4 ‖n_u - n_w‖^2) / (2 y_u y_w)` bridged to the horosphere `y = 1`
      slice (`2 B = -2 - 16 ‖k‖^2`).
-   - Quantitative lossy 4D-to-3D projection error lower bound via `Vibe.Compute.Lumpability`.
+   - Quantitative lossy 4D-to-3D projection error lower bound via `IsLumpable`.
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, zero `unsafe`, zero `open Classical`.
 -/
@@ -215,7 +220,7 @@ def gen24 (a : Fin 24) : RACG24 := racgGen adj24 a
 /-- Generator `s_a ∈ RACGSub Λ`. -/
 def genSub (Λ : Fin 24 → Bool) (a : GenSub Λ) : RACGSub Λ := racgGen (adjSub Λ) a
 
-/-- Exact `O^+(4,1; ℤ[√2])` matrix evaluation of a generator word over `Fin 24`. -/
+/-- Exact `O^+(4,1, ℤ[√2])` matrix evaluation of a generator word over `Fin 24`. -/
 def evalRACGWord : List (Fin 24) → Mat5
   | [] => mat5Id
   | a :: rest => mat5Mul (faceReflection a) (evalRACGWord rest)
@@ -235,7 +240,7 @@ private theorem hmd_evalRACGWord_append (u v : List (Fin 24)) :
   | nil => exact (hmd_mat5Mul_id_left _).symm
   | cons a rest ih => simp only [List.cons_append, evalRACGWord, ih, hmd_mat5Mul_assoc]
 
-/-- Exact `O^+(4,1; ℤ[√2])` matrix evaluation lifted to `RACG24`. -/
+/-- Exact `O^+(4,1, ℤ[√2])` matrix evaluation lifted to `RACG24`. -/
 def evalRACG24 : RACG24 → Mat5 :=
   Quot.lift evalRACGWord (by
     intro u v h
@@ -376,17 +381,17 @@ def subTriCount (Λ : Fin 24 → Bool) : Nat :=
 /-- **Headline Theorem 1 (Universal RACG Retraction Homomorphism Theorem & 5-Target Geometric Atlas):**
     For EVERY generator subset `Λ : Fin 24 → Bool`:
     1. `retractHom Λ : RACG24 →* RACGSub Λ` is a genuine surjective group homomorphism split by the
-       injective inclusion `inclHom Λ : RACGSub Λ →* RACG24` (`retractHom Λ (inclHom Λ x) = x`);
+       injective inclusion `inclHom Λ : RACGSub Λ →* RACG24` (`retractHom Λ (inclHom Λ x) = x`).
     2. `retractWord Λ` is 1-Lipschitz on Cayley word length (`(retractWord Λ w).length ≤ w.length`),
-       and every parabolic subgroup `W_Λ` is isometrically convex in the word metric of `W(Γ_24)`;
+       and every parabolic subgroup `W_Λ` is isometrically convex in the word metric of `W(Γ_24)`.
     3. Concrete geometric target instantiations certified via `decide`:
-       - `ℍ^4 ↠ 𝔼^3` (`{4,3,4}`, `D_∞^3`): `targetE3` (`6` vertices, `12` edges, `8` triangles, `K_{2,2,2}`);
-       - `ℍ^4 ↠ ℍ^3` (`Q_3` wall): `targetH3Wall` (`8` vertices, `12` edges, `0` triangles, cube `Q_3`);
+       - `ℍ^4 ↠ 𝔼^3` (`{4,3,4}`, `D_∞^3`): `targetE3` (`6` vertices, `12` edges, `8` triangles, `K_{2,2,2}`)
+       - `ℍ^4 ↠ ℍ^3` (`Q_3` wall): `targetH3Wall` (`8` vertices, `12` edges, `0` triangles, cube `Q_3`)
        - `ℍ^4 ↠ ℍ^2` (`PGL_2(ℤ) ≅ (ℤ/2)^{*3}`): `targetH2Ideal` (`3` vertices, `0` edges, `0` triangles,
-         all distinct pairs asymptotically parallel with `2 B(n_a, n_b) = -2`);
-       - `ℍ^4 ↠ Tree` (`(ℤ/2)^{*8}`): `targetTree8` (`8` vertices, `0` edges, `0` triangles);
+         all distinct pairs asymptotically parallel with `2 B(n_a, n_b) = -2`)
+       - `ℍ^4 ↠ Tree` (`(ℤ/2)^{*8}`): `targetTree8` (`8` vertices, `0` edges, `0` triangles)
        - `ℍ^4 ↠ S^3 / S^2` (`(ℤ/2)^3`, `(ℤ/2)^2`): `targetS3Clique` (`3` vertices, `3` edges, `1` triangle)
-         and `targetS2Clique` (`2` vertices, `1` edge, `0` triangles), both completely commuting! -/
+         and `targetS2Clique` (`2` vertices, `1` edge, `0` triangles), both completely commuting. -/
 theorem thm_hmd_racg_retraction_homomorphisms :
     (∀ (Λ : Fin 24 → Bool) (x : RACGSub Λ), retractHom Λ (inclHom Λ x) = x) ∧
     (∀ Λ : Fin 24 → Bool, Function.Surjective (retractHom Λ) ∧ Function.Injective (inclHom Λ)) ∧
@@ -702,11 +707,11 @@ private theorem b4_transitive_on_24 :
   decide
 
 /-- **Headline Theorem 2 (Functorial CA Factor Criterion & Non-Commuting Wall Obstruction):**
-    1. **Exact Functorial Descent (`SimulationContract`):** For EVERY `Λ : Fin 24 → Bool` and EVERY
+    1. **Exact Functorial Descent (`SimContract`):** For EVERY `Λ : Fin 24 → Bool` and EVERY
        generator `a : Fin 24`, the partitioned right-swap CA `genSwapCA a` descends via an exact
-       `Vibe.SimulationContract.Contract` through `(pullbackSection Λ, sliceRead Λ)` to
-       `coarseGenSwapCA Λ ⟨a, ha⟩` when `Λ a = true` and to `id` when `Λ a = false`; moreover every
-       finite schedule `sched` descends to the retracted schedule `retractWord Λ sched`.
+       `SimContract` through `(pullbackSection Λ, sliceRead Λ)` to `coarseGenSwapCA Λ ⟨a, ha⟩` when
+       `Λ a = true` and to `id` when `Λ a = false`. Moreover every finite schedule `sched` descends
+       to the retracted schedule `retractWord Λ sched`.
     2. **Non-Commuting Cusp-Kernel Obstruction:** In `targetE3 = L_cusp = {0,1,4,5,8,9}`, the pair
        `(a, b) = (0, 2)` satisfies `a ∈ L_cusp`, `b ∉ L_cusp`, `adj24 0 2 = false`,
        `s_0 s_2 ≠ s_2 s_0`, and `s_0 s_2 s_0 ≠ s_2` with both `s_2, s_0 s_2 s_0 ∈ ker(retractHom targetE3)`.
@@ -944,98 +949,233 @@ private theorem q_sqrt2_inter_q_sqrt5 (a b c d : ℚ)
       push_cast; field_simp [hdR]; linarith
     exact False.elim (sqrt5_not_in_q_sqrt2 ((a - c) / d) (b / d) hEq)
 
-/-- Vinberg adjoint trace-field class for finite-covolume regular 4D hyperbolic honeycombs. -/
-inductive TraceField4D where
-  | qSqrt2
-  | qSqrt5
-  deriving DecidableEq, Repr
+/-- Real membership predicate for the quadratic field `ℚ(√2) ⊂ ℝ`. -/
+def inQSqrt2 (x : ℝ) : Prop :=
+  ∃ a b : ℚ, (a : ℝ) + (b : ℝ) * Real.sqrt 2 = x
 
-/-- Decidable check whether a 4D Schläfli symbol contains an order-5 dihedral branch (`m = 5`). -/
-def hasOrder5 (h : Schlafli4D) : Bool :=
-  decide (h.p = 5 ∨ h.q = 5 ∨ h.r = 5 ∨ h.s = 5)
+/-- Real membership predicate for the quadratic field `ℚ(√5) ⊂ ℝ`. -/
+def inQSqrt5 (x : ℝ) : Prop :=
+  ∃ a b : ℚ, (a : ℝ) + (b : ℝ) * Real.sqrt 5 = x
 
-/-- Decidable check whether a 4D Schläfli symbol contains an order-4 dihedral branch (`m = 4`). -/
-def hasOrder4 (h : Schlafli4D) : Bool :=
-  decide (h.p = 4 ∨ h.q = 4 ∨ h.r = 4 ∨ h.s = 4)
+/-- The `k`-th dihedral branch order `m_{k, k+1}` of a 4D regular honeycomb `{p, q, r, s}`. -/
+def schlafliBranch (h : Schlafli4D) : Fin 4 → Nat
+  | ⟨0, _⟩ => h.p
+  | ⟨1, _⟩ => h.q
+  | ⟨2, _⟩ => h.r
+  | ⟨3, _⟩ => h.s
 
-/-- Vinberg trace-field classifier across finite-covolume regular 4D hyperbolic honeycombs. -/
-def traceFieldOf (h : Schlafli4D) : TraceField4D :=
-  if hasOrder5 h then .qSqrt5 else .qSqrt2
+/-- Exact `5 × 5` doubled Coxeter Gram matrix `2 G(h)` over `ℝ` for any linear 4D Schläfli symbol
+    `h = {p, q, r, s}`: diagonal entries `2`, super/sub-diagonal entries `-2 cos(π / m_{k, k+1})`,
+    and `0` elsewhere. -/
+noncomputable def coxeterGram5 (h : Schlafli4D) (i j : Fin 5) : ℝ :=
+  if i = j then 2
+  else if h1 : i.val + 1 = j.val then
+    -2 * Real.cos (Real.pi / (schlafliBranch h ⟨i.val, by omega⟩ : ℝ))
+  else if h2 : j.val + 1 = i.val then
+    -2 * Real.cos (Real.pi / (schlafliBranch h ⟨j.val, by omega⟩ : ℝ))
+  else 0
+
+/-- Exact Vinberg 2-cycle Gram invariant `c_k(h) = (2 G)_{k, k+1} (2 G)_{k+1, k} = 4 cos^2(π / m_k)`
+    computed directly from `coxeterGram5 h` (for linear diagrams, these 4 invariants generate the
+    full Vinberg adjoint trace field `K_ad(W(h))`). -/
+noncomputable def vinbergCycle2 (h : Schlafli4D) (k : Fin 4) : ℝ :=
+  coxeterGram5 h k.castSucc k.succ * coxeterGram5 h k.succ k.castSucc
+
+private theorem coxeterGram5_adj_eq (h : Schlafli4D) (k : Fin 4) :
+    coxeterGram5 h k.castSucc k.succ = -2 * Real.cos (Real.pi / (schlafliBranch h k : ℝ)) ∧
+    coxeterGram5 h k.succ k.castSucc = -2 * Real.cos (Real.pi / (schlafliBranch h k : ℝ)) := by
+  have hNe1 : k.castSucc ≠ k.succ := fun e => by
+    have hv := congrArg Fin.val e
+    simp only [Fin.val_castSucc, Fin.val_succ] at hv
+    omega
+  have hNe2 : k.succ ≠ k.castSucc := Ne.symm hNe1
+  have h1 : k.castSucc.val + 1 = k.succ.val := by simp
+  have h2 : ¬ (k.succ.val + 1 = k.castSucc.val) := by
+    simp only [Fin.val_succ, Fin.val_castSucc]; omega
+  constructor
+  · unfold coxeterGram5
+    rw [ite_eq_right hNe1, dite_eq_left h1]
+    rfl
+  · unfold coxeterGram5
+    rw [ite_eq_right hNe2, dite_eq_right h2, dite_eq_left h1]
+    rfl
+
+private theorem vinbergCycle2_eq (h : Schlafli4D) (k : Fin 4) :
+    vinbergCycle2 h k = 4 * (Real.cos (Real.pi / (schlafliBranch h k : ℝ))) ^ 2 := by
+  unfold vinbergCycle2
+  rw [(coxeterGram5_adj_eq h k).1, (coxeterGram5_adj_eq h k).2]
+  ring
+
+private theorem cos_pi_div_m_values :
+    (-2 * Real.cos (Real.pi / (3 : ℝ)) = -1) ∧
+    (-2 * Real.cos (Real.pi / (4 : ℝ)) = -Real.sqrt 2) ∧
+    (4 * (Real.cos (Real.pi / (3 : ℝ))) ^ 2 = 1) ∧
+    (4 * (Real.cos (Real.pi / (4 : ℝ))) ^ 2 = 2) ∧
+    (4 * (Real.cos (Real.pi / (5 : ℝ))) ^ 2 = (3 + Real.sqrt 5) / 2) := by
+  have hsq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by positivity)
+  have hsq5 : (Real.sqrt 5) ^ 2 = 5 := Real.sq_sqrt (by positivity)
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [Real.cos_pi_div_three]; ring
+  · rw [Real.cos_pi_div_four]; ring
+  · rw [Real.cos_pi_div_three]; ring
+  · rw [Real.cos_pi_div_four]; nlinarith
+  · rw [Real.cos_pi_div_five]; nlinarith
+
+private theorem inQSqrt2_of_rat (q : ℚ) : inQSqrt2 (q : ℝ) :=
+  ⟨q, 0, by simp⟩
+
+private theorem inQSqrt5_of_rat (q : ℚ) : inQSqrt5 (q : ℝ) :=
+  ⟨q, 0, by simp⟩
+
+private theorem neg_sqrt2_not_in_q_sqrt5 : ¬ inQSqrt5 (-Real.sqrt 2) := by
+  rintro ⟨a, b, hab⟩
+  exact sqrt2_not_in_q_sqrt5 (-a) (-b) (by push_cast; linarith)
+
+private theorem vinberg5_not_in_q_sqrt2 : ¬ inQSqrt2 ((3 + Real.sqrt 5) / 2) := by
+  rintro ⟨a, b, hab⟩
+  exact sqrt5_not_in_q_sqrt2 (2 * a - 3) (2 * b) (by push_cast; linarith)
+
+private theorem vinbergCycle2_of_branch_in_345 (h : Schlafli4D) (k : Fin 4)
+    (hb : schlafliBranch h k = 3 ∨ schlafliBranch h k = 4 ∨ schlafliBranch h k = 5) :
+    inQSqrt5 (vinbergCycle2 h k) := by
+  rw [vinbergCycle2_eq]
+  rcases hb with hm | hm | hm
+  · rw [hm, Nat.cast_ofNat, cos_pi_div_m_values.2.2.1]; exact ⟨1, 0, by simp⟩
+  · rw [hm, Nat.cast_ofNat, cos_pi_div_m_values.2.2.2.1]; exact ⟨2, 0, by simp⟩
+  · rw [hm, Nat.cast_ofNat, cos_pi_div_m_values.2.2.2.2]
+    exact ⟨3 / 2, 1 / 2, by push_cast; ring⟩
+
+private theorem coxeterGram5_entry_in_q_sqrt2_of_34 (h : Schlafli4D)
+    (hb : ∀ k : Fin 4, schlafliBranch h k = 3 ∨ schlafliBranch h k = 4) (i j : Fin 5) :
+    inQSqrt2 (coxeterGram5 h i j) := by
+  unfold coxeterGram5
+  split_ifs with heq h1 h2
+  · exact ⟨2, 0, by simp⟩
+  · rcases hb ⟨i.val, by omega⟩ with hm | hm
+    · rw [hm, Nat.cast_ofNat, cos_pi_div_m_values.1]; exact ⟨-1, 0, by simp⟩
+    · rw [hm, Nat.cast_ofNat, cos_pi_div_m_values.2.1]; exact ⟨0, -1, by push_cast; ring⟩
+  · rcases hb ⟨j.val, by omega⟩ with hm | hm
+    · rw [hm, Nat.cast_ofNat, cos_pi_div_m_values.1]; exact ⟨-1, 0, by simp⟩
+    · rw [hm, Nat.cast_ofNat, cos_pi_div_m_values.2.1]; exact ⟨0, -1, by push_cast; ring⟩
+  · exact ⟨0, 0, by simp⟩
+
+private theorem vinbergCycle2_rat_of_34 (h : Schlafli4D)
+    (hb : ∀ k : Fin 4, schlafliBranch h k = 3 ∨ schlafliBranch h k = 4) (k : Fin 4) :
+    ∃ q : ℚ, vinbergCycle2 h k = (q : ℝ) := by
+  rw [vinbergCycle2_eq]
+  rcases hb k with hm | hm
+  · rw [hm, Nat.cast_ofNat, cos_pi_div_m_values.2.2.1]; exact ⟨1, by simp⟩
+  · rw [hm, Nat.cast_ofNat, cos_pi_div_m_values.2.2.2.1]; exact ⟨2, by simp⟩
 
 /-- **Headline Theorem 3 (Formal `ℚ(√2)` vs `ℚ(√5)` 4D Honeycomb Incommensurability Atlas):**
-    1. **Exact Quadratic Field Disjointness:** `√2 ∉ ℚ(√5)`, `√5 ∉ ℚ(√2)`, and `ℚ(√2) ∩ ℚ(√5) = ℚ`;
+    1. **Exact Quadratic Field Disjointness:** `√2 ∉ ℚ(√5)`, `√5 ∉ ℚ(√2)`, and
+       `ℚ(√2) ∩ ℚ(√5) = ℚ` (`inQSqrt2 x ∧ inQSqrt5 x → ∃ q : ℚ, (q : ℝ) = x`).
     2. **Exact Trigonometric & Coxeter-Step Invariants:**
-       - `4 cos^2(π/4) = 2`, `4 cos^2(π/5) = (3 + √5)/2 ∉ ℚ(√2)`,
+       - `4 cos^2(π/4) = 2`, `4 cos^2(π/5) = (3 + √5)/2 ∉ ℚ(√2)`.
        - For `{3,4,3,4}`, `2 B(k_a c_0, c_0) = -6` and `2 B(c_0, c_0) = -2` give exact geodesic step
-         `cosh ℓ = 3`, `sinh ℓ = 2√2` (`3^2 - (2√2)^2 = 1`) with `sinh ℓ = 2√2 ∉ ℚ(√5)`;
-    3. **Complete 7-Honeycomb Partition & Incommensurability Separation:**
-       Across ALL 7 finite-covolume regular 4D hyperbolic honeycombs (`Vibe.Uniqueness4D`):
-       - **Cusped `ℚ(√2)` class (`2` honeycombs):** `{3,4,3,4}` and dual `{4,3,4,3}` (paracompact,
-         `hasOrder5 = false`, `hasOrder4 = true`, `traceFieldOf = .qSqrt2`);
-       - **Compact `ℚ(√5)` class (`5` honeycombs):** `{3,3,3,5}`, `{5,3,3,3}`, `{4,3,3,5}`,
-         `{5,3,3,4}`, `{5,3,3,5}` (cocompact, `hasOrder5 = true`, `traceFieldOf = .qSqrt5`);
-       - Every finite-covolume `h` lies in EXACTLY one class (`isParacompactHyp4D h ↔ traceFieldOf h = .qSqrt2`,
-         `isCompactHyp4D h ↔ traceFieldOf h = .qSqrt5`), establishing simultaneous arithmetic
-         trace-field disjointness AND cusped-vs-compact topological separation! -/
+         `cosh ℓ = 3`, `sinh ℓ = 2√2` (`3^2 - (2√2)^2 = 1`) with `sinh ℓ = 2√2 ∉ ℚ(√5)`.
+    3. **Non-Tautological `5 × 5` Coxeter Gram Matrix & Vinberg Adjoint Trace-Field Partition:**
+       Directly from the actual real `5 × 5` doubled Gram matrix `coxeterGram5 h` and its Vinberg
+       2-cycle invariants `vinbergCycle2 h k = (2 G)_{k, k+1} (2 G)_{k+1, k}` across ALL 7
+       finite-covolume regular 4D hyperbolic honeycombs (`Vibe.Uniqueness4D`):
+       - **Cusped `ℚ(√2)` class (`2` honeycombs, `{3,4,3,4}` and `{4,3,4,3}`):** every entry of
+         `coxeterGram5 h` lies in `ℚ(√2)`, an explicit adjacent Gram entry equals `-√2 ∉ ℚ(√5)`,
+         and every Vinberg 2-cycle invariant `vinbergCycle2 h k` is rational (`∈ ℚ ⊂ ℚ(√2)`).
+       - **Compact `ℚ(√5)` class (`5` honeycombs, `{3,3,3,5}`, `{5,3,3,3}`, `{4,3,3,5}`, `{5,3,3,4}`,
+         `{5,3,3,5}`):** every Vinberg 2-cycle invariant lies in `ℚ(√5)`, and an explicit 2-cycle
+         invariant equals `(3 + √5)/2 ∉ ℚ(√2)`, so the Vinberg adjoint trace field is `ℚ(√5)` and
+         is strictly disjoint from the `ℚ(√2)` class alongside cusped-vs-compact separation. -/
 theorem thm_hmd_4d_honeycomb_incommensurability_atlas :
     (∀ a b : ℚ, (a : ℝ) + (b : ℝ) * Real.sqrt 5 ≠ Real.sqrt 2) ∧
     (∀ a b : ℚ, (a : ℝ) + (b : ℝ) * Real.sqrt 2 ≠ Real.sqrt 5) ∧
     (∀ a b c d : ℚ, (a : ℝ) + (b : ℝ) * Real.sqrt 2 = (c : ℝ) + (d : ℝ) * Real.sqrt 5 →
       b = 0 ∧ d = 0 ∧ a = c) ∧
+    (∀ x : ℝ, inQSqrt2 x → inQSqrt5 x → ∃ q : ℚ, (q : ℝ) = x) ∧
     (4 * (Real.cos (Real.pi / 4)) ^ 2 = 2 ∧
      4 * (Real.cos (Real.pi / 5)) ^ 2 = (3 + Real.sqrt 5) / 2 ∧
-     (∀ a b : ℚ, (a : ℝ) + (b : ℝ) * Real.sqrt 2 ≠ 4 * (Real.cos (Real.pi / 5)) ^ 2) ∧
+     ¬ inQSqrt2 (4 * (Real.cos (Real.pi / 5)) ^ 2) ∧
      (3 : ℝ) ^ 2 - (2 * Real.sqrt 2) ^ 2 = 1 ∧
-     (∀ a b : ℚ, (a : ℝ) + (b : ℝ) * Real.sqrt 5 ≠ 2 * Real.sqrt 2) ∧
+     ¬ inQSqrt5 (2 * Real.sqrt 2) ∧
      (∀ a : Fin 24, twiceForm (mat5Vec (transport a) baseCenter) baseCenter = ZSqrt2.ofInt (-6))) ∧
     (allFiniteCovolumeHyp4DList.length = 7 ∧
      (∀ h : Schlafli4D, isFiniteCovolumeHyp4D h = true →
        ((isParacompactHyp4D h = true ↔ (h = ⟨3, 4, 3, 4⟩ ∨ h = ⟨4, 3, 4, 3⟩)) ∧
-        (isParacompactHyp4D h = true ↔ traceFieldOf h = .qSqrt2) ∧
-        (isCompactHyp4D h = true ↔ traceFieldOf h = .qSqrt5) ∧
-        (isCompactHyp4D h = true → hasOrder5 h = true) ∧
-        (isParacompactHyp4D h = true → hasOrder5 h = false ∧ hasOrder4 h = true) ∧
+        (isParacompactHyp4D h = true →
+          (∀ i j : Fin 5, inQSqrt2 (coxeterGram5 h i j)) ∧
+          (∃ k : Fin 4, coxeterGram5 h k.castSucc k.succ = -Real.sqrt 2 ∧
+            ¬ inQSqrt5 (coxeterGram5 h k.castSucc k.succ)) ∧
+          (∀ k : Fin 4, ∃ q : ℚ, vinbergCycle2 h k = (q : ℝ))) ∧
+        (isCompactHyp4D h = true →
+          (∀ k : Fin 4, inQSqrt5 (vinbergCycle2 h k)) ∧
+          (∃ k : Fin 4, vinbergCycle2 h k = (3 + Real.sqrt 5) / 2 ∧
+            ¬ inQSqrt2 (vinbergCycle2 h k))) ∧
         ¬ (isParacompactHyp4D h = true ∧ isCompactHyp4D h = true)))) := by
-  have hCos4 : 4 * (Real.cos (Real.pi / 4)) ^ 2 = 2 := by
-    rw [Real.cos_pi_div_four]
-    have hsq : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by positivity)
-    nlinarith
-  have hCos5 : 4 * (Real.cos (Real.pi / 5)) ^ 2 = (3 + Real.sqrt 5) / 2 := by
-    rw [Real.cos_pi_div_five]
-    have hsq : (Real.sqrt 5) ^ 2 = 5 := Real.sq_sqrt (by positivity)
-    nlinarith
-  have hCos5NotQ2 : ∀ a b : ℚ, (a : ℝ) + (b : ℝ) * Real.sqrt 2 ≠ 4 * (Real.cos (Real.pi / 5)) ^ 2 := by
-    intro a b h
-    rw [hCos5] at h
-    have h5 : ((2 * a - 3 : ℚ) : ℝ) + ((2 * b : ℚ) : ℝ) * Real.sqrt 2 = Real.sqrt 5 := by
-      push_cast; linarith
-    exact sqrt5_not_in_q_sqrt2 (2 * a - 3) (2 * b) h5
+  have hInter : ∀ x : ℝ, inQSqrt2 x → inQSqrt5 x → ∃ q : ℚ, (q : ℝ) = x := by
+    rintro x ⟨a, b, hab⟩ ⟨c, d, hcd⟩
+    have ⟨hb0, _, _⟩ := q_sqrt2_inter_q_sqrt5 a b c d (hab.trans hcd.symm)
+    subst hb0
+    exact ⟨a, by simpa using hab⟩
+  have hCos5NotQ2 : ¬ inQSqrt2 (4 * (Real.cos (Real.pi / 5)) ^ 2) := by
+    rw [cos_pi_div_m_values.2.2.2.2]
+    exact vinberg5_not_in_q_sqrt2
   have hSinh : (3 : ℝ) ^ 2 - (2 * Real.sqrt 2) ^ 2 = 1 := by
     have hsq : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by positivity)
     nlinarith
-  have hSinhNotQ5 : ∀ a b : ℚ, (a : ℝ) + (b : ℝ) * Real.sqrt 5 ≠ 2 * Real.sqrt 2 := by
-    intro a b h
-    have h2 : ((a / 2 : ℚ) : ℝ) + ((b / 2 : ℚ) : ℝ) * Real.sqrt 5 = Real.sqrt 2 := by
-      push_cast; linarith
-    exact sqrt2_not_in_q_sqrt5 (a / 2) (b / 2) h2
+  have hSinhNotQ5 : ¬ inQSqrt5 (2 * Real.sqrt 2) := by
+    rintro ⟨a, b, hab⟩
+    exact sqrt2_not_in_q_sqrt5 (a / 2) (b / 2) (by push_cast; linarith)
   have hAtlas : ∀ h : Schlafli4D, isFiniteCovolumeHyp4D h = true →
       (isParacompactHyp4D h = true ↔ (h = ⟨3, 4, 3, 4⟩ ∨ h = ⟨4, 3, 4, 3⟩)) ∧
-      (isParacompactHyp4D h = true ↔ traceFieldOf h = .qSqrt2) ∧
-      (isCompactHyp4D h = true ↔ traceFieldOf h = .qSqrt5) ∧
-      (isCompactHyp4D h = true → hasOrder5 h = true) ∧
-      (isParacompactHyp4D h = true → hasOrder5 h = false ∧ hasOrder4 h = true) ∧
+      (isParacompactHyp4D h = true →
+        (∀ i j : Fin 5, inQSqrt2 (coxeterGram5 h i j)) ∧
+        (∃ k : Fin 4, coxeterGram5 h k.castSucc k.succ = -Real.sqrt 2 ∧
+          ¬ inQSqrt5 (coxeterGram5 h k.castSucc k.succ)) ∧
+        (∀ k : Fin 4, ∃ q : ℚ, vinbergCycle2 h k = (q : ℝ))) ∧
+      (isCompactHyp4D h = true →
+        (∀ k : Fin 4, inQSqrt5 (vinbergCycle2 h k)) ∧
+        (∃ k : Fin 4, vinbergCycle2 h k = (3 + Real.sqrt 5) / 2 ∧
+          ¬ inQSqrt2 (vinbergCycle2 h k))) ∧
       ¬ (isParacompactHyp4D h = true ∧ isCompactHyp4D h = true) := by
     intro h hFin
     have hMem : h ∈ allFiniteCovolumeHyp4DList := (thm_coxeter_complete_finite_covolume_4d h).mp hFin
-    exact (by decide : ∀ x ∈ allFiniteCovolumeHyp4DList,
-      (isParacompactHyp4D x = true ↔ (x = ⟨3, 4, 3, 4⟩ ∨ x = ⟨4, 3, 4, 3⟩)) ∧
-      (isParacompactHyp4D x = true ↔ traceFieldOf x = .qSqrt2) ∧
-      (isCompactHyp4D x = true ↔ traceFieldOf x = .qSqrt5) ∧
-      (isCompactHyp4D x = true → hasOrder5 x = true) ∧
-      (isParacompactHyp4D x = true → hasOrder5 x = false ∧ hasOrder4 x = true) ∧
-      ¬ (isParacompactHyp4D x = true ∧ isCompactHyp4D x = true)) h hMem
-  exact ⟨sqrt2_not_in_q_sqrt5, sqrt5_not_in_q_sqrt2, q_sqrt2_inter_q_sqrt5,
-    ⟨hCos4, hCos5, hCos5NotQ2, hSinh, hSinhNotQ5, thm_coxeter_transport_preserves_lorentz.2⟩,
+    have hDec :
+        (isParacompactHyp4D h = true ↔ (h = ⟨3, 4, 3, 4⟩ ∨ h = ⟨4, 3, 4, 3⟩)) ∧
+        (isParacompactHyp4D h = true →
+          (∀ k : Fin 4, schlafliBranch h k = 3 ∨ schlafliBranch h k = 4) ∧
+          (∃ k : Fin 4, schlafliBranch h k = 4)) ∧
+        (isCompactHyp4D h = true →
+          (∀ k : Fin 4, schlafliBranch h k = 3 ∨ schlafliBranch h k = 4 ∨ schlafliBranch h k = 5) ∧
+          (∃ k : Fin 4, schlafliBranch h k = 5)) ∧
+        ¬ (isParacompactHyp4D h = true ∧ isCompactHyp4D h = true) :=
+      (by decide : ∀ x ∈ allFiniteCovolumeHyp4DList,
+        (isParacompactHyp4D x = true ↔ (x = ⟨3, 4, 3, 4⟩ ∨ x = ⟨4, 3, 4, 3⟩)) ∧
+        (isParacompactHyp4D x = true →
+          (∀ k : Fin 4, schlafliBranch x k = 3 ∨ schlafliBranch x k = 4) ∧
+          (∃ k : Fin 4, schlafliBranch x k = 4)) ∧
+        (isCompactHyp4D x = true →
+          (∀ k : Fin 4, schlafliBranch x k = 3 ∨ schlafliBranch x k = 4 ∨ schlafliBranch x k = 5) ∧
+          (∃ k : Fin 4, schlafliBranch x k = 5)) ∧
+        ¬ (isParacompactHyp4D x = true ∧ isCompactHyp4D x = true)) h hMem
+    refine ⟨hDec.1, ?_, ?_, hDec.2.2.2⟩
+    · intro hPara
+      obtain ⟨h34, k4, hk4⟩ := hDec.2.1 hPara
+      refine ⟨coxeterGram5_entry_in_q_sqrt2_of_34 h h34, ?_, vinbergCycle2_rat_of_34 h h34⟩
+      refine ⟨k4, ?_, ?_⟩
+      · rw [(coxeterGram5_adj_eq h k4).1, hk4, Nat.cast_ofNat]
+        exact cos_pi_div_m_values.2.1
+      · rw [(coxeterGram5_adj_eq h k4).1, hk4, Nat.cast_ofNat, cos_pi_div_m_values.2.1]
+        exact neg_sqrt2_not_in_q_sqrt5
+    · intro hComp
+      obtain ⟨h345, k5, hk5⟩ := hDec.2.2.1 hComp
+      refine ⟨fun k => vinbergCycle2_of_branch_in_345 h k (h345 k), ?_⟩
+      refine ⟨k5, ?_, ?_⟩
+      · rw [vinbergCycle2_eq, hk5, Nat.cast_ofNat]
+        exact cos_pi_div_m_values.2.2.2.2
+      · rw [vinbergCycle2_eq, hk5, Nat.cast_ofNat, cos_pi_div_m_values.2.2.2.2]
+        exact vinberg5_not_in_q_sqrt2
+  exact ⟨sqrt2_not_in_q_sqrt5, sqrt5_not_in_q_sqrt2, q_sqrt2_inter_q_sqrt5, hInter,
+    ⟨cos_pi_div_m_values.2.2.2.1, cos_pi_div_m_values.2.2.2.2, hCos5NotQ2, hSinh, hSinhNotQ5,
+     thm_coxeter_transport_preserves_lorentz.2⟩,
     ⟨thm_coxeter_4d_counts.2.2.1, hAtlas⟩⟩
 
 
@@ -1145,8 +1285,8 @@ private theorem pigeonhole_stretch_bound {V : Type} (S : Finset V) (d R LMax : N
 def directedCut {N : Nat} (E : Fin N → Fin N → Bool) (A : Finset (Fin N)) : Nat :=
   ∑ u : Fin N, ∑ v : Fin N, if E u v = true ∧ u ∈ A ∧ v ∉ A then 1 else 0
 
-/-- Total `L^1` Manhattan wire length `∑_{(u, v) ∈ E} ‖f(u) - f(v)‖_1` (summed over directed edges;
-    twice the undirected edge sum). -/
+/-- Total `L^1` Manhattan wire length `∑_{(u, v) ∈ E} ‖f(u) - f(v)‖_1` summed over directed edges
+    (exactly twice the undirected edge sum). -/
 def totalWireLengthL1 {N d : Nat} (E : Fin N → Fin N → Bool) (f : Fin N → Fin d → Int) : Nat :=
   ∑ u : Fin N, ∑ v : Fin N,
     if E u v = true then ∑ i : Fin d, (f u i - f v i).natAbs else 0
@@ -1594,18 +1734,20 @@ private theorem lossy_projection_error_lower_bound {X A : Type}
     1. **Exact Ball Volume & Exponential Pigeonhole Distortion (`B_R ↪ ℤ^d`):**
        `ballVol R ≥ 18^R` for all `R`, and ANY injective embedding of a radius-`R` ball of size
        `≥ 18^R` into `ℤ^d` (`d ≥ 1`, `R ≥ 1`) with max edge stretch `L_max` satisfies
-       `18^R ≤ (2 R L_max + 1)^d` and `((18 : ℝ)^(R / d) - 1) / (2 R) ≤ L_max` (`d = 2` wafer, `d = 3` chip);
+       `18^R ≤ (2 R L_max + 1)^d` and `(exp(R log 18 / d) - 1) / (2 R) ≤ L_max` (`d = 2` wafer,
+       `d = 3` chip).
     2. **Exact Depth-3 Cheeger Expansion & Total `L^1` Wire-Length Lower Bound (`Ω(N^{1 + 1/d})`):**
        `24 - ρ_D3 > 12.5458`, and ANY injective `d`-dimensional chip layout of an `N`-vertex
-       `h_E`-expander satisfies `2 h_E T ((N / 2)^{1/d} - 1) ≤ totalWireLengthL1 E f` for every
-       `1 ≤ T` with `4 d T ≤ N`;
+       `h_E`-expander satisfies `2 h_E T (exp(log(N / 2) / d) - 1) ≤ totalWireLengthL1 E f` for
+       every `1 ≤ T` with `4 d T ≤ N` (directed-edge sum `totalWireLengthL1`, equivalently
+       `h_E T (exp(log(N / 2) / d) - 1)` for undirected edges).
     3. **Exact Conformal Upper-Half-Space Metric Identity:**
        `B(u(y, n), u(y, n)) = -1` and
        `-B(u(y_u, n_u), u(y_w, n_w)) = (y_u^2 + y_w^2 + 4 ‖n_u - n_w‖^2) / (2 y_u y_w)`,
-       matching `2 B(T^k c_0, c_0) = -2 - 16 ‖k‖^2` on the `y = 1` horosphere;
-    4. **Lossy 4D-to-3D Projection Error Lower Bound via `Vibe.Compute.Lumpability`:**
+       matching `2 B(T^k c_0, c_0) = -2 - 16 ‖k‖^2` on the `y = 1` horosphere.
+    4. **Lossy 4D-to-3D Projection Error Lower Bound via `IsLumpable`:**
        Any fiber-collapsing projection with 1-step future separation `δ > 0` forces worst-case
-       1-step error `≥ δ / 2` for EVERY coarse 3D rule `G` (and `¬ Compute.Lumpable φ 1 F`). -/
+       1-step error `≥ δ / 2` for EVERY coarse 3D rule `G` (and `¬ IsLumpable φ 1 F`). -/
 theorem thm_hmd_euclidean_embedding_distortion_and_wirelength :
     (∀ R : Nat, 18 ^ R ≤ ballVol R) ∧
     (∀ {V : Type} (S : Finset V) (d R LMax : Nat), 1 ≤ d → 1 ≤ R → 18 ^ R ≤ S.card →

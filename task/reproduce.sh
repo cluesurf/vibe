@@ -90,6 +90,9 @@ DEFAULT_RUST_CRATES=(
   "dynamical-chiral-smg-lorentzian-rust"
   "ternary-4d-qec-nonabelian-bell-rust"
   "d4-su3-continuum-multistar-rust"
+  "hyperbolic-routing-ads-rust"
+  "spectral-survivor-elim-rust"
+  "d4-balaban-su3-scaling-rust"
 )
 
 MODE=""
@@ -390,8 +393,22 @@ run_single_rust_crate() {
       python3 -m json.tool "${out_json}" >/dev/null
     fi
     echo "  -> verified smoke JSON (${out_json})"
+  elif [ -f "${main_rs}" ] && grep -q -- '--smoke' "${main_rs}"; then
+    local rust_out_dir="${OUT_DIR}/rust"
+    mkdir -p "${rust_out_dir}"
+    local out_json="${rust_out_dir}/${crate_name}-smoke.json"
+    echo "  -> ${pkg_name} --smoke --out ${out_json}"
+    "${bin_path}" --smoke --out "${out_json}"
+    if [ ! -s "${out_json}" ]; then
+      echo "error: smoke output JSON is missing or empty at ${out_json}" >&2
+      return 1
+    fi
+    if command -v python3 >/dev/null 2>&1; then
+      python3 -m json.tool "${out_json}" >/dev/null
+    fi
+    echo "  -> verified smoke JSON (${out_json})"
   else
-    echo "  -> crate compiled and passed unit tests (no --mode smoke CLI flag)"
+    echo "  -> crate compiled and passed unit tests (no --mode/--smoke CLI flag)"
   fi
 }
 

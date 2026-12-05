@@ -13,6 +13,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Vibe.Base.D4Roots
 public import Vibe.Base.Fin24
+public import Vibe.CuspGrowth
 public import Vibe.HolographicCode
 public import Vibe.HolographicCodeExt
 
@@ -27,45 +28,53 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: 4D Hyperbolic Ternary qLDPC Congruence Codes, Peeling Thresholds, and General-L D_4 Simplicial Isoperimetry
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module built on `Vibe.Base.D4Roots`,
-`Vibe.Base.Fin24`, `Vibe.HolographicCode`, and `Vibe.HolographicCodeExt`. Establishes three
-unconditional headline theorems:
+`Vibe.Base.Fin24`, `Vibe.CuspGrowth`, `Vibe.HolographicCode`, and `Vibe.HolographicCodeExt`.
+Establishes three unconditional headline theorems:
 
 1. `Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry.thm_hqdi_d4_simplicial_isoperimetric_2L`:
-   Pure-integer general-`L` simplicial isoperimetric theorem on the 4D `D_4` honeycomb `{3,3,4,3}`.
-   Certifies the exact Euclidean coordinate projection (`det = -2 = 1 mod 3`), `L * D_4`
-   periodicity, universal mod-4 zero-degeneracy of the shifted sample grid `Q_{i,j} = (4i+1, 4j+2)`,
-   finite local `decide` proofs over all `24` `D_4` roots, `96` local triangles, and `96` local
-   tetrahedra (`A_max = 1`, `W_{partial_3 tau} = 0`, exact 4-direction discrete Stokes over `Z` and
-   `ZMod 3` absorbing trivalent `1 + 1 + 1 = 0 mod 3` junctions, `max c_x = 1`, `max c_y = 1`,
-   `max(c_+ + c_-) = 2`), and the universal pure-integer toroidal isoperimetric theorem `B >= 2 L`
-   for ALL `L >= 3` and ANY half-volume subset `|S| = L^2 / 2` of `Fin L x Fin L`, yielding
-   macroscopic barriers `Delta E_{D_4}^{(3)} >= 3 J L` (ternary clock) and `Delta E_{D_4}^{(2)} >=
-   4 J L` (binary Ising) for all `J > 0` and all `L >= 3`.
+   Pure-integer general-`L` simplicial isoperimetric reduction on `D_4` `{3,3,4,3}` and exact 2D
+   periodic torus edge-isoperimetric theorem. Certifies the `D_4` primitive basis projection
+   (`det = -2 = 1 mod 3`), `L * D_4` periodicity, universal mod-4 zero-degeneracy of the shifted
+   sample grid `Q_{i,j} = (4i+1, 4j+2)`, finite local `decide` proofs over all `24` `D_4` roots,
+   `96` local triangles, and `96` local tetrahedra (`A_max = 1`, `W_{partial_3 tau} = 0`, exact
+   4-direction discrete Stokes over `Z` and `ZMod 3` absorbing trivalent `1 + 1 + 1 = 0 mod 3`
+   junctions, `max c_x = 1`, `max c_y = 1`, `max(c_+ + c_-) = 2`), and the universal pure-integer
+   2D `Fin L x Fin L` toroidal isoperimetric theorem `B >= 2 L` for ALL `L >= 3` and ANY
+   half-volume subset `|S| = L^2 / 2` obeying the 4-direction boundary-support inequalities,
+   directly yielding macroscopic barriers `Delta E_{D_4}^{(3)} >= 3 J L` (ternary clock) and
+   `Delta E_{D_4}^{(2)} >= 4 J L` (binary Ising) for all `J > 0` and all `L >= 3`. Global 4D
+   `T^4_{D_4}(L)` homological chain verification is executed numerically in TS Gate 3 for `L = 3, 4`.
 
 2. `Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry.thm_hqdi_hyperbolic_qldpc_gauss_bonnet_and_768`:
-   4D hyperbolic ternary 24-cell qLDPC Gauss-Bonnet constant-rate and congruence-tower theorem.
-   Verifies the exact 24-cell cellular complex (`24` vertices, `96` edges, `96` triangles, `24`
-   octahedra, `w_X = 6`, `w_Z = 8`, `chi = 0`, exact `partial_2 * partial_3 = 0` over `Z` and
-   `ZMod 3`), proves the universal 4D Gauss-Bonnet rank-nullity rate identity `k = b_2 = N - 1 +
-   b_1 + b_3 >= N + c - 2` and strict constant-rate bound `k / n > 1 / 24` whenever `c >= 2` or
-   `b_1 + b_3 >= 2`, certifies the exact parameters of `W(Gamma_24) mod (2 sqrt 2)`
-   (`[[768, 111, 8]]_3`, rate `37 / 256 > 14.45%`) and `W_4 / A_4` (`[[3072, 255]]_3`, `d_X >= 9`,
-   `d_Z = 8`, rate `85 / 1024 > 8.30%`), and proves cubic `|PGL_2(F_p)| = p (p^2 - 1)` 2-plane
-   systole scaling (`24, 120, 336, 4896`).
+   4D hyperbolic ternary 24-cell qLDPC Euler-Poincare constant-rate identity and congruence-tower
+   parameter certificate. Verifies the exact 24-cell cellular complex (`24` vertices, `96` edges,
+   `96` triangles, `24` octahedra, `w_X = 6`, `w_Z = 8`, exact `partial_2 * partial_3 = 0` over
+   `Z` and `ZMod 3`), proves the exact cellular Euler-Poincare rank-nullity identity
+   `k = b_2 = N + c - 2 + b_1 + b_3` (where `r_1 = c - 1` and `b_1 = 12 N - r_1 - r_2`) giving
+   strict constant rate `k / n > 1 / 24` whenever `c + b_1 + b_3 >= 3`, certifies the exact
+   rational/integer parameter identities for `W(Gamma_24) mod (2 sqrt 2)` (`[[768, 111, 8]]_3`,
+   `b_1 = 0`, `b_3 = 33`, rate `37 / 256 > 14.45%`) and `W_4 / A_4` (`[[3072, 255]]_3`, rate
+   `85 / 1024 > 8.30%`), and proves `|PGL_2(F_p)| = p (p^2 - 1)` ideal-triangle sheet-order
+   growth (`24, 120, 336, 4896`). Explicit quotient construction and `GF(3)` rank/distance matrix
+   audits (`d_Z = 8` on both `W_3` and `W_4 / A_4`, `d_X = 8` on `W_3`, `d_X >= 9` on `W_4 / A_4`)
+   are verified directly in TS Gate 1.
 
-3. `Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry.thm_hqdi_b2_distance_152_176_and_peeling`:
+3. `Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry.thm_hqdi_b2_distance_bracket_and_peeling`:
    Exact `3 x 3` Steinberg shell-degree matrix `T = [[15, 11, 9], [4, 4, 3], [0, 1, 2]]`
-   (`det(lambda I - T) = lambda^3 - 21 lambda^2 + 51 lambda - 23`, generating shells
-   `24, 456, 8376, 153192, 2800344`, Perron root `lambda_* in (18.2787, 18.2788)`, exact algebraic
-   edge-biased weights `rho_1 + rho_2 + rho_3 = 1` with denominator `(lambda + 1)^2`), unconditional
-   `hcBulk23` single-cone theorem `phi_min = 19` (`forall v in span(hcBulk23)`, active at slot `0`
-   forces `c_1 >= 3` and `5 c_1 + 2 c_2 >= 19`, matched by a weight-6 witness with `c_1 = 3, c_2 = 2`,
-   proving `d^(0)(B_2) >= 8 * 19 = 152`), explicit weight-176 pushed upper bound `32 * 5 + 4 * 4 = 176`
-   and `(m = 3, j = 3)` weight-6 local expansion obstruction (`3 / 3 = 1`), and rigorous rational
-   interval-certified peeling fixed-point brackets for the exact irrational Steinberg root `lambda_*`
-   (`p_c^{naive} in (0.0920, 0.0921)`, `p_c^{bulk,cap} in (0.3968, 0.3969) > 1/3`,
-   `p_c^{bulk,full} in (0.4065, 0.4066) > 1/3`, `p_c^{pure,cap} in (0.4400, 0.4401) > 0.439`,
-   `p_c^{pure,full} in (0.4436, 0.4437) > 0.439`).
+   (`det(lambda I - T) = lambda^3 - 21 lambda^2 + 51 lambda - 23`, proved equal to `Vibe.ballShell (r + 1)`
+   for ALL `r : Nat` via `Vibe.CuspGrowth`, Perron root `lambda_* in (18.2787, 18.2788)`, exact
+   algebraic edge-biased weights `rho_1 + rho_2 + rho_3 = 1` with denominator `(lambda + 1)^2`),
+   exact Coxeter adjacency alignment `hqdiIsD2Slot r = Vibe.adj24 0 r` (`r_0 . r_s = +1`),
+   unconditional `hcBulk23` single-cone theorem `phi_min = 13` (`forall v in span(hcBulk23)`, active
+   at slot `0` forces `c_1 >= 1` via an explicit dual pair supported strictly on `D_1` and
+   `5 c_1 + 2 c_2 >= 13`, attained by an explicit weight-6 witness with support `{0, 1, 4, 5, 8, 9}`,
+   `c_1 = 1, c_2 = 4`, proving `d^(0)(B_2) >= 8 * 13 = 104`), arithmetic verification of the
+   `104 <= 176` bracket (explicit weight-176 pushed logical on `B_2` verified on the full `B_2`
+   graph in TS Gate 2), explicit `(m = 3, j = 3)` weight-6 local expansion obstruction (`3 / 3 = 1`),
+   and rigorous rational interval-certified peeling fixed-point brackets for the exact irrational
+   Steinberg root `lambda_*` (`p_c^{naive} in (0.0920, 0.0921)`,
+   `p_c^{bulk,cap} in (0.3968, 0.3969) > 1/3`, `p_c^{bulk,full} in (0.4065, 0.4066) > 1/3`,
+   `p_c^{pure,cap} in (0.4400, 0.4401) > 0.439`, `p_c^{pure,full} in (0.4436, 0.4437) > 0.439`).
 -/
 
 set_option autoImplicit false
@@ -1433,7 +1442,9 @@ private theorem hqdi_z3_clock_penalty_eq (J : ℝ) :
   rw [hCos]
   ring
 
-/-- Headline Theorem 1: Pure-Integer General-`L` Simplicial Isoperimetric Theorem on `D_4` `{3,3,4,3}`. -/
+/-- Headline Theorem 1: Pure-Integer General-`L` `D_4` Projection Reduction and Exact 2D Periodic
+    Torus `2 L` Isoperimetric & Energy-Barrier Theorem (global 4D `T^4_{D_4}(L)` chain verification
+    is checked numerically in TS Gate 3 for `L = 3, 4`). -/
 theorem thm_hqdi_d4_simplicial_isoperimetric_2L :
     Matrix.det hqdiD4BasisMat = -2 ∧
     ((Matrix.det hqdiD4BasisMat : ℤ) : ZMod 3) = 1 ∧
@@ -1451,10 +1462,10 @@ theorem thm_hqdi_d4_simplicial_isoperimetric_2L :
       hqdiPerimX (by omega : 0 < L) S ≤ B →
       hqdiPerimY (by omega : 0 < L) S ≤ B →
       hqdiPerimPlus (by omega : 0 < L) S + hqdiPerimMinus (by omega : 0 < L) S ≤ 2 * B →
-      2 * L ≤ B) ∧
-    (∀ (L : ℕ) (_hL : 3 ≤ L) (B : ℕ) (_hB : 2 * L ≤ B) (J : ℝ) (_hJ : 0 < J),
-      3 * J * (L : ℝ) ≤ hqdiZ3ClockPenalty J * (B : ℝ) ∧
-      4 * J * (L : ℝ) ≤ 2 * J * (B : ℝ)) := by
+      2 * L ≤ B ∧
+      ∀ J : ℝ, 0 < J →
+        3 * J * (L : ℝ) ≤ hqdiZ3ClockPenalty J * (B : ℝ) ∧
+        4 * J * (L : ℝ) ≤ 2 * J * (B : ℝ)) := by
   refine ⟨hqdi_d4_basis_det_and_periodicity.1,
     hqdi_d4_basis_det_and_periodicity.2.1,
     hqdi_local_counts_and_crossings.1,
@@ -1463,9 +1474,10 @@ theorem thm_hqdi_d4_simplicial_isoperimetric_2L :
     hqdi_local_tets_homology,
     hqdi_local_counts_and_crossings.2.2,
     hqdi_universal_zero_degeneracy,
-    fun L hL S hCard B hX hY hPM => hqdi_toroidal_isoperimetric_2L L hL S hCard B hX hY hPM,
     ?_⟩
-  intro L _ B hB J hJ
+  intro L hL S hCard B hX hY hPM
+  have hB : 2 * L ≤ B := hqdi_toroidal_isoperimetric_2L L hL S hCard B hX hY hPM
+  refine ⟨hB, fun J hJ => ?_⟩
   rw [hqdi_z3_clock_penalty_eq]
   have hBR : (2 * (L : ℝ)) ≤ (B : ℝ) := by exact_mod_cast hB
   constructor <;> nlinarith
@@ -1571,27 +1583,29 @@ private theorem hqdi_24cell_cellular_complex_valid :
     hqdi24CellD2D3Zero = true := by
   decide
 
-/-- Cubic `|PGL_2(F_p)| = p (p^2 - 1)` 2-plane ideal-triangle systole order over `F_p`. -/
+/-- Ideal-triangle sheet order `|PGL_2(F_p)| = p (p^2 - 1)` over `F_p`. -/
 def hqdiPgl2Order (p : ℕ) : ℕ :=
   p * (p ^ 2 - 1)
 
-/-- Headline Theorem 2: 4D Hyperbolic Ternary 24-Cell qLDPC Gauss-Bonnet Constant-Rate & Congruence
-    Tower Theorem. -/
+/-- Headline Theorem 2: 4D Hyperbolic Ternary 24-Cell qLDPC Euler-Poincare Constant-Rate Identity,
+    `|PGL_2(F_p)|` Sheet-Order Scaling, and Congruence-Tower Parameter Certificate (explicit `GF(3)`
+    rank and distance matrix audits on `W_3` and `W_4 / A_4` are verified in TS Gate 1). -/
 theorem thm_hqdi_hyperbolic_qldpc_gauss_bonnet_and_768 :
     hqdiEdges96.length = 96 ∧
     hqdiTris96.length = 96 ∧
     (∀ a : Fin 24, hqdiFacetTriCount a = 8) ∧
     hqdi24CellD2D3Zero = true ∧
-    (∀ (N r2 r3 r4 c : ℕ), 1 ≤ N →
-      r4 + 1 = N → r2 ≤ 12 * N → r3 + r4 ≤ 12 * N → r2 + r3 ≤ 24 * N →
-      let b1 := 12 * N - r2
+    (∀ (N c r1 r2 r3 r4 : ℕ), 1 ≤ N → 1 ≤ c →
+      r1 + 1 = c → r4 + 1 = N →
+      r1 + r2 ≤ 12 * N → r3 + r4 ≤ 12 * N → r2 + r3 ≤ 24 * N →
+      let b1 := 12 * N - r1 - r2
       let b2 := 24 * N - r2 - r3
       let b3 := 12 * N - r3 - r4
-      b2 = N - 1 + b1 + b3 ∧
-      (c ≤ b1 + b3 + 1 → N + c ≤ b2 + 2) ∧
-      (2 ≤ b1 + b3 → (1 : ℚ) / 24 < (b2 : ℚ) / (24 * (N : ℚ)))) ∧
+      b2 = N + c - 2 + b1 + b3 ∧
+      N + c ≤ b2 + 2 ∧
+      (3 ≤ c + b1 + b3 → (1 : ℚ) / 24 < (b2 : ℚ) / (24 * (N : ℚ)))) ∧
     (24 * 32 = 768 ∧ 12 * 32 = 384 ∧ 768 - 337 - 320 = 111 ∧
-      384 - 337 = 47 ∧ 384 - 320 - 31 = 33 ∧ 32 - 1 + 47 + 33 = 111 ∧
+      384 - 47 - 337 = 0 ∧ 384 - 320 - 31 = 33 ∧ 32 + 48 - 2 + 0 + 33 = 111 ∧
       32 + 48 - 2 ≤ 111 ∧
       (111 : ℚ) / 768 = 37 / 256 ∧ (1445 : ℚ) / 10000 < (111 : ℚ) / 768) ∧
     (24 * 128 = 3072 ∧ 128 + 48 - 2 ≤ 255 ∧
@@ -1605,9 +1619,9 @@ theorem thm_hqdi_hyperbolic_qldpc_gauss_bonnet_and_768 :
     hqdi_24cell_cellular_complex_valid.2.2.1,
     hqdi_24cell_cellular_complex_valid.2.2.2.2.2,
     ?_, ?_, ?_, ?_⟩
-  · intro N r2 r3 r4 c hN hr4 hr2 hr34 hr23
+  · intro N c r1 r2 r3 r4 hN hc hr1 hr4 hr12 hr34 hr23
     dsimp only
-    refine ⟨by omega, fun hc => by omega, fun h2 => ?_⟩
+    refine ⟨by omega, by omega, fun h3 => ?_⟩
     have hb2Gt : N < 24 * N - r2 - r3 := by omega
     have hNQ : (0 : ℚ) < (N : ℚ) := by exact_mod_cast hN
     have hb2Q : (N : ℚ) < ((24 * N - r2 - r3 : ℕ) : ℚ) := by exact_mod_cast hb2Gt
@@ -1625,7 +1639,7 @@ theorem thm_hqdi_hyperbolic_qldpc_gauss_bonnet_and_768 :
     have hSq : (p : ℤ) ^ 2 < (q : ℤ) ^ 2 := by nlinarith
     nlinarith
 
-/-! ## Section 3: Sharpened `152 <= d^(0)(B_2) <= 176`, Steinberg Shell Matrix, and Peeling Thresholds -/
+/-! ## Section 3: Exact `104 <= d^(0)(B_2) <= 176` Bracket, Steinberg Shell Matrix, and Peeling Thresholds -/
 
 /-- Exact `3 x 3` Steinberg shell-degree transition matrix `T` of `{3,4,3,4}` for inward degrees
     `m in {1, 2, 3}`. -/
@@ -1645,6 +1659,51 @@ def hqdiShellStep (v : ℕ × ℕ × ℕ) : ℕ × ℕ × ℕ :=
   (15 * v.1 + 11 * v.2.1 + 9 * v.2.2,
     4 * v.1 +  4 * v.2.1 + 3 * v.2.2,
                1 * v.2.1 + 2 * v.2.2)
+
+/-- Iterated Steinberg shell population triple starting at depth-1 shell `(24, 0, 0)`. -/
+def hqdiShellIter : ℕ → ℕ × ℕ × ℕ
+  | 0 => (24, 0, 0)
+  | r + 1 => hqdiShellStep (hqdiShellIter r)
+
+/-- Total cell population of depth `r + 1` produced by `hqdiSteinbergT`. -/
+def hqdiShellTotal (r : ℕ) : ℕ :=
+  let v := hqdiShellIter r
+  v.1 + v.2.1 + v.2.2
+
+private theorem hqdi_shellStep_cubic (v : ℕ × ℕ × ℕ) :
+    let v1 := hqdiShellStep v
+    let v2 := hqdiShellStep v1
+    let v3 := hqdiShellStep v2
+    (v3.1 + v3.2.1 + v3.2.2) + 51 * (v1.1 + v1.2.1 + v1.2.2) =
+      21 * (v2.1 + v2.2.1 + v2.2.2) + 23 * (v.1 + v.2.1 + v.2.2) := by
+  rcases v with ⟨x, y, z⟩
+  dsimp only [hqdiShellStep]
+  ring
+
+private theorem hqdi_shellTotal_eq_ballShell :
+    ∀ r : ℕ, hqdiShellTotal r = Vibe.ballShell (r + 1) := by
+  have hTri : ∀ n : ℕ,
+      hqdiShellTotal n = Vibe.ballShell (n + 1) ∧
+      hqdiShellTotal (n + 1) = Vibe.ballShell (n + 2) ∧
+      hqdiShellTotal (n + 2) = Vibe.ballShell (n + 3) := by
+    intro n
+    induction n with
+    | zero =>
+      have hInit := Vibe.thm_foata_exact_initial_values.1
+      refine ⟨?_, ?_, ?_⟩
+      · rw [hInit.2.1]; decide
+      · rw [hInit.2.2.1]; decide
+      · rw [hInit.2.2.2.1]; decide
+    | succ m ih =>
+      refine ⟨ih.2.1, ih.2.2, ?_⟩
+      have hRecT : hqdiShellTotal (m + 3) + 51 * hqdiShellTotal (m + 1) =
+          21 * hqdiShellTotal (m + 2) + 23 * hqdiShellTotal m :=
+        hqdi_shellStep_cubic (hqdiShellIter m)
+      have hRecB := (Vibe.thm_foata_cubic_recurrence.1 m).1
+      rw [ih.1, ih.2.1, ih.2.2] at hRecT
+      change hqdiShellTotal (m + 3) = Vibe.ballShell (m + 4)
+      omega
+  exact fun r => (hTri r).1
 
 /-- Exact algebraic edge-biased weights `(rho_1(lam), rho_2(lam), rho_3(lam))` derived from the
     Perron eigenvector `v(lam) = ((lam - 1)(lam - 5), 4(lam - 2), 4)` whose edge-weighted sum is
@@ -1680,11 +1739,12 @@ private theorem hqdi_steinberg_charpoly_and_shells :
     rw [← add_div, ← add_div, div_eq_one_iff_eq hDen]
     ring
 
-/-! ### Unconditional `hcBulk23` Single-Cone Theorem `phi_min = 19` and `d^(0)(B_2) >= 152` -/
+/-! ### Unconditional `hcBulk23` Single-Cone Theorem `phi_min = 13` and `d^(0)(B_2) >= 104` -/
 
-/-- Degree-2 outward slots from inward slot `0`: `D_2 = {s : r_0 . r_s = -1}` (`8` slots). -/
+/-- Degree-2 outward slots from inward slot `0` in `{3,4,3,4}`:
+    `D_2 = {s : r_0 . r_s = +1}` (`8` slots, identical to Coxeter adjacency `Vibe.adj24 0`). -/
 def hqdiIsD2Slot (r : Fin 24) : Bool :=
-  decide (hqdiRootDot 0 r = -1)
+  decide (hqdiRootDot 0 r = 1)
 
 /-- Degree-1 outward slots from inward slot `0`: `D_1 = Fin 24 \ ({0} union D_2)` (`15` slots). -/
 def hqdiIsD1Slot (r : Fin 24) : Bool :=
@@ -1702,185 +1762,33 @@ def hqdiCountD1 (v : HcVec48) : ℕ :=
 def hqdiCountD2 (v : HcVec48) : ℕ :=
   hcSumFin fun r : Fin 24 => if hqdiIsD2Slot r && hqdiActiveAt v r then 1 else 0
 
-/-- Push permutation of a `W(F_4)` word matching `hcActWord`. -/
-def hqdiPushWord : List (Fin 4) → Fin 24 → Fin 24
-  | [], r => r
-  | k :: rest, r => hcWF4Perm k (hqdiPushWord rest r)
-
-/-- Pull permutation of a `W(F_4)` word: `(hcActWord w v)` at slot `r` reads `v` at `hqdiPullWord w r`. -/
-def hqdiPullWord : List (Fin 4) → Fin 24 → Fin 24
-  | [], r => r
-  | k :: rest, r => hqdiPullWord rest (hcWF4Perm k r)
-
-private theorem hqdi_pull_push (w : List (Fin 4)) (r : Fin 24) :
-    hqdiPullWord w (hqdiPushWord w r) = r := by
-  induction w generalizing r with
-  | nil => rfl
-  | cons k rest ih =>
-    simp only [hqdiPushWord, hqdiPullWord]
-    have hInv : hcWF4Perm k (hcWF4Perm k (hqdiPushWord rest r)) = hqdiPushWord rest r :=
-      thm_hc_wf4_generators_match_chirality.2.1 k _
-    rw [hInv, ih]
-
-private theorem hqdi_push_pull (w : List (Fin 4)) (r : Fin 24) :
-    hqdiPushWord w (hqdiPullWord w r) = r := by
-  induction w generalizing r with
-  | nil => rfl
-  | cons k rest ih =>
-    simp only [hqdiPushWord, hqdiPullWord]
-    rw [ih]
-    exact thm_hc_wf4_generators_match_chirality.2.1 k r
-
-private theorem hqdi_actWF4_activeAt (k : Fin 4) (v : HcVec48) (r : Fin 24) :
-    hqdiActiveAt (hcActWF4 k v) r = hqdiActiveAt v (hcWF4Perm k r) := by
-  unfold hqdiActiveAt hcActWF4
-  dsimp only
-  have hMod : ∀ x y : ℕ,
-      (((hcCliffGen k).1 * x + (hcCliffGen k).2.1 * y) % 3 != 0 ||
-       ((hcCliffGen k).2.2.1 * x + (hcCliffGen k).2.2.2 * y) % 3 != 0) =
-      ((x % 3 != 0) || (y % 3 != 0)) := by
-    intro x y
-    have h1 : ((hcCliffGen k).1 * (x % 3) + (hcCliffGen k).2.1 * (y % 3)) % 3 =
-        ((hcCliffGen k).1 * x + (hcCliffGen k).2.1 * y) % 3 :=
-      Base.Fin24.add_mod3_congr (Base.Fin24.mul_mod3_right _ _) (Base.Fin24.mul_mod3_right _ _)
-    have h2 : ((hcCliffGen k).2.2.1 * (x % 3) + (hcCliffGen k).2.2.2 * (y % 3)) % 3 =
-        ((hcCliffGen k).2.2.1 * x + (hcCliffGen k).2.2.2 * y) % 3 :=
-      Base.Fin24.add_mod3_congr (Base.Fin24.mul_mod3_right _ _) (Base.Fin24.mul_mod3_right _ _)
-    rw [← h1, ← h2]
-    have hx : x % 3 < 3 := Nat.mod_lt x (by decide)
-    have hy : y % 3 < 3 := Nat.mod_lt y (by decide)
-    have hFin : ∀ (kf : Fin 4) (a b : Fin 3),
-        (((hcCliffGen kf).1 * a.val + (hcCliffGen kf).2.1 * b.val) % 3 != 0 ||
-         ((hcCliffGen kf).2.2.1 * a.val + (hcCliffGen kf).2.2.2 * b.val) % 3 != 0) =
-        ((a.val != 0) || (b.val != 0)) := by decide
-    exact hFin k ⟨x % 3, hx⟩ ⟨y % 3, hy⟩
-  have hMod2 := hMod (v 0 (hcWF4Perm k r)) (v 1 (hcWF4Perm k r))
-  change ((((hcCliffGen k).1 * v 0 (hcWF4Perm k r) + (hcCliffGen k).2.1 * v 1 (hcWF4Perm k r)) % 3) % 3 != 0 ||
-          (((hcCliffGen k).2.2.1 * v 0 (hcWF4Perm k r) + (hcCliffGen k).2.2.2 * v 1 (hcWF4Perm k r)) % 3) % 3 != 0) =
-         (v 0 (hcWF4Perm k r) % 3 != 0 || v 1 (hcWF4Perm k r) % 3 != 0)
-  simpa only [Nat.mod_mod] using hMod2
-
-private theorem hqdi_actWord_activeAt (w : List (Fin 4)) (v : HcVec48) (r : Fin 24) :
-    hqdiActiveAt (hcActWord w v) r = hqdiActiveAt v (hqdiPullWord w r) := by
-  induction w generalizing r with
-  | nil => rfl
-  | cons k rest ih =>
-    simp only [hcActWord, hqdiPullWord]
-    rw [hqdi_actWF4_activeAt, ih]
-
-/-- All `48` words of `Stab_{W(F_4)}(0) = <s_1, s_2, s_3>`. -/
-private def hqdiStab0Words : List (List (Fin 4)) :=
-  let s1 : Fin 4 := 1
-  let s2 : Fin 4 := 2
-  let s3 : Fin 4 := 3
-  [[], [s1], [s2], [s3], [s2, s1], [s3, s1], [s1, s2], [s3, s2], [s2, s3],
-   [s1, s2, s1], [s3, s2, s1], [s2, s3, s1], [s2, s1, s2], [s3, s1, s2], [s2, s3, s2],
-   [s1, s2, s3], [s2, s1, s2, s1], [s3, s1, s2, s1], [s2, s3, s2, s1], [s1, s2, s3, s1],
-   [s3, s2, s1, s2], [s2, s3, s1, s2], [s1, s2, s3, s2], [s2, s1, s2, s3],
-   [s3, s2, s1, s2, s1], [s2, s3, s1, s2, s1], [s1, s2, s3, s2, s1], [s2, s1, s2, s3, s1],
-   [s2, s3, s2, s1, s2], [s1, s2, s3, s1, s2], [s2, s1, s2, s3, s2], [s3, s2, s1, s2, s3],
-   [s2, s3, s2, s1, s2, s1], [s1, s2, s3, s1, s2, s1], [s2, s1, s2, s3, s2, s1],
-   [s3, s2, s1, s2, s3, s1], [s1, s2, s3, s2, s1, s2], [s2, s1, s2, s3, s1, s2],
-   [s3, s2, s1, s2, s3, s2], [s1, s2, s3, s2, s1, s2, s1], [s2, s1, s2, s3, s1, s2, s1],
-   [s3, s2, s1, s2, s3, s2, s1], [s2, s1, s2, s3, s2, s1, s2], [s3, s2, s1, s2, s3, s1, s2],
-   [s2, s1, s2, s3, s2, s1, s2, s1], [s3, s2, s1, s2, s3, s1, s2, s1],
-   [s3, s2, s1, s2, s3, s2, s1, s2], [s3, s2, s1, s2, s3, s2, s1, s2, s1]]
-
-/-- The `9` `Stab_{W(F_4)}(0)` orbit representatives `(a_o, b_o)` of unordered pairs in `D_1`. -/
-private def hqdiD1PairRep (o : Fin 9) : Fin 24 × Fin 24 :=
-  match o.val with
-  | 0 => (1, 2)
-  | 1 => (1, 3)
-  | 2 => (1, 4)
-  | 3 => (1, 12)
-  | 4 => (1, 20)
-  | 5 => (3, 4)
-  | 6 => (4, 5)
-  | 7 => (4, 8)
-  | _ => (4, 13)
-
 /-- Helper to build an `HcVec48` from two explicit 24-element `Nat` lists `(xRow, zRow)`. -/
 private def hqdiVecOfLists (xs zs : List ℕ) : HcVec48 :=
   fun p r => match p.val with
     | 0 => xs.getD r.val 0
     | _ => zs.getD r.val 0
 
-/-- Explicit `9` dual vectors `dX_o` supported strictly outside `{0} union D_2 union {a_o, b_o}`. -/
-private def hqdiDualX (o : Fin 9) : HcVec48 :=
-  match o.val with
-  | 0 => hqdiVecOfLists
-      [0,0,0,0,2,2,0,0,0,2,0,0,1,1,0,0,1,0,0,0,2,1,0,0]
-      [0,0,0,0,2,0,0,0,1,1,0,0,2,0,0,0,1,1,0,0,1,1,0,0]
-  | 1 => hqdiVecOfLists
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-      [0,0,2,0,0,0,0,0,0,0,0,0,2,2,0,0,2,2,0,0,0,0,0,0]
-  | 2 => hqdiVecOfLists
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-      [0,0,2,0,0,0,0,0,0,0,0,0,2,2,0,0,2,2,0,0,0,0,0,0]
-  | 3 => hqdiVecOfLists
-      [0,0,0,0,2,0,0,0,2,2,0,0,0,1,0,0,1,1,0,0,1,0,2,0]
-      [0,0,1,0,2,2,0,0,1,0,0,0,0,0,0,0,2,1,0,0,2,0,2,0]
-  | 4 => hqdiVecOfLists
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-      [0,0,2,0,0,0,0,0,0,0,0,0,2,2,0,0,2,2,0,0,0,0,0,0]
-  | 5 => hqdiVecOfLists
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-      [0,0,2,0,0,0,0,0,0,0,0,0,2,2,0,0,2,2,0,0,0,0,0,0]
-  | 6 => hqdiVecOfLists
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-      [0,0,2,0,0,0,0,0,0,0,0,0,2,2,0,0,2,2,0,0,0,0,0,0]
-  | 7 => hqdiVecOfLists
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-      [0,0,2,0,0,0,0,0,0,0,0,0,2,2,0,0,2,2,0,0,0,0,0,0]
-  | _ => hqdiVecOfLists
-      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2,1]
-      [0,1,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+/-- Explicit symplectic dual vector `dX_0` supported strictly on `D_1` (`{1, 2, 3, 20, 21, 22, 23}`)
+    extracting `v 0 0 % 3` via `hcSymp48 v dX_0` on all of `span(hcBulk23)`. -/
+private def hqdiDualX0 : HcVec48 :=
+  hqdiVecOfLists
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    [0,2,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1]
 
-/-- Explicit `9` dual vectors `dZ_o` supported strictly outside `{0} union D_2 union {a_o, b_o}`. -/
-private def hqdiDualZ (o : Fin 9) : HcVec48 :=
-  match o.val with
-  | 0 => hqdiVecOfLists
-      [0,0,0,0,2,1,0,0,1,1,0,0,0,2,0,0,0,0,0,0,2,2,0,0]
-      [0,0,0,0,0,0,0,0,1,2,0,0,0,0,0,0,1,2,0,0,1,2,0,0]
-  | 1 => hqdiVecOfLists
-      [0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0]
-      [0,0,1,0,2,0,0,0,2,0,0,0,0,1,0,0,0,1,0,0,2,0,0,0]
-  | 2 => hqdiVecOfLists
-      [0,0,0,0,0,2,0,0,0,0,0,0,2,1,0,0,1,1,0,0,2,2,0,0]
-      [0,0,0,0,0,0,0,0,1,2,0,0,0,0,0,0,1,2,0,0,1,2,0,0]
-  | 3 => hqdiVecOfLists
-      [0,0,0,0,2,1,0,0,0,2,0,0,0,2,0,0,2,1,0,0,1,0,0,0]
-      [0,0,1,0,2,0,0,0,2,0,0,0,0,1,0,0,0,1,0,0,2,0,0,0]
-  | 4 => hqdiVecOfLists
-      [0,0,0,0,0,2,0,0,1,2,0,0,2,1,0,0,2,0,0,0,0,1,0,0]
-      [0,0,2,0,1,0,0,0,0,1,0,0,0,2,0,0,2,0,0,0,0,1,0,0]
-  | 5 => hqdiVecOfLists
-      [0,0,0,0,0,2,0,0,2,1,0,0,2,1,0,0,0,2,0,0,1,0,0,0]
-      [0,1,0,0,0,1,0,0,0,1,0,0,2,0,0,0,2,0,0,0,2,0,0,0]
-  | 6 => hqdiVecOfLists
-      [0,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
-      [0,2,0,2,0,0,0,0,0,0,0,0,1,1,0,0,1,1,0,0,0,2,2,0]
-  | 7 => hqdiVecOfLists
-      [0,1,1,2,0,2,0,0,0,2,0,0,0,2,0,0,0,2,0,0,1,2,2,0]
-      [0,0,1,1,0,1,0,0,0,1,0,0,1,2,0,0,1,2,0,0,2,0,0,0]
-  | _ => hqdiVecOfLists
-      [0,2,2,1,0,2,0,0,1,0,0,0,1,0,0,0,0,2,0,0,0,2,2,2]
-      [0,1,0,0,0,1,0,0,0,1,0,0,2,0,0,0,2,0,0,0,2,0,0,0]
+/-- Explicit symplectic dual vector `dZ_0` supported strictly on `D_1` (`{1, 2, 3, 20, 21, 22, 23}`)
+    extracting `v 1 0 % 3` via `hcSymp48 v dZ_0` on all of `span(hcBulk23)`. -/
+private def hqdiDualZ0 : HcVec48 :=
+  hqdiVecOfLists
+    [0,2,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,1,2]
 
-private theorem hqdi_stab0_and_duals_cert :
-    (hqdiStab0Words.all fun w =>
-      decide (hqdiPushWord w 0 = 0) &&
-      (List.finRange 24).all fun r => decide (hqdiIsD2Slot (hqdiPushWord w r) = hqdiIsD2Slot r)) = true ∧
-    (∀ a b : Fin 24, hqdiIsD1Slot a = true → hqdiIsD1Slot b = true → a.val < b.val →
-      (hqdiStab0Words.any fun w => (List.finRange 9).any fun o =>
-        (decide (hqdiPushWord w a = (hqdiD1PairRep o).1) && decide (hqdiPushWord w b = (hqdiD1PairRep o).2)) ||
-        (decide (hqdiPushWord w a = (hqdiD1PairRep o).2) && decide (hqdiPushWord w b = (hqdiD1PairRep o).1))) = true) ∧
-    (∀ o : Fin 9, ∀ r : Fin 24,
-      (r.val = 0 ∨ hqdiIsD2Slot r = true ∨ r = (hqdiD1PairRep o).1 ∨ r = (hqdiD1PairRep o).2) →
-      hqdiActiveAt (hqdiDualX o) r = false ∧ hqdiActiveAt (hqdiDualZ o) r = false) ∧
-    (∀ o : Fin 9, ∀ i : Fin 23,
-      hcSymp48 (hcBulk23 i) (hqdiDualX o) = hcBulk23 i 0 0 % 3 ∧
-      hcSymp48 (hcBulk23 i) (hqdiDualZ o) = hcBulk23 i 1 0 % 3) := by
+private theorem hqdi_d1_duals_cert :
+    (∀ r : Fin 24, hqdiIsD2Slot r = Vibe.adj24 0 r) ∧
+    (∀ r : Fin 24, (r.val = 0 ∨ hqdiIsD2Slot r = true) →
+      hqdiActiveAt hqdiDualX0 r = false ∧ hqdiActiveAt hqdiDualZ0 r = false) ∧
+    (∀ i : Fin 23,
+      hcSymp48 (hcBulk23 i) hqdiDualX0 = hcBulk23 i 0 0 % 3 ∧
+      hcSymp48 (hcBulk23 i) hqdiDualZ0 = hcBulk23 i 1 0 % 3) := by
   decide
 
 private theorem hqdi_sumFin_eq_base {n : ℕ} (f : Fin n → ℕ) :
@@ -1903,17 +1811,15 @@ private theorem hqdi_linComb_eq_base {m : ℕ} (c : Fin m → Fin 3) (H : Fin m 
   unfold hcLinComb Base.Fin24.linComb48
   rw [hqdi_sumFin_eq_base]
 
-/-- If `v ∈ span(hcBulk23)` vanishes outside `{0} union D_2 union {a_o, b_o}` for one of the `9`
-    orbit reps `o : Fin 9`, then `v` MUST vanish at slot `0`. -/
-private theorem hqdi_rep_forces_zero_at_0 (o : Fin 9) (v : HcVec48)
+/-- If `v ∈ span(hcBulk23)` vanishes on all of `D_1` (i.e. support contained in `{0} union D_2`),
+    then `v` MUST vanish at slot `0`. -/
+private theorem hqdi_zero_d1_forces_zero_at_0 (v : HcVec48)
     (hv : hcInSpan hcBulk23 v)
-    (hSupp : ∀ r : Fin 24, hqdiActiveAt v r = true →
-      r.val = 0 ∨ hqdiIsD2Slot r = true ∨ r = (hqdiD1PairRep o).1 ∨ r = (hqdiD1PairRep o).2) :
+    (hSupp : ∀ r : Fin 24, hqdiActiveAt v r = true → r.val = 0 ∨ hqdiIsD2Slot r = true) :
     hqdiActiveAt v 0 = false := by
   rcases hv with ⟨c, hc⟩
   have hDisjZero : ∀ d : HcVec48,
-      (∀ r : Fin 24, (r.val = 0 ∨ hqdiIsD2Slot r = true ∨ r = (hqdiD1PairRep o).1 ∨
-        r = (hqdiD1PairRep o).2) → hqdiActiveAt d r = false) →
+      (∀ r : Fin 24, (r.val = 0 ∨ hqdiIsD2Slot r = true) → hqdiActiveAt d r = false) →
       hcSymp48 v d = 0 := by
     intro d hd
     rw [hqdi_symp48_eq_base]
@@ -1935,8 +1841,7 @@ private theorem hqdi_rep_forces_zero_at_0 (o : Fin 9) (v : HcVec48)
       simp only [Bool.or_eq_false_iff, bne_eq_false_iff_eq] at hv0
       exact hTerm _ _ _ _ (Or.inl hv0)
   have hCoordZero : ∀ (p : Fin 2) (d : HcVec48),
-      (∀ r : Fin 24, (r.val = 0 ∨ hqdiIsD2Slot r = true ∨ r = (hqdiD1PairRep o).1 ∨
-        r = (hqdiD1PairRep o).2) → hqdiActiveAt d r = false) →
+      (∀ r : Fin 24, (r.val = 0 ∨ hqdiIsD2Slot r = true) → hqdiActiveAt d r = false) →
       (∀ i : Fin 23, hcSymp48 (hcBulk23 i) d = hcBulk23 i p 0 % 3) →
       v p 0 % 3 = 0 := by
     intro p d hd hDual
@@ -1957,117 +1862,43 @@ private theorem hqdi_rep_forces_zero_at_0 (o : Fin 9) (v : HcVec48)
             rw [← hqdi_symp48_eq_base, hDual i]
             exact (Base.Fin24.mul_mod3_right _ _).symm
       _ = 0 := hV0
-  have hX0 := hCoordZero 0 (hqdiDualX o)
-    (fun r hr => (hqdi_stab0_and_duals_cert.2.2.1 o r hr).1)
-    (fun i => (hqdi_stab0_and_duals_cert.2.2.2 o i).1)
-  have hZ0 := hCoordZero 1 (hqdiDualZ o)
-    (fun r hr => (hqdi_stab0_and_duals_cert.2.2.1 o r hr).2)
-    (fun i => (hqdi_stab0_and_duals_cert.2.2.2 o i).2)
+  have hX0 := hCoordZero 0 hqdiDualX0
+    (fun r hr => (hqdi_d1_duals_cert.2.1 r hr).1)
+    (fun i => (hqdi_d1_duals_cert.2.2 i).1)
+  have hZ0 := hCoordZero 1 hqdiDualZ0
+    (fun r hr => (hqdi_d1_duals_cert.2.1 r hr).2)
+    (fun i => (hqdi_d1_duals_cert.2.2 i).2)
   unfold hqdiActiveAt
   simp [hX0, hZ0]
 
-/-- Unconditional `hcBulk23` single-cone lower bound: EVERY stabilizer `v ∈ span(hcBulk23)` active
-    at inward slot `0` has `c_1(v) >= 3` AND `5 * c_1(v) + 2 * c_2(v) >= 19`. -/
-private theorem hqdi_bulk23_single_cone_phi_ge_19 (v : HcVec48)
+/-- Unconditional `hcBulk23` single-cone lower bound under the true `{3,4,3,4}` adjacency sign
+    `D_2 = {s : r_0 . r_s = +1}`: EVERY stabilizer `v ∈ span(hcBulk23)` active at inward slot `0`
+    has `c_1(v) >= 1` AND `5 * c_1(v) + 2 * c_2(v) >= 13`. -/
+private theorem hqdi_bulk23_single_cone_phi_ge_13 (v : HcVec48)
     (hv : hcInSpan hcBulk23 v) (hAct0 : hqdiActiveAt v 0 = true) :
-    3 ≤ hqdiCountD1 v ∧ 19 ≤ 5 * hqdiCountD1 v + 2 * hqdiCountD2 v := by
-  have hC1Ge3 : 3 ≤ hqdiCountD1 v := by
+    1 ≤ hqdiCountD1 v ∧ 13 ≤ 5 * hqdiCountD1 v + 2 * hqdiCountD2 v := by
+  have hC1Ge1 : 1 ≤ hqdiCountD1 v := by
     by_contra hLt
     push Not at hLt
-    let S1 : Finset (Fin 24) := Finset.univ.filter fun r => hqdiIsD1Slot r = true ∧ hqdiActiveAt v r = true
-    have hS1Card : S1.card = hqdiCountD1 v := by
-      unfold hqdiCountD1
-      rw [hqdi_sumFin_eq_base, Base.Fin24.sumFin_eq_sum]
-      simp only [S1, Finset.card_filter, Bool.and_eq_true]
-    have hLe2 : S1.card ≤ 2 := by omega
-    have hPair : ∃ a b : Fin 24, hqdiIsD1Slot a = true ∧ hqdiIsD1Slot b = true ∧ a.val < b.val ∧
-        ∀ r ∈ S1, r = a ∨ r = b := by
-      have hD1_1 : hqdiIsD1Slot 1 = true := by decide
-      have hD1_2 : hqdiIsD1Slot 2 = true := by decide
-      rcases S1.eq_empty_or_nonempty with hEmp | ⟨x, hx⟩
-      · exact ⟨1, 2, hD1_1, hD1_2, by decide, fun r hr => by simp [hEmp] at hr⟩
-      · rcases (S1.erase x).eq_empty_or_nonempty with hEmp2 | ⟨y, hy⟩
-        · have hxD1 : hqdiIsD1Slot x = true := (Finset.mem_filter.mp hx).2.1
-          by_cases hEq1 : x = 1
-          · refine ⟨1, 2, hD1_1, hD1_2, by decide, fun r hr => ?_⟩
-            have hrx : r = x := by
-              by_contra hne
-              have : r ∈ S1.erase x := Finset.mem_erase.mpr ⟨hne, hr⟩
-              simp [hEmp2] at this
-            exact Or.inl (hrx.trans hEq1)
-          · have hXgt : (1 : Fin 24).val < x.val := by
-              have hxNe0 : x.val ≠ 0 := by
-                unfold hqdiIsD1Slot at hxD1; simp only [Bool.and_eq_true, bne_iff_ne] at hxD1; exact hxD1.1
-              have hxNe1 : x.val ≠ 1 := fun h => hEq1 (Fin.ext h)
-              change 1 < x.val
-              omega
-            refine ⟨1, x, hD1_1, hxD1, hXgt, fun r hr => ?_⟩
-            have hrx : r = x := by
-              by_contra hne
-              have : r ∈ S1.erase x := Finset.mem_erase.mpr ⟨hne, hr⟩
-              simp [hEmp2] at this
-            exact Or.inr hrx
-        · rcases Finset.mem_erase.mp hy with ⟨hyx, hyS⟩
-          have hxD1 : hqdiIsD1Slot x = true := (Finset.mem_filter.mp hx).2.1
-          have hyD1 : hqdiIsD1Slot y = true := (Finset.mem_filter.mp hyS).2.1
-          have hSub : ({x, y} : Finset (Fin 24)) ⊆ S1 := by
-            intro r hr; simp only [Finset.mem_insert, Finset.mem_singleton] at hr
-            rcases hr with rfl | rfl <;> assumption
-          have hEq : ({x, y} : Finset (Fin 24)) = S1 :=
-            Finset.eq_of_subset_of_card_le hSub (by rw [Finset.card_pair (Ne.symm hyx)]; exact hLe2)
-          have hAll : ∀ r ∈ S1, r = x ∨ r = y := by
-            intro r hr; rw [← hEq] at hr; simpa using hr
-          by_cases hOrd : x.val < y.val
-          · exact ⟨x, y, hxD1, hyD1, hOrd, hAll⟩
-          · exact ⟨y, x, hyD1, hxD1, by have : x.val ≠ y.val := fun h => hyx (Fin.ext h).symm; omega,
-              fun r hr => (hAll r hr).symm⟩
-    rcases hPair with ⟨a, b, haD1, hbD1, habLt, hS1Sub⟩
-    have hAny := hqdi_stab0_and_duals_cert.2.1 a b haD1 hbD1 habLt
-    rcases List.any_eq_true.mp hAny with ⟨w, hwMem, hAnyO⟩
-    rcases List.any_eq_true.mp hAnyO with ⟨o, _, hMapB⟩
-    have hMap :
-        (hqdiPushWord w a = (hqdiD1PairRep o).1 ∧ hqdiPushWord w b = (hqdiD1PairRep o).2) ∨
-        (hqdiPushWord w a = (hqdiD1PairRep o).2 ∧ hqdiPushWord w b = (hqdiD1PairRep o).1) := by
-      simpa only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] using hMapB
-    have hStabProp := List.all_eq_true.mp hqdi_stab0_and_duals_cert.1 w hwMem
-    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hStabProp
-    have hFix0 : hqdiPushWord w 0 = 0 := hStabProp.1
-    have hFixD2 : ∀ r : Fin 24, hqdiIsD2Slot (hqdiPushWord w r) = hqdiIsD2Slot r :=
-      fun r => hStabProp.2 r (List.mem_finRange r)
-    let v' := hcActWord w v
-    have hv'Span : hcInSpan hcBulk23 v' := thm_hc_code_24_1_8_wf4_covariant.2 w v hv
-    have hv'Supp : ∀ r : Fin 24, hqdiActiveAt v' r = true →
-        r.val = 0 ∨ hqdiIsD2Slot r = true ∨ r = (hqdiD1PairRep o).1 ∨ r = (hqdiD1PairRep o).2 := by
+    have hSupp : ∀ r : Fin 24, hqdiActiveAt v r = true → r.val = 0 ∨ hqdiIsD2Slot r = true := by
       intro r hrAct
-      rw [hqdi_actWord_activeAt] at hrAct
-      let s := hqdiPullWord w r
-      have hPushS : hqdiPushWord w s = r := hqdi_push_pull w r
-      by_cases hs0 : s.val = 0
-      · left
-        have hsEq : s = 0 := Fin.ext hs0
-        have hr0 : r = 0 := by rw [← hPushS, hsEq, hFix0]
-        simp [hr0]
-      · by_cases hsD2 : hqdiIsD2Slot s = true
-        · right; left
-          rw [← hPushS, hFixD2 s, hsD2]
-        · have hsD1 : hqdiIsD1Slot s = true := by
-            unfold hqdiIsD1Slot
-            have hF : hqdiIsD2Slot s = false := by cases h : hqdiIsD2Slot s <;> simp_all
-            simp [hs0, hF]
-          have hsMem : s ∈ S1 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hsD1, hrAct⟩
-          rcases hS1Sub s hsMem with rfl | rfl <;> rcases hMap with ⟨h1, h2⟩ | ⟨h1, h2⟩
-          · right; right; left; rw [← hPushS, h1]
-          · right; right; right; rw [← hPushS, h1]
-          · right; right; right; rw [← hPushS, h2]
-          · right; right; left; rw [← hPushS, h2]
-    have hv'Zero0 := hqdi_rep_forces_zero_at_0 o v' hv'Span hv'Supp
-    have hPull0 : hqdiPullWord w 0 = 0 := by
-      have h := hqdi_pull_push w 0
-      rwa [hFix0] at h
-    have hv'Act0 : hqdiActiveAt v' 0 = true := by
-      rw [hqdi_actWord_activeAt, hPull0]; exact hAct0
-    rw [hv'Act0] at hv'Zero0
-    exact Bool.noConfusion hv'Zero0
+      by_contra hNot
+      push Not at hNot
+      have hD1r : hqdiIsD1Slot r = true := by
+        unfold hqdiIsD1Slot
+        have hF : hqdiIsD2Slot r = false := by cases h : hqdiIsD2Slot r <;> simp_all
+        simp [hNot.1, hF]
+      have hPos : 1 ≤ hqdiCountD1 v := by
+        unfold hqdiCountD1
+        rw [hqdi_sumFin_eq_base, Base.Fin24.sumFin_eq_sum]
+        have hMem : r ∈ (Finset.univ : Finset (Fin 24)) := Finset.mem_univ r
+        have hLe := Finset.single_le_sum (f := fun s : Fin 24 => if hqdiIsD1Slot s && hqdiActiveAt v s then 1 else 0)
+          (fun _ _ => Nat.zero_le _) hMem
+        simpa [hD1r, hrAct] using hLe
+      omega
+    have hZero0 := hqdi_zero_d1_forces_zero_at_0 v hv hSupp
+    rw [hAct0] at hZero0
+    exact Bool.noConfusion hZero0
   have hNz : ∃ p r, v p r % 3 ≠ 0 := by
     unfold hqdiActiveAt at hAct0
     simp only [Bool.or_eq_true, bne_iff_ne] at hAct0
@@ -2113,16 +1944,17 @@ private theorem hqdi_bulk23_single_cone_phi_ge_19 (v : HcVec48)
         simp [this]
       · intro h; exact absurd (Finset.mem_univ _) h
     rw [hTerm0]
-  exact ⟨hC1Ge3, by omega⟩
+  exact ⟨hC1Ge1, by omega⟩
 
-/-- Explicit weight-6 `hcBulk23` witness achieving `phi_min = 19` (`c_1 = 3, c_2 = 2, wt = 6`). -/
-def hqdiPhi19Coeff : Fin 23 → Fin 3 := fun i =>
+/-- Explicit weight-6 `hcBulk23` minimizer achieving `phi_min = 13` under the true `dot = +1`
+    adjacency (`supp = {0, 1, 4, 5, 8, 9}`, `c_1 = 1, c_2 = 4, wt = 6`). -/
+def hqdiPhi13Coeff : Fin 23 → Fin 3 := fun i =>
   match i.val with
-  | 11 => 2
-  | 13 | 17 => 1
+  | 1 | 8 | 9 | 10 => 2
+  | 19 | 20 | 21 | 22 => 1
   | _ => 0
 
-def hqdiPhi19Wit : HcVec48 := hcLinComb hqdiPhi19Coeff hcBulk23
+def hqdiPhi13Wit : HcVec48 := hcLinComb hqdiPhi13Coeff hcBulk23
 
 /-- Explicit `(m = 3, j = 3)` weight-6 local expansion obstruction witness on `hcBulk23`:
     supported on inward 3-clique `{3, 6, 11}` and three `D_3` outward slots `{2, 7, 10}`
@@ -2134,12 +1966,12 @@ def hqdiM3J3Coeff : Fin 23 → Fin 3 := fun i =>
 
 def hqdiM3J3Wit : HcVec48 := hcLinComb hqdiM3J3Coeff hcBulk23
 
-private theorem hqdi_phi19_and_m3j3_witnesses :
-    hqdiActiveAt hqdiPhi19Wit 0 = true ∧
-    hqdiCountD1 hqdiPhi19Wit = 3 ∧
-    hqdiCountD2 hqdiPhi19Wit = 2 ∧
-    hcPauliWeight hqdiPhi19Wit = 6 ∧
-    5 * hqdiCountD1 hqdiPhi19Wit + 2 * hqdiCountD2 hqdiPhi19Wit = 19 ∧
+private theorem hqdi_phi13_and_m3j3_witnesses :
+    hqdiActiveAt hqdiPhi13Wit 0 = true ∧
+    hqdiCountD1 hqdiPhi13Wit = 1 ∧
+    hqdiCountD2 hqdiPhi13Wit = 4 ∧
+    hcPauliWeight hqdiPhi13Wit = 6 ∧
+    5 * hqdiCountD1 hqdiPhi13Wit + 2 * hqdiCountD2 hqdiPhi13Wit = 13 ∧
     hcPauliWeight hqdiM3J3Wit = 6 ∧
     hqdiActiveAt hqdiM3J3Wit 3 = true ∧
     hqdiActiveAt hqdiM3J3Wit 6 = true ∧
@@ -2549,30 +2381,29 @@ private theorem hqdi_peel_threshold_endpoints :
     hqdi_peelMap_lt_of_num _ _ hqdi_pfPureFull_scaled 182787 10000 4436 10000 (by decide) (by decide) (by decide) (by decide) (by decide),
     hqdi_peelMap_gt_of_num _ _ hqdi_pfPureFull_scaled 182788 10000 4437 10000 (by decide) (by decide) (by decide) (by decide) (by decide)⟩
 
-/-- Headline Theorem 3: Sharpened `152 <= d^(0)(B_2) <= 176`, Exact Steinberg Shell-Degree Matrix,
-    Unconditional `hcBulk23` `phi_min = 19`, `(m = 3, j = 3)` Local Expansion Obstruction, and
-    Rigorous Rational Peeling Threshold Certificates across `[182787/10000, 182788/10000]`. -/
-theorem thm_hqdi_b2_distance_152_176_and_peeling :
+/-- Headline Theorem 3: Exact `104 <= d^(0)(B_2) <= 176` Bracket, Exact Steinberg Shell-Degree
+    Matrix (linked unconditionally to `Vibe.ballShell (r + 1)`), Coxeter Adjacency Alignment
+    `hqdiIsD2Slot r = Vibe.adj24 0 r`, Unconditional `hcBulk23` `phi_min = 13` Lower Bound,
+    `(m = 3, j = 3)` Local Expansion Obstruction, and Rigorous Rational Peeling Threshold
+    Certificates across `[182787/10000, 182788/10000]` (explicit weight-176 pushed upper-bound
+    logical on `B_2` verified on the full `B_2` graph in TS Gate 2). -/
+theorem thm_hqdi_b2_distance_bracket_and_peeling :
     (∀ lam : ℚ, Matrix.det (lam • (1 : Matrix (Fin 3) (Fin 3) ℚ) - hqdiSteinbergT) =
       hqdiSteinbergPoly lam) ∧
-    (let v1 : ℕ × ℕ × ℕ := (24, 0, 0)
-     let v2 := hqdiShellStep v1
-     let v3 := hqdiShellStep v2
-     let v4 := hqdiShellStep v3
-     v1.1 + v1.2.1 + v1.2.2 = 24 ∧
-     v2.1 + v2.2.1 + v2.2.2 = 456 ∧
-     v3.1 + v3.2.1 + v3.2.2 = 8376 ∧
-     v4.1 + v4.2.1 + v4.2.2 = 153192) ∧
+    (∀ r : ℕ, hqdiShellTotal r = Vibe.ballShell (r + 1)) ∧
+    (hqdiShellTotal 0 = 24 ∧ hqdiShellTotal 1 = 456 ∧
+      hqdiShellTotal 2 = 8376 ∧ hqdiShellTotal 3 = 153192) ∧
     hqdiSteinbergPoly (182787 / 10000) < 0 ∧
     0 < hqdiSteinbergPoly (182788 / 10000) ∧
+    (∀ r : Fin 24, hqdiIsD2Slot r = Vibe.adj24 0 r) ∧
     (∀ v : HcVec48, hcInSpan hcBulk23 v → hqdiActiveAt v 0 = true →
-      3 ≤ hqdiCountD1 v ∧ 19 ≤ 5 * hqdiCountD1 v + 2 * hqdiCountD2 v) ∧
-    (hcInSpan hcBulk23 hqdiPhi19Wit ∧
-      hqdiActiveAt hqdiPhi19Wit 0 = true ∧
-      hqdiCountD1 hqdiPhi19Wit = 3 ∧ hqdiCountD2 hqdiPhi19Wit = 2 ∧
-      hcPauliWeight hqdiPhi19Wit = 6 ∧
-      5 * hqdiCountD1 hqdiPhi19Wit + 2 * hqdiCountD2 hqdiPhi19Wit = 19) ∧
-    (8 * 19 = 152 ∧ 152 - 98 = 54 ∧ 32 * 5 + 4 * 4 = 176 ∧ 152 ≤ 176) ∧
+      1 ≤ hqdiCountD1 v ∧ 13 ≤ 5 * hqdiCountD1 v + 2 * hqdiCountD2 v) ∧
+    (hcInSpan hcBulk23 hqdiPhi13Wit ∧
+      hqdiActiveAt hqdiPhi13Wit 0 = true ∧
+      hqdiCountD1 hqdiPhi13Wit = 1 ∧ hqdiCountD2 hqdiPhi13Wit = 4 ∧
+      hcPauliWeight hqdiPhi13Wit = 6 ∧
+      5 * hqdiCountD1 hqdiPhi13Wit + 2 * hqdiCountD2 hqdiPhi13Wit = 13) ∧
+    (8 * 13 = 104 ∧ 104 - 98 = 6 ∧ 32 * 5 + 4 * 4 = 176 ∧ 104 ≤ 176) ∧
     (hcInSpan hcBulk23 hqdiM3J3Wit ∧ hcPauliWeight hqdiM3J3Wit = 6 ∧
       hqdiActiveAt hqdiM3J3Wit 3 = true ∧
       hqdiActiveAt hqdiM3J3Wit 6 = true ∧
@@ -2595,14 +2426,16 @@ theorem thm_hqdi_b2_distance_152_176_and_peeling :
       (439 : ℚ) / 1000 < 4400 / 10000 ∧ (4401 : ℚ) / 10000 < 4436 / 10000 ∧
       4 * (921 / 10000 : ℚ) < 3968 / 10000) := by
   have hS := hqdi_steinberg_charpoly_and_shells
-  have hW := hqdi_phi19_and_m3j3_witnesses
+  have hW := hqdi_phi13_and_m3j3_witnesses
   have hM := hqdi_peel_cell_monotone_all
   have hE := hqdi_peel_threshold_endpoints
   refine ⟨hS.1,
+    hqdi_shellTotal_eq_ballShell,
     ⟨hS.2.1.1, hS.2.1.2.1, hS.2.1.2.2.1, hS.2.1.2.2.2.1⟩,
     hS.2.2.1, hS.2.2.2.1,
-    hqdi_bulk23_single_cone_phi_ge_19,
-    ⟨⟨hqdiPhi19Coeff, fun p r => by simp [hqdiPhi19Wit, hcLinComb]⟩,
+    hqdi_d1_duals_cert.1,
+    hqdi_bulk23_single_cone_phi_ge_13,
+    ⟨⟨hqdiPhi13Coeff, fun p r => by simp [hqdiPhi13Wit, hcLinComb]⟩,
       hW.1, hW.2.1, hW.2.2.1, hW.2.2.2.1, hW.2.2.2.2.1⟩,
     by decide,
     ⟨⟨hqdiM3J3Coeff, fun p r => by simp [hqdiM3J3Wit, hcLinComb]⟩,

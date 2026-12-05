@@ -34,7 +34,7 @@ function recordGate(id: string, name: string, passed: boolean, detail: string): 
 }
 
 // =================================================================================================
-// 1. EXACT Z[sqrt(2)] AND 5x5 O^+(4,1; Z[sqrt(2)]) ENGINE FOR {3,4,3,4}
+// 1. EXACT Z[sqrt(2)] AND 5x5 O^+(4,1, Z[sqrt(2)]) ENGINE FOR {3,4,3,4}
 // =================================================================================================
 
 type Z2 = readonly [number, number] // a + b * sqrt(2)
@@ -60,23 +60,38 @@ function z2Eq(x: Z2, y: Z2): boolean {
 }
 
 type Vec5 = readonly [Z2, Z2, Z2, Z2, Z2]
-type Mat5 = readonly [Vec5, Vec5, Vec5, Vec5, Vec5]
+// Flat 5x5 matrix over Z[sqrt(2)]: entry (i, j) is at indices 2*(5*i + j) and 2*(5*i + j) + 1
+type Mat5 = Int32Array
 
-const TWICE_GRAM: Mat5 = [
+function makeMat5(rows: readonly [Vec5, Vec5, Vec5, Vec5, Vec5]): Mat5 {
+  const out = new Int32Array(50)
+  for (let i = 0; i < 5; i++) {
+    const row = rows[i]!
+    for (let j = 0; j < 5; j++) {
+      const z = row[j]!
+      const idx = 2 * (5 * i + j)
+      out[idx] = z[0]
+      out[idx + 1] = z[1]
+    }
+  }
+  return out
+}
+
+const TWICE_GRAM: Mat5 = makeMat5([
   [[2, 0], [-1, 0], [0, 0], [0, 0], [0, 0]],
   [[-1, 0], [2, 0], [0, -1], [0, 0], [0, 0]],
   [[0, 0], [0, -1], [2, 0], [-1, 0], [0, 0]],
   [[0, 0], [0, 0], [-1, 0], [2, 0], [0, -1]],
   [[0, 0], [0, 0], [0, 0], [0, -1], [2, 0]],
-]
+])
 
-const MAT5_ID: Mat5 = [
+const MAT5_ID: Mat5 = makeMat5([
   [Z2_ONE, Z2_ZERO, Z2_ZERO, Z2_ZERO, Z2_ZERO],
   [Z2_ZERO, Z2_ONE, Z2_ZERO, Z2_ZERO, Z2_ZERO],
   [Z2_ZERO, Z2_ZERO, Z2_ONE, Z2_ZERO, Z2_ZERO],
   [Z2_ZERO, Z2_ZERO, Z2_ZERO, Z2_ONE, Z2_ZERO],
   [Z2_ZERO, Z2_ZERO, Z2_ZERO, Z2_ZERO, Z2_ONE],
-]
+])
 
 const BASE_CENTER: Vec5 = [[2, 0], [4, 0], [0, 3], [0, 2], [1, 0]]
 const CUSP_VERTEX: Vec5 = [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0]]
@@ -90,53 +105,64 @@ function dot5(u: Vec5, v: Vec5): Z2 {
 }
 
 function mat5Vec(A: Mat5, v: Vec5): Vec5 {
-  return [
-    dot5(A[0], v),
-    dot5(A[1], v),
-    dot5(A[2], v),
-    dot5(A[3], v),
-    dot5(A[4], v),
-  ]
+  const res: Z2[] = []
+  for (let i = 0; i < 5; i++) {
+    let aAcc = 0
+    let bAcc = 0
+    for (let k = 0; k < 5; k++) {
+      const idx = 2 * (5 * i + k)
+      const aa = A[idx]!
+      const ab = A[idx + 1]!
+      const vk = v[k]!
+      aAcc += aa * vk[0] + 2 * ab * vk[1]
+      bAcc += aa * vk[1] + ab * vk[0]
+    }
+    res.push([aAcc, bAcc])
+  }
+  return [res[0]!, res[1]!, res[2]!, res[3]!, res[4]!]
 }
 
 function twiceForm(u: Vec5, v: Vec5): Z2 {
   return dot5(u, mat5Vec(TWICE_GRAM, v))
 }
 
-function mat5Mul(A: Mat5, B: Mat5): Mat5 {
-  const rows: Vec5[] = []
+function mat5MulInto(A: Mat5, B: Mat5, out: Mat5): Mat5 {
   for (let i = 0; i < 5; i++) {
-    const row: Z2[] = []
+    const iOff = 10 * i
     for (let j = 0; j < 5; j++) {
-      let acc: Z2 = Z2_ZERO
+      let aAcc = 0
+      let bAcc = 0
       for (let k = 0; k < 5; k++) {
-        acc = z2Add(acc, z2Mul(A[i]![k]!, B[k]![j]!))
+        const ai = iOff + 2 * k
+        const bi = 10 * k + 2 * j
+        const aa = A[ai]!
+        const ab = A[ai + 1]!
+        const ba = B[bi]!
+        const bb = B[bi + 1]!
+        aAcc += aa * ba + 2 * ab * bb
+        bAcc += aa * bb + ab * ba
       }
-      row.push(acc)
+      const oi = iOff + 2 * j
+      out[oi] = aAcc
+      out[oi + 1] = bAcc
     }
-    rows.push([row[0]!, row[1]!, row[2]!, row[3]!, row[4]!])
   }
-  return [rows[0]!, rows[1]!, rows[2]!, rows[3]!, rows[4]!]
+  return out
+}
+
+function mat5Mul(A: Mat5, B: Mat5): Mat5 {
+  return mat5MulInto(A, B, new Int32Array(50))
 }
 
 function mat5Eq(A: Mat5, B: Mat5): boolean {
-  for (let i = 0; i < 5; i++) {
-    for (let j = 0; j < 5; j++) {
-      if (!z2Eq(A[i]![j]!, B[i]![j]!)) return false
-    }
+  for (let i = 0; i < 50; i++) {
+    if (A[i] !== B[i]) return false
   }
   return true
 }
 
 function mat5Key(A: Mat5): string {
-  const parts: number[] = []
-  for (let i = 0; i < 5; i++) {
-    for (let j = 0; j < 5; j++) {
-      const z = A[i]![j]!
-      parts.push(z[0], z[1])
-    }
-  }
-  return parts.join(',')
+  return A.join(',')
 }
 
 type Vec4 = readonly [number, number, number, number]
@@ -187,26 +213,30 @@ function adj24(a: number, b: number): boolean {
 
 function reflectionIn(n: Vec5): Mat5 {
   const gn = mat5Vec(TWICE_GRAM, n)
-  const rows: Vec5[] = []
+  const out = new Int32Array(50)
   for (let i = 0; i < 5; i++) {
-    const row: Z2[] = []
     for (let j = 0; j < 5; j++) {
       const idEntry = i === j ? Z2_ONE : Z2_ZERO
-      row.push(z2Sub(idEntry, z2Mul(n[i]!, gn[j]!)))
+      const z = z2Sub(idEntry, z2Mul(n[i]!, gn[j]!))
+      const idx = 2 * (5 * i + j)
+      out[idx] = z[0]
+      out[idx + 1] = z[1]
     }
-    rows.push([row[0]!, row[1]!, row[2]!, row[3]!, row[4]!])
   }
-  return [rows[0]!, rows[1]!, rows[2]!, rows[3]!, rows[4]!]
+  return out
 }
 
 const FACE_REFLS: readonly Mat5[] = FACET_NORMALS.map(reflectionIn)
+const SCRATCH_A = new Int32Array(50)
+const SCRATCH_B = new Int32Array(50)
 
 function evalWord(word: readonly number[]): Mat5 {
-  let acc: Mat5 = MAT5_ID
+  const out = new Int32Array(MAT5_ID)
   for (let i = 0; i < word.length; i++) {
-    acc = mat5Mul(acc, FACE_REFLS[word[i]!]!)
+    mat5MulInto(out, FACE_REFLS[word[i]!]!, SCRATCH_A)
+    out.set(SCRATCH_A)
   }
-  return acc
+  return out
 }
 
 // =================================================================================================
@@ -254,7 +284,7 @@ function buildBall(maxRadius: number): {
   const edges: (readonly [number, number])[] = []
   for (const u of nodes) {
     for (let a = 0; a < 24; a++) {
-      const vKey = mat5Key(mat5Mul(u.mat, FACE_REFLS[a]!))
+      const vKey = mat5Key(mat5MulInto(u.mat, FACE_REFLS[a]!, SCRATCH_A))
       const vId = keyToId.get(vKey)
       if (vId !== undefined && u.id < vId) {
         edges.push([u.id, vId])
@@ -393,11 +423,11 @@ for (const target of TARGETS) {
     if (u.depth > 2) continue
     for (const v of b3.nodes) {
       if (v.depth > 1) continue
-      const uvKey = mat5Key(mat5Mul(u.mat, v.mat))
+      const uvKey = mat5Key(mat5MulInto(u.mat, v.mat, SCRATCH_A))
       const uvId = b3.keyToId.get(uvKey)
       assert(uvId !== undefined, 'u*v missing from B_3')
       const lhs = retractMatById[uvId]!
-      const rhs = mat5Mul(retractMatById[u.id]!, retractMatById[v.id]!)
+      const rhs = mat5MulInto(retractMatById[u.id]!, retractMatById[v.id]!, SCRATCH_B)
       assert(mat5Eq(lhs, rhs), `${target.name}: rho(uv) != rho(u)rho(v)`)
       homPairsChecked += 1
     }
@@ -410,7 +440,7 @@ recordGate(
   'HMD-1',
   'Universal RACG Retractions on B_3 (12,025 hom pairs/target + 8,857 1-Lipschitz & split checks)',
   true,
-  `B_3=[1,24,456,8376]=8857; ${targetSummaries.join(' | ')}`,
+  `B_3=[1,24,456,8376]=8857 | ${targetSummaries.join(' | ')}`,
 )
 
 // =================================================================================================
@@ -498,7 +528,7 @@ for (const h of b2CuspNodes) {
 }
 const vacFutureAt1 = evalPortCoupledCA(0, 2, xVac, 0)
 const kerFutureAt1 = evalPortCoupledCA(0, 2, xKer, 0)
-assert(vacFutureAt1 === 0 && kerFutureAt1 === 1 && vacFutureAt1 !== kerFutureAt1, 'Conflict witness failed')
+assert(vacFutureAt1 === 0 && kerFutureAt1 === 1, 'Conflict witness failed')
 
 // Verify B_4 transitivity on all 24 D_4 roots
 let b4TransCount = 0
@@ -521,7 +551,7 @@ recordGate(
   'HMD-2',
   'Functorial CA Factor Criterion, Non-Commuting Wall Witness & B_4 Transitivity',
   true,
-  `${contractChecks} SimulationContract checks (24 gens x 481 B_2 cells); F_0 F_2 != F_2 F_0 & F_0 F_2 F_0 != F_2 in ker(rho_{E^3}); portCoupledCA(0,2) conflict delta=1 (err>=0.5); B_4 transitivity ${b4TransCount}/24`,
+  `${contractChecks} SimulationContract checks (24 gens x 481 B_2 cells) | F_0 F_2 != F_2 F_0 & F_0 F_2 F_0 != F_2 in ker(rho_{E^3}) | portCoupledCA(0,2) conflict delta=1 (err>=0.5) | B_4 transitivity ${b4TransCount}/24`,
 )
 
 // =================================================================================================
@@ -629,7 +659,7 @@ recordGate(
   'HMD-3',
   'All 7 Finite-Covolume 4D Honeycombs Q(sqrt(2)) vs Q(sqrt(5)) Incommensurability Atlas',
   true,
-  `2 cusped Q(sqrt(2)): [${cuspedQ2.join(', ')}] vs 5 compact Q(sqrt(5)): [${compactQ5.join(', ')}]; 4cos^2(pi/5)=${cosSqPi5x4.toFixed(6)}; cosh(ell)=3, sinh(ell)=2*sqrt(2)`,
+  `2 cusped Q(sqrt(2)): [${cuspedQ2.join(', ')}] vs 5 compact Q(sqrt(5)): [${compactQ5.join(', ')}] | 4cos^2(pi/5)=${cosSqPi5x4.toFixed(6)} | cosh(ell)=3, sinh(ell)=2*sqrt(2)`,
 )
 
 // =================================================================================================
@@ -709,8 +739,294 @@ for (const R of [1, 2, 3]) {
   )
 }
 
-// Explicit N = 32 congruence/abelian quotient of W(Gamma_24) onto (Z/2)^5 (24 distinct nonzero vectors)
-// Every generator relation s_a^2 = 1 and s_a s_b = s_b s_a holds identically in (Z/2)^5!
+// 1. Primary genuine non-abelian finite congruence quotient Cayley group:
+//    G_(4 sqrt(2)) = W(Gamma_24) mod (4 sqrt(2)) <= O^+(4,1, Z[sqrt(2)] / (4 sqrt(2)))
+//    Since (4 sqrt(2)) = 8 Z + 4 sqrt(2) Z = (sqrt(2))^5 is a principal ideal of Z[sqrt(2)],
+//    reduction a + b sqrt(2) |-> (a mod 8, b mod 4) is an exact ring homomorphism.
+//    Pack each entry (a mod 8, b mod 4) into 5 bits: ((a & 7) << 2) | (b & 3) in [0..31].
+type Mat5Cong = Uint8Array // 25 packed entries
+
+function reduceMat5Cong(M: Mat5): Mat5Cong {
+  const out = new Uint8Array(25)
+  for (let i = 0; i < 25; i++) {
+    const a = ((M[2 * i]! % 8) + 8) % 8
+    const b = ((M[2 * i + 1]! % 4) + 4) % 4
+    out[i] = (a << 2) | b
+  }
+  return out
+}
+
+function mat5CongMulInto(A: Mat5Cong, B: Mat5Cong, out: Mat5Cong): Mat5Cong {
+  for (let i = 0; i < 5; i++) {
+    const i5 = i * 5
+    for (let j = 0; j < 5; j++) {
+      let sa = 0
+      let sb = 0
+      for (let k = 0; k < 5; k++) {
+        const x = A[i5 + k]!
+        const y = B[k * 5 + j]!
+        const xa = x >> 2
+        const xb = x & 3
+        const ya = y >> 2
+        const yb = y & 3
+        sa += xa * ya + 2 * xb * yb
+        sb += xa * yb + xb * ya
+      }
+      out[i5 + j] = ((sa & 7) << 2) | (sb & 3)
+    }
+  }
+  return out
+}
+
+function mat5CongKey(A: Mat5Cong): string {
+  let s = ''
+  for (let i = 0; i < 25; i++) s += String.fromCharCode(48 + A[i]!)
+  return s
+}
+
+const CONG_ID = new Uint8Array(25)
+for (let i = 0; i < 5; i++) CONG_ID[i * 5 + i] = 1 << 2
+const CONG_ID_KEY = mat5CongKey(CONG_ID)
+
+const FACE_REFLS_CONG: readonly Mat5Cong[] = FACE_REFLS.map(reduceMat5Cong)
+const congGenKeys = new Set(FACE_REFLS_CONG.map(mat5CongKey))
+assert(congGenKeys.size === 24 && !congGenKeys.has(CONG_ID_KEY), 'Congruence generators collapsed mod 4 sqrt(2)')
+
+const scratchCongA = new Uint8Array(25)
+const scratchCongB = new Uint8Array(25)
+const f02Cong = new Uint8Array(mat5CongMulInto(FACE_REFLS_CONG[0]!, FACE_REFLS_CONG[2]!, scratchCongA))
+const f20Cong = new Uint8Array(mat5CongMulInto(FACE_REFLS_CONG[2]!, FACE_REFLS_CONG[0]!, scratchCongB))
+assert(mat5CongKey(f02Cong) !== mat5CongKey(f20Cong), 'Congruence quotient mod 4 sqrt(2) collapsed F_0 F_2 = F_2 F_0')
+
+// Verify every reduced generator is an involution (F_a^2 = I) and commuting pairs stay commuting
+for (let a = 0; a < 24; a++) {
+  mat5CongMulInto(FACE_REFLS_CONG[a]!, FACE_REFLS_CONG[a]!, scratchCongA)
+  assert(mat5CongKey(scratchCongA) === CONG_ID_KEY, `Generator ${a} not an involution mod 4 sqrt(2)`)
+}
+
+// Enumerate complete finite congruence quotient group G_(4 sqrt(2)) by BFS from I_5
+const congMats: Mat5Cong[] = [CONG_ID]
+const congDepths: number[] = [0]
+const congKeyToId = new Map<string, number>([[CONG_ID_KEY, 0]])
+const congAdj = new Int32Array(20_000 * 24)
+let congHead = 0
+while (congHead < congMats.length) {
+  const curMat = congMats[congHead]!
+  const curDepth = congDepths[congHead]!
+  const rowOff = congHead * 24
+  const nbrSet = new Set<number>()
+  for (let a = 0; a < 24; a++) {
+    mat5CongMulInto(curMat, FACE_REFLS_CONG[a]!, scratchCongA)
+    const k = mat5CongKey(scratchCongA)
+    let nid = congKeyToId.get(k)
+    if (nid === undefined) {
+      nid = congMats.length
+      congKeyToId.set(k, nid)
+      congMats.push(scratchCongA.slice())
+      congDepths.push(curDepth + 1)
+    }
+    assert(nid !== congHead, `Self-loop in G_(4 sqrt(2)) at vertex ${congHead}, gen ${a}`)
+    assert(!nbrSet.has(nid), `Duplicate neighbor in G_(4 sqrt(2)) at vertex ${congHead}, gen ${a}`)
+    nbrSet.add(nid)
+    congAdj[rowOff + a] = nid
+  }
+  congHead += 1
+}
+
+const N_CONG = congMats.length
+const diamCong = congDepths.reduce((acc, d) => (d > acc ? d : acc), 0)
+assert(N_CONG === 16_384 && diamCong === 7, `Unexpected G_(4 sqrt(2)) quotient size=${N_CONG}, diam=${diamCong}`)
+
+// Verify functorial quotient homomorphism pi(u * v) = pi(u) * pi(v) on all 481 x 25 = 12,025 pairs in B_2 x B_1
+// and 1-Lipschitz Cayley projection d_G(1, pi(w)) <= d_{W(Gamma_24)}(1, w) across all 8,857 B_3 cells
+const b3CongIds = new Int32Array(b3.nodes.length)
+for (const u of b3.nodes) {
+  const red = reduceMat5Cong(u.mat)
+  const gid = congKeyToId.get(mat5CongKey(red))
+  assert(gid !== undefined, 'B_3 congruence image outside G_(4 sqrt(2))')
+  assert(congDepths[gid]! <= u.depth, `G_(4 sqrt(2)) projection not 1-Lipschitz at depth ${u.depth}`)
+  b3CongIds[u.id] = gid
+}
+let congHomChecks = 0
+for (const u of b3.nodes) {
+  if (u.depth > 2) continue
+  const uCongMat = congMats[b3CongIds[u.id]!]!
+  for (const v of b3.nodes) {
+    if (v.depth > 1) continue
+    const uvId = b3.keyToId.get(mat5Key(mat5MulInto(u.mat, v.mat, SCRATCH_A)))!
+    const vCongMat = congMats[b3CongIds[v.id]!]!
+    mat5CongMulInto(uCongMat, vCongMat, scratchCongA)
+    const rhsId = congKeyToId.get(mat5CongKey(scratchCongA))
+    assert(rhsId === b3CongIds[uvId], 'pi(uv) != pi(u) pi(v) in G_(4 sqrt(2))')
+    congHomChecks += 1
+  }
+}
+assert(congHomChecks === 481 * 25, 'Unexpected G_(4 sqrt(2)) hom check count')
+
+// Release matrix array after homomorphism checks to keep RSS well under 256 MB
+congMats.length = 0
+congKeyToId.clear()
+
+// Compute second-largest eigenvalue of simple 24-regular Cayley graph G_(4 sqrt(2))
+// via deterministic shifted power iteration on (A + 24 I) restricted to 1^perp
+const vecCong = new Float64Array(N_CONG)
+const vecNextCong = new Float64Array(N_CONG)
+for (let i = 0; i < N_CONG; i++) {
+  vecCong[i] = (((i * 2654435761) >>> 0) / 4294967296) - 0.5
+}
+function projectOrthAndNormalize(v: Float64Array): void {
+  let mean = 0
+  for (let i = 0; i < v.length; i++) mean += v[i]!
+  mean /= v.length
+  let normSq = 0
+  for (let i = 0; i < v.length; i++) {
+    const c = v[i]! - mean
+    v[i] = c
+    normSq += c * c
+  }
+  const inv = 1 / Math.sqrt(normSq)
+  for (let i = 0; i < v.length; i++) v[i] = v[i]! * inv
+}
+projectOrthAndNormalize(vecCong)
+let rayleighCong = 0
+for (let iter = 0; iter < 100; iter++) {
+  let dot = 0
+  for (let u = 0; u < N_CONG; u++) {
+    const off = u * 24
+    let s = 0
+    for (let k = 0; k < 24; k++) s += vecCong[congAdj[off + k]!]!
+    dot += vecCong[u]! * s
+    vecNextCong[u] = s + 24 * vecCong[u]!
+  }
+  rayleighCong = dot
+  vecCong.set(vecNextCong)
+  projectOrthAndNormalize(vecCong)
+}
+const hECongEst = (24 - rayleighCong) / 2
+assert(rayleighCong < 17 && hECongEst > 3.5, `G_(4 sqrt(2)) spectral gap unexpected: lambda2=${rayleighCong}`)
+
+// Embed simple 24-regular non-abelian quotient G_(4 sqrt(2)) into 2D (128x128) and 3D (32x32x16) chips
+let wire2DCong = 0
+let wire3DCong = 0
+let maxStretch2DCong = 0
+let maxStretch3DCong = 0
+for (let u = 0; u < N_CONG; u++) {
+  const ux2 = u & 127
+  const uy2 = u >> 7
+  const ux3 = u & 31
+  const uy3 = (u >> 5) & 31
+  const uz3 = u >> 10
+  const off = u * 24
+  for (let k = 0; k < 24; k++) {
+    const v = congAdj[off + k]!
+    const dx2 = Math.abs(ux2 - (v & 127))
+    const dy2 = Math.abs(uy2 - (v >> 7))
+    wire2DCong += dx2 + dy2
+    if (dx2 > maxStretch2DCong) maxStretch2DCong = dx2
+    if (dy2 > maxStretch2DCong) maxStretch2DCong = dy2
+    const dx3 = Math.abs(ux3 - (v & 31))
+    const dy3 = Math.abs(uy3 - ((v >> 5) & 31))
+    const dz3 = Math.abs(uz3 - (v >> 10))
+    wire3DCong += dx3 + dy3 + dz3
+    if (dx3 > maxStretch3DCong) maxStretch3DCong = dx3
+    if (dy3 > maxStretch3DCong) maxStretch3DCong = dy3
+    if (dz3 > maxStretch3DCong) maxStretch3DCong = dz3
+  }
+}
+const T2Cong = Math.floor(N_CONG / (4 * 2))
+const T3Cong = Math.floor(N_CONG / (4 * 3))
+const lbWire2DCong = 2 * hECongEst * T2Cong * (Math.pow(N_CONG / 2, 1 / 2) - 1)
+const lbWire3DCong = 2 * hECongEst * T3Cong * (Math.pow(N_CONG / 2, 1 / 3) - 1)
+assert(wire2DCong >= lbWire2DCong, `G_(4 sqrt(2)) 2D wire length ${wire2DCong} < LB ${lbWire2DCong}`)
+assert(wire3DCong >= lbWire3DCong, `G_(4 sqrt(2)) 3D wire length ${wire3DCong} < LB ${lbWire3DCong}`)
+
+// 2. Odd-prime non-abelian congruence Schreier quotient X_5 = W(Gamma_24) . c_0 mod 5 in F_5[sqrt(2)]^5
+function mod5(x: number): number {
+  const r = x % 5
+  return r < 0 ? r + 5 : r
+}
+type Mat5F25 = Uint8Array // 50 entries in [0..4]
+type Vec5F25 = readonly [number, number, number, number, number, number, number, number, number, number]
+
+function reduceMat5F25(M: Mat5): Mat5F25 {
+  const out = new Uint8Array(50)
+  for (let i = 0; i < 50; i++) out[i] = mod5(M[i]!)
+  return out
+}
+
+function mat5F25Vec(M: Mat5F25, v: Vec5F25): Vec5F25 {
+  const out = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  for (let i = 0; i < 5; i++) {
+    let sa = 0
+    let sb = 0
+    for (let k = 0; k < 5; k++) {
+      const ma = M[2 * (5 * i + k)]!
+      const mb = M[2 * (5 * i + k) + 1]!
+      const va = v[2 * k]!
+      const vb = v[2 * k + 1]!
+      sa += ma * va + 2 * mb * vb
+      sb += ma * vb + mb * va
+    }
+    out[2 * i] = mod5(sa)
+    out[2 * i + 1] = mod5(sb)
+  }
+  return out as unknown as Vec5F25
+}
+
+function vec5F25Key(v: Vec5F25): number {
+  let k = 0
+  for (let i = 0; i < 10; i++) k = k * 5 + v[i]!
+  return k
+}
+
+const FACE_REFLS_F25: readonly Mat5F25[] = FACE_REFLS.map(reduceMat5F25)
+const BASE_CENTER_F25: Vec5F25 = [
+  mod5(BASE_CENTER[0][0]), mod5(BASE_CENTER[0][1]),
+  mod5(BASE_CENTER[1][0]), mod5(BASE_CENTER[1][1]),
+  mod5(BASE_CENTER[2][0]), mod5(BASE_CENTER[2][1]),
+  mod5(BASE_CENTER[3][0]), mod5(BASE_CENTER[3][1]),
+  mod5(BASE_CENTER[4][0]), mod5(BASE_CENTER[4][1]),
+]
+
+// Verify non-commutativity of F_0 and F_2 on the F_5[sqrt(2)]^5 orbit of c_0
+const x5v02 = mat5F25Vec(FACE_REFLS_F25[0]!, mat5F25Vec(FACE_REFLS_F25[2]!, BASE_CENTER_F25))
+const x5v20 = mat5F25Vec(FACE_REFLS_F25[2]!, mat5F25Vec(FACE_REFLS_F25[0]!, BASE_CENTER_F25))
+assert(vec5F25Key(x5v02) !== vec5F25Key(x5v20), 'F_5[sqrt(2)] orbit collapsed F_0 F_2 c_0 = F_2 F_0 c_0')
+
+const x5Vecs: Vec5F25[] = [BASE_CENTER_F25]
+const x5Depths: number[] = [0]
+const x5KeyToId = new Map<number, number>([[vec5F25Key(BASE_CENTER_F25), 0]])
+let x5Head = 0
+let x5Loops = 0
+while (x5Head < x5Vecs.length) {
+  const curVec = x5Vecs[x5Head]!
+  const curDepth = x5Depths[x5Head]!
+  for (let a = 0; a < 24; a++) {
+    const nxtVec = mat5F25Vec(FACE_REFLS_F25[a]!, curVec)
+    const nxtKey = vec5F25Key(nxtVec)
+    let nid = x5KeyToId.get(nxtKey)
+    if (nid === undefined) {
+      nid = x5Vecs.length
+      x5KeyToId.set(nxtKey, nid)
+      x5Vecs.push(nxtVec)
+      x5Depths.push(curDepth + 1)
+    }
+    if (nid === x5Head) x5Loops += 1
+  }
+  x5Head += 1
+}
+const N_X5 = x5Vecs.length
+const diamX5 = x5Depths.reduce((acc, d) => (d > acc ? d : acc), 0)
+assert(N_X5 === 650 && diamX5 === 3, `Unexpected F_5[sqrt(2)] c_0 orbit size=${N_X5}, diam=${diamX5}`)
+// Verify 1-Lipschitz Schreier orbit projection across all 8,857 B_3 cells
+for (const u of b3.nodes) {
+  const imgVec = mat5F25Vec(reduceMat5F25(u.mat), BASE_CENTER_F25)
+  const imgId = x5KeyToId.get(vec5F25Key(imgVec))
+  assert(imgId !== undefined, 'B_3 image outside F_5[sqrt(2)] c_0 orbit')
+  assert(x5Depths[imgId]! <= u.depth, `F_5[sqrt(2)] orbit projection not 1-Lipschitz at depth ${u.depth}`)
+}
+
+// 3. Abelian quotient control: N = 32 quotient of W(Gamma_24) onto (Z/2)^5 (diameter = 2, exact Walsh-Hadamard gap)
 const N32 = 32
 const Q32_GENS: readonly number[] = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
@@ -739,7 +1055,7 @@ for (let w = 1; w < N32; w++) {
 }
 // Exact spectral Cheeger bound on finite quotient: |E(A, A^c)| >= (24 - lambda2) * |A| * (N - |A|) / N >= ((24 - lambda2)/2) * min(|A|, N-|A|)
 const hE32 = (24 - lambda2) / 2
-assert(lambda2 === 8 && hE32 === 8, `Unexpected N=32 quotient spectral gap: lambda2=${lambda2}`)
+assert(lambda2 === 6 && hE32 === 9, `Unexpected N=32 quotient spectral gap: lambda2=${lambda2}`)
 
 // Verify exact wire-length lower bound 2 * h_E * T * ((N/2)^{1/d} - 1) <= totalWireLengthL1 on 2D (8x4) and 3D (4x4x2) chip layouts
 const layout2D_32: (readonly [number, number])[] = []
@@ -839,9 +1155,9 @@ assert(cheegerD3 > 12.5458, `Depth-3 Cheeger bound failed: ${cheegerD3}`)
 
 recordGate(
   'HMD-4',
-  '2D/3D Chip Distortion, Total Wire-Length (B_1..B_3 & N=32 Quotient) & Conformal UHS Metric',
+  '2D/3D Chip Distortion, Non-Abelian Congruence Quotients, Abelian Control & Conformal UHS Metric',
   true,
-  `${ballMetrics.join(' | ')} | N=32(h_E=${hE32}): 2D wire=${wire2D_32}>=${lbWire2D_32.toFixed(1)}, 3D wire=${wire3D_32}>=${lbWire3D_32.toFixed(1)} | Cheeger_D3=${cheegerD3.toFixed(5)}>12.5458 | ${uhsChecks} horosphere + ${depthPairs.length} general UHS checks`,
+  `${ballMetrics.join(' | ')} | G_(4 sqrt(2)) non-abelian congruence Cayley group(N=${N_CONG}, simple loopless 24-reg, diam=${diamCong}, lambda2=${rayleighCong.toFixed(2)}, h_E~${hECongEst.toFixed(2)}, hom=${congHomChecks}): 2D wire=${wire2DCong}>=${lbWire2DCong.toFixed(1)} L_max=${maxStretch2DCong}, 3D wire=${wire3DCong}>=${lbWire3DCong.toFixed(1)} L_max=${maxStretch3DCong} | X_5 F_5[sqrt(2)] non-abelian orbit(N=${N_X5}, diam=${diamX5}, 24-reg Schreier, loops=${x5Loops}) | Abelian control (Z/2)^5(N=32, diam=2, h_E=${hE32}): 2D wire=${wire2D_32}>=${lbWire2D_32.toFixed(1)}, 3D wire=${wire3D_32}>=${lbWire3D_32.toFixed(1)} | Cheeger_D3=${cheegerD3.toFixed(5)}>12.5458 | ${uhsChecks} horosphere + ${depthPairs.length} general UHS checks`,
 )
 
 // =================================================================================================

@@ -158,7 +158,7 @@ function makeWeyl(start: number): WeylStream {
 }
 
 // ============================================================================
-// 1. EXACT O^+(4,1; Z) {3,4,3,4} GEOMETRY, 3-FRAME ORIENTATION & STEINBERG TREE
+// 1. EXACT O^+(4, 1, Z) {3,4,3,4} GEOMETRY, 3-FRAME ORIENTATION & STEINBERG TREE
 // ============================================================================
 
 type Vec4 = readonly [number, number, number, number]
@@ -844,14 +844,243 @@ function runGateDam2(ball3: CoxeterBallWithTree): void {
   const wallExponent = 1 - Math.log(5) / Math.log(18.27876)
   assert(wallExponent > 0.445 && wallExponent < 0.447, `Unexpected exponent ${wallExponent}`)
 
-  // Exact N = 32 simple 24-regular compact quotient of W(Gamma_24) via F_2^5 \ H (|H| = 8)
-  // H = {0..7} (3D subspace with bits 3,4 = 0); generators S = {8..31} (24 distinct involutions!)
+  // Genuine non-abelian finite congruence quotients of W(Gamma_24) inside O^+(4, 1, F_p)
+  // acting on the F_p^5 orbit of c_0 = (1, 0, 0, 0, 0) for p = 3 and p = 5
+  const analyzeCongruenceQuotient = (p: number) => {
+    const modP = (x: number): number => ((x % p) + p) % p
+    const fMod: number[][][] = COXETER_FACES.map(F =>
+      F.map(row => row.map(x => modP(x))),
+    )
+    const mulMatMod = (A: number[][], B: number[][]): number[][] => {
+      const C: number[][] = []
+      for (let i = 0; i < 5; i++) {
+        const row: number[] = []
+        for (let j = 0; j < 5; j++) {
+          let s = 0
+          for (let k = 0; k < 5; k++) s += A[i]![k]! * B[k]![j]!
+          row.push(modP(s))
+        }
+        C.push(row)
+      }
+      return C
+    }
+    const matKey = (M: number[][]): string => M.map(r => r.join(',')).join('|')
+    // Explicit non-abelian commutator witness in O^+(4, 1, F_p)
+    const f01 = mulMatMod(fMod[0]!, fMod[1]!)
+    const f10 = mulMatMod(fMod[1]!, fMod[0]!)
+    assert(
+      matKey(f01) !== matKey(f10),
+      `Congruence quotient mod ${p} must be non-abelian: F_0 F_1 = F_1 F_0`,
+    )
+
+    const applyMatVec = (F: number[][], v: readonly number[]): number[] => [
+      modP(F[0]![0]! * v[0]! + F[0]![1]! * v[1]! + F[0]![2]! * v[2]! + F[0]![3]! * v[3]! + F[0]![4]! * v[4]!),
+      modP(F[1]![0]! * v[0]! + F[1]![1]! * v[1]! + F[1]![2]! * v[2]! + F[1]![3]! * v[3]! + F[1]![4]! * v[4]!),
+      modP(F[2]![0]! * v[0]! + F[2]![1]! * v[1]! + F[2]![2]! * v[2]! + F[2]![3]! * v[3]! + F[2]![4]! * v[4]!),
+      modP(F[3]![0]! * v[0]! + F[3]![1]! * v[1]! + F[3]![2]! * v[2]! + F[3]![3]! * v[3]! + F[3]![4]! * v[4]!),
+      modP(F[4]![0]! * v[0]! + F[4]![1]! * v[1]! + F[4]![2]! * v[2]! + F[4]![3]! * v[3]! + F[4]![4]! * v[4]!),
+    ]
+
+    const stateMap = new Map<string, number>()
+    const states: number[][] = []
+    const adj: number[][] = []
+    const getOrAdd = (v: number[]): number => {
+      const k = v.join(',')
+      const existing = stateMap.get(k)
+      if (existing !== undefined) return existing
+      const id = states.length
+      stateMap.set(k, id)
+      states.push(v)
+      adj.push([])
+      return id
+    }
+    getOrAdd([1, 0, 0, 0, 0])
+    for (let u = 0; u < states.length; u++) {
+      const v = states[u]!
+      for (let a = 0; a < 24; a++) {
+        adj[u]!.push(getOrAdd(applyMatVec(fMod[a]!, v)))
+      }
+    }
+    const qN = states.length
+    assert(qN % 2 === 0 && qN >= 90, `Unexpected mod-${p} orbit size ${qN}`)
+    // Verify exact 24-regularity and symmetry (F_a^2 = I in O^+(4, 1, F_p))
+    for (let u = 0; u < qN; u++) {
+      assert(adj[u]!.length === 24, `Vertex ${u} degree !== 24 in mod-${p} quotient`)
+      for (let a = 0; a < 24; a++) {
+        const w = adj[u]![a]!
+        assert(adj[w]![a]! === u, `Involution symmetry failed at mod-${p} vertex ${u}, gen ${a}`)
+      }
+    }
+    // Verify non-abelian action directly on the orbit states
+    let orbitNonComm = false
+    for (let u = 0; u < qN; u++) {
+      if (adj[adj[u]![1]!]![0]! !== adj[adj[u]![0]!]![1]!) {
+        orbitNonComm = true
+        break
+      }
+    }
+    assert(orbitNonComm, `Expected non-commuting F_0, F_1 action on mod-${p} orbit`)
+
+    // Compute diameter (all pairs for N <= 200, 60 distributed sources for larger N)
+    let diam = 0
+    const numSources = qN <= 200 ? qN : 60
+    for (let si = 0; si < numSources; si++) {
+      const src = Math.floor((si * qN) / numSources)
+      const dist = new Int32Array(qN).fill(-1)
+      dist[src] = 0
+      const q = [src]
+      for (let h = 0; h < q.length; h++) {
+        const u = q[h]!
+        for (const nb of adj[u]!) {
+          if (dist[nb] === -1) {
+            dist[nb] = dist[u]! + 1
+            q.push(nb)
+          }
+        }
+      }
+      assert(q.length === qN, `Mod-${p} congruence quotient is not connected`)
+      for (let v = 0; v < qN; v++) {
+        if (dist[v]! > diam) diam = dist[v]!
+      }
+    }
+    assert(diam > 2, `Expected non-abelian mod-${p} quotient diameter > 2, got ${diam}`)
+
+    // Shifted power iteration on B = A + 24 I restricted to 1^perp for exact lambda_2
+    const orthNorm = (vec: Float64Array): void => {
+      let mean = 0
+      for (let i = 0; i < qN; i++) mean += vec[i]!
+      mean /= qN
+      let norm2 = 0
+      for (let i = 0; i < qN; i++) {
+        const d = vec[i]! - mean
+        vec[i] = d
+        norm2 += d * d
+      }
+      const inv = 1 / Math.sqrt(norm2)
+      for (let i = 0; i < qN; i++) vec[i] = vec[i]! * inv
+    }
+    let fiedler = Float64Array.from({ length: qN }, (_, i) => Math.sin(i * 1.6180339887 + 0.7))
+    orthNorm(fiedler)
+    let lam2 = 0
+    for (let it = 0; it < 350; it++) {
+      const next = new Float64Array(qN)
+      for (let u = 0; u < qN; u++) {
+        let s = 24 * fiedler[u]!
+        for (const nb of adj[u]!) s += fiedler[nb]!
+        next[u] = s
+      }
+      let ray = 0
+      for (let u = 0; u < qN; u++) ray += fiedler[u]! * next[u]!
+      lam2 = ray - 24
+      orthNorm(next)
+      fiedler = next
+    }
+    // Check lambda_min via C = 24 I - A on 1^perp
+    let minVec = Float64Array.from({ length: qN }, (_, i) => Math.cos(i * 2.2360679775 + 0.1))
+    orthNorm(minVec)
+    let lamMin = 0
+    for (let it = 0; it < 250; it++) {
+      const next = new Float64Array(qN)
+      for (let u = 0; u < qN; u++) {
+        let s = 24 * minVec[u]!
+        for (const nb of adj[u]!) s -= minVec[nb]!
+        next[u] = s
+      }
+      let ray = 0
+      for (let u = 0; u < qN; u++) ray += minVec[u]! * next[u]!
+      lamMin = 24 - ray
+      orthNorm(next)
+      minVec = next
+    }
+    assert(lam2 < 16.0, `Expected strong spectral gap on mod-${p} quotient, got lambda_2=${lam2}`)
+    assert(lamMin > -23.0, `Expected non-bipartite mod-${p} orbit quotient, got lambda_min=${lamMin}`)
+
+    const cheegerSpecLower = (24 - lam2) / 2
+    const bwSpecUndirLower = ((24 - lam2) * qN) / 4
+
+    // Fiedler sweep conductance + exact balanced sweep cut
+    const order = Array.from({ length: qN }, (_, i) => i).sort((a, b) => fiedler[b]! - fiedler[a]!)
+    const inS = new Uint8Array(qN)
+    let cut = 0
+    let fiedlerCheeger = Infinity
+    let fiedlerBalancedCut = 0
+    for (let k = 0; k < qN / 2; k++) {
+      const u = order[k]!
+      inS[u] = 1
+      for (const nb of adj[u]!) {
+        if (nb === u) continue
+        if (inS[nb]) cut -= 1
+        else cut += 1
+      }
+      const h = cut / (k + 1)
+      if (h < fiedlerCheeger) fiedlerCheeger = h
+      if (k + 1 === qN / 2) fiedlerBalancedCut = cut
+    }
+    assert(
+      fiedlerCheeger >= cheegerSpecLower - 1e-6,
+      `Fiedler Cheeger ${fiedlerCheeger} < spectral lower bound ${cheegerSpecLower}`,
+    )
+
+    // Verify spectral bisection lower bound across 200 seeded balanced bisections + Fiedler cut
+    let minBalCut = fiedlerBalancedCut
+    assert(
+      fiedlerBalancedCut >= bwSpecUndirLower - 1e-6,
+      `Fiedler balanced cut ${fiedlerBalancedCut} < spectral lower bound ${bwSpecUndirLower}`,
+    )
+    for (let t = 0; t < 200; t++) {
+      const perm = Array.from({ length: qN }, (_, i) => i)
+      for (let i = qN - 1; i > 0; i--) {
+        const j = rng.nextInt(i + 1)
+        const tmp = perm[i]!
+        perm[i] = perm[j]!
+        perm[j] = tmp
+      }
+      const mask = new Uint8Array(qN)
+      for (let i = 0; i < qN / 2; i++) mask[perm[i]!] = 1
+      let undir = 0
+      for (let u = 0; u < qN; u++) {
+        if (!mask[u]) continue
+        for (const nb of adj[u]!) {
+          if (!mask[nb]) undir++
+        }
+      }
+      if (undir < minBalCut) minBalCut = undir
+      assert(
+        undir >= bwSpecUndirLower - 1e-6,
+        `Mod-${p} balanced cut ${undir} < spectral lower bound ${bwSpecUndirLower}`,
+      )
+    }
+
+    return {
+      p,
+      N: qN,
+      diam,
+      lam2,
+      lamMin,
+      cheegerSpecLower,
+      fiedlerCheeger,
+      bwSpecUndirLower,
+      minBalCut,
+    }
+  }
+
+  const mod3Quot = analyzeCongruenceQuotient(3)
+  const mod5Quot = analyzeCongruenceQuotient(5)
+  assert(mod3Quot.N === 90 && mod3Quot.diam === 3, `Unexpected mod-3 quotient (${mod3Quot.N}, diam=${mod3Quot.diam})`)
+  assert(mod5Quot.N === 650 && mod5Quot.diam === 4, `Unexpected mod-5 quotient (${mod5Quot.N}, diam=${mod5Quot.diam})`)
+  assert(
+    Math.abs(mod3Quot.lam2 - 14) < 1e-4 && Math.abs(mod5Quot.lam2 - 15) < 2e-2,
+    `Unexpected non-abelian congruence eigenvalues: mod3=${mod3Quot.lam2}, mod5=${mod5Quot.lam2}`,
+  )
+
+  // Abelian control: N = 32 simple 24-regular Cayley quotient (Z/2)^5 with H = {0..7}
+  // Generators S = {8..31} (24 distinct commuting involutions, diameter 2, tight spectral bound)
   const N = 32
   const gens: number[] = []
   for (let g = 8; g < 32; g++) gens.push(g)
   assert(gens.length === 24, '24 distinct generators')
 
-  // Exact Walsh-Hadamard spectrum of the N = 32 24-regular Cayley quotient
+  // Exact Walsh-Hadamard spectrum of the N = 32 abelian (Z/2)^5 control
   const eigs: number[] = []
   for (let u = 0; u < N; u++) {
     let ev = 0
@@ -892,7 +1121,7 @@ function runGateDam2(ball3: CoxeterBallWithTree): void {
       if (dist[v]! > maxDist) maxDist = dist[v]!
     }
   }
-  assert(maxDist === 2, `Expected N=32 compact quotient diameter 2, got ${maxDist}`)
+  assert(maxDist === 2, `Expected N=32 abelian control diameter 2, got ${maxDist}`)
 
   const specUndirLower = ((24 - lambda2) * N) / 4
   const specDirLower = ((24 - lambda2) * N) / 2
@@ -929,9 +1158,9 @@ function runGateDam2(ball3: CoxeterBallWithTree): void {
 
   recordGate(
     'DAM-2',
-    'Cheeger Expansion, B_3 Wall Bisection & N=32 Compact Quotient',
+    'Cheeger Expansion, B_3 Wall Bisection & Non-Abelian Congruence Quotients',
     true,
-    `h_E >= ${cheegerLower.toFixed(4)} (min sample ${minSampleCheeger.toFixed(2)}), |H_0 cap B_3| = ${wallCounts[3]} (Q_3 crossing edges = ${h0CrossingEdgesB3}, T >= ${permBottleneckB3.toFixed(2)}, N^${wallExponent.toFixed(3)}), N=32 quotient: lambda_2=${lambda2}, diam=${maxDist}, min bisection bw_undir=${minObservedUndir} (bw_dir=${2 * minObservedUndir} >= ${specDirLower})`,
+    `h_E >= ${cheegerLower.toFixed(4)} (min sample ${minSampleCheeger.toFixed(2)}), |H_0 cap B_3| = ${wallCounts[3]} (Q_3 crossing = ${h0CrossingEdgesB3}, T >= ${permBottleneckB3.toFixed(2)}, N^${wallExponent.toFixed(3)}), non-abelian O^+(4,1,F_3) quotient N=${mod3Quot.N} (diam=${mod3Quot.diam}, lam2=${mod3Quot.lam2.toFixed(2)}, h_sweep=${mod3Quot.fiedlerCheeger.toFixed(2)} >= ${mod3Quot.cheegerSpecLower.toFixed(2)}, min bw=${mod3Quot.minBalCut} >= ${mod3Quot.bwSpecUndirLower.toFixed(1)}), non-abelian O^+(4,1,F_5) quotient N=${mod5Quot.N} (diam=${mod5Quot.diam}, lam2=${mod5Quot.lam2.toFixed(2)}, h_sweep=${mod5Quot.fiedlerCheeger.toFixed(2)} >= ${mod5Quot.cheegerSpecLower.toFixed(2)}, min bw=${mod5Quot.minBalCut} >= ${mod5Quot.bwSpecUndirLower.toFixed(1)}), abelian (Z/2)^5 control N=${N} (diam=${maxDist}, lam2=${lambda2}, bw_undir=${minObservedUndir}, bw_dir=${2 * minObservedUndir} >= ${specDirLower})`,
   )
 }
 
@@ -1146,9 +1375,14 @@ function runGateDam3(ball3: CoxeterBallWithTree): void {
   assert(s3Accuracy < 0.6, `Expected S^3 crowding collapse (< 60%), got ${(s3Accuracy * 100).toFixed(1)}%`)
 
   // Geometric r-hop Hyperbolic Kanerva SDM on B_3 (8,857 hard locations)
-  // Place addresses on interior B_2 cells (all 481 have full degree 24 inside B_3);
-  // write to geometric 1-hop ball (25 cells) and read from 1-hop-noisy cue via 2-hop ball
-  // (which captures 100% of the target's 25 hard locations inside B_3!).
+  // Place addresses on interior B_2 cells (all 481 have full degree 24 inside B_3)
+  // Test three distinct recall regimes:
+  // (1) Exact r = 1 write / r = 1 read (25 / 25 = 100% overlap)
+  // (2) Genuine partial-cue-overlap fixed r = 1 write / fixed r = 1 noisy read from 1-hop-shifted cue
+  //     (exact overlap = 2 / 25 = 8.00% < 100% because {3,4,3,4} cell-adjacency graph is triangle-free)
+  // (3) Genuine partial-cue-overlap fixed r = 2 write / fixed r = 2 noisy read on shell-1 addresses
+  //     (exact overlap = 48 / 481 = 9.98% < 100%)
+  // (4) Superset interference-rejection r = 1 write / r = 2 noisy read (25 / 25 target cells + noise pool)
   const sdmDim = 64
   const sdmPatterns = 64
   const nLocs = ball3.centers.length
@@ -1157,8 +1391,8 @@ function runGateDam3(ball3: CoxeterBallWithTree): void {
   const sdmPayloads: Int8Array[] = []
   const usedAddr = new Set<number>()
   for (let p = 0; p < sdmPatterns; p++) {
-    let addr = 1 + rng.nextInt(480)
-    while (usedAddr.has(addr)) addr = 1 + ((addr + 17) % 480)
+    let addr = 25 + rng.nextInt(456)
+    while (usedAddr.has(addr)) addr = 25 + ((addr - 25 + 17) % 456)
     usedAddr.add(addr)
     sdmAddrs.push(addr)
     const pay = new Int8Array(sdmDim)
@@ -1173,24 +1407,47 @@ function runGateDam3(ball3: CoxeterBallWithTree): void {
   }
 
   let sdmExactBits = 0
-  let sdmNoisyBits = 0
+  let sdmPartialR1Bits = 0
+  let sdmPartialR1OverlapSum = 0
+  let sdmSupersetBits = 0
   const sdmTotalBits = sdmPatterns * sdmDim
   for (let p = 0; p < sdmPatterns; p++) {
     const addr = sdmAddrs[p]!
     const pay = sdmPayloads[p]!
-    // 1. Exact r = 1-hop read (25 hard locations)
+    const writeSet = new Set<number>([addr, ...ball3.neighbors[addr]!])
+    assert(writeSet.size === 25, `Expected 25 write locations in r=1 ball, got ${writeSet.size}`)
+
+    // 1. Exact r = 1-hop read (25 / 25 = 100% overlap)
     const accExact = new Int32Array(sdmDim)
-    const addExact = (loc: number): void => {
+    for (const loc of writeSet) {
       const off = loc * sdmDim
       for (let d = 0; d < sdmDim; d++) accExact[d] = accExact[d]! + counters[off + d]!
     }
-    addExact(addr)
-    for (const nb of ball3.neighbors[addr]!) addExact(nb)
     for (let d = 0; d < sdmDim; d++) {
       if ((accExact[d]! >= 0 ? 1 : -1) === pay[d]!) sdmExactBits++
     }
-    // 2. 1-hop-noisy geometric r = 2-hop read from a displaced neighbor (arcosh(3) = 1.763 shift)
+
+    // 2. Genuine partial-cue-overlap fixed r = 1 read from a 1-hop-shifted neighbor
+    // All stored patterns sit in B_2, so shell-4 cells outside B_3 carry zero counters,
+    // and summing over B_1(noisyAddr) cap B_3 equals the exact full 25-cell r = 1 read ball
     const noisyAddr = ball3.neighbors[addr]![p % ball3.neighbors[addr]!.length]!
+    const partialReadSet = new Set<number>([noisyAddr, ...ball3.neighbors[noisyAddr]!])
+    let r1Overlap = 0
+    for (const loc of partialReadSet) {
+      if (writeSet.has(loc)) r1Overlap++
+    }
+    assert(r1Overlap === 2, `Expected exact 2/25 partial overlap in triangle-free {3,4,3,4}, got ${r1Overlap}`)
+    sdmPartialR1OverlapSum += r1Overlap / writeSet.size
+    const accPartialR1 = new Int32Array(sdmDim)
+    for (const loc of partialReadSet) {
+      const off = loc * sdmDim
+      for (let d = 0; d < sdmDim; d++) accPartialR1[d] = accPartialR1[d]! + counters[off + d]!
+    }
+    for (let d = 0; d < sdmDim; d++) {
+      if ((accPartialR1[d]! >= 0 ? 1 : -1) === pay[d]!) sdmPartialR1Bits++
+    }
+
+    // 3. Superset interference-rejection r = 2-hop read from the 1-hop-shifted neighbor
     const acc = new Int32Array(sdmDim)
     const visited = new Set<number>([noisyAddr])
     const q1 = [noisyAddr]
@@ -1209,19 +1466,84 @@ function runGateDam3(ball3: CoxeterBallWithTree): void {
     }
     for (let d = 0; d < sdmDim; d++) {
       const pred = acc[d]! >= 0 ? 1 : -1
-      if (pred === pay[d]!) sdmNoisyBits++
+      if (pred === pay[d]!) sdmSupersetBits++
     }
   }
   const sdmExactAcc = sdmExactBits / sdmTotalBits
-  const sdmNoisyAcc = sdmNoisyBits / sdmTotalBits
+  const sdmPartialR1Acc = sdmPartialR1Bits / sdmTotalBits
+  const sdmPartialR1Overlap = sdmPartialR1OverlapSum / sdmPatterns
+  const sdmSupersetAcc = sdmSupersetBits / sdmTotalBits
+
+  // 4. Genuine partial-cue-overlap fixed r = 2 write vs fixed r = 2 noisy read on shell-1 addresses
+  const r2Ball = (center: number): Set<number> => {
+    const s = new Set<number>([center])
+    const layer1 = ball3.neighbors[center]!
+    for (const u of layer1) s.add(u)
+    for (const u of layer1) {
+      for (const v of ball3.neighbors[u]!) s.add(v)
+    }
+    return s
+  }
+  const sdmR2Patterns = 24
+  const countersR2 = new Int16Array(nLocs * sdmDim)
+  const r2Payloads: Int8Array[] = []
+  const r2WriteSets: Set<number>[] = []
+  for (let p = 0; p < sdmR2Patterns; p++) {
+    const addr = 1 + p
+    const pay = new Int8Array(sdmDim)
+    for (let d = 0; d < sdmDim; d++) pay[d] = rng.next() < 0.5 ? 1 : -1
+    r2Payloads.push(pay)
+    const ws = r2Ball(addr)
+    assert(ws.size === 481, `Expected 481 hard locations in shell-1 r=2 ball, got ${ws.size}`)
+    r2WriteSets.push(ws)
+    for (const loc of ws) {
+      const off = loc * sdmDim
+      for (let d = 0; d < sdmDim; d++) countersR2[off + d] = countersR2[off + d]! + pay[d]!
+    }
+  }
+  let sdmPartialR2Bits = 0
+  let sdmPartialR2OverlapSum = 0
+  for (let p = 0; p < sdmR2Patterns; p++) {
+    const addr = 1 + p
+    const pay = r2Payloads[p]!
+    const ws = r2WriteSets[p]!
+    const nbs = ball3.neighbors[addr]!
+    const noisyAddr = nbs[(p + 1) % nbs.length]!
+    const rs = r2Ball(noisyAddr)
+    let ov = 0
+    for (const loc of rs) {
+      if (ws.has(loc)) ov++
+    }
+    assert(ov === 48, `Expected exact 48/481 partial overlap for r=2 shift, got ${ov}`)
+    sdmPartialR2OverlapSum += ov / ws.size
+    const acc = new Int32Array(sdmDim)
+    for (const loc of rs) {
+      const off = loc * sdmDim
+      for (let d = 0; d < sdmDim; d++) acc[d] = acc[d]! + countersR2[off + d]!
+    }
+    for (let d = 0; d < sdmDim; d++) {
+      if ((acc[d]! >= 0 ? 1 : -1) === pay[d]!) sdmPartialR2Bits++
+    }
+  }
+  const sdmPartialR2Acc = sdmPartialR2Bits / (sdmR2Patterns * sdmDim)
+  const sdmPartialR2Overlap = sdmPartialR2OverlapSum / sdmR2Patterns
+
   assert(sdmExactAcc > 0.995, `Expected >99.5% exact r=1 Kanerva SDM accuracy, got ${(sdmExactAcc * 100).toFixed(2)}%`)
-  assert(sdmNoisyAcc > 0.95, `Expected >95% 1-hop-noisy r=2 Kanerva SDM accuracy, got ${(sdmNoisyAcc * 100).toFixed(2)}%`)
+  assert(
+    sdmPartialR1Overlap < 0.2 && sdmPartialR1Acc > 0.94,
+    `Expected >94% partial-cue fixed r=1 SDM accuracy at <20% overlap, got ${(sdmPartialR1Acc * 100).toFixed(2)}% at ${(sdmPartialR1Overlap * 100).toFixed(2)}% overlap`,
+  )
+  assert(
+    sdmPartialR2Overlap < 0.2 && sdmPartialR2Acc > 0.95,
+    `Expected >95% partial-cue fixed r=2 SDM accuracy at <20% overlap, got ${(sdmPartialR2Acc * 100).toFixed(2)}% at ${(sdmPartialR2Overlap * 100).toFixed(2)}% overlap`,
+  )
+  assert(sdmSupersetAcc > 0.95, `Expected >95% superset r=2 Kanerva SDM accuracy, got ${(sdmSupersetAcc * 100).toFixed(2)}%`)
 
   recordGate(
     'DAM-3',
     'O(log M) Greedy Hyperbolic Memory, S^3 Control & Kanerva SDM',
     true,
-    `B_3 (8,857 cells, K=256): ${(h4Accuracy * 100).toFixed(1)}% recall in ${avgHops.toFixed(2)} avg hops (${avgEvals.toFixed(1)} local evals vs 8857 scan, d_min=${minH4Sep.toFixed(3)}, max dE=${maxEnergyInc.toExponential(1)}) vs S^3 crowding (${(s3Accuracy * 100).toFixed(1)}%, d_min=${minS3Sep.toFixed(3)}); Kanerva SDM exact=${(sdmExactAcc * 100).toFixed(2)}% / 1-hop-noisy=${(sdmNoisyAcc * 100).toFixed(2)}%`,
+    `B_3 (8,857 cells, K=256): ${(h4Accuracy * 100).toFixed(1)}% recall in ${avgHops.toFixed(2)} avg hops (${avgEvals.toFixed(1)} local evals vs 8857 scan, d_min=${minH4Sep.toFixed(3)}, max dE=${maxEnergyInc.toExponential(1)}) vs S^3 crowding (${(s3Accuracy * 100).toFixed(1)}%, d_min=${minS3Sep.toFixed(3)}), Kanerva SDM exact=${(sdmExactAcc * 100).toFixed(2)}%, partial-r1=${(sdmPartialR1Acc * 100).toFixed(2)}% (${(sdmPartialR1Overlap * 100).toFixed(1)}% overlap), partial-r2=${(sdmPartialR2Acc * 100).toFixed(2)}% (${(sdmPartialR2Overlap * 100).toFixed(2)}% overlap), superset-r2=${(sdmSupersetAcc * 100).toFixed(2)}%`,
   )
 }
 

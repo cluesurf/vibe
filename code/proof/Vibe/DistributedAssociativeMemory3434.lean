@@ -40,11 +40,14 @@ associative computing and reversible hyperbolic memory on the 4D `{3,4,3,4}` hon
      `Γ_24`: proper 3-coloring, every one of the 96 triangles is a directed 3-cycle, every vertex
      has out-degree 4 and in-degree 4, every non-empty clique has a unique canonical parent, and
      every non-root node in the resulting Steinberg spanning tree has fan-out `≤ 19`.
-   - Strictly local 1-bit/edge/tick MSB-first pipelined tournament over ANY rooted spanning tree of
-     height `R` (zero global OR-wire): exact monoid reductions (`OR`/`count`/`sum`) in `R` beats,
-     full Blelloch parallel prefix-scan in `2 R` beats, exact `maxval` at root in `R + w` beats,
-     and exact tie-preserving `maxdex`/`mindex`/`sibdex` matching `Vibe.Compute.Associative3434`
-     bit-for-bit in `2 R + w` beats, with strict speedup `2 R + w < 2 w R` for all `w ≥ 2, R ≥ 2`.
+   - Over ANY rooted spanning tree of height `R` (zero global OR-wire):
+     - Exact local monoid reductions (`OR` in `R` 1-bit ticks, `sum`/`count` in `R` word-level hops)
+       and full word-level Blelloch parallel prefix-scan (`blellochPrefix`, passing `Nat` subtree
+       sums in `2 R` word-level tree hops, or `2 R + w` bit-pipelined ticks for `w`-bit registers).
+     - Strictly local 1-bit/edge/tick MSB-first pipelined tournament (`damTreePipeBits` and
+       `damDownBroadcastMask`) computing exact `maxval` at root in `R + w` ticks and exact
+       tie-preserving `maxdex`/`mindex`/`sibdex` matching `Vibe.Compute.Associative3434`
+       bit-for-bit in `2 R + w` ticks, with strict speedup `2 R + w < 2 w R` for all `w ≥ 2, R ≥ 2`.
 2. **Exact Cheeger Edge-Expansion vs Open-Ball Wall Bisection vs Compact-Quotient Bandwidth
    (`thm_dam_cheeger_wall_bisection_separation`):**
    - Bridged to `Vibe.SpectralAndContours.thm_sc_depth3_nagnibeda_upper_and_subgraph_bound`
@@ -135,8 +138,8 @@ def damIsDirectedTri (t : Fin 24 × Fin 24 × Fin 24) : Bool :=
   (damDirAdj24 a c && damDirAdj24 c b && damDirAdj24 b a)
 
 /-- Canonical parent facet deleted from a non-empty clique `C` under the cyclic 3-frame orientation:
-    - `|C| = 1`: unique vertex `a`;
-    - `|C| = 2` (`{a, b}`): the unique sink `y` with `damDirAdj24 x y = true`;
+    - `|C| = 1`: unique vertex `a`
+    - `|C| = 2` (`{a, b}`): the unique sink `y` with `damDirAdj24 x y = true`
     - `|C| = 3` (`{a, b, c}`): the unique vertex in frame `F_2` (`damFrameOf z = 2`). -/
 def damCanonParentFacet (C : List (Fin 24)) : Option (Fin 24) :=
   match C with
@@ -256,6 +259,7 @@ private theorem inSubtree_split {n R : Nat} (T : DamRootedTree n R) (u v : Fin n
         exact hanc
       have hDepthC : T.depth c = T.depth u + 1 := by
         have hSub := T.ancestor_depth_sub d v (by omega)
+        change T.depth c + d = T.depth v at hSub
         omega
       have hcNe : c ≠ T.root := by
         intro hcr
@@ -513,9 +517,10 @@ theorem localReduce_or_exact {n R : Nat} (T : DamRootedTree n R) (f : Fin n → 
 def leftSibSum {n R : Nat} (T : DamRootedTree n R) (sub : Fin n → Nat) (u v : Fin n) : Nat :=
   ((T.children u).filter (fun c => decide (c.val < v.val))).foldl (fun acc c => acc + sub c) 0
 
-/-- Blelloch down-sweep step (`R` beats after the `R`-beat up-sweep, `2 R` beats total):
+/-- Word-level Blelloch down-sweep step (`R` word-level tree hops after the `R`-hop up-sweep,
+    `2 R` word-level hops total, or `2 R + w` bit-pipelined ticks for `w`-bit bounded registers):
     each child `v` receives its parent's exclusive prefix + parent's own value + sum of elder
-    siblings' subtree totals. -/
+    siblings' subtree totals (passing full `Nat` sums rather than 1-bit/edge/tick messages). -/
 def blellochDown {n R : Nat} (T : DamRootedTree n R) (f sub : Fin n → Nat) : Nat → Fin n → Nat
   | 0, _ => 0
   | t + 1, v =>
@@ -524,24 +529,32 @@ def blellochDown {n R : Nat} (T : DamRootedTree n R) (f sub : Fin n → Nat) : N
         let p := T.parent v
         T.blellochDown f sub t p + f p + T.leftSibSum sub p v
 
-/-- Exact total `2 R`-beat Blelloch parallel prefix-scan result at node `v`. -/
+/-- Exact total `2 R`-hop word-level Blelloch parallel prefix-scan result at node `v`,
+    feeding the `R`-hop up-sweep `localReduce (· + ·) f R` directly into the `R`-hop down-sweep. -/
 def blellochPrefix {n R : Nat} (T : DamRootedTree n R) (f : Fin n → Nat) (v : Fin n) : Nat :=
   T.blellochDown f (T.localReduce (· + ·) f R) R v
 
-/-- Exact Blelloch invariant: for every node `v`, after `R` up-sweep beats + `R` down-sweep beats
-    (`2 R` beats total), `blellochPrefix f v` stabilizes at `depth v ≤ R`, vanishes at `root`,
-    and satisfies `blellochPrefix f v + subtreeSum f v ≤ ∑ u, f u` with exact additive step from parent! -/
+/-- Exact word-level Blelloch invariant: for every node `v`, after `R` up-sweep hops + `R` down-sweep
+    hops (`2 R` word-level hops total), `blellochPrefix f v` agrees identically with
+    `blellochDown f (subtreeSum f) R v`, stabilizes at `depth v ≤ R`, vanishes at `root`, obeys the
+    exact parent-plus-elder-siblings recurrence, and satisfies `blellochPrefix f v + subtreeSum f v ≤ ∑ u, f u`. -/
 theorem blelloch_2R_exact {n R : Nat} (T : DamRootedTree n R) (f : Fin n → Nat) :
+    (∀ v : Fin n, T.blellochPrefix f v = T.blellochDown f (T.subtreeSum f) R v) ∧
     (∀ (t : Nat) (v : Fin n), T.depth v ≤ t →
       T.blellochDown f (T.subtreeSum f) t v = T.blellochDown f (T.subtreeSum f) (T.depth v) v) ∧
-    (T.blellochDown f (T.subtreeSum f) R T.root = 0) ∧
+    (T.blellochPrefix f T.root = 0) ∧
     (∀ v : Fin n, v ≠ T.root →
-      T.blellochDown f (T.subtreeSum f) R v =
-        T.blellochDown f (T.subtreeSum f) R (T.parent v) + f (T.parent v) +
+      T.blellochPrefix f v =
+        T.blellochPrefix f (T.parent v) + f (T.parent v) +
           T.leftSibSum (T.subtreeSum f) (T.parent v) v) ∧
     (∀ v : Fin n,
-      T.blellochDown f (T.subtreeSum f) R v + T.subtreeSum f v ≤ ∑ u : Fin n, f u) := by
+      T.blellochPrefix f v + T.subtreeSum f v ≤ ∑ u : Fin n, f u) := by
   let sub := T.subtreeSum f
+  have hSubEq : T.localReduce (· + ·) f R = sub := by
+    funext u
+    exact (T.localReduce_add_exact f).1 R u (by omega)
+  have hPrefEq : ∀ v : Fin n, T.blellochPrefix f v = T.blellochDown f sub R v := by
+    intro v; unfold blellochPrefix; rw [hSubEq]
   have hStab : ∀ (d : Nat) (v : Fin n), T.depth v = d →
       ∀ t : Nat, d ≤ t → T.blellochDown f sub t v = T.blellochDown f sub d v := by
     intro d
@@ -631,7 +644,10 @@ theorem blelloch_2R_exact {n R : Nat} (T : DamRootedTree n R) (f : Fin n → Nat
       have hParSum : sub (T.parent v) = f (T.parent v) + ((T.children (T.parent v)).map sub).sum :=
         T.subtreeSum_eq_self_add_children f (T.parent v)
       omega
-  exact ⟨hStab', hRoot, hRec, fun v => hBound (T.depth v) v rfl⟩
+  refine ⟨hPrefEq, hStab', ?_, ?_, ?_⟩
+  · rw [hPrefEq T.root]; exact hRoot
+  · intro v hNe; rw [hPrefEq v, hPrefEq (T.parent v)]; exact hRec v hNe
+  · intro v; rw [hPrefEq v]; exact hBound (T.depth v) v rfl
 
 end DamRootedTree
 
@@ -671,7 +687,7 @@ def damSubtreeMax {n R : Nat} (T : DamRootedTree n R) (f : Fin n → Nat) (u : F
 /-- Strictly local 1-bit/edge/tick pipelined upward tournament on tree `T` of height `R`:
     at local bit index `j ∈ [0, w)` (wall-clock beat `t = (R - depth u) + j`, 1 bit per child edge
     per tick!), node `u` runs the online 1-bit streaming tournament over its own value and its
-    direct children's 1-bit streams; its `w` emitted bits at beats `R - depth u .. R - depth u + w - 1`
+    direct children's 1-bit streams, and its `w` emitted bits at beats `R - depth u .. R - depth u + w - 1`
     compute `damSubtreeMax T f u` identically! -/
 def damTreePipeBits {n R : Nat} (T : DamRootedTree n R) (f : Fin n → Nat) (w : Nat) :
     Nat → Fin n → List Bool
@@ -762,7 +778,7 @@ private theorem dam_bits_step_max {m : Nat} (f : Fin m → Nat) (w : Nat)
             intro s
             have h1 := hMax s
             rw [hDivSplit s, hDivSplit r] at h1
-            cases damBitAt (f s) bPos <;> cases damBitAt (f r) bPos <;> simp at h1 <;> omega
+            split_ifs at h1 <;> omega
           have hrA : st.1 r = true := (hAlive r).mpr hUpR0
           have hEqUp : f r0 / 2 ^ (w - j) = f r / 2 ^ (w - j) := by
             have h1 := (hAlive r0).mp hr0 r
@@ -795,7 +811,7 @@ private theorem dam_bits_step_max {m : Nat} (f : Fin m → Nat) (w : Nat)
           refine (hAlive r).mpr fun s => ?_
           have h1 := hMax s
           rw [hDivSplit s, hDivSplit r] at h1
-          cases damBitAt (f s) bPos <;> cases damBitAt (f r) bPos <;> simp at h1 <;> omega
+          split_ifs at h1 <;> omega
     refine ⟨by rw [hFold2, List.length_append, hLen]; rfl, fun r => by rw [hFold1]; exact hNextAlive r, ?_, ?_⟩
     · intro r hr
       rw [hFold1] at hr
@@ -804,7 +820,7 @@ private theorem dam_bits_step_max {m : Nat} (f : Fin m → Nat) (w : Nat)
       | true =>
         rw [hO] at hr
         simp only [↓reduceIte, Bool.and_eq_true] at hr
-        rw [hPref r hr.1, hDivSplit r, hr.2]; simp
+        rw [hPref r hr.1, hDivSplit r, hr.2]
       | false =>
         rw [hO] at hr
         simp only [Bool.false_eq_true, ↓reduceIte] at hr
@@ -812,7 +828,7 @@ private theorem dam_bits_step_max {m : Nat} (f : Fin m → Nat) (w : Nat)
           cases hb : damBitAt (f r) bPos with
           | false => rfl
           | true => have hT := hOutIff.mpr ⟨r, hr, hb⟩; rw [hO] at hT; cases hT
-        rw [hPref r hr, hDivSplit r, hbr]; simp
+        rw [hPref r hr, hDivSplit r, hbr]
     · intro hm
       cases hO : outBit with
       | true =>
@@ -1088,18 +1104,20 @@ private theorem damTreePipeBits_exact {n R : Nat} (T : DamRootedTree n R) (f : F
           simp [valsFin, valsList, hi, hci]
         rwa [hE] at hS
 
-/-- Headline Theorem 1 (Zero-Global-Bus Pipelined Distributed ASC in `R`, `2R`, `R + w`, and `2R + w` Beats):
+/-- Headline Theorem 1 (Zero-Global-Bus Pipelined Distributed ASC in `R`, `2R`, `R + w`, and `2R + w` Steps):
     1. Exact 3-frame cyclic orientation `F_0 → F_1 → F_2 → F_0` of `Γ_24`: proper 3-coloring, every
        one of the `96` triangles is a directed 3-cycle, every vertex has out-degree `4` and in-degree `4`,
        and every non-empty right-descent clique (`24 + 96 + 96 = 216` cliques) has a unique canonical
        parent with spanning-tree fan-out `≤ 19` (exactly `19` on all 24 1-cliques).
     2. Over ANY rooted spanning tree `T` of height `R`:
-       - Exact local monoid reductions (`OR` and `sum`/`count`) complete in `R` beats;
-       - Exact Blelloch parallel prefix-scan completes in `2 R` beats;
-       - Strictly local 1-bit/edge/tick MSB-first pipelined tournament computes exact `maxval` at root
-         in `R + w` beats, and downward 1-bit broadcast produces exact tie-preserving `maxdex` matching
-         `Vibe.Compute.Associative3434.maxdexMask` bit-for-bit in `2 R + w` beats (and dually `mindex`
-         and hole-skipping `sibdex` in `2 R + w` beats);
+       - Exact local monoid reductions complete in `R` 1-bit ticks (`OR`) or `R` word-level tree hops (`sum`/`count`),
+       - Full word-level Blelloch parallel prefix-scan (`blellochPrefix`, passing `Nat` subtree sums, or
+         `2 R + w` bit-pipelined ticks for `w`-bit bounded registers) completes in `2 R` word-level tree hops
+         with exact root zero, parent-sibling recurrence, and subtree total bound,
+       - Strictly local 1-bit/edge/tick MSB-first pipelined tournament (`damTreePipeBits` and
+         `damDownBroadcastMask`) computes exact `maxval` at root in `R + w` ticks, and downward 1-bit
+         broadcast produces exact tie-preserving `maxdex` matching `Vibe.Compute.Associative3434.maxdexMask`
+         bit-for-bit in `2 R + w` ticks (and dually `mindex` and hole-skipping `sibdex` in `2 R + w` ticks),
        - Unconditional strict speedup `2 R + w < 2 w R` for ALL `w ≥ 2, R ≥ 2` (eliminating the
          non-pipelined global-OR factor `w * R`). -/
 theorem thm_dam_pipelined_steinberg_asc_2R_plus_w :
@@ -1112,8 +1130,12 @@ theorem thm_dam_pipelined_steinberg_asc_2R_plus_w :
     (∀ {n R : Nat} (T : DamRootedTree n R) (f : Fin n → Nat) (g : Fin n → Bool),
       T.localReduce (· + ·) f R T.root = (∑ v : Fin n, f v) ∧
       T.localReduce (· || ·) g R T.root = (List.finRange n).any g ∧
-      (T.blellochDown f (T.subtreeSum f) R T.root = 0 ∧
-       ∀ v : Fin n, T.blellochDown f (T.subtreeSum f) R v + T.subtreeSum f v ≤ ∑ u : Fin n, f u)) ∧
+      (T.blellochPrefix f T.root = 0 ∧
+       (∀ v : Fin n, v ≠ T.root →
+         T.blellochPrefix f v =
+           T.blellochPrefix f (T.parent v) + f (T.parent v) +
+             T.leftSibSum (T.subtreeSum f) (T.parent v) v) ∧
+       ∀ v : Fin n, T.blellochPrefix f v + T.subtreeSum f v ≤ ∑ u : Fin n, f u)) ∧
     (∀ {n R : Nat} (T : DamRootedTree n R) (vals : Fin n → Nat) (act : Fin n → Bool) (w : Nat),
       (∀ i : Fin n, act i = true → vals i < 2 ^ w) →
       (∃ i : Fin n, act i = true) →
@@ -1143,7 +1165,7 @@ theorem thm_dam_pipelined_steinberg_asc_2R_plus_w :
       exact h.2
   · intro n R T f g
     have hB := T.blelloch_2R_exact f
-    exact ⟨(T.localReduce_add_exact f).2, T.localReduce_or_exact g, hB.2.1, hB.2.2.2⟩
+    exact ⟨(T.localReduce_add_exact f).2, T.localReduce_or_exact g, hB.2.2.1, hB.2.2.2.1, hB.2.2.2.2⟩
   · intro n R T vals act w hBound hNon
     have hMaskBound : ∀ i : Fin n, damMaskedVal vals act i < 2 ^ w := by
       intro i; unfold damMaskedVal
@@ -1314,10 +1336,13 @@ private theorem dam_wallQ3Shell_formula :
       have s1 : wallW1 (m + 3) = 0 + 4 * wallW1 (m + 2) + 3 * wallW2 (m + 2) := rfl
       have s2 : wallW2 (m + 3) = 0 + 6 * wallW1 (m + 1) + 7 * wallW2 (m + 1) := rfl
       have z0 : wallW0 (m + 3) = 0 := rfl
-      have z1 : wallW0 (m + 2) = 0 := rfl
-      unfold damWallQ3Shell at ih ⊢
-      rw [z0, z1] at ih ⊢
-      rw [Nat.pow_succ] at h2 h3 ⊢
+      have z1 : wallW0 (m + 1) = 0 := rfl
+      have z2 : wallW0 (m + 2) = 0 := rfl
+      unfold damWallQ3Shell at ih
+      rw [z1, z2] at ih
+      change wallW0 (m + 3) + 8 * wallW1 (m + 3) + 12 * wallW2 (m + 3) + 1 = 9 * 5 ^ (m + 2)
+      rw [z0, Nat.pow_succ]
+      rw [Nat.pow_succ] at h2 h3
       omega
   intro r hr
   cases r with
@@ -1334,8 +1359,8 @@ private theorem dam_wallQ3Ball_formula :
     | zero => decide
     | succ k =>
       have hPrev := ih (by omega)
-      have hSh := dam_wallQ3Shell_formula (k + 2) (by omega)
-      unfold damWallQ3Ball
+      have hSh : damWallQ3Shell (k + 2) + 1 = 9 * 5 ^ (k + 1) := dam_wallQ3Shell_formula (k + 2) (by omega)
+      change 4 * (damWallQ3Ball (k + 1) + damWallQ3Shell (k + 2)) + 4 * (k + 2) + 5 = 9 * 5 ^ (k + 2)
       rw [Nat.pow_succ]
       omega
 
@@ -1360,18 +1385,18 @@ private theorem dam_dirCut_eq_two_undir {N : Nat} (A : Fin N → Fin N → Bool)
   rw [hSwap]; omega
 
 /-- Exact Alon-Milman / Tanner spectral bisection inequality for ANY finite `d`-regular graph
-    on `N` vertices whose adjacency quadratic form satisfies `⟨x, A x⟩ ≤ (λNum / λDen) ⟨x, x⟩`
+    on `N` vertices whose adjacency quadratic form satisfies `⟨x, A x⟩ ≤ (lamNum / lamDen) ⟨x, x⟩`
     on all zero-sum integer test vectors `x : Fin N → Int`. -/
 private theorem dam_compact_quotient_bisection_core {N : Nat} (d : Nat)
     (A : Fin N → Fin N → Bool) (hSym : ∀ i j : Fin N, A i j = A j i)
     (hReg : ∀ i : Fin N, damDeg A i = d)
-    (λNum λDen : Int) (hDenPos : 0 < λDen)
+    (lamNum lamDen : Int) (_hDenPos : 0 < lamDen)
     (hSpec : ∀ x : Fin N → Int, (∑ i : Fin N, x i) = 0 →
-      λDen * ssQuadForm A x ≤ λNum * ssNormSq x)
+      lamDen * ssQuadForm A x ≤ lamNum * ssNormSq x)
     (S : Fin N → Bool) :
     let k := damCutSize S
-    λDen * ((N : Int) * (damUndirCut A S : Int)) ≥
-      ((d : Int) * λDen - λNum) * ((k : Int) * ((N : Int) - (k : Int))) := by
+    lamDen * ((N : Int) * (damUndirCut A S : Int)) ≥
+      ((d : Int) * lamDen - lamNum) * ((k : Int) * ((N : Int) - (k : Int))) := by
   intro k
   let x : Fin N → Int := fun i => if S i = true then (N : Int) - (k : Int) else -(k : Int)
   have hCardSum : (∑ i : Fin N, if S i = true then (1 : Int) else 0) = (k : Int) := by
@@ -1390,7 +1415,7 @@ private theorem dam_compact_quotient_bisection_core {N : Nat} (d : Nat)
     have hPt : ∀ i : Fin N, x i * x i =
         (if S i = true then (1 : Int) else 0) * ((N : Int) * (N : Int) - 2 * (N : Int) * (k : Int)) +
         (k : Int) * (k : Int) := by
-      intro i; unfold x; cases S i <;> simp <;> ring
+      intro i; unfold x; cases S i <;> (simp; try ring)
     simp_rw [hPt, Finset.sum_add_distrib, ← Finset.sum_mul, hCardSum, Finset.sum_const,
       Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     ring
@@ -1439,7 +1464,7 @@ private theorem dam_compact_quotient_bisection_core {N : Nat} (d : Nat)
     rw [Nat.cast_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
     unfold x
-    cases hA : A i j <;> cases hSi : S i <;> cases hSj : S j <;> simp <;> ring
+    cases hA : A i j <;> cases hSi : S i <;> cases hSj : S j <;> (simp; try ring)
   have hSpecX := hSpec x hZeroSum
   have hDir2 : (damDirCut A S : Int) = 2 * (damUndirCut A S : Int) := by
     exact_mod_cast dam_dirCut_eq_two_undir A hSym S
@@ -1451,11 +1476,15 @@ private theorem dam_compact_quotient_bisection_core {N : Nat} (d : Nat)
       simp
     simp [hk0]
   | succ m =>
-    have hNpos : (0 : Int) < ((m + 1 : Nat) : Int) := by positivity
-    have hScale : λDen * (((m + 1 : Nat) : Int) * ((m + 1 : Int) * (2 * (damUndirCut A S : Int)))) ≥
-        2 * ((d : Int) * λDen - λNum) * (((m + 1 : Nat) : Int) * ((k : Int) * (((m + 1 : Nat) : Int) - (k : Int)))) := by
-      have hMul : 2 * λDen * ssQuadForm A x ≤ 2 * λNum * ssNormSq x := by nlinarith
-      rw [hNorm] at hMul
+    set M : Int := ((m + 1 : Nat) : Int)
+    have hNpos : (0 : Int) < M := by positivity
+    have hMul : 2 * lamDen * ssQuadForm A x ≤ 2 * lamNum * (M * ((k : Int) * (M - (k : Int)))) := by
+      rw [← hNorm]; nlinarith
+    have hScale : (2 * M) * (lamDen * (M * (damUndirCut A S : Int))) ≥
+        (2 * M) * (((d : Int) * lamDen - lamNum) * ((k : Int) * (M - (k : Int)))) := by
+      have hL : (2 * M) * (lamDen * (M * (damUndirCut A S : Int))) =
+          lamDen * (M * M * (2 * (damUndirCut A S : Int))) := by ring
+      rw [hL, hDirichlet]
       nlinarith
     nlinarith
 
@@ -1472,8 +1501,9 @@ private theorem dam_compact_quotient_bisection_core {N : Nat} (d : Nat)
        bridged to `Vibe.CuspGrowth.wallCusp`, proving `damWallBisectionCount R = (5^(R+1) - 1) / 4`
        (`1, 6, 31, 156` at `R = 0..3`), `4 * damWallQ3Ball R + 4 * R + 5 = 9 * 5^R` (`1, 9, 53, 277`),
        the universal permutation bottleneck `T * C ≥ |A|` (`2 * T * C ≥ N` for balanced even bisections),
-       and the exact scaling separation `5^R < (18^R)` with `5^200 > 18^110` and `5^200 < 18^111`
-       (`ln 5 / ln 18 ∈ (0.55, 0.555)` -> `1 - ln 5 / ln λ ≈ 0.446`, strictly between a tree's `O(1)`
+       and the exact scaling separation `5^R < 18^R` with `18^111 < 5^200 < 18^112`
+       (`ln 5 / ln 18 ∈ (0.555, 0.56)`, approximately `0.556827`, and for the exact growth rate
+       `λ ≈ 18.2788` giving `1 - ln 5 / ln λ ≈ 0.446`, strictly between a tree's `O(1)`
        bisection and flat 4D's `Θ(N^{3/4})`).
     3. **Compact-Quotient Linear Bisection Bandwidth:**
        for ANY `24`-regular finite quotient graph on `N = 2 h` vertices with second eigenvalue
@@ -1499,15 +1529,15 @@ theorem thm_dam_cheeger_wall_bisection_separation :
      (∀ R : Nat, R ≥ 1 → 4 * damWallQ3Ball R + 4 * R + 5 = 9 * 5 ^ R) ∧
      (damWallQ3Ball 0 = 1 ∧ damWallQ3Ball 1 = 9 ∧ damWallQ3Ball 2 = 53 ∧ damWallQ3Ball 3 = 277) ∧
      (∀ N C T : Nat, 2 * T * C ≥ N → C > 0 → (T : Rat) ≥ (N : Rat) / (2 * (C : Rat))) ∧
-     (5 ^ 200 > 18 ^ 110 ∧ 5 ^ 200 < 18 ^ 111)) ∧
+     (5 ^ 200 > 18 ^ 111 ∧ 5 ^ 200 < 18 ^ 112)) ∧
     (∀ {h : Nat} (A : Fin (2 * h) → Fin (2 * h) → Bool)
        (_hSym : ∀ i j, A i j = A j i)
        (_hReg : ∀ i, damDeg A i = 24)
-       (λNum λDen : Int) (_hDenPos : 0 < λDen)
-       (_hSpec : ∀ x : Fin (2 * h) → Int, (∑ i, x i) = 0 → λDen * ssQuadForm A x ≤ λNum * ssNormSq x)
+       (lamNum lamDen : Int) (_hDenPos : 0 < lamDen)
+       (_hSpec : ∀ x : Fin (2 * h) → Int, (∑ i, x i) = 0 → lamDen * ssQuadForm A x ≤ lamNum * ssNormSq x)
        (S : Fin (2 * h) → Bool) (_hBal : damCutSize S = h),
-       ((damUndirCut A S : Rat) ≥ ((24 - (λNum : Rat) / (λDen : Rat)) / 4) * ((2 * h : Nat) : Rat)) ∧
-       ((damDirCut A S : Rat) ≥ ((24 - (λNum : Rat) / (λDen : Rat)) / 2) * ((2 * h : Nat) : Rat))) := by
+       ((damUndirCut A S : Rat) ≥ ((24 - (lamNum : Rat) / (lamDen : Rat)) / 4) * ((2 * h : Nat) : Rat)) ∧
+       ((damDirCut A S : Rat) ≥ ((24 - (lamNum : Rat) / (lamDen : Rat)) / 2) * ((2 * h : Nat) : Rat))) := by
   refine ⟨⟨by norm_num, ?_⟩, ⟨dam_wallBisection_exact, by decide, dam_wallQ3Ball_formula, by decide, ?_, by decide⟩, ?_⟩
   · intro n A hSym depth st3 eFlag hFS hBip hDown hUp
     have hSchur := (thm_sc_depth3_nagnibeda_upper_and_subgraph_bound.2.2.2.2.1
@@ -1535,40 +1565,40 @@ theorem thm_dam_cheeger_wall_bisection_separation :
     rw [ge_iff_le, div_le_iff₀ hCpos]
     have hCast : ((N : Rat)) ≤ (2 * (T : Rat) * (C : Rat)) := by exact_mod_cast hTC
     linarith
-  · intro h A hSym hReg λNum λDen hDenPos hSpec S hBal
-    have hCore := dam_compact_quotient_bisection_core 24 A hSym hReg λNum λDen hDenPos hSpec S
+  · intro h A hSym hReg lamNum lamDen hDenPos hSpec S hBal
+    have hCore := dam_compact_quotient_bisection_core 24 A hSym hReg lamNum lamDen hDenPos hSpec S
     dsimp only at hCore
     rw [hBal] at hCore
-    have hDenR : (0 : Rat) < (λDen : Rat) := by exact_mod_cast hDenPos
-    have hDenNe : (λDen : Rat) ≠ 0 := ne_of_gt hDenR
-    have hCast : (λDen : Rat) * (((2 * h : Nat) : Rat) * (damUndirCut A S : Rat)) ≥
-        (24 * (λDen : Rat) - (λNum : Rat)) * ((h : Rat) * (((2 * h : Nat) : Rat) - (h : Rat))) := by
+    have hDenR : (0 : Rat) < (lamDen : Rat) := by exact_mod_cast hDenPos
+    have hDenNe : (lamDen : Rat) ≠ 0 := ne_of_gt hDenR
+    have hCast : (lamDen : Rat) * (((2 * h : Nat) : Rat) * (damUndirCut A S : Rat)) ≥
+        (24 * (lamDen : Rat) - (lamNum : Rat)) * ((h : Rat) * (((2 * h : Nat) : Rat) - (h : Rat))) := by
       exact_mod_cast hCore
     have h2h : ((2 * h : Nat) : Rat) = 2 * (h : Rat) := by push_cast; ring
     rw [h2h] at hCast ⊢
-    have hUndir : (damUndirCut A S : Rat) ≥ ((24 - (λNum : Rat) / (λDen : Rat)) / 4) * (2 * (h : Rat)) := by
+    have hUndir : (damUndirCut A S : Rat) ≥ ((24 - (lamNum : Rat) / (lamDen : Rat)) / 4) * (2 * (h : Rat)) := by
       cases h with
       | zero => simp
       | succ m =>
         have hmPos : (0 : Rat) < ((m + 1 : Nat) : Rat) := by positivity
-        have hLHS : (λDen : Rat) * (2 * ((m + 1 : Nat) : Rat) * (damUndirCut A S : Rat)) ≥
-            (24 * (λDen : Rat) - (λNum : Rat)) * (((m + 1 : Nat) : Rat) * ((m + 1 : Nat) : Rat)) := by
+        have hLHS : (lamDen : Rat) * (2 * ((m + 1 : Nat) : Rat) * (damUndirCut A S : Rat)) ≥
+            (24 * (lamDen : Rat) - (lamNum : Rat)) * (((m + 1 : Nat) : Rat) * ((m + 1 : Nat) : Rat)) := by
           linarith
         have hDiv : (damUndirCut A S : Rat) ≥
-            ((24 * (λDen : Rat) - (λNum : Rat)) / (2 * (λDen : Rat))) * ((m + 1 : Nat) : Rat) := by
+            ((24 * (lamDen : Rat) - (lamNum : Rat)) / (2 * (lamDen : Rat))) * ((m + 1 : Nat) : Rat) := by
           rw [ge_iff_le]
-          have hPos2 : (0 : Rat) < 2 * (λDen : Rat) * ((m + 1 : Nat) : Rat) := by positivity
-          have h1 : (24 * (λDen : Rat) - (λNum : Rat)) / (2 * (λDen : Rat)) * ((m + 1 : Nat) : Rat) *
-              (2 * (λDen : Rat) * ((m + 1 : Nat) : Rat)) ≤
-              (damUndirCut A S : Rat) * (2 * (λDen : Rat) * ((m + 1 : Nat) : Rat)) := by
-            have hSimp : (24 * (λDen : Rat) - (λNum : Rat)) / (2 * (λDen : Rat)) * ((m + 1 : Nat) : Rat) *
-                (2 * (λDen : Rat) * ((m + 1 : Nat) : Rat)) =
-                (24 * (λDen : Rat) - (λNum : Rat)) * (((m + 1 : Nat) : Rat) * ((m + 1 : Nat) : Rat)) := by
+          have hPos2 : (0 : Rat) < 2 * (lamDen : Rat) * ((m + 1 : Nat) : Rat) := by positivity
+          have h1 : (24 * (lamDen : Rat) - (lamNum : Rat)) / (2 * (lamDen : Rat)) * ((m + 1 : Nat) : Rat) *
+              (2 * (lamDen : Rat) * ((m + 1 : Nat) : Rat)) ≤
+              (damUndirCut A S : Rat) * (2 * (lamDen : Rat) * ((m + 1 : Nat) : Rat)) := by
+            have hSimp : (24 * (lamDen : Rat) - (lamNum : Rat)) / (2 * (lamDen : Rat)) * ((m + 1 : Nat) : Rat) *
+                (2 * (lamDen : Rat) * ((m + 1 : Nat) : Rat)) =
+                (24 * (lamDen : Rat) - (lamNum : Rat)) * (((m + 1 : Nat) : Rat) * ((m + 1 : Nat) : Rat)) := by
               field_simp [hDenNe]
             rw [hSimp]; linarith
           exact le_of_mul_le_mul_right h1 hPos2
-        have hEq : ((24 - (λNum : Rat) / (λDen : Rat)) / 4) * (2 * ((m + 1 : Nat) : Rat)) =
-            ((24 * (λDen : Rat) - (λNum : Rat)) / (2 * (λDen : Rat))) * ((m + 1 : Nat) : Rat) := by
+        have hEq : ((24 - (lamNum : Rat) / (lamDen : Rat)) / 4) * (2 * ((m + 1 : Nat) : Rat)) =
+            ((24 * (lamDen : Rat) - (lamNum : Rat)) / (2 * (lamDen : Rat))) * ((m + 1 : Nat) : Rat) := by
           field_simp [hDenNe]; ring
         rw [hEq]; exact hDiv
     have hDir : (damDirCut A S : Rat) = 2 * (damUndirCut A S : Rat) := by
@@ -1586,29 +1616,37 @@ def damLorentzR (x y : Fin 5 → ℝ) : ℝ :=
 def damOnH4 (x : Fin 5 → ℝ) : Prop :=
   damLorentzR x x = -1 ∧ 0 < x 0
 
-/-- Integer Lorentzian inner product for exact `O^+(4,1; ℤ)` `{3,4,3,4}` cell centers. -/
+/-- Integer Lorentzian inner product for exact `O^+(4, 1, ℤ)` `{3,4,3,4}` cell centers. -/
 def damLorentzZ (x y : Fin 5 → Int) : Int :=
   -(x 0 * y 0) + x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4
 
-/-- Exact `O^+(4,1; ℤ)` `{3,4,3,4}` lattice center invariant:
+/-- Exact `O^+(4, 1, ℤ)` `{3,4,3,4}` lattice center invariant:
     `⟨x, x⟩_L = -1`, `x_0 ≥ 1`, `x_0` odd, and `x_1..x_4` even. -/
 def damIs3434Center (x : Fin 5 → Int) : Prop :=
   damLorentzZ x x = -1 ∧ 1 ≤ x 0 ∧ x 0 % 2 = 1 ∧
   x 1 % 2 = 0 ∧ x 2 % 2 = 0 ∧ x 3 % 2 = 0 ∧ x 4 % 2 = 0
 
-/-- Exact `O^+(4,1; ℤ)` facet normal `n_a = (1, r_a)` for `a : Fin 24`. -/
+/-- Exact `O^+(4, 1, ℤ)` facet normal `n_a = (1, r_a)` for `a : Fin 24`. -/
 def damCoxNormalZ (a : Fin 24) : Fin 5 → Int :=
   let r := d4RootOf a
   ![1, r.1, r.2.1, r.2.2.1, r.2.2.2]
 
-/-- Exact `O^+(4,1; ℤ)` reflection `F_a(x) = x - 2 ⟨n_a, x⟩_L n_a` on `ℤ^5`. -/
+/-- Exact `O^+(4, 1, ℤ)` reflection `F_a(x) = x - 2 ⟨n_a, x⟩_L n_a` on `ℤ^5`. -/
 def damCoxReflectZ (a : Fin 24) (x : Fin 5 → Int) : Fin 5 → Int :=
   let n := damCoxNormalZ a
   let ip := damLorentzZ n x
   fun i => x i - 2 * ip * n i
 
-/-- Base cell center `c_0 = (1, 0, 0, 0, 0)` in `O^+(4,1; ℤ)`. -/
+/-- Base cell center `c_0 = (1, 0, 0, 0, 0)` in `O^+(4, 1, ℤ)`. -/
 def damOriginZ : Fin 5 → Int := ![1, 0, 0, 0, 0]
+
+private theorem dam_sum4_sq_eq_zero {a b c d : ℝ} (h : a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 = 0) :
+    a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 := by
+  have ha : a ^ 2 = 0 := by nlinarith [sq_nonneg a, sq_nonneg b, sq_nonneg c, sq_nonneg d]
+  have hb : b ^ 2 = 0 := by nlinarith [sq_nonneg a, sq_nonneg b, sq_nonneg c, sq_nonneg d]
+  have hc : c ^ 2 = 0 := by nlinarith [sq_nonneg a, sq_nonneg b, sq_nonneg c, sq_nonneg d]
+  have hd : d ^ 2 = 0 := by nlinarith [sq_nonneg a, sq_nonneg b, sq_nonneg c, sq_nonneg d]
+  exact ⟨sq_eq_zero_iff.mp ha, sq_eq_zero_iff.mp hb, sq_eq_zero_iff.mp hc, sq_eq_zero_iff.mp hd⟩
 
 /-- Strict Lorentzian Cauchy-Schwarz on `H^4`: `-⟨x, y⟩_L ≥ 1`, with equality iff `x = y`! -/
 private theorem dam_lorentz_cauchy_schwarz (x y : Fin 5 → ℝ) (hx : damOnH4 x) (hy : damOnH4 y) :
@@ -1623,35 +1661,51 @@ private theorem dam_lorentz_cauchy_schwarz (x y : Fin 5 → ℝ) (hx : damOnH4 x
       (x 1 * y 2 - x 2 * y 1) ^ 2 + (x 1 * y 3 - x 3 * y 1) ^ 2 + (x 1 * y 4 - x 4 * y 1) ^ 2 +
       (x 2 * y 3 - x 3 * y 2) ^ 2 + (x 2 * y 4 - x 4 * y 2) ^ 2 + (x 3 * y 4 - x 4 * y 3) ^ 2 := by
     ring
-  have hCS : (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4) ^ 2 ≤
-      (x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 + x 4 ^ 2) * (y 1 ^ 2 + y 2 ^ 2 + y 3 ^ 2 + y 4 ^ 2) := by
-    nlinarith [sq_nonneg (x 1 * y 2 - x 2 * y 1), sq_nonneg (x 1 * y 3 - x 3 * y 1),
-      sq_nonneg (x 1 * y 4 - x 4 * y 1), sq_nonneg (x 2 * y 3 - x 3 * y 2),
-      sq_nonneg (x 2 * y 4 - x 4 * y 2), sq_nonneg (x 3 * y 4 - x 4 * y 3)]
+  have hCS : 0 ≤
+      (x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 + x 4 ^ 2) * (y 1 ^ 2 + y 2 ^ 2 + y 3 ^ 2 + y 4 ^ 2) -
+      (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4) ^ 2 := by
+    rw [hLagrange]; positivity
   have hDiffSq :
       (x 0 * y 0) ^ 2 - (1 + (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4)) ^ 2 =
       ((x 1 - y 1) ^ 2 + (x 2 - y 2) ^ 2 + (x 3 - y 3) ^ 2 + (x 4 - y 4) ^ 2) +
       ((x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 + x 4 ^ 2) * (y 1 ^ 2 + y 2 ^ 2 + y 3 ^ 2 + y 4 ^ 2) -
         (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4) ^ 2) := by
-    nlinarith [hxSq, hySq]
+    calc (x 0 * y 0) ^ 2 - (1 + (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4)) ^ 2
+        = x 0 ^ 2 * y 0 ^ 2 - (1 + (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4)) ^ 2 := by ring
+      _ = (1 + (x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 + x 4 ^ 2)) *
+          (1 + (y 1 ^ 2 + y 2 ^ 2 + y 3 ^ 2 + y 4 ^ 2)) -
+          (1 + (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4)) ^ 2 := by rw [hxSq, hySq]
+      _ = _ := by ring
+  have hSqDiffNonneg : 0 ≤ (x 1 - y 1) ^ 2 + (x 2 - y 2) ^ 2 + (x 3 - y 3) ^ 2 + (x 4 - y 4) ^ 2 := by
+    positivity
   have hNonneg : 0 ≤ (x 0 * y 0) ^ 2 - (1 + (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4)) ^ 2 := by
-    rw [hDiffSq]
-    nlinarith [sq_nonneg (x 1 - y 1), sq_nonneg (x 2 - y 2), sq_nonneg (x 3 - y 3), sq_nonneg (x 4 - y 4)]
+    rw [hDiffSq]; linarith
   have hPos : 0 < x 0 * y 0 := mul_pos hx.2 hy.2
   have hIneq : 1 + (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4) ≤ x 0 * y 0 := by
-    nlinarith
+    set A := x 0 * y 0
+    set B := 1 + (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4)
+    by_contra hLt
+    push Not at hLt
+    have hBpos : 0 < B := lt_trans hPos hLt
+    have hAB : A ^ 2 < B ^ 2 := by nlinarith
+    linarith
   have hGe1 : 1 ≤ -damLorentzR x y := by unfold damLorentzR; linarith
   refine ⟨hGe1, ⟨fun hEq => ?_, fun hEq => by subst hEq; rw [hx.1]; ring⟩⟩
   have hS : x 0 * y 0 = 1 + (x 1 * y 1 + x 2 * y 2 + x 3 * y 3 + x 4 * y 4) := by
     unfold damLorentzR at hEq; linarith
   have hZ : (x 1 - y 1) ^ 2 + (x 2 - y 2) ^ 2 + (x 3 - y 3) ^ 2 + (x 4 - y 4) ^ 2 = 0 := by
-    rw [hS] at hDiffSq; nlinarith
-  have h1 : x 1 = y 1 := by nlinarith [sq_nonneg (x 1 - y 1), sq_nonneg (x 2 - y 2), sq_nonneg (x 3 - y 3), sq_nonneg (x 4 - y 4)]
-  have h2 : x 2 = y 2 := by nlinarith [sq_nonneg (x 1 - y 1), sq_nonneg (x 2 - y 2), sq_nonneg (x 3 - y 3), sq_nonneg (x 4 - y 4)]
-  have h3 : x 3 = y 3 := by nlinarith [sq_nonneg (x 1 - y 1), sq_nonneg (x 2 - y 2), sq_nonneg (x 3 - y 3), sq_nonneg (x 4 - y 4)]
-  have h4 : x 4 = y 4 := by nlinarith [sq_nonneg (x 1 - y 1), sq_nonneg (x 2 - y 2), sq_nonneg (x 3 - y 3), sq_nonneg (x 4 - y 4)]
+    rw [hS] at hDiffSq; linarith
+  obtain ⟨hd1, hd2, hd3, hd4⟩ := dam_sum4_sq_eq_zero hZ
+  have h1 : x 1 = y 1 := sub_eq_zero.mp hd1
+  have h2 : x 2 = y 2 := sub_eq_zero.mp hd2
+  have h3 : x 3 = y 3 := sub_eq_zero.mp hd3
+  have h4 : x 4 = y 4 := sub_eq_zero.mp hd4
   have h0Sq : x 0 ^ 2 = y 0 ^ 2 := by rw [hxSq, hySq, h1, h2, h3, h4]
-  have h0 : x 0 = y 0 := by nlinarith [hx.2, hy.2]
+  have h0 : x 0 = y 0 := by
+    have hProd : (x 0 - y 0) * (x 0 + y 0) = 0 := by linarith
+    rcases mul_eq_zero.mp hProd with hm | hp
+    · linarith
+    · linarith [hx.2, hy.2]
   funext i; fin_cases i <;> assumption
 
 private theorem dam_coxReflectZ_preserves (a : Fin 24) (x : Fin 5 → Int)
@@ -1662,22 +1716,29 @@ private theorem dam_coxReflectZ_preserves (a : Fin 24) (x : Fin 5 → Int)
   set n := damCoxNormalZ a
   set ip := damLorentzZ n x
   have hQuad : damLorentzZ (damCoxReflectZ a x) (damCoxReflectZ a x) = -1 := by
-    unfold damCoxReflectZ damLorentzZ at hNorm1 hXX ⊢
-    change -( (x 0 - 2 * ip * n 0) * (x 0 - 2 * ip * n 0) ) +
-      (x 1 - 2 * ip * n 1) * (x 1 - 2 * ip * n 1) +
-      (x 2 - 2 * ip * n 2) * (x 2 - 2 * ip * n 2) +
-      (x 3 - 2 * ip * n 3) * (x 3 - 2 * ip * n 3) +
-      (x 4 - 2 * ip * n 4) * (x 4 - 2 * ip * n 4) = -1
-    have hIpDef : ip = -(n 0 * x 0) + n 1 * x 1 + n 2 * x 2 + n 3 * x 3 + n 4 * x 4 := rfl
-    nlinarith [hXX, hNorm1, hIpDef]
+    have hAlg : damLorentzZ (damCoxReflectZ a x) (damCoxReflectZ a x) =
+        damLorentzZ x x - 4 * ip * ip + 4 * ip * ip * damLorentzZ n n := by
+      unfold damCoxReflectZ damLorentzZ
+      change -((x 0 - 2 * ip * n 0) * (x 0 - 2 * ip * n 0)) +
+        (x 1 - 2 * ip * n 1) * (x 1 - 2 * ip * n 1) +
+        (x 2 - 2 * ip * n 2) * (x 2 - 2 * ip * n 2) +
+        (x 3 - 2 * ip * n 3) * (x 3 - 2 * ip * n 3) +
+        (x 4 - 2 * ip * n 4) * (x 4 - 2 * ip * n 4) =
+        (-(x 0 * x 0) + x 1 * x 1 + x 2 * x 2 + x 3 * x 3 + x 4 * x 4) -
+        4 * ip * ip +
+        4 * ip * ip * (-(n 0 * n 0) + n 1 * n 1 + n 2 * n 2 + n 3 * n 3 + n 4 * n 4)
+      have hIpDef : ip = -(n 0 * x 0) + n 1 * x 1 + n 2 * x 2 + n 3 * x 3 + n 4 * x 4 := rfl
+      rw [hIpDef]; ring
+    rw [hAlg, hXX, hNorm1]; ring
   have hX0' : 1 ≤ damCoxReflectZ a x 0 := by
     have hN0 : n 0 = 1 := rfl
     have hNSq : n 1 ^ 2 + n 2 ^ 2 + n 3 ^ 2 + n 4 ^ 2 = 2 := by
-      unfold damLorentzZ at hNorm1; rw [hN0] at hNorm1; nlinarith
+      have h := hNorm1; unfold damLorentzZ at h; rw [hN0] at h; linarith
     have hXSq : x 0 ^ 2 = 1 + (x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 + x 4 ^ 2) := by
-      unfold damLorentzZ at hXX; linarith
+      have h := hXX; unfold damLorentzZ at h; linarith
     have hIpDef : ip = -x 0 + (n 1 * x 1 + n 2 * x 2 + n 3 * x 3 + n 4 * x 4) := by
-      change -(n 0 * x 0) + _ = _; rw [hN0]; ring
+      have h : ip = -(n 0 * x 0) + n 1 * x 1 + n 2 * x 2 + n 3 * x 3 + n 4 * x 4 := rfl
+      rw [h, hN0]; ring
     have hCS : (n 1 * x 1 + n 2 * x 2 + n 3 * x 3 + n 4 * x 4) ^ 2 ≤
         2 * (x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2 + x 4 ^ 2) := by
       have hL :
@@ -1686,25 +1747,29 @@ private theorem dam_coxReflectZ_preserves (a : Fin 24) (x : Fin 5 → Int)
           (n 1 * x 2 - n 2 * x 1) ^ 2 + (n 1 * x 3 - n 3 * x 1) ^ 2 + (n 1 * x 4 - n 4 * x 1) ^ 2 +
           (n 2 * x 3 - n 3 * x 2) ^ 2 + (n 2 * x 4 - n 4 * x 2) ^ 2 + (n 3 * x 4 - n 4 * x 3) ^ 2 := by ring
       rw [hNSq] at hL
-      nlinarith [sq_nonneg (n 1 * x 2 - n 2 * x 1), sq_nonneg (n 1 * x 3 - n 3 * x 1),
-        sq_nonneg (n 1 * x 4 - n 4 * x 1), sq_nonneg (n 2 * x 3 - n 3 * x 2),
-        sq_nonneg (n 2 * x 4 - n 4 * x 2), sq_nonneg (n 3 * x 4 - n 4 * x 3)]
+      have hNN : 0 ≤ (n 1 * x 2 - n 2 * x 1) ^ 2 + (n 1 * x 3 - n 3 * x 1) ^ 2 + (n 1 * x 4 - n 4 * x 1) ^ 2 +
+          (n 2 * x 3 - n 3 * x 2) ^ 2 + (n 2 * x 4 - n 4 * x 2) ^ 2 + (n 3 * x 4 - n 4 * x 3) ^ 2 := by positivity
+      linarith
     have hS0 : damCoxReflectZ a x 0 = x 0 - 2 * ip := by
       change x 0 - 2 * ip * n 0 = _; rw [hN0]; ring
-    have hSqPos : (damCoxReflectZ a x 0) ^ 2 ≥ 1 := by
-      unfold damLorentzZ at hQuad
-      nlinarith [sq_nonneg (damCoxReflectZ a x 1), sq_nonneg (damCoxReflectZ a x 2),
-        sq_nonneg (damCoxReflectZ a x 3), sq_nonneg (damCoxReflectZ a x 4)]
-    -- If x_0' ≤ -1 then 3 x_0 - 2 (n_s · x_s) ≤ -1, so 2 (n_s · x_s) ≥ 3 x_0 + 1,
-    -- hence 4 (n_s · x_s)^2 ≥ 9 x_0^2 + 6 x_0 + 1 > 8 (x_0^2 - 1) = 8 |x_s|^2 ≥ 4 (n_s · x_s)^2, contradiction!
     have hDotLe : 2 * (n 1 * x 1 + n 2 * x 2 + n 3 * x 3 + n 4 * x 4) < 3 * x 0 + 1 := by
+      set D := n 1 * x 1 + n 2 * x 2 + n 3 * x 3 + n 4 * x 4
+      have hBoundD : D ^ 2 ≤ 2 * (x 0 ^ 2 - 1) := by linarith
       by_contra hGe
       push Not at hGe
-      have hSq : (3 * x 0 + 1) ^ 2 ≤ (2 * (n 1 * x 1 + n 2 * x 2 + n 3 * x 3 + n 4 * x 4)) ^ 2 := by nlinarith
+      have hSq : (3 * x 0 + 1) ^ 2 ≤ (2 * D) ^ 2 := by nlinarith
       nlinarith
+    have hNegGt : -1 < damCoxReflectZ a x 0 := by omega
+    have hOdd0 : damCoxReflectZ a x 0 % 2 = 1 := by
+      rw [hS0]; omega
     omega
-  refine ⟨hQuad, hX0', ?_, ?_, ?_, ?_, ?_⟩ <;>
-    (change (x _ - 2 * ip * n _) % 2 = _; omega)
+  have hMod : ∀ u v : Int, (u - 2 * v) % 2 = u % 2 := fun u v => by omega
+  refine ⟨hQuad, hX0', ?_, ?_, ?_, ?_, ?_⟩
+  · change (x 0 - 2 * ip * n 0) % 2 = 1; rw [mul_assoc, hMod]; exact hP0
+  · change (x 1 - 2 * ip * n 1) % 2 = 0; rw [mul_assoc, hMod]; exact hP1
+  · change (x 2 - 2 * ip * n 2) % 2 = 0; rw [mul_assoc, hMod]; exact hP2
+  · change (x 3 - 2 * ip * n 3) % 2 = 0; rw [mul_assoc, hMod]; exact hP3
+  · change (x 4 - 2 * ip * n 4) % 2 = 0; rw [mul_assoc, hMod]; exact hP4
 
 private theorem dam_3434_uniform_separation (u v : Fin 5 → Int)
     (hu : damIs3434Center u) (hv : damIs3434Center v) (hne : u ≠ v) :
@@ -1712,10 +1777,12 @@ private theorem dam_3434_uniform_separation (u v : Fin 5 → Int)
   let uR : Fin 5 → ℝ := fun i => (u i : ℝ)
   let vR : Fin 5 → ℝ := fun i => (v i : ℝ)
   have huH : damOnH4 uR := by
-    refine ⟨?_, by exact_mod_cast (by omega : (0 : Int) < u 0)⟩
+    have h0 : (0 : Int) < u 0 := by have := hu.2.1; omega
+    refine ⟨?_, by change (0 : ℝ) < (u 0 : ℝ); exact_mod_cast h0⟩
     have h := hu.1; unfold damLorentzR uR; unfold damLorentzZ at h; exact_mod_cast h
   have hvH : damOnH4 vR := by
-    refine ⟨?_, by exact_mod_cast (by omega : (0 : Int) < v 0)⟩
+    have h0 : (0 : Int) < v 0 := by have := hv.2.1; omega
+    refine ⟨?_, by change (0 : ℝ) < (v 0 : ℝ); exact_mod_cast h0⟩
     have h := hv.1; unfold damLorentzR vR; unfold damLorentzZ at h; exact_mod_cast h
   have hNeR : uR ≠ vR := by
     intro hEq; apply hne; funext i
@@ -1731,11 +1798,11 @@ private theorem dam_3434_uniform_separation (u v : Fin 5 → Int)
     unfold damLorentzZ
     obtain ⟨_, _, hu0, hu1, hu2, hu3, hu4⟩ := hu
     obtain ⟨_, _, hv0, hv1, hv2, hv3, hv4⟩ := hv
-    have h0 : (u 0 * v 0) % 2 = 1 := by rw [Int.mul_emod, hu0, hv0]
-    have h1 : (u 1 * v 1) % 2 = 0 := by rw [Int.mul_emod, hu1, hv1]
-    have h2 : (u 2 * v 2) % 2 = 0 := by rw [Int.mul_emod, hu2, hv2]
-    have h3 : (u 3 * v 3) % 2 = 0 := by rw [Int.mul_emod, hu3, hv3]
-    have h4 : (u 4 * v 4) % 2 = 0 := by rw [Int.mul_emod, hu4, hv4]
+    have h0 : (u 0 * v 0) % 2 = 1 := by rw [Int.mul_emod, hu0, hv0]; decide
+    have h1 : (u 1 * v 1) % 2 = 0 := by rw [Int.mul_emod, hu1, hv1]; decide
+    have h2 : (u 2 * v 2) % 2 = 0 := by rw [Int.mul_emod, hu2, hv2]; decide
+    have h3 : (u 3 * v 3) % 2 = 0 := by rw [Int.mul_emod, hu3, hv3]; decide
+    have h4 : (u 4 * v 4) % 2 = 0 := by rw [Int.mul_emod, hu4, hv4]; decide
     omega
   omega
 
@@ -1769,7 +1836,10 @@ private theorem dam_hamn_cccp_lyapunov {M : Nat} (hM : 0 < M) (p : Fin M → (Fi
   let w : Fin M → ℝ := fun i => Real.exp (β * damLorentzR x (p i)) / Z
   have hwPos : ∀ i : Fin M, 0 < w i := fun i => div_pos (Real.exp_pos _) hZpos
   have hwSum : ∑ i : Fin M, w i = 1 := by
-    unfold w; rw [← Finset.sum_div]; exact div_self (ne_of_gt hZpos)
+    unfold w
+    simp_rw [div_eq_mul_inv]
+    rw [← Finset.sum_mul, ← div_eq_mul_inv]
+    exact div_self (ne_of_gt hZpos)
   let s := damHamnWeightedSum p β x
   have hsEq : ∀ k : Fin 5, s k = ∑ i : Fin M, w i * p i k := fun _ => rfl
   have hLorLin : ∀ u : Fin 5 → ℝ, damLorentzR u s = ∑ i : Fin M, w i * damLorentzR u (p i) := by
@@ -1838,20 +1908,20 @@ private theorem dam_hamn_cccp_lyapunov {M : Nat} (hM : 0 < M) (p : Fin M → (Fi
     have hSplit : damHamnZ p β x' / Z =
         ∑ i : Fin M, w i * Real.exp (β * (damLorentzR x' (p i) - damLorentzR x (p i))) := by
       unfold damHamnZ w
-      rw [Finset.sum_div]
+      rw [div_eq_mul_inv, Finset.sum_mul]
       refine Finset.sum_congr rfl fun i _ => ?_
-      rw [div_mul_eq_mul_div, ← Real.exp_add]
+      rw [div_eq_mul_inv, mul_assoc, mul_comm (Z⁻¹), ← mul_assoc, ← Real.exp_add]
       congr 2; ring
     rw [hSplit]
     calc (1 : ℝ)
         ≤ 1 + β * (damLorentzR x' s - damLorentzR x s) := by nlinarith
       _ = ∑ i : Fin M, w i * (1 + β * (damLorentzR x' (p i) - damLorentzR x (p i))) := by
-          have h1 : (∑ i : Fin M, w i * (1 + β * (damLorentzR x' (p i) - damLorentzR x (p i)))) =
-              (∑ i : Fin M, w i) + β * ((∑ i : Fin M, w i * damLorentzR x' (p i)) -
-                (∑ i : Fin M, w i * damLorentzR x (p i))) := by
-            rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+          have h1 : (∑ i : Fin M, w i) + β * ((∑ i : Fin M, w i * damLorentzR x' (p i)) -
+                (∑ i : Fin M, w i * damLorentzR x (p i))) =
+              ∑ i : Fin M, w i * (1 + β * (damLorentzR x' (p i) - damLorentzR x (p i))) := by
+            rw [← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_add_distrib]
             refine Finset.sum_congr rfl fun i _ => by ring
-          rw [h1, hwSum, ← hLorLin x', ← hLorLin x]
+          rw [← h1, hwSum, ← hLorLin x', ← hLorLin x]
       _ ≤ ∑ i : Fin M, w i * Real.exp (β * (damLorentzR x' (p i) - damLorentzR x (p i))) := by
           refine Finset.sum_le_sum fun i _ => ?_
           have hExp := Real.add_one_le_exp (β * (damLorentzR x' (p i) - damLorentzR x (p i)))
@@ -1867,17 +1937,44 @@ private theorem dam_hamn_cccp_lyapunov {M : Nat} (hM : 0 < M) (p : Fin M → (Fi
     div_le_div_of_nonneg_right hLogLe (le_of_lt hβ)
   linarith
 
+private theorem dam_hasDerivAt_cosh (t : ℝ) : HasDerivAt Real.cosh (Real.sinh t) t := by
+  have h1 : HasDerivAt (fun x => (Real.exp x + Real.exp (-x)) / 2) ((Real.exp t + Real.exp (-t) * (-1)) / 2) t :=
+    ((Real.hasDerivAt_exp t).add ((hasDerivAt_id t).neg.exp)).div_const 2
+  have hEq : (fun x => (Real.exp x + Real.exp (-x)) / 2) = Real.cosh := funext fun x => (Real.cosh_eq x).symm
+  rw [hEq] at h1
+  refine h1.congr_deriv ?_
+  rw [Real.sinh_eq]; ring
+
+private theorem dam_hasDerivAt_sinh (t : ℝ) : HasDerivAt Real.sinh (Real.cosh t) t := by
+  have h1 : HasDerivAt (fun x => (Real.exp x - Real.exp (-x)) / 2) ((Real.exp t - Real.exp (-t) * (-1)) / 2) t :=
+    ((Real.hasDerivAt_exp t).sub ((hasDerivAt_id t).neg.exp)).div_const 2
+  have hEq : (fun x => (Real.exp x - Real.exp (-x)) / 2) = Real.sinh := funext fun x => (Real.sinh_eq x).symm
+  rw [hEq] at h1
+  refine h1.congr_deriv ?_
+  rw [Real.cosh_eq]; ring
+
+private theorem dam_one_le_cosh (t : ℝ) : 1 ≤ Real.cosh t := by
+  rw [Real.cosh_eq]
+  have h1 := Real.add_one_le_exp t
+  have h2 := Real.add_one_le_exp (-t)
+  linarith
+
+private theorem dam_sinh_nonneg_of_nonneg (t : ℝ) (ht : 0 ≤ t) : 0 ≤ Real.sinh t := by
+  rw [Real.sinh_eq]
+  have h : Real.exp (-t) ≤ Real.exp t := Real.exp_le_exp.mpr (by linarith)
+  linarith
+
 private theorem dam_cosh_ge_one_add_half_sq (d : ℝ) : 1 + d ^ 2 / 2 ≤ Real.cosh d := by
   have hNonneg : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.cosh t - (1 + t ^ 2 / 2) := by
     have hSinh : ∀ t : ℝ, 0 ≤ t → 0 ≤ Real.sinh t - t :=
       Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
         (fun t => Real.sinh t - t) (fun t => Real.cosh t - 1) (by simp)
-        (fun t => (Real.hasDerivAt_sinh t).sub (hasDerivAt_id t))
-        (fun t _ => by linarith [Real.one_le_cosh t])
+        (fun t => (dam_hasDerivAt_sinh t).sub (hasDerivAt_id t))
+        (fun t _ => by linarith [dam_one_le_cosh t])
     exact Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
       (fun t => Real.cosh t - (1 + t ^ 2 / 2)) (fun t => Real.sinh t - t) (by simp)
       (fun t => by
-        have h := (Real.hasDerivAt_cosh t).sub
+        have h := (dam_hasDerivAt_cosh t).sub
           ((hasDerivAt_const t (1 : ℝ)).add ((hasDerivAt_pow 2 t).div_const 2))
         refine h.congr_deriv ?_
         simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
@@ -1906,13 +2003,12 @@ private theorem dam_phase_transition_beta_c_3 (β : ℝ) :
       (summable_geometric_of_lt_one (le_of_lt (Real.exp_pos _)) (Real.exp_lt_one_iff.mpr (by norm_num : (-1 : ℝ) < 0)))
     rw [← Real.exp_nat_mul]
     apply Real.exp_le_exp.mpr
-    have hBetaN : 8 < β * (N : ℝ) := (div_lt_iff₀ hβ).mp hN
+    have hBetaN : 8 < β * (N : ℝ) := by
+      have h := (div_lt_iff₀ hβ).mp hN; linarith
     have hnNonneg : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
     have hNNonneg : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
     have hCast : ((n + N : ℕ) : ℝ) = (n : ℝ) + (N : ℝ) := Nat.cast_add n N
     rw [hCast]
-    -- Need: 3*(n+N) - β*(n+N)^2/2 ≤ -(n : ℝ), i.e., 4n + 3N ≤ β*(n+N)^2/2.
-    -- Since β*N > 8: β*(n+N)^2/2 = (β*N)/2 * (2n + N) + β*n^2/2 > 4*(2n+N) = 8n + 4N ≥ 4n + 3N!
     nlinarith [sq_nonneg (n : ℝ)]
   have hLor : 0 < β → Summable (fun n : ℕ => Real.exp (3 * (n : ℝ) - β * Real.cosh (n : ℝ))) := by
     intro hβ
@@ -1933,7 +2029,7 @@ private theorem dam_phase_transition_beta_c_3 (β : ℝ) :
        EVERY `β > 0`, and EVERY `x ∈ H^4`, `damHamnStep p β x ∈ H^4` and
        `damHamnEnergy p β (damHamnStep p β x) ≤ damHamnEnergy p β x`.
     4. Exact infinite-lattice convergence vs phase transition:
-       - `exp(-β d)` kernel converges on `H^4` volume `e^{3 d}` iff `β > 3` (`β_c = 3` exact!);
+       - `exp(-β d)` kernel converges on `H^4` volume `e^{3 d}` iff `β > 3` (`β_c = 3` exact!)
        - Both Gaussian `exp(-β d^2 / 2)` and Lorentzian `exp(-β cosh d)` converge for EVERY `β > 0`. -/
 theorem thm_dam_hyperbolic_memory_packing_and_lyapunov :
     (damIs3434Center damOriginZ ∧
@@ -1949,7 +2045,8 @@ theorem thm_dam_hyperbolic_memory_packing_and_lyapunov :
       (Summable (fun n : ℕ => Real.exp ((3 - β) * (n : ℝ))) ↔ 3 < β) ∧
       (0 < β → Summable (fun n : ℕ => Real.exp (3 * (n : ℝ) - β * (n : ℝ) ^ 2 / 2))) ∧
       (0 < β → Summable (fun n : ℕ => Real.exp (3 * (n : ℝ) - β * Real.cosh (n : ℝ))))) := by
-  have hOrig : damIs3434Center damOriginZ := by decide
+  have hOrig : damIs3434Center damOriginZ := by
+    unfold damIs3434Center damOriginZ damLorentzZ; decide
   exact ⟨⟨hOrig, dam_coxReflectZ_preserves, dam_3434_uniform_separation,
           thm_unconditional_cusp_shell_exp,
           fun R hR => (Compute.Associative3434.thm_asc_hyperbolic_capacity_and_log_diameter.2.2.2.2.1 R hR).1⟩,
@@ -1980,9 +2077,9 @@ private theorem dam_cosh_le_exp_half_sq (t : ℝ) : Real.cosh t ≤ Real.exp (t 
       Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
         (fun u => u * Real.cosh u - Real.sinh u) (fun u => u * Real.sinh u) (by simp)
         (fun u => by
-          have h := ((hasDerivAt_id u).mul (Real.hasDerivAt_cosh u)).sub (Real.hasDerivAt_sinh u)
-          refine h.congr_deriv ?_; simp; ring)
-        (fun u hu => mul_nonneg hu (Real.sinh_nonneg_iff.mpr hu))
+          have h := ((hasDerivAt_id u).mul (dam_hasDerivAt_cosh u)).sub (dam_hasDerivAt_sinh u)
+          refine h.congr_deriv ?_; simp)
+        (fun u hu => mul_nonneg hu (dam_sinh_nonneg_of_nonneg u hu))
     have hF : ∀ u : ℝ, 0 ≤ u → 0 ≤ 1 - Real.exp (-(u ^ 2 / 2)) * Real.cosh u :=
       Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg_global
         (fun u => 1 - Real.exp (-(u ^ 2 / 2)) * Real.cosh u)
@@ -1995,7 +2092,7 @@ private theorem dam_cosh_le_exp_half_sq (t : ℝ) : Real.cosh t ≤ Real.exp (t 
               refine h.congr_deriv ?_
               simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring
             exact hIn.exp
-          have h := (hasDerivAt_const u (1 : ℝ)).sub (hExp.mul (Real.hasDerivAt_cosh u))
+          have h := (hasDerivAt_const u (1 : ℝ)).sub (hExp.mul (dam_hasDerivAt_cosh u))
           refine h.congr_deriv ?_; ring)
         (fun u hu => mul_nonneg (le_of_lt (Real.exp_pos _)) (hK u hu))
     have h1 := hF x hx
@@ -2044,10 +2141,10 @@ def damErr2 (i j : Fin 12) (a b : ZMod 3) : Fin 12 → ZMod 3 :=
     on `Fin 12 → ZMod 3`. -/
 def damGolayWtLe2List : List (Fin 12 → ZMod 3) :=
   (fun _ => (0 : ZMod 3)) ::
-  ((List.finRange 12).flatMap fun i => [damErr1 i 1, damErr1 i 2]) ++
-  ((List.finRange 12).flatMap fun i =>
-    ((List.finRange 12).filter fun j => i.val < j.val).flatMap fun j =>
-      [damErr2 i j 1 1, damErr2 i j 1 2, damErr2 i j 2 1, damErr2 i j 2 2])
+  (((List.finRange 12).flatMap fun i => [damErr1 i 1, damErr1 i 2]) ++
+   ((List.finRange 12).flatMap fun i =>
+     ((List.finRange 12).filter fun j => i.val < j.val).flatMap fun j =>
+       [damErr2 i j 1 1, damErr2 i j 1 2, damErr2 i j 2 1, damErr2 i j 2 2]))
 
 /-- Right inverse `embedHead s = (s_0..s_5, 0..0)` satisfying `golay12G.mulVec (embedHead s) = s`
     for ALL `s : Fin 6 → ZMod 3` (since `golay12G = [I_6 | P]`). -/
@@ -2084,7 +2181,7 @@ private theorem dam_golay12G_ker_iff (v : Fin 12 → ZMod 3) :
       have hSplit : ∀ g : Fin 12 → ZMod 3,
           (∑ k : Fin 12, g k) = (∑ j : Fin 6, g ⟨j.val, by omega⟩) + (∑ j : Fin 6, g ⟨j.val + 6, by omega⟩) := by
         intro g
-        simp [Fin.sum_univ_succ, Fin.sum_univ_six, add_assoc]
+        simp [Fin.sum_univ_succ, add_assoc]
       rw [hSplit] at hi
       have hId : (∑ j : Fin 6, golay12G i ⟨j.val, by omega⟩ * v ⟨j.val, by omega⟩) = v ⟨i.val, by omega⟩ := by
         rw [Finset.sum_eq_single i]
@@ -2268,14 +2365,17 @@ private theorem dam_golayCosetRep_props :
     unfold damGolayCosetRep
     cases hF : damGolayWtLe2List.find? (fun e => decide (golay12G.mulVec e = s)) with
     | none => exact dam_golayEmbedHead_rightInv s
-    | some e => exact of_decide_eq_true (List.find?_some hF)
+    | some e =>
+      have hP := List.find?_some (p := fun e => decide (golay12G.mulVec e = s)) hF
+      exact of_decide_eq_true hP
   have hRec : ∀ e : Fin 12 → ZMod 3, hammingWeight e ≤ 2 → damGolayCosetRep (golay12G.mulVec e) = e := by
     intro e he
     unfold damGolayCosetRep
     cases hF : damGolayWtLe2List.find? (fun e' => decide (golay12G.mulVec e' = golay12G.mulVec e)) with
     | some e' =>
       have hMem' : e' ∈ damGolayWtLe2List := List.mem_of_find?_eq_some hF
-      have hSyn' : golay12G.mulVec e' = golay12G.mulVec e := of_decide_eq_true (List.find?_some hF)
+      have hP := List.find?_some (p := fun e' => decide (golay12G.mulVec e' = golay12G.mulVec e)) hF
+      have hSyn' : golay12G.mulVec e' = golay12G.mulVec e := of_decide_eq_true hP
       exact dam_golay12_wtLe2_unique e' e (dam_wtLe2_list_all_le2 e' hMem') he hSyn'
     | none =>
       exfalso
@@ -2286,6 +2386,34 @@ private theorem dam_golayCosetRep_props :
     have h := hRec 0 h0
     simpa [Matrix.mulVec_zero] using h
   exact ⟨hRight, hRec, hZero⟩
+
+private theorem dam_golayWtLe2List_length : damGolayWtLe2List.length = 289 := by
+  unfold damGolayWtLe2List
+  rw [List.length_cons, List.length_append, List.length_flatMap, List.length_flatMap]
+  have h1 : ((List.finRange 12).map (fun i => ([damErr1 i 1, damErr1 i 2]).length)).sum = 24 := by
+    simp
+  have h2 : ((List.finRange 12).map (fun i =>
+      (((List.finRange 12).filter fun j => i.val < j.val).flatMap fun j =>
+        [damErr2 i j 1 1, damErr2 i j 1 2, damErr2 i j 2 1, damErr2 i j 2 2]).length)).sum = 264 := by
+    have hIn : ∀ i : Fin 12,
+        (((List.finRange 12).filter fun j => i.val < j.val).flatMap fun j =>
+          [damErr2 i j 1 1, damErr2 i j 1 2, damErr2 i j 2 1, damErr2 i j 2 2]).length =
+        4 * ((List.finRange 12).filter fun j => i.val < j.val).length := by
+      intro i
+      rw [List.length_flatMap]
+      have hConst : ∀ l : List (Fin 12),
+          (l.map (fun j => ([damErr2 i j 1 1, damErr2 i j 1 2, damErr2 i j 2 1, damErr2 i j 2 2]).length)).sum =
+            4 * l.length := by
+        intro l; induction l with
+        | nil => simp
+        | cons _ tl ih =>
+          rw [List.map_cons, List.sum_cons, ih]
+          change 4 + 4 * tl.length = 4 * (tl.length + 1)
+          omega
+      exact hConst _
+    simp_rw [hIn]
+    decide
+  rw [h1, h2]
 
 /-- Headline Theorem 4 (Ternary `D_4` Spherical Coherence, VSA-HDC Concentration & Golay CAM):
     1. Exact `D_4` 24-root mutual coherence: `dot4 (d4RootOf i) (d4RootOf i) = 2`,
@@ -2342,7 +2470,7 @@ theorem thm_dam_ternary_vsa_coherence_and_golay_cam :
       cases ha : a i <;> cases hbv : b i <;> simp_all [Compute.Associative3434.toneMul]
     · unfold damVsaDot damVsaPerm
       exact Equiv.sum_comp π (fun i => (a i).value * (b i).value)
-  · refine ⟨by decide, dam_golay12_wtLe2_unique, dam_golayCosetRep_props.1, ?_⟩
+  · refine ⟨dam_golayWtLe2List_length, dam_golay12_wtLe2_unique, dam_golayCosetRep_props.1, ?_⟩
     intro c e hc he
     rw [Matrix.mulVec_add, hc, zero_add, dam_golayCosetRep_props.2.1 e he]
     abel
