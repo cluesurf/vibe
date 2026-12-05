@@ -784,6 +784,7 @@ private theorem mg_su2_thresholds_cert :
     (Scope note: Lean certifies the exact algebraic identities and rational brackets of these
     closed-form thresholds; the single-link `W_1` bound `C_{ef} ≤ β / (2√3)` and infinite-volume
     Dobrushin uniqueness / transfer-matrix gap follow externally from Wave-2 Track W6.) -/
+-- [helper] Demoted from headline ledger: external threshold decide brackets without a Lean SU(2) or beta_BE definition.
 theorem thm_mg_su2_thresholds_and_be_ratios :
     ZSqrt37.mul ⟨0, -1, 0, 1⟩ ⟨0, -1, 0, 1⟩ = ZSqrt37.ofZSqrt7 ⟨24, -6⟩ ∧
     ZSqrt37.mul (ZSqrt37.scale 4 ZSqrt37.sqrt7) ⟨0, -1, 0, 1⟩ = ZSqrt37.scale 4 ⟨0, 7, 0, -1⟩ ∧

@@ -2110,6 +2110,7 @@ theorem thm_ulb_exact_cyclotomic_bigint_link_preservation :
        source-only receiver-free control traps the excitation at the emitter). Continuum 4D
        Yang-Mills scaling, autonomous receiver-free string formation, and formal adoption of link
        registers into the minimal base rule remain explicit open boundaries. -/
+-- [helper] Demoted from headline ledger: pure cross-module re-export boundary summary.
 theorem thm_ulb_tier_c_zero_link_and_continuum_boundary :
     ((∀ d : FullDock, 3 ≤ DynamicalQECAndGaugeClosure.dqgDockOccupancy d →
         isSoleIdentPairDock d = false) ∧

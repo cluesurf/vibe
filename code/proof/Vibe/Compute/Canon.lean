@@ -187,6 +187,7 @@ theorem thm_canon_rule_group_iff_core :
 
 /-- **Bridge (codes).** `ruleCodeEquiv` sends a rule to its core code `prCodeOf`, and its inverse
     sends a code `n` to the permutation whose underlying map is the core table `prTable n`. -/
+-- [helper] Demoted from headline ledger: definitional rfl bridge for ruleCodeEquiv.
 theorem thm_canon_rule_code_equiv :
     (∀ σ : ruleGroup, (ruleCodeEquiv σ).1 = prCodeOf σ.1) ∧
     (∀ n : {n : Nat // n ∈ prRuleCodes},
@@ -589,6 +590,7 @@ theorem thm_canon_round_perm {V : Type*} [DecidableEq V] (σ : Equiv.Perm (Tone 
 
 /-- **Bridge (round).** The canonical round is the core `round`, and its group inverse is the core
     `roundBack` of `σ.symm`. -/
+-- [helper] Demoted from headline ledger: definitional rfl bridge for roundPerm.
 theorem thm_canon_round_eq_core {V : Type*} [DecidableEq V] (σ : Equiv.Perm (Tone × Tone))
     (s : Schedule V) :
     ((roundPerm σ s : Equiv.Perm (V → Tone)) : (V → Tone) → V → Tone) = round σ s ∧

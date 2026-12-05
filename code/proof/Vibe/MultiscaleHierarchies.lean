@@ -4,7 +4,6 @@ import Vibe.Compute.Lumpability
 import Vibe.Compute.Boundary
 import Vibe.MultiBodyPersistence3434
 import Vibe.FockBeat
-import Vibe.QualiaIndependence
 import Vibe.Base.RealAnalysis
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Algebra.BigOperators.Fin
@@ -24,7 +23,7 @@ import Mathlib.Tactic.Positivity
 /-!
 # Vibe Theory: Multiscale Hierarchies, Encapsulated Hoisting, Polycentric Hyperbolic Federations, and Maximal Architecture Bounds
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification suite establishing eight Tier-A structural
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification suite establishing seven Tier-A structural
 theorems governing multiscale modeling, nested organization, encapsulated hoisting, polycentric
 hyperbolic federations, and possibility and impossibility bounds for maximal architectures on
 `{3,4,3,4}`:
@@ -83,13 +82,6 @@ hyperbolic federations, and possibility and impossibility bounds for maximal arc
    bandwidth min-cut + derived `T`-cycle Landauer open-sink export floor, and a constructive
    non-trivial strictly `2:1` dimension-contracting 7-tier reversible `dyadicRGTower 7` witness
    (`128 → 64 → 32 → 16 → 8 → 4 → 2 → 1`).
-8. **`Vibe.Multiscale.thm_ms_epistemic_tier_and_qualia_quarantine`**:
-   Bridged to `Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem` and
-   `Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration`, binding countermodels
-   over a concrete verified `MultiscaleArchitecture` carrying `dyadicRGTower K`, emergent macro
-   channel `ceMat2` (`effectiveInfo = ln 2 > 0`, `causalPrim = 2`), and `{3,4,3,4}` geodesic ball
-   capacity `ballCapacity R ≥ 18^R`, proving uniform structural independence of nonzero qualia,
-   valence polarity, and personal deity without external bridge axioms (`Vibe.QualiaIndependence.AxiomE`).
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, zero `unsafe`, zero `implemented_by`,
 zero `open Classical`.
@@ -2394,170 +2386,6 @@ theorem thm_ms_maximal_architecture_bounds :
       fun hR => thm_fock_lieb_robinson_light_cone χ R₀ ψ hR⟩
   · intro _ _ B T δ F sched S τ k x0 hCard hδ hRep
     exact (ms_tcycle_landauer_export B T F sched S τ k x0 hCard hRep).2.1 δ hδ
-
-
-/-! ## Section 8: Multiscale Structural Independence & Phenomenal/Theological Quarantine -/
-
-/-- Concrete multiscale architectural record combining a third-person `Vibe.QualiaIndependence.PhysicalSystem`
-    with an actual `RGTower` of depth `tierDepth`, a finite macro causal channel `chan` (fixing
-    exact CE 1.0 `effectiveInfo` and CE 2.0 `causalPrim`), and a `{3,4,3,4}` geodesic causal ball
-    radius `hyperbolicRadius` (fixing exact `ballCapacity`). -/
-structure MultiscaleArchitecture where
-  phys : Vibe.QualiaIndependence.PhysicalSystem
-  tower : RGTower
-  tierDepth : ℕ
-  chanDim : ℕ
-  chan : Fin chanDim → Fin chanDim → ℝ
-  hyperbolicRadius : ℕ
-
-/-- Derived CE 1.0 effective information of a multiscale architecture's macro channel. -/
-noncomputable def MultiscaleArchitecture.ei (A : MultiscaleArchitecture) : ℝ :=
-  effectiveInfo A.chan
-
-/-- Derived CE 2.0 causal primitives `Det + Spec` of a multiscale architecture's macro channel. -/
-noncomputable def MultiscaleArchitecture.cp (A : MultiscaleArchitecture) : ℝ :=
-  causalPrim A.chan
-
-/-- Derived `{3,4,3,4}` geodesic causal ball capacity `|B_R|` of a multiscale architecture. -/
-def MultiscaleArchitecture.geoCapacity (A : MultiscaleArchitecture) : ℕ :=
-  ballCapacity A.hyperbolicRadius
-
-/-- Interpreted multiscale model attaching subjective phenomenology / signed valence `qualia`
-    and a personal-deity predicate `hasPersonalDeity` to a concrete `MultiscaleArchitecture`. -/
-structure MultiscalePhenomenalModel where
-  arch : MultiscaleArchitecture
-  qualia : arch.phys.State → ℝ
-  hasPersonalDeity : Prop
-
-/-- A multiscale theory `T` is purely structural if its truth value depends solely on the
-    third-person `PhysicalSystem` up to `PhysicalIso`, the `RGTower` and `tierDepth`, the macro
-    channel's CE 1.0 `effectiveInfo` and CE 2.0 `causalPrim`, and the `{3,4,3,4}` geodesic ball
-    capacity `geoCapacity`. -/
-def IsStructuralMultiscaleTheory (T : MultiscalePhenomenalModel → Prop) : Prop :=
-  ∀ M₁ M₂ : MultiscalePhenomenalModel,
-    Nonempty (Vibe.QualiaIndependence.PhysicalIso M₁.arch.phys M₂.arch.phys) →
-    M₁.arch.tower = M₂.arch.tower →
-    M₁.arch.tierDepth = M₂.arch.tierDepth →
-    M₁.arch.ei = M₂.arch.ei →
-    M₁.arch.cp = M₂.arch.cp →
-    M₁.arch.geoCapacity = M₂.arch.geoCapacity →
-    (T M₁ ↔ T M₂)
-
-/-- Concrete verified multiscale architecture at depth `K` and `{3,4,3,4}` radius `R`, binding
-    `Vibe.QualiaIndependence.canonPhys`, the strictly contracting `dyadicRGTower K`, the emergent macro channel
-    `ceMat2` (`effectiveInfo = ln 2`, `causalPrim = 2`), and geodesic capacity `ballCapacity R`. -/
-@[reducible] def canonMultiscaleArch (K R : ℕ) : MultiscaleArchitecture where
-  phys := Vibe.QualiaIndependence.canonPhys
-  tower := dyadicRGTower K
-  tierDepth := K
-  chanDim := 2
-  chan := ceMat2
-  hyperbolicRadius := R
-
-def msModelPosTheist (K R : ℕ) : MultiscalePhenomenalModel where
-  arch := canonMultiscaleArch K R
-  qualia := Vibe.QualiaIndependence.canonQPos
-  hasPersonalDeity := True
-
-def msModelPosNontheist (K R : ℕ) : MultiscalePhenomenalModel where
-  arch := canonMultiscaleArch K R
-  qualia := Vibe.QualiaIndependence.canonQPos
-  hasPersonalDeity := False
-
-def msModelInvNontheist (K R : ℕ) : MultiscalePhenomenalModel where
-  arch := canonMultiscaleArch K R
-  qualia := Vibe.QualiaIndependence.canonQInv
-  hasPersonalDeity := False
-
-def msModelZombie (K R : ℕ) : MultiscalePhenomenalModel where
-  arch := canonMultiscaleArch K R
-  qualia := Vibe.QualiaIndependence.canonQNull
-  hasPersonalDeity := False
-
-/-- Headline Theorem 8 (Multiscale Structural Independence & Phenomenal/Theological Quarantine):
-    1. Direct bridge to `Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem`: any
-       third-person physical predicate `P` holds identically on `M_pos`, `M_inv`, and `M_null`.
-    2. Concrete multiscale certification of `canonMultiscaleArch K R` for ALL `K, R : ℕ`:
-       strict `2:1` tower contraction across all `k < K`, exact `0`-defect closure, strictly
-       positive macro effective information `ei = ln 2 > 0`, maximal CE 2.0 causal primitives
-       `cp = 2`, and exponential `{3,4,3,4}` geodesic causal ball capacity `18^R ≤ geoCapacity`.
-    3. Uniform structural independence over `canonMultiscaleArch K R`: EVERY purely structural
-       multiscale theory `T` assigns the identical truth value across `(msModelPosTheist K R,
-       msModelPosNontheist K R, msModelInvNontheist K R, msModelZombie K R)`, so whenever
-       `T (msModelPosTheist K R)` holds, `T` CANNOT entail nonzero qualia, CANNOT entail valence
-       polarity (`Q = canonQPos`), CANNOT entail personal deity, and CANNOT refute personal deity.
-    4. Direct bridge to `Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration`:
-       only adjoining an explicit external psychophysical bridge postulate (`Vibe.QualiaIndependence.AxiomE`)
-       uniquely fixes `Q` and refutes both inverted-qualia (`M_inv`) and zombie (`M_null`) models. -/
-theorem thm_ms_epistemic_tier_and_qualia_quarantine :
-    (∀ P : Vibe.QualiaIndependence.PhysicalSystem → Prop,
-      (P Vibe.QualiaIndependence.M_pos.phys ↔ P Vibe.QualiaIndependence.M_inv.phys) ∧
-      (P Vibe.QualiaIndependence.M_pos.phys ↔ P Vibe.QualiaIndependence.M_null.phys)) ∧
-    (∀ K R : ℕ,
-      (∀ k : ℕ, k < K →
-        Fintype.card ((canonMultiscaleArch K R).tower.space (k + 1)) <
-          Fintype.card ((canonMultiscaleArch K R).tower.space k)) ∧
-      (canonMultiscaleArch K R).tower.cumDefect K = 0 ∧
-      (canonMultiscaleArch K R).ei = Real.log 2 ∧
-      0 < (canonMultiscaleArch K R).ei ∧
-      (canonMultiscaleArch K R).cp = 2 ∧
-      18 ^ R ≤ (canonMultiscaleArch K R).geoCapacity) ∧
-    (∀ (K R : ℕ) (T : MultiscalePhenomenalModel → Prop),
-      IsStructuralMultiscaleTheory T →
-      (T (msModelPosTheist K R) ↔ T (msModelPosNontheist K R)) ∧
-      (T (msModelPosTheist K R) ↔ T (msModelInvNontheist K R)) ∧
-      (T (msModelPosTheist K R) ↔ T (msModelZombie K R)) ∧
-      (T (msModelPosTheist K R) →
-        ¬ (∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ) (D : Prop),
-            T ⟨canonMultiscaleArch K R, Q, D⟩ → ∃ s : Vibe.QualiaIndependence.canonPhys.State, Q s ≠ 0) ∧
-        ¬ (∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ) (D : Prop),
-            T ⟨canonMultiscaleArch K R, Q, D⟩ → Q = Vibe.QualiaIndependence.canonQPos) ∧
-        ¬ (∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ) (D : Prop),
-            T ⟨canonMultiscaleArch K R, Q, D⟩ → D) ∧
-        ¬ (∀ (Q : Vibe.QualiaIndependence.canonPhys.State → ℝ) (D : Prop),
-            T ⟨canonMultiscaleArch K R, Q, D⟩ → ¬ D))) ∧
-    ((∀ (phys : Vibe.QualiaIndependence.PhysicalSystem) (c_odd_obs Q₁ Q₂ : phys.State → ℝ),
-        Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q₁ →
-        Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q₂ → Q₁ = Q₂) ∧
-     Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_pos.Q ∧
-     ¬ Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_inv.Q ∧
-     ¬ Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_null.Q) := by
-  have h12 : (1 : ℝ) < 2 := by norm_num
-  have hLog2Pos : 0 < Real.log (2 : ℝ) := Real.log_pos h12
-  refine ⟨fun P => ⟨(Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem.1 P).1,
-      (Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem.1 P).2.1⟩,
-    ?_, ?_,
-    ⟨Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration.1,
-     Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.1,
-     Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.2.1,
-     Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.2.2.1⟩⟩
-  · intro K R
-    refine ⟨dyadicRGTower_strict_contract K, (dyadicRGTower_closure K K).1,
-      ceMat2_ei, ?_, ceMat2_cp_vals.2.2, ms_pow18_le_ballCapacity R⟩
-    change 0 < effectiveInfo ceMat2
-    rw [ceMat2_ei]
-    exact hLog2Pos
-  · intro K R T hStruct
-    have hId : Nonempty (Vibe.QualiaIndependence.PhysicalIso Vibe.QualiaIndependence.canonPhys Vibe.QualiaIndependence.canonPhys) :=
-      ⟨Vibe.QualiaIndependence.PhysicalIso.refl Vibe.QualiaIndependence.canonPhys⟩
-    have h1 : T (msModelPosTheist K R) ↔ T (msModelPosNontheist K R) :=
-      hStruct _ _ hId rfl rfl rfl rfl rfl
-    have h2 : T (msModelPosTheist K R) ↔ T (msModelInvNontheist K R) :=
-      hStruct _ _ hId rfl rfl rfl rfl rfl
-    have h3 : T (msModelPosTheist K R) ↔ T (msModelZombie K R) :=
-      hStruct _ _ hId rfl rfl rfl rfl rfl
-    refine ⟨h1, h2, h3, fun hPos => ?_⟩
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · intro hAll
-      rcases hAll Vibe.QualiaIndependence.canonQNull False (h3.mp hPos) with ⟨s, hs⟩
-      exact hs rfl
-    · intro hAll
-      exact Vibe.QualiaIndependence.thm_qi_inverted_qualia_model_existence.2.2.2.2.2.2.2.2.2.1
-        (hAll Vibe.QualiaIndependence.canonQInv False (h2.mp hPos))
-    · intro hAll
-      exact hAll Vibe.QualiaIndependence.canonQPos False (h1.mp hPos)
-    · intro hAll
-      exact hAll Vibe.QualiaIndependence.canonQPos True hPos trivial
 
 end Multiscale
 

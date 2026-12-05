@@ -2437,6 +2437,7 @@ private theorem mge_sharp_thresholds_cert :
        (derived via exact 1-line coupling monotonicity `0.546 * (14568425/10^6) / (4 + 4√7) > 0.545454`),
        and 4-dir `0.546000` (`2.5681× < 0.546 / β_BE^{24c} < 2.5682×`, rounding to `2.57×` BE;
        `+61.5%` past W6; `> 58.53×` old KP `0.009328`). -/
+-- [helper] Demoted from headline ledger: external integer-literal decide threshold inequalities.
 theorem thm_mge_su2_and_su3_sharp_threshold_ratios :
     ZSqrt7.mul ⟨-1, 1⟩ mgLambda11 = ZSqrt7.ofInt 24 ∧
     ZSqrt7.lt (ZSqrt7.scale 274291 mgLambda11) (ZSqrt7.ofInt 4000000) ∧

@@ -1112,6 +1112,7 @@ private theorem bv_iso18_stencil_moments (kx ky kz : ℝ) :
  `E_triplet - E_singlet = 2 (J S² - K) / ((1 - S²)(1 + S²))`,
  `E_singlet < E_triplet ↔ K < J S²`, and `K < J S² → E_singlet < J < E_triplet`
  (in particular whenever `J ≥ 0` and `K < 0`). -/
+-- [helper] Demoted from headline ledger: textbook hydrogen virial and H2 exchange calculus without substrate link.
 theorem thm_bv_hydrogen_virial_fine_structure_and_h2_exchange :
     (∀ (A B : ℝ), 0 < A → 0 < B →
       (∀ lam : ℝ, HasDerivAt (bvScaleEnergy A B) (2 * A * lam - B) lam) ∧
@@ -1377,6 +1378,7 @@ private theorem bv_fermion_fock_witnesses :
  electrons (Neon) in `M = 26` spin-orbitals (`C(26, 10) = 5,311,735`) and exceeds `10¹¹`
  for `Z = 20` in `M = 40` spin-orbitals (`C(40, 20) = 137,846,528,820`), certifying why
  high-`Z` atoms and strongly correlated superconductivity remain beyond two-electron `He`/`H₂`. -/
+-- [helper] Demoted from headline ledger: duplicate Born-envariance boundary and binomial combinatorics arithmetic.
 theorem thm_bv_born_posited_and_many_electron_tier_c_boundary :
     (∀ (M : ℕ), 1 ≤ M →
       ∀ w : Fin M → ℚ,

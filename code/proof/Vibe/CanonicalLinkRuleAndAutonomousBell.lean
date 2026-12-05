@@ -2121,6 +2121,7 @@ theorem thm_cla_exact_cyclotomic_canonical_unitarity_and_reversal :
        Continuum `L^2(SU(3))` has unbounded quadratic Casimir `C_2(p, 0)` and irrep dimension
        `(dim(p, 0))^2` exceeding every finite link register `d_link`, whereas finite subgroups
        `Δ(27)` and `Q_8` cap irrep dimensions at `≤ 3` and `≤ 2`. -/
+-- [helper] Demoted from headline ledger: pure cross-module re-export boundary summary.
 theorem thm_cla_tier_c_collimation_and_continuum_qcd_boundary :
     ((∀ (D M : ℕ) (η_iso : ℝ) (p : Fin M → ℝ),
         1 ≤ D → 2 * D ≤ M → (∀ i : Fin M, p i = η_iso) → (∑ i : Fin M, p i) ≤ 1 →

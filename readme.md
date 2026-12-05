@@ -26,6 +26,11 @@ check, and negative control stays in git under a strict three-tier
 boundary separating bare QCA runs from background-field bridges and
 continuum EFT benchmarks.
 
+The discrete automaton, fast `f64` Rust kernel (`code/kernel/`), exact
+`BigInt` verifier (`code/rule/bare-beat.ts`), and Lean 4 proofs stand
+completely on their own. You can inspect, run, and falsify every line
+of the mathematics without accepting the experience-first postulate.
+
 - **Interactive site:** [clue.surf/vibe](https://clue.surf/vibe) ·
   [Live WebGPU simulation](https://clue.surf/vibe/simulation) ·
   [Reversible pulse computer](https://clue.surf/vibe/simulation/pulse) ·

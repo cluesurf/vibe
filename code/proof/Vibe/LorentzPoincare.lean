@@ -1323,6 +1323,7 @@ def lpPlanckMassGeV : ℝ := 122 * (10 : ℝ) ^ 17
  3. Strictly `> 2 × 10²⁸×` (`> 10²⁷×`) below unimproved `ℤ⁴` (`ξ₂ = 1/12`), strictly
  `> 4 × 10²⁸×` (`> 10²⁷×`) below unimproved 3D `D_4` (`ξ₂ = 1/8`), and strictly `> 10³⁸×`
  (`> 10²⁷×`) below a `10⁻² s` Fermi-LAT / LHAASO millisecond ceiling. -/
+-- [helper] Demoted from headline ledger: hardcoded astrophysical GRB numerical plug-in bounds.
 theorem thm_lp_grb_o6_suppression_bound :
     ((∀ k : ℝ, (k - k ^ 5 / 120) ^ 2 = k ^ 2 - (1 / 60 : ℝ) * k ^ 6 + (1 / 14400 : ℝ) * k ^ 10) ∧
       (∀ k : ℝ, HasDerivAt (fun s : ℝ => s - s ^ 5 / 120) (1 - (1 / 24 : ℝ) * k ^ 4) k) ∧

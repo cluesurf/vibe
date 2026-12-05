@@ -3321,6 +3321,7 @@ def hceGreedyBoundaryOp {K : Type} {T : HceHappyTower K} (G : HceGreedyPush T)
        realization, concrete `{3,4,3,4}` multi-level shell-graph carry wiring, parallel multi-dock pushing,
        and bipartite `K`-alternation `W(F_4)` covariance on the glued tower live in
        `test/verify/happy-code-3434-holography.ts` and are not instantiated inside Lean.)* -/
+-- [helper] Demoted from headline ledger: abstract HceHappyTower and HceGreedyPush composition schema has no concrete Lean instance.
 theorem thm_hce_infinite_radius_happy_isometry_and_greedy_reconstruction :
     (∀ {R : Type} [StarCommRing R] {a b c : Nat}
       (f : (Fin a → R) → (Fin b → R)) (g : (Fin b → R) → (Fin c → R)),

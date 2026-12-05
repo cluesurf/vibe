@@ -1958,6 +1958,7 @@ noncomputable def rqdCanonicalScope : RqdTierCScope where
        `su3D4QlmClosed = false`, `bareUDerivesQlm = false`, and `clayMillenniumProved = false`,
        and separates finite-coupling Dobrushin uniqueness (`d4DobrushinBasin = 285 / 1000`) from
        an unconditional continuum Clay mass-gap proof. -/
+-- [helper] Demoted from headline ledger: RqdTierCScope rfl Bool-flag scope ledger.
 theorem thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope :
     (rqdCanonicalScope.so5LinkDim = 4 ∧
      rqdCanonicalScope.so5LinkDim < rqdCanonicalScope.order2T ∧
