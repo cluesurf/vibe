@@ -616,28 +616,22 @@ private theorem sd4_foldl_upByK_shift (l : List (Nat × Nat × Nat)) (a1 a2 a3 :
   | cons hd tl ih =>
     rcases hd with ⟨w, e, m⟩
     simp only [List.foldl_cons, d4UpByKStep]
-    match d4StateK w with
-    | 1 =>
-      dsimp only
-      have h1 := ih (a1 + m) a2 a3
+    generalize d4StateK w = kw
+    rcases kw with _ | _ | _ | _ | _
+    · exact ih a1 a2 a3
+    · have h1 := ih (a1 + m) a2 a3
       have h0 := ih m 0 0
       simp only [zero_add] at h0 ⊢
       omega
-    | 2 =>
-      dsimp only
-      have h1 := ih a1 (a2 + m) a3
+    · have h1 := ih a1 (a2 + m) a3
       have h0 := ih 0 m 0
       simp only [zero_add] at h0 ⊢
       omega
-    | 3 =>
-      dsimp only
-      have h1 := ih a1 a2 (a3 + m)
+    · have h1 := ih a1 a2 (a3 + m)
       have h0 := ih 0 0 m
       simp only [zero_add] at h0 ⊢
       omega
-    | 0 | _ + 4 =>
-      dsimp only
-      exact ih a1 a2 a3
+    · exact ih a1 a2 a3
 
 private theorem sd4_sum_edgeMult_eq_upByK (l : List (Nat × Nat × Nat))
     (hBnd : ∀ x ∈ l, x.1 < 2197) :
@@ -673,9 +667,10 @@ private theorem sd4_sum_edgeMult_eq_upByK (l : List (Nat × Nat × Nat))
         simp only [List.foldl_cons]
         by_cases hvw : w = v.val
         · have hvEq : v = ⟨w, hw⟩ := Fin.ext hvw.symm
-          simp only [hvw, ↓reduceIte, zero_add, hvEq]
-          rw [sd4_foldl_edgeMult_shift v.val tl m]
-          by_cases hk : d4StateK v.val = k' <;> simp [hk, ← hvw]
+          subst hvEq
+          simp only [↓reduceIte, zero_add]
+          rw [sd4_foldl_edgeMult_shift w tl m]
+          by_cases hk : d4StateK w = k' <;> simp [hk]
         · have hvNe : v ≠ ⟨w, hw⟩ := fun h => hvw (congrArg Fin.val h).symm
           simp [hvw, hvNe]
       simp_rw [hSplit]
@@ -683,25 +678,16 @@ private theorem sd4_sum_edgeMult_eq_upByK (l : List (Nat × Nat × Nat))
       simp
     rw [hPoint 1, hPoint 2, hPoint 3, htl.1, htl.2.1, htl.2.2]
     simp only [List.foldl_cons, d4UpByKStep]
-    match hk : d4StateK w with
-    | 1 =>
-      dsimp only
-      have hs := sd4_foldl_upByK_shift tl m 0 0
-      simp only [zero_add] at hs ⊢
-      simp only [hs.1, hs.2.1, hs.2.2]; omega
-    | 2 =>
-      dsimp only
-      have hs := sd4_foldl_upByK_shift tl 0 m 0
-      simp only [zero_add] at hs ⊢
-      simp only [hs.1, hs.2.1, hs.2.2]; omega
-    | 3 =>
-      dsimp only
-      have hs := sd4_foldl_upByK_shift tl 0 0 m
-      simp only [zero_add] at hs ⊢
-      simp only [hs.1, hs.2.1, hs.2.2]; omega
-    | 0 | _ + 4 =>
-      dsimp only
-      simp
+    generalize d4StateK w = kw
+    rcases kw with _ | _ | _ | _ | _
+    · simp
+    · have hs := sd4_foldl_upByK_shift tl m 0 0
+      simp [hs.1, hs.2.1, hs.2.2]
+    · have hs := sd4_foldl_upByK_shift tl 0 m 0
+      simp [hs.1, hs.2.1, hs.2.2]
+    · have hs := sd4_foldl_upByK_shift tl 0 0 m
+      simp [hs.1, hs.2.1, hs.2.2]
+    · simp
 
 private theorem sd4_state_meta (u : Fin 2197) :
     (u.val = 0 → d4StateK u.val = 0) ∧
@@ -712,12 +698,11 @@ private theorem sd4_state_meta (u : Fin 2197) :
   unfold d4StateStructOk at h
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
   refine ⟨?_, ?_, h.1.1.2, ?_⟩
-  · intro hz; have h0 := h.1.1.1.1.1; simp [hz] at h0; exact h0
+  · intro hz; have h0 := h.1.1.1.1.1; rw [hz] at h0 ⊢; simpa using h0
   · intro hne; have h0 := h.1.1.1.1.1; simp [hne] at h0; exact h0
   · intro x hx
     rcases x with ⟨v, e, m⟩
     have hx' := h.2 (v, e, m) hx
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hx'
     exact hx'.1.1.1.1
 
 private theorem sd4_sum_edgeMult_by_k (u : Fin 2197) :
@@ -812,7 +797,7 @@ private theorem sd4_transStep_strata (f : Fin 2197 → Rat) :
       · simp [hv]
     simp_rw [hV, div_eq_mul_inv]
     rw [← Finset.sum_mul]
-    congr 1
+    refine congrArg (· * (k' : Rat)⁻¹) ?_
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun u _ => ?_
     rw [Finset.mul_sum]
@@ -878,7 +863,7 @@ private theorem sd4_shellDist_strata (r : Nat) :
         · have huEq : u = ⟨0, by decide⟩ := Fin.ext hu
           simp [huEq, h0, eq_comm]
         · have huNe : u ≠ ⟨0, by decide⟩ := fun h => hu (congrArg Fin.val h)
-          simp only [hu, ↓reduceIte, huNe]
+          simp only [hu, ↓reduceIte, huNe, ite_self]
       simp_rw [hTerm]
       rw [Finset.sum_ite_eq']
       simp
@@ -899,7 +884,7 @@ private theorem sd4_shellDist_strata (r : Nat) :
       rcases hV : d4StratumVec (m + 1) with ⟨c1, c2, c3⟩
       simp only [hV] at h1 h2 h3
       simp only [hTr.1, hTr.2.1, hTr.2.2.1, hTr.2.2.2, h0, h1, h2, h3, d4StratumVec, hV]
-      refine ⟨rfl, ?_, ?_, ?_⟩ <;> push_cast <;> ring
+      refine ⟨trivial, ?_, ?_, ?_⟩ <;> push_cast <;> ring
 
 private theorem sd4_automatonShellTotal_eq_lumped (r : Nat) :
     d4AutomatonShellTotal r = (d4LumpedShellTotal r : Rat) := by

@@ -219,7 +219,7 @@ def qPos (a : Q) : Prop :=
     (fun x y hxy => propext (by
       have dx := x.den_pos
       have dy := y.den_pos
-      dsimp only [ratEqv] at hxy
+      change x.num * y.den = y.num * x.den at hxy
       constructor
       · intro hx
         have p : 0 < x.num * y.den := Int.mul_pos hx dy
@@ -259,9 +259,10 @@ private theorem qAdd_comm (a b : Q) : a + b = b + a := by
   induction a using Quotient.ind with | _ x =>
   induction b using Quotient.ind with | _ y =>
   apply Quotient.sound
-  dsimp only [ratEqv, rawAdd]
+  change (x.num * y.den + y.num * x.den) * (y.den * x.den) =
+    (y.num * x.den + x.num * y.den) * (x.den * y.den)
   have h1 : x.num * y.den + y.num * x.den = y.num * x.den + x.num * y.den := Int.add_comm _ _
-  have h2 : x.den * y.den = y.den * x.den := Int.mul_comm _ _
+  have h2 : y.den * x.den = x.den * y.den := Int.mul_comm _ _
   rw [h1, h2]
 
 private theorem qAdd_assoc (a b c : Q) : (a + b) + c = a + (b + c) := by
@@ -269,8 +270,11 @@ private theorem qAdd_assoc (a b c : Q) : (a + b) + c = a + (b + c) := by
   induction b using Quotient.ind with | _ y =>
   induction c using Quotient.ind with | _ z =>
   apply Quotient.sound
-  dsimp only [ratEqv, rawAdd]
-  simp only [Int.add_mul, Int.mul_add]
+  change ((x.num * y.den + y.num * x.den) * z.den + z.num * (x.den * y.den)) *
+      (x.den * (y.den * z.den)) =
+    (x.num * (y.den * z.den) + (y.num * z.den + z.num * y.den) * x.den) *
+      ((x.den * y.den) * z.den)
+  simp only [Int.add_mul]
   have t1 : x.num * y.den * z.den * (x.den * (y.den * z.den)) =
       x.num * (y.den * z.den) * (x.den * y.den * z.den) := by ac_rfl
   have t2 : y.num * x.den * z.den * (x.den * (y.den * z.den)) =
@@ -353,7 +357,8 @@ private theorem qNeg_eq_negOne_mul (a : Q) : -a = qMk (-1) 1 (by omega) * a := b
   induction a using Quotient.ind with | _ x =>
   apply Quotient.sound
   change (-x.num) * (1 * x.den) = ((-1) * x.num) * x.den
-  omega
+  have h1 : (-1 : Int) * x.num = -x.num := by simp
+  rw [Int.one_mul, h1, Int.neg_mul]
 
 private theorem qNeg_mul (a b : Q) : (-a) * b = -(a * b) := by
   rw [qNeg_eq_negOne_mul a, qMul_assoc, ← qNeg_eq_negOne_mul]
@@ -428,7 +433,7 @@ private theorem qAdd_ne_zero_of_pos {a b : Q} (ha : qPos a) (hb : qPos b) : a + 
   induction b using Quotient.ind with | _ y =>
   intro h0
   have heq := Quotient.exact h0
-  dsimp only [ratEqv, rawAdd] at heq
+  change (x.num * y.den + y.num * x.den) * 1 = 0 * (x.den * y.den) at heq
   rw [Int.mul_one, Int.zero_mul] at heq
   have hx : 0 < x.num := ha
   have hy : 0 < y.num := hb
@@ -453,7 +458,7 @@ private theorem qPos_ne_zero {a : Q} (ha : qPos a) : a ≠ 0 := by
   induction a using Quotient.ind with | _ x =>
   intro h0
   have heq := Quotient.exact h0
-  dsimp only [ratEqv] at heq
+  change x.num * 1 = 0 * x.den at heq
   rw [Int.mul_one, Int.zero_mul] at heq
   have hx : 0 < x.num := ha
   omega
@@ -486,9 +491,10 @@ private theorem qPow_mul_lt_of_lt_one {r : Q} (hr0 : qPos r) (hr1 : r < 1) :
     have ih := qPow_mul_lt_of_lt_one hr0 hr1 k
     change qPos (r ^ (k + 1) - r ^ (k + 2))
     have hStep : r ^ (k + 1) - r ^ (k + 2) = r * (r ^ k - r ^ (k + 1)) := by
-      have h1 : r ^ (k + 1) = r * (r ^ k) := rfl
       have h2 : r ^ (k + 2) = r * (r ^ (k + 1)) := rfl
-      rw [h1, h2, qSub_eq_add_neg, qSub_eq_add_neg, qMul_add, qMul_neg]
+      change r ^ (k + 1) + -(r ^ (k + 2)) = r * (r ^ k + -(r ^ (k + 1)))
+      rw [h2, qMul_add, qMul_neg]
+      rfl
     rw [hStep]
     exact qPos_mul hr0 ih
 
@@ -1014,8 +1020,8 @@ theorem thm_cgsmg_anomaly_free_vs_anomalous_gauss_selection :
      sumFin16 (fun f => (weyl16 f).colorSign) = 0 ∧
      sumFin16 (fun f => (weyl16 f).isDoublet) / 2 % 2 = 0 ∧
      sumFin16 (fun f => (weyl16 f).threeBL ^ 3) = 0) ∧
-    (sumFin15 (fun f => (weyl16 ⟨if f.val < 14 then f.val else 15, by have := f.isLt; omega⟩).sixY ^ 3) = -216 ∧
-     sumFin15 (fun f => (weyl16 ⟨if f.val < 14 then f.val else 15, by have := f.isLt; omega⟩).sixY) = -6 ∧
+    (sumFin15 (fun f => (if _ : f.val < 14 then weyl16 ⟨f.val, by have := f.isLt; omega⟩ else weyl16 ⟨15, by decide⟩).sixY ^ 3) = -216 ∧
+     sumFin15 (fun f => (if _ : f.val < 14 then weyl16 ⟨f.val, by have := f.isLt; omega⟩ else weyl16 ⟨15, by decide⟩).sixY) = -6 ∧
      sumFin15 (fun f => (weyl16 ⟨f.val, by have := f.isLt; omega⟩).threeBL ^ 3) = -27 ∧
      sumFin15 (fun f => (weyl16 ⟨f.val, by have := f.isLt; omega⟩).threeBL) = -3 ∧
      (15 : Int) % 2 = 1) ∧
@@ -1092,6 +1098,14 @@ private theorem finRange16_eq :
        ⟨8, by decide⟩, ⟨9, by decide⟩, ⟨10, by decide⟩, ⟨11, by decide⟩,
        ⟨12, by decide⟩, ⟨13, by decide⟩, ⟨14, by decide⟩, ⟨15, by decide⟩] := rfl
 
+private theorem omega16_at_vals :
+    omega16 ⟨0, by decide⟩ = 0 ∧ omega16 ⟨1, by decide⟩ = 0 ∧ omega16 ⟨2, by decide⟩ = 0 ∧
+    omega16 ⟨3, by decide⟩ = 0 ∧ omega16 ⟨4, by decide⟩ = 0 ∧ omega16 ⟨5, by decide⟩ = 0 ∧
+    omega16 ⟨6, by decide⟩ = 1 ∧ omega16 ⟨7, by decide⟩ = 0 ∧ omega16 ⟨8, by decide⟩ = 0 ∧
+    omega16 ⟨9, by decide⟩ = -1 ∧ omega16 ⟨10, by decide⟩ = 0 ∧ omega16 ⟨11, by decide⟩ = 0 ∧
+    omega16 ⟨12, by decide⟩ = 0 ∧ omega16 ⟨13, by decide⟩ = 0 ∧ omega16 ⟨14, by decide⟩ = 0 ∧
+    omega16 ⟨15, by decide⟩ = 0 := by decide
+
 private theorem fold_inner16 (acc : Int × Int) (wR : Int) (row : Fin 16 → Int × Int) :
     (List.finRange 16).foldl (fun acc2 c =>
       let m := row c
@@ -1099,9 +1113,10 @@ private theorem fold_inner16 (acc : Int × Int) (wR : Int) (row : Fin 16 → Int
       (acc2.1 + w * m.1, acc2.2 + w * m.2)) acc =
     (acc.1 + wR * (row ⟨6, by decide⟩).1 - wR * (row ⟨9, by decide⟩).1,
      acc.2 + wR * (row ⟨6, by decide⟩).2 - wR * (row ⟨9, by decide⟩).2) := by
+  have hOm := omega16_at_vals
   rw [finRange16_eq]
-  simp only [List.foldl, omega16, Int.mul_zero, Int.zero_mul, Int.mul_one, Int.mul_neg,
-    Int.add_zero]
+  simp only [List.foldl, hOm, Int.mul_zero, Int.zero_mul, Int.mul_one, Int.mul_neg,
+    Int.neg_mul, Int.add_zero]
   ext <;> omega
 
 private theorem bilinExpectZ_eq_4terms (a b : Fin 8) :
@@ -1125,9 +1140,10 @@ private theorem bilinExpectZ_eq_4terms (a b : Fin 8) :
        acc.2 + omega16 r * (bilinEntryZ a b r ⟨6, by decide⟩).2 -
         omega16 r * (bilinEntryZ a b r ⟨9, by decide⟩).2) :=
     fun acc r => fold_inner16 acc (omega16 r) (fun c => bilinEntryZ a b r c)
+  have hOm := omega16_at_vals
   simp only [hStep]
   rw [finRange16_eq]
-  simp only [List.foldl, omega16, Int.zero_mul, Int.one_mul, Int.neg_mul,
+  simp only [List.foldl, hOm, Int.zero_mul, Int.one_mul, Int.neg_mul,
     Int.sub_zero, Int.add_zero]
   ext <;> omega
 
@@ -1221,19 +1237,22 @@ theorem thm_cgsmg_coupled_gauge_smg_zero_condensate :
       rw [hSgnSq, qOne_mul] at hLeft
       have hRight : qDot n (qMatVec n S psi) (qMatVec n B (qMatVec n S psi)) =
           -(qDot n psi (qMatVec n B psi)) := by
-        rw [qDot_matVec_left, ← qMatVec_mul, ← qMatVec_mul]
-        have hNegB : ∀ i, qMatVec n (qMatMul n (qMatTrans S) (qMatMul n B S)) psi i =
+        rw [qDot_matVec_left]
+        have hNegB : ∀ i, qMatVec n (qMatTrans S) (qMatVec n B (qMatVec n S psi)) i =
             -(qMatVec n B psi i) := by
           intro i
+          rw [qMatVec_congr n (qMatTrans S) (qMatVec n B (qMatVec n S psi)) (qMatVec n (qMatMul n B S) psi)
+                (fun j _ => (qMatVec_mul n B S psi j).symm) i,
+              ← qMatVec_mul n (qMatTrans S) (qMatMul n B S) psi i]
           have hStep : qMatVec n (qMatMul n (qMatTrans S) (qMatMul n B S)) psi i =
               qMatVec n (qMatNeg B) psi i :=
             qFinSum_congr n (fun j _ => by rw [hOdd i j])
           rw [hStep, qMatVec_neg]
         unfold qDot
-        have hCon : qFinSum (fun i => psi i * qMatVec n (qMatMul n (qMatTrans S) (qMatMul n B S)) psi i) n =
+        have hCon : qFinSum (fun i => psi i * qMatVec n (qMatTrans S) (qMatVec n B (qMatVec n S psi)) i) n =
             qFinSum (fun i => psi i * (-(qMatVec n B psi i))) n :=
           qFinSum_congr n (fun i _ => by rw [hNegB i])
-        change qFinSum (fun i => psi i * qMatVec n (qMatMul n (qMatTrans S) (qMatMul n B S)) psi i) n =
+        change qFinSum (fun i => psi i * qMatVec n (qMatTrans S) (qMatVec n B (qMatVec n S psi)) i) n =
           -(qFinSum (fun i => psi i * qMatVec n B psi i) n)
         rw [hCon]
         exact qDot_neg_right n psi (qMatVec n B psi)
@@ -1480,7 +1499,7 @@ private theorem geomSum_identity (a : Q) (L : Nat) :
 private theorem sq_add_sub_int (p q : Int) :
     (p + q) ^ 2 + (p - q) ^ 2 = 2 * (p * p) + 2 * (q * q) := by
   simp only [Int.pow_succ, Int.pow_zero, Int.one_mul, Int.sub_eq_add_neg,
-    Int.add_mul, Int.mul_add, Int.neg_mul, Int.mul_neg, Int.neg_neg]
+    Int.add_mul, Int.mul_add, Int.neg_mul, Int.mul_neg]
   have hqp : q * p = p * q := Int.mul_comm q p
   rw [hqp]
   omega
@@ -1511,7 +1530,7 @@ private theorem pair_quartic_sum_int (a b : Int) :
   have hm : (a + (-b)) ^ 2 = P - C := by
     dsimp only [P, A, B, C]
     simp only [Int.pow_succ, Int.pow_zero, Int.one_mul, Int.sub_eq_add_neg,
-      Int.add_mul, Int.mul_add, Int.neg_mul, Int.mul_neg, Int.neg_neg]
+      Int.add_mul, Int.mul_add, Int.neg_mul, Int.mul_neg]
     have hba : b * a = a * b := Int.mul_comm b a
     rw [hba]
     omega
@@ -1656,6 +1675,7 @@ theorem thm_cgsmg_luttinger_zero_and_mirror_wall_decoupling :
     let x := eta * eta
     let y := delta * delta
     let d := x - y
+    change 4 * y * x ≤ (x + y) ^ 2
     have hd2 : 0 ≤ d * d := by
       by_cases h : 0 ≤ d
       · exact Int.mul_nonneg h h
@@ -1668,7 +1688,7 @@ theorem thm_cgsmg_luttinger_zero_and_mirror_wall_decoupling :
     have hId : (x + y) ^ 2 - 4 * y * x = d * d := by
       dsimp only [d]
       simp only [Int.pow_succ, Int.pow_zero, Int.one_mul, Int.sub_eq_add_neg,
-        Int.add_mul, Int.mul_add, Int.neg_mul, Int.mul_neg, Int.neg_neg]
+        Int.add_mul, Int.mul_add, Int.neg_mul, Int.mul_neg]
       have hyx : y * x = xy := Int.mul_comm y x
       have hxy : x * y = xy := rfl
       have hxx : x * x = xx := rfl
@@ -1700,13 +1720,21 @@ def cgsmgFiniteAxiomsHold (M : GaugedSmgContinuumModel) : Prop :=
   M.finiteWallDecayRatioPos ∧
   M.finiteVolumeIrCutoffPos
 
+private theorem int_ofNat_succ_pos (n : Nat) : (0 : Int) < Int.ofNat (n + 1) := by
+  induction n with
+  | zero => decide
+  | succ k ih =>
+    have hs : Int.ofNat (k + 2) = Int.ofNat (k + 1) + 1 := rfl
+    rw [hs]
+    omega
+
 /-- Headline Theorem 4: Honest Tier-C scope boundary proving strict positivity of finite-`L_s` wall
     mixing `r^{L_s} > 0` and finite-volume IR cutoff `1 / (L + 1) > 0` at every finite lattice size,
     together with a concrete two-model independence separation showing finite-lattice gauged-SMG
     certificates do NOT unconditionally imply a 4D continuum chiral Yang-Mills construction. -/
 theorem thm_cgsmg_tier_c_continuum_chiral_gauge_boundary :
     (∀ r : Q, qPos r → ∀ ls : Nat, qPos (r ^ ls)) ∧
-    (∀ L : Nat, qPos (qMk 1 (Int.ofNat (L + 1)) (Int.ofNat_pos.mpr (Nat.succ_pos L)))) ∧
+    (∀ L : Nat, qPos (qMk 1 (Int.ofNat (L + 1)) (int_ofNat_succ_pos L))) ∧
     (∃ M_cont M_noncont : GaugedSmgContinuumModel,
       cgsmgFiniteAxiomsHold M_cont ∧
       cgsmgFiniteAxiomsHold M_noncont ∧

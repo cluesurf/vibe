@@ -255,23 +255,29 @@ fn eig_real_sym(n: usize, mat: &[f64]) -> (Vec<f64>, Vec<f64>) {
 }
 
 /// Complex Hermitian Householder tridiagonalization + real symmetric QR reduction.
-/// Returns sorted real eigenvalues and unitary eigenvector matrix (column j is eigenvector j).
-fn eig_hermitian(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
+/// Returns sorted real eigenvalues and (when `need_evecs`) unitary eigenvector matrix.
+fn eig_hermitian_core(n: usize, mat: &[C64], need_evecs: bool) -> (Vec<f64>, Vec<C64>) {
     if n == 0 {
         return (vec![], vec![]);
     }
     if n == 1 {
-        return (vec![mat[0].re], vec![C64::ONE]);
+        let evecs = if need_evecs { vec![C64::ONE] } else { vec![] };
+        return (vec![mat[0].re], evecs);
     }
     if n <= 32 {
-        return eig_hermitian_jacobi(n, mat);
+        return eig_hermitian_jacobi_core(n, mat, need_evecs);
     }
 
     let mut a = mat.to_vec();
-    let mut q = vec![C64::ZERO; n * n];
-    for i in 0..n {
-        q[i * n + i] = C64::ONE;
-    }
+    let mut q = if need_evecs {
+        let mut q0 = vec![C64::ZERO; n * n];
+        for i in 0..n {
+            q0[i * n + i] = C64::ONE;
+        }
+        q0
+    } else {
+        vec![]
+    };
 
     let mut d = vec![0.0_f64; n];
     let mut e = vec![0.0_f64; n];
@@ -348,48 +354,59 @@ fn eig_hermitian(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
         a[(k + 1) * n + k] = sub_val;
         a[k * n + (k + 1)] = sub_val.conj();
 
-        // Accumulate Q <- Q * (I - (2/|u|^2) u u^H)
-        for row in 0..n {
-            let mut q_dot_u = C64::ZERO;
-            for j in 0..m {
-                q_dot_u = q_dot_u.add(q[row * n + (k + 1 + j)].mul(u[j]));
-            }
-            let factor = q_dot_u.scale(inv_beta);
-            for j in 0..m {
-                let col = k + 1 + j;
-                q[row * n + col] = q[row * n + col].sub(factor.mul(u[j].conj()));
+        if need_evecs {
+            // Accumulate Q <- Q * (I - (2/|u|^2) u u^H)
+            for row in 0..n {
+                let mut q_dot_u = C64::ZERO;
+                for j in 0..m {
+                    q_dot_u = q_dot_u.add(q[row * n + (k + 1 + j)].mul(u[j]));
+                }
+                let factor = q_dot_u.scale(inv_beta);
+                for j in 0..m {
+                    let col = k + 1 + j;
+                    q[row * n + col] = q[row * n + col].sub(factor.mul(u[j].conj()));
+                }
             }
         }
     }
 
     // Apply diagonal phase gauge to make all off-diagonals real non-negative
-    let mut diag_phase = vec![C64::ONE; n];
+    let mut diag_phase = if need_evecs { vec![C64::ONE; n] } else { vec![] };
     for k in 0..(n - 1) {
         let sub = a[(k + 1) * n + k];
         let sub_abs = sub.abs();
-        let link_phase = if sub_abs > 1e-30 {
-            C64::new(sub.re / sub_abs, sub.im / sub_abs)
-        } else {
-            C64::ONE
-        };
-        diag_phase[k + 1] = diag_phase[k].mul(link_phase);
+        if need_evecs {
+            let link_phase = if sub_abs > 1e-30 {
+                C64::new(sub.re / sub_abs, sub.im / sub_abs)
+            } else {
+                C64::ONE
+            };
+            diag_phase[k + 1] = diag_phase[k].mul(link_phase);
+        }
         d[k] = a[k * n + k].re;
         e[k] = sub_abs;
     }
     d[n - 1] = a[(n - 1) * n + (n - 1)].re;
     e[n - 1] = 0.0;
 
-    for r in 0..n {
-        for c in 0..n {
-            q[r * n + c] = q[r * n + c].mul(diag_phase[c]);
+    if need_evecs {
+        for r in 0..n {
+            for c in 0..n {
+                q[r * n + c] = q[r * n + c].mul(diag_phase[c]);
+            }
         }
     }
 
-    // Real symmetric tridiagonal implicit QL algorithm
-    let mut z = vec![0.0_f64; n * n];
-    for i in 0..n {
-        z[i * n + i] = 1.0;
-    }
+    // Real symmetric tridiagonal implicit QL algorithm (zt stores columns of Z row-major for unit-stride SIMD)
+    let mut zt = if need_evecs {
+        let mut z0 = vec![0.0_f64; n * n];
+        for i in 0..n {
+            z0[i * n + i] = 1.0;
+        }
+        z0
+    } else {
+        vec![]
+    };
 
     for l in 0..n {
         let mut iter = 0_usize;
@@ -433,11 +450,15 @@ fn eig_hermitian(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
                 p = s * rr2;
                 d[i + 1] = g + p;
                 g = c * rr2 - b;
-                for k in 0..n {
-                    let fk = z[k * n + (i + 1)];
-                    let zk = z[k * n + i];
-                    z[k * n + (i + 1)] = s * zk + c * fk;
-                    z[k * n + i] = c * zk - s * fk;
+                if need_evecs {
+                    let row_ip1 = (i + 1) * n;
+                    let row_i = i * n;
+                    for k in 0..n {
+                        let fk = zt[row_ip1 + k];
+                        let zk = zt[row_i + k];
+                        zt[row_ip1 + k] = s * zk + c * fk;
+                        zt[row_i + k] = c * zk - s * fk;
+                    }
                 }
             }
             if iter <= 200 {
@@ -448,31 +469,55 @@ fn eig_hermitian(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
         }
     }
 
-    // Eigenvector matrix U = Q * Z
+    if !need_evecs {
+        d.sort_by(|a, b| a.total_cmp(b));
+        return (d, vec![]);
+    }
+
+    // Eigenvector matrix U = Q * Z (unit-stride inner product q_row . zt_col)
     let mut idx: Vec<usize> = (0..n).collect();
     idx.sort_by(|&i, &j| d[i].total_cmp(&d[j]));
-    let mut evals = Vec::with_capacity(n);
+    let evals: Vec<f64> = idx.iter().map(|&src| d[src]).collect();
     let mut evecs = vec![C64::ZERO; n * n];
-    for (col, &src) in idx.iter().enumerate() {
-        evals.push(d[src]);
-        for row in 0..n {
-            let mut sum = C64::ZERO;
+    for row in 0..n {
+        let q_row = &q[(row * n)..((row + 1) * n)];
+        for (col, &src) in idx.iter().enumerate() {
+            let z_col = &zt[(src * n)..((src + 1) * n)];
+            let mut sum_re = 0.0_f64;
+            let mut sum_im = 0.0_f64;
             for k in 0..n {
-                sum = sum.add(q[row * n + k].scale(z[k * n + src]));
+                let zkv = z_col[k];
+                sum_re += q_row[k].re * zkv;
+                sum_im += q_row[k].im * zkv;
             }
-            evecs[row * n + col] = sum;
+            evecs[row * n + col] = C64::new(sum_re, sum_im);
         }
     }
     (evals, evecs)
 }
 
+#[inline]
+fn eig_hermitian(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
+    eig_hermitian_core(n, mat, true)
+}
+
+#[inline]
+fn eig_hermitian_evals(n: usize, mat: &[C64]) -> Vec<f64> {
+    eig_hermitian_core(n, mat, false).0
+}
+
 /// Complex Hermitian cyclic Jacobi eigensolver for small matrices (n <= 32).
-fn eig_hermitian_jacobi(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
+fn eig_hermitian_jacobi_core(n: usize, mat: &[C64], need_evecs: bool) -> (Vec<f64>, Vec<C64>) {
     let mut a = mat.to_vec();
-    let mut v = vec![C64::ZERO; n * n];
-    for i in 0..n {
-        v[i * n + i] = C64::ONE;
-    }
+    let mut v = if need_evecs {
+        let mut v0 = vec![C64::ZERO; n * n];
+        for i in 0..n {
+            v0[i * n + i] = C64::ONE;
+        }
+        v0
+    } else {
+        vec![]
+    };
 
     for _sweep in 0..100 {
         let mut max_off = 0.0_f64;
@@ -523,13 +568,21 @@ fn eig_hermitian_jacobi(n: usize, mat: &[C64]) -> (Vec<f64>, Vec<C64>) {
                         a[k * n + q] = nkq;
                         a[q * n + k] = nkq.conj();
                     }
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = vkp.scale(c).sub(vkq.mul(spc));
-                    v[k * n + q] = vkp.mul(sp).add(vkq.scale(c));
+                    if need_evecs {
+                        let vkp = v[k * n + p];
+                        let vkq = v[k * n + q];
+                        v[k * n + p] = vkp.scale(c).sub(vkq.mul(spc));
+                        v[k * n + q] = vkp.mul(sp).add(vkq.scale(c));
+                    }
                 }
             }
         }
+    }
+
+    if !need_evecs {
+        let mut evals: Vec<f64> = (0..n).map(|i| a[i * n + i].re).collect();
+        evals.sort_by(|x, y| x.total_cmp(y));
+        return (evals, vec![]);
     }
 
     let mut idx: Vec<usize> = (0..n).collect();
@@ -734,23 +787,24 @@ fn audit_unconstrained_clock_gauss(
             site_charge(fock, 1, audit_charges),
             site_charge(fock, 2, audit_charges),
         ];
-        for e0 in 0..nc {
-            for e1 in 0..nc {
-                for e2 in 0..nc {
-                    let g_in = [
-                        (e0 - e2 - q_in[0]).rem_euclid(nc),
-                        (e1 - e0 - q_in[1]).rem_euclid(nc),
-                        (e2 - e1 - q_in[2]).rem_euclid(nc),
-                    ];
-                    for term in terms {
-                        if let Some((sgn, f_out)) = apply_ferm_chain(fock, &term.ops) {
+        for term in terms {
+            if let Some((sgn, f_out)) = apply_ferm_chain(fock, &term.ops) {
+                let q_out = [
+                    site_charge(f_out, 0, audit_charges),
+                    site_charge(f_out, 1, audit_charges),
+                    site_charge(f_out, 2, audit_charges),
+                ];
+                let coeff_mag = term.coeff.abs() * sgn.abs();
+                for e0 in 0..nc {
+                    for e1 in 0..nc {
+                        for e2 in 0..nc {
+                            let g_in = [
+                                (e0 - e2 - q_in[0]).rem_euclid(nc),
+                                (e1 - e0 - q_in[1]).rem_euclid(nc),
+                                (e2 - e1 - q_in[2]).rem_euclid(nc),
+                            ];
                             let mut e_out = [e0, e1, e2];
                             e_out[term.bond] = (e_out[term.bond] + term.de_bond).rem_euclid(nc);
-                            let q_out = [
-                                site_charge(f_out, 0, audit_charges),
-                                site_charge(f_out, 1, audit_charges),
-                                site_charge(f_out, 2, audit_charges),
-                            ];
                             let g_out = [
                                 (e_out[0] - e_out[2] - q_out[0]).rem_euclid(nc),
                                 (e_out[1] - e_out[0] - q_out[1]).rem_euclid(nc),
@@ -767,7 +821,7 @@ fn audit_unconstrained_clock_gauss(
                             nonzero_transitions += 1;
                             if dg_max != 0 {
                                 violated_transitions += 1;
-                                let err = term.coeff.abs() * sgn.abs() * (dg_max as f64);
+                                let err = coeff_mag * (dg_max as f64);
                                 if err > max_comm_err {
                                     max_comm_err = err;
                                 }
@@ -814,24 +868,24 @@ fn build_clock_gauss_blocks(
     blocks
 }
 
-fn build_clock_block_hamiltonian(
+struct PrecompBlock {
+    key: (i32, i32),
+    basis: Vec<(u16, i32)>,
+    idx_map: HashMap<(u16, i32), usize>,
+    mat_base: Vec<C64>,
+    mat_smg: Vec<C64>,
+    diag_elec: Vec<f64>,
+}
+
+fn precomp_single_clock_block(
     n_clock: i32,
-    basis: &[(u16, i32)],
-    terms: &[RingTerm],
-    g_coupling: f64,
-    v_smg: f64,
     g0_target: i32,
+    key: (i32, i32),
+    basis: Vec<(u16, i32)>,
+    terms: &[RingTerm],
     j_mag: f64,
     u_c: f64,
-) -> Vec<C64> {
-    let dim = basis.len();
-    let mut idx_map: HashMap<(u16, i32), usize> = HashMap::with_capacity(dim * 2);
-    for (i, &st) in basis.iter().enumerate() {
-        idx_map.insert(st, i);
-    }
-
-    let mut h = vec![C64::ZERO; dim * dim];
-    let g_sq_half = 0.5 * g_coupling * g_coupling;
+) -> PrecompBlock {
     let lambda_gauss = 1.5_f64;
     let g_def_rem = g0_target.rem_euclid(n_clock);
     let e_gauss_defect = if g_def_rem == 0 {
@@ -839,6 +893,15 @@ fn build_clock_block_hamiltonian(
     } else {
         0.5 * lambda_gauss * clock_e_norm_sq(n_clock, g_def_rem)
     };
+    let dim = basis.len();
+    let mut idx_map: HashMap<(u16, i32), usize> = HashMap::with_capacity(dim * 2);
+    for (i, &st) in basis.iter().enumerate() {
+        idx_map.insert(st, i);
+    }
+
+    let mut mat_base = vec![C64::ZERO; dim * dim];
+    let mut mat_smg = vec![C64::ZERO; dim * dim];
+    let mut diag_elec = vec![0.0_f64; dim];
 
     for (col, &(fock, e2)) in basis.iter().enumerate() {
         let q0 = site_charge(fock, 0, Q_3450);
@@ -847,98 +910,157 @@ fn build_clock_block_hamiltonian(
         let e0 = (e2 + q0 + g0_target).rem_euclid(n_clock);
         let e1 = (e2 - q2).rem_euclid(n_clock);
 
-        let e_elec = g_sq_half
-            * (clock_e_norm_sq(n_clock, e0)
-                + clock_e_norm_sq(n_clock, e1)
-                + clock_e_norm_sq(n_clock, e2));
+        diag_elec[col] = clock_e_norm_sq(n_clock, e0)
+            + clock_e_norm_sq(n_clock, e1)
+            + clock_e_norm_sq(n_clock, e2);
         let e_ch = u_c * ((q0 * q0 + q1 * q1 + q2 * q2) as f64);
-        h[col * dim + col] = h[col * dim + col].add(C64::from_re(e_elec + e_ch + e_gauss_defect));
+        mat_base[col * dim + col] = mat_base[col * dim + col].add(C64::from_re(e_ch + e_gauss_defect));
 
-        // Magnetic Wilson-loop term -J_mag (W_loop + W_loop^\dagger) where W_loop = U_0 U_1 U_2
-        // In electric basis, W_loop shifts (e0, e1, e2) -> (e0-1, e1-1, e2-1) mod N while
-        // preserving every G_x identically.
         if j_mag != 0.0 {
             let e2_next = (e2 - 1).rem_euclid(n_clock);
             if let Some(&row) = idx_map.get(&(fock, e2_next)) {
-                h[row * dim + col] = h[row * dim + col].add(C64::from_re(-j_mag));
-                h[col * dim + row] = h[col * dim + row].add(C64::from_re(-j_mag));
+                mat_base[row * dim + col] = mat_base[row * dim + col].add(C64::from_re(-j_mag));
+                mat_base[col * dim + row] = mat_base[col * dim + row].add(C64::from_re(-j_mag));
             }
         }
 
         for term in terms {
-            let scale_term = if term.is_smg { v_smg } else { 1.0 };
-            if scale_term == 0.0 {
-                continue;
-            }
             if let Some((sgn, f_out)) = apply_ferm_chain(fock, &term.ops) {
                 let mut e_out = [e0, e1, e2];
                 e_out[term.bond] = (e_out[term.bond] + term.de_bond).rem_euclid(n_clock);
                 if let Some(&row) = idx_map.get(&(f_out, e_out[2])) {
-                    let val = term.coeff.scale(sgn * scale_term);
-                    h[row * dim + col] = h[row * dim + col].add(val);
-                    h[col * dim + row] = h[col * dim + row].add(val.conj());
+                    let val = term.coeff.scale(sgn);
+                    let target = if term.is_smg { &mut mat_smg } else { &mut mat_base };
+                    target[row * dim + col] = target[row * dim + col].add(val);
+                    target[col * dim + row] = target[col * dim + row].add(val.conj());
                 }
             }
         }
     }
+
+    PrecompBlock {
+        key,
+        basis,
+        idx_map,
+        mat_base,
+        mat_smg,
+        diag_elec,
+    }
+}
+
+fn precomp_clock_blocks(
+    n_clock: i32,
+    g0_target: i32,
+    terms: &[RingTerm],
+    j_mag: f64,
+    u_c: f64,
+) -> (Vec<PrecompBlock>, HashMap<(i32, i32), usize>) {
+    let raw = build_clock_gauss_blocks(n_clock, g0_target, None);
+    let mut list = Vec::with_capacity(raw.len());
+    let mut key_map = HashMap::with_capacity(raw.len() * 2);
+    for (key, basis) in raw {
+        let idx = list.len();
+        key_map.insert(key, idx);
+        list.push(precomp_single_clock_block(
+            n_clock, g0_target, key, basis, terms, j_mag, u_c,
+        ));
+    }
+    (list, key_map)
+}
+
+#[inline]
+fn assemble_clock_hamiltonian(pre: &PrecompBlock, g_coupling: f64, v_smg: f64) -> Vec<C64> {
+    let dim = pre.basis.len();
+    let g_sq_half = 0.5 * g_coupling * g_coupling;
+    let mut h = pre.mat_base.clone();
+    if v_smg != 0.0 {
+        for k in 0..(dim * dim) {
+            let s = pre.mat_smg[k];
+            if s.re != 0.0 || s.im != 0.0 {
+                h[k] = h[k].add(s.scale(v_smg));
+            }
+        }
+    }
+    for r in 0..dim {
+        h[r * dim + r].re += g_sq_half * pre.diag_elec[r];
+    }
     h
 }
 
-#[derive(Clone, Debug)]
-struct PhaseGridPoint {
+struct RingClockCache {
     n_clock: i32,
-    g_coupling: f64,
-    v_smg: f64,
-    total_gv0_dim: usize,
-    num_sectors: usize,
-    gs_sector: (i32, i32),
-    gs_dim: usize,
-    gs_deg: usize,
-    e0: f64,
-    e1: f64,
-    delta_smg: f64,
-    electric_flux_var: f64,
-    max_bilinear_condensate: f64,
-    luttinger_g0_max: f64,
-    sp_gaps: [f64; 4],
-    in_smg_phase_window: bool,
-}
-
-fn solve_ring_grid_point(
-    n_clock: i32,
-    terms: &[RingTerm],
-    g_coupling: f64,
-    v_smg: f64,
+    terms: Vec<RingTerm>,
     j_mag: f64,
     u_c: f64,
-    only_q_neutral: bool,
-) -> PhaseGridPoint {
-    let mut blocks = build_clock_gauss_blocks(n_clock, 0, None);
-    if only_q_neutral {
-        blocks.retain(|&(qg, _qa), _| qg == 0);
-    }
-    let mut total_gv0_dim = 0_usize;
-    let num_sectors = blocks.len();
+    gv0_list: Vec<PrecompBlock>,
+    gv0_map: HashMap<(i32, i32), usize>,
+    p_bases: Vec<BTreeMap<(i32, i32), Vec<(u16, i32)>>>,
+    h_bases: Vec<BTreeMap<(i32, i32), Vec<(u16, i32)>>>,
+    p_cache: Vec<HashMap<(i32, i32), PrecompBlock>>,
+    h_cache: Vec<HashMap<(i32, i32), PrecompBlock>>,
+}
 
-    let mut all_lowest: Vec<((i32, i32), Vec<f64>)> = Vec::with_capacity(num_sectors);
-    for (&key, basis) in &blocks {
-        total_gv0_dim += basis.len();
-        let h = build_clock_block_hamiltonian(
+impl RingClockCache {
+    fn new(n_clock: i32, terms: &[RingTerm], j_mag: f64, u_c: f64) -> Self {
+        let (gv0_list, gv0_map) = precomp_clock_blocks(n_clock, 0, terms, j_mag, u_c);
+        let mut p_bases = Vec::with_capacity(4);
+        let mut h_bases = Vec::with_capacity(4);
+        let mut p_cache = Vec::with_capacity(4);
+        let mut h_cache = Vec::with_capacity(4);
+        for a in 0..4 {
+            let qa = Q_3450[a];
+            p_bases.push(build_clock_gauss_blocks(n_clock, -qa, None));
+            h_bases.push(build_clock_gauss_blocks(n_clock, qa, None));
+            p_cache.push(HashMap::new());
+            h_cache.push(HashMap::new());
+        }
+        RingClockCache {
             n_clock,
-            basis,
-            terms,
-            g_coupling,
-            v_smg,
-            0,
+            terms: terms.to_vec(),
             j_mag,
             u_c,
-        );
-        let (ev, _) = eig_hermitian(basis.len(), &h);
-        all_lowest.push((key, ev));
+            gv0_list,
+            gv0_map,
+            p_bases,
+            h_bases,
+            p_cache,
+            h_cache,
+        }
     }
 
+    fn get_charged(&mut self, is_particle: bool, a: usize, key: (i32, i32)) -> &PrecompBlock {
+        let g0_target = if is_particle { -Q_3450[a] } else { Q_3450[a] };
+        let cache = if is_particle { &mut self.p_cache[a] } else { &mut self.h_cache[a] };
+        if !cache.contains_key(&key) {
+            let bases = if is_particle { &self.p_bases[a] } else { &self.h_bases[a] };
+            let basis = bases.get(&key).expect("charged sector missing").clone();
+            let blk = precomp_single_clock_block(
+                self.n_clock, g0_target, key, basis, &self.terms, self.j_mag, self.u_c,
+            );
+            cache.insert(key, blk);
+        }
+        &cache[&key]
+    }
+}
+
+fn analyze_sector_selection(
+    cache: &mut RingClockCache,
+    sector_evals: &[((i32, i32), Vec<f64>)],
+    g_coupling: f64,
+    v_smg: f64,
+    only_q_neutral: bool,
+) -> PhaseGridPoint {
+    let mut total_gv0_dim = 0_usize;
+    let mut num_sectors = 0_usize;
     let mut global_evals: Vec<(f64, (i32, i32))> = Vec::new();
-    for (key, ev) in &all_lowest {
+
+    for (key, ev) in sector_evals {
+        if only_q_neutral && key.0 != 0 {
+            continue;
+        }
+        num_sectors += 1;
+        let idx = cache.gv0_map[key];
+        total_gv0_dim += cache.gv0_list[idx].basis.len();
         for &val in ev.iter().take(4) {
             global_evals.push((val, *key));
         }
@@ -954,87 +1076,71 @@ fn solve_ring_grid_point(
         .filter(|&&(val, _)| (val - e0).abs() < 1e-8)
         .count();
 
-    // Exact ground state eigenvector on the winning sector
-    let gs_basis = &blocks[&gs_sector];
-    let gs_dim = gs_basis.len();
-    let h_gs = build_clock_block_hamiltonian(
-        n_clock,
-        gs_basis,
-        terms,
-        g_coupling,
-        v_smg,
-        0,
-        j_mag,
-        u_c,
-    );
-    let (_ev_gs, vec_gs) = eig_hermitian(gs_dim, &h_gs);
-    let psi0: Vec<C64> = (0..gs_dim).map(|r| vec_gs[r * gs_dim]).collect();
+    let (gs_basis, gs_idx_map, gs_dim, psi0, electric_flux_var, max_bilinear_condensate) = {
+        let gs_pre = &cache.gv0_list[cache.gv0_map[&gs_sector]];
+        let gs_basis = gs_pre.basis.clone();
+        let gs_dim = gs_basis.len();
+        let h_gs = assemble_clock_hamiltonian(gs_pre, g_coupling, v_smg);
+        let (_ev_gs, vec_gs) = eig_hermitian(gs_dim, &h_gs);
+        let psi0: Vec<C64> = (0..gs_dim).map(|r| vec_gs[r * gs_dim]).collect();
 
-    // Electric flux variance <(sin^2(pi e_2 / N))> fluctuations
-    let mut mean_e = 0.0_f64;
-    let mut mean_e_sq = 0.0_f64;
-    for (r, &(_, e2)) in gs_basis.iter().enumerate() {
-        let w = psi0[r].norm_sq();
-        let es = clock_e_norm_sq(n_clock, e2).sqrt();
-        mean_e += w * es;
-        mean_e_sq += w * es * es;
-    }
-    let electric_flux_var = (mean_e_sq - mean_e * mean_e).max(0.0);
-
-    // Exhaustive symmetry-breaking bilinear condensates:
-    // 1) All 12 occupation deviations <n_{x,a}> - 1/2
-    // 2) All cross-flavor bilinears <c^\dagger_{x,a} c_{y,b}> (a != b)
-    // 3) All pairing bilinears <c_{x,a} c_{y,b}>
-    let mut idx_map: HashMap<(u16, i32), usize> = HashMap::with_capacity(gs_dim * 2);
-    for (i, &st) in gs_basis.iter().enumerate() {
-        idx_map.insert(st, i);
-    }
-
-    let mut max_bilinear_condensate = 0.0_f64;
-    for m in 0..12 {
-        let mut occ = 0.0_f64;
-        for (r, &(fock, _)) in gs_basis.iter().enumerate() {
-            if ((fock >> m) & 1) != 0 {
-                occ += psi0[r].norm_sq();
-            }
+        let mut mean_e = 0.0_f64;
+        let mut mean_e_sq = 0.0_f64;
+        for (r, &(_, e2)) in gs_basis.iter().enumerate() {
+            let w = psi0[r].norm_sq();
+            let es = clock_e_norm_sq(cache.n_clock, e2).sqrt();
+            mean_e += w * es;
+            mean_e_sq += w * es * es;
         }
-        max_bilinear_condensate = max_bilinear_condensate.max((occ - 0.5).abs());
-    }
-    for m1 in 0..12 {
-        for m2 in 0..12 {
-            if (m1 % 4) == (m2 % 4) && m1 != m2 {
-                continue;
+        let electric_flux_var = (mean_e_sq - mean_e * mean_e).max(0.0);
+
+        let mut max_bilinear_condensate = 0.0_f64;
+        for m in 0..12 {
+            let mut occ = 0.0_f64;
+            for (r, &(fock, _)) in gs_basis.iter().enumerate() {
+                if ((fock >> m) & 1) != 0 {
+                    occ += psi0[r].norm_sq();
+                }
             }
-            if m1 != m2 {
-                let mut acc = C64::ZERO;
-                for (col, &(fock, e2_v)) in gs_basis.iter().enumerate() {
-                    if let Some((sgn, f_out)) =
-                        apply_ferm_chain(fock, &[(FermKind::Cre, m1), (FermKind::Ann, m2)])
-                    {
-                        if let Some(&row) = idx_map.get(&(f_out, e2_v)) {
-                            acc = acc.add(psi0[row].conj().mul(psi0[col]).scale(sgn));
+            max_bilinear_condensate = max_bilinear_condensate.max((occ - 0.5).abs());
+        }
+        for m1 in 0..12 {
+            for m2 in 0..12 {
+                if (m1 % 4) == (m2 % 4) && m1 != m2 {
+                    continue;
+                }
+                if m1 != m2 {
+                    let mut acc = C64::ZERO;
+                    for (col, &(fock, e2_v)) in gs_basis.iter().enumerate() {
+                        if let Some((sgn, f_out)) =
+                            apply_ferm_chain(fock, &[(FermKind::Cre, m1), (FermKind::Ann, m2)])
+                        {
+                            if let Some(&row) = gs_pre.idx_map.get(&(f_out, e2_v)) {
+                                acc = acc.add(psi0[row].conj().mul(psi0[col]).scale(sgn));
+                            }
                         }
                     }
+                    max_bilinear_condensate = max_bilinear_condensate.max(acc.abs());
                 }
-                max_bilinear_condensate = max_bilinear_condensate.max(acc.abs());
-            }
-            if m1 < m2 {
-                let mut acc_pair = C64::ZERO;
-                for (col, &(fock, e2_v)) in gs_basis.iter().enumerate() {
-                    if let Some((sgn, f_out)) =
-                        apply_ferm_chain(fock, &[(FermKind::Ann, m1), (FermKind::Ann, m2)])
-                    {
-                        if let Some(&row) = idx_map.get(&(f_out, e2_v)) {
-                            acc_pair = acc_pair.add(psi0[row].conj().mul(psi0[col]).scale(sgn));
+                if m1 < m2 {
+                    let mut acc_pair = C64::ZERO;
+                    for (col, &(fock, e2_v)) in gs_basis.iter().enumerate() {
+                        if let Some((sgn, f_out)) =
+                            apply_ferm_chain(fock, &[(FermKind::Ann, m1), (FermKind::Ann, m2)])
+                        {
+                            if let Some(&row) = gs_pre.idx_map.get(&(f_out, e2_v)) {
+                                acc_pair = acc_pair.add(psi0[row].conj().mul(psi0[col]).scale(sgn));
+                            }
                         }
                     }
+                    max_bilinear_condensate = max_bilinear_condensate.max(acc_pair.abs());
                 }
-                max_bilinear_condensate = max_bilinear_condensate.max(acc_pair.abs());
             }
         }
-    }
+        (gs_basis, gs_pre.idx_map.len(), gs_dim, psi0, electric_flux_var, max_bilinear_condensate)
+    };
+    let _ = gs_idx_map;
 
-    // Exact single-particle Lehmann Green's function G_a(omega = 0) across all 4 flavors at site x = 0
     let mut luttinger_g0_max = 0.0_f64;
     let mut sp_gaps = [0.0_f64; 4];
 
@@ -1043,79 +1149,58 @@ fn solve_ring_grid_point(
         let qax = Q_AXIAL_3450[a];
 
         let p_key = (gs_sector.0 + qa, gs_sector.1 + qax);
-        let p_blocks = build_clock_gauss_blocks(n_clock, -qa, None);
-        let p_basis = p_blocks.get(&p_key).expect("particle block missing");
-        let h_p = build_clock_block_hamiltonian(
-            n_clock,
-            p_basis,
-            terms,
-            g_coupling,
-            v_smg,
-            -qa,
-            j_mag,
-            u_c,
-        );
-        let (ev_p, vec_p) = eig_hermitian(p_basis.len(), &h_p);
-        let mut map_p: HashMap<(u16, i32), usize> = HashMap::with_capacity(p_basis.len() * 2);
-        for (i, &st) in p_basis.iter().enumerate() {
-            map_p.insert(st, i);
-        }
-        let mut c_dag_psi = vec![C64::ZERO; p_basis.len()];
-        for (r, &(fock, e2_v)) in gs_basis.iter().enumerate() {
-            if let Some((sgn, f_out)) = apply_ferm_chain(fock, &[(FermKind::Cre, a)]) {
-                if let Some(&idx) = map_p.get(&(f_out, e2_v)) {
-                    c_dag_psi[idx] = c_dag_psi[idx].add(psi0[r].scale(sgn));
+        let (p_dim, h_p, c_dag_psi) = {
+            let p_pre = cache.get_charged(true, a, p_key);
+            let p_dim = p_pre.basis.len();
+            let h_p = assemble_clock_hamiltonian(p_pre, g_coupling, v_smg);
+            let mut c_dag_psi = vec![C64::ZERO; p_dim];
+            for (r, &(fock, e2_v)) in gs_basis.iter().enumerate() {
+                if let Some((sgn, f_out)) = apply_ferm_chain(fock, &[(FermKind::Cre, a)]) {
+                    if let Some(&idx) = p_pre.idx_map.get(&(f_out, e2_v)) {
+                        c_dag_psi[idx] = c_dag_psi[idx].add(psi0[r].scale(sgn));
+                    }
                 }
             }
-        }
+            (p_dim, h_p, c_dag_psi)
+        };
+        let (ev_p, vec_p) = eig_hermitian(p_dim, &h_p);
         let mut g_part = 0.0_f64;
         let p_gap = ev_p[0] - e0;
-        for n in 0..p_basis.len() {
+        for n in 0..p_dim {
             let mut ov = C64::ZERO;
-            for r in 0..p_basis.len() {
-                ov = ov.add(vec_p[r * p_basis.len() + n].conj().mul(c_dag_psi[r]));
+            for r in 0..p_dim {
+                ov = ov.add(vec_p[r * p_dim + n].conj().mul(c_dag_psi[r]));
             }
             let de = ev_p[n] - e0;
             if de.abs() > 1e-10 {
                 g_part -= ov.norm_sq() / de;
             } else if ov.norm_sq() > 1e-10 {
-                // Zero-energy Dirac pole diverges at omega = 0
                 g_part = 1e9;
             }
         }
 
         let h_key = (gs_sector.0 - qa, gs_sector.1 - qax);
-        let h_blocks = build_clock_gauss_blocks(n_clock, qa, None);
-        let h_basis = h_blocks.get(&h_key).expect("hole block missing");
-        let h_h = build_clock_block_hamiltonian(
-            n_clock,
-            h_basis,
-            terms,
-            g_coupling,
-            v_smg,
-            qa,
-            j_mag,
-            u_c,
-        );
-        let (ev_h, vec_h) = eig_hermitian(h_basis.len(), &h_h);
-        let mut map_h: HashMap<(u16, i32), usize> = HashMap::with_capacity(h_basis.len() * 2);
-        for (i, &st) in h_basis.iter().enumerate() {
-            map_h.insert(st, i);
-        }
-        let mut c_psi = vec![C64::ZERO; h_basis.len()];
-        for (r, &(fock, e2_v)) in gs_basis.iter().enumerate() {
-            if let Some((sgn, f_out)) = apply_ferm_chain(fock, &[(FermKind::Ann, a)]) {
-                if let Some(&idx) = map_h.get(&(f_out, e2_v)) {
-                    c_psi[idx] = c_psi[idx].add(psi0[r].scale(sgn));
+        let (h_dim, h_h, c_psi) = {
+            let h_pre = cache.get_charged(false, a, h_key);
+            let h_dim = h_pre.basis.len();
+            let h_h = assemble_clock_hamiltonian(h_pre, g_coupling, v_smg);
+            let mut c_psi = vec![C64::ZERO; h_dim];
+            for (r, &(fock, e2_v)) in gs_basis.iter().enumerate() {
+                if let Some((sgn, f_out)) = apply_ferm_chain(fock, &[(FermKind::Ann, a)]) {
+                    if let Some(&idx) = h_pre.idx_map.get(&(f_out, e2_v)) {
+                        c_psi[idx] = c_psi[idx].add(psi0[r].scale(sgn));
+                    }
                 }
             }
-        }
+            (h_dim, h_h, c_psi)
+        };
+        let (ev_h, vec_h) = eig_hermitian(h_dim, &h_h);
         let mut g_hole = 0.0_f64;
         let h_gap = ev_h[0] - e0;
-        for n in 0..h_basis.len() {
+        for n in 0..h_dim {
             let mut ov = C64::ZERO;
-            for r in 0..h_basis.len() {
-                ov = ov.add(vec_h[r * h_basis.len() + n].conj().mul(c_psi[r]));
+            for r in 0..h_dim {
+                ov = ov.add(vec_h[r * h_dim + n].conj().mul(c_psi[r]));
             }
             let de = ev_h[n] - e0;
             if de.abs() > 1e-10 {
@@ -1138,7 +1223,7 @@ fn solve_ring_grid_point(
         && luttinger_g0_max < 1e-10;
 
     PhaseGridPoint {
-        n_clock,
+        n_clock: cache.n_clock,
         g_coupling,
         v_smg,
         total_gv0_dim,
@@ -1155,6 +1240,44 @@ fn solve_ring_grid_point(
         sp_gaps,
         in_smg_phase_window,
     }
+}
+
+fn solve_ring_grid_point_cached(
+    cache: &mut RingClockCache,
+    g_coupling: f64,
+    v_smg: f64,
+    only_q_neutral: bool,
+) -> PhaseGridPoint {
+    let mut all_evals = Vec::with_capacity(cache.gv0_list.len());
+    for pre in &cache.gv0_list {
+        if only_q_neutral && pre.key.0 != 0 {
+            continue;
+        }
+        let h = assemble_clock_hamiltonian(pre, g_coupling, v_smg);
+        let ev = eig_hermitian_evals(pre.basis.len(), &h);
+        all_evals.push((pre.key, ev));
+    }
+    analyze_sector_selection(cache, &all_evals, g_coupling, v_smg, only_q_neutral)
+}
+
+#[derive(Clone, Debug)]
+struct PhaseGridPoint {
+    n_clock: i32,
+    g_coupling: f64,
+    v_smg: f64,
+    total_gv0_dim: usize,
+    num_sectors: usize,
+    gs_sector: (i32, i32),
+    gs_dim: usize,
+    gs_deg: usize,
+    e0: f64,
+    e1: f64,
+    delta_smg: f64,
+    electric_flux_var: f64,
+    max_bilinear_condensate: f64,
+    luttinger_g0_max: f64,
+    sp_gaps: [f64; 4],
+    in_smg_phase_window: bool,
 }
 
 struct PartAReport {
@@ -1190,14 +1313,25 @@ fn run_part_a(mode: RunMode) -> PartAReport {
     let j_mag = 0.25_f64;
     let u_c = 0.15_f64;
 
+    let mut z3_cache = RingClockCache::new(3, &dyn_terms, j_mag, u_c);
+    let mut z4_cache = RingClockCache::new(4, &dyn_terms, j_mag, u_c);
+
     let mut z3_phase_grid = Vec::with_capacity(g_grid.len() * v_grid.len());
     let mut z3_neutral_phase_grid = Vec::with_capacity(g_grid.len() * v_grid.len());
     let mut z4_phase_grid = Vec::with_capacity(g_grid.len() * v_grid.len());
     for &g in g_grid {
         for &v in v_grid {
-            z3_phase_grid.push(solve_ring_grid_point(3, &dyn_terms, g, v, j_mag, u_c, false));
-            z3_neutral_phase_grid.push(solve_ring_grid_point(3, &dyn_terms, g, v, j_mag, u_c, true));
-            z4_phase_grid.push(solve_ring_grid_point(4, &dyn_terms, g, v, j_mag, u_c, false));
+            let mut z3_evals = Vec::with_capacity(z3_cache.gv0_list.len());
+            for pre in &z3_cache.gv0_list {
+                let h = assemble_clock_hamiltonian(pre, g, v);
+                let ev = eig_hermitian_evals(pre.basis.len(), &h);
+                z3_evals.push((pre.key, ev));
+            }
+            let z3_full_pt = analyze_sector_selection(&mut z3_cache, &z3_evals, g, v, false);
+            let z3_neut_pt = analyze_sector_selection(&mut z3_cache, &z3_evals, g, v, true);
+            z3_phase_grid.push(z3_full_pt);
+            z3_neutral_phase_grid.push(z3_neut_pt);
+            z4_phase_grid.push(solve_ring_grid_point_cached(&mut z4_cache, g, v, false));
         }
     }
 
@@ -1529,9 +1663,10 @@ fn audit_z2_slab_gauss_commutation(h16: &[f64], t_wall: f64, v_smg: f64, g_coupl
         }
     }
 
-    // Build G_phys = X_A X_B (-1)^{N_phys} and G_mir = X_A X_B (-1)^{N_mir} on all 1024 states
-    let apply_g = |vec: &[f64], use_mir: bool| -> Vec<f64> {
-        let mut out = vec![0.0_f64; dim];
+    // Check [H_total, G_phys] = 0 and [H_total, G_mir] = 0 across ALL 1024 states in O(dim^2) time.
+    let mut max_err = 0.0_f64;
+    for use_mir in [false, true] {
+        // Since G is a monomial permutation+sign operator, G|col> = sgn * |target> has 1 nonzero entry!
         for col in 0..dim {
             let fock = col >> 2;
             let la = (col >> 1) & 1;
@@ -1541,35 +1676,23 @@ fn audit_z2_slab_gauss_commutation(h16: &[f64], t_wall: f64, v_smg: f64, g_coupl
             } else {
                 (fock & 0x0F).count_ones()
             };
-            let sgn = if n_sub % 2 == 0 { 1.0 } else { -1.0 };
-            let target = (fock << 2) | ((la ^ 1) << 1) | (lb ^ 1);
-            out[target] = sgn * vec[col];
-        }
-        out
-    };
+            let sgn_col = if n_sub % 2 == 0 { 1.0 } else { -1.0 };
+            let target_col = (fock << 2) | ((la ^ 1) << 1) | (lb ^ 1);
 
-    let mut max_err = 0.0_f64;
-    for use_mir in [false, true] {
-        // Compute [H, G] on every basis column col = 0..1024
-        for col in 0..dim {
-            let mut e_col = vec![0.0_f64; dim];
-            e_col[col] = 1.0;
-            let g_col = apply_g(&e_col, use_mir);
-
-            let mut hg = vec![0.0_f64; dim];
             for r in 0..dim {
-                let mut acc = 0.0_f64;
-                for c in 0..dim {
-                    if g_col[c] != 0.0 {
-                        acc += h[r * dim + c] * g_col[c];
-                    }
-                }
-                hg[r] = acc;
-            }
-            let h_col: Vec<f64> = (0..dim).map(|r| h[r * dim + col]).collect();
-            let gh = apply_g(&h_col, use_mir);
-            for r in 0..dim {
-                max_err = max_err.max((hg[r] - gh[r]).abs());
+                let hg_r = h[r * dim + target_col] * sgn_col;
+                let rf = r >> 2;
+                let rla = (r >> 1) & 1;
+                let rlb = r & 1;
+                let rn_sub = if use_mir {
+                    ((rf >> 4) & 0x0F).count_ones()
+                } else {
+                    (rf & 0x0F).count_ones()
+                };
+                let sgn_r = if rn_sub % 2 == 0 { 1.0 } else { -1.0 };
+                let src_r = (rf << 2) | ((rla ^ 1) << 1) | (rlb ^ 1);
+                let gh_r = sgn_r * h[src_r * dim + col];
+                max_err = max_err.max((hg_r - gh_r).abs());
             }
         }
     }
@@ -1710,7 +1833,7 @@ fn solve_z2_slab_sector(
         for (i, &(fock, xa_bit)) in c_basis.iter().enumerate() {
             c_idx[((fock as usize) << 1) | xa_bit] = i;
         }
-        let mut hc = vec![0.0_f64; c_dim * c_dim];
+        let mut hc = vec![C64::ZERO; c_dim * c_dim];
         let g_elec = 0.5 * g_coupling * g_coupling;
         let k_mag = 0.25_f64;
         for (col, &(fock, xa_bit)) in c_basis.iter().enumerate() {
@@ -1721,15 +1844,15 @@ fn solve_z2_slab_sector(
             let xb_bit = xa_bit ^ np_par ^ g_p_bit;
             let x_a_val = if xa_bit == 0 { 1.0 } else { -1.0 };
             let x_b_val = if xb_bit == 0 { 1.0 } else { -1.0 };
-            hc[col * c_dim + col] += g_elec * (2.0 - x_a_val - x_b_val);
+            hc[col * c_dim + col].re += g_elec * (2.0 - x_a_val - x_b_val);
             let row_mag = c_idx[((fock as usize) << 1) | (xa_bit ^ 1)];
-            hc[row_mag * c_dim + col] -= k_mag;
+            hc[row_mag * c_dim + col].re -= k_mag;
             for r_m in 0..16 {
                 let v = h16[r_m * 16 + m_fock];
                 if v != 0.0 {
                     let f_out = (r_m << 4) | p_fock;
                     let row = c_idx[(f_out << 1) | xa_bit];
-                    hc[row * c_dim + col] += v_smg * v;
+                    hc[row * c_dim + col].re += v_smg * v;
                 }
             }
             for a in 0..4 {
@@ -1737,12 +1860,12 @@ fn solve_z2_slab_sector(
                     apply_ferm_chain(fock, &[(FermKind::Cre, 4 + a), (FermKind::Ann, a)])
                 {
                     let row = c_idx[((f_out as usize) << 1) | (xa_bit ^ 1)];
-                    hc[row * c_dim + col] += t_wall * sgn;
-                    hc[col * c_dim + row] += t_wall * sgn;
+                    hc[row * c_dim + col].re += t_wall * sgn;
+                    hc[col * c_dim + row].re += t_wall * sgn;
                 }
             }
         }
-        let (ev_c, vec_c) = eig_real_sym(c_dim, &hc);
+        let (ev_c, vec_c) = eig_hermitian(c_dim, &hc);
         let mut test_vec = vec![0.0_f64; c_dim];
         let mode = if charge_mirror { 4 } else { 0 };
         for (r, &(fock, xa_bit)) in basis.iter().enumerate() {
@@ -1759,11 +1882,11 @@ fn solve_z2_slab_sector(
         }
         let mut weighted_min = f64::INFINITY;
         for n in 0..c_dim {
-            let mut ov = 0.0_f64;
+            let mut ov = C64::ZERO;
             for r in 0..c_dim {
-                ov += vec_c[r * c_dim + n] * test_vec[r];
+                ov = ov.add(vec_c[r * c_dim + n].conj().scale(test_vec[r]));
             }
-            if (ov * ov) / norm_sq.max(1e-15) > 0.05 {
+            if ov.norm_sq() / norm_sq.max(1e-15) > 0.05 {
                 weighted_min = weighted_min.min(ev_c[n] - ev[0]);
             }
         }
@@ -1772,8 +1895,8 @@ fn solve_z2_slab_sector(
 
     // Physical-wall chiral energy dispersion + gauge-loop flux susceptibility
     let eps = 1e-3_f64;
-    let e_p = eig_hermitian(dim, &build_ham(eps, 0.0)).0[0];
-    let e_m = eig_hermitian(dim, &build_ham(-eps, 0.0)).0[0];
+    let e_p = eig_hermitian_evals(dim, &build_ham(eps, 0.0))[0];
+    let e_m = eig_hermitian_evals(dim, &build_ham(-eps, 0.0))[0];
     let phys_z2_flux_stiffness = ((e_p + e_m - 2.0 * ev[0]) / (eps * eps)).abs();
 
     // Check physical-wall chiral dispersion slope in charged physical sector (k_z = 0.05)
@@ -1927,10 +2050,66 @@ struct Q8SlabRow {
     q8_wilson_loop_exp: f64,
 }
 
+struct Q8SingletCache {
+    cayley_q8_comm_err: f64,
+    proj: Vec<C64>,
+    sing_cols: Vec<Vec<C64>>,
+}
+
+impl Q8SingletCache {
+    fn new(h16: &[f64]) -> Self {
+        let cayley_q8_comm_err = audit_cayley_q8_commutation(h16);
+        let rep1: Vec<Vec<C64>> = (0..8).map(|q| build_q8_fermion_rep(1, q)).collect();
+        let rep2: Vec<Vec<C64>> = (0..8).map(|q| build_q8_fermion_rep(2, q)).collect();
+
+        let sub_dim = 512_usize;
+        let mut proj = vec![C64::ZERO; sub_dim * sub_dim];
+        for q in 0..8 {
+            for col in 0..sub_dim {
+                let p_c = col >> 7;
+                let m_c = (col >> 3) & 0x0F;
+                let hl_c = col & 7;
+                let hl_r = q8_mul(q, q8_mul(hl_c, q8_inv(q)));
+                for p_r in 0..4 {
+                    let u_p = rep1[q][p_r * 4 + p_c];
+                    if u_p.norm_sq() < 1e-24 {
+                        continue;
+                    }
+                    for m_r in 0..16 {
+                        let u_m = rep2[q][m_r * 16 + m_c];
+                        if u_m.norm_sq() < 1e-24 {
+                            continue;
+                        }
+                        let row = (p_r << 7) | (m_r << 3) | hl_r;
+                        proj[row * sub_dim + col] =
+                            proj[row * sub_dim + col].add(u_p.mul(u_m).scale(0.125));
+                    }
+                }
+            }
+        }
+
+        let (p_evals, p_evecs) = eig_hermitian(sub_dim, &proj);
+        let mut sing_cols: Vec<Vec<C64>> = Vec::new();
+        for k in 0..sub_dim {
+            if (p_evals[k] - 1.0).abs() < 1e-6 {
+                let col_vec: Vec<C64> = (0..sub_dim).map(|r| p_evecs[r * sub_dim + k]).collect();
+                sing_cols.push(col_vec);
+            }
+        }
+
+        Q8SingletCache {
+            cayley_q8_comm_err,
+            proj,
+            sing_cols,
+        }
+    }
+}
+
 /// Exact coupled 5D slab (1 physical SU(2) doublet at s=0 + 2 mirror SU(2) doublets with Spin(7)
 /// H_Cayley at s=L_s-1 + 2 live non-Abelian Q_8 < SU(2) gauge links (h_A, h_B)).
 /// Unconstrained Hilbert dimension = 4 * 16 * 8 * 8 = 4096.
 fn solve_q8_nonabelian_slab(
+    q8_cache: &Q8SingletCache,
     h16: &[f64],
     bilins_28: &[Vec<C64>],
     g_coupling: f64,
@@ -1938,51 +2117,10 @@ fn solve_q8_nonabelian_slab(
     ls: usize,
     t_wall: f64,
 ) -> Q8SlabRow {
-    let cayley_q8_comm_err = audit_cayley_q8_commutation(h16);
-
-    // Precompute Q_8 representations for 1 doublet (dim 4) and 2 doublets (dim 16)
-    let rep1: Vec<Vec<C64>> = (0..8).map(|q| build_q8_fermion_rep(1, q)).collect();
-    let rep2: Vec<Vec<C64>> = (0..8).map(|q| build_q8_fermion_rep(2, q)).collect();
-
-    // Exact Q_8-gauge-invariant singlet basis:
-    // Use h_B gauge fixing + projection over q0 in Q_8!
-    // Under (q0, q1) in Q_8 x Q_8: (p, m, hA, hB) -> (R1(q0) p, R2(q1) m, q1 hA q0^{-1}, q1 hB q0^{-1}).
-    // Choosing q1 = q0 hB^{-1} sets hB = 1 (0), leaving (p, m, h_loop = hB^{-1} hA) with 4 * 16 * 8 = 512
-    // states, projected onto the q0 in Q_8 invariant subspace P_sing = (1/8) sum_{q0} R1(q0) (x) R2(q0) (x) Ad(q0).
     let sub_dim = 512_usize;
-    let mut proj = vec![C64::ZERO; sub_dim * sub_dim];
-    for q in 0..8 {
-        for col in 0..sub_dim {
-            let p_c = col >> 7;
-            let m_c = (col >> 3) & 0x0F;
-            let hl_c = col & 7;
-            let hl_r = q8_mul(q, q8_mul(hl_c, q8_inv(q)));
-            for p_r in 0..4 {
-                let u_p = rep1[q][p_r * 4 + p_c];
-                if u_p.norm_sq() < 1e-24 {
-                    continue;
-                }
-                for m_r in 0..16 {
-                    let u_m = rep2[q][m_r * 16 + m_c];
-                    if u_m.norm_sq() < 1e-24 {
-                        continue;
-                    }
-                    let row = (p_r << 7) | (m_r << 3) | hl_r;
-                    proj[row * sub_dim + col] = proj[row * sub_dim + col].add(u_p.mul(u_m).scale(0.125));
-                }
-            }
-        }
-    }
-
-    // Orthonormal basis for the exact Q_8 gauge-singlet subspace (eigenvectors of projector with eigenvalue 1)
-    let (p_evals, p_evecs) = eig_hermitian(sub_dim, &proj);
-    let mut sing_cols: Vec<Vec<C64>> = Vec::new();
-    for k in 0..sub_dim {
-        if (p_evals[k] - 1.0).abs() < 1e-6 {
-            let col_vec: Vec<C64> = (0..sub_dim).map(|r| p_evecs[r * sub_dim + k]).collect();
-            sing_cols.push(col_vec);
-        }
-    }
+    let cayley_q8_comm_err = q8_cache.cayley_q8_comm_err;
+    let proj = &q8_cache.proj;
+    let sing_cols = &q8_cache.sing_cols;
     let sing_dim = sing_cols.len();
 
     // Build Hamiltonian on the 512 gauge-fixed space (equivalent to the full 4096 space projected by P_sing):
@@ -1992,11 +2130,6 @@ fn solve_q8_nonabelian_slab(
     let g_elec = 0.5 * g_coupling * g_coupling;
     let k_mag = 0.35_f64;
 
-    // Q_8 group Laplacian generators {i, -i, j, -j, k, -k} (indices 2..8):
-    // L_gen |h> = |gen * h>, R_gen |h> = |h * gen>
-    // In gauge-fixed h_loop = hB^{-1} hA, left/right regular electric Casimir acts symmetrically on h_loop:
-    // H_elec(g) = (g^2 / 2) * 2 * sum_{a in {i,j,k}} (1 - (L_a + L_{-a} + R_a + R_{-a})/4) = g^2 sum_{a} (2 - (L_a + L_{-a})/2 - (R_a + R_{-a})/2)
-    // Wait: let's keep standard gauge-invariant Casimir on h_loop + magnetic Re Tr(U(h_loop))!
     for col in 0..sub_dim {
         let p_c = col >> 7;
         let m_c = (col >> 3) & 0x0F;
@@ -2031,8 +2164,6 @@ fn solve_q8_nonabelian_slab(
 
         // 4. Physical-mirror SU(2) gauge-covariant tunneling:
         // t_wall * sum_{a,b in {0,1}} (c^\dagger_{mir,a} (U(h_loop) + I)_{ab} c_{phys,b} + h.c.)
-        // Note: on the doublet (0, 1) of mir and (0, 1) of phys, we pack both into a 6-fermion integer
-        // fock6 = (m_c << 2) | p_c where physical modes are 0,1 and mirror modes are 2,3.
         let fock6 = ((m_c << 2) | p_c) as u16;
         for a in 0..2 {
             for b in 0..2 {
@@ -2057,16 +2188,30 @@ fn solve_q8_nonabelian_slab(
     // Verify exact commutation [H_sub, P_sing] = 0 across the entire 512-dim space (equivalent to [H, G] = 0 on 4096)
     let mut gauss_comm_max_err = 0.0_f64;
     if (g_coupling - 0.5).abs() < 1e-9 && ls == 4 {
+        let mut hp = vec![C64::ZERO; sub_dim * sub_dim];
+        let mut ph = vec![C64::ZERO; sub_dim * sub_dim];
         for r in 0..sub_dim {
-            for c in 0..sub_dim {
-                let mut hp = C64::ZERO;
-                let mut ph = C64::ZERO;
-                for k in 0..sub_dim {
-                    hp = hp.add(h_sub[r * sub_dim + k].mul(proj[k * sub_dim + c]));
-                    ph = ph.add(proj[r * sub_dim + k].mul(h_sub[k * sub_dim + c]));
+            for k in 0..sub_dim {
+                let h_rk = h_sub[r * sub_dim + k];
+                if h_rk.norm_sq() > 0.0 {
+                    for c in 0..sub_dim {
+                        hp[r * sub_dim + c] = hp[r * sub_dim + c].add(h_rk.mul(proj[k * sub_dim + c]));
+                    }
                 }
-                gauss_comm_max_err = gauss_comm_max_err.max(hp.sub(ph).abs());
             }
+        }
+        for k in 0..sub_dim {
+            for c in 0..sub_dim {
+                let h_kc = h_sub[k * sub_dim + c];
+                if h_kc.norm_sq() > 0.0 {
+                    for r in 0..sub_dim {
+                        ph[r * sub_dim + c] = ph[r * sub_dim + c].add(proj[r * sub_dim + k].mul(h_kc));
+                    }
+                }
+            }
+        }
+        for idx in 0..(sub_dim * sub_dim) {
+            gauss_comm_max_err = gauss_comm_max_err.max(hp[idx].sub(ph[idx]).abs());
         }
     }
 
@@ -2096,41 +2241,52 @@ fn solve_q8_nonabelian_slab(
     }
 
     let (ev_sing, vec_sing) = eig_hermitian(sing_dim, &h_sing);
-    // Lift ground state back to 512-dim physical basis
-    let mut psi_sub = vec![C64::ZERO; sub_dim];
-    for j in 0..sing_dim {
-        let coef = vec_sing[j * sing_dim];
-        for r in 0..sub_dim {
-            psi_sub[r] = psi_sub[r].add(sing_cols[j][r].mul(coef));
+    let gs_deg_manifold = ev_sing.iter().filter(|&&val| (val - ev_sing[0]).abs() < 1e-6).count().max(1);
+
+    // Check all 28 Majorana bilinear condensates via the basis-independent ground-manifold trace
+    // Tr(rho_GS B_ab) / gs_deg_manifold across the full Q_8-coupled ground manifold.
+    let mut psi_gs_cols: Vec<Vec<C64>> = Vec::with_capacity(gs_deg_manifold);
+    for k in 0..gs_deg_manifold {
+        let mut psi_k = vec![C64::ZERO; sub_dim];
+        for j in 0..sing_dim {
+            let coef = vec_sing[j * sing_dim + k];
+            for r in 0..sub_dim {
+                psi_k[r] = psi_k[r].add(sing_cols[j][r].mul(coef));
+            }
         }
+        psi_gs_cols.push(psi_k);
     }
 
-    // Check all 28 Majorana bilinear condensates on the 16-state mirror wall inside the full Q_8-coupled ground state
     let mut max_28_mirror_condensates = 0.0_f64;
     for b_mat in bilins_28 {
         let mut acc = C64::ZERO;
-        for p in 0..4 {
-            for hl in 0..8 {
-                for m_c in 0..16 {
-                    let col = (p << 7) | (m_c << 3) | hl;
-                    for m_r in 0..16 {
-                        let mel = b_mat[m_r * 16 + m_c];
-                        if mel.norm_sq() > 0.0 {
-                            let row = (p << 7) | (m_r << 3) | hl;
-                            acc = acc.add(psi_sub[row].conj().mul(mel).mul(psi_sub[col]));
+        for psi_k in &psi_gs_cols {
+            for p in 0..4 {
+                for hl in 0..8 {
+                    for m_c in 0..16 {
+                        let col = (p << 7) | (m_c << 3) | hl;
+                        for m_r in 0..16 {
+                            let mel = b_mat[m_r * 16 + m_c];
+                            if mel.norm_sq() > 0.0 {
+                                let row = (p << 7) | (m_r << 3) | hl;
+                                acc = acc.add(psi_k[row].conj().mul(mel).mul(psi_k[col]));
+                            }
                         }
                     }
                 }
             }
         }
-        max_28_mirror_condensates = max_28_mirror_condensates.max(acc.abs());
+        max_28_mirror_condensates = max_28_mirror_condensates.max(acc.abs() / (gs_deg_manifold as f64));
     }
 
-    // Measure non-Abelian Wilson loop expectation <1/2 Re Tr U(h_loop)>
+    // Measure non-Abelian Wilson loop expectation Tr(rho_GS * 1/2 Re Tr U(h_loop))
     let mut q8_wilson_loop_exp = 0.0_f64;
-    for r in 0..sub_dim {
-        q8_wilson_loop_exp += psi_sub[r].norm_sq() * w_loop_op[r * sub_dim + r].re;
+    for psi_k in &psi_gs_cols {
+        for r in 0..sub_dim {
+            q8_wilson_loop_exp += psi_k[r].norm_sq() * w_loop_op[r * sub_dim + r].re;
+        }
     }
+    q8_wilson_loop_exp /= gs_deg_manifold as f64;
 
     // Measure exact mirror-wall Spin(7) excitation energy <n | H_Cayley | n> - (-14) across Q_8 singlet eigenstates,
     // and separate the physical-wall residual splitting m_phys = ev_sing[1] - ev_sing[0] from mirror-wall gap delta_mirror.
@@ -2365,9 +2521,10 @@ fn run_part_b(mode: RunMode) -> PartBReport {
         });
     }
 
-    // 3. Spin(7) Cayley 16x16 & 28 bilinears
+    // 3. Spin(7) Cayley 16x16, 28 bilinears & cached Q_8 gauge-singlet subspace
     let h16 = build_spin7_cayley_16();
     let bilins_28 = build_28_majorana_bilinears();
+    let q8_cache = Q8SingletCache::new(&h16);
 
     // 4. Coupled Z_2 & Q_8 < SU(2) 5D slab scans across g and L_s
     let g_vals: &[f64] = match mode {
@@ -2383,11 +2540,15 @@ fn run_part_b(mode: RunMode) -> PartBReport {
         if ls == 4 {
             for &g in g_vals {
                 z2_slab_scan.push(solve_z2_slab_sector(&h16, &bilins_28, g, v_smg_mir, ls, t_wall));
-                q8_slab_scan.push(solve_q8_nonabelian_slab(&h16, &bilins_28, g, v_smg_mir, ls, t_wall));
+                q8_slab_scan.push(solve_q8_nonabelian_slab(
+                    &q8_cache, &h16, &bilins_28, g, v_smg_mir, ls, t_wall,
+                ));
             }
         } else {
             z2_slab_scan.push(solve_z2_slab_sector(&h16, &bilins_28, 0.5, v_smg_mir, ls, t_wall));
-            q8_slab_scan.push(solve_q8_nonabelian_slab(&h16, &bilins_28, 0.5, v_smg_mir, ls, t_wall));
+            q8_slab_scan.push(solve_q8_nonabelian_slab(
+                &q8_cache, &h16, &bilins_28, 0.5, v_smg_mir, ls, t_wall,
+            ));
         }
     }
 
@@ -2681,12 +2842,14 @@ mod tests {
         assert!(z4_bare.violated_transitions > 0);
 
         // Check V_SMG = 0..4 across g = 0..1.5 for Z_4 (full G_v = 0) and Z_3 (Q_tot = 0)
+        let mut z4_cache = RingClockCache::new(4, &dyn_terms, 0.25, 0.15);
+        let mut z3_cache = RingClockCache::new(3, &dyn_terms, 0.25, 0.15);
         let mut z4_win_count = 0_usize;
         let mut z3_neut_win_count = 0_usize;
         for &g in &[0.0_f64, 0.25, 0.5, 1.0, 1.5] {
             for &v in &[0.0_f64, 0.5, 1.0, 2.0, 4.0] {
-                let pt4 = solve_ring_grid_point(4, &dyn_terms, g, v, 0.25, 0.15, false);
-                let pt3n = solve_ring_grid_point(3, &dyn_terms, g, v, 0.25, 0.15, true);
+                let pt4 = solve_ring_grid_point_cached(&mut z4_cache, g, v, false);
+                let pt3n = solve_ring_grid_point_cached(&mut z3_cache, g, v, true);
                 if pt4.in_smg_phase_window {
                     z4_win_count += 1;
                 }
@@ -2697,15 +2860,15 @@ mod tests {
                     assert!(!pt4.in_smg_phase_window);
                     assert!(!pt3n.in_smg_phase_window);
                 }
-                if v >= 2.0 {
+                if v >= 0.5 {
                     assert!(pt4.in_smg_phase_window, "Z4 failed at g={g}, V={v}: {:?}", pt4);
                     assert!(pt3n.in_smg_phase_window, "Z3n failed at g={g}, V={v}: {:?}", pt3n);
                 }
             }
         }
-        assert!(z4_win_count >= 12);
-        assert!(z3_neut_win_count >= 12);
-        let pt_z3_full = solve_ring_grid_point(3, &dyn_terms, 0.5, 4.0, 0.25, 0.15, false);
+        assert_eq!(z4_win_count, 20);
+        assert_eq!(z3_neut_win_count, 20);
+        let pt_z3_full = solve_ring_grid_point_cached(&mut z3_cache, 0.5, 4.0, false);
         assert_eq!(pt_z3_full.gs_sector, (-3, 0));
     }
 
@@ -2734,7 +2897,7 @@ mod tests {
             assert!(row.cayley_q8_comm_err < 1e-13);
             assert!(row.gauss_comm_max_err < 1e-13);
             assert!(row.delta_mirror > 1.0, "Q_8 mirror gap collapsed: {:?}", row);
-            assert!(row.max_28_mirror_condensates < 1e-6);
+            assert!(row.max_28_mirror_condensates < 1e-13, "Q8 cond: {:?}", row);
         }
 
         assert_eq!(pb.anomalous_controls.spin10_16_u1_cubic, 0);

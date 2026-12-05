@@ -69,46 +69,50 @@ open scoped Matrix
 /-- Exact 32-state (`Fin 2 × Fin 2 × Fin 8`) matter-position × SU(2)-color × `Q_8`-link basis. -/
 abbrev DgfsBasis32 : Type := Fin 2 × Fin 2 × Fin 8
 
-private theorem q8_mul_assoc (a b c : Fin 8) :
-    Vibe.Base.Q8.mul (Vibe.Base.Q8.mul a b) c =
-      Vibe.Base.Q8.mul a (Vibe.Base.Q8.mul b c) := by
-  fin_cases a <;> decide
+private theorem fin2_cases (x : Fin 2) : x = 0 ∨ x = 1 := by
+  rcases x with ⟨_ | _ | n, hn⟩
+  · left; rfl
+  · right; rfl
+  · omega
 
-private theorem q8_inv_inv (g : Fin 8) :
+private theorem q8_mul_assoc :
+    ∀ a b c : Fin 8,
+      Vibe.Base.Q8.mul (Vibe.Base.Q8.mul a b) c =
+        Vibe.Base.Q8.mul a (Vibe.Base.Q8.mul b c) := by
+  intro a
+  fin_cases a <;> decide +revert
+
+private theorem q8_inv_inv : ∀ g : Fin 8,
     Vibe.Base.Q8.inv (Vibe.Base.Q8.inv g) = g := by
   decide
 
-private theorem q8_inv_mul (g h : Fin 8) :
+private theorem q8_inv_mul : ∀ g h : Fin 8,
     Vibe.Base.Q8.inv (Vibe.Base.Q8.mul g h) =
       Vibe.Base.Q8.mul (Vibe.Base.Q8.inv h) (Vibe.Base.Q8.inv g) := by
+  decide
+
+private theorem q8_mul_zero_left : ∀ u : Fin 8, Vibe.Base.Q8.mul 0 u = u := by
+  decide
+
+private theorem q8_mul_zero_right : ∀ u : Fin 8, Vibe.Base.Q8.mul u 0 = u := by
   decide
 
 private theorem q8_mul_left_cancel_eq (g u1 u2 : Fin 8) :
     (u1 = Vibe.Base.Q8.mul g u2) ↔ (Vibe.Base.Q8.mul (Vibe.Base.Q8.inv g) u1 = u2) := by
   constructor
   · intro h
-    rw [h, ← q8_mul_assoc, Vibe.Base.Q8.matInt_inv_left]
-    fin_cases u2 <;> decide
+    rw [h, ← q8_mul_assoc, Vibe.Base.Q8.matInt_inv_left, q8_mul_zero_left]
   · intro h
-    rw [← h, ← q8_mul_assoc, Vibe.Base.Q8.matInt_inv_right]
-    fin_cases u1 <;> decide
+    rw [← h, ← q8_mul_assoc, Vibe.Base.Q8.matInt_inv_right, q8_mul_zero_left]
 
 private theorem q8_mul_right_cancel_eq (g u1 u2 : Fin 8) :
     (u1 = Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)) ↔
       (Vibe.Base.Q8.mul u1 g = u2) := by
   constructor
   · intro h
-    rw [h, q8_mul_assoc, Vibe.Base.Q8.matInt_inv_left]
-    fin_cases u2 <;> decide
+    rw [h, q8_mul_assoc, Vibe.Base.Q8.matInt_inv_left, q8_mul_zero_right]
   · intro h
-    rw [← h, q8_mul_assoc, Vibe.Base.Q8.matInt_inv_right]
-    fin_cases u1 <;> decide
-
-private theorem q8_mul_zero_left (u : Fin 8) : Vibe.Base.Q8.mul 0 u = u := by
-  decide
-
-private theorem q8_mul_zero_right (u : Fin 8) : Vibe.Base.Q8.mul u 0 = u := by
-  decide
+    rw [← h, q8_mul_assoc, Vibe.Base.Q8.matInt_inv_right, q8_mul_zero_right]
 
 /-- Exact local non-Abelian `Q_8` vertex gauge transformation unitary `G_v(g)` acting on site
     `v ∈ Fin 2` color spinors by `Q8.mat g` and on the dynamical link by `g * u` (at `v = 0`) or
@@ -159,26 +163,30 @@ private theorem dgfs_localGauge_zero (v : Fin 2) :
   rcases p with ⟨v1, c1, u1⟩
   rcases q with ⟨v2, c2, u2⟩
   have hInv0 : Vibe.Base.Q8.inv 0 = 0 := by decide
-  fin_cases v <;> simp only [dgfsLocalGauge, Matrix.of_apply, Matrix.one_apply, hInv0,
-    q8_mul_zero_left, q8_mul_zero_right, Vibe.Base.Q8.mat_zero]
-  · by_cases hv : v1 = v2 <;> by_cases hu : u1 = u2 <;> by_cases hc : c1 = c2
-    · subst hv; subst hu; subst hc; fin_cases v1 <;> simp
-    · subst hv; subst hu; fin_cases v1 <;> simp [hc]
-    · simp [hv, hu, Prod.ext_iff]
-    · simp [hv, hu, Prod.ext_iff]
-    · simp [hv, Prod.ext_iff]
-    · simp [hv, Prod.ext_iff]
-    · simp [hv, Prod.ext_iff]
-    · simp [hv, Prod.ext_iff]
-  · by_cases hv : v1 = v2 <;> by_cases hu : u1 = u2 <;> by_cases hc : c1 = c2
-    · subst hv; subst hu; subst hc; fin_cases v1 <;> simp
-    · subst hv; subst hu; fin_cases v1 <;> simp [hc]
-    · simp [hv, hu, Prod.ext_iff]
-    · simp [hv, hu, Prod.ext_iff]
-    · simp [hv, Prod.ext_iff]
-    · simp [hv, Prod.ext_iff]
-    · simp [hv, Prod.ext_iff]
-    · simp [hv, Prod.ext_iff]
+  by_cases hv : v1 = v2 <;> by_cases hc : c1 = c2 <;> by_cases hu : u1 = u2
+  · subst hv; subst hc; subst hu
+    rcases fin2_cases v with rfl | rfl <;>
+    · simp only [dgfsLocalGauge, Matrix.of_apply, Matrix.one_apply, ↓reduceIte, hInv0,
+        q8_mul_zero_left, q8_mul_zero_right, Vibe.Base.Q8.mat_zero]
+      rcases fin2_cases v1 with rfl | rfl <;> simp
+  · subst hv; subst hc
+    have hNe : (v1, c1, u1) ≠ (v1, c1, u2) := fun h => hu (congrArg (fun x => x.2.2) h)
+    rcases fin2_cases v with rfl | rfl <;>
+    · simp [dgfsLocalGauge, Matrix.one_apply_ne hNe, hInv0, q8_mul_zero_left, q8_mul_zero_right, hu]
+  · subst hv; subst hu
+    have hNe : (v1, c1, u1) ≠ (v1, c2, u1) := fun h => hc (congrArg (fun x => x.2.1) h)
+    rcases fin2_cases v with rfl | rfl <;>
+    · simp only [dgfsLocalGauge, Matrix.of_apply, Matrix.one_apply_ne hNe, ↓reduceIte, hInv0,
+        q8_mul_zero_left, q8_mul_zero_right, Vibe.Base.Q8.mat_zero]
+      rcases fin2_cases v1 with rfl | rfl <;> simp [hc]
+  · subst hv
+    have hNe : (v1, c1, u1) ≠ (v1, c2, u2) := fun h => hu (congrArg (fun x => x.2.2) h)
+    rcases fin2_cases v with rfl | rfl <;>
+    · simp [dgfsLocalGauge, Matrix.one_apply_ne hNe, hInv0, q8_mul_zero_left, q8_mul_zero_right, hu]
+  all_goals
+    have hNe : (v1, c1, u1) ≠ (v2, c2, u2) := fun h => hv (congrArg Prod.fst h)
+    rcases fin2_cases v with rfl | rfl <;>
+    · simp [dgfsLocalGauge, Matrix.one_apply_ne hNe, hv]
 
 private theorem dgfs_localGauge_conjTranspose (v : Fin 2) (g : Fin 8) :
     (dgfsLocalGauge v g)ᴴ = dgfsLocalGauge v (Vibe.Base.Q8.inv g) := by
@@ -186,8 +194,8 @@ private theorem dgfs_localGauge_conjTranspose (v : Fin 2) (g : Fin 8) :
   rcases p with ⟨v1, c1, u1⟩
   rcases q with ⟨v2, c2, u2⟩
   rw [Matrix.conjTranspose_apply]
-  fin_cases v
-  · simp only [dgfsLocalGauge, Matrix.of_apply, ↓reduceIte, zero_ne_one]
+  rcases fin2_cases v with rfl | rfl
+  · simp only [dgfsLocalGauge, Matrix.of_apply, ↓reduceIte]
     have hLink :
         (u2 = Vibe.Base.Q8.mul g u1) ↔
           (u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.inv g) u2) := by
@@ -195,25 +203,25 @@ private theorem dgfs_localGauge_conjTranspose (v : Fin 2) (g : Fin 8) :
       exact eq_comm
     by_cases hv : v2 = v1
     · subst hv
+      simp only [true_and]
       by_cases hu : u2 = Vibe.Base.Q8.mul g u1
       · have hu' : u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.inv g) u2 := hLink.mp hu
-        simp only [hu, hu', true_and, ↓reduceIte]
-        fin_cases v2
+        rw [ite_eq_left hu, ite_eq_left hu']
+        rcases fin2_cases v2 with rfl | rfl
         · simp only [↓reduceIte]
-          have hMat : star (Vibe.Base.Q8.mat g c2 c1) =
-              Vibe.Base.Q8.mat (Vibe.Base.Q8.inv g) c1 c2 := by
-            rw [← Vibe.Base.Q8.mat_conjTranspose]
-            rfl
-          exact hMat
+          change star (Vibe.Base.Q8.mat g c2 c1) = Vibe.Base.Q8.mat (Vibe.Base.Q8.inv g) c1 c2
+          rw [← Vibe.Base.Q8.mat_conjTranspose]
+          rfl
         · simp only [one_ne_zero, ↓reduceIte]
           by_cases hc : c2 = c1
-          · subst hc; simp
-          · simp [hc, Ne.symm hc]
+          · subst hc
+            simp only [↓reduceIte, star_one]
+          · rw [ite_eq_right hc, ite_eq_right (Ne.symm hc), star_zero]
       · have hu' : ¬ (u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.inv g) u2) := fun h =>
           hu (hLink.mpr h)
-        simp [hu, hu']
+        rw [ite_eq_right hu, ite_eq_right hu', star_zero]
     · have hv' : v1 ≠ v2 := Ne.symm hv
-      simp [hv, hv']
+      simp only [hv, hv', false_and, ↓reduceIte, star_zero]
   · simp only [dgfsLocalGauge, Matrix.of_apply, one_ne_zero, ↓reduceIte]
     have hLink :
         (u2 = Vibe.Base.Q8.mul u1 (Vibe.Base.Q8.inv g)) ↔
@@ -222,25 +230,25 @@ private theorem dgfs_localGauge_conjTranspose (v : Fin 2) (g : Fin 8) :
       exact eq_comm
     by_cases hv : v2 = v1
     · subst hv
+      simp only [true_and]
       by_cases hu : u2 = Vibe.Base.Q8.mul u1 (Vibe.Base.Q8.inv g)
       · have hu' : u1 = Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv (Vibe.Base.Q8.inv g)) := hLink.mp hu
-        simp only [hu, hu', true_and, ↓reduceIte]
-        fin_cases v2
+        rw [ite_eq_left hu, ite_eq_left hu']
+        rcases fin2_cases v2 with rfl | rfl
         · simp only [zero_ne_one, ↓reduceIte]
           by_cases hc : c2 = c1
-          · subst hc; simp
-          · simp [hc, Ne.symm hc]
+          · subst hc
+            simp only [↓reduceIte, star_one]
+          · rw [ite_eq_right hc, ite_eq_right (Ne.symm hc), star_zero]
         · simp only [↓reduceIte]
-          have hMat : star (Vibe.Base.Q8.mat g c2 c1) =
-              Vibe.Base.Q8.mat (Vibe.Base.Q8.inv g) c1 c2 := by
-            rw [← Vibe.Base.Q8.mat_conjTranspose]
-            rfl
-          exact hMat
+          change star (Vibe.Base.Q8.mat g c2 c1) = Vibe.Base.Q8.mat (Vibe.Base.Q8.inv g) c1 c2
+          rw [← Vibe.Base.Q8.mat_conjTranspose]
+          rfl
       · have hu' : ¬ (u1 = Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv (Vibe.Base.Q8.inv g))) := fun h =>
           hu (hLink.mpr h)
-        simp [hu, hu']
+        rw [ite_eq_right hu, ite_eq_right hu', star_zero]
     · have hv' : v1 ≠ v2 := Ne.symm hv
-      simp [hv, hv']
+      simp only [hv, hv', false_and, ↓reduceIte, star_zero]
 
 private theorem dgfs_localGauge_mul (v : Fin 2) (g h : Fin 8) :
     dgfsLocalGauge v g * dgfsLocalGauge v h =
@@ -249,7 +257,7 @@ private theorem dgfs_localGauge_mul (v : Fin 2) (g h : Fin 8) :
   rcases p with ⟨v1, c1, u1⟩
   rcases q with ⟨v2, c2, u2⟩
   rw [Matrix.mul_apply, dgfs_sum_prod]
-  fin_cases v
+  rcases fin2_cases v with rfl | rfl
   · let u0 : Fin 8 := Vibe.Base.Q8.mul h u2
     have hUSum :
         ∀ (vv : Fin 2) (cc : Fin 2),
@@ -268,30 +276,27 @@ private theorem dgfs_localGauge_mul (v : Fin 2) (g h : Fin 8) :
         exact absurd (Finset.mem_univ u0) hMem
     simp_rw [hUSum]
     rw [Fin.sum_univ_two]
-    fin_cases v1 <;> fin_cases v2
-    · simp only [dgfsLocalGauge, Matrix.of_apply, zero_ne_one, ↓reduceIte, true_and, and_false,
-        mul_zero, zero_mul, add_zero, u0]
+    have hAssoc : Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul h u2) =
+        Vibe.Base.Q8.mul (Vibe.Base.Q8.mul g h) u2 := (q8_mul_assoc g h u2).symm
+    rcases fin2_cases v1 with rfl | rfl <;> rcases fin2_cases v2 with rfl | rfl
+    · simp only [dgfsLocalGauge, Matrix.of_apply, zero_ne_one, one_ne_zero, ↓reduceIte, true_and,
+        u0, hAssoc]
       by_cases hu : u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul g h) u2
-      · have hu' : u1 = Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul h u2) := by
-          rw [← q8_mul_assoc]; exact hu
-        simp only [hu, hu', ↓reduceIte]
+      · subst hu
+        rw [Fin.sum_univ_two]
+        simp only [↓reduceIte, false_and, zero_mul, Finset.sum_const_zero, add_zero]
         rw [Vibe.Base.Q8.mat_mul, Matrix.mul_apply, Fin.sum_univ_two]
-      · have hu' : ¬ (u1 = Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul h u2)) := by
-          rw [← q8_mul_assoc]; exact hu
-        simp [hu, hu']
+      · simp [hu]
     · simp [dgfsLocalGauge, u0]
     · simp [dgfsLocalGauge, u0]
     · simp only [dgfsLocalGauge, Matrix.of_apply, zero_ne_one, one_ne_zero, ↓reduceIte,
-        false_and, true_and, mul_zero, zero_mul, zero_add, u0]
+        false_and, true_and, u0, hAssoc]
       by_cases hu : u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul g h) u2
-      · have hu' : u1 = Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul h u2) := by
-          rw [← q8_mul_assoc]; exact hu
-        simp only [hu, hu', ↓reduceIte]
+      · subst hu
         rw [Fin.sum_univ_two]
-        fin_cases c1 <;> fin_cases c2 <;> simp
-      · have hu' : ¬ (u1 = Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul h u2)) := by
-          rw [← q8_mul_assoc]; exact hu
-        simp [hu, hu']
+        simp only [↓reduceIte, zero_mul, zero_add]
+        rcases fin2_cases c1 with rfl | rfl <;> rcases fin2_cases c2 with rfl | rfl <;> simp
+      · simp [hu]
   · let u0 : Fin 8 := Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h)
     have hUSum :
         ∀ (vv : Fin 2) (cc : Fin 2),
@@ -310,34 +315,28 @@ private theorem dgfs_localGauge_mul (v : Fin 2) (g h : Fin 8) :
         exact absurd (Finset.mem_univ u0) hMem
     simp_rw [hUSum]
     rw [Fin.sum_univ_two]
-    fin_cases v1 <;> fin_cases v2
+    have hAssoc : Vibe.Base.Q8.mul (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h)) (Vibe.Base.Q8.inv g) =
+        Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv (Vibe.Base.Q8.mul g h)) := by
+      rw [q8_mul_assoc, ← q8_inv_mul]
+    rcases fin2_cases v1 with rfl | rfl <;> rcases fin2_cases v2 with rfl | rfl
     · simp only [dgfsLocalGauge, Matrix.of_apply, one_ne_zero, ↓reduceIte, true_and, false_and,
-        mul_zero, zero_mul, add_zero, u0]
+        u0, hAssoc]
       by_cases hu : u1 = Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv (Vibe.Base.Q8.mul g h))
-      · have hu' : u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h))
-            (Vibe.Base.Q8.inv g) := by
-          rw [q8_mul_assoc, ← q8_inv_mul]; exact hu
-        simp only [hu, hu', ↓reduceIte]
+      · subst hu
         rw [Fin.sum_univ_two]
-        fin_cases c1 <;> fin_cases c2 <;> simp
-      · have hu' : ¬ (u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h))
-            (Vibe.Base.Q8.inv g)) := by
-          rw [q8_mul_assoc, ← q8_inv_mul]; exact hu
-        simp [hu, hu']
+        simp only [↓reduceIte]
+        rcases fin2_cases c1 with rfl | rfl <;> rcases fin2_cases c2 with rfl | rfl <;> simp
+      · simp [hu]
     · simp [dgfsLocalGauge, u0]
     · simp [dgfsLocalGauge, u0]
     · simp only [dgfsLocalGauge, Matrix.of_apply, one_ne_zero, zero_ne_one, ↓reduceIte,
-        and_false, true_and, mul_zero, zero_mul, zero_add, u0]
+        true_and, false_and, u0, hAssoc]
       by_cases hu : u1 = Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv (Vibe.Base.Q8.mul g h))
-      · have hu' : u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h))
-            (Vibe.Base.Q8.inv g) := by
-          rw [q8_mul_assoc, ← q8_inv_mul]; exact hu
-        simp only [hu, hu', ↓reduceIte]
+      · subst hu
+        rw [Fin.sum_univ_two]
+        simp only [↓reduceIte, zero_mul, zero_add]
         rw [Vibe.Base.Q8.mat_mul, Matrix.mul_apply, Fin.sum_univ_two]
-      · have hu' : ¬ (u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h))
-            (Vibe.Base.Q8.inv g)) := by
-          rw [q8_mul_assoc, ← q8_inv_mul]; exact hu
-        simp [hu, hu']
+      · simp [hu]
 
 private theorem dgfs_localGauge_unitary (v : Fin 2) (g : Fin 8) :
     (dgfsLocalGauge v g)ᴴ * dgfsLocalGauge v g = 1 ∧
@@ -386,52 +385,47 @@ private theorem dgfs_localGauge_comm_vertices (g h : Fin 8) :
     · intro hMem
       exact absurd (Finset.mem_univ uL) hMem
   simp_rw [hSumL, hSumR]
-  fin_cases v1 <;> fin_cases v2 <;>
-    simp only [Fin.sum_univ_two, dgfsLocalGauge, Matrix.of_apply, zero_ne_one, one_ne_zero,
-      ↓reduceIte, true_and, false_and, and_false, mul_zero, zero_mul, add_zero, zero_add, uR, uL]
-  · by_cases hu : u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul g u2) (Vibe.Base.Q8.inv h)
-    · have hu1 : u1 = Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h)) := by
-        rw [← q8_mul_assoc]; exact hu
-      simp only [hu, hu1, ↓reduceIte]
-      fin_cases c1 <;> fin_cases c2 <;> simp
-    · have hu1 : ¬ (u1 = Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h))) := by
-        rw [← q8_mul_assoc]; exact hu
-      simp [hu, hu1]
-  · by_cases hu : u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul g u2) (Vibe.Base.Q8.inv h)
-    · have hu1 : u1 = Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h)) := by
-        rw [← q8_mul_assoc]; exact hu
-      simp only [hu, hu1, ↓reduceIte]
-      fin_cases c1 <;> fin_cases c2 <;> simp
-    · have hu1 : ¬ (u1 = Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h))) := by
-        rw [← q8_mul_assoc]; exact hu
-      simp [hu, hu1]
+  rw [Fin.sum_univ_two, Fin.sum_univ_two]
+  have hAssoc : Vibe.Base.Q8.mul g (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv h)) =
+      Vibe.Base.Q8.mul (Vibe.Base.Q8.mul g u2) (Vibe.Base.Q8.inv h) :=
+    (q8_mul_assoc g u2 (Vibe.Base.Q8.inv h)).symm
+  rcases fin2_cases v1 with rfl | rfl <;> rcases fin2_cases v2 with rfl | rfl
+  · simp only [Fin.sum_univ_two, dgfsLocalGauge, Matrix.of_apply, zero_ne_one, one_ne_zero,
+      ↓reduceIte, true_and, false_and, mul_zero, add_zero, uR, uL, hAssoc]
+    by_cases hu : u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul g u2) (Vibe.Base.Q8.inv h)
+    · subst hu
+      simp only [↓reduceIte]
+      rcases fin2_cases c1 with rfl | rfl <;> rcases fin2_cases c2 with rfl | rfl <;> simp
+    · simp [hu]
+  · simp [dgfsLocalGauge, uR, uL]
+  · simp [dgfsLocalGauge, uR, uL]
+  · simp only [Fin.sum_univ_two, dgfsLocalGauge, Matrix.of_apply, zero_ne_one, one_ne_zero,
+      ↓reduceIte, false_and, true_and, mul_zero, zero_add, uR, uL, hAssoc]
+    by_cases hu : u1 = Vibe.Base.Q8.mul (Vibe.Base.Q8.mul g u2) (Vibe.Base.Q8.inv h)
+    · subst hu
+      simp only [↓reduceIte]
+      rcases fin2_cases c1 with rfl | rfl <;> rcases fin2_cases c2 with rfl | rfl <;> simp
+    · simp [hu]
 
 private theorem dgfs_hcov_herm : dgfsHCovᴴ = dgfsHCov := by
   ext p q
   rcases p with ⟨v1, c1, u1⟩
   rcases q with ⟨v2, c2, u2⟩
   rw [Matrix.conjTranspose_apply]
-  fin_cases v1 <;> fin_cases v2 <;>
-    simp only [dgfsHCov, Matrix.of_apply, zero_ne_one, one_ne_zero, ↓reduceIte, and_self,
-      and_false, false_and]
-  · by_cases hu : u1 = u2
-    · subst hu; simp
-    · simp [hu, Ne.symm hu]
-  · simp
-  · by_cases hu : u2 = u1
-    · subst hu; simp only [↓reduceIte]; rfl
-    · simp [hu, Ne.symm hu]
-  · by_cases hu : u2 = u1
+  rcases fin2_cases v1 with rfl | rfl <;> rcases fin2_cases v2 with rfl | rfl
+  · simp [dgfsHCov]
+  · simp only [dgfsHCov, Matrix.of_apply, zero_ne_one, one_ne_zero, ↓reduceIte, and_self]
+    by_cases hu : u1 = u2
     · subst hu
       simp only [↓reduceIte]
-      change star (((Vibe.Base.Q8.mat u2)ᴴ) c2 c1) = Vibe.Base.Q8.mat u2 c1 c2
-      have hH : ((Vibe.Base.Q8.mat u2)ᴴ)ᴴ = Vibe.Base.Q8.mat u2 := Matrix.conjTranspose_conjTranspose _
-      rw [← hH]
-      rfl
+      change (((Vibe.Base.Q8.mat u1)ᴴ)ᴴ) c1 c2 = Vibe.Base.Q8.mat u1 c1 c2
+      rw [Matrix.conjTranspose_conjTranspose]
     · simp [hu, Ne.symm hu]
-  · by_cases hu : u1 = u2
-    · subst hu; simp
+  · simp only [dgfsHCov, Matrix.of_apply, zero_ne_one, one_ne_zero, ↓reduceIte, and_self]
+    by_cases hu : u1 = u2
+    · subst hu; simp only [↓reduceIte]; rfl
     · simp [hu, Ne.symm hu]
+  · simp [dgfsHCov]
 
 private theorem dgfs_hcov_sq : dgfsHCov * dgfsHCov = (1 : Matrix DgfsBasis32 DgfsBasis32 ℂ) := by
   ext p q
@@ -452,9 +446,9 @@ private theorem dgfs_hcov_sq : dgfsHCov * dgfsHCov = (1 : Matrix DgfsBasis32 Dgf
       exact absurd (Finset.mem_univ u1) hMem
   simp_rw [hUSum]
   rw [Fin.sum_univ_two]
-  fin_cases v1 <;> fin_cases v2 <;>
+  rcases fin2_cases v1 with rfl | rfl <;> rcases fin2_cases v2 with rfl | rfl <;>
     simp only [dgfsHCov, Matrix.of_apply, Matrix.one_apply, zero_ne_one, one_ne_zero, ↓reduceIte,
-      and_self, and_false, false_and, mul_zero, zero_mul, add_zero, zero_add]
+      and_false, false_and, zero_mul]
   · by_cases hu : u1 = u2
     · subst hu
       simp only [↓reduceIte]
@@ -480,7 +474,7 @@ private theorem dgfs_hcov_comm_gauge (v : Fin 2) (g : Fin 8) :
   rcases p with ⟨v1, c1, u1⟩
   rcases q with ⟨v2, c2, u2⟩
   rw [Matrix.mul_apply, Matrix.mul_apply, dgfs_sum_prod, dgfs_sum_prod]
-  fin_cases v
+  rcases fin2_cases v with rfl | rfl
   · let uInv : Fin 8 := Vibe.Base.Q8.mul (Vibe.Base.Q8.inv g) u1
     have hSumL :
         ∀ (vv : Fin 2) (cc : Fin 2),
@@ -511,64 +505,50 @@ private theorem dgfs_hcov_comm_gauge (v : Fin 2) (g : Fin 8) :
       · intro hMem
         exact absurd (Finset.mem_univ u1) hMem
     simp_rw [hSumL, hSumR]
-    fin_cases v1 <;> fin_cases v2 <;>
-      simp only [Fin.sum_univ_two, dgfsLocalGauge, dgfsHCov, Matrix.of_apply, zero_ne_one,
-        one_ne_zero, ↓reduceIte, and_self, and_false, false_and, true_and, mul_zero, zero_mul,
-        add_zero, zero_add]
-    · by_cases hu : u1 = Vibe.Base.Q8.mul g u2
+    rw [Fin.sum_univ_two, Fin.sum_univ_two]
+    rcases fin2_cases v1 with rfl | rfl <;> rcases fin2_cases v2 with rfl | rfl
+    · simp [dgfsLocalGauge, dgfsHCov]
+    · simp only [Fin.sum_univ_two, dgfsLocalGauge, dgfsHCov, Matrix.of_apply, zero_ne_one,
+        one_ne_zero, ↓reduceIte, true_and, false_and, and_false, mul_zero, zero_mul, add_zero,
+        zero_add]
+      by_cases hu : u1 = Vibe.Base.Q8.mul g u2
       · have huInv : uInv = u2 := (q8_mul_left_cancel_eq g u1 u2).mp hu
-        have hMat :
-            Vibe.Base.Q8.mat g * Vibe.Base.Q8.mat u2 =
-              Vibe.Base.Q8.mat u1 := by
-          rw [← Vibe.Base.Q8.mat_mul, ← hu]
+        subst hu
+        rw [huInv]
+        have hMat : Vibe.Base.Q8.mat g * Vibe.Base.Q8.mat u2 = Vibe.Base.Q8.mat (Vibe.Base.Q8.mul g u2) := by
+          rw [← Vibe.Base.Q8.mat_mul]
         have hEntry := congrFun (congrFun hMat c1) c2
         rw [Matrix.mul_apply, Fin.sum_univ_two] at hEntry
-        have hSumC :
-            (∑ x : Fin 2, Vibe.Base.Q8.mat g c1 x * Vibe.Base.Q8.mat u2 x c2) =
-              Vibe.Base.Q8.mat u1 c1 c2 := by
-          rw [Fin.sum_univ_two]
+        rcases fin2_cases c2 with rfl | rfl <;>
+        · simp only [↓reduceIte, zero_ne_one, one_ne_zero, mul_one, mul_zero, add_zero, zero_add]
           exact hEntry
-        have hRight :
-            (∑ x : Fin 2,
-              Vibe.Base.Q8.mat u1 c1 x * (if x = c2 then (1 : ℂ) else 0)) =
-              Vibe.Base.Q8.mat u1 c1 c2 := by
-          rw [Fin.sum_univ_two]
-          fin_cases c2 <;> simp
-        simp only [hu, huInv, ↓reduceIte, uInv]
-        rw [hSumC, hRight]
-      · have huInv : uInv ≠ u2 := fun h =>
-          hu ((q8_mul_left_cancel_eq g u1 u2).mpr h)
-        simp [hu, huInv, uInv]
-    · by_cases hu : u1 = Vibe.Base.Q8.mul g u2
+      · have huInv : uInv ≠ u2 := fun h => hu ((q8_mul_left_cancel_eq g u1 u2).mpr h)
+        simp only [ite_eq_right huInv, ite_eq_right hu, mul_zero, add_zero]
+    · simp only [Fin.sum_univ_two, dgfsLocalGauge, dgfsHCov, Matrix.of_apply, zero_ne_one,
+        one_ne_zero, ↓reduceIte, true_and, false_and, and_false, mul_zero, zero_mul, add_zero,
+        zero_add]
+      by_cases hu : u1 = Vibe.Base.Q8.mul g u2
       · have huInv : uInv = u2 := (q8_mul_left_cancel_eq g u1 u2).mp hu
+        subst hu
+        rw [huInv]
         have hMat :
-            (Vibe.Base.Q8.mat u2)ᴴ = (Vibe.Base.Q8.mat u1)ᴴ * Vibe.Base.Q8.mat g := by
-          have h1 : Vibe.Base.Q8.mat u1 = Vibe.Base.Q8.mat g * Vibe.Base.Q8.mat u2 := by
-            rw [← Vibe.Base.Q8.mat_mul, ← hu]
+            (Vibe.Base.Q8.mat u2)ᴴ =
+              (Vibe.Base.Q8.mat (Vibe.Base.Q8.mul g u2))ᴴ * Vibe.Base.Q8.mat g := by
           calc (Vibe.Base.Q8.mat u2)ᴴ
               = (Vibe.Base.Q8.mat u2)ᴴ * ((Vibe.Base.Q8.mat g)ᴴ * Vibe.Base.Q8.mat g) := by
                   rw [Vibe.Base.Q8.mat_unit_left g, Matrix.mul_one]
             _ = ((Vibe.Base.Q8.mat g * Vibe.Base.Q8.mat u2)ᴴ) * Vibe.Base.Q8.mat g := by
                   rw [Matrix.conjTranspose_mul, Matrix.mul_assoc]
-            _ = (Vibe.Base.Q8.mat u1)ᴴ * Vibe.Base.Q8.mat g := by rw [← h1]
+            _ = (Vibe.Base.Q8.mat (Vibe.Base.Q8.mul g u2))ᴴ * Vibe.Base.Q8.mat g := by
+                  rw [Vibe.Base.Q8.mat_mul]
         have hEntry := congrFun (congrFun hMat c1) c2
         rw [Matrix.mul_apply, Fin.sum_univ_two] at hEntry
-        have hLeft :
-            (∑ x : Fin 2,
-              (if c1 = x then (1 : ℂ) else 0) * (Vibe.Base.Q8.mat u2)ᴴ x c2) =
-              (Vibe.Base.Q8.mat u2)ᴴ c1 c2 := by
-          rw [Fin.sum_univ_two]
-          fin_cases c1 <;> simp
-        have hRight :
-            (∑ x : Fin 2, (Vibe.Base.Q8.mat u1)ᴴ c1 x * Vibe.Base.Q8.mat g x c2) =
-              (Vibe.Base.Q8.mat u2)ᴴ c1 c2 := by
-          rw [Fin.sum_univ_two]
-          exact hEntry.symm
-        simp only [hu, huInv, ↓reduceIte, uInv]
-        rw [hLeft, hRight]
-      · have huInv : uInv ≠ u2 := fun h =>
-          hu ((q8_mul_left_cancel_eq g u1 u2).mpr h)
-        simp [hu, huInv, uInv]
+        rcases fin2_cases c1 with rfl | rfl <;>
+        · simp only [↓reduceIte, zero_ne_one, one_ne_zero, one_mul, zero_mul, add_zero, zero_add]
+          exact hEntry
+      · have huInv : uInv ≠ u2 := fun h => hu ((q8_mul_left_cancel_eq g u1 u2).mpr h)
+        simp only [ite_eq_right huInv, ite_eq_right hu, mul_zero, add_zero]
+    · simp [dgfsLocalGauge, dgfsHCov]
   · let uSh : Fin 8 := Vibe.Base.Q8.mul u1 g
     have hSumL :
         ∀ (vv : Fin 2) (cc : Fin 2),
@@ -599,65 +579,60 @@ private theorem dgfs_hcov_comm_gauge (v : Fin 2) (g : Fin 8) :
       · intro hMem
         exact absurd (Finset.mem_univ u1) hMem
     simp_rw [hSumL, hSumR]
-    fin_cases v1 <;> fin_cases v2 <;>
-      simp only [Fin.sum_univ_two, dgfsLocalGauge, dgfsHCov, Matrix.of_apply, zero_ne_one,
-        one_ne_zero, ↓reduceIte, and_self, and_false, false_and, true_and, mul_zero, zero_mul,
-        add_zero, zero_add]
-    · by_cases hu : u1 = Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)
+    rw [Fin.sum_univ_two, Fin.sum_univ_two]
+    rcases fin2_cases v1 with rfl | rfl <;> rcases fin2_cases v2 with rfl | rfl
+    · simp [dgfsLocalGauge, dgfsHCov]
+    · simp only [Fin.sum_univ_two, dgfsLocalGauge, dgfsHCov, Matrix.of_apply, zero_ne_one,
+        one_ne_zero, ↓reduceIte, true_and, false_and, and_false, mul_zero, zero_mul, add_zero,
+        zero_add]
+      by_cases hu : u1 = Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)
       · have huSh : uSh = u2 := (q8_mul_right_cancel_eq g u1 u2).mp hu
+        subst hu
+        rw [huSh]
         have hMat :
-            Vibe.Base.Q8.mat u2 = Vibe.Base.Q8.mat u1 * Vibe.Base.Q8.mat g := by
-          have h1 : Vibe.Base.Q8.mat u1 = Vibe.Base.Q8.mat u2 * (Vibe.Base.Q8.mat g)ᴴ := by
-            rw [Vibe.Base.Q8.mat_conjTranspose, ← Vibe.Base.Q8.mat_mul, ← hu]
+            Vibe.Base.Q8.mat u2 =
+              Vibe.Base.Q8.mat (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)) * Vibe.Base.Q8.mat g := by
+          have h1 :
+              Vibe.Base.Q8.mat (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)) =
+                Vibe.Base.Q8.mat u2 * (Vibe.Base.Q8.mat g)ᴴ := by
+            rw [Vibe.Base.Q8.mat_conjTranspose, ← Vibe.Base.Q8.mat_mul]
           calc Vibe.Base.Q8.mat u2
               = Vibe.Base.Q8.mat u2 * ((Vibe.Base.Q8.mat g)ᴴ * Vibe.Base.Q8.mat g) := by
                   rw [Vibe.Base.Q8.mat_unit_left g, Matrix.mul_one]
             _ = (Vibe.Base.Q8.mat u2 * (Vibe.Base.Q8.mat g)ᴴ) * Vibe.Base.Q8.mat g := by
                   rw [Matrix.mul_assoc]
-            _ = Vibe.Base.Q8.mat u1 * Vibe.Base.Q8.mat g := by rw [← h1]
+            _ = Vibe.Base.Q8.mat (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)) * Vibe.Base.Q8.mat g := by
+                  rw [← h1]
         have hEntry := congrFun (congrFun hMat c1) c2
         rw [Matrix.mul_apply, Fin.sum_univ_two] at hEntry
-        have hLeft :
-            (∑ x : Fin 2,
-              (if c1 = x then (1 : ℂ) else 0) * Vibe.Base.Q8.mat u2 x c2) =
-              Vibe.Base.Q8.mat u2 c1 c2 := by
-          rw [Fin.sum_univ_two]
-          fin_cases c1 <;> simp
-        have hRight :
-            (∑ x : Fin 2, Vibe.Base.Q8.mat u1 c1 x * Vibe.Base.Q8.mat g x c2) =
-              Vibe.Base.Q8.mat u2 c1 c2 := by
-          rw [Fin.sum_univ_two]
-          exact hEntry.symm
-        simp only [hu, huSh, ↓reduceIte, uSh]
-        rw [hLeft, hRight]
-      · have huSh : uSh ≠ u2 := fun h =>
-          hu ((q8_mul_right_cancel_eq g u1 u2).mpr h)
-        simp [hu, huSh, uSh]
-    · by_cases hu : u1 = Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)
+        rcases fin2_cases c1 with rfl | rfl <;>
+        · simp only [↓reduceIte, zero_ne_one, one_ne_zero, one_mul, zero_mul, add_zero, zero_add]
+          exact hEntry
+      · have huSh : uSh ≠ u2 := fun h => hu ((q8_mul_right_cancel_eq g u1 u2).mpr h)
+        simp only [ite_eq_right huSh, ite_eq_right hu, mul_zero, add_zero]
+    · simp only [Fin.sum_univ_two, dgfsLocalGauge, dgfsHCov, Matrix.of_apply, zero_ne_one,
+        one_ne_zero, ↓reduceIte, true_and, false_and, and_false, mul_zero, zero_mul, add_zero,
+        zero_add]
+      by_cases hu : u1 = Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)
       · have huSh : uSh = u2 := (q8_mul_right_cancel_eq g u1 u2).mp hu
+        subst hu
+        rw [huSh]
         have hMat :
-            Vibe.Base.Q8.mat g * (Vibe.Base.Q8.mat u2)ᴴ = (Vibe.Base.Q8.mat u1)ᴴ := by
-          have h1 : Vibe.Base.Q8.mat u1 = Vibe.Base.Q8.mat u2 * (Vibe.Base.Q8.mat g)ᴴ := by
-            rw [Vibe.Base.Q8.mat_conjTranspose, ← Vibe.Base.Q8.mat_mul, ← hu]
+            Vibe.Base.Q8.mat g * (Vibe.Base.Q8.mat u2)ᴴ =
+              (Vibe.Base.Q8.mat (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)))ᴴ := by
+          have h1 :
+              Vibe.Base.Q8.mat (Vibe.Base.Q8.mul u2 (Vibe.Base.Q8.inv g)) =
+                Vibe.Base.Q8.mat u2 * (Vibe.Base.Q8.mat g)ᴴ := by
+            rw [Vibe.Base.Q8.mat_conjTranspose, ← Vibe.Base.Q8.mat_mul]
           rw [h1, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
         have hEntry := congrFun (congrFun hMat c1) c2
         rw [Matrix.mul_apply, Fin.sum_univ_two] at hEntry
-        have hLeft :
-            (∑ x : Fin 2, Vibe.Base.Q8.mat g c1 x * (Vibe.Base.Q8.mat u2)ᴴ x c2) =
-              (Vibe.Base.Q8.mat u1)ᴴ c1 c2 := by
-          rw [Fin.sum_univ_two]
+        rcases fin2_cases c2 with rfl | rfl <;>
+        · simp only [↓reduceIte, zero_ne_one, one_ne_zero, mul_one, mul_zero, add_zero, zero_add]
           exact hEntry
-        have hRight :
-            (∑ x : Fin 2,
-              (Vibe.Base.Q8.mat u1)ᴴ c1 x * (if x = c2 then (1 : ℂ) else 0)) =
-              (Vibe.Base.Q8.mat u1)ᴴ c1 c2 := by
-          rw [Fin.sum_univ_two]
-          fin_cases c2 <;> simp
-        simp only [hu, huSh, ↓reduceIte, uSh]
-        rw [hLeft, hRight]
-      · have huSh : uSh ≠ u2 := fun h =>
-          hu ((q8_mul_right_cancel_eq g u1 u2).mpr h)
-        simp [hu, huSh, uSh]
+      · have huSh : uSh ≠ u2 := fun h => hu ((q8_mul_right_cancel_eq g u1 u2).mpr h)
+        simp only [ite_eq_right huSh, ite_eq_right hu, mul_zero, add_zero]
+    · simp [dgfsLocalGauge, dgfsHCov]
 
 private theorem dgfs_ucov_unitary (θ : ℝ) :
     (dgfsUCov θ)ᴴ * dgfsUCov θ = 1 ∧ dgfsUCov θ * (dgfsUCov θ)ᴴ = 1 := by
@@ -694,40 +669,38 @@ private theorem dgfs_ucov_unitary (θ : ℝ) :
   constructor
   · rw [hUDag]
     unfold dgfsUCov
-    rw [add_mul, mul_sub, mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
-      Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
-      Matrix.one_mul, Matrix.mul_one, dgfs_hcov_sq]
+    rw [add_mul, mul_sub, mul_sub]
+    simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, dgfs_hcov_sq]
     ext p q
     simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
       Matrix.one_apply]
-    have hZ :
+    rw [show
         (Real.cos θ : ℂ) * ((Real.cos θ : ℂ) * (if p = q then (1 : ℂ) else 0)) -
-          (Real.cos θ : ℂ) * ((Complex.I * (Real.sin θ : ℂ)) * dgfsHCov p q) +
-          ((Complex.I * (Real.sin θ : ℂ)) * ((Real.cos θ : ℂ) * dgfsHCov p q) -
+          (Complex.I * (Real.sin θ : ℂ)) * ((Real.cos θ : ℂ) * dgfsHCov p q) +
+          ((Real.cos θ : ℂ) * ((Complex.I * (Real.sin θ : ℂ)) * dgfsHCov p q) -
             (Complex.I * (Real.sin θ : ℂ)) * ((Complex.I * (Real.sin θ : ℂ)) *
               (if p = q then (1 : ℂ) else 0))) =
         ((Real.cos θ : ℂ) * (Real.cos θ : ℂ) -
           (Complex.I * (Real.sin θ : ℂ)) * (Complex.I * (Real.sin θ : ℂ))) *
-            (if p = q then (1 : ℂ) else 0) := by ring
-    rw [hZ, hTrig, one_mul]
+            (if p = q then (1 : ℂ) else 0) by ring,
+      hTrig, one_mul]
   · rw [hUDag]
     unfold dgfsUCov
-    rw [sub_mul, mul_add, mul_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
-      Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
-      Matrix.one_mul, Matrix.mul_one, dgfs_hcov_sq]
+    rw [sub_mul, mul_add, mul_add]
+    simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, dgfs_hcov_sq]
     ext p q
     simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
       Matrix.one_apply]
-    have hZ :
+    rw [show
         (Real.cos θ : ℂ) * ((Real.cos θ : ℂ) * (if p = q then (1 : ℂ) else 0)) +
-          (Real.cos θ : ℂ) * ((Complex.I * (Real.sin θ : ℂ)) * dgfsHCov p q) -
-          ((Complex.I * (Real.sin θ : ℂ)) * ((Real.cos θ : ℂ) * dgfsHCov p q) +
+          (Complex.I * (Real.sin θ : ℂ)) * ((Real.cos θ : ℂ) * dgfsHCov p q) -
+          ((Real.cos θ : ℂ) * ((Complex.I * (Real.sin θ : ℂ)) * dgfsHCov p q) +
             (Complex.I * (Real.sin θ : ℂ)) * ((Complex.I * (Real.sin θ : ℂ)) *
               (if p = q then (1 : ℂ) else 0))) =
         ((Real.cos θ : ℂ) * (Real.cos θ : ℂ) -
           (Complex.I * (Real.sin θ : ℂ)) * (Complex.I * (Real.sin θ : ℂ))) *
-            (if p = q then (1 : ℂ) else 0) := by ring
-    rw [hZ, hTrig, one_mul]
+            (if p = q then (1 : ℂ) else 0) by ring,
+      hTrig, one_mul]
 
 private theorem dgfs_hb_noncomm_gauge (v : Fin 2) (g : Fin 8)
     (hg : g = 2 ∨ g = 4 ∨ g = 6) :
@@ -735,52 +708,39 @@ private theorem dgfs_hb_noncomm_gauge (v : Fin 2) (g : Fin 8)
     dgfsLocalGauge v g * dgfsHBare * (dgfsLocalGauge v g)ᴴ ≠ dgfsHBare := by
   have hPair : dgfsLocalGauge v g * dgfsHBare ≠ dgfsHBare * dgfsLocalGauge v g := by
     intro hEq
-    fin_cases v
+    rcases fin2_cases v with rfl | rfl
     · let p0 : DgfsBasis32 := (0, 0, g)
       let q0 : DgfsBasis32 := (1, 0, 0)
       have hEntry := congrFun (congrFun hEq p0) q0
-      rw [Matrix.mul_apply, Matrix.mul_apply, dgfs_sum_prod, dgfs_sum_prod] at hEntry
-      have hL :
-          (∑ w : Fin 2 × Fin 2 × Fin 8,
-            dgfsLocalGauge 0 g p0 w * dgfsHBare w q0) =
-            Vibe.Base.Q8.mat g 0 0 := by
-        rw [Fintype.sum_prod_type]
+      have hL : (dgfsLocalGauge 0 g * dgfsHBare) p0 q0 = Vibe.Base.Q8.mat g 0 0 := by
+        rw [Matrix.mul_apply, dgfs_sum_prod]
         rw [Finset.sum_eq_single (0 : Fin 2)]
-        · rw [Fintype.sum_prod_type]
-          rw [Finset.sum_eq_single (0 : Fin 2)]
+        · rw [Finset.sum_eq_single (0 : Fin 2)]
           · rw [Finset.sum_eq_single (0 : Fin 8)]
             · simp [p0, q0, dgfsLocalGauge, dgfsHBare, q8_mul_zero_right]
             · intro u _ hu
-              have h0 : dgfsHBare (0, 0, u) q0 = 0 := by
-                simp [q0, dgfsHBare, hu]
+              have h0 : dgfsHBare (0, 0, u) q0 = 0 := by simp [q0, dgfsHBare, hu]
               rw [h0, mul_zero]
             · intro hm; exact absurd (Finset.mem_univ (0 : Fin 8)) hm
           · intro c _ hc
-            have h0 : ∑ u : Fin 8, dgfsLocalGauge 0 g p0 (0, c, u) * dgfsHBare (0, c, u) q0 = 0 := by
-              refine Finset.sum_eq_zero fun u _ => ?_
-              have hz : dgfsHBare (0, c, u) q0 = 0 := by simp [q0, dgfsHBare, hc]
-              rw [hz, mul_zero]
-            exact h0
+            refine Finset.sum_eq_zero fun u _ => ?_
+            have hz : dgfsHBare (0, c, u) q0 = 0 := by simp [q0, dgfsHBare, hc]
+            rw [hz, mul_zero]
           · intro hm; exact absurd (Finset.mem_univ (0 : Fin 2)) hm
         · intro vv _ hvv
-          rw [Fintype.sum_prod_type]
           refine Finset.sum_eq_zero fun c _ => Finset.sum_eq_zero fun u _ => ?_
           have hz : dgfsLocalGauge 0 g p0 (vv, c, u) = 0 := by
             simp [p0, dgfsLocalGauge, Ne.symm hvv]
           rw [hz, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ (0 : Fin 2)) hm
-      have hR :
-          (∑ w : Fin 2 × Fin 2 × Fin 8,
-            dgfsHBare p0 w * dgfsLocalGauge 0 g w q0) = (1 : ℂ) := by
-        rw [Fintype.sum_prod_type]
+      have hR : (dgfsHBare * dgfsLocalGauge 0 g) p0 q0 = (1 : ℂ) := by
+        rw [Matrix.mul_apply, dgfs_sum_prod]
         rw [Finset.sum_eq_single (1 : Fin 2)]
-        · rw [Fintype.sum_prod_type]
-          rw [Finset.sum_eq_single (0 : Fin 2)]
+        · rw [Finset.sum_eq_single (0 : Fin 2)]
           · rw [Finset.sum_eq_single g]
             · simp [p0, q0, dgfsLocalGauge, dgfsHBare, q8_mul_zero_right]
             · intro u _ hu
-              have h0 : dgfsHBare p0 (1, 0, u) = 0 := by
-                simp [p0, dgfsHBare, Ne.symm hu]
+              have h0 : dgfsHBare p0 (1, 0, u) = 0 := by simp [p0, dgfsHBare, Ne.symm hu]
               rw [h0, zero_mul]
             · intro hm; exact absurd (Finset.mem_univ g) hm
           · intro c _ hc
@@ -789,13 +749,11 @@ private theorem dgfs_hb_noncomm_gauge (v : Fin 2) (g : Fin 8)
             rw [hz, zero_mul]
           · intro hm; exact absurd (Finset.mem_univ (0 : Fin 2)) hm
         · intro vv _ hvv
-          rw [Fintype.sum_prod_type]
           refine Finset.sum_eq_zero fun c _ => Finset.sum_eq_zero fun u _ => ?_
           have hz : dgfsLocalGauge 0 g (vv, c, u) q0 = 0 := by
             simp [q0, dgfsLocalGauge, hvv]
           rw [hz, mul_zero]
         · intro hm; exact absurd (Finset.mem_univ (1 : Fin 2)) hm
-      rw [← dgfs_sum_prod] at hL hR
       rw [hL, hR] at hEntry
       rcases hg with rfl | rfl | rfl
       · have h200 : Vibe.Base.Q8.mat 2 0 0 = Complex.I := by
@@ -817,19 +775,14 @@ private theorem dgfs_hb_noncomm_gauge (v : Fin 2) (g : Fin 8)
     · let p1 : DgfsBasis32 := (0, 0, 0)
       let q1 : DgfsBasis32 := (1, 0, g)
       have hEntry := congrFun (congrFun hEq p1) q1
-      rw [Matrix.mul_apply, Matrix.mul_apply, dgfs_sum_prod, dgfs_sum_prod] at hEntry
-      have hL :
-          (∑ w : Fin 2 × Fin 2 × Fin 8,
-            dgfsLocalGauge 1 g p1 w * dgfsHBare w q1) = (1 : ℂ) := by
-        rw [Fintype.sum_prod_type]
+      have hL : (dgfsLocalGauge 1 g * dgfsHBare) p1 q1 = (1 : ℂ) := by
+        rw [Matrix.mul_apply, dgfs_sum_prod]
         rw [Finset.sum_eq_single (0 : Fin 2)]
-        · rw [Fintype.sum_prod_type]
-          rw [Finset.sum_eq_single (0 : Fin 2)]
+        · rw [Finset.sum_eq_single (0 : Fin 2)]
           · rw [Finset.sum_eq_single g]
             · simp [p1, q1, dgfsLocalGauge, dgfsHBare, Vibe.Base.Q8.matInt_inv_right]
             · intro u _ hu
-              have h0 : dgfsHBare (0, 0, u) q1 = 0 := by
-                simp [q1, dgfsHBare, hu]
+              have h0 : dgfsHBare (0, 0, u) q1 = 0 := by simp [q1, dgfsHBare, hu]
               rw [h0, mul_zero]
             · intro hm; exact absurd (Finset.mem_univ g) hm
           · intro c _ hc
@@ -838,25 +791,19 @@ private theorem dgfs_hb_noncomm_gauge (v : Fin 2) (g : Fin 8)
             rw [hz, mul_zero]
           · intro hm; exact absurd (Finset.mem_univ (0 : Fin 2)) hm
         · intro vv _ hvv
-          rw [Fintype.sum_prod_type]
           refine Finset.sum_eq_zero fun c _ => Finset.sum_eq_zero fun u _ => ?_
           have hz : dgfsLocalGauge 1 g p1 (vv, c, u) = 0 := by
             simp [p1, dgfsLocalGauge, Ne.symm hvv]
           rw [hz, zero_mul]
         · intro hm; exact absurd (Finset.mem_univ (0 : Fin 2)) hm
-      have hR :
-          (∑ w : Fin 2 × Fin 2 × Fin 8,
-            dgfsHBare p1 w * dgfsLocalGauge 1 g w q1) =
-            Vibe.Base.Q8.mat g 0 0 := by
-        rw [Fintype.sum_prod_type]
+      have hR : (dgfsHBare * dgfsLocalGauge 1 g) p1 q1 = Vibe.Base.Q8.mat g 0 0 := by
+        rw [Matrix.mul_apply, dgfs_sum_prod]
         rw [Finset.sum_eq_single (1 : Fin 2)]
-        · rw [Fintype.sum_prod_type]
-          rw [Finset.sum_eq_single (0 : Fin 2)]
+        · rw [Finset.sum_eq_single (0 : Fin 2)]
           · rw [Finset.sum_eq_single (0 : Fin 8)]
             · simp [p1, q1, dgfsLocalGauge, dgfsHBare, Vibe.Base.Q8.matInt_inv_right]
             · intro u _ hu
-              have h0 : dgfsHBare p1 (1, 0, u) = 0 := by
-                simp [p1, dgfsHBare, Ne.symm hu]
+              have h0 : dgfsHBare p1 (1, 0, u) = 0 := by simp [p1, dgfsHBare, Ne.symm hu]
               rw [h0, zero_mul]
             · intro hm; exact absurd (Finset.mem_univ (0 : Fin 8)) hm
           · intro c _ hc
@@ -865,13 +812,11 @@ private theorem dgfs_hb_noncomm_gauge (v : Fin 2) (g : Fin 8)
             rw [hz, zero_mul]
           · intro hm; exact absurd (Finset.mem_univ (0 : Fin 2)) hm
         · intro vv _ hvv
-          rw [Fintype.sum_prod_type]
           refine Finset.sum_eq_zero fun c _ => Finset.sum_eq_zero fun u _ => ?_
           have hz : dgfsLocalGauge 1 g (vv, c, u) q1 = 0 := by
             simp [q1, dgfsLocalGauge, hvv]
           rw [hz, mul_zero]
         · intro hm; exact absurd (Finset.mem_univ (1 : Fin 2)) hm
-      rw [← dgfs_sum_prod] at hL hR
       rw [hL, hR] at hEntry
       rcases hg with rfl | rfl | rfl
       · have h200 : Vibe.Base.Q8.mat 2 0 0 = Complex.I := by
@@ -958,16 +903,17 @@ theorem thm_dgfs_q8_nonabelian_gauss_commutation_and_bare_violation :
            dgfs_localGauge_comm_vertices g h⟩
   · intro hEq
     rw [dgfs_localGauge_mul, dgfs_localGauge_mul] at hEq
-    have hEntry := congrFun (congrFun hEq (0, 0, 0)) (0, 1, Vibe.Base.Q8.mul 2 4)
+    have hEntry := congrFun (congrFun hEq (0, 0, Vibe.Base.Q8.mul 2 4)) (0, 1, 0)
     have h24 : Vibe.Base.Q8.mul 2 4 = 6 := by decide
     have h42 : Vibe.Base.Q8.mul 4 2 = 7 := by decide
     simp only [dgfsLocalGauge, Matrix.of_apply, h24, h42, ↓reduceIte] at hEntry
-    have hNe : (6 : Fin 8) ≠ 7 := by decide
-    simp only [hNe, and_false, ↓reduceIte] at hEntry
+    have hNe : (6 : Fin 8) ≠ Vibe.Base.Q8.mul (7 : Fin 8) 0 := by decide
+    have hNot : ¬ (True ∧ (6 : Fin 8) = Vibe.Base.Q8.mul 7 0) := fun h => hNe h.2
     have h601 : Vibe.Base.Q8.mat 6 0 1 = Complex.I := by
       have hi : Vibe.Base.Q8.matInt 6 0 1 = (0, 1) := rfl
       simp [Vibe.Base.Q8.mat, hi, Vibe.Base.Q8.gToC]
-    rw [h601] at hEntry
+    rw [q8_mul_zero_right, ite_eq_left (⟨trivial, rfl⟩ : True ∧ (6 : Fin 8) = 6),
+      ite_eq_right hNot, h601] at hEntry
     have hIm := congrArg Complex.im hEntry
     norm_num at hIm
   · intro v g θ
@@ -979,8 +925,8 @@ theorem thm_dgfs_q8_nonabelian_gauss_commutation_and_bare_violation :
         (dgfsUCov θ) (dgfs_ucov_unitary θ).1
     have hUCov : dgfsLocalGauge v g * dgfsUCov θ * (dgfsLocalGauge v g)ᴴ = dgfsUCov θ := by
       unfold dgfsUCov
-      rw [mul_sub, sub_mul, Matrix.mul_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
-        Matrix.smul_mul, (dgfs_localGauge_unitary v g).2, ← Matrix.mul_assoc, hCov]
+      rw [mul_sub, sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
+        (dgfs_localGauge_unitary v g).2, Matrix.mul_smul, Matrix.smul_mul, hCov]
     exact ⟨hCov, dgfs_hcov_comm_gauge v g, hU, hUCov⟩
   · intro v g θ hg
     have hBad := dgfs_hb_noncomm_gauge v g hg
@@ -992,8 +938,8 @@ theorem thm_dgfs_q8_nonabelian_gauss_commutation_and_bare_violation :
           (-(Complex.I * (Real.sin θ : ℂ))) •
             (dgfsLocalGauge v g * dgfsHBare * (dgfsLocalGauge v g)ᴴ - dgfsHBare) := by
       unfold dgfsUBare
-      rw [mul_sub, sub_mul, Matrix.mul_one, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
-        Matrix.smul_mul, (dgfs_localGauge_unitary v g).2]
+      rw [mul_sub, sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
+        (dgfs_localGauge_unitary v g).2, Matrix.mul_smul, Matrix.smul_mul]
       ext p q
       simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.mul_assoc]
       ring
@@ -1006,7 +952,7 @@ theorem thm_dgfs_q8_nonabelian_gauss_commutation_and_bare_violation :
     ext p q
     have hEntry := congrFun (congrFun hSub.symm p) q
     simp only [Matrix.smul_apply, smul_eq_mul, Matrix.zero_apply] at hEntry
-    exact (mul_eq_zero.mp hEntry).resolve_left hScNe
+    exact sub_eq_zero.mp ((mul_eq_zero.mp hEntry).resolve_left hScNe)
 
 /-! ## Section 2: `Q_8 < SU(2)` Color-Singlet Mesons & 4-Vertex Two-Meson Scattering Invariance -/
 
@@ -1036,8 +982,6 @@ private theorem dgfs_mesonAmp_eq_matrix (ψx ψy : Matrix (Fin 2) (Fin 1) ℂ)
   rw [Matrix.mul_apply]
   simp_rw [Matrix.mul_apply, Matrix.conjTranspose_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun c' _ => ?_
-  rfl
 
 private theorem dgfs_mesonAmp_inv (gx gy : Fin 8) (ψx ψy : Matrix (Fin 2) (Fin 1) ℂ)
     (Uxy : Matrix (Fin 2) (Fin 2) ℂ) :
@@ -1118,15 +1062,13 @@ theorem thm_dgfs_color_singlet_meson_and_two_meson_invariance :
     have h21 : Vibe.Base.Q8.matInt 2 0 1 = (0, 0) := rfl
     simp [Vibe.Base.Q8.mat, h20, h21, Vibe.Base.Q8.gToC] at h00
   · intro hEq
-    have hIm := congrArg Complex.im hEq
-    unfold dgfsTwoMesonAmp dgfsMesonAmp at hIm
+    have hRe := congrArg Complex.re hEq
+    unfold dgfsTwoMesonAmp dgfsMesonAmp at hRe
     simp only [Matrix.mul_apply, Fin.sum_univ_two, dgfsSpinorUpCol, Matrix.of_apply,
-      Vibe.Base.Q8.mat_zero, Matrix.one_mul, Matrix.one_apply, zero_ne_one, one_ne_zero] at hIm
-    have h20 : Vibe.Base.Q8.matInt 2 0 0 = (0, 1) := rfl
-    have h21 : Vibe.Base.Q8.matInt 2 0 1 = (0, 0) := rfl
+      Vibe.Base.Q8.mat_zero, Matrix.one_apply, zero_ne_one, one_ne_zero] at hRe
     have h40 : Vibe.Base.Q8.matInt 4 0 0 = (0, 0) := rfl
     have h41 : Vibe.Base.Q8.matInt 4 1 0 = (-1, 0) := rfl
-    simp [Vibe.Base.Q8.mat, h20, h21, h40, h41, Vibe.Base.Q8.gToC] at hIm
+    simp [Vibe.Base.Q8.mat, h40, h41, Vibe.Base.Q8.gToC] at hRe
 
 /-! ## Section 3: Dynamical String Breaking Saturation, Avoided Crossing & Unitary Dynamics -/
 
@@ -1216,10 +1158,8 @@ theorem thm_dgfs_string_breaking_avoided_crossing_and_saturation :
       norm_num
       linear_combination (1 / 4 : ℝ) * hD2
     · intro E hE
-      have hDiscNonneg : 0 ≤ dgfsSbDisc σ r m V := by
-        unfold dgfsSbDisc; exact Real.sqrt_nonneg _
-      have hAbsLe : σ * r - 2 * m ≤ dgfsSbDisc σ r m V := by
-        have h1 : σ * r - 2 * m ≤ |σ * r - 2 * m| := le_abs_self _
+      have hAbsLe : 2 * m - σ * r ≤ dgfsSbDisc σ r m V := by
+        have h1 : -(σ * r - 2 * m) ≤ |σ * r - 2 * m| := neg_le_abs _
         have h2 : |σ * r - 2 * m| ≤ dgfsSbDisc σ r m V := by
           unfold dgfsSbDisc
           rw [← Real.sqrt_sq_eq_abs (σ * r - 2 * m)]
@@ -1230,6 +1170,8 @@ theorem thm_dgfs_string_breaking_avoided_crossing_and_saturation :
       have h00Pos : 0 < σ * r - E := by linarith
       have hProdPos : 0 < (dgfsSbEPlus σ r m V - E) * (dgfsSbEMinus σ r m V - E) := by
         have hGe : dgfsSbEMinus σ r m V ≤ dgfsSbEPlus σ r m V := by
+          have hDiscNonneg : 0 ≤ dgfsSbDisc σ r m V := by
+            unfold dgfsSbDisc; exact Real.sqrt_nonneg _
           unfold dgfsSbEPlus dgfsSbEMinus; linarith
         exact mul_pos (by linarith) (sub_pos.mpr hE)
       have hDetEq :
@@ -1237,13 +1179,17 @@ theorem thm_dgfs_string_breaking_avoided_crossing_and_saturation :
             (dgfsSbEPlus σ r m V - E) * (dgfsSbEMinus σ r m V - E) := by
         unfold dgfsSbEPlus dgfsSbEMinus
         linear_combination (1 / 4 : ℝ) * hD2
+      have hHam00 : dgfsSbHam σ r m V 0 0 = σ * r := rfl
+      have hHam01 : dgfsSbHam σ r m V 0 1 = V := rfl
+      have hHam10 : dgfsSbHam σ r m V 1 0 = V := rfl
+      have hHam11 : dgfsSbHam σ r m V 1 1 = 2 * m := rfl
       apply Vibe.Base.MathlibBridges.posDef_fin2_real_sylvester
-      · simp [dgfsSbHam]
-      · simp [dgfsSbHam, Matrix.sub_apply, h00Pos]
-      · simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, dgfsSbHam, Matrix.of_apply,
-          Matrix.one_apply, ↓reduceIte, zero_ne_one, mul_one, mul_zero, sub_zero]
-        have hAlg : (σ * r - E) * (2 * m - E) - V * V = (dgfsSbEPlus σ r m V - E) *
-            (dgfsSbEMinus σ r m V - E) := hDetEq
+      · simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply,
+          one_ne_zero, zero_ne_one, ↓reduceIte, mul_zero, sub_zero, hHam10, hHam01]
+      · simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply,
+          ↓reduceIte, mul_one, hHam00, h00Pos]
+      · simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply,
+          ↓reduceIte, zero_ne_one, mul_one, mul_zero, sub_zero, hHam00, hHam11, hHam01]
         linarith
   · intro σ r m V hV
     have hVsq : 0 < V ^ 2 := sq_pos_of_ne_zero hV
@@ -1285,6 +1231,9 @@ theorem thm_dgfs_string_breaking_avoided_crossing_and_saturation :
         linarith
       rw [le_div_iff₀ hDiffPos]
       linarith
+    have hHalf : (dgfsSbDisc σ r m V - d) / 2 ≤ V ^ 2 / d := by
+      have hDiv2 : (2 * V ^ 2 / d) / 2 = V ^ 2 / d := by ring
+      linarith
     unfold dgfsSbEMinus
     have hEq : (σ * r + 2 * m - dgfsSbDisc σ r m V) / 2 =
         2 * m - (dgfsSbDisc σ r m V - d) / 2 := by
@@ -1321,9 +1270,9 @@ theorem thm_dgfs_string_breaking_avoided_crossing_and_saturation :
     have hUnit : (dgfsSbThresholdU V t)ᴴ * dgfsSbThresholdU V t = 1 := by
       ext i j
       rw [Matrix.mul_apply, Fin.sum_univ_two]
-      fin_cases i <;> fin_cases j <;>
+      rcases fin2_cases i with rfl | rfl <;> rcases fin2_cases j with rfl | rfl <;>
         simp only [Matrix.conjTranspose_apply, Matrix.one_apply, dgfsSbThresholdU,
-          Matrix.of_apply, ↓reduceIte, zero_ne_one, one_ne_zero, hCosConj, hSinConj]
+          Matrix.of_apply, zero_ne_one, one_ne_zero, ↓reduceIte, hCosConj, hSinConj]
       · calc (Real.cos (V * t) : ℂ) * (Real.cos (V * t) : ℂ) +
               Complex.I * (Real.sin (V * t) : ℂ) * -(Complex.I * (Real.sin (V * t) : ℂ))
             = (Real.cos (V * t) : ℂ) * (Real.cos (V * t) : ℂ) -
@@ -1346,7 +1295,7 @@ theorem thm_dgfs_string_breaking_avoided_crossing_and_saturation :
         (dgfsSbThresholdU V t) hUnit, ?_⟩
     have hComp : (dgfsSbThresholdU V t *ᵥ dgfsKetString) 1 =
         -(Complex.I * (Real.sin (V * t) : ℂ)) := by
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, dgfsSbThresholdU, dgfsKetString]
+      simp [Matrix.mulVec, dotProduct, dgfsSbThresholdU, dgfsKetString]
     rw [hComp, Complex.normSq_neg, Complex.normSq_mul, Complex.normSq_I, one_mul,
       Complex.normSq_ofReal, sq]
   · refine ⟨?_, ?_, ?_⟩
@@ -1360,7 +1309,7 @@ theorem thm_dgfs_string_breaking_avoided_crossing_and_saturation :
       norm_num
     · intro t
       have hComp : (dgfsSbThresholdU 0 t *ᵥ dgfsKetString) 1 = 0 := by
-        simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, dgfsSbThresholdU, dgfsKetString]
+        simp [Matrix.mulVec, dotProduct, dgfsSbThresholdU, dgfsKetString]
       rw [hComp, Complex.normSq_zero]
     · intro σ B hσ
       refine ⟨max 1 (B / σ + 1), lt_of_lt_of_le (by norm_num) (le_max_left _ _), ?_⟩
@@ -1443,7 +1392,9 @@ private theorem dgfs_glueDecayU_unitary (θ : ℝ) :
     rw [Complex.star_def, map_mul, Complex.conj_I, Complex.conj_ofReal]
     ring
   have hK2 : (dgfsGlueK * dgfsGlueK) * (dgfsGlueK * dgfsGlueK) = dgfsGlueK * dgfsGlueK := by
-    rw [← Matrix.mul_assoc dgfsGlueK dgfsGlueK _, dgfs_glueK_cube]
+    calc (dgfsGlueK * dgfsGlueK) * (dgfsGlueK * dgfsGlueK)
+        = (dgfsGlueK * dgfsGlueK * dgfsGlueK) * dgfsGlueK := by simp only [Matrix.mul_assoc]
+      _ = dgfsGlueK * dgfsGlueK := by rw [dgfs_glueK_cube]
   have hTrig :
       ((Real.cos θ : ℂ) * (Real.cos θ : ℂ) -
         (Complex.I * (Real.sin θ : ℂ)) * (Complex.I * (Real.sin θ : ℂ))) = 1 := by
@@ -1507,8 +1458,6 @@ private theorem dgfs_glueHam_pure_all_pow (beta mG e1M e2M : ℝ) (k : ℕ) :
      (dgfsGlueHam beta mG e1M e2M 0 ^ k) 3 1 = 0 ∧
      (dgfsGlueHam beta mG e1M e2M 0 ^ k) 2 0 = 0 ∧
      (dgfsGlueHam beta mG e1M e2M 0 ^ k) 2 1 = 0) := by
-  let H0 := dgfsGlueHam beta mG e1M e2M 0
-  change (H0 ^ k) 3 0 = 0 ∧ (H0 ^ k) 3 1 = 0 ∧ (H0 ^ k) 2 0 = 0 ∧ (H0 ^ k) 2 1 = 0
   induction k with
   | zero =>
       simp only [pow_zero, Matrix.one_apply]
@@ -1516,9 +1465,43 @@ private theorem dgfs_glueHam_pure_all_pow (beta mG e1M e2M : ℝ) (k : ℕ) :
   | succ n ih =>
       rcases ih with ⟨h30, h31, h20, h21⟩
       rw [pow_succ']
-      refine ⟨?_, ?_, ?_, ?_⟩ <;>
+      refine ⟨?_, ?_, ?_, ?_⟩
       · rw [Matrix.mul_apply, Fin.sum_univ_four]
-        simp [H0, dgfsGlueHam, h30, h31, h20, h21]
+        change dgfsGlueHam beta mG e1M e2M 0 3 0 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 0 0 +
+          dgfsGlueHam beta mG e1M e2M 0 3 1 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 1 0 +
+          dgfsGlueHam beta mG e1M e2M 0 3 2 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 2 0 +
+          dgfsGlueHam beta mG e1M e2M 0 3 3 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 3 0 = 0
+        have h30m : dgfsGlueHam beta mG e1M e2M 0 3 0 = 0 := rfl
+        have h31m : dgfsGlueHam beta mG e1M e2M 0 3 1 = 0 := rfl
+        have h32m : dgfsGlueHam beta mG e1M e2M 0 3 2 = 0 := rfl
+        rw [h30m, h31m, h32m, h30]; ring
+      · rw [Matrix.mul_apply, Fin.sum_univ_four]
+        change dgfsGlueHam beta mG e1M e2M 0 3 0 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 0 1 +
+          dgfsGlueHam beta mG e1M e2M 0 3 1 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 1 1 +
+          dgfsGlueHam beta mG e1M e2M 0 3 2 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 2 1 +
+          dgfsGlueHam beta mG e1M e2M 0 3 3 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 3 1 = 0
+        have h30m : dgfsGlueHam beta mG e1M e2M 0 3 0 = 0 := rfl
+        have h31m : dgfsGlueHam beta mG e1M e2M 0 3 1 = 0 := rfl
+        have h32m : dgfsGlueHam beta mG e1M e2M 0 3 2 = 0 := rfl
+        rw [h30m, h31m, h32m, h31]; ring
+      · rw [Matrix.mul_apply, Fin.sum_univ_four]
+        change dgfsGlueHam beta mG e1M e2M 0 2 0 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 0 0 +
+          dgfsGlueHam beta mG e1M e2M 0 2 1 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 1 0 +
+          dgfsGlueHam beta mG e1M e2M 0 2 2 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 2 0 +
+          dgfsGlueHam beta mG e1M e2M 0 2 3 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 3 0 = 0
+        have h20m : dgfsGlueHam beta mG e1M e2M 0 2 0 = 0 := rfl
+        have h21m : dgfsGlueHam beta mG e1M e2M 0 2 1 = 0 := rfl
+        have h23m : dgfsGlueHam beta mG e1M e2M 0 2 3 = 0 := rfl
+        rw [h20m, h21m, h23m, h20]; ring
+      · rw [Matrix.mul_apply, Fin.sum_univ_four]
+        change dgfsGlueHam beta mG e1M e2M 0 2 0 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 0 1 +
+          dgfsGlueHam beta mG e1M e2M 0 2 1 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 1 1 +
+          dgfsGlueHam beta mG e1M e2M 0 2 2 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 2 1 +
+          dgfsGlueHam beta mG e1M e2M 0 2 3 * (dgfsGlueHam beta mG e1M e2M 0 ^ n) 3 1 = 0
+        have h20m : dgfsGlueHam beta mG e1M e2M 0 2 0 = 0 := rfl
+        have h21m : dgfsGlueHam beta mG e1M e2M 0 2 1 = 0 := rfl
+        have h23m : dgfsGlueHam beta mG e1M e2M 0 2 3 = 0 := rfl
+        rw [h20m, h21m, h23m, h21]; ring
 
 /-- Exact `SU(2)` spin-`j` (`twoJ = 2 j`) Casimir eigenvalue `twoJ (twoJ + 2) / 4`. -/
 noncomputable def dgfsSu2Casimir (twoJ : ℕ) : ℝ :=
@@ -1585,10 +1568,12 @@ theorem thm_dgfs_glueball_meson_decay_and_tier_c_boundary :
       simp [dgfsGlueHam]
       ring
     · intro ht
-      rw [sq, Matrix.mul_apply, Fin.sum_univ_four]
-      simp [dgfsGlueHam]
-      have hSq : 0 < tHop ^ 2 := sq_pos_of_ne_zero ht
-      linarith
+      have hVal : (dgfsGlueHam beta mG e1M e2M tHop ^ 2) 3 1 = tHop ^ 2 := by
+        rw [sq, Matrix.mul_apply, Fin.sum_univ_four]
+        simp [dgfsGlueHam]
+        ring
+      rw [hVal]
+      exact sq_pos_of_ne_zero ht
   · intro beta mG e1M e2M k
     exact ⟨(dgfs_glueHam_pure_all_pow beta mG e1M e2M k).2.1,
            (dgfs_glueHam_pure_all_pow beta mG e1M e2M k).1⟩
@@ -1599,7 +1584,6 @@ theorem thm_dgfs_glueball_meson_decay_and_tier_c_boundary :
       simp only [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
         Matrix.one_apply, dgfsGlueK, Matrix.of_apply]
       norm_num
-      push_cast
       ring
     have hNorm : Complex.normSq ((dgfsGlueDecayU θ) 2 0) = ((1 - Real.cos θ) / 2) ^ 2 := by
       rw [hEntry, Complex.normSq_ofReal, sq]
