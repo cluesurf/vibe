@@ -1,0 +1,41 @@
+\section{Open Problems}
+\label{sec:open-problems}
+
+While the algebraic obstructions and finite-circuit theorems above close completely, connecting these unitary modules to macroscopic dynamics on $\{3,4,3,4\}$ leaves four concrete problems open. Table~\ref{tab:scope-map} records each theorem's exact verification domain and external scope boundary.
+
+\begin{table}[tb]
+\centering
+\caption{Verification map separating Lean~4 proofs from companion numerical audits and external scope boundaries~\cite{pollard2026repo}.}
+\label{tab:scope-map}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Result & Verification & Exact domain & External scope boundary \\
+\midrule
+Thm.~\ref{thm:valence-alg} (valence) & Lean~4 & $\mathbb{Q}^5$, $\{-1,0,+1\}^2$ & None (exact algebraic identities) \\
+Thm.~\ref{thm:feedback-agent} ($1{,}215$-dim) & Lean~4 + num. & $\mathbb{Q}^{1215}$, $t \ge 1$ & Bare $U = P \circ C$ compilation, bulk backflow \\
+Thm.~\ref{thm:arch1} (Arch.~I, $18^D$) & Lean~4 + num. & $(\mathbb{Z}_3)^9$, $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ & Bare $U$ compilation, $d \to \infty$ fault tolerance \\
+Thm.~\ref{thm:arch3} (Arch.~III, $M_3$) & Lean~4 + num. & $\mathbb{R}^4$, $\mathbb{Z}[\zeta_9][1/6]$ & Bare $U$ compilation, physical dephasing $\gamma$ \\
+Thm.~\ref{thm:arch2} (Arch.~II) & Lean~4 + num. & Comm. ring $R$, $\mathbb{Q}^4$ & Sharp dynamical criterion for $\mathcal{F}(B)$ gating \\
+Thm.~\ref{thm:arch4} (Arch.~IV) & Lean~4 + num. & $\mathbb{Q}^{2 \times 2}$ & General continuous-time POVM extensions \\
+Thm.~\ref{thm:arch5} (Arch.~V) & Lean~4 + num. & Finite bijections, $\mathbb{Q}^2$ & Infinite-horizon boundary measures \\
+Thm.~\ref{thm:synthesis} (Axiom~E) & Lean~4 & Abstract $\langle \mathrm{Phys}, Q_{\mathrm{exp}}\rangle$ & Phenomenal subjectivity requires Axiom~E \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{1. Bare coin-shift compilation and asymptotic hyperbolic backflow.}
+Theorems~\ref{thm:feedback-agent}--\ref{thm:arch3} construct explicit linear unitaries ($U_{\mathrm{agent}}$, $U_{\mathrm{cf}}$, native $\mathbb{Z}[\zeta_9][1/6]$ $M_3$) and prove $d=3$ QEC cooling under $|\partial B_D| \ge 18^D$. Compiling these into bare $U = P \circ C$ (and analyzing spontaneous emergence) alongside asymptotic $d \to \infty$ hyperbolic codes with multi-body backflow remains open.
+
+\paragraph{2. Physical decoherence rates in coherent decision registers.}
+Theorem~\ref{thm:arch3} and~\eqref{eq:dephasing-rho} establish $P(\gamma) = 1 - \gamma/2$ and place three-branch steering in $\mathbb{Z}[\zeta_9][1/6]$. Measuring whether biological or engineered macroscopic registers sustain shielded dephasing $\gamma < 1$ long enough to add measurably to Architecture~I remains open.
+
+\paragraph{3. Dynamical threshold criterion for optional bubble gating.}
+Architecture~II is the sole surviving quarantined local extension among our five candidates for contracausal branching with $\mathcal{F}(\emptyset) = \{I_4\}$ and state-independent no-signaling. Promoting it to physical law requires a sharp, observer-independent invariant separating $|\mathcal{F}| = 1$ from $|\mathcal{F}(B)| \ge 2$, which remains absent.
+
+\paragraph{4. Psychophysical invariance beyond third-person equivalence.}
+Theorem~\ref{thm:synthesis} proves that third-person unitary agency cannot separate positive, inverted, or null subjective valence without Axiom~E. Formulating tighter first-person invariance constraints narrowing admissible bridge assignments remains open.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted with earlier exploratory modeling, companion scripts, and initial Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all claims, proofs, and any remaining errors.

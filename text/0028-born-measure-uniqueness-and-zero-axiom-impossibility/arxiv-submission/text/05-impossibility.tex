@@ -1,0 +1,81 @@
+\section{Impossibility}
+\label{sec:impossibility}
+
+Theorems~\ref{thm:fine-graining}--\ref{thm:concentration} show that orthogonal fine-graining additivity, or envariance with branch-local monotonicity, uniquely selects $|\psi_i|^2$. Attempting to drop that extra postulate and derive $q = 2$ solely from normalization, nonnegativity, zero-amplitude vanishing, and pointer-basis unitary equivariance fails provably because explicit non-Born functionals satisfy every basis-level unitary symmetry.
+
+\subsection{Signed Permutations}
+\label{subsec:signed-permutations}
+
+In dimension $n \ge 1$ (indexed by $i, j \in \{0, \dots, n - 1\}$), every permutation $\sigma \in S_n$ and sign vector $s \in \{\pm 1\}^n$ defines a signed pointer-basis permutation operator $U_{\sigma, s}$ with matrix entries and linear action
+\begin{equation}
+\label{eq:signed-perm}
+(U_{\sigma, s})_{ij} =
+\begin{cases}
+s_j, & i = \sigma(j), \\
+0, & i \neq \sigma(j),
+\end{cases}
+\qquad
+(U_{\sigma, s}\,\psi)_{\sigma(i)} = s_i\,\psi_i.
+\end{equation}
+These operators form the hyperoctahedral group $B_n \cong S_n \ltimes \{\pm 1\}^n$ of order $|B_n| = n!\,2^n$. Every $U_{\sigma, s}$ satisfies $U_{\sigma, s}^{\top} U_{\sigma, s} = U_{\sigma, s} U_{\sigma, s}^{\top} = I_n$ and preserves the $L^2$ norm identically. Over $\mathbb{Z}[\omega]$, the sixfold phases $\zeta_6^k$ ($k \in \{0, \dots, 5\}$) likewise preserve $|\zeta_6^k z|^2 = |z|^2$.
+
+\begin{definition}[Unitary Basis Weight Rule]
+\label{def:basis-rule}
+A map $W : \mathbb{R}^n \to \mathbb{R}^n$ is a \emph{unitary basis weight rule} on $\mathbb{R}^n$ if every normalized $\psi \in \mathbb{R}^n$ obeys four basis-level axioms without fine-graining additivity:
+\begin{enumerate}
+\item Nonnegativity, $W(\psi)_i \ge 0$ for all $i \in \{0, \dots, n - 1\}$.
+\item Normalization, $\sum_{i=0}^{n-1} W(\psi)_i = 1$.
+\item Zero-amplitude vanishing, $\psi_i = 0 \implies W(\psi)_i = 0$.
+\item Signed pointer-permutation equivariance, $W(U_{\sigma, s}\,\psi)_{\sigma(i)} = W(\psi)_i$ for all $U_{\sigma, s} \in B_n$.
+\end{enumerate}
+\end{definition}
+
+\subsection{Countermodel Family}
+\label{subsec:countermodel-family}
+
+\begin{table}[tb]
+\centering
+\caption{Countermodel separation on $(1/2, \sqrt{3}/2)$ across all $|B_2| + |B_3| + |B_4| = 8 + 48 + 384 = 440$ signed-permutation unitaries (orthogonality and equivariance error $0.0$~\cite{pollard2026repo}).}
+\label{tab:countermodels}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Rule & Def.~\ref{def:basis-rule} & $B_2/B_3/B_4$ ($440$ ops) & Value on $(1/2, \sqrt{3}/2)$ & Gap vs.\ $w_2$ & Fine-graining ($m \ge 2$) \\
+\midrule
+$w_2$ (Born) & Pass & Exact ($0.0$ err) & $1/4 = 0.2500$ & $0.0000$ & Exact ($\Delta_2 = 0$) \\
+$w_0$ (count) & Pass & Exact ($0.0$ err) & $1/2 = 0.5000$ & $+0.2500$ & Fails ($\Delta_0 > 0$) \\
+$w_1$ ($L^1$) & Pass & Exact ($0.0$ err) & $1/(1+\sqrt{3}) \approx 0.3660$ & $+0.1160$ & Fails ($\Delta_1 > 0$) \\
+$w_4$ ($L^4$) & Pass & Exact ($0.0$ err) & $1/10 = 0.1000$ & $-0.1500$ & Fails ($\Delta_4 < 0$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every $L^q$ functional $w_q$ in~\eqref{eq:lq-and-count} and branch counting $w_0$ depend on $\psi$ only through the magnitudes $|\psi_i|$ and preserve zero entries. Because $U_{\sigma, s}$ permutes coordinates and multiplies each by $\pm 1$, all four rules $w_2, w_0, w_1, w_4$ satisfy Definition~\ref{def:basis-rule} for every $n \ge 1$.
+
+\begin{theorem}[Zero-Axiom Impossibility]
+\label{thm:impossibility}
+Across all dimensions $n \ge 1$:
+\begin{enumerate}
+\item Every $U_{\sigma, s} \in B_n$ is two-sided orthogonal and preserves $\sum_i (U_{\sigma, s}\psi)_i^2 = \sum_j \psi_j^2$.
+\item Born weighting $w_2$, branch counting $w_0$, $L^1$ weighting $w_1$, and $L^4$ weighting $w_4$ all satisfy Definition~\ref{def:basis-rule} for every $n \ge 1$, and $\mathbb{Z}_6$ phases $\zeta_6^k$ preserve Eisenstein squared norms identically.
+\item On the normalized coin state $\psi_{\mathrm{coin}} = (1/2, \sqrt{3}/2)$, the four rules separate strictly on branch~$0$:
+\begin{equation}
+\label{eq:countermodel-sep}
+w_2(\psi_{\mathrm{coin}})_0 = \frac{1}{4},
+\quad
+w_0(\psi_{\mathrm{coin}})_0 = \frac{1}{2},
+\quad
+w_1(\psi_{\mathrm{coin}})_0 = \frac{1}{1 + \sqrt{3}},
+\quad
+w_4(\psi_{\mathrm{coin}})_0 = \frac{1}{10},
+\end{equation}
+so $w_0, w_1, w_4$ each differ strictly from $w_2$.
+\item Consequently, the claim that every unitary basis weight rule in dimension $n \ge 2$ equals $w_2$ is false.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Minimal Floor}
+\label{subsec:minimal-floor}
+
+Companion audits verify all $8 + 48 + 384 = 440$ operators of $B_2, B_3, B_4$ on $(1/2, \sqrt{3}/2)$, $(3/5, 0, 4/5)$, and $(1/2, 1/2, 1/2, 1/2)$ with $0.0$ error (Table~\ref{tab:countermodels}). Together with Theorems~\ref{thm:fine-graining} and~\ref{thm:envariance}, Theorem~\ref{thm:impossibility} isolates the floor: pointer-basis equivariance alone admits $w_0, w_1, w_4$ in every dimension, whereas orthogonal fine-graining additivity forces $q = 2$ within power-law and counting rules (Theorem~\ref{thm:fine-graining}), and envariance, fiber additivity, and branch-local monotonicity force $\mu(|\psi_j|^2) = |\psi_j|^2$ (Theorem~\ref{thm:envariance}).

@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1487
+const MIN_HEADLINE_THEOREM_COUNT = 1525
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1733,6 +1733,48 @@ const REQUIRED_THEOREMS = [
   'thm_fwa_gisin_polchinski_signaling_and_martingale_repair',
   'thm_fwa_two_boundary_authorship_and_paradox_boundary',
   'thm_fwa_comparative_invariant_classification_and_axiom_e',
+  // Vibe.SpectralRadiusFullSurvivorClosure (3 headline)
+  'thm_srfs_tightened_spectral_bracket_and_norm_bound',
+  'thm_srfs_remaining_six_survivors_killed_over_reals',
+  'thm_srfs_complete_seventeen_algebraic_closure_over_reals',
+  // Vibe.MultiAxisCompactonClosure (3 headline)
+  'thm_macc_finite_support_100pct_s1_exclusion',
+  'thm_macc_bare_u_l2_parabolic_and_band_no_eigenstate',
+  'thm_macc_triality_plaquette_and_u2_szegedy_gap',
+  // Vibe.SpontaneousBoundaryNucleation3434 (4 headline)
+  'thm_sbn_bare_u_spontaneous_nucleation_obstruction',
+  'thm_sbn_cooperative_nucleation_threshold_and_absorbing_basin',
+  'thm_sbn_hyperbolic_18x_cooling_vs_flat_d4_overheating',
+  'thm_sbn_emergent_ssa_laminar_blanket_and_tier_c_boundary',
+  // Vibe.BareUStabilizationAndSyndromeProtection3434 (3 headline)
+  'thm_busp_bare_u_commutant_obstruction_and_no_self_reset',
+  'thm_busp_unassisted_bare_u_dynamical_code_and_syndrome_separation',
+  'thm_busp_bare_u_plus_open_sink_autonomous_recovery_closure',
+  // Vibe.HyperbolicQLDPCDistanceScaling3434 (3 headline)
+  'thm_hqds_cusp_torus_upper_ceiling_and_unexpanded_bottleneck',
+  'thm_hqds_congruence_systolic_distance_growth_and_guth_lubotzky_bridge',
+  'thm_hqds_exact_tower_distance_and_k_d_squared_scaling_certificates',
+  // Vibe.CorrelatedNoiseThreshold3434 (3 headline)
+  'thm_cnt_local_correlated_fault_threshold_and_exponential_suppression',
+  'thm_cnt_markovian_temporal_correlation_effective_rate',
+  'thm_cnt_long_range_nonlocal_correlation_breakdown_control',
+  // Vibe.VirtualS1FibrationAndQuantumPushforward3434 (3 headline)
+  'thm_vfqp_virtual_s1_fibration_cover_untwists_q8_parities',
+  'thm_vfqp_growing_injectivity_radius_and_girth_separation',
+  'thm_vfqp_non_markovian_quantum_pushforward_kraus_and_blp',
+  // Vibe.CyclotomicBornSubgroupAndEinselection3434 (3 headline)
+  'thm_cbe_cyclotomic_m3_equivariance_excludes_non_born_power_laws',
+  'thm_cbe_frame_function_orthogonality_uniqueness_r3',
+  'thm_cbe_many_dock_decoherence_einselection_and_product_concentration',
+  // Vibe.MagneticChernHallAndHuskLandau3434 (3 headline)
+  'thm_mchl_fhs_plaquette_gauge_invariance_and_chern_quantization',
+  'thm_mchl_diophantine_tknn_hofstadter_gap_labeling',
+  'thm_mchl_dynamical_ampere_flux_and_landau_degeneracy',
+  // Vibe.SpeciousPresentQualiaAndAgencyGate3434 (4 headline)
+  'thm_spqa_reversible_specious_present_temporal_binding',
+  'thm_spqa_r8_quality_subspace_opponent_and_consonance_orbits',
+  'thm_spqa_neutral_fiber_structured_attractor_separation',
+  'thm_spqa_bare_u_compilation_obstruction_and_observer_independent_gate',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

@@ -1,0 +1,34 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Can a localized subsystem inside a strictly reversible, deterministic, non-signaling discrete quantum automaton deliberate over counterfactual futures, steer outcomes according to internal valence, and sustain error-corrected memory without breaking unitarity, electric charge conservation, or relativistic microcausality? Conventional approaches stall at opposite walls. On finite flat grids $\mathbb{Z}^d$, reversible cellular automata~\cite{schumacher2004,bennett1973} trap Landauer scratch entropy~\cite{landauer1961} inside a bounded volume, so recycled waste returns and degrades feedback control. Conversely, attempts to inject contracausal choice by biasing wavefunction collapse or conditioning on future states collide immediately with the Gisin--Polchinski superluminal signaling firewall~\cite{gisin1989,gisin1990,polchinski1991} and Aharonov--Bergmann--Lebowitz (ABL) postselection paradoxes~\cite{abl1964}.
+
+We resolve this tension by classifying five concrete agency architectures on a fixed discrete substrate: the four-dimensional paracompact regular hyperbolic honeycomb $\{3,4,3,4\}$ of $24$-cells meeting four per triangular ridge, whose ideal vertices carry flat cubic horospheres $\{4,3,4\}$~\cite{coxeter1956}. Each $24$-cell (a \emph{dock}, reserving \emph{cell} for biological use) carries $24$ boundary \emph{slots} paired into $12$ antipodal \emph{lines}, each taking a ternary \emph{tone} $\tau \in \{-1, 0, +1\}$ representing the neutral quiescent mesh state $0$ alongside opposite active tones. Amplitudes live in the cyclotomic localization $\mathbb{Z}[\zeta_9][1/6]$, where $\zeta_9 = e^{2\pi i/9}$ and $\omega = \zeta_9^3$ is a primitive cube root of unity. One discrete \emph{beat} advances the global state by the single-valued local unitary operator
+\begin{equation}
+\label{eq:global-beat}
+U = P \circ C,
+\end{equation}
+composing a deterministic site-local unitary \emph{coin} $C$ (preserving electric charge $Q$ and charge conjugation $C_{\mathrm{conj}}$) with the bijective one-hop facet shift $P$ at causal speed $c = 1$. Every algebraic identity, unitarity proof, no-signaling characterization, and finite-state circuit theorem below is certified in Lean~4~\cite{pollard2026repo}, while multi-cycle walks, autonomous quantum error correction (QEC), and numerical stability audits come from deterministic companion computations. The psychophysical bridge postulate Axiom~E tying third-person internal valence to subjective experience is stated explicitly as an independent boundary axiom rather than derived from combinatorics.
+
+Table~\ref{tab:five-arch} maps all five architectures. Two are compatible with unchanged linear $U = P \circ C$: \emph{Architecture~I} (Open-Sink Counterfactual Self-Steering) drains Landauer scratch entropy from reversible preview circuits into $\{3,4,3,4\}$ shells, while \emph{Architecture~III} (Pre-Decoherence Coherent Valence Steering) concentrates Born weight from one half to unity via $\mathbb{Z}[\zeta_9][1/6]$ interference before decoherence~\cite{zurek2003} (indexical, branch-relative weighting inside single-valued $U$). Together, Architectures~I and~III form the primary base model with zero scale cutoffs or broken conservation laws.
+
+If contracausal microstate branching (two distinct successors from one identical global microstate) is posited as a primitive, \emph{Architecture~II} (Iso-Action Local-Unitary Bubble Choice) is the sole surviving quarantined local extension among our five candidates: trivial outside coherent bubbles, preserving $Q$, local energy $H_0$, Born $L^2$ norm, microcausality, state-independent no-signaling, and sink-logged recovery, bounded by a state-dependent Gisin--Polchinski firewall. \emph{Architecture~IV} (Collapse Selector) and \emph{Architecture~V} (Two-Boundary Authorship) prove sharp obstructions against biased collapse and future boundary selection. We treat the linear base first (Sections~\ref{sec:thermodynamics}--\ref{sec:steering}, I and III), then the quarantined extension (Section~\ref{sec:branching}, II), and finally the no-go bounds and open scope (Sections~\ref{sec:nogo-bounds}--\ref{sec:open-problems}, IV and V).
+
+\begin{table}[b]
+\centering
+\caption{Comparative invariant classification across five agency architectures on $\{3,4,3,4\}$~\cite{pollard2026repo}. Symbols: $Q$ charge, $L^2$ Born norm, $B$ coherent bubble, $D$ trace distance, ABL Aharonov--Bergmann--Lebowitz. Indexical denotes branch-relative weighting inside single-valued $U$.}
+\label{tab:five-arch}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}llllll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Arch. & Global $U$ & Branching & No-signaling & $Q$ \& $L^2$ & Reversibility & Primary boundary \\
+\midrule
+I & Unchanged & None & Exact & Exact & Exact $U^{-1}U = I$ & Globally deterministic from $S(0)$ \\
+II & Outside $B$ & Inside $B$ & State-indep. & Exact & Sink-logged $W_{\mathrm{ctrl}}$ & Gisin--Polchinski wall ($D = 1/2$) \\
+III & Unchanged & Indexical & Exact & Exact & Exact $U^{-1}U = I$ & Linear decay $P(\gamma) = 1 - \gamma/2$ \\
+IV & Broken & At fork & Born only & Renorm. & Rank $2 \to 1$ & Born martingale removes bias \\
+V & Local only & Block & Broken (ABL) & Exact & Local $U^{-1}$ & Paradox walls and ABL shift \\
+\bottomrule
+\end{tabularx}
+\end{table}

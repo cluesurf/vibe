@@ -1,0 +1,12 @@
+[package]
+name = "cyclotomic-born-einselection-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-PRNG exact Z[zeta_9][1/6] subgroup Born uniqueness scanner and coupled many-dock {3,4,3,4} unitary decoherence and einselection solver"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
