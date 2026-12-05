@@ -1,0 +1,192 @@
+{
+  "schema_version": 1,
+  "suite": "morse-fibration-and-subgroup-distillation",
+  "mode": "full",
+  "wall_ms": 1971.003333000000,
+  "deterministic_zero_prng": true,
+  "self_tests": {
+    "all_passed": true,
+    "gamma24_vertices": 24,
+    "gamma24_edges": 96,
+    "gamma24_triangles": 96,
+    "gamma24_k4_cliques": 0,
+    "wf4_group_order": 1152,
+    "lorentz_orthogonality_matches_gamma24": true,
+    "q8_coset_intra_edges": 0,
+    "q8_coset_cross_edges": [32, 32, 32],
+    "d_inf3_cocycle_defects": 0,
+    "c9_chordless_count": 192
+  },
+  "part_1_subgroup_atlas": {
+    "chromatic_number": 3,
+    "q8_coset_sizes": [8, 8, 8],
+    "q8_coset_cross_edges": [32, 32, 32],
+    "q3_equals_vertex_neighborhoods": true,
+    "families": [
+      {"name": "K222", "vertices": 6, "edges": 12, "total_count": 24, "orbit_count": 1, "orbits": [{"size": 24, "stabilizer_order": 48, "canonical_mask": 819, "canonical_vertices": [0, 1, 4, 5, 8, 9]}]},
+      {"name": "Q3", "vertices": 8, "edges": 12, "total_count": 24, "orbit_count": 1, "orbits": [{"size": 24, "stabilizer_order": 48, "canonical_mask": 209712, "canonical_vertices": [4, 5, 8, 9, 12, 13, 16, 17]}]},
+      {"name": "C4", "vertices": 4, "edges": 4, "total_count": 72, "orbit_count": 1, "orbits": [{"size": 72, "stabilizer_order": 16, "canonical_mask": 51, "canonical_vertices": [0, 1, 4, 5]}]},
+      {"name": "C5", "vertices": 5, "edges": 5, "total_count": 0, "orbit_count": 0, "orbits": []},
+      {"name": "C6", "vertices": 6, "edges": 6, "total_count": 832, "orbit_count": 4, "orbits": [{"size": 144, "stabilizer_order": 8, "canonical_mask": 12342, "canonical_vertices": [1, 2, 4, 5, 12, 13]}, {"size": 576, "stabilizer_order": 2, "canonical_mask": 12596, "canonical_vertices": [2, 4, 5, 8, 12, 13]}, {"size": 16, "stabilizer_order": 72, "canonical_mask": 24678, "canonical_vertices": [1, 2, 5, 6, 13, 14]}, {"size": 96, "stabilizer_order": 12, "canonical_mask": 78384, "canonical_vertices": [4, 5, 9, 12, 13, 16]}]},
+      {"name": "C7", "vertices": 7, "edges": 7, "total_count": 1152, "orbit_count": 2, "orbits": [{"size": 576, "stabilizer_order": 2, "canonical_mask": 24903, "canonical_vertices": [0, 1, 2, 6, 8, 13, 14]}, {"size": 576, "stabilizer_order": 2, "canonical_mask": 82318, "canonical_vertices": [1, 2, 3, 7, 8, 14, 16]}]},
+      {"name": "C8", "vertices": 8, "edges": 8, "total_count": 1728, "orbit_count": 7, "orbits": [{"size": 72, "stabilizer_order": 16, "canonical_mask": 12538, "canonical_vertices": [1, 3, 4, 5, 6, 7, 12, 13]}, {"size": 576, "stabilizer_order": 2, "canonical_mask": 12792, "canonical_vertices": [3, 4, 5, 6, 7, 8, 12, 13]}, {"size": 144, "stabilizer_order": 8, "canonical_mask": 13808, "canonical_vertices": [4, 5, 6, 7, 8, 10, 12, 13]}, {"size": 288, "stabilizer_order": 4, "canonical_mask": 14064, "canonical_vertices": [4, 5, 6, 7, 9, 10, 12, 13]}, {"size": 288, "stabilizer_order": 4, "canonical_mask": 25916, "canonical_vertices": [2, 3, 4, 5, 8, 10, 13, 14]}, {"size": 72, "stabilizer_order": 16, "canonical_mask": 26127, "canonical_vertices": [0, 1, 2, 3, 9, 10, 13, 14]}, {"size": 288, "stabilizer_order": 4, "canonical_mask": 26172, "canonical_vertices": [2, 3, 4, 5, 9, 10, 13, 14]}]}
+    ],
+    "sheet_partitions_and_covers": {
+      "q3": {
+        "partition_8_8_8_exists": false,
+        "max_pairwise_disjoint": 2,
+        "disjoint_witness": [{"mask": 209712, "vertices": [4, 5, 8, 9, 12, 13, 16, 17]}, {"mask": 838848, "vertices": [6, 7, 10, 11, 14, 15, 18, 19]}],
+        "min_vertex_cover": 4,
+        "vertex_cover_witness": [{"mask": 3166979, "vertices": [0, 1, 8, 9, 12, 14, 20, 21]}, {"mask": 3342421, "vertices": [0, 2, 4, 6, 16, 17, 20, 21]}, {"mask": 12626956, "vertices": [2, 3, 10, 11, 13, 15, 22, 23]}, {"mask": 13369514, "vertices": [1, 3, 5, 7, 18, 19, 22, 23]}],
+        "min_edge_cover": 12,
+        "edge_cover_witness": [{"mask": 3342421, "vertices": [0, 2, 4, 6, 16, 17, 20, 21]}, {"mask": 5570611, "vertices": [0, 1, 4, 5, 16, 18, 20, 22]}, {"mask": 3166979, "vertices": [0, 1, 8, 9, 12, 14, 20, 21]}, {"mask": 5256453, "vertices": [0, 2, 8, 10, 12, 13, 20, 22]}, {"mask": 10537482, "vertices": [1, 3, 9, 11, 14, 15, 21, 23]}, {"mask": 13369514, "vertices": [1, 3, 5, 7, 18, 19, 22, 23]}, {"mask": 11141324, "vertices": [2, 3, 6, 7, 17, 19, 21, 23]}, {"mask": 12626956, "vertices": [2, 3, 10, 11, 13, 15, 22, 23]}, {"mask": 209712, "vertices": [4, 5, 8, 9, 12, 13, 16, 17]}, {"mask": 349520, "vertices": [4, 6, 8, 10, 12, 14, 16, 18]}, {"mask": 699040, "vertices": [5, 7, 9, 11, 13, 15, 17, 19]}, {"mask": 838848, "vertices": [6, 7, 10, 11, 14, 15, 18, 19]}]
+      },
+      "c6": {
+        "partition_6_6_6_6_exists": true,
+        "max_pairwise_disjoint": 4,
+        "disjoint_witness": [{"mask": 12342, "vertices": [1, 2, 4, 5, 12, 13]}, {"mask": 395529, "vertices": [0, 3, 8, 11, 17, 18]}, {"mask": 5881856, "vertices": [14, 15, 16, 19, 20, 22]}, {"mask": 10487488, "vertices": [6, 7, 9, 10, 21, 23]}],
+        "min_vertex_cover": 4,
+        "vertex_cover_witness": [{"mask": 12489, "vertices": [0, 3, 6, 7, 12, 13]}, {"mask": 394758, "vertices": [1, 2, 9, 10, 17, 18]}, {"mask": 10488112, "vertices": [4, 5, 8, 11, 21, 23]}, {"mask": 5881856, "vertices": [14, 15, 16, 19, 20, 22]}],
+        "min_edge_cover": 16,
+        "edge_cover_witness": [{"mask": 24661, "vertices": [0, 2, 4, 6, 13, 14]}, {"mask": 36969, "vertices": [0, 3, 5, 6, 12, 15]}, {"mask": 394501, "vertices": [0, 2, 8, 10, 17, 18]}, {"mask": 591369, "vertices": [0, 3, 9, 10, 16, 19]}, {"mask": 37014, "vertices": [1, 2, 4, 7, 12, 15]}, {"mask": 24746, "vertices": [1, 3, 5, 7, 13, 14]}, {"mask": 201474, "vertices": [1, 8, 9, 12, 16, 17]}, {"mask": 1837122, "vertices": [1, 6, 11, 18, 19, 20]}, {"mask": 12650532, "vertices": [2, 5, 11, 16, 22, 23]}, {"mask": 4597768, "vertices": [3, 11, 13, 17, 18, 22]}, {"mask": 6293904, "vertices": [4, 7, 8, 11, 21, 22]}, {"mask": 9438864, "vertices": [4, 7, 9, 10, 20, 23]}, {"mask": 3150624, "vertices": [5, 8, 9, 12, 20, 21]}, {"mask": 6849600, "vertices": [6, 10, 15, 19, 21, 22]}, {"mask": 10051584, "vertices": [13, 14, 16, 19, 20, 23]}, {"mask": 10928128, "vertices": [14, 15, 17, 18, 21, 23]}]
+      },
+      "k222": {
+        "partition_6_6_6_6_exists": false,
+        "max_pairwise_disjoint": 3,
+        "disjoint_witness": [{"mask": 819, "vertices": [0, 1, 4, 5, 8, 9]}, {"mask": 1119300, "vertices": [2, 6, 10, 12, 16, 20]}, {"mask": 8947848, "vertices": [3, 7, 11, 15, 19, 23]}],
+        "min_vertex_cover": 5,
+        "vertex_cover_witness": [{"mask": 819, "vertices": [0, 1, 4, 5, 8, 9]}, {"mask": 208901, "vertices": [0, 2, 12, 13, 16, 17]}, {"mask": 1328200, "vertices": [3, 6, 10, 14, 18, 20]}, {"mask": 4490376, "vertices": [3, 7, 10, 15, 18, 22]}, {"mask": 11143680, "vertices": [9, 11, 17, 19, 21, 23]}],
+        "min_edge_cover": 8,
+        "edge_cover_witness": [{"mask": 819, "vertices": [0, 1, 4, 5, 8, 9]}, {"mask": 208901, "vertices": [0, 2, 12, 13, 16, 17]}, {"mask": 835594, "vertices": [1, 3, 14, 15, 18, 19]}, {"mask": 3276, "vertices": [2, 3, 6, 7, 10, 11]}, {"mask": 3166288, "vertices": [4, 6, 12, 14, 20, 21]}, {"mask": 12624032, "vertices": [5, 7, 13, 15, 22, 23]}, {"mask": 5571840, "vertices": [8, 10, 16, 18, 20, 22]}, {"mask": 11143680, "vertices": [9, 11, 17, 19, 21, 23]}]
+      }
+    }
+  },
+  "part_2_bestvina_brady_morse": {
+    "full_flag_gamma24": {"f_vector": [24, 96, 96, 0], "chi": 24, "rank_d1_gf2": 23, "rank_d2_gf2": 73, "beta_gf2": [1, 0, 23], "rank_d1_q": 23, "rank_d2_q": 73, "beta_q": [1, 0, 23], "d1_d2_zero": true, "has_2_torsion": false},
+    "balanced_12_12_scan": {
+      "exhaustive": true,
+      "states_scanned_with_v0": 1352078,
+      "both_connected_count": 1318466,
+      "both_chi_one_count": 31776,
+      "both_acyclic_count": 10464,
+      "betti_profile_counts": {
+      "(0,0)|(0,0)": 10464,
+      "(0,0)|(0,1)": 16128,
+      "(0,0)|(0,2)": 2880,
+      "(0,0)|(1,0)": 48096,
+      "(0,0)|(1,1)": 13248,
+      "(0,0)|(2,0)": 58752,
+      "(0,0)|(2,1)": 2592,
+      "(0,0)|(3,0)": 38784,
+      "(0,0)|(4,0)": 20160,
+      "(0,0)|(5,0)": 10368,
+      "(0,0)|(6,0)": 3072,
+      "(0,1)|(0,1)": 10080,
+      "(0,1)|(0,2)": 6912,
+      "(0,1)|(0,3)": 384,
+      "(0,1)|(1,0)": 36576,
+      "(0,1)|(1,1)": 15552,
+      "(0,1)|(1,2)": 1152,
+      "(0,1)|(2,0)": 27648,
+      "(0,1)|(2,1)": 5760,
+      "(0,1)|(3,0)": 26496,
+      "(0,1)|(4,0)": 7200,
+      "(0,1)|(5,0)": 2592,
+      "(0,1)|(6,0)": 576,
+      "(0,2)|(0,2)": 4128,
+      "(0,2)|(0,3)": 576,
+      "(0,2)|(1,0)": 4608,
+      "(0,2)|(1,1)": 4608,
+      "(0,2)|(2,0)": 2880,
+      "(0,2)|(2,1)": 1152,
+      "(0,2)|(3,0)": 1152,
+      "(0,3)|(0,3)": 240,
+      "(1,0)|(1,0)": 83856,
+      "(1,0)|(1,1)": 36864,
+      "(1,0)|(2,0)": 179136,
+      "(1,0)|(2,1)": 8208,
+      "(1,0)|(3,0)": 129888,
+      "(1,0)|(4,0)": 58176,
+      "(1,0)|(5,0)": 23544,
+      "(1,0)|(6,0)": 2880,
+      "(1,0)|(7,0)": 1488,
+      "(1,1)|(1,1)": 8064,
+      "(1,1)|(1,2)": 1152,
+      "(1,1)|(2,0)": 40320,
+      "(1,1)|(2,1)": 6336,
+      "(1,1)|(3,0)": 14688,
+      "(1,1)|(4,0)": 2304,
+      "(2,0)|(2,0)": 121056,
+      "(2,0)|(2,1)": 6336,
+      "(2,0)|(3,0)": 100512,
+      "(2,0)|(4,0)": 40896,
+      "(2,0)|(5,0)": 11904,
+      "(2,1)|(2,1)": 192,
+      "(2,1)|(3,0)": 1440,
+      "(3,0)|(3,0)": 31296,
+      "(3,0)|(4,0)": 14688,
+      "(3,0)|(5,0)": 4896,
+      "(3,0)|(6,0)": 1920,
+      "(4,0)|(4,0)": 1184,
+      "(5,0)|(5,0)": 426
+      }
+    },
+    "unbalanced_scan": {
+      "exhaustive": true,
+      "both_acyclic_count": 23892,
+      "acyclic_witness": {"mask": 5005, "vertices": [0, 2, 3, 7, 8, 9, 12]}
+    },
+    "optimal_balanced_state": {
+      "mask_plus": 79607,
+      "vertices_plus": [0, 1, 2, 4, 5, 6, 7, 9, 10, 12, 13, 16],
+      "vertices_minus": [3, 8, 11, 14, 15, 17, 18, 19, 20, 21, 22, 23],
+      "lk_plus_collapsible_to_tree": true,
+      "lk_minus_collapsible_to_tree": true,
+      "lk_plus_collapse": {"triangles": [[1, 4, 9], [1, 5, 9], [0, 4, 9], [0, 4, 12], [0, 5, 9], [0, 5, 13], [0, 12, 16], [0, 13, 16], [2, 6, 10], [2, 6, 12], [2, 12, 16], [2, 7, 10], [2, 7, 13], [2, 10, 16], [2, 13, 16]], "free_edges": [[1, 4], [1, 5], [4, 9], [0, 4], [0, 9], [0, 5], [0, 12], [0, 13], [6, 10], [2, 6], [2, 12], [7, 10], [2, 7], [2, 10], [2, 13]], "tree_leaves": [0, 1, 2, 4, 6, 7, 9, 5, 10, 12, 13], "tree_edges": [[0, 16], [1, 9], [2, 16], [4, 12], [6, 12], [7, 13], [5, 9], [5, 13], [10, 16], [12, 16], [13, 16]], "tree_root": 16},
+      "lk_minus_collapse": {"triangles": [[3, 11, 19], [8, 18, 20], [8, 18, 22], [14, 18, 20], [3, 14, 18], [3, 14, 19], [3, 15, 18], [3, 15, 19], [14, 19, 21], [15, 18, 22], [15, 19, 23], [11, 17, 21], [11, 17, 23], [11, 19, 21], [11, 19, 23]], "free_edges": [[3, 11], [8, 20], [8, 18], [14, 20], [14, 18], [3, 14], [3, 18], [3, 15], [14, 19], [15, 18], [15, 19], [17, 21], [11, 17], [11, 21], [11, 19]], "tree_leaves": [3, 8, 11, 14, 17, 20, 18, 21, 19, 22, 15], "tree_edges": [[3, 19], [8, 22], [11, 23], [14, 21], [17, 23], [18, 20], [18, 22], [19, 21], [19, 23], [15, 22], [15, 23]], "tree_root": 23},
+      "lk_plus": {"f_vector": [12, 26, 15, 0], "chi": 1, "rank_d1_gf2": 11, "rank_d2_gf2": 15, "beta_gf2": [1, 0, 0], "rank_d1_q": 11, "rank_d2_q": 15, "beta_q": [1, 0, 0], "d1_d2_zero": true, "has_2_torsion": false},
+      "lk_minus": {"f_vector": [12, 26, 15, 0], "chi": 1, "rank_d1_gf2": 11, "rank_d2_gf2": 15, "beta_gf2": [1, 0, 0], "rank_d1_q": 11, "rank_d2_q": 15, "beta_q": [1, 0, 0], "d1_d2_zero": true, "has_2_torsion": false}
+    },
+    "d_inf3_coset_twist_scan": {
+      "all8_connected_count": 169712,
+      "all8_acyclic_count": 0,
+      "optimal_mask_plus": 26367,
+      "optimal_vertices_plus": [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 14],
+      "twist_pairs": [
+      {"parity_bits": 0, "mask_plus": 26367, "vertices_plus": [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 14], "lk_plus": {"f_vector": [12, 24, 12, 0], "chi": 0, "rank_d1_gf2": 11, "rank_d2_gf2": 12, "beta_gf2": [1, 1, 0], "rank_d1_q": 11, "rank_d2_q": 12, "beta_q": [1, 1, 0], "d1_d2_zero": true, "has_2_torsion": false}, "lk_minus": {"f_vector": [12, 24, 12, 0], "chi": 0, "rank_d1_gf2": 11, "rank_d2_gf2": 12, "beta_gf2": [1, 1, 0], "rank_d1_q": 11, "rank_d2_q": 12, "beta_q": [1, 1, 0], "d1_d2_zero": true, "has_2_torsion": false}},
+      {"parity_bits": 1, "mask_plus": 15754992, "vertices_plus": [4, 5, 6, 7, 9, 10, 13, 14, 20, 21, 22, 23], "lk_plus": {"f_vector": [12, 24, 12, 0], "chi": 0, "rank_d1_gf2": 11, "rank_d2_gf2": 12, "beta_gf2": [1, 1, 0], "rank_d1_q": 11, "rank_d2_q": 12, "beta_q": [1, 1, 0], "d1_d2_zero": true, "has_2_torsion": false}, "lk_minus": {"f_vector": [12, 24, 12, 0], "chi": 0, "rank_d1_gf2": 11, "rank_d2_gf2": 12, "beta_gf2": [1, 1, 0], "rank_d1_q": 11, "rank_d2_q": 12, "beta_q": [1, 1, 0], "d1_d2_zero": true, "has_2_torsion": false}},
+      {"parity_bits": 2, "mask_plus": 1009167, "vertices_plus": [0, 1, 2, 3, 9, 10, 13, 14, 16, 17, 18, 19], "lk_plus": {"f_vector": [12, 24, 12, 0], "chi": 0, "rank_d1_gf2": 11, "rank_d2_gf2": 12, "beta_gf2": [1, 1, 0], "rank_d1_q": 11, "rank_d2_q": 12, "beta_q": [1, 1, 0], "d1_d2_zero": true, "has_2_torsion": false}, "lk_minus": {"f_vector": [12, 24, 12, 0], "chi": 0, "rank_d1_gf2": 11, "rank_d2_gf2": 12, "beta_gf2": [1, 1, 0], "rank_d1_q": 11, "rank_d2_q": 12, "beta_q": [1, 1, 0], "d1_d2_zero": true, "has_2_torsion": false}},
+      {"parity_bits": 3, "mask_plus": 16737792, "vertices_plus": [9, 10, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23], "lk_plus": {"f_vector": [12, 24, 12, 0], "chi": 0, "rank_d1_gf2": 11, "rank_d2_gf2": 12, "beta_gf2": [1, 1, 0], "rank_d1_q": 11, "rank_d2_q": 12, "beta_q": [1, 1, 0], "d1_d2_zero": true, "has_2_torsion": false}, "lk_minus": {"f_vector": [12, 24, 12, 0], "chi": 0, "rank_d1_gf2": 11, "rank_d2_gf2": 12, "beta_gf2": [1, 1, 0], "rank_d1_q": 11, "rank_d2_q": 12, "beta_q": [1, 1, 0], "d1_d2_zero": true, "has_2_torsion": false}}
+      ]
+    },
+    "morse_level_set_vs_horosphere": {
+      "coxeter_ball_radius": 3,
+      "coxeter_ball_cells": 8857,
+      "coxeter_ball_shells": [1, 24, 456, 8376],
+      "height_min": -3,
+      "height_max": 3,
+      "morse_slice": {"name": "morse_3d_level_set_h01", "vertices": 3253, "edges": 2604, "lcc_vertices": 2449, "lcc_fraction": 0.752843529050, "mean_degree": 2.126582278481, "min_degree": 1, "max_degree": 12, "norm_laplacian_gap": 0.005215575380, "norm_laplacian_top": 1.994547814575, "unnorm_laplacian_gap": 0.051679690072, "spatial_eigs_3d": [360.479125770992, 369.835851367905, 417.751988969719], "isotropy_ratio_max_over_min": 1.158879832712},
+      "flat_horosphere_slice": {"name": "flat_434_horosphere_k222_ball", "vertices": 2625, "edges": 6936, "lcc_vertices": 2625, "lcc_fraction": 1.000000000000, "mean_degree": 5.284571428571, "min_degree": 1, "max_degree": 6, "norm_laplacian_gap": 0.009528345302, "norm_laplacian_top": 1.993208170545, "unnorm_laplacian_gap": 0.074562386645, "spatial_eigs_3d": [62.994285714286, 62.994285714286, 2451.941355102027], "isotropy_ratio_max_over_min": 38.923234501347},
+      "euclidean_z3_baseline": {"name": "euclidean_z3_l1_ball", "vertices": 2625, "edges": 6936, "lcc_vertices": 2625, "lcc_fraction": 1.000000000000, "mean_degree": 5.284571428571, "min_degree": 1, "max_degree": 6, "norm_laplacian_gap": 0.009534711073, "norm_laplacian_top": 1.989989764563, "unnorm_laplacian_gap": 0.060699927006, "spatial_eigs_3d": [15.748571428571, 15.748571428571, 15.748571428571], "isotropy_ratio_max_over_min": 1.000000000000}
+    }
+  },
+  "part_3_functorial_distillation": {
+    "walk_steps_exact": 3,
+    "inclusion_chain_hyperbolic": ["Gamma24_4D", "Q3_3D_hyperbolic", "C6_2D_hyperbolic"],
+    "inclusion_chain_flat": ["Gamma24_4D", "K222_3D_flat", "C4_2D_flat"],
+    "rows": [
+      {"label": "Gamma24_4D", "schlafli": "{3,4,3,4}", "dimension": 4, "generators": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23], "edges_in_s": 96, "triangles_in_s": 96, "growth_poly": "1 - 21 t + 51 t^2 - 23 t^3", "growth_rate_lambda": 18.278707774366, "topological_entropy_h_top": 2.905736872847, "topological_entropy_loss": 0.0, "single_step_entropy_nats": 3.178053830348, "single_step_entropy_loss_nats": 0.0, "single_step_loss_fraction": 0.0, "ball_radius": 3, "ball_cells": 8857, "ball_shells": [1, 24, 456, 8376], "dirichlet_rho_raw": 0.366772179165, "pushed_forward_rho_analytic": 0.366772179165, "pushed_forward_rho_direct": 0.366772179165, "multi_step_entropy_t": [3.178053830348, 5.992639690911, 8.681963164760], "multi_step_entropy_loss_t": [0.0, 0.0, 0.0], "mean_word_len_pushed_t": [1.000000000000, 1.916666666667, 2.809027777777], "mean_word_len_raw_t": [1.000000000000, 1.916666666667, 2.809027777777], "ballistic_speed_ratio_final": 1.000000000000, "cone_edge_speed_ratio": 1.000000000000, "retraction_verified_cells": 8857, "retraction_length_contraction_violations": 0},
+      {"label": "Q3_3D_hyperbolic", "schlafli": "{3,4,4}", "dimension": 3, "generators": [4, 5, 8, 9, 12, 13, 16, 17], "edges_in_s": 12, "triangles_in_s": 0, "growth_poly": "(1 - t)(1 - 5 t)", "growth_rate_lambda": 5.000000000000, "topological_entropy_h_top": 1.609437912434, "topological_entropy_loss": 1.296298960413, "single_step_entropy_nats": 1.329661348855, "single_step_entropy_loss_nats": 1.848392481493, "single_step_loss_fraction": 0.581611445295, "ball_radius": 5, "ball_cells": 7025, "ball_shells": [1, 8, 44, 224, 1124, 5624], "dirichlet_rho_raw": 0.694926207285, "pushed_forward_rho_analytic": 0.898308735762, "pushed_forward_rho_direct": 0.898308735756, "multi_step_entropy_t": [1.329661348855, 2.231256121320, 2.950255575473], "multi_step_entropy_loss_t": [1.848392481493, 3.761383569592, 5.731707589287], "mean_word_len_pushed_t": [0.333333333333, 0.638888888889, 0.923611111111], "mean_word_len_raw_t": [1.000000000000, 1.750000000000, 2.437500000000], "ballistic_speed_ratio_final": 0.328800988875, "cone_edge_speed_ratio": 1.000000000000, "retraction_verified_cells": 8857, "retraction_length_contraction_violations": 0},
+      {"label": "K222_3D_flat", "schlafli": "{4,3,4}", "dimension": 3, "generators": [0, 1, 4, 5, 8, 9], "edges_in_s": 12, "triangles_in_s": 8, "growth_poly": "(1 - t)^3", "growth_rate_lambda": 1.000000000000, "topological_entropy_h_top": 0.0, "topological_entropy_loss": 2.905736872847, "single_step_entropy_nats": 1.010275011926, "single_step_entropy_loss_nats": 2.167778818422, "single_step_loss_fraction": 0.682108905054, "ball_radius": 10, "ball_cells": 1561, "ball_shells": [1, 6, 18, 38, 66, 102, 146, 198, 258, 326, 402], "dirichlet_rho_raw": 0.967933452638, "pushed_forward_rho_analytic": 0.991983363159, "pushed_forward_rho_direct": 0.991983363151, "multi_step_entropy_t": [1.010275011926, 1.661010092967, 2.150767621452], "multi_step_entropy_loss_t": [2.167778818422, 4.331629597945, 6.531195543308], "mean_word_len_pushed_t": [0.250000000000, 0.479166666667, 0.690104166667], "mean_word_len_raw_t": [1.000000000000, 1.666666666667, 2.166666666667], "ballistic_speed_ratio_final": 0.245673671199, "cone_edge_speed_ratio": 1.000000000000, "retraction_verified_cells": 8857, "retraction_length_contraction_violations": 0},
+      {"label": "C6_2D_hyperbolic", "schlafli": "{6,4}", "dimension": 2, "generators": [4, 5, 9, 12, 13, 16], "edges_in_s": 6, "triangles_in_s": 0, "growth_poly": "1 - 4 t + t^2", "growth_rate_lambda": 3.732050807569, "topological_entropy_h_top": 1.316957896925, "topological_entropy_loss": 1.588778975922, "single_step_entropy_nats": 1.010275011926, "single_step_entropy_loss_nats": 2.167778818422, "single_step_loss_fraction": 0.682108905054, "ball_radius": 6, "ball_cells": 6391, "ball_shells": [1, 6, 24, 90, 336, 1254, 4680], "dirichlet_rho_raw": 0.779588967777, "pushed_forward_rho_analytic": 0.944897241944, "pushed_forward_rho_direct": 0.944897241935, "multi_step_entropy_t": [1.010275011926, 1.675450659229, 2.196786623148], "multi_step_entropy_loss_t": [2.167778818422, 4.317189031683, 6.485176541612], "mean_word_len_pushed_t": [0.250000000000, 0.479166666667, 0.691840277778], "mean_word_len_raw_t": [1.000000000000, 1.666666666667, 2.277777777778], "ballistic_speed_ratio_final": 0.246291718171, "cone_edge_speed_ratio": 1.000000000000, "retraction_verified_cells": 8857, "retraction_length_contraction_violations": 0},
+      {"label": "C4_2D_flat", "schlafli": "{4,4}", "dimension": 2, "generators": [0, 1, 4, 5], "edges_in_s": 4, "triangles_in_s": 0, "growth_poly": "(1 - t)^2", "growth_rate_lambda": 1.000000000000, "topological_entropy_h_top": 0.0, "topological_entropy_loss": 2.905736872847, "single_step_entropy_nats": 0.681610269053, "single_step_entropy_loss_nats": 2.496443561295, "single_step_loss_fraction": 0.785525889290, "ball_radius": 14, "ball_cells": 421, "ball_shells": [1, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56], "dirichlet_rho_raw": 0.989073800365, "pushed_forward_rho_analytic": 0.998178966727, "pushed_forward_rho_direct": 0.998178966713, "multi_step_entropy_t": [0.681610269053, 1.112466166253, 1.437458800021], "multi_step_entropy_loss_t": [2.496443561295, 4.880173524658, 7.244504364738], "mean_word_len_pushed_t": [0.166666666667, 0.319444444444, 0.460069444444], "mean_word_len_raw_t": [1.000000000000, 1.500000000000, 1.875000000000], "ballistic_speed_ratio_final": 0.163782447466, "cone_edge_speed_ratio": 1.000000000000, "retraction_verified_cells": 8857, "retraction_length_contraction_violations": 0}
+    ]
+  },
+  "epistemic_boundaries": {
+    "gamma24_three_coloring_and_atlas_exact": true,
+    "flag_gamma24_is_2_skeleton_with_beta2_23": true,
+    "finite_ball_morse_slice_has_dirichlet_boundary_tier_c": true,
+    "retraction_rho_s_is_exact_group_homomorphism_tier_a": true,
+    "dimensional_distillation_is_strictly_lossy_per_beat": true
+  }
+}
