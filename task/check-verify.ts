@@ -212,6 +212,14 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/chiral-gauge-smg-4d.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/born-measure-uniqueness-3434.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/induced-coupling-flavor-3434.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/morse-fibration-and-subgroup-distillation.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/six-universe-kaluza-klein-ablation.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/boundaryless-hyperbolic-4manifolds-3434.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/six-universes-visual-engine.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/counting-signature-casimir-superfluid.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/spectral-survivor-kill-and-b2-distance.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/compacton-arc-and-finite-density-bare-u.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/spin-orbit-bands-magnetism-d4.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

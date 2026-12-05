@@ -100,6 +100,13 @@ DEFAULT_RUST_CRATES=(
   "chiral-gauge-smg-4d-rust"
   "born-measure-uniqueness-rust"
   "induced-coupling-flavor-3434-rust"
+  "morse-fibration-distillation-rust"
+  "six-universe-kk-ablation-rust"
+  "boundaryless-4manifolds-3434-rust"
+  "counting-signature-casimir-superfluid-rust"
+  "spectral-survivor-b2-exact-rust"
+  "compacton-arc-finite-density-rust"
+  "spin-orbit-bands-magnetism-d4-rust"
 )
 
 MODE=""

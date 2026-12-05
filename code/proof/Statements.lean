@@ -2235,7 +2235,67 @@ private def manifest_InducedCouplingAndDiscreteFlavor3434 : List Unit := [
   checkHeadline (@Vibe.InducedCouplingAndDiscreteFlavor3434.thm_icdf_discrete_parameter_counting_and_irreducible_moduli)
 ]
 
-/-- Complete `1,455`-theorem manifest aggregator summing ALL `191` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.MorseFibrationAndSubgroupDistillation3434` (4 headline theorems). -/
+private def manifest_MorseFibrationAndSubgroupDistillation3434 : List Unit := [
+  checkHeadline (@Vibe.MorseFibrationAndSubgroupDistillation3434.thm_mfsd_gamma24_three_coloring_and_subgroup_atlas),
+  checkHeadline (@Vibe.MorseFibrationAndSubgroupDistillation3434.thm_mfsd_sheet_partition_and_cover_bounds),
+  checkHeadline (@Vibe.MorseFibrationAndSubgroupDistillation3434.thm_mfsd_bestvina_brady_morse_link_topology),
+  checkHeadline (@Vibe.MorseFibrationAndSubgroupDistillation3434.thm_mfsd_retraction_functor_and_distillation_loss)
+]
+
+/-- `Vibe.SixUniverseKaluzaKleinAblation` (4 headline theorems). -/
+private def manifest_SixUniverseKaluzaKleinAblation : List Unit := [
+  checkHeadline (@Vibe.SixUniverseKaluzaKleinAblation.thm_suka_d3_octahedral_fail_so3_isotropy_vs_d4_exact),
+  checkHeadline (@Vibe.SixUniverseKaluzaKleinAblation.thm_suka_kk_channel_folding_unitarity_and_z3_fiber),
+  checkHeadline (@Vibe.SixUniverseKaluzaKleinAblation.thm_suka_six_universe_curvature_gap_and_sink_separation),
+  checkHeadline (@Vibe.SixUniverseKaluzaKleinAblation.thm_suka_concentric_shell_dispersion_and_mass_gap)
+]
+
+/-- `Vibe.BoundarylessHyperbolic4Manifolds3434` (4 headline theorems). -/
+private def manifest_BoundarylessHyperbolic4Manifolds3434 : List Unit := [
+  checkHeadline (@Vibe.BoundarylessHyperbolic4Manifolds3434.thm_bh4m_color_quotient_local_3434_isomorphism),
+  checkHeadline (@Vibe.BoundarylessHyperbolic4Manifolds3434.thm_bh4m_gauss_bonnet_euler_and_dual_chain_nilpotency),
+  checkHeadline (@Vibe.BoundarylessHyperbolic4Manifolds3434.thm_bh4m_homological_qldpc_rank_and_rate_bound),
+  checkHeadline (@Vibe.BoundarylessHyperbolic4Manifolds3434.thm_bh4m_wall_free_unitarity_and_finite_cover_boundary)
+]
+
+/-- `Vibe.CountingSignatureCasimirSuperfluid3434` (4 headline theorems). -/
+private def manifest_CountingSignatureCasimirSuperfluid3434 : List Unit := [
+  checkHeadline (@Vibe.CountingSignatureCasimirSuperfluid3434.thm_cscs_qec_counting_signature_separability),
+  checkHeadline (@Vibe.CountingSignatureCasimirSuperfluid3434.thm_cscs_d4_casimir_attractive_scaling),
+  checkHeadline (@Vibe.CountingSignatureCasimirSuperfluid3434.thm_cscs_superfluid_goldstone_stiffness_bound),
+  checkHeadline (@Vibe.CountingSignatureCasimirSuperfluid3434.thm_cscs_horosphere_graphene_viscosity_reduction)
+]
+
+/-- `Vibe.SpectralSurvivorKillAndExactB2Distance` (8 headline theorems). -/
+private def manifest_SpectralSurvivorKillAndExactB2Distance : List Unit := [
+  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.sskd_collatz_wielandt_rayleigh_lower),
+  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.sskd_outward_rounded_rayleigh_tail_drop),
+  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.sskd_cubic_strict_mono_real),
+  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.sskd_inactive_bulk23_c1_ge_2),
+  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.thm_sskd_depth5_or_refined_rayleigh_lower_bound),
+  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.thm_sskd_cubic_survivor_elimination_certificate),
+  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.thm_sskd_b2_wf4_orbit_distance_collapse),
+  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.thm_sskd_spectral_and_qldpc_honest_bounds)
+]
+
+/-- `Vibe.CompactonArcClosureAndFiniteDensityBareU` (4 headline theorems). -/
+private def manifest_CompactonArcClosureAndFiniteDensityBareU : List Unit := [
+  checkHeadline (@Vibe.CompactonArcClosureAndFiniteDensityBareU.thm_cacf_near_unity_ping_pong_excision),
+  checkHeadline (@Vibe.CompactonArcClosureAndFiniteDensityBareU.thm_cacf_compacton_residual_arc_bound),
+  checkHeadline (@Vibe.CompactonArcClosureAndFiniteDensityBareU.thm_cacf_arbitrary_finite_density_line_parity_rigidity),
+  checkHeadline (@Vibe.CompactonArcClosureAndFiniteDensityBareU.thm_cacf_channel_mixing_parity_breaking_separation)
+]
+
+/-- `Vibe.RelativisticSpinOrbitBandsMagnetismD4` (4 headline theorems). -/
+private def manifest_RelativisticSpinOrbitBandsMagnetismD4 : List Unit := [
+  checkHeadline (@Vibe.RelativisticSpinOrbitBandsMagnetismD4.thm_rsbm_thomas_precession_and_dirac_spin_orbit_half),
+  checkHeadline (@Vibe.RelativisticSpinOrbitBandsMagnetismD4.thm_rsbm_d3_d4_bloch_band_and_peierls_gap),
+  checkHeadline (@Vibe.RelativisticSpinOrbitBandsMagnetismD4.thm_rsbm_heisenberg_fm_afm_magnon_dispersion),
+  checkHeadline (@Vibe.RelativisticSpinOrbitBandsMagnetismD4.thm_rsbm_weizsacker_binding_peak_and_fissility_threshold)
+]
+
+/-- Complete `1,487`-theorem manifest aggregator summing ALL `198` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2427,4 +2487,11 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_UnitaryOpenSinkAgency3434.length +
   manifest_ChiralGaugeSMG4D.length +
   manifest_BornMeasureUniqueness3434.length +
-  manifest_InducedCouplingAndDiscreteFlavor3434.length
+  manifest_InducedCouplingAndDiscreteFlavor3434.length +
+  manifest_MorseFibrationAndSubgroupDistillation3434.length +
+  manifest_SixUniverseKaluzaKleinAblation.length +
+  manifest_BoundarylessHyperbolic4Manifolds3434.length +
+  manifest_CountingSignatureCasimirSuperfluid3434.length +
+  manifest_SpectralSurvivorKillAndExactB2Distance.length +
+  manifest_CompactonArcClosureAndFiniteDensityBareU.length +
+  manifest_RelativisticSpinOrbitBandsMagnetismD4.length

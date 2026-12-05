@@ -199,6 +199,13 @@ import Vibe.UnitaryOpenSinkAgency3434
 import Vibe.ChiralGaugeSMG4D
 import Vibe.BornMeasureUniqueness3434
 import Vibe.InducedCouplingAndDiscreteFlavor3434
+import Vibe.MorseFibrationAndSubgroupDistillation3434
+import Vibe.SixUniverseKaluzaKleinAblation
+import Vibe.BoundarylessHyperbolic4Manifolds3434
+import Vibe.CountingSignatureCasimirSuperfluid3434
+import Vibe.SpectralSurvivorKillAndExactB2Distance
+import Vibe.CompactonArcClosureAndFiniteDensityBareU
+import Vibe.RelativisticSpinOrbitBandsMagnetismD4
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -363,6 +370,13 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.ChiralGaugeSMG4D`: Exact `3-4-5-0` & `Spin(10)` 16-Weyl anomaly cancellation & local Gauss commutation vs `3-4-4-0` & 15-Weyl controls, arbitrary-dimension coupled `(g, V_SMG)` zero-condensate theorem with `16 × 16` `Spin(7)` Cayley-4-form `28/28` vanishing bilinears, Lehmann Luttinger zero `G(0) = 0` & 5D `D_4` mirror-wall decay vs `ℤ^4` anisotropy, and constructive function-space `FiniteWindowCert` continuum chiral Yang-Mills boundary
 - `Vibe.BornMeasureUniqueness3434`: Exact `L^q` fine-graining defect `= 0 ↔ q = 2`, `S_M`-envariance + Archimedean monotonicity uniquely forcing `μ(x) = x`, first-principles `HasDerivAt` Hoeffding-Chernoff `N`-trial concentration on Vibe coins `C`/`D`, and 0-axiom impossibility via explicit `SignedPermUnitary` countermodels isolating orthogonal additivity as the minimal 1-axiom floor
 - `Vibe.InducedCouplingAndDiscreteFlavor3434`: Non-tautological `Spin(10)` 16-Weyl Dynkin unification & pure 3-gen induced coupling shortfall, `O^+(4,1; ℤ[√2])` geodesic `3 - 2√2` & Georgi-Jarlskog characteristic-determinant / QCD-RG double-ratio identities, Brannen-Koide `Q = 2/3` / `A_4` TM1 / `2 × 2` GST parameter-free invariants, and arbitrary-dimension `L^∞` pigeonhole + `HasDerivAt` UV-cutoff sensitivity + `3 + 9 + 7 = 19` Standard Model moduli census
+- `Vibe.MorseFibrationAndSubgroupDistillation3434`: Exact `Γ_24` 3-coloring (`χ = 3`), `C_5`-freeness, unconditional `isInducedQ3 S ↔ ∃ v, S = openNeighborhood v`, `Q_3` / `C_6` (`16 × 6 = 96`) / `K_{2,2,2}` (`8 × 12 = 96`) sheet-partition & cover theorems, Bestvina-Brady `12/12` acyclic Morse link bijection (`Flag(sigmaOpt)`) with `H_0 = R, H_1 = H_2 = 0` over all commutative rings, and functorial RACG retraction lossy distillation
+- `Vibe.SixUniverseKaluzaKleinAblation`: Exact 24-slot factorization across all six visual universes (`6×4 = 12×2 = 8×3 = 24×1`), 3D `D_3` and `{3,4,4}` quartic `SO(3)` isotropy obstructions vs exact 4D `D_4` `SO(4)` isotropy, `2T / Q_8 ≅ ℤ_3` Kaluza-Klein channel folding & `O^+(3,1; ℤ)` unitary holonomy collision, six-universe shell-growth / cooling hierarchy, and arbitrary-`L` concentric Bloch dispersion `cos(L ω) = cos(θ) cos(k)` with `|v_g| ≤ 1/L`
+- `Vibe.BoundarylessHyperbolic4Manifolds3434`: Exact smooth orientable boundaryless ideal-24-cell hyperbolic 4-manifold `M_64` (`ℤ_2^6` Kolpakov-Martelli coloring, `N ≥ 48` bound, `96` square circuits, `0` boundary ports), Gauss-Bonnet `vol(M) = (4π^2/3) N` & oriented 24-cell `ℤ`/`ZMod 3` chain nilpotency, `GF(3)` homological `b_2` qLDPC rate bounds, exact `W(F_4)` Bose-Mesner coin unitarity, `M_64` character spectrum (`λ_gap = 2/3`), and constructive finite-time quantum Poincaré recurrence vs infinite `{3,4,3,4}` escape
+- `Vibe.CountingSignatureCasimirSuperfluid3434`: Exact `[[24,1,8]]_3` vs planar surface-code QEC counting-signature separability, continuum IR Casimir `HasDerivAt` scaling & finite-cutoff mode-partition identity paired with discrete `{4,3,4}` TE/TM mode sums, 3D `{4,3,4}` superfluid Bogoliubov-Goldstone linear phonon dispersion / vortex quantization / reconciled `ρ_s = 2 J n_0` stiffness, and explicit `D4Q25 → D3Q19 → D2Q9` fiber-sum reduction with Tier-C classical Chapman-Enskog viscosity scaling
+- `Vibe.SpectralSurvivorKillAndExactB2Distance`: Locally certified 1-ULP outward-rounded Rayleigh-Ritz `L_cert = 11442817241 / 10^9` and exact `BigUint` Depth-5 `U_5 = 779058306806536 / 68077520000000` bracket, rigorous real-root (`ℝ`) elimination of cubic survivor `#1` (`11.442493334`) and `10` quartic candidates (`11/17` eliminated over `ℝ`), unconditional inactive depth-1 `46`-dual `GF(3)` symplectic theorem tightening `152 ≤ d^(0)(B_2) ≤ 176`, and honest self-contained spectral/qLDPC scope boundary
+- `Vibe.CompactonArcClosureAndFiniteDensityBareU`: Exact `O^+(4,1; ℤ[√2])` Klein ping-pong freeness (`F_4, F_{12}, F_m`), unimodular `2 × 2` parabolic Jordan-block dichotomy at `θ = 0`, sharp `F_4` (`97.2359%`) single-trace excision paired with proved `4τ - 3 > 0` (`F_m ≤ F_4`) and `π`-periodicity (`F_{12}`) obstructions, symbolic all-finite-density (`∀ k ∈ ℕ`) bare-`U` `ℤ_2^{216}` line-parity rigidity, and minimal unitary `C_mix(θ)` parity-breaking separation
+- `Vibe.RelativisticSpinOrbitBandsMagnetismD4`: Exact `4 × 4` `so(3,1)` boost commutator `[K_x, K_y] = -J_z` & finite orthogonal boost polar decomposition yielding Thomas `1/2` and `L · S` zero center-of-gravity splitting, exact `{4,3,4}`/`D_3`/`D_4` tight-binding Bloch bounds & SSH/Peierls band gap `2|t_1 - t_2|`, exact Heisenberg FM (`ω ∝ k^2`) vs Néel AFM (`ω ∝ |k|`) magnon dispersion & dyadic Mermin-Wagner separation (`d = 1, 2` vs `3, 4`), and Tier-C Weizsäcker binding-peak factorization & Bohr-Wheeler fissility threshold
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1455
+const MIN_HEADLINE_THEOREM_COUNT = 1487
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1687,6 +1687,45 @@ const REQUIRED_THEOREMS = [
   'thm_icdf_geodesic_epsilon_and_georgi_jarlskog_ratios',
   'thm_icdf_koide_tm1_and_gst_parameter_free_invariants',
   'thm_icdf_discrete_parameter_counting_and_irreducible_moduli',
+  // Vibe.MorseFibrationAndSubgroupDistillation3434 (4 headline)
+  'thm_mfsd_gamma24_three_coloring_and_subgroup_atlas',
+  'thm_mfsd_sheet_partition_and_cover_bounds',
+  'thm_mfsd_bestvina_brady_morse_link_topology',
+  'thm_mfsd_retraction_functor_and_distillation_loss',
+  // Vibe.SixUniverseKaluzaKleinAblation (4 headline)
+  'thm_suka_d3_octahedral_fail_so3_isotropy_vs_d4_exact',
+  'thm_suka_kk_channel_folding_unitarity_and_z3_fiber',
+  'thm_suka_six_universe_curvature_gap_and_sink_separation',
+  'thm_suka_concentric_shell_dispersion_and_mass_gap',
+  // Vibe.BoundarylessHyperbolic4Manifolds3434 (4 headline)
+  'thm_bh4m_color_quotient_local_3434_isomorphism',
+  'thm_bh4m_gauss_bonnet_euler_and_dual_chain_nilpotency',
+  'thm_bh4m_homological_qldpc_rank_and_rate_bound',
+  'thm_bh4m_wall_free_unitarity_and_finite_cover_boundary',
+  // Vibe.CountingSignatureCasimirSuperfluid3434 (4 headline)
+  'thm_cscs_qec_counting_signature_separability',
+  'thm_cscs_d4_casimir_attractive_scaling',
+  'thm_cscs_superfluid_goldstone_stiffness_bound',
+  'thm_cscs_horosphere_graphene_viscosity_reduction',
+  // Vibe.SpectralSurvivorKillAndExactB2Distance (8 headline)
+  'sskd_collatz_wielandt_rayleigh_lower',
+  'sskd_outward_rounded_rayleigh_tail_drop',
+  'sskd_cubic_strict_mono_real',
+  'sskd_inactive_bulk23_c1_ge_2',
+  'thm_sskd_depth5_or_refined_rayleigh_lower_bound',
+  'thm_sskd_cubic_survivor_elimination_certificate',
+  'thm_sskd_b2_wf4_orbit_distance_collapse',
+  'thm_sskd_spectral_and_qldpc_honest_bounds',
+  // Vibe.CompactonArcClosureAndFiniteDensityBareU (4 headline)
+  'thm_cacf_near_unity_ping_pong_excision',
+  'thm_cacf_compacton_residual_arc_bound',
+  'thm_cacf_arbitrary_finite_density_line_parity_rigidity',
+  'thm_cacf_channel_mixing_parity_breaking_separation',
+  // Vibe.RelativisticSpinOrbitBandsMagnetismD4 (4 headline)
+  'thm_rsbm_thomas_precession_and_dirac_spin_orbit_half',
+  'thm_rsbm_d3_d4_bloch_band_and_peierls_gap',
+  'thm_rsbm_heisenberg_fm_afm_magnon_dispersion',
+  'thm_rsbm_weizsacker_binding_peak_and_fissility_threshold',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

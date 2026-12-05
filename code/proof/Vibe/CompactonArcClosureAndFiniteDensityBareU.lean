@@ -848,7 +848,7 @@ private theorem fm_ping_pong_free :
     exact cacf_f4_ping_pong_free _ hExpNe hExpRed
 
 
-/-! ## Section 2: Unimodular `2 × 2` Transfer Matrix, Exact Trigonometric Taylor Bounds & `F_{12}` / `F_m` Arc Excision -/
+/-! ## Section 2: Unimodular `2 × 2` Transfer Matrix, Exact Trigonometric Taylor Bounds & `F_4` Excision / `F_{12}` & `F_m` Obstructions -/
 
 /-- Exact `2 × 2` unimodular transfer matrix `M(θ)` along a `{3,4,3,4}` line at shifted angle
     `θ = E - π/3`, with `det M(θ) = 1` and `tr M(θ) = 8 cos(π/3 - θ) - 6 = 2 cos P(θ)`. -/

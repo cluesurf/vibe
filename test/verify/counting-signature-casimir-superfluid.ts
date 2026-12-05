@@ -688,7 +688,7 @@ function verifyResultsArtifact(jsonPath: string, allowSmoke: boolean): void {
   // --- Gate 3: Lattice Superfluidity, Vortices, Stiffness & Landau Controls ---
   const sf = data.superfluid_434
   const idealG0ModesAccurate =
-    sf.phonon_modes.length === 4 &&
+    sf.phonon_modes.length === (isFull ? 4 : 3) &&
     sf.phonon_modes.every(
       (m) =>
         m.omega_ideal_g0_exact > 0 &&

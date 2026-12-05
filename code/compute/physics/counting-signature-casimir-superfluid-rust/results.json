@@ -1,8 +1,8 @@
 {
   "schema": "vibe.counting_signature_casimir_superfluid.v1",
   "mode": "full",
-  "elapsed_s": 1.991717750000e0,
-  "timings_s": {"qec": 1.720504100000e-2, "casimir": 2.022583000000e-3, "superfluid": 1.922970666000e0, "graphene_hydro": 4.951908400000e-2},
+  "elapsed_s": 2.782368250000e0,
+  "timings_s": {"qec": 2.540920800000e-2, "casimir": 2.624125000000e-3, "superfluid": 2.687522875000e0, "graphene_hydro": 6.681170800000e-2},
   "self_checks": {"qec_ok": true, "casimir_ok": true, "superfluid_ok": true, "graphene_hydro_ok": true, "all_passed": true},
   "qec_counting_signature": {
     "hc24_rank": 23,
