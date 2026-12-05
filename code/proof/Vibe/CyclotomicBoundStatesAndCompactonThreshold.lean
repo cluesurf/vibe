@@ -63,8 +63,9 @@ Lean `4.35.0` + Mathlib formal verification module establishing five uncondition
 5. **Sharp IFF Compacton Coin Threshold `t_crit = 1/36` (`r_crit = 25/36`) & Explicit 8-Cell `Q_3`
    / 4-Cell `C_4` Breathers (`thm_cbct_sharp_compacton_threshold_and_breathers`):**
    - Exact 5-irrep `W(F_4)^+` Bose-Mesner character table (`1 + 4 + 9 + 8 + 2 = 24`), all 25
-     orthogonality relations, and `24 × 24` intersection-algebra closure verified directly on
-     `Vibe.d4RootOf`.
+     orthogonality relations, and `24 × 24` intersection-algebra closure
+     (`A_1^2 = 8 A_0 + 3 A_1 + 4 A_2 + A_3`, `A_2^2 = 6 A_0 + 4 A_2 + 6 A_4`,
+     `A_1 A_2 = 3 A_1 + 3 A_3`) verified directly on `Vibe.d4RootOf`.
    - Exact unit-circle convexity theorems over `ℂ`: `|c_r + 2 c_120| = 1 → |c_t|^2 ≤ 1/36` and
      `|c_r|^2 ≥ 25/36`, and `|c_r - c_120| = 1 → |c_t|^2 ≤ 1/144` and `|c_r|^2 ≥ 121/144`.
    - Hyperbolic frontier-clique lemma: for every unit direction `u ∈ S^3`, the strict inward set
@@ -133,7 +134,7 @@ private theorem omegaC_sq_add : omegaC ^ 2 + omegaC + 1 = 0 := by
 private theorem shiftC_eq_one_add_two_omega : shiftC = 1 + 2 * omegaC := by
   apply Complex.ext
   · simp [shiftC, omegaC]
-  · simp [shiftC, omegaC]
+  · simp [shiftC, omegaC]; ring
 
 private theorem omegaC_mul_shiftC : omegaC * shiftC = -2 - omegaC := by
   rw [shiftC_eq_one_add_two_omega]
@@ -144,9 +145,15 @@ private theorem normSq_omegaC : Complex.normSq omegaC = 1 := by
   simp [Complex.normSq_apply, omegaC]
   nlinarith [sqrt3_sq]
 
+private theorem normSq_pow_one (z : ℂ) (hz : Complex.normSq z = 1) (k : ℕ) :
+    Complex.normSq (z ^ k) = 1 := by
+  induction k with
+  | zero => simp
+  | succ n ih => rw [pow_succ, Complex.normSq_mul, ih, hz, mul_one]
+
 private theorem normSq_omegaC_sq_pow (k : ℕ) : Complex.normSq ((omegaC ^ 2) ^ k) = 1 := by
-  rw [Complex.normSq_pow, Complex.normSq_pow, normSq_omegaC]
-  norm_num
+  apply normSq_pow_one
+  rw [sq, Complex.normSq_mul, normSq_omegaC, mul_one]
 
 private theorem normSq_alphaKC (k : ℕ) : Complex.normSq (alphaKC k) = 1 + 3 * (k : ℝ) ^ 2 := by
   unfold alphaKC
@@ -186,7 +193,7 @@ private theorem eisToComplex_mul (x y : Eis) :
   unfold eisToComplex Eis.mul
   push_cast
   have h := omegaC_sq_add
-  linear_combination ((x.b : ℂ) * (y.b : ℂ)) * h
+  linear_combination -((x.b : ℂ) * (y.b : ℂ)) * h
 
 private theorem eisToComplex_pow_omega (k : ℕ) :
     eisToComplex (Eis.pow Eis.omega2 k) = (omegaC ^ 2) ^ k := by
@@ -242,7 +249,7 @@ theorem thm_cbct_universal_symk_contact_identity :
     unfold cKeepC cCrossC
     have hws := omegaC_mul_shiftC
     have hs := shiftC_eq_one_add_two_omega
-    linear_combination hws - hs
+    linear_combination -hws - hs
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro s
     refine ⟨h1 s, ?_, ?_⟩
@@ -258,11 +265,9 @@ theorem thm_cbct_universal_symk_contact_identity :
       unfold zRatC zNumC zDenC v1RatC leRatC
       have hden : (s - shiftC) ^ 2 - 1 = (s - 1 - shiftC) * (s + 1 - shiftC) := by ring
       rw [hden]
-      have := h2 s
+      have h2s := h2 s
       field_simp [hd1, hd4]
-      calc ((s + shiftC) ^ 2 - 1) * (cCrossC * (s - 1 - shiftC) + cKeepC * -(s + 1 + shiftC))
-          = ((s + shiftC) ^ 2 - 1) * (-omegaC * (s + 1 - shiftC)) := by rw [this]
-        _ = omegaC * (s - 1 + shiftC) * -(s + 1 + shiftC) * (s + 1 - shiftC) := by ring
+      linear_combination ((s + shiftC) ^ 2 - 1) * h2s
     · unfold zRatC zNumC zDenC v1RatC leRatC
       have hden2 : (s + 2 * shiftC - shiftC) ^ 2 - 1 = (s - 1 + shiftC) * (s + 1 + shiftC) := by ring
       have hsub2 : s + 2 * shiftC - 1 - shiftC = s - 1 + shiftC := by ring
@@ -396,7 +401,7 @@ theorem thm_cbct_all_k_dispersion_quadratic :
       _ = 1 + 3 * (k : ℝ) ^ 2 := by linarith
   have hAlphaStar : ∀ k : ℕ, alphaKC k * star (alphaKC k) = ((1 + 3 * (k : ℝ) ^ 2 : ℝ) : ℂ) := by
     intro k
-    rw [Complex.mul_conj, normSq_alphaKC]
+    rw [Complex.star_def, Complex.mul_conj, normSq_alphaKC]
   refine ⟨?_, ?_, ?_⟩
   · intro k P sgn hsgn
     have haNe := alphaKC_ne_zero k
@@ -413,23 +418,32 @@ theorem thm_cbct_all_k_dispersion_quadratic :
             Real.sqrt (3 * (k : ℝ) ^ 2 + Real.sin P ^ 2) = 3 * (k : ℝ) ^ 2 + Real.sin P ^ 2 :=
           Real.mul_self_sqrt hnn
         have hcs : Real.cos P ^ 2 + Real.sin P ^ 2 = 1 := Real.cos_sq_add_sin_sq P
+        have h2c : (2 * (Real.cos P : ℂ)).re = 2 * Real.cos P := by
+          rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im]; norm_num
+        have h2ci : (2 * (Real.cos P : ℂ)).im = 0 := by
+          rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im]; norm_num
         apply Complex.ext
-        · simp [w, sq, Complex.mul_re]
+        · rw [show w ^ 2 = w * w by ring]
+          simp only [w, Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.ofReal_re,
+            Complex.zero_re, h2c, h2ci]
           nlinarith [hsgn, hsq, hcs]
-        · simp [w, sq, Complex.mul_im]
+        · rw [show w ^ 2 = w * w by ring]
+          simp only [w, Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.ofReal_im,
+            Complex.zero_im, h2c, h2ci]
           ring
       field_simp [haNe]
-      calc w ^ 2 - 2 * (Real.cos P : ℂ) * w + alphaKC k * star (alphaKC k)
-          = w ^ 2 - 2 * (Real.cos P : ℂ) * w + ((1 + 3 * (k : ℝ) ^ 2 : ℝ) : ℂ) := by
-            rw [hAlphaStar k]
-        _ = 0 := hwQuad
+      linear_combination hwQuad + hAlphaStar k
   · intro k P
     have haNe := alphaKC_ne_zero k
     unfold lambdaKC
     refine ⟨?_, ?_⟩
     · rw [← add_div]
       congr 1
-      apply Complex.ext <;> simp <;> ring
+      apply Complex.ext
+      · simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+          Complex.re_ofNat, Complex.im_ofNat]; ring
+      · simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+          Complex.re_ofNat, Complex.im_ofNat]; ring
     · rw [div_mul_div_comm]
       have hProd :
           (⟨Real.cos P, 1 * Real.sqrt (3 * (k : ℝ) ^ 2 + Real.sin P ^ 2)⟩ : ℂ) *
@@ -442,8 +456,10 @@ theorem thm_cbct_all_k_dispersion_quadratic :
           Real.mul_self_sqrt hnn
         have hcs : Real.cos P ^ 2 + Real.sin P ^ 2 = 1 := Real.cos_sq_add_sin_sq P
         apply Complex.ext
-        · simp [Complex.mul_re]; nlinarith
-        · simp [Complex.mul_im]; ring
+        · simp only [Complex.mul_re, Complex.ofReal_re]
+          nlinarith
+        · simp only [Complex.mul_im, Complex.ofReal_im]
+          ring
       rw [hProd]
       field_simp [haNe]
   · refine ⟨by decide, rfl, rfl, ?_⟩
@@ -455,9 +471,6 @@ theorem thm_cbct_all_k_dispersion_quadratic :
       apply Complex.ext
       · simp [shiftC]
       · simp [shiftC]
-        have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
-        rw [show 3 * (k : ℝ) ^ 2 = (k : ℝ) ^ 2 * 3 by ring, Real.sqrt_mul (sq_nonneg (k : ℝ)),
-          Real.sqrt_sq hk0]
         ring
     have hEisEq : ∀ i : Fin 5,
         Eis.mul (symkLamNum i) (alphaKEis (i.val + 1)) =
@@ -584,20 +597,20 @@ def tetLocalAct (pat : Fin 5) (t0 t1 t2 t3 : Fin 2) : Eis :=
     let sum1 (s0 : Fin 2) : Eis := Eis.add (sum2 s0 z0) (sum2 s0 z1)
     Eis.add (sum1 z0) (sum1 z1)
 
+private theorem cbct_eis_ext {x y : Eis} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
+  cases x; cases y; simp only [Eis.mk.injEq]; exact ⟨ha, hb⟩
+
 private theorem cbct_eis_scale_add (k : Int) (x y : Eis) :
     Eis.add (Eis.scale k x) (Eis.scale k y) = Eis.scale k (Eis.add x y) := by
-  cases x; cases y; ext <;> simp [Eis.add, Eis.scale] <;> ring
+  cases x; cases y; apply cbct_eis_ext <;> simp only [Eis.add, Eis.scale] <;> ring
 
 private theorem cbct_eis_mul_scale (k : Int) (x y : Eis) :
     Eis.mul x (Eis.scale k y) = Eis.scale k (Eis.mul x y) := by
-  cases x; cases y; ext <;> simp [Eis.mul, Eis.scale] <;> ring
+  cases x; cases y; apply cbct_eis_ext <;> simp only [Eis.mul, Eis.scale] <;> ring
 
 private theorem cbct_eis_scale_scale (c d : Int) (x : Eis) :
     Eis.scale c (Eis.scale d x) = Eis.scale (c * d) x := by
-  cases x; ext <;> simp [Eis.scale] <;> ring
-
-private theorem cbct_powInt_succ (b : Int) (n : Nat) :
-    cbctPowInt b (n + 1) = b * cbctPowInt b n := rfl
+  cases x; apply cbct_eis_ext <;> simp only [Eis.scale] <;> ring
 
 private theorem tetron_step_factor (M d1 d2 d3 : Nat) (t0 t1 t2 t3 : Fin 2) :
     let e1 := d1 + t1.val - t0.val
@@ -613,38 +626,47 @@ private theorem tetron_step_factor (M d1 d2 d3 : Nat) (t0 t1 t2 t3 : Fin 2) :
       Eis.scale (cbctPowInt 49 (M - (e1 + e2 + e3)) * cbctPowInt 13 (e1 + e3))
         (tetLocalAct pat t0 t1 t2 t3) := by
   dsimp only
-  unfold tetronStep16 tetronState tetLocalAct
+  unfold tetronStep16 tetronState
   set e1 := d1 + t1.val - t0.val
   set e2 := d2 + t2.val - t1.val
   set e3 := d3 + t3.val - t2.val
-  set sc := cbctPowInt 49 (M - (e1 + e2 + e3)) * cbctPowInt 13 (e1 + e3)
-  split_ifs <;>
-    simp only [cbct_eis_mul_scale, cbct_eis_scale_add]
+  by_cases h01 : e1 = 0 ∧ e3 = 0
+  · rw [ite_eq_left h01, ite_eq_left h01]
+    simp only [tetLocalAct, cbct_eis_mul_scale]
+  · rw [ite_eq_right h01, ite_eq_right h01]
+    by_cases h1 : e1 = 0
+    · rw [ite_eq_left h1, ite_eq_left h1]
+      simp only [tetLocalAct, cbct_eis_mul_scale, cbct_eis_scale_add]
+    · rw [ite_eq_right h1, ite_eq_right h1]
+      by_cases h2 : e2 = 0
+      · rw [ite_eq_left h2, ite_eq_left h2]
+        simp only [tetLocalAct, cbct_eis_mul_scale, cbct_eis_scale_add]
+      · rw [ite_eq_right h2, ite_eq_right h2]
+        by_cases h3 : e3 = 0
+        · rw [ite_eq_left h3, ite_eq_left h3]
+          simp only [tetLocalAct, cbct_eis_mul_scale, cbct_eis_scale_add]
+        · rw [ite_eq_right h3, ite_eq_right h3]
+          simp only [tetLocalAct, cbct_eis_mul_scale, cbct_eis_scale_add]
 
 private theorem tetLocal_identities :
-    -- Pattern 0 (e1 = 0, e3 = 0): requires t0 = 1, t1 = 0, t2 = 1, t3 = 0
     (Eis.scale (49 * 49) (tetLocalAct ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨0, by decide⟩) =
       Eis.scale (13 * 13) (Eis.mul (Eis.scale 16 tetronLam49)
         (tetSpinProd ⟨1, by decide⟩ ⟨0, by decide⟩ ⟨1, by decide⟩ ⟨0, by decide⟩))) ∧
-    -- Pattern 1 (e1 = 0, e3 > 0): requires t0 = 1, t1 = 0
     (∀ t2 t3 : Fin 2,
-      Eis.scale (49 * cbctPowInt 49 (1 - t3.val) * cbctPowInt 13 t3.val)
+      Eis.scale (49 * 49 * cbctPowInt 13 t3.val)
         (tetLocalAct ⟨1, by decide⟩ ⟨1, by decide⟩ ⟨0, by decide⟩ t2 t3) =
-      Eis.scale (cbctPowInt 13 (1 + t2.val))
+      Eis.scale (cbctPowInt 49 t3.val * cbctPowInt 13 (1 + t2.val))
         (Eis.mul (Eis.scale 16 tetronLam49) (tetSpinProd ⟨1, by decide⟩ ⟨0, by decide⟩ t2 t3))) ∧
-    -- Pattern 2 (e1 > 0, e2 = 0, e3 > 0): requires t1 = 1, t2 = 0
     (∀ t0 t3 : Fin 2,
       Eis.scale (49 * cbctPowInt 49 t0.val * cbctPowInt 13 (1 + t3.val))
         (tetLocalAct ⟨2, by decide⟩ t0 ⟨1, by decide⟩ ⟨0, by decide⟩ t3) =
       Eis.scale (cbctPowInt 49 t3.val * cbctPowInt 13 t0.val)
         (Eis.mul (Eis.scale 16 tetronLam49) (tetSpinProd t0 ⟨1, by decide⟩ ⟨0, by decide⟩ t3))) ∧
-    -- Pattern 3 (e1 > 0, e2 > 0, e3 = 0): requires t2 = 1, t3 = 0
     (∀ t0 t1 : Fin 2,
       Eis.scale (49 * cbctPowInt 49 t0.val * cbctPowInt 13 t1.val)
         (tetLocalAct ⟨3, by decide⟩ t0 t1 ⟨1, by decide⟩ ⟨0, by decide⟩) =
       Eis.scale (cbctPowInt 13 (1 + t0.val))
         (Eis.mul (Eis.scale 16 tetronLam49) (tetSpinProd t0 t1 ⟨1, by decide⟩ ⟨0, by decide⟩))) ∧
-    -- Pattern 4 (all separated): all 16 spin 4-tuples
     (∀ t0 t1 t2 t3 : Fin 2,
       Eis.scale (49 * cbctPowInt 49 t0.val * cbctPowInt 13 (t1.val + t3.val))
         (tetLocalAct ⟨4, by decide⟩ t0 t1 t2 t3) =
@@ -729,7 +751,6 @@ theorem thm_cbct_tetron_z_omega_1_7_certificate :
   · intro M d1 d2 d3 t0 t1 t2 t3 hM hBound hV
     obtain ⟨hNot12, hNot23, hZ1, hZ2, hZ3⟩ := hV
     rw [tetron_step_factor]
-    dsimp only
     unfold tetronState
     rw [cbct_eis_scale_scale, cbct_eis_mul_scale]
     set e1 := d1 + t1.val - t0.val
@@ -737,28 +758,28 @@ theorem thm_cbct_tetron_z_omega_1_7_certificate :
     set e3 := d3 + t3.val - t2.val
     have hE1ge : t0.val ≤ d1 + t1.val := by
       rcases cbct_fin2_cases t0 with rfl | rfl <;> rcases cbct_fin2_cases t1 with rfl | rfl
-      · omega
-      · omega
+      · dsimp only; omega
+      · dsimp only; omega
       · cases d1 with
         | zero => exact absurd (hZ1 rfl).1 (by decide)
-        | succ _ => omega
-      · omega
+        | succ _ => dsimp only; omega
+      · dsimp only; omega
     have hE2ge : t1.val ≤ d2 + t2.val := by
       rcases cbct_fin2_cases t1 with rfl | rfl <;> rcases cbct_fin2_cases t2 with rfl | rfl
-      · omega
-      · omega
+      · dsimp only; omega
+      · dsimp only; omega
       · cases d2 with
         | zero => exact absurd (hZ2 rfl).1 (by decide)
-        | succ _ => omega
-      · omega
+        | succ _ => dsimp only; omega
+      · dsimp only; omega
     have hE3ge : t2.val ≤ d3 + t3.val := by
       rcases cbct_fin2_cases t2 with rfl | rfl <;> rcases cbct_fin2_cases t3 with rfl | rfl
-      · omega
-      · omega
+      · dsimp only; omega
+      · dsimp only; omega
       · cases d3 with
         | zero => exact absurd (hZ3 rfl).1 (by decide)
-        | succ _ => omega
-      · omega
+        | succ _ => dsimp only; omega
+      · dsimp only; omega
     have hSumE : e1 + e2 + e3 + t0.val = d1 + d2 + d3 + t3.val := by omega
     have hSum13 : e1 + e3 + (t0.val + t2.val) = d1 + d3 + (t1.val + t3.val) := by omega
     have hMsub : (M - (e1 + e2 + e3)) + t3.val = (M - (d1 + d2 + d3)) + t0.val := by
@@ -818,7 +839,7 @@ theorem thm_cbct_tetron_z_omega_1_7_certificate :
           _ = Eis.scale ((cbctPowInt 49 t0.val * cbctPowInt 13 (t1.val + t3.val)) *
                 (cbctPowInt 49 (M - (d1 + d2 + d3)) * cbctPowInt 13 (d1 + d3)))
                 (Eis.mul (Eis.scale 16 tetronLam49) (tetSpinProd t0 t1 t2 t3)) := by congr 1; ring
-      ext
+      apply cbct_eis_ext
       · have ha := congrArg Eis.a hMulEq
         simp only [Eis.scale] at ha
         exact mul_left_cancel₀ hScPos ha
@@ -828,29 +849,29 @@ theorem thm_cbct_tetron_z_omega_1_7_certificate :
     have hE1Zero : e1 = 0 → t0 = ⟨1, by decide⟩ ∧ t1 = ⟨0, by decide⟩ := by
       intro he1
       rcases cbct_fin2_cases t0 with rfl | rfl <;> rcases cbct_fin2_cases t1 with rfl | rfl
-      · have : d1 = 0 := by omega
+      · have : d1 = 0 := by dsimp only [e1] at he1; omega
         exact absurd (hZ1 this).2 (by decide)
-      · omega
+      · dsimp only [e1] at he1; omega
       · exact ⟨rfl, rfl⟩
-      · have : d1 = 0 := by omega
+      · have : d1 = 0 := by dsimp only [e1] at he1; omega
         exact absurd (hZ1 this).1 (by decide)
     have hE2Zero : e2 = 0 → t1 = ⟨1, by decide⟩ ∧ t2 = ⟨0, by decide⟩ := by
       intro he2
       rcases cbct_fin2_cases t1 with rfl | rfl <;> rcases cbct_fin2_cases t2 with rfl | rfl
-      · have : d2 = 0 := by omega
+      · have : d2 = 0 := by dsimp only [e2] at he2; omega
         exact absurd (hZ2 this).2 (by decide)
-      · omega
+      · dsimp only [e2] at he2; omega
       · exact ⟨rfl, rfl⟩
-      · have : d2 = 0 := by omega
+      · have : d2 = 0 := by dsimp only [e2] at he2; omega
         exact absurd (hZ2 this).1 (by decide)
     have hE3Zero : e3 = 0 → t2 = ⟨1, by decide⟩ ∧ t3 = ⟨0, by decide⟩ := by
       intro he3
       rcases cbct_fin2_cases t2 with rfl | rfl <;> rcases cbct_fin2_cases t3 with rfl | rfl
-      · have : d3 = 0 := by omega
+      · have : d3 = 0 := by dsimp only [e3] at he3; omega
         exact absurd (hZ3 this).2 (by decide)
-      · omega
+      · dsimp only [e3] at he3; omega
       · exact ⟨rfl, rfl⟩
-      · have : d3 = 0 := by omega
+      · have : d3 = 0 := by dsimp only [e3] at he3; omega
         exact absurd (hZ3 this).1 (by decide)
     split_ifs with h01 h1 h2 h3
     · obtain ⟨rfl, rfl⟩ := hE1Zero h01.1
@@ -872,8 +893,7 @@ theorem thm_cbct_tetron_z_omega_1_7_certificate :
       rcases cbct_fin2_cases t0 with rfl | rfl <;> rcases cbct_fin2_cases t1 with rfl | rfl <;>
         simpa [cbctPowInt] using hLoc
     · exact hSubCommon ⟨4, by decide⟩ (tetLocal_identities.2.2.2.2 t0 t1 t2 t3)
-  · dsimp only
-    norm_num [tetSpinorNormQ, tetGeom2, tetGeom4, tetV0, tetV1, tetV2, tetV3, Eis.normSq]
+  · norm_num [tetSpinorNormQ, tetGeom2, tetGeom4, tetV0, tetV1, tetV2, tetV3, Eis.normSq]
 
 
 /-! ## Section 3: Free-Subgroup `F_4 = ℤ^{*4}` & `F_{12} = ℤ^{*12}` Unconditional `97.24%` `S^1` Excision -/
@@ -901,181 +921,255 @@ def IsEnergyTracialBarrierEdge (E : ℝ) : Prop :=
   Real.pi / 3 ≤ E ∧ E ≤ 2 * Real.pi / 3 ∧
   Real.cos (2 * Real.pi / 3 - E) = (3 + Real.cos (11 * Real.pi / 12)) / 4
 
-private theorem twiceForm_facetNormal_eq (a b : Fin 24) :
-    twiceForm (facetNormal a) (facetNormal b) =
+/-- Fast reflection action `F_a v = v - (2 B(n_a, v)) n_a` using `twiceGramVecFast`. -/
+def faceReflVecFast (a : Fin 24) (v : Vec5) : Vec5 :=
+  let n := facetNormal a
+  let d := dot5 (twiceGramVecFast n) v
+  fun i => ZSqrt2.sub (v i) (ZSqrt2.mul (n i) d)
+
+private theorem cbct_z2_ext {x y : ZSqrt2} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
+  cases x; cases y; simp only [ZSqrt2.mk.injEq]; exact ⟨ha, hb⟩
+
+private theorem cbct_z2_add_assoc (x y z : ZSqrt2) :
+    ZSqrt2.add (ZSqrt2.add x y) z = ZSqrt2.add x (ZSqrt2.add y z) := by
+  cases x; cases y; cases z; apply cbct_z2_ext <;> simp only [ZSqrt2.add] <;> ring
+
+private theorem cbct_z2_mul_add (x y z : ZSqrt2) :
+    ZSqrt2.mul x (ZSqrt2.add y z) = ZSqrt2.add (ZSqrt2.mul x y) (ZSqrt2.mul x z) := by
+  cases x; cases y; cases z; apply cbct_z2_ext <;> simp only [ZSqrt2.add, ZSqrt2.mul] <;> ring
+
+private theorem cbct_z2_sub_eq (x y : ZSqrt2) :
+    ZSqrt2.sub x y = ZSqrt2.add x (ZSqrt2.neg y) := by
+  cases x; cases y; apply cbct_z2_ext <;> simp only [ZSqrt2.sub, ZSqrt2.add, ZSqrt2.neg] <;> ring
+
+private theorem cbct_z2_add_comm (x y : ZSqrt2) : ZSqrt2.add x y = ZSqrt2.add y x := by
+  cases x; cases y; apply cbct_z2_ext <;> simp only [ZSqrt2.add] <;> ring
+
+private theorem cbct_z2_add_mul (x y z : ZSqrt2) :
+    ZSqrt2.mul (ZSqrt2.add x y) z = ZSqrt2.add (ZSqrt2.mul x z) (ZSqrt2.mul y z) := by
+  cases x; cases y; cases z; apply cbct_z2_ext <;> simp only [ZSqrt2.add, ZSqrt2.mul] <;> ring
+
+private theorem cbct_z2_mul_assoc (x y z : ZSqrt2) :
+    ZSqrt2.mul (ZSqrt2.mul x y) z = ZSqrt2.mul x (ZSqrt2.mul y z) := by
+  cases x; cases y; cases z; apply cbct_z2_ext <;> simp only [ZSqrt2.mul] <;> ring
+
+private theorem cbct_z2_mul_comm (x y : ZSqrt2) : ZSqrt2.mul x y = ZSqrt2.mul y x := by
+  cases x; cases y; apply cbct_z2_ext <;> simp only [ZSqrt2.mul] <;> ring
+
+private theorem cbct_z2_zero_add (x : ZSqrt2) : ZSqrt2.add ZSqrt2.zero x = x := by
+  cases x; apply cbct_z2_ext <;> simp [ZSqrt2.add, ZSqrt2.zero]
+
+private theorem cbct_z2_add_zero (x : ZSqrt2) : ZSqrt2.add x ZSqrt2.zero = x := by
+  cases x; apply cbct_z2_ext <;> simp [ZSqrt2.add, ZSqrt2.zero]
+
+private theorem cbct_z2_one_mul (x : ZSqrt2) : ZSqrt2.mul ZSqrt2.one x = x := by
+  cases x; apply cbct_z2_ext <;> simp [ZSqrt2.mul, ZSqrt2.one]
+
+private theorem cbct_z2_mul_one (x : ZSqrt2) : ZSqrt2.mul x ZSqrt2.one = x := by
+  cases x; apply cbct_z2_ext <;> simp [ZSqrt2.mul, ZSqrt2.one]
+
+private theorem cbct_z2_zero_mul (x : ZSqrt2) : ZSqrt2.mul ZSqrt2.zero x = ZSqrt2.zero := by
+  cases x; apply cbct_z2_ext <;> simp [ZSqrt2.mul, ZSqrt2.zero]
+
+private theorem cbct_z2_mul_zero (x : ZSqrt2) : ZSqrt2.mul x ZSqrt2.zero = ZSqrt2.zero := by
+  cases x; apply cbct_z2_ext <;> simp [ZSqrt2.mul, ZSqrt2.zero]
+
+private theorem cbct_z2_sub_mul (x y z : ZSqrt2) :
+    ZSqrt2.mul (ZSqrt2.sub x y) z = ZSqrt2.sub (ZSqrt2.mul x z) (ZSqrt2.mul y z) := by
+  cases x; cases y; cases z; apply cbct_z2_ext <;> simp only [ZSqrt2.sub, ZSqrt2.mul] <;> ring
+
+private theorem cbct_z2_mul_sub (x y z : ZSqrt2) :
+    ZSqrt2.mul x (ZSqrt2.sub y z) = ZSqrt2.sub (ZSqrt2.mul x y) (ZSqrt2.mul x z) := by
+  cases x; cases y; cases z; apply cbct_z2_ext <;> simp only [ZSqrt2.sub, ZSqrt2.mul] <;> ring
+
+private theorem cbct_sum5_add (f g : Fin 5 → ZSqrt2) :
+    sum5 (fun k => ZSqrt2.add (f k) (g k)) = ZSqrt2.add (sum5 f) (sum5 g) := by
+  unfold sum5; apply cbct_z2_ext <;> simp only [ZSqrt2.add] <;> ring
+
+private theorem cbct_sum5_sub (f g : Fin 5 → ZSqrt2) :
+    sum5 (fun k => ZSqrt2.sub (f k) (g k)) = ZSqrt2.sub (sum5 f) (sum5 g) := by
+  unfold sum5; apply cbct_z2_ext <;> simp only [ZSqrt2.add, ZSqrt2.sub] <;> ring
+
+private theorem cbct_sum5_mul_left (c : ZSqrt2) (f : Fin 5 → ZSqrt2) :
+    sum5 (fun k => ZSqrt2.mul c (f k)) = ZSqrt2.mul c (sum5 f) := by
+  unfold sum5
+  simp only [cbct_z2_mul_add]
+
+private theorem cbct_sum5_mul_right (f : Fin 5 → ZSqrt2) (c : ZSqrt2) :
+    sum5 (fun k => ZSqrt2.mul (f k) c) = ZSqrt2.mul (sum5 f) c := by
+  unfold sum5
+  simp only [cbct_z2_add_mul]
+
+private theorem cbct_sum5_swap (f : Fin 5 → Fin 5 → ZSqrt2) :
+    sum5 (fun j => sum5 (fun k => f j k)) = sum5 (fun k => sum5 (fun j => f j k)) := by
+  unfold sum5; apply cbct_z2_ext <;> simp only [ZSqrt2.add] <;> ring
+
+private theorem cbct_sum5_id_left (i : Fin 5) (f : Fin 5 → ZSqrt2) :
+    sum5 (fun k => ZSqrt2.mul (mat5Id i k) (f k)) = f i := by
+  fin_cases i <;>
+    (unfold sum5 mat5Id;
+     simp only [Fin.mk.injEq, ↓reduceIte, OfNat.zero_ne_ofNat, OfNat.one_ne_ofNat,
+       Nat.reduceEqDiff, cbct_z2_one_mul, cbct_z2_zero_mul, cbct_z2_zero_add, cbct_z2_add_zero])
+
+private theorem cbct_sum5_id_right (j : Fin 5) (f : Fin 5 → ZSqrt2) :
+    sum5 (fun k => ZSqrt2.mul (f k) (mat5Id k j)) = f j := by
+  fin_cases j <;>
+    (unfold sum5 mat5Id;
+     simp only [Fin.mk.injEq, ↓reduceIte, OfNat.zero_ne_ofNat, OfNat.one_ne_ofNat,
+       Nat.reduceEqDiff, cbct_z2_mul_one, cbct_z2_mul_zero, cbct_z2_zero_add, cbct_z2_add_zero])
+
+private theorem cbct_mat5Vec_faceRefl (a : Fin 24) (v : Vec5) :
+    mat5Vec (faceReflection a) v = faceReflVecFast a v := by
+  funext i
+  unfold mat5Vec faceReflection reflectionIn faceReflVecFast dot5
+  rw [mat5Vec_twiceGram_eq_fast]
+  simp only [cbct_z2_sub_mul, cbct_sum5_sub, cbct_sum5_id_left, cbct_z2_mul_assoc,
+    cbct_sum5_mul_left]
+
+private theorem cbct_mat5Vec_mul (A B : Mat5) (v : Vec5) :
+    mat5Vec (mat5Mul A B) v = mat5Vec A (mat5Vec B v) := by
+  funext i
+  unfold mat5Vec mat5Mul
+  calc sum5 (fun j => ZSqrt2.mul (sum5 (fun k => ZSqrt2.mul (A i k) (B k j))) (v j))
+      = sum5 (fun j => sum5 (fun k => ZSqrt2.mul (ZSqrt2.mul (A i k) (B k j)) (v j))) := by
+        congr 1; funext j; rw [← cbct_sum5_mul_right]
+    _ = sum5 (fun k => sum5 (fun j => ZSqrt2.mul (A i k) (ZSqrt2.mul (B k j) (v j)))) := by
+        rw [cbct_sum5_swap]; congr 1; funext k; congr 1; funext j; rw [cbct_z2_mul_assoc]
+    _ = sum5 (fun k => ZSqrt2.mul (A i k) (sum5 (fun j => ZSqrt2.mul (B k j) (v j)))) := by
+        congr 1; funext k; rw [cbct_sum5_mul_left]
+
+private theorem cbct_faceRefl_dot_center (a : Fin 24) :
+    dot5 (twiceGramVecFast (facetNormal a)) baseCenter = ZSqrt2.ofInt (-2) := by
+  exact (by decide : ∀ x : Fin 24,
+    dot5 (twiceGramVecFast (facetNormal x)) baseCenter = ZSqrt2.ofInt (-2)) a
+
+private theorem cbct_faceRefl_dot_pair (a b : Fin 24) :
+    dot5 (twiceGramVecFast (facetNormal a)) (facetNormal b) =
       ZSqrt2.ofInt (2 * dot4 (d4RootOf a) (d4RootOf b) - 2) := by
-  have hD := thm_24_facet_dirs_isomorphic_to_d4 a b
-  have hC := thm_coxeter_gram_and_center.2.2.1
-  have hNa := thm_24_facets_geometry.2.2.2.1 a
-  have hNb := thm_24_facets_geometry.2.2.2.1 b
-  have hSym : (Matrix.of twiceGram)ᵀ = Matrix.of twiceGram := by
-    rw [← toMat5_transpose]; exact congrArg Matrix.of thm_coxeter_gram_and_center.1
-  have hExp : ∀ u v : Vec5,
-      twiceForm (fun i => ZSqrt2.sub (u i) (v i)) (fun i => ZSqrt2.sub (u i) (v i)) =
-        twiceForm (fun i => ZSqrt2.sub (u i) (v i)) (fun i => ZSqrt2.sub (u i) (v i)) := fun _ _ => rfl
-  -- Direct expansion via bilinearity of `twiceForm`:
-  have hBil : twiceForm (facetDir a) (facetDir b) =
-      ZSqrt2.sub (ZSqrt2.sub (twiceForm (facetNormal a) (facetNormal b))
-        (twiceForm (facetNormal a) baseCenter))
-        (ZSqrt2.sub (twiceForm baseCenter (facetNormal b)) (twiceForm baseCenter baseCenter)) := by
-    unfold twiceForm facetDir
-    rw [dot5_eq_dot, dot5_eq_dot, dot5_eq_dot, dot5_eq_dot, dot5_eq_dot]
-    simp only [mat5Vec_eq_mulVec]
-    have hSub : (fun i => ZSqrt2.sub (facetNormal a i) (baseCenter i)) = facetNormal a - baseCenter := rfl
-    have hSubB : (fun i => ZSqrt2.sub (facetNormal b i) (baseCenter i)) = facetNormal b - baseCenter := rfl
-    rw [hSub, hSubB, Matrix.mulVec_sub, dotProduct_sub, sub_dotProduct, sub_dotProduct]
-    rfl
-  have hSymForm : twiceForm baseCenter (facetNormal b) = twiceForm (facetNormal b) baseCenter := by
-    unfold twiceForm
-    rw [dot5_eq_dot, dot5_eq_dot, mat5Vec_eq_mulVec, mat5Vec_eq_mulVec]
-    rw [dotProduct_comm, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hSym, dotProduct_comm]
-  rw [hSymForm, hNa, hNb, hC] at hBil
-  rw [hD] at hBil
-  change ZSqrt2.ofInt (2 * dot4 (d4RootOf a) (d4RootOf b)) =
-    twiceForm (facetNormal a) (facetNormal b) - ZSqrt2.ofInt (-2) -
-      (ZSqrt2.ofInt (-2) - ZSqrt2.ofInt (-2)) at hBil
-  ext
-  · have ha := congrArg ZSqrt2.a hBil
-    simp [ZSqrt2.ofInt] at ha ⊢
-    omega
-  · have hb := congrArg ZSqrt2.b hBil
-    simp [ZSqrt2.ofInt] at hb ⊢
-    omega
+  exact (by decide : ∀ x y : Fin 24,
+    dot5 (twiceGramVecFast (facetNormal x)) (facetNormal y) =
+      ZSqrt2.ofInt (2 * dot4 (d4RootOf x) (d4RootOf y) - 2)) a b
+
+private theorem cbct_faceRefl_center_act (a : Fin 24) :
+    faceReflVecFast a baseCenter =
+      fun i => ZSqrt2.add (baseCenter i) (ZSqrt2.scale 2 (facetNormal a i)) := by
+  funext i
+  unfold faceReflVecFast
+  rw [cbct_faceRefl_dot_center a]
+  apply cbct_z2_ext <;> simp only [ZSqrt2.sub, ZSqrt2.add, ZSqrt2.mul, ZSqrt2.scale, ZSqrt2.ofInt] <;> ring
+
+private theorem cbct_faceRefl_comm_on_center (a b : Fin 24) (hab : a ≠ b)
+    (hEq : faceReflVecFast a (faceReflVecFast b baseCenter) =
+      faceReflVecFast b (faceReflVecFast a baseCenter)) :
+    dot4 (d4RootOf a) (d4RootOf b) = 1 := by
+  have hStep : ∀ x y : Fin 24, ∀ i : Fin 5,
+      faceReflVecFast x (faceReflVecFast y baseCenter) i =
+        ZSqrt2.sub
+          (ZSqrt2.add (ZSqrt2.add (baseCenter i) (ZSqrt2.scale 2 (facetNormal y i)))
+            (ZSqrt2.scale 2 (facetNormal x i)))
+          (ZSqrt2.scale (2 * (2 * dot4 (d4RootOf x) (d4RootOf y) - 2)) (facetNormal x i)) := by
+    intro x y i
+    rw [cbct_faceRefl_center_act y]
+    unfold faceReflVecFast dot5
+    have hScale : ∀ k : Int, ∀ u : ZSqrt2, ZSqrt2.scale k u = ZSqrt2.mul (ZSqrt2.ofInt k) u := by
+      intro k u; cases u; apply cbct_z2_ext <;> simp [ZSqrt2.scale, ZSqrt2.mul, ZSqrt2.ofInt]
+    have hDotAdd :
+        sum5 (fun k => ZSqrt2.mul (twiceGramVecFast (facetNormal x) k)
+          (ZSqrt2.add (baseCenter k) (ZSqrt2.scale 2 (facetNormal y k)))) =
+        ZSqrt2.add (dot5 (twiceGramVecFast (facetNormal x)) baseCenter)
+          (ZSqrt2.mul (ZSqrt2.ofInt 2) (dot5 (twiceGramVecFast (facetNormal x)) (facetNormal y))) := by
+      unfold dot5
+      have hTerm : ∀ k : Fin 5,
+          ZSqrt2.mul (twiceGramVecFast (facetNormal x) k)
+            (ZSqrt2.add (baseCenter k) (ZSqrt2.scale 2 (facetNormal y k))) =
+          ZSqrt2.add (ZSqrt2.mul (twiceGramVecFast (facetNormal x) k) (baseCenter k))
+            (ZSqrt2.mul (ZSqrt2.ofInt 2)
+              (ZSqrt2.mul (twiceGramVecFast (facetNormal x) k) (facetNormal y k))) := by
+        intro k
+        rw [cbct_z2_mul_add, hScale]
+        congr 1
+        apply cbct_z2_ext <;> simp only [ZSqrt2.mul, ZSqrt2.ofInt] <;> ring
+      simp only [hTerm, cbct_sum5_add, cbct_sum5_mul_left]
+    rw [hDotAdd, cbct_faceRefl_dot_center x, cbct_faceRefl_dot_pair x y]
+    apply cbct_z2_ext <;>
+      simp only [ZSqrt2.add, ZSqrt2.sub, ZSqrt2.mul, ZSqrt2.scale, ZSqrt2.ofInt] <;> ring
+  by_contra hNe
+  have hKNe : 2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2) ≠ 0 := by omega
+  have hDotSym : dot4 (d4RootOf b) (d4RootOf a) = dot4 (d4RootOf a) (d4RootOf b) := by
+    unfold dot4; ring
+  have hEqN : ∀ i : Fin 5, facetNormal a i = facetNormal b i := by
+    intro i
+    have hi := congrFun hEq i
+    rw [hStep a b i, hStep b a i, hDotSym] at hi
+    apply cbct_z2_ext
+    · have ha := congrArg ZSqrt2.a hi
+      simp only [ZSqrt2.add, ZSqrt2.sub, ZSqrt2.scale] at ha
+      have hMul : (2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2)) * (facetNormal a i).a =
+          (2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2)) * (facetNormal b i).a := by linarith
+      exact mul_left_cancel₀ hKNe hMul
+    · have hb := congrArg ZSqrt2.b hi
+      simp only [ZSqrt2.add, ZSqrt2.sub, ZSqrt2.scale] at hb
+      have hMul : (2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2)) * (facetNormal a i).b =
+          (2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2)) * (facetNormal b i).b := by linarith
+      exact mul_left_cancel₀ hKNe hMul
+  exact hab ((by decide : ∀ u v : Fin 24, (∀ i : Fin 5, facetNormal u i = facetNormal v i) → u = v) a b hEqN)
+
+private theorem cbct_refl_mul_orth (a b : Fin 24)
+    (hZero : dot5 (twiceGramVecFast (facetNormal a)) (facetNormal b) = ZSqrt2.zero) :
+    ∀ i j : Fin 5,
+      mat5Mul (faceReflection a) (faceReflection b) i j =
+        ZSqrt2.sub (ZSqrt2.sub (mat5Id i j)
+          (ZSqrt2.mul (facetNormal a i) (twiceGramVecFast (facetNormal a) j)))
+          (ZSqrt2.mul (facetNormal b i) (twiceGramVecFast (facetNormal b) j)) := by
+  intro i j
+  unfold mat5Mul faceReflection reflectionIn
+  rw [mat5Vec_twiceGram_eq_fast, mat5Vec_twiceGram_eq_fast]
+  set na := facetNormal a
+  set nb := facetNormal b
+  set ra := twiceGramVecFast na
+  set rb := twiceGramVecFast nb
+  have hStep : ∀ k : Fin 5,
+      ZSqrt2.mul (ZSqrt2.sub (mat5Id i k) (ZSqrt2.mul (na i) (ra k)))
+        (ZSqrt2.sub (mat5Id k j) (ZSqrt2.mul (nb k) (rb j))) =
+      ZSqrt2.add
+        (ZSqrt2.sub (ZSqrt2.sub (ZSqrt2.mul (mat5Id i k) (mat5Id k j))
+          (ZSqrt2.mul (mat5Id i k) (ZSqrt2.mul (nb k) (rb j))))
+          (ZSqrt2.mul (ZSqrt2.mul (na i) (ra k)) (mat5Id k j)))
+        (ZSqrt2.mul (ZSqrt2.mul (na i) (ZSqrt2.mul (ra k) (nb k))) (rb j)) := by
+    intro k
+    apply cbct_z2_ext <;> simp only [ZSqrt2.add, ZSqrt2.sub, ZSqrt2.mul] <;> ring
+  simp only [hStep, cbct_sum5_add, cbct_sum5_sub, cbct_sum5_id_left, cbct_sum5_id_right]
+  have hCross : sum5 (fun k => ZSqrt2.mul (ZSqrt2.mul (na i) (ZSqrt2.mul (ra k) (nb k))) (rb j)) =
+      ZSqrt2.zero := by
+    rw [cbct_sum5_mul_right, cbct_sum5_mul_left]
+    have hDot : sum5 (fun k => ZSqrt2.mul (ra k) (nb k)) = ZSqrt2.zero := hZero
+    rw [hDot, cbct_z2_mul_zero, cbct_z2_zero_mul]
+  rw [hCross, cbct_z2_add_zero]
+  apply cbct_z2_ext <;> simp only [ZSqrt2.sub] <;> ring
+
+private theorem cbct_faceRefl_comm_of_dot1 (a b : Fin 24)
+    (hDot : dot4 (d4RootOf a) (d4RootOf b) = 1) :
+    mat5Mul (faceReflection a) (faceReflection b) =
+      mat5Mul (faceReflection b) (faceReflection a) := by
+  have hZero : dot5 (twiceGramVecFast (facetNormal a)) (facetNormal b) = ZSqrt2.zero ∧
+      dot5 (twiceGramVecFast (facetNormal b)) (facetNormal a) = ZSqrt2.zero := by
+    exact (by decide : ∀ x y : Fin 24, dot4 (d4RootOf x) (d4RootOf y) = 1 →
+      dot5 (twiceGramVecFast (facetNormal x)) (facetNormal y) = ZSqrt2.zero ∧
+      dot5 (twiceGramVecFast (facetNormal y)) (facetNormal x) = ZSqrt2.zero) a b hDot
+  funext i j
+  rw [cbct_refl_mul_orth a b hZero.1 i j, cbct_refl_mul_orth b a hZero.2 i j]
+  apply cbct_z2_ext <;> simp only [ZSqrt2.sub] <;> ring
 
 private theorem faceReflection_comm_iff (a b : Fin 24) (hab : a ≠ b) :
     mat5Mul (faceReflection a) (faceReflection b) = mat5Mul (faceReflection b) (faceReflection a) ↔
       dot4 (d4RootOf a) (d4RootOf b) = 1 := by
-  have hPair := twiceForm_facetNormal_eq a b
-  have hDotN : ∀ x y : Fin 24,
-      dotProduct ((Matrix.of twiceGram).mulVec (facetNormal x)) (facetNormal y) =
-        twiceForm (facetNormal x) (facetNormal y) := by
-    intro x y
-    have hSym : (Matrix.of twiceGram)ᵀ = Matrix.of twiceGram := by
-      rw [← toMat5_transpose]; exact congrArg Matrix.of thm_coxeter_gram_and_center.1
-    rw [dotProduct_comm, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hSym, dotProduct_comm]
-    unfold twiceForm
-    rw [dot5_eq_dot, mat5Vec_eq_mulVec]
-  have hReflForm : ∀ x : Fin 24,
-      Matrix.of (faceReflection x) =
-        1 - Matrix.vecMulVec (facetNormal x) ((Matrix.of twiceGram).mulVec (facetNormal x)) := by
-    intro x
-    apply Matrix.ext; intro i j
-    simp only [Matrix.of_apply, faceReflection, reflectionIn, mat5Vec_eq_mulVec, Matrix.sub_apply,
-      Matrix.vecMulVec_apply, Matrix.one_apply, mat5Id]
-    split_ifs <;> rfl
   constructor
   · intro hComm
     have hVec := congrArg (fun M => mat5Vec M baseCenter) hComm
-    have hAct : ∀ x y : Fin 24,
-        mat5Vec (mat5Mul (faceReflection x) (faceReflection y)) baseCenter =
-          fun i => baseCenter i + ZSqrt2.scale 2 (facetNormal x i) +
-            ZSqrt2.scale 2 (facetNormal y i) -
-            ZSqrt2.scale 2 (twiceForm (facetNormal x) (facetNormal y) * facetNormal x i) := by
-      intro x y
-      rw [mat5Vec_eq_mulVec, toMat5_mul, ← Matrix.mulVec_mulVec]
-      have hFc : ∀ z : Fin 24,
-          (Matrix.of (faceReflection z)).mulVec baseCenter =
-            fun i => baseCenter i + ZSqrt2.scale 2 (facetNormal z i) := by
-        intro z
-        rw [hReflForm z, Matrix.sub_mulVec, Matrix.one_mulVec]
-        funext i
-        simp only [Pi.sub_apply, Matrix.mulVec, Matrix.vecMulVec_apply, dotProduct]
-        have hSum : ∑ j : Fin 5, facetNormal z i * ((Matrix.of twiceGram).mulVec (facetNormal z) j) * baseCenter j =
-            facetNormal z i * dotProduct ((Matrix.of twiceGram).mulVec (facetNormal z)) baseCenter := by
-          rw [dotProduct, Finset.mul_sum]
-          exact Finset.sum_congr rfl fun j _ => by ring
-        have hDc : dotProduct ((Matrix.of twiceGram).mulVec (facetNormal z)) baseCenter = ZSqrt2.ofInt (-2) := by
-          have hSym : (Matrix.of twiceGram)ᵀ = Matrix.of twiceGram := by
-            rw [← toMat5_transpose]; exact congrArg Matrix.of thm_coxeter_gram_and_center.1
-          rw [dotProduct_comm, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hSym, dotProduct_comm]
-          have := thm_24_facets_geometry.2.2.2.1 z
-          unfold twiceForm at this
-          rw [dot5_eq_dot, mat5Vec_eq_mulVec] at this
-          exact this
-        rw [hSum, hDc]
-        ext <;> simp [ZSqrt2.ofInt, ZSqrt2.scale] <;> ring
-      rw [hFc y, hReflForm x]
-      funext i
-      simp only [Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply, Matrix.mulVec,
-        Matrix.vecMulVec_apply, dotProduct]
-      have hSplit :
-          ∑ j : Fin 5, facetNormal x i * ((Matrix.of twiceGram).mulVec (facetNormal x) j) *
-              (baseCenter j + ZSqrt2.scale 2 (facetNormal y j)) =
-          facetNormal x i * dotProduct ((Matrix.of twiceGram).mulVec (facetNormal x)) baseCenter +
-          ZSqrt2.scale 2 (facetNormal x i *
-            dotProduct ((Matrix.of twiceGram).mulVec (facetNormal x)) (facetNormal y)) := by
-        have hSc : ∀ k : Int, ∀ u : ZSqrt2, ZSqrt2.scale k u = ZSqrt2.ofInt k * u := by
-          intro k u; cases u; ext <;> simp [ZSqrt2.scale, ZSqrt2.ofInt]
-        simp only [hSc, dotProduct, Finset.mul_sum, ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun j _ => by ring
-      have hDc : dotProduct ((Matrix.of twiceGram).mulVec (facetNormal x)) baseCenter = ZSqrt2.ofInt (-2) := by
-        have hSym : (Matrix.of twiceGram)ᵀ = Matrix.of twiceGram := by
-          rw [← toMat5_transpose]; exact congrArg Matrix.of thm_coxeter_gram_and_center.1
-        rw [dotProduct_comm, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hSym, dotProduct_comm]
-        have := thm_24_facets_geometry.2.2.2.1 x
-        unfold twiceForm at this
-        rw [dot5_eq_dot, mat5Vec_eq_mulVec] at this
-        exact this
-      rw [hSplit, hDc, hDotN x y]
-      ext <;> simp [ZSqrt2.ofInt, ZSqrt2.scale] <;> ring
-    rw [hAct a b, hAct b a] at hVec
-    have hSymN : twiceForm (facetNormal b) (facetNormal a) = twiceForm (facetNormal a) (facetNormal b) := by
-      rw [twiceForm_facetNormal_eq, twiceForm_facetNormal_eq]
-      have hDotSym : dot4 (d4RootOf b) (d4RootOf a) = dot4 (d4RootOf a) (d4RootOf b) := by
-        unfold dot4; ring
-      rw [hDotSym]
-    rw [hSymN, hPair] at hVec
-    by_contra hNe
-    have hKNe : 2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2) ≠ 0 := by omega
-    have hEqN : facetNormal a = facetNormal b := by
-      funext i
-      have hi := congrFun hVec i
-      ext
-      · have ha := congrArg ZSqrt2.a hi
-        simp [ZSqrt2.scale, ZSqrt2.ofInt] at ha
-        have hMul : (2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2)) * (facetNormal a i).a =
-            (2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2)) * (facetNormal b i).a := by linarith
-        exact mul_left_cancel₀ hKNe hMul
-      · have hb := congrArg ZSqrt2.b hi
-        simp [ZSqrt2.scale, ZSqrt2.ofInt] at hb
-        have hMul : (2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2)) * (facetNormal a i).b =
-            (2 * (2 * dot4 (d4RootOf a) (d4RootOf b) - 2)) * (facetNormal b i).b := by linarith
-        exact mul_left_cancel₀ hKNe hMul
-    have hInj : ∀ x y : Fin 24, facetNormal x = facetNormal y → x = y := by
-      intro x y hxy
-      have : ∀ i : Fin 5, facetNormal x i = facetNormal y i := fun i => congrFun hxy i
-      exact (by decide : ∀ u v : Fin 24, (∀ i : Fin 5, facetNormal u i = facetNormal v i) → u = v) x y this
-    exact hab (hInj a b hEqN)
-  · intro hDot1
-    have hZero : twiceForm (facetNormal a) (facetNormal b) = 0 := by
-      rw [hPair, hDot1]; rfl
-    have hZeroBA : twiceForm (facetNormal b) (facetNormal a) = 0 := by
-      rw [twiceForm_facetNormal_eq]
-      have hDotSym : dot4 (d4RootOf b) (d4RootOf a) = 1 := by
-        have : dot4 (d4RootOf b) (d4RootOf a) = dot4 (d4RootOf a) (d4RootOf b) := by unfold dot4; ring
-        omega
-      rw [hDotSym]; rfl
-    apply Matrix.of.injective
-    rw [toMat5_mul, toMat5_mul, hReflForm a, hReflForm b]
-    set ra := (Matrix.of twiceGram).mulVec (facetNormal a)
-    set rb := (Matrix.of twiceGram).mulVec (facetNormal b)
-    have hProd0 : ∀ u v : Vec5, ∀ p q : Vec5, dotProduct v p = 0 →
-        Matrix.vecMulVec u v * Matrix.vecMulVec p q = 0 := by
-      intro u v p q h0
-      apply Matrix.ext; intro i j
-      simp only [Matrix.mul_apply, Matrix.vecMulVec_apply, Matrix.zero_apply]
-      calc ∑ k : Fin 5, u i * v k * (p k * q j)
-          = u i * (dotProduct v p) * q j := by
-            rw [dotProduct, Finset.mul_sum, Finset.sum_mul]
-            exact Finset.sum_congr rfl fun k _ => by ring
-        _ = 0 := by rw [h0]; ring
-    have hab0 : Matrix.vecMulVec (facetNormal a) ra * Matrix.vecMulVec (facetNormal b) rb = 0 :=
-      hProd0 _ _ _ _ (by rw [hDotN a b]; exact hZero)
-    have hba0 : Matrix.vecMulVec (facetNormal b) rb * Matrix.vecMulVec (facetNormal a) ra = 0 :=
-      hProd0 _ _ _ _ (by rw [hDotN b a]; exact hZeroBA)
-    rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one,
-      Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hab0, hba0]
-    abel
+    rw [cbct_mat5Vec_mul, cbct_mat5Vec_mul, cbct_mat5Vec_faceRefl, cbct_mat5Vec_faceRefl,
+      cbct_mat5Vec_faceRefl, cbct_mat5Vec_faceRefl] at hVec
+    exact cbct_faceRefl_comm_on_center a b hab hVec
+  · exact cbct_faceRefl_comm_of_dot1 a b
 
 private theorem free_proj_norm_lt_one (m : ℕ) (τ : ℝ) (hm : 2 ≤ m) (hτ0 : 0 ≤ τ)
     (hτ1 : τ < ((m : ℝ) - 1) / (m : ℝ)) :
@@ -1085,12 +1179,11 @@ private theorem free_proj_norm_lt_one (m : ℕ) (τ : ℝ) (hm : 2 ≤ m) (hτ0 
     have : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
     linarith
   rw [div_lt_one hmPos]
-  have hLhs : 0 < (m : ℝ) - 1 - ((m : ℝ) - 2) * τ := by
-    have hmt : (m : ℝ) * τ < (m : ℝ) - 1 := (lt_div_iff₀ hmPos).mp hτ1
-    nlinarith
-  have hDiff : 0 < (m : ℝ) - 1 - (m : ℝ) * τ := by
-    have hmt : (m : ℝ) * τ < (m : ℝ) - 1 := (lt_div_iff₀ hmPos).mp hτ1
+  have hmt : (m : ℝ) * τ < (m : ℝ) - 1 := by
+    have := (lt_div_iff₀ hmPos).mp hτ1
     linarith
+  have hLhs : 0 < (m : ℝ) - 1 - ((m : ℝ) - 2) * τ := by nlinarith
+  have hDiff : 0 < (m : ℝ) - 1 - (m : ℝ) * τ := by linarith
   have h1mτ : 0 ≤ 1 - τ := by
     have : τ < 1 := lt_of_lt_of_le hτ1 (by rw [div_le_one hmPos]; linarith)
     linarith
@@ -1125,12 +1218,21 @@ private theorem cbct_hasDerivAt_sin (x : ℝ) : HasDerivAt Real.sin (Real.cos x)
     have h1 : HasDerivAt (fun t : ℝ => (t : ℂ) * Complex.I) Complex.I x := by
       simpa using (Complex.ofRealCLM.hasDerivAt (x := x)).mul_const Complex.I
     exact (Complex.hasDerivAt_exp _).comp x h1
-  have hIm := Complex.imCLM.hasDerivAt.comp x hExp
-  have hEqFun : (fun t : ℝ => (Complex.exp ((t : ℂ) * Complex.I)).im) = Real.sin := by
-    funext t; simp [Complex.exp_mul_I]
-  have hEqVal : (Complex.exp ((x : ℂ) * Complex.I) * Complex.I).im = Real.cos x := by
-    simp [Complex.exp_mul_I]
-  simpa [hEqFun, hEqVal] using hIm
+  have hIm := Complex.imCLM.hasFDerivAt.comp_hasDerivAt x hExp
+  have hEqFun : (Complex.imCLM ∘ fun t : ℝ => Complex.exp ((t : ℂ) * Complex.I)) = Real.sin := by
+    funext t
+    change (Complex.exp ((t : ℂ) * Complex.I)).im = Real.sin t
+    rw [Complex.exp_mul_I]
+    simp only [Complex.add_im, Complex.mul_im, Complex.I_re, Complex.I_im,
+      ← Complex.ofReal_cos, ← Complex.ofReal_sin, Complex.ofReal_re, Complex.ofReal_im]
+    ring
+  have hEqVal : Complex.imCLM (Complex.exp ((x : ℂ) * Complex.I) * Complex.I) = Real.cos x := by
+    change (Complex.exp ((x : ℂ) * Complex.I) * Complex.I).im = Real.cos x
+    rw [Complex.exp_mul_I]
+    simp only [Complex.mul_im, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.I_re, Complex.I_im,
+      ← Complex.ofReal_cos, ← Complex.ofReal_sin, Complex.ofReal_re, Complex.ofReal_im]
+    ring
+  rwa [hEqFun, hEqVal] at hIm
 
 private theorem cbct_hasDerivAt_cos (x : ℝ) : HasDerivAt Real.cos (-Real.sin x) x := by
   have hExp : HasDerivAt (fun t : ℝ => Complex.exp ((t : ℂ) * Complex.I))
@@ -1138,18 +1240,29 @@ private theorem cbct_hasDerivAt_cos (x : ℝ) : HasDerivAt Real.cos (-Real.sin x
     have h1 : HasDerivAt (fun t : ℝ => (t : ℂ) * Complex.I) Complex.I x := by
       simpa using (Complex.ofRealCLM.hasDerivAt (x := x)).mul_const Complex.I
     exact (Complex.hasDerivAt_exp _).comp x h1
-  have hRe := Complex.reCLM.hasDerivAt.comp x hExp
-  have hEqFun : (fun t : ℝ => (Complex.exp ((t : ℂ) * Complex.I)).re) = Real.cos := by
-    funext t; simp [Complex.exp_mul_I]
-  have hEqVal : (Complex.exp ((x : ℂ) * Complex.I) * Complex.I).re = -Real.sin x := by
-    simp [Complex.exp_mul_I]
-  simpa [hEqFun, hEqVal] using hRe
+  have hRe := Complex.reCLM.hasFDerivAt.comp_hasDerivAt x hExp
+  have hEqFun : (Complex.reCLM ∘ fun t : ℝ => Complex.exp ((t : ℂ) * Complex.I)) = Real.cos := by
+    funext t
+    change (Complex.exp ((t : ℂ) * Complex.I)).re = Real.cos t
+    rw [Complex.exp_mul_I]
+    simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+      ← Complex.ofReal_cos, ← Complex.ofReal_sin, Complex.ofReal_re, Complex.ofReal_im]
+    ring
+  have hEqVal : Complex.reCLM (Complex.exp ((x : ℂ) * Complex.I) * Complex.I) = -Real.sin x := by
+    change (Complex.exp ((x : ℂ) * Complex.I) * Complex.I).re = -Real.sin x
+    rw [Complex.exp_mul_I]
+    simp only [Complex.mul_re, Complex.add_re, Complex.add_im, Complex.mul_im, Complex.I_re, Complex.I_im,
+      ← Complex.ofReal_cos, ← Complex.ofReal_sin, Complex.ofReal_re, Complex.ofReal_im]
+    ring
+  rwa [hEqFun, hEqVal] at hRe
 
-private theorem cbct_cos_taylor4 (x : ℝ) (hx : 0 ≤ x) :
-    0 ≤ (1 - Real.cos x) - (x ^ 2 / 2 - x ^ 4 / 24) ∧
-    (1 - Real.cos x) - (x ^ 2 / 2 - x ^ 4 / 24) ≤ x ^ 6 / 720 ∧
-    0 ≤ x - x ^ 3 / 6 + x ^ 5 / 120 - Real.sin x ∧
-    0 ≤ Real.sin x - (x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040) := by
+private theorem cbct_trig_taylor (x : ℝ) (hx : 0 ≤ x) :
+    (1 - x ^ 2 / 2 ≤ Real.cos x) ∧
+    (Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24) ∧
+    (1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 ≤ Real.cos x) ∧
+    (Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 + x ^ 8 / 40320) ∧
+    (Real.sin x ≤ x - x ^ 3 / 6 + x ^ 5 / 120) ∧
+    (x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 ≤ Real.sin x) := by
   have hg1 : ∀ t : ℝ, 0 ≤ t → 0 ≤ t - Real.sin t :=
     cbct_nonneg_of_deriv (fun t => t - Real.sin t) (fun t => 1 - Real.cos t) (by simp)
       (fun t => (hasDerivAt_id t).sub (cbct_hasDerivAt_sin t))
@@ -1197,43 +1310,49 @@ private theorem cbct_cos_taylor4 (x : ℝ) (hx : 0 ≤ x) :
           ((hasDerivAt_pow 5 t).div_const 120)).sub ((hasDerivAt_pow 7 t).div_const 5040))).congr_deriv
         (by simp only [Nat.cast_ofNat, Nat.reduceSub]; ring))
       hg6
-  exact ⟨hg4 x hx, by linarith [hg6 x hx], hg5 x hx, hg7 x hx⟩
+  have hg8 : ∀ t : ℝ, 0 ≤ t → 0 ≤ (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720 - t ^ 8 / 40320) :=
+    cbct_nonneg_of_deriv
+      (fun t => (1 - Real.cos t) - (t ^ 2 / 2 - t ^ 4 / 24 + t ^ 6 / 720 - t ^ 8 / 40320))
+      (fun t => Real.sin t - (t - t ^ 3 / 6 + t ^ 5 / 120 - t ^ 7 / 5040)) (by simp)
+      (fun t => (((hasDerivAt_const t (1 : ℝ)).sub (cbct_hasDerivAt_cos t)).sub
+        (((((hasDerivAt_pow 2 t).div_const 2).sub ((hasDerivAt_pow 4 t).div_const 24)).add
+          ((hasDerivAt_pow 6 t).div_const 720)).sub ((hasDerivAt_pow 8 t).div_const 40320))).congr_deriv
+        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring))
+      hg7
+  exact ⟨by linarith [hg2 x hx], by linarith [hg4 x hx], by linarith [hg6 x hx],
+         by linarith [hg8 x hx], by linarith [hg5 x hx], by linarith [hg7 x hx]⟩
 
 private theorem cbct_pi_bounds : (314154 / 100000 : ℝ) < Real.pi ∧ Real.pi < (314160 / 100000 : ℝ) := by
+  have hpiPos : 0 < Real.pi := Real.pi_pos
+  have hPiGt2 : (2 : ℝ) < Real.pi := by
+    by_contra hLe
+    push Not at hLe
+    have hCos := (cbct_trig_taylor (Real.pi / 2) (by linarith)).1
+    rw [Real.cos_pi_div_two] at hCos
+    nlinarith
   have hSinLo : Real.sin (52359 / 100000 : ℝ) < Real.sin (Real.pi / 6) := by
     rw [Real.sin_pi_div_six]
-    have h := (cbct_cos_taylor4 (52359 / 100000 : ℝ) (by norm_num)).2.2.1
+    have h := (cbct_trig_taylor (52359 / 100000 : ℝ) (by norm_num)).2.2.2.2.1
     linarith [show (52359 / 100000 : ℝ) - (52359 / 100000 : ℝ) ^ 3 / 6 +
       (52359 / 100000 : ℝ) ^ 5 / 120 < 1 / 2 by norm_num]
   have hSinHi : Real.sin (Real.pi / 6) < Real.sin (52360 / 100000 : ℝ) := by
     rw [Real.sin_pi_div_six]
-    have h := (cbct_cos_taylor4 (52360 / 100000 : ℝ) (by norm_num)).2.2.2
+    have h := (cbct_trig_taylor (52360 / 100000 : ℝ) (by norm_num)).2.2.2.2.2
     linarith [show (1 / 2 : ℝ) < (52360 / 100000 : ℝ) - (52360 / 100000 : ℝ) ^ 3 / 6 +
       (52360 / 100000 : ℝ) ^ 5 / 120 - (52360 / 100000 : ℝ) ^ 7 / 5040 by norm_num]
-  have hpiPos : 0 < Real.pi := Real.pi_pos
-  have hpiLt4 : Real.pi < 4 := Real.pi_lt_four
-  have hpiGt3 : 3 < Real.pi := Real.pi_gt_three
   have hLt1 : (52359 / 100000 : ℝ) < Real.pi / 6 := by
     by_contra h
-    push_neg at h
+    push Not at h
     have hMono := Real.strictMonoOn_sin.monotoneOn
       ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ h
     linarith
   have hLt2 : Real.pi / 6 < (52360 / 100000 : ℝ) := by
     by_contra h
-    push_neg at h
+    push Not at h
     have hMono := Real.strictMonoOn_sin.monotoneOn
       ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩ h
     linarith
   exact ⟨by linarith, by linarith⟩
-
-private theorem cos_taylor_lower_sixth (x : ℝ) (hx : 0 ≤ x) :
-    1 - x ^ 2 / 2 + x ^ 4 / 24 - x ^ 6 / 720 ≤ Real.cos x := by
-  linarith [(cbct_cos_taylor4 x hx).2.1]
-
-private theorem cos_taylor_upper_fourth (x : ℝ) (hx : 0 ≤ x) :
-    Real.cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 := by
-  linarith [(cbct_cos_taylor4 x hx).1]
 
 /-- **Headline Theorem 4 (Free-Subgroup `F_4 = ℤ^{*4}` & `F_{12} = ℤ^{*12}` Unconditional `97.24%` `S^1` Excision):**
     1. Exact `Γ_24` reflection commutation equivalence (`F_a F_b = F_b F_a ↔ r_a · r_b = 1` for
@@ -1244,7 +1363,7 @@ private theorem cos_taylor_upper_fourth (x : ℝ) (hx : 0 ≤ x) :
        for all `m ≥ 2` and `0 ≤ τ < (m - 1) / m` (specializing to `F_4`: `τ < 3/4` and `F_{12}`:
        `τ < 11/12`).
     3. Real-analytic `97.24%` `S^1` excision certificate:
-       `E_{F_4} < 11341 / 10000` and `1 - (E_{F_4} - π / 3) / π > 972 / 1000`.
+       `E < 11341 / 10000` and `1 - (E - π / 3) / π > 972 / 1000`.
     4. Honest von Neumann tracial dimension barrier: for `τ > 11/12`, `12 τ - 11 > 0` (leaving an
        innermost open arc `> 3/1000` of `S^1`). -/
 theorem thm_cbct_free_f4_f12_subgroups_and_97pct_excision :
@@ -1309,19 +1428,20 @@ theorem thm_cbct_free_f4_f12_subgroups_and_97pct_excision :
     have hArgHi : (3 + Real.cos (3 * Real.pi / 4)) / 4 < (45858 / 80000 : ℝ) := by
       rw [hCos34]; linarith
     have hCos9603 : (45858 / 80000 : ℝ) < Real.cos (9603 / 10000 : ℝ) := by
-      have ht := cos_taylor_lower_sixth (9603 / 10000 : ℝ) (by norm_num)
+      have ht := (cbct_trig_taylor (9603 / 10000 : ℝ) (by norm_num)).2.2.1
       linarith [show (45858 / 80000 : ℝ) <
         1 - (9603 / 10000 : ℝ) ^ 2 / 2 + (9603 / 10000 : ℝ) ^ 4 / 24 - (9603 / 10000 : ℝ) ^ 6 / 720 by norm_num]
     have hDiffGt : (9603 / 10000 : ℝ) < 2 * Real.pi / 3 - E := by
       by_contra hLe
-      push_neg at hLe
+      push Not at hLe
       have hAnti := Real.strictAntiOn_cos.antitoneOn
         ⟨by linarith, by linarith⟩ ⟨by norm_num, by linarith⟩ hLe
       linarith
     have hE4 : E < 11341 / 10000 := by linarith
     refine ⟨hE4, ?_⟩
     have hpiPos : 0 < Real.pi := by linarith
-    rw [lt_sub_iff_add_lt, div_lt_iff₀ hpiPos]
+    have hFrac : (E - Real.pi / 3) / Real.pi < (28 / 1000 : ℝ) :=
+      (div_lt_iff₀ hpiPos).mpr (by linarith)
     linarith
   · intro E ⟨hElo, hEhi, hEcos⟩
     obtain ⟨hpiLo, hpiHi⟩ := cbct_pi_bounds
@@ -1332,16 +1452,17 @@ theorem thm_cbct_free_f4_f12_subgroups_and_97pct_excision :
       have h1 : (26179 / 100000 : ℝ) < Real.pi / 12 := by linarith
       have hAnti := Real.strictAntiOn_cos
         ⟨by norm_num, by linarith⟩ ⟨by linarith, by linarith⟩ h1
-      have ht := cos_taylor_upper_fourth (26179 / 100000 : ℝ) (by norm_num)
+      have ht := (cbct_trig_taylor (26179 / 100000 : ℝ) (by norm_num)).2.1
       linarith [show 1 - (26179 / 100000 : ℝ) ^ 2 / 2 + (26179 / 100000 : ℝ) ^ 4 / 24 < (966 / 1000 : ℝ) by norm_num]
     have hArgLo : (5085 / 10000 : ℝ) < (3 + Real.cos (11 * Real.pi / 12)) / 4 := by
       rw [hCos1112]; linarith
     have hCos10377 : Real.cos (10377 / 10000 : ℝ) < (5085 / 10000 : ℝ) := by
-      have ht := cos_taylor_upper_fourth (10377 / 10000 : ℝ) (by norm_num)
-      linarith [show 1 - (10377 / 10000 : ℝ) ^ 2 / 2 + (10377 / 10000 : ℝ) ^ 4 / 24 < (5085 / 10000 : ℝ) by norm_num]
+      have ht := (cbct_trig_taylor (10377 / 10000 : ℝ) (by norm_num)).2.2.2.1
+      linarith [show 1 - (10377 / 10000 : ℝ) ^ 2 / 2 + (10377 / 10000 : ℝ) ^ 4 / 24 -
+        (10377 / 10000 : ℝ) ^ 6 / 720 + (10377 / 10000 : ℝ) ^ 8 / 40320 < (5085 / 10000 : ℝ) by norm_num]
     have hDiffLt : 2 * Real.pi / 3 - E < (10377 / 10000 : ℝ) := by
       by_contra hGe
-      push_neg at hGe
+      push Not at hGe
       have hAnti := Real.strictAntiOn_cos.antitoneOn
         ⟨by norm_num, by linarith⟩ ⟨by linarith, by linarith⟩ hGe
       linarith
@@ -1422,7 +1543,11 @@ private theorem unit_convex4_eq (a0 a1 a2 a3 : ℝ) (w0 w1 w2 w3 : ℂ)
       a2 * a3 * Complex.normSq (w2 - w3) := by
     simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.sub_re, Complex.sub_im,
       Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im] at hw0 hw1 hw2 hw3 ⊢
-    nlinarith [hw0, hw1, hw2, hw3]
+    linear_combination
+      -(a0 * (a0 + a1 + a2 + a3)) * hw0 -
+      (a1 * (a0 + a1 + a2 + a3)) * hw1 -
+      (a2 * (a0 + a1 + a2 + a3)) * hw2 -
+      (a3 * (a0 + a1 + a2 + a3)) * hw3
   have hZero :
       a0 * a1 * Complex.normSq (w0 - w1) +
       a0 * a2 * Complex.normSq (w0 - w2) +
@@ -1433,23 +1558,35 @@ private theorem unit_convex4_eq (a0 a1 a2 a3 : ℝ) (w0 w1 w2 w3 : ℂ)
     rw [hsum, hNormEq] at hId
     linarith
   have h01 : Complex.normSq (w0 - w1) = 0 := by
-    nlinarith [mul_pos ha0 ha1, mul_pos ha0 ha2, mul_pos ha0 ha3,
-      mul_pos ha1 ha2, mul_pos ha1 ha3, mul_pos ha2 ha3,
-      Complex.normSq_nonneg (w0 - w1), Complex.normSq_nonneg (w0 - w2),
-      Complex.normSq_nonneg (w0 - w3), Complex.normSq_nonneg (w1 - w2),
-      Complex.normSq_nonneg (w1 - w3), Complex.normSq_nonneg (w2 - w3)]
+    have p01 := mul_pos ha0 ha1; have p02 := mul_pos ha0 ha2; have p03 := mul_pos ha0 ha3
+    have p12 := mul_pos ha1 ha2; have p13 := mul_pos ha1 ha3; have p23 := mul_pos ha2 ha3
+    have n01 := Complex.normSq_nonneg (w0 - w1); have n02 := Complex.normSq_nonneg (w0 - w2)
+    have n03 := Complex.normSq_nonneg (w0 - w3); have n12 := Complex.normSq_nonneg (w1 - w2)
+    have n13 := Complex.normSq_nonneg (w1 - w3); have n23 := Complex.normSq_nonneg (w2 - w3)
+    have hGe0 : 0 ≤ a0 * a2 * Complex.normSq (w0 - w2) + a0 * a3 * Complex.normSq (w0 - w3) +
+        a1 * a2 * Complex.normSq (w1 - w2) + a1 * a3 * Complex.normSq (w1 - w3) +
+        a2 * a3 * Complex.normSq (w2 - w3) := by positivity
+    nlinarith
   have h12 : Complex.normSq (w1 - w2) = 0 := by
-    nlinarith [mul_pos ha0 ha1, mul_pos ha0 ha2, mul_pos ha0 ha3,
-      mul_pos ha1 ha2, mul_pos ha1 ha3, mul_pos ha2 ha3,
-      Complex.normSq_nonneg (w0 - w1), Complex.normSq_nonneg (w0 - w2),
-      Complex.normSq_nonneg (w0 - w3), Complex.normSq_nonneg (w1 - w2),
-      Complex.normSq_nonneg (w1 - w3), Complex.normSq_nonneg (w2 - w3)]
+    have p01 := mul_pos ha0 ha1; have p02 := mul_pos ha0 ha2; have p03 := mul_pos ha0 ha3
+    have p12 := mul_pos ha1 ha2; have p13 := mul_pos ha1 ha3; have p23 := mul_pos ha2 ha3
+    have n01 := Complex.normSq_nonneg (w0 - w1); have n02 := Complex.normSq_nonneg (w0 - w2)
+    have n03 := Complex.normSq_nonneg (w0 - w3); have n12 := Complex.normSq_nonneg (w1 - w2)
+    have n13 := Complex.normSq_nonneg (w1 - w3); have n23 := Complex.normSq_nonneg (w2 - w3)
+    have hGe0 : 0 ≤ a0 * a1 * Complex.normSq (w0 - w1) + a0 * a2 * Complex.normSq (w0 - w2) +
+        a0 * a3 * Complex.normSq (w0 - w3) + a1 * a3 * Complex.normSq (w1 - w3) +
+        a2 * a3 * Complex.normSq (w2 - w3) := by positivity
+    nlinarith
   have h23 : Complex.normSq (w2 - w3) = 0 := by
-    nlinarith [mul_pos ha0 ha1, mul_pos ha0 ha2, mul_pos ha0 ha3,
-      mul_pos ha1 ha2, mul_pos ha1 ha3, mul_pos ha2 ha3,
-      Complex.normSq_nonneg (w0 - w1), Complex.normSq_nonneg (w0 - w2),
-      Complex.normSq_nonneg (w0 - w3), Complex.normSq_nonneg (w1 - w2),
-      Complex.normSq_nonneg (w1 - w3), Complex.normSq_nonneg (w2 - w3)]
+    have p01 := mul_pos ha0 ha1; have p02 := mul_pos ha0 ha2; have p03 := mul_pos ha0 ha3
+    have p12 := mul_pos ha1 ha2; have p13 := mul_pos ha1 ha3; have p23 := mul_pos ha2 ha3
+    have n01 := Complex.normSq_nonneg (w0 - w1); have n02 := Complex.normSq_nonneg (w0 - w2)
+    have n03 := Complex.normSq_nonneg (w0 - w3); have n12 := Complex.normSq_nonneg (w1 - w2)
+    have n13 := Complex.normSq_nonneg (w1 - w3); have n23 := Complex.normSq_nonneg (w2 - w3)
+    have hGe0 : 0 ≤ a0 * a1 * Complex.normSq (w0 - w1) + a0 * a2 * Complex.normSq (w0 - w2) +
+        a0 * a3 * Complex.normSq (w0 - w3) + a1 * a2 * Complex.normSq (w1 - w2) +
+        a1 * a3 * Complex.normSq (w1 - w3) := by positivity
+    nlinarith
   exact ⟨sub_eq_zero.mp (Complex.normSq_eq_zero.mp h01),
          sub_eq_zero.mp (Complex.normSq_eq_zero.mp h12),
          sub_eq_zero.mp (Complex.normSq_eq_zero.mp h23)⟩
@@ -1467,12 +1604,43 @@ private theorem d4_dot_pos_imp_one : ∀ a b : Fin 24, a ≠ b → 0 < dot4 (d4R
     dot4 (d4RootOf a) (d4RootOf b) = 1 := by
   decide
 
-private theorem d4_no_4_clique : ∀ a b c d : Fin 24,
-    a ≠ b → a ≠ c → a ≠ d → b ≠ c → b ≠ d → c ≠ d →
-    ¬ (dot4 (d4RootOf a) (d4RootOf b) = 1 ∧ dot4 (d4RootOf a) (d4RootOf c) = 1 ∧
-       dot4 (d4RootOf a) (d4RootOf d) = 1 ∧ dot4 (d4RootOf b) (d4RootOf c) = 1 ∧
-       dot4 (d4RootOf b) (d4RootOf d) = 1 ∧ dot4 (d4RootOf c) (d4RootOf d) = 1) := by
-  decide
+/-- Fast adjacency-filtered 4-clique non-existence check in `Γ_24` (`0` 4-cliques). -/
+def d4HasNo4CliqueBool : Bool :=
+  (List.finRange 24).all fun a =>
+    let na := (List.finRange 24).filter fun b => dot4 (d4RootOf a) (d4RootOf b) == 1
+    na.all fun b =>
+      let nab := na.filter fun c => dot4 (d4RootOf b) (d4RootOf c) == 1
+      nab.all fun c =>
+        nab.all fun d => !(dot4 (d4RootOf c) (d4RootOf d) == 1)
+
+private theorem d4_hasNo4CliqueBool_true : d4HasNo4CliqueBool = true := by decide
+
+private theorem d4_no_4_clique (a b c d : Fin 24)
+    (hab : dot4 (d4RootOf a) (d4RootOf b) = 1)
+    (hac : dot4 (d4RootOf a) (d4RootOf c) = 1)
+    (had : dot4 (d4RootOf a) (d4RootOf d) = 1)
+    (hbc : dot4 (d4RootOf b) (d4RootOf c) = 1)
+    (hbd : dot4 (d4RootOf b) (d4RootOf d) = 1)
+    (hcd : dot4 (d4RootOf c) (d4RootOf d) = 1) : False := by
+  have hAll := d4_hasNo4CliqueBool_true
+  unfold d4HasNo4CliqueBool at hAll
+  rw [List.all_eq_true] at hAll
+  have h1 := hAll a (List.mem_finRange a)
+  rw [List.all_eq_true] at h1
+  have hbMem : b ∈ (List.finRange 24).filter (fun x => dot4 (d4RootOf a) (d4RootOf x) == 1) :=
+    List.mem_filter.mpr ⟨List.mem_finRange b, by simp [hab]⟩
+  have h2 := h1 b hbMem
+  rw [List.all_eq_true] at h2
+  have hcMem : c ∈ ((List.finRange 24).filter (fun x => dot4 (d4RootOf a) (d4RootOf x) == 1)).filter
+      (fun x => dot4 (d4RootOf b) (d4RootOf x) == 1) :=
+    List.mem_filter.mpr ⟨List.mem_filter.mpr ⟨List.mem_finRange c, by simp [hac]⟩, by simp [hbc]⟩
+  have hdMem : d ∈ ((List.finRange 24).filter (fun x => dot4 (d4RootOf a) (d4RootOf x) == 1)).filter
+      (fun x => dot4 (d4RootOf b) (d4RootOf x) == 1) :=
+    List.mem_filter.mpr ⟨List.mem_filter.mpr ⟨List.mem_finRange d, by simp [had]⟩, by simp [hbd]⟩
+  have h3 := h2 c hcMem
+  rw [List.all_eq_true] at h3
+  have h4 := h3 d hdMem
+  simp [hcd] at h4
 
 /-- Exact cleared `12 ×` integer coin for the `t = 1/36` (`r = 25/36`) 8-cell `Q_3` compacton. -/
 def coinCaseA12 (i j : Fin 24) : Int :=
@@ -1498,34 +1666,40 @@ def coinCaseBQ (i j : Fin 24) : ℚ := (coinCaseB12 i j : ℚ) / 12
 
 /-- Exact `8` Coxeter cell frames of the `3`-cube `Q_3 = ⟨F_0, F_4, F_8⟩` in `O^+(4,1; ℤ[√2])`. -/
 def q3Frame (b : Fin 8) : Mat5 :=
-  let b0 := b.val % 2 == 1
-  let b4 := (b.val / 2) % 2 == 1
-  let b8 := (b.val / 4) % 2 == 1
-  let w0 := if b0 then faceReflection ⟨0, by decide⟩ else mat5Id
-  let w1 := if b4 then mat5Mul w0 (faceReflection ⟨4, by decide⟩) else w0
-  let w2 := if b8 then mat5Mul w1 (faceReflection ⟨8, by decide⟩) else w1
-  let par := b0 != (b4 != b8)
-  if par then mat5Mul w2 centralInversion else w2
+  let F0 := faceReflection ⟨0, by decide⟩
+  let F4 := faceReflection ⟨4, by decide⟩
+  let F8 := faceReflection ⟨8, by decide⟩
+  let Z := centralInversion
+  match b.val with
+  | 0 => mat5Id
+  | 1 => mat5Mul F0 Z
+  | 2 => mat5Mul F4 Z
+  | 3 => mat5Mul F0 F4
+  | 4 => mat5Mul F8 Z
+  | 5 => mat5Mul F0 F8
+  | 6 => mat5Mul F4 F8
+  | _ => mat5Mul (mat5Mul (mat5Mul F0 F4) F8) Z
 
 /-- Parity of a `Q_3` cube vertex (`b0 ⊕ b4 ⊕ b8`). -/
 def q3Parity (b : Fin 8) : Bool :=
   (b.val % 2 == 1) != (((b.val / 2) % 2 == 1) != ((b.val / 4) % 2 == 1))
 
-/-- Exact stationary `8`-cell `Q_3` compacton amplitude `ψ_{Q_3}(b, port) ∈ {0, 1}` over `ℚ`. -/
-def q3StateQ (b : Fin 8) (p : Fin 24) : ℚ :=
+/-- Exact stationary `8`-cell `Q_3` compacton amplitude `ψ_{Q_3}(b, port) ∈ {0, 1}` over `ℤ`. -/
+def q3StateInt (b : Fin 8) (p : Fin 24) : Int :=
   if q3Parity b then
     if p.val == 0 || p.val == 4 || p.val == 8 then 1 else 0
   else
     if p.val == 3 || p.val == 7 || p.val == 11 then 1 else 0
 
+/-- Exact stationary `8`-cell `Q_3` compacton amplitude `ψ_{Q_3}(b, port) ∈ {0, 1}` over `ℚ`. -/
+def q3StateQ (b : Fin 8) (p : Fin 24) : ℚ := (q3StateInt b p : ℚ)
+
 /-- Exact `Q_3` cube neighbor reached by streaming out of cell `b` along internal port `p`. -/
 def q3ExitNeighbor (b : Fin 8) (p : Fin 24) : Fin 8 :=
-  let bit : Nat :=
-    if p.val == 0 || p.val == 3 then 1
-    else if p.val == 4 || p.val == 7 then 2
-    else if p.val == 8 || p.val == 11 then 4
-    else 0
-  ⟨b.val ^^^ bit, by have := b.isLt; omega⟩
+  if p.val == 0 || p.val == 3 then ⟨(b.val ^^^ 1) % 8, Nat.mod_lt _ (by decide)⟩
+  else if p.val == 4 || p.val == 7 then ⟨(b.val ^^^ 2) % 8, Nat.mod_lt _ (by decide)⟩
+  else if p.val == 8 || p.val == 11 then ⟨(b.val ^^^ 4) % 8, Nat.mod_lt _ (by decide)⟩
+  else b
 
 /-- Exact post-coin vector `(C_A ψ_{Q_3}(b))_out` over `ℚ`. -/
 def q3PostCoinQ (b : Fin 8) (out : Fin 24) : ℚ :=
@@ -1533,35 +1707,71 @@ def q3PostCoinQ (b : Fin 8) (out : Fin 24) : ℚ :=
 
 /-- Exact `4` Coxeter cell frames of the `4`-cycle plaquette `C_4 = ⟨F_0, F_4⟩` in `O^+(4,1; ℤ[√2])`. -/
 def c4Frame (b : Fin 4) : Mat5 :=
-  let b0 := b.val % 2 == 1
-  let b4 := (b.val / 2) % 2 == 1
-  let w0 := if b0 then faceReflection ⟨0, by decide⟩ else mat5Id
-  let w1 := if b4 then mat5Mul w0 (faceReflection ⟨4, by decide⟩) else w0
-  let par := b0 != b4
-  if par then mat5Mul w1 centralInversion else w1
+  let F0 := faceReflection ⟨0, by decide⟩
+  let F4 := faceReflection ⟨4, by decide⟩
+  let Z := centralInversion
+  match b.val with
+  | 0 => mat5Id
+  | 1 => mat5Mul F0 Z
+  | 2 => mat5Mul F4 Z
+  | _ => mat5Mul F0 F4
 
 /-- Parity of a `C_4` plaquette vertex (`b0 ⊕ b4`). -/
 def c4Parity (b : Fin 4) : Bool :=
   (b.val % 2 == 1) != ((b.val / 2) % 2 == 1)
 
-/-- Exact stationary `4`-cell `C_4` plaquette compacton amplitude `ψ_{C_4}(b, port) ∈ {-1, 0, 1}` over `ℚ`. -/
-def c4StateQ (b : Fin 4) (p : Fin 24) : ℚ :=
+/-- Exact stationary `4`-cell `C_4` plaquette compacton amplitude `ψ_{C_4}(b, port) ∈ {-1, 0, 1}` over `ℤ`. -/
+def c4StateInt (b : Fin 4) (p : Fin 24) : Int :=
   if c4Parity b then
     if p.val == 0 then 1 else if p.val == 4 then -1 else 0
   else
     if p.val == 3 then 1 else if p.val == 7 then -1 else 0
 
+/-- Exact stationary `4`-cell `C_4` plaquette compacton amplitude `ψ_{C_4}(b, port) ∈ {-1, 0, 1}` over `ℚ`. -/
+def c4StateQ (b : Fin 4) (p : Fin 24) : ℚ := (c4StateInt b p : ℚ)
+
 /-- Exact `C_4` plaquette neighbor reached by streaming out of cell `b` along internal port `p`. -/
 def c4ExitNeighbor (b : Fin 4) (p : Fin 24) : Fin 4 :=
-  let bit : Nat :=
-    if p.val == 0 || p.val == 3 then 1
-    else if p.val == 4 || p.val == 7 then 2
-    else 0
-  ⟨b.val ^^^ bit, by have := b.isLt; omega⟩
+  if p.val == 0 || p.val == 3 then ⟨(b.val ^^^ 1) % 4, Nat.mod_lt _ (by decide)⟩
+  else if p.val == 4 || p.val == 7 then ⟨(b.val ^^^ 2) % 4, Nat.mod_lt _ (by decide)⟩
+  else b
 
 /-- Exact post-coin vector `(C_B ψ_{C_4}(b))_out` over `ℚ`. -/
 def c4PostCoinQ (b : Fin 4) (out : Fin 24) : ℚ :=
   (List.finRange 24).foldl (fun acc s => acc + coinCaseBQ out s * c4StateQ b s) 0
+
+private theorem cbct_mat5Mul_assoc (A B C : Mat5) :
+    mat5Mul (mat5Mul A B) C = mat5Mul A (mat5Mul B C) := by
+  funext i j
+  unfold mat5Mul
+  calc sum5 (fun m => ZSqrt2.mul (sum5 (fun k => ZSqrt2.mul (A i k) (B k m))) (C m j))
+      = sum5 (fun m => sum5 (fun k => ZSqrt2.mul (ZSqrt2.mul (A i k) (B k m)) (C m j))) := by
+        congr 1; funext m; rw [← cbct_sum5_mul_right]
+    _ = sum5 (fun k => sum5 (fun m => ZSqrt2.mul (A i k) (ZSqrt2.mul (B k m) (C m j)))) := by
+        rw [cbct_sum5_swap]; congr 1; funext k; congr 1; funext m; rw [cbct_z2_mul_assoc]
+    _ = sum5 (fun k => ZSqrt2.mul (A i k) (sum5 (fun m => ZSqrt2.mul (B k m) (C m j)))) := by
+        congr 1; funext k; rw [cbct_sum5_mul_left]
+
+private theorem cbct_mat5Mul_id_left (A : Mat5) : mat5Mul mat5Id A = A := by
+  funext i j; unfold mat5Mul; exact cbct_sum5_id_left i (fun k => A k j)
+
+private theorem cbct_mat5Mul_id_right (A : Mat5) : mat5Mul A mat5Id = A := by
+  funext i j; unfold mat5Mul; exact cbct_sum5_id_right j (fun k => A i k)
+
+private theorem cbct_mat5Vec_id (v : Vec5) : mat5Vec mat5Id v = v := by
+  funext i; unfold mat5Vec; exact cbct_sum5_id_left i v
+
+private theorem cbct_faceRefl_sq (a : Fin 24) :
+    mat5Mul (faceReflection a) (faceReflection a) = mat5Id :=
+  thm_reflection_involution (facetNormal a) (thm_24_facets_geometry.2.2.1 a)
+
+private theorem cbct_conj_faceRefl (a : Fin 24) :
+    mat5Mul (mat5Mul centralInversion (faceReflection a)) centralInversion =
+      faceReflection (oppSlot a) := by
+  unfold faceReflection
+  rw [thm_conj_reflection centralInversion thm_central_inversion_properties.1
+    thm_central_inversion_properties.2.1 (facetNormal a)]
+  rw [thm_24_facets_geometry.2.2.2.2 a]
 
 private theorem coin_int_unitarity :
     (∀ i j : Fin 24, mat24MulInt coinCaseA12 coinCaseA12 i j = if i = j then 144 else 0) ∧
@@ -1569,6 +1779,392 @@ private theorem coin_int_unitarity :
     (∀ i j : Fin 24, coinCaseA12 i j = coinCaseA12 j i) ∧
     (∀ i j : Fin 24, coinCaseB12 i j = coinCaseB12 j i) := by
   decide
+
+private theorem foldl_int_to_rat12 (C12 : Fin 24 → Fin 24 → Int) (v : Fin 24 → Int)
+    (out : Fin 24) (l : List (Fin 24)) (acc : Int) :
+    l.foldl (fun a s => a + ((C12 out s : ℚ) / 12) * (v s : ℚ)) ((acc : ℚ) / 12) =
+      ((l.foldl (fun a s => a + C12 out s * v s) acc : Int) : ℚ) / 12 := by
+  induction l generalizing acc with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.foldl_cons]
+    have hStep : (acc : ℚ) / 12 + ((C12 out x : ℚ) / 12) * (v x : ℚ) =
+        (((acc + C12 out x * v x : Int) : ℚ) / 12) := by
+      push_cast; ring
+    rw [hStep]
+    exact ih (acc + C12 out x * v x)
+
+private theorem q3_c4_postcoin_int :
+    (∀ b : Fin 8, ∀ out : Fin 24,
+      (List.finRange 24).foldl (fun acc s => acc + coinCaseA12 out s * q3StateInt b s) 0 =
+        if (if q3Parity b then out.val == 3 || out.val == 7 || out.val == 11
+            else out.val == 0 || out.val == 4 || out.val == 8) then 12 else 0) ∧
+    (∀ b : Fin 4, ∀ out : Fin 24,
+      (List.finRange 24).foldl (fun acc s => acc + coinCaseB12 out s * c4StateInt b s) 0 =
+        if c4Parity b then
+          if out.val == 3 then 12 else if out.val == 7 then -12 else 0
+        else
+          if out.val == 0 then 12 else if out.val == 4 then -12 else 0) := by
+  decide
+
+private theorem cbct_dot_faceRefl (a c : Fin 24) (v : Vec5) :
+    dot5 (twiceGramVecFast (facetNormal a)) (mat5Vec (faceReflection c) v) =
+      ZSqrt2.sub (dot5 (twiceGramVecFast (facetNormal a)) v)
+        (ZSqrt2.mul (dot5 (twiceGramVecFast (facetNormal a)) (facetNormal c))
+          (dot5 (twiceGramVecFast (facetNormal c)) v)) := by
+  rw [cbct_mat5Vec_faceRefl]
+  unfold faceReflVecFast dot5
+  have hTerm : ∀ k : Fin 5,
+      ZSqrt2.mul (twiceGramVecFast (facetNormal a) k)
+        (ZSqrt2.sub (v k) (ZSqrt2.mul (facetNormal c k)
+          (sum5 (fun m => ZSqrt2.mul (twiceGramVecFast (facetNormal c) m) (v m))))) =
+      ZSqrt2.sub (ZSqrt2.mul (twiceGramVecFast (facetNormal a) k) (v k))
+        (ZSqrt2.mul (ZSqrt2.mul (twiceGramVecFast (facetNormal a) k) (facetNormal c k))
+          (sum5 (fun m => ZSqrt2.mul (twiceGramVecFast (facetNormal c) m) (v m)))) := by
+    intro k; apply cbct_z2_ext <;> simp only [ZSqrt2.sub, ZSqrt2.mul] <;> ring
+  simp only [hTerm, cbct_sum5_sub, cbct_sum5_mul_right]
+
+private theorem cbct_dot_faceRefl_self (a : Fin 24) (v : Vec5) :
+    dot5 (twiceGramVecFast (facetNormal a)) (mat5Vec (faceReflection a) v) =
+      ZSqrt2.neg (dot5 (twiceGramVecFast (facetNormal a)) v) := by
+  rw [cbct_dot_faceRefl, cbct_faceRefl_dot_pair a a]
+  have hSelf : dot4 (d4RootOf a) (d4RootOf a) = 2 :=
+    (by decide : ∀ x : Fin 24, dot4 (d4RootOf x) (d4RootOf x) = 2) a
+  rw [hSelf]
+  apply cbct_z2_ext <;> simp only [ZSqrt2.sub, ZSqrt2.mul, ZSqrt2.neg, ZSqrt2.ofInt] <;> ring
+
+private theorem cbct_dot_faceRefl_orth (a c : Fin 24)
+    (hDot : dot4 (d4RootOf a) (d4RootOf c) = 1) (v : Vec5) :
+    dot5 (twiceGramVecFast (facetNormal a)) (mat5Vec (faceReflection c) v) =
+      dot5 (twiceGramVecFast (facetNormal a)) v := by
+  rw [cbct_dot_faceRefl, cbct_faceRefl_dot_pair a c, hDot]
+  apply cbct_z2_ext <;> simp only [ZSqrt2.sub, ZSqrt2.mul, ZSqrt2.ofInt] <;> ring
+
+private theorem q3_frame_bit (b : Fin 8) (a : Fin 24)
+    (ha : a = ⟨0, by decide⟩ ∨ a = ⟨4, by decide⟩ ∨ a = ⟨8, by decide⟩) :
+    dot5 (twiceGramVecFast (facetNormal a)) (mat5Vec (q3Frame b) baseCenter) =
+      ZSqrt2.ofInt (if
+        (a == ⟨0, by decide⟩ && b.val % 2 == 1) ||
+        (a == ⟨4, by decide⟩ && (b.val / 2) % 2 == 1) ||
+        (a == ⟨8, by decide⟩ && (b.val / 4) % 2 == 1)
+        then 2 else -2) := by
+  have hZ : mat5Vec centralInversion baseCenter = baseCenter :=
+    thm_central_inversion_properties.2.2.2.1
+  have h04 : dot4 (d4RootOf ⟨0, by decide⟩) (d4RootOf ⟨4, by decide⟩) = 1 := by decide
+  have h40 : dot4 (d4RootOf ⟨4, by decide⟩) (d4RootOf ⟨0, by decide⟩) = 1 := by decide
+  have h08 : dot4 (d4RootOf ⟨0, by decide⟩) (d4RootOf ⟨8, by decide⟩) = 1 := by decide
+  have h80 : dot4 (d4RootOf ⟨8, by decide⟩) (d4RootOf ⟨0, by decide⟩) = 1 := by decide
+  have h48 : dot4 (d4RootOf ⟨4, by decide⟩) (d4RootOf ⟨8, by decide⟩) = 1 := by decide
+  have h84 : dot4 (d4RootOf ⟨8, by decide⟩) (d4RootOf ⟨4, by decide⟩) = 1 := by decide
+  rcases ha with rfl | rfl | rfl <;>
+  rcases b with ⟨v, hv⟩ <;>
+  match v, hv with
+  | 0, h | 1, h | 2, h | 3, h | 4, h | 5, h | 6, h | 7, h =>
+    dsimp only [q3Frame]
+    simp only [cbct_mat5Vec_mul, cbct_mat5Vec_id, hZ,
+      cbct_dot_faceRefl_self, cbct_dot_faceRefl_orth _ _ h04, cbct_dot_faceRefl_orth _ _ h40,
+      cbct_dot_faceRefl_orth _ _ h08, cbct_dot_faceRefl_orth _ _ h80,
+      cbct_dot_faceRefl_orth _ _ h48, cbct_dot_faceRefl_orth _ _ h84,
+      cbct_faceRefl_dot_center]
+    simp [ZSqrt2.ofInt, ZSqrt2.neg]
+
+private theorem c4_frame_bit (b : Fin 4) (a : Fin 24)
+    (ha : a = ⟨0, by decide⟩ ∨ a = ⟨4, by decide⟩) :
+    dot5 (twiceGramVecFast (facetNormal a)) (mat5Vec (c4Frame b) baseCenter) =
+      ZSqrt2.ofInt (if
+        (a == ⟨0, by decide⟩ && b.val % 2 == 1) ||
+        (a == ⟨4, by decide⟩ && (b.val / 2) % 2 == 1)
+        then 2 else -2) := by
+  have hZ : mat5Vec centralInversion baseCenter = baseCenter :=
+    thm_central_inversion_properties.2.2.2.1
+  have h04 : dot4 (d4RootOf ⟨0, by decide⟩) (d4RootOf ⟨4, by decide⟩) = 1 := by decide
+  have h40 : dot4 (d4RootOf ⟨4, by decide⟩) (d4RootOf ⟨0, by decide⟩) = 1 := by decide
+  rcases ha with rfl | rfl <;>
+  rcases b with ⟨v, hv⟩ <;>
+  match v, hv with
+  | 0, h | 1, h | 2, h | 3, h =>
+    dsimp only [c4Frame]
+    simp only [cbct_mat5Vec_mul, cbct_mat5Vec_id, hZ,
+      cbct_dot_faceRefl_self, cbct_dot_faceRefl_orth _ _ h04, cbct_dot_faceRefl_orth _ _ h40,
+      cbct_faceRefl_dot_center]
+    simp [ZSqrt2.ofInt, ZSqrt2.neg]
+
+private theorem q3_frame_inj (b1 b2 : Fin 8) (heq : q3Frame b1 = q3Frame b2) : b1 = b2 := by
+  have h0 := congrArg (fun M => dot5 (twiceGramVecFast (facetNormal ⟨0, by decide⟩)) (mat5Vec M baseCenter)) heq
+  have h4 := congrArg (fun M => dot5 (twiceGramVecFast (facetNormal ⟨4, by decide⟩)) (mat5Vec M baseCenter)) heq
+  have h8 := congrArg (fun M => dot5 (twiceGramVecFast (facetNormal ⟨8, by decide⟩)) (mat5Vec M baseCenter)) heq
+  rw [q3_frame_bit b1 ⟨0, by decide⟩ (Or.inl rfl), q3_frame_bit b2 ⟨0, by decide⟩ (Or.inl rfl)] at h0
+  rw [q3_frame_bit b1 ⟨4, by decide⟩ (Or.inr (Or.inl rfl)), q3_frame_bit b2 ⟨4, by decide⟩ (Or.inr (Or.inl rfl))] at h4
+  rw [q3_frame_bit b1 ⟨8, by decide⟩ (Or.inr (Or.inr rfl)), q3_frame_bit b2 ⟨8, by decide⟩ (Or.inr (Or.inr rfl))] at h8
+  revert h0 h4 h8
+  fin_cases b1 <;> fin_cases b2 <;> decide
+
+private theorem c4_frame_inj (b1 b2 : Fin 4) (heq : c4Frame b1 = c4Frame b2) : b1 = b2 := by
+  have h0 := congrArg (fun M => dot5 (twiceGramVecFast (facetNormal ⟨0, by decide⟩)) (mat5Vec M baseCenter)) heq
+  have h4 := congrArg (fun M => dot5 (twiceGramVecFast (facetNormal ⟨4, by decide⟩)) (mat5Vec M baseCenter)) heq
+  rw [c4_frame_bit b1 ⟨0, by decide⟩ (Or.inl rfl), c4_frame_bit b2 ⟨0, by decide⟩ (Or.inl rfl)] at h0
+  rw [c4_frame_bit b1 ⟨4, by decide⟩ (Or.inr rfl), c4_frame_bit b2 ⟨4, by decide⟩ (Or.inr rfl)] at h4
+  revert h0 h4
+  fin_cases b1 <;> fin_cases b2 <;> decide
+
+private theorem q3_exit_cases (b : Fin 8) (out : Fin 24)
+    (hout : (if q3Parity b then out.val == 3 || out.val == 7 || out.val == 11
+             else out.val == 0 || out.val == 4 || out.val == 8) = true) :
+    (q3Parity b = true ∧ (out = ⟨3, by decide⟩ ∨ out = ⟨7, by decide⟩ ∨ out = ⟨11, by decide⟩)) ∨
+    (q3Parity b = false ∧ (out = ⟨0, by decide⟩ ∨ out = ⟨4, by decide⟩ ∨ out = ⟨8, by decide⟩)) := by
+  cases hp : q3Parity b
+  · rw [hp] at hout; right; refine ⟨rfl, ?_⟩
+    simp only [Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, beq_iff_eq] at hout
+    rcases hout with (h | h) | h
+    · left; exact Fin.ext h
+    · right; left; exact Fin.ext h
+    · right; right; exact Fin.ext h
+  · rw [hp] at hout; left; refine ⟨rfl, ?_⟩
+    simp only [↓reduceIte, Bool.or_eq_true, beq_iff_eq] at hout
+    rcases hout with (h | h) | h
+    · left; exact Fin.ext h
+    · right; left; exact Fin.ext h
+    · right; right; exact Fin.ext h
+
+private theorem c4_exit_cases (b : Fin 4) (out : Fin 24)
+    (hout : (if c4Parity b then out.val == 3 || out.val == 7
+             else out.val == 0 || out.val == 4) = true) :
+    (c4Parity b = true ∧ (out = ⟨3, by decide⟩ ∨ out = ⟨7, by decide⟩)) ∨
+    (c4Parity b = false ∧ (out = ⟨0, by decide⟩ ∨ out = ⟨4, by decide⟩)) := by
+  cases hp : c4Parity b
+  · rw [hp] at hout; right; refine ⟨rfl, ?_⟩
+    simp only [Bool.false_eq_true, ↓reduceIte, Bool.or_eq_true, beq_iff_eq] at hout
+    rcases hout with h | h
+    · left; exact Fin.ext h
+    · right; exact Fin.ext h
+  · rw [hp] at hout; left; refine ⟨rfl, ?_⟩
+    simp only [↓reduceIte, Bool.or_eq_true, beq_iff_eq] at hout
+    rcases hout with h | h
+    · left; exact Fin.ext h
+    · right; exact Fin.ext h
+
+/-- Abstract `Q_3` word in any monoid with three commuting involutions `F0, F4, F8` and `Z`. -/
+private def q3Word {α : Type} (mul : α → α → α) (one F0 F4 F8 Z : α) (b : Fin 8) : α :=
+  match b.val with
+  | 0 => one
+  | 1 => mul F0 Z
+  | 2 => mul F4 Z
+  | 3 => mul F0 F4
+  | 4 => mul F8 Z
+  | 5 => mul F0 F8
+  | 6 => mul F4 F8
+  | _ => mul (mul (mul F0 F4) F8) Z
+
+/-- Abstract `C_4` word in any monoid with two commuting involutions `F0, F4` and `Z`. -/
+private def c4Word {α : Type} (mul : α → α → α) (one F0 F4 Z : α) (b : Fin 4) : α :=
+  match b.val with
+  | 0 => one
+  | 1 => mul F0 Z
+  | 2 => mul F4 Z
+  | _ => mul F0 F4
+
+private theorem q3_abstract_step {α : Type} (mul : α → α → α)
+    (one F0 F4 F8 Z T0 T4 T8 T3 T7 T11 : α)
+    (hAssoc : ∀ a b c, mul (mul a b) c = mul a (mul b c))
+    (hIdL : ∀ a, mul one a = a) (hIdR : ∀ a, mul a one = a)
+    (hF0 : mul F0 F0 = one) (hF4 : mul F4 F4 = one) (hF8 : mul F8 F8 = one)
+    (h04 : mul F0 F4 = mul F4 F0) (h08 : mul F0 F8 = mul F8 F0) (h48 : mul F4 F8 = mul F8 F4)
+    (hE0 : ∀ W, mul W T0 = mul (mul W F0) Z)
+    (hE4 : ∀ W, mul W T4 = mul (mul W F4) Z)
+    (hE8 : ∀ W, mul W T8 = mul (mul W F8) Z)
+    (hF3 : ∀ W, mul (mul W Z) T3 = mul W F0)
+    (hF7 : ∀ W, mul (mul W Z) T7 = mul W F4)
+    (hF11 : ∀ W, mul (mul W Z) T11 = mul W F8)
+    (b : Fin 8) (out : Fin 24)
+    (hout : (if q3Parity b then out.val == 3 || out.val == 7 || out.val == 11
+             else out.val == 0 || out.val == 4 || out.val == 8) = true) :
+    mul (q3Word mul one F0 F4 F8 Z b)
+      (if out.val == 0 then T0 else if out.val == 4 then T4 else if out.val == 8 then T8
+       else if out.val == 3 then T3 else if out.val == 7 then T7 else T11) =
+      q3Word mul one F0 F4 F8 Z (q3ExitNeighbor b out) := by
+  rcases q3_exit_cases b out hout with ⟨hpar, rfl | rfl | rfl⟩ | ⟨hpar, rfl | rfl | rfl⟩
+  · fin_cases b
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hF3, hF0]
+    · simp [q3Word, q3ExitNeighbor]; rw [hF3, ← h04]
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hF3, ← h08]
+    · simp [q3Parity] at hpar
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]
+      rw [hF3, hAssoc (mul F0 F4), ← h08, ← hAssoc (mul F0 F4), hAssoc F0, ← h04, ← hAssoc F0, hF0, hIdL]
+  · fin_cases b
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hF7]
+    · simp [q3Word, q3ExitNeighbor]; rw [hF7, hF4]
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hF7, ← h48]
+    · simp [q3Parity] at hpar
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]
+      rw [hF7, hAssoc (mul F0 F4), ← h48, ← hAssoc (mul F0 F4), hAssoc F0, hF4, hIdR]
+  · fin_cases b
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hF11]
+    · simp [q3Word, q3ExitNeighbor]; rw [hF11]
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hF11, hF8]
+    · simp [q3Parity] at hpar
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hF11, hAssoc (mul F0 F4), hF8, hIdR]
+  · fin_cases b
+    · simp [q3Word, q3ExitNeighbor]; rw [hE0, hIdL]
+    · simp [q3Parity] at hpar
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hE0]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, ← h04, ← hAssoc, hF0, hIdL]
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hE0]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, ← h08, ← hAssoc, hF0, hIdL]
+    · simp [q3Word, q3ExitNeighbor]; rw [hE0]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, ← h08, ← hAssoc, ← h04]
+    · simp [q3Parity] at hpar
+  · fin_cases b
+    · simp [q3Word, q3ExitNeighbor]; rw [hE4, hIdL]
+    · simp [q3Parity] at hpar
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hE4]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, hF4, hIdR]
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hE4]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, ← h48, ← hAssoc]
+    · simp [q3Word, q3ExitNeighbor]; rw [hE4]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, ← h48, ← hAssoc, hF4, hIdL]
+    · simp [q3Parity] at hpar
+  · fin_cases b
+    · simp [q3Word, q3ExitNeighbor]; rw [hE8, hIdL]
+    · simp [q3Parity] at hpar
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hE8]
+    · simp [q3Parity] at hpar
+    · simp [q3Word, q3ExitNeighbor]; rw [hE8]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, hF8, hIdR]
+    · simp [q3Word, q3ExitNeighbor]; rw [hE8]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, hF8, hIdR]
+    · simp [q3Parity] at hpar
+
+private theorem c4_abstract_step {α : Type} (mul : α → α → α)
+    (one F0 F4 Z T0 T4 T3 T7 : α)
+    (hAssoc : ∀ a b c, mul (mul a b) c = mul a (mul b c))
+    (hIdL : ∀ a, mul one a = a) (hIdR : ∀ a, mul a one = a)
+    (hF0 : mul F0 F0 = one) (hF4 : mul F4 F4 = one)
+    (h04 : mul F0 F4 = mul F4 F0)
+    (hE0 : ∀ W, mul W T0 = mul (mul W F0) Z)
+    (hE4 : ∀ W, mul W T4 = mul (mul W F4) Z)
+    (hF3 : ∀ W, mul (mul W Z) T3 = mul W F0)
+    (hF7 : ∀ W, mul (mul W Z) T7 = mul W F4)
+    (b : Fin 4) (out : Fin 24)
+    (hout : (if c4Parity b then out.val == 3 || out.val == 7
+             else out.val == 0 || out.val == 4) = true) :
+    mul (c4Word mul one F0 F4 Z b)
+      (if out.val == 0 then T0 else if out.val == 4 then T4
+       else if out.val == 3 then T3 else T7) =
+      c4Word mul one F0 F4 Z (c4ExitNeighbor b out) := by
+  rcases c4_exit_cases b out hout with ⟨hpar, rfl | rfl⟩ | ⟨hpar, rfl | rfl⟩
+  · fin_cases b
+    · simp [c4Parity] at hpar
+    · simp [c4Word, c4ExitNeighbor]; rw [hF3, hF0]
+    · simp [c4Word, c4ExitNeighbor]; rw [hF3, ← h04]
+    · simp [c4Parity] at hpar
+  · fin_cases b
+    · simp [c4Parity] at hpar
+    · simp [c4Word, c4ExitNeighbor]; rw [hF7]
+    · simp [c4Word, c4ExitNeighbor]; rw [hF7, hF4]
+    · simp [c4Parity] at hpar
+  · fin_cases b
+    · simp [c4Word, c4ExitNeighbor]; rw [hE0, hIdL]
+    · simp [c4Parity] at hpar
+    · simp [c4Parity] at hpar
+    · simp [c4Word, c4ExitNeighbor]; rw [hE0]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, ← h04, ← hAssoc, hF0, hIdL]
+  · fin_cases b
+    · simp [c4Word, c4ExitNeighbor]; rw [hE4, hIdL]
+    · simp [c4Parity] at hpar
+    · simp [c4Parity] at hpar
+    · simp [c4Word, c4ExitNeighbor]; rw [hE4]; apply congrArg (fun X => mul X Z)
+      rw [hAssoc, hF4, hIdR]
+
+/-- Abstract symbolic monoid word reduction for commuting involutions `F_0, F_4, F_8` and `Z`:
+    any `q3Frame b * transport out` equals `q3Frame (q3ExitNeighbor b out)` without matrix unfolding. -/
+private theorem q3_frame_stream_step (b : Fin 8) (out : Fin 24)
+    (hout : (if q3Parity b then out.val == 3 || out.val == 7 || out.val == 11
+             else out.val == 0 || out.val == 4 || out.val == 8) = true) :
+    mat5Mul (q3Frame b) (transport out) = q3Frame (q3ExitNeighbor b out) := by
+  have hOpp3 : oppSlot ⟨3, by decide⟩ = ⟨0, by decide⟩ := by decide
+  have hOpp7 : oppSlot ⟨7, by decide⟩ = ⟨4, by decide⟩ := by decide
+  have hOpp11 : oppSlot ⟨11, by decide⟩ = ⟨8, by decide⟩ := by decide
+  have hStepF : ∀ (W : Mat5) (f : Fin 24),
+      mat5Mul (mat5Mul W centralInversion) (transport f) = mat5Mul W (faceReflection (oppSlot f)) := by
+    intro W f; unfold transport
+    rw [cbct_mat5Mul_assoc, ← cbct_mat5Mul_assoc centralInversion, cbct_conj_faceRefl f]
+  have hStepE : ∀ (W : Mat5) (f : Fin 24),
+      mat5Mul W (transport f) = mat5Mul (mat5Mul W (faceReflection f)) centralInversion := by
+    intro W f; unfold transport; rw [cbct_mat5Mul_assoc]
+  have hTr : transport out =
+      if out.val == 0 then transport ⟨0, by decide⟩
+      else if out.val == 4 then transport ⟨4, by decide⟩
+      else if out.val == 8 then transport ⟨8, by decide⟩
+      else if out.val == 3 then transport ⟨3, by decide⟩
+      else if out.val == 7 then transport ⟨7, by decide⟩
+      else transport ⟨11, by decide⟩ := by
+    rcases q3_exit_cases b out hout with ⟨_, rfl | rfl | rfl⟩ | ⟨_, rfl | rfl | rfl⟩ <;> rfl
+  rw [hTr]
+  exact q3_abstract_step mat5Mul mat5Id
+    (faceReflection ⟨0, by decide⟩) (faceReflection ⟨4, by decide⟩) (faceReflection ⟨8, by decide⟩)
+    centralInversion
+    (transport ⟨0, by decide⟩) (transport ⟨4, by decide⟩) (transport ⟨8, by decide⟩)
+    (transport ⟨3, by decide⟩) (transport ⟨7, by decide⟩) (transport ⟨11, by decide⟩)
+    cbct_mat5Mul_assoc cbct_mat5Mul_id_left cbct_mat5Mul_id_right
+    (cbct_faceRefl_sq ⟨0, by decide⟩) (cbct_faceRefl_sq ⟨4, by decide⟩) (cbct_faceRefl_sq ⟨8, by decide⟩)
+    (cbct_faceRefl_comm_of_dot1 ⟨0, by decide⟩ ⟨4, by decide⟩ (by decide))
+    (cbct_faceRefl_comm_of_dot1 ⟨0, by decide⟩ ⟨8, by decide⟩ (by decide))
+    (cbct_faceRefl_comm_of_dot1 ⟨4, by decide⟩ ⟨8, by decide⟩ (by decide))
+    (fun W => hStepE W ⟨0, by decide⟩)
+    (fun W => hStepE W ⟨4, by decide⟩)
+    (fun W => hStepE W ⟨8, by decide⟩)
+    (fun W => by rw [hStepF W ⟨3, by decide⟩, hOpp3])
+    (fun W => by rw [hStepF W ⟨7, by decide⟩, hOpp7])
+    (fun W => by rw [hStepF W ⟨11, by decide⟩, hOpp11])
+    b out hout
+
+private theorem c4_frame_stream_step (b : Fin 4) (out : Fin 24)
+    (hout : (if c4Parity b then out.val == 3 || out.val == 7
+             else out.val == 0 || out.val == 4) = true) :
+    mat5Mul (c4Frame b) (transport out) = c4Frame (c4ExitNeighbor b out) := by
+  have hOpp3 : oppSlot ⟨3, by decide⟩ = ⟨0, by decide⟩ := by decide
+  have hOpp7 : oppSlot ⟨7, by decide⟩ = ⟨4, by decide⟩ := by decide
+  have hStepF : ∀ (W : Mat5) (f : Fin 24),
+      mat5Mul (mat5Mul W centralInversion) (transport f) = mat5Mul W (faceReflection (oppSlot f)) := by
+    intro W f; unfold transport
+    rw [cbct_mat5Mul_assoc, ← cbct_mat5Mul_assoc centralInversion, cbct_conj_faceRefl f]
+  have hStepE : ∀ (W : Mat5) (f : Fin 24),
+      mat5Mul W (transport f) = mat5Mul (mat5Mul W (faceReflection f)) centralInversion := by
+    intro W f; unfold transport; rw [cbct_mat5Mul_assoc]
+  have hTr : transport out =
+      if out.val == 0 then transport ⟨0, by decide⟩
+      else if out.val == 4 then transport ⟨4, by decide⟩
+      else if out.val == 3 then transport ⟨3, by decide⟩
+      else transport ⟨7, by decide⟩ := by
+    rcases c4_exit_cases b out hout with ⟨_, rfl | rfl⟩ | ⟨_, rfl | rfl⟩ <;> rfl
+  rw [hTr]
+  exact c4_abstract_step mat5Mul mat5Id
+    (faceReflection ⟨0, by decide⟩) (faceReflection ⟨4, by decide⟩)
+    centralInversion
+    (transport ⟨0, by decide⟩) (transport ⟨4, by decide⟩)
+    (transport ⟨3, by decide⟩) (transport ⟨7, by decide⟩)
+    cbct_mat5Mul_assoc cbct_mat5Mul_id_left cbct_mat5Mul_id_right
+    (cbct_faceRefl_sq ⟨0, by decide⟩) (cbct_faceRefl_sq ⟨4, by decide⟩)
+    (cbct_faceRefl_comm_of_dot1 ⟨0, by decide⟩ ⟨4, by decide⟩ (by decide))
+    (fun W => hStepE W ⟨0, by decide⟩)
+    (fun W => hStepE W ⟨4, by decide⟩)
+    (fun W => by rw [hStepF W ⟨3, by decide⟩, hOpp3])
+    (fun W => by rw [hStepF W ⟨7, by decide⟩, hOpp7])
+    b out hout
 
 private theorem q3_c4_postcoin_and_frames :
     (∀ b1 b2 : Fin 8, b1 ≠ b2 → q3Frame b1 ≠ q3Frame b2) ∧
@@ -1595,42 +2191,65 @@ private theorem q3_c4_postcoin_and_frames :
        else out.val == 0 || out.val == 4) = true →
       mat5Mul (c4Frame b) (transport out) = c4Frame (c4ExitNeighbor b out) ∧
       c4StateQ (c4ExitNeighbor b out) out = c4PostCoinQ b out) := by
-  refine ⟨?_, by decide, ?_, ?_, by decide, ?_⟩
+  have hQ3Post : ∀ b : Fin 8, ∀ out : Fin 24,
+      let isExit : Bool :=
+        if q3Parity b then out.val == 3 || out.val == 7 || out.val == 11
+        else out.val == 0 || out.val == 4 || out.val == 8
+      q3PostCoinQ b out = if isExit then 1 else 0 := by
+    intro b out
+    dsimp only
+    unfold q3PostCoinQ coinCaseAQ q3StateQ
+    have h0 := foldl_int_to_rat12 coinCaseA12 (q3StateInt b) out (List.finRange 24) 0
+    simp only [Int.cast_zero, zero_div] at h0
+    rw [h0, q3_c4_postcoin_int.1 b out]
+    split_ifs <;> norm_num
+  have hC4Post : ∀ b : Fin 4, ∀ out : Fin 24,
+      let expected : ℚ :=
+        if c4Parity b then
+          if out.val == 3 then 1 else if out.val == 7 then -1 else 0
+        else
+          if out.val == 0 then 1 else if out.val == 4 then -1 else 0
+      c4PostCoinQ b out = expected := by
+    intro b out
+    dsimp only
+    unfold c4PostCoinQ coinCaseBQ c4StateQ
+    have h0 := foldl_int_to_rat12 coinCaseB12 (c4StateInt b) out (List.finRange 24) 0
+    simp only [Int.cast_zero, zero_div] at h0
+    rw [h0, q3_c4_postcoin_int.2 b out]
+    split_ifs <;> norm_num
+  refine ⟨?_, hQ3Post, ?_, ?_, hC4Post, ?_⟩
   · intro b1 b2 hne heq
-    have : ∀ i j : Fin 5, q3Frame b1 i j = q3Frame b2 i j := fun i j => congrFun (congrFun heq i) j
-    exact hne ((by decide : ∀ x y : Fin 8, (∀ i j : Fin 5, q3Frame x i j = q3Frame y i j) → x = y) b1 b2 this)
+    exact hne (q3_frame_inj b1 b2 heq)
   · intro b out hout
-    refine ⟨funext fun i => funext fun j => ?_, ?_⟩
-    · exact (by decide : ∀ (x : Fin 8) (p : Fin 24),
+    refine ⟨q3_frame_stream_step b out hout, ?_⟩
+    unfold q3StateQ
+    have hInt : q3StateInt (q3ExitNeighbor b out) out = 1 :=
+      (by decide : ∀ (x : Fin 8) (p : Fin 24),
         (if q3Parity x then p.val == 3 || p.val == 7 || p.val == 11
          else p.val == 0 || p.val == 4 || p.val == 8) = true →
-        ∀ (r c : Fin 5), mat5Mul (q3Frame x) (transport p) r c = q3Frame (q3ExitNeighbor x p) r c) b out hout i j
-    · exact (by decide : ∀ (x : Fin 8) (p : Fin 24),
-        (if q3Parity x then p.val == 3 || p.val == 7 || p.val == 11
-         else p.val == 0 || p.val == 4 || p.val == 8) = true →
-        q3StateQ (q3ExitNeighbor x p) p = 1) b out hout
+        q3StateInt (q3ExitNeighbor x p) p = 1) b out hout
+    rw [hInt]; norm_num
   · intro b1 b2 hne heq
-    have : ∀ i j : Fin 5, c4Frame b1 i j = c4Frame b2 i j := fun i j => congrFun (congrFun heq i) j
-    exact hne ((by decide : ∀ x y : Fin 4, (∀ i j : Fin 5, c4Frame x i j = c4Frame y i j) → x = y) b1 b2 this)
+    exact hne (c4_frame_inj b1 b2 heq)
   · intro b out hout
-    refine ⟨funext fun i => funext fun j => ?_, ?_⟩
-    · exact (by decide : ∀ (x : Fin 4) (p : Fin 24),
+    refine ⟨c4_frame_stream_step b out hout, ?_⟩
+    rw [hC4Post b out]
+    unfold c4StateQ
+    have hInt : c4StateInt (c4ExitNeighbor b out) out =
+        if c4Parity b then
+          if out.val == 3 then 1 else if out.val == 7 then -1 else 0
+        else
+          if out.val == 0 then 1 else if out.val == 4 then -1 else 0 :=
+      (by decide : ∀ (x : Fin 4) (p : Fin 24),
         (if c4Parity x then p.val == 3 || p.val == 7
          else p.val == 0 || p.val == 4) = true →
-        ∀ (r c : Fin 5), mat5Mul (c4Frame x) (transport p) r c = c4Frame (c4ExitNeighbor x p) r c) b out hout i j
-    · exact (by decide : ∀ (x : Fin 4) (p : Fin 24),
-        (if c4Parity x then p.val == 3 || p.val == 7
-         else p.val == 0 || p.val == 4) = true →
-        c4StateQ (c4ExitNeighbor x p) p = c4PostCoinQ x p) b out hout
-
-private theorem foldl_mul_rat_eq (f g : Fin 24 → ℚ) (l : List (Fin 24)) (acc : ℚ) :
-    l.foldl (fun a r => a + f r * g r) acc = acc + l.foldl (fun a r => a + f r * g r) 0 := by
-  induction l generalizing acc with
-  | nil => simp
-  | cons x xs ih =>
-    simp only [List.foldl_cons, zero_add]
-    rw [ih (acc + f x * g x), ih (f x * g x)]
-    ring
+        c4StateInt (c4ExitNeighbor x p) p =
+          if c4Parity x then
+            if p.val == 3 then 1 else if p.val == 7 then -1 else 0
+          else
+            if p.val == 0 then 1 else if p.val == 4 then -1 else 0) b out hout
+    rw [hInt]
+    split_ifs <;> norm_num
 
 private theorem coin_rat_unitarity_helper (C12 : Fin 24 → Fin 24 → Int)
     (hInt : ∀ i j : Fin 24, mat24MulInt C12 C12 i j = if i = j then 144 else 0)
@@ -1662,10 +2281,208 @@ private theorem coin_rat_unitarity_helper (C12 : Fin 24 → Fin 24 → Int)
   rw [hInt i j]
   split_ifs <;> norm_num
 
+private theorem wf4_bose_mesner_closure :
+    ((List.finRange 5).foldl (fun acc i => acc + wf4IrrepDim i) 0 = 24) ∧
+    (∀ k l : Fin 5,
+      (List.finRange 5).foldl (fun acc i => acc + wf4IrrepDim i * wf4CharP i k * wf4CharP i l) 0 =
+        if k = l then 24 * wf4OrbDeg k else 0) ∧
+    (∀ i j : Fin 24,
+      mat24MulInt (wf4AdjMat ⟨1, by decide⟩) (wf4AdjMat ⟨1, by decide⟩) i j =
+        8 * wf4AdjMat ⟨0, by decide⟩ i j + 3 * wf4AdjMat ⟨1, by decide⟩ i j +
+          4 * wf4AdjMat ⟨2, by decide⟩ i j + wf4AdjMat ⟨3, by decide⟩ i j) ∧
+    (∀ i j : Fin 24,
+      mat24MulInt (wf4AdjMat ⟨2, by decide⟩) (wf4AdjMat ⟨2, by decide⟩) i j =
+        6 * wf4AdjMat ⟨0, by decide⟩ i j + 4 * wf4AdjMat ⟨2, by decide⟩ i j +
+          6 * wf4AdjMat ⟨4, by decide⟩ i j) ∧
+    (∀ i j : Fin 24,
+      mat24MulInt (wf4AdjMat ⟨1, by decide⟩) (wf4AdjMat ⟨2, by decide⟩) i j =
+        3 * wf4AdjMat ⟨1, by decide⟩ i j + 3 * wf4AdjMat ⟨3, by decide⟩ i j) :=
+  ⟨by decide, by decide, by decide, by decide, by decide⟩
+
+private theorem wf4_coin_convexity_bounds :
+    ∀ u0 u1 u2 u3 u4 : ℂ,
+      Complex.normSq u0 = 1 → Complex.normSq u1 = 1 → Complex.normSq u2 = 1 →
+      Complex.normSq u3 = 1 → Complex.normSq u4 = 1 →
+      (Complex.normSq (coinCr u0 u1 u2 u3 u4 + 2 * coinC120 u0 u1 u2 u3 u4) = 1 →
+        Complex.normSq (coinCt u0 u1 u2 u3 u4) ≤ 1 / 36 ∧
+        25 / 36 ≤ Complex.normSq (coinCr u0 u1 u2 u3 u4)) ∧
+      (Complex.normSq (coinCr u0 u1 u2 u3 u4 - coinC120 u0 u1 u2 u3 u4) = 1 →
+        Complex.normSq (coinCt u0 u1 u2 u3 u4) ≤ 1 / 144 ∧
+        121 / 144 ≤ Complex.normSq (coinCr u0 u1 u2 u3 u4)) := by
+  intro u0 u1 u2 u3 u4 h0 h1 h2 h3 h4
+  refine ⟨?_, ?_⟩
+  · intro hB3
+    have hLin : coinCr u0 u1 u2 u3 u4 + 2 * coinC120 u0 u1 u2 u3 u4 =
+        (((3 : ℝ) : ℂ) * u0 + ((8 : ℝ) : ℂ) * (-u1) + ((9 : ℝ) : ℂ) * u2 +
+          ((4 : ℝ) : ℂ) * (-u3)) / 24 := by
+      unfold coinCr coinC120; push_cast; ring
+    rw [hLin] at hB3
+    have ⟨he1, he2, he3⟩ := unit_convex4_eq 3 8 9 4 u0 (-u1) u2 (-u3)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      h0 (by simpa using h1) h2 (by simpa using h3) hB3
+    have hu1 : u1 = -u0 := by linear_combination he1
+    have hu2 : u2 = u0 := by linear_combination -he2 - he1
+    have hu3 : u3 = -u0 := by linear_combination he3 + he2 + he1
+    have hCt : coinCt u0 u1 u2 u3 u4 = (u4 - u0) / 12 := by
+      unfold coinCt; rw [hu1, hu2, hu3]; ring
+    have hCr : coinCr u0 u1 u2 u3 u4 = (11 * u0 + u4) / 12 := by
+      unfold coinCr; rw [hu1, hu2, hu3]; ring
+    rw [hCt, hCr, Complex.normSq_div, Complex.normSq_div]
+    have h12 : Complex.normSq (12 : ℂ) = 144 := by norm_num [Complex.normSq_apply]
+    rw [h12]
+    have hCross : -1 ≤ u0.re * u4.re + u0.im * u4.im := by
+      simp only [Complex.normSq_apply] at h0 h4
+      nlinarith [sq_nonneg (u0.re + u4.re), sq_nonneg (u0.im + u4.im)]
+    have hNSub : Complex.normSq (u4 - u0) ≤ 4 := by
+      simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im] at h0 h4 ⊢
+      nlinarith [hCross]
+    have hNAdd : 100 ≤ Complex.normSq (11 * u0 + u4) := by
+      simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im,
+        Complex.mul_re, Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat] at h0 h4 ⊢
+      nlinarith [hCross]
+    constructor <;> linarith
+  · intro hB2
+    have hLin : coinCr u0 u1 u2 u3 u4 - coinC120 u0 u1 u2 u3 u4 =
+        (((2 : ℝ) : ℂ) * (-u1) + ((9 : ℝ) : ℂ) * u2 + ((10 : ℝ) : ℂ) * (-u3) +
+          ((3 : ℝ) : ℂ) * u4) / 24 := by
+      unfold coinCr coinC120; push_cast; ring
+    rw [hLin] at hB2
+    have ⟨he1, he2, he3⟩ := unit_convex4_eq 2 9 10 3 (-u1) u2 (-u3) u4
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+      (by simpa using h1) h2 (by simpa using h3) h4 hB2
+    have hu1 : u1 = -u4 := by linear_combination -he1 - he2 - he3
+    have hu2 : u2 = u4 := by linear_combination he2 + he3
+    have hu3 : u3 = -u4 := by linear_combination -he3
+    have hCt : coinCt u0 u1 u2 u3 u4 = (u0 - u4) / 24 := by
+      unfold coinCt; rw [hu1, hu2, hu3]; ring
+    have hCr : coinCr u0 u1 u2 u3 u4 = (23 * u4 + u0) / 24 := by
+      unfold coinCr; rw [hu1, hu2, hu3]; ring
+    rw [hCt, hCr, Complex.normSq_div, Complex.normSq_div]
+    have h24 : Complex.normSq (24 : ℂ) = 576 := by norm_num [Complex.normSq_apply]
+    rw [h24]
+    have hCross : -1 ≤ u0.re * u4.re + u0.im * u4.im := by
+      simp only [Complex.normSq_apply] at h0 h4
+      nlinarith [sq_nonneg (u0.re + u4.re), sq_nonneg (u0.im + u4.im)]
+    have hNSub : Complex.normSq (u0 - u4) ≤ 4 := by
+      simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im] at h0 h4 ⊢
+      nlinarith [hCross]
+    have hNAdd : 484 ≤ Complex.normSq (23 * u4 + u0) := by
+      simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im,
+        Complex.mul_re, Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat] at h0 h4 ⊢
+      nlinarith [hCross]
+    constructor <;> linarith
+
+private theorem wf4_frontier_clique_le_three :
+    ∀ u : Fin 4 → ℝ,
+      (u ⟨0, by decide⟩) ^ 2 + (u ⟨1, by decide⟩) ^ 2 +
+        (u ⟨2, by decide⟩) ^ 2 + (u ⟨3, by decide⟩) ^ 2 = 1 →
+      (∀ a b : Fin 24, a ≠ b → 1 < rootDotR a u → 1 < rootDotR b u →
+        dot4 (d4RootOf a) (d4RootOf b) = 1) ∧
+      ((Finset.univ.filter fun a : Fin 24 => 1 < rootDotR a u).card ≤ 3) := by
+  intro u hu
+  have hClique : ∀ a b : Fin 24, a ≠ b → 1 < rootDotR a u → 1 < rootDotR b u →
+      dot4 (d4RootOf a) (d4RootOf b) = 1 := by
+    intro a b hab ha hb
+    apply d4_dot_pos_imp_one a b hab
+    set ra := d4RootOf a
+    set rb := d4RootOf b
+    have hra2 : (ra.1 : ℝ) ^ 2 + (ra.2.1 : ℝ) ^ 2 + (ra.2.2.1 : ℝ) ^ 2 + (ra.2.2.2 : ℝ) ^ 2 = 2 := by
+      have h := d4_root_norm_sq a
+      unfold dot4 at h
+      have h' : ((ra.1 * ra.1 + ra.2.1 * ra.2.1 + ra.2.2.1 * ra.2.2.1 + ra.2.2.2 * ra.2.2.2 : Int) : ℝ) = 2 := by
+        exact_mod_cast h
+      push_cast at h'
+      linarith [show (ra.1 : ℝ) ^ 2 = (ra.1 : ℝ) * (ra.1 : ℝ) by ring,
+        show (ra.2.1 : ℝ) ^ 2 = (ra.2.1 : ℝ) * (ra.2.1 : ℝ) by ring,
+        show (ra.2.2.1 : ℝ) ^ 2 = (ra.2.2.1 : ℝ) * (ra.2.2.1 : ℝ) by ring,
+        show (ra.2.2.2 : ℝ) ^ 2 = (ra.2.2.2 : ℝ) * (ra.2.2.2 : ℝ) by ring]
+    have hrb2 : (rb.1 : ℝ) ^ 2 + (rb.2.1 : ℝ) ^ 2 + (rb.2.2.1 : ℝ) ^ 2 + (rb.2.2.2 : ℝ) ^ 2 = 2 := by
+      have h := d4_root_norm_sq b
+      unfold dot4 at h
+      have h' : ((rb.1 * rb.1 + rb.2.1 * rb.2.1 + rb.2.2.1 * rb.2.2.1 + rb.2.2.2 * rb.2.2.2 : Int) : ℝ) = 2 := by
+        exact_mod_cast h
+      push_cast at h'
+      linarith [show (rb.1 : ℝ) ^ 2 = (rb.1 : ℝ) * (rb.1 : ℝ) by ring,
+        show (rb.2.1 : ℝ) ^ 2 = (rb.2.1 : ℝ) * (rb.2.1 : ℝ) by ring,
+        show (rb.2.2.1 : ℝ) ^ 2 = (rb.2.2.1 : ℝ) * (rb.2.2.1 : ℝ) by ring,
+        show (rb.2.2.2 : ℝ) ^ 2 = (rb.2.2.2 : ℝ) * (rb.2.2.2 : ℝ) by ring]
+    set s0 : ℝ := (ra.1 : ℝ) + (rb.1 : ℝ)
+    set s1 : ℝ := (ra.2.1 : ℝ) + (rb.2.1 : ℝ)
+    set s2 : ℝ := (ra.2.2.1 : ℝ) + (rb.2.2.1 : ℝ)
+    set s3 : ℝ := (ra.2.2.2 : ℝ) + (rb.2.2.2 : ℝ)
+    set u0 : ℝ := u ⟨0, by decide⟩
+    set u1 : ℝ := u ⟨1, by decide⟩
+    set u2 : ℝ := u ⟨2, by decide⟩
+    set u3 : ℝ := u ⟨3, by decide⟩
+    have hSumDot : 2 < s0 * u0 + s1 * u1 + s2 * u2 + s3 * u3 := by
+      unfold rootDotR at ha hb
+      dsimp only [s0, s1, s2, s3, u0, u1, u2, u3]
+      linarith
+    have hCS : (s0 * u0 + s1 * u1 + s2 * u2 + s3 * u3) ^ 2 ≤
+        (s0 ^ 2 + s1 ^ 2 + s2 ^ 2 + s3 ^ 2) * (u0 ^ 2 + u1 ^ 2 + u2 ^ 2 + u3 ^ 2) := by
+      have hLag :
+          (s0 ^ 2 + s1 ^ 2 + s2 ^ 2 + s3 ^ 2) * (u0 ^ 2 + u1 ^ 2 + u2 ^ 2 + u3 ^ 2) -
+          (s0 * u0 + s1 * u1 + s2 * u2 + s3 * u3) ^ 2 =
+          (s0 * u1 - s1 * u0) ^ 2 + (s0 * u2 - s2 * u0) ^ 2 + (s0 * u3 - s3 * u0) ^ 2 +
+          (s1 * u2 - s2 * u1) ^ 2 + (s1 * u3 - s3 * u1) ^ 2 + (s2 * u3 - s3 * u2) ^ 2 := by ring
+      linarith [sq_nonneg (s0 * u1 - s1 * u0), sq_nonneg (s0 * u2 - s2 * u0),
+        sq_nonneg (s0 * u3 - s3 * u0), sq_nonneg (s1 * u2 - s2 * u1),
+        sq_nonneg (s1 * u3 - s3 * u1), sq_nonneg (s2 * u3 - s3 * u2), hLag]
+    have hNormS : 4 < s0 ^ 2 + s1 ^ 2 + s2 ^ 2 + s3 ^ 2 := by
+      rw [hu, mul_one] at hCS
+      nlinarith
+    have hDotR : (0 : ℝ) < ((dot4 (d4RootOf a) (d4RootOf b) : Int) : ℝ) := by
+      unfold dot4
+      push_cast
+      have hExp : s0 ^ 2 + s1 ^ 2 + s2 ^ 2 + s3 ^ 2 =
+          ((ra.1 : ℝ) ^ 2 + (ra.2.1 : ℝ) ^ 2 + (ra.2.2.1 : ℝ) ^ 2 + (ra.2.2.2 : ℝ) ^ 2) +
+          ((rb.1 : ℝ) ^ 2 + (rb.2.1 : ℝ) ^ 2 + (rb.2.2.1 : ℝ) ^ 2 + (rb.2.2.2 : ℝ) ^ 2) +
+          2 * ((ra.1 : ℝ) * (rb.1 : ℝ) + (ra.2.1 : ℝ) * (rb.2.1 : ℝ) +
+               (ra.2.2.1 : ℝ) * (rb.2.2.1 : ℝ) + (ra.2.2.2 : ℝ) * (rb.2.2.2 : ℝ)) := by
+        dsimp only [s0, s1, s2, s3]; ring
+      linarith
+    exact_mod_cast hDotR
+  refine ⟨hClique, ?_⟩
+  by_contra hGt
+  have hGe4 : 4 ≤ (Finset.univ.filter fun a : Fin 24 => 1 < rootDotR a u).card := by omega
+  set S := Finset.univ.filter fun a : Fin 24 => 1 < rootDotR a u
+  have hNe1 : S.Nonempty := Finset.card_pos.mp (by omega)
+  obtain ⟨a, ha⟩ := hNe1
+  have hNe2 : (S.erase a).Nonempty := Finset.card_pos.mp (by rw [Finset.card_erase_of_mem ha]; omega)
+  obtain ⟨b, hb'⟩ := hNe2
+  have hba : b ≠ a := (Finset.mem_erase.mp hb').1
+  have hb : b ∈ S := (Finset.mem_erase.mp hb').2
+  have hNe3 : ((S.erase a).erase b).Nonempty :=
+    Finset.card_pos.mp (by rw [Finset.card_erase_of_mem hb', Finset.card_erase_of_mem ha]; omega)
+  obtain ⟨c, hc''⟩ := hNe3
+  have hcb : c ≠ b := (Finset.mem_erase.mp hc'').1
+  have hc' : c ∈ S.erase a := (Finset.mem_erase.mp hc'').2
+  have hca : c ≠ a := (Finset.mem_erase.mp hc').1
+  have hc : c ∈ S := (Finset.mem_erase.mp hc').2
+  have hNe4 : (((S.erase a).erase b).erase c).Nonempty :=
+    Finset.card_pos.mp (by
+      rw [Finset.card_erase_of_mem hc'', Finset.card_erase_of_mem hb', Finset.card_erase_of_mem ha]; omega)
+  obtain ⟨d, hd'''⟩ := hNe4
+  have hdc : d ≠ c := (Finset.mem_erase.mp hd''').1
+  have hd'' : d ∈ (S.erase a).erase b := (Finset.mem_erase.mp hd''').2
+  have hdb : d ≠ b := (Finset.mem_erase.mp hd'').1
+  have hd' : d ∈ S.erase a := (Finset.mem_erase.mp hd'').2
+  have hda : d ≠ a := (Finset.mem_erase.mp hd').1
+  have hd : d ∈ S := (Finset.mem_erase.mp hd').2
+  have haU : 1 < rootDotR a u := (Finset.mem_filter.mp ha).2
+  have hbU : 1 < rootDotR b u := (Finset.mem_filter.mp hb).2
+  have hcU : 1 < rootDotR c u := (Finset.mem_filter.mp hc).2
+  have hdU : 1 < rootDotR d u := (Finset.mem_filter.mp hd).2
+  exact d4_no_4_clique a b c d
+    (hClique a b hba.symm haU hbU) (hClique a c hca.symm haU hcU)
+    (hClique a d hda.symm haU hdU) (hClique b c hcb.symm hbU hcU)
+    (hClique b d hdb.symm hbU hdU) (hClique c d hdc.symm hcU hdU)
+
 /-- **Headline Theorem 5 (Sharp IFF Compacton Coin Threshold `t_crit = 1/36` & Explicit `Q_3` / `C_4` Breathers):**
     1. Exact 5-irrep `W(F_4)^+` Bose-Mesner character table (`1 + 4 + 9 + 8 + 2 = 24`), all 25
-       orthogonality relations, and `24 × 24` intersection-algebra closure (`A_1^2 = 8 A_0 + 3 A_1 + 4 A_2`,
-       `A_2^2 = 6 A_0 + 4 A_2 + 6 A_4`, `A_1 A_2 = 3 A_1 + 3 A_3`) directly on `Vibe.d4RootOf`.
+       orthogonality relations, and `24 × 24` intersection-algebra closure
+       (`A_1^2 = 8 A_0 + 3 A_1 + 4 A_2 + A_3`, `A_2^2 = 6 A_0 + 4 A_2 + 6 A_4`,
+       `A_1 A_2 = 3 A_1 + 3 A_3`) directly on `Vibe.d4RootOf`.
     2. Exact `W(F_4)^+` convexity bounds for ALL `(u_0..u_4) ∈ (S^1)^5`:
        - `|c_r + 2 c_120|^2 = 1 → |c_t|^2 ≤ 1/36 ∧ 25/36 ≤ |c_r|^2`,
        - `|c_r - c_120|^2 = 1 → |c_t|^2 ≤ 1/144 ∧ 121/144 ≤ |c_r|^2`.
@@ -1684,7 +2501,7 @@ theorem thm_cbct_sharp_compacton_threshold_and_breathers :
      (∀ i j : Fin 24,
        mat24MulInt (wf4AdjMat ⟨1, by decide⟩) (wf4AdjMat ⟨1, by decide⟩) i j =
          8 * wf4AdjMat ⟨0, by decide⟩ i j + 3 * wf4AdjMat ⟨1, by decide⟩ i j +
-           4 * wf4AdjMat ⟨2, by decide⟩ i j) ∧
+           4 * wf4AdjMat ⟨2, by decide⟩ i j + wf4AdjMat ⟨3, by decide⟩ i j) ∧
      (∀ i j : Fin 24,
        mat24MulInt (wf4AdjMat ⟨2, by decide⟩) (wf4AdjMat ⟨2, by decide⟩) i j =
          6 * wf4AdjMat ⟨0, by decide⟩ i j + 4 * wf4AdjMat ⟨2, by decide⟩ i j +
@@ -1740,174 +2557,20 @@ theorem thm_cbct_sharp_compacton_threshold_and_breathers :
         (if c4Parity b then out.val == 3 || out.val == 7
          else out.val == 0 || out.val == 4) = true →
         mat5Mul (c4Frame b) (transport out) = c4Frame (c4ExitNeighbor b out) ∧
-        c4StateQ (c4ExitNeighbor b out) out = c4PostCoinQ b out)) := by
-  refine ⟨⟨by decide, by decide, by decide, by decide, by decide⟩, ?_, ?_, ?_⟩
-  · intro u0 u1 u2 u3 u4 h0 h1 h2 h3 h4
-    refine ⟨?_, ?_⟩
-    · intro hB3
-      have hLin : coinCr u0 u1 u2 u3 u4 + 2 * coinC120 u0 u1 u2 u3 u4 =
-          (((3 : ℝ) : ℂ) * u0 + ((8 : ℝ) : ℂ) * (-u1) + ((9 : ℝ) : ℂ) * u2 +
-            ((4 : ℝ) : ℂ) * (-u3)) / 24 := by
-        unfold coinCr coinC120; push_cast; ring
-      rw [hLin] at hB3
-      have ⟨he1, he2, he3⟩ := unit_convex4_eq 3 8 9 4 u0 (-u1) u2 (-u3)
-        (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-        h0 (by simpa using h1) h2 (by simpa using h3) hB3
-      have hu1 : u1 = -u0 := by linear_combination -he1
-      have hu2 : u2 = u0 := by linear_combination -he2 - he1
-      have hu3 : u3 = -u0 := by linear_combination -he3 - he2 - he1
-      have hCt : coinCt u0 u1 u2 u3 u4 = (u4 - u0) / 12 := by
-        unfold coinCt; rw [hu1, hu2, hu3]; ring
-      have hCr : coinCr u0 u1 u2 u3 u4 = (11 * u0 + u4) / 12 := by
-        unfold coinCr; rw [hu1, hu2, hu3]; ring
-      rw [hCt, hCr, Complex.normSq_div, Complex.normSq_div]
-      have h12 : Complex.normSq (12 : ℂ) = 144 := by norm_num [Complex.normSq_apply]
-      rw [h12]
-      have hCross : -1 ≤ u0.re * u4.re + u0.im * u4.im ∧ u0.re * u4.re + u0.im * u4.im ≤ 1 := by
-        simp only [Complex.normSq_apply] at h0 h4
-        constructor <;> nlinarith [sq_nonneg (u0.re + u4.re), sq_nonneg (u0.im + u4.im),
-          sq_nonneg (u0.re - u4.re), sq_nonneg (u0.im - u4.im)]
-      have hNSub : Complex.normSq (u4 - u0) ≤ 4 := by
-        simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im] at h0 h4 ⊢
-        nlinarith [hCross.1]
-      have hNAdd : 100 ≤ Complex.normSq (11 * u0 + u4) := by
-        simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im,
-          Complex.mul_re, Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat] at h0 h4 ⊢
-        nlinarith [hCross.1]
-      constructor <;> linarith
-    · intro hB2
-      have hLin : coinCr u0 u1 u2 u3 u4 - coinC120 u0 u1 u2 u3 u4 =
-          (((2 : ℝ) : ℂ) * (-u1) + ((9 : ℝ) : ℂ) * u2 + ((10 : ℝ) : ℂ) * (-u3) +
-            ((3 : ℝ) : ℂ) * u4) / 24 := by
-        unfold coinCr coinC120; push_cast; ring
-      rw [hLin] at hB2
-      have ⟨he1, he2, he3⟩ := unit_convex4_eq 2 9 10 3 (-u1) u2 (-u3) u4
-        (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-        (by simpa using h1) h2 (by simpa using h3) h4 hB2
-      have hu1 : u1 = -u4 := by linear_combination -he1 - he2 - he3
-      have hu2 : u2 = u4 := by linear_combination he2 + he3
-      have hu3 : u3 = -u4 := by linear_combination -he3
-      have hCt : coinCt u0 u1 u2 u3 u4 = (u0 - u4) / 24 := by
-        unfold coinCt; rw [hu1, hu2, hu3]; ring
-      have hCr : coinCr u0 u1 u2 u3 u4 = (23 * u4 + u0) / 24 := by
-        unfold coinCr; rw [hu1, hu2, hu3]; ring
-      rw [hCt, hCr, Complex.normSq_div, Complex.normSq_div]
-      have h24 : Complex.normSq (24 : ℂ) = 576 := by norm_num [Complex.normSq_apply]
-      rw [h24]
-      have hCross : -1 ≤ u0.re * u4.re + u0.im * u4.im := by
-        simp only [Complex.normSq_apply] at h0 h4
-        nlinarith [sq_nonneg (u0.re + u4.re), sq_nonneg (u0.im + u4.im)]
-      have hNSub : Complex.normSq (u0 - u4) ≤ 4 := by
-        simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im] at h0 h4 ⊢
-        nlinarith [hCross]
-      have hNAdd : 484 ≤ Complex.normSq (23 * u4 + u0) := by
-        simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im,
-          Complex.mul_re, Complex.mul_im, Complex.re_ofNat, Complex.im_ofNat] at h0 h4 ⊢
-        nlinarith [hCross]
-      constructor <;> linarith
-  · intro u hu
-    have hClique : ∀ a b : Fin 24, a ≠ b → 1 < rootDotR a u → 1 < rootDotR b u →
-        dot4 (d4RootOf a) (d4RootOf b) = 1 := by
-      intro a b hab ha hb
-      apply d4_dot_pos_imp_one a b hab
-      set ra := d4RootOf a
-      set rb := d4RootOf b
-      have hra2 : (ra.1 : ℝ) ^ 2 + (ra.2.1 : ℝ) ^ 2 + (ra.2.2.1 : ℝ) ^ 2 + (ra.2.2.2 : ℝ) ^ 2 = 2 := by
-        have h := d4_root_norm_sq a
-        unfold dot4 at h
-        have h' : ((ra.1 * ra.1 + ra.2.1 * ra.2.1 + ra.2.2.1 * ra.2.2.1 + ra.2.2.2 * ra.2.2.2 : Int) : ℝ) = 2 := by
-          exact_mod_cast h
-        push_cast at h'
-        nlinarith
-      have hrb2 : (rb.1 : ℝ) ^ 2 + (rb.2.1 : ℝ) ^ 2 + (rb.2.2.1 : ℝ) ^ 2 + (rb.2.2.2 : ℝ) ^ 2 = 2 := by
-        have h := d4_root_norm_sq b
-        unfold dot4 at h
-        have h' : ((rb.1 * rb.1 + rb.2.1 * rb.2.1 + rb.2.2.1 * rb.2.2.1 + rb.2.2.2 * rb.2.2.2 : Int) : ℝ) = 2 := by
-          exact_mod_cast h
-        push_cast at h'
-        nlinarith
-      -- Cauchy-Schwarz: (s · u)^2 ≤ ‖s‖^2 ‖u‖^2 for s = ra + rb
-      set s0 : ℝ := (ra.1 : ℝ) + (rb.1 : ℝ)
-      set s1 : ℝ := (ra.2.1 : ℝ) + (rb.2.1 : ℝ)
-      set s2 : ℝ := (ra.2.2.1 : ℝ) + (rb.2.2.1 : ℝ)
-      set s3 : ℝ := (ra.2.2.2 : ℝ) + (rb.2.2.2 : ℝ)
-      set u0 : ℝ := u ⟨0, by decide⟩
-      set u1 : ℝ := u ⟨1, by decide⟩
-      set u2 : ℝ := u ⟨2, by decide⟩
-      set u3 : ℝ := u ⟨3, by decide⟩
-      have hSumDot : 2 < s0 * u0 + s1 * u1 + s2 * u2 + s3 * u3 := by
-        unfold rootDotR at ha hb
-        dsimp only [s0, s1, s2, s3, u0, u1, u2, u3]
-        linarith
-      have hCS : (s0 * u0 + s1 * u1 + s2 * u2 + s3 * u3) ^ 2 ≤
-          (s0 ^ 2 + s1 ^ 2 + s2 ^ 2 + s3 ^ 2) * (u0 ^ 2 + u1 ^ 2 + u2 ^ 2 + u3 ^ 2) := by
-        have hLag :
-            (s0 ^ 2 + s1 ^ 2 + s2 ^ 2 + s3 ^ 2) * (u0 ^ 2 + u1 ^ 2 + u2 ^ 2 + u3 ^ 2) -
-            (s0 * u0 + s1 * u1 + s2 * u2 + s3 * u3) ^ 2 =
-            (s0 * u1 - s1 * u0) ^ 2 + (s0 * u2 - s2 * u0) ^ 2 + (s0 * u3 - s3 * u0) ^ 2 +
-            (s1 * u2 - s2 * u1) ^ 2 + (s1 * u3 - s3 * u1) ^ 2 + (s2 * u3 - s3 * u2) ^ 2 := by ring
-        nlinarith [sq_nonneg (s0 * u1 - s1 * u0), sq_nonneg (s0 * u2 - s2 * u0),
-          sq_nonneg (s0 * u3 - s3 * u0), sq_nonneg (s1 * u2 - s2 * u1),
-          sq_nonneg (s1 * u3 - s3 * u1), sq_nonneg (s2 * u3 - s3 * u2)]
-      have hNormS : 4 < s0 ^ 2 + s1 ^ 2 + s2 ^ 2 + s3 ^ 2 := by
-        rw [hu, mul_one] at hCS
-        nlinarith
-      have hDotR : (0 : ℝ) < ((dot4 (d4RootOf a) (d4RootOf b) : Int) : ℝ) := by
-        unfold dot4
-        push_cast
-        have hExp : s0 ^ 2 + s1 ^ 2 + s2 ^ 2 + s3 ^ 2 =
-            ((ra.1 : ℝ) ^ 2 + (ra.2.1 : ℝ) ^ 2 + (ra.2.2.1 : ℝ) ^ 2 + (ra.2.2.2 : ℝ) ^ 2) +
-            ((rb.1 : ℝ) ^ 2 + (rb.2.1 : ℝ) ^ 2 + (rb.2.2.1 : ℝ) ^ 2 + (rb.2.2.2 : ℝ) ^ 2) +
-            2 * ((ra.1 : ℝ) * (rb.1 : ℝ) + (ra.2.1 : ℝ) * (rb.2.1 : ℝ) +
-                 (ra.2.2.1 : ℝ) * (rb.2.2.1 : ℝ) + (ra.2.2.2 : ℝ) * (rb.2.2.2 : ℝ)) := by
-          dsimp only [s0, s1, s2, s3]; ring
-        linarith
-      exact_mod_cast hDotR
-    refine ⟨hClique, ?_⟩
-    by_contra hGt
-    have hGe4 : 4 ≤ (Finset.univ.filter fun a : Fin 24 => 1 < rootDotR a u).card := by omega
-    set S := Finset.univ.filter fun a : Fin 24 => 1 < rootDotR a u
-    have hNe1 : S.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨a, ha⟩ := hNe1
-    have hNe2 : (S.erase a).Nonempty := Finset.card_pos.mp (by rw [Finset.card_erase_of_mem ha]; omega)
-    obtain ⟨b, hb'⟩ := hNe2
-    have hba : b ≠ a := (Finset.mem_erase.mp hb').1
-    have hb : b ∈ S := (Finset.mem_erase.mp hb').2
-    have hNe3 : ((S.erase a).erase b).Nonempty :=
-      Finset.card_pos.mp (by rw [Finset.card_erase_of_mem hb', Finset.card_erase_of_mem ha]; omega)
-    obtain ⟨c, hc''⟩ := hNe3
-    have hcb : c ≠ b := (Finset.mem_erase.mp hc'').1
-    have hc' : c ∈ S.erase a := (Finset.mem_erase.mp hc'').2
-    have hca : c ≠ a := (Finset.mem_erase.mp hc').1
-    have hc : c ∈ S := (Finset.mem_erase.mp hc').2
-    have hNe4 : (((S.erase a).erase b).erase c).Nonempty :=
-      Finset.card_pos.mp (by
-        rw [Finset.card_erase_of_mem hc'', Finset.card_erase_of_mem hb', Finset.card_erase_of_mem ha]; omega)
-    obtain ⟨d, hd'''⟩ := hNe4
-    have hdc : d ≠ c := (Finset.mem_erase.mp hd''').1
-    have hd'' : d ∈ (S.erase a).erase b := (Finset.mem_erase.mp hd''').2
-    have hdb : d ≠ b := (Finset.mem_erase.mp hd'').1
-    have hd' : d ∈ S.erase a := (Finset.mem_erase.mp hd'').2
-    have hda : d ≠ a := (Finset.mem_erase.mp hd').1
-    have hd : d ∈ S := (Finset.mem_erase.mp hd').2
-    have haU : 1 < rootDotR a u := (Finset.mem_filter.mp ha).2
-    have hbU : 1 < rootDotR b u := (Finset.mem_filter.mp hb).2
-    have hcU : 1 < rootDotR c u := (Finset.mem_filter.mp hc).2
-    have hdU : 1 < rootDotR d u := (Finset.mem_filter.mp hd).2
-    exact d4_no_4_clique a b c d hba.symm hca.symm hda.symm hcb.symm hdb.symm hdc.symm
-      ⟨hClique a b hba.symm haU hbU, hClique a c hca.symm haU hcU,
-       hClique a d hda.symm haU hdU, hClique b c hcb.symm hbU hcU,
-       hClique b d hdb.symm hbU hdU, hClique c d hdc.symm hcU hdU⟩
-  · refine ⟨coin_rat_unitarity_helper coinCaseA12 coin_int_unitarity.1 coin_int_unitarity.2.2.1,
-      by decide, by decide,
-      coin_rat_unitarity_helper coinCaseB12 coin_int_unitarity.2.1 coin_int_unitarity.2.2.2,
-      by decide, by decide,
-      q3_c4_postcoin_and_frames.1,
-      q3_c4_postcoin_and_frames.2.1,
-      q3_c4_postcoin_and_frames.2.2.1,
-      q3_c4_postcoin_and_frames.2.2.2.1,
-      q3_c4_postcoin_and_frames.2.2.2.2.1,
-      q3_c4_postcoin_and_frames.2.2.2.2.2⟩
+        c4StateQ (c4ExitNeighbor b out) out = c4PostCoinQ b out)) :=
+  ⟨wf4_bose_mesner_closure, wf4_coin_convexity_bounds, wf4_frontier_clique_le_three,
+   ⟨coin_rat_unitarity_helper coinCaseA12 coin_int_unitarity.1 coin_int_unitarity.2.2.1,
+    by norm_num [coinCaseAQ, coinCaseA12, d4RootOf, dot4],
+    by norm_num [coinCaseAQ, coinCaseA12, d4RootOf, dot4],
+    coin_rat_unitarity_helper coinCaseB12 coin_int_unitarity.2.1 coin_int_unitarity.2.2.2,
+    by norm_num [coinCaseBQ, coinCaseB12, d4RootOf, dot4],
+    by norm_num [coinCaseBQ, coinCaseB12, d4RootOf, dot4],
+    q3_c4_postcoin_and_frames.1,
+    q3_c4_postcoin_and_frames.2.1,
+    q3_c4_postcoin_and_frames.2.2.1,
+    q3_c4_postcoin_and_frames.2.2.2.1,
+    q3_c4_postcoin_and_frames.2.2.2.2.1,
+    q3_c4_postcoin_and_frames.2.2.2.2.2⟩⟩
 
 end CyclotomicBoundStatesAndCompactonThreshold
 end Vibe

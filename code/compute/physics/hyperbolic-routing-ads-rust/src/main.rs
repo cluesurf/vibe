@@ -1727,7 +1727,7 @@ fn main() {
     let mut coin_max_eig_res = 0.0f64;
     let mut coin_rows_json = Vec::new();
     for &m_val in &[0.01f64, 0.05, 0.10, 0.20] {
-        let h = m_val * 0.012;
+        let h = m_val * 0.04;
         let c2_exact = 0.125 / m_val.tan();
         let r_exact = m_val.tan() / m_val;
         let rho_pi_formula =

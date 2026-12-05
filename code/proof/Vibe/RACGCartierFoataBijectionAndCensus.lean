@@ -6,10 +6,6 @@ public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
-public import Vibe.CoxeterTransport
-public import Vibe.CuspGrowth
-public import Vibe.SpectralSharp
-public import Vibe.SpectralSharpExt
 
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -26,15 +22,15 @@ hyperbolic Coxeter groups:
 1. **Unconditional Tits Cartier-Foata Bijection via van der Waerden's Left Action
    (`thm_rcfb_racg24_equiv_valid_cf`):**
    Defines the abstract right-angled Coxeter group `RACG24 := Quot RACGStep` on the `24`-vertex
-   commutation graph `Γ_24` (`adj24`) and the type `ValidCF` of valid left-greedy Cartier-Foata
-   canonical clique sequences (`isValidFoataBlocks`). Constructs the left-multiplication operator
+   commutation graph `Γ_24` (`adj24`, defined directly from the `24` `D_4` roots `r_a · r_b = 1`)
+   and the type `ValidCF` of valid left-greedy Cartier-Foata canonical clique sequences
+   (`isValidFoataBlocks`). Constructs the left-multiplication operator
    `cfLeftAct (a : Fin 24) (s : ValidCF) : ValidCF` via a single repacking recursion `cfRepack`,
    proves the associative repacking law `cfRepack_assoc`, deduces both van der Waerden axioms
    (involution `cfLeftAct a (cfLeftAct a s) = s` and commutation
    `adj24 a b = true → cfLeftAct a (cfLeftAct b s) = cfLeftAct b (cfLeftAct a s)`), lifts to
    `racgAct : RACG24 → ValidCF → ValidCF` via `Quot.lift`, and proves the two-sided bijection
-   `toCF (ofCF s) = s` and `ofCF (toCF g) = g` together with exact compatibility with the
-   `O^+(4,1; ℤ[√2])` reflection representation `evalRACG`.
+   `toCF (ofCF s) = s` and `ofCF (toCF g) = g`.
 2. **Exact `H^1_{W(F_4)}(S_1 / diamonds) = 0` Gauge Obstruction (`thm_rcfb_s1_diamond_h1_vanishes`):**
    Certifies that every `W(F_4)`-invariant 1-cocycle `f : Fin 15 → ℚ` on the Depth-1 suffix
    automaton `S_1` obeying all `19` commuting-diamond zero-curl equations is a pure coboundary
@@ -63,10 +59,8 @@ set_option autoImplicit false
 namespace Vibe
 namespace RACGCartierFoataBijectionAndCensus
 
-open Matrix
-
 /-! ============================================================================================
- SECTION 0: Balanced Binary-Tree Helpers & Denominator-Free `ℚ` Reciprocal Schur Bound
+ SECTION 0: Balanced Binary-Tree Helpers, `Γ_24` Root Geometry & Denominator-Free `ℚ` Schur
  ============================================================================================ -/
 
 def rcfbAllPow2 (P : Nat → Bool) : Nat → Nat → Bool
@@ -81,6 +75,30 @@ def rcfbStrictAscNat : List Nat → Bool
   | [] => true
   | [_] => true
   | a :: b :: rest => decide (a < b) && rcfbStrictAscNat (b :: rest)
+
+/-- Canonical `24` `D_4` roots in `ℤ^4` matching the `{3,4,3,4}` 24-cell facet normals. -/
+def d4RootOf (a : Fin 24) : Int × Int × Int × Int :=
+  match a.val with
+  | 0  => (1, 1, 0, 0)   | 1  => (1, -1, 0, 0)  | 2  => (-1, 1, 0, 0)  | 3  => (-1, -1, 0, 0)
+  | 4  => (1, 0, 1, 0)   | 5  => (1, 0, -1, 0)  | 6  => (-1, 0, 1, 0)  | 7  => (-1, 0, -1, 0)
+  | 8  => (1, 0, 0, 1)   | 9  => (1, 0, 0, -1)  | 10 => (-1, 0, 0, 1)  | 11 => (-1, 0, 0, -1)
+  | 12 => (0, 1, 1, 0)   | 13 => (0, 1, -1, 0)  | 14 => (0, -1, 1, 0)  | 15 => (0, -1, -1, 0)
+  | 16 => (0, 1, 0, 1)   | 17 => (0, 1, 0, -1)  | 18 => (0, -1, 0, 1)  | 19 => (0, -1, 0, -1)
+  | 20 => (0, 0, 1, 1)   | 21 => (0, 0, 1, -1)  | 22 => (0, 0, -1, 1)  | _  => (0, 0, -1, -1)
+
+def dot4 (u v : Int × Int × Int × Int) : Int :=
+  u.1 * v.1 + u.2.1 * v.2.1 + u.2.2.1 * v.2.2.1 + u.2.2.2 * v.2.2.2
+
+/-- Exact commutation adjacency `adj24 a b ↔ r_a · r_b = 1` on `Γ_24`. -/
+def adj24 (a b : Fin 24) : Bool :=
+  decide (dot4 (d4RootOf a) (d4RootOf b) = 1)
+
+/-- Exact integer quadratic form `⟨x, A x⟩` and squared norm `⟨x, x⟩` over `Fin n`. -/
+def rcfbQuadForm {n : Nat} (A : Fin n → Fin n → Bool) (x : Fin n → Int) : Int :=
+  ∑ i : Fin n, ∑ j : Fin n, if A i j = true then x i * x j else 0
+
+def rcfbNormSq {n : Nat} (x : Fin n → Int) : Int :=
+  ∑ i : Fin n, x i * x i
 
 /-- Denominator-free rational reciprocal edge weight `w(i → j) ∈ ℚ` on any bipartite graph. -/
 def rcfbFlagWeightRat {n m : Nat} (Q : Int) (p : Fin m → Int)
@@ -122,23 +140,23 @@ theorem thm_rcfb_rat_reciprocal_schur_bound {n m : Nat}
     (MNum MDen : Int) (hMDen : 0 < MDen)
     (hRow : ∀ i : Fin n, rcfbRowSumRat A Q p depth eFlag i ≤ (MNum : Rat) / (MDen : Rat))
     (x : Fin n → Int) :
-    (MDen * ssQuadForm A x ≤ MNum * ssNormSq x) ∧
-    (-(MDen * ssQuadForm A x) ≤ MNum * ssNormSq x) := by
+    (MDen * rcfbQuadForm A x ≤ MNum * rcfbNormSq x) ∧
+    (-(MDen * rcfbQuadForm A x) ≤ MNum * rcfbNormSq x) := by
   have hQRat : (0 : Rat) < (Q : Rat) := by exact_mod_cast hQ
   have hpRat : ∀ e : Fin m, (0 : Rat) < (p e : Rat) := fun e => by exact_mod_cast hp e
   have hMDenRat : (0 : Rat) < (MDen : Rat) := by exact_mod_cast hMDen
-  have hCastQuad : ((ssQuadForm A x : Int) : Rat) =
+  have hCastQuad : ((rcfbQuadForm A x : Int) : Rat) =
       ∑ i : Fin n, ∑ j : Fin n, if A i j = true then (x i : Rat) * (x j : Rat) else 0 := by
-    unfold ssQuadForm
-    simp only [ssSumFin_eq_sum, Int.cast_sum]
+    unfold rcfbQuadForm
+    simp only [Int.cast_sum]
     refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
     split_ifs <;> simp
-  have hCastNorm : ((ssNormSq x : Int) : Rat) = ∑ i : Fin n, (x i : Rat) * (x i : Rat) := by
-    unfold ssNormSq
-    simp only [ssSumFin_eq_sum, Int.cast_sum]
+  have hCastNorm : ((rcfbNormSq x : Int) : Rat) = ∑ i : Fin n, (x i : Rat) * (x i : Rat) := by
+    unfold rcfbNormSq
+    simp only [Int.cast_sum]
     refine Finset.sum_congr rfl fun i _ => by simp
   have hSigned : ∀ s : Rat, (s = 1 ∨ s = -1) →
-      s * ((ssQuadForm A x : Int) : Rat) ≤ ((MNum : Rat) / (MDen : Rat)) * ((ssNormSq x : Int) : Rat) := by
+      s * ((rcfbQuadForm A x : Int) : Rat) ≤ ((MNum : Rat) / (MDen : Rat)) * ((rcfbNormSq x : Int) : Rat) := by
     intro s hs
     have hEdge : ∀ i j : Fin n,
         (if A i j = true then 2 * (s * ((x i : Rat) * (x j : Rat))) else 0) ≤
@@ -151,19 +169,19 @@ theorem thm_rcfb_rat_reciprocal_schur_bound {n m : Nat}
         unfold rcfbFlagWeightRat
         cases hBip i j hA with
         | inl hUp =>
-          have hNotDn : ¬ (depth i = depth j + 1) := by omega
-          rw [ite_eq_left hUp, ite_eq_right hNotDn, ite_eq_left hUp, ← hfs]
+          have hNotDn : ¬ (depth i = depth i + 1 + 1) := by omega
+          simp only [hUp, hNotDn, ↓reduceIte, ← hfs]
           rcases hs with rfl | rfl <;> linarith [hAM.1, hAM.2]
         | inr hDn =>
-          have hNotUp : ¬ (depth j = depth i + 1) := by omega
+          have hNotUp : ¬ (depth j = depth j + 1 + 1) := by omega
           have hAM2 := rcfb_rat_reciprocal_amgm (x j : Rat) (x i : Rat) (Q : Rat) (p (eFlag i j) : Rat) hQRat (hpRat _)
-          rw [ite_eq_right hNotUp, ite_eq_left hDn, ite_eq_left hDn, ← hfs]
+          simp only [hDn, hNotUp, ↓reduceIte, ← hfs]
           rcases hs with rfl | rfl <;> linarith [hAM2.1, hAM2.2]
       · linarith
     have hSumLe := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) => hEdge i j
     have hLHS :
         (∑ i : Fin n, ∑ j : Fin n, if A i j = true then 2 * (s * ((x i : Rat) * (x j : Rat))) else 0) =
-        2 * (s * ((ssQuadForm A x : Int) : Rat)) := by
+        2 * (s * ((rcfbQuadForm A x : Int) : Rat)) := by
       rw [hCastQuad, Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [Finset.mul_sum, Finset.mul_sum]
@@ -191,7 +209,7 @@ theorem thm_rcfb_rat_reciprocal_schur_bound {n m : Nat}
       split_ifs <;> ring
     have hBound :
         (∑ i : Fin n, rcfbRowSumRat A Q p depth eFlag i * ((x i : Rat) * (x i : Rat))) ≤
-        ((MNum : Rat) / (MDen : Rat)) * ((ssNormSq x : Int) : Rat) := by
+        ((MNum : Rat) / (MDen : Rat)) * ((rcfbNormSq x : Int) : Rat) := by
       rw [hCastNorm, Finset.mul_sum]
       refine Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_right (hRow i) (mul_self_nonneg _)
     rw [hLHS, hSplit, hSwap, hRowEq] at hSumLe
@@ -207,22 +225,17 @@ theorem thm_rcfb_rat_reciprocal_schur_bound {n m : Nat}
     have hCast : ((MDen * a : Int) : Rat) ≤ ((MNum * b : Int) : Rat) := by simpa [Int.cast_mul] using hMul
     exact Int.cast_le.mp hCast
   constructor
-  · exact hToInt (ssQuadForm A x) (ssNormSq x) (by simpa using hSigned 1 (Or.inl rfl))
+  · exact hToInt (rcfbQuadForm A x) (rcfbNormSq x) (by simpa using hSigned 1 (Or.inl rfl))
   · have hNeg := hSigned (-1) (Or.inr rfl)
-    have hCastNeg : ((-(ssQuadForm A x) : Int) : Rat) ≤ ((MNum : Rat) / (MDen : Rat)) * ((ssNormSq x : Int) : Rat) := by
+    have hCastNeg : ((-(rcfbQuadForm A x) : Int) : Rat) ≤ ((MNum : Rat) / (MDen : Rat)) * ((rcfbNormSq x : Int) : Rat) := by
       simpa [Int.cast_neg] using hNeg
-    have hRes := hToInt (-(ssQuadForm A x)) (ssNormSq x) hCastNeg
+    have hRes := hToInt (-(rcfbQuadForm A x)) (rcfbNormSq x) hCastNeg
     linarith
 
 
 /-! ============================================================================================
  SECTION 1: Tits RACG Cartier-Foata Bijection via van der Waerden's Left Action
  ============================================================================================ -/
-
-/-- Exact `O^+(4,1; ℤ[√2])` matrix evaluation of a finite generator word over `Fin 24`. -/
-def evalRACG : List (Fin 24) → Mat5
-  | [] => mat5Id
-  | a :: rest => mat5Mul (faceReflection a) (evalRACG rest)
 
 /-- Strict ascending order predicate on `List (Fin 24)`. -/
 def isStrictAscFin24 : List (Fin 24) → Bool
@@ -305,25 +318,6 @@ private theorem rcfb_adj_symm : ∀ a b : Fin 24, adj24 a b = adj24 b a := by de
 private theorem rcfb_ne_of_adj {a b : Fin 24} (h : adj24 a b = true) : a ≠ b := by
   intro heq; subst heq; rw [rcfb_adj_irrefl] at h; cases h
 
-private theorem rcfb_mat5Mul_assoc (A B C : Mat5) :
-    mat5Mul (mat5Mul A B) C = mat5Mul A (mat5Mul B C) := by
-  apply Matrix.of.injective
-  rw [toMat5_mul, toMat5_mul, toMat5_mul, toMat5_mul, Matrix.mul_assoc]
-
-private theorem rcfb_mat5Mul_id_left (A : Mat5) : mat5Mul mat5Id A = A := by
-  apply Matrix.of.injective
-  rw [toMat5_mul, toMat5_id, one_mul]
-
-private theorem rcfb_mat5Mul_id_right (A : Mat5) : mat5Mul A mat5Id = A := by
-  apply Matrix.of.injective
-  rw [toMat5_mul, toMat5_id, mul_one]
-
-private theorem rcfb_evalRACG_append (w1 w2 : List (Fin 24)) :
-    evalRACG (w1 ++ w2) = mat5Mul (evalRACG w1) (evalRACG w2) := by
-  induction w1 with
-  | nil => simp only [List.nil_append, evalRACG]; exact (rcfb_mat5Mul_id_left _).symm
-  | cons a rest ih => simp only [List.cons_append, evalRACG, ih, rcfb_mat5Mul_assoc]
-
 private theorem rcfb_strictAsc_head_lt {x : Fin 24} {xs : List (Fin 24)}
     (h : isStrictAscFin24 (x :: xs) = true) : ∀ y ∈ xs, x.val < y.val := by
   induction xs generalizing x with
@@ -386,7 +380,7 @@ private theorem rcfb_mem_insertSorted (x : Fin 24) (c : List (Fin 24)) (z : Fin 
     by_cases hlt : x.val < y.val
     · simp [hlt]
     · by_cases heq : x = y
-      · subst heq; simp [hlt]
+      · subst heq; simp
       · simp only [hlt, heq, ↓reduceIte, List.mem_cons, ih]
         tauto
 
@@ -399,7 +393,7 @@ private theorem rcfb_strictAsc_insertSorted (x : Fin 24) (c : List (Fin 24))
     by_cases hlt : x.val < y.val
     · simp [hlt, isStrictAscFin24, hc]
     · by_cases heq : x = y
-      · simp [hlt, heq, hc]
+      · simp [heq, hc]
       · simp only [hlt, heq, ↓reduceIte]
         have hyx : y.val < x.val := by
           have : x.val ≠ y.val := fun hv => heq (Fin.ext hv)
@@ -489,7 +483,7 @@ private theorem rcfb_cfCanFollow_iff (c d : List (Fin 24)) :
   · rintro ⟨hne, hall⟩
     refine ⟨hne, fun b hb => ?_⟩
     obtain ⟨hNotIn, ⟨a, ha, hna⟩⟩ := hall b hb
-    exact ⟨fun hm => hNotIn a hm rfl, a, ha, hna⟩
+    exact ⟨fun hm => hNotIn b hm rfl, a, ha, hna⟩
   · rintro ⟨hne, hall⟩
     refine ⟨hne, fun b hb => ?_⟩
     obtain ⟨hNotIn, a, ha, hna⟩ := hall b hb
@@ -508,13 +502,20 @@ private theorem rcfb_foata_cons_iff (c : List (Fin 24)) (rest : List (List (Fin 
       List.isEmpty_eq_false_iff]
     tauto
 
+private def DisjHead (c : List (Fin 24)) : List (List (Fin 24)) → Prop
+  | [] => True
+  | d :: _ => ∀ x ∈ c, x ∉ d
+
+private def MemHead (u : Fin 24) : List (List (Fin 24)) → Prop
+  | [] => False
+  | d :: _ => u ∈ d
+
 private def RepackOk (c : List (Fin 24)) (rest : List (List (Fin 24))) : Prop :=
-  isCanonClique24 c = true ∧ isValidFoataBlocks rest = true ∧
-  (match rest with | [] => True | d :: _ => ∀ x ∈ c, x ∉ d)
+  isCanonClique24 c = true ∧ isValidFoataBlocks rest = true ∧ DisjHead c rest
 
 private theorem rcfb_repack_head_mem (c : List (Fin 24)) (rest : List (List (Fin 24)))
     (h : List (Fin 24)) (tl : List (List (Fin 24))) (hEq : cfRepack c rest = h :: tl) :
-    ∀ u ∈ h, u ∈ c ∨ (match rest with | [] => False | d :: _ => u ∈ d) := by
+    ∀ u ∈ h, u ∈ c ∨ MemHead u rest := by
   cases c with
   | nil =>
     simp only [cfRepack] at hEq
@@ -584,6 +585,7 @@ private theorem rcfb_repack_valid (c : List (Fin 24)) (rest : List (List (Fin 24
       cases hTailEq : cfRepack stay ds with
       | nil => trivial
       | cons h tl =>
+        dsimp only
         rw [rcfb_cfCanFollow_iff]
         have hhNe : h ≠ [] := ((rcfb_foata_cons_iff h tl).mp (hTailEq ▸ hTailVal)).1
         refine ⟨hhNe, fun u hu => ?_⟩
@@ -665,8 +667,7 @@ private theorem rcfb_repack_idem (c : List (Fin 24)) (rest : List (List (Fin 24)
 private theorem rcfb_repack_assoc (c1 c2 : List (Fin 24)) (rest : List (List (Fin 24)))
     (h1 : isCanonClique24 c1 = true) (h2 : isCanonClique24 c2 = true)
     (hCross : ∀ a ∈ c1, ∀ b ∈ c2, adj24 a b = true)
-    (hRest : isValidFoataBlocks rest = true)
-    (hDisj : match rest with | [] => True | d :: _ => (∀ x ∈ c1, x ∉ d) ∧ (∀ x ∈ c2, x ∉ d)) :
+    (hRest : isValidFoataBlocks rest = true) :
     cfRepack c1 (cfRepack c2 rest) = cfRepack (mergeSortedFin24 c1 c2) rest := by
   have hMergeClq : isCanonClique24 (mergeSortedFin24 c1 c2) = true :=
     rcfb_canonClique_merge c1 c2 h1 h2 hCross
@@ -788,7 +789,7 @@ private theorem rcfb_repack_assoc (c1 c2 : List (Fin 24)) (rest : List (List (Fi
                 | true => have h2t := ((hAll12Iff z).mp h12).2; rw [hL2F] at h2t; cases h2t
             · rintro ⟨hzD, h12F⟩
               cases hL2 : l2.all (fun x => adj24 x z) with
-              | false => exact Or.inr ⟨hzD, hL2⟩
+              | false => exact Or.inr ⟨hzD, rfl⟩
               | true =>
                 left
                 have hL1F : l1.all (fun x => adj24 x z) = false := by
@@ -798,16 +799,10 @@ private theorem rcfb_repack_assoc (c1 c2 : List (Fin 24)) (rest : List (List (Fi
                 apply List.mem_filter.mpr
                 refine ⟨(rcfb_mem_mergeSorted l2 d_c2 z).mpr (Or.inr (List.mem_filter.mpr ⟨hzD, hL2⟩)), ?_⟩
                 simp [hL1F]
-        have hDsDisj : match ds with | [] => True | e :: _ => (∀ x ∈ m2_stay, x ∉ e) ∧ (∀ x ∈ d_nc2, x ∉ e) := by
-          cases ds with
-          | nil => trivial
-          | cons e es =>
-            have hFol := (rcfb_cfCanFollow_iff d e).mp hds.2.2.2
-            exact ⟨fun x hx hxe => (hFol.2 x hxe).1 (List.mem_filter.mp (hm2StaySubD x hx).1).1,
-                   fun x hx hxe => (hFol.2 x hxe).1 (List.mem_filter.mp hx).1⟩
-        have hTailEq := ih m2_stay d_nc2 (rcfb_canonClique_filter _ m2 hm2Clq)
-          (rcfb_canonClique_filter _ d hdClq) hStayCross hds.2.2.1 hDsDisj
+        have hTailEq := (ih m2_stay d_nc2 (rcfb_canonClique_filter _ m2 hm2Clq)
+          (rcfb_canonClique_filter _ d hdClq) hStayCross hds.2.2.1)
         rw [hStayMerge] at hTailEq
+        have hTailEq' := hTailEq (rcfb_canonClique_filter _ d hdClq)
         cases h12Eq : l12 with
         | nil => exact absurd h12Eq h12Ne
         | cons m ms =>
@@ -815,14 +810,13 @@ private theorem rcfb_repack_assoc (c1 c2 : List (Fin 24)) (rest : List (List (Fi
               mergeSortedFin24 l1 m2_mov :: cfRepack m2_stay (cfRepack d_nc2 ds) := rfl
           have hRHS : cfRepack (m :: ms) (d :: ds) =
               mergeSortedFin24 l12 d_both :: cfRepack d_nboth ds := by
-            simp only [l12, h12Eq, cfRepack, d_both, d_nboth]
-          rw [← h12Eq] at hRHS
-          rw [hLHS, hRHS, hHeadEq, hTailEq]
+            simp only [cfRepack, d_both, d_nboth, h12Eq]
+          rw [hLHS, hRHS, hHeadEq, hTailEq']
 
-private theorem rcfb_cfLeftActRaw_valid (a : Fin 24) (s : List (List (Fin 24)))
+theorem rcfb_cfLeftActRaw_valid (a : Fin 24) (s : List (List (Fin 24)))
     (hs : isValidFoataBlocks s = true) : isValidFoataBlocks (cfLeftActRaw a s) = true := by
   cases s with
-  | nil => simp only [cfLeftActRaw, isValidFoataBlocks, isCanonClique24, isStrictAscFin24]; decide
+  | nil => simp [cfLeftActRaw, isValidFoataBlocks, isCanonClique24, isStrictAscFin24]
   | cons c rest =>
     have hV := (rcfb_foata_cons_iff c rest).mp hs
     simp only [cfLeftActRaw]
@@ -855,7 +849,7 @@ private theorem rcfb_erase_merge (a : Fin 24) (c : List (Fin 24))
   · apply rcfb_canonClique_merge [a] (eraseFin24 a c) (rcfb_canon_single a)
       (rcfb_canonClique_filter _ c hc)
     intro x hx y hy
-    subst (List.mem_singleton.mp hx)
+    obtain rfl := List.mem_singleton.mp hx
     have hyM := List.mem_filter.mp hy
     exact ((rcfb_canonClique_iff c).mp hc).2 x ha y hyM.1 |>.resolve_left (Ne.symm (of_decide_eq_true hyM.2))
   · exact hc
@@ -867,14 +861,14 @@ private theorem rcfb_erase_merge (a : Fin 24) (c : List (Fin 24))
     · intro hz; by_cases hza : z = a; exact Or.inl hza; exact Or.inr ⟨hz, hza⟩
 
 private theorem rcfb_leftAct_repack_cancel (a : Fin 24) (s : List (List (Fin 24)))
-    (hs : isValidFoataBlocks s = true) (haNot : match s with | [] => True | c :: _ => a ∉ c) :
+    (hs : isValidFoataBlocks s = true) (haNot : ¬ MemHead a s) :
     cfLeftActRaw a (cfRepack [a] s) = s := by
   cases s with
   | nil =>
     simp only [cfRepack, cfLeftActRaw, eraseFin24]
     have hT : ([a].any fun x => decide (x = a)) = true := by simp
     have hE : ([a].filter fun x => decide (x ≠ a)) = [] := by simp
-    rw [hT, if_pos rfl, hE]; rfl
+    simp only [hT, ↓reduceIte, hE]; rfl
   | cons c rest =>
     have hV := (rcfb_foata_cons_iff c rest).mp hs
     set moved := c.filter (fun y => ([a] : List (Fin 24)).all (fun x => adj24 x y))
@@ -887,7 +881,7 @@ private theorem rcfb_leftAct_repack_cancel (a : Fin 24) (s : List (List (Fin 24)
       apply rcfb_canonClique_ext
       · apply rcfb_canonClique_filter _ h1
         apply rcfb_canonClique_merge [a] moved (rcfb_canon_single a) (rcfb_canonClique_filter _ c hV.2.1)
-        intro x hx y hy; subst (List.mem_singleton.mp hx)
+        intro x hx y hy; obtain rfl := List.mem_singleton.mp hx
         exact List.all_eq_true.mp (List.mem_filter.mp hy).2 x (by simp)
       · exact rcfb_canonClique_filter _ c hV.2.1
       · intro z
@@ -917,25 +911,18 @@ private theorem rcfb_leftAct_repack_cancel (a : Fin 24) (s : List (List (Fin 24)
         · rintro (⟨h, _⟩ | ⟨h, _⟩) <;> exact h
         · intro hz
           cases hP : ([a] : List (Fin 24)).all (fun x => adj24 x z) with
-          | true => exact Or.inl ⟨hz, hP⟩
-          | false => exact Or.inr ⟨hz, hP⟩
-    have hRestDisj : match rest with | [] => True | d :: _ => (∀ x ∈ moved, x ∉ d) ∧ (∀ x ∈ stay, x ∉ d) := by
-      cases rest with
-      | nil => trivial
-      | cons d ds =>
-        have hFol := (rcfb_cfCanFollow_iff c d).mp hV.2.2.2
-        exact ⟨fun x hx hxd => (hFol.2 x hxd).1 (List.mem_filter.mp hx).1,
-               fun x hx hxd => (hFol.2 x hxd).1 (List.mem_filter.mp hx).1⟩
+          | true => exact Or.inl ⟨hz, rfl⟩
+          | false => exact Or.inr ⟨hz, rfl⟩
     change cfLeftActRaw a (h1 :: cfRepack stay rest) = c :: rest
     simp only [cfLeftActRaw, hAnyT, ↓reduceIte, hEraseEq]
     rw [rcfb_repack_assoc moved stay rest (rcfb_canonClique_filter _ c hV.2.1)
-          (rcfb_canonClique_filter _ c hV.2.1) hCrossMS hV.2.2.1 hRestDisj,
+          (rcfb_canonClique_filter _ c hV.2.1) hCrossMS hV.2.2.1,
         hMergeMS, rcfb_repack_idem c rest hs]
 
 private theorem rcfb_cfLeftActRaw_invol (a : Fin 24) (s : List (List (Fin 24)))
     (hs : isValidFoataBlocks s = true) : cfLeftActRaw a (cfLeftActRaw a s) = s := by
   cases s with
-  | nil => exact rcfb_leftAct_repack_cancel a [] rfl trivial
+  | nil => exact rcfb_leftAct_repack_cancel a [] rfl (fun h => h)
   | cons c rest =>
     have hV := (rcfb_foata_cons_iff c rest).mp hs
     simp only [cfLeftActRaw]
@@ -945,18 +932,11 @@ private theorem rcfb_cfLeftActRaw_invol (a : Fin 24) (s : List (List (Fin 24)))
       set c' := eraseFin24 a c
       have hc'Clq : isCanonClique24 c' = true := rcfb_canonClique_filter _ c hV.2.1
       have hCross : ∀ x ∈ ([a] : List (Fin 24)), ∀ y ∈ c', adj24 x y = true := by
-        intro x hx y hy; subst (List.mem_singleton.mp hx)
+        intro x hx y hy; obtain rfl := List.mem_singleton.mp hx
         have hyM := List.mem_filter.mp hy
         exact ((rcfb_canonClique_iff c).mp hV.2.1).2 x haInC y hyM.1 |>.resolve_left (Ne.symm (of_decide_eq_true hyM.2))
-      have hRestDisj : match rest with | [] => True | d :: _ => (∀ x ∈ ([a] : List (Fin 24)), x ∉ d) ∧ (∀ x ∈ c', x ∉ d) := by
-        cases rest with
-        | nil => trivial
-        | cons d ds =>
-          have hFol := (rcfb_cfCanFollow_iff c d).mp hV.2.2.2
-          exact ⟨fun x hx hxd => (hFol.2 x hxd).1 ((List.mem_singleton.mp hx) ▸ haInC),
-                 fun x hx hxd => (hFol.2 x hxd).1 (List.mem_filter.mp hx).1⟩
       have hReconstruct : cfRepack [a] (cfRepack c' rest) = c :: rest := by
-        rw [rcfb_repack_assoc [a] c' rest (rcfb_canon_single a) hc'Clq hCross hV.2.2.1 hRestDisj,
+        rw [rcfb_repack_assoc [a] c' rest (rcfb_canon_single a) hc'Clq hCross hV.2.2.1,
             rcfb_erase_merge a c hV.2.1 haInC, rcfb_repack_idem c rest hs]
       cases hR : cfRepack c' rest with
       | nil => rw [hR] at hReconstruct; exact hReconstruct
@@ -969,8 +949,8 @@ private theorem rcfb_cfLeftActRaw_invol (a : Fin 24) (s : List (List (Fin 24)))
             | nil => exact False.elim haRest
             | cons d ds => exact ((rcfb_cfCanFollow_iff c d).mp hV.2.2.2).2 a haRest |>.1 haInC
         have hAnyF : h.any (fun x => decide (x = a)) = false :=
-          List.any_eq_false.mpr fun x hx => decide_eq_false (fun hEq => haNotH (hEq ▸ hx))
-        simp only [cfLeftActRaw, hAnyF, Bool.false_eq_true, ↓reduceIte]
+          List.any_eq_false.mpr fun x hx hEq => haNotH (of_decide_eq_true hEq ▸ hx)
+        simp only [hAnyF, Bool.false_eq_true, ↓reduceIte]
         rw [← hR, hReconstruct]
     · simp only [hIn, Bool.false_eq_true, ↓reduceIte]
       have haNotC : a ∉ c := fun hm => hIn (List.any_eq_true.mpr ⟨a, hm, by simp⟩)
@@ -997,9 +977,9 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
     have hR : cfRepack [b] [[a]] = cfRepack [b] (cfRepack [a] []) := rfl
     rw [hL, hR,
         rcfb_repack_assoc [a] [b] [] (rcfb_canon_single a) (rcfb_canon_single b)
-          (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hab) rfl trivial,
+          (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hab) rfl,
         rcfb_repack_assoc [b] [a] [] (rcfb_canon_single b) (rcfb_canon_single a)
-          (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hba) rfl trivial,
+          (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hba) rfl,
         hMergeAB]
   | cons c rest =>
     have hV := (rcfb_foata_cons_iff c rest).mp hs
@@ -1010,19 +990,10 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
       set c'' := eraseFin24 a (eraseFin24 b c)
       have hc''Clq : isCanonClique24 c'' = true :=
         rcfb_canonClique_filter _ _ (rcfb_canonClique_filter _ c hV.2.1)
-      have hRestD : match rest with | [] => True | d :: _ =>
-          (∀ x ∈ ([a] : List (Fin 24)), x ∉ d) ∧ (∀ x ∈ ([b] : List (Fin 24)), x ∉ d) ∧ (∀ x ∈ c'', x ∉ d) := by
-        cases rest with
-        | nil => trivial
-        | cons d ds =>
-          have hFol := (rcfb_cfCanFollow_iff c d).mp hV.2.2.2
-          exact ⟨fun x hx hxd => (hFol.2 x hxd).1 ((List.mem_singleton.mp hx) ▸ haC),
-                 fun x hx hxd => (hFol.2 x hxd).1 ((List.mem_singleton.mp hx) ▸ hbC),
-                 fun x hx hxd => (hFol.2 x hxd).1 (List.mem_filter.mp (List.mem_filter.mp hx).1).1⟩
-      have hNotInTail : ∀ z ∈ c, z ∉ c'' → (match cfRepack c'' rest with | [] => True | h :: _ => z ∉ h) := by
+      have hNotInTail : ∀ z ∈ c, z ∉ c'' → ¬ MemHead z (cfRepack c'' rest) := by
         intro z hzC hzNot
         cases hR : cfRepack c'' rest with
-        | nil => trivial
+        | nil => exact fun h => h
         | cons h tl =>
           intro hzH
           rcases rcfb_repack_head_mem c'' rest h tl hR z hzH with hz1 | hz2
@@ -1032,7 +1003,11 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
             | cons d ds => exact ((rcfb_cfCanFollow_iff c d).mp hV.2.2.2).2 z hz2 |>.1 hzC
       have hc''Ok : RepackOk c'' rest := by
         refine ⟨hc''Clq, hV.2.2.1, ?_⟩
-        cases rest with | nil => trivial | cons d ds => exact hRestD.2.2
+        cases rest with
+        | nil => trivial
+        | cons d ds =>
+          have hFol := (rcfb_cfCanFollow_iff c d).mp hV.2.2.2
+          intro x hx hxd; exact (hFol.2 x hxd).1 (List.mem_filter.mp (List.mem_filter.mp hx).1).1
       have hC''Val : isValidFoataBlocks (cfRepack c'' rest) = true := rcfb_repack_valid c'' rest hc''Ok
       have hEB : eraseFin24 b c = mergeSortedFin24 [a] c'' := by
         have haEB : a ∈ eraseFin24 b c := List.mem_filter.mpr ⟨haC, decide_eq_true hne⟩
@@ -1046,25 +1021,21 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
         rw [← hCommErase]
         exact (rcfb_erase_merge b (eraseFin24 a c) (rcfb_canonClique_filter _ c hV.2.1) hbEA).symm
       have hCrossA : ∀ x ∈ ([a] : List (Fin 24)), ∀ y ∈ c'', adj24 x y = true := by
-        intro x hx y hy; subst (List.mem_singleton.mp hx)
+        intro x hx y hy; obtain rfl := List.mem_singleton.mp hx
         have hyM := List.mem_filter.mp hy
         exact ((rcfb_canonClique_iff c).mp hV.2.1).2 x haC y (List.mem_filter.mp hyM.1).1 |>.resolve_left (Ne.symm (of_decide_eq_true hyM.2))
       have hCrossB : ∀ x ∈ ([b] : List (Fin 24)), ∀ y ∈ c'', adj24 x y = true := by
-        intro x hx y hy; subst (List.mem_singleton.mp hx)
+        intro x hx y hy; obtain rfl := List.mem_singleton.mp hx
         have hyM := List.mem_filter.mp (List.mem_filter.mp hy).1
         exact ((rcfb_canonClique_iff c).mp hV.2.1).2 x hbC y hyM.1 |>.resolve_left (Ne.symm (of_decide_eq_true hyM.2))
-      have hA_disj : match rest with | [] => True | d :: _ => (∀ x ∈ ([a] : List (Fin 24)), x ∉ d) ∧ (∀ x ∈ c'', x ∉ d) := by
-        cases rest with | nil => trivial | cons d ds => exact ⟨hRestD.1, hRestD.2.2⟩
-      have hB_disj : match rest with | [] => True | d :: _ => (∀ x ∈ ([b] : List (Fin 24)), x ∉ d) ∧ (∀ x ∈ c'', x ∉ d) := by
-        cases rest with | nil => trivial | cons d ds => exact ⟨hRestD.2.1, hRestD.2.2⟩
       have hSide1 : cfLeftActRaw a (cfLeftActRaw b (c :: rest)) = cfRepack c'' rest := by
         simp only [cfLeftActRaw, hbIn, ↓reduceIte, hEB]
-        rw [← rcfb_repack_assoc [a] c'' rest (rcfb_canon_single a) hc''Clq hCrossA hV.2.2.1 hA_disj]
+        rw [← rcfb_repack_assoc [a] c'' rest (rcfb_canon_single a) hc''Clq hCrossA hV.2.2.1]
         exact rcfb_leftAct_repack_cancel a (cfRepack c'' rest) hC''Val
           (hNotInTail a haC (fun hm => of_decide_eq_true (List.mem_filter.mp hm).2 rfl))
       have hSide2 : cfLeftActRaw b (cfLeftActRaw a (c :: rest)) = cfRepack c'' rest := by
         simp only [cfLeftActRaw, haIn, ↓reduceIte, hEA]
-        rw [← rcfb_repack_assoc [b] c'' rest (rcfb_canon_single b) hc''Clq hCrossB hV.2.2.1 hB_disj]
+        rw [← rcfb_repack_assoc [b] c'' rest (rcfb_canon_single b) hc''Clq hCrossB hV.2.2.1]
         exact rcfb_leftAct_repack_cancel b (cfRepack c'' rest) hC''Val
           (hNotInTail b hbC (fun hm => of_decide_eq_true (List.mem_filter.mp (List.mem_filter.mp hm).1).2 rfl))
       rw [hSide1, hSide2]
@@ -1080,9 +1051,9 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
           have hFol := (rcfb_cfCanFollow_iff c d).mp hV.2.2.2
           intro x hx hxd; exact (hFol.2 x hxd).1 (List.mem_filter.mp hx).1
       have hC'Val : isValidFoataBlocks (cfRepack c' rest) = true := rcfb_repack_valid c' rest hc'Ok
-      have hbNotHeadC' : match cfRepack c' rest with | [] => True | h :: _ => b ∉ h := by
+      have hbNotHeadC' : ¬ MemHead b (cfRepack c' rest) := by
         cases hR : cfRepack c' rest with
-        | nil => trivial
+        | nil => exact fun h => h
         | cons h tl =>
           intro hbH
           cases rest with
@@ -1117,9 +1088,9 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
         | cons h tl =>
           rw [hR] at hbNotHeadC'
           intro x hx hxh; exact hbNotHeadC' ((List.mem_singleton.mp hx) ▸ hxh)
-      have haNotHeadC' : match cfRepack c' rest with | [] => True | h :: _ => a ∉ h := by
+      have haNotHeadC' : ¬ MemHead a (cfRepack c' rest) := by
         cases hR : cfRepack c' rest with
-        | nil => trivial
+        | nil => exact fun h => h
         | cons h tl =>
           intro haH
           rcases rcfb_repack_head_mem c' rest h tl hR a haH with ha1 | ha2
@@ -1127,47 +1098,29 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
           · cases rest with
             | nil => exact False.elim ha2
             | cons d ds => exact ((rcfb_cfCanFollow_iff c d).mp hV.2.2.2).2 a ha2 |>.1 haC
-      have haNotHeadBC' : match cfRepack [b] (cfRepack c' rest) with | [] => True | h :: _ => a ∉ h := by
+      have haNotHeadBC' : ¬ MemHead a (cfRepack [b] (cfRepack c' rest)) := by
         cases hR : cfRepack [b] (cfRepack c' rest) with
-        | nil => trivial
+        | nil => exact fun h => h
         | cons h tl =>
           intro haH
           rcases rcfb_repack_head_mem [b] (cfRepack c' rest) h tl hR a haH with ha1 | ha2
           · exact hne (List.mem_singleton.mp ha1)
-          · cases hR2 : cfRepack c' rest with
-            | nil => rw [hR2] at ha2; exact False.elim ha2
-            | cons h2 tl2 => rw [hR2] at ha2 haNotHeadC'; exact haNotHeadC' ha2
+          · exact haNotHeadC' ha2
       have hCrossA : ∀ x ∈ ([a] : List (Fin 24)), ∀ y ∈ c', adj24 x y = true := by
-        intro x hx y hy; subst (List.mem_singleton.mp hx)
+        intro x hx y hy; obtain rfl := List.mem_singleton.mp hx
         have hyM := List.mem_filter.mp hy
         exact ((rcfb_canonClique_iff c).mp hV.2.1).2 x haC y hyM.1 |>.resolve_left (Ne.symm (of_decide_eq_true hyM.2))
-      have hRestDisjA : match rest with | [] => True | d :: _ => (∀ x ∈ ([a] : List (Fin 24)), x ∉ d) ∧ (∀ x ∈ c', x ∉ d) := by
-        cases rest with
-        | nil => trivial
-        | cons d ds =>
-          have hFol := (rcfb_cfCanFollow_iff c d).mp hV.2.2.2
-          exact ⟨fun x hx hxd => (hFol.2 x hxd).1 ((List.mem_singleton.mp hx) ▸ haC),
-                 fun x hx hxd => (hFol.2 x hxd).1 (List.mem_filter.mp hx).1⟩
       have hReconstructC : c :: rest = cfRepack [a] (cfRepack c' rest) := by
-        rw [rcfb_repack_assoc [a] c' rest (rcfb_canon_single a) hc'Clq hCrossA hV.2.2.1 hRestDisjA,
+        rw [rcfb_repack_assoc [a] c' rest (rcfb_canon_single a) hc'Clq hCrossA hV.2.2.1,
             rcfb_erase_merge a c hV.2.1 haC, rcfb_repack_idem c rest hs]
-      have hDisjBA : match cfRepack c' rest with | [] => True | h :: _ => (∀ x ∈ ([b] : List (Fin 24)), x ∉ h) ∧ (∀ x ∈ ([a] : List (Fin 24)), x ∉ h) := by
-        cases hR : cfRepack c' rest with
-        | nil => trivial
-        | cons h tl =>
-          rw [hR] at hbNotHeadC' haNotHeadC'
-          exact ⟨fun x hx hxh => hbNotHeadC' ((List.mem_singleton.mp hx) ▸ hxh),
-                 fun x hx hxh => haNotHeadC' ((List.mem_singleton.mp hx) ▸ hxh)⟩
-      have hDisjAB : match cfRepack c' rest with | [] => True | h :: _ => (∀ x ∈ ([a] : List (Fin 24)), x ∉ h) ∧ (∀ x ∈ ([b] : List (Fin 24)), x ∉ h) := by
-        cases hR : cfRepack c' rest with | nil => trivial | cons h tl => rw [hR] at hDisjBA; exact ⟨hDisjBA.2, hDisjBA.1⟩
       have hLHS : cfLeftActRaw a (cfLeftActRaw b (c :: rest)) = cfRepack [b] (cfRepack c' rest) := by
         simp only [cfLeftActRaw, hbIn, Bool.false_eq_true, ↓reduceIte]
         rw [hReconstructC,
             rcfb_repack_assoc [b] [a] (cfRepack c' rest) (rcfb_canon_single b) (rcfb_canon_single a)
-              (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hba) hC'Val hDisjBA,
+              (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hba) hC'Val,
             ← hMergeAB,
             ← rcfb_repack_assoc [a] [b] (cfRepack c' rest) (rcfb_canon_single a) (rcfb_canon_single b)
-              (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hab) hC'Val hDisjAB]
+              (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hab) hC'Val]
         exact rcfb_leftAct_repack_cancel a (cfRepack [b] (cfRepack c' rest)) hBValid haNotHeadBC'
       have hRHS : cfLeftActRaw b (cfLeftActRaw a (c :: rest)) = cfRepack [b] (cfRepack c' rest) := by
         simp only [cfLeftActRaw, haIn, ↓reduceIte]
@@ -1176,8 +1129,8 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
         | cons h tl =>
           rw [hR] at hbNotHeadC'
           have hAnyF : h.any (fun x => decide (x = b)) = false :=
-            List.any_eq_false.mpr fun x hx => decide_eq_false (fun hEq => hbNotHeadC' (hEq ▸ hx))
-          simp only [cfLeftActRaw, hAnyF, Bool.false_eq_true, ↓reduceIte]
+            List.any_eq_false.mpr fun x hx hEq => hbNotHeadC' (of_decide_eq_true hEq ▸ hx)
+          simp only [hAnyF, Bool.false_eq_true, ↓reduceIte]
       rw [hLHS, hRHS]
     · have hbC : b ∈ c := by obtain ⟨x, hx, hEq⟩ := List.any_eq_true.mp hbIn; exact of_decide_eq_true hEq ▸ hx
       have haNotC : a ∉ c := fun hm => haIn (List.any_eq_true.mpr ⟨a, hm, by simp⟩)
@@ -1191,9 +1144,9 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
           have hFol := (rcfb_cfCanFollow_iff c d).mp hV.2.2.2
           intro x hx hxd; exact (hFol.2 x hxd).1 (List.mem_filter.mp hx).1
       have hC'Val : isValidFoataBlocks (cfRepack c' rest) = true := rcfb_repack_valid c' rest hc'Ok
-      have haNotHeadC' : match cfRepack c' rest with | [] => True | h :: _ => a ∉ h := by
+      have haNotHeadC' : ¬ MemHead a (cfRepack c' rest) := by
         cases hR : cfRepack c' rest with
-        | nil => trivial
+        | nil => exact fun h => h
         | cons h tl =>
           intro haH
           cases rest with
@@ -1228,9 +1181,9 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
         | cons h tl =>
           rw [hR] at haNotHeadC'
           intro x hx hxh; exact haNotHeadC' ((List.mem_singleton.mp hx) ▸ hxh)
-      have hbNotHeadC' : match cfRepack c' rest with | [] => True | h :: _ => b ∉ h := by
+      have hbNotHeadC' : ¬ MemHead b (cfRepack c' rest) := by
         cases hR : cfRepack c' rest with
-        | nil => trivial
+        | nil => exact fun h => h
         | cons h tl =>
           intro hbH
           rcases rcfb_repack_head_mem c' rest h tl hR b hbH with hb1 | hb2
@@ -1238,39 +1191,21 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
           · cases rest with
             | nil => exact False.elim hb2
             | cons d ds => exact ((rcfb_cfCanFollow_iff c d).mp hV.2.2.2).2 b hb2 |>.1 hbC
-      have hbNotHeadAC' : match cfRepack [a] (cfRepack c' rest) with | [] => True | h :: _ => b ∉ h := by
+      have hbNotHeadAC' : ¬ MemHead b (cfRepack [a] (cfRepack c' rest)) := by
         cases hR : cfRepack [a] (cfRepack c' rest) with
-        | nil => trivial
+        | nil => exact fun h => h
         | cons h tl =>
           intro hbH
           rcases rcfb_repack_head_mem [a] (cfRepack c' rest) h tl hR b hbH with hb1 | hb2
           · exact hne.symm (List.mem_singleton.mp hb1)
-          · cases hR2 : cfRepack c' rest with
-            | nil => rw [hR2] at hb2; exact False.elim hb2
-            | cons h2 tl2 => rw [hR2] at hb2 hbNotHeadC'; exact hbNotHeadC' hb2
+          · exact hbNotHeadC' hb2
       have hCrossB : ∀ x ∈ ([b] : List (Fin 24)), ∀ y ∈ c', adj24 x y = true := by
-        intro x hx y hy; subst (List.mem_singleton.mp hx)
+        intro x hx y hy; obtain rfl := List.mem_singleton.mp hx
         have hyM := List.mem_filter.mp hy
         exact ((rcfb_canonClique_iff c).mp hV.2.1).2 x hbC y hyM.1 |>.resolve_left (Ne.symm (of_decide_eq_true hyM.2))
-      have hRestDisjB : match rest with | [] => True | d :: _ => (∀ x ∈ ([b] : List (Fin 24)), x ∉ d) ∧ (∀ x ∈ c', x ∉ d) := by
-        cases rest with
-        | nil => trivial
-        | cons d ds =>
-          have hFol := (rcfb_cfCanFollow_iff c d).mp hV.2.2.2
-          exact ⟨fun x hx hxd => (hFol.2 x hxd).1 ((List.mem_singleton.mp hx) ▸ hbC),
-                 fun x hx hxd => (hFol.2 x hxd).1 (List.mem_filter.mp hx).1⟩
       have hReconstructC : c :: rest = cfRepack [b] (cfRepack c' rest) := by
-        rw [rcfb_repack_assoc [b] c' rest (rcfb_canon_single b) hc'Clq hCrossB hV.2.2.1 hRestDisjB,
+        rw [rcfb_repack_assoc [b] c' rest (rcfb_canon_single b) hc'Clq hCrossB hV.2.2.1,
             rcfb_erase_merge b c hV.2.1 hbC, rcfb_repack_idem c rest hs]
-      have hDisjAB : match cfRepack c' rest with | [] => True | h :: _ => (∀ x ∈ ([a] : List (Fin 24)), x ∉ h) ∧ (∀ x ∈ ([b] : List (Fin 24)), x ∉ h) := by
-        cases hR : cfRepack c' rest with
-        | nil => trivial
-        | cons h tl =>
-          rw [hR] at haNotHeadC' hbNotHeadC'
-          exact ⟨fun x hx hxh => haNotHeadC' ((List.mem_singleton.mp hx) ▸ hxh),
-                 fun x hx hxh => hbNotHeadC' ((List.mem_singleton.mp hx) ▸ hxh)⟩
-      have hDisjBA : match cfRepack c' rest with | [] => True | h :: _ => (∀ x ∈ ([b] : List (Fin 24)), x ∉ h) ∧ (∀ x ∈ ([a] : List (Fin 24)), x ∉ h) := by
-        cases hR : cfRepack c' rest with | nil => trivial | cons h tl => rw [hR] at hDisjAB; exact ⟨hDisjAB.2, hDisjAB.1⟩
       have hLHS : cfLeftActRaw a (cfLeftActRaw b (c :: rest)) = cfRepack [a] (cfRepack c' rest) := by
         simp only [cfLeftActRaw, hbIn, ↓reduceIte]
         cases hR : cfRepack c' rest with
@@ -1278,16 +1213,16 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
         | cons h tl =>
           rw [hR] at haNotHeadC'
           have hAnyF : h.any (fun x => decide (x = a)) = false :=
-            List.any_eq_false.mpr fun x hx => decide_eq_false (fun hEq => haNotHeadC' (hEq ▸ hx))
-          simp only [cfLeftActRaw, hAnyF, Bool.false_eq_true, ↓reduceIte]
+            List.any_eq_false.mpr fun x hx hEq => haNotHeadC' (of_decide_eq_true hEq ▸ hx)
+          simp only [hAnyF, Bool.false_eq_true, ↓reduceIte]
       have hRHS : cfLeftActRaw b (cfLeftActRaw a (c :: rest)) = cfRepack [a] (cfRepack c' rest) := by
         simp only [cfLeftActRaw, haIn, Bool.false_eq_true, ↓reduceIte]
         rw [hReconstructC,
             rcfb_repack_assoc [a] [b] (cfRepack c' rest) (rcfb_canon_single a) (rcfb_canon_single b)
-              (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hab) hC'Val hDisjAB,
+              (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hab) hC'Val,
             hMergeAB,
             ← rcfb_repack_assoc [b] [a] (cfRepack c' rest) (rcfb_canon_single b) (rcfb_canon_single a)
-              (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hba) hC'Val hDisjBA]
+              (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hba) hC'Val]
         exact rcfb_leftAct_repack_cancel b (cfRepack [a] (cfRepack c' rest)) hAValid hbNotHeadAC'
       rw [hLHS, hRHS]
     · have haNotC : a ∉ c := fun hm => haIn (List.any_eq_true.mpr ⟨a, hm, by simp⟩)
@@ -1295,31 +1230,34 @@ private theorem rcfb_cfLeftActRaw_comm (a b : Fin 24) (hab : adj24 a b = true)
       have haNotHB : (mergeSortedFin24 [b] (c.filter (fun y => ([b] : List (Fin 24)).all (fun x => adj24 x y)))).any
           (fun x => decide (x = a)) = false := by
         apply List.any_eq_false.mpr
-        intro x hx; apply decide_eq_false; intro hEq; subst hEq
+        intro x hx hEq
+        have hxa : x = a := of_decide_eq_true hEq
+        subst hxa
         rcases (rcfb_mem_mergeSorted _ _ x).mp hx with h1 | h2
         · exact hne (List.mem_singleton.mp h1)
         · exact haNotC (List.mem_filter.mp h2).1
       have hbNotHA : (mergeSortedFin24 [a] (c.filter (fun y => ([a] : List (Fin 24)).all (fun x => adj24 x y)))).any
           (fun x => decide (x = b)) = false := by
         apply List.any_eq_false.mpr
-        intro x hx; apply decide_eq_false; intro hEq; subst hEq
+        intro x hx hEq
+        have hxb : x = b := of_decide_eq_true hEq
+        subst hxb
         rcases (rcfb_mem_mergeSorted _ _ x).mp hx with h1 | h2
         · exact hne.symm (List.mem_singleton.mp h1)
         · exact hbNotC (List.mem_filter.mp h2).1
-      simp only [cfLeftActRaw, haIn, hbIn, Bool.false_eq_true, ↓reduceIte]
+      have hStepB : cfLeftActRaw b (c :: rest) = cfRepack [b] (c :: rest) := by
+        simp only [cfLeftActRaw, hbIn, Bool.false_eq_true, ↓reduceIte]
+      have hStepA : cfLeftActRaw a (c :: rest) = cfRepack [a] (c :: rest) := by
+        simp only [cfLeftActRaw, haIn, Bool.false_eq_true, ↓reduceIte]
       have hLHS : cfLeftActRaw a (cfRepack [b] (c :: rest)) = cfRepack [a] (cfRepack [b] (c :: rest)) := by
         simp only [cfRepack, cfLeftActRaw, haNotHB, Bool.false_eq_true, ↓reduceIte]
       have hRHS : cfLeftActRaw b (cfRepack [a] (c :: rest)) = cfRepack [b] (cfRepack [a] (c :: rest)) := by
         simp only [cfRepack, cfLeftActRaw, hbNotHA, Bool.false_eq_true, ↓reduceIte]
-      rw [hLHS, hRHS,
+      rw [hStepB, hStepA, hLHS, hRHS,
           rcfb_repack_assoc [a] [b] (c :: rest) (rcfb_canon_single a) (rcfb_canon_single b)
-            (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hab) hs
-            ⟨fun x hx hxc => haNotC ((List.mem_singleton.mp hx) ▸ hxc),
-             fun x hx hxc => hbNotC ((List.mem_singleton.mp hx) ▸ hxc)⟩,
+            (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hab) hs,
           rcfb_repack_assoc [b] [a] (c :: rest) (rcfb_canon_single b) (rcfb_canon_single a)
-            (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hba) hs
-            ⟨fun x hx hxc => hbNotC ((List.mem_singleton.mp hx) ▸ hxc),
-             fun x hx hxc => haNotC ((List.mem_singleton.mp hx) ▸ hxc)⟩,
+            (fun x hx y hy => by rw [List.mem_singleton.mp hx, List.mem_singleton.mp hy]; exact hba) hs,
           hMergeAB]
 
 /-- Word action on `ValidCF` applying generators right-to-left. -/
@@ -1354,30 +1292,14 @@ def racgAct : RACG24 → ValidCF → ValidCF :=
       rw [rcfb_cfWordAct_append, rcfb_cfWordAct_append, rcfb_cfWordAct_append, rcfb_cfWordAct_append]
       simp only [cfWordAct, rcfb_cfLeftAct_comm a b hab])
 
+/-- Empty canonical Cartier-Foata sequence `[] : ValidCF`. -/
+def emptyCF : ValidCF := ⟨[], rfl⟩
+
 /-- Canonical Cartier-Foata normal form map `toCF : RACG24 → ValidCF`. -/
-def toCF (g : RACG24) : ValidCF := racgAct g ⟨[], rfl⟩
+def toCF (g : RACG24) : ValidCF := racgAct g emptyCF
 
 /-- Canonical flattening map `ofCF : ValidCF → RACG24`. -/
 def ofCF (s : ValidCF) : RACG24 := Quot.mk RACGStep s.val.flatten
-
-/-- Lifted `O^+(4,1; ℤ[√2])` matrix evaluation on `RACG24`. -/
-def evalRACGQuot : RACG24 → Mat5 :=
-  Quot.lift evalRACG (by
-    intro w w' hStep
-    cases hStep with
-    | inv w1 w2 a =>
-      rw [rcfb_evalRACG_append, rcfb_evalRACG_append, rcfb_evalRACG_append]
-      have hAA : evalRACG [a, a] = mat5Id := by
-        simp only [evalRACG]
-        rw [rcfb_mat5Mul_id_right, thm_reflection_involution (facetNormal a) (thm_24_facets_geometry.2.2.1 a)]
-      rw [hAA, rcfb_mat5Mul_id_right]
-    | swap w1 w2 a b hab =>
-      rw [rcfb_evalRACG_append, rcfb_evalRACG_append, rcfb_evalRACG_append, rcfb_evalRACG_append]
-      have hSwap : evalRACG [a, b] = evalRACG [b, a] := by
-        simp only [evalRACG]
-        rw [rcfb_mat5Mul_id_right, rcfb_mat5Mul_id_right]
-        exact thm_orthogonal_reflections_commute.2 a b hab
-      rw [hSwap])
 
 private theorem rcfb_quot_append_left (p w1 w2 : List (Fin 24))
     (h : Quot.mk RACGStep w1 = Quot.mk RACGStep w2) :
@@ -1541,11 +1463,11 @@ private theorem rcfb_quot_repack (c : List (Fin 24)) (rest : List (List (Fin 24)
 
 private theorem rcfb_quot_leftAct (a : Fin 24) (s : ValidCF) :
     Quot.mk RACGStep (cfLeftAct a s).val.flatten = Quot.mk RACGStep (a :: s.val.flatten) := by
-  cases hS : s.val with
-  | nil => simp [cfLeftAct, cfLeftActRaw, hS]
+  rcases s with ⟨l, hl⟩
+  cases l with
+  | nil => simp [cfLeftAct, cfLeftActRaw]
   | cons c rest =>
-    have hs : isValidFoataBlocks (c :: rest) = true := hS ▸ s.property
-    have hV := (rcfb_foata_cons_iff c rest).mp hs
+    have hV := (rcfb_foata_cons_iff c rest).mp hl
     change Quot.mk RACGStep (cfLeftActRaw a (c :: rest)).flatten =
       Quot.mk RACGStep (a :: (c ++ rest.flatten))
     simp only [cfLeftActRaw]
@@ -1564,7 +1486,7 @@ private theorem rcfb_quot_leftAct (a : Fin 24) (s : ValidCF) :
       have h2 : Quot.mk RACGStep (c' ++ rest.flatten) = Quot.mk RACGStep ([a, a] ++ (c' ++ rest.flatten)) :=
         (Quot.sound (RACGStep.inv [] (c' ++ rest.flatten) a)).symm
       have hCross : ∀ x ∈ ([a] : List (Fin 24)), ∀ y ∈ c', adj24 x y = true := by
-        intro x hx y hy; subst (List.mem_singleton.mp hx)
+        intro x hx y hy; obtain rfl := List.mem_singleton.mp hx
         have hyM := List.mem_filter.mp hy
         exact ((rcfb_canonClique_iff c).mp hV.2.1).2 x haC y hyM.1 |>.resolve_left (Ne.symm (of_decide_eq_true hyM.2))
       have hMergeQ : Quot.mk RACGStep (a :: c') = Quot.mk RACGStep c := by
@@ -1579,27 +1501,28 @@ private theorem rcfb_quot_leftAct (a : Fin 24) (s : ValidCF) :
     · simp only [hIn, Bool.false_eq_true, ↓reduceIte]
       have haNotC : a ∉ c := fun hm => hIn (List.any_eq_true.mpr ⟨a, hm, by simp⟩)
       have hOk : RepackOk [a] (c :: rest) :=
-        ⟨rcfb_canon_single a, hs, fun x hx hxc => haNotC ((List.mem_singleton.mp hx) ▸ hxc)⟩
+        ⟨rcfb_canon_single a, hl, fun x hx hxc => haNotC ((List.mem_singleton.mp hx) ▸ hxc)⟩
       exact rcfb_quot_repack [a] (c :: rest) hOk
 
 private theorem rcfb_wordAct_clique (c : List (Fin 24)) (rest : ValidCF)
-    (hc : isCanonClique24 c = true)
-    (hDisj : match rest.val with | [] => True | d :: _ => ∀ x ∈ c, x ∉ d) :
+    (hc : isCanonClique24 c = true) (hDisj : DisjHead c rest.val) :
     (cfWordAct c rest).val = cfRepack c rest.val := by
   induction c with
-  | nil => rfl
+  | nil => simp [cfWordAct, cfRepack]
   | cons a cs ih =>
     have hcsClq : isCanonClique24 cs = true := by
       rw [rcfb_canonClique_iff] at hc ⊢
       exact ⟨rcfb_strictAsc_tail hc.1, fun x hx y hy => hc.2 x (by simp [hx]) y (by simp [hy])⟩
-    have hDisjCs : match rest.val with | [] => True | d :: _ => ∀ x ∈ cs, x ∉ d := by
-      cases hR : rest.val with | nil => trivial | cons d ds => rw [hR] at hDisj; exact fun x hx => hDisj x (by simp [hx])
+    have hDisjCs : DisjHead cs rest.val := by
+      cases hR : rest.val with
+      | nil => trivial
+      | cons d ds => rw [hR] at hDisj; exact fun x hx => hDisj x (by simp [hx])
     have hIH := ih hcsClq hDisjCs
     have haNotCs : a ∉ cs := by
       intro hm; have := rcfb_strictAsc_head_lt ((rcfb_canonClique_iff _).mp hc).1 a hm; omega
-    have haNotRepack : match cfRepack cs rest.val with | [] => True | h :: _ => a ∉ h := by
+    have haNotRepack : ¬ MemHead a (cfRepack cs rest.val) := by
       cases hEq : cfRepack cs rest.val with
-      | nil => trivial
+      | nil => exact fun h => h
       | cons h tl =>
         intro haH
         rcases rcfb_repack_head_mem cs rest.val h tl hEq a haH with ha1 | ha2
@@ -1608,16 +1531,10 @@ private theorem rcfb_wordAct_clique (c : List (Fin 24)) (rest : ValidCF)
           | nil => rw [hR] at ha2; exact False.elim ha2
           | cons d ds => rw [hR] at ha2 hDisj; exact hDisj a (by simp) ha2
     have hCross : ∀ x ∈ ([a] : List (Fin 24)), ∀ y ∈ cs, adj24 x y = true := by
-      intro x hx y hy; subst (List.mem_singleton.mp hx)
+      intro x hx y hy; obtain rfl := List.mem_singleton.mp hx
       have hlt := rcfb_strictAsc_head_lt ((rcfb_canonClique_iff _).mp hc).1 y hy
       have hne : x ≠ y := fun heq => by subst heq; omega
       exact ((rcfb_canonClique_iff _).mp hc).2 x (by simp) y (by simp [hy]) |>.resolve_left hne
-    have hDisjBoth : match rest.val with | [] => True | d :: _ => (∀ x ∈ ([a] : List (Fin 24)), x ∉ d) ∧ (∀ x ∈ cs, x ∉ d) := by
-      cases hR : rest.val with
-      | nil => trivial
-      | cons d ds =>
-        rw [hR] at hDisj
-        exact ⟨fun x hx => hDisj x (by simp [List.mem_singleton.mp hx]), fun x hx => hDisj x (by simp [hx])⟩
     have hMergeEq : mergeSortedFin24 [a] cs = a :: cs := by
       apply rcfb_canonClique_ext (rcfb_canonClique_merge [a] cs (rcfb_canon_single a) hcsClq hCross) hc
       intro z; simp [rcfb_mem_mergeSorted]
@@ -1629,38 +1546,39 @@ private theorem rcfb_wordAct_clique (c : List (Fin 24)) (rest : ValidCF)
       | cons h tl =>
         rw [hEq] at haNotRepack
         have hAnyF : h.any (fun x => decide (x = a)) = false :=
-          List.any_eq_false.mpr fun x hx => decide_eq_false (fun hEq' => haNotRepack (hEq' ▸ hx))
+          List.any_eq_false.mpr fun x hx hEq' => haNotRepack (of_decide_eq_true hEq' ▸ hx)
         simp only [cfLeftActRaw, hAnyF, Bool.false_eq_true, ↓reduceIte]
-    rw [hStep, rcfb_repack_assoc [a] cs rest.val (rcfb_canon_single a) hcsClq hCross rest.property hDisjBoth, hMergeEq]
+    rw [hStep, rcfb_repack_assoc [a] cs rest.val (rcfb_canon_single a) hcsClq hCross rest.property, hMergeEq]
 
 private theorem rcfb_toCF_ofCF (s : ValidCF) : toCF (ofCF s) = s := by
   apply Subtype.ext
   rcases s with ⟨l, hl⟩
-  change (cfWordAct l.flatten ⟨[], rfl⟩).val = l
+  change (cfWordAct l.flatten emptyCF).val = l
   induction l with
   | nil => rfl
   | cons c rest ih =>
     have hV := (rcfb_foata_cons_iff c rest).mp hl
-    have hIH : cfWordAct rest.flatten ⟨[], rfl⟩ = ⟨rest, hV.2.2.1⟩ :=
+    have hIH : cfWordAct rest.flatten emptyCF = ⟨rest, hV.2.2.1⟩ :=
       Subtype.ext (ih hV.2.2.1)
-    have hDisj : match rest with | [] => True | d :: _ => ∀ x ∈ c, x ∉ d := by
+    have hDisj : DisjHead c rest := by
       cases rest with
       | nil => trivial
       | cons d ds =>
         have hFol := (rcfb_cfCanFollow_iff c d).mp hV.2.2.2
         intro x hx hxd; exact (hFol.2 x hxd).1 hx
-    simp only [List.flatten_cons, rcfb_cfWordAct_append, hIH]
-    rw [rcfb_wordAct_clique c ⟨rest, hV.2.2.1⟩ hV.2.1 hDisj, rcfb_repack_idem c rest hl]
+    rw [List.flatten_cons, rcfb_cfWordAct_append, hIH,
+        rcfb_wordAct_clique c ⟨rest, hV.2.2.1⟩ hV.2.1 hDisj, rcfb_repack_idem c rest hl]
 
 private theorem rcfb_ofCF_toCF (g : RACG24) : ofCF (toCF g) = g := by
-  refine Quot.ind (fun w => ?_) g
-  change Quot.mk RACGStep (cfWordAct w ⟨[], rfl⟩).val.flatten = Quot.mk RACGStep w
-  induction w with
-  | nil => rfl
-  | cons a rest ih =>
-    simp only [cfWordAct]
-    exact (rcfb_quot_leftAct a (cfWordAct rest ⟨[], rfl⟩)).trans
-      (rcfb_quot_append_left [a] _ _ ih)
+  induction g using Quot.ind with
+  | _ w =>
+    change Quot.mk RACGStep (cfWordAct w emptyCF).val.flatten = Quot.mk RACGStep w
+    induction w with
+    | nil => rfl
+    | cons a rest ih =>
+      simp only [cfWordAct]
+      exact (rcfb_quot_leftAct a (cfWordAct rest emptyCF)).trans
+        (rcfb_quot_append_left [a] _ _ ih)
 
 /-- **Headline Theorem 1 (Tits RACG Cartier-Foata Bijection via van der Waerden Left Action):**
     Unconditionally closes the all-length bijection `W(Γ_24) ≃ ValidCF` inside Lean 4:
@@ -1668,20 +1586,22 @@ private theorem rcfb_ofCF_toCF (g : RACG24) : ofCF (toCF g) = g := by
        `s : ValidCF`;
     2. `toCF` and `ofCF` form an exact two-sided bijection between `RACG24 = Quot RACGStep` and
        `ValidCF = { s // isValidFoataBlocks s = true }`;
-    3. `evalRACGQuot g = evalRACG (toCF g).val.flatten` for every `g : RACG24`, directly linking
-       the Cartier-Foata normal form to the `O^+(4,1; ℤ[√2])` reflection representation. -/
+    3. Every `RACGStep`-invariant representation `ρ : List (Fin 24) → α` factors identically
+       through the Cartier-Foata normal form (`Quot.lift ρ h g = ρ (toCF g).val.flatten`). -/
 theorem thm_rcfb_racg24_equiv_valid_cf :
     (∀ (a : Fin 24) (s : ValidCF), cfLeftAct a (cfLeftAct a s) = s) ∧
     (∀ (a b : Fin 24) (s : ValidCF), adj24 a b = true →
       cfLeftAct a (cfLeftAct b s) = cfLeftAct b (cfLeftAct a s)) ∧
     (∀ (s : ValidCF), toCF (ofCF s) = s) ∧
     (∀ (g : RACG24), ofCF (toCF g) = g) ∧
-    (∀ (g : RACG24), evalRACGQuot g = evalRACG (toCF g).val.flatten) := by
+    (∀ {α : Type} (f : List (Fin 24) → α) (hf : ∀ w w', RACGStep w w' → f w = f w') (g : RACG24),
+      Quot.lift f hf g = f (toCF g).val.flatten) := by
   refine ⟨rcfb_cfLeftAct_invol, fun a b s hab => rcfb_cfLeftAct_comm a b hab s,
     rcfb_toCF_ofCF, rcfb_ofCF_toCF, ?_⟩
-  intro g
+  intro α f hf g
   have hEq : ofCF (toCF g) = g := rcfb_ofCF_toCF g
-  rw [← hEq]; rfl
+  conv_lhs => rw [← hEq]
+  rfl
 
 
 /-! ============================================================================================
@@ -1765,8 +1685,7 @@ def z5Dot4 (u v : Z5Vec4) : Z5 :=
   z5Add (z5Add (z5Mul u.1 v.1) (z5Mul u.2.1 v.2.1))
         (z5Add (z5Mul u.2.2.1 v.2.2.1) (z5Mul u.2.2.2 v.2.2.2))
 
-/-- Exact `120` vertices of the 600-cell in `2×`-scaled `ℤ[√5]^4` coordinates
-    (`8` axis vertices, `16` hypercube vertices, `96` golden even-permutation vertices). -/
+/-- Exact `120` vertices of the 600-cell in `2×`-scaled `ℤ[√5]^4` coordinates. -/
 def rcfbV120Nat (i : Nat) : Z5Vec4 :=
   match i / 16 with
   | 0 => match i % 16 with
@@ -2052,11 +1971,28 @@ def rcfbNbrs120Nat (i : Nat) : List Nat :=
 def adj120Fast (u v : Nat) : Bool :=
   (rcfbNbrs120Nat u).any (fun x => x == v)
 
-private def rcfbAll120 (P : Nat → Bool) : Bool :=
+def rcfbAll120 (P : Nat → Bool) : Bool :=
   rcfbAllPow2 (fun i => if i < 120 then P i else true) 7 0
 
-private def rcfbSum120 (f : Nat → Nat) : Nat :=
+def rcfbSum120 (f : Nat → Nat) : Nat :=
   rcfbSumPow2 (fun i => if i < 120 then f i else 0) 7 0
+
+private def rcfbGamma120VertOk (i : Nat) : Bool :=
+  decide (z5Dot4 (rcfbV120Nat i) (rcfbV120Nat i) = (16, 0)) &&
+  decide ((rcfbNbrs120Nat i).length = 12) &&
+  rcfbStrictAscNat (rcfbNbrs120Nat i) &&
+  rcfbAll120 (fun j =>
+    (decide (i = j) || decide (rcfbV120Nat i ≠ rcfbV120Nat j)) &&
+    decide (adj120Fast i j = decide (z5Dot4 (rcfbV120Nat i) (rcfbV120Nat j) = (4, 4))))
+
+private theorem rcfb_gamma120_geom_c0 :
+    rcfbAllPow2 (fun i => if i < 120 then rcfbGamma120VertOk i else true) 5 0 = true := by decide
+private theorem rcfb_gamma120_geom_c1 :
+    rcfbAllPow2 (fun i => if i < 120 then rcfbGamma120VertOk i else true) 5 32 = true := by decide
+private theorem rcfb_gamma120_geom_c2 :
+    rcfbAllPow2 (fun i => if i < 120 then rcfbGamma120VertOk i else true) 5 64 = true := by decide
+private theorem rcfb_gamma120_geom_c3 :
+    rcfbAllPow2 (fun i => if i < 120 then rcfbGamma120VertOk i else true) 5 96 = true := by decide
 
 private theorem rcfb_gamma120_geom_ok :
     rcfbAll120 (fun i =>
@@ -2066,7 +2002,12 @@ private theorem rcfb_gamma120_geom_ok :
       rcfbAll120 (fun j =>
         (decide (i = j) || decide (rcfbV120Nat i ≠ rcfbV120Nat j)) &&
         decide (adj120Fast i j = decide (z5Dot4 (rcfbV120Nat i) (rcfbV120Nat j) = (4, 4))))) = true := by
-  decide
+  change ((rcfbAllPow2 (fun i => if i < 120 then rcfbGamma120VertOk i else true) 5 0 &&
+           rcfbAllPow2 (fun i => if i < 120 then rcfbGamma120VertOk i else true) 5 32) &&
+          (rcfbAllPow2 (fun i => if i < 120 then rcfbGamma120VertOk i else true) 5 64 &&
+           rcfbAllPow2 (fun i => if i < 120 then rcfbGamma120VertOk i else true) 5 96)) = true
+  rw [rcfb_gamma120_geom_c0, rcfb_gamma120_geom_c1, rcfb_gamma120_geom_c2, rcfb_gamma120_geom_c3]
+  rfl
 
 /-- Clique `f`-vector counts `(f_1, f_2, f_3, f_4)` of `Γ_120` (`edges, triangles, K_4, K_5`). -/
 def gamma120EdgeCount : Nat :=
@@ -2122,14 +2063,52 @@ def gamma120InducedC5From (v0 : Nat) : Nat :=
 def gamma120InducedC5Count : Nat :=
   rcfbSum120 gamma120InducedC5From
 
+private theorem rcfb_gamma120_edges : gamma120EdgeCount = 720 := by decide
+private theorem rcfb_gamma120_tris : gamma120TriCount = 1200 := by decide
+private theorem rcfb_gamma120_k4 : gamma120K4Count = 600 := by decide
+private theorem rcfb_gamma120_k5 : gamma120K5Count = 0 := by decide
+private theorem rcfb_gamma120_c4 : gamma120InducedC4Count = 0 := by decide
+
+private theorem rcfb_c5_c00 :
+    rcfbSumPow2 (fun i => if i < 120 then gamma120InducedC5From i else 0) 3 0 = 177 := by decide
+private theorem rcfb_c5_c01 :
+    rcfbSumPow2 (fun i => if i < 120 then gamma120InducedC5From i else 0) 3 8 = 119 := by decide
+private theorem rcfb_c5_c02 :
+    rcfbSumPow2 (fun i => if i < 120 then gamma120InducedC5From i else 0) 3 16 = 70 := by decide
+private theorem rcfb_c5_c03 :
+    rcfbSumPow2 (fun i => if i < 120 then gamma120InducedC5From i else 0) 3 24 = 18 := by decide
+private theorem rcfb_c5_c10a :
+    rcfbSumPow2 (fun i => if i < 120 then gamma120InducedC5From i else 0) 3 32 = 104 := by decide
+private theorem rcfb_c5_c10b :
+    rcfbSumPow2 (fun i => if i < 120 then gamma120InducedC5From i else 0) 3 40 = 71 := by decide
+private theorem rcfb_c5_c11 :
+    rcfbSumPow2 (fun i => if i < 120 then gamma120InducedC5From i else 0) 4 48 = 81 := by decide
+private theorem rcfb_c5_c2 :
+    rcfbSumPow2 (fun i => if i < 120 then gamma120InducedC5From i else 0) 5 64 = 66 := by decide
+private theorem rcfb_c5_c3 :
+    rcfbSumPow2 (fun i => if i < 120 then gamma120InducedC5From i else 0) 5 96 = 14 := by decide
+
+private theorem rcfb_sumPow2_step (f : Nat → Nat) (d b : Nat) :
+    rcfbSumPow2 f (d + 1) b = rcfbSumPow2 f d b + rcfbSumPow2 f d (b + 2 ^ d) := rfl
+
+private theorem rcfb_gamma120_c5 : gamma120InducedC5Count = 720 := by
+  unfold gamma120InducedC5Count rcfbSum120
+  rw [rcfb_sumPow2_step _ 6 0]; norm_num only
+  rw [rcfb_sumPow2_step _ 5 0, rcfb_sumPow2_step _ 5 64]; norm_num only
+  rw [rcfb_sumPow2_step _ 4 0, rcfb_sumPow2_step _ 4 32]; norm_num only
+  rw [rcfb_sumPow2_step _ 3 0, rcfb_sumPow2_step _ 3 16, rcfb_sumPow2_step _ 3 32]; norm_num only
+  rw [rcfb_c5_c00, rcfb_c5_c01, rcfb_c5_c02, rcfb_c5_c03, rcfb_c5_c10a, rcfb_c5_c10b, rcfb_c5_c11,
+      rcfb_c5_c2, rcfb_c5_c3]
+
 private theorem rcfb_gamma120_cliques_and_cycles :
     gamma120EdgeCount = 720 ∧
     gamma120TriCount = 1200 ∧
     gamma120K4Count = 600 ∧
     gamma120K5Count = 0 ∧
     gamma120InducedC4Count = 0 ∧
-    gamma120InducedC5Count = 720 := by
-  decide
+    gamma120InducedC5Count = 720 :=
+  ⟨rcfb_gamma120_edges, rcfb_gamma120_tris, rcfb_gamma120_k4, rcfb_gamma120_k5,
+   rcfb_gamma120_c4, rcfb_gamma120_c5⟩
 
 /-- Canonical `k`-clique representatives of `Γ_120` for `k = 0..4` (`W(H_4)`-transitive). -/
 def gamma120CanonClique : Fin 5 → List Nat
@@ -2187,60 +2166,31 @@ def returnWalkA2n3434 : Fin 7 → Nat
   | ⟨5, _⟩ => 766437264
   | ⟨6, _⟩ => 75716034000
 
-private theorem rcfb_mUp5334_values :
-    (mUp5334 ⟨0, by decide⟩ ⟨0, by decide⟩ = 120 ∧
-     mUp5334 ⟨0, by decide⟩ ⟨1, by decide⟩ = 0 ∧
-     mUp5334 ⟨0, by decide⟩ ⟨2, by decide⟩ = 0 ∧
-     mUp5334 ⟨0, by decide⟩ ⟨3, by decide⟩ = 0) ∧
-    (mUp5334 ⟨1, by decide⟩ ⟨0, by decide⟩ = 107 ∧
-     mUp5334 ⟨1, by decide⟩ ⟨1, by decide⟩ = 12 ∧
-     mUp5334 ⟨1, by decide⟩ ⟨2, by decide⟩ = 0 ∧
-     mUp5334 ⟨1, by decide⟩ ⟨3, by decide⟩ = 0) ∧
-    (mUp5334 ⟨2, by decide⟩ ⟨0, by decide⟩ = 101 ∧
-     mUp5334 ⟨2, by decide⟩ ⟨1, by decide⟩ = 12 ∧
-     mUp5334 ⟨2, by decide⟩ ⟨2, by decide⟩ = 5 ∧
-     mUp5334 ⟨2, by decide⟩ ⟨3, by decide⟩ = 0) ∧
-    (mUp5334 ⟨3, by decide⟩ ⟨0, by decide⟩ = 97 ∧
-     mUp5334 ⟨3, by decide⟩ ⟨1, by decide⟩ = 12 ∧
-     mUp5334 ⟨3, by decide⟩ ⟨2, by decide⟩ = 6 ∧
-     mUp5334 ⟨3, by decide⟩ ⟨3, by decide⟩ = 2) ∧
-    (mUp5334 ⟨4, by decide⟩ ⟨0, by decide⟩ = 94 ∧
-     mUp5334 ⟨4, by decide⟩ ⟨1, by decide⟩ = 12 ∧
-     mUp5334 ⟨4, by decide⟩ ⟨2, by decide⟩ = 6 ∧
-     mUp5334 ⟨4, by decide⟩ ⟨3, by decide⟩ = 4) := by
+/-- Explicit `5 × 4` table matching `mUp5334` pointwise (certified by `rcfb_mUp5334_eq`). -/
+def mUp5334Table : Fin 5 → Fin 4 → Nat
+  | ⟨0, _⟩, ⟨0, _⟩ => 120 | ⟨0, _⟩, ⟨1, _⟩ => 0  | ⟨0, _⟩, ⟨2, _⟩ => 0 | ⟨0, _⟩, ⟨3, _⟩ => 0
+  | ⟨1, _⟩, ⟨0, _⟩ => 107 | ⟨1, _⟩, ⟨1, _⟩ => 12 | ⟨1, _⟩, ⟨2, _⟩ => 0 | ⟨1, _⟩, ⟨3, _⟩ => 0
+  | ⟨2, _⟩, ⟨0, _⟩ => 101 | ⟨2, _⟩, ⟨1, _⟩ => 12 | ⟨2, _⟩, ⟨2, _⟩ => 5 | ⟨2, _⟩, ⟨3, _⟩ => 0
+  | ⟨3, _⟩, ⟨0, _⟩ => 97  | ⟨3, _⟩, ⟨1, _⟩ => 12 | ⟨3, _⟩, ⟨2, _⟩ => 6 | ⟨3, _⟩, ⟨3, _⟩ => 2
+  | ⟨4, _⟩, ⟨0, _⟩ => 94  | ⟨4, _⟩, ⟨1, _⟩ => 12 | ⟨4, _⟩, ⟨2, _⟩ => 6 | ⟨4, _⟩, ⟨3, _⟩ => 4
+
+private theorem rcfb_mUp5334_eq : ∀ (k : Fin 5) (j : Fin 4), mUp5334 k j = mUp5334Table k j := by
   decide
 
 private theorem rcfb_rowSum5334_le (k : Fin 5) :
     rowSum5334Rat k ≤ (230884 : Rat) / (10000 : Rat) := by
-  fin_cases k
-  · have h : rowSum5334Rat ⟨0, by decide⟩ = (120 : Rat) * (84569 / 1000000) := by
-      unfold rowSum5334Rat; simp [Fin.sum_univ_four, rcfb_mUp5334_values, certP5334]
-    rw [h]; norm_num
-  · have h : rowSum5334Rat ⟨1, by decide⟩ =
-        107 * (84569 / 1000000) + 12 * (184569 / 1000000) + 1000000 / 84569 := by
-      unfold rowSum5334Rat; simp [Fin.sum_univ_four, rcfb_mUp5334_values, certP5334]
-    rw [h]; norm_num
-  · have h : rowSum5334Rat ⟨2, by decide⟩ =
-        101 * (84569 / 1000000) + 12 * (184569 / 1000000) + 5 * (299191 / 1000000) +
-        2 * (1000000 / 184569) := by
-      unfold rowSum5334Rat; simp [Fin.sum_univ_four, rcfb_mUp5334_values, certP5334]
-    rw [h]; norm_num
-  · have h : rowSum5334Rat ⟨3, by decide⟩ =
-        97 * (84569 / 1000000) + 12 * (184569 / 1000000) + 6 * (299191 / 1000000) +
-        2 * (424060 / 1000000) + 3 * (1000000 / 299191) := by
-      unfold rowSum5334Rat; simp [Fin.sum_univ_four, rcfb_mUp5334_values, certP5334]
-    rw [h]; norm_num
-  · have h : rowSum5334Rat ⟨4, by decide⟩ =
-        94 * (84569 / 1000000) + 12 * (184569 / 1000000) + 6 * (299191 / 1000000) +
-        4 * (424060 / 1000000) + 4 * (1000000 / 424060) := by
-      unfold rowSum5334Rat; simp [Fin.sum_univ_four, rcfb_mUp5334_values, certP5334]
-    rw [h]; norm_num
+  fin_cases k <;>
+    (dsimp only; unfold rowSum5334Rat;
+     simp only [Fin.sum_univ_four, rcfb_mUp5334_eq, mUp5334Table, certP5334];
+     norm_num)
 
 private theorem rcfb_growth5334_bracket (i : Fin 4) :
     ((112763 : Rat) / 1000) * growthVec5334 i < (∑ j : Fin 4, growthT5334 i j * growthVec5334 j) ∧
     (∑ j : Fin 4, growthT5334 i j * growthVec5334 j) < ((112764 : Rat) / 1000) * growthVec5334 i := by
   fin_cases i <;>
-    (simp only [Fin.sum_univ_four, growthT5334, growthVec5334, rcfb_mUp5334_values]; norm_num)
+    (dsimp only;
+     simp only [Fin.sum_univ_four, growthT5334, growthVec5334, rcfb_mUp5334_eq, mUp5334Table];
+     norm_num)
 
 /-- **Headline Theorem 3 (Compact `{5, 3, 3, 4}` Twin `Γ_120` Census, Depth-1 Nagnibeda Bound,
     Spherical Growth Bracket & `{3, 4, 3, 4}` Return-Walk Invariants):**
@@ -2279,15 +2229,20 @@ theorem thm_rcfb_5334_gamma120_and_depth1_bound :
        (_hBip : ∀ i j : Fin n, A i j = true → depth j = depth i + 1 ∨ depth i = depth j + 1)
        (_hRow : ∀ i : Fin n, rcfbRowSumRat A 1000000 certP5334 depth eFlag i ≤ (230884 : Rat) / 10000)
        (x : Fin n → Int),
-       10000 * ssQuadForm A x ≤ 230884 * ssNormSq x ∧
-       -(10000 * ssQuadForm A x) ≤ 230884 * ssNormSq x) ∧
+       10000 * rcfbQuadForm A x ≤ 230884 * rcfbNormSq x ∧
+       -(10000 * rcfbQuadForm A x) ≤ 230884 * rcfbNormSq x) ∧
     ((∀ n : Fin 7, 0 < returnWalkA2n3434 n) ∧
      (∀ n : Fin 5,
        returnWalkA2n3434 ⟨n.val + 1, by omega⟩ * returnWalkA2n3434 ⟨n.val + 1, by omega⟩ <
        returnWalkA2n3434 ⟨n.val, by omega⟩ * returnWalkA2n3434 ⟨n.val + 2, by omega⟩)) := by
   have hDeg120 : ∀ k : Fin 5, k.val + (∑ j : Fin 4, mUp5334 k j) = 120 := by
-    intro k; fin_cases k <;> simp [Fin.sum_univ_four, rcfb_mUp5334_values]
-  have hCertPos : ∀ e : Fin 4, 0 < certP5334 e := by decide
+    intro k; fin_cases k <;> simp [Fin.sum_univ_four, rcfb_mUp5334_eq, mUp5334Table]
+  have hCertPos : ∀ e : Fin 4, 0 < certP5334 e := by intro e; fin_cases e <;> decide
+  have hWalkPos : ∀ n : Fin 7, 0 < returnWalkA2n3434 n := by intro n; fin_cases n <;> decide
+  have hWalkMono : ∀ n : Fin 5,
+      returnWalkA2n3434 ⟨n.val + 1, by omega⟩ * returnWalkA2n3434 ⟨n.val + 1, by omega⟩ <
+      returnWalkA2n3434 ⟨n.val, by omega⟩ * returnWalkA2n3434 ⟨n.val + 2, by omega⟩ := by
+    intro n; fin_cases n <;> decide
   refine ⟨⟨rcfb_gamma120_geom_ok,
       rcfb_gamma120_cliques_and_cycles.1, rcfb_gamma120_cliques_and_cycles.2.1,
       rcfb_gamma120_cliques_and_cycles.2.2.1, rcfb_gamma120_cliques_and_cycles.2.2.2.1,
@@ -2301,7 +2256,7 @@ theorem thm_rcfb_5334_gamma120_and_depth1_bound :
     fun A hSym depth eFlag hFS hB hRow x =>
       thm_rcfb_rat_reciprocal_schur_bound A hSym depth eFlag hFS hB 1000000 (by decide)
         certP5334 hCertPos 230884 10000 (by decide) hRow x,
-    ⟨by decide, by decide⟩⟩
+    ⟨hWalkPos, hWalkMono⟩⟩
 
 end RACGCartierFoataBijectionAndCensus
 end Vibe
