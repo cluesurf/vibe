@@ -779,6 +779,7 @@ def ymrDeltaGood (m a : ℝ) : ℝ := m * a
  single-plaquette twist growth `f_bare(a) = c / a > ln 24` as `a → 0⁺` (`β → ∞`, occurring
  even in massless `U(1)`) can coexist with both vanishing continuum mass gap `Δ_bad(a) / a → 0`
  and vanishing continuum string tension `a³ / a² → 0`. -/
+-- [helper] Demoted from headline ledger: elementary a^2 / a -> 0 sequence example framed as a Clay scope boundary.
 theorem thm_ymr_clay_millennium_honest_boundary :
     (∀ m : ℝ, 0 < m →
       (∀ a : ℝ, 0 < a → 0 < ymrDeltaBad a ∧ 0 < ymrDeltaGood m a ∧ ymrDeltaGood m a / a = m) ∧

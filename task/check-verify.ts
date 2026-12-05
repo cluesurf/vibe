@@ -65,7 +65,8 @@ const PI = Math.PI
 const SQRT3 = Math.sqrt(3)
 
 const SUITE_REGISTRY: readonly SuiteSpec[] = [
-  // Foundational base invariants & cross-layer anti-drift checkpoint
+  // Foundational base invariants, test/universe.ts <-> code/rule/bare-beat.ts parity & anti-drift
+  { group: 'base', relPath: 'test/universe.ts', strictStandalone: false },
   { group: 'base', relPath: 'test/verify/base-invariants-checkpoint.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/canonical-uv-rule-and-lorentz-bridge.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/challenge5b-mpair-and-fock9-audit.ts', strictStandalone: true },
@@ -546,6 +547,74 @@ function runStage1Typecheck(
 // STAGE 2: SEQUENTIAL memory-safe SUITE EXECUTION WITH RSS & TIMEOUT ENFORCEMENT
 // =================================================================================================
 
+function stripUniverseTimingLine(stdout: string): {
+  readonly ok: boolean
+  readonly lines: readonly string[]
+  readonly error: string | null
+} {
+  const lines = stdout
+    .replace(/\r\n/g, '\n')
+    .replace(/\n+$/, '')
+    .split('\n')
+  const last = lines[lines.length - 1] ?? ''
+  if (!/^ {2}elapsed\s+: \d+ ms {2}ALL CHECKS PASSED$/.test(last)) {
+    return {
+      ok: false,
+      lines: [],
+      error: `test/universe.ts last line did not match expected timing line: "${last}"`,
+    }
+  }
+  return { ok: true, lines: lines.slice(0, -1), error: null }
+}
+
+function checkUniverseBareBeatParity(
+  tsxBin: ToolCommand,
+  universeStdout: string,
+  timeoutMs: number,
+): string | null {
+  if (!existsSync(join(ROOT_DIR, 'test/experiment/computation/bare-beat-lab.ts'))) {
+    return 'missing test/experiment/computation/bare-beat-lab.ts parity harness'
+  }
+  const untimed = stripUniverseTimingLine(universeStdout)
+  if (!untimed.ok) {
+    return untimed.error
+  }
+  const tsconfigPath = join(ROOT_DIR, 'tsconfig.json')
+  const probe = spawnSync(
+    tsxBin.cmd,
+    [
+      ...tsxBin.prefixArgs,
+      '--no-warnings=ExperimentalWarning',
+      '--tsconfig',
+      tsconfigPath,
+      '-',
+    ],
+    {
+      cwd: ROOT_DIR,
+      input: "import { universeReport } from './code/rule/bare-beat'\nconsole.log(universeReport().join('\\n'))\n",
+      encoding: 'utf8',
+      timeout: timeoutMs,
+      maxBuffer: 16 * 1024 * 1024,
+    },
+  )
+  if (probe.error || probe.status !== 0) {
+    return `code/rule/bare-beat.ts universeReport() failed: ${probe.error?.message ?? tailLines(probe.stderr ?? '', 8)}`
+  }
+  const libLines = (probe.stdout ?? '')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n+$/, '')
+    .split('\n')
+  if (untimed.lines.length !== libLines.length) {
+    return `test/universe.ts <-> code/rule/bare-beat.ts line count drift (${untimed.lines.length} vs ${libLines.length})`
+  }
+  for (let i = 0; i < libLines.length; i++) {
+    if (untimed.lines[i] !== libLines[i]) {
+      return `test/universe.ts <-> code/rule/bare-beat.ts parity drift at line ${i + 1}: "${untimed.lines[i] ?? ''}" !== "${libLines[i] ?? ''}"`
+    }
+  }
+  return null
+}
+
 function runSingleSuite(
   tsxBin: ToolCommand,
   probeUrl: string,
@@ -606,6 +675,11 @@ function runSingleSuite(
     const unmasked = findUnmaskedGateFailure(strippedStdout, rawStderr)
     if (unmasked !== null) {
       failureReason = `unmasked gate failure: ${unmasked}`
+    } else if (spec.relPath === 'test/universe.ts') {
+      const parityError = checkUniverseBareBeatParity(tsxBin, strippedStdout, timeoutMs)
+      if (parityError !== null) {
+        failureReason = parityError
+      }
     }
   }
 
@@ -1392,6 +1466,43 @@ function buildMutantCases(tsxBin: ToolCommand, timeoutMs: number): MutantCase[] 
         )
       },
     },
+
+    // ---------------------------------------------------------------------------------------------
+    // M11: Live in-memory test/universe.ts <-> code/rule/bare-beat.ts parity drift mutation
+    // ---------------------------------------------------------------------------------------------
+    {
+      id: 'M11',
+      name: 'Live test/universe.ts <-> bare-beat.ts parity drift',
+      description: 'In-memory drift injected into test/universe.ts report is caught by checkUniverseBareBeatParity',
+      run: () => {
+        const targetAbs = join(ROOT_DIR, 'test/universe.ts')
+        const originalSrc = readFileSync(targetAbs, 'utf8')
+        const needle = "      'Core Tier A Microscopic QCA (zero-import, pure BigInt, Z[zeta_9][1/6] on {3,4,3,4})',"
+        const replacement = "      'Core Tier A Microscopic QCA (MUTATED DRIFT LINE)',"
+        const idx = originalSrc.indexOf(needle)
+        if (idx === -1) {
+          throw new Error('M11 anchor not found in test/universe.ts')
+        }
+        const mutatedSrc = originalSrc.slice(0, idx) + replacement + originalSrc.slice(idx + needle.length)
+        const tsconfigPath = join(ROOT_DIR, 'tsconfig.json')
+        const res = spawnSync(
+          tsxBin.cmd,
+          [...tsxBin.prefixArgs, '--no-warnings=ExperimentalWarning', '--tsconfig', tsconfigPath, '-'],
+          {
+            cwd: ROOT_DIR,
+            input: mutatedSrc,
+            encoding: 'utf8',
+            timeout: timeoutMs,
+            maxBuffer: 16 * 1024 * 1024,
+          },
+        )
+        if (res.error || res.status !== 0) {
+          throw new Error(`M11 mutated test/universe.ts failed to run: ${res.error?.message ?? tailLines(res.stderr ?? '', 8)}`)
+        }
+        const parityError = checkUniverseBareBeatParity(tsxBin, res.stdout ?? '', timeoutMs)
+        assertMutantRejected(() => parityError === null, 'M11 test/universe.ts <-> code/rule/bare-beat.ts parity drift')
+      },
+    },
   ]
 }
 
@@ -1400,7 +1511,7 @@ async function runStage3Mutants(
   timeoutMs: number,
 ): Promise<{ readonly ok: boolean; readonly killed: number; readonly total: number }> {
   console.log('\n=================================================================================')
-  console.log('STAGE 3: AUTOMATED IN-MEMORY MUTANT NEGATIVE-CONTROL HARNESS (10/10 KILL REQUIRED)')
+  console.log('STAGE 3: AUTOMATED IN-MEMORY MUTANT NEGATIVE-CONTROL HARNESS (11/11 KILL REQUIRED)')
   console.log('=================================================================================')
 
   const cases = buildMutantCases(tsxBin, timeoutMs)

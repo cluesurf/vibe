@@ -1790,6 +1790,7 @@ private theorem osr_unpair2_pair2 (p r : ℕ) : osrUnpair2 (osrPair2 p r) = (p, 
     (iii) exact non-triviality `G_cont(0) - G_cont_inf >= c_amp > 0` ruling out the trivial zero
     theory, and
     (iv) exact continuum Lipschitz regularity `|G_cont(t_1) - G_cont(t_2)| <= L_lip |t_1 - t_2|`. -/
+-- [helper] Demoted from headline ledger: conditional 1D scalar (G : ℝ → ℝ) subsequential compactness schema, not a 4D Yang-Mills Clay Millennium reduction.
 theorem thm_osr_conditional_clay_millennium_reduction :
     ∀ (n : ℕ) (U : OsrUniformUVStability n) (B : OsrCrossoverBridge U),
       let mPhys : ℝ := B.c0 / B.LMax

@@ -43,6 +43,25 @@ def bareBeatCoeffs : List (List Nat) :=
    [66, 0, 0, 0, 0, 5, 2],
    [5, 0, 0, 0, 0, 5, 2]]
 
+/-- Four-vibe chiral witness states `[W, C(W), P(W), CP(W)]` at dock 0, role 0 (`slot, tone, role`). -/
+def bareBeatChiral4Witnesses : List (List Nat) :=
+  [[0, 1, 0, 1, 0, 0, 4, 1, 0, 10, 1, 0],
+   [0, 0, 0, 1, 1, 0, 4, 0, 0, 10, 0, 0],
+   [0, 1, 0, 4, 1, 0, 15, 1, 0, 20, 0, 0],
+   [0, 0, 0, 4, 0, 0, 15, 0, 0, 20, 1, 0]]
+
+/-- `chiralOrientationDock` of bare-beat.ts on `[W, C(W), P(W), CP(W)]` (zigzag). -/
+def bareBeatChiral4Signs : List Nat :=
+  [2, 1, 1, 2]
+
+/-- `applyOddChiralPhase` amplitudes of bare-beat.ts on `[W, C(W), P(W), CP(W)]` (forward) and `W` (dag). -/
+def bareBeatChiral4Phases : List (List Nat) :=
+  [[2, 0, 0, 2, 0, 0, 0],
+   [0, 0, 0, 1, 0, 0, 0],
+   [0, 0, 0, 1, 0, 0, 0],
+   [2, 0, 0, 2, 0, 0, 0],
+   [0, 0, 0, 1, 0, 0, 0]]
+
 /-- `BEAT_LAYER_NAMES`, in execution order. -/
 def bareBeatLayerNames : List String :=
   ["Phi_odd", "D", "K", "M_pair(zeta_18)", "M_meet", "D", "Phi_odd", "S"]

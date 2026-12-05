@@ -1444,6 +1444,7 @@ theorem thm_ftq_hyperbolic_epoch_efold_semigroup_and_bounds :
        `N_e(k + 1) - N_e(k) = ln λ` and constant scale ratio `N(k + 1) / N(k) = λ` independent of
        `k`, proving the kinematic `S_h` semigroup alone does not dynamically select `k_obs = 80` or
        derive a microscopic inflationary potential `V(φ)`. -/
+-- [helper] Demoted from headline ledger: hardcoded 717/1000 plug-in inequality and cross-module re-export.
 theorem thm_ftq_tier_c_nonperturbative_lorentzian_and_inflation_boundary :
     (llpSwap01Matᵀ * llpSwap01Mat = 1 ∧
       llpSwap01Matᵀ * Vibe.Base.MathlibBridges.eta4 * llpSwap01Mat ≠

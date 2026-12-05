@@ -29,6 +29,7 @@ export type EpistemicLayer =
   | 'compute_lab'
   | 'effective_bridge'
   | 'frontier_boundary'
+  | 'quarantined_legacy'
 
 export type EpistemicScope =
   | 'pure_algebraic'
@@ -37,6 +38,7 @@ export type EpistemicScope =
   | 'reversible_computation'
   | 'effective_extension'
   | 'frontier_closure'
+  | 'quarantined_legacy'
 
 export type ModuleDagEntry = {
   readonly module: string
@@ -109,6 +111,7 @@ const LAYER_ORDER: readonly EpistemicLayer[] = [
   'compute_lab',
   'effective_bridge',
   'frontier_boundary',
+  'quarantined_legacy',
 ]
 
 const LAYER_TO_SCOPE: Readonly<Record<EpistemicLayer, EpistemicScope>> = {
@@ -118,6 +121,7 @@ const LAYER_TO_SCOPE: Readonly<Record<EpistemicLayer, EpistemicScope>> = {
   compute_lab: 'reversible_computation',
   effective_bridge: 'effective_extension',
   frontier_boundary: 'frontier_closure',
+  quarantined_legacy: 'quarantined_legacy',
 }
 
 const ALLOWED_IMPORTS_BY_LAYER: Readonly<Record<EpistemicLayer, ReadonlySet<EpistemicLayer>>> = {
@@ -149,6 +153,15 @@ const ALLOWED_IMPORTS_BY_LAYER: Readonly<Record<EpistemicLayer, ReadonlySet<Epis
     'compute_lab',
     'effective_bridge',
     'frontier_boundary',
+  ]),
+  quarantined_legacy: new Set<EpistemicLayer>([
+    'base',
+    'generated',
+    'core_substrate',
+    'compute_lab',
+    'effective_bridge',
+    'frontier_boundary',
+    'quarantined_legacy',
   ]),
 }
 
@@ -224,13 +237,9 @@ const EFFECTIVE_BRIDGE_MODULES = new Set<string>([
   'Vibe.UVFlavorExperience',
   'Vibe.LorentzBoost',
   'Vibe.YMSymanzikMC',
-  'Vibe.BareCoupling',
   'Vibe.DynamicalCC',
-  'Vibe.DiscreteFlavor',
-  'Vibe.EmpiricalValence',
   'Vibe.LorentzPoincare',
   'Vibe.YMContinuumReduction',
-  'Vibe.D4PerturbationCoupling',
   'Vibe.CosmoBackreaction',
   'Vibe.YukawaHierarchy',
   'Vibe.QualiaIndependence',
@@ -240,98 +249,111 @@ const EFFECTIVE_BRIDGE_MODULES = new Set<string>([
   'Vibe.DynSMGAndQCD',
   'Vibe.ModularFlavorHiggs',
   'Vibe.BellVacuumAtomic',
-  'Vibe.InducedUVAndQualia',
   'Vibe.MultiscaleHierarchies',
   'Vibe.BareUMultiBodySpin1',
   'Vibe.LorentzCurvedQFTUV',
   'Vibe.NonlinearReggeEvaporation',
-  'Vibe.BaryogenesisNeutrinoSMG',
-  'Vibe.InflationDarkMatterCosmo',
-  'Vibe.ManyElectronBCSHydro',
   'Vibe.MultiscaleHyperbolicSimulation',
   'Vibe.DiscreteToContinuousHomomorphism',
 ])
 
 const FRONTIER_BOUNDARY_MODULES = new Set<string>([
-  'Vibe.BornWaveguideHardwareClosure',
   'Vibe.ExperientialUnityBoundary',
   'Vibe.DynamicalQECAndGaugeClosure',
   'Vibe.DynamicalQuantumLinkQCA',
-  'Vibe.RelativisticDiracAndBoundaryQEC',
-  'Vibe.TractableFrontiersClosure',
-  'Vibe.QuantumGravityBlackHoleEvap',
-  'Vibe.ChiralSMGHiggsStrongCP',
-  'Vibe.MeasurementCollapseAndSphaleronBaryogenesis',
   'Vibe.DynamicalGauge3D4DSU3',
   'Vibe.CurvedHoneycombDiracWalk',
   'Vibe.DynamicalFermionGaugeBinding',
   'Vibe.UnifiedLinkBeatAndBellTransport',
   'Vibe.LoopLorentzProtectionAndHierarchy',
   'Vibe.AutonomousLocal4DQEC',
-  'Vibe.EmpiricalHumanEEGValidation',
   'Vibe.CanonicalLinkRuleAndAutonomousBell',
   'Vibe.AllLoopLorentzAndScaleHierarchy',
   'Vibe.DynamicalHorizonEntropySink',
-  'Vibe.MultiCohortHumanEEGAndPCI',
   'Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA',
   'Vibe.FullTwoLoopQEDAndLorentzianWickProtection',
   'Vibe.Bulk3434AutonomousQECAndThermalHorizon',
-  'Vibe.CrossLabHumanEEGAndAnesthesiaReplication',
-  'Vibe.DiscreteFlavorCouplingsAndStrongCP',
-  'Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG',
   'Vibe.CosmologyRealDataAndBaryogenesis',
   'Vibe.ReversibleFluidicAndHoneycombPulseComputer',
   'Vibe.Open3DGaugeQCAAndCollimatedBell',
   'Vibe.Coupled3DChiralSMGAndGaugeBackreaction',
-  'Vibe.ContinuumD4YangMillsScalingAndReggeRG',
   'Vibe.D4YangMillsMassGapAnd24CellGauge',
   'Vibe.ChiralGaugeSMGAndNonPertLorentz',
-  'Vibe.EPRLQuantumGravityAndUnitaryCollapse',
   'Vibe.Toric4DMemoryAndDynamicalLinkBell',
   'Vibe.D4ReflectionPositivityAndQuantumLinkDTheory',
   'Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills',
   'Vibe.SO5QuantumLinkSignAnd5DCoulomb',
   'Vibe.WilsonFlowJacobianAndPolchinskiLSI',
-  'Vibe.D3D4BlockMassGapAnd3DBalabanBridge',
   'Vibe.OsterwalderSchraderContinuumMassGap',
-  'Vibe.HyperbolicHierarchyAndD4Matching',
-  'Vibe.ModularFlavorSeesawAndStrongCPRGE',
-  'Vibe.CollapseBoundsAnd3DSphaleron',
-  'Vibe.DarkSectorAndJointCosmology',
-  'Vibe.HumanSleepStageUnityAndValence',
   'Vibe.BareSubstrateKinematicsAndIsotropy',
-  'Vibe.LorentzianEPRLAndDynamicalCollapse',
   'Vibe.HyperbolicDenseGaugeAndDualPeterWeyl',
-  'Vibe.D4SU3GlueballAndRishonQuantumLink',
-  'Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT',
-  'Vibe.Ternary4DAutonomousQECAndNonAbelianBell',
-  'Vibe.D4SU3ContinuumScalingAndMultiStarGap',
   'Vibe.D4BalabanCoercivityAndIntegratedArmGap',
   'Vibe.BulkToHorosphereProjection',
   'Vibe.DynamicalGaugeFermionScattering3D',
-  'Vibe.CoupledReggeGravityWaves4D',
-  'Vibe.UnitaryOpenSinkAgency3434',
   'Vibe.ChiralGaugeSMG4D',
   'Vibe.BornMeasureUniqueness3434',
   'Vibe.InducedCouplingAndDiscreteFlavor3434',
   'Vibe.MorseFibrationAndSubgroupDistillation3434',
   'Vibe.SixUniverseKaluzaKleinAblation',
   'Vibe.BoundarylessHyperbolic4Manifolds3434',
-  'Vibe.CountingSignatureCasimirSuperfluid3434',
   'Vibe.SpectralSurvivorKillAndExactB2Distance',
   'Vibe.CompactonArcClosureAndFiniteDensityBareU',
-  'Vibe.RelativisticSpinOrbitBandsMagnetismD4',
   'Vibe.FreeWillArchitectures3434',
-  'Vibe.SpectralRadiusFullSurvivorClosure',
   'Vibe.MultiAxisCompactonClosure',
-  'Vibe.SpontaneousBoundaryNucleation3434',
   'Vibe.BareUStabilizationAndSyndromeProtection3434',
   'Vibe.HyperbolicQLDPCDistanceScaling3434',
   'Vibe.CorrelatedNoiseThreshold3434',
   'Vibe.VirtualS1FibrationAndQuantumPushforward3434',
   'Vibe.CyclotomicBornSubgroupAndEinselection3434',
   'Vibe.MagneticChernHallAndHuskLandau3434',
+])
+
+// Quarantined legacy modules (kept on disk with zero deletions, excluded from active Vibe.lean
+// reachability and active headline theorem counts; active layers are forbidden from importing them).
+export const QUARANTINED_LEGACY_MODULES = new Set<string>([
+  'Vibe.BareCoupling',
+  'Vibe.BaryogenesisNeutrinoSMG',
+  'Vibe.BornWaveguideHardwareClosure',
+  'Vibe.ChiralSMGHiggsStrongCP',
+  'Vibe.CollapseBoundsAnd3DSphaleron',
+  'Vibe.Compute.Devices',
+  'Vibe.Compute.QuantumWalk',
+  'Vibe.Compute.Selection',
+  'Vibe.ContinuumD4YangMillsScalingAndReggeRG',
+  'Vibe.CountingSignatureCasimirSuperfluid3434',
+  'Vibe.CoupledReggeGravityWaves4D',
+  'Vibe.CrossLabHumanEEGAndAnesthesiaReplication',
+  'Vibe.D3D4BlockMassGapAnd3DBalabanBridge',
+  'Vibe.D4PerturbationCoupling',
+  'Vibe.D4SU3ContinuumScalingAndMultiStarGap',
+  'Vibe.D4SU3GlueballAndRishonQuantumLink',
+  'Vibe.DarkSectorAndJointCosmology',
+  'Vibe.DiscreteFlavor',
+  'Vibe.DiscreteFlavorCouplingsAndStrongCP',
+  'Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT',
+  'Vibe.EPRLQuantumGravityAndUnitaryCollapse',
+  'Vibe.EmpiricalHumanEEGValidation',
+  'Vibe.EmpiricalValence',
+  'Vibe.Generated.Devices',
+  'Vibe.HumanSleepStageUnityAndValence',
+  'Vibe.HyperbolicHierarchyAndD4Matching',
+  'Vibe.InducedUVAndQualia',
+  'Vibe.InflationDarkMatterCosmo',
+  'Vibe.LorentzianEPRLAndDynamicalCollapse',
+  'Vibe.ManyElectronBCSHydro',
+  'Vibe.MeasurementCollapseAndSphaleronBaryogenesis',
+  'Vibe.ModularFlavorSeesawAndStrongCPRGE',
+  'Vibe.MultiCohortHumanEEGAndPCI',
+  'Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG',
+  'Vibe.QuantumGravityBlackHoleEvap',
+  'Vibe.RelativisticDiracAndBoundaryQEC',
+  'Vibe.RelativisticSpinOrbitBandsMagnetismD4',
+  'Vibe.SpectralRadiusFullSurvivorClosure',
   'Vibe.SpeciousPresentQualiaAndAgencyGate3434',
+  'Vibe.SpontaneousBoundaryNucleation3434',
+  'Vibe.Ternary4DAutonomousQECAndNonAbelianBell',
+  'Vibe.TractableFrontiersClosure',
+  'Vibe.UnitaryOpenSinkAgency3434',
 ])
 
 function compareLex(a: string, b: string): number {
@@ -495,6 +517,7 @@ function assertDisjointLayerRegistries(): void {
     ['core_substrate', CORE_SUBSTRATE_MODULES],
     ['effective_bridge', EFFECTIVE_BRIDGE_MODULES],
     ['frontier_boundary', FRONTIER_BOUNDARY_MODULES],
+    ['quarantined_legacy', QUARANTINED_LEGACY_MODULES],
   ]
 
   for (const [layer, set] of groups) {
@@ -511,6 +534,9 @@ function assertDisjointLayerRegistries(): void {
 }
 
 export function classifyModuleLayer(moduleName: string): EpistemicLayer {
+  if (QUARANTINED_LEGACY_MODULES.has(moduleName)) {
+    return 'quarantined_legacy'
+  }
   if (moduleName.startsWith('Vibe.Base.')) {
     return 'base'
   }
@@ -730,6 +756,12 @@ export function auditAssumptionDag(options: CheckAssumptionDagOptions = {}): Ass
       }
     }
 
+    if (m.layer === 'quarantined_legacy' && thmCount !== 0) {
+      failures.push(
+        `dag: quarantined_legacy module ${m.module} must have headlineTheoremCount=0 in active comparator.json (found: ${thmCount})`,
+      )
+    }
+
     const allowedTargets = ALLOWED_IMPORTS_BY_LAYER[m.layer]
 
     for (const imp of m.directVibeImports) {
@@ -824,13 +856,26 @@ export function auditAssumptionDag(options: CheckAssumptionDagOptions = {}): Ass
     }
   }
 
-  const unreachable = rawModules
+  const activeModules = rawModules.filter(m => m.layer !== 'quarantined_legacy')
+  const quarantinedModules = rawModules.filter(m => m.layer === 'quarantined_legacy')
+
+  const unreachable = activeModules
     .filter(m => !reachable.has(m.module))
     .map(m => m.module)
     .sort(compareLex)
   if (unreachable.length > 0) {
     failures.push(
-      `dag: ${unreachable.length} module(s) not transitively reachable from Vibe.lean: ${unreachable.join(', ')}`,
+      `dag: ${unreachable.length} active module(s) not transitively reachable from Vibe.lean: ${unreachable.join(', ')}`,
+    )
+  }
+
+  const leakedQuarantined = quarantinedModules
+    .filter(m => reachable.has(m.module))
+    .map(m => m.module)
+    .sort(compareLex)
+  if (leakedQuarantined.length > 0) {
+    failures.push(
+      `dag: ${leakedQuarantined.length} quarantined_legacy module(s) reachable from Vibe.lean: ${leakedQuarantined.join(', ')}`,
     )
   }
 
@@ -870,6 +915,7 @@ export function auditAssumptionDag(options: CheckAssumptionDagOptions = {}): Ass
     compute_lab: 0,
     effective_bridge: 0,
     frontier_boundary: 0,
+    quarantined_legacy: 0,
   }
   const layerTheoremCounts: Record<EpistemicLayer, number> = {
     base: 0,
@@ -878,6 +924,7 @@ export function auditAssumptionDag(options: CheckAssumptionDagOptions = {}): Ass
     compute_lab: 0,
     effective_bridge: 0,
     frontier_boundary: 0,
+    quarantined_legacy: 0,
   }
 
   let leanModuleCount = 0
@@ -939,9 +986,9 @@ export function auditAssumptionDag(options: CheckAssumptionDagOptions = {}): Ass
       ? '0 cycles'
       : `${rawModules.length - topoOrder.length} cyclic`
   const reachSummary =
-    unreachable.length === 0
-      ? '100% reachable from Vibe.lean'
-      : `${rawModules.length - unreachable.length}/${rawModules.length} reachable from Vibe.lean`
+    unreachable.length === 0 && leakedQuarantined.length === 0
+      ? `100% of ${activeModules.length} active reachable from Vibe.lean (${quarantinedModules.length} quarantined_legacy excluded)`
+      : `${activeModules.length - unreachable.length}/${activeModules.length} active reachable, ${leakedQuarantined.length} quarantined leaked`
 
   lines.push(
     `dag: ${payload.moduleCount} modules (${payload.leanModuleCount} Lean module-system), ${payload.theoremCount} headline theorems, maxDepth=${payload.maxDepth}, ${cycleSummary}, ${reachSummary}`,

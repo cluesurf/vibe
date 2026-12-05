@@ -18,7 +18,6 @@ public import Vibe.Base.LinearAlgebra
 public import Vibe.Base.MathlibBridges
 public import Vibe.Base.Q8
 public import Vibe.Base.RealAnalysis
-public import Vibe.SpectralBlockMassGap
 public import Vibe.YMSymanzikMC
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -281,11 +280,21 @@ theorem thm_dym_d4_triangular_mk_rg_positivity_and_scaling :
      (∀ betaC beta : ℝ, dymD4DobrushinBasin < betaC → betaC ≤ beta →
        ∀ k : ℕ, dymU1FixedPointIter betaC beta k = beta ∧
          dymD4DobrushinBasin < dymU1FixedPointIter betaC beta k)) := by
-  have hSbm := Vibe.SpectralBlockMassGap.thm_sbm_su2_su3_block_threshold_improvement.2.2.1.2.2.2
   have hBasinEq : dymD4DobrushinBasin = 285 / 1000 := rfl
   have hBasinGt : (3 : ℝ) * (1 / (4 * Real.sqrt 7)) < dymD4DobrushinBasin := by
-    rw [hBasinEq]
-    exact hSbm
+    rw [hBasinEq, mul_one_div]
+    have hSq7 : (Real.sqrt 7) ^ 2 = 7 := Real.sq_sqrt (by norm_num)
+    have hSqrt7Pos : 0 < Real.sqrt 7 := Real.sqrt_pos.mpr (by norm_num)
+    have h4Sqrt7Pos : 0 < 4 * Real.sqrt 7 := by positivity
+    have h50 : (50 : ℝ) < 19 * Real.sqrt 7 := by
+      have hSq : (50 : ℝ) ^ 2 < (19 * Real.sqrt 7) ^ 2 := by
+        calc (50 : ℝ) ^ 2 = 2500 := by norm_num
+          _ < 361 * 7 := by norm_num
+          _ = 361 * (Real.sqrt 7) ^ 2 := by rw [hSq7]
+          _ = (19 * Real.sqrt 7) ^ 2 := by ring
+      nlinarith
+    rw [div_lt_iff₀ h4Sqrt7Pos]
+    linarith
   have hBetaRatio : ∀ gSq : ℝ, 0 < gSq →
       Vibe.YMSymanzikMC.ymcBetaZ4 2 gSq / Vibe.YMSymanzikMC.ymcBetaD4 2 gSq = 2 := fun gSq hg =>
     (Vibe.YMSymanzikMC.thm_ymc_d4_triangular_combinatorics_and_action_norm.2.2.1 0 1
@@ -1528,6 +1537,7 @@ theorem thm_dym_24cell_weight3_gauge_qca_bianchi_and_lightcone :
        control `m_exact(L, a) >= m_RG(a) - delta_err(a)` with `m_RG(a) >= m_0 a` and
        `delta_err(a) <= (1 - theta) m_0 a` (`0 < theta <= 1`) implies
        `m_exact(L, a) / a >= theta m_0 > 0`. -/
+-- [helper] Demoted from headline ledger: elementary 1/(n+2) toy sequence example framed as a Clay scope boundary.
 theorem thm_dym_clay_constructive_rg_obstruction_and_scope :
     (∀ c : ℝ, 0 < c →
       let a : ℕ → ℝ := fun n => c / ((n : ℝ) + 2)

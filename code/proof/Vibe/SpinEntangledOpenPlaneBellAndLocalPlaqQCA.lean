@@ -3485,6 +3485,7 @@ theorem thm_spl_open_plane_2d_bell_violation_and_diffraction_obstruction :
          `5`-relative-state `k_x = π/2` open-2D beam), and the unconfined `g^2 = 0` `5`-state
          ground band carries exact group velocity `J / √3` evaluated at nominal free-band transit
          time `t_pred = 4.0`. -/
+-- [helper] Demoted from headline ledger: pure cross-module re-export boundary summary.
 theorem thm_spl_tier_c_continuum_qcd_and_3d_open_beam_boundary :
     ((∀ M : ℝ, ∃ p : ℕ, M < DynamicalGauge3D4DSU3.g34Su3Casimir p 0) ∧
       (∀ dLink : ℕ, ∃ p : ℕ, dLink < (DynamicalGauge3D4DSU3.g34Su3IrrepDim p 0) ^ 2) ∧

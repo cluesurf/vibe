@@ -669,6 +669,7 @@ private theorem smp_pdg_chi2_ray_bound (cS cT v M_0 M_KK B : ℝ)
        - Warped RS upper bound (`c_S = 38` bounding `12 π`, `c_T = 8`): excluded at `M_KK = 500` GeV
          (`S > 9`) and `M_KK = 5000` GeV (`χ²_ST > 5.99`), compatible for all `M_KK ≥ 7000` GeV
          (`S < 0.05`, `T < 0.015`, `χ²_ST < 5.99`). -/
+-- [helper] Demoted from headline ledger: hardcoded PDG chi-squared numerical plug-in bounds.
 theorem thm_smp_ew_custodial_and_delta_r_bounds :
     (∀ M_W M_Z A_0 Δr : ℝ, M_Z ≠ 0 → 1 - Δr ≠ 0 →
       (M_W ^ 2 * (1 - M_W ^ 2 / M_Z ^ 2) * (1 - Δr) = A_0 ^ 2 ↔

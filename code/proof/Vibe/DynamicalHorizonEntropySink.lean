@@ -1907,6 +1907,7 @@ private theorem dhe_poincare_recurrence {N : ℕ} (U : Matrix (Fin N) (Fin N) �
     3. Explicit epistemic separation ledger: the four mathematical theorems are proved inside the
        kernel (`true`), whereas cosmological Past Hypothesis origin and continuum infinite-volume
        horizon thermodynamics remain explicitly open Tier-C boundaries (`false`). -/
+-- [helper] Demoted from headline ledger: dheDerivedInClosedUnitaryKernel 6-entry rfl Bool-flag scope ledger.
 theorem thm_dhe_tier_c_poincare_recurrence_and_past_hypothesis :
     (∀ {N : ℕ} (U : Matrix (Fin N) (Fin N) ℂ), Uᴴ * U = 1 → U * Uᴴ = 1 →
       ∀ (v : Fin N → ℂ), (∑ i : Fin N, Complex.normSq (v i)) = 1 →

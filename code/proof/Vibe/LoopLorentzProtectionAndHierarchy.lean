@@ -1642,6 +1642,7 @@ noncomputable def llpQuartDelay (E EPl kappa4 : ℝ) : ℝ :=
        `E_{QG,2} > 6 × 10^{10} GeV`, `κ_2 = 7.71 × 10^{16} s`, `κ_4 = 8.97 × 10^{16} s`):
        `E_Pl > 2 × 10^8 · (6 × 10^{10} GeV)`, `Δt_2 < 2 × 10^{-13} s`, and quartic `D_4`
        anisotropic delay `Δt_4 < 10^{-42} s`. -/
+-- [helper] Demoted from headline ledger: hardcoded astrophysical Crab, Fermi-LAT, and LHAASO norm_num plug-ins.
 theorem thm_llp_astrophysical_crab_lhaaso_fermi_bounds :
     (llpQuadSpeedShift ((10 : ℝ) ^ 5) llpPlanckEnergyGeV < (1 : ℝ) / (10 : ℝ) ^ 27 ∧
       (1 : ℝ) / (10 : ℝ) ^ 27 < (1 : ℝ) / (10 : ℝ) ^ 15) ∧

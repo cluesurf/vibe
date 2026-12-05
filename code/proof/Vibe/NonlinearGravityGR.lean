@@ -1204,6 +1204,7 @@ private theorem gr_tt_idempotent (n : Fin 3 → ℝ) (hn : grNormSq3 n ≠ 0) (i
  3. Exact 3D gravitational-wave transverse-traceless (`TT`) projector `Λ(n)`: transversality,
  tracelessness, exact idempotence `Λ² = Λ`, and nonnegative quadrupole radiation power.
  4. Exact Buchdahl `8/9` compactness bijection and equivalence `0 < P_c / ρ₀ ↔ C < 8 / 9`. -/
+-- [helper] Demoted from headline ledger: textbook Schwarzschild ISCO, photon sphere, and Buchdahl algebra without substrate derivation.
 theorem thm_gr_1pn_gw_and_buchdahl_bounds :
     (∀ G M L r : ℝ, 0 < G → 0 < M → 0 < r →
       ((grVeffDeriv G M L r = 0 ∧ grVeffDeriv2 G M L r = 0) ↔
@@ -1545,6 +1546,7 @@ def grSenTotal (nS nF nV n32 n2 : ℚ) : ℚ :=
  `(n_S, n_F, n_V, n_{3/2}, n_2)`: closed form `(2 n_S + 7 n_F - 26 n_V - 233 n_{3/2} + 424 n_2) / 180`,
  exact multiplet additivity, `N = 4` SYM cancellation (`0`), `N = 4`/`N = 8` SUGRA (`-1`, `-5`),
  pure graviton `106/45`, Kerr rotational shift `77/90`, SM + GR `37/24`, and SM + 3 ν_R + GR `8/5`. -/
+-- [helper] Demoted from headline ledger: textbook Hawking temperature and Sen 106/45 arithmetic without substrate derivation.
 theorem thm_gr_hawking_and_sen_106_45_entropy :
     ((∀ G M dM : ℝ, 0 < G → 0 < M →
         let rS := 2 * G * M

@@ -1666,6 +1666,7 @@ def bhtDerivedInTierA : BhtBoundaryClaim → Bool
        and ALL three autonomous QEC channels fail (`p_L > p`).
     3. Explicit epistemic tier ledger (`bhtDerivedInTierA`) separating all 5 Tier-A results (`true`)
        from the 3 open Tier-C boundaries (`false`). -/
+-- [helper] Demoted from headline ledger: bhtDerivedInTierA 8-entry rfl Bool-flag scope ledger.
 theorem thm_bht_tier_c_bare_u_stabilizer_and_past_hypothesis_boundary :
     (((List.finRange 23).filter bhtBareUCommutes).length = 5 ∧
      ((List.finRange 23).filter (fun i => !bhtBareUCommutes i)).length = 18 ∧

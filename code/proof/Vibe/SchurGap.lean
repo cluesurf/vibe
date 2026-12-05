@@ -451,6 +451,7 @@ theorem thm_busemann_schur_cusp_axis_7_over_15 :
   unfold QPos.eq; decide
 
 /-- Certified spectral gap arithmetic: `1 - 13/21 = 8/21 > 0`. -/
+-- [helper] Demoted from headline ledger: elementary rational arithmetic 13/21 + 8/21 = 1.
 theorem thm_busemann_spectral_gap_8_over_21 :
     QPos.eq (QPos.add ⟨13, 21, by decide⟩ ⟨8, 21, by decide⟩) ⟨1, 1, by decide⟩ := by
   unfold QPos.eq; decide

@@ -61,6 +61,7 @@ open Function
 
 /-- **A20, any box.** Under any injective map, two different states stay different at every
     time: no repair is ever exact. This applies to every bijective round on any vertex type. -/
+-- [helper] Demoted from headline ledger: one-line Function.Injective.iterate wrapper.
 theorem thm_cmp_perturbation_never_meets {α : Type*} (g : α → α) (hg : Injective g) (x y : α)
     (hxy : x ≠ y) : ∀ t, g^[t] y ≠ g^[t] x :=
   fun t h => hxy ((hg.iterate t) h).symm
@@ -400,6 +401,7 @@ def z3LinearRule (a b c d : ZMod 3) (p : Pair) : Pair :=
   (z3Tone (a * toneZ3 p.1 + b * toneZ3 p.2), z3Tone (c * toneZ3 p.1 + d * toneZ3 p.2))
 
 /-- Every Z3-linear pair rule is additive mod 3. -/
+-- [helper] Demoted from headline ledger: elementary 3-line ZMod 3 linearity ring identity.
 theorem thm_cmp_z3_linear_additive (a b c d : ZMod 3) : Z3Additive (z3LinearRule a b c d) := by
   intro p q
   simp only [z3LinearRule, prAdd, toneZ3_z3Tone, Prod.mk.injEq]
