@@ -1,0 +1,10 @@
+[package]
+name = "free-will-architectures-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic pure-std verification engine comparing five free-will architectures on {3,4,3,4}: open-sink counterfactual steering, iso-action local-unitary gauge-safe choice, pre-decoherence coherent valence steering, Gisin-Polchinski collapse firewall with martingale repair, and two-boundary constraint authorship"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
