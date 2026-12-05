@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1371
+const MIN_HEADLINE_THEOREM_COUNT = 1487
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1584,6 +1584,148 @@ const REQUIRED_THEOREMS = [
   'thm_dsm_d4_vs_z4_wilson_flow_and_volume_normalization',
   'thm_dsm_wf4_rotational_cancellation_and_wls_scaling',
   'thm_dsm_tier_c_continuum_and_crossover_boundary',
+  // Vibe.CyclotomicBoundStatesAndCompactonThreshold (5 headline)
+  'thm_cbct_universal_symk_contact_identity',
+  'thm_cbct_all_k_dispersion_quadratic',
+  'thm_cbct_tetron_z_omega_1_7_certificate',
+  'thm_cbct_free_f4_f12_subgroups_and_97pct_excision',
+  'thm_cbct_sharp_compacton_threshold_and_breathers',
+  // Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry (3 headline)
+  'thm_hqdi_d4_simplicial_isoperimetric_2L',
+  'thm_hqdi_hyperbolic_qldpc_gauss_bonnet_and_768',
+  'thm_hqdi_b2_distance_bracket_and_peeling',
+  // Vibe.HurwitzCompositionAlgebra (4 headline)
+  'thm_hca_clifford_dim_dvd',
+  'thm_hca_real_clifford_dim_pinch',
+  'thm_hca_hurwitz_composition_algebra_dim',
+  'thm_hca_hurwitz_witnesses_1_2_4_8',
+  // Vibe.UniformSteinbergContoursAndCatalystFreeCA (5 headline)
+  'thm_uscf_uniform_3symbol_steinberg_collapse',
+  'uscf_run2IPDA_eq_iterD0L',
+  'thm_uscf_maslov_2ipda_and_dual_graph_law',
+  'thm_uscf_catalyst_free_wf4_and_min_alphabet',
+  'thm_uscf_forward_order_geodesic_and_wires',
+  // Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin (3 headline)
+  'thm_hgrc_greedy_wall_pairing_and_horosphere_isometry',
+  'thm_hgrc_local_wf4_coin_3x3_reduction_and_isotropy',
+  'thm_hgrc_collins_perez_rapidity_divergence',
+  // Vibe.RACGCartierFoataBijectionAndCensus (5 headline)
+  'thm_rcfb_rat_reciprocal_schur_bound',
+  'rcfb_cfLeftActRaw_valid',
+  'thm_rcfb_racg24_equiv_valid_cf',
+  'thm_rcfb_s1_diamond_h1_vanishes',
+  'thm_rcfb_5334_gamma120_and_depth1_bound',
+  // Vibe.SpectralDepth4Bracket (4 headline)
+  'sd4_rat_reciprocal_schur_bound',
+  'thm_sd4_depth4_automaton_and_reciprocity',
+  'thm_sd4_depth4_nagnibeda_upper_and_subgraph_bound',
+  'thm_sd4_combined_spectral_bracket',
+  // Vibe.D4BalabanCoercivityAndIntegratedArmGap (4 headline)
+  'thm_dbig_d4_spanning_tree_conservation',
+  'thm_dbig_integrated_arm_b9_contraction_schema',
+  'thm_dbig_d4_balaban_optical_gap_12_and_voronoi_coercivity',
+  'thm_dbig_clay_crossover_scope_boundary',
+  // Vibe.DistributedAssociativeMemory3434 (8 headline)
+  'localReduce_add_exact',
+  'localReduce_or_exact',
+  'blelloch_2R_exact',
+  'thm_dam_pipelined_steinberg_asc_2R_plus_w',
+  'thm_dam_cheeger_wall_bisection_separation',
+  'thm_dam_hyperbolic_memory_packing_and_lyapunov',
+  'thm_dam_ternary_vsa_coherence_and_golay_cam',
+  'thm_dam_bijective_landauer_recall_sink',
+  // Vibe.MultiscaleHyperbolicSimulation (6 headline)
+  'mhs_ballVolume_exact',
+  'thm_mhs_sparse_cf_causal_cone_exact',
+  'thm_mhs_wf4_dag_memo_soundness',
+  'thm_mhs_d4_voronoi_rg_16_pow_k',
+  'thm_mhs_steinberg_impedance_passivity',
+  'thm_mhs_shannon_kolmogorov_nogo',
+  // Vibe.HyperbolicMorphismsAndDistortion (4 headline)
+  'thm_hmd_racg_retraction_homomorphisms',
+  'thm_hmd_functorial_ca_factor_criterion',
+  'thm_hmd_4d_honeycomb_incommensurability_atlas',
+  'thm_hmd_euclidean_embedding_distortion_and_wirelength',
+  // Vibe.DiscreteToContinuousHomomorphism (5 headline)
+  'thm_dch_d4_kempf_shannon_2x_sampling',
+  'thm_dch_exact_continuous_pde_representations',
+  'thm_dch_d4q24_isotropic_navier_stokes',
+  'thm_dch_palindromic_bch_and_cochain_tower',
+  'thm_dch_nyquist_bandwidth_doubling_nogo',
+  // Vibe.BulkToHorosphereProjection (4 headline)
+  'thm_bhp_parabolic_horosphere_z3_and_cusp_fix',
+  'thm_bhp_dtn_schur_complement_psd_and_harmonic_min',
+  'thm_bhp_wb3_cubic_anisotropy_vs_wf4_isotropy',
+  'thm_bhp_ads4_cft3_scaling_and_tier_c_boundary',
+  // Vibe.DynamicalGaugeFermionScattering3D (4 headline)
+  'thm_dgfs_q8_nonabelian_gauss_commutation_and_bare_violation',
+  'thm_dgfs_color_singlet_meson_and_two_meson_invariance',
+  'thm_dgfs_string_breaking_avoided_crossing_and_saturation',
+  'thm_dgfs_glueball_meson_decay_and_tier_c_boundary',
+  // Vibe.CoupledReggeGravityWaves4D (4 headline)
+  'thm_crgw_spin2_tt_two_polarizations_and_orthogonality',
+  'thm_crgw_d4_spin2_o4_isotropy_vs_z4_anisotropy',
+  'thm_crgw_einstein_lensing_factor_two_and_weak_field',
+  'thm_crgw_holonomy_os_bounce_and_tier_c_boundary',
+  // Vibe.UnitaryOpenSinkAgency3434 (4 headline)
+  'thm_uosa_c_odd_valence_orthogonal_to_charge',
+  'thm_uosa_unitary_feedback_agent_and_valence_gain',
+  'thm_uosa_hyperbolic_sink_vs_closed_box_survival',
+  'thm_uosa_compatibilist_agency_and_tier_c_boundary',
+  // Vibe.ChiralGaugeSMG4D (4 headline)
+  'thm_cgsmg_anomaly_free_vs_anomalous_gauss_selection',
+  'thm_cgsmg_coupled_gauge_smg_zero_condensate',
+  'thm_cgsmg_luttinger_zero_and_mirror_wall_decoupling',
+  'thm_cgsmg_tier_c_continuum_chiral_gauge_boundary',
+  // Vibe.BornMeasureUniqueness3434 (4 headline)
+  'thm_bmu_fine_graining_forces_q_eq_two',
+  'thm_bmu_envariance_monotonicity_uniquely_born',
+  'thm_bmu_vibe_coin_split_and_chernoff_concentration',
+  'thm_bmu_zero_axiom_impossibility_and_bridge_floor',
+  // Vibe.InducedCouplingAndDiscreteFlavor3434 (4 headline)
+  'thm_icdf_d4_induced_gauge_dynkin_and_rg_exact',
+  'thm_icdf_geodesic_epsilon_and_georgi_jarlskog_ratios',
+  'thm_icdf_koide_tm1_and_gst_parameter_free_invariants',
+  'thm_icdf_discrete_parameter_counting_and_irreducible_moduli',
+  // Vibe.MorseFibrationAndSubgroupDistillation3434 (4 headline)
+  'thm_mfsd_gamma24_three_coloring_and_subgroup_atlas',
+  'thm_mfsd_sheet_partition_and_cover_bounds',
+  'thm_mfsd_bestvina_brady_morse_link_topology',
+  'thm_mfsd_retraction_functor_and_distillation_loss',
+  // Vibe.SixUniverseKaluzaKleinAblation (4 headline)
+  'thm_suka_d3_octahedral_fail_so3_isotropy_vs_d4_exact',
+  'thm_suka_kk_channel_folding_unitarity_and_z3_fiber',
+  'thm_suka_six_universe_curvature_gap_and_sink_separation',
+  'thm_suka_concentric_shell_dispersion_and_mass_gap',
+  // Vibe.BoundarylessHyperbolic4Manifolds3434 (4 headline)
+  'thm_bh4m_color_quotient_local_3434_isomorphism',
+  'thm_bh4m_gauss_bonnet_euler_and_dual_chain_nilpotency',
+  'thm_bh4m_homological_qldpc_rank_and_rate_bound',
+  'thm_bh4m_wall_free_unitarity_and_finite_cover_boundary',
+  // Vibe.CountingSignatureCasimirSuperfluid3434 (4 headline)
+  'thm_cscs_qec_counting_signature_separability',
+  'thm_cscs_d4_casimir_attractive_scaling',
+  'thm_cscs_superfluid_goldstone_stiffness_bound',
+  'thm_cscs_horosphere_graphene_viscosity_reduction',
+  // Vibe.SpectralSurvivorKillAndExactB2Distance (8 headline)
+  'sskd_collatz_wielandt_rayleigh_lower',
+  'sskd_outward_rounded_rayleigh_tail_drop',
+  'sskd_cubic_strict_mono_real',
+  'sskd_inactive_bulk23_c1_ge_2',
+  'thm_sskd_depth5_or_refined_rayleigh_lower_bound',
+  'thm_sskd_cubic_survivor_elimination_certificate',
+  'thm_sskd_b2_wf4_orbit_distance_collapse',
+  'thm_sskd_spectral_and_qldpc_honest_bounds',
+  // Vibe.CompactonArcClosureAndFiniteDensityBareU (4 headline)
+  'thm_cacf_near_unity_ping_pong_excision',
+  'thm_cacf_compacton_residual_arc_bound',
+  'thm_cacf_arbitrary_finite_density_line_parity_rigidity',
+  'thm_cacf_channel_mixing_parity_breaking_separation',
+  // Vibe.RelativisticSpinOrbitBandsMagnetismD4 (4 headline)
+  'thm_rsbm_thomas_precession_and_dirac_spin_orbit_half',
+  'thm_rsbm_d3_d4_bloch_band_and_peierls_gap',
+  'thm_rsbm_heisenberg_fm_afm_magnon_dispersion',
+  'thm_rsbm_weizsacker_binding_peak_and_fissility_threshold',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

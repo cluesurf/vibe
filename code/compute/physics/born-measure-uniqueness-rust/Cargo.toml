@@ -1,0 +1,12 @@
+[package]
+name = "born-measure-uniqueness-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-PRNG unitary multi-trial decoherence and L^q Born uniqueness solver on {3,4,3,4} cyclotomic coin registers"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
