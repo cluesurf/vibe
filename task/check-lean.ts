@@ -1726,6 +1726,13 @@ const REQUIRED_THEOREMS = [
   'thm_rsbm_d3_d4_bloch_band_and_peierls_gap',
   'thm_rsbm_heisenberg_fm_afm_magnon_dispersion',
   'thm_rsbm_weizsacker_binding_peak_and_fissility_threshold',
+  // Vibe.FreeWillArchitectures3434 (6 headline)
+  'thm_fwa_open_sink_counterfactual_and_epistemic_openness',
+  'thm_fwa_iso_action_local_unitary_choice_invariants',
+  'thm_fwa_pre_decoherence_coherent_valence_steering',
+  'thm_fwa_gisin_polchinski_signaling_and_martingale_repair',
+  'thm_fwa_two_boundary_authorship_and_paradox_boundary',
+  'thm_fwa_comparative_invariant_classification_and_axiom_e',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
