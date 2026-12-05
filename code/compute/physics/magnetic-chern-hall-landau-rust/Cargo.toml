@@ -1,0 +1,12 @@
+[package]
+name = "magnetic-chern-hall-landau-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic verification engine for 2D {4,3,4} Fukui-Hatsugai-Suzuki magnetic Chern numbers, TKNN Diophantine gap labeling, open-cylinder chiral edge modes, and dynamical Ampere-Maxwell current-sourced Landau quantization and Kubo Hall conductance"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

@@ -1,0 +1,151 @@
+\section{Distillation}
+\label{sec:distillation}
+
+Complementing global Morse slicing, right-angled Coxeter geometry admits exact algebraic projections from $4\mathrm{D}$ $\{3,4,3,4\}$ onto every embedded $3\mathrm{D}$ and $2\mathrm{D}$ reflection sheet. These projections are exact group homomorphisms, yet every nontrivial dimensional reduction irreversibly destroys information at a strictly positive per-step rate.
+
+\subsection{Functorial Retractions}
+\label{subsec:functorial-retractions}
+
+For any subset $S \subseteq \{0,\dots,23\}$ inducing $W(S) \le W(\Gamma_{24})$, word deletion $\rho_S$ erases every letter outside $S$ while preserving order. Since every relation of $W(\Gamma_{24})$ is $s_a^2 = 1$ or $s_a s_b = s_b s_a$ ($r_a \cdot r_b = 1$), $\rho_S$ maps each relation to either a trivial identity or a relation of $W(S)$, descending to a split-retraction group homomorphism
+\begin{equation}
+\label{eq:retraction-hom}
+\rho_S : W(\Gamma_{24}) \longrightarrow W(S),
+\qquad
+\rho_S \circ \iota_S = \mathrm{id}_{W(S)},
+\qquad
+|\rho_S(w)| \le |w|,
+\end{equation}
+where $\iota_S$ is inclusion. Whenever $T \subseteq S$, $\rho_T \circ \rho_S = \rho_T$, organizing dimensional distillation along a hyperbolic chain $\Gamma_{24} \to Q_3 \to C_6$ ($\{3,4,3,4\} \to \{3,4,4\} \to \{6,4\}$) and a flat amenable chain $\Gamma_{24} \to K_{2,2,2} \to C_4$ ($\{3,4,3,4\} \to \{4,3,4\} \to \{4,4\}$).
+
+The geometric capacity of each sheet is encoded by its Cartier--Foata spherical growth series, whose reciprocal denominator is determined by the Charney--Davis clique polynomial~\cite{charney1995,davis2008racg}
+\begin{equation}
+\label{eq:charney-davis}
+P_{\mathrm{CD}}(f_1, f_2, f_3; t) = (1 + t)^3 - f_1 t (1 + t)^2 + f_2 t^2 (1 + t) - f_3 t^3,
+\end{equation}
+where $(f_1, f_2, f_3)$ counts vertices, edges, and triangles of $S$.
+
+\begin{theorem}[Functorial Retraction Loss]
+\label{thm:retraction-distillation}
+Let $S \subseteq \{0,\dots,23\}$ have cardinality $|S| = k$.
+\begin{enumerate}
+\item Word deletion $\rho_S$ descends to a split retraction homomorphism $W(\Gamma_{24}) \to W(S)$ respecting all involution and commutation equivalences, obeying $|\rho_S(w)| \le |w|$ and functorial chain identities $\rho_{C_6} \circ \rho_{Q_3} = \rho_{C_6}$ and $\rho_{C_4} \circ \rho_{K_{2,2,2}} = \rho_{C_4}$.
+\item Pushing the uniform simple walk on $W(\Gamma_{24})$ forward by $\rho_S$ produces a lazy walk on $W(S)$ with stay probability $(24 - k)/24$ and spectral radius
+\begin{equation}
+\label{eq:pushed-rho}
+\rho_{\mathrm{push}}(k, \rho_S) = \frac{24 - k}{24} + \frac{k}{24}\,\rho_S,
+\qquad
+\rho_{\mathrm{push}}(k, \rho_S) - \rho_S = \frac{24 - k}{24}(1 - \rho_S) > 0
+\end{equation}
+for every $k < 24$ and $\rho_S < 1$, compressing the spectral gap by the exact factor $k/24$.
+\item For every $k \le 22$, the single-step conditional entropy lost when projecting one uniform $4\mathrm{D}$ hop through $\rho_S$ is strictly positive:
+\begin{equation}
+\label{eq:step-entropy-loss}
+\Delta H_1(k) = H\bigl(X_1 \mid \rho_S(X_1)\bigr) = \frac{24 - k}{24}\,\ln(24 - k) > 0.
+\end{equation}
+\item The Charney--Davis polynomial~\eqref{eq:charney-davis} evaluates identically to
+\begin{align}
+\label{eq:cd-identities}
+P_{\mathrm{CD}}(24, 96, 96; t) &= 1 - 21t + 51t^2 - 23t^3, &
+P_{\mathrm{CD}}(8, 12, 0; t) &= (1 + t)(1 - t)(1 - 5t), \nonumber\\
+P_{\mathrm{CD}}(6, 12, 8; t) &= (1 - t)^3, &
+P_{\mathrm{CD}}(6, 6, 0; t) &= (1 + t)(1 - 4t + t^2),
+\end{align}
+certifying the strict growth-rate hierarchy
+\begin{equation}
+\label{eq:growth-hierarchy}
+1 = \lambda(C_4) = \lambda(K_{2,2,2}) < 2 + \sqrt{3} = \lambda(C_6) < 5 = \lambda(Q_3) < 18 < \lambda(\Gamma_{24}) < 19,
+\end{equation}
+since $\lambda^3 - 21\lambda^2 + 51\lambda - 23$ changes sign from negative at $\lambda = 18$ to positive at $\lambda = 19$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Entropy Loss}
+\label{subsec:entropy-loss}
+
+Whenever a $4\mathrm{D}$ walker crosses any of the $24 - k$ facets outside $S$, $\rho_S$ collapses those directions onto the identity stay move in $W(S)$, erasing $\ln(24 - k)$ nats with probability $(24 - k)/24$. Every proper retraction therefore loses over half of the single-step entropy ($58.16\%$ onto $Q_3$ up to $78.55\%$ onto $C_4$, Figure~\ref{fig:distillation-hierarchy} and Table~\ref{tab:distillation}), with~\eqref{eq:pushed-rho} matching direct finite-ball Dirichlet eigenvalues to $10^{-11}$ and $0$ length-contraction violations across all $8{,}857$ cells of $B_3$.
+
+\begin{figure}[b]
+\centering
+\begin{tikzpicture}[scale=0.84, every node/.style={font=\small}]
+  % Root node: Gamma_24 (centered at x=1.40, width 2.90cm -> right edge 2.85)
+  \node[draw=twZincInk, fill=twZincInk!6, rounded corners=2pt, thick, align=center, inner sep=4.5pt, minimum width=2.90cm] (g24) at (1.40,1.70) {
+    {\bfseries $\Gamma_{24}$ ($\{3,4,3,4\}$)}\\[1pt]
+    {\scriptsize $4\mathrm{D}$ hyp. $\cdot$ $|S|=24$}\\[-1pt]
+    {\scriptsize $\lambda \approx 18.28$ $\cdot$ $h_{\mathrm{top}} = 2.91$}
+  };
+
+  % Middle column (x=7.75, width 2.90cm -> x in [6.30, 9.20]; clear span from elbow 3.45 is 2.85cm)
+  \node[draw=twViolet, fill=twViolet!8, rounded corners=2pt, thick, align=center, inner sep=4.5pt, minimum width=2.90cm] (q3) at (7.75,2.75) {
+    {\bfseries\color{twViolet} $Q_3$ ($\{3,4,4\}$)}\\[1pt]
+    {\scriptsize $3\mathrm{D}$ hyp. $\cdot$ $|S|=8$}\\[-1pt]
+    {\scriptsize $\lambda = 5$ $\cdot$ $h_{\mathrm{top}} = 1.61$}
+  };
+
+  \node[draw=twEmerald, fill=twEmerald!8, rounded corners=2pt, thick, align=center, inner sep=4.5pt, minimum width=2.90cm] (k222) at (7.75,0.65) {
+    {\bfseries\color{twEmerald} $K_{2,2,2}$ ($\{4,3,4\}$)}\\[1pt]
+    {\scriptsize $3\mathrm{D}$ flat $\cdot$ $|S|=6$}\\[-1pt]
+    {\scriptsize $\lambda = 1$ $\cdot$ $h_{\mathrm{top}} = 0$}
+  };
+
+  % Right column (x=13.80, width 2.90cm -> x in [12.35, 15.25]; clear span from mid is 3.15cm)
+  \node[draw=twBlue, fill=twBlue!8, rounded corners=2pt, thick, align=center, inner sep=4.5pt, minimum width=2.90cm] (c6) at (13.80,2.75) {
+    {\bfseries\color{twBlue} $C_6$ ($\{6,4\}$)}\\[1pt]
+    {\scriptsize $2\mathrm{D}$ hyp. $\cdot$ $|S|=6$}\\[-1pt]
+    {\scriptsize $\lambda = 2{+}\sqrt{3}$ ($3.73$)}
+  };
+
+  \node[draw=twPink, fill=twPink!8, rounded corners=2pt, thick, align=center, inner sep=4.5pt, minimum width=2.90cm] (c4) at (13.80,0.65) {
+    {\bfseries\color{twPink} $C_4$ ($\{4,4\}$)}\\[1pt]
+    {\scriptsize $2\mathrm{D}$ flat $\cdot$ $|S|=4$}\\[-1pt]
+    {\scriptsize $\lambda = 1$ $\cdot$ $h_{\mathrm{top}} = 0$}
+  };
+
+  % First-stage retraction arrows (elbow at 3.45, labels centered cleanly at 4.82)
+  \draw[-{Stealth[length=4.5pt]}, twViolet, thick] (g24.east) -- (3.45,1.70) -- (3.45,2.75) -- (q3.west);
+  \node[anchor=south, font=\scriptsize, text=twViolet] at (4.82,2.80) {$\rho_{Q_3}$};
+  \node[anchor=north, font=\scriptsize, text=twZinc] at (4.82,2.70) {$\Delta H_1 = 1.85$};
+
+  % Second-stage arrows (centered cleanly at 10.78)
+  \draw[-{Stealth[length=4.5pt]}, twBlue, thick] (q3.east) -- (c6.west);
+  \node[anchor=south, font=\scriptsize, text=twBlue] at (10.78,2.80) {$\rho_{C_6}|_{Q_3}$};
+  \node[anchor=north, font=\scriptsize, text=twZinc] at (10.78,2.70) {$+0.32$ nats};
+
+  \draw[-{Stealth[length=4.5pt]}, twEmerald, thick] (g24.east) -- (3.45,1.70) -- (3.45,0.65) -- (k222.west);
+  \node[anchor=south, font=\scriptsize, text=twEmerald] at (4.82,0.70) {$\rho_{K_{2,2,2}}$};
+  \node[anchor=north, font=\scriptsize, text=twZinc] at (4.82,0.60) {$\Delta H_1 = 2.17$};
+
+  \draw[-{Stealth[length=4.5pt]}, twPink, thick] (k222.east) -- (c4.west);
+  \node[anchor=south, font=\scriptsize, text=twPink] at (10.78,0.70) {$\rho_{C_4}|_{K_{2,2,2}}$};
+  \node[anchor=north, font=\scriptsize, text=twZinc] at (10.78,0.60) {$+0.33$ nats};
+
+  % Functorial composition arcs carrying exact cumulative 4D-step loss
+  \draw[-{Stealth[length=3.5pt]}, twZinc, dashed, thin] (g24.north) .. controls (3.0,4.15) and (11.8,4.15) .. (c6.north);
+  \node[font=\scriptsize, text=twZinc, fill=white, inner sep=1.5pt] at (7.75,3.88) {$\rho_{C_6} \circ \rho_{Q_3} = \rho_{C_6}$ (cumulative $\Delta H_1 = 2.17$, $68.2\%$)};
+
+  \draw[-{Stealth[length=3.5pt]}, twZinc, dashed, thin] (g24.south) .. controls (3.0,-0.75) and (11.8,-0.75) .. (c4.south);
+  \node[font=\scriptsize, text=twZinc, fill=white, inner sep=1.5pt] at (7.75,-0.48) {$\rho_{C_4} \circ \rho_{K_{2,2,2}} = \rho_{C_4}$ (cumulative $\Delta H_1 = 2.50$, $78.6\%$)};
+\end{tikzpicture}
+\caption{Functorial $\Gamma_{24}$ subgroup distillation hierarchy along $\Gamma_{24} \to Q_3 \to C_6$ and $\Gamma_{24} \to K_{2,2,2} \to C_4$, showing growth rates $\lambda$, incremental $4\mathrm{D}$-step losses on second-stage arrows, and cumulative $\Delta H_1$ (nats) on dashed composition arcs.}
+\label{fig:distillation-hierarchy}
+\end{figure}
+
+\begin{table}[b]
+\centering
+\caption{Functorial distillation metrics ($t = 3$ walks on all $8{,}857$ cells of $B_3$, $0$ length-contraction violations): $h_{\mathrm{top}} = \ln \lambda$, single-step loss $\Delta H_1$ ($H_1 = \ln 24$), finite-ball Dirichlet spectral radii $\rho_{\mathrm{raw}}, \rho_{\mathrm{push}}$ at radii $R = 3, 5, 10, 6, 14$ ($\rho_S = 1$ on infinite amenable $K_{2,2,2}, C_4$), and mean pushed-to-bulk word-length Speed ratio at $t = 3$~\cite{pollard2026repo}.}
+\label{tab:distillation}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+Subgroup & Schl\"afli & $|S|$ & $\lambda$ & $h_{\mathrm{top}}$ & $\Delta H_1$ (nats) & $\Delta H_1 / H_1$ & $\rho_{\mathrm{raw}}$ & $\rho_{\mathrm{push}}$ & Speed ratio \\
+\midrule
+$\Gamma_{24}$ & $\{3,4,3,4\}$ & $24$ & $18.279$ & $2.906$ & $0.000$ & $0.00\%$ & $0.3668$ & $0.3668$ & $1.000$ \\
+$Q_3$ & $\{3,4,4\}$ & $8$ & $5.000$ & $1.609$ & $1.848$ & $58.16\%$ & $0.6949$ & $0.8983$ & $0.329$ \\
+$K_{2,2,2}$ & $\{4,3,4\}$ & $6$ & $1.000$ & $0.000$ & $2.168$ & $68.21\%$ & $0.9679$ & $0.9920$ & $0.246$ \\
+$C_6$ & $\{6,4\}$ & $6$ & $3.732$ & $1.317$ & $2.168$ & $68.21\%$ & $0.7796$ & $0.9449$ & $0.246$ \\
+$C_4$ & $\{4,4\}$ & $4$ & $1.000$ & $0.000$ & $2.496$ & $78.55\%$ & $0.9891$ & $0.9982$ & $0.164$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Although $K_{2,2,2}$ ($3\mathrm{D}$ flat) and $C_6$ ($2\mathrm{D}$ hyperbolic) share $|S| = 6$, $\Delta H_1$, and $t = 3$ speed ratio, their asymptotics diverge: $C_6$ keeps positive topological entropy $h_{\mathrm{top}} = \ln(2+\sqrt{3})$ and a non-amenable gap, whereas $K_{2,2,2}$ collapses to $h_{\mathrm{top}} = 0$ and $\rho_S = 1$ in the infinite limit. Across all four proper retractions, the light-cone edge speed ratio stays $1.000$ on $W(S)$-supported trajectories, while typical $4\mathrm{D}$ trajectories slow to $\approx k/24$ and lose $5.73$ to $7.24$ nats over three steps.

@@ -1,0 +1,107 @@
+\section{Fibrations}
+\label{sec:fibrations}
+
+Having established finite boundaryless $4$-manifolds as global containers for $\{3,4,3,4\}$, we ask how $4\mathrm{D}$ hyperbolic geometry slices into lower-dimensional sheets and $3\mathrm{D}$ fibers. Exact $3$-colorability of the commutation graph $\Gamma_{24}$ organizes all embedded reflection sheets into a complete atlas, yields certified acyclic Bestvina--Brady Morse links over every commutative ring, and uncovers an exact global coset-twist obstruction.
+
+\subsection{Subgroup Atlas}
+\label{subsec:subgroup-atlas}
+
+The $24$ roots of $D_4$ partition into three disjoint $Q_8$ cosets ($24 = 8 + 8 + 8$). Intra-coset root dot products lie in $\{2, 0, -2\}$, never $1$, so by~\eqref{eq:lorentz-gamma24} zero edges lie inside any coset. All $96$ edges split as $32 + 32 + 32$ across coset pairs, while triangle $(0, 4, 8)$ forbids $2$-coloring, fixing $\chi(\Gamma_{24}) = 3$ and ruling out $K_4$ cliques. Thus $\operatorname{Flag}(\Gamma_{24})$ is a $2$-complex with $f = (24, 96, 96, 0)$, $\chi = 24$, and $\beta = (1, 0, 23)$ over $\mathbb{F}_2$ and $\mathbb{Q}$ (no $2$-torsion).
+
+\needspace{5\baselineskip}
+\begin{theorem}[Commutation Graph Atlas]
+\label{thm:gamma24-atlas}
+For the facet commutation graph $\Gamma_{24}$ of the ideal $24$-cell:
+\begin{enumerate}
+\item Lorentzian orthogonality $2B(n_a, n_b) = 0$ holds if and only if $r_a \cdot r_b = 1$. The three $Q_8$ cosets give a proper $3$-coloring of $\Gamma_{24}$ with $8$ vertices per color class, $0$ intra-coset edges, and $32$ edges between each pair of classes. No proper $2$-coloring exists, so $\chi(\Gamma_{24}) = 3$.
+\item $\Gamma_{24}$ is $8$-regular with exact clique census $(24, 96, 96, 0)$ (zero $K_4$ cliques) and contains zero induced chordless $5$-cycles ($C_5$-free).
+\item $\Gamma_{24}$ contains induced octahedral subgraphs $K_{2,2,2}$ (flat $3\mathrm{D}$ horospheres $\{4,3,4\}$), induced $3$-cubes $Q_3$ at every open vertex neighborhood $N(v)$ (curved $3\mathrm{D}$ honeycombs $\{3,4,4\}$), induced chordless $6$-cycles $C_6 \subset Q_3$ (hyperbolic $2\mathrm{D}$ sheets $\{6,4\}$), and induced chordless $4$-cycles $C_4 \subset K_{2,2,2}$ (flat $2\mathrm{D}$ sheets $\{4,4\}$)~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+Every induced subgraph $S \subset \Gamma_{24}$ generates a convex special reflection subgroup $W(S) \le W(\Gamma_{24})$ tiling a totally geodesic sheet inside $\{3,4,3,4\}$. Table~\ref{tab:subgraph-atlas} gives the $W(F_4)$-orbit census across induced octahedra, cubes, and chordless cycles up to $C_8$ (plus $192$ chordless $9$-cycles).
+
+\begin{table}[tb]
+\centering
+\caption{Complete induced subgraph atlas of $\Gamma_{24}$ under $W(F_4)$ ($|W(F_4)| = 1{,}152$), together with exact maximum pairwise-disjoint packings, minimum vertex covers, and minimum edge covers~\cite{pollard2026repo}.}
+\label{tab:subgraph-atlas}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Family & Geometry & $|V|$ & $|E|$ & Copies & Orbits & Max disj. & Min $V$/$E$ cover \\
+\midrule
+$K_{2,2,2}$ & $\{4,3,4\}$ ($3\mathrm{D}$ flat) & $6$ & $12$ & $24$ & $1$ & $3$ & $5$ / $8$ ($8 \times 12 = 96$) \\
+$Q_3$ & $\{3,4,4\}$ ($3\mathrm{D}$ hyp.) & $8$ & $12$ & $24$ & $1$ & $2$ & $4$ / $12$ \\
+$C_4$ & $\{4,4\}$ ($2\mathrm{D}$ flat) & $4$ & $4$ & $72$ & $1$ & -- & -- \\
+$C_5$ & none ($C_5$-free) & $5$ & $5$ & $0$ & $0$ & $0$ & -- \\
+$C_6$ & $\{6,4\}$ ($2\mathrm{D}$ hyp.) & $6$ & $6$ & $832$ & $4$ & $4$ & $4$ / $16$ ($16 \times 6 = 96$) \\
+$C_7$ & $\{7,4\}$ ($2\mathrm{D}$ hyp.) & $7$ & $7$ & $1{,}152$ & $2$ & -- & -- \\
+$C_8$ & $\{8,4\}$ ($2\mathrm{D}$ hyp.) & $8$ & $8$ & $1{,}728$ & $7$ & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sheet Covers}
+\label{subsec:sheet-covers}
+
+Partitioning the $24$ facets into three disjoint hyperbolic $3\mathrm{D}$ sheets $Q_3$ ($24 = 8 + 8 + 8$) is impossible because every induced $Q_3$ in $\Gamma_{24}$ equals the open neighborhood $N(v) = \{u : r_v \cdot r_u = 1\}$ of a unique facet $v$, and two neighborhoods $N(u), N(v)$ are disjoint if and only if $v = -u$ is antipodal. Since antipodal pairs have size $2$, at most two $Q_3$ sheets can be disjoint. Moreover, every edge inside $N(v)$ joins vertices outside $v$'s $Q_8$ coset, forcing at least $4$ centers per coset ($12$ sheets total) to cover all $96$ edges. Both $C_6$ sheets and $K_{2,2,2}$ octahedra instead partition all $96$ edges with zero overlap.
+
+\begin{theorem}[Sheet Cover Bounds]
+\label{thm:sheet-covers}
+Within $\Gamma_{24}$, the induced $Q_3$, $C_6$, and $K_{2,2,2}$ families satisfy:
+\begin{enumerate}
+\item $S$ induces $Q_3$ if and only if $S = N(v)$ for some $v \in \{0,\dots,23\}$, and $N(u) \cap N(v) = \emptyset$ if and only if $v = -u$. Hence no three induced $Q_3$ sheets are pairwise disjoint and no $24 = 8 + 8 + 8$ partition exists.
+\item The minimum $Q_3$ vertex cover is $4$ (no $3$ suffice, witness $\{4, 7, 12, 15\}$). Every edge $\{a, b\} \subset N(v)$ satisfies $\operatorname{color}(a), \operatorname{color}(b) \neq \operatorname{color}(v)$, forcing minimum $Q_3$ edge cover $12$ ($4$ centers per coset).
+\item Induced chordless $C_6$ sheets admit a $24 = 6 + 6 + 6 + 6$ vertex partition and a $16$-sheet edge decomposition ($16 \times 6 = 96$). Induced $K_{2,2,2}$ octahedra admit an $8$-sheet edge decomposition ($8 \times 12 = 96$)~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Morse Links}
+\label{subsec:morse-links}
+
+Bestvina--Brady Morse theory~\cite{bestvina1997,italiano2023} slices a $4\mathrm{D}$ right-angled Coxeter complex using a local state $\sigma : \{0,\dots,23\} \to \{0, 1\}$, whose ascending and descending links are the induced flag subcomplexes $\operatorname{Lk}_+(\sigma) = \operatorname{Flag}(\Gamma_{24}[\sigma])$ and $\operatorname{Lk}_-(\sigma) = \operatorname{Flag}(\Gamma_{24}[\neg\sigma])$. Scanning all $\binom{23}{11} = 1{,}352{,}078$ balanced $12/12$ states (fixing $v_0 \in \operatorname{Lk}_+$) yields $1{,}318{,}466$ with both links connected, $31{,}776$ with $\chi = 1$, and $10{,}464$ simultaneously acyclic over $\mathbb{F}_2$ and $\mathbb{Q}$ (unbalanced scan: $23{,}892$ acyclic, with an acyclic witness of size $|V_+| = 7$). Consider the balanced states
+\begin{align}
+\label{eq:sigma-opt}
+\sigma_{\mathrm{opt}} &= \{0, 1, 2, 4, 5, 6, 7, 9, 10, 12, 13, 16\}, \nonumber\\
+\sigma_{\mathrm{twist}} &= \{0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 13, 14\}.
+\end{align}
+On $\sigma_{\mathrm{opt}}$, both $\operatorname{Lk}_+$ and $\operatorname{Lk}_-$ have $f = (12, 26, 15, 0)$ and $\chi = 1$. Ordering their $15$ triangles and $26$ edges in simplicial collapse order makes the leading $15 \times 15$ subblock of $\partial_2$ and trailing $11 \times 11$ tree subblock of $\partial_1$ lower triangular with $\pm 1$ diagonals, collapsing both links to $12$-vertex trees (roots $16$ and $23$) over \emph{every} commutative ring $R$.
+
+\begin{theorem}[Bestvina--Brady Link Acyclicity]
+\label{thm:morse-links}
+For $\sigma_{\mathrm{opt}}$ and $\sigma_{\mathrm{twist}}$ in~\eqref{eq:sigma-opt}:
+\begin{enumerate}
+\item Both $\operatorname{Lk}_+(\sigma_{\mathrm{opt}})$ and $\operatorname{Lk}_-(\sigma_{\mathrm{opt}})$ have exact clique $f$-vector $(12, 26, 15, 0)$, $\chi = 1$, and bijective flag enumerations onto their ordered vertex, edge, and triangle tables.
+\item Over every commutative ring $R$, both $\operatorname{Lk}_\pm(\sigma_{\mathrm{opt}})$ satisfy $\partial_1 \circ \partial_2 = 0$, $H_2 = 0$ ($\ker \partial_2 = 0$), $H_1 = 0$ ($\ker \partial_1 = \operatorname{im} \partial_2$), and $H_0 \cong R$ ($\operatorname{im} \partial_1$ equals the zero-sum submodule of $R^{12}$).
+\item Any $\sigma : \{0,\dots,23\} \to \{0, 1\}$ induces a well-defined $W(\Gamma_{24}) \to D_\infty^3$ action flipping $p_c \mapsto \neg p_c$ and shifting $n_c \mapsto n_c + (-1)^{p_c} s(\sigma(a))$ ($c = \operatorname{color}(a)$, $s \in \{\pm 1\}$). On $\sigma_{\mathrm{twist}}$, repeating $(0, 20)$ climbs total height $h = n_0 + n_1 + n_2$ linearly as $h(k) = 2k$ for all $k \in \mathbb{N}$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Coset Obstruction}
+\label{subsec:coset-obstruction}
+
+Combining local acyclicity with the global $W(\Gamma_{24}) \to D_\infty^3$ cocycle reveals a sharp obstruction. Crossing a facet of color $c \in \{0, 1, 2\}$ flips $p_c$ and negates the local sign of all facets in that $Q_8$ coset, cycling $(p_0, p_1, p_2) \in (\mathbb{Z}/2\mathbb{Z})^3$ through $8$ coset-parity twists ($4$ complementary pairs). Across all $4+4+4$ coset-balanced states, $169{,}712$ keep all $8$ twisted links connected, yet \emph{zero} keep all $8$ acyclic. The uniform optimum $\sigma_{\mathrm{twist}}$ achieves $f = (12, 24, 12, 0)$, $\chi = 0$, and $\beta = (1, 1, 0)$ across all $8$ twists (Table~\ref{tab:morse-scan}).
+
+\begin{table}[tb]
+\centering
+\caption{Bestvina--Brady Morse link census (top) and $3\mathrm{D}$ slice diagnostics on $B_3$ ($8{,}857$ cells) versus $\{4,3,4\}$ horosphere and $\mathbb{Z}^3$ controls (bottom): largest connected component fraction ($\mathrm{LCC}$), LCC mean degree ($\bar{d}_{\mathrm{LCC}}$), normalized Laplacian gap, best $3\mathrm{D}$ spatial covariance ratio ($3\mathrm{D}$ isotropy), and ambient top-$3$ ratio~\cite{pollard2026repo}.}
+\label{tab:morse-scan}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabularx}{\textwidth}{@{}lrrrX@{}}
+\toprule
+Scan / slice & Count / $|V|$ & $|E|$ / pass & Key invariant & Structural outcome \\
+\midrule
+Balanced $12/12$ scan & $1{,}352{,}078$ & $10{,}464$ & $f = (12, 26, 15, 0)$ & $\sigma_{\mathrm{opt}}$ collapsible, $H_1 = H_2 = 0$ over all $R$ \\
+Unbalanced scan & exhaustive & $23{,}892$ & $|V_+| = 7$ witness & Acyclic states exist across sizes \\
+$D_\infty^3$ coset-twist scan & $169{,}712$ conn. & $0$ acyclic & $f = (12, 24, 12, 0)$ & Obstruction: $\sigma_{\mathrm{twist}}$ has $\beta = (1,1,0)$ on all $8$ twists \\
+\addlinespace[2pt]
+$B_3$ Morse slice ($h \in \{0,1\}$) & $3{,}253$ & $2{,}604$ & LCC $75.28\%$, $\bar{d}_{\mathrm{LCC}} = 2.13$ & Gap $0.00522$, $3\mathrm{D}$ isotropy $1.063$ (Dirichlet bdry.) \\
+Flat $\{4,3,4\}$ horosphere & $2{,}625$ & $6{,}936$ & LCC $100\%$, $\bar{d}_{\mathrm{LCC}} = 5.28$ & Gap $0.00953$, $3\mathrm{D}$ isotropy $1.000$ (ambient $38.92$) \\
+Euclidean $\mathbb{Z}^3$ $L^1$ ball & $2{,}625$ & $6{,}936$ & LCC $100\%$, $\bar{d}_{\mathrm{LCC}} = 5.28$ & Gap $0.00953$, $3\mathrm{D}$ isotropy $1.000$ (ambient $1.000$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On $B_3$, the $h \in \{0, 1\}$ Morse slice is isotropic in its best $3\mathrm{D}$ subspace (ratio $1.063$), yet the global $D_\infty^3$ twist obstruction together with the finite-ball Dirichlet boundary of $B_3$ leaves $24.72\%$ of slice vertices outside the $\mathrm{LCC}$ and lowers $\bar{d}_{\mathrm{LCC}}$ to $2.13$. Realizing a global $S^1$-fibration of a finite ideal-$24$-cell $4$-manifold therefore requires a finite-index cover eliminating coset-twist flips~\cite{italiano2023}.

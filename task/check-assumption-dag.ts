@@ -322,6 +322,16 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.CompactonArcClosureAndFiniteDensityBareU',
   'Vibe.RelativisticSpinOrbitBandsMagnetismD4',
   'Vibe.FreeWillArchitectures3434',
+  'Vibe.SpectralRadiusFullSurvivorClosure',
+  'Vibe.MultiAxisCompactonClosure',
+  'Vibe.SpontaneousBoundaryNucleation3434',
+  'Vibe.BareUStabilizationAndSyndromeProtection3434',
+  'Vibe.HyperbolicQLDPCDistanceScaling3434',
+  'Vibe.CorrelatedNoiseThreshold3434',
+  'Vibe.VirtualS1FibrationAndQuantumPushforward3434',
+  'Vibe.CyclotomicBornSubgroupAndEinselection3434',
+  'Vibe.MagneticChernHallAndHuskLandau3434',
+  'Vibe.SpeciousPresentQualiaAndAgencyGate3434',
 ])
 
 function compareLex(a: string, b: string): number {

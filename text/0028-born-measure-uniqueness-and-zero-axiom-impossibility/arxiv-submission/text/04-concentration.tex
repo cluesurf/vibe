@@ -1,0 +1,192 @@
+\section{Concentration}
+\label{sec:concentration}
+
+Repeating an unequal coin across $N$ independent trials turns the single-trial gap into exponential separation: $L^2$ concentrates on $p$, whereas every $q \neq 2$ power law concentrates on a deformed frequency $p_q \neq p$.
+
+\subsection{Cyclotomic Coins}
+\label{subsec:cyclotomic-coins}
+
+In $\mathbb{Z}[\zeta_9][1/6]$ (denominator $6^2 = 36$), the coins $D$ and $C = D^2$ from~\eqref{eq:coins} obey the exact norm-squared identities
+\begin{equation}
+\label{eq:coin-norms}
+|D_{00}|^2 = \frac{27}{36} = \frac{3}{4},
+\quad
+|D_{01}|^2 = \frac{9}{36} = \frac{1}{4},
+\qquad
+|C_{00}|^2 = \frac{9}{36} = \frac{1}{4},
+\quad
+|C_{01}|^2 = \frac{27}{36} = \frac{3}{4},
+\end{equation}
+certified in Lean~4 over $\mathbb{Z}[\zeta_9][1/6]$ and $\mathbb{Z}[\omega]$~\cite{pollard2026repo}. Preparing $N$ independent trial qubits with coin $C$ ($p = 1/4$) or $D$ ($p = 3/4$) yields a $2^N$-branch product state indexed by strings $x \in \{0, 1\}^N$ with hit count $h(x) = \sum_{t=0}^{N-1} x_t$ and empirical frequency $f_N(x) = h(x)/N$. For $p \in [0, 1]$, the $L^2$ Born weight $B_N(p, x)$, and for $p \in (0, 1)$ the normalized $L^q$ weight $W_{q, N}(p, x)$, are
+\begin{equation}
+\label{eq:product-weights}
+B_N(p, x) = \prod_{t=0}^{N-1} p^{x_t}(1 - p)^{1 - x_t},
+\qquad
+W_{q, N}(p, x) = \frac{\prod_{t=0}^{N-1} p^{x_t q/2}(1 - p)^{(1 - x_t)q/2}}{\sum_{y \in \{0,1\}^N} \prod_{t=0}^{N-1} p^{y_t q/2}(1 - p)^{(1 - y_t)q/2}}.
+\end{equation}
+
+\subsection{Chernoff Bounds}
+\label{subsec:chernoff-bounds}
+
+Finite induction on $N$ shows that $B_N(p, \cdot)$ sums to $1$ with $\mathbb{E}[h] = Np$, hit variance $Np(1 - p)$, and frequency variance $\mathrm{Var}(f_N) = p(1 - p)/N$. Markov's inequality yields the Chebyshev bound $p(1 - p)/(N\varepsilon^2) < 1/(4N\varepsilon^2)$ at $p \in \{1/4, 3/4\}$ ($p(1 - p) = 3/16$). Exponential concentration follows from first principles: on $p \in [0, 1]$ and $u \in \mathbb{R}$, set $r(u) = p e^u/(1 - p + p e^u)$ and define the cumulant defect
+\begin{equation}
+\label{eq:cumulant-defect}
+\varphi(u) = \frac{u^2}{8} + pu - \ln\bigl(1 - p + p e^u\bigr),
+\qquad
+\varphi''(u) = \Bigl(r(u) - \frac{1}{2}\Bigr)^2 \ge 0.
+\end{equation}
+Because $\varphi(0) = \varphi'(0) = 0$ and $\varphi'' \ge 0$, integrating twice via the mean-value theorem proves Hoeffding's Bernoulli lemma~\cite{hoeffding1963}, $(1 - p)e^{-tp} + p e^{t(1-p)} \le e^{t^2/8}$. Factoring the $N$-trial moment generating function into its $N$-th power and setting $t = \pm 4\varepsilon$ bounds each tail by $\exp(-2N\varepsilon^2)$, giving the two-sided Chernoff--Hoeffding bound $2\exp(-2N\varepsilon^2)$.
+
+\subsection{Deformed Drift}
+\label{subsec:deformed-drift}
+
+For $p \in (0, 1)$, factoring the denominator of $W_{q, N}(p, x)$ in~\eqref{eq:product-weights} as $(p^{q/2} + (1 - p)^{q/2})^N$ identifies every $L^q$ product weight as an exact Bernoulli product $B_N(p_q(p), x)$ at the deformed single-trial probability
+\begin{equation}
+\label{eq:deformed-prob}
+p_q(p) = \frac{p^{q/2}}{p^{q/2} + (1 - p)^{q/2}}.
+\end{equation}
+For $p \in (0, 1) \setminus \{1/2\}$, $p_q(p) = p$ reduces to $(p/(1 - p))^{q/2 - 1} = 1$, holding if and only if $q = 2$. Every $q \neq 2$ rule thus obeys an exponential law of large numbers centered on the wrong frequency $p_q \neq p$.
+
+\begin{theorem}[Multi-Trial Concentration and Deformed Drift]
+\label{thm:concentration}
+Let $p \in [0, 1]$, $N \ge 1$, and $\varepsilon > 0$.
+\begin{enumerate}
+\item The cyclotomic coins $D$ and $C = D^2$ satisfy~\eqref{eq:coin-norms} identically in $\mathbb{Z}[\zeta_9][1/6]$ and $\mathbb{Z}[\omega]$.
+\item Under $B_N(p, \cdot)$, total weight is $1$, $\mathbb{E}[h] = Np$, $\mathrm{Var}(f_N) = p(1 - p)/N$, and
+\begin{equation}
+\label{eq:chernoff-bound}
+\sum_{|f_N(x) - p| \ge \varepsilon} B_N(p, x) \le \min\biggl\{\frac{p(1 - p)}{N\varepsilon^2},\; 2\,e^{-2 N \varepsilon^2}\biggr\},
+\end{equation}
+with $p(1 - p)/(N\varepsilon^2) < 1/(4 N \varepsilon^2)$ for $p \in \{1/4, 3/4\}$.
+\item For all $q \in \mathbb{R}$ and $p \in (0, 1)$, $W_{q, N}(p, x) = B_N(p_q(p), x)$, and for $p \in (0, 1) \setminus \{1/2\}$, $p_q(p) = p \iff q = 2$.
+\item At coin $C$ ($p = 1/4$), $p_0 = 1/2$, $p_1 = 1/(1 + \sqrt{3}) > 7/20$, and $p_4 = 1/10$, forcing the Born-band weights of $W_{4, N}$ and $W_{1, N}$ on $|f_N(x) - 1/4| \le 1/20$ to decay exponentially:
+\begin{equation}
+\label{eq:nonborn-vanish}
+\sum_{|f_N(x) - 1/4| \le 1/20} W_{4, N}\Bigl(\tfrac{1}{4}, x\Bigr) \le 2\,e^{-2 N / 100},
+\qquad
+\sum_{|f_N(x) - 1/4| \le 1/20} W_{1, N}\Bigl(\tfrac{1}{4}, x\Bigr) \le 2\,e^{-2 N / 400}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[tb]
+\centering
+\caption{Exact $2^{20} = 1{,}048{,}576$-amplitude statistics at $N = 20$ on coins $C$ ($p = 1/4$) and $D$ ($p = 3/4$), giving Born-band ($|f_{20} - p| \le 0.05$) and tail ($|f_{20} - p| \ge 0.10$) weights (norm err $\le 1.12 \times 10^{-16}$~\cite{pollard2026repo}).}
+\label{tab:n20-concentration}
+\footnotesize
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabular}{@{}crrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Mean $\mathbb{E}_q[f_{20}]$} & & \multicolumn{2}{c}{Born band ($\le 0.05$)} & \multicolumn{2}{c}{Tail ($\ge 0.10$)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+$q$ & Coin $C$ & Coin $D$ & $\mathrm{Var}_q(f_{20})$ & Coin $C$ & Coin $D$ & Coin $C$ & Coin $D$ \\
+\midrule
+$0$ & $0.5000$ & $0.5000$ & $0.012500$ & $0.0564$ & $0.0564$ & $0.9436$ & $0.9436$ \\
+$1$ & $0.3660$ & $0.6340$ & $0.011603$ & $0.3266$ & $0.3266$ & $0.6734$ & $0.6734$ \\
+$2$ & $0.2500$ & $0.7500$ & $0.009375$ & $0.5606$ & $0.5606$ & $0.4394$ & $0.4394$ \\
+$3$ & $0.1614$ & $0.8386$ & $0.006767$ & $0.3761$ & $0.3761$ & $0.6239$ & $0.6239$ \\
+$4$ & $0.1000$ & $0.9000$ & $0.004500$ & $0.1306$ & $0.1306$ & $0.8694$ & $0.8694$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.86, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.55,-0.50) -- (7.55,3.78);
+
+  % Left panel: N=20 Born-band weight across q
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.64) {Born-band weight ($N = 20$, $p = 1/4$)};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.75,0.45) -- (7.18,0.45);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.75,0.45) -- (0.75,3.26);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.84,3.26) {$W_q(|f_{20} - \tfrac{1}{4}| \le 0.05)$};
+
+  \foreach \val/\yy in {0.0/0.450, 0.2/1.219, 0.4/1.988, 0.6/2.758} {
+    \draw[twZincInk, thin] (0.75,\yy) -- (0.67,\yy);
+    \draw[twZincRule, dotted, thin] (0.75,\yy) -- (7.05,\yy);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (0.64,\yy) {\val};
+  }
+
+  \draw[twPink, fill=twPink!18, thick] (0.99,0.45) rectangle (1.71,0.667);
+  \node[anchor=south, font=\scriptsize, text=twPink] at (1.35,0.69) {$0.056$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (1.35,0.38) {$q{=}0$};
+  \node[anchor=north, font=\tiny, text=twZinc] at (1.35,0.06) {$p_0{=}0.50$};
+
+  \draw[twBlue, fill=twBlue!18, thick] (2.29,0.45) rectangle (3.01,1.706);
+  \node[anchor=south, font=\scriptsize, text=twBlue] at (2.65,1.73) {$0.327$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (2.65,0.38) {$q{=}1$};
+  \node[anchor=north, font=\tiny, text=twZinc] at (2.65,0.06) {$p_1{=}0.37$};
+
+  \draw[twViolet, fill=twViolet!20, very thick] (3.59,0.45) rectangle (4.31,2.606);
+  \node[anchor=south, font=\scriptsize\bfseries, text=twViolet] at (3.95,2.64) {$0.561$};
+  \node[anchor=north, font=\scriptsize\bfseries, text=twViolet] at (3.95,0.38) {$q{=}2$};
+  \node[anchor=north, font=\tiny, text=twViolet] at (3.95,0.06) {$p_2{=}0.25$};
+
+  \draw[twEmerald, fill=twEmerald!18, thick] (4.89,0.45) rectangle (5.61,1.896);
+  \node[anchor=south, font=\scriptsize, text=twEmerald] at (5.25,1.92) {$0.376$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (5.25,0.38) {$q{=}3$};
+  \node[anchor=north, font=\tiny, text=twZinc] at (5.25,0.06) {$p_3{=}0.16$};
+
+  \draw[twZinc, fill=twZinc!16, thick] (6.19,0.45) rectangle (6.91,0.952);
+  \node[anchor=south, font=\scriptsize, text=twZinc] at (6.55,0.98) {$0.131$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (6.55,0.38) {$q{=}4$};
+  \node[anchor=north, font=\tiny, text=twZinc] at (6.55,0.06) {$p_4{=}0.10$};
+
+  % Right panel: Chernoff-Hoeffding vs Chebyshev envelope
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.64) {Chernoff--Hoeffding envelope ($\varepsilon = 0.10$)};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.75,0.45) -- (14.85,0.45);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.75,0.45) -- (8.75,3.26);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.84,3.26) {bound / weight};
+  \node[font=\scriptsize, text=twZincInk] at (11.65,-0.32) {independent trials $N$};
+
+  \foreach \n/\xx in {0/8.75, 50/9.90, 100/11.05, 150/12.20, 200/13.35, 250/14.50} {
+    \draw[twZincInk, thin] (\xx,0.45) -- (\xx,0.37);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.36) {\n};
+  }
+  \foreach \val/\yy in {0.0/0.450, 0.2/0.950, 0.4/1.450, 0.6/1.950, 0.8/2.450, 1.0/2.950} {
+    \draw[twZincInk, thin] (8.75,\yy) -- (8.67,\yy);
+    \draw[twZincRule, dotted, thin] (8.75,\yy) -- (14.60,\yy);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.65,\yy) {\val};
+  }
+
+  % Vertical hairline at N = 20 (x = 9.21), label rotated cleanly in empty left strip
+  \draw[twZincRule, dashed, thin] (9.21,0.45) -- (9.21,2.95);
+  \node[rotate=90, anchor=center, font=\tiny, text=twZinc] at (9.00,2.28) {$N{=}20$};
+
+  % Chebyshev min(1, 18.75/N) (twEmerald dashed)
+  \draw[twEmerald, thick, dashed]
+    (8.75,2.950) -- (9.181,2.950) -- (9.21,2.794) -- (9.44,2.013) --
+    (9.90,1.388) -- (10.475,1.075) -- (11.05,0.919) -- (12.20,0.763) --
+    (13.35,0.684) -- (14.50,0.638);
+
+  % Chernoff 2 exp(-2 N (0.10)^2) (twViolet solid)
+  \draw[twViolet, very thick]
+    (8.75,2.950) -- (9.547,2.950) -- (9.90,2.289) -- (10.475,1.566) --
+    (11.05,1.127) -- (11.625,0.860) -- (12.20,0.699) -- (13.35,0.542) -- (14.50,0.484);
+
+  % q=1 Born-band bound 2 exp(-2 N (0.05)^2) (twBlue dotted)
+  \draw[twBlue, thick, densely dotted]
+    (8.75,2.950) -- (11.938,2.950) -- (12.775,2.534) -- (13.35,2.289) -- (14.50,1.883);
+
+  % Exact N=20 points (2^20 amplitudes) with zero curve crossings
+  \fill[twViolet] (9.21,1.548) circle (2.1pt);
+  \draw[twViolet!75, thin] (10.22,2.42) -- (9.27,1.60);
+  \node[anchor=west, font=\tiny, text=twViolet, inner sep=1pt] at (10.24,2.46) {$q{=}2$ tail ($0.439$)};
+  \fill[twPink] (9.21,0.776) circle (2.1pt);
+  \node[anchor=west, font=\tiny, text=twPink, inner sep=1pt] at (9.30,0.68) {$q{=}4$ band ($0.131$)};
+
+  % Legend right placed in open white pocket x in [11.55, 14.3], y in [1.14, 1.88]
+  \draw[twViolet, very thick] (11.55,1.86) -- (11.98,1.86);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (12.03,1.86) {$2 e^{-0.02 N}$};
+  \draw[twEmerald, thick, dashed] (11.55,1.50) -- (11.98,1.50);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (12.03,1.50) {$3/(16 N \varepsilon^2)$};
+  \draw[twBlue, thick, densely dotted] (11.55,1.14) -- (11.98,1.14);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (12.03,1.14) {$2 e^{-0.005 N}$};
+\end{tikzpicture}
+\caption{Multi-trial concentration on coin $C$ ($p = 1/4$). Left: exact $2^{20}$-amplitude Born-band weight at $N = 20$ peaks at $q = 2$ ($0.561$). Right: $2 e^{-0.02 N}$ bounds both the $q = 2$ tail ($|f_N - 1/4| \ge 0.10$) and $q = 4$ Born-band ($|f_N - 1/4| \le 0.05$), beside Chebyshev $3/(16 N \varepsilon^2)$ ($\varepsilon = 0.10$), $2 e^{-0.005 N}$ ($q = 1$), and exact $N = 20$ points.}
+\label{fig:concentration}
+\end{figure}
+
+Table~\ref{tab:n20-concentration} and Figure~\ref{fig:concentration} confirm this separation across all $2^{20} = 1{,}048{,}576$ amplitudes at $N = 20$ (matching Theorem~\ref{thm:concentration} to $< 10^{-13}$). Yet multi-trial divergence compares pre-selected weight rules and does not show that pointer-basis unitary equivariance alone forbids $q \neq 2$. Section~\ref{sec:impossibility} proves that exclusion is impossible without a separate axiom.

@@ -1,0 +1,34 @@
+\section{Open Problems}
+\label{sec:open-problems}
+
+Table~\ref{tab:scope-map} maps each theorem's Lean~4 domain against companion audits and scope boundaries.
+
+\begin{table}[tb]
+\centering
+\caption{Verification map separating Lean~4 proofs from companion audits and scope boundaries~\cite{pollard2026repo}.}
+\label{tab:scope-map}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\toprule
+Result & Verification & Exact domain & Scope boundary \\
+\midrule
+Theorem~\ref{thm:fine-graining} (fine-graining) & Lean~4 + num. & $\mathbb{R}$, $\mathbb{Z}[\omega][1/6]$ & Restricts to $L^q$ power laws and $q = 0$ count \\
+Theorem~\ref{thm:envariance} (envariance) & Lean~4 + num. & $S_M$, $[0,1]$, $\mathbb{Z}[\omega]$ & Envariance, fiber additivity, monotone $\mu(|\psi_j|^2)$ \\
+Theorem~\ref{thm:concentration} (concentration) & Lean~4 + num. & $\{0,1\}^N$, $2^{20}$ amps & Product states ($N \le 20$ exhaustive audit) \\
+Theorem~\ref{thm:impossibility} (impossibility) & Lean~4 + num. & $B_n \subset O(n)$, $440$ ops & Pointer-basis equivariance (not full $U(n)$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{1. Operational single-shot outcome selection.}
+Theorems~\ref{thm:fine-graining}--\ref{thm:concentration} fix the measure $|\psi_i|^2$ under fine-graining additivity and prove exponential concentration. Neither supplies a mechanism selecting one definite outcome per run or linking operational collapse to branch weight, leaving single-shot outcome selection open.
+
+\paragraph{2. Discrete unitary subgroups over cyclotomic rings.}
+Theorem~\ref{thm:impossibility} uses $B_n \subset O(n)$, while Gleason's theorem~\cite{gleason1957} on continuous $U(n)$ ($n \ge 3$) uses frame-function additivity. Finding the smallest subgroup of $U(n)$ over $\mathbb{Z}[\zeta_9][1/6]$ whose equivariance excludes non-Born rules without fine-graining additivity remains open.
+
+\paragraph{3. Coupled many-body decoherence and pointer emergence.}
+Sections~\ref{sec:envariance} and~\ref{sec:concentration} treat idealized Schmidt states and independent product trials. Establishing how an interacting walk on $\{3,4,3,4\}$ dynamically selects a stable pointer basis, suppresses off-diagonal interference across shells, and approaches product-trial concentration under finite-range couplings remains open.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted with earlier modeling, scripts, and initial Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive audits, remediation, and manuscript revision. The author takes full responsibility for all claims, proofs, and errors.
