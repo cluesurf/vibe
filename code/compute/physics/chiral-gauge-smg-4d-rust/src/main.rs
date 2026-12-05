@@ -349,7 +349,7 @@ fn eig_hermitian_core(n: usize, mat: &[C64], need_evecs: bool) -> (Vec<f64>, Vec
             }
         }
 
-        // Phase correction on subdiagonal entry to make T real tridiagonal
+        // Subdiagonal complex phase correction to make T real tridiagonal
         let sub_val = phase.scale(-norm);
         a[(k + 1) * n + k] = sub_val;
         a[k * n + (k + 1)] = sub_val.conj();
@@ -1419,7 +1419,7 @@ fn solve_5d_d4_slab_svd(ls: usize, m_dw: f64, k: [f64; 4], roots: &[[i32; 4]]) -
     let p_norm = d4_dirac_norm_sq(k, roots).sqrt();
     let diag = 1.0 - m_dw + w_k;
 
-    // Build 2*ls x 2*ls Hermitian squared block matrix [0, D5; D5^T, 0] or direct B = D5^T D5 + p^2 I
+    // Build direct squared Hermitian block matrix B = D5^T D5 + p^2 I
     let mut b_mat = vec![0.0_f64; ls * ls];
     for s in 0..ls {
         b_mat[s * ls + s] = diag * diag + p_norm * p_norm;
@@ -1608,7 +1608,8 @@ struct Z2SlabRow {
     delta_mirror: f64,
     m_phys: f64,
     max_28_mirror_condensates: f64,
-    phys_z2_flux_stiffness: f64,
+    z2_wilson_plaq_stiffness: f64,
+    phys_chiral_slope: f64,
 }
 
 /// Exact coupled 5D slab (4 physical modes at s=0 + 4 mirror Spin(7) modes at s=L_s-1 +
@@ -1817,8 +1818,8 @@ fn solve_z2_slab_sector(
 
     // Physical-wall single-particle excitation m_phys vs mirror-wall single-particle excitation Delta_mirror:
     // Measure exact single-particle odd-parity excitation gaps by creating a fermion on physical wall (mode 0)
-    // vs mirror wall (mode 4) inside the odd-fermion-total sector!
-    let gap_in_charged_sector = |charge_mirror: bool| -> f64 {
+    // vs mirror wall (mode 4) inside the odd-fermion-total sector, plus k_z dispersion at kz_probe = 0.05.
+    let build_charged_ham = |charge_mirror: bool, kz_probe: f64| -> (Vec<(u16, usize)>, Vec<usize>, Vec<C64>) {
         let mut c_basis: Vec<(u16, usize)> = Vec::with_capacity(256);
         for fock in 0_u16..256 {
             let np = (fock & 0x0F).count_ones() % 2;
@@ -1844,7 +1845,17 @@ fn solve_z2_slab_sector(
             let xb_bit = xa_bit ^ np_par ^ g_p_bit;
             let x_a_val = if xa_bit == 0 { 1.0 } else { -1.0 };
             let x_b_val = if xb_bit == 0 { 1.0 } else { -1.0 };
-            hc[col * c_dim + col].re += g_elec * (2.0 - x_a_val - x_b_val);
+            let mut e_diag = g_elec * (2.0 - x_a_val - x_b_val);
+            if kz_probe != 0.0 {
+                let mut q_ch = 0.0_f64;
+                for a in 0..4 {
+                    let chi = if a < 2 { 1.0 } else { -1.0 };
+                    let n_a = if ((p_fock >> a) & 1) != 0 { 0.5 } else { -0.5 };
+                    q_ch += chi * n_a;
+                }
+                e_diag += kz_probe * q_ch;
+            }
+            hc[col * c_dim + col].re += e_diag;
             let row_mag = c_idx[((fock as usize) << 1) | (xa_bit ^ 1)];
             hc[row_mag * c_dim + col].re -= k_mag;
             for r_m in 0..16 {
@@ -1865,6 +1876,12 @@ fn solve_z2_slab_sector(
                 }
             }
         }
+        (c_basis, c_idx, hc)
+    };
+
+    let gap_in_charged_sector = |charge_mirror: bool| -> f64 {
+        let (c_basis, c_idx, hc) = build_charged_ham(charge_mirror, 0.0);
+        let c_dim = c_basis.len();
         let (ev_c, vec_c) = eig_hermitian(c_dim, &hc);
         let mut test_vec = vec![0.0_f64; c_dim];
         let mode = if charge_mirror { 4 } else { 0 };
@@ -1893,21 +1910,22 @@ fn solve_z2_slab_sector(
         weighted_min
     };
 
-    // Physical-wall chiral energy dispersion + gauge-loop flux susceptibility
+    // Wilson plaquette loop stiffness |d^2 E_0 / d phi_plaq^2| + chiral Weyl dispersion slope at kz_probe = 0.05
     let eps = 1e-3_f64;
     let e_p = eig_hermitian_evals(dim, &build_ham(eps, 0.0))[0];
     let e_m = eig_hermitian_evals(dim, &build_ham(-eps, 0.0))[0];
-    let phys_z2_flux_stiffness = ((e_p + e_m - 2.0 * ev[0]) / (eps * eps)).abs();
+    let z2_wilson_plaq_stiffness = ((e_p + e_m - 2.0 * ev[0]) / (eps * eps)).abs();
 
-    // Check physical-wall chiral dispersion slope in charged physical sector (k_z = 0.05)
+    let kz_probe = 0.05_f64;
+    let e_vac_kz = eig_hermitian_evals(dim, &build_ham(0.0, kz_probe))[0];
+    let (c_basis_kz, _c_idx_kz, hc_kz) = build_charged_ham(false, kz_probe);
+    let e_ch_kz = eig_hermitian_evals(c_basis_kz.len(), &hc_kz)[0];
+    let phys_chiral_slope = (e_ch_kz - e_vac_kz) / kz_probe;
+
     let delta_mirror = gap_in_charged_sector(true);
     let m_phys = gap_in_charged_sector(false).max(0.0);
 
-    let gauss_comm_max_err = if (g_coupling - 0.5).abs() < 1e-9 && ls == 4 {
-        audit_z2_slab_gauss_commutation(h16, t_wall, v_smg, g_coupling)
-    } else {
-        0.0
-    };
+    let gauss_comm_max_err = audit_z2_slab_gauss_commutation(h16, t_wall, v_smg, g_coupling);
 
     Z2SlabRow {
         g_coupling,
@@ -1921,7 +1939,8 @@ fn solve_z2_slab_sector(
         delta_mirror,
         m_phys,
         max_28_mirror_condensates,
-        phys_z2_flux_stiffness,
+        z2_wilson_plaq_stiffness,
+        phys_chiral_slope,
     }
 }
 
@@ -1990,7 +2009,7 @@ fn build_q8_fermion_rep(n_doublets: usize, g: usize) -> Vec<C64> {
     let mut rep = vec![C64::ZERO; f_dim * f_dim];
 
     // Factorizes cleanly as tensor product of 4x4 single-doublet matrices:
-    // on |0>: 1; on |up>: u[0][0]|up> + u[1][0]|dn>; on |dn>: u[0][1]|up> + u[1][1]|dn>;
+    // on |0> it acts as 1, on |up> as u[0][0]|up> + u[1][0]|dn>, on |dn> as u[0][1]|up> + u[1][1]|dn>,
     // on |up,dn>: det(u) |up,dn> = +1 |up,dn> (since Q_8 < SU(2) has det = 1!).
     let mut d4 = vec![C64::ZERO; 16];
     d4[0 * 4 + 0] = C64::ONE;
@@ -2041,6 +2060,7 @@ struct Q8SlabRow {
     ls: usize,
     unconstrained_dim: usize,
     singlet_sector_dim: usize,
+    probe_sector_dim: usize,
     gauss_comm_max_err: f64,
     cayley_q8_comm_err: f64,
     e0: f64,
@@ -2048,12 +2068,34 @@ struct Q8SlabRow {
     m_phys: f64,
     max_28_mirror_condensates: f64,
     q8_wilson_loop_exp: f64,
+    phys_chiral_slope: f64,
 }
 
 struct Q8SingletCache {
     cayley_q8_comm_err: f64,
+    rep1_monomial: Vec<Vec<(usize, C64)>>,
+    rep2_monomial: Vec<Vec<(usize, C64)>>,
     proj: Vec<C64>,
     sing_cols: Vec<Vec<C64>>,
+    odd_list: Vec<usize>,
+    odd_idx_of_sub: Vec<usize>,
+    probe_cols: Vec<Vec<C64>>,
+}
+
+fn extract_monomial(dim: usize, mat: &[C64]) -> Vec<(usize, C64)> {
+    let mut out = Vec::with_capacity(dim);
+    for col in 0..dim {
+        let mut found: Option<(usize, C64)> = None;
+        for row in 0..dim {
+            let v = mat[row * dim + col];
+            if v.norm_sq() > 1e-24 {
+                assert!(found.is_none(), "Q_8 rep expected monomial");
+                found = Some((row, v));
+            }
+        }
+        out.push(found.expect("Q_8 rep column zero"));
+    }
+    out
 }
 
 impl Q8SingletCache {
@@ -2061,6 +2103,8 @@ impl Q8SingletCache {
         let cayley_q8_comm_err = audit_cayley_q8_commutation(h16);
         let rep1: Vec<Vec<C64>> = (0..8).map(|q| build_q8_fermion_rep(1, q)).collect();
         let rep2: Vec<Vec<C64>> = (0..8).map(|q| build_q8_fermion_rep(2, q)).collect();
+        let rep1_monomial: Vec<Vec<(usize, C64)>> = rep1.iter().map(|m| extract_monomial(4, m)).collect();
+        let rep2_monomial: Vec<Vec<(usize, C64)>> = rep2.iter().map(|m| extract_monomial(16, m)).collect();
 
         let sub_dim = 512_usize;
         let mut proj = vec![C64::ZERO; sub_dim * sub_dim];
@@ -2070,21 +2114,10 @@ impl Q8SingletCache {
                 let m_c = (col >> 3) & 0x0F;
                 let hl_c = col & 7;
                 let hl_r = q8_mul(q, q8_mul(hl_c, q8_inv(q)));
-                for p_r in 0..4 {
-                    let u_p = rep1[q][p_r * 4 + p_c];
-                    if u_p.norm_sq() < 1e-24 {
-                        continue;
-                    }
-                    for m_r in 0..16 {
-                        let u_m = rep2[q][m_r * 16 + m_c];
-                        if u_m.norm_sq() < 1e-24 {
-                            continue;
-                        }
-                        let row = (p_r << 7) | (m_r << 3) | hl_r;
-                        proj[row * sub_dim + col] =
-                            proj[row * sub_dim + col].add(u_p.mul(u_m).scale(0.125));
-                    }
-                }
+                let (p_r, u_p) = rep1_monomial[q][p_c];
+                let (m_r, u_m) = rep2_monomial[q][m_c];
+                let row = (p_r << 7) | (m_r << 3) | hl_r;
+                proj[row * sub_dim + col] = proj[row * sub_dim + col].add(u_p.mul(u_m).scale(0.125));
             }
         }
 
@@ -2097,36 +2130,229 @@ impl Q8SingletCache {
             }
         }
 
+        // Physical-wall j_phys = 1/2 charged static-probe singlet sector (odd fermion parity x external probe spinor)
+        let mut odd_list: Vec<usize> = Vec::with_capacity(256);
+        let mut odd_idx_of_sub = vec![usize::MAX; sub_dim];
+        for sub_c in 0..sub_dim {
+            let p_c = sub_c >> 7;
+            let m_c = (sub_c >> 3) & 0x0F;
+            let par = (p_c.count_ones() + m_c.count_ones()) % 2;
+            if par == 1 {
+                let oi = odd_list.len();
+                odd_idx_of_sub[sub_c] = oi;
+                odd_list.push(sub_c);
+            }
+        }
+
+        let odd_probe_dim = odd_list.len() * 2;
+        let mut proj_probe = vec![C64::ZERO; odd_probe_dim * odd_probe_dim];
+        for q in 0..8 {
+            let u_ext = q8_mat(q);
+            for (oi, &sub_c) in odd_list.iter().enumerate() {
+                let p_c = sub_c >> 7;
+                let m_c = (sub_c >> 3) & 0x0F;
+                let hl_c = sub_c & 7;
+                let hl_r = q8_mul(q, q8_mul(hl_c, q8_inv(q)));
+                let (p_r, u_p) = rep1_monomial[q][p_c];
+                let (m_r, u_m) = rep2_monomial[q][m_c];
+                let sub_r = (p_r << 7) | (m_r << 3) | hl_r;
+                let oi_r = odd_idx_of_sub[sub_r];
+                for sigma_c in 0..2 {
+                    let col_p = (oi << 1) | sigma_c;
+                    for sigma_r in 0..2 {
+                        let u_s = u_ext[sigma_r][sigma_c];
+                        if u_s.norm_sq() > 1e-24 {
+                            let row_p = (oi_r << 1) | sigma_r;
+                            proj_probe[row_p * odd_probe_dim + col_p] =
+                                proj_probe[row_p * odd_probe_dim + col_p]
+                                    .add(u_p.mul(u_m).mul(u_s).scale(0.125));
+                        }
+                    }
+                }
+            }
+        }
+        let (pr_evals, pr_evecs) = eig_hermitian(odd_probe_dim, &proj_probe);
+        let mut probe_cols: Vec<Vec<C64>> = Vec::new();
+        for k in 0..odd_probe_dim {
+            if (pr_evals[k] - 1.0).abs() < 1e-6 {
+                let col_vec: Vec<C64> = (0..odd_probe_dim)
+                    .map(|r| pr_evecs[r * odd_probe_dim + k])
+                    .collect();
+                probe_cols.push(col_vec);
+            }
+        }
+
         Q8SingletCache {
             cayley_q8_comm_err,
+            rep1_monomial,
+            rep2_monomial,
             proj,
             sing_cols,
+            odd_list,
+            odd_idx_of_sub,
+            probe_cols,
         }
     }
+}
+
+/// Apply a single column of the genuine unconstrained 2-link Q_8 Hamiltonian H_4096
+/// (basis index = (p << 10) | (m << 6) | (ha << 3) | hb) into `out`.
+fn apply_q8_4096_col(
+    h16: &[f64],
+    g_coupling: f64,
+    v_smg: f64,
+    t_wall: f64,
+    col: usize,
+    out: &mut Vec<(usize, C64)>,
+) {
+    out.clear();
+    let p_c = col >> 10;
+    let m_c = (col >> 6) & 0x0F;
+    let ha_c = (col >> 3) & 7;
+    let hb_c = col & 7;
+    let g_elec = 0.5 * g_coupling * g_coupling;
+    let k_mag = 0.35_f64;
+
+    let hl = q8_mul(q8_inv(hb_c), ha_c);
+    let u_hl = q8_mat(hl);
+    let tr_re = u_hl[0][0].re + u_hl[1][1].re;
+    out.push((col, C64::from_re(-k_mag * tr_re + 12.0 * g_elec)));
+
+    for gen_q in 2..8 {
+        let ha_n = q8_mul(gen_q, ha_c);
+        out.push(((p_c << 10) | (m_c << 6) | (ha_n << 3) | hb_c, C64::from_re(-g_elec)));
+        let hb_n = q8_mul(gen_q, hb_c);
+        out.push(((p_c << 10) | (m_c << 6) | (ha_c << 3) | hb_n, C64::from_re(-g_elec)));
+    }
+
+    for m_r in 0..16 {
+        let v = h16[m_r * 16 + m_c];
+        if v != 0.0 {
+            out.push(((p_c << 10) | (m_r << 6) | (ha_c << 3) | hb_c, C64::from_re(v_smg * v)));
+        }
+    }
+
+    if t_wall != 0.0 {
+        let u_a = q8_mat(ha_c);
+        let u_b = q8_mat(hb_c);
+        let fock6 = ((m_c << 2) | p_c) as u16;
+        for a in 0..2 {
+            for b in 0..2 {
+                let u_ab = u_a[a][b].add(u_b[a][b]);
+                if u_ab.norm_sq() < 1e-24 {
+                    continue;
+                }
+                if let Some((sgn, f_out)) =
+                    apply_ferm_chain(fock6, &[(FermKind::Cre, 2 + a), (FermKind::Ann, b)])
+                {
+                    let p_out = (f_out & 3) as usize;
+                    let m_out = ((f_out >> 2) & 0x0F) as usize;
+                    let row = (p_out << 10) | (m_out << 6) | (ha_c << 3) | hb_c;
+                    out.push((row, u_ab.scale(0.5 * t_wall * sgn)));
+                }
+                if let Some((sgn, f_out)) =
+                    apply_ferm_chain(fock6, &[(FermKind::Cre, b), (FermKind::Ann, 2 + a)])
+                {
+                    let p_out = (f_out & 3) as usize;
+                    let m_out = ((f_out >> 2) & 0x0F) as usize;
+                    let row = (p_out << 10) | (m_out << 6) | (ha_c << 3) | hb_c;
+                    out.push((row, u_ab.conj().scale(0.5 * t_wall * sgn)));
+                }
+            }
+        }
+    }
+}
+
+/// Matrix-free verification of exact local Gauss commutation [H_4096, G_0(q)] = 0 and [H_4096, G_1(q)] = 0
+/// across all 4096 unconstrained states and all nontrivial q in Q_8 at both vertices.
+fn audit_q8_4096_gauss(
+    q8_cache: &Q8SingletCache,
+    h16: &[f64],
+    g_coupling: f64,
+    v_smg: f64,
+    t_wall: f64,
+) -> f64 {
+    let dim4096 = 4096_usize;
+    let mut max_err = 0.0_f64;
+    let mut buf = vec![C64::ZERO; dim4096];
+    let mut stamp = vec![0_u32; dim4096];
+    let mut epoch = 0_u32;
+    let mut touched: Vec<usize> = Vec::with_capacity(64);
+    let mut out1: Vec<(usize, C64)> = Vec::with_capacity(48);
+    let mut out2: Vec<(usize, C64)> = Vec::with_capacity(48);
+    let mut perm = vec![0_usize; dim4096];
+    let mut phase = vec![C64::ZERO; dim4096];
+
+    for vertex in 0..2 {
+        for q in 1..8 {
+            let q_inv = q8_inv(q);
+            for col in 0..dim4096 {
+                let p_c = col >> 10;
+                let m_c = (col >> 6) & 0x0F;
+                let ha_c = (col >> 3) & 7;
+                let hb_c = col & 7;
+                if vertex == 0 {
+                    let (p_r, u_p) = q8_cache.rep1_monomial[q][p_c];
+                    let ha_r = q8_mul(ha_c, q_inv);
+                    let hb_r = q8_mul(hb_c, q_inv);
+                    perm[col] = (p_r << 10) | (m_c << 6) | (ha_r << 3) | hb_r;
+                    phase[col] = u_p;
+                } else {
+                    let (m_r, u_m) = q8_cache.rep2_monomial[q][m_c];
+                    let ha_r = q8_mul(q, ha_c);
+                    let hb_r = q8_mul(q, hb_c);
+                    perm[col] = (p_c << 10) | (m_r << 6) | (ha_r << 3) | hb_r;
+                    phase[col] = u_m;
+                }
+            }
+
+            for col in 0..dim4096 {
+                epoch += 1;
+                touched.clear();
+                let g_col = perm[col];
+                let ph_col = phase[col];
+                apply_q8_4096_col(h16, g_coupling, v_smg, t_wall, g_col, &mut out1);
+                for &(r, v) in &out1 {
+                    if stamp[r] != epoch {
+                        stamp[r] = epoch;
+                        buf[r] = C64::ZERO;
+                        touched.push(r);
+                    }
+                    buf[r] = buf[r].add(v.mul(ph_col));
+                }
+                apply_q8_4096_col(h16, g_coupling, v_smg, t_wall, col, &mut out2);
+                for &(r, v) in &out2 {
+                    let gr = perm[r];
+                    if stamp[gr] != epoch {
+                        stamp[gr] = epoch;
+                        buf[gr] = C64::ZERO;
+                        touched.push(gr);
+                    }
+                    buf[gr] = buf[gr].sub(v.mul(phase[r]));
+                }
+                for &r in &touched {
+                    max_err = max_err.max(buf[r].abs());
+                }
+            }
+        }
+    }
+    max_err
 }
 
 /// Exact coupled 5D slab (1 physical SU(2) doublet at s=0 + 2 mirror SU(2) doublets with Spin(7)
 /// H_Cayley at s=L_s-1 + 2 live non-Abelian Q_8 < SU(2) gauge links (h_A, h_B)).
 /// Unconstrained Hilbert dimension = 4 * 16 * 8 * 8 = 4096.
-fn solve_q8_nonabelian_slab(
+fn build_q8_sub_hamiltonian(
     q8_cache: &Q8SingletCache,
     h16: &[f64],
-    bilins_28: &[Vec<C64>],
     g_coupling: f64,
     v_smg: f64,
-    ls: usize,
     t_wall: f64,
-) -> Q8SlabRow {
+    kz_probe: f64,
+) -> (Vec<C64>, Vec<f64>) {
     let sub_dim = 512_usize;
-    let cayley_q8_comm_err = q8_cache.cayley_q8_comm_err;
-    let proj = &q8_cache.proj;
-    let sing_cols = &q8_cache.sing_cols;
-    let sing_dim = sing_cols.len();
-
-    // Build Hamiltonian on the 512 gauge-fixed space (equivalent to the full 4096 space projected by P_sing):
-    // H_sub = V_SMG H_Cayley + H_elec_Q8(g) + H_mag_Q8 + H_phys_disp + H_wall(t_wall, h_loop)
     let mut h_sub = vec![C64::ZERO; sub_dim * sub_dim];
-    let mut w_loop_op = vec![C64::ZERO; sub_dim * sub_dim];
+    let mut w_loop_diag = vec![0.0_f64; sub_dim];
     let g_elec = 0.5 * g_coupling * g_coupling;
     let k_mag = 0.35_f64;
 
@@ -2135,22 +2361,26 @@ fn solve_q8_nonabelian_slab(
         let m_c = (col >> 3) & 0x0F;
         let hl_c = col & 7;
 
-        // 1. Magnetic Wilson loop -k_mag * Re Tr(U(h_loop))
+        // 1. Magnetic Wilson loop -k_mag * Re Tr(U(h_loop)) and chiral physical-wall dispersion probe
         let u_hl = q8_mat(hl_c);
         let tr_re = u_hl[0][0].re + u_hl[1][1].re;
-        h_sub[col * sub_dim + col] = h_sub[col * sub_dim + col].add(C64::from_re(-k_mag * tr_re));
-        w_loop_op[col * sub_dim + col] = C64::from_re(0.5 * tr_re);
+        let n_phys = (p_c.count_ones() as f64) - 1.0;
+        let e_disp = if kz_probe != 0.0 { kz_probe * n_phys } else { 0.0 };
+        h_sub[col * sub_dim + col] =
+            h_sub[col * sub_dim + col].add(C64::from_re(-k_mag * tr_re + 12.0 * g_elec + e_disp));
+        w_loop_diag[col] = 0.5 * tr_re;
 
-        // 2. Non-Abelian Q_8 electric Casimir (g^2 / 2) * sum_{gen in {2,3,4,5,6,7}} (1 - L_gen/2 - R_gen/2)
-        h_sub[col * sub_dim + col] = h_sub[col * sub_dim + col].add(C64::from_re(6.0 * g_elec));
+        // 2. Exact 2-link non-Abelian Q_8 electric Casimir under h_B = 1 axial gauge at v_1:
+        //    Link A gives (g^2/2) * sum_gamma (I - L_gamma)
+        //    Link B gives (g^2/2) * sum_gamma (I - R_mir(gamma) x L_gamma) (compensating mirror-wall rotation!)
         for gen_q in 2..8 {
             let hl_l = q8_mul(gen_q, hl_c);
-            let row_l = (p_c << 7) | (m_c << 3) | hl_l;
-            h_sub[row_l * sub_dim + col] = h_sub[row_l * sub_dim + col].add(C64::from_re(-0.5 * g_elec));
+            let row_a = (p_c << 7) | (m_c << 3) | hl_l;
+            h_sub[row_a * sub_dim + col] = h_sub[row_a * sub_dim + col].add(C64::from_re(-g_elec));
 
-            let hl_r = q8_mul(hl_c, gen_q);
-            let row_r = (p_c << 7) | (m_c << 3) | hl_r;
-            h_sub[row_r * sub_dim + col] = h_sub[row_r * sub_dim + col].add(C64::from_re(-0.5 * g_elec));
+            let (m_r, r_val) = q8_cache.rep2_monomial[gen_q][m_c];
+            let row_b = (p_c << 7) | (m_r << 3) | hl_l;
+            h_sub[row_b * sub_dim + col] = h_sub[row_b * sub_dim + col].add(r_val.scale(-g_elec));
         }
 
         // 3. Mirror-wall Spin(7) 4-fermion interaction V_SMG * H_Cayley
@@ -2163,7 +2393,7 @@ fn solve_q8_nonabelian_slab(
         }
 
         // 4. Physical-mirror SU(2) gauge-covariant tunneling:
-        // t_wall * sum_{a,b in {0,1}} (c^\dagger_{mir,a} (U(h_loop) + I)_{ab} c_{phys,b} + h.c.)
+        //    t_wall / 2 * sum_{a,b} (c^\dagger_{mir,a} (U(h_loop) + I)_{ab} c_{phys,b} + h.c.)
         let fock6 = ((m_c << 2) | p_c) as u16;
         for a in 0..2 {
             for b in 0..2 {
@@ -2184,67 +2414,128 @@ fn solve_q8_nonabelian_slab(
             }
         }
     }
+    (h_sub, w_loop_diag)
+}
 
-    // Verify exact commutation [H_sub, P_sing] = 0 across the entire 512-dim space (equivalent to [H, G] = 0 on 4096)
-    let mut gauss_comm_max_err = 0.0_f64;
-    if (g_coupling - 0.5).abs() < 1e-9 && ls == 4 {
-        let mut hp = vec![C64::ZERO; sub_dim * sub_dim];
-        let mut ph = vec![C64::ZERO; sub_dim * sub_dim];
-        for r in 0..sub_dim {
-            for k in 0..sub_dim {
-                let h_rk = h_sub[r * sub_dim + k];
-                if h_rk.norm_sq() > 0.0 {
-                    for c in 0..sub_dim {
-                        hp[r * sub_dim + c] = hp[r * sub_dim + c].add(h_rk.mul(proj[k * sub_dim + c]));
-                    }
-                }
-            }
-        }
-        for k in 0..sub_dim {
-            for c in 0..sub_dim {
-                let h_kc = h_sub[k * sub_dim + c];
-                if h_kc.norm_sq() > 0.0 {
-                    for r in 0..sub_dim {
-                        ph[r * sub_dim + c] = ph[r * sub_dim + c].add(proj[r * sub_dim + k].mul(h_kc));
-                    }
-                }
-            }
-        }
-        for idx in 0..(sub_dim * sub_dim) {
-            gauss_comm_max_err = gauss_comm_max_err.max(hp[idx].sub(ph[idx]).abs());
-        }
-    }
-
-    // Project H_sub into the exact Q_8 singlet basis: H_sing = V^H H_sub V
-    let mut h_sing = vec![C64::ZERO; sing_dim * sing_dim];
-    let mut hv = vec![vec![C64::ZERO; sub_dim]; sing_dim];
-    for j in 0..sing_dim {
+fn project_q8_singlet(sub_dim: usize, basis_cols: &[Vec<C64>], h_sub: &[C64]) -> Vec<C64> {
+    let b_dim = basis_cols.len();
+    let mut hv = vec![vec![C64::ZERO; sub_dim]; b_dim];
+    for j in 0..b_dim {
         for r in 0..sub_dim {
             let mut acc = C64::ZERO;
             for c in 0..sub_dim {
                 if h_sub[r * sub_dim + c].norm_sq() > 0.0 {
-                    acc = acc.add(h_sub[r * sub_dim + c].mul(sing_cols[j][c]));
+                    acc = acc.add(h_sub[r * sub_dim + c].mul(basis_cols[j][c]));
                 }
             }
             hv[j][r] = acc;
         }
     }
-    for i in 0..sing_dim {
-        for j in i..sing_dim {
+    let mut h_proj = vec![C64::ZERO; b_dim * b_dim];
+    for i in 0..b_dim {
+        for j in i..b_dim {
             let mut acc = C64::ZERO;
             for r in 0..sub_dim {
-                acc = acc.add(sing_cols[i][r].conj().mul(hv[j][r]));
+                acc = acc.add(basis_cols[i][r].conj().mul(hv[j][r]));
             }
-            h_sing[i * sing_dim + j] = acc;
-            h_sing[j * sing_dim + i] = acc.conj();
+            h_proj[i * b_dim + j] = acc;
+            h_proj[j * b_dim + i] = acc.conj();
         }
     }
+    h_proj
+}
 
+fn project_q8_probe(q8_cache: &Q8SingletCache, h_sub: &[C64]) -> Vec<C64> {
+    let sub_dim = 512_usize;
+    let odd_list = &q8_cache.odd_list;
+    let odd_idx_of_sub = &q8_cache.odd_idx_of_sub;
+    let probe_cols = &q8_cache.probe_cols;
+    let odd_probe_dim = odd_list.len() * 2;
+    let p_dim = probe_cols.len();
+
+    // Sparse application of (H_sub_odd x I_2) to each probe basis column
+    let mut hv = vec![vec![C64::ZERO; odd_probe_dim]; p_dim];
+    for (r_oi, &sub_r) in odd_list.iter().enumerate() {
+        for (c_oi, &sub_c) in odd_list.iter().enumerate() {
+            let h_rc = h_sub[sub_r * sub_dim + sub_c];
+            if h_rc.norm_sq() > 0.0 {
+                let _ = odd_idx_of_sub[sub_r];
+                for j in 0..p_dim {
+                    hv[j][r_oi << 1] = hv[j][r_oi << 1].add(h_rc.mul(probe_cols[j][c_oi << 1]));
+                    hv[j][(r_oi << 1) | 1] =
+                        hv[j][(r_oi << 1) | 1].add(h_rc.mul(probe_cols[j][(c_oi << 1) | 1]));
+                }
+            }
+        }
+    }
+    let mut h_probe = vec![C64::ZERO; p_dim * p_dim];
+    for i in 0..p_dim {
+        for j in i..p_dim {
+            let mut acc = C64::ZERO;
+            for r in 0..odd_probe_dim {
+                acc = acc.add(probe_cols[i][r].conj().mul(hv[j][r]));
+            }
+            h_probe[i * p_dim + j] = acc;
+            h_probe[j * p_dim + i] = acc.conj();
+        }
+    }
+    h_probe
+}
+
+fn solve_q8_nonabelian_slab(
+    q8_cache: &Q8SingletCache,
+    h16: &[f64],
+    bilins_28: &[Vec<C64>],
+    g_coupling: f64,
+    v_smg: f64,
+    ls: usize,
+    t_wall: f64,
+) -> Q8SlabRow {
+    let sub_dim = 512_usize;
+    let cayley_q8_comm_err = q8_cache.cayley_q8_comm_err;
+    let proj = &q8_cache.proj;
+    let sing_cols = &q8_cache.sing_cols;
+    let sing_dim = sing_cols.len();
+    let probe_dim = q8_cache.probe_cols.len();
+
+    let (h_sub, w_loop_diag) = build_q8_sub_hamiltonian(q8_cache, h16, g_coupling, v_smg, t_wall, 0.0);
+
+    // Verify BOTH unconstrained [H_4096, G_0(q)] = 0 & [H_4096, G_1(q)] = 0 AND reduced [H_sub, P_sing] = 0
+    // on EVERY (g, L_s) row with zero shortcuts.
+    let err_4096 = audit_q8_4096_gauss(q8_cache, h16, g_coupling, v_smg, t_wall);
+    let mut hp = vec![C64::ZERO; sub_dim * sub_dim];
+    let mut ph = vec![C64::ZERO; sub_dim * sub_dim];
+    for r in 0..sub_dim {
+        for k in 0..sub_dim {
+            let h_rk = h_sub[r * sub_dim + k];
+            if h_rk.norm_sq() > 0.0 {
+                for c in 0..sub_dim {
+                    hp[r * sub_dim + c] = hp[r * sub_dim + c].add(h_rk.mul(proj[k * sub_dim + c]));
+                }
+            }
+        }
+    }
+    for k in 0..sub_dim {
+        for c in 0..sub_dim {
+            let h_kc = h_sub[k * sub_dim + c];
+            if h_kc.norm_sq() > 0.0 {
+                for r in 0..sub_dim {
+                    ph[r * sub_dim + c] = ph[r * sub_dim + c].add(proj[r * sub_dim + k].mul(h_kc));
+                }
+            }
+        }
+    }
+    let mut err_sub = 0.0_f64;
+    for idx in 0..(sub_dim * sub_dim) {
+        err_sub = err_sub.max(hp[idx].sub(ph[idx]).abs());
+    }
+    let gauss_comm_max_err = err_4096.max(err_sub);
+
+    // 1. Exact singlet sector (G_0 = I, G_1 = I, dim = 88)
+    let h_sing = project_q8_singlet(sub_dim, sing_cols, &h_sub);
     let (ev_sing, vec_sing) = eig_hermitian(sing_dim, &h_sing);
     let gs_deg_manifold = ev_sing.iter().filter(|&&val| (val - ev_sing[0]).abs() < 1e-6).count().max(1);
 
-    // Check all 28 Majorana bilinear condensates via the basis-independent ground-manifold trace
-    // Tr(rho_GS B_ab) / gs_deg_manifold across the full Q_8-coupled ground manifold.
     let mut psi_gs_cols: Vec<Vec<C64>> = Vec::with_capacity(gs_deg_manifold);
     for k in 0..gs_deg_manifold {
         let mut psi_k = vec![C64::ZERO; sub_dim];
@@ -2257,6 +2548,7 @@ fn solve_q8_nonabelian_slab(
         psi_gs_cols.push(psi_k);
     }
 
+    // 2. All 28 Majorana bilinear condensates via basis-independent Tr(rho_GS B_ab) / gs_deg_manifold
     let mut max_28_mirror_condensates = 0.0_f64;
     for b_mat in bilins_28 {
         let mut acc = C64::ZERO;
@@ -2279,17 +2571,16 @@ fn solve_q8_nonabelian_slab(
         max_28_mirror_condensates = max_28_mirror_condensates.max(acc.abs() / (gs_deg_manifold as f64));
     }
 
-    // Measure non-Abelian Wilson loop expectation Tr(rho_GS * 1/2 Re Tr U(h_loop))
+    // 3. Non-Abelian Wilson loop expectation Tr(rho_GS * 1/2 Re Tr U(h_loop))
     let mut q8_wilson_loop_exp = 0.0_f64;
     for psi_k in &psi_gs_cols {
         for r in 0..sub_dim {
-            q8_wilson_loop_exp += psi_k[r].norm_sq() * w_loop_op[r * sub_dim + r].re;
+            q8_wilson_loop_exp += psi_k[r].norm_sq() * w_loop_diag[r];
         }
     }
     q8_wilson_loop_exp /= gs_deg_manifold as f64;
 
-    // Measure exact mirror-wall Spin(7) excitation energy <n | H_Cayley | n> - (-14) across Q_8 singlet eigenstates,
-    // and separate the physical-wall residual splitting m_phys = ev_sing[1] - ev_sing[0] from mirror-wall gap delta_mirror.
+    // 4. Mirror-wall Spin(7) excitation gap across singlet sector
     let mut delta_mirror = f64::INFINITY;
     for k in 0..sing_dim {
         let mut psi_k = vec![C64::ZERO; sub_dim];
@@ -2321,7 +2612,17 @@ fn solve_q8_nonabelian_slab(
     if !delta_mirror.is_finite() {
         delta_mirror = 14.0 * v_smg;
     }
-    let m_phys = if t_wall == 0.0 { 0.0 } else { (ev_sing[1] - ev_sing[0]).max(0.0) };
+
+    // 5. Genuine physical-wall charged j_phys = 1/2 sector mass splitting m_phys & kz_probe = 0.05 dispersion slope
+    let h_probe = project_q8_probe(q8_cache, &h_sub);
+    let ev_probe = eig_hermitian_evals(probe_dim, &h_probe);
+    let m_phys = if t_wall == 0.0 { 0.0 } else { (ev_probe[0] - ev_sing[0]).abs() };
+
+    let kz_probe = 0.05_f64;
+    let (h_sub_kz, _) = build_q8_sub_hamiltonian(q8_cache, h16, g_coupling, v_smg, t_wall, kz_probe);
+    let e_sing_kz = eig_hermitian_evals(sing_dim, &project_q8_singlet(sub_dim, sing_cols, &h_sub_kz))[0];
+    let e_probe_kz = eig_hermitian_evals(probe_dim, &project_q8_probe(q8_cache, &h_sub_kz))[0];
+    let phys_chiral_slope = (e_probe_kz - e_sing_kz) / kz_probe;
 
     Q8SlabRow {
         g_coupling,
@@ -2329,6 +2630,7 @@ fn solve_q8_nonabelian_slab(
         ls,
         unconstrained_dim: 4096,
         singlet_sector_dim: sing_dim,
+        probe_sector_dim: probe_dim,
         gauss_comm_max_err,
         cayley_q8_comm_err,
         e0: ev_sing[0],
@@ -2336,6 +2638,7 @@ fn solve_q8_nonabelian_slab(
         m_phys,
         max_28_mirror_condensates,
         q8_wilson_loop_exp,
+        phys_chiral_slope,
     }
 }
 
@@ -2419,7 +2722,7 @@ fn run_anomalous_15_controls() -> AnomalousControl15Report {
 
     // 3. Odd Witten SU(2) anomaly control: 1 mirror doublet (dim 4: |0>, |up>, |dn>, |up,dn>)
     //    Even with arbitrary U(1)-symmetric SU(2) Hubbard interaction V (n_up - 1/2)(n_dn - 1/2),
-    //    the SU(2)-singlet manifold {|0>, |up,dn>} is 2-fold degenerate (gs_deg = 2); lifting it
+    //    the SU(2)-singlet manifold {|0>, |up,dn>} is 2-fold degenerate (gs_deg = 2), and lifting it
     //    requires Delta (c^\dagger_up c^\dagger_dn + h.c.), producing nonzero bilinear condensate |<c_up c_dn>| = 0.5!
     let mut h_1d_sym = vec![0.0_f64; 4 * 4];
     for s in 0..4 {
@@ -2683,7 +2986,7 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, pa: &PartAReport, pb: &PartBRe
     for (i, row) in pb.z2_slab_scan.iter().enumerate() {
         let comma = if i + 1 < pb.z2_slab_scan.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"g_coupling\": {}, \"v_smg\": {}, \"ls\": {}, \"t_wall\": {}, \"unconstrained_dim\": {}, \"gauss_sector_dim\": {}, \"gauss_comm_max_err\": {}, \"e0\": {}, \"delta_mirror\": {}, \"m_phys\": {}, \"max_28_mirror_condensates\": {}, \"phys_z2_flux_stiffness\": {}}}{}\n",
+            "      {{\"g_coupling\": {}, \"v_smg\": {}, \"ls\": {}, \"t_wall\": {}, \"unconstrained_dim\": {}, \"gauss_sector_dim\": {}, \"gauss_comm_max_err\": {}, \"e0\": {}, \"delta_mirror\": {}, \"m_phys\": {}, \"max_28_mirror_condensates\": {}, \"z2_wilson_plaq_stiffness\": {}, \"phys_chiral_slope\": {}}}{}\n",
             fmt_f64(row.g_coupling),
             fmt_f64(row.v_smg),
             row.ls,
@@ -2695,7 +2998,8 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, pa: &PartAReport, pb: &PartBRe
             fmt_f64(row.delta_mirror),
             fmt_f64(row.m_phys),
             fmt_f64(row.max_28_mirror_condensates),
-            fmt_f64(row.phys_z2_flux_stiffness),
+            fmt_f64(row.z2_wilson_plaq_stiffness),
+            fmt_f64(row.phys_chiral_slope),
             comma
         ));
     }
@@ -2705,12 +3009,13 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, pa: &PartAReport, pb: &PartBRe
     for (i, row) in pb.q8_slab_scan.iter().enumerate() {
         let comma = if i + 1 < pb.q8_slab_scan.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"g_coupling\": {}, \"v_smg\": {}, \"ls\": {}, \"unconstrained_dim\": {}, \"singlet_sector_dim\": {}, \"gauss_comm_max_err\": {}, \"cayley_q8_comm_err\": {}, \"e0\": {}, \"delta_mirror\": {}, \"m_phys\": {}, \"max_28_mirror_condensates\": {}, \"q8_wilson_loop_exp\": {}}}{}\n",
+            "      {{\"g_coupling\": {}, \"v_smg\": {}, \"ls\": {}, \"unconstrained_dim\": {}, \"singlet_sector_dim\": {}, \"probe_sector_dim\": {}, \"gauss_comm_max_err\": {}, \"cayley_q8_comm_err\": {}, \"e0\": {}, \"delta_mirror\": {}, \"m_phys\": {}, \"max_28_mirror_condensates\": {}, \"q8_wilson_loop_exp\": {}, \"phys_chiral_slope\": {}}}{}\n",
             fmt_f64(row.g_coupling),
             fmt_f64(row.v_smg),
             row.ls,
             row.unconstrained_dim,
             row.singlet_sector_dim,
+            row.probe_sector_dim,
             fmt_f64(row.gauss_comm_max_err),
             fmt_f64(row.cayley_q8_comm_err),
             fmt_f64(row.e0),
@@ -2718,6 +3023,7 @@ fn serialize_json(mode: RunMode, elapsed_ms: f64, pa: &PartAReport, pb: &PartBRe
             fmt_f64(row.m_phys),
             fmt_f64(row.max_28_mirror_condensates),
             fmt_f64(row.q8_wilson_loop_exp),
+            fmt_f64(row.phys_chiral_slope),
             comma
         ));
     }
@@ -2890,15 +3196,64 @@ mod tests {
             assert!(row.gauss_comm_max_err < 1e-14);
             assert!(row.delta_mirror > 1.0, "Z_2 mirror gap collapsed: {:?}", row);
             assert!(row.max_28_mirror_condensates < 1e-13, "Z2 cond: {:?}", row);
-            assert!(row.phys_z2_flux_stiffness > 1e-2);
+            assert!(row.z2_wilson_plaq_stiffness > 1e-2);
+            assert!((row.phys_chiral_slope - 1.0).abs() < 1e-2, "Z2 slope: {:?}", row);
         }
 
         for row in &pb.q8_slab_scan {
             assert!(row.cayley_q8_comm_err < 1e-13);
             assert!(row.gauss_comm_max_err < 1e-13);
+            assert_eq!(row.probe_sector_dim, 128);
             assert!(row.delta_mirror > 1.0, "Q_8 mirror gap collapsed: {:?}", row);
             assert!(row.max_28_mirror_condensates < 1e-13, "Q8 cond: {:?}", row);
+            assert!((row.phys_chiral_slope - 1.0).abs() < 1e-2, "Q8 slope: {:?}", row);
         }
+
+        // Exact unitary equivalence check: || H_4096 W |col> - W H_sub |col> || < 1e-13 across all 512 cols!
+        let h16 = build_spin7_cayley_16();
+        let q8_cache = Q8SingletCache::new(&h16);
+        let (h_sub_eq, _) = build_q8_sub_hamiltonian(&q8_cache, &h16, 0.5, 1.0, 0.02, 0.0);
+        let mut h4096_out = Vec::with_capacity(48);
+        let mut lhs = vec![C64::ZERO; 4096];
+        let mut rhs = vec![C64::ZERO; 4096];
+        let inv_sqrt8 = 1.0 / (8.0_f64).sqrt();
+        let mut max_red_err = 0.0_f64;
+        for col in 0..512 {
+            lhs.fill(C64::ZERO);
+            rhs.fill(C64::ZERO);
+            let p_c = col >> 7;
+            let m_c = (col >> 3) & 0x0F;
+            let hl_c = col & 7;
+            for g1 in 0..8 {
+                let (m_rot, r_coef) = q8_cache.rep2_monomial[g1][m_c];
+                let ha_g = q8_mul(g1, hl_c);
+                let in_4096 = (p_c << 10) | (m_rot << 6) | (ha_g << 3) | g1;
+                let w_coef = r_coef.scale(inv_sqrt8);
+                apply_q8_4096_col(&h16, 0.5, 1.0, 0.02, in_4096, &mut h4096_out);
+                for &(r4, val) in &h4096_out {
+                    lhs[r4] = lhs[r4].add(val.mul(w_coef));
+                }
+            }
+            for r_sub in 0..512 {
+                let h_rc = h_sub_eq[r_sub * 512 + col];
+                if h_rc.norm_sq() < 1e-24 {
+                    continue;
+                }
+                let p_r = r_sub >> 7;
+                let m_r = (r_sub >> 3) & 0x0F;
+                let hl_r = r_sub & 7;
+                for g1 in 0..8 {
+                    let (m_rot, r_coef) = q8_cache.rep2_monomial[g1][m_r];
+                    let ha_g = q8_mul(g1, hl_r);
+                    let r4 = (p_r << 10) | (m_rot << 6) | (ha_g << 3) | g1;
+                    rhs[r4] = rhs[r4].add(r_coef.scale(inv_sqrt8).mul(h_rc));
+                }
+            }
+            for r4 in 0..4096 {
+                max_red_err = max_red_err.max(lhs[r4].sub(rhs[r4]).abs());
+            }
+        }
+        assert!(max_red_err < 1e-13, "W^dag H_4096 W != H_sub: {max_red_err}");
 
         assert_eq!(pb.anomalous_controls.spin10_16_u1_cubic, 0);
         assert_ne!(pb.anomalous_controls.anom_15_missing_er_u1_cubic, 0);

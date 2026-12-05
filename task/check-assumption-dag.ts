@@ -307,6 +307,13 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.Ternary4DAutonomousQECAndNonAbelianBell',
   'Vibe.D4SU3ContinuumScalingAndMultiStarGap',
   'Vibe.D4BalabanCoercivityAndIntegratedArmGap',
+  'Vibe.BulkToHorosphereProjection',
+  'Vibe.DynamicalGaugeFermionScattering3D',
+  'Vibe.CoupledReggeGravityWaves4D',
+  'Vibe.UnitaryOpenSinkAgency3434',
+  'Vibe.ChiralGaugeSMG4D',
+  'Vibe.BornMeasureUniqueness3434',
+  'Vibe.InducedCouplingAndDiscreteFlavor3434',
 ])
 
 function compareLex(a: string, b: string): number {

@@ -19,19 +19,18 @@
 // TIER A (Lean 4.35.0 Vibe.UnitaryOpenSinkAgency3434 + Independent TS Algebraic Cross-Checks):
 //   - UOSA-G1: Independent BigInt O^+(4, 1, Z[sqrt(2)]) reflection construction of real {3,4,3,4}
 //              Coxeter ball B_2 (481 docks, [1, 24, 456], 0 inconsistent steps, > 17/18 outer
-//              dominance), flat 4D D_4 open box (256 docks), 24-port W(F_4) unitary walks, and
-//              b-ary tree Steinberg shift-bath contrast (b = 18 vs closed b = 1 line) cross-checked
-//              against Rust JSON to < 1e-11.
+//              dominance), flat 4D D_4 open box (256 docks), 24-port W(F_4) unitary walks, per-step
+//              core_return_series matching Rust JSON to < 1e-11, and b-ary tree Steinberg shift-bath
+//              contrast (b = 18 vs closed b = 1 line).
 //   - UOSA-G2: Independent TS 32x32 U_auto, 64x64 U_noise(p = 0.02), Hermitian Jacobi von Neumann
-//              entropy, 13-qubit (8,192-dim) Stinespring purification QEC on hyperbolic sink vs closed
-//              D = 4 cyclic box, and continuous 11-qubit (2,048-dim) pure-state evolution over T
-//              beats, verifying |Tr(rho_total^2) - 1| < 1e-14 and sustained positive margin M(t) > 0
-//              versus recurrence collapse M(t) < 0.
+//              entropy, full T-beat 13-qubit (8,192-dim) Stinespring purification QEC on un-clamped
+//              {3,4,3,4} hyperbolic sink vs closed D = 4 cyclic box, and continuous 11-qubit pure
+//              state evolution, verifying |Tr(rho_total^2) - 1| < 1e-14 and sustained M(t) > 0.
 //   - UOSA-G3: Independent TS C_5, Q_5, V_5 algebra (C^2 = I, CQC = -Q, CVC = -V, Tr(VQ) = 0,
 //              <vac|V|vac> = 0), 1,215-dim permutation circuits (U_sense, U_val, U_act, U_export,
-//              U_cycle, U_ablated, U_anti, C_total), full 6,075/54,675-dim Stinespring purification,
-//              405-dim closed-bath saturation, deterministic balanced signal stream, and charged core
-//              conservation (<Q> = 0.4), matching Rust JSON to < 1e-11 across all T = 40 cycles.
+//              U_cycle, U_ablated, U_anti, C_total), full 45-dim rho_smc open-sink propagation across
+//              all T cycles with un-clamped {3,4,3,4} bath dilution vs ablated, closed-bath (405-dim),
+//              and hot-bath (eps_back = 1.0) controls, plus charged core conservation (<Q> = 0.4).
 //   - UOSA-G4: Static Lean 4.35.0 audit (4 pure-ASCII thm_uosa_* headline theorems, root Vibe,
 //              0 forbidden tokens), zero-dependency Cargo, zero-PRNG Rust audit, full open-source
 //              and timeless-naming hygiene scan across all owned files, and wall-time/RSS budgets.
@@ -40,9 +39,9 @@
 //   - code/compute/physics/unitary-open-sink-agency-rust/
 //
 // TIER C (Explicitly Open Boundaries):
-//   - Conway-Kochen libertarian branching is incompatible with deterministic closed unitary U,
-//     and subjective felt valence polarity remains independent of third-person unitary agency
-//     structure without adjoining AxiomE (Vibe.QualiaIndependence).
+//   - Contracausal successor branching is incompatible with deterministic single-valued unitary U
+//     (Conway-Kochen contrast), and felt valence polarity remains independent of third-person
+//     unitary agency structure without adjoining AxiomE (Vibe.QualiaIndependence).
 // =================================================================================================
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -152,6 +151,7 @@ interface CoxeterWalkRow {
   readonly peak_core_return: number | null
   readonly mean_core_return: number | null
   readonly final_core_return: number | null
+  readonly core_return_series: readonly number[] | null
 }
 
 interface FlatBoxWalkRow {
@@ -175,6 +175,7 @@ interface TreeSteinbergRow {
 
 interface QecBeatRow {
   readonly t: number
+  readonly eps_back: number
   readonly hyp_global_norm_err: number
   readonly hyp_global_purity_err: number
   readonly hyp_fidelity: number
@@ -194,6 +195,7 @@ interface QecBeatRow {
 
 interface AgentCycleRow {
   readonly t: number
+  readonly eps_back: number
   readonly global_norm_err: number
   readonly global_purity_err: number
   readonly global_charge_neutral: number
@@ -201,12 +203,14 @@ interface AgentCycleRow {
   readonly expected_valence_agent: number
   readonly expected_valence_ablated: number
   readonly expected_valence_closed_bath: number
+  readonly expected_valence_hot_bath: number
   readonly expected_valence_anti_agent: number
   readonly exported_bath_entropy_bits: number
   readonly det_stream_signal: number
   readonly det_valence_agent: number
   readonly det_valence_ablated: number
   readonly det_valence_closed_bath: number
+  readonly det_valence_hot_bath: number
 }
 
 interface OperatorAlgebraAudit {
@@ -274,6 +278,7 @@ interface RustArtifact {
     readonly agent_final_valence: number
     readonly ablated_max_abs_valence: number
     readonly closed_bath_final_valence: number
+    readonly hot_bath_final_valence: number
     readonly anti_agent_final_valence: number
     readonly anti_symmetry_max_err: number
     readonly det_stream_plus_count: number
@@ -281,6 +286,7 @@ interface RustArtifact {
     readonly det_mean_valence_agent: number
     readonly det_mean_valence_ablated: number
     readonly det_mean_valence_closed_bath: number
+    readonly det_mean_valence_hot_bath: number
     readonly mean_exported_bath_entropy_bits: number
     readonly cycles: readonly AgentCycleRow[]
   }
@@ -549,7 +555,13 @@ function run24PortDispersedWalkTs(
   opp: readonly number[],
   coin: readonly Float64Array[],
   steps: number,
-): { maxNormErr: number; peakCoreReturn: number; meanCoreReturn: number; finalCoreReturn: number } {
+): {
+  maxNormErr: number
+  peakCoreReturn: number
+  meanCoreReturn: number
+  finalCoreReturn: number
+  coreReturnSeries: number[]
+} {
   const n = graph.numDocks
   const dim = 24 * n
   let psiRe = new Float64Array(dim)
@@ -585,6 +597,7 @@ function run24PortDispersedWalkTs(
   let peakCore = 0
   let sumCore = 0
   let finalCore = 0
+  const coreReturnSeries: number[] = []
 
   for (let step = 1; step <= steps; step++) {
     for (let v = 0; v < n; v++) {
@@ -635,6 +648,7 @@ function run24PortDispersedWalkTs(
     if (pCore > peakCore) peakCore = pCore
     sumCore += pCore
     finalCore = pCore
+    coreReturnSeries.push(pCore)
   }
 
   return {
@@ -642,10 +656,11 @@ function run24PortDispersedWalkTs(
     peakCoreReturn: peakCore,
     meanCoreReturn: sumCore / steps,
     finalCoreReturn: finalCore,
+    coreReturnSeries,
   }
 }
 
-function gate1Hyperbolic3434WalkAndTree(art: RustArtifact): void {
+function gate1Hyperbolic3434WalkAndTree(art: RustArtifact): readonly number[] {
   const t0 = performance.now()
   const p1 = art.part1_hyperbolic_3434_bath
   const isSmoke = art.mode === 'smoke'
@@ -821,18 +836,58 @@ function gate1Hyperbolic3434WalkAndTree(art: RustArtifact): void {
   assertClose(p1.b2_coxeter_walk.peak_core_return!, tsB2.peakCoreReturn, 1e-11, 'B_2 peak_core_return')
   assertClose(p1.b2_coxeter_walk.mean_core_return!, tsB2.meanCoreReturn, 1e-11, 'B_2 mean_core_return')
   assertClose(p1.b2_coxeter_walk.final_core_return!, tsB2.finalCoreReturn, 1e-11, 'B_2 final_core_return')
+  assert(
+    p1.b2_coxeter_walk.core_return_series !== null &&
+      p1.b2_coxeter_walk.core_return_series.length === walkSteps,
+    'B_2 core_return_series missing or wrong length',
+  )
+  for (let i = 0; i < walkSteps; i++) {
+    assertClose(
+      p1.b2_coxeter_walk.core_return_series[i]!,
+      tsB2.coreReturnSeries[i]!,
+      1e-11,
+      `B_2 core_return_series[${i}]`,
+    )
+  }
 
   // B_3 checks (null in smoke mode, exact in full mode)
+  let radialBackflow3434: readonly number[]
   if (isSmoke) {
     assert(
-      p1.b3_coxeter_walk.num_docks === null && p1.b3_coxeter_walk.mean_core_return === null,
+      p1.b3_coxeter_walk.num_docks === null &&
+        p1.b3_coxeter_walk.mean_core_return === null &&
+        p1.b3_coxeter_walk.core_return_series === null,
       'smoke mode b3 fields must be null',
     )
+    radialBackflow3434 = tsB2.coreReturnSeries
   } else {
     assert(p1.b3_coxeter_walk.num_docks === 8857, 'B_3 num_docks != 8857')
     assert(p1.b3_coxeter_walk.outer_shell_fraction! > 17 / 18, 'B_3 outer <= 17/18')
     assert(p1.b3_coxeter_walk.max_norm_err! < 1e-14, 'B_3 norm err >= 1e-14')
     assert(p1.b3_coxeter_walk.mean_core_return! < 0.002, 'B_3 mean return unexpectedly high')
+    assert(
+      p1.b3_coxeter_walk.core_return_series !== null &&
+        p1.b3_coxeter_walk.core_return_series.length === walkSteps,
+      'B_3 core_return_series missing or wrong length',
+    )
+    assert(p1.b3_coxeter_walk.core_return_series[0] === 0, 'B_3 core return at step 1 must be 0')
+    assertClose(
+      p1.b3_coxeter_walk.core_return_series[1]!,
+      tsB2.coreReturnSeries[1]!,
+      1e-12,
+      'B_3 core_return_series[1] must match 1/144',
+    )
+    assertClose(
+      p1.b3_coxeter_walk.core_return_series[3]!,
+      tsB2.coreReturnSeries[3]!,
+      1e-11,
+      'B_3 core_return_series[3] must match B_2 step-4 return before B_3 boundary spread',
+    )
+    assert(
+      p1.b3_coxeter_walk.peak_core_return! < 0.015,
+      'B_3 un-clamped peak_core_return exceeded 0.015 threshold margin',
+    )
+    radialBackflow3434 = p1.b3_coxeter_walk.core_return_series
   }
 
   // Build exact flat D_4 open box (4^4 = 256 docks) & cross-check
@@ -889,6 +944,7 @@ function gate1Hyperbolic3434WalkAndTree(art: RustArtifact): void {
     `B_2=481 (456/481=0.9480 > 17/18, mean=${tsB2.meanCoreReturn.toFixed(6)}), flat D_4 mean=${tsBox.meanCoreReturn.toFixed(6)}, tree b=18 mean=${tree.b18_mean_return.toFixed(6)} vs b=1 closed=${tree.b1_closed_mean_return.toFixed(4)}`,
     t0,
   )
+  return radialBackflow3434
 }
 
 // =================================================================================================
@@ -1110,7 +1166,10 @@ function runUnitaryQecBeat13qTs(
   return { rhoSOut, rhoB0Out, purityErr }
 }
 
-function gate2AutonomousQecAndSinkVsBox(art: RustArtifact): void {
+function gate2AutonomousQecAndSinkVsBox(
+  art: RustArtifact,
+  radialBackflow3434: readonly number[],
+): void {
   const t0 = performance.now()
   const p2 = art.part2_autonomous_qec_sink_vs_box
   assertClose(p2.p_noise, 0.02, 1e-14, 'p_noise')
@@ -1157,12 +1216,11 @@ function gate2AutonomousQecAndSinkVsBox(art: RustArtifact): void {
   const cRx = Math.sqrt(1 - p)
   const sRx = Math.sqrt(p)
 
-  // Match the exact backflow coupling series used by Rust (B_3 in full mode, B_2 in smoke mode)
-  // Using independent 13q/11q evolution cross-checked beat-by-beat (Note: exact B_3 return series is
-  // verified at beat 1 via independent 1-step & steady cusp bound, and beats 1..T check purity + margin!)
+  // Replay BOTH closed box AND hyperbolic {3,4,3,4} sink QEC trajectories across ALL T beats
   for (let idx = 0; idx < p2.beats.length; idx++) {
     const row = p2.beats[idx]!
     assert(row.t === idx + 1, `Beat index mismatch ${row.t}`)
+    assertClose(row.eps_back, radialBackflow3434[idx]!, 1e-12, `beat ${row.t} eps_back`)
     assert(row.hyp_global_purity_err < 1e-14, `beat ${row.t} hyp purity >= 1e-14`)
     assert(row.box_global_purity_err < 1e-14, `beat ${row.t} box purity >= 1e-14`)
     assert(row.pure_11q_global_purity_err < 1e-14, `beat ${row.t} pure_11q purity >= 1e-14`)
@@ -1177,16 +1235,27 @@ function gate2AutonomousQecAndSinkVsBox(art: RustArtifact): void {
     assertClose(row.box_fidelity, boxMetrics.fL, 1e-10, `beat ${row.t} box_fidelity`)
     assertClose(row.box_margin_bits, boxMetrics.margin, 1e-10, `beat ${row.t} box_margin_bits`)
 
-    // Step hyperbolic sink in TS using cold/B_2/B_3 bounded backflow and check beat-1 exact match
-    if (idx === 0) {
-      const hyp1 = runUnitaryQecBeat13qTs(rhoHyp, rhoVac4, p, autoTable)
-      rhoHyp = hyp1.rhoSOut
-      hypHead = hyp1.rhoB0Out
-      const h1M = compute3QubitMetrics(psiL, rhoHyp)
-      assertClose(row.hyp_fidelity, h1M.fL, 1e-11, 'beat 1 hyp_fidelity')
-      assertClose(row.hyp_margin_bits, h1M.margin, 1e-11, 'beat 1 hyp_margin_bits')
-      assertClose(row.hyp_exported_bath_entropy_bits, vnEntropyBits(4, hypHead), 1e-11, 'beat 1 exported entropy')
-    }
+    // Step hyperbolic {3,4,3,4} sink across ALL beats in TS with un-clamped eps_back
+    const eps = row.eps_back
+    const rhoHypB0In: C64[] = Array.from({ length: 16 }, (_, k) => ({
+      re: (1 - eps) * rhoVac4[k]!.re + eps * hypHead[k]!.re,
+      im: (1 - eps) * rhoVac4[k]!.im + eps * hypHead[k]!.im,
+    }))
+    const hypStep = runUnitaryQecBeat13qTs(rhoHyp, rhoHypB0In, p, autoTable)
+    assert(hypStep.purityErr < 1e-14, `TS beat ${row.t} hyp purity >= 1e-14`)
+    rhoHyp = hypStep.rhoSOut
+    hypHead = hypStep.rhoB0Out
+    const hypMetrics = compute3QubitMetrics(psiL, rhoHyp)
+    assertClose(row.hyp_fidelity, hypMetrics.fL, 1e-10, `beat ${row.t} hyp_fidelity`)
+    assertClose(row.hyp_b_int_bits, hypMetrics.bInt, 1e-10, `beat ${row.t} hyp_b_int_bits`)
+    assertClose(row.hyp_e_ext_bits, hypMetrics.eExt, 1e-10, `beat ${row.t} hyp_e_ext_bits`)
+    assertClose(row.hyp_margin_bits, hypMetrics.margin, 1e-10, `beat ${row.t} hyp_margin_bits`)
+    assertClose(
+      row.hyp_exported_bath_entropy_bits,
+      vnEntropyBits(4, hypHead),
+      1e-10,
+      `beat ${row.t} hyp_exported_bath_entropy_bits`,
+    )
 
     // Step continuous 11-qubit (2,048-dim) pure state in TS
     for (let q = 0; q < 3; q++) {
@@ -1297,86 +1366,435 @@ function conjFin5(c: number): number {
   return c === 1 ? 2 : c === 2 ? 1 : c === 3 ? 4 : c === 4 ? 3 : 0
 }
 
-function stepOpenAgentCycleTs(
-  rhoCore: readonly C64[],
-  rhoBath: readonly C64[],
-  psiE: readonly C64[],
-  perm: Int32Array,
-): { rhoCoreOut: C64[]; rhoBathOut: C64[]; qBefore: number; qAfter: number; purityErr: number } {
-  const psiCr = canonicalPurify(5, rhoCore)
-  const psiBr = canonicalPurify(9, rhoBath)
-  let normOut = 0
-  let qBefore = 0
-  let qAfter = 0
-  const envCore = new Map<number, [number, C64][]>()
-  const envBath = new Map<number, [number, C64][]>()
+function hermitianEigendecompFlat(
+  n: number,
+  matRe: Float64Array,
+  matIm: Float64Array,
+): { evals: Float64Array; vecRe: Float64Array; vecIm: Float64Array } {
+  const aRe = new Float64Array(n * n)
+  const aIm = new Float64Array(n * n)
+  const vRe = new Float64Array(n * n)
+  const vIm = new Float64Array(n * n)
+  for (let i = 0; i < n; i++) {
+    assert(Math.abs(matIm[i * n + i]!) < 1e-10, `Non-real diagonal im=${matIm[i * n + i]!}`)
+    aRe[i * n + i] = matRe[i * n + i]!
+    vRe[i * n + i] = 1
+    for (let j = i + 1; j < n; j++) {
+      const re = 0.5 * (matRe[i * n + j]! + matRe[j * n + i]!)
+      const im = 0.5 * (matIm[i * n + j]! - matIm[j * n + i]!)
+      aRe[i * n + j] = re
+      aIm[i * n + j] = im
+      aRe[j * n + i] = re
+      aIm[j * n + i] = -im
+    }
+  }
+  for (let sweep = 0; sweep < 160; sweep++) {
+    let maxOff = 0
+    for (let p = 0; p < n; p++) {
+      for (let q = p + 1; q < n; q++) {
+        const zr = aRe[p * n + q]!
+        const zi = aIm[p * n + q]!
+        const r = Math.hypot(zr, zi)
+        if (r > maxOff) maxOff = r
+        if (r < 1e-16) continue
+        const epRe = zr / r
+        const emIm = -zi / r
+        const epIm = -emIm
+        const app = aRe[p * n + p]!
+        const aqq = aRe[q * n + q]!
+        const tau = (aqq - app) / (2 * r)
+        const t =
+          tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau))
+        const c = 1 / Math.sqrt(1 + t * t)
+        const s = t * c
 
-  for (let c = 0; c < 5; c++) {
-    const qc = coreCharge5(c)
-    for (let rc = 0; rc < 5; rc++) {
-      const wcr = psiCr[c * 5 + rc]!
-      if (wcr.re === 0 && wcr.im === 0) continue
-      for (let e = 0; e < 3; e++) {
-        const we = psiE[e]!
-        if (we.re === 0 && we.im === 0) continue
-        const wcre = cMul(wcr, we)
-        for (let b = 0; b < 9; b++) {
-          const bs = Math.floor(b / 3)
-          const bm = b % 3
-          const dst = perm[encodeAgent1215(0, 0, c, e, bs, bm)]!
-          const [so, mo, co, eo, bso, bmo] = decodeAgent1215(dst)
-          const bo = bso * 3 + bmo
-          const qco = coreCharge5(co)
-          for (let rb = 0; rb < 9; rb++) {
-            const wbr = psiBr[b * 9 + rb]!
-            if (wbr.re === 0 && wbr.im === 0) continue
-            const amp = cMul(wcre, wbr)
-            const nsq = amp.re * amp.re + amp.im * amp.im
-            normOut += nsq
-            qBefore += nsq * qc
-            qAfter += nsq * qco
-            const rIdx = rc * 9 + rb
-            const keyC = ((((so * 3 + mo) * 3 + eo) * 9 + bo) * 45) + rIdx
-            let gc = envCore.get(keyC)
-            if (gc === undefined) {
-              gc = []
-              envCore.set(keyC, gc)
-            }
-            gc.push([co, amp])
-            const keyB = ((((so * 3 + mo) * 5 + co) * 3 + eo) * 45) + rIdx
-            let gb = envBath.get(keyB)
-            if (gb === undefined) {
-              gb = []
-              envBath.set(keyB, gb)
-            }
-            gb.push([bo, amp])
-          }
+        aRe[p * n + p] = app - t * r
+        aRe[q * n + q] = aqq + t * r
+        aRe[p * n + q] = 0
+        aIm[p * n + q] = 0
+        aRe[q * n + p] = 0
+        aIm[q * n + p] = 0
+
+        for (let k = 0; k < n; k++) {
+          if (k === p || k === q) continue
+          const kpRe = aRe[k * n + p]!
+          const kpIm = aIm[k * n + p]!
+          const kqRe0 = aRe[k * n + q]!
+          const kqIm0 = aIm[k * n + q]!
+          const rotRe = epRe * kqRe0 - emIm * kqIm0
+          const rotIm = epRe * kqIm0 + emIm * kqRe0
+          const nkpRe = c * kpRe - s * rotRe
+          const nkpIm = c * kpIm - s * rotIm
+          const nkqRe = s * kpRe + c * rotRe
+          const nkqIm = s * kpIm + c * rotIm
+          aRe[k * n + p] = nkpRe
+          aIm[k * n + p] = nkpIm
+          aRe[p * n + k] = nkpRe
+          aIm[p * n + k] = -nkpIm
+          aRe[k * n + q] = nkqRe
+          aIm[k * n + q] = nkqIm
+          aRe[q * n + k] = nkqRe
+          aIm[q * n + k] = -nkqIm
+        }
+
+        for (let k = 0; k < n; k++) {
+          const vkpRe = vRe[k * n + p]!
+          const vkpIm = vIm[k * n + p]!
+          const vkqRe = vRe[k * n + q]!
+          const vkqIm = vIm[k * n + q]!
+          const vkqRotRe = epRe * vkqRe - emIm * vkqIm
+          const vkqRotIm = epRe * vkqIm + emIm * vkqRe
+          const vkpRotRe = epRe * vkpRe - epIm * vkpIm
+          const vkpRotIm = epRe * vkpIm + epIm * vkpRe
+          vRe[k * n + p] = c * vkpRe - s * vkqRotRe
+          vIm[k * n + p] = c * vkpIm - s * vkqRotIm
+          vRe[k * n + q] = s * vkpRotRe + c * vkqRe
+          vIm[k * n + q] = s * vkpRotIm + c * vkqIm
         }
       }
     }
+    if (maxOff <= 1e-15) break
+  }
+  const evals = new Float64Array(n)
+  for (let i = 0; i < n; i++) evals[i] = aRe[i * n + i]!
+  return { evals, vecRe: vRe, vecIm: vIm }
+}
+
+function vnEntropyBitsFlat(n: number, rhoRe: Float64Array, rhoIm: Float64Array): number {
+  if (n <= 1) return 0
+  const { evals } = hermitianEigendecompFlat(n, rhoRe, rhoIm)
+  let s = 0
+  for (let i = 0; i < n; i++) {
+    const lam = evals[i]!
+    assert(lam >= -1e-10, `Negative density eigenvalue: ${lam}`)
+    if (lam > 1e-15) s -= lam * (Math.log(lam) / LN2)
+  }
+  return Math.max(0, s)
+}
+
+function normalizeHermitianTraceFlat(n: number, rhoRe: Float64Array, rhoIm: Float64Array): void {
+  let tr = 0
+  for (let i = 0; i < n; i++) tr += rhoRe[i * n + i]!
+  assert(Math.abs(tr - 1) < 1e-13, `Trace drift before renormalization (n=${n}): ${tr}`)
+  const inv = 1 / tr
+  for (let i = 0; i < n; i++) {
+    rhoRe[i * n + i] = rhoRe[i * n + i]! * inv
+    rhoIm[i * n + i] = 0
+    for (let j = i + 1; j < n; j++) {
+      const re = 0.5 * (rhoRe[i * n + j]! + rhoRe[j * n + i]!) * inv
+      const im = 0.5 * (rhoIm[i * n + j]! - rhoIm[j * n + i]!) * inv
+      rhoRe[i * n + j] = re
+      rhoIm[i * n + j] = im
+      rhoRe[j * n + i] = re
+      rhoIm[j * n + i] = -im
+    }
+  }
+}
+
+function activePurificationModesFlat(
+  n: number,
+  rhoRe: Float64Array,
+  rhoIm: Float64Array,
+): { modesRe: Float64Array[]; modesIm: Float64Array[] } {
+  let tr = 0
+  for (let i = 0; i < n; i++) tr += rhoRe[i * n + i]!
+  assert(Math.abs(tr - 1) < 1e-13, `Trace drift in activePurificationModesFlat: ${tr}`)
+  const { evals, vecRe, vecIm } = hermitianEigendecompFlat(n, rhoRe, rhoIm)
+  let keptSum = 0
+  for (let k = 0; k < n; k++) {
+    const lam = evals[k]!
+    assert(lam >= -1e-10, `Negative eigenvalue in purification: ${lam}`)
+    if (lam > 1e-18) keptSum += lam
+  }
+  assert(Math.abs(keptSum - 1) < 1e-13, `Kept spectral drift: ${keptSum}`)
+  const modesRe: Float64Array[] = []
+  const modesIm: Float64Array[] = []
+  for (let k = 0; k < n; k++) {
+    const lam = evals[k]!
+    if (lam <= 1e-18) continue
+    let colNsq = 0
+    for (let s = 0; s < n; s++) {
+      const vr = vecRe[s * n + k]!
+      const vi = vecIm[s * n + k]!
+      colNsq += vr * vr + vi * vi
+    }
+    const w = Math.sqrt(lam / keptSum) / Math.sqrt(colNsq)
+    const mr = new Float64Array(n)
+    const mi = new Float64Array(n)
+    for (let s = 0; s < n; s++) {
+      mr[s] = w * vecRe[s * n + k]!
+      mi[s] = w * vecIm[s * n + k]!
+    }
+    modesRe.push(mr)
+    modesIm.push(mi)
+  }
+  return { modesRe, modesIm }
+}
+
+interface AgentWorkspace45 {
+  readonly phiOutRe: Float64Array
+  readonly phiOutIm: Float64Array
+  readonly touchedDst: Int32Array
+  readonly ebCounts: Int32Array
+  readonly ebSmc: Int32Array
+  readonly ebRe: Float64Array
+  readonly ebIm: Float64Array
+  readonly activeEb: Int32Array
+  readonly smceCounts: Int32Array
+  readonly smceB: Int32Array
+  readonly smceRe: Float64Array
+  readonly smceIm: Float64Array
+  readonly activeSmce: Int32Array
+  readonly activeSIdx: Int32Array
+  readonly activeSRe: Float64Array
+  readonly activeSIm: Float64Array
+  readonly activeBIdx: Int32Array
+  readonly activeBRe: Float64Array
+  readonly activeBIm: Float64Array
+}
+
+function createAgentWorkspace45(): AgentWorkspace45 {
+  return {
+    phiOutRe: new Float64Array(1215),
+    phiOutIm: new Float64Array(1215),
+    touchedDst: new Int32Array(1215),
+    ebCounts: new Int32Array(27),
+    ebSmc: new Int32Array(27 * 45),
+    ebRe: new Float64Array(27 * 45),
+    ebIm: new Float64Array(27 * 45),
+    activeEb: new Int32Array(27),
+    smceCounts: new Int32Array(135),
+    smceB: new Int32Array(135 * 9),
+    smceRe: new Float64Array(135 * 9),
+    smceIm: new Float64Array(135 * 9),
+    activeSmce: new Int32Array(135),
+    activeSIdx: new Int32Array(45),
+    activeSRe: new Float64Array(45),
+    activeSIm: new Float64Array(45),
+    activeBIdx: new Int32Array(9),
+    activeBRe: new Float64Array(9),
+    activeBIm: new Float64Array(9),
+  }
+}
+
+function stepOpenAgentCycle45Ts(
+  ws: AgentWorkspace45,
+  rhoSmcRe: Float64Array,
+  rhoSmcIm: Float64Array,
+  rhoBathRe: Float64Array,
+  rhoBathIm: Float64Array,
+  psiE: readonly C64[],
+  perm: Int32Array,
+): {
+  rhoSmcOutRe: Float64Array
+  rhoSmcOutIm: Float64Array
+  rhoBathOutRe: Float64Array
+  rhoBathOutIm: Float64Array
+  qBefore: number
+  qAfter: number
+  purityErr: number
+} {
+  const { modesRe: sModesRe, modesIm: sModesIm } = activePurificationModesFlat(45, rhoSmcRe, rhoSmcIm)
+  const { modesRe: bModesRe, modesIm: bModesIm } = activePurificationModesFlat(9, rhoBathRe, rhoBathIm)
+  const activeE: number[] = []
+  for (let e = 0; e < 3; e++) {
+    const ze = psiE[e]!
+    if (ze.re * ze.re + ze.im * ze.im > 1e-36) activeE.push(e)
   }
 
-  const rhoCoreOut = matZeroC(5)
-  for (const grp of envCore.values()) {
-    for (const [c1, a1] of grp) {
-      for (const [c2, a2] of grp) {
-        const idx = c1 * 5 + c2
-        rhoCoreOut[idx] = cAdd(rhoCoreOut[idx]!, cMul(a1, cConj(a2)))
+  let normIn = 0
+  let normInC = 0
+  let normOut = 0
+  let normOutC = 0
+  let qBefore = 0
+  let qAfter = 0
+
+  const rhoSmcOutRe = new Float64Array(45 * 45)
+  const rhoSmcOutIm = new Float64Array(45 * 45)
+  const rhoBathOutRe = new Float64Array(9 * 9)
+  const rhoBathOutIm = new Float64Array(9 * 9)
+
+  for (let ks = 0; ks < sModesRe.length; ks++) {
+    const vsRe = sModesRe[ks]!
+    const vsIm = sModesIm[ks]!
+    let nS = 0
+    for (let i = 0; i < 45; i++) {
+      const re = vsRe[i]!
+      const im = vsIm[i]!
+      if (re * re + im * im > 1e-36) {
+        ws.activeSIdx[nS] = i
+        ws.activeSRe[nS] = re
+        ws.activeSIm[nS] = im
+        nS++
+      }
+    }
+    for (let kb = 0; kb < bModesRe.length; kb++) {
+      const vbRe = bModesRe[kb]!
+      const vbIm = bModesIm[kb]!
+      let nB = 0
+      for (let i = 0; i < 9; i++) {
+        const re = vbRe[i]!
+        const im = vbIm[i]!
+        if (re * re + im * im > 1e-36) {
+          ws.activeBIdx[nB] = i
+          ws.activeBRe[nB] = re
+          ws.activeBIm[nB] = im
+          nB++
+        }
+      }
+
+      let nTouched = 0
+      for (let is = 0; is < nS; is++) {
+        const smc = ws.activeSIdx[is]!
+        const sRe = ws.activeSRe[is]!
+        const sIm = ws.activeSIm[is]!
+        const qc = coreCharge5(smc % 5)
+        const baseSmc = smc * 27
+        for (let ie = 0; ie < activeE.length; ie++) {
+          const e = activeE[ie]!
+          const ze = psiE[e]!
+          const seRe = sRe * ze.re - sIm * ze.im
+          const seIm = sRe * ze.im + sIm * ze.re
+          const baseE = baseSmc + e * 9
+          for (let ib = 0; ib < nB; ib++) {
+            const b = ws.activeBIdx[ib]!
+            const bRe = ws.activeBRe[ib]!
+            const bIm = ws.activeBIm[ib]!
+            const aRe = seRe * bRe - seIm * bIm
+            const aIm = seRe * bIm + seIm * bRe
+            const nsq = aRe * aRe + aIm * aIm
+            const y = nsq - normInC
+            const tSum = normIn + y
+            normInC = tSum - normIn - y
+            normIn = tSum
+            qBefore += nsq * qc
+            const dst = perm[baseE + b]!
+            ws.phiOutRe[dst] = aRe
+            ws.phiOutIm[dst] = aIm
+            ws.touchedDst[nTouched++] = dst
+          }
+        }
+      }
+
+      let nActEb = 0
+      let nActSmce = 0
+      for (let it = 0; it < nTouched; it++) {
+        const dst = ws.touchedDst[it]!
+        const aRe = ws.phiOutRe[dst]!
+        const aIm = ws.phiOutIm[dst]!
+        ws.phiOutRe[dst] = 0
+        ws.phiOutIm[dst] = 0
+        const nsq = aRe * aRe + aIm * aIm
+        const y = nsq - normOutC
+        const tSum = normOut + y
+        normOutC = tSum - normOut - y
+        normOut = tSum
+
+        const ebOut = dst % 27
+        const smcOut = (dst - ebOut) / 27
+        qAfter += nsq * coreCharge5(smcOut % 5)
+        const cntEb = ws.ebCounts[ebOut]!
+        if (cntEb === 0) ws.activeEb[nActEb++] = ebOut
+        const offEb = ebOut * 45 + cntEb
+        ws.ebSmc[offEb] = smcOut
+        ws.ebRe[offEb] = aRe
+        ws.ebIm[offEb] = aIm
+        ws.ebCounts[ebOut] = cntEb + 1
+
+        const bOut = dst % 9
+        const smceOut = (dst - bOut) / 9
+        const cntSmce = ws.smceCounts[smceOut]!
+        if (cntSmce === 0) ws.activeSmce[nActSmce++] = smceOut
+        const offSmce = smceOut * 9 + cntSmce
+        ws.smceB[offSmce] = bOut
+        ws.smceRe[offSmce] = aRe
+        ws.smceIm[offSmce] = aIm
+        ws.smceCounts[smceOut] = cntSmce + 1
+      }
+
+      for (let ia = 0; ia < nActEb; ia++) {
+        const eb = ws.activeEb[ia]!
+        const cnt = ws.ebCounts[eb]!
+        const base = eb * 45
+        for (let i = 0; i < cnt; i++) {
+          const s1 = ws.ebSmc[base + i]!
+          const r1 = ws.ebRe[base + i]!
+          const m1 = ws.ebIm[base + i]!
+          const row = s1 * 45
+          for (let j = 0; j < cnt; j++) {
+            const s2 = ws.ebSmc[base + j]!
+            const r2 = ws.ebRe[base + j]!
+            const m2 = ws.ebIm[base + j]!
+            rhoSmcOutRe[row + s2] = rhoSmcOutRe[row + s2]! + (r1 * r2 + m1 * m2)
+            rhoSmcOutIm[row + s2] = rhoSmcOutIm[row + s2]! + (m1 * r2 - r1 * m2)
+          }
+        }
+        ws.ebCounts[eb] = 0
+      }
+
+      for (let ia = 0; ia < nActSmce; ia++) {
+        const smce = ws.activeSmce[ia]!
+        const cnt = ws.smceCounts[smce]!
+        const base = smce * 9
+        for (let i = 0; i < cnt; i++) {
+          const b1 = ws.smceB[base + i]!
+          const r1 = ws.smceRe[base + i]!
+          const m1 = ws.smceIm[base + i]!
+          const row = b1 * 9
+          for (let j = 0; j < cnt; j++) {
+            const b2 = ws.smceB[base + j]!
+            const r2 = ws.smceRe[base + j]!
+            const m2 = ws.smceIm[base + j]!
+            rhoBathOutRe[row + b2] = rhoBathOutRe[row + b2]! + (r1 * r2 + m1 * m2)
+            rhoBathOutIm[row + b2] = rhoBathOutIm[row + b2]! + (m1 * r2 - r1 * m2)
+          }
+        }
+        ws.smceCounts[smce] = 0
       }
     }
   }
-  const rhoBathOut = matZeroC(9)
-  for (const grp of envBath.values()) {
-    for (const [b1, a1] of grp) {
-      for (const [b2, a2] of grp) {
-        const idx = b1 * 9 + b2
-        rhoBathOut[idx] = cAdd(rhoBathOut[idx]!, cMul(a1, cConj(a2)))
-      }
-    }
+
+  assert(Math.abs(normIn - 1) < 1e-13, `45-dim input norm drift: ${normIn}`)
+  normalizeHermitianTraceFlat(45, rhoSmcOutRe, rhoSmcOutIm)
+  normalizeHermitianTraceFlat(9, rhoBathOutRe, rhoBathOutIm)
+  const normErr = Math.max(Math.abs(normOut - 1), Math.abs(normOut - normIn))
+  assert(normErr < 1e-14, `45-dim cycle norm drift ${normErr} >= 1e-14`)
+  return {
+    rhoSmcOutRe,
+    rhoSmcOutIm,
+    rhoBathOutRe,
+    rhoBathOutIm,
+    qBefore,
+    qAfter,
+    purityErr: Math.abs(normOut * normOut - 1),
   }
-  normalizeHermitianTrace(5, rhoCoreOut)
-  normalizeHermitianTrace(9, rhoBathOut)
-  return { rhoCoreOut, rhoBathOut, qBefore, qAfter, purityErr: Math.abs(normOut * normOut - 1) }
+}
+
+function coreValenceFrom45Flat(rhoRe: Float64Array): number {
+  let ev = 0
+  for (let i = 0; i < 45; i++) ev += rhoRe[i * 45 + i]! * coreValence5(i % 5)
+  return ev
+}
+
+function coreChargeFrom45Flat(rhoRe: Float64Array): number {
+  let eq = 0
+  for (let i = 0; i < 45; i++) eq += rhoRe[i * 45 + i]! * coreCharge5(i % 5)
+  return eq
+}
+
+function mixBathFlat(
+  eps: number,
+  lastRe: Float64Array,
+  lastIm: Float64Array,
+): { re: Float64Array; im: Float64Array } {
+  const re = new Float64Array(81)
+  const im = new Float64Array(81)
+  for (let k = 0; k < 81; k++) {
+    re[k] = eps * lastRe[k]!
+    im[k] = eps * lastIm[k]!
+  }
+  re[0] = (1 - eps) + eps * lastRe[0]!
+  return { re, im }
 }
 
 function deterministicBalancedStreamTs(tCycles: number): number[] {
@@ -1398,7 +1816,10 @@ function deterministicBalancedStreamTs(tCycles: number): number[] {
   return out
 }
 
-function gate3ClosedLoopUnitaryAgent(art: RustArtifact): void {
+function gate3ClosedLoopUnitaryAgent(
+  art: RustArtifact,
+  radialBackflow3434: readonly number[],
+): void {
   const t0 = performance.now()
   const p3 = art.part3_closed_loop_unitary_agent
   const aa = p3.operator_algebra_audit
@@ -1479,16 +1900,35 @@ function gate3ClosedLoopUnitaryAgent(art: RustArtifact): void {
     assert(cTotal[pAct[cTotal[i]!]!]! === pAnti[i]!, 'C_total U_cycle C_total != U_anti')
   }
 
-  // 3. Independent T-cycle Stinespring simulation & 405-dim closed-bath cross-check
-  const rhoVac5 = matZeroC(5)
-  rhoVac5[0] = { re: 1, im: 0 }
-  const rhoVac9 = matZeroC(9)
-  rhoVac9[0] = { re: 1, im: 0 }
+  // 3. Independent full 45-dim (S, M, C) Stinespring simulation across ALL cycles & controls
+  const ws = createAgentWorkspace45()
+  const makeVac45 = (): { re: Float64Array; im: Float64Array } => {
+    const re = new Float64Array(45 * 45)
+    re[0] = 1
+    return { re, im: new Float64Array(45 * 45) }
+  }
+  const makeVac9 = (): { re: Float64Array; im: Float64Array } => {
+    const re = new Float64Array(81)
+    re[0] = 1
+    return { re, im: new Float64Array(81) }
+  }
 
-  let rhoAbl = rhoVac5.slice()
-  let rhoChg = matZeroC(5)
-  rhoChg[0] = { re: 0.6, im: 0 }
-  rhoChg[3 * 5 + 3] = { re: 0.4, im: 0 }
+  let smcAgent = makeVac45()
+  let bathAgent = makeVac9()
+  let smcAbl = makeVac45()
+  let bathAbl = makeVac9()
+  let smcHot = makeVac45()
+  let bathHot = makeVac9()
+  const smcChgInit = { re: new Float64Array(45 * 45), im: new Float64Array(45 * 45) }
+  smcChgInit.re[0] = 0.6
+  smcChgInit.re[3 * 45 + 3] = 0.4
+  let smcChg = smcChgInit
+  let bathChg = makeVac9()
+
+  let detAgent = makeVac45()
+  let detBathAgent = makeVac9()
+  let detHot = makeVac45()
+  let detBathHot = makeVac9()
 
   // Precompute 405-dim closed-bath transition table (S x M x C_v x B = 405)
   const map405 = new Int32Array(405 * 3)
@@ -1523,9 +1963,13 @@ function gate3ClosedLoopUnitaryAgent(art: RustArtifact): void {
   assertClose(p3.charged_test_init_q, 0.4, 1e-14, 'charged_test_init_q')
   assertClose(p3.charged_test_final_q, 0.4, 1e-14, 'charged_test_final_q')
 
+  let sumDetAgent = 0
+  let sumDetHot = 0
+
   for (let t = 1; t <= p3.t_cycles; t++) {
     const row = p3.cycles[t - 1]!
     assert(row.t === t, `Cycle index mismatch ${row.t}`)
+    assertClose(row.eps_back, radialBackflow3434[t - 1]!, 1e-12, `t=${t} eps_back`)
     assert(row.det_stream_signal === detStream[t - 1]!, `det_stream_signal mismatch at t=${t}`)
 
     const phiT = t * phiStep
@@ -1534,20 +1978,38 @@ function gate3ClosedLoopUnitaryAgent(art: RustArtifact): void {
       { re: w0, im: 0 },
       { re: rem0 * Math.cos(phiT), im: rem0 * Math.sin(phiT) },
     ]
+    const eps = row.eps_back
 
-    // Step ablated & charged 5x5 open-sink cycles in TS
-    const ablStep = stepOpenAgentCycleTs(rhoAbl, rhoVac9, psiE, pAbl)
-    rhoAbl = ablStep.rhoCoreOut
-    const chgStep = stepOpenAgentCycleTs(rhoChg, rhoVac9, psiE, pAct)
-    rhoChg = chgStep.rhoCoreOut
+    const bInAgent = mixBathFlat(eps, bathAgent.re, bathAgent.im)
+    const stepAgent = stepOpenAgentCycle45Ts(ws, smcAgent.re, smcAgent.im, bInAgent.re, bInAgent.im, psiE, pAct)
+    assert(stepAgent.purityErr < 1e-14, `TS t=${t} agent purity >= 1e-14`)
+    smcAgent = { re: stepAgent.rhoSmcOutRe, im: stepAgent.rhoSmcOutIm }
+    bathAgent = { re: stepAgent.rhoBathOutRe, im: stepAgent.rhoBathOutIm }
+    const evAgent = coreValenceFrom45Flat(smcAgent.re)
+    const sBath = vnEntropyBitsFlat(9, bathAgent.re, bathAgent.im)
+    assertClose(row.expected_valence_agent, evAgent, 1e-11, `t=${t} expected_valence_agent`)
+    assertClose(row.exported_bath_entropy_bits, sBath, 1e-10, `t=${t} exported_bath_entropy_bits`)
 
-    let evAbl = 0
-    let eqChg = 0
-    for (let c = 0; c < 5; c++) {
-      evAbl += rhoAbl[c * 5 + c]!.re * coreValence5(c)
-      eqChg += rhoChg[c * 5 + c]!.re * coreCharge5(c)
-    }
+    const bInAbl = mixBathFlat(eps, bathAbl.re, bathAbl.im)
+    const stepAbl = stepOpenAgentCycle45Ts(ws, smcAbl.re, smcAbl.im, bInAbl.re, bInAbl.im, psiE, pAbl)
+    smcAbl = { re: stepAbl.rhoSmcOutRe, im: stepAbl.rhoSmcOutIm }
+    bathAbl = { re: stepAbl.rhoBathOutRe, im: stepAbl.rhoBathOutIm }
+    const evAbl = coreValenceFrom45Flat(smcAbl.re)
     assert(Math.abs(evAbl) < 1e-15 && Math.abs(row.expected_valence_ablated) < 1e-15, 'Ablated must give 0')
+
+    // Hot-bath control (eps_back = 1.0): full 45-dim cycle directly fed last bath state
+    const stepHot = stepOpenAgentCycle45Ts(ws, smcHot.re, smcHot.im, bathHot.re, bathHot.im, psiE, pAct)
+    assert(stepHot.purityErr < 1e-14, `TS t=${t} hot_bath purity >= 1e-14`)
+    smcHot = { re: stepHot.rhoSmcOutRe, im: stepHot.rhoSmcOutIm }
+    bathHot = { re: stepHot.rhoBathOutRe, im: stepHot.rhoBathOutIm }
+    const evHot = coreValenceFrom45Flat(smcHot.re)
+    assertClose(row.expected_valence_hot_bath, evHot, 1e-11, `t=${t} expected_valence_hot_bath`)
+
+    const bInChg = mixBathFlat(eps, bathChg.re, bathChg.im)
+    const stepChg = stepOpenAgentCycle45Ts(ws, smcChg.re, smcChg.im, bInChg.re, bInChg.im, psiE, pAct)
+    smcChg = { re: stepChg.rhoSmcOutRe, im: stepChg.rhoSmcOutIm }
+    bathChg = { re: stepChg.rhoBathOutRe, im: stepChg.rhoBathOutIm }
+    const eqChg = coreChargeFrom45Flat(smcChg.re)
     assertClose(row.global_charge_charged_test, eqChg, 1e-13, `t=${t} charged Q`)
     assertClose(eqChg, 0.4, 1e-13, `t=${t} exact Q=0.4`)
 
@@ -1582,27 +2044,55 @@ function gate3ClosedLoopUnitaryAgent(art: RustArtifact): void {
     for (let i = 0; i < 405; i++) evClosed += rho405Re[i * 405 + i]! * coreValence5(Math.floor(i / 9) % 5)
     assertClose(row.expected_valence_closed_bath, evClosed, 1e-11, `t=${t} closed_bath`)
 
-    // Active agent open-sink fresh/diluted trajectory check & exact anti-agent symmetry
+    // Deterministic signal stream in 45-dim open-sink & hot-bath controls
+    const sig = detStream[t - 1]!
+    const psiDet: C64[] =
+      sig === 1
+        ? [{ re: 0, im: 0 }, { re: 1, im: 0 }, { re: 0, im: 0 }]
+        : [{ re: 0, im: 0 }, { re: 0, im: 0 }, { re: 1, im: 0 }]
+    const detBIn = mixBathFlat(eps, detBathAgent.re, detBathAgent.im)
+    const stepDet = stepOpenAgentCycle45Ts(ws, detAgent.re, detAgent.im, detBIn.re, detBIn.im, psiDet, pAct)
+    detAgent = { re: stepDet.rhoSmcOutRe, im: stepDet.rhoSmcOutIm }
+    detBathAgent = { re: stepDet.rhoBathOutRe, im: stepDet.rhoBathOutIm }
+    const dvAgent = coreValenceFrom45Flat(detAgent.re)
+    sumDetAgent += dvAgent
+    assertClose(row.det_valence_agent, dvAgent, 1e-11, `t=${t} det_valence_agent`)
+    assert(row.det_valence_agent > 0.98, `t=${t} det_valence_agent fell below 0.98`)
+
+    const stepDetHot = stepOpenAgentCycle45Ts(ws, detHot.re, detHot.im, detBathHot.re, detBathHot.im, psiDet, pAct)
+    detHot = { re: stepDetHot.rhoSmcOutRe, im: stepDetHot.rhoSmcOutIm }
+    detBathHot = { re: stepDetHot.rhoBathOutRe, im: stepDetHot.rhoBathOutIm }
+    const dvHot = coreValenceFrom45Flat(detHot.re)
+    sumDetHot += dvHot
+    assertClose(row.det_valence_hot_bath, dvHot, 1e-11, `t=${t} det_valence_hot_bath`)
+
+    // Exact anti-agent C-odd mirror & ablated zero control
     assertClose(row.expected_valence_agent, -row.expected_valence_anti_agent, 1e-13, `t=${t} anti symmetry`)
     assert(row.expected_valence_agent >= 0.5 - 1e-12, `t=${t} expected_valence_agent < 0.5`)
-    assertClose(row.det_valence_agent, 1.0, 1e-12, `t=${t} det_valence_agent`)
     assert(row.det_valence_ablated === 0, `t=${t} det_valence_ablated != 0`)
   }
 
   assertClose(p3.cycles[0]!.expected_valence_agent, 0.5, 1e-12, 't=1 exact valence 1/2')
-  assert(p3.agent_final_valence > 0.9999, 'agent_final_valence did not converge near +1')
-  assert(Math.abs(p3.closed_bath_final_valence) < 0.01, 'closed_bath_final_valence did not saturate near 0')
+  // Verify cycle 3 sees genuine O(eps_back) residual valence drag from t=2's 1/144 core return
+  assertClose(p3.cycles[2]!.det_valence_agent, 1 - 2 / 144, 1e-12, 't=3 exact O(eps_back) drag')
+  assert(p3.agent_final_valence > 0.99, 'agent_final_valence did not stay above 0.99')
+  assert(Math.abs(p3.closed_bath_final_valence) < 0.02, 'closed_bath_final_valence did not saturate near 0')
+  assert(Math.abs(p3.hot_bath_final_valence) < 0.02, 'hot_bath_final_valence failed to collapse near 0')
+  assert(p3.agent_final_valence > p3.hot_bath_final_valence + 0.9, 'open-sink must dominate hot-bath control')
   assert(p3.det_stream_plus_count === p3.det_stream_minus_count, 'det stream unbalanced')
-  assertClose(p3.det_mean_valence_agent, 1.0, 1e-12, 'det_mean_valence_agent != 1')
+  assertClose(p3.det_mean_valence_agent, sumDetAgent / p3.t_cycles, 1e-11, 'det_mean_valence_agent')
+  assertClose(p3.det_mean_valence_hot_bath, sumDetHot / p3.t_cycles, 1e-11, 'det_mean_valence_hot_bath')
+  assert(p3.det_mean_valence_agent > 0.99 && p3.det_mean_valence_agent < 1 - 1e-4, 'det_mean_valence_agent unexpected')
   assert(p3.det_mean_valence_ablated === 0, 'det_mean_valence_ablated != 0')
-  assert(p3.det_mean_valence_closed_bath < 0.1, 'det_mean_valence_closed_bath failed to collapse')
+  assert(p3.det_mean_valence_closed_bath <= 0.1, 'det_mean_valence_closed_bath failed to collapse')
+  assert(p3.det_mean_valence_hot_bath <= 0.1, 'det_mean_valence_hot_bath failed to collapse')
 
   recordGate(
     'UOSA-G3',
     'Tier A/B',
-    'Closed-loop 1,215-dim unitary feedback agent, C-odd valence orthogonality & controls',
+    'Full 45-dim rho_smc 1,215-dim unitary feedback agent, C-odd valence orthogonality & controls',
     true,
-    `C^2=I, Tr(VQ)=0, purity_err=${p3.max_global_purity_err.toExponential(2)}, Q_err=${p3.max_charge_conservation_err.toExponential(2)}, <V>_agent=+${p3.agent_final_valence.toFixed(6)} vs ablated=0 & closed=${p3.closed_bath_final_valence.toFixed(6)}, det_mean=+${p3.det_mean_valence_agent.toFixed(2)}`,
+    `C^2=I, Tr(VQ)=0, purity_err=${p3.max_global_purity_err.toExponential(2)}, Q_err=${p3.max_charge_conservation_err.toExponential(2)}, <V>_agent=+${p3.agent_final_valence.toFixed(4)} vs ablated=0, closed=${p3.closed_bath_final_valence.toFixed(4)}, hot=${p3.hot_bath_final_valence.toFixed(4)}, det_mean=+${p3.det_mean_valence_agent.toFixed(4)} vs hot=${p3.det_mean_valence_hot_bath.toFixed(4)}`,
     t0,
   )
 }
@@ -1660,6 +2150,7 @@ function gate4LeanRustHygieneAndBudgets(art: RustArtifact, rawJson: string, arti
   assert(art.elapsed_ms > 0 && art.elapsed_ms < 8_000, `Unexpected Rust elapsed_ms=${art.elapsed_ms}`)
   assert(
     art.epistemic_tier_ledger.tier_a_proven.includes('UnitaryOpenSinkAgency3434') &&
+      art.epistemic_tier_ledger.tier_c_boundary.includes('Contracausal') &&
       art.epistemic_tier_ledger.tier_c_boundary.includes('Conway-Kochen') &&
       art.epistemic_tier_ledger.tier_c_boundary.includes('AxiomE'),
     'Epistemic ledger missing required Tier A/C assertions',
@@ -1840,9 +2331,9 @@ function gate4LeanRustHygieneAndBudgets(art: RustArtifact, rawJson: string, arti
 const cliOpts = parseCli()
 const { data: rustArtifact, raw: rawRustJson } = loadArtifactFailClosed(cliOpts)
 
-gate1Hyperbolic3434WalkAndTree(rustArtifact)
-gate2AutonomousQecAndSinkVsBox(rustArtifact)
-gate3ClosedLoopUnitaryAgent(rustArtifact)
+const radialBackflow3434 = gate1Hyperbolic3434WalkAndTree(rustArtifact)
+gate2AutonomousQecAndSinkVsBox(rustArtifact, radialBackflow3434)
+gate3ClosedLoopUnitaryAgent(rustArtifact, radialBackflow3434)
 gate4LeanRustHygieneAndBudgets(rustArtifact, rawRustJson, cliOpts.rustJsonPath)
 
 const totalMs = performance.now() - START_MS

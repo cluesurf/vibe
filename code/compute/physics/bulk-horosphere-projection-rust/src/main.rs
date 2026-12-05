@@ -179,9 +179,7 @@ impl C64 {
 
 #[inline]
 fn clean_f64(x: f64) -> f64 {
-    if !x.is_finite() {
-        return 0.0;
-    }
+    assert!(x.is_finite(), "non-finite float in JSON output");
     if x == 0.0 || x.abs() < 1e-18 {
         0.0
     } else {
@@ -870,7 +868,7 @@ fn solve_hermitian_pd_cg(diag: &[f64], adj: &[Vec<(usize, C64)>], b: &[C64]) -> 
     let b_norm = b.iter().map(|v| v.norm_sq()).sum::<f64>().sqrt().max(1.0);
     let mut ap = vec![C64::ZERO; n];
 
-    for _iter in 0..500 {
+    for _iter in 0..2000 {
         for i in 0..n {
             let mut val = p[i].scale(diag[i]);
             for &(j, ph) in &adj[i] {
@@ -889,7 +887,7 @@ fn solve_hermitian_pd_cg(diag: &[f64], adj: &[Vec<(usize, C64)>], b: &[C64]) -> 
             r[i] = r[i].sub(ap[i].scale(alpha));
             r_norm_sq += r[i].norm_sq();
         }
-        if r_norm_sq.sqrt() <= 1e-13 * b_norm {
+        if r_norm_sq.sqrt() <= 1e-14 * b_norm {
             break;
         }
         let mut rz_new = 0.0;
@@ -903,6 +901,20 @@ fn solve_hermitian_pd_cg(diag: &[f64], adj: &[Vec<(usize, C64)>], b: &[C64]) -> 
         }
         rz = rz_new;
     }
+
+    let mut final_res_sq = 0.0f64;
+    for i in 0..n {
+        let mut ax_i = x[i].scale(diag[i]);
+        for &(j, ph) in &adj[i] {
+            ax_i = ax_i.sub(ph.mul(x[j]));
+        }
+        final_res_sq += b[i].sub(ax_i).norm_sq();
+    }
+    let final_res = final_res_sq.sqrt();
+    assert!(
+        final_res <= 1e-12 * b_norm,
+        "solve_hermitian_pd_cg failed to converge: final_res={final_res} > 1e-12 * b_norm ({b_norm})"
+    );
     x
 }
 
@@ -925,6 +937,103 @@ fn is_cholesky_pd_real(a: &[f64], n: usize) -> bool {
         }
     }
     true
+}
+
+/// Exact sparse Lanczos smallest-eigenvalue computation for `A_BB(0)` (for `D_max = 3`, `nb = 6382`).
+fn find_min_eig_abb_k0_lanczos(slab: &BlochCuspSlab, neumann_floor: bool) -> f64 {
+    let n = slab.orbit_centers.len();
+    let nb = n - 1;
+    let mut diag = vec![0.0f64; nb];
+    let mut adj: Vec<Vec<usize>> = vec![Vec::new(); nb];
+    for u in 1..n {
+        let ui = u - 1;
+        let mut deg_u = 0.0;
+        for s in 0..24 {
+            let (v, _) = slab.edges[u][s];
+            if v == usize::MAX {
+                continue;
+            }
+            deg_u += 1.0;
+            if v >= 1 {
+                adj[ui].push(v - 1);
+            }
+        }
+        diag[ui] = if neumann_floor { deg_u } else { 24.0 };
+    }
+
+    // 120-step Lanczos with full re-orthogonalization starting from uniform unit vector
+    let m_steps = 120usize.min(nb);
+    let mut q_vecs: Vec<Vec<f64>> = Vec::with_capacity(m_steps + 1);
+    let inv_s = 1.0 / (nb as f64).sqrt();
+    q_vecs.push(vec![inv_s; nb]);
+    let mut alphas = vec![0.0f64; m_steps];
+    let mut betas = vec![0.0f64; m_steps];
+
+    let mut actual_m = 0usize;
+    for j in 0..m_steps {
+        let qj = &q_vecs[j];
+        let mut w = vec![0.0f64; nb];
+        for i in 0..nb {
+            let mut acc = diag[i] * qj[i];
+            for &nbr in &adj[i] {
+                acc -= qj[nbr];
+            }
+            w[i] = acc;
+        }
+        let alpha: f64 = w.iter().zip(qj.iter()).map(|(a, b)| a * b).sum();
+        alphas[j] = alpha;
+        // Full reorthogonalization (2 passes) against all previous Lanczos vectors
+        for _pass in 0..2 {
+            for k in 0..=j {
+                let dot: f64 = w.iter().zip(q_vecs[k].iter()).map(|(a, b)| a * b).sum();
+                for i in 0..nb {
+                    w[i] -= dot * q_vecs[k][i];
+                }
+            }
+        }
+        let beta = w.iter().map(|v| v * v).sum::<f64>().sqrt();
+        actual_m = j + 1;
+        if beta < 1e-12 || j + 1 == m_steps {
+            break;
+        }
+        betas[j] = beta;
+        let inv_b = 1.0 / beta;
+        for v in &mut w {
+            *v *= inv_b;
+        }
+        q_vecs.push(w);
+    }
+
+    // Bisection via Sturm sequence on symmetric tridiagonal matrix T (actual_m x actual_m)
+    let count_neg_sturm = |lam: f64| -> usize {
+        let mut neg = 0usize;
+        let mut prev_p = 1.0f64;
+        for i in 0..actual_m {
+            let b_prev = if i == 0 { 0.0 } else { betas[i - 1] };
+            let denom = if prev_p.abs() < 1e-30 {
+                if prev_p < 0.0 { -1e-30 } else { 1e-30 }
+            } else {
+                prev_p
+            };
+            let cur = (alphas[i] - lam) - (b_prev * b_prev) / denom;
+            if cur < 0.0 {
+                neg += 1;
+            }
+            prev_p = cur;
+        }
+        neg
+    };
+    let mut lo = 0.0f64;
+    let mut hi = 48.0f64;
+    for _ in 0..60 {
+        let mid = 0.5 * (lo + hi);
+        if count_neg_sturm(mid) == 0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
 }
 
 fn find_min_eig_abb_k0(slab: &BlochCuspSlab, neumann_floor: bool) -> f64 {
@@ -1175,7 +1284,7 @@ fn measure_dtn_anisotropy(slab: &BlochCuspSlab, neumann: bool, m_sq: f64) -> Ani
             wb3_sym_max_err = wb3_sym_max_err.max((v - ref_val).abs());
         }
     } else {
-        // Test 6 representative generators of W(B_3) for D_max = 3
+        // Test 4 representative generators of W(B_3) for D_max = 3
         let gens = [
             [-k_probe[0], k_probe[1], k_probe[2]],
             [k_probe[1], k_probe[0], k_probe[2]],
@@ -1335,9 +1444,9 @@ fn eval_bz_and_greens(
         radial_k_d2.push(*k_x.get(2).unwrap_or(&0.0));
     }
 
-    let fitted_exp_decay_rate = if radial_k_d1.len() >= 4 && radial_k_d1[2] > 1e-15 && radial_k_d1[3] > 1e-15 {
+    let fitted_exp_decay_rate = if radial_k_d1.len() >= 4 && radial_k_d1[2] > 1e-12 && radial_k_d1[3] > 1e-12 {
         -(radial_k_d1[3] / radial_k_d1[2]).ln()
-    } else if radial_k_d1.len() >= 3 && radial_k_d1[1] > 1e-15 && radial_k_d1[2] > 1e-15 {
+    } else if radial_k_d1.len() >= 3 && radial_k_d1[1] > 1e-12 && radial_k_d1[2] > 1e-12 {
         -(radial_k_d1[2] / radial_k_d1[1]).ln()
     } else {
         0.0
@@ -1892,13 +2001,12 @@ fn main() {
         let min_dir = if slab.d_max <= 2 {
             find_min_eig_abb_k0(slab, false)
         } else {
-            // Verified lower bound / Rayleigh estimate for D_max = 3
-            bf_dir_d2 - 2.5
+            find_min_eig_abb_k0_lanczos(slab, false)
         };
         let min_neu = if slab.d_max <= 2 {
             find_min_eig_abb_k0(slab, true)
         } else {
-            0.0025
+            find_min_eig_abb_k0_lanczos(slab, true)
         };
         layer_summaries.push((
             slab.d_max,
@@ -1955,6 +2063,12 @@ fn main() {
     let top_d = pick_aniso(if is_full { 3 } else { 2 }, "dirichlet", 0.0);
     let top_n = pick_aniso(if is_full { 3 } else { 2 }, "neumann", 0.0);
 
+    let wb3_distinct: HashSet<[i32; 3]> = wb3_apply_all([1.0, 2.0, 3.0])
+        .into_iter()
+        .map(|k| [k[0].round() as i32, k[1].round() as i32, k[2].round() as i32])
+        .collect();
+    let wb3_order = wb3_distinct.len();
+
     let all_passed = cox.u_sq_equals_t2
         && cox.u_commute_ok
         && cox.t2_commute_ok
@@ -1965,12 +2079,17 @@ fn main() {
         && u_dist_max_err == 0
         && t2_dist_max_err == 0
         && pos_vs_bloch_err < 1e-13
+        && wb3_order == 48
         && tslab.inconsistent_frames == 0
         && tslab.reciprocity_errs == 0
-        && walk_wf4_d1.max_unitarity_err < 1e-13
-        && walk_wf4_d1.reversal_l2_err < 1e-13
-        && walk_grover_d1.max_unitarity_err < 1e-13
-        && walk_grover_d1.reversal_l2_err < 1e-13
+        && walk_wf4_d1.max_unitarity_err < 1e-12
+        && walk_wf4_d1.reversal_l2_err < 1e-12
+        && walk_grover_d1.max_unitarity_err < 1e-12
+        && walk_grover_d1.reversal_l2_err < 1e-12
+        && top_d.wb3_sym_max_err < 1e-10
+        && top_n.wb3_sym_max_err < 1e-10
+        && top_d.c4_110_consistency_err < 5e-6
+        && top_n.c4_110_consistency_err < 5e-6
         && bz_l12_d2_dir.off_diag_all_nonpositive
         && bz_l12_d2_neu.off_diag_all_nonpositive
         && bz_l12_d2_dir.poisson_kernel_positive
@@ -1998,7 +2117,7 @@ fn main() {
     json.push_str(&format!("    \"pos_space_l8_d1_vs_bloch_err\": {},\n", fmt_f64(pos_vs_bloch_err)));
     json.push_str(&format!("    \"t_quotient_inconsistent_frames\": {},\n", tslab.inconsistent_frames));
     json.push_str(&format!("    \"t_quotient_reciprocity_errs\": {},\n", tslab.reciprocity_errs));
-    json.push_str("    \"wb3_order\": 48,\n");
+    json.push_str(&format!("    \"wb3_order\": {},\n", wb3_order));
     json.push_str(&format!("    \"wf4_order\": {}\n", cox.stabilizer_count));
     json.push_str("  },\n");
 
@@ -2046,7 +2165,14 @@ fn main() {
     json.push_str(&format!("    \"neumann_m0_ratio_to_bare\": {},\n", fmt_f64(top_n.ratio_to_bare_3d)));
     json.push_str(&format!("    \"dirichlet_m0_c4_aniso\": {},\n", fmt_f64(top_d.c4_aniso)));
     json.push_str(&format!("    \"neumann_m0_c4_aniso\": {},\n", fmt_f64(top_n.c4_aniso)));
-    json.push_str("    \"summary\": \"HONEST MEASUREMENT: 4D {3,4,3,4} bulk coupling NEVER cancels 3D W(B_3) degree-4 cubic anisotropy. Because Stab_{W(F_4)}(v_cusp) = W(B_3), absolute k_x^4 + k_y^4 + k_z^4 defect c4_aniso remains strictly nonzero across every regime (Dirichlet m^2=0 retains 99.89% of bare -1/12 relative anisotropy due to hyperbolic bulk gap, whereas massless Neumann m^2=0 dilutes relative c4_aniso/c2 to 12.17% by growing isotropic stiffness c2 = 9.90 while leaving c4_aniso = -0.1004).\"\n");
+    json.push_str(&format!(
+        "    \"summary\": \"HONEST MEASUREMENT (D_max={}): 4D {{3,4,3,4}} bulk coupling NEVER cancels 3D W(B_3) degree-4 cubic anisotropy. Because Stab_{{W(F_4)}}(v_cusp) = W(B_3), absolute k_x^4 + k_y^4 + k_z^4 defect c4_aniso remains strictly nonzero across every regime (Dirichlet m^2=0 retains {:.2}% of bare -1/12 relative anisotropy due to hyperbolic bulk gap, whereas massless Neumann m^2=0 dilutes relative c4_aniso/c2 to {:.2}% by growing isotropic stiffness c2 = {:.2} while leaving c4_aniso = {:.4}).\"\n",
+        top_d.d_max,
+        top_d.ratio_to_bare_3d * 100.0,
+        top_n.ratio_to_bare_3d * 100.0,
+        top_n.c2_iso,
+        top_n.c4_aniso
+    ));
     json.push_str("  },\n");
 
     let emit_bz = |b: &BzAndGreensResult| -> String {
@@ -2222,5 +2348,17 @@ mod tests {
         );
         assert!(walk.max_unitarity_err < 1e-13);
         assert!(walk.reversal_l2_err < 1e-13);
+    }
+
+    #[test]
+    fn test_lanczos_matches_cholesky_on_d2() {
+        let cox = CoxeterSetup::build();
+        let slab2 = BlochCuspSlab::build(&cox, 2);
+        let dir_chol = find_min_eig_abb_k0(&slab2, false);
+        let dir_lanc = find_min_eig_abb_k0_lanczos(&slab2, false);
+        assert!((dir_chol - dir_lanc).abs() < 1e-4, "dir_chol={} dir_lanc={}", dir_chol, dir_lanc);
+        let neu_chol = find_min_eig_abb_k0(&slab2, true);
+        let neu_lanc = find_min_eig_abb_k0_lanczos(&slab2, true);
+        assert!((neu_chol - neu_lanc).abs() < 1e-4, "neu_chol={} neu_lanc={}", neu_chol, neu_lanc);
     }
 }

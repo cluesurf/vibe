@@ -192,6 +192,13 @@ import Vibe.DistributedAssociativeMemory3434
 import Vibe.MultiscaleHyperbolicSimulation
 import Vibe.HyperbolicMorphismsAndDistortion
 import Vibe.DiscreteToContinuousHomomorphism
+import Vibe.BulkToHorosphereProjection
+import Vibe.DynamicalGaugeFermionScattering3D
+import Vibe.CoupledReggeGravityWaves4D
+import Vibe.UnitaryOpenSinkAgency3434
+import Vibe.ChiralGaugeSMG4D
+import Vibe.BornMeasureUniqueness3434
+import Vibe.InducedCouplingAndDiscreteFlavor3434
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -349,6 +356,13 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.MultiscaleHyperbolicSimulation`: Exact `{3,4,3,4}` ball-volume recurrence, bit-exact Sparse Cartier-Foata causal-cone simulation, `W(F_4)` Cone-HashLife DAG memoization soundness, `16^k` 4D `D_4` Voronoi RG/AMR hierarchy, `3 × 3` Steinberg open-boundary impedance passivity, and Shannon/Kolmogorov incompressible high-entropy no-go
 - `Vibe.HyperbolicMorphismsAndDistortion`: Exact 4D-to-3D/2D right-angled Coxeter retraction homomorphisms, functorial cellular-automaton factor criterion, `ℚ(√2)` vs `ℚ(√5)` 4D honeycomb incommensurability atlas, and 2D/3D Euclidean embedding distortion & wire-length lower bounds
 - `Vibe.DiscreteToContinuousHomomorphism`: Exact `D_4` `2×` Kempf-Shannon bandlimited sampling isomorphism, exact continuous pseudo-differential & functional PDE representations with `O(a^4)` Klein-Gordon limit, `D4Q24` 4D isotropic Navier-Stokes hydrodynamic PDE, palindromic BCH odd-order cancellation & `L = 2^k` Voronoi cochain tower, and Nyquist bandwidth-doubling no-go
+- `Vibe.BulkToHorosphereProjection`: Exact `O^+(4,1; ℤ[√2])` parabolic `{4,3,4}` horosphere subgroup & Euclidean distances, general block Schur-complement DtN positivity & harmonic minimization, `D_4` `SO(4)` isotropy vs 3D `{4,3,4}` `W(B_3)` quartic cubic anisotropy defect, and `AdS_4/CFT_3` Breitenlohner-Freedman scaling with equal-norm `(300)-(221)` and `(100)-(111)` anisotropy proofs
+- `Vibe.DynamicalGaugeFermionScattering3D`: Exact `32 × 32` `Q_8 < SU(2)` local non-Abelian Gauss commutation vs bare-hopping violation, 4-vertex color-singlet two-meson direct & rearranged scattering invariance, Mathlib `Matrix.PosDef` string-breaking avoided crossing `2|V|` & asymptotic screening, and resonant glueball `G → 2M` decay with Tier-C bare-`U` boundary
+- `Vibe.CoupledReggeGravityWaves4D`: Exact 10-component symmetric tensor bijection to 2D TT `(e_+, e_×)` polarizations & 5 non-TT ghost exclusions, `D_4` `O(κ^4)` spin-2 isotropy vs `ℤ^4` `O(κ^2)` splitting, `HasDerivAt` factor-2 weak-field Einstein lensing `4GM/b`, and holonomy-regulated Oppenheimer-Snyder bounce with Kretschmann ceiling `192 π^2 G^2 ρ_crit^2`
+- `Vibe.UnitaryOpenSinkAgency3434`: `C`-odd valence orthogonality to charge `Q`, `1,215`-dim unitary Stinespring open-sink feedback agent iterating directly to `1 - (1/2)^t` vs ablated & anti-agent controls, `{3,4,3,4}` hyperbolic bath survival vs closed-box `NoContraction`, and `QualiaIndependence` Tier-C `AxiomE` boundary
+- `Vibe.ChiralGaugeSMG4D`: Exact `3-4-5-0` & `Spin(10)` 16-Weyl anomaly cancellation & local Gauss commutation vs `3-4-4-0` & 15-Weyl controls, arbitrary-dimension coupled `(g, V_SMG)` zero-condensate theorem with `16 × 16` `Spin(7)` Cayley-4-form `28/28` vanishing bilinears, Lehmann Luttinger zero `G(0) = 0` & 5D `D_4` mirror-wall decay vs `ℤ^4` anisotropy, and constructive function-space `FiniteWindowCert` continuum chiral Yang-Mills boundary
+- `Vibe.BornMeasureUniqueness3434`: Exact `L^q` fine-graining defect `= 0 ↔ q = 2`, `S_M`-envariance + Archimedean monotonicity uniquely forcing `μ(x) = x`, first-principles `HasDerivAt` Hoeffding-Chernoff `N`-trial concentration on Vibe coins `C`/`D`, and 0-axiom impossibility via explicit `SignedPermUnitary` countermodels isolating orthogonal additivity as the minimal 1-axiom floor
+- `Vibe.InducedCouplingAndDiscreteFlavor3434`: Non-tautological `Spin(10)` 16-Weyl Dynkin unification & pure 3-gen induced coupling shortfall, `O^+(4,1; ℤ[√2])` geodesic `3 - 2√2` & Georgi-Jarlskog characteristic-determinant / QCD-RG double-ratio identities, Brannen-Koide `Q = 2/3` / `A_4` TM1 / `2 × 2` GST parameter-free invariants, and arbitrary-dimension `L^∞` pigeonhole + `HasDerivAt` UV-cutoff sensitivity + `3 + 9 + 7 = 19` Standard Model moduli census
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

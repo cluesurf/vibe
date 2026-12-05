@@ -2,7 +2,7 @@
 name = "induced-coupling-flavor-3434-rust"
 version = "0.1.0"
 edition = "2021"
-description = "Zero-free-parameter 4D D_4 Sakharov/Adler-Zee induced gauge coupling and {3,4,3,4} discrete flavor atlas with 100-point look-elsewhere control"
+description = "Zero-free-parameter 4D D_4 Sakharov/Adler-Zee induced gauge coupling and {3,4,3,4} discrete flavor atlas with 101-point look-elsewhere control"
 
 [dependencies]
 

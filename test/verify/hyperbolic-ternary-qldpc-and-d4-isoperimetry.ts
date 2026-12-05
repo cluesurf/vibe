@@ -1049,7 +1049,7 @@ function gate1HyperbolicQldpcCongruenceTower(): void {
 }
 
 // =================================================================================================
-// GATE 2: RADIAL SYMPLECTIC PEELING DECODER (B_1, B_2, B_3), 152 <= d^(0)(B_2) <= 176, (m=3, j=3)
+// GATE 2: RADIAL SYMPLECTIC PEELING DECODER (B_1, B_2, B_3), 104 <= d^(0)(B_2) <= 176, (m=3, j=3)
 // =================================================================================================
 
 const LINE_OF = [0, 1, 1, 0, 2, 3, 3, 2, 4, 5, 5, 4, 6, 7, 7, 6, 8, 9, 9, 8, 10, 11, 11, 10]
@@ -1563,7 +1563,7 @@ function gate2PeelingAndB2DistanceAudit(): void {
   for (let s = 0; s < 24; s++) if (wM3[s]! !== 0 || wM3[24 + s]! !== 0) m3Supp.push(s)
   assert(m3Supp.join(',') === '2,3,6,7,10,11', `Expected m=3,j=3 support 2,3,6,7,10,11, got ${m3Supp}`)
 
-  // 5. Explicit weight-176 pushed origin logical upper bound on B_2 (32*5 + 4*4 = 176)
+  // 6. Explicit weight-176 pushed origin logical upper bound on B_2 (32*5 + 4*4 = 176)
   // Build W(F_4) + all 104 weight-6 stabilizers of T_+ and T_- and push the 12-edge weight-8 logical orbit
   const WF4_GENS = [
     { perm: [4, 5, 6, 7, 0, 1, 2, 3, 8, 9, 10, 11, 12, 14, 13, 15, 20, 21, 22, 23, 16, 17, 18, 19], A: [1, 0, 0, 1] },

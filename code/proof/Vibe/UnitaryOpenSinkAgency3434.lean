@@ -42,26 +42,30 @@ without collapse or external interventions:
      (`Fin 3 x Fin 3 x Fin 5 x Fin 3 x (Fin 3 x Fin 3)`) over `ℚ`: proves two-sided unitarity
      `U_agent^T * U_agent = 1` and `U_agent * U_agent^T = 1` (and of every factor), exact global
      charge conservation `[U_agent, Q_total] = 0`, exact positive core valence expectation
-     `<V>_agent = 1/2 > 0` on a balanced `(+1, -1)` environment mixture (compounding to
-     `1 - (1/2)^t > 0` across `t >= 1` fresh-bath cycles), exact `<V>_ablated = 0` when
-     `U_sense = 1`, and exact sign reversal `<V>_anti = -1/2 < 0` under `C`-conjugation.
+     `<V>_agent = 1/2 > 0` on a balanced `(+1, -1)` environment mixture, exact `(S_out, M_out) = (0, 0)`
+     vacuum restoration and `1 - (1/2)^t > 0` derived directly by iterating the induced
+     `1,215`-dim Stinespring channel `agentFreshChannel` across `t >= 1` cycles, exact
+     `<V>_ablated = 0` when `U_sense = 1`, and exact sign reversal `<V>_anti = -1/2 < 0` under
+     `C`-conjugation.
   3. **`Vibe.UnitaryOpenSinkAgency3434.thm_uosa_hyperbolic_sink_vs_closed_box_survival`**:
      Bridges directly to `Vibe.NoContraction` and `Vibe.CuspGrowth`: proves closed reversible
      boxes cannot contract or reset multi-state memory without a bath of matching cardinality,
      whereas coupling to the `{3,4,3,4}` radial sink (`cuspShell / cuspBallCapacity > 17/18`,
-     `cuspShell D >= 18^D`, residual backflow `q_hot <= 18^{-D}`) maintains autonomous QEC
-     survival (`p_L(p, q_hot) < p`) and strictly positive boundary margin `M(t) > 0` for all
-     cycles `t`, contrasted against closed-box thermal saturation collapse.
+     `cuspShell D >= 18^D`, residual backflow `q_hot <= 18^{-D}`) keeps finite-distance `d = 3`
+     autonomous QEC below error threshold (`p_L(p, q_hot) < p`, extending logical coherence
+     lifetime) and maintains bounded local defect density with positive local margin `M(t) > 0`
+     for all `t`, contrasted against closed-box thermal saturation collapse.
   4. **`Vibe.UnitaryOpenSinkAgency3434.thm_uosa_compatibilist_agency_and_tier_c_boundary`**:
      Formalizes the exact boundary separating (a) deterministic unitary operational
-     self-determination inside closed unitary `U`, (b) Conway-Kochen libertarian contracausal
-     branching (formally incompatible with deterministic `U`), and (c) phenomenal subjectivity
-     (`AxiomE` independence bridged directly to `Vibe.QualiaIndependence`).
+     self-determination inside closed unitary `U`, (b) contracausal successor branching at the
+     microstate transition level (the libertarian condition discussed in free-will debates such
+     as Conway-Kochen, incompatible with deterministic single-valuedness of `U`), and
+     (c) phenomenal subjectivity (`AxiomE` independence bridged directly to `Vibe.QualiaIndependence`).
 - **Tier B (Deterministic Pure-Rust & TypeScript Closed-Loop Simulation):**
   `code/compute/physics/unitary-open-sink-agency-rust/` and `test/verify/unitary-open-sink-agency-3434.ts`.
 - **Tier C (Explicitly Open Boundaries):**
-  Conway-Kochen libertarian branching is incompatible with closed unitary determinism, and
-  subjective felt valence remains independent of third-person unitary agency structure without
+  Contracausal successor branching is incompatible with deterministic single-valued unitary `U`,
+  and subjective felt valence remains independent of third-person unitary agency structure without
   adjoining the calibrated bridge postulate `AxiomE`.
 -/
 
@@ -485,10 +489,38 @@ def initSignalNeg : AgentState :=
 def rhoBalancedInit : Matrix AgentState AgentState ℚ :=
   (1 / 2 : ℚ) • uosaProjKet initSignalPos + (1 / 2 : ℚ) • uosaProjKet initSignalNeg
 
-/-- Exact fresh-bath core positive-valence progression `1 - (1/2)^t` across cycles `t : ℕ`. -/
-def agentFreshValenceSeq : ℕ → ℚ
-  | 0 => 0
-  | t + 1 => agentFreshValenceSeq t + (1 - agentFreshValenceSeq t) / 2
+/-- Initial `Fin 5` core vacuum projector `|vac⟩⟨vac|`. -/
+def rhoCoreVac0 : Matrix (Fin 5) (Fin 5) ℚ :=
+  uosaProjKet ⟨0, by decide⟩
+
+/-- Initial `Fin 5` core positive-valence projector `|V+⟩⟨V+|`. -/
+def rhoCorePos1 : Matrix (Fin 5) (Fin 5) ℚ :=
+  uosaProjKet ⟨1, by decide⟩
+
+/-- Embed a `5 × 5` core density matrix `ρC` with fresh `(S=0, M=0)`, balanced `(+1, -1)`
+    environment, and fresh bath `B=(0, 0)` into the full `1,215`-dim `AgentState` Hilbert space. -/
+def rhoFullFromCore (ρC : Matrix (Fin 5) (Fin 5) ℚ) : Matrix AgentState AgentState ℚ :=
+  Matrix.of fun x₁ x₂ =>
+    if x₁.1 = ⟨0, by decide⟩ ∧ x₁.2.1 = ⟨0, by decide⟩ ∧
+       x₁.2.2.2.2 = (⟨0, by decide⟩, ⟨0, by decide⟩) ∧
+       x₂.1 = ⟨0, by decide⟩ ∧ x₂.2.1 = ⟨0, by decide⟩ ∧
+       x₂.2.2.2.2 = (⟨0, by decide⟩, ⟨0, by decide⟩) ∧
+       x₁.2.2.2.1 = x₂.2.2.2.1 ∧
+       (x₁.2.2.2.1 = ⟨1, by decide⟩ ∨ x₁.2.2.2.1 = ⟨2, by decide⟩)
+    then (1 / 2 : ℚ) * ρC x₁.2.2.1 x₂.2.2.1
+    else 0
+
+/-- Partial trace of a full `1,215 × 1,215` `AgentState` matrix over `(Sensor, Mem, Env, Bath)` back
+    onto `Core` (`Fin 5`). -/
+def partialTraceCore (ρ : Matrix AgentState AgentState ℚ) : Matrix (Fin 5) (Fin 5) ℚ :=
+  Matrix.of fun c₁ c₂ =>
+    ∑ s : Fin 3, ∑ m : Fin 3, ∑ e : Fin 3, ∑ bs : Fin 3, ∑ bm : Fin 3,
+      ρ (s, m, c₁, e, bs, bm) (s, m, c₂, e, bs, bm)
+
+/-- Exact Stinespring open-sink quantum channel on `Core` (`Fin 5`) induced by the `1,215`-dim
+    unitary operator `uAgentMat` (`U_export * U_act * U_val * U_sense`). -/
+def agentFreshChannel (ρC : Matrix (Fin 5) (Fin 5) ℚ) : Matrix (Fin 5) (Fin 5) ℚ :=
+  partialTraceCore (uAgentMat * rhoFullFromCore ρC * uAgentMatᵀ)
 
 private theorem sensePair_left_inv : ∀ e s : Fin 3, sensePairInv e (sensePair e s) = s := by
   decide
@@ -680,14 +712,141 @@ private theorem uosa_trace_conj_balanced (D U : Matrix AgentState AgentState ℚ
   rw [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.mul_smul,
     Matrix.smul_mul, Matrix.smul_mul, uosa_trace_smul_add]
 
-private theorem uosa_agent_fresh_valence_closed_form (t : ℕ) :
-    agentFreshValenceSeq t = 1 - (1 / 2 : ℚ) ^ t := by
+private theorem uosa_agentCyclePerm_resets_sm :
+    ∀ (c : Fin 5) (e : Fin 3),
+      (agentCyclePerm (⟨0, by decide⟩, ⟨0, by decide⟩, c, e, ⟨0, by decide⟩, ⟨0, by decide⟩)).1 =
+          ⟨0, by decide⟩ ∧
+        (agentCyclePerm (⟨0, by decide⟩, ⟨0, by decide⟩, c, e, ⟨0, by decide⟩, ⟨0, by decide⟩)).2.1 =
+          ⟨0, by decide⟩ := by
+  decide
+
+private theorem uosa_rhoFullFromCore_add (A B : Matrix (Fin 5) (Fin 5) ℚ) :
+    rhoFullFromCore (A + B) = rhoFullFromCore A + rhoFullFromCore B := by
+  ext x₁ x₂
+  unfold rhoFullFromCore
+  simp only [Matrix.of_apply, Matrix.add_apply]
+  split_ifs <;> ring
+
+private theorem uosa_rhoFullFromCore_smul (a : ℚ) (A : Matrix (Fin 5) (Fin 5) ℚ) :
+    rhoFullFromCore (a • A) = a • rhoFullFromCore A := by
+  ext x₁ x₂
+  unfold rhoFullFromCore
+  simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul]
+  split_ifs <;> ring
+
+private theorem uosa_rhoFullFromCore_projKet (k : Fin 5) :
+    rhoFullFromCore (uosaProjKet k) =
+      (1 / 2 : ℚ) • uosaProjKet (⟨0, by decide⟩, ⟨0, by decide⟩, k, ⟨1, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩) +
+      (1 / 2 : ℚ) • uosaProjKet (⟨0, by decide⟩, ⟨0, by decide⟩, k, ⟨2, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩) := by
+  ext x₁ x₂
+  rcases x₁ with ⟨s₁, m₁, c₁, e₁, bs₁, bm₁⟩
+  rcases x₂ with ⟨s₂, m₂, c₂, e₂, bs₂, bm₂⟩
+  unfold rhoFullFromCore uosaProjKet
+  simp only [Matrix.of_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Prod.mk.injEq]
+  fin_cases e₁ <;> fin_cases e₂ <;> simp_all <;> split_ifs <;> tauto
+
+private theorem uosa_rhoFullFromCore_combo (c₀ c₁ : ℚ) :
+    rhoFullFromCore (c₀ • rhoCoreVac0 + c₁ • rhoCorePos1) =
+      (c₀ / 2) • uosaProjKet initSignalPos + (c₀ / 2) • uosaProjKet initSignalNeg +
+      (c₁ / 2) • uosaProjKet (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩, ⟨1, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩) +
+      (c₁ / 2) • uosaProjKet (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩) := by
+  rw [uosa_rhoFullFromCore_add, uosa_rhoFullFromCore_smul, uosa_rhoFullFromCore_smul]
+  unfold rhoCoreVac0 rhoCorePos1 initSignalPos initSignalNeg
+  rw [uosa_rhoFullFromCore_projKet, uosa_rhoFullFromCore_projKet]
+  ext x₁ x₂
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
+
+private theorem uosa_partialTraceCore_projKet (x : AgentState) :
+    partialTraceCore (uosaProjKet x) = uosaProjKet x.2.2.1 := by
+  rcases x with ⟨sx, mx, cx, ex, bsx, bmx⟩
+  ext k₁ k₂
+  unfold partialTraceCore uosaProjKet
+  simp only [Matrix.of_apply, Prod.mk.injEq]
+  rw [Finset.sum_eq_single sx]
+  · rw [Finset.sum_eq_single mx]
+    · rw [Finset.sum_eq_single ex]
+      · rw [Finset.sum_eq_single bsx]
+        · rw [Finset.sum_eq_single bmx]
+          · simp only [true_and, and_true]
+          · intro bm _ hbm
+            simp [hbm]
+          · intro h; exact absurd (Finset.mem_univ bmx) h
+        · intro bs _ hbs
+          simp [hbs]
+        · intro h; exact absurd (Finset.mem_univ bsx) h
+      · intro e _ he
+        simp [he]
+      · intro h; exact absurd (Finset.mem_univ ex) h
+    · intro m _ hm
+      simp [hm]
+    · intro h; exact absurd (Finset.mem_univ mx) h
+  · intro s _ hs
+    simp [hs]
+  · intro h; exact absurd (Finset.mem_univ sx) h
+
+private theorem uosa_partialTraceCore_add (A B : Matrix AgentState AgentState ℚ) :
+    partialTraceCore (A + B) = partialTraceCore A + partialTraceCore B := by
+  ext k₁ k₂
+  unfold partialTraceCore
+  simp only [Matrix.of_apply, Matrix.add_apply, Finset.sum_add_distrib]
+
+private theorem uosa_partialTraceCore_smul (a : ℚ) (A : Matrix AgentState AgentState ℚ) :
+    partialTraceCore (a • A) = a • partialTraceCore A := by
+  ext k₁ k₂
+  unfold partialTraceCore
+  simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
+
+private theorem uosa_agentFreshChannel_combo (c₀ c₁ : ℚ) :
+    agentFreshChannel (c₀ • rhoCoreVac0 + c₁ • rhoCorePos1) =
+      (c₀ / 2) • rhoCoreVac0 + (c₁ + c₀ / 2) • rhoCorePos1 := by
+  unfold agentFreshChannel
+  rw [uosa_rhoFullFromCore_combo c₀ c₁]
+  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul]
+  rw [uosa_partialTraceCore_add, uosa_partialTraceCore_add, uosa_partialTraceCore_add,
+    uosa_partialTraceCore_smul, uosa_partialTraceCore_smul, uosa_partialTraceCore_smul,
+    uosa_partialTraceCore_smul]
+  unfold uAgentMat
+  rw [uosa_permMat_conj_projKet agentCyclePerm agentCyclePermInv agentCycle_left_inv
+      agentCycle_right_inv,
+    uosa_permMat_conj_projKet agentCyclePerm agentCyclePermInv agentCycle_left_inv
+      agentCycle_right_inv,
+    uosa_permMat_conj_projKet agentCyclePerm agentCyclePermInv agentCycle_left_inv
+      agentCycle_right_inv,
+    uosa_permMat_conj_projKet agentCyclePerm agentCyclePermInv agentCycle_left_inv
+      agentCycle_right_inv,
+    uosa_partialTraceCore_projKet, uosa_partialTraceCore_projKet,
+    uosa_partialTraceCore_projKet, uosa_partialTraceCore_projKet]
+  have h1 : (agentCyclePerm initSignalPos).2.2.1 = ⟨1, by decide⟩ := by decide
+  have h2 : (agentCyclePerm initSignalNeg).2.2.1 = ⟨0, by decide⟩ := by decide
+  have h3 : (agentCyclePerm (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩, ⟨1, by decide⟩,
+      ⟨0, by decide⟩, ⟨0, by decide⟩)).2.2.1 = ⟨1, by decide⟩ := by decide
+  have h4 : (agentCyclePerm (⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩,
+      ⟨0, by decide⟩, ⟨0, by decide⟩)).2.2.1 = ⟨1, by decide⟩ := by decide
+  rw [h1, h2, h3, h4]
+  change (c₀ / 2) • rhoCorePos1 + (c₀ / 2) • rhoCoreVac0 +
+      (c₁ / 2) • rhoCorePos1 + (c₁ / 2) • rhoCorePos1 =
+    (c₀ / 2) • rhoCoreVac0 + (c₁ + c₀ / 2) • rhoCorePos1
+  ext i j
+  simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
+
+private theorem uosa_agentFreshChannel_iter (t : ℕ) :
+    agentFreshChannel^[t] rhoCoreVac0 =
+      ((1 / 2 : ℚ) ^ t) • rhoCoreVac0 + (1 - (1 / 2 : ℚ) ^ t) • rhoCorePos1 := by
   induction t with
   | zero =>
-    simp [agentFreshValenceSeq]
+    ext i j
+    simp [Matrix.add_apply]
   | succ k ih =>
-    simp only [agentFreshValenceSeq, ih, pow_succ]
-    ring
+    rw [Function.iterate_succ_apply', ih, uosa_agentFreshChannel_combo]
+    congr 1
+    · congr 1
+      rw [pow_succ]
+      ring
+    · congr 1
+      rw [pow_succ]
+      ring
 
 /-- Headline Theorem 2 (Explicit Strictly Unitary Feedback Agent & `C`-Odd Valence Gain):
     Constructs `U_agent = U_export * U_act * U_val * U_sense` explicitly on the
@@ -696,9 +855,10 @@ private theorem uosa_agent_fresh_valence_closed_form (t : ℕ) :
     2. Exact two-sided unitarity `U^T * U = 1` and `U * U^T = 1` for `uAgentMat` and every factor.
     3. Exact global electric charge conservation `[U_agent, Q_total] = 0`
        (`U_agent^T * Q_total * U_agent = Q_total`, and `U_agent * Q_total = Q_total * U_agent`).
-    4. Positive core valence gain on the balanced `(+1, -1)` environment mixture
-       `Tr(V_core * (U_agent * rho_init * U_agent^T)) = 1/2 > 0`, compounding under fresh-bath
-       iterations to `agentFreshValenceSeq t = 1 - (1/2)^t > 0` for all `t >= 1`.
+    4. Exact fresh-bath vacuum restoration `(S_out, M_out) = (0, 0)` on `(0, 0, c, e, 0, 0)`,
+       positive cycle-1 core valence `Tr(V_core * (U_agent * rho_init * U_agent^T)) = 1/2 > 0`,
+       and exact `t`-cycle Stinespring channel closed form
+       `Tr(uosaV5 * agentFreshChannel^[t] rhoCoreVac0) = 1 - (1/2)^t > 0` for all `t >= 1`.
     5. Exact zero valence for the ablated memoryless control (`U_sense = 1`):
        `Tr(V_core * (U_ablated * rho_init * U_ablated^T)) = 0`.
     6. Exact `C`-conjugate anti-agent sign reversal:
@@ -710,10 +870,16 @@ theorem thm_uosa_unitary_feedback_agent_and_valence_gain :
       uActMatᵀ * uActMat = 1 ∧ uExportMatᵀ * uExportMat = 1) ∧
     (uAgentMatᵀ * uAgentChargeMat * uAgentMat = uAgentChargeMat ∧
       uAgentMat * uAgentChargeMat = uAgentChargeMat * uAgentMat) ∧
+    (∀ (c : Fin 5) (e : Fin 3),
+      (agentCyclePerm (⟨0, by decide⟩, ⟨0, by decide⟩, c, e, ⟨0, by decide⟩, ⟨0, by decide⟩)).1 =
+          ⟨0, by decide⟩ ∧
+        (agentCyclePerm (⟨0, by decide⟩, ⟨0, by decide⟩, c, e, ⟨0, by decide⟩, ⟨0, by decide⟩)).2.1 =
+          ⟨0, by decide⟩) ∧
     (Matrix.trace (uAgentValenceMat * (uAgentMat * rhoBalancedInit * uAgentMatᵀ)) = 1 / 2 ∧
       (0 : ℚ) < Matrix.trace (uAgentValenceMat * (uAgentMat * rhoBalancedInit * uAgentMatᵀ))) ∧
     (∀ t : ℕ, 1 ≤ t →
-      agentFreshValenceSeq t = 1 - (1 / 2 : ℚ) ^ t ∧ 0 < agentFreshValenceSeq t) ∧
+      Matrix.trace (uosaV5 * agentFreshChannel^[t] rhoCoreVac0) = 1 - (1 / 2 : ℚ) ^ t ∧
+      0 < Matrix.trace (uosaV5 * agentFreshChannel^[t] rhoCoreVac0)) ∧
     (uAblatedMatᵀ * uAblatedMat = 1 ∧
       Matrix.trace (uAgentValenceMat * (uAblatedMat * rhoBalancedInit * uAblatedMatᵀ)) = 0) ∧
     (uAntiMatᵀ * uAntiMat = 1 ∧
@@ -795,12 +961,21 @@ theorem thm_uosa_unitary_feedback_agent_and_valence_gain :
     rw [hVPos, hVNeg]
     norm_num
   refine ⟨hFactor, ⟨hAgentL, hAgentR⟩, ⟨hSenseL, hValL, hActL, hExpL⟩,
-    ⟨hChargeConj, hChargeComm⟩, ⟨hValAgent, ?_⟩, ?_, ⟨hAblL, hValAbl⟩, ⟨hAntiL, hValAnti⟩⟩
+    ⟨hChargeConj, hChargeComm⟩, uosa_agentCyclePerm_resets_sm, ⟨hValAgent, ?_⟩, ?_,
+    ⟨hAblL, hValAbl⟩, ⟨hAntiL, hValAnti⟩⟩
   · rw [hValAgent]; norm_num
   · intro t ht
-    have hEq := uosa_agent_fresh_valence_closed_form t
-    refine ⟨hEq, ?_⟩
-    rw [hEq]
+    have hState := uosa_agentFreshChannel_iter t
+    have hTr : Matrix.trace (uosaV5 * agentFreshChannel^[t] rhoCoreVac0) = 1 - (1 / 2 : ℚ) ^ t := by
+      rw [hState, uosa_trace_smul_add]
+      unfold uosaV5 rhoCoreVac0 rhoCorePos1
+      rw [uosa_trace_diag_projKet, uosa_trace_diag_projKet]
+      have h0 : uosaValenceEig5 ⟨0, by decide⟩ = 0 := by decide
+      have h1 : uosaValenceEig5 ⟨1, by decide⟩ = 1 := by decide
+      rw [h0, h1]
+      ring
+    refine ⟨hTr, ?_⟩
+    rw [hTr]
     have hPowLt : (1 / 2 : ℚ) ^ t < 1 := by
       have hHalf : (0 : ℚ) ≤ 1 / 2 := by norm_num
       have hHalfLt : (1 / 2 : ℚ) < 1 := by norm_num
@@ -895,15 +1070,18 @@ private theorem uosa_defect_invariant {r qHot e₀ : ℚ}
     2. **Unconditional `{3,4,3,4}` Radial Sink Dominance (`Vibe.CuspGrowth`):**
        `18^D <= cuspShell D` and `(17 : ℚ) / 18 < (cuspShell D : ℚ) / (cuspBallCapacity D : ℚ)`
        for EVERY depth `D : ℕ`, giving exponential outward dilution `1 / cuspShell D <= (1/18)^D`.
-    3. **Autonomous QEC Survival Under `{3,4,3,4}` Residual Heat (`p_L < p`):**
+    3. **Finite-Distance `d = 3` Autonomous QEC Suppression & Cooling (`p_L < p`):**
        Whenever `0 < p < 1/2` and `0 <= q_hot` satisfies `q_hot * (1 - p) * (1 + 2 * p) < p * (1 - 2 * p)`,
-       BOTH `uosaQecErr p q_hot < p` and `uosaMajErr p q_hot < p`, and specifically at `p = 1/50` and
-       ANY `{3,4,3,4}` depth `D >= 2` (`q_hot <= (1/18)^D <= 1/324`), QEC strictly protects.
-    4. **All-Cycle Positive Boundary Margin vs Closed-Box Saturation Collapse:**
-       Under fresh-ancilla hyperbolic sink cooling (`q_hot <= 1/324`) and subcritical defect
-       rate `r`, boundary margin `M(t) > 0` holds for ALL `t : ℕ`, whereas in a maximally heated
-       closed box (`q_hot = 1/2`), `uosaQecErr p (1/2) >= 1/2 > p`, and uncooled defect accumulation
-       (`q_hot = 1`, `r > 0`) collapses `M(t) <= 0` in finite time. -/
+       BOTH `uosaQecErr p q_hot < p` and `uosaMajErr p q_hot < p`, extending finite-distance `d = 3`
+       logical coherence lifetime over `T` cycles (at `p = 1/50` and `{3,4,3,4}` depth `D >= 2`,
+       `q_hot <= 1/324` keeps QEC below threshold). Note that finite-distance `d = 3` residual
+       error `p_L > 0` decays coherence sublinearly over many beats without achieving zero-error
+       infinite distance.
+    4. **Local Defect Density Margin Invariance vs Closed-Box Saturation Collapse:**
+       For a local/site defect density `e_{t+1} = q_hot e_t + r` under subcritical sink cooling
+       (`q_hot < 1`), local boundary margin `M(t) > 0` holds for ALL `t : ℕ`, whereas in a
+       maximally heated closed box (`q_hot = 1/2`), `uosaQecErr p (1/2) >= 1/2 > p`, and uncooled
+       defect accumulation (`q_hot = 1`, `r > 0`) collapses `M(t) <= 0` in finite time. -/
 theorem thm_uosa_hyperbolic_sink_vs_closed_box_survival :
     (∀ {n : Nat}, 2 ≤ n → ∀ (d : Fin n → Fin n → Int), MsFinMetric d →
       ∀ (f : Fin n → Fin n), (∀ x y, f x = f y → x = y) → (∀ y, ∃ x, f x = y) →
@@ -1030,8 +1208,10 @@ structure UnitaryAgencySystem where
   V : State → ℚ
   conserves_Q : ∀ s, Q (U s) = Q s
 
-/-- Conway-Kochen libertarian contracausal free will: from a single microscopic state `s`,
-    the dynamical transition relation admits TWO distinct valid successor states `y₁ ≠ y₂`. -/
+/-- Contracausal successor branching at the microscopic state transition level (the libertarian
+    condition discussed in free-will debates such as Conway-Kochen, where a single microscopic
+    state `s` admits two distinct successor states `y₁ ≠ y₂`, as distinct from formalizing their
+    relativistic spin-triple theorem). -/
 def LibertarianBranching {State : Type} (stepRel : State → State → Prop) : Prop :=
   ∃ s y₁ y₂ : State, y₁ ≠ y₂ ∧ stepRel s y₁ ∧ stepRel s y₂
 

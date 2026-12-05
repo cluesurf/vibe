@@ -29,12 +29,14 @@ machine-checked headline theorems:
    multi-pole particle-hole cancellation `sum_k (w_k/(0 - dE_k) + w_k/(0 + dE_k)) = 0`, bounded
    imaginary-frequency resolvent `|G(i eta)|^2 <= 1/(4 Delta^2)`, exact 5D `D_4` domain-wall
    exponential suppression `r^{L_s}` (`0 < r < 1`) with `L_s = 4, 6, 8, 12` certificates, and
-   exact 24-root `D_4` `W(F_4)` 2nd and 4th moment rotational isotropy vs `Z^4` anisotropy.
+   exact 24-root `D_4` `W(F_4)` 2nd and 4th moment rotational isotropy together with an explicit
+   equal-norm `Z^4` hypercubic 4th-moment anisotropy separation witness (`32 != 8`).
 4. `Vibe.ChiralGaugeSMG4D.thm_cgsmg_tier_c_continuum_chiral_gauge_boundary`:
    Formal Tier-C epistemic scope boundary proving strict positivity of finite-wall overlap `r^{L_s}`
-   and finite-volume IR cutoff `1/L`, and constructing an explicit model-theoretic separation showing
-   finite-lattice gauged-SMG certificates do not establish an unconditional continuum
-   `L -> infty, a -> 0` 4D chiral Yang-Mills construction.
+   and finite-volume IR cutoff `1/(L + 1)` at every finite size, together with a general
+   finite-window indistinguishability theorem on observable sequences `Nat -> Nat -> Q` showing any
+   certificate inspecting only `L <= Lmax` and `Ls <= LsMax` agrees identically on a persistent
+   uniformly gapped zero-condensate sequence and a late-onset collapsed/condensed sequence.
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
@@ -1368,6 +1370,31 @@ def d4Root24 (idx : Fin 24) (mu : Fin 4) : Int :=
 def sumFin24 (f : Fin 24 → Int) : Int :=
   (List.finRange 24).foldl (fun acc i => acc + f i) 0
 
+/-- Exact 8 nearest-neighbor unit axis vectors `(+-1, 0, 0, 0)` in `Z^4`. -/
+def z4Axis8 (idx : Fin 8) (mu : Fin 4) : Int :=
+  let pair := idx.val / 2
+  let sgn : Int := if idx.val % 2 = 0 then 1 else -1
+  if mu.val = pair then sgn else 0
+
+def sumFin8 (f : Fin 8 → Int) : Int :=
+  (List.finRange 8).foldl (fun acc i => acc + f i) 0
+
+private def kAxis4 (mu : Fin 4) : Int :=
+  if mu.val = 0 then 2 else 0
+
+private def kDiag4 (_ : Fin 4) : Int :=
+  1
+
+private theorem z4_quartic_anisotropy_witness :
+    sumFin4 (fun mu => kAxis4 mu * kAxis4 mu) = sumFin4 (fun mu => kDiag4 mu * kDiag4 mu) ∧
+    sumFin24 (fun r => (sumFin4 (fun mu => kAxis4 mu * d4Root24 r mu)) ^ 4) =
+      sumFin24 (fun r => (sumFin4 (fun mu => kDiag4 mu * d4Root24 r mu)) ^ 4) ∧
+    sumFin8 (fun r => (sumFin4 (fun mu => kAxis4 mu * z4Axis8 r mu)) ^ 4) = 32 ∧
+    sumFin8 (fun r => (sumFin4 (fun mu => kDiag4 mu * z4Axis8 r mu)) ^ 4) = 8 ∧
+    sumFin8 (fun r => (sumFin4 (fun mu => kAxis4 mu * z4Axis8 r mu)) ^ 4) ≠
+      sumFin8 (fun r => (sumFin4 (fun mu => kDiag4 mu * z4Axis8 r mu)) ^ 4) := by
+  decide
+
 private theorem d4_moments_exact :
     (∀ mu nu : Fin 4, sumFin24 (fun r => d4Root24 r mu * d4Root24 r nu) = if mu = nu then 12 else 0) ∧
     (∀ mu : Fin 4, sumFin24 (fun r => d4Root24 r mu ^ 4) = 12) ∧
@@ -1638,13 +1665,17 @@ theorem thm_cgsmg_luttinger_zero_and_mirror_wall_decoupling :
     (∀ a : Q, ∀ L : Nat, (1 - a) * geomSum a L = 1 - a ^ L) ∧
     (∀ r : Q, qPos r → r < 1 → ∀ L1 L2 : Nat, L1 < L2 → r ^ L2 < r ^ L1) ∧
     ((qMk 2 5 (by omega)) ^ 12 < qMk 1 50000 (by omega)) ∧
-    -- (D) Exact 24-root D_4 W(F_4) 2nd & 4th moment isotropy vs Z^4 anisotropy
+    -- (D) Exact 24-root D_4 W(F_4) 2nd & 4th moment isotropy vs Z^4 anisotropy witness
     ((∀ mu nu : Fin 4, sumFin24 (fun r => d4Root24 r mu * d4Root24 r nu) = if mu = nu then 12 else 0) ∧
      (∀ mu : Fin 4, sumFin24 (fun r => d4Root24 r mu ^ 4) = 12) ∧
      (∀ mu nu : Fin 4, mu ≠ nu → sumFin24 (fun r => d4Root24 r mu ^ 2 * d4Root24 r nu ^ 2) = 4) ∧
      (∀ k : Fin 4 → Int,
        sumFin24 (fun r => (sumFin4 (fun mu => k mu * d4Root24 r mu)) ^ 4) =
-         12 * (sumFin4 (fun mu => k mu * k mu)) ^ 2)) := by
+         12 * (sumFin4 (fun mu => k mu * k mu)) ^ 2) ∧
+     (∃ kAxis kDiag : Fin 4 → Int,
+       sumFin4 (fun mu => kAxis mu * kAxis mu) = sumFin4 (fun mu => kDiag mu * kDiag mu) ∧
+       sumFin8 (fun r => (sumFin4 (fun mu => kAxis mu * z4Axis8 r mu)) ^ 4) ≠
+         sumFin8 (fun r => (sumFin4 (fun mu => kDiag mu * z4Axis8 r mu)) ^ 4))) := by
   refine ⟨?_, ?_, ?_, lehmannMulti_zero, ?_, dwProfile_closed, geomSum_identity,
           fun _ hr0 hr1 _ _ hlt => qPow_strictAnti hr0 hr1 hlt, ?_, ?_⟩
   · intro z delta _ h1 h2
@@ -1699,26 +1730,19 @@ theorem thm_cgsmg_luttinger_zero_and_mirror_wall_decoupling :
   · change qPos (qSub (qMk 1 50000 (by omega)) (qPow (qMk 2 5 (by omega)) 12))
     change (0 : Int) < _
     decide
-  · exact ⟨d4_moments_exact.1, d4_moments_exact.2.1, d4_moments_exact.2.2.1, sum_kDotRoot4_eq⟩
+  · exact ⟨d4_moments_exact.1, d4_moments_exact.2.1, d4_moments_exact.2.2.1, sum_kDotRoot4_eq,
+      ⟨kAxis4, kDiag4, z4_quartic_anisotropy_witness.1, z4_quartic_anisotropy_witness.2.2.2.2⟩⟩
 
 /-! ## Section 4: Honest Tier-C Continuum Chiral Yang-Mills Epistemic Scope Boundary -/
 
-/-- Abstract finite-lattice gauged-SMG certificate package separating Tier A/B finite certificates
-    from a non-perturbative thermodynamic/continuum chiral Yang-Mills construction. -/
-structure GaugedSmgContinuumModel where
-  finiteLatticeGaussExact : Prop
-  finiteClusterSmgGapPos : Prop
-  finiteClusterZeroCondensate : Prop
-  finiteWallDecayRatioPos : Prop
-  finiteVolumeIrCutoffPos : Prop
-  continuumChiralYangMillsConstructed : Bool
-
-def cgsmgFiniteAxiomsHold (M : GaugedSmgContinuumModel) : Prop :=
-  M.finiteLatticeGaussExact ∧
-  M.finiteClusterSmgGapPos ∧
-  M.finiteClusterZeroCondensate ∧
-  M.finiteWallDecayRatioPos ∧
-  M.finiteVolumeIrCutoffPos
+/-- Any predicate or finite-size verification certificate over `(L, L_s)`-indexed observables
+    `(gapSeq, condSeq : Nat → Nat → Q)` whose output depends only on lattice sizes `L <= Lmax`
+    and domain-wall depths `Ls <= LsMax`. -/
+def FiniteWindowCert (Lmax LsMax : Nat)
+    (Cert : (Nat → Nat → Q) → (Nat → Nat → Q) → Prop) : Prop :=
+  ∀ f1 f2 g1 g2 : Nat → Nat → Q,
+    (∀ L Ls, L ≤ Lmax → Ls ≤ LsMax → f1 L Ls = f2 L Ls ∧ g1 L Ls = g2 L Ls) →
+    (Cert f1 g1 ↔ Cert f2 g2)
 
 private theorem int_ofNat_succ_pos (n : Nat) : (0 : Int) < Int.ofNat (n + 1) := by
   induction n with
@@ -1728,35 +1752,74 @@ private theorem int_ofNat_succ_pos (n : Nat) : (0 : Int) < Int.ofNat (n + 1) := 
     rw [hs]
     omega
 
+private theorem int_ofNat_14_succ (n : Nat) :
+    Int.ofNat (14 * (n + 1) + 1) = 14 * Int.ofNat (n + 1) + 1 := by
+  induction n with
+  | zero => decide
+  | succ k ih =>
+    have hL : Int.ofNat (14 * (k + 2) + 1) = Int.ofNat (14 * (k + 1) + 1) + 14 := rfl
+    have hR : Int.ofNat (k + 2) = Int.ofNat (k + 1) + 1 := rfl
+    rw [hL, hR, ih]
+    omega
+
+/-- Persistent mirror-gap scaling sequence `14 + 1/(L+1)` bounded uniformly below by `14 > 0`. -/
+def gapPersistSeq (L _Ls : Nat) : Q :=
+  qMk (Int.ofNat (14 * (L + 1) + 1)) (Int.ofNat (L + 1)) (int_ofNat_succ_pos L)
+
+/-- Identically vanishing bilinear condensate sequence `Phi(L, L_s) = 0`. -/
+def condZeroSeq (_L _Ls : Nat) : Q :=
+  0
+
+/-- Late-onset gap collapse sequence agreeing with `gapPersistSeq` throughout `[0, Lmax] x [0, LsMax]`
+    and collapsing to `0` past either finite cutoff. -/
+def gapCollapseSeq (Lmax LsMax L Ls : Nat) : Q :=
+  if L ≤ Lmax ∧ Ls ≤ LsMax then gapPersistSeq L Ls else 0
+
+/-- Late-onset symmetry-breaking condensate agreeing with `0` throughout `[0, Lmax] x [0, LsMax]`
+    and turning on to `1/2` past either finite cutoff. -/
+def condLateSeq (Lmax LsMax L Ls : Nat) : Q :=
+  if L ≤ Lmax ∧ Ls ≤ LsMax then 0 else qHalf
+
+private theorem gapPersist_lower_bound (L Ls : Nat) : qOfInt 14 < gapPersistSeq L Ls := by
+  change qPos (qSub (gapPersistSeq L Ls) (qOfInt 14))
+  change (0 : Int) < Int.ofNat (14 * (L + 1) + 1) * 1 + (-14) * Int.ofNat (L + 1)
+  rw [int_ofNat_14_succ L]
+  omega
+
 /-- Headline Theorem 4: Honest Tier-C scope boundary proving strict positivity of finite-`L_s` wall
     mixing `r^{L_s} > 0` and finite-volume IR cutoff `1 / (L + 1) > 0` at every finite lattice size,
-    together with a concrete two-model independence separation showing finite-lattice gauged-SMG
-    certificates do NOT unconditionally imply a 4D continuum chiral Yang-Mills construction. -/
+    together with a general finite-window indistinguishability theorem over function spaces
+    `Nat -> Nat -> Q` proving that NO finite-cutoff certificate inspecting `L <= Lmax` and
+    `Ls <= LsMax` can distinguish a uniformly gapped zero-condensate sequence from one that collapses
+    to `0` gap and turns on condensate `1/2` past `(Lmax, LsMax)`. -/
 theorem thm_cgsmg_tier_c_continuum_chiral_gauge_boundary :
     (∀ r : Q, qPos r → ∀ ls : Nat, qPos (r ^ ls)) ∧
     (∀ L : Nat, qPos (qMk 1 (Int.ofNat (L + 1)) (int_ofNat_succ_pos L))) ∧
-    (∃ M_cont M_noncont : GaugedSmgContinuumModel,
-      cgsmgFiniteAxiomsHold M_cont ∧
-      cgsmgFiniteAxiomsHold M_noncont ∧
-      M_cont.continuumChiralYangMillsConstructed = true ∧
-      M_noncont.continuumChiralYangMillsConstructed = false) := by
+    (∀ (Lmax LsMax : Nat) (Cert : (Nat → Nat → Q) → (Nat → Nat → Q) → Prop),
+      FiniteWindowCert Lmax LsMax Cert →
+      ∃ gapPersist condPersist gapCollapse condCollapse : Nat → Nat → Q,
+        (∀ L Ls, L ≤ Lmax → Ls ≤ LsMax →
+          gapPersist L Ls = gapCollapse L Ls ∧ condPersist L Ls = condCollapse L Ls) ∧
+        (Cert gapPersist condPersist ↔ Cert gapCollapse condCollapse) ∧
+        (∀ L Ls, qOfInt 14 < gapPersist L Ls ∧ condPersist L Ls = 0) ∧
+        (gapCollapse (Lmax + 1) (LsMax + 1) = 0 ∧
+         condCollapse (Lmax + 1) (LsMax + 1) = qHalf ∧ qPos qHalf)) := by
   refine ⟨fun _ hr ls => qPow_pos hr ls, fun L => by change (0 : Int) < 1; omega, ?_⟩
-  let M_cont : GaugedSmgContinuumModel :=
-    { finiteLatticeGaussExact := True
-      finiteClusterSmgGapPos := True
-      finiteClusterZeroCondensate := True
-      finiteWallDecayRatioPos := True
-      finiteVolumeIrCutoffPos := True
-      continuumChiralYangMillsConstructed := true }
-  let M_noncont : GaugedSmgContinuumModel :=
-    { finiteLatticeGaussExact := True
-      finiteClusterSmgGapPos := True
-      finiteClusterZeroCondensate := True
-      finiteWallDecayRatioPos := True
-      finiteVolumeIrCutoffPos := True
-      continuumChiralYangMillsConstructed := false }
-  exact ⟨M_cont, M_noncont, ⟨trivial, trivial, trivial, trivial, trivial⟩,
-    ⟨trivial, trivial, trivial, trivial, trivial⟩, rfl, rfl⟩
+  intro Lmax LsMax Cert hCert
+  refine ⟨gapPersistSeq, condZeroSeq, gapCollapseSeq Lmax LsMax, condLateSeq Lmax LsMax,
+    ?_, ?_, ?_, ?_⟩
+  · intro L Ls hL hLs
+    simp only [gapCollapseSeq, condLateSeq, condZeroSeq, hL, hLs, and_self, ↓reduceIte]
+  · apply hCert
+    intro L Ls hL hLs
+    simp only [gapCollapseSeq, condLateSeq, condZeroSeq, hL, hLs, and_self, ↓reduceIte]
+  · intro L Ls
+    exact ⟨gapPersist_lower_bound L Ls, rfl⟩
+  · have hOut : ¬ (Lmax + 1 ≤ Lmax ∧ LsMax + 1 ≤ LsMax) := by omega
+    simp only [gapCollapseSeq, condLateSeq, hOut, ↓reduceIte]
+    refine ⟨trivial, trivial, ?_⟩
+    change (0 : Int) < 1
+    omega
 
 end ChiralGaugeSMG4D
 end Vibe

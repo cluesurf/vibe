@@ -205,6 +205,13 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/multiscale-hyperbolic-simulation.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/hyperbolic-morphisms-and-distortion.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/discrete-to-continuous-homomorphism.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/bulk-to-horosphere-projection.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/dynamical-gauge-fermion-scattering-3d.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/coupled-regge-gravity-waves-4d.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/unitary-open-sink-agency-3434.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/chiral-gauge-smg-4d.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/born-measure-uniqueness-3434.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/induced-coupling-flavor-3434.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

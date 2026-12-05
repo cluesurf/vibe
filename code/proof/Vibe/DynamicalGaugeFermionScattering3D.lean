@@ -1103,8 +1103,8 @@ noncomputable def dgfsSbThresholdU (V t : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
 def dgfsKetString : Fin 2 → ℂ := fun i => if i = 0 then 1 else 0
 
 /-- Headline Theorem 3 (Dynamical String Breaking Avoided Crossing, Saturation & Unitary Breaking):
-    1. For ALL `σ, r, m, V : ℝ`, `E_±(r)` are exact eigenvalues of `H_sb(r)` (`det(E_± I - H_sb(r)) = 0`
-       and `H_sb(r) v_± = E_± v_±`), and every energy `E < E_-(r)` makes `(H_sb(r) - E • I).PosDef`
+    1. For ALL `σ, r, m, V : ℝ`, `E_±(r)` are exact characteristic roots of `H_sb(r)`
+       (`det(E_± I - H_sb(r)) = 0`), and every energy `E < E_-(r)` makes `(H_sb(r) - E • I).PosDef`
        in Mathlib's `Matrix.PosDef` sense.
     2. For EVERY `V ≠ 0`, `E_-(r) < min (σ r) (2 m)` globally (strictly saturating below the `2m`
        threshold even as `r → ∞`), with exact asymptotic screening margin

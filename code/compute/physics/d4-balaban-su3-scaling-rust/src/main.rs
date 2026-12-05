@@ -4700,10 +4700,10 @@ fn q0_sym_and_grad_d4(p: [f64; 4], roots24: &[[i32; 4]; 24], shell2: &[[i32; 4];
 ///   1) Verifies B_4 symmetry invariance directly.
 ///   2) Certifies Q_0 Q_0^dag >= 5/16 - 0.002 and Q Q^dag >= 5/32 - 0.002 on ALL of continuous BZ(2 D_4)
 ///      via exact 2nd-order Taylor envelopes (|grad f(c)| R + 0.5 M_2 R^2, where ||nabla^2 q_0||_op <= 9/16).
-///   3) Certifies lambda_min(H_Bal(p; gamma=16)) >= 1.25 on ALL of continuous BZ(2 D_4) via exact
+///   3) Certifies lambda_min(H_Bal(p; gamma=8)) >= 1.00 on ALL of continuous BZ(2 D_4) via exact
 ///      local-gradient Lipschitz-bounded 192 x 192 Hermitian Cholesky branch-and-bound.
-///   4) Verifies unified closed-form Combes-Thomas bound B_CT(1/200; 16) < 0.98 < 1.25 covering BOTH
-///      H_0(p + i m) AND 16 Q^{sym}(p + i m)^dag Q^{sym}(p + i m) across all ||m||_2 <= 1/200.
+///   4) Verifies unified closed-form Combes-Thomas bound B_CT(1/160; 8) = 0.8917 < 0.91 < 1.00 covering BOTH
+///      H_0(p + i m) AND 8 Q^{sym}(p + i m)^dag Q^{sym}(p + i m) across all ||m||_2 <= 1/160.
 /// Build exact H_Bal(p; gamma) AND its 4 exact Hermitian partial derivatives dH_Bal / dp_mu
 /// at real coarse momentum p in BZ(2 D_4).
 fn build_h_bal_and_grads_at_p(

@@ -93,6 +93,13 @@ DEFAULT_RUST_CRATES=(
   "hyperbolic-routing-ads-rust"
   "spectral-survivor-elim-rust"
   "d4-balaban-su3-scaling-rust"
+  "bulk-horosphere-projection-rust"
+  "dynamical-gauge-fermion-3d-rust"
+  "coupled-regge-gravity-4d-rust"
+  "unitary-open-sink-agency-rust"
+  "chiral-gauge-smg-4d-rust"
+  "born-measure-uniqueness-rust"
+  "induced-coupling-flavor-3434-rust"
 )
 
 MODE=""

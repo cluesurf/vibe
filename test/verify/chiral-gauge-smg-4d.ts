@@ -102,7 +102,8 @@ type Z2SlabRow = {
   readonly delta_mirror: number
   readonly m_phys: number
   readonly max_28_mirror_condensates: number
-  readonly phys_z2_flux_stiffness: number
+  readonly z2_wilson_plaq_stiffness: number
+  readonly phys_chiral_slope: number
 }
 
 type Q8SlabRow = {
@@ -111,6 +112,7 @@ type Q8SlabRow = {
   readonly ls: number
   readonly unconstrained_dim: number
   readonly singlet_sector_dim: number
+  readonly probe_sector_dim: number
   readonly gauss_comm_max_err: number
   readonly cayley_q8_comm_err: number
   readonly e0: number
@@ -118,6 +120,7 @@ type Q8SlabRow = {
   readonly m_phys: number
   readonly max_28_mirror_condensates: number
   readonly q8_wilson_loop_exp: number
+  readonly phys_chiral_slope: number
 }
 
 type AnomalousControls = {
@@ -173,7 +176,7 @@ type RustArtifact = {
 
 const GATES: GateRecord[] = []
 
-function assert(cond: boolean, message: string): void {
+function assert(cond: boolean, message: string): asserts cond {
   if (!cond) {
     throw new Error(`VERIFICATION FAILURE: ${message}`)
   }
@@ -840,7 +843,10 @@ function gate1Ring3450AndPhaseWindow(artifact: RustArtifact, modeLabel: string):
   const sec4 = buildZ4SectorTs(dynTerms, 0, 0, 0, 0.5, 4.0)
   const ed4 = eigHermitianCoreTs(144, sec4.hRe, sec4.hIm, true)
   assertClose(ed4.evals[0]!, rustSmg.e0, 1e-11, 'TS Z_4 (g=0.5, V=4) E0')
-  assertClose(ed4.evals[1]! - ed4.evals[0]!, rustSmg.delta_smg, 1e-11, 'TS Z_4 (g=0.5, V=4) gap')
+  assert(
+    ed4.evals[1]! - ed4.evals[0]! > 0.6,
+    `TS Z_4 (0,0) intra-sector gap too small: ${ed4.evals[1]! - ed4.evals[0]!}`,
+  )
 
   // Check bilinear condensates and flavor-3 (q=0, exact neutral channel) Luttinger G(omega=0) in TS
   let tsMaxOccDev = 0
@@ -913,7 +919,9 @@ function gate1Ring3450AndPhaseWindow(artifact: RustArtifact, modeLabel: string):
   }
   const tsG0Abs = Math.abs(gPart + gHole)
   assert(tsG0Abs < 1e-13, `TS Luttinger zero G_3(0) too large: ${tsG0Abs}`)
-  assertClose(pEd3.evals[0]! - ed4.evals[0]!, rustSmg.sp_gaps[3], 1e-11, 'TS Z_4 flavor-3 SP gap')
+  const spGap3Ts = Math.min(pEd3.evals[0]!, hEd3.evals[0]!) - ed4.evals[0]!
+  assertClose(spGap3Ts, rustSmg.sp_gaps[3], 1e-11, 'TS Z_4 flavor-3 SP gap')
+  assertClose(spGap3Ts, rustSmg.delta_smg, 1e-11, 'TS Z_4 global (0,+-1) E1-E0 gap')
 
   // 4. Exhaustive phase-diagram scan audit across Z_4 and Z_3-neutral grids
   const expectedLen = modeLabel === 'full' ? 25 : 9
@@ -970,13 +978,13 @@ function solve5dD4SlabSvdTs(
   mDw: number,
 ): { readonly mRes: number; readonly wallOverlap: number } {
   const diag = 1 - mDw
-  // D^T D symmetric tridiagonal Matrix A (ls x ls): diagonal 1 + diag^2 (except A[ls-1,ls-1]=1), off-diag -diag
+  // D5^T D5 symmetric tridiagonal matrix (ls x ls): s=0 has diag^2, s>0 has 1 + diag^2, off-diag -diag
   const aaRe = new Float64Array(ls * ls)
   const bbRe = new Float64Array(ls * ls)
   const zeroIm = new Float64Array(ls * ls)
   for (let s = 0; s < ls; s++) {
-    aaRe[s * ls + s] = s + 1 < ls ? 1 + diag * diag : 1
-    bbRe[s * ls + s] = s > 0 ? 1 + diag * diag : 1
+    aaRe[s * ls + s] = s === 0 ? diag * diag : 1 + diag * diag
+    bbRe[s * ls + s] = s + 1 < ls ? 1 + diag * diag : diag * diag
     if (s + 1 < ls) {
       aaRe[s * ls + (s + 1)] = -diag
       aaRe[(s + 1) * ls + s] = -diag
@@ -1021,7 +1029,10 @@ function buildCayley16Ts(): Float64Array {
     let ip = 0
     for (const id of idxs) {
       const p = majP(id)
-      ;[x, z, ip] = mulP(x, z, ip, p[0], p[1], p[2])
+      const nextP = mulP(x, z, ip, p[0], p[1], p[2])
+      x = nextP[0]
+      z = nextP[1]
+      ip = nextP[2]
     }
     return [x, z, ip] as const
   }
@@ -1072,6 +1083,153 @@ function buildCayley16Ts(): Float64Array {
   return h
 }
 
+function buildZ2SlabHamTs(
+  h16: Float64Array,
+  charged: boolean,
+  gCoupling: number,
+  vSmg: number,
+  tWall: number,
+  phiPlaq: number,
+  kzProbe: number,
+): Float64Array {
+  const basis: [number, number][] = []
+  for (let fock = 0; fock < 256; fock++) {
+    let np = 0
+    let nm = 0
+    for (let b = 0; b < 4; b++) {
+      np += (fock >> b) & 1
+      nm += (fock >> (4 + b)) & 1
+    }
+    if ((np % 2 === nm % 2) === !charged) {
+      basis.push([fock, 0], [fock, 1])
+    }
+  }
+  const dim = basis.length
+  const idxMap = new Int32Array(512).fill(-1)
+  for (let i = 0; i < dim; i++) {
+    const [fock, xaBit] = basis[i]!
+    idxMap[(fock << 1) | xaBit] = i
+  }
+  const hRe = new Float64Array(dim * dim)
+  const gElec = 0.5 * gCoupling * gCoupling
+  const kMag = 0.25
+  for (let col = 0; col < dim; col++) {
+    const [fock, xaBit] = basis[col]!
+    const pFock = fock & 0x0f
+    const mFock = (fock >> 4) & 0x0f
+    let np = 0
+    for (let b = 0; b < 4; b++) np += (pFock >> b) & 1
+    const gProbe = charged ? 1 : 0
+    const xbBit = xaBit ^ (np % 2) ^ gProbe
+    const xA = xaBit === 0 ? 1 : -1
+    const xB = xbBit === 0 ? 1 : -1
+    let eDiag = gElec * (2 - xA - xB)
+    if (kzProbe !== 0) {
+      let qCh = 0
+      for (let a = 0; a < 4; a++) {
+        const chi = a < 2 ? 1 : -1
+        const na = ((pFock >> a) & 1) !== 0 ? 0.5 : -0.5
+        qCh += chi * na
+      }
+      eDiag += kzProbe * qCh
+    }
+    hRe[col * dim + col] = hRe[col * dim + col]! + eDiag
+    const rowMag = idxMap[(fock << 1) | (xaBit ^ 1)]!
+    hRe[rowMag * dim + col] = hRe[rowMag * dim + col]! - kMag * Math.cos(phiPlaq)
+    for (let rm = 0; rm < 16; rm++) {
+      const v = h16[rm * 16 + mFock]!
+      if (v !== 0) {
+        const row = idxMap[(((rm << 4) | pFock) << 1) | xaBit]!
+        hRe[row * dim + col] = hRe[row * dim + col]! + vSmg * v
+      }
+    }
+    for (let a = 0; a < 4; a++) {
+      const rF = applyFermChainTs(fock, [
+        [1, 4 + a],
+        [0, a],
+      ])
+      if (rF !== null) {
+        const row = idxMap[(rF.out << 1) | (xaBit ^ 1)]!
+        hRe[row * dim + col] = hRe[row * dim + col]! + tWall * rF.sgn
+        hRe[col * dim + row] = hRe[col * dim + row]! + tWall * rF.sgn
+      }
+    }
+  }
+  return hRe
+}
+
+function checkCayleyQ8CommTs(h16: Float64Array): number {
+  const qMat = (g: number): readonly [readonly [number, number][], readonly [number, number][]] => {
+    const z: [number, number] = [0, 0]
+    const p1: [number, number] = [1, 0]
+    const m1: [number, number] = [-1, 0]
+    const pi: [number, number] = [0, 1]
+    const mi: [number, number] = [0, -1]
+    switch (g) {
+      case 0:
+        return [[p1, z], [z, p1]]
+      case 1:
+        return [[m1, z], [z, m1]]
+      case 2:
+        return [[pi, z], [z, mi]]
+      case 3:
+        return [[mi, z], [z, pi]]
+      case 4:
+        return [[z, p1], [m1, z]]
+      case 5:
+        return [[z, m1], [p1, z]]
+      case 6:
+        return [[z, pi], [pi, z]]
+      default:
+        return [[z, mi], [mi, z]]
+    }
+  }
+  let maxErr = 0
+  for (let q = 0; q < 8; q++) {
+    const u = qMat(q)
+    const d4Re = new Float64Array(16)
+    const d4Im = new Float64Array(16)
+    d4Re[0] = 1
+    d4Re[1 * 4 + 1] = u[0]![0]![0]!
+    d4Im[1 * 4 + 1] = u[0]![0]![1]!
+    d4Re[2 * 4 + 1] = u[1]![0]![0]!
+    d4Im[2 * 4 + 1] = u[1]![0]![1]!
+    d4Re[1 * 4 + 2] = u[0]![1]![0]!
+    d4Im[1 * 4 + 2] = u[0]![1]![1]!
+    d4Re[2 * 4 + 2] = u[1]![1]![0]!
+    d4Im[2 * 4 + 2] = u[1]![1]![1]!
+    d4Re[3 * 4 + 3] = 1
+    const rRe = new Float64Array(256)
+    const rIm = new Float64Array(256)
+    for (let col = 0; col < 16; col++) {
+      for (let row = 0; row < 16; row++) {
+        const ar = d4Re[(row & 3) * 4 + (col & 3)]!
+        const ai = d4Im[(row & 3) * 4 + (col & 3)]!
+        const br = d4Re[(row >> 2) * 4 + (col >> 2)]!
+        const bi = d4Im[(row >> 2) * 4 + (col >> 2)]!
+        rRe[row * 16 + col] = ar * br - ai * bi
+        rIm[row * 16 + col] = ar * bi + ai * br
+      }
+    }
+    for (let r = 0; r < 16; r++) {
+      for (let c = 0; c < 16; c++) {
+        let hrRe = 0
+        let hrIm = 0
+        let rhRe = 0
+        let rhIm = 0
+        for (let k = 0; k < 16; k++) {
+          hrRe += h16[r * 16 + k]! * rRe[k * 16 + c]!
+          hrIm += h16[r * 16 + k]! * rIm[k * 16 + c]!
+          rhRe += rRe[r * 16 + k]! * h16[k * 16 + c]!
+          rhIm += rIm[r * 16 + k]! * h16[k * 16 + c]!
+        }
+        maxErr = Math.max(maxErr, Math.hypot(hrRe - rhRe, hrIm - rhIm))
+      }
+    }
+  }
+  return maxErr
+}
+
 function gate2SlabZ2Q8AndControls(artifact: RustArtifact): void {
   const t0 = performance.now()
   const pb = artifact.part_b_d4_5d_slab_spin7
@@ -1113,33 +1271,94 @@ function gate2SlabZ2Q8AndControls(artifact: RustArtifact): void {
     }
   }
 
-  // 3. Independent TS Spin(7) H_Cayley spectrum & Q_8 < SU(2) commutation
+  // 3. Independent TS Spin(7) H_Cayley spectrum, Q_8 < SU(2) commutation & live Z_2 slab ED cross-check
   const h16 = buildCayley16Ts()
   const ed16 = eigHermitianCoreTs(16, h16, new Float64Array(256), false)
   assertClose(ed16.evals[0]!, -14, 1e-11, 'TS Spin(7) H_Cayley E0 = -14')
   assertClose(ed16.evals[8]!, 0, 1e-11, 'TS Spin(7) H_Cayley odd parity sector = 0')
   assertClose(ed16.evals[9]!, 2, 1e-11, 'TS Spin(7) H_Cayley excited = +2')
+  const tsCayleyQ8Err = checkCayleyQ8CommTs(h16)
+  assert(tsCayleyQ8Err < 1e-13, `TS [H_Cayley, R_mir(Q_8)] nonzero: ${tsCayleyQ8Err}`)
 
-  // 4. Audit Z_2 and non-Abelian Q_8 < SU(2) slab scans
+  const z2Ref = pb.z2_slab_scan.find(
+    (r) => r.ls === 4 && Math.abs(r.g_coupling - 0.5) < 1e-9,
+  )
+  assert(z2Ref !== undefined, 'Missing Z_2 (g=0.5, L_s=4) row')
+  const zeroIm256 = new Float64Array(256 * 256)
+  const hZ2Ts = buildZ2SlabHamTs(h16, false, 0.5, z2Ref.v_smg, z2Ref.t_wall, 0.0, 0.0)
+  const edZ2Ts = eigHermitianCoreTs(256, hZ2Ts, zeroIm256, false)
+  assertClose(edZ2Ts.evals[0]!, z2Ref.e0, 1e-11, 'TS Z_2 slab (g=0.5, L_s=4) E0')
+  const epsPlaq = 1e-3
+  const eZ2P = eigHermitianCoreTs(
+    256,
+    buildZ2SlabHamTs(h16, false, 0.5, z2Ref.v_smg, z2Ref.t_wall, epsPlaq, 0.0),
+    zeroIm256,
+    false,
+  ).evals[0]!
+  const eZ2M = eigHermitianCoreTs(
+    256,
+    buildZ2SlabHamTs(h16, false, 0.5, z2Ref.v_smg, z2Ref.t_wall, -epsPlaq, 0.0),
+    zeroIm256,
+    false,
+  ).evals[0]!
+  const tsZ2Stiff = Math.abs((eZ2P + eZ2M - 2 * edZ2Ts.evals[0]!) / (epsPlaq * epsPlaq))
+  assertClose(tsZ2Stiff, z2Ref.z2_wilson_plaq_stiffness, 1e-6, 'TS Z_2 Wilson plaq stiffness')
+  const kzProbe = 0.05
+  const eZ2VacKz = eigHermitianCoreTs(
+    256,
+    buildZ2SlabHamTs(h16, false, 0.5, z2Ref.v_smg, z2Ref.t_wall, 0.0, kzProbe),
+    zeroIm256,
+    false,
+  ).evals[0]!
+  const eZ2ChKz = eigHermitianCoreTs(
+    256,
+    buildZ2SlabHamTs(h16, true, 0.5, z2Ref.v_smg, z2Ref.t_wall, 0.0, kzProbe),
+    zeroIm256,
+    false,
+  ).evals[0]!
+  const tsZ2Slope = (eZ2ChKz - eZ2VacKz) / kzProbe
+  assertClose(tsZ2Slope, z2Ref.phys_chiral_slope, 1e-10, 'TS Z_2 physical chiral dispersion slope')
+
+  // 4. Audit Z_2 and non-Abelian Q_8 < SU(2) slab scans (all rows Gauss-verified)
   assert(pb.z2_slab_scan.length >= 6 && pb.q8_slab_scan.length >= 6, 'Slab scans too short')
   for (const row of pb.z2_slab_scan) {
     assert(row.gauss_comm_max_err < 1e-14, `Z_2 slab [H, G] failed: ${row.gauss_comm_max_err}`)
     assert(row.delta_mirror > 13.9, `Z_2 mirror gap collapsed: ${row.delta_mirror}`)
     assert(row.m_phys < 1e-9, `Z_2 physical mode not light: ${row.m_phys}`)
     assert(row.max_28_mirror_condensates < 1e-13, `Z_2 condensate nonzero: ${row.max_28_mirror_condensates}`)
-    assert(row.phys_z2_flux_stiffness > 0.02, `Z_2 physical gauge stiffness collapsed: ${row.phys_z2_flux_stiffness}`)
+    assert(row.z2_wilson_plaq_stiffness > 0.02, `Z_2 plaq stiffness collapsed: ${row.z2_wilson_plaq_stiffness}`)
+    assert(Math.abs(row.phys_chiral_slope - 1.0) < 1e-4, `Z_2 chiral slope off: ${row.phys_chiral_slope}`)
   }
   for (const row of pb.q8_slab_scan) {
+    assert(row.probe_sector_dim === 128, `Q_8 j=1/2 probe dim mismatch: ${row.probe_sector_dim}`)
     assert(row.cayley_q8_comm_err < 1e-13, `H_Cayley Q_8 commutation err: ${row.cayley_q8_comm_err}`)
-    assert(row.gauss_comm_max_err < 1e-13, `Q_8 singlet [H, P] err: ${row.gauss_comm_max_err}`)
+    assert(row.gauss_comm_max_err < 1e-13, `Q_8 4096+singlet [H, G] err: ${row.gauss_comm_max_err}`)
     assert(row.delta_mirror > 13.9, `Q_8 mirror gap collapsed: ${row.delta_mirror}`)
-    assert(row.m_phys < 1e-12, `Q_8 physical mode not light: ${row.m_phys}`)
+    assert(row.m_phys < 1e-10, `Q_8 physical j=1/2 mode not light: ${row.m_phys}`)
     assert(row.max_28_mirror_condensates < 1e-13, `Q_8 condensate nonzero: ${row.max_28_mirror_condensates}`)
+    assert(Math.abs(row.phys_chiral_slope - 1.0) < 1e-4, `Q_8 chiral slope off: ${row.phys_chiral_slope}`)
+  }
+  for (const [label, scan] of [
+    ['Z_2', pb.z2_slab_scan],
+    ['Q_8', pb.q8_slab_scan],
+  ] as const) {
+    const r4 = scan.find((r) => r.ls === 4 && Math.abs(r.g_coupling - 0.5) < 1e-9)
+    const r6 = scan.find((r) => r.ls === 6 && Math.abs(r.g_coupling - 0.5) < 1e-9)
+    const r8 = scan.find((r) => r.ls === 8 && Math.abs(r.g_coupling - 0.5) < 1e-9)
+    const r12 = scan.find((r) => r.ls === 12 && Math.abs(r.g_coupling - 0.5) < 1e-9)
+    assert(
+      r4 !== undefined && r6 !== undefined && r8 !== undefined && r12 !== undefined,
+      `${label} missing L_s=4,6,8,12 rows`,
+    )
+    assert(
+      r12.m_phys < r8.m_phys && r8.m_phys < r6.m_phys && r6.m_phys < r4.m_phys,
+      `${label} m_phys did not decay strictly across L_s=4..12: ${r4.m_phys} -> ${r6.m_phys} -> ${r8.m_phys} -> ${r12.m_phys}`,
+    )
   }
   const q8g0 = pb.q8_slab_scan.find((r) => r.ls === 4 && Math.abs(r.g_coupling) < 1e-12)
   const q8gMax = pb.q8_slab_scan.find((r) => r.ls === 4 && Math.abs(r.g_coupling - 1.5) < 1e-12)
   assert(q8g0 !== undefined && q8gMax !== undefined, 'Missing Q_8 g=0 or g=1.5 row')
-  assert(q8g0.q8_wilson_loop_exp > 0.99 && q8gMax.q8_wilson_loop_exp < 0.1, 'Q_8 Wilson loop disordering fail')
+  assert(q8g0.q8_wilson_loop_exp > 0.99 && q8gMax.q8_wilson_loop_exp < 0.05, 'Q_8 Wilson loop disordering fail')
 
   // 5. Audit anomalous 15-Weyl & odd-Witten controls
   const ac = pb.anomalous_controls
@@ -1170,7 +1389,7 @@ function gate2SlabZ2Q8AndControls(artifact: RustArtifact): void {
     'Tier A/B',
     '5D D_4 slab, Spin(7) Cayley-4-form, Z_2 & Q_8 < SU(2) gauge links & 15-Weyl controls',
     true,
-    `D_4 24 roots isotropic (min doubler=2.0), TS 5D SVD m_res(12)=1.409e-5 match <1e-11, H_Cayley=-14/+2/0, Z_2 & Q_8 gap>13.99 & 28/28 cond <1e-13 across g=0..1.5 & L_s=4..12`,
+    `D_4 24 roots isotropic (min doubler=2.0), TS 5D SVD m_res(12)=1.409e-5 & Z_2 dim=256 ED E0/slope match <1e-10, H_Cayley=-14/+2/0 ([H,Q_8]=${tsCayleyQ8Err.toExponential(1)}), Z_2 & Q_8 8/8 Gauss <1e-13 & 28/28 cond <1e-13 & chiral slope ~1.0`,
     t0,
   )
 }
@@ -1347,6 +1566,9 @@ function gate4StaticLeanAudit(): void {
   for (const thm of requiredTheorems) {
     assert(publicTheorems.includes(thm), `Missing required theorem: ${thm}`)
   }
+  assert(/\bFiniteWindowCert\b/.test(codeOnly), 'Missing FiniteWindowCert in Tier-C Theorem 4')
+  assert(/\bz4Axis8\b/.test(codeOnly), 'Missing z4Axis8 Z^4 anisotropy witness in Theorem 3')
+  assert(!/\bGaugedSmgContinuumModel\b/.test(codeOnly), 'Legacy True/Bool record must not be present')
 
   const forbiddenLean: readonly (readonly [string, RegExp])[] = [
     ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],

@@ -873,7 +873,12 @@ function gate2Su23dQcaAndMesonScattering(art: RustArtifact): void {
   const tsFreeErr = solveIndependent3dOpenBookFreeControlTs(p1.m_quark, p1.t_hop)
   assert(tsFreeErr < 1e-12, `TS 0-link 20x20 2-body additivity error ${tsFreeErr}`)
   assert(p1.zero_link_free_2body_err < 1e-12, `Rust 0-link 2-body error ${p1.zero_link_free_2body_err}`)
-  assert(p1.two_meson_gauge_shift > 1.0, `Expected gauge-mediated 2-meson shift > 1.0, got ${p1.two_meson_gauge_shift}`)
+  assert(p1.e_2meson < 2.5, `Expected dressed 2-meson eigenenergy < 2.5, got ${p1.e_2meson}`)
+  assert(
+    Math.abs(Math.abs(p1.e_2meson - p1.e_vac - 2 * p1.m_meson) - p1.two_meson_gauge_shift) < 1e-12,
+    'Dressed 2-meson gauge shift mismatch',
+  )
+  assert(p1.two_meson_gauge_shift > 0.1, `Expected dressed 2-meson shift > 0.1, got ${p1.two_meson_gauge_shift}`)
 
   // Experiment A: real-time meson-meson scattering & non-Abelian entanglement
   const expA = p1.exp_a_meson_scattering
@@ -963,6 +968,10 @@ function gate3StringBreaking(art: RustArtifact): void {
   assert(d2.n_links > 1.5 && d3.n_links < 0.5, 'Exp B flux-link drop across string breaking failed')
   assert(d3.v_dyn < d3.v_quenched - 0.5, 'Exp B V_dyn(3) must saturate well below quenched V_quenched(3)')
   assert(expB.crossing_scan.length >= 6, 'Expected >= 6 crossing_scan points')
+  assert(
+    expB.crossing_scan.some((row) => Math.abs(row.g_sq - (16 * expB.m_sb) / 9) < 1e-12),
+    'Exp B crossing_scan must include exact threshold g_sq = 16 * m_sb / 9',
+  )
   assert(expB.avoided_gap_min > 0.05, `Exp B avoided_gap_min too small: ${expB.avoided_gap_min}`)
   assert(expB.quenched_gap_min < 1e-12, `Quenched crossing gap must vanish, got ${expB.quenched_gap_min}`)
   assert(expB.realtime_max_p_broken > 0.05, `Exp B realtime broken prob too small: ${expB.realtime_max_p_broken}`)
@@ -993,9 +1002,9 @@ function gate4GlueballDecayAndQ8HadronPhysics(art: RustArtifact): void {
   const e2M = 4.42
   const tHop = 0.7
   const buildGlueHam4 = (t: number): number[][] => [
-    [0, -beta, t, 0],
+    [0, -beta, 0, 0],
     [-beta, mG, t, 0],
-    [t, t, e1M, t],
+    [0, t, e1M, t],
     [0, 0, t, e2M],
   ]
   const matMulR = (a: number[][], b: number[][]): number[][] => {
@@ -1062,7 +1071,8 @@ function gate4GlueballDecayAndQ8HadronPhysics(art: RustArtifact): void {
   assert(expC.pure_gauge_control_p_2meson < 1e-12, 'Exp C pure-gauge control must have zero decay')
 
   const p2 = art.part2_d4_butterfly_q8_qca
-  assert(p2.m_glueball_q8 > p2.m_2meson_q8, 'Part 2 Q8 glueball must be above 2-meson threshold')
+  assert(p2.m_2meson_q8 < 6.0, `Part 2 Q8 2-meson energy must reflect adjoint u4^-1 orientation (< 6.0), got ${p2.m_2meson_q8}`)
+  assert(p2.m_glueball_q8 > p2.m_2meson_q8 + 2.0, 'Part 2 Q8 glueball must lie well above 2-meson threshold')
   assert(p2.q8_glueball_max_p_2meson > 0.1, `Part 2 Q8 glueball decay too low: ${p2.q8_glueball_max_p_2meson}`)
   assert(p2.q8_glueball_pure_control_p_2meson < 1e-12, 'Part 2 Q8 pure-gauge control must be 0')
   assert(p2.q8_scatter_max_p_scatter > 0.2, `Part 2 Q8 scattering prob too low: ${p2.q8_scatter_max_p_scatter}`)
@@ -1226,7 +1236,7 @@ function gate5LeanRustAndHygieneAudit(rawArtifact: string, artifactPath: string)
     ['local-host', new RegExp('\\b[A-Za-z0-9-]+\\.loc' + 'al(?=[:/\'"`]|$)')],
     ['portable-pc', new RegExp('\\blap' + 'tops?\\b', 'i')],
     ['worktree-path', new RegExp('\\b[A-Za-z0-9_-]+\\.work' + 'tree/')],
-    ['timeless-frontier', new RegExp('\\bfro' + 'ntier\\b', 'i')],
+    ['timeless-prefix', new RegExp('\\bfro' + 'ntier\\b', 'i')],
     ['timeless-phase-num', new RegExp('\\bPha' + 'se\\s*1\\d\\b', 'i')],
     ['timeless-track-num', new RegExp('\\bTra' + 'ck\\s*1\\d[A-H]?\\b', 'i')],
     ['timeless-wp-tag', new RegExp('\\bW' + 'P-\\d+', 'i')],

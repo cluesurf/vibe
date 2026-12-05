@@ -33,7 +33,7 @@ import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import { checkAssumptionDag } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1427
+const MIN_HEADLINE_THEOREM_COUNT = 1455
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1652,6 +1652,41 @@ const REQUIRED_THEOREMS = [
   'thm_dch_d4q24_isotropic_navier_stokes',
   'thm_dch_palindromic_bch_and_cochain_tower',
   'thm_dch_nyquist_bandwidth_doubling_nogo',
+  // Vibe.BulkToHorosphereProjection (4 headline)
+  'thm_bhp_parabolic_horosphere_z3_and_cusp_fix',
+  'thm_bhp_dtn_schur_complement_psd_and_harmonic_min',
+  'thm_bhp_wb3_cubic_anisotropy_vs_wf4_isotropy',
+  'thm_bhp_ads4_cft3_scaling_and_tier_c_boundary',
+  // Vibe.DynamicalGaugeFermionScattering3D (4 headline)
+  'thm_dgfs_q8_nonabelian_gauss_commutation_and_bare_violation',
+  'thm_dgfs_color_singlet_meson_and_two_meson_invariance',
+  'thm_dgfs_string_breaking_avoided_crossing_and_saturation',
+  'thm_dgfs_glueball_meson_decay_and_tier_c_boundary',
+  // Vibe.CoupledReggeGravityWaves4D (4 headline)
+  'thm_crgw_spin2_tt_two_polarizations_and_orthogonality',
+  'thm_crgw_d4_spin2_o4_isotropy_vs_z4_anisotropy',
+  'thm_crgw_einstein_lensing_factor_two_and_weak_field',
+  'thm_crgw_holonomy_os_bounce_and_tier_c_boundary',
+  // Vibe.UnitaryOpenSinkAgency3434 (4 headline)
+  'thm_uosa_c_odd_valence_orthogonal_to_charge',
+  'thm_uosa_unitary_feedback_agent_and_valence_gain',
+  'thm_uosa_hyperbolic_sink_vs_closed_box_survival',
+  'thm_uosa_compatibilist_agency_and_tier_c_boundary',
+  // Vibe.ChiralGaugeSMG4D (4 headline)
+  'thm_cgsmg_anomaly_free_vs_anomalous_gauss_selection',
+  'thm_cgsmg_coupled_gauge_smg_zero_condensate',
+  'thm_cgsmg_luttinger_zero_and_mirror_wall_decoupling',
+  'thm_cgsmg_tier_c_continuum_chiral_gauge_boundary',
+  // Vibe.BornMeasureUniqueness3434 (4 headline)
+  'thm_bmu_fine_graining_forces_q_eq_two',
+  'thm_bmu_envariance_monotonicity_uniquely_born',
+  'thm_bmu_vibe_coin_split_and_chernoff_concentration',
+  'thm_bmu_zero_axiom_impossibility_and_bridge_floor',
+  // Vibe.InducedCouplingAndDiscreteFlavor3434 (4 headline)
+  'thm_icdf_d4_induced_gauge_dynkin_and_rg_exact',
+  'thm_icdf_geodesic_epsilon_and_georgi_jarlskog_ratios',
+  'thm_icdf_koide_tm1_and_gst_parameter_free_invariants',
+  'thm_icdf_discrete_parameter_counting_and_irreducible_moduli',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

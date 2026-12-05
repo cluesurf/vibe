@@ -1052,6 +1052,97 @@ fn sym10_to_spatial3(c: &[f64; 10]) -> [[f64; 3]; 3] {
     ]
 }
 
+#[inline]
+fn sym10_to_h4(c: &[f64; 10]) -> [[f64; 4]; 4] {
+    let hbar_tr = -c[0] + c[4] + c[7] + c[9];
+    let h00 = c[0] + 0.5 * hbar_tr;
+    let h11 = c[4] - 0.5 * hbar_tr;
+    let h22 = c[7] - 0.5 * hbar_tr;
+    let h33 = c[9] - 0.5 * hbar_tr;
+    [
+        [h00, c[1], c[2], c[3]],
+        [c[1], h11, c[5], c[6]],
+        [c[2], c[5], h22, c[8]],
+        [c[3], c[6], c[8], h33],
+    ]
+}
+
+#[inline]
+fn grid_idx3(l: usize, ix: usize, iy: usize, iz: usize) -> usize {
+    (ix * l + iy) * l + iz
+}
+
+/// 4th-order centered first spatial derivative along axis `axis` (`0=x, 1=y, 2=z`) of scalar extracted from `[f64; 10]`.
+#[inline]
+fn spatial_diff1_o4<F: Fn(&[f64; 10]) -> f64>(
+    arr: &[[f64; 10]],
+    l: usize,
+    ix: usize,
+    iy: usize,
+    iz: usize,
+    axis: usize,
+    extract: F,
+) -> f64 {
+    let mut coords_m2 = [ix, iy, iz];
+    let mut coords_m1 = [ix, iy, iz];
+    let mut coords_p1 = [ix, iy, iz];
+    let mut coords_p2 = [ix, iy, iz];
+    coords_m2[axis] -= 2;
+    coords_m1[axis] -= 1;
+    coords_p1[axis] += 1;
+    coords_p2[axis] += 2;
+    let fm2 = extract(&arr[grid_idx3(l, coords_m2[0], coords_m2[1], coords_m2[2])]);
+    let fm1 = extract(&arr[grid_idx3(l, coords_m1[0], coords_m1[1], coords_m1[2])]);
+    let fp1 = extract(&arr[grid_idx3(l, coords_p1[0], coords_p1[1], coords_p1[2])]);
+    let fp2 = extract(&arr[grid_idx3(l, coords_p2[0], coords_p2[1], coords_p2[2])]);
+    (-fp2 + 8.0 * fp1 - 8.0 * fm1 + fm2) / 12.0
+}
+
+/// 4th-order centered spatial Hessian `d_i d_j` of `h_{00}` at `(ix, iy, iz)`.
+fn spatial_hessian_h00_o4(arr: &[[f64; 10]], l: usize, ix: usize, iy: usize, iz: usize) -> [[f64; 3]; 3] {
+    let get_h00 = |row: &[f64; 10]| -> f64 { 0.5 * (row[0] + row[4] + row[7] + row[9]) };
+    let mut hess = [[0.0f64; 3]; 3];
+    let f0 = get_h00(&arr[grid_idx3(l, ix, iy, iz)]);
+    for a in 0..3 {
+        let mut cm2 = [ix, iy, iz];
+        let mut cm1 = [ix, iy, iz];
+        let mut cp1 = [ix, iy, iz];
+        let mut cp2 = [ix, iy, iz];
+        cm2[a] -= 2;
+        cm1[a] -= 1;
+        cp1[a] += 1;
+        cp2[a] += 2;
+        let fm2 = get_h00(&arr[grid_idx3(l, cm2[0], cm2[1], cm2[2])]);
+        let fm1 = get_h00(&arr[grid_idx3(l, cm1[0], cm1[1], cm1[2])]);
+        let fp1 = get_h00(&arr[grid_idx3(l, cp1[0], cp1[1], cp1[2])]);
+        let fp2 = get_h00(&arr[grid_idx3(l, cp2[0], cp2[1], cp2[2])]);
+        hess[a][a] = (-fp2 + 16.0 * fp1 - 30.0 * f0 + 16.0 * fm1 - fm2) / 12.0;
+    }
+    for a in 0..3 {
+        for b in (a + 1)..3 {
+            let mut gx = [0.0f64; 4]; // offsets along b: -2, -1, +1, +2
+            let offs = [-2isize, -1, 1, 2];
+            for (oi, &ob) in offs.iter().enumerate() {
+                let mut pt = [ix as isize, iy as isize, iz as isize];
+                pt[b] += ob;
+                gx[oi] = spatial_diff1_o4(
+                    arr,
+                    l,
+                    pt[0] as usize,
+                    pt[1] as usize,
+                    pt[2] as usize,
+                    a,
+                    get_h00,
+                );
+            }
+            let d2 = (-gx[3] + 8.0 * gx[2] - 8.0 * gx[1] + gx[0]) / 12.0;
+            hess[a][b] = d2;
+            hess[b][a] = d2;
+        }
+    }
+    hess
+}
+
 struct Spin2EigenmodeMeasurement {
     label: &'static str,
     m_vec: [isize; 3],
@@ -1074,6 +1165,10 @@ struct PartBReport {
     plus_cross_orthogonality_cos: f64,
     measured_c_gw_d4: f64,
     isaacson_flux_ratio_vs_quadrupole: f64,
+    binary_wave_ghost_on_axis_max: f64,
+    binary_wave_ghost_off_axis_ricci_max: f64,
+    binary_wave_off_axis_gauge_amp_ratio: f64,
+    binary_wave_off_axis_raw_trace_ratio: f64,
     binary_wave_ghost_ratio_far: f64,
     eigenmode_ghost_leakage_max: f64,
     v_ph_ratio_d4_m3_vs_m6_aniso_drop: f64,
@@ -1424,6 +1519,29 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
     let mut ghost_series: Vec<f64> = Vec::new();
     let mut times = Vec::new();
 
+    // Off-axis radiation-zone probe (zero parity cancellation): r = 14 (full) / sqrt(106) (smoke)
+    let off_offset: [usize; 3] = match mode {
+        RunMode::Smoke => [4, 3, 9],
+        RunMode::Full => [6, 4, 12],
+    };
+    let off_ix = (center as usize) + off_offset[0];
+    let off_iy = (center as usize) + off_offset[1];
+    let off_iz = (center as usize) + off_offset[2];
+    let off_idx = grid_idx3(l, off_ix, off_iy, off_iz);
+    let off_r = ((off_offset[0] * off_offset[0]
+        + off_offset[1] * off_offset[1]
+        + off_offset[2] * off_offset[2]) as f64)
+        .sqrt();
+    let off_nhat = [
+        (off_offset[0] as f64) / off_r,
+        (off_offset[1] as f64) / off_r,
+        (off_offset[2] as f64) / off_r,
+    ];
+    let mut off_v_hij_series: Vec<[[f64; 3]; 3]> = Vec::with_capacity(n_steps);
+    let mut off_dt_grad_h0_series: Vec<[[f64; 3]; 3]> = Vec::with_capacity(n_steps);
+    let mut off_hess_h00_series: Vec<[[f64; 3]; 3]> = Vec::with_capacity(n_steps);
+    let mut off_gauge_amp_series: Vec<f64> = Vec::with_capacity(n_steps);
+
     let chunk = (n_sites + threads - 1) / threads;
     for step in 0..n_steps {
         let t = (step as f64) * dt;
@@ -1563,11 +1681,47 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
                         t2 += htt[a][b] * htt[a][b];
                     }
                 }
-                if t2 > 1e-30 {
-                    ghost_series.push((g2 / t2).sqrt());
-                }
+                let ratio = if t2 > 1e-30 { (g2 / t2).sqrt() } else { 0.0 };
+                ghost_series.push(ratio);
             }
         }
+
+        // Sample off-axis field gradients and metric velocities for gauge-invariant Riemann E_{ij} = R_{0i0j}
+        let v_off4 = sym10_to_h4(&v[off_idx]);
+        let mut v_hij = [[0.0f64; 3]; 3];
+        for i in 0..3 {
+            for j in 0..3 {
+                v_hij[i][j] = v_off4[i + 1][j + 1];
+            }
+        }
+        off_v_hij_series.push(v_hij);
+
+        let mut dt_grad_h0 = [[0.0f64; 3]; 3];
+        for axis in 0..3 {
+            for j in 0..3 {
+                dt_grad_h0[axis][j] =
+                    spatial_diff1_o4(&v, l, off_ix, off_iy, off_iz, axis, |row| row[j + 1]);
+            }
+        }
+        off_dt_grad_h0_series.push(dt_grad_h0);
+        off_hess_h00_series.push(spatial_hessian_h00_o4(&h, l, off_ix, off_iy, off_iz));
+
+        let row_off = h[off_idx];
+        let temporal_mag = row_off[0].abs()
+            + (row_off[1] * row_off[1] + row_off[2] * row_off[2] + row_off[3] * row_off[3]).sqrt();
+        let spatial_norm = (row_off[4] * row_off[4]
+            + 2.0 * row_off[5] * row_off[5]
+            + 2.0 * row_off[6] * row_off[6]
+            + row_off[7] * row_off[7]
+            + 2.0 * row_off[8] * row_off[8]
+            + row_off[9] * row_off[9])
+            .sqrt();
+        let g_amp = if spatial_norm > 1e-24 {
+            temporal_mag / spatial_norm
+        } else {
+            0.0
+        };
+        off_gauge_amp_series.push(g_amp);
     }
 
     // Measure de Donder divergence residual d^mu hbar_{mu nu} off-axis in the wave zone (x=3, y=2, z=r_check)
@@ -1583,23 +1737,25 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
         let mut div_1 = -v[idx][1];
         let mut div_2 = -v[idx][2];
         let mut div_3 = -v[idx][3];
-        let idx_xp = ((ix + 1) * l + iy) * l + iz;
-        let idx_xm = ((ix - 1) * l + iy) * l + iz;
-        let idx_yp = (ix * l + iy + 1) * l + iz;
-        let idx_ym = (ix * l + iy - 1) * l + iz;
-        let idx_zp = (ix * l + iy) * l + (iz + 1);
-        let idx_zm = (ix * l + iy) * l + (iz - 1);
-        div_0 += 0.5 * (h[idx_xp][1] - h[idx_xm][1] + h[idx_yp][2] - h[idx_ym][2] + h[idx_zp][3] - h[idx_zm][3]);
-        div_1 += 0.5 * (h[idx_xp][4] - h[idx_xm][4] + h[idx_yp][5] - h[idx_ym][5] + h[idx_zp][6] - h[idx_zm][6]);
-        div_2 += 0.5 * (h[idx_xp][5] - h[idx_xm][5] + h[idx_yp][7] - h[idx_ym][7] + h[idx_zp][8] - h[idx_zm][8]);
-        div_3 += 0.5 * (h[idx_xp][6] - h[idx_xm][6] + h[idx_yp][8] - h[idx_ym][8] + h[idx_zp][9] - h[idx_zm][9]);
+        div_0 += spatial_diff1_o4(&h, l, ix, iy, iz, 0, |r| r[1])
+            + spatial_diff1_o4(&h, l, ix, iy, iz, 1, |r| r[2])
+            + spatial_diff1_o4(&h, l, ix, iy, iz, 2, |r| r[3]);
+        div_1 += spatial_diff1_o4(&h, l, ix, iy, iz, 0, |r| r[4])
+            + spatial_diff1_o4(&h, l, ix, iy, iz, 1, |r| r[5])
+            + spatial_diff1_o4(&h, l, ix, iy, iz, 2, |r| r[6]);
+        div_2 += spatial_diff1_o4(&h, l, ix, iy, iz, 0, |r| r[5])
+            + spatial_diff1_o4(&h, l, ix, iy, iz, 1, |r| r[7])
+            + spatial_diff1_o4(&h, l, ix, iy, iz, 2, |r| r[8]);
+        div_3 += spatial_diff1_o4(&h, l, ix, iy, iz, 0, |r| r[6])
+            + spatial_diff1_o4(&h, l, ix, iy, iz, 1, |r| r[8])
+            + spatial_diff1_o4(&h, l, ix, iy, iz, 2, |r| r[9]);
         let mag = (div_0 * div_0 + div_1 * div_1 + div_2 * div_2 + div_3 * div_3).sqrt();
         let ref_scale = (v[idx][4].powi(2) + v[idx][5].powi(2) + v[idx][0].powi(2)).sqrt().max(1e-12);
         max_dedonder_div_residual_d4 = max_dedonder_div_residual_d4.max(mag / ref_scale);
     }
 
-    // Measure steady-state amplitudes, phase velocity c_GW, orthogonality, and Isaacson flux
-    // over EXACT integer 1 period [t_max - period, t_max] after wavefront clears max probe radius!
+    // Measure steady-state amplitudes, phase velocity c_GW, orthogonality, Isaacson flux, and
+    // steady-state MAXIMUM on-axis + off-axis ghost ratios over exact 1 period [t_max - period, t_max].
     let period = 2.0 * PI / omega;
     let t_win_end = t_max;
     let t_win_start = t_win_end - period;
@@ -1613,6 +1769,10 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
     let mut norm_x2 = 0.0;
     let mut flux_sum = 0.0;
     let mut flux_cnt = 0usize;
+    let mut binary_wave_ghost_on_axis_max = 0.0f64;
+    let mut binary_wave_ghost_off_axis_ricci_max = 0.0f64;
+    let mut binary_wave_off_axis_gauge_amp_ratio = 0.0f64;
+    let mut binary_wave_off_axis_raw_trace_ratio = 0.0f64;
 
     for ri in 0..probe_radii.len() {
         let mut s_c = 0.0;
@@ -1639,6 +1799,46 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
                     let dhx = (hx_series[ri][si + 1] - hx_series[ri][si - 1]) / (2.0 * dt);
                     flux_sum += (r_val * r_val / (32.0 * PI * g_newton)) * 2.0 * (dhp * dhp + dhx * dhx);
                     flux_cnt += 1;
+                    binary_wave_ghost_on_axis_max =
+                        binary_wave_ghost_on_axis_max.max(ghost_series[si]);
+
+                    if si >= 2 && si + 2 < times.len() {
+                        let mut e_riem = [[0.0f64; 3]; 3];
+                        let mut e_raw = [[0.0f64; 3]; 3];
+                        for i in 0..3 {
+                            for j in 0..3 {
+                                let d2t_hij = (-off_v_hij_series[si + 2][i][j]
+                                    + 8.0 * off_v_hij_series[si + 1][i][j]
+                                    - 8.0 * off_v_hij_series[si - 1][i][j]
+                                    + off_v_hij_series[si - 2][i][j])
+                                    / (12.0 * dt);
+                                e_raw[i][j] = -0.5 * d2t_hij;
+                                e_riem[i][j] = -0.5
+                                    * (d2t_hij
+                                        - off_dt_grad_h0_series[si][i][j]
+                                        - off_dt_grad_h0_series[si][j][i]
+                                        + off_hess_h00_series[si][i][j]);
+                            }
+                        }
+                        let e_tt = apply_tt_projector_3d(e_riem, off_nhat);
+                        let mut norm_ett_sq = 0.0;
+                        for i in 0..3 {
+                            for j in 0..3 {
+                                norm_ett_sq += e_tt[i][j] * e_tt[i][j];
+                            }
+                        }
+                        let norm_ett = norm_ett_sq.sqrt();
+                        if norm_ett > 1e-18 {
+                            let tr_e = (e_riem[0][0] + e_riem[1][1] + e_riem[2][2]).abs();
+                            let tr_raw = (e_raw[0][0] + e_raw[1][1] + e_raw[2][2]).abs();
+                            binary_wave_ghost_off_axis_ricci_max =
+                                binary_wave_ghost_off_axis_ricci_max.max(tr_e / norm_ett);
+                            binary_wave_off_axis_raw_trace_ratio =
+                                binary_wave_off_axis_raw_trace_ratio.max(tr_raw / norm_ett);
+                        }
+                        binary_wave_off_axis_gauge_amp_ratio =
+                            binary_wave_off_axis_gauge_amp_ratio.max(off_gauge_amp_series[si]);
+                    }
                 }
             }
         }
@@ -1664,11 +1864,8 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
     let analytic_flux_plus_z =
         (g_newton * omega.powi(6) * i0 * i0 / (4.0 * PI)) * (-omega * omega * sigma * sigma).exp();
     let isaacson_flux_ratio_vs_quadrupole = isaacson_flux_avg / analytic_flux_plus_z;
-    let binary_wave_ghost_ratio_far = if ghost_series.is_empty() {
-        0.0
-    } else {
-        *ghost_series.last().unwrap()
-    };
+    let binary_wave_ghost_ratio_far =
+        binary_wave_ghost_on_axis_max.max(binary_wave_ghost_off_axis_ricci_max);
 
     // 2. Direct 3+1D 10-component spin-2 TT eigenmode time evolution on D_4 vs Z^4
     //    using exact equal-norm Pythagorean lattice wavevectors (3,0,0) vs (2,2,1) (|m|=3)
@@ -1765,6 +1962,10 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
         plus_cross_orthogonality_cos,
         measured_c_gw_d4,
         isaacson_flux_ratio_vs_quadrupole,
+        binary_wave_ghost_on_axis_max,
+        binary_wave_ghost_off_axis_ricci_max,
+        binary_wave_off_axis_gauge_amp_ratio,
+        binary_wave_off_axis_raw_trace_ratio,
         binary_wave_ghost_ratio_far,
         eigenmode_ghost_leakage_max,
         v_ph_ratio_d4_m3_vs_m6_aniso_drop,
@@ -1780,11 +1981,12 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
 }
 
 // =================================================================================================
-// 4. PART C: 3+1D HOLONOMY-REGULATED OPPENHEIMER-SNYDER COLLAPSE & BOUNCE VS CLASSICAL SINGULAR GR
+// 4. PART C: 3+1D SPHERICALLY SYMMETRIC HOLONOMY OPPENHEIMER-SNYDER COLLAPSE & 3D MASS RECONSTRUCTION
 // =================================================================================================
 
 struct BounceMassRun {
     mass: f64,
+    box_half_3d: f64,
     r_min_analytic: f64,
     r_min_observed: f64,
     r_bounce_rel_err: f64,
@@ -1793,14 +1995,19 @@ struct BounceMassRun {
     r_ddot_at_bounce: f64,
     r_ddot_analytic: f64,
     max_energy_drift: f64,
+    misner_sharp_mass_drift: f64,
     kretschmann_peak_observed: f64,
     kretschmann_ceiling_analytic: f64,
     kretschmann_ext_at_bounce: f64,
     time_symmetry_rel_err: f64,
+    trajectory_radii_3d: [f64; 4],
+    adm_mass_errs_trajectory_3d: [f64; 4],
     adm_mass_conservation_err_3d: f64,
 }
 
 struct PartCReport {
+    reduction_model: &'static str,
+    grid_n_3d: usize,
     g_newton: f64,
     rho_crit: f64,
     kretschmann_ceiling_analytic: f64,
@@ -1809,70 +2016,109 @@ struct PartCReport {
     classical_gr_kretschmann_blowup_factor: f64,
     low_density_ratios: Vec<f64>,
     low_density_h2_rel_errs: Vec<f64>,
+    low_density_r_rel_errs: Vec<f64>,
 }
 
-fn integrate_3d_dust_ball_adm_mass(half: f64, r_ball: f64, rho_val: f64, grid_n: usize) -> f64 {
-    // Fixed Eulerian 3D box [-half, half]^3 quadrature testing genuine 3+1D mass conservation
+fn integrate_3d_dust_ball_adm_mass(
+    half: f64,
+    r_ball: f64,
+    rho_val: f64,
+    grid_n: usize,
+    threads: usize,
+) -> f64 {
+    // Fixed Eulerian 3D box [-half, half]^3 quadrature using fixed grid smoothing eps = 1.25 * dx
+    // and smooth cosine taper w(r) = 0.5 * (1 + cos(pi * (r - (R - eps)) / (2 * eps))) in [R-eps, R+eps].
     let dx = (2.0 * half) / (grid_n as f64);
     let dv = dx * dx * dx;
-    let eps = 0.05 * r_ball;
-    let mut mass_sum = 0.0;
-    for ix in 0..grid_n {
-        let x = -half + ((ix as f64) + 0.5) * dx;
-        for iy in 0..grid_n {
-            let y = -half + ((iy as f64) + 0.5) * dx;
-            for iz in 0..grid_n {
-                let z = -half + ((iz as f64) + 0.5) * dx;
-                let r = (x * x + y * y + z * z).sqrt();
-                let w = if r <= r_ball - eps {
-                    1.0
-                } else if r >= r_ball + eps {
-                    0.0
-                } else {
-                    0.5 * (1.0 - ((PI * (r - (r_ball - eps))) / (2.0 * eps)).cos())
-                };
-                if w > 0.0 {
-                    mass_sum += rho_val * w * dv;
-                }
+    let eps = 1.25 * dx;
+    let r_in = (r_ball - eps).max(0.0);
+    let r_out = r_ball + eps;
+    let r_in_sq = r_in * r_in;
+    let r_out_sq = r_out * r_out;
+
+    let n_workers = threads.max(1).min(grid_n);
+    let chunk = (grid_n + n_workers - 1) / n_workers;
+    let partial_sums: Vec<f64> = thread::scope(|s| {
+        let mut handles = Vec::new();
+        for tid in 0..n_workers {
+            let x_start = tid * chunk;
+            let x_end = (x_start + chunk).min(grid_n);
+            if x_start >= x_end {
+                continue;
             }
+            handles.push(s.spawn(move || {
+                let mut local_vol = 0.0f64;
+                for ix in x_start..x_end {
+                    let x = -half + ((ix as f64) + 0.5) * dx;
+                    let x2 = x * x;
+                    if x2 >= r_out_sq {
+                        continue;
+                    }
+                    for iy in 0..grid_n {
+                        let y = -half + ((iy as f64) + 0.5) * dx;
+                        let xy2 = x2 + y * y;
+                        if xy2 >= r_out_sq {
+                            continue;
+                        }
+                        for iz in 0..grid_n {
+                            let z = -half + ((iz as f64) + 0.5) * dx;
+                            let r2 = xy2 + z * z;
+                            if r2 <= r_in_sq {
+                                local_vol += 1.0;
+                            } else if r2 < r_out_sq {
+                                let r = r2.sqrt();
+                                let t = (r - r_in) / (r_out - r_in);
+                                local_vol += 0.5 * (1.0 + (PI * t).cos());
+                            }
+                        }
+                    }
+                }
+                local_vol
+            }));
         }
-    }
-    mass_sum
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+    let total_cells: f64 = partial_sums.into_iter().sum();
+    rho_val * total_cells * dv
 }
 
-fn run_part_c_holonomy_bounce(mode: RunMode) -> PartCReport {
+fn run_part_c_holonomy_bounce(mode: RunMode, threads: usize) -> PartCReport {
     let g = 1.0f64;
     let rho_crit = 1.0f64;
     let kretschmann_ceiling_analytic = 192.0 * PI * PI * g * g * rho_crit * rho_crit;
-    let masses = [1.0f64, 4.0, 16.0];
-    let n_steps_half = match mode {
-        RunMode::Smoke => 20000usize,
-        RunMode::Full => 40000usize,
+    // Fixed per-mass Eulerian cubic box half-widths covering full R_0 -> R_min collapse
+    let mass_boxes: [(f64, f64); 3] = [(1.0, 5.5), (4.0, 9.0), (16.0, 14.0)];
+    let (n_steps_half, grid_n_3d) = match mode {
+        RunMode::Smoke => (20000usize, 96usize),
+        RunMode::Full => (40000usize, 160usize),
     };
 
     let mut mass_runs = Vec::new();
-    for &mass in &masses {
+    for &(mass, box_half_3d) in &mass_boxes {
         let r_min_analytic = (3.0 * mass / (4.0 * PI * rho_crit)).powf(1.0 / 3.0);
         let r0 = 8.0 * r_min_analytic;
         let rho0 = 3.0 * mass / (4.0 * PI * r0.powi(3));
         let v0 = -((2.0 * g * mass / r0) * (1.0 - rho0 / rho_crit)).sqrt();
 
-        // Exact marginally bound collapse time from R_0 to R_min:
-        // dt = dR / (-sqrt(2GM/R * (1 - R_min^3/R^3))) = sqrt(R_min^3/(2GM)) * (2/3) * sqrt((R/R_min)^3 - 1)
         let t_bounce = (r_min_analytic.powi(3) / (2.0 * g * mass)).sqrt()
             * (2.0 / 3.0)
             * ((r0 / r_min_analytic).powi(3) - 1.0).sqrt();
         let total_steps = 2 * n_steps_half;
         let dt = (2.0 * t_bounce) / (total_steps as f64);
 
-        let accel = |r: f64| -> f64 {
-            -(g * mass / (r * r)) + (3.0 * g * mass * mass) / (PI * rho_crit * r.powi(5))
+        // Coupled 3-component spherically symmetric Oppenheimer-Snyder ODE: (r, v, rho)
+        // dr/dt = v, dv/dt = -(4 pi G / 3) rho r (1 - 4 rho / rho_crit), drho/dt = -3 (v / r) rho
+        let os_rhs = |r: f64, v: f64, rho: f64| -> (f64, f64, f64) {
+            let dr = v;
+            let dv = -(4.0 * PI * g / 3.0) * rho * r * (1.0 - 4.0 * rho / rho_crit);
+            let drho = -3.0 * (v / r) * rho;
+            (dr, dv, drho)
         };
-        let energy = |r: f64, v: f64| -> f64 {
-            0.5 * v * v - g * mass / r + (3.0 * g * mass * mass) / (4.0 * PI * rho_crit * r.powi(4))
+        let eff_energy = |r: f64, v: f64, rho: f64| -> f64 {
+            0.5 * v * v - (4.0 * PI * g / 3.0) * rho * r * r * (1.0 - rho / rho_crit)
         };
-        let kretschmann = |r: f64| -> f64 {
-            let rho = 3.0 * mass / (4.0 * PI * r.powi(3));
+        let misner_sharp = |r: f64, rho: f64| -> f64 { (4.0 * PI / 3.0) * rho * r.powi(3) };
+        let kretschmann_state = |rho: f64| -> f64 {
             let x = rho / rho_crit;
             let h2 = (8.0 * PI * g / 3.0) * rho * (1.0 - x);
             let h_dot_plus_h2 = (4.0 * PI * g * rho_crit / 3.0) * x * (4.0 * x - 1.0);
@@ -1881,53 +2127,85 @@ fn run_part_c_holonomy_bounce(mode: RunMode) -> PartCReport {
 
         let mut r = r0;
         let mut v = v0;
+        let mut rho = rho0;
         let mut r_min_observed = r0;
-        let mut max_energy_drift = 0.0f64;
-        let mut kretschmann_peak_observed = kretschmann(r0);
+        let mut rho_peak_observed = rho0;
+        let mut max_energy_drift = eff_energy(r, v, rho).abs();
+        let mut misner_sharp_mass_drift = (misner_sharp(r, rho) - mass).abs() / mass;
+        let mut kretschmann_peak_observed = kretschmann_state(rho0);
         let mut v_at_bounce = v0;
-        let mut r_ddot_at_bounce = accel(r0);
+        let mut r_ddot_at_bounce = os_rhs(r0, v0, rho0).1;
+
+        let mut r_mid_obs = r0;
+        let mut rho_mid_obs = rho0;
+        let mut r_bounce_obs = r0;
+        let mut rho_bounce_obs = rho0;
 
         for step in 0..total_steps {
-            let k1r = v;
-            let k1v = accel(r);
-            let k2r = v + 0.5 * dt * k1v;
-            let k2v = accel(r + 0.5 * dt * k1r);
-            let k3r = v + 0.5 * dt * k2v;
-            let k3v = accel(r + 0.5 * dt * k2r);
-            let k4r = v + dt * k3v;
-            let k4v = accel(r + dt * k3r);
+            let (k1r, k1v, k1d) = os_rhs(r, v, rho);
+            let (k2r, k2v, k2d) = os_rhs(r + 0.5 * dt * k1r, v + 0.5 * dt * k1v, rho + 0.5 * dt * k1d);
+            let (k3r, k3v, k3d) = os_rhs(r + 0.5 * dt * k2r, v + 0.5 * dt * k2v, rho + 0.5 * dt * k2d);
+            let (k4r, k4v, k4d) = os_rhs(r + dt * k3r, v + dt * k3v, rho + dt * k3d);
             r += (dt / 6.0) * (k1r + 2.0 * k2r + 2.0 * k3r + k4r);
             v += (dt / 6.0) * (k1v + 2.0 * k2v + 2.0 * k3v + k4v);
+            rho += (dt / 6.0) * (k1d + 2.0 * k2d + 2.0 * k3d + k4d);
 
             if r < r_min_observed {
                 r_min_observed = r;
             }
-            max_energy_drift = max_energy_drift.max(energy(r, v).abs());
-            kretschmann_peak_observed = kretschmann_peak_observed.max(kretschmann(r));
+            if rho > rho_peak_observed {
+                rho_peak_observed = rho;
+            }
+            max_energy_drift = max_energy_drift.max(eff_energy(r, v, rho).abs());
+            misner_sharp_mass_drift =
+                misner_sharp_mass_drift.max((misner_sharp(r, rho) - mass).abs() / mass);
+            kretschmann_peak_observed = kretschmann_peak_observed.max(kretschmann_state(rho));
+
+            if step + 1 == n_steps_half / 2 {
+                r_mid_obs = r;
+                rho_mid_obs = rho;
+            }
             if step + 1 == n_steps_half {
                 v_at_bounce = v;
-                r_ddot_at_bounce = accel(r);
+                r_ddot_at_bounce = os_rhs(r, v, rho).1;
+                r_bounce_obs = r;
+                rho_bounce_obs = rho;
             }
         }
+        let r_final_obs = r;
+        let rho_final_obs = rho;
 
         let r_bounce_rel_err = (r_min_observed - r_min_analytic).abs() / r_min_analytic;
-        let rho_peak_over_crit =
-            (3.0 * mass / (4.0 * PI * r_min_observed.powi(3))) / rho_crit;
+        let rho_peak_over_crit = rho_peak_observed / rho_crit;
         let r_ddot_analytic = 4.0 * PI * g * rho_crit * r_min_analytic;
-        let kretschmann_ext_at_bounce = 48.0 * g * g * mass * mass / r_min_observed.powi(6);
-        let time_symmetry_rel_err = (r - r0).abs() / r0;
+        let m_ms_bounce = misner_sharp(r_bounce_obs, rho_bounce_obs);
+        let kretschmann_ext_at_bounce =
+            48.0 * g * g * m_ms_bounce * m_ms_bounce / r_bounce_obs.powi(6);
+        let time_symmetry_rel_err = (r_final_obs - r0).abs() / r0;
 
-        // 3D spatial ball integral consistency at fixed Eulerian grid vs analytic mass M
-        let m_mid_3d = integrate_3d_dust_ball_adm_mass(
-            1.25 * (2.0 * r_min_analytic),
-            2.0 * r_min_analytic,
-            3.0 * mass / (4.0 * PI * (2.0 * r_min_analytic).powi(3)),
-            80,
-        );
-        let adm_mass_conservation_err_3d = (m_mid_3d - mass).abs() / mass;
+        // 3D fixed Eulerian box mass quadrature evaluated directly on actual RK4 trajectory states:
+        // [initial r0, mid-infall r_mid, bounce r_min, post-bounce r_final]
+        let traj_states = [
+            (r0, rho0),
+            (r_mid_obs, rho_mid_obs),
+            (r_bounce_obs, rho_bounce_obs),
+            (r_final_obs, rho_final_obs),
+        ];
+        let mut trajectory_radii_3d = [0.0f64; 4];
+        let mut adm_mass_errs_trajectory_3d = [0.0f64; 4];
+        let mut adm_mass_conservation_err_3d = 0.0f64;
+        for (idx, &(rt, rhot)) in traj_states.iter().enumerate() {
+            let m_3d =
+                integrate_3d_dust_ball_adm_mass(box_half_3d, rt, rhot, grid_n_3d, threads);
+            let rel_err = (m_3d - mass).abs() / mass;
+            trajectory_radii_3d[idx] = rt;
+            adm_mass_errs_trajectory_3d[idx] = rel_err;
+            adm_mass_conservation_err_3d = adm_mass_conservation_err_3d.max(rel_err);
+        }
 
         mass_runs.push(BounceMassRun {
             mass,
+            box_half_3d,
             r_min_analytic,
             r_min_observed,
             r_bounce_rel_err,
@@ -1936,10 +2214,13 @@ fn run_part_c_holonomy_bounce(mode: RunMode) -> PartCReport {
             r_ddot_at_bounce,
             r_ddot_analytic,
             max_energy_drift,
+            misner_sharp_mass_drift,
             kretschmann_peak_observed,
             kretschmann_ceiling_analytic,
             kretschmann_ext_at_bounce,
             time_symmetry_rel_err,
+            trajectory_radii_3d,
+            adm_mass_errs_trajectory_3d,
             adm_mass_conservation_err_3d,
         });
     }
@@ -1984,17 +2265,63 @@ fn run_part_c_holonomy_bounce(mode: RunMode) -> PartCReport {
     let classical_gr_r_ratio_min = r_cl / r0_cl;
     let classical_gr_kretschmann_blowup_factor = k_final_cl / k0_cl;
 
+    // Low-density agreement measured from paired dynamical RK4 trajectories (holonomy vs classical GR)
+    // evolved across the same freefall fraction Delta t = 0.15 * sqrt(R_start^3 / (2GM)).
     let low_density_ratios: Vec<f64> = vec![1.0e-2, 1.0e-3, 1.0e-4];
     let mut low_density_h2_rel_errs = Vec::new();
+    let mut low_density_r_rel_errs = Vec::new();
     for &eps in &low_density_ratios {
-        let r_probe = r_min1 / eps.powf(1.0 / 3.0);
-        let rho = 3.0 * m1 / (4.0 * PI * r_probe.powi(3));
-        let h2_cl = (8.0 * PI * g / 3.0) * rho;
-        let h2_hol = h2_cl * (1.0 - rho / rho_crit);
-        low_density_h2_rel_errs.push((h2_hol - h2_cl).abs() / h2_cl);
+        let r_start = r_min1 / eps.powf(1.0 / 3.0);
+        let rho_start = 3.0 * m1 / (4.0 * PI * r_start.powi(3));
+        let dt_dyn = 0.15 * (r_start.powi(3) / (2.0 * g * m1)).sqrt();
+        let probe_steps = 1000usize;
+        let dt_p = dt_dyn / (probe_steps as f64);
+
+        let mut rh = r_start;
+        let mut vh = -((2.0 * g * m1 / r_start) * (1.0 - rho_start / rho_crit)).sqrt();
+        let mut rhoh = rho_start;
+        let rhs_hol = |r: f64, v: f64, rho: f64| -> (f64, f64, f64) {
+            (
+                v,
+                -(4.0 * PI * g / 3.0) * rho * r * (1.0 - 4.0 * rho / rho_crit),
+                -3.0 * (v / r) * rho,
+            )
+        };
+
+        let mut rc = r_start;
+        let mut vc = -(2.0 * g * m1 / r_start).sqrt();
+        let mut rhoc = rho_start;
+        let rhs_cl = |r: f64, v: f64, rho: f64| -> (f64, f64, f64) {
+            (v, -(4.0 * PI * g / 3.0) * rho * r, -3.0 * (v / r) * rho)
+        };
+
+        for _ in 0..probe_steps {
+            let (k1r, k1v, k1d) = rhs_hol(rh, vh, rhoh);
+            let (k2r, k2v, k2d) = rhs_hol(rh + 0.5 * dt_p * k1r, vh + 0.5 * dt_p * k1v, rhoh + 0.5 * dt_p * k1d);
+            let (k3r, k3v, k3d) = rhs_hol(rh + 0.5 * dt_p * k2r, vh + 0.5 * dt_p * k2v, rhoh + 0.5 * dt_p * k2d);
+            let (k4r, k4v, k4d) = rhs_hol(rh + dt_p * k3r, vh + dt_p * k3v, rhoh + dt_p * k3d);
+            rh += (dt_p / 6.0) * (k1r + 2.0 * k2r + 2.0 * k3r + k4r);
+            vh += (dt_p / 6.0) * (k1v + 2.0 * k2v + 2.0 * k3v + k4v);
+            rhoh += (dt_p / 6.0) * (k1d + 2.0 * k2d + 2.0 * k3d + k4d);
+
+            let (c1r, c1v, c1d) = rhs_cl(rc, vc, rhoc);
+            let (c2r, c2v, c2d) = rhs_cl(rc + 0.5 * dt_p * c1r, vc + 0.5 * dt_p * c1v, rhoc + 0.5 * dt_p * c1d);
+            let (c3r, c3v, c3d) = rhs_cl(rc + 0.5 * dt_p * c2r, vc + 0.5 * dt_p * c2v, rhoc + 0.5 * dt_p * c2d);
+            let (c4r, c4v, c4d) = rhs_cl(rc + dt_p * c3r, vc + dt_p * c3v, rhoc + dt_p * c3d);
+            rc += (dt_p / 6.0) * (c1r + 2.0 * c2r + 2.0 * c3r + c4r);
+            vc += (dt_p / 6.0) * (c1v + 2.0 * c2v + 2.0 * c3v + c4v);
+            rhoc += (dt_p / 6.0) * (c1d + 2.0 * c2d + 2.0 * c3d + c4d);
+        }
+
+        let h2_hol_end = (vh / rh).powi(2);
+        let h2_cl_end = (vc / rc).powi(2);
+        low_density_h2_rel_errs.push((h2_hol_end - h2_cl_end).abs() / h2_cl_end);
+        low_density_r_rel_errs.push((rh - rc).abs() / rc);
     }
 
     PartCReport {
+        reduction_model: "spherically_symmetric_oppenheimer_snyder_rk4_coupled_to_3d_eulerian_mass_reconstruction",
+        grid_n_3d,
         g_newton: g,
         rho_crit,
         kretschmann_ceiling_analytic,
@@ -2003,6 +2330,7 @@ fn run_part_c_holonomy_bounce(mode: RunMode) -> PartCReport {
         classical_gr_kretschmann_blowup_factor,
         low_density_ratios,
         low_density_h2_rel_errs,
+        low_density_r_rel_errs,
     }
 }
 
@@ -2175,6 +2503,22 @@ fn format_json(
         fmt_f64(b.isaacson_flux_ratio_vs_quadrupole)
     ));
     s.push_str(&format!(
+        "    \"binary_wave_ghost_on_axis_max\": {},\n",
+        fmt_f64(b.binary_wave_ghost_on_axis_max)
+    ));
+    s.push_str(&format!(
+        "    \"binary_wave_ghost_off_axis_ricci_max\": {},\n",
+        fmt_f64(b.binary_wave_ghost_off_axis_ricci_max)
+    ));
+    s.push_str(&format!(
+        "    \"binary_wave_off_axis_gauge_amp_ratio\": {},\n",
+        fmt_f64(b.binary_wave_off_axis_gauge_amp_ratio)
+    ));
+    s.push_str(&format!(
+        "    \"binary_wave_off_axis_raw_trace_ratio\": {},\n",
+        fmt_f64(b.binary_wave_off_axis_raw_trace_ratio)
+    ));
+    s.push_str(&format!(
         "    \"binary_wave_ghost_ratio_far\": {},\n",
         fmt_f64(b.binary_wave_ghost_ratio_far)
     ));
@@ -2244,6 +2588,11 @@ fn format_json(
 
     // Part C
     s.push_str("  \"part_c_holonomy_bounce\": {\n");
+    s.push_str(&format!(
+        "    \"reduction_model\": \"{}\",\n",
+        c.reduction_model
+    ));
+    s.push_str(&format!("    \"grid_n_3d\": {},\n", c.grid_n_3d));
     s.push_str(&format!("    \"g_newton\": {},\n", fmt_f64(c.g_newton)));
     s.push_str(&format!("    \"rho_crit\": {},\n", fmt_f64(c.rho_crit)));
     s.push_str(&format!(
@@ -2266,10 +2615,15 @@ fn format_json(
         "    \"low_density_h2_rel_errs\": {},\n",
         fmt_f64_vec(&c.low_density_h2_rel_errs)
     ));
+    s.push_str(&format!(
+        "    \"low_density_r_rel_errs\": {},\n",
+        fmt_f64_vec(&c.low_density_r_rel_errs)
+    ));
     s.push_str("    \"mass_runs\": [\n");
     for (idx, m) in c.mass_runs.iter().enumerate() {
         s.push_str("      {\n");
         s.push_str(&format!("        \"mass\": {},\n", fmt_f64(m.mass)));
+        s.push_str(&format!("        \"box_half_3d\": {},\n", fmt_f64(m.box_half_3d)));
         s.push_str(&format!(
             "        \"r_min_analytic\": {},\n",
             fmt_f64(m.r_min_analytic)
@@ -2303,6 +2657,10 @@ fn format_json(
             fmt_f64(m.max_energy_drift)
         ));
         s.push_str(&format!(
+            "        \"misner_sharp_mass_drift\": {},\n",
+            fmt_f64(m.misner_sharp_mass_drift)
+        ));
+        s.push_str(&format!(
             "        \"kretschmann_peak_observed\": {},\n",
             fmt_f64(m.kretschmann_peak_observed)
         ));
@@ -2317,6 +2675,14 @@ fn format_json(
         s.push_str(&format!(
             "        \"time_symmetry_rel_err\": {},\n",
             fmt_f64(m.time_symmetry_rel_err)
+        ));
+        s.push_str(&format!(
+            "        \"trajectory_radii_3d\": {},\n",
+            fmt_f64_vec(&m.trajectory_radii_3d)
+        ));
+        s.push_str(&format!(
+            "        \"adm_mass_errs_trajectory_3d\": {},\n",
+            fmt_f64_vec(&m.adm_mass_errs_trajectory_3d)
         ));
         s.push_str(&format!(
             "        \"adm_mass_conservation_err_3d\": {}\n",
@@ -2340,7 +2706,7 @@ fn main() {
 
     let part_a = run_part_a_lensing(cfg.mode, cfg.threads);
     let part_b = run_part_b_spin2_waves(cfg.mode, cfg.threads);
-    let part_c = run_part_c_holonomy_bounce(cfg.mode);
+    let part_c = run_part_c_holonomy_bounce(cfg.mode, cfg.threads);
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let json = format_json(cfg.mode, wall_ms, cfg.threads, &part_a, &part_b, &part_c);
@@ -2406,15 +2772,22 @@ mod tests {
 
         let b = run_part_b_spin2_waves(RunMode::Smoke, 4);
         assert!(b.eigenmode_ghost_leakage_max < 1e-13);
+        assert!(b.binary_wave_ghost_on_axis_max < 1e-12);
+        assert!(b.binary_wave_off_axis_gauge_amp_ratio > 0.02);
+        assert!(b.binary_wave_ghost_off_axis_ricci_max < 0.05);
         assert!((b.measured_c_gw_d4 - 1.0).abs() < 0.05);
         assert!(b.bz_z4_over_d4_at_k04 > 200.0);
 
-        let c = run_part_c_holonomy_bounce(RunMode::Smoke);
+        let c = run_part_c_holonomy_bounce(RunMode::Smoke, 4);
         for run in &c.mass_runs {
             assert!(run.r_bounce_rel_err < 1e-9);
             assert!(run.max_energy_drift < 1e-10);
+            assert!(run.misner_sharp_mass_drift < 1e-10);
             assert!(run.r_ddot_at_bounce > 0.0);
+            assert!(run.adm_mass_conservation_err_3d < 0.05);
             assert!(run.kretschmann_peak_observed <= run.kretschmann_ceiling_analytic * (1.0 + 1e-12));
         }
+        assert!(c.low_density_h2_rel_errs[0] > 0.005 && c.low_density_h2_rel_errs[0] < 0.04);
+        assert!(c.low_density_h2_rel_errs[2] < 4.0e-4);
     }
 }

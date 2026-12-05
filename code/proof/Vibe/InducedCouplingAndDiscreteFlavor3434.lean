@@ -282,8 +282,9 @@ private theorem icdf_log_ew_mz_lt_one :
        from `Vibe.Base.Spin10.weyl16` (`SU(3)` Cartan trace, `weakT3^2`, and `U(1)_1` GUT
        hypercharge) together with `sin^2 theta_W = 3/8` (`Vibe.Base.Spin10.weinberg_three_eighths`).
     2. For ANY positive generation count `nGen > 0` and any scale hierarchy `0 < mu < lamUV`,
-       zero-bare-coupling induced couplings unify identically (`a1 = a2 = a3 > 0`, `b_3gen = 4`)
-       and obey `a2 / alpha_em^-1 = 3 / 8` and `alpha_em^-1 = (8 / 3) * alpha_ind^-1`.
+       binding `a1`, `a2`, `a3` directly from the three distinct `Spin(10)` Dynkin sums (`U(1)_1`,
+       `SU(2)_L`, `SU(3)_c`) yields identical induced unification (`a1 = a2 = a3 > 0`, `b_3gen = 4`),
+       `a2 / alpha_em^-1 = 3 / 8`, and `alpha_em^-1 = (8 / 3) * alpha_ind^-1`.
     3. Exact `{3,4,3,4}` horosphere log-scale bracket `35 < 20 ln(3 + 2 sqrt(2)) < 36`.
     4. Honest 3-generation pure-matter shortfall: integrating from `lamUV` down to `M_GUT` with
        `1 < lamUV / M_GUT <= 30` yields `alpha_ind^-1(M_GUT) < 3 < 24`, and integrating down
@@ -295,11 +296,14 @@ theorem thm_icdf_d4_induced_gauge_dynkin_and_rg_exact :
       ((∑ f : Fin 16, icdfU1GutSq f) = 2) ∧
       ((∑ f : Fin 16, Vibe.Base.Spin10.weakT3 f ^ 2) /
         (∑ f : Fin 16, Vibe.Base.Spin10.chargeQ f ^ 2) = (3 / 8 : ℚ))) ∧
-    ((icdfBMatter 3 2 = 4) ∧
+    ((icdfBMatter 3 ((∑ f : Fin 16, icdfSu3T3 f ^ 2 : ℚ) : ℝ) = 4) ∧
       (∀ nGen lamUV mu : ℝ, 0 < nGen → 0 < mu → mu < lamUV →
-        let a1 := icdfAlphaIndInv (icdfBMatter nGen 2) lamUV mu
-        let a2 := icdfAlphaIndInv (icdfBMatter nGen 2) lamUV mu
-        let a3 := icdfAlphaIndInv (icdfBMatter nGen 2) lamUV mu
+        let tU1 : ℝ := ((∑ f : Fin 16, icdfU1GutSq f : ℚ) : ℝ)
+        let tSu2 : ℝ := ((∑ f : Fin 16, Vibe.Base.Spin10.weakT3 f ^ 2 : ℚ) : ℝ)
+        let tSu3 : ℝ := ((∑ f : Fin 16, icdfSu3T3 f ^ 2 : ℚ) : ℝ)
+        let a1 := icdfAlphaIndInv (icdfBMatter nGen tU1) lamUV mu
+        let a2 := icdfAlphaIndInv (icdfBMatter nGen tSu2) lamUV mu
+        let a3 := icdfAlphaIndInv (icdfBMatter nGen tSu3) lamUV mu
         a1 = a2 ∧ a2 = a3 ∧ 0 < a1 ∧
         icdfAlphaEmInv a1 a2 = (8 / 3 : ℝ) * a1 ∧
         a2 / icdfAlphaEmInv a1 a2 = (3 / 8 : ℝ))) ∧
@@ -314,10 +318,16 @@ theorem thm_icdf_d4_induced_gauge_dynkin_and_rg_exact :
   have hPiNe : Real.pi ≠ 0 := ne_of_gt hPiPos
   obtain ⟨hLogLo, hLogHi⟩ := icdf_log_lambda_20_bounds
   obtain ⟨_, _, hLamPos⟩ := icdf_lambda_basic
+  have htU1 : ((∑ f : Fin 16, icdfU1GutSq f : ℚ) : ℝ) = 2 := by
+    rw [icdf_u1_dynkin_sum]; norm_num
+  have htSu2 : ((∑ f : Fin 16, Vibe.Base.Spin10.weakT3 f ^ 2 : ℚ) : ℝ) = 2 := by
+    rw [Vibe.Base.Spin10.sum_weakT3_sq]; norm_num
+  have htSu3 : ((∑ f : Fin 16, icdfSu3T3 f ^ 2 : ℚ) : ℝ) = 2 := by
+    rw [icdf_su3_dynkin_sum]; norm_num
   refine ⟨⟨icdf_su3_dynkin_sum, icdf_su3_weight_dynkin,
       Vibe.Base.Spin10.sum_weakT3_sq, icdf_u1_dynkin_sum,
       Vibe.Base.Spin10.weinberg_three_eighths⟩,
-    ⟨by unfold icdfBMatter icdfB16Weyl; norm_num, ?_⟩,
+    ⟨by rw [htSu3]; unfold icdfBMatter icdfB16Weyl; norm_num, ?_⟩,
     ⟨hLogLo, hLogHi⟩, ⟨?_, ?_⟩⟩
   · intro nGen lamUV mu hnGen hmu hlt
     have hbPos : 0 < icdfBMatter nGen 2 := by
@@ -329,6 +339,8 @@ theorem thm_icdf_d4_induced_gauge_dynkin_and_rg_exact :
       unfold icdfAlphaIndInv
       positivity
     have haNe : icdfAlphaIndInv (icdfBMatter nGen 2) lamUV mu ≠ 0 := ne_of_gt haPos
+    dsimp only
+    rw [htU1, htSu2, htSu3]
     refine ⟨rfl, rfl, haPos, ?_, ?_⟩
     · unfold icdfAlphaEmInv
       ring
@@ -435,9 +447,10 @@ noncomputable def icdfJarlskog (s12 c12 s23 c23 s13 c13 delta : ℝ) : ℝ :=
        identities `epsZ2 * lamZ2 = 1` and `epsZ2^2 - 6 epsZ2 + 1 = 0`, and real identities
        `eps * lam = 1`, `eps = (sqrt(2) - 1)^2`, `eps^2 - 6 eps + 1 = 0`, and `0.1714 < eps < 0.1716`.
     2. Exact `SO(10)` Georgi-Jarlskog `2 x 2` determinant invariance `det(Y_e^{12}) = -A^2 = det(Y_d^{12})`,
-       exact eigenvalue product conservation `m_minus(A, 3 B) * m_plus(A, 3 B) = A^2 = m_minus(A, B) * m_plus(A, B)`,
-       exact finite-`A` ratio inequality `m_plus(A, 3 B) <= 3 m_plus(A, B)`, and exact GUT mass
-       relations `(m_b / m_tau = 1, m_mu / m_s = 3, m_e / m_d = 1/3, m_e m_mu m_tau = m_d m_s m_b)`.
+       exact characteristic-polynomial determinant roots linking `m_minus` and `m_plus` directly to
+       `icdfGjDownMat` and `icdfGjLepMat`, eigenvalue product conservation `m_minus * m_plus = A^2`,
+       finite-`A` ratio inequality `m_plus(A, 3 B) <= 3 m_plus(A, B)`, and exact GUT mass ratios
+       `(m_b / m_tau = 1, m_mu / m_s = 3, m_e / m_d = 1/3, (m_mu / m_s) / (m_tau / m_b) = 3)`.
     3. Exact discrete CP roots `(e^{2 pi i / 9})^9 = 1` and `(e^{pi i / 3})^6 = 1` paired with
        strict Jarlskog positivity `0 < J_CP` at both `4 pi / 9` (`80 deg`) and `pi / 3` (`60 deg`),
        and `sqrt(3) / 2 < sin(4 pi / 9)`. -/
@@ -456,6 +469,10 @@ theorem thm_icdf_geodesic_epsilon_and_georgi_jarlskog_ratios :
         (icdfGjLepMat A B).det = -(A ^ 2) ∧
         (icdfGjDownMat A B).det = -(A ^ 2) ∧
         (icdfGjLepMat A B).det = (icdfGjDownMat A B).det ∧
+        (icdfGjDownMat A B - (icdfHierPlus A B) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det = 0 ∧
+        (icdfGjDownMat A B - (-(icdfHierMinus A B)) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det = 0 ∧
+        (icdfGjLepMat A B - (icdfHierMinus A (3 * B)) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det = 0 ∧
+        (icdfGjLepMat A B - (-(icdfHierPlus A (3 * B))) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det = 0 ∧
         icdfHierMinus A B * icdfHierPlus A B = A ^ 2 ∧
         icdfHierMinus A (3 * B) * icdfHierPlus A (3 * B) =
           icdfHierMinus A B * icdfHierPlus A B) ∧
@@ -467,7 +484,9 @@ theorem thm_icdf_geodesic_epsilon_and_georgi_jarlskog_ratios :
         mb = mtau → mmu = 3 * ms → me = md / 3 →
         mb / mtau = 1 ∧ mmu / ms = 3 ∧ me / md = (1 / 3 : ℝ) ∧
         me * mmu * mtau = md * ms * mb ∧
-        (mmu / ms) / (mb / mtau) = 3)) ∧
+        (mmu / ms) / (mb / mtau) = 3 ∧
+        (mmu / ms) / (mtau / mb) = 3 ∧
+        (mmu * mb) / (ms * mtau) = 3)) ∧
     ((Vibe.Base.RealAnalysis.phaseC (2 * Real.pi / 9) ^ 9 = 1 ∧
         Vibe.Base.RealAnalysis.phaseC (4 * Real.pi / 9) ^ 9 = 1 ∧
         Vibe.Base.RealAnalysis.phaseC (Real.pi / 3) ^ 6 = 1) ∧
@@ -513,13 +532,42 @@ theorem thm_icdf_geodesic_epsilon_and_georgi_jarlskog_ratios :
       Real.sq_sqrt (by positivity)
     have hSq3 : Real.sqrt ((3 * B) ^ 2 + 4 * A ^ 2) ^ 2 = (3 * B) ^ 2 + 4 * A ^ 2 :=
       Real.sq_sqrt (by positivity)
+    have hCharDownPlus :
+        (icdfGjDownMat A B - (icdfHierPlus A B) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det = 0 := by
+      unfold icdfGjDownMat
+      rw [Matrix.det_fin_two]
+      simp
+      unfold icdfHierPlus
+      linear_combination hSq1 / 4
+    have hCharDownMinus :
+        (icdfGjDownMat A B - (-(icdfHierMinus A B)) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det = 0 := by
+      unfold icdfGjDownMat
+      rw [Matrix.det_fin_two]
+      simp
+      unfold icdfHierMinus
+      linear_combination hSq1 / 4
+    have hCharLepPlus :
+        (icdfGjLepMat A B - (icdfHierMinus A (3 * B)) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det = 0 := by
+      unfold icdfGjLepMat
+      rw [Matrix.det_fin_two]
+      simp
+      unfold icdfHierMinus
+      linear_combination hSq3 / 4
+    have hCharLepMinus :
+        (icdfGjLepMat A B - (-(icdfHierPlus A (3 * B))) • (1 : Matrix (Fin 2) (Fin 2) ℝ)).det = 0 := by
+      unfold icdfGjLepMat
+      rw [Matrix.det_fin_two]
+      simp
+      unfold icdfHierPlus
+      linear_combination hSq3 / 4
     have hP1 : icdfHierMinus A B * icdfHierPlus A B = A ^ 2 := by
       unfold icdfHierMinus icdfHierPlus
       linear_combination hSq1 / 4
     have hP3 : icdfHierMinus A (3 * B) * icdfHierPlus A (3 * B) = A ^ 2 := by
       unfold icdfHierMinus icdfHierPlus
       linear_combination hSq3 / 4
-    exact ⟨hDetLep, hDetDown, by rw [hDetLep, hDetDown], hP1, by rw [hP1, hP3]⟩
+    exact ⟨hDetLep, hDetDown, by rw [hDetLep, hDetDown],
+      hCharDownPlus, hCharDownMinus, hCharLepPlus, hCharLepMinus, hP1, by rw [hP1, hP3]⟩
   · intro A B hB
     have hR1NN : 0 ≤ Real.sqrt (B ^ 2 + 4 * A ^ 2) := Real.sqrt_nonneg _
     have hR3Sq : Real.sqrt ((3 * B) ^ 2 + 4 * A ^ 2) ^ 2 = (3 * B) ^ 2 + 4 * A ^ 2 :=
@@ -544,11 +592,13 @@ theorem thm_icdf_geodesic_epsilon_and_georgi_jarlskog_ratios :
     have htauNe : mtau ≠ 0 := ne_of_gt htau
     have hmsNe : ms ≠ 0 := ne_of_gt hms
     have hmdNe : md ≠ 0 := ne_of_gt hmd
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · rw [hbtau, div_self htauNe]
     · rw [hms3]; field_simp [hmsNe]
     · rw [hemd]; field_simp [hmdNe]
     · rw [hbtau, hms3, hemd]; ring
+    · rw [hbtau, hms3]; field_simp [hmsNe, htauNe]
+    · rw [hbtau, hms3]; field_simp [hmsNe, htauNe]
     · rw [hbtau, hms3]; field_simp [hmsNe, htauNe]
   · rw [Vibe.Base.RealAnalysis.phaseC_pow]
     have hArg : ((9 : ℕ) : ℝ) * (2 * Real.pi / 9) = 0 + 2 * Real.pi := by push_cast; ring

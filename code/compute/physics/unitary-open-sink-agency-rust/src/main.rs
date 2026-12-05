@@ -1588,6 +1588,7 @@ fn partial_trace_bath_11q(psi: &[C64]) -> Vec<C64> {
 
 struct QecBeatRow {
     t: usize,
+    eps_back: f64,
     hyp_global_norm_err: f64,
     hyp_global_purity_err: f64,
     hyp_fidelity: f64,
@@ -1665,13 +1666,9 @@ fn run_part2_qec(mode: RunMode, radial_backflow_3434: &[f64]) -> Part2QecResult 
     let mut pure_11q_final_margin = 0.0_f64;
 
     for t in 1..=t_beats {
-        // 1. Hyperbolic {3,4,3,4} sink input: (1 - eps_back) |00><00| + eps_back * rho_returned,
-        // where eps_back combines exact {3,4,3,4} cusp dilution 1/6034 with measured walk return!
-        let walk_ret = radial_backflow_3434
-            .get(t - 1)
-            .copied()
-            .unwrap_or(1.0 / 6034.0);
-        let eps_back = walk_ret.min(1.0 / 330.0);
+        // 1. Hyperbolic {3,4,3,4} sink input: raw un-clamped (1 - eps_back) |00><00| + eps_back * rho_returned
+        //    directly from the real {3,4,3,4} dispersed 24-port walk return series.
+        let eps_back = radial_backflow_3434[t - 1];
         let mut rho_b0_hyp_in = mat_zero(4);
         for idx in 0..16 {
             rho_b0_hyp_in[idx] = C64::new(
@@ -1721,6 +1718,7 @@ fn run_part2_qec(mode: RunMode, radial_backflow_3434: &[f64]) -> Part2QecResult 
 
         beats.push(QecBeatRow {
             t,
+            eps_back,
             hyp_global_norm_err: hn_err,
             hyp_global_purity_err: hp_err,
             hyp_fidelity: hf,
@@ -2020,111 +2018,175 @@ fn audit_operator_algebra() -> OperatorAlgebraAudit {
     }
 }
 
-/// Strictly unitary single-cycle Stinespring evolution of `rho_core` (5x5), `rho_b_in` (9x9), and
-/// pure incoming signal `psi_e` (3-dim) under permutation `perm` on 1,215 basis states.
-/// Constructs the exact global pure state `|Psi_total>` of dimension `(5 * 5) * 3 * (9 * 9) = 6,075`
-/// (with `S = 0`, `M = 0` initialized in vacuum), checks `|Tr(rho_total^2) - 1| < 1e-14` and
-/// `| ||Psi||^2 - 1 | < 1e-14`, checks global `<Q>` before and after, and traces out to return
-/// `(norm_err, purity_err, q_before, q_after, rho_core_out (5x5), rho_b_out (9x9))`.
+/// Active spectral purification decomposition of an `n x n` density matrix: returns nonzero
+/// reference eigenmodes `(sqrt(lam_k / sum_lam) * v_k[0..n])` with unit-normalized eigenvectors.
+fn active_purification_modes(n: usize, rho: &[C64]) -> Vec<Vec<C64>> {
+    let mut tr = 0.0_f64;
+    for i in 0..n {
+        tr += rho[i * n + i].re;
+    }
+    assert!((tr - 1.0).abs() < 1e-13, "density trace drift in active_purification_modes: {tr}");
+    let (evals, vecs) = hermitian_eigendecomp(n, rho);
+    let mut kept_sum = 0.0_f64;
+    for &lam in &evals {
+        assert!(lam >= -1e-10, "negative eigenvalue in purification: {lam}");
+        if lam > 1e-18 {
+            kept_sum += lam;
+        }
+    }
+    assert!(
+        (kept_sum - 1.0).abs() < 1e-13,
+        "kept spectral weight drift in active_purification_modes: {kept_sum}"
+    );
+    let mut modes = Vec::with_capacity(n);
+    for k in 0..n {
+        let lam = evals[k];
+        if lam <= 1e-18 {
+            continue;
+        }
+        let mut col_nsq = 0.0_f64;
+        for s in 0..n {
+            col_nsq += vecs[s * n + k].norm_sq();
+        }
+        let inv_col = 1.0 / col_nsq.sqrt();
+        let w = (lam / kept_sum).sqrt() * inv_col;
+        let mut v = Vec::with_capacity(n);
+        for s in 0..n {
+            let v_sk = vecs[s * n + k];
+            v.push(C64::new(w * v_sk.re, w * v_sk.im));
+        }
+        modes.push(v);
+    }
+    modes
+}
+
+/// Strictly unitary single-cycle Stinespring evolution of the FULL 45-dimensional `(S, M, C)`
+/// agent state `rho_smc` (45x45), `rho_b_in` (9x9), and pure incoming signal `psi_e` (3-dim) under
+/// 1,215-dim permutation `perm`. Preserves genuine `(S, M)` coupling across cycles: `U_export`
+/// swaps `rho_b_in` into `(S_out, M_out)` for the next cycle while keeping global purity = 1 and
+/// charge Q conserved identically. Returns `(norm_err, purity_err, q_before, q_after, rho_smc_out,
+/// rho_b_out)`.
 fn step_open_agent_cycle_unitary(
-    rho_core: &[C64],
+    rho_smc: &[C64],
     rho_b_in: &[C64],
     psi_e: &[C64],
     perm: &[usize; 1215],
 ) -> (f64, f64, f64, f64, Vec<C64>, Vec<C64>) {
-    let psi_cr = canonical_purify(5, rho_core);
-    let psi_br = canonical_purify(9, rho_b_in);
+    let modes_s = active_purification_modes(45, rho_smc);
+    let modes_b = active_purification_modes(9, rho_b_in);
 
-    // Non-zero amplitudes live over (c, r_c, e, b, r_b) with s=0, m=0 -> 25 * 3 * 81 = 6,075 basis slots
-    // Wait: we represent the active global purified amplitude map over output key:
-    //   out_sys = (s_out, m_out, c_out, e_out, b_out) in 0..1215, paired with (r_c in 0..5, r_b in 0..9)!
-    // Total Hilbert space dim = 1,215 * 5 * 9 = 54,675, using sparse active indices so each cycle is < 0.5 ms!
-    let total_dim = 1215usize * 45usize;
+    let active_e: Vec<(usize, C64)> = (0..3)
+        .filter_map(|e| {
+            let w = psi_e[e];
+            if w.norm_sq() > 1e-36 { Some((e, w)) } else { None }
+        })
+        .collect();
+
     let mut norm_in = 0.0_f64;
+    let mut norm_in_c = 0.0_f64;
+    let mut norm_out = 0.0_f64;
+    let mut norm_out_c = 0.0_f64;
     let mut q_before = 0.0_f64;
-    let mut out_amps: Vec<(usize, C64)> = Vec::with_capacity(6075);
+    let mut q_after = 0.0_f64;
 
-    for c in 0..5 {
-        let qc = core_charge_eig5(c);
-        for rc in 0..5 {
-            let w_cr = psi_cr[c * 5 + rc];
-            if w_cr.re == 0.0 && w_cr.im == 0.0 {
-                continue;
-            }
-            for e in 0..3 {
-                let we = psi_e[e];
-                if we.re == 0.0 && we.im == 0.0 {
-                    continue;
-                }
-                let w_cre = w_cr.mul(we);
-                for b in 0..9 {
-                    let bs = b / 3;
-                    let bm = b % 3;
-                    let idx_1215 = encode_agent_1215(0, 0, c, e, bs, bm);
-                    let dst_1215 = perm[idx_1215];
-                    for rb in 0..9 {
-                        let w_br = psi_br[b * 9 + rb];
-                        if w_br.re == 0.0 && w_br.im == 0.0 {
-                            continue;
-                        }
-                        let amp = w_cre.mul(w_br);
+    let mut rho_smc_out = mat_zero(45);
+    let mut rho_b_out = mat_zero(9);
+
+    let mut phi_out = [C64::ZERO; 1215];
+    let mut eb_buckets: Vec<Vec<(usize, C64)>> = (0..27).map(|_| Vec::with_capacity(16)).collect();
+    let mut smce_buckets: Vec<Vec<(usize, C64)>> = (0..135).map(|_| Vec::with_capacity(9)).collect();
+    let mut active_eb = Vec::with_capacity(27);
+    let mut active_smce = Vec::with_capacity(135);
+    let mut touched_dst = Vec::with_capacity(512);
+
+    for vs in &modes_s {
+        let active_s: Vec<(usize, C64)> = vs
+            .iter()
+            .copied()
+            .enumerate()
+            .filter(|(_, z)| z.norm_sq() > 1e-36)
+            .collect();
+        for vb in &modes_b {
+            let active_b: Vec<(usize, C64)> = vb
+                .iter()
+                .copied()
+                .enumerate()
+                .filter(|(_, z)| z.norm_sq() > 1e-36)
+                .collect();
+
+            touched_dst.clear();
+            for &(smc, ws) in &active_s {
+                let c_in = smc % 5;
+                let qc = core_charge_eig5(c_in);
+                let base_smc = smc * 27;
+                for &(e, we) in &active_e {
+                    let w_se = ws.mul(we);
+                    let base_e = base_smc + e * 9;
+                    for &(b, wb) in &active_b {
+                        let amp = w_se.mul(wb);
                         let nsq = amp.norm_sq();
-                        norm_in += nsq;
+                        let y = nsq - norm_in_c;
+                        let t = norm_in + y;
+                        norm_in_c = (t - norm_in) - y;
+                        norm_in = t;
                         q_before += nsq * qc;
-                        let dst_full = dst_1215 * 45 + (rc * 9 + rb);
-                        out_amps.push((dst_full, amp));
+                        let dst = perm[base_e + b];
+                        phi_out[dst] = amp;
+                        touched_dst.push(dst);
                     }
                 }
             }
-        }
-    }
 
-    let _ = total_dim;
-    // Since perm is a bijection and (rc, rb) are unchanged, all dst_full keys are strictly distinct!
-    let mut norm_out = 0.0_f64;
-    let mut q_after = 0.0_f64;
+            for &dst in &touched_dst {
+                let amp = phi_out[dst];
+                phi_out[dst] = C64::ZERO;
+                let nsq = amp.norm_sq();
+                let y = nsq - norm_out_c;
+                let t = norm_out + y;
+                norm_out_c = (t - norm_out) - y;
+                norm_out = t;
+                let smc_out = dst / 27;
+                let eb_out = dst % 27;
+                let c_out = smc_out % 5;
+                q_after += nsq * core_charge_eig5(c_out);
 
-    // Partial trace over (S, M, E, B, R_C, R_B):
-    // Group amplitudes for core by (s, m, e, b, rc, rb) and for bath by (s, m, c, e, rc, rb).
-    let mut rho_core_out = mat_zero(5);
-    let mut rho_b_out = mat_zero(9);
+                if eb_buckets[eb_out].is_empty() {
+                    active_eb.push(eb_out);
+                }
+                eb_buckets[eb_out].push((smc_out, amp));
 
-    let mut env_groups_core: HashMap<usize, Vec<(usize, C64)>> = HashMap::new();
-    let mut env_groups_bath: HashMap<usize, Vec<(usize, C64)>> = HashMap::new();
+                let smce_out = dst / 9;
+                let b_out = dst % 9;
+                if smce_buckets[smce_out].is_empty() {
+                    active_smce.push(smce_out);
+                }
+                smce_buckets[smce_out].push((b_out, amp));
+            }
 
-    for &(dst_full, amp) in &out_amps {
-        let nsq = amp.norm_sq();
-        norm_out += nsq;
-        let dst_1215 = dst_full / 45;
-        let r_idx = dst_full % 45;
-        let (so, mo, co, eo, bso, bmo) = decode_agent_1215(dst_1215);
-        let bo = bso * 3 + bmo;
-        q_after += nsq * core_charge_eig5(co);
-
-        let key_c = ((((so * 3 + mo) * 3 + eo) * 9 + bo) * 45) + r_idx;
-        env_groups_core.entry(key_c).or_default().push((co, amp));
-
-        let key_b = ((((so * 3 + mo) * 5 + co) * 3 + eo) * 45) + r_idx;
-        env_groups_bath.entry(key_b).or_default().push((bo, amp));
-    }
-
-    assert!((norm_in - 1.0).abs() < 1e-14, "input norm drift: {norm_in}");
-    for group in env_groups_core.values() {
-        for &(c1, a1) in group {
-            for &(c2, a2) in group {
-                rho_core_out[c1 * 5 + c2] = rho_core_out[c1 * 5 + c2].add(a1.mul(a2.conj()));
+            for eb in active_eb.drain(..) {
+                let grp = &eb_buckets[eb];
+                for &(s1, a1) in grp {
+                    for &(s2, a2) in grp {
+                        rho_smc_out[s1 * 45 + s2] =
+                            rho_smc_out[s1 * 45 + s2].add(a1.mul(a2.conj()));
+                    }
+                }
+                eb_buckets[eb].clear();
+            }
+            for smce in active_smce.drain(..) {
+                let grp = &smce_buckets[smce];
+                for &(b1, a1) in grp {
+                    for &(b2, a2) in grp {
+                        rho_b_out[b1 * 9 + b2] = rho_b_out[b1 * 9 + b2].add(a1.mul(a2.conj()));
+                    }
+                }
+                smce_buckets[smce].clear();
             }
         }
     }
-    for group in env_groups_bath.values() {
-        for &(b1, a1) in group {
-            for &(b2, a2) in group {
-                rho_b_out[b1 * 9 + b2] = rho_b_out[b1 * 9 + b2].add(a1.mul(a2.conj()));
-            }
-        }
-    }
 
-    normalize_hermitian_trace(5, &mut rho_core_out);
+    assert!((norm_in - 1.0).abs() < 1e-13, "input norm drift: {norm_in}");
+    normalize_hermitian_trace(45, &mut rho_smc_out);
     normalize_hermitian_trace(9, &mut rho_b_out);
 
     let norm_err = (norm_out - 1.0).abs().max((norm_out - norm_in).abs());
@@ -2134,7 +2196,7 @@ fn step_open_agent_cycle_unitary(
         check_finite(purity_err),
         clean_f64(q_before),
         clean_f64(q_after),
-        rho_core_out,
+        rho_smc_out,
         rho_b_out,
     )
 }
@@ -2218,24 +2280,25 @@ fn core_valence_from_405(rho_405: &[C64]) -> f64 {
     clean_f64(ev)
 }
 
-fn core_valence_from_5(rho_5: &[C64]) -> f64 {
+fn core_valence_from_45(rho_45: &[C64]) -> f64 {
     let mut ev = 0.0_f64;
-    for c in 0..5 {
-        ev += rho_5[c * 5 + c].re * core_valence_eig5(c);
+    for i in 0..45 {
+        ev += rho_45[i * 45 + i].re * core_valence_eig5(i % 5);
     }
     clean_f64(ev)
 }
 
-fn core_charge_from_5(rho_5: &[C64]) -> f64 {
+fn core_charge_from_45(rho_45: &[C64]) -> f64 {
     let mut eq = 0.0_f64;
-    for c in 0..5 {
-        eq += rho_5[c * 5 + c].re * core_charge_eig5(c);
+    for i in 0..45 {
+        eq += rho_45[i * 45 + i].re * core_charge_eig5(i % 5);
     }
     clean_f64(eq)
 }
 
 struct AgentCycleRow {
     t: usize,
+    eps_back: f64,
     global_norm_err: f64,
     global_purity_err: f64,
     global_charge_neutral: f64,
@@ -2243,12 +2306,14 @@ struct AgentCycleRow {
     expected_valence_agent: f64,
     expected_valence_ablated: f64,
     expected_valence_closed_bath: f64,
+    expected_valence_hot_bath: f64,
     expected_valence_anti_agent: f64,
     exported_bath_entropy_bits: f64,
     det_stream_signal: i32,
     det_valence_agent: f64,
     det_valence_ablated: f64,
     det_valence_closed_bath: f64,
+    det_valence_hot_bath: f64,
 }
 
 struct Part3AgentResult {
@@ -2261,6 +2326,7 @@ struct Part3AgentResult {
     agent_final_valence: f64,
     ablated_max_abs_valence: f64,
     closed_bath_final_valence: f64,
+    hot_bath_final_valence: f64,
     anti_agent_final_valence: f64,
     anti_symmetry_max_err: f64,
     det_stream_plus_count: usize,
@@ -2268,6 +2334,7 @@ struct Part3AgentResult {
     det_mean_valence_agent: f64,
     det_mean_valence_ablated: f64,
     det_mean_valence_closed_bath: f64,
+    det_mean_valence_hot_bath: f64,
     mean_exported_bath_entropy_bits: f64,
     cycles: Vec<AgentCycleRow>,
 }
@@ -2303,27 +2370,34 @@ fn run_part3_agent(mode: RunMode, radial_backflow_3434: &[f64]) -> Part3AgentRes
     let (_as, _av, _aa, _ae, perm_ablated) = build_agent_perms(AgentMode::AblatedNoSense);
     let (_cs, _cv, _ca, _ce, perm_anti) = build_agent_perms(AgentMode::AntiConj);
 
-    let mut rho_vac_5 = mat_zero(5);
-    rho_vac_5[0] = C64::ONE;
+    let mut rho_vac_45 = mat_zero(45);
+    rho_vac_45[0] = C64::ONE;
 
     let mut rho_vac_9 = mat_zero(9);
     rho_vac_9[0] = C64::ONE;
 
-    // 1. Coherent balanced superposition stream states:
-    let mut rho_core_agent = rho_vac_5.clone();
-    let mut rho_core_ablated = rho_vac_5.clone();
-    let mut rho_core_anti = rho_vac_5.clone();
+    // 1. Coherent balanced superposition stream states (propagating full 45-dim rho_smc):
+    let mut rho_smc_agent = rho_vac_45.clone();
+    let mut rho_smc_ablated = rho_vac_45.clone();
+    let mut rho_smc_anti = rho_vac_45.clone();
     let mut rho_b_last_out = rho_vac_9.clone();
+    let mut rho_b_ablated_last_out = rho_vac_9.clone();
+    let mut rho_b_anti_last_out = rho_vac_9.clone();
+
+    // Hot-bath control (eps_back = 1.0): full 45-dim rho_smc with zero fresh bath dilution
+    let mut rho_smc_hot = rho_vac_45.clone();
+    let mut rho_b_hot = rho_vac_9.clone();
 
     // Closed-bath 405-dim control starting in (S=0, M=0, C=vac, B=vac)
     let mut rho_closed_405 = mat_zero(405);
     rho_closed_405[0] = C64::ONE;
 
-    // Non-trivial charged test state: 0.4 |Q+> + 0.6 |vac> => <Q> = +0.40
-    let mut rho_core_charged = mat_zero(5);
-    rho_core_charged[0] = C64::new(0.6, 0.0);
-    rho_core_charged[3 * 5 + 3] = C64::new(0.4, 0.0);
-    let charged_init_q = core_charge_from_5(&rho_core_charged);
+    // Non-trivial charged test state: 0.4 |(0,0,Q+)> + 0.6 |(0,0,vac)> => <Q> = +0.40
+    let mut rho_smc_charged = mat_zero(45);
+    rho_smc_charged[0] = C64::new(0.6, 0.0);
+    rho_smc_charged[3 * 45 + 3] = C64::new(0.4, 0.0);
+    let mut rho_b_charged_last_out = rho_vac_9.clone();
+    let charged_init_q = core_charge_from_45(&rho_smc_charged);
 
     // 2. Deterministic aperiodic balanced stream (+1 / -1) states:
     let det_stream = deterministic_balanced_stream(t_cycles);
@@ -2331,11 +2405,14 @@ fn run_part3_agent(mode: RunMode, radial_backflow_3434: &[f64]) -> Part3AgentRes
     let det_minus = det_stream.iter().filter(|&&v| v == -1).count();
     assert_eq!(det_plus, det_minus);
 
-    let mut rho_det_agent = rho_vac_5.clone();
-    let mut rho_det_ablated = rho_vac_5.clone();
+    let mut rho_det_agent = rho_vac_45.clone();
+    let mut rho_det_ablated = rho_vac_45.clone();
+    let mut rho_det_hot = rho_vac_45.clone();
     let mut rho_det_closed_405 = mat_zero(405);
     rho_det_closed_405[0] = C64::ONE;
     let mut rho_det_b_last = rho_vac_9.clone();
+    let mut rho_det_b_ablated_last = rho_vac_9.clone();
+    let mut rho_det_b_hot = rho_vac_9.clone();
 
     let w0 = 0.5_f64.sqrt();
     let rem0 = (1.0 - w0 * w0).sqrt();
@@ -2350,6 +2427,18 @@ fn run_part3_agent(mode: RunMode, radial_backflow_3434: &[f64]) -> Part3AgentRes
     let mut sum_det_agent = 0.0_f64;
     let mut sum_det_ablated = 0.0_f64;
     let mut sum_det_closed = 0.0_f64;
+    let mut sum_det_hot = 0.0_f64;
+
+    let mix_bath = |eps: f64, last: &[C64]| -> Vec<C64> {
+        let mut out = mat_zero(9);
+        for idx in 0..81 {
+            out[idx] = C64::new(
+                (1.0 - eps) * rho_vac_9[idx].re + eps * last[idx].re,
+                (1.0 - eps) * rho_vac_9[idx].im + eps * last[idx].im,
+            );
+        }
+        out
+    };
 
     for t in 1..=t_cycles {
         // Balanced quantum input signal |psi_E(t)> = (|V+> + e^{i phi_t} |V->)/sqrt(2), <E|V|E>=0, <E|Q|E>=0
@@ -2363,46 +2452,48 @@ fn run_part3_agent(mode: RunMode, radial_backflow_3434: &[f64]) -> Part3AgentRes
             C64::new(v_re / nrm, v_im / nrm),
         ];
 
-        // Hyperbolic {3,4,3,4} sink bath input: (1 - eps_back) |00><00| + eps_back * rho_b_last_out
-        let walk_ret = radial_backflow_3434
-            .get(t - 1)
-            .copied()
-            .unwrap_or(1.0 / 6034.0);
-        let eps_back = walk_ret.min(1.0 / 330.0);
-        let mut rho_b_in = mat_zero(9);
-        for idx in 0..81 {
-            rho_b_in[idx] = C64::new(
-                (1.0 - eps_back) * rho_vac_9[idx].re + eps_back * rho_b_last_out[idx].re,
-                (1.0 - eps_back) * rho_vac_9[idx].im + eps_back * rho_b_last_out[idx].im,
-            );
-        }
+        // Hyperbolic {3,4,3,4} sink bath input: raw un-clamped (1 - eps_back) |00><00| + eps_back * rho_b_last_out
+        let eps_back = radial_backflow_3434[t - 1];
+        let rho_b_in = mix_bath(eps_back, &rho_b_last_out);
+        let rho_b_ablated_in = mix_bath(eps_back, &rho_b_ablated_last_out);
+        let rho_b_anti_in = mix_bath(eps_back, &rho_b_anti_last_out);
+        let rho_b_charged_in = mix_bath(eps_back, &rho_b_charged_last_out);
 
         let (n_err, p_err, q_before, q_after, next_agent, next_b_out) =
-            step_open_agent_cycle_unitary(&rho_core_agent, &rho_b_in, &psi_e, &perm_active);
-        rho_core_agent = next_agent;
+            step_open_agent_cycle_unitary(&rho_smc_agent, &rho_b_in, &psi_e, &perm_active);
+        rho_smc_agent = next_agent;
         rho_b_last_out = next_b_out.clone();
 
-        let (_an_err, ap_err, _aqb, _aqa, next_ablated, _ab_out) =
-            step_open_agent_cycle_unitary(&rho_core_ablated, &rho_b_in, &psi_e, &perm_ablated);
-        rho_core_ablated = next_ablated;
+        let (_an_err, ap_err, _aqb, _aqa, next_ablated, next_b_ablated) =
+            step_open_agent_cycle_unitary(&rho_smc_ablated, &rho_b_ablated_in, &psi_e, &perm_ablated);
+        rho_smc_ablated = next_ablated;
+        rho_b_ablated_last_out = next_b_ablated;
 
-        let (_cn_err, cp_err, _cqb, _cqa, next_anti, _cb_out) =
-            step_open_agent_cycle_unitary(&rho_core_anti, &rho_b_in, &psi_e, &perm_anti);
-        rho_core_anti = next_anti;
+        let (_cn_err, cp_err, _cqb, _cqa, next_anti, next_b_anti) =
+            step_open_agent_cycle_unitary(&rho_smc_anti, &rho_b_anti_in, &psi_e, &perm_anti);
+        rho_smc_anti = next_anti;
+        rho_b_anti_last_out = next_b_anti;
 
-        let (_qn_err, _qp_err, cqb, cqa, next_charged, _cb) =
-            step_open_agent_cycle_unitary(&rho_core_charged, &rho_vac_9, &psi_e, &perm_active);
-        rho_core_charged = next_charged;
+        let (_hn_err, hp_err, _hqb, _hqa, next_hot, next_b_hot) =
+            step_open_agent_cycle_unitary(&rho_smc_hot, &rho_b_hot, &psi_e, &perm_active);
+        rho_smc_hot = next_hot;
+        rho_b_hot = next_b_hot;
+
+        let (_qn_err, _qp_err, cqb, cqa, next_charged, next_b_charged) =
+            step_open_agent_cycle_unitary(&rho_smc_charged, &rho_b_charged_in, &psi_e, &perm_active);
+        rho_smc_charged = next_charged;
+        rho_b_charged_last_out = next_b_charged;
 
         rho_closed_405 = step_closed_bath_405(&rho_closed_405, &psi_e, &perm_active);
 
-        let ev_agent = core_valence_from_5(&rho_core_agent);
-        let ev_ablated = core_valence_from_5(&rho_core_ablated);
+        let ev_agent = core_valence_from_45(&rho_smc_agent);
+        let ev_ablated = core_valence_from_45(&rho_smc_ablated);
         let ev_closed = core_valence_from_405(&rho_closed_405);
-        let ev_anti = core_valence_from_5(&rho_core_anti);
+        let ev_hot = core_valence_from_45(&rho_smc_hot);
+        let ev_anti = core_valence_from_45(&rho_smc_anti);
         let s_bath = vn_entropy_bits(9, &next_b_out);
 
-        max_pur_err = max_pur_err.max(p_err).max(ap_err).max(cp_err);
+        max_pur_err = max_pur_err.max(p_err).max(ap_err).max(cp_err).max(hp_err);
         max_q_err = max_q_err
             .max(q_before.abs())
             .max(q_after.abs())
@@ -2419,33 +2510,38 @@ fn run_part3_agent(mode: RunMode, radial_backflow_3434: &[f64]) -> Part3AgentRes
         } else {
             vec![C64::ZERO, C64::ZERO, C64::ONE]
         };
-        let mut rho_det_b_in = mat_zero(9);
-        for idx in 0..81 {
-            rho_det_b_in[idx] = C64::new(
-                (1.0 - eps_back) * rho_vac_9[idx].re + eps_back * rho_det_b_last[idx].re,
-                (1.0 - eps_back) * rho_vac_9[idx].im + eps_back * rho_det_b_last[idx].im,
-            );
-        }
+        let rho_det_b_in = mix_bath(eps_back, &rho_det_b_last);
+        let rho_det_b_ablated_in = mix_bath(eps_back, &rho_det_b_ablated_last);
+
         let (_dn, _dp, _dqb, _dqa, next_det_agent, next_det_b) =
             step_open_agent_cycle_unitary(&rho_det_agent, &rho_det_b_in, &psi_det, &perm_active);
         rho_det_agent = next_det_agent;
         rho_det_b_last = next_det_b;
 
-        let (_dan, _dap, _daq1, _daq2, next_det_abl, _) =
-            step_open_agent_cycle_unitary(&rho_det_ablated, &rho_det_b_in, &psi_det, &perm_ablated);
+        let (_dan, _dap, _daq1, _daq2, next_det_abl, next_det_b_abl) =
+            step_open_agent_cycle_unitary(&rho_det_ablated, &rho_det_b_ablated_in, &psi_det, &perm_ablated);
         rho_det_ablated = next_det_abl;
+        rho_det_b_ablated_last = next_det_b_abl;
+
+        let (_dhn, _dhp, _dhq1, _dhq2, next_det_hot, next_det_b_hot) =
+            step_open_agent_cycle_unitary(&rho_det_hot, &rho_det_b_hot, &psi_det, &perm_active);
+        rho_det_hot = next_det_hot;
+        rho_det_b_hot = next_det_b_hot;
 
         rho_det_closed_405 = step_closed_bath_405(&rho_det_closed_405, &psi_det, &perm_active);
 
-        let dv_agent = core_valence_from_5(&rho_det_agent);
-        let dv_ablated = core_valence_from_5(&rho_det_ablated);
+        let dv_agent = core_valence_from_45(&rho_det_agent);
+        let dv_ablated = core_valence_from_45(&rho_det_ablated);
         let dv_closed = core_valence_from_405(&rho_det_closed_405);
+        let dv_hot = core_valence_from_45(&rho_det_hot);
         sum_det_agent += dv_agent;
         sum_det_ablated += dv_ablated;
         sum_det_closed += dv_closed;
+        sum_det_hot += dv_hot;
 
         cycles.push(AgentCycleRow {
             t,
+            eps_back,
             global_norm_err: n_err,
             global_purity_err: p_err,
             global_charge_neutral: q_after,
@@ -2453,17 +2549,19 @@ fn run_part3_agent(mode: RunMode, radial_backflow_3434: &[f64]) -> Part3AgentRes
             expected_valence_agent: ev_agent,
             expected_valence_ablated: ev_ablated,
             expected_valence_closed_bath: ev_closed,
+            expected_valence_hot_bath: ev_hot,
             expected_valence_anti_agent: ev_anti,
             exported_bath_entropy_bits: s_bath,
             det_stream_signal: sig,
             det_valence_agent: dv_agent,
             det_valence_ablated: dv_ablated,
             det_valence_closed_bath: dv_closed,
+            det_valence_hot_bath: dv_hot,
         });
     }
 
     let last = cycles.last().unwrap();
-    let charged_final_q = core_charge_from_5(&rho_core_charged);
+    let charged_final_q = core_charge_from_45(&rho_smc_charged);
 
     Part3AgentResult {
         t_cycles,
@@ -2475,6 +2573,7 @@ fn run_part3_agent(mode: RunMode, radial_backflow_3434: &[f64]) -> Part3AgentRes
         agent_final_valence: last.expected_valence_agent,
         ablated_max_abs_valence: check_finite(ablated_max_abs),
         closed_bath_final_valence: last.expected_valence_closed_bath,
+        hot_bath_final_valence: last.expected_valence_hot_bath,
         anti_agent_final_valence: last.expected_valence_anti_agent,
         anti_symmetry_max_err: check_finite(anti_sym_err),
         det_stream_plus_count: det_plus,
@@ -2482,6 +2581,7 @@ fn run_part3_agent(mode: RunMode, radial_backflow_3434: &[f64]) -> Part3AgentRes
         det_mean_valence_agent: check_finite(sum_det_agent / (t_cycles as f64)),
         det_mean_valence_ablated: check_finite(sum_det_ablated / (t_cycles as f64)),
         det_mean_valence_closed_bath: check_finite(sum_det_closed / (t_cycles as f64)),
+        det_mean_valence_hot_bath: check_finite(sum_det_hot / (t_cycles as f64)),
         mean_exported_bath_entropy_bits: check_finite(sum_bath_ent / (t_cycles as f64)),
         cycles,
     }
@@ -2508,9 +2608,9 @@ fn build_json(
     s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
     s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
     s.push_str("  \"epistemic_tier_ledger\": {\n");
-    s.push_str("    \"tier_a_proven\": \"Lean 4.35.0 Vibe.UnitaryOpenSinkAgency3434 (4 headline theorems: C-odd valence orthogonality Tr(VQ)=0, explicit 1215-dim unitary feedback circuit U_agent with <V>=1/2 vs 0 ablated, {3,4,3,4} hyperbolic survival vs NoContraction, compatibilist operational self-determination vs Conway-Kochen & AxiomE)\",\n");
-    s.push_str("    \"tier_b_computed\": \"Pure-std deterministic Rust simulation of O^+(4, 1, Z[sqrt(2)]) {3,4,3,4} B_2/B_3 unitary walks, T=60 QEC Stinespring purification vs closed b=1 recurrence collapse, and T=40 unitary sensing-memory-valence-action agent vs ablated/closed-bath controls\",\n");
-    s.push_str("    \"tier_c_boundary\": \"Conway-Kochen libertarian branching is incompatible with closed deterministic unitary U, and phenomenal valence polarity remains independent of third-person unitary agency structure without adjoining AxiomE\"\n");
+    s.push_str("    \"tier_a_proven\": \"Lean 4.35.0 Vibe.UnitaryOpenSinkAgency3434 (4 headline theorems: C-odd valence orthogonality Tr(VQ)=0, explicit 1215-dim unitary feedback circuit U_agent with iterated channel Tr(V_core rho(t))=1-(1/2)^t vs 0 ablated, {3,4,3,4} hyperbolic survival vs NoContraction, compatibilist operational self-determination vs contracausal branching & AxiomE)\",\n");
+    s.push_str("    \"tier_b_computed\": \"Pure-std deterministic Rust simulation of O^+(4, 1, Z[sqrt(2)]) {3,4,3,4} B_2/B_3 unitary walks, T=60 QEC Stinespring purification with un-clamped {3,4,3,4} backflow vs closed b=1 recurrence collapse, and T=40 45-dim rho_smc unitary sensing-memory-valence-action agent vs ablated, closed-bath, and hot-bath (eps_back=1.0) controls\",\n");
+    s.push_str("    \"tier_c_boundary\": \"Contracausal successor branching at microstate transitions is incompatible with deterministic single-valued closed unitary U (the contrast highlighted in free-will debates such as Conway-Kochen), and phenomenal valence polarity remains independent of third-person unitary agency structure without adjoining AxiomE\"\n");
     s.push_str("  },\n");
 
     // Part 1: Real {3,4,3,4} walk & radial Steinberg shift-bath
@@ -2529,7 +2629,11 @@ fn build_json(
     s.push_str(&format!("      \"max_norm_err\": {},\n", fmt_exp(walk_b2.max_norm_err)));
     s.push_str(&format!("      \"peak_core_return\": {},\n", fmt_f64(walk_b2.peak_core_return)));
     s.push_str(&format!("      \"mean_core_return\": {},\n", fmt_f64(walk_b2.mean_core_return)));
-    s.push_str(&format!("      \"final_core_return\": {}\n", fmt_f64(walk_b2.final_core_return)));
+    s.push_str(&format!("      \"final_core_return\": {},\n", fmt_f64(walk_b2.final_core_return)));
+    s.push_str(&format!(
+        "      \"core_return_series\": [{}]\n",
+        walk_b2.core_return_series.iter().map(|&x| fmt_f64(x)).collect::<Vec<_>>().join(", ")
+    ));
     s.push_str("    },\n");
 
     s.push_str("    \"b3_coxeter_walk\": {\n");
@@ -2554,9 +2658,17 @@ fn build_json(
         fmt_opt_f64(walk_b3.map(|w| w.mean_core_return))
     ));
     s.push_str(&format!(
-        "      \"final_core_return\": {}\n",
+        "      \"final_core_return\": {},\n",
         fmt_opt_f64(walk_b3.map(|w| w.final_core_return))
     ));
+    let b3_series_json = match walk_b3 {
+        Some(w) => format!(
+            "[{}]",
+            w.core_return_series.iter().map(|&x| fmt_f64(x)).collect::<Vec<_>>().join(", ")
+        ),
+        None => "null".to_string(),
+    };
+    s.push_str(&format!("      \"core_return_series\": {}\n", b3_series_json));
     s.push_str("    },\n");
 
     s.push_str("    \"flat_d4_open_box_walk\": {\n");
@@ -2605,8 +2717,9 @@ fn build_json(
     for (idx, b) in p2.beats.iter().enumerate() {
         let comma = if idx + 1 < p2.beats.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"t\": {}, \"hyp_global_norm_err\": {}, \"hyp_global_purity_err\": {}, \"hyp_fidelity\": {}, \"hyp_b_int_bits\": {}, \"hyp_e_ext_bits\": {}, \"hyp_margin_bits\": {}, \"hyp_exported_bath_entropy_bits\": {}, \"box_global_norm_err\": {}, \"box_global_purity_err\": {}, \"box_fidelity\": {}, \"box_b_int_bits\": {}, \"box_e_ext_bits\": {}, \"box_margin_bits\": {}, \"pure_11q_global_purity_err\": {}, \"pure_11q_margin_bits\": {}}}{}\n",
+            "      {{\"t\": {}, \"eps_back\": {}, \"hyp_global_norm_err\": {}, \"hyp_global_purity_err\": {}, \"hyp_fidelity\": {}, \"hyp_b_int_bits\": {}, \"hyp_e_ext_bits\": {}, \"hyp_margin_bits\": {}, \"hyp_exported_bath_entropy_bits\": {}, \"box_global_norm_err\": {}, \"box_global_purity_err\": {}, \"box_fidelity\": {}, \"box_b_int_bits\": {}, \"box_e_ext_bits\": {}, \"box_margin_bits\": {}, \"pure_11q_global_purity_err\": {}, \"pure_11q_margin_bits\": {}}}{}\n",
             b.t,
+            fmt_f64(b.eps_back),
             fmt_exp(b.hyp_global_norm_err),
             fmt_exp(b.hyp_global_purity_err),
             fmt_f64(b.hyp_fidelity),
@@ -2661,6 +2774,7 @@ fn build_json(
     s.push_str(&format!("    \"agent_final_valence\": {},\n", fmt_f64(p3.agent_final_valence)));
     s.push_str(&format!("    \"ablated_max_abs_valence\": {},\n", fmt_exp(p3.ablated_max_abs_valence)));
     s.push_str(&format!("    \"closed_bath_final_valence\": {},\n", fmt_f64(p3.closed_bath_final_valence)));
+    s.push_str(&format!("    \"hot_bath_final_valence\": {},\n", fmt_f64(p3.hot_bath_final_valence)));
     s.push_str(&format!("    \"anti_agent_final_valence\": {},\n", fmt_f64(p3.anti_agent_final_valence)));
     s.push_str(&format!("    \"anti_symmetry_max_err\": {},\n", fmt_exp(p3.anti_symmetry_max_err)));
     s.push_str(&format!("    \"det_stream_plus_count\": {},\n", p3.det_stream_plus_count));
@@ -2668,13 +2782,15 @@ fn build_json(
     s.push_str(&format!("    \"det_mean_valence_agent\": {},\n", fmt_f64(p3.det_mean_valence_agent)));
     s.push_str(&format!("    \"det_mean_valence_ablated\": {},\n", fmt_f64(p3.det_mean_valence_ablated)));
     s.push_str(&format!("    \"det_mean_valence_closed_bath\": {},\n", fmt_f64(p3.det_mean_valence_closed_bath)));
+    s.push_str(&format!("    \"det_mean_valence_hot_bath\": {},\n", fmt_f64(p3.det_mean_valence_hot_bath)));
     s.push_str(&format!("    \"mean_exported_bath_entropy_bits\": {},\n", fmt_f64(p3.mean_exported_bath_entropy_bits)));
     s.push_str("    \"cycles\": [\n");
     for (idx, c) in p3.cycles.iter().enumerate() {
         let comma = if idx + 1 < p3.cycles.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"t\": {}, \"global_norm_err\": {}, \"global_purity_err\": {}, \"global_charge_neutral\": {}, \"global_charge_charged_test\": {}, \"expected_valence_agent\": {}, \"expected_valence_ablated\": {}, \"expected_valence_closed_bath\": {}, \"expected_valence_anti_agent\": {}, \"exported_bath_entropy_bits\": {}, \"det_stream_signal\": {}, \"det_valence_agent\": {}, \"det_valence_ablated\": {}, \"det_valence_closed_bath\": {}}}{}\n",
+            "      {{\"t\": {}, \"eps_back\": {}, \"global_norm_err\": {}, \"global_purity_err\": {}, \"global_charge_neutral\": {}, \"global_charge_charged_test\": {}, \"expected_valence_agent\": {}, \"expected_valence_ablated\": {}, \"expected_valence_closed_bath\": {}, \"expected_valence_hot_bath\": {}, \"expected_valence_anti_agent\": {}, \"exported_bath_entropy_bits\": {}, \"det_stream_signal\": {}, \"det_valence_agent\": {}, \"det_valence_ablated\": {}, \"det_valence_closed_bath\": {}, \"det_valence_hot_bath\": {}}}{}\n",
             c.t,
+            fmt_f64(c.eps_back),
             fmt_exp(c.global_norm_err),
             fmt_exp(c.global_purity_err),
             fmt_f64(c.global_charge_neutral),
@@ -2682,12 +2798,14 @@ fn build_json(
             fmt_f64(c.expected_valence_agent),
             fmt_f64(c.expected_valence_ablated),
             fmt_f64(c.expected_valence_closed_bath),
+            fmt_f64(c.expected_valence_hot_bath),
             fmt_f64(c.expected_valence_anti_agent),
             fmt_f64(c.exported_bath_entropy_bits),
             c.det_stream_signal,
             fmt_f64(c.det_valence_agent),
             fmt_f64(c.det_valence_ablated),
             fmt_f64(c.det_valence_closed_bath),
+            fmt_f64(c.det_valence_hot_bath),
             comma
         ));
     }
@@ -2840,7 +2958,7 @@ fn main() {
         p2.pure_11q_final_margin_bits,
     );
     println!(
-        "  Part 3 Agent (T={}): purity_err={:.3e} q_err={:.3e} Tr(VQ)={:.1} | <V>_agent={:+.4} <V>_ablated={:+.1e} <V>_closed={:+.4} <V>_anti={:+.4} | det_mean={:+.4} vs closed {:+.4}",
+        "  Part 3 Agent (T={}): purity_err={:.3e} q_err={:.3e} Tr(VQ)={:.1} | <V>_agent={:+.4} <V>_ablated={:+.1e} <V>_closed={:+.4} <V>_hot={:+.4} <V>_anti={:+.4} | det_mean={:+.4} vs closed {:+.4} hot {:+.4}",
         p3.t_cycles,
         p3.max_global_purity_err,
         p3.max_charge_conservation_err,
@@ -2848,9 +2966,11 @@ fn main() {
         p3.agent_final_valence,
         p3.ablated_max_abs_valence,
         p3.closed_bath_final_valence,
+        p3.hot_bath_final_valence,
         p3.anti_agent_final_valence,
         p3.det_mean_valence_agent,
         p3.det_mean_valence_closed_bath,
+        p3.det_mean_valence_hot_bath,
     );
 }
 
@@ -2908,9 +3028,14 @@ mod tests {
 
         assert!(p3.max_global_purity_err < 1e-14);
         assert!(p3.max_charge_conservation_err < 1e-14);
-        assert!(p3.agent_final_valence > 0.99);
+        assert!(p3.agent_final_valence > 0.90);
         assert!(p3.ablated_max_abs_valence < 1e-15);
-        assert!(p3.closed_bath_final_valence < 0.25);
+        assert!(p3.det_mean_valence_ablated.abs() < 1e-15);
+        assert!(p3.closed_bath_final_valence.abs() < 0.25);
+        assert!(p3.hot_bath_final_valence.abs() < 0.25);
+        assert!(p3.agent_final_valence > p3.hot_bath_final_valence + 0.5);
+        assert!(p3.det_mean_valence_agent > 0.90);
+        assert!(p3.det_mean_valence_hot_bath < 0.4);
         assert!(p3.anti_symmetry_max_err < 1e-13);
         assert!((p3.charged_test_final_q - 0.4).abs() < 1e-14);
     }

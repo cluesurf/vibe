@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,427` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,455` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2093,9 +2093,9 @@ private def manifest_HyperbolicTernaryQLDPCAndD4Isoperimetry : List Unit := [
 
 /-- `Vibe.HurwitzCompositionAlgebra` (4 headline theorems). -/
 private def manifest_HurwitzCompositionAlgebra : List Unit := [
-  checkHeadline (@Vibe.thm_hca_clifford_dim_dvd),
+  checkHeadline (@Vibe.thm_hca_clifford_dim_dvd.{0}),
   checkHeadline (@Vibe.thm_hca_real_clifford_dim_pinch),
-  checkHeadline (@Vibe.thm_hca_hurwitz_composition_algebra_dim),
+  checkHeadline (@Vibe.thm_hca_hurwitz_composition_algebra_dim.{0}),
   checkHeadline (@Vibe.thm_hca_hurwitz_witnesses_1_2_4_8)
 ]
 
@@ -2155,11 +2155,11 @@ private def manifest_DistributedAssociativeMemory3434 : List Unit := [
 /-- `Vibe.MultiscaleHyperbolicSimulation` (6 headline theorems). -/
 private def manifest_MultiscaleHyperbolicSimulation : List Unit := [
   checkHeadline (@Vibe.MultiscaleHyperbolic.mhs_ballVolume_exact),
-  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_sparse_cf_causal_cone_exact),
-  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_wf4_dag_memo_soundness),
-  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_d4_voronoi_rg_16_pow_k),
+  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_sparse_cf_causal_cone_exact.{0, 0}),
+  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_wf4_dag_memo_soundness.{0, 0, 0, 0, 0, 0}),
+  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_d4_voronoi_rg_16_pow_k.{0, 0}),
   checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_steinberg_impedance_passivity),
-  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_shannon_kolmogorov_nogo)
+  checkHeadline (@Vibe.MultiscaleHyperbolic.thm_mhs_shannon_kolmogorov_nogo.{0})
 ]
 
 /-- `Vibe.HyperbolicMorphismsAndDistortion` (4 headline theorems). -/
@@ -2175,11 +2175,67 @@ private def manifest_DiscreteToContinuousHomomorphism : List Unit := [
   checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_d4_kempf_shannon_2x_sampling),
   checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_exact_continuous_pde_representations),
   checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_d4q24_isotropic_navier_stokes),
-  checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_palindromic_bch_and_cochain_tower),
+  checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_palindromic_bch_and_cochain_tower.{0}),
   checkHeadline (@Vibe.DiscreteToContinuousHomomorphism.thm_dch_nyquist_bandwidth_doubling_nogo)
 ]
 
-/-- Complete `1,427`-theorem manifest aggregator summing ALL `184` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.BulkToHorosphereProjection` (4 headline theorems). -/
+private def manifest_BulkToHorosphereProjection : List Unit := [
+  checkHeadline (@Vibe.thm_bhp_parabolic_horosphere_z3_and_cusp_fix),
+  checkHeadline (@Vibe.thm_bhp_dtn_schur_complement_psd_and_harmonic_min),
+  checkHeadline (@Vibe.thm_bhp_wb3_cubic_anisotropy_vs_wf4_isotropy),
+  checkHeadline (@Vibe.thm_bhp_ads4_cft3_scaling_and_tier_c_boundary)
+]
+
+/-- `Vibe.DynamicalGaugeFermionScattering3D` (4 headline theorems). -/
+private def manifest_DynamicalGaugeFermionScattering3D : List Unit := [
+  checkHeadline (@Vibe.DynamicalGaugeFermionScattering3D.thm_dgfs_q8_nonabelian_gauss_commutation_and_bare_violation),
+  checkHeadline (@Vibe.DynamicalGaugeFermionScattering3D.thm_dgfs_color_singlet_meson_and_two_meson_invariance),
+  checkHeadline (@Vibe.DynamicalGaugeFermionScattering3D.thm_dgfs_string_breaking_avoided_crossing_and_saturation),
+  checkHeadline (@Vibe.DynamicalGaugeFermionScattering3D.thm_dgfs_glueball_meson_decay_and_tier_c_boundary)
+]
+
+/-- `Vibe.CoupledReggeGravityWaves4D` (4 headline theorems). -/
+private def manifest_CoupledReggeGravityWaves4D : List Unit := [
+  checkHeadline (@Vibe.CoupledReggeGravityWaves4D.thm_crgw_spin2_tt_two_polarizations_and_orthogonality),
+  checkHeadline (@Vibe.CoupledReggeGravityWaves4D.thm_crgw_d4_spin2_o4_isotropy_vs_z4_anisotropy),
+  checkHeadline (@Vibe.CoupledReggeGravityWaves4D.thm_crgw_einstein_lensing_factor_two_and_weak_field),
+  checkHeadline (@Vibe.CoupledReggeGravityWaves4D.thm_crgw_holonomy_os_bounce_and_tier_c_boundary)
+]
+
+/-- `Vibe.UnitaryOpenSinkAgency3434` (4 headline theorems). -/
+private def manifest_UnitaryOpenSinkAgency3434 : List Unit := [
+  checkHeadline (@Vibe.UnitaryOpenSinkAgency3434.thm_uosa_c_odd_valence_orthogonal_to_charge),
+  checkHeadline (@Vibe.UnitaryOpenSinkAgency3434.thm_uosa_unitary_feedback_agent_and_valence_gain),
+  checkHeadline (@Vibe.UnitaryOpenSinkAgency3434.thm_uosa_hyperbolic_sink_vs_closed_box_survival),
+  checkHeadline (@Vibe.UnitaryOpenSinkAgency3434.thm_uosa_compatibilist_agency_and_tier_c_boundary)
+]
+
+/-- `Vibe.ChiralGaugeSMG4D` (4 headline theorems). -/
+private def manifest_ChiralGaugeSMG4D : List Unit := [
+  checkHeadline (@Vibe.ChiralGaugeSMG4D.thm_cgsmg_anomaly_free_vs_anomalous_gauss_selection),
+  checkHeadline (@Vibe.ChiralGaugeSMG4D.thm_cgsmg_coupled_gauge_smg_zero_condensate),
+  checkHeadline (@Vibe.ChiralGaugeSMG4D.thm_cgsmg_luttinger_zero_and_mirror_wall_decoupling),
+  checkHeadline (@Vibe.ChiralGaugeSMG4D.thm_cgsmg_tier_c_continuum_chiral_gauge_boundary)
+]
+
+/-- `Vibe.BornMeasureUniqueness3434` (4 headline theorems). -/
+private def manifest_BornMeasureUniqueness3434 : List Unit := [
+  checkHeadline (@Vibe.BornMeasureUniqueness3434.thm_bmu_fine_graining_forces_q_eq_two),
+  checkHeadline (@Vibe.BornMeasureUniqueness3434.thm_bmu_envariance_monotonicity_uniquely_born),
+  checkHeadline (@Vibe.BornMeasureUniqueness3434.thm_bmu_vibe_coin_split_and_chernoff_concentration),
+  checkHeadline (@Vibe.BornMeasureUniqueness3434.thm_bmu_zero_axiom_impossibility_and_bridge_floor)
+]
+
+/-- `Vibe.InducedCouplingAndDiscreteFlavor3434` (4 headline theorems). -/
+private def manifest_InducedCouplingAndDiscreteFlavor3434 : List Unit := [
+  checkHeadline (@Vibe.InducedCouplingAndDiscreteFlavor3434.thm_icdf_d4_induced_gauge_dynkin_and_rg_exact),
+  checkHeadline (@Vibe.InducedCouplingAndDiscreteFlavor3434.thm_icdf_geodesic_epsilon_and_georgi_jarlskog_ratios),
+  checkHeadline (@Vibe.InducedCouplingAndDiscreteFlavor3434.thm_icdf_koide_tm1_and_gst_parameter_free_invariants),
+  checkHeadline (@Vibe.InducedCouplingAndDiscreteFlavor3434.thm_icdf_discrete_parameter_counting_and_irreducible_moduli)
+]
+
+/-- Complete `1,455`-theorem manifest aggregator summing ALL `191` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2364,4 +2420,11 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_DistributedAssociativeMemory3434.length +
   manifest_MultiscaleHyperbolicSimulation.length +
   manifest_HyperbolicMorphismsAndDistortion.length +
-  manifest_DiscreteToContinuousHomomorphism.length
+  manifest_DiscreteToContinuousHomomorphism.length +
+  manifest_BulkToHorosphereProjection.length +
+  manifest_DynamicalGaugeFermionScattering3D.length +
+  manifest_CoupledReggeGravityWaves4D.length +
+  manifest_UnitaryOpenSinkAgency3434.length +
+  manifest_ChiralGaugeSMG4D.length +
+  manifest_BornMeasureUniqueness3434.length +
+  manifest_InducedCouplingAndDiscreteFlavor3434.length

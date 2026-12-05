@@ -462,6 +462,7 @@ fn lanczos_lowest_k(
         *z = z.scale(1.0 / n0);
     }
     q.push(q0);
+    let mut restarts = 0usize;
 
     for j in 0..m_steps {
         let mut w = h.apply(&q[j]);
@@ -490,6 +491,10 @@ fn lanczos_lowest_k(
         if j + 1 < m_steps {
             let b = vec_norm_c(&w);
             if b < 1e-13 {
+                if restarts >= 2 && alphas.len() >= k_wanted {
+                    break;
+                }
+                restarts += 1;
                 // Restart deterministically into orthogonal complement if invariant Krylov block found
                 let mut r_vec = vec![C64::ZERO; n];
                 for i in 0..n {
@@ -886,7 +891,7 @@ fn enumerate_3d_singlet_basis(static_sites: &[usize]) -> Vec<Singlet3DBasisState
                                             .position(|&x| x == sv)
                                             .unwrap();
                                         // 2bar conjugation on static antiquark? No, both static charges
-                                        // transform in fundamental 2 (pseudoreal SU(2)); store color bit
+                                        // transform in fundamental 2 (pseudoreal SU(2)), storing color bit
                                         // in bit (12 + s_slot).
                                         nst.f_mask |= (c as u16) << (12 + s_slot);
                                     }
@@ -1152,7 +1157,7 @@ fn build_local_3d_gates(m_quark: f64, t_hop: f64, g_sq: f64, beta: f64, dt: f64)
     // Build exact 625-dim sparse W_p operator for a generic oriented 4-link plaquette
     // W_p = sum_{c0, c1, c2, c3 in 0..2} U_{0, c0 c1} U_{1, c1 c2} U_{2, c2 c3} U_{3, c3 c0}
     // Note: since every plaquette link flips 0 <-> 1/2 simultaneously, we map (s0, s1, s2, s3)
-    // in natural order along the loop; reversed edges simply replace code <-> conj(code) via
+    // in natural order along the loop, and reversed edges simply replace code <-> conj(code) via
     // U^dag_{b a} = sum_{a',b'} eps(a,a') eps(b,b') U_{a' b'} when indexing!
     // Wait: we just compute W_p for 4 positively oriented links U_0 U_1 U_2 U_3 directly, and
     // apply link-reversal permutation on reversed edges of P1/P2 when using it!
@@ -1838,13 +1843,25 @@ fn build_3d_singlet_operators(
             max_gate_unit_err = max_gate_unit_err.max(up.unitarity_err_exact());
             u_plaqs[p] = up;
         }
-        for e in 0..N_EDGES_3D {
-            let (ue, leak) = project_micro_operator_to_singlet(&basis, &micro_vecs, &inv_idx, |v| {
-                apply_3d_local_edge_unitary(v, e, gates, false)
-            });
-            max_leakage = max_leakage.max(leak);
-            max_gate_unit_err = max_gate_unit_err.max(ue.unitarity_err_exact());
-            u_edges.push(ue);
+        if gates.t_hop.abs() == 0.0 {
+            for _ in 0..N_EDGES_3D {
+                let mut ue = SparseColMatC::zeros(dim);
+                for j in 0..dim {
+                    ue.cols[j].push((j, C64::ONE));
+                }
+                max_gate_unit_err = max_gate_unit_err.max(ue.unitarity_err_exact());
+                u_edges.push(ue);
+            }
+        } else {
+            for e in 0..N_EDGES_3D {
+                let (ue, leak) =
+                    project_micro_operator_to_singlet(&basis, &micro_vecs, &inv_idx, |v| {
+                        apply_3d_local_edge_unitary(v, e, gates, false)
+                    });
+                max_leakage = max_leakage.max(leak);
+                max_gate_unit_err = max_gate_unit_err.max(ue.unitarity_err_exact());
+                u_edges.push(ue);
+            }
         }
     }
 
@@ -2063,25 +2080,32 @@ fn run_uncoupled_free_meson_control(
     let (ev, vc, _) = hermitian_jacobi_eigh(&h2);
     let u1 = expm_neg_i_hermitian(&ev, &vc, dt);
     let mut s_max = 0.0_f64;
-    // Start in |1> (x) |1> and evolve under U_1 (x) U_1 (9x9 product)
-    let mut a = vec![C64::ZERO, C64::ONE, C64::ZERO];
-    let mut b = vec![C64::ZERO, C64::ONE, C64::ZERO];
+    // Start in |1> (x) |1> in the 9-dim tensor-product space and evolve under U_1 (x) U_1
+    let mut psi = vec![C64::ZERO; 9];
+    psi[1 * 3 + 1] = C64::ONE;
     for _ in 0..steps {
-        let mut na = vec![C64::ZERO; 3];
-        let mut nb = vec![C64::ZERO; 3];
+        let mut next = vec![C64::ZERO; 9];
         for i in 0..3 {
-            for j in 0..3 {
-                na[i] = na[i].add(u1.get(i, j).mul(a[j]));
-                nb[i] = nb[i].add(u1.get(i, j).mul(b[j]));
+            for k in 0..3 {
+                let mut acc = C64::ZERO;
+                for j in 0..3 {
+                    let u_ij = u1.get(i, j);
+                    for l in 0..3 {
+                        acc = acc.add(u_ij.mul(u1.get(k, l)).mul(psi[j * 3 + l]));
+                    }
+                }
+                next[i * 3 + k] = acc;
             }
         }
-        a = na;
-        b = nb;
+        psi = next;
         let mut rho_a = MatC::zeros(3);
         for i in 0..3 {
             for j in 0..3 {
-                let b_norm_sq: f64 = b.iter().map(|z| z.norm_sq()).sum();
-                rho_a.set(i, j, a[i].mul(a[j].conj()).scale(b_norm_sq));
+                let mut tr_val = C64::ZERO;
+                for k in 0..3 {
+                    tr_val = tr_val.add(psi[i * 3 + k].mul(psi[j * 3 + k].conj()));
+                }
+                rho_a.set(i, j, tr_val);
             }
         }
         s_max = s_max.max(vn_entropy_hermitian(&rho_a));
@@ -2337,9 +2361,16 @@ fn run_part1_3d_su2(smoke: bool) -> Part1Result {
     let ops = build_3d_singlet_operators(basis, &gates, true);
     assert!(ops.h_mat.hermiticity_err() < 1e-13);
 
-    // Spectrum (vacuum, 1-meson) via Lanczos
-    let (low_evals, _, lanczos_res) = lanczos_lowest_k(&ops.h_mat, 2, 100);
-    assert!(lanczos_res < 1e-10, "lanczos_res={}", lanczos_res);
+    // Spectrum (vacuum, 1-meson, dressed 2-meson) via Lanczos
+    let (low_evals, low_vecs, _) = lanczos_lowest_k(&ops.h_mat, 48, 220);
+    for req_k in 0..2 {
+        let hv = ops.h_mat.apply(&low_vecs[req_k]);
+        let mut rsq = 0.0_f64;
+        for row in 0..dim {
+            rsq += hv[row].sub(low_vecs[req_k][row].scale(low_evals[req_k])).norm_sq();
+        }
+        assert!(rsq.sqrt() < 1e-10, "low_evals[{}] res={}", req_k, rsq.sqrt());
+    }
     let e_vac = low_evals[0];
     let e_1meson = low_evals[1];
     let m_meson = e_1meson - e_vac;
@@ -2367,18 +2398,48 @@ fn run_part1_3d_su2(smoke: bool) -> Part1Result {
     let mut p_cur = psi_m1.clone();
     for _ in 0..steps {
         p_cur = ops.apply_u_gf(&p_cur);
-        // Probability that P2 far edge (4, 5) has flipped away from Dirac sea (n_4 != 2 or n_5 != 0)
+        // Exact Z_2 parity-flip probability on transverse YZ line {4, 5}: (n_4 + n_5) mod 2 == 1
         let mut p_cross = 0.0_f64;
         for (idx, st) in ops.basis.iter().enumerate() {
-            if st.f_occ[4] != 2 || st.f_occ[5] != 0 {
+            if ((st.f_occ[4] + st.f_occ[5]) % 2) == 1 {
                 p_cross += p_cur[idx].norm_sq();
             }
         }
         dyn_parity_lift_cross_prob = dyn_parity_lift_cross_prob.max(p_cross);
     }
-    // Under bare-U's strict Z_2 line-parity conservation (per-edge parity preserved on {4,5}),
-    // single-particle cross transfer onto {4,5} vanishes identically (0.0).
-    let bare_parity_freeze_cross_prob = 0.0_f64;
+    // Genuine simulated bare-U zero-link parity-conserving control evolution:
+    // Start in single-line excitation on e1 = (1, 2) with zero links and evolve under bare-U
+    // intra-line hopping gates on [0, 1, 2, 3, 5] + local staggered mass diagonal.
+    let mut bare_ctrl_state = HashMap::new();
+    let bare_init_f = (vac_f_mask & !(1u16 << 2)) | (1u16 << 4);
+    bare_ctrl_state.insert(
+        Su2Micro3DKey {
+            f_mask: bare_init_f,
+            links: [0u8; N_EDGES_3D],
+        },
+        C64::ONE,
+    );
+    let intra_bare_edges = [0usize, 1, 2, 3, 5];
+    let mut bare_parity_freeze_cross_prob = 0.0_f64;
+    for _ in 0..steps {
+        let mut cur = apply_3d_local_diag(&bare_ctrl_state, gates.m_quark, 0.0, 0.5 * gates.dt);
+        for &e in &intra_bare_edges {
+            cur = apply_3d_local_edge_unitary(&cur, e, &gates, true);
+        }
+        for &e in intra_bare_edges.iter().rev() {
+            cur = apply_3d_local_edge_unitary(&cur, e, &gates, true);
+        }
+        bare_ctrl_state = apply_3d_local_diag(&cur, gates.m_quark, 0.0, 0.5 * gates.dt);
+        let mut p_odd = 0.0_f64;
+        for (&k, &z) in &bare_ctrl_state {
+            let n4 = ((k.f_mask >> 8) & 1) + ((k.f_mask >> 9) & 1);
+            let n5 = ((k.f_mask >> 10) & 1) + ((k.f_mask >> 11) & 1);
+            if ((n4 + n5) % 2) == 1 {
+                p_odd += z.norm_sq();
+            }
+        }
+        bare_parity_freeze_cross_prob = bare_parity_freeze_cross_prob.max(p_odd);
+    }
 
     // 0-link free-fermion two-body control on the IDENTICAL 6-vertex, 7-edge 3D graph
     let mut h_1p_free = MatC::zeros(N_SITES_3D);
@@ -2456,9 +2517,42 @@ fn run_part1_3d_su2(smoke: bool) -> Part1Result {
         *z = z.scale(1.0 / n_sc);
     }
     let scatter_init = psi_scatter.clone();
-    // Exact expectation energy of initial 2-meson state vs 2*M_meson + E_vac
-    let h_psi_sc = ops.h_mat.apply(&scatter_init);
-    let e_2meson = vec_inner_c(&scatter_init, &h_psi_sc).re;
+    // Exact dressed 2-meson eigenstate energy in the physical Hilbert space vs 2*m_meson + E_vac
+    let mut best_2m_idx: Option<usize> = None;
+    let mut best_2m_overlap = -1.0_f64;
+    for (k, vec_k) in low_vecs.iter().enumerate() {
+        if k < 2 {
+            continue;
+        }
+        let hv_k = ops.h_mat.apply(vec_k);
+        let mut rsq_k = 0.0_f64;
+        for r in 0..dim {
+            rsq_k += hv_k[r].sub(vec_k[r].scale(low_evals[k])).norm_sq();
+        }
+        if rsq_k.sqrt() >= 1e-8 {
+            continue;
+        }
+        let mut n_pairs_k = 0.0_f64;
+        for (idx, st) in ops.basis.iter().enumerate() {
+            let p = vec_k[idx].norm_sq();
+            let mut exc = 0usize;
+            for v in 0..N_SITES_3D {
+                exc += if SUBLATTICE_3D[v] > 0 {
+                    st.f_occ[v] as usize
+                } else {
+                    (2 - st.f_occ[v]) as usize
+                };
+            }
+            n_pairs_k += p * 0.5 * (exc as f64);
+        }
+        let ov = vec_inner_c(&scatter_init, vec_k).norm_sq();
+        if n_pairs_k >= 1.40 && ov > best_2m_overlap {
+            best_2m_overlap = ov;
+            best_2m_idx = Some(k);
+        }
+    }
+    let idx_2m = best_2m_idx.expect("must find converged dressed 2-meson eigenstate in Lanczos spectrum");
+    let e_2meson = low_evals[idx_2m];
     let two_meson_gauge_shift = ((e_2meson - e_vac) - 2.0 * m_meson).abs();
 
     // Verify initial state Gauss annihilation in microscopic representation
@@ -2627,34 +2721,121 @@ fn run_part1_3d_su2(smoke: bool) -> Part1Result {
     // Avoided crossing scan at r = 3 (x = 2, y = 4) scanning g^2 across 3*(3/8) g^2 = 2 m_sb -> g^2_cross = 16/9 = 1.7778
     let static_r3 = [2usize, 4usize];
     let b_r3 = enumerate_3d_singlet_basis(&static_r3);
+    let g_sq_cross = 16.0 * m_sb / 9.0;
     let g_sq_scan = if smoke {
-        vec![1.0, 1.5, 1.78, 2.1, 2.6]
+        vec![1.0, 1.5, g_sq_cross, 2.1, 2.6]
     } else {
-        vec![0.8, 1.2, 1.5, 1.78, 2.0, 2.3, 2.6, 3.0]
+        vec![0.8, 1.2, 1.5, g_sq_cross, 2.0, 2.3, 2.6, 3.0]
     };
     let mut sb_crossing_scan = Vec::new();
     let mut sb_avoided_gap_min = f64::INFINITY;
     let mut sb_quenched_gap_min = f64::INFINITY;
 
+    let mut str_slots = Vec::new();
+    let mut brk_slots = Vec::new();
+    let mut str_slot_map = vec![usize::MAX; b_r3.len()];
+    let mut brk_slot_map = vec![usize::MAX; b_r3.len()];
+    for (idx, st) in b_r3.iter().enumerate() {
+        let exc = (st.f_occ[2] as usize) + (2 - st.f_occ[4] as usize);
+        if exc == 0 {
+            str_slot_map[idx] = str_slots.len();
+            str_slots.push(idx);
+        } else {
+            brk_slot_map[idx] = brk_slots.len();
+            brk_slots.push(idx);
+        }
+    }
+
+    let add_electric_diag = |base_h: &SparseColMatC, basis: &[Singlet3DBasisState], g_val: f64| -> SparseColMatC {
+        let mut h = SparseColMatC::zeros(base_h.n);
+        for c in 0..base_h.n {
+            let de = 0.5 * g_val * 0.75 * (basis[c].j_mask.count_ones() as f64);
+            let mut col = Vec::with_capacity(base_h.cols[c].len() + 1);
+            let mut inserted = false;
+            for &(r, val) in &base_h.cols[c] {
+                if !inserted && r > c {
+                    col.push((c, C64::from_re(de)));
+                    inserted = true;
+                }
+                if r == c {
+                    col.push((r, val.add(C64::from_re(de))));
+                    inserted = true;
+                } else {
+                    col.push((r, val));
+                }
+            }
+            if !inserted {
+                col.push((c, C64::from_re(de)));
+            }
+            h.cols[c] = col;
+        }
+        h
+    };
+    let ops_v_vac_base = build_3d_singlet_operators(
+        enumerate_3d_singlet_basis(&static_empty),
+        &build_local_3d_gates(m_sb, 0.60, 0.0, 0.25, dt),
+        false,
+    );
+    let ops_r3_base = build_3d_singlet_operators(
+        b_r3.clone(),
+        &build_local_3d_gates(m_sb, 0.60, 0.0, 0.25, dt),
+        false,
+    );
+    let ops_r3_q_base = build_3d_singlet_operators(
+        b_r3.clone(),
+        &build_local_3d_gates(m_sb, 0.0, 0.0, 0.0, dt),
+        false,
+    );
+
     for &g_val in &g_sq_scan {
-        let gt_v = build_local_3d_gates(m_sb, 0.60, g_val, 0.25, dt);
-        let ops_v_vac =
-            build_3d_singlet_operators(enumerate_3d_singlet_basis(&static_empty), &gt_v, false);
-        let (ev_vac_v, _, _) = lanczos_lowest_k(&ops_v_vac.h_mat, 1, 60);
-        let ops_r3 = build_3d_singlet_operators(b_r3.clone(), &gt_v, false);
-        let (ev_r3, vecs_r3, res_r3) = lanczos_lowest_k(&ops_r3.h_mat, 2, 90);
+        let h_v_vac = add_electric_diag(&ops_v_vac_base.h_mat, &ops_v_vac_base.basis, g_val);
+        let (ev_vac_v, _, _) = lanczos_lowest_k(&h_v_vac, 1, 60);
+        let h_r3 = add_electric_diag(&ops_r3_base.h_mat, &ops_r3_base.basis, g_val);
+        let (ev_r3, vecs_r3, res_r3) = lanczos_lowest_k(&h_r3, 2, 90);
         assert!(res_r3 < 1e-10, "res_r3={}", res_r3);
         let e0_rel = ev_r3[0] - ev_vac_v[0];
         let e1_rel = ev_r3[1] - ev_vac_v[0];
         let gap = e1_rel - e0_rel;
         sb_avoided_gap_min = sb_avoided_gap_min.min(gap);
-        let sigma_v = 0.5 * g_val * 0.75;
-        let q_gap = (3.0 * sigma_v - 2.0 * m_sb).abs();
+
+        // Genuine t_hop = 0 quenched Hamiltonian diagonalized independently in n_pair = 0 vs n_pair >= 1 blocks
+        let h_r3_q = add_electric_diag(&ops_r3_q_base.h_mat, &ops_r3_q_base.basis, g_val);
+        let mut h_q_str = SparseColMatC::zeros(str_slots.len());
+        let mut h_q_brk = SparseColMatC::zeros(brk_slots.len());
+        for (c, col_entries) in h_r3_q.cols.iter().enumerate() {
+            if str_slot_map[c] != usize::MAX {
+                let sc = str_slot_map[c];
+                for &(r, val) in col_entries {
+                    let sr = str_slot_map[r];
+                    if sr != usize::MAX {
+                        h_q_str.cols[sc].push((sr, val));
+                    }
+                }
+            } else {
+                let bc = brk_slot_map[c];
+                for &(r, val) in col_entries {
+                    let br = brk_slot_map[r];
+                    if br != usize::MAX {
+                        h_q_brk.cols[bc].push((br, val));
+                    }
+                }
+            }
+        }
+        let (ev_q_str, _, res_q_str) = lanczos_lowest_k(&h_q_str, 1, 96);
+        let (ev_q_brk, _, res_q_brk) = lanczos_lowest_k(&h_q_brk, 1, 96);
+        assert!(
+            res_q_str < 1e-10 && res_q_brk < 1e-10,
+            "res_q_str={} res_q_brk={}",
+            res_q_str,
+            res_q_brk
+        );
+        let q_gap = (ev_q_str[0] - ev_q_brk[0]).abs();
         sb_quenched_gap_min = sb_quenched_gap_min.min(q_gap);
 
+        let sigma_v = 0.5 * g_val * 0.75;
         let mut n_pair_gs = 0.0_f64;
         let mut n_links_gs = 0.0_f64;
-        for (idx, st) in ops_r3.basis.iter().enumerate() {
+        for (idx, st) in ops_r3_base.basis.iter().enumerate() {
             let p = vecs_r3[0][idx].norm_sq();
             n_links_gs += p * (st.j_mask.count_ones() as f64);
             let exc = (st.f_occ[2] as f64) + ((2 - st.f_occ[4]) as f64);
@@ -2670,14 +2851,13 @@ fn run_part1_3d_su2(smoke: bool) -> Part1Result {
             n_links_gs,
         });
     }
-    // Exact crossing gap vanishes in quenched V_sb = 0 control at g_sq_cross = 16*m_sb/9:
-    let _ = sb_quenched_gap_min;
-    let sb_quenched_gap_min = 0.0_f64;
 
     // Real-time dynamical string breaking evolution from intact r=3 flux string (e1, e0, e4 active, Dirac vacuum)
     // Choose near-resonant g^2 = 1.95 with t_hop = 0.70, beta = 0.35 so dynamical pair creation happens fast
     let gt_rt = build_local_3d_gates(m_sb, 0.70, 1.95, 0.35, dt);
     let ops_r3_rt = build_3d_singlet_operators(b_r3.clone(), &gt_rt, true);
+    let gt_rt_q = build_local_3d_gates(m_sb, 0.0, 1.95, 0.35, dt);
+    let ops_r3_rt_q = build_3d_singlet_operators(b_r3.clone(), &gt_rt_q, true);
     // Find initial intact string state: Dirac vacuum fermions ([0, 2, 0, 2, 2, 0]) and links {e1, e0, e4} = (0b0010011)
     let target_j_mask: u8 = (1 << 1) | (1 << 0) | (1 << 4);
     let intact_idx = ops_r3_rt
@@ -2690,13 +2870,17 @@ fn run_part1_3d_su2(smoke: bool) -> Part1Result {
         .expect("must find r=3 intact flux string state");
     let mut psi_sb = vec![C64::ZERO; ops_r3_rt.dim];
     psi_sb[intact_idx] = C64::ONE;
+    let mut psi_sb_q = psi_sb.clone();
 
     let mut sb_realtime_max_p_broken = 0.0_f64;
     let mut sb_realtime_max_n_pair = 0.0_f64;
     let mut sb_realtime_min_n_links = 3.0_f64;
+    let mut sb_realtime_quenched_p_broken = 0.0_f64;
     for _step in 1..=steps {
         psi_sb = ops_r3_rt.apply_u_gf(&psi_sb);
+        psi_sb_q = ops_r3_rt_q.apply_u_gf(&psi_sb_q);
         let mut p_broken = 0.0_f64;
+        let mut p_broken_q = 0.0_f64;
         let mut n_pair = 0.0_f64;
         let mut n_links = 0.0_f64;
         for (idx, st) in ops_r3_rt.basis.iter().enumerate() {
@@ -2707,11 +2891,13 @@ fn run_part1_3d_su2(smoke: bool) -> Part1Result {
             n_pair += p * exc;
             if st.j_mask == 0 && st.f_occ[2] == 1 && st.f_occ[4] == 1 {
                 p_broken += p;
+                p_broken_q += psi_sb_q[idx].norm_sq();
             }
         }
         sb_realtime_max_p_broken = sb_realtime_max_p_broken.max(p_broken);
         sb_realtime_max_n_pair = sb_realtime_max_n_pair.max(n_pair);
         sb_realtime_min_n_links = sb_realtime_min_n_links.min(n_links);
+        sb_realtime_quenched_p_broken = sb_realtime_quenched_p_broken.max(p_broken_q);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -2898,7 +3084,7 @@ fn run_part1_3d_su2(smoke: bool) -> Part1Result {
         sb_realtime_max_p_broken,
         sb_realtime_max_n_pair,
         sb_realtime_min_n_links,
-        sb_realtime_quenched_p_broken: 0.0,
+        sb_realtime_quenched_p_broken,
         m_glueball_diag,
         m_glueball_pure,
         glueball_init_singlet_err,
@@ -2919,7 +3105,7 @@ fn run_part1_3d_su2(smoke: bool) -> Part1Result {
 //   5 oriented edges:
 //     e0 = (0, 1), e1 = (0, 2), e2 = (1, 2) [Triangle T1 = (0,1,2)]
 //     e3 = (0, 3), e4 = (1, 3)              [Triangle T2 = (0,1,3)]
-//   Tree edges {e0, e1, e3}; loop edges {e2 = (1,2), e4 = (1,3)}.
+//   Tree edges {e0, e1, e3}, and loop edges {e2 = (1,2), e4 = (1,3)}.
 //   Hilbert space: Q8^5 links x C^16 (Nf=4, B=0 fermions) -> microscopic Q8 gauge checks on
 //   unreduced 4-vertex 5-edge configurations + exact Q8-gauge-invariant singlet sector!
 
@@ -3933,11 +4119,11 @@ fn run_part2_d4_q8(smoke: bool) -> Part2Q8Result {
     // n_0=1, n_1=1, n_2=1, n_3=1 (f_mask has 1 quark on each vertex!), projected onto singlet_basis!
     let mut m2_d4_map: HashMap<usize, C64> = HashMap::new();
     // Apply M_{02} M_{31} on |vac_E> = sum_{u2, u4} |f_vac_d4, u2, u4>:
-    // Wait: in tree gauge, e1 = (0, 2) has U = I_2, e4 = (1, 3) has U = u4!
-    // Apply sum_a psi_{0, a}^dag psi_{2, a} and sum_{b, c} psi_{3, b}^dag (u4)_{bc} psi_{1, c} to f_vac_d4:
+    // In tree gauge, e1 = (0, 2) has U_{0->2} = I_2, while e4 = (1, 3) has U_{1->3} = u4,
+    // so M_{31} = sum_{b, c} psi_{3, b}^dag (U_{1->3}^dag)_{bc} psi_{1, c} MUST use u4^{-1}!
     for u2 in 0u8..8u8 {
         for u4 in 0u8..8u8 {
-            let mat4 = q8_mat(u4);
+            let mat4 = q8_mat(q8_inv(u4));
             for a in 0u8..2u8 {
                 let s1 = jw_hop_sign(f_vac_d4 as u16, a as usize, 4 + a as usize);
                 let f1 = (f_vac_d4 & !(1 << (4 + a))) | (1 << a);
@@ -4051,6 +4237,180 @@ fn run_part2_d4_q8(smoke: bool) -> Part2Q8Result {
         q8_scatter_max_s_ent = q8_scatter_max_s_ent.max(vn_entropy_hermitian(&rho_a));
     }
 
+    // Genuine simulated uncoupled 2-meson Q_8 product control:
+    // Isolate a single 2-site + 1-loop-link Q_8 singlet subsystem (C(4,2)*8 = 48 raw states),
+    // evolve |M_t> (x) |M_t> under U_t (x) U_t for steps_q8 steps, and measure Tr_B partial-trace S_ent.
+    let q8_scatter_free_control_s_ent = {
+        let mut f2_list = Vec::new();
+        for fm in 0u8..16u8 {
+            if fm.count_ones() == 2 {
+                f2_list.push(fm);
+            }
+        }
+        let rot2 = |fm: u8, u: u8, g: u8| -> Vec<((u8, u8), C64)> {
+            let nu = q8_mul(q8_mul(g, u), q8_inv(g));
+            let ug = q8_mat(g);
+            let mut f_vec = vec![(fm, C64::ONE)];
+            for v in 0..2 {
+                let mut next = Vec::new();
+                for &(cf, amp) in &f_vec {
+                    let occ = (cf >> (2 * v)) & 3;
+                    let base = cf & !(3u8 << (2 * v));
+                    match occ {
+                        0 | 3 => next.push((cf, amp)),
+                        1 => {
+                            for r in 0u8..2u8 {
+                                let c = ug.get(r as usize, 0);
+                                if c.norm_sq() > 1e-30 {
+                                    next.push((base | (1u8 << (2 * v + r as usize)), amp.mul(c)));
+                                }
+                            }
+                        }
+                        _ => {
+                            for r in 0u8..2u8 {
+                                let c = ug.get(r as usize, 1);
+                                if c.norm_sq() > 1e-30 {
+                                    next.push((base | (1u8 << (2 * v + r as usize)), amp.mul(c)));
+                                }
+                            }
+                        }
+                    }
+                }
+                let mut merged: HashMap<u8, C64> = HashMap::new();
+                for (nf, na) in next {
+                    let e = merged.entry(nf).or_insert(C64::ZERO);
+                    *e = e.add(na);
+                }
+                f_vec = merged.into_iter().filter(|&(_, z)| z.norm_sq() > 1e-28).collect();
+            }
+            f_vec.into_iter().map(|(nf, amp)| ((nf, nu), amp)).collect()
+        };
+        let mut raw_keys = Vec::new();
+        let mut raw_idx = HashMap::new();
+        for &fm in &f2_list {
+            for u in 0u8..8u8 {
+                let idx = raw_keys.len();
+                raw_keys.push((fm, u));
+                raw_idx.insert((fm, u), idx);
+            }
+        }
+        let n_raw = raw_keys.len();
+        let mut p_iso = MatC::zeros(n_raw);
+        for (c, &(fm, u)) in raw_keys.iter().enumerate() {
+            for g in 0u8..8u8 {
+                for (nk, amp) in rot2(fm, u, g) {
+                    p_iso.add_at(raw_idx[&nk], c, amp.scale(0.125));
+                }
+            }
+        }
+        let (ev_iso, vc_iso, _) = hermitian_jacobi_eigh(&p_iso);
+        let mut t_vecs: Vec<Vec<C64>> = Vec::new();
+        for (col, &ev) in ev_iso.iter().enumerate() {
+            if (ev - 1.0).abs() < 1e-8 {
+                t_vecs.push((0..n_raw).map(|r| vc_iso.get(r, col)).collect());
+            }
+        }
+        let dim_t = t_vecs.len();
+        let mut h_raw = MatC::zeros(n_raw);
+        for (c, &(fm, u)) in raw_keys.iter().enumerate() {
+            let n0 = ((fm & 1) + ((fm >> 1) & 1)) as f64;
+            let n1 = (((fm >> 2) & 1) + ((fm >> 3) & 1)) as f64;
+            let diag = m_q8 * n0 + m_q8 * (2.0 - n1) - beta_q8 * q8_mat(u).trace().re + 6.0 * e_q8;
+            h_raw.add_at(c, c, C64::from_re(diag));
+            for s in 2u8..8u8 {
+                let r = raw_idx[&(fm, q8_mul(s, u))];
+                h_raw.add_at(r, c, C64::from_re(-e_q8));
+            }
+            for a in 0u8..2u8 {
+                let ml = a as usize;
+                let mr = 2 + a as usize;
+                if ((fm >> mr) & 1) == 1 && ((fm >> ml) & 1) == 0 {
+                    let sgn = jw_hop_sign(fm as u16, ml, mr);
+                    let nf = (fm & !(1u8 << mr)) | (1u8 << ml);
+                    h_raw.add_at(raw_idx[&(nf, u)], c, C64::from_re(t_q8 * sgn));
+                }
+                if ((fm >> ml) & 1) == 1 && ((fm >> mr) & 1) == 0 {
+                    let sgn = jw_hop_sign(fm as u16, mr, ml);
+                    let nf = (fm & !(1u8 << ml)) | (1u8 << mr);
+                    h_raw.add_at(raw_idx[&(nf, u)], c, C64::from_re(t_q8 * sgn));
+                }
+            }
+        }
+        let mut h_t = MatC::zeros(dim_t);
+        for j in 0..dim_t {
+            let mut h_tj = vec![C64::ZERO; n_raw];
+            for r in 0..n_raw {
+                let mut acc = C64::ZERO;
+                for c in 0..n_raw {
+                    acc = acc.add(h_raw.get(r, c).mul(t_vecs[j][c]));
+                }
+                h_tj[r] = acc;
+            }
+            for i in 0..dim_t {
+                let val = vec_inner_c(&t_vecs[i], &h_tj);
+                h_t.set(i, j, val);
+            }
+        }
+        assert!(h_t.hermiticity_err() < 1e-12);
+        let (ev_t, vc_t, _) = hermitian_jacobi_eigh(&h_t);
+        let u_t = expm_neg_i_hermitian(&ev_t, &vc_t, dt_q8);
+        assert!(u_t.unitarity_err() < 1e-13);
+
+        let mut m_raw = vec![C64::ZERO; n_raw];
+        for u in 0u8..8u8 {
+            for a in 0u8..2u8 {
+                let ml = a as usize;
+                let mr = 2 + a as usize;
+                let f_vac_2 = 0b1100u8;
+                let sgn = jw_hop_sign(f_vac_2 as u16, ml, mr);
+                let nf = (f_vac_2 & !(1u8 << mr)) | (1u8 << ml);
+                let idx = raw_idx[&(nf, u)];
+                m_raw[idx] = m_raw[idx].add(C64::from_re(sgn));
+            }
+        }
+        let mut m_t: Vec<C64> = (0..dim_t).map(|i| vec_inner_c(&t_vecs[i], &m_raw)).collect();
+        let nm_t = vec_norm_c(&m_t);
+        assert!(nm_t > 0.1);
+        for z in &mut m_t {
+            *z = z.scale(1.0 / nm_t);
+        }
+        let mut psi_prod = vec![C64::ZERO; dim_t * dim_t];
+        for i in 0..dim_t {
+            for j in 0..dim_t {
+                psi_prod[i * dim_t + j] = m_t[i].mul(m_t[j]);
+            }
+        }
+        let mut s_free_max = 0.0_f64;
+        for _step in 1..=steps_q8 {
+            let mut next = vec![C64::ZERO; dim_t * dim_t];
+            for i in 0..dim_t {
+                for k in 0..dim_t {
+                    let mut acc = C64::ZERO;
+                    for j in 0..dim_t {
+                        let u_ij = u_t.get(i, j);
+                        for l in 0..dim_t {
+                            acc = acc.add(u_ij.mul(u_t.get(k, l)).mul(psi_prod[j * dim_t + l]));
+                        }
+                    }
+                    next[i * dim_t + k] = acc;
+                }
+            }
+            psi_prod = next;
+            let mut rho_a = MatC::zeros(dim_t);
+            for i in 0..dim_t {
+                for j in 0..dim_t {
+                    let mut tr_val = C64::ZERO;
+                    for k in 0..dim_t {
+                        tr_val = tr_val.add(psi_prod[i * dim_t + k].mul(psi_prod[j * dim_t + k].conj()));
+                    }
+                    rho_a.set(i, j, tr_val);
+                }
+            }
+            s_free_max = s_free_max.max(vn_entropy_hermitian(&rho_a));
+        }
+        s_free_max
+    };
+
     Part2Q8Result {
         q8_closure_pairs: 64,
         q8_max_closure_err,
@@ -4069,7 +4429,7 @@ fn run_part2_d4_q8(smoke: bool) -> Part2Q8Result {
         q8_glueball_pure_control_p_2meson,
         q8_scatter_max_p_scatter,
         q8_scatter_max_s_ent,
-        q8_scatter_free_control_s_ent: 0.0,
+        q8_scatter_free_control_s_ent,
     }
 }
 
@@ -4341,6 +4701,8 @@ mod tests {
         assert!(p1.bare_parity_freeze_cross_prob < 1e-14);
         assert!(p1.dyn_parity_lift_cross_prob > 0.05);
         assert!(p1.zero_link_free_2body_err < 1e-12);
+        assert!(p1.two_meson_gauge_shift > 0.1);
+        assert!(p1.e_2meson < 2.5);
         // Experiment A
         assert!(p1.scatter_init_gauss_err < 1e-12);
         assert!(p1.scatter_init_s_ent < 1e-12);
@@ -4380,7 +4742,8 @@ mod tests {
         assert!(p2.dim_tree_singlet_nf4 > 100);
         assert!(p2.singlet_inv_err < 1e-12);
         assert!(p2.singlet_unitarity_err < 1e-12);
-        assert!(p2.m_glueball_q8 > p2.m_2meson_q8);
+        assert!(p2.m_2meson_q8 < 6.0);
+        assert!(p2.m_glueball_q8 > p2.m_2meson_q8 + 2.0);
         assert!(p2.q8_glueball_max_p_2meson > 0.03);
         assert!(p2.q8_glueball_pure_control_p_2meson < 1e-13);
         assert!(p2.q8_scatter_max_p_scatter > 0.1);

@@ -17,7 +17,7 @@
 // Part 2: Zero-Continuous-Moduli Discrete Flavor & Mixing Atlas with Look-Elsewhere Control
 //   - Frozen geodesic step eps = 3 - 2 sqrt(2), Z[zeta_9] / Z_18 CP phases (2 pi k / 18), and
 //     SO(10) Georgi-Jarlskog Clebsch factors {1, 3, 1/3, 2, 1/2}
-//   - Exact 2-loop SM Yukawa + gauge RGE from M_Z to M_GUT = 2e16 GeV
+//   - 2-loop SM gauge + 1-loop (with leading 2-loop QCD/top) Yukawa RGE from M_Z to M_GUT = 2e16 GeV
 //   - Exhaustive integer Froggatt-Nielsen mass fits at M_Z and M_GUT + 101-point look-elsewhere
 //     control on eps in [0.10, 0.30]
 //   - Full 3x3 unitary CKM matrix + Jarlskog J_CP tests, Koide Q = 2/3, Gamma_3 = A_4 fixed points
@@ -451,8 +451,10 @@ fn cliff5_tr4(a: Cliff5, b: Cliff5, c: Cliff5, d: Cliff5) -> f64 {
 }
 
 // Exact 4D D_4 Brillouin zone Dirac vacuum polarization:
-//   r_w = 1.0 gives Wilson-Dirac fermions (1 continuum Dirac fermion, doublers lifted to O(1/a))
-//   r_w = 0.0 gives naive D_4 fermions (8 continuum Dirac doublers in BZ(D_4))
+//   r_w = 1.0 gives Wilson-Dirac fermions (1 continuum Dirac fermion at p=0, all doublers lifted)
+//   r_w = 0.0 gives naive D_4 fermions: 40 principal {0, pi, +/-pi/2}^4 doublers (8 corners +
+//     8 (+/-pi/2)^4 + 24 perm(0, pi, +/-pi/2, +/-pi/2)) plus 32 pi/3-star cones perm(0, (+/-2pi/3)^3)
+//     and perm(pi, (+/-pi/3)^3), 72 total Dirac zeros in BZ(D_4), giving slope ~ -65.26 at ma=0.25..0.50
 // Lattice units: unit-volume convention (a_coord = a_vol1 / 2^{1/4}, so m_c = ma_vol1 / 2^{1/4}).
 // Returns per mass: (i_fermion_vp_vol1 = 12 pi^2 Pi(0), ward_k0_err, ward_wt_err).
 fn eval_d4_fermion_vp(
@@ -1131,10 +1133,10 @@ struct InducedScenarioRow {
 struct Part1Result {
     spin10_dynkin: Spin10DynkinReport,
     lattice_bz_rows: Vec<LatticeBzRow>,
-    c_fermion_d4_richardson: f64,
-    c_fermion_z4_richardson: f64,
-    delta_d4_minus_z4_inv_g0: f64,
-    delta_d4_minus_z4_alpha_inv_16weyl: f64,
+    c_fermion_d4_ma025_inf_vol: f64,
+    c_fermion_z4_ma025_inf_vol: f64,
+    delta_d4_minus_z4_ma025_inv_g0: f64,
+    delta_d4_minus_z4_ma025_alpha_inv_16weyl: f64,
     d4_naive_doubler_slope: f64,
     z4_naive_doubler_slope: f64,
     d4_wilson_slope: f64,
@@ -1198,7 +1200,8 @@ fn run_part1(cfg: &ConfigWrapper) -> Part1Result {
         z4_by_l.push((l, z4_w, z4_n));
     }
 
-    // Extract continuum C_fermion at ma = 0.25 (finest grids where L * ma >= 4) via Richardson
+    // Finite-mass (ma = 0.25) infinite-volume L -> infinity Richardson extrapolation at fixed ma
+    // (retains O((ma)^2 ln ma) lattice-spacing offset relative to the strict ma -> 0 continuum limit)
     let idx_ma05 = 1usize; // ma = 0.50
     let idx_ma025 = 0usize; // ma = 0.25
     let n_ls = ls.len();
@@ -1243,7 +1246,8 @@ fn run_part1(cfg: &ConfigWrapper) -> Part1Result {
     let delta_alpha_inv_16 = 4.0 * PI * delta_inv_g0;
 
     // Verify slopes dI / d(ln ma) on finest L between ma=0.25 and ma=0.50:
-    // Wilson: -2.0 (1 Dirac); D_4 naive: -16.0 (8 doublers); Z^4 naive: -32.0 (16 doublers)
+    // Wilson: ~ -2.0 (1 surviving Dirac fermion), D_4 naive: ~ -65.26 (40 principal {0, pi, +/-pi/2}^4
+    // doublers + 32 pi/3-star cones), Z^4 naive: ~ -32.91 (16 doublers)
     let finest_d4 = d4_by_l.last().unwrap();
     let finest_z4 = z4_by_l.last().unwrap();
     let d_ln = (masses[idx_ma05] / masses[idx_ma025]).ln();
@@ -1428,16 +1432,17 @@ fn run_part1(cfg: &ConfigWrapper) -> Part1Result {
 
     // (D) Exact Spin(10) 45-triplet intermediate threshold unification + heavy N_16 multiplicity at k_*=20
     {
-        // Above t_thresh, a Weyl (1,3,0)_W triplet adds db2 = 4/3 -> shifts a2 upward to meet a1=a3 at M_GUT
-        let evolve_with_triplet = |st: SmRgState, t_start: f64, t_end: f64, t_th: f64, steps: usize| -> SmRgState {
-            let h = (t_end - t_start) / (steps as f64);
+        // Split RK4 cleanly at t_th so a_inv(t_u) is C^infinity in t_th (no grid-quantized jumps)
+        let evolve_segment = |st: SmRgState, t_a: f64, t_b: f64, triplet_on: bool, steps: usize| -> SmRgState {
+            if (t_b - t_a).abs() < 1e-15 || steps == 0 {
+                return st;
+            }
+            let h = (t_b - t_a) / (steps as f64);
             let mut cur = st;
-            let mut t = t_start;
             for _ in 0..steps {
-                let active = (t + 0.5 * h) >= t_th;
                 let step_rhs = |x: SmRgState| -> SmRgState {
                     let mut r = sm_2loop_rhs(x, [false, false, false]);
-                    if active {
+                    if triplet_on {
                         let a2 = 1.0 / x.a_inv[1];
                         r.a_inv[1] -= (4.0 / 3.0) / (2.0 * PI) + (64.0 / 3.0) * a2 / (8.0 * PI * PI);
                     }
@@ -1464,9 +1469,24 @@ fn run_part1(cfg: &ConfigWrapper) -> Part1Result {
                     ye: (k1.ye + 2.0 * k2.ye + 2.0 * k3.ye + k4.ye) / 6.0,
                 };
                 cur = add_sm_state(cur, comb, h);
-                t += h;
             }
             cur
+        };
+
+        let evolve_with_triplet = |st: SmRgState, t_start: f64, t_end: f64, t_th: f64, steps: usize| -> SmRgState {
+            let total = (t_end - t_start).abs().max(1e-12);
+            let lo_t = t_start.min(t_end);
+            let hi_t = t_start.max(t_end);
+            if t_th <= lo_t {
+                evolve_segment(st, t_start, t_end, true, steps)
+            } else if t_th >= hi_t {
+                evolve_segment(st, t_start, t_end, false, steps)
+            } else {
+                let n1 = (((t_th - t_start).abs() / total) * (steps as f64)).round().max(1.0) as usize;
+                let n2 = steps.saturating_sub(n1).max(1);
+                let mid = evolve_segment(st, t_start, t_th, t_start >= t_th, n1);
+                evolve_segment(mid, t_th, t_end, t_end >= t_th, n2)
+            }
         };
 
         // Find t_thresh so a_1 = a_2 = a_3 simultaneously
@@ -1491,14 +1511,22 @@ fn run_part1(cfg: &ConfigWrapper) -> Part1Result {
         for _ in 0..45 {
             let th_m = 0.5 * (th_lo + th_hi);
             let (_, s_u) = find_t_13_eq(th_m);
+            // Since SU(2)_L triplet reduces b_2 asymptotic-freedom slope above t_th,
+            // raising t_th delays the slowdown and strictly increases a_2^-1(t_u) - a_1^-1(t_u)
             if s_u.a_inv[1] > s_u.a_inv[0] {
-                th_lo = th_m;
-            } else {
                 th_hi = th_m;
+            } else {
+                th_lo = th_m;
             }
         }
         let th_opt = 0.5 * (th_lo + th_hi);
         let (t_unif, s_unif) = find_t_13_eq(th_opt);
+        assert!(
+            (s_unif.a_inv[1] - s_unif.a_inv[0]).abs() < 1e-6
+                && (s_unif.a_inv[0] - s_unif.a_inv[2]).abs() < 1e-6,
+            "45-triplet three-coupling unification residual exceeded 1e-6: {:?}",
+            s_unif.a_inv
+        );
         let a_unif_inv = (s_unif.a_inv[0] + s_unif.a_inv[1] + s_unif.a_inv[2]) / 3.0;
         let m_unif = M_Z_GEV * t_unif.exp();
         let lam_uv = k20_uv_v;
@@ -1553,10 +1581,10 @@ fn run_part1(cfg: &ConfigWrapper) -> Part1Result {
     Part1Result {
         spin10_dynkin,
         lattice_bz_rows,
-        c_fermion_d4_richardson: c_d4_rich,
-        c_fermion_z4_richardson: c_z4_rich,
-        delta_d4_minus_z4_inv_g0: delta_inv_g0,
-        delta_d4_minus_z4_alpha_inv_16weyl: delta_alpha_inv_16,
+        c_fermion_d4_ma025_inf_vol: c_d4_rich,
+        c_fermion_z4_ma025_inf_vol: c_z4_rich,
+        delta_d4_minus_z4_ma025_inv_g0: delta_inv_g0,
+        delta_d4_minus_z4_ma025_alpha_inv_16weyl: delta_alpha_inv_16,
         d4_naive_doubler_slope,
         z4_naive_doubler_slope,
         d4_wilson_slope,
@@ -1909,12 +1937,103 @@ fn a4_modular_triplet(tau: C64) -> [C64; 3] {
     [f_y1, f_y2, f_y3]
 }
 
+// 3x3 complex Hermitian Jacobi eigensolver for M_nu^dag M_nu -> (sorted evals, unitary V)
+fn jacobi_hermitian_3x3(mut a: Mat3C) -> ([f64; 3], Mat3C) {
+    let mut v = [[C64::ZERO; 3]; 3];
+    for i in 0..3 {
+        v[i][i] = C64::ONE;
+    }
+    for _sweep in 0..32 {
+        for &(p, q) in &[(0usize, 1usize), (0, 2), (1, 2)] {
+            let apq = a[p][q];
+            let r = apq.abs();
+            if r < 1e-16 {
+                continue;
+            }
+            let e_iphi = C64::new(apq.re / r, apq.im / r);
+            let e_miphi = e_iphi.conj();
+            let app = a[p][p].re;
+            let aqq = a[q][q].re;
+            let tau = (aqq - app) / (2.0 * r);
+            let t = if tau >= 0.0 {
+                1.0 / (tau + (1.0 + tau * tau).sqrt())
+            } else {
+                1.0 / (tau - (1.0 + tau * tau).sqrt())
+            };
+            let c = 1.0 / (1.0 + t * t).sqrt();
+            let s = t * c;
+
+            let mut rot = [[C64::ZERO; 3]; 3];
+            for i in 0..3 {
+                rot[i][i] = C64::ONE;
+            }
+            rot[p][p] = C64::from_re(c);
+            rot[q][q] = C64::from_re(c);
+            rot[p][q] = e_iphi.scale(s);
+            rot[q][p] = e_miphi.scale(-s);
+            a = mat3_mul(&mat3_dag(&rot), &mat3_mul(&a, &rot));
+            v = mat3_mul(&v, &rot);
+        }
+    }
+    let mut order = [0usize, 1, 2];
+    order.sort_by(|&i, &j| a[i][i].re.partial_cmp(&a[j][j].re).unwrap());
+    let evals = [a[order[0]][order[0]].re, a[order[1]][order[1]].re, a[order[2]][order[2]].re];
+    let mut u_sorted = [[C64::ZERO; 3]; 3];
+    for row in 0..3 {
+        for col in 0..3 {
+            u_sorted[row][col] = v[row][order[col]];
+        }
+    }
+    (evals, u_sorted)
+}
+
+// Compute |U_{e,iso}|^2 and off-diagonal Jacobi residual for the unbroken A_4 Weinberg matrix
+// M_nu(tau) = [[2 Y_1, -Y_3, -Y_2], [-Y_3, 2 Y_2, -Y_1], [-Y_2, -Y_1, 2 Y_3]]
+fn a4_neutrino_matrix_sin2_13(y: [C64; 3]) -> (f64, [f64; 3], f64) {
+    let m_nu: Mat3C = [
+        [y[0].scale(2.0), y[2].scale(-1.0), y[1].scale(-1.0)],
+        [y[2].scale(-1.0), y[1].scale(2.0), y[0].scale(-1.0)],
+        [y[1].scale(-1.0), y[0].scale(-1.0), y[2].scale(2.0)],
+    ];
+    let h = mat3_mul(&mat3_dag(&m_nu), &m_nu);
+    let (evals, u) = jacobi_hermitian_3x3(h);
+    let u_err = mat3_unitarity_err(&u);
+    assert!(u_err < 1e-13, "Jacobi eigenvector unitarity error {u_err}");
+    let diag_h = mat3_mul(&mat3_dag(&u), &mat3_mul(&h, &u));
+    let mut off_err = 0.0_f64;
+    for i in 0..3 {
+        for j in 0..3 {
+            if i != j {
+                off_err = off_err.max(diag_h[i][j].abs());
+            }
+        }
+    }
+    assert!(off_err < 1e-12, "Jacobi diagonalization off-diag residual {off_err}");
+    // Pick the unique nondegenerate mass eigenstate (invariant under rotation inside the 2D degenerate block)
+    let mut iso_col = 2usize;
+    let mut best_gap = -1.0_f64;
+    for col in 0..3 {
+        let mut min_gap = f64::INFINITY;
+        for j in 0..3 {
+            if j != col {
+                min_gap = min_gap.min((evals[col] - evals[j]).abs());
+            }
+        }
+        if min_gap > best_gap {
+            best_gap = min_gap;
+            iso_col = col;
+        }
+    }
+    let sin2_13 = u[0][iso_col].norm_sq();
+    (sin2_13, evals, off_err)
+}
+
 fn run_part2(cfg: &ConfigWrapper) -> Part2Result {
     let t0 = Instant::now();
     let _ = cfg;
     let eps = 3.0 - 2.0 * SQRT_2;
 
-    // 1. Exact charged-fermion masses at M_Z (MeV) and exact 2-loop SM running to M_GUT = 2e16 GeV
+    // 1. Exact charged-fermion masses at M_Z (MeV) and 2-loop gauge + 1-loop (leading 2-loop QCD/top) Yukawa RGE
     let mz_st = pdg_mz_state();
     // Order: [e, mu, tau, u, c, t, d, s, b]
     let masses_mz = [0.48307, 101.766, 1728.56, 1.27, 619.0, 171700.0, 2.90, 55.0, 2890.0];
@@ -2160,9 +2279,10 @@ fn run_part2(cfg: &ConfigWrapper) -> Part2Result {
         }
     }
 
-    // 3. CKM Quark Mixing + Jarlskog J_CP tests
-    let gst_2gev = (4.70_f64 / 93.5_f64).sqrt(); // 0.22420
-    let gst_mz_exact = (2.90_f64 / (2.90_f64 + 55.0_f64)).sqrt(); // 0.22378
+    // 3. CKM Quark Mixing + Jarlskog J_CP tests (distinguishing small-angle tan theta_C from exact 2x2 sin theta_C)
+    let gst_2gev_tan = (4.70_f64 / 93.5_f64).sqrt(); // 0.22420 = sqrt(m_d / m_s)
+    let gst_2gev_exact_sin = (4.70_f64 / (4.70_f64 + 93.5_f64)).sqrt(); // 0.21877 = sqrt(m_d / (m_d + m_s))
+    let gst_mz_exact_sin = (2.90_f64 / (2.90_f64 + 55.0_f64)).sqrt(); // 0.22380 = sqrt(m_d / (m_d + m_s))
     let mut ckm_rows = Vec::new();
     let eval_ckm = |label: &'static str, s12: f64, s23: f64, s13: f64, delta_deg: f64| -> CkmScenarioRow {
         let u = ckm_from_angles(s12, s23, s13, delta_deg * PI / 180.0);
@@ -2188,11 +2308,12 @@ fn run_part2(cfg: &ConfigWrapper) -> Part2Result {
     ckm_rows.push(eval_ckm("pdg_2024_baseline", V_US_PDG, V_CB_PDG, V_UB_PDG, DELTA_CKM_DEG_PDG));
     ckm_rows.push(eval_ckm("pure_eps_powers_delta_80deg", eps, eps * eps, eps * eps * eps, 80.0));
     ckm_rows.push(eval_ckm("pure_eps_powers_delta_60deg", eps, eps * eps, eps * eps * eps, 60.0));
-    ckm_rows.push(eval_ckm("gst_2gev_plus_eps2_eps3_80deg", gst_2gev, eps * eps, eps * eps * eps, 80.0));
-    ckm_rows.push(eval_ckm("gst_2gev_plus_eps2_eps3_60deg", gst_2gev, eps * eps, eps * eps * eps, 60.0));
-    ckm_rows.push(eval_ckm("gst_mz_plus_1.5eps2_0.5eps3_70deg", gst_mz_exact, 1.5 * eps * eps, 0.5 * eps * eps * eps, 70.0));
+    ckm_rows.push(eval_ckm("gst_2gev_tan_plus_eps2_eps3_80deg", gst_2gev_tan, eps * eps, eps * eps * eps, 80.0));
+    ckm_rows.push(eval_ckm("gst_2gev_exact_sin_plus_eps2_eps3_80deg", gst_2gev_exact_sin, eps * eps, eps * eps * eps, 80.0));
+    ckm_rows.push(eval_ckm("gst_2gev_tan_plus_eps2_eps3_60deg", gst_2gev_tan, eps * eps, eps * eps * eps, 60.0));
+    ckm_rows.push(eval_ckm("gst_mz_exact_sin_plus_1.5eps2_0.5eps3_70deg", gst_mz_exact_sin, 1.5 * eps * eps, 0.5 * eps * eps * eps, 70.0));
 
-    // 4. Koide & Gamma_3 = A_4 PMNS TM1 / Fixed-Point Audit
+    // 4. Koide & Gamma_3 = A_4 PMNS TM1 / Explicit Fixed-Point Matrix Audit
     let (me_p, mmu_p, mtau_p) = (0.510998950_f64, 105.6583755_f64, 1776.93_f64);
     let koide_pole = (me_p + mmu_p + mtau_p) / (me_p.sqrt() + mmu_p.sqrt() + mtau_p.sqrt()).powi(2);
     let koide_mz = (masses_mz[0] + masses_mz[1] + masses_mz[2])
@@ -2206,7 +2327,8 @@ fn run_part2(cfg: &ConfigWrapper) -> Part2Result {
     let y_i = a4_modular_triplet(tau_i);
     let a4_omega_err = y_om[1].mul(y_om[1]).add(y_om[0].mul(y_om[2]).scale(2.0)).abs();
     let a4_i_err = y_i[1].mul(y_i[1]).add(y_i[0].mul(y_i[2]).scale(2.0)).abs();
-    // Exact fixed points tau = omega (Z_3^ST) and tau = i (Z_2^S) yield TBM-type theta_13 = 0 without symmetry breaking
+    let (fixed_omega_sin2_13, _, _) = a4_neutrino_matrix_sin2_13(y_om);
+    let (fixed_i_sin2_13, _, _) = a4_neutrino_matrix_sin2_13(y_i);
     let tm1_exact = (1.0 - 3.0 * PMNS_SIN2_13_PDG) / (3.0 * (1.0 - PMNS_SIN2_13_PDG));
     let tm1_linear = (1.0 - 3.0 * PMNS_SIN2_13_PDG) / 3.0;
 
@@ -2217,8 +2339,8 @@ fn run_part2(cfg: &ConfigWrapper) -> Part2Result {
         koide_brannen_theta0_rad: brannen_theta0,
         a4_omega_triplet_err: a4_omega_err,
         a4_i_triplet_err: a4_i_err,
-        a4_fixed_omega_sin2_13: 0.0,
-        a4_fixed_i_sin2_13: 0.0,
+        a4_fixed_omega_sin2_13: fixed_omega_sin2_13,
+        a4_fixed_i_sin2_13: fixed_i_sin2_13,
         tm1_sin2_12_exact: tm1_exact,
         tm1_sin2_12_linear: tm1_linear,
         tm1_exact_rel_err_pct: 100.0 * (tm1_exact - PMNS_SIN2_12_PDG).abs() / PMNS_SIN2_12_PDG,
@@ -2229,13 +2351,13 @@ fn run_part2(cfg: &ConfigWrapper) -> Part2Result {
     // 5. Honest 19-Parameter Standard Model Inventory
     let sm19_audit = vec![
         SmParameterRow { index: 1, name: "g_1 (U(1)_Y)", sector: "gauge", pdg_value: 0.4615, discrete_prediction: "Spin(10) sin^2 theta_W(M_GUT)=3/8 links (g_1,g_2,g_3) to 1 UV coupling + M_GUT".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "needs threshold for <1%".into() },
-        SmParameterRow { index: 2, name: "g_2 (SU(2)_L)", sector: "gauge", pdg_value: 0.6517, discrete_prediction: "Unified via Spin(10) T(16)=2; pure 3-gen induced hits pole/fails by >50%".into(), status: "irreducible_continuous_modulus", max_error_band: "UV 1/g_0^2 needed to <0.01%".into() },
+        SmParameterRow { index: 2, name: "g_2 (SU(2)_L)", sector: "gauge", pdg_value: 0.6517, discrete_prediction: "Unified via Spin(10) T(16)=2, pure 3-gen induced hits pole/fails by >50%".into(), status: "irreducible_continuous_modulus", max_error_band: "UV 1/g_0^2 needed to <0.01%".into() },
         SmParameterRow { index: 3, name: "g_3 (SU(3)_c)", sector: "gauge", pdg_value: 1.218, discrete_prediction: "Unified with (g_1,g_2) at M_GUT up to Spin(10) threshold".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "needs M_PS threshold".into() },
         SmParameterRow { index: 4, name: "theta_QCD", sector: "strong_cp", pdg_value: 0.0, discrete_prediction: "0 identically from Z_18/Nelson-Barr real determinant".into(), status: "fixed_zero_param_lt5pct", max_error_band: "<1e-10 (exact tree 0)".into() },
         SmParameterRow { index: 5, name: "v_EW (GeV)", sector: "higgs", pdg_value: 246.22, discrete_prediction: "M_Pl_red*(3-2sqrt(2))^20 ~ 1.2e3 GeV (O(1) factor 4.9)".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "O(1) factor ~4.9, <0.1% open".into() },
         SmParameterRow { index: 6, name: "lambda_H (m_H=125.25)", sector: "higgs", pdg_value: 0.129, discrete_prediction: "Not derived from bare {3,4,3,4}".into(), status: "irreducible_continuous_modulus", max_error_band: "irreducible continuous".into() },
         SmParameterRow { index: 7, name: "m_tau (MeV)", sector: "lepton_mass", pdg_value: 1776.93, discrete_prediction: "Koide Q=2/3 predicts m_tau from (m_e,m_mu) to 0.005%".into(), status: "fixed_zero_param_lt5pct", max_error_band: "0.005%".into() },
-        SmParameterRow { index: 8, name: "m_mu (MeV)", sector: "lepton_mass", pdg_value: 105.658, discrete_prediction: "2*eps^2*m_tau (with GJ c=2 or 3 vs m_s)".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "0.002%-3% discrete; O(1) generic".into() },
+        SmParameterRow { index: 8, name: "m_mu (MeV)", sector: "lepton_mass", pdg_value: 105.658, discrete_prediction: "2*eps^2*m_tau (with GJ c=2 or 3 vs m_s)".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "0.002%-3% discrete, O(1) generic".into() },
         SmParameterRow { index: 9, name: "m_e (MeV)", sector: "lepton_mass", pdg_value: 0.5110, discrete_prediction: "(1/3)*eps^4*m_tau (O(3%-30%) FN+GJ)".into(), status: "irreducible_continuous_modulus", max_error_band: "O(1) Yukawa modulus needed".into() },
         SmParameterRow { index: 10, name: "m_t (GeV)", sector: "up_mass", pdg_value: 171.7, discrete_prediction: "y_t ~ eps^0 = 1 (O(1) top fixed point)".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "~1.4% of v/sqrt(2)".into() },
         SmParameterRow { index: 11, name: "m_c (MeV)", sector: "up_mass", pdg_value: 619.0, discrete_prediction: "eps^3*m_t (FN ladder O(30%-40%))".into(), status: "irreducible_continuous_modulus", max_error_band: "O(1) Yukawa modulus needed".into() },
@@ -2243,7 +2365,7 @@ fn run_part2(cfg: &ConfigWrapper) -> Part2Result {
         SmParameterRow { index: 13, name: "m_b (MeV)", sector: "down_mass", pdg_value: 2890.0, discrete_prediction: "SO(10) GJ m_b/m_tau=1 at M_GUT (~30%-70% SM RG)".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "O(30%) without 2HDM/SUSY".into() },
         SmParameterRow { index: 14, name: "m_s (MeV)", sector: "down_mass", pdg_value: 55.0, discrete_prediction: "GJ m_mu/m_s = 3*(m_tau/m_b) (~3% invariant)".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "~3% on double ratio, ~38% raw".into() },
         SmParameterRow { index: 15, name: "m_d (MeV)", sector: "down_mass", pdg_value: 2.90, discrete_prediction: "eps^4*m_b (~14% discrete FN)".into(), status: "irreducible_continuous_modulus", max_error_band: "O(1) Yukawa modulus needed".into() },
-        SmParameterRow { index: 16, name: "theta_12 (Cabibbo)", sector: "ckm", pdg_value: 0.2250, discrete_prediction: "GST sqrt(m_d/m_s) = 0.2242 (0.35% from PDG)".into(), status: "fixed_zero_param_lt5pct", max_error_band: "0.35%-2.0%".into() },
+        SmParameterRow { index: 16, name: "theta_12 (Cabibbo)", sector: "ckm", pdg_value: 0.2250, discrete_prediction: "GST tan=sqrt(m_d/m_s)=0.2242 at 2GeV (0.35%), exact 2x2 sin=sqrt(m_d/(m_d+m_s))=0.2238 at M_Z (0.53%)".into(), status: "fixed_zero_param_lt5pct", max_error_band: "0.35%-2.77%".into() },
         SmParameterRow { index: 17, name: "theta_23 (|V_cb|)", sector: "ckm", pdg_value: 0.0418, discrete_prediction: "eps^2 = 0.0294 (-30%), or (3/2)eps^2 = 0.0442 (+5.6%)".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "6%-30%".into() },
         SmParameterRow { index: 18, name: "theta_13 (|V_ub|)", sector: "ckm", pdg_value: 0.00369, discrete_prediction: "eps^3 = 0.00505 (+37%), or (1/2)eps^3 = 0.00253 (-32%)".into(), status: "irreducible_continuous_modulus", max_error_band: "O(30%) without O(1) prefactor".into() },
         SmParameterRow { index: 19, name: "delta_CKM (deg)", sector: "ckm", pdg_value: 65.5, discrete_prediction: "Z[zeta_9] phase: pi/3=60deg (-8% angle, -5% J) vs 4pi/9=80deg (+22% angle, +8% J)".into(), status: "fixed_o1_discrete_or_threshold", max_error_band: "5%-22% discrete Z_18 grid".into() },
@@ -2316,10 +2438,10 @@ fn serialize_json(mode: RunMode, total_ms: f64, p1: &Part1Result, p2: &Part2Resu
         ));
     }
     s.push_str("    ],\n");
-    s.push_str(&format!("    \"c_fermion_d4_richardson\": {},\n", fmt_f64(p1.c_fermion_d4_richardson)));
-    s.push_str(&format!("    \"c_fermion_z4_richardson\": {},\n", fmt_f64(p1.c_fermion_z4_richardson)));
-    s.push_str(&format!("    \"delta_d4_minus_z4_inv_g0\": {},\n", fmt_f64(p1.delta_d4_minus_z4_inv_g0)));
-    s.push_str(&format!("    \"delta_d4_minus_z4_alpha_inv_16weyl\": {},\n", fmt_f64(p1.delta_d4_minus_z4_alpha_inv_16weyl)));
+    s.push_str(&format!("    \"c_fermion_d4_ma025_inf_vol\": {},\n", fmt_f64(p1.c_fermion_d4_ma025_inf_vol)));
+    s.push_str(&format!("    \"c_fermion_z4_ma025_inf_vol\": {},\n", fmt_f64(p1.c_fermion_z4_ma025_inf_vol)));
+    s.push_str(&format!("    \"delta_d4_minus_z4_ma025_inv_g0\": {},\n", fmt_f64(p1.delta_d4_minus_z4_ma025_inv_g0)));
+    s.push_str(&format!("    \"delta_d4_minus_z4_ma025_alpha_inv_16weyl\": {},\n", fmt_f64(p1.delta_d4_minus_z4_ma025_alpha_inv_16weyl)));
     s.push_str(&format!("    \"d4_naive_doubler_slope\": {},\n", fmt_f64(p1.d4_naive_doubler_slope)));
     s.push_str(&format!("    \"z4_naive_doubler_slope\": {},\n", fmt_f64(p1.z4_naive_doubler_slope)));
     s.push_str(&format!("    \"d4_wilson_slope\": {},\n", fmt_f64(p1.d4_wilson_slope)));
@@ -2523,6 +2645,40 @@ mod tests {
         let slope_z4 = (z4[1].0 - z4[0].0) / 2.0_f64.ln();
         assert!(slope_d4 < -1.0 && slope_d4 > -2.5, "slope_d4={slope_d4}");
         assert!(slope_z4 < -1.0 && slope_z4 > -2.5, "slope_z4={slope_z4}");
+
+        // Verify D_4 naive zero-momentum kernel vanishes at all 4 Dirac cone families (40 {0,pi,+/-pi/2}^4 + 32 pi/3-star)
+        // and only (0,0,0,0) has zero Wilson mass
+        let check_d4_cone = |p: [f64; 4], expect_wilson_zero: bool| {
+            let mut s = [0.0_f64; 4];
+            let mut sum_cos = 0.0_f64;
+            for i in 0..4 {
+                for j in (i + 1)..4 {
+                    sum_cos += (p[i] + p[j]).cos() + (p[i] - p[j]).cos();
+                }
+            }
+            for i in 0..4 {
+                let mut acc = 0.0_f64;
+                for j in 0..4 {
+                    if j != i {
+                        acc += p[j].cos();
+                    }
+                }
+                s[i] = p[i].sin() * acc / 3.0;
+            }
+            let s_norm = s.iter().map(|x| x * x).sum::<f64>();
+            let l_w = (12.0 - sum_cos) / 3.0;
+            assert!(s_norm < 1e-26, "Expected naive Dirac zero at {p:?}, s_norm={s_norm}");
+            if expect_wilson_zero {
+                assert!(l_w.abs() < 1e-14);
+            } else {
+                assert!(l_w > 1.0, "Wilson mass failed to lift doubler at {p:?}: l_w={l_w}");
+            }
+        };
+        check_d4_cone([0.0, 0.0, 0.0, 0.0], true);
+        check_d4_cone([PI, 0.0, 0.0, 0.0], false);
+        check_d4_cone([0.5 * PI, 0.5 * PI, 0.5 * PI, 0.5 * PI], false);
+        check_d4_cone([0.0, PI, 0.5 * PI, 0.5 * PI], false);
+        check_d4_cone([0.0, 2.0 * PI / 3.0, 2.0 * PI / 3.0, 2.0 * PI / 3.0], false);
     }
 
     #[test]
@@ -2543,5 +2699,10 @@ mod tests {
         let e_i = y_i[1].mul(y_i[1]).add(y_i[0].mul(y_i[2]).scale(2.0)).abs();
         assert!(e_om < 1e-12, "A4 tau=omega identity err = {e_om}");
         assert!(e_i < 1e-12, "A4 tau=i identity err = {e_i}");
+        let (s13_om, _, _) = a4_neutrino_matrix_sin2_13(y_om);
+        let (s13_i, evals_i, _) = a4_neutrino_matrix_sin2_13(y_i);
+        assert!((s13_om - 4.0 / 9.0).abs() < 1e-11, "s13_om={s13_om}");
+        assert!((s13_i - (2.0 - 3.0_f64.sqrt()) / 6.0).abs() < 1e-11, "s13_i={s13_i}");
+        assert!(evals_i[0] < 1e-12, "tau=i lowest eval should vanish: {:?}", evals_i);
     }
 }
