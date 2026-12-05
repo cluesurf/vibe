@@ -1,0 +1,10 @@
+[package]
+name = "coupled-regge-gravity-4d-rust"
+version = "0.1.0"
+edition = "2021"
+description = "3+1D coupled discrete Regge gravity on D4 vs Z4: weak-field gravitational lensing, spin-2 TT gravitational waves, and holonomy-regulated Oppenheimer-Snyder bounce"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

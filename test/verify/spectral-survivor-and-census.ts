@@ -9,10 +9,11 @@
 // fast (< 5 s), fail-closed assertions, ending with `export {}`.
 //
 // CLI flags:
-//   (default)           Runs all standalone algebraic, combinatorial, and exact BigInt gates,
-//                       plus audits `code/compute/physics/spectral-survivor-elim-rust/results-full.json`
-//                       when present on disk.
+//   (default)           Runs all 4 gates fail-closed, resolving the default full Rust artifact from
+//                       `results-full.json` or `results-v2-full.json` (fails closed if neither is a
+//                       regular file unless `--standalone-only` is passed).
 //   --artifact <path>   Explicitly audit a Rust JSON artifact (e.g. a smoke or full run) fail-closed.
+//   --standalone-only   Explicitly skip SC-4 artifact audit and run SC-1..SC-3 standalone checks only.
 // =================================================================================================
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -20,10 +21,10 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
-const DEFAULT_FULL_ARTIFACT_PATH = resolve(
-  THIS_DIR,
-  '../../code/compute/physics/spectral-survivor-elim-rust/results-full.json',
-)
+const DEFAULT_FULL_ARTIFACT_CANDIDATES: readonly string[] = [
+  resolve(THIS_DIR, '../../code/compute/physics/spectral-survivor-elim-rust/results-full.json'),
+  resolve(THIS_DIR, '../../code/compute/physics/spectral-survivor-elim-rust/results-v2-full.json'),
+]
 
 const START_MS = performance.now()
 
@@ -55,12 +56,21 @@ function recordGate(id: string, name: string, passed: boolean, detail: string): 
 
 type CliOptions = {
   readonly artifactPath: string | null
-  readonly artifactRequired: boolean
+  readonly standaloneOnly: boolean
+}
+
+function resolveDefaultArtifactPath(): string | null {
+  for (const candidate of DEFAULT_FULL_ARTIFACT_CANDIDATES) {
+    if (existsSync(candidate) && statSync(candidate).isFile()) {
+      return candidate
+    }
+  }
+  return null
 }
 
 function parseCliArgs(argv: readonly string[]): CliOptions {
   let artifactPath: string | null = null
-  let artifactRequired = false
+  let standaloneOnly = false
   let i = 0
   while (i < argv.length) {
     const arg = argv[i]
@@ -70,21 +80,27 @@ function parseCliArgs(argv: readonly string[]): CliOptions {
         throw new Error('Missing path argument for --artifact')
       }
       artifactPath = val
-      artifactRequired = true
       i += 2
+    } else if (arg === '--standalone-only') {
+      standaloneOnly = true
+      i += 1
     } else {
       throw new Error(`Unknown CLI argument: ${arg}`)
     }
   }
-  if (
-    artifactPath === null &&
-    existsSync(DEFAULT_FULL_ARTIFACT_PATH) &&
-    statSync(DEFAULT_FULL_ARTIFACT_PATH).isFile()
-  ) {
-    artifactPath = DEFAULT_FULL_ARTIFACT_PATH
-    artifactRequired = true
+  if (artifactPath !== null && standaloneOnly) {
+    throw new Error('Cannot combine --artifact and --standalone-only')
   }
-  return { artifactPath, artifactRequired }
+  if (artifactPath === null && !standaloneOnly) {
+    const resolved = resolveDefaultArtifactPath()
+    if (resolved === null) {
+      throw new Error(
+        `No regular full Rust artifact found (checked ${DEFAULT_FULL_ARTIFACT_CANDIDATES.join(', ')}). Pass --artifact <path> or --standalone-only explicitly.`,
+      )
+    }
+    artifactPath = resolved
+  }
+  return { artifactPath, standaloneOnly }
 }
 
 // =================================================================================================
@@ -879,12 +895,13 @@ type RustArtifact = {
 }
 
 function verifyGateSC4(opts: CliOptions): void {
-  if (opts.artifactPath === null) {
+  if (opts.standaloneOnly || opts.artifactPath === null) {
+    assert(opts.standaloneOnly, 'Missing Rust artifact path without --standalone-only')
     recordGate(
       'SC-4',
-      'Rust Survivor-Elimination Artifact Audit (Standalone Mode)',
+      'Rust Survivor-Elimination Artifact Audit (Explicit Standalone Mode)',
       true,
-      'results-full.json not yet present; standalone algebraic, combinatorial, and BigInt checks passed',
+      'Skipped artifact audit per explicit --standalone-only flag, standalone algebraic, combinatorial, and BigInt checks passed',
     )
     return
   }

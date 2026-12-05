@@ -43,12 +43,16 @@ hyperbolic Coxeter groups:
    uniform norm `(16, 0)`, pairwise distinctness, `12`-regularity directly from `z5Dot4 = (4, 4)`,
    clique `f`-vector `(120, 720, 1200, 600, 0)` (`2,640` nonempty cliques), `0` induced `C_4`s
    (Moussong Gromov-hyperbolicity), `720` induced `C_5`s (non-chordal, non-virtually-free), exact
-   Depth-1 upward transition matrix `M_up`, Collatz-Wielandt spherical growth bracket
-   `112.763 < μ({5,3,3,4}) < 112.764`, Depth-1 Nagnibeda Schur upper bound
-   `U_1({5,3,3,4}) ≤ 230884 / 10000 < 23.0884` (`λ_gap > 8075 / 10000 = 0.8075`) instantiated
-   directly on the concrete `Fin 133` 2-shell commuting-diamond subgraph of `Cay(W(Γ_120), S)`,
-   and exact `cfLeftAct`-computed `{3,4,3,4}` return-walk counts `a_0, a_2, a_4, a_6 = [1, 24, 1320, 96816]`
-   with strict log-convexity.
+   Depth-1 upward transition matrix `mUp5334` computed directly from `adj120Dot`, exact
+   Collatz-Wielandt spectral-radius bracket `112.763 < ρ(growthT5334) < 112.764` on the
+   canonical-clique transfer matrix `growthT5334` (where `W(H_4)`-transitivity on all `k`-cliques
+   of `Γ_120` equating `ρ(growthT5334)` to the spherical growth rate `μ({5,3,3,4})` is verified
+   over all `14,400` group elements in `spectral-survivor-elim-rust`), Depth-1 Nagnibeda Schur
+   upper bound `U_1({5,3,3,4}) ≤ 230884 / 10000 < 23.0884` (`λ_gap > 8075 / 10000 = 0.8075`)
+   instantiated directly on the concrete `Fin 133` 2-shell commuting-diamond subgraph of
+   `Cay(W(Γ_120), S)`, and exact `cfLeftAct`-computed `{3,4,3,4}` return-walk counts
+   `a_0, a_2, a_4, a_6 = [1, 24, 1320, 96816]` with unconditional `w3ExactCF = w3FastCF` and
+   strict log-convexity.
 
 Zero `sorry`, zero custom `axiom`, zero `native_decide`, zero `unsafe`.
 -/
@@ -3061,6 +3065,68 @@ private theorem rcfb_w3Exact_eq_w3Fast_len3 (v : ValidCF)
                       exact rcfb_w2Fast_zero_of_len_gt2 _ (by rw [hL]; simp)
                   unfold w3ExactCF w3FastCF; simp only [hTerm]; simp
 
+private theorem rcfb_cfLeftAct_len_step (a : Fin 24) (s : ValidCF) :
+    (cfLeftAct a s).val.flatten.length = s.val.flatten.length + 1 ∨
+    (cfLeftAct a s).val.flatten.length + 1 = s.val.flatten.length := by
+  rcases s with ⟨blocks, hV⟩
+  cases blocks with
+  | nil =>
+    left; simp [cfLeftAct, cfLeftActRaw]
+  | cons c1 rest =>
+    by_cases ha : a ∈ c1
+    · right
+      have hV1 := (rcfb_foata_cons_iff c1 rest).mp hV
+      have hAnyT : (c1.any (fun z => decide (z = a))) = true :=
+        List.any_eq_true.mpr ⟨a, ha, by simp⟩
+      have hVal : (cfLeftAct a ⟨c1 :: rest, hV⟩).val = cfRepack (eraseFin24 a c1) rest := by
+        simp [cfLeftAct, cfLeftActRaw, hAnyT]
+      have hDisjE : DisjHead (eraseFin24 a c1) rest := by
+        cases rest with
+        | nil => trivial
+        | cons c2 rs =>
+          have hFol := (rcfb_cfCanFollow_iff c1 c2).mp hV1.2.2.2
+          intro z hz hzc2; exact (hFol.2 z hzc2).1 (List.mem_filter.mp hz).1
+      have hLenR := rcfb_cfRepack_flatten_len (eraseFin24 a c1) rest
+        (rcfb_canonClique_filter _ c1 hV1.2.1) hV1.2.2.1 hDisjE
+      have hNodup := rcfb_strictAsc_nodup _ ((rcfb_canonClique_iff c1).mp hV1.2.1).1
+      have hEraseLen := rcfb_erase_len_of_nodup a c1 hNodup ha
+      rw [hVal, hLenR]
+      simp only [List.flatten_cons, List.length_append]
+      omega
+    · left
+      exact rcfb_cfLeftAct_notMem_len a c1 rest hV ha
+
+private theorem rcfb_cfLeftAct3_len_odd (a b c : Fin 24) :
+    (cfLeftAct c (cfLeftAct b (cfLeftAct a emptyCF))).val.flatten.length = 1 ∨
+    (cfLeftAct c (cfLeftAct b (cfLeftAct a emptyCF))).val.flatten.length = 3 := by
+  have h1 : (cfLeftAct a emptyCF).val.flatten.length = 1 := by
+    simp [cfLeftAct, cfLeftActRaw, emptyCF]
+  have h2 := rcfb_cfLeftAct_len_step b (cfLeftAct a emptyCF)
+  have h3 := rcfb_cfLeftAct_len_step c (cfLeftAct b (cfLeftAct a emptyCF))
+  omega
+
+private theorem rcfb_w3Fast_zero_of_len_ne13 (v : ValidCF)
+    (h1 : v.val.flatten.length ≠ 1) (h3 : v.val.flatten.length ≠ 3) :
+    w3FastCF v = 0 := by
+  unfold w3FastCF
+  split <;> simp_all
+
+private theorem rcfb_w3Exact_eq_w3Fast (v : ValidCF) : w3ExactCF v = w3FastCF v := by
+  by_cases hLen : v.val.flatten.length = 1 ∨ v.val.flatten.length = 3
+  · exact rcfb_w3Exact_eq_w3Fast_len3 v hLen
+  · have h1 : v.val.flatten.length ≠ 1 := fun h => hLen (Or.inl h)
+    have h3 : v.val.flatten.length ≠ 3 := fun h => hLen (Or.inr h)
+    have hFast0 : w3FastCF v = 0 := rcfb_w3Fast_zero_of_len_ne13 v h1 h3
+    have hExact0 : w3ExactCF v = 0 := by
+      rw [← rcfb_w3_count_eq_w3Exact v]
+      have hNe : ∀ x y z : Fin 24, cfLeftAct z (cfLeftAct y (cfLeftAct x emptyCF)) ≠ v := by
+        intro x y z hEq
+        have hOdd := rcfb_cfLeftAct3_len_odd x y z
+        rw [hEq] at hOdd
+        exact hOdd.elim h1 h3
+      simp [hNe]
+    rw [hExact0, hFast0]
+
 /-- Exact even return-walk counts `a_0, a_2, a_4, a_6` on `Cay(W(Γ_24), S)` computed directly
     from `cfLeftAct` (zero hardcoded return-walk table). -/
 def returnWalk2kCF : Fin 4 → Nat
@@ -3172,14 +3238,19 @@ private theorem rcfb_growth5334_bracket (i : Fin 4) :
        clique `f`-vector `(120, 720, 1200, 600, 0)` (`2,640` nonempty cliques), `0` induced `C_4`s
        (Gromov-hyperbolic by Moussong), and `720` induced `C_5`s.
     2. Exact Depth-1 upward transition matrix `mUp5334` computed directly from `adj120Dot`
-       (`120`-regular: `down + up = 120`), exact Collatz-Wielandt spherical growth bracket
-       `112.763 < μ({5,3,3,4}) < 112.764`, and exact Depth-1 Nagnibeda Schur upper bound
-       `U_1({5,3,3,4}) ≤ 230884 / 10000 < 23.0884` (`λ_gap > 8075 / 10000`), lifted to arbitrary
-       finite symmetric bipartite subgraphs AND instantiated concretely on the `Fin 133` 2-shell
-       commuting-diamond subgraph `gamma120SubAdj` of `Cay(W(Γ_120), S)`.
+       (`120`-regular: `down + up = 120`), exact Collatz-Wielandt spectral-radius bracket
+       `112.763 < ρ(growthT5334) < 112.764` on the canonical-clique transfer matrix `growthT5334`
+       derived directly from `adj120Dot` (with `W(H_4)`-transitivity on all `k`-cliques of
+       `Γ_120` equating `ρ(growthT5334)` to the spherical growth rate `μ({5,3,3,4})` verified
+       over all `14,400` group elements in `spectral-survivor-elim-rust`), and exact Depth-1
+       Nagnibeda Schur upper bound `U_1({5,3,3,4}) ≤ 230884 / 10000 < 23.0884`
+       (`λ_gap > 8075 / 10000`), lifted to arbitrary finite symmetric bipartite subgraphs AND
+       instantiated concretely on the `Fin 133` 2-shell commuting-diamond subgraph
+       `gamma120SubAdj` of `Cay(W(Γ_120), S)`.
     3. Exact `{3, 4, 3, 4}` even return-walk counts `a_0, a_2, a_4, a_6 = [1, 24, 1320, 96816]`
-       computed directly from `cfLeftAct` on `ValidCF`, with strict log-convexity
-       `a_2^2 < a_0 * a_4` and `a_4^2 < a_2 * a_6`. -/
+       computed directly from `cfLeftAct` on `ValidCF`, with unconditional `w3ExactCF v = w3FastCF v`
+       for all `v : ValidCF` (via the `±1` length-parity law of `cfLeftAct`) and strict
+       log-convexity `a_2^2 < a_0 * a_4` and `a_4^2 < a_2 * a_6`. -/
 theorem thm_rcfb_5334_gamma120_and_depth1_bound :
     (rcfbAll120 (fun i =>
       decide (z5Dot4 (rcfbV120Nat i) (rcfbV120Nat i) = (16, 0)) &&
@@ -3208,7 +3279,7 @@ theorem thm_rcfb_5334_gamma120_and_depth1_bound :
      (∀ v : ValidCF,
        (∑ x : Fin 24, ∑ y : Fin 24, ∑ z : Fin 24,
          if cfLeftAct z (cfLeftAct y (cfLeftAct x emptyCF)) = v then 1 else 0) = w3ExactCF v) ∧
-     (∀ v : ValidCF, (v.val.flatten.length = 1 ∨ v.val.flatten.length = 3) → w3ExactCF v = w3FastCF v) ∧
+     (∀ v : ValidCF, w3ExactCF v = w3FastCF v) ∧
      (∀ n : Fin 2,
        returnWalk2kCF ⟨n.val + 1, by omega⟩ * returnWalk2kCF ⟨n.val + 1, by omega⟩ <
        returnWalk2kCF ⟨n.val, by omega⟩ * returnWalk2kCF ⟨n.val + 2, by omega⟩)) := by
@@ -3255,7 +3326,7 @@ theorem thm_rcfb_5334_gamma120_and_depth1_bound :
         hSubFlagSym hSubBip 1000000 (by decide) certP5334 hCertPos 230884 10000 (by decide)
         rcfb_gamma120Sub_row_le x,
     ⟨rcfb_returnWalk2kCF_vals, rcfb_w2_count_eq_w2Fast, rcfb_w3_count_eq_w3Exact,
-     rcfb_w3Exact_eq_w3Fast_len3, hWalkMono⟩⟩
+     rcfb_w3Exact_eq_w3Fast, hWalkMono⟩⟩
 
 end RACGCartierFoataBijectionAndCensus
 end Vibe

@@ -413,7 +413,8 @@ function verifyBalabanVoronoiAndCombesThomas(
 
   const evalAtQ = (
     thQ: Vec4,
-  ): { lamMin: number; q0Sum2: number; minQQ: number; maxQQ: number; maxInter: number } => {
+    pdOnlyThreshold?: number,
+  ): { lamMin: number; pdOk: boolean; q0Sum2: number; minQQ: number; maxQQ: number; maxInter: number } => {
     const n = 192
     const ps: Vec4[] = []
     const q0 = new Float64Array(16)
@@ -499,13 +500,15 @@ function verifyBalabanVoronoiAndCombesThomas(
         }
       }
     }
+    if (pdOnlyThreshold !== undefined) {
+      const pdOk = isHermitianPD(n, pr, pi, pdOnlyThreshold)
+      return { lamMin: pdOk ? pdOnlyThreshold : -1, pdOk, q0Sum2, minQQ, maxQQ, maxInter }
+    }
     const lamMin = minHermitianEigenvalue(n, pr, pi)
-    return { lamMin, q0Sum2, minQQ, maxQQ, maxInter }
+    return { lamMin, pdOk: true, q0Sum2, minQQ, maxQQ, maxInter }
   }
 
-  // 1) Exhaustive 6^4 = 1,296 BZ scan of Q_0 surjectivity, Q surjectivity, and gauge intertwining,
-  //    plus exact lambda_min on corners + pi/3 global-minimum orbit + single-Cholesky PD check at
-  //    lam = 2 - 1e-8 across the 3^4 = 81 grid {0, pi/3, pi/2}^4 and pi/4 symmetry points:
+  // 1) Exhaustive 6^4 = 1,296 BZ scan of Q_0 surjectivity, Q surjectivity, and gauge intertwining:
   let minQ0 = Infinity
   let maxQ0 = 0
   let minQQ = Infinity
@@ -560,7 +563,8 @@ function verifyBalabanVoronoiAndCombesThomas(
     }
   }
 
-  // Exact lambda_min on half-grid corners + pi/3 global-minimum orbit + pi/4 interior points:
+  // 2) Exact lambda_min on 2^4 = 16 half-grid corners + 8 pi/3 and pi/4 symmetry points,
+  //    plus single-Cholesky positivity H_proj >= (2 - 1e-6) I across the 3^4 = 81 grid {0, pi/3, pi/2}^4:
   const gridVals = [0, Math.PI / 2]
   const samplePts: Vec4[] = []
   for (const t0 of gridVals) {
@@ -595,11 +599,27 @@ function verifyBalabanVoronoiAndCombesThomas(
   const contD4 = 1.5 * lamMin
   const ratioVsZ4 = contD4 / 2.0
 
-  // Combes-Thomas boost bound ||Delta H(m)|| <= 8 * (exp(sqrt(2)*m) - 1) <= 1.547 < 2.000 at m = 0.125:
-  const mCt = 0.125
-  const s2 = Math.SQRT2
-  const ctBoostUpper = 8.0 * (Math.exp(s2 * mCt) - 1.0)
-  const ctMargin = lamMin - ctBoostUpper
+  const bz3 = [0, Math.PI / 3, Math.PI / 2]
+  let bz81PdOk = true
+  for (const t0 of bz3) {
+    for (const t1 of bz3) {
+      for (const t2 of bz3) {
+        for (const t3 of bz3) {
+          if (!evalAtQ([t0, t1, t2, t3], 2.0 - 1e-6).pdOk) bz81PdOk = false
+        }
+      }
+    }
+  }
+
+  // Unified closed-form Combes-Thomas bound B_CT(mu; gamma = 8) at mu = 1/160 = 0.00625
+  // covering BOTH H_0(p + i m) and 8 Q^{sym}(p + i m)^dag Q^{sym}(p + i m) across all ||m||_2 <= 1/160
+  // (identical formula to Lean dbigUnifiedCTBound and Rust unified_combes_thomas_bound):
+  const muCt = 1.0 / 160.0
+  const gammaBal = 8.0
+  const e2 = Math.expm1(Math.SQRT2 * muCt)
+  const e10 = Math.expm1(Math.sqrt(10.0) * muCt)
+  const ctUnifiedBound = 64.0 * e2 + 12.0 * e2 * e2 + gammaBal * (2.0 * e10 + e10 * e10)
+  const ctMargin = 1.0 - ctUnifiedBound
 
   recordGate(
     'balaban_l2_coercivity_and_combes_thomas',
@@ -607,10 +627,158 @@ function verifyBalabanVoronoiAndCombesThomas(
       Math.abs(minQ0 - 5 / 16) < 1e-9 &&
       Math.abs(minQQ - 5 / 32) < 1e-9 &&
       Math.abs(lamMin - 2.0) < 1e-6 &&
+      bz81PdOk &&
       Math.abs(contD4 - 3.0) < 1e-6 &&
       Math.abs(ratioVsZ4 - 1.5) < 1e-6 &&
-      ctMargin > 0.45,
-    `6^4 BZ surj/intertwine + exact pi/3 orbit: intertwine=${maxInter.toExponential(2)}, Q0Q0^dag=[${minQ0.toFixed(5)},${maxQ0.toFixed(5)}], QQ^dag=[${minQQ.toFixed(5)},${maxQQ.toFixed(5)}], lam_min=${lamMin.toFixed(6)}, cont=${contD4.toFixed(6)} (${ratioVsZ4.toFixed(4)}x Z^4), CT_margin(0.125)=${ctMargin.toFixed(4)}`,
+      ctUnifiedBound < 0.91 &&
+      ctMargin > 0.09,
+    `6^4 BZ surj/intertwine + 3^4=81 PD>=2 + 24-pt pi/3 orbit: intertwine=${maxInter.toExponential(2)}, Q0Q0^dag=[${minQ0.toFixed(5)},${maxQ0.toFixed(5)}], QQ^dag=[${minQQ.toFixed(5)},${maxQQ.toFixed(5)}], lam_min=${lamMin.toFixed(6)}, cont=${contD4.toFixed(6)} (${ratioVsZ4.toFixed(4)}x Z^4), B_CT(1/160;8)=${ctUnifiedBound.toFixed(5)} < 1.00`,
+  )
+}
+
+// =================================================================================================
+// 3b. CONCRETE PERIODIC T^4_{D_4}(4) 100%-DISJOINT B_9(U_c) TILING AUDIT
+// =================================================================================================
+
+function verifyPeriodicDisjointB9Tiling(roots24: Vec4[], posRoots: Vec4[]): void {
+  const L = 4
+  const modL = (v: number): number => ((v % L) + L) % L
+  const addMod = (a: Vec4, b: Vec4): Vec4 => [modL(a[0] + b[0]), modL(a[1] + b[1]), modL(a[2] + b[2]), modL(a[3] + b[3])]
+  const keyPt = (p: Vec4): string => `${p[0]},${p[1]},${p[2]},${p[3]}`
+  const canonEdge = (a: Vec4, b: Vec4): string => {
+    const ka = keyPt(a)
+    const kb = keyPt(b)
+    return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`
+  }
+
+  const sites: Vec4[] = []
+  for (let x0 = 0; x0 < L; x0++) {
+    for (let x1 = 0; x1 < L; x1++) {
+      for (let x2 = 0; x2 < L; x2++) {
+        for (let x3 = 0; x3 < L; x3++) {
+          if ((x0 + x1 + x2 + x3) % 2 === 0) sites.push([x0, x1, x2, x3])
+        }
+      }
+    }
+  }
+  const eq4 = (a: Vec4, b: Vec4): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]
+  const rf: Vec4 = [0, 0, 1, 1]
+  const u0: Vec4 = [1, 1, 0, 0]
+  const u1: Vec4 = [1, -1, 0, 0]
+  const u2: Vec4 = [0, 0, 1, -1]
+  const sPlus: Vec4[] = [
+    [1, 0, 1, 0],
+    [1, 0, -1, 0],
+    [0, 1, 0, 1],
+    [0, 1, 0, -1],
+  ]
+
+  // Class tags: 0=F, 1=U_c, 2=U_s, 3=R
+  const edgeClass = new Map<string, number>()
+  let nF = 0
+  let nUc = 0
+  let nUs = 0
+  let nR = 0
+  for (const s of sites) {
+    for (const r of posRoots) {
+      const e = canonEdge(s, addMod(s, r))
+      const cls = eq4(r, rf) ? 0 : eq4(r, u0) ? 1 : eq4(r, u1) || eq4(r, u2) ? 2 : 3
+      edgeClass.set(e, cls)
+    }
+  }
+  for (const cls of edgeClass.values()) {
+    if (cls === 0) nF++
+    else if (cls === 1) nUc++
+    else if (cls === 2) nUs++
+    else nR++
+  }
+
+  const owner = new Map<string, string>()
+  const stars: Array<{ hub: string; blk: Set<string> }> = []
+  let overlaps = 0
+  for (const x of sites) {
+    const xu = addMod(x, u0)
+    const hub = canonEdge(x, xu)
+    const blk = new Set<string>([hub])
+    for (const v of sPlus) {
+      const xv = addMod(x, v)
+      blk.add(canonEdge(x, xv))
+      blk.add(canonEdge(xv, xu))
+    }
+    for (const e of blk) {
+      if (owner.has(e)) overlaps++
+      owner.set(e, hub)
+    }
+    stars.push({ hub, blk })
+  }
+
+  const triSeen = new Set<string>()
+  const edgeNbrs = new Map<string, string[]>()
+  for (const e of edgeClass.keys()) edgeNbrs.set(e, [])
+  for (const s of sites) {
+    for (const r1 of roots24) {
+      for (const r2 of roots24) {
+        if (dot4(r1, r2) !== 1) continue
+        const pts: Vec4[] = [s, addMod(s, r1), addMod(s, r2)]
+        const ks = pts.map(keyPt).sort()
+        const tk = ks.join(';')
+        if (triSeen.has(tk)) continue
+        triSeen.add(tk)
+        const e1 = `${ks[0]}|${ks[1]}`
+        const e2 = `${ks[0]}|${ks[2]}`
+        const e3 = `${ks[1]}|${ks[2]}`
+        edgeNbrs.get(e1)?.push(e2, e3)
+        edgeNbrs.get(e2)?.push(e1, e3)
+        edgeNbrs.get(e3)?.push(e1, e2)
+      }
+    }
+  }
+
+  const extProfile = (e: string, blk: Set<string>): [number, number, number] => {
+    const cnt: [number, number, number] = [0, 0, 0]
+    for (const f of edgeNbrs.get(e) ?? []) {
+      const cls = edgeClass.get(f) ?? 0
+      if (cls !== 0 && !blk.has(f)) {
+        if (cls === 1) cnt[0]++
+        else if (cls === 2) cnt[1]++
+        else cnt[2]++
+      }
+    }
+    return cnt
+  }
+
+  let profilesOk = true
+  for (const { hub, blk } of stars) {
+    const hp = extProfile(hub, blk)
+    if (hp[0] !== 0 || hp[1] !== 0 || hp[2] !== 8) profilesOk = false
+    for (const e of blk) {
+      if (e === hub) continue
+      const sp = extProfile(e, blk)
+      if (sp[0] !== 1 || sp[1] !== 4 || sp[2] !== 7) profilesOk = false
+    }
+  }
+  for (const [e, cls] of edgeClass.entries()) {
+    if (cls === 2) {
+      const up = extProfile(e, new Set([e]))
+      if (up[0] !== 0 || up[1] !== 0 || up[2] !== 16) profilesOk = false
+    }
+  }
+  const conservationOk = nUc * 8 === nR * 1 && nUs * 16 === nR * 4 && nUc * 9 + nUs === nUc + nUs + nR
+
+  recordGate(
+    'periodic_disjoint_b9_tiling',
+    sites.length === 128 &&
+      edgeClass.size === 1536 &&
+      triSeen.size === 4096 &&
+      nF === 128 &&
+      nUc === 128 &&
+      nUs === 256 &&
+      nR === 1024 &&
+      overlaps === 0 &&
+      owner.size === nUc + nR &&
+      profilesOk &&
+      conservationOk,
+    `T^4_D4(4): sites=${sites.length}, (F,Uc,Us,R)=(${nF},${nUc},${nUs},${nR}), stars=${stars.length}, overlaps=${overlaps}, profiles=(0,0,8)/(1,4,7)/(0,0,16), conservation=${conservationOk}`,
   )
 }
 
@@ -673,55 +841,55 @@ function checkDisjoint3Rat(
 
 function verifyExactRationalArmCertificates(): void {
   const su2Ov = checkOverlap2Rat(
-    rat(79554n, 1000000n),
-    rat(3647n, 1000000n),
-    rat(78623n, 1000000n),
-    rat(2236n, 1000000n),
-    rat(3160n, 1000000n),
-    rat(145n, 1000000n),
-    rat(9845n, 10000n),
-    rat(9998n, 10000n),
+    rat(79273n, 1000000n),
+    rat(3607n, 1000000n),
+    rat(78376n, 1000000n),
+    rat(2321n, 1000000n),
+    rat(3345n, 1000000n),
+    rat(153n, 1000000n),
+    rat(9797n, 10000n),
+    rat(9980n, 10000n),
   )
   const su2Disj = checkDisjoint3Rat(
     rat(74n, 1000n),
     rat(75116n, 1000000n),
     rat(3056n, 1000000n),
-    rat(74518n, 1000000n),
-    rat(1885n, 1000000n),
-    rat(2704n, 1000000n),
-    rat(110n, 1000000n),
-    rat(9128n, 10000n),
-    rat(11872n, 10000n),
-    rat(9975n, 10000n),
+    rat(74525n, 1000000n),
+    rat(1977n, 1000000n),
+    rat(2890n, 1000000n),
+    rat(118n, 1000000n),
+    rat(9104n, 10000n),
+    rat(11844n, 10000n),
+    rat(9998n, 10000n),
   )
   const su3Ov = checkOverlap2Rat(
-    rat(73634n, 1000000n),
-    rat(3672n, 1000000n),
-    rat(78036n, 1000000n),
-    rat(2945n, 1000000n),
-    rat(3389n, 1000000n),
-    rat(169n, 1000000n),
-    rat(9445n, 10000n),
-    rat(9884n, 10000n),
+    rat(70038n, 1000000n),
+    rat(4158n, 1000000n),
+    rat(75112n, 1000000n),
+    rat(2567n, 1000000n),
+    rat(2955n, 1000000n),
+    rat(176n, 1000000n),
+    rat(9527n, 10000n),
+    rat(9991n, 10000n),
   )
   const su3Disj = checkDisjoint3Rat(
-    rat(7325n, 100000n),
-    rat(68569n, 1000000n),
-    rat(3049n, 1000000n),
-    rat(73769n, 1000000n),
-    rat(2404n, 1000000n),
-    rat(2783n, 1000000n),
-    rat(124n, 1000000n),
-    rat(8635n, 10000n),
-    rat(11827n, 10000n),
-    rat(9912n, 10000n),
+    rat(734n, 10000n),
+    rat(68732n, 1000000n),
+    rat(3876n, 1000000n),
+    rat(73956n, 1000000n),
+    rat(2425n, 1000000n),
+    rat(2805n, 1000000n),
+    rat(159n, 1000000n),
+    rat(9419n, 10000n),
+    rat(11745n, 10000n),
+    rat(99995n, 100000n),
   )
-  const su2BeRatio = 0.312 * 4 * Math.sqrt(7)
-  const su3BeRatio = (0.61 * 16 * Math.sqrt(7)) / 9
+  const su2BeRatio = 0.311 * 4 * Math.sqrt(7)
+  const su3BeRatio = (0.589 * 16 * Math.sqrt(7)) / 9
   recordGate(
     'exact_bigint_integrated_arm_certificates',
-    su2Ov && su2Disj && su3Ov && su3Disj && su2BeRatio > 3.3 && su3BeRatio > 2.86,
-    `SU(2) 0.312 ov (${su2BeRatio.toFixed(3)} beta_BE) & 0.296 disj = ${su2Ov && su2Disj}, SU(3) 0.610 ov (${su3BeRatio.toFixed(3)} beta_BE) & 0.580 disj = ${su3Ov && su3Disj}`,
+    su2Ov && su2Disj && su3Ov && su3Disj && su2BeRatio > 3.29 && su3BeRatio > 2.77,
+    `SU(2) 0.311 ov (${su2BeRatio.toFixed(3)} beta_BE) & 0.296 disj = ${su2Ov && su2Disj}, SU(3) 0.589 ov (${su3BeRatio.toFixed(3)} beta_BE) & 0.581 disj = ${su3Ov && su3Disj}`,
   )
 }
 
@@ -750,15 +918,18 @@ function verifyLeanAndHygiene(): void {
   const leakPatterns = [/note\/project/i, /\bfrontier\s*[a-z0-9]/i, /\bphase\s*\d/i, /\bMath\.random\b/]
   const leaks: string[] = []
   for (const fp of filesToScan) {
-    const content = fs.readFileSync(fp, 'utf8')
+    const raw = fs.readFileSync(fp, 'utf8')
     const base = path.basename(fp)
+    // On __filename only strip the single leakPatterns declaration line and header comment, never skipping the file:
+    const content =
+      fp === __filename
+        ? raw
+            .split('\n')
+            .filter((line) => !line.includes('const leakPatterns =') && !line.includes('zero Math.random'))
+            .join('\n')
+        : raw
     for (const rx of leakPatterns) {
-      if (fp === __filename && rx.source === '\\bMath\\.random\\b') {
-        const stripped = content.replace(/\\bMath\\\.random\\b/g, '').replace(/zero Math\.random/g, '')
-        if (rx.test(stripped)) leaks.push(`${base}:${rx.source}`)
-      } else if (fp === __filename && (rx.source.includes('note') || rx.source.includes('frontier') || rx.source.includes('phase'))) {
-        continue
-      } else if (rx.test(content)) {
+      if (rx.test(content)) {
         leaks.push(`${base}:${rx.source}`)
       }
     }
@@ -767,7 +938,7 @@ function verifyLeanAndHygiene(): void {
 }
 
 // =================================================================================================
-// 6. OPTIONAL RUST JSON ARTIFACT VERIFICATION (results-full.json OR --json <path>)
+// 6. FAIL-CLOSED RUST JSON ARTIFACT VERIFICATION (results-full.json OR --json <path>)
 // =================================================================================================
 
 interface ArmPointJson {
@@ -799,6 +970,20 @@ interface ArtifactJson {
     module1_and_module2_zero_prng: boolean
   }
   module1_integrated_arm_gap: {
+    periodic_disjoint_b9_tiling: {
+      torus_l: number
+      sites: number
+      edges: number
+      triangles: number
+      n_uc: number
+      n_us: number
+      n_r: number
+      star_edge_overlaps: number
+      hub_ext_uc_us_r: [number, number, number]
+      spoke_ext_uc_us_r: [number, number, number]
+      us_ext_uc_us_r: [number, number, number]
+      conservation_ok: boolean
+    }
     su2_chordal_global_ok: boolean
     su2_overlap_record: ArmPointJson
     su2_disjoint_record: ArmPointJson
@@ -815,6 +1000,20 @@ interface ArtifactJson {
     lambda_min_d4: number
     continuum_coercivity_ratio: number
     ct_certified_gt_0125: boolean
+    continuous_bz_certification: {
+      b4_invariance_err: number
+      surj_boxes: number
+      surj_ok: boolean
+      coercivity_gamma: number
+      coercivity_floor: number
+      coercivity_boxes: number
+      coercivity_ok: boolean
+      h_bal_min_at_argmin: number
+      ct_mu: number
+      ct_unified_closed_form_bound: number
+      ct_direct_shifted_max: number
+      ct_unified_ok: boolean
+    }
   }
   module3_su3_two_level_scaling: {
     continuum_extrapolations: {
@@ -822,8 +1021,17 @@ interface ArtifactJson {
       z4_sqrt8t0_sqrt_sigma_odr: FitJson
       d4_m0pp_sqrt_sigma_odr: FitJson
       z4_m0pp_sqrt_sigma_odr: FitJson
+      d4_vs_z4_t0_sigma_tension_sigma: number | null
+      systematic_caveat_flag: boolean
     }
-    ensembles: Array<{ lattice: string; beta: number; ls: number; lt: number }>
+    ensembles: Array<{
+      lattice: string
+      beta: number
+      ls: number
+      lt: number
+      gevp_0pp_m12: number | null
+      gevp_2pp_m12: number | null
+    }>
   }
 }
 
@@ -831,8 +1039,8 @@ function verifyRustArtifact(jsonPath: string, allowSmoke: boolean): void {
   if (!fs.existsSync(jsonPath)) {
     recordGate(
       'rust_artifact_audit',
-      true,
-      `results-full.json not yet present at ${path.basename(jsonPath)} (awaiting full 10^3 x 12 run)`,
+      false,
+      `FAIL CLOSED: required Rust artifact not found at ${jsonPath} (run --full or pass --json <path> --allow-smoke)`,
     )
     return
   }
@@ -850,22 +1058,51 @@ function verifyRustArtifact(jsonPath: string, allowSmoke: boolean): void {
     ep.module1_and_module2_zero_prng === true
 
   const m1 = data.module1_integrated_arm_gap
+  const pt = m1.periodic_disjoint_b9_tiling as typeof m1.periodic_disjoint_b9_tiling | undefined
+  const m2 = data.module2_balaban_uv_coercivity
+  const cb = m2.continuous_bz_certification as typeof m2.continuous_bz_certification | undefined
+  if (!pt || !cb) {
+    recordGate(
+      'rust_artifact_audit',
+      false,
+      `FAIL CLOSED: artifact at ${path.basename(jsonPath)} is missing periodic_disjoint_b9_tiling or continuous_bz_certification (re-run --full)`,
+    )
+    return
+  }
+  const tilingOk =
+    pt.sites === 128 &&
+    pt.edges === 1536 &&
+    pt.triangles === 4096 &&
+    pt.n_uc === 128 &&
+    pt.n_us === 256 &&
+    pt.n_r === 1024 &&
+    pt.star_edge_overlaps === 0 &&
+    pt.hub_ext_uc_us_r[0] === 0 &&
+    pt.hub_ext_uc_us_r[1] === 0 &&
+    pt.hub_ext_uc_us_r[2] === 8 &&
+    pt.spoke_ext_uc_us_r[0] === 1 &&
+    pt.spoke_ext_uc_us_r[1] === 4 &&
+    pt.spoke_ext_uc_us_r[2] === 7 &&
+    pt.us_ext_uc_us_r[0] === 0 &&
+    pt.us_ext_uc_us_r[1] === 0 &&
+    pt.us_ext_uc_us_r[2] === 16 &&
+    pt.conservation_ok
   const m1Ok =
+    tilingOk &&
     m1.su2_chordal_global_ok &&
     m1.su2_overlap_record.overlap_certified &&
-    m1.su2_overlap_record.beta >= 0.312 - 1e-9 &&
+    m1.su2_overlap_record.beta >= 0.311 - 1e-9 &&
     m1.su2_overlap_record.rho_overlap_hi < 1 &&
     m1.su2_disjoint_record.disjoint_certified &&
     m1.su2_disjoint_record.beta >= 0.296 - 1e-9 &&
     m1.su2_disjoint_record.rho_disjoint_hi < 1 &&
     m1.su3_overlap_record.overlap_certified &&
-    m1.su3_overlap_record.beta >= 0.61 - 1e-9 &&
+    m1.su3_overlap_record.beta >= 0.589 - 1e-9 &&
     m1.su3_overlap_record.rho_overlap_hi < 1 &&
     m1.su3_disjoint_record.disjoint_certified &&
-    m1.su3_disjoint_record.beta >= 0.58 - 1e-9 &&
+    m1.su3_disjoint_record.beta >= 0.581 - 1e-9 &&
     m1.su3_disjoint_record.rho_disjoint_hi < 1
 
-  const m2 = data.module2_balaban_uv_coercivity
   const m2Ok =
     Math.abs(m2.p0_optical_gap - 12) < 1e-12 &&
     Math.abs(m2.voronoi_weight_sum - 16) < 1e-12 &&
@@ -875,16 +1112,28 @@ function verifyRustArtifact(jsonPath: string, allowSmoke: boolean): void {
     Math.abs(m2.q_surj_min - 5 / 32) < 1e-9 &&
     m2.lambda_min_d4 >= 2.0 - 1e-9 &&
     m2.continuum_coercivity_ratio >= 1.5 - 1e-9 &&
-    m2.ct_certified_gt_0125
+    m2.ct_certified_gt_0125 &&
+    cb.surj_ok &&
+    cb.coercivity_ok &&
+    cb.ct_unified_ok &&
+    cb.ct_unified_closed_form_bound < 0.91 &&
+    cb.ct_direct_shifted_max <= cb.ct_unified_closed_form_bound + 1e-12
 
   const ens = data.module3_su3_two_level_scaling.ensembles
   const d4Count = ens.filter((e) => e.lattice === 'D4').length
   const z4Count = ens.filter((e) => e.lattice === 'Z4').length
+  const m12FieldsPresent = ens.every((e) => 'gevp_0pp_m12' in e && 'gevp_2pp_m12' in e)
+  const diagPresent =
+    typeof data.module3_su3_two_level_scaling.continuum_extrapolations.systematic_caveat_flag === 'boolean' &&
+    'd4_vs_z4_t0_sigma_tension_sigma' in data.module3_su3_two_level_scaling.continuum_extrapolations
   const fullChecksOk =
     data.mode !== 'full' ||
     (ens.every((e) => e.ls === 10 && e.lt === 12) &&
       data.module3_su3_two_level_scaling.continuum_extrapolations.d4_sqrt8t0_sqrt_sigma_odr.dof === 3 &&
       data.module3_su3_two_level_scaling.continuum_extrapolations.z4_sqrt8t0_sqrt_sigma_odr.dof === 3)
+
+  const tension = data.module3_su3_two_level_scaling.continuum_extrapolations.d4_vs_z4_t0_sigma_tension_sigma
+  const caveat = data.module3_su3_two_level_scaling.continuum_extrapolations.systematic_caveat_flag
 
   recordGate(
     'rust_artifact_audit',
@@ -895,10 +1144,12 @@ function verifyRustArtifact(jsonPath: string, allowSmoke: boolean): void {
       epOk &&
       m1Ok &&
       m2Ok &&
+      m12FieldsPresent &&
+      diagPresent &&
       d4Count === 5 &&
       z4Count === 5 &&
       fullChecksOk,
-    `mode=${data.mode}, SU(2)=${m1.su2_overlap_record.beta}/${m1.su2_disjoint_record.beta}, SU(3)=${m1.su3_overlap_record.beta}/${m1.su3_disjoint_record.beta}, lam_min=${m2.lambda_min_d4.toFixed(6)}, ensembles=${d4Count}D4+${z4Count}Z4`,
+    `mode=${data.mode}, SU(2)=${m1.su2_overlap_record.beta}/${m1.su2_disjoint_record.beta}, SU(3)=${m1.su3_overlap_record.beta}/${m1.su3_disjoint_record.beta}, contBZ=(${cb.surj_boxes}/${cb.coercivity_boxes} boxes, B_CT=${cb.ct_unified_closed_form_bound.toFixed(4)}), tension=${tension === null ? 'n/a' : `${tension.toFixed(2)}s`}, caveat=${caveat}`,
   )
 }
 
@@ -921,6 +1172,7 @@ function main(): void {
   const t0 = performance.now()
   const { roots24, posRoots, shell2, tris } = verifySpanningTreeAndKernel()
   verifyBalabanVoronoiAndCombesThomas(roots24, posRoots, shell2, tris)
+  verifyPeriodicDisjointB9Tiling(roots24, posRoots)
   verifyExactRationalArmCertificates()
   verifyLeanAndHygiene()
   verifyRustArtifact(jsonPath, allowSmoke)

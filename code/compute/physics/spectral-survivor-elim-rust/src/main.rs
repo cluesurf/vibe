@@ -1,17 +1,21 @@
 //! Exact zero-PRNG multi-core spectral radius engine for 4D right-angled hyperbolic
 //! Coxeter honeycombs `{3, 4, 3, 4}` and `{5, 3, 3, 4}`:
-//! 1. Exact Depth 1..4 reciprocal suffix automaton solver & rational certifier (`--dump-d4`).
-//! 2. Survivor-elimination variational engine: 1-step, 2-step, 3-step, and adaptive
-//!    stationary-mass Top-K pruned 4-step Cartier-Foata Markov states + exact deterministic
-//!    1-step Krylov filter `phi = (A - alpha I) psi` (`mu_0..mu_3` via exact `W(F_4)` orbits,
-//!    zero Monte Carlo) + exact `BigUint` algebraic candidate elimination over all 17
-//!    `H <= 5, deg <= 4` survivors.
+//! 1. Exact Depth 1..4 reciprocal suffix automaton solver & rational certifier (`--dump-d4`),
+//!    certifying `U_4 = 237833635627383 / 20779385000000 < 11.445654`.
+//! 2. Variational lower-bound and survivor-audit engine: 1-step, 2-step, and 3-step Cartier-Foata
+//!    Markov states with finite-support outward-rounded Rayleigh-Ritz certification (`K = 1600`
+//!    in `--full` mode yields `L_cert = 11.442346654`, tightening `[L_cert, U_8]` by `6x` to width
+//!    `7.52e-4`), plus an exact deterministic 1-step Krylov check (`mu_0..mu_3` via exact `W(F_4)`
+//!    orbits, zero Monte Carlo) and exact `BigUint` sign auditing over all 17 `H <= 5, deg <= 4`
+//!    algebraic candidates. All `17/17` candidates remain honestly unresolved inside
+//!    `[11.442493, 11.443013]` (`~1.47e-4` gap still open below the lowest candidate).
 //! 3. Exact `W(F_4)`-quotiented two-shell return-walk streaming using the diamond-pair
 //!    identity (`a_{2R}` from `B_{R-1}` alone, computing up to `a_18` without storing `S_9`)
-//!    with Dlog-Pade and Richardson singularity-exponent estimation.
+//!    with Hankel linear-system Dlog-Pade and Richardson singularity-exponent estimation.
 //! 4. Exact `Z[sqrt(5)]` 600-cell commutation graph `Gamma_120`, `W(H_4)` (order `14,400`),
-//!    Depth 1..3 reciprocal suffix automaton upper bounds, and 1-step Cartier-Foata lower
-//!    bound for the compact hyperbolic twin `{5, 3, 3, 4}`.
+//!    Depth 1..2 reciprocal suffix automaton upper bounds (`U_1`, `U_2`), and 0-step / 675-orbit
+//!    1-step Cartier-Foata lower bounds (`CF L_0`, `CF L_1`) for the compact hyperbolic twin
+//!    `{5, 3, 3, 4}`.
 //!
 //! Zero external crates, zero PRNGs, 100% deterministic.
 

@@ -1,0 +1,203 @@
+{
+  "mode": "full",
+  "elapsed_ms": 8453.840165999999954,
+  "epistemic_scope": {
+    "tier_a_lean_module": "code/proof/Vibe/DynamicalGaugeFermionScattering3D.lean",
+    "tier_b_rust_engine": "code/compute/physics/dynamical-gauge-fermion-3d-rust/src/main.rs",
+    "tier_c_open_boundary": "Finite-volume 3D/4D SU(2) and Q8 quantum-link meson scattering, string breaking, and glueball decay remain strictly distinct from infinite-volume continuum 3+1D SU(3) QCD hadron scattering and chiral symmetry breaking."
+  },
+  "part1_3d_open_book_su2_qca": {
+    "n_sites": 6,
+    "n_edges": 7,
+    "n_plaquettes": 2,
+    "dim_phys_b0": 677,
+    "max_basis_orthonorm_err": 9.214851104388799e-15,
+    "max_basis_gauss_err": 0.0,
+    "max_singlet_leakage_err": 1.705532491534562e-13,
+    "max_gate_unitarity_err": 2.275957200481571e-14,
+    "u_gf_unitarity_err": 1.378896996584444e-13,
+    "u_gf_reversal_err": 2.755573603033368e-13,
+    "micro_nonsinglet_probes": 8,
+    "micro_min_probe_gauss_norm": 0.866025403784439,
+    "micro_min_gen_gauss_norm": 0.707106781186548,
+    "micro_u_gf_gauss_comm_err": 1.085786990878027e-15,
+    "micro_u_bare_gauss_comm_err": 0.249798081450368,
+    "light_cone_dist2_err": 0.0,
+    "bare_parity_freeze_cross_prob": 0.0,
+    "dyn_parity_lift_cross_prob": 0.684393236128227,
+    "m_quark": 0.550000000000000,
+    "t_hop": 0.700000000000000,
+    "g_sq": 4.000000000000000,
+    "beta": 0.450000000000000,
+    "dt": 0.300000000000000,
+    "steps": 40,
+    "e_vac": -2.272458754552342,
+    "e_1meson": -0.061558240603350,
+    "m_meson": 2.210900513948993,
+    "e_2meson": 5.199999999999998,
+    "two_meson_gauge_shift": 3.050657726654355,
+    "zero_link_free_2body_err": 1.554312234475219e-15,
+    "exp_a_meson_scattering": {
+      "init_gauss_err": 0.0,
+      "init_s_ent": 0.0,
+      "min_singlet_purity": 0.999999999999699,
+      "max_p_scatter": 0.999572868986635,
+      "max_p_rearranged": 0.067089952164597,
+      "max_s_ent": 2.996478901194059,
+      "final_s_ent": 2.938516333382618,
+      "free_control_s_ent": 2.020605904817765e-14
+    },
+    "exp_b_string_breaking": {
+      "m_sb": 1.000000000000000,
+      "g_sq_sb": 2.600000000000000,
+      "sigma_sb": 0.975000000000000,
+      "r_sb_threshold": 2.051282051282051,
+      "distances": [
+        {
+          "r": 1,
+          "x_src": 2,
+          "y_sink": 1,
+          "dim_phys": 994,
+          "v_dyn": 1.007077879731287,
+          "v_quenched": 0.975000000000000,
+          "n_pair": 0.068705490171790,
+          "n_links": 1.117076390235177,
+          "max_gauss_err": 0.0
+        },
+        {
+          "r": 2,
+          "x_src": 2,
+          "y_sink": 0,
+          "dim_phys": 1080,
+          "v_dyn": 1.899564499071663,
+          "v_quenched": 1.950000000000000,
+          "n_pair": 0.076233245642943,
+          "n_links": 2.044412056741927,
+          "max_gauss_err": 0.0
+        },
+        {
+          "r": 3,
+          "x_src": 2,
+          "y_sink": 4,
+          "dim_phys": 977,
+          "v_dyn": 2.149787537944870,
+          "v_quenched": 2.925000000000000,
+          "n_pair": 1.021758657826493,
+          "n_links": 0.158995268361231,
+          "max_gauss_err": 0.0
+        }
+      ],
+      "crossing_scan": [
+        {
+          "g_sq": 0.800000000000000,
+          "sigma_r3": 0.900000000000000,
+          "e0_rel": 1.251902541767249,
+          "e1_rel": 1.402064688171493,
+          "gap_e1_e0": 0.150162146404244,
+          "n_pair_gs": 0.134647154129677,
+          "n_links_gs": 3.195454328382645
+        },
+        {
+          "g_sq": 1.200000000000000,
+          "sigma_r3": 1.350000000000000,
+          "e0_rel": 1.639014171848799,
+          "e1_rel": 1.785626818693106,
+          "gap_e1_e0": 0.146612646844307,
+          "n_pair_gs": 0.142679769323124,
+          "n_links_gs": 3.119934437839115
+        },
+        {
+          "g_sq": 1.500000000000000,
+          "sigma_r3": 1.687500000000000,
+          "e0_rel": 1.925741292656596,
+          "e1_rel": 2.073094977858096,
+          "gap_e1_e0": 0.147353685201501,
+          "n_pair_gs": 0.166046068697005,
+          "n_links_gs": 3.019531816147520
+        },
+        {
+          "g_sq": 1.780000000000000,
+          "sigma_r3": 2.002500000000000,
+          "e0_rel": 2.178130048942729,
+          "e1_rel": 2.339876178159661,
+          "gap_e1_e0": 0.161746129216932,
+          "n_pair_gs": 0.274919515620205,
+          "n_links_gs": 2.684422451010672
+        },
+        {
+          "g_sq": 2.000000000000000,
+          "sigma_r3": 2.250000000000000,
+          "e0_rel": 2.320780858622123,
+          "e1_rel": 2.512301370993776,
+          "gap_e1_e0": 0.191520512371653,
+          "n_pair_gs": 0.672267330491667,
+          "n_links_gs": 1.527905077734082
+        },
+        {
+          "g_sq": 2.300000000000000,
+          "sigma_r3": 2.587500000000000,
+          "e0_rel": 2.371316574431052,
+          "e1_rel": 2.746879227270251,
+          "gap_e1_e0": 0.375562652839199,
+          "n_pair_gs": 0.992306971993004,
+          "n_links_gs": 0.559331801783736
+        },
+        {
+          "g_sq": 2.600000000000000,
+          "sigma_r3": 2.925000000000000,
+          "e0_rel": 2.376690687163242,
+          "e1_rel": 3.021371664686091,
+          "gap_e1_e0": 0.644680977522849,
+          "n_pair_gs": 1.032016497907632,
+          "n_links_gs": 0.406142975784572
+        },
+        {
+          "g_sq": 3.000000000000000,
+          "sigma_r3": 3.375000000000000,
+          "e0_rel": 2.372990616018075,
+          "e1_rel": 3.389193865254292,
+          "gap_e1_e0": 1.016203249236217,
+          "n_pair_gs": 1.041394403248453,
+          "n_links_gs": 0.337479413273897
+        }
+      ],
+      "avoided_gap_min": 0.146612646844307,
+      "quenched_gap_min": 0.0,
+      "quenched_r3_v": 2.925000000000000,
+      "realtime_max_p_broken": 0.087337070719268,
+      "realtime_max_n_pair": 0.536489574098832,
+      "realtime_min_n_links": 2.396469608946575,
+      "realtime_quenched_p_broken": 0.0
+    },
+    "exp_c_glueball_decay": {
+      "m_glueball_diag": 8.272458754552341,
+      "m_glueball_pure": 5.999999999999999,
+      "init_singlet_err": 0.0,
+      "max_p_2meson": 0.340426363138282,
+      "final_p_2meson": 0.220035471773138,
+      "min_survival": 0.001192270182304,
+      "max_n_pairs": 3.134939008713630,
+      "pure_gauge_control_p_2meson": 0.0
+    }
+  },
+  "part2_d4_butterfly_q8_qca": {
+    "q8_closure_pairs": 64,
+    "q8_max_closure_err": 0.0,
+    "q8_max_unitarity_err": 0.0,
+    "q8_max_det_err": 0.0,
+    "q8_xz_comm_frob": 2.828427124746190,
+    "micro_q8_probes": 4,
+    "micro_q8_comm_err": 3.860159170934209e-15,
+    "micro_bare_comm_err": 0.733193446420801,
+    "dim_tree_singlet_nf4": 1192,
+    "singlet_inv_err": 0.0,
+    "singlet_unitarity_err": 9.325873406851315e-15,
+    "m_glueball_q8": 9.000503258486599,
+    "m_2meson_q8": 8.500503258486599,
+    "q8_glueball_max_p_2meson": 0.239423853288841,
+    "q8_glueball_pure_control_p_2meson": 0.0,
+    "q8_scatter_max_p_scatter": 0.999756842369262,
+    "q8_scatter_max_s_ent": 3.984588535847806,
+    "q8_scatter_free_control_s_ent": 0.0
+  }
+}

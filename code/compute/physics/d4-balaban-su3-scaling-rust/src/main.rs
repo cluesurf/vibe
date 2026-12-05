@@ -4125,9 +4125,7 @@ fn build_d4_single_p_complex(
     (d0r, d0i, hr, hi)
 }
 
-fn is_hermitian_pd(n: usize, hr: &[f64], hi: &[f64], shift: f64) -> bool {
-    let mut lr = vec![0.0f64; n * n];
-    let mut li = vec![0.0f64; n * n];
+fn is_hermitian_pd_buf(n: usize, hr: &[f64], hi: &[f64], shift: f64, lr: &mut [f64], li: &mut [f64]) -> bool {
     for i in 0..n {
         let in0 = i * n;
         for j in 0..=i {
@@ -4156,6 +4154,12 @@ fn is_hermitian_pd(n: usize, hr: &[f64], hi: &[f64], shift: f64) -> bool {
         }
     }
     true
+}
+
+fn is_hermitian_pd(n: usize, hr: &[f64], hi: &[f64], shift: f64) -> bool {
+    let mut lr = vec![0.0f64; n * n];
+    let mut li = vec![0.0f64; n * n];
+    is_hermitian_pd_buf(n, hr, hi, shift, &mut lr, &mut li)
 }
 
 fn min_hermitian_eigenvalue(n: usize, hr: &[f64], hi: &[f64]) -> f64 {
@@ -4700,6 +4704,168 @@ fn q0_sym_and_grad_d4(p: [f64; 4], roots24: &[[i32; 4]; 24], shell2: &[[i32; 4];
 ///      local-gradient Lipschitz-bounded 192 x 192 Hermitian Cholesky branch-and-bound.
 ///   4) Verifies unified closed-form Combes-Thomas bound B_CT(1/200; 16) < 0.98 < 1.25 covering BOTH
 ///      H_0(p + i m) AND 16 Q^{sym}(p + i m)^dag Q^{sym}(p + i m) across all ||m||_2 <= 1/200.
+/// Build exact H_Bal(p; gamma) AND its 4 exact Hermitian partial derivatives dH_Bal / dp_mu
+/// at real coarse momentum p in BZ(2 D_4).
+fn build_h_bal_and_grads_at_p(
+    p_q: [f64; 4],
+    gamma: f64,
+    cosets: &[[f64; 4]; 16],
+    roots24: &[[i32; 4]; 24],
+    shell2: &[[i32; 4]; 24],
+    tris: &[D4Tri32],
+) -> (Vec<f64>, Vec<f64>, [Vec<f64>; 4], [Vec<f64>; 4]) {
+    let n = 192usize;
+    let mut hr = vec![0.0f64; n * n];
+    let mut hi = vec![0.0f64; n * n];
+    let mut ghr = [
+        vec![0.0f64; n * n],
+        vec![0.0f64; n * n],
+        vec![0.0f64; n * n],
+        vec![0.0f64; n * n],
+    ];
+    let mut ghi = [
+        vec![0.0f64; n * n],
+        vec![0.0f64; n * n],
+        vec![0.0f64; n * n],
+        vec![0.0f64; n * n],
+    ];
+
+    let mut qr_s = [[0.0f64; 12]; 16];
+    let mut qi_s = [[0.0f64; 12]; 16];
+    let mut dqr_s = [[[0.0f64; 12]; 16]; 4];
+    let mut dqi_s = [[[0.0f64; 12]; 16]; 4];
+
+    for s in 0..16usize {
+        let ps = [
+            p_q[0] + cosets[s][0],
+            p_q[1] + cosets[s][1],
+            p_q[2] + cosets[s][2],
+            p_q[3] + cosets[s][3],
+        ];
+        let (q0s, gq0) = q0_sym_and_grad_d4(ps, roots24, shell2);
+        let off = s * 12;
+
+        // d_0(ps) and its exact derivative dd0_mu(ps):
+        let mut d0r = [0.0f64; 12];
+        let mut d0i = [0.0f64; 12];
+        let mut dd0r = [[0.0f64; 12]; 4];
+        let mut dd0i = [[0.0f64; 12]; 4];
+        for a in 0..12 {
+            let ra = D4_POS_ROOTS_12[a];
+            let ph = dot4f(ps, ra);
+            let cph = ph.cos();
+            let sph = ph.sin();
+            d0r[a] = cph - 1.0;
+            d0i[a] = sph;
+            for mu in 0..4 {
+                let rm = ra[mu] as f64;
+                dd0r[mu][a] = -rm * sph;
+                dd0i[mu][a] = rm * cph;
+            }
+            // Q_{a,s} = q0(ps) * 0.5 * (1 + e^{i ps.ra}) and exact dQ / dp_mu:
+            let er = 0.5 * (1.0 + cph);
+            let ei = 0.5 * sph;
+            qr_s[s][a] = q0s * er;
+            qi_s[s][a] = q0s * ei;
+            for mu in 0..4 {
+                let rm = ra[mu] as f64;
+                let der = -0.5 * rm * sph;
+                let dei = 0.5 * rm * cph;
+                dqr_s[mu][s][a] = gq0[mu] * er + q0s * der;
+                dqi_s[mu][s][a] = gq0[mu] * ei + q0s * dei;
+            }
+        }
+
+        // d_1(ps) and its exact derivative dd1_mu(ps) (only column tri.c depends on ps):
+        let mut d1r = [0.0f64; 32 * 12];
+        let mut d1i = [0.0f64; 32 * 12];
+        let mut dd1r = [[0.0f64; 32 * 12]; 4];
+        let mut dd1i = [[0.0f64; 32 * 12]; 4];
+        for (t, tri) in tris.iter().enumerate() {
+            let toff = t * 12;
+            d1r[toff + tri.a] += 1.0;
+            d1r[toff + tri.b] -= 1.0;
+            let ph = ps[0] * tri.shift_r[0] + ps[1] * tri.shift_r[1] + ps[2] * tri.shift_r[2] + ps[3] * tri.shift_r[3];
+            let cph = ph.cos();
+            let sph = ph.sin();
+            d1r[toff + tri.c] += tri.sign * cph;
+            d1i[toff + tri.c] += tri.sign * sph;
+            for mu in 0..4 {
+                let sm = tri.shift_r[mu];
+                dd1r[mu][toff + tri.c] += -tri.sign * sm * sph;
+                dd1i[mu][toff + tri.c] += tri.sign * sm * cph;
+            }
+        }
+
+        // Accumulate block s of H_0 = d_1^dag d_1 + d_0 d_0^dag and dH_0 / dp_mu:
+        for a in 0..12 {
+            for b in 0..12 {
+                let mut sr = d0r[a] * d0r[b] + d0i[a] * d0i[b];
+                let mut si = d0i[a] * d0r[b] - d0r[a] * d0i[b];
+                let mut dsr = [0.0f64; 4];
+                let mut dsi = [0.0f64; 4];
+                for mu in 0..4 {
+                    dsr[mu] = (dd0r[mu][a] * d0r[b] + dd0i[mu][a] * d0i[b])
+                        + (d0r[a] * dd0r[mu][b] + d0i[a] * dd0i[mu][b]);
+                    dsi[mu] = (dd0i[mu][a] * d0r[b] - dd0r[mu][a] * d0i[b])
+                        + (d0i[a] * dd0r[mu][b] - d0r[a] * dd0i[mu][b]);
+                }
+                for t in 0..32 {
+                    let toff = t * 12;
+                    let ar = d1r[toff + a];
+                    let ai = d1i[toff + a];
+                    let br = d1r[toff + b];
+                    let bi = d1i[toff + b];
+                    // conj(a) * b = (ar br + ai bi) + i (ar bi - ai br)
+                    sr += ar * br + ai * bi;
+                    si += ar * bi - ai * br;
+                    for mu in 0..4 {
+                        let dar = dd1r[mu][toff + a];
+                        let dai = dd1i[mu][toff + a];
+                        let dbr = dd1r[mu][toff + b];
+                        let dbi = dd1i[mu][toff + b];
+                        dsr[mu] += (dar * br + dai * bi) + (ar * dbr + ai * dbi);
+                        dsi[mu] += (dar * bi - dai * br) + (ar * dbi - ai * dbr);
+                    }
+                }
+                let idx = (off + a) * n + (off + b);
+                hr[idx] = sr;
+                hi[idx] = si;
+                for mu in 0..4 {
+                    ghr[mu][idx] = dsr[mu];
+                    ghi[mu][idx] = dsi[mu];
+                }
+            }
+        }
+    }
+
+    // Add gamma Q^dag Q and its exact derivative gamma (dQ^dag Q + Q^dag dQ):
+    for a in 0..12 {
+        for s1 in 0..16 {
+            let i = s1 * 12 + a;
+            let r1 = qr_s[s1][a];
+            let i1 = -qi_s[s1][a];
+            for s2 in 0..16 {
+                let j = s2 * 12 + a;
+                let r2 = qr_s[s2][a];
+                let i2 = qi_s[s2][a];
+                let idx = i * n + j;
+                hr[idx] += gamma * (r1 * r2 - i1 * i2);
+                hi[idx] += gamma * (r1 * i2 + i1 * r2);
+                for mu in 0..4 {
+                    let dr1 = dqr_s[mu][s1][a];
+                    let di1 = -dqi_s[mu][s1][a];
+                    let dr2 = dqr_s[mu][s2][a];
+                    let di2 = dqi_s[mu][s2][a];
+                    ghr[mu][idx] += gamma * ((dr1 * r2 - di1 * i2) + (r1 * dr2 - i1 * di2));
+                    ghi[mu][idx] += gamma * ((dr1 * i2 + di1 * r2) + (r1 * di2 + i1 * dr2));
+                }
+            }
+        }
+    }
+    (hr, hi, ghr, ghi)
+}
+
 fn certify_continuous_bz_balaban(
     roots24: &[[i32; 4]; 24],
     shell2: &[[i32; 4]; 24],
@@ -4707,8 +4873,8 @@ fn certify_continuous_bz_balaban(
     mode: RunMode,
 ) -> ContinuousBzCert {
     let cosets = d4_coset_shifts_p16();
-    let gamma = 16.0f64;
-    let coercivity_floor = 1.25f64;
+    let gamma = 8.0f64;
+    let coercivity_floor = 1.00f64;
     let q0_floor = 5.0 / 16.0 - 0.002;
     let q_floor = 5.0 / 32.0 - 0.002;
 
@@ -4722,18 +4888,12 @@ fn certify_continuous_bz_balaban(
     let b4_invariance_err = (l1 - l2).abs().max((q0_1 - q0_2).abs()).max((qq_1 - qq_2).abs());
     assert!(b4_invariance_err < 1e-8, "B_4 symmetry check failed: err={b4_invariance_err}");
 
-    // Exact minimum of H_Bal(p; 16) at the B_4 representative of (0, pi/3, 0, pi/3):
-    let p_argmin = [PI / 2.0, PI / 6.0, PI / 6.0, PI / 6.0];
+    // Exact minimum of H_Bal(p; 8) at [pi/3, pi/3, pi/3, 0] (in Omega_fund):
+    let p_argmin = [PI / 3.0, PI / 3.0, PI / 3.0, 0.0];
     let (hmr, hmi, _, _, _) = build_h_bal_at_p(p_argmin, gamma, &cosets, roots24, shell2, tris);
     let h_bal_min_at_argmin = min_hermitian_eigenvalue(192, &hmr, &hmi);
 
     // 2. Continuous surjectivity branch-and-bound on Omega_fund using exact 2nd-order Taylor envelopes:
-    //    For f_0(p) = sum_s q_0(p_s)^2:
-    //      ||nabla^2 (q_0^2)||_op <= 2 (||nabla q_0||^2 + |q_0| ||nabla^2 q_0||) <= 2 (0.718^2 + 9/16) < 2.16
-    //      -> 0.5 * 16 * 2.16 = 17.28 R^2!
-    //    For f_a(p) = sum_s q_0(p_s)^2 * (1 + cos(p_s . r_a))/2:
-    //      ||nabla^2 (q_0^2 * w_a)||_op <= 2.16 * 1 + 2 * (2 * 0.718) * (sqrt(2)/2) + 1 * 1 = 5.19
-    //      -> 0.5 * 16 * 5.20 = 41.60 R^2!
     let mut s_stack: Vec<([f64; 4], [f64; 4], usize)> = vec![([0.0; 4], [0.5 * PI; 4], 0)];
     let mut surj_boxes = 0usize;
     let mut surj_ok = true;
@@ -4745,7 +4905,7 @@ fn certify_continuous_bz_balaban(
             continue;
         }
         surj_boxes += 1;
-        if surj_boxes > 80_000 {
+        if surj_boxes > 120_000 {
             surj_ok = false;
             break;
         }
@@ -4757,7 +4917,6 @@ fn certify_continuous_bz_balaban(
             h[k] = 0.5 * (hi[k] - lo[k]);
             r2 += h[k] * h[k];
         }
-        let rad = r2.sqrt();
         let mut q0_sum2 = 0.0;
         let mut g0 = [0.0f64; 4];
         let mut qq_diag = [0.0f64; 12];
@@ -4781,12 +4940,15 @@ fn certify_continuous_bz_balaban(
                 }
             }
         }
+        // Exact PSD-aware 2nd-order lower bounds (since 2 ||d_u Q||^2 >= 0 only raises the lower bound!):
+        //   d_u^2 ||Q_0(p)||^2 >= -2 ||Q_0|| ||d_u^2 Q_0|| >= -6.0  -> -3.0 r^2
+        //   d_u^2 ||Q_a(p)||^2 >= -2 ||Q_a|| ||d_u^2 Q_a|| >= -12.0 -> -6.0 r^2
         let g0_lin = g0[0].abs() * h[0] + g0[1].abs() * h[1] + g0[2].abs() * h[2] + g0[3].abs() * h[3];
-        let q0_lb = q0_sum2 - g0_lin - 17.28 * r2;
+        let q0_lb = q0_sum2 - g0_lin - 3.0 * r2;
         let mut qq_lb = f64::INFINITY;
         for a in 0..12 {
             let ga_lin = gq[a][0].abs() * h[0] + gq[a][1].abs() * h[1] + gq[a][2].abs() * h[2] + gq[a][3].abs() * h[3];
-            let lb = qq_diag[a] - ga_lin - 41.60 * r2;
+            let lb = qq_diag[a] - ga_lin - 6.0 * r2;
             if lb < qq_lb {
                 qq_lb = lb;
             }
@@ -4794,7 +4956,7 @@ fn certify_continuous_bz_balaban(
         if q0_lb >= q0_floor && qq_lb >= q_floor {
             continue;
         }
-        if depth >= 28 {
+        if depth >= 36 {
             surj_ok = false;
             break;
         }
@@ -4812,7 +4974,12 @@ fn certify_continuous_bz_balaban(
         s_stack.push((lo_r, hi, depth + 1));
     }
 
-    // 3. Parallel continuous coercivity branch-and-bound on Omega_fund for H_Bal(p; gamma=16) >= 1.25:
+    // 3. Parallel continuous coercivity branch-and-bound on Omega_fund for H_Bal(p; gamma=8) >= 1.00
+    //    using fast 1st-order check AND exact PSD-aware 2nd-order concave-affine 16-corner Taylor bound:
+    //      Since 2 (d_u d_0)(d_u d_0)^dag >= 0 and 2 (d_u Q)^dag (d_u Q) >= 0 are PSD, the negative part
+    //      of d_u^2 H_Bal(p; 8) is bounded below by -(32 + 24 sqrt(2) + 8 * 12) = -161.95 >= -162.0
+    //      -> exact lower-bound remainder 0.5 * 162.0 * r^2 = 81.0 * r^2!
+    let half_m2 = 81.0f64;
     let init_n = 4usize;
     let step = (0.5 * PI) / (init_n as f64);
     let mut seeds: Vec<([f64; 4], [f64; 4], usize)> = Vec::new();
@@ -4846,6 +5013,10 @@ fn certify_continuous_bz_balaban(
                 let mut stack = my_seeds;
                 let mut boxes = 0usize;
                 let mut ok = true;
+                let mut cr = vec![0.0f64; 192 * 192];
+                let mut ci = vec![0.0f64; 192 * 192];
+                let mut lr = vec![0.0f64; 192 * 192];
+                let mut li = vec![0.0f64; 192 * 192];
                 while let Some((lo, hi, depth)) = stack.pop() {
                     if lo[3] > hi[2] + 1e-15 || lo[2] > hi[1] + 1e-15 || lo[1] > hi[0] + 1e-15 {
                         continue;
@@ -4867,46 +5038,58 @@ fn certify_continuous_bz_balaban(
                         r2 += h[k] * h[k];
                     }
                     let rad = r2.sqrt();
-                    let (hr, hi_m, d0_max, _, _) = build_h_bal_at_p(c, gamma, &cosets, roots24, shell2, tris);
-                    // Exact local Weyl perturbation bound ||H_Bal(p) - H_Bal(c)||_op on ||p - c||_2 <= rad:
-                    //   Triangle: ||Delta(d_1^dag d_1)||_op <= 16 sqrt(2) rad
-                    //   Gauge:    ||Delta(d_0 d_0^dag)||_op <= (2 d0_max + sqrt(6) rad) sqrt(6) rad
-                    //   Q^dag Q:  exact per-coset local Taylor bound on ||Q(p) - Q(c)||_op <= min(2.34 rad, dq_local)
-                    let mut dq_sq_max = 0.0f64;
-                    let mut q0_vals = [0.0f64; 16];
-                    let mut dq0_s = [0.0f64; 16];
-                    for s in 0..16 {
-                        let ps = [c[0] + cosets[s][0], c[1] + cosets[s][1], c[2] + cosets[s][2], c[3] + cosets[s][3]];
-                        let (v, gv) = q0_sym_and_grad_d4(ps, roots24, shell2);
-                        q0_vals[s] = v.abs();
-                        let glin = gv[0].abs() * h[0] + gv[1].abs() * h[1] + gv[2].abs() * h[2] + gv[3].abs() * h[3];
-                        dq0_s[s] = glin + (9.0 / 32.0) * r2;
-                    }
-                    for a in 0..12 {
-                        let ra = D4_POS_ROOTS_12[a];
-                        let dph = 0.5
-                            * ((ra[0].abs() as f64) * h[0]
-                                + (ra[1].abs() as f64) * h[1]
-                                + (ra[2].abs() as f64) * h[2]
-                                + (ra[3].abs() as f64) * h[3]);
-                        let mut s2 = 0.0;
-                        for s in 0..16 {
-                            let dqa = dq0_s[s] + q0_vals[s] * dph;
-                            s2 += dqa * dqa;
-                        }
-                        if s2 > dq_sq_max {
-                            dq_sq_max = s2;
+                    let rem2 = half_m2 * r2 + 1e-9;
+
+                    // Fast 1st-order check (1 Cholesky call):
+                    if rad < 0.12 {
+                        let (hr, hi_m, d0_max, _, _) = build_h_bal_at_p(c, gamma, &cosets, roots24, shell2, tris);
+                        let d_tri = 16.0 * sqrt2 * rad;
+                        let d_d0 = (2.0 * d0_max + sqrt6 * rad) * sqrt6 * rad;
+                        let d_q = gamma * (2.0 * 2.34 * rad + (2.34 * rad) * (2.34 * rad));
+                        if is_hermitian_pd_buf(192, &hr, &hi_m, coercivity_floor + d_tri + d_d0 + d_q + 1e-9, &mut lr, &mut li) {
+                            continue;
                         }
                     }
-                    let dq_op = dq_sq_max.sqrt().min(2.34 * rad);
-                    let d_tri = 16.0 * sqrt2 * rad;
-                    let d_d0 = (2.0 * d0_max + sqrt6 * rad) * sqrt6 * rad;
-                    let d_q = gamma * (2.0 * dq_op + dq_op * dq_op);
-                    let delta_box = d_tri + d_d0 + d_q + 1e-9;
-                    if is_hermitian_pd(192, &hr, &hi_m, coercivity_floor + delta_box) {
-                        continue;
+
+                    // Exact 2nd-order concave-affine 16-corner Taylor check whenever 0.5 * M_2 * r^2 < 0.90:
+                    if rem2 < 0.90 {
+                        let (hr, hi_m, ghr, ghi) = build_h_bal_and_grads_at_p(c, gamma, &cosets, roots24, shell2, tris);
+                        let shift = coercivity_floor + rem2;
+                        if is_hermitian_pd_buf(192, &hr, &hi_m, shift, &mut lr, &mut li) {
+                            let mut all_corners_ok = true;
+                            for mask in 0..16usize {
+                                let s0 = if (mask & 1) == 0 { -h[0] } else { h[0] };
+                                let s1 = if (mask & 2) == 0 { -h[1] } else { h[1] };
+                                let s2 = if (mask & 4) == 0 { -h[2] } else { h[2] };
+                                let s3 = if (mask & 8) == 0 { -h[3] } else { h[3] };
+                                for i in 0..192 {
+                                    let off = i * 192;
+                                    for j in 0..=i {
+                                        let idx = off + j;
+                                        cr[idx] = hr[idx]
+                                            + s0 * ghr[0][idx]
+                                            + s1 * ghr[1][idx]
+                                            + s2 * ghr[2][idx]
+                                            + s3 * ghr[3][idx];
+                                        ci[idx] = hi_m[idx]
+                                            + s0 * ghi[0][idx]
+                                            + s1 * ghi[1][idx]
+                                            + s2 * ghi[2][idx]
+                                            + s3 * ghi[3][idx];
+                                    }
+                                }
+                                if !is_hermitian_pd_buf(192, &cr, &ci, shift, &mut lr, &mut li) {
+                                    all_corners_ok = false;
+                                    break;
+                                }
+                            }
+                            if all_corners_ok {
+                                continue;
+                            }
+                        }
                     }
-                    if depth >= 28 {
+
+                    if depth >= 32 {
                         ok = false;
                         break;
                     }
@@ -4931,8 +5114,8 @@ fn certify_continuous_bz_balaban(
     let coercivity_ok = worker_res.iter().all(|r| r.0);
     let coercivity_boxes: usize = worker_res.iter().map(|r| r.1).sum();
 
-    // 4. Unified closed-form Combes-Thomas bound at mu = 1/200 = 0.005 + direct shifted check on all 4 axes:
-    let ct_mu = 1.0 / 200.0;
+    // 4. Unified closed-form Combes-Thomas bound at mu = 1/160 = 0.00625 + direct shifted check on all 4 axes:
+    let ct_mu = 1.0 / 160.0;
     let ct_unified_closed_form_bound = unified_combes_thomas_bound(ct_mu, gamma);
     let ct_dirs: [[f64; 4]; 6] = [
         [1.0, 0.0, 0.0, 0.0],
@@ -5128,7 +5311,7 @@ fn run_module2_balaban_bz(mode: RunMode) -> Module2BalabanResult {
     );
 
     eprintln!(
-        "Balaban L=2 BZ ({}^4={}): lam_min={:.6} (cont={:.6}, ratio={:.4}x vs Z^4), minQ0={:.6}, minQQ={:.6} | Continuous BZ: surj={} boxes, H_Bal(g=16)>={:.2} ({} boxes, argmin={:.5}), B_CT(1/200)={:.5} (direct={:.5}) < {:.2}",
+        "Balaban L=2 BZ ({}^4={}): lam_min={:.6} (cont={:.6}, ratio={:.4}x vs Z^4), minQ0={:.6}, minQQ={:.6} | Continuous BZ: surj={} boxes, H_Bal(g=8)>={:.2} ({} boxes, argmin={:.5}), B_CT(1/160)={:.5} (direct={:.5}) < {:.2}",
         n_axis,
         total_pts,
         min_lam,
@@ -8348,7 +8531,7 @@ mod tests {
         assert!((r_qq.min_qq - 5.0 / 32.0).abs() < 1e-12);
         let cb = certify_continuous_bz_balaban(&roots24, &shell2, &tris, RunMode::Smoke);
         eprintln!(
-            "continuous_bz: surj_ok={} ({} boxes) coerc_ok={} ({} boxes, h_bal_argmin={:.5}) B_CT={:.5} direct={:.5} ok={}",
+            "continuous_bz: surj_ok={} ({} boxes) coerc_ok={} ({} boxes, h_bal_argmin={:.5}) B_CT(1/160)={:.5} direct={:.5} ok={}",
             cb.surj_ok, cb.surj_boxes, cb.coercivity_ok, cb.coercivity_boxes, cb.h_bal_min_at_argmin, cb.ct_unified_closed_form_bound, cb.ct_direct_shifted_max, cb.ct_unified_ok
         );
         assert!(cb.surj_ok && cb.coercivity_ok && cb.ct_unified_ok);

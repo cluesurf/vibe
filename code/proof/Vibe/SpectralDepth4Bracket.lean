@@ -18,8 +18,11 @@ import Mathlib.Tactic.Ring
 /-!
 # Depth-4 `{3, 4, 3, 4}` Reciprocal Suffix Automaton Kernel Bracket Lift
 
-Pure Lean `4.35.0` + Mathlib formalization lifting the exact `2,197`-state / `2,801`-flag
-`W(F_4)`-quotiented Depth-4 reciprocal suffix automaton upper bound on `Cay(W(Γ_24), S)`:
+Pure Lean `4.35.0` + Mathlib formalization verifying the `2,197`-state / `2,801`-flag Depth-4
+reciprocal suffix automaton certificate for `{3, 4, 3, 4}` (`U_4 = 237833635627383 / 20779385000000`).
+Note on verification boundary: the `W(F_4)`-quotient automaton bijection from `W(Γ_24)` to the
+`2,197`-state table `SpectralDepth4Data` is independently constructed and checked in
+`spectral-survivor-elim-rust` rather than proved inside Lean. Inside Lean, this module certifies:
 
 1. **`thm_sd4_depth4_automaton_and_reciprocity`:**
    Certifies all `2,197` Depth-4 states and `2,801` upward-end flags (`35` independent `64`-state
@@ -27,9 +30,9 @@ Pure Lean `4.35.0` + Mathlib formalization lifting the exact `2,197`-state / `2,
    flag ownership and reciprocity (`d4FlagOwner e = v ∧ e ∈ d4DownFlags v`), exact Depth-1
    stratum lumpability across all `2,197` states (`d4UpByK u = mUp3434 (d4StateK u)`), exact
    direct automaton shell counts `r = 0..4 = [1, 24, 456, 8376, 153192]`, and universal all-`r`
-   (`∀ r : Nat`) equality between the lumped Depth-4 automaton transition operator and the
-   Steinberg spherical growth recurrence `steinbergShell3434 r` (matching `r = 0..7` through
-   `935,634,552` and all higher shells unconditionally).
+   (`∀ r : Nat`) equality proved by induction directly from the `2,197`-state transition table
+   `d4UpEdges` via `d4StateLumpOk` showing `d4AutomatonShellTotal r = steinbergShell3434 r`
+   (matching `r = 0..7` through `935,634,552` and all higher shells unconditionally).
 2. **`thm_sd4_depth4_nagnibeda_upper_and_subgraph_bound`:**
    Certifies positivity of all `2,801` integer weights `d4CertP e > 0` (`Q = 100,000,000`),
    certifies all `2,197` Depth-4 Nagnibeda-Schur row sums against the exact tight rational
@@ -40,9 +43,9 @@ Pure Lean `4.35.0` + Mathlib formalization lifting the exact `2,197`-state / `2,
    2-shell commuting-diamond subgraph of `B_2` using Depth-4 flags `0` and `3`.
 3. **`thm_sd4_combined_spectral_bracket`:**
    Combines the machine-checked CF 1-step lower witness `> 913 / 80 = 11.4125` imported directly
-   from `Vibe.SpectralSharpExt.thm_sse_cf_lower_bound` with the exact Depth-4 ceiling
-   `237833635627383 / 20779385000000 < 11445654 / 1000000` (strictly beating the Depth-3 ceiling
-   `1004723003981 / 87717000000`).
+   from `Vibe.SpectralSharpExt.thm_sse_cf_lower_bound` with the exact Depth-4 automaton ceiling
+   `U_4 = 237833635627383 / 20779385000000 < 11445654 / 1000000` and proves strict rational
+   comparison `913 / 80 < U_4 < U_3` (`1004723003981 / 87717000000`).
 
 Zero `sorry`, zero custom `axiom`, zero `native_decide`, zero `unsafe`.
 -/
@@ -555,17 +558,379 @@ private theorem sd4_lumped_eq_steinberg : ∀ r : Nat, d4LumpedShellTotal r = st
   | 0 => rfl
   | n + 1 => (sd4_steinberg_step_eq n).2.1
 
+/-- Edge multiplicity from Depth-4 state `u` to target state `v` directly from `d4UpEdges u`. -/
+def d4EdgeMult (u v : Nat) : Nat :=
+  (d4UpEdges u).foldl (fun acc (w, _, m) => if w = v then acc + m else acc) 0
+
+/-- Exact `2,197`-state shell pushforward step computed directly from the `2,197`-state transition
+    table `d4UpEdges`: for each target state `v` with `d4StateK v > 0`, sums incoming weighted
+    multiplicities `f u * d4EdgeMult u v` across all `u : Fin 2197` and divides by `d4StateK v`. -/
+def d4TransStep (f : Fin 2197 → Rat) (v : Fin 2197) : Rat :=
+  if d4StateK v.val = 0 then 0
+  else (∑ u : Fin 2197, f u * (d4EdgeMult u.val v.val : Rat)) / (d4StateK v.val : Rat)
+
+/-- Exact `2,197`-state shell distribution `d4ShellDist r : Fin 2197 → Rat` at arbitrary radius
+    `r : Nat`, starting at origin state `0` and iterating `d4TransStep` (`d4UpEdges`) `r` times. -/
+def d4ShellDist : Nat → Fin 2197 → Rat
+  | 0 => fun u => if u.val = 0 then 1 else 0
+  | r + 1 => d4TransStep (d4ShellDist r)
+
+/-- Stratum mass of a `2,197`-state distribution `f` on states of descent-clique size `k`. -/
+def d4StratumMass (f : Fin 2197 → Rat) (k : Nat) : Rat :=
+  ∑ u : Fin 2197, if d4StateK u.val = k then f u else 0
+
+/-- Total shell cardinality `∑ u : Fin 2197, d4ShellDist r u` of the `2,197`-state Depth-4
+    automaton transition operator `d4UpEdges` at radius `r : Nat`. -/
+def d4AutomatonShellTotal (r : Nat) : Rat :=
+  ∑ u : Fin 2197, d4ShellDist r u
+
+private def d4UpByKStep (acc : Nat × Nat × Nat) (x : Nat × Nat × Nat) : Nat × Nat × Nat :=
+  let (c1, c2, c3) := acc
+  let (v, _, m) := x
+  match d4StateK v with
+  | 1 => (c1 + m, c2, c3)
+  | 2 => (c1, c2 + m, c3)
+  | 3 => (c1, c2, c3 + m)
+  | _ => (c1, c2, c3)
+
+private theorem sd4_foldl_edgeMult_shift (v : Nat) (l : List (Nat × Nat × Nat)) (acc : Nat) :
+    l.foldl (fun a (w, _, m) => if w = v then a + m else a) acc =
+    acc + l.foldl (fun a (w, _, m) => if w = v then a + m else a) 0 := by
+  induction l generalizing acc with
+  | nil => simp
+  | cons hd tl ih =>
+    rcases hd with ⟨w, e, m⟩
+    simp only [List.foldl_cons]
+    by_cases h : w = v
+    · simp only [h, ↓reduceIte, zero_add]
+      rw [ih (acc + m), ih m]; omega
+    · simp only [h, ↓reduceIte]
+      exact ih acc
+
+private theorem sd4_foldl_upByK_shift (l : List (Nat × Nat × Nat)) (a1 a2 a3 : Nat) :
+    (l.foldl d4UpByKStep (a1, a2, a3)).1 = a1 + (l.foldl d4UpByKStep (0, 0, 0)).1 ∧
+    (l.foldl d4UpByKStep (a1, a2, a3)).2.1 = a2 + (l.foldl d4UpByKStep (0, 0, 0)).2.1 ∧
+    (l.foldl d4UpByKStep (a1, a2, a3)).2.2 = a3 + (l.foldl d4UpByKStep (0, 0, 0)).2.2 := by
+  induction l generalizing a1 a2 a3 with
+  | nil => simp
+  | cons hd tl ih =>
+    rcases hd with ⟨w, e, m⟩
+    simp only [List.foldl_cons, d4UpByKStep]
+    match d4StateK w with
+    | 1 =>
+      dsimp only
+      have h1 := ih (a1 + m) a2 a3
+      have h0 := ih m 0 0
+      simp only [zero_add] at h0 ⊢
+      omega
+    | 2 =>
+      dsimp only
+      have h1 := ih a1 (a2 + m) a3
+      have h0 := ih 0 m 0
+      simp only [zero_add] at h0 ⊢
+      omega
+    | 3 =>
+      dsimp only
+      have h1 := ih a1 a2 (a3 + m)
+      have h0 := ih 0 0 m
+      simp only [zero_add] at h0 ⊢
+      omega
+    | 0 | _ + 4 =>
+      dsimp only
+      exact ih a1 a2 a3
+
+private theorem sd4_sum_edgeMult_eq_upByK (l : List (Nat × Nat × Nat))
+    (hBnd : ∀ x ∈ l, x.1 < 2197) :
+    (∑ v : Fin 2197, if d4StateK v.val = 1 then
+      l.foldl (fun a (w, _, m) => if w = v.val then a + m else a) 0 else 0) =
+      (l.foldl d4UpByKStep (0, 0, 0)).1 ∧
+    (∑ v : Fin 2197, if d4StateK v.val = 2 then
+      l.foldl (fun a (w, _, m) => if w = v.val then a + m else a) 0 else 0) =
+      (l.foldl d4UpByKStep (0, 0, 0)).2.1 ∧
+    (∑ v : Fin 2197, if d4StateK v.val = 3 then
+      l.foldl (fun a (w, _, m) => if w = v.val then a + m else a) 0 else 0) =
+      (l.foldl d4UpByKStep (0, 0, 0)).2.2 := by
+  induction l with
+  | nil => simp
+  | cons hd tl ih =>
+    rcases hd with ⟨w, e, m⟩
+    have hw : w < 2197 := hBnd (w, e, m) (by simp)
+    have htl := ih (fun x hx => hBnd x (by simp [hx]))
+    have hPoint : ∀ k' : Nat,
+        (∑ v : Fin 2197, if d4StateK v.val = k' then
+          ((w, e, m) :: tl).foldl (fun a (w', _, m') => if w' = v.val then a + m' else a) 0 else 0) =
+        (if d4StateK w = k' then m else 0) +
+        (∑ v : Fin 2197, if d4StateK v.val = k' then
+          tl.foldl (fun a (w', _, m') => if w' = v.val then a + m' else a) 0 else 0) := by
+      intro k'
+      have hSplit : ∀ v : Fin 2197,
+          (if d4StateK v.val = k' then
+            ((w, e, m) :: tl).foldl (fun a (w', _, m') => if w' = v.val then a + m' else a) 0 else 0) =
+          (if v = ⟨w, hw⟩ then (if d4StateK w = k' then m else 0) else 0) +
+          (if d4StateK v.val = k' then
+            tl.foldl (fun a (w', _, m') => if w' = v.val then a + m' else a) 0 else 0) := by
+        intro v
+        simp only [List.foldl_cons]
+        by_cases hvw : w = v.val
+        · have hvEq : v = ⟨w, hw⟩ := Fin.ext hvw.symm
+          simp only [hvw, ↓reduceIte, zero_add, hvEq]
+          rw [sd4_foldl_edgeMult_shift v.val tl m]
+          by_cases hk : d4StateK v.val = k' <;> simp [hk, ← hvw]
+        · have hvNe : v ≠ ⟨w, hw⟩ := fun h => hvw (congrArg Fin.val h).symm
+          simp [hvw, hvNe]
+      simp_rw [hSplit]
+      rw [Finset.sum_add_distrib, Finset.sum_ite_eq']
+      simp
+    rw [hPoint 1, hPoint 2, hPoint 3, htl.1, htl.2.1, htl.2.2]
+    simp only [List.foldl_cons, d4UpByKStep]
+    match hk : d4StateK w with
+    | 1 =>
+      dsimp only
+      have hs := sd4_foldl_upByK_shift tl m 0 0
+      simp only [zero_add] at hs ⊢
+      simp only [hs.1, hs.2.1, hs.2.2]; omega
+    | 2 =>
+      dsimp only
+      have hs := sd4_foldl_upByK_shift tl 0 m 0
+      simp only [zero_add] at hs ⊢
+      simp only [hs.1, hs.2.1, hs.2.2]; omega
+    | 3 =>
+      dsimp only
+      have hs := sd4_foldl_upByK_shift tl 0 0 m
+      simp only [zero_add] at hs ⊢
+      simp only [hs.1, hs.2.1, hs.2.2]; omega
+    | 0 | _ + 4 =>
+      dsimp only
+      simp
+
+private theorem sd4_state_meta (u : Fin 2197) :
+    (u.val = 0 → d4StateK u.val = 0) ∧
+    (u.val ≠ 0 → 1 ≤ d4StateK u.val ∧ d4StateK u.val ≤ 3) ∧
+    d4StateLumpOk u.val = true ∧
+    (∀ x ∈ d4UpEdges u.val, x.1 < 2197) := by
+  have h := sd4_all_states_struct_ok u
+  unfold d4StateStructOk at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  refine ⟨?_, ?_, h.1.1.2, ?_⟩
+  · intro hz; have h0 := h.1.1.1.1.1; simp [hz] at h0; exact h0
+  · intro hne; have h0 := h.1.1.1.1.1; simp [hne] at h0; exact h0
+  · intro x hx
+    rcases x with ⟨v, e, m⟩
+    have hx' := h.2 (v, e, m) hx
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hx'
+    exact hx'.1.1.1.1
+
+private theorem sd4_sum_edgeMult_by_k (u : Fin 2197) :
+    (∑ v : Fin 2197, if d4StateK v.val = 1 then (d4EdgeMult u.val v.val : Rat) else 0) =
+      (if d4StateK u.val = 0 then (24 : Rat) else 0) +
+      (if d4StateK u.val = 1 then (15 : Rat) else 0) +
+      (if d4StateK u.val = 2 then (11 : Rat) else 0) +
+      (if d4StateK u.val = 3 then (9 : Rat) else 0) ∧
+    (∑ v : Fin 2197, if d4StateK v.val = 2 then (d4EdgeMult u.val v.val : Rat) else 0) =
+      (if d4StateK u.val = 1 then (8 : Rat) else 0) +
+      (if d4StateK u.val = 2 then (8 : Rat) else 0) +
+      (if d4StateK u.val = 3 then (6 : Rat) else 0) ∧
+    (∑ v : Fin 2197, if d4StateK v.val = 3 then (d4EdgeMult u.val v.val : Rat) else 0) =
+      (if d4StateK u.val = 2 then (3 : Rat) else 0) +
+      (if d4StateK u.val = 3 then (6 : Rat) else 0) := by
+  have hm := sd4_state_meta u
+  have hSum := sd4_sum_edgeMult_eq_upByK (d4UpEdges u.val) hm.2.2.2
+  have hLump := hm.2.2.1
+  unfold d4StateLumpOk at hLump
+  have hCast : ∀ k' : Nat,
+      (∑ v : Fin 2197, if d4StateK v.val = k' then (d4EdgeMult u.val v.val : Rat) else 0) =
+      ((∑ v : Fin 2197, if d4StateK v.val = k' then d4EdgeMult u.val v.val else 0 : Nat) : Rat) := by
+    intro k'
+    rw [Nat.cast_sum]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    by_cases hk : d4StateK v.val = k' <;> simp [hk]
+  rw [hCast 1, hCast 2, hCast 3]
+  change ((∑ v : Fin 2197, if d4StateK v.val = 1 then
+      (d4UpEdges u.val).foldl (fun a (w, _, m) => if w = v.val then a + m else a) 0 else 0 : Nat) : Rat) = _ ∧
+    ((∑ v : Fin 2197, if d4StateK v.val = 2 then
+      (d4UpEdges u.val).foldl (fun a (w, _, m) => if w = v.val then a + m else a) 0 else 0 : Nat) : Rat) = _ ∧
+    ((∑ v : Fin 2197, if d4StateK v.val = 3 then
+      (d4UpEdges u.val).foldl (fun a (w, _, m) => if w = v.val then a + m else a) 0 else 0 : Nat) : Rat) = _
+  rw [hSum.1, hSum.2.1, hSum.2.2]
+  have hEqByK : (d4UpEdges u.val).foldl d4UpByKStep (0, 0, 0) = d4UpByK u.val := rfl
+  rw [hEqByK]
+  have hkLe : d4StateK u.val ≤ 3 := by
+    by_cases hz : u.val = 0
+    · rw [hm.1 hz]; omega
+    · exact (hm.2.1 hz).2
+  match hk : d4StateK u.val with
+  | 0 =>
+    rw [hk] at hLump; simp only [beq_iff_eq] at hLump; rw [hLump]; norm_num
+  | 1 =>
+    rw [hk] at hLump; simp only [beq_iff_eq] at hLump; rw [hLump]; norm_num
+  | 2 =>
+    rw [hk] at hLump; simp only [beq_iff_eq] at hLump; rw [hLump]; norm_num
+  | 3 =>
+    rw [hk] at hLump; simp only [beq_iff_eq] at hLump; rw [hLump]; norm_num
+  | _ + 4 => omega
+
+private theorem sd4_sum_partition_strata (f : Fin 2197 → Rat) :
+    (∑ u : Fin 2197, f u) =
+    d4StratumMass f 0 + d4StratumMass f 1 + d4StratumMass f 2 + d4StratumMass f 3 := by
+  unfold d4StratumMass
+  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  have hm := sd4_state_meta u
+  have hkLe : d4StateK u.val ≤ 3 := by
+    by_cases hz : u.val = 0
+    · rw [hm.1 hz]; omega
+    · exact (hm.2.1 hz).2
+  match hk : d4StateK u.val with
+  | 0 => simp
+  | 1 => simp
+  | 2 => simp
+  | 3 => simp
+  | _ + 4 => omega
+
+private theorem sd4_transStep_strata (f : Fin 2197 → Rat) :
+    d4StratumMass (d4TransStep f) 0 = 0 ∧
+    d4StratumMass (d4TransStep f) 1 =
+      24 * d4StratumMass f 0 + 15 * d4StratumMass f 1 + 11 * d4StratumMass f 2 + 9 * d4StratumMass f 3 ∧
+    d4StratumMass (d4TransStep f) 2 =
+      4 * d4StratumMass f 1 + 4 * d4StratumMass f 2 + 3 * d4StratumMass f 3 ∧
+    d4StratumMass (d4TransStep f) 3 =
+      d4StratumMass f 2 + 2 * d4StratumMass f 3 := by
+  have hStep : ∀ k' : Nat, k' ≠ 0 →
+      d4StratumMass (d4TransStep f) k' =
+      (∑ u : Fin 2197, f u *
+        (∑ v : Fin 2197, if d4StateK v.val = k' then (d4EdgeMult u.val v.val : Rat) else 0)) / (k' : Rat) := by
+    intro k' hk'
+    unfold d4StratumMass d4TransStep
+    have hV : ∀ v : Fin 2197,
+        (if d4StateK v.val = k' then
+          (if d4StateK v.val = 0 then 0
+           else (∑ u : Fin 2197, f u * (d4EdgeMult u.val v.val : Rat)) / (d4StateK v.val : Rat)) else 0) =
+        (∑ u : Fin 2197, if d4StateK v.val = k' then f u * (d4EdgeMult u.val v.val : Rat) else 0) / (k' : Rat) := by
+      intro v
+      by_cases hv : d4StateK v.val = k'
+      · simp [hv, hk']
+      · simp [hv]
+    simp_rw [hV, div_eq_mul_inv]
+    rw [← Finset.sum_mul]
+    congr 1
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun u _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun v _ => ?_
+    by_cases hv : d4StateK v.val = k' <;> simp [hv]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · unfold d4StratumMass d4TransStep
+    refine Finset.sum_eq_zero fun v _ => ?_
+    by_cases hv : d4StateK v.val = 0 <;> simp [hv]
+  · rw [hStep 1 (by decide)]
+    have hEq : (∑ u : Fin 2197, f u *
+        (∑ v : Fin 2197, if d4StateK v.val = 1 then (d4EdgeMult u.val v.val : Rat) else 0)) =
+        24 * d4StratumMass f 0 + 15 * d4StratumMass f 1 + 11 * d4StratumMass f 2 + 9 * d4StratumMass f 3 := by
+      unfold d4StratumMass
+      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
+          ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun u _ => ?_
+      rw [(sd4_sum_edgeMult_by_k u).1]
+      by_cases h0 : d4StateK u.val = 0 <;> by_cases h1 : d4StateK u.val = 1 <;>
+        by_cases h2 : d4StateK u.val = 2 <;> by_cases h3 : d4StateK u.val = 3 <;>
+        simp [h0, h1, h2, h3] <;> ring
+    rw [hEq]; norm_num
+  · rw [hStep 2 (by decide)]
+    have hEq : (∑ u : Fin 2197, f u *
+        (∑ v : Fin 2197, if d4StateK v.val = 2 then (d4EdgeMult u.val v.val : Rat) else 0)) =
+        8 * d4StratumMass f 1 + 8 * d4StratumMass f 2 + 6 * d4StratumMass f 3 := by
+      unfold d4StratumMass
+      rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum,
+          ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun u _ => ?_
+      rw [(sd4_sum_edgeMult_by_k u).2.1]
+      by_cases h1 : d4StateK u.val = 1 <;> by_cases h2 : d4StateK u.val = 2 <;>
+        by_cases h3 : d4StateK u.val = 3 <;> simp [h1, h2, h3] <;> ring
+    rw [hEq]; ring
+  · rw [hStep 3 (by decide)]
+    have hEq : (∑ u : Fin 2197, f u *
+        (∑ v : Fin 2197, if d4StateK v.val = 3 then (d4EdgeMult u.val v.val : Rat) else 0)) =
+        3 * d4StratumMass f 2 + 6 * d4StratumMass f 3 := by
+      unfold d4StratumMass
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun u _ => ?_
+      rw [(sd4_sum_edgeMult_by_k u).2.2]
+      by_cases h2 : d4StateK u.val = 2 <;> by_cases h3 : d4StateK u.val = 3 <;>
+        simp [h2, h3] <;> ring
+    rw [hEq]; ring
+
+private theorem sd4_shellDist_strata (r : Nat) :
+    d4StratumMass (d4ShellDist r) 0 = (if r = 0 then 1 else 0) ∧
+    d4StratumMass (d4ShellDist r) 1 = ((d4StratumVec r).1 : Rat) ∧
+    d4StratumMass (d4ShellDist r) 2 = ((d4StratumVec r).2.1 : Rat) ∧
+    d4StratumMass (d4ShellDist r) 3 = ((d4StratumVec r).2.2 : Rat) := by
+  induction r with
+  | zero =>
+    have h0 : d4StateK 0 = 0 := (sd4_state_meta ⟨0, by decide⟩).1 rfl
+    have hStr : ∀ k : Nat, d4StratumMass (d4ShellDist 0) k = if k = 0 then 1 else 0 := by
+      intro k
+      unfold d4StratumMass d4ShellDist
+      have hTerm : ∀ u : Fin 2197,
+          (if d4StateK u.val = k then (if u.val = 0 then (1 : Rat) else 0) else 0) =
+          if u = ⟨0, by decide⟩ then (if k = 0 then 1 else 0) else 0 := by
+        intro u
+        by_cases hu : u.val = 0
+        · have huEq : u = ⟨0, by decide⟩ := Fin.ext hu
+          simp [huEq, h0, eq_comm]
+        · have huNe : u ≠ ⟨0, by decide⟩ := fun h => hu (congrArg Fin.val h)
+          simp only [hu, ↓reduceIte, huNe]
+      simp_rw [hTerm]
+      rw [Finset.sum_ite_eq']
+      simp
+    simp [hStr, d4StratumVec]
+  | succ n ih =>
+    rcases ih with ⟨h0, h1, h2, h3⟩
+    have hTr := sd4_transStep_strata (d4ShellDist n)
+    change d4StratumMass (d4TransStep (d4ShellDist n)) 0 = _ ∧
+      d4StratumMass (d4TransStep (d4ShellDist n)) 1 = _ ∧
+      d4StratumMass (d4TransStep (d4ShellDist n)) 2 = _ ∧
+      d4StratumMass (d4TransStep (d4ShellDist n)) 3 = _
+    cases n with
+    | zero =>
+      simp only [hTr.1, hTr.2.1, hTr.2.2.1, hTr.2.2.2, h0, h1, h2, h3, d4StratumVec]
+      norm_num
+    | succ m =>
+      simp only [Nat.succ_ne_zero, ↓reduceIte] at h0 ⊢
+      rcases hV : d4StratumVec (m + 1) with ⟨c1, c2, c3⟩
+      simp only [hV] at h1 h2 h3
+      simp only [hTr.1, hTr.2.1, hTr.2.2.1, hTr.2.2.2, h0, h1, h2, h3, d4StratumVec, hV]
+      refine ⟨rfl, ?_, ?_, ?_⟩ <;> push_cast <;> ring
+
+private theorem sd4_automatonShellTotal_eq_lumped (r : Nat) :
+    d4AutomatonShellTotal r = (d4LumpedShellTotal r : Rat) := by
+  unfold d4AutomatonShellTotal
+  rw [sd4_sum_partition_strata]
+  have hS := sd4_shellDist_strata r
+  cases r with
+  | zero =>
+    simp only [hS.1, hS.2.1, hS.2.2.1, hS.2.2.2, d4StratumVec, d4LumpedShellTotal]
+    norm_num
+  | succ n =>
+    simp only [hS.1, hS.2.1, hS.2.2.1, hS.2.2.2, Nat.succ_ne_zero, ↓reduceIte, d4LumpedShellTotal]
+    rcases d4StratumVec (n + 1) with ⟨c1, c2, c3⟩
+    push_cast; ring
+
+private theorem sd4_automatonShellTotal_eq_steinberg (r : Nat) :
+    d4AutomatonShellTotal r = (steinbergShell3434 r : Rat) := by
+  rw [sd4_automatonShellTotal_eq_lumped r, sd4_lumped_eq_steinberg r]
+
 /-- **Headline Theorem 1 (Depth-4 Automaton Regularity, Reciprocity, Lumpability & All-`r` Shell Growth):**
     Certifies every one of the `2,197` states and `2,801` upward-end flags of the Depth-4
-    `W(F_4)`-quotiented suffix automaton on `{3, 4, 3, 4}`:
+    reciprocal suffix automaton table (`SpectralDepth4Data`):
     1. Exact `24`-regularity (`d4StateK u + d4UpDegree u = 24`), descent clique sizes `0..3`,
        and exact Depth-1 stratum lumpability (`d4UpByK u = mUp3434 (d4StateK u)`) across all
        `2,197` states.
     2. Exact flag ownership and reciprocity on all `2,801` flags and all upward edges.
     3. Exact direct automaton shell counts for `r = 0..4` (`[1, 24, 456, 8376, 153192]`) with zero
-       divisibility remainder, AND universal all-`r` (`∀ r : Nat`) equality between the lumped
-       Depth-4 automaton transition operator and `steinbergShell3434 r` (matching `r = 0..7`
-       through `935,634,552` and all higher radii unconditionally). -/
+       divisibility remainder, AND universal all-`r` (`∀ r : Nat`) equality proved by induction
+       directly from the `2,197`-state transition table `d4UpEdges` via `d4StateLumpOk` showing
+       `d4AutomatonShellTotal r = (d4LumpedShellTotal r : Rat) = (steinbergShell3434 r : Rat)`
+       (matching `r = 0..7` through `935,634,552` and all higher radii unconditionally). -/
 theorem thm_sd4_depth4_automaton_and_reciprocity :
     (∀ u : Fin 2197, d4StateStructOk u.val = true) ∧
     (∀ u : Fin 2197, d4StateK u.val + d4UpDegree u.val = 24) ∧
@@ -574,12 +939,14 @@ theorem thm_sd4_depth4_automaton_and_reciprocity :
     (d4ShellCountFrom 0 = some 1 ∧ d4ShellCountFrom 1 = some 24 ∧
      d4ShellCountFrom 2 = some 456 ∧ d4ShellCountFrom 3 = some 8376 ∧
      d4ShellCountFrom 4 = some 153192) ∧
+    (∀ r : Nat, d4AutomatonShellTotal r = (steinbergShell3434 r : Rat)) ∧
     (∀ r : Nat, d4LumpedShellTotal r = steinbergShell3434 r) ∧
     (steinbergShell3434 5 = 2800344 ∧ steinbergShell3434 6 = 51187080 ∧
      steinbergShell3434 7 = 935634552) := by
   refine ⟨sd4_all_states_struct_ok, ?_, ?_, sd4_all_flags_ok,
     ⟨sd4_shells_0_3.1, sd4_shells_0_3.2.1, sd4_shells_0_3.2.2.1,
      sd4_shells_0_3.2.2.2, sd4_shell_4⟩,
+    sd4_automatonShellTotal_eq_steinberg,
     sd4_lumped_eq_steinberg,
     ⟨sd4_steinberg_0_7.2.2.2.2.2.1,
      sd4_steinberg_0_7.2.2.2.2.2.2.1,
@@ -1081,11 +1448,14 @@ theorem thm_sd4_depth4_nagnibeda_upper_and_subgraph_bound :
         sd4_certP_pos 237833635627383 20779385000000 (by decide) sd4_ball2_row_le x⟩
 
 /-- **Headline Theorem 3 (Depth-4 Combined Rational Spectral Bracket):**
-    Combines the machine-checked CF 1-step lower witness `> 913 / 80 = 11.4125` imported directly
-    from `Vibe.SpectralSharpExt.thm_sse_cf_lower_bound` with the exact Depth-4 Nagnibeda-Schur
-    ceiling `237833635627383 / 20779385000000 < 11445654 / 1000000`, proving strict improvement
-    over the Depth-3 ceiling `1004723003981 / 87717000000`, bracket width `< 332 / 10000`, and
-    spectral gap `> 52309 / 100000`. -/
+    Verifies the strict rational comparison `913 / 80 < U_4 < U_3` combining the machine-checked
+    CF 1-step lower witness `> 913 / 80 = 11.4125` imported directly from
+    `Vibe.SpectralSharpExt.thm_sse_cf_lower_bound` with the `2,197`-state / `2,801`-flag Depth-4
+    automaton Nagnibeda-Schur ceiling `U_4 = 237833635627383 / 20779385000000 < 11445654 / 1000000`
+    and the Depth-3 ceiling `U_3 = 1004723003981 / 87717000000` (with bracket width `< 332 / 10000`
+    and spectral gap `> 52309 / 100000`). The `W(F_4)`-quotient automaton bijection from `W(Γ_24)`
+    to the `2,197`-state table is independently constructed and checked in
+    `spectral-survivor-elim-rust` rather than proved inside Lean. -/
 theorem thm_sd4_combined_spectral_bracket :
     (80 * (48 * Vibe.sseCFExactUp0Quad 120 Vibe.sseCF1Win Vibe.sseCF1Om Vibe.sseCF1V) >
       913 * Vibe.sseCFExactNormSq 120 Vibe.sseCF1Win Vibe.sseCF1Om Vibe.sseCF1V) ∧
