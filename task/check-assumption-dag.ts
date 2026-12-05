@@ -321,6 +321,7 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.SpectralSurvivorKillAndExactB2Distance',
   'Vibe.CompactonArcClosureAndFiniteDensityBareU',
   'Vibe.RelativisticSpinOrbitBandsMagnetismD4',
+  'Vibe.FreeWillArchitectures3434',
 ])
 
 function compareLex(a: string, b: string): number {
