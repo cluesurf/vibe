@@ -1,0 +1,10 @@
+[package]
+name = "hyperbolic-multiscale-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Pure-Rust hyper-scale multiscale hyperbolic simulation engine on {3,4,3,4} and 4D D_4: exact sparse Cartier-Foata causal-cone engine, W(F_4)-modulo canonical DAG, 4D D_4 Voronoi L=2 multi-level AMR/RG, far-field 3x3 Steinberg impedance boundary, and high-entropy negative control"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

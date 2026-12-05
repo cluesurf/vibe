@@ -1,0 +1,12 @@
+[package]
+name = "chiral-gauge-smg-4d-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic zero-PRNG exact diagonalization engine for coupled 3-4-5-0 chiral Z_3/Z_4 gauge + SMG and 5D D_4 Spin(7) mirror-wall SMG with dynamical Z_2 and Q_8 < SU(2) gauge links"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

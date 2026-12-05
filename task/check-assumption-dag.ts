@@ -196,6 +196,16 @@ const CORE_SUBSTRATE_MODULES = new Set<string>([
   'Vibe.FullSymmetryAndMinState',
   'Vibe.FoundationalKernelClosure',
   'Vibe.MultiBodyPersistence3434',
+  'Vibe.CyclotomicBoundStatesAndCompactonThreshold',
+  'Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry',
+  'Vibe.HurwitzCompositionAlgebra',
+  'Vibe.UniformSteinbergContoursAndCatalystFreeCA',
+  'Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin',
+  'Vibe.RACGCartierFoataBijectionAndCensus',
+  'Vibe.SpectralDepth4Data',
+  'Vibe.SpectralDepth4Bracket',
+  'Vibe.DistributedAssociativeMemory3434',
+  'Vibe.HyperbolicMorphismsAndDistortion',
 ])
 
 const EFFECTIVE_BRIDGE_MODULES = new Set<string>([
@@ -238,6 +248,8 @@ const EFFECTIVE_BRIDGE_MODULES = new Set<string>([
   'Vibe.BaryogenesisNeutrinoSMG',
   'Vibe.InflationDarkMatterCosmo',
   'Vibe.ManyElectronBCSHydro',
+  'Vibe.MultiscaleHyperbolicSimulation',
+  'Vibe.DiscreteToContinuousHomomorphism',
 ])
 
 const FRONTIER_BOUNDARY_MODULES = new Set<string>([
@@ -294,6 +306,21 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT',
   'Vibe.Ternary4DAutonomousQECAndNonAbelianBell',
   'Vibe.D4SU3ContinuumScalingAndMultiStarGap',
+  'Vibe.D4BalabanCoercivityAndIntegratedArmGap',
+  'Vibe.BulkToHorosphereProjection',
+  'Vibe.DynamicalGaugeFermionScattering3D',
+  'Vibe.CoupledReggeGravityWaves4D',
+  'Vibe.UnitaryOpenSinkAgency3434',
+  'Vibe.ChiralGaugeSMG4D',
+  'Vibe.BornMeasureUniqueness3434',
+  'Vibe.InducedCouplingAndDiscreteFlavor3434',
+  'Vibe.MorseFibrationAndSubgroupDistillation3434',
+  'Vibe.SixUniverseKaluzaKleinAblation',
+  'Vibe.BoundarylessHyperbolic4Manifolds3434',
+  'Vibe.CountingSignatureCasimirSuperfluid3434',
+  'Vibe.SpectralSurvivorKillAndExactB2Distance',
+  'Vibe.CompactonArcClosureAndFiniteDensityBareU',
+  'Vibe.RelativisticSpinOrbitBandsMagnetismD4',
 ])
 
 function compareLex(a: string, b: string): number {
