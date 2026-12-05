@@ -2295,7 +2295,17 @@ private def manifest_RelativisticSpinOrbitBandsMagnetismD4 : List Unit := [
   checkHeadline (@Vibe.RelativisticSpinOrbitBandsMagnetismD4.thm_rsbm_weizsacker_binding_peak_and_fissility_threshold)
 ]
 
-/-- Complete `1,487`-theorem manifest aggregator summing ALL `198` theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.FreeWillArchitectures3434` (6 headline theorems). -/
+private def manifest_FreeWillArchitectures3434 : List Unit := [
+  checkHeadline (@Vibe.FreeWillArchitectures3434.thm_fwa_open_sink_counterfactual_and_epistemic_openness),
+  checkHeadline (@Vibe.FreeWillArchitectures3434.thm_fwa_iso_action_local_unitary_choice_invariants),
+  checkHeadline (@Vibe.FreeWillArchitectures3434.thm_fwa_pre_decoherence_coherent_valence_steering),
+  checkHeadline (@Vibe.FreeWillArchitectures3434.thm_fwa_gisin_polchinski_signaling_and_martingale_repair),
+  checkHeadline (@Vibe.FreeWillArchitectures3434.thm_fwa_two_boundary_authorship_and_paradox_boundary),
+  checkHeadline (@Vibe.FreeWillArchitectures3434.thm_fwa_comparative_invariant_classification_and_axiom_e)
+]
+
+/-- Complete `1,493`-theorem manifest aggregator summing ALL `199` theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2494,4 +2504,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CountingSignatureCasimirSuperfluid3434.length +
   manifest_SpectralSurvivorKillAndExactB2Distance.length +
   manifest_CompactonArcClosureAndFiniteDensityBareU.length +
-  manifest_RelativisticSpinOrbitBandsMagnetismD4.length
+  manifest_RelativisticSpinOrbitBandsMagnetismD4.length +
+  manifest_FreeWillArchitectures3434.length

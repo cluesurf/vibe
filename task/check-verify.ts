@@ -220,6 +220,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/spectral-survivor-kill-and-b2-distance.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/compacton-arc-and-finite-density-bare-u.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/spin-orbit-bands-magnetism-d4.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/free-will-architectures-3434.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

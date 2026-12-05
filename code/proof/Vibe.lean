@@ -206,6 +206,7 @@ import Vibe.CountingSignatureCasimirSuperfluid3434
 import Vibe.SpectralSurvivorKillAndExactB2Distance
 import Vibe.CompactonArcClosureAndFiniteDensityBareU
 import Vibe.RelativisticSpinOrbitBandsMagnetismD4
+import Vibe.FreeWillArchitectures3434
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -377,6 +378,7 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.SpectralSurvivorKillAndExactB2Distance`: Locally certified 1-ULP outward-rounded Rayleigh-Ritz `L_cert = 11442817241 / 10^9` and exact `BigUint` Depth-5 `U_5 = 779058306806536 / 68077520000000` bracket, rigorous real-root (`ℝ`) elimination of cubic survivor `#1` (`11.442493334`) and `10` quartic candidates (`11/17` eliminated over `ℝ`), unconditional inactive depth-1 `46`-dual `GF(3)` symplectic theorem tightening `152 ≤ d^(0)(B_2) ≤ 176`, and honest self-contained spectral/qLDPC scope boundary
 - `Vibe.CompactonArcClosureAndFiniteDensityBareU`: Exact `O^+(4,1; ℤ[√2])` Klein ping-pong freeness (`F_4, F_{12}, F_m`), unimodular `2 × 2` parabolic Jordan-block dichotomy at `θ = 0`, sharp `F_4` (`97.2359%`) single-trace excision paired with proved `4τ - 3 > 0` (`F_m ≤ F_4`) and `π`-periodicity (`F_{12}`) obstructions, symbolic all-finite-density (`∀ k ∈ ℕ`) bare-`U` `ℤ_2^{216}` line-parity rigidity, and minimal unitary `C_mix(θ)` parity-breaking separation
 - `Vibe.RelativisticSpinOrbitBandsMagnetismD4`: Exact `4 × 4` `so(3,1)` boost commutator `[K_x, K_y] = -J_z` & finite orthogonal boost polar decomposition yielding Thomas `1/2` and `L · S` zero center-of-gravity splitting, exact `{4,3,4}`/`D_3`/`D_4` tight-binding Bloch bounds & SSH/Peierls band gap `2|t_1 - t_2|`, exact Heisenberg FM (`ω ∝ k^2`) vs Néel AFM (`ω ∝ |k|`) magnon dispersion & dyadic Mermin-Wagner separation (`d = 1, 2` vs `3, 4`), and Tier-C Weizsäcker binding-peak factorization & Bohr-Wheeler fissility threshold
+- `Vibe.FreeWillArchitectures3434`: Five-architecture formal free-will classification on `{3,4,3,4}`: finite-bubble determinism & `19,683`-state reversible counterfactual preview with `NoContraction` & `18^D` sink bridge, bubble-gated iso-action local-unitary choice (`|F(∅)| = 1`, `LibertarianBranching`, universal `CommRing` zero signaling vs Gisin-Polchinski state-dependent `D = 1/2` signaling no-go, fresh-sink injectivity & single `a`-independent `W_ctrl` uncomputation), pre-decoherence linear unitary steering & exact `3 × 3` `NinthLoc6 = ℤ[ζ_9][1/6]` unitary `M_3`, rotated-basis Born-faithful martingale uniqueness, and two-boundary authorship / grandfather-paradox / ABL `D = 1/2` witness bridged to `QualiaIndependence.AxiomE`
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

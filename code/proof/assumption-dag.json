@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 228,
+  "moduleCount": 229,
   "leanModuleCount": 137,
-  "theoremCount": 1487,
+  "theoremCount": 1493,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -24,7 +24,7 @@
     "core_substrate": 58,
     "compute_lab": 36,
     "effective_bridge": 41,
-    "frontier_boundary": 68
+    "frontier_boundary": 69
   },
   "layerTheoremCounts": {
     "base": 0,
@@ -32,7 +32,7 @@
     "core_substrate": 459,
     "compute_lab": 340,
     "effective_bridge": 302,
-    "frontier_boundary": 386
+    "frontier_boundary": 392
   },
   "rootModule": "Vibe",
   "rootDirectImports": [
@@ -154,6 +154,7 @@
     "Vibe.Fock.NineRoleState",
     "Vibe.FockBeat",
     "Vibe.FoundationalKernelClosure",
+    "Vibe.FreeWillArchitectures3434",
     "Vibe.FullSymmetryAndMinState",
     "Vibe.FullTwoLoopQEDAndLorentzianWickProtection",
     "Vibe.Gauge",
@@ -3923,6 +3924,35 @@
         "Vibe.SpectralSharp",
         "Vibe.Tone",
         "Vibe.Uniqueness4D"
+      ]
+    },
+    {
+      "module": "Vibe.FreeWillArchitectures3434",
+      "file": "Vibe/FreeWillArchitectures3434.lean",
+      "isLeanModule": false,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Ring",
+        "Vibe.NoContraction",
+        "Vibe.QualiaIndependence"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Ring",
+        "Vibe.Geometry",
+        "Vibe.NoContraction",
+        "Vibe.QualiaIndependence"
       ]
     },
     {
