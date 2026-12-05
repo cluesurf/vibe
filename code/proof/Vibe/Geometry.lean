@@ -168,6 +168,7 @@ def scaledRayleigh (C : WarpedColumn) (s : Nat) (hs : s > 0) : PosRat :=
 end WarpedColumn
 
 /-- Theorem 6a: Shared-column Rayleigh-quotient scale invariance over `ℚ`. -/
+-- [helper] Demoted from headline ledger: elementary fraction cancellation (s * K) / (s * M) = K / M.
 theorem thm6_rayleigh_scale_invariance (C : WarpedColumn)
     (s1 s2 : Nat) (h1 : s1 > 0) (h2 : s2 > 0) :
     PosRat.eq (C.scaledRayleigh s1 h1) C.cUniversalSq ∧

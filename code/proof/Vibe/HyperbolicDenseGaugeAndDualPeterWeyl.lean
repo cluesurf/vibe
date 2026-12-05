@@ -1021,6 +1021,7 @@ noncomputable def hdgpCanonicalScope : HdgpTierCScope where
        `hdgpTridiagLambdaMax m < 1`, and infinite order of `hdgpLpsS5 0`).
     3. Keeps `continuum4DYMMassGapProved = false` and `bareZeroLinkGaugeUnificationProved = false`
        explicitly open. -/
+-- [helper] Demoted from headline ledger: HdgpTierCModel Prop-field negation and HdgpTierCScope rfl Bool-flag ledger.
 theorem thm_hdgp_tier_c_continuum_4d_dense_gauge_boundary :
     (¬ ∀ M : HdgpTierCModel,
       M.lpsRamanujanContracting ∧

@@ -109,6 +109,7 @@ import {
   BEAT_LAYERS,
   BEAT_LAYER_NAMES,
   type BeatState,
+  WF4_GROUP,
   Z9_COIN_DIAG,
   Z9_COIN_OFF,
   Z9_MEET_SWAP,
@@ -124,6 +125,7 @@ import {
   applyPairLineMixer,
   applyRoleMeet,
   basisKet,
+  chiralOrientationDock,
   conjZ9,
   decodeConfig,
   mulZ9,
@@ -945,6 +947,56 @@ export function exportBareBeat(): string {
       ['pair_hop', witness(applyPairLineMixer(bareBeatKet(ident), false), [[1, 1, 0], [OPPOSITE_SLOT[1]!, 1, 0]])],
     ]
 
+    // Scale-4 chiral witness bridge for Phi_odd: exact 4-vibe chiral quad W = [(0,+1), (1,-1), (4,+1), (10,+1)]
+    // at dock 0, role 0, together with its C, P (Coxeter paritySlot M_P = simpleRefl 0), and CP conjugates.
+    const paritySlotTable = [
+      0, 20, 23, 3, 4, 16, 19, 7, 8, 12, 15, 11, 9, 13, 14, 10, 5, 17, 18, 6, 1, 21, 22, 2,
+    ] as const
+    const parityIdx = WF4_GROUP.elements.findIndex(el =>
+      paritySlotTable.every((dst, src) => el[src] === dst),
+    )
+
+    if (parityIdx < 0 || WF4_GROUP.det[parityIdx] !== -1) {
+      throw new Error('paritySlotTable is not an improper W(F_4)^- reflection (det = -1)')
+    }
+
+    const sortVibes = (vs: readonly BareBeatVibe[]): BareBeatVibe[] =>
+      [...vs].sort((a, b) => a[0] - b[0])
+    const chiralW: BareBeatVibe[] = sortVibes([
+      [0, 1, 0],
+      [1, -1, 0],
+      [4, 1, 0],
+      [10, 1, 0],
+    ])
+    const chiralC: BareBeatVibe[] = sortVibes(
+      chiralW.map(([s, t, r]) => [s, -t, r] as const),
+    )
+    const chiralP: BareBeatVibe[] = sortVibes(
+      chiralW.map(([s, t, r]) => [paritySlotTable[s]!, t, r] as const),
+    )
+    const chiralCP: BareBeatVibe[] = sortVibes(
+      chiralP.map(([s, t, r]) => [s, -t, r] as const),
+    )
+    const chiral4Witnesses = [chiralW, chiralC, chiralP, chiralCP] as const
+    const chiral4Signs = chiral4Witnesses.map(vs =>
+      chiralOrientationDock(
+        vs.map(([s, t, r]) => [0, s, t as -1 | 1, r] as const),
+        [0, 1, 2, 3],
+      ),
+    )
+
+    if (chiral4Signs[0] === 0) {
+      throw new Error('chiral4 witness W unexpectedly has chi_odd = 0')
+    }
+
+    const chiral4Phases = [
+      witness(applyOddChiralPhase(bareBeatKet(chiralW), false), chiralW),
+      witness(applyOddChiralPhase(bareBeatKet(chiralC), false), chiralC),
+      witness(applyOddChiralPhase(bareBeatKet(chiralP), false), chiralP),
+      witness(applyOddChiralPhase(bareBeatKet(chiralCP), false), chiralCP),
+      witness(applyOddChiralPhase(bareBeatKet(chiralW), true), chiralW),
+    ]
+
     const chain = lineChain(0, 0, BARE_BEAT_LINE_REACH)
     const dockAt = new Map<number, number>()
 
@@ -1042,6 +1094,15 @@ export function exportBareBeat(): string {
       '',
       '/-- Each layer coefficient as the layer itself produces it on its smallest witness state (an amplitude). -/',
       `def bareBeatCoeffs : List (List Nat) :=\n  [${coeffs.map(([, a]) => `[${a}]`).join(',\n   ')}]`,
+      '',
+      '/-- Four-vibe chiral witness states `[W, C(W), P(W), CP(W)]` at dock 0, role 0 (`slot, tone, role`). -/',
+      `def bareBeatChiral4Witnesses : List (List Nat) :=\n  [${chiral4Witnesses.map(v => `[${v.map(([s, t, r]) => `${s}, ${t === 1 ? 1 : 0}, ${r}`).join(', ')}]`).join(',\n   ')}]`,
+      '',
+      '/-- `chiralOrientationDock` of bare-beat.ts on `[W, C(W), P(W), CP(W)]` (zigzag). -/',
+      `def bareBeatChiral4Signs : List Nat :=\n  [${chiral4Signs.map(s => bareBeatZig(BigInt(s))).join(', ')}]`,
+      '',
+      '/-- `applyOddChiralPhase` amplitudes of bare-beat.ts on `[W, C(W), P(W), CP(W)]` (forward) and `W` (dag). -/',
+      `def bareBeatChiral4Phases : List (List Nat) :=\n  [${chiral4Phases.map(a => `[${a}]`).join(',\n   ')}]`,
       '',
       '/-- `BEAT_LAYER_NAMES`, in execution order. -/',
       `def bareBeatLayerNames : List String :=\n  [${BEAT_LAYER_NAMES.map(n => `"${n}"`).join(', ')}]`,
@@ -2263,6 +2324,7 @@ export const LEAN_EXPORTS: readonly LeanExport[] = [
       'gen_bare_beat_family_eq',
       'gen_bare_beat_beat_eq',
       'gen_bare_beat_neighbours_eq',
+      'gen_bare_beat_chiral4_eq',
     ],
     render: exportBareBeat,
   },
@@ -2272,13 +2334,6 @@ export const LEAN_EXPORTS: readonly LeanExport[] = [
     bridgeModule: 'Vibe.Compute.KleeneCertificates',
     bridges: ['gen_kleene_layouts_eq', 'gen_kleene_counter_eq'],
     render: exportKleene,
-  },
-  {
-    name: 'Devices',
-    sources: DEVICES_SOURCES,
-    bridgeModule: 'Vibe.Compute.Devices',
-    bridges: ['gen_devices_rule_eq', 'gen_devices_word_index_eq', 'gen_devices_identity_census_eq'],
-    render: exportDevices,
   },
   {
     name: 'QuantumCoarse',
@@ -2328,6 +2383,17 @@ export const LEAN_EXPORTS: readonly LeanExport[] = [
     bridgeModule: 'Vibe.Compute.Coxeter3434',
     bridges: ['gen_coxeter_commute_eq', 'gen_coxeter_order_eq'],
     render: exportCoxeter3434,
+  },
+]
+
+// Quarantined legacy exports kept on disk (zero deletions) while their bridge modules are quarantined.
+export const QUARANTINED_LEAN_EXPORTS: readonly LeanExport[] = [
+  {
+    name: 'Devices',
+    sources: DEVICES_SOURCES,
+    bridgeModule: 'Vibe.Compute.Devices',
+    bridges: ['gen_devices_rule_eq', 'gen_devices_word_index_eq', 'gen_devices_identity_census_eq'],
+    render: exportDevices,
   },
 ]
 

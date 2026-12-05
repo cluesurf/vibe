@@ -1177,6 +1177,7 @@ def wfjTierCScope : WfjTierCScope :=
        alongside marginal 4D asymptotic freedom (`dymSu2B0 > 0`).
     5. `wfjTierCScope` certifies `liouvilleGlobalBandProved = true`, `polchinskiHjbUvBandProved = true`,
        `nonlocalWilsonFlowHessianClosed = false`, and `clayMillenniumProved = false`. -/
+-- [helper] Demoted from headline ledger: wfjTierCScope 4-entry rfl Bool-flag scope ledger.
 theorem thm_wfj_tier_c_nonlocal_jacobian_boundary :
     ((∀ (Lp : ℕ) (p0 : ℝ), (∑ _k : Fin (3 * Lp), (p0 * Real.cos 0)) = wfjPlaqLapTrace Lp p0) ∧
      (∀ p0 : ℝ, wfjPlaqLapTrace 3 p0 = 9 * p0)) ∧

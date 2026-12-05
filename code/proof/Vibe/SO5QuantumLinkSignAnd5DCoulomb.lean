@@ -1586,6 +1586,7 @@ noncomputable def sqcCanonicalScope : SqcTierCScope where
        `(1 / c_d) log(2 C_mon)`, non-stoquasticity of `sqcStrip3Ham`, and `Q_8` Elitzur balance.
     3. Keeps `coulomb5DNonAbelianProved = false` explicitly open as a Tier-C constructive-QFT
        obligation. -/
+-- [helper] Demoted from headline ledger: sqcCanonicalScope 5-entry rfl Bool-flag ledger and cross-theorem re-export.
 theorem thm_sqc_tier_c_5d_nonabelian_coulomb_boundary :
     (sqcCanonicalScope.strip3Dim = 8 ∧
      sqcCanonicalScope.strip3CycleProduct = -512 ∧

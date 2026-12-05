@@ -47,9 +47,10 @@ is about roles 0 and 1 (`false`, `true`). Roles 2 and above are outside the Lean
 role-SWAP of Q1, the three-role Yang-Baxter of Q3b and the 216-parity count stay TypeScript-only.
 
 **Limits.** Equality with the code holds on the exported family, not on every state.
-`Φ_odd` is checked silent there for any silent `χ`; its 4-vibe orbit sign is not linked. Two
-excitations on two lines that both miss line 0 are left out of the family (the layers act on them
-as on two lone lines, but no theorem here says so).
+`Φ_odd` is checked silent on the 1- and 2-vibe family for any silent `χ`, and bridged at `k = 4`
+on the chiral witness `W = [(0,+), (1,-), (4,+), (10,+)]` and its `C`, `P`, and `CP` conjugates
+by `gen_bare_beat_chiral4_eq`. Two excitations on two lines that both miss line 0 are left out
+of the family (the layers act on them as on two lone lines, but no theorem here says so).
 -/
 
 set_option autoImplicit false
@@ -1854,6 +1855,140 @@ theorem thm_beat_link_q0_gates (χ : ChiralInvariant) (hχ : BlSilent χ) (i : N
     exact ⟨by rw [(thm_fock_honeycomb_config_symmetries _).2.2.2.2.2.2.2.2.2.2.2, hc], ho, hp⟩
   · rw [← thm_beat_link_family χ hχ i hi]
     exact (fockBeatUnit χ).leftInv _
+
+/-! ## Scale-4 `Φ_odd` chiral bridge (`k = 4` witness and `C`/`P`/`CP` conjugates) -/
+
+/-- Decoded `k`-th 4-vibe chiral witness dock from `Generated.bareBeatChiral4Witnesses`. -/
+def blChiral4Dock (k : Nat) : FullDock :=
+  blDock (blVibesOf (Generated.bareBeatChiral4Witnesses.getD k []))
+
+/-- Decoded `k`-th 4-vibe chiral witness configuration at base cell `mat5Id`. -/
+def blChiral4Cfg (k : Nat) : HoneycombConfig :=
+  v1Config.setDock mat5Id (blChiral4Dock k)
+
+/-- Decoded `k`-th chiral sign from `Generated.bareBeatChiral4Signs`. -/
+def blChiral4Sign (k : Nat) : Int :=
+  blUnzig (Generated.bareBeatChiral4Signs.getD k 0)
+
+/-- Decoded `k`-th `Φ_odd` amplitude from `Generated.bareBeatChiral4Phases`. -/
+def blChiral4Phase (k : Nat) : NinthLoc6 :=
+  blToN (blRawOf (Generated.bareBeatChiral4Phases.getD k []))
+
+private theorem bl_phi_single_dock (χ : ChiralInvariant) (d : FullDock) (hne : d ≠ v1FullDock) :
+    fockPhiOdd χ (ket (v1Config.setDock mat5Id d)) (v1Config.setDock mat5Id d) =
+      NinthLoc6.zeta6Pow (χ.chi d) ∧
+    fockPhiOddDag χ (ket (v1Config.setDock mat5Id d)) (v1Config.setDock mat5Id d) =
+      NinthLoc6.conj (NinthLoc6.zeta6Pow (χ.chi d)) := by
+  let c := v1Config.setDock mat5Id d
+  have hAct : c.activeDocks = [mat5Id] := by
+    unfold c HoneycombConfig.setDock HoneycombConfig.activeDocks v1Config
+    simp only [setEntries, ite_eq_right hne, List.map]
+  have hLk : c.lookup mat5Id = d := by
+    unfold c; rw [lookup_setDock, ite_eq_left rfl]
+  have hD0 : dockParity mat5Id = 1 := by
+    unfold dockParity; rw [(by decide : mat5Det mat5Id = ZSqrt2.one)]; rfl
+  have hKet : ket (R := NinthLoc6) c c = NinthLoc6.one := by
+    rw [ket_nloc, ite_eq_left rfl]
+  refine ⟨?_, ?_⟩
+  · change applySites (phiOddFamily χ) c.activeDocks (ket (R := NinthLoc6) c) c = _
+    rw [hAct]
+    simp only [applySites, phiOddFamily]
+    rw [sitePhiOddUnit_op, hLk, hD0, Int.one_mul, hKet, NinthLoc6.mul_one]
+  · change applySitesDag (phiOddFamily χ) c.activeDocks (ket (R := NinthLoc6) c) c = _
+    rw [hAct]
+    simp only [applySitesDag, phiOddFamily]
+    rw [sitePhiOddUnit_dag, hLk, hD0, Int.one_mul, hKet, NinthLoc6.mul_one]
+
+/-- **Scale-4 `Φ_odd` chiral bridge.** On the 4-vibe chiral witness `W = [(0,+), (1,-), (4,+), (10,+)]`
+    and its `C`, `P`, and `CP` conjugates at the base dock:
+    1. `Generated.bareBeatChiral4Witnesses` decodes to `chiralWitnessDock`, `conjFullDock`,
+       `parityFullDock`, and `cpFullDock`;
+    2. `Generated.bareBeatChiral4Signs` (from `bare-beat.ts`'s `chiralOrientationDock`) equals
+       `witnessChiralInvariant.chi` (`+1, -1, -1, +1`);
+    3. `Generated.bareBeatChiral4Phases` (from `bare-beat.ts`'s `applyOddChiralPhase` forward and
+       adjoint) matches Lean's `fockPhiOdd` / `fockPhiOddDag` on `witnessChiralInvariant`
+       (`ζ_6, -ω, -ω, ζ_6, -ω`), proving non-identity (`blChiral4Phase 0 ≠ 1`), broken `C` and `P`,
+       and exact `CP` invariance. Mutating `applyOddChiralPhase` to identity breaks this bridge. -/
+theorem gen_bare_beat_chiral4_eq :
+    Generated.bareBeatChiral4Witnesses.length = 4 ∧
+    Generated.bareBeatChiral4Signs.length = 4 ∧
+    Generated.bareBeatChiral4Phases.length = 5 ∧
+    blChiral4Dock 0 = chiralWitnessDock ∧
+    blChiral4Dock 1 = conjFullDock chiralWitnessDock ∧
+    blChiral4Dock 2 = parityFullDock chiralWitnessDock ∧
+    blChiral4Dock 3 = cpFullDock chiralWitnessDock ∧
+    blChiral4Sign 0 = witnessChiralInvariant.chi chiralWitnessDock ∧
+    blChiral4Sign 1 = witnessChiralInvariant.chi (conjFullDock chiralWitnessDock) ∧
+    blChiral4Sign 2 = witnessChiralInvariant.chi (parityFullDock chiralWitnessDock) ∧
+    blChiral4Sign 3 = witnessChiralInvariant.chi (cpFullDock chiralWitnessDock) ∧
+    fockPhiOdd witnessChiralInvariant (ket (blChiral4Cfg 0)) (blChiral4Cfg 0) = blChiral4Phase 0 ∧
+    fockPhiOdd witnessChiralInvariant (ket (blChiral4Cfg 1)) (blChiral4Cfg 1) = blChiral4Phase 1 ∧
+    fockPhiOdd witnessChiralInvariant (ket (blChiral4Cfg 2)) (blChiral4Cfg 2) = blChiral4Phase 2 ∧
+    fockPhiOdd witnessChiralInvariant (ket (blChiral4Cfg 3)) (blChiral4Cfg 3) = blChiral4Phase 3 ∧
+    fockPhiOddDag witnessChiralInvariant (ket (blChiral4Cfg 0)) (blChiral4Cfg 0) = blChiral4Phase 4 ∧
+    blChiral4Phase 0 ≠ NinthLoc6.one ∧
+    blChiral4Phase 0 ≠ blChiral4Phase 1 ∧
+    blChiral4Phase 0 ≠ blChiral4Phase 2 ∧
+    blChiral4Phase 0 = blChiral4Phase 3 := by
+  have hd0 : blChiral4Dock 0 = chiralWitnessDock :=
+    funext fun s => (by decide +kernel : ∀ s : Fin 24, blChiral4Dock 0 s = chiralWitnessDock s) s
+  have hd1 : blChiral4Dock 1 = conjFullDock chiralWitnessDock :=
+    funext fun s => (by decide +kernel : ∀ s : Fin 24, blChiral4Dock 1 s = conjFullDock chiralWitnessDock s) s
+  have hd2 : blChiral4Dock 2 = parityFullDock chiralWitnessDock :=
+    funext fun s => (by decide +kernel : ∀ s : Fin 24, blChiral4Dock 2 s = parityFullDock chiralWitnessDock s) s
+  have hd3 : blChiral4Dock 3 = cpFullDock chiralWitnessDock :=
+    funext fun s => (by decide +kernel : ∀ s : Fin 24, blChiral4Dock 3 s = cpFullDock chiralWitnessDock s) s
+  have hW1 : witnessChiralInvariant.chi chiralWitnessDock = 1 :=
+    thm_fock_chiral_witness_C_P_violation.1
+  have hWC : witnessChiralInvariant.chi (conjFullDock chiralWitnessDock) = -1 :=
+    thm_fock_chiral_witness_C_P_violation.2.1
+  have hWP : witnessChiralInvariant.chi (parityFullDock chiralWitnessDock) = -1 :=
+    thm_fock_chiral_witness_C_P_violation.2.2.1
+  have hWCP : witnessChiralInvariant.chi (cpFullDock chiralWitnessDock) = 1 := by
+    rw [witnessChiralInvariant.chi_cp, hW1]
+  have hne0 : chiralWitnessDock ≠ v1FullDock :=
+    fun h => SlotState.noConfusion (congrFun h ⟨0, by decide⟩)
+  have hne1 : conjFullDock chiralWitnessDock ≠ v1FullDock :=
+    fun h => SlotState.noConfusion (congrFun h ⟨0, by decide⟩)
+  have hne2 : parityFullDock chiralWitnessDock ≠ v1FullDock :=
+    fun h => SlotState.noConfusion (congrFun h ⟨0, by decide⟩)
+  have hne3 : cpFullDock chiralWitnessDock ≠ v1FullDock :=
+    fun h => SlotState.noConfusion (congrFun h ⟨0, by decide⟩)
+  have hp0 := bl_phi_single_dock witnessChiralInvariant chiralWitnessDock hne0
+  have hp1 := bl_phi_single_dock witnessChiralInvariant (conjFullDock chiralWitnessDock) hne1
+  have hp2 := bl_phi_single_dock witnessChiralInvariant (parityFullDock chiralWitnessDock) hne2
+  have hp3 := bl_phi_single_dock witnessChiralInvariant (cpFullDock chiralWitnessDock) hne3
+  have hc0 : blChiral4Cfg 0 = v1Config.setDock mat5Id chiralWitnessDock := by
+    unfold blChiral4Cfg; rw [hd0]
+  have hc1 : blChiral4Cfg 1 = v1Config.setDock mat5Id (conjFullDock chiralWitnessDock) := by
+    unfold blChiral4Cfg; rw [hd1]
+  have hc2 : blChiral4Cfg 2 = v1Config.setDock mat5Id (parityFullDock chiralWitnessDock) := by
+    unfold blChiral4Cfg; rw [hd2]
+  have hc3 : blChiral4Cfg 3 = v1Config.setDock mat5Id (cpFullDock chiralWitnessDock) := by
+    unfold blChiral4Cfg; rw [hd3]
+  have hz1 : NinthLoc6.zeta6Pow 1 = NinthLoc6.zeta6 := by
+    unfold NinthLoc6.zeta6Pow; rw [(by decide : (1 : Int) % 6 = 1)]; rfl
+  have hzm1 : NinthLoc6.zeta6Pow (-1) = NinthLoc6.neg NinthLoc6.omega := by
+    unfold NinthLoc6.zeta6Pow; rw [(by decide : (-1 : Int) % 6 = 5)]; rfl
+  have hph0 : blChiral4Phase 0 = NinthLoc6.zeta6 := bl_eq_of_isZero (by decide +kernel)
+  have hph1 : blChiral4Phase 1 = NinthLoc6.neg NinthLoc6.omega := bl_eq_of_isZero (by decide +kernel)
+  have hph2 : blChiral4Phase 2 = NinthLoc6.neg NinthLoc6.omega := bl_eq_of_isZero (by decide +kernel)
+  have hph3 : blChiral4Phase 3 = NinthLoc6.zeta6 := bl_eq_of_isZero (by decide +kernel)
+  have hph4 : blChiral4Phase 4 = NinthLoc6.conj NinthLoc6.zeta6 := bl_eq_of_isZero (by decide +kernel)
+  refine ⟨by decide, by decide, by decide, hd0, hd1, hd2, hd3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hW1]; decide
+  · rw [hWC]; decide
+  · rw [hWP]; decide
+  · rw [hWCP]; decide
+  · rw [hc0, hp0.1, hW1, hz1, hph0]
+  · rw [hc1, hp1.1, hWC, hzm1, hph1]
+  · rw [hc2, hp2.1, hWP, hzm1, hph2]
+  · rw [hc3, hp3.1, hWCP, hz1, hph3]
+  · rw [hc0, hp0.2, hW1, hz1, hph4]
+  · rw [hph0]; exact NinthLoc6.ne_of_raw_ne ⟨1, 0, 0, 1, 0, 0⟩ ⟨1, 0, 0, 0, 0, 0⟩ (by decide)
+  · rw [hph0, hph1]; exact NinthLoc6.ne_of_raw_ne ⟨1, 0, 0, 1, 0, 0⟩ ⟨0, 0, 0, -1, 0, 0⟩ (by decide)
+  · rw [hph0, hph2]; exact NinthLoc6.ne_of_raw_ne ⟨1, 0, 0, 1, 0, 0⟩ ⟨0, 0, 0, -1, 0, 0⟩ (by decide)
+  · rw [hph0, hph3]
 
 end Compute
 

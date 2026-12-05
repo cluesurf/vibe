@@ -1684,6 +1684,7 @@ def sqLepageRate6Q (mN mPi Bd : ℝ) : ℝ :=
  dynamical HMC and Tier-B nuclear EFT from `L ≥ 48` physical-pion `N_f = 2 + 1 + 1`
  continuum QCD, direct 6-quark ab initio nuclei, and sign-problem-free 4D continuum chiral
  gauge-SMG. -/
+-- [helper] Demoted from headline ledger: hardcoded MeV numerical plug-in bounds and cross-module re-export.
 theorem thm_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary :
     (∀ (aFm : ℝ) (L : ℕ), aFm ≤ 12 / 100 →
       4 ≤ sqMpiL 138 aFm L → 48 ≤ L) ∧

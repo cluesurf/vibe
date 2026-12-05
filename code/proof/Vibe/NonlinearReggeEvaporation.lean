@@ -1285,6 +1285,7 @@ private theorem nre_schw_disc_curv_closed (G M r h : ℝ)
     4. Exact FLRW Friedmann-Raychaudhuri-Bianchi continuity equivalence, analytical flat dust
        (`w = 0`) and radiation (`w = 1/3`) solutions, and exact `O(Δt²)` / Symanzik `O(Δt⁴)`
        discrete time-step cancellation. -/
+-- [helper] Demoted from headline ledger: textbook 1D Schwarzschild Kretschmann and finite-difference norm_num arithmetic.
 theorem thm_nre_schwarzschild_flrw_deficit_convergence :
     (∀ G M r : ℝ, r ≠ 0 →
       let kTR := 2 * G * M / r ^ 3

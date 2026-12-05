@@ -1392,6 +1392,7 @@ def canonicalBskScopeBoundary : BskScopeBoundary where
     explicitly (`bareUZeroLinkIsotropicClocksProved = false`) that isotropic relativistic
     composite clocks require both the `W(F_4)` cross-line mixer and dynamical transverse gauge
     exchange. -/
+-- [helper] Demoted from headline ledger: BskScopeBoundary rfl Bool-flag ledger and cross-theorem re-export.
 theorem thm_bsk_bare_substrate_kinematics_honest_boundary (χ : ChiralInvariant) :
     canonicalBskScopeBoundary.bareUZeroLinkIsotropicClocksProved = false ∧
     canonicalBskScopeBoundary.requiresWf4CrossLineMixer = true ∧

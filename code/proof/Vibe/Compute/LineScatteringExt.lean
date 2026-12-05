@@ -334,6 +334,7 @@ theorem thm_lsx_velocity_rapidity (ω i h a ab μ : α) (hω : ω * ω + ω + 1 
   constructor <;> grind
 
 /-- **make's cleared 2-to-1 law factors** over any commutative ring. -/
+-- [helper] Demoted from headline ledger: one-line polynomial ring factorization identity.
 theorem thm_lsx_two_to_one_factor (x1 y1 x2 y2 : α) :
     x1 * y1 * (3 * x2 ^ 2 + y2 ^ 2) - x2 * y2 * (3 * x1 ^ 2 + y1 ^ 2) = (x1 * y2 - x2 * y1) * (y1 * y2 - 3 * x1 * x2) := by
   grind
@@ -374,6 +375,7 @@ theorem thm_lsx_rapidity_bridge (ω i h a1 ab1 m1 a2 ab2 m2 : α)
 /-! ### A33: door B -/
 
 /-- The conjugate denominator: `|(x + i)(y + i)(x + y + i)|² = (x² + 1)(y² + 1)((x + y)² + 1)` for real `x, y`. -/
+-- [helper] Demoted from headline ledger: one-line conjugate-product polynomial ring identity.
 theorem thm_lsx_doorb_mismatch_denominator (i x y : α) (hi : i * i = -1) :
     ((x + i) * (y + i) * (x + y + i)) * ((x - i) * (y - i) * (x + y - i))
       = (x * x + 1) * (y * y + 1) * ((x + y) * (x + y) + 1) := by

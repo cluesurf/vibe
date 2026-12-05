@@ -2045,6 +2045,7 @@ def dqgCellCount (d : MasterDomain) (c : MasterCategory) : ℕ :=
        `W(F_4)^+` automorphism cycle preserved, exact `H_1(S^2; ZMod 3) = 0` and Bianchi identity,
        `znGap 3 = 3/2`, `+8 c_0` odd flux gap, nonzero 4D Weyl vacuum curvature, and exact
        Peters-Mathews binary quadrupole power `(32/5) (G/c^5) μ^2 r^4 ω^6 > 0`). -/
+-- [helper] Demoted from headline ledger: MasterSlug 41-item enum cardinality census ledger (6 + 21 + 10 + 4 = 41).
 theorem thm_dqg_master_open_problem_completeness :
     (allMasterSlugs.Nodup ∧
       allMasterSlugs.length = 41 ∧

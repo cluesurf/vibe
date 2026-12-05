@@ -782,6 +782,7 @@ theorem thm_ymc_d4_vs_z4_propagator_symanzik_isotropy :
  3. **Dimensionless Ratio Bridge (Connecting Monte Carlo `m_{0++} / √σ` to Clay):**
  If `σ_lat n / (a n)² ≥ σ_0 > 0` AND `m_lat n / √(σ_lat n) ≥ R_0 > 0`, then
  `m_lat n / a n ≥ R_0 * √σ_0 > 0`. -/
+-- [helper] Demoted from headline ledger: elementary a^2 / a -> 0 sequence example framed as a Clay scope boundary.
 theorem thm_ymc_clay_continuum_gap_scope_boundary :
     (∀ (a mLat : ℕ → ℝ) (c : ℝ) (N0 : ℕ),
       0 < c → (∀ n, 0 < a n) → (∀ n, n ≥ N0 → c * a n ≤ mLat n) →

@@ -542,6 +542,7 @@ private theorem bh4m_css_orth_kernel {E O T : Type*} [Fintype T]
     parameters (`M_64`, `W_4/A_4`, `W_4/H_3`, `W_4/H_2`, and reference `W_3`), while the companion
     Rust engine and standalone TypeScript verifier compute the explicit global `GF(3)` matrix ranks
     and all-96-local-triangle branch-and-bound logical distances directly on each quotient. -/
+-- [helper] Demoted from headline ledger: bundles elementary Euler algebra with external Rust and TS matrix-rank arithmetic checks (1536 - 713 - 686 = 137).
 theorem thm_bh4m_homological_qldpc_rank_and_rate_bound :
     bh4mCssOrthogonalGF3 = true ∧
     (∀ (nE nO nT : ℕ) (HX : Matrix (Fin nE) (Fin nT) (ZMod 3))

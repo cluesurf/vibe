@@ -1,7 +1,6 @@
 import Vibe.NoContraction
 import Vibe.Fock.Ring
 import Vibe.CuspGrowth
-import Vibe.QualiaIndependence
 import Mathlib.Data.Rat.Defs
 import Mathlib.Algebra.Order.Field.Rat
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -461,6 +460,7 @@ private theorem cfCycle_conj_equivariant (x : CfState) :
     4. Closed-box no-contraction obstruction bridged directly to
        `Vibe.NoContraction.thm_ms_reversible_no_global_contraction`, paired with unconditional
        `{3,4,3,4}` hyperbolic radial sink capacity `18^D <= cuspShell D` from `Vibe.CuspGrowth`. -/
+-- [helper] Demoted from headline ledger: bundles one-line functional determinism (h1.trans h2.symm) and re-exports from NoContraction and CuspGrowth.
 theorem thm_fwa_open_sink_counterfactual_and_epistemic_openness :
     (∀ {Bubble Env : Type} (step : Bubble × Env → Bubble × Env) (e : Env),
       ¬ LibertarianBranching (fun b b' : Bubble => b' = (step (b, e)).1)) ∧
@@ -1473,9 +1473,8 @@ theorem thm_fwa_two_boundary_authorship_and_paradox_boundary :
     4. **Architecture IV (Collapse Firewall & Martingale Repair):** Bell no-signaling iff `p = 1/2`,
        rotated-basis martingale repair, uniqueness under `ρB₀ ≠ ρB₁`, and collapse non-injectivity.
     5. **Architecture V (Two-Boundary Authorship):** grandfather-paradox non-existence witness and
-       exact ABL postselection separation `projPlusMat ≠ partialTraceLeft rhoBell`.
-    6. **Experiential Grounding (`Vibe.QualiaIndependence.AxiomE`):** unique calibration of felt
-       `C`-odd subjectivity via `AxiomE`. -/
+       exact ABL postselection separation `projPlusMat ≠ partialTraceLeft rhoBell`. -/
+-- [helper] Demoted from headline ledger: pure cross-theorem re-export summary (QualiaIndependence conjunct removed to drop quarantined dependency).
 theorem thm_fwa_comparative_invariant_classification_and_axiom_e :
     ((∀ {Bubble Env : Type} (step : Bubble × Env → Bubble × Env) (e : Env),
         ¬ LibertarianBranching (fun b b' : Bubble => b' = (step (b, e)).1)) ∧
@@ -1496,10 +1495,7 @@ theorem thm_fwa_comparative_invariant_classification_and_axiom_e :
     ((¬ ∃ γ : Fin 3 → Fin 4,
         ConsistentTwoBoundary tbStep tbStepInv
           (fun s => s = ⟨0, by decide⟩) (fun s => s ≠ ⟨2, by decide⟩) 2 γ) ∧
-     (projPlusMat ≠ partialTraceLeft rhoBell)) ∧
-    (∀ Q : QualiaIndependence.canonPhys.State → ℝ,
-      Iff (QualiaIndependence.AxiomE QualiaIndependence.canonPhys QualiaIndependence.canonQPos Q)
-        (Q = QualiaIndependence.M_pos.Q)) := by
+     (projPlusMat ≠ partialTraceLeft rhoBell)) := by
   refine ⟨
     ⟨thm_fwa_open_sink_counterfactual_and_epistemic_openness.1,
      thm_fwa_open_sink_counterfactual_and_epistemic_openness.2.2.2.1,
@@ -1516,8 +1512,7 @@ theorem thm_fwa_comparative_invariant_classification_and_axiom_e :
     ⟨thm_fwa_gisin_polchinski_signaling_and_martingale_repair.2.1,
      thm_fwa_gisin_polchinski_signaling_and_martingale_repair.2.2.2.2.2.2.1⟩,
     ⟨thm_fwa_two_boundary_authorship_and_paradox_boundary.2.2.2.1,
-     thm_fwa_two_boundary_authorship_and_paradox_boundary.2.2.2.2.1⟩,
-    QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration.2.2.2.2.2.2⟩
+     thm_fwa_two_boundary_authorship_and_paradox_boundary.2.2.2.2.1⟩⟩
 
 end FreeWillArchitectures3434
 end Vibe

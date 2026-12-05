@@ -1,0 +1,209 @@
+# Lean Proof Rigor Audit
+
+This document records the blind five-seat referee audit of all `239` Lean `4.35.0` modules (`1,525` headline theorems) under `code/proof/Vibe/`. Every module passed kernel compilation with `0 sorry`, `0` custom axioms beyond `{propext, Quot.sound, Classical.choice}`, and `0 native_decide`. Passing the typechecker proves syntactic validity of each formal statement, not that the statement matches its prose title or derives a nontrivial result about the `{3,4,3,4}` substrate.
+
+The audit separated genuine machine-checked mathematics from proof theater, demoted `41` weak or overclaimed theorems inside surviving modules to `-- [helper]`, removed `1` quarantined qualia section from `code/proof/Vibe/MultiscaleHierarchies.lean`, quarantined `53` Grade-C modules (`344` headline theorems) out of the active headline ledger, and exposed three structural gaps in the verification gate. After the scrub, the active headline corpus stands at `186` modules and `1,139` audited headline theorems.
+
+## Audit Methodology
+
+The corpus was partitioned into five disjoint domains spanning all `239` modules and `1,525` headline theorems. Five independent blind referee seats graded every module on substance, substrate connection, quantifier strength, and proof fidelity against its claimed title.
+
+- **Grade A** denotes genuine machine-checked mathematics whose theorem statement directly formalizes the claimed object, uses real definitions rather than placeholder records, and carries a substantive proof.
+- **Grade B** denotes sound mathematical theorems with minor padding, duplicated conjuncts, or a weak boundary theorem that can be demoted in place to `-- [helper]`.
+- **Grade C** denotes modules dominated by proof theater, vacuous `Prop` records, `rfl` boolean status flags, hardcoded external numerical plug-ins, or disconnected textbook exercises labeled as substrate derivations.
+
+## Five-Seat Scoreboard
+
+| Referee Seat | Domain | Modules | Pre-Audit Theorems | Grade A | Grade B | Grade C |
+| --- | --- | --- | --- | --- | --- | --- |
+| Seat 1 | Base substrate and algebra | 83 | 459 | 65 | 12 | 6 |
+| Seat 2 | Reversible compute lab | 36 | 340 | 22 | 11 | 3 |
+| Seat 3 | Effective bridge modules | 41 | 302 | 9 | 18 | 14 |
+| Seat 4 | Physics boundary modules | 36 | 204 | 2 | 12 | 22 |
+| Seat 5 | QEC and mind boundary modules | 43 | 220 | 8 | 23 | 12 |
+| Total | All `code/proof/Vibe/` modules | 239 | 1,525 | 106 (44.4%) | 76 (31.8%) | 57 (23.8%) |
+
+Inside Seat 1, the `65` Grade-A modules comprise `40` base substrate modules, `9` shared algebraic library modules under `code/proof/Vibe/Base/`, and `16` machine-generated data tables under `code/proof/Vibe/Generated/`. Across all `239` modules, kernel hygiene held at `0 sorry`, `0` custom axioms, and `0 native_decide`.
+
+Of the `57` Grade-C modules, `4` are strong foundational modules (`Vibe.HolographicCodeExt`, `Vibe.D4MassGap`, `Vibe.D4MassGapExt`, and `Vibe.Geometry`) that each carried a single isolated Grade-C theorem. Those `4` modules were scrubbed in place by demoting their weak theorems to `-- [helper]`. The remaining `53` pure Grade-C modules (`344` headline theorems) were quarantined from the active headline ledger while preserving their files on disk.
+
+## Six Proof-Theater Failure Patterns
+
+The five seats converged on six recurring failure patterns that slip past a zero-`sorry`, zero-axiom kernel check.
+
+### 1. Vacuous Prop-Field Countermodels
+
+A structure declares boolean or `Prop` fields whose names describe open physics problems (`continuum4DYMMassGapProved : Prop`), then instantiates a record with `⟨True, True, False⟩` to prove `¬ ∀ M, M.a ∧ M.b → M.c`. Because the fields have no mathematical definitions attached, the theorem only proves that `True ∧ True → False` is refutable in propositional logic.
+
+### 2. Reflexivity Boolean Flag Ledgers
+
+A structure stores literal `Bool` tags or an enumeration of project milestones (`6 + 21 + 10 + 4 = 41`), and a headline theorem proves `scope.flagA = true ∧ scope.flagB = false` by `rfl` or `decide`. These declarations record documentation inventories inside the theorem counter rather than proving mathematical constraints.
+
+### 3. Uninstantiated Prop-Struct Composition Schemas
+
+A structure bundles the desired conclusion into its own hypothesis fields (`encode0_iso`, `shellPush_iso`, `liftLeft_iso` in `HceHappyTower` and `HceGreedyPush`), and the headline theorem composes those assumed fields by induction without constructing a single concrete Lean instance. The proof is valid as an abstract schema, yet carries no verification that the actual `{3,4,3,4}` tensor network satisfies its hypotheses.
+
+### 4. Hardcoded External Numerical Plug-Ins
+
+A theorem embeds raw rational constants from external scripts, astrophysical observations, or particle data tables (`norm_num` or `decide` over literal fractions such as `717/1000`, PDG `χ²` plug-ins, or GRB delay fractions) without defining the underlying gauge group, operator, or experiment inside Lean. The kernel certifies rational arithmetic on copied numbers rather than deriving bounds from the discrete automaton.
+
+### 5. Mega-Conjunct Padding and Cross-File Re-Exports
+
+Summary theorems bundle `10` to `40` already-proved facts from earlier theorems or imported modules into one new headline declaration via projection tuples (`h.2.2.1`, `rfl`). Re-exporting prior theorems inflates the headline count without adding new mathematical content.
+
+### 6. Overclaimed Scope Labels
+
+Elementary real-analysis facts (such as `a_n = 1 / (n + 1)` yielding `a_n² / a_n → 0`, or a 1D scalar `G : ℝ → ℝ` subsequential compactness argument) were titled as Clay Millennium mass-gap boundaries or reductions, overstating what the Lean types actually express.
+
+## Three Verification Gate Gaps
+
+Auditing `task/check-lean.ts` and `code/proof/comparator.json` identified three anti-cheat holes in the verification harness itself.
+
+1. **`Φ_odd` chiral phase unbridged between Lean and TypeScript.** The chiral phase operator `Φ_odd` was verified symbolically in Lean and numerically in TypeScript without a deterministic cross-language certificate locking the exact `ℤ[ζ₉][1/6]` matrix entries evaluated by both implementations.
+2. **Missing transitive `def` body hashes in `comparator.json`.** The freeze file recorded each headline theorem's type signature and axiom list, yet did not hash the transitive bodies of `def` and `structure` declarations referenced in that signature. Modifying a `def` body to a tautology could preserve the surface type string while silently hollowing out the theorem.
+3. **Zero Lean-level compilation mutants.** The harness had no negative mutation test that injects a forbidden tactic, breaks a proof obligation, or alters a definition body and confirms that `check:lean` fails closed.
+
+## Surgical Scrub of Surviving Modules
+
+Inside the `186` surviving modules, `41` weak or overclaimed theorems across `34` files were demoted to `-- [helper]` with explicit scope comments, and `1` theorem (`thm_ms_epistemic_tier_and_qualia_quarantine`) was removed together with Section 8 of `code/proof/Vibe/MultiscaleHierarchies.lean` (`42` total headline reductions across `35` surviving files). Three quarantined imports were also severed from surviving modules (`Vibe.QualiaIndependence` from `Vibe.MultiscaleHierarchies` and `Vibe.FreeWillArchitectures3434`, plus `Vibe.SpectralBlockMassGap` from `Vibe.D4YangMillsMassGapAnd24CellGauge`).
+
+| File | Demoted or Removed Theorem | Reason |
+| --- | --- | --- |
+| `code/proof/Vibe/HolographicCodeExt.lean` | `thm_hce_infinite_radius_happy_isometry_and_greedy_reconstruction` | Uninstantiated `HceHappyTower` and `HceGreedyPush` composition schema |
+| `code/proof/Vibe/D4MassGap.lean` | `thm_mg_su2_thresholds_and_be_ratios` | `12` naked `decide` brackets without Lean `SU(2)` or `β_BE` definitions |
+| `code/proof/Vibe/D4MassGapExt.lean` | `thm_mge_su2_and_su3_sharp_threshold_ratios` | `18` naked external integer-literal `decide` inequalities |
+| `code/proof/Vibe/Geometry.lean` | `thm6_rayleigh_scale_invariance` | Elementary fraction cancellation `(s * K) / (s * M) = K / M` |
+| `code/proof/Vibe/SchurGap.lean` | `thm_busemann_spectral_gap_8_over_21` | Elementary rational arithmetic `13/21 + 8/21 = 1` |
+| `code/proof/Vibe/Tone.lean` | `conjDock_fixes_v1` | Definitional `rfl` evaluation on constant vacuum dock |
+| `code/proof/Vibe/Tone.lean` | `dockCharge_v1` | Constant vacuum dock `decide` evaluation |
+| `code/proof/Vibe/Compute/Canon.lean` | `thm_canon_rule_code_equiv` | Definitional `rfl` bridge |
+| `code/proof/Vibe/Compute/Canon.lean` | `thm_canon_round_eq_core` | Definitional `rfl` bridge |
+| `code/proof/Vibe/Compute/Boundary.lean` | `thm_cmp_perturbation_never_meets` | One-line `Function.Injective.iterate` wrapper |
+| `code/proof/Vibe/Compute/Boundary.lean` | `thm_cmp_z3_linear_additive` | Three-line `ZMod 3` ring identity |
+| `code/proof/Vibe/Compute/LineScatteringExt.lean` | `thm_lsx_two_to_one_factor` | One-line polynomial ring identity |
+| `code/proof/Vibe/Compute/LineScatteringExt.lean` | `thm_lsx_doorb_mismatch_denominator` | One-line conjugate-product ring identity |
+| `code/proof/Vibe/MultiscaleHierarchies.lean` | `thm_ms_epistemic_tier_and_qualia_quarantine` | Removed with Section 8 and `import Vibe.QualiaIndependence` |
+| `code/proof/Vibe/StandardModelPrecision.lean` | `thm_smp_ew_custodial_and_delta_r_bounds` | Hardcoded PDG `χ²` numerical plug-in bounds |
+| `code/proof/Vibe/LorentzPoincare.lean` | `thm_lp_grb_o6_suppression_bound` | Hardcoded astrophysical GRB `norm_num` plug-ins |
+| `code/proof/Vibe/NonlinearGravityGR.lean` | `thm_gr_1pn_gw_and_buchdahl_bounds` | Textbook Schwarzschild ISCO and Buchdahl algebra without substrate link |
+| `code/proof/Vibe/NonlinearGravityGR.lean` | `thm_gr_hawking_and_sen_106_45_entropy` | Textbook Hawking temperature and Sen `106/45` arithmetic |
+| `code/proof/Vibe/NonlinearReggeEvaporation.lean` | `thm_nre_schwarzschild_flrw_deficit_convergence` | Textbook 1D Kretschmann and finite-difference `norm_num` arithmetic |
+| `code/proof/Vibe/BellVacuumAtomic.lean` | `thm_bv_hydrogen_virial_fine_structure_and_h2_exchange` | Textbook hydrogen virial and `H₂` exchange calculus |
+| `code/proof/Vibe/BellVacuumAtomic.lean` | `thm_bv_born_posited_and_many_electron_tier_c_boundary` | Duplicate Born boundary and binomial combinatorics |
+| `code/proof/Vibe/DynSMGAndQCD.lean` | `thm_sq_tier_c_continuum_qcd_and_ab_initio_nuclei_boundary` | Hardcoded MeV numerical plug-ins and re-export |
+| `code/proof/Vibe/YMContinuumReduction.lean` | `thm_ymr_clay_millennium_honest_boundary` | Elementary `a² / a → 0` sequence framed as Clay boundary |
+| `code/proof/Vibe/YMSymanzikMC.lean` | `thm_ymc_clay_continuum_gap_scope_boundary` | Elementary `a² / a → 0` sequence framed as Clay boundary |
+| `code/proof/Vibe/DynamicalQECAndGaugeClosure.lean` | `thm_dqg_master_open_problem_completeness` | `MasterSlug` `41`-item enum census (`6 + 21 + 10 + 4 = 41`) |
+| `code/proof/Vibe/HyperbolicDenseGaugeAndDualPeterWeyl.lean` | `thm_hdgp_tier_c_continuum_4d_dense_gauge_boundary` | Vacuous `HdgpTierCModel` negation and `rfl` `Bool`-flag ledger |
+| `code/proof/Vibe/LoopLorentzProtectionAndHierarchy.lean` | `thm_llp_astrophysical_crab_lhaaso_fermi_bounds` | Hardcoded Crab, Fermi-LAT, and LHAASO `norm_num` plug-ins |
+| `code/proof/Vibe/OsterwalderSchraderContinuumMassGap.lean` | `thm_osr_conditional_clay_millennium_reduction` | Conditional 1D scalar `G : ℝ → ℝ` compactness schema, not 4D Yang-Mills |
+| `code/proof/Vibe/D4YangMillsMassGapAnd24CellGauge.lean` | `thm_dym_clay_constructive_rg_obstruction_and_scope` | Elementary `1 / (n + 2)` toy sequence framed as Clay boundary |
+| `code/proof/Vibe/FullTwoLoopQEDAndLorentzianWickProtection.lean` | `thm_ftq_tier_c_nonperturbative_lorentzian_and_inflation_boundary` | Hardcoded `717/1000` plug-in and re-export |
+| `code/proof/Vibe/BareSubstrateKinematicsAndIsotropy.lean` | `thm_bsk_bare_substrate_kinematics_honest_boundary` | `BskScopeBoundary` `rfl` `Bool`-flag ledger and re-export |
+| `code/proof/Vibe/BoundarylessHyperbolic4Manifolds3434.lean` | `thm_bh4m_homological_qldpc_rank_and_rate_bound` | Bundles elementary Euler algebra with external rank checks (`1536 − 713 − 686 = 137`) |
+| `code/proof/Vibe/D4ReflectionPositivityAndQuantumLinkDTheory.lean` | `thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope` | `RqdTierCScope` `rfl` `Bool`-flag ledger |
+| `code/proof/Vibe/Bulk3434AutonomousQECAndThermalHorizon.lean` | `thm_bht_tier_c_bare_u_stabilizer_and_past_hypothesis_boundary` | `bhtDerivedInTierA` 8-entry `rfl` `Bool`-flag ledger |
+| `code/proof/Vibe/DynamicalHorizonEntropySink.lean` | `thm_dhe_tier_c_poincare_recurrence_and_past_hypothesis` | `dheDerivedInClosedUnitaryKernel` 6-entry `rfl` `Bool`-flag ledger |
+| `code/proof/Vibe/SO5QuantumLinkSignAnd5DCoulomb.lean` | `thm_sqc_tier_c_5d_nonabelian_coulomb_boundary` | `sqcCanonicalScope` 5-entry `rfl` `Bool`-flag ledger and re-export |
+| `code/proof/Vibe/WilsonFlowJacobianAndPolchinskiLSI.lean` | `thm_wfj_tier_c_nonlocal_jacobian_boundary` | `wfjTierCScope` 4-entry `rfl` `Bool`-flag ledger |
+| `code/proof/Vibe/FreeWillArchitectures3434.lean` | `thm_fwa_open_sink_counterfactual_and_epistemic_openness` | Bundles one-line `h1.trans h2.symm` determinism and cross-module re-exports |
+| `code/proof/Vibe/FreeWillArchitectures3434.lean` | `thm_fwa_comparative_invariant_classification_and_axiom_e` | Pure cross-theorem re-export (`QualiaIndependence` conjunct and import removed) |
+| `code/proof/Vibe/CanonicalLinkRuleAndAutonomousBell.lean` | `thm_cla_tier_c_collimation_and_continuum_qcd_boundary` | Pure cross-module re-export summary |
+| `code/proof/Vibe/SpinEntangledOpenPlaneBellAndLocalPlaqQCA.lean` | `thm_spl_tier_c_continuum_qcd_and_3d_open_beam_boundary` | Pure cross-module re-export summary |
+| `code/proof/Vibe/UnifiedLinkBeatAndBellTransport.lean` | `thm_ulb_tier_c_zero_link_and_continuum_boundary` | Pure cross-module re-export summary |
+
+## Quarantined Grade-C Modules
+
+The `53` pure Grade-C modules (`344` headline theorems) listed below were quarantined from the active headline ledger. Each file remains on disk to preserve git history and transitive imports until any remaining dependencies are inlined.
+
+### Seat 1 Quarantined Modules
+
+- `code/proof/Vibe/SpectralBlockMassGap.lean`
+- `code/proof/Vibe/SimulationContract.lean`
+
+### Seat 2 Quarantined Modules
+
+- `code/proof/Vibe/Compute/Devices.lean`
+- `code/proof/Vibe/Compute/QuantumWalk.lean`
+- `code/proof/Vibe/Compute/Selection.lean`
+
+### Seat 3 Quarantined Modules
+
+- `code/proof/Vibe/QualiaIndependence.lean`
+- `code/proof/Vibe/EmpiricalValence.lean`
+- `code/proof/Vibe/UVFlavorExperience.lean`
+- `code/proof/Vibe/InducedUVAndQualia.lean`
+- `code/proof/Vibe/InflationDarkMatterCosmo.lean`
+- `code/proof/Vibe/CosmoBackreaction.lean`
+- `code/proof/Vibe/CosmoDarkSector.lean`
+- `code/proof/Vibe/DynamicalCC.lean`
+- `code/proof/Vibe/D4PerturbationCoupling.lean`
+- `code/proof/Vibe/BareCoupling.lean`
+- `code/proof/Vibe/ManyElectronBCSHydro.lean`
+- `code/proof/Vibe/DiscreteFlavor.lean`
+- `code/proof/Vibe/YukawaHierarchy.lean`
+- `code/proof/Vibe/BaryogenesisNeutrinoSMG.lean`
+
+### Seat 4 Quarantined Modules
+
+- `code/proof/Vibe/AllLoopLorentzAndScaleHierarchy.lean`
+- `code/proof/Vibe/ChiralSMGHiggsStrongCP.lean`
+- `code/proof/Vibe/CollapseBoundsAnd3DSphaleron.lean`
+- `code/proof/Vibe/ContinuumD4YangMillsScalingAndReggeRG.lean`
+- `code/proof/Vibe/CountingSignatureCasimirSuperfluid3434.lean`
+- `code/proof/Vibe/Coupled3DChiralSMGAndGaugeBackreaction.lean`
+- `code/proof/Vibe/CoupledReggeGravityWaves4D.lean`
+- `code/proof/Vibe/D3D4BlockMassGapAnd3DBalabanBridge.lean`
+- `code/proof/Vibe/D4SU3ContinuumScalingAndMultiStarGap.lean`
+- `code/proof/Vibe/D4SU3GlueballAndRishonQuantumLink.lean`
+- `code/proof/Vibe/DarkSectorAndJointCosmology.lean`
+- `code/proof/Vibe/DiscreteFlavorCouplingsAndStrongCP.lean`
+- `code/proof/Vibe/DynamicalChiralGaugeSMGAndLorentzianQFT.lean`
+- `code/proof/Vibe/EPRLQuantumGravityAndUnitaryCollapse.lean`
+- `code/proof/Vibe/HyperbolicHierarchyAndD4Matching.lean`
+- `code/proof/Vibe/LorentzianEPRLAndDynamicalCollapse.lean`
+- `code/proof/Vibe/MeasurementCollapseAndSphaleronBaryogenesis.lean`
+- `code/proof/Vibe/ModularFlavorSeesawAndStrongCPRGE.lean`
+- `code/proof/Vibe/NonPerturbative4DGravityYangMillsAndChiralSMG.lean`
+- `code/proof/Vibe/QuantumGravityBlackHoleEvap.lean`
+- `code/proof/Vibe/RelativisticSpinOrbitBandsMagnetismD4.lean`
+- `code/proof/Vibe/Wall2ToronCurvaturePolymerAnd3DYangMills.lean`
+
+### Seat 5 Quarantined Modules
+
+- `code/proof/Vibe/Ternary4DAutonomousQECAndNonAbelianBell.lean`
+- `code/proof/Vibe/TractableFrontiersClosure.lean`
+- `code/proof/Vibe/BornWaveguideHardwareClosure.lean`
+- `code/proof/Vibe/SpectralRadiusFullSurvivorClosure.lean`
+- `code/proof/Vibe/EmpiricalHumanEEGValidation.lean`
+- `code/proof/Vibe/MultiCohortHumanEEGAndPCI.lean`
+- `code/proof/Vibe/CrossLabHumanEEGAndAnesthesiaReplication.lean`
+- `code/proof/Vibe/HumanSleepStageUnityAndValence.lean`
+- `code/proof/Vibe/RelativisticDiracAndBoundaryQEC.lean`
+- `code/proof/Vibe/UnitaryOpenSinkAgency3434.lean`
+- `code/proof/Vibe/SpeciousPresentQualiaAndAgencyGate3434.lean`
+- `code/proof/Vibe/SpontaneousBoundaryNucleation3434.lean`
+
+## Transitive Reverse-Import Audit
+
+Across all `186` surviving modules, `45` of the `53` quarantined files have zero reverse importers. Eight quarantined files remain transitively imported across `9` edges by surviving modules and must be decoupled before any physical removal from disk.
+
+| Surviving Module | Transitive Quarantined Import |
+| --- | --- |
+| `code/proof/Vibe/ChiralGaugeSMGAndNonPertLorentz.lean` | `Vibe.Coupled3DChiralSMGAndGaugeBackreaction` |
+| `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean` | `Vibe.CosmoDarkSector` |
+| `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean` | `Vibe.DynamicalCC` |
+| `code/proof/Vibe/D4ReflectionPositivityAndQuantumLinkDTheory.lean` | `Vibe.AllLoopLorentzAndScaleHierarchy` |
+| `code/proof/Vibe/ExperientialUnityBoundary.lean` | `Vibe.QualiaIndependence` |
+| `code/proof/Vibe/FullTwoLoopQEDAndLorentzianWickProtection.lean` | `Vibe.AllLoopLorentzAndScaleHierarchy` |
+| `code/proof/Vibe/ModularFlavorHiggs.lean` | `Vibe.YukawaHierarchy` |
+| `code/proof/Vibe/TracklessAndSpectralClosure.lean` | `Vibe.SimulationContract` |
+| `code/proof/Vibe/WilsonFlowJacobianAndPolchinskiLSI.lean` | `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills` |
+
+## Permanent Proof Hygiene Rules
+
+1. Every headline theorem must prove a nontrivial mathematical statement over concrete definitions, never a `rfl` boolean flag, an enum cardinality inventory, or a vacuous `⟨True, False⟩` `Prop` record.
+2. Auxiliary identities, definitional bridges, and scope summaries belong under `private theorem` or `-- [helper]` so the headline counter tracks only original mathematical results.
+3. Abstract composition schemas over `Prop`-bearing structures require a concrete Lean instance in the same module before entering the headline ledger.
+4. External numerical tables, astrophysical data plug-ins, and unlinked textbook exercises belong in TypeScript verification scripts rather than Lean `norm_num` headline theorems.
+5. Verification gates must hash transitive `def` and `structure` bodies alongside theorem signatures and run negative compilation mutants that verify fail-closed rejection.

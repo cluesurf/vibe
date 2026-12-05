@@ -68,9 +68,11 @@ theorem conjDock_involutive (d : DockState) : conjDock (conjDock d) = d :=
   funext fun i => tone_dual_dual (d i)
 
 /-- Charge conjugation fixes the calm vacuum dock `V1` identically. -/
+-- [helper] Demoted from headline ledger: definitional rfl evaluation on the constant vacuum dock.
 theorem conjDock_fixes_v1 : conjDock v1Dock = v1Dock := rfl
 
 /-- The calm vacuum dock `V1` carries exact zero total charge. -/
+-- [helper] Demoted from headline ledger: constant vacuum dock decide evaluation.
 theorem dockCharge_v1 : dockCharge v1Dock = 0 := by decide
 
 /-- Charge conjugation strictly negates total dock charge for EVERY 24-slot state `d`. -/

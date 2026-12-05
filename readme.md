@@ -26,6 +26,11 @@ check, and negative control stays in git under a strict three-tier
 boundary separating bare QCA runs from background-field bridges and
 continuum EFT benchmarks.
 
+The discrete automaton, fast `f64` Rust kernel (`code/kernel/`), exact
+`BigInt` verifier (`code/rule/bare-beat.ts`), and Lean 4 proofs stand
+completely on their own. You can inspect, run, and falsify every line
+of the mathematics without accepting the experience-first postulate.
+
 - **Interactive site:** [clue.surf/vibe](https://clue.surf/vibe) ·
   [Live WebGPU simulation](https://clue.surf/vibe/simulation) ·
   [Reversible pulse computer](https://clue.surf/vibe/simulation/pulse) ·
@@ -144,12 +149,17 @@ A/B/C runs above.
 - [`test/universe.ts`](test/universe.ts): standalone, zero-import,
   pure-`BigInt` core Tier A microscopic QCA (`< 0.2 s`)
 - [`code/proof/`](code/proof/): Lean `4.35.0` proof suite built on
-  Mathlib `v4.35.0` (`202` `.lean` files including `9` shared `Vibe/Base/`
-  algebra, analysis, spectral, and Mathlib structural bridge libraries,
-  `1,365` substantive headline / `2,450` public theorems, `0` `sorry`,
+  Mathlib `v4.35.0` (`196` active modules under `Vibe.lean` plus `43`
+  quarantined legacy modules excluded from the headline ledger, `1,208`
+  audited headline theorems / `2,360` public declarations, `0` `sorry`,
   `0` `axiom`, `0` `native_decide`, root `Vibe.lean`, `Statements.lean`,
-  fail-closed `comparator.json` freeze, and machine-checked epistemic
-  dependency DAG `assumption-dag.json` under `pnpm check:lean`)
+  fail-closed `comparator.json` freeze hashing `8,614` transitive
+  definition bodies, machine-checked epistemic dependency DAG
+  `assumption-dag.json` under `pnpm check:lean`, and `4/4` Lean
+  negative-control compilation mutants under
+  [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts), with the
+  full audit record in
+  [`note/lean-proof-rigor-audit.md`](note/lean-proof-rigor-audit.md))
 - [`test/verify/`](test/verify/): `167` deterministic verification
   scripts (`164` standalone plus `3` importing `@/code/`), with `123`
   gated suites and `10` automated in-memory mutant negative controls
@@ -208,9 +218,13 @@ tested in isolation in under a minute:
    [`test/universe.ts`](test/universe.ts).
 2. **Formal proofs:** Inspect any standalone file in
    [`code/proof/`](code/proof/) (`0 sorry`, `0 axiom`, `0 native_decide`),
+   read the blind five-seat audit in
+   [`note/lean-proof-rigor-audit.md`](note/lean-proof-rigor-audit.md),
    check [`code/proof/assumption-dag.json`](code/proof/assumption-dag.json)
-   with `pnpm check:dag`, or run `pnpm check:lean -- --no-build` for the
-   static, DAG, and `BigInt` audit.
+   with `pnpm check:dag`, run `pnpm check:lean -- --no-build` for the
+   static, DAG, and `BigInt` audit, or run
+   [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts) to test
+   the `4` Lean negative-control mutants.
 3. **Mutant controls and oracles:** Run `pnpm check:verify` (`123` suites,
    `10` mutant controls) or `pnpm check:oracles` (`6` external dataset
    cross-checks).
@@ -249,7 +263,7 @@ cross-checked by the fail-closed 6-gate suite
 
 | Library | Repository | What Vibe Cross-Checks Against It |
 | --- | --- | --- |
-| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`202` files, `1,365` headline / `2,450` public theorems, `0` warnings, standard axioms only), including native `RootPairing`/`IsRootSystem`/`IsReduced`/`IsCrystallographic` for `D_4`, `Polynomial.cyclotomic 3/9 Z` and `IsPrimitiveRoot`, `QuaternionGroup 2` and `SL(2, ZMod 3) ->* Matrix.specialUnitaryGroup`, `Quaternion Q`/`R`, `O^+(4,1; Zsqrtd 2)`, `Matrix.det_fromBlocks_zero₁₂`, `HasDerivAt`, and Sylvester `Matrix.PosDef` |
+| [**Mathlib4**](https://github.com/leanprover-community/mathlib4) | `v4.35.0` (direct kernel dependency) | Full Lean `4.35.0` kernel compilation (`0` warnings, standard axioms only, fail-closed transitive definition-body freeze in `comparator.json`), including native `RootPairing`/`IsRootSystem`/`IsReduced`/`IsCrystallographic` for `D_4`, `Polynomial.cyclotomic 3/9 Z` and `IsPrimitiveRoot`, `QuaternionGroup 2` and `SL(2, ZMod 3) ->* Matrix.specialUnitaryGroup`, `Quaternion Q`/`R`, `O^+(4,1; Zsqrtd 2)`, `Matrix.det_fromBlocks_zero₁₂`, `HasDerivAt`, and Sylvester `Matrix.PosDef` |
 | [**Physlib**](https://github.com/leanprover-community/physlib) | `leanprover-community/physlib` | Exact structural match on SM 16-Weyl hypercharges `(1,-4,2,-3,6,0)` & anomaly polynomials (`SMACCs`/`SMνACCs`), `Z_6` quotient exponents `(2,-3,1)`, Pati-Salam/`Spin(10)` signs, Higgs vacuum, CKM Jarlskog quartet, all 6 `4x4` Lorentz generators `K_i, J_i`, passive boosts, and FLRW `3 M_Pl^2 H^2` (`EXO-5`) |
 | [**physicslib4**](https://github.com/physicslib/physicslib4) | `physicslib/physicslib4` | Minkowski signature `(-,+,+,+)` alignment and relativistic spacetime conventions (`EXO-5`) |
 | [**QICLean**](https://github.com/LionSR/QICLean) | `LionSR/QICLean` | Quantum channel, instrument, and Bell-inequality formalism consistency (`EXO-5`) |
@@ -286,10 +300,11 @@ pnpm check:verify
 # Run the live external-oracle cross-check (CODATA 2022, PDG 2026, DESI DR1/DR2, Pantheon+, Physlib)
 pnpm check:oracles
 
-# Verify the Lean 4.35.0 proof suite (202 files, 1,365 headline / 2,450 public theorems)
+# Verify the Lean 4.35.0 proof suite, transitive freeze, and Lean compilation mutants
 pnpm check:lean
 pnpm check:lean -- --no-build   # structural + assumption DAG + BigInt audit without Lean installed
-pnpm check:dag                  # verify code/proof/assumption-dag.json (6 epistemic layers, 0 cycles)
+pnpm check:dag                  # verify code/proof/assumption-dag.json (0 cycles, quarantined_legacy isolated)
+npx tsx --tsconfig tsconfig.json task/check-lean-mutants.ts  # 4/4 Lean negative-control mutants (LM1..LM4)
 
 # Catalog, model table, build, and formatting
 pnpm check:labels
