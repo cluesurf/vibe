@@ -309,6 +309,8 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.LiveNonAbelianChiralSlabSMG',
   'Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB',
   'Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory',
+  'Vibe.CurvedOverlapAndSU3UnifiedQCA',
+  'Vibe.DehnFillingSystoleAndSU3Margin',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

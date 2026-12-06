@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1220
+const MIN_HEADLINE_THEOREM_COUNT = 1232
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1438,6 +1438,20 @@ const REQUIRED_THEOREMS = [
   'thm_udlt_gf3_oriented_simplicial_boundary_and_d4_homology',
   'thm_udlt_4d_peierls_barrier_vs_2d_constant_and_arrhenius_ratios',
   'thm_udlt_unquenched_dse_convolution_wf4_preservation',
+  // Vibe.CurvedOverlapAndSU3UnifiedQCA (6 headline)
+  'thm_cosu_delta27_nonabelian_presentation_and_su3_embedding',
+  'thm_cosu_product_group_delta27_x_2t_order_and_spinor_sign',
+  'thm_cosu_unified_ustar32_unitarity_and_simultaneous_gauss_commutation',
+  'thm_cosu_three_quark_baryon_and_meson_singlet_invariance',
+  'thm_cosu_pauli_villars_uv_doubler_sign_cancellation',
+  'thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion',
+  // Vibe.DehnFillingSystoleAndSU3Margin (6 headline)
+  'thm_dfsm_f3_dehn_filling_closure_and_cusp_killing',
+  'thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation',
+  'thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap',
+  'thm_dfsm_hopfield_snr_crosstalk_bound_on_hyperbolic_graphs',
+  'thm_dfsm_area_vs_volume_entanglement_scaling_separation',
+  'thm_dfsm_epistemic_scope_boundary_filling_and_crossover',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

@@ -47,7 +47,8 @@
           "Vibe.ObserverPatchReggeEquilibrium",
           "Vibe.WalkInducedGravityAndHorizonEntropy",
           "Vibe.TensorJacobsonAndHyperbolicBath",
-          "Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB"
+          "Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB",
+          "Vibe.CurvedOverlapAndSU3UnifiedQCA"
         ],
         "verified_results": [
           "Unique ghost-free 4D D_4 spin-2 Einstein-Hilbert ray c = (c_1, -2c_1, 2c_1, -c_1, 0) and 1-loop Ward masslessness.",
@@ -58,7 +59,7 @@
           "3-generation hierarchical 4D simplicial geometric stiffness block-Schur RG semigroup (64 -> 32 -> 16 -> 8, PSD/SPD semigroup err 2.3e-13 / 2.5e-13 with 4 exact translation zero modes), genuine curved S^4 Regge Bahr-Dittrich O(N^{-4}) diffeomorphism restoration (slope -3.9774, 61,106x suppression N = 1 -> 16 vs unrefined 0.0, curved Hess <= 1.2e-12), and exact BigInt Racah SU(2) 6j / {15j} Barrett-Crane spin-foam asymptotics (orthogonality 3.8e-15, Biedenharn-Elliott 2.9e-16, Ponzano-Regge slope -1.500, trivial-stabilizer 120-perm S_5 invariance 5.9e-15).",
           "Exact Euclidean 0 <= gamma <= 1 EPRL 4-simplex spin-foam amplitudes (canonical unnormalized Livine-Speziale intertwiners, exact BigInt 3j/6j/9j uniform + non-uniform boosters, zero-parameter 12x12 Hessian Maslov phase 2 phi_0 = -0.648611 rad, signed j^{-12} Regge phase correlations 0.940 / 0.858 / 0.999 across gamma = 1/3, 1/2, 1/5 with genuine sign oscillations vs strictly non-negative Barrett-Crane gamma = 0, plus 2:1 non-equilateral rank-1 booster equivariance 1.81e-15) and true indefinite 24x24 Einstein-Hilbert Regge Hessian on the 96-simplex 24-cell B^4 (inertia (1,4,19), conformal mode -4, 4 exact flat diffeo zero modes <= 2.56e-15, coupled 2-generation raw inscribed 16-cell spoke-basis Schur RG 24 -> 16 -> 10 renormalizing conformal Rayleigh -4.0 -> -8.0 -> -59.733 with exact Sylvester inertia (1,4,11) -> (1,4,5) and 1-shot vs 2-step semigroup match 7.11e-15).",
           "Lorentzian SL(2, C) EPRL principal-series Casimir and unbounded Barbero-Immirzi gamma spectrum in Lean, 1D symmetric-boost-slice Lorentzian BDFGH oscillations across gamma = 0.2375..2.0 (corr >= 0.9565), and 16-simplex Lorentzian tent causal evolution (EOM <= 4.6e-16).",
-          "Ten-frame D_4-adapted linearized tensor Jacobson reconstruction (G_uv = 8 pi G_eff T_uv across all 10 components, det(M) = -2460375/512, exact contracted Bianchi k^u T_uv = 0, 9-null-ray cosmological-constant kernel), microscopic 6-qutrit BareBeat modular first-law O(eps^2) audit vs 81.67% nonlocal K_A boundary, 3-generation indefinite 24-cell Regge Schur RG (24 -> 16 -> 10 -> 6, inertia (1,4,n_+)), Floquet-Matsubara chordal-vs-quasienergy induced-gravity resolution (r_alias = 0.4505), 12-qutrit (dim = 34,650) curved-horizon BareBeat entanglement, and 4D asymmetric-boost SL(2, C) EPRL single-simplex and glued two-simplex amplitudes (corr >= 0.993 vs flat Barrett-Crane gamma = 0)."
+          "Ten-frame D_4-adapted linearized tensor Jacobson reconstruction (G_uv = 8 pi G_eff T_uv across all 10 components, det(M) = -2460375/512, exact contracted Bianchi k^u T_uv = 0, 9-null-ray cosmological-constant kernel), microscopic 6-qutrit BareBeat modular first-law O(eps^2) audit vs 81.67% nonlocal K_A boundary, 3-generation indefinite 24-cell Regge Schur RG (24 -> 16 -> 10 -> 6, inertia (1,4,n_+)), Floquet-Matsubara chordal-vs-quasienergy induced-gravity resolution (r_alias = 0.4505), symmetric covariant Pauli-Villars curved-space overlap subtraction restoring G_ind > 0 at canonical m_0 = 1.0 (r_symPV = 1.11618, N_eff = +9.577, l_P / a_vol1 = 0.4851), 12-qutrit (dim = 34,650) curved-horizon BareBeat entanglement, and 4D asymmetric-boost SL(2, C) EPRL single-simplex and glued two-simplex amplitudes (corr >= 0.993 vs flat Barrett-Crane gamma = 0)."
         ],
         "scope_boundary": "All curved-metric results live on explicit simplicial/metric extensions rather than emerging from unmodified bare unitary beats, and no continuum UV-complete gravitational fixed point is proved."
       },
@@ -92,7 +93,8 @@
           "Vibe.ChiralWalkAndCurvedHorizon",
           "Vibe.WalkInducedGravityAndHorizonEntropy",
           "Vibe.TensorJacobsonAndHyperbolicBath",
-          "Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB"
+          "Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB",
+          "Vibe.CurvedOverlapAndSU3UnifiedQCA"
         ],
         "verified_results": [
           "Static Schwarzschild exterior Kretschmann scalar 48 G^2 M^2 / r^6, photon sphere 3GM, ISCO 6GM, Buchdahl ceiling 8/9, and Hawking temperature beta_H = 8 pi G M.",
@@ -136,7 +138,8 @@
           "Vibe.OsterwalderSchraderContinuumMassGap",
           "Vibe.HyperbolicDenseGaugeAndDualPeterWeyl",
           "Vibe.PhysicsWallsAndIdentifiability",
-          "Vibe.D4MultiLinkDobrushinAndBalabanPeierls"
+          "Vibe.D4MultiLinkDobrushinAndBalabanPeierls",
+          "Vibe.DehnFillingSystoleAndSU3Margin"
         ],
         "verified_results": [
           "Exact 4D D_4 lattice reflection positivity and O(a^2) rotational isotropy.",
@@ -152,7 +155,7 @@
           "Sharpest unconditional 3D and 4D block-Dobrushin crossover narrowing with exact outward-rounded rational intervals: 3D D_3 FCC golden-ratio 1D-axial threshold (sqrt 5 - 1)/2 = 0.618034 and 100%-disjoint 5-edge planar diamond tiling (160/160 L = 4 edges) pushing SU(2) to beta = 0.679 (max 0.679719, 2.95x to crossover), 3D Z^3 100%-disjoint 4-link checkerboard square (128/128 edges, exact Bessel-Riccati gamma_1 <= 0.018103) pushing SU(2) to beta = 0.521 (max 0.521793), 4D D_4 Q_3-independent 4-triangle zero-cross-coupling star lifting SU(2) to beta = 0.294 (max 0.29412, 3.111x beta_BE^{24c}, 4.25x to crossover), tightening SU(3) at beta = 0.5635 to rho = 0.968621 (4.04x real margin gain over m = 2 diamond), and certifying 100%-disjoint 3x3 stars (1,152 star + 256 singleton = 1,408/1,408 edges) at beta = 0.285, paired with 3D multi-step Balaban stopping-scale uniformity (L_K in (2/(beta_UV g_0^2), 4/(beta_UV g_0^2)]) and live 16^3 -> 8^3 -> 4^3 -> 2^3 covariant RG MC (cov err 1.04e-15 vs broken 1.91).",
           "Formal Osterwalder-Schrader reconstruction and conditional Clay Millennium mass-gap reduction theorem in Lean 4.35.0: closed cone of finite-support OS reflection-positive kernels, complex OS Cauchy-Schwarz, strictly positive-definite Hilbert quotient V / N_K, symmetric transfer-semigroup descent with exponential norm contraction, OS spectral log-convexity and effective-mass monotonicity, exact floor-grid lattice-to-continuum mass-gap inheritance, Bolzano-Weierstrass plus Cantor diagonal subsequential compactness with McShane-Whitney continuum extension proving UniformUVStability and CrossoverBridge imply OS-RP, V / N_K, uniform clustering m = c_0 / L_max > 0, and non-triviality, plus explicit logical-independence countermodels (OS-positive 4D U(1) power-law 1/(1+t)^2 failing every exponential gap, and vanishing-amplitude / diverging-mass collapse families) audited by a 100% zero-PRNG Rust engine (Laplace quadrature err 8.26e-15, nullspace leak 3.18e-16).",
           "LPS Ramanujan dense SU(2) generator sets S_5 and S_13 clearing the Hurwitz 2T/2O/2I freezing wall (action-deficit freeze 326.0 and 123.0 vs 2I 21.2, Hecke contraction 0.6977 and 0.5151 vs 2T 1.0), exact dual Peter-Weyl 6j SU(2) ED (C_3, diamond, K_4), 24-cell Hodge-1 decomposition, 4D lattice CP^1 Ward identity (5.44e-17), and Z_2/Z_3 string-net topological splitting; plus 6-ensemble 4D D_4 vs Z^4 pure SU(3) 5x5 variational glueball GEVP + unbiased multi-hit Cornell-Luscher + Sommer r_0 + Luscher RK3 Wilson flow universality (sqrt(8 t_0) sqrt(sigma) = 1.126 on D_4 vs 0.939 on Z^4, 4.51x rotational-anisotropy suppression on D_4), finite SU(3) subgroup freezing hierarchy (Delta(27) 1.38 < Delta(54) 1.72 < Sigma(216) 2.42 < S(1080) 2.96) with mixed fundamental-adjoint action stability, 20-dim SU(6) 3-rishon SU(3) QLM (1+9+9+1, proved -1280/81 < 0 sign obstruction), and 4D D_4 multi-step 8^4 -> 4^4 -> 2^4 covariant Balaban block-spin RG (cov_err <= 2.4e-15, weak-coupling UV calibration 0.704).",
-          "Zero-truncation multi-link B_17/B_9 Dobrushin contraction retaining all 4-link, 6-link, and higher couplings (SU(2) beta_D = 0.328, SU(3) beta_D = 0.595), exact 73-link 24-cell axial-gauge Hessian coercivity (lambda_min = 0.046072, Lean sparse homological floor 1/264), multi-step L = 2^k Balaban small-field coercivity and Peierls polymer bounds, genuine 4D D_4 multi-point Schwinger OS reflection positivity with 4D U(1) 1/(1+r^2) gapless countermodel, and formal intermediate crossover-window [beta_D, beta_UV] obstruction."
+          "Zero-truncation multi-link B_17/B_9 Dobrushin contraction retaining all 4-link, 6-link, and higher couplings (SU(2) beta_D = 0.328, SU(3) beta_D^* = 0.598 with rho = 0.98650 and m_D >= 6.797e-3, Row-1 B_9 spoke crossing at beta = 0.599), exact 73-link 24-cell axial-gauge Hessian coercivity (lambda_min = 0.046072, Lean sparse homological floor 1/264), multi-step L = 2^k Balaban small-field coercivity and Peierls polymer bounds, genuine 4D D_4 multi-point Schwinger OS reflection positivity with 4D U(1) 1/(1+r^2) gapless countermodel, and formal intermediate crossover-window [beta_D, beta_UV] obstruction."
         ],
         "scope_boundary": "Strong-coupling cluster expansions break down well below the continuum scaling window beta -> infinity."
       },
@@ -572,7 +575,8 @@
           "Vibe.HyperbolicDenseGaugeAndDualPeterWeyl",
           "Vibe.ChiralWalkAndCurvedHorizon",
           "Vibe.PhysicsWallsAndIdentifiability",
-          "Vibe.CanonicalUnifiedQCA"
+          "Vibe.CanonicalUnifiedQCA",
+          "Vibe.CurvedOverlapAndSU3UnifiedQCA"
         ],
         "verified_results": [
           "Machine-checked no-go theorem on 0-link bare U: all 216 line-tone-role parities (Z_2^{216}) are conserved at arbitrary finite density and M_pair freezes identically for occupancy k >= 3.",
@@ -588,7 +592,7 @@
           "Exact 4-dim-per-link SO(5) spinor Quantum Link Model on D_4 triangles and 4-face K_4 tetrahedra preserving exact continuous SU(2) local Gauss symmetry ([H_QLM, G_v^a] = 0, Clifford err 0, covariance err 0, Weyl quantum determinant det_q = I_4, 64-dim irrational rotation err 6.98e-16 vs bare 0.50 and 2T dist 0.417, 4,096 -> 8-dim singlet gap 4.0 and S_vN = 2.426 vs static 2.079, zero finite-subgroup freezing), paired with classical 5D SU(2) Wilson-slab dimensional-reduction geometry contrasts (uniform 2.34x beta_eff growth vs {3,4,3,4} decaying warp 1.09x saturation and growing shell-area 1.12x boost).",
           "Exact SO(5) spinor QLM sign-problem obstruction theorem (basis-invariant negative 4-cycle product -512 < 0 on the 8-dim 3-square strip, exact 256-dim square plaquette continuous SU(2) Gauss commutation, odd-link singlet-parity selection, exact 32-dim 3D cube with gauge-invariant Z_2 center twist and opposite-pair Bianchi control, and 230-dim D_4 octahedron singlet ED vs 100% stoquastic U(1) QLM control) plus 5D Z^5 and D_4(L=4) x Z_4 orthogonal Z_2 x Z_2 BPS twist stiffness.",
           "LPS Ramanujan dense SU(2) generators S_5 and S_13 escaping finite Hurwitz 2T/2O/2I freezing (326.0 / 123.0 vs 2I 21.2), exact dual Peter-Weyl 6j SU(2) ED, 4D lattice CP^1 Ward identity (5.44e-17), and Z_2/Z_3 string-net topological splitting, paired with the exact 20-dim SU(6) 3-rishon SU(3) QLM (1+9+9+1, tri_singlet = 10/8000, proved -1280/81 < 0 sign obstruction).",
-          "Definitive Challenge 3 closure on 0-link 9-role bare U (arbitrary-k Z_2^{216} parity invariance, exact M_pair freeze at occupancy >= 3, and 11D zero-sum transverse spin-1 blindness on k = 2) paired with one unified 5-layer link-bearing canonical QCA U_* uniting 2T spinors, Q_8/2T triangular-plaquette gauge links (||[U_*, G_v]|| = 0), chiral D_4 shift, and 24-cell 2-form stabilizers."
+          "Definitive Challenge 3 closure on 0-link 9-role bare U (arbitrary-k Z_2^{216} parity invariance, exact M_pair freeze at occupancy >= 3, and 11D zero-sum transverse spin-1 blindness on k = 2) paired with one unified 5-layer link-bearing canonical QCA U_* uniting 2T spinors, Q_8/2T triangular-plaquette gauge links (||[U_*, G_v]|| = 0), chiral D_4 shift, and 24-cell 2-form stabilizers, extended to order-648 non-Abelian Delta(27) x 2T color-weak U_*^{3x2} over Z[zeta_9] and C with exact simultaneous color-weak Gauss commutation and 3-quark Levi-Civita baryon epsilon_{abc} plus meson delta_{ab} singlet invariance."
         ],
         "scope_boundary": "The unmodified 0-link bare rule provably cannot host propagating single-particle transverse gauge bosons. Local weight-4 2D and 3D cubic GF(3) and Q_8 < SU(2) brickwork QCAs and 1D-4D finite-complex SU(2) and Delta(27) < SU(3) dynamical quantum-link QCAs resolve local Gauss invariance, strict spatial light cones, Bianchi identities, and magnetic plaquette entanglement on explicit link-bearing extensions while continuum L^2(SU(3)) 4D Yang-Mills scaling remains open."
       },
@@ -672,7 +676,8 @@
           "Vibe.HyperbolicSystoleAndSubstrates",
           "Vibe.CanonicalUnifiedQCA",
           "Vibe.SpectralHomologyAndBoundStates",
-          "Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory"
+          "Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory",
+          "Vibe.DehnFillingSystoleAndSU3Margin"
         ],
         "verified_results": [
           "Unconditional SSA quantum laminarity, rotated-Petz blanket fidelity bound, and W(F_4)^+ code-preserving symplectic automorphism cycle preserving 23/23 stabilizers.",
@@ -683,7 +688,7 @@
           "Exact {3,4,3,4} Coxeter balls B_1 = 25, B_2 = 481, B_3 = 8,857 (shells [1, 24, 456, 8376]) hosting strictly unitary 24-port walks (Kahan max_norm_err <= 3.33e-16), isolating true causal boundary echo t >= 2R + 1 decaying 0.0968 -> 0.00756 -> 0.001365 (5.54x B_2 -> B_3, 65.1x below flat D_4 torus, separated from t = 4 interior C_4 0.01273), exact qubit and qutrit thermal Landauer thresholds with matched 243x243 qutrit purity (0.5413 -> 0.9449 cold vs 0.1342 hot) and Landauer balance (<= 3.35e-14), canonical [[24,1,8]]_3 hcBulk23 1,054,145-Pauli census, and B_3 causal-echo dock suppression 26.09x (F_100 = 0.9630).",
           "Native 4D Z^4 and 4D D_4 {3,3,4,3} thermally self-correcting 2-form toric quantum memory (Lean general-L periodic 2-torus isoperimetric barrier Delta E_4D >= 4 J L vs Delta E_2D = 4 J, Arrhenius ratio exp(4 beta J (L - 1)), and exact non-backtracking Peierls threshold crossover mu = 7 vs mu = 23) with full Glauber thermal Monte Carlo up to 24,576 qubits (Z^4 cold beta = 0.970 uncensored 102.53x growth L = 4 -> 8, 35,096x over 2D and 60,833x over 3D controls; D_4 {3,3,4,3} cold beta = 1.595 lower-bound 31.39x growth L = 3 -> 5, 25,426x over 2D and 78,396x over 3D controls, exact d_2 d_3 = 0 chain complex and H^2 pullback cocycle invariance, contrasted against hot T > T_c collapse).",
           "Native ternary GF(3) 4D Z^4 and D_4 2-form toric chain complexes (b_2 = 6, all 6 primal D_4 2-cycles d4_primal_dual_rank = 6) with uncensored L = 3 thermal memory baseline scaling (Z^4 268.4x, D_4 7.35x, > 4,834x vs 2D and > 27,515x vs 3D controls), equalized local autonomous CA settling (0.203 -> 0.016 -> 0.000 vs 1.000 CA-off), and Bravyi-Haah-Michnicki exponential splitting (slopes 1.00 / 2.02 / 3.04 / 4.08).",
-          "Constructive W(Gamma_24) -> O_1(5, F_5) (9,360,000) surjectivity and proved F_3 cusp-torus nontriviality in H_2(M_3; F_3) (enforcing sys_2(M_3) <= 36 on unfilled cusped covers), 24-cell 2-form stabilizer compatibility inside unified U_*, and oriented 4D GF(3) D_4 {3,3,4,3} toric thermal memory (d_2 d_3 = 0 mod 3, b_2 = 6, d = 2 L^2, uncensored L = 3, 4, 5 cold-phase Arrhenius lifetime growth vs 2D O(1) barrier)."
+          "Constructive W(Gamma_24) -> O_1(5, F_5) (9,360,000) surjectivity and M_640 F_3 cellular cusp capping (576/576 cusp tori killed preserving b_2^{bulk} = 576 vs single-slope D^2 x T^2 leaving 96/576 core tori), bare-U Gaussian vacuum area-law scaling (R^2 = 0.999974 on D_4 vs O(1) Cheeger 18.34 on M_640), 24-cell 2-form stabilizer compatibility inside unified U_*, and oriented 4D GF(3) D_4 {3,3,4,3} toric thermal memory (d_2 d_3 = 0 mod 3, b_2 = 6, d = 2 L^2, uncensored L = 3, 4, 5 cold-phase Arrhenius lifetime growth reaching 843x over 2D at L = 5)."
         ],
         "scope_boundary": "Unitary 24-port walks on exact {3,4,3,4} Coxeter balls B_1..B_3, exact qubit and qutrit thermal Landauer horizon bounds, and canonical [[24,1,8]]_3 bulk QEC resolve causal boundary-echo suppression and finite-temperature entropy export over finite horizons. Finite-volume Quantum Poincare Recurrence, the low-entropy Past Hypothesis bath initial state, and self-sustaining QEC inside unmodified bare U remain open."
       },
@@ -848,11 +853,13 @@
         "Vibe.Uniqueness4D",
         "Vibe.CuspGrowth",
         "Vibe.HyperbolicSystoleAndSubstrates",
-        "Vibe.SpectralHomologyAndBoundStates"
+        "Vibe.SpectralHomologyAndBoundStates",
+        "Vibe.DehnFillingSystoleAndSU3Margin"
       ],
       "verify_scripts": [
         "test/verify/base-invariants-checkpoint.ts",
-        "test/verify/spectral-homology-and-bound-states.ts"
+        "test/verify/spectral-homology-and-bound-states.ts",
+        "test/verify/dehn-filling-systole-and-su3-margin.ts"
       ],
       "boundary": "Fixing one 24-cell edge length in physical meters remains external."
     },
@@ -1020,11 +1027,13 @@
         "Vibe.HolographicCodeExt",
         "Vibe.HyperbolicSystoleAndSubstrates",
         "Vibe.SpectralHomologyAndBoundStates",
+        "Vibe.DehnFillingSystoleAndSU3Margin",
         "Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory"
       ],
       "verify_scripts": [
         "test/verify/dynamical-qec-gauge.ts",
         "test/verify/spectral-homology-and-bound-states.ts",
+        "test/verify/dehn-filling-systole-and-su3-margin.ts",
         "test/verify/unquenched-d4-lorentz-and-4d-toric-thermal-memory.ts"
       ],
       "boundary": "Uses added W(F_4)^+ code-preserving symplectic automorphism cycle; bare U breaks 18/23 global stabilizers outside s = 0 (VR-03)."
@@ -1068,10 +1077,12 @@
       "closure_class": "closed_added_extensions",
       "lean_modules": [
         "Vibe.StandardModelCore",
-        "Vibe.DynamicalQECAndGaugeClosure"
+        "Vibe.DynamicalQECAndGaugeClosure",
+        "Vibe.CurvedOverlapAndSU3UnifiedQCA"
       ],
       "verify_scripts": [
-        "test/verify/dynamical-qec-gauge.ts"
+        "test/verify/dynamical-qec-gauge.ts",
+        "test/verify/curved-overlap-and-su3-unified-qca.ts"
       ],
       "boundary": "Spin(10)/Z_6 quotient, strong-coupling D_4 gaps, and background-field octahedral GF(3) QCA; dynamical bare-rule unification stays open (VR-01)."
     },
@@ -1192,12 +1203,14 @@
         "Vibe.PlanckLengthMeshRatio",
         "Vibe.ObserverPatchReggeEquilibrium",
         "Vibe.TensorJacobsonAndHyperbolicBath",
-        "Vibe.WalkInducedGravityAndHorizonEntropy"
+        "Vibe.WalkInducedGravityAndHorizonEntropy",
+        "Vibe.CurvedOverlapAndSU3UnifiedQCA"
       ],
       "verify_scripts": [
         "test/verify/dynamical-qec-gauge.ts",
         "test/verify/tensor-jacobson-and-hyperbolic-bath.ts",
-        "test/verify/walk-induced-gravity-and-horizon-entropy.ts"
+        "test/verify/walk-induced-gravity-and-horizon-entropy.ts",
+        "test/verify/curved-overlap-and-su3-unified-qca.ts"
       ],
       "boundary": "Spin-2 uniqueness, curved 16-cell 4D Regge backreaction, 4D Weyl vacuum, and Schur RG; full 4D UV quantum gravity stays open (FP-01)."
     },
@@ -1253,10 +1266,12 @@
       "closure_class": "closed_added_extensions",
       "lean_modules": [
         "Vibe.Compute.Associative3434",
-        "Vibe.MultiscaleHierarchies"
+        "Vibe.MultiscaleHierarchies",
+        "Vibe.DehnFillingSystoleAndSU3Margin"
       ],
       "verify_scripts": [
-        "test/verify/associative-computing-potter-3434.ts"
+        "test/verify/associative-computing-potter-3434.ts",
+        "test/verify/dehn-filling-systole-and-su3-margin.ts"
       ],
       "boundary": "Exponential {3,4,3,4} packing with Potter bit-slice SIMD search."
     },
