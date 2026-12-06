@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1166
+const MIN_HEADLINE_THEOREM_COUNT = 1220
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1375,6 +1375,69 @@ const REQUIRED_THEOREMS = [
   'thm_op_sheaf_overlap_compatibility_and_no_gluing_witness',
   'thm_op_d4_isotropic_quartic_vs_z4_anisotropy',
   'thm_op_holographic_screen_vs_bulk_crossover',
+  // Vibe.CanonicalUnifiedQCA (6 headline)
+  'thm_cuq_bare_u_arbitrary_k_parity_and_mpair_transverse_obstruction',
+  'thm_cuq_bare_u_distinct_role_doublon_1d_trapping_and_unitarity',
+  'thm_cuq_unified_ustar_unitarity_and_nonabelian_gauss_commutation',
+  'thm_cuq_unified_24cell_2form_stabilizer_and_commutation',
+  'thm_cuq_speed_gap_closure_and_lorentz_foliation_dichotomy',
+  'thm_cuq_bell_chsh_and_eberhard_threshold_dichotomy',
+  // Vibe.SpectralHomologyAndBoundStates (6 headline)
+  'thm_shb_collatz_wielandt_two_sided_and_shell_transfer',
+  'thm_shb_sharper_cf1_and_depth4_spectral_bracket',
+  'thm_shb_coxeter_mod5_orthogonality_and_orders',
+  'thm_shb_wgamma24_surjects_o1_5_f5',
+  'thm_shb_f3_chain_complex_pushforward_and_cusp_obstruction',
+  'thm_shb_mpair_resolvent_and_sym4_tetron_algebra',
+  // Vibe.WalkInducedGravityAndHorizonEntropy (6 headline)
+  'thm_wig_chordal_vs_quasienergy_operator_and_taylor_bracket',
+  'thm_wig_cotangent_derivative_ordering_and_floquet_positivity',
+  'thm_wig_matsubara_sign_flip_boundary_and_excess_threshold',
+  'thm_wig_ternary_filling_entropy_ceiling_and_page_saturation',
+  'thm_wig_three_handle_planck_ratio_reconciliation',
+  'thm_wig_3434_warp_hierarchy_and_foata_slope_separation',
+  // Vibe.TensorJacobsonAndHyperbolicBath (6 headline)
+  'thm_tjh_ten_frame_tensor_reconstruction',
+  'thm_tjh_linearized_bianchi_and_conservation',
+  'thm_tjh_microscopic_modular_first_law_and_relative_entropy',
+  'thm_tjh_24cell_regge_hessian_inertia_and_indefinite_schur',
+  'thm_tjh_hyperbolic_bath_page_bound_and_petz_floor',
+  'thm_tjh_finite_port_ten_frame_einstein_bridge',
+  // Vibe.CrossSectorLocksAndQCAFoundations (6 headline)
+  'thm_csl_qca_microcausality_born_dichotomy',
+  'thm_csl_cyclotomic_real_subfield_algebra',
+  'thm_csl_seesaw_and_davidson_ibarra_scaling',
+  'thm_csl_kk_tower_bessel_lock_and_orbifold_threshold',
+  'thm_csl_hom_bunching_and_ckw_monogamy',
+  'thm_csl_dipole_cancellation_and_split_brain_regimes',
+  // Vibe.D4MultiLinkDobrushinAndBalabanPeierls (6 headline)
+  'thm_dmbp_d4_time_reflection_involution_and_parity',
+  'thm_dmbp_4d_schwinger_os_rp_and_gapless_countermodel',
+  'thm_dmbp_24cell_axial_gauge_73_links_and_coercivity',
+  'thm_dmbp_multistep_balaban_coercivity_and_peierls_polymer',
+  'thm_dmbp_zero_truncation_multilink_dobrushin_contraction',
+  'thm_dmbp_crossover_window_and_continuum_gap_obstruction',
+  // Vibe.LiveNonAbelianChiralSlabSMG (6 headline)
+  'thm_lncs_chiral_projector_algebra_and_block_split',
+  'thm_lncs_q8_and_2t_asymmetric_chiral_covariance',
+  'thm_lncs_spin10_16_anomaly_cancellation_vs_15_obstruction',
+  'thm_lncs_spin7_cayley_14term_mirror_gap_and_zero_condensate',
+  'thm_lncs_golterman_shamir_luttinger_zero_vs_physical_pole',
+  'thm_lncs_finite_cluster_and_finite_subgroup_epistemic_boundary',
+  // Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB (6 headline)
+  'thm_aleb_sl2c_principal_series_casimir_and_simplicity',
+  'thm_aleb_two_simplex_glued_regge_additivity_and_deficit',
+  'thm_aleb_barrett_crane_degeneracy_vs_eprl_gamma_sensitivity',
+  'thm_aleb_vaidya_ltb_hawking_mass_loss_monotonicity',
+  'thm_aleb_holonomy_bounce_turning_point_and_density_ceiling',
+  'thm_aleb_three_horizon_admissibility_and_hyperbolic_bath_bridge',
+  // Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory (6 headline)
+  'thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse',
+  'thm_udlt_oh_foliation_kcp_splitting_and_cancellation_criterion',
+  'thm_udlt_d4_vs_z4_isotropy_separation_at_all_momenta',
+  'thm_udlt_gf3_oriented_simplicial_boundary_and_d4_homology',
+  'thm_udlt_4d_peierls_barrier_vs_2d_constant_and_arrhenius_ratios',
+  'thm_udlt_unquenched_dse_convolution_wf4_preservation',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

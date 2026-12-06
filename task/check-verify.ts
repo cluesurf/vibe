@@ -241,6 +241,15 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/observer-patch-regge-equilibrium.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/combes-thomas-d4-mass-gap.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/horizon-one-hop.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/canonical-unified-qca.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/spectral-homology-and-bound-states.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/walk-induced-gravity-and-horizon-entropy.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/tensor-jacobson-and-hyperbolic-bath.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/cross-sector-locks-and-qca-foundations.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-multi-link-dobrushin-and-balaban-peierls.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/live-non-abelian-chiral-slab-smg.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/asymmetric-lorentzian-eprl-and-backreacting-ltb.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/unquenched-d4-lorentz-and-4d-toric-thermal-memory.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

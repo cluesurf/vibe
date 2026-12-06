@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,166` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,220` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -1826,7 +1826,97 @@ private def manifest_ObserverPatchReggeEquilibrium : List Unit := [
   checkHeadline (@Vibe.ObserverPatchReggeEquilibrium.thm_op_holographic_screen_vs_bulk_crossover)
 ]
 
-/-- Complete `1,166`-theorem manifest aggregator summing ALL `161` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CanonicalUnifiedQCA` (6 headline theorems). -/
+private def manifest_CanonicalUnifiedQCA : List Unit := [
+  checkHeadline (@Vibe.CanonicalUnifiedQCA.thm_cuq_bare_u_arbitrary_k_parity_and_mpair_transverse_obstruction),
+  checkHeadline (@Vibe.CanonicalUnifiedQCA.thm_cuq_bare_u_distinct_role_doublon_1d_trapping_and_unitarity),
+  checkHeadline (@Vibe.CanonicalUnifiedQCA.thm_cuq_unified_ustar_unitarity_and_nonabelian_gauss_commutation),
+  checkHeadline (@Vibe.CanonicalUnifiedQCA.thm_cuq_unified_24cell_2form_stabilizer_and_commutation),
+  checkHeadline (@Vibe.CanonicalUnifiedQCA.thm_cuq_speed_gap_closure_and_lorentz_foliation_dichotomy),
+  checkHeadline (@Vibe.CanonicalUnifiedQCA.thm_cuq_bell_chsh_and_eberhard_threshold_dichotomy)
+]
+
+/-- `Vibe.SpectralHomologyAndBoundStates` (6 headline theorems). -/
+private def manifest_SpectralHomologyAndBoundStates : List Unit := [
+  checkHeadline (@Vibe.SpectralHomologyAndBoundStates.thm_shb_collatz_wielandt_two_sided_and_shell_transfer),
+  checkHeadline (@Vibe.SpectralHomologyAndBoundStates.thm_shb_sharper_cf1_and_depth4_spectral_bracket),
+  checkHeadline (@Vibe.SpectralHomologyAndBoundStates.thm_shb_coxeter_mod5_orthogonality_and_orders),
+  checkHeadline (@Vibe.SpectralHomologyAndBoundStates.thm_shb_wgamma24_surjects_o1_5_f5),
+  checkHeadline (@Vibe.SpectralHomologyAndBoundStates.thm_shb_f3_chain_complex_pushforward_and_cusp_obstruction),
+  checkHeadline (@Vibe.SpectralHomologyAndBoundStates.thm_shb_mpair_resolvent_and_sym4_tetron_algebra)
+]
+
+/-- `Vibe.WalkInducedGravityAndHorizonEntropy` (6 headline theorems). -/
+private def manifest_WalkInducedGravityAndHorizonEntropy : List Unit := [
+  checkHeadline (@Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_chordal_vs_quasienergy_operator_and_taylor_bracket),
+  checkHeadline (@Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_cotangent_derivative_ordering_and_floquet_positivity),
+  checkHeadline (@Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_matsubara_sign_flip_boundary_and_excess_threshold),
+  checkHeadline (@Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_ternary_filling_entropy_ceiling_and_page_saturation),
+  checkHeadline (@Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_three_handle_planck_ratio_reconciliation),
+  checkHeadline (@Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_3434_warp_hierarchy_and_foata_slope_separation)
+]
+
+/-- `Vibe.TensorJacobsonAndHyperbolicBath` (6 headline theorems). -/
+private def manifest_TensorJacobsonAndHyperbolicBath : List Unit := [
+  checkHeadline (@Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_ten_frame_tensor_reconstruction),
+  checkHeadline (@Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_linearized_bianchi_and_conservation),
+  checkHeadline (@Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_microscopic_modular_first_law_and_relative_entropy),
+  checkHeadline (@Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_24cell_regge_hessian_inertia_and_indefinite_schur),
+  checkHeadline (@Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_hyperbolic_bath_page_bound_and_petz_floor),
+  checkHeadline (@Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_finite_port_ten_frame_einstein_bridge)
+]
+
+/-- `Vibe.CrossSectorLocksAndQCAFoundations` (6 headline theorems). -/
+private def manifest_CrossSectorLocksAndQCAFoundations : List Unit := [
+  checkHeadline (@Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_qca_microcausality_born_dichotomy),
+  checkHeadline (@Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_cyclotomic_real_subfield_algebra),
+  checkHeadline (@Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_seesaw_and_davidson_ibarra_scaling),
+  checkHeadline (@Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_kk_tower_bessel_lock_and_orbifold_threshold),
+  checkHeadline (@Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_hom_bunching_and_ckw_monogamy),
+  checkHeadline (@Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_dipole_cancellation_and_split_brain_regimes)
+]
+
+/-- `Vibe.D4MultiLinkDobrushinAndBalabanPeierls` (6 headline theorems). -/
+private def manifest_D4MultiLinkDobrushinAndBalabanPeierls : List Unit := [
+  checkHeadline (@Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_d4_time_reflection_involution_and_parity),
+  checkHeadline (@Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_4d_schwinger_os_rp_and_gapless_countermodel),
+  checkHeadline (@Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_24cell_axial_gauge_73_links_and_coercivity),
+  checkHeadline (@Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_multistep_balaban_coercivity_and_peierls_polymer),
+  checkHeadline (@Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_zero_truncation_multilink_dobrushin_contraction),
+  checkHeadline (@Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_crossover_window_and_continuum_gap_obstruction)
+]
+
+/-- `Vibe.LiveNonAbelianChiralSlabSMG` (6 headline theorems). -/
+private def manifest_LiveNonAbelianChiralSlabSMG : List Unit := [
+  checkHeadline (@Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_chiral_projector_algebra_and_block_split),
+  checkHeadline (@Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_q8_and_2t_asymmetric_chiral_covariance),
+  checkHeadline (@Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_spin10_16_anomaly_cancellation_vs_15_obstruction),
+  checkHeadline (@Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_spin7_cayley_14term_mirror_gap_and_zero_condensate),
+  checkHeadline (@Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_golterman_shamir_luttinger_zero_vs_physical_pole),
+  checkHeadline (@Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_finite_cluster_and_finite_subgroup_epistemic_boundary)
+]
+
+/-- `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB` (6 headline theorems). -/
+private def manifest_AsymmetricLorentzianEPRLAndBackreactingLTB : List Unit := [
+  checkHeadline (@Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_sl2c_principal_series_casimir_and_simplicity),
+  checkHeadline (@Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_two_simplex_glued_regge_additivity_and_deficit),
+  checkHeadline (@Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_barrett_crane_degeneracy_vs_eprl_gamma_sensitivity),
+  checkHeadline (@Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_vaidya_ltb_hawking_mass_loss_monotonicity),
+  checkHeadline (@Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_holonomy_bounce_turning_point_and_density_ceiling),
+  checkHeadline (@Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_three_horizon_admissibility_and_hyperbolic_bath_bridge)
+]
+
+/-- `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory` (6 headline theorems). -/
+private def manifest_UnquenchedD4LorentzAnd4DToricThermalMemory : List Unit := [
+  checkHeadline (@Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse),
+  checkHeadline (@Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_oh_foliation_kcp_splitting_and_cancellation_criterion),
+  checkHeadline (@Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_d4_vs_z4_isotropy_separation_at_all_momenta),
+  checkHeadline (@Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_gf3_oriented_simplicial_boundary_and_d4_homology),
+  checkHeadline (@Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_4d_peierls_barrier_vs_2d_constant_and_arrhenius_ratios),
+  checkHeadline (@Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_unquenched_dse_convolution_wf4_preservation)
+]
+
+/-- Complete `1,220`-theorem manifest aggregator summing ALL `170` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1988,4 +2078,13 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_ChiralWalkAndCurvedHorizon.length +
   manifest_HyperbolicSystoleAndSubstrates.length +
   manifest_PhysicsWallsAndIdentifiability.length +
-  manifest_ObserverPatchReggeEquilibrium.length
+  manifest_ObserverPatchReggeEquilibrium.length +
+  manifest_CanonicalUnifiedQCA.length +
+  manifest_SpectralHomologyAndBoundStates.length +
+  manifest_WalkInducedGravityAndHorizonEntropy.length +
+  manifest_TensorJacobsonAndHyperbolicBath.length +
+  manifest_CrossSectorLocksAndQCAFoundations.length +
+  manifest_D4MultiLinkDobrushinAndBalabanPeierls.length +
+  manifest_LiveNonAbelianChiralSlabSMG.length +
+  manifest_AsymmetricLorentzianEPRLAndBackreactingLTB.length +
+  manifest_UnquenchedD4LorentzAnd4DToricThermalMemory.length
