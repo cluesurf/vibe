@@ -1133,8 +1133,8 @@ assert(rustData.zero_prng === true, 'Rust certifier must be zero_prng')
     assert(!stripComments.includes(tok), `Forbidden Lean token found: ${tok}`)
   }
   assert(!/\blemma\b/.test(stripComments), 'Forbidden `lemma` keyword found in Lean module')
-  for (const priv of ['note/project', 'MacBook-Pro', 'mac-mini', 'M3 Pro', 'Frontier', 'Track 4']) {
-    assert(!src.includes(priv), `Forbidden private/ephemeral string in Lean module: ${priv}`)
+  for (const priv of ['Frontier', 'Track 4', 'Phase ', 'WP-']) {
+    assert(!src.includes(priv), `Forbidden ephemeral string in Lean module: ${priv}`)
   }
   const rss = process.memoryUsage().rss
   const elapsed = performance.now() - START_MS

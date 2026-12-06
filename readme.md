@@ -248,6 +248,74 @@ pnpm check:lean
   color registers, classical 1D `D₄` site percolation (`1 − p_c = 0.916`),
   `O(log N)` TTN trainability vs matched log-depth controls, and the
   first-principles BBBV `Ω(√N)` lower bound respecting `BQP`.
+- [Compact Zero-Cusp 4D Hyperbolic Qutrit qLDPC Towers](note/compact-hyperbolic-4d-qldpc.md)
+  replaces cusped 24-cell quotients with closed zero-cusp 120-cell hyperbolic
+  4-manifolds (`M_Davis {5,3,3,5}` covers up to `m = 32` including exact
+  `[[720, 176, 6]]₃` and `[[1008, 228, d ∈ [7, 14]]]₃` at strict `O(1)` check
+  weight `12`, plus right-angled `M_RA {5,3,3,4}` `[[5760, 270, d]]₃` with
+  weight `6`/`12` and dual `M_X`/`M_Z` meta-checks).
+- [Circuit-Level Qutrit Single-Shot Error Correction and Floquet Hook Auditing](note/circuit-level-qutrit-single-shot-and-floquet.md)
+  simulates full 80-Pauli `SUM₃` circuit-level depolarizing noise on 4D `D₄`
+  `{3,3,4,3}` (`L = 2, 3, 4` up to `8,192` qutrits) across both `M_X` and `M_Z`
+  sectors against degrading 2D controls, proves exact order-2 symplectic
+  monodromy `M₃² = I₄₀` and `d_hook = 2` on the genus-`10` `{4,6}` Floquet
+  code, and adds statevector-verified (`24/24` exact) QuEra Bloqade,
+  Quantinuum H-Series, and Qiskit emitters in
+  [`code/hardware/hyperbolic-qutrit-compiler.ts`](code/hardware/hyperbolic-qutrit-compiler.ts).
+- [Lattice Quantization and Hyperbolic Cryptography on `{3,4,3,4}`](note/lattice-quantization-and-hyperbolic-crypto.md)
+  pairs Walsh-Hadamard incoherence with Conway-Sloane `D₄`/`E₈` quantization on
+  heavy-tailed Transformer KV-caches and SwiGLU layers, compares `G₆₄₀_D5` and
+  `Ω(5, 𝔽_p)` Cayley expanders, proves `+3.01 dB` `E₈ / 2 ℤ⁸` Ring-LWE error
+  correction at `1.00` b/dim, and proves half-edge port-map interaction-net
+  confluence across shared auxiliary wires and closed loops.
+- [Certified `B₁₇` Yang-Mills Contraction and Witten-Schrödinger Bounds](note/certified-b17-yang-mills-and-witten-schrodinger.md)
+  certifies zero-truncation outward-rounded coupled `B₁₇` Dobrushin ceilings
+  for 4D `D₄` Yang-Mills (`SU(2)` `β_D = 0.317`, `SU(3)` `β_D = 0.607` across
+  `724,764` boxes) and proves exact `L²(Haar)` Witten-Schrödinger
+  `±(1/4)|∇ dV|²` perturbation bounds with the `S¹` `c = 4` counterexample.
+- [Ghost-Free Curved-Overlap Induced Gravity and Genuine `Δ₃` EPRL](note/curved-overlap-gravity-and-delta3-eprl.md)
+  proves minimal-Higgs `SM` (`ξ = 0`) never achieves ghost-free `G_ind > 0`
+  while `Spin(10)` scalar dominance (`N₀ = 307`, `N_eff = +104.583`) or
+  `ξ < −2.767` restores it, and computes non-factorizable coupled dynamical
+  `j_bulk` flatness peaks on the 3-simplex interior bulk hinge `Δ₃`.
+- [Foliation-Free QCA Averaging and Real-Data Frontiers](note/foliation-free-qca-and-real-data-frontiers.md)
+  analyzes 12-frame `W(F₄)` causal-diamond averaging (`O(a⁴)` `I₆` restoration
+  requiring `|δw| < 6.25 × 10⁻¹³`), protected `[[24, 1, 8]]₃` open-sink
+  self-maintenance (`c(20) = 0.9957`), live Planck PR3 `ω_1D = 3.5644` and
+  `ω_vol = 6.4870` null baselines, 2-flavor leptogenesis (`25.84×` DI
+  headroom), LZ 2024 light-radion IR-brane DM exclusion, and 3-shell tangential
+  sEEG power (`N = 28` vs `11,711` scalp).
+- [Ternary QSVT and Hyperbolic Quantum Algorithms](note/ternary-qsvt-and-hyperbolic-quantum-algos.md)
+  builds 24-port block-encoded QSVT/QSP on `D₄` and `M₆₄₀`, exact
+  `ℤ[ζ₉][1/3]` `QFT₃`/`QFT₉` with zero `3^k` leakage, non-Abelian Fourier
+  sampling over `Δ(27)` and `2T`, and `{3,4,3,4}` ternary bucket-brigade qRAM
+  (`O(p log₃² N)`).
+- [Qutrit Quantum Cryptography and Cyclotomic Lattice Protocols](note/quantum-and-lattice-cryptography-3434.md)
+  formalizes 4-MUB qutrit QKD (`19.14%` coherent / `22.67%` individual) and
+  `CGLMP₃` device-independent certification, `ℤ[ζ₉]` blind delegated quantum
+  computation, `[[24, 1, 8]]₃` quantum money (`(1/2)^m`), `Φ₉` NTT BGV leveled
+  FHE, and `D₄`/`E₈` Fiat-Shamir-with-Aborts zero-knowledge proofs with explicit
+  SVP security scaling.
+- [Macro GR Kerr Echoes and Cosmology Frontiers](note/macro-gr-kerr-and-cosmology-frontiers.md)
+  computes rotating Kerr spin-dependent horizon-echo delays (`EXP-09`), LISA
+  mHz warped-throat phase-transition SNR (`23.1` to `3,639.2`), BOSS/eBOSS
+  `f σ₈`/`S₈` growth (`η = 1.00`), and ultralight `ℤ₁₈` ALP cosmic
+  birefringence (`0.2787°` half-period `π`).
+- [Hyper-Optimized Ternary Quantum Algorithms](note/hyper-optimized-ternary-quantum-algorithms.md)
+  benchmarks native qutrit Max-3-Cut QAOA (`0%` leakage), `D₄` 5-design
+  split-step PDE simulation (charged for `2×` density and `3×` connectivity),
+  exact zero-ancilla `7`-`T₃` `CCZ₃` and `4`-`T₃` `RCCX₃`, fault-tolerant
+  break-even error ratios (`4.88×` to `6.97×`), and `C₁(3)` 2-design classical
+  shadows.
+- [Hyperbolic Data Structures and Model Ranking on `{3,4,3,4}`](note/hyperbolic-data-structures-and-model-ranking.md)
+  ranks ten computation models on `{3,4,3,4}` (`CF-SIMD` `#1` at `71.32` vs
+  Minsky `#10` at `13.82`) with a direct workload winner table and implements
+  all six foundational data structures plus the programmable `VibeMachine`
+  runner in [`code/compute/hyperbolic-runtime.ts`](code/compute/hyperbolic-runtime.ts).
+- [QFT and Standard Model Coverage Inventory](note/open/qft-sm-master-coverage-inventory.md)
+  audits all `484` textbook items across `20` sections (`50` Derived, `263`
+  Constructed, `20` Emergent, `55` Compatible, `86` Unresolved, `10`
+  Incompatible) directly against active proofs and verifiers.
 - [Complete Open Problems and Closure Roadmap](note/open/complete-closure-roadmap.md)
   organizes every engineering, mathematical, non-perturbative, and empirical
   closure wall into five concentric rings.
@@ -363,11 +431,11 @@ into every gate.
 
 | Control | Active Guarantee | Verification Entry Point |
 | --- | --- | --- |
-| **Active Lean `4.35.0` corpus** | `207` active modules on Mathlib `v4.35.0`, `1,227` audited headline theorems (`2,384` public declarations), `0 sorry`, `0` custom axioms, and `0 native_decide` (unchecked native shortcut). | [`code/proof/Vibe.lean`](code/proof/Vibe.lean), `pnpm check:lean` |
-| **Transitive definition freeze** | Hashes `8,856` transitive `def` and `structure` kernel ASTs alongside theorem signatures so modifying an underlying definition fails closed. | [`code/proof/comparator.json`](code/proof/comparator.json) |
+| **Active Lean `4.35.0` corpus** | `218` active modules on Mathlib `v4.35.0` (`132` Lean module-system), `1,274` audited headline theorems (`2,431` public declarations), `0 sorry`, `0` custom axioms, and `0 native_decide` (unchecked native shortcut). | [`code/proof/Vibe.lean`](code/proof/Vibe.lean), `pnpm check:lean` |
+| **Transitive definition freeze** | Hashes `9,193` transitive `def` and `structure` kernel ASTs alongside theorem signatures so modifying an underlying definition fails closed. | [`code/proof/comparator.json`](code/proof/comparator.json) |
 | **Epistemic dependency DAG** | Machine-checked `0`-cycle directed acyclic graph (DAG) enforcing strict layer ordering and zero imports from retired modules, plus LaTeX paper theorem-to-Lean backward-DAG checks across all `12` papers. | [`code/proof/assumption-dag.json`](code/proof/assumption-dag.json), `pnpm check:dag`, `pnpm check:paper-dag` |
-| **Boundary scope contracts** | Mandatory `Scope:` and `Does not prove:` docstrings enforced across all `94` active boundary modules (`41` effective bridge and `53` frontier boundary). | `pnpm check:lean` |
-| **Negative-control mutants** | `10/10` Lean compilation mutants (`LM1..LM10`), `11/11` in-memory TypeScript verification mutants across all `187` registered gated suites, and `6/6` external-oracle mutants verified to fail closed when deliberately broken. | [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts), `pnpm check:verify`, [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
+| **Boundary scope contracts** | Mandatory `Scope:` and `Does not prove:` docstrings enforced across all `105` active boundary modules (`46` effective bridge and `59` frontier boundary). | `pnpm check:lean` |
+| **Negative-control mutants** | `10/10` Lean compilation mutants (`LM1..LM10`), `11/11` in-memory TypeScript verification mutants across all `198` registered gated suites, and `6/6` external-oracle mutants verified to fail closed when deliberately broken. | [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts), `pnpm check:verify`, [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
 
 ### Repository Layout
 
@@ -382,8 +450,11 @@ and C verifiers.
   `BigInt` base QCA kernel in under `0.2 s`.
 - [`code/`](code/) holds the Coxeter `{3,4,3,4}` engine, the exact cyclotomic
   verifier [`code/rule/bare-beat.ts`](code/rule/bare-beat.ts), the fast `f64`
-  Rust kernel [`code/kernel/`](code/kernel/), the OpenQASM 3.0 and neutral-atom
-  AOD hardware compiler
+  Rust kernel [`code/kernel/`](code/kernel/), the reusable hyperbolic
+  programming runtime
+  [`code/compute/hyperbolic-runtime.ts`](code/compute/hyperbolic-runtime.ts),
+  the OpenQASM 3.0, QuEra Bloqade, Quantinuum H-Series, and Qiskit hardware
+  compiler
   [`code/hardware/hyperbolic-qutrit-compiler.ts`](code/hardware/hyperbolic-qutrit-compiler.ts),
   operators, and measurement tools.
 - [`code/proof/`](code/proof/) holds the audited Lean `4.35.0` proof suite,
