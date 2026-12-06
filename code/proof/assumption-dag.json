@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 185,
-  "leanModuleCount": 99,
-  "theoremCount": 1136,
+  "moduleCount": 186,
+  "leanModuleCount": 100,
+  "theoremCount": 1144,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -24,7 +24,7 @@
     "generated": 15,
     "core_substrate": 56,
     "compute_lab": 33,
-    "effective_bridge": 27,
+    "effective_bridge": 28,
     "frontier_boundary": 45,
     "quarantined_legacy": 0
   },
@@ -33,7 +33,7 @@
     "generated": 0,
     "core_substrate": 438,
     "compute_lab": 278,
-    "effective_bridge": 207,
+    "effective_bridge": 215,
     "frontier_boundary": 213,
     "quarantined_legacy": 0
   },
@@ -170,6 +170,7 @@
     "Vibe.PairRules",
     "Vibe.ParityUniqueness",
     "Vibe.PartitionedStep",
+    "Vibe.PlanckLengthMeshRatio",
     "Vibe.PlebanskiDarkFlux",
     "Vibe.Quantum",
     "Vibe.QuantumBoundary",
@@ -4372,6 +4373,30 @@
       "transitiveVibeImports": [
         "Vibe.PairRules",
         "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.PlanckLengthMeshRatio",
+      "file": "Vibe/PlanckLengthMeshRatio.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.CoxeterTransport"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.D4Roots",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry"
       ]
     },
     {

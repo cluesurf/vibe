@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1136,
+  "theoremCount": 1144,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 8300,
+  "definitionCount": 8324,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "08652910928ada2d7a25149faea6e2aa",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "963715c18928d463b813c32e9edce43a",
@@ -5517,6 +5517,30 @@
     "Vibe.pieriGrid._f": "47905e0500ddf50aee07465041d47e93",
     "Vibe.pieriInit": "0d98e20b3ad6f9d30acf3c9824deec5e",
     "Vibe.pieriStep": "49837092e57f7cbaa1ce33ca82577bef",
+    "Vibe.PlanckLengthMeshRatio.plmAbsFluxAxis": "4f67fece22a0dc65c9219a9ccadd0f42",
+    "Vibe.PlanckLengthMeshRatio.plmAbsFluxDiag": "dc7aa03fc53edcea32d833eb1a53505f",
+    "Vibe.PlanckLengthMeshRatio.plmAbsZ": "e071c57f1f3d80667136d1d6a262787f",
+    "Vibe.PlanckLengthMeshRatio.plmC0": "1bc093b37f380f650705c04ff04d2c86",
+    "Vibe.PlanckLengthMeshRatio.plmC1": "4f2c43af74757aefce545c1588452b34",
+    "Vibe.PlanckLengthMeshRatio.plmCountNegAxis": "c7e1a69dec5e7842c89dff7af4354b39",
+    "Vibe.PlanckLengthMeshRatio.plmCountNegDiag": "af9db8712ed99e2ab799775c6a612011",
+    "Vibe.PlanckLengthMeshRatio.plmCountPosAxis": "93bba104c3634817cbb5db93f3fc7124",
+    "Vibe.PlanckLengthMeshRatio.plmCountPosDiag": "a3309a41046bf4d1d6f426f215580782",
+    "Vibe.PlanckLengthMeshRatio.plmCountZeroAxis": "fc28bf79f27c1a56f56089d3a973c103",
+    "Vibe.PlanckLengthMeshRatio.plmCountZeroDiag": "71749ecc372d1aafbc19cbe51fff8100",
+    "Vibe.PlanckLengthMeshRatio.plmDiagDot": "33877177eb47dacb466cc1389d859d8e",
+    "Vibe.PlanckLengthMeshRatio.plmFacetMidVec": "6079d90a3cbf49eb3a69ef8519bc5f14",
+    "Vibe.PlanckLengthMeshRatio.plmHorizonRatio": "3c15495d654610cce0ccadcc0e075917",
+    "Vibe.PlanckLengthMeshRatio.plmLam3434": "b001942faba1c9d16e6f39d1e69b44e0",
+    "Vibe.PlanckLengthMeshRatio.plmLam3434Inv": "2641544c51fb4c7738cb87f8ee4b11ea",
+    "Vibe.PlanckLengthMeshRatio.plmMatchedNeff": "6703bc0de339c6a73af5119a285f49e4",
+    "Vibe.PlanckLengthMeshRatio.plmMuCosh2": "034d868a2713eabf81505913be559886",
+    "Vibe.PlanckLengthMeshRatio.plmMuCosh2Inv": "b5428442a5a93bdd1a10fa7fffe37738",
+    "Vibe.PlanckLengthMeshRatio.plmNeff": "859f2f07f89a199f47d9e83b5f0744a6",
+    "Vibe.PlanckLengthMeshRatio.plmSpatialCount": "e89c93d3c359e2825ea253db20adb517",
+    "Vibe.PlanckLengthMeshRatio.plmSpatialNegAxis": "7c4a87689e45bf8550cb21b639110fa8",
+    "Vibe.PlanckLengthMeshRatio.plmSpatialPosAxis": "5c7ca856eccd2436fb78712e250ad29f",
+    "Vibe.PlanckLengthMeshRatio.plmSpatialZeroAxis": "8bc5ba407d2f6e776a6fc38d90478070",
     "Vibe.planePair6": "89bc7d4f837d4939c2536496187045b8",
     "Vibe.planePair6.match_1": "126fd7e85dd292e2168f2cef35cd4615",
     "Vibe.plebBivM": "cc4354d1287d80f4e3e3dd9bf473f199",
@@ -14372,6 +14396,94 @@
         "propext"
       ],
       "defBodyHash": "50570d42fe5be4e680dc732ba8c6e8f5e7ed4966154a4c317eb86750bfce39bb"
+    },
+    {
+      "name": "Vibe.PlanckLengthMeshRatio.thm_plm_bekenstein_ratio_uniqueness_and_monotonicity",
+      "module": "Vibe.PlanckLengthMeshRatio",
+      "signature": "(∀ (a lp σ s : ℝ), 0 < a → 0 < lp → 0 < σ → 0 < s → (1 / (4 * lp ^ 2) = σ * s / a ^ 2 ↔ lp / a = Vibe.PlanckLengthMeshRatio.plmHorizonRatio σ s)) ∧ (∀ (σ s : ℝ), 0 < σ → 0 < s → 0 < Vibe.PlanckLengthMeshRatio.plmHorizonRatio σ s) ∧ (∀ (σ s1 s2 : ℝ), 0 < σ → 0 < s1 → s1 ≤ s2 → Vibe.PlanckLengthMeshRatio.plmHorizonRatio σ s2 ≤ Vibe.PlanckLengthMeshRatio.plmHorizonRatio σ s1) ∧ ∀ (a lp c : ℝ), 0 < a → 0 < c → c * lp / (c * a) = lp / a",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e88b99b5e7b9d3213063c27af7c90f444e308a80348437b821ccc0d21c9423bb"
+    },
+    {
+      "name": "Vibe.PlanckLengthMeshRatio.thm_plm_coxeter_3434_exact_hop_and_inradius",
+      "module": "Vibe.PlanckLengthMeshRatio",
+      "signature": "Vibe.twiceForm Vibe.baseCenter Vibe.baseCenter = Vibe.ZSqrt2.ofInt (-2) ∧ (∀ (a : Fin 24), Vibe.twiceForm (Vibe.mat5Vec (Vibe.transport a) Vibe.baseCenter) Vibe.baseCenter = Vibe.ZSqrt2.ofInt (-6)) ∧ (∀ (a : Fin 24), Vibe.twiceForm (Vibe.PlanckLengthMeshRatio.plmFacetMidVec a) (Vibe.facetNormal a) = Vibe.ZSqrt2.zero) ∧ (∀ (a : Fin 24), Vibe.twiceForm (Vibe.PlanckLengthMeshRatio.plmFacetMidVec a) (Vibe.PlanckLengthMeshRatio.plmFacetMidVec a) = Vibe.ZSqrt2.ofInt (-4) ∧ Vibe.twiceForm (Vibe.PlanckLengthMeshRatio.plmFacetMidVec a) Vibe.baseCenter = Vibe.ZSqrt2.ofInt (-4)) ∧ 2 * √2 ^ 2 - 1 = 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "65bea0527d116d2a45f25e0e9594b7abfe9e792393eac1c1e37b162aebba9cd0"
+    },
+    {
+      "name": "Vibe.PlanckLengthMeshRatio.thm_plm_d4_hyperplane_cut_counts_and_wf4_duality",
+      "module": "Vibe.PlanckLengthMeshRatio",
+      "signature": "(∀ (μ : Fin 4), Vibe.PlanckLengthMeshRatio.plmCountPosAxis μ = 6 ∧ Vibe.PlanckLengthMeshRatio.plmCountNegAxis μ = 6 ∧ Vibe.PlanckLengthMeshRatio.plmCountZeroAxis μ = 12 ∧ Vibe.PlanckLengthMeshRatio.plmAbsFluxAxis μ = 12) ∧ (Vibe.PlanckLengthMeshRatio.plmCountPosDiag = 6 ∧ Vibe.PlanckLengthMeshRatio.plmCountNegDiag = 6 ∧ Vibe.PlanckLengthMeshRatio.plmCountZeroDiag = 12 ∧ Vibe.PlanckLengthMeshRatio.plmAbsFluxDiag = 24) ∧ (Vibe.PlanckLengthMeshRatio.plmSpatialCount = 12 ∧ ∀ (i : Fin 4), i ≠ 0 → Vibe.PlanckLengthMeshRatio.plmSpatialPosAxis i = 4 ∧ Vibe.PlanckLengthMeshRatio.plmSpatialNegAxis i = 4 ∧ Vibe.PlanckLengthMeshRatio.plmSpatialZeroAxis i = 4) ∧ 3 * √2 / 2 * √2 = 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "6f7ba3e49fa6ac913415ea2e3b026530cb62990ac821261341b0282956ff59e9"
+    },
+    {
+      "name": "Vibe.PlanckLengthMeshRatio.thm_plm_dvali_coarse_graining_and_regge_tightening",
+      "module": "Vibe.PlanckLengthMeshRatio",
+      "signature": "(∀ (σ s smax I0 κR Neff : ℝ), 0 < σ → 0 < I0 → 0 ≤ κR → s ≤ smax → σ * s / (4 * Real.pi) = κR + Neff / 12 * I0 → Neff ≤ Vibe.PlanckLengthMeshRatio.plmMatchedNeff σ smax I0 - 12 / I0 * κR) ∧ (∀ (σ smax I0 κR : ℝ), 0 < I0 → 0 < κR → Vibe.PlanckLengthMeshRatio.plmMatchedNeff σ smax I0 - 12 / I0 * κR < Vibe.PlanckLengthMeshRatio.plmMatchedNeff σ smax I0) ∧ (∀ (a0 b lp σ s I0 κR Neff : ℝ), 0 < a0 → 0 < b → 0 < lp → 1 / (4 * lp ^ 2) = σ * s / a0 ^ 2 → (1 / (16 * Real.pi * lp ^ 2) = (κR + Neff / 12 * I0) / (b * a0) ^ 2 ↔ b ^ 2 * σ * s / (4 * Real.pi) = κR + Neff / 12 * I0)) ∧ (∀ (b σ s smax I0 Neff : ℝ), 0 < b → 0 < σ → 0 < smax → 0 < I0 → b ^ 2 * σ * s / (4 * Real.pi) = Neff / 12 * I0 → (s ≤ smax ↔ Neff / Vibe.PlanckLengthMeshRatio.plmMatchedNeff σ smax I0 ≤ b ^ 2)) ∧ ∀ (m σ s s1 I0 Neff : ℝ), 0 < m → 0 < σ → 0 < s1 → 0 < I0 → σ * s / (4 * Real.pi) = Neff / 12 * I0 → (s ≤ m * s1 ↔ Neff / Vibe.PlanckLengthMeshRatio.plmMatchedNeff σ s1 I0 ≤ m)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "26e6145360b72138c394595da465048a558099b3c109a9abc754c745ef716c6e"
+    },
+    {
+      "name": "Vibe.PlanckLengthMeshRatio.thm_plm_fermion_ratio_positivity_criterion",
+      "module": "Vibe.PlanckLengthMeshRatio",
+      "signature": "(∀ (n0 nWeyl n1 xi r : ℝ), 0 < nWeyl → (0 < n0 * (1 - 6 * xi) + nWeyl * r - 4 * n1 ↔ (4 * n1 - n0 * (1 - 6 * xi)) / nWeyl < r)) ∧ (∀ (r : ℝ), (0 < 4 + 48 * r - 48 ↔ 11 / 12 < r) ∧ (1 ≤ r → 4 ≤ 4 + 48 * r - 48)) ∧ (∀ (r : ℝ), (0 < 4 + 45 * r - 48 ↔ 44 / 45 < r) ∧ (1 ≤ r → 1 ≤ 4 + 45 * r - 48)) ∧ ∀ (r : ℝ), 0 < 10 + 48 * r - 180 ↔ 85 / 24 < r",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vibe.PlanckLengthMeshRatio.thm_plm_hyperbolic_hop_and_d4_shell_identities",
+      "module": "Vibe.PlanckLengthMeshRatio",
+      "signature": "(Vibe.PlanckLengthMeshRatio.plmLam3434 * Vibe.PlanckLengthMeshRatio.plmLam3434Inv = 1 ∧ (Vibe.PlanckLengthMeshRatio.plmLam3434 + Vibe.PlanckLengthMeshRatio.plmLam3434Inv) / 2 = 3) ∧ Vibe.PlanckLengthMeshRatio.plmLam3434 = (1 + √2) ^ 2 ∧ (Vibe.PlanckLengthMeshRatio.plmMuCosh2 * Vibe.PlanckLengthMeshRatio.plmMuCosh2Inv = 1 ∧ (Vibe.PlanckLengthMeshRatio.plmMuCosh2 + Vibe.PlanckLengthMeshRatio.plmMuCosh2Inv) / 2 = 2) ∧ (0 < Vibe.PlanckLengthMeshRatio.plmLam3434Inv ∧ Vibe.PlanckLengthMeshRatio.plmLam3434Inv < Vibe.PlanckLengthMeshRatio.plmMuCosh2Inv ∧ Vibe.PlanckLengthMeshRatio.plmMuCosh2Inv < 1) ∧ ∀ (k : ℕ), 1 ≤ k → Vibe.PlanckLengthMeshRatio.plmLam3434Inv ^ k < Vibe.PlanckLengthMeshRatio.plmMuCosh2Inv ^ k",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "c209eec81a01e9600ee33235be15cfe23c91632790d20c6a6ae252d1a34ba37f"
+    },
+    {
+      "name": "Vibe.PlanckLengthMeshRatio.thm_plm_route_unification_and_spacing_invariance",
+      "module": "Vibe.PlanckLengthMeshRatio",
+      "signature": "(∀ (a lp σ s I0 κR Neff : ℝ), 0 < a → 0 < lp → 1 / (4 * lp ^ 2) = σ * s / a ^ 2 → (1 / (16 * Real.pi * lp ^ 2) = (κR + Neff / 12 * I0) / a ^ 2 ↔ σ * s / (4 * Real.pi) = κR + Neff / 12 * I0)) ∧ (∀ (σ s I0 Neff : ℝ), 0 < I0 → (σ * s / (4 * Real.pi) = Neff / 12 * I0 ↔ Neff = Vibe.PlanckLengthMeshRatio.plmMatchedNeff σ s I0)) ∧ (∀ (c σ s I0 : ℝ), 0 < c → 0 < I0 → Vibe.PlanckLengthMeshRatio.plmMatchedNeff (c ^ 2 * σ) s (c ^ 2 * I0) = Vibe.PlanckLengthMeshRatio.plmMatchedNeff σ s I0) ∧ ∀ (σ s smax I0 κR Neff : ℝ), 0 < σ → 0 < I0 → 0 ≤ κR → s ≤ smax → σ * s / (4 * Real.pi) = κR + Neff / 12 * I0 → Neff ≤ Vibe.PlanckLengthMeshRatio.plmMatchedNeff σ smax I0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "26e6145360b72138c394595da465048a558099b3c109a9abc754c745ef716c6e"
+    },
+    {
+      "name": "Vibe.PlanckLengthMeshRatio.thm_plm_sakharov_species_sum_and_sign_classification",
+      "module": "Vibe.PlanckLengthMeshRatio",
+      "signature": "(Vibe.PlanckLengthMeshRatio.plmC0 6 4 1 = 0 ∧ Vibe.PlanckLengthMeshRatio.plmC1 6 4 1 (1 / 6) = 0) ∧ (∀ (xi : ℚ), Vibe.PlanckLengthMeshRatio.plmNeff 4 45 12 xi = 1 - 24 * xi ∧ (0 < Vibe.PlanckLengthMeshRatio.plmNeff 4 45 12 xi ↔ xi < 1 / 24)) ∧ (∀ (xi : ℚ), Vibe.PlanckLengthMeshRatio.plmNeff 4 48 12 xi = 4 * (1 - 6 * xi) ∧ Vibe.PlanckLengthMeshRatio.plmNeff 4 48 12 0 = 4 ∧ Vibe.PlanckLengthMeshRatio.plmNeff 4 48 12 (1 / 6) = 0) ∧ (∀ (n0 : ℚ), (0 < Vibe.PlanckLengthMeshRatio.plmNeff n0 48 45 0 ↔ 132 < n0) ∧ Vibe.PlanckLengthMeshRatio.plmNeff 10 48 45 0 = -122 ∧ Vibe.PlanckLengthMeshRatio.plmNeff 307 48 45 0 = 175) ∧ ∀ (r : ℝ), (4 + 48 * r - 48 < 0 ↔ r < 11 / 12) ∧ (4 + 45 * r - 48 < 0 ↔ r < 44 / 45)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "2ad09d7d73e569237b6070595e20b43c7c85b18cceeb82c8707a894f5aa89f48"
     },
     {
       "name": "Vibe.pleb_simplex_wedge_identities",
