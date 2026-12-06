@@ -595,7 +595,7 @@ function compactDelta3CoupledEval(
   bdryUnit: number,
   gamma: number,
   mode: 'coupled' | 'factorized',
-): { readonly lamObs: readonly number[]; readonly flatRatio: number } {
+): { readonly lamObs: readonly number[]; readonly flatRatio: number; readonly ampAt15: readonly [number, number] } {
   const evalAt = (lam: number, ths: readonly [number, number, number]): readonly [number, number] => {
     const jc = lam * aBulk
     const sig = Math.sqrt(2 * lam)
@@ -646,7 +646,7 @@ function compactDelta3CoupledEval(
   const [cRe, cIm] = evalAt(15, thetas)
   const [fRe, fIm] = evalAt(15, [(2 * PI) / 3, (2 * PI) / 3, (2 * PI) / 3])
   const flatRatio = Math.hypot(cRe, cIm) / Math.max(1e-300, Math.hypot(fRe, fIm))
-  return { lamObs, flatRatio }
+  return { lamObs, flatRatio, ampAt15: [cRe, cIm] as const }
 }
 
 // =================================================================================================
@@ -1111,14 +1111,12 @@ function runAllGates(): void {
     })
 
     // COGD-MUT-5: Replace coupled Delta_3 bulk-spin sum with independently factorized 3-simplex product
-    runMutant('COGD-MUT-5', 'Factorized 3-simplex product breaks coupled Delta_3 phase & amplitude', () => {
+    runMutant('COGD-MUT-5', 'Factorized 3-simplex product breaks coupled Delta_3 amplitude', () => {
       const coup = compactDelta3CoupledEval(p2.compact_2pi_thetas, p2.a_bulk, 1.73, 0.5, 'coupled')
       const fact = compactDelta3CoupledEval(p2.compact_2pi_thetas, p2.a_bulk, 1.73, 0.5, 'factorized')
-      let maxDiff = 0
-      for (let i = 0; i < coup.lamObs.length; i++) {
-        maxDiff = Math.max(maxDiff, Math.abs(coup.lamObs[i]! - fact.lamObs[i]!))
-      }
-      return maxDiff < 0.05 && Math.abs(coup.flatRatio - fact.flatRatio) < 0.05
+      const diff = Math.hypot(coup.ampAt15[0] - fact.ampAt15[0], coup.ampAt15[1] - fact.ampAt15[1])
+      const mag = Math.hypot(coup.ampAt15[0], coup.ampAt15[1])
+      return diff / Math.max(1e-300, mag) < 0.05
     })
 
     // COGD-MUT-6: Live wrong-sign bulk deficit (-eps_bulk) in compact Delta_3 Regge template

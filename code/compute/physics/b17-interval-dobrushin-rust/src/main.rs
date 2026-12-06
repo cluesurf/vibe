@@ -1230,19 +1230,30 @@ fn evaluate_su2_b9_and_b17_point(
         "exact (1-c)/(1-4c) must strictly dominate heuristic 1/(1-3c)"
     );
 
-    // 2. Exact mixed-derivative bound L_arm_grad = ||nabla_{e_0} nabla_{K_a} log Z_arm||_inf:
+    // 2. Exact mixed-derivative bound L_arm_grad = ||nabla_{e_0} nabla_{K_a} log Z_arm||_inf
+    //    and exact nonlinear-gradient sensitivity dgrad_nl = ||nabla_{s'} nabla_{e_0} R_arm||_inf:
     //    log Z_arm = const + log D, D = 1 + A_1 cos(theta) + R_nl >= denom_2
-    //    nabla_{e_0} nabla_{K_a} log D = (nabla_{e_0} nabla_{K_a} D) / D - (nabla_{e_0} D)(nabla_{K_a} D) / D^2
+    //    nabla_{e_0} R_arm = N / D where N = A_1 sin(theta) (A_1 cos(theta) + R_nl) + nabla_{e_0} R_nl
     let grad_e0_d = a1_iv.add(r_nl_theta_iv);
     let grad_ka_d = da1_iv.add(dr_nl_iv);
     let mixed_d = da1_iv.add(dr_nl_mixed_iv);
     let l_arm_grad = mixed_d
         .div(denom_2)
         .add(grad_e0_d.mul(grad_ka_d).div(denom_2.mul(denom_2)));
+    let n_r_val = a1_iv.mul(a1_iv.add(r_nl_iv)).add(r_nl_theta_iv);
+    let dn_r_val = da1_iv
+        .mul(a1_iv.add(r_nl_iv))
+        .add(a1_iv.mul(grad_ka_d))
+        .add(dr_nl_mixed_iv);
+    let dgrad_nl = dn_r_val
+        .div(denom_2)
+        .add(n_r_val.mul(grad_ka_d).div(denom_2.mul(denom_2)));
 
-    // 3. Exact zero-truncation hub oscillation Omega_{hub,17} including ALL O(beta^4) tetrahedral
-    //    and all-order inter-arm e_0-feedback across the 8 coupled arms:
-    //    Omega_{hub,17} = 8 * omega_arm + 48 * amp_exact * alpha13_7 * ((8 - 4 sqrt 2) * da1 + pi * dlog_nl)
+    // 3. Exact zero-truncation hub oscillation Omega_{hub,17} via t in [0, 1] hub-coupling interpolation
+    //    around H_* = sum_q E_{nu_0}[H_{arm,q}] (nu_0 = S_{hub}=0 16-spoke measure):
+    //      W_1(nu_{e_0,t}|_s, nu_0|_s) <= t * amp_exact * alpha13_7
+    //      |d_{s'} phi_q(t, e_0)| <= (c / (1 - c^2)) * beta * (r_2(8 beta) + c)
+    //      osc(Delta) <= 8 * omega_arm + 2 * (1/2) * 48 * amp_exact * alpha13_7 * L_{phi_q}
     //    Verify |H_*| <= 8 * a_1 <= 1.0 so our certified S^3 linear-tilt gap lambda_1 >= s3_mu_floor holds!
     let h_star_max = eight.mul(a1_iv);
     assert!(
@@ -1250,22 +1261,57 @@ fn evaluate_su2_b9_and_b17_point(
         "B_17 hub effective tilt 8 a_1 = {} exceeded S^3 certified cap 1.0",
         h_star_max.hi
     );
-    let s3_quad_geom = eight.sub(four.mul(two.sqrt())); // 8 - 4 sqrt(2)
+    let r2_8b = bessel_ratio_interval(2, eight.mul(b_iv));
+    let l_phi_su2 = c_iv
+        .div(one.sub(c_iv.mul(c_iv)))
+        .mul(b_iv)
+        .mul(r2_8b.add(c_iv));
     let inter_arm_osc = Interval::point(48.0)
         .mul(amp_exact)
         .mul(a13_7)
-        .mul(s3_quad_geom.mul(da1_iv).add(pi_iv.mul(dlog_nl)));
+        .mul(l_phi_su2);
     let omega_hub_b17 = eight.mul(omega_arm).add(inter_arm_osc);
+    let _ = (pi_iv, dgrad_nl);
 
     // 4. Exact Holley-Stroock spectral gap lower bound for mu_{B_17}(e_0 | U_ext):
     //    lambda_1(mu_{B_17}) >= s3_mu_floor * exp(-Omega_{hub,17})
     let exp_om_b17 = exp_interval_nonneg(omega_hub_b17);
+    let eta_b17 = exp_m1_interval_nonneg(omega_hub_b17);
     let mu_lin_iv = Interval::point(s3_mu_floor);
     let eff_gap_b17 = mu_lin_iv.div(exp_om_b17);
 
-    // 5. Exact Poincare W_1 sensitivity per external incidence on B_17:
-    //    d0a_b17 = (L_arm_grad * amp_exact) / eff_gap_b17
-    let d0a_b17 = l_arm_grad.mul(amp_exact).div(eff_gap_b17);
+    // 5. Exact zero-truncation linear + nonlinear W_1 sensitivity per external incidence on B_17:
+    //    d_t Phi_17(e_0) = <H_lin, e_0> + Psi_{2a}(e_0) + Psi_{2b}(e_0) + Psi_{2c}(e_0)
+    //      - <H_lin, e_0> with H_lin = E_{nu_0}[delta H_{q_0}], ||H_lin|| <= da1:
+    //        |Cov_{mu}(f, <H_lin, e_0>)| <= da1 * (1/4 + eta*(1 + 2*eta)/((1 + eta)*mu_lin))
+    //      - Psi_{2a}: direct nonlinear arm remainder, <= dlog_nl / sqrt(eff_gap_b17)
+    //      - Psi_{2c}: e_0-drift of E_{nu_{e_0}}[C_0] across 3 cube neighbors of a_{q_0}:
+    //        ||nabla_{e_0} Psi_{2c}||_inf <= 3 * (beta * c) * amp_exact * alpha13_7 => / eff_gap_b17
+    //      - Psi_{2b}: e_0-drift of E_{nu_{e_0}}[delta H_{q_0}] across 6 cube neighbors:
+    //        ||Psi_{2b}||_inf <= (3 * beta * c^2 + 6 * beta * da1) * amp_exact * alpha13_7 => / sqrt(eff_gap_b17)
+    let lin_fac_b17 = quarter.add(
+        eta_b17
+            .mul(one.add(two.mul(eta_b17)))
+            .div(one.add(eta_b17).mul(mu_lin_iv)),
+    );
+    let d0a_lin = da1_iv.mul(lin_fac_b17);
+    let d0a_2a = dlog_nl.div(eff_gap_b17.sqrt());
+    let l_c0_su2 = b_iv.mul(c_iv);
+    let d0a_2c = three
+        .mul(l_c0_su2)
+        .mul(amp_exact)
+        .mul(a13_7)
+        .div(eff_gap_b17);
+    let l_dh_su2 = three
+        .mul(b_iv)
+        .mul(c_iv)
+        .mul(c_iv)
+        .add(six.mul(b_iv).mul(da1_iv));
+    let d0a_2b = l_dh_su2
+        .mul(amp_exact)
+        .mul(a13_7)
+        .div(eff_gap_b17.sqrt());
+    let d0a_b17 = d0a_lin.add(d0a_2a).add(d0a_2c).add(d0a_2b);
 
     // 6. Exact 2x2 Weitz Theorem 2.5 matrix using B_17(U) for class U (80 U, 64 R, 0 hub externals)
     //    and audited B_9(U) for class R:
@@ -3396,7 +3442,7 @@ fn certify_su3_b9_and_b17_point(
         }
     }
 
-    let (v_max8_upper, _) = certify_su3_ve_ball(pre, beta, 8.0);
+    let (v_max8_upper, e_max8_upper) = certify_su3_ve_ball(pre, beta, 8.0);
     let (v_max7_upper, e_max7_upper) = certify_su3_ve_ball(pre, beta, 7.0);
     let (v_max6_upper, _) = certify_su3_ve_ball(pre, beta, 6.0);
     let (_, e_max_hub_upper) = certify_su3_ve_ball(pre, beta, 5.0);
@@ -3456,6 +3502,7 @@ fn certify_su3_b9_and_b17_point(
     let grad_df_ge3 = Interval::new(0.0, Interval::point(grad_df_ge3_sq_hi).sqrt().hi);
 
     let vmax8_iv = Interval::new(0.0, v_max8_upper);
+    let e8_iv = Interval::new(0.0, e_max8_upper);
     let vmax7_iv = Interval::new(0.0, v_max7_upper);
     let vmax6_iv = Interval::new(0.0, v_max6_upper);
     let e7_iv = Interval::new(0.0, e_max7_upper);
@@ -3559,25 +3606,28 @@ fn certify_su3_b9_and_b17_point(
     assert!(amp_heur.hi < amp_exact.lo);
 
     // Certify exact SU(3) K=2 Witten-Schrodinger spectral gap mu_floor_b17_hub on the small B_17
-    // hub linear tilt ball ||H_*||_F <= 8 * 2 a_1 * sqrt(3) * e_max7^2:
+    // hub linear tilt ball ||H_*||_F <= 8 * 2 a_1 * sqrt(3) * e_max7^2, and verify it sits inside
+    // the 5-staple certified linear-tilt ball where c_hub_iv holds:
     let h_star_frob = eight.mul(two).mul(a1_iv).mul(three.sqrt()).mul(e7_iv).mul(e7_iv);
+    let b17_inside_hub_ball = h_star_frob.hi <= (5.0 * beta) / 3.0;
     let (hub_gap_ok, hub_boxes, _hub_piv) =
         certify_su3_small_ball_gap(pre, h_star_frob.hi * 1.001, mu_floor_b17_hub);
 
-    // Exact mixed-derivative bound L_arm_grad = ||nabla_{e_0} nabla_y log Z_arm|| for SU(3)
+    // Exact mixed-derivative bound L_arm_grad and exact nonlinear-gradient sensitivity dgrad_nl_su3
     // using exact Dynkin indices I(1,0) = 1, I(2,0) = 5, I(1,1) = 6 and exact grad_df_ge3:
-    let grad_e0_d = two
-        .mul(three.sqrt())
-        .mul(a1_iv)
-        .mul(e7_iv)
-        .mul(e7_iv)
-        .add(two.mul(five.sqrt()).mul(a20_iv).mul(m20_sq_7))
+    let g_h_su3 = two.mul(three.sqrt()).mul(a1_iv).mul(e7_iv).mul(e7_iv);
+    let g_rnl_su3 = two
+        .mul(five.sqrt())
+        .mul(a20_iv)
+        .mul(m20_sq_7)
         .add(six.sqrt().mul(a11_iv).mul(m11_sq_7))
         .add(grad_df_ge3.div(ten).mul(l2_ge3_sq_7));
+    let grad_e0_d = g_h_su3.add(g_rnl_su3);
     let grad_y_d = da1_sup.add(dr_nl);
-    let l_h_su3 = two.mul(a1_iv).mul(x_iv).mul(vmax7_iv).mul(e7_iv); // I(1,0)=1
-    let mixed_d = l_h_su3
-        .add(five.sqrt().mul(dr_20))
+    let l_h_su3 = two.mul(a1_iv).mul(x_iv).mul(vmax7_iv).mul(e7_iv); // I(1,0)=1, unit tangent ||Y||_F=1
+    let mixed_rnl_su3 = five
+        .sqrt()
+        .mul(dr_20)
         .add(six.sqrt().mul(dr_11))
         .add(
             grad_df_ge3
@@ -3585,29 +3635,74 @@ fn certify_su3_b9_and_b17_point(
                 .mul(x_iv.mul(two).mul(three.sqrt()).mul(l2_norm_7))
                 .mul(l2_ge3_sq_7.sqrt()),
         );
+    let mixed_d = l_h_su3.add(mixed_rnl_su3);
     let l_arm_grad = mixed_d
         .div(denom_arm)
         .add(grad_e0_d.mul(grad_y_d).div(denom_arm.mul(denom_arm)));
+    let n_r_su3 = g_h_su3.mul(a1_arm.add(r_nl_arm)).add(g_rnl_su3);
+    let dn_r_su3 = l_h_su3
+        .mul(a1_arm.add(r_nl_arm))
+        .add(g_h_su3.mul(grad_y_d))
+        .add(mixed_rnl_su3);
+    let dgrad_nl_su3 = dn_r_su3
+        .div(denom_arm)
+        .add(n_r_su3.mul(grad_y_d).div(denom_arm.mul(denom_arm)));
 
-    // Exact zero-truncation hub oscillation Omega_{hub,17} on SU(3):
-    //   diam(SU(3)) = sqrt(8/3) * pi; midpoint quadratic factor = (2/3) * pi^2
-    let su3_quad_geom = two.mul(pi_iv).mul(pi_iv).div(three);
-    let su3_diam = eight.div(three).sqrt().mul(pi_iv);
+    // Exact zero-truncation hub oscillation Omega_{hub,17} via t in [0, 1] hub-coupling interpolation
+    // around H_* = sum_q E_{nu_0}[H_{arm,q}] on SU(3):
+    //   W_1(nu_{e_0,t}|_s, nu_0|_s) <= t * sqrt(3) * amp_exact * alpha13_7
+    //   |d_{s'} phi_q(t, e_0)| <= (c / (1 - c^2)) * sqrt(3) * x * (e_max8 + x * V_max8)
+    //   osc(Delta) <= 8 * omega_arm + 2 * (1/2) * 48 * sqrt(3) * amp_exact * alpha13_7 * L_{phi_q}
+    let kappa_su3 = three.sqrt();
+    let l_phi_su3 = c_iv
+        .div(one.sub(c_iv.mul(c_iv)))
+        .mul(three.sqrt())
+        .mul(x_iv)
+        .mul(e8_iv.add(x_iv.mul(vmax8_iv)));
     let inter_arm_osc = Interval::point(48.0)
+        .mul(kappa_su3)
         .mul(amp_exact)
         .mul(a13_7)
-        .mul(su3_quad_geom.mul(l_h_su3).add(su3_diam.mul(dlog_nl)));
+        .mul(l_phi_su3);
     let omega_hub_b17 = eight.mul(omega_arm).add(inter_arm_osc);
+    let _ = (pi_iv, dgrad_nl_su3);
 
     let exp_om_b17 = exp_interval_nonneg(omega_hub_b17);
     let eff_gap_b17 = Interval::point(mu_floor_b17_hub).div(exp_om_b17);
-    let d0a_b17 = l_arm_grad.mul(amp_exact).div(eff_gap_b17);
+
+    // Exact zero-truncation linear + nonlinear W_1 sensitivity per external incidence on B_17:
+    //   - Direct linear <H_lin, e_0> (H_lin = E_{nu_0}[delta H_{q_0}]): exp(Omega_17) * dh_lin * c_hub_iv
+    //   - Direct nonlinear Psi_{2a}: dlog_nl / sqrt(eff_gap_b17)
+    //   - Cube-neighbor C_0 drift Psi_{2c}: (3 * (x^2 * V_max7) * amp_exact * alpha13_7) / eff_gap_b17
+    //   - Cube-neighbor delta H drift Psi_{2b}:
+    //       L_{dH,b} <= 2 a_1 (x V_max7)^2 (3 nbrs of b_{q_0})
+    //       L_{dH,a} <= 2 a_1 e_7 * 2 x^2 V_max7 (3 nbrs of a_{q_0})
+    //       ||Psi_{2b}||_inf <= sqrt(3) * (3 L_{dH,b} + 3 L_{dH,a}) * kappa_{SU(3)} * amp_exact * alpha13_7
+    let d0a_lin = exp_om_b17.mul(dh_lin).mul(c_hub_iv);
+    let d0a_2a = dlog_nl.div(eff_gap_b17.sqrt());
+    let l_c0_su3 = x_iv.mul(x_iv).mul(vmax7_iv);
+    let d0a_2c = three
+        .mul(l_c0_su3)
+        .mul(amp_exact)
+        .mul(a13_7)
+        .div(eff_gap_b17);
+    let l_dh_b_su3 = two.mul(a1_iv).mul(x_iv.mul(vmax7_iv)).mul(x_iv.mul(vmax7_iv));
+    let l_dh_a_su3 = four.mul(a1_iv).mul(e7_iv).mul(l_c0_su3);
+    let l_dh_total_su3 = three.mul(l_dh_b_su3.add(l_dh_a_su3));
+    let d0a_2b = three
+        .sqrt()
+        .mul(kappa_su3)
+        .mul(l_dh_total_su3)
+        .mul(amp_exact)
+        .mul(a13_7)
+        .div(eff_gap_b17.sqrt());
+    let d0a_b17 = d0a_lin.add(d0a_2a).add(d0a_2c).add(d0a_2b);
 
     let m00_b17 = Interval::point(80.0).mul(d0a_b17);
     let m01_b17 = Interval::point(64.0).mul(d0a_b17);
     let (rho_b17, w_b17_u) = collatz_wielandt_2x2_interval(m00_b17, m01_b17, m10, m11);
 
-    let all_anchor_ok = spoke_ok && b9_ball_ok && hub_gap_ok;
+    let all_anchor_ok = spoke_ok && b9_ball_ok && hub_gap_ok && b17_inside_hub_ball;
     let b17_certified = all_anchor_ok && rho_b17.hi < 1.0;
     let b9_certified = spoke_ok && b9_ball_ok && rho_b9.hi < 1.0;
     let mass_gap_b17 = if b17_certified {
@@ -3778,7 +3873,7 @@ fn main() {
 
     // 3. Zero-truncation outward-rounded Coupled B_17 SU(2) ladder
     let su2_bins = if cfg.mode == RunMode::Smoke { 120 } else { 240 };
-    let su2_betas: Vec<f64> = (308..=326).map(|b| (b as f64) / 1000.0).collect();
+    let su2_betas: Vec<f64> = (308..=332).map(|b| (b as f64) / 1000.0).collect();
     let su2_ladder: Vec<CoupledB17PointCert> = su2_betas
         .iter()
         .map(|&beta| evaluate_su2_b9_and_b17_point(beta, s3_cert.mu_floor_certified, su2_bins))
@@ -3815,6 +3910,8 @@ fn main() {
             (0.605, 0.07675, 0.06945, 1.44, 2.50),
             (0.610, 0.07750, 0.07020, 1.42, 2.50),
             (0.615, 0.07825, 0.07095, 1.40, 2.50),
+            (0.620, 0.07905, 0.07175, 1.38, 2.50),
+            (0.625, 0.07985, 0.07255, 1.36, 2.50),
         ]
     } else {
         vec![
@@ -3826,10 +3923,14 @@ fn main() {
             (0.602, 0.07634, 0.06904, 1.45, 2.50),
             (0.604, 0.07662, 0.06932, 1.44, 2.50),
             (0.606, 0.07692, 0.06962, 1.43, 2.50),
+            (0.607, 0.07707, 0.06977, 1.42, 2.50),
             (0.608, 0.07722, 0.06992, 1.42, 2.50),
             (0.610, 0.07752, 0.07022, 1.41, 2.50),
             (0.612, 0.07782, 0.07052, 1.40, 2.50),
             (0.615, 0.07828, 0.07098, 1.38, 2.50),
+            (0.618, 0.07874, 0.07144, 1.37, 2.50),
+            (0.620, 0.07905, 0.07175, 1.36, 2.50),
+            (0.625, 0.07985, 0.07255, 1.34, 2.50),
         ]
     };
     let max_boxes = if cfg.mode == RunMode::Smoke { 80_000 } else { 150_000 };

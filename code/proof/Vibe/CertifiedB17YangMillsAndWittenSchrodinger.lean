@@ -54,7 +54,7 @@ namespace CertifiedB17YangMillsAndWittenSchrodinger
 /-! ## Section 1: Exact `HasDerivAt` Witten-Doob Ground-State Transform & Quadratic Perturbation -/
 
 /-- Exact 1D Witten-Schrodinger potential `W_V = (1/4) (V')^2 - (1/2) V''` for `d mu_V = Z^-1 e^{-V} d mu_0`. -/
-def b17wsWittenPot1D (vp vpp : ℝ) : ℝ :=
+noncomputable def b17wsWittenPot1D (vp vpp : ℝ) : ℝ :=
   (1 / 4 : ℝ) * vp ^ 2 - (1 / 2 : ℝ) * vpp
 
 /-- **Headline Theorem 1 (Exact `HasDerivAt` Witten-Doob Ground-State Transform & Quadratic `|nabla dV|^2` Perturbation):**
@@ -111,7 +111,6 @@ theorem thm_b17ws_witten_schrodinger_hasderiv_ground_state_transform :
       have h := hf.pow 2
       refine h.congr_deriv ?_
       simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
-      ring
     have hbdry : HasDerivAt bdry bdry' x := by
       have h1 : HasDerivAt (fun t => (1 / 2 : ℝ) * V' t) ((1 / 2 : ℝ) * vpp) x :=
         hV'.const_mul (1 / 2 : ℝ)
@@ -345,17 +344,17 @@ def b17wsInner {d : ℕ} (u v : Fin d → ℝ) : ℝ :=
   ∑ a : Fin d, u a * v a
 
 /-- Exact `L^2(mu_0)` Witten potential `W(g, lap)(i) = (1/4) ||g i||^2 - (1/2) lap i`. -/
-def b17wsWittenPot {N d : ℕ} (g : Fin N → Fin d → ℝ) (lap : Fin N → ℝ) (i : Fin N) : ℝ :=
+noncomputable def b17wsWittenPot {N d : ℕ} (g : Fin N → Fin d → ℝ) (lap : Fin N → ℝ) (i : Fin N) : ℝ :=
   (1 / 4 : ℝ) * b17wsNormSq (g i) - (1 / 2 : ℝ) * lap i
 
 /-- Positive-semidefinite Witten-Schrodinger quadratic form
     `<f, H_V f> = Q_0(f) + sum_i mu0(i) W_V(i) f(i)^2`. -/
-def b17wsWittenForm {N d : ℕ} (Q0 : (Fin N → ℝ) → ℝ) (mu0 : Fin N → ℝ)
+noncomputable def b17wsWittenForm {N d : ℕ} (Q0 : (Fin N → ℝ) → ℝ) (mu0 : Fin N → ℝ)
     (g : Fin N → Fin d → ℝ) (lap : Fin N → ℝ) (f : Fin N → ℝ) : ℝ :=
   Q0 f + ∑ i : Fin N, mu0 i * b17wsWittenPot g lap i * (f i) ^ 2
 
 /-- Negative-semidefinite Bakry-Emery / Witten generator quadratic form `<f, L_V f> = -<f, H_V f>`. -/
-def b17wsGenForm {N d : ℕ} (Q0 : (Fin N → ℝ) → ℝ) (mu0 : Fin N → ℝ)
+noncomputable def b17wsGenForm {N d : ℕ} (Q0 : (Fin N → ℝ) → ℝ) (mu0 : Fin N → ℝ)
     (g : Fin N → Fin d → ℝ) (lap : Fin N → ℝ) (f : Fin N → ℝ) : ℝ :=
   -(b17wsWittenForm Q0 mu0 g lap f)
 
@@ -481,11 +480,6 @@ theorem thm_b17ws_witten_schrodinger_quadratic_form_and_linear_failure :
     have hFwd := hFormEq Q0 mu0 gV gdV lapV lapdV f
     refine ⟨hFwd, ?_⟩
     unfold b17wsGenForm
-    change -(b17wsWittenForm Q0 mu0 gSum lapSum f) =
-      -(b17wsWittenForm Q0 mu0 gV lapV f) +
-      ∑ i : Fin N, mu0 i *
-        ((1 / 2 : ℝ) * lapdV i - (1 / 4 : ℝ) * b17wsNormSq (gdV i) -
-          (1 / 2 : ℝ) * b17wsInner (gV i) (gdV i)) * (f i) ^ 2
     rw [hFwd]
     have hNegSum :
         -(∑ i : Fin N, mu0 i *
@@ -553,7 +547,6 @@ theorem thm_b17ws_witten_schrodinger_quadratic_form_and_linear_failure :
       have h := (Real.hasDerivAt_sin (Real.pi / 2)).const_mul (-c)
       refine h.congr_deriv ?_
       dsimp only [dV'']
-      ring
     have hCos0 : dV'' (Real.pi / 2) = 0 := by
       dsimp only [dV'']
       rw [Real.cos_pi_div_two, mul_zero]
@@ -704,11 +697,25 @@ theorem thm_b17ws_coupled_b17_geometry_and_schur_contraction :
   intro c hc h4c
   have h1m4 : 0 < 1 - 4 * c := by linarith
   have h1m3 : 0 < 1 - 3 * c := by linarith
+  have hne4 : (1 - 4 * c : ℝ) ≠ 0 := ne_of_gt h1m4
+  have hne3 : (1 - 3 * c : ℝ) ≠ 0 := ne_of_gt h1m3
   have hEq1 : 1 + 3 * c / (1 - 4 * c) = (1 - c) / (1 - 4 * c) := by
-    field_simp [ne_of_gt h1m4]
-    ring
+    rw [eq_div_iff hne4]
+    have hMul : (1 + 3 * c / (1 - 4 * c)) * (1 - 4 * c) = (1 - 4 * c) + 3 * c := by
+      rw [add_mul, one_mul, div_mul_cancel₀ _ hne4]
+    linarith
   have hGap : (1 - c) / (1 - 4 * c) - 1 / (1 - 3 * c) = 3 * c ^ 2 / ((1 - 3 * c) * (1 - 4 * c)) := by
-    field_simp [ne_of_gt h1m4, ne_of_gt h1m3]
+    have hneProd : ((1 - 3 * c) * (1 - 4 * c) : ℝ) ≠ 0 := mul_ne_zero hne3 hne4
+    rw [eq_div_iff hneProd]
+    have h1 : (1 - c) / (1 - 4 * c) * ((1 - 3 * c) * (1 - 4 * c)) = (1 - c) * (1 - 3 * c) := by
+      have hComm : (1 - c) / (1 - 4 * c) * ((1 - 3 * c) * (1 - 4 * c)) =
+          ((1 - c) / (1 - 4 * c) * (1 - 4 * c)) * (1 - 3 * c) := by ring
+      rw [hComm, div_mul_cancel₀ _ hne4]
+    have h2 : 1 / (1 - 3 * c) * ((1 - 3 * c) * (1 - 4 * c)) = 1 - 4 * c := by
+      have hComm : 1 / (1 - 3 * c) * ((1 - 3 * c) * (1 - 4 * c)) =
+          (1 / (1 - 3 * c) * (1 - 3 * c)) * (1 - 4 * c) := by ring
+      rw [hComm, div_mul_cancel₀ _ hne3, one_mul]
+    rw [sub_mul, h1, h2]
     ring
   have hGapPos : 0 < 3 * c ^ 2 / ((1 - 3 * c) * (1 - 4 * c)) := by
     have hNum : 0 < 3 * c ^ 2 := by positivity
