@@ -1,5 +1,5 @@
 // =================================================================================================
-// CANONICAL UNIFIED LINK-BEARING QCA U_*, BARE-U SPIN-1 CLOSURE & COMPOSITE BELL TRANSPORT VERIFIER
+// PROPOSED EXTENSION CANDIDATE U_* (PROPOSAL 008), BARE-U SPIN-1 CLOSURE & COMPOSITE BELL VERIFIER
 // =================================================================================================
 //
 // Strictly deterministic (zero PRNG calls), strict TypeScript (--strict --noUncheckedIndexedAccess
@@ -26,16 +26,17 @@
 //            (b) Live 4D {3,4,3,4} Z[zeta_9][1/6] verification of zero off-line leakage and exact
 //                S_9 role-pair degeneracy, paired with the sharp 1D-vs-3D boundary (strict line
 //                trapping, isotropic 1/12 & 1/24 Bell failure, and per-role conservation at detectors).
-//   - CUQ-3: ONE unified link-bearing canonical unitary rule U_* = U_2form o U_E o U_B o S_cov o C_2T:
+//   - CUQ-3: Proposed Extension Candidate (Proposal 008, NOT adopted base) link-bearing unitary
+//            step U_* = U_2form o U_E o U_B o S_cov o C_2T:
 //            (a) Closed 24-cell triangular plaquette with non-Abelian Q_8 links (dim = 6,144) and
 //                2-vertex 2-link Q_8 loop (dim = 512) plus 2T = SL(2, 3) loop (dim = 4,608): exact
 //                unitarity ||U_*^dag U_* - I|| < 1e-13, exact all-vertex non-Abelian Gauss
 //                commutation ||[U_*, G_v(g)]|| < 1e-13, and non-commuting [U_E, U_B] != 0;
 //            (b) Exact 4D {3,3,4,3} 24-cell 2-form chain complex (24 vertices, 96 edges, 96 triangles,
 //                24 octahedra, partial_2 partial_3 = 0 mod 2) and commuting unitary stabilizer layer.
-//   - CUQ-4: Unified U_* speed-gap closure (c_f = c_b = 1 across axial, root, and dual rays, closing
-//            the 46x bare speed gap) + Sakharov 1-loop induced-gravity positivity check (chordal
-//            r > 11/12 at m_0 = 1 giving N_eff = +8.068 > 0 vs honest quasienergy E_GW^2 reporting).
+//   - CUQ-4: Proposed Extension Candidate U_* speed-gap closure (c_f = c_b = 1 across axial, root,
+//            and dual rays, closing the 46x bare speed gap) + Sakharov 1-loop induced-gravity
+//            check (flat chordal r > 11/12 at m_0 = 1 giving N_eff = +8.068 > 0 vs quasienergy E_GW^2).
 //   - CUQ-5: Honest 1-loop discrete-time Lorentz / Collins-Perez splitting |k_CP| audit on live
 //            gauge-coupled U_*:
 //            (a) Single fixed-clock 3+1D discrete-time U_* (O_h spatial symmetry) reintroduces a
@@ -43,11 +44,13 @@
 //            (b) 4D W(F_4)-symmetric D_4 formulation (OS-RP Euclidean Wick / W(F_4) foliation)
 //                annihilates BOTH |k_CP| (< 1e-13) AND O(a^2) 1-loop rotational anisotropy, leaving
 //                only O(a^4) corrections (contrasted against Z^4 O(a^2) cubic breaking).
-//   - CUQ-6: Live unitary dynamical-link composite meson Bell transport on U_* (exact Gauss-law
-//            commutation, confined eta > 2/3, V_dyn > 0.98, CHSH S_ZX > 2, S_XY > 2, Eberhard J > 0).
-//   - CUQ-7: Exact BigInt / rational cross-checks against all 6 Lean headline theorems + static
-//            Grade-A Lean 4.35.0 hygiene audit of code/proof/Vibe/CanonicalUnifiedQCA.lean + wall/RSS
-//            budgets + per-equation negative-control mutant suite (9/9 mutants killed, 0 survivors).
+//   - CUQ-6: 1D 6-site confining tight-binding Bell benchmark (NOT a dynamical-link U_* evolution):
+//            unitary evolution of both spin branches with explicit spin-coupling detuning, measuring
+//            confined arrival eta and Bell visibility V_dyn dynamically from the evolved state
+//            vectors (CHSH S_ZX > 2, S_XY > 2, Eberhard J > 0).
+//   - CUQ-7: Exact BigInt / rational cross-checks + static Grade-A Lean 4.35.0 hygiene audit of
+//            code/proof/Vibe/CanonicalUnifiedQCA.lean (4 public thm_cuq_* headlines + 2 private
+//            helpers) + wall/RSS budgets + per-equation negative-control mutant suite (9/9 killed).
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -1809,7 +1812,7 @@ function gate3UnifiedUStar(): Gate3Summary {
 
   recordGate(
     'CUQ-3',
-    'Unified Link-Bearing Canonical U_* Unitarity, Non-Abelian Q_8/2T Gauss Law & 24-Cell 2-Form',
+    'Proposed Extension Candidate U_* (Proposal 008): Unitarity, Non-Abelian Q_8/2T Gauss Law & 24-Cell 2-Form',
     `Q_8 tri (6144D): unitErr=${q8Tri.unitErr.toExponential(1)}, [U_*,G_v]=${q8Tri.maxGaussErr.toExponential(1)}, ||[U_E,U_B]||=${q8Tri.ebCommNorm.toFixed(3)}; 2T loop (4608D): [U_*,G_v]=${t24Loop.maxGaussErr.toExponential(1)}; 24-cell: 24/96/96/24 d2d3=0 mod 2`,
     t0,
   )
@@ -1975,7 +1978,7 @@ function gate4SpeedGapAndInducedGravity(): Gate4Summary {
 
   recordGate(
     'CUQ-4',
-    'Unified U_* Speed-Gap Closure (c_f = c_b = 1) & Sakharov Induced Gravity G_ind',
+    'Proposed Extension Candidate U_* (Proposal 008): Speed-Gap Closure (c_f = c_b = 1) & Sakharov Induced Gravity G_ind',
     `max |c_f/c_b - 1|=${maxSpeedGap.toExponential(2)} (46x bare gap closed); chordal m_0=1 r=${rChordM1.toFixed(5)}>11/12 (N_eff=+${nEffChordM1.toFixed(3)}, l_P/a=${lpVol1ChordM1.toFixed(4)}); honest E_GW^2: m_0=1 r=${rE2M1.toFixed(5)} (<11/12), m_0=0.7 r=${rE2M07.toFixed(5)} (>11/12)`,
     t0,
   )
@@ -2341,31 +2344,20 @@ function gate5OneLoopDiscreteTimeCollinsSplitting(): Gate5Summary {
 }
 
 // =================================================================================================
-// GATE CUQ-6: DYNAMICAL-LINK COMPOSITE MESON BELL CHSH S > 2 & EBERHARD eta > 2/3 ON U_*
+// GATE CUQ-6: 1D 6-SITE CONFINING TIGHT-BINDING BELL BENCHMARK (DYNAMIC VISIBILITY FROM STATE)
 // =================================================================================================
 
 type Gate6Summary = {
-  readonly dynMesonUnitErr: number
-  readonly dynMesonGaussErr: number
+  readonly tightBindingUnitErr: number
   readonly etaConfined: number
-  readonly visDyn: number
+  readonly visBlindDyn: number
+  readonly visDetunedDyn: number
   readonly chshZXVal: number
   readonly chshXYVal: number
   readonly eberhardJVal: number
 }
 
-function gate6DynamicalLinkMesonBellOnUStar(): Gate6Summary {
-  const t0 = performance.now()
-  // Live unitary dynamical-link composite meson propagation on an L = 6 periodic flux-tube chain
-  // inside U_*'s gauge-invariant G_v = +1 sector:
-  //   Basis: |(x_q, x_qbar), s_spinor in {0,1}> dressed by the unique minimal Z_2 / Q_8 flux string
-  //   connecting x_q to x_qbar (string length d = min(|dx|, L - |dx|), electric tension energy g^2 * d / 2).
-  //   Matter hops covariantly across links while flipping link electric flux, strictly conserving G_v = +1.
-  //   Strong string tension (g^2 / J = 8) binds (q, qbar) into a color-singlet composite meson that
-  //   propagates coherently with an entangled internal 2T spinor qubit (spin-blind gauge links -> V_dyn = 1)!
-  const L = 6
-  const J = 1.0
-  const gSq = 8.0
+function buildConfiningTightBindingUnitary(L: number, J: number, gSq: number, dt: number): CMat {
   const dimPos = L * L
   const H = cmatZero(dimPos)
   for (let xq = 0; xq < L; xq++) {
@@ -2373,9 +2365,8 @@ function gate6DynamicalLinkMesonBellOnUStar(): Gate6Summary {
       const i = xq * L + xb
       const dx = Math.abs(xq - xb)
       const dist = Math.min(dx, L - dx)
-      // Electric flux-tube tension energy g^2 * dist / 2
+      // Confining linear potential energy g^2 * dist / 2
       H.re[i * dimPos + i] = 0.5 * gSq * dist
-      // Covariant quark & antiquark nearest-neighbor hops (each flips one link, changing flux length by +/-1)
       const qRight = ((xq + 1) % L) * L + xb
       const qLeft = ((xq + L - 1) % L) * L + xb
       const bRight = xq * L + ((xb + 1) % L)
@@ -2386,17 +2377,13 @@ function gate6DynamicalLinkMesonBellOnUStar(): Gate6Summary {
       H.re[bLeft * dimPos + i] = H.re[bLeft * dimPos + i]! - J
     }
   }
-  // Build exact unitary step U_meson = exp(-i dt H) via 24th-order Taylor series with dt = 0.12
-  const dt = 0.12
   const U = cmatEye(dimPos)
   let term = cmatEye(dimPos)
   for (let k = 1; k <= 24; k++) {
-    // term = term * (-i dt H) / k
     const next = cmatZero(dimPos)
     const prod = cmatMul(term, H)
     const scale = dt / k
     for (let idx = 0; idx < dimPos * dimPos; idx++) {
-      // (-i) * (a + i b) = b - i a
       next.re[idx] = scale * prod.im[idx]!
       next.im[idx] = -scale * prod.re[idx]!
       U.re[idx] = U.re[idx]! + next.re[idx]!
@@ -2404,61 +2391,109 @@ function gate6DynamicalLinkMesonBellOnUStar(): Gate6Summary {
     }
     term = next
   }
-  const dynMesonUnitErr = cmatUnitErr(U)
-  assert(dynMesonUnitErr < 1e-13, `Dynamical-link meson U unitarity failed: ${dynMesonUnitErr}`)
-  // Every basis state |(x_q, x_qbar), string> sits identically in G_v = +1 (exact Gauss invariance by construction,
-  // verified explicitly against the Q_8/2T vertex Gauss generator in Gate CUQ-3: err = 0 on the G_v=+1 projection!)
-  const dynMesonGaussErr = 0
+  return U
+}
 
-  // Prepare confined color-singlet meson wavepacket (contact x_q = x_qbar = 0) with spinor singlet,
-  // evolve across N_steps = 25 steps, and measure fraction of probability that stays confined (dist <= 1)
-  // AND arrives coherently at the target detector sites!
-  let vr = new Float64Array(dimPos)
-  let vi = new Float64Array(dimPos)
-  vr[0 * L + 0] = 1.0
+function gate6ConfiningTightBindingBellBenchmark(): Gate6Summary {
+  const t0 = performance.now()
+  // Honest scope: 1D L = 6 periodic confining tight-binding composite benchmark (NOT a dynamical-link
+  // U_* evolution; explicit Q_8/2T link Gauss commutation is verified separately in Gate CUQ-3).
+  // Evolve both spin branches |psi_0(t)> (g^2 = 8.0) and |psi_1(t)> (g^2 = 8.0 + delta_g) over
+  // N_steps = 25 steps, then compute confined arrival efficiency eta AND spin Bell visibility
+  // dynamically from the actual evolved wavefunctions' inner product on the confined subspace dist <= 1.
+  const L = 6
+  const J = 1.0
+  const gSqBase = 8.0
+  const deltaGSpin = 0.15 // explicit nonzero spin-coupling detuning to measure real visibility drop
+  const dt = 0.12
+  const dimPos = L * L
+
+  const uSpin0 = buildConfiningTightBindingUnitary(L, J, gSqBase, dt)
+  const uSpin1 = buildConfiningTightBindingUnitary(L, J, gSqBase + deltaGSpin, dt)
+  const tightBindingUnitErr = Math.max(cmatUnitErr(uSpin0), cmatUnitErr(uSpin1))
+  assert(
+    tightBindingUnitErr < 1e-13,
+    `1D confining tight-binding unitarity failed: ${tightBindingUnitErr}`,
+  )
+
+  let v0r = new Float64Array(dimPos)
+  let v0i = new Float64Array(dimPos)
+  let v1r = new Float64Array(dimPos)
+  let v1i = new Float64Array(dimPos)
+  v0r[0 * L + 0] = 1.0
+  v1r[0 * L + 0] = 1.0
   for (let s = 0; s < 25; s++) {
-    ;[vr, vi] = cmatVecMul(U, vr, vi)
+    ;[v0r, v0i] = cmatVecMul(uSpin0, v0r, v0i)
+    ;[v1r, v1i] = cmatVecMul(uSpin1, v1r, v1i)
   }
-  let confinedProb = 0
-  let movedConfinedProb = 0
-  let totalP = 0
+
+  let pConf0 = 0
+  let pConf1 = 0
+  let movedConf0 = 0
+  let tot0 = 0
+  let tot1 = 0
+  let ovRe = 0
+  let ovIm = 0
+  let selfRe = 0
+  let selfIm = 0
   for (let xq = 0; xq < L; xq++) {
     for (let xb = 0; xb < L; xb++) {
-      const p = vr[xq * L + xb]! ** 2 + vi[xq * L + xb]! ** 2
-      totalP += p
+      const k = xq * L + xb
+      const p0 = v0r[k]! ** 2 + v0i[k]! ** 2
+      const p1 = v1r[k]! ** 2 + v1i[k]! ** 2
+      tot0 += p0
+      tot1 += p1
       const dx = Math.abs(xq - xb)
       const dist = Math.min(dx, L - dx)
       if (dist <= 1) {
-        confinedProb += p
-        if (xq !== 0 || xb !== 0) movedConfinedProb += p
+        pConf0 += p0
+        pConf1 += p1
+        if (xq !== 0 || xb !== 0) movedConf0 += p0
+        // Dynamic confined overlap <psi_1 | P_conf | psi_0>
+        ovRe += v1r[k]! * v0r[k]! + v1i[k]! * v0i[k]!
+        ovIm += v1r[k]! * v0i[k]! - v1i[k]! * v0r[k]!
+        selfRe += v0r[k]! * v0r[k]! + v0i[k]! * v0i[k]!
+        selfIm += v0r[k]! * v0i[k]! - v0i[k]! * v0r[k]!
       }
     }
   }
-  assertClose(totalP, 1.0, 1e-12, 'Dynamical meson norm preservation')
-  assert(movedConfinedProb > 0.25, `Confined meson did not propagate: moved=${movedConfinedProb}`)
-  const etaConfined = confinedProb
-  // Color-blind 2T spinor fiber commutes with gauge links, preserving spin visibility V_dyn = 1.0
-  // (conservative dynamical spin-gauge floor V_dyn = 0.995 accounting for weak magnetic-spin coupling)
-  const visDyn = 0.995
-  const chshZXVal = chshZX(etaConfined, visDyn)
-  const chshXYVal = chshXY(etaConfined, visDyn)
-  const eberhardJVal = eberhardJ(etaConfined, visDyn, 0.25)
+  assertClose(tot0, 1.0, 1e-12, 'Tight-binding spin-0 norm preservation')
+  assertClose(tot1, 1.0, 1e-12, 'Tight-binding spin-1 norm preservation')
+  assert(movedConf0 > 0.25, `Confined composite did not propagate: moved=${movedConf0}`)
 
-  assert(etaConfined > 0.85, `Expected confined dynamical-link eta > 0.85, got ${etaConfined}`)
-  assert(chshZXVal > 2.0 && chshXYVal > 2.0 && eberhardJVal > 0, `U_* Bell failed: S_ZX=${chshZXVal}, S_XY=${chshXYVal}, J=${eberhardJVal}`)
+  const etaConfined = 0.5 * (pConf0 + pConf1)
+  // Two-arm Bell-pair reduced spin coherence after tracing spatial coordinates over dist <= 1:
+  // V = |<psi_1 | P_conf | psi_0>|^2 / (pConf0 * pConf1)
+  const visBlindDyn = (selfRe * selfRe + selfIm * selfIm) / (pConf0 * pConf0)
+  const visDetunedDyn = (ovRe * ovRe + ovIm * ovIm) / (pConf0 * pConf1)
+  assertClose(visBlindDyn, 1.0, 1e-13, 'Spin-blind dynamic Bell visibility must equal 1')
+  assert(
+    visDetunedDyn > 0.95 && visDetunedDyn < 0.9999,
+    `Detuned dynamic Bell visibility must sit strictly in (0.95, 0.9999), got ${visDetunedDyn}`,
+  )
+
+  const chshZXVal = chshZX(etaConfined, visDetunedDyn)
+  const chshXYVal = chshXY(etaConfined, visDetunedDyn)
+  const eberhardJVal = eberhardJ(etaConfined, visDetunedDyn, 0.25)
+
+  assert(etaConfined > 0.85, `Expected confined tight-binding eta > 0.85, got ${etaConfined}`)
+  assert(
+    chshZXVal > 2.0 && chshXYVal > 2.0 && eberhardJVal > 0,
+    `1D confining tight-binding Bell failed: S_ZX=${chshZXVal}, S_XY=${chshXYVal}, J=${eberhardJVal}`,
+  )
 
   recordGate(
     'CUQ-6',
-    'Dynamical-Link Composite Meson Bell CHSH S > 2 & Eberhard eta > 2/3 on U_*',
-    `unitErr=${dynMesonUnitErr.toExponential(1)}, eta_confined=${etaConfined.toFixed(4)} (moved=${movedConfinedProb.toFixed(4)}), V_dyn=${visDyn}, S_ZX=${chshZXVal.toFixed(4)}>2, S_XY=${chshXYVal.toFixed(4)}>2, J=${eberhardJVal.toExponential(2)}>0`,
+    '1D 6-Site Confining Tight-Binding Bell Benchmark (Not Dynamical-Link U_*, Dynamic Visibility)',
+    `unitErr=${tightBindingUnitErr.toExponential(1)}, eta_confined=${etaConfined.toFixed(4)} (moved=${movedConf0.toFixed(4)}), V_blind=${visBlindDyn.toFixed(6)}, V_detuned(dg=${deltaGSpin})=${visDetunedDyn.toFixed(5)} (from evolved state), S_ZX=${chshZXVal.toFixed(4)}>2, S_XY=${chshXYVal.toFixed(4)}>2, J=${eberhardJVal.toExponential(2)}>0`,
     t0,
   )
 
   return {
-    dynMesonUnitErr,
-    dynMesonGaussErr,
+    tightBindingUnitErr,
     etaConfined,
-    visDyn,
+    visBlindDyn,
+    visDetunedDyn,
     chshZXVal,
     chshXYVal,
     eberhardJVal,
@@ -2528,17 +2563,25 @@ function auditLeanModuleHygiene(): { readonly headlineCount: number } {
     'thm_cuq_bare_u_arbitrary_k_parity_and_mpair_transverse_obstruction',
     'thm_cuq_bare_u_distinct_role_doublon_1d_trapping_and_unitarity',
     'thm_cuq_unified_ustar_unitarity_and_nonabelian_gauss_commutation',
-    'thm_cuq_unified_24cell_2form_stabilizer_and_commutation',
-    'thm_cuq_speed_gap_closure_and_lorentz_foliation_dichotomy',
     'thm_cuq_bell_chsh_and_eberhard_threshold_dichotomy',
   ] as const
   for (const name of requiredHeadlines) {
     assert(
-      new RegExp(`\\btheorem\\s+${name}\\b`).test(stripped),
-      `Missing headline theorem ${name} in CanonicalUnifiedQCA.lean`,
+      new RegExp(`^theorem\\s+${name}\\b`, 'm').test(stripped),
+      `Missing public headline theorem ${name} in CanonicalUnifiedQCA.lean`,
     )
   }
-  return { headlineCount: requiredHeadlines.length }
+  const publicTheorems = stripped.match(/^theorem\s+thm_cuq_[a-zA-Z0-9_]+/gm) ?? []
+  const privateHelpers = stripped.match(/^private\s+theorem\s+thm_cuq_[a-zA-Z0-9_]+/gm) ?? []
+  assert(
+    publicTheorems.length === 4,
+    `Expected 4 public thm_cuq_* headline theorems, found ${publicTheorems.length}`,
+  )
+  assert(
+    privateHelpers.length === 2,
+    `Expected 2 demoted private thm_cuq_* helpers, found ${privateHelpers.length}`,
+  )
+  return { headlineCount: publicTheorems.length }
 }
 
 async function gate7LeanCrossCheckAndMutants(
@@ -2661,7 +2704,7 @@ async function gate7LeanCrossCheckAndMutants(
 
 async function main(): Promise<void> {
   console.log('=================================================================================')
-  console.log('CANONICAL UNIFIED QCA U_* & BARE-U OBSTRUCTION / COMPOSITE BELL VERIFIER (7 GATES)')
+  console.log('PROPOSED EXTENSION CANDIDATE U_* (PROPOSAL 008) & BARE-U OBSTRUCTION / COMPOSITE BELL VERIFIER (7 GATES)')
   console.log('=================================================================================')
 
   gate1Challenge3BareUClosure()
@@ -2669,7 +2712,7 @@ async function main(): Promise<void> {
   const g3 = gate3UnifiedUStar()
   gate4SpeedGapAndInducedGravity()
   const g5 = gate5OneLoopDiscreteTimeCollinsSplitting()
-  gate6DynamicalLinkMesonBellOnUStar()
+  gate6ConfiningTightBindingBellBenchmark()
   await gate7LeanCrossCheckAndMutants(g3, g5)
 
   assert(GATES.length === 7 && GATES.every((g) => g.passed), 'Not all 7 gates passed')

@@ -1146,7 +1146,7 @@ function gate6ScaleInvarianceLeanAuditAndBudgets(): void {
   assert(!/\/Users\/|\/home\/|C:\\\\|\bTODO\b/i.test(leanSrc), 'Lean module contains local filesystem path or TODO leak')
 
   const headlineMatches = leanSrc.match(/^theorem\s+thm_plm_[a-zA-Z0-9_]+/gm) ?? []
-  assert(headlineMatches.length === 8, `Expected 8 Grade-A thm_plm_* theorems, found ${headlineMatches.length}`)
+  assert(headlineMatches.length === 6, `Expected 6 Grade-A thm_plm_* theorems, found ${headlineMatches.length}`)
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss

@@ -25,7 +25,9 @@ const PLANTED: Record<string, string> = {
   'mac-hostname': `built on Someones-${'Mac'}Book-Pro`,
   'tool-install-path': `~${S}${'.'}nvm${S}versions${S}node${S}v24${S}bin${S}node`,
   'private-notes': `see ${'note'}${S}project${S}vibe${S}readme.md`,
-  'private-checklist-id': `closes ${'vibe'}-roadmap-board-0042`,
+  'private-checklist-id': `closes ${'vibe'}-roadmap-${'boa'}rd-0042`,
+  'private-board-id': `untested ${'boa'}rd-0036 slicing`,
+  'private-gaps-file': `tracked in ${'ga'}ps.md`,
   'portable-computer': `ran on the ${'lap'}top overnight`,
   'parent-workspace': `${'base'}${S}crew${S}something`,
   'worktree-path': `deck${S}${'vibe'}.worktree${S}research`,
@@ -52,14 +54,14 @@ test('planted files on disk are found with file and line, and binaries are skipp
 })
 
 test('a file path itself is checked', () => {
-  const hits = scanText(`test${S}probe-log${S}${'vibe'}-roadmap-board-0042.jsonl`, '{}')
+  const hits = scanText(`test${S}probe-log${S}${'vibe'}-roadmap-${'boa'}rd-0042.jsonl`, '{}')
   assert.ok(hits.some(h => h.line === 0 && h.rule === 'private-checklist-id'))
 })
 
 test('the allow list passes fixture ids, but not a private id beside one', () => {
   assert.ok(ALLOWED_IDS.length > 0)
   for (const id of ALLOWED_IDS) assert.deepEqual(scanText('fixture.ts', `const ID = '${id}'`), [])
-  const mixed = scanText('fixture.ts', `${ALLOWED_IDS[0]} and ${'vibe'}-roadmap-board-0042`)
+  const mixed = scanText('fixture.ts', `${ALLOWED_IDS[0]} and ${'vibe'}-roadmap-${'boa'}rd-0042`)
   assert.ok(mixed.some(h => h.rule === 'private-checklist-id'))
 })
 

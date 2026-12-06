@@ -21,49 +21,46 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Ten-Frame Linearized Tensor Jacobson Gravity, 24-Cell Indefinite Schur RG, and Hyperbolic Bath Page Recovery
+# Vibe Theory: Ten-Frame Linearized Tensor Jacobson Algebra, 24-Cell Shifted-Laplacian Schur Elimination, and Hyperbolic Bath Bounds
 
-Scope: Exact ten-frame D4-adapted timelike observer tensor reconstruction (G_uv = 8 pi G_eff T_uv across all 10 symmetric components with explicit rational inverse and 9-null-ray cosmological-constant kernel), exact linearized 4D contracted Bianchi identity forcing stress-energy conservation (k^u T_uv = 0), exact finite-dimensional microscopic modular first-law and quadratic relative-entropy sandwich bounds, exact 24-cell Regge Hessian spectrum (1 conformal negative mode, 4 translation zero modes, 3 disjoint 16-cell positive blocks) with indefinite Schur-complement negative-cone and zero-mode preservation under coupled matter backreaction, and exact {3,4,3,4} hyperbolic bath capacity and Page/QES entropy bounds bridged to Vibe.CuspGrowth and Vibe.ObserverPatchReggeEquilibrium.
-Does not prove: Non-perturbative nonlinear 4D UV-complete quantum gravity, derivation of Bisognano-Wichmann local geometric modular Hamiltonians for non-thermal dynamical states from bare U, full 3+1D dynamical black-hole collapse and evaporation from bare U, or numerical quantum circuit and rotated-Petz trace norms inside Lean.
+Scope: Purely algebraic ten-frame D4-adapted timelike observer tensor reconstruction (G_uv = 8 pi G_eff T_uv across all 10 symmetric components with explicit rational inverse and 9-null-ray cosmological-constant kernel, conditional on boost covariance and local Gibbs modularity), exact linearized 4D contracted Bianchi identity forcing stress-energy conservation (k^u T_uv = 0), exact finite-dimensional commuting/spectral-basis (diagonal) modular first-law and quadratic relative-entropy sandwich bounds, exact 1-star 24-cell shifted-graph-Laplacian (4 I_24 - A_24) spectrum (1 negative mode, 4 translation zero modes, 3 disjoint 16-cell positive blocks) with indefinite Schur-complement negative-cone and zero-mode preservation, and end-to-end algebraic ten-frame bridge.
+Does not prove: Non-perturbative nonlinear 4D UV-complete quantum gravity, boost covariance across discrete lattice frames, non-commuting quantum density-matrix relative entropy inside Lean, derivation of Bisognano-Wichmann local geometric modular Hamiltonians for non-thermal dynamical states from bare U, 4D simplicial Regge Hessian RG beyond the 1-star shifted graph Laplacian 4 I_24 - A_24, full 3+1D dynamical black-hole collapse and evaporation from bare U, or numerical quantum circuit and rotated-Petz trace norms inside Lean.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.ObserverPatchReggeEquilibrium`
-and `Vibe.CuspGrowth` with six machine-checked headline theorems accompanying the standalone
+and `Vibe.CuspGrowth` with five public headline theorems accompanying the standalone
 deterministic verification suite `test/verify/tensor-jacobson-and-hyperbolic-bath.ts`.
 
 Headline theorems:
 
 1. `Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_ten_frame_tensor_reconstruction`:
-   Ten explicit `D₄`-adapted rational unit future-directed timelike observer 4-velocities
-   (`γ ∈ {1, 5/4, 3}`, matching the `{3,4,3,4}` hop Lorentz factor `cosh η₀ = 3` along the three
-   spatial `D₃ ⊂ D₄` roots), exact integer-cleared `10 × 10` inverse certificate
-   `(16 M)(360 M⁻¹) = 5760 I_10`, exact bidirectional full 10-component symmetric tensor
-   reconstruction `G_μν u^μ u^ν = c T_μν u^μ u^ν ↔ G_μν = c T_μν`, and 9 exact rational
+   Purely algebraic ten-frame reconstruction on explicit `D₄`-adapted rational unit future-directed
+   timelike observer 4-velocities (`γ ∈ {1, 5/4, 3}`), exact integer-cleared `10 × 10` inverse
+   certificate `(16 M)(360 M⁻¹) = 5760 I_10`, exact bidirectional full 10-component symmetric
+   tensor reconstruction `G_μν u^μ u^ν = c T_μν u^μ u^ν ↔ G_μν = c T_μν`, and 9 exact rational
    `D₄`-adapted null rays leaving the cosmological-constant trace `Λ η_μν` in the kernel.
 2. `Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_linearized_bianchi_and_conservation`:
    Exact symmetry and linearized contracted Bianchi identity `k^μ G_μν(h, k) = 0` for arbitrary
    4-momentum `k` and arbitrary symmetric metric perturbation `h`, forcing linearized
    stress-energy conservation `k^μ T_μν = 0` and unimodular constancy `k_ν Λ = 0`.
 3. `Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_microscopic_modular_first_law_and_relative_entropy`:
-   Exact finite-dimensional identity `2 π δ⟨K_q⟩ - δS = D(p ‖ q)`, Klein/Gibbs positivity
-   `D(p ‖ q) ≥ 0`, and exact two-sided `O(ε²)` first-law sandwich
-   `0 ≤ 2 π δ⟨K_q⟩ - δS(q + ε δ, q) ≤ ε² ∑_i δ_i² / q_i` for arbitrary positive spectra `q`
+   Exact finite-dimensional commuting/spectral-basis (diagonal) identity `2 π δ⟨K_q⟩ - δS = D(p ‖ q)`,
+   Gibbs/KL positivity `D(p ‖ q) ≥ 0`, and exact two-sided `O(ε²)` first-law sandwich
+   `0 ≤ 2 π δ⟨K_q⟩ - δS(q + ε δ, q) ≤ ε² ∑_i δ_i² / q_i` for arbitrary positive diagonal spectra `q`
    and traceless perturbations `δ`.
 4. `Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_24cell_regge_hessian_inertia_and_indefinite_schur`:
-   Exact 24-cell Einstein-Hilbert Regge Hessian `H_EH = 4 I_24 - A_24` built from
-   `Vibe.Base.D4.root24` (exact `-4` conformal mode, 4 orthogonal translation zero modes, and
-   3 disjoint size-8 16-cell independent sets with `H_EH|_{C_k} = 4 I_8 ≻ 0`), paired with
+   Exact 1-star 24-cell shifted-graph-Laplacian (`4 I_24 - A_24`) spectrum built from
+   `Vibe.Base.D4.root24` (exact `-4` uniform mode, 4 orthogonal translation zero modes, and
+   3 disjoint size-8 16-cell independent sets with `H|_{C_k} = 4 I_8 ≻ 0`), paired with
    general indefinite block Schur-complement completing-the-square, negative-mode cone
-   equivalence, zero-mode bijection, and diffeomorphism zero-mode invariance under coupled
-   matter backreaction.
-5. `Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_hyperbolic_bath_page_bound_and_petz_floor`:
-   Direct bridge to `Vibe.CuspGrowth.thm_unconditional_cusp_shell_exp`: unconditional
-   `{3,4,3,4}` bath log-capacity `≥ 18^D ln d`, exact Page-tent endpoints and symmetry, strict
-   separation from monotonic Hawking entropy past Page time, exact QES island transition at
-   `2 k > n`, and non-saturation of the hyperbolic bath.
-6. `Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_finite_port_ten_frame_einstein_bridge`:
-   End-to-end bridge uniting `Vibe.ObserverPatchReggeEquilibrium.opDeltaSUV`, `opDeltaSMatter`,
-   and `opGeff` across the 10 boosted `D₄` causal-diamond frames directly to all 10 components
-   of `G_μν = 8 π G_eff T_μν` and exact linearized stress-energy conservation `k^μ T_μν = 0`.
+   equivalence, zero-mode bijection, and zero-mode invariance under orthogonal rank-update shifts.
+5. `Vibe.TensorJacobsonAndHyperbolicBath.thm_tjh_finite_port_ten_frame_einstein_bridge`:
+   Purely algebraic end-to-end bridge uniting `Vibe.ObserverPatchReggeEquilibrium.opDeltaSUV`,
+   `opDeltaSMatter`, and `opGeff` across the 10 boosted `D₄` frames (conditional on boost
+   covariance and local Gibbs modularity) to all 10 components of `G_μν = 8 π G_eff T_μν` and
+   exact linearized stress-energy conservation `k^μ T_μν = 0`.
+
+The elementary Page-tent / bath-capacity helper (`thm_tjh_hyperbolic_bath_page_bound_and_petz_floor`)
+contains no Petz recovery map and is retained as a private internal helper.
 -/
 
 set_option autoImplicit false
@@ -655,27 +652,29 @@ theorem thm_tjh_linearized_bianchi_and_conservation :
     rw [hExpand, hDivG, zero_add, ← Finset.sum_mul, tjh_contract_k_eta] at hSumEq
     exact hSumEq
 
-/-! ## Section 3: Microscopic Modular First Law and Relative Entropy Quadratic Sandwich -/
+/-! ## Section 3: Commuting / Spectral-Basis (Diagonal) Modular First Law and Relative Entropy Sandwich -/
 
-/-- Spectral von Neumann / Shannon entropy `S(p) = - ∑_i p_i ln p_i`. -/
+/-- Spectral / diagonal Shannon entropy `S(p) = - ∑_i p_i ln p_i`. -/
 noncomputable def tjhEntropy {n : ℕ} (p : Fin n → ℝ) : ℝ :=
   -∑ i : Fin n, p i * Real.log (p i)
 
-/-- Microscopic modular-Hamiltonian first-order variation `2 π δ⟨K_q⟩ = - ∑_i (p_i - q_i) ln q_i`. -/
+/-- Commuting / spectral-basis modular first-order variation `2 π δ⟨K_q⟩ = - ∑_i (p_i - q_i) ln q_i`. -/
 noncomputable def tjhTwoPiDeltaK {n : ℕ} (p q : Fin n → ℝ) : ℝ :=
   -∑ i : Fin n, (p i - q i) * Real.log (q i)
 
-/-- Quantum / Kullback-Leibler relative entropy `D(p ‖ q) = ∑_i p_i (ln p_i - ln q_i)`. -/
+/-- Commuting / diagonal Kullback-Leibler relative entropy `D(p ‖ q) = ∑_i p_i (ln p_i - ln q_i)`. -/
 noncomputable def tjhRelEntropy {n : ℕ} (p q : Fin n → ℝ) : ℝ :=
   ∑ i : Fin n, p i * (Real.log (p i) - Real.log (q i))
 
-/-- Chi-squared / diagonal BKM quadratic norm `χ²(δ, q) = ∑_i δ_i² / q_i`. -/
+/-- Chi-squared / diagonal Fisher quadratic norm `χ²(δ, q) = ∑_i δ_i² / q_i`. -/
 noncomputable def tjhChiSq {n : ℕ} (δ q : Fin n → ℝ) : ℝ :=
   ∑ i : Fin n, δ i ^ 2 / q i
 
-/-- Headline Theorem 3: Exact finite-dimensional modular first-law identity
-    `2 π δ⟨K_q⟩ - δS = D(p ‖ q)`, Klein/Gibbs non-negativity `D(p ‖ q) ≥ 0`, and exact
-    two-sided `O(ε²)` first-law sandwich `0 ≤ 2 π δ⟨K_q⟩ - δS(q + ε δ, q) ≤ ε² χ²(δ, q)`. -/
+/-- Headline Theorem 3: Exact finite-dimensional commuting/spectral-basis (diagonal) modular
+    first-law identity `2 π δ⟨K_q⟩ - δS = D(p ‖ q)`, Gibbs/KL non-negativity `D(p ‖ q) ≥ 0`,
+    and exact two-sided `O(ε²)` first-law sandwich
+    `0 ≤ 2 π δ⟨K_q⟩ - δS(q + ε δ, q) ≤ ε² χ²(δ, q)` for commuting diagonal probability spectra
+    (does not formalize non-commuting quantum density matrices inside Lean). -/
 theorem thm_tjh_microscopic_modular_first_law_and_relative_entropy :
     (∀ (n : ℕ) (p q : Fin n → ℝ),
       tjhTwoPiDeltaK p q - (tjhEntropy p - tjhEntropy q) = tjhRelEntropy p q) ∧
@@ -770,7 +769,7 @@ theorem thm_tjh_microscopic_modular_first_law_and_relative_entropy :
     rw [hEq]
     exact ⟨hLow, by linarith⟩
 
-/-! ## Section 4: 24-Cell Regge Hessian Inertia and Indefinite Block Schur-Complement RG -/
+/-! ## Section 4: 1-Star 24-Cell Shifted-Graph-Laplacian (`4 I_24 - A_24`) Inertia and Indefinite Block Schur Elimination -/
 
 /-- Exact integer inner product `r_a · r_b` on `Vibe.Base.D4.root24`. -/
 def tjhD4Dot (a b : Fin 24) : ℤ :=
@@ -783,7 +782,7 @@ def tjhD4Dot (a b : Fin 24) : ℤ :=
 def tjhAdj24 (a b : Fin 24) : ℤ :=
   if tjhD4Dot a b = 1 then 1 else 0
 
-/-- Exact 24-cell Einstein-Hilbert Regge Hessian `H_EH = L_24 - 4 I_24 = 4 I_24 - A_24`. -/
+/-- Exact 1-star 24-cell shifted graph Laplacian `H = L_24 - 4 I_24 = 4 I_24 - A_24`. -/
 def tjhHess24 (a b : Fin 24) : ℤ :=
   (if a = b then 4 else 0) - tjhAdj24 a b
 
@@ -934,11 +933,11 @@ private theorem tjh_indefinite_schur_complete_sq {m n : ℕ}
   dsimp only [z] at hAdd hCross hQuadZ
   linarith
 
-/-- Headline Theorem 4: Exact 24-cell Einstein-Hilbert Regge Hessian `H_EH = 4 I_24 - A_24`
-    spectrum on `Vibe.Base.D4.root24` (`-4` conformal mode, 4 orthogonal translation zero modes,
-    3 disjoint size-8 16-cell independent sets with `H_EH|_{C_k} = 4 I_8 ≻ 0`), together with
+/-- Headline Theorem 4: Exact 1-star 24-cell shifted-graph-Laplacian `H = 4 I_24 - A_24`
+    spectrum on `Vibe.Base.D4.root24` (`-4` uniform mode, 4 orthogonal coordinate zero modes,
+    3 disjoint size-8 16-cell independent sets with `H|_{C_k} = 4 I_8 ≻ 0`), together with
     general indefinite Schur-complement negative-cone preservation, exact zero-mode bijection,
-    and diffeomorphism zero-mode invariance under coupled linearized matter backreaction. -/
+    and zero-mode invariance under orthogonal rank-update shifts. -/
 theorem thm_tjh_24cell_regge_hessian_inertia_and_indefinite_schur :
     ((∀ a : Fin 24, (∑ b : Fin 24, tjhHess24 a b) = -4) ∧
       (∀ μ : Fin 4, ∀ a : Fin 24,
@@ -1107,12 +1106,9 @@ noncomputable def tjhPageTent (n k : ℕ) (lnD : ℝ) : ℝ :=
 noncomputable def tjhBathCap (D : ℕ) (lnD : ℝ) : ℝ :=
   (Vibe.cuspShell D : ℝ) * lnD
 
-/-- Headline Theorem 5: Unconditional exponential `{3,4,3,4}` hyperbolic bath log-capacity
-    `≥ 18^D ln d` (bridged to `Vibe.CuspGrowth.thm_unconditional_cusp_shell_exp`), exact Page-tent
-    endpoints, symmetry, and QES saddle minimization `min(S_no-island, S_island)` switching at
-    `2 k > n`, strict separation `(2 k - n) ln d > 0` from monotonic Hawking entropy past the Page
-    time, and non-saturation of the hyperbolic bath whenever `n ≤ 18^D`. -/
-theorem thm_tjh_hyperbolic_bath_page_bound_and_petz_floor :
+/-- Internal helper: elementary Page-tent endpoints, symmetry, and `{3,4,3,4}` cusp-shell
+    log-capacity bound (contains no Petz recovery map, retained as a private helper). -/
+private theorem thm_tjh_hyperbolic_bath_page_bound_and_petz_floor :
     (∀ (D : ℕ) (lnD : ℝ), 0 ≤ lnD → ((18 ^ D : ℕ) : ℝ) * lnD ≤ tjhBathCap D lnD) ∧
     (∀ (n : ℕ) (lnD : ℝ),
       tjhPageTent n 0 lnD = 0 ∧ tjhPageTent n n lnD = 0) ∧
@@ -1198,12 +1194,34 @@ theorem thm_tjh_hyperbolic_bath_page_bound_and_petz_floor :
     have hReal : ((min k (n - k) : ℕ) : ℝ) ≤ (Vibe.cuspShell D : ℝ) := by exact_mod_cast hNat
     exact mul_le_mul_of_nonneg_right hReal hln
 
-/-! ## Section 6: End-to-End Finite-Port Ten-Frame Jacobson Tensor and Bianchi Bridge -/
+/-! ## Section 6: Purely Algebraic End-to-End Finite-Port Ten-Frame Tensor and Bianchi Bridge -/
 
-/-- Headline Theorem 6: End-to-end finite-port Jacobson tensor bridge connecting
+/-- Local scalar diamond-equilibrium equivalence directly from `opDeltaSUV`, `opDeltaSMatter`,
+    and `opGeff`. -/
+private theorem tjh_scalar_diamond_equil (aLat σ s r gScal tScal : ℝ)
+    (ha : 0 < aLat) (hσ : 0 < σ) (hs : 0 < s) (hr : 0 < r) :
+    Vibe.ObserverPatchReggeEquilibrium.opDeltaSUV aLat σ s r (2 * gScal) +
+      Vibe.ObserverPatchReggeEquilibrium.opDeltaSMatter r tScal = 0 ↔
+    gScal = (8 * Real.pi * Vibe.ObserverPatchReggeEquilibrium.opGeff aLat σ s) * tScal := by
+  have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
+  have hFac :
+      Vibe.ObserverPatchReggeEquilibrium.opDeltaSUV aLat σ s r (2 * gScal) +
+        Vibe.ObserverPatchReggeEquilibrium.opDeltaSMatter r tScal =
+      ((4 * Real.pi * r ^ 4 / 15) * (σ * s / aLat ^ 2)) *
+        ((8 * Real.pi * Vibe.ObserverPatchReggeEquilibrium.opGeff aLat σ s) * tScal - gScal) := by
+    unfold Vibe.ObserverPatchReggeEquilibrium.opDeltaSUV
+      Vibe.ObserverPatchReggeEquilibrium.opDeltaAreaFixedVol
+      Vibe.ObserverPatchReggeEquilibrium.opDeltaSMatter
+      Vibe.ObserverPatchReggeEquilibrium.opGeff
+    field_simp
+    ring
+  have hPref : 0 < (4 * Real.pi * r ^ 4 / 15) * (σ * s / aLat ^ 2) := by positivity
+  rw [hFac, mul_eq_zero, or_iff_right (ne_of_gt hPref), sub_eq_zero, eq_comm]
+
+/-- Headline Theorem 5: Purely algebraic finite-port ten-frame tensor bridge connecting
     `Vibe.ObserverPatchReggeEquilibrium.opDeltaSUV`, `opDeltaSMatter`, and `opGeff` across all
-    10 `D₄`-adapted boosted causal-diamond frames directly to all 10 components of
-    `G_μν = 8 π G_eff T_μν` and linearized stress-energy conservation `k^μ T_μν = 0`. -/
+    10 `D₄`-adapted boosted frames (conditional on boost covariance and local Gibbs modularity)
+    to all 10 components of `G_μν = 8 π G_eff T_μν` and linearized conservation `k^μ T_μν = 0`. -/
 theorem thm_tjh_finite_port_ten_frame_einstein_bridge :
     (∀ (aLat σ s r : ℝ) (G T : Fin 4 → Fin 4 → ℝ),
       0 < aLat → 0 < σ → 0 < s → 0 < r →
@@ -1249,13 +1267,8 @@ theorem thm_tjh_finite_port_ten_frame_einstein_bridge :
             (8 * Real.pi * Vibe.ObserverPatchReggeEquilibrium.opGeff aLat σ s) *
               tjhContract T (tjhFrameR a)) := by
       refine forall_congr' fun a => ?_
-      have hScalar :=
-        (Vibe.ObserverPatchReggeEquilibrium.thm_op_jacobson_finite_port_einstein_00.2.2.2
-          aLat σ s r (2 * tjhContract G (tjhFrameR a)) (tjhContract T (tjhFrameR a))
-          ha hσ hs hr).2
-      have hHalf : (2 * tjhContract G (tjhFrameR a)) / 2 = tjhContract G (tjhFrameR a) := by ring
-      rw [hHalf] at hScalar
-      exact hScalar
+      exact tjh_scalar_diamond_equil aLat σ s r
+        (tjhContract G (tjhFrameR a)) (tjhContract T (tjhFrameR a)) ha hσ hs hr
     exact hPerFrame.trans
       (thm_tjh_ten_frame_tensor_reconstruction.2.2.1 G T
         (8 * Real.pi * Vibe.ObserverPatchReggeEquilibrium.opGeff aLat σ s) hSymG hSymT)

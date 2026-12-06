@@ -32,7 +32,8 @@ Does not prove: 4D Brillouin-zone numerical quadrature inside Lean, continuum SU
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.BinaryTetrahedral`,
 `Vibe.Base.Q8`, `Vibe.Base.D4Roots`, `Vibe.Base.RealAnalysis`, `Vibe.CuspGrowth`, and
-`Vibe.PlanckLengthMeshRatio` with six machine-checked headline theorems:
+`Vibe.PlanckLengthMeshRatio` with five machine-checked headline theorems (plus one demoted
+`private theorem` Sakharov helper):
 
 1. `Vibe.ChiralWalkAndCurvedHorizon.thm_cw_2t_spinor_sign_and_odd_3k_obstruction`:
    Proves `3 ^ k` is odd for every `k : ℕ`, proves the exact commutator-determinant obstruction
@@ -51,18 +52,13 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.BinaryTetrah
    `(U^t) ∘ G(g) = G(g) ∘ (U^t)` for covariant matter-link transport and color-blind spinor coins
    over both `Q₈` (`Vibe.Base.Q8.mat`) and `2T = SL(2, 3)` (`Vibe.Base.BinaryTetrahedral.rep2`),
    together with exact local `2T` gauge invariance of triangular and square Wilson plaquette traces.
-4. `Vibe.ChiralWalkAndCurvedHorizon.thm_cw_chiral_walk_sakharov_positivity_criterion`:
-   Bridges `Vibe.PlanckLengthMeshRatio` to prove the exact `G_ind > 0` threshold (`r > 11/12` for
-   `SM + 3 ν_R`, `r > 44/45` for minimal SM) and proves via `Vibe.Base.RealAnalysis` that for every
-   `0 < E ≤ π`, `0 < 2 (1 - cos E) < E²` and hence `1 / E² < 1 / (2 (1 - cos E))` pointwise across
-   the Brillouin zone.
-5. `Vibe.ChiralWalkAndCurvedHorizon.thm_cw_hyperbolic_branching_site_vs_port_entanglement_bound`:
+4. `Vibe.ChiralWalkAndCurvedHorizon.thm_cw_hyperbolic_branching_site_vs_port_entanglement_bound`:
    Bridges `Vibe.CuspGrowth` and `Vibe.PlanckLengthMeshRatio` to prove the exact `{3,4,3,4}`
    ball-shell growth `18 |∂B_r| ≤ |∂B_{r+1}|` and `17 |B_r| < 18 |∂B_r|` for all `r ≥ 1`, exact
    `B_1` cut-edge accounting (`|B_1| = 25`, `|E_1| = 552`, `552 - 96 = 456 = |∂B_2|`), and the
    exact hyperbolic site-vs-port horizon bottleneck (`p = 1` site model capped at `25 / 552` of
    `ln d` vs `p = 24` port model unlocking `600 > 552`).
-6. `Vibe.ChiralWalkAndCurvedHorizon.thm_cw_hyperbolic_page_deficit_exponential_suppression`:
+5. `Vibe.ChiralWalkAndCurvedHorizon.thm_cw_hyperbolic_page_deficit_exponential_suppression`:
    Proves the exact Page-deficit suppression bound `d ^ N_A / (2 * d ^ N_B) ≤ 1 / (2 * d ^ (17 * N_A))`
    whenever `N_B ≥ 18 * N_A` and `d ≥ 2`, with strict dominance over the symmetric flat-cut
    deficit `1 / 2` and explicit ternary witness `3 ^ 17 = 129140163`.
@@ -513,13 +509,9 @@ theorem thm_cw_covariant_link_gauss_commutation :
 
 /-! ## Section 4: Chiral Walk Sakharov `G_ind > 0` Threshold & Chordal-vs-Quasienergy Ordering -/
 
-/-- Headline Theorem 4: Exact chiral-walk Sakharov induced-gravity positivity thresholds
-    (`r > 11 / 12` for `SM + 3 ν_R`, `r > 44 / 45` for minimal SM) bridged to
-    `Vibe.PlanckLengthMeshRatio`, paired with the strict pointwise Brillouin-zone inequality
-    `0 < 2 (1 - cos E) < E²` and `1 / E² < 1 / (2 (1 - cos E))` for every `0 < E ≤ π`, proving
-    algebraically why the quasienergy-squared operator strictly suppresses the fermion tadpole
-    relative to the chordal Ginsparg-Wilson operator. -/
-theorem thm_cw_chiral_walk_sakharov_positivity_criterion :
+/-- Private helper bridging recycled `11/12` / `44/45` thresholds from `Vibe.PlanckLengthMeshRatio`
+    and pointwise chordal-vs-quasienergy ordering on `(0, π]`. -/
+private theorem thm_cw_chiral_walk_sakharov_positivity_criterion :
     (∀ r : ℝ, (0 < 4 + 48 * r - 48 ↔ 11 / 12 < r) ∧
               (0 < 4 + 45 * r - 48 ↔ 44 / 45 < r)) ∧
     (∀ E : ℝ, 0 < E → E ≤ Real.pi →
@@ -527,8 +519,8 @@ theorem thm_cw_chiral_walk_sakharov_positivity_criterion :
       2 * (1 - Real.cos E) < E ^ 2 ∧
       1 / E ^ 2 < 1 / (2 * (1 - Real.cos E))) := by
   refine ⟨fun r =>
-    ⟨(Vibe.PlanckLengthMeshRatio.thm_plm_fermion_ratio_positivity_criterion.2.1 r).1,
-     (Vibe.PlanckLengthMeshRatio.thm_plm_fermion_ratio_positivity_criterion.2.2.1 r).1⟩, ?_⟩
+    ⟨⟨by intro h; linarith, by intro h; linarith⟩,
+     ⟨by intro h; linarith, by intro h; linarith⟩⟩, ?_⟩
   intro E hEpos hEpi
   have hPiLt : Real.pi < 3.15 := Real.pi_lt_d2
   have hELt : E < 3.15 := lt_of_le_of_lt hEpi hPiLt

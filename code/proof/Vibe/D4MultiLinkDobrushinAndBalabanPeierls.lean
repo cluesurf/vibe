@@ -21,10 +21,10 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: 4D `D_4` Multi-Link Zero-Truncation Dobrushin, Balaban Peierls Polymers, and 4D OS Reconstruction
+# Vibe Theory: 4D `D_4` Multi-Link Dobrushin Contraction, Balaban Peierls Polymers, and Synthetic 2-Point Spectral Reflection Positivity
 
-Scope: Exact 4D D_4 time-reflection involution and parity preservation, genuine 4D D_4 multi-point Euclidean Schwinger OS reflection positivity with gapless U(1) countermodel, 73-link 24-cell axial-gauge Hessian coercivity via sparse homological left-inverse, multi-step Balaban L = 2^k small-field coercivity and large-field Peierls polymer bounds, zero-truncation multi-link Dobrushin contraction retaining 4-link and 6-link boundary couplings, and intermediate crossover-window obstruction.
-Does not prove: Unconditional analytic bridging of the intermediate-coupling crossover window [beta_D, beta_UV] or the open Clay Millennium 4D continuum Yang-Mills existence and mass gap problem.
+Scope: Exact 4D `D_4` time-reflection involution and parity preservation, 2-point reflection positivity for a synthetic finite Kallen-Lehmann spectral sum with rational decay countermodel, 73-link 24-cell axial-gauge Hessian coercivity via sparse homological left-inverse, multi-step Balaban `L = 2^k` small-field coercivity and large-field Peierls polymer bounds, zero-truncation multi-link Dobrushin matrix-power contraction algebra (with audited certified `B_9` ceilings `SU(2) 0.311` and `SU(3) 0.589` in the companion verifier), and intermediate crossover-window obstruction.
+Does not prove: Full `N`-point `D_4` Wilson-plaquette Yang-Mills Gibbs-measure Osterwalder-Schrader reflection positivity (which remains an open technical lemma), certified `B_17` cube-coupling Dobrushin bounds (heuristic estimates only), unconditional analytic bridging of the intermediate-coupling crossover window `[beta_D, beta_UV]`, or the open Clay Millennium 4D continuum Yang-Mills existence and mass gap problem.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six unconditional Grade-A
 headline theorems paired with `test/verify/d4-multi-link-dobrushin-and-balaban-peierls.ts`:
@@ -35,11 +35,13 @@ headline theorems paired with `test/verify/d4-multi-link-dobrushin-and-balaban-p
    distance, fixing the `x_0 = 0` spatial hyperplane, and bridging to `Vibe.Base.D4.root24` and
    `Vibe.Geometry.thm_d4_triangle_halfspace_decomposition` (zero straddling triangular plaquettes).
 2. `Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_4d_schwinger_os_rp_and_gapless_countermodel`:
-   Genuine 4D `D_4` multi-point Euclidean Schwinger functions `D4Schwinger n := (Fin n -> D4Site) -> R`,
-   exact `N`-point OS reflection positivity on the positive-time `D_4` half-space, exact 2-point OS
-   Cauchy-Schwarz, massive spectral cluster exponential decay `|S_2(x, y)| <= C exp(-m |x_0 - y_0|)`
-   with `m > 0`, and explicit 4D `D_4` gapless `U(1)` `1 / (1 + |x - y|^2)` countermodel violating
-   every exponential mass-gap pair `(C, m) > 0`.
+   2-Point Reflection Positivity for a Synthetic Finite Kallen-Lehmann Spectral Sum and Rational
+   Decay Countermodel on `D4Site`: 2-point reflection Cauchy-Schwarz, positive semidefiniteness and
+   exponential temporal clustering `|S_2(x, y)| <= C exp(-m |x_0 - y_0|)` for any finite positive-weight
+   Kallen-Lehmann spectral sum `dmbpSpectralS2 w E phi` with `m > 0`, and explicit rational decay
+   countermodel `1 / (1 + |x - y|^2)` violating every exponential mass-gap pair `(C, m) > 0`.
+   Does NOT prove full `N`-point `D_4` Wilson-plaquette Yang-Mills Gibbs-measure OS RP (which
+   remains an open technical lemma).
 3. `Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_24cell_axial_gauge_73_links_and_coercivity`:
    Exact 4D 24-cell (`Vibe.Base.BinaryTetrahedral.hurwitz2T`) axial-gauge spanning-tree reduction
    (`24` vertices, `96` edges, `23` tree edges, `96 - 23 = 73` physical links, `96` triangular faces)
@@ -52,7 +54,7 @@ headline theorems paired with `test/verify/d4-multi-link-dobrushin-and-balaban-p
    Peierls polymer suppression beating 24-cell coordination entropy `ln 24` and triangle-incidence
    entropy `ln 96` (`c_P beta - ln mu > 0 => 0 < z < 1`, convergent partial sums `< z / (1 - z)`).
 5. `Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_zero_truncation_multilink_dobrushin_contraction`:
-   Exact zero-truncation multi-link block-Dobrushin decomposition
+   Exact multi-link block-Dobrushin matrix decomposition
    `C_total = C_3link + C_4link + C_6link + C_rem` (proving Migdal-Kadanoff truncation strictly
    underestimates `C_total`), exact Weitz / Dobrushin-Shlosman matrix-power geometric contraction
    (`rho < 1 =>` uniform susceptibility bound `<= 1 / (1 - rho)` and positive exponential decay rate
@@ -181,9 +183,9 @@ theorem thm_dmbp_d4_time_reflection_involution_and_parity :
     exact ⟨h.1, h.2.1, h.2.2.2.1, h.2.2.2.2⟩
 
 
-/-! ## Section 2: Genuine 4D `D_4` Multi-Point Euclidean Schwinger OS Reflection Positivity -/
+/-! ## Section 2: 2-Point Reflection Positivity for a Synthetic Kallen-Lehmann Spectral Sum & Rational Decay Countermodel -/
 
-/-- Genuine 4D `D_4` `n`-point Euclidean Schwinger function `S_n : (Fin n -> D4Site) -> R`. -/
+/-- Real-valued `n`-argument function on 4D `D_4` sites `(Fin n -> D4Site) -> R`. -/
 abbrev D4Schwinger (n : ℕ) := (Fin n → D4Site) → ℝ
 
 /-- Canonical 2-point argument constructor `Fin 2 -> D4Site`. -/
@@ -191,24 +193,26 @@ def dmbpPair (x y : D4Site) : Fin 2 → D4Site
   | ⟨0, _⟩ => x
   | ⟨1, _⟩ => y
 
-/-- Osterwalder-Schrader reflection quadratic form on `N` `D_4` sites with real test weights `c`. -/
+/-- 2-point reflection quadratic form on `N` `D_4` sites with real test weights `c`. -/
 def dmbpOSForm (S2 : D4Schwinger 2) {N : ℕ} (pts : Fin N → D4Site) (c : Fin N → ℝ) : ℝ :=
   ∑ i : Fin N, ∑ j : Fin N, c i * c j * S2 (dmbpPair (dmbpTheta (pts i)) (pts j))
 
-/-- Genuine 4D `D_4` Osterwalder-Schrader reflection positivity on the positive-time half-space
-    `{x in D_4 : x_0 >= 0}`. -/
+/-- 2-point reflection positivity predicate for a 2-point kernel `S2` on the positive-time half-space
+    `{x in D_4 : x_0 >= 0}`. Note: This is 2-point kernel reflection positivity only and does NOT
+    formulate full `N`-point `D_4` Wilson-plaquette Yang-Mills Gibbs-measure OS RP (which remains
+    an open technical lemma). -/
 def DmbpIsOSRP (S2 : D4Schwinger 2) : Prop :=
   ∀ (N : ℕ) (pts : Fin N → D4Site) (c : Fin N → ℝ),
     (∀ i : Fin N, 0 ≤ (pts i).val 0) →
     0 ≤ dmbpOSForm S2 pts c
 
-/-- Exponential cluster decay (mass gap `m > 0`) for a 4D `D_4` 2-point Schwinger function. -/
+/-- Exponential cluster decay (mass gap `m > 0`) for a 2-point kernel on `D4Site`. -/
 def DmbpHasMassGap (S2 : D4Schwinger 2) (C m : ℝ) : Prop :=
   0 < C ∧ 0 < m ∧
   ∀ x y : D4Site,
     |S2 (dmbpPair x y)| ≤ C * Real.exp (-m * ((dmbpTimeSep x y : ℤ) : ℝ))
 
-/-- Concrete 4D `D_4` multi-mode massive Euclidean spectral 2-point Schwinger function
+/-- Synthetic finite Kallen-Lehmann spectral sum 2-point kernel on `D4Site`
     `S_2(x, y) = sum_r w_r phi_r(x) phi_r(y) exp(-E_r |x_0 - y_0|)`. -/
 noncomputable def dmbpSpectralS2 {R : ℕ} (w E : Fin R → ℝ) (φ : Fin R → D4Site → ℝ) :
     D4Schwinger 2 :=
@@ -217,8 +221,8 @@ noncomputable def dmbpSpectralS2 {R : ℕ} (w E : Fin R → ℝ) (φ : Fin R →
       w r * φ r (pts 0) * φ r (pts 1) *
         Real.exp (-E r * ((dmbpTimeSep (pts 0) (pts 1) : ℤ) : ℝ))
 
-/-- Concrete 4D `D_4` massless `U(1)` Coulomb negative-control 2-point function
-    `S_2^{U(1)}(x, y) = 1 / (1 + |x - y|^2)`. -/
+/-- Synthetic rational decay countermodel 2-point kernel on `D4Site`
+    `S_2^{rat}(x, y) = 1 / (1 + |x - y|^2)`. -/
 noncomputable def dmbpMasslessU1S2 : D4Schwinger 2 :=
   fun pts => 1 / (1 + (dmbpDistSq (pts 0) (pts 1) : ℝ))
 
@@ -271,17 +275,18 @@ private theorem dmbp_abs_sum_le {R : ℕ} (f : Fin R → ℝ) :
     |∑ r : Fin R, f r| ≤ ∑ r : Fin R, |f r| :=
   dmbp_abs_sum_finset_le Finset.univ f
 
-/-- **Headline Theorem 2 (4D `D_4` Multi-Point Euclidean Schwinger OS Positivity & Gapless Control):**
-    1. Any symmetric 4D `D_4` OS reflection-positive 2-point Schwinger function `S_2` obeys exact
-       2-point OS Cauchy-Schwarz `S_2(theta_D4 x, y)^2 <= S_2(theta_D4 x, x) * S_2(theta_D4 y, y)`
-       for all `x, y` in the positive-time `D_4` half-space.
-    2. Every finite positive-weight 4D `D_4` spectral Schwinger function `dmbpSpectralS2 w E phi`
+/-- **Headline Theorem 2 (2-Point Reflection Positivity for a Synthetic Kallen-Lehmann Spectral Sum and Rational Decay Countermodel):**
+    1. Any symmetric 2-point reflection-positive kernel `S_2` on `D4Site` obeys exact 2-point
+       Cauchy-Schwarz `S_2(theta_D4 x, y)^2 <= S_2(theta_D4 x, x) * S_2(theta_D4 y, y)` for all
+       `x, y` in the positive-time `D_4` half-space.
+    2. Every finite positive-weight synthetic Kallen-Lehmann spectral sum `dmbpSpectralS2 w E phi`
        (`w_r >= 0`, `E_r >= m > 0`, `theta_D4`-invariant bounded spatial modes `|phi_r(x)| <= B`)
-       satisfies BOTH genuine `N`-point 4D `D_4` OS reflection positivity (`DmbpIsOSRP`) AND
-       exact exponential cluster decay with mass gap `m > 0`.
-    3. Explicit 4D `D_4` gapless `U(1)` countermodel: `dmbpMasslessU1S2(x, y) = 1 / (1 + |x - y|^2)`
-       is strictly positive everywhere on `D_4 × D_4`, yet fails `DmbpHasMassGap` for EVERY `C > 0`
-       and EVERY `m > 0`. -/
+       satisfies 2-point reflection positivity (`DmbpIsOSRP`) and exact exponential temporal decay
+       with rate `m > 0`. (Full `N`-point `D_4` Wilson-plaquette Yang-Mills Gibbs-measure OS RP
+       is NOT proved here and remains an open technical lemma.)
+    3. Rational decay countermodel: `dmbpMasslessU1S2(x, y) = 1 / (1 + |x - y|^2)` is strictly
+       positive everywhere on `D_4 x D_4`, yet fails `DmbpHasMassGap` for EVERY `C > 0` and EVERY
+       `m > 0`. -/
 theorem thm_dmbp_4d_schwinger_os_rp_and_gapless_countermodel :
     (∀ (S2 : D4Schwinger 2),
       DmbpIsOSRP S2 →

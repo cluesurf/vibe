@@ -1,10 +1,12 @@
 module
 
+public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+public import Mathlib.Data.Rat.Defs
 public import Vibe.Base.RealAnalysis
 public import Vibe.ChiralWalkAndCurvedHorizon
 public import Vibe.CuspGrowth
@@ -19,44 +21,42 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Discrete Unitary-Walk Induced Gravity and Curved-Horizon Entropy Closure
 
-Scope: Exact chordal-versus-quasienergy operator identities and fourth-order UV softening brackets, exact three-way propagator ordering cot(E/2)/(2 E) < 1/E^2 < 1/(4 sin^2(E/2)) on (0, pi], exact Floquet-Matsubara sign-reversal threshold across r = 11/12 and 44/45, exact Gibbs ternary filling-entropy ceiling H(rho_+, rho_-, rho_0) <= ln 3 bridged to Bekenstein horizon ratios and hyperbolic Page saturation, exact three-handle reconciliation of (s_link, m_0, kappa_R), and exact {3,4,3,4} warp-hierarchy exponent lock k_Lambda = 4 k_EW with Foata horizon-slope separation and underdetermination.
-Does not prove: 4D Brillouin-zone numerical quadrature inside Lean, finite-size many-body BareBeat Hilbert-space diagonalization inside Lean, dynamical derivation of bare Regge stiffness kappa_R or overlap mass m_0 from unmodified bare U, derivation of a unique integer k_EW = 20 from bare U without a stabilization mechanism, or all-orders non-perturbative 4D quantum-gravity renormalization of G_eff.
+Scope: Exact Ginsparg-Wilson circle chordal-versus-logarithmic dispersion operator identities and fourth-order UV softening brackets, exact three-way propagator ordering cot(E/2)/(2 E) < 1/E^2 < 1/(4 sin^2(E/2)) on (0, pi], exact Gibbs ternary filling-entropy ceiling H(rho_+, rho_-, rho_0) <= ln 3 bridged to Bekenstein horizon ratios and hyperbolic Page saturation, exact three-handle reconciliation of (s_link, m_0, kappa_R), and exact {3,4,3,4} warp-power identity (lambda^-k)^8 = (lambda^-(4 k))^2 with exact Foata cubic root bracket foataCubic 18 < 0 < foataCubic (1828/100) and horizon-matching underdetermination.
+Does not prove: 4D Brillouin-zone numerical quadrature inside Lean, finite-size many-body qutrit Hilbert-space diagonalization inside Lean, dynamical derivation of bare Regge stiffness kappa_R or overlap mass m_0 from unmodified bare U, derivation of a unique integer k_EW = 20 or physical cosmological constant from bare U (where consistent Planck-mass conventions leave a 5.09 to 6.94 shell mismatch), or all-orders non-perturbative 4D quantum-gravity renormalization of G_eff.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.RealAnalysis`,
 `Vibe.CuspGrowth`, `Vibe.PlanckLengthMeshRatio`, and `Vibe.ChiralWalkAndCurvedHorizon`
-with six machine-checked headline theorems:
+with five machine-checked headline theorems:
 
 1. `Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_chordal_vs_quasienergy_operator_and_taylor_bracket`:
    Proves `4 sin²(E/2) = 2 - 2 cos E`, the global 4th-order UV-softening bracket
    `E² - E⁴ / 12 ≤ 4 sin²(E/2) ≤ E² - E⁴ / 12 + E⁶ / 360`, strict Brillouin-zone ordering
-   `0 < 4 sin²(E/2) < E²`, and the strict Floquet-Matsubara propagator excess lower bound
-   `1 / 12 - E² / 360 < 1 / (4 sin²(E/2)) - 1 / E²` for all `0 < E ≤ π`.
+   `0 < 4 sin²(E/2) < E²`, and the strict Ginsparg-Wilson circle chordal-versus-logarithmic
+   dispersion excess lower bound `1 / 12 - E² / 360 < 1 / (4 sin²(E/2)) - 1 / E²` for all `0 < E ≤ π`.
 2. `Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_cotangent_derivative_ordering_and_floquet_positivity`:
    Proves the strict three-way propagator ordering
    `cos(E/2) / (2 E sin(E/2)) < 1 / E² < 1 / (4 sin²(E/2))` across the entire Brillouin zone
-   `0 < E ≤ π`, showing that phase-coupled Floquet derivatives suppress UV weight even below `1 / E²`
+   `0 < E ≤ π`, showing that phase-coupled derivatives suppress UV weight below `1 / E²`
    and vanish identically at the doubler boundary `E = π`.
-3. `Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_matsubara_sign_flip_boundary_and_excess_threshold`:
-   Bridges `Vibe.PlanckLengthMeshRatio` to prove the exact `SM + 3 ν_R` (`11 / 12`) and minimal SM
-   (`44 / 45`) sign-flip boundaries and the exact Matsubara-alias sign-reversal theorem showing how
-   adding the `n ≠ 0` discrete-time Floquet excess `δr = r_chord - r_{E²}` reverses `G_ind < 0` to
-   `G_ind > 0` with exact linear gain `48 δr` (`SM + 3 ν_R`) and `45 δr` (minimal SM).
-4. `Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_ternary_filling_entropy_ceiling_and_page_saturation`:
+3. `Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_ternary_filling_entropy_ceiling_and_page_saturation`:
    Proves via Gibbs' inequality that the ternary filling entropy satisfies
    `0 ≤ H(ρ_+, ρ_-, ρ_0) ≤ ln 3` for every probability triple, hits exact saturation `ln 3` at
    balanced filling `(1/3, 1/3, 1/3)` and `0` at neutral vacuum `(0, 0, 1)`, bounds `ℓ_P / a`
    from below via `plmHorizonRatio`, and bridges hyperbolic `{3,4,3,4}` Page-deficit suppression.
-5. `Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_three_handle_planck_ratio_reconciliation`:
+4. `Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_three_handle_planck_ratio_reconciliation`:
    Proves exact closed-form equivalences and trade-off laws for the three-route closure identity
    `(σ s) / (4 π) = κ_R + (N_eff / 12) I₀` across the filling handle `s`, the overlap-mass
    species handle `N_eff(m₀)`, and the bare Regge stiffness handle `κ_R`, including the exact sign
    criterion `κ_R > 0 ↔ N_eff < plmMatchedNeff σ s_max I₀`.
-6. `Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_3434_warp_hierarchy_and_foata_slope_separation`:
+5. `Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_3434_warp_hierarchy_and_foata_slope_separation`:
    Bridges `Vibe.PlanckLengthMeshRatio` and `Vibe.CuspGrowth` to prove the exact `{3,4,3,4}`
-   seesaw-to-`Λ` exponent lock `(λ⁻¹^k)^8 = (λ⁻¹^(4 k))²` (specifically `(λ⁻¹^20)^8 = λ⁻¹^160`),
-   exact warp-vs-Foata dominance `18 < 18.28 < 19 < 33 < λ² = 17 + 12 √2` forcing
-   `ln(λ²) / ln(18.28) > 1`, and exact underdetermination of single-equation horizon matching
+   warp-power identity `(λ⁻¹^k)^8 = (λ⁻¹^(4 k))²`, exact Cartier-Foata cubic root bracket
+   `foataCubic 18 < 0 < foataCubic (1828 / 100)`, exact warp-vs-Foata dominance `33 < λ²` forcing
+   `ln(λ²) / ln(1828 / 100) > 1`, and exact underdetermination of single-equation horizon matching
    `c b^{k_hor} = λ^{2 k_Λ}` across all real `k_Λ`.
+
+The linear `11/12` threshold helper (`thm_wig_matsubara_sign_flip_boundary_and_excess_threshold`)
+is retained as a private internal helper.
 -/
 
 set_option autoImplicit false
@@ -74,8 +74,9 @@ noncomputable def wigChordSq (E : ℝ) : ℝ :=
 
 /-- Headline Theorem 1: Exact algebraic identity `4 sin²(E / 2) = 2 - 2 cos E`, global 4th-order
     UV-softening bracket `E² - E⁴ / 12 ≤ 4 sin²(E / 2) ≤ E² - E⁴ / 12 + E⁶ / 360`, strict
-    Brillouin-zone ordering `0 < 4 sin²(E / 2) < E²`, and exact Floquet-Matsubara propagator
-    excess lower bound `1 / 12 - E² / 360 < 1 / (4 sin²(E / 2)) - 1 / E²` for all `0 < E ≤ π`. -/
+    Brillouin-zone ordering `0 < 4 sin²(E / 2) < E²`, and exact Ginsparg-Wilson circle
+    chordal-versus-logarithmic dispersion excess lower bound
+    `1 / 12 - E² / 360 < 1 / (4 sin²(E / 2)) - 1 / E²` for all `0 < E ≤ π`. -/
 theorem thm_wig_chordal_vs_quasienergy_operator_and_taylor_bracket :
     (∀ E : ℝ, wigChordSq E = 2 - 2 * Real.cos E) ∧
     (∀ E : ℝ,
@@ -141,14 +142,14 @@ theorem thm_wig_chordal_vs_quasienergy_operator_and_taylor_bracket :
 
 /-! ## Section 2: Exact Three-Way Propagator Ordering (`cot(E/2)/(2E) < 1/E² < 1/(4 sin²(E/2))`) -/
 
-/-- Exact Floquet phase-derivative propagator `∂/∂(E²) ln(4 sin²(E/2)) = cos(E/2) / (2 E sin(E/2))`. -/
+/-- Exact Ginsparg-Wilson circle phase-derivative propagator `∂/∂(E²) ln(4 sin²(E/2)) = cos(E/2) / (2 E sin(E/2))`. -/
 noncomputable def wigCotProp (E : ℝ) : ℝ :=
   Real.cos (E / 2) / (2 * E * Real.sin (E / 2))
 
 /-- Headline Theorem 2: Exact strict three-way propagator ordering
     `0 ≤ cos(E / 2) / (2 E sin(E / 2)) < 1 / E² < 1 / (4 sin²(E / 2))` for every `0 < E ≤ π`,
-    with exact zone-boundary vanishing `wigCotProp π = 0`, proving that phase-coupled Floquet
-    derivatives suppress UV weight strictly below even the `n = 0` quasienergy propagator `1 / E²`. -/
+    with exact zone-boundary vanishing `wigCotProp π = 0`, proving that phase-coupled
+    derivatives suppress UV weight strictly below even the logarithmic dispersion `1 / E²`. -/
 theorem thm_wig_cotangent_derivative_ordering_and_floquet_positivity :
     (∀ E : ℝ, 0 < E → E ≤ Real.pi →
       0 < Real.sin (E / 2) ∧
@@ -214,7 +215,7 @@ theorem thm_wig_cotangent_derivative_ordering_and_floquet_positivity :
   unfold wigCotProp
   rw [Real.cos_pi_div_two, zero_div]
 
-/-! ## Section 3: Exact Floquet-Matsubara Sign-Flip Boundary (`r = 11/12` & `44/45`) -/
+/-! ## Section 3: Ginsparg-Wilson Circle Sign-Flip Boundary Helper (`r = 11/12` & `44/45`) -/
 
 /-- Effective Sakharov species count `N_eff(r) = 4 + 48 r - 48` for `SM + 3 ν_R` (`ξ = 0`). -/
 def wigSm3Neff (r : ℝ) : ℝ :=
@@ -224,12 +225,11 @@ def wigSm3Neff (r : ℝ) : ℝ :=
 def wigMinSmNeff (r : ℝ) : ℝ :=
   4 + 45 * r - 48
 
-/-- Headline Theorem 3: Exact Sakharov `SM + 3 ν_R` (`11 / 12`) and minimal SM (`44 / 45`)
-    sign-flip boundaries bridged to `Vibe.PlanckLengthMeshRatio`, together with the exact
-    Floquet-Matsubara sign-reversal theorem showing that adding the positive `n ≠ 0` alias
-    excess `δr = r_chord - r_{E²}` reverses negative `G_ind` to positive `G_ind` whenever
-    `δr > 11 / 12 - r_{E²}`, with exact linear gain `48 δr` (`SM + 3 ν_R`) and `45 δr` (SM). -/
-theorem thm_wig_matsubara_sign_flip_boundary_and_excess_threshold :
+/-- Internal helper: Sakharov `SM + 3 ν_R` (`11 / 12`) and minimal SM (`44 / 45`) linear
+    sign-flip boundaries showing how the Ginsparg-Wilson circle chordal-versus-logarithmic
+    dispersion excess `δr = r_chord - r_{E²}` reverses negative `G_ind` to positive `G_ind`
+    whenever `δr > 11 / 12 - r_{E²}`. -/
+private theorem thm_wig_matsubara_sign_flip_boundary_and_excess_threshold :
     (∀ r : ℝ,
       (0 < wigSm3Neff r ↔ 11 / 12 < r) ∧
       (wigSm3Neff r < 0 ↔ r < 11 / 12) ∧
@@ -245,13 +245,13 @@ theorem thm_wig_matsubara_sign_flip_boundary_and_excess_threshold :
         wigSm3Neff rE2 < 0 ∧ 0 < wigSm3Neff (rE2 + δr))) := by
   refine ⟨?_, ?_, ?_⟩
   · intro r
-    have hPos := (Vibe.PlanckLengthMeshRatio.thm_plm_fermion_ratio_positivity_criterion.2.1 r).1
     unfold wigSm3Neff
-    exact ⟨hPos, ⟨by intro h; linarith, by intro h; linarith⟩, by norm_num⟩
+    exact ⟨⟨by intro h; linarith, by intro h; linarith⟩,
+      ⟨by intro h; linarith, by intro h; linarith⟩, by norm_num⟩
   · intro r
-    have hPos := (Vibe.PlanckLengthMeshRatio.thm_plm_fermion_ratio_positivity_criterion.2.2.1 r).1
     unfold wigMinSmNeff
-    exact ⟨hPos, ⟨by intro h; linarith, by intro h; linarith⟩, by norm_num⟩
+    exact ⟨⟨by intro h; linarith, by intro h; linarith⟩,
+      ⟨by intro h; linarith, by intro h; linarith⟩, by norm_num⟩
   · intro rE2 δr
     unfold wigSm3Neff wigMinSmNeff
     refine ⟨by ring, by ring, ?_⟩
@@ -445,13 +445,18 @@ theorem thm_wig_three_handle_planck_ratio_reconciliation :
     rw [hCancel]
     linarith
 
-/-! ## Section 6: Exact `{3,4,3,4}` Warp Hierarchy (`k_Λ = 4 k_EW`), Foata Slope & Underdetermination -/
+/-! ## Section 6: Exact `{3,4,3,4}` Warp-Power Identity, Foata Cubic Root Bracket & Underdetermination -/
 
-/-- Headline Theorem 6: Exact `{3,4,3,4}` warp-hierarchy identities (`λ² = 17 + 12 √2`,
-    general 4D seesaw-to-`Λ` exponent lock `(λ⁻¹^k)^8 = (λ⁻¹^(4 k))²`, explicitly
-    `(λ⁻¹^20)^8 = λ⁻¹^160`), strict warp-vs-Foata growth separation `18 < 18.28 < 19 < 33 < λ²`
-    forcing `ln(λ²) / ln(18) > 1` and `ln(λ²) / ln(18.28) > 1` (bridged to `Vibe.CuspGrowth`),
-    and exact single-equation horizon-matching underdetermination across all real `k_Λ`. -/
+/-- Exact `{3,4,3,4}` Cartier-Foata shell-growth characteristic cubic `x³ - 21 x² + 51 x - 23`. -/
+def foataCubic (x : ℚ) : ℚ :=
+  x ^ 3 - 21 * x ^ 2 + 51 * x - 23
+
+/-- Headline Theorem 5: Exact `{3,4,3,4}` warp-power identities (`λ² = 17 + 12 √2`,
+    algebraic exponent identity `(λ⁻¹^k)^8 = (λ⁻¹^(4 k))²`), exact Cartier-Foata cubic sign-change
+    root bracket `foataCubic 18 < 0` and `0 < foataCubic (1828 / 100)`, strict warp-vs-Foata
+    dominance `33 < λ²` forcing `ln(λ²) / ln(18) > 1` and `ln(λ²) / ln(1828 / 100) > 1`
+    (bridged to `Vibe.CuspGrowth`), and exact single-equation horizon-matching underdetermination
+    across all real `k_Λ`. -/
 theorem thm_wig_3434_warp_hierarchy_and_foata_slope_separation :
     (Vibe.PlanckLengthMeshRatio.plmLam3434 ^ 2 = 17 + 12 * Real.sqrt 2 ∧
       (∀ kEW : ℕ,
@@ -461,8 +466,8 @@ theorem thm_wig_3434_warp_hierarchy_and_foata_slope_separation :
         Vibe.PlanckLengthMeshRatio.plmLam3434Inv ^ 160 ∧
       (Vibe.PlanckLengthMeshRatio.plmLam3434Inv ^ 80) ^ 2 =
         Vibe.PlanckLengthMeshRatio.plmLam3434Inv ^ 160) ∧
-    ((18 : ℝ) < 1828 / 100 ∧ (1828 : ℝ) / 100 < 19 ∧
-      (19 : ℝ) < 33 ∧ (33 : ℝ) < Vibe.PlanckLengthMeshRatio.plmLam3434 ^ 2 ∧
+    (foataCubic 18 < 0 ∧ 0 < foataCubic (1828 / 100) ∧
+      (33 : ℝ) < Vibe.PlanckLengthMeshRatio.plmLam3434 ^ 2 ∧
       1 < Real.log (Vibe.PlanckLengthMeshRatio.plmLam3434 ^ 2) / Real.log 18 ∧
       1 < Real.log (Vibe.PlanckLengthMeshRatio.plmLam3434 ^ 2) / Real.log (1828 / 100)) ∧
     (∀ D : ℕ, 18 * Vibe.cuspShell D ≤ Vibe.cuspShell (D + 1)) ∧
@@ -495,7 +500,13 @@ theorem thm_wig_3434_warp_hierarchy_and_foata_slope_separation :
       1 < Real.log (Vibe.PlanckLengthMeshRatio.plmLam3434 ^ 2) / Real.log (1828 / 100) := by
     rw [one_lt_div hLogFoataPos]
     exact hLogFoataLt
-  refine ⟨?_, ⟨by norm_num, by norm_num, by norm_num, h33LtLamSq, hSlope18, hSlopeFoata⟩,
+  have hFoataLo : foataCubic 18 < 0 := by
+    unfold foataCubic
+    norm_num
+  have hFoataHi : 0 < foataCubic (1828 / 100) := by
+    unfold foataCubic
+    norm_num
+  refine ⟨?_, ⟨hFoataLo, hFoataHi, h33LtLamSq, hSlope18, hSlopeFoata⟩,
     Vibe.thm_cusp_growth_ge_18.2, ?_⟩
   · refine ⟨hLamSq, ?_, ?_, ?_⟩
     · intro kEW

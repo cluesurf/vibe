@@ -1,8 +1,8 @@
 # Hyperbolic Systolic Distance Scaling and Cross-Geometry Substrate Selection
 
-Evaluating a discrete spacetime geometry requires answering two concrete mathematical questions. First, on the four-dimensional paracompact hyperbolic honeycomb `{3,4,3,4}`, how fast can homological quantum code distance grow across finite arithmetic congruence quotients, and how does the presence of flat three-torus cusps constrain that growth compared with compact four-dimensional hyperbolic honeycombs? Second, across a broad catalog of competing Euclidean and hyperbolic regular tessellations, which exact geometric invariants separate `{3,4,3,4}` from alternatives such as flat `D₄`, compact `{5,3,3,4}` and `{5,3,3,5}`, and eight-dimensional `E₈`?
+Evaluating a discrete spacetime geometry requires answering two concrete mathematical questions. First, on the four-dimensional paracompact hyperbolic honeycomb `{3,4,3,4}`, how fast can homological quantum code distance grow across finite arithmetic congruence quotients, and how does the presence of flat three-torus cusps constrain that growth compared with all five compact regular four-dimensional hyperbolic honeycombs? Second, across a 25-substrate catalog of competing Euclidean and hyperbolic regular tessellations, which exact geometric invariants separate `{3,4,3,4}` from alternatives such as flat `D₄`, compact `{5,3,3,3}`, `{5,3,3,4}`, and `{5,3,3,5}`, and eight-dimensional `E₈`?
 
-Every numerical table and matrix in this note is reproduced deterministically by `test/verify/hyperbolic-systole-and-substrates.ts` across seven fail-closed gates (`HS-1` through `HS-7`, including six per-equation negative-control mutants with zero survivors). All exact algebraic, analytic, and finite-quantification theorems are formalized in `code/proof/Vibe/HyperbolicSystoleAndSubstrates.lean` (`thm_hss_*`) with zero `sorry`, zero custom axioms, and zero `native_decide`.
+Every numerical table and matrix in this note is reproduced deterministically by `test/verify/hyperbolic-systole-and-substrates.ts` across seven fail-closed gates (`HS-1` through `HS-7`, including six per-equation negative-control mutants with zero survivors). Four public headline theorems are formalized in `code/proof/Vibe/HyperbolicSystoleAndSubstrates.lean` (`thm_hss_*`, with static lookup-table and naked-rational checks demoted to private helpers) with zero `sorry`, zero custom axioms, and zero `native_decide`.
 
 ## Principal Congruence Tower on `{3,4,3,4}`
 
@@ -58,21 +58,23 @@ On the lower-bound side, every nontrivial hyperbolic element `γ = I + p A ∈ �
 
 Removing cusps eliminates the `4 p²` cusp-torus obstruction through two distinct geometric mechanisms.
 
-1. Switching to a compact cocompact regular four-dimensional hyperbolic honeycomb (`{5,3,3,4}`, `{4,3,3,5}`, or `{5,3,3,5}`) yields finite spherical vertex figures everywhere and zero flat cusps. On compact arithmetic hyperbolic 4-manifolds, Guth and Lubotzky (2014) established polynomial 2-systole growth `sys₂ = Ω(N^α)` (`α > 0`), and Londe and Leverrier (2019) built explicit constant-rate Golden codes on `{5,3,3,4}` quotients.
-2. Performing Anderson-type four-dimensional Dehn filling (Anderson 2006) glues a solid `D² × T²` into each of the `c(p)` flat `T³` cusps along a primitive slope of length `L_cusp(p) = 2 p → ∞`. Topologically, each meridional `T²` containing the filled slope becomes the boundary of `D² × S¹`, removing the `4 p²` cusp-torus `X`-cycle ceiling while equipping the closed manifold with a negatively curved Einstein metric (though not a constant-curvature `−1` hyperbolic metric on the filled region).
+1. Switching to any of the five compact regular four-dimensional hyperbolic honeycombs (`{5,3,3,3}`, `{3,3,3,5}`, `{5,3,3,4}`, `{4,3,3,5}`, or `{5,3,3,5}`) yields finite spherical vertex figures everywhere and zero flat cusps. On compact arithmetic hyperbolic 4-manifolds, Guth and Lubotzky (2014) established polynomial 2-systole growth `sys₂ = Ω(N^α)` (`α > 0`), and Londe and Leverrier (2019) built explicit constant-rate Golden codes on `{5,3,3,4}` quotients.
+2. Performing Anderson-type four-dimensional Dehn filling (Anderson 2006) glues a solid `D² × T²` into each of the `c(p)` flat `T³` cusps along a primitive slope of length `L_cusp(p) = 2 p → ∞`. Topologically, each meridional `T²` containing the filled slope becomes the boundary of `D² × S¹`, removing the `4 p²` meridional cusp-torus ceiling while equipping the closed manifold with a negatively curved Einstein metric (though not a constant-curvature `−1` hyperbolic metric on the filled region, and leaving the core `{0} × T²` 2-tori unkilled by the `T³` cup-product obstruction).
 
 | 4D Hyperbolic Honeycomb | Cell `f`-Vector `(f₀..f₄)` | Cell Symmetry Order | Cell Euler `χ(P)` | Orbifold `χ_orb` | Cusp Status |
 | --- | --- | --- | --- | --- | --- |
 | `{3,4,3,4}` (ideal 24-cell) | `(1, 24, 96, 96, 0)` | `1,152` (`W(F₄)`) | `1` | `1 / 1,152` | Paracompact `{4,3,4}` cusps (`d_X ≤ 4 p²`) |
-| `{5,3,3,4}` (120-cell) | `(1, 120, 720, 1200, 600)` | `14,400` (`H₄`) | `17 / 2` | `17 / 28,800` | Compact (zero cusps) |
-| `{4,3,3,5}` (tesseract) | `(1, 8, 24, 32, 16)` | `384` (`B₄`) | `17 / 75` | `17 / 28,800` | Compact (zero cusps, dual to `{5,3,3,4}`) |
+| `{5,3,3,3}` (order-3 120-cell) | `(1, 120, 720, 1200, 600)` | `14,400` (`H₄`) | `1` | `1 / 14,400` | Compact (zero cusps, 600-cell facet shell `t = 11`) |
+| `{3,3,3,5}` (dual 5-cell) | `(1, 5, 10, 10, 5)` | `120` (`A₄`) | `1 / 120` | `1 / 14,400` | Compact (zero cusps, dual to `{5,3,3,3}`) |
+| `{5,3,3,4}` (right-angled 120-cell) | `(1, 120, 720, 1200, 600)` | `14,400` (`H₄`) | `17 / 2` | `17 / 28,800` | Compact (zero cusps) |
+| `{4,3,3,5}` (dual tesseract) | `(1, 8, 24, 32, 16)` | `384` (`B₄`) | `17 / 75` | `17 / 28,800` | Compact (zero cusps, dual to `{5,3,3,4}`) |
 | `{5,3,3,5}` (self-dual 120-cell) | `(1, 120, 720, 1200, 600)` | `14,400` (`H₄`) | `26` | `13 / 7,200` | Compact (zero cusps) |
 
-Two open boundaries remain explicit. Proving an unconditional polynomial 2-systole lower bound `sys₂(M_p; 𝔽₃) ≥ c N(p)^α` (beyond logarithmic injectivity escape) on the unfilled cusped `{3,4,3,4}` congruence tower remains open. In addition, fixed-dimension four-dimensional hyperbolic manifolds do not achieve linear `d = Θ(n)` good-qLDPC scaling, which requires non-manifold high-dimensional expanders such as left-right Cayley complexes.
+Two open boundaries remain explicit. Proving an unconditional polynomial 2-systole lower bound `sys₂(M_p, 𝔽₃) ≥ c N(p)^α` (beyond logarithmic injectivity escape) on the unfilled cusped `{3,4,3,4}` congruence tower remains open. In addition, fixed-dimension four-dimensional hyperbolic manifolds do not achieve linear `d = Θ(n)` good-qLDPC scaling, which requires non-manifold high-dimensional expanders such as left-right Cayley complexes.
 
-## Exact Cross-Geometry Invariants Across 23 Candidate Substrates
+## Exact Cross-Geometry Invariants Across 25 Candidate Substrates
 
-To test which geometric properties belong uniquely to `{3,4,3,4}` and which transfer to other lattices or honeycombs, `test/verify/hyperbolic-systole-and-substrates.ts` constructs explicit neighbor or cell-facet vector shells for all twenty-three candidate substrates and evaluates five exact invariants with zero hardcoded Boolean flags.
+To test which geometric properties belong uniquely to `{3,4,3,4}` and which transfer to other lattices or honeycombs, `test/verify/hyperbolic-systole-and-substrates.ts` constructs explicit neighbor or cell-facet vector shells for all twenty-five candidate substrates (including all five compact regular 4D hyperbolic honeycombs) and evaluates five exact invariants directly from the vector shells and Steinberg denominators.
 
 ### Rotation-Invariant Venkov Spherical Design Energies
 
@@ -92,13 +94,13 @@ Evaluating `E₄(S) − c₄(d)` in closed form across the `D_d` checkerboard ro
 E₄(D_d) − 3 / (d (d + 2)) = (d − 4)² / (4 d (d − 1) (d + 2))
 ```
 
-This excess vanishes if and only if `d = 4` (`1/120` in 3D `D₃`, `0` in 4D `D₄`, `1/560` in 5D `D₅`). By contrast, the hypercubic family `ℤ^d` has excess `(d − 1) / (d (d + 2)) > 0` in every dimension `d ≥ 2`. On `E₈` (`240` roots in `ℝ⁸`), exact integer evaluation confirms `E₂ = 1/8`, `E₄ = 3/80`, and `E₆ = 1/64` with breaking first at rank 8 (`t = 7`, `O(a⁶)` dispersion isotropy). On the 120-vertex `600-cell` (facet normals of the 120-cell in `{5,3,3,4}` and `{5,3,3,5}`), exact `ℤ[√5]` arithmetic confirms `E₂` through `E₁₀` exact and breaking first at rank 12 with excess `1 / 4096` (`t = 11`, `O(a¹⁰)` isotropy).
+This excess vanishes if and only if `d = 4` (`1/120` in 3D `D₃`, `0` in 4D `D₄`, `1/560` in 5D `D₅`). By contrast, the hypercubic family `ℤ^d` has excess `(d − 1) / (d (d + 2)) > 0` in every dimension `d ≥ 2`. On `E₈` (`240` roots in `ℝ⁸`), Lean certifies exact `k = 2, 4, 6` moments (`E₂ = 1/8`, `E₄ = 3/80`, `E₆ = 1/64`) and rank-8 breaking against the two representative integer and half-integer reference roots, while TypeScript certifies the full pairwise Venkov sums across all `240²` root pairs (`t = 7`, `O(a⁶)` dispersion isotropy). On the 120-vertex `600-cell` (facet normals of the 120-cell in `{5,3,3,3}`, `{5,3,3,4}`, and `{5,3,3,5}`), Lean certifies exact fixed-axis `x₀` moments over `ℤ[√5]` through `k = 10` with breaking first at `k = 12` (excess `1 / 4096`), while TypeScript certifies the full pairwise Venkov sums across all `120²` vertex pairs (`t = 11`, `O(a¹⁰)` isotropy). On the 5-vertex 4-simplex facet shell of `{3,3,3,5}`, direct pairwise evaluation gives `t = 2`, `E₃ = 3/16`, and `E₄` excess `5 / 64` (`O(a²)`).
 
 ### Exact Steinberg Growth Rates and Algebraic Ring Degrees
 
-For every hyperbolic Coxeter group `[p, q, ...]`, Steinberg's identity `1 / W(t) = ∑_{J finite} (−1)^{|J|} t^{deg W_J} / W_J(t)` gives both the exact orbifold Euler characteristic `χ_orb = 1 / W(1)` and the exact Coxeter chamber growth base `λ_Cox = 1 / t₀`. Solving Steinberg's denominator directly across all ten hyperbolic honeycombs reproduces Lehmer's Salem number `λ_Cox = 1.176281` and `χ_orb = −1/84` on `{7,3}`, `χ_orb = 0` on all four 3D hyperbolic honeycombs, and the exact right-angled cell-graph Perron roots `φ² ≈ 2.618034` (`{5,4}` and `{7,3}`), `4 + √15 ≈ 7.872983` (`{5,3,4}`), `18.278708` (`{3,4,3,4}`), and `112.763388` (`{5,3,3,4}`).
+For every hyperbolic Coxeter group `[p, q, ...]`, Steinberg's identity `1 / W(t) = ∑_{J finite} (−1)^{|J|} t^{deg W_J} / W_J(t)` gives both the exact orbifold Euler characteristic `χ_orb = 1 / W(1)` and the exact Coxeter chamber growth base `λ_Cox = 1 / t₀`. Solving Steinberg's denominator directly across all twelve hyperbolic honeycombs reproduces Lehmer's Salem number `λ_Cox = 1.176281` and `χ_orb = −1/84` on `{7,3}`, `χ_orb = 0` on all four 3D hyperbolic honeycombs, `λ_Cox = 1.199883` and `χ_orb = 1 / 14,400` on the dual compact pair `{5,3,3,3}` and `{3,3,3,5}`, and the exact right-angled cell-graph Perron roots `φ² ≈ 2.618034` (`{5,4}` and `{7,3}`), `4 + √15 ≈ 7.872983` (`{5,3,4}`), `18.278708` (`{3,4,3,4}`), and `112.763388` (`{5,3,3,4}`).
 
-### Full 23-Substrate Comparative Matrix
+### Full 25-Substrate Comparative Matrix
 
 | ID | Substrate | `d` | `z` | Design `t` | Even Disp. Error | `E₄` Excess | Shell Growth | Flat 3D Cusp | Field Deg | Coxeter Ring |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -122,29 +124,29 @@ For every hyperbolic Coxeter group `[p, q, ...]`, Steinberg's identity `1 / W(t)
 | `17` | `{4,3,3,5}` | `4` | `8` | `3` | `O(a²)` | `1 / 8` | Exp `λ_Cox = 1.39` | No | `2` | `ℤ[φ]` |
 | `18` | `{5,3,3,4}` | `4` | `120` | `11` | `O(a¹⁰)` | `0` | Exp `λ_cell = 112.76` | No | `2` | `ℤ[φ]` |
 | `19` | `{5,3,3,5}` | `4` | `120` | `11` | `O(a¹⁰)` | `0` | Exp `λ_Cox = 1.52` | No | `2` | `ℤ[φ]` |
-| `20` | `ℤ⁵` | `5` | `10` | `3` | `O(a²)` | `4 / 35` | Poly `O(D⁴)` | No | `1` | `ℤ` |
-| `21` | `D₅` | `5` | `40` | `3` | `O(a²)` | `1 / 560` | Poly `O(D⁴)` | No | `1` | `ℤ` |
-| `22` | `E₈` | `8` | `240` | `7` | `O(a⁶)` | `0` | Poly `O(D⁷)` | No | `1` | `ℤ[1/2]` |
+| `20` | `{5,3,3,3}` | `4` | `120` | `11` | `O(a¹⁰)` | `0` | Exp `λ_Cox = 1.20` | No | `2` | `ℤ[φ]` |
+| `21` | `{3,3,3,5}` | `4` | `5` | `2` | `O(a²)` (odd `E₃ = 3/16`) | `5 / 64` | Exp `λ_Cox = 1.20` | No | `2` | `ℤ[φ]` |
+| `22` | `ℤ⁵` | `5` | `10` | `3` | `O(a²)` | `4 / 35` | Poly `O(D⁴)` | No | `1` | `ℤ` |
+| `23` | `D₅` | `5` | `40` | `3` | `O(a²)` | `1 / 560` | Poly `O(D⁴)` | No | `1` | `ℤ` |
+| `24` | `E₈` | `8` | `240` | `7` | `O(a⁶)` | `0` | Poly `O(D⁷)` | No | `1` | `ℤ[1/2]` |
 
-## Four-Dimensional Unique Selection and Competitor Trade-Offs
+## Four-Dimensional Selection and Competitor Trade-Offs
 
-Filtering the twenty-three substrates strictly by their computed numeric invariants (`d = 4`, `E₃ = E₄ = E₅ = 0`, `λ > 1`, flat 3D horospherical cusp dimension `3`, and algebraic Coxeter ring degree `≤ 2`) selects `{3,4,3,4}` uniquely (`thm_hss_23_substrate_unique_4d_selection`).
+Filtering the twenty-five substrates by their computed numeric invariants (`d = 4`, `E₃ = E₄ = E₅ = 0`, `λ > 1`, flat 3D horospherical cusps, and algebraic Coxeter ring degree `≤ 2`) selects `{3,4,3,4}` uniquely in `test/verify/hyperbolic-systole-and-substrates.ts`.
 
 Ablating individual criteria shows that every constraint is active and exposes where competing substrates outperform `{3,4,3,4}` when one requirement is dropped.
 
-1. Dropping the flat 3D horosphere requirement admits compact `{5,3,3,4}` and `{5,3,3,5}` alongside `{3,4,3,4}`. Both compact 120-cell honeycombs surpass `{3,4,3,4}` in single-shell isotropy (`t = 11`, `O(a¹⁰)` vs `t = 5`, `O(a⁴)`), achieve faster bulk shell growth (`λ = 112.76` on `{5,3,3,4}`), and eliminate the `4 p²` cusp ceiling on qLDPC distance, at the cost of `120` ports per cell and zero flat three-dimensional Euclidean horospheres.
-2. Dropping exponential shell growth in 4D admits flat Euclidean `D₄`. Flat `D₄` matches `{3,4,3,4}` on local `O(a⁴)` isotropy and `24`-port symmetry while providing exact global Fourier momentum bands, yet its amenable `O(D³)` boundary traps entropy inside any closed finite patch.
+1. Dropping the flat 3D horosphere requirement admits **four** four-dimensional hyperbolic honeycombs: `{3,4,3,4}` alongside the three compact 120-cell honeycombs `{5,3,3,3}`, `{5,3,3,4}`, and `{5,3,3,5}`. All three compact 120-cell honeycombs surpass `{3,4,3,4}` in single-shell isotropy (`t = 11`, `O(a¹⁰)` vs `t = 5`, `O(a⁴)`) and eliminate the `4 p²` cusp ceiling on qLDPC distance (`{5,3,3,4}` also reaches bulk shell growth `λ = 112.76`), at the cost of `120` ports per cell and zero flat three-dimensional Euclidean horospheres.
+2. Dropping both exponential shell growth and flat 3D cusps in 4D admits **five** substrates (`D₄` alongside the four hyperbolic honeycombs above). Flat `D₄` matches `{3,4,3,4}` on local `O(a⁴)` isotropy and `24`-port symmetry while providing exact global Fourier momentum bands, yet its amenable `O(D³)` boundary traps entropy inside any closed finite patch.
 3. Dropping dimension `d = 4` and exponential growth highlights eight-dimensional `E₈`. Its `240`-root Gosset shell achieves spherical 7-design `O(a⁶)` isotropy over `ℤ[1/2]`, outperforming `D₄` in flat-space isotropy while remaining amenable and eight-dimensional.
 
 ## Formal Proofs and Negative-Control Verification
 
-All exact mathematical statements are proved in `code/proof/Vibe/HyperbolicSystoleAndSubstrates.lean` via six headline theorems:
+Four public headline theorems are proved in `code/proof/Vibe/HyperbolicSystoleAndSubstrates.lean` (while the static lookup-table selection check and naked-rational Euler/Steinberg check are demoted to private helpers):
 
 1. `thm_hss_so5_order_cusp_count_and_alpha_one_fifth` proves exact `|SO(5, 𝔽_p)|`, `|Ω(5, 𝔽_p)|`, cusp identity `8 p³ c(p) = 24 N(p)`, the universal sandwich `640 p¹⁰ ≤ 729 N(p) < 729 p¹⁰`, fifth-power `α_cusp = 1/5` bounds, strict `k_floor / n > 1 / 24`, and exact values for `p = 3..19`.
 2. `thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge` proves the real-analytic `1/5` cusp bracket, rules out any cusped polynomial exponent `α > 1/5`, proves logarithmic injectivity escape `(1/5) ln N − C₀ < 2 ln p − C₀`, and proves that cusp-free `α > 1/5` families beat the `N^{7/5}` cusped `k d²` ceiling.
 3. `thm_hss_d4_spherical_5design_vs_z4_and_dd_uniqueness` proves exact `D₄` Venkov rank-4 equality (`1152`), `D₄` rank-6 breaking (`3456 > 2880`, excess `1/64`), `ℤ⁴` rank-4 breaking (`16 > 8`, defect `2`), and universal `D_d` uniqueness at `d = 4`.
-4. `thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks` constructs all `240` roots of `2 E₈` (certifying `t = 7`), all `120` vertices of the `600-cell` over `ℤ[√5]` (certifying `t = 11` and rank-12 excess `1 / 4096`), `A₄*` (`5 / 64`), and `A₃*` (`8 / 135`).
-5. `thm_hss_23_substrate_unique_4d_selection` proves `{3,4,3,4}` is the unique 4D winner over all twenty-three substrates from numeric invariants cross-linked to Theorems 3 and 4, together with exact ablation lists.
-6. `thm_hss_exact_4d_compact_euler_and_steinberg_roots` certifies exact 4D cell and orbifold Euler characteristics (`1`, `17/2`, `17/75`, `26`) and tight rational Steinberg root brackets for `{5,4}`, `{5,3,4}`, `{3,4,3,4}`, and `{5,3,3,4}`.
+4. `thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks` certifies exact `2 E₈` moments against the two representative integer and half-integer reference roots, fixed-axis `x₀` moments of all `120` vertices of the `600-cell` over `ℤ[√5]` through `k = 10` (rank-12 excess `1 / 4096`), and full pairwise Venkov rank-4 excesses for `A₄*` (`5 / 64`) and `A₃*` (`8 / 135`). Full pairwise Venkov sums across all `240²` `E₈` pairs and all `120²` `600-cell` pairs are certified by `test/verify/hyperbolic-systole-and-substrates.ts`.
 
-Running `test/verify/hyperbolic-systole-and-substrates.ts` passes all seven gates (`HS-1` to `HS-7`) in under `0.3` seconds and `130` MB RSS, killing all six per-equation negative-control mutants (`HS-M1` through `HS-M6`) with zero survivors.
+Running `test/verify/hyperbolic-systole-and-substrates.ts` passes all seven gates (`HS-1` to `HS-7`) across all twenty-five substrates in under `0.3` seconds and `130` MB RSS, killing all six per-equation negative-control mutants (`HS-M1` through `HS-M6`) with zero survivors.

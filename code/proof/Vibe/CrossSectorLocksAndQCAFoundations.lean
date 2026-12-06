@@ -22,46 +22,33 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Cross-Sector Parameter Locks and Local QCA Foundations
 
-Scope: Exact algebraic identities for QCA local-unitary no-signaling vs orthogonal subspace additivity, exact ninth-cyclotomic maximal real subfield Z[2 cos(2 pi / 9)] minimal polynomial and parity irrationality, Type-I seesaw and Davidson-Ibarra leptogenesis scaling bounds, warped Kaluza-Klein Bessel-ratio and orbifold threshold identities, Hong-Ou-Mandel two-boson destructive interference and CKW monogamy algebra, and far-field cortical dipole cancellation with three-regime callosotomy split-brain phase boundaries.
-Does not prove: Dynamical derivation of Yukawa prefactors or the Pati-Salam breaking scale from bare U alone, empirical LHC/CMB-S4/LEGEND-1000/human intracranial outcomes, non-perturbative multi-loop threshold corrections, or single-shot quantum collapse beyond unitary dynamics.
+Scope: Exact algebraic identities for QCA local-unitary no-signaling vs orthogonal subspace additivity (with single-party reduced-density countermodel mu_sq), exact ninth-cyclotomic maximal real subfield Z[2 cos(2 pi / 9)] minimal polynomial and parity irrationality, and Type-I seesaw and Davidson-Ibarra leptogenesis scaling bounds, together with private algebraic helpers for Bessel-ratio scaling, HOM bunching, and cortical dipole cancellation.
+Does not prove: Dynamical derivation of Yukawa prefactors or the Pati-Salam breaking scale from bare U alone, a consistent multipartite GPT for mu_sq (which violates joint-to-marginal consistency), empirical LHC/CMB-S4/LEGEND-1000/human intracranial outcomes, non-perturbative multi-loop threshold corrections, or single-shot quantum collapse beyond unitary dynamics.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization of six Grade-A headline theorems paired with
+Lean `4.35.0` + Mathlib `v4.35.0` formalization of two Grade-A headline theorems (plus four
+demoted `private theorem` algebraic helpers) paired with
 `test/verify/cross-sector-locks-and-qca-foundations.ts`:
 
 1. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_qca_microcausality_born_dichotomy`:
    Proves the sharp two-sided Born dichotomy for local `W(F_4)^+`-covariant QCAs: (a) raw `L^4`
    amplitude weights break operational spacelike no-signaling under Vibe's local vacuum-fixing
    half-coin `D` (`|D_keep|^2 = 3/4, |D_cross|^2 = 1/4`) with exact superluminal shift
-   `3 a^4 b^4 / ((8 a^4 + 5 b^4)(a^4 + b^4)) > 0`, whereas (b) the nonlinear reduced-density rule
+   `3 a^4 b^4 / ((8 a^4 + 5 b^4)(a^4 + b^4)) > 0`, whereas (b) the single-party nonlinear
+   reduced-density countermodel
    `mu_sq(psi)(a) = (sum_b |psi(a,b)|^2)^2 / sum_{a'} (sum_b |psi(a',b)|^2)^2` satisfies exact
    probability normalization, zero-amplitude vanishing, signed-permutation (`W(F_4)^+`) equivariance,
-   and exact spacelike no-signaling under EVERY local orthogonal/unitary gate `I_A otimes V_B`,
-   yet still violates orthogonal subspace additivity (`81/1105 != 81/337 != 9/25`).
+   and exact spacelike no-signaling under EVERY local real orthogonal gate `I_A otimes V_B`,
+   yet breaks joint-to-marginal consistency (`sum_b P_{AB} != P_A`, so it is NOT a consistent
+   multipartite GPT) and violates orthogonal subspace additivity (`81/1105 != 81/337 != 9/25`).
 2. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_cyclotomic_real_subfield_algebra`:
    Inside `Vibe.Algebra.Ninth` (`Z[zeta_9]`), proves reality, exact minimal polynomial
    `c^3 - 3 c + 1 = 0`, Galois symmetric invariants (`sum = 0`, `e_2 = -3`, `prod = -1`), and
    unit inverse `c_1 * (3 - c_1^2) = 1` for `c_1 = 2 cos(2 pi / 9)`, together with universal
    modulo-2 irrationality of `x^3 - 3 x + 1 = 0` over `Q` and exact quadratic ring closure over `R`.
-3. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_seesaw_and_davidson_ibarra_scaling`:
-   Proves exact Type-I seesaw Yukawa scaling, exact `Y_nu = Y_u` heavy-scale lock `M_R = v^2 y_t^2 / m_nu`,
-   Davidson-Ibarra CP-asymmetry ceiling monotonicity and minimum-scale floor
-   `M_1 >= 16 pi v^2 eta_B / (3 c_conv kappa_f Delta_m)`, and exact Sakharov zero controls.
-4. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_kk_tower_bessel_lock_and_orbifold_threshold`:
-   Proves exact warped KK Bessel-ratio scale cancellation `m_vec / m_grav = j_0 / j_1`, the
-   LHC-vs-DM algebraic incompatibility floor `m_DM < (j_0 / j_1) M_LHC`, quadratic thermal relic
-   overclosure scaling, 1-loop orbifold heavy-threshold sign positivity, and horosphere `A_log`
-   exponential WKB damping `0 < A_0 exp(-pi omega / 2) < A_0`.
-5. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_hom_bunching_and_ckw_monogamy`:
-   Proves exact 2-boson Hong-Ou-Mandel destructive coincidence cancellation `P(1,1) = 0` and
-   bunching `P(2,0) = P(0,2) = 1/2` on a balanced symmetric unitary beamsplitter vs distinguishable
-   `P_dist(1,1) = 1/2`, exact 60% coincidence suppression `1/4 < 5/8` under a single bare-`U`
-   half-coin `D`, and exact CKW residual 3-tangle nonnegativity separating W (`tau_3 = 0`) and
-   GHZ (`tau_3 = 1`) classes.
-6. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_dipole_cancellation_and_split_brain_regimes`:
-   Proves exact far-field scalp cancellation `L(p) + L(-p) = 0` for opposing sulcal dipoles under
-   any linear lead-field `L`, strictly positive near-field stereo-EEG differential sensitivity
-   `1 / r_1^2 - 1 / r_2^2 > 0` for `0 < r_1 < r_2`, and the exact three-regime callosotomy
-   split-brain phase diagram with `+g_c` hemispheric autonomy lift.
+
+Demoted `private theorem` algebraic helpers: `thm_csl_seesaw_and_davidson_ibarra_scaling`,
+`thm_csl_kk_tower_bessel_lock_and_orbifold_threshold`, `thm_csl_hom_bunching_and_ckw_monogamy`,
+and `thm_csl_dipole_cancellation_and_split_brain_regimes`.
 -/
 
 set_option autoImplicit false
@@ -124,11 +111,13 @@ private theorem csl_redWeight_signedPerm {n m : ℕ} (σ : Equiv.Perm (Fin n)) (
        vacuum-fixing half-coin `D` (`|D_keep|^2 = 3/4, |D_cross|^2 = 1/4`) on Bob's site preserves
        the Born (`q = 2`) marginal identically, while shifting the `L^4` marginal by the strictly
        positive superluminal defect `3 a^4 b^4 / ((8 a^4 + 5 b^4)(a^4 + b^4)) > 0`.
-    2. Conversely, the nonlinear reduced-density rule `cslSqRule` satisfies (i) exact probability
-       nonnegativity and unit normalization, (ii) exact zero-amplitude vanishing, (iii) exact
-       signed-permutation (`W(F_4)^+`) equivariance on `A`, AND (iv) exact spacelike no-signaling
-       under EVERY local orthogonal/unitary operator `I_A ⊗ V_B` (`Vᵀ V = I`), yet still fails
-       orthogonal subspace additivity (`81/1105 ≠ 81/337 ≠ 9/25`) on `(3/5, 4/5)`. -/
+    2. Conversely, the single-party nonlinear reduced-density countermodel `cslSqRule` satisfies
+       (i) exact probability nonnegativity and unit normalization, (ii) exact zero-amplitude
+       vanishing, (iii) exact signed-permutation (`W(F_4)^+`) equivariance on `A`, AND (iv) exact
+       spacelike no-signaling under EVERY local real orthogonal operator `I_A ⊗ V_B`
+       (`Vᵀ V = I`), yet breaks joint-to-marginal consistency (`sum_b P_{AB} != P_A`, so it is NOT
+       a consistent multipartite GPT) and fails orthogonal subspace additivity
+       (`81/1105 ≠ 81/337 ≠ 9/25`) on `(3/5, 4/5)`. -/
 theorem thm_csl_qca_microcausality_born_dichotomy :
     (∀ a b : ℝ, 0 < a → 0 < b →
       a ^ 2 / (a ^ 2 + ((3 / 4 : ℝ) + 1 / 4) * b ^ 2) = a ^ 2 / (a ^ 2 + b ^ 2) ∧
@@ -344,16 +333,8 @@ noncomputable def cslEpsDI (M1 dm v : ℝ) : ℝ :=
 def cslEtaB (cConv kappa eps1 : ℝ) : ℝ :=
   cConv * kappa * eps1
 
-/-- Headline Theorem 3 (Zero-Free-Scale Seesaw & Davidson-Ibarra Floor):
-    1. Under Type-I seesaw `m_ν = v^2 y_ν^2 / M_R`, pinning `M_R = M_PS` forces
-       `(y_ν / y_t)^2 = m_ν M_PS / (v^2 y_t^2)`, and imposing `y_ν = y_t` uniquely forces
-       `M_R = v^2 y_t^2 / m_ν`.
-    2. The Davidson-Ibarra bound `ε_DI(M_1, Δm, v)` is strictly positive and strictly increasing
-       in `M_1`, and any viable hierarchical leptogenesis (`η_B ≤ c_conv κ_f ε_DI`) enforces the
-       exact lower bound `M_1 ≥ (16 π v^2 η_B) / (3 c_conv κ_f Δm)`.
-    3. Exact Sakharov zero controls: vanishing CP asymmetry, sphaleron conversion, or washout
-       efficiency forces `η_B = 0` identically. -/
-theorem thm_csl_seesaw_and_davidson_ibarra_scaling :
+/-- Private algebraic helper (Zero-Free-Scale Seesaw & Davidson-Ibarra Scaling Algebra). -/
+private theorem thm_csl_seesaw_and_davidson_ibarra_scaling :
     (∀ mNu Mps v yNu yT : ℝ, 0 < mNu → 0 < Mps → 0 < v → 0 < yT →
       mNu = v ^ 2 * yNu ^ 2 / Mps →
       (yNu / yT) ^ 2 = (mNu * Mps) / (v ^ 2 * yT ^ 2) ∧
@@ -413,16 +394,8 @@ theorem thm_csl_seesaw_and_davidson_ibarra_scaling :
 noncomputable def cslOrbifoldThreshold (r15 r3 : ℝ) : ℝ :=
   (1 / (6 * Real.pi)) * (4 * Real.log r15 - 2 * Real.log r3)
 
-/-- Headline Theorem 4 (KK-DM Bessel Lock, Orbifold Threshold & Horosphere Damping):
-    1. In a warped `{3,4,3,4}` geometry with IR scale `Λ_IR > 0`, the ratio of spin-1 (`j_0`) to
-       spin-2 (`j_1`) first KK masses is identically `j_0 / j_1` independent of `Λ_IR`. Any LHC
-       graviton lower bound `m_grav ≥ M_LHC` forces `m_vec ≥ (j_0 / j_1) M_LHC`, creating an
-       algebraic incompatibility whenever `m_DM < (j_0 / j_1) M_LHC`, while raising `m_DM` from
-       `m_1` to `m_2 > m_1` scales thermal relic density strictly upward as `(m_2 / m_1)^2 > 1`.
-    2. The 1-loop heavy adjoint threshold shift vanishes at degenerate masses (`r_15 = r_3 = 1`)
-       and is strictly positive whenever `r_3 < r_15^2`.
-    3. Adiabatic WKB horosphere damping satisfies `0 < A_0 exp(-π ω / 2) < A_0` for all `A_0, ω > 0`. -/
-theorem thm_csl_kk_tower_bessel_lock_and_orbifold_threshold :
+/-- Private algebraic helper (KK-DM Bessel Ratio, Orbifold Threshold & Horosphere Damping). -/
+private theorem thm_csl_kk_tower_bessel_lock_and_orbifold_threshold :
     (∀ Λir j0 j1 mLhc mDm : ℝ, 0 < Λir → 0 < j0 → 0 < j1 →
       (j0 * Λir) / (j1 * Λir) = j0 / j1 ∧
       (mLhc ≤ j1 * Λir → (j0 / j1) * mLhc ≤ j0 * Λir) ∧
@@ -492,17 +465,8 @@ def cslDistCoinc (r t : ℝ × ℝ) : ℝ := cslAbsSq r ^ 2 + cslAbsSq t ^ 2
 /-- Residual CKW 3-tangle `τ_3 = τ_{A|BC} - τ_{A|B} - τ_{A|C}`. -/
 def cslTangle3 (tauABC tauAB tauAC : ℝ) : ℝ := tauABC - tauAB - tauAC
 
-/-- Headline Theorem 5 (Hong-Ou-Mandel Bose Bunching & CKW Monogamy Closure):
-    1. For ANY balanced symmetric unitary beamsplitter `r = (c, 0), t = (0, c)` with `c^2 = 1/2`,
-       unitarity holds (`|r|^2 + |t|^2 = 1`), the two-boson coincidence probability vanishes
-       identically (`P(1,1) = 0`), bunching probabilities satisfy `P(2,0) = P(0,2) = 1/2` with
-       unit sum, while distinguishable particles retain `P_dist(1,1) = 1/2`.
-    2. For a single step of Vibe's bare-`U` half-coin `D` (`r = (3/4, √3/4)`, `t = (1/4, -√3/4)`),
-       `|r|^2 = 3/4`, `|t|^2 = 1/4`, and two-boson coincidence drops from `5/8` to `1/4`
-       (exact `60%` destructive suppression `1 - (1/4)/(5/8) = 3/5`).
-    3. Exact CKW 3-tangle nonnegativity (`τ_3 ≥ 0 ↔ τ_{A|B} + τ_{A|C} ≤ τ_{A|BC}`) cleanly
-       separates W-class (`τ_3 = 0`) from GHZ-class (`τ_3 = 1`). -/
-theorem thm_csl_hom_bunching_and_ckw_monogamy :
+/-- Private algebraic helper (Hong-Ou-Mandel Bose Bunching & CKW Subtraction Algebra). -/
+private theorem thm_csl_hom_bunching_and_ckw_monogamy :
     (∀ c : ℝ, c ^ 2 = 1 / 2 →
       let r : ℝ × ℝ := (c, 0)
       let t : ℝ × ℝ := (0, c)
@@ -576,17 +540,8 @@ def cslMacroMargin (gInt gC gamma : ℝ) : ℝ := min gC gInt - 2 * gamma
 /-- Hemispheric autonomy margin `g_int - g_c - γ` for each hemisphere. -/
 def cslHemiMargin (gInt gC gamma : ℝ) : ℝ := gInt - gC - gamma
 
-/-- Headline Theorem 6 (Cortical Dipole Cancellation & Three-Regime Callosotomy Phase Diagram):
-    1. Under any linear scalp lead-field `L : (Fin 3 → ℝ) → ℝ`, an opposing sulcal dipole pair
-       `(p, -p)` at a shared far-field center cancels identically (`L p + L (-p) = 0`), whereas an
-       asymmetric near-field stereo-EEG probe at distances `0 < r₁ < r₂` retains strictly positive
-       differential amplitude `amp * (1 / r₁² - 1 / r₂²) > 0`.
-    2. The callosotomy phase diagram separates strictly into three regimes:
-       - Unified intact brain (`2 γ < g_int < g_c`): `macroMargin > 0 ∧ hemiMargin < 0`;
-       - Nested partial callosotomy (`2 γ < g_c ∧ g_c + γ < g_int`): `macroMargin > 0 ∧ hemiMargin > 0`;
-       - Complete split brain (`g_c < 2 γ ∧ g_c + γ < g_int`): `macroMargin < 0 ∧ hemiMargin > 0`;
-       with exact `+g_c` hemispheric autonomy lift upon severing the corpus callosum (`g_c ↦ 0`). -/
-theorem thm_csl_dipole_cancellation_and_split_brain_regimes :
+/-- Private algebraic helper (Linear Lead-Field Cancellation & Callosotomy Margin Algebra). -/
+private theorem thm_csl_dipole_cancellation_and_split_brain_regimes :
     (∀ (L : (Fin 3 → ℝ) → ℝ),
       (∀ (α : ℝ) (u v : Fin 3 → ℝ), L (fun i => α * u i + v i) = α * L u + L v) →
       ∀ p : Fin 3 → ℝ, L p + L (fun i => -p i) = 0) ∧

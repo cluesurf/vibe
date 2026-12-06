@@ -252,6 +252,12 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/unquenched-d4-lorentz-and-4d-toric-thermal-memory.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/curved-overlap-and-su3-unified-qca.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/dehn-filling-systole-and-su3-margin.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/hyperbolic-interaction-nets-and-pebbling.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/d4-lattice-quantization-and-hyperbolic-routing.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/holographic-mera-and-bethe-systolic-d4.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/hyperbolic-single-shot-qutrit-qldpc.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/cyclotomic-qutrit-universal-gates-and-surgery.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/hyperbolic-quantum-algorithms-and-qutrit-qcd.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

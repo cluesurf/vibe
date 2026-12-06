@@ -38,6 +38,10 @@
     "./verify/mutant": {
       "types": "./host/code/verify/mutant.d.ts",
       "import": "./host/code/verify/mutant.js"
+    },
+    "./hardware/hyperbolic-qutrit-compiler": {
+      "types": "./host/code/hardware/hyperbolic-qutrit-compiler.d.ts",
+      "import": "./host/code/hardware/hyperbolic-qutrit-compiler.js"
     }
   },
   "files": [

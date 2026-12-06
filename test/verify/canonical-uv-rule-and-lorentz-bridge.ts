@@ -37,7 +37,7 @@
 //            (||U^dag U - I|| < 1e-13, O(dt^2) convergence to exp(-i t H)), plus indefinite ghost control.
 //   - U3-A (Theorem + Diagnostics): Live degree-4 Taylor-jet 1-loop 4D Euclidean D_4^* self-energy
 //            (W(F_4) dim-4 |kappa_CP| < 1e-12, dim-6 < 1e-12 for B+B and unequal B+WilsonF) vs
-//            fixed-foliation 3+1D discrete-beat QCA (|kappa_CP| ~ 0.7174); live board-0036 tilted
+//            fixed-foliation 3+1D discrete-beat QCA (|kappa_CP| ~ 0.7174); live tilted-normal
 //            staircase re-slicing test along (1,0,0,0), (1,1,0,0), and (1,1,1,1) normals integrated
 //            over each staircase's exact minimal periodic S^1 x BZ_3D Brillouin zone (16^4 = 65,536 pts,
 //            same m1^2=1.0, m2^2=2.25 as D_4^*) with verified 3D spatial isotropy (maxPerpDiff < 1e-11,
@@ -62,7 +62,7 @@
 //           and solar/pulsar |alpha_2| observational bounds.
 //
 // TIER C (Honest Open Frontier Certified in Gate U3-A, Zero Spin):
-//   - Fixed-foliation 3+1D discrete-beat QCA (including any fixed tilted board-0036 staircase slicing)
+//   - Fixed-foliation 3+1D discrete-beat QCA (including any fixed tilted-normal staircase slicing)
 //     preserves a 1D dim-4 preferred-frame counterterm space Q * (4 n n^T - I_4) and generates O(1)
 //     1-loop Collins-Perez breaking, excluded by > 6 orders of magnitude in PPN (alpha_1, alpha_2)
 //     and > 13 orders of magnitude in GW170817 unless embedded in a genuinely 4D W(F_4)-symmetric
@@ -1677,13 +1677,13 @@ function runWP1C(): void {
 }
 
 // =================================================================================================
-// GATE U3-A (Tier A/B/C): GATE U3 WICK/LORENTZ BRIDGE, BOARD-0036 STAIRCASE & HORAVA KHRONON AUDIT
+// GATE U3-A (Tier A/B/C): GATE U3 WICK/LORENTZ BRIDGE, TILTED STAIRCASE & HORAVA KHRONON AUDIT
 // =================================================================================================
 
 function runU3A(): void {
   const t0 = performance.now()
   console.log('\n=================================================================================')
-  console.log('GATE U3-A (Tier A/B/C): W(F_4) vs QCA, BOARD-0036 STAIRCASE & HORAVA KHRONON AUDIT')
+  console.log('GATE U3-A (Tier A/B/C): W(F_4) vs QCA, TILTED STAIRCASE & HORAVA KHRONON AUDIT')
   console.log('=================================================================================')
 
   type Jet5 = readonly [number, number, number, number, number]
@@ -1833,7 +1833,7 @@ function runU3A(): void {
   const qcaSpaceC2 = evalQcaBeat([0, invSqrtCIso, 0, 0])
   const qcaKappaCP = Math.abs(qcaSpaceC2 - qcaTimeC2) / Math.abs(qcaTimeC2)
 
-  // 3. Live board-0036 tilted staircase re-slicing test on 4D D_4 along 3 Cauchy normals:
+  // 3. Live tilted-normal staircase re-slicing test on 4D D_4 along 3 Cauchy normals:
   //    n_0 = (1,0,0,0), n_1 = (1,1,0,0)/sqrt(2), n_2 = (1,1,1,1)/2
   //    For each fixed normal n, check:
   //      (a) Stabilizer H_n = Stab_{W(F_4)}(+-n) preserves T_n = 4 n n^T - I_4 (err = 0),
@@ -2163,7 +2163,7 @@ function runU3A(): void {
   )
   for (const sr of staircaseResults) {
     console.log(
-      `  board-0036 staircase n=${sr.label} (${N_STAIR}^4 true BZ): |Stab(+-n)|=${sr.stabOrder}, T_n invErr=${sr.stabInvErr.toExponential(1)}, W(F_4) avg=${sr.wf4AvgErr.toExponential(1)}, perErr=${sr.periodErr.toExponential(1)}, c_tree err=${sr.treeMatchErr.toExponential(1)}, perpIso=${sr.maxPerpDiff.toExponential(1)}, 1-loop |k_CP|=${sr.kappaCP.toFixed(4)}`,
+      `  tilted staircase n=${sr.label} (${N_STAIR}^4 true BZ): |Stab(+-n)|=${sr.stabOrder}, T_n invErr=${sr.stabInvErr.toExponential(1)}, W(F_4) avg=${sr.wf4AvgErr.toExponential(1)}, perErr=${sr.periodErr.toExponential(1)}, c_tree err=${sr.treeMatchErr.toExponential(1)}, perpIso=${sr.maxPerpDiff.toExponential(1)}, 1-loop |k_CP|=${sr.kappaCP.toFixed(4)}`,
     )
   }
   console.log(
@@ -2186,7 +2186,7 @@ function runU3A(): void {
   recordGate(
     'U3-A',
     'Tier A/B/C',
-    'Gate U3 Wick/Lorentz bridge: W(F_4) cancellation vs QCA, board-0036 staircase no-go & Horava PPN audit',
+    'Gate U3 Wick/Lorentz bridge: W(F_4) cancellation vs QCA, tilted staircase no-go & Horava PPN audit',
     ok,
     `D_4^* <1e-12 vs QCA |k_CP|=${qcaKappaCP.toFixed(4)}; staircases [${staircaseResults.map(s => `${s.label}:${s.kappaCP.toFixed(4)}`).join(', ')}] (perpIso<1e-11, W(F_4) avg=0); Horava c_S^2>0, UV |a2| ${excessA2_UV.toExponential(1)}x & IR ${excessA2_IR.toExponential(1)}x excluded`,
     t0,

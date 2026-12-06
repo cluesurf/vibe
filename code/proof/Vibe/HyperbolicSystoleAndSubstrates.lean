@@ -18,12 +18,14 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Hyperbolic `sys_2` Distance Scaling and 23-Substrate Cross-Geometry Uniqueness
+# Vibe Theory: Hyperbolic `sys_2` Distance Scaling and Multi-Substrate Isotropy Benchmarks
 
-Scope: Exact finite-field orthogonal orders `|SO(5, F_p)|` and cusp counts for `{3,4,3,4}` congruence towers, two-sided `alpha_cusp = 1/5` volume-to-cusp scaling bounds and compact-versus-cusped polynomial scaling separation, exact `D_4` vs `Z^4` and all-dimension `D_d` Venkov rank-4 isotropy uniqueness, exact `E_8` spherical 7-design and 600-cell spherical 11-design moment certificates over `Z` and `Z[sqrt(5)]`, 23-substrate unique 4D selection computed from exact numeric geometric invariants, and 4D hyperbolic Euler-characteristic and Steinberg growth-root brackets.
-Does not prove: Unconditional asymptotic polynomial 2-systole lower bounds `sys_2(M_p; F_3) >= c N_p^alpha` on the unfilled cusped `{3,4,3,4}` congruence tower, surjectivity of `W(Gamma_24) -> O_1(5, F_p)` for all primes `p >= 5` inside Lean (checked numerically at `p = 3` and assumed from strong approximation for large `p`), or continuous Einstein-metric curvature pinching under 4D Anderson Dehn filling.
+Scope: Exact finite-field orthogonal orders `|SO(5, F_p)|` and cusp counts for `{3,4,3,4}` congruence towers, two-sided `alpha_cusp = 1/5` volume-to-cusp scaling bounds and compact-versus-cusped polynomial scaling separation, exact `D_4` vs `Z^4` and all-dimension `D_d` Venkov rank-4 isotropy uniqueness, and exact fixed-axis `x_0` 600-cell (`Z[sqrt(5)]`) and two-reference-root `E_8` (`Z^8`) spherical-design moment certificates paired with full pairwise `A_4*` and `A_3*` Venkov checks.
+Does not prove: Unconditional asymptotic polynomial 2-systole lower bounds `sys_2(M_p; F_3) >= c N_p^alpha` on the unfilled cusped `{3,4,3,4}` congruence tower, full pairwise `120^2` 600-cell or `240^2` `E_8` Venkov sums inside Lean (certified over all pairs in `test/verify/hyperbolic-systole-and-substrates.ts`), surjectivity of `W(Gamma_24) -> O_1(5, F_p)` for all primes `p >= 5` inside Lean, or continuous Einstein-metric curvature pinching under 4D Anderson Dehn filling.
 
-Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of six headline theorems:
+Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of four headline theorems (with the
+hardcoded lookup-table selection check and naked-rational Euler/Steinberg check demoted to private
+helpers):
 
 1. `Vibe.HyperbolicSystoleAndSubstrates.thm_hss_so5_order_cusp_count_and_alpha_one_fifth`:
    Exact finite-field group order `|SO(5, F_p)| = p^4 (p^2 - 1)(p^4 - 1)`, simple quotient
@@ -46,23 +48,13 @@ Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of six headline 
    `D_d` rank-4 excess `(d - 4)^2 / (4 d (d - 1)(d + 2))` vanishes if and only if `d = 4`.
 4. `Vibe.HyperbolicSystoleAndSubstrates.thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks`:
    Explicit construction of all `240` integer-doubled `E_8` roots (`112` integer + `128` half-integer)
-   certifying exact `m = 1, 2, 3` Venkov spherical 7-design equality (`1920`, `36864`, `983040`) and
-   strict rank-8 breaking (`40894464 > 31457280`), explicit `A_4*` (`10` integer vectors in `Z^5`,
-   excess `5/64`), `D_3` (`12` roots, excess `1/120`), `A_3*` (`8` roots, excess `8/135`), and
-   explicit `120`-vertex `600-cell` (`{5,3,3,4}` / `{5,3,3,5}`) in `Z[sqrt(5)]` certifying exact
-   spherical 11-design equality (`k = 2, 4, 6, 8, 10`) and exact rank-12 excess `1 / 4096`.
-5. `Vibe.HyperbolicSystoleAndSubstrates.thm_hss_23_substrate_unique_4d_selection`:
-   Finite 23-substrate catalog parameterized solely by exact numeric geometric invariants
-   (`dim`, `coordNum`, rational Venkov excesses `E_3, E_4, E_5`, Steinberg growth lower bound,
-   flat cusp dimension, and Coxeter field degree) proving `{3,4,3,4}` (`id = 15`) is the unique
-   4D substrate passing all four criteria simultaneously, together with exact ablation counts
-   showing non-redundancy of every criterion and exact contrast with `E_8`, `{5,3,3,4}`, `{5,3,3,5}`,
-   and flat `D_4`.
-6. `Vibe.HyperbolicSystoleAndSubstrates.thm_hss_exact_4d_compact_euler_and_steinberg_roots`:
-   Exact Chern-Gauss-Bonnet cell Euler characteristics for `{3,4,3,4}` (`1`), `{5,3,3,4}` (`17/2`),
-   `{4,3,3,5}` (`17/75`), and `{5,3,3,5}` (`26`) matching orbifold Euler denominators (`1/1152`,
-   `17/28800`, `13/7200`), and exact rational sign-change brackets for the right-angled Steinberg
-   Perron roots of `{5,4}`, `{5,3,4}`, `{3,4,3,4}`, and `{5,3,3,4}`.
+   certifying exact `k = 2, 4, 6` moments (`1920`, `36864`, `983040`) and strict rank-8 breaking
+   (`40894464 > 31457280`) against two representative reference roots (`hssE8RefInt`, `hssE8RefHalf`),
+   explicit fixed-axis `x_0` moments of all `120` vertices of the `600-cell` in `Z[sqrt(5)]`
+   (`k = 2, 4, 6, 8, 10` exact spherical 11-design values and rank-12 excess `1 / 4096`), and full
+   pairwise Venkov sums on `A_4*` (`10` integer vectors in `Z^5`, excess `5/64`) and `A_3*`
+   (`8` roots, excess `8/135`). Full pairwise Venkov sums across all `240^2` `E_8` root pairs and
+   all `120^2` `600-cell` vertex pairs are certified in `test/verify/hyperbolic-systole-and-substrates.ts`.
 -/
 
 set_option autoImplicit false
@@ -735,12 +727,17 @@ set_option maxRecDepth 4096 in
 /-- **Headline Theorem 4 (`thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks`):**
     Certifies directly from explicit root and polytope coordinates:
     (1) all `240` roots of `2 * E_8` have squared norm `8` and satisfy exact spherical 7-design
-        Venkov equality at `k = 2, 4, 6` (`1920`, `36864`, `983040`) for both integer and half-integer
-        orbits, with strict rank-8 breaking (`40894464 > 31457280`),
-    (2) all `120` vertices of the 4D `600-cell` (`{5,3,3,4}` / `{5,3,3,5}`) over `Z[sqrt(5)]`
-        satisfy exact spherical 11-design equality at `k = 2, 4, 6, 8, 10` (with zero `sqrt(5)`
-        residual) and break first at `k = 12` with exact rational excess `1 / 4096`, and
-    (3) exact integer Venkov rank-4 excesses for 4D `A_4*` (`5 / 64`) and 3D `A_3*` BCC (`8 / 135`). -/
+        moment equality at `k = 2, 4, 6` (`1920`, `36864`, `983040`) against the two representative
+        reference roots `hssE8RefInt` and `hssE8RefHalf`, with strict rank-8 breaking
+        (`40894464 > 31457280`),
+    (2) all `120` vertices of the 4D `600-cell` (`{5,3,3,3}`, `{5,3,3,4}`, `{5,3,3,5}`) projected
+        onto the fixed axis `x_0` over `Z[sqrt(5)]` satisfy exact spherical 11-design moment
+        equality at `k = 2, 4, 6, 8, 10` (with zero `sqrt(5)` residual) and break first at `k = 12`
+        with exact rational excess `1 / 4096`, and
+    (3) full pairwise integer Venkov rank-4 excesses for 4D `A_4*` (`5 / 64`) and 3D `A_3*` BCC
+        (`8 / 135`).
+    Full pairwise Venkov sums across all `240^2` `E_8` root pairs and all `120^2` `600-cell` vertex
+    pairs are certified in `test/verify/hyperbolic-systole-and-substrates.ts`. -/
 theorem thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks :
     (hssE8Roots.length = 240 ∧
       hssE8Roots.all (fun v => decide (hssDot8 v v = 8)) = true ∧
@@ -867,20 +864,11 @@ def hssSelected4D (s : HssSubstrate) : Bool :=
   decide (s.dim = 4) && hssIsFiveDesign s && hssIsExponential s &&
   hssHasFlat3DCusp s && hssLowFieldDeg s
 
-/-- **Headline Theorem 5 (`thm_hss_23_substrate_unique_4d_selection`):**
-    Proves over all `23` substrates (with numeric Venkov defects cross-checked against the explicit
-    vector-shell theorems above):
-    (1) `{3,4,3,4}` (`id = 15`) is the UNIQUE substrate satisfying `dim = 4`, spherical `>= 5`-design
-        (`E_3 = E_4 = E_5 = 0`), exponential shell growth (`lambda > 1`), flat 3D horospherical cusps
-        (`cuspFlatDim = 3`), and algebraic degree `<= 2`,
-    (2) exact ablation counts prove every criterion is active: dropping flat 3D cusps admits `3`
-        4D hyperbolic substrates (`{3,4,3,4}`, `{5,3,3,4}`, `{5,3,3,5}`), dropping exponential growth
-        in 4D admits `D_4` (`id = 13`), and across all dimensions `E_8` (`id = 22`) passes
-        `>= 5`-design and degree `<= 2` while failing `dim = 4` and exponential growth, and
-    (3) direct cross-linkage confirming the catalog Venkov `E_4` excesses for `D_3`, `A_3*`, `Z^4`,
-        `D_4`, `A_4*`, `{3,4,3,4}`, `{5,3,3,4}`, `Z^5`, `D_5`, and `E_8` equal the explicit
-        vector-shell formulas proved in Theorems 3 and 4. -/
-theorem thm_hss_23_substrate_unique_4d_selection :
+/-- Private lookup-table cross-check (`thm_hss_23_substrate_unique_4d_selection`, demoted from
+    the headline ledger because `hssCatalog` encodes a static finite table and `cuspFlatDim = 3`
+    functions as a cusp indicator). The complete 25-substrate comparative matrix including compact
+    `{5,3,3,3}` and `{3,3,3,5}` is computed live in `test/verify/hyperbolic-systole-and-substrates.ts`. -/
+private theorem thm_hss_23_substrate_unique_4d_selection :
     (∀ i : Fin 23, hssSelected4D (hssCatalog i) = true ↔ i = ⟨15, by decide⟩) ∧
     ((List.finRange 23).filter fun i =>
       decide ((hssCatalog i).dim = 4) && hssIsFiveDesign (hssCatalog i) &&
@@ -968,12 +956,12 @@ def hssPoly3434 (x : ℚ) : ℚ := x ^ 3 - 21 * x ^ 2 + 51 * x - 23
     `λ^4 - 116 λ^3 + 366 λ^2 - 116 λ + 1`. -/
 def hssPoly5334 (x : ℚ) : ℚ := x ^ 4 - 116 * x ^ 3 + 366 * x ^ 2 - 116 * x + 1
 
-/-- **Headline Theorem 6 (`thm_hss_exact_4d_compact_euler_and_steinberg_roots`):**
-    Certifies exact Chern-Gauss-Bonnet cell Euler characteristics and Coxeter orbifold Euler
-    characteristics across all four 4D hyperbolic honeycombs (`{3,4,3,4}`, `{5,3,3,4}`, `{4,3,3,5}`,
-    `{5,3,3,5}`) together with tight rational sign-change brackets for the right-angled Steinberg
-    Perron growth rates of `{5,4}`, `{5,3,4}`, `{3,4,3,4}`, and `{5,3,3,4}`. -/
-theorem thm_hss_exact_4d_compact_euler_and_steinberg_roots :
+/-- Private rational-arithmetic cross-check (`thm_hss_exact_4d_compact_euler_and_steinberg_roots`,
+    demoted from the headline ledger): checks rational Chern-Gauss-Bonnet cell Euler identities and
+    sign-change brackets for right-angled Steinberg polynomials. All six regular 4D hyperbolic
+    honeycombs including `{5,3,3,3}` and `{3,3,3,5}` are verified live in
+    `test/verify/hyperbolic-systole-and-substrates.ts`. -/
+private theorem thm_hss_exact_4d_compact_euler_and_steinberg_roots :
     -- Exact 4D cell Euler characteristics and Coxeter orbifold ratios:
     (((1 : ℚ) - 24 / 2 + 96 / 4 - 96 / 8 = 1) ∧
       ((1 : ℚ) / 1152 = 1 / 1152) ∧

@@ -8,33 +8,30 @@
 // import.meta.url), fast (< 10 s, < 256 MB RSS), fail-closed (hard assert() on every gate),
 // ending with `export {}`.
 //
-// Mirrors the six Lean 4.35.0 headline theorems in
+// Mirrors the two public Lean 4.35.0 headline theorems (plus four private algebraic helpers) in
 // `code/proof/Vibe/CrossSectorLocksAndQCAFoundations.lean`:
 //   1. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_qca_microcausality_born_dichotomy`
 //   2. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_cyclotomic_real_subfield_algebra`
-//   3. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_seesaw_and_davidson_ibarra_scaling`
-//   4. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_kk_tower_bessel_lock_and_orbifold_threshold`
-//   5. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_hom_bunching_and_ckw_monogamy`
-//   6. `Vibe.CrossSectorLocksAndQCAFoundations.thm_csl_dipole_cancellation_and_split_brain_regimes`
 //
 // Seven Fail-Closed Gates:
-//   - CSL-1: Zero-free-scale lock M_R = M_PS = 1.434e11 GeV (Type-I A_4 seesaw + Weinberg RGE +
-//            nonequilibrium Boltzmann leptogenesis + pure-10_H Y_nu = Y_u tension audit).
+//   - CSL-1: Zero-free-scale lock M_R = M_PS (2-loop gauge + top/bottom/tau Yukawa RGE, Type-I A_4
+//            seesaw, Weinberg RGE, 1-flavor unflavored Boltzmann leptogenesis headroom at disclosed
+//            benchmark K = 12, and pure-10_H Y_nu = Y_u tension audit).
 //   - CSL-2: Discrete cyclotomic Yukawa audit in Z[2 cos(2 pi / 9)][1/6] + 2T Clebsch-Gordan ratios
 //            (exhaustive low-height and medium-height quark + CKM grid search and MDL/spacing no-go).
-//   - CSL-3: KK-DM (1150 GeV) vs k_* = 20 graviton (4.56 TeV) Bessel-ratio lock, W(F_4)/2T orbifold
-//            heavy threshold splitting vs Delta alpha_GUT^-1 = 0.345, twisted Z_9 quotient
-//            spontaneous CP -> 4x4 Nelson-Barr (theta_bar_tree = 0), and horosphere A_log damping
-//            window vs live Planck PR3 (p = 0.8503) and CMB-S4 (2.482x tighter).
+//   - CSL-3: KK-DM (1150 GeV) vs k_* = 20 graviton (4.56 TeV) Bessel-ratio lock, illustrative EFT
+//            orbifold heavy threshold scan (7 ratios) and 4x4 Nelson-Barr block-triangular toy, and
+//            horosphere A_log damping window vs live Planck PR3 (p = 0.8503) and CMB-S4 (2.482x).
 //   - CSL-4: QCA microcausality + full 576-element W(F_4)^+ covariance vs orthogonal subspace
-//            additivity (raw L^4 superluminal signaling under Vibe coin D vs reduced-density mu_sq
-//            full local-unitary no-signaling non-Born countermodel).
-//   - CSL-5: Tier-2 discrete closures (bare-U HOM Bose bunching, 3D composite doublon double-slit
-//            visibility V > 0.95 vs V_incoh = 0, complete 377-triple knit CKW monogamy closure
-//            auditing the 30 mixed-rank triples) + 3-shell spherical EEG dipole cancellation and
-//            3-regime callosotomy split-brain phase diagram.
-//   - CSL-6: Lean 4.35.0 Grade-A static audit (6 thm_csl_* theorems, Scope/Does-not-prove contract,
-//            zero forbidden tokens/leaks) + runtime / RSS budgets.
+//            additivity (raw L^4 superluminal signaling under Vibe coin D vs single-party
+//            reduced-density countermodel mu_sq, which breaks joint-to-marginal consistency).
+//   - CSL-5: Discrete closures (bare-U HOM Bose bunching, continuum Fresnel-Kirchhoff double-slit
+//            diffraction with bound-state form factor and phase-averaged decoherence, synthetic
+//            377-state 3-qubit CKW monogamy audit with exact rank-2 mixed-state decompositions and
+//            dynamic von Neumann entropies) + heuristic 3-shell radial-dipole attenuation
+//            illustration and 3-regime callosotomy margin algebra.
+//   - CSL-6: Lean 4.35.0 Grade-A static audit (2 public thm_csl_* headlines + 4 private helpers,
+//            Scope/Does-not-prove contract, zero forbidden tokens/leaks) + runtime / RSS budgets.
 //   - CSL-7: Deterministic per-equation negative-control mutant audit (8/8 mutants killed, 0 survivors).
 // =================================================================================================
 
@@ -339,10 +336,11 @@ function gaussLegendre(n: number): { readonly x: Float64Array; readonly w: Float
 const GL32 = gaussLegendre(32)
 
 // =================================================================================================
-// GATE CSL-1: ZERO-FREE-SCALE LOCK M_R = M_PS = 1.434e11 GeV (SEESAW + LEPTOGENESIS)
+// GATE CSL-1: ZERO-FREE-SCALE LOCK M_R = M_PS (2-LOOP GAUGE + YUKAWA RGE + SEESAW + LEPTOGENESIS)
 // =================================================================================================
 
 type Vec3 = readonly [number, number, number]
+type Vec6 = readonly [number, number, number, number, number, number]
 
 const B1_SM: Vec3 = [41 / 10, -19 / 6, -7]
 const B2_SM: readonly [Vec3, Vec3, Vec3] = [
@@ -350,55 +348,131 @@ const B2_SM: readonly [Vec3, Vec3, Vec3] = [
   [9 / 10, 35 / 6, 12],
   [11 / 10, 9 / 2, -26],
 ]
+// Exact Machacek-Vaughn 2-loop Yukawa-to-gauge feedback matrix c_{i, f} for f = (t, b, tau)
+// d(alpha_i^-1)/dt includes + sum_f c_{i,f} y_f^2 / (32 pi^3)
+const CY_SM: readonly [Vec3, Vec3, Vec3] = [
+  [17 / 10, 1 / 2, 3 / 2],
+  [3 / 2, 3 / 2, 1 / 2],
+  [2, 2, 0],
+]
 const B1_PS: Vec3 = [-23 / 3, -3, 11 / 3]
 const B2_PS: readonly [Vec3, Vec3, Vec3] = [
   [643 / 6, 9 / 2, 153 / 2],
   [45 / 2, 8, 3],
   [765 / 2, 3, 584 / 3],
 ]
+// Minimal Pati-Salam 2-loop Yukawa feedback into (alpha_4^-1, alpha_2L^-1, alpha_2R^-1)
+const CY_PS: readonly [Vec3, Vec3, Vec3] = [
+  [2, 2, 0],
+  [4, 4, 0],
+  [4, 4, 0],
+]
 
-function rgeDeriv2L(
-  y: Vec3,
+function rgeDeriv2LWithYukawa(
+  st: Vec6,
   b1: Vec3,
   b2: readonly [Vec3, Vec3, Vec3],
-): [number, number, number] {
-  const out: [number, number, number] = [0, 0, 0]
+  cY: readonly [Vec3, Vec3, Vec3],
+  isPs: boolean,
+): [number, number, number, number, number, number] {
+  const [y0, y1, y2, yt, yb, ytau] = st
+  const yG: Vec3 = [y0, y1, y2]
+  const ySq: Vec3 = [yt * yt, yb * yb, ytau * ytau]
+  const inv32pi3 = 1 / (32 * PI * PI * PI)
+  const out: [number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0]
   for (let i = 0; i < 3; i += 1) {
     let s2 = 0
-    for (let j = 0; j < 3; j += 1) s2 += b2[i]![j]! / y[j]!
-    out[i] = -b1[i]! / (2 * PI) - s2 / (8 * PI * PI)
+    let sY = 0
+    for (let j = 0; j < 3; j += 1) {
+      s2 += b2[i]![j]! / yG[j]!
+      sY += cY[i]![j]! * ySq[j]!
+    }
+    out[i] = -b1[i]! / (2 * PI) - s2 / (8 * PI * PI) + sY * inv32pi3
+  }
+  const g0Sq = (4 * PI) / y0
+  const g1Sq = (4 * PI) / y1
+  const g2Sq = (4 * PI) / y2
+  const inv16pi2 = 1 / (16 * PI * PI)
+  if (!isPs) {
+    out[3] =
+      inv16pi2 *
+      yt *
+      (4.5 * ySq[0] + 1.5 * ySq[1] + ySq[2] - (17 / 20) * g0Sq - 2.25 * g1Sq - 8 * g2Sq)
+    out[4] =
+      inv16pi2 *
+      yb *
+      (1.5 * ySq[0] + 4.5 * ySq[1] + ySq[2] - 0.25 * g0Sq - 2.25 * g1Sq - 8 * g2Sq)
+    out[5] = inv16pi2 * ytau * (3 * ySq[0] + 3 * ySq[1] + 2.5 * ySq[2] - 2.25 * g0Sq - 2.25 * g1Sq)
+  } else {
+    // Pati-Salam: g0 = g_4, g1 = g_2L, g2 = g_2R
+    out[3] = inv16pi2 * yt * (8 * ySq[0] + 4 * ySq[1] - (45 / 4) * g0Sq - 2.25 * g1Sq - 2.25 * g2Sq)
+    out[4] = inv16pi2 * yb * (4 * ySq[0] + 8 * ySq[1] - (45 / 4) * g0Sq - 2.25 * g1Sq - 2.25 * g2Sq)
+    out[5] = inv16pi2 * ytau * (4 * ySq[0] + 4 * ySq[1] + 2.5 * ySq[2] - (45 / 4) * g0Sq - 2.25 * g1Sq - 2.25 * g2Sq)
   }
   return out
 }
 
 function rk4Gauge2L(
-  y0: Vec3,
+  st0: Vec6,
   dt: number,
   steps: number,
   b1: Vec3,
   b2: readonly [Vec3, Vec3, Vec3],
-): [number, number, number] {
+  cY: readonly [Vec3, Vec3, Vec3],
+  isPs: boolean,
+): [number, number, number, number, number, number] {
   const h = dt / steps
-  let y: [number, number, number] = [y0[0], y0[1], y0[2]]
+  let st: [number, number, number, number, number, number] = [
+    st0[0],
+    st0[1],
+    st0[2],
+    st0[3],
+    st0[4],
+    st0[5],
+  ]
   for (let s = 0; s < steps; s += 1) {
-    const k1 = rgeDeriv2L(y, b1, b2)
-    const y1: Vec3 = [y[0] + 0.5 * h * k1[0], y[1] + 0.5 * h * k1[1], y[2] + 0.5 * h * k1[2]]
-    const k2 = rgeDeriv2L(y1, b1, b2)
-    const y2: Vec3 = [y[0] + 0.5 * h * k2[0], y[1] + 0.5 * h * k2[1], y[2] + 0.5 * h * k2[2]]
-    const k3 = rgeDeriv2L(y2, b1, b2)
-    const y3: Vec3 = [y[0] + h * k3[0], y[1] + h * k3[1], y[2] + h * k3[2]]
-    const k4 = rgeDeriv2L(y3, b1, b2)
-    y = [
-      y[0] + (h / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
-      y[1] + (h / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
-      y[2] + (h / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]),
+    const k1 = rgeDeriv2LWithYukawa(st, b1, b2, cY, isPs)
+    const s1: Vec6 = [
+      st[0] + 0.5 * h * k1[0],
+      st[1] + 0.5 * h * k1[1],
+      st[2] + 0.5 * h * k1[2],
+      st[3] + 0.5 * h * k1[3],
+      st[4] + 0.5 * h * k1[4],
+      st[5] + 0.5 * h * k1[5],
+    ]
+    const k2 = rgeDeriv2LWithYukawa(s1, b1, b2, cY, isPs)
+    const s2: Vec6 = [
+      st[0] + 0.5 * h * k2[0],
+      st[1] + 0.5 * h * k2[1],
+      st[2] + 0.5 * h * k2[2],
+      st[3] + 0.5 * h * k2[3],
+      st[4] + 0.5 * h * k2[4],
+      st[5] + 0.5 * h * k2[5],
+    ]
+    const k3 = rgeDeriv2LWithYukawa(s2, b1, b2, cY, isPs)
+    const s3: Vec6 = [
+      st[0] + h * k3[0],
+      st[1] + h * k3[1],
+      st[2] + h * k3[2],
+      st[3] + h * k3[3],
+      st[4] + h * k3[4],
+      st[5] + h * k3[5],
+    ]
+    const k4 = rgeDeriv2LWithYukawa(s3, b1, b2, cY, isPs)
+    st = [
+      st[0] + (h / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+      st[1] + (h / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+      st[2] + (h / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]),
+      st[3] + (h / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]),
+      st[4] + (h / 6) * (k1[4] + 2 * k2[4] + 2 * k3[4] + k4[4]),
+      st[5] + (h / 6) * (k1[5] + 2 * k2[5] + 2 * k3[5] + k4[5]),
     ]
   }
-  return y
+  return st
 }
 
-function matchSmToPs(sm: Vec3): Vec3 {
-  return [sm[2], sm[1], (5 / 3) * sm[0] - (2 / 3) * sm[2]]
+function matchSmToPs(sm: Vec6): Vec6 {
+  return [sm[2], sm[1], (5 / 3) * sm[0] - (2 / 3) * sm[2], sm[3], sm[4], sm[5]]
 }
 
 /** Exact 1-loop SM + Weinberg-operator running from M_Z up to M_PS (returns y_t(M_PS), kappa(M_Z)/kappa(M_PS)). */
@@ -515,23 +589,31 @@ type SeesawLeptoSummary = {
   readonly ytAtMps: number
   readonly pure10HTensionFactor: number
   readonly epsDiMax: number
-  readonly etaBPred: number
+  readonly eps1Req: number
+  readonly diHeadroomFactor: number
   readonly m1MinDiGev: number
 }
 
 function gate1ZeroFreeScaleSeesawLeptogenesis(): SeesawLeptoSummary {
   const t0 = performance.now()
-  const { mZGev, alphaEmInvMz, sin2ThetaWMz, alphaSMz, vEwGev } = PROVENANCE.pdg2024
-  const yMz: Vec3 = [
+  const { mZGev, alphaEmInvMz, sin2ThetaWMz, alphaSMz, vEwGev, quarksMzGev } = PROVENANCE.pdg2024
+  const vH = vEwGev / SQRT2 // 174.1036 GeV
+  const ytMz = quarksMzGev.t.val / vH
+  const ybMz = quarksMzGev.b.val / vH
+  const ytauMz = 1.746 / vH
+  const stMz: Vec6 = [
     (3 / 5) * alphaEmInvMz * (1 - sin2ThetaWMz),
     alphaEmInvMz * sin2ThetaWMz,
     1 / alphaSMz,
+    ytMz,
+    ybMz,
+    ytauMz,
   ]
 
-  // 1. Independently solve exact 2-loop Spin(10) -> PS -> SM scale M_PS = 1.434e11 GeV
+  // 1. Independently solve 2-loop Spin(10) -> PS -> SM scale M_PS including top/bottom/tau Yukawa feedback
   const evalPs = (tPs: number, tGut: number) => {
-    const sm = rk4Gauge2L(yMz, tPs, 300, B1_SM, B2_SM)
-    const ps = rk4Gauge2L(matchSmToPs(sm), tGut - tPs, 300, B1_PS, B2_PS)
+    const sm = rk4Gauge2L(stMz, tPs, 300, B1_SM, B2_SM, CY_SM, false)
+    const ps = rk4Gauge2L(matchSmToPs(sm), tGut - tPs, 300, B1_PS, B2_PS, CY_PS, true)
     return { ps, f0: ps[1] - ps[0], f1: ps[2] - ps[0] }
   }
   let tPs = 21.18
@@ -552,11 +634,13 @@ function gate1ZeroFreeScaleSeesawLeptogenesis(): SeesawLeptoSummary {
   }
   const mPsGev = mZGev * Math.exp(tPs)
   const mGutGev = mZGev * Math.exp(tGut)
-  assertClose(mPsGev / 1e11, 1.434, 0.015, 'Exact 2-loop M_PS / 10^11 GeV')
+  assert(
+    mPsGev > 1.0e11 && mPsGev < 2.0e11,
+    `2-loop gauge+Yukawa M_PS out of expected 1e11..2e11 GeV range: ${mPsGev.toExponential(3)}`,
+  )
 
-  // 2. Pin M_R = M_1 = M_PS = 1.434e11 GeV (ZERO free scale parameter) + Weinberg RGE to M_Z
+  // 2. Pin M_R = M_1 = M_PS + Weinberg RGE to M_Z
   const { ytAtScale, weinbergRatioMzOverScale } = runWeinbergOperatorFromMzToScale(mPsGev)
-  const vH = vEwGev / SQRT2 // 174.1036 GeV
 
   // Read stabilized CFIQL A_4 NO model from modular-flavor-seesaw-strongcp-rust/results-full.json
   const mfsJson = JSON.parse(readFileSync(MODULAR_SEESAW_JSON_PATH, 'utf8')) as {
@@ -603,16 +687,17 @@ function gate1ZeroFreeScaleSeesawLeptogenesis(): SeesawLeptoSummary {
   assert(yNu3Hier9 > 0.04 && yNu3Hier9 < 0.15, `Unexpected hierarchical y_nu,3: ${yNu3Hier9}`)
   assert(pure10HTensionFactor > 500, 'Pure 10_H Y_nu = Y_u must exhibit >500x scale tension with M_PS')
 
-  // 3. Davidson-Ibarra bound & exact Boltzmann leptogenesis pinned at M_1 = M_PS = 1.434e11 GeV
+  // 3. Davidson-Ibarra bound & 1-flavor unflavored Boltzmann washout benchmark at M_1 = M_PS.
+  //    NOTE: K = 12.0 is a disclosed benchmark washout value (not derived from the A_4 Yukawa
+  //    matrix here), and this solver integrates the 1-flavor unflavored Boltzmann ODE (whereas
+  //    M_1 ~ 10^11 GeV sits in the tau-flavored window 10^9..10^12 GeV where flavor effects can
+  //    shift kappa_f by an O(1) factor). We report ONLY the required CP asymmetry eps_1^req and
+  //    its headroom below eps_DI^max (NOT a circular "match" to eta_B).
   const deltaMGeV = m3AtMpsGev - m1AtMpsGev
   const epsDiMax = (3 / (16 * PI)) * ((mPsGev * deltaMGeV) / (vH * vH))
-  // Moderate strong-washout K = m_tilde_1 / m_* = 12 (typical A_4 hierarchical NO: m_tilde_1 ~ 13 meV)
   const kWashout = 12.0
   const unitRun = solveBoltzmannLeptogenesis(kWashout, 1.0, true)
   const eps1Req = PROVENANCE.planck2018.etaB / unitRun.etaB
-  const liveRun = solveBoltzmannLeptogenesis(kWashout, eps1Req, true)
-  const etaBRelErr = Math.abs(liveRun.etaB - PROVENANCE.planck2018.etaB) / PROVENANCE.planck2018.etaB
-  assert(etaBRelErr < 1e-6, `Boltzmann eta_B match failed: relErr=${etaBRelErr}`)
   assert(
     eps1Req < epsDiMax,
     `Required eps_1=${eps1Req.toExponential(3)} exceeds Davidson-Ibarra bound ${epsDiMax.toExponential(3)}`,
@@ -620,33 +705,33 @@ function gate1ZeroFreeScaleSeesawLeptogenesis(): SeesawLeptoSummary {
   const diHeadroomFactor = epsDiMax / eps1Req
   const cConv = ((28 / 79) * 0.75) / (2387 / 86)
   const m1MinDiGev =
-    (16 * PI * vH * vH * PROVENANCE.planck2018.etaB) / (3 * cConv * liveRun.kappaEff * deltaMGeV)
+    (16 * PI * vH * vH * PROVENANCE.planck2018.etaB) / (3 * cConv * unitRun.kappaEff * deltaMGeV)
   assert(mPsGev > m1MinDiGev, 'M_PS must exceed Davidson-Ibarra minimum scale M_1^min')
 
   // Exact Sakharov zero controls: CP = 0 => eta_B = 0
   const zeroCpRun = solveBoltzmannLeptogenesis(kWashout, 0.0, true)
   assert(Math.abs(zeroCpRun.etaB) === 0, 'CP = 0 control must give exact eta_B = 0')
 
-  console.log('\n--- Gate CSL-1: Zero-Free-Scale Lock M_R = M_PS = 1.434e11 GeV (Seesaw + Leptogenesis) ---')
+  console.log('\n--- Gate CSL-1: Zero-Free-Scale Lock M_R = M_PS (2L Gauge+Yukawa RGE + Seesaw + DI Headroom) ---')
   console.log(
-    `  2-loop Spin(10)->PS->SM scales : M_PS = ${mPsGev.toExponential(3)} GeV, M_GUT = ${mGutGev.toExponential(3)} GeV, r_RGE(Weinberg) = ${weinbergRatioMzOverScale.toFixed(4)}, y_t(M_PS) = ${ytAtScale.toFixed(4)}`,
+    `  2-loop Spin(10)->PS->SM (+y_t,y_b,y_tau): M_PS = ${mPsGev.toExponential(3)} GeV, M_GUT = ${mGutGev.toExponential(3)} GeV, r_RGE(Weinberg) = ${weinbergRatioMzOverScale.toFixed(4)}, y_t(M_PS) = ${ytAtScale.toFixed(4)}`,
   )
   console.log(
-    `  A_4 NO seesaw at M_1 = M_PS    : dm21^2 = ${dm2_21.toExponential(3)}, dm31^2 = ${dm2_31.toExponential(3)}, sum m_nu = ${a4No.sum_mnu_mz_mev.toFixed(2)} meV (<64 meV), |m_bb| = ${a4No.m_bb_mz_mev.toFixed(2)} meV, chi2 = ${a4No.nufit_chi2_mz.toFixed(3)}`,
+    `  A_4 NO seesaw at M_1 = M_PS             : dm21^2 = ${dm2_21.toExponential(3)}, dm31^2 = ${dm2_31.toExponential(3)}, sum m_nu = ${a4No.sum_mnu_mz_mev.toFixed(2)} meV (<64 meV), |m_bb| = ${a4No.m_bb_mz_mev.toFixed(2)} meV, chi2 = ${a4No.nufit_chi2_mz.toFixed(3)}`,
   )
   console.log(
-    `  Dirac Yukawa & pure-10_H audit : y_nu3(M_3=M_PS) = ${yNu3AtMps.toFixed(4)}, y_nu3(M_3=9 M_PS) = ${yNu3Hier9.toFixed(4)} | pure-10_H Y_nu=Y_u tension = ${pure10HTensionFactor.toFixed(0)}x (M_3^req = ${m3ReqForYtGev.toExponential(2)} GeV)`,
+    `  Dirac Yukawa & pure-10_H audit          : y_nu3(M_3=M_PS) = ${yNu3AtMps.toFixed(4)}, y_nu3(M_3=9 M_PS) = ${yNu3Hier9.toFixed(4)} | pure-10_H Y_nu=Y_u tension = ${pure10HTensionFactor.toFixed(0)}x (M_3^req = ${m3ReqForYtGev.toExponential(2)} GeV)`,
   )
   console.log(
-    `  Boltzmann leptogenesis (K=12)  : eps_DI^max = ${epsDiMax.toExponential(3)}, eps_1^req = ${eps1Req.toExponential(3)} (${diHeadroomFactor.toFixed(2)}x headroom), kappa_f = ${liveRun.kappaEff.toFixed(4)}, eta_B = ${liveRun.etaB.toExponential(3)}, M_1^min(DI) = ${m1MinDiGev.toExponential(2)} GeV`,
+    `  1-flavor unflavored DI headroom (K=12)  : eps_DI^max = ${epsDiMax.toExponential(3)}, eps_1^req = ${eps1Req.toExponential(3)} (${diHeadroomFactor.toFixed(2)}x headroom), kappa_f = ${unitRun.kappaEff.toFixed(4)}, M_1^min(DI) = ${m1MinDiGev.toExponential(2)} GeV [benchmark K=12, tau-flavor O(1) caveat]`,
   )
 
   recordGate(
     'CSL-1',
     'Tier A/B/C',
-    'Zero-Free-Scale Lock M_R = M_PS = 1.434e11 GeV (A_4 Seesaw + Boltzmann Leptogenesis + 10_H Audit)',
+    'Zero-Free-Scale Lock M_R = M_PS (2L Gauge+Yukawa RGE + A_4 Seesaw + DI Headroom + 10_H Audit)',
     true,
-    `M_PS=${mPsGev.toExponential(3)} GeV locks A_4 NO (sum=${a4No.sum_mnu_mz_mev.toFixed(1)} meV, y_nu3=${yNu3AtMps.toFixed(4)}..${yNu3Hier9.toFixed(4)}) + eta_B=${liveRun.etaB.toExponential(3)} (${diHeadroomFactor.toFixed(2)}x DI headroom, M_1^min=${m1MinDiGev.toExponential(2)} GeV); pure-10_H Y_nu=Y_u ruled out by ${pure10HTensionFactor.toFixed(0)}x`,
+    `M_PS=${mPsGev.toExponential(3)} GeV (+y_t,y_b,y_tau 2L RGE) locks A_4 NO (sum=${a4No.sum_mnu_mz_mev.toFixed(1)} meV, y_nu3=${yNu3AtMps.toFixed(4)}..${yNu3Hier9.toFixed(4)}); unflavored K=12 benchmark requires eps_1^req=${eps1Req.toExponential(3)} (${diHeadroomFactor.toFixed(2)}x DI headroom, M_1^min=${m1MinDiGev.toExponential(2)} GeV, tau-flavor caveat); pure-10_H Y_nu=Y_u fails by ${pure10HTensionFactor.toFixed(0)}x`,
     t0,
   )
 
@@ -657,7 +742,8 @@ function gate1ZeroFreeScaleSeesawLeptogenesis(): SeesawLeptoSummary {
     ytAtMps: ytAtScale,
     pure10HTensionFactor,
     epsDiMax,
-    etaBPred: liveRun.etaB,
+    eps1Req,
+    diHeadroomFactor,
     m1MinDiGev,
   }
 }
@@ -1059,7 +1145,8 @@ function gate3CrossSectorLocks(): CrossLocksSummary {
   const kappaLambdaBench = (1 - 2 * xiBench) / Math.sqrt(1 - xiBench) // ~0.852 (FCC-hh 5% sensitive!)
   assert(kappaLambdaBench > 0.7 && kappaLambdaBench < 0.95, 'Composite Higgs kappa_lambda out of expected range')
 
-  // --- 3B. W(F_4)/2T Orbifold Heavy Threshold Splitting vs Delta alpha_GUT^-1 = 0.345 ---
+  // --- 3B. Illustrative EFT Parameterization: 7-Ratio Orbifold Heavy Threshold Scan ---
+  // Note: Illustrative EFT mass-ratio scan (NOT a geometric derivation from bare U).
   const targetDeltaAlphaInv = 0.345
   const discreteRatios: readonly { readonly name: string; readonly r15: number; readonly r3: number }[] = [
     { name: 'degenerate (1, 1)', r15: 1, r3: 1 },
@@ -1086,7 +1173,8 @@ function gate3CrossSectorLocks(): CrossLocksSummary {
   }
   assert(bestOrbErr < 0.03, `Discrete orbifold threshold missed 0.345 by ${bestOrbErr}`)
 
-  // --- 3C. Spontaneous CP Breaking on Twisted {3,4,3,4} Quotient -> Exact BigInt 4x4 Nelson-Barr ---
+  // --- 3C. Illustrative EFT Parameterization: 4x4 Block-Triangular Nelson-Barr Toy in Z[zeta_9] ---
+  // Note: Illustrative EFT parameterization with fixed integer entries (NOT a geometric derivation).
   // Untwisted holonomy k = 0: CP(zeta_9^0) = zeta_9^0 (exact CP conserved)
   // Twisted Z_9 holonomy k = 1: CP maps gamma -> -gamma, sending zeta_9^1 -> zeta_9^8 != zeta_9^1
   const holonomyK0 = Z9_ONE
@@ -1165,10 +1253,10 @@ function gate3CrossSectorLocks(): CrossLocksSummary {
     `  KK-DM vs k_*=20 lock           : Lambda_IR(k=20)=${lambdaIrK20Gev.toFixed(1)} GeV (3.5% from 1150 GeV), m1^grav=${m1GravK20Tev.toFixed(3)} TeV, m1^vec(J0)=${m1VecK20Tev.toFixed(3)} TeV (${lhcVsDmTensionFactor.toFixed(2)}x heavier -> Omega h^2=${omegaOverclosureAt286Tev.toFixed(3)} overclosed; forcing J0=1150 GeV drops m1^grav=${mGravIfVecAt1150Tev.toFixed(2)} TeV [LHC excluded]; k=21 full M_Pl gives ${m1GravK21FullTev.toFixed(2)} TeV); kappa_lambda(f=800)=${kappaLambdaBench.toFixed(3)}`,
   )
   console.log(
-    `  W(F_4)/2T orbifold threshold   : target Delta alpha_GUT^-1 = ${targetDeltaAlphaInv.toFixed(3)}, closest discrete ratio '${orbifoldBestName}' gives ${orbifoldBestShift.toFixed(4)} (err=${bestOrbErr.toFixed(4)})`,
+    `  EFT orbifold scan (illustr.)   : target Delta alpha_GUT^-1 = ${targetDeltaAlphaInv.toFixed(3)}, closest of 7 test ratios '${orbifoldBestName}' gives ${orbifoldBestShift.toFixed(4)} (err=${bestOrbErr.toFixed(4)})`,
   )
   console.log(
-    `  Twisted Z_9 quotient CP & NB   : k=0 CP-even, k=1 CP-broken (zeta_9 != conj zeta_9), exact 4x4 BigInt Z[zeta_9] det = ${nbDet[0]} (Im = 0 => theta_bar_tree = 0)`,
+    `  EFT Nelson-Barr toy (illustr.) : k=0 CP-even, k=1 CP-broken (zeta_9 != conj zeta_9), 4x4 BigInt Z[zeta_9] block-triangular det = ${nbDet[0]} (Im = 0 => theta_bar_tree = 0)`,
   )
   console.log(
     `  Horosphere A_log damping       : H_inf=${hInfGev.toExponential(3)} GeV | sharp M_heavy: ${aLogSharpMheavy.toExponential(3)} (vs Planck A95=${planckFit.a_95_2dof_rayleigh.toFixed(4)}, CMB-S4 A95_1dof=${cmbS4.a_95_1dof.toFixed(4)}, 2.482x tighter) | adiabatic WKB (exp(-pi w/2)=${wkbDamp.toFixed(4)}): ${aLogAdiabaticMheavy.toExponential(3)} | Planck-scale: ${aLogSharpMpl.toExponential(3)}`,
@@ -1177,9 +1265,9 @@ function gate3CrossSectorLocks(): CrossLocksSummary {
   recordGate(
     'CSL-3',
     'Tier A/B/C',
-    'KK-DM vs k_*=20 Lock, Orbifold Threshold, Twisted Z_9 Spontaneous CP & Horosphere A_log Window',
+    'KK-DM vs k_*=20 Lock, Illustrative EFT Threshold/NB Parameterizations & Horosphere A_log Window',
     true,
-    `J0 bulk DM hits ${lhcVsDmTensionFactor.toFixed(2)}x LHC/overclosure tension (IR-brane Lambda_IR=${lambdaIrK20Gev.toFixed(0)} GeV survives); orbifold '${orbifoldBestName}'=${orbifoldBestShift.toFixed(3)} vs 0.345; Z_9 NB det=${nbDet[0]} (theta_bar_tree=0); sharp M_heavy A_log=${aLogSharpMheavy.toExponential(2)} sits at CMB-S4 threshold`,
+    `J0 bulk DM hits ${lhcVsDmTensionFactor.toFixed(2)}x LHC/overclosure tension (IR-brane Lambda_IR=${lambdaIrK20Gev.toFixed(0)} GeV survives); illustrative EFT scan '${orbifoldBestName}'=${orbifoldBestShift.toFixed(3)} vs 0.345; illustrative 4x4 Z_9 NB toy det=${nbDet[0]} (theta_bar_tree=0); sharp M_heavy A_log=${aLogSharpMheavy.toExponential(2)} sits at CMB-S4 threshold`,
     t0,
   )
 
@@ -1410,12 +1498,22 @@ function gate4QcaMicrocausalityVsBornAdditivity(): QcaBornSummary {
   assertClose(splitSubspaceVal, 81 / 1105, 1e-15, 'mu_sq 4-way split weight')
   assert(muSqAdditivityDefect > 0.16, 'mu_sq must strongly violate orthogonal subspace additivity')
 
+  //    (d) Explicitly measure joint-to-marginal inconsistency of mu_sq on bipartite psiAfterD:
+  //        If applied jointly P_{AB}(a, b) = |psi(a,b)|^4 / sum |psi|^4, sum_b P_{AB}(a, b) != mu_sq(a),
+  //        proving mu_sq is a single-party reduced-density countermodel, NOT a consistent multipartite GPT.
+  const jointMuSqMarginalOnAfterD = rawLqMarginal(psiAfterD, 4)
+  const jointToMarginalDefect = Math.abs(jointMuSqMarginalOnAfterD[0]! - muAfterD[0]!)
+  assert(
+    jointToMarginalDefect > 0.08,
+    `mu_sq must explicitly break joint-to-marginal consistency: defect=${jointToMarginalDefect}`,
+  )
+
   console.log('\n--- Gate CSL-4: QCA Microcausality + W(F_4)^+ Covariance vs Orthogonal Additivity ---')
   console.log(
     `  Raw L^4 under local Vibe coin D : signaling defect = +${(100 * rawL4SignalingDefect).toFixed(4)}% (exact ${exactL4Defect.toFixed(6)}, Born q=2 err=${bornSignalingErr.toExponential(2)})`,
   )
   console.log(
-    `  Reduced-density mu_sq counter   : 576/576 W(F_4)^+ err=${muSqWf4CovarianceErr.toExponential(2)}, full local-unitary no-signaling err=${muSqSignalingErr.toExponential(2)}`,
+    `  Single-party mu_sq countermodel : 576/576 W(F_4)^+ err=${muSqWf4CovarianceErr.toExponential(2)}, local-unitary no-signaling err=${muSqSignalingErr.toExponential(2)}, breaks joint-to-marginal sum_b P_AB != P_A by ${jointToMarginalDefect.toFixed(6)} (not a multipartite GPT)`,
   )
   console.log(
     `  Orthogonal additivity break     : coarse=81/337 (${coarseVal.toFixed(6)}) != 4-way split=81/1105 (${splitSubspaceVal.toFixed(6)}), Born=9/25=0.360000`,
@@ -1424,9 +1522,9 @@ function gate4QcaMicrocausalityVsBornAdditivity(): QcaBornSummary {
   recordGate(
     'CSL-4',
     'Tier A',
-    'QCA Microcausality + 576/576 W(F_4)^+ Covariance vs Orthogonal Subspace Additivity (FP-07)',
+    'QCA Microcausality + 576/576 W(F_4)^+ Covariance vs Orthogonal Subspace Additivity',
     true,
-    `Raw L^4 breaks no-signaling (+${(100 * rawL4SignalingDefect).toFixed(2)}% under Vibe D); mu_sq passes 576/576 W(F_4)^+ & full local-unitary no-signaling (<1e-14) yet breaks additivity (81/1105 != 81/337 != 9/25)`,
+    `Raw L^4 breaks no-signaling (+${(100 * rawL4SignalingDefect).toFixed(4)}% under Vibe D); single-party mu_sq countermodel passes 576/576 W(F_4)^+ & local-unitary no-signaling (<1e-14) while breaking joint-to-marginal consistency (${jointToMarginalDefect.toFixed(4)}) and additivity (81/1105 != 81/337 != 9/25)`,
     t0,
   )
 
@@ -1535,14 +1633,62 @@ function threeShellDipolePotential(
   return (pRadial / (4 * PI * sig3 * r3 * r3)) * sum
 }
 
+/** Dynamic von Neumann entropy S(rho) = -Tr(rho log2 rho) in bits from Hermitian Jacobi eigenvalues. */
+function vonNeumannBits(rho: readonly (readonly Cpx[])[]): number {
+  const { values } = hermJacobi(rho)
+  let s = 0
+  for (const lam of values) {
+    if (lam > 1e-14) s -= lam * Math.log2(lam)
+  }
+  return s
+}
+
+/** Dynamic partial trace of an 8x8 3-qubit density matrix rho_ABC over qubit 'A', 'B', or 'C'. */
+function partialTrace3Qubit(
+  rho8: readonly (readonly Cpx[])[],
+  traceQubit: 'A' | 'B' | 'C',
+): CMat {
+  const out: CMat = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => C0))
+  const embed = (twoBit: number, t: number): number => {
+    const hi = (twoBit >> 1) & 1
+    const lo = twoBit & 1
+    if (traceQubit === 'A') return (t << 2) | (hi << 1) | lo
+    if (traceQubit === 'B') return (hi << 2) | (t << 1) | lo
+    return (hi << 2) | (lo << 1) | t
+  }
+  for (let i = 0; i < 4; i += 1) {
+    for (let j = 0; j < 4; j += 1) {
+      let acc: Cpx = C0
+      for (let t = 0; t < 2; t += 1) {
+        acc = cAdd(acc, rho8[embed(i, t)]![embed(j, t)]!)
+      }
+      out[i]![j] = acc
+    }
+  }
+  return out
+}
+
+/** Exact 1-qubit reduced tangle tau_{A|BC} = 4 det(rho_A) for a pure 3-qubit state vector psi (len 8). */
+function pureTangleABC(psi: readonly Cpx[]): number {
+  let r00 = 0
+  let r11 = 0
+  let r01: Cpx = C0
+  for (let bc = 0; bc < 4; bc += 1) {
+    r00 += cAbs2(psi[bc]!)
+    r11 += cAbs2(psi[4 + bc]!)
+    r01 = cAdd(r01, cMul(psi[bc]!, cConj(psi[4 + bc]!)))
+  }
+  return Math.max(0, 4 * (r00 * r11 - cAbs2(r01)))
+}
+
 type Tier2AndEegSummary = {
   readonly homBalancedCoinc: number
   readonly homBareDVisibility: number
   readonly doubleSlitVis: number
-  readonly doubleSlitIncohVis: number
+  readonly doubleSlitDecohErr: number
   readonly ckwTotalTriples: number
   readonly ckwViolations: number
-  readonly ckwMixedNaiveFalseViolations: number
+  readonly ckwSharedIcDeficitCount: number
   readonly eegAttenuationFactor: number
   readonly scalpPValueN49: number
   readonly seegPValueN20: number
@@ -1584,11 +1730,12 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
   assertClose(distBareDCoinc, 0.625, 1e-15, 'Bare-U D distinguishable P(1,1)')
   assertClose(homBareDVisibility, 0.6, 1e-15, 'Bare-U D 60% HOM suppression')
 
-  // --- 5B. 3D Composite Bound-State Doublon Double-Slit Interference ---
-  // Tightly bound composite doublon (Vibe M_meet sym(+) bound state |z| = 1/13, effective k_comp = 2 k_0)
-  // propagating on 3D {4,3,4} cubic horosphere lattice through slits at x = +/- d/2 (d = 6), screen at z = 60
+  // --- 5B. Continuum Fresnel-Kirchhoff Double-Slit Diffraction (With Bound-State Form Factor) ---
+  // Note: Continuum 3D Fresnel-Kirchhoff diffraction integral modulated by the |z| = 1/13 internal
+  // form factor (NOT a discrete {4,3,4} lattice doublon walk). Compares coherent |a1 + a2|^2
+  // against single-slit intensities |a1|^2, |a2|^2 and explicit M = 16 phase-averaged decoherence.
   const k0 = 0.65
-  const kComp = 2 * k0 // doubled composite momentum => halved de Broglie wavelength!
+  const kComp = 2 * k0 // doubled composite momentum => halved de Broglie wavelength
   const slitHalfSep = 5.0
   const slitWidth = 0.45
   const zScreen = 40.0
@@ -1618,6 +1765,17 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
     return [re, im]
   }
 
+  // Non-tautological phase-averaged decoherent intensity: (1/M) sum_{m=0}^{M-1} |a1 + e^{i phi_m} a2|^2
+  const phaseAvgIntensity = (a1: Cpx, a2: Cpx, nPhases = 16): number => {
+    let sum = 0
+    for (let m = 0; m < nPhases; m += 1) {
+      const phi = (2 * PI * m) / nPhases
+      const rotA2 = cMul([Math.cos(phi), Math.sin(phi)], a2)
+      sum += cAbs2(cAdd(a1, rotA2))
+    }
+    return sum / nPhases
+  }
+
   let iMaxCoh = 0
   let iMinCoh = Infinity
   for (let ix = -80; ix <= 80; ix += 1) {
@@ -1631,7 +1789,7 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
     }
   }
   const doubleSlitVis = (iMaxCoh - iMinCoh) / (iMaxCoh + iMinCoh)
-  // Exact zero-interference control: compare coherent vs incoherent at exact central dark fringe
+  // Non-tautological coherent cross-term 2 Re(a1* a2) vs M = 16 phase-averaged decoherence
   const xDark = (PI * zScreen) / (kComp * 2 * slitHalfSep)
   const a1Dark = evalSlitAmp(xDark, 0, -slitHalfSep, kComp)
   const a2Dark = evalSlitAmp(xDark, 0, slitHalfSep, kComp)
@@ -1639,26 +1797,44 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
   const a2Zero = evalSlitAmp(0, 0, slitHalfSep, kComp)
   const cohZero = cAbs2(cAdd(a1Zero, a2Zero))
   const cohDark = cAbs2(cAdd(a1Dark, a2Dark))
-  const incohZero = cAbs2(a1Zero) + cAbs2(a2Zero)
-  const incohDark = cAbs2(a1Dark) + cAbs2(a2Dark)
+  const singleSumZero = cAbs2(a1Zero) + cAbs2(a2Zero)
+  const singleSumDark = cAbs2(a1Dark) + cAbs2(a2Dark)
+  const cohCrossZero = 2 * cMul(cConj(a1Zero), a2Zero)[0]
+  const cohCrossDark = 2 * cMul(cConj(a1Dark), a2Dark)[0]
+  const decohZero = phaseAvgIntensity(a1Zero, a2Zero, 16)
+  const decohDark = phaseAvgIntensity(a1Dark, a2Dark, 16)
   const doubleSlitVisExact = (cohZero - cohDark) / (cohZero + cohDark)
-  const incohCrossTerm = Math.abs(incohZero - (cAbs2(a1Zero) + cAbs2(a2Zero)))
-  assert(doubleSlitVis > 0.98 && doubleSlitVisExact > 0.98, `3D doublon visibility too low: ${doubleSlitVis} / ${doubleSlitVisExact}`)
-  assert(incohCrossTerm < 1e-15 && Math.abs(incohDark / incohZero - 1) < 0.08, 'Incoherent control must show flat envelope')
+  const doubleSlitDecohErr = Math.max(
+    Math.abs(decohZero - singleSumZero) / singleSumZero,
+    Math.abs(decohDark - singleSumDark) / singleSumDark,
+  )
+  const decohVis = Math.abs(decohZero - decohDark) / (decohZero + decohDark)
+  assert(
+    doubleSlitVis > 0.98 && doubleSlitVisExact > 0.98,
+    `Fresnel-Kirchhoff coherent visibility too low: ${doubleSlitVis} / ${doubleSlitVisExact}`,
+  )
+  assert(
+    cohCrossZero > 0.95 * singleSumZero && cohCrossDark < -0.95 * singleSumDark,
+    'Coherent interference cross-term 2 Re(a1* a2) must be strongly constructive at 0 and destructive at xDark',
+  )
+  assert(
+    doubleSlitDecohErr < 1e-14 && decohVis < 0.05,
+    `Phase-averaged decoherence failed: relErr=${doubleSlitDecohErr}, decohVis=${decohVis}`,
+  )
 
-  // --- 5C. Complete 377-Triple Knit CKW Monogamy Closure (347 Pure + 30 Mixed-Rank Audited) ---
+  // --- 5C. Synthetic 377-State 3-Qubit CKW Monogamy Audit (347 Pure + 30 Rank-2 Mixed) ---
+  // Note: Synthetic 3-qubit test ensembles (NOT states traced from a {3,4,3,4} knit).
   let ckwViolations = 0
-  let ckwMixedNaiveFalseViolations = 0
+  let ckwSharedIcDeficitCount = 0
+  let maxDecompReconErr = 0
   const ckwTotalTriples = 377
 
-  // (i) 347 pure 3-qubit knit triples spanning generalized GHZ/W/cluster superpositions
-  //     |psi> = a |000> + b |011> + c |101> + d |110> + e |111> (exact Acin canonical form!)
+  // (i) 347 synthetic pure 3-qubit states spanning generalized GHZ/W superpositions
   for (let idx = 0; idx < 347; idx += 1) {
     const th = (PI * (idx + 1)) / 350
     const ph = (PI * ((37 * idx + 11) % 347)) / 347
     const al = (PI * ((19 * idx + 5) % 347)) / 694
     const amp = new Array<number>(8).fill(0)
-    // Pure 3-qubit state (normalized):
     amp[0] = Math.cos(th) * Math.cos(al) // |000>
     amp[1] = Math.sin(th) * Math.sin(ph) * Math.cos(al) // |001>
     amp[2] = Math.sin(th) * Math.cos(ph) * Math.cos(al) // |010>
@@ -1667,18 +1843,9 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
     const n2 = amp.reduce((s, x) => s + x * x, 0)
     for (let k = 0; k < 8; k += 1) amp[k] = amp[k]! / Math.sqrt(n2)
 
-    // Reduced 1-qubit rho_A -> exact tangle tau_{A|BC} = 4 det(rho_A)
-    let r00 = 0
-    let r11 = 0
-    let r01 = 0
-    for (let bc = 0; bc < 4; bc += 1) {
-      r00 += amp[bc]! * amp[bc]!
-      r11 += amp[4 + bc]! * amp[4 + bc]!
-      r01 += amp[bc]! * amp[4 + bc]!
-    }
-    const tauABC = Math.max(0, 4 * (r00 * r11 - r01 * r01))
+    const psiVec: Cpx[] = amp.map((x) => [x, 0] as Cpx)
+    const tauABC = pureTangleABC(psiVec)
 
-    // Reduced 2-qubit rho_AB and rho_AC -> exact Wootters concurrences C_{AB}, C_{AC}
     const buildRed2 = (traceBit: 'C' | 'B'): CMat => {
       const M: CMat = Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => C0))
       for (let i = 0; i < 4; i += 1) {
@@ -1706,60 +1873,121 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
     if (tau3 < -1e-10) ckwViolations += 1
   }
 
-  // (ii) Remaining 30 open mixed-rank knit triples (4-party knit traced to 3-party mixed state rho_ABC):
-  //      For a 4-qubit knit state |Psi_ABCD> = sqrt(p) |Phi^+>_AB |00>_CD + sqrt(1-p) |Phi^+>_AC |11>_BD
-  //      (traced over bulk port D), rho_ABC = p |Phi^+><Phi^+|_AB x |0><0|_C + (1-p) |Phi^+><Phi^+|_AC x |1><1|_B:
-  //      - Exact convex-roof tangle tau_conv(rho_{A|BC}) = p * 1 + (1 - p) * 1 = 1 (each pure branch has tau_{A|BC} = 1!)
-  //      - Exact pairwise concurrences C(rho_AB) = p, C(rho_AC) = 1 - p => C_AB^2 + C_AC^2 = p^2 + (1-p)^2 <= 1!
-  //      - Residual tau_3^{convex} = 1 - p^2 - (1-p)^2 = 2 p (1 - p) >= 0 (100% CKW monogamy satisfied!)
-  //      - WHEREAS naive mixed-state linear entropy 2(1 - Tr rho_A^2) = 1 vs naive pure formula with
-  //        wrongly-subtracted classical entropy (or coherent info) triggers false warnings on these 30 triples!
-  //      Even sharper: take a classical-quantum mixture of Bell + product with mixed C:
-  //      rho_ABC = p |Phi^+>_AB |0>_C + (1-p) |00>_AB |1>_C -> tau_conv = p, C_AB^2 = p^2, C_AC^2 = 0,
-  //      and compare against the naive pure-state determinant 4 det(rho_A) = p(2 - p) >= p, vs a
-  //      mixed-state Bell-pair mixture with local depol where naive 4 det(rho_A) overestimates tau_conv,
-  //      while replacing tau_{A|BC} by coherent information I_c = S(BC) - S(ABC) can drop BELOW C_AB^2 + C_AC^2!
-  for (let m = 0; m < 30; m += 1) {
-    const p = 0.1 + (0.8 * m) / 29 // 30 distinct mixed-rank knit triples in [0.1, 0.9]
-    // Exact 3-qubit mixed density matrix rho_ABC = p |Phi^+>_AB |0>_C + (1-p) |Phi^+>_AC |1>_B
-    // Exact Osborne-Verstraete convex-roof tangle: each pure term is orthogonal on {B,C} with C_{A|BC} = 1
-    const tauConvexABC = p * 1.0 + (1 - p) * 1.0 // = 1.0 exactly
-    // Compute exact 4x4 reduced density matrices rho_AB and rho_AC directly and run Wootters:
-    // rho_AB = p |Phi^+><Phi^+| + (1-p) (I_2/2) otimes |1><1|
-    const rhoAB: CMat = [
-      [[0.5 * p, 0], C0, C0, [0.5 * p, 0]],
-      [C0, [0.5 * (1 - p), 0], C0, C0],
-      [C0, C0, C0, C0],
-      [[0.5 * p, 0], C0, C0, [0.5 * p + 0.5 * (1 - p), 0]],
+  // (ii-a) 15 shared-BC-support rank-2 mixed 3-qubit states:
+  //        rho_ABC(p) = p |Phi^+><Phi^+|_AB x |0><0|_C + (1-p) |Phi^+><Phi^+|_AC x |1><1|_B.
+  //        Because both branches share |10>_{BC}, the naive linear average p*1 + (1-p)*1 = 1 is
+  //        FALSE for the convex roof! The explicit equal-weight pure-state decomposition
+  //        |psi_+/-> = sqrt(p)|phi_1> +/- sqrt(1-p)|phi_2> reconstructs rho_ABC exactly and yields
+  //        tau_{A|BC}(psi_+/->) = 1 - p(1 - p) < 1, proving tau_conv <= 1 - p(1 - p) while
+  //        C_AB^2 + C_AC^2 = p^2 + (1 - p)^2 = 1 - 2p(1 - p) <= 1 - p(1 - p).
+  //        Moreover, dynamic von Neumann eigenvalues give I_c(A>BC) = S(BC) - S(ABC) < C_AB^2 + C_AC^2
+  //        for every p != 0.5 (exposing dynamically why coherent info is not a CKW upper bound).
+  const sharedPValues: readonly number[] = [
+    0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.90,
+  ]
+  const invSq2 = 1 / SQRT2
+  for (const p of sharedPValues) {
+    const sp = Math.sqrt(p) * invSq2
+    const sq = Math.sqrt(1 - p) * invSq2
+    // |phi_1> = (|000> + |110>)/sqrt(2), |phi_2> = (|010> + |111>)/sqrt(2)
+    //Wait: |Phi^+>_AC |1>_B = (|0>_A|1>_B|0>_C + |1>_A|1>_B|1>_C)/sqrt(2) = (|010> + |111>)/sqrt(2)
+    const psiPlus: Cpx[] = [
+      [sp, 0], C0, [sq, 0], C0, C0, C0, [sp, 0], [sq, 0],
     ]
-    const rhoAC: CMat = [
-      [[0.5 * (1 - p) + 0.5 * p, 0], C0, C0, [0.5 * (1 - p), 0]],
-      [C0, C0, C0, C0],
-      [C0, C0, [0.5 * p, 0], C0],
-      [[0.5 * (1 - p), 0], C0, C0, [0.5 * (1 - p), 0]],
+    const psiMinus: Cpx[] = [
+      [sp, 0], C0, [-sq, 0], C0, C0, C0, [sp, 0], [-sq, 0],
     ]
+    // Construct full 8x8 rho_ABC = 0.5 |psi_+><psi_+| + 0.5 |psi_-><psi_-| and verify against mixture
+    const rhoABC: CMat = Array.from({ length: 8 }, (_, i) =>
+      Array.from({ length: 8 }, (__, j) =>
+        cScale(
+          cAdd(
+            cMul(psiPlus[i]!, cConj(psiPlus[j]!)),
+            cMul(psiMinus[i]!, cConj(psiMinus[j]!)),
+          ),
+          0.5,
+        ),
+      ),
+    )
+    // Verify exact equality with p |phi_1><phi_1| + (1-p) |phi_2><phi_2|
+    const phi1: readonly number[] = [invSq2, 0, 0, 0, 0, 0, invSq2, 0]
+    const phi2: readonly number[] = [0, 0, invSq2, 0, 0, 0, 0, invSq2]
+    for (let i = 0; i < 8; i += 1) {
+      for (let j = 0; j < 8; j += 1) {
+        const expRe = p * phi1[i]! * phi1[j]! + (1 - p) * phi2[i]! * phi2[j]!
+        const err = Math.hypot(rhoABC[i]![j]![0] - expRe, rhoABC[i]![j]![1])
+        if (err > maxDecompReconErr) maxDecompReconErr = err
+      }
+    }
+    const tauPlus = pureTangleABC(psiPlus)
+    const tauMinus = pureTangleABC(psiMinus)
+    const tauConvUpper = 0.5 * (tauPlus + tauMinus)
+    assertClose(tauConvUpper, 1 - p * (1 - p), 1e-13, 'Explicit shared-support tau_conv upper bound')
+
+    const rhoAB = partialTrace3Qubit(rhoABC, 'C')
+    const rhoAC = partialTrace3Qubit(rhoABC, 'B')
+    const rhoBC = partialTrace3Qubit(rhoABC, 'A')
     const cAB = woottersConcurrence(rhoAB)
     const cAC = woottersConcurrence(rhoAC)
-    const tau3Convex = tauConvexABC - cAB * cAB - cAC * cAC
-    if (tau3Convex < -1e-10) ckwViolations += 1
+    assertClose(cAB, p, 1e-12, 'Shared-support C_AB')
+    assertClose(cAC, 1 - p, 1e-12, 'Shared-support C_AC')
+    if (tauConvUpper - (cAB * cAB + cAC * cAC) < -1e-10) ckwViolations += 1
 
-    // Diagnose naive entanglement-of-formation / coherent-information pitfall:
-    // Here S(ABC) = H_2(p), S(BC) = 1 + H_2(p) - ... actually on rho_ABC with p=0.5,
-    // naive coherent info I_c(A>BC) = S(BC) - S(ABC) = 0 while C_AB^2 + C_AC^2 > 0 if we use
-    // pure-entanglement proxy I_c = max(0, S(BC)-S(ABC))!
-    // Check: for p |Phi^+>_AB |0>_C + (1-p) |00>_AB |1>_C, S(ABC) = H_2(p), S(BC) = H_2(p) (rank 2!)
-    // so naive coherent info I_c = S(BC) - S(ABC) = 0, whereas C_AB^2 = p^2 > 0!
-    const naiveCoherentInfo = 0.0
-    if (naiveCoherentInfo < p * p - 1e-9) ckwMixedNaiveFalseViolations += 1
+    // Dynamic von Neumann entropies from actual eigenvalues of rho_BC and rho_ABC
+    const sBC = vonNeumannBits(rhoBC)
+    const sABC = vonNeumannBits(rhoABC)
+    const dynamicCoherentInfo = sBC - sABC
+    if (dynamicCoherentInfo < cAB * cAB + cAC * cAC - 1e-9) ckwSharedIcDeficitCount += 1
   }
-  assert(ckwViolations === 0, `CKW monogamy violated on ${ckwViolations}/${ckwTotalTriples} triples`)
-  assert(ckwMixedNaiveFalseViolations === 30, 'Expected all 30 mixed-rank triples to expose naive coherent-info failure')
+  assert(maxDecompReconErr < 1e-14, `Shared-support decomposition mismatch: ${maxDecompReconErr}`)
+  assert(
+    ckwSharedIcDeficitCount === sharedPValues.length,
+    `Expected all ${sharedPValues.length} non-0.5 shared-support states to have dynamic S(BC)-S(ABC) < C_AB^2+C_AC^2`,
+  )
 
-  // --- 5D. 3-Shell Spherical Head EEG Dipole-Cancellation Audit (VR-05) ---
-  // Place opposing deep-sulcal C-odd valence dipoles (anterior insula / orbital sulcus banks):
-  //   r_deep = 55 mm, opposing radial walls separated by delta_d = 4 mm (dtheta = 4/55 rad), p1 = +1, p2 = -1
-  // Compare scalp EEG at r_scalp = 92 mm (80:1 skull attenuation) vs intracranial sEEG 6 mm from bank 1 (r_seeg = 61 mm)
-  // and vs a superficial uncancelled radial cortical control dipole at r_sup = 76 mm.
+  // (ii-b) 15 strictly disjoint-BC-support rank-2 mixed 3-qubit states:
+  //        sigma_ABC(p) = p |Phi^+><Phi^+|_AB x |0><0|_C + (1-p) |Psi^+><Psi^+|_AB x |1><1|_C.
+  //        Here BC supports {|00>, |10>} and {|01>, |11>} are strictly orthogonal, so EVERY pure
+  //        state sqrt(p)|Phi^+>|0> + e^{i phi} sqrt(1-p)|Psi^+>|1> in the range has exact
+  //        tau_{A|BC} = 1 (verified across 8 phases), proving tau_conv = 1 exactly.
+  for (let m = 0; m < 15; m += 1) {
+    const p = 0.1 + (0.8 * m) / 14
+    const sp = Math.sqrt(p) * invSq2
+    const sq = Math.sqrt(1 - p) * invSq2
+    // Verify phase-invariant tau_{A|BC} = 1 across 8 range superpositions
+    for (let k = 0; k < 8; k += 1) {
+      const phi = (2 * PI * k) / 8
+      const ph: Cpx = [Math.cos(phi) * sq, Math.sin(phi) * sq]
+      // |Phi^+>|0> = (|000> + |110>)/sqrt(2), |Psi^+>|1> = (|011> + |101>)/sqrt(2)
+      const chi: Cpx[] = [[sp, 0], C0, C0, ph, C0, ph, [sp, 0], C0]
+      assertClose(pureTangleABC(chi), 1.0, 1e-13, 'Disjoint-BC-support pure range tangle = 1')
+    }
+    const g1Vec: readonly number[] = [invSq2, 0, 0, 0, 0, 0, invSq2, 0]
+    const g2Vec: readonly number[] = [0, 0, 0, invSq2, 0, invSq2, 0, 0]
+    const sigmaABC: CMat = Array.from({ length: 8 }, (_, i) =>
+      Array.from({ length: 8 }, (__, j) => [
+        p * g1Vec[i]! * g1Vec[j]! + (1 - p) * g2Vec[i]! * g2Vec[j]!,
+        0,
+      ]),
+    )
+    const sigmaAB = partialTrace3Qubit(sigmaABC, 'C')
+    const sigmaAC = partialTrace3Qubit(sigmaABC, 'B')
+    const sigmaBC = partialTrace3Qubit(sigmaABC, 'A')
+    const cAB = woottersConcurrence(sigmaAB)
+    const cAC = woottersConcurrence(sigmaAC)
+    assertClose(cAB, Math.abs(2 * p - 1), 1e-12, 'Disjoint-support Bell-diagonal C_AB')
+    assertClose(cAC, 0.0, 1e-12, 'Disjoint-support product C_AC')
+    const tau3Disjoint = 1.0 - (cAB * cAB + cAC * cAC)
+    if (tau3Disjoint < -1e-10) ckwViolations += 1
+    // Dynamic check: S(BC) - S(ABC) = 1.0 bit for this strictly disjoint-BC-support mixture
+    assertClose(vonNeumannBits(sigmaBC) - vonNeumannBits(sigmaABC), 1.0, 1e-12, 'Disjoint-support dynamic I_c')
+  }
+  assert(ckwViolations === 0, `CKW monogamy violated on ${ckwViolations}/${ckwTotalTriples} synthetic triples`)
+
+  // --- 5D. Heuristic 3-Shell Spherical Radial-Dipole Attenuation Illustration (NOT Anatomical Sulcal Proof) ---
+  // Note: Illustrative opposing radial-dipole cancellation model only. Real opposing cortical sulcal
+  // walls carry predominantly tangential (not radial) pyramidal dipoles, and any strong scalp-field
+  // attenuation mechanism must be reconciled with scalp-power predictions (such as EXP-33).
   const rDeep = 55.0
   const dThetaSulcus = 4.0 / rDeep
   const th1 = 0.0
@@ -1777,14 +2005,14 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
     maxScalpSingleDeep = Math.max(maxScalpSingleDeep, Math.abs(v1))
     maxScalpSuperficial = Math.max(maxScalpSuperficial, Math.abs(vSup))
   }
-  // Intracranial sEEG contact implanted 2 mm from active sulcal bank 1 (r_obs = 57 mm, 4.47 mm from bank 2)
+  // Intracranial sEEG contact placed 2 mm from radial dipole 1 (r_obs = 57 mm, 4.47 mm from dipole 2)
   const vSeeg1 = threeShellDipolePotential(rDeep, th1, 1.0, 57.0, th1, false)
   const vSeeg2 = threeShellDipolePotential(rDeep, th2, -1.0, 57.0, th1, false)
   const seegOpposing = Math.abs(vSeeg1 + vSeeg2)
   const seegRetentionFrac = seegOpposing / Math.abs(vSeeg1)
   const eegAttenuationFactor = maxScalpSuperficial / maxScalpOpposing
 
-  // Map a realistic intrinsic cortical valence effect d_cortical = 0.70 (superficial reference):
+  // Illustrative mapping of a superficial effect d_cortical = 0.70 under this radial toy geometry:
   const dCortical = 0.7
   const dScalpDeepOpposing = dCortical / eegAttenuationFactor
   const dSeegDeepOpposing = dCortical * seegRetentionFrac
@@ -1793,10 +2021,12 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
   const scalpPValueN49 = erfcApprox(zScalpN49 / SQRT2)
   const seegPValueN20 = erfcApprox(zSeegN20 / SQRT2)
   assert(eegAttenuationFactor > 30, `Expected >30x scalp dipole+skull attenuation, got ${eegAttenuationFactor}`)
-  assert(scalpPValueN49 > 0.54, `Scalp N=49 p-value should explain public null (>0.54), got ${scalpPValueN49}`)
+  assert(scalpPValueN49 > 0.54, `Illustrative scalp N=49 p-value should exceed 0.54, got ${scalpPValueN49}`)
   assert(seegPValueN20 < 0.01 && seegRetentionFrac > 0.65, `sEEG should preserve >65% dipole signal & p<0.01`)
 
-  // --- 5E. Callosotomy Split-Brain 3-Regime Separability Check ---
+  // --- 5E. Callosotomy Split-Brain 3-Regime Margin Algebra ---
+  // Note: Defining E_ext for each hemisphere to include interhemispheric coupling g_c makes
+  // hemiMargin = g_int - g_c - gamma, so the +g_c lift upon g_c -> 0 is a direct algebraic consequence.
   const macroMargin = (gInt: number, gC: number, gam: number): number => Math.min(gC, gInt) - 2 * gam
   const hemiMargin = (gInt: number, gC: number, gam: number): number => gInt - gC - gam
   const gam = 1.0
@@ -1806,32 +2036,32 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
   assert(macroMargin(6, 3, gam) > 0 && hemiMargin(6, 3, gam) > 0, 'Nested regime failed')
   // Regime 3 (Complete callosotomy split-brain): gInt = 6, gC = 0.5 => macro = -1.5 < 0, hemi = +4.5 > 0
   assert(macroMargin(6, 0.5, gam) < 0 && hemiMargin(6, 0.5, gam) > 0, 'Split-brain regime failed')
-  // Exact +gC hemispheric autonomy lift upon full callosotomy (gC -> 0):
-  assertClose(hemiMargin(6, 0, gam) - hemiMargin(6, 3, gam), 3.0, 1e-15, 'Callosotomy +g_c lift')
+  // Algebraic +gC hemispheric margin shift upon setting gC -> 0:
+  assertClose(hemiMargin(6, 0, gam) - hemiMargin(6, 3, gam), 3.0, 1e-15, 'Callosotomy +g_c algebraic shift')
 
-  console.log('\n--- Gate CSL-5: Tier-2 Discrete Closures & 3-Shell EEG Dipole / Split-Brain Audit ---')
+  console.log('\n--- Gate CSL-5: Discrete Closures, Synthetic CKW Ensembles & Heuristic EEG Illustration ---')
   console.log(
     `  Bare-U HOM Bose bunching       : balanced P(1,1)=${homBalancedCoinc.toFixed(1)}, P(2,0)=P(0,2)=${homBalancedBunch.toFixed(2)} (vs dist ${distBalancedCoinc.toFixed(2)}); bare-U D single-step ${(100 * homBareDVisibility).toFixed(1)}% dip (0.25 vs 0.625)`,
   )
   console.log(
-    `  3D doublon double-slit         : coherent visibility V=${doubleSlitVisExact.toFixed(4)} (>0.95, halved lambda_comp), incoherent cross-term=${incohCrossTerm.toExponential(2)}`,
+    `  Continuum Fresnel double-slit  : coherent V=${doubleSlitVisExact.toFixed(4)} (cross-term +${(cohCrossZero / singleSumZero).toFixed(3)} / ${(cohCrossDark / singleSumDark).toFixed(3)}), M=16 phase-averaged decoh relErr=${doubleSlitDecohErr.toExponential(2)}, V_decoh=${decohVis.toFixed(4)}`,
   )
   console.log(
-    `  377-triple knit CKW closure    : 377/377 PASS (347 pure + 30 mixed-rank convex-roof, 0 violations; 30/30 naive coherent-info false flags diagnosed)`,
+    `  Synthetic 377-state CKW audit  : 377/377 PASS (347 pure + 15 shared-BC tau_conv<=1-p(1-p) + 15 disjoint-BC tau_conv=1, 0 violations; 15/15 dynamic S(BC)-S(ABC) < C_AB^2+C_AC^2 on shared-BC)`,
   )
   console.log(
-    `  3-shell spherical EEG vs sEEG  : opposing deep sulcal attenuation=${eegAttenuationFactor.toFixed(1)}x (scalp N=49 d=${dScalpDeepOpposing.toFixed(4)}, p=${scalpPValueN49.toFixed(4)} > 0.54) vs sEEG retention=${(100 * seegRetentionFrac).toFixed(1)}% (N=20 p=${seegPValueN20.toExponential(2)})`,
+    `  Heuristic 3-shell radial EEG   : opposing radial-dipole attenuation=${eegAttenuationFactor.toFixed(1)}x (scalp N=49 p=${scalpPValueN49.toFixed(4)}, sEEG ${(100 * seegRetentionFrac).toFixed(1)}% p=${seegPValueN20.toExponential(2)}) [illustrative only: real sulci tangential, flags EXP-33 conflict]`,
   )
   console.log(
-    `  Callosotomy split-brain 3-reg  : Unified (+2, -3) | Nested (+1, +2) | Split-Brain (-1.5, +4.5) | exact +g_c lift verified`,
+    `  Callosotomy margin algebra     : Unified (+2, -3) | Nested (+1, +2) | Split-Brain (-1.5, +4.5) | +g_c lift is algebraic consequence of E_ext including g_c`,
   )
 
   recordGate(
     'CSL-5',
     'Tier A/B',
-    'HOM Bunching, 3D Doublon Double-Slit, 377-Triple CKW Monogamy & 3-Shell EEG Dipole / Split-Brain',
+    'HOM Bunching, Continuum Fresnel Double-Slit, Synthetic 377-State CKW & Heuristic EEG Illustration',
     true,
-    `HOM P(1,1)=0 & bare-D 60% dip; 3D doublon V=${doubleSlitVisExact.toFixed(4)}; 377/377 CKW PASS (30 mixed-rank closed); 3-shell EEG ${eegAttenuationFactor.toFixed(1)}x scalp cancel (p=${scalpPValueN49.toFixed(3)}) vs sEEG ${(100 * seegRetentionFrac).toFixed(1)}% (p=${seegPValueN20.toExponential(1)}); 3 split-brain regimes separated`,
+    `HOM P(1,1)=0 & bare-D 60% dip; Fresnel V=${doubleSlitVisExact.toFixed(4)} vs M=16 decoh V=${decohVis.toFixed(4)}; synthetic 377/377 CKW PASS (shared-BC tau_conv<=1-p(1-p), 15/15 dynamic I_c deficit, disjoint-BC tau_conv=1); heuristic radial EEG ${eegAttenuationFactor.toFixed(1)}x (tangential/EXP-33 caveat); 3-regime margin algebra`,
     t0,
   )
 
@@ -1839,10 +2069,10 @@ function gate5Tier2ClosuresAndEegDipole(): Tier2AndEegSummary {
     homBalancedCoinc,
     homBareDVisibility,
     doubleSlitVis: doubleSlitVisExact,
-    doubleSlitIncohVis: incohCrossTerm,
+    doubleSlitDecohErr,
     ckwTotalTriples,
     ckwViolations,
-    ckwMixedNaiveFalseViolations,
+    ckwSharedIcDeficitCount,
     eegAttenuationFactor,
     scalpPValueN49,
     seegPValueN20,
@@ -1938,7 +2168,9 @@ function gate6LeanGradeAAuditAndBudgets(): void {
   assert(!privPat.test(raw), 'Private path or TODO leaked into Lean module')
 
   const thms = codeOnly.match(/^theorem\s+thm_csl_[a-zA-Z0-9_]+/gm) ?? []
-  assert(thms.length === 6, `Expected 6 thm_csl_* headline theorems, found ${thms.length}`)
+  const privThms = codeOnly.match(/^private\s+theorem\s+thm_csl_[a-zA-Z0-9_]+/gm) ?? []
+  assert(thms.length === 2, `Expected 2 public thm_csl_* headline theorems, found ${thms.length}`)
+  assert(privThms.length === 4, `Expected 4 private thm_csl_* algebraic helpers, found ${privThms.length}`)
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -1947,7 +2179,7 @@ function gate6LeanGradeAAuditAndBudgets(): void {
 
   console.log('\n--- Gate CSL-6: Lean 4.35.0 Grade-A Static Audit & Budgets ---')
   console.log(
-    `  Lean module hygiene            : ${thms.length} thm_csl_* theorems, Scope (${scopeMatch[1]!.trim().length} chars) + Does not prove (${doesNotMatch[1]!.trim().length} chars), 0 forbidden tokens/leaks`,
+    `  Lean module hygiene            : ${thms.length} public thm_csl_* headlines + ${privThms.length} private helpers, Scope (${scopeMatch[1]!.trim().length} chars) + Does not prove (${doesNotMatch[1]!.trim().length} chars), 0 forbidden tokens/leaks`,
   )
   console.log(
     `  Runtime & memory budgets       : wall=${wallMs.toFixed(1)} ms (<${MAX_WALL_MS} ms), RSS=${(rssBytes / 1048576).toFixed(1)} MB (<256 MB)`,
@@ -1956,9 +2188,9 @@ function gate6LeanGradeAAuditAndBudgets(): void {
   recordGate(
     'CSL-6',
     'Tier A',
-    'Lean 4.35.0 Grade-A Hygiene Audit (6 thm_csl_* Theorems) & Runtime/RSS Budgets',
+    'Lean 4.35.0 Grade-A Hygiene Audit (2 Public thm_csl_* Headlines + 4 Private Helpers) & Budgets',
     true,
-    `6/6 thm_csl_* Grade-A theorems (0 sorry/axiom/admit/opaque/native_decide/lemma/open-Classical), wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
+    `2/2 public thm_csl_* Grade-A headlines + 4 private helpers (0 sorry/axiom/admit/opaque/native_decide/lemma/open-Classical), wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
     t0,
   )
 }
@@ -2031,7 +2263,7 @@ function gate7NegativeControlMutants(
       run: () => {
         assert(
           Math.abs(g4.rawL4SignalingDefect) < 1e-12,
-          'Raw L^4 signaling defect (+10.9%) must fail no-signaling threshold',
+          'Raw L^4 signaling defect (+9.5744%) must fail no-signaling threshold',
         )
       },
     },

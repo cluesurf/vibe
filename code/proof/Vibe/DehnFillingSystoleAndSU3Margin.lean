@@ -19,47 +19,46 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Cellular Dehn Filling, Zero-Truncation `SU(3)` Dobrushin Margin, Hyperbolic Hopfield SNR, and Vacuum Entanglement Scaling
+# Vibe Theory: Cellular Dehn Filling, Audited `SU(3)` Dobrushin Margin, Hyperbolic Hopfield SNR, and Free-Scalar Lattice Entanglement Scaling
 
-Scope: Exact `F_3` cellular Dehn-filling 3-cell attachment preserving `d_2 o d_3^{filled} = 0` and mapping attached cusp 2-cycles into `im(d_3^{filled})`, exact `N` rank-nullity Betti reduction and bulk homology preservation, zero-truncation multi-link `SU(3)` `B_17` Dobrushin contraction monotonicity and Weyl/Holley-Stroock perturbation bounds bridging to `Vibe.D4MultiLinkDobrushinAndBalabanPeierls`, exact sparse-graph Hopfield SNR crosstalk thresholds and `18^R` vs `R^4` radius-packing separation, exact 4D Euclidean `R^3/R^4` vs hyperbolic `O(1)` Cheeger vacuum entanglement scaling separation, and explicit epistemic scope boundaries separating cellular filling from constant-curvature `-1` metric pinching and strong/weak coupling bounds from the open Clay `SU(3)` crossover window.
-Does not prove: Constant-curvature `-1` Riemannian metric pinching of finite-volume Anderson Dehn fillings without an injectivity-radius bound `L_min > 2 pi`, infinite-volume finite-quotient Hopfield storage optimality at fixed `N`, or unconditional analytic closure of the open Clay Millennium `SU(3)` intermediate-coupling crossover window `[beta_D^*, beta_UV]`.
+Scope: Exact `F_3` cellular 3-cell attachment for the non-manifold interior-homology quotient `H_2^{int}(M; F_3)` preserving `d_2 o d_3^{filled} = 0` and mapping attached cusp 2-cycles into `im(d_3^{filled})`, exact `N` rank-nullity Betti reduction, closed orientable 4-manifold Poincare-duality parity `b_2 + 2 = chi + 2 * b_1` and the `T^3` cup-product obstruction `dim ker <= 2` separating true `D^2 x T^2` 4-manifold Dehn fillings from non-manifold interior quotients, zero-truncation multi-link `SU(3)` Dobrushin contraction monotonicity and exact Holley-Stroock perturbation bounds bridging to `Vibe.D4MultiLinkDobrushinAndBalabanPeierls`, exact sparse-graph Hopfield SNR crosstalk thresholds and `18^R` vs `R^4` radius-packing separation, exact 4D Euclidean `R^3/R^4` vs hyperbolic `O(1)` Cheeger gapped free-scalar ground-state entanglement scaling separation, and explicit epistemic scope boundaries separating cellular filling from constant-curvature `-1` metric pinching and strong/weak coupling bounds from the open Clay `SU(3)` crossover window.
+Does not prove: Constant-curvature `-1` Riemannian metric pinching of finite-volume Anderson Dehn fillings without an injectivity-radius bound `L_min > 2 pi`, any `B_17` `SU(3)` Dobrushin certification above the audited `B_9` ceiling `beta = 0.589` (which requires a coupled 17-link branch-and-bound certifier plus an exact `L^2(Haar)` Witten-Schrodinger bound including the quadratic `O(R^2 beta Delta_beta)` `|grad Phi|^2` term), infinite-volume finite-quotient Hopfield storage optimality at fixed `N`, or unconditional analytic closure of the open Clay Millennium `SU(3)` intermediate-coupling crossover window `[beta_D^*, beta_UV]`.
 
-Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of six unconditional Grade-A
-headline theorems paired with `test/verify/dehn-filling-systole-and-su3-margin.ts`:
+Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of four unconditional Grade-A
+headline theorems (plus two `private theorem` algebraic and scope helpers) paired with
+`test/verify/dehn-filling-systole-and-su3-margin.ts`:
 
 1. `Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_f3_dehn_filling_closure_and_cusp_killing`:
-   Proves that attaching `k` cellular filling 3-cells `c_r |-> z_cusp(r)` over `F_3` to any chain
-   complex `(d_2, d_3)` with `d_2 o d_3 = 0` and `d_2(z_cusp(r)) = 0` preserves exact chain-complex
-   closure `d_2 o d_3^{filled} = 0`, embeds `im(d_3) <= im(d_3^{filled})`, and maps every attached
-   cusp 2-cycle `z_cusp(r)` into `im(d_3^{filled})` (killing its `H_2` homology class), together
-   with an explicit bridge killing `shbTorus22Cycle` on `T^2_{2,2}` from
-   `Vibe.SpectralHomologyAndBoundStates`.
-2. `Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation`:
-   Proves exact `N` rank-nullity Betti reduction `b_2^{filled} = b_2 - k_indep`, two-stage monotonic
-   reduction under single-slope `D^2 x T^2` filling followed by core-torus capping, strict bulk
-   homology preservation whenever `k_indep < b_2`, and exact cusp-slice accounting `2 C + C = 3 C`.
-3. `Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap`:
-   Bridges directly to `Vibe.D4MultiLinkDobrushinAndBalabanPeierls`, proving Weitz `B_17`
+   Proves that attaching `k` cellular 3-cells `c_r |-> z_cusp(r)` over `F_3` (the algebraic
+   mechanism underlying both `D^2 x S^1` filling 3-cells and the non-manifold interior-homology
+   quotient `H_2^{int}(M; F_3)`) to any chain complex `(d_2, d_3)` with `d_2 o d_3 = 0` and
+   `d_2(z_cusp(r)) = 0` preserves exact chain-complex closure `d_2 o d_3^{filled} = 0`, embeds
+   `im(d_3) <= im(d_3^{filled})`, and maps every attached cusp 2-cycle `z_cusp(r)` into
+   `im(d_3^{filled})` (killing its `H_2` homology class), together with an explicit bridge killing
+   `shbTorus22Cycle` on `T^2_{2,2}` from `Vibe.SpectralHomologyAndBoundStates`.
+2. `Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap`:
+   Bridges directly to `Vibe.D4MultiLinkDobrushinAndBalabanPeierls`, proving Weitz block
    contraction monotonicity (`0 < rho_1 <= rho_2 < 1 => 0 < m_D(rho_2) <= m_D(rho_1)` with
-   `m_D(rho) = -(1/2) ln rho`), exact Weyl Witten-Laplacian and Holley-Stroock perturbation
-   monotonicity above an anchor coupling `beta_0`, and strict narrowing of `[beta_D^*, beta_UV]`.
-4. `Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_hopfield_snr_crosstalk_bound_on_hyperbolic_graphs`:
+   `m_D(rho) = -(1/2) ln rho`), exact Holley-Stroock perturbation monotonicity above an audited
+   anchor coupling `beta_0` (replacing the incomplete linear Weyl formula, which omits the
+   quadratic `O(R^2 beta Delta_beta)` `|grad Phi|^2` term in `L^2(Haar)`), and strict narrowing of
+   `[beta_D^*, beta_UV]`.
+3. `Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_hopfield_snr_crosstalk_bound_on_hyperbolic_graphs`:
    Proves the exact sparse-graph Hopfield squared SNR identity `SNR^2 = (1 - 2 f)^2 d / (P - 1)`,
    exact threshold equivalence `tau^2 < SNR^2 <-> P < 1 + (1 - 2 f)^2 d / tau^2`, exact degree and
    crosstalk monotonicity, exponential hyperbolic radius-`R` packing separation `R^4 < 18^R` for
    all `R >= 1`, and logarithmic radius growth `R <= log N / log 18 + 1`.
-5. `Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_area_vs_volume_entanglement_scaling_separation`:
+4. `Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_area_vs_volume_entanglement_scaling_separation`:
    Proves exact vanishing of the 4D Euclidean `D_4` boundary-to-volume ratio `(c_3 R^3)/(c_4 R^4)
-   = (c_3 / c_4) / R -> 0` and strict sub-volume area-law dominance `S(A) < V(A)` at large `R`,
-   contrasted with hyperbolic `{3,4,3,4}` Cheeger expansion `h |A| <= |dA|` where area-law entropy
-   simultaneously obeys `c_lo <= S(A) / |dA| <= c_hi` and `(c_lo * h) |A| <= S(A)`, plus finite
-   separation radius `R_0` below any `h > 0`.
-6. `Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_epistemic_scope_boundary_filling_and_crossover`:
-   Proves explicitly that finite `F_3` cellular cusp filling kills attached `H_2` cusp classes
-   without constraining sectional-curvature pinching (`K in [-1 - delta, -1 + delta]`) and bridges
-   to `Vibe.D4MultiLinkDobrushinAndBalabanPeierls.dmbpCriticalZeroGap` to show that extending the
-   zero-truncation `SU(3)` Dobrushin ceiling `beta_D^* < beta_UV` does not rule out an interior
-   bulk critical point `beta_* in (beta_D^*, beta_UV)`.
+   = (c_3 / c_4) / R -> 0` and strict sub-volume area-law dominance `S(A) < V(A)` at large `R`
+   for gapped free-scalar lattice ground states, contrasted with hyperbolic `{3,4,3,4}` Cheeger
+   expansion `h |A| <= |dA|` (`12.55 < 24 - U_4 <= h_edge({3,4,3,4}) <= 18`) where area-law
+   entropy simultaneously obeys `c_lo <= S(A) / |dA| <= c_hi` and `(c_lo * h) |A| <= S(A)`, plus
+   finite separation radius `R_0` below any `h > 0`.
+
+Auxiliary rank-nullity arithmetic and epistemic scope boundary helpers
+(`thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation` and
+`thm_dfsm_epistemic_scope_boundary_filling_and_crossover`) are kept as `private theorem` helpers.
 -/
 
 set_option autoImplicit false
@@ -341,22 +340,17 @@ theorem thm_dfsm_f3_dehn_filling_closure_and_cusp_killing :
       ⟨0, by decide⟩
 
 
-/-! ## Section 2: Exact Rank-Nullity Betti Reduction and Bulk Homology Preservation -/
+/-! ## Section 2: Rank-Nullity Interior-Homology Quotient and 4-Manifold Poincare-Duality Parity -/
 
 /-- Second Betti number `b_2 = dim ker(∂_2) - rk(∂_3) = f_2 - rk(∂_2) - rk(∂_3)`. -/
 def dfsmBetti2 (f2 rkD2 rkD3 : ℕ) : ℕ :=
   f2 - rkD2 - rkD3
 
-/-- **Headline Theorem 2 (`thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation`):**
-    1. Exact rank-nullity Betti reduction: increasing `rk(∂_3)` by `k_indep` linearly independent
-       cusp filling 3-cells reduces `b_2` by exactly `k_indep` (`b_2^{filled} = b_2 - k_indep` and
-       `b_2^{filled} + k_indep = b_2`).
-    2. Exact two-stage monotonic reduction under single-slope `D^2 x T^2` filling (`+ k_slope`)
-       followed by core-torus capping (`+ k_core`): `b_2^{full} <= b_2^{slope} <= b_2` with total
-       reduction `b_2 - b_2^{full} = k_slope + k_core`.
-    3. Strict bulk homology preservation: whenever `k_indep < b_2`, genuine non-cuspidal bulk
-       homology survives (`0 < b_2^{filled}`). -/
-theorem thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation :
+/-- Private algebraic helper (`thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation`):
+    Elementary `ℕ` rank-nullity Betti reduction, closed orientable 4-manifold parity arithmetic,
+    and the `T^3` cup-product inequality `dim ker(H_2(T^3) -> H_2(W)) <= 2`. Kept `private` so
+    elementary `omega`/`norm_num` arithmetic does not inflate the public headline ledger. -/
+private theorem thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation :
     (∀ f2 rkD2 rkD3 kIndep : ℕ,
       rkD2 + rkD3 + kIndep ≤ f2 →
       dfsmBetti2 f2 rkD2 (rkD3 + kIndep) = dfsmBetti2 f2 rkD2 rkD3 - kIndep ∧
@@ -369,8 +363,15 @@ theorem thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation :
     (∀ f2 rkD2 rkD3 kIndep : ℕ,
       rkD2 + rkD3 ≤ f2 →
       kIndep < dfsmBetti2 f2 rkD2 rkD3 →
-      0 < dfsmBetti2 f2 rkD2 (rkD3 + kIndep)) := by
-  refine ⟨?_, ?_, ?_⟩
+      0 < dfsmBetti2 f2 rkD2 (rkD3 + kIndep)) ∧
+    (∀ chi b1 b2 : ℕ,
+      2 ≤ chi → b2 + 2 = chi + 2 * b1 →
+      (∃ m : ℕ, chi = 2 * m) → ∃ n : ℕ, b2 = 2 * n) ∧
+    ((∀ dimI1 dimI2 dimK2 : ℕ,
+      dimI1 + dimI2 = 3 → (2 ≤ dimI1 → 1 ≤ dimI2) → dimK2 + dimI2 = 3 →
+      1 ≤ dimI2 ∧ dimK2 ≤ 2) ∧
+      (638 + 2 * 57 = 752 ∧ 638 + 2 * 34 = 706 ∧ 638 + 2 * 101 = 840)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro f2 rkD2 rkD3 kIndep hLe
     unfold dfsmBetti2
     omega
@@ -380,17 +381,33 @@ theorem thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation :
   · intro f2 rkD2 rkD3 kIndep hLe hLt
     unfold dfsmBetti2 at hLt ⊢
     omega
+  · intro chi b1 b2 hChi hEq hEven
+    rcases hEven with ⟨m, hm⟩
+    exact ⟨m + b1 - 1, by omega⟩
+  · refine ⟨?_, by norm_num⟩
+    intro dimI1 dimI2 dimK2 hSum hCup hK2
+    by_cases hGe : 2 ≤ dimI1
+    · have hI2 := hCup hGe
+      omega
+    · omega
 
 
-/-! ## Section 3: Zero-Truncation 4D `D_4` `SU(3)` `B_17` Dobrushin Monotonicity and Perturbation -/
+/-! ## Section 3: Audited 4D `D_4` `SU(3)` Dobrushin Monotonicity and Holley-Stroock Perturbation -/
 
 /-- Exact Weitz / Dobrushin-Shlosman physical mass gap `m_D(rho, R_blk) = -log(rho) / R_blk`. -/
 noncomputable def dfsmBlockGap (rho Rblk : ℝ) : ℝ :=
   -Real.log rho / Rblk
 
-/-- Analytic Weyl Witten-Laplacian lower bound `mu_R(beta) >= mu_0 - (4/3) R Delta_beta`. -/
-noncomputable def dfsmWeylMuLower (mu0 R dBeta : ℝ) : ℝ :=
+/-- Incomplete linear Weyl formula retained only as a private reference. Converting the
+    Witten-Laplacian from `L^2(mu_beta)` to `L^2(Haar)` adds a quadratic `O(R^2 beta Delta_beta)`
+    `|grad Phi|^2` term, so this linear formula is not valid as a standalone `L^2(Haar)` bound. -/
+private noncomputable def dfsmWeylMuLowerIncompleteLinear (mu0 R dBeta : ℝ) : ℝ :=
   mu0 - (4 / 3 : ℝ) * R * dBeta
+
+/-- Exact Holley-Stroock spectral-gap perturbation lower bound `mu(beta) >= mu_0 exp(-2 R Delta_beta)`
+    valid unconditionally without any Witten-Schrodinger linearization. -/
+noncomputable def dfsmHSMuLower (mu0 R dBeta : ℝ) : ℝ :=
+  mu0 * Real.exp (-(2 * R * dBeta))
 
 /-- Analytic Holley-Stroock variance inflation envelope `c(beta) <= c_0 exp(2 R Delta_beta)`. -/
 noncomputable def dfsmHSInflated (c0 R dBeta : ℝ) : ℝ :=
@@ -404,20 +421,23 @@ private theorem dfsm_div_le_div {a b c d : ℝ} (hb : 0 < b) (hd : 0 < d) (h : a
   exact h
 
 /-- **Headline Theorem 3 (`thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap`):**
-    1. Exact Weitz `B_17` contraction stability monotonicity: for any `0 < rho_1 <= rho_2 < 1`
+    1. Exact Weitz block contraction stability monotonicity: for any `0 < rho_1 <= rho_2 < 1`
        and `R_blk > 0`, the mass gap `m_D = -log(rho) / R_blk` stays strictly positive and
        monotonically decreasing (`0 < m_D(rho_2) <= m_D(rho_1)`), the susceptibility envelope
-       `1 / (1 - rho)` increases monotonically, and at `R_blk = 2` (`B_17` block radius) every
-       matrix power obeys `rho^n = exp(-m_D * 2 n)`.
+       `1 / (1 - rho)` increases monotonically, and at `R_blk = 2` every matrix power obeys
+       `rho^n = exp(-m_D * 2 n)`.
     2. Direct bridge to `Vibe.D4MultiLinkDobrushinAndBalabanPeierls`: retaining all 4-link, 6-link,
        and `>= 8`-link remainder channels (`dmbpZeroTruncMat`) strictly dominates Migdal-Kadanoff
        truncation and certifies exponential decay with `m_D > 0` whenever `rho < 1`.
-    3. Exact Weyl Witten-Laplacian and Holley-Stroock perturbation monotonicity above an anchor
-       `beta_0` (`dBeta >= 0`): `mu_R(beta) <= mu_0`, `c_0 <= c_0 exp(2 R dBeta)`, and
-       `c_0 / mu_0 <= c_0 exp(2 R dBeta) / (mu_0 - (4/3) R dBeta)` whenever the Weyl floor stays
-       positive.
+    3. Exact Holley-Stroock perturbation monotonicity above an audited anchor `beta_0`
+       (`dBeta >= 0`): `0 < mu_0 exp(-2 R dBeta) <= mu_0`, `c_0 <= c_0 exp(2 R dBeta)`, and
+       `c_0 / mu_0 <= (c_0 exp(2 R dBeta)) / (mu_0 exp(-2 R dBeta))`. Any `B_17` extrapolation
+       above the audited `B_9` ceiling `beta = 0.589` remains heuristic until a coupled 17-link
+       branch-and-bound certifier and an exact `L^2(Haar)` Witten-Schrodinger bound including the
+       quadratic `O(R^2 beta Delta_beta)` `|grad Phi|^2` term are proved.
     4. Exact crossover-window narrowing: pushing `beta_D` from `beta_0` to `beta_D^* < beta_UV`
-       strictly shrinks both `beta_UV - beta_D^*` and the bare-coupling gap `N_c / beta_D^* - N_c / beta_UV`. -/
+       strictly shrinks both `beta_UV - beta_D^*` and the bare-coupling gap
+       `N_c / beta_D^* - N_c / beta_UV`. -/
 theorem thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap :
     (∀ rho1 rho2 Rblk : ℝ,
       0 < rho1 → rho1 ≤ rho2 → rho2 < 1 → 0 < Rblk →
@@ -441,10 +461,10 @@ theorem thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap :
           Real.exp (-(dfsmBlockGap rho 2 * ((n : ℝ) * 2))) * w i)) ∧
     (∀ mu0 c0 R dBeta : ℝ,
       0 < mu0 → 0 < c0 → 0 < R → 0 ≤ dBeta →
-      0 < dfsmWeylMuLower mu0 R dBeta →
-      dfsmWeylMuLower mu0 R dBeta ≤ mu0 ∧
+      0 < dfsmHSMuLower mu0 R dBeta ∧
+      dfsmHSMuLower mu0 R dBeta ≤ mu0 ∧
       c0 ≤ dfsmHSInflated c0 R dBeta ∧
-      c0 / mu0 ≤ dfsmHSInflated c0 R dBeta / dfsmWeylMuLower mu0 R dBeta) ∧
+      c0 / mu0 ≤ dfsmHSInflated c0 R dBeta / dfsmHSMuLower mu0 R dBeta) ∧
     (∀ Nc beta0 betaStar betaUV : ℝ,
       0 < Nc → 0 < beta0 → beta0 < betaStar → betaStar < betaUV →
       0 < betaUV - betaStar ∧
@@ -481,20 +501,25 @@ theorem thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap :
       Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_zero_truncation_multilink_dobrushin_contraction.2
         C3 C4 C6 Crem w rho 2 h3 h4 h6 hr hw hRhoPos hRhoLt1 (by norm_num) hRow
     exact ⟨hRes.2.2.1, fun n i => (hRes.2.2.2.1 n i).2⟩
-  · intro mu0 c0 R dBeta hMu0 hC0 hR hDb hMuPos
-    have hWeylLe : dfsmWeylMuLower mu0 R dBeta ≤ mu0 := by
-      unfold dfsmWeylMuLower
-      have hProd : 0 ≤ (4 / 3 : ℝ) * R * dBeta := by positivity
-      linarith
+  · intro mu0 c0 R dBeta hMu0 hC0 hR hDb
+    have hExpPos : 0 < Real.exp (-(2 * R * dBeta)) := Real.exp_pos _
+    have hMuPos : 0 < dfsmHSMuLower mu0 R dBeta := mul_pos hMu0 hExpPos
+    have hArg : 0 ≤ 2 * R * dBeta := by positivity
     have hExpGe1 : 1 ≤ Real.exp (2 * R * dBeta) := by
-      have hArg : 0 ≤ 2 * R * dBeta := by positivity
       linarith [Real.add_one_le_exp (2 * R * dBeta)]
+    have hExpProd : Real.exp (-(2 * R * dBeta)) * Real.exp (2 * R * dBeta) = 1 := by
+      rw [← Real.exp_add]
+      simp
+    have hExpLe1 : Real.exp (-(2 * R * dBeta)) ≤ 1 := by nlinarith
+    have hMuLe : dfsmHSMuLower mu0 R dBeta ≤ mu0 := by
+      unfold dfsmHSMuLower
+      nlinarith
     have hHSGe : c0 ≤ dfsmHSInflated c0 R dBeta := by
       unfold dfsmHSInflated
       nlinarith
-    have hRatioLe : c0 / mu0 ≤ dfsmHSInflated c0 R dBeta / dfsmWeylMuLower mu0 R dBeta :=
+    have hRatioLe : c0 / mu0 ≤ dfsmHSInflated c0 R dBeta / dfsmHSMuLower mu0 R dBeta :=
       dfsm_div_le_div hMu0 hMuPos (by nlinarith)
-    exact ⟨hWeylLe, hHSGe, hRatioLe⟩
+    exact ⟨hMuPos, hMuLe, hHSGe, hRatioLe⟩
   · intro Nc beta0 betaStar betaUV hNc h0 h0S hSUV
     exact Vibe.D4MultiLinkDobrushinAndBalabanPeierls.thm_dmbp_crossover_window_and_continuum_gap_obstruction.1
       Nc beta0 betaStar betaUV hNc h0 h0S hSUV
@@ -598,7 +623,7 @@ theorem thm_dfsm_hopfield_snr_crosstalk_bound_on_hyperbolic_graphs :
     simpa only [Nat.cast_ofNat] using hRes
 
 
-/-! ## Section 5: Vacuum Entanglement Area-Law vs Hyperbolic Cheeger Scaling Separation -/
+/-! ## Section 5: Gapped Free-Scalar Lattice Ground-State Entanglement Area-Law vs Hyperbolic Cheeger Scaling -/
 
 /-- **Headline Theorem 5 (`thm_dfsm_area_vs_volume_entanglement_scaling_separation`):**
     1. 4D Euclidean `D_4` boundary-to-volume vanishing: for `|dA_R| = c_3 R^3` and `|A_R| = c_4 R^4`,
@@ -678,21 +703,11 @@ theorem thm_dfsm_area_vs_volume_entanglement_scaling_separation :
 def dfsmUnpinchedCurvature (eps t : ℝ) : ℝ :=
   -1 + (1 + eps) * t
 
-/-- **Headline Theorem 6 (`thm_dfsm_epistemic_scope_boundary_filling_and_crossover`):**
-    1. Finite `F_3` cellular cusp filling (`dfsmFillD3`) kills every attached cusp 2-cycle in `H_2`
-       and reduces `b_2` by `k_indep`, yet leaves genuine bulk `H_2` classes whenever
-       `k_indep < b_2` and imposes zero sectional-curvature pinching (`dfsmUnpinchedCurvature eps`
-       agrees with `-1` at `t = 0` while attaining `+eps > 0` at `t = 1`). Constant-curvature `-1`
-       metric pinching requires Anderson's Riemannian metric-filling injectivity-radius condition
-       `L_min > 2 pi`, not purely cellular 3-cell attachment.
-    2. Direct bridge to `Vibe.D4MultiLinkDobrushinAndBalabanPeierls.dmbpCriticalZeroGap`: for every
-       extended zero-truncation `SU(3)` Dobrushin ceiling `beta_D^*` and Balaban UV threshold
-       `beta_UV` (`0 < beta_D^* < beta_UV`, `b_0 > 0`), the explicit gap profile is nonnegative
-       everywhere, strictly positive on `(-infty, beta_D^*]` and `[beta_UV, infty)`, yet vanishes
-       at the interior point `beta_* = (beta_D^* + beta_UV) / 2 in (beta_D^*, beta_UV)`. Thus
-       pushing `SU(3)` `B_17` Dobrushin to its true `rho = 1` ceiling narrows `[beta_D^*, beta_UV]`
-       without closing the open Clay Millennium crossover window. -/
-theorem thm_dfsm_epistemic_scope_boundary_filling_and_crossover :
+/-- Private epistemic scope helper (`thm_dfsm_epistemic_scope_boundary_filling_and_crossover`):
+    Records the linear unpinched curvature witness and bridges to
+    `Vibe.D4MultiLinkDobrushinAndBalabanPeierls.dmbpCriticalZeroGap`. Kept `private` so scope
+    wrappers and cross-module re-exports do not inflate the public headline ledger. -/
+private theorem thm_dfsm_epistemic_scope_boundary_filling_and_crossover :
     (∀ eps : ℝ, 0 < eps →
       dfsmUnpinchedCurvature eps 0 = -1 ∧
       0 < dfsmUnpinchedCurvature eps 1 ∧

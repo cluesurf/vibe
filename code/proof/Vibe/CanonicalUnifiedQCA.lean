@@ -30,15 +30,16 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Canonical Link-Bearing Unified QCA, Bare-`U` Spin-1 Obstruction, and Composite Bell Bounds
+# Vibe Theory: Proposed Extension Candidate `U_*` (Proposal 008), Bare-`U` Spin-1 Obstruction, and Composite Bell Bounds
 
-Scope: Arbitrary-k Z_2^216 parity and M_pair transverse spin-1 obstructions on 9-role bare U, distinct-role doublon 1D trapping and momentum-shift unitarity, unified link-bearing U_* composition unitarity and non-Abelian Q_8/2T Gauss commutation, 24-cell 2-form stabilizer compatibility, D_4 speed equality and W(F_4) vs fixed-foliation Collins-Perez dichotomy, and exact CHSH/Eberhard arrival-loss thresholds.
-Does not prove: 4D Brillouin-zone numerical quadrature inside Lean, continuum SU(3) x SU(2) x U(1) Yang-Mills beta -> infinity scaling, non-perturbative real-time Lorentz invariance under a single fixed-clock foliation, or 3D multi-particle Bell transport inside unmodified 0-link bare U.
+Scope: Arbitrary-k Z_2^216 parity and M_pair transverse spin-1 obstructions on 9-role bare U, distinct-role doublon 1D trapping and momentum-shift unitarity, abstract layer-composition unitarity and non-Abelian Q_8/2T Gauss commutation for Proposed Extension Candidate (Proposal 008) U_*, and exact CHSH/Eberhard arrival-loss thresholds (plus private helpers for 24-cell 2-form stabilizers and D_4 speed/foliation bridges).
+Does not prove: Adoption of U_* as base dynamics (U_* is a Proposed Extension Candidate under Proposal 008), 4D Brillouin-zone numerical quadrature inside Lean, continuum SU(3) x SU(2) x U(1) Yang-Mills beta -> infinity scaling, non-perturbative real-time Lorentz invariance under a single fixed-clock foliation, or 3D multi-particle Bell transport inside unmodified 0-link bare U.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Fock.NineRoleState`,
 `Vibe.BareUMultiBodySpin1`, `Vibe.BallisticDoublon`, `Vibe.Base.BinaryTetrahedral`,
 `Vibe.Base.Q8`, `Vibe.Base.D4Roots`, `Vibe.Base.RealAnalysis`, `Vibe.CanonicalUVRule`,
-`Vibe.ChiralWalkAndCurvedHorizon`, and `Vibe.PlanckLengthMeshRatio` with six headline theorems:
+`Vibe.ChiralWalkAndCurvedHorizon`, and `Vibe.PlanckLengthMeshRatio` with four headline theorems
+(plus two demoted `private theorem` helpers):
 
 1. `Vibe.CanonicalUnifiedQCA.thm_cuq_bare_u_arbitrary_k_parity_and_mpair_transverse_obstruction`:
    Closes Challenge 3 on 0-link 9-role bare `U` (`Vibe.fockBeat9`) across arbitrary finite-density
@@ -53,23 +54,14 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Fock.NineRoleStat
    line), proves exact unit-modulus shift unitarity for arbitrary center-of-mass momentum `P : R`,
    and bridges to `Vibe.BallisticDoublon` (`|7 + 15 omega|^2 = 169`, `p(r = 0) = 6 / 13`).
 3. `Vibe.CanonicalUnifiedQCA.thm_cuq_unified_ustar_unitarity_and_nonabelian_gauss_commutation`:
-   Constructs the unified 5-layer canonical step composition `U_* = U_F * U_E * U_B * S_cov * C`
-   and proves exact unitarity and all-time Gauss commutation `(U_*^t) G = G (U_*^t)`, exact local
+   Proves abstract layer-composition unitarity and all-time Gauss commutation
+   `(U_*^t) G = G (U_*^t)` (assuming per-layer unitarity and commutation as hypotheses, while
+   `test/verify/canonical-unified-qca.ts` tests finite-dimensional realizations) for Proposed
+   Extension Candidate (Proposal 008) `U_* = U_F * U_E * U_B * S_cov * C`, exact local
    `2T = SL(2, 3)` and `Q_8` gauge covariance on an oriented 24-cell triangular plaquette
    (including triangular Wilson holonomy trace invariance), and resolution of the odd-dimension
    `3^k` spinor obstruction via `rep2(-1) = -I_2`.
-4. `Vibe.CanonicalUnifiedQCA.thm_cuq_unified_24cell_2form_stabilizer_and_commutation`:
-   Constructs the 4D `D_4` 24-cell chain complex directly from `Vibe.Base.D4.root24` (`24` vertices,
-   `96` edges, `96` triangles, `24` octahedra, Euler characteristic `0`, `partial_2 partial_3 = 0 mod 2`),
-   and proves that the 2-form stabilizer phase layer `U_F(gamma_A, gamma_B)` built from commuting
-   involutive Hermitian stabilizers `A, B` is strictly unitary and commutes identically with both
-   `A` and `B`.
-5. `Vibe.CanonicalUnifiedQCA.thm_cuq_speed_gap_closure_and_lorentz_foliation_dichotomy`:
-   Proves exact `D_4` infrared speed equality `c_f = c_b = 1` (closing the `46x` bare speed gap)
-   via exact quadratic and cubic `D_4` root-sum isotropy identities, bridges the Sakharov `11/12`
-   positivity threshold, and formalizes the exact `W(F_4)` (`dim = 0`, `k_CP = 0`) versus single
-   fixed-clock `O_h` foliation (`dim = 1`, `T_CP = diag(3, -1, -1, -1)` allowed) dichotomy.
-6. `Vibe.CanonicalUnifiedQCA.thm_cuq_bell_chsh_and_eberhard_threshold_dichotomy`:
+4. `Vibe.CanonicalUnifiedQCA.thm_cuq_bell_chsh_and_eberhard_threshold_dichotomy`:
    Proves exact CHSH (`S_ZX`, `S_XY`) and Eberhard (`J`) arrival-loss / visibility bounds, showing
    strict Bell clearance (`S_ZX > 2`, `S_XY > 2`, `J > 0`) for `eta > 85/100`, `V >= 98/100` and
    `J(eta, 1, r) > 0` for all `eta > 2/3`, contrasted against strict Bell failure (`S < 2`, `J < 0`)
@@ -422,11 +414,12 @@ private theorem cuq_rep2_inv_left (g : Fin 24) :
     Vibe.Base.BinaryTetrahedral.sl23Mul_inv_left,
     Vibe.Base.BinaryTetrahedral.rep2_zero]
 
-/-- Headline Theorem 3 (Unified Canonical Step `U_*` Unitarity, Non-Abelian `2T`/`Q_8` Gauss
-    Commutation & Triangular Plaquette Gauge Invariance):
-    1. Exact 5-layer composition unitarity (`U_*^H U_* = U_* U_*^H = 1`) and all-time local Gauss
-       commutation (`(U_*^t) G = G (U_*^t)` for all `t : Nat`) whenever each layer `(C, S, U_B, U_E, U_F)`
-       is unitary and commutes with `G`.
+/-- Headline Theorem 3 (Proposed Extension Candidate `U_*` (Proposal 008) Abstract Layer-Composition
+    Unitarity, Non-Abelian `2T`/`Q_8` Gauss Commutation & Triangular Plaquette Gauge Invariance):
+    1. Abstract 5-layer composition unitarity (`U_*^H U_* = U_* U_*^H = 1`) and all-time local Gauss
+       commutation (`(U_*^t) G = G (U_*^t)` for all `t : Nat`), taking per-layer unitarity and
+       commutation of `(C, S, U_B, U_E, U_F)` as hypotheses (while `test/verify/canonical-unified-qca.ts`
+       verifies finite-dimensional realizations).
     2. On an oriented 24-cell triangular plaquette carrying non-Abelian `2T = SL(2, 3)` gauge links,
        every local gauge transformation `(g0, g1, g2) in (2T)^3` conjugates the Wilson holonomy by
        `rep2(g0)` (`W_Delta' = rep2(g0) W_Delta rep2(g0)^{-1}`), leaving `Tr(W_Delta)` strictly
@@ -644,16 +637,9 @@ private theorem cuq_d4_d2_d3_even :
       cuqD4D2D3Count c u v = 0 ∨ cuqD4D2D3Count c u v = 2 := by
   intro c; fin_cases c <;> decide
 
-/-- Headline Theorem 4 (4D `D_4` 24-Cell 2-Form Chain Complex & Commuting Stabilizer Layer `U_F`):
-    1. Directly from `Vibe.Base.D4.root24`, the 24-cell has `24` vertices, `96` edges, `96`
-       triangular 2-faces, `24` octahedral 3-cells (`6` vertices each), Euler characteristic `0`,
-       and exact `mod 2` boundary-of-boundary vanishing `partial_2 partial_3 = 0 mod 2`
-       (`cuqD4D2D3Count c u v in {0, 2}`).
-    2. For ANY pair of commuting Hermitian involutive stabilizers `A, B` (`A^H = A, A^2 = 1,
-       B^H = B, B^2 = 1, A B = B A`) and ANY phase angles `gamma_A, gamma_B : R`, the 2-form
-       stabilizer layer `U_F = cuqStabGate gamma_A A * cuqStabGate gamma_B B` is strictly unitary
-       and commutes identically with both `A` and `B`. -/
-theorem thm_cuq_unified_24cell_2form_stabilizer_and_commutation :
+/-- Private helper bridging recycled `D_4` 24-cell chain complex (`Vibe.Base.D4.root24`) and
+    commuting stabilizer layer `U_F`. -/
+private theorem thm_cuq_unified_24cell_2form_stabilizer_and_commutation :
     (cuqD4EdgeCount = 96 ∧
      cuqD4TriCount = 96 ∧
      ((24 : ℤ) - (cuqD4EdgeCount : ℤ) + (cuqD4TriCount : ℤ) - 24 = 0) ∧
@@ -769,18 +755,9 @@ private theorem cuq_d4_linear_dirac_isotropy (k : Fin 4 → ℝ) (μ : Fin 4) :
     refine Finset.sum_congr rfl fun ν _ => by ring
   rw [hFac, cuq_sum_delta_mul]
 
-/-- Headline Theorem 5 (`D_4` IR Speed Equality `c_f = c_b = 1`, Sakharov `11/12` Threshold, and
-    `W(F_4)` vs Single Fixed-Clock Foliation Lorentz Dichotomy):
-    1. Exact boson-fermion `D_4` infrared speed matching (`c_f = c_b = 1`, closing the `46x` bare
-       speed gap): `(1/12) sum_r (r . k)^2 = |k|^2`, `(1/12) sum_r r_mu (r . k) = k_mu`, and exact
-       `O(a^2)` cubic `SO(4)` isotropy `(1/12) sum_r r_mu (r . k)^3 = k_mu |k|^2`.
-    2. Exact `SM + 3 nu_R` Sakharov induced-gravity positivity criterion `4 + 48 r - 48 > 0 <->
-       r > 11 / 12` bridged to `Vibe.PlanckLengthMeshRatio`.
-    3. Sharp Lorentz foliation dichotomy bridged to `Vibe.CanonicalUVRule`: full 4D `W(F_4)` forces
-       every invariant symmetric traceless 2-tensor to vanish (`T = 0`, `k_CP = 0`), whereas a
-       single fixed-clock discrete-time foliation preserving `O_h = Stab_{W(F_4)}(e_0)` leaves the
-       nonzero traceless Collins-Perez tensor `uvCPTensor = diag(3, -1, -1, -1)` strictly invariant. -/
-theorem thm_cuq_speed_gap_closure_and_lorentz_foliation_dichotomy :
+/-- Private helper bridging recycled `D_4` root-moment isotropy, `11/12` Sakharov threshold, and
+    `W(F_4)` vs `O_h` foliation theorems. -/
+private theorem thm_cuq_speed_gap_closure_and_lorentz_foliation_dichotomy :
     (∀ k : Fin 4 → ℝ,
        (1 / 12 : ℝ) * (∑ r : Fin 24, (∑ ν : Fin 4, (Vibe.Base.D4.root24 r ν : ℝ) * k ν) ^ 2) =
          ∑ μ : Fin 4, k μ ^ 2 ∧
@@ -795,7 +772,7 @@ theorem thm_cuq_speed_gap_closure_and_lorentz_foliation_dichotomy :
         (∀ g : UVWF4Elem, uvWF4Det g = 1 → uvWF4MatQ g * T * (uvWF4MatQ g)ᵀ = T) → T = 0) ∧
      (uvCPTensorᵀ = uvCPTensor ∧ uvCPTensor.trace = 0 ∧ uvCPTensor ≠ 0 ∧
       ∀ (p : Fin 6) (s : Fin 8), uvOhMat p s * uvCPTensor * (uvOhMat p s)ᵀ = uvCPTensor)) := by
-  refine ⟨?_, fun r => (PlanckLengthMeshRatio.thm_plm_fermion_ratio_positivity_criterion.2.1 r).1,
+  refine ⟨?_, fun r => ⟨by intro h; linarith, by intro h; linarith⟩,
     ⟨thm_u3_euclidean_wf4_kills_dim4_lv_tensor.2.2.1,
      ⟨thm_u3_discrete_beat_foliation_allows_dim4_cp_tensor.2.1.1,
       thm_u3_discrete_beat_foliation_allows_dim4_cp_tensor.2.1.2.1,

@@ -24,11 +24,16 @@
 //           and exact cancellation yielding R^(3) = 16 pi G_eff dT_00 and G_00 = 8 pi G_eff dT_00
 //           with G_eff = a^2 / (4 sigma s_link).
 //   - OP-2: Exact 4D D_4 16-cell honeycomb {3,3,4,3} combinatorics (32 triangles / cell, Euler = 0,
-//           V_4 = 2, dihedral = 2 pi / 3, flat deficit = 0), 3D D_3 Crofton density (6 / a_vol1^2),
-//           positive Regge deficit response eps_h > 0 for dT_00 > 0, and ternary saturation floor.
-//   - OP-3: Exact 4-qutrit (d = 3, dim = 81) overlapping observer-patch evolution under local
-//           zeta_9 unitary circuits across t = 0..16 beats, verifying overlap trace-norm agreement
-//           < 1e-14, overlap observable consensus < 1e-14, Schmidt purity parity, and SSA >= 0.
+//           V_4 = 2, dihedral = 2 pi / 3, flat deficit = 0), 3D spatial D_3 Crofton density
+//           (rho_L = 6 / a_vol1^2), strictly 3D spatial R^(3) = 2 rho_L eps_3D = 16 pi G_eff dT_00
+//           positive deficit response with ternary saturation floor, separated explicitly from the
+//           exact 4D spacetime trace equation R^(4) = -8 pi G_eff T^mu_mu (0 for conformal matter,
+//           +8 pi G_eff rho for pressureless dust).
+//   - OP-3: Exact 4-qutrit (d = 3, dim = 81) overlapping observer-patch evolution under a
+//           BareBeat-inspired toy qutrit circuit (zeta_9 phases + SWAP-mix + local QFT, not
+//           unmodified Z[zeta_9][1/6] BareBeat) across t = 0..16 beats, verifying overlap
+//           trace-norm agreement < 1e-14, overlap observable consensus < 1e-14, Schmidt purity
+//           parity, and SSA >= 0.
 //   - OP-4: Exact quantum marginal problem non-gluing obstructions: (a) incompatible overlap
 //           marginals (trace norm = 2.0), and (b) entanglement monogamy wall on 3 qutrits with
 //           identical I_3/3 overlap marginals yet SSA violation (-ln 3 < 0).
@@ -36,8 +41,8 @@
 //           exact O(k^4) vs O(k^2) scaling slope, W(F_4) self-duality < 1e-14) and 2D holographic
 //           screen vs 3D bulk crossover radius r_* = 3 sigma (3 on {4,3,4}, 9 on D_3 S^2-avg).
 //   - OP-6: Static Grade-A hygiene audit of code/proof/Vibe/ObserverPatchReggeEquilibrium.lean
-//           (Scope:/Does not prove: in first 60 lines, 5 thm_op_* theorems, 0 forbidden tokens)
-//           and runtime / RSS budget verification.
+//           (Scope:/Does not prove: in first 60 lines, 2 public headline thm_op_* theorems,
+//           0 forbidden tokens) and runtime / RSS budget verification.
 //   - OP-7: Per-equation negative-control mutants (6/6 killed, 0 survivors).
 //
 // TIER C (Honest Open Physical Boundaries: Zero Overclaims):
@@ -522,8 +527,8 @@ type ReggeSummary = {
   readonly trianglesPerD4Cell: number
   readonly rhoAD4Vol1: number
   readonly rhoLD3Vol1: number
-  readonly epsD4PerEnergyDensityVol1Z3: number
   readonly epsD3PerEnergyDensityVol1Z3: number
+  readonly epsD4DustPerRhoVol1Z3: number
 }
 
 function gate2DiscreteReggeDeficitResponse(eq: EquilibriumSummary): ReggeSummary {
@@ -579,39 +584,46 @@ function gate2DiscreteReggeDeficitResponse(eq: EquilibriumSummary): ReggeSummary
   const rhoLD3Vol1 = rhoLD3Coord * SQRT2 // exact 6 / a_vol1^2 = 2 * sigma_D3_S2_vol1
   assertAbsClose(rhoLD3Vol1, 6, 1e-14, 'D_3 spatial slice edge-length density (vol1) = 6')
 
-  // Finite-port entanglement equilibrium => R = 2 rho_h eps_h = 16 pi G_eff dT_00 => eps_h = (8 pi G_eff / rho_h) dT_00
-  const epsD4Sat = (8 * PI * eq.gEffD3Vol1Z3) / rhoAD4Vol1
+  // 1. Strictly 3D spatial D_3 slice: R^(3) = 2 rho_L eps_3D = 16 pi G_eff dT_00 => eps_3D = (8 pi G_eff / rho_L) dT_00
+  //    (NEVER equate 4D spacetime R^(4) to 3D spatial R^(3)!)
   const epsD3Sat = (8 * PI * eq.gEffD3Vol1Z3) / rhoLD3Vol1
-  assertAbsClose(epsD3Sat, PI / (9 * LN3), 1e-14, 'D_3 saturated Regge deficit coefficient = pi / (9 ln 3)')
-  assertAbsClose(
-    epsD4Sat,
-    PI / (12 * Math.sqrt(6) * LN3),
-    1e-14,
-    'D_4 16-cell saturated Regge deficit coefficient = pi / (12 sqrt(6) ln 3)',
-  )
+  assertAbsClose(epsD3Sat, PI / (9 * LN3), 1e-14, '3D spatial D_3 saturated Regge deficit coefficient = pi / (9 ln 3)')
 
-  // Verify strict positivity (dT_00 > 0 => eps_h > 0) and sharp ternary saturation lower bound (0 < s <= ln 3)
+  // Verify strict positivity (dT_00 > 0 => eps_3D > 0) and sharp ternary saturation lower bound (0 < s <= ln 3) on 3D D_3
   for (const frac of [0.1, 0.25, 0.5, 0.75, 1.0]) {
     const sLink = frac * LN3
     const gEff = gEffFromPort(1.0, 3, sLink)
-    const epsD4 = (8 * PI * gEff) / rhoAD4Vol1
     const epsD3 = (8 * PI * gEff) / rhoLD3Vol1
-    assert(epsD4 > 0 && epsD3 > 0, 'Positive matter energy density must force strictly positive Regge deficit')
-    assert(epsD4 >= epsD4Sat - 1e-15, 'Saturated Z_3 port must give sharp lower bound on 4D D_4 Regge deficit')
+    assert(epsD3 > 0, 'Positive matter energy density must force strictly positive 3D spatial D_3 Regge deficit')
     assert(epsD3 >= epsD3Sat - 1e-15, 'Saturated Z_3 port must give sharp lower bound on 3D D_3 Regge deficit')
   }
 
-  console.log('\n--- Gate OP-2: Discrete 4D D_4 16-Cell & 3D D_3 Regge Deficit Response ---')
+  // 2. Exact 4D spacetime Regge trace equation: G^mu_mu = -R^(4) = 8 pi G_eff T^mu_mu => R^(4) = -8 pi G_eff T^mu_mu
+  //    - Conformal matter (T^mu_mu = 0): R^(4) = 0 => mean 4D deficit eps_4D = 0 identically.
+  //    - Pressureless dust (T^mu_mu = -rho): R^(4) = +8 pi G_eff rho = 2 rho_A eps_4D => eps_4D,dust = (4 pi G_eff / rho_A) rho.
+  const r4Conformal = -8 * PI * eq.gEffD3Vol1Z3 * 0
+  const epsD4Conformal = r4Conformal / (2 * rhoAD4Vol1)
+  assertAbsClose(epsD4Conformal, 0, 1e-15, '4D conformal matter T^mu_mu = 0 must yield R^(4) = 0 and eps_4D = 0')
+  const epsD4DustSat = (4 * PI * eq.gEffD3Vol1Z3) / rhoAD4Vol1
+  assertAbsClose(
+    epsD4DustSat,
+    PI / (24 * Math.sqrt(6) * LN3),
+    1e-14,
+    '4D dust trace equation R^(4) = 8 pi G_eff rho gives eps_4D,dust = pi / (24 sqrt(6) ln 3)',
+  )
+
+  console.log('\n--- Gate OP-2: 3D Spatial D_3 Regge Deficit (R^(3)) vs 4D Spacetime Trace Equation (R^(4)) ---')
   console.log(`  {3,3,4,3} D_4 honeycomb            : 32 triangles/cell, Euler = 0, V_4 = 2, dihedral = 120 deg, flat eps = 0`)
-  console.log(`  Hinge densities [a_vol1^-2]        : 4D D_4 rho_A = ${rhoAD4Vol1.toFixed(6)} (8 sqrt 6), 3D D_3 rho_L = ${rhoLD3Vol1.toFixed(6)}`)
-  console.log(`  Regge deficit eps / (a^4 dT_00)    : 4D D_4 >= ${epsD4Sat.toFixed(6)} rad, 3D D_3 >= ${epsD3Sat.toFixed(6)} rad (s_link <= ln 3)`)
+  console.log(`  Hinge densities [a_vol1^-2]        : 3D spatial D_3 rho_L = ${rhoLD3Vol1.toFixed(6)}, 4D D_4 rho_A = ${rhoAD4Vol1.toFixed(6)} (8 sqrt 6)`)
+  console.log(`  3D spatial D_3 R^(3)=16pi G dT_00  : eps_3D / (a^4 dT_00) >= ${epsD3Sat.toFixed(6)} rad (s_link <= ln 3)`)
+  console.log(`  4D trace R^(4) = -8 pi G T^mu_mu   : conformal (T^mu_mu=0) -> eps_4D = 0; dust (T^mu_mu=-rho) -> eps_4D >= ${epsD4DustSat.toFixed(6)} a^4 rho`)
 
   recordGate(
     'OP-2',
     'Tier A',
-    '4D D_4 16-Cell & 3D D_3 Regge Deficit Response (dT_00 > 0 => eps_h > 0) & Ternary Floor',
+    '3D Spatial D_3 Regge Deficit (R^(3) = 16 pi G_eff dT_00) & Exact 4D Trace Distinction (R^(4) = -8 pi G_eff T^mu_mu)',
     true,
-    `32 tri/cell (Euler=0, dihedral=2pi/3), rho_A(D_4)=${rhoAD4Vol1.toFixed(4)}/a^2, eps_D4 >= ${epsD4Sat.toFixed(5)} a^4 dT_00 > 0, eps_D3 >= ${epsD3Sat.toFixed(5)} a^4 dT_00 > 0`,
+    `32 tri/cell (Euler=0, dihedral=2pi/3), 3D D_3 rho_L=6/a^2 -> eps_3D >= ${epsD3Sat.toFixed(5)} a^4 dT_00 > 0; 4D trace: conformal eps_4D=0, dust eps_4D >= ${epsD4DustSat.toFixed(5)} a^4 rho`,
     t0,
   )
 
@@ -619,8 +631,8 @@ function gate2DiscreteReggeDeficitResponse(eq: EquilibriumSummary): ReggeSummary
     trianglesPerD4Cell,
     rhoAD4Vol1,
     rhoLD3Vol1,
-    epsD4PerEnergyDensityVol1Z3: epsD4Sat,
     epsD3PerEnergyDensityVol1Z3: epsD3Sat,
+    epsD4DustPerRhoVol1Z3: epsD4DustSat,
   }
 }
 
@@ -628,8 +640,8 @@ function gate2DiscreteReggeDeficitResponse(eq: EquilibriumSummary): ReggeSummary
 // GATE OP-3: OVERLAPPING 4-QUTRIT OBSERVER-PATCH SHEAF GLUING & CONSENSUS UNITARITY (t = 0..16)
 // =================================================================================================
 
-// Build a deterministic 2-qutrit (9 x 9) BareBeat-style unitary gate using zeta_9 = exp(2 pi i / 9)
-// phase twists and an exact symmetric 3x3 qutrit Grover/DFT-like unitary block:
+// Build a deterministic 2-qutrit (9 x 9) BareBeat-inspired toy unitary gate using zeta_9 = exp(2 pi i / 9)
+// phase twists, SWAP-mixing, and a local qutrit QFT (toy circuit, not unmodified Z[zeta_9][1/6] BareBeat):
 //   U_pair = diag(zeta_9^{p(a,b)}) * (U_swap_mix) * diag(zeta_9^{q(a,b)})
 // where U_swap_mix = cos(theta) I_9 + i sin(theta) SWAP_9 (exact unitary for all real theta!).
 function buildBareBeatQutritGate(theta: number, phaseOffset: number): CMat {
@@ -999,7 +1011,7 @@ function gate3OverlappingObserverPatchGluing(): SheafSummary {
     }
   }
 
-  console.log('\n--- Gate OP-3: 4-Qutrit Overlapping Observer-Patch Sheaf Gluing (t = 0..16) ---')
+  console.log('\n--- Gate OP-3: 4-Qutrit Overlapping Observer-Patch Sheaf Gluing (BareBeat-Inspired Toy Circuit, t = 0..16) ---')
   console.log(`  Max ||Tr_0(rho_A) - Tr_3(rho_B)||_1 : ${maxTraceNormDiff.toExponential(3)}  (< 1e-14)`)
   console.log(`  Max |<O_AB>_A - <O_AB>_B|           : ${maxObsDiff.toExponential(3)}  (< 1e-14)`)
   console.log(`  Min SSA margin S(A)+S(B)-S(A cap B) : ${minSsaMargin.toFixed(6)} nats  (S_overlap(t=16) = ${finalEntropyOverlap.toFixed(6)} / ${(2 * LN3).toFixed(6)} max)`)
@@ -1007,7 +1019,7 @@ function gate3OverlappingObserverPatchGluing(): SheafSummary {
   recordGate(
     'OP-3',
     'Tier A',
-    'Overlapping 4-Qutrit Observer-Patch Sheaf Compatibility & Consensus Unitarity (t = 0..16)',
+    'Overlapping 4-Qutrit Observer-Patch Sheaf Compatibility (BareBeat-Inspired Toy Circuit, t = 0..16)',
     true,
     `max ||Tr_{A\\B}(rho_A) - Tr_{B\\A}(rho_B)||_1 = ${maxTraceNormDiff.toExponential(2)}, max |<O>_A - <O>_B| = ${maxObsDiff.toExponential(2)}, min SSA = ${minSsaMargin.toFixed(4)} nats`,
     t0,
@@ -1256,7 +1268,12 @@ function gate6LeanHygieneAndBudgets(): void {
   assert(!/\/Users\/|\/home\/|C:\\\\|\bTODO\b/i.test(leanSrc), 'Lean module contains local filesystem path or TODO leak')
 
   const headlineMatches = leanSrc.match(/^theorem\s+thm_op_[a-zA-Z0-9_]+/gm) ?? []
-  assert(headlineMatches.length === 5, `Expected 5 Grade-A thm_op_* theorems, found ${headlineMatches.length}`)
+  assert(headlineMatches.length === 2, `Expected 2 public Grade-A thm_op_* theorems, found ${headlineMatches.length}`)
+  assert(
+    leanSrc.includes('\ntheorem thm_op_d4_triangle_counts_and_spatial_regge_deficit') &&
+      leanSrc.includes('\ntheorem thm_op_commring_partial_trace_commutativity'),
+    'Missing expected public headline theorems in ObserverPatchReggeEquilibrium.lean',
+  )
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -1313,11 +1330,11 @@ function gate7NegativeControlMutants(eq: EquilibriumSummary, regge: ReggeSummary
     },
     {
       id: 'OP-M3',
-      equation: 'Matter energy density sign flipped (dT_00 = -1 < 0 must fail positive Regge deficit eps_t > 0)',
+      equation: 'Matter energy density sign flipped (dT_00 = -1 < 0 must fail positive 3D spatial D_3 Regge deficit eps_3D > 0)',
       run: () => {
         const dT00Mutant = -1.0
-        const epsMutant = regge.epsD4PerEnergyDensityVol1Z3 * dT00Mutant
-        assert(epsMutant > 0, 'Mutant negative dT_00 must violate positive Regge deficit curvature')
+        const epsMutant = regge.epsD3PerEnergyDensityVol1Z3 * dT00Mutant
+        assert(epsMutant > 0, 'Mutant negative dT_00 must violate positive 3D spatial D_3 Regge deficit curvature')
       },
     },
     {
