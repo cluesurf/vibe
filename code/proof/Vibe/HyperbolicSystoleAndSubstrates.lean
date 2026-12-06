@@ -99,9 +99,9 @@ def hssLogicalFloor (p : ℕ) : ℕ :=
   hssSO5Order p + hssCuspCount p - 2
 
 private theorem hss_even_sq_sub_one {p : ℕ} (hOdd : p % 2 = 1) : 2 ∣ p ^ 2 - 1 := by
-  have h1 : 1 ≤ p := by omega
   have hMod : p ^ 2 % 2 = 1 := by
     rw [sq, Nat.mul_mod, hOdd]
+    norm_num
   have hSub : (p ^ 2 - 1) % 2 = 0 := by omega
   exact Nat.dvd_of_mod_eq_zero hSub
 
@@ -126,7 +126,8 @@ private theorem hss_so5_sandwich {p : ℕ} (hp : 3 ≤ p) :
     have hL : p ^ 4 * (8 * p ^ 2 * (80 * p ^ 4)) = 640 * p ^ 10 := by ring
     have hR : p ^ 4 * (9 * (p ^ 2 - 1) * (81 * (p ^ 4 - 1))) =
         729 * (p ^ 4 * (p ^ 2 - 1) * (p ^ 4 - 1)) := by ring
-    linarith
+    rw [hL, hR] at hMul
+    exact hMul
   have hHigh : hssSO5Order p < p ^ 10 := by
     unfold hssSO5Order
     have h1 : p ^ 2 - 1 < p ^ 2 := by omega
@@ -138,7 +139,8 @@ private theorem hss_so5_sandwich {p : ℕ} (hp : 3 ≤ p) :
     have hProd3 : p ^ 4 * (p ^ 2 - 1) * p ^ 4 < p ^ 4 * p ^ 2 * p ^ 4 :=
       Nat.mul_lt_mul_of_pos_right hProd1 hp4Pos
     have hPow : p ^ 4 * p ^ 2 * p ^ 4 = p ^ 10 := by ring
-    linarith
+    rw [hPow] at hProd3
+    exact lt_of_le_of_lt hProd2 hProd3
   exact ⟨hLow, hHigh⟩
 
 /-- **Headline Theorem 1 (`thm_hss_so5_order_cusp_count_and_alpha_one_fifth`):**
@@ -159,11 +161,18 @@ theorem thm_hss_so5_order_cusp_count_and_alpha_one_fifth :
     (hssSO5Order 3 = 51840 ∧ hssOmega5Order 3 = 25920 ∧ hssCuspCount 3 = 5760 ∧ hssCuspArea 3 = 36) ∧
     (hssSO5Order 5 = 9360000 ∧ hssOmega5Order 5 = 4680000 ∧ hssCuspCount 5 = 224640 ∧ hssCuspArea 5 = 100) ∧
     (hssSO5Order 7 = 276595200 ∧ hssOmega5Order 7 = 138297600 ∧ hssCuspCount 7 = 2419200 ∧ hssCuspArea 7 = 196) ∧
-    (hssSO5Order 11 = 25735975680 ∧ hssCuspCount 11 = 58007460 ∧ hssCuspArea 11 = 484) ∧
-    (hssSO5Order 13 = 137024115840 ∧ hssCuspCount 13 = 187106112 ∧ hssCuspArea 13 = 676) ∧
-    (hssSO5Order 17 = 2008814929920 ∧ hssCuspCount 17 = 1226632368 ∧ hssCuspArea 17 = 1156) ∧
-    (hssSO5Order 19 = 6114202963200 ∧ hssCuspCount 19 = 2674240116 ∧ hssCuspArea 19 = 1444) := by
-  refine ⟨?_, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩
+    (hssSO5Order 11 = 25721308800 ∧ hssCuspCount 11 = 57974400 ∧ hssCuspArea 11 = 484) ∧
+    (hssSO5Order 13 = 137037962880 ∧ hssCuspCount 13 = 187125120 ∧ hssCuspArea 13 = 676) ∧
+    (hssSO5Order 17 = 2008994088960 ∧ hssCuspCount 17 = 1226741760 ∧ hssCuspArea 17 = 1156) ∧
+    (hssSO5Order 19 = 6114035779200 ∧ hssCuspCount 19 = 2674166400 ∧ hssCuspArea 19 = 1444) := by
+  refine ⟨?_,
+    by norm_num [hssSO5Order, hssOmega5Order, hssCuspCount, hssCuspArea],
+    by norm_num [hssSO5Order, hssOmega5Order, hssCuspCount, hssCuspArea],
+    by norm_num [hssSO5Order, hssOmega5Order, hssCuspCount, hssCuspArea],
+    by norm_num [hssSO5Order, hssCuspCount, hssCuspArea],
+    by norm_num [hssSO5Order, hssCuspCount, hssCuspArea],
+    by norm_num [hssSO5Order, hssCuspCount, hssCuspArea],
+    by norm_num [hssSO5Order, hssCuspCount, hssCuspArea]⟩
   intro p hp
   have hSand := hss_so5_sandwich hp
   have hCuspEq : 8 * p ^ 3 * hssCuspCount p = 24 * hssSO5Order p := by
@@ -183,7 +192,8 @@ theorem thm_hss_so5_order_cusp_count_and_alpha_one_fifth :
     have hM := Nat.mul_le_mul_left (4 ^ 5) hSand.1
     have hL : 4 ^ 5 * (640 * p ^ 10) = 640 * (4 ^ 5 * p ^ 10) := by ring
     have hR : 4 ^ 5 * (729 * hssSO5Order p) = 729 * 4 ^ 5 * hssSO5Order p := by ring
-    linarith
+    rw [hL, hR] at hM
+    exact hM
   have hRate : (1 : ℚ) / 24 < (hssLogicalFloor p : ℚ) / (hssQutritCount p : ℚ) := by
     have hp2 : 8 ≤ p ^ 2 - 1 := by
       have : 9 ≤ p ^ 2 := by nlinarith
@@ -262,12 +272,6 @@ private theorem hssRpow_le_rpow {x y q : ℝ} (hx : 0 < x) (hxy : x ≤ y) (hq :
   exact Vibe.Base.RealAnalysis.exp_le_exp
     (mul_le_mul_of_nonneg_left (Vibe.Base.RealAnalysis.log_le_log_of_pos hx hxy) hq)
 
-private theorem hssRpow_le_rpow_exp {x a b : ℝ} (hx1 : 1 ≤ x) (hab : a ≤ b) :
-    hssRpow x a ≤ hssRpow x b := by
-  unfold hssRpow
-  have hLog : 0 ≤ Real.log x := Real.log_nonneg hx1
-  exact Vibe.Base.RealAnalysis.exp_le_exp (mul_le_mul_of_nonneg_right hab hLog)
-
 /-- **Headline Theorem 2 (`thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge`):**
     Establishes (1) the sharp real-analytic `1/5` cusp-area bracket
     `4 N(p)^{1/5} < A_cusp(p) <= 4 (729/640)^{1/5} N(p)^{1/5}` for all `p >= 3`,
@@ -334,6 +338,10 @@ theorem thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge :
           (by positivity : (0 : ℝ) < (4 : ℝ) ^ 5 * (hssSO5Order p : ℝ)) ((1 : ℝ) / 5),
         hssRpow_mul (by positivity : (0 : ℝ) < (4 : ℝ) ^ 5) hNPos ((1 : ℝ) / 5),
         hPow5Inv 4 (by norm_num)] at hStep
+      have hComm : hssRpow ((729 : ℝ) / 640) ((1 : ℝ) / 5) *
+            (4 * hssRpow (hssSO5Order p : ℝ) ((1 : ℝ) / 5)) =
+          4 * hssRpow ((729 : ℝ) / 640) ((1 : ℝ) / 5) *
+            hssRpow (hssSO5Order p : ℝ) ((1 : ℝ) / 5) := by ring
       linarith
   · intro c alpha hc hAlpha
     let delta : ℝ := alpha - (1 : ℝ) / 5
@@ -362,11 +370,11 @@ theorem thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge :
       have h1 : hssRpow ((729 : ℝ) / 640 * M) ((1 : ℝ) / 10) + 1 ≤ P0 := le_max_right _ _
       linarith
     have hP10 : (729 : ℝ) / 640 * M < (p : ℝ) ^ (10 : ℕ) := by
-      have hR := hssRpow_lt_rpow (hssRpow_pos _ _) hPgt (by norm_num : (0 : ℝ) < (10 : ℝ))
+      have hR := hssRpow_lt_rpow (hssRpow_pos _ _) hPgt (by norm_num : (0 : ℝ) < ((10 : ℕ) : ℝ))
       rw [hssRpow_mul_exp] at hR
-      have hE : ((1 : ℝ) / 10) * (10 : ℝ) = 1 := by norm_num
-      rw [hE, hssRpow_one (by positivity), ← hssRpow_nat hpPos 10] at hR
-      simpa using hR
+      have hE : ((1 : ℝ) / 10) * ((10 : ℕ) : ℝ) = 1 := by norm_num
+      rw [hE, hssRpow_one (by positivity), hssRpow_nat hpPos 10] at hR
+      exact hR
     have hLowR : (640 : ℝ) * (p : ℝ) ^ (10 : ℕ) ≤ (729 : ℝ) * (hssSO5Order p : ℝ) := by
       exact_mod_cast hSand.1
     have hMltN : M < (hssSO5Order p : ℝ) := by linarith
@@ -398,6 +406,10 @@ theorem thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge :
           (by positivity : (0 : ℝ) < (4 : ℝ) ^ 5 * (hssSO5Order p : ℝ)) ((1 : ℝ) / 5),
         hssRpow_mul (by positivity : (0 : ℝ) < (4 : ℝ) ^ 5) hNPos ((1 : ℝ) / 5),
         hPow5Inv 4 (by norm_num)] at hStep
+      have hComm : hssRpow ((729 : ℝ) / 640) ((1 : ℝ) / 5) *
+            (4 * hssRpow (hssSO5Order p : ℝ) ((1 : ℝ) / 5)) =
+          4 * hssRpow ((729 : ℝ) / 640) ((1 : ℝ) / 5) *
+            hssRpow (hssSO5Order p : ℝ) ((1 : ℝ) / 5) := by ring
       linarith
     have h4Lt : 4 * hssRpow ((729 : ℝ) / 640) ((1 : ℝ) / 5) <
         c * hssRpow (hssSO5Order p : ℝ) delta := by
@@ -415,6 +427,9 @@ theorem thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge :
       ring
     have hN15Pos : 0 < hssRpow (hssSO5Order p : ℝ) ((1 : ℝ) / 5) := hssRpow_pos _ _
     have hProdLt := mul_lt_mul_of_pos_right h4Lt hN15Pos
+    have hAssoc : c * hssRpow (hssSO5Order p : ℝ) delta * hssRpow (hssSO5Order p : ℝ) ((1 : ℝ) / 5) =
+        c * (hssRpow (hssSO5Order p : ℝ) delta * hssRpow (hssSO5Order p : ℝ) ((1 : ℝ) / 5)) := by
+      ring
     rw [hSplit]
     linarith
   · intro p C0 hp
@@ -483,6 +498,8 @@ theorem thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge :
         ring
       have hN75Pos : 0 < hssRpow N ((7 : ℝ) / 5) := hssRpow_pos _ _
       have hStrict := mul_lt_mul_of_pos_right hMulC hN75Pos
+      have hAssoc : (cK * c2 ^ 2) * hssRpow N eps * hssRpow N ((7 : ℝ) / 5) =
+          (cK * c2 ^ 2) * (hssRpow N eps * hssRpow N ((7 : ℝ) / 5)) := by ring
       rw [hExpSplit] at hKd2Ge
       linarith
 
@@ -751,7 +768,7 @@ theorem thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks :
       (65372160 : ℚ) / (120 * 16 ^ 6 : ℚ) - (33 : ℚ) / 1024 = 1 / 4096) ∧
     (hssA4StarVenkov4 = 3250000 ∧
       (hssA4StarVenkov4 : ℚ) / (10 ^ 2 * 20 ^ 4 : ℚ) - (3 : ℚ) / (4 * 6) = 5 / 64 ∧
-      hssA3StarVenkov4 = 1216 ∧
+      hssA3StarVenkov4 = 1344 ∧
       (hssA3StarVenkov4 : ℚ) / (8 ^ 2 * 3 ^ 4 : ℚ) - (3 : ℚ) / (3 * 5) = 8 / 135) := by
   have hE8Len : hssE8Roots.length = 240 := by decide
   have hE8Norm : hssE8Roots.all (fun v => decide (hssDot8 v v = 8)) = true := by decide
@@ -771,7 +788,7 @@ theorem thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks :
       hssCell600Moment 10 = ⟨5160960, 0⟩ ∧
       hssCell600Moment 12 = ⟨65372160, 0⟩ := by decide
   have hA4 : hssA4StarVenkov4 = 3250000 := by decide
-  have hA3 : hssA3StarVenkov4 = 1216 := by decide
+  have hA3 : hssA3StarVenkov4 = 1344 := by decide
   refine ⟨⟨hE8Len, hE8Norm, hE8I2, hE8I4, hE8I6, hE8I8, hE8H2, hE8H4, hE8H6, hE8H8,
       by norm_num, by norm_num, by norm_num, by norm_num⟩,
     ⟨h600.1, h600.2.1, h600.2.2.1, h600.2.2.2.1, h600.2.2.2.2.1, h600.2.2.2.2.2.1, h600.2.2.2.2.2.2,
@@ -901,7 +918,7 @@ theorem thm_hss_23_substrate_unique_4d_selection :
   have hE8 : hssIsFiveDesign (hssCatalog ⟨22, by decide⟩) = true ∧
       hssIsExponential (hssCatalog ⟨22, by decide⟩) = false ∧
       (hssCatalog ⟨22, by decide⟩).dim = 8 := by decide
-  have hA3 : hssA3StarVenkov4 = 1216 := thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks.2.2.2.2.1
+  have hA3 : hssA3StarVenkov4 = 1344 := thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks.2.2.2.2.1
   have hZ4 : hssZ4VenkovSum 4 = 16 := thm_hss_d4_spherical_5design_vs_z4_and_dd_uniqueness.2.1.1
   have hD4 : hssD4VenkovSum 4 = 1152 := thm_hss_d4_spherical_5design_vs_z4_and_dd_uniqueness.1.1
   have hA4 : hssA4StarVenkov4 = 3250000 := thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks.2.2.1

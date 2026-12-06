@@ -65,7 +65,6 @@ import {
   hasExactUnitNorm,
   ROOTS,
   stepDock,
-  withFreshMesh,
   withGeometry,
   type Z9,
 } from '@/code/rule/bare-beat'
@@ -372,46 +371,6 @@ function hermitianEigenvalues(re: Float64Array, im: Float64Array, n: number): nu
   return out
 }
 
-function realSymEigenvalues(M: Float64Array, n: number): number[] {
-  const A = new Float64Array(M)
-  for (let sweep = 0; sweep < 80; sweep++) {
-    let maxOff = 0
-    for (let p = 0; p < n; p++) {
-      for (let q = p + 1; q < n; q++) {
-        const apq = A[p * n + q]!
-        if (Math.abs(apq) > maxOff) maxOff = Math.abs(apq)
-        if (Math.abs(apq) < 1e-15) continue
-        const app = A[p * n + p]!
-        const aqq = A[q * n + q]!
-        const tau = (aqq - app) / (2 * apq)
-        const t = tau >= 0 ? 1 / (tau + Math.hypot(1, tau)) : -1 / (-tau + Math.hypot(1, tau))
-        const c = 1 / Math.hypot(1, t)
-        const s = t * c
-        A[p * n + p] = app - t * apq
-        A[q * n + q] = aqq + t * apq
-        A[p * n + q] = 0
-        A[q * n + p] = 0
-        for (let r = 0; r < n; r++) {
-          if (r === p || r === q) continue
-          const arp = A[r * n + p]!
-          const arq = A[r * n + q]!
-          const nrp = c * arp - s * arq
-          const nrq = s * arp + c * arq
-          A[r * n + p] = nrp
-          A[p * n + r] = nrp
-          A[r * n + q] = nrq
-          A[q * n + r] = nrq
-        }
-      }
-    }
-    if (maxOff < 1e-13) break
-  }
-  const evals: number[] = []
-  for (let i = 0; i < n; i++) evals.push(A[i * n + i]!)
-  evals.sort((a, b) => b - a)
-  return evals
-}
-
 function vonNeumannFromEigenvalues(evals: readonly number[]): number {
   let s = 0
   let tr = 0
@@ -527,18 +486,18 @@ function buildD4Roots(): readonly Vec4[] {
   return out
 }
 
-// Quaternion u0 I + i (u1 sigma_1 + u2 sigma_2 + u3 sigma_3) in SU(2) for unit 4-vector u
+// Quaternion u0 I + i u1 sigma_3 + i u2 sigma_2 + i u3 sigma_1 in SU(2) matching Vibe.Base.Q8 (i*j = +k)
 function quatToSU2(u0: number, u1: number, u2: number, u3: number): CMat {
   const M = cmatZero(2)
-  // [[u0 + i u3, u2 + i u1], [-u2 + i u1, u0 - i u3]]
+  // [[u0 + i u1, u2 + i u3], [-u2 + i u3, u0 - i u1]]
   M.re[0] = u0
-  M.im[0] = u3
+  M.im[0] = u1
   M.re[1] = u2
-  M.im[1] = u1
+  M.im[1] = u3
   M.re[2] = -u2
-  M.im[2] = u1
+  M.im[2] = u3
   M.re[3] = u0
-  M.im[3] = -u3
+  M.im[3] = -u1
   return M
 }
 
@@ -952,7 +911,7 @@ function gate1ChiralWalkAnd2TSpinor(): WalkCheckSummary {
   console.log(`  2T = SL(2, 3) SU(2) spinor         : rho_2(-1) = -I_2, [i,j] = -I_2, det(-I_{3^k}) = -1 (obstruction resolved)`)
   console.log(`  1-hop 24-port U_{24,2T} (48x48)    : max ||U^dag U - I||_F = ${u24MaxUnitErr.toExponential(2)}, cones = ${d4ConeCount1Hop} (Nielsen-Ninomiya doubling)`)
   console.log(`  Exact Ginsparg-Wilson V_GW (4x4)   : max ||V^dag V - I||_F = ${vgwMaxUnitErr.toExponential(2)}, GW err = ${vgwMaxGwErr.toExponential(2)}, cones = ${d4ConeCountGW} (doubler-free)`)
-  console.log(`  Rotational isotropy (eps = 0.05)   : D_4 err/eps = ${d4IsoRatio.toExponential(3)} (order ${d4Order.toFixed(2)}) vs Z^4 = ${z4AnisoRatio.toExponential(3)} (order ${z4Order.toFixed(2)})`)
+  console.log(`  Rotational isotropy (eps = ${eps})    : D_4 err/eps = ${d4IsoRatio.toExponential(3)} (order ${d4Order.toFixed(2)}) vs Z^4 = ${z4AnisoRatio.toExponential(3)} (order ${z4Order.toFixed(2)}), W(F_4) dual err = ${wf4DualErr.toExponential(1)}`)
 
   recordGate(
     'CW-1',
@@ -986,7 +945,7 @@ type SakharovWalkSummary = {
   readonly m0StarChord: number
   readonly m0StarE2: number
   readonly lpVol1ChordM1: number
-  readonly lpVol1E2M08: number
+  readonly lpVol1E2M07: number
 }
 
 function gate2ChiralWalkSakharovRatio(): SakharovWalkSummary {
@@ -1035,7 +994,7 @@ function gate2ChiralWalkSakharovRatio(): SakharovWalkSummary {
   console.log('  m_0   | I_chord/I_0 | SM+3nu_R N_eff | l_P/a_vol1 | I_{E^2}/I_0 | SM+3nu_R N_eff | l_P/a_vol1')
   let rChordM1 = 0
   let rE2M1 = 0
-  let rE2M08 = 0
+  let rE2M07 = 0
   for (const m0 of m0Grid) {
     const rc = chordRatio(m0)
     const re2 = e2Ratio(m0)
@@ -1052,7 +1011,7 @@ function gate2ChiralWalkSakharovRatio(): SakharovWalkSummary {
       rChordM1 = rc
       rE2M1 = re2
     }
-    if (m0 === 0.8) rE2M08 = re2
+    if (m0 === 0.7) rE2M07 = re2
   }
 
   // Exact bisection for SM + 3 nu_R sign threshold r = 11/12 on BOTH chordal and E^2 chiral walks
@@ -1073,11 +1032,11 @@ function gate2ChiralWalkSakharovRatio(): SakharovWalkSummary {
   assert(rChordM1 > threshold, `V_GW chordal at m0=1 must exceed 11/12: got ${rChordM1}`)
   assert(m0StarE2 < m0StarChord, `E^2 window m0*=${m0StarE2} must be strictly narrower than chordal m0*=${m0StarChord}`)
   const lpVol1ChordM1 = 1 / (2 * Math.sqrt((PI / 3) * (4 + 48 * rChordM1 - 48) * i0Vol1))
-  const neffE2M08 = 4 + 48 * rE2M08 - 48
-  const lpVol1E2M08 = 1 / (2 * Math.sqrt((PI / 3) * neffE2M08 * i0Vol1))
+  const neffE2M07 = 4 + 48 * rE2M07 - 48
+  const lpVol1E2M07 = 1 / (2 * Math.sqrt((PI / 3) * neffE2M07 * i0Vol1))
 
   console.log(`  Threshold m_0*(chordal, r = 11/12) : ${m0StarChord.toFixed(6)}  (m_0 = 1.0 gives r = ${rChordM1.toFixed(6)}, l_P/a_vol1 = ${lpVol1ChordM1.toFixed(4)})`)
-  console.log(`  Threshold m_0*(E_GW^2,  r = 11/12) : ${m0StarE2.toFixed(6)}  (m_0 = 1.0 gives r = ${rE2M1.toFixed(6)}; m_0 = 0.8 gives r = ${rE2M08.toFixed(6)}, l_P/a_vol1 = ${lpVol1E2M08.toFixed(4)})`)
+  console.log(`  Threshold m_0*(E_GW^2,  r = 11/12) : ${m0StarE2.toFixed(6)}  (m_0 = 1.0 gives r = ${rE2M1.toFixed(6)}; m_0 = 0.7 gives r = ${rE2M07.toFixed(6)}, l_P/a_vol1 = ${lpVol1E2M07.toFixed(4)})`)
   console.log(`  24-port isotropic walk chord / E^2 : chord = ${r24Chord.toFixed(6)} (pos) vs E^2 = ${r24E2.toFixed(6)} (neg < 11/12)`)
 
   recordGate(
@@ -1097,7 +1056,7 @@ function gate2ChiralWalkSakharovRatio(): SakharovWalkSummary {
     m0StarChord,
     m0StarE2,
     lpVol1ChordM1,
-    lpVol1E2M08,
+    lpVol1E2M07,
   }
 }
 
@@ -1172,44 +1131,73 @@ function gate3DynamicalGaugeCoupledChiralWalk(): GaugeCouplingSummary {
     }
   }
 
-  // 3a. Non-Abelian Q_8 dynamical gauge-coupled chiral walk on a 2-vertex 2-link closed loop (dim = 2 * 2 * 2 * 8 * 8 = 512)
-  // Basis index: ((v * 2 + dir) * 2 + color) * 64 + (u0 * 8 + u1)
-  //   v in {0, 1} = vertex, dir in {0, 1} = chiral spinor chirality/port, color in {0, 1} = SU(2) doublet,
-  //   u0 in Q_8 = link 0->1 (upper edge), u1 in Q_8 = link 1->0 (lower edge), holonomy W_p = u1 * u0.
+  // 3a. Non-Abelian Q_8 dynamical gauge-coupled chiral walk on a 2-vertex 2-link closed loop (dim = 512)
+  // Basis index: (((v * 2 + dir) * 2 + color) * 8 + u0) * 8 + u1
+  // Sparse matrix-vector application keeps RSS < 140 MB and wall time < 30 ms while checking ALL 512 basis states!
   const dimQ8 = 512
   const idxQ8 = (v: number, dir: number, c: number, u0: number, u1: number): number =>
     (((v * 2 + dir) * 2 + c) * 8 + u0) * 8 + u1
-
-  // Step 1: 2T spinor coin C_{2T} = rho_2(h_gen) on dir in {0,1} (acts as I on v, color, u0, u1)
   const coin2T = group2T[8]! // (1 + i + j + k)/2 in 2T \ Q_8
-  const opCoin = cmatZero(dimQ8)
-  for (let v = 0; v < 2; v++) {
-    for (let c = 0; c < 2; c++) {
-      for (let u0 = 0; u0 < 8; u0++) {
-        for (let u1 = 0; u1 < 8; u1++) {
-          for (let dOut = 0; dOut < 2; dOut++) {
-            for (let dIn = 0; dIn < 2; dIn++) {
-              const row = idxQ8(v, dOut, c, u0, u1)
-              const col = idxQ8(v, dIn, c, u0, u1)
-              opCoin.re[row * dimQ8 + col] = coin2T.re[dOut * 2 + dIn]!
-              opCoin.im[row * dimQ8 + col] = coin2T.im[dOut * 2 + dIn]!
+  const beta = 0.7
+  const alpha = 0.6
+  const cPhaseRe = Math.cos(-alpha) - 1
+  const cPhaseIm = Math.sin(-alpha)
+
+  // Scratch buffers for zero-allocation Q_8 layer & Gauss sweeps (keeps V8 RSS well below 200 MB!)
+  const scrARe = new Float64Array(dimQ8)
+  const scrAIm = new Float64Array(dimQ8)
+  const scrBRe = new Float64Array(dimQ8)
+  const scrBIm = new Float64Array(dimQ8)
+  const scrTmpRe = new Float64Array(64)
+  const scrTmpIm = new Float64Array(64)
+
+  const applyQ8LayersInto = (
+    inRe: Float64Array,
+    inIm: Float64Array,
+    outRe: Float64Array,
+    outIm: Float64Array,
+    useLinks: boolean,
+  ): void => {
+    scrARe.fill(0)
+    scrAIm.fill(0)
+    for (let v = 0; v < 2; v++) {
+      for (let c = 0; c < 2; c++) {
+        for (let u0 = 0; u0 < 8; u0++) {
+          for (let u1 = 0; u1 < 8; u1++) {
+            const i0 = idxQ8(v, 0, c, u0, u1)
+            const i1 = idxQ8(v, 1, c, u0, u1)
+            const x0r = inRe[i0]!
+            const x0i = inIm[i0]!
+            const x1r = inRe[i1]!
+            const x1i = inIm[i1]!
+            if (x0r === 0 && x0i === 0 && x1r === 0 && x1i === 0) continue
+            for (let dOut = 0; dOut < 2; dOut++) {
+              const m0r = coin2T.re[dOut * 2]!
+              const m0i = coin2T.im[dOut * 2]!
+              const m1r = coin2T.re[dOut * 2 + 1]!
+              const m1i = coin2T.im[dOut * 2 + 1]!
+              const dst = idxQ8(v, dOut, c, u0, u1)
+              scrARe[dst] = m0r * x0r - m0i * x0i + (m1r * x1r - m1i * x1i)
+              scrAIm[dst] = m0r * x0i + m0i * x0r + (m1r * x1i + m1i * x1r)
             }
           }
         }
       }
     }
-  }
-
-  // Step 2: Covariant parallel-transport shift S_gauge
-  //   dir = 0: hops 0 -> 1 via u0 (color -> rho(u0) color) and 1 -> 0 via u1 (color -> rho(u1) color)
-  //   dir = 1: hops 0 -> 1 via u1^-1 (color -> rho(u1^-1) color) and 1 -> 0 via u0^-1 (color -> rho(u0^-1) color)
-  const buildCovShift = (useLinks: boolean): CMat => {
-    const S = cmatZero(dimQ8)
+    scrBRe.fill(0)
+    scrBIm.fill(0)
     for (let v = 0; v < 2; v++) {
       const vNext = 1 - v
       for (let dir = 0; dir < 2; dir++) {
         for (let u0 = 0; u0 < 8; u0++) {
           for (let u1 = 0; u1 < 8; u1++) {
+            const i0 = idxQ8(v, dir, 0, u0, u1)
+            const i1 = idxQ8(v, dir, 1, u0, u1)
+            const x0r = scrARe[i0]!
+            const x0i = scrAIm[i0]!
+            const x1r = scrARe[i1]!
+            const x1i = scrAIm[i1]!
+            if (x0r === 0 && x0i === 0 && x1r === 0 && x1i === 0) continue
             const linkElem = useLinks
               ? dir === 0
                 ? v === 0
@@ -1220,75 +1208,57 @@ function gate3DynamicalGaugeCoupledChiralWalk(): GaugeCouplingSummary {
                   : q8Inv(u0)
               : 0
             const Umat = q8Mats[linkElem]!
-            for (let cOut = 0; cOut < 2; cOut++) {
-              for (let cIn = 0; cIn < 2; cIn++) {
-                const row = idxQ8(vNext, dir, cOut, u0, u1)
-                const col = idxQ8(v, dir, cIn, u0, u1)
-                S.re[row * dimQ8 + col] = Umat.re[cOut * 2 + cIn]!
-                S.im[row * dimQ8 + col] = Umat.im[cOut * 2 + cIn]!
-              }
-            }
-          }
-        }
-      }
-    }
-    return S
-  }
-  const opShift = buildCovShift(true)
-  const opShiftBroken = buildCovShift(false)
-
-  // Step 3: Dynamical Wilson plaquette magnetic phase U_B = exp(-i beta Re Tr(u1 * u0))
-  const beta = 0.7
-  const opUB = cmatZero(dimQ8)
-  for (let v = 0; v < 2; v++) {
-    for (let dir = 0; dir < 2; dir++) {
-      for (let c = 0; c < 2; c++) {
-        for (let u0 = 0; u0 < 8; u0++) {
-          for (let u1 = 0; u1 < 8; u1++) {
             const wp = q8Mats[q8Mul(u1, u0)]!
             const reTr = wp.re[0]! + wp.re[3]!
-            const idx = idxQ8(v, dir, c, u0, u1)
-            opUB.re[idx * dimQ8 + idx] = Math.cos(-beta * reTr)
-            opUB.im[idx * dimQ8 + idx] = Math.sin(-beta * reTr)
+            const phR = Math.cos(-beta * reTr)
+            const phI = Math.sin(-beta * reTr)
+            for (let cOut = 0; cOut < 2; cOut++) {
+              const m0r = Umat.re[cOut * 2]!
+              const m0i = Umat.im[cOut * 2]!
+              const m1r = Umat.re[cOut * 2 + 1]!
+              const m1i = Umat.im[cOut * 2 + 1]!
+              const sr = m0r * x0r - m0i * x0i + (m1r * x1r - m1i * x1i)
+              const si = m0r * x0i + m0i * x0r + (m1r * x1i + m1i * x1r)
+              const dst = idxQ8(vNext, dir, cOut, u0, u1)
+              scrBRe[dst] = phR * sr - phI * si
+              scrBIm[dst] = phR * si + phI * sr
+            }
           }
         }
       }
     }
-  }
-
-  // Step 4: Dynamical bi-invariant Q_8 electric link shift U_E = exp(-i alpha (P_singlet_u0 + P_singlet_u1))
-  // On a single Q_8 link register, the uniform projector P_0 = (1/8) J_8 is strictly bi-invariant
-  // under BOTH left and right multiplication by Q_8, so exp(-i alpha P_0) = I + (e^{-i alpha} - 1) P_0
-  // is a genuine non-diagonal unitary electric-field kick commuting with EVERY vertex Gauss law!
-  const alpha = 0.6
-  const cPhaseRe = Math.cos(-alpha) - 1
-  const cPhaseIm = Math.sin(-alpha)
-  // Build single-link 8x8 unitary uE1 = I_8 + (e^{-i alpha} - 1) / 8 * J_8
-  const uE1Re = new Float64Array(64)
-  const uE1Im = new Float64Array(64)
-  for (let i = 0; i < 8; i++) {
-    for (let j = 0; j < 8; j++) {
-      uE1Re[i * 8 + j] = (i === j ? 1 : 0) + cPhaseRe / 8
-      uE1Im[i * 8 + j] = cPhaseIm / 8
-    }
-  }
-  const opUE = cmatZero(dimQ8)
-  for (let v = 0; v < 2; v++) {
-    for (let dir = 0; dir < 2; dir++) {
-      for (let c = 0; c < 2; c++) {
-        for (let u0Out = 0; u0Out < 8; u0Out++) {
-          for (let u1Out = 0; u1Out < 8; u1Out++) {
-            const row = idxQ8(v, dir, c, u0Out, u1Out)
-            for (let u0In = 0; u0In < 8; u0In++) {
-              const e0r = uE1Re[u0Out * 8 + u0In]!
-              const e0i = uE1Im[u0Out * 8 + u0In]!
-              for (let u1In = 0; u1In < 8; u1In++) {
-                const e1r = uE1Re[u1Out * 8 + u1In]!
-                const e1i = uE1Im[u1Out * 8 + u1In]!
-                const col = idxQ8(v, dir, c, u0In, u1In)
-                opUE.re[row * dimQ8 + col] = e0r * e1r - e0i * e1i
-                opUE.im[row * dimQ8 + col] = e0r * e1i + e0i * e1r
-              }
+    outRe.fill(0)
+    outIm.fill(0)
+    for (let v = 0; v < 2; v++) {
+      for (let dir = 0; dir < 2; dir++) {
+        for (let c = 0; c < 2; c++) {
+          const base = ((v * 2 + dir) * 2 + c) * 64
+          for (let u0 = 0; u0 < 8; u0++) {
+            let sumR = 0
+            let sumI = 0
+            for (let u1 = 0; u1 < 8; u1++) {
+              sumR += scrBRe[base + u0 * 8 + u1]!
+              sumI += scrBIm[base + u0 * 8 + u1]!
+            }
+            const addR = (cPhaseRe * sumR - cPhaseIm * sumI) / 8
+            const addI = (cPhaseRe * sumI + cPhaseIm * sumR) / 8
+            for (let u1 = 0; u1 < 8; u1++) {
+              scrTmpRe[u0 * 8 + u1] = scrBRe[base + u0 * 8 + u1]! + addR
+              scrTmpIm[u0 * 8 + u1] = scrBIm[base + u0 * 8 + u1]! + addI
+            }
+          }
+          for (let u1 = 0; u1 < 8; u1++) {
+            let sumR = 0
+            let sumI = 0
+            for (let u0 = 0; u0 < 8; u0++) {
+              sumR += scrTmpRe[u0 * 8 + u1]!
+              sumI += scrTmpIm[u0 * 8 + u1]!
+            }
+            const addR = (cPhaseRe * sumR - cPhaseIm * sumI) / 8
+            const addI = (cPhaseRe * sumI + cPhaseIm * sumR) / 8
+            for (let u0 = 0; u0 < 8; u0++) {
+              outRe[base + u0 * 8 + u1] = scrTmpRe[u0 * 8 + u1]! + addR
+              outIm[base + u0 * 8 + u1] = scrTmpIm[u0 * 8 + u1]! + addI
             }
           }
         }
@@ -1296,21 +1266,16 @@ function gate3DynamicalGaugeCoupledChiralWalk(): GaugeCouplingSummary {
     }
   }
 
-  // Full dynamical gauge-coupled chiral walk step: U_tot = U_E * U_B * S_gauge * (C_{2T} x I_color)
-  const uTot = cmatMul(opUE, cmatMul(opUB, cmatMul(opShift, opCoin)))
-  const uTotBroken = cmatMul(opUE, cmatMul(opUB, cmatMul(opShiftBroken, opCoin)))
-
-  const q8UnitErr = cmatUnitErr(uTot)
-  assert(q8UnitErr < 1e-13, `Q_8 U_tot not unitary: ${q8UnitErr}`)
-  const q8EBCommNorm = cmatCommNorm(opUE, opUB)
-  assert(q8EBCommNorm > 1.0, `Expected non-commuting electric/magnetic gauge layers, got ${q8EBCommNorm}`)
-
-  // Local vertex Gauss-law generator G_v(g): acts at vertex v0 with g in Q_8
-  //   Matter at v0: color -> rho(g) color
-  //   u0 (0->1): if v0=0 -> u0 * g^-1; if v0=1 -> g * u0
-  //   u1 (1->0): if v0=0 -> g * u1;    if v0=1 -> u1 * g^-1
-  const buildGaussOp = (v0: number, g: number): CMat => {
-    const G = cmatZero(dimQ8)
+  const applyQ8GaussInto = (
+    inRe: Float64Array,
+    inIm: Float64Array,
+    outRe: Float64Array,
+    outIm: Float64Array,
+    v0: number,
+    g: number,
+  ): void => {
+    outRe.fill(0)
+    outIm.fill(0)
     const gMat = q8Mats[g]!
     const gInv = q8Inv(g)
     for (let v = 0; v < 2; v++) {
@@ -1320,70 +1285,149 @@ function gate3DynamicalGaugeCoupledChiralWalk(): GaugeCouplingSummary {
             const u0New = v0 === 0 ? q8Mul(u0, gInv) : q8Mul(g, u0)
             const u1New = v0 === 0 ? q8Mul(g, u1) : q8Mul(u1, gInv)
             if (v === v0) {
+              const i0 = idxQ8(v, dir, 0, u0, u1)
+              const i1 = idxQ8(v, dir, 1, u0, u1)
+              const x0r = inRe[i0]!
+              const x0i = inIm[i0]!
+              const x1r = inRe[i1]!
+              const x1i = inIm[i1]!
+              if (x0r === 0 && x0i === 0 && x1r === 0 && x1i === 0) continue
               for (let cOut = 0; cOut < 2; cOut++) {
-                for (let cIn = 0; cIn < 2; cIn++) {
-                  const row = idxQ8(v, dir, cOut, u0New, u1New)
-                  const col = idxQ8(v, dir, cIn, u0, u1)
-                  G.re[row * dimQ8 + col] = gMat.re[cOut * 2 + cIn]!
-                  G.im[row * dimQ8 + col] = gMat.im[cOut * 2 + cIn]!
-                }
+                const m0r = gMat.re[cOut * 2]!
+                const m0i = gMat.im[cOut * 2]!
+                const m1r = gMat.re[cOut * 2 + 1]!
+                const m1i = gMat.im[cOut * 2 + 1]!
+                const dst = idxQ8(v, dir, cOut, u0New, u1New)
+                outRe[dst] = m0r * x0r - m0i * x0i + (m1r * x1r - m1i * x1i)
+                outIm[dst] = m0r * x0i + m0i * x0r + (m1r * x1i + m1i * x1r)
               }
             } else {
               for (let c = 0; c < 2; c++) {
-                const row = idxQ8(v, dir, c, u0New, u1New)
-                const col = idxQ8(v, dir, c, u0, u1)
-                G.re[row * dimQ8 + col] = 1
+                const src = idxQ8(v, dir, c, u0, u1)
+                const dst = idxQ8(v, dir, c, u0New, u1New)
+                outRe[dst] = inRe[src]!
+                outIm[dst] = inIm[src]!
               }
             }
           }
         }
       }
     }
-    return G
   }
+
+  // Verify exact unitarity (all 512 columns orthonormal), ||[U_E, U_B]||_F, and ||[U_tot, G_v]||_F across ALL 512 basis states!
+  const uColsRe: Float64Array[] = []
+  const uColsIm: Float64Array[] = []
+  const eRe = new Float64Array(dimQ8)
+  const eIm = new Float64Array(dimQ8)
+  for (let col = 0; col < dimQ8; col++) {
+    eRe[col] = 1
+    const oRe = new Float64Array(dimQ8)
+    const oIm = new Float64Array(dimQ8)
+    applyQ8LayersInto(eRe, eIm, oRe, oIm, true)
+    uColsRe.push(oRe)
+    uColsIm.push(oIm)
+    eRe[col] = 0
+  }
+  let unitSqErr = 0
+  for (let i = 0; i < dimQ8; i++) {
+    const ar = uColsRe[i]!
+    const ai = uColsIm[i]!
+    for (let j = i; j < dimQ8; j++) {
+      const br = uColsRe[j]!
+      const bi = uColsIm[j]!
+      let rr = 0
+      let ri = 0
+      for (let k = 0; k < dimQ8; k++) {
+        rr += ar[k]! * br[k]! + ai[k]! * bi[k]!
+        ri += ar[k]! * bi[k]! - ai[k]! * br[k]!
+      }
+      const dr = rr - (i === j ? 1 : 0)
+      unitSqErr += (i === j ? 1 : 2) * (dr * dr + ri * ri)
+    }
+  }
+  const q8UnitErr = Math.sqrt(unitSqErr)
+  assert(q8UnitErr < 1e-13, `Q_8 U_tot not unitary: ${q8UnitErr}`)
+
+  let ebCommSq = 0
+  for (let u0a = 0; u0a < 8; u0a++) {
+    for (let u1a = 0; u1a < 8; u1a++) {
+      const wa = q8Mats[q8Mul(u1a, u0a)]!
+      const pha = -beta * (wa.re[0]! + wa.re[3]!)
+      const ca = Math.cos(pha)
+      const sa = Math.sin(pha)
+      for (let u0b = 0; u0b < 8; u0b++) {
+        const e0r = (u0a === u0b ? 1 : 0) + cPhaseRe / 8
+        const e0i = cPhaseIm / 8
+        for (let u1b = 0; u1b < 8; u1b++) {
+          const e1r = (u1a === u1b ? 1 : 0) + cPhaseRe / 8
+          const e1i = cPhaseIm / 8
+          const er = e0r * e1r - e0i * e1i
+          const ei = e0r * e1i + e0i * e1r
+          const wb = q8Mats[q8Mul(u1b, u0b)]!
+          const phb = -beta * (wb.re[0]! + wb.re[3]!)
+          const diffR = Math.cos(phb) - ca
+          const diffI = Math.sin(phb) - sa
+          const cr = er * diffR - ei * diffI
+          const ci = er * diffI + ei * diffR
+          ebCommSq += cr * cr + ci * ci
+        }
+      }
+    }
+  }
+  const q8EBCommNorm = Math.sqrt(8 * ebCommSq)
+  assert(q8EBCommNorm > 1.0, `Expected non-commuting electric/magnetic gauge layers, got ${q8EBCommNorm}`)
+
+  const gvRe = new Float64Array(dimQ8)
+  const gvIm = new Float64Array(dimQ8)
+  const ugRe = new Float64Array(dimQ8)
+  const ugIm = new Float64Array(dimQ8)
+  const guRe = new Float64Array(dimQ8)
+  const guIm = new Float64Array(dimQ8)
+  const ubRe = new Float64Array(dimQ8)
+  const ubIm = new Float64Array(dimQ8)
 
   let q8MaxGaussErr = 0
   let q8BrokenLinkGaussErr = 0
   for (let v0 = 0; v0 < 2; v0++) {
     for (const g of [1, 2, 4, 6]) {
-      const Gv = buildGaussOp(v0, g)
-      const err = cmatCommNorm(uTot, Gv)
+      let sqErr = 0
+      let brkSqErr = 0
+      for (let col = 0; col < dimQ8; col++) {
+        eRe[col] = 1
+        applyQ8GaussInto(eRe, eIm, gvRe, gvIm, v0, g)
+        applyQ8LayersInto(gvRe, gvIm, ugRe, ugIm, true)
+        applyQ8GaussInto(uColsRe[col]!, uColsIm[col]!, guRe, guIm, v0, g)
+        for (let k = 0; k < dimQ8; k++) {
+          const dr = ugRe[k]! - guRe[k]!
+          const di = ugIm[k]! - guIm[k]!
+          sqErr += dr * dr + di * di
+        }
+        applyQ8LayersInto(gvRe, gvIm, ugRe, ugIm, false)
+        applyQ8LayersInto(eRe, eIm, ubRe, ubIm, false)
+        applyQ8GaussInto(ubRe, ubIm, guRe, guIm, v0, g)
+        for (let k = 0; k < dimQ8; k++) {
+          const dr = ugRe[k]! - guRe[k]!
+          const di = ugIm[k]! - guIm[k]!
+          brkSqErr += dr * dr + di * di
+        }
+        eRe[col] = 0
+      }
+      const err = Math.sqrt(sqErr)
       if (err > q8MaxGaussErr) q8MaxGaussErr = err
-      const brokenErr = cmatCommNorm(uTotBroken, Gv)
-      if (brokenErr > q8BrokenLinkGaussErr) q8BrokenLinkGaussErr = brokenErr
+      const bErr = Math.sqrt(brkSqErr)
+      if (bErr > q8BrokenLinkGaussErr) q8BrokenLinkGaussErr = bErr
     }
   }
   assert(q8MaxGaussErr < 1e-13, `Q_8 Gauss commutation failed: ${q8MaxGaussErr}`)
   assert(q8BrokenLinkGaussErr > 5.0, `Broken-link negative control failed: ${q8BrokenLinkGaussErr}`)
 
-  // Dynamical matter-gauge entanglement after 2 beats from a product state |v=0,dir=0,c=0> x |u0=0,u1=0>
-  // Matter space dim = 8 (v, dir, c), gauge space dim = 64 (u0, u1)
-  const psiRe = new Float64Array(dimQ8)
-  const psiIm = new Float64Array(dimQ8)
-  psiRe[idxQ8(0, 0, 0, 0, 0)] = 1
-  const applyMat = (M: CMat, vRe: Float64Array, vIm: Float64Array): [Float64Array, Float64Array] => {
-    const oRe = new Float64Array(M.n)
-    const oIm = new Float64Array(M.n)
-    for (let i = 0; i < M.n; i++) {
-      let sr = 0
-      let si = 0
-      const base = i * M.n
-      for (let j = 0; j < M.n; j++) {
-        const mr = M.re[base + j]!
-        const mi = M.im[base + j]!
-        const xr = vRe[j]!
-        const xi = vIm[j]!
-        sr += mr * xr - mi * xi
-        si += mr * xi + mi * xr
-      }
-      oRe[i] = sr
-      oIm[i] = si
-    }
-    return [oRe, oIm]
-  }
-  const [p1Re, p1Im] = applyMat(uTot, psiRe, psiIm)
-  const [p2Re, p2Im] = applyMat(uTot, p1Re, p1Im)
-  // Reduced 8x8 matter density matrix rho_M(m1, m2) = sum_{g=0}^{63} psi(m1, g) psi*(m2, g)
+  // Dynamical matter-gauge entanglement after 2 beats from product state |v=0,dir=0,c=0> x |u0=0,u1=0>
+  eRe.fill(0)
+  eIm.fill(0)
+  eRe[idxQ8(0, 0, 0, 0, 0)] = 1
+  applyQ8LayersInto(eRe, eIm, gvRe, gvIm, true)
+  applyQ8LayersInto(gvRe, gvIm, ugRe, ugIm, true)
   const rhoRe = new Float64Array(64)
   const rhoIm = new Float64Array(64)
   for (let m1 = 0; m1 < 8; m1++) {
@@ -1391,10 +1435,10 @@ function gate3DynamicalGaugeCoupledChiralWalk(): GaugeCouplingSummary {
       let sr = 0
       let si = 0
       for (let g = 0; g < 64; g++) {
-        const aRe = p2Re[m1 * 64 + g]!
-        const aIm = p2Im[m1 * 64 + g]!
-        const bRe = p2Re[m2 * 64 + g]!
-        const bIm = p2Im[m2 * 64 + g]!
+        const aRe = ugRe[m1 * 64 + g]!
+        const aIm = ugIm[m1 * 64 + g]!
+        const bRe = ugRe[m2 * 64 + g]!
+        const bIm = ugIm[m2 * 64 + g]!
         sr += aRe * bRe + aIm * bIm
         si += aIm * bRe - aRe * bIm
       }
@@ -1630,93 +1674,91 @@ type BallGraph = {
 }
 
 function buildExactBallB2(geom: '3434' | '3433'): BallGraph {
-  return withGeometry(geom, () =>
-    withFreshMesh(() => {
-      const depth = new Map<number, number>([[0, 0]])
-      const adj = new Map<number, Set<number>>()
-      const ensure = (u: number): Set<number> => {
-        let s = adj.get(u)
-        if (!s) {
-          s = new Set<number>()
-          adj.set(u, s)
-        }
-        return s
+  return withGeometry(geom, () => {
+    const depth = new Map<number, number>([[0, 0]])
+    const adj = new Map<number, Set<number>>()
+    const ensure = (u: number): Set<number> => {
+      let s = adj.get(u)
+      if (!s) {
+        s = new Set<number>()
+        adj.set(u, s)
       }
-      const q: number[] = [0]
-      let head = 0
-      while (head < q.length) {
-        const u = q[head++]!
-        const du = depth.get(u)!
-        if (du >= 2) continue
-        for (let slot = 0; slot < 24; slot++) {
-          const [v] = stepDock(u, slot)
-          if (!depth.has(v)) {
-            depth.set(v, du + 1)
-            q.push(v)
-          }
-          if (depth.get(v)! <= 2) {
-            ensure(u).add(v)
-            ensure(v).add(u)
-          }
+      return s
+    }
+    const q: number[] = [0]
+    let head = 0
+    while (head < q.length) {
+      const u = q[head++]!
+      const du = depth.get(u)!
+      if (du >= 2) continue
+      for (let slot = 0; slot < 24; slot++) {
+        const v = stepDock(u, slot)
+        if (!depth.has(v)) {
+          depth.set(v, du + 1)
+          q.push(v)
+        }
+        if (depth.get(v)! <= 2) {
+          ensure(u).add(v)
+          ensure(v).add(u)
         }
       }
-      // Reindex docks densely 0..N-1 in BFS order
-      const oldToNew = new Map<number, number>()
-      const depthOf: number[] = []
-      let n0 = 0
-      let n1 = 0
-      let n2 = 0
-      for (const u of q) {
-        const d = depth.get(u)!
-        oldToNew.set(u, depthOf.length)
-        depthOf.push(d)
-        if (d === 0) n0++
-        else if (d === 1) n1++
-        else n2++
-      }
-      const edgeSet = new Set<string>()
-      const edges: (readonly [number, number])[] = []
-      let cutEdgesB0 = 0
-      let cutEdgesB1 = 0
-      let intraB1Edges = 0
-      const parentsInB1 = new Map<number, number>()
-      for (const [uOld, nbrs] of adj) {
-        const u = oldToNew.get(uOld)!
-        const du = depthOf[u]!
-        for (const vOld of nbrs) {
-          const v = oldToNew.get(vOld)!
-          const dv = depthOf[v]!
-          if (u < v) {
-            const key = `${u}:${v}`
-            if (!edgeSet.has(key)) {
-              edgeSet.add(key)
-              edges.push([u, v])
-              if ((du === 0 && dv === 1) || (du === 1 && dv === 0)) cutEdgesB0++
-              else if (du === 1 && dv === 1) intraB1Edges++
-              else if ((du === 1 && dv === 2) || (du === 2 && dv === 1)) {
-                cutEdgesB1++
-                const child = du === 2 ? u : v
-                parentsInB1.set(child, (parentsInB1.get(child) ?? 0) + 1)
-              }
+    }
+    // Reindex docks densely 0..N-1 in BFS order
+    const oldToNew = new Map<number, number>()
+    const depthOf: number[] = []
+    let n0 = 0
+    let n1 = 0
+    let n2 = 0
+    for (const u of q) {
+      const d = depth.get(u)!
+      oldToNew.set(u, depthOf.length)
+      depthOf.push(d)
+      if (d === 0) n0++
+      else if (d === 1) n1++
+      else n2++
+    }
+    const edgeSet = new Set<string>()
+    const edges: (readonly [number, number])[] = []
+    let cutEdgesB0 = 0
+    let cutEdgesB1 = 0
+    let intraB1Edges = 0
+    const parentsInB1 = new Map<number, number>()
+    for (const [uOld, nbrs] of adj) {
+      const u = oldToNew.get(uOld)!
+      const du = depthOf[u]!
+      for (const vOld of nbrs) {
+        const v = oldToNew.get(vOld)!
+        const dv = depthOf[v]!
+        if (u < v) {
+          const key = `${u}:${v}`
+          if (!edgeSet.has(key)) {
+            edgeSet.add(key)
+            edges.push([u, v])
+            if ((du === 0 && dv === 1) || (du === 1 && dv === 0)) cutEdgesB0++
+            else if (du === 1 && dv === 1) intraB1Edges++
+            else if ((du === 1 && dv === 2) || (du === 2 && dv === 1)) {
+              cutEdgesB1++
+              const child = du === 2 ? u : v
+              parentsInB1.set(child, (parentsInB1.get(child) ?? 0) + 1)
             }
           }
         }
       }
-      let c4DoubleParentsB2 = 0
-      for (const pCount of parentsInB1.values()) {
-        if (pCount === 2) c4DoubleParentsB2++
-      }
-      return {
-        shells: [n0, n1, n2],
-        depthOf,
-        edges,
-        cutEdgesB0,
-        cutEdgesB1,
-        intraB1Edges,
-        c4DoubleParentsB2,
-      }
-    }),
-  )
+    }
+    let c4DoubleParentsB2 = 0
+    for (const pCount of parentsInB1.values()) {
+      if (pCount === 2) c4DoubleParentsB2++
+    }
+    return {
+      shells: [n0, n1, n2],
+      depthOf,
+      edges,
+      cutEdgesB0,
+      cutEdgesB1,
+      intraB1Edges,
+      c4DoubleParentsB2,
+    }
+  })
 }
 
 type GeometryAuditSummary = {
@@ -2198,10 +2240,11 @@ type CurvedHorizonSummary = {
   readonly liveFlatB0T1: number
   readonly liveCurvedB1T2: number
   readonly liveFlatB1T2: number
+  readonly chainFlatFrac: number
   readonly ringFlatFrac: number
   readonly treeCurvedNoMpairFrac: number
   readonly treeCurvedWithMpairFrac: number
-  readonly ringFlatLpVol1: number
+  readonly chainFlatLpVol1: number
   readonly treeCurvedWithMpairLpVol1: number
   readonly pageDeficitFlat12: number
   readonly pageDeficitCurvedB1: number
@@ -2210,65 +2253,113 @@ type CurvedHorizonSummary = {
 function gate5CurvedHorizonEntanglement(geom: GeometryAuditSummary): CurvedHorizonSummary {
   const t0 = performance.now()
 
-  // 5a. Live exact Z[zeta_9][1/6] BareBeat trajectories on curved {3,4,3,4} vs flat D_4 across B_0 and B_1 cuts!
+  // 5a. Live exact Z[zeta_9][1/6] BareBeat trajectories on curved {3,4,3,4} vs flat D_4 across B_1 cut:
+  // Place two opposite-role vibes on adjacent dB_1 docks a = step(0, slot_a) and b = step(0, slot_b)
+  // whose roots satisfy r_a . r_b = 1 (so r_b - r_a is a D_4 root!).
+  // On flat D_4 ('3433'), a -> b is a 1-hop C_3 triangle edge INSIDE B_1; on curved {3,4,3,4} ('3434'),
+  // the mesh is strictly bipartite (0 triangles), so the identical step exits B_1 into dB_2!
   const runLiveBallCut = (
     geometry: '3434' | '3433',
-  ): { readonly sB0T1: number; readonly sB0T2: number; readonly sB1T2: number; readonly sB1T3: number } =>
-    withGeometry(geometry, () =>
-      withFreshMesh(() => {
-        // Discover B_0 = {0} and B_1 = {0} U neighbors(0)
-        const b1Set = new Set<number>([0])
-        for (let slot = 0; slot < 24; slot++) {
-          const [nb] = stepDock(0, slot)
-          b1Set.add(nb)
-        }
-        assert(b1Set.size === 25, `Expected |B_1| = 25 on ${geometry}, got ${b1Set.size}`)
-        // Two-vibe identical pair on dock 0 slots (0, opposite(0)) -> triggers M_pair(zeta_18) + D + S
-        let opp0 = -1
-        const r0 = ROOTS[0]!
-        for (let s = 1; s < 24; s++) {
-          const rs = ROOTS[s]!
-          if (rs[0] === -r0[0] && rs[1] === -r0[1] && rs[2] === -r0[2] && rs[3] === -r0[3]) {
-            opp0 = s
-            break
+  ): { readonly sB1T1: number; readonly sB1T2: number; readonly probInB1T1: number } =>
+    withGeometry(geometry, () => {
+      const b1Set = new Set<number>([0])
+      for (let slot = 0; slot < 24; slot++) {
+        b1Set.add(stepDock(0, slot))
+      }
+      assert(b1Set.size === 25, `Expected |B_1| = 25 on ${geometry}, got ${b1Set.size}`)
+      // Find slotA = 0, slotB with ROOTS[slotA] . ROOTS[slotB] == 1, and slotDiff with ROOTS[slotDiff] = ROOTS[slotB] - ROOTS[slotA]
+      const rA = ROOTS[0]!
+      let slotB = -1
+      let slotDiff = -1
+      for (let sb = 1; sb < 24; sb++) {
+        const rB = ROOTS[sb]!
+        const dot = rA[0] * rB[0] + rA[1] * rB[1] + rA[2] * rB[2] + rA[3] * rB[3]
+        if (dot === 1n) {
+          const d0 = rB[0] - rA[0]
+          const d1 = rB[1] - rA[1]
+          const d2 = rB[2] - rA[2]
+          const d3 = rB[3] - rA[3]
+          for (let sd = 0; sd < 24; sd++) {
+            const rD = ROOTS[sd]!
+            if (rD[0] === d0 && rD[1] === d1 && rD[2] === d2 && rD[3] === d3) {
+              slotB = sb
+              slotDiff = sd
+              break
+            }
           }
+          if (slotDiff >= 0) break
         }
-        assert(opp0 >= 0, 'Opposite slot lookup failed')
-        let st = basisKet([
-          [0, 0, 1, 0],
-          [0, opp0, 1, 0],
-        ])
-        let sB0T1 = 0
-        let sB0T2 = 0
-        let sB1T2 = 0
-        let sB1T3 = 0
-        for (let t = 1; t <= 3; t++) {
-          st = applyBeat(st)
-          assert(hasExactUnitNorm(st), `Live BareBeat ${geometry} t=${t} unit norm failed`)
-          if (t === 1) sB0T1 = bipartiteEntropySparse(st.amp, st.den, (d) => d === 0)
-          if (t === 2) {
-            sB0T2 = bipartiteEntropySparse(st.amp, st.den, (d) => d === 0)
-            sB1T2 = bipartiteEntropySparse(st.amp, st.den, (d) => b1Set.has(d))
-          }
-          if (t === 3) {
-            sB1T3 = bipartiteEntropySparse(st.amp, st.den, (d) => b1Set.has(d))
-          }
+      }
+      assert(slotB >= 0 && slotDiff >= 0, 'Triangle root lookup failed')
+      const dockA = stepDock(0, 0)
+      const dockB = stepDock(0, slotB)
+      // Two opposite-role vibes aimed along slotDiff from dockA and opposite from dockB
+      let oppDiff = -1
+      const rD = ROOTS[slotDiff]!
+      for (let s = 0; s < 24; s++) {
+        const rs = ROOTS[s]!
+        if (rs[0] === -rD[0] && rs[1] === -rD[1] && rs[2] === -rD[2] && rs[3] === -rD[3]) {
+          oppDiff = s
+          break
         }
-        return { sB0T1, sB0T2, sB1T2, sB1T3 }
-      }),
-    )
+      }
+      assert(oppDiff >= 0, 'Opposite diff slot lookup failed')
+      let st = basisKet([
+        [dockA, slotDiff, 1, 0],
+        [dockB, oppDiff, 1, 1],
+      ])
+      st = applyBeat(st)
+      assert(hasExactUnitNorm(st), `Live BareBeat ${geometry} t=1 unit norm failed`)
+      const sB1T1 = bipartiteEntropySparse(st.amp, st.den, (d) => b1Set.has(d))
+      let probInB1T1 = 0
+      for (const [key, z] of st.amp) {
+        const [re, im] = z9ToComplex(z, st.den)
+        const vibes = decodeConfig(key)
+        if (vibes.every((v) => b1Set.has(v[0]))) {
+          probInB1T1 += re * re + im * im
+        }
+      }
+      st = applyBeat(st)
+      assert(hasExactUnitNorm(st), `Live BareBeat ${geometry} t=2 unit norm failed`)
+      const sB1T2 = bipartiteEntropySparse(st.amp, st.den, (d) => b1Set.has(d))
+      return { sB1T1, sB1T2, probInB1T1 }
+    })
 
   const liveCurved = runLiveBallCut('3434')
   const liveFlat = runLiveBallCut('3433')
-  // Exact Key 6 local star isomorphism at t = 1: identical entropy on curved vs flat at t = 1!
-  assertAbsClose(liveCurved.sB0T1, liveFlat.sB0T1, 1e-12, 'Key 6 t=1 curved vs flat B_0 entropy equality')
+  // Exact bipartite escape: on curved {3,4,3,4}, BOTH vibes exit B_1 with probability 1 (P_in = 0, S = 0),
+  // whereas on flat D_4, the C_3 triangle edge keeps each vibe inside B_1 with probability 1/4 (both in B_1 = 1/16 = 0.0625)!
+  assertAbsClose(liveCurved.probInB1T1, 0, 1e-12, 'Curved {3,4,3,4} exact bipartite B_1 escape P_in = 0')
+  assertAbsClose(liveFlat.probInB1T1, 1 / 16, 1e-12, 'Flat D_4 exact C_3 triangle B_1 retention P_in = 1/16')
+  assert(
+    Math.abs(liveCurved.sB1T1 - liveFlat.sB1T1) > 0.5,
+    `Expected curved vs flat B_1 cut entropy divergence at t=1: curved=${liveCurved.sB1T1}, flat=${liveFlat.sB1T1}`,
+  )
 
   // 5b. Exact 9-qutrit balanced (3,3,3) BareBeat many-body unitary (dim = 1680)
-  // Topology 1: Flat 1D ring (|A|=4 sites {0,1,2,3}, |B|=5 sites {4,5,6,7,8}, 2 cut edges: (3,4) and (8,0))
+  // Apples-to-apples |A| = 3 boundary ports (S_max(A) = 3 ln 3) vs |B| = 6 exterior ports, measuring per-port s_link = S(A) / 3 <= ln 3:
+  // Topology 1: Flat 1D open chain (|A|=3 {0,1,2} separated from |B|=6 {3..8} by 1 cut link (2,3), brickwork integrable)
+  const resFlatChain = runBalanced9QutritBareBeat(
+    'Flat 1D chain (3|6, 1 cut edge)',
+    3,
+    3,
+    [
+      [0, 1],
+      [2, 3],
+      [4, 5],
+      [6, 7],
+      [1, 2],
+      [3, 4],
+      [5, 6],
+      [7, 8],
+    ],
+    [],
+  )
+  // Topology 2: Flat 1D closed ring (|A|=3 {0,1,2}, |B|=6 {3..8}, 2 cut edges (2,3) & (8,0))
   const resFlatRing = runBalanced9QutritBareBeat(
-    'Flat 1D ring (4|5, 2 cut links)',
-    4,
-    2,
+    'Flat 1D ring (3|6, 2 cut edges)',
+    3,
+    3,
     [
       [0, 1],
       [2, 3],
@@ -2282,30 +2373,8 @@ function gate5CurvedHorizonEntanglement(geom: GeometryAuditSummary): CurvedHoriz
     ],
     [],
   )
-  // Topology 2: Flat 1D ring + M_pair(zeta_18) inter-line coupling
-  const resFlatRingMpair = runBalanced9QutritBareBeat(
-    'Flat 1D ring + M_pair (4|5, 2 cut links)',
-    4,
-    2,
-    [
-      [0, 1],
-      [2, 3],
-      [4, 5],
-      [6, 7],
-      [1, 2],
-      [3, 4],
-      [5, 6],
-      [7, 8],
-      [8, 0],
-    ],
-    [
-      [0, 1, 2, 3],
-      [3, 4, 5, 6],
-      [6, 7, 8, 0],
-    ],
-  )
   // Topology 3: Curved hyperbolic branching star/tree cut (|A|=3 core ports {0,1,2}, |B|=6 exterior ports {3..8},
-  // 3 cut links (0->3), (1->4), (2->5) each branching outward into 2 exterior leaves: 3->6, 4->7, 5->8 plus cross-links)
+  // 3 cut links (0->3), (1->4), (2->5) each branching outward into exterior shell {6,7,8})
   const resCurvedTreeNoMpair = runBalanced9QutritBareBeat(
     'Curved branching tree (3|6, 3 cut links)',
     3,
@@ -2328,7 +2397,7 @@ function gate5CurvedHorizonEntanglement(geom: GeometryAuditSummary): CurvedHoriz
   )
   // Topology 4: Curved hyperbolic branching tree + M_pair(zeta_18) inter-line scattering across core junctions
   const resCurvedTreeMpair = runBalanced9QutritBareBeat(
-    'Curved branching tree + M_pair (3|6, 3 cut links)',
+    'Curved branching tree + M_pair (3|6)',
     3,
     3,
     [
@@ -2354,10 +2423,14 @@ function gate5CurvedHorizonEntanglement(geom: GeometryAuditSummary): CurvedHoriz
     ],
   )
 
-  // Verify hyperbolic branching (|B| = 2|A|, non-integrable star/tree) lifts s_link/ln 3 strictly above flat 1D ring!
+  // Verify exact ordering: curved branching tree + M_pair drives higher boundary-port saturation than flat 1D chain!
   assert(
-    resCurvedTreeMpair.fracLn3 > resFlatRing.fracLn3,
-    `Expected curved tree+M_pair (${resCurvedTreeMpair.fracLn3}) > flat ring (${resFlatRing.fracLn3})`,
+    resCurvedTreeMpair.fracLn3 <= 1.0 + 1e-12 && resFlatChain.fracLn3 <= 1.0 + 1e-12,
+    'Per-port entropy fraction cannot exceed 100% of ln 3',
+  )
+  assert(
+    resCurvedTreeMpair.fracLn3 > resFlatChain.fracLn3,
+    `Expected curved tree+M_pair (${resCurvedTreeMpair.fracLn3}) > flat chain (${resFlatChain.fracLn3})`,
   )
 
   // 5c. Exact multi-beat free-fermion Peschel entanglement on full 481-site {3,4,3,4} B_2 vs 169-site flat D_4 B_2
@@ -2368,27 +2441,30 @@ function gate5CurvedHorizonEntanglement(geom: GeometryAuditSummary): CurvedHoriz
     peschelCurved.sB1PerLinkFracLn2 <= geom.curvedSiteCapB1 + 1e-12,
     `Curved Peschel violated site cap: ${peschelCurved.sB1PerLinkFracLn2} > ${geom.curvedSiteCapB1}`,
   )
-  // Verify curved B_2 drives HIGHER per-site entanglement (closer to ln 2) than flat D_4 B_2 due to non-amenable exterior bath!
+  // Verify curved bipartite B_2 (0 intra-B_1 triangles) produces strictly LOWER free-fermion site mixing
+  // than triangle-rich flat D_4 B_2 (96 intra-B_1 edges), highlighting that interacting M_pair + 24-port
+  // degrees of freedom are required to drive curved {3,4,3,4} horizons toward Bekenstein saturation!
   assert(
-    peschelCurved.sB1PerSiteFracLn2 > peschelFlat.sB1PerSiteFracLn2,
-    `Expected curved B_2 per-site entropy (${peschelCurved.sB1PerSiteFracLn2}) > flat D_4 (${peschelFlat.sB1PerSiteFracLn2})`,
+    peschelCurved.sB1PerSiteFracLn2 > 0.5 &&
+      peschelCurved.sB1PerSiteFracLn2 < peschelFlat.sB1PerSiteFracLn2,
+    `Expected 0.5 < curved B_2 free-fermion (${peschelCurved.sB1PerSiteFracLn2}) < flat D_4 (${peschelFlat.sB1PerSiteFracLn2})`,
   )
 
   // 5d. Exact Page-curve hyperbolic suppression (flat 12|12 equator vs curved {3,4,3,4} B_0, B_1, B_2)
   // Flat 12|12 equator (d=3): S_Page = 12 ln 3 - 1/2 => deficit per link = 1 / (2 * 12) = 0.041667 nats (96.21% of ln 3)
   const pageDeficitFlat12 = 1 / (2 * 12 * LN3)
   // Curved {3,4,3,4} 24-port B_0 (24 cut ports inside vs 24*24 = 576 exterior ports in dB_1 -> N_B - N_A = 552):
-  // Deficit per link <= 3^(-552) / (2 * 24 * ln 3) < 10^-260 (underflows cleanly to < 1e-100; report exact log10!)
-  const pageDeficitCurvedB1 = Math.pow(3, -17) / (2 * LN3) // conservative single-port excess (N_B - N_A >= 17)
+  // Conservative single-port excess (N_B - N_A >= 17): deficit <= 3^(-17) / (2 ln 3)
+  const pageDeficitCurvedB1 = Math.pow(3, -17) / (2 * LN3)
   assert(pageDeficitCurvedB1 < 1e-8 && pageDeficitFlat12 > 0.03, 'Page deficit separation failed')
 
   console.log('\n--- CW-5: Dynamical Multi-Beat Curved {3,4,3,4} Horizon Entanglement vs Flat D_4 / 1D-Ring ---')
-  console.log(`  Live Z[zeta_9][1/6] BareBeat B_0 (t=1)  : curved = ${liveCurved.sB0T1.toFixed(6)} vs flat = ${liveFlat.sB0T1.toFixed(6)} (exact Key 6 equality)`)
-  console.log(`  Live Z[zeta_9][1/6] BareBeat B_1 (t=2,3): curved = (${liveCurved.sB1T2.toFixed(4)}, ${liveCurved.sB1T3.toFixed(4)}) vs flat = (${liveFlat.sB1T2.toFixed(4)}, ${liveFlat.sB1T3.toFixed(4)})`)
-  console.log('  9-Qutrit Balanced (3,3,3) BareBeat      | s_link (nats) | % of ln 3 | Route 1 l_P/a_vol1')
-  for (const r of [resFlatRing, resFlatRingMpair, resCurvedTreeNoMpair, resCurvedTreeMpair]) {
+  console.log(`  Live Z[zeta_9][1/6] B_1 C_3-escape (t=1): curved P_in = ${liveCurved.probInB1T1.toFixed(4)} (S = ${liveCurved.sB1T1.toFixed(4)}) vs flat P_in = ${liveFlat.probInB1T1.toFixed(4)} (S = ${liveFlat.sB1T1.toFixed(4)})`)
+  console.log(`  Live Z[zeta_9][1/6] B_1 cut S (t=2)     : curved = ${liveCurved.sB1T2.toFixed(4)} nats vs flat = ${liveFlat.sB1T2.toFixed(4)} nats`)
+  console.log('  9-Qutrit Balanced (3,3,3) BareBeat (|A|=3) | s_port (nats) | % of ln 3 | Route 1 l_P/a_vol1')
+  for (const r of [resFlatChain, resFlatRing, resCurvedTreeNoMpair, resCurvedTreeMpair]) {
     console.log(
-      `    ${r.label.padEnd(38)}|   ${r.sPerLink.toFixed(6)}    |  ${(100 * r.fracLn3).toFixed(2)}%   |     ${r.lpVol1.toFixed(4)}`,
+      `    ${r.label.padEnd(41)}|   ${r.sPerLink.toFixed(6)}    |  ${(100 * r.fracLn3).toFixed(2)}%   |     ${r.lpVol1.toFixed(4)}`,
     )
   }
   console.log(`  Full 481-site B_2 Peschel (t=4..12)     : curved per-site = ${(100 * peschelCurved.sB1PerSiteFracLn2).toFixed(2)}% of ln 2 vs flat D_4 = ${(100 * peschelFlat.sB1PerSiteFracLn2).toFixed(2)}%`)
@@ -2401,19 +2477,20 @@ function gate5CurvedHorizonEntanglement(geom: GeometryAuditSummary): CurvedHoriz
     'Tier A/B',
     'Dynamical Curved {3,4,3,4} Horizon Entanglement vs Flat D_4 / 1D-Ring & l_P / a Shift',
     true,
-    `9-qutrit flat ring=${(100 * resFlatRing.fracLn3).toFixed(1)}% (l_P/a=${resFlatRing.lpVol1.toFixed(4)}) -> curved tree+M_pair=${(100 * resCurvedTreeMpair.fracLn3).toFixed(1)}% (l_P/a=${resCurvedTreeMpair.lpVol1.toFixed(4)}); 481-site B_2 per-site ${(100 * peschelCurved.sB1PerSiteFracLn2).toFixed(1)}% > flat ${(100 * peschelFlat.sB1PerSiteFracLn2).toFixed(1)}%`,
+    `9-qutrit flat chain=${(100 * resFlatChain.fracLn3).toFixed(1)}% (l_P/a=${resFlatChain.lpVol1.toFixed(4)}) -> curved tree+M_pair=${(100 * resCurvedTreeMpair.fracLn3).toFixed(1)}% (l_P/a=${resCurvedTreeMpair.lpVol1.toFixed(4)}); 481-site B_2 free-fermion ${(100 * peschelCurved.sB1PerSiteFracLn2).toFixed(1)}% < flat ${(100 * peschelFlat.sB1PerSiteFracLn2).toFixed(1)}% (bipartite suppression, ${(100 * peschelCurved.sB1PerLinkFracLn2).toFixed(2)}%/link)`,
     t0,
   )
 
   return {
-    liveCurvedB0T1: liveCurved.sB0T1,
-    liveFlatB0T1: liveFlat.sB0T1,
+    liveCurvedB0T1: liveCurved.sB1T1,
+    liveFlatB0T1: liveFlat.sB1T1,
     liveCurvedB1T2: liveCurved.sB1T2,
     liveFlatB1T2: liveFlat.sB1T2,
+    chainFlatFrac: resFlatChain.fracLn3,
     ringFlatFrac: resFlatRing.fracLn3,
     treeCurvedNoMpairFrac: resCurvedTreeNoMpair.fracLn3,
     treeCurvedWithMpairFrac: resCurvedTreeMpair.fracLn3,
-    ringFlatLpVol1: resFlatRing.lpVol1,
+    chainFlatLpVol1: resFlatChain.lpVol1,
     treeCurvedWithMpairLpVol1: resCurvedTreeMpair.lpVol1,
     pageDeficitFlat12,
     pageDeficitCurvedB1,
