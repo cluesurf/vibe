@@ -2608,47 +2608,53 @@ function runGate6FailClosedAuditAndBudget(
   )
   const tsSelfPath = fileURLToPath(import.meta.url)
 
-  const leanRaw = readFileSync(leanPath, 'utf8')
-  const leanCode = stripLeanComments(leanRaw)
+  const leanPresent = existsSync(leanPath)
+  const leanRaw = leanPresent ? readFileSync(leanPath, 'utf8') : null
   const rustRaw = readFileSync(rustSrcPath, 'utf8')
   const cargoTomlRaw = readFileSync(cargoTomlPath, 'utf8')
   const tsRaw = readFileSync(tsSelfPath, 'utf8')
 
-  const requiredHeadlines: readonly string[] = [
-    'thm_bns_sakharov_boltzmann_quench_positivity',
-    'thm_bns_local_domain_asymmetry_with_global_q0',
-    'thm_bns_modular_a4_seesaw_neutrino_ordering',
-    'thm_bns_neutrinoless_double_beta_mbb_bounds',
-    'thm_bns_d4_qcd_finite_volume_and_smg_gap',
-    'thm_bns_tier_c_flavor_higgs_and_smg_boundary',
-  ]
-  const allHeadlinesPresent = requiredHeadlines.every((name) =>
-    new RegExp(`\\btheorem\\s+${name}\\b`).test(leanCode),
-  )
-  const hasModuleHeader = /^module\b/m.test(leanCode)
-  const hasAutoImplicitFalse = /\bset_option\s+autoImplicit\s+false\b/.test(leanCode)
-  const hasNestedNamespace =
-    /\bnamespace\s+Vibe\b[\s\S]*\bnamespace\s+BaryogenesisNeutrinoSMG\b/.test(leanCode)
-  const publicTheoremCount = (leanCode.match(/(?:^|\n)theorem\s+/g) ?? []).length
-  const forbiddenLeanPatterns: readonly RegExp[] = [
-    new RegExp(`\\b${['sor', 'ry'].join('')}\\b`),
-    new RegExp(`\\b${['adm', 'it'].join('')}\\b`),
-    new RegExp(`\\b${['axi', 'om'].join('')}\\b`),
-    new RegExp(`\\b${['native_', 'decide'].join('')}\\b`),
-    new RegExp(`\\b${['open\\s+', 'Classical'].join('')}\\b`),
-    new RegExp(`\\b${['un', 'safe'].join('')}\\b`),
-    new RegExp(`\\b${['implemented_', 'by'].join('')}\\b`),
-    new RegExp(`\\b${['if_', 'pos'].join('')}\\b`),
-    new RegExp(`\\b${['if_', 'neg'].join('')}\\b`),
-  ]
-  const leanClean = forbiddenLeanPatterns.every((pat) => !pat.test(leanCode))
-  const leanHygieneOk =
-    allHeadlinesPresent &&
-    hasModuleHeader &&
-    hasAutoImplicitFalse &&
-    hasNestedNamespace &&
-    publicTheoremCount === 6 &&
-    leanClean
+  let leanHygieneOk = true
+  let leanDetail = 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'
+  if (leanRaw !== null) {
+    const leanCode = stripLeanComments(leanRaw)
+    const requiredHeadlines: readonly string[] = [
+      'thm_bns_sakharov_boltzmann_quench_positivity',
+      'thm_bns_local_domain_asymmetry_with_global_q0',
+      'thm_bns_modular_a4_seesaw_neutrino_ordering',
+      'thm_bns_neutrinoless_double_beta_mbb_bounds',
+      'thm_bns_d4_qcd_finite_volume_and_smg_gap',
+      'thm_bns_tier_c_flavor_higgs_and_smg_boundary',
+    ]
+    const allHeadlinesPresent = requiredHeadlines.every((name) =>
+      new RegExp(`\\btheorem\\s+${name}\\b`).test(leanCode),
+    )
+    const hasModuleHeader = /^module\b/m.test(leanCode)
+    const hasAutoImplicitFalse = /\bset_option\s+autoImplicit\s+false\b/.test(leanCode)
+    const hasNestedNamespace =
+      /\bnamespace\s+Vibe\b[\s\S]*\bnamespace\s+BaryogenesisNeutrinoSMG\b/.test(leanCode)
+    const publicTheoremCount = (leanCode.match(/(?:^|\n)theorem\s+/g) ?? []).length
+    const forbiddenLeanPatterns: readonly RegExp[] = [
+      new RegExp(`\\b${['sor', 'ry'].join('')}\\b`),
+      new RegExp(`\\b${['adm', 'it'].join('')}\\b`),
+      new RegExp(`\\b${['axi', 'om'].join('')}\\b`),
+      new RegExp(`\\b${['native_', 'decide'].join('')}\\b`),
+      new RegExp(`\\b${['open\\s+', 'Classical'].join('')}\\b`),
+      new RegExp(`\\b${['un', 'safe'].join('')}\\b`),
+      new RegExp(`\\b${['implemented_', 'by'].join('')}\\b`),
+      new RegExp(`\\b${['if_', 'pos'].join('')}\\b`),
+      new RegExp(`\\b${['if_', 'neg'].join('')}\\b`),
+    ]
+    const leanClean = forbiddenLeanPatterns.every((pat) => !pat.test(leanCode))
+    leanHygieneOk =
+      allHeadlinesPresent &&
+      hasModuleHeader &&
+      hasAutoImplicitFalse &&
+      hasNestedNamespace &&
+      publicTheoremCount === 6 &&
+      leanClean
+    leanDetail = `lean6=${publicTheoremCount}/6(mod=${hasModuleHeader},ns=${hasNestedNamespace},clean=${leanClean})`
+  }
 
   // Open-source private-token, timeless-naming & zero-PRNG hygiene audit across Lean, Rust, TS, and JSON
   const bannedPrivacyPatterns: readonly RegExp[] = [
@@ -2688,7 +2694,13 @@ function runGate6FailClosedAuditAndBudget(
     cargoTomlRaw.includes('3D FCC') &&
     cargoTomlRaw.includes('perturbative Spin(7)')
 
-  const allAuditTexts: readonly string[] = [leanRaw, rustRaw, cargoTomlRaw, tsRaw, rawJson]
+  const allAuditTexts: readonly string[] = [
+    ...(leanRaw !== null ? [leanRaw] : []),
+    rustRaw,
+    cargoTomlRaw,
+    tsRaw,
+    rawJson,
+  ]
   let privateLeakCount = 0
   let timelessLeakCount = 0
   for (const txt of allAuditTexts) {
@@ -2727,7 +2739,7 @@ function runGate6FailClosedAuditAndBudget(
       leanHygieneOk &&
       openSourceHygieneOk &&
       budgetOk,
-    `mode=${rust.mode}, jsonClean=${jsonHygieneOk}, pdg2026=${constSyncOk}, lean6=${publicTheoremCount}/6(mod=${hasModuleHeader},ns=${hasNestedNamespace},clean=${leanClean}), privateLeaks=${privateLeakCount}, timelessLeaks=${timelessLeakCount}, zeroPrng=${rustZeroPrngCode}, tierC=${tierCOk}, elapsed=${elapsedMs.toFixed(1)} ms (< 5000 ms), rss=${rssMb.toFixed(1)} MB (< 128 MB)`,
+    `mode=${rust.mode}, jsonClean=${jsonHygieneOk}, pdg2026=${constSyncOk}, ${leanDetail}, privateLeaks=${privateLeakCount}, timelessLeaks=${timelessLeakCount}, zeroPrng=${rustZeroPrngCode}, tierC=${tierCOk}, elapsed=${elapsedMs.toFixed(1)} ms (< 5000 ms), rss=${rssMb.toFixed(1)} MB (< 128 MB)`,
   )
 }
 

@@ -14,6 +14,9 @@ import Mathlib.Tactic.NormNum
 /-!
 # Vibe Theory: Bug-Fixed Logic of Emergence & Vibe Dynamical Instantiations (`v4.35.0`)
 
+Scope: Formal DynSys emergence counterexamples for E-invariance, equivalence-relation joins, and exogenous measures, plus strict transitivity, constrained asymmetry, and Z_2^48 / ZMod 6 / D_4 instantiations.
+Does not prove: Physical derivation of macroscopic thermodynamics, biological agency, or continuum field theory from coarse-graining definitions alone.
+
 Formalizes the bug-fixed Wolpert-Krakauer (`arXiv:2611.06641v2`) logic of emergence framework
 in Lean `4.35.0` with Mathlib `v4.35.0`, resolving three foundational bugs (intra-model congruence
 vs `E`-invariance, equivalence-relation join via `Relation.EqvGen`, and pushforward-measure

@@ -29,6 +29,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Curved `{3,4,3,4}` Hyperbolic Honeycomb Dirac Quantum Walk, `Spin(4,1)` Boosts, and Flat-Limit Convergence
 
+Scope: Exact Clifford(4) and Spin(4,1) Z[sqrt(2)] boosts, curved spin-connection quantum walk unitarity, C_4 holonomy curvature, Lichnerowicz Dirac vs scalar dichotomy, and flat-limit convergence rates.
+Does not prove: Continuum Einstein-Dirac field equations or dynamical emergence of macroscopic low-curvature spacetime from bare single-cell curvature.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization reusing `Vibe.Base.D4Roots`, `Vibe.Base.Q8`,
 `Vibe.Base.LinearAlgebra`, `Vibe.CoxeterTransport`, and `Vibe.CurvedHoneycombBridge` with six
 machine-checked headline theorems:

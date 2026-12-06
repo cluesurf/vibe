@@ -26,6 +26,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 3D and 4D Non-Abelian `SU(2)` and `SU(3)` Dynamical Quantum-Link QCA
 
+Scope: Exact 3D cube non-Abelian Bianchi and Gauss identities, 4D 5-cell spin-network dimensions, SU(3) Gell-Mann algebra and rishon baryon singlets, and Delta(27) Eisenstein plaquette QCA unitarity.
+Does not prove: Continuum 4D SU(3) Yang-Mills scaling or escape from finite-subgroup freezing without infinite-dimensional continuous gauge links.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing six machine-checked
 headline theorems extending dynamical non-Abelian quantum-link gauge algebra to 3D closed cubes,
 4D 5-cell spin networks, full `SU(3)` Gell-Mann and rishon color-singlet algebra, native

@@ -30,6 +30,9 @@ import Vibe.Base.RealAnalysis
 /-!
 # Vibe Theory: Frontier 2 — 4D `D_4` vs `ℤ⁴` `SU(2)` & `SU(3)` Yang-Mills Symanzik & Monte Carlo Algebra
 
+Scope: Exact 4D D_4 triangular plaquette combinatorics and action norms, SU(2) quaternion Cabibbo-Marinari over-relaxation, Creutz ratio perimeter/corner cancellation, 2-loop 51/121 RG scaling, and D_4 vs Z^4 propagator isotropy.
+Does not prove: Non-perturbative Monte Carlo continuum extrapolation or constructive proof of the 4D Yang-Mills mass gap.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.Geometry`,
 `Vibe.StandardModelMathlib`, and `Vibe.LorentzYMUnimodularCC` with six machine-checked theorems
 underpinning the 4D `D_4` vs `ℤ⁴` non-perturbative `SU(2)` and `SU(3)` Yang-Mills Monte Carlo

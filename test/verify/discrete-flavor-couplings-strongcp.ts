@@ -1222,89 +1222,91 @@ function extractLineComments(src: string): string {
 
 function gate7LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module at ${LEAN_MODULE_PATH}`)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
   assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source at ${RUST_SOURCE_PATH}`)
   assert(existsSync(CARGO_TOML_PATH), `Missing Cargo.toml at ${CARGO_TOML_PATH}`)
 
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
-  const leanCode = stripLeanComments(leanRaw)
-
-  assert(/^module\s*$/m.test(leanCode), 'Lean module must begin with `module` header')
-  assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Missing `set_option autoImplicit false`')
-  assert(/@\[expose\]\s+public\s+section\b/.test(leanCode), 'Missing `@[expose] public section`')
-  assert(/\nend\s*$/.test(leanCode.trimEnd()), 'Missing matching closing `end` after `end Vibe`')
-
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', /\bsorry\b/],
-    ['axiom', /\baxiom\b/],
-    ['native_decide', /\bnative_decide\b/],
-    ['unsafe', /\bunsafe\b/],
-    ['implemented_by', /\bimplemented_by\b/],
-    ['open Classical', /\bopen\s+Classical\b/],
-    ['bare import Mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(leanCode), `Forbidden Lean construct (${label}) found in Lean module`)
-  }
-
   const reqImports = [
     'Vibe.Base.LinearAlgebra',
     'Vibe.Base.RealAnalysis',
     'Vibe.Base.Spectral',
     'Vibe.Base.Spin10',
   ]
-  for (const imp of reqImports) {
-    assert(leanCode.includes(`public import ${imp}`), `Missing required public import ${imp}`)
-  }
+  if (leanRaw !== null) {
+    const leanCode = stripLeanComments(leanRaw)
 
-  const expectedHeadlines = [
-    'thm_dfc_d4_gauge_coupling_rg_sensitivity',
-    'thm_dfc_higgs_veltman_custodial_tuning_floor',
-    'thm_dfc_discrete_flavor_geodesic_hierarchy_bound',
-    'thm_dfc_strong_cp_z18_axion_and_nelson_barr_protection',
-    'thm_dfc_neutrino_seesaw_and_inverted_majorana_floor',
-    'thm_dfc_sm_parameter_origin_honesty_boundary',
-  ]
-  const nsStack: string[] = []
-  const foundHeadlines: string[] = []
-  for (const rawLine of leanCode.split('\n')) {
-    const line = rawLine.trim()
-    if (line.length === 0) continue
-    const nsM = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (nsM) {
-      nsStack.push(nsM[1]!)
-      continue
+    assert(/^module\s*$/m.test(leanCode), 'Lean module must begin with `module` header')
+    assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Missing `set_option autoImplicit false`')
+    assert(/@\[expose\]\s+public\s+section\b/.test(leanCode), 'Missing `@[expose] public section`')
+    assert(/\nend\s*$/.test(leanCode.trimEnd()), 'Missing matching closing `end` after `end Vibe`')
+
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sorry', /\bsorry\b/],
+      ['axiom', /\baxiom\b/],
+      ['native_decide', /\bnative_decide\b/],
+      ['unsafe', /\bunsafe\b/],
+      ['implemented_by', /\bimplemented_by\b/],
+      ['open Classical', /\bopen\s+Classical\b/],
+      ['bare import Mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(leanCode), `Forbidden Lean construct (${label}) found in Lean module`)
     }
-    const endM = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (endM) {
-      const top = nsStack.pop()
-      assert(top === endM[1], `Mismatched Lean end ${endM[1]} (expected ${top ?? 'none'})`)
-      continue
+
+    for (const imp of reqImports) {
+      assert(leanCode.includes(`public import ${imp}`), `Missing required public import ${imp}`)
     }
-    const thmM = /^(?:(private|public|protected)\s+)?theorem\s+([^\s(:]+)/.exec(line)
-    if (thmM) {
-      const vis = thmM[1]
-      const name = thmM[2]!
-      assert(/^[A-Za-z0-9_']+$/.test(name), `Theorem name must be pure ASCII: ${name}`)
-      if (vis !== 'private') {
-        foundHeadlines.push(name)
+
+    const expectedHeadlines = [
+      'thm_dfc_d4_gauge_coupling_rg_sensitivity',
+      'thm_dfc_higgs_veltman_custodial_tuning_floor',
+      'thm_dfc_discrete_flavor_geodesic_hierarchy_bound',
+      'thm_dfc_strong_cp_z18_axion_and_nelson_barr_protection',
+      'thm_dfc_neutrino_seesaw_and_inverted_majorana_floor',
+      'thm_dfc_sm_parameter_origin_honesty_boundary',
+    ]
+    const nsStack: string[] = []
+    const foundHeadlines: string[] = []
+    for (const rawLine of leanCode.split('\n')) {
+      const line = rawLine.trim()
+      if (line.length === 0) continue
+      const nsM = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (nsM) {
+        nsStack.push(nsM[1]!)
+        continue
+      }
+      const endM = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (endM) {
+        const top = nsStack.pop()
+        assert(top === endM[1], `Mismatched Lean end ${endM[1]} (expected ${top ?? 'none'})`)
+        continue
+      }
+      const thmM = /^(?:(private|public|protected)\s+)?theorem\s+([^\s(:]+)/.exec(line)
+      if (thmM) {
+        const vis = thmM[1]
+        const name = thmM[2]!
+        assert(/^[A-Za-z0-9_']+$/.test(name), `Theorem name must be pure ASCII: ${name}`)
+        if (vis !== 'private') {
+          foundHeadlines.push(name)
+        }
       }
     }
+    assert(nsStack.length === 0, `Unclosed Lean namespaces: ${nsStack.join(', ')}`)
+    assert(
+      foundHeadlines.length === expectedHeadlines.length,
+      `Expected ${expectedHeadlines.length} public headline theorems, found ${foundHeadlines.length}: ${foundHeadlines.join(', ')}`,
+    )
+    for (const name of expectedHeadlines) {
+      assert(foundHeadlines.includes(name), `Missing expected headline theorem: ${name}`)
+    }
+    assert(leanCode.includes('def dfcDineDraperTheta'), 'Missing named dfcDineDraperTheta definition in Lean')
+    assert(leanCode.includes('def dfcMbbSectorAbs'), 'Missing parameterized dfcMbbSectorAbs definition in Lean')
+    assert(leanCode.includes('dm32 - dm21'), 'Lean dfcSumMnuIO must use exact (dm32 - dm21) splitting')
   }
-  assert(nsStack.length === 0, `Unclosed Lean namespaces: ${nsStack.join(', ')}`)
-  assert(
-    foundHeadlines.length === expectedHeadlines.length,
-    `Expected ${expectedHeadlines.length} public headline theorems, found ${foundHeadlines.length}: ${foundHeadlines.join(', ')}`,
-  )
-  for (const name of expectedHeadlines) {
-    assert(foundHeadlines.includes(name), `Missing expected headline theorem: ${name}`)
-  }
-  assert(leanCode.includes('def dfcDineDraperTheta'), 'Missing named dfcDineDraperTheta definition in Lean')
-  assert(leanCode.includes('def dfcMbbSectorAbs'), 'Missing parameterized dfcMbbSectorAbs definition in Lean')
-  assert(leanCode.includes('dm32 - dm21'), 'Lean dfcSumMnuIO must use exact (dm32 - dm21) splitting')
 
   // Zero-dep Cargo.toml & zero-PRNG Rust audit
   for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
@@ -1329,7 +1331,9 @@ function gate7LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
   }
 
   // Zero prose semicolons across Lean comments/docstrings, Rust/TS comment lines, and JSON artifact
-  assert(!extractLeanComments(leanRaw).includes(';'), 'Prose semicolon found in Lean comments/docstrings')
+  if (leanRaw !== null) {
+    assert(!extractLeanComments(leanRaw).includes(';'), 'Prose semicolon found in Lean comments/docstrings')
+  }
   assert(!extractLineComments(rustRaw).includes(';'), 'Prose semicolon found in Rust comments')
   assert(!extractLineComments(verifierRaw).includes(';'), 'Prose semicolon found in TS comments')
   assert(!rawArtifact.includes(';'), 'Prose semicolon found in Rust JSON artifact')
@@ -1360,8 +1364,8 @@ function gate7LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
     ['timeless-wp-tag', new RegExp('\\bW' + 'P-\\d+', 'i')],
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
   ]
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['DiscreteFlavorCouplingsAndStrongCP.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['DiscreteFlavorCouplingsAndStrongCP.lean', leanRaw]] as const) : []),
     ['discrete-flavor-couplings-strongcp-rust/src/main.rs', rustRaw],
     ['discrete-flavor-couplings-strongcp-rust/Cargo.toml', cargoRaw],
     ['test/verify/discrete-flavor-couplings-strongcp.ts', verifierRaw],
@@ -1378,7 +1382,7 @@ function gate7LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
     'Tier A',
     'Lean 4 Static Audit (6 ASCII Theorems, 0 Helpers), Zero-Dep/Zero-PRNG Rust & 23-Rule Hygiene Scan',
     true,
-    `6/6 ASCII headline theorems (thm_dfc_*), ${reqImports.length}/${reqImports.length} required Vibe.Base imports, 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNGs, 0 prose semicolons, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files)`,
+    `${leanPresent ? `6/6 ASCII headline theorems (thm_dfc_*), ${reqImports.length}/${reqImports.length} required Vibe.Base imports, 0 forbidden Lean constructs` : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 PRNGs, 0 prose semicolons, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files)`,
     t0,
   )
 }

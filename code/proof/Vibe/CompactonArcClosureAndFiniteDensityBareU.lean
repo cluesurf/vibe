@@ -21,6 +21,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Compacton `F_4` Excision, Single-Trace Obstructions & Arbitrary Finite-Density Bare-`U` Line-Parity Rigidity
 
+Scope: Exact F_4 near-unity ping-pong excision, compacton residual arc bounds, arbitrary finite-density bare-U line-parity rigidity, and channel-mixing parity-breaking separation.
+Does not prove: Existence of self-bound localized particles or interacting continuum scattering states inside unmodified bare U.
+
 Lean `4.35.0` + Mathlib formal verification module establishing four unconditional headline theorems:
 
 1. **Klein Ping-Pong Freeness, Transfer-Matrix Parabolic Crossover & Sharp `F_4` (`97.2359%`)

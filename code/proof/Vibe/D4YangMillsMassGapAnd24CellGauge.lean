@@ -35,6 +35,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 4D `D_4` Yang-Mills Mass Gap, Variational GEVP, and 24-Cell Gauge QCA
 
+Scope: Exact 4D D_4 triangular Migdal-Kadanoff RG positivity, 24-cell Balaban small/large-field stability, Hurwitz 2T/2O/2I freezing hierarchy, variational GEVP bounds, and weight-3 gauge QCA Bianchi identities.
+Does not prove: Constructive continuum 4D SU(N) Yang-Mills existence or a uniform non-perturbative mass gap across the crossover regime.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked
 headline theorems linking 4D `D_4` triangular-plaquette renormalization, 24-cell Balaban
 small-field and large-field stability, finite binary polyhedral subgroup (`2T, 2O, 2I < SU(2)`,

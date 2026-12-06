@@ -19,6 +19,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 2D Magnetic Chern Numbers, TKNN Hall Quantization & Dynamical Husk Landau Levels
 
+Scope: Exact Fukui-Hatsugai-Suzuki plaquette gauge invariance and integer Chern quantization, Diophantine TKNN Hofstadter gap labeling, and dynamical Ampere-flux Landau degeneracy identities.
+Does not prove: Interacting fractional quantum Hall phases or microscopic emergence of 3+1D electromagnetism from unmodified bare U.
+
 Machine-checked Lean `4.35.0` formalization of topological magnetic transport and dynamical
 current-sourced Landau quantization on the 2D `{4,3,4}` horosphere husk:
 

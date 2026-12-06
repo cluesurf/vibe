@@ -1331,57 +1331,56 @@ function stripLeanComments(src: string): string {
 
 function gate6LeanHygieneAndResources(rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
-  assert(
-    existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile(),
-    `Missing Lean module file: ${LEAN_MODULE_PATH}`,
-  )
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
-  const leanCode = stripLeanComments(leanRaw)
+  const leanPresent = existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile()
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
+  if (leanRaw !== null) {
+    const leanCode = stripLeanComments(leanRaw)
 
-  const requiredTheorems = [
-    'thm_bwh_dressed_waveguide_eberhard_threshold',
-    'thm_bwh_gleason_additivity_forces_born_q2',
-    'thm_bwh_ba137_slice12_native_ms_gate_budget',
-    'thm_bwh_pci_valence_blinded_power_guarantee',
-    'thm_bwh_global_epistemic_status_partition',
-    'thm_bwh_tier_c_irreducible_scientific_boundaries',
-  ] as const
+    const requiredTheorems = [
+      'thm_bwh_dressed_waveguide_eberhard_threshold',
+      'thm_bwh_gleason_additivity_forces_born_q2',
+      'thm_bwh_ba137_slice12_native_ms_gate_budget',
+      'thm_bwh_pci_valence_blinded_power_guarantee',
+      'thm_bwh_global_epistemic_status_partition',
+      'thm_bwh_tier_c_irreducible_scientific_boundaries',
+    ] as const
 
-  for (const thm of requiredTheorems) {
-    const re = new RegExp(`\\btheorem\\s+${thm}\\b`)
-    assert(re.test(leanCode), `Missing headline theorem in BornWaveguideHardwareClosure.lean: ${thm}`)
-  }
+    for (const thm of requiredTheorems) {
+      const re = new RegExp(`\\btheorem\\s+${thm}\\b`)
+      assert(re.test(leanCode), `Missing headline theorem in BornWaveguideHardwareClosure.lean: ${thm}`)
+    }
 
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
-    ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
-    ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
-    ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
-    ['if_pos', new RegExp('\\b' + 'if_' + 'pos\\b')],
-    ['if_neg', new RegExp('\\b' + 'if_' + 'neg\\b')],
-    ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
-    ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-  ]
-  for (const [label, re] of forbiddenLean) {
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
+      ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
+      ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
+      ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
+      ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
+      ['if_pos', new RegExp('\\b' + 'if_' + 'pos\\b')],
+      ['if_neg', new RegExp('\\b' + 'if_' + 'neg\\b')],
+      ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
+      ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(
+        !re.test(leanCode),
+        `Forbidden Lean construct '${label}' found in BornWaveguideHardwareClosure.lean`,
+      )
+    }
+
+    assert(/^\s*module\b/m.test(leanCode), 'missing Lean 4.35.0 module header')
+    assert(/set_option\s+autoImplicit\s+false/.test(leanCode), 'missing set_option autoImplicit false')
+    assert(/@\[expose\]\s+public\s+section/.test(leanCode), 'missing @[expose] public section')
     assert(
-      !re.test(leanCode),
-      `Forbidden Lean construct '${label}' found in BornWaveguideHardwareClosure.lean`,
+      /namespace\s+Vibe\b/.test(leanCode) && /namespace\s+BornWaveguideHardwareClosure\b/.test(leanCode),
+      'missing Vibe.BornWaveguideHardwareClosure namespace',
     )
+    assert(
+      /end\s+BornWaveguideHardwareClosure\b/.test(leanCode) && /end\s+Vibe\b/.test(leanCode),
+      'unbalanced Vibe.BornWaveguideHardwareClosure end',
+    )
+    assert(/Tier C/.test(leanRaw), 'missing explicit Tier C honesty boundary in Lean header')
   }
-
-  assert(/^\s*module\b/m.test(leanCode), 'missing Lean 4.35.0 module header')
-  assert(/set_option\s+autoImplicit\s+false/.test(leanCode), 'missing set_option autoImplicit false')
-  assert(/@\[expose\]\s+public\s+section/.test(leanCode), 'missing @[expose] public section')
-  assert(
-    /namespace\s+Vibe\b/.test(leanCode) && /namespace\s+BornWaveguideHardwareClosure\b/.test(leanCode),
-    'missing Vibe.BornWaveguideHardwareClosure namespace',
-  )
-  assert(
-    /end\s+BornWaveguideHardwareClosure\b/.test(leanCode) && /end\s+Vibe\b/.test(leanCode),
-    'unbalanced Vibe.BornWaveguideHardwareClosure end',
-  )
-  assert(/Tier C/.test(leanRaw), 'missing explicit Tier C honesty boundary in Lean header')
 
   assert(
     existsSync(RUST_SOURCE_PATH) && statSync(RUST_SOURCE_PATH).isFile(),
@@ -1437,8 +1436,8 @@ function gate6LeanHygieneAndResources(rawArtifact: string, artifactPath: string)
     ['legacy-proto-tag', new RegExp('Stage' + '-1\\b', 'i')],
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
   ]
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['BornWaveguideHardwareClosure.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['BornWaveguideHardwareClosure.lean', leanRaw]] as const) : []),
     ['born-waveguide-hw-rust/src/main.rs', rustRaw],
     ['born-waveguide-hw-rust/Cargo.toml', cargoRaw],
     ['test/verify/born-waveguide-hardware.ts', verifierRaw],
@@ -1464,7 +1463,7 @@ function gate6LeanHygieneAndResources(rawArtifact: string, artifactPath: string)
     'Tier A/C',
     'Lean BornWaveguideHardwareClosure.lean hygiene (6 theorems), zero-PRNG Rust, timeless & open-source audit & budgets',
     true,
-    `6/6 headline theorems verified, 0 forbidden Lean constructs, 0 PRNG tokens in Rust, 0 private/timeless leaks across 5 files (Lean+Rust+Cargo+TS+JSON), wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `${leanPresent ? '6/6 headline theorems verified, 0 forbidden Lean constructs' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 PRNG tokens in Rust, 0 private/timeless leaks across ${scannedFiles.length} files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

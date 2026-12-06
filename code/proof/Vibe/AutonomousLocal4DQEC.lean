@@ -29,6 +29,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Measurement-Free Autonomous Local 4D Quantum Error Correction
 
+Scope: Finite-dimensional Stinespring QEC unitarity, ternary GF(3) majority suppression, Toom droplet shrinking, and 4D Peierls thermal-margin scaling bounds.
+Does not prove: Unassisted fault-tolerant self-correction or entropy export inside unmodified closed bare U without an open bath coupling.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing six machine-checked
 headline theorems for spatially local, measurement-free, clock-free autonomous quantum error
 correction (QEC), 2D/3D `{4,3,4}` Toom North-East-Center (NEC) droplet-shrinking dynamics,

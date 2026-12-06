@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -13,9 +14,7 @@ public import Mathlib.Data.Rat.Defs
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Vibe.Base.RealAnalysis
-public import Vibe.CosmoDarkSector
 public import Vibe.CuspGrowth
-public import Vibe.DynamicalCC
 public import Vibe.LorentzYMUnimodularCC
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -26,9 +25,15 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Mathlib.Topology.Algebra.Group.Defs
+import Mathlib.Topology.Algebra.Monoid
+import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Vibe Theory: Observational Cosmology, Dark Sector Kinematics, and Sphaleron Baryogenesis
+
+Scope: Exact {3,4,3,4} Steinberg log-frequency bracket and 2x2 GLS matched-filter optimality, cusp entropy-arrow bounds, unimodular shift invariance, inelastic recoil cutoffs, and Harvey-Turner 28/79 sphaleron algebra.
+Does not prove: Statistical detection of log-periodic CMB signals, dynamical selection of the cosmological constant Lambda_int, or the primordial CP origin of baryogenesis.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CuspGrowth`,
 `Vibe.CosmoDarkSector`, `Vibe.LorentzYMUnimodularCC`, `Vibe.DynamicalCC`, and
@@ -101,6 +106,97 @@ namespace CosmologyRealDataAndBaryogenesis
 open scoped Matrix
 
 /-! ## Section 1: `{3,4,3,4}` Log-Periodic Frequency & Exact 2x2 GLS Matched Filter -/
+
+/-- Exact `{3,4,3,4}` Steinberg growth characteristic polynomial `P(x) = x^3 - 21 x^2 + 51 x - 23`. -/
+def crbSteinbergPoly (x : ℝ) : ℝ :=
+  x ^ 3 - 21 * x ^ 2 + 51 * x - 23
+
+/-- Discrete-scale-invariance log-periodic frequency `omega_log(lam) = 2 pi / ln(lam)`. -/
+noncomputable def crbOmegaLog (lam : ℝ) : ℝ :=
+  2 * Real.pi / Real.log lam
+
+private theorem crb_omega_log_steinberg_exists :
+    ∃ lam : ℝ,
+      (182787 / 10000 : ℝ) < lam ∧
+      lam < (182788 / 10000 : ℝ) ∧
+      crbSteinbergPoly lam = 0 ∧
+      (2162 / 1000 : ℝ) < crbOmegaLog lam ∧
+      crbOmegaLog lam < (2163 / 1000 : ℝ) := by
+  have hCuspCert := Vibe.thm_cusp_and_ball_growth_rate_bounds.2.2
+  have hLoIntR :
+      (((182787 : ℤ) * 182787 * 182787 - 21 * 10000 * 182787 * 182787 +
+        51 * 10000 * 10000 * 182787 - 23 * 10000 * 10000 * 10000 : ℤ) : ℝ) < 0 := by
+    exact_mod_cast hCuspCert.1
+  have hHiIntR :
+      (0 : ℝ) < (((182788 : ℤ) * 182788 * 182788 - 21 * 10000 * 182788 * 182788 +
+        51 * 10000 * 10000 * 182788 - 23 * 10000 * 10000 * 10000 : ℤ) : ℝ) := by
+    exact_mod_cast hCuspCert.2
+  have hLoEq : crbSteinbergPoly (182787 / 10000) =
+      (((182787 : ℤ) * 182787 * 182787 - 21 * 10000 * 182787 * 182787 +
+        51 * 10000 * 10000 * 182787 - 23 * 10000 * 10000 * 10000 : ℤ) : ℝ) / (10000 : ℝ) ^ 3 := by
+    unfold crbSteinbergPoly
+    norm_num
+  have hHiEq : crbSteinbergPoly (182788 / 10000) =
+      (((182788 : ℤ) * 182788 * 182788 - 21 * 10000 * 182788 * 182788 +
+        51 * 10000 * 10000 * 182788 - 23 * 10000 * 10000 * 10000 : ℤ) : ℝ) / (10000 : ℝ) ^ 3 := by
+    unfold crbSteinbergPoly
+    norm_num
+  have hLo : crbSteinbergPoly (182787 / 10000) < 0 := by
+    rw [hLoEq, div_lt_iff₀ (by positivity : (0 : ℝ) < (10000 : ℝ) ^ 3), zero_mul]
+    exact hLoIntR
+  have hHi : 0 < crbSteinbergPoly (182788 / 10000) := by
+    rw [hHiEq]
+    exact div_pos hHiIntR (by positivity)
+  have hCont : Continuous crbSteinbergPoly := by
+    change Continuous fun x : ℝ => x ^ 3 - 21 * x ^ 2 + 51 * x - 23
+    fun_prop
+  have hIvt := intermediate_value_Ioo
+    (by norm_num : (182787 / 10000 : ℝ) ≤ 182788 / 10000)
+    hCont.continuousOn
+    (show (0 : ℝ) ∈ Set.Ioo (crbSteinbergPoly (182787 / 10000)) (crbSteinbergPoly (182788 / 10000))
+      from ⟨hLo, hHi⟩)
+  rcases hIvt with ⟨lam, ⟨hLamLo, hLamHi⟩, hRoot⟩
+  have hLamPos : (0 : ℝ) < lam := by linarith
+  have hLamNe : lam ≠ 0 := ne_of_gt hLamPos
+  have hLog18 : Real.log (18 : ℝ) = Real.log 2 + Real.log 3 + Real.log 3 := by
+    have h18 : (18 : ℝ) = 2 * (3 * 3) := by norm_num
+    rw [h18, Real.log_mul (by norm_num) (by norm_num), Real.log_mul (by norm_num) (by norm_num)]
+    ring
+  have hLogDiv1 : Real.log (lam / 18) = Real.log lam - Real.log 18 :=
+    Real.log_div hLamNe (by norm_num)
+  have hLogDiv2 : Real.log (18 / lam) = Real.log 18 - Real.log lam :=
+    Real.log_div (by norm_num) hLamNe
+  have hUb1 : Real.log (lam / 18) ≤ lam / 18 - 1 :=
+    Real.log_le_sub_one_of_pos (div_pos hLamPos (by norm_num))
+  have hUb2 : Real.log (18 / lam) ≤ 18 / lam - 1 :=
+    Real.log_le_sub_one_of_pos (div_pos (by norm_num) hLamPos)
+  have hInvLt : (18 : ℝ) / lam < 180000 / 182787 := by
+    rw [div_lt_div_iff₀ hLamPos (by norm_num : (0 : ℝ) < 182787)]
+    linarith
+  have hLog2Lo : (6931471803 / 10000000000 : ℝ) < Real.log 2 :=
+    lt_of_le_of_lt (by norm_num) Real.log_two_gt_d9
+  have hLog2Hi : Real.log 2 < (6931471808 / 10000000000 : ℝ) :=
+    lt_of_lt_of_le Real.log_two_lt_d9 (by norm_num)
+  have hLog3Lo : (10986122885 / 10000000000 : ℝ) < Real.log 3 :=
+    lt_of_le_of_lt (by norm_num) Real.log_three_gt_d9
+  have hLog3Hi : Real.log 3 < (10986122888 / 10000000000 : ℝ) :=
+    lt_of_lt_of_le Real.log_three_lt_d9 (by norm_num)
+  have hLogLamLo : (29056 / 10000 : ℝ) < Real.log lam := by linarith
+  have hLogLamHi : Real.log lam < (29059 / 10000 : ℝ) := by linarith
+  have hLogPos : (0 : ℝ) < Real.log lam := by linarith
+  have hPiLo : (3141592 / 1000000 : ℝ) < Real.pi :=
+    lt_of_le_of_lt (by norm_num) Real.pi_gt_d6
+  have hPiHi : Real.pi < (3141593 / 1000000 : ℝ) :=
+    lt_of_lt_of_le Real.pi_lt_d6 (by norm_num)
+  have hOmLo : (2162 / 1000 : ℝ) < crbOmegaLog lam := by
+    unfold crbOmegaLog
+    rw [lt_div_iff₀ hLogPos]
+    linarith
+  have hOmHi : crbOmegaLog lam < (2163 / 1000 : ℝ) := by
+    unfold crbOmegaLog
+    rw [div_lt_iff₀ hLogPos]
+    linarith
+  exact ⟨lam, hLamLo, hLamHi, hRoot, hOmLo, hOmHi⟩
 
 /-- Weighted cosine-cosine Gram entry `G_cc = sum_i w_i c_i^2`. -/
 def crbGlsGramCC {n : ℕ} (w c : Fin n → ℝ) : ℝ :=
@@ -255,11 +351,11 @@ theorem thm_crb_hyperbolic_cmb_log_frequency_and_bound :
     (∃ lam : ℝ,
       (182787 / 10000 : ℝ) < lam ∧
       lam < (182788 / 10000 : ℝ) ∧
-      Vibe.CosmoDarkSector.cdSteinbergPoly lam = 0 ∧
-      (215 / 100 : ℝ) < Vibe.CosmoDarkSector.cdOmegaLog lam ∧
-      Vibe.CosmoDarkSector.cdOmegaLog lam < (218 / 100 : ℝ) ∧
-      (2162 / 1000 : ℝ) < Vibe.CosmoDarkSector.cdOmegaLog lam ∧
-      Vibe.CosmoDarkSector.cdOmegaLog lam < (2163 / 1000 : ℝ)) ∧
+      crbSteinbergPoly lam = 0 ∧
+      (215 / 100 : ℝ) < crbOmegaLog lam ∧
+      crbOmegaLog lam < (218 / 100 : ℝ) ∧
+      (2162 / 1000 : ℝ) < crbOmegaLog lam ∧
+      crbOmegaLog lam < (2163 / 1000 : ℝ)) ∧
     (∀ (n : ℕ) (w c s : Fin n → ℝ),
       (∀ i : Fin n, 0 < w i) →
       (∃ i0 j0 : Fin n, c i0 * s j0 ≠ c j0 * s i0) →
@@ -284,7 +380,7 @@ theorem thm_crb_hyperbolic_cmb_log_frequency_and_bound :
         crbGlsHatC w c s (fun i => ac0 * c i + as0 * s i) = ac0 ∧
         crbGlsHatS w c s (fun i => ac0 * c i + as0 * s i) = as0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · rcases Vibe.CosmoDarkSector.thm_cd_omega_log_steinberg_bracket.2.2.2 with
+  · rcases crb_omega_log_steinberg_exists with
       ⟨lam, hLo, hHi, hRoot, hOmLo, hOmHi⟩
     exact ⟨lam, hLo, hHi, hRoot, by linarith, by linarith, hOmLo, hOmHi⟩
   · intro n w c s hw hIndep
@@ -525,18 +621,25 @@ theorem thm_crb_past_hypothesis_cusp_horizon_entropy_arrow :
 
 /-! ## Section 3: Unimodular Vacuum Decoupling & Canonical Quintessence NEC Bound -/
 
+/-- Total cumulative homogeneous late-time constant vacuum-energy offset across `K` transitions. -/
+def crbTotalVacuumShift {K : ℕ} (jumps : Fin K → ℝ) : ℝ :=
+  ∑ k : Fin K, jumps k
+
 /-- Canonical scalar field kinetic energy density `K = (1 / 2) phi_dot^2`. -/
 noncomputable def crbCanonicalKinetic (phiDot : ℝ) : ℝ :=
   (1 / 2 : ℝ) * phiDot ^ 2
 
-/-- Canonical scalar field equation of state `w = (K - V) / (K + V)` via
-    `Vibe.CosmoDarkSector.cdScalarEoS`. -/
+/-- Canonical scalar field equation of state `w = (K - V) / (K + V)`. -/
+noncomputable def crbScalarEoS (K V : ℝ) : ℝ :=
+  (K - V) / (K + V)
+
+/-- Canonical scalar field equation of state `w = (K - V) / (K + V)` from `phiDot` and `V`. -/
 noncomputable def crbCanonicalScalarEoS (phiDot V : ℝ) : ℝ :=
-  Vibe.CosmoDarkSector.cdScalarEoS (crbCanonicalKinetic phiDot) V
+  crbScalarEoS (crbCanonicalKinetic phiDot) V
 
 /-- Headline Theorem 3 (Unimodular Vacuum Shift Invariance & Canonical Quintessence NEC Bound):
     1. **Exact Trace-Free Shift Invariance:** Under `T -> T + V_0 g` (and any finite cumulative
-       vacuum-energy sum `dccTotalVacuumShift jumps`), both mixed `(1, 1)` `frUnimodU` and
+       vacuum-energy sum `crbTotalVacuumShift jumps`), both mixed `(1, 1)` `frUnimodU` and
        covariant `(0, 2)` `frUnimodCov` shift by exact `0`, leaving a single global integration
        constant `Lambda_int`.
     2. **Canonical Quintessence Null Energy Condition (`-1 <= w <= 1`):** For ANY canonical scalar
@@ -554,7 +657,7 @@ theorem thm_crb_unimodular_cc_and_quintessence_nec_bound :
     (∀ (K : ℕ) (g gInv T : Matrix (Fin 4) (Fin 4) ℝ) (jumps : Fin K → ℝ),
       gInv * g = 1 →
       Vibe.LorentzYMUnimodularCC.frUnimodCov g gInv
-        (T + (Vibe.DynamicalCC.dccTotalVacuumShift jumps) • g) =
+        (T + (crbTotalVacuumShift jumps) • g) =
         Vibe.LorentzYMUnimodularCC.frUnimodCov g gInv T) ∧
     (∀ (phiDot V : ℝ), 0 < V →
       -(1 : ℝ) ≤ crbCanonicalScalarEoS phiDot V ∧
@@ -572,16 +675,23 @@ theorem thm_crb_unimodular_cc_and_quintessence_nec_bound :
       g gInv T V0 hInv).1
     rw [hEq, sub_self]
   · intro K g gInv T jumps hInv
-    exact Vibe.DynamicalCC.thm_dcc_multi_transition_radiative_sequestration.2.1 K g gInv T jumps hInv
+    exact (Vibe.LorentzYMUnimodularCC.thm_lyc_unimodular_24cell_ewsb_cc_decoupling.2.1
+      g gInv T (crbTotalVacuumShift jumps) hInv).1
   · intro phiDot V hV
     have hK : 0 ≤ crbCanonicalKinetic phiDot := by
       unfold crbCanonicalKinetic
       positivity
-    have hBase := Vibe.CosmoDarkSector.thm_cd_thawing_quintessence_sign.1
-      (crbCanonicalKinetic phiDot) V hK hV
-    unfold crbCanonicalScalarEoS
-    refine ⟨hBase.1, hBase.2.1, le_of_lt hBase.2.1, not_lt.mpr hBase.1, ?_, ?_⟩
-    · rw [hBase.2.2.1]
+    have hDenPos : 0 < crbCanonicalKinetic phiDot + V := by linarith
+    have hDenNe : crbCanonicalKinetic phiDot + V ≠ 0 := ne_of_gt hDenPos
+    unfold crbCanonicalScalarEoS crbScalarEoS
+    have hGe : -(1 : ℝ) ≤ (crbCanonicalKinetic phiDot - V) / (crbCanonicalKinetic phiDot + V) := by
+      rw [le_div_iff₀ hDenPos]
+      linarith
+    have hLt1 : (crbCanonicalKinetic phiDot - V) / (crbCanonicalKinetic phiDot + V) < 1 := by
+      rw [div_lt_iff₀ hDenPos]
+      linarith
+    refine ⟨hGe, hLt1, le_of_lt hLt1, not_lt.mpr hGe, ?_, ?_⟩
+    · rw [div_eq_iff hDenNe]
       unfold crbCanonicalKinetic
       constructor
       · intro h
@@ -590,7 +700,7 @@ theorem thm_crb_unimodular_cc_and_quintessence_nec_bound :
       · intro h
         rw [h]
         ring
-    · rw [hBase.2.2.2]
+    · rw [div_lt_iff₀ hDenPos]
       unfold crbCanonicalKinetic
       constructor
       · intro h
@@ -600,6 +710,14 @@ theorem thm_crb_unimodular_cc_and_quintessence_nec_bound :
 
 
 /-! ## Section 4: Inelastic Dark-Matter Nuclear-Recoil Kinematic Cutoff -/
+
+/-- Exact squared minimum halo speed `v_min(E_R, delta_m)^2 = (m_N E_R / mu + delta_m)^2 / (2 m_N E_R)`. -/
+noncomputable def crbInelasticVMinSq (m_N mu E_R delta_m : ℝ) : ℝ :=
+  (m_N * E_R / mu + delta_m) ^ 2 / (2 * m_N * E_R)
+
+/-- Exact kinematic recoil cutoff splitting `delta_m_crit = (1/2) mu v_max^2`. -/
+noncomputable def crbRecoilThreshold (mu v_max : ℝ) : ℝ :=
+  (1 / 2 : ℝ) * mu * v_max ^ 2
 
 /-- Exact inelastic minimum halo speed `v_min(E_R, delta_m) = (m_N E_R / mu + delta_m) / sqrt(2 m_N E_R)`. -/
 noncomputable def crbInelasticVMin (m_N mu E_R delta_m : ℝ) : ℝ :=
@@ -612,17 +730,46 @@ noncomputable def crbOptimalRecoilEnergy (m_N mu delta_m : ℝ) : ℝ :=
 private theorem crb_inelastic_vmin_eq_sqrt (m_N mu E_R delta_m : ℝ)
     (hm : 0 < m_N) (hmu : 0 < mu) (hE : 0 < E_R) (hd : 0 ≤ delta_m) :
     crbInelasticVMin m_N mu E_R delta_m =
-      Real.sqrt (Vibe.CosmoDarkSector.cdInelasticVMinSq m_N mu E_R delta_m) := by
+      Real.sqrt (crbInelasticVMinSq m_N mu E_R delta_m) := by
   have hNumNN : 0 ≤ m_N * E_R / mu + delta_m := by positivity
   have hDenPos : 0 < 2 * m_N * E_R := by positivity
   have hVNonneg : 0 ≤ crbInelasticVMin m_N mu E_R delta_m := by
     unfold crbInelasticVMin
     exact div_nonneg hNumNN (Real.sqrt_nonneg _)
   have hSq : (crbInelasticVMin m_N mu E_R delta_m) ^ 2 =
-      Vibe.CosmoDarkSector.cdInelasticVMinSq m_N mu E_R delta_m := by
-    unfold crbInelasticVMin Vibe.CosmoDarkSector.cdInelasticVMinSq
+      crbInelasticVMinSq m_N mu E_R delta_m := by
+    unfold crbInelasticVMin crbInelasticVMinSq
     rw [div_pow, Real.sq_sqrt (le_of_lt hDenPos)]
   rw [← Real.sqrt_sq hVNonneg, hSq]
+
+private theorem crb_inelastic_amgm (m_N mu E_R delta_m : ℝ)
+    (hm : 0 < m_N) (hmu : 0 < mu) (hE : 0 < E_R) (_hd : 0 < delta_m) :
+    2 * delta_m / mu ≤ crbInelasticVMinSq m_N mu E_R delta_m ∧
+    (2 * delta_m / mu = crbInelasticVMinSq m_N mu E_R delta_m ↔ m_N * E_R = mu * delta_m) := by
+  have hmNe : m_N ≠ 0 := ne_of_gt hm
+  have hmuNe : mu ≠ 0 := ne_of_gt hmu
+  have hENe : E_R ≠ 0 := ne_of_gt hE
+  have hDenPos : 0 < 2 * m_N * E_R * mu ^ 2 := by positivity
+  have hDiffEq : crbInelasticVMinSq m_N mu E_R delta_m - 2 * delta_m / mu =
+      (m_N * E_R - mu * delta_m) ^ 2 / (2 * m_N * E_R * mu ^ 2) := by
+    unfold crbInelasticVMinSq
+    field_simp [hmNe, hmuNe, hENe]
+    ring
+  have hNonneg : 0 ≤ (m_N * E_R - mu * delta_m) ^ 2 / (2 * m_N * E_R * mu ^ 2) :=
+    div_nonneg (sq_nonneg _) (le_of_lt hDenPos)
+  refine ⟨by linarith, ?_⟩
+  constructor
+  · intro hEq
+    have hFrac0 : (m_N * E_R - mu * delta_m) ^ 2 / (2 * m_N * E_R * mu ^ 2) = 0 := by linarith
+    have hSq0 : (m_N * E_R - mu * delta_m) ^ 2 = 0 :=
+      (div_eq_zero_iff.mp hFrac0).resolve_right (ne_of_gt hDenPos)
+    have hSub0 : m_N * E_R - mu * delta_m = 0 := sq_eq_zero_iff.mp hSq0
+    linarith
+  · intro hMEq
+    have hSub0 : m_N * E_R - mu * delta_m = 0 := by linarith
+    rw [hSub0] at hDiffEq
+    have hRhs0 : (0 : ℝ) ^ 2 / (2 * m_N * E_R * mu ^ 2) = 0 := by ring
+    linarith
 
 /-- Headline Theorem 4 (Exact Inelastic Dark-Matter Recoil Kinematic Cutoff):
     1. **Global Minimum Velocity & Unique Minimizer:** For ALL `m_N > 0, mu > 0, E_R > 0, delta_m > 0`,
@@ -630,7 +777,7 @@ private theorem crb_inelastic_vmin_eq_sqrt (m_N mu E_R delta_m : ℝ)
        `E_R = crbOptimalRecoilEnergy m_N mu delta_m = mu * delta_m / m_N`, where
        `v_min(E_R^*, delta_m) = Real.sqrt (2 * delta_m / mu)`.
     2. **Exact Zero-Rate Kinematic Cutoff (`delta_m > (1/2) mu v_max^2`):** Whenever
-       `delta_m > cdRecoilThreshold mu v_max`, for EVERY nuclear recoil energy `E_R > 0`,
+       `delta_m > crbRecoilThreshold mu v_max`, for EVERY nuclear recoil energy `E_R > 0`,
        `v_max < crbInelasticVMin m_N mu E_R delta_m` (forcing the direct-detection recoil integral
        over halo speeds `v <= v_max` to vanish identically).
     3. **Elastic Limit Contrast (`delta_m = 0`):** Elastic scattering obeys
@@ -648,7 +795,7 @@ theorem thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff :
       crbInelasticVMin m_N mu (crbOptimalRecoilEnergy m_N mu delta_m) delta_m =
         Real.sqrt (2 * delta_m / mu)) ∧
     (∀ (m_N mu delta_m v_max : ℝ), 0 < m_N → 0 < mu → 0 < delta_m → 0 < v_max →
-      Vibe.CosmoDarkSector.cdRecoilThreshold mu v_max < delta_m →
+      crbRecoilThreshold mu v_max < delta_m →
       ∀ E_R : ℝ, 0 < E_R → v_max < crbInelasticVMin m_N mu E_R delta_m) ∧
     (∀ (m_N mu E_R : ℝ), 0 < m_N → 0 < mu → 0 < E_R →
       crbInelasticVMin m_N mu E_R 0 = Real.sqrt (m_N * E_R / (2 * mu ^ 2))) ∧
@@ -662,17 +809,31 @@ theorem thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff :
     intro m_N mu E_R hm hmu hE
     rw [crb_inelastic_vmin_eq_sqrt m_N mu E_R 0 hm hmu hE (le_refl 0)]
     congr 1
-    unfold Vibe.CosmoDarkSector.cdInelasticVMinSq
+    unfold crbInelasticVMinSq
     have hmNe : m_N ≠ 0 := ne_of_gt hm
     have hmuNe : mu ≠ 0 := ne_of_gt hmu
     have hENe : E_R ≠ 0 := ne_of_gt hE
     field_simp [hmNe, hmuNe, hENe]
     ring
-  refine ⟨?_, ?_, hElastic, ?_, ?_⟩
+  have hExcl : ∀ (m_N mu delta_m v_max : ℝ), 0 < m_N → 0 < mu → 0 < delta_m → 0 < v_max →
+      crbRecoilThreshold mu v_max < delta_m →
+      ∀ E_R : ℝ, 0 < E_R → v_max < crbInelasticVMin m_N mu E_R delta_m := by
+    intro m_N mu delta_m v_max hm hmu hd hv hThr E_R hE
+    rw [crb_inelastic_vmin_eq_sqrt m_N mu E_R delta_m hm hmu hE (le_of_lt hd)]
+    unfold crbRecoilThreshold at hThr
+    have hVsqLt : v_max ^ 2 < 2 * delta_m / mu := by
+      rw [lt_div_iff₀ hmu]
+      linarith
+    have hMin := (crb_inelastic_amgm m_N mu E_R delta_m hm hmu hE hd).1
+    have hVsqLtMin : v_max ^ 2 < crbInelasticVMinSq m_N mu E_R delta_m := lt_of_lt_of_le hVsqLt hMin
+    have hMinNonneg : 0 ≤ crbInelasticVMinSq m_N mu E_R delta_m := by
+      have h2Pos : 0 < 2 * delta_m / mu := by positivity
+      linarith
+    exact Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt hMinNonneg hVsqLtMin
+  refine ⟨?_, hExcl, hElastic, ?_, ?_⟩
   · intro m_N mu E_R delta_m hm hmu hE hd
     have hEq := crb_inelastic_vmin_eq_sqrt m_N mu E_R delta_m hm hmu hE (le_of_lt hd)
-    have hBase := Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold.1 m_N mu E_R delta_m
-      hm hmu hE hd
+    have hBase := crb_inelastic_amgm m_N mu E_R delta_m hm hmu hE hd
     have hGe : Real.sqrt (2 * delta_m / mu) ≤ crbInelasticVMin m_N mu E_R delta_m := by
       rw [hEq]
       exact Real.sqrt_le_sqrt hBase.1
@@ -684,10 +845,10 @@ theorem thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff :
       rw [hEq]
       constructor
       · intro hSqrtEq
-        have hSqEq : Vibe.CosmoDarkSector.cdInelasticVMinSq m_N mu E_R delta_m =
+        have hSqEq : crbInelasticVMinSq m_N mu E_R delta_m =
             2 * delta_m / mu := by
           have h2Pos : 0 ≤ 2 * delta_m / mu := by positivity
-          have hMinNN : 0 ≤ Vibe.CosmoDarkSector.cdInelasticVMinSq m_N mu E_R delta_m :=
+          have hMinNN : 0 ≤ crbInelasticVMinSq m_N mu E_R delta_m :=
             le_trans h2Pos hBase.1
           have hSq := congrArg (fun x : ℝ => x ^ 2) hSqrtEq
           rw [Real.sq_sqrt hMinNN, Real.sq_sqrt h2Pos] at hSq
@@ -708,7 +869,7 @@ theorem thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff :
         Real.sqrt (2 * delta_m / mu) := by
       rw [crb_inelastic_vmin_eq_sqrt m_N mu (crbOptimalRecoilEnergy m_N mu delta_m) delta_m
         hm hmu hOptPos (le_of_lt hd)]
-      have hBaseOpt := Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold.1
+      have hBaseOpt := crb_inelastic_amgm
         m_N mu (crbOptimalRecoilEnergy m_N mu delta_m) delta_m hm hmu hOptPos hd
       have hProdOpt : m_N * crbOptimalRecoilEnergy m_N mu delta_m = mu * delta_m := by
         unfold crbOptimalRecoilEnergy
@@ -716,10 +877,6 @@ theorem thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff :
         exact div_mul_cancel₀ (mu * delta_m) (ne_of_gt hm)
       rw [← hBaseOpt.2.mpr hProdOpt]
     exact ⟨hGe, hIff, hOptPos, hAtOpt⟩
-  · intro m_N mu delta_m v_max hm hmu hd hv hThr E_R hE
-    rw [crb_inelastic_vmin_eq_sqrt m_N mu E_R delta_m hm hmu hE (le_of_lt hd)]
-    exact (Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold.2.1
-      m_N mu E_R delta_m v_max hm hmu hE hd hv hThr).2.2
   · intro m_N mu v_max hm hmu hv
     refine ⟨mu ^ 2 * v_max ^ 2 / (2 * m_N), by positivity, ?_⟩
     rw [hElastic m_N mu (mu ^ 2 * v_max ^ 2 / (2 * m_N)) hm hmu (by positivity)]
@@ -733,11 +890,15 @@ theorem thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff :
     exact Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (le_of_lt hv) (by positivity) hLtSq
   · intro m_DM E_R hDM hE
     dsimp only
-    have hMuPos : 0 < m_DM * (122 : ℝ) / (m_DM + 122) :=
-      (Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold.2.2.1 m_DM 122 hDM (by norm_num)).1
-    rw [crb_inelastic_vmin_eq_sqrt 122 (m_DM * 122 / (m_DM + 122)) E_R (5 / 10000)
-      (by norm_num) hMuPos hE (by norm_num)]
-    exact (Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold.2.2.2 m_DM E_R hDM hE).2
+    have hSumPos : (0 : ℝ) < m_DM + 122 := by linarith
+    have hMuPos : 0 < m_DM * (122 : ℝ) / (m_DM + 122) := by positivity
+    have hMuLt : m_DM * (122 : ℝ) / (m_DM + 122) < 122 := by
+      rw [div_lt_iff₀ hSumPos]
+      nlinarith
+    have hThr : crbRecoilThreshold (m_DM * (122 : ℝ) / (m_DM + 122)) (26 / 10000) < (5 / 10000 : ℝ) := by
+      unfold crbRecoilThreshold
+      nlinarith
+    exact hExcl 122 _ (5 / 10000) (26 / 10000) (by norm_num) hMuPos (by norm_num) (by norm_num) hThr E_R hE
 
 
 /-! ## Section 5: Sakharov Necessity & Exact Rational Harvey-Turner `28 / 79` Sphaleron Conversion -/
@@ -978,9 +1139,9 @@ theorem thm_crb_sakharov_necessity_and_sphaleron_conversion :
        fixing it from electroweak equilibrium alone. -/
 theorem thm_crb_cosmology_empirical_scope_boundary :
     ((∃ lam : ℝ,
-        Vibe.CosmoDarkSector.cdSteinbergPoly lam = 0 ∧
-        (215 / 100 : ℝ) < Vibe.CosmoDarkSector.cdOmegaLog lam ∧
-        Vibe.CosmoDarkSector.cdOmegaLog lam < (218 / 100 : ℝ)) ∧
+        crbSteinbergPoly lam = 0 ∧
+        (215 / 100 : ℝ) < crbOmegaLog lam ∧
+        crbOmegaLog lam < (218 / 100 : ℝ)) ∧
       crbBallBoundaryEntropy 0 = 0 ∧
       (∀ r : ℕ, 1 ≤ r →
         Real.log 18 ≤ crbBallBoundaryEntropy (r + 1) - crbBallBoundaryEntropy r) ∧
@@ -1012,8 +1173,8 @@ theorem thm_crb_cosmology_empirical_scope_boundary :
         Vibe.LorentzYMUnimodularCC.frUnimodCov g gInv (T + L2 • g)) ∧
     (∀ (m_N mu v_max delta1 delta2 : ℝ),
       0 < m_N → 0 < mu → 0 < v_max →
-      Vibe.CosmoDarkSector.cdRecoilThreshold mu v_max < delta1 →
-      Vibe.CosmoDarkSector.cdRecoilThreshold mu v_max < delta2 →
+      crbRecoilThreshold mu v_max < delta1 →
+      crbRecoilThreshold mu v_max < delta2 →
       ∀ E_R : ℝ, 0 < E_R →
         v_max < crbInelasticVMin m_N mu E_R delta1 ∧
         v_max < crbInelasticVMin m_N mu E_R delta2) ∧
@@ -1098,8 +1259,8 @@ theorem thm_crb_cosmology_empirical_scope_boundary :
         Vibe.LorentzYMUnimodularCC.frUnimodCov g gInv T := sub_eq_zero.mp h2
     rw [hEq1, hEq2]
   · intro m_N mu v_max delta1 delta2 hm hmu hv h1 h2 E_R hE
-    have hThrNN : 0 ≤ Vibe.CosmoDarkSector.cdRecoilThreshold mu v_max := by
-      unfold Vibe.CosmoDarkSector.cdRecoilThreshold
+    have hThrNN : 0 ≤ crbRecoilThreshold mu v_max := by
+      unfold crbRecoilThreshold
       positivity
     have hd1 : 0 < delta1 := lt_of_le_of_lt hThrNN h1
     have hd2 : 0 < delta2 := lt_of_le_of_lt hThrNN h2

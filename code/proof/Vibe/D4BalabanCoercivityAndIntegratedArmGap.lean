@@ -18,6 +18,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 4D `D_4` Balaban `L = 2` Small-Field UV Coercivity, Universal Spanning-Tree Conservation, and Integrated-Arm `B_9(U)` Mass-Gap Records
 
+Scope: Exact D_4 spanning-tree gauge-fixing conservation, integrated-arm B_9(U) contraction schema, and D_4 Balaban L = 2 optical-gap-12 Voronoi small-field coercivity bounds.
+Does not prove: Unconditional bridging of the intermediate-coupling crossover interval or the 4D continuum Yang-Mills mass gap.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving four unconditional headline
 theorems covering:
 1. Universal spanning-tree incidence conservation law on 4D `D_4`: every spanning forest `T`
@@ -868,6 +871,7 @@ theorem thm_dbig_d4_balaban_optical_gap_12_and_voronoi_coercivity :
        positive lattice mass gap `m_lat(n) > 0` at every finite lattice spacing `a_n > 0` with
        `a_n -> 0+` does NOT logically imply a positive physical continuum mass gap `m_lat(n)/a_n`,
        so the Clay Millennium continuum 4D `SU(N)` Yang-Mills mass gap remains open. -/
+-- [helper] Demoted from headline ledger: elementary `1 / (n + 1)` toy sequence and midpoint check framed as Clay crossover boundary.
 theorem thm_dbig_clay_crossover_scope_boundary :
     (∀ (beta_IR beta_UV b0 Lambda : ℝ),
       0 < b0 → 0 < Lambda → beta_IR < beta_UV →

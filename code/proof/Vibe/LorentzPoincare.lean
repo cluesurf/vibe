@@ -28,6 +28,9 @@ import Vibe.Base.LinearAlgebra
 # Vibe Theory: Frontier 1: 3+1D Symanzik-Improved `D_4` Poincare Algebra,
 # Moving-Clock Time Dilation, Causal Poisson Sprinkling & Fixed-Lattice No-Go Boundary
 
+Scope: Ghost-free NNN D_4 Symanzik O(k^4) cancellation, affine iso(3,1) Poincare Lie-algebra commutators, relativistic moving-clock time dilation, 4D Minkowski Poisson sprinkling isotropy, and fixed-lattice boost no-go.
+Does not prove: Emergent continuous Poincare symmetry for interacting discrete QCA dynamics or experimental LIV bounds.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization building directly on `Vibe.CanonicalUVRule` and
 `Vibe.LorentzYMUnimodularCC` without duplicating prior `U3` theorems.
 

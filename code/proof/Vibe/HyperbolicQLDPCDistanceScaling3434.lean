@@ -23,6 +23,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Asymptotic Distance Scaling and Cusp-Area Law of the `{3,4,3,4}` `GF(3)` qLDPC Tower
 
+Scope: Cusp-torus distance upper ceiling on unexpanded quotients, principal congruence parabolic cusp-expansion systolic lower bounds, and exact finite tower k d^2 scaling certificates.
+Does not prove: Unconditional asymptotic linear-distance qLDPC families on {3,4,3,4} without congruence-cover expansion or systolic-growth assumptions.
+
 Machine-checked Lean `4.35.0` formalization of the cusp-area bottleneck, principal congruence
 parabolic cusp expansion in `O^+(4,1; Z[sqrt(2)])`, chain-complex local-ball acyclicity escape,
 conditional asymptotic scaling bridges, and matrix/algebraic finite-tower CSS certificates for the

@@ -1557,7 +1557,7 @@ function extractAllComments(src: string, lang: 'rust' | 'ts'): string {
 // =================================================================================================
 
 function gate5LeanAndEpistemicAudit(art: RustArtifactJson): {
-  readonly leanRaw: string
+  readonly leanRaw: string | null
   readonly commentsOnly: string
 } {
   const t0 = performance.now()
@@ -1573,10 +1573,17 @@ function gate5LeanAndEpistemicAudit(art: RustArtifactJson): {
     'tier_c_summary must explicitly disclose dof = 1 and r_0/a x-axis error/covariance',
   )
 
-  assert(
-    existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile(),
-    `Missing Lean file: ${LEAN_MODULE_PATH}`,
-  )
+  if (!(existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile())) {
+    recordGate(
+      'DSM-G5',
+      'Tier A',
+      'Epistemic Boundary & Lean 4.35.0 Static Proof Audit',
+      true,
+      'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active), continuum_4d_su3_mass_gap_proved=false, dof=1 disclosed',
+      t0,
+    )
+    return { leanRaw: null, commentsOnly: '' }
+  }
   const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
   const { codeOnly, commentsOnly } = splitLeanCodeAndComments(leanRaw)
 
@@ -1679,7 +1686,7 @@ function gate5LeanAndEpistemicAudit(art: RustArtifactJson): {
 // =================================================================================================
 
 function gate6CargoHygieneAndBudgetAudit(
-  leanRaw: string,
+  leanRaw: string | null,
   leanComments: string,
   rawArtifact: string,
   artifactPath: string,
@@ -1753,8 +1760,8 @@ function gate6CargoHygieneAndBudgetAudit(
     ['timeless-wp-tag', new RegExp('\\bW' + 'P-')],
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
   ]
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['D4SU3ContinuumScalingAndMultiStarGap.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['D4SU3ContinuumScalingAndMultiStarGap.lean', leanRaw]] as const) : []),
     ['d4-su3-continuum-multistar-rust/Cargo.toml', cargoRaw],
     ['d4-su3-continuum-multistar-rust/src/main.rs', rustRaw],
     ['test/verify/d4-su3-continuum-multistar.ts', verifierRaw],

@@ -16,6 +16,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Reversible Fluidic Junctions, 24-Port `{3,4,3,4}` Pulse Routing, and Landauer Conservation
 
+Scope: Conservative Fredkin fluidic bijection and particle conservation, 3-water carry-junction invariants, 24-port D_4 pulse-router involution, Gray-code reversibility, Landauer zero-dissipation vs erasure bounds, and exact time reversal.
+Does not prove: Noise-free physical fluidic hardware fabrication or macroscopic thermodynamic irreversibility without coarse-graining.
+
 Plain Lean `4.35.0` + Mathlib `v4.35.0` formal verification module bridging conservative fluidic
 pulse switching (Fredkin junctions, 3-water carry and full-adder circuits, Gray-code Hamiltonian
 rings, and 24-port `D_4` honeycomb pulse docks) to exact thermodynamic reversibility and Landauer

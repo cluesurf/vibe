@@ -24,6 +24,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Dynamical Non-Abelian Quantum-Link QCA and Flux-Tube Detuning Confinement
 
+Scope: Exact 4x4 SU(2) rishon algebra, Q_8 triangular-plaquette Gauss covariance, unitary matter-to-gauge electric-flux backreaction, off-resonant flux-tube confinement bounds, and Eberhard/Garg-Mermin thresholds.
+Does not prove: Continuum Kogut-Susskind SU(2) gauge theory or unbounded Peter-Weyl Casimir recovery at fixed finite link dimension.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing six machine-checked
 headline theorems governing dynamical non-Abelian `SU(2)` / `Q_8 < 2T` quantum-link algebra,
 matter-to-gauge electric-flux backreaction, and an effective pre-existing 1D electric flux-tube

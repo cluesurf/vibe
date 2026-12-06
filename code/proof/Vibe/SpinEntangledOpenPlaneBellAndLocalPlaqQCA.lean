@@ -34,6 +34,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Strictly Local 2D Plaquette Gauge QCA, Dynamical Spin-Entangled Transport, and Open-Plane 2D Collimated Bell Violation
 
+Scope: Strictly local 2D plaquette brickwork unitarity, Gauss invariance, and light cone, exact cyclotomic reversal, bipartite spin visibility and dephasing thresholds, 2D meson binding, and Fresnel open-plane Bell bounds.
+Does not prove: Emergence of dynamical 2D/3D plaquette gauge fields from zero-link bare U or continuum QCD meson scattering.
+
 Plain (non-`module`) Lean `4.35.0` + Mathlib `v4.35.0` formal verification module because it
 directly bridges plain modules `Vibe.UnifiedLinkBeatAndBellTransport`,
 `Vibe.CanonicalLinkRuleAndAutonomousBell`, `Vibe.DynamicalGauge3D4DSU3`, and

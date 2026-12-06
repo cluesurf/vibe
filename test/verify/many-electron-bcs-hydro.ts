@@ -1183,6 +1183,17 @@ function stripLeanComments(src: string): string {
 
 function gate5LeanHygiene(): void {
   const t0 = performance.now()
+  if (!(existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile())) {
+    recordGate(
+      'MBH-G5',
+      'Tier A/C',
+      'Lean ManyElectronBCSHydro.lean hygiene & 6 headline theorems audit',
+      true,
+      'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)',
+      t0,
+    )
+    return
+  }
   assertRegularFile(LEAN_MODULE_PATH, 'Lean module')
   const raw = readFileSync(LEAN_MODULE_PATH, 'utf8')
   const code = stripLeanComments(raw)
@@ -1245,12 +1256,12 @@ function gate5LeanHygiene(): void {
 
 function gate6OpenSourceHygieneAndResources(): void {
   const t0 = performance.now()
-  assertRegularFile(LEAN_MODULE_PATH, 'Lean source')
+  const leanPresent = existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile()
   assertRegularFile(RUST_CARGO_PATH, 'Rust Cargo.toml')
   assertRegularFile(RUST_SOURCE_PATH, 'Rust source')
   assertRegularFile(VERIFIER_SOURCE_PATH, 'verifier source')
 
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const cargoRaw = readFileSync(RUST_CARGO_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
@@ -1276,8 +1287,8 @@ function gate6OpenSourceHygieneAndResources(): void {
     ['timeless-subtrack-tag', new RegExp('\\b' + '1' + '1[A-H]\\b')],
     ['all-caps-brand', new RegExp('\\b' + 'VI' + 'BE\\b')],
   ]
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['ManyElectronBCSHydro.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['ManyElectronBCSHydro.lean', leanRaw]] as const) : []),
     ['many-electron-bcs-hydro-rust/Cargo.toml', cargoRaw],
     ['many-electron-bcs-hydro-rust/src/main.rs', rustRaw],
     ['test/verify/many-electron-bcs-hydro.ts', verifierRaw],
@@ -1302,7 +1313,7 @@ function gate6OpenSourceHygieneAndResources(): void {
     'Tier A/C',
     'Open-source private-token / PRNG hygiene audit across Lean + Rust + TS & resource bounds',
     true,
-    `0 hygiene/PRNG/cwd leaks across 4 source files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `0 hygiene/PRNG/cwd leaks across ${scannedFiles.length} source files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

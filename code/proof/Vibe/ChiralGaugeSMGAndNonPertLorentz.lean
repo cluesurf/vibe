@@ -13,7 +13,6 @@ public import Vibe.Base.LinearAlgebra
 public import Vibe.Base.MathlibBridges
 public import Vibe.Base.RealAnalysis
 public import Vibe.Base.Spin10
-public import Vibe.Coupled3DChiralSMGAndGaugeBackreaction
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -27,6 +26,9 @@ import Mathlib.Tactic.Ring
 
 /-!
 # Vibe Theory: Asymmetric Chiral Gauging on 5D `D_4` Domain-Wall SMG and Non-Perturbative `W(F_4)` Lorentz Protection
+
+Scope: Exact 1+1D 3-4-5-0 and 3+1D Spin(10)/Z_6 anomaly cancellation, Golterman-Shamir Ward and Luttinger-zero identities, 5D Kaplan-Shamir overlap profiles, and finite-BZ W(F_4) Schwinger-Dyson isotropy.
+Does not prove: Infinite-volume continuum chiral lattice gauge quantization or all-order real-time Lorentzian QFT protection.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked headline
 theorems covering asymmetric chiral gauge anomaly cancellation (`1+1D` `3-4-5-0` and `3+1D`
@@ -206,11 +208,18 @@ private theorem cgl_3450_identities :
     cglNullVec1 0 * cglNullVec2 1 - cglNullVec1 1 * cglNullVec2 0 = -5 := by
   decide
 
+/-- Anomalous 15-state hypercharge table obtained by omitting `e_R^c` (index 14, `6 Y = +6`)
+    from the anomaly-free 16-Weyl `Spin(10)` generation. -/
+def cglY6MissingER (f : Fin 16) : ℤ :=
+  if f.val = 14 then 0 else Vibe.Base.Spin10.y6 f
+
 private theorem cgl_spin10_bl_identities :
     (∑ f : Fin 16, cglThreeBL16 f ^ 3) = 0 ∧
     (∑ f : Fin 16, cglThreeBL16 f) = 0 ∧
     (∑ f : Fin 16, cglThreeBLMissingNuR f ^ 3) = -27 ∧
-    (∑ f : Fin 16, cglThreeBLMissingNuR f) = -3 := by
+    (∑ f : Fin 16, cglThreeBLMissingNuR f) = -3 ∧
+    (∑ f : Fin 16, cglY6MissingER f ^ 3) = -216 ∧
+    (∑ f : Fin 16, cglY6MissingER f) = -6 := by
   decide
 
 /-- Headline Theorem 1 (Asymmetric Chiral `1+1D` `3-4-5-0` and `3+1D` `Spin(10)/Z_6` Anomaly
@@ -256,17 +265,16 @@ theorem thm_cgl_asymmetric_chiral_3450_and_spin10_anomaly_cancellation :
       (∑ f : Fin 16, cglThreeBL16 f ^ 3) = 0 ∧
       (∑ f : Fin 16, cglThreeBL16 f) = 0) ∧
     ((15 : ℕ) % 2 = 1 ∧
-      (∑ f : Fin 16, Vibe.Coupled3DChiralSMGAndGaugeBackreaction.csmY6MissingER f ^ 3) = -216 ∧
-      (∑ f : Fin 16, Vibe.Coupled3DChiralSMGAndGaugeBackreaction.csmY6MissingER f ^ 3) ≠ 0 ∧
-      (∑ f : Fin 16, Vibe.Coupled3DChiralSMGAndGaugeBackreaction.csmY6MissingER f) = -6 ∧
-      (∑ f : Fin 16, Vibe.Coupled3DChiralSMGAndGaugeBackreaction.csmY6MissingER f) ≠ 0 ∧
+      (∑ f : Fin 16, cglY6MissingER f ^ 3) = -216 ∧
+      (∑ f : Fin 16, cglY6MissingER f ^ 3) ≠ 0 ∧
+      (∑ f : Fin 16, cglY6MissingER f) = -6 ∧
+      (∑ f : Fin 16, cglY6MissingER f) ≠ 0 ∧
       (∑ f : Fin 16, cglThreeBLMissingNuR f ^ 3) = -27 ∧
       (∑ f : Fin 16, cglThreeBLMissingNuR f ^ 3) ≠ 0 ∧
       (∑ f : Fin 16, cglThreeBLMissingNuR f) = -3 ∧
       (∑ f : Fin 16, cglThreeBLMissingNuR f) ≠ 0) := by
   have h1 := cgl_3450_identities
   have h2 := cgl_spin10_bl_identities
-  have hCsm := Vibe.Coupled3DChiralSMGAndGaugeBackreaction.thm_csm_luttinger_pole_minus_zero_anomaly_matching
   refine ⟨⟨h1.1, h1.2.1, h1.2.2.1, by rw [h1.2.2.1]; decide, h1.2.2.2.1,
       by rw [h1.2.2.2.1]; decide⟩,
     ⟨h1.2.2.2.2.1, h1.2.2.2.2.2.1, h1.2.2.2.2.2.2.1, h1.2.2.2.2.2.2.2.1,
@@ -276,8 +284,9 @@ theorem thm_cgl_asymmetric_chiral_3450_and_spin10_anomaly_cancellation :
       Vibe.Base.Spin10.anomaly_su2_u1, Vibe.Base.Spin10.anomaly_su3_u1,
       Vibe.Base.Spin10.anomaly_su3_cubic, Vibe.Base.Spin10.witten_su2_doublets,
       Vibe.Base.Spin10.z6_center_congruence, h2.1, h2.2.1⟩,
-    ⟨hCsm.2.2.1, hCsm.2.2.2.1, hCsm.2.2.2.2.1, hCsm.2.2.2.2.2.1, hCsm.2.2.2.2.2.2.1,
-      h2.2.2.1, by rw [h2.2.2.1]; decide, h2.2.2.2, by rw [h2.2.2.2]; decide⟩⟩
+    ⟨by decide, h2.2.2.2.2.1, by rw [h2.2.2.2.2.1]; decide,
+      h2.2.2.2.2.2, by rw [h2.2.2.2.2.2]; decide,
+      h2.2.2.1, by rw [h2.2.2.1]; decide, h2.2.2.2.1, by rw [h2.2.2.2.1]; decide⟩⟩
 
 /-! ## Section 2: Golterman-Shamir Ward-Takahashi Identity and Luttinger-Zero Spectral Residue -/
 
@@ -575,10 +584,24 @@ private theorem cgl_sum_range_pow_rev (q : ℝ) :
       rw [hTerms, cgl_sum_range_pow_rev q n, add_comm, ← cgl_sum_range_pow_eq q n,
         Vibe.Base.RealAnalysis.geom_sum_step, cgl_sum_range_pow_eq q (n + 1)]
 
+/-- Exact finite-wall squared norm `||phi||_{L_s}^2 = phi_0^2 * sum_{s=0}^{L_s-1} (r^2)^s` of a
+    Kaplan-Shamir domain-wall chiral zero mode. -/
+def cglDwNormSq (r phi0 : ℝ) (L : ℕ) : ℝ :=
+  phi0 ^ 2 * Vibe.Base.RealAnalysis.geomPartialSumReal (r ^ 2) L
+
+private theorem cgl_dwNormSq_pos (r phi0 : ℝ) (h : ℕ) (hr0 : 0 < r) (hphi : phi0 ≠ 0) (hh : 0 < h) :
+    0 < cglDwNormSq r phi0 h := by
+  unfold cglDwNormSq
+  rw [← cgl_sum_range_pow_eq (r ^ 2) h]
+  have hPhiSqPos : 0 < phi0 ^ 2 := sq_pos_of_ne_zero hphi
+  have hSumPos : 0 < ∑ s ∈ Finset.range h, (r ^ 2) ^ s :=
+    Finset.sum_pos (fun s _ => pow_pos (sq_pos_of_pos hr0) s) ⟨0, Finset.mem_range.mpr hh⟩
+  exact mul_pos hPhiSqPos hSumPos
+
 private theorem cgl_halfSlabWeightL_eq (g0 r phi0 : ℝ) (h : ℕ) :
     cglHalfSlabWeightL g0 r phi0 h =
-      g0 * Vibe.Coupled3DChiralSMGAndGaugeBackreaction.csmDwNormSq r phi0 h := by
-  unfold cglHalfSlabWeightL cglDwPhiL Vibe.Coupled3DChiralSMGAndGaugeBackreaction.csmDwNormSq
+      g0 * cglDwNormSq r phi0 h := by
+  unfold cglHalfSlabWeightL cglDwPhiL cglDwNormSq
   rw [← cgl_sum_range_pow_eq (r ^ 2) h, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun s _ => ?_
   have hPow : (r ^ s) ^ 2 = (r ^ 2) ^ s := by
@@ -590,7 +613,7 @@ private theorem cgl_halfSlabWeightR_eq (g0 r phi0 : ℝ) (h : ℕ) :
     cglHalfSlabWeightR g0 r phi0 h =
       (r ^ 2) ^ h * cglHalfSlabWeightL g0 r phi0 h := by
   rw [cgl_halfSlabWeightL_eq]
-  unfold cglHalfSlabWeightR cglDwPhiR Vibe.Coupled3DChiralSMGAndGaugeBackreaction.csmDwNormSq
+  unfold cglHalfSlabWeightR cglDwPhiR cglDwNormSq
   rw [← cgl_sum_range_pow_rev (r ^ 2) h, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun s hs => ?_
   have hsh : s < h := Finset.mem_range.mp hs
@@ -635,7 +658,6 @@ theorem thm_cgl_chiral_dw_left_right_asymmetric_gauge_profile :
       cglDwResidualMass r L ^ 2 / DeltaMir < r ^ (2 * L) / DeltaMir) ∧
     ((2 / 5 : ℝ) ^ 14 < (1 / 100000 : ℝ) ∧
       (300000 : ℝ) < 1 / (2 / 5 : ℝ) ^ 14) := by
-  have hDw := Vibe.Coupled3DChiralSMGAndGaugeBackreaction.thm_csm_domain_wall_exponential_chiral_localization
   refine ⟨?_, ?_, ?_, ?_, by norm_num, by norm_num⟩
   · intro g0 r phi0 L hg0 hr0 _hr1 hphi _hL
     unfold cglWallGaugeWeightL cglWallGaugeWeightR cglDwPhiL cglDwPhiR
@@ -651,9 +673,9 @@ theorem thm_cgl_chiral_dw_left_right_asymmetric_gauge_profile :
     refine ⟨hRPos, ?_⟩
     rw [div_eq_div_iff (ne_of_gt hRPos) (ne_of_gt hRpowPos)]
     ring
-  · intro g0 r phi0 h hg0 hr0 hr1 hphi hh
-    have hNormPos : 0 < Vibe.Coupled3DChiralSMGAndGaugeBackreaction.csmDwNormSq r phi0 h :=
-      (hDw.2.2.1 r phi0 h hr0 hr1 hphi hh).1
+  · intro g0 r phi0 h hg0 hr0 _hr1 hphi hh
+    have hNormPos : 0 < cglDwNormSq r phi0 h :=
+      cgl_dwNormSq_pos r phi0 h hr0 hphi hh
     have hWLPos : 0 < cglHalfSlabWeightL g0 r phi0 h := by
       rw [cgl_halfSlabWeightL_eq]
       exact mul_pos hg0 hNormPos
@@ -1631,6 +1653,7 @@ def cglSwap01Mat : Matrix (Fin 4) (Fin 4) ℝ :=
     3. For any discrete dilation factor `lam > 1`, every epoch step satisfies
        `lam^(k + 1) / lam^k = lam` independent of `k : N`, leaving dynamical selection of the
        cosmological scale epoch `k` open in Tier C. -/
+-- [helper] Demoted from headline ledger: elementary positivity/cancellation identities and duplicate `S_{01}` check.
 theorem thm_cgl_tier_c_chiral_continuum_and_lorentzian_scope :
     (∀ (r : ℝ) (Ls : ℕ), 0 < r → r < 1 → 0 < r ^ Ls ∧ r ^ Ls ≠ 0) ∧
     (∀ L : ℕ, 0 < L → 0 < (2 : ℝ) / (L : ℝ)) ∧

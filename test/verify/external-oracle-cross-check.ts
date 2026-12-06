@@ -1460,7 +1460,7 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
   const gaugePath = resolve(REPO_ROOT, 'code/proof/Vibe/Gauge.lean')
   const smMathlibPath = resolve(REPO_ROOT, 'code/proof/Vibe/StandardModelMathlib.lean')
   const poincarePath = resolve(REPO_ROOT, 'code/proof/Vibe/LorentzPoincare.lean')
-  const flavorPath = resolve(REPO_ROOT, 'code/proof/Vibe/DiscreteFlavor.lean')
+  const flavorPath = resolve(REPO_ROOT, 'code/proof/Vibe/InducedCouplingAndDiscreteFlavor3434.lean')
   const comparatorPath = resolve(REPO_ROOT, 'code/proof/comparator.json')
 
   const gaugeLean = readFileSync(gaugePath, 'utf8')
@@ -1469,10 +1469,10 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
   const flavorLean = readFileSync(flavorPath, 'utf8')
   const comp = JSON.parse(readFileSync(comparatorPath, 'utf8')) as ComparatorJson
 
-  // Verify comparator.json theorem freeze (1525 theorems, standard axioms only)
+  // Verify comparator.json theorem freeze (1136 audited active headline theorems, standard axioms only)
   const allowedAxioms = new Set(['Classical.choice', 'propext', 'Quot.sound'])
-  assert(comp.theoremCount === 1525, `Expected 1525 frozen theorems, got ${comp.theoremCount}`)
-  assert(comp.theorems.length === 1525, `comparator.json theorems.length=${comp.theorems.length} != 1525`)
+  assert(comp.theoremCount === 1136, `Expected 1136 frozen theorems, got ${comp.theoremCount}`)
+  assert(comp.theorems.length === 1136, `comparator.json theorems.length=${comp.theorems.length} != 1136`)
   for (const thm of comp.theorems) {
     for (const ax of thm.axioms) {
       assert(allowedAxioms.has(ax), `Disallowed axiom '${ax}' in theorem ${thm.name}`)
@@ -1502,12 +1502,12 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
     `Unexpected Vibe Minkowski signature: ${vibeLor.eta.join(',')}`,
   )
 
-  // Parse Vibe CKM Jarlskog quartet indices from DiscreteFlavor.lean
+  // Parse Vibe CKM Jarlskog invariant from active InducedCouplingAndDiscreteFlavor3434.lean
   const vibeJarlskogMatch =
-    /def jarlskogCP[\s\S]*?\(V 0 1 \* V 1 2 \* starRingEnd ℂ \(V 0 2\) \* starRingEnd ℂ \(V 1 1\)\)\.im/.test(
+    /noncomputable def icdfJarlskog[\s\S]*?s12 \* c12 \* s23 \* c23 \* s13 \* c13 \^ 2 \* Real\.sin delta/.test(
       flavorLean,
     )
-  assert(vibeJarlskogMatch, 'Vibe jarlskogCP quartet indices not matched in DiscreteFlavor.lean')
+  assert(vibeJarlskogMatch, 'Vibe icdfJarlskog formula not matched in InducedCouplingAndDiscreteFlavor3434.lean')
 
   let physlibK = vibeLor.K
   let physlibJ = vibeLor.J

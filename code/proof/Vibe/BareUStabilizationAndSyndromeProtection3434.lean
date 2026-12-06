@@ -25,6 +25,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Unassisted Bare-`U` Stabilization, Eternal Syndrome Orthogonality, and Exact Reset Boundary
 
+Scope: Finite-dimensional bare-U commutant no-self-reset obstructions, dynamical code-syndrome separation, and open-sink autonomous recovery closure bounds.
+Does not prove: Autonomous active error correction in a closed unitary system without an external entropy sink or bath refresh.
+
 Machine-checked Lean `4.35.0` formalization resolving the exact boundary between what unmodified
 bare `U = S ∘ Φ_odd ∘ D ∘ M_meet ∘ M_pair ∘ K ∘ D ∘ Φ_odd` achieves without assistance on
 `{3,4,3,4}` and what strictly requires coupling to the `18^D` hyperbolic open entropy sink:

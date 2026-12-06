@@ -29,6 +29,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Born Measure Uniqueness (`q = 2`) & Minimal One-Axiom Floor on `{3,4,3,4}`
 
+Scope: Fine-graining selection of the q = 2 exponent, envariance monotonicity uniqueness of Born weights, bare-U coin Chernoff concentration, and the zero-axiom impossibility floor.
+Does not prove: Physical wave-function collapse dynamics or empirical selection of quantum probabilities without the stated operational bridge axiom.
+
 Pure Lean `4.35.0` formal verification (`0 sorry`, `0 axiom`, `0 native_decide`, `0 unsafe`,
 `0 implemented_by`, `0 open Classical`, `0` bare `import Mathlib`) establishing four machine-checked
 headline theorems resolving what is and is not derivable about the Born measure `|ψ|^2` on Vibe

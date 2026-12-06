@@ -34,6 +34,9 @@ import Vibe.Base.RealAnalysis
 /-!
 # Vibe Theory: Six Frontiers Track A — Discrete-Beat Lorentz Escape (`Gate U3`), 4D `D_4` Yang-Mills Mass Gap, and Unimodular 24-Cell / Kaloper-Padilla Cosmological Constant Decoupling
 
+Scope: Exact W(F_4) random-foliation mean Collins-Perez cancellation, 4D Euclidean D_4 O(p^4) Wick dispersion, polymer/RG contraction and OS transfer gap positivity, and algebraic unimodular / Kaloper-Padilla vacuum-shift decoupling.
+Does not prove: Continuum 4D Yang-Mills existence, non-perturbative real-time Lorentz invariance, or the observed value of the cosmological constant Lambda_int.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging directly to `Vibe.CanonicalUVRule`,
 `Vibe.Geometry`, `Vibe.D4MassGap`, `Vibe.D4MassGapExt`, `Vibe.PlebanskiDarkFlux`, and
 `Vibe.StandardModelMathlib`.

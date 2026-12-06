@@ -19,6 +19,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Bare-Substrate Kinematics, 12-Line 5-Design Isotropy, and Moving-Clock Darwin Closure
 
+Scope: Exact 12-line D_4 spherical 5-design moments, M_6 anisotropy, lineon inertia splitting, W(F_4) mixer dispersion isotropy, and bound-pair quartic continuum limits.
+Does not prove: Full relativistic QFT Lorentz invariance or interacting multi-particle Standard Model scattering from bare U alone.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization proving six machine-checked headline theorems
 characterizing bare-lineon kinematics on the 12 `D_4` lines, the minimal `W(F_4)`-equivariant
 cross-line mixer restoration of `O(k^4)` isotropy and continuum relativistic dispersion, the

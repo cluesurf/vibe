@@ -21,6 +21,9 @@ import Mathlib.Tactic.Positivity
 /-!
 # Vibe Theory: Hyper-Scale Multiscale Hyperbolic Simulation Foundations
 
+Scope: Exact {3,4,3,4} ball-volume formulas, sparse Cartier-Foata causal-cone soundness, W(F_4) DAG memoization soundness, D_4 Voronoi 16^k RG scaling, Steinberg impedance passivity, and Shannon-Kolmogorov compression no-gos.
+Does not prove: Exact polynomial-time classical simulation of arbitrary entangled quantum dynamics on infinite {3,4,3,4}.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification suite establishing five structural
 theorems governing exact hyper-scale (`10^{12}` to `10^{18}+`) simulation on the `{3,4,3,4}`
 hyperbolic honeycomb and 4D `D_4` lattice, paired with an exact information-theoretic no-go

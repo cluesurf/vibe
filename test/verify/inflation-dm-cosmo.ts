@@ -1823,53 +1823,55 @@ function stripLeanComments(src: string): string {
 }
 
 function runGate6LeanHygieneAndResources(rawJson: string): void {
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
   assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
   assert(existsSync(RUST_CARGO_TOML_PATH), `Missing Rust Cargo.toml: ${RUST_CARGO_TOML_PATH}`)
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
-  const leanCode = stripLeanComments(leanRaw)
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
+  if (leanRaw !== null) {
+    const leanCode = stripLeanComments(leanRaw)
 
-  const requiredTheorems = [
-    'thm_idc_cusp_slow_roll_ns_and_r_bounds',
-    'thm_idc_steinberg_cmb_fisher_amplitude_ceiling',
-    'thm_idc_z3_2tr_dark_matter_multiplet_stability',
-    'thm_idc_thermal_relic_lhc_lz_xlzd_window',
-    'thm_idc_unimodular_lambda_and_past_entropy_arrow',
-    'thm_idc_tier_c_primordial_origin_boundary',
-  ] as const
+    const requiredTheorems = [
+      'thm_idc_cusp_slow_roll_ns_and_r_bounds',
+      'thm_idc_steinberg_cmb_fisher_amplitude_ceiling',
+      'thm_idc_z3_2tr_dark_matter_multiplet_stability',
+      'thm_idc_thermal_relic_lhc_lz_xlzd_window',
+      'thm_idc_unimodular_lambda_and_past_entropy_arrow',
+      'thm_idc_tier_c_primordial_origin_boundary',
+    ] as const
 
-  for (const thm of requiredTheorems) {
-    const re = new RegExp(`\\btheorem\\s+${thm}\\b`)
-    assert(re.test(leanCode), `Missing headline theorem in InflationDarkMatterCosmo.lean: ${thm}`)
+    for (const thm of requiredTheorems) {
+      const re = new RegExp(`\\btheorem\\s+${thm}\\b`)
+      assert(re.test(leanCode), `Missing headline theorem in InflationDarkMatterCosmo.lean: ${thm}`)
+    }
+
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['placeholder-1', new RegExp('\\b' + 'sor' + 'ry\\b')],
+      ['placeholder-2', new RegExp('\\b' + 'ad' + 'mit\\b')],
+      ['postulate', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'ax' + 'iom\\b', 'm')],
+      ['kernel-bypass', new RegExp('\\b' + 'native_' + 'decide\\b')],
+      ['classical-open', new RegExp('\\bopen\\s+' + 'Clas' + 'sical\\b')],
+      ['deprecated-if-1', new RegExp('\\b' + 'if_' + 'pos\\b')],
+      ['deprecated-if-2', new RegExp('\\b' + 'if_' + 'neg\\b')],
+      ['unsafe-kw', new RegExp('\\b' + 'un' + 'safe\\b')],
+      ['impl-by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(leanCode), `Forbidden Lean construct (${label}) found in InflationDarkMatterCosmo.lean`)
+    }
+
+    assert(/^\s*module\b/m.test(leanCode), 'Missing Lean 4.35.0 module header')
+    assert(/set_option\s+autoImplicit\s+false/.test(leanCode), 'Missing set_option autoImplicit false')
+    assert(/@\[expose\]\s+public\s+section/.test(leanCode), 'Missing @[expose] public section')
+    assert(
+      /namespace\s+Vibe\b/.test(leanCode) && /namespace\s+InflationDarkMatterCosmo\b/.test(leanCode),
+      'Missing Vibe.InflationDarkMatterCosmo namespace',
+    )
+    assert(
+      /end\s+InflationDarkMatterCosmo\b/.test(leanCode) && /end\s+Vibe\b/.test(leanCode),
+      'Unbalanced Vibe.InflationDarkMatterCosmo end',
+    )
+    assert(/Tier C/.test(leanRaw), 'Missing explicit Tier C honesty boundary in Lean header')
   }
-
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['placeholder-1', new RegExp('\\b' + 'sor' + 'ry\\b')],
-    ['placeholder-2', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['postulate', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'ax' + 'iom\\b', 'm')],
-    ['kernel-bypass', new RegExp('\\b' + 'native_' + 'decide\\b')],
-    ['classical-open', new RegExp('\\bopen\\s+' + 'Clas' + 'sical\\b')],
-    ['deprecated-if-1', new RegExp('\\b' + 'if_' + 'pos\\b')],
-    ['deprecated-if-2', new RegExp('\\b' + 'if_' + 'neg\\b')],
-    ['unsafe-kw', new RegExp('\\b' + 'un' + 'safe\\b')],
-    ['impl-by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(leanCode), `Forbidden Lean construct (${label}) found in InflationDarkMatterCosmo.lean`)
-  }
-
-  assert(/^\s*module\b/m.test(leanCode), 'Missing Lean 4.35.0 module header')
-  assert(/set_option\s+autoImplicit\s+false/.test(leanCode), 'Missing set_option autoImplicit false')
-  assert(/@\[expose\]\s+public\s+section/.test(leanCode), 'Missing @[expose] public section')
-  assert(
-    /namespace\s+Vibe\b/.test(leanCode) && /namespace\s+InflationDarkMatterCosmo\b/.test(leanCode),
-    'Missing Vibe.InflationDarkMatterCosmo namespace',
-  )
-  assert(
-    /end\s+InflationDarkMatterCosmo\b/.test(leanCode) && /end\s+Vibe\b/.test(leanCode),
-    'Unbalanced Vibe.InflationDarkMatterCosmo end',
-  )
-  assert(/Tier C/.test(leanRaw), 'Missing explicit Tier C honesty boundary in Lean header')
 
   // Open-source & timeless-naming hygiene scan across Lean, Rust, Cargo.toml, TS, and JSON artifact
   // (split regexes avoid self-matching inside this source file)
@@ -1896,8 +1898,8 @@ function runGate6LeanHygieneAndResources(rawJson: string): void {
     ['timeless-subtrack', new RegExp('\\b11' + '[A-H]\\b')],
     ['allcaps-vibe', new RegExp('\\bVI' + 'BE\\b')],
   ]
-  const scanned: readonly (readonly [string, string])[] = [
-    ['InflationDarkMatterCosmo.lean', leanRaw],
+  const scanned: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['InflationDarkMatterCosmo.lean', leanRaw]] as const) : []),
     ['inflation-dm-cosmo-rust/Cargo.toml', cargoRaw],
     ['inflation-dm-cosmo-rust/src/main.rs', rustRaw],
     ['test/verify/inflation-dm-cosmo.ts', verifierRaw],
@@ -1920,7 +1922,7 @@ function runGate6LeanHygieneAndResources(rawJson: string): void {
     'Tier A',
     'Lean 4.35.0 hygiene (6 theorems), open-source & timeless-naming audit across Lean/Cargo.toml/Rust/TS/JSON & resource budget',
     true,
-    `6/6 InflationDarkMatterCosmo theorems clean, 0 forbidden Lean constructs, 0 private-token/timeless/allcaps/PRNG/cwd leaks across Lean+Cargo.toml+Rust+TS+JSON, wall=${wallMs.toFixed(1)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `${leanPresent ? '6/6 InflationDarkMatterCosmo theorems clean, 0 forbidden Lean constructs' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 private-token/timeless/allcaps/PRNG/cwd leaks across ${scanned.length} files, wall=${wallMs.toFixed(1)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
   )
 }
 

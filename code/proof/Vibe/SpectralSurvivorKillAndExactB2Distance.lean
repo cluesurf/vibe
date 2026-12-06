@@ -22,6 +22,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Spectral Survivor Elimination and Exact `B_2` Ternary qLDPC Distance Bounds
 
+Scope: Exact Collatz-Wielandt Rayleigh lower bounds, outward-rounded tail drops, cubic strict monotonicity survivor-elimination certificates, and W(F_4) orbit collapse bounds for B_2 ternary qLDPC distance.
+Does not prove: Algebraicity or transcendence of the exact {3,4,3,4} adjacency spectral radius rho or asymptotic linear qLDPC distance.
+
 Pure Lean `4.35.0` + Mathlib formalization establishing four unconditional headline theorems:
 
 1. **`thm_sskd_depth5_or_refined_rayleigh_lower_bound`:**
