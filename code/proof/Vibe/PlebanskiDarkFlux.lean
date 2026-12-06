@@ -13,6 +13,9 @@ import Mathlib.Tactic.NormNum
 /-!
 # Vibe Theory: Plebanski 24-Cell Geometry, Dark-Sector Stability, Flux Uniqueness, NEC Bounds & Spin-2 Uniqueness
 
+Scope: Untwisted orbifold anomaly uniqueness, Z_3^DM x 2T_R dark-sector stability, 24-cell Plebanski 192-simplex wedge simplicity and closure, NEC velocity monotonicity, Q_8 Witten parity, 3-smooth zero-veto closure, and W(F_4)^+ spin-2 uniqueness.
+Does not prove: Nonlinear 4D quantum gravity, dark-matter particle detection, or microscopic emergence of gravity from bare U.
+
 Mathlib `v4.35.0` formalization building directly on `Vibe.StandardModelMathlib` (`mlD4Fprim`,
 `mlD4Triality`, `mlD4Root`, `mlDot4`, `mlOmegaC`, `mlChar2T`, `mlCharInner2T`, `mlChiV1`,
 `mlChiV2`) for exact discrete-gravity, dark-sector, flux-selection, and algebraic-closure theorems:

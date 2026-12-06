@@ -34,6 +34,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 4D `D_4` Thermally Self-Correcting Toric Quantum Memory and Live Dynamical-Link Bell Transport
 
+Scope: Exact 4D toric 2-form chain complex and stabilizer commutation, macroscopic 4D vs constant 2D energy barriers, 4D Peierls thermal lifetime scaling, dynamical-link meson Gauss commutation, and Eberhard/CHSH windows.
+Does not prove: Autonomous self-correcting quantum memory inside unmodified bare U or macroscopic 3D multi-particle Bell transport without links.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module built on shared
 `Vibe.Base.{D4Roots, LinearAlgebra, RealAnalysis, MathlibBridges}`. Establishes six machine-checked
 headline theorems governing 4D `Z^4` and `D_4` 2-form stabilizer quantum memories, discrete

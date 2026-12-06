@@ -28,6 +28,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 4D `D_4` Dispersion Isotropy, Curved `{3,4,3,4}` Interacting QFT, and Induced UV Stiffness
 
+Scope: Coherent W(F_4) foliation O(k^6 a^4) dispersion isotropy, continuous so(3,1) boost commutators, curved {3,4,3,4} phi^4 cluster decay, curved GF(3) QLM 4-point Ward identities, and D_4 1-loop induced stiffness regulator maps.
+Does not prove: Constructive interacting QFT on curved 4D spacetime or regulator-independent derivation of the bare UV gauge coupling.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CanonicalUVRule`,
 `Vibe.CuspGrowth`, and `Vibe.LorentzYMUnimodularCC` with six machine-checked headline theorems
 accompanying the pure-Rust engine (`code/compute/physics/lorentz-curved-qft-uv-rust/`) and

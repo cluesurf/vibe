@@ -32,6 +32,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: `SO(5)` Spinor Quantum-Link Sign-Problem Obstruction and Analytic 5D Coulomb Boundary
 
+Scope: Exact non-stoquastic cycle sign-problem obstruction for SO(5) spinor links, square-plaquette Gauss even-link selection, 5D O(5) FSS infrared and Mermin-Wagner bounds, U(1) Villain Peierls stiffness, and Elitzur gauge-orbit obstruction.
+Does not prove: Existence of a non-Abelian 5D Coulomb phase for SO(5) quantum links or continuum 4D Yang-Mills reconstruction.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked headline
 theorems characterizing the intrinsic non-stoquastic sign-problem obstruction of `SO(5)` spinor
 quantum-link models, exact continuous `SU(2)` Gauss commutation on 4-edge square plaquettes with

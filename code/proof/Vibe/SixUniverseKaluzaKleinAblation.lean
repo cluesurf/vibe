@@ -23,6 +23,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Six-Universe Kaluza-Klein Channel Folding, Dimensional Ablation & Concentric Dispersion
 
+Scope: Exact D_3 octahedral failure vs D_4 rank-4 isotropy, Kaluza-Klein channel-folding unitarity and Z_3 fiber algebra, six-universe curvature-gap and sink separation, and concentric shell dispersion mass gaps.
+Does not prove: Experimental falsification of alternative cosmological models or dynamical selection among the six lattices.
+
 Machine-checked Lean `4.35.0` formalization of the unified 24-slot ternary automaton across the six
 Euclidean and hyperbolic geometries in 2D, 3D, and 4D (`{6,3}`, `{6,4}`, `D_3`, `{3,4,4}`,
 `D_4 = {3,4,3,3}`, `{3,4,3,4}`):

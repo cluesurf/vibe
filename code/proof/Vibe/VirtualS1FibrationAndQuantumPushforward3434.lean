@@ -26,6 +26,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Virtual `S^1`-Fibration Untwisting Cover, Growing Injectivity Radius, and Non-Markovian Quantum Pushforwards
 
+Scope: Explicit virtual S^1-fibration cover untwisting Q_8 parities, growing injectivity-radius and girth separation bounds, and non-Markovian quantum pushforward Kraus and BLP distinguishability inequalities.
+Does not prove: Existence of a global S^1-fibration over every hyperbolic 4-manifold or experimental non-Markovian open-system dynamics.
+
 Machine-checked Lean `4.35.0` formalization proving three headline theorems closing the virtual
 `S^1`-fibration, `r_inj >= 2` congruence-cover separation, and non-Markovian CPTP Kraus quantum
 pushforward problems on `{3,4,3,4}`:

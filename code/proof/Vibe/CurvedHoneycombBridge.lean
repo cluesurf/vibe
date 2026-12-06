@@ -23,6 +23,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: (`Key 6`, ``, `B-19`): Curved `{3,4,3,4}` Tensor-Network Bridge, Canonical UV Rule, and 4D Open-Mesh Dispersion
 
+Scope: Exact {3,4,3,4} Coxeter shell counts and O^+(4,1) norms, flat D_4 vs curved {3,4,3,4} divergence, hyperbolic boundary dominance, tree-MPS SVD truncation bounds, and GF(3) Gauss commutation.
+Does not prove: Continuum curved-spacetime interacting QFT or non-perturbative quantum gravity on {3,4,3,4}.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CoxeterTransport`, `Vibe.CuspGrowth`,
 `Vibe.Geometry`, and `Vibe.CanonicalUVRule` with six machine-checked headline theorems accompanying
 the pure-Rust curved `{3,4,3,4}` engine (`code/compute/physics/curved-honeycomb-rust/`) and

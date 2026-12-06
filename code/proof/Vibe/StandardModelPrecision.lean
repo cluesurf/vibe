@@ -20,6 +20,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Standard Model Precision QED, Electroweak, FCNC, Proton Stability & 4D `D_4` Perturbation Theory
 
+Scope: Exact D_4 Symanzik O(a^4) isotropy vs Z^4 O(a^2), finite lattice QED Ward-Takahashi identities and 16-Weyl charge sum rules, 3x3 unitary GIM cancellation, Pati-Salam vs SO(10) proton-decay scaling, and D_4 tadpole Z_V = 1 identities.
+Does not prove: Precision electroweak fits to PDG data, radiative multi-loop QED/EW renormalization, or experimental proton lifetime bounds.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of six exact discrete, algebraic, and real-analytic
 pillars supporting the Standard Model precision suite (`test/verify/sm-qed-atomic-g2.ts` and
 `test/verify/sm-ew-decays-fcnc-proton.ts`):

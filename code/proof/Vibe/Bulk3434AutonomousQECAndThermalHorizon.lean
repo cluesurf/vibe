@@ -32,6 +32,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Bulk `{3,4,3,4}` Autonomous QEC, Thermal Horizon Thresholds & `[[24,1,8]]_3` Export
 
+Scope: Exact {3,4,3,4} Coxeter shell growth and boundary-skin dominance, qubit/qutrit thermal bath thresholds, Landauer export capacity bounds, and [[24,1,8]]_3 quartic error suppression.
+Does not prove: Autonomous fault-tolerant stabilization inside closed bare U without an explicit open horizon sink or Past Hypothesis initial condition.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module closing the real `{3,4,3,4}`
 Coxeter bulk geometry, complete finite-temperature thermal bath regime diagrams, Landauer
 entropy-export capacity law, and `[[24, 1, 8]]_3` single-dock quartic error suppression:

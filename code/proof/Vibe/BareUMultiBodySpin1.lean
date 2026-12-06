@@ -25,6 +25,9 @@ import Vibe.Base.Spectral
 /-!
 # Vibe Theory: Bare-`U` Multi-Body Bound States & Zero-Parameter Spin-1 Obstruction
 
+Scope: Per-line Z_2 parity transverse current obstructions, M_pair cross-line scattering defects, k = 3 and k = 4 cluster norm bounds, and minimal GF(3) link-extension algebra.
+Does not prove: Emergent massless spin-1 gauge bosons or continuous non-Abelian confinement inside unmodified zero-link bare U.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization establishing six self-contained headline theorems
 underpinning the bare-U multi-body and spin-1 multi-core pure-Rust engine
 (`code/compute/physics/bare-u-multibody-spin1-rust/`) and fail-closed TypeScript verifier

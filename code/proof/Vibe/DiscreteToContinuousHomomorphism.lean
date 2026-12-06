@@ -29,6 +29,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Exact Continuous Representations and Discrete-to-Continuous Homomorphisms on `D_4`
 
+Scope: Exact D_4 Kempf-Shannon 2x bandlimited sampling, continuous PDE representations, D4Q24 isotropic Navier-Stokes stress tensors, palindromic BCH cochain towers, and Nyquist bandwidth-doubling no-gos.
+Does not prove: Global smooth existence for continuum 3D/4D Navier-Stokes equations or exact non-bandlimited continuum dynamics on a fixed lattice.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five unconditional headline
 theorems characterizing the exact algebraic and analytic homomorphisms between the discrete 4D
 `D_4` / `{3, 4, 3, 4}` lattice dynamics and continuous field equations:

@@ -39,6 +39,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: One-Loop `W(F_4)` Lorentz Protection, `{4,3,4}` Horosphere Flatness, and `H^4` Curvature Hierarchy
 
+Scope: One-loop W(F_4) kinetic tensor isotropy, Collins O_h foliation LIV negative control, exact O^+(4,1; Z[sqrt(2)]) {4,3,4} horosphere zero intrinsic curvature, and Regge subdivision Lichnerowicz defect suppression.
+Does not prove: Non-perturbative real-time Lorentz invariance under a fixed discrete beat or dynamical selection of the subdivision scale N.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization reusing `Vibe.Base.D4Roots`,
 `Vibe.Base.LinearAlgebra`, `Vibe.Base.RealAnalysis`, `Vibe.Base.MathlibBridges`,
 `Vibe.CoxeterTransport`, and `Vibe.CuspGrowth` with six machine-checked headline theorems:
@@ -1683,6 +1686,7 @@ def llpSwap01Mat : Matrix (Fin 4) (Fin 4) ℝ :=
        an `O(1)` bare `N = 1` Lichnerowicz dispersion shift (`δc_Lich^2(1) > 1/3`,
        `4 · δc_Lich^2(1) > 1`), and `> 17/18` finite-ball boundary dominance on `{3,4,3,4}` shells
        `[1, 24, 456]` (`456 / 481 > 17 / 18`, bridged to `Vibe.CuspGrowth.thm_foata_exact_initial_values`). -/
+-- [helper] Demoted from headline ledger: cross-theorem re-export summary (kept exported for `FullTwoLoopQEDAndLorentzianWickProtection`).
 theorem thm_llp_tier_c_all_loop_and_bare_bulk_boundary :
     (llpSwap01Matᵀ * llpSwap01Mat = 1 ∧
       llpSwap01Matᵀ * Vibe.Base.MathlibBridges.eta4 * llpSwap01Mat ≠

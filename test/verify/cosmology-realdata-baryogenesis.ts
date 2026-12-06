@@ -1277,9 +1277,7 @@ function gate7StaticHygiene(rawBundle: string, rawArtifact: string, artifactPath
 
   const requiredImports: readonly (readonly [string, string])[] = [
     ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.'],
-    ['Vibe.CosmoDarkSector', 'Vibe.CosmoDarkSector.'],
     ['Vibe.CuspGrowth', 'Vibe.ballShell'],
-    ['Vibe.DynamicalCC', 'Vibe.DynamicalCC.'],
     ['Vibe.LorentzYMUnimodularCC', 'Vibe.LorentzYMUnimodularCC.'],
   ]
   const bodyAfterImports = leanCode
@@ -1447,9 +1445,9 @@ function gate7StaticHygiene(rawBundle: string, rawArtifact: string, artifactPath
   recordGate(
     'CRB-G7',
     'Tier A/C',
-    'Static Lean 4 (6 ASCII Theorems, 5 Active Imports), Zero-Dep/Zero-PRNG Rust & 24-Pattern Hygiene Audit',
+    'Static Lean 4 (6 ASCII Theorems, 3 Active Imports), Zero-Dep/Zero-PRNG Rust & 24-Pattern Hygiene Audit',
     true,
-    `6/6 ASCII theorems verified, 5/5 Vibe imports active, 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNGs, 0 prose semicolons, 0/24 hygiene leaks across 7 owned files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<512 MB)`,
+    `6/6 ASCII theorems verified, 3/3 Vibe imports active, 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNGs, 0 prose semicolons, 0/24 hygiene leaks across 7 owned files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<512 MB)`,
     t0,
   )
 }

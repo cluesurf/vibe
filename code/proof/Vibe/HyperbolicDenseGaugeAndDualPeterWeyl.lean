@@ -18,6 +18,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Hyperbolic Dense Quaternion Generators, Dual Peter-Weyl Truncation, and Emergent Gauge Walls
 
+Scope: Exact LPS S_5 and S_13 Ramanujan strict contraction, Hurwitz 2T closed-subgroup freezing obstruction, Peter-Weyl Clebsch-Gordan Gauss admissibility, tridiagonal character saturation, and Proca vs topological splitting.
+Does not prove: Continuum 4D dense-subgroup Yang-Mills universality or infinite-volume topological phase stability.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked headline
 theorems characterizing three mathematically distinct gauge realization mechanisms on `{3,4,3,4}`
 and `D_4` discrete substrates together with their exact obstructions and Tier-C scope boundaries:

@@ -13,6 +13,9 @@ import Vibe.Base.Fin24
 /-!
 # Vibe Theory: Breakthrough Algebra — 4D `D_4` Mass Gap, `L_7` Catalyst & Molecule, `Spin(7)` SMG & `ℤ[ζ_9]` Nelson-Barr
 
+Scope: Exact 24-cell triangle Gram SOS positivity, Combes-Thomas cubic majorants, L_7 infinite-order and su(9) Casimir algebra, 14-term Spin(7) Cayley SMG spectrum, and symbolic 4x4/5x5 Nelson-Barr determinants.
+Does not prove: Continuum 4D Yang-Mills mass gap, non-perturbative 3+1D chiral gauge quantization, or radiative strong-CP stability across all loops.
+
 Lean 4.35.0 + Mathlib formalization of the exact algebraic pillars behind Breakthroughs 2, 3,
 4A, and 4B (Milestone P5):
 

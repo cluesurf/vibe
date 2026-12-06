@@ -13,7 +13,6 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.NumberTheory.Zsqrtd.Basic
-public import Vibe.AllLoopLorentzAndScaleHierarchy
 public import Vibe.Base.D4Roots
 public import Vibe.Base.LinearAlgebra
 public import Vibe.Base.MathlibBridges
@@ -30,10 +29,14 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
 # Vibe Theory: Complete Two-Loop D_4* Lattice QED, Osterwalder-Schrader Wick Positivity, and Discrete Hyperbolic RG Epochs
+
+Scope: Four-topology two-loop D_4^* fermion self-energy W(F_4) isotropy, unprojected two-loop Ward cancellation, 3-mode OS Sylvester positivity vs ghost obstructions, Kallen-Lehmann Wick dispersion, and O^+(4,1) horosphere e-fold semigroups.
+Does not prove: Non-perturbative all-order constructive Lorentzian QFT or dynamical selection of the cosmological epoch k = 80.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.AllLoopLorentzAndScaleHierarchy`
 and reusing `Vibe.Base.D4Roots`, `Vibe.Base.LinearAlgebra`, `Vibe.Base.MathlibBridges`,
@@ -110,7 +113,93 @@ namespace FullTwoLoopQEDAndLorentzianWickProtection
 
 open scoped Matrix
 open Vibe.LoopLorentzProtectionAndHierarchy
-open Vibe.AllLoopLorentzAndScaleHierarchy
+
+/-- Dim-8 quartic Planck-suppressed velocity shift `Δc_4(E) = (E / E_Pl)^4`. -/
+noncomputable def ftqQuartSpeedShift (E EPl : ℝ) : ℝ :=
+  (E / EPl) ^ 4
+
+/-- Exact radial horosphere scaling eigenvalue `λ = 3 + 2 √2 ∈ Zsqrtd 2`. -/
+def ftqLambdaZ : Zsqrtd 2 :=
+  ⟨3, 2⟩
+
+/-- Real radial horosphere scaling eigenvalue `λ = 3 + 2 √2 ∈ ℝ`. -/
+noncomputable def ftqLambdaR : ℝ :=
+  3 + 2 * Real.sqrt 2
+
+/-- Exact hyperbolic radial horosphere-scaling boost `S_h ∈ O^+(4,1; Zsqrtd 2)` along the `(0, 4)`
+    plane scaling `v_∞ = (1, 0, 0, 0, 1)` by `λ = 3 + 2 √2`. -/
+def ftqHoroScaleBoost : Matrix (Fin 5) (Fin 5) (Zsqrtd 2) :=
+  Matrix.of fun i j : Fin 5 =>
+    if i.val = 0 ∧ j.val = 0 then ⟨3, 0⟩
+    else if i.val = 0 ∧ j.val = 4 then ⟨0, 2⟩
+    else if i.val = 4 ∧ j.val = 0 then ⟨0, 2⟩
+    else if i.val = 4 ∧ j.val = 4 then ⟨3, 0⟩
+    else if i = j then ⟨1, 0⟩
+    else ⟨0, 0⟩
+
+private theorem ftq_mulVec_smul_z2 (M : Matrix (Fin 5) (Fin 5) (Zsqrtd 2)) (c : Zsqrtd 2)
+    (v : Fin 5 → Zsqrtd 2) :
+    M.mulVec (c • v) = c • M.mulVec v := by
+  funext i
+  simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => by ring
+
+private theorem ftq_horoScaleBoost_eigen :
+    ftqHoroScaleBoost.mulVec llpCuspVInf = ftqLambdaZ • llpCuspVInf := by
+  funext i
+  simp only [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, Fin.sum_univ_five]
+  fin_cases i <;> decide
+
+private theorem ftq_horoScaleBoost_pow_eigen (k : ℕ) :
+    (ftqHoroScaleBoost ^ k).mulVec llpCuspVInf = (ftqLambdaZ ^ k) • llpCuspVInf := by
+  induction k with
+  | zero =>
+    rw [pow_zero, pow_zero, Matrix.one_mulVec, one_smul]
+  | succ m ih =>
+    rw [pow_succ, pow_succ, ← Matrix.mulVec_mulVec, ftq_horoScaleBoost_eigen,
+      ftq_mulVec_smul_z2, ih, smul_smul, mul_comm ftqLambdaZ (ftqLambdaZ ^ m)]
+
+private theorem ftq_lambdaR_pow10_and_pow80_bounds :
+    (58 / 10 : ℝ) < ftqLambdaR ∧
+    (25000000 : ℝ) < ftqLambdaR ^ 10 ∧
+    ftqLambdaR ^ 79 < (10 : ℝ) ^ 61 ∧
+    (10 : ℝ) ^ 61 < ftqLambdaR ^ 80 ∧
+    ftqLambdaR ^ 80 < 2 * (10 : ℝ) ^ 61 := by
+  have hLoS : (141 / 100 : ℝ) < Real.sqrt 2 :=
+    Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
+  have hHiS : Real.sqrt 2 < (1415 / 1000 : ℝ) :=
+    Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
+  have hLo582 : (582 / 100 : ℝ) < ftqLambdaR := by unfold ftqLambdaR; linarith
+  have hHi583 : ftqLambdaR < (583 / 100 : ℝ) := by unfold ftqLambdaR; linarith
+  have hLo58 : (58 / 10 : ℝ) < ftqLambdaR := by linarith
+  have hLamPos : (0 : ℝ) < ftqLambdaR := by linarith
+  have h10Lo : (445 / 10 : ℝ) * (10 : ℝ) ^ 6 < ftqLambdaR ^ 10 := by
+    have hNum : (445 / 10 : ℝ) * (10 : ℝ) ^ 6 < (582 / 100 : ℝ) ^ 10 := by norm_num
+    have hMono : (582 / 100 : ℝ) ^ 10 < ftqLambdaR ^ 10 :=
+      Vibe.Base.LA.pow_lt_pow_of_lt_real (by norm_num) hLo582 (by decide)
+    linarith
+  have h10Hi : ftqLambdaR ^ 10 < (454 / 10 : ℝ) * (10 : ℝ) ^ 6 := by
+    have hMono : ftqLambdaR ^ 10 < (583 / 100 : ℝ) ^ 10 :=
+      Vibe.Base.LA.pow_lt_pow_of_lt_real (le_of_lt hLamPos) hHi583 (by decide)
+    have hNum : (583 / 100 : ℝ) ^ 10 < (454 / 10 : ℝ) * (10 : ℝ) ^ 6 := by norm_num
+    linarith
+  have h80Lo : (10 : ℝ) ^ 61 < ftqLambdaR ^ 80 := by
+    have hNum : (10 : ℝ) ^ 61 < ((445 / 10 : ℝ) * (10 : ℝ) ^ 6) ^ 8 := by norm_num
+    have hMono : ((445 / 10 : ℝ) * (10 : ℝ) ^ 6) ^ 8 < (ftqLambdaR ^ 10) ^ 8 :=
+      Vibe.Base.LA.pow_lt_pow_of_lt_real (by norm_num) h10Lo (by decide)
+    have hPowEq : (ftqLambdaR ^ 10) ^ 8 = ftqLambdaR ^ 80 := by ring
+    linarith
+  have h80Hi : ftqLambdaR ^ 80 < 2 * (10 : ℝ) ^ 61 := by
+    have hMono : (ftqLambdaR ^ 10) ^ 8 < ((454 / 10 : ℝ) * (10 : ℝ) ^ 6) ^ 8 :=
+      Vibe.Base.LA.pow_lt_pow_of_lt_real (by positivity) h10Hi (by decide)
+    have hNum : ((454 / 10 : ℝ) * (10 : ℝ) ^ 6) ^ 8 < 2 * (10 : ℝ) ^ 61 := by norm_num
+    have hPowEq : (ftqLambdaR ^ 10) ^ 8 = ftqLambdaR ^ 80 := by ring
+    linarith
+  have h79Hi : ftqLambdaR ^ 79 < (10 : ℝ) ^ 61 := by
+    have hPos79 : 0 < ftqLambdaR ^ 79 := pow_pos hLamPos 79
+    have hStep : ftqLambdaR ^ 80 = ftqLambdaR ^ 79 * ftqLambdaR := by ring
+    nlinarith
+  exact ⟨hLo58, by linarith, h79Hi, h80Lo, h80Hi⟩
 
 /-! ## Section 1: Complete Four-Topology Two-Loop Fermion Self-Energy & Exact `O(α^2)` Expansion -/
 
@@ -1117,8 +1206,8 @@ theorem thm_ftq_kallen_lehmann_lorentzian_wick_dispersion_positivity :
       (ω ^ 2 = pAbs ^ 2 + s → pAbs ^ 2 < ω ^ 2) ∧
       0 ≤ pAbs / Real.sqrt (pAbs ^ 2 + s) ∧
       pAbs / Real.sqrt (pAbs ^ 2 + s) < 1) ∧
-    (allQuartSpeedShift ((10 : ℝ) ^ 5) llpPlanckEnergyGeV < (1 : ℝ) / (10 : ℝ) ^ 56 ∧
-      (10 : ℝ) ^ 41 * allQuartSpeedShift ((10 : ℝ) ^ 5) llpPlanckEnergyGeV <
+    (ftqQuartSpeedShift ((10 : ℝ) ^ 5) llpPlanckEnergyGeV < (1 : ℝ) / (10 : ℝ) ^ 56 ∧
+      (10 : ℝ) ^ 41 * ftqQuartSpeedShift ((10 : ℝ) ^ 5) llpPlanckEnergyGeV <
         (1 : ℝ) / (10 : ℝ) ^ 15) ∧
     (∀ (z m1Sq m2Sq : ℝ), 0 ≤ z → 0 < m1Sq → m1Sq < m2Sq →
       1 / (z + m1Sq) - 1 / (z + m2Sq) = (m2Sq - m1Sq) / ((z + m1Sq) * (z + m2Sq)) ∧
@@ -1165,8 +1254,8 @@ theorem thm_ftq_kallen_lehmann_lorentzian_wick_dispersion_positivity :
       Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by nlinarith [sq_nonneg pAbs]) (by linarith)
     refine ⟨⟨fun h => by linarith, fun h => by linarith⟩, fun h => by linarith,
       div_nonneg hp (le_of_lt hDenPos), (div_lt_one hDenPos).mpr hLtSqrt⟩
-  · have hCrab := thm_all_wick_rotation_and_dim8_astrophysical_clearance.2.2.1
-    exact ⟨hCrab.1, hCrab.2.1⟩
+  · unfold ftqQuartSpeedShift llpPlanckEnergyGeV
+    exact ⟨by norm_num, by norm_num⟩
   · intro z m1Sq m2Sq hz hm1 hm12
     have h1 : z + m1Sq ≠ 0 := by linarith
     have h2 : z + m2Sq ≠ 0 := by linarith
@@ -1219,12 +1308,12 @@ theorem thm_ftq_kallen_lehmann_lorentzian_wick_dispersion_positivity :
 /-- Discrete hyperbolic scale factor `N(k) = (3 + 2 √2)^k` generated by `k` applications of the
     exact `O^+(4,1; Zsqrtd 2)` horosphere boost `S_h`. -/
 noncomputable def ftqHyperbolicScale (k : ℕ) : ℝ :=
-  allLambdaR ^ k
+  ftqLambdaR ^ k
 
 /-- Cosmological e-fold count `N_e(k) = k * ln(3 + 2 √2)` corresponding to `k` discrete `{3,4,3,4}`
     hyperbolic horosphere steps. -/
 noncomputable def ftqEFolds (k : ℕ) : ℝ :=
-  (k : ℝ) * Real.log allLambdaR
+  (k : ℝ) * Real.log ftqLambdaR
 
 private theorem ftq_exp_neg_taylor5_lower (x : ℝ) (hx : 0 ≤ x) :
     1 - x + x ^ 2 / 2 - x ^ 3 / 6 + x ^ 4 / 24 - x ^ 5 / 120 ≤ Real.exp (-x) := by
@@ -1320,14 +1409,14 @@ private theorem ftq_exp_pos_taylor4_lower (x : ℝ) (hx : 0 ≤ x) :
   linarith [hg4 x hx]
 
 private theorem ftq_log_lambdaR_bounds :
-    (176 / 100 : ℝ) < Real.log allLambdaR ∧ Real.log allLambdaR < (177 / 100 : ℝ) := by
+    (176 / 100 : ℝ) < Real.log ftqLambdaR ∧ Real.log ftqLambdaR < (177 / 100 : ℝ) := by
   have hLoS : (141 / 100 : ℝ) < Real.sqrt 2 :=
     Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
   have hHiS : Real.sqrt 2 < (1415 / 1000 : ℝ) :=
     Vibe.Base.RealAnalysis.sqrt_lt_of_lt_sq (by norm_num) (by norm_num) (by norm_num)
-  have hLamLo : (582 / 100 : ℝ) < allLambdaR := by unfold allLambdaR; linarith
-  have hLamHi : allLambdaR < (583 / 100 : ℝ) := by unfold allLambdaR; linarith
-  have hLamPos : (0 : ℝ) < allLambdaR := by linarith
+  have hLamLo : (582 / 100 : ℝ) < ftqLambdaR := by unfold ftqLambdaR; linarith
+  have hLamHi : ftqLambdaR < (583 / 100 : ℝ) := by unfold ftqLambdaR; linarith
+  have hLamPos : (0 : ℝ) < ftqLambdaR := by linarith
   constructor
   · have hT5 := ftq_exp_neg_taylor5_lower (11 / 25 : ℝ) (by norm_num)
     have hRat : (161 / 250 : ℝ) < Real.exp (-(11 / 25 : ℝ)) := by
@@ -1338,11 +1427,11 @@ private theorem ftq_log_lambdaR_bounds :
     have hPow4 := Vibe.Base.RealAnalysis.pow4_lt_pow4 (by norm_num) hRat
     rw [Vibe.Base.RealAnalysis.exp_pow,
       show ((4 : ℕ) : ℝ) * -(11 / 25 : ℝ) = -(176 / 100 : ℝ) by norm_num] at hPow4
-    have hProdGt1 : 1 < allLambdaR * Real.exp (-(176 / 100 : ℝ)) := by
+    have hProdGt1 : 1 < ftqLambdaR * Real.exp (-(176 / 100 : ℝ)) := by
       have hNum : (1 : ℝ) < (582 / 100 : ℝ) * (161 / 250 : ℝ) ^ 4 := by norm_num
       have hExpPos : 0 < Real.exp (-(176 / 100 : ℝ)) := Real.exp_pos _
       nlinarith
-    have hExpLt : Real.exp (176 / 100 : ℝ) < allLambdaR := by
+    have hExpLt : Real.exp (176 / 100 : ℝ) < ftqLambdaR := by
       have hMul := mul_lt_mul_of_pos_right hProdGt1 (Real.exp_pos (176 / 100 : ℝ))
       rw [one_mul, mul_assoc, ← Real.exp_add,
         show -(176 / 100 : ℝ) + (176 / 100 : ℝ) = 0 by ring, Real.exp_zero, mul_one] at hMul
@@ -1358,7 +1447,7 @@ private theorem ftq_log_lambdaR_bounds :
     rw [Vibe.Base.RealAnalysis.exp_pow,
       show ((4 : ℕ) : ℝ) * (177 / 400 : ℝ) = (177 / 100 : ℝ) by norm_num] at hPow4
     have hNum : (583 / 100 : ℝ) < (389 / 250 : ℝ) ^ 4 := by norm_num
-    have hLamLtExp : allLambdaR < Real.exp (177 / 100 : ℝ) := by linarith
+    have hLamLtExp : ftqLambdaR < Real.exp (177 / 100 : ℝ) := by linarith
     exact (Real.log_lt_iff_lt_exp hLamPos).mpr hLamLtExp
 
 /-- Headline Theorem 5 (Discrete `S_h`-Covariant Hyperbolic RG Semigroup & Cosmological Epoch
@@ -1377,11 +1466,11 @@ private theorem ftq_log_lambdaR_bounds :
          scale ratio sharply (`λ^{79} < 10^{61} < λ^{80} < 2 × 10^{61}`). -/
 theorem thm_ftq_hyperbolic_epoch_efold_semigroup_and_bounds :
     (∀ k1 k2 : ℕ,
-      allHoroScaleBoost ^ (k1 + k2) = allHoroScaleBoost ^ k1 * allHoroScaleBoost ^ k2 ∧
+      ftqHoroScaleBoost ^ (k1 + k2) = ftqHoroScaleBoost ^ k1 * ftqHoroScaleBoost ^ k2 ∧
       ftqHyperbolicScale (k1 + k2) = ftqHyperbolicScale k1 * ftqHyperbolicScale k2 ∧
       ftqEFolds (k1 + k2) = ftqEFolds k1 + ftqEFolds k2) ∧
     (∀ k : ℕ,
-      (allHoroScaleBoost ^ k).mulVec llpCuspVInf = (allLambdaZ ^ k) • llpCuspVInf ∧
+      (ftqHoroScaleBoost ^ k).mulVec llpCuspVInf = (ftqLambdaZ ^ k) • llpCuspVInf ∧
       ftqHyperbolicScale k = Real.exp (ftqEFolds k)) ∧
     (∀ k1 k2 : ℕ, k1 < k2 →
       ftqHyperbolicScale k1 < ftqHyperbolicScale k2 ∧ ftqEFolds k1 < ftqEFolds k2) ∧
@@ -1392,20 +1481,19 @@ theorem thm_ftq_hyperbolic_epoch_efold_semigroup_and_bounds :
         llpLichnerowiczCSqDefect N < (1 : ℝ) / (10 : ℝ) ^ 15) ∧
       (59 : ℝ) < ftqEFolds 34 ∧ ftqEFolds 34 < (61 : ℝ) ∧
       (140 : ℝ) < ftqEFolds 80 ∧ ftqEFolds 80 < (142 : ℝ) ∧
-      allLambdaR ^ 79 < (10 : ℝ) ^ 61 ∧
-      (10 : ℝ) ^ 61 < allLambdaR ^ 80 ∧
-      allLambdaR ^ 80 < 2 * (10 : ℝ) ^ 61) := by
-  have hHoro := thm_all_exact_zsqrt2_horosphere_exponential_scale_hierarchy
-  have hTierC := thm_all_tier_c_nonperturbative_lorentzian_and_epoch_boundary
+      ftqLambdaR ^ 79 < (10 : ℝ) ^ 61 ∧
+      (10 : ℝ) ^ 61 < ftqLambdaR ^ 80 ∧
+      ftqLambdaR ^ 80 < 2 * (10 : ℝ) ^ 61) := by
+  obtain ⟨hLo58, h10Gt25e6, h79Lt61, h80Gt61, h80Lt2e61⟩ := ftq_lambdaR_pow10_and_pow80_bounds
   obtain ⟨hLogLo, hLogHi⟩ := ftq_log_lambdaR_bounds
-  have hLamPos : (0 : ℝ) < allLambdaR := by linarith [hHoro.2.2.2.1]
-  have hLogPos : (0 : ℝ) < Real.log allLambdaR := by linarith
+  have hLamPos : (0 : ℝ) < ftqLambdaR := by linarith
+  have hLogPos : (0 : ℝ) < Real.log ftqLambdaR := by linarith
   have hExpEq : ∀ k : ℕ, ftqHyperbolicScale k = Real.exp (ftqEFolds k) := fun k => by
     unfold ftqHyperbolicScale ftqEFolds
     rw [← Vibe.Base.RealAnalysis.exp_pow, Real.exp_log hLamPos]
-  refine ⟨fun k1 k2 => ?_, fun k => ⟨(hHoro.1.2.2.2.2.2.2 k).2, hExpEq k⟩,
+  refine ⟨fun k1 k2 => ?_, fun k => ⟨ftq_horoScaleBoost_pow_eigen k, hExpEq k⟩,
     fun k1 k2 hk => ?_, ⟨hLogLo, hLogHi⟩, ?_⟩
-  · refine ⟨pow_add allHoroScaleBoost k1 k2, pow_add allLambdaR k1 k2, ?_⟩
+  · refine ⟨pow_add ftqHoroScaleBoost k1 k2, pow_add ftqLambdaR k1 k2, ?_⟩
     unfold ftqEFolds
     push_cast
     ring
@@ -1417,10 +1505,13 @@ theorem thm_ftq_hyperbolic_epoch_efold_semigroup_and_bounds :
       rw [hExpEq k1, hExpEq k2]
       exact Real.exp_lt_exp.mpr hEF
     exact ⟨hSc, hEF⟩
-  · refine ⟨?_, ?_, hHoro.2.2.2.2.2.2.2.1, ?_, ?_, ?_, ?_, hTierC.2.2.2.2.1,
-      hTierC.2.2.2.2.2.1, hTierC.2.2.2.2.2.2⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, h79Lt61, h80Gt61, h80Lt2e61⟩
     · unfold ftqEFolds; rw [Nat.cast_ofNat]; linarith
     · unfold ftqEFolds; rw [Nat.cast_ofNat]; linarith
+    · intro N hN
+      have hR : (25000000 : ℝ) < (N : ℝ) := lt_of_lt_of_le h10Gt25e6 hN
+      have hNat : 25000000 < N := by exact_mod_cast hR
+      exact (thm_llp_regge_subdivision_curvature_suppression.2.2.1 N (by omega)).2
     · unfold ftqEFolds; rw [Nat.cast_ofNat]; linarith
     · unfold ftqEFolds; rw [Nat.cast_ofNat]; linarith
     · unfold ftqEFolds; rw [Nat.cast_ofNat]; linarith
@@ -1452,16 +1543,39 @@ theorem thm_ftq_tier_c_nonperturbative_lorentzian_and_inflation_boundary :
       (16 / 10000 : ℝ) < |llpCollinsDeltaC (4 * Real.pi * (1 / 137 : ℝ)) (717 / 1000 : ℝ)| ∧
       (3 : ℝ) * (10 : ℝ) ^ 9 * ((1 : ℝ) / (10 : ℝ) ^ 15) <
         ((1 / 137 : ℝ) / Real.pi) ^ 2 * (717 / 1000 : ℝ)) ∧
-    ((∀ k : ℕ, ftqEFolds (k + 1) - ftqEFolds k = Real.log allLambdaR) ∧
-      (∀ k : ℕ, ftqHyperbolicScale (k + 1) / ftqHyperbolicScale k = allLambdaR) ∧
-      allLambdaR ^ 79 < (10 : ℝ) ^ 61 ∧
-      (10 : ℝ) ^ 61 < allLambdaR ^ 80) := by
-  have hBase := thm_all_tier_c_nonperturbative_lorentzian_and_epoch_boundary
-  refine ⟨⟨hBase.1.1, hBase.1.2.1, hBase.1.2.2.1, hBase.1.2.2.2.2⟩,
-    ⟨fun k => ?_, hBase.2.2.1, hBase.2.2.2.2.1, hBase.2.2.2.2.2.1⟩⟩
-  unfold ftqEFolds
-  push_cast
-  ring
+    ((∀ k : ℕ, ftqEFolds (k + 1) - ftqEFolds k = Real.log ftqLambdaR) ∧
+      (∀ k : ℕ, ftqHyperbolicScale (k + 1) / ftqHyperbolicScale k = ftqLambdaR) ∧
+      ftqLambdaR ^ 79 < (10 : ℝ) ^ 61 ∧
+      (10 : ℝ) ^ 61 < ftqLambdaR ^ 80) := by
+  have hBase := thm_llp_tier_c_all_loop_and_bare_bulk_boundary.1
+  have h1Loop := thm_llp_collins_oh_foliation_liv_negative_control.2.2.2.2.2
+  have hPiPos : 0 < Real.pi := Real.pi_pos
+  have hPiLt : Real.pi < (315 / 100 : ℝ) := by
+    have h := Real.pi_lt_d2
+    linarith
+  have h2Loop : (3 : ℝ) / (10 : ℝ) ^ 6 < ((1 / 137 : ℝ) / Real.pi) ^ 2 * (717 / 1000 : ℝ) := by
+    have hPiNe : Real.pi ≠ 0 := ne_of_gt hPiPos
+    have hEq :
+        ((1 / 137 : ℝ) / Real.pi) ^ 2 * (717 / 1000 : ℝ) =
+          717 / (18769000 * Real.pi ^ 2) := by
+      field_simp [hPiNe]
+      ring
+    rw [hEq, div_lt_div_iff₀ (by norm_num : (0 : ℝ) < (10 : ℝ) ^ 6)
+      (by positivity : 0 < 18769000 * Real.pi ^ 2)]
+    have hPi2Lt : Real.pi ^ 2 < (315 / 100 : ℝ) ^ 2 := by nlinarith
+    have hNum : (3 : ℝ) * (18769000 * (315 / 100 : ℝ) ^ 2) < 717 * (10 : ℝ) ^ 6 := by norm_num
+    nlinarith
+  have hCrab2 : (3 : ℝ) * (10 : ℝ) ^ 9 * ((1 : ℝ) / (10 : ℝ) ^ 15) = (3 : ℝ) / (10 : ℝ) ^ 6 := by
+    norm_num
+  obtain ⟨hLo58, _, h79Lt61, h80Gt61, _⟩ := ftq_lambdaR_pow10_and_pow80_bounds
+  have hLamPos : (0 : ℝ) < ftqLambdaR := by linarith
+  refine ⟨⟨hBase.1, hBase.2, h1Loop, by rw [hCrab2]; exact h2Loop⟩,
+    ⟨fun k => ?_, fun k => ?_, h79Lt61, h80Gt61⟩⟩
+  · unfold ftqEFolds
+    push_cast
+    ring
+  · unfold ftqHyperbolicScale
+    rw [pow_succ, mul_div_cancel_left₀ ftqLambdaR (ne_of_gt (pow_pos hLamPos k))]
 
 end FullTwoLoopQEDAndLorentzianWickProtection
 end Vibe

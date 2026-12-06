@@ -16,6 +16,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Bestvina-Brady Morse `S^1`-Fibration, `Gamma_24` Subgroup Atlas, and Functorial Distillation
 
+Scope: Canonical Gamma_24 3-coloring and subgroup atlas, finite sheet-partition cover bounds, Bestvina-Brady Morse link topology, and functorial retraction distillation-loss inequalities.
+Does not prove: Infinite-volume geometric group theory classification beyond the stated finite subgroup covers or continuum gauge-field distillation.
+
 Machine-checked Lean `4.35.0` formalization proving four headline theorems directly from the
 canonical `24` `D_4` roots (`Vibe.Base.D4.root24`) and exact `O^+(4,1)` Coxeter geometry over
 `Z[sqrt 2]` (`Vibe.CoxeterTransport`):

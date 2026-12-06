@@ -32,6 +32,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Genuine 3D Cubic Local Weight-4 Plaquette Gauge QCA and Wall-Free Open-Space 3D Collimated Bell Transport
 
+Scope: Exact 3D cubic 6-face Bianchi and weight-4 plaquette commutation, local Gauss and light-cone witnesses, 7-state meson binding, Fresnel transverse aperture bounds, and Z[zeta_9] 3D brickwork reversibility.
+Does not prove: Emergence of 3D gauge links from zero-link bare U or macroscopic room-temperature loophole-free Bell experiments.
+
 Plain (non-`module`) Lean `4.35.0` + Mathlib `v4.35.0` formal verification module built on shared
 `Vibe.Base.{Q8, LinearAlgebra, RealAnalysis, MathlibBridges}` and `Vibe.Fock.Ring`. Establishes
 six machine-checked headline theorems governing genuine 3D cubic local weight-4 plaquette

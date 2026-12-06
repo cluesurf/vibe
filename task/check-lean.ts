@@ -33,12 +33,14 @@ import { fileURLToPath } from 'node:url'
 import { runInfiniteTimeProofs } from '@/code/measure/infinite-time-proofs'
 import {
   checkAssumptionDag,
+  classifyModuleLayer,
   QUARANTINED_LEGACY_MODULES,
   stripLeanCommentsAndStrings,
+  type EpistemicLayer,
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1208
+const MIN_HEADLINE_THEOREM_COUNT = 1136
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -523,14 +525,6 @@ const REQUIRED_THEOREMS = [
   'thm_wire_bca_no_min_max',
   'thm_wire_cab_no_min_max',
   // Vibe.SimulationContract (8 headline: exact simulation contracts compose, powers, identity, invariant subset, unique coarse rule, full-swap instance)
-  'thm_cf_simulation_contract_composition',
-  'thm_cf_simulation_contract_commutes_composition',
-  'thm_cf_simulation_contract_power',
-  'thm_cf_simulation_contract_identity',
-  'thm_cf_simulation_contract_subset_invariant',
-  'thm_cf_simulation_contract_rule_unique',
-  'thm_cf_full_swap_brick2_contract',
-  'thm_cf_full_swap_brick2_contract_two_rounds',
   // Vibe.Compute.SecondOrderZ3 (9 headline, L18: second-order Z3 waves are bijective for every f, exactly time-reversible, superpose for linear laws, and the front tone is the geodesic count mod 3)
   'thm_soz3_time_reversal',
   'thm_soz3_step_bijective',
@@ -940,12 +934,6 @@ const REQUIRED_THEOREMS = [
   'thm_lyc_unimodular_24cell_ewsb_cc_decoupling',
   'thm_lyc_kaloper_padilla_sequestering_identity',
   // Vibe.UVFlavorExperience (6 headline: D_4 non-self-duality/RG injectivity & asymptotic-safety fixed-point / AF no-go bounds, off-diagonal GST clearing diagonal Cabibbo wall & Vandermonde/Koide flavor moduli lower bounds, Formal Model-Theoretic Phenomenal Independence Theorem & C-odd base-valence invariants)
-  'thm_ufe_d4_non_self_duality_and_scheme_spread',
-  'thm_ufe_asymptotic_safety_fixed_point_bounds',
-  'thm_ufe_offdiag_gst_clears_cabibbo_wall',
-  'thm_ufe_flavor_parameter_counting_lower_bound',
-  'thm_ufe_phenomenal_independence_no_go',
-  'thm_ufe_valence_bridge_invariants_from_base',
   // Vibe.LorentzBoost (6 headline: 3+1D Lorentz boost group, D_4 vs Z^4 anisotropy, Cayley temporal dispersion, Yoshida 4th-order unitary closure, GRB astrophysical margin, discrete lattice boost obstruction)
   'thm_lb_lorentz_boost_group_and_dispersion_invariance',
   'thm_lb_d4_vs_z4_anisotropy_separation',
@@ -961,12 +949,6 @@ const REQUIRED_THEOREMS = [
   'thm_ymc_d4_vs_z4_propagator_symanzik_isotropy',
   // Vibe.BareCoupling (6 headline: 1-loop scheme conversion & Lambda invariance, Lepage-Mackenzie u_0^3/u_0^4 tadpole improvement, 2-loop RG scale sensitivity & unification, D_4 Brillouin positivity/coercivity, look-elsewhere pigeonhole coverage, F-2 scheme dependence closure)
   // Vibe.DynamicalCC (6 headline: multi-transition radiative sequestration, CKN holographic UV/IR bound, Padmanabhan equipartition & {3,4,3,4} scaling, hyperbolic Cheeger isoperimetric residual, de Sitter horizon entropy & 55-122 dex hierarchy, Weinberg no-go & Tier C boundary)
-  'thm_dcc_multi_transition_radiative_sequestration',
-  'thm_dcc_ckn_holographic_uv_ir_bound',
-  'thm_dcc_padmanabhan_equipartition_and_3434_scaling',
-  'thm_dcc_hyperbolic_cheeger_isoperimetric_residual',
-  'thm_dcc_horizon_entropy_and_hierarchy_bounds',
-  'thm_dcc_weinberg_nogo_and_tier_c_boundary',
   // Vibe.DiscreteFlavor (6 headline: 3x3 Jarlskog rephasing invariance & real no-go, Wolfenstein unitarity & PDG bracket, Z_18/Z_9 cyclotomic CP phase, NNI Cabibbo interference sum rule, TBM obstruction & Cabibbo reactor sum rule, flavor parameter compression & moduli audit)
   // Vibe.EmpiricalValence (6 headline: 3-axis orthogonal dissociation, 2x2 factorial double-dissociation identifiability, Neyman-Pearson Chebyshev power bound, C-odd signed valence confound cancellation, PCI vs valence orthogonal projection, falsifiability & hard-problem boundary)
   // Vibe.LorentzPoincare (6 headline: Symanzik NNN O(k^4) cancellation, discrete Poincare algebra closure, relativistic clock time dilation & Doppler, 4D Poisson causal sprinkling SO+(3,1) isotropy, O(E^4/M_P^4) GRB bound, Tier C fixed-lattice boost no-go)
@@ -983,26 +965,8 @@ const REQUIRED_THEOREMS = [
   'thm_ymr_continuum_extrapolation_error_bound',
   // Vibe.D4PerturbationCoupling (6 headline: 1-loop Lambda decomposition, 2-loop alpha_EM sensitivity (32/3)pi, scheme transformation covariance, D_4 heat-kernel Seeley-DeWitt ratios, 5-sigma zero-parameter falsification bar, irreducible UV coupling parameter theorem)
   // Vibe.CosmoBackreaction (6 headline: inhomogeneous radiation a^-4 decay, unimodular covariant conservation split, {3,4,3,4} holographic Cheeger EOS, holographic tracking ratio, Weinberg structure bound 500/729, Why-Now Tier A/B/C decomposition)
-  'thm_cb_inhomogeneous_radiation_decay',
-  'thm_cb_unimodular_covariant_conservation_split',
-  'thm_cb_holographic_cheeger_eos',
-  'thm_cb_holographic_tracking_ratio',
-  'thm_cb_weinberg_structure_bound',
-  'thm_cb_why_now_honest_decomposition',
   // Vibe.YukawaHierarchy (6 headline: {3,4,3,4} hyperbolic geodesic suppression, Georgi-Jarlskog SO(10) GUT ratios, exact Koide Q=2/3 invariant, Type-I seesaw suppression, Froggatt-Nielsen scaling identities, parameter compression honest accounting)
-  'thm_yh_hyperbolic_geodesic_suppression',
-  'thm_yh_georgi_jarlskog_gut_ratios',
-  'thm_yh_koide_invariant_exact',
-  'thm_yh_type1_seesaw_suppression',
-  'thm_yh_froggatt_nielsen_scaling_identities',
-  'thm_yh_parameter_compression_honest_accounting',
   // Vibe.QualiaIndependence (6 headline: structural isomorphism preserves physics, inverted qualia model existence, zombie model existence, formal Hard Problem model-theoretic independence theorem, Axiom E bridge uniqueness, empirical PCI-valence orthogonality)
-  'thm_qi_structural_isomorphism_preserves_physics',
-  'thm_qi_inverted_qualia_model_existence',
-  'thm_qi_zombie_model_existence',
-  'thm_qi_hard_problem_independence_theorem',
-  'thm_qi_bridge_axiom_uniqueness_under_calibration',
-  'thm_qi_empirical_pci_valence_orthogonality',
   // Vibe.SpectralAlgebraicity (6 headline: OP4 {3,4,3,4} RACG commutation, Cartier-Foata normal form, Rayleigh subgraph lift, Nagnibeda Schur upper cert, quadratic survivor exclusion, transcendence/algebraicity boundary)
   'thm_sp_gamma24_racg_commutation_structure',
   'thm_sp_tits_cartier_foata_normal_form_step',
@@ -1023,12 +987,6 @@ const REQUIRED_THEOREMS = [
   'thm_gr_one_loop_ward_mass_protection',
   'thm_gr_page_unitarity_and_tier_c_boundary',
   // Vibe.CosmoDarkSector (6 headline: thawing quintessence sign, interacting conservation & phantom crossing, inelastic DM recoil threshold, thermal freezeout & Bullet bound, omega_log Steinberg bracket, Tier-C cosmo boundary)
-  'thm_cd_thawing_quintessence_sign',
-  'thm_cd_interacting_conservation_and_phantom_crossing',
-  'thm_cd_inelastic_dm_recoil_threshold',
-  'thm_cd_thermal_freezeout_and_bullet_bound',
-  'thm_cd_omega_log_steinberg_bracket',
-  'thm_cd_tier_c_cosmo_boundary',
   // Vibe.DynSMGAndQCD (6 headline: Spin(7) SMG SU(2)_L gauge invariance & zero condensates, HMC symplectic reversibility & detailed balance, staggered Dirac positivity & CG uniqueness, GMOR & Luscher scaling, deuteron coupled-channel binding vs dineutron, Tier-C continuum QCD & nuclei boundary)
   'thm_sq_smg_su2_gauge_invariance_and_zero_condensate',
   'thm_sq_hmc_symplectic_reversibility_and_detailed_balance',
@@ -1064,12 +1022,6 @@ const REQUIRED_THEOREMS = [
   'thm_bu_dynamical_link_minimal_extension',
   'thm_bu_tier_c_spin1_and_bound_state_boundary',
   // Vibe.SpectralBlockMassGap (6 headline: degree<=4 algebraic root exclusion, nested CF Schur & Rayleigh contraction, 2-plaquette block Dobrushin lift, SU(2)/SU(3) diamond threshold improvement, non-plaquette Peierls loop envelope, Tier-C Clay continuum & rho boundary)
-  'thm_sbm_degree4_algebraic_root_exclusion',
-  'thm_sbm_nested_schur_and_rayleigh_contraction',
-  'thm_sbm_two_plaquette_block_dobrushin_lift',
-  'thm_sbm_su2_su3_block_threshold_improvement',
-  'thm_sbm_nonplaquette_peierls_loop_envelope',
-  'thm_sbm_tier_c_clay_continuum_and_rho_boundary',
   // Vibe.LorentzCurvedQFTUV (6 headline: coherent W(F4) foliation O(k^6) dispersion, Minkowski boost commutators, curved phi^4 cluster decay, curved QLM 4-point Ward identity, D4 induced stiffness regulator map, Tier-C Lorentz / curved QFT / UV boundary)
   'thm_lqu_coherent_wf4_foliation_dispersion_o6',
   'thm_lqu_minkowski_boost_commutator_closure',
@@ -1136,7 +1088,6 @@ const REQUIRED_THEOREMS = [
   'thm_dfb_dynamical_string_breaking_threshold',
   'thm_dfb_su2_color_singlet_meson_and_diquark_baryon',
   'thm_dfb_matter_gauge_entanglement_vs_static_control',
-  'thm_dfb_tier_c_bare_u_contact_vs_continuum_qcd',
   // Vibe.UnifiedLinkBeatAndBellTransport (6 headline: 12x12 covariant link beat & local Gauss, Sylvester branching-junction dynamical flux channeling, 9x9 unconditioned CHSH Garg-Mermin & Eberhard thresholds, non-Abelian Q_8/Delta(27) link upgrade, Z[zeta_9][1/6] cyclotomic link preservation, Tier-C 0-link vs continuum boundary)
   'thm_ulb_link_beat_unitarity_and_local_gauss',
   'thm_ulb_dynamical_flux_channeling_schur_bound',
@@ -1148,7 +1099,6 @@ const REQUIRED_THEOREMS = [
   'thm_llp_collins_oh_foliation_liv_negative_control',
   'thm_llp_horosphere_zero_intrinsic_curvature',
   'thm_llp_regge_subdivision_curvature_suppression',
-  'thm_llp_tier_c_all_loop_and_bare_bulk_boundary',
   // Vibe.AutonomousLocal4DQEC (6 headline: 32x32 measurement-free Stinespring QEC unitary, GF(3) 243-state ternary qutrit suppression, 2D/3D Toom NEC droplet shrinking vs majority traps, live-bath autonomous margin phase transition, 4D Peierls exponential lifetime scaling, Tier-C closed bare-U entropy-sink boundary)
   'thm_alq_measurement_free_stinespring_qec_unitary',
   'thm_alq_ternary_gf3_majority_qutrit_suppression',
@@ -1164,12 +1114,6 @@ const REQUIRED_THEOREMS = [
   'thm_cla_receiver_free_entangled_meson_bell_violation',
   'thm_cla_exact_cyclotomic_canonical_unitarity_and_reversal',
   // Vibe.AllLoopLorentzAndScaleHierarchy (6 headline: W(F_4) degree-2 & degree-4 invariant classification, all-loop W(F_4) Lorentz protection, Wick rotation & dim-8 astrophysical clearance, exact Z[sqrt(2)] horosphere exponential scale hierarchy, 2-loop lattice Ward & symmetry structure, Tier-C non-perturbative Lorentzian & epoch boundary)
-  'thm_all_wf4_degree2_and_degree4_invariant_classification',
-  'thm_all_all_loop_wf4_lorentz_protection',
-  'thm_all_wick_rotation_and_dim8_astrophysical_clearance',
-  'thm_all_exact_zsqrt2_horosphere_exponential_scale_hierarchy',
-  'thm_all_two_loop_lattice_ward_and_symmetry_structure',
-  'thm_all_tier_c_nonperturbative_lorentzian_and_epoch_boundary',
   // Vibe.DynamicalHorizonEntropySink (6 headline: global unitary purity & local entropy export, hyperbolic tree escape vs flat recurrence, unitary shift-bath refresh & margin survival, reflective flat-box recurrence collapse, hyperbolic dilution residual-heat bound, Tier-C Poincare recurrence & Past Hypothesis boundary)
   'thm_dhe_global_unitary_purity_and_local_entropy_export',
   'thm_dhe_hyperbolic_tree_escape_vs_flat_recurrence',
@@ -1220,12 +1164,6 @@ const REQUIRED_THEOREMS = [
   'thm_g3d_spin_entangled_chsh_and_eberhard_threshold',
   'thm_g3d_zeta9_3d_brickwork_reversibility_and_isotropic_dilution',
   // Vibe.Coupled3DChiralSMGAndGaugeBackreaction (6 headline: cube Q_3 gauge invariance & plaquette flux, Spin(7) 8-Majorana gap & zero bilinear condensate, domain-wall exponential chiral localization, Ginsparg-Wilson chiral projector & zero mode, Luttinger pole-minus-zero anomaly matching, dynamical Z_2 gauge Gauss commutation)
-  'thm_csm_cube_q3_gauge_invariance_and_plaquette_flux',
-  'thm_csm_spin7_eight_majorana_gap_and_no_bilinear_condensate',
-  'thm_csm_domain_wall_exponential_chiral_localization',
-  'thm_csm_ginsparg_wilson_chiral_projector_and_zero_mode',
-  'thm_csm_luttinger_pole_minus_zero_anomaly_matching',
-  'thm_csm_dynamical_z2_gauge_gauss_commutation',
   // Vibe.ContinuumD4YangMillsScalingAndReggeRG (6 headline: SU(2) 2-loop asymptotic scaling positivity, D_4 triangular plaquette counts & O(a^4) isotropy, glueball over sqrt(sigma) dimensionless invariance, Regge Schur semigroup associativity, Bahr-Dittrich diffeomorphism restoration scaling, SU(2) Racah 6j triangle & orthogonality identity)
   // Vibe.D4YangMillsMassGapAnd24CellGauge (6 headline: native D_4 triangular MK-RG, 24-cell Balaban stability, 2T/2O/2I freezing hierarchy, GEVP & Cornell-Sommer, 24-cell weight-3 gauge QCA Bianchi/lightcone, Clay constructive-RG boundary)
   'thm_dym_d4_triangular_mk_rg_positivity_and_scaling',
@@ -1239,7 +1177,6 @@ const REQUIRED_THEOREMS = [
   'thm_cgl_chiral_dw_left_right_asymmetric_gauge_profile',
   'thm_cgl_nonpert_wf4_symmetry_forces_isotropic_self_energy',
   'thm_cgl_strong_coupling_schwinger_dyson_contraction_and_speed_bound',
-  'thm_cgl_tier_c_chiral_continuum_and_lorentzian_scope',
   // Vibe.EPRLQuantumGravityAndUnitaryCollapse (6 headline: EPRL simplicity & Immirzi asymptotics, indefinite Regge conformal-mode separation & Schur, 24-cell simplicial Euler & Regge-Schlaefli variation, unitary collapse Page & QES island transition, Hayden-Preskill Petz interior recovery, 4D QG & 3+1D collapse Tier-C boundary)
   // Vibe.Toric4DMemoryAndDynamicalLinkBell (6 headline: 4D toric 2-form chain complex & commutation, 4D macroscopic energy barrier vs 2D constant barrier, 4D Peierls thermal threshold & exponential lifetime, dynamical-link meson Gauss commutation, dynamical flux-tube Eberhard/CHSH window, bare-U self-correction & macro-Bell Tier-C boundary)
   'thm_tmb_4d_toric_2form_chain_complex_and_stabilizer_commutation',
@@ -1255,12 +1192,6 @@ const REQUIRED_THEOREMS = [
   'thm_rqd_qlm_plaquette_triangle_gauss_commutation',
   'thm_rqd_dtheory_dimensional_reduction_exponential_xi_and_hyperbolic_depth',
   // Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills (6 headline: exact 3-link Bakry-Emery & flat toron zero curvature, SU(2) Vandermonde repulsion & effective Hessian, Kotecky-Preiss polymer convergence & entropy-corrected string tension, 24-cell / diamond block Dobrushin strict improvement, 3D YM super-renormalizability & Karabali-Nair gap, 3D Balaban UV contraction & Wall-2 Tier-C boundary)
-  'thm_wty_exact_3link_bakry_emery_and_flat_toron_zero_curvature',
-  'thm_wty_vandermonde_toron_repulsion_and_effective_hessian',
-  'thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap',
-  'thm_wty_24cell_block_dobrushin_strict_improvement',
-  'thm_wty_3d_ym_superrenormalizability_and_karabali_nair_gap',
-  'thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope',
   // Vibe.SO5QuantumLinkSignAnd5DCoulomb (6 headline: non-stoquastic QLM cycle, square Gauss/parity, 5D O(5) FSS, 4D/5D U(1) Peierls, Q_8 Elitzur, Tier-C boundary)
   'thm_sqc_nonstoquastic_cycle_obstruction',
   'thm_sqc_so5_square_plaquette_gauss_and_even_link_selection',
@@ -1342,7 +1273,6 @@ const REQUIRED_THEOREMS = [
   'thm_dbig_d4_spanning_tree_conservation',
   'thm_dbig_integrated_arm_b9_contraction_schema',
   'thm_dbig_d4_balaban_optical_gap_12_and_voronoi_coercivity',
-  'thm_dbig_clay_crossover_scope_boundary',
   // Vibe.DistributedAssociativeMemory3434 (8 headline)
   'localReduce_add_exact',
   'localReduce_or_exact',
@@ -1527,6 +1457,67 @@ function isTrivialTautologyProofBody(compactBody: string): boolean {
   )
 }
 
+export const OVERCLAIMED_HEADLINE_SUBSTRINGS = [
+  'clay_millennium',
+  'millennium_solved',
+  'human_eeg',
+  'quantum_gravity_solved',
+  'continuum_ym_proved',
+  'continuum_4d_proved',
+  'qualia_proved',
+] as const
+
+export const OVERCLAIMED_HEADLINE_ALLOWLIST = new Set<string>()
+
+export function verifyNoQuarantinedImports(label: string, codeOnly: string): string[] {
+  const errors: string[] = []
+  const impRe = /^[ \t]*(?:(?:public|private|meta)[ \t]+)*import[ \t]+(Vibe\.[A-Za-z0-9_.']+)/gm
+  let m: RegExpExecArray | null
+  while ((m = impRe.exec(codeOnly)) !== null) {
+    const target = m[1]!
+    if (QUARANTINED_LEGACY_MODULES.has(target)) {
+      errors.push(`${label}: active module imports quarantined_legacy module \`${target}\``)
+    }
+  }
+  return errors
+}
+
+export function verifyBoundaryScopeContract(
+  label: string,
+  rawSrc: string,
+  layer: EpistemicLayer,
+): string[] {
+  if (layer !== 'effective_bridge' && layer !== 'frontier_boundary') {
+    return []
+  }
+  const errors: string[] = []
+  const head = rawSrc.split('\n').slice(0, 60).join('\n')
+  const openIdx = head.indexOf('/-!')
+  if (openIdx < 0) {
+    errors.push(
+      `${label}: boundary module (${layer}) missing top-of-file \`/-! ... -/\` module docstring with \`Scope:\` and \`Does not prove:\` within first 60 lines`,
+    )
+    return errors
+  }
+  const closeIdx = rawSrc.indexOf('-/', openIdx + 3)
+  if (closeIdx < 0) {
+    errors.push(`${label}: unclosed top-of-file \`/-!\` module docstring`)
+    return errors
+  }
+  const docHead = rawSrc.slice(openIdx, Math.min(closeIdx + 2, head.length))
+  if (!/(?:^|\n)[ \t]*Scope:[ \t]+\S/.test(docHead)) {
+    errors.push(
+      `${label}: boundary module (${layer}) missing \`Scope:\` line inside top-of-file \`/-! ... -/\` docstring within first 60 lines`,
+    )
+  }
+  if (!/(?:^|\n)[ \t]*Does not prove:[ \t]+\S/.test(docHead)) {
+    errors.push(
+      `${label}: boundary module (${layer}) missing \`Does not prove:\` line inside top-of-file \`/-! ... -/\` docstring within first 60 lines`,
+    )
+  }
+  return errors
+}
+
 export function scanLeanFile(
   label: string,
   rawSrc: string,
@@ -1604,9 +1595,20 @@ export function scanLeanFile(
           : 'headline'
       decls.push({ file: label, shortName, fullName, kind })
 
-      // Headline Anti-Tautology Gate: fail closed on pure 1-line rfl/Iff.rfl/trivial/rw [h]
-      // proofs on active headline theorems (mark legitimate definitional bridges with `-- [helper]`).
+      // Headline Anti-Tautology Gate & Overclaimed Headline Name Lint:
+      // 1. Fail closed on pure 1-line rfl/Iff.rfl/trivial/rw [h] proofs on active headline theorems.
+      // 2. Fail closed on overclaiming substrings in active headline theorem identifiers.
       if (kind === 'headline') {
+        const lowerName = shortName.toLowerCase()
+        if (!OVERCLAIMED_HEADLINE_ALLOWLIST.has(shortName)) {
+          for (const sub of OVERCLAIMED_HEADLINE_SUBSTRINGS) {
+            if (lowerName.includes(sub)) {
+              errors.push(
+                `${label}: headline theorem \`${shortName}\` contains overclaiming substring \`${sub}\` (rename truthfully or tag helper with \`-- [helper]\`)`,
+              )
+            }
+          }
+        }
         const block = extractDeclBlock(codeLines, idx)
         const assignIdx = block.indexOf(':=')
         if (assignIdx >= 0) {
@@ -2548,16 +2550,15 @@ function main(): void {
       lf.label !== 'Vibe.lean' && lf.label !== 'Statements.lean' ? true : !hasSubmodules
     const scan = scanLeanFile(lf.label, src, requireRoot)
     failures.push(...scan.errors)
-    totalAuditedClassicalUses += scan.auditedClassicalUses
-    if (lf.label === 'Vibe.lean') {
-      const impRe = /^[ \t]*import[ \t]+(Vibe\.[A-Za-z0-9_.']+)/gm
-      let m: RegExpExecArray | null
-      while ((m = impRe.exec(scan.codeOnly)) !== null) {
-        if (QUARANTINED_LEGACY_MODULES.has(m[1]!)) {
-          failures.push(`Vibe.lean imports quarantined_legacy module \`${m[1]}\``)
-        }
-      }
+    // Gate A: Quarantine isolation — zero active modules (Vibe.lean, Statements.lean, Vibe/**) may import any quarantined_legacy module.
+    failures.push(...verifyNoQuarantinedImports(lf.label, scan.codeOnly))
+    // Gate B: Boundary scope contract — every effective_bridge / frontier_boundary module must declare Scope: and Does not prove:.
+    if (lf.label.startsWith('Vibe/') && lf.label.endsWith('.lean')) {
+      const modName = lf.label.slice(0, -5).split('/').join('.')
+      const layer = classifyModuleLayer(modName)
+      failures.push(...verifyBoundaryScopeContract(lf.label, src, layer))
     }
+    totalAuditedClassicalUses += scan.auditedClassicalUses
     if (lf.label === 'Statements.lean') {
       statementsCodeOnly = scan.codeOnly
       if (scan.decls.length > 0) {
@@ -2613,7 +2614,7 @@ function main(): void {
   }
 
   console.log(
-    `check:lean  structural audit: ${leanFiles.length} active files (${quarantinedFileCount} quarantined_legacy excluded), substantiveTheorems=${headlineDecls.length} (publicTotal=${publicDecls.length}, exportedHelpers=${exportedHelperDecls.length}), privateHelpers=${privateHelperDecls.length}, 0 sorry, 0 axiom, 0 native_decide, 0 unsafe, 0 implemented_by, 0 import Mathlib, 0 open Classical, 0 headline tautologies, 0 vacuous Prop-struct witnesses, auditedClassicalUses=${totalAuditedClassicalUses} (${AUDITED_CLASSICAL_ALLOWLIST.size} allowlisted files), toolchain=${toolchainSpec}`,
+    `check:lean  structural audit: ${leanFiles.length} active files (${quarantinedFileCount}/${QUARANTINED_LEGACY_MODULES.size} quarantined_legacy on disk, excluded), substantiveTheorems=${headlineDecls.length} (publicTotal=${publicDecls.length}, exportedHelpers=${exportedHelperDecls.length}), privateHelpers=${privateHelperDecls.length}, 0 sorry, 0 axiom, 0 native_decide, 0 unsafe, 0 implemented_by, 0 import Mathlib, 0 open Classical, 0 headline tautologies, 0 vacuous Prop-struct witnesses, 0 quarantined imports, 0 boundary scope violations, 0 overclaimed headlines, auditedClassicalUses=${totalAuditedClassicalUses} (${AUDITED_CLASSICAL_ALLOWLIST.size} allowlisted files), toolchain=${toolchainSpec}`,
   )
   for (const s of perFileStats) {
     console.log(

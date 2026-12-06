@@ -18,6 +18,9 @@ import Mathlib.Tactic.NormNum
 /-!
 # Vibe Theory: Operational `1/N` Born Rule, Quantum Zeno Freezing, Classical CHSH / Shared-Past Bounds & Counting-Signature Discriminator
 
+Scope: Operational S_M-envariance uniform weights, fine-grained rational Born probabilities, finite-N Chebyshev concentration, Zeno freezing, and CHSH classical/shared-past bounds.
+Does not prove: Zero-axiom derivation of the Born rule without an operational envariance or monotonicity bridge postulate.
+
 Lean 4.35.0 + Mathlib formalization of Phase 1 Track 1C (Bare-`U` Quantum Foundations):
 
 1. **`thm_bz_envariance_unique_uniform_weight`**: For any `M ≥ 1`, any normalized `ℚ`-valued

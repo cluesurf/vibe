@@ -17,6 +17,9 @@ import Mathlib.Tactic.NormNum
 /-!
 # Vibe Theory: Standard Model Continuous & Canonical Mathlib Proofs (`v4.35.0`)
 
+Scope: Canonical Mathlib proofs over R, C, Matrix, and ZMod 6 for odd-dimension ternary parity obstructions, SO(5) custodial rho = 1, SU(3)_W unitarity, ZMod 6 quotient, Steinberg cubic, D_4 triality, Voronoi duality, and SL(2,3) character tables.
+Does not prove: Dynamical Standard Model field theory, radiative electroweak corrections, or physical fermion mass predictions.
+
 Upgrades key continuous, trigonometric, Lie-group, modular-arithmetic, and matrix-determinant
 Standard Model theorems onto Mathlib's canonical `ℝ`, `ℂ`, `Matrix`, `Matrix.unitaryGroup`,
 `Matrix.det`, `ZMod`, and `Real.sin`/`Real.cos`/`Complex.exp` definitions so human referees

@@ -14,7 +14,6 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Vibe.TracklessEmergence
-import Vibe.SimulationContract
 import Vibe.SpectralAndContours
 import Vibe.SpectralSharpExt
 import Vibe.QuantumBoundary
@@ -109,6 +108,37 @@ set_option autoImplicit false
 namespace Vibe
 namespace TracklessSpectral
 
+/-- `f` applied `n` times. -/
+def tscIter {X : Type} (f : X → X) : Nat → X → X
+  | 0, x => x
+  | n + 1, x => tscIter f n (f x)
+
+/-- Exact simulation contract: `F` reads `σ` back and `τ` fine steps of `φ` on the image of `σ`
+    equal one step of `G`. -/
+structure TscContract {X A : Type} (φ : X → X) (τ : Nat) (σ : A → X) (F : X → A) (G : A → A) : Prop where
+  readsBack : ∀ a, F (σ a) = a
+  commutes : ∀ a, tscIter φ τ (σ a) = σ (G a)
+
+private theorem tsc_iter_add {X : Type} (f : X → X) (m n : Nat) (x : X) :
+    tscIter f (m + n) x = tscIter f m (tscIter f n x) := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih =>
+    show tscIter f (m + n) (f x) = tscIter f m (tscIter f n (f x))
+    exact ih (f x)
+
+private theorem tsc_contract_power {X A : Type} (φ : X → X) (τ : Nat) (σ : A → X)
+    (F : X → A) (G : A → A) (c : TscContract φ τ σ F G) (n : Nat) :
+    TscContract φ (τ * n) σ F (tscIter G n) where
+  readsBack := c.readsBack
+  commutes := by
+    induction n with
+    | zero => intro a; rfl
+    | succ n ih =>
+      intro a
+      rw [Nat.mul_succ, tsc_iter_add, c.commutes, ih]
+      rfl
+
 /-! ============================================================================================
     SECTION 1: Machine-Checked `SimulationContract` for `L_trackless^(5)` on Infinite `{3,4,3,4}`
     ============================================================================================ -/
@@ -116,7 +146,6 @@ namespace TracklessSpectral
 section TracklessContract
 
 open Vibe.Trackless
-open Vibe.SimulationContract
 
 /-- Computable exact equality on `Mat5` (all `25` `ZSqrt2` entries), avoiding classical decidability. -/
 def tscMat5Eq (A B : Mat5) : Bool :=
@@ -703,41 +732,41 @@ private theorem tsc_beat2 (st' : Fin 4 × Fin 4) :
       rw [ite_eq_right hNoEx]
 
 private theorem tsc_two_beat_commutes (st : Fin 4 × Fin 4) :
-    Vibe.SimulationContract.iter (globalPCA coxeterStep localTrackless5) 2 (tscSection st) =
+    tscIter (globalPCA coxeterStep localTrackless5) 2 (tscSection st) =
       tscSection (tscCoarseRule st) := by
   change globalPCA coxeterStep localTrackless5 (globalPCA coxeterStep localTrackless5 (tscSection st)) = _
   rw [tsc_beat1, tsc_beat2]
 
 private theorem tsc_coarse_orbits :
     (tscCoarseRule (⟨0, by decide⟩, ⟨0, by decide⟩) = (⟨1, by decide⟩, ⟨1, by decide⟩) ∧
-     Vibe.SimulationContract.iter tscCoarseRule 4 (⟨0, by decide⟩, ⟨0, by decide⟩) = (⟨0, by decide⟩, ⟨0, by decide⟩) ∧
+     tscIter tscCoarseRule 4 (⟨0, by decide⟩, ⟨0, by decide⟩) = (⟨0, by decide⟩, ⟨0, by decide⟩) ∧
      tscCoarseRule (⟨0, by decide⟩, ⟨1, by decide⟩) = (⟨0, by decide⟩, ⟨3, by decide⟩) ∧
-     Vibe.SimulationContract.iter tscCoarseRule 2 (⟨0, by decide⟩, ⟨1, by decide⟩) = (⟨0, by decide⟩, ⟨1, by decide⟩)) := by
+     tscIter tscCoarseRule 2 (⟨0, by decide⟩, ⟨1, by decide⟩) = (⟨0, by decide⟩, ⟨1, by decide⟩)) := by
   decide
 
-/-- **Headline Theorem 1 (Machine-Checked `SimulationContract` for `L_trackless^(5)` on Infinite `{3,4,3,4}`):**
-    Certifies an exact `Vibe.SimulationContract.Contract` directly over
+/-- **Headline Theorem 1 (Machine-Checked `TscContract` for `L_trackless^(5)` on Infinite `{3,4,3,4}`):**
+    Certifies an exact `TscContract` directly over
     `φ = globalPCA coxeterStep localTrackless5` with `τ = 2` (and all multiples `2 * n` via
-    `thm_cf_simulation_contract_power`) on all `16` states of the `(barIdx, pulseIdx)` Morita RE +
+    `tsc_contract_power`) on all `16` states of the `(barIdx, pulseIdx)` Morita RE +
     glider-wire cell surrounded by four static catalyst mirrors:
-    1. Exact 2-beat contract `Contract φ 2 tscSection tscRead tscCoarseRule`;
-    2. Exact all-time multi-beat contract `∀ n, Contract φ (2 * n) tscSection tscRead (iter tscCoarseRule n)`;
+    1. Exact 2-beat contract `TscContract φ 2 tscSection tscRead tscCoarseRule`;
+    2. Exact all-time multi-beat contract `∀ n, TscContract φ (2 * n) tscSection tscRead (tscIter tscCoarseRule n)`;
     3. Exact period-4 Morita RE bar-rotation cycle (`(0,0) → (1,1) → (2,2) → (3,3) → (0,0)` in 8 beats)
        and period-2 straight glider-wire toggle (`(0,1) → (0,3) → (0,1)` in 4 beats, bar fixed). -/
 theorem thm_tsc_trackless_simulation_contract :
-    Vibe.SimulationContract.Contract
+    TscContract
       (globalPCA coxeterStep localTrackless5) 2 tscSection tscRead tscCoarseRule ∧
-    (∀ n : Nat, Vibe.SimulationContract.Contract
+    (∀ n : Nat, TscContract
       (globalPCA coxeterStep localTrackless5) (2 * n) tscSection tscRead
-      (Vibe.SimulationContract.iter tscCoarseRule n)) ∧
+      (tscIter tscCoarseRule n)) ∧
     (tscCoarseRule (⟨0, by decide⟩, ⟨0, by decide⟩) = (⟨1, by decide⟩, ⟨1, by decide⟩) ∧
-     Vibe.SimulationContract.iter tscCoarseRule 4 (⟨0, by decide⟩, ⟨0, by decide⟩) = (⟨0, by decide⟩, ⟨0, by decide⟩) ∧
+     tscIter tscCoarseRule 4 (⟨0, by decide⟩, ⟨0, by decide⟩) = (⟨0, by decide⟩, ⟨0, by decide⟩) ∧
      tscCoarseRule (⟨0, by decide⟩, ⟨1, by decide⟩) = (⟨0, by decide⟩, ⟨3, by decide⟩) ∧
-     Vibe.SimulationContract.iter tscCoarseRule 2 (⟨0, by decide⟩, ⟨1, by decide⟩) = (⟨0, by decide⟩, ⟨1, by decide⟩)) := by
-  have hC : Vibe.SimulationContract.Contract
+     tscIter tscCoarseRule 2 (⟨0, by decide⟩, ⟨1, by decide⟩) = (⟨0, by decide⟩, ⟨1, by decide⟩)) := by
+  have hC : TscContract
       (globalPCA coxeterStep localTrackless5) 2 tscSection tscRead tscCoarseRule :=
     ⟨tsc_readsBack, tsc_two_beat_commutes⟩
-  exact ⟨hC, fun n => thm_cf_simulation_contract_power _ 2 _ _ _ hC n, tsc_coarse_orbits⟩
+  exact ⟨hC, fun n => tsc_contract_power _ 2 _ _ _ hC n, tsc_coarse_orbits⟩
 
 end TracklessContract
 
@@ -2587,28 +2616,28 @@ private theorem local_qca_causal_cone {V α : Type} {d : Nat} (nbrs : V → Fin 
     let Φ : (V → α) → (V → α) := fun x u => localRule (x u) (fun k => x (nbrs u k))
     ∀ (T : Nat) (x y : V → α) (u : V),
       (∀ v, WithinDist nbrs T u v → x v = y v) →
-      Vibe.SimulationContract.iter Φ T x u = Vibe.SimulationContract.iter Φ T y u := by
+      tscIter Φ T x u = tscIter Φ T y u := by
   intro Φ T
   induction T with
   | zero =>
     intro x y u h; exact h u rfl
   | succ r ih =>
     intro x y u h
-    have hStep : ∀ (z : V → α), Vibe.SimulationContract.iter Φ (r + 1) z u =
-        Φ (Vibe.SimulationContract.iter Φ r z) u := by
+    have hStep : ∀ (z : V → α), tscIter Φ (r + 1) z u =
+        Φ (tscIter Φ r z) u := by
       intro z
-      have hComm : ∀ m (w : V → α), Vibe.SimulationContract.iter Φ (m + 1) w =
-          Φ (Vibe.SimulationContract.iter Φ m w) := by
+      have hComm : ∀ m (w : V → α), tscIter Φ (m + 1) w =
+          Φ (tscIter Φ m w) := by
         intro m; induction m with
         | zero => intro w; rfl
         | succ m' ihm => intro w; exact ihm (Φ w)
       exact congrFun (hComm r z) u
     rw [hStep x, hStep y]
     dsimp only [Φ]
-    have hCenter : Vibe.SimulationContract.iter Φ r x u = Vibe.SimulationContract.iter Φ r y u :=
+    have hCenter : tscIter Φ r x u = tscIter Φ r y u :=
       ih x y u (fun v hv => h v (Or.inl hv))
-    have hNbrs : (fun k : Fin d => Vibe.SimulationContract.iter Φ r x (nbrs u k)) =
-        (fun k : Fin d => Vibe.SimulationContract.iter Φ r y (nbrs u k)) := by
+    have hNbrs : (fun k : Fin d => tscIter Φ r x (nbrs u k)) =
+        (fun k : Fin d => tscIter Φ r y (nbrs u k)) := by
       funext k
       exact ih x y (nbrs u k) (fun v hv => h v (Or.inr ⟨k, hv⟩))
     rw [hCenter, hNbrs]
@@ -2652,8 +2681,8 @@ theorem thm_tsc_open_models_structural_closure :
     ((∀ {V α : Type} {d : Nat} (nbrs : V → Fin d → V) (localRule : α → (Fin d → α) → α)
         (T : Nat) (x y : V → α) (u : V),
         (∀ v ∈ causalBallList nbrs T u, x v = y v) →
-        Vibe.SimulationContract.iter (fun cfg w => localRule (cfg w) (fun k => cfg (nbrs w k))) T x u =
-          Vibe.SimulationContract.iter (fun cfg w => localRule (cfg w) (fun k => cfg (nbrs w k))) T y u) ∧
+        tscIter (fun cfg w => localRule (cfg w) (fun k => cfg (nbrs w k))) T x u =
+          tscIter (fun cfg w => localRule (cfg w) (fun k => cfg (nbrs w k))) T y u) ∧
      (∀ {V : Type} {d : Nat} (nbrs : V → Fin d → V) (T : Nat) (u : V),
         (causalBallList nbrs T u).length ≤ (d + 1) ^ T) ∧
      (∀ (T : Nat) (u : Mat5), (causalBallList Vibe.Trackless.coxeterStep T u).length ≤ 25 ^ T) ∧

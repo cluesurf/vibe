@@ -30,6 +30,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Canonical Multi-Site Link-Bearing QCA Rule and Receiver-Free Autonomous Meson Bell Transport
 
+Scope: Exact cyclotomic multi-site link-bearing QCA unitarity and light cones, color-neutral meson dispersion and binding, and receiver-free entangled meson Bell violation on the link-extended lattice.
+Does not prove: Emergence of dynamical gauge links from unmodified zero-link bare U or continuum 3+1D QCD scattering amplitudes.
+
 Plain (non-`module`) Lean `4.35.0` + Mathlib `v4.35.0` formal verification module because it
 directly bridges plain modules `Vibe.UnifiedLinkBeatAndBellTransport`, `Vibe.DynamicalGauge3D4DSU3`,
 and `Vibe.DynamicalQECAndGaugeClosure`. Establishes six machine-checked headline theorems:

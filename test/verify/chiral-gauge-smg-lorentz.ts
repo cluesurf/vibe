@@ -2142,7 +2142,6 @@ function gate5StaticLeanAudit(): void {
     'Vibe.Base.LinearAlgebra',
     'Vibe.Base.RealAnalysis',
     'Vibe.Base.MathlibBridges',
-    'Vibe.Coupled3DChiralSMGAndGaugeBackreaction',
   ] as const
   for (const imp of requiredImports) {
     assert(codeOnly.includes(`import ${imp}`), `Missing required Vibe import: ${imp}`)

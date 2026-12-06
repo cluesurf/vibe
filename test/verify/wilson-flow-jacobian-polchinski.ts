@@ -1627,8 +1627,8 @@ function gate6StallScaleStaticAuditHygieneAndBudgets(
 
   const activeVibeRefs: readonly (readonly [string, string])[] = [
     ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.'],
+    ['Vibe.Base.D4Roots', 'Vibe.Base.D4.root24'],
     ['Vibe.D4YangMillsMassGapAnd24CellGauge', 'Vibe.D4YangMillsMassGapAnd24CellGauge.'],
-    ['Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills', 'Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.'],
   ]
   for (const [modName, sym] of activeVibeRefs) {
     assert(codeOnly.includes(`import ${modName}`), `Missing expected active import ${modName}`)

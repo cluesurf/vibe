@@ -23,6 +23,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Minimal Cyclotomic Unitary Subgroup Exclusion & Coupled Many-Dock Einselection
 
+Scope: Exclusion of non-Born power laws under cyclotomic M_3 equivariance, Gleason-style frame-function uniqueness on R^3, and coupled many-dock decoherence einselection concentration bounds.
+Does not prove: Ontological resolution of the quantum measurement problem or empirical Born-rule derivation without frame-function additivity.
+
 Pure Lean `4.35.0` formal verification (`0 sorry`, `0 axiom`, `0 native_decide`, `0 unsafe`,
 `0 implemented_by`, `0 open Classical`, `0` bare `import Mathlib`) establishing three machine-checked
 headline theorems closing both the minimal discrete cyclotomic subgroup exclusion of non-Born `L^q`

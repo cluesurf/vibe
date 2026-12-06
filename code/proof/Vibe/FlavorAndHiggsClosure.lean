@@ -20,6 +20,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Flavor, Cabibbo Wall, Koide `2''` Splitting, Dilute `U_*` Dephasing, `SO(10)` Hessian, Sakharov/Nelson-Barr & Spin-Statistics Bridge
 
+Scope: Diagonal Cabibbo wall vs off-diagonal GST texture, exact Koide Q = 2/3 and 2'' splitting, dilute U_* Z_3 dephasing, SO(10) Higgs Hessian PSD, Sakharov equilibrium no-gos, Nelson-Barr theta_tree = 0, and CKR spin-statistics.
+Does not prove: First-principles derivation of measured fermion masses, CKM/PMNS angles, Higgs VEV, or radiative strong-CP stability.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of the six exact algebraic pillars underlying
 Standard Model flavor precision, dynamical Higgs / radion stability, baryogenesis / strong-CP
 protection, and the dynamical spin-statistics lock (`test/verify/sm-flavor-cabibbo-neutrino-higgs-quench.ts`):

@@ -11,7 +11,6 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Vibe.FlavorAndHiggsClosure
-public import Vibe.YukawaHierarchy
 public import Vibe.StandardModelMathlib
 
 import Mathlib.Algebra.BigOperators.Fin
@@ -28,6 +27,9 @@ import Vibe.Base.LinearAlgebra
 
 /-!
 # Vibe Theory: Frontier 10F (`F-4` & ``): Modular `ℤ[ω]` Flavor Fixed Point, Dynamical `D₄/3D₄` Zero Modes, CW Radion/Higgs Stability, Radiative Nelson-Barr EDM & Unitary Sakharov Controls
+
+Scope: Exact SL(2, Z) Eisenstein fixed-point algebra at tau = omega, discrete fiber zero-mode overlap and BIC/MDL monotonicity, Coleman-Weinberg radion stability, 1-loop/2-loop Nelson-Barr EDM bounds, and unitary Sakharov negative controls.
+Does not prove: Dynamical stabilization of the continuous modular parameter tau, the electroweak scale v_EW, or non-perturbative QCD strong-CP protection.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.StandardModelMathlib`,
 `Vibe.FlavorAndHiggsClosure`, and `Vibe.YukawaHierarchy` with six machine-checked
@@ -118,7 +120,10 @@ set_option autoImplicit false
 namespace Vibe
 namespace ModularFlavorHiggs
 open Matrix
-open Vibe.YukawaHierarchy
+
+/-- Exact `{3,4,3,4}` full-step geodesic overlap parameter `ε_step = 3 - 2 √2`. -/
+noncomputable def mfEpsStep3434 : ℝ :=
+  3 - 2 * Real.sqrt 2
 /-! ## Elementary Helpers -/
 
 private theorem mf_log_pow (x : ℝ) (hx : 0 < x) :
@@ -420,7 +425,7 @@ theorem thm_mf_zero_mode_overlap_and_mdl_elimination :
       mfZeroMode c r q2 d < mfZeroMode c r q3 d ∧
       (mfZeroMode c r q1 d) ^ 2 < (mfZeroMode c r q2 d) ^ 2 ∧
       (mfZeroMode c r q2 d) ^ 2 < (mfZeroMode c r q3 d) ^ 2) ∧
-    (0 < epsStep3434 ∧ epsStep3434 < 1) ∧
+    (0 < mfEpsStep3434 ∧ mfEpsStep3434 < 1) ∧
     ((2 : ℝ) * Real.log 1 = 0 ∧
       (∀ k nObs chi2 : ℝ, mfBicWithMdl k nObs chi2 1 = k * Real.log nObs + chi2) ∧
       (28 : ℝ) < 2 * Real.log (1225125 : ℝ) ∧
@@ -512,8 +517,11 @@ theorem thm_mf_zero_mode_overlap_and_mdl_elimination :
       exact mul_lt_mul_of_pos_left
         (Vibe.Base.LA.pow_lt_pow_of_lt_one_real hr0 hr1 (Nat.mul_lt_mul_of_pos_right h32 hd)) hc
     exact ⟨hPos1, hLt12, hLt23, by nlinarith, by nlinarith⟩
-  have hEps := thm_yh_hyperbolic_geodesic_suppression.2.2.1
-  have hEpsRange : 0 < epsStep3434 ∧ epsStep3434 < 1 := ⟨by linarith [hEps.1], by linarith [hEps.2.1]⟩
+  have hEpsRange : 0 < mfEpsStep3434 ∧ mfEpsStep3434 < 1 := by
+    have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hNn2 : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+    unfold mfEpsStep3434
+    exact ⟨by nlinarith, by nlinarith⟩
   have hLog1 : (2 : ℝ) * Real.log 1 = 0 := by simp [Real.log_one]
   have hBic1 : ∀ k nObs chi2 : ℝ, mfBicWithMdl k nObs chi2 1 = k * Real.log nObs + chi2 := by
     intro k nObs chi2

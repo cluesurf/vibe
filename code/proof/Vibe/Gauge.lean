@@ -9,6 +9,9 @@ import Mathlib.Tactic.Linarith
 /-!
 # Vibe Theory: `Spin(10)`, Koide, Electroweak & Pati-Salam Algebraic Proofs (Theorems 7 to 11, 13)
 
+Scope: Exact finite-table Spin(10) 16-Weyl anomaly cancellation and Weinberg 3/8 normalization, 3x3 Koide warp lower bounds, electroweak m_gamma = 0 and custodial rho = 1, Pati-Salam traces, Z_2 matter parity, and axion E/N = 8/3.
+Does not prove: Microscopic derivation of the Standard Model gauge group, chiral fermion spectrum, or electroweak symmetry breaking from bare U.
+
 Scope disclosure: Theorems 7, 9, 10 (Pati-Salam traces), 11 (`Z_2` parity), and 13 (`E/N = 8/3`)
 formalize exact finite-table (`by decide`) and symbolic/inductive representation-theory / electroweak
 algebra of the Standard Model and `Spin(10)` / Pati-Salam GUTs (standard Tier-C GUT/EW algebra verified

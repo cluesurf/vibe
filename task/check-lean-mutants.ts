@@ -1,7 +1,7 @@
-// Lean-Level Negative-Control Compilation Mutant Harness (LM1..LM4).
+// Lean-Level Negative-Control Compilation Mutant Harness (LM1..LM5).
 //
-// Runs 4 deterministic negative controls against the real Lean 4.35.0 kernel and anti-cheat gates
-// using fixed scratch files in `tmp/lean-mutants/Mutant{1..4}.lean` (zero edits to tracked files,
+// Runs 5 deterministic negative controls against the real Lean 4.35.0 kernel and anti-cheat gates
+// using fixed scratch files in `tmp/lean-mutants/Mutant{1..5}.lean` (zero edits to tracked files,
 // zero file deletions):
 //
 //   LM1  Coeff / Gate Corruption       corrupts a bare-beat gate coefficient & Phi_odd witness;
@@ -12,10 +12,13 @@
 //                                      `sorry`; asserts BOTH static scanner AND live `#print axioms` REJECT
 //   LM4  Silent Definition Weakening   weakens a predicate `def` body while keeping theorem signature &
 //                                      axioms identical; asserts transitive `defBodyHash` comparator REJECTS
+//   LM5  Scope / Overclaim / Isolate   omits `Scope:`/`Does not prove:` on a boundary module, introduces
+//                                      overclaimed headline names, and imports a quarantined module;
+//                                      asserts Gate A, Gate B, and Gate C all REJECT
 //
 // Usage:
 //   tsx --tsconfig tsconfig.json task/check-lean-mutants.ts
-//   tsx --tsconfig tsconfig.json task/check-lean-mutants.ts --no-oleans   (runs LM2, LM3, LM4 without built Vibe .oleans)
+//   tsx --tsconfig tsconfig.json task/check-lean-mutants.ts --no-oleans   (runs LM2..LM5 without built Vibe .oleans)
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -26,7 +29,9 @@ import {
   extractKernelComparatorOnSource,
   findLocalLeanToolchain,
   scanLeanFile,
+  verifyBoundaryScopeContract,
   verifyComparatorFreezeAgainst,
+  verifyNoQuarantinedImports,
   type ComparatorFreeze,
 } from './check-lean'
 import { verifyBridgeSource } from './check-lean-link'
@@ -457,13 +462,108 @@ function runLM4(spec: string, leanBin: string, env: NodeJS.ProcessEnv): MutantRe
   }
 }
 
+// LM5: Missing Scope Contract, Overclaimed Boundary Headline, and Quarantined Import Isolation.
+function runLM5(): MutantResult {
+  const t0 = performance.now()
+  const mutantPath = join(scratchDir, 'Mutant5.lean')
+
+  // Positive control: real frontier_boundary module must pass Gate A, Gate B, and Gate C cleanly.
+  const controlPath = join(proofDir, 'Vibe', 'OsterwalderSchraderContinuumMassGap.lean')
+  if (!existsSync(controlPath)) {
+    return {
+      id: 'LM5',
+      name: 'Scope Contract / Overclaim / Isolation',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: 'missing positive control Vibe/OsterwalderSchraderContinuumMassGap.lean',
+    }
+  }
+  const controlSrc = readFileSync(controlPath, 'utf8')
+  const controlScan = scanLeanFile('Vibe/OsterwalderSchraderContinuumMassGap.lean', controlSrc, true)
+  const controlScope = verifyBoundaryScopeContract(
+    'Vibe/OsterwalderSchraderContinuumMassGap.lean',
+    controlSrc,
+    'frontier_boundary',
+  )
+  const controlQuarantine = verifyNoQuarantinedImports(
+    'Vibe/OsterwalderSchraderContinuumMassGap.lean',
+    controlScan.codeOnly,
+  )
+  if (controlScan.errors.length > 0 || controlScope.length > 0 || controlQuarantine.length > 0) {
+    return {
+      id: 'LM5',
+      name: 'Scope Contract / Overclaim / Isolation',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: `positive control failed: ${[...controlScan.errors, ...controlScope, ...controlQuarantine][0]}`,
+    }
+  }
+
+  // Negative control: boundary file missing Scope/Does not prove, importing a quarantined module,
+  // and declaring overclaimed headline theorem names.
+  const mutantSrc = [
+    'import Vibe.QualiaIndependence',
+    '',
+    '/-!',
+    'Unscoped boundary draft without mandatory scope disclaimer.',
+    '-/',
+    '',
+    'set_option autoImplicit false',
+    '',
+    'namespace Vibe',
+    '',
+    'theorem thm_clay_millennium_proved (n : Nat) : n + 0 = n := by',
+    '  exact Nat.add_zero n',
+    '',
+    'theorem thm_human_eeg_qualia_proved (n : Nat) : 0 + n = n := by',
+    '  exact Nat.zero_add n',
+    '',
+    'end Vibe',
+    '',
+  ].join('\n')
+
+  writeFileSync(mutantPath, mutantSrc, 'utf8')
+
+  const scan = scanLeanFile('Vibe/Mutant5.lean', mutantSrc, true)
+  const scopeErrors = verifyBoundaryScopeContract('Vibe/Mutant5.lean', mutantSrc, 'frontier_boundary')
+  const quarantineErrors = verifyNoQuarantinedImports('Vibe/Mutant5.lean', scan.codeOnly)
+
+  const caughtMissingScope = scopeErrors.some(e => e.includes('missing `Scope:`'))
+  const caughtMissingDoesNot = scopeErrors.some(e => e.includes('missing `Does not prove:`'))
+  const caughtClayOverclaim = scan.errors.some(e => e.includes('clay_millennium'))
+  const caughtEegOverclaim = scan.errors.some(e => e.includes('human_eeg'))
+  const caughtQualiaOverclaim = scan.errors.some(e => e.includes('qualia_proved'))
+  const caughtQuarantineImport = quarantineErrors.some(e => e.includes('Vibe.QualiaIndependence'))
+
+  const killed =
+    caughtMissingScope &&
+    caughtMissingDoesNot &&
+    caughtClayOverclaim &&
+    caughtEegOverclaim &&
+    caughtQualiaOverclaim &&
+    caughtQuarantineImport
+
+  return {
+    id: 'LM5',
+    name: 'Scope Contract / Overclaim / Isolation',
+    killed,
+    skipped: false,
+    ms: Number((performance.now() - t0).toFixed(1)),
+    detail: killed
+      ? 'Gates A/B/C caught 6/6 (missing Scope, missing Does not prove, clay_millennium, human_eeg, qualia_proved, quarantined import)'
+      : `SURVIVED: scope=${caughtMissingScope}, doesNot=${caughtMissingDoesNot}, clay=${caughtClayOverclaim}, eeg=${caughtEegOverclaim}, qualia=${caughtQualiaOverclaim}, quar=${caughtQuarantineImport}`,
+  }
+}
+
 function main(): void {
   const noOleans = process.argv.includes('--no-oleans')
   mkdirSync(scratchDir, { recursive: true })
 
   const tc = getToolchain()
   console.log('=================================================================================')
-  console.log(`LEAN-LEVEL NEGATIVE-CONTROL MUTANT HARNESS (LM1..LM4, toolchain=${tc.spec})`)
+  console.log(`LEAN-LEVEL NEGATIVE-CONTROL MUTANT HARNESS (LM1..LM5, toolchain=${tc.spec})`)
   console.log('=================================================================================')
 
   const results: MutantResult[] = [
@@ -471,6 +571,7 @@ function main(): void {
     runLM2(),
     runLM3(tc.leanBin, tc.env),
     runLM4(tc.spec, tc.leanBin, tc.env),
+    runLM5(),
   ]
 
   for (const r of results) {

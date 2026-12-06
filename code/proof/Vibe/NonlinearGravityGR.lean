@@ -23,6 +23,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: (`` & ``): Nonlinear Gravity, Schur-Complement Coarse-Graining, 1-Loop Lattice Ward Structure, Classical GR Bounds, Sen `106/45` Formula, and Toy Page Curve
 
+Scope: Linearized D_4 Regge diffeomorphism invariance and curved scaling, Bahr-Dittrich Pachner RG contraction, 1-loop lattice Ward graviton mass protection, and finite-dimensional Shannon/Page entropy bounds with bare M_pair stabilizer breaking.
+Does not prove: Non-perturbative 4D quantum gravity, full nonlinear general relativity emergence, or dynamical black-hole evaporation in bare U.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.PlebanskiDarkFlux` and
 `Vibe.HolographicCode` with six machine-checked headline theorems underpinning the 
 engine (`code/compute/physics/d4-gravity-gr-rust/`) and fail-closed verifier
