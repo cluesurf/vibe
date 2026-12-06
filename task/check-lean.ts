@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1136
+const MIN_HEADLINE_THEOREM_COUNT = 1167
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1392,6 +1392,42 @@ const REQUIRED_THEOREMS = [
   'thm_mchl_fhs_plaquette_gauge_invariance_and_chern_quantization',
   'thm_mchl_diophantine_tknn_hofstadter_gap_labeling',
   'thm_mchl_dynamical_ampere_flux_and_landau_degeneracy',
+  // Vibe.PlanckLengthMeshRatio (8 headline)
+  'thm_plm_d4_hyperplane_cut_counts_and_wf4_duality',
+  'thm_plm_bekenstein_ratio_uniqueness_and_monotonicity',
+  'thm_plm_sakharov_species_sum_and_sign_classification',
+  'thm_plm_route_unification_and_spacing_invariance',
+  'thm_plm_hyperbolic_hop_and_d4_shell_identities',
+  'thm_plm_coxeter_3434_exact_hop_and_inradius',
+  'thm_plm_dvali_coarse_graining_and_regge_tightening',
+  'thm_plm_fermion_ratio_positivity_criterion',
+  // Vibe.ChiralWalkAndCurvedHorizon (6 headline)
+  'thm_cw_2t_spinor_sign_and_odd_3k_obstruction',
+  'thm_cw_d4_chiral_isotropy_and_gw_unitary_circle',
+  'thm_cw_covariant_link_gauss_commutation',
+  'thm_cw_chiral_walk_sakharov_positivity_criterion',
+  'thm_cw_hyperbolic_branching_site_vs_port_entanglement_bound',
+  'thm_cw_hyperbolic_page_deficit_exponential_suppression',
+  // Vibe.HyperbolicSystoleAndSubstrates (6 headline)
+  'thm_hss_so5_order_cusp_count_and_alpha_one_fifth',
+  'thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge',
+  'thm_hss_d4_spherical_5design_vs_z4_and_dd_uniqueness',
+  'thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks',
+  'thm_hss_23_substrate_unique_4d_selection',
+  'thm_hss_exact_4d_compact_euler_and_steinberg_roots',
+  // Vibe.PhysicsWallsAndIdentifiability (6 headline)
+  'thm_pw_nuisance_projector_idempotent_and_orthogonal',
+  'thm_pw_balanced_2x2_valence_arousal_orthogonality',
+  'thm_pw_d4_ym_crossover_window_and_lambda_matching',
+  'thm_pw_double_horizon_warp_and_unimodular_decoupling',
+  'thm_pw_spin10_rge_unification_miss_and_threshold_shift',
+  'thm_pw_nonamenable_twosided_dispersion_and_no_recurrence',
+  // Vibe.ObserverPatchReggeEquilibrium (5 headline)
+  'thm_op_jacobson_finite_port_einstein_00',
+  'thm_op_finite_port_forces_positive_regge_deficit',
+  'thm_op_sheaf_overlap_compatibility_and_no_gluing_witness',
+  'thm_op_d4_isotropic_quartic_vs_z4_anisotropy',
+  'thm_op_holographic_screen_vs_bulk_crossover',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

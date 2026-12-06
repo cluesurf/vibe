@@ -247,6 +247,11 @@ const EFFECTIVE_BRIDGE_MODULES = new Set<string>([
   'Vibe.NonlinearReggeEvaporation',
   'Vibe.MultiscaleHyperbolicSimulation',
   'Vibe.DiscreteToContinuousHomomorphism',
+  'Vibe.PlanckLengthMeshRatio',
+  'Vibe.ChiralWalkAndCurvedHorizon',
+  'Vibe.HyperbolicSystoleAndSubstrates',
+  'Vibe.PhysicsWallsAndIdentifiability',
+  'Vibe.ObserverPatchReggeEquilibrium',
 ])
 
 const FRONTIER_BOUNDARY_MODULES = new Set<string>([

@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,136` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,167` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -1776,7 +1776,58 @@ private def manifest_MagneticChernHallAndHuskLandau3434 : List Unit := [
   checkHeadline (@Vibe.MagneticChernHallAndHuskLandau3434.thm_mchl_dynamical_ampere_flux_and_landau_degeneracy)
 ]
 
-/-- Complete `1,136`-theorem manifest aggregator summing ALL `156` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.PlanckLengthMeshRatio` (8 headline theorems). -/
+private def manifest_PlanckLengthMeshRatio : List Unit := [
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_d4_hyperplane_cut_counts_and_wf4_duality),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_bekenstein_ratio_uniqueness_and_monotonicity),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_sakharov_species_sum_and_sign_classification),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_route_unification_and_spacing_invariance),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_hyperbolic_hop_and_d4_shell_identities),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_coxeter_3434_exact_hop_and_inradius),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_dvali_coarse_graining_and_regge_tightening),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_fermion_ratio_positivity_criterion)
+]
+
+/-- `Vibe.ChiralWalkAndCurvedHorizon` (6 headline theorems). -/
+private def manifest_ChiralWalkAndCurvedHorizon : List Unit := [
+  checkHeadline (@Vibe.ChiralWalkAndCurvedHorizon.thm_cw_2t_spinor_sign_and_odd_3k_obstruction),
+  checkHeadline (@Vibe.ChiralWalkAndCurvedHorizon.thm_cw_d4_chiral_isotropy_and_gw_unitary_circle),
+  checkHeadline (@Vibe.ChiralWalkAndCurvedHorizon.thm_cw_covariant_link_gauss_commutation),
+  checkHeadline (@Vibe.ChiralWalkAndCurvedHorizon.thm_cw_chiral_walk_sakharov_positivity_criterion),
+  checkHeadline (@Vibe.ChiralWalkAndCurvedHorizon.thm_cw_hyperbolic_branching_site_vs_port_entanglement_bound),
+  checkHeadline (@Vibe.ChiralWalkAndCurvedHorizon.thm_cw_hyperbolic_page_deficit_exponential_suppression)
+]
+
+/-- `Vibe.HyperbolicSystoleAndSubstrates` (6 headline theorems). -/
+private def manifest_HyperbolicSystoleAndSubstrates : List Unit := [
+  checkHeadline (@Vibe.HyperbolicSystoleAndSubstrates.thm_hss_so5_order_cusp_count_and_alpha_one_fifth),
+  checkHeadline (@Vibe.HyperbolicSystoleAndSubstrates.thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge),
+  checkHeadline (@Vibe.HyperbolicSystoleAndSubstrates.thm_hss_d4_spherical_5design_vs_z4_and_dd_uniqueness),
+  checkHeadline (@Vibe.HyperbolicSystoleAndSubstrates.thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks),
+  checkHeadline (@Vibe.HyperbolicSystoleAndSubstrates.thm_hss_23_substrate_unique_4d_selection),
+  checkHeadline (@Vibe.HyperbolicSystoleAndSubstrates.thm_hss_exact_4d_compact_euler_and_steinberg_roots)
+]
+
+/-- `Vibe.PhysicsWallsAndIdentifiability` (6 headline theorems). -/
+private def manifest_PhysicsWallsAndIdentifiability : List Unit := [
+  checkHeadline (@Vibe.PhysicsWallsAndIdentifiability.thm_pw_nuisance_projector_idempotent_and_orthogonal),
+  checkHeadline (@Vibe.PhysicsWallsAndIdentifiability.thm_pw_balanced_2x2_valence_arousal_orthogonality),
+  checkHeadline (@Vibe.PhysicsWallsAndIdentifiability.thm_pw_d4_ym_crossover_window_and_lambda_matching),
+  checkHeadline (@Vibe.PhysicsWallsAndIdentifiability.thm_pw_double_horizon_warp_and_unimodular_decoupling),
+  checkHeadline (@Vibe.PhysicsWallsAndIdentifiability.thm_pw_spin10_rge_unification_miss_and_threshold_shift),
+  checkHeadline (@Vibe.PhysicsWallsAndIdentifiability.thm_pw_nonamenable_twosided_dispersion_and_no_recurrence)
+]
+
+/-- `Vibe.ObserverPatchReggeEquilibrium` (5 headline theorems). -/
+private def manifest_ObserverPatchReggeEquilibrium : List Unit := [
+  checkHeadline (@Vibe.ObserverPatchReggeEquilibrium.thm_op_jacobson_finite_port_einstein_00),
+  checkHeadline (@Vibe.ObserverPatchReggeEquilibrium.thm_op_finite_port_forces_positive_regge_deficit),
+  checkHeadline (@Vibe.ObserverPatchReggeEquilibrium.thm_op_sheaf_overlap_compatibility_and_no_gluing_witness),
+  checkHeadline (@Vibe.ObserverPatchReggeEquilibrium.thm_op_d4_isotropic_quartic_vs_z4_anisotropy),
+  checkHeadline (@Vibe.ObserverPatchReggeEquilibrium.thm_op_holographic_screen_vs_bulk_crossover)
+]
+
+/-- Complete `1,167`-theorem manifest aggregator summing ALL `161` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1933,4 +1984,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CorrelatedNoiseThreshold3434.length +
   manifest_VirtualS1FibrationAndQuantumPushforward3434.length +
   manifest_CyclotomicBornSubgroupAndEinselection3434.length +
-  manifest_MagneticChernHallAndHuskLandau3434.length
+  manifest_MagneticChernHallAndHuskLandau3434.length +
+  manifest_PlanckLengthMeshRatio.length +
+  manifest_ChiralWalkAndCurvedHorizon.length +
+  manifest_HyperbolicSystoleAndSubstrates.length +
+  manifest_PhysicsWallsAndIdentifiability.length +
+  manifest_ObserverPatchReggeEquilibrium.length
