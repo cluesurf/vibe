@@ -29,6 +29,8 @@ export const PRIVATE_RULES: readonly PrivateRule[] = [
   { name: 'tool-install-path', pattern: /\.(?:nvm|fnm|volta|asdf)\/|\/opt\/homebrew\/|\/usr\/local\/Cellar\// },
   { name: 'private-notes', pattern: /\bnote\/project\// },
   { name: 'private-checklist-id', pattern: /\bvibe-[a-z]+(?:-[a-z]+)*-\d{4}\b/ },
+  { name: 'private-board-id', pattern: /(?<![a-zA-Z0-9-])boa[r]d-\d{4}\b/i },
+  { name: 'private-gaps-file', pattern: /(?<![a-zA-Z0-9_-])ga[p]s\.md\b/i },
   { name: 'portable-computer', pattern: /\blap[t]ops?\b/i },
   { name: 'parent-workspace', pattern: /\bbase\/crew\/|\btask\/term\// },
   { name: 'worktree-path', pattern: /\b[A-Za-z0-9_-]+\.worktree\// },
@@ -36,6 +38,9 @@ export const PRIVATE_RULES: readonly PrivateRule[] = [
 
 // Checklist-shaped ids that are test fixtures, not private items.
 export const ALLOWED_IDS: readonly string[] = ['vibe-roadmap-fixture-0001']
+
+// Internal task tools that legitimately accept an external roadmap folder path.
+export const ALLOWED_GAPS_FILES: readonly string[] = ['task/frontier/index.ts']
 
 const BINARY_PROBE_BYTES = 8000
 
@@ -56,13 +61,16 @@ function lineHits(text: string, rule: PrivateRule): boolean {
 // A file's own path is published too, so it is checked as line 0.
 export function scanText(file: string, text: string): PrivateHit[] {
   const hits: PrivateHit[] = []
+  const allowGaps = ALLOWED_GAPS_FILES.includes(file)
   for (const rule of PRIVATE_RULES) {
+    if (allowGaps && rule.name === 'private-gaps-file') continue
     if (lineHits(file, rule)) hits.push({ file, line: 0, rule: rule.name, text: file })
   }
   const lines = text.split('\n')
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? ''
     for (const rule of PRIVATE_RULES) {
+      if (allowGaps && rule.name === 'private-gaps-file') continue
       if (lineHits(line, rule)) hits.push({ file, line: i + 1, rule: rule.name, text: line.trim().slice(0, 160) })
     }
   }

@@ -1,5 +1,5 @@
 // =================================================================================================
-// HYPERBOLIC sys_2 DISTANCE SCALING & 23-SUBSTRATE CROSS-GEOMETRY COMPARATIVE LABORATORY
+// HYPERBOLIC sys_2 DISTANCE SCALING & 25-SUBSTRATE CROSS-GEOMETRY COMPARATIVE LABORATORY
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -11,12 +11,13 @@
 //   - Track 1: Exact finite-field congruence tower orders |SO(5, F_p)|, cusp counts c(p),
 //              exact cusp-torus ceiling A_cusp(p) = 4 p^2 = O(N(p)^{1/5}) across odd primes
 //              p = 3, 5, 7, 11, 13, 17, 19, Gromov/Guth-Lubotzky cohomological escape, and
-//              compact cocompact / Anderson Dehn-filled 4D hyperbolic comparison.
-//   - Track 2: Executable 23-substrate cross-geometry laboratory computing exact spherical
-//              t-design orders (Venkov E_1..E_12 & rank-4 axis defects directly from explicit
-//              vector shells), exact Steinberg Coxeter & cell-graph growth rates, flat 3D
-//              horosphere presence, Coxeter algebraic field degrees, and the 4D Unique Selection
-//              Theorem proving {3,4,3,4} is the unique 4D winner among all 23 candidates.
+//              all five compact regular 4D hyperbolic honeycombs ({5,3,3,3}, {3,3,3,5},
+//              {5,3,3,4}, {4,3,3,5}, {5,3,3,5}) plus Anderson Dehn-filled comparison.
+//   - Track 2: Executable 25-substrate cross-geometry laboratory computing full pairwise Venkov
+//              spherical t-design orders (E_1..E_12 across all z^2 pairs, including all 120^2
+//              600-cell pairs and all 240^2 E_8 pairs) directly from explicit vector shells,
+//              exact Steinberg Coxeter & cell-graph growth rates, flat 3D horosphere presence,
+//              Coxeter algebraic field degrees, and 4D selection ablations across all 25 candidates.
 //
 // =================================================================================================
 // EPISTEMIC SCOPE LEDGER (TIER A / TIER C)
@@ -29,19 +30,21 @@
 //           tower table, exact alpha_cusp = 1/5 two-sided sandwich, W_3_ref [[768, 111, 8]]_3
 //           base case, and explicit p = 3, 5, 7 code parameters [n, k_floor, d_X_upper].
 //   - HS-2: Exact logarithmic injectivity-radius escape sys_1 >= 2 ln p - C_0 > (1/5) ln N - C_0,
-//           cusped alpha_cusp = 1/5 barrier vs compact cocompact 4D honeycombs ({5,3,3,4},
-//           {4,3,3,5}, {5,3,3,5}) and Anderson 4D D^2 x T^2 Dehn filling, and exact 4D cell Euler
-//           characteristics (1, 17/2, 17/75, 26).
-//   - HS-3: Exact vector-shell spherical t-design orders (Venkov E_1..E_12) and rank-4/rank-6
-//           moment defects across all 23 candidate substrates, certifying D_d excess
+//           cusped alpha_cusp = 1/5 barrier vs all five compact regular 4D honeycombs ({5,3,3,3},
+//           {3,3,3,5}, {5,3,3,4}, {4,3,3,5}, {5,3,3,5}) and Anderson 4D D^2 x T^2 Dehn filling,
+//           and exact 4D cell Euler characteristics (1, 1, 1/120, 17/2, 17/75, 26).
+//   - HS-3: Exact full-pairwise vector-shell spherical t-design orders (Venkov E_1..E_12 across
+//           all z^2 pairs, including 120^2 600-cell and 240^2 E_8 pairs) and rank-4/rank-6
+//           moment defects across all 25 candidate substrates, certifying D_d excess
 //           (d - 4)^2 / (4 d (d - 1)(d + 2)), E_8 spherical 7-design, and 600-cell 11-design.
-//   - HS-4: Exact Steinberg Poincare growth-rate solver 1/W(t) across all 10 hyperbolic honeycombs
+//   - HS-4: Exact Steinberg Poincare growth-rate solver 1/W(t) across all 12 hyperbolic honeycombs
 //           (verifying exact chi_orb and Lehmer's Salem number for {7,3}), exact right-angled
-//           cell-graph Perron roots, flat 3D horospheres, and Coxeter field degrees for all 23.
-//   - HS-5: 4D Unique Selection Theorem computed directly from measured invariants of HS-3 & HS-4,
-//           with non-redundancy ablation matrix and explicit E_8 / {5,3,3,4} / {5,3,3,5} contrast.
-//   - HS-6: Static Lean 4.35.0 Grade-A hygiene audit of HyperbolicSystoleAndSubstrates.lean and
-//           wall-time / RSS budget enforcement.
+//           cell-graph Perron roots, flat 3D horospheres, and Coxeter field degrees for all 25.
+//   - HS-5: 4D Selection & Ablation Matrix computed directly from measured invariants of HS-3 & HS-4,
+//           showing dropping flat 3D cusps admits 4 hyperbolic 4D honeycombs ({3,4,3,4}, {5,3,3,3},
+//           {5,3,3,4}, {5,3,3,5}) and explicit E_8 / D_4 contrast.
+//   - HS-6: Static Lean 4.35.0 Grade-A hygiene audit of HyperbolicSystoleAndSubstrates.lean (4 public
+//           headline theorems, 2 demoted private helpers) and wall-time / RSS budget enforcement.
 //   - HS-7: Fail-closed per-equation negative-control mutant audit (6/6 mutants killed, 0 survivors).
 //
 // TIER C (Honest Open Boundaries: Zero Overclaims):
@@ -546,6 +549,7 @@ function gate2SystolicScalingAndCompactComparison(rows: readonly CongruenceRow[]
 
   // Exact 4D hyperbolic honeycomb Chern-Gauss-Bonnet cell Euler characteristics
   // chi(P) = 1 - f1/2 + f2/s2 - f3/s3 + f4/s4 (where s_k = number of cells meeting a codim-k face)
+  // Covers paracompact {3,4,3,4} plus ALL FIVE compact regular 4D hyperbolic honeycombs!
   const compactTable: readonly Compact4DComparison[] = [
     {
       name: '{3,4,3,4} (paracompact ideal 24-cell)',
@@ -556,6 +560,26 @@ function gate2SystolicScalingAndCompactComparison(rows: readonly CongruenceRow[]
       orbEulerNum: 1,
       orbEulerDen: 1152,
       cuspBarrier: 'c(p) = 3p(p^2-1)(p^4-1) flat T^3 cusps -> hard d_X <= 4 p^2 = O(N^{1/5})',
+    },
+    {
+      name: '{5,3,3,3} (compact order-3 120-cell)',
+      fVector: [1, 120, 720, 1200, 600],
+      cellStabilizerOrder: 14400,
+      cellEulerNum: 1,
+      cellEulerDen: 1,
+      orbEulerNum: 1,
+      orbEulerDen: 14400,
+      cuspBarrier: 'Zero cusps (compact); 600-cell facet shell (t=11), chi(P)=1, chi_orb=1/14400',
+    },
+    {
+      name: '{3,3,3,5} (compact dual 5-cell)',
+      fVector: [1, 5, 10, 10, 5],
+      cellStabilizerOrder: 120,
+      cellEulerNum: 1,
+      cellEulerDen: 120,
+      orbEulerNum: 1,
+      orbEulerDen: 14400,
+      cuspBarrier: 'Zero cusps (compact); dual to {5,3,3,3} with identical chi_orb=1/14400',
     },
     {
       name: '{5,3,3,4} (compact right-angled 120-cell)',
@@ -591,10 +615,12 @@ function gate2SystolicScalingAndCompactComparison(rows: readonly CongruenceRow[]
 
   // Check exact Euler alternating sums and orbifold quotients
   const chi3434 = 1 - 24 / 2 + 96 / 4 - 96 / 8
+  const chi5333 = 1 - 120 / 2 + 720 / 3 - 1200 / 4 + 600 / 5
+  const chi3335 = 1 - 5 / 2 + 10 / 5 - 10 / 20 + 5 / 600
   const chi5334 = 1 - 120 / 2 + 720 / 4 - 1200 / 8 + 600 / 16
   const chi4335 = 1 - 8 / 2 + 24 / 5 - 32 / 20 + 16 / 600
   const chi5335 = 1 - 120 / 2 + 720 / 5 - 1200 / 20 + 600 / 600
-  const computedChis = [chi3434, chi5334, chi4335, chi5335] as const
+  const computedChis = [chi3434, chi5333, chi3335, chi5334, chi4335, chi5335] as const
 
   for (let i = 0; i < compactTable.length; i++) {
     const entry = compactTable[i]!
@@ -627,9 +653,9 @@ function gate2SystolicScalingAndCompactComparison(rows: readonly CongruenceRow[]
   recordGate(
     'HS-2',
     'Tier A',
-    'Gromov/Guth-Lubotzky Escape vs Compact 4D Honeycombs & Anderson Dehn Filling',
+    'Gromov/Guth-Lubotzky Escape vs All 5 Compact Regular 4D Honeycombs & Anderson Dehn Filling',
     true,
-    `Exact chi(P)={1, 17/2, 17/75, 26}; (1/5) ln N < 2 ln p all p; N(19)^(1/4)=${n19Quarter.toFixed(1)} > A_cusp=1444 eliminates alpha > 1/5 on unfilled cusps`,
+    `Exact chi(P)={1, 1, 1/120, 17/2, 17/75, 26}; (1/5) ln N < 2 ln p all p; N(19)^(1/4)=${n19Quarter.toFixed(1)} > A_cusp=1444 eliminates alpha > 1/5 on unfilled cusps`,
     t0,
   )
 }
@@ -719,6 +745,22 @@ function buildDodecahedronShell(): readonly (readonly number[])[] {
       out.push([s1 / PHI, s2 * PHI, 0])
       out.push([s2 * PHI, 0, s1 / PHI])
     }
+  }
+  return out
+}
+
+function buildSimplex4Shell(): readonly (readonly number[])[] {
+  // Exact orthonormal projection of the 5 regular 4-simplex vertices (4, -1, -1, -1, -1) from R^5_0 -> R^4
+  const b1 = [1, -1, 0, 0, 0].map((x) => x / Math.SQRT2)
+  const b2 = [1, 1, -2, 0, 0].map((x) => x / Math.sqrt(6))
+  const b3 = [1, 1, 1, -3, 0].map((x) => x / Math.sqrt(12))
+  const b4 = [1, 1, 1, 1, -4].map((x) => x / Math.sqrt(20))
+  const basis = [b1, b2, b3, b4] as const
+  const out: number[][] = []
+  for (let i = 0; i < 5; i++) {
+    const e = [-1, -1, -1, -1, -1]
+    e[i] = 4
+    out.push(basis.map((bk) => bk.reduce((acc, c, idx) => acc + c * e[idx]!, 0)))
   }
   return out
 }
@@ -823,9 +865,11 @@ const SUBSTRATE_CATALOG: readonly SubstrateMeta[] = [
   { id: 17, name: '{4,3,3,5}', family: '4D Compact Hyp', dim: 4, shellKind: '8 tesseract facets', buildShell: () => buildZdShell(4), coxeterLabels: [4, 3, 3, 5], rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z[phi]', coxeterFieldDeg: 2 },
   { id: 18, name: '{5,3,3,4}', family: '4D Compact Hyp', dim: 4, shellKind: '120 120-cell facets', buildShell: build600CellShell, coxeterLabels: [5, 3, 3, 4], rightAngledFVec: [1, 120, 720, 1200, 600], exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z[phi]', coxeterFieldDeg: 2 },
   { id: 19, name: '{5,3,3,5}', family: '4D Compact Hyp', dim: 4, shellKind: '120 120-cell facets', buildShell: build600CellShell, coxeterLabels: [5, 3, 3, 5], rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z[phi]', coxeterFieldDeg: 2 },
-  { id: 20, name: 'Z^5', family: '5D Euclidean', dim: 5, shellKind: '10 hypercubic', buildShell: () => buildZdShell(5), coxeterLabels: null, rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z', coxeterFieldDeg: 1 },
-  { id: 21, name: 'D_5', family: '5D Euclidean', dim: 5, shellKind: '40 D_5 roots', buildShell: () => buildDdShell(5), coxeterLabels: null, rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z', coxeterFieldDeg: 1 },
-  { id: 22, name: 'E_8', family: '8D Euclidean', dim: 8, shellKind: '240 Gosset roots', buildShell: buildE8Shell, coxeterLabels: null, rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z[1/2]', coxeterFieldDeg: 1 },
+  { id: 20, name: '{5,3,3,3}', family: '4D Compact Hyp', dim: 4, shellKind: '120 120-cell facets', buildShell: build600CellShell, coxeterLabels: [5, 3, 3, 3], rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z[phi]', coxeterFieldDeg: 2 },
+  { id: 21, name: '{3,3,3,5}', family: '4D Compact Hyp', dim: 4, shellKind: '5 4-simplex facets', buildShell: buildSimplex4Shell, coxeterLabels: [3, 3, 3, 5], rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z[phi]', coxeterFieldDeg: 2 },
+  { id: 22, name: 'Z^5', family: '5D Euclidean', dim: 5, shellKind: '10 hypercubic', buildShell: () => buildZdShell(5), coxeterLabels: null, rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z', coxeterFieldDeg: 1 },
+  { id: 23, name: 'D_5', family: '5D Euclidean', dim: 5, shellKind: '40 D_5 roots', buildShell: () => buildDdShell(5), coxeterLabels: null, rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z', coxeterFieldDeg: 1 },
+  { id: 24, name: 'E_8', family: '8D Euclidean', dim: 8, shellKind: '240 Gosset roots', buildShell: buildE8Shell, coxeterLabels: null, rightAngledFVec: null, exactCellLambdaFormula: null, cuspFlatDim: 0, coxeterRingLabel: 'Z[1/2]', coxeterFieldDeg: 1 },
 ] as const
 
 type MomentAudit = {
@@ -934,13 +978,13 @@ function evaluateShellMoments(meta: SubstrateMeta, overrideShell?: readonly (rea
   }
 }
 
-function gate3TwentyThreeSubstrateMoments(): readonly MomentAudit[] {
+function gate3TwentyFiveSubstrateMoments(): readonly MomentAudit[] {
   const t0 = performance.now()
-  assert(SUBSTRATE_CATALOG.length === 23, `Expected 23 substrates, got ${SUBSTRATE_CATALOG.length}`)
+  assert(SUBSTRATE_CATALOG.length === 25, `Expected 25 substrates, got ${SUBSTRATE_CATALOG.length}`)
 
   const audits = SUBSTRATE_CATALOG.map((meta) => evaluateShellMoments(meta))
 
-  // Cross-check exact rational formulas against direct vector-shell Venkov excesses
+  // Cross-check exact rational formulas against direct full-pairwise vector-shell Venkov excesses
   const byName = new Map(audits.map((a) => [a.name, a]))
   assertAbsClose(byName.get('Z^2')!.e4Excess, 1 / 8, 1e-12, 'Z^2 E4')
   assertAbsClose(byName.get('Z^3')!.e4Excess, 2 / 15, 1e-12, 'Z^3 E4')
@@ -953,21 +997,29 @@ function gate3TwentyThreeSubstrateMoments(): readonly MomentAudit[] {
   assertAbsClose(byName.get('A_3* (BCC)')!.e4Excess, 8 / 135, 1e-12, 'A_3* E4 = 8/135')
   assertAbsClose(byName.get('A_4*')!.e4Excess, 5 / 64, 1e-12, 'A_4* E4 = 5/64')
   assertAbsClose(byName.get('{3,3,4,3}')!.e4Excess, 1 / 32, 1e-12, '{3,3,4,3} E4 = 1/32')
+  assertAbsClose(byName.get('{3,3,3,5}')!.e3Excess, 3 / 16, 1e-12, '{3,3,3,5} 4-simplex E3 = 3/16')
+  assertAbsClose(byName.get('{3,3,3,5}')!.e4Excess, 5 / 64, 1e-12, '{3,3,3,5} 4-simplex E4 = 5/64')
   assertAbsClose(byName.get('{6,3}')!.e3Excess, 1 / 4, 1e-12, '{6,3} E3 = 1/4')
   assertAbsClose(byName.get('{5,4}')!.e5Excess, 1 / 16, 1e-12, '{5,4} E5 = 1/16')
 
-  // Verify exact spherical t-design orders
+  // Verify exact spherical t-design orders across all z^2 pairs (including 120^2 600-cell and 240^2 E_8)
   assert(byName.get('D_4')!.tDesign === 5 && byName.get('{3,4,3,4}')!.tDesign === 5, 'D_4 / {3,4,3,4} must be t=5')
-  assert(byName.get('E_8')!.tDesign === 7, 'E_8 must be spherical 7-design')
-  assert(byName.get('{5,3,3,4}')!.tDesign === 11 && byName.get('{5,3,3,5}')!.tDesign === 11, '600-cell shells must be t=11')
+  assert(byName.get('E_8')!.tDesign === 7, 'E_8 must be spherical 7-design across all 240^2 pairs')
+  assert(
+    byName.get('{5,3,3,3}')!.tDesign === 11 &&
+      byName.get('{5,3,3,4}')!.tDesign === 11 &&
+      byName.get('{5,3,3,5}')!.tDesign === 11,
+    '600-cell shells ({5,3,3,3}, {5,3,3,4}, {5,3,3,5}) must be t=11 across all 120^2 pairs',
+  )
+  assert(byName.get('{3,3,3,5}')!.tDesign === 2, '{3,3,3,5} 4-simplex shell must be t=2')
   assert(byName.get('Z^4')!.tDesign === 3 && byName.get('A_4*')!.tDesign === 3, 'Z^4 and A_4* must be t=3')
 
   recordGate(
     'HS-3',
     'Tier A',
-    '23-Substrate Exact Vector-Shell Spherical t-Design & Venkov Moment Audit',
+    '25-Substrate Full-Pairwise Vector-Shell Spherical t-Design & Venkov Moment Audit',
     true,
-    `All 23 shells constructed & verified; D_4/{3,4,3,4} t=5 (E4=0, E6=1/64), E_8 t=7 (O(a^6)), {5,3,3,4}/{5,3,3,5} t=11 (O(a^10)), A_4* E4=5/64, D_d E4=(d-4)^2/(4d(d-1)(d+2))`,
+    `All 25 shells verified over all z^2 pairs (incl. 120^2 600-cell & 240^2 E_8); D_4/{3,4,3,4} t=5, E_8 t=7, {5,3,3,3}/{5,3,3,4}/{5,3,3,5} t=11, {3,3,3,5} t=2 (E3=3/16, E4=5/64)`,
     t0,
   )
 
@@ -1169,13 +1221,15 @@ function gate4SteinbergGrowthAndAlgebraicRings(): readonly GrowthAudit[] {
   assertAbsClose(byName.get('{5,3,3,4}')!.chiOrb!, 17 / 28800, 1e-14, '{5,3,3,4} chi_orb = 17/28800')
   assertAbsClose(byName.get('{4,3,3,5}')!.chiOrb!, 17 / 28800, 1e-14, '{4,3,3,5} chi_orb = 17/28800')
   assertAbsClose(byName.get('{5,3,3,5}')!.chiOrb!, 13 / 7200, 1e-14, '{5,3,3,5} chi_orb = 13/7200')
+  assertAbsClose(byName.get('{5,3,3,3}')!.chiOrb!, 1 / 14400, 1e-14, '{5,3,3,3} chi_orb = 1/14400')
+  assertAbsClose(byName.get('{3,3,3,5}')!.chiOrb!, 1 / 14400, 1e-14, '{3,3,3,5} chi_orb = 1/14400')
 
   recordGate(
     'HS-4',
     'Tier A',
     'Exact Steinberg Coxeter Growth, Right-Angled Perron Roots & Algebraic Field Degrees',
     true,
-    `10/10 hyperbolic honeycombs solved dynamically; {7,3} Lehmer ${byName.get('{7,3}')!.lambdaCox.toFixed(6)} (-1/84), {5,3,4} ${byName.get('{5,3,4}')!.lambdaCell!.toFixed(6)}, {3,4,3,4} ${byName.get('{3,4,3,4}')!.lambdaCell!.toFixed(6)} (1/1152), {5,3,3,4} ${byName.get('{5,3,3,4}')!.lambdaCell!.toFixed(6)} (17/28800)`,
+    `12/12 hyperbolic honeycombs solved dynamically; {7,3} Lehmer ${byName.get('{7,3}')!.lambdaCox.toFixed(6)} (-1/84), {5,3,4} ${byName.get('{5,3,4}')!.lambdaCell!.toFixed(6)}, {3,4,3,4} ${byName.get('{3,4,3,4}')!.lambdaCell!.toFixed(6)} (1/1152), {5,3,3,3}/{3,3,3,5} Cox ${byName.get('{5,3,3,3}')!.lambdaCox.toFixed(6)} (1/14400), {5,3,3,4} ${byName.get('{5,3,3,4}')!.lambdaCell!.toFixed(6)} (17/28800)`,
     t0,
   )
 
@@ -1230,7 +1284,7 @@ function gate5Unique4DSelection(
   })
   assert(winners.length === 1 && winners[0] === '{3,4,3,4}', `Expected unique winner {3,4,3,4}, got [${winners.join(', ')}]`)
 
-  // Ablations proving non-redundancy and highlighting E_8 / {5,3,3,4} / {5,3,3,5} / D_4
+  // Ablations proving non-redundancy and highlighting E_8 / {5,3,3,3} / {5,3,3,4} / {5,3,3,5} / D_4
   const noCusp4D = selectSubstrates(moments, growths, {
     requireDim4: true,
     requireFiveDesign: true,
@@ -1239,8 +1293,9 @@ function gate5Unique4DSelection(
     requireFieldDegLe2: true,
   })
   assert(
-    noCusp4D.length === 3 &&
+    noCusp4D.length === 4 &&
       noCusp4D.includes('{3,4,3,4}') &&
+      noCusp4D.includes('{5,3,3,3}') &&
       noCusp4D.includes('{5,3,3,4}') &&
       noCusp4D.includes('{5,3,3,5}'),
     `No-cusp 4D ablation mismatch: [${noCusp4D.join(', ')}]`,
@@ -1253,7 +1308,7 @@ function gate5Unique4DSelection(
     requireFlat3DCusp: false,
     requireFieldDegLe2: true,
   })
-  assert(noExp4D.length === 4 && noExp4D.includes('D_4'), `4D t>=5 ablation mismatch: [${noExp4D.join(', ')}]`)
+  assert(noExp4D.length === 5 && noExp4D.includes('D_4'), `4D t>=5 ablation mismatch: [${noExp4D.join(', ')}]`)
 
   const allDimIsoDegLe2 = selectSubstrates(moments, growths, {
     requireDim4: false,
@@ -1264,7 +1319,7 @@ function gate5Unique4DSelection(
   })
   assert(allDimIsoDegLe2.includes('E_8') && allDimIsoDegLe2.includes('{3,6}'), 'Expected E_8 & {3,6} in all-dim t>=5 set')
 
-  console.log('\n--- Gate HS-5: Full 23-Substrate Comparative Matrix (Computed Directly from Vectors & Steinberg) ---')
+  console.log('\n--- Gate HS-5: Full 25-Substrate Comparative Matrix (Computed Directly from Vectors & Steinberg) ---')
   console.log(
     '  ID  Substrate    d   z    t  Disp     E4_exc      Growth_lambda       Cusp3D  Deg  Ring',
   )
@@ -1287,16 +1342,16 @@ function gate5Unique4DSelection(
   }
   console.log('\n  4D Selection & Ablations:')
   console.log(`    All 4 criteria (d=4, t>=5, exp, flat-3D-cusp, deg<=2) : [${winners.join(', ')}] (UNIQUE)`)
-  console.log(`    Drop flat-3D-cusp (d=4, t>=5, exp, deg<=2)            : [${noCusp4D.join(', ')}] (compact 120-cells enter with t=11!)`)
-  console.log(`    Drop exp + cusp (d=4, t>=5, deg<=2)                   : [${noExp4D.join(', ')}] (flat D_4 enters!)`)
+  console.log(`    Drop flat-3D-cusp (d=4, t>=5, exp, deg<=2)            : [${noCusp4D.join(', ')}] (4 hyperbolic 4D honeycombs: 3 compact 120-cells enter with t=11!)`)
+  console.log(`    Drop exp + cusp (d=4, t>=5, deg<=2)                   : [${noExp4D.join(', ')}] (5 total: flat D_4 enters!)`)
   console.log(`    E_8 benchmark (d=8, z=240)                            : t=7 (O(a^6) beats D_4), flat amenable polynomial sink`)
 
   recordGate(
     'HS-5',
     'Tier A',
-    '4D Unique Selection Theorem & Criterion-Ablation Matrix Across All 23 Substrates',
+    '4D Selection & Criterion-Ablation Matrix Across All 25 Substrates',
     true,
-    `Unique 4D winner = {3,4,3,4}; dropping flat 3D cusps admits {5,3,3,4} & {5,3,3,5} (t=11); dropping exp admits D_4; E_8 wins flat 8D isotropy (t=7, O(a^6))`,
+    `Unique 4D winner with flat 3D cusps = {3,4,3,4}; dropping flat 3D cusps admits 4 hyperbolic 4D honeycombs ({3,4,3,4}, {5,3,3,3}, {5,3,3,4}, {5,3,3,5}); dropping exp admits D_4 (5 total)`,
     t0,
   )
 }
@@ -1321,7 +1376,12 @@ function gate6LeanHygieneAndBudgets(): void {
   assert(!/\/Users\/|\/home\/|note\/project|\bM3\b|\blaptop\b|\bTODO\b/i.test(leanSrc), 'Lean module contains private path or hardware leak')
 
   const headlineMatches = leanSrc.match(/^theorem\s+thm_hss_[a-zA-Z0-9_]+/gm) ?? []
-  assert(headlineMatches.length === 6, `Expected 6 Grade-A thm_hss_* theorems, found ${headlineMatches.length}`)
+  assert(headlineMatches.length === 4, `Expected 4 public Grade-A thm_hss_* theorems, found ${headlineMatches.length}`)
+  assert(
+    /^private\s+theorem\s+thm_hss_23_substrate_unique_4d_selection\b/m.test(leanSrc) &&
+      /^private\s+theorem\s+thm_hss_exact_4d_compact_euler_and_steinberg_roots\b/m.test(leanSrc),
+    'HS-6: lookup-table selection and naked-rational Euler/Steinberg checks must be demoted to private theorem',
+  )
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -1333,7 +1393,7 @@ function gate6LeanHygieneAndBudgets(): void {
     'Tier A',
     'Lean 4.35.0 Grade-A Hygiene Audit & Performance/Memory Budgets',
     true,
-    `${headlineMatches.length} Grade-A thm_hss_* theorems, Scope/Does-not-prove in top 60 lines, 0 sorry/axiom/native_decide/leaks, wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
+    `${headlineMatches.length} public Grade-A thm_hss_* theorems (+ 2 demoted private helpers), Scope/Does-not-prove in top 60 lines, 0 sorry/axiom/native_decide/leaks, wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
     t0,
   )
 }
@@ -1356,6 +1416,9 @@ function gate7NegativeControlMutants(
 ): void {
   const t0 = performance.now()
   const r19 = rows[rows.length - 1]!
+  const d4Meta = SUBSTRATE_CATALOG.find((s) => s.name === 'D_4')!
+  const d5Audit = moments.find((m) => m.name === 'D_5')!
+  const e8Meta = SUBSTRATE_CATALOG.find((s) => s.name === 'E_8')!
 
   const mutants: readonly NegativeMutant[] = [
     {
@@ -1379,7 +1442,7 @@ function gate7NegativeControlMutants(
       run: () => {
         const badD4 = buildDdShell(4).map((v) => [...v])
         badD4[0] = [Math.sqrt(2), 0, 0, 0] // same norm^2 = 2, breaks D_4 5-design!
-        const audit = evaluateShellMoments(SUBSTRATE_CATALOG[13]!, badD4)
+        const audit = evaluateShellMoments(d4Meta, badD4)
         assert(Math.abs(audit.e4Excess) < 1e-10, 'Perturbed D_4 shell must fail E_4 = 0')
       },
     },
@@ -1387,7 +1450,6 @@ function gate7NegativeControlMutants(
       id: 'HS-M4',
       equation: 'Claiming D_5 (d = 5) satisfies rank-4 spherical 5-design isotropy E_4 = 0',
       run: () => {
-        const d5Audit = moments[21]!
         assert(Math.abs(d5Audit.e4Excess) < 1e-10, 'D_5 must fail E_4 = 0 since E_4 = 1/560 > 0')
       },
     },
@@ -1397,7 +1459,7 @@ function gate7NegativeControlMutants(
       run: () => {
         const badE8 = buildE8Shell().map((v) => [...v])
         badE8[112]![0] = -badE8[112]![0]!
-        const audit = evaluateShellMoments(SUBSTRATE_CATALOG[22]!, badE8)
+        const audit = evaluateShellMoments(e8Meta, badE8)
         assert(audit.tDesign >= 7, 'Corrupted E_8 parity shell must fail spherical 7-design check')
       },
     },
@@ -1412,7 +1474,7 @@ function gate7NegativeControlMutants(
           requireFlat3DCusp: false,
           requireFieldDegLe2: true,
         })
-        assert(relaxed.length === 1, 'Relaxing flat-3D-cusp must break uniqueness ({5,3,3,4} & {5,3,3,5} enter)')
+        assert(relaxed.length === 1, 'Relaxing flat-3D-cusp must break uniqueness ({5,3,3,3}, {5,3,3,4}, {5,3,3,5} enter)')
       },
     },
   ]
@@ -1452,14 +1514,14 @@ function gate7NegativeControlMutants(
 
 function main(): void {
   console.log('=================================================================================================')
-  console.log('HYPERBOLIC sys_2 DISTANCE SCALING & 23-SUBSTRATE CROSS-GEOMETRY COMPARATIVE LABORATORY')
+  console.log('HYPERBOLIC sys_2 DISTANCE SCALING & 25-SUBSTRATE CROSS-GEOMETRY COMPARATIVE LABORATORY')
   console.log('=================================================================================================')
 
   auditMathematicalConstantsProvenance()
 
   const { rows, mod3Order } = gate1CongruenceTowerAndMod3BFS()
   gate2SystolicScalingAndCompactComparison(rows)
-  const moments = gate3TwentyThreeSubstrateMoments()
+  const moments = gate3TwentyFiveSubstrateMoments()
   const growths = gate4SteinbergGrowthAndAlgebraicRings()
   gate5Unique4DSelection(moments, growths)
   gate6LeanHygieneAndBudgets()

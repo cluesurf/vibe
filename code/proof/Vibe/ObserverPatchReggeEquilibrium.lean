@@ -20,40 +20,26 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Finite-Port Entanglement-Equilibrium Regge Curvature and Observer-Patch Gluing
 
-Scope: Exact Jacobson fixed-volume geodesic 3-ball entanglement-equilibrium algebra with finite ternary port capacity (`G_eff = a² / (4 σ s_link)` yielding `G_00 = 8 π G_eff δT_00`), exact 4D `D₄` 16-cell honeycomb triangle counts and positive Regge deficit response (`δT_00 > 0 ↔ ε_h > 0`) with sharp saturated-port lower bound, finite-dimensional overlapping observer-patch partial-trace compatibility and observable consensus, explicit incompatible-marginal and SSA-monogamy non-gluing obstructions, exact `D₄` quartic isotropy vs `ℤ⁴` anisotropy and `W(F₄)` sixth-order duality, and 2D holographic screen vs 3D bulk crossover scaling (`r_* = 3 σ`).
-Does not prove: Nonlinear 4D quantum gravity beyond linearized semiclassical entanglement equilibrium, dynamical derivation of modular-equilibrium `δS_matter = 2 π δ⟨K⟩` or equilibrium link entropy `s_link` from bare `U`, Standard Model particle masses from observer patches, or numerical quantum circuit trace norms and Brillouin-zone dispersion sampling inside Lean.
+Scope: Exact 4D `D₄` equilateral-triangle incidence counts (`8` neighbor roots per root, `192` ordered pairs per vertex) and 3D spatial `D₃` slice (`r_0 = 0`) root count (`12`), exact 3D spatial `D₃` Regge deficit response `R^(3) = 2 ρ_L ε_h = 16 π G_eff δT_00` with strict positivity and ternary saturation floor separated explicitly from the 4D spacetime trace equation `R^(4) = -8 π G_eff T^μ_μ` (`0` for conformal matter, `+8 π G_eff ρ` for dust), and polymorphic `CommRing` partial-trace presheaf commutativity and overlap observable consensus for arbitrary finite Hilbert dimensions `(nA, nO, nB)`.
+Does not prove: Nonlinear 4D quantum gravity beyond linearized semiclassical entanglement equilibrium, dynamical derivation of modular-equilibrium `δS_matter = 2 π δ⟨K⟩` or equilibrium link entropy `s_link` from bare `U`, equality between 4D spacetime Ricci scalar `R^(4)` and 3D spatial Ricci scalar `R^(3)`, Standard Model particle masses from observer patches, or numerical quantum circuit trace norms and Brillouin-zone dispersion sampling inside Lean.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization of the exact algebraic, combinatorial, and
-finite-dimensional operator theorems connecting finite-port horizon capacity, Regge deficit
-curvature, overlapping observer-patch gluing, and holographic screen reconstruction.
+Lean `4.35.0` + Mathlib `v4.35.0` formalization with two public headline theorems:
 
-Headline theorems:
+1. `Vibe.ObserverPatchReggeEquilibrium.thm_op_d4_triangle_counts_and_spatial_regge_deficit`:
+   Exact kernel-checked `D₄` equilateral-triangle incidence (`8` neighbor roots per root on
+   `Vibe.Base.D4.root24`, `192` ordered pairs per vertex) and 3D spatial `D₃` slice count (`12`),
+   strictly 3D spatial `D₃` Regge deficit equilibrium `R^(3) = 2 ρ_L ε_h = 16 π G_eff δT_00` with
+   positivity and saturated-port lower bound, plus the exact 4D trace equation
+   `R^(4) = -8 π G_eff T^μ_μ` (`0` for conformal matter, `8 π G_eff ρ` for dust).
+2. `Vibe.ObserverPatchReggeEquilibrium.thm_op_commring_partial_trace_commutativity`:
+   Exact polymorphic `[CommRing R]` partial-trace presheaf commutativity
+   `Tr_{A\B}(Tr_{B\A}(ρ)) = Tr_{B\A}(Tr_{A\B}(ρ))` and overlap observable consensus
+   `⟨O⟩_A = ⟨O⟩_B` for arbitrary finite Hilbert dimensions `(nA, nO, nB)`.
 
-1. `Vibe.ObserverPatchReggeEquilibrium.thm_op_jacobson_finite_port_einstein_00`:
-   Exact fixed-volume geodesic 3-ball area contraction coefficient (`2/90 - 1/18 = -1/30`),
-   exact conformal modular-Hamiltonian radial integral coefficient (`1/3 - 1/5 = 2/15`), exact
-   bridge `G_eff = (a · ℓ_P / a)² = a² / (4 σ s_link)` to `Vibe.PlanckLengthMeshRatio`, and exact
-   bidirectional equivalence `δS_UV + δS_matter = 0 ↔ R^(3) = 16 π G_eff δT_00` and
-   `G_00 = (1/2) R^(3) = 8 π G_eff δT_00`.
-2. `Vibe.ObserverPatchReggeEquilibrium.thm_op_finite_port_forces_positive_regge_deficit`:
-   Exact `D₄` equilateral-triangle incidence count (`8` neighbor roots per root on `root24`,
-   `96` triangles per vertex, `32` per primitive cell), exact `{3,3,4,3}` 16-cell honeycomb
-   flat-space consistency (Euler characteristic `0`, 4-volume `2`, dihedral closure `2π - 3(2π/3) = 0`,
-   hinge-area density `8 √3 / a²`), exact Regge deficit angle `ε_h = (8 π G_eff / ρ_h) δT_00`,
-   strict positivity `δT_00 > 0 ↔ ε_h > 0`, and sharp saturated-port lower bound under `s ≤ s_max`.
-3. `Vibe.ObserverPatchReggeEquilibrium.thm_op_sheaf_overlap_compatibility_and_no_gluing_witness`:
-   Exact partial-trace presheaf compatibility `Tr_{A\B}(Tr_{B\A}(ρ)) = Tr_{B\A}(Tr_{A\B}(ρ))` and
-   overlap observable consensus for arbitrary finite Hilbert dimensions `(nA, nO, nB)`, explicit
-   normalized nonnegative qutrit patch states with incompatible overlap marginals admitting no
-   global state, and SSA entanglement-monogamy non-gluing obstruction for pure overlapping patches.
-4. `Vibe.ObserverPatchReggeEquilibrium.thm_op_d4_isotropic_quartic_vs_z4_anisotropy`:
-   Bridged to `Vibe.Base.D4.root24_sum_dot_sq` and `Vibe.Base.D4.root24_sum_dot_pow4`: proves
-   exact fourth-order `SO(4)` isotropy of the 4D `D₄` Laplacian vs nonzero `1/16` quartic directional
-   anisotropy on `ℤ⁴`, plus exact sixth-order `W(F₄)` self-duality (`1/360`) vs root spread (`1/720`).
-5. `Vibe.ObserverPatchReggeEquilibrium.thm_op_holographic_screen_vs_bulk_crossover`:
-   Exact 2D holographic screen to 3D bulk entropy ratio `S_screen(r) / S_bulk(r) = 3 σ / r`,
-   exact crossover radius `r_* = 3 σ` (`3` for `{4,3,4}` axial, `9` for `D₃` `S²`-average), and
-   strict bulk capacity excess above `3 σ`.
+Elementary algebraic and witness helpers (`thm_op_jacobson_finite_port_einstein_00`,
+`thm_op_sheaf_overlap_compatibility_and_no_gluing_witness`,
+`thm_op_d4_isotropic_quartic_vs_z4_anisotropy`, and `thm_op_holographic_screen_vs_bulk_crossover`)
+are retained as private internal helpers.
 -/
 
 set_option autoImplicit false
@@ -96,10 +82,10 @@ private theorem op_deltaS_tot_factor (a σ s r R3 dT00 : ℝ)
   field_simp
   ring
 
-/-- Headline Theorem 1: Exact fixed-volume geodesic 3-ball entanglement-equilibrium derivation of
-    the semiclassical Einstein `00` constraint `G_00 = (1/2) R^(3) = 8 π G_eff δT_00` with
-    `G_eff = a² / (4 σ s_link)` matching `Vibe.PlanckLengthMeshRatio.plmHorizonRatio`. -/
-theorem thm_op_jacobson_finite_port_einstein_00 :
+/-- Internal helper: fixed-volume geodesic 3-ball entanglement-equilibrium algebra yielding
+    the momentarily static Einstein `00` constraint `G_00 = (1/2) R^(3) = 8 π G_eff δT_00`
+    with `G_eff = a² / (4 σ s_link)`. -/
+private theorem thm_op_jacobson_finite_port_einstein_00 :
     (((2 : ℚ) / 90 - 1 / 18 = -(1 / 30)) ∧ ((1 : ℚ) / 3 - 1 / 5 = 2 / 15)) ∧
     (∀ a σ s : ℝ, 0 < σ → 0 < s →
       opGeff a σ s = (a * Vibe.PlanckLengthMeshRatio.plmHorizonRatio σ s) ^ 2) ∧
@@ -153,56 +139,62 @@ def opD4Dot (r1 r2 : Fin 24) : ℤ :=
 def opD4TriNeighbors (r1 : Fin 24) : ℕ :=
   (List.finRange 24).countP fun r2 => decide (opD4Dot r1 r2 = 1)
 
-/-- Discrete Regge scalar curvature density `R_Regge = 2 ρ_h ε_h` from hinge density `ρ_h` and
-    mean deficit angle `ε_h`. -/
-noncomputable def opReggeScalar (ρH ε : ℝ) : ℝ :=
-  2 * ρH * ε
+/-- Number of 3D spatial `D₃` roots in the `x₀ = 0` hyperplane slice of `D₄`. -/
+def opD3SpatialRootCount : ℕ :=
+  (List.finRange 24).countP fun r => decide (Vibe.Base.D4.root24 r 0 = 0)
 
-/-- Equilibrium Regge deficit angle forced by finite-port entanglement equilibrium:
-    `ε_h = (2 π a² / (σ s ρ_h)) δT_00 = (8 π G_eff / ρ_h) δT_00`. -/
-noncomputable def opReggeDeficit (a σ s ρH dT00 : ℝ) : ℝ :=
-  (2 * Real.pi * a ^ 2) / (σ * s * ρH) * dT00
+/-- Discrete 3D spatial Regge scalar curvature density `R^(3) = 2 ρ_L ε_h` from 1D hinge-length
+    density `ρ_L` and mean spatial deficit angle `ε_h`. -/
+noncomputable def opReggeScalar (ρL ε : ℝ) : ℝ :=
+  2 * ρL * ε
 
-/-- Headline Theorem 2: Exact 4D `D₄` 16-cell honeycomb triangle counts and flat-space dihedral
-    closure, exact finite-port Regge deficit angle `ε_h = (8 π G_eff / ρ_h) δT_00`, strict
-    positivity `δT_00 > 0 ↔ ε_h > 0`, and sharp saturated-port lower bound under `0 < s ≤ s_max`. -/
-theorem thm_op_finite_port_forces_positive_regge_deficit :
+/-- Equilibrium 3D spatial Regge deficit angle forced by finite-port entanglement equilibrium
+    on the spatial `D₃` slice: `ε_h = (2 π a² / (σ s ρ_L)) δT_00 = (8 π G_eff / ρ_L) δT_00`. -/
+noncomputable def opReggeDeficit (a σ s ρL dT00 : ℝ) : ℝ :=
+  (2 * Real.pi * a ^ 2) / (σ * s * ρL) * dT00
+
+/-- Headline Theorem 1: Exact kernel-checked `D₄` equilateral-triangle incidence counts
+    (`8` neighbor roots per root, `192` ordered pairs per vertex) and 3D spatial `D₃` root count
+    (`12`), strictly 3D spatial `D₃` Regge deficit equilibrium `R^(3) = 2 ρ_L ε_h = 16 π G_eff δT_00`
+    with positivity and saturated-port lower bound, separated explicitly from the 4D spacetime
+    Einstein trace equation `R^(4) = -8 π G_eff T^μ_μ` (`0` for conformal matter, `8 π G_eff ρ`
+    for pressureless dust). -/
+theorem thm_op_d4_triangle_counts_and_spatial_regge_deficit :
     ((∀ r1 : Fin 24, opD4TriNeighbors r1 = 8) ∧
-      ((1 : ℤ) - 12 + 32 - 24 + 3 = 0) ∧
-      ((3 : ℚ) * (2 / 3) = 2) ∧
-      (2 * Real.pi - 3 * (2 * Real.pi / 3) = 0) ∧
-      (∀ a : ℝ, 0 < a → (32 * (Real.sqrt 3 / 2 * a ^ 2)) / (2 * a ^ 4) = 8 * Real.sqrt 3 / a ^ 2)) ∧
-    (∀ a σ s r ρH ε dT00 : ℝ, 0 < a → 0 < σ → 0 < s → 0 < r → 0 < ρH →
-      (opDeltaSUV a σ s r (opReggeScalar ρH ε) + opDeltaSMatter r dT00 = 0 ↔
-        ε = opReggeDeficit a σ s ρH dT00) ∧
-      opReggeDeficit a σ s ρH dT00 = (8 * Real.pi * opGeff a σ s / ρH) * dT00) ∧
-    (∀ a σ s ρH dT00 : ℝ, 0 < a → 0 < σ → 0 < s → 0 < ρH →
-      (0 < dT00 ↔ 0 < opReggeDeficit a σ s ρH dT00)) ∧
-    (∀ a σ s smax ρH dT00 : ℝ, 0 < a → 0 < σ → 0 < s → s ≤ smax → 0 < ρH → 0 < dT00 →
-      0 < opReggeDeficit a σ smax ρH dT00 ∧
-      opReggeDeficit a σ smax ρH dT00 ≤ opReggeDeficit a σ s ρH dT00) := by
+      (∑ r1 : Fin 24, opD4TriNeighbors r1) = 192 ∧
+      opD3SpatialRootCount = 12) ∧
+    (∀ a σ s r ρL ε dT00 : ℝ, 0 < a → 0 < σ → 0 < s → 0 < r → 0 < ρL →
+      (opDeltaSUV a σ s r (opReggeScalar ρL ε) + opDeltaSMatter r dT00 = 0 ↔
+        ε = opReggeDeficit a σ s ρL dT00) ∧
+      opReggeDeficit a σ s ρL dT00 = (8 * Real.pi * opGeff a σ s / ρL) * dT00) ∧
+    (∀ a σ s ρL dT00 : ℝ, 0 < a → 0 < σ → 0 < s → 0 < ρL →
+      (0 < dT00 ↔ 0 < opReggeDeficit a σ s ρL dT00)) ∧
+    (∀ a σ s smax ρL dT00 : ℝ, 0 < a → 0 < σ → 0 < s → s ≤ smax → 0 < ρL → 0 < dT00 →
+      0 < opReggeDeficit a σ smax ρL dT00 ∧
+      opReggeDeficit a σ smax ρL dT00 ≤ opReggeDeficit a σ s ρL dT00) ∧
+    (∀ R4 Geff Ttrace ρ : ℝ,
+      (R4 - 2 * R4 = 8 * Real.pi * Geff * Ttrace ↔ R4 = -(8 * Real.pi * Geff * Ttrace)) ∧
+      -(8 * Real.pi * Geff * (0 : ℝ)) = 0 ∧
+      -(8 * Real.pi * Geff * (-ρ)) = 8 * Real.pi * Geff * ρ) := by
   have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
-  refine ⟨⟨by decide, by norm_num, by norm_num, by ring, ?_⟩, ?_, ?_, ?_⟩
-  · intro a ha
-    field_simp
-    ring
-  · intro a σ s r ρH ε dT00 ha hσ hs hr hρ
-    have hE := (thm_op_jacobson_finite_port_einstein_00.2.2.2 a σ s r (opReggeScalar ρH ε) dT00
+  refine ⟨⟨by decide, by decide, by decide⟩, ?_, ?_, ?_, ?_⟩
+  · intro a σ s r ρL ε dT00 ha hσ hs hr hρ
+    have hE := (thm_op_jacobson_finite_port_einstein_00.2.2.2 a σ s r (opReggeScalar ρL ε) dT00
       ha hσ hs hr).1
-    have hForm : opReggeDeficit a σ s ρH dT00 = (8 * Real.pi * opGeff a σ s / ρH) * dT00 := by
+    have hForm : opReggeDeficit a σ s ρL dT00 = (8 * Real.pi * opGeff a σ s / ρL) * dT00 := by
       unfold opReggeDeficit opGeff
       field_simp
       ring
     refine ⟨?_, hForm⟩
     rw [hE, hForm]
     unfold opReggeScalar
-    have h2ρ : 0 < 2 * ρH := by positivity
+    have h2ρ : 0 < 2 * ρL := by positivity
     constructor
     · intro hEq
-      have hMul : 2 * ρH * ε = 2 * ρH * ((8 * Real.pi * opGeff a σ s / ρH) * dT00) := by
+      have hMul : 2 * ρL * ε = 2 * ρL * ((8 * Real.pi * opGeff a σ s / ρL) * dT00) := by
         calc
-          2 * ρH * ε = 16 * Real.pi * opGeff a σ s * dT00 := hEq
-          _ = 2 * ρH * ((8 * Real.pi * opGeff a σ s / ρH) * dT00) := by
+          2 * ρL * ε = 16 * Real.pi * opGeff a σ s * dT00 := hEq
+          _ = 2 * ρL * ((8 * Real.pi * opGeff a σ s / ρL) * dT00) := by
             field_simp
             ring
       exact mul_left_cancel₀ (ne_of_gt h2ρ) hMul
@@ -210,31 +202,33 @@ theorem thm_op_finite_port_forces_positive_regge_deficit :
       rw [hε]
       field_simp
       ring
-  · intro a σ s ρH dT00 ha hσ hs hρ
+  · intro a σ s ρL dT00 ha hσ hs hρ
     unfold opReggeDeficit
-    have hCoeff : 0 < (2 * Real.pi * a ^ 2) / (σ * s * ρH) := by positivity
+    have hCoeff : 0 < (2 * Real.pi * a ^ 2) / (σ * s * ρL) := by positivity
     constructor
     · intro hT
       exact mul_pos hCoeff hT
     · intro hPos
       by_contra hLe
       have hNonpos : dT00 ≤ 0 := le_of_not_gt hLe
-      have hProd : (2 * Real.pi * a ^ 2) / (σ * s * ρH) * dT00 ≤ 0 :=
+      have hProd : (2 * Real.pi * a ^ 2) / (σ * s * ρL) * dT00 ≤ 0 :=
         mul_nonpos_of_nonneg_of_nonpos (le_of_lt hCoeff) hNonpos
       linarith
-  · intro a σ s smax ρH dT00 ha hσ hs hle hρ hT
+  · intro a σ s smax ρL dT00 ha hσ hs hle hρ hT
     have hsmax : 0 < smax := lt_of_lt_of_le hs hle
     unfold opReggeDeficit
     refine ⟨by positivity, ?_⟩
     apply mul_le_mul_of_nonneg_right _ (le_of_lt hT)
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
     have hNum : 0 < 2 * Real.pi * a ^ 2 := by positivity
-    have hσρ : 0 < σ * ρH := by positivity
-    have h1 : σ * s * ρH ≤ σ * smax * ρH := by
-      have h2 : s * (σ * ρH) ≤ smax * (σ * ρH) :=
+    have hσρ : 0 < σ * ρL := by positivity
+    have h1 : σ * s * ρL ≤ σ * smax * ρL := by
+      have h2 : s * (σ * ρL) ≤ smax * (σ * ρL) :=
         mul_le_mul_of_nonneg_right hle (le_of_lt hσρ)
       linarith
     exact mul_le_mul_of_nonneg_left h1 (le_of_lt hNum)
+  · intro R4 Geff Ttrace ρ
+    exact ⟨⟨by intro h; linarith, by intro h; linarith⟩, by ring, by ring⟩
 
 /-! ## Section 3: Overlapping Observer-Patch Sheaf Compatibility and Non-Gluing Obstructions -/
 
@@ -326,11 +320,29 @@ private theorem op_margin_compat {R : Type*} [CommRing R] {nA nO nB : ℕ}
   unfold opMarginA opMarginB opTrRight opTrLeft
   exact Finset.sum_comm
 
-/-- Headline Theorem 3: Exact partial-trace presheaf compatibility and overlap observable
-    consensus for all finite Hilbert dimensions over any commutative ring `R`, explicit
-    incompatible normalized qutrit patch witness admitting no global real state, and SSA
-    monogamy non-gluing obstruction. -/
-theorem thm_op_sheaf_overlap_compatibility_and_no_gluing_witness :
+/-- Headline Theorem 2: Exact polymorphic `[CommRing R]` partial-trace presheaf commutativity
+    `Tr_{A\B}(Tr_{B\A}(ρ)) = Tr_{B\A}(Tr_{A\B}(ρ))` and overlap observable consensus
+    `⟨O⟩_A = ⟨O⟩_B` for all finite Hilbert dimensions `(nA, nO, nB)` over any commutative ring `R`. -/
+theorem thm_op_commring_partial_trace_commutativity :
+    (∀ {R : Type} [CommRing R] (nA nO nB : ℕ)
+      (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → R)
+      (o1 o2 : Fin nO),
+      opMarginA (opTrRight ρ) o1 o2 = opMarginB (opTrLeft ρ) o1 o2) ∧
+    (∀ {R : Type} [CommRing R] (nA nO nB : ℕ)
+      (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → R)
+      (O : Fin nO → Fin nO → R),
+      opPatchExpectA (opTrRight ρ) O = opPatchExpectB (opTrLeft ρ) O) := by
+  refine ⟨?_, ?_⟩
+  · intro R _ nA nO nB ρ o1 o2
+    exact op_margin_compat ρ o1 o2
+  · intro R _ nA nO nB ρ O
+    rw [op_expectA_eq_margin, op_expectB_eq_margin]
+    refine Finset.sum_congr rfl fun o1 _ => Finset.sum_congr rfl fun o2 _ => ?_
+    rw [op_margin_compat ρ o1 o2]
+
+/-- Internal helper: explicit incompatible normalized qutrit patch witness admitting no global
+    real state and elementary SSA monogamy non-gluing obstruction. -/
+private theorem thm_op_sheaf_overlap_compatibility_and_no_gluing_witness :
     (∀ {R : Type} [CommRing R] (nA nO nB : ℕ)
       (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → R)
       (o1 o2 : Fin nO),
@@ -391,11 +403,9 @@ theorem thm_op_sheaf_overlap_compatibility_and_no_gluing_witness :
 
 /-! ## Section 4: `D₄` Quartic Wavefront Isotropy vs `ℤ⁴` Anisotropy and `W(F₄)` Sixth-Order Duality -/
 
-/-- Headline Theorem 4: Exact fourth-order `SO(4)` isotropy of the 4D `D₄` Laplacian bridged to
-    `Vibe.Base.D4.root24_sum_dot_sq` and `Vibe.Base.D4.root24_sum_dot_pow4`, nonzero `1/16` quartic
-    directional contrast on `ℤ⁴`, and exact sixth-order `W(F₄)` self-duality (`1/360`) vs root
-    direction (`1/240`, spread `1/720`). -/
-theorem thm_op_d4_isotropic_quartic_vs_z4_anisotropy :
+/-- Internal helper: fourth-order `SO(4)` isotropy wrapper on `Vibe.Base.D4.root24` and
+    elementary rational anisotropy coefficients. -/
+private theorem thm_op_d4_isotropic_quartic_vs_z4_anisotropy :
     (∀ k : Fin 4 → ℝ,
       (∑ r : Fin 24, (∑ μ : Fin 4, (Vibe.Base.D4.root24 r μ : ℝ) * k μ) ^ 2) =
         12 * ∑ μ : Fin 4, k μ ^ 2 ∧
@@ -430,10 +440,9 @@ noncomputable def opScreenEntropy (σ s r : ℝ) : ℝ :=
 noncomputable def opBulkEntropy (s r : ℝ) : ℝ :=
   (4 * Real.pi / 3) * s * r ^ 3
 
-/-- Headline Theorem 5: Exact holographic compression ratio `S_screen(r) / S_bulk(r) = 3 σ / r`,
-    exact crossover radius `r_* = 3 σ` (`3` on `{4,3,4}` axial, `9` on `D₃` `S²`-average), and
-    strict bulk capacity excess above `3 σ`. -/
-theorem thm_op_holographic_screen_vs_bulk_crossover :
+/-- Internal helper: elementary 2D holographic screen to 3D bulk entropy ratio `3 σ / r` and
+    crossover radius `r_* = 3 σ`. -/
+private theorem thm_op_holographic_screen_vs_bulk_crossover :
     (∀ σ s r : ℝ, 0 < σ → 0 < s → 0 < r →
       opScreenEntropy σ s r / opBulkEntropy s r = 3 * σ / r) ∧
     (∀ σ s r : ℝ, 0 < σ → 0 < s → 0 < r →

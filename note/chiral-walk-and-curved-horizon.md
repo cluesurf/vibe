@@ -2,7 +2,7 @@
 
 Two concrete bottlenecks govern discrete unification on the `{3,4,3,4}` hyperbolic honeycomb and its local 4D `D₄` lattice. First, bare ternary dynamics on `3^k`-dimensional Fock spaces cannot host a faithful double-cover spinor action (`ρ(−1) = −I`), while standard Wilson-Dirac fermions at `r_W = 1` push the Sakharov one-loop induced Newton constant `G_ind` slightly negative (`I_W / I₀ = 0.916175 < 11/12`). Second, earlier dynamical entanglement checks evaluated flat 1D rings and flat `D₄` slices, leaving the effect of non-amenable `{3,4,3,4}` hyperbolic branching (`|∂B_{r+1}| ≥ 18 |∂B_r|`) on per-link horizon entropy `s_link` and the resulting Planck ratio `ℓ_P / a` unmeasured.
 
-This note resolves both questions quantitatively with zero free parameters and records every surviving negative result and open wall. All numerical checks are reproduced deterministically by `test/verify/chiral-walk-and-curved-horizon.ts` (seven fail-closed gates, wall time `< 0.5 s`, RSS `< 200 MB`, six negative-control mutants killed with zero survivors). All exact algebraic and geometric theorems are formalized in `code/proof/Vibe/ChiralWalkAndCurvedHorizon.lean` (six theorems, zero placeholders, zero custom axioms).
+This note resolves both questions quantitatively with zero free parameters and records every surviving negative result and open wall. All numerical checks are reproduced deterministically by `test/verify/chiral-walk-and-curved-horizon.ts` (seven fail-closed gates, wall time `< 0.5 s`, RSS `< 210 MB`, six negative-control mutants killed with zero survivors). All exact algebraic and geometric theorems are formalized in `code/proof/Vibe/ChiralWalkAndCurvedHorizon.lean` (five public headline theorems plus one demoted `private theorem` Sakharov helper, zero placeholders, zero custom axioms).
 
 ## Odd-Dimension `3^k` Spinor Obstruction and `2T = SL(2, 3)` Resolution
 
@@ -103,13 +103,12 @@ Theorem `thm_cw_hyperbolic_page_deficit_exponential_suppression` formalizes the 
 
 ## Formal Verification Summary and Open Boundaries
 
-All six theorems in `code/proof/Vibe/ChiralWalkAndCurvedHorizon.lean` carry explicit `Scope:` and `Does not prove:` headers with zero placeholders, zero custom axioms, and zero `native_decide` or `open Classical` escapes.
+Five public headline theorems in `code/proof/Vibe/ChiralWalkAndCurvedHorizon.lean` (plus one demoted `private theorem` helper `thm_cw_chiral_walk_sakharov_positivity_criterion` bridging the recycled `11/12` threshold) carry explicit `Scope:` and `Does not prove:` headers with zero placeholders, zero custom axioms, and zero `native_decide` or `open Classical` escapes.
 
 | Theorem (`Vibe.ChiralWalkAndCurvedHorizon`) | Exact Result Proved | Remaining Tier-C Open Wall |
 | --- | --- | --- |
 | `thm_cw_2t_spinor_sign_and_odd_3k_obstruction` | `3^k` odd implies `det(−I_{3^k}) = −1 ≠ det([A,B])`, resolved by `2T` `rep2(−1) = −I_2` | Dynamical emergence of the `2T` spinor fiber from unmodified bare `U` |
 | `thm_cw_d4_chiral_isotropy_and_gw_unitary_circle` | `D₄` cubic chiral `SO(4)` isotropy, matrix Ginsparg-Wilson `Vᴴ V = I`, eigenvalue circle | Exponential tail of `V_GW` versus strict 1-hop `72`-cone doubling |
 | `thm_cw_covariant_link_gauss_commutation` | `[S_cov ∘ C, G_v] = 0` for `Q₈` and `2T`, all-time `(U^t) G = G (U^t)`, `2T` plaquette invariance | Continuous `SU(3) × SU(2) × U(1)` Yang-Mills `β → ∞` limit and chiral gauge anomalies |
-| `thm_cw_chiral_walk_sakharov_positivity_criterion` | `r > 11/12` (`SM + 3 ν_R`) and pointwise `1 / E² < 1 / (2 (1 − cos E))` on `(0, π]` | All-orders 4D quantum-gravity RG flow of `G_eff` beyond one loop |
 | `thm_cw_hyperbolic_branching_site_vs_port_entanglement_bound` | `18 |∂B_r| ≤ |∂B_{r+1}|`, `17 |B_r| < 18 |∂B_r|`, `25 / 552` site cap vs `600 > 552` 24-port | Non-perturbative infinite-volume curved `{3,4,3,4}` black-hole equilibrium |
 | `thm_cw_hyperbolic_page_deficit_exponential_suppression` | `d^{N_A} / (2 d^{N_B}) ≤ 1 / (2 d^{17 N_A}) < 1/2` for `N_B ≥ 18 N_A` (`3¹⁷ = 129,140,163`) | Selection between `50.1%` filling, `m₀ ≈ 0.91`, and `κ_R > 0` in full quantum gravity |

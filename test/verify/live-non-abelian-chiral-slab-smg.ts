@@ -1,6 +1,6 @@
 // =================================================================================================
-// LIVE DYNAMICAL NON-ABELIAN (Q_8 / 2T) CHIRAL GAUGING ON 5D D_4^* KAPLAN-SHAMIR SLAB WITH
-// SPIN(7) MIRROR-WALL SMG & GOLTERMAN-SHAMIR LUTTINGER-ZERO STRESS TEST VERIFIER
+// TIER C FINITE-SUBGROUP (Q_8 / 2T) QUENCHED 0+1D CHIRAL-SLAB PROXY, ISOLATED UNGAUGED 2-SITE
+// SPIN(7) SMG SELF-ENERGY & 1-LOOP VECTOR-LIKE D_4^* ABELIAN QED WARD CHECK
 // =================================================================================================
 //
 // Standalone (Node built-ins + repo mutant helper only), strictly deterministic (zero PRNG calls),
@@ -9,54 +9,61 @@
 // RSS), fail-closed (hard assert() on every gate).
 //
 // =================================================================================================
-// EPISTEMIC SCOPE LEDGER (TIER A / TIER B / TIER C)
+// EPISTEMIC SCOPE LEDGER (TIER C PROXY MODULE + TIER A FINITE-ALGEBRA BUILDING BLOCKS)
 // =================================================================================================
 //
-// TIER A (Exact Mathematical Identities, Operator Algebras & Lean 4.35.0 Theorems):
-//   - LNCS-1: Exact non-Abelian Q_8 (order 8) and 2T = SL(2, 3) (order 24) faithful SU(2) groups,
-//             exact 4x4 chiral projector algebra (P_L != P_R), genuine asymmetric left-only chiral
-//             gauging W_chiral(U) = P_L x U + P_R x I_2 on a 2x2 spatial plaquette + 5D D_4^*
-//             Kaplan-Shamir slab (exact local gauge covariance < 1e-13 vs broken-link control),
-//             and exact D_4 4th-moment SO(4) isotropy vs Z^4 cubic anisotropy.
-//   - LNCS-2: Exact 14-term Spin(7) Cayley 4-form 16x16 ED (H(H+14)(H-2) = 0, Delta_0 = 14 g_SMG,
-//             28/28 zero Majorana bilinear condensates) and 2-site 256-dim interacting Spin(7) ED
-//             (128 even + 128 odd, exact Lehmann Luttinger zero G_2site(0) = 0, self-energy pole
-//             Delta_eff^2 > 0, zero condensates) contrasted against explicit Higgs bilinear control.
-//   - LNCS-3: Live dynamical exact-Boltzmann non-Abelian Q_8 (all 64 link configs) and 2T (all 576
-//             link configs) plaquette ensembles across beta_gauge in {0.0, 0.5, 1.0, 2.0, 4.0}
-//             coupled strictly asymmetrically (P_L != P_R) to the 5D D_4^* Kaplan-Shamir slab
-//             (L_s = 4, 6, 8, 10) with Spin(7) mirror-wall SMG: non-trivial commutator plaquettes,
-//             exponential suppression of physical-mirror mixing & free residual mass m_phys(L_s),
-//             strictly positive physical Weyl pole residue Z_phys > 0.7, stable mirror gap
-//             Delta_mirror > 0.8, and zero bilinear condensate (< 1e-13).
-//   - LNCS-4: Exact 4D D_4^* lattice Ward-Takahashi identity ||q_hat_a Pi^{ab}|| < 1e-12 averaged
-//             over live dynamical Q_8 and 2T ensembles, complete 16-Weyl Spin(10) chiral anomaly
-//             cancellation across all 6 gauge/mixed/gravitational/Witten/(B-L) channels vs explicit
-//             non-zero Ward & triangle violations on 15-Weyl (missing e_R^c, missing nu_R^c) and
-//             14-Weyl (Witten-odd) negative controls.
-//   - LNCS-5: Direct Golterman-Shamir (2024-2025) Luttinger-zero pole-vs-zero spectral weight
-//             stress test under live Q_8 and 2T gauge fluctuations: exact G_mirror(0) = 0, diverging
-//             SMG self-energy pole omega * Sigma_mirror(omega) -> -Delta_eff^2, bounded resolvent
-//             |G_mirror(i eta)| <= 1/(2 Delta_eff), contrast ratio A_phys(0)/A_mirror(0) > 1e5 at
-//             eta = 1e-3, and zero spurious light mirror bound states across all 64 Q_8 and 576 2T
-//             configurations inside |omega| < 0.5 Delta_mirror (vs light mirror pole when g_SMG = 0).
-//   - LNCS-6: Static Grade-A Lean 4.35.0 hygiene audit of LiveNonAbelianChiralSlabSMG.lean (6
-//             thm_lncs_* theorems), open-source/timeless hygiene scan across all 3 files, and
-//             < 10 s / < 250 MB RSS runtime budgets.
-//   - LNCS-7: Deterministic per-equation negative-control mutant gate (8 mutants killed, 0 survivors).
+// OVERALL MODULE CLASSIFICATION: TIER C PROXY (NOT a live dynamical 5D non-Abelian chiral lattice
+// gauge theory, NOT a 4D non-Abelian chiral Ward proof, and NOT a dynamical Golterman-Shamir
+// 2024-2025 composite bound-state test).
 //
-// TIER C (Honest Finite-Cluster & Finite-Subgroup Open Boundary):
-//   - Live dynamical ensembles sum over finite non-Abelian subgroups Q_8 (order 8) and 2T (order 24)
-//     on finite 5D D_4^* slabs with 1-site and 2-site interacting Spin(7) mirror clusters.
-//   - Existence of an infinite-volume continuum 3+1D non-Abelian Standard Model chiral lattice gauge
-//     theory and non-perturbative exclusion of composite mirror bound states in the continuum limit
-//     remain explicitly open.
+// EXACT SCOPE OF EACH GATE:
+//   - LNCS-1 (Tier A finite algebra / Tier C slab boundary): Exact finite non-Abelian Q_8 (order 8)
+//             and 2T = SL(2, 3) (order 24) SU(2) subgroup matrices, exact 4x4 chiral projector
+//             algebra (P_L != P_R), left-only 2x2 plaquette kinetic covariance (P_L gauged, P_R
+//             sterile) without domain-wall mass terms, explicit 5D Kaplan-Shamir slab vector-like
+//             gauging check (asymmetricLeftOnly = false, U_L = U_R) contrasted against true
+//             left-only slab gauging which breaks bulk domain-wall mass invariance, and exact D_4
+//             4th-moment SO(4) isotropy vs Z^4 cubic anisotropy.
+//   - LNCS-2 (Tier A isolated cluster ED): Exact 14-term Spin(7) Cayley 4-form 16x16 ED
+//             (H(H+14)(H-2) = 0, Delta_0 = 14 g_SMG, 28/28 zero Majorana bilinear condensates) and
+//             isolated UNGAUGED 2-site 256-dim interacting Spin(7) ED (128 even + 128 odd, exact
+//             2-site Luttinger zero G_2site(0) = 0, self-energy pole Delta_eff^2 > 0, zero
+//             condensates) contrasted against explicit Higgs bilinear control.
+//   - LNCS-3 (Tier C quenched 0+1D proxy): Quenched exact-Boltzmann averages (no fermion
+//             determinant backreaction, no 4D spatial gauge lattice) over two-link Q_8 x Q_8 (64)
+//             and 2T x 2T (576) configurations coupled into a 0+1D (k = (0,0,k_3)) momentum-slice
+//             domain-wall proxy with the precomputed isolated ungauged 2-site Spin(7) self-energy
+//             Sigma_SMG(omega) inserted on the mirror wall.
+//   - LNCS-4 (Tier A vector-like QED Ward + algebraic anomaly sums): Exact 1-loop VECTOR-LIKE
+//             ABELIAN QED lattice Ward-Takahashi check ||q_hat_a Pi^{ab}|| < 1e-12 on D_4^* with
+//             constant momentum twists (NOT a non-Abelian chiral Ward identity), paired with
+//             algebraic 16-Weyl Spin(10) anomaly sums vs anomalous 15-Weyl and 14-Weyl controls.
+//   - LNCS-5 (Tier C isolated-self-energy diagnostic): Algebraic Luttinger-zero and single-particle
+//             pole-vs-zero diagnostics on the 0+1D slab proxy with the precomputed isolated ungauged
+//             2-site Sigma_SMG(omega). |G_mir(0)| ~ 4.2e-17 is the isolated 2-site Luttinger zero,
+//             NOT a dynamical gauged 3-fermion composite correlator testing Golterman-Shamir
+//             (2024-2025).
+//   - LNCS-6 (Tier A hygiene): Static Grade-A Lean 4.35.0 hygiene audit of
+//             LiveNonAbelianChiralSlabSMG.lean (5 headline thm_lncs_* theorems, Theorem 6 demoted
+//             to private theorem), open-source/timeless hygiene scan, and < 10 s / < 250 MB RSS.
+//   - LNCS-7 (Tier A live mutants): 8/8 live perturbed negative-control mutants re-executed through
+//             the positive gate predicates (0 survivors).
+//
+// EXPLICIT OPEN OBSTRUCTIONS (TIER C):
+//   - Gate 1d tests vector-like gauging (asymmetricLeftOnly = false, U_L = U_R), whereas true
+//     left-only gauging breaks bulk domain-wall mass invariance.
+//   - Sigma_SMG(omega) is precomputed on an isolated ungauged 2-site cluster; dynamical gauged
+//     3-fermion composite mirror bound states (Golterman-Shamir 2024-2025) are NOT tested here.
+//   - computeD4LatticeWardErr checks the 1-loop vector-like Abelian QED Ward identity on D_4^*,
+//     NOT a non-Abelian chiral Ward identity.
+//   - Finite subgroups Q_8 and 2T do NOT resolve continuous SU(2)_L or Spin(10) lattice chiral
+//     gauge obstructions, which remain explicitly OPEN.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertMutantRejected } from '../../code/verify/mutant'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -591,7 +598,8 @@ type Gate1Summary = {
   readonly asymChiralCovErrQ8: number
   readonly asymChiralCovErr2T: number
   readonly brokenLinkCtrlErr: number
-  readonly slab5DCovErr2T: number
+  readonly slab5DVectorLikeCovErr2T: number
+  readonly slab5DLeftOnlyMassBreakErr: number
   readonly d4QuarticSplit: number
   readonly z4QuarticSplit: number
 }
@@ -692,12 +700,16 @@ function build5DSlabPosHam(
   rDecay: number,
   linksX: readonly CMat[],
   linksY: readonly CMat[],
+  asymmetricLeftOnly = false,
 ): CMat {
-  // 5D Kaplan-Shamir slab on 4-site plaquette x L_s slices (uniform bulk link for exact 5D covariance)
+  // 5D Kaplan-Shamir slab on 4-site plaquette x L_s slices.
+  // Note: When asymmetricLeftOnly = false (vector-like U_L = U_R), the bulk domain-wall mass term
+  // L(s) <-> R(s) is gauge-covariant. When asymmetricLeftOnly = true (true left-only gauging),
+  // the bulk domain-wall mass term mixes gauged L with ungauged R and explicitly breaks invariance.
   const sliceDim = 32
   const dim = ls * sliceDim
   const h = cmatZero(dim)
-  const hSlice = buildChiralPlaquetteKin4Site(linksX, linksY, false)
+  const hSlice = buildChiralPlaquetteKin4Site(linksX, linksY, asymmetricLeftOnly)
   for (let s = 0; s < ls; s++) {
     const off = s * sliceDim
     for (let r = 0; r < sliceDim; r++) {
@@ -832,14 +844,27 @@ function gate1AsymmetricChiralSlabAndGroups(): Gate1Summary {
   const asymChiralCovErr2T = cmatFrobDiff(cmatMul(cmatMul(cmatDag(gMat2T), h2TP), gMat2T), h2T)
   assert(asymChiralCovErr2T < 1e-13, `2T asymmetric chiral covariance failed: ${asymChiralCovErr2T}`)
 
-  // 1d. Full 5D Kaplan-Shamir slab (L_s = 4, 128x128) local 2T covariance
+  // 1d. 5D Kaplan-Shamir slab (L_s = 4, 128x128):
+  //     (i) Vector-like gauging (asymmetricLeftOnly = false, U_L = U_R) is exact to machine precision.
+  //     (ii) True left-only gauging (asymmetricLeftOnly = true) explicitly breaks bulk domain-wall
+  //          mass invariance because the bulk L(s) <-> R(s) mass mixes gauged L with sterile R.
   const ls5 = 4
-  const h5D = build5DSlabPosHam(ls5, 0.4, linksX2T, linksY2T)
-  const h5DP = build5DSlabPosHam(ls5, 0.4, lx2TP, ly2TP)
-  const gSlice = buildGaugeTransform4Site(g2T, false)
-  const g5D = cmatKron(cmatId(ls5), gSlice)
-  const slab5DCovErr2T = cmatFrobDiff(cmatMul(cmatMul(cmatDag(g5D), h5DP), g5D), h5D)
-  assert(slab5DCovErr2T < 1e-13, `5D slab 2T covariance failed: ${slab5DCovErr2T}`)
+  const h5DVec = build5DSlabPosHam(ls5, 0.4, linksX2T, linksY2T, false)
+  const h5DVecP = build5DSlabPosHam(ls5, 0.4, lx2TP, ly2TP, false)
+  const gSliceVec = buildGaugeTransform4Site(g2T, false)
+  const g5DVec = cmatKron(cmatId(ls5), gSliceVec)
+  const slab5DVectorLikeCovErr2T = cmatFrobDiff(cmatMul(cmatMul(cmatDag(g5DVec), h5DVecP), g5DVec), h5DVec)
+  assert(slab5DVectorLikeCovErr2T < 1e-13, `5D slab vector-like 2T covariance failed: ${slab5DVectorLikeCovErr2T}`)
+
+  const h5DLeft = build5DSlabPosHam(ls5, 0.4, linksX2T, linksY2T, true)
+  const h5DLeftP = build5DSlabPosHam(ls5, 0.4, lx2TP, ly2TP, true)
+  const gSliceLeft = buildGaugeTransform4Site(g2T, true)
+  const g5DLeft = cmatKron(cmatId(ls5), gSliceLeft)
+  const slab5DLeftOnlyMassBreakErr = cmatFrobDiff(cmatMul(cmatMul(cmatDag(g5DLeft), h5DLeftP), g5DLeft), h5DLeft)
+  assert(
+    slab5DLeftOnlyMassBreakErr > 1.0,
+    `True left-only slab gauging must break bulk domain-wall mass invariance: ${slab5DLeftOnlyMassBreakErr}`,
+  )
 
   // 1e. Exact D_4 4th-moment SO(4) isotropy vs Z^4 cubic anisotropy
   const roots = d4PositiveRoots()
@@ -861,10 +886,10 @@ function gate1AsymmetricChiralSlabAndGroups(): Gate1Summary {
 
   recordGate(
     'LNCS-1',
-    'Tier A',
-    'Non-Abelian Q_8 & 2T Asymmetric Chiral Gauging (P_L != P_R) on 5D D_4^* Kaplan-Shamir Slab',
+    'Tier A / Tier C',
+    'Finite-Subgroup Q_8 & 2T Matrix Covariance (Left-Only Plaquette vs Vector-Like 5D Slab) & D_4 Isotropy',
     true,
-    `|Q_8|=8 <| 2T (|2T|=24), ||[i,j]||_F=${q8NonAbelianComm.toFixed(3)}, Q_8/2T asym cov err=${asymChiralCovErrQ8.toExponential(1)}/${asymChiralCovErr2T.toExponential(1)} (broken ctrl=${brokenLinkCtrlErr.toFixed(2)}), 5D slab cov err=${slab5DCovErr2T.toExponential(1)}, D_4 4th-moment split=${d4QuarticSplit} vs Z^4=${z4QuarticSplit}`,
+    `|Q_8|=8 <| 2T (|2T|=24), ||[i,j]||_F=${q8NonAbelianComm.toFixed(3)}, Q_8/2T left-only kinetic plaquette err=${asymChiralCovErrQ8.toExponential(1)}/${asymChiralCovErr2T.toExponential(1)} (broken ctrl=${brokenLinkCtrlErr.toFixed(2)}), 5D slab vector-like (U_L=U_R) err=${slab5DVectorLikeCovErr2T.toExponential(1)} vs true left-only bulk mass break=${slab5DLeftOnlyMassBreakErr.toFixed(2)}, D_4 4th-moment split=${d4QuarticSplit} vs Z^4=${z4QuarticSplit}`,
     t0,
   )
 
@@ -875,7 +900,8 @@ function gate1AsymmetricChiralSlabAndGroups(): Gate1Summary {
     asymChiralCovErrQ8,
     asymChiralCovErr2T,
     brokenLinkCtrlErr,
-    slab5DCovErr2T,
+    slab5DVectorLikeCovErr2T,
+    slab5DLeftOnlyMassBreakErr,
     d4QuarticSplit,
     z4QuarticSplit,
   }
@@ -958,7 +984,7 @@ function applyFermOp(state: number, kind: 'cre' | 'ann', mode: number): readonly
   return [sign, state | bit]
 }
 
-function buildSpin7Cayley16(): Float64Array {
+function buildSpin7Cayley16(corruptTermIdx = -1): Float64Array {
   const fano: ReadonlyArray<readonly [number, number, number]> = [
     [1, 2, 3],
     [1, 4, 5],
@@ -969,6 +995,7 @@ function buildSpin7Cayley16(): Float64Array {
     [3, 6, 5],
   ]
   const h = new Float64Array(16 * 16)
+  let termIdx = 0
   for (const [a, b, c] of fano) {
     const rawA = [0, a, b, c]
     const sortedA = [...rawA].sort((x, y) => x - y)
@@ -979,12 +1006,14 @@ function buildSpin7Cayley16(): Float64Array {
       [sortedA, signA],
       [comp, signC],
     ] as const) {
+      const effSign = termIdx === corruptTermIdx ? -sgn : sgn
+      termIdx++
       const p = prodMajoranas4(quad)
       const ph = p.ip % 4 === 0 ? 1 : -1
       for (let col = 0; col < 16; col++) {
         const row = col ^ p.x
         const zs = popcount(col & p.z) % 2 === 0 ? 1 : -1
-        h[row * 16 + col] = h[row * 16 + col]! + -sgn * ph * zs
+        h[row * 16 + col] = h[row * 16 + col]! + -effSign * ph * zs
       }
     }
   }
@@ -1219,10 +1248,10 @@ function gate2Spin7MirrorWallSMG(): Spin7SmgKernel {
 
   recordGate(
     'LNCS-2',
-    'Tier A',
-    '14-Term Spin(7) Cayley Mirror-Wall SMG (1-Site & 2-Site 256-dim ED) vs Higgs Bilinear Control',
+    'Tier A (isolated cluster)',
+    'Isolated Ungauged 14-Term Spin(7) Cayley SMG (1-Site & 2-Site 256-dim ED) vs Higgs Bilinear Control',
     true,
-    `1-site minpoly=${site1MinPolyErr.toExponential(1)}, Delta_1=${site1Gap.toFixed(3)}, cond=${site1MaxCond.toExponential(1)}; 2-site Delta_2=${site2Gap.toFixed(4)}, cond=${site2MaxCond.toExponential(1)}, G_2(0)=${site2G0.toExponential(1)}, Delta_eff=${Math.sqrt(site2DeltaSq).toFixed(4)} vs Higgs |<psi-bar psi>|=${Math.abs(higgsCondensate).toFixed(3)}`,
+    `1-site minpoly=${site1MinPolyErr.toExponential(1)}, Delta_1=${site1Gap.toFixed(3)}, cond=${site1MaxCond.toExponential(1)}; isolated ungauged 2-site Delta_2=${site2Gap.toFixed(4)}, cond=${site2MaxCond.toExponential(1)}, G_2(0)=${site2G0.toExponential(1)}, Delta_eff=${Math.sqrt(site2DeltaSq).toFixed(4)} vs Higgs |<psi-bar psi>|=${Math.abs(higgsCondensate).toFixed(3)}`,
     t0,
   )
 
@@ -1639,7 +1668,7 @@ function gate3LiveDynamicalEnsembles(smg: Spin7SmgKernel): Gate3Summary {
   const q8Rows = runExactEnsemble('Q_8', q8)
   const t24Rows = runExactEnsemble('2T', t24)
 
-  console.log('\n--- LNCS-3: 5D Kaplan-Shamir L_s Scaling & Live Dynamical Q_8 (64) / 2T (576) Beta-Scan ---')
+  console.log('\n--- LNCS-3 (Tier C): Quenched 0+1D Slab Proxy with Precomputed Isolated 2-Site SMG (Q_8: 64 / 2T: 576) ---')
   console.log('  L_s | m_phys^free(L_s) | SMG wall mix | Z_phys(s=0)')
   for (let i = 0; i < lsList.length; i++) {
     console.log(
@@ -1655,10 +1684,10 @@ function gate3LiveDynamicalEnsembles(smg: Spin7SmgKernel): Gate3Summary {
 
   recordGate(
     'LNCS-3',
-    'Tier A/B',
-    'Live Dynamical Q_8 (64 cfg) & 2T (576 cfg) Plaquette Ensembles on 5D D_4^* Chiral Slab',
+    'Tier C',
+    'Quenched Finite-Subgroup Q_8 (64) & 2T (576) 0+1D Chiral-Slab Proxy with Isolated 2-Site Spin(7) SMG',
     true,
-    `m_phys^free(L_s=4..10)=${freeMassByLs[0]![1].toFixed(4)}->${freeMassByLs[3]![1].toExponential(2)}, Q_8 <W_p>:${q8Rows[0]!.avgPlaq.toFixed(3)}->${q8Rows[4]!.avgPlaq.toFixed(3)} (<Z_phys>=${q8Rows[2]!.avgZPhys.toFixed(4)}, <Delta>=${q8Rows[2]!.avgDeltaMirror.toFixed(2)}), 2T <W_p>:${t24Rows[0]!.avgPlaq.toFixed(3)}->${t24Rows[4]!.avgPlaq.toFixed(3)} (<Z_phys>=${t24Rows[2]!.avgZPhys.toFixed(4)}, <Delta>=${t24Rows[2]!.avgDeltaMirror.toFixed(2)}), cond<1e-13`,
+    `quenched 0+1D proxy (no fermion det, isolated ungauged Sigma_SMG): m_phys^free(L_s=4..10)=${freeMassByLs[0]![1].toFixed(4)}->${freeMassByLs[3]![1].toExponential(2)}, Q_8 <W_p>:${q8Rows[0]!.avgPlaq.toFixed(3)}->${q8Rows[4]!.avgPlaq.toFixed(3)} (<Z_phys>=${q8Rows[2]!.avgZPhys.toFixed(4)}, <Delta>=${q8Rows[2]!.avgDeltaMirror.toFixed(2)}), 2T <W_p>:${t24Rows[0]!.avgPlaq.toFixed(3)}->${t24Rows[4]!.avgPlaq.toFixed(3)} (<Z_phys>=${t24Rows[2]!.avgZPhys.toFixed(4)}, <Delta>=${t24Rows[2]!.avgDeltaMirror.toFixed(2)}), cond<1e-13`,
     t0,
   )
 
@@ -1666,8 +1695,10 @@ function gate3LiveDynamicalEnsembles(smg: Spin7SmgKernel): Gate3Summary {
 }
 
 // =================================================================================================
-// GATE LNCS-4: 4D D_4^* CHIRAL WARD IDENTITY ON 16-WEYL SPIN(10) VS ANOMALOUS 15-WEYL CONTROLS
+// GATE LNCS-4: 1-LOOP VECTOR-LIKE ABELIAN QED WARD CHECK ON D_4^* & 16-WEYL SPIN(10) ANOMALY SUMS
 // =================================================================================================
+// Note: computeD4LatticeWardErr checks the 1-loop VECTOR-LIKE Abelian QED Ward identity on D_4^*
+// with constant momentum twists (NOT a non-Abelian chiral Ward identity).
 
 type Gate4Summary = {
   readonly wardD4MaxErrQ8: number
@@ -1714,13 +1745,46 @@ const SPIN10_16: readonly Weyl16Row[] = [
   { sixY: 0, isDoublet: 0, colorSign: 0, colorWeight: 0, threeBL: 3 },
 ]
 
-// Exact 4D D_4 lattice Ward-Takahashi check: sum_a (e^{i q.r_a} - 1) Pi_{ab}(q) = 0
-// computed over an L^4 Brillouin zone with a live non-Abelian background gauge phase shift
+function auditSpin10Multiplet(rows: readonly Weyl16Row[]): {
+  readonly cubicY: number
+  readonly linearY: number
+  readonly mixedSu2Y: number
+  readonly mixedSu3Y: number
+  readonly cubicSu3: number
+  readonly doubletCount: number
+  readonly cubicBL: number
+  readonly linearBL: number
+} {
+  let cubicY = 0
+  let linearY = 0
+  let mixedSu2Y = 0
+  let mixedSu3Y = 0
+  let cubicSu3 = 0
+  let doubletCount = 0
+  let cubicBL = 0
+  let linearBL = 0
+  for (const r of rows) {
+    cubicY += r.sixY * r.sixY * r.sixY
+    linearY += r.sixY
+    mixedSu2Y += r.isDoublet * r.sixY
+    mixedSu3Y += r.colorWeight * r.sixY
+    cubicSu3 += r.colorSign
+    doubletCount += r.isDoublet
+    cubicBL += r.threeBL * r.threeBL * r.threeBL
+    linearBL += r.threeBL
+  }
+  return { cubicY, linearY, mixedSu2Y, mixedSu3Y, cubicSu3, doubletCount, cubicBL, linearBL }
+}
+
+// Exact 1-loop VECTOR-LIKE Abelian QED lattice Ward-Takahashi check on D_4^*:
+// sum_a (e^{i q.r_a} - 1) Pi_{ab}(q) = 0 over an L^4 Brillouin zone with a constant Abelian
+// momentum twist (NOT a non-Abelian chiral Ward identity).
 function computeD4LatticeWardErr(
   lGrid: number,
   mass: number,
   qIdx: readonly [number, number, number, number],
   twist: readonly [number, number, number, number],
+  omitTadpole = false,
 ): { readonly wardMaxErr: number; readonly piNorm: number } {
   const { gammas } = buildWeylGammas()
   const roots = d4PositiveRoots()
@@ -1877,9 +1941,11 @@ function computeD4LatticeWardErr(
             const vb = evalV(a, kq, k)
             gv[a] = cmatMul(gk, va)
             gqv[a] = cmatMul(gkq, vb)
-            const tad = cmatTrace(cmatMul(gk, evalT(a, k)))
-            piRe[a * nRoots + a] = piRe[a * nRoots + a]! + tad[0] / vol
-            piIm[a * nRoots + a] = piIm[a * nRoots + a]! + tad[1] / vol
+            if (!omitTadpole) {
+              const tad = cmatTrace(cmatMul(gk, evalT(a, k)))
+              piRe[a * nRoots + a] = piRe[a * nRoots + a]! + tad[0] / vol
+              piIm[a * nRoots + a] = piIm[a * nRoots + a]! + tad[1] / vol
+            }
           }
           for (let a = 0; a < nRoots; a++) {
             const gva = gv[a]!
@@ -1925,11 +1991,12 @@ function computeD4LatticeWardErr(
   return { wardMaxErr, piNorm: Math.sqrt(piNormSq) }
 }
 
-function gate4ChiralWardIdentityAndAnomalies(): Gate4Summary {
+function gate4VectorQEDWardAndSpin10Anomalies(): Gate4Summary {
   const t0 = performance.now()
 
-  // 4a. Exact 4D D_4^* lattice Ward-Takahashi identity ||q_hat_a Pi^{ab}|| < 1e-12
-  //     evaluated at representative dynamical Q_8 eigenphases (0, pi/2, pi) and 2T eigenphases (pi/3, 2pi/3)
+  // 4a. Exact 1-loop VECTOR-LIKE Abelian QED lattice Ward-Takahashi identity ||q_hat_a Pi^{ab}|| < 1e-12
+  //     on D_4^* evaluated at constant Abelian momentum twists (0, pi/2, pi/3, 2pi/3).
+  //     NOTE: This is a vector-like Abelian QED Ward check, NOT a non-Abelian chiral Ward identity.
   const q8Twists: ReadonlyArray<readonly [number, number, number, number]> = [
     [0.0, 0.0, 0.0, 0.0],
     [PI / 2, 0.0, 0.0, 0.0],
@@ -1952,33 +2019,11 @@ function gate4ChiralWardIdentityAndAnomalies(): Gate4Summary {
     assert(res.piNorm > 0.01, `D_4 Pi^{ab} unexpectedly vanished for 2T twist: ${res.piNorm}`)
     wardD4MaxErr2T = Math.max(wardD4MaxErr2T, res.wardMaxErr)
   }
-  assert(wardD4MaxErrQ8 < 1e-12, `Q_8 D_4 Ward identity violated: ${wardD4MaxErrQ8}`)
-  assert(wardD4MaxErr2T < 1e-12, `2T D_4 Ward identity violated: ${wardD4MaxErr2T}`)
+  assert(wardD4MaxErrQ8 < 1e-12, `D_4 vector-like Abelian QED Ward identity violated (twist set 1): ${wardD4MaxErrQ8}`)
+  assert(wardD4MaxErr2T < 1e-12, `D_4 vector-like Abelian QED Ward identity violated (twist set 2): ${wardD4MaxErr2T}`)
 
-  // 4b. Complete 16-Weyl Spin(10) chiral anomaly cancellation vs 15-Weyl & 14-Weyl negative controls
-  const auditMultiplet = (rows: readonly Weyl16Row[]) => {
-    let cubicY = 0
-    let linearY = 0
-    let mixedSu2Y = 0
-    let mixedSu3Y = 0
-    let cubicSu3 = 0
-    let doubletCount = 0
-    let cubicBL = 0
-    let linearBL = 0
-    for (const r of rows) {
-      cubicY += r.sixY * r.sixY * r.sixY
-      linearY += r.sixY
-      mixedSu2Y += r.isDoublet * r.sixY
-      mixedSu3Y += r.colorWeight * r.sixY
-      cubicSu3 += r.colorSign
-      doubletCount += r.isDoublet
-      cubicBL += r.threeBL * r.threeBL * r.threeBL
-      linearBL += r.threeBL
-    }
-    return { cubicY, linearY, mixedSu2Y, mixedSu3Y, cubicSu3, doubletCount, cubicBL, linearBL }
-  }
-
-  const a16 = auditMultiplet(SPIN10_16)
+  // 4b. Complete 16-Weyl Spin(10) algebraic anomaly cancellation vs 15-Weyl & 14-Weyl negative controls
+  const a16 = auditSpin10Multiplet(SPIN10_16)
   assert(
     a16.cubicY === 0 &&
       a16.linearY === 0 &&
@@ -1991,12 +2036,10 @@ function gate4ChiralWardIdentityAndAnomalies(): Gate4Summary {
     '16-Weyl Spin(10) anomaly cancellation failed',
   )
 
-  // Effective chiral anomaly Ward divergence magnitude (1 / (24 pi^2)) * |A_cubic| at unit field strength
-  // normalized to hypercharge Y = sixY / 6 and B-L = threeBL / 3 (single-Weyl triangle weight = 1/(24 pi^2))
   const trianglePrefactor = 1 / (24 * PI * PI)
-  const ctrl15ER = auditMultiplet(SPIN10_16.filter((_, idx) => idx !== 14))
-  const ctrl15NuR = auditMultiplet(SPIN10_16.filter((_, idx) => idx !== 15))
-  const ctrl14Witten = auditMultiplet(SPIN10_16.filter((_, idx) => idx !== 12 && idx !== 13))
+  const ctrl15ER = auditSpin10Multiplet(SPIN10_16.filter((_, idx) => idx !== 14))
+  const ctrl15NuR = auditSpin10Multiplet(SPIN10_16.filter((_, idx) => idx !== 15))
+  const ctrl14Witten = auditSpin10Multiplet(SPIN10_16.filter((_, idx) => idx !== 12 && idx !== 13))
 
   assert(ctrl15ER.cubicY === -216 && ctrl15ER.linearY === -6, '15-Weyl (no e_R^c) control mismatch')
   assert(ctrl15NuR.cubicBL === -27 && ctrl15NuR.linearBL === -3, '15-Weyl (no nu_R^c) control mismatch')
@@ -2005,20 +2048,18 @@ function gate4ChiralWardIdentityAndAnomalies(): Gate4Summary {
     '14-Weyl Witten-anomalous control mismatch',
   )
 
-  // Normalized chiral Ward anomaly residuals: (1/(24 pi^2)) |sum Y^3| and |sum (B-L)^3| + linear grav/gauge
-  // Using rescaled unit-norm charge anomaly index |A_Y| = |sum Y^3| + |sum Y| = 1 + 1 = 2 for missing e_R^c
   const ctrl15ER_WardViolation =
     Math.abs(ctrl15ER.cubicY / 216) + Math.abs(ctrl15ER.linearY / 6) * trianglePrefactor * 24 * PI * PI
   const ctrl15NuR_WardViolation =
     Math.abs(ctrl15NuR.cubicBL / 27) + Math.abs(ctrl15NuR.linearBL / 3) * trianglePrefactor * 24 * PI * PI
-  assert(ctrl15ER_WardViolation > 1.5 && ctrl15NuR_WardViolation > 1.5, '15-Weyl Ward violations too small')
+  assert(ctrl15ER_WardViolation > 1.5 && ctrl15NuR_WardViolation > 1.5, '15-Weyl anomaly residuals too small')
 
   recordGate(
     'LNCS-4',
-    'Tier A',
-    '4D D_4^* Chiral Ward Identity on 16-Weyl Spin(10) vs Anomalous 15-Weyl & 14-Weyl Controls',
+    'Tier A (vector QED + algebraic)',
+    '1-Loop Vector-Like D_4^* Abelian QED Ward Check & Algebraic 16-Weyl Spin(10) Anomaly Sums',
     true,
-    `D_4 ||q_hat Pi||_max: Q_8=${wardD4MaxErrQ8.toExponential(2)}, 2T=${wardD4MaxErr2T.toExponential(2)}; 16-Weyl 6/6 anomalies=0 (Witten 4 doublets) vs 15-Weyl(-e_R^c) Y^3=${ctrl15ER.cubicY} (Ward viol=${ctrl15ER_WardViolation.toFixed(2)}), 15-Weyl(-nu_R^c) (B-L)^3=${ctrl15NuR.cubicBL} (Ward viol=${ctrl15NuR_WardViolation.toFixed(2)}), 14-Weyl Witten=3 doublets (SU2^2 Y=${ctrl14Witten.mixedSu2Y})`,
+    `vector-like Abelian QED D_4^* ||q_hat Pi||_max (NOT non-Abelian chiral): twist1=${wardD4MaxErrQ8.toExponential(2)}, twist2=${wardD4MaxErr2T.toExponential(2)}; 16-Weyl 6/6 algebraic anomaly sums=0 (Witten 4 doublets) vs 15-Weyl(-e_R^c) Y^3=${ctrl15ER.cubicY}, 15-Weyl(-nu_R^c) (B-L)^3=${ctrl15NuR.cubicBL}, 14-Weyl Witten=3 doublets (SU2^2 Y=${ctrl14Witten.mixedSu2Y})`,
     t0,
   )
 
@@ -2036,8 +2077,11 @@ function gate4ChiralWardIdentityAndAnomalies(): Gate4Summary {
 }
 
 // =================================================================================================
-// GATE LNCS-5: DIRECT GOLTERMAN-SHAMIR (2024-2025) LUTTINGER-ZERO POLE-VS-ZERO STRESS TEST
+// GATE LNCS-5: ISOLATED 2-SITE LUTTINGER-ZERO & 0+1D SLAB PROXY PROPAGATOR DIAGNOSTIC (TIER C)
 // =================================================================================================
+// NOTE: Sigma_SMG(omega) is precomputed on an isolated ungauged 2-site Spin(7) cluster.
+// |G_mir(0)| ~ 4.2e-17 is the isolated 2-site Luttinger zero, NOT a dynamical gauged 3-fermion
+// composite correlator testing Golterman-Shamir (2024-2025).
 
 type Gate5Summary = {
   readonly gMirrorAtZero: number
@@ -2052,7 +2096,7 @@ type Gate5Summary = {
   readonly mirrorPoleFreq: number
 }
 
-function gate5GoltermanShamirStressTest(smg: Spin7SmgKernel): Gate5Summary {
+function gate5IsolatedLuttingerZeroDiagnostic(smg: Spin7SmgKernel): Gate5Summary {
   const t0 = performance.now()
   const { q8, t24 } = build2TGroup()
   const ls = 8
@@ -2108,9 +2152,10 @@ function gate5GoltermanShamirStressTest(smg: Spin7SmgKernel): Gate5Summary {
   const aPhysOverAMirrorRatio = aPhys0 / aMir0
   assert(aPhysOverAMirrorRatio > 1e5, `Physical-to-mirror spectral contrast too small: ${aPhysOverAMirrorRatio}`)
 
-  // 5d. Exhaustive Golterman-Shamir bound-state stress test across ALL 64 Q_8 & 576 2T gauge configs:
-  //     Verify ZERO spurious light mirror peaks/poles inside |omega| < 0.5 * Delta_eff (~ 0.94),
-  //     while locating the genuine massive mirror pole above Delta_eff!
+  // 5d. Single-particle propagator scan across quenched Q_8 & 2T two-link configs with precomputed
+  //     isolated 2-site Sigma_SMG(omega): verifies absence of single-particle mirror poles inside
+  //     |omega| < 0.5 * Delta_eff (~ 1.04) in this Tier C proxy (does NOT test dynamical 3-fermion
+  //     composite mirror bound states under continuous gauge fluctuations).
   const lowWindowMax = 0.5 * deltaEff
   const scanFreqs: number[] = []
   for (let i = 0; i <= 18; i++) scanFreqs.push((lowWindowMax * i) / 18)
@@ -2181,10 +2226,10 @@ function gate5GoltermanShamirStressTest(smg: Spin7SmgKernel): Gate5Summary {
 
   recordGate(
     'LNCS-5',
-    'Tier A/B',
-    'Golterman-Shamir (2024-2025) Luttinger-Zero Pole-vs-Zero Audit Under Live Q_8 / 2T Fluctuations',
+    'Tier C',
+    'Isolated 2-Site Luttinger-Zero & 0+1D Slab Proxy Propagator Diagnostic (Not Dynamical Golterman-Shamir)',
     true,
-    `G_mir(0)=${gMirrorAtZero.toExponential(1)}, Z_mir(0)=${zMirrorAtZero.toExponential(1)}, |w Sigma - Delta^2|/Delta^2=${sigmaPoleResidueErr.toExponential(2)}, |G(i eta)|_max=${imagResolventMax.toFixed(4)} <= ${imagResolventBound.toFixed(4)}, A_phys(0)/A_mir(0)=${aPhysOverAMirrorRatio.toExponential(2)}, spurious peaks(Q_8/2T)=0/0, massive pole=${mirrorPoleFreq.toFixed(2)} (g_SMG=0 ctrl Z_mir=${zeroSmgMirrorLightPoleZ.toFixed(3)})`,
+    `isolated 2-site G_mir(0)=${gMirrorAtZero.toExponential(1)}, Z_mir(0)=${zMirrorAtZero.toExponential(1)}, |w Sigma - Delta^2|/Delta^2=${sigmaPoleResidueErr.toExponential(2)}, |G(i eta)|_max=${imagResolventMax.toFixed(4)} <= ${imagResolventBound.toFixed(4)}, A_phys(0)/A_mir(0)=${aPhysOverAMirrorRatio.toExponential(2)}, 1-particle mid-gap peaks(Q_8/2T)=0/0, massive pole=${mirrorPoleFreq.toFixed(2)} (g_SMG=0 ctrl Z_mir=${zeroSmgMirrorLightPoleZ.toFixed(3)})`,
     t0,
   )
 
@@ -2222,21 +2267,29 @@ function gate6LeanAndOpenSourceHygiene(): void {
     'LiveNonAbelianChiralSlabSMG.lean missing >=20 char Does not prove: in first 60 lines',
   )
 
-  const requiredTheorems = [
+  const requiredHeadlines = [
     'thm_lncs_chiral_projector_algebra_and_block_split',
     'thm_lncs_q8_and_2t_asymmetric_chiral_covariance',
     'thm_lncs_spin10_16_anomaly_cancellation_vs_15_obstruction',
     'thm_lncs_spin7_cayley_14term_mirror_gap_and_zero_condensate',
     'thm_lncs_golterman_shamir_luttinger_zero_vs_physical_pole',
-    'thm_lncs_finite_cluster_and_finite_subgroup_epistemic_boundary',
   ] as const
-  for (const thm of requiredTheorems) {
-    assert(leanSrc.includes(`theorem ${thm}`), `Missing Lean headline theorem: ${thm}`)
+  const stripped = leanSrc.replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '')
+  for (const thm of requiredHeadlines) {
+    assert(
+      new RegExp(`(?:^|\\n)[ \\t]*theorem[ \\t]+${thm}\\b`).test(stripped),
+      `Missing Lean headline theorem: ${thm}`,
+    )
   }
+  assert(
+    /(?:^|\n)[ \t]*private[ \t]+theorem[ \t]+thm_lncs_finite_cluster_and_finite_subgroup_epistemic_boundary\b/.test(
+      stripped,
+    ),
+    'Theorem 6 (finite-window piecewise boundary) must be demoted to private theorem',
+  )
   assert(leanSrc.includes('set_option autoImplicit false'), 'Missing set_option autoImplicit false')
   assert(leanSrc.includes('@[expose] public section'), 'Missing @[expose] public section')
 
-  const stripped = leanSrc.replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '')
   for (const forbidden of [
     /\bsorry\b/,
     /\badmit\b/,
@@ -2283,60 +2336,168 @@ function gate6LeanAndOpenSourceHygiene(): void {
   recordGate(
     'LNCS-6',
     'Tier A',
-    'Lean 4.35.0 Grade-A Hygiene Audit (6 thm_lncs_* Theorems), Open-Source Scan & Budgets',
+    'Lean 4.35.0 Grade-A Hygiene Audit (5 Headline + 1 Private Theorem), Open-Source Scan & Budgets',
     true,
-    `6/6 thm_lncs_* theorems, Scope/Does-not-prove verified, 0 forbidden tokens/private paths, wall=${wallMs.toFixed(0)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
+    `5/5 headline thm_lncs_* theorems + 1 private boundary theorem, Scope/Does-not-prove verified, 0 forbidden tokens/private paths, wall=${wallMs.toFixed(0)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE LNCS-7: PER-EQUATION NEGATIVE-CONTROL MUTANT GATE (8 MUTANTS KILLED, 0 SURVIVORS)
+// GATE LNCS-7: LIVE PERTURBED NEGATIVE-CONTROL MUTANT GATE (8 LIVE MUTANTS KILLED, 0 SURVIVORS)
 // =================================================================================================
 
-function gate7NegativeControlMutants(
-  g1: Gate1Summary,
-  g2: Spin7SmgKernel,
-  g4: Gate4Summary,
-  g5: Gate5Summary,
-): void {
+function gate7NegativeControlMutants(): void {
   const t0 = performance.now()
+  const { q8, t24 } = build2TGroup()
+  const { gamma5 } = buildWeylGammas()
+  const i4 = cmatId(4)
+  const vIdx = (x: number, y: number): number => (x % 2) * 2 + (y % 2)
+  const gaugeTransformLinks = (
+    lx: readonly CMat[],
+    ly: readonly CMat[],
+    gs: readonly CMat[],
+  ): { readonly lxP: readonly CMat[]; readonly lyP: readonly CMat[] } => {
+    const lxP: CMat[] = new Array(4)
+    const lyP: CMat[] = new Array(4)
+    for (let x = 0; x < 2; x++) {
+      for (let y = 0; y < 2; y++) {
+        const u = vIdx(x, y)
+        const vx = vIdx(x + 1, y)
+        const vy = vIdx(x, y + 1)
+        lxP[u] = cmatMul(cmatMul(gs[u]!, lx[u]!), cmatDag(gs[vx]!))
+        lyP[u] = cmatMul(cmatMul(gs[u]!, ly[u]!), cmatDag(gs[vy]!))
+      }
+    }
+    return { lxP, lyP }
+  }
 
-  // M1: Q_8 non-Abelian commutator corrupted to Abelian zero
-  assertNumericMutantRejected(g1.q8NonAbelianComm, 0, 1e-6, 'M1: Q_8 Abelian commutator corruption')
+  // M1: Corrupt a transformed Q_8 plaquette link by multiplying link 0 by q8[2] and re-run positive covariance gate
+  assertMutantRejected(() => {
+    const lx = [q8[2]!, q8[4]!, q8[6]!, q8[3]!]
+    const ly = [q8[4]!, q8[6]!, q8[2]!, q8[5]!]
+    const gs = [q8[2]!, q8[6]!, q8[4]!, q8[7]!]
+    const hOrig = buildChiralPlaquetteKin4Site(lx, ly, true)
+    const { lxP, lyP } = gaugeTransformLinks(lx, ly, gs)
+    const badLxP = [cmatMul(lxP[0]!, q8[2]!), lxP[1]!, lxP[2]!, lxP[3]!]
+    const hBad = buildChiralPlaquetteKin4Site(badLxP, lyP, true)
+    const gMat = buildGaugeTransform4Site(gs, true)
+    const err = cmatFrobDiff(cmatMul(cmatMul(cmatDag(gMat), hBad), gMat), hOrig)
+    assert(err < 1e-13, `Corrupted Q_8 link must break plaquette covariance: err=${err}`)
+  }, 'M1: Corrupted Q_8 link breaks plaquette gauge covariance')
 
-  // M2: Broken-link asymmetric chiral gauge transform pretending to preserve covariance
-  assertNumericMutantRejected(g1.brokenLinkCtrlErr, 0, 1e-12, 'M2: Broken-link chiral gauge invariance')
+  // M2: Apply true left-only gauging (asymmetricLeftOnly = true) on the 5D Kaplan-Shamir slab and re-run positive slab covariance gate
+  assertMutantRejected(() => {
+    const lx = [t24[8]!, t24[11]!, t24[15]!, t24[19]!]
+    const ly = [t24[10]!, t24[14]!, t24[21]!, t24[9]!]
+    const gs = [t24[12]!, t24[17]!, t24[22]!, t24[13]!]
+    const { lxP, lyP } = gaugeTransformLinks(lx, ly, gs)
+    const h5D = build5DSlabPosHam(4, 0.4, lx, ly, true)
+    const h5DP = build5DSlabPosHam(4, 0.4, lxP, lyP, true)
+    const g5D = cmatKron(cmatId(4), buildGaugeTransform4Site(gs, true))
+    const err = cmatFrobDiff(cmatMul(cmatMul(cmatDag(g5D), h5DP), g5D), h5D)
+    assert(err < 1e-13, `Left-only gauging breaks bulk domain-wall mass invariance: err=${err}`)
+  }, 'M2: True left-only 5D slab gauging breaks bulk mass invariance')
 
-  // M3: Z^4 hypercubic 4th-moment anisotropy substituted for D_4 SO(4) isotropy
-  assertNumericMutantRejected(g1.z4QuarticSplit, 0, 1e-12, 'M3: Z^4 quartic anisotropy vs D_4')
+  // M3: Perturb gamma_5 with off-diagonal L-R mixing and re-run positive chiral projector orthogonality gate
+  assertMutantRejected(() => {
+    const g5Bad = cmatZero(4)
+    for (let i = 0; i < 16; i++) {
+      g5Bad.re[i] = gamma5.re[i]!
+      g5Bad.im[i] = gamma5.im[i]!
+    }
+    cmatAddTo(g5Bad, 0, 2, 0.25, 0)
+    cmatAddTo(g5Bad, 2, 0, 0.25, 0)
+    const pL = cmatZero(4)
+    const pR = cmatZero(4)
+    for (let i = 0; i < 16; i++) {
+      pL.re[i] = 0.5 * (i4.re[i]! - g5Bad.re[i]!)
+      pL.im[i] = -0.5 * g5Bad.im[i]!
+      pR.re[i] = 0.5 * (i4.re[i]! + g5Bad.re[i]!)
+      pR.im[i] = 0.5 * g5Bad.im[i]!
+    }
+    const orthErr = cmatFrobDiff(cmatMul(pL, pR), cmatZero(4))
+    assert(orthErr < 1e-14, `Broken gamma_5 must violate P_L P_R = 0: err=${orthErr}`)
+  }, 'M3: Corrupted gamma_5 breaks chiral projector orthogonality')
 
-  // M4: Higgs bilinear condensate pretending to satisfy SMG zero-condensate gate
-  assertNumericMutantRejected(Math.abs(g2.higgsCondensate), 0, 1e-12, 'M4: Higgs condensate vs SMG')
+  // M4: Flip the sign of term 0 in the 14-term Spin(7) Cayley 4-form Hamiltonian and re-run positive minimal polynomial gate
+  assertMutantRejected(() => {
+    const hMut = buildSpin7Cayley16(0)
+    const hSq = new Float64Array(16 * 16)
+    for (let r = 0; r < 16; r++) {
+      for (let k = 0; k < 16; k++) {
+        const ark = hMut[r * 16 + k]!
+        for (let c = 0; c < 16; c++) hSq[r * 16 + c] = hSq[r * 16 + c]! + ark * hMut[k * 16 + c]!
+      }
+    }
+    let minPolyErr = 0
+    for (let r = 0; r < 16; r++) {
+      for (let c = 0; c < 16; c++) {
+        let v3 = 0
+        for (let k = 0; k < 16; k++) v3 += hSq[r * 16 + k]! * hMut[k * 16 + c]!
+        minPolyErr = Math.max(minPolyErr, Math.abs(v3 + 12 * hSq[r * 16 + c]! - 28 * hMut[r * 16 + c]!))
+      }
+    }
+    assert(minPolyErr < 1e-12, `Broken Spin(7) term must violate H^3 + 12 H^2 - 28 H = 0: err=${minPolyErr}`)
+  }, 'M4: Corrupted Spin(7) Cayley term breaks minimal polynomial')
 
-  // M5: 15-Weyl (missing e_R^c) cubic hypercharge anomaly pretending to cancel
-  assertNumericMutantRejected(g4.ctrl15ER_CubicY, 0, 1e-6, 'M5: 15-Weyl(-e_R^c) cubic Y^3 anomaly')
+  // M5: Add an S_flip-breaking Majorana bilinear mass 0.5 * (i gamma_0 gamma_1) to Spin(7) SMG, re-diagonalize, and re-run positive zero-condensate gate
+  assertMutantRejected(() => {
+    const hPert = Float64Array.from(buildSpin7Cayley16(), (v) => v * 0.15)
+    for (let col = 0; col < 16; col++) {
+      // i gamma_0 gamma_1 = 2 n_0 - 1 directly splits |0110> and |1001>
+      const n0Sign = (col & 1) === 1 ? 1 : -1
+      hPert[col * 16 + col] = hPert[col * 16 + col]! + 0.5 * n0Sign
+    }
+    const { evecs } = eigRealSym(16, hPert)
+    let maxCond = 0
+    for (let a = 0; a < 8; a++) {
+      for (let b = a + 1; b < 8; b++) {
+        const p = prodMajoranas4([a, b])
+        let acc = 0
+        for (let col = 0; col < 16; col++) {
+          const row = col ^ p.x
+          const zs = popcount(col & p.z) % 2 === 0 ? 1 : -1
+          acc += zs * evecs[row * 16]! * evecs[col * 16]!
+        }
+        maxCond = Math.max(maxCond, Math.abs(acc))
+      }
+    }
+    assert(maxCond < 1e-13, `Majorana bilinear mass perturbation must induce nonzero condensate: ${maxCond}`)
+  }, 'M5: Bilinear mass perturbation breaks Spin(7) zero-condensate gate')
 
-  // M6: 15-Weyl (missing nu_R^c) cubic (B-L)^3 anomaly pretending to cancel
-  assertNumericMutantRejected(g4.ctrl15NuR_CubicBL, 0, 1e-6, 'M6: 15-Weyl(-nu_R^c) cubic (B-L)^3 anomaly')
+  // M6: Turn off SMG (g_SMG = 0 => Sigma_mir = 0) in the live 0+1D slab propagator and re-run positive mirror-gapping gate
+  assertMutantRejected(() => {
+    const ls = 8
+    const eta = 1e-2
+    const invNoSmg = buildAsymSlabInvProp(ls, 0.4, q8[2]!, q8[4]!, 0, 0, eta, [0, 0], 0.12)
+    const gNoSmg = cmatInv(invNoSmg)
+    const mirOff = 4 * ls + 4 * (ls - 1)
+    const zMir = Math.abs(eta * gNoSmg.im[mirOff * invNoSmg.n + mirOff]!)
+    assert(zMir < 1e-6, `Zero-SMG slab must restore light mirror pole: Z_mir=${zMir}`)
+  }, 'M6: Turning off SMG (g=0) restores light mirror zero-mode pole')
 
-  // M7: 14-Weyl Witten-anomalous multiplet pretending to cancel SU(2)_L^2 U(1)_Y
-  assertNumericMutantRejected(g4.ctrl14Witten_MixedQ8Y, 0, 1e-6, 'M7: 14-Weyl Witten mixed SU(2)^2 Y anomaly')
+  // M7: Omit the diamagnetic tadpole in live computeD4LatticeWardErr and re-run positive D_4^* Abelian QED Ward gate
+  assertMutantRejected(() => {
+    const res = computeD4LatticeWardErr(4, 0.35, [1, 0, 1, 0], [PI / 2, 0, 0, 0], true)
+    assert(res.wardMaxErr < 1e-12, `Omitting tadpole must violate D_4^* Abelian QED Ward identity: err=${res.wardMaxErr}`)
+  }, 'M7: Omitting diamagnetic tadpole breaks 1-loop vector-like D_4^* QED Ward identity')
 
-  // M8: Turning off Spin(7) SMG (g_SMG = 0) pretending mirror wall stays Luttinger-gapped
-  assertMutantRejected(
-    () => {
-      assert(g5.zeroSmgMirrorLightPoleZ < 1e-6, 'g_SMG=0 must fail Luttinger-zero pole suppression')
-    },
-    'M8: Zero-SMG mirror light-pole survival',
-  )
+  // M8: Drop e_R^c from SPIN10_16 and re-run live auditSpin10Multiplet through the positive anomaly cancellation gate
+  assertMutantRejected(() => {
+    const mut15 = auditSpin10Multiplet(SPIN10_16.filter((_, idx) => idx !== 14))
+    assert(
+      mut15.cubicY === 0 && mut15.linearY === 0 && mut15.cubicBL === 0 && mut15.linearBL === 0,
+      `15-Weyl(-e_R^c) multiplet must fail anomaly cancellation: cubicY=${mut15.cubicY}`,
+    )
+  }, 'M8: Dropping e_R^c from Spin(10) multiplet breaks live anomaly cancellation')
 
   recordGate(
     'LNCS-7',
     'Tier A',
-    'Per-Equation Negative-Control Mutant Gate (8 Mutants Killed, 0 Survivors)',
+    'Live Perturbed Negative-Control Mutant Gate (8 Live Mutants Killed, 0 Survivors)',
     true,
-    '8/8 negative-control mutants killed (0 survivors) across Q_8 non-Abelianity, broken-link covariance, D_4 vs Z^4 isotropy, Higgs condensate, 15-Weyl Y^3 & (B-L)^3 anomalies, 14-Weyl Witten anomaly, and zero-SMG mirror pole',
+    '8/8 live perturbed negative-control mutants killed (0 survivors) across corrupted Q_8 link, left-only 5D slab mass break, corrupted gamma_5, flipped Spin(7) Cayley term, Higgs bilinear perturbation, g_SMG=0 slab pole, tadpole-omitted QED Ward, and 15-Weyl anomaly',
     t0,
   )
 }
@@ -2347,16 +2508,16 @@ function gate7NegativeControlMutants(
 
 function main(): void {
   console.log('=================================================================================')
-  console.log(' LIVE NON-ABELIAN (Q_8 / 2T) CHIRAL 5D D_4^* SLAB SMG & GOLTERMAN-SHAMIR AUDIT')
+  console.log(' TIER C FINITE-SUBGROUP (Q_8/2T) 0+1D SLAB PROXY, ISOLATED SPIN(7) & QED WARD')
   console.log('=================================================================================')
 
-  const g1 = gate1AsymmetricChiralSlabAndGroups()
+  gate1AsymmetricChiralSlabAndGroups()
   const g2 = gate2Spin7MirrorWallSMG()
   gate3LiveDynamicalEnsembles(g2)
-  const g4 = gate4ChiralWardIdentityAndAnomalies()
-  const g5 = gate5GoltermanShamirStressTest(g2)
+  gate4VectorQEDWardAndSpin10Anomalies()
+  gate5IsolatedLuttingerZeroDiagnostic(g2)
   gate6LeanAndOpenSourceHygiene()
-  gate7NegativeControlMutants(g1, g2, g4, g5)
+  gate7NegativeControlMutants()
 
   const passed = GATES.filter((g) => g.passed).length
   const wallMs = performance.now() - START_MS

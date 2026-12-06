@@ -1,6 +1,6 @@
 // =================================================================================================
-// TEN-FRAME LINEARIZED TENSOR JACOBSON GRAVITY, MICROSCOPIC MODULAR FIRST LAW,
-// 3-GENERATION INDEFINITE 24-CELL REGGE SCHUR RG & HYPERBOLIC BATH PAGE / PETZ RECOVERY
+// TEN-FRAME LINEARIZED TENSOR JACOBSON ALGEBRA, MICROSCOPIC MODULAR FIRST LAW,
+// 1-STAR 24-CELL SHIFTED-LAPLACIAN SCHUR ELIMINATION & 6-QUBIT TOY PAGE / PETZ RECOVERY
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -13,42 +13,45 @@
 // =================================================================================================
 //
 // TIER A (Exact Mathematical, Algebraic, Finite-Dimensional Operator & Lattice Results):
-//   - TJH-1: Full 10-component linearized Einstein tensor G_uv = 8 pi G_eff T_uv uniquely
-//            reconstructed from 10 explicit D_4-adapted unit future-directed timelike observer
-//            4-velocities (det(M) = -2460375/512, exact M M^-1 = I_10), exact linearized
-//            contracted Bianchi k^u G_uv = 0 forcing k^u T_uv = 0, and exact 9-null-ray
-//            cosmological-constant kernel (rank 9, nullspace = span{eta_uv}).
-//   - TJH-2: Exact microscopic modular first law dS_A vs 2 pi d<K_A> on a live 6-qutrit
-//            (dim = 729, rho_A dim = 27) local zeta_9 BareBeat cluster across eps in
-//            {1e-4, 1e-3, 1e-2, 1e-1}, verifying D(rho+eps drho || rho) = 2 pi d<K_A> - dS_A >= 0,
-//            exact O(eps^2) Bogoliubov-Kubo-Mori quadratic scaling, and honest non-thermal
-//            3-body nonlocal modular weight vs local Gibbs thermal state.
-//   - TJH-3: Exact 3-generation indefinite 24-cell Einstein-Hilbert Regge Hessian Schur RG
-//            (24 -> 16 -> 10 -> 6) with coupled diffeomorphism-invariant scalar matter backreaction
+//   - TJH-1: Purely algebraic 10-component linearized tensor reconstruction G_uv = 8 pi G_eff T_uv
+//            from 10 explicit D_4-adapted unit future-directed timelike observer 4-velocities
+//            (det(M) = -2460375/512, exact M M^-1 = I_10), exact linearized contracted Bianchi
+//            k^u G_uv = 0 forcing k^u T_uv = 0, and exact 9-null-ray cosmological-constant kernel
+//            (rank 9, nullspace = span{eta_uv}). Conditional on BOTH B-41 boost covariance and
+//            local Gibbs modularity (open wall in TJH-2: 81.67% 3-body nonlocal modular weight).
+//   - TJH-2: Exact microscopic modular first law dS_A vs 2 pi d<K_A> on a BareBeat-inspired toy
+//            6-qutrit circuit (dim = 729, rho_A dim = 27, zeta_9 phases + SWAP-mix + local QFT,
+//            not unmodified Z[zeta_9][1/6] BareBeat) across eps in {1e-4, 1e-3, 1e-2, 1e-1},
+//            verifying D(rho+eps drho || rho) = 2 pi d<K_A> - dS_A >= 0, exact O(eps^2)
+//            Bogoliubov-Kubo-Mori quadratic scaling, and honest non-thermal 3-body nonlocal
+//            modular weight (81.67%) vs local Gibbs thermal state.
+//   - TJH-3: Exact 3-generation 1-star shifted-graph-Laplacian (4 I_24 - A_24) Schur-elimination
+//            benchmark (24 -> 16 -> 10 -> 6) with orthogonal rank-update perturbation
 //            (-g^2 K H_mat^-1 K^T), preserving inertia (1, 4, n_+) across all 3 generations,
 //            exact 3-generation Crabtree-Haynsworth semigroup associativity (< 1e-12), and
-//            critical Jeans/backreaction instability detection at g > g_crit.
-//   - TJH-4: Live coupled 1+1D lattice JT/dilaton + matter unitary black-hole evaporation wired
-//            into expanding {3,4,3,4} hyperbolic radiation bath shells (exact Cartier-Foata
-//            cuspShell N_D >= 18^D), tracking the live fine-grained von Neumann Page curve,
-//            moving QES island transition (2k > n_BH), and mutual information jump I(R : Rad).
-//   - TJH-5: Explicit JRSWW rotated-Petz recovery decoding a hidden interior diary from late
-//            {3,4,3,4} hyperbolic bath shells at t = 0 and t = 0.5 (F_ent > 0.85, fixed point
+//            instability threshold at g > sqrt(40). NOT a derived 4D simplicial Regge Hessian RG.
+//   - TJH-4: 6-qubit toy scrambling Page/Petz register with an ideal memoryless sink (paired with
+//            an independent {3,4,3,4} Cartier-Foata cuspShell N_D >= 18^D capacity check, which is
+//            not dynamically coupled to the 6-qubit register), tracking the fine-grained von Neumann
+//            Page curve, QES saddle bound (2k > n_BH), and mutual information jump I(R : Rad).
+//   - TJH-5: Explicit JRSWW rotated-Petz recovery decoding a hidden 1-qubit diary from the 5-qubit
+//            ideal memoryless sink register at t = 0 and t = 0.5 (F_ent > 0.85, fixed point
 //            < 1e-12, JRSWW inequality verified), contrasted against two negative controls:
 //            (a) non-scrambling integrable ZZ chain (I = 0, F_ent = 0.25 failure) and
 //            (b) closed reflecting finite box (strict entropy recurrence / reflection oscillation).
 //   - TJH-6: Static Grade-A hygiene audit of code/proof/Vibe/TensorJacobsonAndHyperbolicBath.lean
-//            (Scope:/Does not prove: >= 20 chars in first 60 lines, 6 thm_tjh_* theorems, 0
-//            forbidden tokens/lemma/private leaks) plus wall-time and RSS budget gates.
+//            (Scope:/Does not prove: >= 20 chars in first 60 lines, 5 public headline thm_tjh_*
+//            theorems, 0 forbidden tokens/lemma/private leaks) plus wall-time and RSS budget gates.
 //   - TJH-7: Deterministic per-equation negative-control mutants (8/8 killed, 0 survivors).
 //
 // TIER C (Honest Open Physical Boundaries: Zero Overclaims):
-//   - Does NOT solve non-perturbative UV-complete nonlinear 4D quantum gravity.
-//   - Generic non-thermal finite BareBeat cluster states carry O(1) nonlocal 3-body modular
-//     Hamiltonian weight; Bisognano-Wichmann local geometric K_A = int T_00 requires vacuum or
-//     local thermal equilibrium and is NOT derived for arbitrary dynamical states from bare U.
-//   - 1+1D JT/dilaton + hyperbolic bath evaporation is a finite-register lattice model, not a
-//     full 3+1D dynamical black-hole collapse derived from unmodified bare U.
+//   - Ten-frame reconstruction is purely algebraic and conditional on BOTH B-41 boost covariance
+//     across discrete lattice frames and local Gibbs modularity K_A = int T_00 (violated at O(1)
+//     with 81.67% 3-body nonlocal modular weight in TJH-2).
+//   - Does NOT solve non-perturbative UV-complete nonlinear 4D quantum gravity or 4D simplicial
+//     Regge Hessian RG (TJH-3 is a 1-star shifted-graph-Laplacian 4 I_24 - A_24 benchmark).
+//   - TJH-4/TJH-5 is a 6-qubit toy scrambling register with an ideal memoryless sink (uncoupled
+//     from the {3,4,3,4} cuspShells counter), NOT a live 1+1D JT/dilaton or 3+1D bare-U collapse.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -782,18 +785,19 @@ function gate1TenFrameTensorJacobson(): TensorJacobsonSummary {
   assert(nullRank === 9, `9 null rays must have exact rank 9, got ${nullRank}`)
   assertAbsClose(nullEigs[9]!, 0, 1e-12, 'Null-ray Gram matrix smallest eigenvalue must be 0 (Lambda kernel)')
 
-  console.log('\n--- Gate TJH-1: 10-Frame Linearized Tensor G_uv = 8 pi G_eff T_uv & Contracted Bianchi ---')
+  console.log('\n--- Gate TJH-1: Purely Algebraic 10-Frame Tensor Reconstruction & Contracted Bianchi (Conditional on B-41 & Local Modularity) ---')
   console.log(`  10 timelike D_4 frames det(M)       : ${detVal.toFixed(6)} (exact -2460375/512 = ${expectedDet.toFixed(6)})`)
   console.log(`  ||M M^-1 - I_10||_F / 10-comp err   : ${frameInvErr.toExponential(2)} / ${maxReconErr.toExponential(2)}`)
   console.log(`  Contracted Bianchi max ||k^u T_uv|| : ${maxBianchiRes.toExponential(2)}`)
   console.log(`  9 null rays rank / Lambda kernel    : rank = ${nullRank}/10, min eig = ${nullEigs[9]!.toExponential(2)}`)
+  console.log(`  Conditional boundary                : Purely algebraic; requires B-41 boost covariance AND local Gibbs modularity (81.67% nonlocal wall in TJH-2)`)
 
   recordGate(
     'TJH-1',
     'Tier A',
-    'Full 10-Component Tensor G_uv = 8 pi G_eff T_uv & Linearized Contracted Bianchi',
+    'Purely Algebraic 10-Frame Tensor Reconstruction & Contracted Bianchi (Conditional on B-41 + Local Modularity)',
     true,
-    `det(M)=-2460375/512, 10-comp recon err=${maxReconErr.toExponential(2)}, Bianchi max res=${maxBianchiRes.toExponential(2)}, 9-null rank=${nullRank} (1D Lambda kernel)`,
+    `det(M)=-2460375/512, 10-comp recon err=${maxReconErr.toExponential(2)}, Bianchi max res=${maxBianchiRes.toExponential(2)}, 9-null rank=${nullRank} (conditional on B-41 boost covariance & local Gibbs modularity)`,
     t0,
   )
 
@@ -1313,19 +1317,19 @@ function gate2MicroscopicModularFirstLaw(): ModularSummary {
     `Non-thermal 3-body perturbation must deviate by O(1) from local K_loc, got ${nonThermalFirstOrderDev}`,
   )
 
-  console.log('\n--- Gate TJH-2: Microscopic Modular First Law on 6-Qutrit BareBeat Cluster ---')
-  console.log(`  6-qutrit BareBeat rho_{01} (dim=9)  : S(rho_{01}) = ${sRho2.toFixed(6)} nats, min eig = ${minEig2.toExponential(2)}`)
+  console.log('\n--- Gate TJH-2: Microscopic Modular First Law on BareBeat-Inspired Toy 6-Qutrit Circuit ---')
+  console.log(`  Toy 6-qutrit circuit rho_{01} (d=9) : S(rho_{01}) = ${sRho2.toFixed(6)} nats, min eig = ${minEig2.toExponential(2)}`)
   console.log(`  D(rho+eps drho || rho) at 1e-4..1e-1: ${relEntropies.map((v) => v.toExponential(2)).join(', ')}`)
   console.log(`  Quadratic BKM slope / match@1e-4    : slope = ${bkmSlope.toFixed(4)} (exact 2.0), BKM relErr = ${bkmMatchRelErr.toExponential(2)}`)
-  console.log(`  3-body nonlocal K_{012} weight      : Gibbs thermal = ${thermalProj.nonlocalFrac.toExponential(2)} vs BareBeat = ${(100 * bareBeatProj.nonlocalFrac).toFixed(2)}%`)
+  console.log(`  3-body nonlocal K_{012} weight      : Gibbs thermal = ${thermalProj.nonlocalFrac.toExponential(2)} vs toy 6-qutrit = ${(100 * bareBeatProj.nonlocalFrac).toFixed(2)}%`)
   console.log(`  Non-thermal O(1) local-K deviation  : |dS - 2pi d<K_loc>|/|dS| = ${nonThermalFirstOrderDev.toFixed(6)} (Tier C boundary)`)
 
   recordGate(
     'TJH-2',
     'Tier A/C',
-    'Microscopic Modular First Law on 6-Qutrit BareBeat Cluster & Non-Thermal Modular Wall',
+    'Microscopic Modular First Law on BareBeat-Inspired Toy 6-Qutrit Circuit & Non-Thermal Modular Wall',
     true,
-    `D>0 all eps, BKM slope=${bkmSlope.toFixed(3)}, first-law relErr@1e-4=${relErrAt1e4.toExponential(2)}, nonlocal K_A: thermal ${thermalProj.nonlocalFrac.toExponential(1)} vs BareBeat ${(100 * bareBeatProj.nonlocalFrac).toFixed(1)}% (O(1) local dev=${nonThermalFirstOrderDev.toFixed(3)})`,
+    `D>0 all eps, BKM slope=${bkmSlope.toFixed(3)}, first-law relErr@1e-4=${relErrAt1e4.toExponential(2)}, nonlocal K_A: thermal ${thermalProj.nonlocalFrac.toExponential(1)} vs toy 6-qutrit ${(100 * bareBeatProj.nonlocalFrac).toFixed(1)}% (O(1) local dev=${nonThermalFirstOrderDev.toFixed(3)})`,
     t0,
   )
 
@@ -1621,17 +1625,17 @@ function gate3ThreeGen24CellReggeSchurRG(): ReggeSchurSummary {
   const gen3ConformalEig = eigs3[5]!
   const gen3TTPosEig = eigs3[0]!
 
-  console.log('\n--- Gate TJH-3: 3-Gen Indefinite 24-Cell Regge Schur RG (24 -> 16 -> 10 -> 6) ---')
+  console.log('\n--- Gate TJH-3: 1-Star Shifted-Graph-Laplacian (4 I_24 - A_24) Schur-Elimination Benchmark (24 -> 16 -> 10 -> 6) ---')
   console.log(`  Inertia flow (n_-, n_0, n_+)        : (1,4,19) -> (1,4,11) -> (1,4,5) -> (1,4,1)`)
   console.log(`  Fine blocks min eig (D1, D2, D3)    : ${g1.fineEigs[7]!.toFixed(3)}, ${g2.fineEigs[5]!.toFixed(3)}, ${g3.fineEigs[3]!.toFixed(3)} (all strictly SPD)`)
-  console.log(`  Gen 3 coarse eigenvalues            : conformal = ${gen3ConformalEig.toFixed(6)}, 4 zeros, TT = +${gen3TTPosEig.toFixed(6)}`)
+  console.log(`  Gen 3 coarse eigenvalues            : uniform neg = ${gen3ConformalEig.toFixed(6)}, 4 zeros, pos = +${gen3TTPosEig.toFixed(6)}`)
   console.log(`  3-gen Schur semigroup ||S3-S_dir||_F: ${semigroupErr.toExponential(2)}  (max zero-mode res = ${maxZeroModeRes.toExponential(2)})`)
   console.log(`  Supercritical g=7.0 instability     : n_- jumps from 1 to ${unstableIn.neg} (exact g_crit = sqrt(40) = ${Math.sqrt(40).toFixed(3)})`)
 
   recordGate(
     'TJH-3',
     'Tier A',
-    '3-Generation Indefinite 24-Cell Regge Schur RG (24->16->10->6) & Matter Backreaction',
+    '1-Star Shifted-Graph-Laplacian (4 I_24 - A_24) 3-Generation Schur-Elimination Benchmark (24->16->10->6)',
     true,
     `Inertia (1,4,19)->(1,4,11)->(1,4,5)->(1,4,1), SPD fine mins [${g1.fineEigs[7]!.toFixed(2)},${g2.fineEigs[5]!.toFixed(2)},${g3.fineEigs[3]!.toFixed(2)}], 3-gen semigroup err=${semigroupErr.toExponential(2)}, zero-mode res=${maxZeroModeRes.toExponential(2)}`,
     t0,
@@ -1654,7 +1658,7 @@ function hEffOrRaw(m: Float64Array): Float64Array {
 }
 
 // =================================================================================================
-// GATE TJH-4 & TJH-5: LIVE 1+1D JT/DILATON + {3,4,3,4} HYPERBOLIC BATH PAGE CURVE & ROTATED PETZ
+// GATE TJH-4 & TJH-5: 6-QUBIT TOY SCRAMBLING PAGE / PETZ REGISTER WITH IDEAL MEMORYLESS SINK
 // =================================================================================================
 
 // Exact Cartier-Foata {3,4,3,4} cuspShell N_D matching Vibe.CuspGrowth
@@ -1916,8 +1920,8 @@ function gate4LiveJTDilatonHyperbolicBathPage(): EvaporationSummary {
     pow18 *= 18n
   }
 
-  // 2. Run A: Pure 6-qubit 1+1D JT/dilaton BH evaporating into expanding {3,4,3,4} bath shells
-  //    Active BH qubits are [0 .. nBH - k - 1], emitted hyperbolic bath shells are [nBH - k .. nBH - 1]
+  // 2. Run A: Pure 6-qubit toy scrambling register emitting into an ideal memoryless sink
+  //    Active interior qubits are [0 .. nBH - k - 1], emitted sink qubits are [nBH - k .. nBH - 1]
   let pureRe = new Float64Array(1 << nBH)
   let pureIm = new Float64Array(1 << nBH)
   pureRe[0] = 1 // Pure initial collapsing matter state |000000>
@@ -1940,7 +1944,7 @@ function gate4LiveJTDilatonHyperbolicBathPage(): EvaporationSummary {
     for (let i = 0; i < pureRe.length; i++) norm2 += pureRe[i]! * pureRe[i]! + pureIm[i]! * pureIm[i]!
     assertAbsClose(norm2, 1, 1e-13, `Pure BH unitarity norm at step k=${k}`)
 
-    // Emitted radiation register = qubits [nBH - k .. nBH - 1] inside fresh {3,4,3,4} bath shells
+    // Emitted radiation register = qubits [nBH - k .. nBH - 1] held in the ideal memoryless sink
     const radQubits: number[] = []
     for (let q = nBH - k; q < nBH; q++) radQubits.push(q)
     const sRad = bipartiteEntropyQubits(pureRe, pureIm, nBH, radQubits)
@@ -1991,13 +1995,6 @@ function gate4LiveJTDilatonHyperbolicBathPage(): EvaporationSummary {
   let psiAtK5Re = new Float64Array(1 << nTot)
   let psiAtK5Im = new Float64Array(1 << nTot)
 
-  // Pre-evaporation collapse & scrambling time on the 6-qubit BH register before emission begins
-  for (let pre = 0; pre < 3; pre++) {
-    const nxtPre = applyBHScrambleStep(pureRe, pureIm, nBH, 0, nBH, 100 + pre, true)
-    pureRe = nxtPre.re
-    pureIm = nxtPre.im
-  }
-
   for (let k = 1; k <= nBH; k++) {
     const activeBeforeEmit = nBH - (k - 1)
     const nxt = applyBHScrambleStep(entRe, entIm, nTot, 1, activeBeforeEmit, k, true)
@@ -2022,18 +2019,18 @@ function gate4LiveJTDilatonHyperbolicBathPage(): EvaporationSummary {
   assert(mutualInfoCurve[5]! > 1.1, `Post-Page mutual info I(R:Rad_5) must jump > 1.1 nats, got ${mutualInfoCurve[5]}`)
   assertAbsClose(mutualInfoCurve[6]!, 2 * LN2, 1e-11, 'Complete evaporation mutual info I(R:Rad_6) = 2 ln 2')
 
-  console.log('\n--- Gate TJH-4: Live 1+1D JT/Dilaton + {3,4,3,4} Hyperbolic Bath Page & QES Curve ---')
-  console.log(`  {3,4,3,4} bath shells N_0..N_4      : ${cuspShells.slice(0, 5).join(', ')} (all >= 18^D)`)
-  console.log(`  Pure BH Page curve S_Rad(0..6) nats : ${purePageCurve.map((v) => v.toFixed(3)).join(', ')}`)
-  console.log(`  QES saddle switch (2k > 6)          : no-island k<=3, island k>=4 (gap@k=6 = ${(6 * LN2).toFixed(3)} nats)`)
+  console.log('\n--- Gate TJH-4: 6-Qubit Toy Scrambling Page Register with Ideal Memoryless Sink (+ Independent {3,4,3,4} Capacity Check) ---')
+  console.log(`  Independent {3,4,3,4} shells N_0..4 : ${cuspShells.slice(0, 5).join(', ')} (all >= 18^D; uncoupled capacity reference)`)
+  console.log(`  Toy 6-qubit Page curve S_Rad(0..6)  : ${purePageCurve.map((v) => v.toFixed(3)).join(', ')} nats`)
+  console.log(`  Page/QES tent switch (2k > 6)       : no-island k<=3, island k>=4 (gap@k=6 = ${(6 * LN2).toFixed(3)} nats)`)
   console.log(`  Diary mutual info I(R:Rad_0..6)     : ${mutualInfoCurve.map((v) => v.toFixed(3)).join(', ')} (max 2 ln 2 = ${(2 * LN2).toFixed(3)})`)
 
   recordGate(
     'TJH-4',
     'Tier A',
-    'Live 1+1D JT/Dilaton + {3,4,3,4} Hyperbolic Bath Unitary Page Curve & QES Island Jump',
+    '6-Qubit Toy Scrambling Page Register with Ideal Memoryless Sink & Independent {3,4,3,4} Shell Capacity Check',
     true,
-    `N_0..3=[1,18,330,6034], pure Page peak@k=3=${purePageCurve[3]!.toFixed(3)} nats -> S(6)=${purePageCurve[6]!.toExponential(1)}, I(R:Rad) jumps ${mutualInfoCurve[1]!.toFixed(3)} -> ${mutualInfoCurve[5]!.toFixed(3)} -> ${mutualInfoCurve[6]!.toFixed(3)}`,
+    `Independent cuspShells=[1,18,330,6034], toy 6-qubit Page peak@k=3=${purePageCurve[3]!.toFixed(3)} nats -> S(6)=${purePageCurve[6]!.toExponential(1)}, I(R:Rad) jumps ${mutualInfoCurve[1]!.toFixed(3)} -> ${mutualInfoCurve[5]!.toFixed(3)} -> ${mutualInfoCurve[6]!.toFixed(3)}`,
     t0,
   )
 
@@ -2404,8 +2401,8 @@ function gate5RotatedPetzAndNegativeControls(evap: EvaporationSummary): PetzAndC
   assert(maxDrop > 0.15, `Closed reflecting finite box must exhibit entropy recurrence drop > 0.15, got ${maxDrop}`)
   assert(reversals >= 4, `Closed reflecting finite box must exhibit repeated entropy reversals, got ${reversals}`)
 
-  console.log('\n--- Gate TJH-5: Rotated-Petz Recovery & Negative Controls (Integrable + Reflecting Box) ---')
-  console.log(`  Scrambling late bath Petz (t=0.0)   : F_ent = ${petzT0.entanglementFidelity.toFixed(6)}, F(|+>) = ${petzT0.pureFidelityPlus.toFixed(6)}, fpErr = ${petzT0.fixedPointErr.toExponential(2)}`)
+  console.log('\n--- Gate TJH-5: Toy 6-Qubit Ideal-Sink Rotated-Petz Recovery & Negative Controls (Integrable + Reflecting Box) ---')
+  console.log(`  Scrambling sink Petz (t=0.0)        : F_ent = ${petzT0.entanglementFidelity.toFixed(6)}, F(|+>) = ${petzT0.pureFidelityPlus.toFixed(6)}, fpErr = ${petzT0.fixedPointErr.toExponential(2)}`)
   console.log(`  Scrambling rotated Petz (t=0.5)     : F_ent = ${petzT05.entanglementFidelity.toFixed(6)}, F(|+>) = ${petzT05.pureFidelityPlus.toFixed(6)}, fpErr = ${petzT05.fixedPointErr.toExponential(2)}`)
   console.log(`  JRSWW bound check                   : deltaD = ${deltaD.toFixed(6)} >= -ln(F_twirl) = ${jrswwRhs.toFixed(6)}`)
   console.log(`  Neg Control A (integrable ZZ)       : F_ent = ${integrablePetz.entanglementFidelity.toFixed(6)} (maximally mixed 0.25 failure)`)
@@ -2414,7 +2411,7 @@ function gate5RotatedPetzAndNegativeControls(evap: EvaporationSummary): PetzAndC
   recordGate(
     'TJH-5',
     'Tier A',
-    'Explicit JRSWW Rotated-Petz Recovery & Integrable / Reflecting-Box Negative Controls',
+    '6-Qubit Toy Ideal-Sink JRSWW Rotated-Petz Recovery & Integrable / Reflecting-Box Negative Controls',
     true,
     `Scrambling Petz F_ent=${petzT0.entanglementFidelity.toFixed(4)} (t=0) / ${petzT05.entanglementFidelity.toFixed(4)} (t=0.5), JRSWW ok (${deltaD.toFixed(3)}>=${jrswwRhs.toFixed(3)}), integrable F_ent=${integrablePetz.entanglementFidelity.toFixed(3)}, box drop=${maxDrop.toFixed(3)} (${reversals} reversals)`,
     t0,
@@ -2480,8 +2477,8 @@ function gate6LeanHygieneAndBudgets(): void {
 
   const headlineMatches = leanSrc.match(/^theorem\s+thm_tjh_[a-zA-Z0-9_]+/gm) ?? []
   assert(
-    headlineMatches.length === 6,
-    `Expected exactly 6 Grade-A thm_tjh_* headline theorems, found ${headlineMatches.length}`,
+    headlineMatches.length === 5,
+    `Expected exactly 5 public Grade-A thm_tjh_* headline theorems, found ${headlineMatches.length}`,
   )
 
   const wallMs = performance.now() - START_MS
@@ -2557,11 +2554,11 @@ function gate7NegativeControlMutants(
     },
     {
       id: 'TJH-M4',
-      equation: 'Shifting 24-cell Regge Hessian diagonal from 4 to 5 (5 I - A) must destroy all 4 translation zero modes',
+      equation: 'Shifting 1-star 24-cell Laplacian diagonal from 4 to 5 (5 I - A) must destroy all 4 coordinate zero modes',
       run: () => {
         const bad = build24CellReggeHessian(regge.roots, 5)
         const inBad = countInertia(realSymmetricEigenDecomp(bad.hEH, 24).values)
-        assert(inBad.zero === 4, `Mutant 5 I - A must fail 4 diffeomorphism zero modes (got ${inBad.zero})`)
+        assert(inBad.zero === 4, `Mutant 5 I - A must fail 4 zero modes (got ${inBad.zero})`)
       },
     },
     {
@@ -2639,7 +2636,7 @@ function gate7NegativeControlMutants(
 
 function main(): void {
   console.log('=================================================================================================')
-  console.log('TEN-FRAME TENSOR JACOBSON GRAVITY, 24-CELL INDEFINITE SCHUR RG & HYPERBOLIC BATH PAGE RECOVERY')
+  console.log('TEN-FRAME TENSOR JACOBSON ALGEBRA, 1-STAR 24-CELL SCHUR ELIMINATION & 6-QUBIT TOY PAGE/PETZ')
   console.log('=================================================================================================')
 
   const tj = gate1TenFrameTensorJacobson()

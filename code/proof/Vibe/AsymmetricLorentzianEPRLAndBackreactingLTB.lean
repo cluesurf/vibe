@@ -5,58 +5,36 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Topology.Order.IntermediateValue
 public import Vibe.Base.D4Roots
 public import Vibe.CuspGrowth
 
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Asymmetric Lorentzian SL(2, C) EPRL Amplitudes and Backreacting Vaidya-LTB Holonomy Bounce
+# Vibe Theory: Asymmetric Lorentzian SL(2, C) EPRL Amplitudes and Holonomy-Bounce Shell ODE
 
-Scope: Exact SL(2, C) unitary principal-series Casimir algebra and linear simplicity constraint (C_1 = 2((gamma^2 - 1) k^2 - 1), C_2 = 2 gamma k^2) across unrestricted positive Barbero-Immirzi parameter gamma > 0, exact glued two-simplex Regge action additivity and shared-face dihedral deficit angle algebra with cosine product decomposition, exact Barrett-Crane gamma = 0 degeneracy versus EPRL gamma-sensitivity and asymmetric tetrahedral boost-slope separation, exact core-regulated Vaidya-LTB Hawking mass-loss monotonicity and apparent-horizon area shrinkage versus wrong-sign growth, exact holonomy-bounce turning-point identity (H^2 = (8 pi G / 3) rho (1 - rho / rho_c) = 0 at rho = rho_c), repulsive 3 G M / R^2 bounce acceleration and unconditional trigonometric density ceiling rho <= rho_c, and exact Three-Horizon Admissibility ordering bridged to Vibe.Base.D4.root24 and Vibe.CuspGrowth.
-Does not prove: Non-perturbative continuum 4D quantum gravity RG fixed points, numerical 4D Gauss-Legendre spin-foam quadrature or RK4 ODE integration inside Lean, microscopic derivation of Vaidya-LTB Hawking evaporation or holonomy bounce directly from unmodified bare U, or astrophysical black-hole echo observations.
+Scope: Exact quartic apparent-horizon root existence and strict ordering (R_bounce < R_inner < (3/2) G M < R_outer < 2 G M < R_obs) derived via the Intermediate Value Theorem above the critical holonomy mass (9 pi rho_c G^3 M^2 > 8), exact subcritical no-horizon obstruction (Rdot^2 < 1 for all R > 0 when 9 pi rho_c G^3 M^2 < 8) from the quartic square factorization centered at R_peak = (3/2) G M, exact isotropic D_4 root norm |r|^2 = 2 on Vibe.Base.D4.root24, and exact {3,4,3,4} radiation bath shell capacity cuspShell D >= 18^D > D via Vibe.CuspGrowth, with supporting elementary Casimir, Regge-cosine, core-regulated rate, and turning-point checks retained as private helpers.
+Does not prove: Non-perturbative continuum 4D quantum gravity RG fixed points, full 24D SL(2, C)^4 spin-foam integration or interior-hinge multi-simplex bulk curvature (requiring at least three glued 4-simplices as in Delta_3), a coupled 3+1D Vaidya-LTB spacetime with non-vanishing G_{tr}, numerical quadrature or RK4 integration inside Lean, microscopic derivation of black-hole evaporation directly from unmodified bare U, or astrophysical echo observations.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.D4Roots` and
-`Vibe.CuspGrowth` with six machine-checked headline theorems accompanying the standalone
+`Vibe.CuspGrowth` with one non-tautological headline theorem accompanying the standalone
 deterministic verification suite `test/verify/asymmetric-lorentzian-eprl-and-backreacting-ltb.ts`.
 
-Headline theorems:
+Headline theorem:
 
-1. `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_sl2c_principal_series_casimir_and_simplicity`:
-   Exact `SL(2, ℂ)` unitary principal-series Casimirs `C₁(ρ, k) = 2 (ρ² - k² - 1)` and
-   `C₂(ρ, k) = 2 ρ k`, linear simplicity reduction `ρ = γ k` giving `C₂ = 2 γ k²` and
-   `C₁ = 2 ((γ² - 1) k² - 1)`, exact `γ`-injectivity and Casimir ratio `C₂ / (2 k²) = γ`
-   across all `γ > 0`, plus parity and orientation-flip laws.
-2. `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_two_simplex_glued_regge_additivity_and_deficit`:
-   Exact glued two-simplex Regge action additivity `S(Δ₁) + S(Δ₂)` across arbitrary finite face
-   sets, exact shared-face dihedral angle sum `Θ₁ + Θ₂` and deficit characterization
-   `ε_shared = 2 π - (θ₁ + θ₂)`, exact uniform area rescaling `A ↦ λ A`, and exact
-   two-orientation cosine decomposition
-   `2 cos(γ S₁) · (2 cos(γ S₂)) = 2 cos(γ (S₁ + S₂)) + 2 cos(γ (S₁ - S₂))`.
-3. `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_barrett_crane_degeneracy_vs_eprl_gamma_sensitivity`:
-   Exact Barrett-Crane (`γ = 0`) degeneracy (`C₂ = 0`, `C₁ = -2 (k² + 1) < 0`,
-   `cos(0 · S₁) = 1 = cos(0 · S₂)` for all Regge actions) separated from EPRL (`γ > 0`)
-   strict curvature and `γ` sensitivity, plus exact asymmetric boost-slope separation from
-   distinct apex projections.
-4. `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_vaidya_ltb_hawking_mass_loss_monotonicity`:
-   Exact core-regulated Vaidya-LTB Hawking mass-loss rate `-α_H / (M² + M_reg²)` bounded below
-   by `-α_H / M_reg²`, exact strict mass monotonicity `M(n₂) < M(n₁)` for `n₁ < n₂` under live
-   horizon-modulated evaporation, exact apparent-horizon radius and area shrinkage, and exact
-   wrong-sign emission failure (`+α_H` strictly increases mass and horizon area).
-5. `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_holonomy_bounce_turning_point_and_density_ceiling`:
-   Exact holonomy-modified Hubble turning point `H² = (8 π G / 3) ρ (1 - ρ / ρ_c) = 0` at
-   `ρ = ρ_c`, exact density ceiling equivalence `0 ≤ H² ↔ ρ ≤ ρ_c` and peak
-   `H² ≤ (2 π G / 3) ρ_c` at `ρ = ρ_c / 2`, exact bounce radius `R³ = 3 M / (4 π ρ_c)` flipping
-   acceleration from classical `-G M / R² < 0` to repulsive `+3 G M / R² > 0`, and exact
-   trigonometric holonomy parameterization `ρ = ρ_c sin² θ` enforcing `0 ≤ ρ ≤ ρ_c`.
-6. `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_three_horizon_admissibility_and_hyperbolic_bath_bridge`:
-   Exact Three-Horizon Admissibility ordering `R_bounce < R_inner < R_outer < R_obs`, exact
-   holonomy sub-Schwarzschild bound `(2 M / (2 M)) (1 - ρ(2 M) / ρ_c) < 1`, exact `D₄` root
-   squared norm `|r|² = 2` on `Vibe.Base.D4.root24`, and direct bridge to
-   `Vibe.thm_unconditional_cusp_shell_exp` proving `{3,4,3,4}` radiation bath shell capacity
+1. `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.thm_aleb_three_horizon_admissibility_and_hyperbolic_bath_bridge`:
+   Derives supercritical dual apparent-horizon root existence and strict ordering
+   `0 < R_b < R_in < (3 / 2) G M < R_out < 2 G M < R_obs` directly from the holonomy-corrected
+   quartic horizon equation `alebShellEnergySq G M R ρ_c = 1` whenever
+   `8 < 9 π ρ_c G³ M²` (using exact quartic factorization and IVT, zero premise-echoing),
+   proves the subcritical no-horizon obstruction `alebShellEnergySq G M R ρ_c < 1` for all
+   `R > 0` whenever `9 π ρ_c G³ M² < 8`, certifies `alebD4RootNormSq r = 2` on all 24 roots of
+   `Vibe.Base.D4.root24`, and bridges to `Vibe.thm_unconditional_cusp_shell_exp` proving
    `cuspShell D ≥ 18^D > D` for every depth `D`.
 -/
 
@@ -77,10 +55,10 @@ def alebCasimir1 (ρ k : ℝ) : ℝ :=
 def alebCasimir2 (ρ k : ℝ) : ℝ :=
   2 * ρ * k
 
-/-- Headline Theorem 1: Exact `SL(2, ℂ)` unitary principal-series Casimir identities under the
-    EPRL linear simplicity constraint `ρ = γ k`, exact `γ`-injectivity and unbounded Casimir
-    ratio `C₂ / (2 k²) = γ` for all `γ > 0`, and exact parity / orientation-flip laws. -/
-theorem thm_aleb_sl2c_principal_series_casimir_and_simplicity :
+/-- Private algebraic helper: `SL(2, ℂ)` unitary principal-series Casimir identities under
+    `ρ = γ k`, `γ`-injectivity, Casimir ratio `C₂ / (2 k²) = γ`, and parity / orientation-flip
+    laws. -/
+private theorem thm_aleb_sl2c_principal_series_casimir_and_simplicity :
     (∀ γ k : ℝ,
       alebCasimir2 (γ * k) k = 2 * γ * k ^ 2 ∧
       alebCasimir1 (γ * k) k = 2 * ((γ ^ 2 - 1) * k ^ 2 - 1)) ∧
@@ -119,7 +97,7 @@ theorem thm_aleb_sl2c_principal_series_casimir_and_simplicity :
     unfold alebCasimir1 alebCasimir2
     refine ⟨by ring, by ring, by ring⟩
 
-/-! ## Section 2: Glued Two-Simplex Regge Action Additivity and Shared-Face Deficit Curvature -/
+/-! ## Section 2: Boundary-Matched Two-Simplex Regge Action Additivity (Private Helpers) -/
 
 /-- Finite-face Regge action `S_Regge(A, Θ) = ∑_f A_f Θ_f`. -/
 def alebSimplexRegge {n : ℕ} (A Θ : Fin n → ℝ) : ℝ :=
@@ -133,11 +111,9 @@ noncomputable def alebSharedDeficit (θ₁ θ₂ : ℝ) : ℝ :=
 def alebBoostDeficit (Θ_flat Θ₁ Θ₂ : ℝ) : ℝ :=
   Θ_flat - (Θ₁ + Θ₂)
 
-/-- Headline Theorem 2: Exact glued two-simplex Regge action additivity across shared and
-    exterior faces, exact linear scaling under uniform area rescaling `A ↦ λ A`, exact
-    shared-face deficit flatness and sign dichotomy, and exact two-orientation cosine product
-    decomposition separating proper additive `cos(γ (S₁ + S₂))` from mixed `cos(γ (S₁ - S₂))`. -/
-theorem thm_aleb_two_simplex_glued_regge_additivity_and_deficit :
+/-- Private algebraic helper: finite-sum Regge additivity across boundary-matched faces, uniform
+    area scaling, deficit flatness characterization, and elementary cosine product identity. -/
+private theorem thm_aleb_two_simplex_glued_regge_additivity_and_deficit :
     (∀ (n : ℕ) (A_sh Θ₁ Θ₂ : Fin n → ℝ),
       alebSimplexRegge A_sh Θ₁ + alebSimplexRegge A_sh Θ₂ =
         alebSimplexRegge A_sh (fun f => Θ₁ f + Θ₂ f)) ∧
@@ -190,11 +166,9 @@ theorem thm_aleb_two_simplex_glued_regge_additivity_and_deficit :
 noncomputable def alebBoostSlope (T c₀ p : ℝ) : ℝ :=
   T / (c₀ - p)
 
-/-- Headline Theorem 3: Exact Barrett-Crane (`γ = 0`) degeneracy (`C₂ = 0`, `C₁ < 0`,
-    curvature-independent phase `cos(0 · S) = 1`) versus EPRL (`γ > 0`) strict sensitivity
-    to both Regge curvature and `γ`, together with exact asymmetric boost-slope separation
-    whenever apex projections `p₁ ≠ p₂` are distinct. -/
-theorem thm_aleb_barrett_crane_degeneracy_vs_eprl_gamma_sensitivity :
+/-- Private algebraic helper: `γ = 0` degeneracy (`C₂ = 0`, `C₁ < 0`, `cos(0 · S) = 1`) versus
+    `γ > 0` sensitivity and asymmetric boost-slope separation for distinct projections `p₁ ≠ p₂`. -/
+private theorem thm_aleb_barrett_crane_degeneracy_vs_eprl_gamma_sensitivity :
     (∀ k S₁ S₂ : ℝ,
       alebCasimir2 0 k = 0 ∧
       alebCasimir1 0 k < 0 ∧
@@ -228,14 +202,14 @@ theorem thm_aleb_barrett_crane_degeneracy_vs_eprl_gamma_sensitivity :
     have hSub : p₁ - p₂ = 0 := (mul_eq_zero.mp hDiff).resolve_left (ne_of_gt hT)
     exact hNe (by linarith)
 
-/-! ## Section 4: Core-Regulated Vaidya-LTB Hawking Mass-Loss Monotonicity and Horizon Shrinkage -/
+/-! ## Section 4: Phenomenological Core-Regulated Shell Mass-Loss Helpers (Private) -/
 
-/-- Core-regulated Vaidya Hawking mass-loss rate `dM/dv = -α_H / (M² + M_reg²)`. -/
+/-- Phenomenological core-regulated shell mass-loss rate `-α_H / (M² + M_reg²)`. -/
 noncomputable def alebHawkingRate (αH M Mreg : ℝ) : ℝ :=
   -(αH / (M ^ 2 + Mreg ^ 2))
 
-/-- Holonomy-modulated Vaidya-LTB shell mass flux
-    `dM/dt = -(α_H / (M² + M_reg²)) (1 - ρ / ρ_c)`. -/
+/-- Holonomy-modulated phenomenological shell mass flux
+    `-(α_H / (M² + M_reg²)) (1 - ρ / ρ_c)`. -/
 noncomputable def alebVaidyaFlux (αH M Mreg ρ ρc : ℝ) : ℝ :=
   alebHawkingRate αH M Mreg * (1 - ρ / ρc)
 
@@ -255,11 +229,9 @@ private theorem aleb_strict_anti_nat (M : ℕ → ℝ) (hStep : ∀ n : ℕ, M (
   | refl => exact hStep n₁
   | @step m _ ih => exact lt_trans (hStep m) ih
 
-/-- Headline Theorem 4: Exact core-regulated Vaidya-LTB Hawking mass-loss negativity and
-    Planck-core finiteness (`-α_H / M_reg² ≤ dM/dv < 0`), exact strict mass decay across both
-    single Euler steps and arbitrary multi-step discrete histories, exact apparent-horizon
-    radius and area shrinkage under `M₂ < M₁`, and exact wrong-sign emission failure. -/
-theorem thm_aleb_vaidya_ltb_hawking_mass_loss_monotonicity :
+/-- Private algebraic helper: core-regulated shell mass-loss rate bounds, discrete strict
+    monotonicity, Schwarzschild radius/area monotonicity, and wrong-sign growth. -/
+private theorem thm_aleb_vaidya_ltb_hawking_mass_loss_monotonicity :
     (∀ αH M Mreg : ℝ, 0 < αH → 0 < Mreg →
       -(αH / Mreg ^ 2) ≤ alebHawkingRate αH M Mreg ∧
       alebHawkingRate αH M Mreg < 0) ∧
@@ -333,12 +305,10 @@ noncomputable def alebShellEnergySq (G M R ρc : ℝ) : ℝ :=
 noncomputable def alebHolonomyAccel (G M R ρc : ℝ) : ℝ :=
   -(G * M / R ^ 2) + (3 * G * M ^ 2) / (Real.pi * ρc * R ^ 5)
 
-/-- Headline Theorem 5: Exact holonomy-bounce turning-point identity (`ρ = ρ_c ⇒ H² = 0`),
-    exact density ceiling equivalence (`0 ≤ H² ↔ ρ ≤ ρ_c`) and Hubble peak at `ρ = ρ_c / 2`,
-    exact shell bounce radius `R³ = 3 M / (4 π ρ_c)` yielding `Ṙ² = 0` and repulsive
-    acceleration `R̈ = +3 G M / R² > 0` versus classical collapse `-G M / R² < 0`, and exact
-    trigonometric holonomy parameterization `ρ = ρ_c sin² θ` enforcing `0 ≤ ρ ≤ ρ_c`. -/
-theorem thm_aleb_holonomy_bounce_turning_point_and_density_ceiling :
+/-- Private algebraic helper: holonomy-modified Hubble turning point at `ρ = ρ_c`, density
+    ceiling `0 ≤ H² ↔ ρ ≤ ρ_c`, repulsive bounce acceleration `+3 G M / R²`, and trigonometric
+    parameterization `ρ = ρ_c sin² θ`. -/
+private theorem thm_aleb_holonomy_bounce_turning_point_and_density_ceiling :
     (∀ G ρc : ℝ, ρc ≠ 0 → alebHubbleSq G ρc ρc = 0) ∧
     (∀ G ρ ρc : ℝ, 0 < G → 0 < ρ → 0 < ρc →
       (0 ≤ alebHubbleSq G ρ ρc ↔ ρ ≤ ρc) ∧
@@ -441,6 +411,37 @@ theorem thm_aleb_holonomy_bounce_turning_point_and_density_ceiling :
 
 /-! ## Section 6: Three-Horizon Admissibility Diagnostics and `{3,4,3,4}` Bath Bridge -/
 
+/-- Exact quartic apparent-horizon polynomial
+    `P(R) = R⁴ - (2 G M) R³ + 3 G M² / (2 π ρ_c)`
+    satisfying `1 - alebShellEnergySq G M R ρc = P(R) / R⁴` for `R > 0`. -/
+noncomputable def alebHorizonPoly (G M ρc R : ℝ) : ℝ :=
+  R ^ 4 - (2 * G * M) * R ^ 3 + (3 * G * M ^ 2) / (2 * Real.pi * ρc)
+
+/-- Exact identity `1 - alebShellEnergySq G M R ρc = alebHorizonPoly G M ρc R / R⁴` for `R > 0`. -/
+private theorem aleb_shell_energy_poly_bridge
+    (G M ρc R : ℝ) (hR : 0 < R) (hρc : 0 < ρc) :
+    1 - alebShellEnergySq G M R ρc = alebHorizonPoly G M ρc R / R ^ 4 := by
+  have hPi : (0 : ℝ) < Real.pi := Real.pi_pos
+  have hRne : R ≠ 0 := ne_of_gt hR
+  have hDen4 : 4 * Real.pi * ρc * R ^ 3 ≠ 0 := by positivity
+  have hDen2 : 2 * Real.pi * ρc ≠ 0 := by positivity
+  have hR4ne : R ^ 4 ≠ 0 := by positivity
+  unfold alebShellEnergySq alebHorizonPoly
+  field_simp [hRne, hDen4, hDen2, hR4ne]
+  ring
+
+/-- Exact quartic square factorization centered at the peak radius `R_peak = (3 / 2) G M`. -/
+private theorem aleb_horizon_poly_peak_decomp (G M ρc R : ℝ) (hρc : 0 < ρc) :
+    alebHorizonPoly G M ρc R =
+      (3 * G * M ^ 2) / (16 * Real.pi * ρc) * (8 - 9 * Real.pi * ρc * G ^ 3 * M ^ 2) +
+      (R - (3 / 2) * G * M) ^ 2 * (R ^ 2 + G * M * R + (3 / 4) * G ^ 2 * M ^ 2) := by
+  have hPi : (0 : ℝ) < Real.pi := Real.pi_pos
+  have hDen2 : 2 * Real.pi * ρc ≠ 0 := by positivity
+  have hDen16 : 16 * Real.pi * ρc ≠ 0 := by positivity
+  unfold alebHorizonPoly
+  field_simp [hDen2, hDen16]
+  ring
+
 /-- Exact integer squared norm `∑_μ r_μ²` of each `D₄` root in `Vibe.Base.D4.root24`. -/
 def alebD4RootNormSq (r : Fin 24) : ℤ :=
   ∑ μ : Fin 4, Vibe.Base.D4.root24 r μ ^ 2
@@ -459,45 +460,169 @@ private theorem aleb_pow18_gt (D : ℕ) : D < 18 ^ D := by
     rw [hStep]
     omega
 
-/-- Headline Theorem 6: Exact Three-Horizon Admissibility separation
-    `0 < R_bounce < R_inner < R_outer < R_obs`, exact holonomy sub-Schwarzschild bound at
-    `R = 2 G M` (`Ṙ²(2 G M) < 1`), exact isotropic `D₄` causal-cone root norm `|r|² = 2` on
+/-- Headline Theorem: Exact supercritical apparent-horizon root existence and strict ordering
+    `0 < R_b < R_in < (3 / 2) G M < R_out < 2 G M < R_obs` derived directly from the
+    holonomy-corrected quartic horizon equation `alebShellEnergySq G M R ρ_c = 1` via IVT above
+    the critical mass `9 π ρ_c G³ M² > 8`, exact subcritical no-horizon obstruction
+    (`alebShellEnergySq G M R ρ_c < 1` for all `R > 0` when `9 π ρ_c G³ M² < 8`) from the exact
+    quartic square factorization, exact isotropic `D₄` root norm `|r|² = 2` on
     `Vibe.Base.D4.root24`, and direct bridge to `Vibe.thm_unconditional_cusp_shell_exp`
-    certifying `{3,4,3,4}` outgoing radiation bath shell capacity `cuspShell D ≥ 18^D > D`. -/
+    certifying `{3,4,3,4}` bath shell capacity `cuspShell D ≥ 18^D > D`. -/
 theorem thm_aleb_three_horizon_admissibility_and_hyperbolic_bath_bridge :
-    (∀ R_b R_in R_out ε : ℝ,
-      0 < R_b → R_b < R_in → R_in < R_out → 0 < ε → ε < 1 →
-      0 < R_b ∧ R_b < R_in ∧ R_in < R_out ∧ R_out < alebObserverBoundary R_out ε ∧
-      0 < R_out - R_in) ∧
-    (∀ G M ρc : ℝ, 0 < G → 0 < M → 0 < ρc →
-      alebShellEnergySq G M (alebHorizonRadius G M) ρc =
-        1 - 3 / (32 * Real.pi * ρc * G ^ 3 * M ^ 2) ∧
-      alebShellEnergySq G M (alebHorizonRadius G M) ρc < 1) ∧
+    (∀ G M ρc R_b ε : ℝ,
+      0 < G → 0 < M → 0 < ρc → 0 < R_b →
+      R_b ^ 3 = 3 * M / (4 * Real.pi * ρc) →
+      8 < 9 * Real.pi * ρc * G ^ 3 * M ^ 2 →
+      0 < ε → ε < 1 →
+      ∃ R_in R_out : ℝ,
+        alebShellEnergySq G M R_in ρc = 1 ∧
+        alebShellEnergySq G M R_out ρc = 1 ∧
+        R_b < R_in ∧
+        R_in < (3 / 2) * G * M ∧
+        (3 / 2) * G * M < R_out ∧
+        R_out < alebHorizonRadius G M ∧
+        R_out < alebObserverBoundary R_out ε ∧
+        0 < R_out - R_in) ∧
+    (∀ G M ρc R : ℝ,
+      0 < G → 0 < M → 0 < ρc → 0 < R →
+      9 * Real.pi * ρc * G ^ 3 * M ^ 2 < 8 →
+      alebShellEnergySq G M R ρc < 1) ∧
     (∀ r : Fin 24, alebD4RootNormSq r = 2) ∧
     (∀ D : ℕ, 18 ^ D ≤ Vibe.cuspShell D ∧ D < Vibe.cuspShell D) := by
   refine ⟨?_, ?_, by decide, ?_⟩
-  · intro R_b R_in R_out ε hRb h1 h2 hε0 hε1
-    unfold alebObserverBoundary
-    have hOutPos : 0 < R_out := by linarith
-    have hDenPos : 0 < 1 - ε := by linarith
-    have hObs : R_out < R_out / (1 - ε) := by
-      rw [lt_div_iff₀ hDenPos]
-      nlinarith
-    exact ⟨hRb, h1, h2, hObs, by linarith⟩
-  · intro G M ρc hG hM hρc
-    unfold alebShellEnergySq alebHorizonRadius
+  · intro G M ρc R_b ε hG hM hρc hRb hRb3 hSuper hε0 hε1
     have hPi : (0 : ℝ) < Real.pi := Real.pi_pos
-    have hEq :
-        (2 * G * M / (2 * G * M)) * (1 - 3 * M / (4 * Real.pi * ρc * (2 * G * M) ^ 3)) =
-        1 - 3 / (32 * Real.pi * ρc * G ^ 3 * M ^ 2) := by
-      have h2GM : 2 * G * M ≠ 0 := by positivity
-      have hMne : M ≠ 0 := ne_of_gt hM
-      rw [div_self h2GM, one_mul]
-      have hDenEq : 4 * Real.pi * ρc * (2 * G * M) ^ 3 =
-          (32 * Real.pi * ρc * G ^ 3 * M ^ 2) * M := by ring
-      rw [hDenEq, mul_div_mul_right _ _ hMne]
-    have hFracPos : 0 < 3 / (32 * Real.pi * ρc * G ^ 3 * M ^ 2) := by positivity
-    exact ⟨hEq, by linarith⟩
+    let R_peak : ℝ := (3 / 2) * G * M
+    let R_S : ℝ := alebHorizonRadius G M
+    have hPeakPos : 0 < R_peak := by
+      dsimp only [R_peak]
+      positivity
+    have hDen4 : 4 * Real.pi * ρc ≠ 0 := by positivity
+    have hDen2 : 2 * Real.pi * ρc ≠ 0 := by positivity
+    have hCross : 4 * Real.pi * ρc * R_b ^ 3 = 3 * M := by
+      rw [hRb3]
+      exact mul_div_cancel₀ (3 * M) hDen4
+    have hEqCube :
+        8 * Real.pi * ρc * (R_peak ^ 3 - R_b ^ 3) =
+        3 * M * (9 * Real.pi * ρc * G ^ 3 * M ^ 2 - 2) := by
+      calc
+        8 * Real.pi * ρc * (R_peak ^ 3 - R_b ^ 3)
+            = 27 * Real.pi * ρc * G ^ 3 * M ^ 3 - 2 * (4 * Real.pi * ρc * R_b ^ 3) := by
+                dsimp only [R_peak]
+                ring
+        _ = 27 * Real.pi * ρc * G ^ 3 * M ^ 3 - 2 * (3 * M) := by rw [hCross]
+        _ = 3 * M * (9 * Real.pi * ρc * G ^ 3 * M ^ 2 - 2) := by ring
+    have hRhsPos : 0 < 3 * M * (9 * Real.pi * ρc * G ^ 3 * M ^ 2 - 2) := by nlinarith
+    have h8Pos : 0 < 8 * Real.pi * ρc := by positivity
+    have hCubePos : 0 < R_peak ^ 3 - R_b ^ 3 := by nlinarith
+    have hCubeFac : R_peak ^ 3 - R_b ^ 3 = (R_peak - R_b) * (R_peak ^ 2 + R_peak * R_b + R_b ^ 2) := by
+      ring
+    have hQuadPos : 0 < R_peak ^ 2 + R_peak * R_b + R_b ^ 2 := by positivity
+    have hRbLtPeak : R_b < R_peak := by nlinarith
+    have hPeakLtS : R_peak < R_S := by
+      dsimp only [R_peak, R_S]
+      unfold alebHorizonRadius
+      have hGM : 0 < G * M := mul_pos hG hM
+      linarith
+    have hPolyRb : alebHorizonPoly G M ρc R_b = R_b ^ 4 := by
+      unfold alebHorizonPoly
+      have hCancel : (2 * G * M) * R_b ^ 3 = (3 * G * M ^ 2) / (2 * Real.pi * ρc) := by
+        rw [hRb3]
+        field_simp [hDen4, hDen2]
+        ring
+      linarith
+    have hPolyRbPos : 0 < alebHorizonPoly G M ρc R_b := by
+      rw [hPolyRb]
+      positivity
+    have hPolyPeakNeg : alebHorizonPoly G M ρc R_peak < 0 := by
+      have hDec := aleb_horizon_poly_peak_decomp G M ρc R_peak hρc
+      have hZeroSq : (R_peak - (3 / 2) * G * M) ^ 2 = 0 := by
+        dsimp only [R_peak]
+        ring
+      rw [hZeroSq, zero_mul, add_zero] at hDec
+      rw [hDec]
+      have hPrePos : 0 < (3 * G * M ^ 2) / (16 * Real.pi * ρc) := by positivity
+      have hGapNeg : 8 - 9 * Real.pi * ρc * G ^ 3 * M ^ 2 < 0 := by linarith
+      exact mul_neg_of_pos_of_neg hPrePos hGapNeg
+    have hPolySPos : 0 < alebHorizonPoly G M ρc R_S := by
+      have hEqS : alebHorizonPoly G M ρc R_S = (3 * G * M ^ 2) / (2 * Real.pi * ρc) := by
+        dsimp only [R_S]
+        unfold alebHorizonPoly alebHorizonRadius
+        ring
+      rw [hEqS]
+      positivity
+    have hContPoly : Continuous (fun R : ℝ => alebHorizonPoly G M ρc R) := by
+      unfold alebHorizonPoly
+      exact ((continuous_pow 4).sub (continuous_const.mul (continuous_pow 3))).add continuous_const
+    have hContNeg :
+        ContinuousOn (fun R : ℝ => -alebHorizonPoly G M ρc R) (Set.Icc R_b R_peak) :=
+      hContPoly.neg.continuousOn
+    have h0MemIn :
+        (0 : ℝ) ∈ Set.Icc (-alebHorizonPoly G M ρc R_b) (-alebHorizonPoly G M ρc R_peak) :=
+      ⟨by linarith, by linarith⟩
+    obtain ⟨R_in, ⟨hInLo, hInHi⟩, hInNegZero⟩ :=
+      intermediate_value_Icc (le_of_lt hRbLtPeak) hContNeg h0MemIn
+    have hInZero : alebHorizonPoly G M ρc R_in = 0 := by linarith
+    have hInNeRb : R_in ≠ R_b := by
+      intro hEq
+      rw [hEq] at hInZero
+      linarith
+    have hInNePeak : R_in ≠ R_peak := by
+      intro hEq
+      rw [hEq] at hInZero
+      linarith
+    have hInGtRb : R_b < R_in := lt_of_le_of_ne hInLo hInNeRb.symm
+    have hInLtPeak : R_in < R_peak := lt_of_le_of_ne hInHi hInNePeak
+    have hInPos : 0 < R_in := lt_trans hRb hInGtRb
+    have hInShell : alebShellEnergySq G M R_in ρc = 1 := by
+      have hBr := aleb_shell_energy_poly_bridge G M ρc R_in hInPos hρc
+      rw [hInZero, zero_div] at hBr
+      linarith
+    have hContOut :
+        ContinuousOn (fun R : ℝ => alebHorizonPoly G M ρc R) (Set.Icc R_peak R_S) :=
+      hContPoly.continuousOn
+    have h0MemOut :
+        (0 : ℝ) ∈ Set.Icc (alebHorizonPoly G M ρc R_peak) (alebHorizonPoly G M ρc R_S) :=
+      ⟨le_of_lt hPolyPeakNeg, le_of_lt hPolySPos⟩
+    obtain ⟨R_out, ⟨hOutLo, hOutHi⟩, hOutZero⟩ :=
+      intermediate_value_Icc (le_of_lt hPeakLtS) hContOut h0MemOut
+    dsimp only at hOutZero
+    have hOutNePeak : R_out ≠ R_peak := by
+      intro hEq
+      rw [hEq] at hOutZero
+      linarith
+    have hOutNeS : R_out ≠ R_S := by
+      intro hEq
+      rw [hEq] at hOutZero
+      linarith
+    have hOutGtPeak : R_peak < R_out := lt_of_le_of_ne hOutLo hOutNePeak.symm
+    have hOutLtS : R_out < R_S := lt_of_le_of_ne hOutHi hOutNeS
+    have hOutPos : 0 < R_out := lt_trans hPeakPos hOutGtPeak
+    have hOutShell : alebShellEnergySq G M R_out ρc = 1 := by
+      have hBr := aleb_shell_energy_poly_bridge G M ρc R_out hOutPos hρc
+      rw [hOutZero, zero_div] at hBr
+      linarith
+    have hDenEps : 0 < 1 - ε := by linarith
+    have hObs : R_out < alebObserverBoundary R_out ε := by
+      unfold alebObserverBoundary
+      rw [lt_div_iff₀ hDenEps]
+      nlinarith
+    exact ⟨R_in, R_out, hInShell, hOutShell, hInGtRb, hInLtPeak, hOutGtPeak, hOutLtS, hObs, by linarith⟩
+  · intro G M ρc R hG hM hρc hR hSub
+    have hPi : (0 : ℝ) < Real.pi := Real.pi_pos
+    have hDec := aleb_horizon_poly_peak_decomp G M ρc R hρc
+    have hPrePos : 0 < (3 * G * M ^ 2) / (16 * Real.pi * ρc) := by positivity
+    have hGapPos : 0 < 8 - 9 * Real.pi * ρc * G ^ 3 * M ^ 2 := by linarith
+    have hMinPos : 0 < (3 * G * M ^ 2) / (16 * Real.pi * ρc) * (8 - 9 * Real.pi * ρc * G ^ 3 * M ^ 2) :=
+      mul_pos hPrePos hGapPos
+    have hQuadPos : 0 < R ^ 2 + G * M * R + (3 / 4) * G ^ 2 * M ^ 2 := by positivity
+    have hSqNonneg : 0 ≤ (R - (3 / 2) * G * M) ^ 2 * (R ^ 2 + G * M * R + (3 / 4) * G ^ 2 * M ^ 2) :=
+      mul_nonneg (sq_nonneg _) (le_of_lt hQuadPos)
+    have hPolyPos : 0 < alebHorizonPoly G M ρc R := by linarith
+    have hBr := aleb_shell_energy_poly_bridge G M ρc R hR hρc
+    have hR4Pos : 0 < R ^ 4 := by positivity
+    have hDivPos : 0 < alebHorizonPoly G M ρc R / R ^ 4 := div_pos hPolyPos hR4Pos
+    linarith
   · intro D
     have hExp : 18 ^ D ≤ Vibe.cuspShell D := Vibe.thm_unconditional_cusp_shell_exp D
     have hGt : D < 18 ^ D := aleb_pow18_gt D

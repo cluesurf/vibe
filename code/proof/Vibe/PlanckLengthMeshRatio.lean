@@ -40,36 +40,28 @@ Headline theorems:
    Exact bidirectional equivalence `1 / (4 ℓ_P²) = (σ s) / a² ↔ ℓ_P / a = 1 / (2 √(σ s))`,
    strict positivity, monotone Bekenstein lower bound under `0 < s ≤ s_max`, and exact SI
    rescaling invariance `(c ℓ_P) / (c a) = ℓ_P / a` for all `c > 0`.
-3. `Vibe.PlanckLengthMeshRatio.thm_plm_sakharov_species_sum_and_sign_classification`:
-   Exact Seeley-DeWitt `a₀` and `a₁` species coefficients over `ℚ`, simultaneous `N = 4` SYM
-   cancellation, exact minimal Standard Model sign threshold `ξ < 1 / 24`, exact `SM + 3 ν_R`
-   fermion-gauge cancellation (`N_eff = 4 (1 - 6 ξ)`), exact `Spin(10)` positivity threshold
-   `n₀ > 132`, and exact lattice fermion-to-boson UV ratio sign thresholds `r < 11 / 12`
-   (`SM + 3 ν_R`) and `r < 44 / 45` (minimal SM).
-4. `Vibe.PlanckLengthMeshRatio.thm_plm_route_unification_and_spacing_invariance`:
+3. `Vibe.PlanckLengthMeshRatio.thm_plm_route_unification_and_spacing_invariance`:
    Exact algebraic consistency identity `(σ s) / (4 π) = κ_R + (N_eff / 12) I₀` uniting Route 1,
    Route 2, and Route 3, exact invariance of the matched species count `N_eff = (3 σ s) / (π I₀)`
    under arbitrary lattice spacing rescalings `a' = c a`, and the Dvali-Bekenstein species ceiling
    `N_eff ≤ (3 σ s_max) / (π I₀)` for `κ_R ≥ 0`.
-5. `Vibe.PlanckLengthMeshRatio.thm_plm_hyperbolic_hop_and_d4_shell_identities`:
+4. `Vibe.PlanckLengthMeshRatio.thm_plm_hyperbolic_hop_and_d4_shell_identities`:
    Exact algebraic identities for the `{3,4,3,4}` cell-center hop warp `λ = 3 + 2 √2`
    (`cosh(ln λ) = 3`, `λ = (1 + √2)²` matching 24-cell inradius `arccosh(√2)`) compared against
    `μ = 2 + √3` (`cosh(ln μ) = 2`), with strict all-shell ordering `λ⁻¹^k < μ⁻¹^k` for `k ≥ 1`.
-6. `Vibe.PlanckLengthMeshRatio.thm_plm_coxeter_3434_exact_hop_and_inradius`:
+5. `Vibe.PlanckLengthMeshRatio.thm_plm_coxeter_3434_exact_hop_and_inradius`:
    Bridged directly to `Vibe.CoxeterTransport`: exact `O^+(4,1; ℤ[√2])` inner products across all
    24 facets of `{3,4,3,4}` proving `2 B(c₀, c₀) = -2`, `2 B(k_a c₀, c₀) = -6` (`cosh η₀ = 3`),
    exact facet-midpoint orthogonality `2 B(c₀ + n_a, n_a) = 0`, norm and pairing
    `2 B(c₀ + n_a, c₀ + n_a) = 2 B(c₀ + n_a, c₀) = -4` (`cosh r_in = √2`), and `2 (√2)² - 1 = 3`.
-7. `Vibe.PlanckLengthMeshRatio.thm_plm_dvali_coarse_graining_and_regge_tightening`:
+6. `Vibe.PlanckLengthMeshRatio.thm_plm_dvali_coarse_graining_and_regge_tightening`:
    Exact proof that positive bare Regge coupling `κ_R > 0` strictly tightens the microscopic
    Dvali-Bekenstein species ceiling (`N_eff ≤ N_crit - (12 / I₀) κ_R < N_crit`), together with
    exact bidirectional coarse-graining (`a_UV = b a₀`, `s ≤ s_max ↔ N_eff / N_crit ≤ b²`) and
    composite-port (`s_max(m) = m s₁`, `s ≤ m s₁ ↔ N_eff / N_crit ≤ m`) restoration laws.
-8. `Vibe.PlanckLengthMeshRatio.thm_plm_fermion_ratio_positivity_criterion`:
-   Exact general fermion-to-boson heat-kernel ratio positivity criterion
-   `n₀ (1 - 6 ξ) + n_Weyl r - 4 n₁ > 0 ↔ r > (4 n₁ - n₀ (1 - 6 ξ)) / n_Weyl` with exact
-   specializations to `SM + 3 ν_R` (`r > 11 / 12`), minimal SM (`r > 44 / 45`), and minimal
-   `Spin(10)` (`r > 85 / 24`).
+
+Elementary linear-threshold Sakharov species checks (`thm_plm_sakharov_species_sum_and_sign_classification`
+and `thm_plm_fermion_ratio_positivity_criterion`) are retained as private internal helpers.
 -/
 
 set_option autoImplicit false
@@ -247,11 +239,11 @@ def plmC1 (n0 nWeyl n1 xi : ℚ) : ℚ :=
 def plmNeff (n0 nWeyl n1 xi : ℚ) : ℚ :=
   6 * plmC1 n0 nWeyl n1 xi
 
-/-- Headline Theorem 3: Exact Sakharov species-sum classification covering `N = 4` SYM
+/-- Internal helper: Sakharov species-sum linear-threshold classification covering `N = 4` SYM
     simultaneous cancellation, minimal SM sign reversal at `ξ = 1/24`, `SM + 3 ν_R` exact
     fermion-gauge cancellation, `Spin(10)` scalar positivity threshold `n₀ > 132`, and exact
     lattice Wilson-Dirac fermion-to-boson UV ratio thresholds `11 / 12` and `44 / 45`. -/
-theorem thm_plm_sakharov_species_sum_and_sign_classification :
+private theorem thm_plm_sakharov_species_sum_and_sign_classification :
     (plmC0 6 4 1 = 0 ∧ plmC1 6 4 1 (1 / 6) = 0) ∧
     (∀ xi : ℚ, plmNeff 4 45 12 xi = 1 - 24 * xi ∧
       (0 < plmNeff 4 45 12 xi ↔ xi < 1 / 24)) ∧
@@ -599,10 +591,10 @@ theorem thm_plm_dvali_coarse_graining_and_regge_tightening :
 
 /-! ## Section 8: General Fermion-to-Boson Heat-Kernel Ratio Positivity Criterion -/
 
-/-- Headline Theorem 8: Exact general positivity threshold for the lattice fermion-to-boson
+/-- Internal helper: general positivity threshold for the lattice fermion-to-boson
     heat-kernel ratio `r = I_{1/2} / I₀`, showing that `SM + 3 ν_R` requires `r > 11 / 12`,
     minimal SM requires `r > 44 / 45`, and minimal `Spin(10)` (`10 H`) requires `r > 85 / 24`. -/
-theorem thm_plm_fermion_ratio_positivity_criterion :
+private theorem thm_plm_fermion_ratio_positivity_criterion :
     (∀ n0 nWeyl n1 xi r : ℝ, 0 < nWeyl →
       (0 < n0 * (1 - 6 * xi) + nWeyl * r - 4 * n1 ↔
         (4 * n1 - n0 * (1 - 6 * xi)) / nWeyl < r)) ∧

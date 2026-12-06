@@ -121,9 +121,10 @@ pnpm check:lean
 ### Verification and Open Problems
 
 - [Master Closure Ledger](note/master-closure-ledger.md) partitions all `41`
-  tracked targets across `8` domains into `6` bare-rule theorems, `21`
-  explicitly scoped minimal extensions, `10` open fundamental physics
-  frontiers, and `4` postulates and laboratory boundaries.
+  tracked targets across `8` domains into `6` bare-rule theorems, `20`
+  explicitly scoped minimal extensions, `11` open fundamental physics
+  frontiers, and `4` postulates and laboratory boundaries (`spacetime`: `3`
+  bare, `2` minimal extensions, `1` physics frontier).
 - [Lean Proof Rigor Audit](note/lean-proof-rigor-audit.md) documents the
   internal blind five-seat audit of the Lean suite, the six proof-theater
   failure patterns scrubbed out, and the fail-closed verification gates.
@@ -141,18 +142,19 @@ pnpm check:lean
   unifies `2T = SL(2, 3)` spinors, `D₄` Ginsparg-Wilson walks, covariant `Q₈`
   and `2T` Gauss-law transport, and curved `{3,4,3,4}` port-horizon
   entanglement bounds.
-- [Hyperbolic Systole and 23-Substrate Uniqueness](note/hyperbolic-systole-and-substrates.md)
+- [Hyperbolic Systole and 25-Substrate Uniqueness](note/hyperbolic-systole-and-substrates.md)
   computes exact `|SO(5, 𝔽_p)|` congruence towers, `α_cusp = 1/5` ceilings,
-  `E₈` and `600-cell` spherical-design benchmarks, and 23-substrate 4D
-  selection.
+  `E₈` and `600-cell` spherical-design benchmarks, and 25-substrate 4D
+  selection (`4` no-cusp 4D hyperbolic winners when flat 3D cusps are dropped).
 - [Physics Walls and Nuisance-Projected Identifiability](note/physics-walls-and-identifiability.md)
   audits nuisance-projected Fisher Jacobians, `D₄` Yang-Mills crossover
   windows, `{3,4,3,4}` double-horizon warp scaling, `Spin(10)` unification
   thresholds, and non-amenable time-reversal symmetry.
 - [Observer-Patch Gluing and Regge Curvature](note/observer-patch-regge-equilibrium.md)
-  links finite-port Jacobson entanglement equilibrium to positive 4D `D₄`
-  Regge deficit curvature, overlapping qutrit patch compatibility, and
-  holographic screen-to-bulk crossover scaling.
+  links finite-port Jacobson entanglement equilibrium to positive 3D `D₃`
+  spatial Regge deficit curvature (with 4D trace `R^(4) = −8 π G_eff T^μ_μ`),
+  overlapping qutrit patch compatibility, and holographic screen-to-bulk
+  crossover scaling.
 - [Canonical Link-Bearing Unified QCA](note/canonical-unified-qca.md)
   closes arbitrary-`k` `ℤ₂²¹⁶` spin-1 obstructions on 0-link bare `U`, audits
   1D doublon Bell transport, and constructs one unified link-bearing step
@@ -164,45 +166,88 @@ pnpm check:lean
   certifies `𝔽₃` cusp-torus nontriviality in `H₂(M₃; 𝔽₃)`, and audits `Sym⁴`
   tetron scaling.
 - [Walk Induced Gravity and Horizon Entropy](note/walk-induced-gravity-and-horizon-entropy.md)
-  resolves the chordal-versus-quasienergy Floquet-Matsubara induced-gravity
-  sign flip, pushes curved-horizon `BareBeat` entanglement to `12` qutrits
-  (`dim = 34,650`), and reconciles `(s_link, m₀, κ_R)`.
+  resolves the chordal-versus-logarithmic Ginsparg-Wilson circle dispersion
+  induced-gravity sign flip, pushes curved-horizon `BareBeat` entanglement to
+  `12` qutrits (`dim = 34,650`), and reconciles `(s_link, m₀, κ_R)`.
 - [Linearized Tensor Jacobson Gravity and Hyperbolic Bath](note/tensor-jacobson-and-hyperbolic-bath.md)
   reconstructs all `10` components of `G_μν = 8 π G_eff T_μν` across ten
   `D₄`-adapted timelike frames with contracted Bianchi conservation, audits
-  microscopic modular first-law locality, and runs 3-generation indefinite
-  24-cell Regge Schur RG.
+  microscopic modular first-law locality, and runs a 1-star
+  shifted-graph-Laplacian (`4 I₂₄ − A₂₄`) Schur-elimination benchmark.
 - [Cross-Sector Parameter Locks and QCA Foundations](note/cross-sector-locks-and-qca-foundations.md)
   locks Pati-Salam `M_R = M_PS` seesaw and leptogenesis, audits discrete
   `ℤ[2 cos(2π/9)]` Yukawa no-gos, isolates orthogonal additivity as the
   minimal QCA Born floor, and models 3-shell cortical sulcal dipole
   cancellation.
 - [Multi-Link Dobrushin and Balaban Peierls on 4D `D₄`](note/d4-multi-link-dobrushin-and-balaban-peierls.md)
-  proves zero-truncation multi-link `B₁₇`/`B₉` Dobrushin contractions (`SU(2)`
-  `0.328`, `SU(3)` `0.595`), 73-link 24-cell axial-gauge coercivity, multi-step
-  Balaban Peierls bounds, and 4D `D₄` multi-point OS positivity alongside the
-  crossover obstruction.
+  proves audited `B₉` Dobrushin contractions (`SU(2)` `0.311`, `SU(3)`
+  `0.589`, with heuristic `B₁₇` estimates explicitly uncertified), 73-link
+  24-cell axial-gauge coercivity, multi-step Balaban Peierls bounds, and
+  synthetic 4D `D₄` reflection-positivity controls alongside the crossover
+  obstruction.
 - [Live Non-Abelian Chiral Slab SMG](note/live-non-abelian-chiral-slab-smg.md)
-  couples live `Q₈` and `2T = SL(2, 3)` gauge ensembles asymmetrically
-  (`P_L ≠ P_R`) to a 5D `D₄*` Kaplan-Shamir slab with `14`-term `Spin(7)`
-  mirror-wall SMG and Golterman-Shamir Luttinger-zero pole checks.
+  couples quenched 0+1D `Q₈` and `2T = SL(2, 3)` gauge proxies asymmetrically
+  (`P_L ≠ P_R`) to an isolated `14`-term `Spin(7)` mirror-wall SMG self-energy
+  and a vector-like 5D `D₄*` slab Ward check (`asymmetricLeftOnly = false`,
+  keeping continuous dynamical chiral gauge theory open).
 - [Asymmetric Lorentzian EPRL and Backreacting Vaidya-LTB](note/asymmetric-lorentzian-eprl-and-backreacting-ltb.md)
-  evaluates 4D asymmetric-boost `SL(2, ℂ)` EPRL single-simplex and glued
-  two-simplex amplitudes and couples 3+1D holonomy-regularized LTB collapse to
-  live Vaidya Hawking mass loss.
+  evaluates 4-rapidity local saddle-neighborhood `SL(2, ℂ)` EPRL 1-simplex
+  amplitudes and a 1D phenomenological horizon-gated holonomy-bounce ODE with
+  root-derived three-horizon ordering.
 - [Unquenched `D₄` Lorentz Protection and 4D Toric Thermal Memory](note/unquenched-d4-lorentz-and-4d-toric-thermal-memory.md)
-  solves unquenched 4D `D₄` Yukawa-QED Dyson-Schwinger dispersion across strong
-  coupling, quantifies split-step `O_h × ℤ_t` foliation splitting, and measures
-  uncensored 4D `GF(3)` `D₄` `{3,3,4,3}` toric thermal lifetimes.
+  solves rainbow-ladder 4D Euclidean `D₄` Yukawa-QED Dyson-Schwinger
+  dispersion, quantifies the `1.20 × 10¹²×` Crab Nebula violation of
+  fixed-clock `O_h × ℤ_t` foliation splitting, and measures finite-size 4D
+  `GF(3)` `D₄` `{3,3,4,3}` toric thermal lifetimes.
 - [Curved Overlap Fermions and `SU(3)` Unified QCA](note/curved-overlap-and-su3-unified-qca.md)
-  formalizes curved `{3,4,3,4}` overlap chiral anomalies, symmetric
-  Pauli-Villars `G_ind > 0` induced gravity at `m₀ = 1`, and the order-`648`
+  audits curved `{3,4,3,4}` overlap chiral anomalies, documents the repulsive
+  Lichnerowicz kernel `K_lich` leaving one-loop curved-space overlap induced
+  gravity sign open at `m₀ = 1`, and constructs the finite-prototype
   `Δ(27) × 2T` unified `SU(3) × SU(2)` link-bearing QCA.
 - [Dehn Filling Systole and `SU(3)` Dobrushin Margin](note/dehn-filling-systole-and-su3-margin.md)
-  formalizes cellular `𝔽₃` Dehn filling capping all `576/576` cusps of `M₆₄₀`
-  while preserving `b_2^{bulk} = 576`, exact Weyl-measure `SU(3)` contraction
-  (`β_D = 0.598`), hyperbolic `H⁴` associative memory capacity `α_c`, and
-  bare-`U` vacuum area-law scaling.
+  constructs cellular 4-manifold `D² × T²` Dehn filling on `M₆₄₀`
+  (`b' = (1, 57, 752, 57, 1)` on `coord0` and `(1, 34, 706, 34, 1)` on `basis0`)
+  contrasted against interior-homology quotients (`H₂^{int} = 466`,
+  coordinate-slice `= 576`), certifies the audited `B₉` `SU(3)` ceiling
+  (`β_D = 0.589`, with heuristic `B₁₇` crossing `0.593..0.594` uncertified),
+  and benchmarks hyperbolic Hopfield capacity and free-scalar area-law scaling.
+- [Hyperbolic Interaction Combinators and Reversible Pebbling](note/hyperbolic-interaction-nets-and-pebbling.md)
+  formalizes exact Lafont `CON`/`DUP`/`ERA` strong confluence, static `1`-hop
+  `S₆` cusp embedding vs diverging flat `ℤ²`/`ℤ³` dilation, exact `(3/2)^k`
+  open-sink pebbling separation over Bennett `3^k`, and the `{3,4,3,4}` Cheeger
+  boundary-to-volume floor.
+- [Exact `D₄` Lattice Quantization and Zero-Table `{3,4,3,4}` Hyperbolic Routing](note/d4-lattice-quantization-and-hyperbolic-routing.md)
+  proves constructive Conway-Sloane `O(d)` `D₄` and `E₈` quantization
+  optimality (`−8.08%` and `−13.98%` high-rate granular MSE, with `E₈` beating
+  1D Lloyd-Max/NF4 at 2 to 4 bits), loop-free stretch-`1` zero-table
+  Cartier-Foata routing, and degree-`24` `G₆₄₀_D5` (`7.00` bisection, `62.35`
+  total 3D rack cable) collective AI interconnect benchmarks.
+- [Holographic MERA Tensor Networks and Bethe Belief Propagation on `D₄` Systolic Arrays](note/holographic-mera-and-bethe-systolic-d4.md)
+  stacks `[[24, 1, 8]]₃` isometric MERA tensors across `{3,4,3,4}` radial
+  layers, isolates zero-4-cycle triality-frame high-girth Bethe factor graphs,
+  and benchmarks `3×` `D₄` systolic operand reuse, `2×` tropical diagonal hop
+  savings, and `1,125×` quartic PDE isotropy over `ℤ⁴`.
+- [Hyperbolic Single-Shot Qutrit qLDPC Codes](note/hyperbolic-single-shot-qutrit-qldpc.md)
+  audits the `M₆₄₀^{filled}` coordinate-slice quotient `[[15360, 576, d]]₃`
+  (`3.75%` rate, exhaustive weight-4 proof of `d_Z ≥ 5`, `d_Z ∈ [5, 18]`),
+  builds a weight-2 measurement-only genus-`10` hyperbolic Floquet qutrit code
+  (`n = 432, k = 20`), and runs finite-size `L = 2, 3` 4D `{3,3,4,3}` ternary
+  single-shot meta-check BP+OSD decoding with fair multi-round 2D controls.
+- [Cyclotomic Qutrit Universal Gates and Hyperbolic Lattice Surgery](note/cyclotomic-qutrit-universal-gates-and-surgery.md)
+  proves exact `ℤ[ζ₉]` `T₃ ∈ C₃ \ C₂` universality, `[[11, 1, 5]]₃` Golay magic
+  distillation (`p_th = 1 − 1/√3 = 42.26%`, `83,198×` over binary 15-to-1 at
+  `1%` under single-qudit dephasing), order-`6` `W(F₄)` fold-transversal
+  Cliffords, a 1D-ring `GF(3)` addressable lattice-surgery prototype, and the
+  statevector-verified OpenQASM 3.0 (`H₃†` ancilla-only readout, `12/12` exact)
+  and 3-phase neutral-atom AOD compiler (`L = 3` `{4,3,3,4}` `648/648` unique
+  meta-repairs) in
+  [`code/hardware/hyperbolic-qutrit-compiler.ts`](code/hardware/hyperbolic-qutrit-compiler.ts).
+- [Hyperbolic Quantum Algorithms and Native Qutrit QCD Simulation](note/hyperbolic-quantum-algorithms-and-qutrit-qcd.md)
+  benchmarks constant-overhead `O(√N)` spatial search on `M₆₄₀` and 4D `D₄`,
+  `(4/3)^n` Hilbert-space waste elimination for native qutrit `Δ(27) < SU(3)`
+  color registers, classical 1D `D₄` site percolation (`1 − p_c = 0.916`),
+  `O(log N)` TTN trainability vs matched log-depth controls, and the
+  first-principles BBBV `Ω(√N)` lower bound respecting `BQP`.
 - [Complete Open Problems and Closure Roadmap](note/open/complete-closure-roadmap.md)
   organizes every engineering, mathematical, non-perturbative, and empirical
   closure wall into five concentric rings.
@@ -290,19 +335,19 @@ in [`note/master-closure-ledger.md`](note/master-closure-ledger.md).
 | --- | --- | --- |
 | **Tier A** | Bare `{3,4,3,4}` honeycomb and unmodified 8-layer beat `U` with zero added fields | What follows from the raw geometry and bare rule alone: uniqueness of `{3,4,3,4}`, `D₄` spherical 5-design `O(a⁴)` isotropy, exact `ℤ[ζ₉][1/6]` unitarity and `W(F₄)⁺` covariance, `T`, `CP`, and `CPT` invariance with `C` and `P` breaking, `≥ 18^D` cusp shell growth, static ternary `[[24, 1, 8]]₃` and `[[768, 111, 8]]₃` QEC code geometry, and ballistic no-compacton bounds. |
 | **Tier B** | Explicitly scoped minimal extensions and effective-theory bridges | What emerges when explicitly declared local rules, gauge links, or continuum bridges are added: reversible Turing universality via added `12`-symbol and `5`-symbol local rules on `{3,4,3,4}`, unconditional 4D `D₄` Osterwalder-Schrader reflection positivity, strong-coupling block Dobrushin mass gaps, `SU(2)` and `SU(3)` lattice universality checks, `Spin(10)/ℤ₆` anomaly cancellation and chiral mirror gapping, discrete Regge gravity and EPRL spin-foam tests, plus TypeScript and Rust real-data cosmology fits and cross-lab EEG baselines backed by Lean algebraic and statistical bounds. Every active Lean bridge module declares `Scope:` and `Does not prove:` lines at the top of the file. |
-| **Tier C** | Negative controls, proved obstructions, and open physics frontiers | What is deliberately broken to test the harness or remains unsolved in physics: Lean, TypeScript, and external-oracle mutants (deliberately broken negative controls verified to fail), proved structural no-go walls (including discrete bare-`α` and bare-`U` line-parity obstructions), null Planck PR3 and human EEG baselines, the registered `N = 84` prospective TMS-EEG protocol, and all `10` open fundamental physics frontiers such as the continuum Yang-Mills mass gap and non-perturbative 4D quantum gravity. |
+| **Tier C** | Negative controls, proved obstructions, and open physics frontiers | What is deliberately broken to test the harness or remains unsolved in physics: Lean, TypeScript, and external-oracle mutants (deliberately broken negative controls verified to fail), proved structural no-go walls (including discrete bare-`α` and bare-`U` line-parity obstructions), null Planck PR3 and human EEG baselines, the registered `N = 84` prospective TMS-EEG protocol, and all `11` open fundamental physics frontiers such as fixed-clock Lorentz violation, the continuum Yang-Mills mass gap, and non-perturbative 4D quantum gravity. |
 
 ### Eight-Domain Map
 
 | Domain | Verified Coverage and Boundaries | Active Entry Points |
 | --- | --- | --- |
-| **Spacetime and Geometry** | Tests whether a fixed discrete lattice can stay smooth in every direction and obey relativistic kinematics: proves `{3,4,3,4}` uniqueness, 23-substrate 4D selection, `≥ 18^D` cusp shell growth, `D₄` `O(a⁴)` isotropy, Symanzik-slice Lorentz kinematics, two-loop Lorentzian dispersion protection, and unquenched `W(F₄)` Dyson-Schwinger isotropy vs fixed-clock `O_h` foliation splitting. | [`Uniqueness4D.lean`](code/proof/Vibe/Uniqueness4D.lean), [`CuspGrowth.lean`](code/proof/Vibe/CuspGrowth.lean), [`HyperbolicSystoleAndSubstrates.lean`](code/proof/Vibe/HyperbolicSystoleAndSubstrates.lean), [`SpectralHomologyAndBoundStates.lean`](code/proof/Vibe/SpectralHomologyAndBoundStates.lean), [`BareSubstrateKinematicsAndIsotropy.lean`](code/proof/Vibe/BareSubstrateKinematicsAndIsotropy.lean), [`LorentzPoincare.lean`](code/proof/Vibe/LorentzPoincare.lean), [`UnquenchedD4LorentzAnd4DToricThermalMemory.lean`](code/proof/Vibe/UnquenchedD4LorentzAnd4DToricThermalMemory.lean) |
-| **Quantum Mechanics and QEC** | Tests exact quantum reversibility, handedness, and error protection on the honeycomb: proves exact `ℤ[ζ₉][1/6]` unitarity, `W(F₄)⁺` covariance, `k* = 4` chirality, QCA local-unitary Born additivity boundaries, static ternary holographic and `[[768, 111, 8]]₃` qLDPC codes, `W(Γ₂₄) → O₁(5, 𝔽₅)` surjectivity and `H₂(M₃; 𝔽₃)` cusp homology, cellular `𝔽₃` Dehn filling preserving `b_2^{bulk} = 576`, 4D `GF(3)` `D₄` toric thermal memory, and bare-`U` vacuum area-law scaling. | [`FockBeat.lean`](code/proof/Vibe/FockBeat.lean), [`Chirality.lean`](code/proof/Vibe/Chirality.lean), [`CanonicalUnifiedQCA.lean`](code/proof/Vibe/CanonicalUnifiedQCA.lean), [`SpectralHomologyAndBoundStates.lean`](code/proof/Vibe/SpectralHomologyAndBoundStates.lean), [`DehnFillingSystoleAndSU3Margin.lean`](code/proof/Vibe/DehnFillingSystoleAndSU3Margin.lean), [`UnquenchedD4LorentzAnd4DToricThermalMemory.lean`](code/proof/Vibe/UnquenchedD4LorentzAnd4DToricThermalMemory.lean) |
-| **Gauge Theory and Yang-Mills** | Tests force-carrying gauge fields and strong-coupling mass gaps on `D₄`: proves unconditional 4D `D₄` multi-point Osterwalder-Schrader reflection positivity, zero-truncation multi-link `SU(2)` (`0.328`) and Weyl-measure `SU(3)` (`0.598`) block Dobrushin contractions, 73-link 24-cell axial-gauge Balaban coercivity and Peierls polymers, order-`648` `Δ(27) × 2T` unified `SU(3) × SU(2)` QCA Gauss commutation, and octahedral `GF(3)` gauge calculus while keeping the continuum Yang-Mills mass gap open. | [`D4MassGap.lean`](code/proof/Vibe/D4MassGap.lean), [`D4MultiLinkDobrushinAndBalabanPeierls.lean`](code/proof/Vibe/D4MultiLinkDobrushinAndBalabanPeierls.lean), [`DehnFillingSystoleAndSU3Margin.lean`](code/proof/Vibe/DehnFillingSystoleAndSU3Margin.lean), [`CurvedOverlapAndSU3UnifiedQCA.lean`](code/proof/Vibe/CurvedOverlapAndSU3UnifiedQCA.lean), [`CanonicalUnifiedQCA.lean`](code/proof/Vibe/CanonicalUnifiedQCA.lean), [`OsterwalderSchraderContinuumMassGap.lean`](code/proof/Vibe/OsterwalderSchraderContinuumMassGap.lean) |
-| **Standard Model and Flavor** | Tests how particle charges, three generations, and flavor symmetries fit the 24-cell: formalizes `Spin(10)/ℤ₆` charge quantization, five-anomaly cancellation, curved `{3,4,3,4}` overlap chiral anomalies, `2T = SL(2, 3)` spinor doubling resolution, live asymmetric `Q₈`/`2T` 5D `D₄*` chiral slab SMG with Golterman-Shamir Luttinger-zero checks, Pati-Salam `M_R = M_PS` seesaw locks, and discrete `ℤ[2 cos(2π/9)]` Yukawa no-go audits while leaving continuous Yukawa ratios and the electroweak scale open. | [`StandardModelCore.lean`](code/proof/Vibe/StandardModelCore.lean), [`CurvedOverlapAndSU3UnifiedQCA.lean`](code/proof/Vibe/CurvedOverlapAndSU3UnifiedQCA.lean), [`LiveNonAbelianChiralSlabSMG.lean`](code/proof/Vibe/LiveNonAbelianChiralSlabSMG.lean), [`CrossSectorLocksAndQCAFoundations.lean`](code/proof/Vibe/CrossSectorLocksAndQCAFoundations.lean), [`ChiralWalkAndCurvedHorizon.lean`](code/proof/Vibe/ChiralWalkAndCurvedHorizon.lean), [`ModularFlavorHiggs.lean`](code/proof/Vibe/ModularFlavorHiggs.lean) |
-| **Gravity and Black Holes** | Tests how discrete geometry recovers curved gravity, dimensionless `ℓ_P / a` scale matching, and black-hole dynamics: proves linearized Einstein-Hilbert spin-2 uniqueness, ten-frame linearized tensor Jacobson reconstruction (`G_μν = 8 π G_eff T_μν`) with contracted Bianchi conservation, symmetric Pauli-Villars `G_ind > 0` induced gravity, 3-generation indefinite 24-cell Regge Schur RG, Floquet-Matsubara walk-induced gravity, asymmetric `SL(2, ℂ)` EPRL and backreacting Vaidya-LTB holonomy bounces, and hyperbolic bath Page bounds in Lean, while keeping full non-perturbative 4D quantum gravity open. | [`PlebanskiDarkFlux.lean`](code/proof/Vibe/PlebanskiDarkFlux.lean), [`NonlinearGravityGR.lean`](code/proof/Vibe/NonlinearGravityGR.lean), [`PlanckLengthMeshRatio.lean`](code/proof/Vibe/PlanckLengthMeshRatio.lean), [`ObserverPatchReggeEquilibrium.lean`](code/proof/Vibe/ObserverPatchReggeEquilibrium.lean), [`CurvedOverlapAndSU3UnifiedQCA.lean`](code/proof/Vibe/CurvedOverlapAndSU3UnifiedQCA.lean), [`TensorJacobsonAndHyperbolicBath.lean`](code/proof/Vibe/TensorJacobsonAndHyperbolicBath.lean), [`AsymmetricLorentzianEPRLAndBackreactingLTB.lean`](code/proof/Vibe/AsymmetricLorentzianEPRLAndBackreactingLTB.lean) |
-| **Cosmology and Baryogenesis** | Tests vacuum-energy decoupling, matter-antimatter asymmetry, and sky observations: proves algebraic unimodular decoupling, `{3,4,3,4}` double-horizon warp lock `k_Λ = 4 k_EW`, Pati-Salam leptogenesis Davidson-Ibarra floors, KK-DM vs `k_* = 20` Bessel locks, nuisance-projected Fisher identifiability, and sphaleron bounds in Lean while TypeScript and Rust suites fit Planck PR3, DESI DR2, Pantheon+, and LZ 2024 data, recording both viable regions and falsified models. | [`CosmologyRealDataAndBaryogenesis.lean`](code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean), [`LorentzYMUnimodularCC.lean`](code/proof/Vibe/LorentzYMUnimodularCC.lean), [`WalkInducedGravityAndHorizonEntropy.lean`](code/proof/Vibe/WalkInducedGravityAndHorizonEntropy.lean), [`CrossSectorLocksAndQCAFoundations.lean`](code/proof/Vibe/CrossSectorLocksAndQCAFoundations.lean), [`PhysicsWallsAndIdentifiability.lean`](code/proof/Vibe/PhysicsWallsAndIdentifiability.lean), [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
-| **Reversible Computation** | Tests whether reversible signals on `{3,4,3,4}` can build general computers and fast memory: proves 3-counter Minsky universality via added local rules, trackless reversible gate assembly, conservative fluidic and 24-port pulse circuits, and logarithmic-diameter `H⁴` hyperbolic associative memory capacity `α_c`. | [`CounterUniversality3434.lean`](code/proof/Vibe/Compute/CounterUniversality3434.lean), [`TracklessEmergence.lean`](code/proof/Vibe/TracklessEmergence.lean), [`ReversibleFluidicAndHoneycombPulseComputer.lean`](code/proof/Vibe/ReversibleFluidicAndHoneycombPulseComputer.lean), [`Associative3434.lean`](code/proof/Vibe/Compute/Associative3434.lean), [`DehnFillingSystoleAndSU3Margin.lean`](code/proof/Vibe/DehnFillingSystoleAndSU3Margin.lean), [`reversible-pulse-sim.html`](view/reversible-pulse-sim.html) |
+| **Spacetime and Geometry** | Tests whether a fixed discrete lattice can stay smooth in every direction and obey relativistic kinematics: proves `{3,4,3,4}` uniqueness, 25-substrate 4D selection, `≥ 18^D` cusp shell growth, `D₄` `O(a⁴)` isotropy, Symanzik-slice Lorentz kinematics, two-loop Lorentzian dispersion protection, and 4D Euclidean `W(F₄)` Dyson-Schwinger isotropy vs the `1.20 × 10¹²×` fixed-clock `O_h × ℤ_t` foliation crisis. | [`Uniqueness4D.lean`](code/proof/Vibe/Uniqueness4D.lean), [`CuspGrowth.lean`](code/proof/Vibe/CuspGrowth.lean), [`HyperbolicSystoleAndSubstrates.lean`](code/proof/Vibe/HyperbolicSystoleAndSubstrates.lean), [`SpectralHomologyAndBoundStates.lean`](code/proof/Vibe/SpectralHomologyAndBoundStates.lean), [`BareSubstrateKinematicsAndIsotropy.lean`](code/proof/Vibe/BareSubstrateKinematicsAndIsotropy.lean), [`LorentzPoincare.lean`](code/proof/Vibe/LorentzPoincare.lean), [`UnquenchedD4LorentzAnd4DToricThermalMemory.lean`](code/proof/Vibe/UnquenchedD4LorentzAnd4DToricThermalMemory.lean) |
+| **Quantum Mechanics and QEC** | Tests exact quantum reversibility, handedness, and fault-tolerant ternary quantum computing on the honeycomb: proves exact `ℤ[ζ₉][1/6]` unitarity, `W(F₄)⁺` covariance, `k* = 4` chirality, QCA local-unitary Born additivity boundaries, static `[[24, 1, 8]]₃` and `[[768, 111, 8]]₃` qLDPC codes, `M₆₄₀^{filled}` `[[15360, 576, d]]₃` (`d_Z ≥ 5` exhaustive) constant-rate codes, weight-2 hyperbolic Floquet qutrit codes, finite-size `L = 2, 3` 4D `{3,3,4,3}` single-shot meta-check decoding, `ℤ[ζ₉]` `T₃` universal gates with `[[11, 1, 5]]₃` Golay magic distillation and 1D-ring addressable surgery, statevector-verified OpenQASM 3.0 (`H₃†`) and 3-phase AOD compilation, and `BQP`-bounded hyperbolic quantum algorithms. | [`FockBeat.lean`](code/proof/Vibe/FockBeat.lean), [`Chirality.lean`](code/proof/Vibe/Chirality.lean), [`CanonicalUnifiedQCA.lean`](code/proof/Vibe/CanonicalUnifiedQCA.lean), [`HyperbolicSingleShotQutritQLDPC.lean`](code/proof/Vibe/HyperbolicSingleShotQutritQLDPC.lean), [`CyclotomicQutritUniversalGatesAndSurgery.lean`](code/proof/Vibe/CyclotomicQutritUniversalGatesAndSurgery.lean), [`HyperbolicQuantumAlgorithmsAndQutritQCD.lean`](code/proof/Vibe/HyperbolicQuantumAlgorithmsAndQutritQCD.lean), [`hyperbolic-qutrit-compiler.ts`](code/hardware/hyperbolic-qutrit-compiler.ts) |
+| **Gauge Theory and Yang-Mills** | Tests force-carrying gauge fields and strong-coupling mass gaps on `D₄`: proves unconditional 4D `D₄` site-mirror and root-mirror Osterwalder-Schrader reflection positivity, audited `B₉` `SU(2)` (`0.311`) and `SU(3)` (`0.589`) block Dobrushin ceilings (labeling heuristic `B₁₇` estimates uncertified), 73-link 24-cell axial-gauge Balaban coercivity and Peierls polymers, finite-prototype `Δ(27) × 2T` unified `SU(3) × SU(2)` QCA Gauss commutation, and octahedral `GF(3)` gauge calculus while keeping the continuum Yang-Mills mass gap open. | [`D4MassGap.lean`](code/proof/Vibe/D4MassGap.lean), [`D4MultiLinkDobrushinAndBalabanPeierls.lean`](code/proof/Vibe/D4MultiLinkDobrushinAndBalabanPeierls.lean), [`DehnFillingSystoleAndSU3Margin.lean`](code/proof/Vibe/DehnFillingSystoleAndSU3Margin.lean), [`CurvedOverlapAndSU3UnifiedQCA.lean`](code/proof/Vibe/CurvedOverlapAndSU3UnifiedQCA.lean), [`CanonicalUnifiedQCA.lean`](code/proof/Vibe/CanonicalUnifiedQCA.lean), [`OsterwalderSchraderContinuumMassGap.lean`](code/proof/Vibe/OsterwalderSchraderContinuumMassGap.lean) |
+| **Standard Model and Flavor** | Tests how particle charges, three generations, and flavor symmetries fit the 24-cell: formalizes `Spin(10)/ℤ₆` charge quantization, five-anomaly cancellation, curved `{3,4,3,4}` overlap chiral anomalies, `2T = SL(2, 3)` spinor doubling resolution, quenched `Q₈`/`2T` + isolated `Spin(7)` mirror-wall SMG proxies, Pati-Salam `M_R = M_PS` seesaw locks, and discrete `ℤ[2 cos(2π/9)]` Yukawa no-go audits while leaving dynamical non-Abelian chiral gauge theory, continuous Yukawa ratios, and the electroweak scale open. | [`StandardModelCore.lean`](code/proof/Vibe/StandardModelCore.lean), [`CurvedOverlapAndSU3UnifiedQCA.lean`](code/proof/Vibe/CurvedOverlapAndSU3UnifiedQCA.lean), [`LiveNonAbelianChiralSlabSMG.lean`](code/proof/Vibe/LiveNonAbelianChiralSlabSMG.lean), [`CrossSectorLocksAndQCAFoundations.lean`](code/proof/Vibe/CrossSectorLocksAndQCAFoundations.lean), [`ChiralWalkAndCurvedHorizon.lean`](code/proof/Vibe/ChiralWalkAndCurvedHorizon.lean), [`ModularFlavorHiggs.lean`](code/proof/Vibe/ModularFlavorHiggs.lean) |
+| **Gravity and Black Holes** | Tests how discrete geometry recovers curved gravity, dimensionless `ℓ_P / a` scale matching, and black-hole dynamics: proves linearized Einstein-Hilbert spin-2 uniqueness, algebraic ten-frame linearized tensor Jacobson reconstruction (`G_μν = 8 π G_eff T_μν`, conditional on `B-41` and local modularity), 3D `D₃` spatial Regge deficit floors, 1-star shifted-Laplacian Schur benchmarks, Ginsparg-Wilson circle walk dispersion, 4-rapidity saddle EPRL checks, and a 1D phenomenological holonomy-bounce ODE with root-derived three-horizon ordering, while keeping curved-space overlap induced-gravity sign at `m₀ = 1` and full 4D quantum gravity open. | [`PlebanskiDarkFlux.lean`](code/proof/Vibe/PlebanskiDarkFlux.lean), [`NonlinearGravityGR.lean`](code/proof/Vibe/NonlinearGravityGR.lean), [`PlanckLengthMeshRatio.lean`](code/proof/Vibe/PlanckLengthMeshRatio.lean), [`ObserverPatchReggeEquilibrium.lean`](code/proof/Vibe/ObserverPatchReggeEquilibrium.lean), [`CurvedOverlapAndSU3UnifiedQCA.lean`](code/proof/Vibe/CurvedOverlapAndSU3UnifiedQCA.lean), [`TensorJacobsonAndHyperbolicBath.lean`](code/proof/Vibe/TensorJacobsonAndHyperbolicBath.lean), [`AsymmetricLorentzianEPRLAndBackreactingLTB.lean`](code/proof/Vibe/AsymmetricLorentzianEPRLAndBackreactingLTB.lean) |
+| **Cosmology and Baryogenesis** | Tests vacuum-energy decoupling, matter-antimatter asymmetry, and sky observations: proves algebraic unimodular decoupling, Pati-Salam leptogenesis Davidson-Ibarra floors, KK-DM vs `k_* = 20` Bessel locks, nuisance-projected Fisher identifiability, and sphaleron bounds in Lean while disclosing the consistent-Planck-mass `k_Λ = 4 k_EW` mismatch and fitting Planck PR3, DESI DR2, Pantheon+, and LZ 2024 data, recording both viable regions and falsified models. | [`CosmologyRealDataAndBaryogenesis.lean`](code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean), [`LorentzYMUnimodularCC.lean`](code/proof/Vibe/LorentzYMUnimodularCC.lean), [`WalkInducedGravityAndHorizonEntropy.lean`](code/proof/Vibe/WalkInducedGravityAndHorizonEntropy.lean), [`CrossSectorLocksAndQCAFoundations.lean`](code/proof/Vibe/CrossSectorLocksAndQCAFoundations.lean), [`PhysicsWallsAndIdentifiability.lean`](code/proof/Vibe/PhysicsWallsAndIdentifiability.lean), [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
+| **Reversible Computation** | Tests whether reversible signals on `{3,4,3,4}` and `D₄` can build general computers, fast interconnects, and low-distortion memory: proves 3-counter Minsky universality via added local rules, trackless reversible gate assembly, Lafont interaction-combinator strong confluence with open-sink pebbling, constructive Conway-Sloane `D₄`/`E₈` lattice quantization and zero-table hyperbolic routing plus `G₆₄₀_D5` (`7.00` bisection, `62.35` 3D cable) benchmarks, holographic MERA tensor networks, high-girth Bethe belief propagation, `D₄` systolic arrays, and logarithmic-diameter `H⁴` hyperbolic associative memory. | [`CounterUniversality3434.lean`](code/proof/Vibe/Compute/CounterUniversality3434.lean), [`TracklessEmergence.lean`](code/proof/Vibe/TracklessEmergence.lean), [`HyperbolicInteractionNetsAndPebbling.lean`](code/proof/Vibe/HyperbolicInteractionNetsAndPebbling.lean), [`D4LatticeQuantizationAndHyperbolicRouting.lean`](code/proof/Vibe/D4LatticeQuantizationAndHyperbolicRouting.lean), [`HolographicMERAAndBetheSystolicD4.lean`](code/proof/Vibe/HolographicMERAAndBetheSystolicD4.lean), [`Associative3434.lean`](code/proof/Vibe/Compute/Associative3434.lean), [`reversible-pulse-sim.html`](view/reversible-pulse-sim.html) |
 | **Matter and Mind** | Tests where a localized system draws a physical boundary and acts reversibly without erasing history: proves strong-subadditivity quantum laminarity, overlapping observer-patch partial-trace compatibility and SSA non-gluing obstructions, far-field sulcal dipole cancellation vs near-field stereo-EEG sensitivity, balanced `2 × 2` valence-arousal nuisance projection, Markov-blanket Landauer open-sink export into `≥ 18^D` shells, pre-decoherence unitary valence steering over `ℤ[ζ₉][1/6]`, and Gisin-Polchinski no-signaling agency bounds in Lean, paired with TypeScript and Rust cross-lab EEG baselines while keeping the experience-first postulate and prospective `N = 84` trial explicit. | [`ExperientialUnityBoundary.lean`](code/proof/Vibe/ExperientialUnityBoundary.lean), [`ObserverPatchReggeEquilibrium.lean`](code/proof/Vibe/ObserverPatchReggeEquilibrium.lean), [`CrossSectorLocksAndQCAFoundations.lean`](code/proof/Vibe/CrossSectorLocksAndQCAFoundations.lean), [`PhysicsWallsAndIdentifiability.lean`](code/proof/Vibe/PhysicsWallsAndIdentifiability.lean), [`MultiscaleHierarchies.lean`](code/proof/Vibe/MultiscaleHierarchies.lean), [`FreeWillArchitectures3434.lean`](code/proof/Vibe/FreeWillArchitectures3434.lean), [`experiential-unity-boundary.md`](note/experiential-unity-boundary.md) |
 
 ## Proof Rigor and Anti-Cheat Controls
@@ -318,11 +363,11 @@ into every gate.
 
 | Control | Active Guarantee | Verification Entry Point |
 | --- | --- | --- |
-| **Active Lean `4.35.0` corpus** | `201` active modules on Mathlib `v4.35.0`, `1,232` audited headline theorems (`2,389` public declarations), `0 sorry`, `0` custom axioms, and `0 native_decide` (unchecked native shortcut). | [`code/proof/Vibe.lean`](code/proof/Vibe.lean), `pnpm check:lean` |
-| **Transitive definition freeze** | Hashes `8,764` transitive `def` and `structure` kernel ASTs alongside theorem signatures so modifying an underlying definition fails closed. | [`code/proof/comparator.json`](code/proof/comparator.json) |
+| **Active Lean `4.35.0` corpus** | `207` active modules on Mathlib `v4.35.0`, `1,227` audited headline theorems (`2,384` public declarations), `0 sorry`, `0` custom axioms, and `0 native_decide` (unchecked native shortcut). | [`code/proof/Vibe.lean`](code/proof/Vibe.lean), `pnpm check:lean` |
+| **Transitive definition freeze** | Hashes `8,856` transitive `def` and `structure` kernel ASTs alongside theorem signatures so modifying an underlying definition fails closed. | [`code/proof/comparator.json`](code/proof/comparator.json) |
 | **Epistemic dependency DAG** | Machine-checked `0`-cycle directed acyclic graph (DAG) enforcing strict layer ordering and zero imports from retired modules, plus LaTeX paper theorem-to-Lean backward-DAG checks across all `12` papers. | [`code/proof/assumption-dag.json`](code/proof/assumption-dag.json), `pnpm check:dag`, `pnpm check:paper-dag` |
-| **Boundary scope contracts** | Mandatory `Scope:` and `Does not prove:` docstrings enforced across all `88` active boundary modules (`37` effective bridge and `51` frontier boundary). | `pnpm check:lean` |
-| **Negative-control mutants** | `10/10` Lean compilation mutants (`LM1..LM10`), `11/11` in-memory TypeScript verification mutants across all `181` registered gated suites, and `6/6` external-oracle mutants verified to fail closed when deliberately broken. | [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts), `pnpm check:verify`, [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
+| **Boundary scope contracts** | Mandatory `Scope:` and `Does not prove:` docstrings enforced across all `94` active boundary modules (`41` effective bridge and `53` frontier boundary). | `pnpm check:lean` |
+| **Negative-control mutants** | `10/10` Lean compilation mutants (`LM1..LM10`), `11/11` in-memory TypeScript verification mutants across all `187` registered gated suites, and `6/6` external-oracle mutants verified to fail closed when deliberately broken. | [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts), `pnpm check:verify`, [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
 
 ### Repository Layout
 
@@ -337,7 +382,10 @@ and C verifiers.
   `BigInt` base QCA kernel in under `0.2 s`.
 - [`code/`](code/) holds the Coxeter `{3,4,3,4}` engine, the exact cyclotomic
   verifier [`code/rule/bare-beat.ts`](code/rule/bare-beat.ts), the fast `f64`
-  Rust kernel [`code/kernel/`](code/kernel/), operators, and measurement tools.
+  Rust kernel [`code/kernel/`](code/kernel/), the OpenQASM 3.0 and neutral-atom
+  AOD hardware compiler
+  [`code/hardware/hyperbolic-qutrit-compiler.ts`](code/hardware/hyperbolic-qutrit-compiler.ts),
+  operators, and measurement tools.
 - [`code/proof/`](code/proof/) holds the audited Lean `4.35.0` proof suite,
   transitive definition freeze, and assumption DAG.
 - [`test/verify/`](test/verify/) holds the deterministic TypeScript

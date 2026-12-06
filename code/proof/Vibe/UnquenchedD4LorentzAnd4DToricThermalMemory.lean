@@ -22,30 +22,25 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Unquenched `D₄` Lorentz Protection, Discrete-Time `|k_CP|` Foliation Audit, and 4D `GF(3)` `D₄` Toric Thermal Memory
+# Vibe Theory: Flat Euclidean `D₄` Rainbow-Ladder Lorentz Protection, Discrete-Time `|k_CP|` Obstruction, and 4D `GF(3)` `D₄` Toric Chain Complex
 
-Scope: Exact `W(F₄)` rank-2 and rank-4 tensor collapse for arbitrary unquenched Dyson-Schwinger iterates, exact `O_h` discrete-time foliation splitting algebra (`k_CP` and fermion-boson speed ratio), exact `D₄` versus `ℤ⁴` continuum-ray Laplacian isotropy separation (`O(t⁶)` versus `O(t⁴)`), exact oriented `GF(3)` simplicial boundary-of-boundary vanishing `∂₂ ∘ ∂₃ = 0` with `D₄` `{3,3,4,3}` Euler characteristic and `b₂ = 6` homology, and exact 4D Peierls thermal loop-boundary and `L²` membrane-distance scaling versus the `O(1)` 2D toric barrier.
-Does not prove: Non-perturbative all-order constructive Lorentzian real-time QFT under a fixed discrete beat without fine-tuning, numerical 4D FFT fixed-point convergence inside Lean, or finite-size Glauber Monte Carlo sampling inside Lean.
+Scope: Exact `O_h` discrete-time foliation splitting algebra (`k_CP` and fermion-boson speed ratio, highlighting the live Key 2 `B-41` base-stress obstruction for fixed-clock `O_h x Z_t` split-step QCAs), exact `D₄` versus `ℤ⁴` continuum-ray Laplacian isotropy separation (`O(t⁶)` versus `O(t⁴)`), exact oriented `GF(3)` simplicial boundary-of-boundary vanishing `∂₂ ∘ ∂₃ = 0` with `D₄` `{3,3,4,3}` Euler characteristic and `b₂ = 6` homology, and exact `W(B₄)` preservation of flat Euclidean 4D `D₄` rainbow-ladder Dyson-Schwinger convolutions (omitting vertex corrections and Ward-Takahashi feedback) plus Minkowski signature obstruction.
+Does not prove: Full unquenched QED beyond rainbow-ladder truncation, curved `{3,4,3,4}` spacetime Lorentz protection, resolution of the live Key 2 (`B-41`) `1.20e12x` Crab Nebula obstruction for fixed-clock `O_h x Z_t` split-step QCAs, `{3,4,3,4}` non-amenable many-body thermodynamics (`B-22`), or autonomous Key 4 (`B-19`) self-correction inside closed bare `U`.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.D4Roots`,
 `Vibe.Base.RealAnalysis`, `Vibe.LoopLorentzProtectionAndHierarchy`, and
-`Vibe.Toric4DMemoryAndDynamicalLinkBell` with six machine-checked headline theorems:
+`Vibe.Toric4DMemoryAndDynamicalLinkBell` with four genuinely substantive machine-checked headline
+theorems (with the recycled `D4.root24` rank-2/rank-4 wrapper in Section 1 and the elementary
+exponential-ratio wrapper in Section 5 demoted to `private theorem`):
 
-1. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse`:
-   Proves by induction on iteration depth `n : ℕ` that any unquenched coupled Dyson-Schwinger
-   iteration preserving `W(B₄) < W(F₄)` covariance locks `Z_{μν}^{(n)} = Z_{00}^{(n)} δ_{μν}` and
-   `c_f^{(n)} = c_b^{(n)} = 1` at every `n`, and proves that any `W(B₄)`-invariant quartic form
-   `A ∑ p_μ⁴ + D ∑_{μ<ν} p_μ² p_ν²` is invariant under the `W(F₄)` Hadamard reflection if and only
-   if `D = 2 A` (forcing `C_{0000} = 3 C_{0011}` and full `SO(4)` quartic isotropy `A |p|⁴`),
-   contrasted sharply against `ℤ⁴` (`A = 2, D = 0`, nonzero `(3/2) r⁴` axial-diagonal splitting).
-2. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_oh_foliation_kcp_splitting_and_cancellation_criterion`:
+1. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_oh_foliation_kcp_splitting_and_cancellation_criterion`:
    Proves the exact `O_h` 3+1 discrete-time foliation splitting algebra for
    `k_CP(A₀, A_s) = (A_s − A₀) / (A_s + A₀)`: exact vanishing equivalence `k_CP = 0 ↔ A₀ = A_s`,
    strict open bound `−1 < k_CP < 1`, exact speed relation `c_f = A_s / A₀ = (1 + k_CP) / (1 − k_CP)`,
    and exact relative fermion-boson mismatch expansion
    `(1 + g² δ_f)² − (1 + g² δ_b) = g² (2 δ_f − δ_b) + g⁴ δ_f²` proving generic `O(g²)` splitting
    under spatial `O_h` foliation when `2 δ_f ≠ δ_b`.
-3. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_d4_vs_z4_isotropy_separation_at_all_momenta`:
+2. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_d4_vs_z4_isotropy_separation_at_all_momenta`:
    Proves exact equal-norm trigonometric identities comparing the 12-positive-root `D₄` Laplacian
    against the `ℤ⁴` hypercubic Laplacian along axial `(t, 0, 0, 0)`, body-diagonal
    `(t/2, t/2, t/2, t/2)`, and face-diagonal `(t/√2, t/√2, 0, 0)` rays: exact all-order `D₄`
@@ -53,27 +48,21 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.D4Roots`,
    speed) bound `|Δ_{D₄}(p_face) − Δ_{D₄}(p_ax)| ≤ t⁶ / 240` with zero `O(t⁴)` coefficient, versus
    strict `O(t⁴)` (`O(a²)` speed) breaking `Δ_{ℤ⁴}(p_diag) − Δ_{ℤ⁴}(p_ax) ≥ (1/16) t⁴ − (1/360) t⁶`
    on `ℤ⁴`.
-4. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_gf3_oriented_simplicial_boundary_and_d4_homology`:
+3. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_gf3_oriented_simplicial_boundary_and_d4_homology`:
    Proves exact oriented simplicial boundary-of-boundary vanishing `∂₂ ∘ ∂₃ = 0` over `ℤ` and
    modulo `3` (`GF(3)`) for canonical 3-simplices `[v₀, v₁, v₂, v₃]` (certifying exact `GF(3)`
    stabilizer commutation `⟨∂₂ e, ∂₃^* c⟩ ≡ 0 mod 3`), proves exact `{3,3,4,3}` torus Euler
    characteristic `(1 − 12 + 32 − 24 + 3) L⁴ = 0`, exact 4-torus 2-form Betti count
    `b₂ = C(4, 2) = 6` (`3⁶ = 729`-dimensional logical space), and exact quadratic logical-sheet
    area scaling `d(k L) = k² d(L)`.
-5. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_4d_peierls_barrier_vs_2d_constant_and_arrhenius_ratios`:
-   Proves both exact 4D exponential scaling laws cleanly without conflation: (i) macroscopic
-   thermal loop-boundary Arrhenius ratio `exp(β σ L₂) / exp(β σ L₁) = exp(β σ (L₂ − L₁)) > 1`
-   bridged to the `≥ 2 L` 4D discrete isoperimetric perimeter versus the constant `= 2` 2D string
-   boundary, (ii) quadratic-exponential `L²` membrane-area suppression
-   `exp(β σ L₂²) / exp(β σ L₁²) = exp(β σ (L₂² − L₁²)) > 1` for `0 < L₁ < L₂`, and (iii) the
-   sharp `GF(3)` `D₄` Peierls crossover `μ_eff exp(−β J) < 1 ↔ ln(μ_eff) / J < β`.
-6. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_unquenched_dse_convolution_wf4_preservation`:
-   Proves directly that the discrete-torus unquenched Yukawa-QED rainbow fermion convolution
+4. `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_unquenched_dse_convolution_wf4_preservation`:
+   Proves directly that the flat Euclidean discrete-torus rainbow-ladder fermion convolution
    `Σ_A(p)_μ = ∑_k D_b(p − k) F_μ(k)` and dynamical fermion-loop vacuum polarization
-   `Π_b(q) = ∑_k (G(k) G(k − q) − ∑_μ F_μ(k) F_μ(k − q))` preserve `W(B₄)` covariance identically,
-   locking `c_f^{(n)} = c_b^{(n)} = 1` across every unquenched fixed-point iterate `n`, while also
-   certifying the Minkowski obstruction `η(0, 0) = −1 ≠ 1 = η(1, 1)` explaining why real-time
-   split-step `O_h × ℤ_t` QCA evolution breaks the `0 ↔ 1` swap and acquires finite `|k_CP|`.
+   `Π_b(q) = ∑_k (G(k) G(k − q) − ∑_μ F_μ(k) F_μ(k − q))` (rainbow-ladder truncation, omitting
+   vertex corrections) preserve `W(B₄)` covariance identically, locking `c_f^{(n)} = c_b^{(n)} = 1`
+   across every fixed-point iterate `n`, while also certifying the Minkowski obstruction
+   `η(0, 0) = −1 ≠ 1 = η(1, 1)` explaining why real-time split-step `O_h × ℤ_t` QCA evolution
+   breaks the `0 ↔ 1` swap and incurs the live Key 2 (`B-41`) `|k_CP|` splitting.
 -/
 
 set_option autoImplicit false
@@ -248,19 +237,9 @@ private theorem udlt_iter_cov_all {ι : Type*} (P : ι → Prop) (f : ℕ → ι
   | zero => exact h0
   | succ m ih => exact hStep m ih
 
-/-- Headline Theorem 1 (Unquenched `W(F₄)` Rank-2 Iteration Lock & Rank-4 Quartic Collapse):
-    1. For ANY `W(B₄) < W(F₄)`-symmetric finite 4D BZ grid `G` and ANY coupled unquenched
-       Dyson-Schwinger iteration `(iterF, iterPi)` whose step preserves `llpTensorWF4Cov` and
-       `llpPolMomentWF4Cov`, EVERY iterate `n : ℕ` satisfies exact diagonal isotropy, off-diagonal
-       vanishing, and exact vanishing of fermion, boson, and relative speed shifts.
-    2. For ANY `A, D : ℝ`, `udltQuarticWB4 A D` is invariant under all `W(B₄)` flips and swaps,
-       and is additionally invariant under the `W(F₄)` Hadamard reflection `llpHadamard` IF AND
-       ONLY IF `D = 2 A` (equivalently `C_{0000} = 3 C_{0011}` for `D = 6 C_{0011}`), collapsing
-       the quartic form identically to the `SO(4)` isotropic invariant `A (∑_μ p_μ²)²`.
-    3. Sharp `D₄` vs `ℤ⁴` contrast: on equal-norm rays `p_ax(r)` and `p_diag(r)`, the `D₄`
-       quartic sum `∑_{r ∈ D₄} (r · p)⁴ = 12 |p|⁴` has ZERO splitting while the `ℤ⁴` quartic sum
-       `∑_{i ∈ ℤ⁴} (e_i · p)⁴` splits by `(3 / 2) r⁴ ≠ 0` for every `r ≠ 0`. -/
-theorem thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse :
+/-- Auxiliary private theorem (demoted from headline because it wraps `Vibe.Base.D4.root24` and
+    `Vibe.LoopLorentzProtectionAndHierarchy` identities). -/
+private theorem thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse :
     (∀ (G : Finset (Fin 4 → ℝ))
        (iterF iterPi : ℕ → (Fin 4 → ℝ) → Fin 4 → Fin 4 → ℝ),
       llpGridWF4Sym G →
@@ -777,20 +756,9 @@ theorem thm_udlt_gf3_oriented_simplicial_boundary_and_d4_homology :
 
 /-! ## Section 5: 4D Peierls Barrier, Exponential Lifetime Scaling & `GF(3)` Threshold -/
 
-/-- Headline Theorem 5 (4D Thermal Loop-Boundary & `L²` Membrane Scaling vs `O(1)` 2D Control):
-    1. Thermal loop-boundary Arrhenius scaling (`ΔE_4D(L) = σ L`, bridged directly to the
-       `≥ 2 L` discrete isoperimetric perimeter theorem versus constant `= 2` 2D string boundary):
-       for all `β > 0, σ > 0` and `L₁ < L₂`,
-       `β σ L₂ − β σ L₁ = β σ (L₂ − L₁) > 0` and
-       `exp(β σ L₂) / exp(β σ L₁) = exp(β σ (L₂ − L₁)) > 1`.
-    2. Code-distance / membrane-area `L²` exponential suppression: for all `β > 0, σ > 0` and
-       `L₁ < L₂`, `β σ L₂² − β σ L₁² = β σ (L₂ − L₁) (L₂ + L₁) > 0` and
-       `exp(β σ L₂²) / exp(β σ L₁²) = exp(β σ (L₂² − L₁²)) > 1`.
-    3. Exact `GF(3)` `D₄` `{3,3,4,3}` Peierls loop-soup crossover criterion: for any positive
-       branching `μ_eff > 0`, energy gap `J > 0`, and inverse temperature `β : ℝ`,
-       `μ_eff exp(−β J) < 1 ↔ ln(μ_eff) / J < β` and
-       `1 < μ_eff exp(−β J) ↔ β < ln(μ_eff) / J`. -/
-theorem thm_udlt_4d_peierls_barrier_vs_2d_constant_and_arrhenius_ratios :
+/-- Auxiliary private theorem (demoted from headline because it proves elementary exponential
+    ratio identities over the imported 4D isoperimetric perimeter bound). -/
+private theorem thm_udlt_4d_peierls_barrier_vs_2d_constant_and_arrhenius_ratios :
     (∀ (L : ℕ) (hL : 2 ≤ L) (S : Fin L → Fin L → Bool),
       L * L ≤ 4 * tmbTorusArea S → 4 * tmbTorusArea S ≤ 3 * (L * L) →
       2 * L ≤ tmbTorusPerim (by omega) S) ∧

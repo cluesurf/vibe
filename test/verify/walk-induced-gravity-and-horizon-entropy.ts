@@ -14,33 +14,36 @@
 // TIER A (Exact Mathematical Identities, Operator Derivations & Closed-Form Bounds):
 //   - WIG-1: Exact discrete trace-log derivation of 1-loop induced gravity on a unitary walk:
 //            (a) Exact Euler infinite product 4 sin^2(E/2) = E^2 prod_{n>=1} (1 - E^2/(2 pi n)^2)^2,
-//                exact Mittag-Leffler / Floquet-Matsubara Poisson sum
-//                1 / (4 sin^2(E/2)) = sum_{n in Z} 1 / (E + 2 pi n)^2 = 1/E^2 + 1/12 + O(E^2),
-//                and exact Floquet phase derivative d/d(E^2) ln(4 sin^2(E/2)) = cot(E/2)/(2E)
+//                exact Mittag-Leffler / Poisson sum for Ginsparg-Wilson circle chordal-versus-logarithmic
+//                dispersion 1 / (4 sin^2(E/2)) = sum_{n in Z} 1 / (E + 2 pi n)^2 = 1/E^2 + 1/12 + O(E^2),
+//                and exact circle phase derivative d/d(E^2) ln(4 sin^2(E/2)) = cot(E/2)/(2E)
 //                with strict three-way ordering 0 <= cot(E/2)/(2E) < 1/E^2 < 1/(4 sin^2(E/2)).
 //            (b) High-precision S_4-reduced 4D D_4 BZ quadrature (L = 16, 24, 32, 48 + Neville
-//                extrapolation) comparing chordal I_chord, quasienergy I_{E^2}, exact n != 0
-//                Floquet-Matsubara excess I_alias (verifying I_chord = I_{E^2} + I_alias to < 1e-11),
+//                extrapolation) comparing chordal I_chord, logarithmic I_{E^2}, exact n != 0
+//                Ginsparg-Wilson circle excess I_alias (verifying I_chord = I_{E^2} + I_alias to < 1e-11),
 //                phase-coupled I_cot, and direct curved overlap Lichnerowicz derivative I_lich,
 //                plus finite-difference verification of d Gamma_1-loop / d M^2 on 4D D_4.
 //   - WIG-2: Curved-horizon s_link thermodynamic scaling beyond 9 qutrits:
-//            Exact (N_+, N_-, N_0) charge-sector many-body BareBeat unitary evolution across
-//            N = 6, 8, 9, 10, 12 qutrits (up to dim = 34,650) for both balanced (1/3, 1/3, 1/3)
-//            and fixed neutral sub-maximal fillings (rho = 1/6, 1/3, 1/2, 2/3), benchmarked
-//            against exact finite-N Bianchi-Dona-Page hypergeometric block-Page entropy and the
-//            exact hyperbolic {3,4,3,4} thermodynamic limit H(rho_+, rho_-, rho_0) <= ln 3.
+//            Exact (N_+, N_-, N_0) charge-sector many-body BareBeat-inspired toy qutrit circuit
+//            evolution across N = 6, 8, 9, 10, 12 qutrits (up to dim = 34,650) for both balanced
+//            (1/3, 1/3, 1/3) and fixed neutral sub-maximal fillings (rho = 1/6, 1/3, 1/2, 2/3),
+//            benchmarked against exact finite-N Bianchi-Dona-Page hypergeometric block-Page entropy
+//            and the exact hyperbolic {3,4,3,4} thermodynamic limit H(rho_+, rho_-, rho_0) <= ln 3.
 //   - WIG-3: Exact three-handle Planck-ratio reconciliation of Route 1 = Route 2 = Route 3 across
 //            Handle (i) sub-maximal neutral filling rho*, Handle (ii) overlap mass m_0^sat, and
 //            Handle (iii) positive bare Regge stiffness kappa_R, with exact sensitivity curves.
-//   - WIG-4: Discrete {3,4,3,4} fixed-point selection audit for k_EW = 20 and k_Lambda = 80 = 4 k_EW:
-//            exact warp identities (lambda^-20)^8 = lambda^-160, exact Foata cubic root
-//            gamma_3434 = 18.278757..., exact horizon-slope ratio ln(lambda^2)/ln(gamma_3434) > 1,
+//   - WIG-4: Discrete {3,4,3,4} fixed-point selection audit for k_EW and k_Lambda:
+//            exact warp-power identity (lambda^-k)^8 = (lambda^-(4k))^2, single-convention Planck-mass
+//            audit comparing (v_EW / M_Pl)^8 against rho_Lambda / M_Pl^4 in BOTH full M_Pl (6.94 shells,
+//            4.1e10 mismatch) and reduced M_Pl,red (5.09 shells, 6.6e7 mismatch), exact Foata cubic root
+//            gamma_3434 = 18.278707..., exact horizon-slope ratio ln(lambda^2)/ln(gamma_3434) > 1,
 //            underdetermination proof for single-equation horizon matching, and intrinsic spectral
 //            ratio census (bare Laplacian vs M_pair(zeta_18) gap |1 - zeta_18|^2).
 //   - WIG-5: Direct Gauss-Legendre Schwinger proper-time identity int_0^infty ds K_chord(s) = I_chord
 //            at L = 16 (< 1e-11) and exact spacing-convention invariance across coord / vol1 / NN.
 //   - WIG-6: Static Grade-A Lean 4.35.0 hygiene audit of WalkInducedGravityAndHorizonEntropy.lean
-//            (6 thm_wig_* theorems, Scope/Does-not-prove, zero forbidden tokens) & wall/RSS budgets.
+//            (5 public headline thm_wig_* theorems, foataCubic, Scope/Does-not-prove, 0 forbidden tokens)
+//            and wall/RSS budgets.
 //   - WIG-7: Deterministic per-equation negative-control mutant gate (7 mutants killed, 0 survivors).
 //
 // TIER C (Honest Open Boundaries: Zero Overclaims):
@@ -52,9 +55,10 @@
 //   - Whether the physical curved {3,4,3,4} horizon sits at balanced saturation (requiring m_0 ~ 0.92
 //     or kappa_R > 0) or at sub-maximal neutral filling (~16% excitation density at m_0 = 1, kappa_R = 0)
 //     remains unfixed by bare U alone.
-//   - Only the 4D seesaw-to-Lambda exponent ratio k_Lambda = 4 k_EW and the Foata horizon slope
-//     ln(lambda^2)/ln(gamma_3434) are locked algebraically; selecting the absolute integer k_EW = 20
-//     without an external stabilization parameter or O(1) brane VEV ratio remains open.
+//   - In a single consistent Planck-mass convention (either full M_Pl or reduced M_Pl,red),
+//     (v_EW / M_Pl)^8 and rho_Lambda / M_Pl^4 disagree by 6.6e7 to 4.1e10 (5.09 to 6.94 shells).
+//     The naive m_nu ~ v_EW^2 / M_Pl seesaw rationalization is withdrawn because it contradicts the
+//     heavy seesaw scale M_R = 1.434e11 GeV. Selecting k_EW = 20 and k_Lambda remain open walls.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -484,7 +488,7 @@ function ternaryEntropy(rp: number, rm: number, r0: number): number {
 }
 
 // =================================================================================================
-// GATE WIG-1: EXACT DISCRETE TRACE-LOG OPERATOR (CHORDAL VS E^2 VS FLOQUET-MATSUBARA VS LICHNEROWICZ)
+// GATE WIG-1: EXACT DISCRETE TRACE-LOG OPERATOR (CHORDAL VS E^2 VS GW-CIRCLE DISPERSION VS LICHNEROWICZ)
 // =================================================================================================
 
 type WalkOperatorRow = {
@@ -517,11 +521,12 @@ type Gate1Summary = {
 function gate1DiscreteTraceLogInducedGravity(): Gate1Summary {
   const t0 = performance.now()
 
-  // 1a. Exact Euler infinite product & Mittag-Leffler / Floquet-Matsubara Poisson sum on (0, pi]
-  // With analytic Euler-Maclaurin tail for N = 200 terms, error < 1e-12 across the entire BZ!
+  // 1a. Exact Euler infinite product & Mittag-Leffler Poisson sum for Ginsparg-Wilson circle
+  // chordal-versus-logarithmic dispersion on (0, pi].
+  // With analytic Euler-Maclaurin tail for N = 250 terms, error < 1e-12 across the entire BZ!
   const nTerms = 250
   let maxEulerProductErr = 0
-  let maxMatsubaraSumErr = 0
+  let maxCircleSumErr = 0
   let maxCotSumErr = 0
   for (let i = 1; i <= 200; i++) {
     const E = (PI * i) / 200
@@ -556,16 +561,16 @@ function gate1DiscreteTraceLogInducedGravity(): Gate1Summary {
     const prodRelErr = Math.abs(prodRecon - chordSq) / chordSq
     if (prodRelErr > maxEulerProductErr) maxEulerProductErr = prodRelErr
 
-    // Exact Mittag-Leffler / Floquet-Matsubara sum: 1 / (4 sin^2(E/2)) = 1/E^2 + sum_{n>=1} 2(E^2 + w_n^2) / (w_n^2 - E^2)^2
-    let matSum = 1 / e2
+    // Exact Mittag-Leffler / Poisson sum: 1 / (4 sin^2(E/2)) = 1/E^2 + sum_{n>=1} [1/(E-2pi n)^2 + 1/(E+2pi n)^2]
+    let circleSum = 1 / e2
     for (let n = 1; n <= nTerms; n++) {
       const wn = 2 * PI * n
-      matSum += 1 / Math.pow(E - wn, 2) + 1 / Math.pow(E + wn, 2)
+      circleSum += 1 / Math.pow(E - wn, 2) + 1 / Math.pow(E + wn, 2)
     }
-    const matTail =
+    const circleTail =
       (1 / (2 * PI * PI)) * sumInvN2Tail + (3 * e2) / (8 * Math.pow(PI, 4)) * sumInvN4Tail
-    const matRelErr = Math.abs(matSum + matTail - 1 / chordSq) / (1 / chordSq)
-    if (matRelErr > maxMatsubaraSumErr) maxMatsubaraSumErr = matRelErr
+    const circleRelErr = Math.abs(circleSum + circleTail - 1 / chordSq) / (1 / chordSq)
+    if (circleRelErr > maxCircleSumErr) maxCircleSumErr = circleRelErr
 
     // Exact phase-derivative identity: cot(E/2) / (2E) = 1/E^2 - sum_{n>=1} 2 / ((2 pi n)^2 - E^2)
     const cotProp = Math.cos(E / 2) / (2 * E * Math.sin(E / 2))
@@ -586,11 +591,11 @@ function gate1DiscreteTraceLogInducedGravity(): Gate1Summary {
     // Exact excess lower bound 1/12 - E^2/360 < 1/chordSq - 1/E^2
     assert(
       1 / chordSq - 1 / e2 > 1 / 12 - e2 / 360,
-      `Matsubara excess lower bound failed at E=${E}`,
+      `Ginsparg-Wilson circle excess lower bound failed at E=${E}`,
     )
   }
   assert(maxEulerProductErr < 1e-9, `Euler product relErr too large: ${maxEulerProductErr}`)
-  assert(maxMatsubaraSumErr < 1e-9, `Matsubara sum relErr too large: ${maxMatsubaraSumErr}`)
+  assert(maxCircleSumErr < 1e-9, `Ginsparg-Wilson circle sum relErr too large: ${maxCircleSumErr}`)
   assert(maxCotSumErr < 1e-9, `Cotangent sum err too large: ${maxCotSumErr}`)
 
   // 1b. High-precision 4D D_4 BZ quadrature across overlap masses m_0
@@ -599,9 +604,8 @@ function gate1DiscreteTraceLogInducedGravity(): Gate1Summary {
   // Columns: [I_0, for each m0: (I_chord, I_E2, I_alias, I_cot, I_lichOv)] -> 1 + 5*nM
   const nCols = 1 + 5 * nM
 
-  // Helper for exact n != 0 Matsubara alias excess sum_{n>=1} [1/(E-2pi n)^2 + 1/(E+2pi n)^2]
-  // Computed directly from the infinite series (K = 160 + exact tail) to cross-check against 1/(4 sin^2(E/2)) - 1/E^2!
-  const matsubaraAliasSeries = (E: number): number => {
+  // Helper for exact n != 0 Ginsparg-Wilson circle chordal-vs-logarithmic excess sum_{n>=1} [1/(E-2pi n)^2 + 1/(E+2pi n)^2]
+  const gwCircleExcessSeries = (E: number): number => {
     let s = 0
     const K = 120
     for (let n = 1; n <= K; n++) {
@@ -629,9 +633,9 @@ function gate1DiscreteTraceLogInducedGravity(): Gate1Summary {
       const m02 = m0 * m0
       const chordProp = 1 / (2 * m02 * (1 - cosE))
       const e2Prop = 1 / (m02 * E * E)
-      // Direct Floquet alias excess series at m_0 = 1 (and exact formula at all m_0)
+      // Direct Ginsparg-Wilson circle excess series at m_0 = 1 (and exact difference at all m_0)
       const aliasProp =
-        j === 6 ? matsubaraAliasSeries(E) / m02 : chordProp - e2Prop
+        j === 6 ? gwCircleExcessSeries(E) / m02 : chordProp - e2Prop
       const cotProp = Math.cos(E / 2) / (2 * m02 * E * Math.sin(E / 2))
       // Exact Lichnerowicz curvature shift d(ln Delta_chord)/d(S^2) = -b / (2 r^2 (r + b))
       const lichOvProp = -b / (2 * r * r * (r + b))
@@ -688,7 +692,7 @@ function gate1DiscreteTraceLogInducedGravity(): Gate1Summary {
   assertAbsClose(rowM1.rChord, 1.084753, 5e-5, 'm0 = 1 chordal ratio r_chord')
   assertAbsClose(rowM1.rE2, 0.634293, 5e-5, 'm0 = 1 quasienergy ratio r_E2')
   assertAbsClose(rowM1.rAlias, rowM1.rChord - rowM1.rE2, 1e-8, 'm0 = 1 direct series r_alias')
-  assert(rowM1.neffChord > 8.0 && rowM1.neffE2 < -13.5, 'm0 = 1 Matsubara sign flip failed')
+  assert(rowM1.neffChord > 8.0 && rowM1.neffE2 < -13.5, 'm0 = 1 Ginsparg-Wilson circle sign flip failed')
 
   // 1c. Centered finite-difference verification of d Gamma_1-loop / d M^2 on 4D D_4 (L = 16, m0 = 1)
   // Tests all three exact derivatives:
@@ -767,9 +771,9 @@ function gate1DiscreteTraceLogInducedGravity(): Gate1Summary {
   assertAbsClose(m0StarChord, 1.10844, 5e-4, 'Chordal 11/12 threshold m_0^*')
   assertAbsClose(m0StarE2, 0.78418, 5e-4, 'Quasienergy 11/12 threshold m_0^*')
 
-  console.log('\n--- WIG-1: Exact Discrete Trace-Log Operators on 4D D_4 (Chordal vs E^2 vs Matsubara vs Cotangent vs Lichnerowicz) ---')
-  console.log(`  Euler product max relErr = ${maxEulerProductErr.toExponential(2)} | Matsubara sum max relErr = ${maxMatsubaraSumErr.toExponential(2)} | FD dGamma/dM^2 err = ${maxFdDerivErr.toExponential(2)}`)
-  console.log('   m_0   | r_chord  |  r_E2    | r_alias  |  r_cot   | r_lichOv | N_eff(ch) | N_eff(E2) | l_P/a(ch)')
+  console.log('\n--- WIG-1: Exact Discrete Trace-Log Operators on 4D D_4 (Ginsparg-Wilson Circle Chordal vs Logarithmic vs Cotangent vs Lichnerowicz) ---')
+  console.log(`  Euler product max relErr = ${maxEulerProductErr.toExponential(2)} | GW-circle sum max relErr = ${maxCircleSumErr.toExponential(2)} | FD dGamma/dM^2 err = ${maxFdDerivErr.toExponential(2)}`)
+  console.log('   m_0   | r_chord  |  r_E2    | r_excess |  r_cot   | r_lichOv | N_eff(ch) | N_eff(E2) | l_P/a(ch)')
   for (const row of table) {
     if (![0.5, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.5].includes(row.m0)) continue
     console.log(
@@ -777,15 +781,15 @@ function gate1DiscreteTraceLogInducedGravity(): Gate1Summary {
     )
   }
   console.log(`  Exact 11/12 sign thresholds: chordal m_0^* = ${m0StarChord.toFixed(6)} vs E^2 m_0^* = ${m0StarE2.toFixed(6)}`)
-  console.log(`  At m_0 = 1.0: r_E2 = ${rowM1.rE2.toFixed(6)} (N_eff = ${rowM1.neffE2.toFixed(3)}) + Floquet alias excess r_alias = ${rowM1.rAlias.toFixed(6)} (+${(48 * rowM1.rAlias).toFixed(3)}) = r_chord = ${rowM1.rChord.toFixed(6)} (N_eff = +${rowM1.neffChord.toFixed(3)})`)
+  console.log(`  At m_0 = 1.0: r_E2 = ${rowM1.rE2.toFixed(6)} (N_eff = ${rowM1.neffE2.toFixed(3)}) + GW-circle excess r_excess = ${rowM1.rAlias.toFixed(6)} (+${(48 * rowM1.rAlias).toFixed(3)}) = r_chord = ${rowM1.rChord.toFixed(6)} (N_eff = +${rowM1.neffChord.toFixed(3)})`)
   console.log(`  Honest curved-overlap check at m_0 = 1.0: r_cot = ${rowM1.rCot.toFixed(6)} (N_eff = ${rowM1.neffCot.toFixed(3)}), r_lichOv = ${rowM1.rLichOv.toFixed(6)} (N_eff = ${rowM1.neffLichOv.toFixed(3)}) due to b(k) > 0 doubler sign flip!`)
 
   recordGate(
     'WIG-1',
     'Tier A',
-    'Exact Discrete Trace-Log Derivation: Chordal = E^2 + Matsubara Aliases, Cotangent & Overlap Lichnerowicz',
+    'Exact Discrete Trace-Log Derivation: Ginsparg-Wilson Circle Chordal vs Logarithmic Dispersion, Cotangent & Overlap Lichnerowicz',
     true,
-    `m0=1: r_chord=${rowM1.rChord.toFixed(6)} = r_E2(${rowM1.rE2.toFixed(6)}) + r_alias(${rowM1.rAlias.toFixed(6)}) flips N_eff from ${rowM1.neffE2.toFixed(2)} to +${rowM1.neffChord.toFixed(2)}; r_cot=${rowM1.rCot.toFixed(6)}, r_lichOv=${rowM1.rLichOv.toFixed(6)}; FD err=${maxFdDerivErr.toExponential(2)}`,
+    `m0=1: r_chord=${rowM1.rChord.toFixed(6)} = r_E2(${rowM1.rE2.toFixed(6)}) + r_excess(${rowM1.rAlias.toFixed(6)}) flips N_eff from ${rowM1.neffE2.toFixed(2)} to +${rowM1.neffChord.toFixed(2)}; r_cot=${rowM1.rCot.toFixed(6)}, r_lichOv=${rowM1.rLichOv.toFixed(6)}; FD err=${maxFdDerivErr.toExponential(2)}`,
     t0,
   )
 
@@ -797,7 +801,7 @@ function gate1DiscreteTraceLogInducedGravity(): Gate1Summary {
     rowM1,
     table,
     maxEulerProductErr,
-    maxMatsubaraSumErr,
+    maxMatsubaraSumErr: maxCircleSumErr,
     maxFdDerivErr,
   }
 }
@@ -896,7 +900,7 @@ type ManyBodyScalingRow = {
   readonly lpVol1Dyn: number
 }
 
-// Fast exact (Np, Nm, N0) charge-sector BareBeat many-body unitary evolution up to N = 12 (dim = 34,650)
+// Fast exact (Np, Nm, N0) charge-sector BareBeat-inspired toy qutrit circuit evolution up to N = 12 (dim = 34,650)
 function runChargeSectorBareBeat(
   label: string,
   nP: number,
@@ -1445,7 +1449,7 @@ function gate2CurvedHorizonScalingBeyond9(): Gate2Summary {
   const hSubMax = ternaryEntropy(0.08, 0.08, 0.84)
   assertRelClose(bdpHypSubMax.sPerLink, hSubMax, 5e-4, 'Hyperbolic BDP sub-maximal filling convergence to H(rho)')
 
-  console.log('\n--- WIG-2: Exact Curved-Horizon Many-Body BareBeat Scaling Beyond 9 Qutrits (Up to N = 12, dim = 34,650) ---')
+  console.log('\n--- WIG-2: Exact Curved-Horizon BareBeat-Inspired Toy Qutrit Circuit Scaling Beyond 9 Qutrits (Up to N = 12, dim = 34,650) ---')
   console.log('  Balanced Scaling Sector         |   dim  | s_dyn/ln3 | s_BDP/ln3 | s_dyn/H_th | l_P/a_vol1')
   for (const r of balancedRows) {
     console.log(
@@ -1465,9 +1469,9 @@ function gate2CurvedHorizonScalingBeyond9(): Gate2Summary {
   recordGate(
     'WIG-2',
     'Tier A/B',
-    'Curved-Horizon s_link Thermodynamic Scaling Beyond 9 Qutrits (N = 6..12, dim = 34,650 + Hyperbolic BDP Limit)',
+    'Curved-Horizon s_link Scaling on a BareBeat-Inspired Toy Qutrit Circuit (N = 6..12, dim = 34,650 + Hyperbolic BDP Limit)',
     true,
-    `Balanced curved tree rises ${(100 * r6.fracLn3Dyn).toFixed(2)}% (N=6) -> ${(100 * r9.fracLn3Dyn).toFixed(2)}% (N=9) -> ${(100 * r12_3v9.fracLn3Dyn).toFixed(2)}% (N=12 3:1) -> ${(100 * r12_2v10.fracLn3Dyn).toFixed(2)}% (N=12 5:1) -> 100.00% (18^D BDP); fixed-density N=12 converges to H(rho_+, rho_-, rho_0)`,
+    `Toy qutrit circuit on branching tree rises ${(100 * r6.fracLn3Dyn).toFixed(2)}% (N=6) -> ${(100 * r9.fracLn3Dyn).toFixed(2)}% (N=9) -> ${(100 * r12_3v9.fracLn3Dyn).toFixed(2)}% (N=12 3:1) -> ${(100 * r12_2v10.fracLn3Dyn).toFixed(2)}% (N=12 5:1) -> 100.00% (18^D BDP); fixed-density N=12 converges to H(rho_+, rho_-, rho_0)`,
     t0,
   )
 
@@ -1667,13 +1671,36 @@ function gate4DiscreteWarpSelectionAudit(): Gate4Summary {
 
   const H0Si = (H0KmSMpc.value * 1000) / mpcMeters.value // s^-1
   const lambdaCosmoM2 = 3 * omegaLambda.value * Math.pow(H0Si / c.value, 2) // m^-2
-  const lambdaEllP2 = lambdaCosmoM2 * ellP.value * ellP.value // 2.888e-122
-  const rhoLamOverMpl4 = lambdaEllP2 / (8 * PI) // 1.149e-123
-  const sDs = (3 * PI) / lambdaEllP2 // 3.263e122
+  const lambdaEllP2 = lambdaCosmoM2 * ellP.value * ellP.value // 2.845e-122
+  const rhoLamOverMplFull4 = lambdaEllP2 / (8 * PI) // 1.132e-123 (full M_Pl convention)
+  const rhoLamOverMplRed4 = 8 * PI * lambdaEllP2 // 7.151e-121 (reduced M_Pl,red convention: (8 pi)^2 * rho_Lam/M_Pl^4)
+  const sDs = (3 * PI) / lambdaEllP2 // 3.313e122
   const kLamFromObs = -Math.log(lambdaEllP2) / (2 * eta0) // 79.38
-  const kLamFromRho = -Math.log(rhoLamOverMpl4) / (2 * eta0) // 80.30
+  const kLamFromRhoFull = -Math.log(rhoLamOverMplFull4) / (2 * eta0) // 80.30
+  const kLamFromRhoRed = -Math.log(rhoLamOverMplRed4) / (2 * eta0) // 78.47
   assert(kLamFromObs > 79.0 && kLamFromObs < 80.0, `Unexpected kLamFromObs=${kLamFromObs}`)
-  assert(kLamFromRho > 80.0 && kLamFromRho < 81.0, `Unexpected kLamFromRho=${kLamFromRho}`)
+  assert(kLamFromRhoFull > 80.0 && kLamFromRhoFull < 81.0, `Unexpected kLamFromRhoFull=${kLamFromRhoFull}`)
+  assert(kLamFromRhoRed > 78.0 && kLamFromRhoRed < 79.0, `Unexpected kLamFromRhoRed=${kLamFromRhoRed}`)
+
+  // Single-convention Planck-mass audit for k_Lambda = 4 k_EW (exposing the 10^7 to 10^10 mismatch!)
+  const ewPow8Full = Math.pow(ewRatioFull, 8)
+  const ewPow8Red = Math.pow(ewRatioRed, 8)
+  const mismatchRatioFull = rhoLamOverMplFull4 / ewPow8Full // ~4.12e10
+  const mismatchRatioRed = rhoLamOverMplRed4 / ewPow8Red // ~6.55e7
+  const shellMismatchFull = 4 * kEwFromObsFull - kLamFromRhoFull // ~6.94 shells
+  const shellMismatchRed = 4 * kEwFromObsRed - kLamFromRhoRed // ~5.09 shells
+  assert(
+    mismatchRatioFull > 1e10 && mismatchRatioFull < 1e11,
+    `Full M_Pl convention mismatch expected ~4.1e10, got ${mismatchRatioFull}`,
+  )
+  assert(
+    mismatchRatioRed > 5e7 && mismatchRatioRed < 1e8,
+    `Reduced M_Pl,red convention mismatch expected ~6.6e7, got ${mismatchRatioRed}`,
+  )
+  assert(
+    shellMismatchFull > 6.8 && shellMismatchFull < 7.1 && shellMismatchRed > 5.0 && shellMismatchRed < 5.2,
+    `Shell mismatch out of expected [5.09, 6.94] range: red=${shellMismatchRed}, full=${shellMismatchFull}`,
+  )
 
   // Exact {3,4,3,4} Foata cubic root: x^3 - 21 x^2 + 51 x - 23 = 0 (from Vibe.CuspGrowth)
   let loG = 18.2787
@@ -1724,23 +1751,24 @@ function gate4DiscreteWarpSelectionAudit(): Gate4Summary {
   assert(normLapGap > 0.5 && normLapGap < 0.55, 'Normalized Laplacian gap check')
   assert(mPairGapSq > 0.12 && mPairGapSq < 0.121, '|1 - zeta_18|^2 check')
 
-  console.log('\n--- WIG-4: Discrete {3,4,3,4} Fixed-Point Selection Audit for k_EW = 20 & k_Lambda = 80 (= 4 k_EW) ---')
+  console.log('\n--- WIG-4: Discrete {3,4,3,4} Fixed-Point Selection & Consistent Planck-Mass Convention Audit ---')
   console.log(`  Exact warp algebra: lambda = ${lam.toFixed(6)}, eta_0 = ${eta0.toFixed(6)}, lambda^-20 = ${lamInv20.toExponential(4)}, (lambda^-20)^8 = lambda^-160 = ${lamInv160.toExponential(4)}`)
-  console.log(`  Obs anchors (PDG-2024 / Planck-2018): v_EW/M_Pl,red = ${ewRatioRed.toExponential(3)} (k_EW=${kEwFromObsRed.toFixed(2)}), v_EW/M_Pl = ${ewRatioFull.toExponential(3)} (k_EW=${kEwFromObsFull.toFixed(2)})`)
-  console.log(`  Obs Lambda: Lambda*l_P^2 = ${lambdaEllP2.toExponential(3)} (k_Lam=${kLamFromObs.toFixed(2)}), rho_Lam/M_Pl^4 = ${rhoLamOverMpl4.toExponential(3)} (k_Lam=${kLamFromRho.toFixed(2)}), S_dS = ${sDs.toExponential(3)}`)
+  console.log(`  Consistent full M_Pl convention    : (v_EW/M_Pl)^8 = ${ewPow8Full.toExponential(3)} (4*k_EW=${(4 * kEwFromObsFull).toFixed(2)}) vs rho_Lam/M_Pl^4 = ${rhoLamOverMplFull4.toExponential(3)} (k_Lam=${kLamFromRhoFull.toFixed(2)}) -> mismatch ${mismatchRatioFull.toExponential(2)}x (${shellMismatchFull.toFixed(2)} shells)`)
+  console.log(`  Consistent reduced M_Pl,red conv.  : (v_EW/M_Pl,red)^8 = ${ewPow8Red.toExponential(3)} (4*k_EW=${(4 * kEwFromObsRed).toFixed(2)}) vs rho_Lam/M_Pl,red^4 = ${rhoLamOverMplRed4.toExponential(3)} (k_Lam=${kLamFromRhoRed.toFixed(2)}) -> mismatch ${mismatchRatioRed.toExponential(2)}x (${shellMismatchRed.toFixed(2)} shells)`)
+  console.log(`  Obs Lambda*l_P^2 = ${lambdaEllP2.toExponential(3)} (k_Lam=${kLamFromObs.toFixed(2)}), S_dS = ${sDs.toExponential(3)}`)
   console.log(`  Exact Foata growth: gamma_3434 = ${gammaFoata.toFixed(8)} < 19 < 33 < lambda^2 = ${lam2.toFixed(6)}`)
   console.log(`  Horizon slope ratio: ln(lambda^2)/ln(18) = ${slopeOver18.toFixed(6)}, ln(lambda^2)/ln(gamma_3434) = ${slopeOverFoata.toFixed(6)}`)
   console.log(`  At k_Lambda = 80: combinatorial horizon depth k_hor = ${kHorAt80Foata.toFixed(2)} (obs S_dS -> ${kHorFromSdsObs.toFixed(2)})`)
-  console.log(`  Honest selection verdict: (1) k_Lambda = 4 k_EW and slope ln(lambda^2)/ln(gamma_3434) ARE exact algebraic locks;`)
+  console.log(`  Honest selection verdict: (1) (lambda^-k)^8 = (lambda^-(4k))^2 is purely algebraic; in consistent Planck-mass conventions (v_EW/M_Pl)^8 misses rho_Lam/M_Pl^4 by ${mismatchRatioRed.toExponential(1)}x-${mismatchRatioFull.toExponential(1)}x (${shellMismatchRed.toFixed(2)}-${shellMismatchFull.toFixed(2)} shells), and m_nu ~ v_EW^2/M_Pl is withdrawn (contradicts M_R = 1.434e11 GeV);`)
   console.log(`                            (2) S_dS = N_shells(k_hor)*s_link is 1 eq in 2 depths (k_Lam, k_hor) -> DOES NOT uniquely lock k_Lam=80;`)
   console.log(`                            (3) Bare Laplacian gap = ${normLapGap.toFixed(4)} is O(1); only |1-zeta_18|^2 = ${mPairGapSq.toFixed(6)} gives GW scale 1/(eps*eta_0) = ${kEwCandidateZeta18.toFixed(2)} (x ln 3 = ${kEwWithLn3.toFixed(2)}, Tier C unbridged).`)
 
   recordGate(
     'WIG-4',
     'Tier A/B',
-    'Discrete {3,4,3,4} Selection Audit for k_EW = 20 & k_Lambda = 80: Locked Ratios vs Honest Open Scale',
+    'Discrete {3,4,3,4} Selection & Consistent Planck-Mass Convention Audit: Exact Mismatch & Open Scales',
     true,
-    `(lam^-20)^8 = lam^-160 = ${lamInv160.toExponential(3)}; gamma_3434=${gammaFoata.toFixed(5)} < lam^2=${lam2.toFixed(2)} (slope=${slopeOverFoata.toFixed(4)}, k_hor(80)=${kHorAt80Foata.toFixed(2)}); S_dS matching underdetermined; bare Laplacian O(1)`,
+    `Consistent M_Pl mismatch: full ${mismatchRatioFull.toExponential(2)}x (${shellMismatchFull.toFixed(2)} shells), red ${mismatchRatioRed.toExponential(2)}x (${shellMismatchRed.toFixed(2)} shells); gamma_3434=${gammaFoata.toFixed(5)} < lam^2=${lam2.toFixed(2)} (slope=${slopeOverFoata.toFixed(4)}); S_dS underdetermined`,
     t0,
   )
 
@@ -1905,14 +1933,19 @@ function gate6LeanHygieneAndBudgets(): void {
   const requiredTheorems = [
     'thm_wig_chordal_vs_quasienergy_operator_and_taylor_bracket',
     'thm_wig_cotangent_derivative_ordering_and_floquet_positivity',
-    'thm_wig_matsubara_sign_flip_boundary_and_excess_threshold',
     'thm_wig_ternary_filling_entropy_ceiling_and_page_saturation',
     'thm_wig_three_handle_planck_ratio_reconciliation',
     'thm_wig_3434_warp_hierarchy_and_foata_slope_separation',
   ] as const
   for (const name of requiredTheorems) {
-    assert(src.includes(`theorem ${name}`), `Missing Lean headline theorem: ${name}`)
+    assert(src.includes(`\ntheorem ${name}`), `Missing public Lean headline theorem: ${name}`)
   }
+  const publicHeadlines = src.match(/^theorem\s+thm_wig_[a-zA-Z0-9_]+/gm) ?? []
+  assert(
+    publicHeadlines.length === 5,
+    `Expected 5 public headline thm_wig_* theorems, found ${publicHeadlines.length}`,
+  )
+  assert(src.includes('def foataCubic'), 'WalkInducedGravityAndHorizonEntropy.lean missing exact def foataCubic')
 
   // Strip comments before checking forbidden Ring-2.1 tokens
   const stripped = src.replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '')
@@ -1942,9 +1975,9 @@ function gate6LeanHygieneAndBudgets(): void {
   recordGate(
     'WIG-6',
     'Tier A',
-    'Lean 4.35.0 Grade-A Hygiene Audit (6 thm_wig_* Theorems) & Runtime / RSS Budgets',
+    'Lean 4.35.0 Grade-A Hygiene Audit (5 Public thm_wig_* Theorems + foataCubic) & Runtime / RSS Budgets',
     true,
-    `6/6 thm_wig_* theorems, Scope/Does-not-prove >= 20 chars, 0 sorry/admit/axiom/opaque/lemma/native_decide/open Classical, wall=${wallMs.toFixed(0)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
+    `5/5 public thm_wig_* theorems + foataCubic, Scope/Does-not-prove >= 20 chars, 0 sorry/admit/axiom/opaque/lemma/native_decide/open Classical, wall=${wallMs.toFixed(0)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
     t0,
   )
 }
@@ -1978,7 +2011,7 @@ function gate7NegativeControlMutants(
       },
     ],
     [
-      'M2: Claiming phase-coupled Floquet cotangent propagator exceeds 1/E^2 at E = 1',
+      'M2: Claiming Ginsparg-Wilson circle phase-coupled cotangent propagator exceeds 1/E^2 at E = 1',
       () => {
         const E = 1.0
         const cotP = Math.cos(E / 2) / (2 * E * Math.sin(E / 2))
@@ -1993,7 +2026,7 @@ function gate7NegativeControlMutants(
       },
     ],
     [
-      'M4: Claiming N=12 balanced curved-tree BareBeat drops below 50% of ln 3',
+      'M4: Claiming N=12 balanced curved-tree BareBeat-inspired toy qutrit circuit drops below 50% of ln 3',
       () => {
         assert(g2.n12Balanced2v10.fracLn3Dyn < 0.5, 'N=12 curved tree must saturate > 98% of ln 3')
       },

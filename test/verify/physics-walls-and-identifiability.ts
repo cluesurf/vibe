@@ -1276,6 +1276,7 @@ function gate4CosmologicalConstantDoubleHorizon(): CcWallSummary {
 // =================================================================================================
 
 type Vec3 = readonly [number, number, number]
+type Vec6 = readonly [number, number, number, number, number, number]
 
 const B1_SM: Vec3 = [41 / 10, -19 / 6, -7]
 const B2_SM: readonly [Vec3, Vec3, Vec3] = [
@@ -1283,54 +1284,143 @@ const B2_SM: readonly [Vec3, Vec3, Vec3] = [
   [9 / 10, 35 / 6, 12],
   [11 / 10, 9 / 2, -26],
 ]
+// Machacek-Vaughn 2-loop Yukawa-to-gauge feedback matrix c_{i,f} for f = (t, b, tau)
+const CY_SM: readonly [Vec3, Vec3, Vec3] = [
+  [17 / 10, 1 / 2, 3 / 2],
+  [3 / 2, 3 / 2, 1 / 2],
+  [2, 2, 0],
+]
 const B1_PS: Vec3 = [-23 / 3, -3, 11 / 3]
 const B2_PS: readonly [Vec3, Vec3, Vec3] = [
   [643 / 6, 9 / 2, 153 / 2],
   [45 / 2, 8, 3],
   [765 / 2, 3, 584 / 3],
 ]
+const CY_PS: readonly [Vec3, Vec3, Vec3] = [
+  [2, 2, 0],
+  [4, 4, 0],
+  [4, 4, 0],
+]
 const B2_ZERO: readonly [Vec3, Vec3, Vec3] = [
   [0, 0, 0],
   [0, 0, 0],
   [0, 0, 0],
 ]
+const CY_ZERO: readonly [Vec3, Vec3, Vec3] = [
+  [0, 0, 0],
+  [0, 0, 0],
+  [0, 0, 0],
+]
 
-const matchSmToPs = (sm: Vec3): Vec3 => [sm[2], sm[1], (5 / 3) * sm[0] - (2 / 3) * sm[2]]
-const matchPsToSm = (ps: Vec3): Vec3 => [(3 / 5) * ps[2] + (2 / 5) * ps[0], ps[1], ps[0]]
+const matchSmToPs = (sm: Vec6): Vec6 => [
+  sm[2],
+  sm[1],
+  (5 / 3) * sm[0] - (2 / 3) * sm[2],
+  sm[3],
+  sm[4],
+  sm[5],
+]
+const matchPsToSm = (ps: Vec6): Vec6 => [
+  (3 / 5) * ps[2] + (2 / 5) * ps[0],
+  ps[1],
+  ps[0],
+  ps[3],
+  ps[4],
+  ps[5],
+]
 
 function rk4Rge(
-  y0: Vec3,
+  st0: Vec6,
   dt: number,
   steps: number,
   b1: Vec3,
   b2: readonly [Vec3, Vec3, Vec3],
-): Vec3 {
+  cY: readonly [Vec3, Vec3, Vec3],
+  isPs: boolean,
+): Vec6 {
   const i2p = 1 / (2 * PI)
   const i8p2 = 1 / (8 * PI * PI)
-  const rhs = (y: Vec3): Vec3 => {
-    const a0 = 1 / y[0]
-    const a1 = 1 / y[1]
-    const a2 = 1 / y[2]
+  const i32p3 = 1 / (32 * PI * PI * PI)
+  const i16p2 = 1 / (16 * PI * PI)
+  const rhs = (st: Vec6): Vec6 => {
+    const a0 = 1 / st[0]
+    const a1 = 1 / st[1]
+    const a2 = 1 / st[2]
+    const yt2 = st[3] * st[3]
+    const yb2 = st[4] * st[4]
+    const ytau2 = st[5] * st[5]
+    const dy0 =
+      -b1[0] * i2p -
+      (b2[0][0] * a0 + b2[0][1] * a1 + b2[0][2] * a2) * i8p2 +
+      (cY[0][0] * yt2 + cY[0][1] * yb2 + cY[0][2] * ytau2) * i32p3
+    const dy1 =
+      -b1[1] * i2p -
+      (b2[1][0] * a0 + b2[1][1] * a1 + b2[1][2] * a2) * i8p2 +
+      (cY[1][0] * yt2 + cY[1][1] * yb2 + cY[1][2] * ytau2) * i32p3
+    const dy2 =
+      -b1[2] * i2p -
+      (b2[2][0] * a0 + b2[2][1] * a1 + b2[2][2] * a2) * i8p2 +
+      (cY[2][0] * yt2 + cY[2][1] * yb2 + cY[2][2] * ytau2) * i32p3
+    const g0Sq = 4 * PI * a0
+    const g1Sq = 4 * PI * a1
+    const g2Sq = 4 * PI * a2
+    if (!isPs) {
+      return [
+        dy0,
+        dy1,
+        dy2,
+        i16p2 * st[3] * (4.5 * yt2 + 1.5 * yb2 + ytau2 - (17 / 20) * g0Sq - 2.25 * g1Sq - 8 * g2Sq),
+        i16p2 * st[4] * (1.5 * yt2 + 4.5 * yb2 + ytau2 - 0.25 * g0Sq - 2.25 * g1Sq - 8 * g2Sq),
+        i16p2 * st[5] * (3 * yt2 + 3 * yb2 + 2.5 * ytau2 - 2.25 * g0Sq - 2.25 * g1Sq),
+      ]
+    }
     return [
-      -b1[0] * i2p - (b2[0][0] * a0 + b2[0][1] * a1 + b2[0][2] * a2) * i8p2,
-      -b1[1] * i2p - (b2[1][0] * a0 + b2[1][1] * a1 + b2[1][2] * a2) * i8p2,
-      -b1[2] * i2p - (b2[2][0] * a0 + b2[2][1] * a1 + b2[2][2] * a2) * i8p2,
+      dy0,
+      dy1,
+      dy2,
+      i16p2 * st[3] * (8 * yt2 + 4 * yb2 - (45 / 4) * g0Sq - 2.25 * g1Sq - 2.25 * g2Sq),
+      i16p2 * st[4] * (4 * yt2 + 8 * yb2 - (45 / 4) * g0Sq - 2.25 * g1Sq - 2.25 * g2Sq),
+      i16p2 * st[5] * (4 * yt2 + 4 * yb2 + 2.5 * ytau2 - (45 / 4) * g0Sq - 2.25 * g1Sq - 2.25 * g2Sq),
     ]
   }
   const h = dt / steps
-  let y: Vec3 = [y0[0], y0[1], y0[2]]
+  let st: Vec6 = [st0[0], st0[1], st0[2], st0[3], st0[4], st0[5]]
   for (let s = 0; s < steps; s += 1) {
-    const k1 = rhs(y)
-    const k2 = rhs([y[0] + 0.5 * h * k1[0], y[1] + 0.5 * h * k1[1], y[2] + 0.5 * h * k1[2]])
-    const k3 = rhs([y[0] + 0.5 * h * k2[0], y[1] + 0.5 * h * k2[1], y[2] + 0.5 * h * k2[2]])
-    const k4 = rhs([y[0] + h * k3[0], y[1] + h * k3[1], y[2] + h * k3[2]])
-    y = [
-      y[0] + (h / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
-      y[1] + (h / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
-      y[2] + (h / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]),
+    const k1 = rhs(st)
+    const k2 = rhs([
+      st[0] + 0.5 * h * k1[0],
+      st[1] + 0.5 * h * k1[1],
+      st[2] + 0.5 * h * k1[2],
+      st[3] + 0.5 * h * k1[3],
+      st[4] + 0.5 * h * k1[4],
+      st[5] + 0.5 * h * k1[5],
+    ])
+    const k3 = rhs([
+      st[0] + 0.5 * h * k2[0],
+      st[1] + 0.5 * h * k2[1],
+      st[2] + 0.5 * h * k2[2],
+      st[3] + 0.5 * h * k2[3],
+      st[4] + 0.5 * h * k2[4],
+      st[5] + 0.5 * h * k2[5],
+    ])
+    const k4 = rhs([
+      st[0] + h * k3[0],
+      st[1] + h * k3[1],
+      st[2] + h * k3[2],
+      st[3] + h * k3[3],
+      st[4] + h * k3[4],
+      st[5] + h * k3[5],
+    ])
+    st = [
+      st[0] + (h / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
+      st[1] + (h / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
+      st[2] + (h / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]),
+      st[3] + (h / 6) * (k1[3] + 2 * k2[3] + 2 * k3[3] + k4[3]),
+      st[4] + (h / 6) * (k1[4] + 2 * k2[4] + 2 * k3[4] + k4[4]),
+      st[5] + (h / 6) * (k1[5] + 2 * k2[5] + 2 * k3[5] + k4[5]),
     ]
   }
-  return y
+  return st
 }
 
 function qedRunMzToZeroPert(alphaEmInvMsBarMz: number, alpha3Mz: number): number {
@@ -1391,37 +1481,49 @@ function gate5Spin10RgeFromCoarseGrainingScale(ym: YmWallSummary): RgeWallSummar
   const a3Exp = PROVENANCE.pdg2024.alphaSMz.value
   const aEm0Exp = PROVENANCE.pdg2024.alphaEmInv0.value
 
-  const yMzExp: Vec3 = [
+  const vH = 246.21965 / Math.SQRT2
+  const stMzExp: Vec6 = [
     (3 / 5) * aEmInvExp * (1 - s2wExp),
     aEmInvExp * s2wExp,
     1 / a3Exp,
+    171.7 / vH,
+    2.85 / vH,
+    1.746 / vH,
   ]
 
   // Check 1-loop exact SM slope-ratio obstruction: (a1 - a2) / (a2 - a3) vs 218 / 115
-  const obsRatioSm = (yMzExp[0] - yMzExp[1]) / (yMzExp[1] - yMzExp[2])
+  const obsRatioSm = (stMzExp[0] - stMzExp[1]) / (stMzExp[1] - stMzExp[2])
   const reqRatioSm = 218 / 115
   assert(Math.abs(obsRatioSm - reqRatioSm) > 0.45, 'SM 1-loop single-scale ratio must miss 218/115')
 
-  // (A) Single-scale non-SUSY SM -> Spin(10) directly at M_GUT = M_heavy (1-loop & 2-loop)
+  // (A) Single-scale non-SUSY SM -> Spin(10) directly at M_GUT = M_heavy (1-loop & 2-loop + Yukawas)
   const tHeavyUniv = Math.log(mHeavyUnivGev / mZ)
-  const yHeavy1L = rk4Rge(yMzExp, tHeavyUniv, 500, B1_SM, B2_ZERO)
-  const yHeavy2L = rk4Rge(yMzExp, tHeavyUniv, 500, B1_SM, B2_SM)
-  const singleScaleMiss1L = Math.max(...yHeavy1L) - Math.min(...yHeavy1L)
-  const singleScaleMiss2L = Math.max(...yHeavy2L) - Math.min(...yHeavy2L)
-  assert(singleScaleMiss2L > 8.0 && singleScaleMiss2L < 12.0, 'Single-scale SM miss at 1.24e16 GeV out of range')
+  const yHeavy1L = rk4Rge(stMzExp, tHeavyUniv, 500, B1_SM, B2_ZERO, CY_ZERO, false)
+  const yHeavy2L = rk4Rge(stMzExp, tHeavyUniv, 500, B1_SM, B2_SM, CY_SM, false)
+  const singleScaleMiss1L = Math.max(yHeavy1L[0], yHeavy1L[1], yHeavy1L[2]) - Math.min(yHeavy1L[0], yHeavy1L[1], yHeavy1L[2])
+  const singleScaleMiss2L = Math.max(yHeavy2L[0], yHeavy2L[1], yHeavy2L[2]) - Math.min(yHeavy2L[0], yHeavy2L[1], yHeavy2L[2])
+  assert(singleScaleMiss2L > 7.5 && singleScaleMiss2L < 12.0, `Single-scale SM miss at 1.24e16 GeV out of range: ${singleScaleMiss2L}`)
 
   // Run DOWN from single-scale unified alpha_GUT^-1 at M_heavy (anchored to alpha_3(M_Z) = 0.1180)
   const aGutSingle = yHeavy2L[2]
-  const yDownSingle = rk4Rge([aGutSingle, aGutSingle, aGutSingle], -tHeavyUniv, 500, B1_SM, B2_SM)
+  const yDownSingle = rk4Rge(
+    [aGutSingle, aGutSingle, aGutSingle, yHeavy2L[3], yHeavy2L[4], yHeavy2L[5]],
+    -tHeavyUniv,
+    500,
+    B1_SM,
+    B2_SM,
+    CY_SM,
+    false,
+  )
   const aEmSinglePred = (5 / 3) * yDownSingle[0] + yDownSingle[1]
   const s2wSinglePred = yDownSingle[1] / aEmSinglePred
   const a3SinglePred = 1 / yDownSingle[2]
   const aEm0SinglePred = qedRunMzToZeroPert(aEmSinglePred, a3SinglePred)
 
-  // (B) Split-threshold Spin(10) -> Pati-Salam -> SM (2-loop exact Newton solve)
+  // (B) Split-threshold Spin(10) -> Pati-Salam -> SM (2-loop gauge + top/bottom/tau Yukawa Newton solve)
   const evalPsUp = (tPs: number, tGut: number) => {
-    const smPs = rk4Rge(yMzExp, tPs, 400, B1_SM, B2_SM)
-    const psGut = rk4Rge(matchSmToPs(smPs), tGut - tPs, 400, B1_PS, B2_PS)
+    const smPs = rk4Rge(stMzExp, tPs, 400, B1_SM, B2_SM, CY_SM, false)
+    const psGut = rk4Rge(matchSmToPs(smPs), tGut - tPs, 400, B1_PS, B2_PS, CY_PS, true)
     return { psGut, f0: psGut[1] - psGut[0], f1: psGut[2] - psGut[0] }
   }
   let tPs = 21.18
@@ -1445,16 +1547,34 @@ function gate5Spin10RgeFromCoarseGrainingScale(ym: YmWallSummary): RgeWallSummar
   const mGutPsExactGev = mZ * Math.exp(tGut)
   const alphaGutPsExact = (psSol.psGut[0] + psSol.psGut[1] + psSol.psGut[2]) / 3
   const scaleRatioHeavyVsPs = mHeavyUnivGev / mGutPsExactGev
+  const scaleRatioWilsonVsPs = mHeavyWilsonGev / mGutPsExactGev
+  const tauProtonUncertaintyUniv = Math.pow(scaleRatioHeavyVsPs, 4)
+  const tauProtonUncertaintyWilson = Math.pow(scaleRatioWilsonVsPs, 4)
   const decadeGapHeavyVsPs = Math.log10(scaleRatioHeavyVsPs)
-  assert(decadeGapHeavyVsPs > 0.15 && decadeGapHeavyVsPs < 0.25, 'M_heavy vs exact PS M_GUT must sit within ~0.2 decades')
+  assert(
+    decadeGapHeavyVsPs > 0.14 && decadeGapHeavyVsPs < 0.28,
+    `M_heavy vs exact PS M_GUT must sit within ~0.2 decades, got ${decadeGapHeavyVsPs}`,
+  )
 
   // Run DOWN from unified Spin(10) at exact PS M_GUT (verifying PDG recovery + non-circular alpha_EM(0))
   const yPsDownExact = rk4Rge(
-    matchPsToSm(rk4Rge([alphaGutPsExact, alphaGutPsExact, alphaGutPsExact], tPs - tGut, 400, B1_PS, B2_PS)),
+    matchPsToSm(
+      rk4Rge(
+        [alphaGutPsExact, alphaGutPsExact, alphaGutPsExact, psSol.psGut[3], psSol.psGut[4], psSol.psGut[5]],
+        tPs - tGut,
+        400,
+        B1_PS,
+        B2_PS,
+        CY_PS,
+        true,
+      ),
+    ),
     -tPs,
     400,
     B1_SM,
     B2_SM,
+    CY_SM,
+    false,
   )
   const aEmPsExact = (5 / 3) * yPsDownExact[0] + yPsDownExact[1]
   const s2wPsExact = yPsDownExact[1] / aEmPsExact
@@ -1464,13 +1584,13 @@ function gate5Spin10RgeFromCoarseGrainingScale(ym: YmWallSummary): RgeWallSummar
   assertAbsClose(s2wPsExact, s2wExp, 1e-7, 'Exact PS-SM round-trip sin^2 theta_W')
   assertAbsClose(aEm0PsExact, aEm0Exp, 0.02, 'Non-circular perturbative alpha_EM^-1(0) vs CODATA')
 
-  // Pin M_GUT = M_heavy (1.244e16 GeV) and solve best intermediate M_PS matching (alpha_1, alpha_2)
+  // Pin M_GUT = M_heavy and solve best intermediate M_PS matching (alpha_1, alpha_2)
   // to measure the exact residual alpha_3(M_Z) shift without GUT threshold corrections
   let tPsPinned = tPs
   for (let it = 0; it < 20; it += 1) {
     const f = (tp: number): number => {
-      const sm = rk4Rge(yMzExp, tp, 300, B1_SM, B2_SM)
-      const ps = rk4Rge(matchSmToPs(sm), tHeavyUniv - tp, 300, B1_PS, B2_PS)
+      const sm = rk4Rge(stMzExp, tp, 300, B1_SM, B2_SM, CY_SM, false)
+      const ps = rk4Rge(matchSmToPs(sm), tHeavyUniv - tp, 300, B1_PS, B2_PS, CY_PS, true)
       return ps[1] - ps[2]
     }
     const v = f(tPsPinned)
@@ -1479,19 +1599,33 @@ function gate5Spin10RgeFromCoarseGrainingScale(ym: YmWallSummary): RgeWallSummar
     tPsPinned -= v / df
   }
   const psPinnedUp = rk4Rge(
-    matchSmToPs(rk4Rge(yMzExp, tPsPinned, 400, B1_SM, B2_SM)),
+    matchSmToPs(rk4Rge(stMzExp, tPsPinned, 400, B1_SM, B2_SM, CY_SM, false)),
     tHeavyUniv - tPsPinned,
     400,
     B1_PS,
     B2_PS,
+    CY_PS,
+    true,
   )
   const aGutPinned = 0.5 * (psPinnedUp[1] + psPinnedUp[2])
   const yPsDownPinned = rk4Rge(
-    matchPsToSm(rk4Rge([aGutPinned, aGutPinned, aGutPinned], tPsPinned - tHeavyUniv, 400, B1_PS, B2_PS)),
+    matchPsToSm(
+      rk4Rge(
+        [aGutPinned, aGutPinned, aGutPinned, psPinnedUp[3], psPinnedUp[4], psPinnedUp[5]],
+        tPsPinned - tHeavyUniv,
+        400,
+        B1_PS,
+        B2_PS,
+        CY_PS,
+        true,
+      ),
+    ),
     -tPsPinned,
     400,
     B1_SM,
     B2_SM,
+    CY_SM,
+    false,
   )
   const aEmPsPinned = (5 / 3) * yPsDownPinned[0] + yPsDownPinned[1]
   const s2wPsPinned = yPsDownPinned[1] / aEmPsPinned
@@ -1500,7 +1634,7 @@ function gate5Spin10RgeFromCoarseGrainingScale(ym: YmWallSummary): RgeWallSummar
   const psPinnedDeltaAlpha3 = a3PsPinned - a3Exp
   const psPinnedGutMiss = Math.abs(psPinnedUp[0] - aGutPinned)
 
-  console.log('\n--- Gate PW-5 (Wall 2.4): Spin(10) 1-Loop & 2-Loop RGE From b ~= 9 Dvali Scale ---')
+  console.log('\n--- Gate PW-5 (Wall 2.4): Spin(10) 1-Loop & 2-Loop (+y_t,y_b,y_tau) RGE From b ~= 9 Dvali Scale ---')
   console.log(
     `  Dvali coarse-graining M_heavy : univ (b=${bUniv.toFixed(3)}) = ${mHeavyUnivGev.toExponential(3)} GeV, Wilson (b=${bWilson.toFixed(3)}) = ${mHeavyWilsonGev.toExponential(3)} GeV`,
   )
@@ -1508,10 +1642,10 @@ function gate5Spin10RgeFromCoarseGrainingScale(ym: YmWallSummary): RgeWallSummar
     `  1-loop SM slope-ratio test    : obs (a1-a2)/(a2-a3) = ${obsRatioSm.toFixed(4)} vs required 218/115 = ${reqRatioSm.toFixed(4)} (single-scale obstructed)`,
   )
   console.log(
-    `  Single-scale SM at M_heavy    : 1L miss=${singleScaleMiss1L.toFixed(2)}, 2L miss=${singleScaleMiss2L.toFixed(2)} | down-run: a_EM^-1(M_Z)=${aEmSinglePred.toFixed(2)} (obs ${aEmInvExp}), sin^2tW=${s2wSinglePred.toFixed(5)} (obs ${s2wExp}), a_s=${a3SinglePred.toFixed(4)}, a_EM^-1(0)=${aEm0SinglePred.toFixed(2)}`,
+    `  Single-scale SM at M_heavy    : 1L miss=${singleScaleMiss1L.toFixed(2)}, 2L(+Yuk) miss=${singleScaleMiss2L.toFixed(2)} | down-run: a_EM^-1(M_Z)=${aEmSinglePred.toFixed(2)} (obs ${aEmInvExp}), sin^2tW=${s2wSinglePred.toFixed(5)} (obs ${s2wExp}), a_s=${a3SinglePred.toFixed(4)}, a_EM^-1(0)=${aEm0SinglePred.toFixed(2)}`,
   )
   console.log(
-    `  Split Spin(10)->PS->SM exact  : M_PS=${mPsExactGev.toExponential(3)} GeV, M_GUT=${mGutPsExactGev.toExponential(3)} GeV (M_heavy is ${scaleRatioHeavyVsPs.toFixed(2)}x / +${decadeGapHeavyVsPs.toFixed(2)} dec above), a_GUT^-1=${alphaGutPsExact.toFixed(3)}, non-circ a_EM^-1(0)=${aEm0PsExact.toFixed(4)} (obs ${aEm0Exp.toFixed(4)})`,
+    `  Split Spin(10)->PS->SM exact  : M_PS=${mPsExactGev.toExponential(3)} GeV, M_GUT=${mGutPsExactGev.toExponential(3)} GeV (M_heavy is ${scaleRatioHeavyVsPs.toFixed(2)}x univ / ${scaleRatioWilsonVsPs.toFixed(2)}x Wilson above => ${tauProtonUncertaintyUniv.toFixed(1)}x..${tauProtonUncertaintyWilson.toFixed(1)}x uncertainty on tau_p ~ M_X^4), a_GUT^-1=${alphaGutPsExact.toFixed(3)}, non-circ a_EM^-1(0)=${aEm0PsExact.toFixed(4)} (obs ${aEm0Exp.toFixed(4)})`,
   )
   console.log(
     `  Split PS pinned at M_heavy    : M_PS=${(mZ * Math.exp(tPsPinned)).toExponential(3)} GeV, GUT miss=${psPinnedGutMiss.toFixed(3)} | down-run: a_EM^-1(M_Z)=${aEmPsPinned.toFixed(3)}, sin^2tW=${s2wPsPinned.toFixed(5)}, a_s=${a3PsPinned.toFixed(5)} (Delta a_s=${psPinnedDeltaAlpha3.toFixed(5)}), a_EM^-1(0)=${aEm0PsPinned.toFixed(3)}`,
@@ -1520,9 +1654,9 @@ function gate5Spin10RgeFromCoarseGrainingScale(ym: YmWallSummary): RgeWallSummar
   recordGate(
     'PW-5',
     'Tier A/B/C',
-    'Wall 2.4: Spin(10) 1-Loop & 2-Loop RGE From b ~= 9 Coarse-Graining Scale M_heavy',
+    'Wall 2.4: Spin(10) 1-Loop & 2-Loop (+y_t,y_b,y_tau) RGE From b ~= 9 Coarse-Graining Scale M_heavy',
     true,
-    `M_heavy=${mHeavyUnivGev.toExponential(2)} GeV sits +${decadeGapHeavyVsPs.toFixed(2)} dec (${scaleRatioHeavyVsPs.toFixed(2)}x) from exact PS M_GUT=${mGutPsExactGev.toExponential(2)} GeV; single-scale SM 2L miss=${singleScaleMiss2L.toFixed(2)} (sin^2tW=${s2wSinglePred.toFixed(4)}); pinned PS Delta a_s=${psPinnedDeltaAlpha3.toFixed(4)}`,
+    `M_heavy=${mHeavyUnivGev.toExponential(2)}..${mHeavyWilsonGev.toExponential(2)} GeV sits +${decadeGapHeavyVsPs.toFixed(2)} dec (${scaleRatioHeavyVsPs.toFixed(2)}x..${scaleRatioWilsonVsPs.toFixed(2)}x => ${tauProtonUncertaintyUniv.toFixed(1)}x..${tauProtonUncertaintyWilson.toFixed(1)}x tau_p uncertainty) from exact 2L+Yuk PS M_GUT=${mGutPsExactGev.toExponential(2)} GeV; single-scale SM 2L miss=${singleScaleMiss2L.toFixed(2)} (sin^2tW=${s2wSinglePred.toFixed(4)}); pinned PS Delta a_s=${psPinnedDeltaAlpha3.toFixed(4)}`,
     t0,
   )
 
@@ -1701,7 +1835,9 @@ function gate6NonAmenableDispersionAndLeanAudit(): DispersionSummary {
     'Lean module contains private path or TODO leak',
   )
   const thmMatches = leanSrc.match(/^theorem\s+thm_pw_[a-zA-Z0-9_]+/gm) ?? []
-  assert(thmMatches.length === 6, `Expected 6 thm_pw_* headline theorems, found ${thmMatches.length}`)
+  const privMatches = leanSrc.match(/^private\s+theorem\s+thm_pw_[a-zA-Z0-9_]+/gm) ?? []
+  assert(thmMatches.length === 3, `Expected 3 public thm_pw_* headline theorems, found ${thmMatches.length}`)
+  assert(privMatches.length === 3, `Expected 3 demoted private thm_pw_* helpers, found ${privMatches.length}`)
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -1716,7 +1852,7 @@ function gate6NonAmenableDispersionAndLeanAudit(): DispersionSummary {
     `  Two-sided radial dispersion     : ||T U T - U^-1||_F=${timeRevErr.toExponential(2)}, max |<r(+t)> - <r(-t)>|=${maxTwoSidedErr.toExponential(2)}, <r(+-12)>=${rAtT12.toFixed(4)} (monotone outward)`,
   )
   console.log(
-    `  Lean Grade-A hygiene            : ${thmMatches.length} thm_pw_* theorems, 0 sorry/axiom/native_decide/open-Classical/private-leaks, wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
+    `  Lean Grade-A hygiene            : ${thmMatches.length} public thm_pw_* headlines + ${privMatches.length} private helpers, 0 sorry/axiom/native_decide/open-Classical/private-leaks, wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
   )
 
   recordGate(
@@ -1724,7 +1860,7 @@ function gate6NonAmenableDispersionAndLeanAudit(): DispersionSummary {
     'Tier A',
     'Wall 2.5: Non-Amenable Two-Sided Dispersion, Lean 4.35.0 Grade-A Audit & Budgets',
     true,
-    `N_D >= 18^D (D<=12), max |<r(+t)>-<r(-t)>|=${maxTwoSidedErr.toExponential(2)}, <r(+-12)>=${rAtT12.toFixed(3)}, ${thmMatches.length} thm_pw_* Grade-A theorems, wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
+    `N_D >= 18^D (D<=12), max |<r(+t)>-<r(-t)>|=${maxTwoSidedErr.toExponential(2)}, <r(+-12)>=${rAtT12.toFixed(3)}, ${thmMatches.length} public thm_pw_* Grade-A headlines + ${privMatches.length} private helpers, wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
     t0,
   )
 

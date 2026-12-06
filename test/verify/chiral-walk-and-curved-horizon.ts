@@ -2516,16 +2516,26 @@ function gate6LeanHygieneAndBudgets(): void {
     'thm_cw_2t_spinor_sign_and_odd_3k_obstruction',
     'thm_cw_d4_chiral_isotropy_and_gw_unitary_circle',
     'thm_cw_covariant_link_gauss_commutation',
-    'thm_cw_chiral_walk_sakharov_positivity_criterion',
     'thm_cw_hyperbolic_branching_site_vs_port_entanglement_bound',
     'thm_cw_hyperbolic_page_deficit_exponential_suppression',
   ] as const
-  for (const name of requiredTheorems) {
-    assert(src.includes(`theorem ${name}`), `Missing Lean theorem: ${name}`)
-  }
-
-  // Strip comments before checking forbidden tokens
   const stripped = src.replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '')
+  for (const name of requiredTheorems) {
+    assert(
+      new RegExp(`^theorem\\s+${name}\\b`, 'm').test(stripped),
+      `Missing public Lean headline theorem: ${name}`,
+    )
+  }
+  const publicTheorems = stripped.match(/^theorem\s+thm_cw_[a-zA-Z0-9_]+/gm) ?? []
+  assert(
+    publicTheorems.length === 5,
+    `Expected 5 public thm_cw_* headline theorems, found ${publicTheorems.length}`,
+  )
+  assert(
+    /^private\s+theorem\s+thm_cw_chiral_walk_sakharov_positivity_criterion\b/m.test(stripped),
+    'Expected recycled 11/12 theorem to be demoted to private theorem',
+  )
+
   for (const forbidden of [
     /\bsorry\b/,
     /\badmit\b/,
@@ -2549,9 +2559,9 @@ function gate6LeanHygieneAndBudgets(): void {
   recordGate(
     'CW-6',
     'Tier A',
-    'Lean 4.35.0 Grade-A Hygiene Audit (6 thm_cw_* Theorems) & Runtime / RSS Budgets',
+    'Lean 4.35.0 Grade-A Hygiene Audit (5 Public thm_cw_* Headlines + 1 Private Helper) & Budgets',
     true,
-    `6/6 thm_cw_* theorems, Scope/Does-not-prove in top 60 lines, 0 sorry/axiom/native_decide/open Classical, wall=${wallMs.toFixed(0)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
+    `5/5 public thm_cw_* headlines + 1 private helper, Scope/Does-not-prove in top 60 lines, 0 sorry/axiom/native_decide/open Classical, wall=${wallMs.toFixed(0)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
     t0,
   )
 }

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 201,
-  "leanModuleCount": 115,
-  "theoremCount": 1232,
+  "moduleCount": 207,
+  "leanModuleCount": 121,
+  "theoremCount": 1227,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -24,8 +24,8 @@
     "generated": 15,
     "core_substrate": 56,
     "compute_lab": 33,
-    "effective_bridge": 37,
-    "frontier_boundary": 51,
+    "effective_bridge": 41,
+    "frontier_boundary": 53,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -33,8 +33,8 @@
     "generated": 0,
     "core_substrate": 438,
     "compute_lab": 278,
-    "effective_bridge": 268,
-    "frontier_boundary": 248,
+    "effective_bridge": 269,
+    "frontier_boundary": 242,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -117,7 +117,9 @@
     "Vibe.CuspGrowth",
     "Vibe.CyclotomicBornSubgroupAndEinselection3434",
     "Vibe.CyclotomicBoundStatesAndCompactonThreshold",
+    "Vibe.CyclotomicQutritUniversalGatesAndSurgery",
     "Vibe.D4BalabanCoercivityAndIntegratedArmGap",
+    "Vibe.D4LatticeQuantizationAndHyperbolicRouting",
     "Vibe.D4MassGap",
     "Vibe.D4MassGapExt",
     "Vibe.D4MultiLinkDobrushinAndBalabanPeierls",
@@ -147,11 +149,15 @@
     "Vibe.HolographicCode",
     "Vibe.HolographicCodeExt",
     "Vibe.HolographicCodes",
+    "Vibe.HolographicMERAAndBetheSystolicD4",
     "Vibe.HurwitzCompositionAlgebra",
     "Vibe.HyperbolicDenseGaugeAndDualPeterWeyl",
     "Vibe.HyperbolicGreedyRoutingAndLocalWF4Coin",
+    "Vibe.HyperbolicInteractionNetsAndPebbling",
     "Vibe.HyperbolicMorphismsAndDistortion",
     "Vibe.HyperbolicQLDPCDistanceScaling3434",
+    "Vibe.HyperbolicQuantumAlgorithmsAndQutritQCD",
+    "Vibe.HyperbolicSingleShotQutritQLDPC",
     "Vibe.HyperbolicSystoleAndSubstrates",
     "Vibe.HyperbolicTernaryQLDPCAndD4Isoperimetry",
     "Vibe.InducedCouplingAndDiscreteFlavor3434",
@@ -241,7 +247,7 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 1,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -924,7 +930,7 @@
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 4,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -1085,7 +1091,7 @@
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 5,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -2239,7 +2245,7 @@
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 2,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -2334,7 +2340,7 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 5,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -2453,6 +2459,33 @@
       ]
     },
     {
+      "module": "Vibe.CyclotomicQutritUniversalGatesAndSurgery",
+      "file": "Vibe/CyclotomicQutritUniversalGatesAndSurgery.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.HolographicCode"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.Fin24",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.Tone"
+      ]
+    },
+    {
       "module": "Vibe.D4BalabanCoercivityAndIntegratedArmGap",
       "file": "Vibe/D4BalabanCoercivityAndIntegratedArmGap.lean",
       "isLeanModule": true,
@@ -2470,6 +2503,31 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Base.D4Roots"
+      ]
+    },
+    {
+      "module": "Vibe.D4LatticeQuantizationAndHyperbolicRouting",
+      "file": "Vibe/D4LatticeQuantizationAndHyperbolicRouting.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.D4Roots",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
       ]
     },
     {
@@ -2636,7 +2694,7 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 4,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -3711,6 +3769,31 @@
       "transitiveVibeImports": []
     },
     {
+      "module": "Vibe.HolographicMERAAndBetheSystolicD4",
+      "file": "Vibe/HolographicMERAAndBetheSystolicD4.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.D4Roots",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ]
+    },
+    {
       "module": "Vibe.HurwitzCompositionAlgebra",
       "file": "Vibe/HurwitzCompositionAlgebra.lean",
       "isLeanModule": false,
@@ -3771,6 +3854,28 @@
       ]
     },
     {
+      "module": "Vibe.HyperbolicInteractionNetsAndPebbling",
+      "file": "Vibe/HyperbolicInteractionNetsAndPebbling.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ]
+    },
+    {
       "module": "Vibe.HyperbolicMorphismsAndDistortion",
       "file": "Vibe/HyperbolicMorphismsAndDistortion.lean",
       "isLeanModule": false,
@@ -3819,12 +3924,93 @@
       ]
     },
     {
+      "module": "Vibe.HyperbolicQuantumAlgorithmsAndQutritQCD",
+      "file": "Vibe/HyperbolicQuantumAlgorithmsAndQutritQCD.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 1,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 8,
+      "directVibeImports": [
+        "Vibe.CurvedOverlapAndSU3UnifiedQCA",
+        "Vibe.Geometry",
+        "Vibe.SpectralHomologyAndBoundStates"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.ChiralWalkAndCurvedHorizon",
+        "Vibe.CoxeterTransport",
+        "Vibe.CurvedOverlapAndSU3UnifiedQCA",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.PlanckLengthMeshRatio",
+        "Vibe.SchurGap",
+        "Vibe.SpectralDepth4Bracket",
+        "Vibe.SpectralDepth4Data",
+        "Vibe.SpectralHomologyAndBoundStates",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt",
+        "Vibe.WalkInducedGravityAndHorizonEntropy"
+      ]
+    },
+    {
+      "module": "Vibe.HyperbolicSingleShotQutritQLDPC",
+      "file": "Vibe/HyperbolicSingleShotQutritQLDPC.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 9,
+      "directVibeImports": [
+        "Vibe.DehnFillingSystoleAndSU3Margin",
+        "Vibe.SpectralHomologyAndBoundStates",
+        "Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.MathlibBridges",
+        "Vibe.Base.Q8",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.D4MultiLinkDobrushinAndBalabanPeierls",
+        "Vibe.DehnFillingSystoleAndSU3Margin",
+        "Vibe.Geometry",
+        "Vibe.LoopLorentzProtectionAndHierarchy",
+        "Vibe.SchurGap",
+        "Vibe.SpectralDepth4Bracket",
+        "Vibe.SpectralDepth4Data",
+        "Vibe.SpectralHomologyAndBoundStates",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt",
+        "Vibe.Toric4DMemoryAndDynamicalLinkBell",
+        "Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory"
+      ]
+    },
+    {
       "module": "Vibe.HyperbolicSystoleAndSubstrates",
       "file": "Vibe/HyperbolicSystoleAndSubstrates.lean",
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 4,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -3952,7 +4138,7 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 5,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -4541,7 +4727,7 @@
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 5,
+      "headlineTheoremCount": 2,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -4702,7 +4888,7 @@
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 3,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -4718,7 +4904,7 @@
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 8,
+      "headlineTheoremCount": 6,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -5117,7 +5303,7 @@
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 5,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -5386,7 +5572,7 @@
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 5,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -5720,7 +5906,7 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 4,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",
@@ -5782,7 +5968,7 @@
       "isLeanModule": true,
       "layer": "effective_bridge",
       "epistemicScope": "effective_extension",
-      "headlineTheoremCount": 6,
+      "headlineTheoremCount": 5,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",

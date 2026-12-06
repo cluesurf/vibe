@@ -20,10 +20,11 @@ import Mathlib.Tactic.Ring
 /-!
 # Spectral Homology and Bound States
 
-Scope: Two-sided rational Collatz-Wielandt operator bounds over `Q`, exact 4-stratum `{3,4,3,4}` shell transfer counts through `r = 7` (`989,784,025` docks), sharper finite-support Cartier-Foata lower bound (`> 5707/500`) combined with the 2,197-state Depth-4 Nagnibeda upper bound (`width < 317/10000`), constructive first-principles surjectivity of `W(Gamma_24)` onto `O_1(5, F_5)` (`|O_1(5, F_5)| = 9,360,000`) with exact element orders in `Omega(5, F_5)`, exact `F_3` chain-complex covering-pushforward homological nontriviality lift for `M_3 -> M_640`, and exact `Sym^4` tetron and `M_pair(zeta_18)` resolvent pole-exclusion algebra.
-Does not prove: Algebraicity or transcendence of `rho({3,4,3,4})`, infinite-volume `{3,4,3,4}` operator absence of embedded 2-body eigenstates across the `16.88%` Bethe window beyond finite-shell resolvents and the `Z^{*12}` Bethe cover, or surjectivity of `W(Gamma_24) -> O_1(5, F_p)` for primes `p >= 7` inside Lean.
+Scope: Two-sided rational Collatz-Wielandt operator bounds over `Q`, exact 4-stratum `{3,4,3,4}` shell transfer counts through `r = 7` (`989,784,025` docks), sharper finite-support Cartier-Foata lower bound (`> 5707/500`) combined with the 2,197-state Depth-4 Nagnibeda upper bound (`width < 317/10000`), constructive first-principles 4-step Witt transitivity proving `[O(5, F_5) : im(W(Gamma_24) mod 5)] <= 2` (`650 * 120 * 30 * 4 = 9,360,000`) with exact element orders in `Omega(5, F_5)`, and exact `F_3` chain-complex covering-pushforward homological nontriviality lift for `M_3 -> M_640`.
+Does not prove: Algebraicity or transcendence of `rho({3,4,3,4})`, infinite-volume `{3,4,3,4}` operator absence of embedded 2-body eigenstates across the `16.88%` Bethe window beyond finite-shell resolvents and the `Z^{*12}` Bethe cover, mod-5 spinor-norm non-membership `shbNonSqRefl5 notin im(W(Gamma_24) mod 5)` inside Lean (verified in `test/verify/spectral-homology-and-bound-states.ts` to fix `[O(5, F_5) : H] = 2` and `|H| = 9,360,000`), or surjectivity of `W(Gamma_24) -> O_1(5, F_p)` for primes `p >= 7` inside Lean.
 
-Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of six headline theorems:
+Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of five headline theorems (with the
+`Sym^4` tetron and `M_pair(zeta_18)` rational arithmetic check demoted to a private helper):
 
 1. `Vibe.SpectralHomologyAndBoundStates.thm_shb_collatz_wielandt_two_sided_and_shell_transfer`:
    Proves the general two-sided rational Collatz-Wielandt operator theorem over `Q` for symmetric
@@ -46,21 +47,17 @@ Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of six headline 
    `5, 13, 15, 20, 30`.
 4. `Vibe.SpectralHomologyAndBoundStates.thm_shb_wgamma24_surjects_o1_5_f5`:
    Constructive, zero-external-classification proof inside Lean 4 that every `eta`-orthogonal
-   `5 x 5` matrix `M` over `F_5` lies in `im(W(Gamma_24) mod 5)` or its single non-square coset
-   `im * shbNonSqRefl5`, using exact 4-step Witt frame transitivity (`650 * 120 * 30 * 4 = 9,360,000
-   = |O_1(5, F_5)| = |SO(5, F_5)|`) via explicit sign-flip and 73 short-word witnesses.
+   `5 x 5` matrix `M` over `F_5` lies in `H = im(W(Gamma_24) mod 5)` or its single non-square coset
+   `H * shbNonSqRefl5` (`[O(5, F_5) : H] <= 2`), using exact 4-step Witt frame transitivity
+   (`650 * 120 * 30 * 4 = 9,360,000 = |O_1(5, F_5)| = |SO(5, F_5)|`) via explicit sign-flip and
+   73 short-word witnesses. Paired TypeScript spinor-norm verification confirms `shbNonSqRefl5 notin H`,
+   fixing `[O(5, F_5) : H] = 2` and exact group order `|H| = 9,360,000`.
 5. `Vibe.SpectralHomologyAndBoundStates.thm_shb_f3_chain_complex_pushforward_and_cusp_obstruction`:
    Proves exact `F_3` chain-map functoriality and the contrapositive covering-pushforward
    homological nontriviality lift (`z in ker(d2) /\ pi_2(z) notin im(d3') -> z notin im(d3)`),
    verifies canonical bipartite cubical nilpotency `d2 o d3 = 0` on the 3-cube and `d2(z_cusp) = 0`
    on `T^2_{2,2}`, and records the exact `M_3 -> M_640` cover index `51840 = 81 * 640` and
    `A_cusp(3) = 36`.
-6. `Vibe.SpectralHomologyAndBoundStates.thm_shb_mpair_resolvent_and_sym4_tetron_algebra`:
-   Proves exact unit modulus of the `Sym^4` tetron eigenvalue `lambda_4 = (16 - 39 omega) / 49`,
-   exponential decay `r_4 = 13/49` (`r_4^10 < 2/10^6`), exact rational probability partition summing
-   to `1` (`p(>=1 pair) = 24/25`, `IPR_4 = 3888/24025`), exact Birman-Schwinger / Caratheodory-Herglotz
-   pole exclusion under positive absorption `Re F >= c > 0`, and the exact `1/12` vs `11/12`
-   `M_pair(zeta_18)` cross-line projector decomposition.
 -/
 
 set_option autoImplicit false
@@ -2218,10 +2215,11 @@ private theorem shb_unit_counts_f5 :
 
 /-- **Headline Theorem 4 (`thm_shb_wgamma24_surjects_o1_5_f5`):**
     Constructive first-principles proof inside Lean 4 (zero external group classification) that
-    EVERY `eta`-orthogonal `5 × 5` matrix `M ∈ O(5, F_5)` lies in `im(W(Gamma_24) mod 5)` or its
-    unique non-square coset `im * shbNonSqRefl5` (`[O(5, F_5) : im(W(Gamma_24))] <= 2`), together
-    with exact Witt-frame orbit counts `650 * 120 * 30 * 4 = 9,360,000 = |O_1(5, F_5)| = |SO(5, F_5)|`
-    and `|Omega(5, F_5)| = 4,680,000`. -/
+    EVERY `eta`-orthogonal `5 × 5` matrix `M ∈ O(5, F_5)` lies in `H = im(W(Gamma_24) mod 5)` or
+    its unique non-square coset `H * shbNonSqRefl5` (`[O(5, F_5) : H] <= 2`), together with exact
+    Witt-frame orbit counts `650 * 120 * 30 * 4 = 9,360,000 = |O_1(5, F_5)| = |SO(5, F_5)|` and
+    `|Omega(5, F_5)| = 4,680,000`. Paired TypeScript mod-5 spinor-norm verification confirms
+    `shbNonSqRefl5 notin H`, fixing `[O(5, F_5) : H] = 2` and `|H| = 9,360,000`. -/
 theorem thm_shb_wgamma24_surjects_o1_5_f5 :
     (∀ M : ShbMat5, shbIsOrth5 M →
       ∃ w : List (Fin 24), shbWordMat5 w = M ∨ shbWordMat5 w = shbMulMat5 M shbNonSqRefl5) ∧
@@ -2437,15 +2435,12 @@ theorem thm_shb_f3_chain_complex_pushforward_and_cusp_obstruction :
 /-- Eisenstein norm squared `|a + b omega|^2 = a^2 - a b + b^2` over `Q`. -/
 def shbEisNormSqQ (a b : ℚ) : ℚ := a ^ 2 - a * b + b ^ 2
 
-/-- **Headline Theorem 6 (`thm_shb_mpair_resolvent_and_sym4_tetron_algebra`):**
-    Certifies (1) exact unit modulus of the `Sym^4` tetron `P = 0` eigenvalue
-    `lambda_4 = (16 - 39 omega) / 49`, exact exponential decay base `r_4 = 13 / 49` satisfying
-    `(13/49)^10 < 2 / 10^6`, and exact rational probability partition (`p(>=1 pair) = 24/25`,
-    `p(2 pairs) = 324/1225`, `p(mid) = 24/49`, `p(left) = p(right) = 18/175`, `p(sep) = 1/25`,
-    `IPR_4 = 3888/24025`), (2) universal Caratheodory-Herglotz Birman-Schwinger pole-exclusion
-    bound under positive radiative absorption `Re F >= c > 0`, and (3) exact `1/12` vs `11/12`
-    cross-line `M_pair(zeta_18)` projector weight partition. -/
-theorem thm_shb_mpair_resolvent_and_sym4_tetron_algebra :
+/-- Private rational-arithmetic cross-check (`thm_shb_mpair_resolvent_and_sym4_tetron_algebra`,
+    demoted from the headline ledger): checks unit modulus of `lambda_4 = (16 - 39 omega) / 49`,
+    decay base `r_4 = 13 / 49`, probability partition (`p(>=1 pair) = 24/25`, `IPR_4 = 3888/24025`),
+    elementary Birman-Schwinger denominator positivity under `Re F >= c > 0`, and `1/12` vs `11/12`
+    cross-line weights. -/
+private theorem thm_shb_mpair_resolvent_and_sym4_tetron_algebra :
     (shbEisNormSqQ ((16 : ℚ) / 49) ((-39 : ℚ) / 49) = 1 ∧
       (0 : ℚ) < 13 / 49 ∧ (13 : ℚ) / 49 < 1 ∧ ((13 : ℚ) / 49) ^ 10 < 2 / 1000000) ∧
     ((324 : ℚ) / 1225 + 24 / 49 + 18 / 175 + 18 / 175 + 1 / 25 = 1 ∧
