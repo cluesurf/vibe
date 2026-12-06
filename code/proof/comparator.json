@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1220,
+  "theoremCount": 1232,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 8707,
+  "definitionCount": 8764,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -1785,6 +1785,44 @@
     "Vibe.CurvedHoneycombDiracWalk.chdSpinHolonomy": "937ab59a25a8b5e2c4642ce68fa10547",
     "Vibe.CurvedHoneycombDiracWalk.chdSpinHolonomyAlpha": "3e5c97f031917f5f23edbd425ae8164c",
     "Vibe.CurvedHoneycombDiracWalk.chdUnitRoot": "be10bbef872d4c3a46fff84b0fb4cbf3",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuAddPVProp": "e5f1ea0d538861a1c4f91eb8c12153b0",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuBaryonAction": "9f80303cd9714d0621e3858994ac5fb1",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuChordEig": "377746e43a3c306e7b8fc1dafaeb5791",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuFin6Hi": "c506ce23e45eeccc9f59dd6abf3cf073",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuFin6Hi.match_1": "7455b6313d8dfff00e8895cdb68f943f",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuFin6Lo": "1076906c8174775aadb66c4aa64e30e9",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuFin6Lo.match_1": "b803e48b3caec6ad756b2c085de9a528",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuInducedRatio": "7978999567c1e97ca3f4f2b53ce35ea7",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuLeviCivita3": "ef8683a383f5e18d6e440df64aa897a4",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuLeviCivita3.match_1": "5b12060abc35fdd82351806612cd6413",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuLichKernel": "184bcc40adbd0fc888711aa53f175737",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuMesonAction": "dcc98f415e1b7d97de324e2afed8bb4a",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuMirrorPVKernel": "81b6e891983f029d3a4b26b53135ea04",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriGauge32": "cea6f9f1b89cfcec66013f9a55a3594b",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolColor": "e8aeff34f6affab88d638af512a907df",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolWeak": "9fc975130c1ebee2d7600971370937c1",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuUnifiedStep32": "26ad5c1fa39b42ef131f08350fef873a",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27A": "0bb77e28fdefd4cb96061ac299f32066",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27B": "a5d2861ceebac7d143119ced6b2ac310",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27C": "37a9111df0480027d46234a1f1abceb2",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenC": "74ffc358be775b11fdd56ed0196e0c78",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS": "148acf6791f50fbeeebc4f75764804dd",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenW": "c57280e325d085e781d76b79e1b55452",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Inv": "de32436b3ee8e4e17a3e4ec56ed1f888",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatC": "279b7b73d4e3094c205bca8ea503fcbb",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth": "9bda63b4ab0d685197ce23b4af43fd08",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul": "5b8c585044ebf8a34812249972dc19ba",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27OmegaC": "e8597ea6c6b9fd3e3394a9818d94f989",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27OmegaNinth": "271caf9cb49243cc9093d4c8379034df",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.d27OmegaNinth.match_1": "797ca5ec56483a9cb3ab4d89c07af4c3",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.Prod32": "f83e117de83af9e740237d6f2bb31c1e",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Inv": "52475b5979326da43cb763fa6499b223",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Mul": "433d785b94c7f62e1692226782f987fd",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Rep6": "88c66509e012d2f9c28bea9fa71ffff8",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.TriPlaq32": "839a4cc08b66faf511dea10a0de7716a",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.TriPlaq32.e0": "86526e8242f352b10828b1f370446f18",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.TriPlaq32.e1": "46255ab79e244f22e4a813359f55cf69",
+    "Vibe.CurvedOverlapAndSU3UnifiedQCA.TriPlaq32.e2": "e123634ef5e4592170c9ce44a2aad3bc",
     "Vibe.cuspLateralLinks": "2e6b4997fcf97c0886cb9bbd3e339241",
     "Vibe.cuspLateralLinks.match_1": "9d1d5ed48abfe849aeacea14577dced6",
     "Vibe.cuspLayerFacets": "0b00426a01f8c15a53f1371498af4137",
@@ -2120,6 +2158,17 @@
     "Vibe.decEqFinGo.match_1": "13ab62ea5684441771ee9303ae0c9130",
     "Vibe.decEqFinGo.match_3": "9a48c740f5321d3ae32baefda75abaab",
     "Vibe.dedupList": "5080fffad365c31aa2ffb793d2662d0b",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2": "58976a23a9bda8cbe8fc42dd7e60e464",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmBlockGap": "662887cb8b2faf466d60c083fe331bcf",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmEmbedOld": "c41d83b00cc93bcf232f1df02e853630",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmFillBasis": "1655236b727c2c0cfbe0b0107dbaa921",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmFillD3": "c8cc9cb04b826e061da6084f3c12d6f7",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmHopfieldSnrSq": "b19f814149fb9b0e1ba61c23141030cb",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmHSInflated": "9d2a78312612ebd63d0adf870b7eda47",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmTorus22EmptyD3": "621bffbb02a583500ed67270201cef61",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmTorus22FillD3": "198d940cb7ad9dea7f9c7e5cf3e1aa0f",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmUnpinchedCurvature": "b6eedfff5a0afa047df344a72f902d9d",
+    "Vibe.DehnFillingSystoleAndSU3Margin.dfsmWeylMuLower": "a7bd67378863b38c251f76ad46ec8d39",
     "Vibe.det2Int": "5021c5c8c09379700d82f67952a1d467",
     "Vibe.det2Ninth": "44eda7d09c718a5c8f5ce301ed5aff97",
     "Vibe.det2Z2": "373680160a9b66613dcf86c1b5db4492",
@@ -5401,6 +5450,14 @@
     "Vibe.Ninth.casesOn": "79d31658ffcccd0057914c6949ff4f6f",
     "Vibe.Ninth.conj": "99bb14603ceeabe850317a882c67fbb7",
     "Vibe.Ninth.gapSqZeta18": "202bcd3e8e9a9fc116a90e50985e7fec",
+    "Vibe.Ninth.instAdd": "6dde916a7b13cd27701e95c0717cb8b6",
+    "Vibe.Ninth.instCommRing": "adec36a7412023932ce91ec80e4e671a",
+    "Vibe.Ninth.instMul": "1fd5b06cdd21b60fd7b6977da92fe06e",
+    "Vibe.Ninth.instNeg": "ac813eec5bfb94255de4546d19b295f4",
+    "Vibe.Ninth.instOne": "accbf5ea18838be4ea5bc042377c6d3f",
+    "Vibe.Ninth.instStar": "2e4a38e8dd783610d471bde3aa3dfb3b",
+    "Vibe.Ninth.instSub": "261ff1230181ef5d7ab0391e08c3c950",
+    "Vibe.Ninth.instZero": "cec4a6819d871018c173ee69d1678b4b",
     "Vibe.Ninth.mul": "696d22c4f96145f25989ce8e85035951",
     "Vibe.Ninth.neg": "f2ed6d8fe9d78e7010cd4a498226b8c3",
     "Vibe.Ninth.ofInt": "d10c08bddfcfdcb149596691d7e346ac",
@@ -12439,6 +12496,72 @@
       "defBodyHash": "82984462db648733828f0bf038eb8dbc00a121c925e50f6108aee633b157ef78"
     },
     {
+      "name": "Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion",
+      "module": "Vibe.CurvedOverlapAndSU3UnifiedQCA",
+      "signature": "(∀ (If Ib : ℝ), 0 < Ib → (0 < Vibe.WalkInducedGravityAndHorizonEntropy.wigSm3Neff (If / Ib) ↔ 11 / 12 * Ib < If) ∧ (0 < Vibe.WalkInducedGravityAndHorizonEntropy.wigMinSmNeff (If / Ib) ↔ 44 / 45 * Ib < If)) ∧ (∀ (IfPV Ib : ℝ), 0 < Ib → IfPV ≤ 11 / 12 * Ib → Vibe.WalkInducedGravityAndHorizonEntropy.wigSm3Neff (IfPV / Ib) ≤ 0) ∧ (∀ (IfPV IbPV : ℝ), 0 < IbPV → 11 / 12 * IbPV < IfPV → 0 < Vibe.WalkInducedGravityAndHorizonEntropy.wigSm3Neff (IfPV / IbPV) ∧ 0 < Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuInducedRatio (Vibe.WalkInducedGravityAndHorizonEntropy.wigSm3Neff (IfPV / IbPV)) IbPV) ∧ ∀ (N1 I1 N2 I2 : ℝ), 0 < N1 → 0 < I1 → 0 < N2 → 0 < I2 → N1 * I1 < N2 * I2 → Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuInducedRatio N2 I2 < Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuInducedRatio N1 I1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "7fd1801d56e653eb843cf3524ee15951c0d18cb042a80e4431ecc35f74dacb87"
+    },
+    {
+      "name": "Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_delta27_nonabelian_presentation_and_su3_embedding",
+      "module": "Vibe.CurvedOverlapAndSU3UnifiedQCA",
+      "signature": "(Fintype.card (Fin 27) = 27 ∧ (∀ (g : Fin 27), Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul 0 g = g ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul g 0 = g ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Inv g) g = 0 ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul g (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Inv g) = 0) ∧ ∀ (g h k : Fin 27), Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul g h) k = Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul g (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul h k)) ∧ (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenC * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenC * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenC = 1 ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS = 1 ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenC * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Inv Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS) = Vibe.Ninth.omega • Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenC ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenC * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS ≠ Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenC) ∧ Function.Injective Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth ∧ (∀ (g h : Fin 27), Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul g h) = Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth g * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth h) ∧ (∀ (g : Fin 27), (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth g).conjTranspose * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth g = 1 ∧ (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatNinth g).det = 1) ∧ ∀ (g : Fin 27), (∀ (h : Fin 27), Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul g h = Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul h g) ↔ ↑g % 9 = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "37bbee1653d6428ecc7a89da41bc469700d0e5cdbf2cf5974fd36f67ddcc7f68"
+    },
+    {
+      "name": "Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_pauli_villars_uv_doubler_sign_cancellation",
+      "module": "Vibe.CurvedOverlapAndSU3UnifiedQCA",
+      "signature": "(∀ (b s2 : ℝ), 0 < s2 → (b < 0 → 0 < Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuLichKernel b s2) ∧ (0 < b → Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuLichKernel b s2 < 0)) ∧ (∀ (b s2 : ℝ), 0 < s2 → (0 ≤ b → Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuMirrorPVKernel b s2 = 0) ∧ (b < 0 → Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuMirrorPVKernel b s2 = -b / (√(b ^ 2 + s2) * s2) ∧ 0 < Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuMirrorPVKernel b s2)) ∧ (∀ (lam M2 : ℝ), 0 < lam → 0 < M2 → Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuAddPVProp lam M2 = M2 / (lam * (lam + M2)) ∧ 0 < Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuAddPVProp lam M2 ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuAddPVProp lam M2 < 1 / lam) ∧ (∀ (lam M2a M2b : ℝ), 0 < lam → 0 < M2a → M2a < M2b → Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuAddPVProp lam M2a < Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuAddPVProp lam M2b) ∧ ∀ (m0 b s2 : ℝ), 0 < m0 → 0 < s2 → 0 < Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuChordEig m0 b s2 ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuChordEig m0 b s2 < 4 * m0 ^ 2 ∧ 0 < 1 / Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuChordEig m0 b s2 - 1 / (4 * m0 ^ 2)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "68e91bda838773a1801d2b3539514db6b9c9ed9fb40c6048f5df91cf87d77146"
+    },
+    {
+      "name": "Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_product_group_delta27_x_2t_order_and_spinor_sign",
+      "module": "Vibe.CurvedOverlapAndSU3UnifiedQCA",
+      "signature": "Fintype.card Vibe.CurvedOverlapAndSU3UnifiedQCA.Prod32 = 648 ∧ (∀ (x y : Vibe.CurvedOverlapAndSU3UnifiedQCA.Prod32), Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Rep6 (Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Mul x y) = Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Rep6 x * Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Rep6 y) ∧ (∀ (x : Vibe.CurvedOverlapAndSU3UnifiedQCA.Prod32), (Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Rep6 x).conjTranspose * Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Rep6 x = 1 ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Rep6 x * (Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Rep6 x).conjTranspose = 1) ∧ Vibe.Base.BinaryTetrahedral.rep2 ⟨1, Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_product_group_delta27_x_2t_order_and_spinor_sign._proof_1⟩ = -1 ∧ (Vibe.Base.BinaryTetrahedral.rep2 ⟨1, Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_product_group_delta27_x_2t_order_and_spinor_sign._proof_1⟩).det = 1 ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.prod32Rep6 (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenW, ⟨1, Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_product_group_delta27_x_2t_order_and_spinor_sign._proof_1⟩) = -Vibe.Base.BinaryTetrahedral.omegaC • 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "9b27967e514f69b2671be08cd2efbf8ba91abe8f4f9a8f29f94f989a6f755551"
+    },
+    {
+      "name": "Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_three_quark_baryon_and_meson_singlet_invariance",
+      "module": "Vibe.CurvedOverlapAndSU3UnifiedQCA",
+      "signature": "(∀ (M : Matrix (Fin 3) (Fin 3) ℂ) (a b c : Fin 3), Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuBaryonAction M a b c = M.det * Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuLeviCivita3 a b c) ∧ (∀ (g : Fin 27) (a b c : Fin 3), Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuBaryonAction (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatC g) a b c = Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuLeviCivita3 a b c) ∧ (∀ (g : Fin 27) (a b : Fin 3), Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuMesonAction (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatC g) a b = if a = b then 1 else 0) ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatC Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS 0 0 = 0 ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatC Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS 0 0 ≠ 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "85a3bfcb4c433b588d58bc32efa7f2ebe04ae6394d40dfb18019d22612f9527c"
+    },
+    {
+      "name": "Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_unified_ustar32_unitarity_and_simultaneous_gauss_commutation",
+      "module": "Vibe.CurvedOverlapAndSU3UnifiedQCA",
+      "signature": "(∀ {n : ℕ} (C S UB UE G : Matrix (Fin n) (Fin n) ℂ),\n    C.conjTranspose * C = 1 →\n      C * C.conjTranspose = 1 →\n        S.conjTranspose * S = 1 →\n          S * S.conjTranspose = 1 →\n            UB.conjTranspose * UB = 1 →\n              UB * UB.conjTranspose = 1 →\n                UE.conjTranspose * UE = 1 →\n                  UE * UE.conjTranspose = 1 →\n                    C * G = G * C →\n                      S * G = G * S →\n                        UB * G = G * UB →\n                          UE * G = G * UE →\n                            have U := Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuUnifiedStep32 C S UB UE;\n                            U.conjTranspose * U = 1 ∧ U * U.conjTranspose = 1 ∧ ∀ (t : ℕ), U ^ t * G = G * U ^ t) ∧\n  ∀ (g0 g1 g2 : Vibe.CurvedOverlapAndSU3UnifiedQCA.Prod32) (p : Vibe.CurvedOverlapAndSU3UnifiedQCA.TriPlaq32), Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolColor (Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriGauge32 g0 g1 g2 p) = Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatC g0.1 * Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolColor p * Vibe.CurvedOverlapAndSU3UnifiedQCA.d27MatC (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Inv g0.1) ∧ (Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolColor (Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriGauge32 g0 g1 g2 p)).trace = (Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolColor p).trace ∧ Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolWeak (Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriGauge32 g0 g1 g2 p) = Vibe.Base.BinaryTetrahedral.rep2 g0.2 * Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolWeak p * Vibe.Base.BinaryTetrahedral.rep2 (Vibe.Base.BinaryTetrahedral.sl23Inv g0.2) ∧ (Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolWeak (Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriGauge32 g0 g1 g2 p)).trace = (Vibe.CurvedOverlapAndSU3UnifiedQCA.cosuTriHolWeak p).trace",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "34cb92c4b08240d594906ebdb6b15354334106f16b0820258a47f21831132c5e"
+    },
+    {
       "name": "Vibe.CyclotomicBornSubgroupAndEinselection3434.thm_cbe_cyclotomic_m3_equivariance_excludes_non_born_power_laws",
       "module": "Vibe.CyclotomicBornSubgroupAndEinselection3434",
       "signature": "((Vibe.FreeWillArchitectures3434.ninthConjTranspose Vibe.FreeWillArchitectures3434.cyclotomicM3 * Vibe.FreeWillArchitectures3434.cyclotomicM3 = 1 ∧ Vibe.FreeWillArchitectures3434.cyclotomicM3 * Vibe.FreeWillArchitectures3434.ninthConjTranspose Vibe.FreeWillArchitectures3434.cyclotomicM3 = 1) ∧ (∀ (j : Fin 3), Vibe.FreeWillArchitectures3434.cyclotomicM3.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet3_0 j = Vibe.FreeWillArchitectures3434.cyclotomicScale3 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.ninthModSq (Vibe.FreeWillArchitectures3434.cyclotomicM3.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet3_0 j) = Vibe.NinthLoc6.inv3) ∧ (Vibe.FreeWillArchitectures3434.ninthConjTranspose Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD * Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD = 1 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD * Vibe.FreeWillArchitectures3434.ninthConjTranspose Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD = 1) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet2_0 ⟨0, ⋯⟩ = Vibe.NinthLoc6.coinDiag ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet2_0 ⟨1, ⋯⟩ = Vibe.NinthLoc6.coinOff ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.ninthModSq (Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet2_0 ⟨0, ⋯⟩) = Vibe.NinthLoc6.mk (Vibe.Ninth.ofInt 27) 2 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.ninthModSq (Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet2_0 ⟨1, ⋯⟩) = Vibe.NinthLoc6.mk (Vibe.Ninth.ofInt 9) 2) ∧ (∀ (n : ℕ) (u : Vibe.BornMeasureUniqueness3434.SignedPermUnitary n) (q : ℝ) (ψ : Fin n → ℝ), ((Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q fun j ↦ Vibe.BornMeasureUniqueness3434.applySignedPerm u ψ j ^ 2) = Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q fun j ↦ ψ j ^ 2) ∧ (Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq fun j ↦ Vibe.BornMeasureUniqueness3434.applySignedPerm u ψ j ^ 2) = Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq fun j ↦ ψ j ^ 2) ∧ (∀ (q : ℝ), Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1 / 3, 1 / 3, 1 / 3] = Vibe.BornMeasureUniqueness3434.rpowPos 3 (1 - q / 2) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1, 0, 0] = 1 ∧ (Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1 / 3, 1 / 3, 1 / 3] = Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1, 0, 0] ↔ q = 2)) ∧ (Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 2 ![1 / 3, 1 / 3, 1 / 3] - 1 = 0 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 1 ![1 / 3, 1 / 3, 1 / 3] - 1 = √3 - 1 ∧ 0 < Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 1 ![1 / 3, 1 / 3, 1 / 3] - 1 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 4 ![1 / 3, 1 / 3, 1 / 3] - 1 = -(2 / 3) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq ![1 / 3, 1 / 3, 1 / 3] - Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq ![1, 0, 0] = 2) ∧ (∀ (q : ℝ), Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1, 0] = 1 ∧ (Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![3 / 4, 1 / 4] = Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1, 0] ↔ q = 2)) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 2 ![3 / 4, 1 / 4] - 1 = 0 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 1 ![3 / 4, 1 / 4] - 1 = (√3 - 1) / 2 ∧ 0 < Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 1 ![3 / 4, 1 / 4] - 1 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 4 ![3 / 4, 1 / 4] - 1 = -(3 / 8) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq ![3 / 4, 1 / 4] - Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq ![1, 0] = 1",
@@ -12734,6 +12857,72 @@
         "Quot.sound"
       ],
       "defBodyHash": "35ee31862e4c367389bda40585caac9f629b3d39f929ad12920eb4fa3a06341b"
+    },
+    {
+      "name": "Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_area_vs_volume_entanglement_scaling_separation",
+      "module": "Vibe.DehnFillingSystoleAndSU3Margin",
+      "signature": "(∀ (c3 c4 R : ℝ), 0 < c3 → 0 < c4 → 0 < R → c3 * R ^ 3 / (c4 * R ^ 4) = c3 / c4 / R ∧ (∀ (eps : ℝ), 0 < eps → c3 / c4 / eps < R → c3 * R ^ 3 / (c4 * R ^ 4) < eps) ∧ ∀ (cArea cVol : ℝ), 0 < cArea → 0 < cVol → cArea * c3 / (cVol * c4) < R → cArea * (c3 * R ^ 3) < cVol * (c4 * R ^ 4)) ∧ (∀ (vol area S h cLo cHi : ℝ), 0 < vol → 0 < h → 0 < cLo → cLo ≤ cHi → h * vol ≤ area → cLo * area ≤ S → S ≤ cHi * area → 0 < area ∧ h ≤ area / vol ∧ cLo ≤ S / area ∧ S / area ≤ cHi ∧ cLo * h * vol ≤ S) ∧ ∀ (c3 c4 h : ℝ), 0 < c3 → 0 < c4 → 0 < h → ∃ R0, 0 < R0 ∧ ∀ (R : ℕ), R0 ≤ R → c3 * ↑R ^ 3 / (c4 * ↑R ^ 4) < h",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation",
+      "module": "Vibe.DehnFillingSystoleAndSU3Margin",
+      "signature": "(∀ (f2 rkD2 rkD3 kIndep : ℕ), rkD2 + rkD3 + kIndep ≤ f2 → Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 (rkD3 + kIndep) = Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 rkD3 - kIndep ∧ Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 (rkD3 + kIndep) + kIndep = Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 rkD3) ∧ (∀ (f2 rkD2 rkD3 kSlope kCore : ℕ), rkD2 + rkD3 + kSlope + kCore ≤ f2 → Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 (rkD3 + kSlope + kCore) ≤ Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 (rkD3 + kSlope) ∧ Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 (rkD3 + kSlope) ≤ Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 rkD3 ∧ Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 rkD3 - Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 (rkD3 + kSlope + kCore) = kSlope + kCore) ∧ ∀ (f2 rkD2 rkD3 kIndep : ℕ), rkD2 + rkD3 ≤ f2 → kIndep < Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 rkD3 → 0 < Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 (rkD3 + kIndep)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "ad96d1a63a5f8b89cc046b44ffe122dea194117f4ac9dc8e431f2bb09af0e88d"
+    },
+    {
+      "name": "Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_epistemic_scope_boundary_filling_and_crossover",
+      "module": "Vibe.DehnFillingSystoleAndSU3Margin",
+      "signature": "(∀ (eps : ℝ), 0 < eps → Vibe.DehnFillingSystoleAndSU3Margin.dfsmUnpinchedCurvature eps 0 = -1 ∧ 0 < Vibe.DehnFillingSystoleAndSU3Margin.dfsmUnpinchedCurvature eps 1 ∧ Vibe.DehnFillingSystoleAndSU3Margin.dfsmUnpinchedCurvature eps 1 = eps) ∧\n  (∀ (f2 rkD2 rkD3 kIndep : ℕ), rkD2 + rkD3 ≤ f2 → kIndep < Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 rkD3 → 0 < Vibe.DehnFillingSystoleAndSU3Margin.dfsmBetti2 f2 rkD2 (rkD3 + kIndep)) ∧\n    ∀ (betaDStar betaUV b0 : ℝ),\n      0 < betaDStar →\n        betaDStar < betaUV →\n          0 < b0 →\n            have mLat := Vibe.D4MultiLinkDobrushinAndBalabanPeierls.dmbpCriticalZeroGap betaDStar betaUV b0;\n            have betaStar := (betaDStar + betaUV) / 2;\n            (∀ (beta : ℝ), 0 ≤ mLat beta) ∧ (∀ beta ≤ betaDStar, 0 < mLat beta) ∧ (∀ (beta : ℝ), betaUV ≤ beta → 0 < mLat beta) ∧ betaDStar < betaStar ∧ betaStar < betaUV ∧ mLat betaStar = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "44d3f8beca157d1a332e6cc6e3809bbca63eb8c8bda05794fda792583481d28a"
+    },
+    {
+      "name": "Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_f3_dehn_filling_closure_and_cusp_killing",
+      "module": "Vibe.DehnFillingSystoleAndSU3Margin",
+      "signature": "(∀ {n1 n2 n3 k : ℕ} (d2 : Fin n1 → Fin n2 → Fin 3) (d3 : Fin n2 → Fin n3 → Fin 3) (zCusp : Fin k → Fin n2 → Fin 3), (∀ (j : Fin n3), (Vibe.SpectralHomologyAndBoundStates.shbF3Apply d2 fun q ↦ d3 q j) = Vibe.SpectralHomologyAndBoundStates.shbF3Zero n1) → (∀ (r : Fin k), Vibe.SpectralHomologyAndBoundStates.shbF3Apply d2 (zCusp r) = Vibe.SpectralHomologyAndBoundStates.shbF3Zero n1) → (∀ (c : Fin (n3 + k) → Fin 3), Vibe.SpectralHomologyAndBoundStates.shbF3Apply d2 (Vibe.SpectralHomologyAndBoundStates.shbF3Apply (Vibe.DehnFillingSystoleAndSU3Margin.dfsmFillD3 d3 zCusp) c) = Vibe.SpectralHomologyAndBoundStates.shbF3Zero n1) ∧ (∀ (c : Fin n3 → Fin 3), Vibe.SpectralHomologyAndBoundStates.shbF3Apply (Vibe.DehnFillingSystoleAndSU3Margin.dfsmFillD3 d3 zCusp) (Vibe.DehnFillingSystoleAndSU3Margin.dfsmEmbedOld c) = Vibe.SpectralHomologyAndBoundStates.shbF3Apply d3 c) ∧ ∀ (r : Fin k), Vibe.SpectralHomologyAndBoundStates.shbF3Apply (Vibe.DehnFillingSystoleAndSU3Margin.dfsmFillD3 d3 zCusp) (Vibe.DehnFillingSystoleAndSU3Margin.dfsmFillBasis r) = zCusp r) ∧ (Vibe.SpectralHomologyAndBoundStates.shbF3Apply Vibe.SpectralHomologyAndBoundStates.shbTorus22D2 Vibe.SpectralHomologyAndBoundStates.shbTorus22Cycle = Vibe.SpectralHomologyAndBoundStates.shbF3Zero 8 ∧ (¬∃ c, Vibe.SpectralHomologyAndBoundStates.shbF3Apply Vibe.DehnFillingSystoleAndSU3Margin.dfsmTorus22EmptyD3 c = Vibe.SpectralHomologyAndBoundStates.shbTorus22Cycle) ∧ (∀ (c : Fin (0 + 1) → Fin 3), Vibe.SpectralHomologyAndBoundStates.shbF3Apply Vibe.SpectralHomologyAndBoundStates.shbTorus22D2 (Vibe.SpectralHomologyAndBoundStates.shbF3Apply Vibe.DehnFillingSystoleAndSU3Margin.dfsmTorus22FillD3 c) = Vibe.SpectralHomologyAndBoundStates.shbF3Zero 8) ∧ Vibe.SpectralHomologyAndBoundStates.shbF3Apply Vibe.DehnFillingSystoleAndSU3Margin.dfsmTorus22FillD3 (Vibe.DehnFillingSystoleAndSU3Margin.dfsmFillBasis ⟨0, Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_f3_dehn_filling_closure_and_cusp_killing._proof_1⟩) = Vibe.SpectralHomologyAndBoundStates.shbTorus22Cycle) ∧ ∀ (C : ℕ), 2 * C + C = 3 * C",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "868a1001c6d1d6e93b807af4405bc08268eaf1f113f8912a87aa90f095c2af5b"
+    },
+    {
+      "name": "Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_hopfield_snr_crosstalk_bound_on_hyperbolic_graphs",
+      "module": "Vibe.DehnFillingSystoleAndSU3Margin",
+      "signature": "(∀ (d P f tau : ℝ), 0 < d → 1 < P → 0 ≤ f → f < 1 / 2 → 0 < tau → 0 < Vibe.DehnFillingSystoleAndSU3Margin.dfsmHopfieldSnrSq d P f ∧ (tau ^ 2 < Vibe.DehnFillingSystoleAndSU3Margin.dfsmHopfieldSnrSq d P f ↔ P < 1 + (1 - 2 * f) ^ 2 * d / tau ^ 2)) ∧ (∀ (d1 d2 P1 P2 f : ℝ), 0 < d1 → d1 ≤ d2 → 1 < P1 → P1 ≤ P2 → 0 ≤ f → f < 1 / 2 → Vibe.DehnFillingSystoleAndSU3Margin.dfsmHopfieldSnrSq d1 P1 f ≤ Vibe.DehnFillingSystoleAndSU3Margin.dfsmHopfieldSnrSq d2 P1 f ∧ Vibe.DehnFillingSystoleAndSU3Margin.dfsmHopfieldSnrSq d1 P2 f ≤ Vibe.DehnFillingSystoleAndSU3Margin.dfsmHopfieldSnrSq d1 P1 f ∧ Vibe.DehnFillingSystoleAndSU3Margin.dfsmHopfieldSnrSq (3 * d1) P1 f = 3 * Vibe.DehnFillingSystoleAndSU3Margin.dfsmHopfieldSnrSq d1 P1 f) ∧ (∀ (R : ℕ), 1 ≤ R → R ^ 4 < 18 ^ R) ∧ ∀ (N : ℝ), 1 ≤ N → ∃ R, N ≤ 18 ^ R ∧ ↑R ≤ Real.log N / Real.log 18 + 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "7b5be6a15e4d596d79fbd0e1a04237510e1c3c84552923ff7ee8b5ee870a8999"
+    },
+    {
+      "name": "Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap",
+      "module": "Vibe.DehnFillingSystoleAndSU3Margin",
+      "signature": "(∀ (rho1 rho2 Rblk : ℝ), 0 < rho1 → rho1 ≤ rho2 → rho2 < 1 → 0 < Rblk → 0 < Vibe.DehnFillingSystoleAndSU3Margin.dfsmBlockGap rho2 Rblk ∧ Vibe.DehnFillingSystoleAndSU3Margin.dfsmBlockGap rho2 Rblk ≤ Vibe.DehnFillingSystoleAndSU3Margin.dfsmBlockGap rho1 Rblk ∧ 1 / (1 - rho1) ≤ 1 / (1 - rho2)) ∧ (∀ (rho : ℝ), 0 < rho → rho < 1 → 0 < Vibe.DehnFillingSystoleAndSU3Margin.dfsmBlockGap rho 2 ∧ ∀ (n : ℕ), rho ^ n = Real.exp (-(Vibe.DehnFillingSystoleAndSU3Margin.dfsmBlockGap rho 2 * (↑n * 2)))) ∧ (∀ {k : ℕ} (C3 C4 C6 Crem : Fin k → Fin k → ℝ) (w : Fin k → ℝ) (rho : ℝ), (∀ (i j : Fin k), 0 ≤ C3 i j) → (∀ (i j : Fin k), 0 ≤ C4 i j) → (∀ (i j : Fin k), 0 ≤ C6 i j) → (∀ (i j : Fin k), 0 ≤ Crem i j) → (∀ (i : Fin k), 0 < w i) → 0 < rho → rho < 1 → (∀ (i : Fin k), ∑ j, Vibe.D4MultiLinkDobrushinAndBalabanPeierls.dmbpZeroTruncMat C3 C4 C6 Crem i j * w j ≤ rho * w i) → 0 < Vibe.DehnFillingSystoleAndSU3Margin.dfsmBlockGap rho 2 ∧ ∀ (n : ℕ) (i : Fin k), ∑ j, Vibe.D4MultiLinkDobrushinAndBalabanPeierls.dmbpMatPow (Vibe.D4MultiLinkDobrushinAndBalabanPeierls.dmbpZeroTruncMat C3 C4 C6 Crem) n i j * w j ≤ Real.exp (-(Vibe.DehnFillingSystoleAndSU3Margin.dfsmBlockGap rho 2 * (↑n * 2))) * w i) ∧ (∀ (mu0 c0 R dBeta : ℝ), 0 < mu0 → 0 < c0 → 0 < R → 0 ≤ dBeta → 0 < Vibe.DehnFillingSystoleAndSU3Margin.dfsmWeylMuLower mu0 R dBeta → Vibe.DehnFillingSystoleAndSU3Margin.dfsmWeylMuLower mu0 R dBeta ≤ mu0 ∧ c0 ≤ Vibe.DehnFillingSystoleAndSU3Margin.dfsmHSInflated c0 R dBeta ∧ c0 / mu0 ≤ Vibe.DehnFillingSystoleAndSU3Margin.dfsmHSInflated c0 R dBeta / Vibe.DehnFillingSystoleAndSU3Margin.dfsmWeylMuLower mu0 R dBeta) ∧ ∀ (Nc beta0 betaStar betaUV : ℝ), 0 < Nc → 0 < beta0 → beta0 < betaStar → betaStar < betaUV → 0 < betaUV - betaStar ∧ betaUV - betaStar < betaUV - beta0 ∧ 0 < Nc / betaStar - Nc / betaUV ∧ Nc / betaStar - Nc / betaUV < Nc / beta0 - Nc / betaUV",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "5ecab45818af78bc303f3e24180bb2fd811f99d46896895573c773e5907e6945"
     },
     {
       "name": "Vibe.dh_b1_single_cone_threshold",

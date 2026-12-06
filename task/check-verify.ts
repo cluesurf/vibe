@@ -250,6 +250,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/live-non-abelian-chiral-slab-smg.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/asymmetric-lorentzian-eprl-and-backreacting-ltb.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/unquenched-d4-lorentz-and-4d-toric-thermal-memory.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/curved-overlap-and-su3-unified-qca.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/dehn-filling-systole-and-su3-margin.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
