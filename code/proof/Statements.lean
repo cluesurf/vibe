@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,220` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,232` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -1916,7 +1916,27 @@ private def manifest_UnquenchedD4LorentzAnd4DToricThermalMemory : List Unit := [
   checkHeadline (@Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory.thm_udlt_unquenched_dse_convolution_wf4_preservation)
 ]
 
-/-- Complete `1,220`-theorem manifest aggregator summing ALL `170` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CurvedOverlapAndSU3UnifiedQCA` (6 headline theorems). -/
+private def manifest_CurvedOverlapAndSU3UnifiedQCA : List Unit := [
+  checkHeadline (@Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_delta27_nonabelian_presentation_and_su3_embedding),
+  checkHeadline (@Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_product_group_delta27_x_2t_order_and_spinor_sign),
+  checkHeadline (@Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_unified_ustar32_unitarity_and_simultaneous_gauss_commutation),
+  checkHeadline (@Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_three_quark_baryon_and_meson_singlet_invariance),
+  checkHeadline (@Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_pauli_villars_uv_doubler_sign_cancellation),
+  checkHeadline (@Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion)
+]
+
+/-- `Vibe.DehnFillingSystoleAndSU3Margin` (6 headline theorems). -/
+private def manifest_DehnFillingSystoleAndSU3Margin : List Unit := [
+  checkHeadline (@Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_f3_dehn_filling_closure_and_cusp_killing),
+  checkHeadline (@Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation),
+  checkHeadline (@Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap),
+  checkHeadline (@Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_hopfield_snr_crosstalk_bound_on_hyperbolic_graphs),
+  checkHeadline (@Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_area_vs_volume_entanglement_scaling_separation),
+  checkHeadline (@Vibe.DehnFillingSystoleAndSU3Margin.thm_dfsm_epistemic_scope_boundary_filling_and_crossover)
+]
+
+/-- Complete `1,232`-theorem manifest aggregator summing ALL `172` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2087,4 +2107,6 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4MultiLinkDobrushinAndBalabanPeierls.length +
   manifest_LiveNonAbelianChiralSlabSMG.length +
   manifest_AsymmetricLorentzianEPRLAndBackreactingLTB.length +
-  manifest_UnquenchedD4LorentzAnd4DToricThermalMemory.length
+  manifest_UnquenchedD4LorentzAnd4DToricThermalMemory.length +
+  manifest_CurvedOverlapAndSU3UnifiedQCA.length +
+  manifest_DehnFillingSystoleAndSU3Margin.length

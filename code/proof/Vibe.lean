@@ -178,6 +178,8 @@ import Vibe.D4MultiLinkDobrushinAndBalabanPeierls
 import Vibe.LiveNonAbelianChiralSlabSMG
 import Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB
 import Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory
+import Vibe.CurvedOverlapAndSU3UnifiedQCA
+import Vibe.DehnFillingSystoleAndSU3Margin
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -324,6 +326,8 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.LiveNonAbelianChiralSlabSMG`: Exact chiral projector algebra (`P_L ≠ P_R`), asymmetric left-only `Q_8` and `2T = SL(2, 3)` chiral gauge covariance and Wilson plaquette invariance, 16-Weyl `Spin(10)` anomaly cancellation vs 15-Weyl obstructions, 14-term `Spin(7)` Cayley 4-form `16 × 16` mirror-wall gap and `28/28` zero Majorana bilinears, Golterman-Shamir Luttinger-zero vs physical-pole separation and exponential domain-wall decay, and finite-cluster/finite-subgroup epistemic boundaries
 - `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB`: Exact `SL(2, ℂ)` unitary principal-series Casimir algebra and linear simplicity across unrestricted `γ > 0`, glued two-simplex Regge action additivity and cosine product decomposition, Barrett-Crane `γ = 0` degeneracy vs EPRL `γ`-sensitivity, core-regulated Vaidya-LTB Hawking mass-loss monotonicity and horizon shrinkage, holonomy-bounce turning-point identity and trigonometric density ceiling `ρ ≤ ρ_c`, and Three-Horizon Admissibility ordering bridged to `{3,4,3,4}`
 - `Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory`: Exact `W(F_4)` rank-2 and rank-4 tensor collapse for arbitrary unquenched Dyson-Schwinger iterates, `O_h` discrete-time foliation `k_CP` splitting algebra, `D_4` vs `ℤ^4` continuum-ray Laplacian isotropy separation (`O(t⁶)` vs `O(t⁴)`), oriented `GF(3)` simplicial boundary nilpotency `∂_2 ∘ ∂_3 = 0` with `{3,3,4,3}` Euler characteristic `0` and `b_2 = 6`, 4D Peierls thermal loop-boundary (`≥ 2L`) and `L²` membrane-distance scaling vs 2D `O(1)` barrier, and discrete-torus unquenched DSE convolution preservation
+- `Vibe.CurvedOverlapAndSU3UnifiedQCA`: Exact non-Abelian `Δ(27) ⊂ SU(3)` presentation over `ℤ[ζ_9]` and `ℂ`, unified color-weak product group `Δ(27) × 2T` (`|G| = 648`) with faithful `2T` spinor sign `rep2(-1) = -I_2`, unified 4-layer `U_*^{3×2}` unitarity and simultaneous color-weak local Gauss commutation on 24-cell triangular plaquettes, 3-quark Levi-Civita baryon and meson singlet invariance, curved-space overlap Pauli-Villars UV doubler sign cancellation (`b < 0` vs `b > 0`), and symmetric PV induced-gravity `N_eff` positivity and Planck-ratio criteria
+- `Vibe.DehnFillingSystoleAndSU3Margin`: Exact `F_3` cellular Dehn-filling 3-cell attachment preserving `∂_2 ∘ ∂_3^{filled} = 0` and killing attached cusp 2-cycles, rank-nullity Betti reduction and bulk homology preservation, zero-truncation multi-link `SU(3)` `B_17` Dobrushin contraction monotonicity and Weyl/Holley-Stroock perturbation bounds, sparse-graph Hopfield SNR crosstalk thresholds and `18^R` vs `R^4` hyperbolic packing separation, 4D Euclidean vs hyperbolic Cheeger vacuum entanglement scaling separation, and cellular-vs-metric pinching and Clay `SU(3)` crossover epistemic boundaries
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

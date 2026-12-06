@@ -147,7 +147,7 @@ Matching Bekenstein-Hawking horizon entropy across saturated ternary `ℤ₃` po
 - **Falsification Criterion:** Detection of a confirmed spin-0 breathing or spin-1 vector gravitational-wave mode kills the `D₄` unique ghost-free Einstein-Hilbert spin-2 ray `c = (c₁, −2 c₁, 2 c₁, −c₁, 0)`. Upper bounds `|R(ω)| < 10⁻³` across stacked Einstein Telescope and Cosmic Explorer high-SNR ringdowns refute strongly reflective hard-wall horizon models while remaining consistent with absorbing horizon interiors.
 - **Competitor Theories Distinguished:** Classical GR (`R(ω) = 0`), Brans-Dicke / Horndeski scalar-tensor gravity (breathing modes), and macroscopically larger horizon walls (`a_wall >> ℓ_P` shifting `Δt_echo` sharply downward).
 - **Facility Cost and Timeline:** LIGO/Virgo/KAGRA O5 (`2027` to `2030`), Einstein Telescope and Cosmic Explorer (`2035+`, `$0` marginal cost on GWOSC public strains).
-- **Repo Anchor:** `note/planck-length-mesh-ratio.md`, `note/chiral-walk-and-curved-horizon.md`, `test/verify/nonlinear-gravity-gr.ts`, `code/proof/Vibe/NonlinearGravityGR.lean`, `code/proof/Vibe/PlanckLengthMeshRatio.lean`
+- **Repo Anchor:** `note/planck-length-mesh-ratio.md`, `note/chiral-walk-and-curved-horizon.md`, `note/curved-overlap-and-su3-unified-qca.md`, `test/verify/nonlinear-gravity-gr.ts`, `test/verify/curved-overlap-and-su3-unified-qca.ts`, `code/proof/Vibe/NonlinearGravityGR.lean`, `code/proof/Vibe/PlanckLengthMeshRatio.lean`, `code/proof/Vibe/CurvedOverlapAndSU3UnifiedQCA.lean`
 
 ### EXP-10: Horizon-Scale Shadow Radius and Photon-Ring Geometry in EHT and ngEHT
 
@@ -372,7 +372,7 @@ On the 4D `D₄` 16-cell honeycomb `{3,3,4,3}`, the 2-form topological code carr
 - **Falsification Criterion:** Failure of local autonomous CA settling to suppress logical error rate as `L` increases from `2` to `3` under thermal bath noise below `T_c` falsifies the claimed finite-size 4D self-correction advantage.
 - **Competitor Theories Distinguished:** 2D surface/toric codes (constant barrier `4 J`, requires global decoding), 3D toric codes (string-like logical operator with constant barrier), and 4D `{3,3,4,3}` membrane-membrane 2-form codes.
 - **Facility Cost and Timeline:** Neutral-atom reconfigurable QPU (QuEra Aquila / Harvard-MIT / Atom Computing, `$15k` to `$50k` experimental run or `$0` classical tensor-network emulation first, `6` to `18` months).
-- **Repo Anchor:** `test/verify/toric4d-memory-dynbell.ts`, `test/verify/hyperbolic-ternary-qldpc-and-d4-isoperimetry.ts`, `code/proof/Vibe/Toric4DMemoryAndDynamicalLinkBell.lean`, `code/proof/Vibe/HyperbolicTernaryQLDPCAndD4Isoperimetry.lean`
+- **Repo Anchor:** `test/verify/toric4d-memory-dynbell.ts`, `test/verify/hyperbolic-ternary-qldpc-and-d4-isoperimetry.ts`, `test/verify/dehn-filling-systole-and-su3-margin.ts`, `code/proof/Vibe/Toric4DMemoryAndDynamicalLinkBell.lean`, `code/proof/Vibe/HyperbolicTernaryQLDPCAndD4Isoperimetry.lean`, `code/proof/Vibe/DehnFillingSystoleAndSU3Margin.lean`
 
 ---
 
@@ -420,7 +420,7 @@ Across 6 ensembles of 4D `D₄` vs `ℤ⁴` pure `SU(3)` lattice Yang-Mills (`te
 - **Falsification Criterion:** Failure of `D₄` pure `SU(3)` glueball ratios to converge to the same continuum limit as `ℤ⁴`, or rotational anisotropy failing to drop below `ℤ⁴` at fixed `a_vol1`, refutes the computational and universality claims of `D₄` lattice gauge theory.
 - **Competitor Theories Distinguished:** Standard hypercubic `ℤ⁴` Wilson lattice QCD (`O(a²)` rotational breaking) vs 4D `D₄` triangular-plaquette lattice QCD (`O(a⁴)` tree-level rotational isotropy).
 - **Facility Cost and Timeline:** Open-source CUDA/WebGPU lattice code on commodity GPU clusters (`$0` to `$5k` cloud GPU hours, `1` to `4` months).
-- **Repo Anchor:** `note/physics-walls-and-identifiability.md`, `test/verify/d4-su3-glueball-rishon-qlm.ts`, `test/verify/d4-perturbation-coupling.ts`, `code/proof/Vibe/D4YangMillsMassGapAnd24CellGauge.lean`, `code/proof/Vibe/PhysicsWallsAndIdentifiability.lean`
+- **Repo Anchor:** `note/physics-walls-and-identifiability.md`, `note/curved-overlap-and-su3-unified-qca.md`, `note/dehn-filling-systole-and-su3-margin.md`, `test/verify/d4-su3-glueball-rishon-qlm.ts`, `test/verify/d4-perturbation-coupling.ts`, `test/verify/curved-overlap-and-su3-unified-qca.ts`, `test/verify/dehn-filling-systole-and-su3-margin.ts`, `code/proof/Vibe/D4YangMillsMassGapAnd24CellGauge.lean`, `code/proof/Vibe/PhysicsWallsAndIdentifiability.lean`, `code/proof/Vibe/CurvedOverlapAndSU3UnifiedQCA.lean`, `code/proof/Vibe/DehnFillingSystoleAndSU3Margin.lean`
 
 ---
 
@@ -494,7 +494,7 @@ The `{3,4,3,4}` honeycomb packs `|B_R| ≥ 18^R` distinct cells within radius `R
 - **Falsification Criterion:** Failure of `{3,4,3,4}` `H⁴` hyperbolic associative memory to beat matched-parameter Euclidean and `S³` baselines on deep hierarchical WordNet / taxonomic retrieval benchmarks (at equal FLOPs and bit budget) refutes the practical computational advantage of `{3,4,3,4}` hyperbolic packing.
 - **Competitor Theories Distinguished:** Classical Euclidean Hopfield networks (`α_c ≈ 0.138`), `S³` spherical Modern Hopfield networks (Ramsauer 2020), and `{3,4,3,4}` `H⁴` hyperbolic associative memory.
 - **Facility Cost and Timeline:** Open-source PyTorch / Rust benchmark on public WordNet and WikiData hierarchies (`$0` to `$1k` GPU compute, `1` to `2` months).
-- **Repo Anchor:** `test/verify/hyperbolic-associative-memory-3434.ts`, `test/verify/associative-computing-potter-3434.ts`, `code/proof/Vibe/Compute/Associative3434.lean`
+- **Repo Anchor:** `note/dehn-filling-systole-and-su3-margin.md`, `test/verify/hyperbolic-associative-memory-3434.ts`, `test/verify/associative-computing-potter-3434.ts`, `test/verify/dehn-filling-systole-and-su3-margin.ts`, `code/proof/Vibe/Compute/Associative3434.lean`, `code/proof/Vibe/DehnFillingSystoleAndSU3Margin.lean`
 
 ### EXP-39: `D₄` 24-Cell and `E₈` Lattice Quantization vs Cubic `ℤ⁴` in Neural Vector Search
 
