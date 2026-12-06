@@ -19,7 +19,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Half-Edge Port-Map Confluence, Walsh-Hadamard Quantization, Cyclotomic `ℤ[ζ₉]` Ring-LWE, and Cayley Hash Algebra
 
-Scope:
+Scope: Half-edge port-map interaction-net strong confluence, arbitrary-dimension Walsh-Hadamard quantization MSE preservation, exact ninth cyclotomic ring `ℤ[ζ₉]` Galois norms and `E₈` separation, and Cayley-graph walk hash homomorphism and parity obstructions.
 1. Half-edge port-map interaction net structure (`wire (wire p) = p`, `wire p ≠ p`), exact wire
    contraction `splice`, preservation of the port-map involution, unconditional one-step
    Church-Rosser commutation of `splice` and multi-port `spliceList` steps across arbitrary

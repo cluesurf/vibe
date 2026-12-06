@@ -1955,7 +1955,98 @@ private def manifest_HyperbolicQuantumAlgorithmsAndQutritQCD : List Unit := [
   checkHeadline (@Vibe.HyperbolicQuantumAlgorithmsAndQutritQCD.thm_hqaq_gf3_cz3_cluster_stabilizer_commutativity_and_surface)
 ]
 
-/-- Complete `1,227`-theorem manifest aggregator summing ALL `178` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CompactHyperbolic4DQLDPC` (4 headline theorems). -/
+private def manifest_CompactHyperbolic4DQLDPC : List Unit := [
+  checkHeadline (@Vibe.CompactHyperbolic4DQLDPC.thm_ch4q_gf3_five_term_chain_complex_css_and_dual_metachecks),
+  checkHeadline (@Vibe.CompactHyperbolic4DQLDPC.thm_ch4q_closed_4manifold_euler_poincare_and_hyperbolic_rate_floor),
+  checkHeadline (@Vibe.CompactHyperbolic4DQLDPC.thm_ch4q_unramified_cover_bounded_check_weight_invariance_vs_cusp_growth),
+  checkHeadline (@Vibe.CompactHyperbolic4DQLDPC.thm_ch4q_exact_zphi_600cell_reflection_and_pentagon_5cycle_closure)
+]
+
+/-- `Vibe.CircuitLevelQutritSingleShotAndFloquet` (4 headline theorems). -/
+private def manifest_CircuitLevelQutritSingleShotAndFloquet : List Unit := [
+  checkHeadline (@Vibe.CircuitLevelQutritSingleShotAndFloquet.thm_clqs_gf3_sum3_cz3_symplectic_and_hook_weight_bound),
+  checkHeadline (@Vibe.CircuitLevelQutritSingleShotAndFloquet.thm_clqs_dual_sector_metacheck_hook_isolation_and_charge_conservation),
+  checkHeadline (@Vibe.CircuitLevelQutritSingleShotAndFloquet.thm_clqs_sp_f3_monodromy_closure_order_divisibility_and_floquet_hook),
+  checkHeadline (@Vibe.CircuitLevelQutritSingleShotAndFloquet.thm_clqs_binary_qutrit_encoding_subspace_and_quadratic_compensation)
+]
+
+/-- `Vibe.LatticeQuantizationAndHyperbolicCrypto` (4 headline theorems). -/
+private def manifest_LatticeQuantizationAndHyperbolicCrypto : List Unit := [
+  checkHeadline (@Vibe.LatticeQuantizationAndHyperbolicCrypto.thm_lqhc_port_map_interaction_net_confluence),
+  checkHeadline (@Vibe.LatticeQuantizationAndHyperbolicCrypto.thm_lqhc_walsh_hadamard_norm_and_mse_preservation),
+  checkHeadline (@Vibe.LatticeQuantizationAndHyperbolicCrypto.thm_lqhc_cyclotomic_z9_ring_and_e8_margin),
+  checkHeadline (@Vibe.LatticeQuantizationAndHyperbolicCrypto.thm_lqhc_cayley_hash_homomorphism_and_invariance)
+]
+
+/-- `Vibe.CertifiedB17YangMillsAndWittenSchrodinger` (6 headline theorems). -/
+private def manifest_CertifiedB17YangMillsAndWittenSchrodinger : List Unit := [
+  checkHeadline (@Vibe.CertifiedB17YangMillsAndWittenSchrodinger.thm_b17ws_witten_schrodinger_hasderiv_ground_state_transform),
+  checkHeadline (@Vibe.CertifiedB17YangMillsAndWittenSchrodinger.thm_b17ws_holley_stroock_spectral_gap_stability),
+  checkHeadline (@Vibe.CertifiedB17YangMillsAndWittenSchrodinger.thm_b17ws_witten_schrodinger_quadratic_form_and_linear_failure),
+  checkHeadline (@Vibe.CertifiedB17YangMillsAndWittenSchrodinger.thm_b17ws_coupled_b17_geometry_and_schur_contraction),
+  checkHeadline (@Vibe.CertifiedB17YangMillsAndWittenSchrodinger.thm_b17ws_zero_truncation_dobrushin_mass_gap_and_mk_separation),
+  checkHeadline (@Vibe.CertifiedB17YangMillsAndWittenSchrodinger.thm_b17ws_crossover_window_honesty_and_u1_countermodel)
+]
+
+/-- `Vibe.CurvedOverlapGravityAndDelta3EPRL` (4 headline theorems). -/
+private def manifest_CurvedOverlapGravityAndDelta3EPRL : List Unit := [
+  checkHeadline (@Vibe.CurvedOverlapGravityAndDelta3EPRL.thm_cogd_sakharov_visser_induced_gravity_sign_and_species_dominance),
+  checkHeadline (@Vibe.CurvedOverlapGravityAndDelta3EPRL.thm_cogd_ghost_free_pv_mass_ordering_and_curved_lichnerowicz_sign_invariance),
+  checkHeadline (@Vibe.CurvedOverlapGravityAndDelta3EPRL.thm_cogd_delta3_combinatorial_incidence_and_bulk_hinge_deficit),
+  checkHeadline (@Vibe.CurvedOverlapGravityAndDelta3EPRL.thm_cogd_coupled_bulk_sum_non_factorizability_and_flatness_peak)
+]
+
+/-- `Vibe.FoliationFreeQCAAndRealDataFrontiers` (4 headline theorems). -/
+private def manifest_FoliationFreeQCAAndRealDataFrontiers : List Unit := [
+  checkHeadline (@Vibe.FoliationFreeQCAAndRealDataFrontiers.thm_ffrd_wf4_axis_and_triality_cancellation),
+  checkHeadline (@Vibe.FoliationFreeQCAAndRealDataFrontiers.thm_ffrd_two_flavor_boltzmann_matrix_and_sakharov),
+  checkHeadline (@Vibe.FoliationFreeQCAAndRealDataFrontiers.thm_ffrd_kept_self_c_odd_cycle_mean_persistence),
+  checkHeadline (@Vibe.FoliationFreeQCAAndRealDataFrontiers.thm_ffrd_bipolar_seeg_vs_opposing_sulcus_cancellation)
+]
+
+/-- `Vibe.TernaryQSVTAndHyperbolicQuantumAlgos` (4 headline theorems). -/
+private def manifest_TernaryQSVTAndHyperbolicQuantumAlgos : List Unit := [
+  checkHeadline (@Vibe.TernaryQSVTAndHyperbolicQuantumAlgos.thm_tqsv_block_encoding_chebyshev_contraction_and_parity),
+  checkHeadline (@Vibe.TernaryQSVTAndHyperbolicQuantumAlgos.thm_tqsv_exact_qft3_ninth_unitarity_and_period_orthogonality),
+  checkHeadline (@Vibe.TernaryQSVTAndHyperbolicQuantumAlgos.thm_tqsv_nonabelian_hsp_delta27_and_2t_irrep_conjugacy),
+  checkHeadline (@Vibe.TernaryQSVTAndHyperbolicQuantumAlgos.thm_tqsv_ternary_bucket_brigade_qram_active_and_infidelity_bound)
+]
+
+/-- `Vibe.QuantumAndLatticeCryptography3434` (5 headline theorems). -/
+private def manifest_QuantumAndLatticeCryptography3434 : List Unit := [
+  checkHeadline (@Vibe.QuantumAndLatticeCryptography3434.thm_qlcr_pg13_four_mub_exact_orthogonality_and_unbiasedness),
+  checkHeadline (@Vibe.QuantumAndLatticeCryptography3434.thm_qlcr_ubqc_exact_blindness_and_cz3_commutation),
+  checkHeadline (@Vibe.QuantumAndLatticeCryptography3434.thm_qlcr_bulk24_four_mub_lagrangians_and_cloning_bound),
+  checkHeadline (@Vibe.QuantumAndLatticeCryptography3434.thm_qlcr_phi9_ntt_splitting_and_bgv_homomorphic_correctness),
+  checkHeadline (@Vibe.QuantumAndLatticeCryptography3434.thm_qlcr_fiat_shamir_aborts_completeness_zk_and_soundness)
+]
+
+/-- `Vibe.MacroGRKerrAndCosmologyFrontiers` (4 headline theorems). -/
+private def manifest_MacroGRKerrAndCosmologyFrontiers : List Unit := [
+  checkHeadline (@Vibe.MacroGRKerrAndCosmologyFrontiers.thm_mgkc_kerr_horizon_surface_gravity_and_echo_amplification),
+  checkHeadline (@Vibe.MacroGRKerrAndCosmologyFrontiers.thm_mgkc_hellings_downs_overlap_and_controls),
+  checkHeadline (@Vibe.MacroGRKerrAndCosmologyFrontiers.thm_mgkc_eds_linear_growth_ode_basis),
+  checkHeadline (@Vibe.MacroGRKerrAndCosmologyFrontiers.thm_mgkc_yukawa_ppn_screening_and_maldacena_consistency)
+]
+
+/-- `Vibe.HyperOptimizedTernaryQuantumAlgorithms` (4 headline theorems). -/
+private def manifest_HyperOptimizedTernaryQuantumAlgorithms : List Unit := [
+  checkHeadline (@Vibe.HyperOptimizedTernaryQuantumAlgorithms.thm_hotq_native_max3cut_hamiltonian_and_zero_leakage),
+  checkHeadline (@Vibe.HyperOptimizedTernaryQuantumAlgorithms.thm_hotq_d4_five_design_quartic_isotropy_and_pde_volume_dominance),
+  checkHeadline (@Vibe.HyperOptimizedTernaryQuantumAlgorithms.thm_hotq_exact_ccz3_seven_t3_and_relative_four_t3_identities),
+  checkHeadline (@Vibe.HyperOptimizedTernaryQuantumAlgorithms.thm_hotq_qutrit_two_design_shadow_channel_and_variance_bound)
+]
+
+/-- `Vibe.HyperbolicDataStructuresAndModelRanking` (4 headline theorems). -/
+private def manifest_HyperbolicDataStructuresAndModelRanking : List Unit := [
+  checkHeadline (@Vibe.HyperbolicDataStructuresAndModelRanking.thm_hdsm_cartier_foata_tree_stretch_and_lca),
+  checkHeadline (@Vibe.HyperbolicDataStructuresAndModelRanking.thm_hdsm_heap_min_invariant_and_merge),
+  checkHeadline (@Vibe.HyperbolicDataStructuresAndModelRanking.thm_hdsm_bitonic_comparator_and_half_cleaner),
+  checkHeadline (@Vibe.HyperbolicDataStructuresAndModelRanking.thm_hdsm_asymptotic_model_hierarchy_separation)
+]
+
+/-- Complete `1,274`-theorem manifest aggregator summing ALL `189` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2134,4 +2225,15 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_HolographicMERAAndBetheSystolicD4.length +
   manifest_HyperbolicSingleShotQutritQLDPC.length +
   manifest_CyclotomicQutritUniversalGatesAndSurgery.length +
-  manifest_HyperbolicQuantumAlgorithmsAndQutritQCD.length
+  manifest_HyperbolicQuantumAlgorithmsAndQutritQCD.length +
+  manifest_CompactHyperbolic4DQLDPC.length +
+  manifest_CircuitLevelQutritSingleShotAndFloquet.length +
+  manifest_LatticeQuantizationAndHyperbolicCrypto.length +
+  manifest_CertifiedB17YangMillsAndWittenSchrodinger.length +
+  manifest_CurvedOverlapGravityAndDelta3EPRL.length +
+  manifest_FoliationFreeQCAAndRealDataFrontiers.length +
+  manifest_TernaryQSVTAndHyperbolicQuantumAlgos.length +
+  manifest_QuantumAndLatticeCryptography3434.length +
+  manifest_MacroGRKerrAndCosmologyFrontiers.length +
+  manifest_HyperOptimizedTernaryQuantumAlgorithms.length +
+  manifest_HyperbolicDataStructuresAndModelRanking.length

@@ -42,6 +42,10 @@
     "./hardware/hyperbolic-qutrit-compiler": {
       "types": "./host/code/hardware/hyperbolic-qutrit-compiler.d.ts",
       "import": "./host/code/hardware/hyperbolic-qutrit-compiler.js"
+    },
+    "./compute/hyperbolic-runtime": {
+      "types": "./host/code/compute/hyperbolic-runtime.d.ts",
+      "import": "./host/code/compute/hyperbolic-runtime.js"
     }
   },
   "files": [
