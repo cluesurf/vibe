@@ -135,6 +135,11 @@ DEFAULT_RUST_CRATES=(
   "ym-continuum-rust"
   "ym-d4-mc-rust"
   "yukawa-hierarchy-rust"
+  "compact-4d-qldpc-rust"
+  "circuit-qutrit-qldpc-rust"
+  "e8-quant-and-expander-crypto-rust"
+  "b17-interval-dobrushin-rust"
+  "curved-overlap-delta3-eprl-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -162,8 +167,8 @@ Modes:
   --mode=verify  Run check:private, test:private, check:paper-dag, all gated
                  verification suites, in-memory mutant controls, and external
                  oracle cross-checks (check:oracles).
-  --mode=rust    Build, unit-test, and run release smoke checks on all 107
-                 zero-dependency Rust crates (105 physics crates,
+  --mode=rust    Build, unit-test, and run release smoke checks on all 112
+                 zero-dependency Rust crates (110 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,
