@@ -108,7 +108,7 @@ private theorem csl_redWeight_applyRight_orth {n m : ℕ} (V : Matrix (Fin m) (F
     (hOrth : Vᵀ * V = 1) (ψ : Fin n → Fin m → ℝ) (a : Fin n) :
     cslRedWeight (cslApplyRight V ψ) a = cslRedWeight ψ a := by
   unfold cslRedWeight cslApplyRight
-  rw [← csl_dotProduct_mulVec_adj V (ψ a) (V *ᵥ ψ a), ← Matrix.mulVec_mulVec, hOrth,
+  rw [← csl_dotProduct_mulVec_adj V (ψ a) (V *ᵥ ψ a), Matrix.mulVec_mulVec, hOrth,
     Matrix.one_mulVec]
 
 private theorem csl_redWeight_signedPerm {n m : ℕ} (σ : Equiv.Perm (Fin n)) (s : Fin n → ℝ)
@@ -170,7 +170,7 @@ theorem thm_csl_qca_microcausality_born_dichotomy :
     rw [hW a]
     congr 1
     exact Finset.sum_congr rfl (fun x _ => by rw [hW x])
-  · intro n m σ s hSign ψ a
+  · intro n m σ s ψ hSign a
     unfold cslSqRule
     have hW : ∀ x : Fin n, cslRedWeight (cslApplyLeftSignedPerm σ s ψ) x = cslRedWeight ψ (σ x) :=
       csl_redWeight_signedPerm σ s hSign ψ
@@ -203,25 +203,25 @@ theorem thm_csl_qca_microcausality_born_dichotomy :
       simp
   · intro ψCoarse ψSplit
     have hC0 : cslRedWeight ψCoarse 0 = 9 / 25 := by
-      simp [ψCoarse, cslRedWeight, dotProduct, Fin.sum_univ_one]
+      simp [ψCoarse, cslRedWeight, dotProduct]
       norm_num
     have hC1 : cslRedWeight ψCoarse 1 = 16 / 25 := by
-      simp [ψCoarse, cslRedWeight, dotProduct, Fin.sum_univ_one]
+      simp [ψCoarse, cslRedWeight, dotProduct]
       norm_num
     have hS0 : cslRedWeight ψSplit 0 = 9 / 100 := by
-      simp [ψSplit, cslRedWeight, dotProduct, Fin.sum_univ_one]
+      simp [ψSplit, cslRedWeight, dotProduct]
       norm_num
     have hS1 : cslRedWeight ψSplit 1 = 9 / 100 := by
-      simp [ψSplit, cslRedWeight, dotProduct, Fin.sum_univ_one]
+      simp [ψSplit, cslRedWeight, dotProduct]
       norm_num
     have hS2 : cslRedWeight ψSplit 2 = 9 / 100 := by
-      simp [ψSplit, cslRedWeight, dotProduct, Fin.sum_univ_one]
+      simp [ψSplit, cslRedWeight, dotProduct]
       norm_num
     have hS3 : cslRedWeight ψSplit 3 = 9 / 100 := by
-      simp [ψSplit, cslRedWeight, dotProduct, Fin.sum_univ_one]
+      simp [ψSplit, cslRedWeight, dotProduct]
       norm_num
     have hS4 : cslRedWeight ψSplit 4 = 16 / 25 := by
-      simp [ψSplit, cslRedWeight, dotProduct, Fin.sum_univ_one]
+      simp [ψSplit, cslRedWeight, dotProduct]
       norm_num
     have hNormEq : ∑ i : Fin 5, cslRedWeight ψSplit i = ∑ i : Fin 2, cslRedWeight ψCoarse i := by
       rw [Fin.sum_univ_five, Fin.sum_univ_two, hS0, hS1, hS2, hS3, hS4, hC0, hC1]
@@ -376,10 +376,7 @@ theorem thm_csl_seesaw_and_davidson_ibarra_scaling :
     have hvNe : v ≠ 0 := ne_of_gt hv
     have hytNe : yT ≠ 0 := ne_of_gt hyT
     have hMul : mNu * Mps = v ^ 2 * yNu ^ 2 := by
-      have := congrArg (fun z => z * Mps) hSee
-      dsimp at this
-      field_simp [hMpsNe] at this
-      linarith
+      rw [hSee, div_mul_cancel₀ _ hMpsNe]
     constructor
     · field_simp [hvNe, hytNe]
       linarith
@@ -606,8 +603,8 @@ theorem thm_csl_dipole_cancellation_and_split_brain_regimes :
   refine ⟨?_, ?_, ?_⟩
   · intro L hLin p
     have hZero : L (fun _ => 0) = 0 := by
-      have h := hLin 0 (fun _ => 0) (fun _ => 0)
-      have hArg : (fun _ : Fin 3 => (0 : ℝ) * 0 + 0) = (fun _ => 0) := by funext _; ring
+      have h := hLin 1 (fun _ => 0) (fun _ => 0)
+      have hArg : (fun _ : Fin 3 => (1 : ℝ) * 0 + 0) = (fun _ => 0) := by funext _; ring
       rw [hArg] at h
       linarith
     have hNeg : L (fun i => -p i) = -L p := by

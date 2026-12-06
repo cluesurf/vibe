@@ -79,16 +79,15 @@ open scoped Matrix
 /-- Exact `4 x 4` block-diagonal complex matrix `diag(U, V)` acting on `ℂ²_L ⊕ ℂ²_R`. -/
 def chiralBlock (U V : Matrix (Fin 2) (Fin 2) ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   Matrix.of fun i j =>
-    match i, j with
-    | ⟨0, _⟩, ⟨0, _⟩ => U 0 0
-    | ⟨0, _⟩, ⟨1, _⟩ => U 0 1
-    | ⟨1, _⟩, ⟨0, _⟩ => U 1 0
-    | ⟨1, _⟩, ⟨1, _⟩ => U 1 1
-    | ⟨2, _⟩, ⟨2, _⟩ => V 0 0
-    | ⟨2, _⟩, ⟨3, _⟩ => V 0 1
-    | ⟨3, _⟩, ⟨2, _⟩ => V 1 0
-    | ⟨3, _⟩, ⟨3, _⟩ => V 1 1
-    | _, _ => 0
+    if i = 0 ∧ j = 0 then U 0 0
+    else if i = 0 ∧ j = 1 then U 0 1
+    else if i = 1 ∧ j = 0 then U 1 0
+    else if i = 1 ∧ j = 1 then U 1 1
+    else if i = 2 ∧ j = 2 then V 0 0
+    else if i = 2 ∧ j = 3 then V 0 1
+    else if i = 3 ∧ j = 2 then V 1 0
+    else if i = 3 ∧ j = 3 then V 1 1
+    else 0
 
 /-- Concrete `4 x 4` Weyl-basis chirality operator `γ₅ = diag(-I₂, +I₂)`. -/
 def gamma5Weyl : Matrix (Fin 4) (Fin 4) ℂ :=
@@ -122,7 +121,7 @@ private theorem chiralBlock_conjTranspose (U V : Matrix (Fin 2) (Fin 2) ℂ) :
 private theorem chiralBlock_one :
     chiralBlock (1 : Matrix (Fin 2) (Fin 2) ℂ) (1 : Matrix (Fin 2) (Fin 2) ℂ) = 1 := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [chiralBlock, Matrix.one_apply]
+  fin_cases i <;> fin_cases j <;> simp [chiralBlock]
 
 private theorem gamma5Weyl_sq : gamma5Weyl * gamma5Weyl = 1 := by
   unfold gamma5Weyl
@@ -132,14 +131,14 @@ private theorem gamma5Weyl_sq : gamma5Weyl * gamma5Weyl = 1 := by
 private theorem projL_weyl_eq : projL gamma5Weyl = chiralBlock 1 0 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [projL, Vibe.Base.LA.invProjMinus, gamma5Weyl, chiralBlock, Matrix.one_apply,
+    simp [projL, Vibe.Base.LA.invProjMinus, gamma5Weyl, chiralBlock,
       Matrix.neg_apply, Matrix.zero_apply] <;>
     norm_num
 
 private theorem projR_weyl_eq : projR gamma5Weyl = chiralBlock 0 1 := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [projR, Vibe.Base.LA.invProjPlus, gamma5Weyl, chiralBlock, Matrix.one_apply,
+    simp [projR, Vibe.Base.LA.invProjPlus, gamma5Weyl, chiralBlock,
       Matrix.neg_apply, Matrix.zero_apply] <;>
     norm_num
 
@@ -216,12 +215,12 @@ theorem thm_lncs_chiral_projector_algebra_and_block_split :
     · intro hEq
       have h00 := congrArg (fun M : Matrix (Fin 4) (Fin 4) ℂ => M 0 0) hEq
       rw [projL_weyl_eq, projR_weyl_eq] at h00
-      simp [chiralBlock, Matrix.one_apply] at h00
+      simp [chiralBlock] at h00
     · rw [projL_weyl_eq]
-      simp [Matrix.trace, Matrix.diag, Fin.sum_univ_four, chiralBlock, Matrix.one_apply]
+      simp [Matrix.trace, Matrix.diag, Fin.sum_univ_four, chiralBlock]
       norm_num
     · rw [projR_weyl_eq]
-      simp [Matrix.trace, Matrix.diag, Fin.sum_univ_four, chiralBlock, Matrix.one_apply]
+      simp [Matrix.trace, Matrix.diag, Fin.sum_univ_four, chiralBlock]
       norm_num
 
 /-! ## Section 2: Asymmetric Left-Only `Q₈` and `2T = SL(2, 3)` Chiral Gauge Covariance -/
@@ -238,7 +237,7 @@ private theorem q8_mat_one_eq_neg_id :
     Vibe.Base.Q8.mat ⟨1, by decide⟩ = -(1 : Matrix (Fin 2) (Fin 2) ℂ) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [Vibe.Base.Q8.mat, Vibe.Base.Q8.matInt, Vibe.Base.Q8.gToC, Matrix.one_apply]
+    simp [Vibe.Base.Q8.mat, Vibe.Base.Q8.matInt, Vibe.Base.Q8.gToC]
 
 private theorem rep2_unit_left_lncs (g : Fin 24) :
     (Vibe.Base.BinaryTetrahedral.rep2 g)ᴴ * Vibe.Base.BinaryTetrahedral.rep2 g = 1 := by
@@ -251,7 +250,7 @@ private theorem rep2_one_eq_neg_id :
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Vibe.Base.BinaryTetrahedral.rep2, Vibe.Base.BinaryTetrahedral.rep2Int,
-      Vibe.Base.Q8.gToC, Matrix.one_apply]
+      Vibe.Base.Q8.gToC]
 
 private theorem chiralMatQ8_unit_left (g : Fin 8) :
     (chiralMatQ8 g)ᴴ * chiralMatQ8 g = 1 := by
@@ -330,8 +329,7 @@ theorem thm_lncs_q8_and_2t_asymmetric_chiral_covariance :
     rw [projL_weyl_eq] at h00
     unfold chiralMatQ8 at h00
     rw [chiralBlock_mul, Matrix.mul_one, Matrix.mul_zero] at h00
-    simp [chiralBlock, Vibe.Base.Q8.mat, Vibe.Base.Q8.matInt, Vibe.Base.Q8.gToC,
-      Matrix.one_apply] at h00
+    simp [chiralBlock, Vibe.Base.Q8.mat, Vibe.Base.Q8.matInt, Vibe.Base.Q8.gToC] at h00
   · intro g h
     refine ⟨?_, chiralMat2T_unit_left g, ?_⟩
     · unfold chiralMat2T
@@ -343,7 +341,11 @@ theorem thm_lncs_q8_and_2t_asymmetric_chiral_covariance :
     rw [projL_weyl_eq] at h00
     unfold chiralMat2T at h00
     rw [chiralBlock_mul, Matrix.mul_one, Matrix.mul_zero, rep2_one_eq_neg_id] at h00
-    simp [chiralBlock, Matrix.neg_apply, Matrix.one_apply] at h00
+    have h1 : (chiralBlock (-(1 : Matrix (Fin 2) (Fin 2) ℂ)) 0) 0 0 = -1 := by
+      simp [chiralBlock, Matrix.neg_apply]
+    have h2 : (chiralBlock (1 : Matrix (Fin 2) (Fin 2) ℂ) 0) 0 0 = 1 := by
+      simp [chiralBlock]
+    rw [h1, h2] at h00
     norm_num at h00
   · intro gu gv Ue psiU psiV
     rw [Matrix.conjTranspose_mul]
@@ -354,7 +356,8 @@ theorem thm_lncs_q8_and_2t_asymmetric_chiral_covariance :
           = psiUᴴ * ((chiralMatQ8 gu)ᴴ * chiralMatQ8 gu) * chiralBlock Ue 1 *
               ((chiralMatQ8 gv)ᴴ * chiralMatQ8 gv) * psiV := by
             simp only [Matrix.mul_assoc]
-      _ = psiUᴴ * 1 * chiralBlock Ue 1 * 1 * psiV := by
+      _ = psiUᴴ * (1 : Matrix (Fin 4) (Fin 4) ℂ) * chiralBlock Ue 1 *
+            (1 : Matrix (Fin 4) (Fin 4) ℂ) * psiV := by
             rw [chiralMatQ8_unit_left gu, chiralMatQ8_unit_left gv]
       _ = psiUᴴ * chiralBlock Ue 1 * psiV := by
             simp only [Matrix.mul_one]
@@ -367,7 +370,8 @@ theorem thm_lncs_q8_and_2t_asymmetric_chiral_covariance :
           = psiUᴴ * ((chiralMat2T gu)ᴴ * chiralMat2T gu) * chiralBlock Ue 1 *
               ((chiralMat2T gv)ᴴ * chiralMat2T gv) * psiV := by
             simp only [Matrix.mul_assoc]
-      _ = psiUᴴ * 1 * chiralBlock Ue 1 * 1 * psiV := by
+      _ = psiUᴴ * (1 : Matrix (Fin 4) (Fin 4) ℂ) * chiralBlock Ue 1 *
+            (1 : Matrix (Fin 4) (Fin 4) ℂ) * psiV := by
             rw [chiralMat2T_unit_left gu, chiralMat2T_unit_left gv]
       _ = psiUᴴ * chiralBlock Ue 1 * psiV := by
             simp only [Matrix.mul_one]

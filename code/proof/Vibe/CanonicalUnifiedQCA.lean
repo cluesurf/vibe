@@ -314,13 +314,13 @@ theorem thm_cuq_bare_u_distinct_role_doublon_1d_trapping_and_unitarity :
       intro s
       fin_cases s
       · apply Complex.ext
-        · simp [cuqDoublonShiftPhase, Complex.star_def]; nlinarith [hTrig]
-        · simp [cuqDoublonShiftPhase, Complex.star_def]; ring
+        · simp [cuqDoublonShiftPhase]; nlinarith [hTrig]
+        · simp [cuqDoublonShiftPhase]; ring
       · simp [cuqDoublonShiftPhase]
       · simp [cuqDoublonShiftPhase]
       · apply Complex.ext
-        · simp [cuqDoublonShiftPhase, Complex.star_def]; nlinarith [hTrig]
-        · simp [cuqDoublonShiftPhase, Complex.star_def]; ring
+        · simp [cuqDoublonShiftPhase]; nlinarith [hTrig]
+        · simp [cuqDoublonShiftPhase]; ring
     have hLeft : (Matrix.diagonal (cuqDoublonShiftPhase P))ᴴ *
         Matrix.diagonal (cuqDoublonShiftPhase P) = 1 := by
       ext i j
@@ -584,9 +584,9 @@ private theorem cuq_stabGate_unitary {n : ℕ} (γ : ℝ) (S : Matrix (Fin n) (F
     rw [Matrix.conjTranspose_add, Matrix.conjTranspose_smul, Matrix.conjTranspose_smul,
       Matrix.conjTranspose_one, hHerm]
     have hc : star (Real.cos γ : ℂ) = (Real.cos γ : ℂ) := by
-      apply Complex.ext <;> simp [Complex.star_def]
+      apply Complex.ext <;> simp
     have hs : star ((Real.sin γ : ℂ) * Complex.I) = -((Real.sin γ : ℂ) * Complex.I) := by
-      apply Complex.ext <;> simp [Complex.star_def]
+      apply Complex.ext <;> simp
     rw [hc, hs, neg_smul, sub_eq_add_neg]
   have hTrigC : ((Real.cos γ : ℂ) ^ 2 + (Real.sin γ : ℂ) ^ 2) = 1 := by
     rw [← Complex.ofReal_pow, ← Complex.ofReal_pow, ← Complex.ofReal_add,
@@ -608,8 +608,8 @@ private theorem cuq_stabGate_unitary {n : ℕ} (γ : ℝ) (S : Matrix (Fin n) (F
         = (c * c) • (1 : Matrix (Fin n) (Fin n) ℂ) - (s * s) • (S * S) := by
           rw [Matrix.sub_mul, Matrix.mul_add, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul,
             Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
-            Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul, smul_smul, smul_smul,
-            smul_smul, mul_comm s c]
+            Matrix.mul_smul, Matrix.one_mul, Matrix.one_mul, Matrix.mul_one, smul_smul, smul_smul,
+            smul_smul, smul_smul, mul_comm s c]
           abel
       _ = (c * c - s * s) • (1 : Matrix (Fin n) (Fin n) ℂ) := by
           rw [hSq, sub_smul]
@@ -620,8 +620,8 @@ private theorem cuq_stabGate_unitary {n : ℕ} (γ : ℝ) (S : Matrix (Fin n) (F
         = (c * c) • (1 : Matrix (Fin n) (Fin n) ℂ) - (s * s) • (S * S) := by
           rw [Matrix.add_mul, Matrix.mul_sub, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
             Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul,
-            Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul, smul_smul, smul_smul,
-            smul_smul, mul_comm s c]
+            Matrix.mul_smul, Matrix.one_mul, Matrix.one_mul, Matrix.mul_one, smul_smul, smul_smul,
+            smul_smul, smul_smul, mul_comm s c]
           abel
       _ = (c * c - s * s) • (1 : Matrix (Fin n) (Fin n) ℂ) := by
           rw [hSq, sub_smul]

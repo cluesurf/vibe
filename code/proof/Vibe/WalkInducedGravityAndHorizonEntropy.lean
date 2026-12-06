@@ -297,7 +297,7 @@ private theorem wig_entTerm_gibbs_bound {p : ℝ} (hp0 : 0 ≤ p) :
       field_simp [ne_of_gt hp]
     linarith
   · have hpZero : p = 0 := le_antisymm (not_lt.mp hp) hp0
-    simp only [hp, ↓reduceIte, hpZero]
+    rw [if_neg hp, hpZero]
     norm_num
 
 /-- Headline Theorem 4: Exact Gibbs filling-entropy ceiling `0 ≤ H(ρ_+, ρ_-, ρ_0) ≤ ln 3` for

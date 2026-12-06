@@ -105,7 +105,7 @@ def dmbpTimeSep (x y : D4Site) : ℤ :=
 private theorem dmbp_root24_reflect_decide :
     ∀ k : Fin 24,
       let r := Vibe.Base.D4.root24 k
-      let rr := dmbpReflectCoord r
+      let rr := dmbpReflectCoord r;
       -1 ≤ r 0 ∧ r 0 ≤ 1 ∧
       (r 0 + r 1 + r 2 + r 3) % 2 = 0 ∧
       (rr 0 + rr 1 + rr 2 + rr 3) % 2 = 0 ∧
@@ -131,7 +131,7 @@ theorem thm_dmbp_d4_time_reflection_involution_and_parity :
     (∀ x y : D4Site, dmbpDistSq (dmbpTheta x) (dmbpTheta y) = dmbpDistSq x y) ∧
     (∀ k : Fin 24,
       let r := Vibe.Base.D4.root24 k
-      let rr := dmbpReflectCoord r
+      let rr := dmbpReflectCoord r;
       -1 ≤ r 0 ∧ r 0 ≤ 1 ∧
       (rr 0 + rr 1 + rr 2 + rr 3) % 2 = 0 ∧
       (∑ μ : Fin 4, rr μ ^ 2) = 2) ∧
@@ -349,6 +349,7 @@ theorem thm_dmbp_4d_schwinger_os_rp_and_gapless_countermodel :
         ring
       rw [hAlg] at hSpec
       have hDiv : B ^ 2 / A ≤ D := by linarith
+      rw [mul_comm A D]
       exact (div_le_iff₀ hApos).mp hDiv
   · intro R w E φ m B hw hm hEm hPhiSym hBnn hPhiB
     constructor
@@ -1029,7 +1030,8 @@ private theorem dmbp_sparse_eval_eq (L : List (Fin 73 × ℤ)) (x : Fin 73 → �
       unfold dmbpSparseCoeff
       by_cases hEq : p.1 = j
       · have hB : (p.1 == j) = true := beq_iff_eq.mpr hEq
-        simp only [List.filter_cons, hB, ↓reduceIte, List.map_cons, dmbpSumZ, Int.cast_add, hEq]
+        rw [if_pos hEq]
+        simp only [List.filter_cons, hB, ↓reduceIte, List.map_cons, dmbpSumZ, Int.cast_add]
         ring
       · have hB : (p.1 == j) = false := beq_eq_false_iff_ne.mpr hEq
         simp only [List.filter_cons, hB, Bool.false_eq_true, ↓reduceIte, hEq, zero_add]

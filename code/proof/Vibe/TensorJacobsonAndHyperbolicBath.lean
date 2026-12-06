@@ -102,9 +102,10 @@ def tjhFrame (a : Fin 10) (μ : Fin 4) : ℚ :=
 def tjhFrameR (a : Fin 10) (μ : Fin 4) : ℝ :=
   (tjhFrame a μ : ℝ)
 
-/-- Nine explicit `D₄`-adapted future-directed rational null rays (`k₀² = k₁² + k₂² + k₃²`):
-    six axial light rays `(1, ±1, 0, 0)` etc. and three Pythagorean rays `(3, 2, 2, 1)` etc. -/
-def tjhNullRay (b : Fin 9) (μ : Fin 4) : ℚ :=
+/-- Integer coordinates of the 9 explicit `D₄`-adapted future-directed null rays
+    (`k₀² = k₁² + k₂² + k₃²`): six axial light rays `(1, ±1, 0, 0)` etc. and three Pythagorean
+    rays `(3, 2, 2, 1)` etc. -/
+def tjhNullRayZ (b : Fin 9) (μ : Fin 4) : ℤ :=
   match b.val, μ.val with
   | 0, 0 => 1
   | 0, 1 => 1
@@ -131,6 +132,11 @@ def tjhNullRay (b : Fin 9) (μ : Fin 4) : ℚ :=
   | 8, 2 => 2
   | 8, 3 => 2
   | _, _ => 0
+
+/-- Nine explicit `D₄`-adapted future-directed rational null rays (`k₀² = k₁² + k₂² + k₃²`):
+    six axial light rays `(1, ±1, 0, 0)` etc. and three Pythagorean rays `(3, 2, 2, 1)` etc. -/
+def tjhNullRay (b : Fin 9) (μ : Fin 4) : ℚ :=
+  (tjhNullRayZ b μ : ℚ)
 
 /-- Real-valued cast of the 9 null rays. -/
 def tjhNullRayR (b : Fin 9) (μ : Fin 4) : ℝ :=
@@ -245,6 +251,48 @@ def tjhFrameOuterQ (a c : Fin 10) : ℚ :=
   | 9 => 2 * tjhFrame a 2 * tjhFrame a 3
   | _ => 0
 
+/-- Integer-cleared observer 4-velocities `4 u_a` satisfying `tjhFrame a μ = (tjhFrame4Z a μ : ℚ) / 4`. -/
+private def tjhFrame4Z (a : Fin 10) (μ : Fin 4) : ℤ :=
+  if a = 0 then (if μ = 0 then 4 else 0)
+  else if a = 1 then (if μ = 0 then 5 else if μ = 1 then 3 else 0)
+  else if a = 2 then (if μ = 0 then 5 else if μ = 2 then 3 else 0)
+  else if a = 3 then (if μ = 0 then 5 else if μ = 3 then 3 else 0)
+  else if a = 4 then (if μ = 0 then 5 else if μ = 1 then -3 else 0)
+  else if a = 5 then (if μ = 0 then 5 else if μ = 2 then -3 else 0)
+  else if a = 6 then (if μ = 0 then 5 else if μ = 3 then -3 else 0)
+  else if a = 7 then (if μ = 0 then 12 else if μ = 1 then 8 else if μ = 2 then 8 else 0)
+  else if a = 8 then (if μ = 0 then 12 else if μ = 1 then 8 else if μ = 3 then 8 else 0)
+  else (if μ = 0 then 12 else if μ = 2 then 8 else if μ = 3 then 8 else 0)
+
+/-- Integer-cleared outer-product matrix `16 M_{a,c}` computed directly from `tjhFrame4Z`. -/
+private def tjhFrameOuter16Z (a c : Fin 10) : ℤ :=
+  match c.val with
+  | 0 => tjhFrame4Z a 0 * tjhFrame4Z a 0
+  | 1 => tjhFrame4Z a 1 * tjhFrame4Z a 1
+  | 2 => tjhFrame4Z a 2 * tjhFrame4Z a 2
+  | 3 => tjhFrame4Z a 3 * tjhFrame4Z a 3
+  | 4 => 2 * tjhFrame4Z a 0 * tjhFrame4Z a 1
+  | 5 => 2 * tjhFrame4Z a 0 * tjhFrame4Z a 2
+  | 6 => 2 * tjhFrame4Z a 0 * tjhFrame4Z a 3
+  | 7 => 2 * tjhFrame4Z a 1 * tjhFrame4Z a 2
+  | 8 => 2 * tjhFrame4Z a 1 * tjhFrame4Z a 3
+  | 9 => 2 * tjhFrame4Z a 2 * tjhFrame4Z a 3
+  | _ => 0
+
+private theorem tjhFrame_eq_div4 (a : Fin 10) (μ : Fin 4) :
+    tjhFrame a μ = (tjhFrame4Z a μ : ℚ) / 4 := by
+  fin_cases a <;> fin_cases μ <;> norm_num [tjhFrame, tjhFrame4Z]
+
+private theorem tjhFrameOuterQ_eq_div16 (a c : Fin 10) :
+    tjhFrameOuterQ a c = (tjhFrameOuter16Z a c : ℚ) / 16 := by
+  rcases c with ⟨v, hv⟩
+  have hv10 :
+      v = 0 ∨ v = 1 ∨ v = 2 ∨ v = 3 ∨ v = 4 ∨ v = 5 ∨ v = 6 ∨ v = 7 ∨ v = 8 ∨ v = 9 := by
+    omega
+  rcases hv10 with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp only [tjhFrameOuterQ, tjhFrameOuter16Z, tjhFrame_eq_div4, Int.cast_mul, Int.cast_ofNat] <;>
+    ring
+
 /-- Expanding `tjhContract S u` into the 10 independent components of a symmetric 4×4 tensor. -/
 private theorem tjh_contract_symm (S : Fin 4 → Fin 4 → ℝ)
     (hSym : ∀ μ ν : Fin 4, S μ ν = S ν μ) (u : Fin 4 → ℝ) :
@@ -342,11 +390,48 @@ theorem thm_tjh_ten_frame_tensor_reconstruction :
   have hRightZ : ∀ i j : Fin 10,
       (∑ k : Fin 10, tjhFrameInv360Z i k * tjhFrameMat16Z k j) = if i = j then 5760 else 0 := by
     decide
+  have hFrameNormZ : ∀ a : Fin 10,
+      0 < tjhFrame4Z a 0 ∧
+      tjhFrame4Z a 0 ^ 2 - tjhFrame4Z a 1 ^ 2 - tjhFrame4Z a 2 ^ 2 - tjhFrame4Z a 3 ^ 2 = 16 := by
+    decide
+  have hOuterZ : ∀ a c : Fin 10, tjhFrameOuter16Z a c = tjhFrameMat16Z a c := by
+    decide
+  have hNullInt : ∀ b : Fin 9,
+      0 < tjhNullRayZ b 0 ∧
+      tjhNullRayZ b 0 ^ 2 - tjhNullRayZ b 1 ^ 2 - tjhNullRayZ b 2 ^ 2 - tjhNullRayZ b 3 ^ 2 = 0 := by
+    decide
+  have hFrameNorm : ∀ a : Fin 10,
+      0 < tjhFrame a 0 ∧
+      tjhFrame a 0 ^ 2 - tjhFrame a 1 ^ 2 - tjhFrame a 2 ^ 2 - tjhFrame a 3 ^ 2 = 1 := by
+    intro a
+    obtain ⟨hPosZ, hEqZ⟩ := hFrameNormZ a
+    rw [tjhFrame_eq_div4 a 0, tjhFrame_eq_div4 a 1, tjhFrame_eq_div4 a 2, tjhFrame_eq_div4 a 3]
+    constructor
+    · have hPosQ : (0 : ℚ) < (tjhFrame4Z a 0 : ℚ) := by exact_mod_cast hPosZ
+      linarith
+    · have hEqQ : (tjhFrame4Z a 0 : ℚ) ^ 2 - (tjhFrame4Z a 1 : ℚ) ^ 2 -
+          (tjhFrame4Z a 2 : ℚ) ^ 2 - (tjhFrame4Z a 3 : ℚ) ^ 2 = 16 := by
+        exact_mod_cast hEqZ
+      have hAlg :
+          ((tjhFrame4Z a 0 : ℚ) / 4) ^ 2 - ((tjhFrame4Z a 1 : ℚ) / 4) ^ 2 -
+          ((tjhFrame4Z a 2 : ℚ) / 4) ^ 2 - ((tjhFrame4Z a 3 : ℚ) / 4) ^ 2 =
+          ((tjhFrame4Z a 0 : ℚ) ^ 2 - (tjhFrame4Z a 1 : ℚ) ^ 2 -
+           (tjhFrame4Z a 2 : ℚ) ^ 2 - (tjhFrame4Z a 3 : ℚ) ^ 2) / 16 := by
+        ring
+      rw [hAlg, hEqQ]
+      norm_num
+  have hFrameOuter : ∀ a c : Fin 10, tjhFrameOuterQ a c = tjhFrameMatQ a c := by
+    intro a c
+    rw [tjhFrameOuterQ_eq_div16 a c, hOuterZ a c]
+    rfl
   have hNullZ : ∀ b : Fin 9,
       0 < tjhNullRay b 0 ∧
       tjhNullRay b 0 ^ 2 - tjhNullRay b 1 ^ 2 - tjhNullRay b 2 ^ 2 - tjhNullRay b 3 ^ 2 = 0 := by
-    decide
-  refine ⟨by decide, ⟨by decide, hLeftZ, hRightZ, ?_⟩, ?_, ⟨hNullZ, ?_⟩⟩
+    intro b
+    obtain ⟨hPos, hEq⟩ := hNullInt b
+    unfold tjhNullRay
+    exact ⟨by exact_mod_cast hPos, by exact_mod_cast hEq⟩
+  refine ⟨hFrameNorm, ⟨hFrameOuter, hLeftZ, hRightZ, ?_⟩, ?_, ⟨hNullZ, ?_⟩⟩
   · intro i j
     unfold tjhFrameMatQ tjhFrameInvQ
     have hCast : (∑ k : Fin 10, ((tjhFrameMat16Z i k : ℚ) * (tjhFrameInv360Z k j : ℚ))) =
@@ -355,7 +440,7 @@ theorem thm_tjh_ten_frame_tensor_reconstruction :
       simpa only [Int.cast_sum, Int.cast_mul] using hInt
     have hFac : (∑ k : Fin 10, ((tjhFrameMat16Z i k : ℚ) / 16) * ((tjhFrameInv360Z k j : ℚ) / 360)) =
         (∑ k : Fin 10, ((tjhFrameMat16Z i k : ℚ) * (tjhFrameInv360Z k j : ℚ))) / 5760 := by
-      rw [Finset.sum_div]
+      rw [div_eq_mul_inv, Finset.sum_mul]
       refine Finset.sum_congr rfl fun k _ => ?_
       ring
     rw [hFac, hCast]
@@ -431,7 +516,7 @@ def tjhDoubleDiv (h : Fin 4 → Fin 4 → ℝ) (k : Fin 4 → ℝ) : ℝ :=
 
 /-- Exact linearized 4D Einstein tensor in momentum space:
     `2 G_μν(h, k) = k_μ (k·h)_ν + k_ν (k·h)_μ - k² h_μν - k_μ k_ν h - η_μν (k^α k^β h_{αβ} - k² h)`. -/
-def tjhLinEinstein (h : Fin 4 → Fin 4 → ℝ) (k : Fin 4 → ℝ) (μ ν : Fin 4) : ℝ :=
+noncomputable def tjhLinEinstein (h : Fin 4 → Fin 4 → ℝ) (k : Fin 4 → ℝ) (μ ν : Fin 4) : ℝ :=
   (1 / 2 : ℝ) *
     (k μ * tjhDivH h k ν + k ν * tjhDivH h k μ - tjhKSq k * h μ ν -
       k μ * k ν * tjhTrace h -
@@ -507,8 +592,8 @@ theorem thm_tjh_linearized_bianchi_and_conservation :
              (∑ μ : Fin 4, (tjhSig μ * k μ * k μ) * (k ν * tjhTrace h)) -
              (∑ μ : Fin 4, (tjhSig μ * k μ * tjhEta μ ν) *
                (tjhDoubleDiv h k - tjhKSq k * tjhTrace h))) := by
-        rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib,
-          ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+        rw [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib,
+          ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, Finset.mul_sum]
         refine Finset.sum_congr rfl fun μ _ => ?_
         ring
       rw [hSplit]
@@ -939,8 +1024,11 @@ theorem thm_tjh_24cell_regge_hessian_inertia_and_indefinite_schur :
         have hY : ∀ j : Fin n, y j = -tjhMatVec (tjhMatMul Dinv (tjhTranspose B)) x j := by
           intro j
           have hSum0 : tjhMatVec Dinv (fun k => tjhMatVec (tjhTranspose B) x k + tjhMatVec D y k) j = 0 := by
+            have hZeroFun : (fun k => tjhMatVec (tjhTranspose B) x k + tjhMatVec D y k) = fun _ => 0 :=
+              funext hBot
+            rw [hZeroFun]
             unfold tjhMatVec
-            simp only [hBot, mul_zero, Finset.sum_const_zero]
+            simp only [mul_zero, Finset.sum_const_zero]
           have hSplit :
               tjhMatVec Dinv (fun k => tjhMatVec (tjhTranspose B) x k + tjhMatVec D y k) j =
               tjhMatVec (tjhMatMul Dinv (tjhTranspose B)) x j + y j := by
@@ -958,7 +1046,8 @@ theorem thm_tjh_24cell_regge_hessian_inertia_and_indefinite_schur :
         rw [hSchurVec i]
         have hNegY : tjhMatVec B y i =
             -tjhMatVec B (tjhMatVec (tjhMatMul Dinv (tjhTranspose B)) x) i := by
-          unfold tjhMatVec
+          change (∑ j : Fin n, B i j * y j) =
+            -(∑ j : Fin n, B i j * tjhMatVec (tjhMatMul Dinv (tjhTranspose B)) x j)
           rw [← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun j _ => ?_
           rw [hY j]
@@ -969,7 +1058,8 @@ theorem thm_tjh_24cell_regge_hessian_inertia_and_indefinite_schur :
         · intro i
           have hNegY : tjhMatVec B y i =
               -tjhMatVec B (tjhMatVec (tjhMatMul Dinv (tjhTranspose B)) x) i := by
-            unfold tjhMatVec
+            change (∑ j : Fin n, B i j * y j) =
+              -(∑ j : Fin n, B i j * tjhMatVec (tjhMatMul Dinv (tjhTranspose B)) x j)
             rw [← Finset.sum_neg_distrib]
             refine Finset.sum_congr rfl fun j _ => ?_
             rw [hY j]
@@ -979,7 +1069,8 @@ theorem thm_tjh_24cell_regge_hessian_inertia_and_indefinite_schur :
           have hDy : tjhMatVec D y j = -tjhMatVec (tjhTranspose B) x j := by
             have h1 : tjhMatVec D y j =
                 -tjhMatVec D (tjhMatVec (tjhMatMul Dinv (tjhTranspose B)) x) j := by
-              unfold tjhMatVec
+              change (∑ k : Fin n, D j k * y k) =
+                -(∑ k : Fin n, D j k * tjhMatVec (tjhMatMul Dinv (tjhTranspose B)) x k)
               rw [← Finset.sum_neg_distrib]
               refine Finset.sum_congr rfl fun k _ => ?_
               rw [hY k]

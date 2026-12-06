@@ -323,13 +323,17 @@ theorem thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse :
           unfold udltRayAx udltDirAxZ
           simp only [show (3 : Fin 4) ≠ 0 by decide, ↓reduceIte, Int.cast_zero, zero_mul]
         have hH0 : llpHadamard (udltRayAx 1) 0 = 1 / 2 := by
-          unfold llpHadamard; dsimp only; rw [hAx0, hAx1, hAx2, hAx3]; norm_num
+          change (udltRayAx 1 0 + udltRayAx 1 1 + udltRayAx 1 2 + udltRayAx 1 3) / 2 = 1 / 2
+          rw [hAx0, hAx1, hAx2, hAx3]; norm_num
         have hH1 : llpHadamard (udltRayAx 1) 1 = 1 / 2 := by
-          unfold llpHadamard; dsimp only; rw [hAx0, hAx1, hAx2, hAx3]; norm_num
+          change (udltRayAx 1 0 - udltRayAx 1 1 + udltRayAx 1 2 - udltRayAx 1 3) / 2 = 1 / 2
+          rw [hAx0, hAx1, hAx2, hAx3]; norm_num
         have hH2 : llpHadamard (udltRayAx 1) 2 = 1 / 2 := by
-          unfold llpHadamard; dsimp only; rw [hAx0, hAx1, hAx2, hAx3]; norm_num
+          change (udltRayAx 1 0 + udltRayAx 1 1 - udltRayAx 1 2 - udltRayAx 1 3) / 2 = 1 / 2
+          rw [hAx0, hAx1, hAx2, hAx3]; norm_num
         have hH3 : llpHadamard (udltRayAx 1) 3 = 1 / 2 := by
-          unfold llpHadamard; dsimp only; rw [hAx0, hAx1, hAx2, hAx3]; norm_num
+          change (udltRayAx 1 0 - udltRayAx 1 1 - udltRayAx 1 2 + udltRayAx 1 3) / 2 = 1 / 2
+          rw [hAx0, hAx1, hAx2, hAx3]; norm_num
         have hLHS : udltQuarticWB4 A D (llpHadamard (udltRayAx 1)) = A / 4 + 3 * D / 8 := by
           unfold udltQuarticWB4; rw [hH0, hH1, hH2, hH3]; ring
         have hRHS : udltQuarticWB4 A D (udltRayAx 1) = A := by
@@ -558,7 +562,8 @@ private theorem udlt_lapD4_face (t : ℝ) :
   have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
   have hDouble : (2 : ℝ) * (t / Real.sqrt 2) = Real.sqrt 2 * t := by
     field_simp [hSq2Ne]
-    nlinarith
+    rw [hSq2]
+    ring
   unfold udltLapD4
   have hEach : ∀ k : Fin 12,
       1 - Real.cos (∑ μ : Fin 4, (Vibe.Base.D4.posRoot k μ : ℝ) * udltRayFace t μ) =
@@ -570,10 +575,12 @@ private theorem udlt_lapD4_face (t : ℝ) :
       udlt_posRoot_dot_face_int k]
     by_cases h0 : k.val = 0
     · have hNot29 : ¬ (2 ≤ k.val ∧ k.val ≤ 9) := by omega
-      simp only [h0, hNot29, ↓reduceIte, Int.cast_ofNat, add_zero]
+      rw [if_pos h0, if_pos h0, if_neg hNot29]
+      simp only [Int.cast_ofNat, add_zero]
       rw [hDouble]
     · by_cases h29 : 2 ≤ k.val ∧ k.val ≤ 9
-      · simp only [h0, h29, ↓reduceIte, Int.cast_one, one_mul, zero_add]
+      · rw [if_neg h0, if_neg h0, if_pos h29, if_pos h29]
+        simp only [Int.cast_one, one_mul, zero_add]
       · simp only [h0, h29, ↓reduceIte, Int.cast_zero, zero_mul, Real.cos_zero, sub_self, add_zero]
   simp_rw [hEach]
   rw [Finset.sum_add_distrib, udlt_sum_ind_const, udlt_sum_ind_const]
@@ -636,16 +643,13 @@ theorem thm_udlt_d4_vs_z4_isotropy_separation_at_all_momenta :
       ring
     · rw [Fin.sum_univ_four]; unfold udltRayDiag udltDirDiagZ; push_cast; ring
     · rw [Fin.sum_univ_four]
-      unfold udltRayFace udltDirFaceZ
-      have h0 : ((if (0 : Fin 4) = 0 ∨ (0 : Fin 4) = 1 then (1 : ℤ) else 0) : ℝ) = 1 := by
-        simp only [show (0 : Fin 4) = 0 ∨ (0 : Fin 4) = 1 by decide, ↓reduceIte, Int.cast_one]
-      have h1 : ((if (1 : Fin 4) = 0 ∨ (1 : Fin 4) = 1 then (1 : ℤ) else 0) : ℝ) = 1 := by
-        simp only [show (1 : Fin 4) = 0 ∨ (1 : Fin 4) = 1 by decide, ↓reduceIte, Int.cast_one]
-      have h2 : ((if (2 : Fin 4) = 0 ∨ (2 : Fin 4) = 1 then (1 : ℤ) else 0) : ℝ) = 0 := by
-        simp only [show ¬ ((2 : Fin 4) = 0 ∨ (2 : Fin 4) = 1) by decide, ↓reduceIte, Int.cast_zero]
-      have h3 : ((if (3 : Fin 4) = 0 ∨ (3 : Fin 4) = 1 then (1 : ℤ) else 0) : ℝ) = 0 := by
-        simp only [show ¬ ((3 : Fin 4) = 0 ∨ (3 : Fin 4) = 1) by decide, ↓reduceIte, Int.cast_zero]
+      unfold udltRayFace
+      have h0 : udltDirFaceZ 0 = 1 := by decide
+      have h1 : udltDirFaceZ 1 = 1 := by decide
+      have h2 : udltDirFaceZ 2 = 0 := by decide
+      have h3 : udltDirFaceZ 3 = 0 := by decide
       rw [h0, h1, h2, h3]
+      push_cast
       have hTerm : (t / Real.sqrt 2) ^ 2 = t ^ 2 / 2 := by
         rw [div_pow, hSq2]
       calc (1 * (t / Real.sqrt 2)) ^ 2 + (1 * (t / Real.sqrt 2)) ^ 2 +
@@ -680,8 +684,10 @@ theorem thm_udlt_d4_vs_z4_isotropy_separation_at_all_momenta :
       calc (t / Real.sqrt 2) ^ 6 = ((t / Real.sqrt 2) ^ 2) ^ 3 := by ring
         _ = (t ^ 2 / 2) ^ 3 := by rw [hP2B]
         _ = t ^ 6 / 8 := by ring
-    rw [hP2A, hP4A, hP6A] at hLo2 hHi2
-    rw [hP2B, hP4B, hP6B] at hLo3 hHi3
+    rw [hP2A, hP4A] at hLo2
+    rw [hP2A, hP4A, hP6A] at hHi2
+    rw [hP2B, hP4B] at hLo3
+    rw [hP2B, hP4B, hP6B] at hHi3
     refine ⟨hAx, hDiag, by linarith, ?_, ?_⟩
     · rw [hFace, hAx]
       linarith
@@ -810,7 +816,8 @@ theorem thm_udlt_4d_peierls_barrier_vs_2d_constant_and_arrhenius_ratios :
     thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier.2.2.1, ?_, ?_, ?_⟩
   · intro β σ L1 L2 hβ hσ hLt
     have hL : (L1 : ℝ) < (L2 : ℝ) := by exact_mod_cast hLt
-    have hDiffPos : 0 < β * σ * ((L2 : ℝ) - (L1 : ℝ)) := by nlinarith
+    have hDiffPos : 0 < β * σ * ((L2 : ℝ) - (L1 : ℝ)) :=
+      mul_pos (mul_pos hβ hσ) (sub_pos.mpr hL)
     have hRat : Real.exp (β * (σ * (L2 : ℝ))) / Real.exp (β * (σ * (L1 : ℝ))) =
         Real.exp (β * σ * ((L2 : ℝ) - (L1 : ℝ))) := by
       rw [← Real.exp_sub]
@@ -963,7 +970,7 @@ theorem thm_udlt_unquenched_dse_convolution_wf4_preservation :
         (fun k _ => ?_)
       have hSubEq := hSub.1 α p (llpFlip α k)
       rw [udlt_flip_invol α k] at hSubEq
-      rw [← hSubEq, hDb.1 α (sub p (llpFlip α k))]
+      rw [hSubEq, hDb.1 α (sub p (llpFlip α k))]
       have hFBack : F k μ = llpFlipSign α μ * F (llpFlip α k) μ := by
         calc F k μ = (llpFlipSign α μ * llpFlipSign α μ) * F k μ := by
               rw [udlt_flipSign_sq, one_mul]
@@ -978,7 +985,7 @@ theorem thm_udlt_unquenched_dse_convolution_wf4_preservation :
         (fun k _ => ?_)
       have hSubEq := hSub.2 a b p (llpSwap a b k)
       rw [udlt_swap_invol a b k] at hSubEq
-      rw [← hSubEq, hDb.2 a b (sub p (llpSwap a b k))]
+      rw [hSubEq, hDb.2 a b (sub p (llpSwap a b k))]
       have hFEq := hF.2 a b (llpSwap a b k) μ
       rw [udlt_swap_invol a b k] at hFEq
       rw [hFEq]
@@ -997,7 +1004,7 @@ theorem thm_udlt_unquenched_dse_convolution_wf4_preservation :
         (fun k _ => ?_)
       have hSubEq := hSub.1 α (llpFlip α k) q
       rw [udlt_flip_invol α k] at hSubEq
-      rw [← hSubEq, hGf.1 α (sub (llpFlip α k) q)]
+      rw [hSubEq, hGf.1 α (sub (llpFlip α k) q)]
       have hG1 := hGf.1 α (llpFlip α k)
       rw [udlt_flip_invol α k] at hG1
       rw [← hG1]
@@ -1022,7 +1029,7 @@ theorem thm_udlt_unquenched_dse_convolution_wf4_preservation :
         (fun k _ => ?_)
       have hSubEq := hSub.2 a b (llpSwap a b k) q
       rw [udlt_swap_invol a b k] at hSubEq
-      rw [← hSubEq, hGf.2 a b (sub (llpSwap a b k) q)]
+      rw [hSubEq, hGf.2 a b (sub (llpSwap a b k) q)]
       have hG1 := hGf.2 a b (llpSwap a b k)
       rw [udlt_swap_invol a b k] at hG1
       rw [← hG1]
