@@ -27,6 +27,9 @@ import Vibe.Base.RealAnalysis
 # Vibe Theory: Frontier 1 — Live 3+1D Lorentz Boost, `D_4` vs `ℤ⁴` Anisotropy,
 # Cayley/Yoshida-4 Temporal Closure, Astrophysical GRB Margin & Discrete-Boost Obstruction
 
+Scope: Exact 3+1D Lorentz boost group dispersion invariance, D_4 vs Z^4 anisotropy separation, Cayley and Yoshida-4 unitary temporal dispersion bounds, and discrete fixed-lattice boost no-go obstructions.
+Does not prove: Exact continuous Poincare symmetry on a fixed discrete lattice or all-order interacting Lorentz protection.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization building directly on `Vibe.CanonicalUVRule` and
 `Vibe.LorentzYMUnimodularCC` without duplicating any prior `U3` theorems.
 

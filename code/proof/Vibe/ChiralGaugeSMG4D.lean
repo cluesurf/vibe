@@ -1,6 +1,9 @@
 /-!
 # Vibe Theory: Coupled 3+1D Chiral Gauge Symmetric Mass Generation on `D_4` with Dynamical Gauge Links
 
+Scope: Finite-lattice anomaly-free vs anomalous Gauss selection, coupled gauge-SMG zero-condensate identities, Luttinger-zero mirror-wall decoupling algebra, and explicit continuum chiral-gauge boundaries.
+Does not prove: Non-perturbative 3+1D continuum chiral gauge theory existence or dynamical mass generation across infinite-volume gauge fluctuations.
+
 Pure Lean `4.35.0` formal verification module (`0` external imports, `0` Mathlib, `0` `sorry`,
 `0` custom `axiom`, `0` `native_decide`, `0` `unsafe`, `0` `open Classical`) establishing four
 machine-checked headline theorems:

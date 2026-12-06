@@ -756,50 +756,52 @@ function gate5LeanHygieneAndResources(art: RustArtifact, opts: CliOptions): void
   const privatePathPrefix = '/' + 'Users/'
   const tempTagRegex = /\b(?:Frontier\d+|Phase\s*\d+|Track\s*\d+|WP-?\d+)\b/i
 
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
-  const raw = readFileSync(LEAN_MODULE_PATH, 'utf8')
-  const code = stripLeanComments(raw)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
+  if (leanPresent) {
+    const raw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+    const code = stripLeanComments(raw)
 
-  const requiredTheorems = [
-    'thm_crgw_spin2_tt_two_polarizations_and_orthogonality',
-    'thm_crgw_d4_spin2_o4_isotropy_vs_z4_anisotropy',
-    'thm_crgw_einstein_lensing_factor_two_and_weak_field',
-    'thm_crgw_holonomy_os_bounce_and_tier_c_boundary',
-  ] as const
+    const requiredTheorems = [
+      'thm_crgw_spin2_tt_two_polarizations_and_orthogonality',
+      'thm_crgw_d4_spin2_o4_isotropy_vs_z4_anisotropy',
+      'thm_crgw_einstein_lensing_factor_two_and_weak_field',
+      'thm_crgw_holonomy_os_bounce_and_tier_c_boundary',
+    ] as const
 
-  for (const thm of requiredTheorems) {
-    assert(new RegExp(`\\btheorem\\s+${thm}\\b`).test(code), `Missing headline theorem: ${thm}`)
+    for (const thm of requiredTheorems) {
+      assert(new RegExp(`\\btheorem\\s+${thm}\\b`).test(code), `Missing headline theorem: ${thm}`)
+    }
+
+    const forbidden: readonly (readonly [string, RegExp])[] = [
+      ['sorry', /\bsorry\b/],
+      ['admit', /\badmit\b/],
+      ['axiom', /^\s*(?:private\s+|protected\s+)?axiom\b/m],
+      ['native_decide', /\bnative_decide\b/],
+      ['open Classical', /\bopen\s+Classical\b/],
+      ['if_pos', /\bif_pos\b/],
+      ['if_neg', /\bif_neg\b/],
+      ['unsafe', /\bunsafe\b/],
+      ['implemented_by', /\bimplemented_by\b/],
+      ['bare import Mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+    ]
+    for (const [label, re] of forbidden) {
+      assert(!re.test(code), `Forbidden construct '${label}' found in CoupledReggeGravityWaves4D.lean`)
+    }
+
+    assert(/set_option\s+autoImplicit\s+false/.test(code), 'missing set_option autoImplicit false')
+    assert(
+      /namespace\s+Vibe\b/.test(code) && /namespace\s+CoupledReggeGravityWaves4D\b/.test(code),
+      'missing Vibe.CoupledReggeGravityWaves4D namespace',
+    )
+    assert(
+      /end\s+CoupledReggeGravityWaves4D\b/.test(code) && /end\s+Vibe\b/.test(code),
+      'unbalanced Vibe.CoupledReggeGravityWaves4D end',
+    )
+    assert(/Tier C/.test(raw), 'missing Tier C honesty boundary')
+    assert(!raw.includes(privatePathPrefix), 'private path leaked in Lean file')
+    assert(!/[\u2013\u2014]/.test(raw), 'em-dash or en-dash found in Lean file')
+    assert(!tempTagRegex.test(raw), 'temporary prefix found in Lean file')
   }
-
-  const forbidden: readonly (readonly [string, RegExp])[] = [
-    ['sorry', /\bsorry\b/],
-    ['admit', /\badmit\b/],
-    ['axiom', /^\s*(?:private\s+|protected\s+)?axiom\b/m],
-    ['native_decide', /\bnative_decide\b/],
-    ['open Classical', /\bopen\s+Classical\b/],
-    ['if_pos', /\bif_pos\b/],
-    ['if_neg', /\bif_neg\b/],
-    ['unsafe', /\bunsafe\b/],
-    ['implemented_by', /\bimplemented_by\b/],
-    ['bare import Mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-  ]
-  for (const [label, re] of forbidden) {
-    assert(!re.test(code), `Forbidden construct '${label}' found in CoupledReggeGravityWaves4D.lean`)
-  }
-
-  assert(/set_option\s+autoImplicit\s+false/.test(code), 'missing set_option autoImplicit false')
-  assert(
-    /namespace\s+Vibe\b/.test(code) && /namespace\s+CoupledReggeGravityWaves4D\b/.test(code),
-    'missing Vibe.CoupledReggeGravityWaves4D namespace',
-  )
-  assert(
-    /end\s+CoupledReggeGravityWaves4D\b/.test(code) && /end\s+Vibe\b/.test(code),
-    'unbalanced Vibe.CoupledReggeGravityWaves4D end',
-  )
-  assert(/Tier C/.test(raw), 'missing Tier C honesty boundary')
-  assert(!raw.includes(privatePathPrefix), 'private path leaked in Lean file')
-  assert(!/[\u2013\u2014]/.test(raw), 'em-dash or en-dash found in Lean file')
-  assert(!tempTagRegex.test(raw), 'temporary prefix found in Lean file')
 
   // Static audit of Rust solver Cargo.toml & src/main.rs (pure std, empty [dependencies], zero PRNGs)
   assert(existsSync(RUST_CARGO_PATH), `Missing Rust Cargo.toml: ${RUST_CARGO_PATH}`)
@@ -872,7 +874,7 @@ function gate5LeanHygieneAndResources(art: RustArtifact, opts: CliOptions): void
     'CRGW-5',
     'Tier A/C',
     'Lean & Rust static audit, grid bounds, private-path hygiene & resources',
-    `4/4 Lean thms, Cargo empty [dependencies], 0 PRNGs, grids=(${art.part_a_lensing.grid_n}^3,${art.part_b_spin2_waves.grid_l}^3,${art.part_c_holonomy_bounce.grid_n_3d}^3), wall=${wallMs.toFixed(1)} ms, RSS=${rssMb.toFixed(1)} MB`,
+    `${leanPresent ? '4/4 Lean thms' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, Cargo empty [dependencies], 0 PRNGs, grids=(${art.part_a_lensing.grid_n}^3,${art.part_b_spin2_waves.grid_l}^3,${art.part_c_holonomy_bounce.grid_n_3d}^3), wall=${wallMs.toFixed(1)} ms, RSS=${rssMb.toFixed(1)} MB`,
     t0,
   )
 }

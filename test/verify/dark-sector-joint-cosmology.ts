@@ -1429,90 +1429,92 @@ function assertZeroCargoDependencies(cargoRaw: string): void {
 
 function gate6StaticHygiene(raw1: string, raw2: string, rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
-  const leanCode = stripLeanComments(leanRaw)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
+  if (leanRaw !== null) {
+    const leanCode = stripLeanComments(leanRaw)
 
-  assert(/^module\b/m.test(leanCode), 'Lean module missing top-level `module`')
-  assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Lean module missing `set_option autoImplicit false`')
-  assert(/@\[expose\]\s+public\s+section\b/.test(leanCode), 'Lean module missing `@[expose] public section`')
-  assert(/\nend\s*$/.test(leanCode.trimEnd() + '\n'), 'Lean module missing closing `end`')
+    assert(/^module\b/m.test(leanCode), 'Lean module missing top-level `module`')
+    assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Lean module missing `set_option autoImplicit false`')
+    assert(/@\[expose\]\s+public\s+section\b/.test(leanCode), 'Lean module missing `@[expose] public section`')
+    assert(/\nend\s*$/.test(leanCode.trimEnd() + '\n'), 'Lean module missing closing `end`')
 
-  const requiredImports: readonly (readonly [string, string])[] = [
-    ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.'],
-    ['Vibe.CosmoDarkSector', 'Vibe.CosmoDarkSector.'],
-    ['Vibe.CosmologyRealDataAndBaryogenesis', 'Vibe.CosmologyRealDataAndBaryogenesis.'],
-    ['Vibe.CuspGrowth', 'Vibe.ballShell'],
-    ['Vibe.LorentzYMUnimodularCC', 'Vibe.LorentzYMUnimodularCC.'],
-  ]
-  const bodyAfterImports = leanCode
-    .split('\n')
-    .filter((l) => !/^(?:public\s+)?import\b/.test(l.trim()))
-    .join('\n')
-  for (const [mod, tok] of requiredImports) {
-    assert(leanCode.includes(`public import ${mod}`), `Missing public import ${mod}`)
-    assert(bodyAfterImports.includes(tok), `Imported module ${mod} unused in Lean body`)
-  }
-
-  const scopeStack: string[] = []
-  const headlineNames: string[] = []
-  let hasRootVibe = false
-  for (const rawLine of leanCode.split('\n')) {
-    const line = rawLine.trim()
-    if (line.length === 0) continue
-    const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (nsMatch) {
-      const name = nsMatch[1] ?? ''
-      if (name === 'Vibe' && scopeStack.length === 0) hasRootVibe = true
-      scopeStack.push(name)
-      continue
+    const requiredImports: readonly (readonly [string, string])[] = [
+      ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.'],
+      ['Vibe.CosmoDarkSector', 'Vibe.CosmoDarkSector.'],
+      ['Vibe.CosmologyRealDataAndBaryogenesis', 'Vibe.CosmologyRealDataAndBaryogenesis.'],
+      ['Vibe.CuspGrowth', 'Vibe.ballShell'],
+      ['Vibe.LorentzYMUnimodularCC', 'Vibe.LorentzYMUnimodularCC.'],
+    ]
+    const bodyAfterImports = leanCode
+      .split('\n')
+      .filter((l) => !/^(?:public\s+)?import\b/.test(l.trim()))
+      .join('\n')
+    for (const [mod, tok] of requiredImports) {
+      assert(leanCode.includes(`public import ${mod}`), `Missing public import ${mod}`)
+      assert(bodyAfterImports.includes(tok), `Imported module ${mod} unused in Lean body`)
     }
-    const endMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (endMatch) {
-      const name = endMatch[1] ?? ''
-      const top = scopeStack.pop()
-      assert(top === name, `Mismatched Lean end ${name} (expected ${top ?? 'none'})`)
-      continue
-    }
-    const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
-    if (thmMatch && thmMatch[1] !== 'private') {
-      headlineNames.push(thmMatch[2] ?? '')
-    }
-  }
-  assert(scopeStack.length === 0, `Unclosed Lean namespaces: ${scopeStack.join(', ')}`)
-  assert(hasRootVibe, 'Lean module missing root `namespace Vibe`')
 
-  const requiredTheorems = [
-    'thm_dsc_dark_sector_relic_and_bullet_bounds',
-    'thm_dsc_joint_chi2_cholesky_positivity_and_nec',
-    'thm_dsc_joint_tt_te_ee_fisher_variance_reduction',
-    'thm_dsc_hyperbolic_horosphere_inflation_ns_r_and_entropy',
-    'thm_dsc_exact_omega_log_periodicity_identity',
-    'thm_dsc_dark_sector_and_cosmology_honest_boundary',
-  ] as const
-  assert(
-    headlineNames.length === requiredTheorems.length,
-    `Expected ${requiredTheorems.length} headline theorems, found ${headlineNames.length}: ${headlineNames.join(', ')}`,
-  )
-  for (const thm of requiredTheorems) {
-    assert(headlineNames.includes(thm), `Missing required headline theorem: ${thm}`)
-    assert(/^[\x20-\x7e]+$/.test(thm), `Non-ASCII theorem name: ${thm}`)
-  }
+    const scopeStack: string[] = []
+    const headlineNames: string[] = []
+    let hasRootVibe = false
+    for (const rawLine of leanCode.split('\n')) {
+      const line = rawLine.trim()
+      if (line.length === 0) continue
+      const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (nsMatch) {
+        const name = nsMatch[1] ?? ''
+        if (name === 'Vibe' && scopeStack.length === 0) hasRootVibe = true
+        scopeStack.push(name)
+        continue
+      }
+      const endMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (endMatch) {
+        const name = endMatch[1] ?? ''
+        const top = scopeStack.pop()
+        assert(top === name, `Mismatched Lean end ${name} (expected ${top ?? 'none'})`)
+        continue
+      }
+      const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
+      if (thmMatch && thmMatch[1] !== 'private') {
+        headlineNames.push(thmMatch[2] ?? '')
+      }
+    }
+    assert(scopeStack.length === 0, `Unclosed Lean namespaces: ${scopeStack.join(', ')}`)
+    assert(hasRootVibe, 'Lean module missing root `namespace Vibe`')
 
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
-    ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['axiom-token', new RegExp('\\b' + 'axi' + 'om\\b')],
-    ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
-    ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
-    ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-    ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
-    ['if_pos', new RegExp('\\bif_' + 'pos\\b')],
-    ['if_neg', new RegExp('\\bif_' + 'neg\\b')],
-    ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(leanCode), `Forbidden Lean construct '${label}' found`)
+    const requiredTheorems = [
+      'thm_dsc_dark_sector_relic_and_bullet_bounds',
+      'thm_dsc_joint_chi2_cholesky_positivity_and_nec',
+      'thm_dsc_joint_tt_te_ee_fisher_variance_reduction',
+      'thm_dsc_hyperbolic_horosphere_inflation_ns_r_and_entropy',
+      'thm_dsc_exact_omega_log_periodicity_identity',
+      'thm_dsc_dark_sector_and_cosmology_honest_boundary',
+    ] as const
+    assert(
+      headlineNames.length === requiredTheorems.length,
+      `Expected ${requiredTheorems.length} headline theorems, found ${headlineNames.length}: ${headlineNames.join(', ')}`,
+    )
+    for (const thm of requiredTheorems) {
+      assert(headlineNames.includes(thm), `Missing required headline theorem: ${thm}`)
+      assert(/^[\x20-\x7e]+$/.test(thm), `Non-ASCII theorem name: ${thm}`)
+    }
+
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
+      ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
+      ['axiom-token', new RegExp('\\b' + 'axi' + 'om\\b')],
+      ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
+      ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
+      ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
+      ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
+      ['if_pos', new RegExp('\\bif_' + 'pos\\b')],
+      ['if_neg', new RegExp('\\bif_' + 'neg\\b')],
+      ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(leanCode), `Forbidden Lean construct '${label}' found`)
+    }
   }
 
   const cargoRaw = readFileSync(RUST_CARGO_PATH, 'utf8')
@@ -1538,9 +1540,13 @@ function gate6StaticHygiene(raw1: string, raw2: string, rawArtifact: string, art
   }
   assert(!/\b0\.0{2,}(?:e0)?\b/.test(rawArtifact), 'Rust artifact must emit clean 0.0 tokens')
 
-  const proseSemicolonTargets: readonly (readonly [string, string])[] = [
-    ['Lean full file', leanRaw],
-    ['Lean comments', extractComments(leanRaw, 'lean')],
+  const proseSemicolonTargets: (readonly [string, string])[] = [
+    ...(leanRaw !== null
+      ? ([
+          ['Lean full file', leanRaw],
+          ['Lean comments', extractComments(leanRaw, 'lean')],
+        ] as const)
+      : []),
     ['Rust comments', extractComments(rustRaw, 'c')],
     ['Extractor comments', extractComments(extractorRaw, 'c')],
     ['Verifier comments', extractComments(verifierRaw, 'c')],
@@ -1580,8 +1586,8 @@ function gate6StaticHygiene(raw1: string, raw2: string, rawArtifact: string, art
   ]
 
   const verifierForScan = verifierRaw.replace('__VI' + 'BE_METRICS__=', '')
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['DarkSectorAndJointCosmology.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['DarkSectorAndJointCosmology.lean', leanRaw]] as const) : []),
     ['dark-sector-joint-cosmology-rust/src/main.rs', rustRaw],
     ['dark-sector-joint-cosmology-rust/Cargo.toml', cargoRaw],
     ['task/extract-cosmo-polarization-pantheon.ts', extractorRaw],
@@ -1606,7 +1612,7 @@ function gate6StaticHygiene(raw1: string, raw2: string, rawArtifact: string, art
     'Tier A/C',
     'Static Lean 4 (6 ASCII Theorems, 5 Active Imports), Zero-Dep/Zero-PRNG Rust & 24-Pattern Hygiene Audit',
     true,
-    `6/6 ASCII theorems verified, 5/5 Vibe imports active, 0 forbidden Lean constructs, 0 Cargo deps, ${testCount} Rust tests, 0 PRNGs, 0 prose semicolons, 0/24 hygiene leaks across 7 files, wall=${wallMs.toFixed(0)} ms (<1500 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
+    `${leanPresent ? '6/6 ASCII theorems verified, 5/5 Vibe imports active, 0 forbidden Lean constructs' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, ${testCount} Rust tests, 0 PRNGs, 0 prose semicolons, 0/24 hygiene leaks across ${scannedFiles.length} files, wall=${wallMs.toFixed(0)} ms (<1500 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

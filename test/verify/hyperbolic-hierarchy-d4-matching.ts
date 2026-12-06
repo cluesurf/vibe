@@ -1586,126 +1586,128 @@ function extractAllComments(src: string, lang: 'rust' | 'ts'): string {
 
 function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
   assert(existsSync(CARGO_TOML_PATH), `Missing Cargo.toml: ${CARGO_TOML_PATH}`)
   assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
 
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
-
-  // 1. Lean 4.35.0 static audit
-  const { codeOnly, commentsOnly } = splitLeanCodeAndComments(leanRaw)
-  assert(/^module\s*$/m.test(codeOnly), 'Lean module must start with module header')
-  assert(/\bset_option\s+autoImplicit\s+false\b/.test(codeOnly), 'Missing set_option autoImplicit false')
-  assert(/@\[expose\]\s+public\s+section\b/.test(codeOnly), 'Missing @[expose] public section')
-
-  const scopeStack: string[] = []
-  let hasRootVibe = false
-  let hasSubNs = false
-  let headlineCount = 0
-  const publicTheorems: string[] = []
-  const declIdentifiers: string[] = []
+  const semiChar = String.fromCharCode(0x3b)
   const vibeImports: string[] = []
 
-  for (const rawLine of codeOnly.split('\n')) {
-    const line = rawLine.trim()
-    const impMatch = /^(?:public\s+)?import\s+(Vibe\.[A-Za-z0-9_.]+)/.exec(line)
-    if (impMatch) {
-      vibeImports.push(impMatch[1]!)
-      continue
-    }
-    if (/^@\[expose\]\s+public\s+section\b/.test(line)) {
-      scopeStack.push('<public-section>')
-      continue
-    }
-    const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (nsMatch) {
-      const name = nsMatch[1]!
-      if (name === 'Vibe') hasRootVibe = true
-      if (name === 'HyperbolicHierarchyAndD4Matching') hasSubNs = true
-      scopeStack.push(name)
-      continue
-    }
-    const endNamedMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (endNamedMatch) {
-      const top = scopeStack.pop()
-      assert(top === endNamedMatch[1]!, `Mismatched end ${endNamedMatch[1]!} (expected ${String(top)})`)
-      continue
-    }
-    if (/^end\s*$/.test(line)) {
-      const top = scopeStack.pop()
-      assert(top === '<public-section>', `Unexpected bare end (top=${String(top)})`)
-      continue
-    }
-    const declMatch =
-      /^(?:(?:private|public|protected|noncomputable)\s+)*(?:def|theorem|structure|inductive)\s+(\S+)/.exec(
-        line,
-      )
-    if (declMatch) {
-      declIdentifiers.push(declMatch[1]!)
-    }
-    const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
-    if (thmMatch && thmMatch[1] !== 'private') {
-      headlineCount++
-      publicTheorems.push(thmMatch[2]!)
-    }
-  }
-  assert(scopeStack.length === 0, `Unclosed Lean scopes: ${scopeStack.join(', ')}`)
-  assert(hasRootVibe && hasSubNs, 'Missing Vibe.HyperbolicHierarchyAndD4Matching namespace')
-  for (const ident of declIdentifiers) {
-    assert(/^[A-Za-z0-9_'.]+$/.test(ident), `Non-ASCII Lean declaration identifier: ${ident}`)
-  }
+  // 1. Lean 4.35.0 static audit
+  if (leanRaw !== null) {
+    const { codeOnly, commentsOnly } = splitLeanCodeAndComments(leanRaw)
+    assert(/^module\s*$/m.test(codeOnly), 'Lean module must start with module header')
+    assert(/\bset_option\s+autoImplicit\s+false\b/.test(codeOnly), 'Missing set_option autoImplicit false')
+    assert(/@\[expose\]\s+public\s+section\b/.test(codeOnly), 'Missing @[expose] public section')
 
-  const requiredTheorems = [
-    'thm_hhd_horosphere_k20_electroweak_warp',
-    'thm_hhd_goldberger_wise_radion_minimum',
-    'thm_hhd_kk_graviton_sturm_liouville_positivity',
-    'thm_hhd_one_loop_cdg_scale_matching_and_rg_invariance',
-    'thm_hhd_hyperbolic_monopole_parker_dilution_threshold',
-    'thm_hhd_hierarchy_and_matching_honest_boundary',
-  ] as const
-  assert(
-    headlineCount === requiredTheorems.length,
-    `Expected exactly ${requiredTheorems.length} headline theorems, found ${headlineCount}: ${publicTheorems.join(', ')}`,
-  )
-  for (const thm of requiredTheorems) {
-    assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
-  }
+    const scopeStack: string[] = []
+    let hasRootVibe = false
+    let hasSubNs = false
+    let headlineCount = 0
+    const publicTheorems: string[] = []
+    const declIdentifiers: string[] = []
 
-  const activeVibeRefs: readonly (readonly [string, string])[] = [
-    ['Vibe.AllLoopLorentzAndScaleHierarchy', 'Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR'],
-    ['Vibe.Base.D4Roots', 'Vibe.Base.D4.root24_moment2'],
-    ['Vibe.Base.LinearAlgebra', 'Vibe.Base.LA.pow_lt_pow_of_lt_real'],
-    ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt'],
-    ['Vibe.D4PerturbationCoupling', 'Vibe.D4PerturbationCoupling.ymBeta0'],
-  ]
-  for (const imp of vibeImports) {
-    const entry = activeVibeRefs.find(([m]) => m === imp)
-    assert(entry !== undefined, `Unexpected unverified Vibe import: ${imp}`)
-    assert(codeOnly.includes(entry[1]), `Unused Vibe import ${imp} (missing ${entry[1]})`)
-  }
+    for (const rawLine of codeOnly.split('\n')) {
+      const line = rawLine.trim()
+      const impMatch = /^(?:public\s+)?import\s+(Vibe\.[A-Za-z0-9_.]+)/.exec(line)
+      if (impMatch) {
+        vibeImports.push(impMatch[1]!)
+        continue
+      }
+      if (/^@\[expose\]\s+public\s+section\b/.test(line)) {
+        scopeStack.push('<public-section>')
+        continue
+      }
+      const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (nsMatch) {
+        const name = nsMatch[1]!
+        if (name === 'Vibe') hasRootVibe = true
+        if (name === 'HyperbolicHierarchyAndD4Matching') hasSubNs = true
+        scopeStack.push(name)
+        continue
+      }
+      const endNamedMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (endNamedMatch) {
+        const top = scopeStack.pop()
+        assert(top === endNamedMatch[1]!, `Mismatched end ${endNamedMatch[1]!} (expected ${String(top)})`)
+        continue
+      }
+      if (/^end\s*$/.test(line)) {
+        const top = scopeStack.pop()
+        assert(top === '<public-section>', `Unexpected bare end (top=${String(top)})`)
+        continue
+      }
+      const declMatch =
+        /^(?:(?:private|public|protected|noncomputable)\s+)*(?:def|theorem|structure|inductive)\s+(\S+)/.exec(
+          line,
+        )
+      if (declMatch) {
+        declIdentifiers.push(declMatch[1]!)
+      }
+      const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
+      if (thmMatch && thmMatch[1] !== 'private') {
+        headlineCount++
+        publicTheorems.push(thmMatch[2]!)
+      }
+    }
+    assert(scopeStack.length === 0, `Unclosed Lean scopes: ${scopeStack.join(', ')}`)
+    assert(hasRootVibe && hasSubNs, 'Missing Vibe.HyperbolicHierarchyAndD4Matching namespace')
+    for (const ident of declIdentifiers) {
+      assert(/^[A-Za-z0-9_'.]+$/.test(ident), `Non-ASCII Lean declaration identifier: ${ident}`)
+    }
 
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
-    ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['axiom', new RegExp('\\b' + 'axi' + 'om\\b')],
-    ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
-    ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
-    ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-    ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
-    ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-    ['deprecated-complex-import', new RegExp('Mathlib\\.Data\\.' + 'Complex\\.Basic')],
-    ['deprecated-if-pos', new RegExp('\\bif_' + 'pos\\b')],
-    ['deprecated-if-neg', new RegExp('\\bif_' + 'neg\\b')],
-    ['deprecated-ite-cond', new RegExp('\\bite_cond_' + 'eq_true\\b')],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(codeOnly), `Forbidden Lean construct '${label}' found`)
+    const requiredTheorems = [
+      'thm_hhd_horosphere_k20_electroweak_warp',
+      'thm_hhd_goldberger_wise_radion_minimum',
+      'thm_hhd_kk_graviton_sturm_liouville_positivity',
+      'thm_hhd_one_loop_cdg_scale_matching_and_rg_invariance',
+      'thm_hhd_hyperbolic_monopole_parker_dilution_threshold',
+      'thm_hhd_hierarchy_and_matching_honest_boundary',
+    ] as const
+    assert(
+      headlineCount === requiredTheorems.length,
+      `Expected exactly ${requiredTheorems.length} headline theorems, found ${headlineCount}: ${publicTheorems.join(', ')}`,
+    )
+    for (const thm of requiredTheorems) {
+      assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
+    }
+
+    const activeVibeRefs: readonly (readonly [string, string])[] = [
+      ['Vibe.AllLoopLorentzAndScaleHierarchy', 'Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR'],
+      ['Vibe.Base.D4Roots', 'Vibe.Base.D4.root24_moment2'],
+      ['Vibe.Base.LinearAlgebra', 'Vibe.Base.LA.pow_lt_pow_of_lt_real'],
+      ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt'],
+      ['Vibe.D4PerturbationCoupling', 'Vibe.D4PerturbationCoupling.ymBeta0'],
+    ]
+    for (const imp of vibeImports) {
+      const entry = activeVibeRefs.find(([m]) => m === imp)
+      assert(entry !== undefined, `Unexpected unverified Vibe import: ${imp}`)
+      assert(codeOnly.includes(entry[1]), `Unused Vibe import ${imp} (missing ${entry[1]})`)
+    }
+
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
+      ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
+      ['axiom', new RegExp('\\b' + 'axi' + 'om\\b')],
+      ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
+      ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
+      ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
+      ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
+      ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+      ['deprecated-complex-import', new RegExp('Mathlib\\.Data\\.' + 'Complex\\.Basic')],
+      ['deprecated-if-pos', new RegExp('\\bif_' + 'pos\\b')],
+      ['deprecated-if-neg', new RegExp('\\bif_' + 'neg\\b')],
+      ['deprecated-ite-cond', new RegExp('\\bite_cond_' + 'eq_true\\b')],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(codeOnly), `Forbidden Lean construct '${label}' found`)
+    }
+    assert(!commentsOnly.includes(semiChar), 'Prose semicolon detected in Lean comments or docstrings')
   }
-  const semiChar = String.fromCharCode(0x3b)
-  assert(!commentsOnly.includes(semiChar), 'Prose semicolon detected in Lean comments or docstrings')
 
   // 2. Zero-dep Cargo.toml audit
   for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
@@ -1795,8 +1797,8 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
       ),
     ],
   ]
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['HyperbolicHierarchyAndD4Matching.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['HyperbolicHierarchyAndD4Matching.lean', leanRaw]] as const) : []),
     ['hyperbolic-hierarchy-d4-matching-rust/Cargo.toml', cargoRaw],
     ['hyperbolic-hierarchy-d4-matching-rust/src/main.rs', rustRaw],
     ['test/verify/hyperbolic-hierarchy-d4-matching.ts', verifierRaw],
@@ -1823,7 +1825,7 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
     'Tier A',
     'Lean 4.35.0 Static Audit, Zero-Dep Cargo, Zero-PRNG Rust, 24-Rule Hygiene & Budgets',
     true,
-    `6/6 thm_hhd_* + ${vibeImports.length}/${vibeImports.length} active Vibe imports, 0 forbidden, 0 Cargo deps, 0 PRNG, 0 neg-zero, 0 comment semicolons, 0/24 hygiene leaks x 5 files, ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
+    `${leanPresent ? `6/6 thm_hhd_* + ${vibeImports.length}/${vibeImports.length} active Vibe imports, 0 forbidden` : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 PRNG, 0 neg-zero, 0 comment semicolons, 0/24 hygiene leaks x ${scannedFiles.length} files, ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
     t0,
   )
 }

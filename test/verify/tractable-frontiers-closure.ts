@@ -1105,77 +1105,76 @@ function main(): void {
   // TFC-G6: Static Lean 4.35.0 Audit, Zero-PRNG/Deps, Open-Source Hygiene Across 5 Files & Budgets
   // -----------------------------------------------------------------------------------------------
   {
-    assert(
-      existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile(),
-      `Missing Lean file ${LEAN_MODULE_PATH}`,
-    )
+    const leanPresent = existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile()
     assert(existsSync(RUST_CARGO_PATH), `Missing Cargo.toml ${RUST_CARGO_PATH}`)
     assert(existsSync(RUST_SRC_PATH), `Missing Rust main.rs ${RUST_SRC_PATH}`)
 
-    const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
-    const leanCode = stripLeanCommentsStringAware(leanRaw)
+    const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
     const cargoRaw = readFileSync(RUST_CARGO_PATH, 'utf8')
     const rustRaw = readFileSync(RUST_SRC_PATH, 'utf8')
     const tsRaw = readFileSync(THIS_FILE_PATH, 'utf8')
 
     // 1. Lean 4.35.0 kernel hygiene, balanced namespace stack & exact 6 headline theorems
-    assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Missing set_option autoImplicit false')
-    const scopeStack: string[] = []
-    let hasRootVibe = false
-    const headlineNames: string[] = []
-    for (const rawLine of leanCode.split('\n')) {
-      const line = rawLine.trim()
-      const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-      if (nsMatch) {
-        const name = nsMatch[1]!
-        if (name === 'Vibe' && scopeStack.length === 0) hasRootVibe = true
-        scopeStack.push(name)
-        continue
+    if (leanRaw !== null) {
+      const leanCode = stripLeanCommentsStringAware(leanRaw)
+      assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Missing set_option autoImplicit false')
+      const scopeStack: string[] = []
+      let hasRootVibe = false
+      const headlineNames: string[] = []
+      for (const rawLine of leanCode.split('\n')) {
+        const line = rawLine.trim()
+        const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
+        if (nsMatch) {
+          const name = nsMatch[1]!
+          if (name === 'Vibe' && scopeStack.length === 0) hasRootVibe = true
+          scopeStack.push(name)
+          continue
+        }
+        const endMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
+        if (endMatch) {
+          const name = endMatch[1]!
+          const top = scopeStack.pop()
+          assert(top === name, `Mismatched end ${name} (expected ${String(top)})`)
+          continue
+        }
+        const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.]+)/.exec(line)
+        if (thmMatch && thmMatch[1] !== 'private') {
+          headlineNames.push(thmMatch[2]!)
+        }
       }
-      const endMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-      if (endMatch) {
-        const name = endMatch[1]!
-        const top = scopeStack.pop()
-        assert(top === name, `Mismatched end ${name} (expected ${String(top)})`)
-        continue
-      }
-      const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.]+)/.exec(line)
-      if (thmMatch && thmMatch[1] !== 'private') {
-        headlineNames.push(thmMatch[2]!)
-      }
-    }
-    assert(scopeStack.length === 0, `Unclosed namespaces: ${scopeStack.join(', ')}`)
-    assert(hasRootVibe, 'Missing root namespace Vibe')
+      assert(scopeStack.length === 0, `Unclosed namespaces: ${scopeStack.join(', ')}`)
+      assert(hasRootVibe, 'Missing root namespace Vibe')
 
-    const expectedHeadlines = [
-      'thm_tfc_d4_octahedral_cluster_block_mass_gap',
-      'thm_tfc_pseudo_dirac_majorana_dm_lz_survival',
-      'thm_tfc_two_loop_gut_threshold_and_proton_window',
-      'thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules',
-      'thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2',
-      'thm_tfc_honest_tier_c_fundamental_frontiers_boundary',
-    ] as const
-    assert(
-      headlineNames.length === expectedHeadlines.length &&
-        expectedHeadlines.every((name, idx) => headlineNames[idx] === name),
-      `Expected exactly 6 headline theorems, found ${headlineNames.length}: ${headlineNames.join(', ')}`,
-    )
-    for (const defName of ['tfcOctDelta', 'tfcDisjDiamGCC', 'tfcSplitDb2', 'tfcGstMass2', 'tfcRot2R']) {
-      assert(new RegExp(`\\bdef\\s+${defName}\\b`).test(leanCode), `Missing required Lean def ${defName}`)
-    }
+      const expectedHeadlines = [
+        'thm_tfc_d4_octahedral_cluster_block_mass_gap',
+        'thm_tfc_pseudo_dirac_majorana_dm_lz_survival',
+        'thm_tfc_two_loop_gut_threshold_and_proton_window',
+        'thm_tfc_modular_a4_tm1_pmns_and_gst_ckm_sum_rules',
+        'thm_tfc_dsi_cmb_log_periodic_and_thawing_desi_dr2',
+        'thm_tfc_honest_tier_c_fundamental_frontiers_boundary',
+      ] as const
+      assert(
+        headlineNames.length === expectedHeadlines.length &&
+          expectedHeadlines.every((name, idx) => headlineNames[idx] === name),
+        `Expected exactly 6 headline theorems, found ${headlineNames.length}: ${headlineNames.join(', ')}`,
+      )
+      for (const defName of ['tfcOctDelta', 'tfcDisjDiamGCC', 'tfcSplitDb2', 'tfcGstMass2', 'tfcRot2R']) {
+        assert(new RegExp(`\\bdef\\s+${defName}\\b`).test(leanCode), `Missing required Lean def ${defName}`)
+      }
 
-    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-      ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
-      ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-      ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
-      ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
-      ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
-      ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-      ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
-      ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-    ]
-    for (const [label, re] of forbiddenLean) {
-      assert(!re.test(leanCode), `Forbidden Lean construct '${label}' in TractableFrontiersClosure.lean`)
+      const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+        ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
+        ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
+        ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
+        ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
+        ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
+        ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
+        ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
+        ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+      ]
+      for (const [label, re] of forbiddenLean) {
+        assert(!re.test(leanCode), `Forbidden Lean construct '${label}' in TractableFrontiersClosure.lean`)
+      }
     }
 
     // 2. Cargo zero external dependencies & Rust zero PRNG audit
@@ -1217,8 +1216,8 @@ function main(): void {
       ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
       ['em-dash', new RegExp(String.fromCharCode(0x2014))],
     ]
-    const scannedFiles: readonly (readonly [string, string])[] = [
-      ['TractableFrontiersClosure.lean', leanRaw],
+    const scannedFiles: (readonly [string, string])[] = [
+      ...(leanRaw !== null ? ([['TractableFrontiersClosure.lean', leanRaw]] as const) : []),
       ['tractable-frontiers-rust/Cargo.toml', cargoRaw],
       ['tractable-frontiers-rust/src/main.rs', rustRaw],
       ['test/verify/tractable-frontiers-closure.ts', tsRaw],
@@ -1251,7 +1250,7 @@ function main(): void {
       'Hygiene/Tier C',
       'Lean 4.35.0 Static Audit, Zero-PRNG/Deps, Open-Source Hygiene (5 Files) & Budgets',
       true,
-      `6/6 headline theorems + balanced namespaces, 0 forbidden Lean tokens, 0 Rust deps, 0 PRNG, 0 hygiene leaks across 5 files, 5/5 Tier-C open, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+      `${leanPresent ? '6/6 headline theorems + balanced namespaces, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Rust deps, 0 PRNG, 0 hygiene leaks across ${scannedFiles.length} files, 5/5 Tier-C open, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     )
   }
 

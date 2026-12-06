@@ -27,6 +27,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Curved `{3,4,3,4}` Bulk-to-3D-`{4,3,4}`-Horosphere Projection
 
+Scope: Exact parabolic {4,3,4} horosphere Z^3 cusp invariance, Dirichlet-to-Neumann Schur-complement PSD bounds, W(B_3) vs W(F_4) isotropy contrast, and AdS_4/CFT_3 quadratic scaling roots.
+Does not prove: Interacting continuum holographic duality or derivation of 3+1D quantum gravity from discrete bulk-to-horosphere projections.
+
 Machine-checked Lean `4.35.0` formalization of the curved-bulk to flat-horosphere projection bridge:
 
 1. **`thm_bhp_parabolic_horosphere_z3_and_cusp_fix`**:

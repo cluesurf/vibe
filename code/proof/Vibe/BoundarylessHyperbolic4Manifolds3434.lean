@@ -26,6 +26,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Boundaryless Ideal-24-Cell Hyperbolic 4-Manifolds and Homological `b_2` Ternary qLDPC
 
+Scope: Explicit finite color-quotient local {3,4,3,4} isomorphisms, Gauss-Bonnet Euler and dual-chain nilpotency identities, and wall-free unitary walk spectra on finite covers.
+Does not prove: Infinite-volume continuum AdS/CFT duality or asymptotic linear-distance qLDPC scaling without congruence-cover expansion hypotheses.
+
 Machine-checked Lean `4.35.0` formalization of explicit finite, boundaryless, locally-`{3,4,3,4}`
 hyperbolic 4-manifolds, their exact `GF(3)` homological `b_2` ternary qLDPC chain complexes,
 and wall-free periodic `W(F_4)` unitary quantum walks versus infinite `{3,4,3,4}` escape:

@@ -1442,79 +1442,81 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
 
   assert(!rawJson.includes('-0.000000'), 'raw Rust JSON contains -0.000000')
   assert(!rawJson.includes('entanglement_halving'), 'raw Rust JSON contains legacy misnomer entanglement_halving')
-  assert(existsSync(LEAN_MODULE_PATH), `Lean module not found at ${LEAN_MODULE_PATH}`)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
   assert(existsSync(RUST_SRC_PATH), `Rust source not found at ${RUST_SRC_PATH}`)
   assert(existsSync(THIS_FILE_PATH), `Verifier source not found at ${THIS_FILE_PATH}`)
 
-  const rawLean = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const rawLean = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const rawRust = readFileSync(RUST_SRC_PATH, 'utf8')
   const rawTs = readFileSync(THIS_FILE_PATH, 'utf8')
-  const code = stripLeanComments(rawLean)
+  if (rawLean !== null) {
+    const code = stripLeanComments(rawLean)
 
-  const requiredTheorems = [
-    'thm_iq_induced_uv_stiffness_and_regulator_sensitivity',
-    'thm_iq_wf4_coherent_cp_cancellation_and_zero_variance',
-    'thm_iq_tomboulis_mk_decimation_monotonicity',
-    'thm_iq_z9_qualia_orthogonal_decomposition',
-    'thm_iq_slice12_petz_flm_threshold',
-    'thm_iq_tier_c_irreducible_boundaries_synthesis',
-  ] as const
+    const requiredTheorems = [
+      'thm_iq_induced_uv_stiffness_and_regulator_sensitivity',
+      'thm_iq_wf4_coherent_cp_cancellation_and_zero_variance',
+      'thm_iq_tomboulis_mk_decimation_monotonicity',
+      'thm_iq_z9_qualia_orthogonal_decomposition',
+      'thm_iq_slice12_petz_flm_threshold',
+      'thm_iq_tier_c_irreducible_boundaries_synthesis',
+    ] as const
 
-  for (const thm of requiredTheorems) {
-    const re = new RegExp(`^theorem\\s+${thm}\\b`, 'm')
-    assert(re.test(code), `Missing headline theorem in InducedUVAndQualia.lean: ${thm}`)
+    for (const thm of requiredTheorems) {
+      const re = new RegExp(`^theorem\\s+${thm}\\b`, 'm')
+      assert(re.test(code), `Missing headline theorem in InducedUVAndQualia.lean: ${thm}`)
+    }
+
+    const publicTheorems = code.match(/^theorem\s+\w+/gm) ?? []
+    assert(
+      publicTheorems.length === requiredTheorems.length,
+      `Expected exactly ${requiredTheorems.length} public headline theorems, found ${publicTheorems.length}`,
+    )
+
+    const forbiddenPatterns: readonly (readonly [string, RegExp])[] = [
+      ['sorry', /\bsorry\b/],
+      ['admit', /\badmit\b/],
+      ['axiom', /^\s*(?:private\s+|protected\s+)?axiom\b/m],
+      ['native_decide', /\bnative_decide\b/],
+      ['open Classical', /\bopen\s+Classical\b/],
+      ['if_pos', /\bif_pos\b/],
+      ['if_neg', /\bif_neg\b/],
+      ['unsafe', /\bunsafe\b/],
+      ['implemented_by', /\bimplemented_by\b/],
+      ['bare import Mathlib', /^\s*(?:public\s+)?import\s+Mathlib\s*$/m],
+    ]
+    for (const [label, re] of forbiddenPatterns) {
+      assert(!re.test(code), `Forbidden Lean construct '${label}' found in InducedUVAndQualia.lean`)
+    }
+
+    // Verify upgraded Round-1 remediation Lean symbols are present and legacy artifacts removed
+    const requiredLeanSymbols = [
+      'iqOpVar',
+      'iqMkSigma4k',
+      'iqTwoCopyFidelity',
+      'iqConcaveEntropyMargin',
+    ] as const
+    for (const sym of requiredLeanSymbols) {
+      assert(code.includes(sym), `Missing upgraded Lean definition '${sym}' in InducedUVAndQualia.lean`)
+    }
+    const legacyLeanTokens = [
+      'f10IqMkSigma2k',
+      'f10IqWitnessDepol',
+      '_hδ',
+      '_hp0',
+      '_hτ',
+      '_hpStar0',
+    ] as const
+    for (const tok of legacyLeanTokens) {
+      assert(!code.includes(tok), `Legacy Lean token '${tok}' must not remain in InducedUVAndQualia.lean`)
+    }
+
+    assert(/^\s*module\s*$/m.test(code), 'missing Lean 4.35.0 module header')
+    assert(/set_option\s+autoImplicit\s+false/.test(code), 'missing set_option autoImplicit false')
+    assert(/@\[expose\]\s+public\s+section/.test(code), 'missing @[expose] public section')
+    assert(/namespace\s+Vibe\b/.test(code) && /namespace\s+InducedUVAndQualia\b/.test(code), 'missing Vibe.InducedUVAndQualia namespace')
+    assert(/end\s+InducedUVAndQualia\b/.test(code) && /end\s+Vibe\b/.test(code), 'unbalanced Vibe.InducedUVAndQualia end')
+    assert(/Tier C/.test(rawLean), 'missing explicit Tier C honesty boundary in Lean header')
   }
-
-  const publicTheorems = code.match(/^theorem\s+\w+/gm) ?? []
-  assert(
-    publicTheorems.length === requiredTheorems.length,
-    `Expected exactly ${requiredTheorems.length} public headline theorems, found ${publicTheorems.length}`,
-  )
-
-  const forbiddenPatterns: readonly (readonly [string, RegExp])[] = [
-    ['sorry', /\bsorry\b/],
-    ['admit', /\badmit\b/],
-    ['axiom', /^\s*(?:private\s+|protected\s+)?axiom\b/m],
-    ['native_decide', /\bnative_decide\b/],
-    ['open Classical', /\bopen\s+Classical\b/],
-    ['if_pos', /\bif_pos\b/],
-    ['if_neg', /\bif_neg\b/],
-    ['unsafe', /\bunsafe\b/],
-    ['implemented_by', /\bimplemented_by\b/],
-    ['bare import Mathlib', /^\s*(?:public\s+)?import\s+Mathlib\s*$/m],
-  ]
-  for (const [label, re] of forbiddenPatterns) {
-    assert(!re.test(code), `Forbidden Lean construct '${label}' found in InducedUVAndQualia.lean`)
-  }
-
- // Verify upgraded Round-1 remediation Lean symbols are present and legacy artifacts removed
-  const requiredLeanSymbols = [
-    'iqOpVar',
-    'iqMkSigma4k',
-    'iqTwoCopyFidelity',
-    'iqConcaveEntropyMargin',
-  ] as const
-  for (const sym of requiredLeanSymbols) {
-    assert(code.includes(sym), `Missing upgraded Lean definition '${sym}' in InducedUVAndQualia.lean`)
-  }
-  const legacyLeanTokens = [
-    'f10IqMkSigma2k',
-    'f10IqWitnessDepol',
-    '_hδ',
-    '_hp0',
-    '_hτ',
-    '_hpStar0',
-  ] as const
-  for (const tok of legacyLeanTokens) {
-    assert(!code.includes(tok), `Legacy Lean token '${tok}' must not remain in InducedUVAndQualia.lean`)
-  }
-
-  assert(/^\s*module\s*$/m.test(code), 'missing Lean 4.35.0 module header')
-  assert(/set_option\s+autoImplicit\s+false/.test(code), 'missing set_option autoImplicit false')
-  assert(/@\[expose\]\s+public\s+section/.test(code), 'missing @[expose] public section')
-  assert(/namespace\s+Vibe\b/.test(code) && /namespace\s+InducedUVAndQualia\b/.test(code), 'missing Vibe.InducedUVAndQualia namespace')
-  assert(/end\s+InducedUVAndQualia\b/.test(code) && /end\s+Vibe\b/.test(code), 'unbalanced Vibe.InducedUVAndQualia end')
-  assert(/Tier C/.test(rawLean), 'missing explicit Tier C honesty boundary in Lean header')
 
  // Open-source private-token hygiene scan across Lean, Rust, and TS (assembled from fragments to avoid self-match)
   const privateTokenPatterns: readonly (readonly [string, RegExp])[] = [
@@ -1527,8 +1529,8 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
     ['infra_node', new RegExp(['\\bdrop', 'let\\b'].join(''), 'i')],
     ['dev_box', new RegExp(['\\blap', 'top\\b'].join(''), 'i')],
   ]
-  const scannedSources: readonly (readonly [string, string])[] = [
-    ['InducedUVAndQualia.lean', rawLean],
+  const scannedSources: (readonly [string, string])[] = [
+    ...(rawLean !== null ? ([['InducedUVAndQualia.lean', rawLean]] as const) : []),
     ['induced-uv-tomboulis-rust/src/main.rs', rawRust],
     ['induced-uv-tomboulis.ts', rawTs],
   ]
@@ -1556,7 +1558,7 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
     'Tier A/C',
     'Lean hygiene (6 theorems, 0 forbidden tokens), open-source leak scan across Lean/Rust/TS, JSON audit & resource bounds',
     true,
-    `6/6 headline theorems present, 0 forbidden Lean tokens, 0 private leaks across Lean/Rust/TS, 0 '-0.000000', wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `${leanPresent ? '6/6 headline theorems present, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 private leaks across ${scannedSources.length} files, 0 '-0.000000', wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

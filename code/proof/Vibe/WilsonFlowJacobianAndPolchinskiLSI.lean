@@ -12,9 +12,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Vibe.Base.D4Roots
 public import Vibe.Base.RealAnalysis
 public import Vibe.D4YangMillsMassGapAnd24CellGauge
-public import Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -31,6 +31,9 @@ import Mathlib.Tactic.Ring
 
 /-!
 # Vibe Theory: Non-Local 4D Wilson-Flow Jacobian Bounds and Polchinski-HJB Renormalization Flow
+
+Scope: Exact SU(2) Liouville trace monotonicity band, skew connection trace and Gronwall bounds, pushforward Hessian concavity obstructions, Polchinski-HJB Cole-Hopf and Prekopa-Leindler identities, and UV-band stall scale t_stall(beta).
+Does not prove: Global non-local 4D Wilson-flow log-Sobolev constant positivity across g ~ 1 or the continuum 4D Yang-Mills mass gap.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked
 headline theorems governing the non-local Wilson-flow Jacobian `det(D Phi_t)`, the non-Abelian
@@ -1057,14 +1060,28 @@ theorem thm_wfj_polchinski_hjb_cole_hopf_and_prekopa_leindler :
 
 /-! ## Section 5: Bauerschmidt-Bodineau UV-Band Curvature Discriminant Across `g ~ 1` -/
 
+/-- Root-derived count of `D_4` triangles incident on root `i : Fin 24` (`r_i . r_j = 1`). -/
+def wfjD4EdgeTriCount (i : Fin 24) : ℕ :=
+  ∑ j : Fin 24,
+    if (∑ μ : Fin 4, Vibe.Base.D4.root24 i μ * Vibe.Base.D4.root24 j μ) = 1 then 1 else 0
+
+/-- Global 4D `D_4` (`z_p = 8` triangles per edge) joint 3-link Bakry-Emery curvature lower bound
+    for `S_W = -(beta / 2) sum_p Re Tr U_p` on unit `S^3` (`Ric_{SU(2)} = 2`). -/
+def wfjKappaJoint (beta : ℝ) : ℝ :=
+  2 - 3 * 8 * beta
+
 /-- Exact Bauerschmidt-Bodineau UV-band curvature discriminant on 4D `D_4` `SU(2)`:
     `kappa_eff(beta, t) = 2 - 24 * beta + t^(-1)`. -/
 noncomputable def wfjKappaEff (beta t : ℝ) : ℝ :=
-  Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyKappaJoint beta + t⁻¹
+  wfjKappaJoint beta + t⁻¹
 
 /-- Exact Polchinski UV-band stall scale `t_stall(beta) = 1 / (24 * beta - 2)` for `beta > 1 / 12`. -/
 noncomputable def wfjPolchinskiStall (beta : ℝ) : ℝ :=
   1 / (24 * beta - 2)
+
+private theorem wfj_d4_edge_tri_count_eight :
+    ∀ i : Fin 24, wfjD4EdgeTriCount i = 8 := by
+  decide
 
 private theorem wfj_stall_properties (beta : ℝ) (hBeta : 1 / 12 < beta) :
     0 < wfjPolchinskiStall beta ∧
@@ -1075,7 +1092,7 @@ private theorem wfj_stall_properties (beta : ℝ) (hBeta : 1 / 12 < beta) :
   have hStallPos : 0 < wfjPolchinskiStall beta := div_pos one_pos hdPos
   refine ⟨hStallPos, ?_, ?_, ?_⟩
   · intro t htPos htLt
-    unfold wfjKappaEff Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyKappaJoint
+    unfold wfjKappaEff wfjKappaJoint
     unfold wfjPolchinskiStall at htLt
     have hProd : t * (24 * beta - 2) < 1 := (lt_div_iff₀ hdPos).mp htLt
     have hInvGt : 24 * beta - 2 < t⁻¹ := by
@@ -1084,12 +1101,12 @@ private theorem wfj_stall_properties (beta : ℝ) (hBeta : 1 / 12 < beta) :
         rw [mul_comm t (24 * beta - 2), mul_assoc, mul_inv_cancel₀ (ne_of_gt htPos), mul_one]
       linarith
     linarith
-  · unfold wfjKappaEff Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyKappaJoint wfjPolchinskiStall
+  · unfold wfjKappaEff wfjKappaJoint wfjPolchinskiStall
     rw [one_div, inv_inv]
     ring
   · intro t htGt
     have htPos : 0 < t := lt_trans hStallPos htGt
-    unfold wfjKappaEff Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyKappaJoint
+    unfold wfjKappaEff wfjKappaJoint
     unfold wfjPolchinskiStall at htGt
     have hProd : 1 < t * (24 * beta - 2) := (div_lt_iff₀ hdPos).mp htGt
     have hInvLt : t⁻¹ < 24 * beta - 2 := by
@@ -1107,10 +1124,9 @@ private theorem wfj_stall_properties (beta : ℝ) (hBeta : 1 / 12 < beta) :
        `kappa_eff(beta, t_stall) = 0`, and `kappa_eff(beta, t) < 0` on `(t_stall, infinity)`.
     3. Strict monotonic shrinking of the UV Polchinski band as `beta` increases across `g ~ 1`,
        with exact `D_4` crossover witness `t_stall(5/4) = 1/28` and bridge to
-       `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills` and
        `Vibe.D4YangMillsMassGapAnd24CellGauge`. -/
 theorem thm_wfj_polchinski_lsi_g1_stall_discriminant :
-    ((∀ i : Fin 24, Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyD4EdgeTriCount i = 8) ∧
+    ((∀ i : Fin 24, wfjD4EdgeTriCount i = 8) ∧
      (∀ beta t : ℝ, wfjKappaEff beta t = 2 - 24 * beta + t⁻¹) ∧
      (1 / 12 : ℝ) < Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin) ∧
     (∀ beta t : ℝ, 0 ≤ beta → beta ≤ 1 / 12 → 0 < t → 0 < wfjKappaEff beta t) ∧
@@ -1122,15 +1138,14 @@ theorem thm_wfj_polchinski_lsi_g1_stall_discriminant :
     ((∀ beta1 beta2 : ℝ, 1 / 12 < beta1 → beta1 < beta2 →
         wfjPolchinskiStall beta2 < wfjPolchinskiStall beta1) ∧
      wfjPolchinskiStall (5 / 4) = 1 / 28) := by
-  have hTri8 := Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.thm_wty_exact_3link_bakry_emery_and_flat_toron_zero_curvature.2.1.1
   have hBasinGt : (1 / 12 : ℝ) < Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin := by
     unfold Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin
     norm_num
-  refine ⟨⟨hTri8, fun beta t => by
-      unfold wfjKappaEff Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyKappaJoint; ring,
+  refine ⟨⟨wfj_d4_edge_tri_count_eight, fun beta t => by
+      unfold wfjKappaEff wfjKappaJoint; ring,
       hBasinGt⟩, ?_, wfj_stall_properties, ⟨?_, ?_⟩⟩
   · intro beta t _ hLe htPos
-    unfold wfjKappaEff Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyKappaJoint
+    unfold wfjKappaEff wfjKappaJoint
     have hInvPos : 0 < t⁻¹ := inv_pos.mpr htPos
     linarith
   · intro beta1 beta2 hB1 hLt

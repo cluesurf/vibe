@@ -20,6 +20,9 @@ import Vibe.Base.LinearAlgebra
 /-!
 # Vibe Theory: Frontier 2: 4D `D_4` Yang-Mills Reflection Positivity, Electric-Flux Peierls Propagation, and Continuum Reduction
 
+Scope: Finite-state 4D D_4 time-reflection OS positivity, tree-level SO(4) O(a^2) cancellation, electric-flux Peierls propagation vs magnetic vortex scaling, Wilson-flow monotonicity, and O(a^4) Richardson error bounds.
+Does not prove: Unconditional 4D continuum Yang-Mills existence, uniform crossover control, or the Clay Millennium mass-gap problem.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.Geometry` with six machine-checked
 headline theorems underpinning the 4D `D_4` vs `ℤ⁴` continuum-scaling engine
 (`code/compute/physics/ym-continuum-rust/`) and verification suite

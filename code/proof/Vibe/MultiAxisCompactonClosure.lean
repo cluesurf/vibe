@@ -23,6 +23,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Multi-Axis Compacton Closure, Exact `ℓ²(ℤ)` Bare-`U` Exclusion & `U²` Szegedy Spectral Gap
 
+Scope: Exact 100% S^1 finite-support multi-axis compacton exclusion, bare-U ell^2(Z) parabolic and band no-eigenstate proofs, and triality plaquette U^2 Szegedy spectral gap bounds.
+Does not prove: Existence of bound multi-body soliton particles or emergent mass gaps in higher-dimensional interacting extensions.
+
 Lean `4.35.0` + Mathlib formal verification module establishing three unconditional headline theorems
 closing the final `2.7641%` residual `S¹` compacton arc `(0, θ_4]` and `θ = 0`:
 

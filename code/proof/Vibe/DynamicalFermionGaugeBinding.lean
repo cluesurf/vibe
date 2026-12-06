@@ -25,6 +25,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Dynamical Fermion-Gauge Binding Beyond Static Background Fields
 
+Scope: Finite-lattice fermion CAR and covariant Gauss commutation, Sylvester meson binding gaps, string-breaking avoided crossings, SU(2) color-singlet hadron invariants, and matter-gauge entanglement bounds.
+Does not prove: Continuum 3+1D QCD confinement, chiral symmetry breaking, or dynamical emergence of gauge links from zero-link bare U.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing six machine-checked
 headline theorems governing dynamical fermion-gauge binding, string breaking, non-Abelian `SU(2)`
 color-singlet hadrons, matter-gauge entanglement, and the epistemic boundary separating bare-`U`
@@ -1247,6 +1250,7 @@ noncomputable def dfbSu2Casimir (twoJ : ℕ) : ℝ :=
        `a_target < L_phys / L_max`, and the unbounded `SU(2)`/`SU(3)` Casimir ladder exceeds EVERY
        finite quantum-link truncation ceiling `M`, cleanly demarcating continuum 3+1D QCD hadron
        spectroscopy as an open frontier. -/
+-- [helper] Demoted from headline ledger: cross-module re-export bundle and elementary lattice-spacing monotonicity.
 theorem thm_dfb_tier_c_bare_u_contact_vs_continuum_qcd :
     ((∀ (χ : ChiralInvariant) (l₀ : Fin 12) (τ : Sign) (r : Bool) (c₀ : HoneycombConfig),
         univLineToneRoleParity l₀ τ r c₀ = true →

@@ -15,7 +15,6 @@ public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import Vibe.AllLoopLorentzAndScaleHierarchy
 public import Vibe.Base.D4Roots
 public import Vibe.Base.LinearAlgebra
 public import Vibe.Base.Q8
@@ -35,6 +34,9 @@ import Mathlib.Tactic.Ring
 
 /-!
 # Vibe Theory: 4D `D_4` Reflection Positivity, 4D Chessboard Estimate, and `SO(5)` Quantum-Link D-Theory
+
+Scope: Exact 4D D_4 site-mirror and root-mirror Osterwalder-Schrader reflection positivity, 16-block chessboard estimates, SO(5) spinor quantum-link SU(2) Gauss invariance, and 5D D-theory vs hyperbolic warp scaling.
+Does not prove: Existence of a 5D non-Abelian Coulomb phase, continuum 4D Yang-Mills reconstruction, or emergence of SO(5) links from bare U.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module unifying unconditional 4D `D_4`
 Osterwalder-Schrader reflection positivity (both site mirrors `x_0 = 0` and root mirrors
@@ -1743,11 +1745,18 @@ noncomputable def rqdEffInvGSq (rhoS : ℝ) (L5 : ℕ) : ℝ :=
 noncomputable def rqdDTheoryXi (c0 rhoS : ℝ) (N L5 : ℕ) : ℝ :=
   c0 * Real.exp (rhoS * (L5 : ℝ) / (2 * rqdSuNB0 N))
 
+/-- Real `{3,4,3,4}` radial horosphere scaling eigenvalue `lambda = 3 + 2 sqrt 2`. -/
+noncomputable def rqdLambdaR : ℝ :=
+  3 + 2 * Real.sqrt 2
+
+/-- Real inverse `{3,4,3,4}` radial horosphere scaling eigenvalue `lambda^{-1} = 3 - 2 sqrt 2`. -/
+noncomputable def rqdLambdaInvR : ℝ :=
+  3 - 2 * Real.sqrt 2
+
 /-- Effective 4D coupling summed across `L` hyperbolic `{3,4,3,4}` shells with decaying radial warp
     `w_r = lambda^{-r}` (`lambda = 3 + 2 sqrt 2`). -/
 noncomputable def rqdWarpedEffBeta (beta5 : ℝ) (L : ℕ) : ℝ :=
-  beta5 * Vibe.Base.RealAnalysis.geomPartialSumReal
-    Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR L
+  beta5 * Vibe.Base.RealAnalysis.geomPartialSumReal rqdLambdaInvR L
 
 /-- Headline Theorem 5 (D-Theory Exponential Correlation Length, Escape from Classical Subgroup
     Freezing, and `{3,4,3,4}` Decaying-Warp Saturation vs Flat Horosphere Stacks):
@@ -1762,8 +1771,7 @@ noncomputable def rqdWarpedEffBeta (beta5 : ℝ) (L : ℕ) : ℝ :=
        `dS > 0` and freeze constant `C_f > 0`, classical bare coupling `beta > C_f / dS` forces
        `exp(-beta * dS) < exp(-C_f)`, whereas uniform D-Theory `rqdEffInvGSq rhoS L_5` exceeds
        `C_f / dS` at finite `L_5` without any discrete freezing wall.
-    4. Sharp `{3,4,3,4}` geometric dichotomy (bridged directly to
-       `Vibe.AllLoopLorentzAndScaleHierarchy`): a decaying radial warp `w_r = lambda^{-r}`
+    4. Sharp `{3,4,3,4}` geometric dichotomy: a decaying radial warp `w_r = lambda^{-r}`
        (`lambda = 3 + 2 sqrt 2`) obeys
        `rqdWarpedEffBeta beta5 L = beta5 * (1 - lambda^{-L}) / (1 - lambda^{-1}) < beta5 * (lambda / (lambda - 1)) < (121 / 100) * beta5`
        for ALL `L : Nat` (strictly bounded saturation), whereas a uniform flat horosphere stack
@@ -1784,11 +1792,11 @@ theorem thm_rqd_dtheory_dimensional_reduction_exponential_xi_and_hyperbolic_dept
     (∀ beta5 : ℝ, 0 < beta5 →
       (∀ L : ℕ,
         rqdWarpedEffBeta beta5 L =
-          beta5 * ((1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR ^ L) /
-            (1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR)) ∧
+          beta5 * ((1 - rqdLambdaInvR ^ L) /
+            (1 - rqdLambdaInvR)) ∧
         rqdWarpedEffBeta beta5 L <
-          beta5 * (Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR /
-            (Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR - 1)) ∧
+          beta5 * (rqdLambdaR /
+            (rqdLambdaR - 1)) ∧
         rqdWarpedEffBeta beta5 L < (121 / 100 : ℝ) * beta5) ∧
       (∀ B : ℝ, ∃ L : ℕ, B < beta5 * (L : ℝ))) := by
   have hB0Eq2 : rqdSuNB0 2 = Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0 := by
@@ -1800,16 +1808,19 @@ theorem thm_rqd_dtheory_dimensional_reduction_exponential_xi_and_hyperbolic_dept
     unfold rqdSuNB0
     have hNR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
     exact div_pos (mul_pos (by norm_num) hNR) (mul_pos (by norm_num) (sq_pos_of_pos Real.pi_pos))
-  have hLamCert := Vibe.AllLoopLorentzAndScaleHierarchy.thm_all_exact_zsqrt2_horosphere_exponential_scale_hierarchy.2.2
-  have hLamProd :
-      Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR *
-      Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR = 1 := hLamCert.1
-  have hLamGt58 : (58 / 10 : ℝ) < Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR := hLamCert.2.1
-  have hLamPos : (0 : ℝ) < Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR := by linarith
-  have hLamInvPos : (0 : ℝ) < Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR := by nlinarith
-  have hLamInvLt1 : Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR < 1 := by nlinarith
-  have hOneSubPos : (0 : ℝ) < 1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR := by linarith
-  have hLamSubPos : (0 : ℝ) < Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR - 1 := by linarith
+  have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hNn2 : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+  have hLamProd : rqdLambdaR * rqdLambdaInvR = 1 := by
+    unfold rqdLambdaR rqdLambdaInvR
+    nlinarith
+  have hLamGt58 : (58 / 10 : ℝ) < rqdLambdaR := by
+    unfold rqdLambdaR
+    nlinarith
+  have hLamPos : (0 : ℝ) < rqdLambdaR := by linarith
+  have hLamInvPos : (0 : ℝ) < rqdLambdaInvR := by nlinarith
+  have hLamInvLt1 : rqdLambdaInvR < 1 := by nlinarith
+  have hOneSubPos : (0 : ℝ) < 1 - rqdLambdaInvR := by linarith
+  have hLamSubPos : (0 : ℝ) < rqdLambdaR - 1 := by linarith
   refine ⟨⟨hB0Eq2, hB0Pos⟩, ?_, ?_, ?_⟩
   · intro N c0 rhoS hN hc0 hRho
     have hb0 : 0 < rqdSuNB0 N := hB0Pos N hN
@@ -1867,44 +1878,44 @@ theorem thm_rqd_dtheory_dimensional_reduction_exponential_xi_and_hyperbolic_dept
       exact h1
   · intro beta5 hB5
     have hRatioEq :
-        1 / (1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR) =
-          Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR /
-            (Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR - 1) := by
+        1 / (1 - rqdLambdaInvR) =
+          rqdLambdaR /
+            (rqdLambdaR - 1) := by
       rw [div_eq_div_iff (ne_of_gt hOneSubPos) (ne_of_gt hLamSubPos)]
       linarith [hLamProd]
     have hRatioLt :
-        Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR /
-          (Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR - 1) < (121 / 100 : ℝ) := by
+        rqdLambdaR /
+          (rqdLambdaR - 1) < (121 / 100 : ℝ) := by
       rw [div_lt_div_iff₀ hLamSubPos (by norm_num : (0 : ℝ) < 100)]
       linarith [hLamGt58]
     refine ⟨fun L => ?_, fun B => ?_⟩
     · have hGeom := Vibe.Base.RealAnalysis.geomPartialSum_mul
-        Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR L
+        rqdLambdaInvR L
       have hSumEq :
           Vibe.Base.RealAnalysis.geomPartialSumReal
-              Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR L =
-            (1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR ^ L) /
-              (1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR) := by
+              rqdLambdaInvR L =
+            (1 - rqdLambdaInvR ^ L) /
+              (1 - rqdLambdaInvR) := by
         rw [eq_div_iff (ne_of_gt hOneSubPos)]
         exact hGeom
-      have hPowPos : 0 < Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR ^ L :=
+      have hPowPos : 0 < rqdLambdaInvR ^ L :=
         pow_pos hLamInvPos L
       have hSumLt :
-          (1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR ^ L) /
-            (1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR) <
-          1 / (1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR) :=
+          (1 - rqdLambdaInvR ^ L) /
+            (1 - rqdLambdaInvR) <
+          1 / (1 - rqdLambdaInvR) :=
         (div_lt_div_iff₀ hOneSubPos hOneSubPos).mpr (by nlinarith)
       rw [hRatioEq] at hSumLt
       unfold rqdWarpedEffBeta
       rw [hSumEq]
       refine ⟨rfl, mul_lt_mul_of_pos_left hSumLt hB5, ?_⟩
-      have h1 : beta5 * ((1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR ^ L) /
-            (1 - Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaInvR)) <
-          beta5 * (Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR /
-            (Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR - 1)) :=
+      have h1 : beta5 * ((1 - rqdLambdaInvR ^ L) /
+            (1 - rqdLambdaInvR)) <
+          beta5 * (rqdLambdaR /
+            (rqdLambdaR - 1)) :=
         mul_lt_mul_of_pos_left hSumLt hB5
-      have h2 : beta5 * (Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR /
-            (Vibe.AllLoopLorentzAndScaleHierarchy.allLambdaR - 1)) <
+      have h2 : beta5 * (rqdLambdaR /
+            (rqdLambdaR - 1)) <
           beta5 * (121 / 100 : ℝ) :=
         mul_lt_mul_of_pos_left hRatioLt hB5
       linarith

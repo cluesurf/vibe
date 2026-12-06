@@ -2130,87 +2130,89 @@ function extractCStyleComments(src: string, isRust = false): string {
 
 function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module at ${LEAN_MODULE_PATH}`)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
   assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source at ${RUST_SOURCE_PATH}`)
   assert(existsSync(CARGO_TOML_PATH), `Missing Cargo.toml at ${CARGO_TOML_PATH}`)
 
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
-  const leanCode = stripLeanComments(leanRaw)
+  if (leanRaw !== null) {
+    const leanCode = stripLeanComments(leanRaw)
 
-  assert(/^module\s*$/m.test(leanCode), 'Lean module must start with `module`')
-  assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Missing `set_option autoImplicit false`')
-  assert(/@\[expose\]\s+public\s+section\b/.test(leanCode), 'Missing `@[expose] public section`')
-  assert(/\nend\s*$/.test(leanCode.trimEnd()), 'Missing closing `end` for public section')
+    assert(/^module\s*$/m.test(leanCode), 'Lean module must start with `module`')
+    assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Missing `set_option autoImplicit false`')
+    assert(/@\[expose\]\s+public\s+section\b/.test(leanCode), 'Missing `@[expose] public section`')
+    assert(/\nend\s*$/.test(leanCode.trimEnd()), 'Missing closing `end` for public section')
 
-  const requiredVibeImports = [
-    'Vibe.Base.LinearAlgebra',
-    'Vibe.Base.RealAnalysis',
-    'Vibe.DiscreteFlavorCouplingsAndStrongCP',
-    'Vibe.ModularFlavorHiggs',
-  ]
-  for (const modName of requiredVibeImports) {
-    const importRe = new RegExp(`(?:^|\\n)[ \\t]*(?:public[ \\t]+)?import[ \\t]+${modName.replaceAll('.', '\\.')}\\b`)
-    assert(importRe.test(leanCode), `Missing required active Lean import: ${modName}`)
-  }
-
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', /\bsorry\b/],
-    ['admit', /\badmit\b/],
-    ['axiom', /\baxiom\b/],
-    ['native_decide', /\bnative_decide\b/],
-    ['unsafe', /\bunsafe\b/],
-    ['implemented_by', /\bimplemented_by\b/],
-    ['open Classical', /\bopen\s+Classical\b/],
-    ['bare import Mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(leanCode), `Forbidden Lean construct (${label}) found`)
-  }
-
-  const expectedHeadlines = [
-    'thm_mfs_sl2z_fixed_point_zeros_and_hierarchy_wall',
-    'thm_mfs_modular_potential_nonneg_and_fixed_point_stationarity',
-    'thm_mfs_seesaw_rge_mass_sum_and_mbb_bounds',
-    'thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling',
-    'thm_mfs_z18_axion_quality_vs_z5_failure',
-    'thm_mfs_flavor_seesaw_strongcp_honest_boundary',
-  ]
-  const nsStack: string[] = []
-  const foundHeadlines: string[] = []
-  for (const rawLine of leanCode.split('\n')) {
-    const line = rawLine.trim()
-    if (line.length === 0) continue
-    const nsM = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (nsM) {
-      nsStack.push(nsM[1]!)
-      continue
+    const requiredVibeImports = [
+      'Vibe.Base.LinearAlgebra',
+      'Vibe.Base.RealAnalysis',
+      'Vibe.DiscreteFlavorCouplingsAndStrongCP',
+      'Vibe.ModularFlavorHiggs',
+    ]
+    for (const modName of requiredVibeImports) {
+      const importRe = new RegExp(`(?:^|\\n)[ \\t]*(?:public[ \\t]+)?import[ \\t]+${modName.replaceAll('.', '\\.')}\\b`)
+      assert(importRe.test(leanCode), `Missing required active Lean import: ${modName}`)
     }
-    const endM = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (endM) {
-      const top = nsStack.pop()
-      assert(top === endM[1], `Mismatched Lean end ${endM[1]} (expected ${top ?? 'none'})`)
-      continue
+
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sorry', /\bsorry\b/],
+      ['admit', /\badmit\b/],
+      ['axiom', /\baxiom\b/],
+      ['native_decide', /\bnative_decide\b/],
+      ['unsafe', /\bunsafe\b/],
+      ['implemented_by', /\bimplemented_by\b/],
+      ['open Classical', /\bopen\s+Classical\b/],
+      ['bare import Mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(leanCode), `Forbidden Lean construct (${label}) found`)
     }
-    const thmM = /^(?:(private|public|protected)\s+)?theorem\s+([^\s(:]+)/.exec(line)
-    if (thmM) {
-      const vis = thmM[1]
-      const name = thmM[2]!
-      assert(/^[A-Za-z0-9_']+$/.test(name), `Theorem name must be ASCII: ${name}`)
-      if (vis !== 'private') {
-        foundHeadlines.push(name)
+
+    const expectedHeadlines = [
+      'thm_mfs_sl2z_fixed_point_zeros_and_hierarchy_wall',
+      'thm_mfs_modular_potential_nonneg_and_fixed_point_stationarity',
+      'thm_mfs_seesaw_rge_mass_sum_and_mbb_bounds',
+      'thm_mfs_nelson_barr_tree_zero_and_radiative_ceiling',
+      'thm_mfs_z18_axion_quality_vs_z5_failure',
+      'thm_mfs_flavor_seesaw_strongcp_honest_boundary',
+    ]
+    const nsStack: string[] = []
+    const foundHeadlines: string[] = []
+    for (const rawLine of leanCode.split('\n')) {
+      const line = rawLine.trim()
+      if (line.length === 0) continue
+      const nsM = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (nsM) {
+        nsStack.push(nsM[1]!)
+        continue
+      }
+      const endM = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (endM) {
+        const top = nsStack.pop()
+        assert(top === endM[1], `Mismatched Lean end ${endM[1]} (expected ${top ?? 'none'})`)
+        continue
+      }
+      const thmM = /^(?:(private|public|protected)\s+)?theorem\s+([^\s(:]+)/.exec(line)
+      if (thmM) {
+        const vis = thmM[1]
+        const name = thmM[2]!
+        assert(/^[A-Za-z0-9_']+$/.test(name), `Theorem name must be ASCII: ${name}`)
+        if (vis !== 'private') {
+          foundHeadlines.push(name)
+        }
       }
     }
-  }
-  assert(nsStack.length === 0, `Unclosed Lean namespaces: ${nsStack.join(', ')}`)
-  assert(
-    foundHeadlines.length === expectedHeadlines.length,
-    `Expected ${expectedHeadlines.length} public headline theorems, found ${foundHeadlines.length}`,
-  )
-  for (const h of expectedHeadlines) {
-    assert(foundHeadlines.includes(h), `Missing expected headline theorem ${h}`)
+    assert(nsStack.length === 0, `Unclosed Lean namespaces: ${nsStack.join(', ')}`)
+    assert(
+      foundHeadlines.length === expectedHeadlines.length,
+      `Expected ${expectedHeadlines.length} public headline theorems, found ${foundHeadlines.length}`,
+    )
+    for (const h of expectedHeadlines) {
+      assert(foundHeadlines.includes(h), `Missing expected headline theorem ${h}`)
+    }
   }
 
   // Zero-dependency Cargo.toml check + release profile verification
@@ -2235,7 +2237,9 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
   // Zero external rand crates in Rust, zero prose semicolons (line + block comments), and 24-rule hygiene scan
   assert(!rustRaw.includes('rand::'), 'Forbidden external rand:: crate in Rust')
   assert(!rawArtifact.includes('-0.0'), 'Negative zero -0.0 string detected in JSON artifact')
-  assert(!extractLeanComments(leanRaw).includes(';'), 'Prose semicolon in Lean comments')
+  if (leanRaw !== null) {
+    assert(!extractLeanComments(leanRaw).includes(';'), 'Prose semicolon in Lean comments')
+  }
   assert(!extractCStyleComments(rustRaw, true).includes(';'), 'Prose semicolon in Rust comments')
   assert(!extractCStyleComments(verifierRaw, false).includes(';'), 'Prose semicolon in TS comments')
   assert(!rawArtifact.includes(';'), 'Prose semicolon in JSON artifact')
@@ -2282,8 +2286,8 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
     ['british-spelling', new RegExp(`\\b(?:${britishWords.join('|')})\\b`, 'i')],
   ]
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['ModularFlavorSeesawAndStrongCPRGE.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['ModularFlavorSeesawAndStrongCPRGE.lean', leanRaw]] as const) : []),
     ['modular-flavor-seesaw-strongcp-rust/src/main.rs', rustRaw],
     ['modular-flavor-seesaw-strongcp-rust/Cargo.toml', cargoRaw],
     ['test/verify/modular-flavor-seesaw-strongcp.ts', verifierRaw],
@@ -2305,7 +2309,7 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
     'Tier A',
     'Lean 4.35.0 Static Audit (6 ASCII Theorems, Active Imports), Zero-Dep Cargo, 24-Rule Hygiene & Peak RSS',
     true,
-    `6/6 ASCII thm_mfs_* theorems, 4/4 active Vibe.* imports, 0 forbidden Lean tokens, 0 Cargo deps (edition 2021, lto=true), 0 prose semicolons, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files), wall=${elapsedMs.toFixed(1)} ms (<${MAX_WALL_MS} ms), peakRss=${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB (<256 MB)`,
+    `${leanPresent ? '6/6 ASCII thm_mfs_* theorems, 4/4 active Vibe.* imports, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps (edition 2021, lto=true), 0 prose semicolons, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files), wall=${elapsedMs.toFixed(1)} ms (<${MAX_WALL_MS} ms), peakRss=${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

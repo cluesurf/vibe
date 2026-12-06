@@ -30,6 +30,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Dynamical Horizon Entropy Sink & Closed-Unitary Subsystem Purification
 
+Scope: Global unitary purity conservation alongside local subsystem entropy export, hyperbolic tree escape vs flat-box Poincare recurrence, and unitary shift bath-refresh survival bounds.
+Does not prove: Dynamical origin of the cosmological Past Hypothesis or spontaneous low-entropy boundary conditions from bare U.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module resolving the closed-unitary purity
 paradox for autonomous local quantum error correction (QEC): proving how a globally closed, strictly
 unitary universe (`Tr(rho_total^2) = 1` forever) naturally furnishes an arbitrarily cold,

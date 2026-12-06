@@ -10,6 +10,9 @@ import Mathlib.Tactic.FinCases
 /-!
 # Vibe Theory: Standard Model Algebraic Core on `{3,4,3,4}` (Wave-5 Closure)
 
+Scope: Exact 16-Weyl anomaly cancellation and Z_6 quotient, so(5) custodial rho = 1 vs SU(3)_W no-go, Z[omega][1/2] slab IR mass, ASL(2,3) 2-transitivity and O_h triality obstruction, CKR 3D bosonization, and cusp baryon charge.
+Does not prove: Derivation of Standard Model gauge dynamics, Higgs mechanism, or fermion masses from unmodified bare U.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of the six exact algebraic pillars underlying
 the Wave-5 Standard Model closure suite (`test/verify/`):
 

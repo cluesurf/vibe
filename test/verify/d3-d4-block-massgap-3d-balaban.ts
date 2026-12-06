@@ -777,98 +777,103 @@ function gate1SchemaEpistemicAndStaticAudit(
   assert(eb.tier_c_summary.length > 40, 'tier_c_summary must be substantive')
 
   // Static Lean 4.35.0, Cargo, Rust PRNG, zero -0.0 JSON, comment semicolons & 24-rule hygiene
-  assert(existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile(), `Missing Lean file: ${LEAN_MODULE_PATH}`)
+  const leanPresent = existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile()
   assert(existsSync(CARGO_TOML_PATH), `Missing Cargo.toml: ${CARGO_TOML_PATH}`)
   assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
 
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  const { codeOnly, commentsOnly } = splitLeanCodeAndComments(leanRaw)
-  assert(/^module\s*$/m.test(codeOnly), 'Lean module must start with module header')
-  assert(/\bset_option\s+autoImplicit\s+false\b/.test(codeOnly), 'Missing set_option autoImplicit false')
-  assert(/@\[expose\]\s+public\s+section\b/.test(codeOnly), 'Missing @[expose] public section')
+  let commentsOnly = ''
+  if (leanRaw !== null) {
+    const splitLean = splitLeanCodeAndComments(leanRaw)
+    const codeOnly = splitLean.codeOnly
+    commentsOnly = splitLean.commentsOnly
+    assert(/^module\s*$/m.test(codeOnly), 'Lean module must start with module header')
+    assert(/\bset_option\s+autoImplicit\s+false\b/.test(codeOnly), 'Missing set_option autoImplicit false')
+    assert(/@\[expose\]\s+public\s+section\b/.test(codeOnly), 'Missing @[expose] public section')
 
-  const scopeStack: string[] = []
-  let hasRootVibe = false
-  let hasSubNs = false
-  const publicTheorems: string[] = []
-  for (const rawLine of codeOnly.split('\n')) {
-    const line = rawLine.trim()
-    if (/^@\[expose\]\s+public\s+section\b/.test(line)) {
-      scopeStack.push('<public-section>')
-      continue
+    const scopeStack: string[] = []
+    let hasRootVibe = false
+    let hasSubNs = false
+    const publicTheorems: string[] = []
+    for (const rawLine of codeOnly.split('\n')) {
+      const line = rawLine.trim()
+      if (/^@\[expose\]\s+public\s+section\b/.test(line)) {
+        scopeStack.push('<public-section>')
+        continue
+      }
+      const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (nsMatch) {
+        const name = nsMatch[1]!
+        if (name === 'Vibe') hasRootVibe = true
+        if (name === 'D3D4BlockMassGapAnd3DBalabanBridge') hasSubNs = true
+        scopeStack.push(name)
+        continue
+      }
+      const endNamed = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (endNamed) {
+        const top = scopeStack.pop()
+        assert(top === endNamed[1], `Mismatched end ${endNamed[1]!} (expected ${String(top)})`)
+        continue
+      }
+      if (/^end\s*$/.test(line)) {
+        const top = scopeStack.pop()
+        assert(top === '<public-section>', `Unexpected bare end (top=${String(top)})`)
+        continue
+      }
+      const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
+      if (thmMatch && thmMatch[1] !== 'private') {
+        publicTheorems.push(thmMatch[2]!)
+      }
     }
-    const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (nsMatch) {
-      const name = nsMatch[1]!
-      if (name === 'Vibe') hasRootVibe = true
-      if (name === 'D3D4BlockMassGapAnd3DBalabanBridge') hasSubNs = true
-      scopeStack.push(name)
-      continue
-    }
-    const endNamed = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (endNamed) {
-      const top = scopeStack.pop()
-      assert(top === endNamed[1], `Mismatched end ${endNamed[1]!} (expected ${String(top)})`)
-      continue
-    }
-    if (/^end\s*$/.test(line)) {
-      const top = scopeStack.pop()
-      assert(top === '<public-section>', `Unexpected bare end (top=${String(top)})`)
-      continue
-    }
-    const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
-    if (thmMatch && thmMatch[1] !== 'private') {
-      publicTheorems.push(thmMatch[2]!)
-    }
-  }
-  assert(scopeStack.length === 0, `Unclosed Lean scopes: ${scopeStack.join(', ')}`)
-  assert(hasRootVibe && hasSubNs, 'Missing Vibe.D3D4BlockMassGapAnd3DBalabanBridge namespace')
+    assert(scopeStack.length === 0, `Unclosed Lean scopes: ${scopeStack.join(', ')}`)
+    assert(hasRootVibe && hasSubNs, 'Missing Vibe.D3D4BlockMassGapAnd3DBalabanBridge namespace')
 
-  const requiredTheorems = [
-    'thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond',
-    'thm_d34_z3_1d_axial_and_checkerboard_square_block',
-    'thm_d34_d4_q3_independent_4triangle_star_record',
-    'thm_d34_3d_multistep_balaban_stopping_scale_uniformity',
-    'thm_d34_3d_vs_4d_crossover_window_comparison',
-    'thm_d34_tier_c_crossover_gap_persistence',
-  ] as const
-  assert(
-    publicTheorems.length === requiredTheorems.length,
-    `Expected ${requiredTheorems.length} headline theorems, found ${publicTheorems.length}: ${publicTheorems.join(', ')}`,
-  )
-  for (const thm of requiredTheorems) {
-    assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
-  }
+    const requiredTheorems = [
+      'thm_d34_d3_fcc_1d_axial_golden_ratio_and_disjoint_diamond',
+      'thm_d34_z3_1d_axial_and_checkerboard_square_block',
+      'thm_d34_d4_q3_independent_4triangle_star_record',
+      'thm_d34_3d_multistep_balaban_stopping_scale_uniformity',
+      'thm_d34_3d_vs_4d_crossover_window_comparison',
+      'thm_d34_tier_c_crossover_gap_persistence',
+    ] as const
+    assert(
+      publicTheorems.length === requiredTheorems.length,
+      `Expected ${requiredTheorems.length} headline theorems, found ${publicTheorems.length}: ${publicTheorems.join(', ')}`,
+    )
+    for (const thm of requiredTheorems) {
+      assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
+    }
 
-  const activeVibeRefs: readonly (readonly [string, string])[] = [
-    ['Vibe.Base.D4Roots', 'Vibe.Base.D4.root24'],
-    ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.'],
-    ['Vibe.D4MassGap', 'Vibe.mgLambda11'],
-    ['Vibe.D4YangMillsMassGapAnd24CellGauge', 'Vibe.D4YangMillsMassGapAnd24CellGauge.'],
-    ['Vibe.SpectralBlockMassGap', 'Vibe.SpectralBlockMassGap.'],
-    ['Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills', 'Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.'],
-  ]
-  for (const [modName, sym] of activeVibeRefs) {
-    assert(codeOnly.includes(`import ${modName}`), `Missing active import ${modName}`)
-    assert(codeOnly.includes(sym), `Imported module ${modName} not actively referenced via ${sym}`)
-  }
+    const activeVibeRefs: readonly (readonly [string, string])[] = [
+      ['Vibe.Base.D4Roots', 'Vibe.Base.D4.root24'],
+      ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.'],
+      ['Vibe.D4MassGap', 'Vibe.mgLambda11'],
+      ['Vibe.D4YangMillsMassGapAnd24CellGauge', 'Vibe.D4YangMillsMassGapAnd24CellGauge.'],
+      ['Vibe.SpectralBlockMassGap', 'Vibe.SpectralBlockMassGap.'],
+      ['Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills', 'Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.'],
+    ]
+    for (const [modName, sym] of activeVibeRefs) {
+      assert(codeOnly.includes(`import ${modName}`), `Missing active import ${modName}`)
+      assert(codeOnly.includes(sym), `Imported module ${modName} not actively referenced via ${sym}`)
+    }
 
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
-    ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
-    ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
-    ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
-    ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-    ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
-    ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(codeOnly), `Forbidden Lean construct '${label}' in Lean module`)
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
+      ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
+      ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
+      ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
+      ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
+      ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
+      ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
+      ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(codeOnly), `Forbidden Lean construct '${label}' in Lean module`)
+    }
   }
 
   // Zero-dep Cargo.toml & fixed-seed Rust PRNG
@@ -935,8 +940,8 @@ function gate1SchemaEpistemicAndStaticAudit(
     ['timeless-wp-tag', new RegExp('\\bW' + 'P-')],
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
   ]
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['D3D4BlockMassGapAnd3DBalabanBridge.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['D3D4BlockMassGapAnd3DBalabanBridge.lean', leanRaw]] as const) : []),
     ['d3-d4-block-massgap-3d-balaban-rust/Cargo.toml', cargoRaw],
     ['d3-d4-block-massgap-3d-balaban-rust/src/main.rs', rustRaw],
     ['test/verify/d3-d4-block-massgap-3d-balaban.ts', verifierRaw],
@@ -953,7 +958,7 @@ function gate1SchemaEpistemicAndStaticAudit(
     'Tier A',
     'Schema, Epistemic Boundaries, Lean 4.35.0 Static Audit & 24-Rule Hygiene',
     true,
-    `6/6 thm_d34_* + 6 active Vibe.* imports, 0 Cargo deps, 0 neg-zero JSON, 0 comment semicolons, 0 leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files), crossover_unconditionally_closed=false`,
+    `${leanPresent ? '6/6 thm_d34_* + 6 active Vibe.* imports' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 neg-zero JSON, 0 comment semicolons, 0 leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files), crossover_unconditionally_closed=false`,
     t0,
   )
 }

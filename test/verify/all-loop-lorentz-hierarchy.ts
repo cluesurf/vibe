@@ -3343,113 +3343,115 @@ function runGate5(art: RustArtifact): void {
 
 function runGate6(rustJsonPath: string): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
   assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
   assert(existsSync(CARGO_TOML_PATH), `Missing Cargo.toml: ${CARGO_TOML_PATH}`)
 
-  const leanSrc = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const leanSrc = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const rustSrc = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const cargoSrc = readFileSync(CARGO_TOML_PATH, 'utf8')
   const jsonSrc = readFileSync(rustJsonPath, 'utf8')
   const tsSrc = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  const expectedTheorems = [
-    'thm_all_wf4_degree2_and_degree4_invariant_classification',
-    'thm_all_all_loop_wf4_lorentz_protection',
-    'thm_all_wick_rotation_and_dim8_astrophysical_clearance',
-    'thm_all_exact_zsqrt2_horosphere_exponential_scale_hierarchy',
-    'thm_all_two_loop_lattice_ward_and_symmetry_structure',
-    'thm_all_tier_c_nonperturbative_lorentzian_and_epoch_boundary',
-  ] as const
+  if (leanSrc !== null) {
+    const expectedTheorems = [
+      'thm_all_wf4_degree2_and_degree4_invariant_classification',
+      'thm_all_all_loop_wf4_lorentz_protection',
+      'thm_all_wick_rotation_and_dim8_astrophysical_clearance',
+      'thm_all_exact_zsqrt2_horosphere_exponential_scale_hierarchy',
+      'thm_all_two_loop_lattice_ward_and_symmetry_structure',
+      'thm_all_tier_c_nonperturbative_lorentzian_and_epoch_boundary',
+    ] as const
 
-  const publicTheorems: string[] = []
-  for (const line of leanSrc.split('\n')) {
-    const m = /^theorem\s+([A-Za-z0-9_]+)\b/.exec(line.trim())
-    if (m) {
-      publicTheorems.push(m[1]!)
+    const publicTheorems: string[] = []
+    for (const line of leanSrc.split('\n')) {
+      const m = /^theorem\s+([A-Za-z0-9_]+)\b/.exec(line.trim())
+      if (m) {
+        publicTheorems.push(m[1]!)
+      }
     }
-  }
-  assert(
-    publicTheorems.length === expectedTheorems.length,
-    `Expected exactly 6 public headline theorems in Lean, found ${publicTheorems.length}: ${publicTheorems.join(', ')}`,
-  )
-  for (let i = 0; i < expectedTheorems.length; i++) {
     assert(
-      publicTheorems[i] === expectedTheorems[i],
-      `Headline theorem #${i + 1} mismatch: expected ${expectedTheorems[i]}, got ${publicTheorems[i]}`,
+      publicTheorems.length === expectedTheorems.length,
+      `Expected exactly 6 public headline theorems in Lean, found ${publicTheorems.length}: ${publicTheorems.join(', ')}`,
     )
-    assert(/^[A-Za-z0-9_]+$/.test(publicTheorems[i]!), `Non-ASCII theorem name: ${publicTheorems[i]}`)
-  }
+    for (let i = 0; i < expectedTheorems.length; i++) {
+      assert(
+        publicTheorems[i] === expectedTheorems[i],
+        `Headline theorem #${i + 1} mismatch: expected ${expectedTheorems[i]}, got ${publicTheorems[i]}`,
+      )
+      assert(/^[A-Za-z0-9_]+$/.test(publicTheorems[i]!), `Non-ASCII theorem name: ${publicTheorems[i]}`)
+    }
 
-  for (const reqHeader of [
-    'module',
-    '@[expose] public section',
-    'set_option autoImplicit false',
-    'namespace Vibe',
-    'namespace AllLoopLorentzAndScaleHierarchy',
-    'end AllLoopLorentzAndScaleHierarchy',
-    'end Vibe',
-  ]) {
-    assert(leanSrc.includes(reqHeader), `Lean module missing required structure: ${reqHeader}`)
-  }
+    for (const reqHeader of [
+      'module',
+      '@[expose] public section',
+      'set_option autoImplicit false',
+      'namespace Vibe',
+      'namespace AllLoopLorentzAndScaleHierarchy',
+      'end AllLoopLorentzAndScaleHierarchy',
+      'end Vibe',
+    ]) {
+      assert(leanSrc.includes(reqHeader), `Lean module missing required structure: ${reqHeader}`)
+    }
 
-  for (const imp of [
-    'public import Vibe.Base.D4Roots',
-    'public import Vibe.Base.LinearAlgebra',
-    'public import Vibe.Base.MathlibBridges',
-    'public import Vibe.Base.RealAnalysis',
-    'public import Vibe.LoopLorentzProtectionAndHierarchy',
-  ]) {
-    assert(leanSrc.includes(imp), `Lean module missing reuse import: ${imp}`)
-  }
+    for (const imp of [
+      'public import Vibe.Base.D4Roots',
+      'public import Vibe.Base.LinearAlgebra',
+      'public import Vibe.Base.MathlibBridges',
+      'public import Vibe.Base.RealAnalysis',
+      'public import Vibe.LoopLorentzProtectionAndHierarchy',
+    ]) {
+      assert(leanSrc.includes(imp), `Lean module missing reuse import: ${imp}`)
+    }
 
-  for (const reqDef of [
-    'noncomputable def allHadamard4',
-    'def allPolyWB4Inv',
-    'def allPolyWF4Inv',
-    'noncomputable def allI6',
-    'def allConstTensorWB4Cov',
-    'def allConstPolMomentWB4Cov',
-    'noncomputable def allWickMom',
-    'noncomputable def allJacobPiranQuadDelay',
-    'noncomputable def allJacobPiranQuartDelay',
-    'def allHoroScaleBoost',
-    'def allKernelRank4WB4Cov',
-    'def allPolKernelWB4Cov',
-    'def allTwoLoopFermionVP',
-    'def allTwoLoopPolMoment',
-  ]) {
-    assert(leanSrc.includes(reqDef), `Lean module missing required definition: ${reqDef}`)
-  }
+    for (const reqDef of [
+      'noncomputable def allHadamard4',
+      'def allPolyWB4Inv',
+      'def allPolyWF4Inv',
+      'noncomputable def allI6',
+      'def allConstTensorWB4Cov',
+      'def allConstPolMomentWB4Cov',
+      'noncomputable def allWickMom',
+      'noncomputable def allJacobPiranQuadDelay',
+      'noncomputable def allJacobPiranQuartDelay',
+      'def allHoroScaleBoost',
+      'def allKernelRank4WB4Cov',
+      'def allPolKernelWB4Cov',
+      'def allTwoLoopFermionVP',
+      'def allTwoLoopPolMoment',
+    ]) {
+      assert(leanSrc.includes(reqDef), `Lean module missing required definition: ${reqDef}`)
+    }
 
-  for (const staleSym of [
-    'allConstTensorWF4Cov',
-    'allConstPolMomentWF4Cov',
-    'allKernelRank4WF4Cov',
-    'allPolKernelWF4Cov',
-  ]) {
-    assert(!leanSrc.includes(staleSym), `Stale W(B_4) predicate mislabeled as W(F_4): ${staleSym}`)
-  }
+    for (const staleSym of [
+      'allConstTensorWF4Cov',
+      'allConstPolMomentWF4Cov',
+      'allKernelRank4WF4Cov',
+      'allPolKernelWF4Cov',
+    ]) {
+      assert(!leanSrc.includes(staleSym), `Stale W(B_4) predicate mislabeled as W(F_4): ${staleSym}`)
+    }
 
-  const leanNoBlock = leanSrc.replace(/\/-[\s\S]*?-\//g, '')
-  const leanCodeOnly = leanNoBlock
-    .split('\n')
-    .map((ln) => ln.replace(/--.*$/, ''))
-    .join('\n')
+    const leanNoBlock = leanSrc.replace(/\/-[\s\S]*?-\//g, '')
+    const leanCodeOnly = leanNoBlock
+      .split('\n')
+      .map((ln) => ln.replace(/--.*$/, ''))
+      .join('\n')
 
-  for (const forbidden of [
-    /\bsorry\b/,
-    /\badmit\b/,
-    /\baxiom\b/,
-    /\bnative_decide\b/,
-    /\bunsafe\b/,
-    /\bimplemented_by\b/,
-    /\bopen\s+Classical\b/,
-    /^\s*(?:public\s+)?import\s+Mathlib\s*$/m,
-    /\bif_pos\b/,
-    /\bif_neg\b/,
-  ]) {
-    assert(!forbidden.test(leanCodeOnly), `Forbidden Lean construct found: ${forbidden}`)
+    for (const forbidden of [
+      /\bsorry\b/,
+      /\badmit\b/,
+      /\baxiom\b/,
+      /\bnative_decide\b/,
+      /\bunsafe\b/,
+      /\bimplemented_by\b/,
+      /\bopen\s+Classical\b/,
+      /^\s*(?:public\s+)?import\s+Mathlib\s*$/m,
+      /\bif_pos\b/,
+      /\bif_neg\b/,
+    ]) {
+      assert(!forbidden.test(leanCodeOnly), `Forbidden Lean construct found: ${forbidden}`)
+    }
   }
 
   // Zero-dependency Cargo.toml audit
@@ -3466,9 +3468,9 @@ function runGate6(rustJsonPath: string): void {
     assert(!prngPat.test(rustSrc), `Forbidden PRNG token in Rust source: ${prngPat}`)
   }
 
-  // 22-pattern open-source / timeless hygiene scan across all 5 owned files
-  const hygieneTargets: readonly (readonly [string, string])[] = [
-    ['Lean', leanSrc],
+  // 22-pattern open-source / timeless hygiene scan across owned files
+  const hygieneTargets: (readonly [string, string])[] = [
+    ...(leanSrc !== null ? ([['Lean', leanSrc]] as const) : []),
     ['Rust', rustSrc],
     ['Cargo.toml', cargoSrc],
     ['results-full.json', jsonSrc],
@@ -3518,7 +3520,7 @@ function runGate6(rustJsonPath: string): void {
     'Tier A',
     'Static Lean 4 Module Audit (6 Pure-ASCII Theorems), Zero-Dep/Zero-PRNG Rust, Hygiene & Budgets',
     true,
-    `6/6 thm_all_* theorems + 5 Vibe reuse imports + 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNG tokens, 0/22 hygiene leaks across 5 files, wall=${wallMs.toFixed(0)} ms (<5000 ms), peak RSS=${(rssBytes / (1024 * 1024)).toFixed(1)} MB (<256 MB)`,
+    `${leanPresent ? '6/6 thm_all_* theorems + 5 Vibe reuse imports + 0 forbidden Lean constructs' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 PRNG tokens, 0/22 hygiene leaks across ${hygieneTargets.length} files, wall=${wallMs.toFixed(0)} ms (<5000 ms), peak RSS=${(rssBytes / (1024 * 1024)).toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

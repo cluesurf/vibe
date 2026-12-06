@@ -21,6 +21,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Canonical UV Rule, OS Reflection Positivity, Wick/Lorentz Bridge & `B-41` Cusp Leak
 
+Scope: Exact GF(3)^2 edge-dual Gauss closure, finite-block Osterwalder-Schrader reflection positivity, unified M_pair bare and zero-veto limits, W(F_4) dim-4 LV cancellation, and B-41 cusp leak algebra.
+Does not prove: Non-perturbative Lorentz invariance under a fixed discrete time beat or continuum interacting Yang-Mills existence.
+
 Lean 4.35.0 + Mathlib formalization for Foundations Phase 1 Track 1A (`WP-1`, Gate `U3`, `B-41`),
 building directly on `Vibe.Rule` (`Ninth`, `Eis`, `Mat2Eis`, `halfCoin2`, `coin2`, `mpair12`,
 `thm2_halfCoin_sq_eq_coin`, `thm4_mpair12_*`) and `Vibe.StandardModelMathlib` (`ℂ`, `ℝ`, `ℚ`,

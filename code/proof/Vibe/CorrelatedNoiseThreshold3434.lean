@@ -16,6 +16,9 @@ import Mathlib.Tactic.FieldSimp
 /-!
 # Vibe Theory: Spatially and Temporally Correlated Non-i.i.d. Bare-`U` Noise Thresholds on `{3,4,3,4}`
 
+Scope: Local spatially correlated fault-tolerance threshold bounds, Markovian temporal correlation effective-rate identities, and long-range nonlocal breakdown controls.
+Does not prove: Hardware-level experimental quantum error correction thresholds or fault tolerance under unmodeled non-local adversary noise.
+
 Machine-checked Lean `4.35.0` formalization establishing fault-tolerance thresholds and
 exponential logical error suppression under spatially and temporally correlated non-i.i.d.
 noise on the `{3,4,3,4}` honeycomb (`z = 24`), directly linked to the exact `[[24, 1, 8]]_3`

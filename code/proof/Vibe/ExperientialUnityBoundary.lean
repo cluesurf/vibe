@@ -5,7 +5,6 @@ import Vibe.HolographicCodeExt
 import Vibe.MultiBodyPersistence3434
 import Vibe.QuantumMemory
 import Vibe.CausalFoliation
-import Vibe.QualiaIndependence
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -31,6 +30,9 @@ import Mathlib.Tactic.Ring
 
 /-!
 # Vibe Theory: Experiential Unity, Autonomous Cut Laminarity, Markov Blankets, and Dynamical Persistence
+
+Scope: Exact SSA quantum laminarity of autonomous cuts, Petz Markov-blanket recovery bounds, branch-resolved Darwinism, graded split-brain nesting, hyperbolic boundary dominance, commutant drift, and site-relabeling equivariance.
+Does not prove: Empirical human consciousness correlates, physical derivation of felt qualia polarity, or invariance under arbitrary global Hilbert-space basis changes.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification suite establishing eight structural theorems
 governing autonomous experiential boundaries (relative to a fixed microscopic subsystem
@@ -1234,110 +1236,68 @@ private theorem eub_qmi_pushEntropy {α β : Type*} [DecidableEq α] [DecidableE
   unfold qmi pushEntropy
   rw [← Finset.map_union, eub_map_symm_map, eub_map_symm_map, eub_map_symm_map]
 
-/-- Headline Theorem 8 (Site-Relabeling Equivariance & `AxiomE` Boundary):
-    1. Exact site-relabeling / graph-isomorphism equivariance: for EVERY bijection `e : α ≃ β` of
-       the fixed microscopic subsystem set `V` (the `{3,4,3,4}` dock/slot tensor-product
-       factorization selected by the local gate structure of `U`; this theorem does NOT assert
-       invariance under arbitrary global Hilbert-space unitary changes of basis), pushing forward
-       `S`, `V`, and `A` preserves SSA (`HasSSA`), preserves mutual information identically, and
-       preserves autonomous boundaries identically:
-       `IsAutonomousCut (pushEntropy e S) (V.map e.toEmbedding) (A.map e.toEmbedding) ↔
-        IsAutonomousCut S V A`.
-    2. Direct bridge to `Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem` and
-       `Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration`: relative to the
-       fixed microscopic tensor-product factorization `V` and decohered branch, structural autonomy
-       and laminar boundaries are uniquely fixed by third-person structure alone, whereas felt
-       valence polarity (`±1` vs zombie) remains independent of all third-person predicates and is
-       uniquely fixed only upon adjoining the calibrated `C`-odd bridge `AxiomE`. -/
+/-- Headline Theorem 8 (Site-Relabeling Equivariance):
+    Exact site-relabeling / graph-isomorphism equivariance: for EVERY bijection `e : α ≃ β` of
+    the fixed microscopic subsystem set `V` (the `{3,4,3,4}` dock/slot tensor-product
+    factorization selected by the local gate structure of `U`; this theorem does NOT assert
+    invariance under arbitrary global Hilbert-space unitary changes of basis), pushing forward
+    `S`, `V`, and `A` preserves SSA (`HasSSA`), preserves mutual information identically, and
+    preserves autonomous boundaries identically:
+    `IsAutonomousCut (pushEntropy e S) (V.map e.toEmbedding) (A.map e.toEmbedding) ↔
+     IsAutonomousCut S V A`. -/
 theorem thm_eub_observer_independence_and_axiom_e_boundary :
-    (∀ {α β : Type*} [DecidableEq α] [DecidableEq β] (e : α ≃ β)
+    ∀ {α β : Type*} [DecidableEq α] [DecidableEq β] (e : α ≃ β)
       (S : Finset α → ℝ) (V A : Finset α),
       (HasSSA (pushEntropy e S) ↔ HasSSA S) ∧
       (∀ X Y : Finset α,
         qmi (pushEntropy e S) (X.map e.toEmbedding) (Y.map e.toEmbedding) = qmi S X Y) ∧
       (IsAutonomousCut (pushEntropy e S) (V.map e.toEmbedding) (A.map e.toEmbedding) ↔
-        IsAutonomousCut S V A)) ∧
-    ((∀ P : Vibe.QualiaIndependence.PhysicalSystem → Prop,
-        (P Vibe.QualiaIndependence.M_pos.phys ↔ P Vibe.QualiaIndependence.M_inv.phys) ∧
-        (P Vibe.QualiaIndependence.M_pos.phys ↔ P Vibe.QualiaIndependence.M_null.phys)) ∧
-     (∀ Φ : Vibe.QualiaIndependence.ExperientialModel → Prop,
-        Vibe.QualiaIndependence.IsThirdPersonPhysical Φ →
-        (Φ Vibe.QualiaIndependence.M_pos ↔ Φ Vibe.QualiaIndependence.M_inv) ∧
-        (Φ Vibe.QualiaIndependence.M_pos ↔ Φ Vibe.QualiaIndependence.M_null) ∧
-        (Φ Vibe.QualiaIndependence.M_pos →
-          ¬ (∀ Q : Vibe.QualiaIndependence.canonPhys.State → ℝ,
-              Φ ⟨Vibe.QualiaIndependence.canonPhys, Q⟩ → Q = Vibe.QualiaIndependence.canonQPos) ∧
-          ¬ (∀ Q : Vibe.QualiaIndependence.canonPhys.State → ℝ,
-              Φ ⟨Vibe.QualiaIndependence.canonPhys, Q⟩ →
-                ∃ s : Vibe.QualiaIndependence.canonPhys.State, Q s ≠ 0))) ∧
-     (∀ (phys : Vibe.QualiaIndependence.PhysicalSystem) (c_odd_obs Q₁ Q₂ : phys.State → ℝ),
-        Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q₁ →
-        Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q₂ → Q₁ = Q₂) ∧
-     (∀ (phys : Vibe.QualiaIndependence.PhysicalSystem) (C : phys.State → phys.State)
-        (c_odd_obs Q : phys.State → ℝ),
-        (∀ s, c_odd_obs (C s) = -c_odd_obs s) →
-        Vibe.QualiaIndependence.AxiomE phys c_odd_obs Q →
-        (∀ s, Q (C s) = -Q s) ∧ (∀ s, C s = s → Q s = 0)) ∧
-     (Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys
-        Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_pos.Q ∧
-      ¬ Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys
-        Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_inv.Q ∧
-      ¬ Vibe.QualiaIndependence.AxiomE Vibe.QualiaIndependence.canonPhys
-        Vibe.QualiaIndependence.canonQPos Vibe.QualiaIndependence.M_null.Q)) := by
-  have hInd := Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem
-  have hAx := Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration
-  refine ⟨?_, ⟨fun P => ⟨(hInd.1 P).1, (hInd.1 P).2.1⟩, ?_, hAx.1, hAx.2.1,
-    ⟨hAx.2.2.2.1, hAx.2.2.2.2.1, hAx.2.2.2.2.2.1⟩⟩⟩
-  · intro α β _ _ e S V A
-    have hSSAiff : HasSSA (pushEntropy e S) ↔ HasSSA S := by
-      constructor
-      · intro hSSA' A₁ A₂
-        have h := hSSA' (A₁.map e.toEmbedding) (A₂.map e.toEmbedding)
-        unfold pushEntropy at h
-        rw [← Finset.map_union, ← Finset.map_inter, eub_map_symm_map, eub_map_symm_map,
-          eub_map_symm_map, eub_map_symm_map] at h
-        exact h
-      · intro hSSA B₁ B₂
-        have h := hSSA (B₁.map e.symm.toEmbedding) (B₂.map e.symm.toEmbedding)
-        unfold pushEntropy
-        rwa [Finset.map_union, Finset.map_inter]
-    have hCutIff :
-        IsAutonomousCut (pushEntropy e S) (V.map e.toEmbedding) (A.map e.toEmbedding) ↔
-          IsAutonomousCut S V A := by
-      constructor
-      · intro hCut'
-        refine ⟨Finset.map_subset_map.mp hCut'.1, ?_, ?_⟩
-        · have hCard := hCut'.2.1
-          rwa [Finset.card_map] at hCard
-        · intro X hXne hXsub
-          have hX'ne : (X.map e.toEmbedding).Nonempty := Finset.map_nonempty.mpr hXne
-          have hX'sub : X.map e.toEmbedding ⊂ A.map e.toEmbedding :=
-            Finset.map_ssubset_map.mpr hXsub
-          have hLt := hCut'.2.2 (X.map e.toEmbedding) hX'ne hX'sub
-          rw [← Finset.map_sdiff, ← Finset.map_sdiff,
-            eub_qmi_pushEntropy, eub_qmi_pushEntropy] at hLt
-          exact hLt
-      · intro hCut
-        refine ⟨Finset.map_subset_map.mpr hCut.1, ?_, ?_⟩
-        · rw [Finset.card_map]
-          exact hCut.2.1
-        · intro Y hYne hYsub
-          let X : Finset α := Y.map e.symm.toEmbedding
-          have hYX : X.map e.toEmbedding = Y := eub_map_map_symm e Y
-          have hXne : X.Nonempty := Finset.map_nonempty.mpr hYne
-          have hXsub : X ⊂ A := by
-            apply Finset.map_ssubset_map.mp
-            rwa [hYX]
-          have hLt := hCut.2.2 X hXne hXsub
-          rw [← eub_qmi_pushEntropy e S A (V \ A), ← eub_qmi_pushEntropy e S X (A \ X),
-            Finset.map_sdiff, Finset.map_sdiff, hYX] at hLt
-          exact hLt
-    exact ⟨hSSAiff, eub_qmi_pushEntropy e S, hCutIff⟩
-  · intro Φ hPhys
-    obtain ⟨h1, h2, h3⟩ := hInd.2 Φ hPhys
-    refine ⟨h1, h2, fun hPos => ?_⟩
-    obtain ⟨hA, _, _, hD⟩ := h3 hPos
-    exact ⟨hA, hD⟩
+        IsAutonomousCut S V A) := by
+  intro α β _ _ e S V A
+  have hSSAiff : HasSSA (pushEntropy e S) ↔ HasSSA S := by
+    constructor
+    · intro hSSA' A₁ A₂
+      have h := hSSA' (A₁.map e.toEmbedding) (A₂.map e.toEmbedding)
+      unfold pushEntropy at h
+      rw [← Finset.map_union, ← Finset.map_inter, eub_map_symm_map, eub_map_symm_map,
+        eub_map_symm_map, eub_map_symm_map] at h
+      exact h
+    · intro hSSA B₁ B₂
+      have h := hSSA (B₁.map e.symm.toEmbedding) (B₂.map e.symm.toEmbedding)
+      unfold pushEntropy
+      rwa [Finset.map_union, Finset.map_inter]
+  have hCutIff :
+      IsAutonomousCut (pushEntropy e S) (V.map e.toEmbedding) (A.map e.toEmbedding) ↔
+        IsAutonomousCut S V A := by
+    constructor
+    · intro hCut'
+      refine ⟨Finset.map_subset_map.mp hCut'.1, ?_, ?_⟩
+      · have hCard := hCut'.2.1
+        rwa [Finset.card_map] at hCard
+      · intro X hXne hXsub
+        have hX'ne : (X.map e.toEmbedding).Nonempty := Finset.map_nonempty.mpr hXne
+        have hX'sub : X.map e.toEmbedding ⊂ A.map e.toEmbedding :=
+          Finset.map_ssubset_map.mpr hXsub
+        have hLt := hCut'.2.2 (X.map e.toEmbedding) hX'ne hX'sub
+        rw [← Finset.map_sdiff, ← Finset.map_sdiff,
+          eub_qmi_pushEntropy, eub_qmi_pushEntropy] at hLt
+        exact hLt
+    · intro hCut
+      refine ⟨Finset.map_subset_map.mpr hCut.1, ?_, ?_⟩
+      · rw [Finset.card_map]
+        exact hCut.2.1
+      · intro Y hYne hYsub
+        let X : Finset α := Y.map e.symm.toEmbedding
+        have hYX : X.map e.toEmbedding = Y := eub_map_map_symm e Y
+        have hXne : X.Nonempty := Finset.map_nonempty.mpr hYne
+        have hXsub : X ⊂ A := by
+          apply Finset.map_ssubset_map.mp
+          rwa [hYX]
+        have hLt := hCut.2.2 X hXne hXsub
+        rw [← eub_qmi_pushEntropy e S A (V \ A), ← eub_qmi_pushEntropy e S X (A \ X),
+          Finset.map_sdiff, Finset.map_sdiff, hYX] at hLt
+        exact hLt
+  exact ⟨hSSAiff, eub_qmi_pushEntropy e S, hCutIff⟩
 
 end ExperientialUnityBoundary
 

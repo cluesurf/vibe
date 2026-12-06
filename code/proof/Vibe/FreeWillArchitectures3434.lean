@@ -21,6 +21,9 @@ import Mathlib.Tactic.FieldSimp
 /-!
 # Vibe Theory: Formal Comparison of Five Free-Will Architectures on `{3,4,3,4}`
 
+Scope: Isomorphism-action local unitary choice invariants, pre-decoherence coherent valence steering bounds, Gisin-Polchinski no-signaling vs martingale repair, and two-boundary trajectory equivalence.
+Does not prove: Empirical existence of libertarian free will, physical collapse deviations from unitarity, or conscious agency in biological systems.
+
 Machine-checked Lean `4.35.0` formalization comparing five candidate agency and free-will
 architectures over Vibe Theory's discrete reversible honeycomb `{3,4,3,4}`, cyclotomic amplitude
 ring `ℤ[ζ_9][1/6]`, conserved charge `Q`, and `C`-odd experiential valence `V`:

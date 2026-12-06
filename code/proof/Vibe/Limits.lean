@@ -13,6 +13,9 @@ import Mathlib.Tactic.Positivity
 /-!
 # Vibe Theory: Transfer-Matrix Gap, Modular PQ Quality, `ℤ[ω]` Word Unitarity & Gram Positivity
 
+Scope: Exact 3x3 Z_3 transfer-matrix spectral gap, Z_N modular PQ operator-dimension lower bounds, arbitrary-word Mat2Eis unitarity closure, and finite integer B^T B Gram positivity.
+Does not prove: Infinite-volume continuum mass gaps, physical axion solution to strong CP, or universal gate synthesis in continuous SU(N).
+
 - Theorem 14: Exact `3 × 3` `Z_3` transfer-matrix (`Matrix (Fin 3) (Fin 3) ℤ`) eigenmodes
   (`a + 2b`, `a - b`) via `Matrix.mulVec` and all-time strict spectral-gap decay for `a > b > 0`.
 - Theorem 15: Modular divisibility lower bound `d ≥ N / gcd(N, q)` for `Z_N`-invariant

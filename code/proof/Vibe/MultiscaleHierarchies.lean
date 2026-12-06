@@ -23,6 +23,9 @@ import Mathlib.Tactic.Positivity
 /-!
 # Vibe Theory: Multiscale Hierarchies, Encapsulated Hoisting, Polycentric Hyperbolic Federations, and Maximal Architecture Bounds
 
+Scope: Exact RG tower error composition, Causal Emergence 2.0 scale apportioning, ChannelBlanket Markov-blanket conditional independence, hoisting non-associativity vs escrow closure, hyperbolic O(log N) binding, and Ashby architecture bounds.
+Does not prove: Empirical biological or institutional scaling laws, physical emergence of agency, or phenomenal consciousness claims.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification suite establishing seven Tier-A structural
 theorems governing multiscale modeling, nested organization, encapsulated hoisting, polycentric
 hyperbolic federations, and possibility and impossibility bounds for maximal architectures on

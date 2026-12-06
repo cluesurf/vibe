@@ -32,6 +32,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Dynamical QEC, Octahedral `GF(3)` Gauge Exterior Calculus, Flux Selection, and Coupled Regge Closure
 
+Scope: Full 8-layer bare-U stabilizer classification, W(F_4)^+-covariant symplectic code cycle, finite-density bare-U obstructions, octahedral GF(3) exterior calculus, primitive flux selection, and 16-cell Regge backreaction.
+Does not prove: Autonomous QEC inside unmodified bare U or continuum 4D quantum gravity and gauge theory.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing eight headline theorems
 unifying dynamical holographic quantum error correction, finite-density bare-`U` obstructions,
 explicit multi-plaquette `GF(3)` discrete gauge exterior calculus on the 24-cell octahedral facet

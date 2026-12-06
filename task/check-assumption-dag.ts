@@ -187,7 +187,6 @@ const CORE_SUBSTRATE_MODULES = new Set<string>([
   'Vibe.SpectralSharpExt',
   'Vibe.SpectralAndContours',
   'Vibe.SpectralAlgebraicity',
-  'Vibe.SpectralBlockMassGap',
   'Vibe.BallisticDoublon',
   'Vibe.HolographicCode',
   'Vibe.HolographicCodeExt',
@@ -202,7 +201,6 @@ const CORE_SUBSTRATE_MODULES = new Set<string>([
   'Vibe.PartitionedStep',
   'Vibe.LineScattering',
   'Vibe.WireInvariant',
-  'Vibe.SimulationContract',
   'Vibe.ChiralUniversality',
   'Vibe.TracklessEmergence',
   'Vibe.TracklessAndSpectralClosure',
@@ -234,18 +232,12 @@ const EFFECTIVE_BRIDGE_MODULES = new Set<string>([
   'Vibe.BornAndZeno',
   'Vibe.FlavorAndHiggsClosure',
   'Vibe.LorentzYMUnimodularCC',
-  'Vibe.UVFlavorExperience',
   'Vibe.LorentzBoost',
   'Vibe.YMSymanzikMC',
-  'Vibe.DynamicalCC',
   'Vibe.LorentzPoincare',
   'Vibe.YMContinuumReduction',
-  'Vibe.CosmoBackreaction',
-  'Vibe.YukawaHierarchy',
-  'Vibe.QualiaIndependence',
   'Vibe.CurvedHoneycombBridge',
   'Vibe.NonlinearGravityGR',
-  'Vibe.CosmoDarkSector',
   'Vibe.DynSMGAndQCD',
   'Vibe.ModularFlavorHiggs',
   'Vibe.BellVacuumAtomic',
@@ -268,7 +260,6 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.LoopLorentzProtectionAndHierarchy',
   'Vibe.AutonomousLocal4DQEC',
   'Vibe.CanonicalLinkRuleAndAutonomousBell',
-  'Vibe.AllLoopLorentzAndScaleHierarchy',
   'Vibe.DynamicalHorizonEntropySink',
   'Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA',
   'Vibe.FullTwoLoopQEDAndLorentzianWickProtection',
@@ -276,12 +267,10 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.CosmologyRealDataAndBaryogenesis',
   'Vibe.ReversibleFluidicAndHoneycombPulseComputer',
   'Vibe.Open3DGaugeQCAAndCollimatedBell',
-  'Vibe.Coupled3DChiralSMGAndGaugeBackreaction',
   'Vibe.D4YangMillsMassGapAnd24CellGauge',
   'Vibe.ChiralGaugeSMGAndNonPertLorentz',
   'Vibe.Toric4DMemoryAndDynamicalLinkBell',
   'Vibe.D4ReflectionPositivityAndQuantumLinkDTheory',
-  'Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills',
   'Vibe.SO5QuantumLinkSignAnd5DCoulomb',
   'Vibe.WilsonFlowJacobianAndPolchinskiLSI',
   'Vibe.OsterwalderSchraderContinuumMassGap',
@@ -308,9 +297,11 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.MagneticChernHallAndHuskLandau3434',
 ])
 
-// Quarantined legacy modules (kept on disk with zero deletions, excluded from active Vibe.lean
-// reachability and active headline theorem counts; active layers are forbidden from importing them).
+// Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,
+// and active headline theorem counts; active layers are forbidden from importing them, and the
+// verifier passes cleanly whether or not these files have already been removed from disk).
 export const QUARANTINED_LEGACY_MODULES = new Set<string>([
+  'Vibe.AllLoopLorentzAndScaleHierarchy',
   'Vibe.BareCoupling',
   'Vibe.BaryogenesisNeutrinoSMG',
   'Vibe.BornWaveguideHardwareClosure',
@@ -320,7 +311,10 @@ export const QUARANTINED_LEGACY_MODULES = new Set<string>([
   'Vibe.Compute.QuantumWalk',
   'Vibe.Compute.Selection',
   'Vibe.ContinuumD4YangMillsScalingAndReggeRG',
+  'Vibe.CosmoBackreaction',
+  'Vibe.CosmoDarkSector',
   'Vibe.CountingSignatureCasimirSuperfluid3434',
+  'Vibe.Coupled3DChiralSMGAndGaugeBackreaction',
   'Vibe.CoupledReggeGravityWaves4D',
   'Vibe.CrossLabHumanEEGAndAnesthesiaReplication',
   'Vibe.D3D4BlockMassGapAnd3DBalabanBridge',
@@ -330,6 +324,7 @@ export const QUARANTINED_LEGACY_MODULES = new Set<string>([
   'Vibe.DarkSectorAndJointCosmology',
   'Vibe.DiscreteFlavor',
   'Vibe.DiscreteFlavorCouplingsAndStrongCP',
+  'Vibe.DynamicalCC',
   'Vibe.DynamicalChiralGaugeSMGAndLorentzianQFT',
   'Vibe.EPRLQuantumGravityAndUnitaryCollapse',
   'Vibe.EmpiricalHumanEEGValidation',
@@ -345,15 +340,21 @@ export const QUARANTINED_LEGACY_MODULES = new Set<string>([
   'Vibe.ModularFlavorSeesawAndStrongCPRGE',
   'Vibe.MultiCohortHumanEEGAndPCI',
   'Vibe.NonPerturbative4DGravityYangMillsAndChiralSMG',
+  'Vibe.QualiaIndependence',
   'Vibe.QuantumGravityBlackHoleEvap',
   'Vibe.RelativisticDiracAndBoundaryQEC',
   'Vibe.RelativisticSpinOrbitBandsMagnetismD4',
+  'Vibe.SimulationContract',
+  'Vibe.SpectralBlockMassGap',
   'Vibe.SpectralRadiusFullSurvivorClosure',
   'Vibe.SpeciousPresentQualiaAndAgencyGate3434',
   'Vibe.SpontaneousBoundaryNucleation3434',
   'Vibe.Ternary4DAutonomousQECAndNonAbelianBell',
   'Vibe.TractableFrontiersClosure',
+  'Vibe.UVFlavorExperience',
   'Vibe.UnitaryOpenSinkAgency3434',
+  'Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills',
+  'Vibe.YukawaHierarchy',
 ])
 
 function compareLex(a: string, b: string): number {
@@ -666,11 +667,16 @@ export function auditAssumptionDag(options: CheckAssumptionDagOptions = {}): Ass
 
   const rawModules: RawModule[] = []
   const rawByName = new Map<string, RawModule>()
+  let quarantinedOnDiskCount = 0
 
   for (const fullPath of leanFiles) {
     const relFile = toPosixRelative(PROOF_DIR, fullPath)
     const moduleName = moduleNameFromRelativeFile(relFile)
     const layer = classifyModuleLayer(moduleName)
+    if (layer === 'quarantined_legacy') {
+      quarantinedOnDiskCount++
+      continue
+    }
     const rawSource = readFileSync(fullPath, 'utf8')
     const stripped = stripLeanCommentsAndStrings(rawSource)
     const isLeanModule = /^module\b/m.test(stripped)
@@ -770,6 +776,13 @@ export function auditAssumptionDag(options: CheckAssumptionDagOptions = {}): Ass
         continue
       }
 
+      if (QUARANTINED_LEGACY_MODULES.has(imp)) {
+        failures.push(
+          `dag: layer violation: active module ${m.module} (${m.layer}) imports quarantined_legacy module ${imp}`,
+        )
+        continue
+      }
+
       const target = rawByName.get(imp)
       if (!target) {
         failures.push(`dag: module ${m.module} imports missing module ${imp}`)
@@ -828,7 +841,9 @@ export function auditAssumptionDag(options: CheckAssumptionDagOptions = {}): Ass
   const rootDirectImports = extractDirectVibeImports(rootStripped)
 
   for (const imp of rootDirectImports) {
-    if (!rawByName.has(imp)) {
+    if (QUARANTINED_LEGACY_MODULES.has(imp)) {
+      failures.push(`dag: Vibe.lean imports quarantined_legacy module ${imp}`)
+    } else if (!rawByName.has(imp)) {
       failures.push(`dag: Vibe.lean imports missing module ${imp}`)
     }
   }
@@ -987,7 +1002,7 @@ export function auditAssumptionDag(options: CheckAssumptionDagOptions = {}): Ass
       : `${rawModules.length - topoOrder.length} cyclic`
   const reachSummary =
     unreachable.length === 0 && leakedQuarantined.length === 0
-      ? `100% of ${activeModules.length} active reachable from Vibe.lean (${quarantinedModules.length} quarantined_legacy excluded)`
+      ? `100% of ${activeModules.length} active reachable from Vibe.lean (${quarantinedOnDiskCount} quarantined_legacy on disk excluded)`
       : `${activeModules.length - unreachable.length}/${activeModules.length} active reachable, ${leakedQuarantined.length} quarantined leaked`
 
   lines.push(

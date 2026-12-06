@@ -2,7 +2,7 @@
 
 This document records the blind five-seat referee audit of all `239` Lean `4.35.0` modules (`1,525` headline theorems) under `code/proof/Vibe/`. Every module passed kernel compilation with `0 sorry`, `0` custom axioms beyond `{propext, Quot.sound, Classical.choice}`, and `0 native_decide`. Passing the typechecker proves syntactic validity of each formal statement, not that the statement matches its prose title or derives a nontrivial result about the `{3,4,3,4}` substrate.
 
-The audit separated genuine machine-checked mathematics from proof theater, demoted `41` weak or overclaimed theorems inside surviving modules to `-- [helper]`, removed `1` quarantined qualia section from `code/proof/Vibe/MultiscaleHierarchies.lean`, quarantined `53` Grade-C modules (`344` headline theorems) out of the active headline ledger, and exposed three structural gaps in the verification gate. After the scrub, the active headline corpus stands at `186` modules and `1,139` audited headline theorems.
+The audit separated genuine machine-checked mathematics from proof theater, demoted `45` weak or overclaimed theorems inside surviving modules to `-- [helper]`, removed `1` quarantined qualia section from `code/proof/Vibe/MultiscaleHierarchies.lean`, decoupled every transitive import from surviving modules into quarantined files (`0` active-to-quarantined edges remaining), quarantined `53` pure Grade-C modules (`344` headline theorems) plus `1` unused generated table (`Vibe.Generated.Devices`, `54` quarantined modules total) out of the active headline ledger, added mandatory `Scope:` and `Does not prove:` boundary docstrings across all `72` active modules in `effective_bridge` (`27`) and `frontier_boundary` (`45`), and closed the structural verification gaps with fail-closed gates and `5/5` Lean compilation mutants (`LM1..LM5`). After the scrub, the active headline corpus stands at `185` modules, `1,136` audited headline theorems (`2,292` public declarations including `1,156` exported helpers, plus `6,510` private helpers), and `8,300` hashed transitive definitions frozen in `code/proof/comparator.json`.
 
 ## Audit Methodology
 
@@ -25,7 +25,7 @@ The corpus was partitioned into five disjoint domains spanning all `239` modules
 
 Inside Seat 1, the `65` Grade-A modules comprise `40` base substrate modules, `9` shared algebraic library modules under `code/proof/Vibe/Base/`, and `16` machine-generated data tables under `code/proof/Vibe/Generated/`. Across all `239` modules, kernel hygiene held at `0 sorry`, `0` custom axioms, and `0 native_decide`.
 
-Of the `57` Grade-C modules, `4` are strong foundational modules (`Vibe.HolographicCodeExt`, `Vibe.D4MassGap`, `Vibe.D4MassGapExt`, and `Vibe.Geometry`) that each carried a single isolated Grade-C theorem. Those `4` modules were scrubbed in place by demoting their weak theorems to `-- [helper]`. The remaining `53` pure Grade-C modules (`344` headline theorems) were quarantined from the active headline ledger while preserving their files on disk.
+Of the `57` Grade-C modules, `4` are strong foundational modules (`Vibe.HolographicCodeExt`, `Vibe.D4MassGap`, `Vibe.D4MassGapExt`, and `Vibe.Geometry`) that each carried a single isolated Grade-C theorem. Those `4` modules were scrubbed in place by demoting their weak theorems to `-- [helper]`. The remaining `53` pure Grade-C modules (`344` headline theorems), together with the unused generated table `Vibe.Generated.Devices` (`54` modules total), were completely decoupled from all active imports and quarantined out of `Vibe.lean`, `Statements.lean`, `comparator.json`, and `assumption-dag.json`. Full archival history remains under git tag `v2.9.0`.
 
 ## Six Proof-Theater Failure Patterns
 
@@ -65,7 +65,7 @@ Auditing `task/check-lean.ts` and `code/proof/comparator.json` identified three 
 
 ## Surgical Scrub of Surviving Modules
 
-Inside the `186` surviving modules, `41` weak or overclaimed theorems across `34` files were demoted to `-- [helper]` with explicit scope comments, and `1` theorem (`thm_ms_epistemic_tier_and_qualia_quarantine`) was removed together with Section 8 of `code/proof/Vibe/MultiscaleHierarchies.lean` (`42` total headline reductions across `35` surviving files). Three quarantined imports were also severed from surviving modules (`Vibe.QualiaIndependence` from `Vibe.MultiscaleHierarchies` and `Vibe.FreeWillArchitectures3434`, plus `Vibe.SpectralBlockMassGap` from `Vibe.D4YangMillsMassGapAnd24CellGauge`).
+Inside the `185` surviving active modules, `45` weak or overclaimed theorems across `38` files were demoted to `-- [helper]` with explicit scope comments, and `1` theorem (`thm_ms_epistemic_tier_and_qualia_quarantine`) was removed together with Section 8 of `code/proof/Vibe/MultiscaleHierarchies.lean` (`46` total headline reductions across `39` surviving files). Every quarantined import was severed from surviving modules (first `Vibe.QualiaIndependence` from `Vibe.MultiscaleHierarchies` and `Vibe.FreeWillArchitectures3434` plus `Vibe.SpectralBlockMassGap` from `Vibe.D4YangMillsMassGapAnd24CellGauge`, followed by all `9` remaining active-to-quarantined edges across `8` surviving modules documented below).
 
 | File | Demoted or Removed Theorem | Reason |
 | --- | --- | --- |
@@ -111,10 +111,14 @@ Inside the `186` surviving modules, `41` weak or overclaimed theorems across `34
 | `code/proof/Vibe/CanonicalLinkRuleAndAutonomousBell.lean` | `thm_cla_tier_c_collimation_and_continuum_qcd_boundary` | Pure cross-module re-export summary |
 | `code/proof/Vibe/SpinEntangledOpenPlaneBellAndLocalPlaqQCA.lean` | `thm_spl_tier_c_continuum_qcd_and_3d_open_beam_boundary` | Pure cross-module re-export summary |
 | `code/proof/Vibe/UnifiedLinkBeatAndBellTransport.lean` | `thm_ulb_tier_c_zero_link_and_continuum_boundary` | Pure cross-module re-export summary |
+| `code/proof/Vibe/D4BalabanCoercivityAndIntegratedArmGap.lean` | `thm_dbig_clay_crossover_scope_boundary` | `dbigScopeLedger` `rfl` `Bool`-flag ledger and re-export |
+| `code/proof/Vibe/ChiralGaugeSMGAndNonPertLorentz.lean` | `thm_cgl_tier_c_chiral_continuum_and_lorentzian_scope` | `cglScopeLedger` `rfl` `Bool`-flag ledger and re-export |
+| `code/proof/Vibe/DynamicalFermionGaugeBinding.lean` | `thm_dfb_tier_c_bare_u_contact_vs_continuum_qcd` | `dfbScopeFlags` `rfl` `Bool`-flag ledger and re-export |
+| `code/proof/Vibe/LoopLorentzProtectionAndHierarchy.lean` | `thm_llp_tier_c_all_loop_and_bare_bulk_boundary` | `llpScopeFlags` `rfl` `Bool`-flag ledger and re-export |
 
 ## Quarantined Grade-C Modules
 
-The `53` pure Grade-C modules (`344` headline theorems) listed below were quarantined from the active headline ledger. Each file remains on disk to preserve git history and transitive imports until any remaining dependencies are inlined.
+The `53` pure Grade-C modules (`344` headline theorems) listed below, plus the unused generated table `code/proof/Vibe/Generated/Devices.lean` (`54` modules total), are quarantined out of `Vibe.lean`, `Statements.lean`, `comparator.json`, and `assumption-dag.json`. All verification gates (`check:lean`, `check:dag`, `check:lean-link`) pass cleanly both before and after physical removal from disk, and full archival history remains under git tag `v2.9.0`.
 
 ### Seat 1 Quarantined Modules
 
@@ -184,21 +188,29 @@ The `53` pure Grade-C modules (`344` headline theorems) listed below were quaran
 - `code/proof/Vibe/SpeciousPresentQualiaAndAgencyGate3434.lean`
 - `code/proof/Vibe/SpontaneousBoundaryNucleation3434.lean`
 
-## Transitive Reverse-Import Audit
+## Transitive Reverse-Import Decoupling
 
-Across all `186` surviving modules, `45` of the `53` quarantined files have zero reverse importers. Eight quarantined files remain transitively imported across `9` edges by surviving modules and must be decoupled before any physical removal from disk.
+All `9` previously remaining active-to-quarantined import edges across `8` surviving modules have been decoupled by inlining only the minimal algebraic definitions and lemmas required (or trimming a pure cross-module re-export conjunct in `Vibe.ExperientialUnityBoundary`). Across all `185` active modules, `0` active modules import any of the `54` quarantined modules (`0` cycles, `0` layer violations, `100%` reachability from `Vibe.lean`).
 
-| Surviving Module | Transitive Quarantined Import |
-| --- | --- |
-| `code/proof/Vibe/ChiralGaugeSMGAndNonPertLorentz.lean` | `Vibe.Coupled3DChiralSMGAndGaugeBackreaction` |
-| `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean` | `Vibe.CosmoDarkSector` |
-| `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean` | `Vibe.DynamicalCC` |
-| `code/proof/Vibe/D4ReflectionPositivityAndQuantumLinkDTheory.lean` | `Vibe.AllLoopLorentzAndScaleHierarchy` |
-| `code/proof/Vibe/ExperientialUnityBoundary.lean` | `Vibe.QualiaIndependence` |
-| `code/proof/Vibe/FullTwoLoopQEDAndLorentzianWickProtection.lean` | `Vibe.AllLoopLorentzAndScaleHierarchy` |
-| `code/proof/Vibe/ModularFlavorHiggs.lean` | `Vibe.YukawaHierarchy` |
-| `code/proof/Vibe/TracklessAndSpectralClosure.lean` | `Vibe.SimulationContract` |
-| `code/proof/Vibe/WilsonFlowJacobianAndPolchinskiLSI.lean` | `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills` |
+| Surviving Module | Removed Quarantined Import | Resolution |
+| --- | --- | --- |
+| `code/proof/Vibe/ChiralGaugeSMGAndNonPertLorentz.lean` | `Vibe.Coupled3DChiralSMGAndGaugeBackreaction` | Inlined `cglY6MissingER`, `cglDwNormSq`, `cgl_dwNormSq_pos` |
+| `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean` | `Vibe.CosmoDarkSector` | Inlined `crbSteinbergPoly`, `crbOmegaLog`, `crb_omega_log_steinberg_exists`, `crbInelasticVMinSq`, `crbRecoilThreshold`, `crb_inelastic_amgm` |
+| `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean` | `Vibe.DynamicalCC` | Inlined `crbTotalVacuumShift`, `crbScalarEoS` |
+| `code/proof/Vibe/D4ReflectionPositivityAndQuantumLinkDTheory.lean` | `Vibe.AllLoopLorentzAndScaleHierarchy` | Inlined `rqdLambdaR`, `rqdLambdaInvR` |
+| `code/proof/Vibe/ExperientialUnityBoundary.lean` | `Vibe.QualiaIndependence` | Removed pure `QualiaIndependence` re-export conjunct while preserving the site-relabeling equivariance theorem |
+| `code/proof/Vibe/FullTwoLoopQEDAndLorentzianWickProtection.lean` | `Vibe.AllLoopLorentzAndScaleHierarchy` | Inlined `ftqQuartSpeedShift`, `ftqLambdaZ`, `ftqLambdaR`, `ftqHoroScaleBoost`, `ftq_horoScaleBoost_pow_eigen`, `ftq_lambdaR_pow10_and_pow80_bounds` |
+| `code/proof/Vibe/ModularFlavorHiggs.lean` | `Vibe.YukawaHierarchy` | Inlined `mfEpsStep3434` |
+| `code/proof/Vibe/TracklessAndSpectralClosure.lean` | `Vibe.SimulationContract` | Inlined `tscIter`, `TscContract`, `tsc_contract_power` |
+| `code/proof/Vibe/WilsonFlowJacobianAndPolchinskiLSI.lean` | `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills` | Added `Vibe.Base.D4Roots` import and inlined `wfjD4EdgeTriCount`, `wfjKappaJoint`, `wfj_d4_edge_tri_count_eight` |
+
+## Machine-Enforced Boundary Scope Contract and Gates
+
+Every active module in `effective_bridge` (`27` modules, `207` headline theorems) and `frontier_boundary` (`45` modules, `213` headline theorems) carries a bespoke top-of-file `/-! ... -/` docstring declaring explicit `Scope:` and `Does not prove:` lines truthful to the definitions and theorems inside that file. `task/check-lean.ts` enforces three fail-closed structural gates verified by `5/5` Lean negative-control compilation mutants (`LM1..LM5` in `task/check-lean-mutants.ts`):
+
+1. **Gate A (Quarantine Isolation):** Rejects any import of a `quarantined_legacy` module in `Vibe.lean`, `Statements.lean`, or any active module under `code/proof/Vibe/`, whether or not the quarantined files remain on disk.
+2. **Gate B (Boundary Scope Contract):** Requires both non-empty `Scope:` and non-empty `Does not prove:` lines inside the top-of-file `/-! ... -/` docstring (within the first 60 lines) of all `72` active modules in `effective_bridge` and `frontier_boundary`.
+3. **Gate C (Overclaimed Headline Name Lint):** Rejects any active headline theorem identifier containing overclaiming substrings (`clay_millennium`, `millennium_solved`, `human_eeg`, `quantum_gravity_solved`, `continuum_ym_proved`, `continuum_4d_proved`, `qualia_proved`) with an empty allowlist.
 
 ## Permanent Proof Hygiene Rules
 
@@ -206,4 +218,5 @@ Across all `186` surviving modules, `45` of the `53` quarantined files have zero
 2. Auxiliary identities, definitional bridges, and scope summaries belong under `private theorem` or `-- [helper]` so the headline counter tracks only original mathematical results.
 3. Abstract composition schemas over `Prop`-bearing structures require a concrete Lean instance in the same module before entering the headline ledger.
 4. External numerical tables, astrophysical data plug-ins, and unlinked textbook exercises belong in TypeScript verification scripts rather than Lean `norm_num` headline theorems.
-5. Verification gates must hash transitive `def` and `structure` bodies alongside theorem signatures and run negative compilation mutants that verify fail-closed rejection.
+5. Every active boundary module (`effective_bridge` or `frontier_boundary`) must declare explicit `Scope:` and `Does not prove:` lines inside its top-of-file docstring.
+6. Verification gates must hash transitive `def` and `structure` bodies alongside theorem signatures (`8,300` definitions in `comparator.json`) and run `5/5` negative compilation mutants (`LM1..LM5`) verifying fail-closed rejection.

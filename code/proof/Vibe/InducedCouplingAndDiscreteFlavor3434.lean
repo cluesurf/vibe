@@ -33,6 +33,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Zero-Free-Parameter D_4 Induced Gauge Coupling & Discrete {3,4,3,4} Flavor Atlas
 
+Scope: Exact D_4 induced gauge Dynkin and 1-loop RG relations, geodesic overlap epsilon = 3 - 2 sqrt(2) and Georgi-Jarlskog ratios, Koide/TM1/GST invariants, and discrete parameter-counting lower bounds.
+Does not prove: Zero-free-parameter prediction of the measured fine-structure constant alpha_EM or all Standard Model Yukawa couplings.
+
 Formalization over Lean `4.35.0` establishing four headline theorems quantifying how many
 Standard Model continuous parameters are fixed without continuous tuning by `{3,4,3,4}` and `D_4`
 geometry, and proving the exact sensitivity and look-elsewhere boundary of what remains open:

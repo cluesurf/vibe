@@ -24,6 +24,9 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 3+1D Dynamical Non-Abelian Gauge-Fermion Scattering, String Breaking & Glueball Decay
 
+Scope: Finite-lattice Q_8 non-Abelian Gauss commutation vs bare violation, color-singlet two-meson invariance, string-breaking saturation, and 3-state glueball-meson decay unitarity.
+Does not prove: Continuum 3+1D hadron scattering S-matrices or non-perturbative glueball decay widths in real QCD.
+
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving four machine-checked
 headline theorems governing non-Abelian `Q_8 < SU(2)` gauge-fermion unitarity and Gauss-law
 covariance, four-vertex color-singlet two-meson scattering invariance, dynamical string-breaking
