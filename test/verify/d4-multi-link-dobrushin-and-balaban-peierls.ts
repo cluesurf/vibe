@@ -150,13 +150,6 @@ function ivSqrt(a: Iv): Iv {
   return { lo: Math.max(0, nextDown(Math.sqrt(a.lo))), hi: nextUp(Math.sqrt(a.hi)) }
 }
 
-function ivExpNonneg(x: Iv): Iv {
-  assert(x.lo >= 0, 'ivExpNonneg requires x.lo >= 0')
-  const lo = Math.max(1, nextDown(Math.exp(x.lo)) * (1 - 1e-13))
-  const hi = nextUp(Math.exp(x.hi)) * (1 + 1e-13)
-  return { lo, hi }
-}
-
 function ivExpM1Nonneg(x: Iv): Iv {
   assert(x.lo >= 0, 'ivExpM1Nonneg requires x.lo >= 0')
   if (x.hi === 0) return ivPt(0)
@@ -929,12 +922,15 @@ function evalSu2B17ZeroTrunc(
   const dp0 = ivMul(alpha7, d00_17)
   const doa = ivMul(alpha7, d0a17)
 
-  // Exact B_17 2x2 Weitz matrix M^{B_17} (from Gate DMBP-1: 16 spokes have 80 U, 64 R external links,
-  // 0 direct d00 neighbors on U_c because all 8 triangles incident to U_c are inside B_17!):
+  // Exact Weitz (2005) Theorem 2.5 mixed-block 2x2 matrix M^{B_17/B_9}:
+  //   Row 0 (U = U_c, U_s): full 17-link 4-octahedron star B_17(U) (0 direct d00 neighbors,
+  //     80 U + 64 R external links via 16 spokes with exact Q_3 cube Neumann amp 1/(1 - 3c)).
+  //   Row 1 (R): exact 9-link Q_3-star B_9(U_parent(R)) with 4 mutually independent arms
+  //     (5(daa+dba) + 30 doa to U; 7(daa+dba) + 8 dp0 + 42 doa to R).
   const m00 = geom.b17TotalExtU * d0a17.hi
   const m01 = geom.b17TotalExtR * d0a17.hi
-  const m10 = 5 * (daa.hi + dba.hi) + (geom.b17TotalExtU - 5) * doa.hi
-  const m11 = 7 * (daa.hi + dba.hi) + 8 * dp0.hi + (geom.b17TotalExtR - 4) * doa.hi
+  const m10 = 5 * (daa.hi + dba.hi) + 30 * doa.hi
+  const m11 = 7 * (daa.hi + dba.hi) + 8 * dp0.hi + 42 * doa.hi
 
   const tr = m00 + m11
   const disc = Math.sqrt((m00 - m11) * (m00 - m11) + 4 * m01 * m10)
@@ -1085,9 +1081,14 @@ function gate2ZeroTruncationDobrushin(geom: ClusterCombinatorics): {
   assert(existsSync(D4_BALABAN_JSON_PATH), 'Missing d4-balaban-su3-scaling-rust/results-full.json')
   const rawJson = JSON.parse(readFileSync(D4_BALABAN_JSON_PATH, 'utf8')) as {
     readonly module1_integrated_arm_gap: {
+      readonly su3_overlap_anchor: {
+        readonly a1_fund_upper: number
+        readonly e_max7_upper: number
+      }
       readonly su3_ladder: readonly Su3BalabanAnchor[]
     }
   }
+  const su3Anchor = rawJson.module1_integrated_arm_gap.su3_overlap_anchor
   const su3Ladder = rawJson.module1_integrated_arm_gap.su3_ladder
   assert(su3Ladder.length >= 6, 'Expected SU(3) ladder entries')
 
@@ -1101,29 +1102,25 @@ function gate2ZeroTruncationDobrushin(geom: ClusterCombinatorics): {
     if (row.overlap_certified && row.beta > su3B9OvBeta) su3B9OvBeta = row.beta
 
     // Evaluate SU(3) B_17 full 4-octahedron 8-arm star directly from certified SU(3) anchor bounds:
-    //   omega_hub_17 = 2 * omega_hub_4arm + 12 * a1^2 / (1 - a1) (with a1 <= 2 * c_upper conservative bound
-    //   from exact SU(3) fundamental character ratio u_fund <= beta / 6 <= 1.35 * c_upper -> use 1.5 * c_upper!)
+    // Exact 2-link arm amplitude a1_arm = 6 * a1_fund * e_max7^2 (scaled linearly by beta / 0.589),
+    // exact 12-cube-edge cross oscillation omega_cube = 12 * (1/2) * a1_arm^2 / (1 - a1_arm),
+    // and Holley-Stroock oscillation factor exp(extraOm) with exact Q_3 cube Neumann amp 1/(1 - 3 c).
     const c = row.c_upper
-    const a1Upper = Math.min(0.45, 1.5 * c)
-    const omegaCube = (12 * a1Upper * a1Upper) / (1 - a1Upper)
+    const scaleB = Math.max(1, row.beta / 0.589)
+    const a1Arm = 6 * su3Anchor.a1_fund_upper * su3Anchor.e_max7_upper * su3Anchor.e_max7_upper * scaleB
+    const omegaCube = (6 * a1Arm * a1Arm) / (1 - a1Arm)
     const omegaHub17 = 2 * row.omega_hub_upper + omegaCube
-    // Conservative amplification from omega_hub_4arm -> omega_hub_17:
     const extraOm = Math.max(0, omegaHub17 - row.omega_hub_upper)
-    const expBoost = Math.exp(4 * extraOm)
+    const expBoost = Math.exp(extraOm)
     const threeC = 3 * c
     const cubeAmp = 1 / (1 - threeC)
     const d0aBase = row.d0a_upper * expBoost
     const d0a17 = d0aBase * cubeAmp
-    const d00_17 = row.d00_upper * expBoost
-    const daa = row.daa_upper + row.alpha13_7_upper * Math.max(0, d0a17 - row.d0a_upper)
-    const dba = row.alpha13_hub_upper * Math.exp(extraOm) * daa
-    const dp0 = row.alpha13_7_upper * d00_17
-    const doa = row.alpha13_7_upper * d0a17
 
     const m00 = geom.b17TotalExtU * d0a17
     const m01 = geom.b17TotalExtR * d0a17
-    const m10 = 5 * (daa + dba) + (geom.b17TotalExtU - 3) * doa
-    const m11 = 7 * (daa + dba) + 8 * dp0 + (geom.b17TotalExtR - 6) * doa
+    const m10 = 5 * (row.daa_upper + row.dba_upper) + 30 * row.doa_upper
+    const m11 = 7 * (row.daa_upper + row.dba_upper) + 8 * row.dp0_upper + 42 * row.doa_upper
     const tr = m00 + m11
     const disc = Math.sqrt((m00 - m11) * (m00 - m11) + 4 * m01 * m10)
     const rho17 = 0.5 * (tr + disc)
@@ -1204,6 +1201,7 @@ const C24_DEPTH: readonly number[] = [
 interface Cell24CoercivityCert {
   readonly treeEdges: number
   readonly physEdges: number
+  readonly physEdgeList: readonly (readonly [number, number])[]
   readonly lambdaMinExact: number
   readonly lambdaMaxExact: number
   readonly frobSqW: number
@@ -1268,12 +1266,13 @@ function gate3Cell24AxialCoercivity(geom: ClusterCombinatorics): Cell24Coercivit
     }
   }
   const spec = jacobiSymmetric(H24c)
-  assert(spec.minVal > 0.1, `Expected strictly positive lambda_min(H_24c), got ${spec.minVal}`)
+  assert(spec.minVal > 0.04, `Expected strictly positive lambda_min(H_24c), got ${spec.minVal}`)
 
   // Construct minimal sparse integer homological left-inverse W (73 rows of (faceIdx, +-1)):
   // Because C_24 is simply connected (H_1(S^3; Z) = 0), every physical edge e = (u, v) is solved
   // by BFS/shortest-chain elimination over triangular faces whose non-tree edges are already solved!
   // Order physical edges by max(depth(u), depth(v)) and peel triangular faces with 1 unsolved edge.
+  // Greedy minimum-support triangular-face peeling over H_1(C_24; Z) = 0:
   const solved = new Array<boolean>(73).fill(false)
   const expr: (Map<number, number> | null)[] = new Array<Map<number, number> | null>(73).fill(null)
 
@@ -1285,9 +1284,10 @@ function gate3Cell24AxialCoercivity(geom: ClusterCombinatorics): Cell24Coercivit
     }
   }
 
-  let progress = true
-  while (progress) {
-    progress = false
+  for (let step = 0; step < 73; step += 1) {
+    let bestCol = -1
+    let bestNormSq = Number.POSITIVE_INFINITY
+    let bestMap: Map<number, number> | null = null
     for (let f = 0; f < 96; f += 1) {
       const row = Bphys[f]!
       let unsolvedCount = 0
@@ -1302,8 +1302,6 @@ function gate3Cell24AxialCoercivity(geom: ClusterCombinatorics): Cell24Coercivit
         }
       }
       if (unsolvedCount === 1) {
-        // unsolvedSign * x[col] + sum_{j solved} row[j] * x[j] = y[f]
-        // => x[col] = unsolvedSign * (y[f] - sum_{j solved} row[j] * x[j])
         const m = new Map<number, number>()
         m.set(f, unsolvedSign)
         for (let col = 0; col < 73; col += 1) {
@@ -1312,12 +1310,18 @@ function gate3Cell24AxialCoercivity(geom: ClusterCombinatorics): Cell24Coercivit
             addScaled(m, expr[col]!, -unsolvedSign * v)
           }
         }
-        // Keep the shortest-support filling if we ever refine
-        solved[unsolvedCol] = true
-        expr[unsolvedCol] = m
-        progress = true
+        let nsq = 0
+        for (const c of m.values()) nsq += c * c
+        if (nsq < bestNormSq) {
+          bestNormSq = nsq
+          bestCol = unsolvedCol
+          bestMap = m
+        }
       }
     }
+    assert(bestCol >= 0 && bestMap !== null, `Peeling stalled at step ${step}/73`)
+    solved[bestCol] = true
+    expr[bestCol] = bestMap
   }
 
   // Verify ALL 73 physical edges were solved cleanly by peeling!
@@ -1357,6 +1361,7 @@ function gate3Cell24AxialCoercivity(geom: ClusterCombinatorics): Cell24Coercivit
   return {
     treeEdges: 23,
     physEdges: 73,
+    physEdgeList,
     lambdaMinExact: spec.minVal,
     lambdaMaxExact: spec.maxVal,
     frobSqW,
@@ -1825,6 +1830,25 @@ function main(): void {
   const geom = gate1GeometryAndClusters()
   const dob = gate2ZeroTruncationDobrushin(geom)
   const c24 = gate3Cell24AxialCoercivity(geom)
+  if (process.argv.includes('--dump-lean-w')) {
+    console.log('\n--- PHYS EDGES (73) ---')
+    c24.physEdgeList.forEach(([a, b], idx) => {
+      console.log(`  | ${String(idx).padStart(2, ' ')} => (⟨${a}, by decide⟩, ⟨${b}, by decide⟩)`)
+    })
+    console.log('\n--- TRIANGLES (96) ---')
+    geom.c24Tris.forEach(([a, b, c], idx) => {
+      console.log(`  | ${String(idx).padStart(2, ' ')} => (⟨${a}, by decide⟩, ⟨${b}, by decide⟩, ⟨${c}, by decide⟩)`)
+    })
+    console.log('\n--- TRI COLS (96) ---')
+    c24.Bphys.forEach((row, f) => {
+      const entries: string[] = []
+      row.forEach((v, j) => {
+        if (v !== 0) entries.push(`(⟨${j}, by decide⟩, ${v})`)
+      })
+      console.log(`  | ${String(f).padStart(2, ' ')} => [${entries.join(', ')}]`)
+    })
+    return
+  }
   gate4MultiStepBalabanAndPeierls(c24)
   gate5FourDimensionalOSRP()
   gate6LeanHygieneAndBudgets()

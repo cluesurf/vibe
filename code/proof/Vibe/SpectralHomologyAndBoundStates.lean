@@ -1035,13 +1035,13 @@ def shbIdMat5 : ShbMat5 := fun i j => if i = j then ⟨1, by decide⟩ else ⟨0
 def shbDiag5 (d : Fin 5 → Fin 5) : ShbMat5 := fun i j => if i = j then d i else ⟨0, by decide⟩
 
 /-- Entrywise vector equality predicate over `F_5` (decidable without `Pi` `DecidableEq`). -/
-def shbVec5Eq (u v : ShbVec5) : Prop := ∀ i : Fin 5, u i = v i
+abbrev shbVec5Eq (u v : ShbVec5) : Prop := ∀ i : Fin 5, u i = v i
 
 private theorem shb_vec5Eq_iff (u v : ShbVec5) : shbVec5Eq u v ↔ u = v :=
   ⟨fun h => funext fun i => h i, fun h _ => h ▸ rfl⟩
 
 /-- Entrywise matrix equality predicate over `F_5` (decidable without `Pi` `DecidableEq`). -/
-def shbMat5Eq (A B : ShbMat5) : Prop := ∀ i j : Fin 5, A i j = B i j
+abbrev shbMat5Eq (A B : ShbMat5) : Prop := ∀ i j : Fin 5, A i j = B i j
 
 private theorem shb_mat5Eq_iff (A B : ShbMat5) : shbMat5Eq A B ↔ A = B :=
   ⟨fun h => funext fun i => funext fun j => h i j, fun h _ _ => h ▸ rfl⟩
@@ -1062,7 +1062,7 @@ def shbPowMat5 (M : ShbMat5) : ℕ → ShbMat5
   | k + 1 => shbMulMat5 M (shbPowMat5 M k)
 
 /-- Orthogonality predicate `M^T eta M = eta` over `F_5` (i.e., `M ∈ O(5, F_5)`). -/
-def shbIsOrth5 (M : ShbMat5) : Prop :=
+abbrev shbIsOrth5 (M : ShbMat5) : Prop :=
   ∀ j k : Fin 5, shbDotEta5 (fun i => M i j) (fun i => M i k) = if j = k then shbEta5 j else ⟨0, by decide⟩
 
 /-- Standard basis vector `e_k` in `F_5^5`. -/
@@ -1104,7 +1104,8 @@ def shbNonSqRefl5 : ShbMat5 :=
     | 3, 3 => ⟨1, by decide⟩
     | _, _ => ⟨0, by decide⟩
 
-private def shbF24 (n : ℕ) (h : n < 24 := by decide) : Fin 24 := ⟨n, h⟩
+/-- Convenience constructor for `Fin 24` generator indices. -/
+def shbF24 (n : ℕ) (h : n < 24 := by decide) : Fin 24 := ⟨n, h⟩
 
 private theorem shb_mulMat5_assoc (A B C : ShbMat5) :
     shbMulMat5 (shbMulMat5 A B) C = shbMulMat5 A (shbMulMat5 B C) := by
@@ -1116,28 +1117,28 @@ private theorem shb_mulMat5_assoc (A B C : ShbMat5) :
   have hModR : ∀ x y : ℕ, (x * (y % 5)) % 5 = (x * y) % 5 := fun x y => by
     rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
   have hL :
-      ((A i 0 * B 0 0 + A i 1 * B 1 0 + A i 2 * B 2 0 + A i 3 * B 3 0 + A i 4 * B 4 0) % 5 * C 0 j +
-       (A i 0 * B 0 1 + A i 1 * B 1 1 + A i 2 * B 2 1 + A i 3 * B 3 1 + A i 4 * B 4 1) % 5 * C 1 j +
-       (A i 0 * B 0 2 + A i 1 * B 1 2 + A i 2 * B 2 2 + A i 3 * B 3 2 + A i 4 * B 4 2) % 5 * C 2 j +
-       (A i 0 * B 0 3 + A i 1 * B 1 3 + A i 2 * B 2 3 + A i 3 * B 3 3 + A i 4 * B 4 3) % 5 * C 3 j +
-       (A i 0 * B 0 4 + A i 1 * B 1 4 + A i 2 * B 2 4 + A i 3 * B 3 4 + A i 4 * B 4 4) % 5 * C 4 j) % 5 =
-      ((A i 0 * B 0 0 + A i 1 * B 1 0 + A i 2 * B 2 0 + A i 3 * B 3 0 + A i 4 * B 4 0) * C 0 j +
-       (A i 0 * B 0 1 + A i 1 * B 1 1 + A i 2 * B 2 1 + A i 3 * B 3 1 + A i 4 * B 4 1) * C 1 j +
-       (A i 0 * B 0 2 + A i 1 * B 1 2 + A i 2 * B 2 2 + A i 3 * B 3 2 + A i 4 * B 4 2) * C 2 j +
-       (A i 0 * B 0 3 + A i 1 * B 1 3 + A i 2 * B 2 3 + A i 3 * B 3 3 + A i 4 * B 4 3) * C 3 j +
-       (A i 0 * B 0 4 + A i 1 * B 1 4 + A i 2 * B 2 4 + A i 3 * B 3 4 + A i 4 * B 4 4) * C 4 j) % 5 := by
+      (((A i 0).val * (B 0 0).val + (A i 1).val * (B 1 0).val + (A i 2).val * (B 2 0).val + (A i 3).val * (B 3 0).val + (A i 4).val * (B 4 0).val) % 5 * (C 0 j).val +
+       ((A i 0).val * (B 0 1).val + (A i 1).val * (B 1 1).val + (A i 2).val * (B 2 1).val + (A i 3).val * (B 3 1).val + (A i 4).val * (B 4 1).val) % 5 * (C 1 j).val +
+       ((A i 0).val * (B 0 2).val + (A i 1).val * (B 1 2).val + (A i 2).val * (B 2 2).val + (A i 3).val * (B 3 2).val + (A i 4).val * (B 4 2).val) % 5 * (C 2 j).val +
+       ((A i 0).val * (B 0 3).val + (A i 1).val * (B 1 3).val + (A i 2).val * (B 2 3).val + (A i 3).val * (B 3 3).val + (A i 4).val * (B 4 3).val) % 5 * (C 3 j).val +
+       ((A i 0).val * (B 0 4).val + (A i 1).val * (B 1 4).val + (A i 2).val * (B 2 4).val + (A i 3).val * (B 3 4).val + (A i 4).val * (B 4 4).val) % 5 * (C 4 j).val) % 5 =
+      (((A i 0).val * (B 0 0).val + (A i 1).val * (B 1 0).val + (A i 2).val * (B 2 0).val + (A i 3).val * (B 3 0).val + (A i 4).val * (B 4 0).val) * (C 0 j).val +
+       ((A i 0).val * (B 0 1).val + (A i 1).val * (B 1 1).val + (A i 2).val * (B 2 1).val + (A i 3).val * (B 3 1).val + (A i 4).val * (B 4 1).val) * (C 1 j).val +
+       ((A i 0).val * (B 0 2).val + (A i 1).val * (B 1 2).val + (A i 2).val * (B 2 2).val + (A i 3).val * (B 3 2).val + (A i 4).val * (B 4 2).val) * (C 2 j).val +
+       ((A i 0).val * (B 0 3).val + (A i 1).val * (B 1 3).val + (A i 2).val * (B 2 3).val + (A i 3).val * (B 3 3).val + (A i 4).val * (B 4 3).val) * (C 3 j).val +
+       ((A i 0).val * (B 0 4).val + (A i 1).val * (B 1 4).val + (A i 2).val * (B 2 4).val + (A i 3).val * (B 3 4).val + (A i 4).val * (B 4 4).val) * (C 4 j).val) % 5 := by
     simp only [Nat.add_mod, hMod, Nat.mod_mod]
   have hR :
-      (A i 0 * ((B 0 0 * C 0 j + B 0 1 * C 1 j + B 0 2 * C 2 j + B 0 3 * C 3 j + B 0 4 * C 4 j) % 5) +
-       A i 1 * ((B 1 0 * C 0 j + B 1 1 * C 1 j + B 1 2 * C 2 j + B 1 3 * C 3 j + B 1 4 * C 4 j) % 5) +
-       A i 2 * ((B 2 0 * C 0 j + B 2 1 * C 1 j + B 2 2 * C 2 j + B 2 3 * C 3 j + B 2 4 * C 4 j) % 5) +
-       A i 3 * ((B 3 0 * C 0 j + B 3 1 * C 1 j + B 3 2 * C 2 j + B 3 3 * C 3 j + B 3 4 * C 4 j) % 5) +
-       A i 4 * ((B 4 0 * C 0 j + B 4 1 * C 1 j + B 4 2 * C 2 j + B 4 3 * C 3 j + B 4 4 * C 4 j) % 5)) % 5 =
-      (A i 0 * (B 0 0 * C 0 j + B 0 1 * C 1 j + B 0 2 * C 2 j + B 0 3 * C 3 j + B 0 4 * C 4 j) +
-       A i 1 * (B 1 0 * C 0 j + B 1 1 * C 1 j + B 1 2 * C 2 j + B 1 3 * C 3 j + B 1 4 * C 4 j) +
-       A i 2 * (B 2 0 * C 0 j + B 2 1 * C 1 j + B 2 2 * C 2 j + B 2 3 * C 3 j + B 2 4 * C 4 j) +
-       A i 3 * (B 3 0 * C 0 j + B 3 1 * C 1 j + B 3 2 * C 2 j + B 3 3 * C 3 j + B 3 4 * C 4 j) +
-       A i 4 * (B 4 0 * C 0 j + B 4 1 * C 1 j + B 4 2 * C 2 j + B 4 3 * C 3 j + B 4 4 * C 4 j)) % 5 := by
+      ((A i 0).val * (((B 0 0).val * (C 0 j).val + (B 0 1).val * (C 1 j).val + (B 0 2).val * (C 2 j).val + (B 0 3).val * (C 3 j).val + (B 0 4).val * (C 4 j).val) % 5) +
+       (A i 1).val * (((B 1 0).val * (C 0 j).val + (B 1 1).val * (C 1 j).val + (B 1 2).val * (C 2 j).val + (B 1 3).val * (C 3 j).val + (B 1 4).val * (C 4 j).val) % 5) +
+       (A i 2).val * (((B 2 0).val * (C 0 j).val + (B 2 1).val * (C 1 j).val + (B 2 2).val * (C 2 j).val + (B 2 3).val * (C 3 j).val + (B 2 4).val * (C 4 j).val) % 5) +
+       (A i 3).val * (((B 3 0).val * (C 0 j).val + (B 3 1).val * (C 1 j).val + (B 3 2).val * (C 2 j).val + (B 3 3).val * (C 3 j).val + (B 3 4).val * (C 4 j).val) % 5) +
+       (A i 4).val * (((B 4 0).val * (C 0 j).val + (B 4 1).val * (C 1 j).val + (B 4 2).val * (C 2 j).val + (B 4 3).val * (C 3 j).val + (B 4 4).val * (C 4 j).val) % 5)) % 5 =
+      ((A i 0).val * ((B 0 0).val * (C 0 j).val + (B 0 1).val * (C 1 j).val + (B 0 2).val * (C 2 j).val + (B 0 3).val * (C 3 j).val + (B 0 4).val * (C 4 j).val) +
+       (A i 1).val * ((B 1 0).val * (C 0 j).val + (B 1 1).val * (C 1 j).val + (B 1 2).val * (C 2 j).val + (B 1 3).val * (C 3 j).val + (B 1 4).val * (C 4 j).val) +
+       (A i 2).val * ((B 2 0).val * (C 0 j).val + (B 2 1).val * (C 1 j).val + (B 2 2).val * (C 2 j).val + (B 2 3).val * (C 3 j).val + (B 2 4).val * (C 4 j).val) +
+       (A i 3).val * ((B 3 0).val * (C 0 j).val + (B 3 1).val * (C 1 j).val + (B 3 2).val * (C 2 j).val + (B 3 3).val * (C 3 j).val + (B 3 4).val * (C 4 j).val) +
+       (A i 4).val * ((B 4 0).val * (C 0 j).val + (B 4 1).val * (C 1 j).val + (B 4 2).val * (C 2 j).val + (B 4 3).val * (C 3 j).val + (B 4 4).val * (C 4 j).val)) % 5 := by
     simp only [Nat.add_mod, hModR, Nat.mod_mod]
   rw [hL, hR]
   congr 1
@@ -1160,28 +1161,28 @@ private theorem shb_applyMat5_mul (A B : ShbMat5) (v : ShbVec5) :
   have hModR : ∀ x y : ℕ, (x * (y % 5)) % 5 = (x * y) % 5 := fun x y => by
     rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
   have hL :
-      ((A i 0 * B 0 0 + A i 1 * B 1 0 + A i 2 * B 2 0 + A i 3 * B 3 0 + A i 4 * B 4 0) % 5 * v 0 +
-       (A i 0 * B 0 1 + A i 1 * B 1 1 + A i 2 * B 2 1 + A i 3 * B 3 1 + A i 4 * B 4 1) % 5 * v 1 +
-       (A i 0 * B 0 2 + A i 1 * B 1 2 + A i 2 * B 2 2 + A i 3 * B 3 2 + A i 4 * B 4 2) % 5 * v 2 +
-       (A i 0 * B 0 3 + A i 1 * B 1 3 + A i 2 * B 2 3 + A i 3 * B 3 3 + A i 4 * B 4 3) % 5 * v 3 +
-       (A i 0 * B 0 4 + A i 1 * B 1 4 + A i 2 * B 2 4 + A i 3 * B 3 4 + A i 4 * B 4 4) % 5 * v 4) % 5 =
-      ((A i 0 * B 0 0 + A i 1 * B 1 0 + A i 2 * B 2 0 + A i 3 * B 3 0 + A i 4 * B 4 0) * v 0 +
-       (A i 0 * B 0 1 + A i 1 * B 1 1 + A i 2 * B 2 1 + A i 3 * B 3 1 + A i 4 * B 4 1) * v 1 +
-       (A i 0 * B 0 2 + A i 1 * B 1 2 + A i 2 * B 2 2 + A i 3 * B 3 2 + A i 4 * B 4 2) * v 2 +
-       (A i 0 * B 0 3 + A i 1 * B 1 3 + A i 2 * B 2 3 + A i 3 * B 3 3 + A i 4 * B 4 3) * v 3 +
-       (A i 0 * B 0 4 + A i 1 * B 1 4 + A i 2 * B 2 4 + A i 3 * B 3 4 + A i 4 * B 4 4) * v 4) % 5 := by
+      (((A i 0).val * (B 0 0).val + (A i 1).val * (B 1 0).val + (A i 2).val * (B 2 0).val + (A i 3).val * (B 3 0).val + (A i 4).val * (B 4 0).val) % 5 * (v 0).val +
+       ((A i 0).val * (B 0 1).val + (A i 1).val * (B 1 1).val + (A i 2).val * (B 2 1).val + (A i 3).val * (B 3 1).val + (A i 4).val * (B 4 1).val) % 5 * (v 1).val +
+       ((A i 0).val * (B 0 2).val + (A i 1).val * (B 1 2).val + (A i 2).val * (B 2 2).val + (A i 3).val * (B 3 2).val + (A i 4).val * (B 4 2).val) % 5 * (v 2).val +
+       ((A i 0).val * (B 0 3).val + (A i 1).val * (B 1 3).val + (A i 2).val * (B 2 3).val + (A i 3).val * (B 3 3).val + (A i 4).val * (B 4 3).val) % 5 * (v 3).val +
+       ((A i 0).val * (B 0 4).val + (A i 1).val * (B 1 4).val + (A i 2).val * (B 2 4).val + (A i 3).val * (B 3 4).val + (A i 4).val * (B 4 4).val) % 5 * (v 4).val) % 5 =
+      (((A i 0).val * (B 0 0).val + (A i 1).val * (B 1 0).val + (A i 2).val * (B 2 0).val + (A i 3).val * (B 3 0).val + (A i 4).val * (B 4 0).val) * (v 0).val +
+       ((A i 0).val * (B 0 1).val + (A i 1).val * (B 1 1).val + (A i 2).val * (B 2 1).val + (A i 3).val * (B 3 1).val + (A i 4).val * (B 4 1).val) * (v 1).val +
+       ((A i 0).val * (B 0 2).val + (A i 1).val * (B 1 2).val + (A i 2).val * (B 2 2).val + (A i 3).val * (B 3 2).val + (A i 4).val * (B 4 2).val) * (v 2).val +
+       ((A i 0).val * (B 0 3).val + (A i 1).val * (B 1 3).val + (A i 2).val * (B 2 3).val + (A i 3).val * (B 3 3).val + (A i 4).val * (B 4 3).val) * (v 3).val +
+       ((A i 0).val * (B 0 4).val + (A i 1).val * (B 1 4).val + (A i 2).val * (B 2 4).val + (A i 3).val * (B 3 4).val + (A i 4).val * (B 4 4).val) * (v 4).val) % 5 := by
     simp only [Nat.add_mod, hMod, Nat.mod_mod]
   have hR :
-      (A i 0 * ((B 0 0 * v 0 + B 0 1 * v 1 + B 0 2 * v 2 + B 0 3 * v 3 + B 0 4 * v 4) % 5) +
-       A i 1 * ((B 1 0 * v 0 + B 1 1 * v 1 + B 1 2 * v 2 + B 1 3 * v 3 + B 1 4 * v 4) % 5) +
-       A i 2 * ((B 2 0 * v 0 + B 2 1 * v 1 + B 2 2 * v 2 + B 2 3 * v 3 + B 2 4 * v 4) % 5) +
-       A i 3 * ((B 3 0 * v 0 + B 3 1 * v 1 + B 3 2 * v 2 + B 3 3 * v 3 + B 3 4 * v 4) % 5) +
-       A i 4 * ((B 4 0 * v 0 + B 4 1 * v 1 + B 4 2 * v 2 + B 4 3 * v 3 + B 4 4 * v 4) % 5)) % 5 =
-      (A i 0 * (B 0 0 * v 0 + B 0 1 * v 1 + B 0 2 * v 2 + B 0 3 * v 3 + B 0 4 * v 4) +
-       A i 1 * (B 1 0 * v 0 + B 1 1 * v 1 + B 1 2 * v 2 + B 1 3 * v 3 + B 1 4 * v 4) +
-       A i 2 * (B 2 0 * v 0 + B 2 1 * v 1 + B 2 2 * v 2 + B 2 3 * v 3 + B 2 4 * v 4) +
-       A i 3 * (B 3 0 * v 0 + B 3 1 * v 1 + B 3 2 * v 2 + B 3 3 * v 3 + B 3 4 * v 4) +
-       A i 4 * (B 4 0 * v 0 + B 4 1 * v 1 + B 4 2 * v 2 + B 4 3 * v 3 + B 4 4 * v 4)) % 5 := by
+      ((A i 0).val * (((B 0 0).val * (v 0).val + (B 0 1).val * (v 1).val + (B 0 2).val * (v 2).val + (B 0 3).val * (v 3).val + (B 0 4).val * (v 4).val) % 5) +
+       (A i 1).val * (((B 1 0).val * (v 0).val + (B 1 1).val * (v 1).val + (B 1 2).val * (v 2).val + (B 1 3).val * (v 3).val + (B 1 4).val * (v 4).val) % 5) +
+       (A i 2).val * (((B 2 0).val * (v 0).val + (B 2 1).val * (v 1).val + (B 2 2).val * (v 2).val + (B 2 3).val * (v 3).val + (B 2 4).val * (v 4).val) % 5) +
+       (A i 3).val * (((B 3 0).val * (v 0).val + (B 3 1).val * (v 1).val + (B 3 2).val * (v 2).val + (B 3 3).val * (v 3).val + (B 3 4).val * (v 4).val) % 5) +
+       (A i 4).val * (((B 4 0).val * (v 0).val + (B 4 1).val * (v 1).val + (B 4 2).val * (v 2).val + (B 4 3).val * (v 3).val + (B 4 4).val * (v 4).val) % 5)) % 5 =
+      ((A i 0).val * ((B 0 0).val * (v 0).val + (B 0 1).val * (v 1).val + (B 0 2).val * (v 2).val + (B 0 3).val * (v 3).val + (B 0 4).val * (v 4).val) +
+       (A i 1).val * ((B 1 0).val * (v 0).val + (B 1 1).val * (v 1).val + (B 1 2).val * (v 2).val + (B 1 3).val * (v 3).val + (B 1 4).val * (v 4).val) +
+       (A i 2).val * ((B 2 0).val * (v 0).val + (B 2 1).val * (v 1).val + (B 2 2).val * (v 2).val + (B 2 3).val * (v 3).val + (B 2 4).val * (v 4).val) +
+       (A i 3).val * ((B 3 0).val * (v 0).val + (B 3 1).val * (v 1).val + (B 3 2).val * (v 2).val + (B 3 3).val * (v 3).val + (B 3 4).val * (v 4).val) +
+       (A i 4).val * ((B 4 0).val * (v 0).val + (B 4 1).val * (v 1).val + (B 4 2).val * (v 2).val + (B 4 3).val * (v 3).val + (B 4 4).val * (v 4).val)) % 5 := by
     simp only [Nat.add_mod, hModR, Nat.mod_mod]
   rw [hL, hR]
   congr 1
@@ -1196,6 +1197,15 @@ private theorem shb_applyMat5_id (v : ShbVec5) : shbApplyMat5 shbIdMat5 v = v :=
   funext i; apply Fin.ext
   fin_cases i <;> simp [shbApplyMat5, shbIdMat5, Nat.mod_eq_of_lt (v _).isLt]
 
+private theorem shb_refl5_invol_orth_comm_dec :
+    (∀ a : Fin 24, shbDotEta5 (shbNormal5 a) (shbNormal5 a) = ⟨1, by decide⟩) ∧
+    (∀ a : Fin 24, shbMat5Eq (shbMulMat5 (shbRefl5 a) (shbRefl5 a)) shbIdMat5) ∧
+    (∀ a : Fin 24, shbIsOrth5 (shbRefl5 a)) ∧
+    (∀ a b : Fin 24, a ≠ b →
+      (shbMat5Eq (shbMulMat5 (shbRefl5 a) (shbRefl5 b)) (shbMulMat5 (shbRefl5 b) (shbRefl5 a)) ↔
+        Vibe.adj24 a b = true)) := by
+  decide
+
 private theorem shb_refl5_invol_orth_comm :
     (∀ a : Fin 24, shbDotEta5 (shbNormal5 a) (shbNormal5 a) = ⟨1, by decide⟩) ∧
     (∀ a : Fin 24, shbMulMat5 (shbRefl5 a) (shbRefl5 a) = shbIdMat5) ∧
@@ -1203,7 +1213,10 @@ private theorem shb_refl5_invol_orth_comm :
     (∀ a b : Fin 24, a ≠ b →
       (shbMulMat5 (shbRefl5 a) (shbRefl5 b) = shbMulMat5 (shbRefl5 b) (shbRefl5 a) ↔
         Vibe.adj24 a b = true)) := by
-  decide
+  refine ⟨shb_refl5_invol_orth_comm_dec.1,
+    fun a => (shb_mat5Eq_iff _ _).1 (shb_refl5_invol_orth_comm_dec.2.1 a),
+    shb_refl5_invol_orth_comm_dec.2.2.1,
+    fun a b hab => by rw [← shb_mat5Eq_iff]; exact shb_refl5_invol_orth_comm_dec.2.2.2 a b hab⟩
 
 private theorem shb_wordMat5_append (w1 w2 : List (Fin 24)) :
     shbWordMat5 (w1 ++ w2) = shbMulMat5 (shbWordMat5 w1) (shbWordMat5 w2) := by
@@ -1241,69 +1254,83 @@ private theorem shb_isOrth5_preserve_dot (M : ShbMat5) (hM : shbIsOrth5 M) (u v 
   have hCol11 := hCol 1 1; have hCol12 := hCol 1 2; have hCol13 := hCol 1 3; have hCol14 := hCol 1 4
   have hCol22 := hCol 2 2; have hCol23 := hCol 2 3; have hCol24 := hCol 2 4
   have hCol33 := hCol 3 3; have hCol34 := hCol 3 4; have hCol44 := hCol 4 4
-  simp only [shbEta5, ↓reduceIte, Fin.val_mk, Fin.reduceEq] at
-    hCol00 hCol01 hCol02 hCol03 hCol04 hCol11 hCol12 hCol13 hCol14 hCol22 hCol23 hCol24 hCol33 hCol34 hCol44
+  simp [shbEta5] at hCol00 hCol01 hCol02 hCol03 hCol04 hCol11 hCol12 hCol13 hCol14 hCol22 hCol23 hCol24 hCol33 hCol34 hCol44
   apply Fin.ext
   dsimp only [shbDotEta5, shbApplyMat5]
   have hStrip :
-      (4 * ((M 0 0 * u 0 + M 0 1 * u 1 + M 0 2 * u 2 + M 0 3 * u 3 + M 0 4 * u 4) % 5) *
-           ((M 0 0 * v 0 + M 0 1 * v 1 + M 0 2 * v 2 + M 0 3 * v 3 + M 0 4 * v 4) % 5) +
-       ((M 1 0 * u 0 + M 1 1 * u 1 + M 1 2 * u 2 + M 1 3 * u 3 + M 1 4 * u 4) % 5) *
-           ((M 1 0 * v 0 + M 1 1 * v 1 + M 1 2 * v 2 + M 1 3 * v 3 + M 1 4 * v 4) % 5) +
-       ((M 2 0 * u 0 + M 2 1 * u 1 + M 2 2 * u 2 + M 2 3 * u 3 + M 2 4 * u 4) % 5) *
-           ((M 2 0 * v 0 + M 2 1 * v 1 + M 2 2 * v 2 + M 2 3 * v 3 + M 2 4 * v 4) % 5) +
-       ((M 3 0 * u 0 + M 3 1 * u 1 + M 3 2 * u 2 + M 3 3 * u 3 + M 3 4 * u 4) % 5) *
-           ((M 3 0 * v 0 + M 3 1 * v 1 + M 3 2 * v 2 + M 3 3 * v 3 + M 3 4 * v 4) % 5) +
-       ((M 4 0 * u 0 + M 4 1 * u 1 + M 4 2 * u 2 + M 4 3 * u 3 + M 4 4 * u 4) % 5) *
-           ((M 4 0 * v 0 + M 4 1 * v 1 + M 4 2 * v 2 + M 4 3 * v 3 + M 4 4 * v 4) % 5)) % 5 =
-      (4 * (M 0 0 * u 0 + M 0 1 * u 1 + M 0 2 * u 2 + M 0 3 * u 3 + M 0 4 * u 4) *
-           (M 0 0 * v 0 + M 0 1 * v 1 + M 0 2 * v 2 + M 0 3 * v 3 + M 0 4 * v 4) +
-       (M 1 0 * u 0 + M 1 1 * u 1 + M 1 2 * u 2 + M 1 3 * u 3 + M 1 4 * u 4) *
-           (M 1 0 * v 0 + M 1 1 * v 1 + M 1 2 * v 2 + M 1 3 * v 3 + M 1 4 * v 4) +
-       (M 2 0 * u 0 + M 2 1 * u 1 + M 2 2 * u 2 + M 2 3 * u 3 + M 2 4 * u 4) *
-           (M 2 0 * v 0 + M 2 1 * v 1 + M 2 2 * v 2 + M 2 3 * v 3 + M 2 4 * v 4) +
-       (M 3 0 * u 0 + M 3 1 * u 1 + M 3 2 * u 2 + M 3 3 * u 3 + M 3 4 * u 4) *
-           (M 3 0 * v 0 + M 3 1 * v 1 + M 3 2 * v 2 + M 3 3 * v 3 + M 3 4 * v 4) +
-       (M 4 0 * u 0 + M 4 1 * u 1 + M 4 2 * u 2 + M 4 3 * u 3 + M 4 4 * u 4) *
-           (M 4 0 * v 0 + M 4 1 * v 1 + M 4 2 * v 2 + M 4 3 * v 3 + M 4 4 * v 4)) % 5 := by
+      (4 * (((M 0 0).val * (u 0).val + (M 0 1).val * (u 1).val + (M 0 2).val * (u 2).val + (M 0 3).val * (u 3).val + (M 0 4).val * (u 4).val) % 5) *
+           (((M 0 0).val * (v 0).val + (M 0 1).val * (v 1).val + (M 0 2).val * (v 2).val + (M 0 3).val * (v 3).val + (M 0 4).val * (v 4).val) % 5) +
+       (((M 1 0).val * (u 0).val + (M 1 1).val * (u 1).val + (M 1 2).val * (u 2).val + (M 1 3).val * (u 3).val + (M 1 4).val * (u 4).val) % 5) *
+           (((M 1 0).val * (v 0).val + (M 1 1).val * (v 1).val + (M 1 2).val * (v 2).val + (M 1 3).val * (v 3).val + (M 1 4).val * (v 4).val) % 5) +
+       (((M 2 0).val * (u 0).val + (M 2 1).val * (u 1).val + (M 2 2).val * (u 2).val + (M 2 3).val * (u 3).val + (M 2 4).val * (u 4).val) % 5) *
+           (((M 2 0).val * (v 0).val + (M 2 1).val * (v 1).val + (M 2 2).val * (v 2).val + (M 2 3).val * (v 3).val + (M 2 4).val * (v 4).val) % 5) +
+       (((M 3 0).val * (u 0).val + (M 3 1).val * (u 1).val + (M 3 2).val * (u 2).val + (M 3 3).val * (u 3).val + (M 3 4).val * (u 4).val) % 5) *
+           (((M 3 0).val * (v 0).val + (M 3 1).val * (v 1).val + (M 3 2).val * (v 2).val + (M 3 3).val * (v 3).val + (M 3 4).val * (v 4).val) % 5) +
+       (((M 4 0).val * (u 0).val + (M 4 1).val * (u 1).val + (M 4 2).val * (u 2).val + (M 4 3).val * (u 3).val + (M 4 4).val * (u 4).val) % 5) *
+           (((M 4 0).val * (v 0).val + (M 4 1).val * (v 1).val + (M 4 2).val * (v 2).val + (M 4 3).val * (v 3).val + (M 4 4).val * (v 4).val) % 5)) % 5 =
+      (4 * ((M 0 0).val * (u 0).val + (M 0 1).val * (u 1).val + (M 0 2).val * (u 2).val + (M 0 3).val * (u 3).val + (M 0 4).val * (u 4).val) *
+           ((M 0 0).val * (v 0).val + (M 0 1).val * (v 1).val + (M 0 2).val * (v 2).val + (M 0 3).val * (v 3).val + (M 0 4).val * (v 4).val) +
+       ((M 1 0).val * (u 0).val + (M 1 1).val * (u 1).val + (M 1 2).val * (u 2).val + (M 1 3).val * (u 3).val + (M 1 4).val * (u 4).val) *
+           ((M 1 0).val * (v 0).val + (M 1 1).val * (v 1).val + (M 1 2).val * (v 2).val + (M 1 3).val * (v 3).val + (M 1 4).val * (v 4).val) +
+       ((M 2 0).val * (u 0).val + (M 2 1).val * (u 1).val + (M 2 2).val * (u 2).val + (M 2 3).val * (u 3).val + (M 2 4).val * (u 4).val) *
+           ((M 2 0).val * (v 0).val + (M 2 1).val * (v 1).val + (M 2 2).val * (v 2).val + (M 2 3).val * (v 3).val + (M 2 4).val * (v 4).val) +
+       ((M 3 0).val * (u 0).val + (M 3 1).val * (u 1).val + (M 3 2).val * (u 2).val + (M 3 3).val * (u 3).val + (M 3 4).val * (u 4).val) *
+           ((M 3 0).val * (v 0).val + (M 3 1).val * (v 1).val + (M 3 2).val * (v 2).val + (M 3 3).val * (v 3).val + (M 3 4).val * (v 4).val) +
+       ((M 4 0).val * (u 0).val + (M 4 1).val * (u 1).val + (M 4 2).val * (u 2).val + (M 4 3).val * (u 3).val + (M 4 4).val * (u 4).val) *
+           ((M 4 0).val * (v 0).val + (M 4 1).val * (v 1).val + (M 4 2).val * (v 2).val + (M 4 3).val * (v 3).val + (M 4 4).val * (v 4).val)) % 5 := by
     simp only [Nat.add_mod, hMod3, hMod, Nat.mod_mod]
   rw [hStrip]
   have hGroup :
-      4 * (M 0 0 * u 0 + M 0 1 * u 1 + M 0 2 * u 2 + M 0 3 * u 3 + M 0 4 * u 4) *
-          (M 0 0 * v 0 + M 0 1 * v 1 + M 0 2 * v 2 + M 0 3 * v 3 + M 0 4 * v 4) +
-      (M 1 0 * u 0 + M 1 1 * u 1 + M 1 2 * u 2 + M 1 3 * u 3 + M 1 4 * u 4) *
-          (M 1 0 * v 0 + M 1 1 * v 1 + M 1 2 * v 2 + M 1 3 * v 3 + M 1 4 * v 4) +
-      (M 2 0 * u 0 + M 2 1 * u 1 + M 2 2 * u 2 + M 2 3 * u 3 + M 2 4 * u 4) *
-          (M 2 0 * v 0 + M 2 1 * v 1 + M 2 2 * v 2 + M 2 3 * v 3 + M 2 4 * v 4) +
-      (M 3 0 * u 0 + M 3 1 * u 1 + M 3 2 * u 2 + M 3 3 * u 3 + M 3 4 * u 4) *
-          (M 3 0 * v 0 + M 3 1 * v 1 + M 3 2 * v 2 + M 3 3 * v 3 + M 3 4 * v 4) +
-      (M 4 0 * u 0 + M 4 1 * u 1 + M 4 2 * u 2 + M 4 3 * u 3 + M 4 4 * u 4) *
-          (M 4 0 * v 0 + M 4 1 * v 1 + M 4 2 * v 2 + M 4 3 * v 3 + M 4 4 * v 4) =
-      (4 * M 0 0 * M 0 0 + M 1 0 * M 1 0 + M 2 0 * M 2 0 + M 3 0 * M 3 0 + M 4 0 * M 4 0) * (u 0 * v 0) +
-      (4 * M 0 1 * M 0 1 + M 1 1 * M 1 1 + M 2 1 * M 2 1 + M 3 1 * M 3 1 + M 4 1 * M 4 1) * (u 1 * v 1) +
-      (4 * M 0 2 * M 0 2 + M 1 2 * M 1 2 + M 2 2 * M 2 2 + M 3 2 * M 3 2 + M 4 2 * M 4 2) * (u 2 * v 2) +
-      (4 * M 0 3 * M 0 3 + M 1 3 * M 1 3 + M 2 3 * M 2 3 + M 3 3 * M 3 3 + M 4 3 * M 4 3) * (u 3 * v 3) +
-      (4 * M 0 4 * M 0 4 + M 1 4 * M 1 4 + M 2 4 * M 2 4 + M 3 4 * M 3 4 + M 4 4 * M 4 4) * (u 4 * v 4) +
-      (4 * M 0 0 * M 0 1 + M 1 0 * M 1 1 + M 2 0 * M 2 1 + M 3 0 * M 3 1 + M 4 0 * M 4 1) * (u 0 * v 1 + u 1 * v 0) +
-      (4 * M 0 0 * M 0 2 + M 1 0 * M 1 2 + M 2 0 * M 2 2 + M 3 0 * M 3 2 + M 4 0 * M 4 2) * (u 0 * v 2 + u 2 * v 0) +
-      (4 * M 0 0 * M 0 3 + M 1 0 * M 1 3 + M 2 0 * M 2 3 + M 3 0 * M 3 3 + M 4 0 * M 4 3) * (u 0 * v 3 + u 3 * v 0) +
-      (4 * M 0 0 * M 0 4 + M 1 0 * M 1 4 + M 2 0 * M 2 4 + M 3 0 * M 3 4 + M 4 0 * M 4 4) * (u 0 * v 4 + u 4 * v 0) +
-      (4 * M 0 1 * M 0 2 + M 1 1 * M 1 2 + M 2 1 * M 2 2 + M 3 1 * M 3 2 + M 4 1 * M 4 2) * (u 1 * v 2 + u 2 * v 1) +
-      (4 * M 0 1 * M 0 3 + M 1 1 * M 1 3 + M 2 1 * M 2 3 + M 3 1 * M 3 3 + M 4 1 * M 4 3) * (u 1 * v 3 + u 3 * v 1) +
-      (4 * M 0 1 * M 0 4 + M 1 1 * M 1 4 + M 2 1 * M 2 4 + M 3 1 * M 3 4 + M 4 1 * M 4 4) * (u 1 * v 4 + u 4 * v 1) +
-      (4 * M 0 2 * M 0 3 + M 1 2 * M 1 3 + M 2 2 * M 2 3 + M 3 2 * M 3 3 + M 4 2 * M 4 3) * (u 2 * v 3 + u 3 * v 2) +
-      (4 * M 0 2 * M 0 4 + M 1 2 * M 1 4 + M 2 2 * M 2 4 + M 3 2 * M 3 4 + M 4 2 * M 4 4) * (u 2 * v 4 + u 4 * v 2) +
-      (4 * M 0 3 * M 0 4 + M 1 3 * M 1 4 + M 2 3 * M 2 4 + M 3 3 * M 3 4 + M 4 3 * M 4 4) * (u 3 * v 4 + u 4 * v 3) := by
+      4 * ((M 0 0).val * (u 0).val + (M 0 1).val * (u 1).val + (M 0 2).val * (u 2).val + (M 0 3).val * (u 3).val + (M 0 4).val * (u 4).val) *
+          ((M 0 0).val * (v 0).val + (M 0 1).val * (v 1).val + (M 0 2).val * (v 2).val + (M 0 3).val * (v 3).val + (M 0 4).val * (v 4).val) +
+      ((M 1 0).val * (u 0).val + (M 1 1).val * (u 1).val + (M 1 2).val * (u 2).val + (M 1 3).val * (u 3).val + (M 1 4).val * (u 4).val) *
+          ((M 1 0).val * (v 0).val + (M 1 1).val * (v 1).val + (M 1 2).val * (v 2).val + (M 1 3).val * (v 3).val + (M 1 4).val * (v 4).val) +
+      ((M 2 0).val * (u 0).val + (M 2 1).val * (u 1).val + (M 2 2).val * (u 2).val + (M 2 3).val * (u 3).val + (M 2 4).val * (u 4).val) *
+          ((M 2 0).val * (v 0).val + (M 2 1).val * (v 1).val + (M 2 2).val * (v 2).val + (M 2 3).val * (v 3).val + (M 2 4).val * (v 4).val) +
+      ((M 3 0).val * (u 0).val + (M 3 1).val * (u 1).val + (M 3 2).val * (u 2).val + (M 3 3).val * (u 3).val + (M 3 4).val * (u 4).val) *
+          ((M 3 0).val * (v 0).val + (M 3 1).val * (v 1).val + (M 3 2).val * (v 2).val + (M 3 3).val * (v 3).val + (M 3 4).val * (v 4).val) +
+      ((M 4 0).val * (u 0).val + (M 4 1).val * (u 1).val + (M 4 2).val * (u 2).val + (M 4 3).val * (u 3).val + (M 4 4).val * (u 4).val) *
+          ((M 4 0).val * (v 0).val + (M 4 1).val * (v 1).val + (M 4 2).val * (v 2).val + (M 4 3).val * (v 3).val + (M 4 4).val * (v 4).val) =
+      (4 * (M 0 0).val * (M 0 0).val + (M 1 0).val * (M 1 0).val + (M 2 0).val * (M 2 0).val + (M 3 0).val * (M 3 0).val + (M 4 0).val * (M 4 0).val) * ((u 0).val * (v 0).val) +
+      (4 * (M 0 1).val * (M 0 1).val + (M 1 1).val * (M 1 1).val + (M 2 1).val * (M 2 1).val + (M 3 1).val * (M 3 1).val + (M 4 1).val * (M 4 1).val) * ((u 1).val * (v 1).val) +
+      (4 * (M 0 2).val * (M 0 2).val + (M 1 2).val * (M 1 2).val + (M 2 2).val * (M 2 2).val + (M 3 2).val * (M 3 2).val + (M 4 2).val * (M 4 2).val) * ((u 2).val * (v 2).val) +
+      (4 * (M 0 3).val * (M 0 3).val + (M 1 3).val * (M 1 3).val + (M 2 3).val * (M 2 3).val + (M 3 3).val * (M 3 3).val + (M 4 3).val * (M 4 3).val) * ((u 3).val * (v 3).val) +
+      (4 * (M 0 4).val * (M 0 4).val + (M 1 4).val * (M 1 4).val + (M 2 4).val * (M 2 4).val + (M 3 4).val * (M 3 4).val + (M 4 4).val * (M 4 4).val) * ((u 4).val * (v 4).val) +
+      (4 * (M 0 0).val * (M 0 1).val + (M 1 0).val * (M 1 1).val + (M 2 0).val * (M 2 1).val + (M 3 0).val * (M 3 1).val + (M 4 0).val * (M 4 1).val) * ((u 0).val * (v 1).val + (u 1).val * (v 0).val) +
+      (4 * (M 0 0).val * (M 0 2).val + (M 1 0).val * (M 1 2).val + (M 2 0).val * (M 2 2).val + (M 3 0).val * (M 3 2).val + (M 4 0).val * (M 4 2).val) * ((u 0).val * (v 2).val + (u 2).val * (v 0).val) +
+      (4 * (M 0 0).val * (M 0 3).val + (M 1 0).val * (M 1 3).val + (M 2 0).val * (M 2 3).val + (M 3 0).val * (M 3 3).val + (M 4 0).val * (M 4 3).val) * ((u 0).val * (v 3).val + (u 3).val * (v 0).val) +
+      (4 * (M 0 0).val * (M 0 4).val + (M 1 0).val * (M 1 4).val + (M 2 0).val * (M 2 4).val + (M 3 0).val * (M 3 4).val + (M 4 0).val * (M 4 4).val) * ((u 0).val * (v 4).val + (u 4).val * (v 0).val) +
+      (4 * (M 0 1).val * (M 0 2).val + (M 1 1).val * (M 1 2).val + (M 2 1).val * (M 2 2).val + (M 3 1).val * (M 3 2).val + (M 4 1).val * (M 4 2).val) * ((u 1).val * (v 2).val + (u 2).val * (v 1).val) +
+      (4 * (M 0 1).val * (M 0 3).val + (M 1 1).val * (M 1 3).val + (M 2 1).val * (M 2 3).val + (M 3 1).val * (M 3 3).val + (M 4 1).val * (M 4 3).val) * ((u 1).val * (v 3).val + (u 3).val * (v 1).val) +
+      (4 * (M 0 1).val * (M 0 4).val + (M 1 1).val * (M 1 4).val + (M 2 1).val * (M 2 4).val + (M 3 1).val * (M 3 4).val + (M 4 1).val * (M 4 4).val) * ((u 1).val * (v 4).val + (u 4).val * (v 1).val) +
+      (4 * (M 0 2).val * (M 0 3).val + (M 1 2).val * (M 1 3).val + (M 2 2).val * (M 2 3).val + (M 3 2).val * (M 3 3).val + (M 4 2).val * (M 4 3).val) * ((u 2).val * (v 3).val + (u 3).val * (v 2).val) +
+      (4 * (M 0 2).val * (M 0 4).val + (M 1 2).val * (M 1 4).val + (M 2 2).val * (M 2 4).val + (M 3 2).val * (M 3 4).val + (M 4 2).val * (M 4 4).val) * ((u 2).val * (v 4).val + (u 4).val * (v 2).val) +
+      (4 * (M 0 3).val * (M 0 4).val + (M 1 3).val * (M 1 4).val + (M 2 3).val * (M 2 4).val + (M 3 3).val * (M 3 4).val + (M 4 3).val * (M 4 4).val) * ((u 3).val * (v 4).val + (u 4).val * (v 3).val) := by
     ring
   rw [hGroup]
-  have hModMul : ∀ a b : ℕ, (a * b) % 5 = (a % 5 * b) % 5 := fun a b => by
-    rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
-  simp only [Nat.add_mod, hModMul,
-    hCol00, hCol01, hCol02, hCol03, hCol04, hCol11, hCol12, hCol13, hCol14,
-    hCol22, hCol23, hCol24, hCol33, hCol34, hCol44,
-    Nat.zero_mul, Nat.one_mul, Nat.add_zero, Nat.zero_mod, Nat.mod_mod]
-  congr 1
-  ring
+  have hS : ∀ x0 x1 x2 x3 x4 y0 y1 y2 y3 y4 z0 z1 z2 z3 z4 z5 z6 z7 z8 z9 : ℕ,
+      x0 % 5 = y0 % 5 → x1 % 5 = y1 % 5 → x2 % 5 = y2 % 5 → x3 % 5 = y3 % 5 → x4 % 5 = y4 % 5 →
+      z0 % 5 = 0 → z1 % 5 = 0 → z2 % 5 = 0 → z3 % 5 = 0 → z4 % 5 = 0 →
+      z5 % 5 = 0 → z6 % 5 = 0 → z7 % 5 = 0 → z8 % 5 = 0 → z9 % 5 = 0 →
+      (x0 + x1 + x2 + x3 + x4 + z0 + z1 + z2 + z3 + z4 + z5 + z6 + z7 + z8 + z9) % 5 =
+      (y0 + y1 + y2 + y3 + y4) % 5 := by
+    intro x0 x1 x2 x3 x4 y0 y1 y2 y3 y4 z0 z1 z2 z3 z4 z5 z6 z7 z8 z9
+      hx0 hx1 hx2 hx3 hx4 hz0 hz1 hz2 hz3 hz4 hz5 hz6 hz7 hz8 hz9
+    omega
+  have hMulEq : ∀ a b r : ℕ, a % 5 = r → (a * b) % 5 = (r * b) % 5 := fun a b r ha => by
+    rw [Nat.mul_mod, ha, ← Nat.mul_mod]
+  have hMulZero : ∀ a b : ℕ, a % 5 = 0 → (a * b) % 5 = 0 := fun a b ha => by
+    rw [Nat.mul_mod, ha, Nat.zero_mul, Nat.zero_mod]
+  refine hS _ _ _ _ _ (4 * (u 0).val * (v 0).val) ((u 1).val * (v 1).val) ((u 2).val * (v 2).val) ((u 3).val * (v 3).val) ((u 4).val * (v 4).val)
+    _ _ _ _ _ _ _ _ _ _
+    (by rw [hMulEq _ _ 4 hCol00, Nat.mul_assoc])
+    (by rw [hMulEq _ _ 1 hCol11, Nat.one_mul])
+    (by rw [hMulEq _ _ 1 hCol22, Nat.one_mul])
+    (by rw [hMulEq _ _ 1 hCol33, Nat.one_mul])
+    (by rw [hMulEq _ _ 1 hCol44, Nat.one_mul])
+    (hMulZero _ _ hCol01) (hMulZero _ _ hCol02) (hMulZero _ _ hCol03) (hMulZero _ _ hCol04)
+    (hMulZero _ _ hCol12) (hMulZero _ _ hCol13) (hMulZero _ _ hCol14)
+    (hMulZero _ _ hCol23) (hMulZero _ _ hCol24) (hMulZero _ _ hCol34)
 
 private theorem shb_isOrth5_mul (A B : ShbMat5) (hA : shbIsOrth5 A) (hB : shbIsOrth5 B) :
     shbIsOrth5 (shbMulMat5 A B) := by
@@ -1323,6 +1350,13 @@ private theorem shb_isOrth5_word (w : List (Fin 24)) : shbIsOrth5 (shbWordMat5 w
 def shbHasOrder5 (M : ShbMat5) (ord : ℕ) : Prop :=
   shbPowMat5 M ord = shbIdMat5 ∧ ∀ k : Fin ord, 0 < k.val → shbPowMat5 M k.val ≠ shbIdMat5
 
+private abbrev shbHasOrder5Dec (M : ShbMat5) (ord : ℕ) : Prop :=
+  shbMat5Eq (shbPowMat5 M ord) shbIdMat5 ∧ ∀ k : Fin ord, 0 < k.val → ¬ shbMat5Eq (shbPowMat5 M k.val) shbIdMat5
+
+private theorem shb_hasOrder5_of_dec (M : ShbMat5) (ord : ℕ) (h : shbHasOrder5Dec M ord) :
+    shbHasOrder5 M ord :=
+  ⟨(shb_mat5Eq_iff _ _).1 h.1, fun k hk heq => h.2 k hk ((shb_mat5Eq_iff _ _).2 heq)⟩
+
 /-- Explicit order-5, 13, 15, 20, 30 even-length words in `W^+(Gamma_24) mod 5 <= Omega(5, F_5)`. -/
 def shbOrd5Word : List (Fin 24) := [shbF24 0, shbF24 1]
 def shbOrd13Word : List (Fin 24) := [shbF24 0, shbF24 4, shbF24 2, shbF24 10]
@@ -1330,13 +1364,25 @@ def shbOrd15Word : List (Fin 24) := [shbF24 0, shbF24 1, shbF24 2, shbF24 6]
 def shbOrd20Word : List (Fin 24) := [shbF24 0, shbF24 1, shbF24 2, shbF24 4]
 def shbOrd30Word : List (Fin 24) := [shbF24 0, shbF24 12, shbF24 1, shbF24 5]
 
+private theorem shb_orders_mod5_dec :
+    shbHasOrder5Dec (shbWordMat5 shbOrd5Word) 5 ∧
+    shbHasOrder5Dec (shbWordMat5 shbOrd13Word) 13 ∧
+    shbHasOrder5Dec (shbWordMat5 shbOrd15Word) 15 ∧
+    shbHasOrder5Dec (shbWordMat5 shbOrd20Word) 20 ∧
+    shbHasOrder5Dec (shbWordMat5 shbOrd30Word) 30 := by
+  decide
+
 private theorem shb_orders_mod5_verified :
     shbHasOrder5 (shbWordMat5 shbOrd5Word) 5 ∧
     shbHasOrder5 (shbWordMat5 shbOrd13Word) 13 ∧
     shbHasOrder5 (shbWordMat5 shbOrd15Word) 15 ∧
     shbHasOrder5 (shbWordMat5 shbOrd20Word) 20 ∧
-    shbHasOrder5 (shbWordMat5 shbOrd30Word) 30 := by
-  decide
+    shbHasOrder5 (shbWordMat5 shbOrd30Word) 30 :=
+  ⟨shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.1,
+   shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.2.1,
+   shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.2.2.1,
+   shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.2.2.2.1,
+   shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.2.2.2.2⟩
 
 /-- **Headline Theorem 3 (`thm_shb_coxeter_mod5_orthogonality_and_orders`):**
     Certifies directly in Lean 4 that all 24 ideal-24-cell facet reflections over `F_5` have
@@ -1391,70 +1437,55 @@ private def shbSignWordOf (v : ShbVec5) : List (Fin 24) :=
 private def shbAbsVec5 (v : ShbVec5) : ShbVec5 :=
   fun i => ⟨(shbAbs5 (v i)).val, by have := (shbAbs5 (v i)).isLt; omega⟩
 
+private theorem shb_mulMat5_diag (d1 d2 : Fin 5 → Fin 5) :
+    shbMulMat5 (shbDiag5 d1) (shbDiag5 d2) = shbDiag5 (fun i => shbMul5 (d1 i) (d2 i)) := by
+  funext i j; apply Fin.ext
+  fin_cases i <;> fin_cases j <;> simp [shbMulMat5, shbDiag5, shbMul5]
+
 private theorem shb_signWord_diag (mask : Fin 5 → Bool) :
-    ∀ (i j : Fin 5),
-      shbWordMat5 (shbSignFlipWordFor mask) i j =
-        if i = j then (if mask i then ⟨4, by decide⟩ else ⟨1, by decide⟩) else ⟨0, by decide⟩ := by
+    shbWordMat5 (shbSignFlipWordFor mask) =
+      shbDiag5 (fun i => if mask i then ⟨4, by decide⟩ else ⟨1, by decide⟩) := by
   have h1 : ∀ (m : Bool) (k : Fin 5) (i j : Fin 5),
       shbWordMat5 (if m then shbFlipWord k else []) i j =
-        if i = j then (if m && decide (i = k) then ⟨4, by decide⟩ else ⟨1, by decide⟩) else ⟨0, by decide⟩ := by
+        shbDiag5 (fun r => if m && decide (r = k) then ⟨4, by decide⟩ else ⟨1, by decide⟩) i j := by
     decide
-  have hMulDiag : ∀ (d1 d2 : Fin 5 → Fin 5) (i j : Fin 5),
-      shbMulMat5 (fun r c => if r = c then d1 r else ⟨0, by decide⟩)
-        (fun r c => if r = c then d2 r else ⟨0, by decide⟩) i j =
-      if i = j then ⟨(d1 i * d2 i) % 5, Nat.mod_lt _ (by decide)⟩ else ⟨0, by decide⟩ := by
-    intro d1 d2 i j
-    fin_cases i <;> fin_cases j <;> simp [shbMulMat5]
-  intro i j
+  have hEq : ∀ (k : Fin 5),
+      shbWordMat5 (if mask k then shbFlipWord k else []) =
+        shbDiag5 (fun r => if mask k && decide (r = k) then ⟨4, by decide⟩ else ⟨1, by decide⟩) := by
+    intro k; funext r c; exact h1 (mask k) k r c
   unfold shbSignFlipWordFor
-  simp only [shb_wordMat5_append]
-  have hEq0 : shbWordMat5 (if mask 0 then shbFlipWord 0 else []) =
-      fun r c => if r = c then (if mask 0 && decide (r = 0) then ⟨4, by decide⟩ else ⟨1, by decide⟩) else ⟨0, by decide⟩ := by
-    funext r c; exact h1 (mask 0) 0 r c
-  have hEq1 : shbWordMat5 (if mask 1 then shbFlipWord 1 else []) =
-      fun r c => if r = c then (if mask 1 && decide (r = 1) then ⟨4, by decide⟩ else ⟨1, by decide⟩) else ⟨0, by decide⟩ := by
-    funext r c; exact h1 (mask 1) 1 r c
-  have hEq2 : shbWordMat5 (if mask 2 then shbFlipWord 2 else []) =
-      fun r c => if r = c then (if mask 2 && decide (r = 2) then ⟨4, by decide⟩ else ⟨1, by decide⟩) else ⟨0, by decide⟩ := by
-    funext r c; exact h1 (mask 2) 2 r c
-  have hEq3 : shbWordMat5 (if mask 3 then shbFlipWord 3 else []) =
-      fun r c => if r = c then (if mask 3 && decide (r = 3) then ⟨4, by decide⟩ else ⟨1, by decide⟩) else ⟨0, by decide⟩ := by
-    funext r c; exact h1 (mask 3) 3 r c
-  have hEq4 : shbWordMat5 (if mask 4 then shbFlipWord 4 else []) =
-      fun r c => if r = c then (if mask 4 && decide (r = 4) then ⟨4, by decide⟩ else ⟨1, by decide⟩) else ⟨0, by decide⟩ := by
-    funext r c; exact h1 (mask 4) 4 r c
-  rw [hEq0, hEq1, hEq2, hEq3, hEq4]
-  have hA := funext fun r => funext fun c => hMulDiag _ _ r c
-  rw [hA]
-  have hB := funext fun r => funext fun c => hMulDiag _ _ r c
-  rw [hB]
-  have hC := funext fun r => funext fun c => hMulDiag _ _ r c
-  rw [hC]
-  rw [hMulDiag]
-  fin_cases i <;> fin_cases j <;> cases mask 0 <;> cases mask 1 <;> cases mask 2 <;> cases mask 3 <;> cases mask 4 <;> rfl
+  simp only [shb_wordMat5_append, hEq, shb_mulMat5_diag]
+  funext i j
+  by_cases hij : i = j
+  · subst hij
+    fin_cases i
+    · cases mask 0 <;> simp [shbDiag5, shbMul5]
+    · cases mask 1 <;> simp [shbDiag5, shbMul5]
+    · cases mask 2 <;> simp [shbDiag5, shbMul5]
+    · cases mask 3 <;> simp [shbDiag5, shbMul5]
+    · cases mask 4 <;> simp [shbDiag5, shbMul5]
+  · simp [shbDiag5, hij]
 
 private theorem shb_signWord_apply_abs (v : ShbVec5) :
     shbApplyMat5 (shbWordMat5 (shbSignWordOf v)) (shbAbsVec5 v) = v := by
-  funext i
-  have hDiag : shbWordMat5 (shbSignWordOf v) =
-      fun r c => if r = c then (if decide (2 < (v r).val) then ⟨4, by decide⟩ else ⟨1, by decide⟩) else ⟨0, by decide⟩ := by
-    funext r c; exact shb_signWord_diag (fun k => decide (2 < (v k).val)) r c
-  rw [hDiag]
+  unfold shbSignWordOf
+  rw [shb_signWord_diag]
   have hElem : ∀ x : Fin 5,
-      (if decide (2 < x.val) then (4 : ℕ) else 1) * (shbAbs5 x).val % 5 = x.val := by
+      (if decide (2 < x.val) then (⟨4, by decide⟩ : Fin 5) else ⟨1, by decide⟩).val * (shbAbs5 x).val % 5 = x.val := by
     decide
-  apply Fin.ext
-  fin_cases i <;> simp [shbApplyMat5, shbAbsVec5, hElem]
+  funext i; apply Fin.ext
+  fin_cases i <;> simp [shbApplyMat5, shbDiag5, shbAbsVec5, hElem]
 
 private theorem shb_signWord_fixes_zero (v : ShbVec5) (k : Fin 5) (hk : v k = ⟨0, by decide⟩) :
     shbApplyMat5 (shbWordMat5 (shbSignWordOf v)) (shbBasis5 k) = shbBasis5 k := by
   funext i
-  have hDiag := shb_signWord_diag (fun r => decide (2 < (v r).val))
-  rw [shb_applyMat5_basis, hDiag i k]
+  rw [shb_applyMat5_basis]
+  unfold shbSignWordOf
+  rw [shb_signWord_diag]
   by_cases hik : i = k
   · subst hik
-    simp [shbBasis5, hk]
-  · simp [shbBasis5, hik]
+    simp [shbDiag5, shbBasis5, hk]
+  · simp [shbDiag5, shbBasis5, hik]
 
 private theorem shb_absVec_dot (v : ShbVec5) :
     shbDotEta5 (shbAbsVec5 v) (shbAbsVec5 v) = shbDotEta5 v v := by
@@ -1561,11 +1592,26 @@ private def shbVec3To5 (a b c d e : Fin 3) : ShbVec5
   | ⟨3, _⟩ => ⟨d.val, by omega⟩
   | ⟨4, _⟩ => ⟨e.val, by omega⟩
 
+private theorem shb_step1_table_dec :
+    ∀ a b c d e : Fin 3,
+      let v := shbVec3To5 a b c d e
+      shbDotEta5 v v = ⟨1, by decide⟩ →
+      shbVec5Eq (shbApplyMat5 (shbWordMat5 (shbStep1Word a b c d e)) (shbBasis5 1)) v := by
+  decide
+
 private theorem shb_step1_table_verified :
     ∀ a b c d e : Fin 3,
       let v := shbVec3To5 a b c d e
       shbDotEta5 v v = ⟨1, by decide⟩ →
-      shbApplyMat5 (shbWordMat5 (shbStep1Word a b c d e)) (shbBasis5 1) = v := by
+      shbApplyMat5 (shbWordMat5 (shbStep1Word a b c d e)) (shbBasis5 1) = v :=
+  fun a b c d e h => (shb_vec5Eq_iff _ _).1 (shb_step1_table_dec a b c d e h)
+
+private theorem shb_step2_table_dec :
+    ∀ a c d e : Fin 3,
+      let v := shbVec3To5 a 0 c d e
+      shbDotEta5 v v = ⟨1, by decide⟩ →
+      shbVec5Eq (shbApplyMat5 (shbWordMat5 (shbStep2Word a c d e)) (shbBasis5 1)) (shbBasis5 1) ∧
+      shbVec5Eq (shbApplyMat5 (shbWordMat5 (shbStep2Word a c d e)) (shbBasis5 2)) v := by
   decide
 
 private theorem shb_step2_table_verified :
@@ -1573,7 +1619,18 @@ private theorem shb_step2_table_verified :
       let v := shbVec3To5 a 0 c d e
       shbDotEta5 v v = ⟨1, by decide⟩ →
       shbApplyMat5 (shbWordMat5 (shbStep2Word a c d e)) (shbBasis5 1) = shbBasis5 1 ∧
-      shbApplyMat5 (shbWordMat5 (shbStep2Word a c d e)) (shbBasis5 2) = v := by
+      shbApplyMat5 (shbWordMat5 (shbStep2Word a c d e)) (shbBasis5 2) = v :=
+  fun a c d e h =>
+    ⟨(shb_vec5Eq_iff _ _).1 (shb_step2_table_dec a c d e h).1,
+     (shb_vec5Eq_iff _ _).1 (shb_step2_table_dec a c d e h).2⟩
+
+private theorem shb_step3_table_dec :
+    ∀ a d e : Fin 3,
+      let v := shbVec3To5 a 0 0 d e
+      shbDotEta5 v v = ⟨1, by decide⟩ →
+      shbVec5Eq (shbApplyMat5 (shbWordMat5 (shbStep3Word a d e)) (shbBasis5 1)) (shbBasis5 1) ∧
+      shbVec5Eq (shbApplyMat5 (shbWordMat5 (shbStep3Word a d e)) (shbBasis5 2)) (shbBasis5 2) ∧
+      shbVec5Eq (shbApplyMat5 (shbWordMat5 (shbStep3Word a d e)) (shbBasis5 3)) v := by
   decide
 
 private theorem shb_step3_table_verified :
@@ -1582,8 +1639,11 @@ private theorem shb_step3_table_verified :
       shbDotEta5 v v = ⟨1, by decide⟩ →
       shbApplyMat5 (shbWordMat5 (shbStep3Word a d e)) (shbBasis5 1) = shbBasis5 1 ∧
       shbApplyMat5 (shbWordMat5 (shbStep3Word a d e)) (shbBasis5 2) = shbBasis5 2 ∧
-      shbApplyMat5 (shbWordMat5 (shbStep3Word a d e)) (shbBasis5 3) = v := by
-  decide
+      shbApplyMat5 (shbWordMat5 (shbStep3Word a d e)) (shbBasis5 3) = v :=
+  fun a d e h =>
+    ⟨(shb_vec5Eq_iff _ _).1 (shb_step3_table_dec a d e h).1,
+     (shb_vec5Eq_iff _ _).1 (shb_step3_table_dec a d e h).2.1,
+     (shb_vec5Eq_iff _ _).1 (shb_step3_table_dec a d e h).2.2⟩
 
 private theorem shb_step1_transitive (v : ShbVec5) (hv : shbDotEta5 v v = ⟨1, by decide⟩) :
     ∃ w : List (Fin 24), shbApplyMat5 (shbWordMat5 w) (shbBasis5 1) = v := by
@@ -1638,8 +1698,17 @@ private def shbStab123Mat (a b c d : Fin 5) : ShbMat5 :=
     | 1, 1 => ⟨1, by decide⟩ | 2, 2 => ⟨1, by decide⟩ | 3, 3 => ⟨1, by decide⟩
     | _, _ => ⟨0, by decide⟩
 
-private def shbStab123WordList : List (List (Fin 24)) :=
+/-- Explicit 4-element stabilizer `Stab_{im}(e_1, e_2, e_3)` word list in `O_1(5, F_5)`. -/
+def shbStab123WordList : List (List (Fin 24)) :=
   [[], shbFlipWord 0, shbFlipWord 4, shbFlipWord 0 ++ shbFlipWord 4]
+
+private theorem shb_step4_o2_dec :
+    ∀ a b c d : Fin 5,
+      shbIsOrth5 (shbStab123Mat a b c d) →
+      ∃ w ∈ shbStab123WordList,
+        shbMat5Eq (shbWordMat5 w) (shbStab123Mat a b c d) ∨
+        shbMat5Eq (shbWordMat5 w) (shbMulMat5 (shbStab123Mat a b c d) shbNonSqRefl5) := by
+  decide
 
 private theorem shb_step4_o2_exhaustive :
     ∀ a b c d : Fin 5,
@@ -1647,7 +1716,12 @@ private theorem shb_step4_o2_exhaustive :
       ∃ w ∈ shbStab123WordList,
         shbWordMat5 w = shbStab123Mat a b c d ∨
         shbWordMat5 w = shbMulMat5 (shbStab123Mat a b c d) shbNonSqRefl5 := by
-  decide
+  intro a b c d h
+  rcases shb_step4_o2_dec a b c d h with ⟨w, hwMem, hCase⟩
+  refine ⟨w, hwMem, ?_⟩
+  rcases hCase with h1 | h2
+  · exact Or.inl ((shb_mat5Eq_iff _ _).1 h1)
+  · exact Or.inr ((shb_mat5Eq_iff _ _).1 h2)
 
 private theorem shb_orth_fix123_form (M : ShbMat5) (hM : shbIsOrth5 M)
     (h1 : shbApplyMat5 M (shbBasis5 1) = shbBasis5 1)
@@ -1689,6 +1763,12 @@ private theorem shb_orth_fix123_form (M : ShbMat5) (hM : shbIsOrth5 M)
     · exact hZeroEntry 4 3 (Or.inr rfl) (Or.inr (Or.inr rfl))
     · rfl
 
+private def shbStab123Word : Fin 4 → List (Fin 24)
+  | ⟨0, _⟩ => []
+  | ⟨1, _⟩ => shbFlipWord 0
+  | ⟨2, _⟩ => shbFlipWord 4
+  | ⟨3, _⟩ => shbFlipWord 0 ++ shbFlipWord 4
+
 private theorem shb_unit_counts_f5 :
     (∑ a : Fin 5, ∑ b : Fin 5, ∑ c : Fin 5, ∑ d : Fin 5, ∑ e : Fin 5,
       if (4 * a.val * a.val + b.val * b.val + c.val * c.val + d.val * d.val + e.val * e.val) % 5 = 1 then (1 : ℕ) else 0) = 650 ∧
@@ -1696,7 +1776,8 @@ private theorem shb_unit_counts_f5 :
       if (4 * a.val * a.val + c.val * c.val + d.val * d.val + e.val * e.val) % 5 = 1 then (1 : ℕ) else 0) = 120 ∧
     (∑ a : Fin 5, ∑ d : Fin 5, ∑ e : Fin 5,
       if (4 * a.val * a.val + d.val * d.val + e.val * e.val) % 5 = 1 then (1 : ℕ) else 0) = 30 ∧
-    (shbStab123WordList.length = 4 ∧ shbStab123WordList.Nodup) := by
+    (shbStab123WordList.length = 4 ∧
+      ∀ i j : Fin 4, i ≠ j → ¬ shbMat5Eq (shbWordMat5 (shbStab123Word i)) (shbWordMat5 (shbStab123Word j))) := by
   decide
 
 /-- **Headline Theorem 4 (`thm_shb_wgamma24_surjects_o1_5_f5`):**
@@ -1719,7 +1800,7 @@ theorem thm_shb_wgamma24_surjects_o1_5_f5 :
         if (4 * a.val * a.val + c.val * c.val + d.val * d.val + e.val * e.val) % 5 = 1 then (1 : ℕ) else 0) = 120 ∧
       (∑ a : Fin 5, ∑ d : Fin 5, ∑ e : Fin 5,
         if (4 * a.val * a.val + d.val * d.val + e.val * e.val) % 5 = 1 then (1 : ℕ) else 0) = 30) := by
-  refine ⟨?_, by decide, by norm_num,
+  refine ⟨?_, ⟨by decide, (shb_mat5Eq_iff _ _).1 (by decide)⟩, by norm_num,
     ⟨shb_unit_counts_f5.2.2.2.1, shb_unit_counts_f5.1, shb_unit_counts_f5.2.1, shb_unit_counts_f5.2.2.1⟩⟩
   intro M hM
   -- Step 1: reduce column 1 to e_1
@@ -1790,15 +1871,15 @@ theorem thm_shb_wgamma24_surjects_o1_5_f5 :
         shb_mulMat5_assoc (shbWordMat5 w2) (shbWordMat5 w3) _,
         ← shb_mulMat5_assoc (shbWordMat5 w3) (shbWordMat5 w3.reverse) _,
         show shbMulMat5 (shbWordMat5 w3) (shbWordMat5 w3.reverse) = shbIdMat5 by
-          have := shb_wordMat5_rev_mul w3.reverse; simp at this; exact this,
+          have := shb_wordMat5_rev_mul w3.reverse; simp only [List.reverse_reverse] at this; exact this,
         shb_mulMat5_id_left,
         ← shb_mulMat5_assoc (shbWordMat5 w2) (shbWordMat5 w2.reverse) _,
         show shbMulMat5 (shbWordMat5 w2) (shbWordMat5 w2.reverse) = shbIdMat5 by
-          have := shb_wordMat5_rev_mul w2.reverse; simp at this; exact this,
+          have := shb_wordMat5_rev_mul w2.reverse; simp only [List.reverse_reverse] at this; exact this,
         shb_mulMat5_id_left,
         ← shb_mulMat5_assoc (shbWordMat5 w1) (shbWordMat5 w1.reverse) _,
         show shbMulMat5 (shbWordMat5 w1) (shbWordMat5 w1.reverse) = shbIdMat5 by
-          have := shb_wordMat5_rev_mul w1.reverse; simp at this; exact this,
+          have := shb_wordMat5_rev_mul w1.reverse; simp only [List.reverse_reverse] at this; exact this,
         shb_mulMat5_id_left]
   refine ⟨w1 ++ w2 ++ w3 ++ w4, ?_⟩
   rw [shb_wordMat5_append]
@@ -1856,11 +1937,23 @@ def shbTorus22D2 (e : Fin 8) (q : Fin 4) : Fin 3 :=
 /-- Constant `+1` fundamental 2-cycle on `T^2_{2,2}` over `F_3`. -/
 def shbTorus22Cycle : Fin 4 → Fin 3 := fun _ => ⟨1, by decide⟩
 
+private theorem shb_cube_and_torus_f3_dec :
+    (∀ c0 : Fin 3, ∀ e : Fin 12,
+      shbF3Apply shbCubeD2 (shbF3Apply shbCubeD3 (fun _ => c0)) e = ⟨0, by decide⟩) ∧
+    (∀ e : Fin 8, shbF3Apply shbTorus22D2 shbTorus22Cycle e = ⟨0, by decide⟩) ∧
+    (∑ q : Fin 4, if shbTorus22Cycle q ≠ ⟨0, by decide⟩ then (1 : ℕ) else 0) = 4 := by
+  decide
+
 private theorem shb_cube_and_torus_f3_verified :
     (∀ c : Fin 1 → Fin 3, shbF3Apply shbCubeD2 (shbF3Apply shbCubeD3 c) = shbF3Zero 12) ∧
     (shbF3Apply shbTorus22D2 shbTorus22Cycle = shbF3Zero 8) ∧
     (∑ q : Fin 4, if shbTorus22Cycle q ≠ ⟨0, by decide⟩ then (1 : ℕ) else 0) = 4 := by
-  decide
+  refine ⟨?_, funext shb_cube_and_torus_f3_dec.2.1, shb_cube_and_torus_f3_dec.2.2⟩
+  intro c
+  have hc : c = (fun _ : Fin 1 => c 0) := funext fun j => by fin_cases j; rfl
+  rw [hc]
+  funext e
+  exact shb_cube_and_torus_f3_dec.1 (c 0) e
 
 /-- **Headline Theorem 5 (`thm_shb_f3_chain_complex_pushforward_and_cusp_obstruction`):**
     Proves exact `F_3` chain-map functoriality and the contrapositive covering-pushforward

@@ -16,7 +16,6 @@ public import Vibe.Toric4DMemoryAndDynamicalLinkBell
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
@@ -96,21 +95,29 @@ def udltQuarticWB4 (A D : ℝ) (p : Fin 4 → ℝ) : ℝ :=
   D * (p 0 ^ 2 * p 1 ^ 2 + p 0 ^ 2 * p 2 ^ 2 + p 0 ^ 2 * p 3 ^ 2 +
        p 1 ^ 2 * p 2 ^ 2 + p 1 ^ 2 * p 3 ^ 2 + p 2 ^ 2 * p 3 ^ 2)
 
+/-- Integer direction vector `(1, 0, 0, 0)` along coordinate axis `0`. -/
+def udltDirAxZ (μ : Fin 4) : ℤ :=
+  if μ = 0 then 1 else 0
+
+/-- Integer direction vector `(1, 1, 1, 1)` along the 4D body diagonal. -/
+def udltDirDiagZ (_μ : Fin 4) : ℤ :=
+  1
+
+/-- Integer direction vector `(1, 1, 0, 0)` along the `(0, 1)` face diagonal. -/
+def udltDirFaceZ (μ : Fin 4) : ℤ :=
+  if μ = 0 ∨ μ = 1 then 1 else 0
+
 /-- Equal-norm axial ray `p_ax(t) = (t, 0, 0, 0)`. -/
 def udltRayAx (t : ℝ) : Fin 4 → ℝ :=
-  fun μ => match μ.val with
-  | 0 => t
-  | _ => 0
+  fun μ => (udltDirAxZ μ : ℝ) * t
 
 /-- Equal-norm body-diagonal ray `p_diag(t) = (t / 2, t / 2, t / 2, t / 2)`. -/
 noncomputable def udltRayDiag (t : ℝ) : Fin 4 → ℝ :=
-  fun _ => t / 2
+  fun μ => (udltDirDiagZ μ : ℝ) * (t / 2)
 
 /-- Equal-norm face-diagonal ray `p_face(t) = (t / √2, t / √2, 0, 0)`. -/
 noncomputable def udltRayFace (t : ℝ) : Fin 4 → ℝ :=
-  fun μ => match μ.val with
-  | 0 | 1 => t / Real.sqrt 2
-  | _ => 0
+  fun μ => (udltDirFaceZ μ : ℝ) * (t / Real.sqrt 2)
 
 private theorem udlt_swapIdx_invol (a b μ : Fin 4) :
     llpSwapIdx a b (llpSwapIdx a b μ) = μ := by
@@ -166,22 +173,71 @@ private theorem udlt_quartic_decomp (A D : ℝ) (p : Fin 4 → ℝ) :
   rw [Fin.sum_univ_four, Fin.sum_univ_four]
   ring
 
-private theorem udlt_z4_sum_dot_pow4 (p : Fin 4 → ℝ) :
-    (∑ i : Fin 8, (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * p μ) ^ 4) =
-      2 * (p 0 ^ 4 + p 1 ^ 4 + p 2 ^ 4 + p 3 ^ 4) := by
-  have hTerm : ∀ i : Fin 8,
-      (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * p μ) ^ 4 =
-        match i.val with
-        | 0 | 1 => p 0 ^ 4
-        | 2 | 3 => p 1 ^ 4
-        | 4 | 5 => p 2 ^ 4
-        | _ => p 3 ^ 4 := by
-    intro i
-    fin_cases i <;>
-      (rw [Fin.sum_univ_four]; simp only [Vibe.Base.D4.z4Neighbor]; norm_num; ring)
-  simp_rw [hTerm]
-  rw [Fin.sum_univ_add (a := 4) (b := 4), Fin.sum_univ_four, Fin.sum_univ_four]
-  simp only [Fin.val_castAdd, Fin.val_natAdd]
+private theorem udlt_dot_scale {ι : Type*} [Fintype ι] (v : ι → Fin 4 → ℤ)
+    (d : Fin 4 → ℤ) (s : ℝ) (k : ι) :
+    (∑ μ : Fin 4, (v k μ : ℝ) * ((d μ : ℝ) * s)) =
+      ((∑ μ : Fin 4, v k μ * d μ : ℤ) : ℝ) * s := by
+  have hPull :
+      (∑ μ : Fin 4, (v k μ : ℝ) * ((d μ : ℝ) * s)) =
+        (∑ μ : Fin 4, ((v k μ : ℝ) * (d μ : ℝ))) * s := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun μ _ => by ring
+  rw [hPull]
+  congr 1
+  push_cast
+  rfl
+
+private theorem udlt_z4_pow4_ax (r : ℝ) :
+    (∑ i : Fin 8, (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * udltRayAx r μ) ^ 4) =
+      2 * r ^ 4 := by
+  have hInt : (∑ i : Fin 8, (∑ μ : Fin 4, Vibe.Base.D4.z4Neighbor i μ * udltDirAxZ μ) ^ 4) = 2 := by
+    decide
+  have hFactor :
+      (∑ i : Fin 8, (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * udltRayAx r μ) ^ 4) =
+        ((∑ i : Fin 8, (∑ μ : Fin 4, Vibe.Base.D4.z4Neighbor i μ * udltDirAxZ μ) ^ 4 : ℤ) : ℝ) *
+          r ^ 4 := by
+    have hEach : ∀ i : Fin 8,
+        (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * udltRayAx r μ) ^ 4 =
+          (((∑ μ : Fin 4, Vibe.Base.D4.z4Neighbor i μ * udltDirAxZ μ) ^ 4 : ℤ) : ℝ) * r ^ 4 := by
+      intro i
+      unfold udltRayAx
+      rw [udlt_dot_scale Vibe.Base.D4.z4Neighbor udltDirAxZ r i]
+      push_cast
+      ring
+    simp_rw [hEach]
+    rw [← Finset.sum_mul]
+    congr 1
+    push_cast
+    rfl
+  rw [hFactor, hInt]
+  push_cast
+  rfl
+
+private theorem udlt_z4_pow4_diag (r : ℝ) :
+    (∑ i : Fin 8, (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * udltRayDiag r μ) ^ 4) =
+      (1 / 2 : ℝ) * r ^ 4 := by
+  have hInt : (∑ i : Fin 8, (∑ μ : Fin 4, Vibe.Base.D4.z4Neighbor i μ * udltDirDiagZ μ) ^ 4) = 8 := by
+    decide
+  have hFactor :
+      (∑ i : Fin 8, (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * udltRayDiag r μ) ^ 4) =
+        ((∑ i : Fin 8, (∑ μ : Fin 4, Vibe.Base.D4.z4Neighbor i μ * udltDirDiagZ μ) ^ 4 : ℤ) : ℝ) *
+          (r / 2) ^ 4 := by
+    have hEach : ∀ i : Fin 8,
+        (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * udltRayDiag r μ) ^ 4 =
+          (((∑ μ : Fin 4, Vibe.Base.D4.z4Neighbor i μ * udltDirDiagZ μ) ^ 4 : ℤ) : ℝ) *
+            (r / 2) ^ 4 := by
+      intro i
+      unfold udltRayDiag
+      rw [udlt_dot_scale Vibe.Base.D4.z4Neighbor udltDirDiagZ (r / 2) i]
+      push_cast
+      ring
+    simp_rw [hEach]
+    rw [← Finset.sum_mul]
+    congr 1
+    push_cast
+    rfl
+  rw [hFactor, hInt]
+  push_cast
   ring
 
 private theorem udlt_iter_cov_all {ι : Type*} (P : ι → Prop) (f : ℕ → ι)
@@ -203,7 +259,7 @@ private theorem udlt_iter_cov_all {ι : Type*} (P : ι → Prop) (f : ℕ → ι
        the quartic form identically to the `SO(4)` isotropic invariant `A (∑_μ p_μ²)²`.
     3. Sharp `D₄` vs `ℤ⁴` contrast: on equal-norm rays `p_ax(r)` and `p_diag(r)`, the `D₄`
        quartic sum `∑_{r ∈ D₄} (r · p)⁴ = 12 |p|⁴` has ZERO splitting while the `ℤ⁴` quartic sum
-       `∑_{i ∈ ℤ⁴} (e_i · p)⁴ = 2 ∑ p_μ⁴` splits by `(3 / 2) r⁴ ≠ 0` for every `r ≠ 0`. -/
+       `∑_{i ∈ ℤ⁴} (e_i · p)⁴` splits by `(3 / 2) r⁴ ≠ 0` for every `r ≠ 0`. -/
 theorem thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse :
     (∀ (G : Finset (Fin 4 → ℝ))
        (iterF iterPi : ℕ → (Fin 4 → ℝ) → Fin 4 → Fin 4 → ℝ),
@@ -255,13 +311,29 @@ theorem thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse :
     · constructor
       · intro hHad
         have hAt := hHad (udltRayAx 1)
+        have hAx0 : udltRayAx 1 0 = 1 := by
+          unfold udltRayAx udltDirAxZ; simp only [↓reduceIte, Int.cast_one, mul_one]
+        have hAx1 : udltRayAx 1 1 = 0 := by
+          unfold udltRayAx udltDirAxZ
+          simp only [show (1 : Fin 4) ≠ 0 by decide, ↓reduceIte, Int.cast_zero, zero_mul]
+        have hAx2 : udltRayAx 1 2 = 0 := by
+          unfold udltRayAx udltDirAxZ
+          simp only [show (2 : Fin 4) ≠ 0 by decide, ↓reduceIte, Int.cast_zero, zero_mul]
+        have hAx3 : udltRayAx 1 3 = 0 := by
+          unfold udltRayAx udltDirAxZ
+          simp only [show (3 : Fin 4) ≠ 0 by decide, ↓reduceIte, Int.cast_zero, zero_mul]
+        have hH0 : llpHadamard (udltRayAx 1) 0 = 1 / 2 := by
+          unfold llpHadamard; dsimp only; rw [hAx0, hAx1, hAx2, hAx3]; norm_num
+        have hH1 : llpHadamard (udltRayAx 1) 1 = 1 / 2 := by
+          unfold llpHadamard; dsimp only; rw [hAx0, hAx1, hAx2, hAx3]; norm_num
+        have hH2 : llpHadamard (udltRayAx 1) 2 = 1 / 2 := by
+          unfold llpHadamard; dsimp only; rw [hAx0, hAx1, hAx2, hAx3]; norm_num
+        have hH3 : llpHadamard (udltRayAx 1) 3 = 1 / 2 := by
+          unfold llpHadamard; dsimp only; rw [hAx0, hAx1, hAx2, hAx3]; norm_num
         have hLHS : udltQuarticWB4 A D (llpHadamard (udltRayAx 1)) = A / 4 + 3 * D / 8 := by
-          unfold udltQuarticWB4 llpHadamard udltRayAx
-          norm_num
-          ring
+          unfold udltQuarticWB4; rw [hH0, hH1, hH2, hH3]; ring
         have hRHS : udltQuarticWB4 A D (udltRayAx 1) = A := by
-          unfold udltQuarticWB4 udltRayAx
-          norm_num
+          unfold udltQuarticWB4; rw [hAx0, hAx1, hAx2, hAx3]; ring
         linarith
       · intro hD p
         rw [udlt_quartic_decomp, udlt_quartic_decomp, hD]
@@ -276,11 +348,14 @@ theorem thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse :
   · intro r
     have hNormAx : (∑ μ : Fin 4, udltRayAx r μ ^ 2) = r ^ 2 := by
       rw [Fin.sum_univ_four]
-      unfold udltRayAx
+      unfold udltRayAx udltDirAxZ
+      simp only [↓reduceIte, show (1 : Fin 4) ≠ 0 by decide, show (2 : Fin 4) ≠ 0 by decide,
+        show (3 : Fin 4) ≠ 0 by decide, Int.cast_one, Int.cast_zero]
       ring
     have hNormDiag : (∑ μ : Fin 4, udltRayDiag r μ ^ 2) = r ^ 2 := by
       rw [Fin.sum_univ_four]
-      unfold udltRayDiag
+      unfold udltRayDiag udltDirDiagZ
+      push_cast
       ring
     have hD4Diff :
         (∑ k : Fin 24, (∑ μ : Fin 4, (Vibe.Base.D4.root24 k μ : ℝ) * udltRayAx r μ) ^ 4) -
@@ -291,8 +366,7 @@ theorem thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse :
         (∑ i : Fin 8, (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * udltRayAx r μ) ^ 4) -
         (∑ i : Fin 8, (∑ μ : Fin 4, (Vibe.Base.D4.z4Neighbor i μ : ℝ) * udltRayDiag r μ) ^ 4) =
           (3 / 2 : ℝ) * r ^ 4 := by
-      rw [udlt_z4_sum_dot_pow4, udlt_z4_sum_dot_pow4]
-      unfold udltRayAx udltRayDiag
+      rw [udlt_z4_pow4_ax r, udlt_z4_pow4_diag r]
       ring
     refine ⟨hD4Diff, hZ4Diff, ?_⟩
     intro hr hEq
@@ -376,16 +450,15 @@ theorem thm_udlt_oh_foliation_kcp_splitting_and_cancellation_criterion :
   · intro A0 As B0 Bs hA0 _hAs hB0 _hBs
     have hA0Ne : A0 ≠ 0 := ne_of_gt hA0
     have hB0Ne : B0 ≠ 0 := ne_of_gt hB0
+    have hA02Ne : A0 ^ 2 ≠ 0 := pow_ne_zero 2 hA0Ne
     constructor
     · intro hEq
       have hSq : As ^ 2 / A0 ^ 2 = Bs / B0 := by
         rw [← div_pow]
         exact hEq
-      have hA02Ne : A0 ^ 2 ≠ 0 := pow_ne_zero 2 hA0Ne
       field_simp [hA02Ne, hB0Ne] at hSq
       exact hSq
     · intro hCross
-      have hA02Ne : A0 ^ 2 ≠ 0 := pow_ne_zero 2 hA0Ne
       rw [div_pow]
       field_simp [hA02Ne, hB0Ne]
       exact hCross
@@ -419,32 +492,20 @@ noncomputable def udltLapD4 (p : Fin 4 → ℝ) : ℝ :=
 noncomputable def udltLapZ4 (p : Fin 4 → ℝ) : ℝ :=
   2 * ∑ μ : Fin 4, (1 - Real.cos (p μ))
 
-private theorem udlt_d4_dot_ax (t : ℝ) (k : Fin 12) :
-    (∑ μ : Fin 4, (Vibe.Base.D4.posRoot k μ : ℝ) * udltRayAx t μ) =
-      if k.val < 6 then t else 0 := by
-  fin_cases k <;>
-    (rw [Fin.sum_univ_four]; simp only [Vibe.Base.D4.posRoot, udltRayAx]; norm_num)
+private theorem udlt_posRoot_dot_ax_int :
+    ∀ k : Fin 12, (∑ μ : Fin 4, Vibe.Base.D4.posRoot k μ * udltDirAxZ μ) =
+      if k.val < 6 then 1 else 0 := by
+  decide
 
-private theorem udlt_d4_dot_diag (t : ℝ) (k : Fin 12) :
-    (∑ μ : Fin 4, (Vibe.Base.D4.posRoot k μ : ℝ) * udltRayDiag t μ) =
-      if k.val % 2 = 0 then t else 0 := by
-  fin_cases k <;>
-    (rw [Fin.sum_univ_four]; simp only [Vibe.Base.D4.posRoot, udltRayDiag]; norm_num; ring)
+private theorem udlt_posRoot_dot_diag_int :
+    ∀ k : Fin 12, (∑ μ : Fin 4, Vibe.Base.D4.posRoot k μ * udltDirDiagZ μ) =
+      if k.val % 2 = 0 then 2 else 0 := by
+  decide
 
-private theorem udlt_d4_dot_face (t : ℝ) (k : Fin 12) :
-    (∑ μ : Fin 4, (Vibe.Base.D4.posRoot k μ : ℝ) * udltRayFace t μ) =
-      if k.val = 0 then Real.sqrt 2 * t
-      else if 2 ≤ k.val ∧ k.val ≤ 9 then t / Real.sqrt 2
-      else 0 := by
-  have hSq2 : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
-  have hDouble : t / Real.sqrt 2 + t / Real.sqrt 2 = Real.sqrt 2 * t := by
-    field_simp [hSq2]
-    have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
-    nlinarith
-  fin_cases k <;>
-    (rw [Fin.sum_univ_four]; simp only [Vibe.Base.D4.posRoot, udltRayFace]; norm_num)
-  · exact hDouble
-  · ring
+private theorem udlt_posRoot_dot_face_int :
+    ∀ k : Fin 12, (∑ μ : Fin 4, Vibe.Base.D4.posRoot k μ * udltDirFaceZ μ) =
+      if k.val = 0 then 2 else if 2 ≤ k.val ∧ k.val ≤ 9 then 1 else 0 := by
+  decide
 
 private theorem udlt_sum_ind_const {n : ℕ} (P : Fin n → Prop) [DecidablePred P] (c : ℝ) :
     (∑ k : Fin n, if P k then c else 0) = ((Finset.univ.filter P).card : ℝ) * c := by
@@ -457,15 +518,16 @@ private theorem udlt_lapD4_ax (t : ℝ) :
       1 - Real.cos (∑ μ : Fin 4, (Vibe.Base.D4.posRoot k μ : ℝ) * udltRayAx t μ) =
         if k.val < 6 then (1 - Real.cos t) else 0 := by
     intro k
-    rw [udlt_d4_dot_ax t k]
+    unfold udltRayAx
+    rw [udlt_dot_scale Vibe.Base.D4.posRoot udltDirAxZ t k, udlt_posRoot_dot_ax_int k]
     by_cases h : k.val < 6
-    · simp only [h, ↓reduceIte]
-    · simp only [h, ↓reduceIte, Real.cos_zero, sub_self]
+    · simp only [h, ↓reduceIte, Int.cast_one, one_mul]
+    · simp only [h, ↓reduceIte, Int.cast_zero, zero_mul, Real.cos_zero, sub_self]
   simp_rw [hEach]
   rw [udlt_sum_ind_const]
   have hCard : (Finset.univ.filter (fun k : Fin 12 => k.val < 6)).card = 6 := by decide
   rw [hCard]
-  norm_num
+  push_cast
   ring
 
 private theorem udlt_lapD4_diag (t : ℝ) :
@@ -475,50 +537,65 @@ private theorem udlt_lapD4_diag (t : ℝ) :
       1 - Real.cos (∑ μ : Fin 4, (Vibe.Base.D4.posRoot k μ : ℝ) * udltRayDiag t μ) =
         if k.val % 2 = 0 then (1 - Real.cos t) else 0 := by
     intro k
-    rw [udlt_d4_dot_diag t k]
+    unfold udltRayDiag
+    rw [udlt_dot_scale Vibe.Base.D4.posRoot udltDirDiagZ (t / 2) k, udlt_posRoot_dot_diag_int k]
     by_cases h : k.val % 2 = 0
-    · simp only [h, ↓reduceIte]
-    · simp only [h, ↓reduceIte, Real.cos_zero, sub_self]
+    · simp only [h, ↓reduceIte, Int.cast_ofNat]
+      have hTwo : (2 : ℝ) * (t / 2) = t := by ring
+      rw [hTwo]
+    · simp only [h, ↓reduceIte, Int.cast_zero, zero_mul, Real.cos_zero, sub_self]
   simp_rw [hEach]
   rw [udlt_sum_ind_const]
   have hCard : (Finset.univ.filter (fun k : Fin 12 => k.val % 2 = 0)).card = 6 := by decide
   rw [hCard]
-  norm_num
+  push_cast
   ring
 
 private theorem udlt_lapD4_face (t : ℝ) :
     udltLapD4 (udltRayFace t) =
       (1 / 3 : ℝ) * ((1 - Real.cos (Real.sqrt 2 * t)) + 8 * (1 - Real.cos (t / Real.sqrt 2))) := by
+  have hSq2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
+  have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
+  have hDouble : (2 : ℝ) * (t / Real.sqrt 2) = Real.sqrt 2 * t := by
+    field_simp [hSq2Ne]
+    nlinarith
   unfold udltLapD4
   have hEach : ∀ k : Fin 12,
       1 - Real.cos (∑ μ : Fin 4, (Vibe.Base.D4.posRoot k μ : ℝ) * udltRayFace t μ) =
         (if k.val = 0 then (1 - Real.cos (Real.sqrt 2 * t)) else 0) +
         (if 2 ≤ k.val ∧ k.val ≤ 9 then (1 - Real.cos (t / Real.sqrt 2)) else 0) := by
     intro k
-    rw [udlt_d4_dot_face t k]
+    unfold udltRayFace
+    rw [udlt_dot_scale Vibe.Base.D4.posRoot udltDirFaceZ (t / Real.sqrt 2) k,
+      udlt_posRoot_dot_face_int k]
     by_cases h0 : k.val = 0
     · have hNot29 : ¬ (2 ≤ k.val ∧ k.val ≤ 9) := by omega
-      simp only [h0, hNot29, ↓reduceIte, add_zero]
+      simp only [h0, hNot29, ↓reduceIte, Int.cast_ofNat, add_zero]
+      rw [hDouble]
     · by_cases h29 : 2 ≤ k.val ∧ k.val ≤ 9
-      · simp only [h0, h29, ↓reduceIte, zero_add]
-      · simp only [h0, h29, ↓reduceIte, Real.cos_zero, sub_self, add_zero]
+      · simp only [h0, h29, ↓reduceIte, Int.cast_one, one_mul, zero_add]
+      · simp only [h0, h29, ↓reduceIte, Int.cast_zero, zero_mul, Real.cos_zero, sub_self, add_zero]
   simp_rw [hEach]
   rw [Finset.sum_add_distrib, udlt_sum_ind_const, udlt_sum_ind_const]
   have hC1 : (Finset.univ.filter (fun k : Fin 12 => k.val = 0)).card = 1 := by decide
   have hC8 : (Finset.univ.filter (fun k : Fin 12 => 2 ≤ k.val ∧ k.val ≤ 9)).card = 8 := by decide
   rw [hC1, hC8]
-  norm_num
+  push_cast
+  ring
 
 private theorem udlt_lapZ4_ax (t : ℝ) :
     udltLapZ4 (udltRayAx t) = 2 * (1 - Real.cos t) := by
-  unfold udltLapZ4 udltRayAx
+  unfold udltLapZ4 udltRayAx udltDirAxZ
   rw [Fin.sum_univ_four]
-  simp only [Real.cos_zero, sub_self, add_zero]
+  simp only [↓reduceIte, show (1 : Fin 4) ≠ 0 by decide, show (2 : Fin 4) ≠ 0 by decide,
+    show (3 : Fin 4) ≠ 0 by decide, Int.cast_one, Int.cast_zero, one_mul, zero_mul, Real.cos_zero]
+  ring
 
 private theorem udlt_lapZ4_diag (t : ℝ) :
     udltLapZ4 (udltRayDiag t) = 8 * (1 - Real.cos (t / 2)) := by
-  unfold udltLapZ4 udltRayDiag
+  unfold udltLapZ4 udltRayDiag udltDirDiagZ
   rw [Fin.sum_univ_four]
+  simp only [Int.cast_one, one_mul]
   ring
 
 /-- Headline Theorem 3 (Exact `D₄` vs `ℤ⁴` Continuum-Ray Isotropy Separation):
@@ -549,18 +626,32 @@ theorem thm_udlt_d4_vs_z4_isotropy_separation_at_all_momenta :
       (0 < t → t ≤ 1 →
         (1 / 20 : ℝ) * t ^ 4 < udltLapZ4 (udltRayDiag t) - udltLapZ4 (udltRayAx t))) := by
   have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)
-  have hSq2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
   refine ⟨?_, ?_, ?_⟩
   · intro t
     refine ⟨?_, ?_, ?_⟩
-    · rw [Fin.sum_univ_four]; unfold udltRayAx; ring
-    · rw [Fin.sum_univ_four]; unfold udltRayDiag; ring
     · rw [Fin.sum_univ_four]
-      unfold udltRayFace
+      unfold udltRayAx udltDirAxZ
+      simp only [↓reduceIte, show (1 : Fin 4) ≠ 0 by decide, show (2 : Fin 4) ≠ 0 by decide,
+        show (3 : Fin 4) ≠ 0 by decide, Int.cast_one, Int.cast_zero]
+      ring
+    · rw [Fin.sum_univ_four]; unfold udltRayDiag udltDirDiagZ; push_cast; ring
+    · rw [Fin.sum_univ_four]
+      unfold udltRayFace udltDirFaceZ
+      have h0 : ((if (0 : Fin 4) = 0 ∨ (0 : Fin 4) = 1 then (1 : ℤ) else 0) : ℝ) = 1 := by
+        simp only [show (0 : Fin 4) = 0 ∨ (0 : Fin 4) = 1 by decide, ↓reduceIte, Int.cast_one]
+      have h1 : ((if (1 : Fin 4) = 0 ∨ (1 : Fin 4) = 1 then (1 : ℤ) else 0) : ℝ) = 1 := by
+        simp only [show (1 : Fin 4) = 0 ∨ (1 : Fin 4) = 1 by decide, ↓reduceIte, Int.cast_one]
+      have h2 : ((if (2 : Fin 4) = 0 ∨ (2 : Fin 4) = 1 then (1 : ℤ) else 0) : ℝ) = 0 := by
+        simp only [show ¬ ((2 : Fin 4) = 0 ∨ (2 : Fin 4) = 1) by decide, ↓reduceIte, Int.cast_zero]
+      have h3 : ((if (3 : Fin 4) = 0 ∨ (3 : Fin 4) = 1 then (1 : ℤ) else 0) : ℝ) = 0 := by
+        simp only [show ¬ ((3 : Fin 4) = 0 ∨ (3 : Fin 4) = 1) by decide, ↓reduceIte, Int.cast_zero]
+      rw [h0, h1, h2, h3]
       have hTerm : (t / Real.sqrt 2) ^ 2 = t ^ 2 / 2 := by
         rw [div_pow, hSq2]
-      calc (t / Real.sqrt 2) ^ 2 + (t / Real.sqrt 2) ^ 2 + 0 ^ 2 + 0 ^ 2
-          = t ^ 2 / 2 + t ^ 2 / 2 + 0 + 0 := by rw [hTerm]; ring
+      calc (1 * (t / Real.sqrt 2)) ^ 2 + (1 * (t / Real.sqrt 2)) ^ 2 +
+            (0 * (t / Real.sqrt 2)) ^ 2 + (0 * (t / Real.sqrt 2)) ^ 2
+          = (t / Real.sqrt 2) ^ 2 + (t / Real.sqrt 2) ^ 2 := by ring
+        _ = t ^ 2 / 2 + t ^ 2 / 2 := by rw [hTerm]
         _ = t ^ 2 := by ring
   · intro t
     have hAx := udlt_lapD4_ax t
@@ -598,7 +689,7 @@ theorem thm_udlt_d4_vs_z4_isotropy_separation_at_all_momenta :
       linarith
   · intro t
     rw [udlt_lapZ4_diag t, udlt_lapZ4_ax t]
-    obtain ⟨hLoA, hHiA⟩ := Vibe.Base.RealAnalysis.one_sub_cos_taylor4_bounds t
+    obtain ⟨_hLoA, hHiA⟩ := Vibe.Base.RealAnalysis.one_sub_cos_taylor4_bounds t
     obtain ⟨hLoD, _hHiD⟩ := Vibe.Base.RealAnalysis.one_sub_cos_taylor4_bounds (t / 2)
     have hBound : (1 / 16 : ℝ) * t ^ 4 - (1 / 360 : ℝ) * t ^ 6 ≤
         8 * (1 - Real.cos (t / 2)) - 2 * (1 - Real.cos t) := by
@@ -629,13 +720,9 @@ def udltSimplexD3 (f : Fin 4) : ℤ :=
     `0:(0,1), 1:(0,2), 2:(0,3), 3:(1,2), 4:(1,3), 5:(2,3)` of a 3-simplex `[v₀, v₁, v₂, v₃]`. -/
 def udltSimplexD2 (f : Fin 4) (e : Fin 6) : ℤ :=
   match f.val, e.val with
-  -- face 0 = [1, 2, 3]: +[2,3] - [1,3] + [1,2]
   | 0, 5 => 1  | 0, 4 => -1 | 0, 3 => 1
-  -- face 1 = [0, 2, 3]: +[2,3] - [0,3] + [0,2]
   | 1, 5 => 1  | 1, 2 => -1 | 1, 1 => 1
-  -- face 2 = [0, 1, 3]: +[1,3] - [0,3] + [0,1]
   | 2, 4 => 1  | 2, 2 => -1 | 2, 0 => 1
-  -- face 3 = [0, 1, 2]: +[1,2] - [0,2] + [0,1]
   | 3, 3 => 1  | 3, 1 => -1 | 3, 0 => 1
   | _, _ => 0
 
@@ -877,8 +964,6 @@ theorem thm_udlt_unquenched_dse_convolution_wf4_preservation :
       have hSubEq := hSub.1 α p (llpFlip α k)
       rw [udlt_flip_invol α k] at hSubEq
       rw [← hSubEq, hDb.1 α (sub p (llpFlip α k))]
-      have hFEq := hF.1 α (llpFlip α k) μ
-      rw [udlt_flip_invol α k] at hFEq
       have hFBack : F k μ = llpFlipSign α μ * F (llpFlip α k) μ := by
         calc F k μ = (llpFlipSign α μ * llpFlipSign α μ) * F k μ := by
               rw [udlt_flipSign_sq, one_mul]
