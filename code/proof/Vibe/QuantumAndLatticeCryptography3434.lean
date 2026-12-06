@@ -322,42 +322,231 @@ def mat9Mul (A B : Fin 9 → Fin 9 → Ninth) (i j : Fin 9) : Ninth :=
 def cz3Mat9 (i j : Fin 9) : Ninth :=
   if i = j then omegaPow ((i.val / 3) * (i.val % 3)) else Ninth.zero
 
+/-- O(1) explicit normal form of `ζ_9^k` in `ℤ[ζ_9]` (`ζ_9^6 = -1 - ζ_9^3`). -/
+def zeta9Pow (k : Nat) : Ninth :=
+  match k % 9 with
+  | 0 => ⟨1, 0, 0, 0, 0, 0⟩
+  | 1 => ⟨0, 1, 0, 0, 0, 0⟩
+  | 2 => ⟨0, 0, 1, 0, 0, 0⟩
+  | 3 => ⟨0, 0, 0, 1, 0, 0⟩
+  | 4 => ⟨0, 0, 0, 0, 1, 0⟩
+  | 5 => ⟨0, 0, 0, 0, 0, 1⟩
+  | 6 => ⟨-1, 0, 0, -1, 0, 0⟩
+  | 7 => ⟨0, -1, 0, 0, -1, 0⟩
+  | _ => ⟨0, 0, -1, 0, 0, -1⟩
+
 /-- Diagonal entry of `T_3^k` at basis state `a ∈ {0, 1, 2}`. -/
 def t3DiagEntry (k a : Nat) : Ninth :=
   match a % 3 with
   | 0 => Ninth.one
-  | 1 => Ninth.pow Ninth.zeta9 (k % 9)
-  | _ => Ninth.pow Ninth.zeta9 ((8 * k) % 9)
+  | 1 => zeta9Pow k
+  | _ => zeta9Pow (8 * k)
 
 /-- Exact `9 × 9` tensor product `T_3^k ⊗ T_3^l` on two qutrits. -/
 def t3TensorMat9 (k l : Nat) (i j : Fin 9) : Ninth :=
   if i = j then Ninth.mul (t3DiagEntry k (i.val / 3)) (t3DiagEntry l (i.val % 3)) else Ninth.zero
 
+private theorem ninth_add_eq (x y : Ninth) : Ninth.add x y = x + y := rfl
+private theorem ninth_mul_eq (x y : Ninth) : Ninth.mul x y = x * y := rfl
+private theorem ninth_zero_eq : Ninth.zero = (0 : Ninth) := rfl
+private theorem ninth_one_eq : Ninth.one = (1 : Ninth) := rfl
+
+private theorem conj_diag_entry (d0 d1 d2 : Ninth) (ρ : Mat3Ninth) :
+    Mat3Ninth.conjBy (Mat3Ninth.diag d0 d1 d2) ρ =
+      ⟨(d0 * Ninth.conj d0) * ρ.m00, (d0 * Ninth.conj d1) * ρ.m01, (d0 * Ninth.conj d2) * ρ.m02,
+       (d1 * Ninth.conj d0) * ρ.m10, (d1 * Ninth.conj d1) * ρ.m11, (d1 * Ninth.conj d2) * ρ.m12,
+       (d2 * Ninth.conj d0) * ρ.m20, (d2 * Ninth.conj d1) * ρ.m21, (d2 * Ninth.conj d2) * ρ.m22⟩ := by
+  have hcz : Ninth.conj (0 : Ninth) = (0 : Ninth) := by decide
+  apply Mat3Ninth.ext <;>
+    simp only [Mat3Ninth.conjBy, Mat3Ninth.mul, Mat3Ninth.dag, Mat3Ninth.diag,
+      ninth_add_eq, ninth_mul_eq, ninth_zero_eq, hcz] <;>
+    ring
+
+private theorem z3_pow0 : Mat3Ninth.pow matZ3 0 = Mat3Ninth.diag Ninth.one Ninth.one Ninth.one := by decide
+private theorem z3_pow1 : Mat3Ninth.pow matZ3 1 = Mat3Ninth.diag Ninth.one (omegaPow 1) (omegaPow 2) := by decide
+private theorem z3_pow2 : Mat3Ninth.pow matZ3 2 = Mat3Ninth.diag Ninth.one (omegaPow 2) (omegaPow 1) := by decide
+
+private theorem z3_phase_sums :
+    (Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj Ninth.one = Ninth.ofInt 3) ∧
+    (omegaPow 1 * Ninth.conj (omegaPow 1) = Ninth.one) ∧
+    (omegaPow 2 * Ninth.conj (omegaPow 2) = Ninth.one) ∧
+    (Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj (omegaPow 1) + Ninth.one * Ninth.conj (omegaPow 2) = (0 : Ninth)) ∧
+    (Ninth.one * Ninth.conj Ninth.one + omegaPow 1 * Ninth.conj Ninth.one + omegaPow 2 * Ninth.conj Ninth.one = (0 : Ninth)) ∧
+    (Ninth.one * Ninth.conj Ninth.one + omegaPow 1 * Ninth.conj (omegaPow 2) + omegaPow 2 * Ninth.conj (omegaPow 1) = (0 : Ninth)) := by
+  decide
+
 private theorem z3_pad_cancels_offdiag (ρ : Mat3Ninth) :
     z3OneTimePadSum ρ =
       Mat3Ninth.scale (Ninth.ofInt 3) (Mat3Ninth.diag ρ.m00 ρ.m11 ρ.m22) := by
-  apply Mat3Ninth.ext <;> apply Ninth.ext <;>
-    dsimp [z3OneTimePadSum, Mat3Ninth.conjBy, Mat3Ninth.pow, Mat3Ninth.mul, Mat3Ninth.add,
-      Mat3Ninth.dag, Mat3Ninth.scale, Mat3Ninth.diag, Mat3Ninth.id, matZ3, omegaPow,
-      Ninth.add, Ninth.mul, Ninth.conj, Ninth.one, Ninth.zero, Ninth.omega, Ninth.ofInt] <;>
+  have hS := z3_phase_sums
+  unfold z3OneTimePadSum
+  rw [z3_pow0, z3_pow1, z3_pow2, conj_diag_entry, conj_diag_entry, conj_diag_entry]
+  apply Mat3Ninth.ext <;>
+    simp only [Mat3Ninth.add, Mat3Ninth.scale, Mat3Ninth.diag, ninth_add_eq, ninth_mul_eq, ninth_zero_eq]
+  · calc _ = (Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj Ninth.one) * ρ.m00 := by ring
+      _ = Ninth.ofInt 3 * ρ.m00 := by rw [hS.1]
+  · calc _ = (Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj (omegaPow 1) + Ninth.one * Ninth.conj (omegaPow 2)) * ρ.m01 := by ring
+      _ = Ninth.ofInt 3 * 0 := by rw [hS.2.2.2.1]; ring
+  · calc _ = (Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj (omegaPow 1) + Ninth.one * Ninth.conj (omegaPow 2)) * ρ.m02 := by ring
+      _ = Ninth.ofInt 3 * 0 := by rw [hS.2.2.2.1]; ring
+  · calc _ = (Ninth.one * Ninth.conj Ninth.one + omegaPow 1 * Ninth.conj Ninth.one + omegaPow 2 * Ninth.conj Ninth.one) * ρ.m10 := by ring
+      _ = Ninth.ofInt 3 * 0 := by rw [hS.2.2.2.2.1]; ring
+  · calc _ = (Ninth.one * Ninth.conj Ninth.one + omegaPow 1 * Ninth.conj (omegaPow 1) + omegaPow 2 * Ninth.conj (omegaPow 2)) * ρ.m11 := by ring
+      _ = (Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj Ninth.one) * ρ.m11 := by
+            have h11 : Ninth.one * Ninth.conj Ninth.one = Ninth.one := by decide
+            rw [hS.2.1, hS.2.2.1, h11]
+      _ = Ninth.ofInt 3 * ρ.m11 := by rw [hS.1]
+  · calc _ = (Ninth.one * Ninth.conj Ninth.one + omegaPow 1 * Ninth.conj (omegaPow 2) + omegaPow 2 * Ninth.conj (omegaPow 1)) * ρ.m12 := by ring
+      _ = Ninth.ofInt 3 * 0 := by rw [hS.2.2.2.2.2]; ring
+  · calc _ = (Ninth.one * Ninth.conj Ninth.one + omegaPow 1 * Ninth.conj Ninth.one + omegaPow 2 * Ninth.conj Ninth.one) * ρ.m20 := by ring
+      _ = Ninth.ofInt 3 * 0 := by rw [hS.2.2.2.2.1]; ring
+  · calc _ = (Ninth.one * Ninth.conj Ninth.one + omegaPow 1 * Ninth.conj (omegaPow 2) + omegaPow 2 * Ninth.conj (omegaPow 1)) * ρ.m21 := by ring
+      _ = Ninth.ofInt 3 * 0 := by rw [hS.2.2.2.2.2]; ring
+  · calc _ = (Ninth.one * Ninth.conj Ninth.one + omegaPow 1 * Ninth.conj (omegaPow 1) + omegaPow 2 * Ninth.conj (omegaPow 2)) * ρ.m22 := by ring
+      _ = (Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj Ninth.one + Ninth.one * Ninth.conj Ninth.one) * ρ.m22 := by
+            have h11 : Ninth.one * Ninth.conj Ninth.one = Ninth.one := by decide
+            rw [hS.2.1, hS.2.2.1, h11]
+      _ = Ninth.ofInt 3 * ρ.m22 := by rw [hS.1]
+
+private theorem diag_mul_diag (a0 a1 a2 b0 b1 b2 : Ninth) :
+    Mat3Ninth.mul (Mat3Ninth.diag a0 a1 a2) (Mat3Ninth.diag b0 b1 b2) =
+      Mat3Ninth.diag (a0 * b0) (a1 * b1) (a2 * b2) := by
+  apply Mat3Ninth.ext <;>
+    simp only [Mat3Ninth.mul, Mat3Ninth.diag, ninth_add_eq, ninth_mul_eq, ninth_zero_eq] <;>
     ring
+
+private theorem zeta9_pow8_eq : Ninth.pow Ninth.zeta9 8 = zeta9Pow 8 := by decide
+
+private theorem t3_diag_step :
+    ∀ k : Fin 8,
+      t3DiagEntry k.val 0 * Ninth.one = t3DiagEntry (k.val + 1) 0 ∧
+      t3DiagEntry k.val 1 * Ninth.zeta9 = t3DiagEntry (k.val + 1) 1 ∧
+      t3DiagEntry k.val 2 * zeta9Pow 8 = t3DiagEntry (k.val + 1) 2 := by
+  decide
+
+private theorem t3_pow_diag (k : Nat) (hk : k < 9) :
+    Mat3Ninth.pow matT3 k =
+      Mat3Ninth.diag (t3DiagEntry k 0) (t3DiagEntry k 1) (t3DiagEntry k 2) := by
+  induction k with
+  | zero => decide
+  | succ m ih =>
+    have hm8 : m < 8 := by omega
+    have hstep := t3_diag_step ⟨m, hm8⟩
+    rw [Mat3Ninth.pow, ih (by omega), matT3, diag_mul_diag, zeta9_pow8_eq,
+      hstep.1, hstep.2.1, hstep.2.2]
+
+private theorem t3_phase_sum_exact (a b : Fin 3) :
+    (t3DiagEntry 0 a.val * Ninth.conj (t3DiagEntry 0 b.val) +
+     t3DiagEntry 1 a.val * Ninth.conj (t3DiagEntry 1 b.val) +
+     t3DiagEntry 2 a.val * Ninth.conj (t3DiagEntry 2 b.val) +
+     t3DiagEntry 3 a.val * Ninth.conj (t3DiagEntry 3 b.val) +
+     t3DiagEntry 4 a.val * Ninth.conj (t3DiagEntry 4 b.val) +
+     t3DiagEntry 5 a.val * Ninth.conj (t3DiagEntry 5 b.val) +
+     t3DiagEntry 6 a.val * Ninth.conj (t3DiagEntry 6 b.val) +
+     t3DiagEntry 7 a.val * Ninth.conj (t3DiagEntry 7 b.val) +
+     t3DiagEntry 8 a.val * Ninth.conj (t3DiagEntry 8 b.val)) =
+      if a = b then Ninth.ofInt 9 else (0 : Ninth) := by
+  revert a b
+  decide
+
+private theorem t3_blind_entry (a b : Fin 3) (x : Ninth) :
+    (t3DiagEntry 0 a.val * Ninth.conj (t3DiagEntry 0 b.val) * x +
+     t3DiagEntry 1 a.val * Ninth.conj (t3DiagEntry 1 b.val) * x +
+     (t3DiagEntry 2 a.val * Ninth.conj (t3DiagEntry 2 b.val) * x +
+      t3DiagEntry 3 a.val * Ninth.conj (t3DiagEntry 3 b.val) * x) +
+     (t3DiagEntry 4 a.val * Ninth.conj (t3DiagEntry 4 b.val) * x +
+      t3DiagEntry 5 a.val * Ninth.conj (t3DiagEntry 5 b.val) * x +
+      (t3DiagEntry 6 a.val * Ninth.conj (t3DiagEntry 6 b.val) * x +
+       t3DiagEntry 7 a.val * Ninth.conj (t3DiagEntry 7 b.val) * x)) +
+     t3DiagEntry 8 a.val * Ninth.conj (t3DiagEntry 8 b.val) * x) =
+      if a = b then Ninth.ofInt 9 * x else Ninth.ofInt 9 * 0 := by
+  have h := t3_phase_sum_exact a b
+  calc _ = (t3DiagEntry 0 a.val * Ninth.conj (t3DiagEntry 0 b.val) +
+            t3DiagEntry 1 a.val * Ninth.conj (t3DiagEntry 1 b.val) +
+            t3DiagEntry 2 a.val * Ninth.conj (t3DiagEntry 2 b.val) +
+            t3DiagEntry 3 a.val * Ninth.conj (t3DiagEntry 3 b.val) +
+            t3DiagEntry 4 a.val * Ninth.conj (t3DiagEntry 4 b.val) +
+            t3DiagEntry 5 a.val * Ninth.conj (t3DiagEntry 5 b.val) +
+            t3DiagEntry 6 a.val * Ninth.conj (t3DiagEntry 6 b.val) +
+            t3DiagEntry 7 a.val * Ninth.conj (t3DiagEntry 7 b.val) +
+            t3DiagEntry 8 a.val * Ninth.conj (t3DiagEntry 8 b.val)) * x := by ring
+    _ = (if a = b then Ninth.ofInt 9 else (0 : Ninth)) * x := by rw [h]
+    _ = if a = b then Ninth.ofInt 9 * x else Ninth.ofInt 9 * 0 := by
+          split <;> ring
 
 private theorem t3_blind_cancels_offdiag (ρ : Mat3Ninth) :
     t3BlindAngleSum ρ =
       Mat3Ninth.scale (Ninth.ofInt 9) (Mat3Ninth.diag ρ.m00 ρ.m11 ρ.m22) := by
-  apply Mat3Ninth.ext <;> apply Ninth.ext <;>
-    dsimp [t3BlindAngleSum, Mat3Ninth.conjBy, Mat3Ninth.pow, Mat3Ninth.mul, Mat3Ninth.add,
-      Mat3Ninth.dag, Mat3Ninth.scale, Mat3Ninth.diag, Mat3Ninth.id, matT3,
-      Ninth.add, Ninth.mul, Ninth.conj, Ninth.pow, Ninth.one, Ninth.zero, Ninth.zeta9, Ninth.ofInt] <;>
+  unfold t3BlindAngleSum
+  rw [t3_pow_diag 0 (by decide), t3_pow_diag 1 (by decide), t3_pow_diag 2 (by decide),
+      t3_pow_diag 3 (by decide), t3_pow_diag 4 (by decide), t3_pow_diag 5 (by decide),
+      t3_pow_diag 6 (by decide), t3_pow_diag 7 (by decide), t3_pow_diag 8 (by decide)]
+  simp only [conj_diag_entry]
+  apply Mat3Ninth.ext <;>
+    simp only [Mat3Ninth.add, Mat3Ninth.scale, Mat3Ninth.diag, ninth_add_eq, ninth_mul_eq, ninth_zero_eq]
+  · simpa using t3_blind_entry ⟨0, by decide⟩ ⟨0, by decide⟩ ρ.m00
+  · simpa using t3_blind_entry ⟨0, by decide⟩ ⟨1, by decide⟩ ρ.m01
+  · simpa using t3_blind_entry ⟨0, by decide⟩ ⟨2, by decide⟩ ρ.m02
+  · simpa using t3_blind_entry ⟨1, by decide⟩ ⟨0, by decide⟩ ρ.m10
+  · simpa using t3_blind_entry ⟨1, by decide⟩ ⟨1, by decide⟩ ρ.m11
+  · simpa using t3_blind_entry ⟨1, by decide⟩ ⟨2, by decide⟩ ρ.m12
+  · simpa using t3_blind_entry ⟨2, by decide⟩ ⟨0, by decide⟩ ρ.m20
+  · simpa using t3_blind_entry ⟨2, by decide⟩ ⟨1, by decide⟩ ρ.m21
+  · simpa using t3_blind_entry ⟨2, by decide⟩ ⟨2, by decide⟩ ρ.m22
+
+private theorem conjBy_mul_split (A B ρ : Mat3Ninth) :
+    Mat3Ninth.conjBy (Mat3Ninth.mul A B) ρ = Mat3Ninth.conjBy A (Mat3Ninth.conjBy B ρ) := by
+  have hconj_add : ∀ x y : Ninth, Ninth.conj (x + y) = Ninth.conj x + Ninth.conj y := by
+    intro x y
+    change Ninth.conj (Ninth.add x y) = Ninth.add (Ninth.conj x) (Ninth.conj y)
+    apply Ninth.ext <;> dsimp [Ninth.conj, Ninth.add] <;> ring
+  have hconj_mul : ∀ x y : Ninth, Ninth.conj (x * y) = Ninth.conj x * Ninth.conj y := by
+    intro x y
+    change Ninth.conj (Ninth.mul x y) = Ninth.mul (Ninth.conj x) (Ninth.conj y)
+    apply Ninth.ext <;> dsimp [Ninth.conj, Ninth.mul] <;> ring
+  apply Mat3Ninth.ext <;>
+    simp only [Mat3Ninth.conjBy, Mat3Ninth.mul, Mat3Ninth.dag, ninth_add_eq, ninth_mul_eq,
+      hconj_add, hconj_mul] <;>
     ring
+
+private theorem conjBy_add_distrib (U A B : Mat3Ninth) :
+    Mat3Ninth.conjBy U (Mat3Ninth.add A B) =
+      Mat3Ninth.add (Mat3Ninth.conjBy U A) (Mat3Ninth.conjBy U B) := by
+  apply Mat3Ninth.ext <;>
+    simp only [Mat3Ninth.conjBy, Mat3Ninth.mul, Mat3Ninth.add, Mat3Ninth.dag, ninth_add_eq, ninth_mul_eq] <;>
+    ring
+
+private theorem x3_pow_vals :
+    Mat3Ninth.pow matX3 0 = Mat3Ninth.id ∧
+    Mat3Ninth.pow matX3 1 = matX3 ∧
+    Mat3Ninth.pow matX3 2 =
+      ⟨Ninth.zero, Ninth.one, Ninth.zero,
+       Ninth.zero, Ninth.zero, Ninth.one,
+       Ninth.one, Ninth.zero, Ninth.zero⟩ := by
+  decide
 
 private theorem weyl_twirl_depolarizes (ρ : Mat3Ninth) :
     weylHeisenbergTwirlSum ρ =
       Mat3Ninth.scale (Ninth.mul (Ninth.ofInt 3) (Mat3Ninth.trace ρ)) Mat3Ninth.id := by
-  apply Mat3Ninth.ext <;> apply Ninth.ext <;>
-    dsimp [weylHeisenbergTwirlSum, Mat3Ninth.conjBy, Mat3Ninth.pow, Mat3Ninth.mul, Mat3Ninth.add,
-      Mat3Ninth.dag, Mat3Ninth.scale, Mat3Ninth.trace, Mat3Ninth.id, matX3, matZ3, omegaPow,
-      Ninth.add, Ninth.mul, Ninth.conj, Ninth.one, Ninth.zero, Ninth.omega, Ninth.ofInt] <;>
+  have hRow : ∀ a : Nat,
+      Mat3Ninth.add
+        (Mat3Ninth.add
+          (Mat3Ninth.conjBy (Mat3Ninth.mul (Mat3Ninth.pow matX3 a) (Mat3Ninth.pow matZ3 0)) ρ)
+          (Mat3Ninth.conjBy (Mat3Ninth.mul (Mat3Ninth.pow matX3 a) (Mat3Ninth.pow matZ3 1)) ρ))
+        (Mat3Ninth.conjBy (Mat3Ninth.mul (Mat3Ninth.pow matX3 a) (Mat3Ninth.pow matZ3 2)) ρ) =
+      Mat3Ninth.conjBy (Mat3Ninth.pow matX3 a) (z3OneTimePadSum ρ) := by
+    intro a
+    unfold z3OneTimePadSum
+    rw [conjBy_add_distrib, conjBy_add_distrib, conjBy_mul_split, conjBy_mul_split, conjBy_mul_split]
+  unfold weylHeisenbergTwirlSum
+  dsimp only
+  rw [hRow 0, hRow 1, hRow 2, z3_pad_cancels_offdiag, x3_pow_vals.1, x3_pow_vals.2.1, x3_pow_vals.2.2]
+  have hc0 : Ninth.conj (0 : Ninth) = (0 : Ninth) := by decide
+  have hc1 : Ninth.conj (1 : Ninth) = (1 : Ninth) := by decide
+  apply Mat3Ninth.ext <;>
+    simp only [Mat3Ninth.add, Mat3Ninth.conjBy, Mat3Ninth.mul, Mat3Ninth.dag, Mat3Ninth.scale,
+      Mat3Ninth.diag, Mat3Ninth.trace, Mat3Ninth.id, matX3,
+      ninth_add_eq, ninth_mul_eq, ninth_zero_eq, ninth_one_eq, hc0, hc1] <;>
     ring
 
 private theorem equatorial_ubqc_blind (α β : Ninth)
@@ -384,6 +573,7 @@ private theorem cz3_commutes_t3_tensor (k l : Nat) (i j : Fin 9) :
   unfold mat9Mul cz3Mat9 t3TensorMat9
   refine Finset.sum_congr rfl ?_
   intro m _
+  simp only [ninth_mul_eq, ninth_zero_eq]
   by_cases him : i = m
   · by_cases hmj : m = j
     · simp only [him, hmj, ↓reduceIte]
@@ -580,7 +770,7 @@ private theorem order9_pow_ne_one {R : Type*} [CommRing R] [IsDomain R] {g : R}
     apply h3; rw [hg1]; ring
 
 private theorem order9_pow_ne {R : Type*} [CommRing R] [IsDomain R] {g : R}
-    (h9 : g ^ 9 = 1) (h3 : g ^ 3 ≠ 1) {a b : Nat} (hab : a < b)
+    (h9 : g ^ 9 = 1) (h3 : g ^ 3 ≠ 1) (a b : Nat) (hab : a < b)
     (hd : b - a ∈ ([1, 2, 3, 4, 5, 6, 7] : List Nat)) : g ^ a ≠ g ^ b := by
   intro heq
   have hg0 : g ≠ 0 := by
@@ -601,31 +791,29 @@ private theorem order9_pow_ne {R : Type*} [CommRing R] [IsDomain R] {g : R}
 private theorem phi9_six_roots_nodup {R : Type*} [CommRing R] [IsDomain R] {g : R}
     (h9 : g ^ 9 = 1) (h3 : g ^ 3 ≠ 1) :
     ([g ^ 1, g ^ 2, g ^ 4, g ^ 5, g ^ 7, g ^ 8] : List R).Nodup := by
-  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil,
-    and_true]
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, not_false_eq_true,
+    List.nodup_nil, and_true]
   refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
-  · exact order9_pow_ne h9 h3 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 1 2 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 1 4 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 1 5 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 1 7 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 1 8 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 2 4 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 2 5 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 2 7 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 2 8 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 4 5 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 4 7 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 4 8 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 5 7 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 5 8 (by decide) (by decide)
+  · exact order9_pow_ne h9 h3 7 8 (by decide) (by decide)
 
 private theorem ninth_scale_eq_mul (k : Int) (x : Ninth) :
     Ninth.scale k x = Ninth.ofInt k * x := by
-  apply Ninth.ext <;>
-    change _ = _ <;>
-    dsimp [Ninth.scale, Ninth.ofInt, HMul.hMul, Mul.mul, Ninth.mul] <;>
-    ring
+  change Ninth.scale k x = Ninth.mul (Ninth.ofInt k) x
+  apply Ninth.ext <;> dsimp [Ninth.scale, Ninth.ofInt, Ninth.mul] <;> ring
 
 private theorem bgv_homomorphic_invariants (t B : Int)
     (s m1 m2 v1 v2 c0 c1 c0' c1' d20 d21 d22 b0 b1 b2 a0 a1 a2 e0 e1 e2 : Ninth)
@@ -663,6 +851,7 @@ private theorem centerMod_exact_decrypt (q t m v k : Int)
     (hq : 0 < q) (hlo : -q < 2 * (m + t * v)) (hhi : 2 * (m + t * v) ≤ q) :
     centerMod q (m + t * v + k * q) = m + t * v ∧
     (centerMod q (m + t * v + k * q)) % t = m % t := by
+  have _ := hq
   have hmod : (m + t * v + k * q) % q = (m + t * v) % q := Int.add_mul_emod_self_right _ _ _
   have hcent : centerMod q (m + t * v + k * q) = m + t * v := by
     unfold centerMod
@@ -725,7 +914,7 @@ theorem thm_qlcr_phi9_ntt_splitting_and_bgv_homomorphic_correctness :
     (∀ (q t m v k : Int), 0 < q → -q < 2 * (m + t * v) → 2 * (m + t * v) ≤ q →
       centerMod q (m + t * v + k * q) = m + t * v ∧
       (centerMod q (m + t * v + k * q)) % t = m % t) :=
-  ⟨fun g h9 h3 => ⟨phi9_root_of_order9 h9 h3, phi9_pow_root h9 h3, phi9_six_roots_nodup h9 h3⟩,
+  ⟨fun _ h9 h3 => ⟨phi9_root_of_order9 h9 h3, phi9_pow_root h9 h3, phi9_six_roots_nodup h9 h3⟩,
    phi9_prime_witnesses, bgv_homomorphic_invariants, centerMod_exact_decrypt⟩
 
 
@@ -766,7 +955,7 @@ private theorem fs_special_soundness {R : Type} [CommRing R] {k m : Nat}
     _ = (c1 - c2) * t i := by ring
 
 private theorem fs_rejection_zk_bijection (B β cs z : Int)
-    (hcs_lo : -β ≤ cs) (hcs_hi : cs ≤ β) (hβB : β ≤ B)
+    (hcs_lo : -β ≤ cs) (hcs_hi : cs ≤ β) (_hβB : β ≤ B)
     (hz_lo : -(B - β) ≤ z) (hz_hi : z ≤ B - β) :
     -B ≤ z - cs ∧ z - cs ≤ B ∧ (z - cs) + cs = z := by
   omega

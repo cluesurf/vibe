@@ -773,12 +773,14 @@ pub struct D4Complex4D {
 
     // Primal M_X = d_1 graph (n_verts, n_edges, deg=24)
     pub mx_graph: GraphMetaCheck,
+    #[allow(dead_code)]
     pub edge_disp_x: Vec<[i32; 4]>, // exact D_4 root vector edge_u -> edge_v in x-coords
 
     // Primal X-checks H_X = d_2 (n_edges x n_faces, uniform row weight 8, col weight 3)
     pub face_edges: Vec<[usize; 3]>,
     pub face_signs: Vec<[u8; 3]>,
     pub edge_to_faces: Vec<Vec<(usize, u8)>>, // ordered 8-gate schedule per X-check!
+    pub edge_link_tets: Vec<Vec<usize>>,      // exact 12 tetrahedra in the octahedral link of each edge e!
 
     // Dual Z-checks H_Z = d_3^T (n_tets x n_faces, uniform row weight 4, col weight 3)
     pub tet_faces: Vec<[usize; 4]>,
@@ -1309,6 +1311,21 @@ impl D4Complex4D {
             }
         }
 
+        // Exact 12 link-tetrahedra around each primal edge e (forming the 12 edges of an octahedral dual 2-sphere!)
+        let mut edge_link_tets = vec![Vec::with_capacity(12); n_edges];
+        for e in 0..n_edges {
+            let mut tset = HashSet::with_capacity(16);
+            for &(f, _) in &edge_to_faces[e] {
+                for j in 0..3 {
+                    tset.insert(face_tets[f][j]);
+                }
+            }
+            let mut tv: Vec<usize> = tset.into_iter().collect();
+            tv.sort_unstable();
+            assert_eq!(tv.len(), 12, "Every D_4 edge link has exactly 12 tetrahedra");
+            edge_link_tets[e] = tv;
+        }
+
         // Fast lookup tables for primal D_4 radial shell-peeling
         let mut opp_root = [0usize; 24];
         let mut root_adj = [0u32; 24];
@@ -1344,6 +1361,7 @@ impl D4Complex4D {
             face_edges,
             face_signs,
             edge_to_faces,
+            edge_link_tets,
             tet_faces,
             tet_signs,
             face_tets,
@@ -1712,6 +1730,65 @@ impl D4Complex4D {
         self.check_logical_z_error(e_z, &s)
     }
 
+    /// Local O(1) octahedral edge-link hook-contraction pass for dual Z-sector (X-errors):
+    /// A weight-8 X-check hook error on edge `e` flips up to 4 of the 8 faces in `edge_to_faces[e]`,
+    /// creating a 4-edge equatorial dual syndrome loop on the 12 link tetrahedra `edge_link_tets[e]`
+    /// that 1-face/2-face Peierls cannot reduce. Solving the tiny 12x7 local GF(3) link system
+    /// (min-weight mod the 8-face X-stabilizer) annihilates every local X-check hook error in O(1)!
+    pub fn contract_edge_link_hooks_z(&self, s_z: &mut [u8], e_hat_x: &mut [u8]) {
+        for e in 0..self.n_edges {
+            let link = &self.edge_link_tets[e];
+            let act_cnt = link.iter().filter(|&&t| s_z[t] != 0).count();
+            if act_cnt < 3 {
+                continue;
+            }
+            let faces8 = &self.edge_to_faces[e];
+            // Build 12 x 7 local GF(3) boundary matrix (fixing face 7 to 0 mod the X-stabilizer)
+            let mut rows = vec![Vec::new(); 12];
+            for fi in 0..7 {
+                let fid = faces8[fi].0;
+                for j in 0..3 {
+                    let t = self.face_tets[fid][j];
+                    let pos = link.binary_search(&t).unwrap();
+                    rows[pos].push((fi, self.face_tet_signs[fid][j]));
+                }
+            }
+            let rhs: Vec<u8> = link.iter().map(|&t| s_z[t]).collect();
+            if let Some(sol7) = solve_small_gf3_linear(12, 7, &rows, &rhs) {
+                let mut x8 = [0u8; 8];
+                for fi in 0..7 {
+                    x8[fi] = sol7[fi];
+                }
+                // Pick minimum Hamming-weight representative modulo the 8-face X-stabilizer!
+                let mut best_x = x8;
+                let mut best_w = x8.iter().filter(|&&v| v != 0).count();
+                for mult in [1u8, 2u8] {
+                    let mut cand = [0u8; 8];
+                    for fi in 0..8 {
+                        cand[fi] = (x8[fi] + mult * faces8[fi].1) % 3;
+                    }
+                    let w = cand.iter().filter(|&&v| v != 0).count();
+                    if w < best_w {
+                        best_w = w;
+                        best_x = cand;
+                    }
+                }
+                for fi in 0..8 {
+                    let v = best_x[fi];
+                    if v != 0 {
+                        let fid = faces8[fi].0;
+                        e_hat_x[fid] = (e_hat_x[fid] + v) % 3;
+                        let sub = (3 - v) % 3;
+                        for j in 0..3 {
+                            let t = self.face_tets[fid][j];
+                            s_z[t] = (s_z[t] + sub * self.face_tet_signs[fid][j]) % 3;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// Universal-cover lift + exact local GF(3) filling closer for dual Z-sector (X-errors).
     pub fn close_ideal_z(&self, e_x: &mut [u8], s_in: &[u8]) -> bool {
         let mut s = s_in.to_vec();
@@ -1764,20 +1841,37 @@ impl D4Complex4D {
                     }
                 }
             }
-            // If lifted component is huge (> 80 dual vertices), declare failure (percolating)
-            if mod_to_lift.len() > 80 {
+            if mod_to_lift.len() > 120 {
                 return true;
             }
-            // Expand lifted vertex set by 1 hop (and 2 hops if needed) to form a contractible lifted ball
+            // Compute tight 4D bounding box of the lifted component so local hook loops stay tiny!
+            let (mut mn, mut mx) = ([i32::MAX; 4], [i32::MIN; 4]);
+            for &pt in mod_to_lift.values() {
+                for a in 0..4 {
+                    mn[a] = mn[a].min(pt[a]);
+                    mx[a] = mx[a].max(pt[a]);
+                }
+            }
+
             let mut solved = false;
             let mut lift_verts: HashMap<[i32; 4], usize> = HashMap::new();
             for (&cid, &pt) in &mod_to_lift {
                 lift_verts.insert(pt, cid);
             }
-            for _radius in 0..2 {
-                // Collect all lifted dual vertices within 1 hop of current lift_verts
-                let cur_pts: Vec<([i32; 4], usize)> =
-                    lift_verts.iter().map(|(&p, &c)| (p, c)).collect();
+            // Stage 0: expand 1 hop restricted strictly inside tight bounding box (padding 0)
+            // Stage 1: expand 1 hop restricted inside padded bounding box (padding 1)
+            // Stage 2: unrestricted 1-hop ball from component
+            for stage in 0..3usize {
+                let pad: i32 = match stage {
+                    0 => 0,
+                    1 => 1,
+                    _ => 100,
+                };
+                let cur_pts: Vec<([i32; 4], usize)> = if stage == 0 {
+                    mod_to_lift.iter().map(|(&c, &p)| (p, c)).collect()
+                } else {
+                    lift_verts.iter().map(|(&p, &c)| (p, c)).collect()
+                };
                 for (pt, cid) in cur_pts {
                     for k in 0..deg {
                         let tid = g.v_adj_edge[cid * deg + k];
@@ -1789,20 +1883,22 @@ impl D4Complex4D {
                         } else {
                             [pt[0] - d[0], pt[1] - d[1], pt[2] - d[2], pt[3] - d[3]]
                         };
-                        lift_verts.entry(np).or_insert(nb);
+                        let in_box = (0..4).all(|a| np[a] >= mn[a] - pad && np[a] <= mx[a] + pad);
+                        if in_box {
+                            lift_verts.entry(np).or_insert(nb);
+                        }
                     }
                 }
-                if lift_verts.len() > 350 {
+                if lift_verts.len() > 600 {
                     break;
                 }
-                // Enumerate lifted dual edges (pt_u, pt_v, tid) whose both endpoints are in lift_verts
                 let mut lifted_edges: HashMap<([i32; 4], usize), usize> = HashMap::new();
                 let mut edge_list: Vec<([i32; 4], usize, u8)> = Vec::new();
                 for (&pt, &cid) in &lift_verts {
                     for k in 0..deg {
                         let sgn = g.v_adj_sign[cid * deg + k];
                         if sgn != 2 {
-                            continue; // only outgoing edges u -> v
+                            continue;
                         }
                         let tid = g.v_adj_edge[cid * deg + k];
                         let d = self.tet_disp_2x[tid];
@@ -1821,21 +1917,15 @@ impl D4Complex4D {
                         }
                     }
                 }
-                // Enumerate lifted dual triangles (faces) whose all 3 lifted edges lie in lifted_edges
                 let mut face_cols: Vec<(usize, [(usize, u8); 3])> = Vec::new();
                 let mut seen_lifted_f: HashSet<([i32; 4], usize)> = HashSet::new();
                 for &(pt, tid, _) in &edge_list {
                     for &(fid, _) in &self.tet_to_faces[tid] {
-                        // Anchor face at its first tet t0's u-endpoint in Z^4
-                        // Find offset from tid's u-endpoint to each of the 3 tets of fid
                         let ts = self.face_tets[fid];
                         let ss = self.face_tet_signs[fid];
                         let pos_in_f = (0..3).find(|&j| ts[j] == tid).unwrap();
-                        // Around the 3 dual vertices of face fid, the 3 tets form a triangle.
-                        // Starting from pt = pos(edge_u[ts[pos_in_f]]), locate positions of all 3 tets' u-endpoints!
                         let mut tet_u_pos = [None; 3];
                         tet_u_pos[pos_in_f] = Some(pt);
-                        // Two passes suffice for a 3-cycle!
                         for _ in 0..3 {
                             for j in 0..3 {
                                 let Some(pu) = tet_u_pos[j] else { continue };
@@ -1891,7 +1981,7 @@ impl D4Complex4D {
                 }
                 let n_rows = edge_list.len();
                 let n_cols = face_cols.len();
-                if n_rows > 600 || n_cols > 600 || n_cols == 0 {
+                if n_rows > 1600 || n_cols > 1600 || n_cols == 0 {
                     continue;
                 }
                 let mut rows = vec![Vec::new(); n_rows];
@@ -1902,7 +1992,6 @@ impl D4Complex4D {
                 }
                 let rhs: Vec<u8> = edge_list.iter().map(|e| e.2).collect();
                 if let Some(sol) = solve_small_gf3_linear(n_rows, n_cols, &rows, &rhs) {
-                    // Subtract sol from e_x and s!
                     for (col_idx, &val) in sol.iter().enumerate() {
                         if val != 0 {
                             let fid = face_cols[col_idx].0;
@@ -2217,6 +2306,16 @@ pub fn eval_4d_circuit_level_dual_sector(
                                 &mut e_hat_x,
                             );
                             for f in 0..c.n_faces {
+                                if e_hat_x[f] != 0 {
+                                    let sub = (3 - e_hat_x[f]) % 3;
+                                    for j in 0..3 {
+                                        let t = c.face_tets[f][j];
+                                        s_hat_z[t] = (s_hat_z[t] + sub * c.face_tet_signs[f][j]) % 3;
+                                    }
+                                }
+                            }
+                            c.contract_edge_link_hooks_z(&mut s_hat_z, &mut e_hat_x);
+                            for f in 0..c.n_faces {
                                 e_x[f] = (e_x[f] + 2 * e_hat_x[f]) % 3;
                             }
                         }
@@ -2255,6 +2354,16 @@ pub fn eval_4d_circuit_level_dual_sector(
                             &s_hat_z,
                             &mut e_hat_x,
                         );
+                        for f in 0..c.n_faces {
+                            if e_hat_x[f] != 0 {
+                                let sub = (3 - e_hat_x[f]) % 3;
+                                for j in 0..3 {
+                                    let t = c.face_tets[f][j];
+                                    s_hat_z[t] = (s_hat_z[t] + sub * c.face_tet_signs[f][j]) % 3;
+                                }
+                            }
+                        }
+                        c.contract_edge_link_hooks_z(&mut s_hat_z, &mut e_hat_x);
                         for f in 0..c.n_faces {
                             e_x[f] = (e_x[f] + 2 * e_hat_x[f]) % 3;
                         }

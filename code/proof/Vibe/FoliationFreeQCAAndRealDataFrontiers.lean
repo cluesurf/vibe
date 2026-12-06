@@ -3,10 +3,10 @@ module
 public import Vibe.Algebra
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.Data.Real.Basic
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
@@ -75,14 +75,14 @@ def ffrdI4 (k : Fin 4 → ℝ) : ℝ :=
   ∑ μ : Fin 4, k μ ^ 4
 
 /-- First non-trivial `W(F_4) / W(B_4)` Hurwitz triality frame (even sign parity). -/
-def ffrdTrialityPos (k : Fin 4 → ℝ) : Fin 4 → ℝ :=
+noncomputable def ffrdTrialityPos (k : Fin 4 → ℝ) : Fin 4 → ℝ :=
   ![(k 0 + k 1 + k 2 + k 3) / 2,
     (k 0 - k 1 + k 2 - k 3) / 2,
     (k 0 + k 1 - k 2 - k 3) / 2,
     (k 0 - k 1 - k 2 + k 3) / 2]
 
 /-- Second non-trivial `W(F_4) / W(B_4)` Hurwitz triality frame (odd sign parity). -/
-def ffrdTrialityNeg (k : Fin 4 → ℝ) : Fin 4 → ℝ :=
+noncomputable def ffrdTrialityNeg (k : Fin 4 → ℝ) : Fin 4 → ℝ :=
   ![(k 0 + k 1 + k 2 - k 3) / 2,
     (k 0 - k 1 + k 2 + k 3) / 2,
     (k 0 + k 1 - k 2 + k 3) / 2,
@@ -95,13 +95,29 @@ private theorem ffrd_weightedKinetic_eval (w : Fin 4 → ℝ) (zPar zPerp : ℝ)
   rw [Fin.sum_univ_four] at hSum ⊢
   fin_cases μ
   · simp only [Fin.zero_eta, Fin.isValue, ↓reduceIte, Fin.reduceEq]
-    linarith [hSum]
+    have hRest : w 1 + w 2 + w 3 = 1 - w 0 := by linarith
+    calc
+      w 0 * zPar + w 1 * zPerp + w 2 * zPerp + w 3 * zPerp
+          = w 0 * zPar + (w 1 + w 2 + w 3) * zPerp := by ring
+      _ = w 0 * zPar + (1 - w 0) * zPerp := by rw [hRest]
   · simp only [Fin.mk_one, Fin.isValue, ↓reduceIte, Fin.reduceEq]
-    linarith [hSum]
+    have hRest : w 0 + w 2 + w 3 = 1 - w 1 := by linarith
+    calc
+      w 0 * zPerp + w 1 * zPar + w 2 * zPerp + w 3 * zPerp
+          = w 1 * zPar + (w 0 + w 2 + w 3) * zPerp := by ring
+      _ = w 1 * zPar + (1 - w 1) * zPerp := by rw [hRest]
   · simp only [Fin.reduceFinMk, Fin.isValue, ↓reduceIte, Fin.reduceEq]
-    linarith [hSum]
+    have hRest : w 0 + w 1 + w 3 = 1 - w 2 := by linarith
+    calc
+      w 0 * zPerp + w 1 * zPerp + w 2 * zPar + w 3 * zPerp
+          = w 2 * zPar + (w 0 + w 1 + w 3) * zPerp := by ring
+      _ = w 2 * zPar + (1 - w 2) * zPerp := by rw [hRest]
   · simp only [Fin.reduceFinMk, Fin.isValue, ↓reduceIte, Fin.reduceEq]
-    linarith [hSum]
+    have hRest : w 0 + w 1 + w 2 = 1 - w 3 := by linarith
+    calc
+      w 0 * zPerp + w 1 * zPerp + w 2 * zPerp + w 3 * zPar
+          = w 3 * zPar + (w 0 + w 1 + w 2) * zPerp := by ring
+      _ = w 3 * zPar + (1 - w 3) * zPerp := by rw [hRest]
 
 /-- Headline Theorem 1 (`W(F_4)` 4-Axis Foliation Averaging and 3-Frame Triality Collapse):
     1. Fixed-clock `O_h x Z_t` slicing (`w = (1, 0, 0, 0)`) splits spatial vs temporal kinetic slopes
@@ -161,14 +177,11 @@ theorem thm_ffrd_wf4_axis_and_triality_cancellation :
     ring
   · intro k
     refine ⟨?_, ?_, ?_⟩
-    · simp only [ffrdNormSq, ffrdTrialityPos, Fin.sum_univ_four,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three]
+    · simp [ffrdNormSq, ffrdTrialityPos, Fin.sum_univ_four]
       ring
-    · simp only [ffrdNormSq, ffrdTrialityNeg, Fin.sum_univ_four,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three]
+    · simp [ffrdNormSq, ffrdTrialityNeg, Fin.sum_univ_four]
       ring
-    · simp only [ffrdI4, ffrdNormSq, ffrdTrialityPos, ffrdTrialityNeg, Fin.sum_univ_four,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three]
+    · simp [ffrdI4, ffrdNormSq, ffrdTrialityPos, ffrdTrialityNeg, Fin.sum_univ_four]
       ring
   · intro kAx kDiag
     have hN1 : ffrdNormSq kAx = 4 := by
@@ -190,11 +203,11 @@ theorem thm_ffrd_wf4_axis_and_triality_cancellation :
 /-! ## Section 2: Two-Flavor Tau-Decohered Leptogenesis M-Matrix and Sakharov Vanishing -/
 
 /-- Exact 2-flavor `tau`-decohered washout coupling matrix `C = -A` (`10^9 < T < 10^12 GeV`). -/
-def ffrdWashoutC : Matrix (Fin 2) (Fin 2) ℝ :=
+noncomputable def ffrdWashoutC : Matrix (Fin 2) (Fin 2) ℝ :=
   ![![417 / 589, -120 / 589], ![-30 / 589, 390 / 589]]
 
 /-- Exact inverse `C^{-1}` of the 2-flavor washout coupling matrix `C = -A`. -/
-def ffrdWashoutCInv : Matrix (Fin 2) (Fin 2) ℝ :=
+noncomputable def ffrdWashoutCInv : Matrix (Fin 2) (Fin 2) ℝ :=
   ![![13 / 9, 4 / 9], ![1 / 9, 139 / 90]]
 
 /-- Single discrete relaxation step `y_{n+1} = M y_n + s` for a 2-flavor asymmetry vector. -/
@@ -239,39 +252,43 @@ theorem thm_ffrd_two_flavor_boltzmann_matrix_and_sakharov :
   refine ⟨?_, ?_, ?_, ?_⟩
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · ext i j
-      fin_cases i <;> fin_cases j
-      · simp [ffrdWashoutC, ffrdWashoutCInv, Matrix.mul_apply, Fin.sum_univ_two]
-        norm_num
-      · simp [ffrdWashoutC, ffrdWashoutCInv, Matrix.mul_apply, Fin.sum_univ_two]
-        norm_num
-      · simp [ffrdWashoutC, ffrdWashoutCInv, Matrix.mul_apply, Fin.sum_univ_two]
-        norm_num
-      · simp [ffrdWashoutC, ffrdWashoutCInv, Matrix.mul_apply, Fin.sum_univ_two]
-        norm_num
+      rw [Matrix.mul_apply, Fin.sum_univ_two]
+      fin_cases i
+      · fin_cases j
+        · simp [ffrdWashoutC, ffrdWashoutCInv]
+          norm_num
+        · simp [ffrdWashoutC, ffrdWashoutCInv]
+          norm_num
+      · fin_cases j
+        · simp [ffrdWashoutC, ffrdWashoutCInv]
+          norm_num
+        · simp [ffrdWashoutC, ffrdWashoutCInv]
+          norm_num
     · ext i j
-      fin_cases i <;> fin_cases j
-      · simp [ffrdWashoutC, ffrdWashoutCInv, Matrix.mul_apply, Fin.sum_univ_two]
-        norm_num
-      · simp [ffrdWashoutC, ffrdWashoutCInv, Matrix.mul_apply, Fin.sum_univ_two]
-        norm_num
-      · simp [ffrdWashoutC, ffrdWashoutCInv, Matrix.mul_apply, Fin.sum_univ_two]
-        norm_num
-      · simp [ffrdWashoutC, ffrdWashoutCInv, Matrix.mul_apply, Fin.sum_univ_two]
-        norm_num
+      rw [Matrix.mul_apply, Fin.sum_univ_two]
+      fin_cases i
+      · fin_cases j
+        · simp [ffrdWashoutC, ffrdWashoutCInv]
+          norm_num
+        · simp [ffrdWashoutC, ffrdWashoutCInv]
+          norm_num
+      · fin_cases j
+        · simp [ffrdWashoutC, ffrdWashoutCInv]
+          norm_num
+        · simp [ffrdWashoutC, ffrdWashoutCInv]
+          norm_num
     · simp [ffrdWashoutC]
       norm_num
     · simp [ffrdWashoutC]
       norm_num
     · intro i j
-      fin_cases i <;> fin_cases j
-      · simp [ffrdWashoutCInv]
-        norm_num
-      · simp [ffrdWashoutCInv]
-        norm_num
-      · simp [ffrdWashoutCInv]
-        norm_num
-      · simp [ffrdWashoutCInv]
-        norm_num
+      fin_cases i
+      · fin_cases j
+        · simp [ffrdWashoutCInv]
+        · simp [ffrdWashoutCInv]
+      · fin_cases j
+        · simp [ffrdWashoutCInv]
+        · simp [ffrdWashoutCInv]
   · intro x y
     simp only [ffrdWashoutC, Matrix.cons_val_zero, Matrix.cons_val_one]
     have hSq1 : 0 ≤ (245 * x - 150 * y) ^ 2 := sq_nonneg _
@@ -325,10 +342,10 @@ theorem thm_ffrd_kept_self_c_odd_cycle_mean_persistence :
       Eis.conj Eis.zeta6 ≠ Eis.zeta6) ∧
     (∀ (T : ℕ) (V : Fin T → ℝ),
       ffrdCycleMean T (fun t => -V t) = -ffrdCycleMean T V) ∧
-    (∀ (T : ℕ) (hT : 1 ≤ T) (cMin V0 : ℝ) (V : Fin T → ℝ),
+    (∀ (T : ℕ), 1 ≤ T → ∀ (cMin V0 : ℝ) (V : Fin T → ℝ),
       (∀ t : Fin T, cMin * V0 ≤ V t) →
       cMin * V0 ≤ ffrdCycleMean T V) ∧
-    (∀ (T : ℕ) (hT : 1 ≤ T) (V0 r : ℝ),
+    (∀ (T : ℕ), 1 ≤ T → ∀ (V0 r : ℝ),
       0 < V0 → 0 ≤ r → r ≤ 1 / 4 →
       ffrdCycleMean T (fun t => V0 * r ^ t.val) ≤ (4 / (3 * (T : ℝ))) * V0) ∧
     (∀ (T : ℕ) (V0 : ℝ),
@@ -341,7 +358,6 @@ theorem thm_ffrd_kept_self_c_odd_cycle_mean_persistence :
   · intro T hT cMin V0 V hGe
     unfold ffrdCycleMean
     have hTPos : (0 : ℝ) < (T : ℝ) := by exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one hT)
-    have hTNe : (T : ℝ) ≠ 0 := ne_of_gt hTPos
     have hSumGe : ∑ _t : Fin T, cMin * V0 ≤ ∑ t : Fin T, V t :=
       Finset.sum_le_sum (fun t _ => hGe t)
     have hConst : (∑ _t : Fin T, cMin * V0) = (T : ℝ) * (cMin * V0) := by
@@ -411,7 +427,6 @@ theorem thm_ffrd_bipolar_seeg_vs_opposing_sulcus_cancellation :
   · intro r1 d hr1 hLt
     have hdPos : 0 < d := by linarith
     have hSumPos : 0 < r1 + d := by linarith
-    have hSumNe : r1 + d ≠ 0 := ne_of_gt hSumPos
     have hTwo : 2 * r1 < r1 + d := by linarith
     have hSq : (2 * r1) ^ 2 < (r1 + d) ^ 2 := by nlinarith
     have hFrac : (r1 / (r1 + d)) ^ 2 < 1 / 4 := by

@@ -424,6 +424,7 @@ fn build_m640_cover() -> (usize, Vec<usize>, Vec<u8>) {
     (n, next, parity)
 }
 
+#[allow(dead_code)]
 pub struct PlaquetteSpec {
     pub id: usize,
     pub color: usize, // 0: (1,2) 12-gon, 1: (2,0) 4-gon, 2: (0,1) 8-gon
@@ -436,6 +437,7 @@ pub struct PlaquetteSpec {
     pub pauli: PauliVec,
 }
 
+#[allow(dead_code)]
 pub struct FloquetCode {
     pub n_qutrits: usize,
     pub genus: usize,

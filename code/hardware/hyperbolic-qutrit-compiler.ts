@@ -3063,6 +3063,549 @@ export function compileSlice12DetectionWorkload(): CompiledHardwareWorkload {
   )
 }
 
+// ============================================================================
+// 6. HARDWARE-READY EXPORT TARGETS: QUERA BLOQADE AOD, QUANTINUUM H-SERIES
+//    TRAPPED-ION OPENQASM 3.0, AND QISKIT CIRCUIT + STABILIZER METADATA SPEC
+// ============================================================================
+
+export interface QuEraBloqadeOptions {
+  readonly atomSpecies?: string
+  readonly siteSpacingUm?: number
+  readonly blockadeRadiusUm?: number
+  readonly transitSpeedUmPerUs?: number
+  readonly rydbergPulseUs?: number
+  readonly localRamanUs?: number
+  readonly readoutUs?: number
+  readonly t1Ms?: number
+  readonly t2Ms?: number
+}
+
+export interface QuEraAtomRegisterEntry {
+  readonly atomId: number
+  readonly role: 'data' | 'ancilla'
+  readonly gridX: number
+  readonly gridY: number
+  readonly xUm: number
+  readonly yUm: number
+}
+
+export interface QuEraBloqadePhase {
+  readonly stepIndex: number
+  readonly phase: TweezerMovePhase
+  readonly durationUs: number
+  readonly maxShiftUm: number
+  readonly activeMoves: readonly {
+    readonly atomId: number
+    readonly fromUm: readonly [number, number]
+    readonly toUm: readonly [number, number]
+  }[]
+  readonly rydbergPulses: readonly {
+    readonly dataAtomId: number
+    readonly ancillaAtomId: number
+    readonly gateOp: 'cz3' | 'sum3'
+    readonly omegaRadPerUs: number
+    readonly deltaRadPerUs: number
+    readonly durationUs: number
+  }[]
+}
+
+export interface QuEraCoherenceBudget {
+  readonly totalShuttleUs: number
+  readonly totalGateUs: number
+  readonly totalReadoutUs: number
+  readonly totalCircuitUs: number
+  readonly t1Us: number
+  readonly t2Us: number
+  readonly t1InfidelityUpper: number
+  readonly t2InfidelityUpper: number
+  readonly t2CoherenceMargin: number
+  readonly zeroCrossingsVerified: boolean
+}
+
+export interface QuEraBloqadeSchedule {
+  readonly schemaVersion: 'bloqade.aod.qutrit.v1'
+  readonly workloadName: string
+  readonly atomSpecies: string
+  readonly siteSpacingUm: number
+  readonly blockadeRadiusUm: number
+  readonly nDataQutrits: number
+  readonly nAncillaQutrits: number
+  readonly totalRydbergLayers: number
+  readonly totalPrimitiveOps: number
+  readonly atomRegister: readonly QuEraAtomRegisterEntry[]
+  readonly phases: readonly QuEraBloqadePhase[]
+  readonly coherenceBudget: QuEraCoherenceBudget
+  readonly tweezerAudit: TweezerAuditReport
+  readonly bloqadeJson: string
+}
+
+export function emitQuEraBloqadeSchedule(
+  workload: CompiledHardwareWorkload,
+  options: QuEraBloqadeOptions = {},
+): QuEraBloqadeSchedule {
+  const atomSpecies = options.atomSpecies ?? 'Rb87_hyperfine_qutrit'
+  const siteSpacingUm = options.siteSpacingUm ?? 4.0
+  const blockadeRadiusUm = options.blockadeRadiusUm ?? 6.5
+  const transitSpeedUmPerUs = options.transitSpeedUmPerUs ?? 0.55
+  const rydbergPulseUs = options.rydbergPulseUs ?? 0.35
+  const localRamanUs = options.localRamanUs ?? 1.0
+  const readoutUs = options.readoutUs ?? 500.0
+  const t1Ms = options.t1Ms ?? 10_000.0
+  const t2Ms = options.t2Ms ?? 1_500.0
+
+  const sched = workload.tweezerSchedule
+  const tweezerAudit = auditTweezerSchedule(sched, workload.checkInteractions)
+
+  const atomRegister: QuEraAtomRegisterEntry[] = sched.initialLayout.map(a => ({
+    atomId: a.atomId,
+    role: a.role,
+    gridX: a.x,
+    gridY: a.y,
+    xUm: Number((a.x * siteSpacingUm).toFixed(6)),
+    yUm: Number((a.y * siteSpacingUm).toFixed(6)),
+  }))
+
+  let totalShuttleUs = 0
+  let totalGateUs = 2 * localRamanUs // initial |+>_3 prep + final H_3^dag on ancillas
+  const phases: QuEraBloqadePhase[] = []
+
+  for (const st of sched.steps) {
+    let maxShiftUm = 0
+    const activeMoves = st.activeMoves.map(m => {
+      const fx = Number((m.fromX * siteSpacingUm).toFixed(6))
+      const fy = Number((m.fromY * siteSpacingUm).toFixed(6))
+      const tx = Number((m.toX * siteSpacingUm).toFixed(6))
+      const ty = Number((m.toY * siteSpacingUm).toFixed(6))
+      const dist = Math.hypot(tx - fx, ty - fy)
+      if (dist > maxShiftUm) maxShiftUm = dist
+      return {
+        atomId: m.atomId,
+        fromUm: [fx, fy] as const,
+        toUm: [tx, ty] as const,
+      }
+    })
+
+    const rydbergPulses =
+      st.phase === 'rydberg_pulse' && st.entanglingOps !== undefined
+        ? st.entanglingOps.map(op => ({
+            dataAtomId: op.dataAtomId,
+            ancillaAtomId: op.ancillaAtomId,
+            gateOp: op.gateOp,
+            omegaRadPerUs: Number((2 * PI * 2.5).toFixed(6)),
+            deltaRadPerUs: op.gateOp === 'cz3' ? Number((2 * PI * 0.45).toFixed(6)) : 0,
+            durationUs: op.gateOp === 'sum3' ? Number((rydbergPulseUs + 2 * localRamanUs).toFixed(6)) : rydbergPulseUs,
+          }))
+        : []
+
+    let durationUs = 0
+    if (st.phase === 'rydberg_pulse') {
+      for (const rp of rydbergPulses) {
+        if (rp.durationUs > durationUs) durationUs = rp.durationUs
+      }
+      totalGateUs += durationUs
+    } else if (maxShiftUm > 0) {
+      durationUs = Number((maxShiftUm / transitSpeedUmPerUs).toFixed(6))
+      totalShuttleUs += durationUs
+    }
+
+    phases.push({
+      stepIndex: st.stepIndex,
+      phase: st.phase,
+      durationUs,
+      maxShiftUm: Number(maxShiftUm.toFixed(6)),
+      activeMoves,
+      rydbergPulses,
+    })
+  }
+
+  const totalCircuitUs = Number((totalShuttleUs + totalGateUs + readoutUs).toFixed(6))
+  const t1Us = t1Ms * 1000
+  const t2Us = t2Ms * 1000
+  const t1InfidelityUpper = 1 - Math.exp(-totalCircuitUs / t1Us)
+  const t2InfidelityUpper = 1 - Math.exp(-totalCircuitUs / t2Us)
+  const t2CoherenceMargin = t2Us / Math.max(totalCircuitUs, 1e-9)
+
+  const coherenceBudget: QuEraCoherenceBudget = {
+    totalShuttleUs: Number(totalShuttleUs.toFixed(6)),
+    totalGateUs: Number(totalGateUs.toFixed(6)),
+    totalReadoutUs: readoutUs,
+    totalCircuitUs,
+    t1Us,
+    t2Us,
+    t1InfidelityUpper,
+    t2InfidelityUpper,
+    t2CoherenceMargin,
+    zeroCrossingsVerified:
+      tweezerAudit.passed &&
+      tweezerAudit.rowCrossings === 0 &&
+      tweezerAudit.colCrossings === 0 &&
+      tweezerAudit.destinationCollisions === 0 &&
+      tweezerAudit.stationaryClearanceViolations === 0 &&
+      tweezerAudit.nonAxisAlignedMoves === 0 &&
+      tweezerAudit.missingInteractions === 0,
+  }
+
+  const payload = {
+    schemaVersion: 'bloqade.aod.qutrit.v1' as const,
+    workloadName: workload.name,
+    atomSpecies,
+    siteSpacingUm,
+    blockadeRadiusUm,
+    nDataQutrits: workload.nDataQutrits,
+    nAncillaQutrits: workload.nAncillaQutrits,
+    totalRydbergLayers: sched.totalRydbergLayers,
+    totalPrimitiveOps: sched.totalInteractionsScheduled,
+    atomRegister,
+    phases,
+    coherenceBudget,
+  }
+
+  return {
+    ...payload,
+    tweezerAudit,
+    bloqadeJson: JSON.stringify(payload, null, 2),
+  }
+}
+
+export interface QuantinuumHSeriesOptions {
+  readonly deviceModel?: string
+  readonly twoQubitZZErrorRate?: number
+  readonly readoutErrorRate?: number
+}
+
+export interface QuantinuumZZGateBudget {
+  readonly prepPlus3Calls: number
+  readonly t3DiagCalls: number
+  readonly phaseCompCalls: number
+  readonly h3DagCalls: number
+  readonly cz3Calls: number
+  readonly sum3Calls: number
+  readonly prepZZ: number
+  readonly t3ZZ: number
+  readonly phaseCompZZ: number
+  readonly h3DagZZ: number
+  readonly cz3ZZ: number
+  readonly sum3ZZ: number
+  readonly totalZZGates: number
+  readonly ancillaReadouts: number
+  readonly twoQubitZZErrorRate: number
+  readonly estimatedCircuitInfidelity: number
+}
+
+export interface QuantinuumHSeriesProgram {
+  readonly schemaVersion: 'quantinuum.hseries.qasm3.qutrit.v1'
+  readonly deviceModel: string
+  readonly workloadName: string
+  readonly allToAllTopology: true
+  readonly nDataQutrits: number
+  readonly nAncillaQutrits: number
+  readonly totalQubits: number
+  readonly measuredAncillaBits: number
+  readonly qasm3: string
+  readonly qasmAudit: OpenQasm3AuditReport
+  readonly zzGateBudget: QuantinuumZZGateBudget
+}
+
+export function emitQuantinuumHSeriesQasm(
+  workload: CompiledHardwareWorkload,
+  options: QuantinuumHSeriesOptions = {},
+): QuantinuumHSeriesProgram {
+  const deviceModel = options.deviceModel ?? 'Quantinuum_H2_AllToAll_QCCD'
+  const twoQubitZZErrorRate = options.twoQubitZZErrorRate ?? 1.0e-3
+  const readoutErrorRate = options.readoutErrorRate ?? 1.5e-3
+
+  // Parse exact top-level custom-gate call counts directly from workload.qasm3
+  let prepPlus3Calls = 0
+  let t3DiagCalls = 0
+  let phaseCompCalls = 0
+  let h3DagCalls = 0
+  let cz3Calls = 0
+  let sum3Calls = 0
+  let inGate = false
+
+  const rawLines = workload.qasm3.split(/\r?\n/)
+  for (const raw of rawLines) {
+    const line = raw.trim()
+    if (line.startsWith('gate ')) {
+      inGate = true
+      continue
+    }
+    if (inGate) {
+      if (line === '}') inGate = false
+      continue
+    }
+    if (line.startsWith('prep_plus3 ')) prepPlus3Calls++
+    else if (line.startsWith('t3_diag ')) t3DiagCalls++
+    else if (line.startsWith('s3_qutrit ') || line.startsWith('s3_dag_qutrit ')) phaseCompCalls++
+    else if (line.startsWith('h3_dag ')) h3DagCalls++
+    else if (line.startsWith('cz3_qutrit ')) cz3Calls++
+    else if (line.startsWith('sum3_qutrit ')) sum3Calls++
+  }
+
+  // Exact native trapped-ion ZZ-equivalent 2-qubit entangling gate counts per qutrit primitive:
+  //   prep_plus3: 2 cx = 2 ZZ
+  //   t3_diag: 0 ZZ (pure single-qubit rz(-2pi/9) (x) rz(+2pi/9))
+  //   s3_qutrit / s3_dag_qutrit: 1 cp = 1 ZZ
+  //   h3_dag: 2 cx + 2 cp + 1 ch + 2 cry = 7 ZZ
+  //   cz3_qutrit: 4 cp = 4 ZZ
+  //   sum3_qutrit: 4 cx + 4 ccx (6 ZZ per exact Toffoli) = 28 ZZ
+  const prepZZ = 2 * prepPlus3Calls
+  const t3ZZ = 0
+  const phaseCompZZ = 1 * phaseCompCalls
+  const h3DagZZ = 7 * h3DagCalls
+  const cz3ZZ = 4 * cz3Calls
+  const sum3ZZ = 28 * sum3Calls
+  const totalZZGates = prepZZ + t3ZZ + phaseCompZZ + h3DagZZ + cz3ZZ + sum3ZZ
+  const ancillaReadouts = workload.measuredAncillaBits
+  const estimatedCircuitInfidelity =
+    1 - Math.pow(1 - twoQubitZZErrorRate, totalZZGates) * Math.pow(1 - readoutErrorRate, ancillaReadouts)
+
+  // Emit strict OpenQASM 3.0 annotated with Quantinuum H-Series all-to-all target metadata
+  const headerIdx = rawLines.findIndex(l => l.trim() === 'include "stdgates.inc";')
+  const metaComments = [
+    `// Target: ${deviceModel} (all-to-all trapped-ion QCCD, 2 qubits per qutrit |0>=00, |1>=01, |2>=10, |11>=leakage)`,
+    `// Native ZZ Budget: total=${totalZZGates} (prep=${prepZZ}, t3=${t3ZZ}, phaseComp=${phaseCompZZ}, h3_dag=${h3DagZZ}, cz3=${cz3ZZ}, sum3=${sum3ZZ})`,
+    `// Readout: ancilla-only (${ancillaReadouts} bits, 0 data qubits measured)`,
+  ]
+  const outLines = [
+    ...rawLines.slice(0, headerIdx + 1),
+    ...metaComments,
+    ...rawLines.slice(headerIdx + 1),
+  ]
+  const qasm3 = `${outLines.filter((l, i, arr) => !(i === arr.length - 1 && l === '')).join('\n')}\n`
+  const ancStart = 2 * workload.nDataQutrits
+  const qasmAudit = auditOpenQasm3Program(
+    qasm3,
+    workload.totalQubits,
+    workload.measuredAncillaBits,
+    ancStart,
+  )
+
+  return {
+    schemaVersion: 'quantinuum.hseries.qasm3.qutrit.v1',
+    deviceModel,
+    workloadName: workload.name,
+    allToAllTopology: true,
+    nDataQutrits: workload.nDataQutrits,
+    nAncillaQutrits: workload.nAncillaQutrits,
+    totalQubits: workload.totalQubits,
+    measuredAncillaBits: workload.measuredAncillaBits,
+    qasm3,
+    qasmAudit,
+    zzGateBudget: {
+      prepPlus3Calls,
+      t3DiagCalls,
+      phaseCompCalls,
+      h3DagCalls,
+      cz3Calls,
+      sum3Calls,
+      prepZZ,
+      t3ZZ,
+      phaseCompZZ,
+      h3DagZZ,
+      cz3ZZ,
+      sum3ZZ,
+      totalZZGates,
+      ancillaReadouts,
+      twoQubitZZErrorRate,
+      estimatedCircuitInfidelity,
+    },
+  }
+}
+
+export type QiskitWorkloadTarget =
+  | 'golay11_magic_factory'
+  | 'slice12_detection'
+  | 'bulk24_syndrome'
+
+export interface QiskitStabilizerCheckMetadata {
+  readonly checkIndex: number
+  readonly ancillaQutrit: number
+  readonly classicalBits: readonly [number, number]
+  readonly quadraticPhaseMod3: 0 | 1 | 2
+  readonly support: readonly {
+    readonly dataQutrit: number
+    readonly pauliX: 0 | 1 | 2
+    readonly pauliZ: 0 | 1 | 2
+  }[]
+}
+
+export interface QiskitCircuitSpec {
+  readonly schemaVersion: 'qiskit.qasm3.qutrit.v1'
+  readonly target: QiskitWorkloadTarget | 'custom'
+  readonly workloadName: string
+  readonly codeParams: {
+    readonly n: number
+    readonly k: number
+    readonly d: number
+    readonly q: 3
+  }
+  readonly nDataQutrits: number
+  readonly nAncillaQutrits: number
+  readonly nQubits: number
+  readonly nClassicalBits: number
+  readonly encoding: {
+    readonly logical0: '00'
+    readonly logical1: '01'
+    readonly logical2: '10'
+    readonly leakage: '11'
+  }
+  readonly qasm3: string
+  readonly qasmAudit: OpenQasm3AuditReport
+  readonly stabilizerChecks: readonly QiskitStabilizerCheckMetadata[]
+  readonly measurementMap: readonly {
+    readonly checkIndex: number
+    readonly classicalBits: readonly [number, number]
+    readonly bitstringToTrit: Readonly<Record<'00' | '01' | '10' | '11', 0 | 1 | 2 | 'leakage_flag'>>
+  }[]
+  readonly gateCounts: {
+    readonly prepPlus3: number
+    readonly t3Diag: number
+    readonly cz3Qutrit: number
+    readonly sum3Qutrit: number
+    readonly s3Qutrit: number
+    readonly s3DagQutrit: number
+    readonly h3Dag: number
+    readonly measure: number
+  }
+  readonly specJson: string
+}
+
+export function emitQiskitCircuitSpecFromWorkload(
+  workload: CompiledHardwareWorkload,
+  target: QiskitWorkloadTarget | 'custom',
+  codeParams: { readonly n: number; readonly k: number; readonly d: number; readonly q: 3 },
+): QiskitCircuitSpec {
+  const byAncilla = new Map<
+    number,
+    { dataQutrit: number; pauliX: 0 | 1 | 2; pauliZ: 0 | 1 | 2 }[]
+  >()
+  for (const inter of workload.checkInteractions) {
+    const arr = byAncilla.get(inter.ancillaQutrit) ?? []
+    arr.push({
+      dataQutrit: inter.dataQutrit,
+      pauliX: inter.pauliX,
+      pauliZ: inter.pauliZ,
+    })
+    byAncilla.set(inter.ancillaQutrit, arr)
+  }
+
+  const stabilizerChecks: QiskitStabilizerCheckMetadata[] = []
+  const measurementMap: QiskitCircuitSpec['measurementMap'][number][] = []
+  for (let a = 0; a < workload.nAncillaQutrits; a++) {
+    const supp = byAncilla.get(a) ?? []
+    let qPhase = 0
+    for (const s of supp) {
+      qPhase = mod3(qPhase + s.pauliX * s.pauliZ)
+    }
+    const classicalBits: readonly [number, number] = [2 * a, 2 * a + 1]
+    stabilizerChecks.push({
+      checkIndex: a,
+      ancillaQutrit: a,
+      classicalBits,
+      quadraticPhaseMod3: qPhase as 0 | 1 | 2,
+      support: supp,
+    })
+    measurementMap.push({
+      checkIndex: a,
+      classicalBits,
+      bitstringToTrit: {
+        '00': 0,
+        '01': 1,
+        '10': 2,
+        '11': 'leakage_flag',
+      },
+    })
+  }
+
+  let prepPlus3 = 0
+  let t3Diag = 0
+  let cz3Qutrit = 0
+  let sum3Qutrit = 0
+  let s3Qutrit = 0
+  let s3DagQutrit = 0
+  let h3Dag = 0
+  let measure = 0
+  let inGate = false
+  for (const raw of workload.qasm3.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (line.startsWith('gate ')) {
+      inGate = true
+      continue
+    }
+    if (inGate) {
+      if (line === '}') inGate = false
+      continue
+    }
+    if (line.startsWith('prep_plus3 ')) prepPlus3++
+    else if (line.startsWith('t3_diag ')) t3Diag++
+    else if (line.startsWith('cz3_qutrit ')) cz3Qutrit++
+    else if (line.startsWith('sum3_qutrit ')) sum3Qutrit++
+    else if (line.startsWith('s3_qutrit ')) s3Qutrit++
+    else if (line.startsWith('s3_dag_qutrit ')) s3DagQutrit++
+    else if (line.startsWith('h3_dag ')) h3Dag++
+    else if (line.includes('= measure ')) measure++
+  }
+
+  const ancStart = 2 * workload.nDataQutrits
+  const qasmAudit = auditOpenQasm3Program(
+    workload.qasm3,
+    workload.totalQubits,
+    workload.measuredAncillaBits,
+    ancStart,
+  )
+
+  const payload = {
+    schemaVersion: 'qiskit.qasm3.qutrit.v1' as const,
+    target,
+    workloadName: workload.name,
+    codeParams,
+    nDataQutrits: workload.nDataQutrits,
+    nAncillaQutrits: workload.nAncillaQutrits,
+    nQubits: workload.totalQubits,
+    nClassicalBits: workload.measuredAncillaBits,
+    encoding: {
+      logical0: '00' as const,
+      logical1: '01' as const,
+      logical2: '10' as const,
+      leakage: '11' as const,
+    },
+    qasm3: workload.qasm3,
+    stabilizerChecks,
+    measurementMap,
+    gateCounts: {
+      prepPlus3,
+      t3Diag,
+      cz3Qutrit,
+      sum3Qutrit,
+      s3Qutrit,
+      s3DagQutrit,
+      h3Dag,
+      measure,
+    },
+  }
+
+  return {
+    ...payload,
+    qasmAudit,
+    specJson: JSON.stringify(payload, null, 2),
+  }
+}
+
+export function emitQiskitCircuitSpec(target: QiskitWorkloadTarget): QiskitCircuitSpec {
+  if (target === 'golay11_magic_factory') {
+    const wl = compileGolay11MagicFactoryWorkload()
+    return emitQiskitCircuitSpecFromWorkload(wl, target, { n: 11, k: 1, d: 5, q: 3 })
+  }
+  if (target === 'slice12_detection') {
+    const wl = compileSlice12DetectionWorkload()
+    return emitQiskitCircuitSpecFromWorkload(wl, target, { n: 12, k: 1, d: 4, q: 3 })
+  }
+  const spec = buildBulk24CodeSpec()
+  const wl = compile24CellSyndromeWorkload(spec)
+  return emitQiskitCircuitSpecFromWorkload(wl, target, { n: 24, k: 1, d: 8, q: 3 })
+}
+
 export const COMPILER_EXPORTS_CHECK = {
   ninthFieldMatrixKey: nMatrixKey,
   ninthAdd: nAdd,

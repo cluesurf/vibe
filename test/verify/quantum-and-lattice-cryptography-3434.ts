@@ -88,6 +88,14 @@ function at<T>(arr: readonly T[], idx: number, label = 'index'): T {
   return v
 }
 
+function atByte(arr: Uint8Array, idx: number, label = 'byte'): number {
+  const v = arr[idx]
+  if (v === undefined) {
+    throw new Error(`Out-of-bounds ${label}: ${idx} (len=${arr.length})`)
+  }
+  return v
+}
+
 function recordGate(
   id: string,
   tier: 'Tier A' | 'Tier B',
@@ -154,14 +162,6 @@ function cMatMul(A: CMat, B: CMat): CMat {
       }
       return acc
     }),
-  )
-}
-
-function cMatDag(A: CMat): CMat {
-  const n = A.length
-  const m = at(A, 0).length
-  return Array.from({ length: m }, (_, i) =>
-    Array.from({ length: n }, (_, j) => cConj(at(at(A, j), i))),
   )
 }
 
@@ -272,10 +272,7 @@ function traceDistance(rho: CMat, sigma: CMat): number {
 }
 
 function ninthMatToComplex(M: NinthMatrix): CMat {
-  return M.map(row => row.map(v => {
-    const c = nToComplex(v)
-    return [c.re, c.im] as const
-  }))
+  return M.map(row => row.map(v => nToComplex(v)))
 }
 
 function cVecInner(u: readonly Complex[], v: readonly Complex[]): Complex {
@@ -368,12 +365,7 @@ function buildPg13FourMubs(): {
     nMul(s, wp(2 - 2 * a)),
   ] as const)
   const basesNinth = [b0, b1, b2, b3] as const
-  const basesComplex = basesNinth.map(basis =>
-    basis.map(vec => vec.map(v => {
-      const c = nToComplex(v)
-      return [c.re, c.im] as const
-    })),
-  )
+  const basesComplex = basesNinth.map(basis => basis.map(vec => vec.map(v => nToComplex(v))))
   return { gens, basesNinth, basesComplex }
 }
 
@@ -717,7 +709,7 @@ function detBytes(label: string, count: number): Uint8Array {
   while (filled < count) {
     const dig = createHash('sha256').update(`${label}:${ctr}`).digest()
     const take = Math.min(dig.length, count - filled)
-    for (let i = 0; i < take; i++) out[filled + i] = at(dig, i)
+    for (let i = 0; i < take; i++) out[filled + i] = atByte(dig, i)
     filled += take
     ctr++
   }
@@ -728,7 +720,7 @@ function detUniformInt(label: string, lo: number, hi: number): number {
   const span = hi - lo + 1
   const b = detBytes(label, 8)
   let acc = 0n
-  for (let i = 0; i < 8; i++) acc = (acc << 8n) | BigInt(at(b, i))
+  for (let i = 0; i < 8; i++) acc = (acc << 8n) | BigInt(atByte(b, i))
   return lo + Number(acc % BigInt(span))
 }
 
@@ -744,23 +736,10 @@ function polyAddMod(a: readonly number[], b: readonly number[], q: number): numb
   return [0, 1, 2, 3, 4, 5].map(i => modPos(at(a, i) + at(b, i), q))
 }
 
-function polySubMod(a: readonly number[], b: readonly number[], q: number): number[] {
-  return [0, 1, 2, 3, 4, 5].map(i => modPos(at(a, i) - at(b, i), q))
-}
-
 function polyScaleMod(s: number, a: readonly number[], q: number): number[] {
   const qBig = BigInt(q)
   const sBig = BigInt(modPos(s, q))
   return [0, 1, 2, 3, 4, 5].map(i => Number((sBig * BigInt(modPos(at(a, i), q))) % qBig))
-}
-
-function polyInfNormCentered(a: readonly number[], q: number): number {
-  let mx = 0
-  for (let i = 0; i < 6; i++) {
-    const c = Math.abs(centerModNum(at(a, i), q))
-    if (c > mx) mx = c
-  }
-  return mx
 }
 
 interface BgvKeyPair {
@@ -909,7 +888,7 @@ function fsChallengeHash(
   for (const row of A) h.update(row.join(',') + ';')
   h.update('T:' + t.join(',') + ';W:' + w.join(','))
   const dig = h.digest()
-  const idx = at(dig, 0) % 4
+  const idx = atByte(dig, 0) % 4
   const choices = [-2, -1, 1, 2] as const
   return at(choices, idx)
 }
@@ -1286,11 +1265,15 @@ async function main(): Promise<void> {
   // GATE QLCR-G3 (Tier A): [[24,1,8]]_3 Symplectic Subspace Quantum Money & Cloning Bounds
   // -----------------------------------------------------------------------------------------------
   const bulk24 = buildBulk24CodeSpec()
-  const wf4Audit = auditWF4FoldTransversalCliffords()
+  const wf4Audit = auditWF4FoldTransversalCliffords(bulk24)
   {
     const t0 = performance.now()
     assert(bulk24.stabilizers.length === 23, `Expected 23 stabilizers, got ${bulk24.stabilizers.length}`)
-    assert(wf4Audit.subgroupOrder === 6, `Expected W(F_4) unitary fold subgroup order 6, got ${wf4Audit.subgroupOrder}`)
+    assert(wf4Audit.length === 6, `Expected 6 W(F_4) unitary fold Cliffords, got ${wf4Audit.length}`)
+    for (const row of wf4Audit) {
+      assert(row.preservesAll23Stabilizers, `W(F_4) word ${row.label} broke stabilizer invariance`)
+      assert(row.detMod3 === 1, `W(F_4) word ${row.label} had non-unitary det=${row.detMod3}`)
+    }
 
     const symp48 = (u: readonly number[], v: readonly number[]): number => {
       let s = 0
@@ -1300,12 +1283,16 @@ async function main(): Promise<void> {
       return mod3(s)
     }
 
+    const stabRows: number[][] = bulk24.stabilizers.map(s => Array.from(s))
+    const xL = Array.from(bulk24.xLFrame)
+    const zL = Array.from(bulk24.zLFrame)
+
     // Construct the 4 MUB logical operators P_0 = Z_L, P_1 = X_L, P_2 = X_L + Z_L, P_3 = X_L + 2 Z_L
     const mubLogicals: number[][] = [
-      [...bulk24.logicalZ],
-      [...bulk24.logicalX],
-      bulk24.logicalX.map((x, i) => mod3(x + at(bulk24.logicalZ, i))),
-      bulk24.logicalX.map((x, i) => mod3(x + 2 * at(bulk24.logicalZ, i))),
+      [...zL],
+      [...xL],
+      xL.map((x, i) => mod3(x + at(zL, i))),
+      xL.map((x, i) => mod3(x + 2 * at(zL, i))),
     ]
 
     // Verify each L_b = S + <P_b> is a maximal 24-dim isotropic Lagrangian in F_3^48
@@ -1338,7 +1325,7 @@ async function main(): Promise<void> {
     }
 
     for (let b = 0; b < 4; b++) {
-      const lag = [...bulk24.stabilizers, at(mubLogicals, b)]
+      const lag = [...stabRows, at(mubLogicals, b)]
       assert(gf3Rank(lag) === 24, `Lagrangian L_${b} rank != 24`)
       for (let i = 0; i < 24; i++) {
         for (let j = 0; j < 24; j++) {
@@ -1421,7 +1408,7 @@ async function main(): Promise<void> {
       'Tier A',
       '[[24,1,8]]_3 Symplectic Subspace Quantum Money & W(F_4) Verification Bounds',
       true,
-      `4/4 rank-24 isotropic Lagrangians on hcBulk23 (W(F_4) unitary order=${wf4Audit.subgroupOrder}); ` +
+      `4/4 rank-24 isotropic Lagrangians on hcBulk23 (W(F_4) unitary order=${wf4Audit.length}); ` +
         `P_MP=${mpSum.toFixed(6)} (1/3), P_opt_joint=${coherentJointSum.toFixed(6)} (1/2), ` +
         `F_1->2=${coherentMargSum.toFixed(6)} (3/4), m=20 decay (1/2)^20=${Math.pow(0.5, mRegs).toExponential(2)} < (2/3)^20=${Math.pow(2 / 3, mRegs).toExponential(2)}`,
       t0,
@@ -1704,7 +1691,9 @@ async function main(): Promise<void> {
           // Also check symplectic non-commutation when mixing Z_L and X_L into one check set
           let symp = 0
           for (let i = 0; i < 24; i++) {
-            symp += at(bulk24.logicalX, i) * at(bulk24.logicalZ, 24 + i) - at(bulk24.logicalX, 24 + i) * at(bulk24.logicalZ, i)
+            symp +=
+              atByte(bulk24.xLFrame, i) * atByte(bulk24.zLFrame, 24 + i) -
+              atByte(bulk24.xLFrame, 24 + i) * atByte(bulk24.zLFrame, i)
           }
           assertMutantRejected(() => mod3(symp) === 0, 'Mixing X_L and Z_L breaks Lagrangian isotropy')
         },

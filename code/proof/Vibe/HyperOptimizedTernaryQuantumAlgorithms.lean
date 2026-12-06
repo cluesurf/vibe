@@ -84,7 +84,8 @@ private theorem hotq_graph_hamiltonian_exact {n : Nat} (edges : List (Fin n × F
   | nil =>
     simp [hotqGraphHamiltonianScaled, hotqGraphCutNat, Ninth.ofInt, Ninth.zero]
   | cons e es ih =>
-    simp only [hotqGraphHamiltonianScaled, hotqGraphCutNat, List.foldr_cons]
+    change Ninth.add (hotqEdgeCutScaledNinth (c e.1) (c e.2)) (hotqGraphHamiltonianScaled es c) =
+      Ninth.ofInt (3 * ((hotqEdgeCutNat (c e.1) (c e.2) + hotqGraphCutNat es c : Nat) : Int))
     rw [ih, hotq_edge_cut_identity (c e.1) (c e.2), hotq_ofInt_add]
     congr 1
     push_cast
@@ -138,48 +139,48 @@ theorem thm_hotq_native_max3cut_hamiltonian_and_zero_leakage :
 
 /-- Exact 24 integer root vectors `(±1, ±1, 0, 0)` (and coordinate permutations) of the 4D `D_4`
     root system, each of squared norm `2`. -/
-def hotqD4Root (idx : Fin 24) : Fin 4 → ℚ :=
+def hotqD4Root (idx : Fin 24) : ℚ × ℚ × ℚ × ℚ :=
   match idx.val with
-  | 0  => ![ 1,  1,  0,  0]
-  | 1  => ![ 1, -1,  0,  0]
-  | 2  => ![-1,  1,  0,  0]
-  | 3  => ![-1, -1,  0,  0]
-  | 4  => ![ 1,  0,  1,  0]
-  | 5  => ![ 1,  0, -1,  0]
-  | 6  => ![-1,  0,  1,  0]
-  | 7  => ![-1,  0, -1,  0]
-  | 8  => ![ 1,  0,  0,  1]
-  | 9  => ![ 1,  0,  0, -1]
-  | 10 => ![-1,  0,  0,  1]
-  | 11 => ![-1,  0,  0, -1]
-  | 12 => ![ 0,  1,  1,  0]
-  | 13 => ![ 0,  1, -1,  0]
-  | 14 => ![ 0, -1,  1,  0]
-  | 15 => ![ 0, -1, -1,  0]
-  | 16 => ![ 0,  1,  0,  1]
-  | 17 => ![ 0,  1,  0, -1]
-  | 18 => ![ 0, -1,  0,  1]
-  | 19 => ![ 0, -1,  0, -1]
-  | 20 => ![ 0,  0,  1,  1]
-  | 21 => ![ 0,  0,  1, -1]
-  | 22 => ![ 0,  0, -1,  1]
-  | _  => ![ 0,  0, -1, -1]
+  | 0  => ( 1,  1,  0,  0)
+  | 1  => ( 1, -1,  0,  0)
+  | 2  => (-1,  1,  0,  0)
+  | 3  => (-1, -1,  0,  0)
+  | 4  => ( 1,  0,  1,  0)
+  | 5  => ( 1,  0, -1,  0)
+  | 6  => (-1,  0,  1,  0)
+  | 7  => (-1,  0, -1,  0)
+  | 8  => ( 1,  0,  0,  1)
+  | 9  => ( 1,  0,  0, -1)
+  | 10 => (-1,  0,  0,  1)
+  | 11 => (-1,  0,  0, -1)
+  | 12 => ( 0,  1,  1,  0)
+  | 13 => ( 0,  1, -1,  0)
+  | 14 => ( 0, -1,  1,  0)
+  | 15 => ( 0, -1, -1,  0)
+  | 16 => ( 0,  1,  0,  1)
+  | 17 => ( 0,  1,  0, -1)
+  | 18 => ( 0, -1,  0,  1)
+  | 19 => ( 0, -1,  0, -1)
+  | 20 => ( 0,  0,  1,  1)
+  | 21 => ( 0,  0,  1, -1)
+  | 22 => ( 0,  0, -1,  1)
+  | _  => ( 0,  0, -1, -1)
 
 /-- Exact 8 nearest-neighbor unit vectors `±e_μ` of the 4D hypercubic `ℤ^4` lattice. -/
-def hotqZ4Vec (idx : Fin 8) : Fin 4 → ℚ :=
+def hotqZ4Vec (idx : Fin 8) : ℚ × ℚ × ℚ × ℚ :=
   match idx.val with
-  | 0 => ![ 1,  0,  0,  0]
-  | 1 => ![-1,  0,  0,  0]
-  | 2 => ![ 0,  1,  0,  0]
-  | 3 => ![ 0, -1,  0,  0]
-  | 4 => ![ 0,  0,  1,  0]
-  | 5 => ![ 0,  0, -1,  0]
-  | 6 => ![ 0,  0,  0,  1]
-  | _ => ![ 0,  0,  0, -1]
+  | 0 => ( 1,  0,  0,  0)
+  | 1 => (-1,  0,  0,  0)
+  | 2 => ( 0,  1,  0,  0)
+  | 3 => ( 0, -1,  0,  0)
+  | 4 => ( 0,  0,  1,  0)
+  | 5 => ( 0,  0, -1,  0)
+  | 6 => ( 0,  0,  0,  1)
+  | _ => ( 0,  0,  0, -1)
 
-/-- Rational dot product in `ℚ^4`. -/
-def hotqDot4 (u v : Fin 4 → ℚ) : ℚ :=
-  u 0 * v 0 + u 1 * v 1 + u 2 * v 2 + u 3 * v 3
+/-- Rational dot product of a 4-tuple lattice vector with a 4D wavevector `k : Fin 4 → ℚ`. -/
+def hotqDot4 (u : ℚ × ℚ × ℚ × ℚ) (k : Fin 4 → ℚ) : ℚ :=
+  u.1 * k 0 + u.2.1 * k 1 + u.2.2.1 * k 2 + u.2.2.2 * k 3
 
 /-- Euclidean squared norm `|k|^2` in `ℚ^4`. -/
 def hotqNormSq4 (k : Fin 4 → ℚ) : ℚ :=
@@ -208,25 +209,100 @@ def hotqSitesZ4 (cZ eps : ℚ) : ℚ :=
 def hotqSitesD4 (cD eps : ℚ) : ℚ :=
   (2 * cD) / eps
 
+private theorem hotq_fin24_sum_eq (f : Fin 24 → ℚ) :
+    (∑ r : Fin 24, f r) =
+      f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 +
+      f 8 + f 9 + f 10 + f 11 + f 12 + f 13 + f 14 + f 15 +
+      f 16 + f 17 + f 18 + f 19 + f 20 + f 21 + f 22 + f 23 := by
+  rw [Fin.sum_univ_def]
+  change (([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] :
+    List (Fin 24)).map f).sum = _
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  ring
+
+private theorem hotq_fin8_sum_eq (f : Fin 8 → ℚ) :
+    (∑ e : Fin 8, f e) =
+      f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 := by
+  rw [Fin.sum_univ_def]
+  change (([0, 1, 2, 3, 4, 5, 6, 7] : List (Fin 8)).map f).sum = _
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  ring
+
 private theorem hotq_d4_moment2_isotropic (k : Fin 4 → ℚ) :
     hotqD4Moment2 k = 12 * hotqNormSq4 k := by
   unfold hotqD4Moment2 hotqNormSq4
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, hotqDot4, hotqD4Root]
-  norm_num
+  rw [hotq_fin24_sum_eq]
+  change
+    (1 * k 0 + 1 * k 1 + 0 * k 2 + 0 * k 3) ^ 2 +
+    (1 * k 0 + (-1) * k 1 + 0 * k 2 + 0 * k 3) ^ 2 +
+    ((-1) * k 0 + 1 * k 1 + 0 * k 2 + 0 * k 3) ^ 2 +
+    ((-1) * k 0 + (-1) * k 1 + 0 * k 2 + 0 * k 3) ^ 2 +
+    (1 * k 0 + 0 * k 1 + 1 * k 2 + 0 * k 3) ^ 2 +
+    (1 * k 0 + 0 * k 1 + (-1) * k 2 + 0 * k 3) ^ 2 +
+    ((-1) * k 0 + 0 * k 1 + 1 * k 2 + 0 * k 3) ^ 2 +
+    ((-1) * k 0 + 0 * k 1 + (-1) * k 2 + 0 * k 3) ^ 2 +
+    (1 * k 0 + 0 * k 1 + 0 * k 2 + 1 * k 3) ^ 2 +
+    (1 * k 0 + 0 * k 1 + 0 * k 2 + (-1) * k 3) ^ 2 +
+    ((-1) * k 0 + 0 * k 1 + 0 * k 2 + 1 * k 3) ^ 2 +
+    ((-1) * k 0 + 0 * k 1 + 0 * k 2 + (-1) * k 3) ^ 2 +
+    (0 * k 0 + 1 * k 1 + 1 * k 2 + 0 * k 3) ^ 2 +
+    (0 * k 0 + 1 * k 1 + (-1) * k 2 + 0 * k 3) ^ 2 +
+    (0 * k 0 + (-1) * k 1 + 1 * k 2 + 0 * k 3) ^ 2 +
+    (0 * k 0 + (-1) * k 1 + (-1) * k 2 + 0 * k 3) ^ 2 +
+    (0 * k 0 + 1 * k 1 + 0 * k 2 + 1 * k 3) ^ 2 +
+    (0 * k 0 + 1 * k 1 + 0 * k 2 + (-1) * k 3) ^ 2 +
+    (0 * k 0 + (-1) * k 1 + 0 * k 2 + 1 * k 3) ^ 2 +
+    (0 * k 0 + (-1) * k 1 + 0 * k 2 + (-1) * k 3) ^ 2 +
+    (0 * k 0 + 0 * k 1 + 1 * k 2 + 1 * k 3) ^ 2 +
+    (0 * k 0 + 0 * k 1 + 1 * k 2 + (-1) * k 3) ^ 2 +
+    (0 * k 0 + 0 * k 1 + (-1) * k 2 + 1 * k 3) ^ 2 +
+    (0 * k 0 + 0 * k 1 + (-1) * k 2 + (-1) * k 3) ^ 2 = _
   ring
 
 private theorem hotq_d4_moment4_isotropic (k : Fin 4 → ℚ) :
     hotqD4Moment4 k = 12 * (hotqNormSq4 k) ^ 2 := by
   unfold hotqD4Moment4 hotqNormSq4
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, hotqDot4, hotqD4Root]
-  norm_num
+  rw [hotq_fin24_sum_eq]
+  change
+    (1 * k 0 + 1 * k 1 + 0 * k 2 + 0 * k 3) ^ 4 +
+    (1 * k 0 + (-1) * k 1 + 0 * k 2 + 0 * k 3) ^ 4 +
+    ((-1) * k 0 + 1 * k 1 + 0 * k 2 + 0 * k 3) ^ 4 +
+    ((-1) * k 0 + (-1) * k 1 + 0 * k 2 + 0 * k 3) ^ 4 +
+    (1 * k 0 + 0 * k 1 + 1 * k 2 + 0 * k 3) ^ 4 +
+    (1 * k 0 + 0 * k 1 + (-1) * k 2 + 0 * k 3) ^ 4 +
+    ((-1) * k 0 + 0 * k 1 + 1 * k 2 + 0 * k 3) ^ 4 +
+    ((-1) * k 0 + 0 * k 1 + (-1) * k 2 + 0 * k 3) ^ 4 +
+    (1 * k 0 + 0 * k 1 + 0 * k 2 + 1 * k 3) ^ 4 +
+    (1 * k 0 + 0 * k 1 + 0 * k 2 + (-1) * k 3) ^ 4 +
+    ((-1) * k 0 + 0 * k 1 + 0 * k 2 + 1 * k 3) ^ 4 +
+    ((-1) * k 0 + 0 * k 1 + 0 * k 2 + (-1) * k 3) ^ 4 +
+    (0 * k 0 + 1 * k 1 + 1 * k 2 + 0 * k 3) ^ 4 +
+    (0 * k 0 + 1 * k 1 + (-1) * k 2 + 0 * k 3) ^ 4 +
+    (0 * k 0 + (-1) * k 1 + 1 * k 2 + 0 * k 3) ^ 4 +
+    (0 * k 0 + (-1) * k 1 + (-1) * k 2 + 0 * k 3) ^ 4 +
+    (0 * k 0 + 1 * k 1 + 0 * k 2 + 1 * k 3) ^ 4 +
+    (0 * k 0 + 1 * k 1 + 0 * k 2 + (-1) * k 3) ^ 4 +
+    (0 * k 0 + (-1) * k 1 + 0 * k 2 + 1 * k 3) ^ 4 +
+    (0 * k 0 + (-1) * k 1 + 0 * k 2 + (-1) * k 3) ^ 4 +
+    (0 * k 0 + 0 * k 1 + 1 * k 2 + 1 * k 3) ^ 4 +
+    (0 * k 0 + 0 * k 1 + 1 * k 2 + (-1) * k 3) ^ 4 +
+    (0 * k 0 + 0 * k 1 + (-1) * k 2 + 1 * k 3) ^ 4 +
+    (0 * k 0 + 0 * k 1 + (-1) * k 2 + (-1) * k 3) ^ 4 = _
   ring
 
 private theorem hotq_z4_moment4_anisotropic (k : Fin 4 → ℚ) :
     hotqZ4Moment4 k = 2 * (k 0 ^ 4 + k 1 ^ 4 + k 2 ^ 4 + k 3 ^ 4) := by
   unfold hotqZ4Moment4
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, hotqDot4, hotqZ4Vec]
-  norm_num
+  rw [hotq_fin8_sum_eq]
+  change
+    (1 * k 0 + 0 * k 1 + 0 * k 2 + 0 * k 3) ^ 4 +
+    ((-1) * k 0 + 0 * k 1 + 0 * k 2 + 0 * k 3) ^ 4 +
+    (0 * k 0 + 1 * k 1 + 0 * k 2 + 0 * k 3) ^ 4 +
+    (0 * k 0 + (-1) * k 1 + 0 * k 2 + 0 * k 3) ^ 4 +
+    (0 * k 0 + 0 * k 1 + 1 * k 2 + 0 * k 3) ^ 4 +
+    (0 * k 0 + 0 * k 1 + (-1) * k 2 + 0 * k 3) ^ 4 +
+    (0 * k 0 + 0 * k 1 + 0 * k 2 + 1 * k 3) ^ 4 +
+    (0 * k 0 + 0 * k 1 + 0 * k 2 + (-1) * k 3) ^ 4 = _
   ring
 
 private theorem hotq_z4_axis_vs_diag_anisotropy :
@@ -245,7 +321,7 @@ private theorem hotq_z4_axis_vs_diag_anisotropy :
   norm_num
 
 private theorem hotq_pde_stencil_dominance (cZ cD eps : ℚ)
-    (hcZ : 0 < cZ) (hcD : 0 < cD) (heps : 0 < eps)
+    (_hcZ : 0 < cZ) (hcD : 0 < cD) (heps : 0 < eps)
     (hThresh : eps < (cZ ^ 2) / (6 * cD)) :
     24 * hotqSitesD4 cD eps < 8 * hotqSitesZ4 cZ eps := by
   unfold hotqSitesD4 hotqSitesZ4
@@ -403,12 +479,19 @@ def hotqTwoDesignDiagSecondMoment (O : Fin 3 → Fin 3 → ℚ) : ℚ :=
 private theorem hotq_shadow_inv_left (ρ : Fin 3 → Fin 3 → ℚ) (i j : Fin 3) :
     hotqShadowInv (hotqShadowChannel ρ) i j = ρ i j := by
   unfold hotqShadowInv hotqShadowChannel hotqTrace3
-  fin_cases i <;> fin_cases j <;> simp <;> ring
+  by_cases h : i = j
+  · simp [h]
+    ring
+  · simp [h]
+    ring
 
 private theorem hotq_shadow_inv_right (X : Fin 3 → Fin 3 → ℚ) (i j : Fin 3) :
     hotqShadowChannel (hotqShadowInv X) i j = X i j := by
   unfold hotqShadowInv hotqShadowChannel hotqTrace3
-  fin_cases i <;> fin_cases j <;> simp <;> ring
+  by_cases h : i = j
+  · simp [h]
+    ring
+  · simp [h]
 
 private theorem hotq_shadow_variance_bound_from_two_design
     (O : Fin 3 → Fin 3 → ℚ) (hTraceless : hotqTrace3 O = 0)

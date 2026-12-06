@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -398,7 +397,6 @@ theorem thm_mgkc_hellings_downs_overlap_and_controls :
         have hMul := hLin.mul (Real.hasDerivAt_log hxNe)
         refine hMul.congr_deriv ?_
         field_simp [hxNe]
-        ring
       have hSum := h1.add h2
       unfold mgkcHellingsDowns mgkcHellingsDownsDeriv
       refine hSum.congr_deriv ?_
@@ -491,7 +489,6 @@ theorem thm_mgkc_hellings_downs_overlap_and_controls :
         have hMul := hQuad.mul (Real.hasDerivAt_log hxNe)
         refine hMul.congr_deriv ?_
         field_simp [hxNe]
-        ring
       have hSum := h1.add h2
       unfold mgkcHellingsDownsAntideriv mgkcHellingsDowns
       refine hSum.congr_deriv ?_
@@ -516,6 +513,38 @@ noncomputable def mgkcEdSDecayDeriv1 (a : ℝ) : ℝ :=
 /-- Second derivative `D''_-(a) = (15/4) / (a³ √a)`. -/
 noncomputable def mgkcEdSDecayDeriv2 (a : ℝ) : ℝ :=
   (15 / 4 : ℝ) / (a ^ 3 * Real.sqrt a)
+
+private theorem mgkc_hasDerivAt_sqrt {a : ℝ} (ha : 0 < a) :
+    HasDerivAt Real.sqrt (1 / (2 * Real.sqrt a)) a := by
+  have haNe : a ≠ 0 := ne_of_gt ha
+  have hSqPos : 0 < Real.sqrt a := Real.sqrt_pos.mpr ha
+  have hSqNe : Real.sqrt a ≠ 0 := ne_of_gt hSqPos
+  have hSq2 : Real.sqrt a ^ 2 = a := Real.sq_sqrt (le_of_lt ha)
+  have hEqPos : ∀ t : ℝ, 0 < t → Real.sqrt t = Real.exp ((1 / 2 : ℝ) * Real.log t) := by
+    intro t ht
+    have hExpPos : 0 ≤ Real.exp ((1 / 2 : ℝ) * Real.log t) := le_of_lt (Real.exp_pos _)
+    have hExpSq : Real.exp ((1 / 2 : ℝ) * Real.log t) ^ 2 = t := by
+      rw [Vibe.Base.RealAnalysis.exp_pow]
+      have hArg : ((2 : ℕ) : ℝ) * ((1 / 2 : ℝ) * Real.log t) = Real.log t := by
+        push_cast
+        ring
+      rw [hArg, Real.exp_log ht]
+    rw [Real.sqrt_eq_iff_eq_sq (le_of_lt ht) hExpPos]
+    exact hExpSq.symm
+  have hEv : Real.sqrt =ᶠ[nhds a] fun t : ℝ => Real.exp ((1 / 2 : ℝ) * Real.log t) := by
+    filter_upwards [Ioi_mem_nhds ha] with t ht
+    exact hEqPos t ht
+  have hD : HasDerivAt (fun t : ℝ => Real.exp ((1 / 2 : ℝ) * Real.log t))
+      (Real.exp ((1 / 2 : ℝ) * Real.log a) * ((1 / 2 : ℝ) * a⁻¹)) a := by
+    have hInner := (Real.hasDerivAt_log haNe).const_mul (1 / 2 : ℝ)
+    exact hInner.exp
+  have hD' : HasDerivAt Real.sqrt
+      (Real.exp ((1 / 2 : ℝ) * Real.log a) * ((1 / 2 : ℝ) * a⁻¹)) a :=
+    hD.congr_of_eventuallyEq hEv
+  refine hD'.congr_deriv ?_
+  rw [← hEqPos a ha]
+  field_simp [haNe, hSqNe]
+  nlinarith
 
 /-- Headline Theorem 3 (Einstein-de Sitter Linear Structure Growth ODE Fundamental Basis):
     Proves via Mathlib `HasDerivAt` for EVERY scale factor `a > 0`:
@@ -557,8 +586,9 @@ theorem thm_mgkc_eds_linear_growth_ode_basis :
     have hSqNe : Real.sqrt a ≠ 0 := ne_of_gt hSqPos
     have hSq2 : Real.sqrt a ^ 2 = a := Real.sq_sqrt (le_of_lt ha)
     have hDenD : HasDerivAt (fun t => t * Real.sqrt t) ((3 / 2 : ℝ) * Real.sqrt a) a := by
-      have hMul := (hasDerivAt_id a).mul (Real.hasDerivAt_sqrt haNe)
+      have hMul := (hasDerivAt_id a).mul (mgkc_hasDerivAt_sqrt ha)
       refine hMul.congr_deriv ?_
+      dsimp only [id_eq]
       field_simp [hSqNe]
       nlinarith
     have hProdNe : a * Real.sqrt a ≠ 0 := mul_ne_zero haNe hSqNe
@@ -578,7 +608,7 @@ theorem thm_mgkc_eds_linear_growth_ode_basis :
         have h := hasDerivAt_pow 2 a
         refine h.congr_deriv ?_
         simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
-      have hMul := hSqPow.mul (Real.hasDerivAt_sqrt haNe)
+      have hMul := hSqPow.mul (mgkc_hasDerivAt_sqrt ha)
       refine hMul.congr_deriv ?_
       field_simp [hSqNe]
       nlinarith
@@ -681,7 +711,6 @@ theorem thm_mgkc_yukawa_ppn_screening_and_maldacena_consistency :
         (∑ i ∈ Finset.range 4, x ^ i / (Nat.factorial i : ℝ)) =
           1 + x + x ^ 2 / 2 + x ^ 3 / 6 := by
       simp [Finset.sum_range_succ, Nat.factorial]
-      ring
     rw [hExpand] at hSeries
     have hPolyLe : (1 + x) * (x ^ 2 / 6) ≤ Real.exp x := by nlinarith
     have hExpNegPos : 0 < Real.exp (-x) := Real.exp_pos (-x)

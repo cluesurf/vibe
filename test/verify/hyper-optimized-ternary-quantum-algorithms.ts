@@ -1023,11 +1023,11 @@ interface FtStackEstimate {
 function minCodeDistance(pPhys: number, pTh: number, targetPerCycle: number): number {
   assert(pPhys < pTh, `Physical error ${pPhys} >= threshold ${pTh}`)
   const A = 0.1
-  for (let d = 3; d <= 99; d += 2) {
-    const epsRound = A * Math.pow(pPhys / pTh, (d + 1) / 2)
-    if (epsRound <= targetPerCycle) return d
-  }
-  return 99
+  if (targetPerCycle >= A) return 3
+  const ratio = pPhys / pTh
+  const k = Math.ceil(Math.log(targetPerCycle / A) / Math.log(ratio))
+  const d = Math.max(3, 2 * k - 1)
+  return d
 }
 
 function distillationCost(
@@ -1514,7 +1514,8 @@ async function main(): Promise<void> {
     const exactClifford = enumerateProjectiveClifford3()
     assert(exactClifford.length === 216, `Expected 216 projective Cliffords, got ${exactClifford.length}`)
 
-    for (const M of exactClifford) {
+    for (const entry of exactClifford) {
+      const M = entry.mat
       const U = cmatZero(3)
       for (let i = 0; i < 3; i++) {
         for (let j = 0; j < 3; j++) {
@@ -1680,12 +1681,12 @@ async function main(): Promise<void> {
       {
         id: 'HOTQ-M4',
         name: 'binary_qaoa_zero_penalty_leakage',
-        description: 'Removing binary |11> penalty (lambda_pen=0) causes severe illegal-state leakage on K4',
+        description: 'Removing binary |11> penalty (lambda_pen=0) causes severe illegal-state leakage on K222',
         run: () => {
-          const k4 = BENCHMARK_GRAPHS[0]!
-          const { validCuts, illegalCount } = buildBinaryCutsAndIllegal(k4)
-          const res = evalBinaryPenaltyQaoa(k4, validCuts, illegalCount, 0.0, [0.9], [0.5])
-          assertNumericMutantRejected(res.leakageProb, 0, 0.4, 'HOTQ-M4')
+          const oct = BENCHMARK_GRAPHS[2]!
+          const { validCuts, illegalCount } = buildBinaryCutsAndIllegal(oct)
+          const res = evalBinaryPenaltyQaoa(oct, validCuts, illegalCount, 0.0, [0.9], [0.5])
+          assertNumericMutantRejected(res.leakageProb, 0, 0.1, 'HOTQ-M4')
         },
       },
       {

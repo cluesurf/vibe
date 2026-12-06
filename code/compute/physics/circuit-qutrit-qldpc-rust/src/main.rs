@@ -26,18 +26,37 @@ fn find_crossing(
     low_l_rates: &[f64],
     high_l_rates: &[f64],
 ) -> Option<(f64, f64, f64)> {
-    // Returns Some((p_lo, p_hi, p_interp)) where high_l_rate <= low_l_rate at p_lo
-    // and high_l_rate > low_l_rate at p_hi (genuine threshold crossing!).
-    for i in 0..(p_grid.len() - 1) {
-        let d0 = high_l_rates[i] - low_l_rates[i];
-        let d1 = high_l_rates[i + 1] - low_l_rates[i + 1];
-        if d0 <= 0.0 && d1 > 0.0 && (low_l_rates[i] > 0.0 || high_l_rates[i + 1] > 0.0) {
-            let t = (-d0) / (d1 - d0);
-            let p_est = p_grid[i] + t * (p_grid[i + 1] - p_grid[i]);
-            return Some((p_grid[i], p_grid[i + 1], p_est));
-        }
+    // Skip any top-end 100% vs 100% saturation ties, then scan downward to find the
+    // genuine threshold crossing above which high_l_rate stays strictly above low_l_rate
+    // (ignoring isolated single-shot low-p fluctuations where rates return to zero).
+    let n = p_grid.len();
+    if n < 2 {
+        return None;
     }
-    None
+    let mut top = n;
+    while top > 0 && high_l_rates[top - 1] <= low_l_rates[top - 1] {
+        top -= 1;
+    }
+    if top == 0 {
+        return None;
+    }
+    let mut hi_idx = top - 1;
+    while hi_idx > 0 && high_l_rates[hi_idx - 1] > low_l_rates[hi_idx - 1] {
+        hi_idx -= 1;
+    }
+    if hi_idx == 0 {
+        return None;
+    }
+    let lo_idx = hi_idx - 1;
+    let d0 = high_l_rates[lo_idx] - low_l_rates[lo_idx];
+    let d1 = high_l_rates[hi_idx] - low_l_rates[hi_idx];
+    let p_est = if d0 == 0.0 && low_l_rates[lo_idx] == 0.0 && high_l_rates[lo_idx] == 0.0 {
+        0.5 * (p_grid[lo_idx] + p_grid[hi_idx])
+    } else {
+        let t = (-d0) / (d1 - d0);
+        p_grid[lo_idx] + t * (p_grid[hi_idx] - p_grid[lo_idx])
+    };
+    Some((p_grid[lo_idx], p_grid[hi_idx], p_est))
 }
 
 fn fmt_opt_cross(c: Option<(f64, f64, f64)>) -> String {
@@ -97,8 +116,8 @@ fn main() {
     // -------------------------------------------------------------------------
     // PART 2: Dual-Sector M_X + M_Z Circuit-Level Threshold Sweep (R = 5)
     // -------------------------------------------------------------------------
-    let p_grid_4d: [f64; 9] = [
-        0.0004, 0.0007, 0.0010, 0.0013, 0.0016, 0.0020, 0.0025, 0.0032, 0.0040,
+    let p_grid_4d: [f64; 10] = [
+        0.0005, 0.0010, 0.0013, 0.0016, 0.0020, 0.0025, 0.0032, 0.0040, 0.0050, 0.0065,
     ];
     let rounds_4d = 5usize;
     let mut rows_l2: Vec<CircuitDualSectorStats> = Vec::new();

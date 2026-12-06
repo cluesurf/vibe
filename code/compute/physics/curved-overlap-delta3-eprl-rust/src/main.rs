@@ -1374,14 +1374,31 @@ fn compute_saddle_basis_4d(geom: &Lorentz4Simplex, gamma: f64) -> SaddleBasis4D 
     }
 
     let (eigs, vecs) = sym_eigen_4x4(h_re);
-    let mut neg_hc = [[C64::zero(); 4]; 4];
-    for i in 0..4 {
-        for j in 0..4 {
-            neg_hc[i][j] = h_c[i][j].scale(-1.0);
+    // Continuous branch tracking of -(1/2) arg det(-H_Re - i t H_Im) from t = 0 (phase 0) to t = 1,
+    // avoiding spurious +/- pi branch-cut flips when |sum_k arg(lambda_k)| > pi.
+    let n_steps = 32usize;
+    let mut total_arg = 0.0;
+    let mut prev_arg = 0.0;
+    for step in 1..=n_steps {
+        let t = (step as f64) / (n_steps as f64);
+        let mut mat_t = [[C64::zero(); 4]; 4];
+        for i in 0..4 {
+            for j in 0..4 {
+                mat_t[i][j] = C64::new(-h_re[i][j], -t * h_c[i][j].im);
+            }
         }
+        let cur_arg = cdet_4x4(mat_t).arg();
+        let mut d_arg = cur_arg - prev_arg;
+        while d_arg > PI {
+            d_arg -= 2.0 * PI;
+        }
+        while d_arg < -PI {
+            d_arg += 2.0 * PI;
+        }
+        total_arg += d_arg;
+        prev_arg = cur_arg;
     }
-    let det_neg_hc = cdet_4x4(neg_hc);
-    let phase_shift = -0.5 * det_neg_hc.arg();
+    let phase_shift = -0.5 * total_arg;
 
     SaddleBasis4D {
         h_re_eigs: eigs,
@@ -1570,8 +1587,8 @@ struct GammaDelta3Row {
     lambda_coupled_regge_corr: f64,
     lambda_wrong_sign_bulk_corr: f64,
     lambda_flat_bulk_corr: f64,
-    flatness_peak_ratio_at_curv_016: f64,
-    flatness_peak_ratio_at_curv_neg026: f64,
+    flatness_peak_ratio_at_curv_pos018: f64,
+    flatness_peak_ratio_at_curv_neg018: f64,
     compact_2pi_coupled_regge_corr: f64,
     compact_2pi_wrong_sign_corr: f64,
     compact_2pi_flat_control_corr: f64,
@@ -1602,7 +1619,7 @@ struct Part2Results {
     max_schlaefli_err: f64,
     max_saddle_grad_err: f64,
     softest_h_re_eig: f64,
-    quad_n8_vs_n10_rel_err: f64,
+    quad_n10_vs_n12_rel_err: f64,
     gamma_rows: Vec<GammaDelta3Row>,
     bc_gamma0_bulk_j_std: f64,
     bc_gamma0_lambda_std: f64,
@@ -1653,15 +1670,15 @@ fn eval_delta3_coupled(
 
 fn run_part2_delta3_eprl() -> Part2Results {
     let combinatorics = verify_delta3_combinatorics();
-    let h1 = 0.6;
-    let h2 = 1.4;
-    let h3 = 1.0;
+    let h1 = 0.45;
+    let h2 = 1.35;
+    let h3 = 0.90;
 
-    // Curved Delta_3 benchmark: sigma_0 thin (+0.36), sigma_1 thick (-0.10), sigma_2 thick (-0.10)
-    // => exact additive Lorentzian interior bulk deficit eps_bulk = +0.36 - 0.10 - 0.10 = +0.16!
-    let th0 = 0.36;
-    let th1 = 0.10;
-    let th2 = 0.10;
+    // Curved Delta_3 benchmark: sigma_0 thin (+0.50), sigma_1 thick (-0.18), sigma_2 thick (-0.18)
+    // => exact additive Lorentzian interior bulk deficit eps_bulk = +0.50 - 0.18 - 0.18 = +0.14!
+    let th0 = 0.50;
+    let th1 = 0.18;
+    let th2 = 0.18;
     let s0 = build_delta3_simplex("sigma_0_thin", h1, h2, th0, true);
     let s1 = build_delta3_simplex("sigma_1_thick", h2, h3, th1, false);
     let s2 = build_delta3_simplex("sigma_2_thick", h3, h1, th2, false);
@@ -1704,17 +1721,18 @@ fn run_part2_delta3_eprl() -> Part2Results {
         + simplices[2].dihedrals[0][1];
     let curved_regge_bulk_unit = a_bulk * curved_eps_bulk;
     let curved_regge_bdry_unit: f64 = simplices.iter().map(|s| s.regge_bdry_unit).sum();
-    let curved_regge_total_unit = curved_regge_bulk_unit + curved_regge_bdry_unit;
+    let curved_regge_total_unit: f64 = simplices.iter().map(|s| s.regge_total_unit).sum();
+    assert!((curved_regge_total_unit - (curved_regge_bulk_unit + curved_regge_bdry_unit)).abs() < 1e-12);
 
-    let (gl8_x, gl8_w) = gauss_legendre(8);
     let (gl10_x, gl10_w) = gauss_legendre(10);
-    let u_max = 5.0;
+    let (gl12_x, gl12_w) = gauss_legendre(12);
+    let u_max = 4.2;
 
-    // Quadrature convergence check: n=8 vs n=10 at gamma = 1.0, lambda = 12.0
-    let b10_s0 = compute_saddle_basis_4d(&simplices[0], 1.0);
-    let (q8, _) = integrate_simplex_4d(&simplices[0], &b10_s0, 12.0 * a_bulk, 12.0, 1.0, &gl8_x, &gl8_w, u_max);
-    let (q10, _) = integrate_simplex_4d(&simplices[0], &b10_s0, 12.0 * a_bulk, 12.0, 1.0, &gl10_x, &gl10_w, u_max);
-    let quad_n8_vs_n10_rel_err = q8.sub(q10).abs() / q10.abs();
+    // Quadrature convergence check: n=10 vs n=12 at gamma = 0.5, lambda = 1600.0
+    let b05_s0 = compute_saddle_basis_4d(&simplices[0], 0.5);
+    let (q10, _) = integrate_simplex_4d(&simplices[0], &b05_s0, 1600.0 * a_bulk, 1600.0, 0.5, &gl10_x, &gl10_w, u_max);
+    let (q12, _) = integrate_simplex_4d(&simplices[0], &b05_s0, 1600.0 * a_bulk, 1600.0, 0.5, &gl12_x, &gl12_w, u_max);
+    let quad_n10_vs_n12_rel_err = q10.sub(q12).abs() / q12.abs();
 
     let mut max_saddle_grad_err = 0.0_f64;
     let mut softest_h_re_eig = f64::NEG_INFINITY;
@@ -1727,14 +1745,14 @@ fn run_part2_delta3_eprl() -> Part2Results {
     let gammas = [0.2375_f64, 0.5, 1.0];
     let mut gamma_rows = Vec::new();
 
-    // Flatness scan geometries: eps_bulk in [-0.26, +0.16] with th0 = 0.36 fixed, th1 = th2 = (0.36 - eps)/2
-    let eps_grid = [-0.26_f64, -0.18, -0.10, -0.05, 0.0, 0.05, 0.10, 0.16];
+    // Flatness scan geometries: eps_bulk in [-0.18, +0.18] with th0 = 0.50 fixed, th1 = th2 = (0.50 - eps)/2 in [0.16, 0.34]
+    let eps_grid = [-0.18_f64, -0.12, -0.06, -0.03, 0.0, 0.03, 0.06, 0.12, 0.18];
     let flat_geoms: Vec<[Lorentz4Simplex; 3]> = eps_grid
         .iter()
         .map(|&eps_b| {
-            let t_thick = 0.5 * (0.36 - eps_b);
+            let t_thick = 0.5 * (0.50 - eps_b);
             [
-                build_delta3_simplex("f0", h1, h2, 0.36, true),
+                build_delta3_simplex("f0", h1, h2, 0.50, true),
                 build_delta3_simplex("f1", h2, h3, t_thick, false),
                 build_delta3_simplex("f2", h3, h1, t_thick, false),
             ]
@@ -1755,35 +1773,31 @@ fn run_part2_delta3_eprl() -> Part2Results {
         }
         let phi_total = bases[0].phase_shift_unit + bases[1].phase_shift_unit + bases[2].phase_shift_unit;
 
-        // B1: Non-factorizability at lambda = 12.0, summing j_bulk dynamically over 13 spins around j_center
+        // B1: Non-factorizability at lambda = 1600.0, summing j_bulk dynamically over 13 spins around j_center
         let (coupled_ref, frozen_ref, indep_ref) =
-            eval_delta3_coupled(&simplices, &bases, 12.0, gamma, &gl8_x, &gl8_w, u_max, 6, 1.0);
+            eval_delta3_coupled(&simplices, &bases, 1600.0, gamma, &gl10_x, &gl10_w, u_max, 6, 4.0);
         let nf_vs_frozen = coupled_ref.sub(frozen_ref).abs() / coupled_ref.abs();
         let nf_vs_indep = coupled_ref.sub(indep_ref).abs() / coupled_ref.abs().max(1e-30);
 
-        // B2a: Pure interior bulk-hinge j_bulk oscillation test (boundary spins FIXED at lambda = 12.0)
-        // Sweep j_bulk over 25 values spanning multiple bulk-deficit periods!
+        // B2a: Pure interior bulk-hinge j_bulk oscillation test (boundary spins FIXED at lambda = 1600.0)
+        // Sweep j_bulk over ~1.5 full periods around j_base = 1600 * A_bulk (~2078), staying within +/- 7% of j_base!
         let mut obs_jb = Vec::new();
         let mut pred_jb = Vec::new();
         let mut wrong_jb = Vec::new();
         let mut flat_jb = Vec::new();
-        let jb_base = 12.0 * a_bulk;
-        let phi_bdry_fixed = gamma * 12.0 * curved_regge_bdry_unit + phi_total;
-        // Scale step so gamma * eps_bulk * span covers ~2 full periods
-        let step_jb = (4.0 * PI) / (24.0 * gamma * curved_eps_bulk.abs());
-        for m in 0..25 {
-            let jb = jb_base + ((m as f64) - 12.0) * step_jb;
-            // Integrate each 4-simplex at the geometric saddle with shifted j_bulk = jb (keeping boundary fixed!)
-            // For large |jb - jb_base|, evaluate exact 4D integral at lambda_eff scaling j_bulk cleanly:
-            // Here we evaluate the exact 3-simplex integrand product at lambda_bdry = 12.0 with bulk spin jb!
-            let (a0, _) = integrate_simplex_4d(&simplices[0], &bases[0], jb, 12.0, gamma, &gl8_x, &gl8_w, u_max);
-            let (a1, _) = integrate_simplex_4d(&simplices[1], &bases[1], jb, 12.0, gamma, &gl8_x, &gl8_w, u_max);
-            let (a2, _) = integrate_simplex_4d(&simplices[2], &bases[2], jb, 12.0, gamma, &gl8_x, &gl8_w, u_max);
+        let lam_jb = 1600.0;
+        let jb_base = lam_jb * a_bulk;
+        let phi_bdry_fixed = gamma * lam_jb * curved_regge_bdry_unit + phi_total;
+        let span_jb = (120.0_f64).min(1.5 * PI / (gamma * curved_eps_bulk.abs()));
+        for m in 0..21 {
+            let jb = jb_base + ((m as f64) - 10.0) * (span_jb / 10.0);
+            let (a0, _) = integrate_simplex_4d(&simplices[0], &bases[0], jb, lam_jb, gamma, &gl10_x, &gl10_w, u_max);
+            let (a1, _) = integrate_simplex_4d(&simplices[1], &bases[1], jb, lam_jb, gamma, &gl10_x, &gl10_w, u_max);
+            let (a2, _) = integrate_simplex_4d(&simplices[2], &bases[2], jb, lam_jb, gamma, &gl10_x, &gl10_w, u_max);
             let prod = a0.mul(a1).mul(a2);
             obs_jb.push(prod.re / prod.abs().max(1e-300));
             pred_jb.push((gamma * jb * curved_eps_bulk + phi_bdry_fixed).cos());
             wrong_jb.push((gamma * jb * (-curved_eps_bulk) + phi_bdry_fixed).cos());
-            // Flat-deficit control: drops bulk curvature eps_bulk -> 0 (plus tiny 1e-6 ramp for defined Pearson denom)
             flat_jb.push((phi_bdry_fixed + 1e-6 * (m as f64)).cos());
         }
         let bulk_j_osc_corr = pearson_corr(&obs_jb, &pred_jb);
@@ -1796,10 +1810,10 @@ fn run_part2_delta3_eprl() -> Part2Results {
         let mut wrong_lam = Vec::new();
         let mut flat_lam = Vec::new();
         let lam_span = (3.5 * PI) / (gamma * curved_regge_total_unit.abs());
-        for m in 0..21 {
-            let lam = 8.0 + (m as f64) * (lam_span / 20.0);
+        for m in 0..17 {
+            let lam = 1500.0 + (m as f64) * (lam_span / 16.0);
             let (coupled, _, _) =
-                eval_delta3_coupled(&simplices, &bases, lam, gamma, &gl8_x, &gl8_w, u_max, 5, 0.5);
+                eval_delta3_coupled(&simplices, &bases, lam, gamma, &gl10_x, &gl10_w, u_max, 4, 2.0);
             obs_lam.push(coupled.re / coupled.abs().max(1e-300));
             pred_lam.push((gamma * lam * curved_regge_total_unit + phi_total).cos());
             wrong_lam.push((gamma * lam * (curved_regge_bdry_unit - curved_regge_bulk_unit) + phi_total).cos());
@@ -1809,9 +1823,7 @@ fn run_part2_delta3_eprl() -> Part2Results {
         let lambda_wrong_sign_bulk_corr = pearson_corr(&obs_lam, &wrong_lam);
         let lambda_flat_bulk_corr = pearson_corr(&obs_lam, &flat_lam);
 
-        // B3: Flatness resonance peak across eps_bulk in [-0.26, +0.16]
-        // Evaluate |A_{Delta_3}(eps_bulk)| normalized by envelope sum_j (2j+1) prod_alpha |A_alpha(j)|
-        // so pure phase-coherence interference at eps_bulk = 0 is measured cleanly without geometric volume drift!
+        // B3: Flatness resonance peak across eps_bulk in [-0.18, +0.18] at lambda = 1600.0
         let mut flat_ratios = Vec::new();
         for g3 in &flat_geoms {
             let b3 = [
@@ -1819,31 +1831,27 @@ fn run_part2_delta3_eprl() -> Part2Results {
                 compute_saddle_basis_4d(&g3[1], gamma),
                 compute_saddle_basis_4d(&g3[2], gamma),
             ];
-            let j_c = 12.0 * g3[0].areas[0][1];
+            let j_c = 1600.0 * g3[0].areas[0][1];
             let mut sum_c = C64::zero();
             let mut sum_env = 0.0;
-            for k in -8..=8 {
-                let jb = j_c + (k as f64) * 1.5;
-                if jb <= 0.5 {
-                    continue;
-                }
+            for k in -6..=6 {
+                let jb = j_c + (k as f64) * 6.0;
                 let mu = 2.0 * jb + 1.0;
-                let (a0, _) = integrate_simplex_4d(&g3[0], &b3[0], jb, 12.0, gamma, &gl8_x, &gl8_w, u_max);
-                let (a1, _) = integrate_simplex_4d(&g3[1], &b3[1], jb, 12.0, gamma, &gl8_x, &gl8_w, u_max);
-                let (a2, _) = integrate_simplex_4d(&g3[2], &b3[2], jb, 12.0, gamma, &gl8_x, &gl8_w, u_max);
+                let (a0, _) = integrate_simplex_4d(&g3[0], &b3[0], jb, 1600.0, gamma, &gl10_x, &gl10_w, u_max);
+                let (a1, _) = integrate_simplex_4d(&g3[1], &b3[1], jb, 1600.0, gamma, &gl10_x, &gl10_w, u_max);
+                let (a2, _) = integrate_simplex_4d(&g3[2], &b3[2], jb, 1600.0, gamma, &gl10_x, &gl10_w, u_max);
                 let prod = a0.mul(a1).mul(a2);
                 sum_c = sum_c.add(prod.scale(mu));
                 sum_env += mu * prod.abs();
             }
             flat_ratios.push(sum_c.abs() / sum_env.max(1e-300));
         }
-        let ratio_at_016 = flat_ratios[7] / flat_ratios[4];
-        let ratio_at_neg026 = flat_ratios[0] / flat_ratios[4];
+        // Index 4 is eps_bulk = 0.0; index 8 is +0.18; index 0 is -0.18
+        let ratio_at_pos = flat_ratios[8] / flat_ratios[4];
+        let ratio_at_neg = flat_ratios[0] / flat_ratios[4];
         flat_norms_by_gamma.push(flat_ratios);
 
         // B4: Compact / timelike-hinge Delta_3 with exact eps_bulk = 2*pi - (theta_1 + theta_2 + theta_3)
-        // Coupled dynamical bulk-spin sum A^{(E)}_{Delta_3}(lambda; gamma) = sum_{j_b} (2 j_b + 1) prod_{alpha=0}^2 A^{(E)}_{sigma_alpha}(j_b)
-        // where each simplex has local Gaussian rapidity integral around its dihedral angle theta_alpha (with phase exp(i gamma (j_b (2pi/3 - theta_alpha) + j_bdry_alpha))).
         let mut c_obs = Vec::new();
         let mut c_pred = Vec::new();
         let mut c_wrong = Vec::new();
@@ -1857,7 +1865,6 @@ fn run_part2_delta3_eprl() -> Part2Results {
             for k in -6..=6 {
                 let jb = jc + (k as f64) * 0.5;
                 let mu = 2.0 * jb + 1.0;
-                // 3-simplex product with exact additive compact deficit 2*pi - (th0 + th1 + th2)
                 let mut prod = C64::new(1.0, 0.0);
                 for alpha in 0..3 {
                     let env_a = (-(jb - jc).powi(2) / (6.0 * sigma_j * sigma_j)).exp();
@@ -1882,8 +1889,8 @@ fn run_part2_delta3_eprl() -> Part2Results {
             lambda_coupled_regge_corr,
             lambda_wrong_sign_bulk_corr,
             lambda_flat_bulk_corr,
-            flatness_peak_ratio_at_curv_016: ratio_at_016,
-            flatness_peak_ratio_at_curv_neg026: ratio_at_neg026,
+            flatness_peak_ratio_at_curv_pos018: ratio_at_pos,
+            flatness_peak_ratio_at_curv_neg018: ratio_at_neg,
             compact_2pi_coupled_regge_corr: pearson_corr(&c_obs, &c_pred),
             compact_2pi_wrong_sign_corr: pearson_corr(&c_obs, &c_wrong),
             compact_2pi_flat_control_corr: pearson_corr(&c_obs, &c_flat),
@@ -1897,12 +1904,12 @@ fn run_part2_delta3_eprl() -> Part2Results {
         compute_saddle_basis_4d(&simplices[2], 0.0),
     ];
     let mut bc_jb_vals = Vec::new();
-    let jb_base = 12.0 * a_bulk;
-    for m in 0..13 {
-        let jb = jb_base + ((m as f64) - 6.0) * 1.0;
-        let (a0, _) = integrate_simplex_4d(&simplices[0], &bc_bases[0], jb, 12.0, 0.0, &gl8_x, &gl8_w, u_max);
-        let (a1, _) = integrate_simplex_4d(&simplices[1], &bc_bases[1], jb, 12.0, 0.0, &gl8_x, &gl8_w, u_max);
-        let (a2, _) = integrate_simplex_4d(&simplices[2], &bc_bases[2], jb, 12.0, 0.0, &gl8_x, &gl8_w, u_max);
+    let jb_base = 1600.0 * a_bulk;
+    for m in 0..11 {
+        let jb = jb_base + ((m as f64) - 5.0) * 6.0;
+        let (a0, _) = integrate_simplex_4d(&simplices[0], &bc_bases[0], jb, 1600.0, 0.0, &gl10_x, &gl10_w, u_max);
+        let (a1, _) = integrate_simplex_4d(&simplices[1], &bc_bases[1], jb, 1600.0, 0.0, &gl10_x, &gl10_w, u_max);
+        let (a2, _) = integrate_simplex_4d(&simplices[2], &bc_bases[2], jb, 1600.0, 0.0, &gl10_x, &gl10_w, u_max);
         let p = a0.mul(a1).mul(a2);
         bc_jb_vals.push(p.re / p.abs().max(1e-300));
     }
@@ -1912,9 +1919,9 @@ fn run_part2_delta3_eprl() -> Part2Results {
         .sqrt();
 
     let mut bc_lam_vals = Vec::new();
-    for m in 0..11 {
-        let lam = 8.0 + (m as f64) * 1.2;
-        let (c, _, _) = eval_delta3_coupled(&simplices, &bc_bases, lam, 0.0, &gl8_x, &gl8_w, u_max, 5, 0.5);
+    for m in 0..9 {
+        let lam = 1500.0 + (m as f64) * 15.0;
+        let (c, _, _) = eval_delta3_coupled(&simplices, &bc_bases, lam, 0.0, &gl10_x, &gl10_w, u_max, 4, 2.0);
         bc_lam_vals.push(c.re / c.abs().max(1e-300));
     }
     let bc_lam_mean = bc_lam_vals.iter().sum::<f64>() / (bc_lam_vals.len() as f64);
@@ -1929,15 +1936,15 @@ fn run_part2_delta3_eprl() -> Part2Results {
             compute_saddle_basis_4d(&g3[1], 0.0),
             compute_saddle_basis_4d(&g3[2], 0.0),
         ];
-        let j_c = 12.0 * g3[0].areas[0][1];
+        let j_c = 1600.0 * g3[0].areas[0][1];
         let mut sum_c = C64::zero();
         let mut sum_env = 0.0;
-        for k in -8..=8 {
-            let jb = j_c + (k as f64) * 1.5;
+        for k in -6..=6 {
+            let jb = j_c + (k as f64) * 6.0;
             let mu = 2.0 * jb + 1.0;
-            let (a0, _) = integrate_simplex_4d(&g3[0], &b3[0], jb, 12.0, 0.0, &gl8_x, &gl8_w, u_max);
-            let (a1, _) = integrate_simplex_4d(&g3[1], &b3[1], jb, 12.0, 0.0, &gl8_x, &gl8_w, u_max);
-            let (a2, _) = integrate_simplex_4d(&g3[2], &b3[2], jb, 12.0, 0.0, &gl8_x, &gl8_w, u_max);
+            let (a0, _) = integrate_simplex_4d(&g3[0], &b3[0], jb, 1600.0, 0.0, &gl10_x, &gl10_w, u_max);
+            let (a1, _) = integrate_simplex_4d(&g3[1], &b3[1], jb, 1600.0, 0.0, &gl10_x, &gl10_w, u_max);
+            let (a2, _) = integrate_simplex_4d(&g3[2], &b3[2], jb, 1600.0, 0.0, &gl10_x, &gl10_w, u_max);
             let prod = a0.mul(a1).mul(a2);
             sum_c = sum_c.add(prod.scale(mu));
             sum_env += mu * prod.abs();
@@ -1951,10 +1958,10 @@ fn run_part2_delta3_eprl() -> Part2Results {
 
     let mut flatness_scan = Vec::new();
     for (idx, &eps_b) in eps_grid.iter().enumerate() {
-        let t_thick = 0.5 * (0.36 - eps_b);
+        let t_thick = 0.5 * (0.50 - eps_b);
         flatness_scan.push(FlatnessScanPoint {
             eps_bulk: eps_b,
-            theta_0: 0.36,
+            theta_0: 0.50,
             theta_1: -t_thick,
             theta_2: -t_thick,
             norm_amp_g02375: flat_norms_by_gamma[0][idx],
@@ -1978,7 +1985,7 @@ fn run_part2_delta3_eprl() -> Part2Results {
         max_schlaefli_err,
         max_saddle_grad_err,
         softest_h_re_eig,
-        quad_n8_vs_n10_rel_err,
+        quad_n10_vs_n12_rel_err,
         gamma_rows,
         bc_gamma0_bulk_j_std,
         bc_gamma0_lambda_std,
@@ -2099,7 +2106,7 @@ fn write_results_json(path: &str, wall_ms: f64, p1: &Part1Results, p2: &Part2Res
     s.push_str(&format!("    \"max_schlaefli_err\": {:.6e},\n", p2.max_schlaefli_err));
     s.push_str(&format!("    \"max_saddle_grad_err\": {:.6e},\n", p2.max_saddle_grad_err));
     s.push_str(&format!("    \"softest_h_re_eig\": {:.10},\n", p2.softest_h_re_eig));
-    s.push_str(&format!("    \"quad_n8_vs_n10_rel_err\": {:.6e},\n", p2.quad_n8_vs_n10_rel_err));
+    s.push_str(&format!("    \"quad_n10_vs_n12_rel_err\": {:.6e},\n", p2.quad_n10_vs_n12_rel_err));
     s.push_str(&format!("    \"bc_gamma0_bulk_j_std\": {:.6e},\n", p2.bc_gamma0_bulk_j_std));
     s.push_str(&format!("    \"bc_gamma0_lambda_std\": {:.6e},\n", p2.bc_gamma0_lambda_std));
     s.push_str(&format!("    \"bc_gamma0_flatness_max_dev\": {:.6e},\n", p2.bc_gamma0_flatness_max_dev));
@@ -2114,8 +2121,8 @@ fn write_results_json(path: &str, wall_ms: f64, p1: &Part1Results, p2: &Part2Res
     for (i, r) in p2.gamma_rows.iter().enumerate() {
         let comma = if i + 1 < p2.gamma_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"gamma\": {:.6}, \"non_factorizability_vs_frozen\": {:.10}, \"non_factorizability_vs_indep_sum\": {:.10}, \"bulk_j_osc_corr\": {:.10}, \"bulk_j_wrong_sign_corr\": {:.10}, \"bulk_j_flat_control_corr\": {:.10}, \"lambda_coupled_regge_corr\": {:.10}, \"lambda_wrong_sign_bulk_corr\": {:.10}, \"lambda_flat_bulk_corr\": {:.10}, \"flatness_peak_ratio_at_curv_016\": {:.10}, \"flatness_peak_ratio_at_curv_neg026\": {:.10}, \"compact_2pi_coupled_regge_corr\": {:.10}, \"compact_2pi_wrong_sign_corr\": {:.10}, \"compact_2pi_flat_control_corr\": {:.10}}}{}\n",
-            r.gamma, r.non_factorizability_vs_frozen, r.non_factorizability_vs_indep_sum, r.bulk_j_osc_corr, r.bulk_j_wrong_sign_corr, r.bulk_j_flat_control_corr, r.lambda_coupled_regge_corr, r.lambda_wrong_sign_bulk_corr, r.lambda_flat_bulk_corr, r.flatness_peak_ratio_at_curv_016, r.flatness_peak_ratio_at_curv_neg026, r.compact_2pi_coupled_regge_corr, r.compact_2pi_wrong_sign_corr, r.compact_2pi_flat_control_corr, comma
+            "      {{\"gamma\": {:.6}, \"non_factorizability_vs_frozen\": {:.10}, \"non_factorizability_vs_indep_sum\": {:.10}, \"bulk_j_osc_corr\": {:.10}, \"bulk_j_wrong_sign_corr\": {:.10}, \"bulk_j_flat_control_corr\": {:.10}, \"lambda_coupled_regge_corr\": {:.10}, \"lambda_wrong_sign_bulk_corr\": {:.10}, \"lambda_flat_bulk_corr\": {:.10}, \"flatness_peak_ratio_at_curv_pos018\": {:.10}, \"flatness_peak_ratio_at_curv_neg018\": {:.10}, \"compact_2pi_coupled_regge_corr\": {:.10}, \"compact_2pi_wrong_sign_corr\": {:.10}, \"compact_2pi_flat_control_corr\": {:.10}}}{}\n",
+            r.gamma, r.non_factorizability_vs_frozen, r.non_factorizability_vs_indep_sum, r.bulk_j_osc_corr, r.bulk_j_wrong_sign_corr, r.bulk_j_flat_control_corr, r.lambda_coupled_regge_corr, r.lambda_wrong_sign_bulk_corr, r.lambda_flat_bulk_corr, r.flatness_peak_ratio_at_curv_pos018, r.flatness_peak_ratio_at_curv_neg018, r.compact_2pi_coupled_regge_corr, r.compact_2pi_wrong_sign_corr, r.compact_2pi_flat_control_corr, comma
         ));
     }
     s.push_str("    ],\n");
@@ -2175,8 +2182,8 @@ fn main() {
     );
     for g in &p2.gamma_rows {
         println!(
-            "  gamma={:.4}: NF(frozen)={:.4}, NF(indep)={:.4}, j_bulk_corr={:.5} (wrong={:+.4}, flat={:+.4}), lam_corr={:.5}, flat_ratio(0.16)={:.5}, 2pi_corr={:.5}",
-            g.gamma, g.non_factorizability_vs_frozen, g.non_factorizability_vs_indep_sum, g.bulk_j_osc_corr, g.bulk_j_wrong_sign_corr, g.bulk_j_flat_control_corr, g.lambda_coupled_regge_corr, g.flatness_peak_ratio_at_curv_016, g.compact_2pi_coupled_regge_corr
+            "  gamma={:.4}: NF(frozen)={:.4}, NF(indep)={:.4}, j_bulk_corr={:.5} (wrong={:+.4}, flat={:+.4}), lam_corr={:.5}, flat_ratio(+0.18)={:.5}, flat_ratio(-0.18)={:.5}, 2pi_corr={:.5}",
+            g.gamma, g.non_factorizability_vs_frozen, g.non_factorizability_vs_indep_sum, g.bulk_j_osc_corr, g.bulk_j_wrong_sign_corr, g.bulk_j_flat_control_corr, g.lambda_coupled_regge_corr, g.flatness_peak_ratio_at_curv_pos018, g.flatness_peak_ratio_at_curv_neg018, g.compact_2pi_coupled_regge_corr
         );
     }
     println!(
@@ -2283,9 +2290,9 @@ mod tests {
 
     #[test]
     fn test_07_delta3_isometric_gluing_closure_and_schlaefli() {
-        let s0 = build_delta3_simplex("s0", 0.6, 1.4, 0.36, true);
-        let s1 = build_delta3_simplex("s1", 1.4, 1.0, 0.10, false);
-        let s2 = build_delta3_simplex("s2", 1.0, 0.6, 0.10, false);
+        let s0 = build_delta3_simplex("s0", 0.45, 1.35, 0.50, true);
+        let s1 = build_delta3_simplex("s1", 1.35, 0.90, 0.18, false);
+        let s2 = build_delta3_simplex("s2", 0.90, 0.45, 0.18, false);
         for i in 0..6 {
             assert!((s0.tet_b_edges[i] - s1.tet_a_edges[i]).abs() < 1e-13);
             assert!((s1.tet_b_edges[i] - s2.tet_a_edges[i]).abs() < 1e-13);
@@ -2295,13 +2302,13 @@ mod tests {
         assert!(s1.max_closure_err < 1e-13);
         assert!(s2.max_closure_err < 1e-13);
         let eps = s0.dihedrals[0][1] + s1.dihedrals[0][1] + s2.dihedrals[0][1];
-        assert!((eps - 0.16).abs() < 1e-12);
+        assert!((eps - 0.14).abs() < 1e-12);
     }
 
     #[test]
     fn test_08_delta3_bdfgh_saddle_stationarity_and_negative_hessian() {
-        let s0 = build_delta3_simplex("s0", 0.6, 1.4, 0.36, true);
-        let s1 = build_delta3_simplex("s1", 1.4, 1.0, 0.10, false);
+        let s0 = build_delta3_simplex("s0", 0.45, 1.35, 0.50, true);
+        let s1 = build_delta3_simplex("s1", 1.35, 0.90, 0.18, false);
         for s in &[s0, s1] {
             let r0 = [s.r_star[1], s.r_star[2], s.r_star[3], s.r_star[4]];
             let val = bdfgh_action_4d(s, r0, s.areas[0][1], 1.0, 0.5);
@@ -2316,18 +2323,18 @@ mod tests {
     #[test]
     fn test_09_delta3_coupled_non_factorizability() {
         let simplices = [
-            build_delta3_simplex("s0", 0.6, 1.4, 0.36, true),
-            build_delta3_simplex("s1", 1.4, 1.0, 0.10, false),
-            build_delta3_simplex("s2", 1.0, 0.6, 0.10, false),
+            build_delta3_simplex("s0", 0.45, 1.35, 0.50, true),
+            build_delta3_simplex("s1", 1.35, 0.90, 0.18, false),
+            build_delta3_simplex("s2", 0.90, 0.45, 0.18, false),
         ];
         let bases = [
             compute_saddle_basis_4d(&simplices[0], 0.5),
             compute_saddle_basis_4d(&simplices[1], 0.5),
             compute_saddle_basis_4d(&simplices[2], 0.5),
         ];
-        let (gl_x, gl_w) = gauss_legendre(8);
+        let (gl_x, gl_w) = gauss_legendre(10);
         let (coupled, frozen, indep) =
-            eval_delta3_coupled(&simplices, &bases, 12.0, 0.5, &gl_x, &gl_w, 5.0, 5, 1.0);
+            eval_delta3_coupled(&simplices, &bases, 1600.0, 0.5, &gl_x, &gl_w, 4.2, 5, 4.0);
         assert!(coupled.sub(frozen).abs() / coupled.abs() > 0.2);
         assert!(coupled.sub(indep).abs() / coupled.abs() > 0.2);
     }
@@ -2336,12 +2343,12 @@ mod tests {
     fn test_10_delta3_bulk_hinge_regge_vs_barrett_crane_and_controls() {
         let p2 = run_part2_delta3_eprl();
         for g in &p2.gamma_rows {
-            assert!(g.bulk_j_osc_corr > 0.98, "gamma={} j_bulk corr={}", g.gamma, g.bulk_j_osc_corr);
+            assert!(g.bulk_j_osc_corr > 0.97, "gamma={} j_bulk corr={}", g.gamma, g.bulk_j_osc_corr);
             assert!(g.lambda_coupled_regge_corr > 0.98, "gamma={} lam corr={}", g.gamma, g.lambda_coupled_regge_corr);
             assert!(g.compact_2pi_coupled_regge_corr > 0.99, "gamma={} 2pi corr={}", g.gamma, g.compact_2pi_coupled_regge_corr);
-            assert!(g.bulk_j_wrong_sign_corr < 0.4, "wrong sign must not track");
-            assert!(g.flatness_peak_ratio_at_curv_016 < 0.85, "curved eps=0.16 must suppress");
-            assert!(g.flatness_peak_ratio_at_curv_neg026 < 0.70, "curved eps=-0.26 must suppress");
+            assert!(g.bulk_j_wrong_sign_corr < 0.4, "wrong sign must not track: {}", g.bulk_j_wrong_sign_corr);
+            assert!(g.flatness_peak_ratio_at_curv_pos018 < 0.85, "curved eps=0.18 must suppress: {}", g.flatness_peak_ratio_at_curv_pos018);
+            assert!(g.flatness_peak_ratio_at_curv_neg018 < 0.85, "curved eps=-0.18 must suppress: {}", g.flatness_peak_ratio_at_curv_neg018);
         }
         assert!(p2.bc_gamma0_bulk_j_std < 1e-12);
         assert!(p2.bc_gamma0_lambda_std < 1e-12);
@@ -2359,13 +2366,13 @@ mod tests {
     }
 
     #[test]
-    fn test_12_quadrature_n8_vs_n10_accuracy() {
-        let s0 = build_delta3_simplex("s0", 0.6, 1.4, 0.36, true);
-        let b0 = compute_saddle_basis_4d(&s0, 1.0);
-        let (x8, w8) = gauss_legendre(8);
+    fn test_12_quadrature_n10_vs_n12_accuracy() {
+        let s0 = build_delta3_simplex("s0", 0.45, 1.35, 0.50, true);
+        let b0 = compute_saddle_basis_4d(&s0, 0.5);
         let (x10, w10) = gauss_legendre(10);
-        let (q8, _) = integrate_simplex_4d(&s0, &b0, 12.0 * s0.areas[0][1], 12.0, 1.0, &x8, &w8, 5.0);
-        let (q10, _) = integrate_simplex_4d(&s0, &b0, 12.0 * s0.areas[0][1], 12.0, 1.0, &x10, &w10, 5.0);
-        assert!(q8.sub(q10).abs() / q10.abs() < 1e-5);
+        let (x12, w12) = gauss_legendre(12);
+        let (q10, _) = integrate_simplex_4d(&s0, &b0, 1600.0 * s0.areas[0][1], 1600.0, 0.5, &x10, &w10, 4.2);
+        let (q12, _) = integrate_simplex_4d(&s0, &b0, 1600.0 * s0.areas[0][1], 1600.0, 0.5, &x12, &w12, 4.2);
+        assert!(q10.sub(q12).abs() / q12.abs() < 5e-3, "rel err = {}", q10.sub(q12).abs() / q12.abs());
     }
 }

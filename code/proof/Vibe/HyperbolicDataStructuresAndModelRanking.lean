@@ -126,8 +126,8 @@ private theorem lcp_eq_both_imp_eq {α : Type} [DecidableEq α] :
 private theorem lcp_ultrametric {α : Type} [DecidableEq α] :
     ∀ u v w : List α, min (lcp u v).length (lcp v w).length ≤ (lcp u w).length
   | [], _, _ => by simp [lcp]
-  | _, [], _ => by simp [lcp]
-  | _, _, [] => by simp [lcp]
+  | _ :: _, [], _ => by simp [lcp]
+  | _ :: _, _ :: _, [] => by simp [lcp]
   | a :: us, b :: vs, c :: ws => by
     unfold lcp
     by_cases hab : a = b
@@ -275,7 +275,7 @@ private theorem heap_root_le_all {α : Type} [LinearOrder α] (v : α) (l r : He
   rcases h with ⟨hl, hr, _, _⟩
   intro x hx
   rcases hx with rfl | hxL | hxR
-  · exact le_refl v
+  · exact le_refl _
   · exact hl x hxL
   · exact hr x hxR
 
@@ -284,8 +284,8 @@ private theorem heap_size_merge {α : Type} [LinearOrder α] (t1 t2 : HeapTree �
   induction t1, t2 using heapMerge.induct with
   | case1 t2 =>
     simp [heapMerge, heapSize]
-  | case2 v1 l1 r1 =>
-    simp [heapMerge, heapSize]
+  | case2 t1 _ =>
+    cases t1 <;> simp [heapMerge, heapSize]
   | case3 v1 l1 r1 v2 l2 r2 hle ih =>
     rw [heapMerge]
     simp only [hle, ite_true, heapSize]
@@ -305,8 +305,8 @@ private theorem heap_count_merge {α : Type} [LinearOrder α] [DecidableEq α]
   induction t1, t2 using heapMerge.induct with
   | case1 t2 =>
     simp [heapMerge, heapCount]
-  | case2 v1 l1 r1 =>
-    simp [heapMerge, heapCount]
+  | case2 t1 _ =>
+    cases t1 <;> simp [heapMerge, heapCount]
   | case3 v1 l1 r1 v2 l2 r2 hle ih =>
     rw [heapMerge]
     simp only [hle, ite_true, heapCount]
@@ -325,8 +325,8 @@ private theorem heap_mem_merge {α : Type} [LinearOrder α] (x : α) (t1 t2 : He
   induction t1, t2 using heapMerge.induct with
   | case1 t2 =>
     simp [heapMerge, HeapMem]
-  | case2 v1 l1 r1 =>
-    simp [heapMerge, HeapMem]
+  | case2 t1 _ =>
+    cases t1 <;> simp [heapMerge, HeapMem]
   | case3 v1 l1 r1 v2 l2 r2 hle ih =>
     rw [heapMerge]
     simp only [hle, ite_true, HeapMem, ih]
@@ -342,8 +342,10 @@ private theorem heap_merge_isMinHeap {α : Type} [LinearOrder α] (t1 t2 : HeapT
   induction t1, t2 using heapMerge.induct with
   | case1 t2 =>
     simpa [heapMerge] using h2
-  | case2 v1 l1 r1 =>
-    simpa [heapMerge] using h1
+  | case2 t1 _ =>
+    cases t1 with
+    | empty => simpa [heapMerge] using h1
+    | node _ _ _ => simpa [heapMerge] using h1
   | case3 v1 l1 r1 v2 l2 r2 hle ih =>
     rcases h1 with ⟨hl1, hr1, hminL1, hminR1⟩
     have h2All : ∀ x : α, HeapMem x (.node v2 l2 r2) → v2 ≤ x := heap_root_le_all v2 l2 r2 h2
@@ -708,8 +710,8 @@ private theorem hdsm_sq_lt_pow2 (t : ℕ) : (t + 5) ^ 2 < 2 ^ (t + 5) := by
     have hPow : 2 ^ (m + 1 + 5) = 2 * 2 ^ (m + 5) := by
       rw [show m + 1 + 5 = (m + 5) + 1 by omega, Nat.pow_succ]
       ring
-    have hStep : (m + 1 + 5) ^ 2 ≤ 2 * (m + 5) ^ 2 := by
-      nlinarith
+    have hGap : (m + 1 + 5) ^ 2 + (m ^ 2 + 8 * m + 14) = 2 * (m + 5) ^ 2 := by
+      ring
     omega
 
 private theorem hdsm_bitonic_depth_lt_linear (t : ℕ) :

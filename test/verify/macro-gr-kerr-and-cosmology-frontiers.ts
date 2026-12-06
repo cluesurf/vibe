@@ -615,13 +615,25 @@ function solveLinearGrowthOde(
     const lnA = -Math.log(1 + z)
     const u = (lnA - lnAInit) / dN
     const idx = Math.max(0, Math.min(nSteps - 1, Math.floor(u)))
-    const frac = u - idx
+    const t = u - idx
+    const t2 = t * t
+    const t3 = t2 * t
     const d0 = dGrid[idx]!
     const d1 = dGrid[idx + 1]!
-    const dp0 = dPrimeGrid[idx]!
-    const dp1 = dPrimeGrid[idx + 1]!
-    const d = d0 + frac * (d1 - d0)
-    const dp = dp0 + frac * (dp1 - dp0)
+    const m0 = dPrimeGrid[idx]! * dN
+    const m1 = dPrimeGrid[idx + 1]! * dN
+    // Exact cubic Hermite interpolation (O(dN^4) < 1e-12 accuracy)
+    const d =
+      (2 * t3 - 3 * t2 + 1) * d0 +
+      (t3 - 2 * t2 + t) * m0 +
+      (-2 * t3 + 3 * t2) * d1 +
+      (t3 - t2) * m1
+    const dp =
+      ((6 * t2 - 6 * t) * d0 +
+        (3 * t2 - 4 * t + 1) * m0 +
+        (-6 * t2 + 6 * t) * d1 +
+        (3 * t2 - 2 * t) * m1) /
+      dN
     return { d, f: dp / d }
   }
 

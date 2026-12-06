@@ -3,14 +3,17 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Defs
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Rat
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Rat.Defs
 public import Vibe.Algebra
 
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
@@ -96,21 +99,35 @@ private theorem wiring_symm {P : Type} {w : P → P} (hw : IsPortWiring w) {x y 
     (h : w x = y) : w y = x := by
   rw [← h, hw.1 x]
 
+private theorem splice_eq_self {P : Type} [DecidableEq P] {w : P → P} {a b : P}
+    (h : w a = b) : splice w a b = w := by
+  unfold splice; simp [h]
+
+private theorem splice_apply_ne {P : Type} [DecidableEq P] {w : P → P} {a b : P}
+    (h : w a ≠ b) (p : P) :
+    splice w a b p =
+      if p = a then b
+      else if p = b then a
+      else if p = w a then w b
+      else if p = w b then w a
+      else w p := by
+  unfold splice; simp [h]
+
 private theorem splice_preserves_wiring {P : Type} [DecidableEq P] {w : P → P}
     (hw : IsPortWiring w) {a b : P} (hab : a ≠ b) : IsPortWiring (splice w a b) := by
-  unfold splice
-  split_ifs with hwa
-  · exact hw
+  by_cases hwa : w a = b
+  · rw [splice_eq_self hwa]; exact hw
   · have hwa_ne_a : w a ≠ a := hw.2 a
     have hwb_ne_b : w b ≠ b := hw.2 b
     have hwb_ne_a : w b ≠ a := fun h => hwa (wiring_symm hw h)
     have hwa_ne_wb : w a ≠ w b := fun h => hab (wiring_inj hw h)
     constructor
     · intro p
+      rw [splice_apply_ne hwa, splice_apply_ne hwa]
       by_cases hpa : p = a
       · subst hpa; simp [hab.symm]
       · by_cases hpb : p = b
-        · subst hpb; simp [hab]
+        · subst hpb; simp
         · by_cases hpwa : p = w a
           · subst hpwa; simp [hwa_ne_a, hwa, hwb_ne_a, hwb_ne_b, hwa_ne_wb.symm]
           · by_cases hpwb : p = w b
@@ -121,10 +138,11 @@ private theorem splice_preserves_wiring {P : Type} [DecidableEq P] {w : P → P}
               have hwpwb : w p ≠ w b := fun h => hpb (wiring_inj hw h)
               simp [hpa, hpb, hpwa, hpwb, hwpa, hwpb, hwpwa, hwpwb, hw.1 p]
     · intro p
+      rw [splice_apply_ne hwa]
       by_cases hpa : p = a
       · subst hpa; simp [hab.symm]
       · by_cases hpb : p = b
-        · subst hpb; simp [hab]
+        · subst hpb; simp [hpa, hab]
         · by_cases hpwa : p = w a
           · subst hpwa; simp [hwa_ne_a, hwa, hwa_ne_wb.symm]
           · by_cases hpwb : p = w b
@@ -134,16 +152,15 @@ private theorem splice_preserves_wiring {P : Type} [DecidableEq P] {w : P → P}
 private theorem splice_symm {P : Type} [DecidableEq P] {w : P → P}
     (hw : IsPortWiring w) {a b : P} (hab : a ≠ b) :
     splice w a b = splice w b a := by
-  funext p
-  unfold splice
   by_cases hwa : w a = b
   · have hwb : w b = a := wiring_symm hw hwa
-    simp [hwa, hwb]
+    rw [splice_eq_self hwa, splice_eq_self hwb]
   · have hwb : w b ≠ a := fun h => hwa (wiring_symm hw h)
     have hwa_ne_a : w a ≠ a := hw.2 a
     have hwb_ne_b : w b ≠ b := hw.2 b
     have hwa_ne_wb : w a ≠ w b := fun h => hab (wiring_inj hw h)
-    simp only [hwa, hwb, ↓reduceIte]
+    funext p
+    rw [splice_apply_ne hwa, splice_apply_ne hwb]
     by_cases hpa : p = a
     · subst hpa; simp [hab]
     · by_cases hpb : p = b
@@ -151,7 +168,7 @@ private theorem splice_symm {P : Type} [DecidableEq P] {w : P → P}
       · by_cases hpwa : p = w a
         · subst hpwa; simp [hwa_ne_a, hwa, hwa_ne_wb]
         · by_cases hpwb : p = w b
-          · subst hpwb; simp [hwb_ne_a, hwb_ne_b, hwa_ne_wb.symm]
+          · subst hpwb; simp [hwb, hwb_ne_b, hwa_ne_wb.symm]
           · simp [hpa, hpb, hpwa, hpwb]
 
 private theorem splice_comm_two_shared {P : Type} [DecidableEq P] {w : P → P}
@@ -165,16 +182,14 @@ private theorem splice_comm_two_shared {P : Type} [DecidableEq P] {w : P → P}
   have h1ne : w a₁ ≠ b₁ := by rw [hsh1]; exact hb1a2.symm
   have h2ne : w a₂ ≠ b₂ := by rw [hwa2]; exact ha1b2
   have hstep1 : splice w a₁ b₁ a₂ = b₂ := by
-    unfold splice
-    simp [h1ne, ha1a2.symm, hb1a2.symm, hsh1, hsh2]
+    rw [splice_apply_ne h1ne]
+    simp [ha1a2.symm, hb1a2.symm, hsh1, hsh2]
   have hstep2 : splice w a₂ b₂ a₁ = b₁ := by
-    unfold splice
-    simp [h2ne, ha1a2, ha1b2, hwa2, hwb2]
+    rw [splice_apply_ne h2ne]
+    simp [ha1a2, ha1b2, hwa2, hwb2]
+  rw [splice_eq_self hstep1, splice_eq_self hstep2]
   funext p
-  rw [show splice (splice w a₁ b₁) a₂ b₂ p = splice w a₁ b₁ p by unfold splice; simp [hstep1]]
-  rw [show splice (splice w a₂ b₂) a₁ b₁ p = splice w a₂ b₂ p by unfold splice; simp [hstep2]]
-  unfold splice
-  simp only [h1ne, h2ne, hsh1, hsh2, hwa2, hwb2, ↓reduceIte]
+  rw [splice_apply_ne h1ne, splice_apply_ne h2ne, hsh1, hsh2, hwa2, hwb2]
   by_cases h1 : p = a₁
   · subst h1; simp [ha1a2, ha1b2]
   · by_cases h2 : p = b₁
@@ -196,51 +211,47 @@ private theorem splice_comm_one_shared {P : Type} [DecidableEq P] {w : P → P}
   have hwa1_ne_a1 : w a₁ ≠ a₁ := hw.2 a₁
   have hwa1_ne_a2 : w a₁ ≠ a₂ := fun h => hab1 (wiring_inj hw (h.trans hsh.symm))
   have hwb2_ne_b2 : w b₂ ≠ b₂ := hw.2 b₂
-  have hwb2_ne_a2 : w b₂ ≠ a₂ := fun h => hab2 (wiring_inj hw (hsh.symm.trans h.symm)).symm
-  have hwb2_ne_b1 : w b₂ ≠ b₁ := fun h => hb1b2 (wiring_symm hw h).symm |> fun _ => hab2 (wiring_inj hw (hwa2.trans h.symm))
+  have hwb2_ne_a2 : w b₂ ≠ a₂ := fun h => hb1b2 (wiring_inj hw (hsh.trans h.symm))
+  have hwb2_ne_b1 : w b₂ ≠ b₁ := fun h => hab2 (wiring_inj hw (hwa2.trans h.symm))
   have hwb2_ne_a1 : w b₂ ≠ a₁ := fun h => hwa1_ne_b2 (wiring_symm hw h)
   have hwa1_ne_wb2 : w a₁ ≠ w b₂ := fun h => ha1b2 (wiring_inj hw h)
   have h1ne : w a₁ ≠ b₁ := hwa1_ne_b1
   have h2ne : w a₂ ≠ b₂ := by rw [hwa2]; exact hb1b2
   have hw1_a2 : splice w a₁ b₁ a₂ = w a₁ := by
-    unfold splice
-    simp [h1ne, ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hsh]
+    rw [splice_apply_ne h1ne]
+    simp [ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hsh]
   have hw1_b2 : splice w a₁ b₁ b₂ = w b₂ := by
-    unfold splice
-    simp [h1ne, ha1b2.symm, hb1b2.symm, hwa1_ne_b2.symm, hsh, hab2.symm]
+    rw [splice_apply_ne h1ne]
+    simp [ha1b2.symm, hb1b2.symm, hwa1_ne_b2.symm, hsh, hab2.symm]
   have hw2_a1 : splice w a₂ b₂ a₁ = w a₁ := by
-    unfold splice
-    simp [h2ne, ha1a2, ha1b2, hwa2, hab1, hwb2_ne_a1.symm]
+    rw [splice_apply_ne h2ne]
+    simp [ha1a2, ha1b2, hwa2, hab1, hwb2_ne_a1.symm]
   have hw2_b1 : splice w a₂ b₂ b₁ = w b₂ := by
-    unfold splice
-    simp [h2ne, hb1a2, hb1b2, hwa2]
-  have hw1_a2_ne_b2 : splice w a₁ b₁ a₂ ≠ b₂ := by rw [hw1_a2]; exact hwa1_ne_b2
-  have hw2_a1_ne_b1 : splice w a₂ b₂ a₁ ≠ b₁ := by rw [hw2_a1]; exact hwa1_ne_b1
+    rw [splice_apply_ne h2ne]
+    simp [hb1a2, hb1b2, hwa2]
+  have hL_ne : splice w a₁ b₁ a₂ ≠ b₂ := by rw [hw1_a2]; exact hwa1_ne_b2
+  have hR_ne : splice w a₂ b₂ a₁ ≠ b₁ := by rw [hw2_a1]; exact hwa1_ne_b1
   funext p
-  unfold splice
-  simp only [h1ne, h2ne, ↓reduceIte]
-  simp only [show (if a₂ = a₁ then b₁ else if a₂ = b₁ then a₁ else if a₂ = w a₁ then w b₁ else if a₂ = w b₁ then w a₁ else w a₂) = w a₁ from by
-      simp [ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hsh]]
-  simp only [show (if b₂ = a₁ then b₁ else if b₂ = b₁ then a₁ else if b₂ = w a₁ then w b₁ else if b₂ = w b₁ then w a₁ else w b₂) = w b₂ from by
-      simp [ha1b2.symm, hb1b2.symm, hwa1_ne_b2.symm, hsh, hab2.symm]]
-  simp only [show (if a₁ = a₂ then b₂ else if a₁ = b₂ then a₂ else if a₁ = w a₂ then w b₂ else if a₁ = w b₂ then w a₂ else w a₁) = w a₁ from by
-      simp [ha1a2, ha1b2, hwa2, hab1, hwb2_ne_a1.symm]]
-  simp only [show (if b₁ = a₂ then b₂ else if b₁ = b₂ then a₂ else if b₁ = w a₂ then w b₂ else if b₁ = w b₂ then w a₂ else w b₁) = w b₂ from by
-      simp [hb1a2, hb1b2, hwa2]]
-  simp only [hwa1_ne_b2, hwa1_ne_b1, ↓reduceIte]
+  rw [splice_apply_ne hL_ne, splice_apply_ne hR_ne, hw1_a2, hw1_b2, hw2_a1, hw2_b1]
   by_cases h1 : p = a₁
-  · subst h1; simp [ha1a2, ha1b2, hwa1_ne_a1.symm, hwb2_ne_a1.symm]
+  · subst h1; simp only [ha1a2, ha1b2, hwa1_ne_a1.symm, hwb2_ne_a1.symm, ↓reduceIte]
+    rw [splice_apply_ne h1ne]; simp
   · by_cases h2 : p = b₁
-    · subst h2; simp [hb1a2, hb1b2, hwa1_ne_b1.symm, hwb2_ne_b1.symm, hab1.symm]
+    · subst h2; simp only [hb1a2, hb1b2, hwa1_ne_b1.symm, hwb2_ne_b1.symm, hab1.symm, ↓reduceIte]
+      rw [splice_apply_ne h1ne]; simp [hab1.symm]
     · by_cases h3 : p = a₂
-      · subst h3; simp [ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hwb2_ne_a2.symm]
+      · subst h3; simp only [ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hwb2_ne_a2.symm, ↓reduceIte]
+        rw [splice_apply_ne h2ne]; simp
       · by_cases h4 : p = b₂
-        · subst h4; simp [ha1b2.symm, hb1b2.symm, hwa1_ne_b2.symm, hwb2_ne_b2.symm, hab2.symm]
+        · subst h4; simp only [ha1b2.symm, hb1b2.symm, hwa1_ne_b2.symm, hwb2_ne_b2.symm, hab2.symm, ↓reduceIte]
+          rw [splice_apply_ne h2ne]; simp [hab2.symm]
         · by_cases h5 : p = w a₁
-          · subst h5; simp [hwa1_ne_a1, hwa1_ne_b1, hwa1_ne_a2, hwa1_ne_b2, hwa1_ne_wb2]
+          · subst h5; simp [hwa1_ne_a1, hwa1_ne_b1, hwa1_ne_a2, hwa1_ne_b2]
           · by_cases h6 : p = w b₂
             · subst h6; simp [hwb2_ne_a1, hwb2_ne_b1, hwb2_ne_a2, hwb2_ne_b2, hwa1_ne_wb2.symm]
-            · simp [h1, h2, h3, h4, h5, h6, hsh, hwa2]
+            · simp only [h1, h2, h3, h4, h5, h6, ↓reduceIte]
+              rw [splice_apply_ne h1ne, splice_apply_ne h2ne]
+              simp [h1, h2, h3, h4, h5, h6, hsh, hwa2]
 
 private theorem splice_comm_zero_shared {P : Type} [DecidableEq P] {w : P → P}
     (hw : IsPortWiring w) {a₁ b₁ a₂ b₂ : P}
@@ -266,35 +277,49 @@ private theorem splice_comm_zero_shared {P : Type} [DecidableEq P] {w : P → P}
   have hwa1_ne_wb2 : w a₁ ≠ w b₂ := fun h => ha1b2 (wiring_inj hw h)
   have hwb1_ne_wa2 : w b₁ ≠ w a₂ := fun h => hb1a2 (wiring_inj hw h)
   have hwb1_ne_wb2 : w b₁ ≠ w b₂ := fun h => hb1b2 (wiring_inj hw h)
+  have hw1_a2 : splice w a₁ b₁ a₂ = w a₂ := by
+    rw [splice_apply_ne h1ne]
+    simp [ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hwb1_ne_a2.symm]
+  have hw1_b2 : splice w a₁ b₁ b₂ = w b₂ := by
+    rw [splice_apply_ne h1ne]
+    simp [ha1b2.symm, hb1b2.symm, hwa1_ne_b2.symm, hwb1_ne_b2.symm]
+  have hw2_a1 : splice w a₂ b₂ a₁ = w a₁ := by
+    rw [splice_apply_ne h2ne]
+    simp [ha1a2, ha1b2, hwa2_ne_a1.symm, hwb2_ne_a1.symm]
+  have hw2_b1 : splice w a₂ b₂ b₁ = w b₁ := by
+    rw [splice_apply_ne h2ne]
+    simp [hb1a2, hb1b2, hwa2_ne_b1.symm, hwb2_ne_b1.symm]
+  have hL_ne : splice w a₁ b₁ a₂ ≠ b₂ := by rw [hw1_a2]; exact h2ne
+  have hR_ne : splice w a₂ b₂ a₁ ≠ b₁ := by rw [hw2_a1]; exact h1ne
   funext p
-  unfold splice
-  simp only [h1ne, h2ne, ↓reduceIte]
-  simp only [show (if a₂ = a₁ then b₁ else if a₂ = b₁ then a₁ else if a₂ = w a₁ then w b₁ else if a₂ = w b₁ then w a₁ else w a₂) = w a₂ from by
-      simp [ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hwb1_ne_a2.symm]]
-  simp only [show (if b₂ = a₁ then b₁ else if b₂ = b₁ then a₁ else if b₂ = w a₁ then w b₁ else if b₂ = w b₁ then w a₁ else w b₂) = w b₂ from by
-      simp [ha1b2.symm, hb1b2.symm, hwa1_ne_b2.symm, hwb1_ne_b2.symm]]
-  simp only [show (if a₁ = a₂ then b₂ else if a₁ = b₂ then a₂ else if a₁ = w a₂ then w b₂ else if a₁ = w b₂ then w a₂ else w a₁) = w a₁ from by
-      simp [ha1a2, ha1b2, hwa2_ne_a1.symm, hwb2_ne_a1.symm]]
-  simp only [show (if b₁ = a₂ then b₂ else if b₁ = b₂ then a₂ else if b₁ = w a₂ then w b₂ else if b₁ = w b₂ then w a₂ else w b₁) = w b₁ from by
-      simp [hb1a2, hb1b2, hwa2_ne_b1.symm, hwb2_ne_b1.symm]]
-  simp only [h1ne, h2ne, ↓reduceIte]
+  rw [splice_apply_ne hL_ne, splice_apply_ne hR_ne, hw1_a2, hw1_b2, hw2_a1, hw2_b1]
   by_cases h1 : p = a₁
-  · subst h1; simp [ha1a2, ha1b2, hwa2_ne_a1.symm, hwb2_ne_a1.symm]
+  · subst h1; simp only [ha1a2, ha1b2, hwa2_ne_a1.symm, hwb2_ne_a1.symm, ↓reduceIte]
+    rw [splice_apply_ne h1ne]; simp
   · by_cases h2 : p = b₁
-    · subst h2; simp [hb1a2, hb1b2, hwa2_ne_b1.symm, hwb2_ne_b1.symm, hab1.symm]
+    · subst h2; simp only [hb1a2, hb1b2, hwa2_ne_b1.symm, hwb2_ne_b1.symm, hab1.symm, ↓reduceIte]
+      rw [splice_apply_ne h1ne]; simp [hab1.symm]
     · by_cases h3 : p = a₂
-      · subst h3; simp [ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hwb1_ne_a2.symm]
+      · subst h3; simp only [ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hwb1_ne_a2.symm, ↓reduceIte]
+        rw [splice_apply_ne h2ne]; simp
       · by_cases h4 : p = b₂
-        · subst h4; simp [ha1b2.symm, hb1b2.symm, hwa1_ne_b2.symm, hwb1_ne_b2.symm, hab2.symm]
+        · subst h4; simp only [ha1b2.symm, hb1b2.symm, hwa1_ne_b2.symm, hwb1_ne_b2.symm, hab2.symm, ↓reduceIte]
+          rw [splice_apply_ne h2ne]; simp [hab2.symm]
         · by_cases h5 : p = w a₁
-          · subst h5; simp [hwa1_ne_a1, hwa1_ne_b1, hwa1_ne_a2, hwa1_ne_b2, hwa1_ne_wa2, hwa1_ne_wb2]
+          · subst h5; simp only [hwa1_ne_a1, h1ne, hwa1_ne_a2, hwa1_ne_b2, hwa1_ne_wa2, hwa1_ne_wb2, ↓reduceIte]
+            rw [splice_apply_ne h1ne]; simp [hwa1_ne_a1, h1ne]
           · by_cases h6 : p = w b₁
-            · subst h6; simp [hwb1_ne_a1, hwb1_ne_b1, hwb1_ne_a2, hwb1_ne_b2, hwa1_ne_wb1.symm, hwb1_ne_wa2, hwb1_ne_wb2]
+            · subst h6; simp only [hwb1_ne_a1, hwb1_ne_b1, hwb1_ne_a2, hwb1_ne_b2, hwa1_ne_wb1.symm, hwb1_ne_wa2, hwb1_ne_wb2, ↓reduceIte]
+              rw [splice_apply_ne h1ne]; simp [hwb1_ne_a1, hwb1_ne_b1, hwa1_ne_wb1.symm]
             · by_cases h7 : p = w a₂
-              · subst h7; simp [hwa2_ne_a1, hwa2_ne_b1, hwa2_ne_a2, hwa2_ne_b2, hwa1_ne_wa2.symm, hwb1_ne_wa2.symm]
+              · subst h7; simp only [hwa2_ne_a1, hwa2_ne_b1, hwa2_ne_a2, h2ne, hwa1_ne_wa2.symm, hwb1_ne_wa2.symm, ↓reduceIte]
+                rw [splice_apply_ne h2ne]; simp [hwa2_ne_a2, h2ne]
               · by_cases h8 : p = w b₂
-                · subst h8; simp [hwb2_ne_a1, hwb2_ne_b1, hwb2_ne_a2, hwb2_ne_b2, hwa1_ne_wb2.symm, hwb1_ne_wb2.symm, hwa2_ne_wb2.symm]
-                · simp [h1, h2, h3, h4, h5, h6, h7, h8]
+                · subst h8; simp only [hwb2_ne_a1, hwb2_ne_b1, hwb2_ne_a2, hwb2_ne_b2, hwa1_ne_wb2.symm, hwb1_ne_wb2.symm, hwa2_ne_wb2.symm, ↓reduceIte]
+                  rw [splice_apply_ne h2ne]; simp [hwb2_ne_a2, hwb2_ne_b2, hwa2_ne_wb2.symm]
+                · simp only [h1, h2, h3, h4, h5, h6, h7, h8, ↓reduceIte]
+                  rw [splice_apply_ne h1ne, splice_apply_ne h2ne]
+                  simp [h1, h2, h3, h4, h5, h6, h7, h8]
 
 /-- Fundamental Half-Edge Confluence Lemma: contracting any two disjoint port pairs commutes
     unconditionally, including when 1 or 2 auxiliary wires directly link the two pairs. -/
@@ -304,28 +329,23 @@ private theorem splice_comm {P : Type} [DecidableEq P] {w : P → P}
     (hb1a2 : b₁ ≠ a₂) (hb1b2 : b₁ ≠ b₂) (hab2 : a₂ ≠ b₂) :
     splice (splice w a₁ b₁) a₂ b₂ = splice (splice w a₂ b₂) a₁ b₁ := by
   by_cases h1 : w a₁ = b₁
-  · have hw1 : splice w a₁ b₁ = w := by unfold splice; simp [h1]
-    rw [hw1]
+  · rw [splice_eq_self h1]
     by_cases h2 : w a₂ = b₂
-    · have hw2 : splice w a₂ b₂ = w := by unfold splice; simp [h2]
-      rw [hw2, hw1]
+    · rw [splice_eq_self h2, splice_eq_self h1]
     · have hwa2_ne_a1 : w a₂ ≠ a₁ := fun h => hb1a2 (by rw [← h1, ← h, hw.1 a₂])
       have hwb2_ne_a1 : w b₂ ≠ a₁ := fun h => hb1b2 (by rw [← h1, ← h, hw.1 b₂])
       have hkeep : splice w a₂ b₂ a₁ = b₁ := by
-        unfold splice
-        simp [h2, ha1a2, ha1b2, hwa2_ne_a1.symm, hwb2_ne_a1.symm, h1]
-      unfold splice at *
-      simp only [hkeep, ↓reduceIte]
+        rw [splice_apply_ne h2]
+        simp [ha1a2, ha1b2, hwa2_ne_a1.symm, hwb2_ne_a1.symm, h1]
+      rw [splice_eq_self hkeep]
   · by_cases h2 : w a₂ = b₂
-    · have hw2 : splice w a₂ b₂ = w := by unfold splice; simp [h2]
-      rw [hw2]
+    · rw [splice_eq_self h2]
       have hwa1_ne_a2 : w a₁ ≠ a₂ := fun h => ha1b2 (by rw [← h2, ← h, hw.1 a₁])
       have hwb1_ne_a2 : w b₁ ≠ a₂ := fun h => hb1b2 (by rw [← h2, ← h, hw.1 b₁])
       have hkeep : splice w a₁ b₁ a₂ = b₂ := by
-        unfold splice
-        simp [h1, ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hwb1_ne_a2.symm, h2]
-      unfold splice at *
-      simp only [hkeep, ↓reduceIte]
+        rw [splice_apply_ne h1]
+        simp [ha1a2.symm, hb1a2.symm, hwa1_ne_a2.symm, hwb1_ne_a2.symm, h2]
+      rw [splice_eq_self hkeep]
     · by_cases hwa1_a2 : w a₁ = a₂
       · by_cases hwb1_b2 : w b₁ = b₂
         · exact splice_comm_two_shared hw hab1 ha1a2 ha1b2 hb1a2 hb1b2 hab2 hwa1_a2 hwb1_b2
@@ -410,19 +430,19 @@ private theorem active_pairs_disjoint {α : Type} {w : Port α → Port α} (hw 
   · intro heq
     subst heq
     have hv := h1.2.symm.trans h2.2
-    exact hNe (Or.inl ⟨rfl, Port.mk.inj hv |>.1⟩)
+    exact hNe (Or.inl ⟨rfl, (Port.mk.inj hv).1⟩)
   · intro heq
     subst heq
     have hv := h1.2.symm.trans h2s
-    exact hNe (Or.inr ⟨rfl, Port.mk.inj hv |>.1⟩)
+    exact hNe (Or.inr ⟨rfl, (Port.mk.inj hv).1⟩)
   · intro heq
     subst heq
     have hu := h1s.symm.trans h2.2
-    exact hNe (Or.inr ⟨Port.mk.inj hu |>.1, rfl⟩)
+    exact hNe (Or.inr ⟨(Port.mk.inj hu).1, rfl⟩)
   · intro heq
     subst heq
     have hu := h1s.symm.trans h2s
-    exact hNe (Or.inl ⟨Port.mk.inj hu |>.1, rfl⟩)
+    exact hNe (Or.inl ⟨(Port.mk.inj hu).1, rfl⟩)
 
 /-- Headline Theorem 1 (Half-Edge Port-Map Interaction-Net Strong Confluence):
     1. Every half-edge `splice` preserves the loopless port-map involution `IsPortWiring`.
@@ -460,38 +480,33 @@ theorem thm_lqhc_port_map_interaction_net_confluence :
     ?_⟩
   intro α _ w u₁ v₁ u₂ v₂ hw h1 h2 hNe
   have hD := active_pairs_disjoint hw h1 h2 hNe
-  have hAnn1 : annihilateStep w u₁ v₁ =
-      spliceList w [(⟨u₁, 1⟩, ⟨v₁, 1⟩), (⟨u₁, 2⟩, ⟨v₁, 2⟩)] := rfl
-  have hV1 : ∀ p ∈ [(⟨u₁, 1⟩, ⟨v₁, 1⟩), (⟨u₁, 2⟩, ⟨v₁, 2⟩)], p.1 ≠ p.2 := by
+  let ops₁ : List (Port α × Port α) := [(⟨u₁, 1⟩, ⟨v₁, 1⟩), (⟨u₁, 2⟩, ⟨v₁, 2⟩)]
+  let ops₂ : List (Port α × Port α) := [(⟨u₂, 1⟩, ⟨v₂, 1⟩), (⟨u₂, 2⟩, ⟨v₂, 2⟩)]
+  have hV1 : ∀ p ∈ ops₁, p.1 ≠ p.2 := by
     intro p hp
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+    simp only [ops₁, List.mem_cons, List.not_mem_nil, or_false] at hp
     rcases hp with rfl | rfl <;> intro h <;> exact h1.1 (Port.mk.inj h).1
-  have hV2 : ∀ q ∈ [(⟨u₂, 1⟩, ⟨v₂, 1⟩), (⟨u₂, 2⟩, ⟨v₂, 2⟩)], q.1 ≠ q.2 := by
+  have hV2 : ∀ q ∈ ops₂, q.1 ≠ q.2 := by
     intro q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+    simp only [ops₂, List.mem_cons, List.not_mem_nil, or_false] at hq
     rcases hq with rfl | rfl <;> intro h <;> exact h2.1 (Port.mk.inj h).1
-  have hDisj : ∀ p ∈ [(⟨u₁, 1⟩, ⟨v₁, 1⟩), (⟨u₁, 2⟩, ⟨v₁, 2⟩)],
-      ∀ q ∈ [(⟨u₂, 1⟩, ⟨v₂, 1⟩), (⟨u₂, 2⟩, ⟨v₂, 2⟩)],
-        p.1 ≠ q.1 ∧ p.1 ≠ q.2 ∧ p.2 ≠ q.1 ∧ p.2 ≠ q.2 := by
+  have hDisj : ∀ p ∈ ops₁, ∀ q ∈ ops₂, p.1 ≠ q.1 ∧ p.1 ≠ q.2 ∧ p.2 ≠ q.1 ∧ p.2 ≠ q.2 := by
     intro p hp q hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp hq
+    simp only [ops₁, ops₂, List.mem_cons, List.not_mem_nil, or_false] at hp hq
     rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;>
       exact ⟨fun h => hD.1 (Port.mk.inj h).1, fun h => hD.2.1 (Port.mk.inj h).1,
              fun h => hD.2.2.1 (Port.mk.inj h).1, fun h => hD.2.2.2 (Port.mk.inj h).1⟩
   refine ⟨?_, ?_⟩
-  · rw [hAnn1]
-    exact spliceList_preserves_wiring _ hV1 w hw
-  · change spliceList (spliceList w [(⟨u₁, 1⟩, ⟨v₁, 1⟩), (⟨u₁, 2⟩, ⟨v₁, 2⟩)])
-        [(⟨u₂, 1⟩, ⟨v₂, 1⟩), (⟨u₂, 2⟩, ⟨v₂, 2⟩)] =
-      spliceList (spliceList w [(⟨u₂, 1⟩, ⟨v₂, 1⟩), (⟨u₂, 2⟩, ⟨v₂, 2⟩)])
-        [(⟨u₁, 1⟩, ⟨v₁, 1⟩), (⟨u₁, 2⟩, ⟨v₁, 2⟩)]
-    exact spliceList_comm _ _ hV1 hV2 hDisj w hw
+  · change IsPortWiring (spliceList w ops₁)
+    exact spliceList_preserves_wiring ops₁ hV1 w hw
+  · change spliceList (spliceList w ops₁) ops₂ = spliceList (spliceList w ops₂) ops₁
+    exact spliceList_comm ops₁ ops₂ hV1 hV2 hDisj w hw
 
 
 /-! ## Section 2: Arbitrary-Dimension `2^k` Walsh-Hadamard Orthogonality & MSE Preservation -/
 
 /-- Exact `2^k`-dimensional rational vector structured as a balanced binary tree. -/
-def Vec2 : Nat → Type
+abbrev Vec2 : Nat → Type
   | 0 => ℚ
   | k + 1 => Vec2 k × Vec2 k
 
@@ -535,18 +550,10 @@ private theorem vecSqNorm_parallelogram : ∀ {k : Nat} (a b : Vec2 k),
     have h2 := vecSqNorm_parallelogram a2 b2
     linarith
 
-private theorem vecSqNorm_scale : ∀ {k : Nat} (c : ℚ) (x : Vec2 k),
-    vecSqNorm (vecScale c x) = c ^ 2 * vecSqNorm x
-  | 0, c, x => by dsimp [vecSqNorm, vecScale]; ring
-  | _ + 1, c, (x1, x2) => by
-    dsimp [vecSqNorm, vecScale]
-    rw [vecSqNorm_scale c x1, vecSqNorm_scale c x2]
-    ring
-
 private theorem wht_add : ∀ {k : Nat} (x y : Vec2 k),
     wht (vecAdd x y) = vecAdd (wht x) (wht y)
   | 0, _, _ => rfl
-  | k + 1, (x1, x2), (y1, y2) => by
+  | _ + 1, (x1, x2), (y1, y2) => by
     have h1 := wht_add x1 y1
     have h2 := wht_add x2 y2
     have hadd_comm_assoc : ∀ {m : Nat} (a b c d : Vec2 m),
@@ -676,9 +683,9 @@ private theorem signFlip_sub : ∀ {k : Nat} (s x y : Vec2 k),
   | _ + 1, (s1, s2), (x1, x2), (y1, y2) =>
     Prod.ext (signFlip_sub s1 x1 y1) (signFlip_sub s2 x2 y2)
 
-private theorem vecScale_inv_cancel : ∀ {k : Nat} (c : ℚ) (hc : c ≠ 0) (x : Vec2 k),
+private theorem vecScale_inv_cancel : ∀ {k : Nat} (c : ℚ) (_hc : c ≠ 0) (x : Vec2 k),
     vecScale c⁻¹ (vecScale c x) = x
-  | 0, c, hc, x => by dsimp [vecScale]; field_simp [hc]
+  | 0, c, hc, x => by dsimp [vecScale]; rw [inv_mul_cancel_left₀ hc]
   | _ + 1, c, hc, (x1, x2) =>
     Prod.ext (vecScale_inv_cancel c hc x1) (vecScale_inv_cancel c hc x2)
 
@@ -771,21 +778,21 @@ private theorem e8_sub_closed {u v : Fin 8 → ℚ} (hu : IsE8Point u) (hv : IsE
     IsE8Point (fun i => u i - v i) := by
   rcases hu with ⟨zu, hzu, huq⟩ | ⟨zu, hzu, huq⟩ <;> rcases hv with ⟨zv, hzv, hvq⟩ | ⟨zv, hzv, hvq⟩
   · left
-    refine ⟨fun i => zu i - zv i, ?_, fun i => by rw [huq i, hvq i]; push_cast; ring⟩
+    refine ⟨fun i => zu i - zv i, ?_, fun i => by dsimp only; rw [huq i, hvq i]; push_cast; ring⟩
     rw [Finset.sum_sub_distrib]
     omega
   · right
-    refine ⟨fun i => zu i - zv i - 1, ?_, fun i => by rw [huq i, hvq i]; push_cast; ring⟩
+    refine ⟨fun i => zu i - zv i - 1, ?_, fun i => by dsimp only; rw [huq i, hvq i]; push_cast; ring⟩
     have hsum : (∑ i : Fin 8, (zu i - zv i - 1)) = (∑ i : Fin 8, zu i) - (∑ i : Fin 8, zv i) - 8 := by
       simp [Finset.sum_sub_distrib]
     rw [hsum]
     omega
   · right
-    refine ⟨fun i => zu i - zv i, ?_, fun i => by rw [huq i, hvq i]; push_cast; ring⟩
+    refine ⟨fun i => zu i - zv i, ?_, fun i => by dsimp only; rw [huq i, hvq i]; push_cast; ring⟩
     rw [Finset.sum_sub_distrib]
     omega
   · left
-    refine ⟨fun i => zu i - zv i, ?_, fun i => by rw [huq i, hvq i]; push_cast; ring⟩
+    refine ⟨fun i => zu i - zv i, ?_, fun i => by dsimp only; rw [huq i, hvq i]; push_cast; ring⟩
     rw [Finset.sum_sub_distrib]
     omega
 
@@ -814,7 +821,10 @@ private theorem e8_nonzero_sqNorm_ge_two {w : Fin 8 → ℚ} (hw : IsE8Point w)
       apply hi0
       rw [hwq i0, h0]
       norm_num
-    have hge1 : ∀ i : Fin 8, z i ≠ 0 → (1 : ℤ) ≤ (z i) ^ 2 := fun i hi => by nlinarith [Int.sq_nonneg (z i)]
+    have hge1 : ∀ i : Fin 8, z i ≠ 0 → (1 : ℤ) ≤ (z i) ^ 2 := by
+      intro i hi
+      have hcases : z i ≤ -1 ∨ 1 ≤ z i := by omega
+      rcases hcases with h | h <;> nlinarith
     by_cases hbig : ∃ j : Fin 8, (2 : ℤ) ≤ (z j) ^ 2
     · rcases hbig with ⟨j, hj⟩
       have hle : (z j) ^ 2 ≤ ∑ i : Fin 8, (z i) ^ 2 :=
@@ -905,37 +915,38 @@ theorem thm_lqhc_cyclotomic_z9_ring_and_e8_margin :
 /-! ## Section 4: Cayley-Graph Cryptographic Hash Homomorphism, Invariance & Obstructions -/
 
 /-- Left-seeded Cayley-graph walk hash `init * gen m₁ * gen m₂ * ... * gen m_L`. -/
-def cayleyWalk {G Σ : Type} [Monoid G] (gen : Σ → G) (init : G) (m : List Σ) : G :=
+def cayleyWalk {G A : Type} [Monoid G] (gen : A → G) (init : G) (m : List A) : G :=
   m.foldl (fun acc a => acc * gen a) init
 
 /-- Cayley-graph cryptographic hash `H(m) = cayleyWalk gen 1 m`. -/
-def cayleyHash {G Σ : Type} [Monoid G] (gen : Σ → G) (m : List Σ) : G :=
+def cayleyHash {G A : Type} [Monoid G] (gen : A → G) (m : List A) : G :=
   cayleyWalk gen 1 m
 
-private theorem cayleyWalk_left_mul {G Σ : Type} [Monoid G] (gen : Σ → G) (g : G) :
-    ∀ (m : List Σ) (h : G), cayleyWalk gen (g * h) m = g * cayleyWalk gen h m
+private theorem cayleyWalk_left_mul {G A : Type} [Monoid G] (gen : A → G) (g : G) :
+    ∀ (m : List A) (h : G), cayleyWalk gen (g * h) m = g * cayleyWalk gen h m
   | [], _ => rfl
   | a :: rest, h => by
-    dsimp [cayleyWalk]
+    change cayleyWalk gen (g * h * gen a) rest = g * cayleyWalk gen (h * gen a) rest
     rw [mul_assoc, cayleyWalk_left_mul gen g rest (h * gen a)]
 
-private theorem cayleyHash_append {G Σ : Type} [Monoid G] (gen : Σ → G) (m₁ m₂ : List Σ) :
+private theorem cayleyHash_append {G A : Type} [Monoid G] (gen : A → G) (m₁ m₂ : List A) :
     cayleyHash gen (m₁ ++ m₂) = cayleyHash gen m₁ * cayleyHash gen m₂ := by
   unfold cayleyHash cayleyWalk
   rw [List.foldl_append]
   have h := cayleyWalk_left_mul gen (List.foldl (fun acc a => acc * gen a) 1 m₁) m₂ 1
   simpa [cayleyWalk] using h
 
-private theorem cayleyWalk_parity {G Σ : Type} [Monoid G] (gen : Σ → G)
+private theorem cayleyWalk_parity {G A : Type} [Monoid G] (gen : A → G)
     (χ : G → Bool)
     (hχ_mul : ∀ x y : G, χ (x * y) = xor (χ x) (χ y))
-    (hχ_gen : ∀ a : Σ, χ (gen a) = true) :
-    ∀ (m : List Σ) (init : G),
+    (hχ_gen : ∀ a : A, χ (gen a) = true) :
+    ∀ (m : List A) (init : G),
       χ (cayleyWalk gen init m) = xor (χ init) (decide (m.length % 2 = 1))
   | [], init => by
     simp [cayleyWalk]
   | a :: rest, init => by
-    dsimp [cayleyWalk]
+    change χ (cayleyWalk gen (init * gen a) rest) =
+      xor (χ init) (decide ((rest.length + 1) % 2 = 1))
     rw [cayleyWalk_parity gen χ hχ_mul hχ_gen rest (init * gen a), hχ_mul, hχ_gen a]
     cases χ init <;> cases hmod : rest.length % 2 with
     | zero => simp [Nat.add_mod, hmod]
@@ -945,7 +956,7 @@ private theorem cayleyWalk_parity {G Σ : Type} [Monoid G] (gen : Σ → G)
       simp [Nat.add_mod, hmod]
 
 /-- Headline Theorem 4 (Cayley-Graph Hash Homomorphism, Right-Invariance & Structural Obstructions):
-    For any monoid `G` and generator map `gen : Σ → G`:
+    For any monoid `G` and generator map `gen : A → G`:
     1. Left-translation equivariance (right-invariance of the walk):
        `cayleyWalk gen (g * h) m = g * cayleyWalk gen h m`.
     2. Exact concatenation homomorphism:
@@ -957,33 +968,33 @@ private theorem cayleyWalk_parity {G Σ : Type} [Monoid G] (gen : Σ → G)
        satisfies `χ (H(m)) = decide (m.length % 2 = 1)`, forbidding odd/even collisions and
        motivating restriction to the non-bipartite simple index-2 subgroup `Ω(5, 𝔽₅)`. -/
 theorem thm_lqhc_cayley_hash_homomorphism_and_invariance :
-    (∀ {G Σ : Type} [Monoid G] (gen : Σ → G) (g h : G) (m : List Σ),
+    (∀ {G A : Type} [Monoid G] (gen : A → G) (g h : G) (m : List A),
       cayleyWalk gen (g * h) m = g * cayleyWalk gen h m) ∧
-    (∀ {G Σ : Type} [Monoid G] (gen : Σ → G) (m₁ m₂ : List Σ),
+    (∀ {G A : Type} [Monoid G] (gen : A → G) (m₁ m₂ : List A),
       cayleyHash gen (m₁ ++ m₂) = cayleyHash gen m₁ * cayleyHash gen m₂) ∧
-    (∀ {G Σ : Type} [Monoid G] (gen : Σ → G) (m₁ m₂ p s : List Σ),
+    (∀ {G A : Type} [Monoid G] (gen : A → G) (m₁ m₂ p s : List A),
       cayleyHash gen m₁ = cayleyHash gen m₂ →
       cayleyHash gen (p ++ m₁ ++ s) = cayleyHash gen (p ++ m₂ ++ s)) ∧
-    (∀ {G Σ : Type} [Monoid G] (gen : Σ → G) (a b : Σ),
+    (∀ {G A : Type} [Monoid G] (gen : A → G) (a b : A),
       (gen a * gen a = 1 → cayleyHash gen [a, a] = cayleyHash gen []) ∧
       (gen a * gen b = gen b * gen a → cayleyHash gen [a, b] = cayleyHash gen [b, a])) ∧
-    (∀ {G Σ : Type} [Monoid G] (gen : Σ → G) (χ : G → Bool),
+    (∀ {G A : Type} [Monoid G] (gen : A → G) (χ : G → Bool),
       χ 1 = false →
       (∀ x y : G, χ (x * y) = xor (χ x) (χ y)) →
-      (∀ a : Σ, χ (gen a) = true) →
-      ∀ m : List Σ, χ (cayleyHash gen m) = decide (m.length % 2 = 1)) := by
+      (∀ a : A, χ (gen a) = true) →
+      ∀ m : List A, χ (cayleyHash gen m) = decide (m.length % 2 = 1)) := by
   refine ⟨fun gen g h m => cayleyWalk_left_mul gen g m h,
     fun gen m₁ m₂ => cayleyHash_append gen m₁ m₂,
     ?_, ?_, ?_⟩
-  · intro G Σ _ gen m₁ m₂ p s hcol
+  · intro G A _ gen m₁ m₂ p s hcol
     rw [cayleyHash_append, cayleyHash_append, cayleyHash_append, cayleyHash_append, hcol]
-  · intro G Σ _ gen a b
+  · intro G A _ gen a b
     constructor
     · intro hinv
       simp [cayleyHash, cayleyWalk, hinv]
     · intro hcomm
       simp [cayleyHash, cayleyWalk, hcomm]
-  · intro G Σ _ gen χ h1 hmul hgen m
+  · intro G A _ gen χ h1 hmul hgen m
     unfold cayleyHash
     rw [cayleyWalk_parity gen χ hmul hgen m 1, h1]
     simp

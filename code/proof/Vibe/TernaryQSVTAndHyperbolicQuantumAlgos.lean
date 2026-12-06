@@ -201,11 +201,23 @@ theorem thm_tqsv_block_encoding_chebyshev_contraction_and_parity :
 
 /-- Exact power `ω^{k mod 3}` inside `ℤ[ζ_9]` (`Vibe.Ninth`, where `ω = ζ_9^3`). -/
 def tqsvOmegaPow (k : ℕ) : Vibe.Ninth :=
-  Vibe.Ninth.pow Vibe.Ninth.omega (k % 3)
+  match k % 3 with
+  | 0 => ⟨1, 0, 0, 0, 0, 0⟩
+  | 1 => ⟨0, 0, 0, 1, 0, 0⟩
+  | _ => ⟨-1, 0, 0, -1, 0, 0⟩
 
 /-- Exact power `ζ_9^{k mod 9}` inside `ℤ[ζ_9]` (`Vibe.Ninth`). -/
 def tqsvZeta9Pow (k : ℕ) : Vibe.Ninth :=
-  Vibe.Ninth.pow Vibe.Ninth.zeta9 (k % 9)
+  match k % 9 with
+  | 0 => ⟨1, 0, 0, 0, 0, 0⟩
+  | 1 => ⟨0, 1, 0, 0, 0, 0⟩
+  | 2 => ⟨0, 0, 1, 0, 0, 0⟩
+  | 3 => ⟨0, 0, 0, 1, 0, 0⟩
+  | 4 => ⟨0, 0, 0, 0, 1, 0⟩
+  | 5 => ⟨0, 0, 0, 0, 0, 1⟩
+  | 6 => ⟨-1, 0, 0, -1, 0, 0⟩
+  | 7 => ⟨0, -1, 0, 0, -1, 0⟩
+  | _ => ⟨0, 0, -1, 0, 0, -1⟩
 
 /-- Exact unnormalized 1-qutrit `QFT_3` matrix `(F_3)_{j,k} = ω^{j k}` over `ℤ[ζ_9]`. -/
 def tqsvQft3Mat : Matrix (Fin 3) (Fin 3) Vibe.Ninth :=
@@ -229,9 +241,11 @@ private theorem tqsv_zeta9Pow_mod (a b : ℕ) (h : a % 9 = b % 9) :
 
 private theorem tqsv_zeta9Pow_star_mul (a b : ℕ) :
     star (tqsvZeta9Pow a) * tqsvZeta9Pow b = tqsvZeta9Pow (9 - a % 9 + b % 9) := by
+  have hMod : (9 - a % 9 + b % 9) % 9 = (9 - a % 9 + b % 9) % 9 := rfl
   have ha : a % 9 < 9 := Nat.mod_lt a (by decide)
   have hb : b % 9 < 9 := Nat.mod_lt b (by decide)
   unfold tqsvZeta9Pow
+  clear hMod
   revert ha hb
   generalize a % 9 = r
   generalize b % 9 = s
@@ -244,7 +258,7 @@ private theorem tqsv_omega_orthogonality (j : ℕ) :
   have hCongr : ∀ k : Fin 3, tqsvOmegaPow (j * k.val) = tqsvOmegaPow ((j % 3) * k.val) := by
     intro k
     apply tqsv_omegaPow_mod
-    rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
+    simp [Nat.mul_mod]
   simp_rw [hCongr]
   have hj : j % 3 < 3 := Nat.mod_lt j (by decide)
   revert hj
@@ -258,7 +272,7 @@ private theorem tqsv_zeta9_orthogonality (j : ℕ) :
   have hCongr : ∀ k : Fin 9, tqsvZeta9Pow (j * k.val) = tqsvZeta9Pow ((j % 9) * k.val) := by
     intro k
     apply tqsv_zeta9Pow_mod
-    rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod]
+    simp [Nat.mul_mod]
   simp_rw [hCongr]
   have hj : j % 9 < 9 := Nat.mod_lt j (by decide)
   revert hj
@@ -268,12 +282,14 @@ private theorem tqsv_zeta9_orthogonality (j : ℕ) :
 
 private theorem tqsv_qft3_unitary :
     tqsvQft3Matᴴ * tqsvQft3Mat = (Vibe.Ninth.ofInt 3) • (1 : Matrix (Fin 3) (Fin 3) Vibe.Ninth) := by
-  ext i j
+  apply Matrix.ext
+  intro i j
   fin_cases i <;> fin_cases j <;> decide
 
 private theorem tqsv_qft9_unitary :
     tqsvQft9Matᴴ * tqsvQft9Mat = (Vibe.Ninth.ofInt 9) • (1 : Matrix (Fin 9) (Fin 9) Vibe.Ninth) := by
-  ext i j
+  apply Matrix.ext
+  intro i j
   rw [Matrix.mul_apply]
   have hTerm : ∀ k : Fin 9,
       (tqsvQft9Matᴴ i k) * (tqsvQft9Mat k j) = tqsvZeta9Pow ((9 + j.val - i.val) * k.val) := by
@@ -297,14 +313,13 @@ private theorem tqsv_qft9_unitary :
   simp_rw [hTerm, tqsv_zeta9_orthogonality]
   by_cases hij : i = j
   · subst hij
-    have hMod : (9 + i.val - i.val) % 9 = 0 := by omega
-    simp [hMod, Matrix.one_apply]
+    simp
   · have hNe : i.val ≠ j.val := fun h => hij (Fin.ext h)
     have hMod : (9 + j.val - i.val) % 9 ≠ 0 := by
       have hi := i.isLt
       have hj := j.isLt
       omega
-    simp [hij, hMod, Matrix.one_apply]
+    simp [hij, hMod]
 
 private theorem tqsv_pow3_not_dvd_pow2 (n k : ℕ) (hk : 1 ≤ k) : ¬ (3 ^ k ∣ 2 ^ n) := by
   intro hDvd
@@ -406,39 +421,48 @@ private theorem tqsv_trace_conjugacy_invariance {R : Type} [CommRing R] {n : ℕ
     (S : Finset α) (f : α → Matrix (Fin n) (Fin n) R)
     (U Uinv : Matrix (Fin n) (Fin n) R) (hInv : Uinv * U = 1) :
     Matrix.trace (∑ x ∈ S, U * f x * Uinv) = Matrix.trace (∑ x ∈ S, f x) := by
-  rw [map_sum, map_sum]
+  rw [Matrix.trace_sum, Matrix.trace_sum]
   apply Finset.sum_congr rfl
   intro x _
   rw [Matrix.trace_mul_comm (U * f x) Uinv, ← Matrix.mul_assoc, hInv, Matrix.one_mul]
 
-private theorem tqsv_d27_hsp_witnesses :
-    (∀ g : Fin 27, ∀ t : Fin 3,
+private theorem tqsv_d27_center_normal :
+    ∀ g : Fin 27, ∀ t : Fin 3,
       ∃ s : Fin 3,
         Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul
           (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul g (tqsvD27Center t))
-          (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Inv g) = tqsvD27Center s) ∧
-    (∀ t : Fin 3,
-      Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul
-        (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS
-          (tqsvD27ConjSub3 0 t))
-        (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Inv Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS) =
-        tqsvD27ConjSub3 1 t) ∧
-    (∀ t : Fin 3,
-      Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul
-        (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS
-          (tqsvD27ConjSub3 1 t))
-        (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Inv Vibe.CurvedOverlapAndSU3UnifiedQCA.d27GenS) =
-        tqsvD27ConjSub3 2 t) ∧
-    (∀ c : Fin 3, ∀ s t : Fin 3,
-      ∃ r : Fin 3,
-        Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Mul (tqsvD27ConjSub3 c s) (tqsvD27ConjSub3 c t) =
-          tqsvD27ConjSub3 c r) ∧
-    (∀ u v c₁ c₂ : Fin 3, tqsvD27Char1DSum u v c₁ = tqsvD27Char1DSum u v c₂) ∧
-    (∀ c : Fin 3, tqsvD27Sub3Proj3 c * tqsvD27Sub3Proj3 c =
-      (Vibe.Ninth.ofInt 3) • tqsvD27Sub3Proj3 c ∧
-      Matrix.trace (tqsvD27Sub3Proj3 c) = Vibe.Ninth.ofInt 3) ∧
-    (∀ c₁ c₂ : Fin 3, c₁ ≠ c₂ → tqsvD27Sub3Proj3 c₁ * tqsvD27Sub3Proj3 c₂ = 0) := by
+          (Vibe.CurvedOverlapAndSU3UnifiedQCA.d27Inv g) = tqsvD27Center s := by
   decide
+
+private theorem tqsv_d27_char1d_eq :
+    ∀ u v c₁ c₂ : Fin 3, tqsvD27Char1DSum u v c₁ = tqsvD27Char1DSum u v c₂ := by
+  have hAB : ∀ c t : Fin 3,
+      Vibe.CurvedOverlapAndSU3UnifiedQCA.d27A (tqsvD27ConjSub3 c t) =
+        Vibe.CurvedOverlapAndSU3UnifiedQCA.d27A (tqsvD27ConjSub3 0 t) ∧
+      Vibe.CurvedOverlapAndSU3UnifiedQCA.d27B (tqsvD27ConjSub3 c t) =
+        Vibe.CurvedOverlapAndSU3UnifiedQCA.d27B (tqsvD27ConjSub3 0 t) := by
+    decide
+  intro u v c₁ c₂
+  unfold tqsvD27Char1DSum
+  apply Finset.sum_congr rfl
+  intro t _
+  rw [(hAB c₁ t).1, (hAB c₁ t).2, (hAB c₂ t).1, (hAB c₂ t).2]
+
+private theorem tqsv_d27_proj_idem_trace :
+    ∀ c : Fin 3, tqsvD27Sub3Proj3 c * tqsvD27Sub3Proj3 c =
+      (Vibe.Ninth.ofInt 3) • tqsvD27Sub3Proj3 c ∧
+      Matrix.trace (tqsvD27Sub3Proj3 c) = Vibe.Ninth.ofInt 3 := by
+  intro c
+  fin_cases c <;>
+    exact ⟨by apply Matrix.ext; intro i j; fin_cases i <;> fin_cases j <;> decide, by decide⟩
+
+private theorem tqsv_d27_proj_orth :
+    ∀ c₁ c₂ : Fin 3, c₁ ≠ c₂ → tqsvD27Sub3Proj3 c₁ * tqsvD27Sub3Proj3 c₂ = 0 := by
+  intro c₁ c₂ hne
+  fin_cases c₁ <;> fin_cases c₂
+  all_goals first
+    | exact absurd rfl hne
+    | (apply Matrix.ext; intro i j; fin_cases i <;> fin_cases j <;> decide)
 
 private theorem tqsv_2t_hsp_witnesses :
     (∀ k : Fin 4, ∀ s t : Fin 3,
@@ -504,8 +528,8 @@ theorem thm_tqsv_nonabelian_hsp_delta27_and_2t_irrep_conjugacy :
         tqsvDot3 (tqsv2TFixedAxis k₁) (tqsv2TFixedAxis k₂) = -1)) := by
   refine ⟨fun S f U Uinv hInv => tqsv_trace_conjugacy_invariance S f U Uinv hInv,
     ⟨by decide, by decide⟩, ?_, ?_⟩
-  · exact ⟨tqsv_d27_hsp_witnesses.1, tqsv_d27_hsp_witnesses.2.2.2.2.1,
-      tqsv_d27_hsp_witnesses.2.2.2.2.2.1, tqsv_d27_hsp_witnesses.2.2.2.2.2.2⟩
+  · exact ⟨tqsv_d27_center_normal, tqsv_d27_char1d_eq,
+      tqsv_d27_proj_idem_trace, tqsv_d27_proj_orth⟩
   · refine ⟨tqsv_2t_hsp_witnesses.1, tqsv_2t_hsp_witnesses.2.1,
       tqsv_2t_hsp_witnesses.2.2.1, ?_⟩
     intro k₁ k₂ hne
@@ -533,7 +557,7 @@ def tqsvQuerySteps (D : ℕ) : ℕ :=
 /-- Exact second moment `q_D(r) = E[(|G_D| / 3^D)^2]` of the surviving-branch fraction in a
     depth-`D` ternary bucket-brigade tree when each router survives error-free independently
     with probability `r ∈ [0, 1]`. -/
-def tqsvSecondMoment : ℕ → ℝ → ℝ
+noncomputable def tqsvSecondMoment : ℕ → ℝ → ℝ
   | 0, _ => 1
   | D + 1, r => (r / 3) * tqsvSecondMoment D r + (2 * r / 3) * (r ^ D) ^ 2
 
@@ -598,7 +622,7 @@ private theorem tqsv_second_moment_bounds : ∀ (D : ℕ) (r : ℝ),
       linarith
     · nlinarith [hIH.2]
 
-private theorem tqsv_bernoulli_lower (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
+private theorem tqsv_bernoulli_lower (p : ℝ) (_hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
     ∀ k : ℕ, 1 - (k : ℝ) * p ≤ (1 - p) ^ k := by
   intro k
   induction k with
@@ -647,6 +671,7 @@ theorem thm_tqsv_ternary_bucket_brigade_qram_active_and_infidelity_bound :
   · intro D
     unfold tqsvMemorySize
     rw [← mul_pow]
+    norm_num
   · intro D p hp0 hp1
     set r : ℝ := (1 - p) ^ tqsvQuerySteps D with hrDef
     have hr0 : 0 ≤ r := pow_nonneg (by linarith) _

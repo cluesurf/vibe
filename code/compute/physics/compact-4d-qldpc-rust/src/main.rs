@@ -593,6 +593,8 @@ struct ChainComplex4D {
     d2_rows_z: Vec<Vec<(usize, i32)>>,
     d3_cols_z: Vec<Vec<(usize, i32)>>,
     d4_cols_z: Vec<Vec<(usize, i32)>>,
+    /// For Davis covers: maps each lifted 2-cell qp in 0..f2 to its base M_Davis 2-cell in 0..144.
+    base_pent_of: Vec<usize>,
 }
 
 struct CodeAuditResult {
@@ -1046,11 +1048,123 @@ fn upper_bound_gf3_distance(
     best_wt
 }
 
+/// Find all nontrivial weight-2 cycles [(p1, 1), (p2, c2)] in ker(H) \ im(G^T).
+fn find_weight2_cycles(
+    n: usize,
+    h_cols: &[Vec<(usize, u8)>],
+    stab_span: &mut BitPackedGF3Span,
+) -> Vec<(usize, usize, u8)> {
+    let mut out = Vec::new();
+    for p1 in 0..n {
+        for p2 in (p1 + 1)..n {
+            if h_cols[p1].len() != h_cols[p2].len() {
+                continue;
+            }
+            for c2 in 1u8..=2u8 {
+                let mut ok = true;
+                for (a, b) in h_cols[p1].iter().zip(h_cols[p2].iter()) {
+                    if a.0 != b.0 || (a.1 + b.1 * c2) % 3 != 0 {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok && !stab_span.in_span(&[(p1, 1), (p2, c2)]) {
+                    out.push((p1, p2, c2));
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Lift base weight-2 cycles from M_Davis into connected preimage components of a degree-m cover.
+/// Every connected preimage component is explicitly verified: H z = 0 mod 3 AND z not in im(G^T).
+fn transfer_component_upper_bound(
+    n: usize,
+    base_pent_of: &[usize],
+    base_wt2: &[(usize, usize, u8)],
+    h_rows: &[Vec<(usize, u8)>],
+    h_cols: &[Vec<(usize, u8)>],
+    stab_rows: &[Vec<(usize, u8)>],
+    stab_span: &mut BitPackedGF3Span,
+) -> usize {
+    if base_pent_of.is_empty() || base_wt2.is_empty() {
+        return n + 1;
+    }
+    let mut preimage = vec![Vec::<usize>::new(); 144];
+    for (qp, &bp) in base_pent_of.iter().enumerate() {
+        preimage[bp].push(qp);
+    }
+    let mut best_wt = n + 1;
+    let mut in_subset = vec![0u8; n];
+    let mut visited = vec![false; n];
+    for &(p1, p2, c2) in base_wt2 {
+        let mut nodes = Vec::with_capacity(preimage[p1].len() + preimage[p2].len());
+        for &q in &preimage[p1] {
+            in_subset[q] = 1;
+            visited[q] = false;
+            nodes.push(q);
+        }
+        for &q in &preimage[p2] {
+            in_subset[q] = c2;
+            visited[q] = false;
+            nodes.push(q);
+        }
+        for &start in &nodes {
+            if visited[start] {
+                continue;
+            }
+            let mut comp = Vec::new();
+            let mut q = VecDeque::new();
+            visited[start] = true;
+            q.push_back(start);
+            while let Some(u) = q.pop_front() {
+                comp.push(u);
+                for &(chk, _) in &h_cols[u] {
+                    for &(v, _) in &h_rows[chk] {
+                        if in_subset[v] != 0 && !visited[v] {
+                            visited[v] = true;
+                            q.push_back(v);
+                        }
+                    }
+                }
+            }
+            let mut z = vec![0u8; n];
+            for &u in &comp {
+                z[u] = in_subset[u];
+            }
+            let syn = apply_gf3_rows(h_rows, &z);
+            if !syn.iter().all(|&s| s == 0) {
+                continue;
+            }
+            let sp = sparse_from_dense(&z);
+            if stab_span.in_span(&sp) {
+                continue;
+            }
+            let wt = greedy_reduce_logical(&mut z, stab_rows);
+            if wt < best_wt {
+                let syn_r = apply_gf3_rows(h_rows, &z);
+                assert!(syn_r.iter().all(|&s| s == 0));
+                let sp_r = sparse_from_dense(&z);
+                assert!(!stab_span.in_span(&sp_r));
+                assert_eq!(sp_r.len(), wt);
+                best_wt = wt;
+            }
+        }
+        for &u in &nodes {
+            in_subset[u] = 0;
+        }
+    }
+    best_wt
+}
+
 fn audit_complex(
     cx: &ChainComplex4D,
     exhaustive_limit: usize,
     isd_trials: usize,
     ball_seeds: usize,
+    base_wt2_z: &[(usize, usize, u8)],
+    base_wt2_x: &[(usize, usize, u8)],
     seed: u64,
 ) -> CodeAuditResult {
     let t0 = Instant::now();
@@ -1163,7 +1277,16 @@ fn audit_complex(
     let (dz_lower, dz_upper, dz_exact) = if let Some(w) = dz_found {
         (w, w, true)
     } else {
-        let up = upper_bound_gf3_distance(
+        let up_transfer = transfer_component_upper_bound(
+            cx.f2,
+            &cx.base_pent_of,
+            base_wt2_z,
+            &hx_rows,
+            &hx_cols,
+            &hz_rows,
+            &mut span_hz,
+        );
+        let up_isd = upper_bound_gf3_distance(
             cx.f2,
             &hx_rows,
             &hx_cols,
@@ -1173,6 +1296,7 @@ fn audit_complex(
             ball_seeds,
             seed ^ 0x1111,
         );
+        let up = up_transfer.min(up_isd);
         let lo = exhaustive_limit + 1;
         assert!(lo <= up, "dz lower {} > upper {} on {}", lo, up, cx.name);
         (lo, up, lo == up)
@@ -1188,7 +1312,16 @@ fn audit_complex(
     let (dx_lower, dx_upper, dx_exact) = if let Some(w) = dx_found {
         (w, w, true)
     } else {
-        let up = upper_bound_gf3_distance(
+        let up_transfer = transfer_component_upper_bound(
+            cx.f2,
+            &cx.base_pent_of,
+            base_wt2_x,
+            &hz_rows,
+            &hz_cols,
+            &hx_rows,
+            &mut span_hx,
+        );
+        let up_isd = upper_bound_gf3_distance(
             cx.f2,
             &hz_rows,
             &hz_cols,
@@ -1198,6 +1331,7 @@ fn audit_complex(
             ball_seeds,
             seed ^ 0x2222,
         );
+        let up = up_transfer.min(up_isd);
         let lo = exhaustive_limit + 1;
         assert!(lo <= up, "dx lower {} > upper {} on {}", lo, up, cx.name);
         (lo, up, lo == up)
@@ -1253,6 +1387,7 @@ struct DavisBaseData {
     gen_dir: Vec<i32>,
     canon_u: Vec<usize>,
     pent_relators: Vec<Vec<(usize, i32)>>,
+    pent_orbit: Vec<usize>,
     edge_oriented_verts: Vec<(usize, usize)>,
     pent_edge_signs: Vec<Vec<(usize, i32)>>,
     dodec_pent_signs: Vec<Vec<(usize, i32)>>,
@@ -1407,6 +1542,7 @@ fn build_davis_base(p120: &Polytope120) -> DavisBaseData {
         gen_dir,
         canon_u,
         pent_relators,
+        pent_orbit,
         edge_oriented_verts,
         pent_edge_signs,
         dodec_pent_signs,
@@ -1607,6 +1743,8 @@ fn build_davis_cover(
         d4_cols_z.push(col);
     }
 
+    let base_pent_of: Vec<usize> = pent_reps.iter().map(|&(_, p)| base.pent_orbit[p]).collect();
+
     ChainComplex4D {
         name: name.to_string(),
         family: "Davis {5,3,3,5}".to_string(),
@@ -1620,6 +1758,7 @@ fn build_davis_cover(
         d2_rows_z,
         d3_cols_z,
         d4_cols_z,
+        base_pent_of,
     }
 }
 
@@ -2059,6 +2198,7 @@ fn build_right_angled_120cell_manifold(
         d2_rows_z,
         d3_cols_z,
         d4_cols_z,
+        base_pent_of: Vec::new(),
     }
 }
 
@@ -2209,20 +2349,42 @@ fn main() {
     let mut results: Vec<CodeAuditResult> = Vec::new();
     let mut cover_cocycle_info: Vec<(String, usize, usize, usize, Vec<usize>)> = Vec::new();
 
-    // 1. Base M_Davis (m = 1, n = 144)
-    {
+    // 1. Base M_Davis (m = 1, n = 144) + extract all base weight-2 cycles for covering-space transfer bounds
+    let (base_wt2_z, base_wt2_x) = {
         let gen_id = vec![0usize; 60];
         let cx = build_davis_cover("M_Davis (m=1)", &p120, &base, 1, &|_, _| 0, &gen_id, &gen_id);
-        let r = audit_complex(&cx, 4, 20, 12, 0xD001);
+        let d2_cols_z = transpose_sparse_z(cx.f2, &cx.d2_rows_z);
+        let hx_cols = to_gf3_sparse(&d2_cols_z);
+        let d3_rows_z = transpose_sparse_z(cx.f2, &cx.d3_cols_z);
+        let hz_cols = to_gf3_sparse(&d3_rows_z);
+        let hx_rows = to_gf3_sparse(&cx.d2_rows_z);
+        let hz_rows = to_gf3_sparse(&cx.d3_cols_z);
+        let mut sp_hz = BitPackedGF3Span::new(cx.f2, hz_rows.len());
+        for r in &hz_rows {
+            sp_hz.add_row(r);
+        }
+        let mut sp_hx = BitPackedGF3Span::new(cx.f2, hx_rows.len());
+        for r in &hx_rows {
+            sp_hx.add_row(r);
+        }
+        let wt2_z = find_weight2_cycles(cx.f2, &hx_cols, &mut sp_hz);
+        let wt2_x = find_weight2_cycles(cx.f2, &hz_cols, &mut sp_hx);
+        println!(
+            "Base M_Davis weight-2 logical cycles: primal={}, dual={}",
+            wt2_z.len(),
+            wt2_x.len()
+        );
+        let r = audit_complex(&cx, 4, 20, 12, &[], &[], 0xD001);
         print_summary_row(&r);
         results.push(r);
-    }
+        (wt2_z, wt2_x)
+    };
 
     // 2. M_Davis Z_2 cover (m = 2, n = 288)
     {
         let (gi, ginv, nz) = select_best_abelian_cover(&b_f2, 2, 1, 0xD002);
         let cx = build_davis_cover("M_Davis Z_2 (m=2)", &p120, &base, 2, &|a, b| fp_pow_mul(2, 1, a, b), &gi, &ginv);
-        let r = audit_complex(&cx, 4, 15, 16, 0xD002);
+        let r = audit_complex(&cx, 4, 15, 16, &base_wt2_z, &base_wt2_x, 0xD002);
         print_summary_row(&r);
         cover_cocycle_info.push((r.name.clone(), 2, 1, nz, gi));
         results.push(r);
@@ -2232,7 +2394,7 @@ fn main() {
     {
         let (gi, ginv, nz) = select_best_abelian_cover(&b_f3, 3, 1, 0xD003);
         let cx = build_davis_cover("M_Davis Z_3 (m=3)", &p120, &base, 3, &|a, b| fp_pow_mul(3, 1, a, b), &gi, &ginv);
-        let r = audit_complex(&cx, 5, 15, 16, 0xD003);
+        let r = audit_complex(&cx, 5, 15, 16, &base_wt2_z, &base_wt2_x, 0xD003);
         print_summary_row(&r);
         cover_cocycle_info.push((r.name.clone(), 3, 1, nz, gi));
         results.push(r);
@@ -2242,7 +2404,7 @@ fn main() {
     {
         let (gi, ginv, nz) = select_best_abelian_cover(&b_f2, 2, 2, 0xD004);
         let cx = build_davis_cover("M_Davis Z_2^2 (m=4)", &p120, &base, 4, &|a, b| fp_pow_mul(2, 2, a, b), &gi, &ginv);
-        let r = audit_complex(&cx, 5, 12, 16, 0xD004);
+        let r = audit_complex(&cx, 5, 12, 16, &base_wt2_z, &base_wt2_x, 0xD004);
         print_summary_row(&r);
         cover_cocycle_info.push((r.name.clone(), 2, 2, nz, gi));
         results.push(r);
@@ -2252,7 +2414,7 @@ fn main() {
     {
         let (gi, ginv, nz) = select_best_abelian_cover(&b_f5, 5, 1, 0xD005);
         let cx = build_davis_cover("M_Davis Z_5 (m=5)", &p120, &base, 5, &|a, b| fp_pow_mul(5, 1, a, b), &gi, &ginv);
-        let r = audit_complex(&cx, 5, 12, 24, 0xD005);
+        let r = audit_complex(&cx, 6, 12, 24, &base_wt2_z, &base_wt2_x, 0xD005);
         print_summary_row(&r);
         cover_cocycle_info.push((r.name.clone(), 5, 1, nz, gi));
         results.push(r);
@@ -2262,7 +2424,7 @@ fn main() {
     {
         let (gi, ginv, nz) = select_best_abelian_cover(&b_f7, 7, 1, 0xD007);
         let cx = build_davis_cover("M_Davis Z_7 (m=7)", &p120, &base, 7, &|a, b| fp_pow_mul(7, 1, a, b), &gi, &ginv);
-        let r = audit_complex(&cx, 5, 10, 24, 0xD007);
+        let r = audit_complex(&cx, 6, 10, 24, &base_wt2_z, &base_wt2_x, 0xD007);
         print_summary_row(&r);
         cover_cocycle_info.push((r.name.clone(), 7, 1, nz, gi));
         results.push(r);
@@ -2272,7 +2434,7 @@ fn main() {
     {
         let (gi, ginv, nz) = select_best_abelian_cover(&b_f3, 3, 2, 0xD009);
         let cx = build_davis_cover("M_Davis Z_3^2 (m=9)", &p120, &base, 9, &|a, b| fp_pow_mul(3, 2, a, b), &gi, &ginv);
-        let r = audit_complex(&cx, 5, 8, 24, 0xD009);
+        let r = audit_complex(&cx, 5, 8, 24, &base_wt2_z, &base_wt2_x, 0xD009);
         print_summary_row(&r);
         cover_cocycle_info.push((r.name.clone(), 3, 2, nz, gi));
         results.push(r);
@@ -2282,7 +2444,7 @@ fn main() {
     {
         let (gi, ginv, nz) = select_best_abelian_cover(&b_f11, 11, 1, 0xD011);
         let cx = build_davis_cover("M_Davis Z_11 (m=11)", &p120, &base, 11, &|a, b| fp_pow_mul(11, 1, a, b), &gi, &ginv);
-        let r = audit_complex(&cx, 5, 8, 24, 0xD011);
+        let r = audit_complex(&cx, 5, 8, 24, &base_wt2_z, &base_wt2_x, 0xD011);
         print_summary_row(&r);
         cover_cocycle_info.push((r.name.clone(), 11, 1, nz, gi));
         results.push(r);
@@ -2292,7 +2454,7 @@ fn main() {
     {
         let (gi, ginv, nz) = select_best_abelian_cover(&b_f5, 5, 2, 0xD025);
         let cx = build_davis_cover("M_Davis Z_5^2 (m=25)", &p120, &base, 25, &|a, b| fp_pow_mul(5, 2, a, b), &gi, &ginv);
-        let r = audit_complex(&cx, 4, 4, 12, 0xD025);
+        let r = audit_complex(&cx, 4, 4, 12, &base_wt2_z, &base_wt2_x, 0xD025);
         print_summary_row(&r);
         cover_cocycle_info.push((r.name.clone(), 5, 2, nz, gi));
         results.push(r);
@@ -2302,7 +2464,7 @@ fn main() {
     {
         let (gi, ginv, nz) = select_best_abelian_cover(&b_f2, 2, 5, 0xD032);
         let cx = build_davis_cover("M_Davis Z_2^5 (m=32)", &p120, &base, 32, &|a, b| fp_pow_mul(2, 5, a, b), &gi, &ginv);
-        let r = audit_complex(&cx, 4, 3, 10, 0xD032);
+        let r = audit_complex(&cx, 4, 3, 10, &base_wt2_z, &base_wt2_x, 0xD032);
         print_summary_row(&r);
         cover_cocycle_info.push((r.name.clone(), 2, 5, nz, gi));
         results.push(r);
@@ -2319,7 +2481,7 @@ fn main() {
             );
             let label = format!("M_RA {{5,3,3,4}} (N={})", 1usize << r_bits);
             let cx = build_right_angled_120cell_manifold(&label, &p120, r_bits, &col);
-            let res = audit_complex(&cx, 4, 3, 12, 0x5334);
+            let res = audit_complex(&cx, 4, 3, 12, &[], &[], 0x5334);
             print_summary_row(&res);
             results.push(res);
             ra_coloring_r = Some((r_bits, col));
@@ -2410,7 +2572,7 @@ mod tests {
         let base = build_davis_base(&p);
         let gen_id = vec![0usize; 60];
         let cx = build_davis_cover("M_Davis", &p, &base, 1, &|_, _| 0, &gen_id, &gen_id);
-        let r = audit_complex(&cx, 3, 6, 4, 0x1234);
+        let r = audit_complex(&cx, 3, 6, 4, &[], &[], 0x1234);
         assert_eq!(r.f, [1, 60, 144, 60, 1]);
         assert_eq!(r.chi, 26);
         assert_eq!(r.z_defects, [0, 0, 0]);
@@ -2435,7 +2597,7 @@ mod tests {
             &gi,
             &ginv,
         );
-        let r = audit_complex(&cx, 4, 4, 4, 0xD005);
+        let r = audit_complex(&cx, 4, 4, 4, &[], &[], 0xD005);
         assert_eq!(r.f, [5, 300, 720, 300, 5]);
         assert_eq!(r.chi, 130);
         assert!(r.poincare_duality_ok);
@@ -2451,7 +2613,7 @@ mod tests {
         let p = build_polytope_120();
         let col = find_right_angled_120cell_coloring(&p, 5).expect("F_2^5 coloring exists");
         let cx = build_right_angled_120cell_manifold("M_RA", &p, 5, &col);
-        let r = audit_complex(&cx, 3, 2, 2, 0x5334);
+        let r = audit_complex(&cx, 3, 2, 2, &[], &[], 0x5334);
         assert_eq!(r.f, [1200, 4800, 5760, 1920, 32]);
         assert_eq!(r.chi, 272);
         assert_eq!(r.betti_gf3, [1, 0, 270, 0, 1]);
