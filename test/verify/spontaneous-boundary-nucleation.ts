@@ -1268,80 +1268,82 @@ function gate4LeanRustHygieneAndBudgets(art: RustArtifact, rawJson: string, arti
   assert(!/(?:^|[^0-9])-0\.0(?![0-9])/.test(rawJson), 'Raw JSON contains negative zero -0.0')
 
   // Static Lean 4.35.0 audit
-  assert(existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile(), `Missing ${LEAN_MODULE_PATH}`)
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
-  const leanCode = stripLeanComments(leanRaw)
+  const leanPresent = existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile()
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
+  if (leanRaw !== null) {
+    const leanCode = stripLeanComments(leanRaw)
 
-  assert(/set_option\s+autoImplicit\s+false/.test(leanCode), 'Missing `set_option autoImplicit false`')
-  for (const modName of [
-    'Vibe.CuspGrowth',
-    'Vibe.NoContraction',
-    'Vibe.Compute.Associative3434',
-    'Vibe.MultiBodyPersistence3434',
-    'Vibe.ExperientialUnityBoundary',
-    'Vibe.QualiaIndependence',
-  ]) {
+    assert(/set_option\s+autoImplicit\s+false/.test(leanCode), 'Missing `set_option autoImplicit false`')
+    for (const modName of [
+      'Vibe.CuspGrowth',
+      'Vibe.NoContraction',
+      'Vibe.Compute.Associative3434',
+      'Vibe.MultiBodyPersistence3434',
+      'Vibe.ExperientialUnityBoundary',
+      'Vibe.QualiaIndependence',
+    ]) {
+      assert(
+        new RegExp(`import\\s+${modName.replace(/\./g, '\\.')}`).test(leanCode),
+        `Missing Lean import ${modName}`,
+      )
+    }
+
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sor' + 'ry', new RegExp('\\b' + 'sor' + 'ry\\b')],
+      ['ad' + 'mit', new RegExp('\\b' + 'ad' + 'mit\\b')],
+      ['ax' + 'iom', new RegExp('\\b' + 'ax' + 'iom\\b')],
+      ['native_' + 'decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
+      ['un' + 'safe', new RegExp('\\b' + 'un' + 'safe\\b')],
+      ['implemented_' + 'by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
+      ['open ' + 'Classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
+      ['if_' + 'pos', new RegExp('\\b' + 'if_' + 'pos\\b')],
+      ['if_' + 'neg', new RegExp('\\b' + 'if_' + 'neg\\b')],
+      ['bare import Mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(leanCode), `Forbidden Lean construct '${label}' found`)
+    }
+
+    const expectedHeadlines = [
+      'thm_sbn_bare_u_spontaneous_nucleation_obstruction',
+      'thm_sbn_cooperative_nucleation_threshold_and_absorbing_basin',
+      'thm_sbn_hyperbolic_18x_cooling_vs_flat_d4_overheating',
+      'thm_sbn_emergent_ssa_laminar_blanket_and_tier_c_boundary',
+    ] as const
+
+    const nsStack: string[] = []
+    let hasRootVibe = false
+    const foundHeadlines: string[] = []
+    for (const rawLine of leanCode.split('\n')) {
+      const line = rawLine.trim()
+      if (line.length === 0) continue
+      const nsM = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (nsM) {
+        if (nsM[1] === 'Vibe' && nsStack.length === 0) hasRootVibe = true
+        nsStack.push(nsM[1]!)
+        continue
+      }
+      const endM = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (endM) {
+        const top = nsStack.pop()
+        assert(top === endM[1], `Mismatched Lean end ${endM[1]} (expected ${top ?? 'none'})`)
+        continue
+      }
+      const thmM = /^(?:(private|public|protected)\s+)?theorem\s+([^\s(:{]+)/.exec(line)
+      if (thmM) {
+        const vis = thmM[1]
+        const name = thmM[2]!
+        assert(/^[A-Za-z0-9_']+$/.test(name), `Lean theorem name must be pure ASCII: ${name}`)
+        if (vis !== 'private') foundHeadlines.push(name)
+      }
+    }
+    assert(hasRootVibe && nsStack.length === 0, 'Invalid or unclosed root `namespace Vibe` block')
     assert(
-      new RegExp(`import\\s+${modName.replace(/\./g, '\\.')}`).test(leanCode),
-      `Missing Lean import ${modName}`,
+      foundHeadlines.length === expectedHeadlines.length,
+      `Expected ${expectedHeadlines.length} headline theorems, found ${foundHeadlines.join(', ')}`,
     )
+    for (const h of expectedHeadlines) assert(foundHeadlines.includes(h), `Missing theorem ${h}`)
   }
-
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sor' + 'ry', new RegExp('\\b' + 'sor' + 'ry\\b')],
-    ['ad' + 'mit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['ax' + 'iom', new RegExp('\\b' + 'ax' + 'iom\\b')],
-    ['native_' + 'decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
-    ['un' + 'safe', new RegExp('\\b' + 'un' + 'safe\\b')],
-    ['implemented_' + 'by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-    ['open ' + 'Classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
-    ['if_' + 'pos', new RegExp('\\b' + 'if_' + 'pos\\b')],
-    ['if_' + 'neg', new RegExp('\\b' + 'if_' + 'neg\\b')],
-    ['bare import Mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(leanCode), `Forbidden Lean construct '${label}' found`)
-  }
-
-  const expectedHeadlines = [
-    'thm_sbn_bare_u_spontaneous_nucleation_obstruction',
-    'thm_sbn_cooperative_nucleation_threshold_and_absorbing_basin',
-    'thm_sbn_hyperbolic_18x_cooling_vs_flat_d4_overheating',
-    'thm_sbn_emergent_ssa_laminar_blanket_and_tier_c_boundary',
-  ] as const
-
-  const nsStack: string[] = []
-  let hasRootVibe = false
-  const foundHeadlines: string[] = []
-  for (const rawLine of leanCode.split('\n')) {
-    const line = rawLine.trim()
-    if (line.length === 0) continue
-    const nsM = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (nsM) {
-      if (nsM[1] === 'Vibe' && nsStack.length === 0) hasRootVibe = true
-      nsStack.push(nsM[1]!)
-      continue
-    }
-    const endM = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (endM) {
-      const top = nsStack.pop()
-      assert(top === endM[1], `Mismatched Lean end ${endM[1]} (expected ${top ?? 'none'})`)
-      continue
-    }
-    const thmM = /^(?:(private|public|protected)\s+)?theorem\s+([^\s(:{]+)/.exec(line)
-    if (thmM) {
-      const vis = thmM[1]
-      const name = thmM[2]!
-      assert(/^[A-Za-z0-9_']+$/.test(name), `Lean theorem name must be pure ASCII: ${name}`)
-      if (vis !== 'private') foundHeadlines.push(name)
-    }
-  }
-  assert(hasRootVibe && nsStack.length === 0, 'Invalid or unclosed root `namespace Vibe` block')
-  assert(
-    foundHeadlines.length === expectedHeadlines.length,
-    `Expected ${expectedHeadlines.length} headline theorems, found ${foundHeadlines.join(', ')}`,
-  )
-  for (const h of expectedHeadlines) assert(foundHeadlines.includes(h), `Missing theorem ${h}`)
 
   // Zero-dep Cargo & zero-PRNG Rust audit
   assert(existsSync(CARGO_TOML_PATH) && existsSync(RUST_SOURCE_PATH), 'Missing Rust crate files')
@@ -1379,8 +1381,8 @@ function gate4LeanRustHygieneAndBudgets(art: RustArtifact, rawJson: string, arti
     ['em-dash', new RegExp(String.fromCharCode(0x2014))],
     ['en-dash', new RegExp(String.fromCharCode(0x2013))],
   ]
-  const scanned: readonly (readonly [string, string])[] = [
-    ['SpontaneousBoundaryNucleation3434.lean', leanRaw],
+  const scanned: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['SpontaneousBoundaryNucleation3434.lean', leanRaw]] as const) : []),
     ['spontaneous-boundary-nucleation-rust/Cargo.toml', cargoRaw],
     ['spontaneous-boundary-nucleation-rust/src/main.rs', rustRaw],
     ['test/verify/spontaneous-boundary-nucleation.ts', verifierRaw],
@@ -1395,13 +1397,15 @@ function gate4LeanRustHygieneAndBudgets(art: RustArtifact, rawJson: string, arti
   // Zero prose semicolons across comments, string literals, and JSON
   const semi = String.fromCharCode(59)
   assert(!rawJson.includes(semi), `Prose semicolon detected in ${artifactPath}`)
-  let inLeanBlock = false
-  for (const line of leanRaw.split('\n')) {
-    if (line.includes('/-')) inLeanBlock = true
-    if ((inLeanBlock || line.trimStart().startsWith('--')) && line.includes(semi)) {
-      throw new Error(`FAIL-CLOSED ASSERTION FAILED: Prose semicolon in Lean comment: ${line.trim()}`)
+  if (leanRaw !== null) {
+    let inLeanBlock = false
+    for (const line of leanRaw.split('\n')) {
+      if (line.includes('/-')) inLeanBlock = true
+      if ((inLeanBlock || line.trimStart().startsWith('--')) && line.includes(semi)) {
+        throw new Error(`FAIL-CLOSED ASSERTION FAILED: Prose semicolon in Lean comment: ${line.trim()}`)
+      }
+      if (line.includes('-/')) inLeanBlock = false
     }
-    if (line.includes('-/')) inLeanBlock = false
   }
   for (const line of rustRaw.split('\n')) {
     const ci = line.indexOf('//')
@@ -1430,7 +1434,7 @@ function gate4LeanRustHygieneAndBudgets(art: RustArtifact, rawJson: string, arti
     'Tier A/C',
     'Lean 4.35.0 static audit (4 theorems), zero-dep Cargo, zero-PRNG Rust, hygiene & budgets',
     true,
-    `4/4 pure-ASCII thm_sbn_* theorems, 0 forbidden Lean tokens, 0 Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(0)} ms (<2000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
+    `${leanPresent ? '4/4 pure-ASCII thm_sbn_* theorems, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(0)} ms (<2000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

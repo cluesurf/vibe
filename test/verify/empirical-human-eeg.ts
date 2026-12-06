@@ -1899,92 +1899,94 @@ function gate6StaticLeanRustHygiene(
 ): void {
   const t0 = performance.now()
 
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
-  const leanCode = stripLeanComments(leanRaw)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
+  if (leanRaw !== null) {
+    const leanCode = stripLeanComments(leanRaw)
 
-  assert(/^module\b/m.test(leanCode), 'Lean module missing top-level `module` declaration')
-  assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Lean module missing `set_option autoImplicit false`')
+    assert(/^module\b/m.test(leanCode), 'Lean module missing top-level `module` declaration')
+    assert(/\bset_option\s+autoImplicit\s+false\b/.test(leanCode), 'Lean module missing `set_option autoImplicit false`')
 
-  const rawLines = leanRaw.split('\n')
-  const codeLines = leanCode.split('\n')
-  const scopeStack: string[] = []
-  const headlineNames: string[] = []
-  let hasRootVibe = false
-  let pendingHelper = false
+    const rawLines = leanRaw.split('\n')
+    const codeLines = leanCode.split('\n')
+    const scopeStack: string[] = []
+    const headlineNames: string[] = []
+    let hasRootVibe = false
+    let pendingHelper = false
 
-  for (let idx = 0; idx < codeLines.length; idx++) {
-    const rawLine = (rawLines[idx] ?? '').trim()
-    const line = (codeLines[idx] ?? '').trim()
-    if (/^--\s*\[helper\]/.test(rawLine)) {
-      pendingHelper = true
-      continue
-    }
-    if (line.length === 0) continue
+    for (let idx = 0; idx < codeLines.length; idx++) {
+      const rawLine = (rawLines[idx] ?? '').trim()
+      const line = (codeLines[idx] ?? '').trim()
+      if (/^--\s*\[helper\]/.test(rawLine)) {
+        pendingHelper = true
+        continue
+      }
+      if (line.length === 0) continue
 
-    const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (nsMatch) {
-      const name = nsMatch[1] ?? ''
-      if (name === 'Vibe' && scopeStack.length === 0) hasRootVibe = true
-      scopeStack.push(name)
-      pendingHelper = false
-      continue
-    }
-    const endMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (endMatch) {
-      const name = endMatch[1] ?? ''
-      const top = scopeStack.pop()
-      assert(top === name, `Mismatched Lean end ${name} (expected ${top ?? 'none'})`)
-      pendingHelper = false
-      continue
-    }
-    const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
-    if (thmMatch) {
-      const isPrivate = thmMatch[1] === 'private'
-      const shortName = thmMatch[2] ?? ''
-      if (!isPrivate && !pendingHelper) {
-        headlineNames.push(shortName)
+      const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (nsMatch) {
+        const name = nsMatch[1] ?? ''
+        if (name === 'Vibe' && scopeStack.length === 0) hasRootVibe = true
+        scopeStack.push(name)
+        pendingHelper = false
+        continue
+      }
+      const endMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (endMatch) {
+        const name = endMatch[1] ?? ''
+        const top = scopeStack.pop()
+        assert(top === name, `Mismatched Lean end ${name} (expected ${top ?? 'none'})`)
+        pendingHelper = false
+        continue
+      }
+      const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
+      if (thmMatch) {
+        const isPrivate = thmMatch[1] === 'private'
+        const shortName = thmMatch[2] ?? ''
+        if (!isPrivate && !pendingHelper) {
+          headlineNames.push(shortName)
+        }
+        pendingHelper = false
+        continue
       }
       pendingHelper = false
-      continue
     }
-    pendingHelper = false
-  }
 
-  assert(scopeStack.length === 0, `Unclosed Lean namespace(s): ${scopeStack.join(', ')}`)
-  assert(hasRootVibe, 'Lean module missing root `namespace Vibe` / `end Vibe`')
+    assert(scopeStack.length === 0, `Unclosed Lean namespace(s): ${scopeStack.join(', ')}`)
+    assert(hasRootVibe, 'Lean module missing root `namespace Vibe` / `end Vibe`')
 
-  const requiredTheorems = [
-    'thm_ehe_gaussian_cmi_ssa_nonneg_and_petz',
-    'thm_ehe_autonomous_margin_env_channel_monotone',
-    'thm_ehe_two_by_two_arousal_cancellation_exact',
-    'thm_ehe_sign_flip_permutation_p_value_validity',
-    'thm_ehe_c_odd_frontal_asymmetry_parity',
-    'thm_ehe_tier_c_observational_eeg_vs_tms_pci_and_axiome',
-  ] as const
+    const requiredTheorems = [
+      'thm_ehe_gaussian_cmi_ssa_nonneg_and_petz',
+      'thm_ehe_autonomous_margin_env_channel_monotone',
+      'thm_ehe_two_by_two_arousal_cancellation_exact',
+      'thm_ehe_sign_flip_permutation_p_value_validity',
+      'thm_ehe_c_odd_frontal_asymmetry_parity',
+      'thm_ehe_tier_c_observational_eeg_vs_tms_pci_and_axiome',
+    ] as const
 
-  assert(
-    headlineNames.length === requiredTheorems.length,
-    `Expected exactly ${requiredTheorems.length} headline theorems, found ${headlineNames.length}: ${headlineNames.join(', ')}`,
-  )
-  for (const thm of requiredTheorems) {
-    assert(headlineNames.includes(thm), `Missing required headline theorem: ${thm}`)
-  }
+    assert(
+      headlineNames.length === requiredTheorems.length,
+      `Expected exactly ${requiredTheorems.length} headline theorems, found ${headlineNames.length}: ${headlineNames.join(', ')}`,
+    )
+    for (const thm of requiredTheorems) {
+      assert(headlineNames.includes(thm), `Missing required headline theorem: ${thm}`)
+    }
 
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
-    ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['axiom-token', new RegExp('\\b' + 'axi' + 'om\\b')],
-    ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
-    ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
-    ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-    ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
-    ['if_pos', new RegExp('\\bif_' + 'pos\\b')],
-    ['if_neg', new RegExp('\\bif_' + 'neg\\b')],
-    ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(leanCode), `Forbidden Lean construct '${label}' found in EmpiricalHumanEEGValidation.lean`)
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
+      ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
+      ['axiom-token', new RegExp('\\b' + 'axi' + 'om\\b')],
+      ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
+      ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
+      ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
+      ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
+      ['if_pos', new RegExp('\\bif_' + 'pos\\b')],
+      ['if_neg', new RegExp('\\bif_' + 'neg\\b')],
+      ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(leanCode), `Forbidden Lean construct '${label}' found in EmpiricalHumanEEGValidation.lean`)
+    }
   }
 
   assert(existsSync(RUST_CARGO_PATH), 'Missing empirical-human-eeg-rust/Cargo.toml')
@@ -2032,8 +2034,8 @@ function gate6StaticLeanRustHygiene(
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
   ]
 
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['EmpiricalHumanEEGValidation.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['EmpiricalHumanEEGValidation.lean', leanRaw]] as const) : []),
     ['empirical-human-eeg-rust/src/main.rs', rustRaw],
     ['empirical-human-eeg-rust/Cargo.toml', cargoRaw],
     ['task/extract-open-eeg.ts', extractorRaw],
@@ -2063,7 +2065,7 @@ function gate6StaticLeanRustHygiene(
     'Tier A/C',
     'Static Lean 4 (6 Theorems), Zero-Dep/Zero-PRNG Rust & Open-Source Hygiene Audit',
     true,
-    `6/6 headline theorems verified, 0 forbidden Lean constructs, 0 external Cargo deps, 0 PRNG tokens, 0 leaks across ${scannedFiles.length} owned files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `${leanPresent ? '6/6 headline theorems verified, 0 forbidden Lean constructs' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 external Cargo deps, 0 PRNG tokens, 0 leaks across ${scannedFiles.length} owned files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

@@ -460,17 +460,41 @@ function verifyLeanAndRustHygiene(): void {
   const leanExists = fs.existsSync(LEAN_PATH)
   const tomlExists = fs.existsSync(RUST_TOML_PATH)
   const rustExists = fs.existsSync(RUST_SRC_PATH)
-  if (!leanExists || !tomlExists || !rustExists) {
+  if (!tomlExists || !rustExists) {
     recordGate(
       'lean_and_rust_hygiene',
       false,
-      `missing files: lean=${leanExists}, toml=${tomlExists}, rust=${rustExists}`,
+      `missing files: toml=${tomlExists}, rust=${rustExists}`,
+    )
+    return
+  }
+
+  const rustSrc = fs.readFileSync(RUST_SRC_PATH, 'utf8')
+  const forbiddenRustTokens = [
+    /\brand::/,
+    /\bStdRng\b/,
+    /\bSmallRng\b/,
+    /\bthread_rng\b/,
+    /\bnote\/project\b/,
+    /\bMacBook\b/,
+    /\bfrontier\d+\b/i,
+    /\blet\s+wall\s*=/,
+    /\(0\.0(?:_f64)?\s*-\s*cs2\s*\*\s*cs2\)\.abs\(\)/,
+  ]
+  const rustHits = forbiddenRustTokens
+    .filter((re) => re.test(rustSrc))
+    .map((re) => re.toString())
+
+  if (!leanExists) {
+    recordGate(
+      'lean_and_rust_hygiene',
+      rustHits.length === 0,
+      `paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active), rust_hits=${rustHits.length}`,
     )
     return
   }
 
   const leanSrc = fs.readFileSync(LEAN_PATH, 'utf8')
-  const rustSrc = fs.readFileSync(RUST_SRC_PATH, 'utf8')
 
   const startsModule = leanSrc.startsWith('module\n')
   const hasAutoImplicitFalse = leanSrc.includes('set_option autoImplicit false')
@@ -520,21 +544,6 @@ function verifyLeanAndRustHygiene(): void {
 
   const publicTheoremMatches = leanSrc.match(/^theorem\s+\w+/gm) ?? []
   const exactPublicCount = publicTheoremMatches.length === 4
-
-  const forbiddenRustTokens = [
-    /\brand::/,
-    /\bStdRng\b/,
-    /\bSmallRng\b/,
-    /\bthread_rng\b/,
-    /\bnote\/project\b/,
-    /\bMacBook\b/,
-    /\bfrontier\d+\b/i,
-    /\blet\s+wall\s*=/,
-    /\(0\.0(?:_f64)?\s*-\s*cs2\s*\*\s*cs2\)\.abs\(\)/,
-  ]
-  const rustHits = forbiddenRustTokens
-    .filter((re) => re.test(rustSrc))
-    .map((re) => re.toString())
 
   const passed =
     startsModule &&

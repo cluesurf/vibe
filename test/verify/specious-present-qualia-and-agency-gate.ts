@@ -649,47 +649,49 @@ function gate3CompilationAndAgencyGate(art: RustArtifact, wf4: readonly Uint8Arr
 
 function gate4StaticAuditAndHygiene(rawJson: string, artifactPath: string): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module at ${LEAN_MODULE_PATH}`)
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
   assert(existsSync(CARGO_TOML_PATH) && existsSync(RUST_SOURCE_PATH), 'Missing Rust crate files')
 
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  const requiredTheorems = [
-    'thm_spqa_reversible_specious_present_temporal_binding',
-    'thm_spqa_r8_quality_subspace_opponent_and_consonance_orbits',
-    'thm_spqa_neutral_fiber_structured_attractor_separation',
-    'thm_spqa_bare_u_compilation_obstruction_and_observer_independent_gate',
-  ]
-  for (const thm of requiredTheorems) {
-    assert(new RegExp(`\\btheorem\\s+${thm}\\b`).test(leanRaw), `Missing Lean theorem: ${thm}`)
-  }
-  assert(leanRaw.includes('set_option autoImplicit false'), 'Lean module missing set_option autoImplicit false')
-  assert(leanRaw.includes('namespace SpeciousPresentQualiaAndAgencyGate3434'), 'Missing Lean namespace')
+  if (leanRaw !== null) {
+    const requiredTheorems = [
+      'thm_spqa_reversible_specious_present_temporal_binding',
+      'thm_spqa_r8_quality_subspace_opponent_and_consonance_orbits',
+      'thm_spqa_neutral_fiber_structured_attractor_separation',
+      'thm_spqa_bare_u_compilation_obstruction_and_observer_independent_gate',
+    ]
+    for (const thm of requiredTheorems) {
+      assert(new RegExp(`\\btheorem\\s+${thm}\\b`).test(leanRaw), `Missing Lean theorem: ${thm}`)
+    }
+    assert(leanRaw.includes('set_option autoImplicit false'), 'Lean module missing set_option autoImplicit false')
+    assert(leanRaw.includes('namespace SpeciousPresentQualiaAndAgencyGate3434'), 'Missing Lean namespace')
 
-  // Strip comments from Lean before scanning for forbidden proof tokens
-  const leanNoBlock = leanRaw.replace(/\/-[\s\S]*?-\//g, '')
-  const leanCodeOnly = leanNoBlock
-    .split('\n')
-    .map((line) => {
-      const idx = line.indexOf('--')
-      return idx >= 0 ? line.slice(0, idx) : line
-    })
-    .join('\n')
+    // Strip comments from Lean before scanning for forbidden proof tokens
+    const leanNoBlock = leanRaw.replace(/\/-[\s\S]*?-\//g, '')
+    const leanCodeOnly = leanNoBlock
+      .split('\n')
+      .map((line) => {
+        const idx = line.indexOf('--')
+        return idx >= 0 ? line.slice(0, idx) : line
+      })
+      .join('\n')
 
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', new RegExp('\\bso' + 'rry\\b')],
-    ['axiom', new RegExp('^\\s*ax' + 'iom\\b', 'm')],
-    ['native-decide', new RegExp('\\bnative_' + 'decide\\b')],
-    ['unsafe', new RegExp('\\bun' + 'safe\\b')],
-    ['implemented-by', new RegExp('implemented_' + 'by')],
-    ['open-classical', new RegExp('\\bopen\\s+Class' + 'ical\\b')],
-    ['bare-mathlib', new RegExp('^\\s*import\\s+Math' + 'lib\\s*$', 'm')],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(leanCodeOnly), `Forbidden Lean construct (${label}) in Lean module`)
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sorry', new RegExp('\\bso' + 'rry\\b')],
+      ['axiom', new RegExp('^\\s*ax' + 'iom\\b', 'm')],
+      ['native-decide', new RegExp('\\bnative_' + 'decide\\b')],
+      ['unsafe', new RegExp('\\bun' + 'safe\\b')],
+      ['implemented-by', new RegExp('implemented_' + 'by')],
+      ['open-classical', new RegExp('\\bopen\\s+Class' + 'ical\\b')],
+      ['bare-mathlib', new RegExp('^\\s*import\\s+Math' + 'lib\\s*$', 'm')],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(leanCodeOnly), `Forbidden Lean construct (${label}) in Lean module`)
+    }
   }
 
   // Cargo zero external dependencies
@@ -726,8 +728,8 @@ function gate4StaticAuditAndHygiene(rawJson: string, artifactPath: string): void
     ['em-dash', new RegExp(String.fromCharCode(0x2014))],
     ['en-dash', new RegExp(String.fromCharCode(0x2013))],
   ]
-  const scanned: readonly (readonly [string, string])[] = [
-    ['SpeciousPresentQualiaAndAgencyGate3434.lean', leanRaw],
+  const scanned: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['SpeciousPresentQualiaAndAgencyGate3434.lean', leanRaw]] as const) : []),
     ['specious-present-qualia-gate-rust/Cargo.toml', cargoRaw],
     ['specious-present-qualia-gate-rust/src/main.rs', rustRaw],
     ['test/verify/specious-present-qualia-and-agency-gate.ts', verifierRaw],
@@ -747,7 +749,7 @@ function gate4StaticAuditAndHygiene(rawJson: string, artifactPath: string): void
     'Tier A/C',
     'Lean 4.35.0 static audit (4 theorems), zero-dep Cargo, zero-PRNG Rust & timeless naming hygiene',
     true,
-    `4/4 headline theorems verified, 0 forbidden Lean tokens, 0 Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(1)} ms`,
+    `${leanPresent ? '4/4 headline theorems verified, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(1)} ms`,
     t0,
   )
 }

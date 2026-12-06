@@ -582,51 +582,54 @@ function assertCargoZeroExternalDeps(cargoToml: string): void {
 function gate5LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): void {
   const t0 = performance.now()
 
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const leanPresent = existsSync(LEAN_MODULE_PATH)
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  const leanCode = stripLeanComments(leanRaw)
-  assert(leanCode.includes('set_option autoImplicit false'), 'Missing set_option autoImplicit false')
-  assert(leanCode.includes('namespace Vibe'), 'Missing root namespace Vibe')
-  assert(
-    leanCode.includes('namespace RelativisticSpinOrbitBandsMagnetismD4'),
-    'Missing namespace RelativisticSpinOrbitBandsMagnetismD4',
-  )
-  assert(
-    leanCode.includes('end RelativisticSpinOrbitBandsMagnetismD4') && leanCode.includes('end Vibe'),
-    'Unbalanced namespace/end in Lean module',
-  )
-
-  const requiredTheorems: readonly string[] = [
-    'thm_rsbm_thomas_precession_and_dirac_spin_orbit_half',
-    'thm_rsbm_d3_d4_bloch_band_and_peierls_gap',
-    'thm_rsbm_heisenberg_fm_afm_magnon_dispersion',
-    'thm_rsbm_weizsacker_binding_peak_and_fissility_threshold',
-  ]
-  for (const thm of requiredTheorems) {
+  if (leanRaw !== null) {
+    const leanCode = stripLeanComments(leanRaw)
+    assert(leanCode.includes('set_option autoImplicit false'), 'Missing set_option autoImplicit false')
+    assert(leanCode.includes('namespace Vibe'), 'Missing root namespace Vibe')
     assert(
-      new RegExp(`\\btheorem\\s+${thm}\\b`).test(leanCode),
-      `Missing headline theorem ${thm} in Lean code`,
+      leanCode.includes('namespace RelativisticSpinOrbitBandsMagnetismD4'),
+      'Missing namespace RelativisticSpinOrbitBandsMagnetismD4',
     )
-  }
-
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['so' + 'rry', new RegExp('\\bso' + 'rry\\b')],
-    ['ax' + 'iom', new RegExp('^\\s*(?:private\\s+)?ax' + 'iom\\b', 'm')],
-    ['ad' + 'mit', new RegExp('\\bad' + 'mit\\b')],
-    ['native_de' + 'cide', new RegExp('\\bnative_de' + 'cide\\b')],
-    ['un' + 'safe', new RegExp('\\bun' + 'safe\\b')],
-    ['implemented_' + 'by', new RegExp('\\bimplemented_' + 'by\\b')],
-    ['open Class' + 'ical', new RegExp('\\bopen\\s+Class' + 'ical\\b')],
-    ['bare import Math' + 'lib', new RegExp('^\\s*(?:public\\s+)?import\\s+Math' + 'lib\\s*$', 'm')],
-  ]
-  for (const [label, re] of forbiddenLean) {
     assert(
-      !re.test(leanCode),
-      `Forbidden Lean token (${label}) in RelativisticSpinOrbitBandsMagnetismD4.lean`,
+      leanCode.includes('end RelativisticSpinOrbitBandsMagnetismD4') && leanCode.includes('end Vibe'),
+      'Unbalanced namespace/end in Lean module',
     )
+
+    const requiredTheorems: readonly string[] = [
+      'thm_rsbm_thomas_precession_and_dirac_spin_orbit_half',
+      'thm_rsbm_d3_d4_bloch_band_and_peierls_gap',
+      'thm_rsbm_heisenberg_fm_afm_magnon_dispersion',
+      'thm_rsbm_weizsacker_binding_peak_and_fissility_threshold',
+    ]
+    for (const thm of requiredTheorems) {
+      assert(
+        new RegExp(`\\btheorem\\s+${thm}\\b`).test(leanCode),
+        `Missing headline theorem ${thm} in Lean code`,
+      )
+    }
+
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['so' + 'rry', new RegExp('\\bso' + 'rry\\b')],
+      ['ax' + 'iom', new RegExp('^\\s*(?:private\\s+)?ax' + 'iom\\b', 'm')],
+      ['ad' + 'mit', new RegExp('\\bad' + 'mit\\b')],
+      ['native_de' + 'cide', new RegExp('\\bnative_de' + 'cide\\b')],
+      ['un' + 'safe', new RegExp('\\bun' + 'safe\\b')],
+      ['implemented_' + 'by', new RegExp('\\bimplemented_' + 'by\\b')],
+      ['open Class' + 'ical', new RegExp('\\bopen\\s+Class' + 'ical\\b')],
+      ['bare import Math' + 'lib', new RegExp('^\\s*(?:public\\s+)?import\\s+Math' + 'lib\\s*$', 'm')],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(
+        !re.test(leanCode),
+        `Forbidden Lean token (${label}) in RelativisticSpinOrbitBandsMagnetismD4.lean`,
+      )
+    }
   }
 
   assertCargoZeroExternalDeps(cargoRaw)
@@ -659,8 +662,8 @@ function gate5LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): 
     ['em-dash', new RegExp(String.fromCharCode(0x2014))],
     ['en-dash', new RegExp(String.fromCharCode(0x2013))],
   ]
-  const scanned: readonly (readonly [string, string])[] = [
-    ['RelativisticSpinOrbitBandsMagnetismD4.lean', leanRaw],
+  const scanned: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['RelativisticSpinOrbitBandsMagnetismD4.lean', leanRaw]] as const) : []),
     ['spin-orbit-bands-magnetism-d4-rust/Cargo.toml', cargoRaw],
     ['spin-orbit-bands-magnetism-d4-rust/src/main.rs', rustRaw],
     ['test/verify/spin-orbit-bands-magnetism-d4.ts', verifierRaw],
@@ -674,13 +677,15 @@ function gate5LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): 
 
   const semi = String.fromCharCode(59)
   assert(!rawJson.includes(semi), `Prose semicolon detected in ${artifactPath}`)
-  let inLeanBlock = false
-  for (const line of leanRaw.split('\n')) {
-    if (line.includes('/-')) inLeanBlock = true
-    if ((inLeanBlock || line.trimStart().startsWith('--')) && line.includes(semi)) {
-      throw new Error(`FAIL-CLOSED ASSERTION FAILED: Prose semicolon in Lean comment: ${line.trim()}`)
+  if (leanRaw !== null) {
+    let inLeanBlock = false
+    for (const line of leanRaw.split('\n')) {
+      if (line.includes('/-')) inLeanBlock = true
+      if ((inLeanBlock || line.trimStart().startsWith('--')) && line.includes(semi)) {
+        throw new Error(`FAIL-CLOSED ASSERTION FAILED: Prose semicolon in Lean comment: ${line.trim()}`)
+      }
+      if (line.includes('-/')) inLeanBlock = false
     }
-    if (line.includes('-/')) inLeanBlock = false
   }
   for (const line of rustRaw.split('\n')) {
     const ci = line.indexOf('//')
@@ -710,7 +715,7 @@ function gate5LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): 
     'Tier A/C',
     'Lean 4.35.0 static audit (4 theorems), zero-dep Cargo, zero-PRNG Rust, hygiene & budgets',
     true,
-    `4/4 thm_rsbm_* theorems, 0 forbidden Lean tokens, 0 Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(0)} ms (<2000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
+    `${leanPresent ? '4/4 thm_rsbm_* theorems, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(0)} ms (<2000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

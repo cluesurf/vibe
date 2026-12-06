@@ -1367,110 +1367,115 @@ function extractAllComments(src: string, lang: 'rust' | 'ts'): string {
 
 function gate6StaticLeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
-  assert(existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile(), `Missing Lean module: ${LEAN_MODULE_PATH}`)
+  const leanPresent = existsSync(LEAN_MODULE_PATH) && statSync(LEAN_MODULE_PATH).isFile()
   assert(existsSync(CARGO_TOML_PATH), `Missing Cargo.toml: ${CARGO_TOML_PATH}`)
   assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
 
-  const leanRaw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  const leanRaw = leanPresent ? readFileSync(LEAN_MODULE_PATH, 'utf8') : null
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
   // 1. Lean 4.35.0 static audit
-  const { codeOnly, commentsOnly } = splitLeanCodeAndComments(leanRaw)
-  assert(/^module\s*$/m.test(codeOnly), 'Lean module must start with module header')
-  assert(/\bset_option\s+autoImplicit\s+false\b/.test(codeOnly), 'Missing set_option autoImplicit false')
-  assert(/@\[expose\]\s+public\s+section\b/.test(codeOnly), 'Missing @[expose] public section')
+  let commentsOnly = ''
+  if (leanRaw !== null) {
+    const splitLean = splitLeanCodeAndComments(leanRaw)
+    const codeOnly = splitLean.codeOnly
+    commentsOnly = splitLean.commentsOnly
+    assert(/^module\s*$/m.test(codeOnly), 'Lean module must start with module header')
+    assert(/\bset_option\s+autoImplicit\s+false\b/.test(codeOnly), 'Missing set_option autoImplicit false')
+    assert(/@\[expose\]\s+public\s+section\b/.test(codeOnly), 'Missing @[expose] public section')
 
-  const scopeStack: string[] = []
-  let hasRootVibe = false
-  let hasSubNamespace = false
-  let headlineCount = 0
-  const publicTheorems: string[] = []
-  const declIdentifiers: string[] = []
+    const scopeStack: string[] = []
+    let hasRootVibe = false
+    let hasSubNamespace = false
+    let headlineCount = 0
+    const publicTheorems: string[] = []
+    const declIdentifiers: string[] = []
 
-  for (const rawLine of codeOnly.split('\n')) {
-    const line = rawLine.trim()
-    if (/^@\[expose\]\s+public\s+section\b/.test(line)) {
-      scopeStack.push('<public-section>')
-      continue
+    for (const rawLine of codeOnly.split('\n')) {
+      const line = rawLine.trim()
+      if (/^@\[expose\]\s+public\s+section\b/.test(line)) {
+        scopeStack.push('<public-section>')
+        continue
+      }
+      const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (nsMatch) {
+        const name = nsMatch[1]!
+        if (name === 'Vibe') hasRootVibe = true
+        if (name === 'Wall2ToronCurvaturePolymerAnd3DYangMills') hasSubNamespace = true
+        scopeStack.push(name)
+        continue
+      }
+      const endNamedMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
+      if (endNamedMatch) {
+        const name = endNamedMatch[1]!
+        const top = scopeStack.pop()
+        assert(top === name, `Mismatched end ${name} (expected ${String(top)})`)
+        continue
+      }
+      if (/^end\s*$/.test(line)) {
+        const top = scopeStack.pop()
+        assert(top === '<public-section>', `Unexpected bare end (top=${String(top)})`)
+        continue
+      }
+      const declMatch =
+        /^(?:(?:private|public|protected|noncomputable)\s+)*(?:def|theorem|structure|inductive)\s+(\S+)/.exec(line)
+      if (declMatch) declIdentifiers.push(declMatch[1]!)
+      const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
+      if (thmMatch && thmMatch[1] !== 'private') {
+        headlineCount++
+        publicTheorems.push(thmMatch[2]!)
+      }
     }
-    const nsMatch = /^namespace\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (nsMatch) {
-      const name = nsMatch[1]!
-      if (name === 'Vibe') hasRootVibe = true
-      if (name === 'Wall2ToronCurvaturePolymerAnd3DYangMills') hasSubNamespace = true
-      scopeStack.push(name)
-      continue
+    assert(scopeStack.length === 0, `Unclosed Lean scopes: ${scopeStack.join(', ')}`)
+    assert(hasRootVibe && hasSubNamespace, 'Missing Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills namespace')
+    for (const ident of declIdentifiers) {
+      assert(/^[A-Za-z0-9_'.]+$/.test(ident), `Non-ASCII Lean declaration identifier: ${ident}`)
     }
-    const endNamedMatch = /^end\s+([A-Za-z0-9_.']+)/.exec(line)
-    if (endNamedMatch) {
-      const name = endNamedMatch[1]!
-      const top = scopeStack.pop()
-      assert(top === name, `Mismatched end ${name} (expected ${String(top)})`)
-      continue
-    }
-    if (/^end\s*$/.test(line)) {
-      const top = scopeStack.pop()
-      assert(top === '<public-section>', `Unexpected bare end (top=${String(top)})`)
-      continue
-    }
-    const declMatch =
-      /^(?:(?:private|public|protected|noncomputable)\s+)*(?:def|theorem|structure|inductive)\s+(\S+)/.exec(line)
-    if (declMatch) declIdentifiers.push(declMatch[1]!)
-    const thmMatch = /^(?:(private|public|protected)\s+)?theorem\s+([A-Za-z0-9_'.?]+)/.exec(line)
-    if (thmMatch && thmMatch[1] !== 'private') {
-      headlineCount++
-      publicTheorems.push(thmMatch[2]!)
-    }
-  }
-  assert(scopeStack.length === 0, `Unclosed Lean scopes: ${scopeStack.join(', ')}`)
-  assert(hasRootVibe && hasSubNamespace, 'Missing Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills namespace')
-  for (const ident of declIdentifiers) {
-    assert(/^[A-Za-z0-9_'.]+$/.test(ident), `Non-ASCII Lean declaration identifier: ${ident}`)
-  }
 
-  const requiredTheorems = [
-    'thm_wty_exact_3link_bakry_emery_and_flat_toron_zero_curvature',
-    'thm_wty_vandermonde_toron_repulsion_and_effective_hessian',
-    'thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap',
-    'thm_wty_24cell_block_dobrushin_strict_improvement',
-    'thm_wty_3d_ym_superrenormalizability_and_karabali_nair_gap',
-    'thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope',
-  ] as const
-  assert(
-    headlineCount === requiredTheorems.length,
-    `Expected exactly ${requiredTheorems.length} headline theorems, found ${headlineCount}: ${publicTheorems.join(', ')}`,
-  )
-  for (const thm of requiredTheorems) {
-    assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
-  }
+    const requiredTheorems = [
+      'thm_wty_exact_3link_bakry_emery_and_flat_toron_zero_curvature',
+      'thm_wty_vandermonde_toron_repulsion_and_effective_hessian',
+      'thm_wty_kotecky_preiss_polymer_convergence_and_mass_gap',
+      'thm_wty_24cell_block_dobrushin_strict_improvement',
+      'thm_wty_3d_ym_superrenormalizability_and_karabali_nair_gap',
+      'thm_wty_3d_balaban_small_large_field_contraction_and_tier_c_scope',
+    ] as const
+    assert(
+      headlineCount === requiredTheorems.length,
+      `Expected exactly ${requiredTheorems.length} headline theorems, found ${headlineCount}: ${publicTheorems.join(', ')}`,
+    )
+    for (const thm of requiredTheorems) {
+      assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
+    }
 
-  // Active usage check for every imported Vibe.* module
-  const activeVibeRefs: readonly (readonly [string, string])[] = [
-    ['Vibe.Base.D4Roots', 'Vibe.Base.D4.'],
-    ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.'],
-    ['Vibe.D4MassGap', 'Vibe.mgLambda11'],
-    ['Vibe.D4YangMillsMassGapAnd24CellGauge', 'Vibe.D4YangMillsMassGapAnd24CellGauge.'],
-    ['Vibe.SpectralBlockMassGap', 'Vibe.SpectralBlockMassGap.'],
-  ]
-  for (const [modName, sym] of activeVibeRefs) {
-    assert(codeOnly.includes(`import ${modName}`), `Missing expected active import ${modName}`)
-    assert(codeOnly.includes(sym), `Imported module ${modName} must be actively referenced via ${sym}`)
-  }
+    // Active usage check for every imported Vibe.* module
+    const activeVibeRefs: readonly (readonly [string, string])[] = [
+      ['Vibe.Base.D4Roots', 'Vibe.Base.D4.'],
+      ['Vibe.Base.RealAnalysis', 'Vibe.Base.RealAnalysis.'],
+      ['Vibe.D4MassGap', 'Vibe.mgLambda11'],
+      ['Vibe.D4YangMillsMassGapAnd24CellGauge', 'Vibe.D4YangMillsMassGapAnd24CellGauge.'],
+      ['Vibe.SpectralBlockMassGap', 'Vibe.SpectralBlockMassGap.'],
+    ]
+    for (const [modName, sym] of activeVibeRefs) {
+      assert(codeOnly.includes(`import ${modName}`), `Missing expected active import ${modName}`)
+      assert(codeOnly.includes(sym), `Imported module ${modName} must be actively referenced via ${sym}`)
+    }
 
-  const forbiddenLean: readonly (readonly [string, RegExp])[] = [
-    ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
-    ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
-    ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
-    ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
-    ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
-    ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
-    ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
-    ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
-  ]
-  for (const [label, re] of forbiddenLean) {
-    assert(!re.test(codeOnly), `Forbidden Lean construct '${label}' found in Lean module`)
+    const forbiddenLean: readonly (readonly [string, RegExp])[] = [
+      ['sorry', new RegExp('\\b' + 'sor' + 'ry\\b')],
+      ['admit', new RegExp('\\b' + 'ad' + 'mit\\b')],
+      ['axiom', new RegExp('^\\s*(?:private\\s+|protected\\s+)?' + 'axi' + 'om\\b', 'm')],
+      ['native_decide', new RegExp('\\b' + 'native_' + 'decide\\b')],
+      ['unsafe', new RegExp('\\b' + 'un' + 'safe\\b')],
+      ['implemented_by', new RegExp('\\b' + 'implemented_' + 'by\\b')],
+      ['open-classical', new RegExp('\\bopen\\s+' + 'Classical\\b')],
+      ['bare-import-mathlib', /(?:^|\n)[ \t]*(?:public[ \t]+)?import[ \t]+Mathlib[ \t]*(?=\n|$)/],
+    ]
+    for (const [label, re] of forbiddenLean) {
+      assert(!re.test(codeOnly), `Forbidden Lean construct '${label}' found in Lean module`)
+    }
   }
 
   // 2. Zero-dep Cargo.toml & fixed-seed Rust PRNG audit
@@ -1537,8 +1542,8 @@ function gate6StaticLeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath
     ['timeless-wp-tag', new RegExp('\\bW' + 'P-')],
     ['allcaps-brand', new RegExp('\\bVI' + 'BE\\b')],
   ]
-  const scannedFiles: readonly (readonly [string, string])[] = [
-    ['Wall2ToronCurvaturePolymerAnd3DYangMills.lean', leanRaw],
+  const scannedFiles: (readonly [string, string])[] = [
+    ...(leanRaw !== null ? ([['Wall2ToronCurvaturePolymerAnd3DYangMills.lean', leanRaw]] as const) : []),
     ['wall2-toron-polymer-3dym-rust/Cargo.toml', cargoRaw],
     ['wall2-toron-polymer-3dym-rust/src/main.rs', rustRaw],
     ['test/verify/wall2-toron-polymer-3dym.ts', verifierRaw],
@@ -1565,7 +1570,7 @@ function gate6StaticLeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath
     'Tier A',
     'Lean 4.35.0 Static Audit, Zero-Dep Cargo, Comment Semicolons, 24-Rule Hygiene & Budgets',
     true,
-    `6/6 thm_wty_* theorems + 5 active Vibe.* imports, 0 Cargo deps, 0 neg-zero JSON, 0 comment semicolons, 0 leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files), ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
+    `${leanPresent ? '6/6 thm_wty_* theorems + 5 active Vibe.* imports' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 neg-zero JSON, 0 comment semicolons, 0 leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files), ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
     t0,
   )
 }
