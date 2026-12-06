@@ -2534,9 +2534,9 @@ function gate6LeanHygieneAndBudgets(): void {
     /\bopen\s+Classical\b/,
     /\bunsafe\b/,
     /implemented_by/,
-    /note\/project\//,
-    /MacBook-Pro/,
-    /mac-mini/,
+    new RegExp('note/' + 'project/'),
+    new RegExp('Mac' + 'Book-Pro'),
+    new RegExp('mac-' + 'mini'),
   ]) {
     assert(!forbidden.test(stripped), `Forbidden Lean hygiene token matched: ${forbidden}`)
   }

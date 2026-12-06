@@ -103,7 +103,7 @@ theorem thm_pw_nuisance_projector_idempotent_and_orthogonal :
         rw [Matrix.mul_sub, Matrix.mul_assoc Jnu Ginv Jnuᵀ]
       _ = pwProj Jnu Ginv - (pwProj Jnu Ginv * Jnu) * (Ginv * Jnuᵀ) := by
         rw [Matrix.mul_one, ← Matrix.mul_assoc]
-      _ = pwProj Jnu Ginv - 0 * (Ginv * Jnuᵀ) := by rw [hAnn]
+      _ = pwProj Jnu Ginv - (0 : Matrix (Fin m) (Fin q) ℝ) * (Ginv * Jnuᵀ) := by rw [hAnn]
       _ = pwProj Jnu Ginv := by rw [Matrix.zero_mul, sub_zero]
   have hInv : pwProj Jnu Ginv * (Jth + Jnu * A) = pwProj Jnu Ginv * Jth := by
     rw [Matrix.mul_add, ← Matrix.mul_assoc, hAnn, Matrix.zero_mul, add_zero]
@@ -140,7 +140,7 @@ def pwContrastI4 : Fin 4 → ℝ := ![1, 1, -1, -1]
 def pwContrastV4 : Fin 4 → ℝ := ![1, -1, 1, -1]
 
 /-- Exact `4 × 4` orthogonal projector annihilating the constant arousal subspace `span(1,1,1,1)`. -/
-def pwProjArousal4 : Matrix (Fin 4) (Fin 4) ℝ :=
+noncomputable def pwProjArousal4 : Matrix (Fin 4) (Fin 4) ℝ :=
   1 - (1 / 4 : ℝ) • Matrix.of (fun (_ _ : Fin 4) => (1 : ℝ))
 
 /-- Exact `2 × 2` Fisher Gram determinant `‖u‖² ‖w‖² - (u · w)²` of two projected contrast columns. -/
@@ -166,30 +166,27 @@ theorem thm_pw_balanced_2x2_valence_arousal_orthogonality :
       pwGramDet2 (pwProjArousal4 *ᵥ pwContrastI4) (pwProjArousal4 *ᵥ vConf) = 0) := by
   have hIA : dotProduct pwContrastI4 pwArousal4 = 0 := by
     simp [dotProduct, Fin.sum_univ_four, pwContrastI4, pwArousal4]
-    norm_num
   have hVA : dotProduct pwContrastV4 pwArousal4 = 0 := by
     simp [dotProduct, Fin.sum_univ_four, pwContrastV4, pwArousal4]
-    norm_num
   have hIV : dotProduct pwContrastI4 pwContrastV4 = 0 := by
     simp [dotProduct, Fin.sum_univ_four, pwContrastI4, pwContrastV4]
-    norm_num
   have hPA : pwProjArousal4 *ᵥ pwArousal4 = 0 := by
     funext i
     fin_cases i <;>
       simp [pwProjArousal4, pwArousal4, Matrix.mulVec, dotProduct, Fin.sum_univ_four,
-        Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul] <;>
+        Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply, smul_eq_mul] <;>
       norm_num
   have hPI : pwProjArousal4 *ᵥ pwContrastI4 = pwContrastI4 := by
     funext i
     fin_cases i <;>
       simp [pwProjArousal4, pwContrastI4, Matrix.mulVec, dotProduct, Fin.sum_univ_four,
-        Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul] <;>
+        Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply, smul_eq_mul] <;>
       norm_num
   have hPV : pwProjArousal4 *ᵥ pwContrastV4 = pwContrastV4 := by
     funext i
     fin_cases i <;>
       simp [pwProjArousal4, pwContrastV4, Matrix.mulVec, dotProduct, Fin.sum_univ_four,
-        Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul] <;>
+        Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply, smul_eq_mul] <;>
       norm_num
   have hDet : pwGramDet2 (pwProjArousal4 *ᵥ pwContrastI4) (pwProjArousal4 *ᵥ pwContrastV4) = 16 := by
     rw [hPI, hPV]
@@ -201,7 +198,7 @@ theorem thm_pw_balanced_2x2_valence_arousal_orthogonality :
     funext i
     fin_cases i <;>
       simp [vConf, pwProjArousal4, pwArousal4, pwContrastI4, Matrix.mulVec, dotProduct,
-        Fin.sum_univ_four, Matrix.sub_apply, Matrix.one_apply, Matrix.smul_apply, Matrix.of_apply,
+        Fin.sum_univ_four, Matrix.sub_apply, Matrix.one_apply, Matrix.of_apply,
         smul_eq_mul] <;>
       ring
   refine ⟨hProjConf, ?_⟩
@@ -252,7 +249,7 @@ noncomputable def pwLam : ℝ := 3 + 2 * Real.sqrt 2
 noncomputable def pwLamInv : ℝ := 3 - 2 * Real.sqrt 2
 
 /-- Exact 4D trace-free unimodular projection `T_tf(T) = T - (1/4) Tr(g⁻¹ T) g`. -/
-def pwTraceFree4 (gInv g T : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+noncomputable def pwTraceFree4 (gInv g T : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   T - ((1 / 4 : ℝ) * (gInv * T).trace) • g
 
 /-- Headline Theorem 4: Exact `{3,4,3,4}` double-horizon exponential scaling identity

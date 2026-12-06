@@ -230,7 +230,11 @@ theorem thm_op_finite_port_forces_positive_regge_deficit :
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
     have hNum : 0 < 2 * Real.pi * a ^ 2 := by positivity
     have hσρ : 0 < σ * ρH := by positivity
-    nlinarith
+    have h1 : σ * s * ρH ≤ σ * smax * ρH := by
+      have h2 : s * (σ * ρH) ≤ smax * (σ * ρH) :=
+        mul_le_mul_of_nonneg_right hle (le_of_lt hσρ)
+      linarith
+    exact mul_le_mul_of_nonneg_left h1 (le_of_lt hNum)
 
 /-! ## Section 3: Overlapping Observer-Patch Sheaf Compatibility and Non-Gluing Obstructions -/
 
@@ -359,13 +363,13 @@ theorem thm_op_sheaf_overlap_compatibility_and_no_gluing_witness :
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro a1 o1 a2 o2
       unfold opWitnessPatchA
-      exact Int.cast_nonneg.mpr (hNonnegAZ a1 o1 a2 o2)
+      exact_mod_cast hNonnegAZ a1 o1 a2 o2
     · unfold opWitnessPatchA
       have hCast := congrArg (Int.cast : ℤ → ℝ) hTrAZ
       simpa only [Int.cast_sum, Int.cast_one] using hCast
     · intro o1 b1 o2 b2
       unfold opWitnessPatchB
-      exact Int.cast_nonneg.mpr (hNonnegBZ o1 b1 o2 b2)
+      exact_mod_cast hNonnegBZ o1 b1 o2 b2
     · unfold opWitnessPatchB
       have hCast := congrArg (Int.cast : ℤ → ℝ) hTrBZ
       simpa only [Int.cast_sum, Int.cast_one] using hCast
@@ -442,7 +446,6 @@ theorem thm_op_holographic_screen_vs_bulk_crossover :
   · intro σ s r hσ hs hr
     unfold opScreenEntropy opBulkEntropy
     field_simp
-    ring
   · intro σ s r hσ hs hr
     have hDiff : opBulkEntropy s r - opScreenEntropy σ s r =
         ((4 * Real.pi / 3) * s * r ^ 2) * (r - 3 * σ) := by

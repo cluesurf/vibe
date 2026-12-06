@@ -186,31 +186,11 @@ private theorem d4_cubic_chiral_isotropy {R : Type*} [CommRing R] (k : Fin 4 →
           ((∑ ρ : Fin 4, (Vibe.Base.D4.root24 r ρ : R) * k ρ) *
            (∑ σ : Fin 4, (Vibe.Base.D4.root24 r σ : R) * k σ)) := by
       ring
-    rw [hCube, Finset.mul_sum]
+    rw [hCube, Finset.sum_mul, Finset.mul_sum]
     refine Finset.sum_congr rfl fun ν _ => ?_
-    rw [Finset.mul_sum]
-    have h1 :
-        (Vibe.Base.D4.root24 r μ : R) *
-          ((Vibe.Base.D4.root24 r ν : R) * k ν *
-            ((∑ ρ : Fin 4, (Vibe.Base.D4.root24 r ρ : R) * k ρ) *
-             ∑ σ : Fin 4, (Vibe.Base.D4.root24 r σ : R) * k σ)) =
-        ∑ ρ : Fin 4,
-          ((Vibe.Base.D4.root24 r μ : R) * (Vibe.Base.D4.root24 r ν : R) * k ν) *
-            ((Vibe.Base.D4.root24 r ρ : R) * k ρ *
-              ∑ σ : Fin 4, (Vibe.Base.D4.root24 r σ : R) * k σ) := by
-      rw [← Finset.mul_sum]
-      have hSub :
-          (∑ ρ : Fin 4, (Vibe.Base.D4.root24 r ρ : R) * k ρ) *
-            (∑ σ : Fin 4, (Vibe.Base.D4.root24 r σ : R) * k σ) =
-          ∑ ρ : Fin 4, (Vibe.Base.D4.root24 r ρ : R) * k ρ *
-            (∑ σ : Fin 4, (Vibe.Base.D4.root24 r σ : R) * k σ) :=
-        Finset.sum_mul _ _ _
-      rw [hSub]
-      ring
-    rw [← Finset.mul_sum]
-    rw [h1]
+    rw [Finset.sum_mul, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun ρ _ => ?_
-    rw [Finset.mul_sum, Finset.mul_sum]
+    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun σ _ => by ring
   simp_rw [hExpand]
   rw [Finset.sum_comm]
@@ -330,25 +310,21 @@ theorem thm_cw_d4_chiral_isotropy_and_gw_unitary_circle :
     have hSumLeft : D + Dᴴ = c • (Dᴴ * D) := by
       have hMul := congrArg (fun M => g5 * M) hGW
       simp only [Matrix.mul_add, Matrix.mul_smul, ← Matrix.mul_assoc, hg5Sq, Matrix.one_mul] at hMul
-      have hRhs : g5 * D * g5 * D = Dᴴ * D := by
-        rw [hDH]
-      rw [hDH, hRhs] at hMul
+      rw [← hDH] at hMul
       exact hMul
     have hSumRight : Dᴴ + D = c • (D * Dᴴ) := by
       have hMul := congrArg (fun M => M * g5) hGW
       simp only [Matrix.add_mul, Matrix.smul_mul, Matrix.mul_assoc, hg5Sq, Matrix.mul_one] at hMul
       have hLhs : g5 * (D * g5) = Dᴴ := by
         rw [← Matrix.mul_assoc, hDH]
-      have hRhs : D * (g5 * (D * g5)) = D * Dᴴ := by
-        rw [hLhs]
-      rw [hLhs, hRhs] at hMul
+      rw [hLhs] at hMul
       exact hMul
     have hUnitL : (1 - c • D)ᴴ * (1 - c • D) = 1 := by
       rw [hVdag]
       calc
         (1 - c • Dᴴ) * (1 - c • D)
             = 1 - c • (D + Dᴴ) + c • (c • (Dᴴ * D)) := by
-              simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one,
+              rw [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one,
                 Matrix.smul_mul, Matrix.mul_smul, smul_add]
               abel
         _ = 1 - c • (c • (Dᴴ * D)) + c • (c • (Dᴴ * D)) := by rw [hSumLeft]
@@ -358,7 +334,7 @@ theorem thm_cw_d4_chiral_isotropy_and_gw_unitary_circle :
       calc
         (1 - c • D) * (1 - c • Dᴴ)
             = 1 - c • (Dᴴ + D) + c • (c • (D * Dᴴ)) := by
-              simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one,
+              rw [Matrix.sub_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one,
                 Matrix.smul_mul, Matrix.mul_smul, smul_add]
               abel
         _ = 1 - c • (c • (D * Dᴴ)) + c • (c • (D * Dᴴ)) := by rw [hSumRight]
@@ -471,7 +447,8 @@ theorem thm_cw_covariant_link_gauss_commutation :
               (Vibe.Base.Q8.mat (Vibe.Base.Q8.inv gSrc) * Vibe.Base.Q8.mat gSrc) * col := by
               simp only [Matrix.mul_assoc]
         _ = Vibe.Base.Q8.mat gDst * Vibe.Base.Q8.mat u * 1 * col := by
-              rw [← Vibe.Base.Q8.mat_mul, Vibe.Base.Q8.matInt_inv_left, Vibe.Base.Q8.mat_zero]
+              rw [← Vibe.Base.Q8.mat_mul (Vibe.Base.Q8.inv gSrc) gSrc,
+                Vibe.Base.Q8.matInt_inv_left, Vibe.Base.Q8.mat_zero]
         _ = Vibe.Base.Q8.mat gDst * (Vibe.Base.Q8.mat u * col) := by
               simp only [Matrix.mul_one, Matrix.mul_assoc]
   · intro S C gSrc gDst st
@@ -493,7 +470,8 @@ theorem thm_cw_covariant_link_gauss_commutation :
                 Vibe.Base.BinaryTetrahedral.rep2 gSrc) * col := by
               simp only [Matrix.mul_assoc]
         _ = Vibe.Base.BinaryTetrahedral.rep2 gDst * Vibe.Base.BinaryTetrahedral.rep2 u * 1 * col := by
-              rw [← Vibe.Base.BinaryTetrahedral.rep2_mul,
+              rw [← Vibe.Base.BinaryTetrahedral.rep2_mul
+                (Vibe.Base.BinaryTetrahedral.sl23Inv gSrc) gSrc,
                 Vibe.Base.BinaryTetrahedral.sl23Mul_inv_left,
                 Vibe.Base.BinaryTetrahedral.rep2_zero]
         _ = Vibe.Base.BinaryTetrahedral.rep2 gDst *
@@ -670,7 +648,9 @@ theorem thm_cw_hyperbolic_page_deficit_exponential_suppression :
   have hPowPos17 : (0 : ℝ) < d ^ (17 * nA) := pow_pos hdPos (17 * nA)
   have hPowPosDiff : (0 : ℝ) < d ^ (nB - nA) := pow_pos hdPos (nB - nA)
   have hSimplify : d ^ nA / (2 * d ^ nB) = 1 / (2 * d ^ (nB - nA)) := by
-    rw [hSplit, pow_add]
+    have hPowSplit : d ^ nB = d ^ nA * d ^ (nB - nA) := by
+      rw [← pow_add, ← hSplit]
+    rw [hPowSplit]
     field_simp [ne_of_gt hPowPosA, ne_of_gt hPowPosDiff]
   have hPowMono : d ^ (17 * nA) ≤ d ^ (nB - nA) := by
     exact pow_le_pow_right₀ (le_of_lt hd1) hDiff

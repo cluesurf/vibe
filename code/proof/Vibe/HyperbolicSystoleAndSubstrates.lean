@@ -101,7 +101,6 @@ def hssLogicalFloor (p : ℕ) : ℕ :=
 private theorem hss_even_sq_sub_one {p : ℕ} (hOdd : p % 2 = 1) : 2 ∣ p ^ 2 - 1 := by
   have hMod : p ^ 2 % 2 = 1 := by
     rw [sq, Nat.mul_mod, hOdd]
-    norm_num
   have hSub : (p ^ 2 - 1) % 2 = 0 := by omega
   exact Nat.dvd_of_mod_eq_zero hSub
 
@@ -582,8 +581,11 @@ theorem thm_hss_d4_spherical_5design_vs_z4_and_dd_uniqueness :
   · rw [hZ4_4]; norm_num
   · intro d hd
     have hdQ : (2 : ℚ) ≤ (d : ℚ) := by exact_mod_cast hd
-    have hDenPos : (0 : ℚ) < 4 * (d : ℚ) * ((d : ℚ) - 1) * ((d : ℚ) + 2) := by nlinarith
-    have hZDenPos : (0 : ℚ) < (d : ℚ) * ((d : ℚ) + 2) := by nlinarith
+    have hdPos : (0 : ℚ) < (d : ℚ) := by linarith
+    have hdSubPos : (0 : ℚ) < (d : ℚ) - 1 := by linarith
+    have hdAddPos : (0 : ℚ) < (d : ℚ) + 2 := by linarith
+    have hDenPos : (0 : ℚ) < 4 * (d : ℚ) * ((d : ℚ) - 1) * ((d : ℚ) + 2) := by positivity
+    have hZDenPos : (0 : ℚ) < (d : ℚ) * ((d : ℚ) + 2) := by positivity
     refine ⟨?_, ?_, ?_⟩
     · unfold hssDdVenkovE4Excess
       rw [div_eq_zero_iff]
@@ -729,6 +731,7 @@ def hssA3StarVenkov4 : ℤ :=
   ∑ u : Fin 8, ∑ v : Fin 8,
     (∑ i : Fin 3, hssA3StarVec u i * hssA3StarVec v i) ^ 4
 
+set_option maxRecDepth 4096 in
 /-- **Headline Theorem 4 (`thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks`):**
     Certifies directly from explicit root and polytope coordinates:
     (1) all `240` roots of `2 * E_8` have squared norm `8` and satisfy exact spherical 7-design
@@ -813,34 +816,35 @@ structure HssSubstrate where
     Steinberg growth lower bounds (`= 1` flat polynomial, `> 1` exponential hyperbolic),
     Euclidean horospherical cusp dimension (`3` for `{4,3,4}` cusps, `0` otherwise), and
     exact Coxeter matrix ring algebraic degree (`[K : Q]`). -/
-def hssCatalog : Fin 23 → HssSubstrate
+def hssCatalog (i : Fin 23) : HssSubstrate :=
+  match i.val with
   -- 2D substrates (0..4)
-  | ⟨0, _⟩  => ⟨2,   4, 0,     1 / 8,     0,      1,          0, 1⟩ -- Z^2
-  | ⟨1, _⟩  => ⟨2,   6, 0,     0,         0,      1,          0, 1⟩ -- {3,6}
-  | ⟨2, _⟩  => ⟨2,   3, 1 / 4, 0,         0,      1,          0, 1⟩ -- {6,3}
-  | ⟨3, _⟩  => ⟨2,   7, 0,     0,         0,      13 / 5,     0, 3⟩ -- {7,3} (lambda_cell = phi^2 > 2.6)
-  | ⟨4, _⟩  => ⟨2,   5, 0,     0,         1 / 16, 13 / 5,     0, 2⟩ -- {5,4} (lambda_cell = phi^2 > 2.6)
+  | 0  => ⟨2,   4, 0,     1 / 8,     0,      1,          0, 1⟩ -- Z^2
+  | 1  => ⟨2,   6, 0,     0,         0,      1,          0, 1⟩ -- {3,6}
+  | 2  => ⟨2,   3, 1 / 4, 0,         0,      1,          0, 1⟩ -- {6,3}
+  | 3  => ⟨2,   7, 0,     0,         0,      13 / 5,     0, 3⟩ -- {7,3} (lambda_cell = phi^2 > 2.6)
+  | 4  => ⟨2,   5, 0,     0,         1 / 16, 13 / 5,     0, 2⟩ -- {5,4} (lambda_cell = phi^2 > 2.6)
   -- 3D substrates (5..11)
-  | ⟨5, _⟩  => ⟨3,   6, 0,     2 / 15,    0,      1,          0, 1⟩ -- Z^3
-  | ⟨6, _⟩  => ⟨3,  12, 0,     1 / 120,   0,      1,          0, 1⟩ -- D_3 FCC
-  | ⟨7, _⟩  => ⟨3,   8, 0,     8 / 135,   0,      1,          0, 1⟩ -- A_3* BCC
-  | ⟨8, _⟩  => ⟨3,  12, 0,     0,         0,      787 / 100,  0, 2⟩ -- {5,3,4} (lambda_cell = 4+sqrt15 > 7.87)
-  | ⟨9, _⟩  => ⟨3,   6, 0,     2 / 15,    0,      136 / 100,  0, 2⟩ -- {4,3,5} (lambda_Cox > 1.36)
-  | ⟨10, _⟩ => ⟨3,  12, 0,     0,         0,      149 / 100,  0, 2⟩ -- {5,3,5} (lambda_Cox > 1.49)
-  | ⟨11, _⟩ => ⟨3,  20, 0,     0,         0,      135 / 100,  0, 2⟩ -- {3,5,3} (lambda_Cox > 1.35)
+  | 5  => ⟨3,   6, 0,     2 / 15,    0,      1,          0, 1⟩ -- Z^3
+  | 6  => ⟨3,  12, 0,     1 / 120,   0,      1,          0, 1⟩ -- D_3 FCC
+  | 7  => ⟨3,   8, 0,     8 / 135,   0,      1,          0, 1⟩ -- A_3* BCC
+  | 8  => ⟨3,  12, 0,     0,         0,      787 / 100,  0, 2⟩ -- {5,3,4} (lambda_cell = 4+sqrt15 > 7.87)
+  | 9  => ⟨3,   6, 0,     2 / 15,    0,      136 / 100,  0, 2⟩ -- {4,3,5} (lambda_Cox > 1.36)
+  | 10 => ⟨3,  12, 0,     0,         0,      149 / 100,  0, 2⟩ -- {5,3,5} (lambda_Cox > 1.49)
+  | 11 => ⟨3,  20, 0,     0,         0,      135 / 100,  0, 2⟩ -- {3,5,3} (lambda_Cox > 1.35)
   -- 4D substrates (12..19)
-  | ⟨12, _⟩ => ⟨4,   8, 0,     1 / 8,     0,      1,          0, 1⟩ -- Z^4
-  | ⟨13, _⟩ => ⟨4,  24, 0,     0,         0,      1,          0, 1⟩ -- D_4
-  | ⟨14, _⟩ => ⟨4,  10, 0,     5 / 64,    0,      1,          0, 1⟩ -- A_4*
-  | ⟨15, _⟩ => ⟨4,  24, 0,     0,         0,      1827 / 100, 3, 2⟩ -- {3,4,3,4} (lambda_cell > 18.27, {4,3,4} 3D cusp)
-  | ⟨16, _⟩ => ⟨4,  16, 0,     1 / 32,    0,      1,          0, 1⟩ -- {3,3,4,3} (16-cell facets, flat Euclidean)
-  | ⟨17, _⟩ => ⟨4,   8, 0,     1 / 8,     0,      138 / 100,  0, 2⟩ -- {4,3,3,5} (tesseract facets, compact)
-  | ⟨18, _⟩ => ⟨4, 120, 0,     0,         0,      11276 / 100, 0, 2⟩ -- {5,3,3,4} (120-cell, compact, zero cusps)
-  | ⟨19, _⟩ => ⟨4, 120, 0,     0,         0,      151 / 100,  0, 2⟩ -- {5,3,3,5} (120-cell, compact, zero cusps)
+  | 12 => ⟨4,   8, 0,     1 / 8,     0,      1,          0, 1⟩ -- Z^4
+  | 13 => ⟨4,  24, 0,     0,         0,      1,          0, 1⟩ -- D_4
+  | 14 => ⟨4,  10, 0,     5 / 64,    0,      1,          0, 1⟩ -- A_4*
+  | 15 => ⟨4,  24, 0,     0,         0,      1827 / 100, 3, 2⟩ -- {3,4,3,4} (lambda_cell > 18.27, {4,3,4} 3D cusp)
+  | 16 => ⟨4,  16, 0,     1 / 32,    0,      1,          0, 1⟩ -- {3,3,4,3} (16-cell facets, flat Euclidean)
+  | 17 => ⟨4,   8, 0,     1 / 8,     0,      138 / 100,  0, 2⟩ -- {4,3,3,5} (tesseract facets, compact)
+  | 18 => ⟨4, 120, 0,     0,         0,      11276 / 100, 0, 2⟩ -- {5,3,3,4} (120-cell, compact, zero cusps)
+  | 19 => ⟨4, 120, 0,     0,         0,      151 / 100,  0, 2⟩ -- {5,3,3,5} (120-cell, compact, zero cusps)
   -- 5D & 8D substrates (20..22)
-  | ⟨20, _⟩ => ⟨5,  10, 0,     4 / 35,    0,      1,          0, 1⟩ -- Z^5
-  | ⟨21, _⟩ => ⟨5,  40, 0,     1 / 560,   0,      1,          0, 1⟩ -- D_5
-  | ⟨22, _⟩ => ⟨8, 240, 0,     0,         0,      1,          0, 1⟩ -- E_8 (7-design, flat 8D)
+  | 20 => ⟨5,  10, 0,     4 / 35,    0,      1,          0, 1⟩ -- Z^5
+  | 21 => ⟨5,  40, 0,     1 / 560,   0,      1,          0, 1⟩ -- D_5
+  | _  => ⟨8, 240, 0,     0,         0,      1,          0, 1⟩ -- E_8 (7-design, flat 8D)
 
 /-- Computed predicate: shell is a spherical `>= 5`-design (`O(a^4)` or better rotational isotropy). -/
 def hssIsFiveDesign (s : HssSubstrate) : Bool :=
@@ -906,18 +910,32 @@ theorem thm_hss_23_substrate_unique_4d_selection :
       (hssCatalog ⟨22, by decide⟩).venkovE4Excess =
         (36864 : ℚ) / (240 * 8 ^ 4 : ℚ) - (3 : ℚ) / (8 * 10)) := by
   have hUniq : ∀ i : Fin 23, hssSelected4D (hssCatalog i) = true ↔ i = ⟨15, by decide⟩ := by
-    decide
+    intro i
+    fin_cases i <;>
+      norm_num [hssSelected4D, hssIsFiveDesign, hssIsExponential, hssHasFlat3DCusp,
+        hssLowFieldDeg, hssCatalog]
+  have hFinRange23 : List.finRange 23 =
+      [⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩,
+       ⟨5, by decide⟩, ⟨6, by decide⟩, ⟨7, by decide⟩, ⟨8, by decide⟩, ⟨9, by decide⟩,
+       ⟨10, by decide⟩, ⟨11, by decide⟩, ⟨12, by decide⟩, ⟨13, by decide⟩, ⟨14, by decide⟩,
+       ⟨15, by decide⟩, ⟨16, by decide⟩, ⟨17, by decide⟩, ⟨18, by decide⟩, ⟨19, by decide⟩,
+       ⟨20, by decide⟩, ⟨21, by decide⟩, ⟨22, by decide⟩] := by decide
   have hNoCusp : ((List.finRange 23).filter fun i =>
       decide ((hssCatalog i).dim = 4) && hssIsFiveDesign (hssCatalog i) &&
       hssIsExponential (hssCatalog i) && hssLowFieldDeg (hssCatalog i)) =
-      [⟨15, by decide⟩, ⟨18, by decide⟩, ⟨19, by decide⟩] := by decide
+      [⟨15, by decide⟩, ⟨18, by decide⟩, ⟨19, by decide⟩] := by
+    rw [hFinRange23]
+    norm_num [List.filter, hssIsFiveDesign, hssIsExponential, hssLowFieldDeg, hssCatalog]
   have hFlat4D : ((List.finRange 23).filter fun i =>
       decide ((hssCatalog i).dim = 4) && hssIsFiveDesign (hssCatalog i) &&
       !(hssIsExponential (hssCatalog i))) =
-      [⟨13, by decide⟩] := by decide
+      [⟨13, by decide⟩] := by
+    rw [hFinRange23]
+    norm_num [List.filter, hssIsFiveDesign, hssIsExponential, hssCatalog]
   have hE8 : hssIsFiveDesign (hssCatalog ⟨22, by decide⟩) = true ∧
       hssIsExponential (hssCatalog ⟨22, by decide⟩) = false ∧
-      (hssCatalog ⟨22, by decide⟩).dim = 8 := by decide
+      (hssCatalog ⟨22, by decide⟩).dim = 8 := by
+    norm_num [hssIsFiveDesign, hssIsExponential, hssCatalog]
   have hA3 : hssA3StarVenkov4 = 1344 := thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks.2.2.2.2.1
   have hZ4 : hssZ4VenkovSum 4 = 16 := thm_hss_d4_spherical_5design_vs_z4_and_dd_uniqueness.2.1.1
   have hD4 : hssD4VenkovSum 4 = 1152 := thm_hss_d4_spherical_5design_vs_z4_and_dd_uniqueness.1.1
