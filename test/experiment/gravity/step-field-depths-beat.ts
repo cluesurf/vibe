@@ -481,7 +481,14 @@ export default experiment({
     }))
     const res = residuals[0]!
     const W2 = total(res.line) === 0
-    const noSlideRows = 0
+    const noSlide = slideResidual(
+      inertia,
+      potentials.line,
+      { space: [], time: [], components: 0 },
+      true,
+      PRIMES[0]!,
+    )
+    const noSlideRows = total(noSlide)
     const C3 =
       total(res.eh) === 0 &&
       total(res.ehStatic) === 0 &&

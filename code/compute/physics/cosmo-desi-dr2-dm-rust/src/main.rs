@@ -3631,3 +3631,38 @@ fn main() {
         println!("{}", json);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn steinberg_eigenvalue_and_4x4_inverse_exact() {
+        let (lam, res) = solve_steinberg_lambda();
+        assert!(lam > 18.27 && lam < 18.29);
+        assert!(res < 1e-11);
+        let m = [
+            [4.0, 1.0, 0.0, 0.0],
+            [1.0, 3.0, 1.0, 0.0],
+            [0.0, 1.0, 3.0, 1.0],
+            [0.0, 0.0, 1.0, 2.0],
+        ];
+        let (inv, max_err) = invert_4x4(m);
+        assert!(max_err < 1e-12);
+        for i in 0..4 {
+            for j in 0..4 {
+                let prod = (0..4).map(|k| m[i][k] * inv[k][j]).sum::<f64>();
+                let expected = if i == j { 1.0 } else { 0.0 };
+                assert!((prod - expected).abs() < 1e-12);
+            }
+        }
+    }
+
+    #[test]
+    fn erfc_and_radiation_density_bounds() {
+        assert!((erfc_approx(0.0) - 1.0).abs() < 1e-6);
+        assert!(erfc_approx(4.0) > 0.0 && erfc_approx(4.0) < 1e-7);
+        let om_r = omega_r_h2();
+        assert!(om_r > 4.0e-5 && om_r < 4.5e-5);
+    }
+}

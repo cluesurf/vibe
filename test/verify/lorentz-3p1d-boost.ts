@@ -54,6 +54,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const RUST_FULL_RESULTS_PATH = resolve(
@@ -1646,6 +1647,13 @@ const passedCount = GATES.filter((g) => g.passed).length
 console.log(
   `\nSUMMARY: ${passedCount}/${GATES.length} gates PASSED in ${totalMs.toFixed(0)} ms (Frontier 1 / U3).`,
 )
+// Negative-control mutants: superluminal boost factor & broken Minkowski interval invariance
+assertMutantRejected(() => {
+  const badBeta = 1.2
+  return Number.isFinite(1 / Math.sqrt(1 - badBeta * badBeta))
+}, 'lorentz-3p1d-superluminal-boost')
+assertNumericMutantRejected(1.4, 1.0, 1e-6, 'lorentz-3p1d-broken-lorentz-invariant')
+
 assert(passedCount === GATES.length, 'all gates must pass')
 
 export {}

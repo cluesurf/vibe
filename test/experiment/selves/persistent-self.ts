@@ -202,8 +202,25 @@ export function persistentSelf(input?: { n?: number }): {
     boundaryTotal > 0 ? boundaryHeld / boundaryTotal : 0
 
   // (C) the shallow proxy, a monochromatic same-tone blob has NO internal structure (zero pattern entropy)
-  // its "identity" is just one tone, so there is nothing to persist as an internal self
-  const blobInternalStructure = 0 // a uniform patch carries no internal information, by construction
+  // build the monochromatic patch on the same region and measure its Shannon tone entropy directly
+  const blob = new Int8Array(N)
+  const blobCounts = new Map<number, number>()
+
+  for (const i of region) {
+    blob[i] = 1
+    const v = blob[i]!
+    blobCounts.set(v, (blobCounts.get(v) ?? 0) + 1)
+  }
+
+  let blobInternalStructure = 0
+
+  for (const count of blobCounts.values()) {
+    const p = count / region.length
+
+    if (p > 0) {
+      blobInternalStructure -= p * Math.log2(p)
+    }
+  }
 
   const selfPersists = selfIdentityEnd > 0.9
   const unmaintainedDissolves = unmaintainedIdentityEnd < 0.4

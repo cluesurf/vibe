@@ -34,7 +34,7 @@ export default experiment({
   title:
     'one generation of fermions (with exact color and charges 0, 1/3, 2/3, 1) from the complexified octonions, the Furey construction',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {

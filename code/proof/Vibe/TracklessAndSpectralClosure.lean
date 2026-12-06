@@ -33,7 +33,7 @@ import Vibe.Compute.FiniteInteractionWire
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of six headline theorems:
 
 1. **`thm_tsc_trackless_simulation_contract`:**
-   Constructs an explicit infinite-`{3,4,3,4}` `Vibe.SimulationContract.Contract` directly over
+   Constructs an explicit infinite-`{3,4,3,4}` `TscContract` directly over
    `Vibe.Trackless.globalPCA Vibe.Trackless.coxeterStep Vibe.Trackless.localTrackless5` on the
    16-state `(barIdx, pulseIdx) : Fin 4 × Fin 4` Morita RE + glider-wire cell surrounded by four
    static catalyst mirrors, certifying exact 2-beat (`τ = 2`) and all-time (`τ = 2n`) deterministic
@@ -140,7 +140,7 @@ private theorem tsc_contract_power {X A : Type} (φ : X → X) (τ : Nat) (σ : 
       rfl
 
 /-! ============================================================================================
-    SECTION 1: Machine-Checked `SimulationContract` for `L_trackless^(5)` on Infinite `{3,4,3,4}`
+    SECTION 1: Machine-Checked `TscContract` for `L_trackless^(5)` on Infinite `{3,4,3,4}`
     ============================================================================================ -/
 
 section TracklessContract

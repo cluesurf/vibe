@@ -31,8 +31,8 @@ import Vibe.Base.LinearAlgebra
 Scope: Exact SL(2, Z) Eisenstein fixed-point algebra at tau = omega, discrete fiber zero-mode overlap and BIC/MDL monotonicity, Coleman-Weinberg radion stability, 1-loop/2-loop Nelson-Barr EDM bounds, and unitary Sakharov negative controls.
 Does not prove: Dynamical stabilization of the continuous modular parameter tau, the electroweak scale v_EW, or non-perturbative QCD strong-CP protection.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.StandardModelMathlib`,
-`Vibe.FlavorAndHiggsClosure`, and `Vibe.YukawaHierarchy` with six machine-checked
+Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.StandardModelMathlib`
+and `Vibe.FlavorAndHiggsClosure` with six machine-checked
 headline theorems covering modular `Γ₃ ≅ A₄` flavor symmetry at Vibe's native Eisenstein ring
 `τ = ω`, discrete domain-wall transfer zero modes and general MDL/BIC monotonicity,
 Mathlib-differentiated Coleman-Weinberg / Mexican-hat radion-Higgs stability with reconciled `ℤ₃`
@@ -57,7 +57,7 @@ quantum Sakharov negative controls, and the honest Tier A / Tier B / Tier C epis
  Derives the exponential profile `ψ(d) = ψ(0) (r^q)^d` uniquely from the discrete domain-wall
  transfer recurrence `ψ(d + 1) = r^q ψ(d)`, proves exact finite-depth `L²` normalizability
  `∑_{d=0}^{N-1} ψ(d)² = c² (1 - r^{2qN}) / (1 - r^{2q}) < c² / (1 - r^{2q})` for all `N : ℕ`,
- proves strict exponential Yukawa hierarchy bridged directly to `Vibe.YukawaHierarchy.epsStep3434 =
+ proves strict exponential Yukawa hierarchy for the `{3,4,3,4}` geodesic step `ε =
  3 - 2 √2`, and proves general MDL/BIC catalog monotonicity (`2 ln 1 = 0 < 28 < 2 ln 1,225,125`),
  general complexity monotonicity (`k₁ < k₂ → k₁ ln N < k₂ ln N` for `N ≥ 2`), and the exact
  model-selection threshold `BIC(k₂, χ₂²) < BIC(k₁, χ₁²) ↔ (k₂ - k₁) ln N < χ₁² - χ₂²`.
@@ -401,7 +401,7 @@ noncomputable def mfBicWithMdl (k nObs chi2 catalogSize : ℝ) : ℝ :=
  `N : ℕ`, `∑_{d=0}^{N-1} ψ(d)² = c² (1 - (r^{2q})^N) / (1 - r^{2q}) < c² / (1 - r^{2q})`.
  3. **Exponential Yukawa Hierarchy & `{3,4,3,4}` Bridge:** For `0 < r < 1`, `0 < d`, and
  `q₃ < q₂ < q₁`, `0 < ψ(q₁, d) < ψ(q₂, d) < ψ(q₃, d)` and identically for squared overlaps
- `ψ(q, d)²`, bridged directly to `Vibe.YukawaHierarchy.epsStep3434 = 3 - 2 √2 ∈ (0, 1)`.
+ `ψ(q, d)²`, specialized to the `{3,4,3,4}` geodesic step `3 - 2 √2 ∈ (0, 1)`.
  4. **General MDL/BIC Monotonicity & Exact `Δχ²` Threshold:** Solving `D_fiber ψ = 0` directly
  sets `catalogSize = 1` (`2 ln 1 = 0`, strictly below 's discrete catalog penalty
  `2 ln 1,225,125 > 28`), `mfBicWithMdl` is strictly monotone in `catalogSize`, parameter count

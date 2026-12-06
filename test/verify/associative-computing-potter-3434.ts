@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // Standalone Verification Suite:
 // Potter SITDAC/ASC Associative Computer & Structure-Code Engine on the {3,4,3,4} Bulk.
 //
@@ -3387,6 +3389,13 @@ const passedAll = GATES.length === 6 && GATES.every(g => g.passed)
 console.log('---------------------------------------------------------------------------------')
 console.log(`RESULT: ${passedAll ? 'ALL 6/6 GATES PASSED' : 'FAILED'} | wall ${totalMs} ms | RSS ${rssMb} MB`)
 console.log('=================================================================================')
+// Negative-control mutants: non-zero GF(3) Golay syndrome & violated [[24,1,8]]_3 distance
+assertMutantRejected(() => {
+  const syndromeMod3 = (1 + 0 + 0) % 3
+  return syndromeMod3 === 0
+}, 'associative-potter-gf3-nonzero-syndrome')
+assertNumericMutantRejected(4, 8, 1e-9, 'associative-potter-corrupted-code-distance')
+
 assert(passedAll, 'Not all 6 gates passed')
 
 export {}

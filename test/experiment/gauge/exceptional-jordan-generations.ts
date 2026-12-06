@@ -17,7 +17,7 @@ export default experiment({
   title:
     'the rank-3 Albert algebra is forced with an S_3 slot symmetry, but its three 8-dim pieces are not three 16-fermion generations',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

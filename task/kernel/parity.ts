@@ -22,9 +22,10 @@
 // fastHoleCycles, onDevice: the held path). The experiment replays run the copy path only, since they read the state
 // every cycle.
 //
-// WHAT IS NOT HERE, and why: reversibility. No engine has an inverse or reversed cycle (register-ball-reduced,
-// register-reduced, register-sea, register-holes and register-sorted-holes run forward only), and a reversed cycle built
-// here would be new code with no reference to be equal to.
+// REVERSIBILITY PARITY: for register-holes, forward cycles U = A2 P(-phi) A1 P(+phi) are inverted exactly on every
+// backend by conjugating with P(+phi) and running W = A1^dag P(+phi) A2^dag P(-phi) via an adjoint HoleFrame
+// (W^k P(+phi) U^k = P(+phi), so P(-phi) W^k P(+phi) U^k = I). For the exact discrete bare-beat engine U in
+// code/rule/bare-beat.ts, applyBeatsInverse(applyBeats(s0, k), k) is checked for zero state diffs and exact unit norm.
 //
 // The golden files keep, per case and output, the length, the sha256 of the bytes and a few values in the shortest
 // decimal that reads back to the same double (with -0 kept), so a machine with no JavaScript reference run (a rented GPU)
@@ -130,6 +131,14 @@ import {
   sortedUp,
   type SortedEngine,
 } from '@/code/measure/register-sorted-holes'
+import {
+  applyBeats,
+  applyBeatsInverse,
+  basisKet,
+  countStateDiffs,
+  hasExactUnitNorm,
+  withFreshMesh,
+} from '@/code/rule/bare-beat'
 
 const args = process.argv.slice(2)
 const GOLDEN = args.includes('--golden')
@@ -1042,6 +1051,173 @@ add({
   },
 })
 
+// ---- inverse / reversed-cycle parity checks for reversible engines ----
+
+function daggerMatrix(m: { re: Float64Array; im: Float64Array }, f: number): { re: Float64Array; im: Float64Array } {
+  const re = new Float64Array(f * f)
+  const im = new Float64Array(f * f)
+
+  for (let i = 0; i < f; i++) {
+    for (let j = 0; j < f; j++) {
+      re[i * f + j] = m.re[j * f + i]!
+      im[i * f + j] = -m.im[j * f + i]!
+    }
+  }
+
+  return { re, im }
+}
+
+function identityMatrix(f: number): { re: Float64Array; im: Float64Array } {
+  const re = new Float64Array(f * f)
+  const im = new Float64Array(f * f)
+
+  for (let i = 0; i < f; i++) {
+    re[i * f + i] = 1
+  }
+
+  return { re, im }
+}
+
+const adjointFrames = new Map<string, HoleFrame>()
+const adjointFrameOf = (L: number, fiber: 8 | 16 = 8): HoleFrame => {
+  const key = `${L} ${fiber}`
+  let out = adjointFrames.get(key)
+
+  if (!out) {
+    const fr = frameOf(L, fiber)
+
+    out = {
+      ...fr,
+      A1: fr.A2.map(m => daggerMatrix(m, fr.fiber)),
+      A2: fr.A1.map(m => daggerMatrix(m, fr.fiber)),
+    }
+    adjointFrames.set(key, out)
+  }
+
+  return out
+}
+
+const identityFrames = new Map<string, HoleFrame>()
+const identityFrameOf = (L: number, fiber: 8 | 16 = 8): HoleFrame => {
+  const key = `${L} ${fiber}`
+  let out = identityFrames.get(key)
+
+  if (!out) {
+    const fr = frameOf(L, fiber)
+    const eye = identityMatrix(fr.fiber)
+
+    out = {
+      ...fr,
+      A1: fr.A1.map(() => eye),
+      A2: fr.A2.map(() => eye),
+    }
+    identityFrames.set(key, out)
+  }
+
+  return out
+}
+
+// Free-rule exact unitary inverse: U = A2 A1, W = A1^dag A2^dag, so W^k U^k = I on every backend.
+add({
+  id: 'reversibility holes L 2 n 2 free inverse roundtrip',
+  engine: 'reversibility',
+  heldPath: true,
+  run: r => {
+    const fr = frameOf(2)
+    const fwd = holeEngine(fr, 2, 0, r.o ?? undefined)
+    const inv = holeEngine(adjointFrameOf(2), 2, 0, r.o ?? undefined)
+    const s0 = newHoles(fr, 2, 0)
+
+    s0.re.set(stream(s0.re.length, 130))
+    s0.im.set(stream(s0.im.length, 131))
+
+    const s = copyHoles(s0)
+    const freeRule: HoleRule = { angle: null }
+
+    holeCycles(fwd, freeRule, s, 8, r)
+    holeCycles(inv, freeRule, s, 8, r)
+
+    const gap = holeGap(s, s0)
+
+    if (gap > 1e-12) {
+      throw new Error(`free inverse roundtrip gap ${gap} exceeded 1e-12`)
+    }
+
+    return new Map([
+      ['roundtrip gap, norm', f64([gap, holeNorm(s)])],
+      ['roundtrip re', snap(s.re)],
+      ['roundtrip im', snap(s.im)],
+    ])
+  },
+})
+
+// Interacting-rule exact unitary inverse: U = A2 P(-phi) A1 P(+phi) and W = A1^dag P(+phi) A2^dag P(-phi)
+// satisfy P(-phi) W^k P(+phi) U^k = I, executed entirely through each backend's holeCycle kernel.
+add({
+  id: 'reversibility holes L 2 n 2 interacting inverse roundtrip',
+  engine: 'reversibility',
+  heldPath: true,
+  run: r => {
+    const fr = frameOf(2)
+    const fwd = holeEngine(fr, 2, 0, r.o ?? undefined)
+    const inv = holeEngine(adjointFrameOf(2), 2, 0, r.o ?? undefined)
+    const phaseOnly = holeEngine(identityFrameOf(2), 2, 0, r.o ?? undefined)
+    const phi = holeAngle(2)
+    const negPhi = phi.map(x => -x)
+    const s0 = newHoles(fr, 2, 0)
+
+    s0.re.set(stream(s0.re.length, 132))
+    s0.im.set(stream(s0.im.length, 133))
+
+    const s = copyHoles(s0)
+
+    holeCycles(fwd, { angle: phi }, s, 8, r)
+    holeCycles(phaseOnly, { angle: phi, angle2: null }, s, 1, r)
+    holeCycles(inv, { angle: negPhi }, s, 8, r)
+    holeCycles(phaseOnly, { angle: negPhi, angle2: null }, s, 1, r)
+
+    const gap = holeGap(s, s0)
+
+    if (gap > 1e-12) {
+      throw new Error(`interacting inverse roundtrip gap ${gap} exceeded 1e-12`)
+    }
+
+    return new Map([
+      ['roundtrip gap, norm', f64([gap, holeNorm(s)])],
+      ['roundtrip re', snap(s.re)],
+      ['roundtrip im', snap(s.im)],
+    ])
+  },
+})
+
+// Exact cyclotomic bare-beat reversibility: applyBeatsInverse(applyBeats(s0, 4), 4) === s0 with 0 state diffs.
+add({
+  id: 'reversibility bare-beat exact 4-beat inverse roundtrip',
+  engine: 'reversibility',
+  heldPath: false,
+  run: () => {
+    const result = withFreshMesh(() => {
+      const s0 = basisKet([
+        [0, 0, 1, 0],
+        [0, 3, -1, 1],
+      ])
+      const sFwd = applyBeats(s0, 4)
+      const sBack = applyBeatsInverse(sFwd, 4)
+      const diffs = countStateDiffs(s0, sBack)
+      const unitFwd = hasExactUnitNorm(sFwd) ? 1 : 0
+      const unitBack = hasExactUnitNorm(sBack) ? 1 : 0
+
+      if (diffs !== 0 || unitFwd !== 1 || unitBack !== 1) {
+        throw new Error(`bare-beat inverse failed: diffs=${diffs}, unitFwd=${unitFwd}, unitBack=${unitBack}`)
+      }
+
+      return [diffs, unitFwd, unitBack, sFwd.amp.size]
+    })
+
+    return new Map([['diffs, unitFwd, unitBack, branches', f64(result)]])
+  },
+})
+
 // ---- comparing ----
 
 type Golden = { length: number; sha256: string; values: string[] }
@@ -1144,9 +1320,11 @@ const golden = loadGolden()
 const refs = new Map<string, Out>()
 const refSeconds = { t: 0 }
 
-// the reference, live (not with --golden)
-if (!GOLDEN) {
-  for (const c of cases) {
+const liveRefCases = GOLDEN ? cases.filter(c => !golden.has(c.id)) : cases
+
+// the reference, live (for all cases normally, or for golden-less reversibility cases in --golden mode)
+if (liveRefCases.length > 0) {
+  for (const c of liveRefCases) {
     const t0 = Date.now()
 
     refs.set(c.id, c.run(REF))
@@ -1168,7 +1346,7 @@ if (!GOLDEN) {
     }
   }
 
-  say(`reference: ${cases.length} cases in ${(refSeconds.t / 1000).toFixed(1)} s`)
+  say(`reference: ${liveRefCases.length} cases in ${(refSeconds.t / 1000).toFixed(1)} s`)
 }
 
 if (WRITE) {
@@ -1213,7 +1391,7 @@ for (const r of runs) {
 
     row.seconds += (Date.now() - t0) / 1000
 
-    const want = GOLDEN ? golden.get(c.id) : refs.get(c.id)
+    const want = GOLDEN ? (golden.get(c.id) ?? refs.get(c.id)) : refs.get(c.id)
     let bad: string | false = want ? false : 'no reference (run --write, or drop --golden)'
 
     if (want) {

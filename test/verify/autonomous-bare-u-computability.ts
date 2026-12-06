@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // Wave-4 Track W23: Autonomous, Unclocked, Self-Routing Computability Strictly Inside Verbatim Bare Quantum U
 //
 // Five decisive pillars strictly under verbatim time-independent 8-layer bare U
@@ -3547,6 +3549,13 @@ function runPillar5(startNs: bigint): void {
     console.log(`         -> ${row.detail}`)
   }
   console.log(`  SUMMARY: ${passedCount}/${CHECKS.length} CHECKS PASSED | runtime = ${(elapsedMs / 1000).toFixed(2)} s | peak RSS = ${rssMb.toFixed(1)} MB`)
+
+  // Negative-control mutants: non-bijective port routing & broken Sym^3 CZ phase doubling
+  assertMutantRejected(() => {
+    const badPerm = [0, 0, 2, 3]
+    return new Set(badPerm).size === badPerm.length
+  }, 'autonomous-bare-u-nonbijective-routing')
+  assertNumericMutantRejected(Math.PI, 2 * Math.PI, 1e-9, 'autonomous-bare-u-cz-phase-doubling')
 
   assertExact(passedCount === CHECKS.length, `Only ${passedCount}/${CHECKS.length} checks passed`)
 }

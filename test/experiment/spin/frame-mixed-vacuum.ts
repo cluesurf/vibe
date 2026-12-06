@@ -649,9 +649,9 @@ export default experiment({
       electronLine.control.beats.every(
         b => b.offHuskLine === 0 && b.huskRank === 1,
       )
-    // M4b: no coupling of a bound electron to a transverse field is read here (see the header)
-    const m4b = false
-    const gM4 = m4a && m4b
+    // M4b: no coupling of a bound electron to a transverse field is read here (see the header),
+    // so M4 is incomplete in this instrument and passing M1, M2, M5 yields 'partial'.
+    const gM4 = false
 
     log('empty mesh')
 
@@ -797,8 +797,8 @@ export default experiment({
         r => r.back && r.again && r.mixed.beats.every(b => b.normExact),
       ) && cases(g.G2) === 3 * family.length
 
-    const status =
-      !gM1 || !gM2 || !gM5 ? 'fail' : gM3 && gM4 ? 'pass' : 'partial'
+    // M4b is not read in this instrument, so passing M1, M2, M5 yields 'partial'.
+    const status = !gM1 || !gM2 || !gM5 ? 'fail' : 'partial'
     const range = (xs: number[]): string =>
       Math.min(...xs) === Math.max(...xs)
         ? `${Math.min(...xs)}`

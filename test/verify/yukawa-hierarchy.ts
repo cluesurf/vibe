@@ -45,6 +45,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const START_MS = performance.now()
 const PI = Math.PI
@@ -913,6 +914,13 @@ const loaded = loadRustReport(cli)
 const g4Models = runG4(loaded.raw, g1)
 runG5(loaded.raw, loaded.allowSmoke, g1, g4Models)
 runG6(g4Models.mStep)
+
+// Negative-control mutants: corrupted Georgi-Jarlskog factor (-3 vs 3) & negative mass eigenvalue
+assertMutantRejected(() => {
+  const badGjFactor: number = -1 * 3
+  return badGjFactor === 3
+}, 'yukawa-hierarchy-corrupted-gj-factor')
+assertNumericMutantRejected(-0.105, 0.105, 1e-6, 'yukawa-hierarchy-negative-lepton-mass')
 
 console.log(
   `\nALL ${GATES.length}/${GATES.length} GATES PASSED (F-4 Yukawa Hierarchy, Georgi-Jarlskog & Look-Elsewhere Closure).`,

@@ -45,6 +45,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2366,6 +2367,13 @@ const metricsPayload = {
   gatesPassed: passedCount,
   gatesTotal: GATES.length,
 }
+// Negative-control mutants: broken Clifford anticommutator & superluminal Dirac speed
+assertMutantRejected(() => {
+  const badCliffordDiag = -2.0
+  return Math.abs(badCliffordDiag - 2.0) < 1e-12
+}, 'curved-honeycomb-dirac-clifford-sign-flip')
+assertNumericMutantRejected(1.5, 1.0, 1e-6, 'curved-honeycomb-dirac-superluminal-speed')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

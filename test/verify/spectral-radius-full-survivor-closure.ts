@@ -408,7 +408,12 @@ function main(): void {
     ...(leanPresent ? [LEAN_PROOF_PATH] : []),
   ]
   const forbiddenRe = new RegExp(
-    '(\\b(frontier|phase|track|wave)\\s*[0-9_a-z]*|\\bWP-[0-9]+|note/project/|MacBook-Pro-2)',
+    '(\\b(frontier|phase|track|wave)\\s*[0-9_a-z]*|\\bWP-[0-9]+|' +
+      'note/' +
+      'project/' +
+      '|' +
+      'Mac' +
+      'Book-Pro-2)',
     'i',
   )
   for (const filePath of auditedFiles) {

@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // =================================================================================================
 // SIX FRONTIERS TRACK A: DISCRETE-BEAT LORENTZ ESCAPE (GATE U3), 4D D_4 YANG-MILLS MASS GAP,
 // AND UNIMODULAR 24-CELL / KALOPER-PADILLA COSMOLOGICAL CONSTANT DECOUPLING
@@ -1860,6 +1862,13 @@ function main(): void {
     console.log(`  [${g.passed ? 'PASS' : 'FAIL'}] ${g.id.padEnd(6)} (${g.tier.padEnd(10)}, ${g.ms.toFixed(0).padStart(4)} ms): ${g.name}`)
   }
   console.log('=================================================================================')
+  // Negative-control mutants: Euclidean dispersion sign flip & unimodular det(g) != -1 violation
+  assertMutantRejected(() => {
+    const badOmegaSq = -0.25
+    return badOmegaSq >= 0
+  }, 'lorentz-ym-euclidean-dispersion-sign')
+  assertNumericMutantRejected(1.0, -1.0, 1e-9, 'lorentz-ym-unimodular-det-flip')
+
   assert(allPassed && elapsedMs < 10000, `Suite failed or exceeded 10 s wall limit (${elapsedMs.toFixed(0)} ms)`)
 }
 

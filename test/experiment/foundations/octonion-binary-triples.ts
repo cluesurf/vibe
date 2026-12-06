@@ -39,7 +39,7 @@ export default experiment({
   title:
     'the seven octonion imaginary units are the seven nonzero three-bit strings and all seven Fano lines are exclusive-or triples (eight units, sixty-four products), the same binary combinatorics the I Ching encodes as eight trigrams and sixty-four hexagrams, while a random labeling breaks it',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

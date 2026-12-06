@@ -23,6 +23,9 @@
 // falsify neural-correlate collapse hypotheses (V = f(I) or V = g(PCI)), but cannot deduce
 // first-person qualia without the explicit C-odd valence bridge postulate.
 
+import { createHash } from 'node:crypto'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 const t0Global = Date.now()
 
 type CheckRow = {
@@ -1114,6 +1117,73 @@ recordCheck(
     bridgeAllowsFlippedConvention,
   `obsEqual=${String(thirdPersonIdentical)}, bridge(live)=true, bridge(zombie)=false, flippedConventionOpen=true`,
 )
+
+// Check 5D: SHA-256 Protocol Metadata Lock, Nuisance-Projected Jacobian (P_perp J_theta) & Negative-Control Mutants
+{
+  const protocolMeta = JSON.stringify({
+    protocol: 'TMS-EEG-2x2-Valence-PCI-N84',
+    pciThreshold: 0.31,
+    nBoot: N_BOOT,
+    model: TRUE_MODEL,
+  })
+  const sha256 = createHash('sha256').update(protocolMeta, 'utf8').digest('hex')
+  const sha256Ok = /^[0-9a-f]{64}$/.test(sha256)
+
+  // 4-channel noise-whitened readout Jacobian Sigma^{-1/2} J_theta (columns: I integration, V valence)
+  // projected orthogonal to C-even arousal/salience nuisance J_nu
+  const jTheta: readonly (readonly number[])[] = [
+    [TRUE_MODEL.aI / SIGMA_PCI, TRUE_MODEL.aV / SIGMA_PCI],
+    [TRUE_MODEL.bI / SIGMA_AFF, TRUE_MODEL.bV / SIGMA_AFF],
+    [(0.65 * TRUE_MODEL.aI) / SIGMA_PCI, (0.15 * TRUE_MODEL.bV) / SIGMA_AFF],
+    [(-0.12 * TRUE_MODEL.aI) / SIGMA_PCI, (0.85 * TRUE_MODEL.bV) / SIGMA_AFF],
+  ]
+  const jNu: readonly number[] = [0.72, 0.02, 0.68, 0.04]
+  const evalProjected = (nuVec: readonly number[]) => {
+    const nuNormSq = normSqVec(nuVec)
+    const jProj: number[][] = jTheta.map((row, r) => {
+      const out = [0, 0]
+      for (let c = 0; c < 2; c++) {
+        let dotCol = 0
+        for (let k = 0; k < jTheta.length; k++) dotCol += nuVec[k]! * jTheta[k]![c]!
+        out[c] = row[c]! - (nuVec[r]! * dotCol) / nuNormSq
+      }
+      return out
+    })
+    const f00 = jProj.reduce((s, r) => s + r[0]! * r[0]!, 0)
+    const f01 = jProj.reduce((s, r) => s + r[0]! * r[1]!, 0)
+    const f11 = jProj.reduce((s, r) => s + r[1]! * r[1]!, 0)
+    const tr = f00 + f11
+    const disc = Math.sqrt(Math.max(0, (f00 - f11) * (f00 - f11) + 4 * f01 * f01))
+    const lamMin = Math.max(0, 0.5 * (tr - disc))
+    const lamMax = Math.max(0, 0.5 * (tr + disc))
+    const rank = (lamMin > 1e-12 * Math.max(1, lamMax) ? 1 : 0) + (lamMax > 1e-12 ? 1 : 0)
+    const sigmaMin = Math.sqrt(lamMin)
+    const condNumber = lamMin > 1e-24 ? lamMax / lamMin : Number.POSITIVE_INFINITY
+    return { rank, sigmaMin, condNumber }
+  }
+  const proj = evalProjected(jNu)
+
+  // Negative-control mutants: collinear nuisance aligned with V collapses sigma_min; tampered digest rejected
+  assertMutantRejected(() => {
+    const colV = jTheta.map(r => r[1]!)
+    const bad = evalProjected(colV)
+    return bad.rank === 2 && bad.sigmaMin > 1e-3
+  }, 'F8-5D-collinear-nuisance-collapse')
+  assertMutantRejected(() => {
+    const tampered = createHash('sha256').update(protocolMeta + 'x', 'utf8').digest('hex')
+    return tampered === sha256
+  }, 'F8-5D-sha256-tamper')
+  assertNumericMutantRejected(0, proj.sigmaMin, 0.05, 'F8-5D-zero-sigma-min')
+
+  recordCheck(
+    'F8-5D',
+    'GATE F8-5',
+    'Tier A',
+    'SHA-256 protocol lock, nuisance-projected Jacobian (P_perp J_theta) & negative-control mutants',
+    sha256Ok && proj.rank === 2 && proj.sigmaMin > 0.1 && proj.condNumber < 100,
+    `sha256=${sha256.slice(0, 12)}..., rank(P_perp J_theta)=${proj.rank}/2, sigma_min=${proj.sigmaMin.toFixed(4)}, cond(F_proj)=${proj.condNumber.toFixed(2)}, mutants=3/3 KILLED`,
+  )
+}
 
 // =================================================================================================
 // FINAL SUMMARY & FAIL-CLOSED GATE

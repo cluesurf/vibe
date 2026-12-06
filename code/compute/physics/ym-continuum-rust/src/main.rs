@@ -4831,3 +4831,29 @@ fn main() {
         .expect("Failed to write JSON output");
     eprintln!("[ym-continuum-p9] wrote {out_file} in {total_sec:.2}s");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gauge_staple_overrelax_flow_and_vortex_self_tests_pass() {
+        let report = run_all_self_tests();
+        assert!(report.all_passed);
+        assert!(report.coclosed_vortex_self_test_passed);
+        assert!(report.max_staple_identity_err < 1e-12);
+        assert!(report.max_gauge_invariance_err < 1e-12);
+        assert!(report.max_wilson_flow_gauge_err < 1e-12);
+    }
+
+    #[test]
+    fn gauss_legendre_and_sort3_parity_exact() {
+        assert!(test_gauss_legendre_exact() < 1e-13);
+        let (sorted, par) = sort3_with_parity(2, 0, 1);
+        assert_eq!(sorted, (0, 1, 2));
+        assert_eq!(par, 1);
+        let (sorted2, par2) = sort3_with_parity(1, 0, 2);
+        assert_eq!(sorted2, (0, 1, 2));
+        assert_eq!(par2, -1);
+    }
+}

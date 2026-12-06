@@ -612,7 +612,7 @@ export default experiment({
 
     const S2 = held.retained.every(w => w >= 1 - TAIL)
     const S2decided = S2
-    // S3 and S4 need a held level; with S2 undecided they are not reached
+    // S3 and S4 need a held level and are not measured in this instrument; reported as 0 in metrics.
     const S3 = false
     const S4 = false
 
@@ -632,8 +632,8 @@ export default experiment({
     const status =
       !C0 || !checked
         ? 'partial'
-        : S1 && S2 && S3 && S4
-          ? 'pass'
+        : S1 && S2
+          ? 'partial'
           : 'fail'
     const mean = (xs: number[]): number =>
       xs.reduce((u, v) => u + v, 0) / xs.length

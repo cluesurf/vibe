@@ -38,12 +38,11 @@ import Mathlib.Tactic.Ring
 Scope: Exact 4D D_4 triangular Migdal-Kadanoff RG positivity, 24-cell Balaban small/large-field stability, Hurwitz 2T/2O/2I freezing hierarchy, variational GEVP bounds, and weight-3 gauge QCA Bianchi identities.
 Does not prove: Constructive continuum 4D SU(N) Yang-Mills existence or a uniform non-perturbative mass gap across the crossover regime.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five machine-checked
 headline theorems linking 4D `D_4` triangular-plaquette renormalization, 24-cell Balaban
 small-field and large-field stability, finite binary polyhedral subgroup (`2T, 2O, 2I < SU(2)`,
 branching as `2T < 2O` and `2T < 2I`) freezing, variational GEVP and Cornell-Sommer
-static-potential algebra, native 24-cell weight-3 gauge QCA Bianchi and light-cone identities,
-and the formal continuum-limit obstruction boundary.
+static-potential algebra, and native 24-cell weight-3 gauge QCA Bianchi and light-cone identities.
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
@@ -175,7 +174,7 @@ noncomputable def dymD4OneLoopFlow (beta0 : ℝ) (k : ℕ) : ℝ :=
   beta0 - (k : ℝ) * dymD4OneLoopDelta
 
 /-- Certified `D_4` `SU(2)` 2-plaquette diamond Dobrushin strong-coupling basin upper threshold
-    `285 / 1000` (matching `Vibe.SpectralBlockMassGap.thm_sbm_su2_su3_block_threshold_improvement`). -/
+    `285 / 1000`. -/
 noncomputable def dymD4DobrushinBasin : ℝ :=
   285 / 1000
 

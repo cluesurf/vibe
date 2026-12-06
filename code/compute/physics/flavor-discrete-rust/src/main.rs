@@ -1887,3 +1887,29 @@ fn main() {
         print!("{json}");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finite_flavor_groups_have_exact_orders() {
+        let wf4 = generate_wf4();
+        assert_eq!(wf4.len(), 1152);
+        let t2 = generate_2t();
+        assert_eq!(t2.len(), 24);
+        let (s4, a4) = generate_s4_and_a4();
+        assert_eq!(s4.len(), 24);
+        assert_eq!(a4.len(), 12);
+    }
+
+    #[test]
+    fn tribimaximal_mixing_matrix_is_unitary() {
+        let u = u_tbm();
+        assert!(mat3_unitarity_err(&u) < 1e-12);
+        let obs = extract_mixing(&u);
+        assert!(obs.sin_th13.abs() < 1e-12);
+        assert!((obs.sin_th12 * obs.sin_th12 - (1.0 / 3.0)).abs() < 1e-12);
+        assert!((obs.sin_th23 * obs.sin_th23 - 0.5).abs() < 1e-12);
+    }
+}

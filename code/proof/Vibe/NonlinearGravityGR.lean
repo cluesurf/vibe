@@ -27,7 +27,7 @@ Scope: Linearized D_4 Regge diffeomorphism invariance and curved scaling, Bahr-D
 Does not prove: Non-perturbative 4D quantum gravity, full nonlinear general relativity emergence, or dynamical black-hole evaporation in bare U.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.PlebanskiDarkFlux` and
-`Vibe.HolographicCode` with six machine-checked headline theorems underpinning the 
+`Vibe.HolographicCode` with four machine-checked headline theorems underpinning the 
 engine (`code/compute/physics/d4-gravity-gr-rust/`) and fail-closed verifier
 (`test/verify/nonlinear-gravity-gr.ts`).
 

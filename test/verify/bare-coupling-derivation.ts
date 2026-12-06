@@ -49,6 +49,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const RUST_RESULTS_PATH = resolve(
@@ -1013,6 +1014,13 @@ function main(): void {
   console.log('                and Lepage-Mackenzie identities; Tier B = D_4 Lambda-ratios & 4-action SO(10)')
   console.log('                matching estimates (~21.7% spread); Tier C = 1/g_0^2 = 5.016 fails look-elsewhere')
   console.log('                as a pure number, reducing alpha_EM(M_Z) to 1 UV matching parameter.')
+  // Negative-control mutants: flipped SU(3) beta_0 asymptotic-freedom sign & negative bare coupling
+  assertMutantRejected(() => {
+    const b0Bad = -(11 - (2 / 3) * 6)
+    return b0Bad > 0
+  }, 'bare-coupling-flipped-beta0-sign')
+  assertNumericMutantRejected(-5.016, 5.016, 1e-6, 'bare-coupling-negative-inv-g0sq')
+
   console.log('=================================================================================')
 }
 

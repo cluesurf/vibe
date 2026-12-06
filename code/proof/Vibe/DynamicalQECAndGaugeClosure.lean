@@ -35,7 +35,7 @@ import Mathlib.Tactic.Ring
 Scope: Full 8-layer bare-U stabilizer classification, W(F_4)^+-covariant symplectic code cycle, finite-density bare-U obstructions, octahedral GF(3) exterior calculus, primitive flux selection, and 16-cell Regge backreaction.
 Does not prove: Autonomous QEC inside unmodified bare U or continuum 4D quantum gravity and gauge theory.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing eight headline theorems
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing seven headline theorems
 unifying dynamical holographic quantum error correction, finite-density bare-`U` obstructions,
 explicit multi-plaquette `GF(3)` discrete gauge exterior calculus on the 24-cell octahedral facet
 complex, the three-tier `0`-link / `ℤ_3` / `ℤ_N → U(1)` gauge dichotomy, primitive `n = ±1` flux

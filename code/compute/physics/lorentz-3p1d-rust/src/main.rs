@@ -1278,3 +1278,31 @@ fn main() {
         println!("Wrote JSON report to {}", out_path);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wf4_order_and_yoshida_fourth_order_weights() {
+        let g = generate_wf4_group();
+        assert_eq!(g.len(), 1152);
+        let (w1, w0) = yoshida_weights();
+        assert!((2.0 * w1 + w0 - 1.0).abs() < 1e-14);
+        assert!((2.0 * w1.powi(3) + w0.powi(3)).abs() < 1e-14);
+    }
+
+    #[test]
+    fn d4_dispersion_beats_z4_isotropy_at_small_ka() {
+        assert_eq!(d4_spatial_laplacian_symbol([0.0, 0.0, 0.0]), 0.0);
+        let ka = 0.25;
+        let s_inv = 1.0 / 3.0_f64.sqrt();
+        let d4_spread = (d4_spatial_group_speed([1.0, 0.0, 0.0], ka)
+            - d4_spatial_group_speed([s_inv, s_inv, s_inv], ka))
+        .abs();
+        let z4_spread = (z4_spatial_group_speed([1.0, 0.0, 0.0], ka)
+            - z4_spatial_group_speed([s_inv, s_inv, s_inv], ka))
+        .abs();
+        assert!(d4_spread < z4_spread * 0.25, "d4={} z4={}", d4_spread, z4_spread);
+    }
+}

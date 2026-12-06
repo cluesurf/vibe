@@ -4814,3 +4814,24 @@ fn main() {
     writeln!(w, "}}").unwrap();
     println!("[done] Wrote {} in {:.2}s", json_out, t_start.elapsed().as_secs_f64());
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn polynomial_horner_and_gcd_exact() {
+        assert!((eval_poly_f64(&[1, 0, -4], 2.0)).abs() < 1e-12);
+        assert!((eval_poly_f64(&[1, -21, 51, -23], 1.0) - 8.0).abs() < 1e-12);
+        assert_eq!(gcd_u128(1001, 143), 143);
+        assert_eq!(gcd_u128(24, 18), 6);
+    }
+
+    #[test]
+    fn gamma24_and_depth1_automaton_shell_counts() {
+        let ctx = build_gamma24();
+        let aut = build_depth1_automaton(&ctx);
+        let (shell_ok, growth_ok) = verify_d_automaton(&aut, 4);
+        assert!(shell_ok && growth_ok);
+    }
+}

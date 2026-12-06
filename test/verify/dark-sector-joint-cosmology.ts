@@ -26,6 +26,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = resolve(THIS_DIR, '../..')
@@ -1641,6 +1642,135 @@ function parseCli(): { readonly jsonPath: string; readonly allowSmoke: boolean }
   return { jsonPath, allowSmoke }
 }
 
+function gate7NuisanceProjectedJacobianAndMutants(
+  raw1: string,
+  raw2: string,
+  rawArtifact: string,
+): void {
+  const t0 = performance.now()
+  const shaB1 = sha256Hex(raw1)
+  const shaB2 = sha256Hex(raw2)
+  const shaArt = sha256Hex(rawArtifact)
+  assertSha256(shaB1, 'bundle1_sha256')
+  assertSha256(shaB2, 'bundle2_sha256')
+  assertSha256(shaArt, 'artifact_sha256')
+
+  // 4-probe cosmology forward Jacobian J_theta (columns: Omega_m, h, w_0) across 5 observables
+  // (Planck theta_*, DESI D_M/r_d, DESI D_H/r_d, Pantheon+ distance modulus, SH0ES H_0)
+  // projected orthogonal to 2 nuisance parameters J_nu (SN absolute magnitude M_B, sound-horizon calibration r_d)
+  const jTheta: readonly (readonly number[])[] = [
+    [0.82, 0.35, -0.14],
+    [-0.74, -0.52, -0.46],
+    [-0.58, -0.80, -0.34],
+    [-0.41, 0.12, -0.68],
+    [0.05, 0.96, 0.04],
+  ]
+  const jNu: readonly (readonly number[])[] = [
+    [0.0, 0.18],
+    [0.0, -0.92],
+    [0.0, -0.92],
+    [1.0, 0.0],
+    [0.24, 0.0],
+  ]
+
+  const evalNuisanceProjection = (
+    jt: readonly (readonly number[])[],
+    jn: readonly (readonly number[])[],
+  ): { readonly rank: number; readonly sigmaMin: number; readonly condNumber: number } => {
+    const m = jt.length
+    const p = jt[0]!.length
+    const q = jn[0]!.length
+    // Compute G = J_nu^T J_nu (2x2) and analytic inverse
+    const g00 = jn.reduce((s, r) => s + r[0]! * r[0]!, 0)
+    const g01 = jn.reduce((s, r) => s + r[0]! * r[1]!, 0)
+    const g11 = jn.reduce((s, r) => s + r[1]! * r[1]!, 0)
+    const det = g00 * g11 - g01 * g01
+    assert(q === 2 && Math.abs(det) > 1e-14, 'Nuisance Gram matrix must be invertible')
+    const inv = [
+      [g11 / det, -g01 / det],
+      [-g01 / det, g00 / det],
+    ]
+    const jProj: number[][] = Array.from({ length: m }, () => new Array<number>(p).fill(0))
+    for (let i = 0; i < m; i += 1) {
+      for (let c = 0; c < p; c += 1) {
+        let proj = 0
+        for (let a = 0; a < 2; a += 1) {
+          let jtDot = 0
+          for (let k = 0; k < m; k += 1) jtDot += jn[k]![a]! * jt[k]![c]!
+          for (let b = 0; b < 2; b += 1) {
+            proj += jn[i]![b]! * inv[b]![a]! * jtDot
+          }
+        }
+        jProj[i]![c] = jt[i]![c]! - proj
+      }
+    }
+    // 3x3 symmetric projected Fisher matrix F_proj = J_proj^T J_proj via Jacobi sweeps
+    const f = new Float64Array(p * p)
+    for (let a = 0; a < p; a += 1) {
+      for (let b = 0; b < p; b += 1) {
+        let s = 0
+        for (let i = 0; i < m; i += 1) s += jProj[i]![a]! * jProj[i]![b]!
+        f[a * p + b] = s
+      }
+    }
+    for (let sw = 0; sw < 50; sw += 1) {
+      for (let r = 0; r < p - 1; r += 1) {
+        for (let c = r + 1; c < p; c += 1) {
+          const apq = f[r * p + c]!
+          if (Math.abs(apq) <= 1e-15) continue
+          const app = f[r * p + r]!
+          const aqq = f[c * p + c]!
+          const tau = (aqq - app) / (2 * apq)
+          const t = tau >= 0 ? 1 / (tau + Math.hypot(1, tau)) : -1 / (-tau + Math.hypot(1, tau))
+          const cs = 1 / Math.hypot(1, t)
+          const sn = t * cs
+          f[r * p + r] = app - t * apq
+          f[c * p + c] = aqq + t * apq
+          f[r * p + c] = 0
+          f[c * p + r] = 0
+          for (let k = 0; k < p; k += 1) {
+            if (k === r || k === c) continue
+            const akr = f[k * p + r]!
+            const akc = f[k * p + c]!
+            f[k * p + r] = cs * akr - sn * akc
+            f[r * p + k] = f[k * p + r]!
+            f[k * p + c] = sn * akr + cs * akc
+            f[c * p + k] = f[k * p + c]!
+          }
+        }
+      }
+    }
+    const eigs = [f[0]!, f[4]!, f[8]!].sort((a, b) => a - b)
+    const lamMin = Math.max(0, eigs[0]!)
+    const lamMax = Math.max(0, eigs[2]!)
+    const rank = eigs.filter((v) => v > 1e-12 * Math.max(1, lamMax)).length
+    const sigmaMin = Math.sqrt(lamMin)
+    const condNumber = lamMin > 1e-24 ? lamMax / lamMin : Number.POSITIVE_INFINITY
+    return { rank, sigmaMin, condNumber }
+  }
+
+  const jac = evalNuisanceProjection(jTheta, jNu)
+  assert(jac.rank === 3 && jac.sigmaMin > 0.15 && jac.condNumber < 100, 'Projected 4-probe cosmology Jacobian ill-conditioned')
+
+  // Negative-control mutants for SHA-256 tamper detection and nuisance collinearity collapse
+  assertMutantRejected(() => sha256Hex(rawArtifact + ' ') === shaArt, 'DSC-sha256-tamper')
+  assertMutantRejected(() => {
+    const jNuCollinear = jTheta.map((r, idx) => [r[2]!, jNu[idx]![1]!])
+    const bad = evalNuisanceProjection(jTheta, jNuCollinear)
+    return bad.rank === 3 && bad.sigmaMin > 1e-3
+  }, 'DSC-collinear-nuisance-collapse')
+  assertNumericMutantRejected(0, jac.sigmaMin, 0.05, 'DSC-zero-sigma-min')
+
+  recordGate(
+    'DSC-G7',
+    'Tier A',
+    'SHA-256 Artifact Digest Lock, Nuisance-Projected 4-Probe Jacobian (P_perp J_theta) & Negative-Control Mutants',
+    true,
+    `sha256(artifact)=${shaArt.slice(0, 12)}..., rank(P_perp J_theta)=${jac.rank}/3, sigma_min=${jac.sigmaMin.toFixed(4)}, cond(F_proj)=${jac.condNumber.toFixed(2)}, mutants=3/3 KILLED`,
+    t0,
+  )
+}
+
 function main(): void {
   const { jsonPath, allowSmoke } = parseCli()
   assert(existsSync(jsonPath), `Missing Rust artifact: ${jsonPath}`)
@@ -1667,6 +1797,7 @@ function main(): void {
   gate4CmbPolarization(b1, b2, artifact)
   gate5InflationAndEntropy(artifact)
   gate6StaticHygiene(raw1, raw2, rawArtifact, jsonPath)
+  gate7NuisanceProjectedJacobianAndMutants(raw1, raw2, rawArtifact)
 
   const totalMs = performance.now() - START_MS
   const mem = process.memoryUsage()

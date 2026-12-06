@@ -6289,3 +6289,27 @@ fn main() {
 fn out_path_or_none(p: &Option<String>) -> Option<String> {
     p.clone()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quad_survivor_verdicts_and_exact_rationals() {
+        verify_quad_survivor_verdict_branches();
+        assert_eq!(gcd_u64(48, 18), 6);
+        assert_eq!(gcd_u128(1001, 143), 143);
+        assert!(rat_u128_gt(13, 21, 12, 21));
+        assert!(!rat_u128_gt(12, 21, 13, 21));
+    }
+
+    #[test]
+    fn gamma24_context_and_depth1_automaton_shells() {
+        let (ctx, checks) = build_gamma24_context();
+        assert_eq!(checks.wf4_order, 1152);
+        assert!(checks.wf4_preserves_dot4_and_adj);
+        let aut = build_depth1_automaton(&ctx);
+        let (shell_ok, growth_ok) = verify_automaton_shells(&aut, 4);
+        assert!(shell_ok && growth_ok);
+    }
+}

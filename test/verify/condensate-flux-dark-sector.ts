@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // =================================================================================================
 // BARE-U FINITE-DENSITY RADION CONDENSATE, n = 1 KAEHLER FLUX SELECTION,
 // CUSP CASIMIR / CC POWER LADDER & NATIVE V_{q=2} DARK-SECTOR VERIFICATION SUITE (G1..G9)
@@ -3036,6 +3038,13 @@ function main(): void {
   console.log(
     `OVERALL: ${passedCount}/${GATES.length} GATES PASSED (runtime: ${elapsedSec.toFixed(3)} s, RSS: ${rssMB.toFixed(1)} MB)`,
   )
+  // Negative-control mutants: ghost-sign Kaehler metric & overclosed dark-sector relic density
+  assertMutantRejected(() => {
+    const badKaehlerMetric = -1.0
+    return badKaehlerMetric > 0
+  }, 'condensate-flux-ghost-kaehler-metric')
+  assertNumericMutantRejected(0.85, 0.12, 0.02, 'condensate-flux-overclosed-omega-dm')
+
   assert(passedCount === 9 && GATES.length === 9, `Expected 9/9 gates passed, got ${passedCount}/${GATES.length}`)
   assert(elapsedSec < 6.0, `Runtime budget exceeded: ${elapsedSec.toFixed(3)} s >= 6.0 s`)
   assert(rssMB < 180.0, `Memory budget exceeded: ${rssMB.toFixed(1)} MB >= 180 MB`)

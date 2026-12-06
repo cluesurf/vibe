@@ -94,7 +94,7 @@ export default experiment({
   title:
     'the three Jordan slots carry an exact S3 family symmetry but stay degenerate, so three distinct generations is not established',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

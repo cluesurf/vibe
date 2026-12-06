@@ -2921,3 +2921,28 @@ fn main() {
         println!("{json}");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn d4_and_z4_staple_gauge_overrelax_self_tests_pass() {
+        let report = run_all_self_tests();
+        assert!(report.all_passed);
+        assert_eq!(report.d4_links_per_site, 12);
+        assert_eq!(report.d4_triangles_per_site, 32);
+        assert!(report.max_staple_identity_err < 1e-11);
+        assert!(report.max_gauge_invariance_err < 1e-11);
+    }
+
+    #[test]
+    fn strong_and_weak_coupling_plaquette_bounds() {
+        let p_strong = strong_coupling_plaquette("D4", "SU(2)", 0.5);
+        assert!(p_strong > 0.5 && p_strong < 1.0);
+        let p_weak = weak_coupling_1loop_plaquette("D4", "SU(2)", 10.0);
+        assert!(p_weak > 0.0 && p_weak < 0.1 && p_weak < p_strong);
+        let r = bessel_i_ratio_su2(2.0);
+        assert!(r > 0.0 && r < 1.0);
+    }
+}

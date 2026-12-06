@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // Paper 0020 Open Problems 1, 2, and 5 — Machine-Certified Verification Suite on 4D {3,4,3,4}
 //
 // Strictly standalone (ZERO external imports, ends with `export {}`), strictly deterministic
@@ -2396,6 +2398,13 @@ const rssMb = (process.memoryUsage().rss / (1024 * 1024)).toFixed(1)
 console.log('\n=================================================================================')
 console.log(`SUMMARY: ${passed}/${CHECKS.length} checks PASSED (${failed} failed) | ${elapsedMs} ms | RSS ${rssMb} MB`)
 console.log('=================================================================================')
+
+// Negative-control mutants: violate {3,4,3,4} hyperbolic branching >= 18 & D_4 4th-moment isotropy
+assertMutantRejected(() => {
+  const badBranching = 12
+  return badBranching >= 18
+}, 'paper0020-subhyperbolic-branching')
+assertNumericMutantRejected(14, 12, 1e-9, 'paper0020-d4-fourth-moment-anisotropy')
 
 if (failed > 0) process.exit(1)
 

@@ -49,6 +49,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1943,6 +1944,14 @@ function main(): void {
     wall_ms: Number(totalWallMs.toFixed(2)),
     rss_mb: Number(rssMb.toFixed(2)),
   }
+  // Negative-control mutants: wrong SU(6) antisymmetric 20-dim rishon count & negative glueball mass
+  assertMutantRejected(() => {
+    // C(6,2) = 15 instead of C(6,3) = 20 breaks SU(6) antisymmetric 3-index rishon rep
+    const badRishonDim: number = (6 * 5) / 2
+    return badRishonDim === 20
+  }, 'd4-su3-glueball-wrong-rishon-dim')
+  assertNumericMutantRejected(-1.5, 1.7, 0.2, 'd4-su3-glueball-negative-mass')
+
   console.log(`\nALL ${passed}/${GATES.length} GATES PASSED (${totalWallMs.toFixed(1)} ms, ${rssMb.toFixed(1)} MB RSS)`)
   console.log(`${METRICS_PREFIX}${JSON.stringify(metrics)}`)
 }

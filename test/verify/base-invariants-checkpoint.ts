@@ -32,6 +32,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '@/code/verify/mutant'
 
 const T_START_MS = performance.now()
 
@@ -1627,6 +1628,19 @@ async function main(): Promise<void> {
     `RESULT: ${passed === total ? 'PASSED' : 'FAILED'} | gates=${passed}/${total} | elapsed=${elapsedMs.toFixed(1)} ms | RSS=${rssMb.toFixed(1)} MB`,
   )
   console.log('=================================================================================')
+
+  // Negative-control mutants: corrupted D_4 isotropy ratio & broken cyclotomic relation z^6 + z^3 + 1 = 0
+  assertMutantRejected(() => {
+    const sumFourthMut = 12 + 2
+    const sumMixed = 4
+    return sumFourthMut === 3 * sumMixed
+  }, 'base-invariants-d4-isotropy-break')
+  assertNumericMutantRejected(
+    Math.cos((2 * Math.PI) / 9) ** 6 + 2.0,
+    0,
+    1e-9,
+    'base-invariants-cyclotomic-poly-corrupt',
+  )
 
   if (passed !== total) {
     process.exit(1)

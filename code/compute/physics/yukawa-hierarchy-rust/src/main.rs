@@ -1785,3 +1785,27 @@ fn main() {
         print!("{json}");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn koide_formula_and_rge_roundtrip() {
+        assert!((koide_q(1.0, 1.0, 1.0) - (1.0 / 3.0)).abs() < 1e-14);
+        assert!((koide_q(0.0, 0.0, 1.0) - 1.0).abs() < 1e-14);
+        let q_lep = koide_q(0.00051099895, 0.1056583755, 1.77686);
+        assert!((q_lep - (2.0 / 3.0)).abs() < 1e-4, "lepton Koide Q={}", q_lep);
+        let rge = run_module1_rge();
+        assert!(rge.roundtrip_max_rel_err < 1e-9);
+        assert!(rge.step_doubling_max_rel_err < 1e-8);
+    }
+
+    #[test]
+    fn ordered_triples_count_matches_combinations() {
+        let t = ordered_triples(4);
+        assert!(!t.is_empty());
+        let tu = ordered_up_triples(4);
+        assert!(!tu.is_empty());
+    }
+}

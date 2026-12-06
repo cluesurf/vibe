@@ -5209,3 +5209,30 @@ fn main() {
         println!("{}", json);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn coxeter_facet_reflections_are_exact_involutions_preserving_gram() {
+        let g = twice_gram();
+        let id = mat5_id();
+        let normals = facet_normals();
+        assert_eq!(normals.len(), 24);
+        for (idx, n) in normals.iter().enumerate() {
+            let r = reflection_in(&g, n);
+            assert_eq!(mat5_mul(&r, &r), id, "facet {} reflection not involutory", idx);
+            let rt_g_r = mat5_mul(&mat5_transpose(&r), &mat5_mul(&g, &r));
+            assert_eq!(rt_g_r, g, "facet {} reflection does not preserve 2G", idx);
+            assert_eq!(mat5_det(&r), Z2::NEG_ONE, "facet {} det != -1", idx);
+        }
+    }
+
+    #[test]
+    fn central_inversion_squares_to_identity() {
+        let c0 = base_center();
+        let inv = central_inversion(&c0);
+        assert_eq!(mat5_mul(&inv, &inv), mat5_id());
+    }
+}

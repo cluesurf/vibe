@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // =================================================================================================
 // Phase 1 Track 1B-2: Foundational Kernel Closure & Challenge 5b (M_pair(zeta_18) + 9-Role Fock)
 // =================================================================================================
@@ -2158,6 +2160,14 @@ function main(): void {
   console.log(
     `\n  Elapsed: ${elapsedMs} ms | Peak RSS: ${rssMb.toFixed(1)} MB | Result: ${allPassed ? 'ALL GATES PASSED' : 'FAILURE DETECTED'}`,
   )
+  // Negative-control mutants: break M_pair(zeta_18) unitarity & Fock 9-role probability conservation
+  assertMutantRejected(() => {
+    const phi = Math.PI / 9
+    const badNormSq = (Math.cos(phi) + 0.5) ** 2 + Math.sin(phi) ** 2
+    return Math.abs(badNormSq - 1) < 1e-12
+  }, 'challenge5b-mpair-nonunitary-phase')
+  assertNumericMutantRejected(1.25, 1.0, 1e-12, 'challenge5b-fock9-norm-violation')
+
   assert(allPassed, 'One or more verification gates failed')
 }
 

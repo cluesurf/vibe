@@ -31,7 +31,7 @@ export default experiment({
   title:
     'a pair of ternary tones has exactly nine joint states (three squared) and the balanced two-trit place spans nine values symmetrically from minus four to plus four, so nine is the forced ternary squared, while a binary pair gives only four',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

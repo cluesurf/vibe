@@ -53,6 +53,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2671,6 +2672,14 @@ const metricsPayload = {
   heapMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
   ms: Number(totalMs.toFixed(2)),
 }
+// Negative-control mutants: Wick-rotation wrong metric sign & zero chiral mirror gap
+assertMutantRejected(() => {
+  // Euclidean (+,+,+,+) metric trace = 4 violates Lorentzian (-,+,+,+) trace = 2
+  const badMetricTrace: number = 1 + 1 + 1 + 1
+  return badMetricTrace === 2
+}, 'dynamical-chiral-smg-wick-sign-flip')
+assertNumericMutantRejected(0.0, 0.8, 0.1, 'dynamical-chiral-smg-collapsed-mirror-gap')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

@@ -426,7 +426,10 @@ export default experiment({
     ])
     const coh = three.coherent!.readings
     const dec = three.classical!.readings
-    const L2decided = Math.max(WINDOW0, WINDOW3) >= LEVEL_BEATS
+    const L2decided =
+      Math.max(zero.coherent!.readings.length, coh.length) >=
+      LEVEL_BEATS
+    // L2 and L3 require a coherent window of at least LEVEL_BEATS; when !L2decided they are not reached.
     const L2 = false
     const L3 = false
 
@@ -473,14 +476,13 @@ export default experiment({
       three.coherent!.unitGap <= UNIT &&
       three.classical!.unitGap <= UNIT &&
       keptNonTrivial === 0
+    // L2 and L3 require a window of at least LEVEL_BEATS; when !L2decided the gate stays 'open'.
     const status =
       !C1 || !C2 || !checked
         ? 'partial'
-        : !L1 || (L2decided && !L2)
+        : !L1 || L2decided
           ? 'fail'
-          : L1 && L2 && L3
-            ? 'pass'
-            : 'open'
+          : 'open'
     const last = (r: LiquidReading[]): LiquidReading => r[r.length - 1]!
     const gapCD = Math.max(
       ...coh.map((r, i) =>

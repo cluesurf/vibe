@@ -25,7 +25,7 @@ import Mathlib.Tactic.Ring
 Scope: Exact Collatz-Wielandt Rayleigh lower bounds, outward-rounded tail drops, cubic strict monotonicity survivor-elimination certificates, and W(F_4) orbit collapse bounds for B_2 ternary qLDPC distance.
 Does not prove: Algebraicity or transcendence of the exact {3,4,3,4} adjacency spectral radius rho or asymptotic linear qLDPC distance.
 
-Pure Lean `4.35.0` + Mathlib formalization establishing four unconditional headline theorems:
+Pure Lean `4.35.0` + Mathlib formalization establishing three main unconditional headline theorems (plus four exported foundational lemmas):
 
 1. **`thm_sskd_depth5_or_refined_rayleigh_lower_bound`:**
    Proves the exact rational finite-support Rayleigh-Ritz / Collatz-Wielandt lower-bound
@@ -720,10 +720,11 @@ theorem thm_sskd_b2_wf4_orbit_distance_collapse :
  SECTION 4: Unified Honest Spectral & qLDPC Bounds
  ============================================================================================ -/
 
-/-- Headline Theorem 4: Combined Honest Self-Contained Bounds for the `{3,4,3,4}` Spectral Radius
+/-- Exported Summary Helper: Combined Self-Contained Bounds for the `{3,4,3,4}` Spectral Radius
     `[sskdLCert, sskdU5]`, Spectral Gap, Real-Root Algebraic Survivor Reduction (`17 → 6` over `ℝ`),
     and `B_2` Ternary qLDPC Distance Bracket `[152, 176]` (plus comparison to external Depth-7
     reference `sskdU7ExternalRef` from `spectral-depth8-rust`). -/
+-- [helper] Demoted from headline ledger: pure cross-theorem re-export summary and constant rational arithmetic.
 theorem thm_sskd_spectral_and_qldpc_honest_bounds :
     (sskdLCert < sskdU5 ∧ sskdU5 < sskdU4 ∧
       sskdLCert < sskdU7ExternalRef ∧ sskdU7ExternalRef < sskdU5) ∧

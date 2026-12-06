@@ -36,17 +36,17 @@ Scope: Exact {3,4,3,4} Steinberg log-frequency bracket and 2x2 GLS matched-filte
 Does not prove: Statistical detection of log-periodic CMB signals, dynamical selection of the cosmological constant Lambda_int, or the primordial CP origin of baryogenesis.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.CuspGrowth`,
-`Vibe.CosmoDarkSector`, `Vibe.LorentzYMUnimodularCC`, `Vibe.DynamicalCC`, and
-`Vibe.Base.RealAnalysis` with six machine-checked headline theorems accompanying the
-zero-dependency deterministic Rust engine (`code/compute/physics/cosmology-realdata-baryogenesis-rust/`)
-and standalone verifier (`test/verify/cosmology-realdata-baryogenesis.ts`).
+`Vibe.LorentzYMUnimodularCC`, and `Vibe.Base.RealAnalysis` with six machine-checked headline
+theorems accompanying the zero-dependency deterministic Rust engine
+(`code/compute/physics/cosmology-realdata-baryogenesis-rust/`) and standalone verifier
+(`test/verify/cosmology-realdata-baryogenesis.ts`).
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
 - **Tier A (Unconditional Machine-Checked Formal Theorems Below, zero unproved placeholders,
   zero custom postulates, zero kernel-bypass tactics, zero classical-open imports):**
   1. **`Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_hyperbolic_cmb_log_frequency_and_bound`**:
-     Bridges to `Vibe.CosmoDarkSector.thm_cd_omega_log_steinberg_bracket` to certify exact
+     Bridges to `Vibe.CuspGrowth.thm_cusp_and_ball_growth_rate_bounds` to certify exact
      `{3,4,3,4}` Steinberg log-periodic frequency bounds `2.15 < omega_log < 2.18` (and sharper
      `2.162 < omega_log < 2.163`) for `omega_log = 2 pi / Real.log lambda_ball`, paired with the
      exact 2x2 generalized least-squares (GLS) cosine/sine matched-filter algebra: Lagrange
@@ -61,7 +61,7 @@ and standalone verifier (`test/verify/cosmology-realdata-baryogenesis.ts`).
      `S(r + 1) - S(r) >= Real.log 18` for all `r >= 1`, compatible with exact reversible unitary
      evolution (`U^H * U = 1`, `U * U^H = 1`, `U^H *v (U *v v) = v`).
   3. **`Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_unimodular_cc_and_quintessence_nec_bound`**:
-     Bridges to `Vibe.LorentzYMUnimodularCC` and `Vibe.DynamicalCC` to prove exact zero shift under
+     Bridges to `Vibe.LorentzYMUnimodularCC` to prove exact zero shift under
      `T -> T + V_0 g` in both mixed `(1, 1)` and covariant `(0, 2)` trace-free unimodular gravity
      (and across arbitrary finite vacuum-shift sums), paired with the exact canonical scalar Null
      Energy Condition theorem: for `K = (1 / 2) phi_dot^2 >= 0` and `V > 0`,
@@ -69,7 +69,7 @@ and standalone verifier (`test/verify/cosmology-realdata-baryogenesis.ts`).
      `w < -1/3 <-> phi_dot^2 < V`), proving canonical quintessence cannot cross the phantom divide
      `w < -1`.
   4. **`Vibe.CosmologyRealDataAndBaryogenesis.thm_crb_inelastic_dark_matter_recoil_kinematic_cutoff`**:
-     Bridges to `Vibe.CosmoDarkSector.thm_cd_inelastic_dm_recoil_threshold` to prove the exact
+     Proves from first principles that the exact
      inelastic minimum halo velocity `v_min(E_R, delta_m) = (m_N E_R / mu + delta_m) / sqrt(2 m_N E_R)`
      attains its unique global minimum over `E_R > 0` at `E_R^* = mu delta_m / m_N` with value
      `v_min^* = sqrt(2 delta_m / mu)`, forcing `v_max < v_min(E_R, delta_m)` for every `E_R > 0`
@@ -334,7 +334,7 @@ private theorem crb_gls_normal_eqs {n : ℕ} (w c s y : Fin n → ℝ)
 
 /-- Headline Theorem 1 (`{3,4,3,4}` Hyperbolic CMB Log-Periodic Frequency & Exact GLS Matched Filter):
     1. **Exact `{3,4,3,4}` Log-Periodic Frequency Bracket:** Certifies via
-       `Vibe.CosmoDarkSector.thm_cd_omega_log_steinberg_bracket` the unique Steinberg growth root
+       `Vibe.thm_cusp_and_ball_growth_rate_bounds` the unique Steinberg growth root
        `lambda_ball in (18.2787, 18.2788)` satisfying `2.15 < omega_log < 2.18` (and sharper
        `2.162 < omega_log < 2.163`) for `omega_log = 2 pi / Real.log lambda_ball`.
     2. **Exact 2x2 GLS Gram Positivity:** Proves `det(G) >= 0` for all nonnegative weights and

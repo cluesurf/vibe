@@ -58,6 +58,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 import { fileURLToPath } from 'node:url'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -1329,6 +1330,46 @@ function gate6LeanConsistencyAndResources(): void {
   )
 }
 
+function gate7ThreeHorizonAdmissibilityAndMutants(): void {
+  const t0 = performance.now()
+  // Three-Horizon Admissibility Diagnostics: lattice causal boundary, Regge apparent horizon, finite-resolution observer boundary
+  const latticeA = 1.0
+  const cCone = 1.0
+  const masses = [10.0, 8.5, 7.0, 5.5] as const
+  const rInner = 3.0
+  const rOuter = 28.0
+  const obsMargin = 2.0 * latticeA
+
+  const evaluate = (mSeq: readonly number[], rMin: number) => {
+    const rH = mSeq.map((m) => 2.0 * m)
+    const rObs = rH.map((rh) => rh + obsMargin)
+    const kVals = mSeq.map((m) => (rMin > 0 ? (48.0 * m * m) / rMin ** 6 : Number.POSITIVE_INFINITY))
+    const monotone = rH.every((v, i) => i === 0 || v <= rH[i - 1]! + 1e-12)
+    const causalSep = rH.every(
+      (rh, i) => rInner < rh && rh < rObs[i]! && rObs[i]! < rOuter && 1 - rh / rInner < 0 && 1 - rh / rOuter > 0,
+    )
+    const finiteK = kVals.every((k) => Number.isFinite(k) && k > 0)
+    return { monotone, causalSep, finiteK, maxK: Math.max(...kVals), rH0: rH[0]!, rH1: rH[rH.length - 1]! }
+  }
+
+  const res = evaluate(masses, latticeA)
+  assert(res.monotone && res.causalSep && res.finiteK, 'Three-Horizon Admissibility Diagnostics failed')
+
+  // Negative-control mutants
+  assertMutantRejected(() => evaluate([10.0, 12.0, 7.0], latticeA).monotone, 'GR-nonmonotone-trapping-horizon')
+  assertMutantRejected(() => evaluate(masses, 0.0).finiteK, 'GR-singular-kretschmann-ceiling')
+  assertNumericMutantRejected(2.0, cCone, 1e-9, 'GR-superluminal-lattice-cone')
+
+  recordGate(
+    'GR-7',
+    'Tier A',
+    'Three-Horizon Admissibility Diagnostics (lattice causal cone, Regge apparent horizon, observer boundary) & negative-control mutants',
+    true,
+    `c_lattice=${cCone}, r_H: ${res.rH0.toFixed(1)}->${res.rH1.toFixed(1)} monotone=true, outer/inner sep=true, finite K_max=${res.maxK.toFixed(1)}, mutants=3/3 KILLED`,
+    t0,
+  )
+}
+
 // =================================================================================================
 // MAIN EXECUTION
 // =================================================================================================
@@ -1342,6 +1383,7 @@ gate3PrecisionGr(rustArtifact)
 gate4HawkingSenEntropy(rustArtifact)
 gate5CodePreservingPageCurve(rustArtifact)
 gate6LeanConsistencyAndResources()
+gate7ThreeHorizonAdmissibilityAndMutants()
 
 const totalMs = performance.now() - START_MS
 const rssMb = process.memoryUsage().rss / (1024 * 1024)

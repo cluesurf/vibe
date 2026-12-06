@@ -41,7 +41,7 @@ npx tsx test/verify/happy-code-3434-holography.ts
 
 ## Summary Table (Historical Wave-2/Wave-3 Benchmark Snapshot)
 
-> For the latest `v2.8.0` headline records across all five challenges (including Depth-7 spectral collapse `[11.442271, 11.443099]`, 4D `D_4` `Q_3`-star Dobrushin mass gaps `SU(2) <= 0.294` and `SU(3) <= 0.5635` in `Vibe.D3D4BlockMassGapAnd3DBalabanBridge`, bare-`U` `Z_2^{216}` finite-density obstruction in `Vibe.DynamicalQECAndGaugeClosure`, and all-frontier status), see [`readme.md`](../readme.md) and [`note/open/open-problems-attack-plan.md`](open/open-problems-attack-plan.md).
+> For the latest headline records across all five challenges (including Depth-7 spectral collapse `[11.442271, 11.443099]`, 4D `D_4` `Q_3`-star Dobrushin mass gaps `SU(2) <= 0.294` and `SU(3) <= 0.5635` in `Vibe.D4BalabanCoercivityAndIntegratedArmGap` and `test/verify/d3-d4-block-massgap-3d-balaban.ts`, bare-`U` `Z_2^{216}` finite-density obstruction in `Vibe.DynamicalQECAndGaugeClosure`, and all-frontier status), see [`readme.md`](../readme.md) and [`note/open/open-problems-attack-plan.md`](open/open-problems-attack-plan.md).
 
 | # | Challenge | Historical Wave-2/Wave-3 Certified Snapshot | Reference Checker & Lean Module |
 | :--- | :--- | :--- | :--- |

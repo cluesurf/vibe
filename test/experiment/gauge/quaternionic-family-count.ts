@@ -69,7 +69,7 @@ export default experiment({
   title:
     'a preferred octonion direction forces exactly three quaternionic subalgebras (three fermion families) with an order-three family symmetry, the third generations route',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {
@@ -98,9 +98,14 @@ export default experiment({
     // control: without a preferred direction there are seven, not three
     const totalSubalgebras = octonionFanoLines().length
 
-    // control: the quaternions have a single quaternionic subalgebra (H itself), one family.
-    // H's imaginary units {i, j, k} form one associative triple, one subalgebra through each.
-    const quaternionFamilyCount = 1
+    // control: restricting to one quaternionic subalgebra H (three imaginary units {i, j, k})
+    // yields exactly one closed associative triple passing through the preferred unit
+    const quaternionUnits = new Set(families[0] ?? [])
+    const quaternionFamilyCount = octonionFanoLines().filter(
+      line =>
+        line.every(u => quaternionUnits.has(u)) &&
+        closesAsQuaternion(line),
+    ).length
 
     const ok =
       familyCount === 3 &&

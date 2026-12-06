@@ -33,7 +33,7 @@ export default experiment({
   title:
     'the {3,4,3,4} growth rate 18.2787 is a Perron algebraic integer (dominant root strictly above its conjugates) that is not Pisot (one conjugate outside the unit circle) and not a simple pi, e, or golden-ratio expression, a forced number meaning only the growth rate',
   category: 'geometry',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

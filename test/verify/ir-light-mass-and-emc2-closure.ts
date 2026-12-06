@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // WAVE-5 STANDARD MODEL CLOSURE — TRACK 2c (M1..M4):
 // INFRARED LIGHT-MASS GENERATION FROM PURE Z[omega][1/2] O(1) ANGLES & DIRECT E = mc^2 CLOSURE
 //
@@ -2639,6 +2641,20 @@ function main(): void {
   console.log(
     `OVERALL: ${passed}/${CHECKS.length} CHECKS PASSED | runtime = ${elapsedSec.toFixed(3)} s | RSS = ${memMB.toFixed(1)} MB`,
   )
+  // Negative-control mutants: tachyonic dispersion sign flip (E^2 = p^2 - m^2) & corrupted m_eff(1) closed form
+  assertMutantRejected(() => {
+    const m = Math.acos((1 + 3 * Math.sqrt(5)) / 8)
+    const p = 0.05
+    const badE2 = p * p - m * m
+    return badE2 >= m * m - 1e-12
+  }, 'ir-light-mass-tachyonic-dispersion-sign')
+  assertNumericMutantRejected(
+    Math.acos((1 + 3 * Math.sqrt(5)) / 8) + 0.1,
+    Math.acos((1 + 3 * Math.sqrt(5)) / 8),
+    1e-9,
+    'ir-light-mass-corrupted-meff1',
+  )
+
   assert(passed === CHECKS.length, `Only ${passed}/${CHECKS.length} checks passed`)
 }
 

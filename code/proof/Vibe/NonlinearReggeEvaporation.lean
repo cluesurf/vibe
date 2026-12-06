@@ -22,7 +22,7 @@ import Mathlib.Tactic.Ring
 Scope: Multi-level block Schur-complement RG semigroup, discrete Regge Schlafli variation and linearized Bianchi identities, [[24,1,8]]_3 18/23 bare M_pair stabilizer breaking, and code-preserving symplectic Page-curve identities.
 Does not prove: UV-complete continuum quantum gravity, semiclassical Hawking radiation from bare U, or resolution of the black-hole information paradox.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.HolographicCode` with six
+Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.HolographicCode` with five
 machine-checked headline theorems underpinning the pure-Rust multi-core engine
 (`code/compute/physics/nonlinear-regge-evap-rust/`) and fail-closed verification suite
 (`test/verify/nonlinear-regge-evaporation.ts`).

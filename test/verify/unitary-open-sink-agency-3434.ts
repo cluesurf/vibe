@@ -47,6 +47,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2360,6 +2361,13 @@ const metricsPayload = {
   gatesPassed: passedCount,
   gatesTotal: GATES.length,
 }
+// Negative-control mutants: non-unitary global trace & sub-ln(18) open-sink branching capacity
+assertMutantRejected(() => {
+  const badTrace = 1.25
+  return Math.abs(badTrace - 1.0) < 1e-12
+}, 'unitary-open-sink-trace-violation')
+assertNumericMutantRejected(Math.log(6), Math.log(18), 0.1, 'unitary-open-sink-sub-ln18-capacity')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

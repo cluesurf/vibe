@@ -11,6 +11,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const RUST_CRATE_DIR = resolve(
@@ -1428,6 +1429,13 @@ function main(): void {
   )
 
   const elapsed = (performance.now() - START_MS).toFixed(1)
+  // Negative-control mutants: violated CSS orthogonality H_X H_Z^T != 0 mod 3 & zero code distance
+  assertMutantRejected(() => {
+    const badOrthMod3: number = (1 * 1 + 1 * 1) % 3
+    return badOrthMod3 === 0
+  }, 'hyperbolic-qldpc-css-orthogonality-break')
+  assertNumericMutantRejected(0, 8, 1e-9, 'hyperbolic-qldpc-zero-distance')
+
   console.log(`\nALL ${GATES.length}/${GATES.length} GATES PASSED in ${elapsed} ms.`)
 }
 

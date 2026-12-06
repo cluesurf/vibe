@@ -899,3 +899,27 @@ fn main() {
     }
     println!("{}", json);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn permutation_multiplicity_and_steinberg_root() {
+        assert_eq!(perm_mult_4(0, 0, 0, 0), 1.0);
+        assert_eq!(perm_mult_4(0, 1, 2, 3), 24.0);
+        assert_eq!(perm_mult_4(0, 0, 1, 1), 6.0);
+        let lam = solve_perron_lambda1();
+        let res = (((lam - 21.0) * lam + 51.0) * lam - 23.0).abs();
+        assert!(lam > 18.27 && lam < 18.29);
+        assert!(res < 1e-11, "Steinberg cubic residual too large: {}", res);
+    }
+
+    #[test]
+    fn z4_schwinger_tadpole_matches_watson_value() {
+        let i_tad = schwinger_i_tad_z4();
+        assert!((i_tad - 0.15493339023106).abs() < 1e-6, "got {}", i_tad);
+        let (dz_full, _) = direct_full_grid_check(8);
+        assert!(dz_full.is_finite() && dz_full > 0.0);
+    }
+}
