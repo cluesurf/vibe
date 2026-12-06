@@ -2350,3 +2350,32 @@ fn main() {
         print!("{}", json);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn d4_roots_and_facet_reflections_exact() {
+        let roots = d4_roots();
+        assert_eq!(roots.len(), 24);
+        for r in &roots {
+            assert_eq!(dot4i(r, r), 2);
+        }
+        let g = twice_gram_mat();
+        let id = mat_id();
+        let normals = facet_normals();
+        for (a, n) in normals.iter().enumerate() {
+            assert_eq!(opp_slot(opp_slot(a)), a);
+            let r = reflection_in(n);
+            assert_eq!(mat_mul(&r, &r), id);
+            assert_eq!(mat_mul(&mat_transpose(&r), &mat_mul(&g, &r)), g);
+        }
+    }
+
+    #[test]
+    fn central_inversion_is_involutory() {
+        let inv = central_inversion();
+        assert_eq!(mat_mul(&inv, &inv), mat_id());
+    }
+}

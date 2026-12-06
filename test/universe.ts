@@ -1833,4 +1833,26 @@ function lorentzCosh2(dock: number): bigint {
   )[0]
 }
 
+function verifyNegativeControlMutants(): void {
+  // Silent inline negative-control mutants (preserving exact universeReport stdout parity & zero-import contract)
+  const init = basisKet([[0, 0, 1, 0]])
+  const afterBeat = applyBeat(init)
+  const badAmp = new Map(afterBeat.amp)
+  const firstEntry = badAmp.entries().next()
+  if (firstEntry.done) {
+    throw new Error('FAIL: negative-control mutant setup found empty amplitude map')
+  }
+  const [firstKey, firstVal] = firstEntry.value
+  badAmp.set(firstKey, addZ9(firstVal, Z9_ONE))
+  const corruptedState: State = { amp: badAmp, den: afterBeat.den }
+  if (hasExactUnitNorm(corruptedState)) {
+    throw new Error('FAIL: negative-control mutant survived exact Z[zeta_9][1/6] unit-norm check')
+  }
+  const roundTripMutant = applyBeatInverse(corruptedState)
+  if (countStateDiffs(roundTripMutant, init) === 0) {
+    throw new Error('FAIL: negative-control mutant survived exact U^dag U reversibility check')
+  }
+}
+
 main()
+verifyNegativeControlMutants()

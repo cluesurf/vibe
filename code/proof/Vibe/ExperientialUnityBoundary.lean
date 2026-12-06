@@ -93,9 +93,7 @@ persistence dichotomies, and site-relabeling equivariance up to the `AxiomE` psy
 8. **`Vibe.ExperientialUnityBoundary.thm_eub_observer_independence_and_axiom_e_boundary`**:
    Proves exact site-relabeling equivariance `IsAutonomousCut (pushEntropy e S) V' A' ↔
    IsAutonomousCut S V A` for every bijection `e : α ≃ β` of the fixed microscopic subsystem set `V`
-   (not invariance under arbitrary global Hilbert-space basis rotations), and bridges directly to
-   `Vibe.QualiaIndependence.thm_qi_hard_problem_independence_theorem` and
-   `Vibe.QualiaIndependence.thm_qi_bridge_axiom_uniqueness_under_calibration`.
+   (not invariance under arbitrary global Hilbert-space basis rotations).
 
 Zero placeholders, zero custom postulates, zero kernel-bypass tactics, zero classical-open imports.
 -/

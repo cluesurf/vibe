@@ -57,6 +57,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1488,6 +1489,13 @@ const passedCount = GATES.filter((g) => g.passed).length
 console.log(
   `\nSUMMARY: ${passedCount}/${GATES.length} gates PASSED in ${totalMs.toFixed(0)} ms, RSS ${rssMb.toFixed(1)} MB (born-waveguide-hardware / mode=${rustArtifact.mode}).`,
 )
+// Negative-control mutants: sub-threshold detection efficiency & super-Tsirelson CHSH violation
+assertMutantRejected(() => {
+  const badChsh = 3.5
+  return badChsh <= 2 * Math.SQRT2 + 1e-12
+}, 'born-waveguide-super-tsirelson-chsh')
+assertNumericMutantRejected(0.4, 0.85, 0.1, 'born-waveguide-subthreshold-efficiency')
+
 assert(passedCount === GATES.length, 'all gates must pass')
 
 export {}

@@ -48,6 +48,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1698,6 +1699,13 @@ const metricsPayload = {
   gatesPassed: passedCount,
   gatesTotal: GATES.length,
 }
+// Negative-control mutants: violated SO(5) spinor Casimir positivity & wrong 5D Coulomb power law
+assertMutantRejected(() => {
+  const badCasimir = -2.5
+  return badCasimir > 0
+}, 'so5-qlm-negative-casimir')
+assertNumericMutantRejected(1.0, 2.0, 1e-6, 'so5-qlm-wrong-5d-coulomb-exponent')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

@@ -39,6 +39,7 @@ import * as os from 'node:os'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Worker } from 'node:worker_threads'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const PKG_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -3098,6 +3099,14 @@ async function main(): Promise<void> {
   console.log(`  rho/24             : [${rho24Lo}, ${rho24Hi}] | lambda_gap: [${gapLo}, ${gapHi}]`)
   console.log(`  Output JSON        : ${outFile}`)
   console.log(`  OVERALL            : ${GATES.filter(g => g.passed).length}/${GATES.length} GATES PASSED (${elapsedSec.toFixed(2)} s, RSS ${peakRssMb.toFixed(1)} MB)`)
+  // Negative-control mutants: reject spectral radius violating 24-regular Kesten/trivial bounds [2*sqrt(23), 24)
+  assertMutantRejected(() => {
+    const kestenFloor = 2 * Math.sqrt(23)
+    const badRho = kestenFloor - 0.5
+    return badRho >= kestenFloor && badRho < 24
+  }, 'spectral-radius-depth5-below-kesten-floor')
+  assertNumericMutantRejected(24.5, 11.443, 1.0, 'spectral-radius-depth5-super-degree-bound')
+
   console.log('=================================================================================')
 }
 

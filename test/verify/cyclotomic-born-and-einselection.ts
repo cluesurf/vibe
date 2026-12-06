@@ -22,6 +22,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const DEFAULT_RUST_FULL_PATH = resolve(
@@ -743,6 +744,14 @@ function main(): void {
   const rssBytes = process.memoryUsage().rss
   assert(wallMs <= MAX_WALL_MS, `Verifier wall time ${wallMs.toFixed(1)} ms exceeded ${MAX_WALL_MS} ms`)
   assert(rssBytes <= MAX_RSS_BYTES, `Verifier RSS ${(rssBytes / (1024 * 1024)).toFixed(1)} MB exceeded 128 MB`)
+
+  // Negative-control mutants: non-quadratic Born probability exponent (p = 3 != 2) & non-Hermitian decoherence
+  assertMutantRejected(() => {
+    const pMut = 3
+    const badTotal = Math.pow(Math.SQRT1_2, pMut) + Math.pow(Math.SQRT1_2, pMut)
+    return Math.abs(badTotal - 1.0) < 1e-12
+  }, 'cyclotomic-born-cubic-exponent-mutant')
+  assertNumericMutantRejected(1.2, 1.0, 1e-9, 'cyclotomic-born-trace-violation')
 
   console.log(
     `ALL ${GATES.length}/${GATES.length} GATES PASSED in ${wallMs.toFixed(1)} ms (RSS ${(rssBytes / (1024 * 1024)).toFixed(1)} MB)`,

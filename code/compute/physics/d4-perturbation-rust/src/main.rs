@@ -1895,3 +1895,30 @@ fn main() {
     }
     println!("{}", json);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn d4_and_z4_gauge_invariance_and_propagator_identities() {
+        let d4 = build_d4_spec();
+        let z4 = build_z4_spec();
+        assert_eq!(d4.n_links, 12);
+        assert_eq!(z4.n_links, 4);
+        assert!(check_k0_gauge_invariance(&d4) < 1e-8);
+        assert!(check_k0_gauge_invariance(&z4) < 1e-8);
+        let (gauge_err, equip_err) = check_d4_propagator_identities(&d4);
+        assert!(gauge_err < 1e-11);
+        assert!(equip_err < 1e-11);
+    }
+
+    #[test]
+    fn sm_pati_salam_matching_roundtrip() {
+        let sm = [42.0, 30.0, 12.0];
+        let rt = match_ps_to_sm(match_sm_to_ps(sm));
+        for i in 0..3 {
+            assert!((rt[i] - sm[i]).abs() < 1e-12);
+        }
+    }
+}

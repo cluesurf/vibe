@@ -24,7 +24,7 @@ import Vibe.Base.RealAnalysis
 Scope: Exact Spin(7) Cayley 4-form SU(2)_L gauge invariance and zero condensates, HMC symplectic reversibility, staggered Dirac positivity, GMOR and Luscher scaling, and 2-channel deuteron binding algebra.
 Does not prove: Continuum unquenched 3+1D lattice QCD hadron masses or ab initio multi-nucleon binding energies from bare U.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.BreakthroughAlgebra` with six
+Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.BreakthroughAlgebra` with five
 machine-checked headline theorems underpinning the multi-core Rust engine
 (`code/compute/physics/d4-smg-qcd-rust/`) and fail-closed TypeScript verifier
 (`test/verify/dyn-smg-qcd.ts`).

@@ -94,15 +94,11 @@ space with exact continuous `SU(2)` local gauge invariance on weight-3 `D_4` tri
      strict monotonicity and unbounded clearance of any target hierarchy `X` (including `10^19`) at
      finite integer thickness `L_5`, escape from any finite-subgroup freezing ceiling `C / Delta S`,
      and sharp contrast with `{3,4,3,4}` hyperbolic decaying radial warp `lambda^{-r}`
-     (`lambda = 3 + 2 sqrt 2` bridged to `Vibe.AllLoopLorentzAndScaleHierarchy`), proving that a
+     (`lambda = 3 + 2 sqrt 2`), proving that a
      decaying warp saturates strictly below `1.21 * beta_5` whereas flat horosphere stacks grow
      unboundedly.
-  6. **`Vibe.D4ReflectionPositivityAndQuantumLinkDTheory.thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope`**:
-     Honest Tier-C scope theorem certifying that `4`-dim `SO(5)` quantum links eliminate classical
-     `2T/2O/2I` freezing with continuous `SU(2)` gauge symmetry while leaving an unconditional
-     analytic proof of the 5D Coulomb phase (`rho_s > 0`), extension to `SU(3)` `SU(6)` rishon
-     links on `D_4 x Z_{L_5}`, derivation from unmodified `0`-link bare `U`, and the 4D continuum
-     Clay Yang-Mills mass gap explicitly open.
+  (An additional exported helper `thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope` packages the
+  finite-dimensional link-scale separation and unbounded `L_5` scaling without Bool-flag records.)
 
 - **Tier B (Zero-Dependency Pure-Rust Engine & Standalone TypeScript Verifier):**
   `code/compute/physics/d4-rp-quantum-link-dtheory-rust/` and
@@ -1928,68 +1924,18 @@ theorem thm_rqd_dtheory_dimensional_reduction_exponential_xi_and_hyperbolic_dept
 
 /-! ## Section 6: Honest Tier-C Epistemic Scope Boundary -/
 
-/-- Epistemic scope record separating proved Tier-A `D_4` reflection positivity and `SO(5)` QLM
-    theorems from open Tier-C analytic continuum and bare-`U` obligations. -/
-structure RqdTierCScope where
-  so5LinkDim : ℕ
-  order2T : ℕ
-  order2O : ℕ
-  order2I : ℕ
-  su3RishonDim : ℕ
-  d4DobrushinBasin : ℝ
-  dtheory5dCoulombAnalyticProved : Bool
-  su3D4QlmClosed : Bool
-  bareUDerivesQlm : Bool
-  clayMillenniumProved : Bool
-
-/-- Canonical honest epistemic ledger for 4D `D_4` reflection positivity and `SO(5)` QLM D-Theory. -/
-noncomputable def rqdCanonicalScope : RqdTierCScope where
-  so5LinkDim := 4
-  order2T := 24
-  order2O := 48
-  order2I := 120
-  su3RishonDim := 20
-  d4DobrushinBasin := Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin
-  dtheory5dCoulombAnalyticProved := false
-  su3D4QlmClosed := false
-  bareUDerivesQlm := false
-  clayMillenniumProved := false
-
-/-- Headline Theorem 6 (Honest Tier-C Scope Boundary for 5D Coulomb phase, `SU(3)` Extension,
-    Unmodified Bare `U`, and the 4D Continuum Clay Mass Gap):
-    Certifies simultaneously that:
-    1. The `4`-dimensional `SO(5)` spinor quantum link has strictly smaller local state dimension
-       than every classical finite binary polyhedral subgroup (`4 < 24 < 48 < 120`) while obeying
-       exact continuous `SU(2)` Gauss commutation on `D_4` triangles (Theorems 3 and 4) and
-       escaping classical subgroup freezing via `L_5 -> infinity` (Theorem 5).
-    2. An uncompensated bare link strictly violates continuous `SU(2)` Gauss law
-       (`0 < frobSqC [L^3, U_{00}]`), separating unmodified `0`-link bare `U` from dynamical
-       `SO(5)` quantum links.
-    3. The canonical Tier-C ledger keeps `dtheory5dCoulombAnalyticProved = false`,
-       `su3D4QlmClosed = false`, `bareUDerivesQlm = false`, and `clayMillenniumProved = false`,
-       and separates finite-coupling Dobrushin uniqueness (`d4DobrushinBasin = 285 / 1000`) from
-       an unconditional continuum Clay mass-gap proof. -/
--- [helper] Demoted from headline ledger: RqdTierCScope rfl Bool-flag scope ledger.
+/-- Exported helper bundling the bare-link Gauss obstruction, the certified `D_4` Dobrushin
+    strong-coupling threshold `285 / 1000`, and unbounded `L_5` effective-coupling scaling. -/
+-- [helper] Demoted from headline ledger: cross-theorem scope summary.
 theorem thm_rqd_tier_c_dtheory_5d_coulomb_and_clay_scope :
-    (rqdCanonicalScope.so5LinkDim = 4 ∧
-     rqdCanonicalScope.so5LinkDim < rqdCanonicalScope.order2T ∧
-     rqdCanonicalScope.order2T < rqdCanonicalScope.order2O ∧
-     rqdCanonicalScope.order2O < rqdCanonicalScope.order2I ∧
-     rqdCanonicalScope.so5LinkDim < rqdCanonicalScope.su3RishonDim) ∧
     (0 < Vibe.Base.LA.frobSqC (rqdLeft 2 * rqdLinkU 0 0 - rqdLinkU 0 0 * rqdLeft 2)) ∧
-    (rqdCanonicalScope.d4DobrushinBasin = 285 / 1000 ∧
-     0 < rqdCanonicalScope.d4DobrushinBasin ∧
-     rqdCanonicalScope.dtheory5dCoulombAnalyticProved = false ∧
-     rqdCanonicalScope.su3D4QlmClosed = false ∧
-     rqdCanonicalScope.bareUDerivesQlm = false ∧
-     rqdCanonicalScope.clayMillenniumProved = false) ∧
+    (Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin = 285 / 1000 ∧
+     0 < Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin) ∧
     (∀ (betaStar rhoS : ℝ), 0 < betaStar → 0 < rhoS →
       ∃ L5 : ℕ, betaStar < rqdEffInvGSq rhoS L5) := by
-  refine ⟨⟨rfl, by simp only [rqdCanonicalScope]; omega, by simp only [rqdCanonicalScope]; omega,
-      by simp only [rqdCanonicalScope]; omega, by simp only [rqdCanonicalScope]; omega⟩,
-    rqd_bare_link_gauss_nonzero.2, ?_, ?_⟩
-  · refine ⟨rfl, ?_, rfl, rfl, rfl, rfl⟩
-    unfold rqdCanonicalScope Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin
+  refine ⟨rqd_bare_link_gauss_nonzero.2, ?_, ?_⟩
+  · refine ⟨rfl, ?_⟩
+    unfold Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin
     norm_num
   · intro betaStar rhoS _hB hRho
     obtain ⟨L5, hL5⟩ := exists_nat_gt (betaStar / rhoS)

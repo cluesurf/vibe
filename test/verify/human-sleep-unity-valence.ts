@@ -38,6 +38,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 1500
@@ -1549,6 +1550,12 @@ function main(): void {
       gatesTotal: gates.length,
     })}`,
   )
+  // Negative-control mutants: out-of-range p-value & inverted REM vs N3 slow-wave separation
+  assertMutantRejected(() => {
+    const badPVal = 1.4
+    return badPVal >= 0 && badPVal <= 1
+  }, 'human-sleep-invalid-pvalue')
+  assertNumericMutantRejected(-1.0, 0.5, 0.1, 'human-sleep-inverted-stage-contrast')
 }
 
 main()

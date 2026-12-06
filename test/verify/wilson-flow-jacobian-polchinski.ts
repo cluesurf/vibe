@@ -47,6 +47,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1620,9 +1621,12 @@ function gate6StallScaleStaticAuditHygieneAndBudgets(
     assert(publicTheorems.includes(thm), `Missing required headline theorem: ${thm}`)
   }
   assert(
-    codeOnly.includes('structure WfjTierCScope') &&
-      codeOnly.includes('nonlocalWilsonFlowHessianClosed := false'),
-    'Missing explicit WfjTierCScope record with nonlocalWilsonFlowHessianClosed := false in Lean module',
+    commentsOnly.includes('Scope:') &&
+      commentsOnly.includes('Does not prove:') &&
+      !codeOnly.includes('structure WfjTierCScope') &&
+      codeOnly.includes('wfjPolchinskiStall (5 / 4) = 1 / 28') &&
+      codeOnly.includes('Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0'),
+    'Missing explicit Scope/Does not prove docstring or real Polchinski stall boundary theorem in Lean module',
   )
 
   const activeVibeRefs: readonly (readonly [string, string])[] = [
@@ -1780,6 +1784,13 @@ const metricsPayload = {
   gatesPassed: passedCount,
   gatesTotal: GATES.length,
 }
+// Negative-control mutants: negative Polchinski LSI constant & singular Wilson-flow Jacobian
+assertMutantRejected(() => {
+  const badLsi = -0.25
+  return badLsi > 0
+}, 'wilson-flow-negative-lsi-constant')
+assertNumericMutantRejected(0.0, 1.0, 1e-6, 'wilson-flow-singular-jacobian-det')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

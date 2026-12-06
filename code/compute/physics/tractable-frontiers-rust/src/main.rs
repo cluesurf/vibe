@@ -1698,15 +1698,57 @@ fn dsi_cmb_fisher_sigma(
 fn main() {
     let t0 = Instant::now();
     let args: Vec<String> = env::args().collect();
+    let mut is_smoke = false;
     let mut out_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results-full.json");
     let mut idx = 1usize;
     while idx < args.len() {
         if args[idx] == "--out" && idx + 1 < args.len() {
             out_path = PathBuf::from(&args[idx + 1]);
             idx += 2;
+        } else if args[idx] == "--smoke" {
+            is_smoke = true;
+            idx += 1;
+        } else if args[idx] == "--mode" && idx + 1 < args.len() {
+            is_smoke = args[idx + 1] == "smoke";
+            idx += 2;
         } else {
             idx += 1;
         }
+    }
+
+    if is_smoke {
+        let roots = d4_roots();
+        let (oct_torus, diam_torus) = audit_d4_torus_disjoint_tilings();
+        let lam = solve_steinberg_root();
+        let res = (lam * lam * lam - 21.0 * lam * lam + 51.0 * lam - 23.0).abs();
+        let racg = check_racg_24_commutation(&roots);
+        let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        if let Some(parent) = out_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        let f = File::create(&out_path).expect("failed to create smoke JSON");
+        let mut w = BufWriter::new(f);
+        writeln!(
+            w,
+            "{{\n  \"mode\": \"smoke\",\n  \"elapsed_ms\": {:.3},\n  \"d4_root_count\": {},\n  \"oct_all_edges_covered_once\": {},\n  \"diam_all_edges_covered_once\": {},\n  \"steinberg_lambda\": {:.14},\n  \"steinberg_residual\": {:.3e},\n  \"racg_commuting_pairs\": {}\n}}",
+            elapsed_ms,
+            roots.len(),
+            oct_torus.all_edges_covered_once,
+            diam_torus.all_edges_covered_once,
+            lam,
+            res,
+            racg.0
+        )
+        .expect("failed to write smoke JSON");
+        w.flush().expect("failed to flush smoke JSON");
+        println!(
+            "tractable-frontiers-rust SMOKE: wrote {} in {:.2} ms",
+            out_path.display(),
+            elapsed_ms
+        );
+        return;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -2673,4 +2715,30 @@ fn main() {
         out_path.display(),
         elapsed_ms
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn d4_roots_and_disjoint_tilings_exact() {
+        let roots = d4_roots();
+        assert_eq!(roots.len(), 24);
+        for &r in &roots {
+            assert_eq!(dot4(r, r), 2);
+        }
+        let (oct, diam) = audit_d4_torus_disjoint_tilings();
+        assert!(oct.all_edges_covered_once);
+        assert!(diam.all_edges_covered_once);
+    }
+
+    #[test]
+    fn steinberg_and_cubic_roots_exact() {
+        let lam = solve_steinberg_root();
+        let res = (lam * lam * lam - 21.0 * lam * lam + 51.0 * lam - 23.0).abs();
+        assert!(res < 1e-11, "Steinberg residual too large: {}", res);
+        let y = solve_cubic_root();
+        assert!(poly_cubic(y).abs() < 1e-11);
+    }
 }

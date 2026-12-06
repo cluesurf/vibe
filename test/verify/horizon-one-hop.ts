@@ -11,6 +11,8 @@
 //
 // Deterministic only (zero Math.random). Self-contained.
 
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 type Complex = readonly [number, number]
 
 // =================================================================================================
@@ -1277,6 +1279,22 @@ function main(): void {
 
   // --- Check 3: Pure Exact BigInt Z[zeta_9][1/2] verification ---
   runExactZ9HorizonCertificate()
+
+  // --- Check 4: Negative-control mutants (verification-discipline §8) ---
+  assertMutantRejected(() => {
+    // Corrupt exact Z[zeta_9][1/2] horizon coin by breaking R^dag R = 4 I_2
+    const badCoin: ExactCoin2 = {
+      ...makeExactZ9Coin(3),
+      m00: addZ9(makeExactZ9Coin(3).m00, Z9_ONE),
+    }
+    return verifyExactZ9CoinUnitary(badCoin)
+  }, 'horizon-one-hop-nonunitary-z9-coin')
+  assertNumericMutantRejected(
+    2,
+    1,
+    1e-9,
+    'horizon-one-hop-superluminal-two-hop-shift',
+  )
 }
 
 main()

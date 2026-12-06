@@ -21,7 +21,7 @@ import Mathlib.Tactic.Ring
 Scope: Exact D_4 spanning-tree gauge-fixing conservation, integrated-arm B_9(U) contraction schema, and D_4 Balaban L = 2 optical-gap-12 Voronoi small-field coercivity bounds.
 Does not prove: Unconditional bridging of the intermediate-coupling crossover interval or the 4D continuum Yang-Mills mass gap.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving four unconditional headline
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving three unconditional headline
 theorems covering:
 1. Universal spanning-tree incidence conservation law on 4D `D_4`: every spanning forest `T`
    (`n_3 = 0`, `n_1 + 2 n_2 = 8 |T|`, `|T| <= |V|`) leaves at least `160 |V| + 2 n_2` active
@@ -56,7 +56,7 @@ theorems covering:
 
 - **Tier A (Unconditional Machine-Checked Theorems Below, zero placeholders, zero custom axioms,
   zero kernel-bypass tactics):**
-  All four public headline theorems `thm_dbig_*` in `Vibe.D4BalabanCoercivityAndIntegratedArmGap`.
+  All three public headline theorems `thm_dbig_*` in `Vibe.D4BalabanCoercivityAndIntegratedArmGap`.
 - **Tier B (Zero-Dep Pure-Rust Outward-Rounded Certifier, BZ Audit, and 2-Level Scaling Engine):**
   Implemented in `code/compute/physics/d4-balaban-su3-scaling-rust/` and audited fail-closed in
   `test/verify/d4-balaban-and-integrated-arm-gap.ts`.

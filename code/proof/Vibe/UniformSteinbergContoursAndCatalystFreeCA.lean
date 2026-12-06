@@ -12,7 +12,7 @@ import Mathlib.Tactic.FinCases
 /-!
 # Vibe Theory: Uniform 3-Symbol Steinberg 2-IPDA Contours, Catalyst-Free Full-`W(F_4)` Self-Assembly & 24-Color `forwardOrder` Dynamics
 
-Machine-checked Lean `4.35.0` + Mathlib formalization of four headline theorems on the
+Machine-checked Lean `4.35.0` + Mathlib formalization of five headline theorems on the
 four-dimensional hyperbolic honeycomb `{3,4,3,4}` and its right-angled Coxeter group `W(Γ_24)`:
 
 1. **`thm_uscf_uniform_3symbol_steinberg_collapse` (Uniform 3-Symbol Clique Child Counts & D0L Shell Length):**

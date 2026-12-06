@@ -7,6 +7,7 @@
 
 import { hypercubicAxes, rootsD4 } from '@/code/algebra/group/root-system'
 import { solveMultiPlaquetteKpThreshold } from '@/code/measure/infinite-volume-osterwalder-seiler-gap'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 // =================================================================================================
 // 1. DETERMINISTIC LINEAR ALGEBRA & QUADRATURE PRIMITIVES
@@ -1282,6 +1283,32 @@ function main() {
     torusCert.checks.every(r => r.strictlyInside24Cell) &&
     Math.abs(torusCert.blochMaxEig - 16) < 1e-12 &&
     Math.abs(torusCert.checks[0]!.trueMinMinusI + 8) < 1e-3
+
+  // Negative-control mutants (verification-discipline §8): corrupted D_4 majorant sign & wrong continuum ratio
+  assertMutantRejected(() => {
+    const c = Math.cosh(0.5 * 1.0)
+    const badD4 = [
+      [1, -c, -c],
+      [-c, 1, 1],
+      [-c, 1, 1],
+    ]
+    const gens = buildPauliGenerators()
+    const wId = cMatId(2)
+    const { hess } = buildTiltedPlaqHess(2, 3, gens, wId, badD4)
+    const tot3 = 6
+    for (let i = 0; i < tot3; i++) {
+      const coeff = i < 2 ? 1 - 2 * c : 2 - c
+      hess[i * tot3 + i] = hess[i * tot3 + i]! + coeff / 2
+    }
+    const minEig = realSymmetricJacobiAsc(tot3, hess).valuesAsc[0]!
+    return minEig > -1e-13
+  }, 'combes-thomas-flipped-d4-majorant-sign')
+  assertNumericMutantRejected(
+    geom.a24LambdaMin + 1.5,
+    -4,
+    1e-6,
+    'combes-thomas-corrupted-a24-spectrum',
+  )
 
   console.log(`\nALL CERTIFICATIONS PASSED = ${allOk} (runtime: ${((performance.now() - t0) / 1000).toFixed(3)} s)`)
   if (!allOk) process.exit(1)

@@ -35,7 +35,7 @@ import Mathlib.Tactic.Ring
 Scope: Link-bearing QCA beat unitarity and local Gauss invariance, dynamical flux-channeling Schur bounds, unconditioned CHSH/Eberhard/Garg-Mermin thresholds, Q_8 and Delta(27) link upgrades, and exact cyclotomic preservation.
 Does not prove: Emergence of dynamical links from zero-link bare U or continuum 3+1D non-Abelian gauge transport.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing six machine-checked
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing five machine-checked
 headline theorems governing the minimal covariant link-bearing QCA beat, dynamical flux-tube
 branching suppression without pre-carved waveguides, unconditioned Garg-Mermin CHSH and Eberhard
 Bell inequalities derived directly from explicit `9 x 9` arrival-loss density matrices and `3 x 3`

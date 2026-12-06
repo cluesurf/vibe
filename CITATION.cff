@@ -34,3 +34,80 @@ references:
         given-names: Lance
     year: 2026
     url: "https://zenodo.org/records/24568984"
+  - type: article
+    title: "Reversible Computation on the 4D {3,4,3,4} Hyperbolic Honeycomb"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.24625871"
+    url: "https://zenodo.org/records/24625871"
+  - type: article
+    title: "Uniqueness of the 4D {3,4,3,4} Hyperbolic Honeycomb"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.24845581"
+    url: "https://zenodo.org/records/24845581"
+  - type: article
+    title: "Spectral Radius Brackets on the {3,4,3,4} Coxeter Graph"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.24845587"
+    url: "https://zenodo.org/records/24845587"
+  - type: article
+    title: "Osterwalder-Schrader Mass Gap Bounds on the 4D D4 Lattice"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.24845589"
+    url: "https://zenodo.org/records/24845589"
+  - type: article
+    title: "All-Order W(F4) Invariant Collapse and Lattice Dispersion"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.24845592"
+    url: "https://zenodo.org/records/24845592"
+  - type: article
+    title: "Ternary 24-Cell Holographic Codes and 4D Toric Memory"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.24845596"
+    url: "https://zenodo.org/records/24845596"
+  - type: article
+    title: "Ballistic Compacton Obstructions in Cyclotomic Quantum Walks"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.24845598"
+    url: "https://zenodo.org/records/24845598"
+  - type: article
+    title: "Reversible Agency Architectures on the 4D {3,4,3,4} Hyperbolic Honeycomb"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0027-reversible-agency-architectures-on-3434/paper.pdf"
+  - type: article
+    title: "Born-Measure Uniqueness Beyond Unitary Basis Equivariance"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0028-born-measure-uniqueness-and-zero-axiom-impossibility/paper.pdf"
+  - type: article
+    title: "Boundaryless Ideal 24-Cell Hyperbolic 4-Manifolds"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0029-boundaryless-ideal-24-cell-4-manifolds-and-ternary-qldpc-codes/paper.pdf"

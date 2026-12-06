@@ -45,7 +45,7 @@ export default experiment({
   title:
     'three generation slots with an exact family symmetry, splittable only by an external vacuum, so the hierarchy stays open',
   category: 'spin',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: true,
   run() {

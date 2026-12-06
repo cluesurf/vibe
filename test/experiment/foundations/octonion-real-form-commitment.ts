@@ -30,7 +30,7 @@ export default experiment({
   title:
     'vibe commits to the division octonions (no zero divisors, norm composition, compact G2), so it cannot host Gogberashvili split-octonion zero-divisor particles, the road not taken',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

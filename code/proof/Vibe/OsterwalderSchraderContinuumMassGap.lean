@@ -27,7 +27,7 @@ import Mathlib.Tactic.Ring
 Scope: Closed-cone OS reflection positivity and Hilbert quotient, transfer-semigroup log-convexity, conditional uniform lattice-to-continuum gap inheritance, bounded Schwinger subsequential compactness, and explicit U(1) / collapse countermodels.
 Does not prove: Unconditional existence of 4D continuum Yang-Mills theory or verification of uniform UV stability and crossover hypotheses.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five machine-checked
 headline theorems establishing the finite-support Osterwalder-Schrader reconstruction pipeline,
 uniform lattice-to-continuum mass-gap persistence, diagonal compactness, the conditional Clay
 Millennium reduction theorem, and strict model-theoretic independence of its two open analytic

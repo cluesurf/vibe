@@ -40,7 +40,7 @@ Does not prove: Emergence of dynamical 2D/3D plaquette gauge fields from zero-li
 Plain (non-`module`) Lean `4.35.0` + Mathlib `v4.35.0` formal verification module because it
 directly bridges plain modules `Vibe.UnifiedLinkBeatAndBellTransport`,
 `Vibe.CanonicalLinkRuleAndAutonomousBell`, `Vibe.DynamicalGauge3D4DSU3`, and
-`Vibe.DynamicalQECAndGaugeClosure`. Establishes six machine-checked headline theorems closing the
+`Vibe.DynamicalQECAndGaugeClosure`. Establishes five machine-checked headline theorems closing the
 three remaining discrete-lattice gauge-Bell walls:
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)

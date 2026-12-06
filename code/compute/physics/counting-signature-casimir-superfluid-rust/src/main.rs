@@ -3149,3 +3149,34 @@ fn main() {
         std::process::exit(1);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bulk23_ternary_stabilizer_is_isotropic_and_full_rank() {
+        let rows = build_hc_bulk23();
+        assert_eq!(rows.len(), 23);
+        assert_eq!(gf3_rank(&rows), 23);
+        for i in 0..rows.len() {
+            for j in 0..rows.len() {
+                assert_eq!(
+                    symp48_mod3(&rows[i], &rows[j]),
+                    0,
+                    "stabilizer rows {} and {} fail to commute",
+                    i,
+                    j
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn binomial_and_angle_wrap_invariants() {
+        assert!((binom_f64(10, 3) - 120.0).abs() < 1e-12);
+        assert!((binom_f64(24, 0) - 1.0).abs() < 1e-12);
+        assert!((wrap_pi(3.0 * PI) - PI).abs() < 1e-12 || (wrap_pi(3.0 * PI) + PI).abs() < 1e-12);
+        assert!(wrap_pi(0.5).abs() < PI);
+    }
+}

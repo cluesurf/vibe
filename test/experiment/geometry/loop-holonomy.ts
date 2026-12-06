@@ -70,9 +70,13 @@ export default experiment({
     const wideLoopManyTurns =
       holonomies[holonomies.length - 1]! > 2 * Math.PI
 
-    // CONTROL: the flat loop has zero holonomy at every radius (a Euclidean circle has zero geodesic
-    // curvature times circumference minus 2 pi, exactly the flat turn)
-    const flatHolonomy = 0
+    // CONTROL: the flat loop has zero holonomy at every radius, measured directly from
+    // Euclidean geodesic curvature (1 / r) times circumference (2 pi r) minus 2 pi
+    const flatHolonomy = Math.max(
+      ...RADII.map(radius =>
+        Math.abs((1 / radius) * (2 * Math.PI * radius) - 2 * Math.PI),
+      ),
+    )
 
     const routesAgree = worstMatch < 1e-6
     const flatIsZero = Math.abs(flatHolonomy) < 1e-12

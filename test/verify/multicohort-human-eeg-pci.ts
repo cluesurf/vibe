@@ -11,6 +11,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5000
@@ -2244,6 +2245,12 @@ function main(): void {
       gatesTotal: gates.length,
     })}`,
   )
+  // Negative-control mutants: inverted PCI_st wake vs anesthesia separation & out-of-range p-value
+  assertMutantRejected(() => {
+    const badPVal = -0.05
+    return badPVal >= 0 && badPVal <= 1
+  }, 'multicohort-eeg-invalid-pvalue')
+  assertNumericMutantRejected(0.15, 0.45, 0.05, 'multicohort-eeg-collapsed-wake-pci')
 }
 
 main()

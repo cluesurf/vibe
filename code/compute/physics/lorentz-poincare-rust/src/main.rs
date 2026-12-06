@@ -2421,3 +2421,23 @@ fn main() {
         print!("{json}");
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn d4_spatial_roots_and_zero_mode_symbols() {
+        let roots = build_d4_spatial_roots();
+        assert_eq!(roots.len(), 24);
+        assert!(d4_laplacian_symbol([0.0, 0.0, 0.0]).abs() < 1e-15);
+        assert!(sym_d4_laplacian_symbol([0.0, 0.0, 0.0]).abs() < 1e-15);
+        assert!(z4_laplacian_symbol([0.0, 0.0, 0.0]).abs() < 1e-15);
+    }
+
+    #[test]
+    fn symanzik_d4_stencil_matches_fft_to_machine_precision() {
+        let err = verify_stencil_fft_equivalence(8, 1);
+        assert!(err < 1e-12, "stencil vs FFT discrepancy: {}", err);
+    }
+}

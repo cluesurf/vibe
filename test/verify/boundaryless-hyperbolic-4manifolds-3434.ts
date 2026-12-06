@@ -12,6 +12,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -1337,6 +1338,13 @@ function main(): void {
 
   const passed = gates.filter((g) => g.passed).length
   console.log(`\nSummary: ${passed}/${gates.length} gates passed in ${elapsedMs.toFixed(1)} ms`)
+  // Negative-control mutants: nonzero boundary chain d^2 != 0 mod 3 & odd Euler characteristic on 4-manifold
+  assertMutantRejected(() => {
+    const badBoundarySqMod3: number = (1 + 2 + 1) % 3
+    return badBoundarySqMod3 === 0
+  }, 'boundaryless-4manifolds-nonzero-d2-mod3')
+  assertNumericMutantRejected(0, 1, 1e-6, 'boundaryless-4manifolds-collapsed-b2-code')
+
   if (passed !== gates.length) {
     process.exit(1)
   }

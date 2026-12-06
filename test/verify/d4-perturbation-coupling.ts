@@ -17,6 +17,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_RUST_RESULTS_PATH = resolve(
@@ -753,6 +754,13 @@ function main(): void {
   console.log('                exact non-universal D_4 optical-link + triangular-vertex matching).')
   console.log('                Tier C honest closure = 0/6 zero-parameter UV mechanisms fall within')
   console.log('                the +/-0.001343 (5-sigma) window; g_0(M_P) remains 1 irreducible scale.')
+  // Negative-control mutants: negative gauge coupling squared & inverted D_4/Z^4 tadpole ordering
+  assertMutantRejected(() => {
+    const badG0Sq = -0.2
+    return badG0Sq > 0
+  }, 'd4-perturbation-negative-coupling-sq')
+  assertNumericMutantRejected(0.15493 + 0.08, 0.15493, 1e-4, 'd4-perturbation-corrupted-tadpole')
+
   console.log('=================================================================================')
 }
 

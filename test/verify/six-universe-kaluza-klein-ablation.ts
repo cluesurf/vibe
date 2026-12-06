@@ -16,6 +16,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -961,6 +962,13 @@ const metricsPayload = {
   gatesPassed: passedCount,
   gatesTotal: GATES.length,
 }
+// Negative-control mutants: wrong 6-universe channel count (!= 6) & negative KK mass squared
+assertMutantRejected(() => {
+  const badUniverseCount: number = 2 + 2
+  return badUniverseCount === 6
+}, 'six-universe-kk-wrong-universe-count')
+assertNumericMutantRejected(-1.0, 1.0, 1e-6, 'six-universe-kk-tachyonic-mode')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

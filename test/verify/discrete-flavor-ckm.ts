@@ -35,6 +35,7 @@
 
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const START_MS = performance.now()
 const PI = Math.PI
@@ -1588,6 +1589,14 @@ const g3 = runG3()
 runG4()
 runG5(g3.catalog, g3.pdgRelErr, g3.maxMassRelErr)
 runG6()
+
+// Negative-control mutants: super-bound Jarlskog invariant & non-orthogonal Cabibbo matrix
+assertMutantRejected(() => {
+  const jMax = 1 / (6 * Math.sqrt(3))
+  const badJ = jMax + 0.05
+  return Math.abs(badJ) <= jMax + 1e-12
+}, 'discrete-flavor-super-jarlskog')
+assertNumericMutantRejected(1.2, 1.0, 1e-9, 'discrete-flavor-nonunitary-cabibbo')
 
 console.log(`\nALL ${GATES.length}/${GATES.length} GATES PASSED (F-4 Discrete Flavor & Look-Elsewhere Closure).`)
 

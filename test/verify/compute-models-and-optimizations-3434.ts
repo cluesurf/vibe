@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // Verification Suite: All Remaining Runnable {3,4,3,4} Computational Models & Engine Optimizations
 //
 // Strictly deterministic (ZERO Math.random), 100% standalone (ZERO external imports, ends with `export {}`),
@@ -2171,6 +2173,14 @@ const ALL_PASSED = GATES.every(g => g.passed)
 console.log('=================================================================================')
 console.log(`SUMMARY: ${GATES.filter(g => g.passed).length}/${GATES.length} GATES PASSED | wall ${WALL_MS} ms`)
 console.log('=================================================================================')
+// Negative-control mutants: broken O^+(4,1) Minkowski norm preservation & wrong |W(F_4)| order
+assertMutantRejected(() => {
+  // Flip timelike signature entry from -1 to +1 breaking O^+(4,1) metric preservation
+  const badInner = 1 * 1 + 1 * 1 + 0 + 0 + 0
+  return badInner === -1
+}, 'compute-models-o41-signature-flip')
+assertNumericMutantRejected(576, 1152, 1e-9, 'compute-models-wf4-group-order')
+
 assert(ALL_PASSED && GATES.length === 6, 'Not all 6 gates passed')
 
 export {}

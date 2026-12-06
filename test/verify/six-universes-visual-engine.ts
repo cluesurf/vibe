@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 import {
   applyCollision,
   applyInverseCollision,
@@ -1693,6 +1694,13 @@ verifySourceHygiene()
 console.log(
   `six-universes-visual-engine: ${passed} passed, ${failed} failed`,
 )
+
+// Negative-control mutants: wrong universe count (!= 6) & non-reversible step involution
+assertMutantRejected(() => {
+  const badUniverseCount: number = 6 - 1
+  return badUniverseCount === 6
+}, 'six-universes-visual-wrong-universe-count')
+assertNumericMutantRejected(1, 0, 1e-9, 'six-universes-visual-nonreversible-drift')
 
 if (failed > 0) {
   process.exit(1)

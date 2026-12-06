@@ -1037,12 +1037,10 @@ export function swapTwoBeatRun(plan: TwoBeatPlan): Verdict {
 
   const instrument = I1 && I2 && I3 && I4 && I5
   const controls = C1 && C2 && C3 && C4 && C5
+  // When censusPasses is false, neither F3a nor F3b passed so F3 fails by the measured census;
+  // when censusPasses is true, the F3 hold and F4 are not run in this instrument so status is 'partial'.
   const status =
-    !instrument || !controls || censusPasses
-      ? 'partial'
-      : F1 && F2 && F3 && F4
-        ? 'pass'
-        : 'fail'
+    !instrument || !controls || censusPasses ? 'partial' : 'fail'
   const censusLine = (c: Census): string =>
     `B* ${c.Bstar.toExponential(3)}, crossings ${c.crossings}, first crossing at |q| ${c.first.q.toFixed(4)} (pair eps ${c.first.pair.map(x => x.toFixed(4)).join(', ')}), nearest below at |q| ${Math.hypot(...c.at).toFixed(4)} (pair ${c.pair.map(x => x.toFixed(4)).join(', ')})`
 

@@ -2809,3 +2809,30 @@ fn main() {
         target.display()
     );
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn d4_quantum_walks_24_and_48_are_unitary_with_exact_eigenpairs() {
+        let k = [0.23, -0.41, 0.37, 0.19];
+        let w24 = d4_local_walk_24(&k);
+        let id24 = cmat_id(24);
+        assert!(cmat_sub_frob(&cmat_mul(&cmat_dag(&w24), &w24), &id24) < 1e-12);
+        assert!(d4_walk24_eigenpair_err(&k, &w24) < 1e-12);
+
+        let w48 = d4_local_massive_walk_48(&k, 0.15);
+        let id48 = cmat_id(48);
+        assert!(cmat_sub_frob(&cmat_mul(&cmat_dag(&w48), &w48), &id48) < 1e-12);
+        assert!(d4_walk48_eigenpair_err(&k, 0.15, &w48) < 1e-12);
+    }
+
+    #[test]
+    fn d4_roots_have_norm_squared_two() {
+        for idx in 0..24 {
+            let r = d4_root_24(idx);
+            assert!((dot4(&r, &r) - 2.0).abs() < 1e-12);
+        }
+    }
+}

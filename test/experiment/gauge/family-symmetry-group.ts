@@ -46,7 +46,7 @@ export default experiment({
   title:
     'the family symmetry group is the full S3 (all six family permutations, uniform multiplicity) from the order-24 stabilizer of the preferred unit inside the order-168 automorphism group, with a Klein four-group kernel, refining the order-three result',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

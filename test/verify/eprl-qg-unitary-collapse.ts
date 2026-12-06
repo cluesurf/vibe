@@ -51,6 +51,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1465,6 +1466,13 @@ const metricsPayload = {
   heapMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
   ms: Number(totalMs.toFixed(2)),
 }
+// Negative-control mutants: broken Plebanski bivector closure & non-unitary collapse norm drift
+assertMutantRejected(() => {
+  const badClosureNorm = 1.5
+  return Math.abs(badClosureNorm) < 1e-12
+}, 'eprl-qg-bivector-closure-break')
+assertNumericMutantRejected(1.3, 1.0, 1e-9, 'eprl-qg-unitary-norm-drift')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

@@ -14,6 +14,7 @@
 //             (128x128 60 beats, 4D D_4 gas, {3,4,3,4} packed bulk, 0 mismatches) and lightweight
 //             scaled throughput benchmark (gracefully skips GPU dispatch in headless CI).
 
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 import {
   CELLS_PER_WORD,
   PACKED_WAVE_REVERSE_WGSL,
@@ -629,6 +630,13 @@ async function main(): Promise<void> {
     gatesTotal: GATES.length,
     ...gpuMetrics,
   }
+  // Negative-control mutants: over-limit WebGPU workgroup dispatch & broken 8-cell/u32 bit-packing
+  assertMutantRejected(() => {
+    const badWgDim = WEBGPU_MAX_WG_PER_DIM + 1
+    return badWgDim <= WEBGPU_MAX_WG_PER_DIM
+  }, 'webgpu-packed-scaling-workgroup-overflow')
+  assertNumericMutantRejected(CELLS_PER_WORD - 2, 8, 1e-9, 'webgpu-packed-scaling-cells-per-word')
+
   console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 }
 

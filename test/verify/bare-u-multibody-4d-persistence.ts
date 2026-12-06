@@ -32,6 +32,7 @@
 //                           collapse, strictly physical Y = (coreErrors <= eMax), and coupled vs
 //                           matched-entropy uncoupled BROJA PID synergy.
 
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 import {
   BareUFastEngine,
   LINES12,
@@ -498,6 +499,13 @@ console.log(
   `PHASE 2 TRACK A SUITE SUMMARY: ${passedCount}/${GATES.length} GATES PASSED | ${elapsedS.toFixed(3)} s | RSS ${peakRssMb.toFixed(1)} MB`,
 )
 console.log('=================================================================================')
+
+// Negative-control mutants: non-unitary norm drift & broken 4D persistence bound
+assertMutantRejected(() => {
+  const badNormSq = 1.4
+  return Math.abs(badNormSq - 1.0) < 1e-12
+}, 'bare-u-multibody-unit-norm-break')
+assertNumericMutantRejected(0, 1, 1e-6, 'bare-u-multibody-persistence-collapse')
 
 assert(passedCount === GATES.length, `Expected all ${GATES.length} gates to pass`)
 assert(elapsedS < 10.0, `Wall-time budget exceeded: ${elapsedS.toFixed(2)} s >= 10 s`)

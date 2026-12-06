@@ -39,7 +39,7 @@ export default experiment({
   title:
     'the generation mixing angles are degenerate at 0 and 90 degrees (no geometric Cabibbo angle) while the order-three family symmetry IS geometric, the CKM matrix a free input',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

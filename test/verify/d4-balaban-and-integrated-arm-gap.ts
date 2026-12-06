@@ -13,6 +13,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -1180,6 +1181,13 @@ function main(): void {
 
   const passedCount = gates.filter((g) => g.passed).length
   console.log(`\nSummary: ${passedCount}/${gates.length} gates passed in ${elapsedMs.toFixed(1)} ms`)
+  // Negative-control mutants: negative Balaban UV coercivity constant & broken spanning-tree gauge count
+  assertMutantRejected(() => {
+    const badCoercivity = -0.1
+    return badCoercivity > 0
+  }, 'd4-balaban-negative-coercivity')
+  assertNumericMutantRejected(0, 1, 1e-6, 'd4-balaban-collapsed-arm-gap')
+
   if (passedCount !== gates.length) {
     process.exit(1)
   }

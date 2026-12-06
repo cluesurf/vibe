@@ -33,7 +33,7 @@ Bakry-Emery threshold `beta_BE^{24c} = N^2 / (16 √7)`.
   Dobrushin `W_1` uniqueness/covariance theorem, `SU(3)` Weingarten/Chen-Wang/Hölder staple bridges,
   and the Kotecky-Preiss 2-edge-covered BFS polymer injection `C_n(Δ_0) ≤ C(10n - 1, n - 1)`.
 
-Modules & 13 Headline Theorems (`thm_mg_*`):
+Modules & 12 Headline Theorems (`thm_mg_*`):
 1. **Exact 1D Spatial Axial Gauge Spectral Reduction (`16 → 4 + 4√7`) & Reflection Positivity (MG-1..3):**
    - Alignment of the `12` lexicographically positive `D_4` root directions (`Fin 12`) with
      `Vibe.Geometry.d4Roots`,

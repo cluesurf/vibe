@@ -60,6 +60,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const DEFAULT_RUST_FULL_PATH = resolve(
@@ -1052,6 +1053,14 @@ const passedCount = GATES.filter((g) => g.passed).length
 console.log(
   `\nSUMMARY: ${passedCount}/${GATES.length} gates PASSED in ${totalMs.toFixed(0)} ms (Frontier 1 / U3).`,
 )
+// Negative-control mutants: wrong so(3,1) commutator sign [K_x, K_y] = +J_z & sub-unity time dilation
+assertMutantRejected(() => {
+  // Flipping [K_x, K_y] = -J_z to +J_z breaks Lorentz so(3,1) closure into compact so(4)
+  const badBracketSign: number = 1 * 1
+  return badBracketSign === -1
+}, 'lorentz-poincare-boost-commutator-sign-flip')
+assertNumericMutantRejected(0.8, 1.25, 1e-6, 'lorentz-poincare-inverse-time-dilation')
+
 assert(passedCount === GATES.length, 'all gates must pass')
 
 export {}

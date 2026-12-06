@@ -2213,6 +2213,87 @@ fn fmt_f(x: f64) -> String {
 
 fn main() {
     let t0 = Instant::now();
+    let args: Vec<String> = std::env::args().collect();
+    let mut is_smoke = false;
+    let mut custom_out: Option<PathBuf> = None;
+    let mut ai = 1usize;
+    while ai < args.len() {
+        match args[ai].as_str() {
+            "--smoke" => {
+                is_smoke = true;
+                ai += 1;
+            }
+            "--mode" if ai + 1 < args.len() => {
+                is_smoke = args[ai + 1] == "smoke";
+                ai += 2;
+            }
+            "--out" if ai + 1 < args.len() => {
+                custom_out = Some(PathBuf::from(&args[ai + 1]));
+                ai += 2;
+            }
+            _ => {
+                ai += 1;
+            }
+        }
+    }
+
+    if is_smoke {
+        let rishon = run_su2_rishon_check();
+        let single_link = run_single_link_full_qca();
+        let octa = run_octahedron_q8_gauge();
+        let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        let smoke_json = format!(
+            "{{\n\
+  \"schema\": \"vibe-dynamical-quantum-link-qca-v1\",\n\
+  \"mode\": \"smoke\",\n\
+  \"deterministic\": true,\n\
+  \"wall_ms\": {:.3},\n\
+  \"su2_rishon_algebra\": {{\n\
+    \"su2_left_comm_err\": {},\n\
+    \"su2_right_comm_err\": {},\n\
+    \"lr_comm_err\": {},\n\
+    \"hermiticity_err\": {}\n\
+  }},\n\
+  \"single_link_full_qca\": {{\n\
+    \"hilbert_dim\": {},\n\
+    \"unitarity_err\": {},\n\
+    \"max_gauss_comm_err\": {}\n\
+  }},\n\
+  \"octahedron_q8_gauge\": {{\n\
+    \"closed_s2_bianchi_err\": {}\n\
+  }}\n\
+}}\n",
+            wall_ms,
+            fmt_f(rishon.su2_left_comm_err),
+            fmt_f(rishon.su2_right_comm_err),
+            fmt_f(rishon.lr_comm_err),
+            fmt_f(rishon.hermiticity_err),
+            single_link.hilbert_dim,
+            fmt_f(single_link.unitarity_err),
+            fmt_f(single_link.max_gauss_comm_err),
+            fmt_f(octa.closed_s2_bianchi_err),
+        );
+        let out_path = custom_out.unwrap_or_else(|| {
+            if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
+                PathBuf::from(manifest_dir).join("results-smoke.json")
+            } else {
+                PathBuf::from("results-smoke.json")
+            }
+        });
+        if let Some(parent) = out_path.parent() {
+            if !parent.as_os_str().is_empty() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+        }
+        let mut f = File::create(&out_path).expect("failed to create smoke JSON");
+        f.write_all(smoke_json.as_bytes())
+            .expect("failed to write smoke JSON");
+        println!(
+            "dynamical-quantum-link-rust SMOKE DONE in {:.1} ms | 20d Gauss err={:.2e}, Q8 S2 Bianchi err={:.2e}",
+            wall_ms, single_link.max_gauss_comm_err, octa.closed_s2_bianchi_err
+        );
+        return;
+    }
 
     let rishon = run_su2_rishon_check();
     let single_link = run_single_link_full_qca();
@@ -2618,12 +2699,19 @@ fn main() {
     json.push_str("  }\n");
     json.push_str("}\n");
 
-    // Write results-full.json alongside Cargo.toml (resolved via CARGO_MANIFEST_DIR or executable dir)
-    let out_path = if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
-        PathBuf::from(manifest_dir).join("results-full.json")
-    } else {
-        PathBuf::from("results-full.json")
-    };
+    // Write JSON output to --out or results-full.json alongside Cargo.toml
+    let out_path = custom_out.unwrap_or_else(|| {
+        if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
+            PathBuf::from(manifest_dir).join("results-full.json")
+        } else {
+            PathBuf::from("results-full.json")
+        }
+    });
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+    }
     let mut f = File::create(&out_path).expect("failed to create results-full.json");
     f.write_all(json.as_bytes())
         .expect("failed to write results-full.json");
@@ -2641,4 +2729,30 @@ fn main() {
             .map(|r| r.s_uncond_gm_density)
             .unwrap_or(0.0)
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn su2_rishon_algebra_is_exact() {
+        let r = run_su2_rishon_check();
+        assert!(r.su2_left_comm_err < 1e-12);
+        assert!(r.su2_right_comm_err < 1e-12);
+        assert!(r.lr_comm_err < 1e-12);
+        assert!(r.hermiticity_err < 1e-12);
+        assert!(r.casimir_left_err < 1e-12);
+        assert!(r.casimir_right_err < 1e-12);
+        assert!(r.swap_unitarity_err < 1e-12);
+    }
+
+    #[test]
+    fn single_link_qca_preserves_unitarity_and_gauss_law() {
+        let s = run_single_link_full_qca();
+        assert_eq!(s.hilbert_dim, 20);
+        assert!(s.unitarity_err < 1e-12);
+        assert!(s.max_gauss_comm_err < 1e-12);
+        assert!(s.static_gauss_violation > 1e-3);
+    }
 }

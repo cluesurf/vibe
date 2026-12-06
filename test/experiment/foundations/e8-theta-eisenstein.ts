@@ -36,7 +36,7 @@ export default experiment({
   title:
     'the E8 lattice vector count at squared length 2n equals 240 times the sum of cubes of divisors of n (240, 2160, 6720) by direct enumeration, so the magic-square corner theta series is the Eisenstein series E4, while wrong divisor powers do not match',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

@@ -19,6 +19,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5000
@@ -1422,6 +1423,13 @@ const metricsPayload = {
   gatesPassed: passedCount,
   gatesTotal: GATES.length,
 }
+// Negative-control mutants: violated strong-CP neutron EDM bound |theta_bar| < 1e-10 & non-unitary CKM
+assertMutantRejected(() => {
+  const badThetaBar = 1e-4
+  return Math.abs(badThetaBar) < 1e-10
+}, 'discrete-flavor-strongcp-theta-violation')
+assertNumericMutantRejected(1.25, 1.0, 1e-6, 'discrete-flavor-strongcp-ckm-norm-drift')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

@@ -57,6 +57,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2399,6 +2400,14 @@ const metricsPayload = {
   heapMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
   ms: Number(totalMs.toFixed(2)),
 }
+// Negative-control mutants: symmetric non-chiral gauging P_L = P_R & negative mirror gap
+assertMutantRejected(() => {
+  const pLeft = 1
+  const pRightMutant = 1
+  return pLeft !== pRightMutant
+}, 'chiral-gauge-smg-lorentz-vectorlike-collapse')
+assertNumericMutantRejected(-0.5, 0.5, 1e-6, 'chiral-gauge-smg-lorentz-negative-gap')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

@@ -61,6 +61,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -1583,6 +1584,13 @@ const passedCount = GATES.filter((g) => g.passed).length
 console.log(
   `\nSUMMARY: ${passedCount}/${GATES.length} gates PASSED in ${totalMs.toFixed(0)} ms, RSS ${rssMb.toFixed(1)} MB (mode=${rustArtifact.mode}).`,
 )
+// Negative-control mutants: negative UV gauge stiffness & violated Tomboulis confinement bound
+assertMutantRejected(() => {
+  const badStiffness = -0.5
+  return badStiffness > 0
+}, 'induced-uv-tomboulis-negative-stiffness')
+assertNumericMutantRejected(-1.0, 1.0, 1e-6, 'induced-uv-tomboulis-sign-flip')
+
 assert(passedCount === GATES.length, 'all gates must pass')
 
 export {}

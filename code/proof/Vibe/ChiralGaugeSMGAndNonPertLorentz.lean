@@ -30,13 +30,12 @@ import Mathlib.Tactic.Ring
 Scope: Exact 1+1D 3-4-5-0 and 3+1D Spin(10)/Z_6 anomaly cancellation, Golterman-Shamir Ward and Luttinger-zero identities, 5D Kaplan-Shamir overlap profiles, and finite-BZ W(F_4) Schwinger-Dyson isotropy.
 Does not prove: Infinite-volume continuum chiral lattice gauge quantization or all-order real-time Lorentzian QFT protection.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked headline
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five machine-checked headline
 theorems covering asymmetric chiral gauge anomaly cancellation (`1+1D` `3-4-5-0` and `3+1D`
 `Spin(10)/Z_6`), the Golterman-Shamir Luttinger-zero Ward-Takahashi identity and spectral residue
 separation, discrete 5D Kaplan-Shamir left-right asymmetric gauge overlap profiles, non-perturbative
 `W(F_4)` Lorentz protection of quadratic and quartic dispersion tensors beyond any loop order,
-strong-coupling finite-BZ Schwinger-Dyson fixed-point isotropy and contraction, and the explicit
-continuum chiral-gauge and Lorentzian QFT epistemic boundary.
+and strong-coupling finite-BZ Schwinger-Dyson fixed-point isotropy and contraction.
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
@@ -233,9 +232,8 @@ private theorem cgl_spin10_bl_identities :
        operators `l_1 = (-1, 2, 1, 2)` and `l_2 = (2, 1, 2, -1)`.
     3. Complete `3+1D` `Spin(10)/Z_6` 16-Weyl anomaly cancellation across all Standard Model and
        `U(1)_{B-L}` anomalies via `Vibe.Base.Spin10`, contrasted against both 15-Weyl anomalous
-       controls: missing `e_R^c` (`sum (6Y)^3 = -216 != 0`, `sum (6Y) = -6 != 0`) via
-       `Vibe.Coupled3DChiralSMGAndGaugeBackreaction` and missing `nu_R^c` (`sum (3(B-L))^3 = -27 != 0`,
-       `sum (3(B-L)) = -3 != 0`). -/
+       controls: missing `e_R^c` (`sum (6Y)^3 = -216 != 0`, `sum (6Y) = -6 != 0`) and missing
+       `nu_R^c` (`sum (3(B-L))^3 = -27 != 0`, `sum (3(B-L)) = -3 != 0`). -/
 theorem thm_cgl_asymmetric_chiral_3450_and_spin10_anomaly_cancellation :
     (cglAnomaly1DQuad cglChiral3450L cglChiral3450R = 0 ∧
       cglAnomaly1DGrav 2 2 = 0 ∧

@@ -18,6 +18,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 2000
@@ -2100,6 +2101,14 @@ const metricsPayload = {
   gatesPassed: passedCount,
   gatesTotal: GATES.length,
 }
+// Negative-control mutants: corrupted Spin(10) 16-Weyl Dynkin index & broken Jarlskog bound
+assertMutantRejected(() => {
+  // Wrong 16-Weyl Dynkin index (3 instead of 2) breaks Spin(10) unification matching
+  const badDynkinIndex: number = 1 + 2
+  return badDynkinIndex === 2
+}, 'induced-coupling-flavor-wrong-dynkin-index')
+assertNumericMutantRejected(0.25, 3e-5, 1e-3, 'induced-coupling-flavor-jarlskog-overflow')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

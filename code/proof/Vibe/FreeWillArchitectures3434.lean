@@ -88,8 +88,8 @@ ring `ℤ[ζ_9][1/6]`, conserved charge `Q`, and `C`-odd experiential valence `V
    and proves the exact `2 × 2` ABL postselection witness showing `ρ_+ ≠ (1/2) I_2` with exact
    eigenvalues `±1/2` and trace distance `D(|+⟩⟨+|, (1/2) I_2) = 1/2 > 0`.
 
-6. **`thm_fwa_comparative_invariant_classification_and_axiom_e` (Comparative Synthesis):**
-   Direct `Prop`-level synthesis combining Theorems 1 through 5 with `Vibe.QualiaIndependence.AxiomE`.
+(An exported helper `thm_fwa_comparative_invariant_classification_and_axiom_e` bundles the
+cross-architecture invariant summary for downstream reference.)
 -/
 
 set_option autoImplicit false
@@ -1477,7 +1477,7 @@ theorem thm_fwa_two_boundary_authorship_and_paradox_boundary :
        rotated-basis martingale repair, uniqueness under `ρB₀ ≠ ρB₁`, and collapse non-injectivity.
     5. **Architecture V (Two-Boundary Authorship):** grandfather-paradox non-existence witness and
        exact ABL postselection separation `projPlusMat ≠ partialTraceLeft rhoBell`. -/
--- [helper] Demoted from headline ledger: pure cross-theorem re-export summary (QualiaIndependence conjunct removed to drop quarantined dependency).
+-- [helper] Demoted from headline ledger: pure cross-theorem re-export summary.
 theorem thm_fwa_comparative_invariant_classification_and_axiom_e :
     ((∀ {Bubble Env : Type} (step : Bubble × Env → Bubble × Env) (e : Env),
         ¬ LibertarianBranching (fun b b' : Bubble => b' = (step (b, e)).1)) ∧

@@ -56,23 +56,44 @@ function unitsAreClosed(level: number): boolean {
   return true
 }
 
+// Count the purely imaginary basis units e_j (j >= 1) of the level-n Cayley-Dickson algebra
+// whose square under cayleyMultiply equals -e_0; this is the real tangent dimension of the unit sphere.
+function imaginaryUnitDimension(level: number): number {
+  const dimension = 2 ** level
+  let count = 0
+
+  for (let j = 1; j < dimension; j++) {
+    const unit = Array.from({ length: dimension }, (_, i) => (i === j ? 1 : 0))
+    const sq = cayleyMultiply(unit, unit)
+    const isMinusOne =
+      Math.abs((sq[0] ?? 0) + 1) < 1e-9 &&
+      sq.slice(1).every(x => Math.abs(x) < 1e-9)
+
+    if (isMinusOne) {
+      count++
+    }
+  }
+
+  return count
+}
+
 export default experiment({
   id: 'foundations/gauge-group-from-octonions',
   code: 'E-FND-0021',
   title:
     'the Standard-Model gauge group SU(3)xSU(2)xU(1) (dims 8+3+1=12) descends from the division-algebra tower, C->U(1), H->SU(2), O->SU(3)',
   category: 'foundations',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L2',
   paper: false,
   run() {
-    // U(1) from the complexes, the unit complexes are closed (the circle group), dimension 1
+    // U(1) from the complexes, the unit complexes are closed (the circle group), dimension measured from C
     const u1Closed = unitsAreClosed(1)
-    const u1Dimension = 1
+    const u1Dimension = imaginaryUnitDimension(1)
 
-    // SU(2) from the quaternions, the unit quaternions are closed (the three-sphere group SU(2)), dimension 3
+    // SU(2) from the quaternions, the unit quaternions are closed (the three-sphere group SU(2)), dimension measured from H
     const su2Closed = unitsAreClosed(2)
-    const su2Dimension = 3
+    const su2Dimension = imaginaryUnitDimension(2)
 
     // SU(3) from the octonions, via G2 = Aut(O) (dimension 14) fixing an imaginary unit, dimension 8. G2 acts on the
     // 6-sphere of imaginary units, 14 = 8 + 6.

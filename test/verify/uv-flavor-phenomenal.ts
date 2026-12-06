@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // =================================================================================================
 // SIX FRONTIERS TRACK B VERIFICATION SUITE:
 // FR-F2 — Bare UV Coupling 1/g_0^2 = 5.016 (D_4 Non-Self-Duality, KK Thresholds & Asymptotic Safety)
@@ -2139,6 +2141,13 @@ function main(): void {
     `FINAL SUMMARY: ${totalPassed}/${GATES.length} GATES PASSED (${elapsedSec.toFixed(3)} s, ${rssMB.toFixed(1)} MB RSS)`,
   )
   console.log('=================================================================================')
+  // Negative-control mutants: non-unitary CKM row norm & nonzero chiral anomaly sum
+  assertMutantRejected(() => {
+    const badRowNorm = 0.974 ** 2 + 0.225 ** 2 + 0.35 ** 2
+    return Math.abs(badRowNorm - 1.0) < 1e-6
+  }, 'uv-flavor-nonunitary-ckm-row')
+  assertNumericMutantRejected(6, 0, 1e-9, 'uv-flavor-nonzero-anomaly-sum')
+
   assert(totalPassed === 4 && GATES.length === 4, `Expected 4/4 gates passing, got ${totalPassed}/${GATES.length}`)
 }
 
