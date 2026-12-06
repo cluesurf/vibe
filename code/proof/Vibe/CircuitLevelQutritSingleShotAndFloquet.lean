@@ -279,8 +279,8 @@ theorem thm_clqs_gf3_sum3_cz3_symplectic_and_hook_weight_bound :
   have hSuf := clqs_hook_suffix_wt_le s k hk a
   have hPre := clqs_hook_equiv_wt_le s k hk a
   refine ⟨hSuf, hPre, ?_⟩
-  have hMin : min k (m - k) ≤ m / 2 := by omega
-  exact le_trans (min_le_min hPre hSuf |>.trans (by rw [min_comm])) hMin
+  have hMin : min (m - k) k ≤ m / 2 := by omega
+  exact le_trans (min_le_min hSuf hPre) hMin
 
 
 /-! ## Section 2: Dual-Sector `M_X`/`M_Z` Hook Isolation and Oriented-Graph Charge Conservation -/
@@ -371,8 +371,7 @@ private theorem clqs_graph_meta_col_sum_mod3 {nV nE : ℕ}
       intro v
       unfold clqsGraphMetaMat
       by_cases hv : v = dst e
-      · have hv2 : v = src e := Eq.trans hv hEq
-        simp only [hv, hv2, ↓reduceIte]
+      · simp only [hv, hEq, ↓reduceIte]
       · have hv2 : v ≠ src e := fun h => hv (Eq.trans h hEq.symm)
         simp only [hv, hv2, ↓reduceIte]
     simp only [hZero, Finset.sum_const_zero, Nat.zero_mod]
@@ -569,7 +568,7 @@ private theorem clqs_matpow_add {n : ℕ} (M : Fin n → Fin n → Fin 3) (a b :
 private theorem clqs_matpow_mul_id {n : ℕ} (M : Fin n → Fin n → Fin 3) (r : ℕ)
     (hr : clqsMatPow M r = clqsMatId n) :
     ∀ q : ℕ, clqsMatPow M (q * r) = clqsMatId n
-  | 0 => rfl
+  | 0 => by rw [Nat.zero_mul]; rfl
   | q + 1 => by
     rw [Nat.succ_mul, clqs_matpow_add, clqs_matpow_mul_id M r hr q, hr, clqs_matmul_id_left]
 
@@ -601,7 +600,7 @@ private theorem clqs_matpow_gcd {n : ℕ} (M : Fin n → Fin n → Fin 3) :
         have hStep := clqs_matpow_mod_period M (b' + 1) (a / (b' + 1)) (a % (b' + 1)) hb
         rw [← hDiv, ha] at hStep
         exact hStep.symm
-      rw [Nat.gcd_rec (b' + 1) a, Nat.gcd_comm]
+      rw [Nat.gcd_comm, Nat.gcd_rec, Nat.gcd_comm]
       exact ih (a % (b' + 1)) hLt (b' + 1) hb hRem
 
 /-- Bipartite Floquet endpoint check Pauli `(px, pz)` at vertex `endpt ∈ {0 (V_+), 1 (V_-)}`
@@ -763,9 +762,51 @@ private theorem clqs_bin_subspace_cert :
       clqsBinX3 3 ⟨j.val, by omega⟩ = Ninth.zero ∧ clqsBinX3 ⟨j.val, by omega⟩ 3 = Ninth.zero) := by
   decide
 
+private def clqsBinT3Pow (k : ℕ) : Mat4Ninth :=
+  clqsMat4Diag Ninth.one (Ninth.pow Ninth.zeta9 k) (Ninth.pow clqsZeta9Inv k) Ninth.one
+
+private theorem clqs_bin_t3_step :
+    (∀ i j : Fin 4, clqsMat4Mul clqsMat4Id clqsBinT3 i j = clqsBinT3Pow 1 i j) ∧
+    (∀ i j : Fin 4, clqsMat4Mul (clqsBinT3Pow 1) clqsBinT3 i j = clqsBinT3Pow 2 i j) ∧
+    (∀ i j : Fin 4, clqsMat4Mul (clqsBinT3Pow 2) clqsBinT3 i j = clqsBinZ3 i j) ∧
+    (∀ i j : Fin 4, clqsMat4Mul clqsBinZ3 clqsBinT3 i j = clqsBinT3Pow 4 i j) ∧
+    (∀ i j : Fin 4, clqsMat4Mul (clqsBinT3Pow 4) clqsBinT3 i j = clqsBinT3Pow 5 i j) ∧
+    (∀ i j : Fin 4, clqsMat4Mul (clqsBinT3Pow 5) clqsBinT3 i j = clqsBinT3Pow 6 i j) ∧
+    (∀ i j : Fin 4, clqsMat4Mul (clqsBinT3Pow 6) clqsBinT3 i j = clqsBinT3Pow 7 i j) ∧
+    (∀ i j : Fin 4, clqsMat4Mul (clqsBinT3Pow 7) clqsBinT3 i j = clqsBinT3Pow 8 i j) ∧
+    (∀ i j : Fin 4, clqsMat4Mul (clqsBinT3Pow 8) clqsBinT3 i j = clqsMat4Id i j) := by
+  decide
+
+private theorem clqs_bin_t3_pow3 : clqsMat4Pow clqsBinT3 3 = clqsBinZ3 := by
+  obtain ⟨h1, h2, h3, _⟩ := clqs_bin_t3_step
+  have e1 : clqsMat4Pow clqsBinT3 1 = clqsBinT3Pow 1 := funext fun i => funext fun j => h1 i j
+  have e2 : clqsMat4Pow clqsBinT3 2 = clqsBinT3Pow 2 := by
+    change clqsMat4Mul (clqsMat4Pow clqsBinT3 1) clqsBinT3 = clqsBinT3Pow 2
+    rw [e1]; exact funext fun i => funext fun j => h2 i j
+  change clqsMat4Mul (clqsMat4Pow clqsBinT3 2) clqsBinT3 = clqsBinZ3
+  rw [e2]; exact funext fun i => funext fun j => h3 i j
+
+private theorem clqs_bin_t3_pow9 : clqsMat4Pow clqsBinT3 9 = clqsMat4Id := by
+  obtain ⟨_, _, _, h4, h5, h6, h7, h8, h9⟩ := clqs_bin_t3_step
+  have e4 : clqsMat4Pow clqsBinT3 4 = clqsBinT3Pow 4 := by
+    change clqsMat4Mul (clqsMat4Pow clqsBinT3 3) clqsBinT3 = clqsBinT3Pow 4
+    rw [clqs_bin_t3_pow3]; exact funext fun i => funext fun j => h4 i j
+  have e5 : clqsMat4Pow clqsBinT3 5 = clqsBinT3Pow 5 := by
+    change clqsMat4Mul (clqsMat4Pow clqsBinT3 4) clqsBinT3 = clqsBinT3Pow 5
+    rw [e4]; exact funext fun i => funext fun j => h5 i j
+  have e6 : clqsMat4Pow clqsBinT3 6 = clqsBinT3Pow 6 := by
+    change clqsMat4Mul (clqsMat4Pow clqsBinT3 5) clqsBinT3 = clqsBinT3Pow 6
+    rw [e5]; exact funext fun i => funext fun j => h6 i j
+  have e7 : clqsMat4Pow clqsBinT3 7 = clqsBinT3Pow 7 := by
+    change clqsMat4Mul (clqsMat4Pow clqsBinT3 6) clqsBinT3 = clqsBinT3Pow 7
+    rw [e6]; exact funext fun i => funext fun j => h7 i j
+  have e8 : clqsMat4Pow clqsBinT3 8 = clqsBinT3Pow 8 := by
+    change clqsMat4Mul (clqsMat4Pow clqsBinT3 7) clqsBinT3 = clqsBinT3Pow 8
+    rw [e7]; exact funext fun i => funext fun j => h8 i j
+  change clqsMat4Mul (clqsMat4Pow clqsBinT3 8) clqsBinT3 = clqsMat4Id
+  rw [e8]; exact funext fun i => funext fun j => h9 i j
+
 private theorem clqs_bin_relations_cert :
-    (∀ i j : Fin 4, clqsMat4Pow clqsBinT3 3 i j = clqsBinZ3 i j) ∧
-    (∀ i j : Fin 4, clqsMat4Pow clqsBinT3 9 i j = clqsMat4Id i j) ∧
     (∀ i j : Fin 4, clqsMat4Mul clqsBinS3 clqsBinS3Dag i j = clqsMat4Id i j) ∧
     (∀ i j : Fin 4, clqsMat4Pow clqsBinX3 3 i j = clqsMat4Id i j) ∧
     (∀ i j : Fin 4, clqsMat4Conj clqsBinS3 clqsBinX3 i j = clqsMat4Mul clqsBinX3 clqsBinZ3 i j) ∧
@@ -801,7 +842,7 @@ theorem thm_clqs_binary_qutrit_encoding_subspace_and_quadratic_compensation :
         if a.val = 2 then (px.val * pz.val) % 3 else 0) := by
   obtain ⟨hT1, hT2, hS1, hS2, hD1, hD2, hX1, hX2, hT33, hS33, hD33, hX33, hLeak⟩ :=
     clqs_bin_subspace_cert
-  obtain ⟨hT3, hT9, hSD, hX3, hSX, hQuad⟩ := clqs_bin_relations_cert
+  obtain ⟨hSD, hX3, hSX, hQuad⟩ := clqs_bin_relations_cert
   refine ⟨⟨⟨funext fun i => funext fun j => hT1 i j,
             funext fun i => funext fun j => hT2 i j,
             hT33, fun j => ⟨(hLeak j).1, (hLeak j).2.1⟩⟩,
@@ -814,8 +855,8 @@ theorem thm_clqs_binary_qutrit_encoding_subspace_and_quadratic_compensation :
            ⟨funext fun i => funext fun j => hX1 i j,
             funext fun i => funext fun j => hX2 i j,
             hX33, fun j => ⟨(hLeak j).2.2.2.2.2.2.1, (hLeak j).2.2.2.2.2.2.2⟩⟩⟩,
-          ⟨funext fun i => funext fun j => hT3 i j,
-           funext fun i => funext fun j => hT9 i j,
+          ⟨clqs_bin_t3_pow3,
+           clqs_bin_t3_pow9,
            funext fun i => funext fun j => hSD i j,
            funext fun i => funext fun j => hX3 i j,
            funext fun i => funext fun j => hSX i j⟩,

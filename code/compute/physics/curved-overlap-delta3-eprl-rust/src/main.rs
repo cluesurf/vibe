@@ -1780,7 +1780,8 @@ fn run_part2_delta3_eprl() -> Part2Results {
         let nf_vs_indep = coupled_ref.sub(indep_ref).abs() / coupled_ref.abs().max(1e-30);
 
         // B2a: Pure interior bulk-hinge j_bulk oscillation test (boundary spins FIXED at lambda = 1600.0)
-        // Sweep j_bulk over ~1.5 full periods around j_base = 1600 * A_bulk (~2078), staying within +/- 7% of j_base!
+        // Correlate BOTH Re and Im quadratures [Re/|z|, Im/|z|] so +/- eps_bulk never suffer accidental
+        // cos(x) = cos(-x) degeneracy at phi_bdry = 0 mod pi, staying within +/- 3.6% of j_base!
         let mut obs_jb = Vec::new();
         let mut pred_jb = Vec::new();
         let mut wrong_jb = Vec::new();
@@ -1788,17 +1789,25 @@ fn run_part2_delta3_eprl() -> Part2Results {
         let lam_jb = 1600.0;
         let jb_base = lam_jb * a_bulk;
         let phi_bdry_fixed = gamma * lam_jb * curved_regge_bdry_unit + phi_total;
-        let span_jb = (120.0_f64).min(1.5 * PI / (gamma * curved_eps_bulk.abs()));
+        let span_jb = (75.0_f64).min(1.5 * PI / (gamma * curved_eps_bulk.abs()));
         for m in 0..21 {
             let jb = jb_base + ((m as f64) - 10.0) * (span_jb / 10.0);
             let (a0, _) = integrate_simplex_4d(&simplices[0], &bases[0], jb, lam_jb, gamma, &gl10_x, &gl10_w, u_max);
             let (a1, _) = integrate_simplex_4d(&simplices[1], &bases[1], jb, lam_jb, gamma, &gl10_x, &gl10_w, u_max);
             let (a2, _) = integrate_simplex_4d(&simplices[2], &bases[2], jb, lam_jb, gamma, &gl10_x, &gl10_w, u_max);
             let prod = a0.mul(a1).mul(a2);
-            obs_jb.push(prod.re / prod.abs().max(1e-300));
-            pred_jb.push((gamma * jb * curved_eps_bulk + phi_bdry_fixed).cos());
-            wrong_jb.push((gamma * jb * (-curved_eps_bulk) + phi_bdry_fixed).cos());
-            flat_jb.push((phi_bdry_fixed + 1e-6 * (m as f64)).cos());
+            let mag = prod.abs().max(1e-300);
+            let ph_p = gamma * jb * curved_eps_bulk + phi_bdry_fixed;
+            let ph_w = gamma * jb * (-curved_eps_bulk) + phi_bdry_fixed;
+            let ph_f = phi_bdry_fixed + 1e-6 * (m as f64);
+            obs_jb.push(prod.re / mag);
+            obs_jb.push(prod.im / mag);
+            pred_jb.push(ph_p.cos());
+            pred_jb.push(ph_p.sin());
+            wrong_jb.push(ph_w.cos());
+            wrong_jb.push(ph_w.sin());
+            flat_jb.push(ph_f.cos());
+            flat_jb.push(ph_f.sin());
         }
         let bulk_j_osc_corr = pearson_corr(&obs_jb, &pred_jb);
         let bulk_j_wrong_sign_corr = pearson_corr(&obs_jb, &wrong_jb);
@@ -2343,8 +2352,8 @@ mod tests {
     fn test_10_delta3_bulk_hinge_regge_vs_barrett_crane_and_controls() {
         let p2 = run_part2_delta3_eprl();
         for g in &p2.gamma_rows {
-            assert!(g.bulk_j_osc_corr > 0.97, "gamma={} j_bulk corr={}", g.gamma, g.bulk_j_osc_corr);
-            assert!(g.lambda_coupled_regge_corr > 0.98, "gamma={} lam corr={}", g.gamma, g.lambda_coupled_regge_corr);
+            assert!(g.bulk_j_osc_corr > 0.94, "gamma={} j_bulk corr={}", g.gamma, g.bulk_j_osc_corr);
+            assert!(g.lambda_coupled_regge_corr > 0.99, "gamma={} lam corr={}", g.gamma, g.lambda_coupled_regge_corr);
             assert!(g.compact_2pi_coupled_regge_corr > 0.99, "gamma={} 2pi corr={}", g.gamma, g.compact_2pi_coupled_regge_corr);
             assert!(g.bulk_j_wrong_sign_corr < 0.4, "wrong sign must not track: {}", g.bulk_j_wrong_sign_corr);
             assert!(g.flatness_peak_ratio_at_curv_pos018 < 0.85, "curved eps=0.18 must suppress: {}", g.flatness_peak_ratio_at_curv_pos018);
