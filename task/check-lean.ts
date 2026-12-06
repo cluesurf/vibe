@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1227
+const MIN_HEADLINE_THEOREM_COUNT = 1274
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1453,6 +1453,64 @@ const REQUIRED_THEOREMS = [
   'thm_cqus_addressable_lattice_surgery_spectator_invariance',
   // Vibe.HyperbolicQuantumAlgorithmsAndQutritQCD (1 headline)
   'thm_hqaq_gf3_cz3_cluster_stabilizer_commutativity_and_surface',
+  // Vibe.CompactHyperbolic4DQLDPC (4 headline)
+  'thm_ch4q_gf3_five_term_chain_complex_css_and_dual_metachecks',
+  'thm_ch4q_closed_4manifold_euler_poincare_and_hyperbolic_rate_floor',
+  'thm_ch4q_unramified_cover_bounded_check_weight_invariance_vs_cusp_growth',
+  'thm_ch4q_exact_zphi_600cell_reflection_and_pentagon_5cycle_closure',
+  // Vibe.CircuitLevelQutritSingleShotAndFloquet (4 headline)
+  'thm_clqs_gf3_sum3_cz3_symplectic_and_hook_weight_bound',
+  'thm_clqs_dual_sector_metacheck_hook_isolation_and_charge_conservation',
+  'thm_clqs_sp_f3_monodromy_closure_order_divisibility_and_floquet_hook',
+  'thm_clqs_binary_qutrit_encoding_subspace_and_quadratic_compensation',
+  // Vibe.LatticeQuantizationAndHyperbolicCrypto (4 headline)
+  'thm_lqhc_port_map_interaction_net_confluence',
+  'thm_lqhc_walsh_hadamard_norm_and_mse_preservation',
+  'thm_lqhc_cyclotomic_z9_ring_and_e8_margin',
+  'thm_lqhc_cayley_hash_homomorphism_and_invariance',
+  // Vibe.CertifiedB17YangMillsAndWittenSchrodinger (6 headline)
+  'thm_b17ws_witten_schrodinger_hasderiv_ground_state_transform',
+  'thm_b17ws_holley_stroock_spectral_gap_stability',
+  'thm_b17ws_witten_schrodinger_quadratic_form_and_linear_failure',
+  'thm_b17ws_coupled_b17_geometry_and_schur_contraction',
+  'thm_b17ws_zero_truncation_dobrushin_mass_gap_and_mk_separation',
+  'thm_b17ws_crossover_window_honesty_and_u1_countermodel',
+  // Vibe.CurvedOverlapGravityAndDelta3EPRL (4 headline)
+  'thm_cogd_sakharov_visser_induced_gravity_sign_and_species_dominance',
+  'thm_cogd_ghost_free_pv_mass_ordering_and_curved_lichnerowicz_sign_invariance',
+  'thm_cogd_delta3_combinatorial_incidence_and_bulk_hinge_deficit',
+  'thm_cogd_coupled_bulk_sum_non_factorizability_and_flatness_peak',
+  // Vibe.FoliationFreeQCAAndRealDataFrontiers (4 headline)
+  'thm_ffrd_wf4_axis_and_triality_cancellation',
+  'thm_ffrd_two_flavor_boltzmann_matrix_and_sakharov',
+  'thm_ffrd_kept_self_c_odd_cycle_mean_persistence',
+  'thm_ffrd_bipolar_seeg_vs_opposing_sulcus_cancellation',
+  // Vibe.TernaryQSVTAndHyperbolicQuantumAlgos (4 headline)
+  'thm_tqsv_block_encoding_chebyshev_contraction_and_parity',
+  'thm_tqsv_exact_qft3_ninth_unitarity_and_period_orthogonality',
+  'thm_tqsv_nonabelian_hsp_delta27_and_2t_irrep_conjugacy',
+  'thm_tqsv_ternary_bucket_brigade_qram_active_and_infidelity_bound',
+  // Vibe.QuantumAndLatticeCryptography3434 (5 headline)
+  'thm_qlcr_pg13_four_mub_exact_orthogonality_and_unbiasedness',
+  'thm_qlcr_ubqc_exact_blindness_and_cz3_commutation',
+  'thm_qlcr_bulk24_four_mub_lagrangians_and_cloning_bound',
+  'thm_qlcr_phi9_ntt_splitting_and_bgv_homomorphic_correctness',
+  'thm_qlcr_fiat_shamir_aborts_completeness_zk_and_soundness',
+  // Vibe.MacroGRKerrAndCosmologyFrontiers (4 headline)
+  'thm_mgkc_kerr_horizon_surface_gravity_and_echo_amplification',
+  'thm_mgkc_hellings_downs_overlap_and_controls',
+  'thm_mgkc_eds_linear_growth_ode_basis',
+  'thm_mgkc_yukawa_ppn_screening_and_maldacena_consistency',
+  // Vibe.HyperOptimizedTernaryQuantumAlgorithms (4 headline)
+  'thm_hotq_native_max3cut_hamiltonian_and_zero_leakage',
+  'thm_hotq_d4_five_design_quartic_isotropy_and_pde_volume_dominance',
+  'thm_hotq_exact_ccz3_seven_t3_and_relative_four_t3_identities',
+  'thm_hotq_qutrit_two_design_shadow_channel_and_variance_bound',
+  // Vibe.HyperbolicDataStructuresAndModelRanking (4 headline)
+  'thm_hdsm_cartier_foata_tree_stretch_and_lca',
+  'thm_hdsm_heap_min_invariant_and_merge',
+  'thm_hdsm_bitonic_comparator_and_half_cleaner',
+  'thm_hdsm_asymptotic_model_hierarchy_separation',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

@@ -258,6 +258,17 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/hyperbolic-single-shot-qutrit-qldpc.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/cyclotomic-qutrit-universal-gates-and-surgery.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/hyperbolic-quantum-algorithms-and-qutrit-qcd.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/compact-hyperbolic-4d-qldpc.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/circuit-level-qutrit-single-shot-and-floquet.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/lattice-quantization-and-hyperbolic-crypto.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/certified-b17-yang-mills-and-witten-schrodinger.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/curved-overlap-gravity-and-delta3-eprl.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/foliation-free-qca-and-real-data-frontiers.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/ternary-qsvt-and-hyperbolic-quantum-algos.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/quantum-and-lattice-cryptography-3434.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/macro-gr-kerr-and-cosmology-frontiers.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/hyper-optimized-ternary-quantum-algorithms.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/hyperbolic-data-structures-and-model-ranking.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

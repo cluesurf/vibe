@@ -5,6 +5,9 @@
 allowBuilds:
   esbuild: true
 
+# Never resolve a version published less than 7 days ago (10080 minutes).
+minimumReleaseAge: 10080
+
 overrides:
   # GHSA-w5vr-8v7q-w6rv
   baseline-browser-mapping: '>=2.11.0'
