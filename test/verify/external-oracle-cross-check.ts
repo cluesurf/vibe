@@ -1469,10 +1469,10 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
   const flavorLean = readFileSync(flavorPath, 'utf8')
   const comp = JSON.parse(readFileSync(comparatorPath, 'utf8')) as ComparatorJson
 
-  // Verify comparator.json theorem freeze (1136 audited active headline theorems, standard axioms only)
+  // Verify comparator.json theorem freeze (1144 audited active headline theorems, standard axioms only)
   const allowedAxioms = new Set(['Classical.choice', 'propext', 'Quot.sound'])
-  assert(comp.theoremCount === 1136, `Expected 1136 frozen theorems, got ${comp.theoremCount}`)
-  assert(comp.theorems.length === 1136, `comparator.json theorems.length=${comp.theorems.length} != 1136`)
+  assert(comp.theoremCount === 1144, `Expected 1144 frozen theorems, got ${comp.theoremCount}`)
+  assert(comp.theorems.length === 1144, `comparator.json theorems.length=${comp.theorems.length} != 1144`)
   for (const thm of comp.theorems) {
     for (const ax of thm.axioms) {
       assert(allowedAxioms.has(ax), `Disallowed axiom '${ax}' in theorem ${thm.name}`)
@@ -1640,7 +1640,7 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
 
   recordGate(
     'EXO-5',
-    'Lean 4 formal cross-library structural equivalence (Physlib, physicslib4, QICLean, CSLib) & 1055-theorem comparator',
+    'Lean 4 formal cross-library structural equivalence (Physlib, physicslib4, QICLean, CSLib) & 1144-theorem comparator',
     true,
     `mode=${discovery.mode}, externalRepos=${externalReposVerified}/4, SM16=(1,-4,2,-3,6,0) & ACC polys exact, Z_6=(2,3=-3,1) mod 6 exact, 6/6 Lorentz 4x4 gens exact (sig Vibe=physicslib4=(-+++)=-Physlib), CKM Jarlskog quartet exact, comparator=${comp.theoremCount} theorems (0 non-standard axioms)`,
     t0,

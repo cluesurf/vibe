@@ -232,6 +232,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/cyclotomic-born-and-einselection.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/magnetic-chern-hall-and-husk-landau.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/specious-present-qualia-and-agency-gate.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/planck-length-mesh-ratio.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/theory-consistency-closure.ts', strictStandalone: false },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

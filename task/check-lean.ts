@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1136
+const MIN_HEADLINE_THEOREM_COUNT = 1144
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1392,6 +1392,15 @@ const REQUIRED_THEOREMS = [
   'thm_mchl_fhs_plaquette_gauge_invariance_and_chern_quantization',
   'thm_mchl_diophantine_tknn_hofstadter_gap_labeling',
   'thm_mchl_dynamical_ampere_flux_and_landau_degeneracy',
+  // Vibe.PlanckLengthMeshRatio (8 headline)
+  'thm_plm_d4_hyperplane_cut_counts_and_wf4_duality',
+  'thm_plm_bekenstein_ratio_uniqueness_and_monotonicity',
+  'thm_plm_sakharov_species_sum_and_sign_classification',
+  'thm_plm_route_unification_and_spacing_invariance',
+  'thm_plm_hyperbolic_hop_and_d4_shell_identities',
+  'thm_plm_coxeter_3434_exact_hop_and_inradius',
+  'thm_plm_dvali_coarse_graining_and_regge_tightening',
+  'thm_plm_fermion_ratio_positivity_criterion',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

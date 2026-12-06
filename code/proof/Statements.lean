@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,136` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,144` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -1776,7 +1776,19 @@ private def manifest_MagneticChernHallAndHuskLandau3434 : List Unit := [
   checkHeadline (@Vibe.MagneticChernHallAndHuskLandau3434.thm_mchl_dynamical_ampere_flux_and_landau_degeneracy)
 ]
 
-/-- Complete `1,136`-theorem manifest aggregator summing ALL `156` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.PlanckLengthMeshRatio` (8 headline theorems). -/
+private def manifest_PlanckLengthMeshRatio : List Unit := [
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_d4_hyperplane_cut_counts_and_wf4_duality),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_bekenstein_ratio_uniqueness_and_monotonicity),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_sakharov_species_sum_and_sign_classification),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_route_unification_and_spacing_invariance),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_hyperbolic_hop_and_d4_shell_identities),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_coxeter_3434_exact_hop_and_inradius),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_dvali_coarse_graining_and_regge_tightening),
+  checkHeadline (@Vibe.PlanckLengthMeshRatio.thm_plm_fermion_ratio_positivity_criterion)
+]
+
+/-- Complete `1,144`-theorem manifest aggregator summing ALL `157` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -1933,4 +1945,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CorrelatedNoiseThreshold3434.length +
   manifest_VirtualS1FibrationAndQuantumPushforward3434.length +
   manifest_CyclotomicBornSubgroupAndEinselection3434.length +
-  manifest_MagneticChernHallAndHuskLandau3434.length
+  manifest_MagneticChernHallAndHuskLandau3434.length +
+  manifest_PlanckLengthMeshRatio.length

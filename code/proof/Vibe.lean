@@ -164,6 +164,7 @@ import Vibe.CorrelatedNoiseThreshold3434
 import Vibe.VirtualS1FibrationAndQuantumPushforward3434
 import Vibe.CyclotomicBornSubgroupAndEinselection3434
 import Vibe.MagneticChernHallAndHuskLandau3434
+import Vibe.PlanckLengthMeshRatio
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -346,6 +347,7 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.CyclotomicBornSubgroupAndEinselection3434`: Exact `ℤ[ζ_9][1/6]` unitarity of `M_3` and `D` showing adjoining `M_3` or `D` to signed permutations `B_n` uniquely forces `L^q` Born `q = 2`, explicit `ℝ³` orthonormal frame-function uniqueness (`q = 2` vs `q ∈ {0, 1, 4}` violations), and pointer-commuting `M`-dock unitary partial-trace einselection (`|ρ_01(M)| = |γ|^M |ρ_01(0)| → 0`) with coupled `N`-trial Chernoff Born concentration
 - `Vibe.MagneticChernHallAndHuskLandau3434`: Exact FHS Brillouin-torus `U(1)` gauge invariance, integer Chern quantization `∑ F(k) = 2π C` and TKNN `σ_xy = C e²/h` with flux-reversal antisymmetry, general Bézout Diophantine Hofstadter gap labeling (`r = s q + t p`, `q = 3, 4, 5, 6, 8`), and discrete 2D Ampere-Maxwell curl sourcing with magnetic translation algebra & Landau degeneracy `N_Φ = (p/q) L_x L_y`
 - `Vibe.SpeciousPresentQualiaAndAgencyGate3434`: Exact reversible `W`-beat specious-present shift-register lookback binding on open `{3,4,3,4}` sinks vs closed-box collapse & `W = 1` Markov collision, `ℝ[𝔽_3²] = ℝ_val ⊕ ℝ⁸_qual` opponent-color & harmonic-consonance orbits, `Q = 0` neutral-fiber `W(F_4)`-invariant frustration attractor separation, and bare-`U` cross-line compilation obstruction vs minimal `3-4-5` `C_mix` and `W(F_4)`-invariant `IsCoherentBubbleGate`
+- `Vibe.PlanckLengthMeshRatio`: Exact `D_4` and spatial `D_3` hyperplane cut densities & `W(F_4)` self-duality, Bekenstein-Hawking `ℓ_P / a` uniqueness and SI scale invariance, Sakharov one-loop Seeley-DeWitt species classification & fermion-to-boson heat-kernel sign thresholds (`11/12`, `44/45`, `85/24`), three-route algebraic unification, `O^+(4,1; ℤ[√2])` `{3,4,3,4}` cell-hop (`cosh η_0 = 3`) and 24-cell inradius (`cosh r_in = √2`) geometry bridged to `Vibe.CoxeterTransport`, and Dvali coarse-graining (`b^2` and composite-port `m`) with positive bare-Regge tightening
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/
