@@ -133,7 +133,7 @@ Usage:
 
 Modes:
   --mode=quick   Check toolchains, run check:layers, check:verify (--group=base
-                 with all 10 mutants), and the Lean 4 static + BigInt audit
+                 with all 11 mutants), and the Lean 4 static + BigInt audit
                  (0 sorry, 0 axiom, 0 native_decide). Default mode.
   --mode=lean    Run full Lean 4.35.0 kernel build, #print axioms audit,
                  comparator.json freeze check, and exact BigInt certificates.
