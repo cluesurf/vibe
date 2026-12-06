@@ -23,7 +23,7 @@
 //   - TC-4 (Wall 4): Exact O^+(4,1; Z[sqrt 2]) {3,4,3,4} cell-hop (cosh eta_0 = 3) and facet-
 //                    midpoint inradius (cosh r_in = sqrt 2) verification across all 24 facets,
 //                    plus repo-wide audit of arccosh(3) vs arccosh(2) ({6,4} 2D control).
-//   - TC-5 (Wall 5): Master closure ledger 41-item partition audit (6 + 21 + 10 + 4 = 41, zero
+//   - TC-5 (Wall 5): Master closure ledger 41-item partition audit (6 + 20 + 11 + 4 = 41, zero
 //                    duplicates across 8 domains) and cross-sector consistency inventory.
 //   - TC-6:          Lean 4.35.0 Grade-A hygiene audit of code/proof/Vibe/PlanckLengthMeshRatio.lean
 //                    (8 thm_plm_* theorems, zero forbidden tokens, zero private references) and
@@ -1258,7 +1258,7 @@ function gate6LeanHygieneAndBudgets(): void {
   assert(!/\/Users\/|\/home\/|C:\\\\|\bTODO\b/i.test(leanSrc), 'Lean module contains local filesystem path or TODO leak')
 
   const headlineMatches = leanSrc.match(/^theorem\s+thm_plm_[a-zA-Z0-9_]+/gm) ?? []
-  assert(headlineMatches.length === 8, `Expected 8 Grade-A thm_plm_* theorems, found ${headlineMatches.length}`)
+  assert(headlineMatches.length === 6, `Expected 6 Grade-A thm_plm_* theorems, found ${headlineMatches.length}`)
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -1268,7 +1268,7 @@ function gate6LeanHygieneAndBudgets(): void {
   recordGate(
     'TC-6',
     'Tier A',
-    'Lean Grade-A Hygiene Audit (8 thm_plm_* Theorems) & Performance Budgets',
+    'Lean Grade-A Hygiene Audit (6 thm_plm_* Theorems) & Performance Budgets',
     true,
     `${headlineMatches.length} Grade-A thm_plm_* theorems, 0 sorry/axiom/native_decide/open-Classical/private-leaks, wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
     t0,

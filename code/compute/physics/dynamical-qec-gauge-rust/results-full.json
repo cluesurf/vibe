@@ -104,8 +104,8 @@
   "master_ledger_partition": {
     "total_items": 41,
     "closed_bare_rule": 6,
-    "closed_minimal_extensions": 21,
-    "irreducible_physics_frontiers": 10,
+    "closed_minimal_extensions": 20,
+    "irreducible_physics_frontiers": 11,
     "postulates_or_lab_execution": 4
   }
 }

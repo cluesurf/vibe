@@ -36,7 +36,7 @@ use std::thread;
 //           nonlinear Newton-Regge solver for conserved mass vs non-conserved force negative control,
 //           and 3D traceless Peters-Mathews binary quadrupole power vs static sphere control.
 //   Part 5: Explicit 41-item physics domain ledger classified into four disjoint categories
-//           (6 + 21 + 10 + 4 = 41) with counts derived directly from the ledger table.
+//           (6 + 20 + 11 + 4 = 41) with counts derived directly from the ledger table.
 //
 // Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
 // CLI: --mode smoke|full [--out <path>] [--threads <n>]
@@ -2886,7 +2886,7 @@ fn compute_4d_regge_backreaction(mode: RunMode) -> ReggeBackreactionResult {
 }
 
 // =================================================================================================
-// PART 5: EXPLICIT 41-ITEM MASTER PHYSICS LEDGER PARTITION (6 + 21 + 10 + 4 = 41)
+// PART 5: EXPLICIT 41-ITEM MASTER PHYSICS LEDGER PARTITION (6 + 20 + 11 + 4 = 41)
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -2911,8 +2911,7 @@ const MASTER_LEDGER: [LedgerEntry; 41] = [
     LedgerEntry { domain: "quantum-mechanics", slug: "unitarity", category: LedgerCategory::ClosedBareRule },
     LedgerEntry { domain: "quantum-mechanics", slug: "interference", category: LedgerCategory::ClosedBareRule },
     LedgerEntry { domain: "quantum-mechanics", slug: "no-signaling", category: LedgerCategory::ClosedBareRule },
-    // Closed with minimal structural or dynamical extensions (21 items)
-    LedgerEntry { domain: "spacetime", slug: "lorentz-symmetry", category: LedgerCategory::ClosedMinimalExtensions },
+    // Closed with minimal structural or dynamical extensions (20 items)
     LedgerEntry { domain: "spacetime", slug: "time-dilation", category: LedgerCategory::ClosedMinimalExtensions },
     LedgerEntry { domain: "spacetime", slug: "length-contraction", category: LedgerCategory::ClosedMinimalExtensions },
     LedgerEntry { domain: "quantum-mechanics", slug: "tunneling", category: LedgerCategory::ClosedMinimalExtensions },
@@ -2933,7 +2932,8 @@ const MASTER_LEDGER: [LedgerEntry; 41] = [
     LedgerEntry { domain: "gravity-cosmology", slug: "gravitational-waves", category: LedgerCategory::ClosedMinimalExtensions },
     LedgerEntry { domain: "computation-mind", slug: "universal-reversible-computation", category: LedgerCategory::ClosedMinimalExtensions },
     LedgerEntry { domain: "computation-mind", slug: "content-addressable-memory", category: LedgerCategory::ClosedMinimalExtensions },
-    // Irreducible physics and single-rule unification frontiers (10 items)
+    // Irreducible physics and single-rule unification frontiers (11 items)
+    LedgerEntry { domain: "spacetime", slug: "lorentz-symmetry", category: LedgerCategory::IrreduciblePhysicsFrontier },
     LedgerEntry { domain: "standard-model", slug: "electroweak-breaking", category: LedgerCategory::IrreduciblePhysicsFrontier },
     LedgerEntry { domain: "standard-model", slug: "cp-violation", category: LedgerCategory::IrreduciblePhysicsFrontier },
     LedgerEntry { domain: "standard-model", slug: "neutrinos", category: LedgerCategory::IrreduciblePhysicsFrontier },
@@ -3564,8 +3564,8 @@ mod tests {
         let res = compute_master_ledger_partition();
         assert_eq!(res.total_items, 41);
         assert_eq!(res.closed_bare_rule, 6);
-        assert_eq!(res.closed_minimal_extensions, 21);
-        assert_eq!(res.irreducible_physics_frontiers, 10);
+        assert_eq!(res.closed_minimal_extensions, 20);
+        assert_eq!(res.irreducible_physics_frontiers, 11);
         assert_eq!(res.postulates_or_lab_execution, 4);
     }
 

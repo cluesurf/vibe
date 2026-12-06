@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1232
+const MIN_HEADLINE_THEOREM_COUNT = 1227
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1339,77 +1339,57 @@ const REQUIRED_THEOREMS = [
   'thm_mchl_fhs_plaquette_gauge_invariance_and_chern_quantization',
   'thm_mchl_diophantine_tknn_hofstadter_gap_labeling',
   'thm_mchl_dynamical_ampere_flux_and_landau_degeneracy',
-  // Vibe.PlanckLengthMeshRatio (8 headline)
+  // Vibe.PlanckLengthMeshRatio (6 headline)
   'thm_plm_d4_hyperplane_cut_counts_and_wf4_duality',
   'thm_plm_bekenstein_ratio_uniqueness_and_monotonicity',
-  'thm_plm_sakharov_species_sum_and_sign_classification',
   'thm_plm_route_unification_and_spacing_invariance',
   'thm_plm_hyperbolic_hop_and_d4_shell_identities',
   'thm_plm_coxeter_3434_exact_hop_and_inradius',
   'thm_plm_dvali_coarse_graining_and_regge_tightening',
-  'thm_plm_fermion_ratio_positivity_criterion',
-  // Vibe.ChiralWalkAndCurvedHorizon (6 headline)
+  // Vibe.ChiralWalkAndCurvedHorizon (5 headline)
   'thm_cw_2t_spinor_sign_and_odd_3k_obstruction',
   'thm_cw_d4_chiral_isotropy_and_gw_unitary_circle',
   'thm_cw_covariant_link_gauss_commutation',
-  'thm_cw_chiral_walk_sakharov_positivity_criterion',
   'thm_cw_hyperbolic_branching_site_vs_port_entanglement_bound',
   'thm_cw_hyperbolic_page_deficit_exponential_suppression',
-  // Vibe.HyperbolicSystoleAndSubstrates (6 headline)
+  // Vibe.HyperbolicSystoleAndSubstrates (4 headline)
   'thm_hss_so5_order_cusp_count_and_alpha_one_fifth',
   'thm_hss_cusped_ceiling_vs_compact_polynom_scaling_bridge',
   'thm_hss_d4_spherical_5design_vs_z4_and_dd_uniqueness',
   'thm_hss_e8_spherical_7design_and_600cell_isotropy_benchmarks',
-  'thm_hss_23_substrate_unique_4d_selection',
-  'thm_hss_exact_4d_compact_euler_and_steinberg_roots',
-  // Vibe.PhysicsWallsAndIdentifiability (6 headline)
+  // Vibe.PhysicsWallsAndIdentifiability (3 headline)
   'thm_pw_nuisance_projector_idempotent_and_orthogonal',
   'thm_pw_balanced_2x2_valence_arousal_orthogonality',
-  'thm_pw_d4_ym_crossover_window_and_lambda_matching',
-  'thm_pw_double_horizon_warp_and_unimodular_decoupling',
-  'thm_pw_spin10_rge_unification_miss_and_threshold_shift',
   'thm_pw_nonamenable_twosided_dispersion_and_no_recurrence',
-  // Vibe.ObserverPatchReggeEquilibrium (5 headline)
-  'thm_op_jacobson_finite_port_einstein_00',
-  'thm_op_finite_port_forces_positive_regge_deficit',
-  'thm_op_sheaf_overlap_compatibility_and_no_gluing_witness',
-  'thm_op_d4_isotropic_quartic_vs_z4_anisotropy',
-  'thm_op_holographic_screen_vs_bulk_crossover',
-  // Vibe.CanonicalUnifiedQCA (6 headline)
+  // Vibe.ObserverPatchReggeEquilibrium (2 headline)
+  'thm_op_d4_triangle_counts_and_spatial_regge_deficit',
+  'thm_op_commring_partial_trace_commutativity',
+  // Vibe.CanonicalUnifiedQCA (4 headline)
   'thm_cuq_bare_u_arbitrary_k_parity_and_mpair_transverse_obstruction',
   'thm_cuq_bare_u_distinct_role_doublon_1d_trapping_and_unitarity',
   'thm_cuq_unified_ustar_unitarity_and_nonabelian_gauss_commutation',
-  'thm_cuq_unified_24cell_2form_stabilizer_and_commutation',
-  'thm_cuq_speed_gap_closure_and_lorentz_foliation_dichotomy',
   'thm_cuq_bell_chsh_and_eberhard_threshold_dichotomy',
-  // Vibe.SpectralHomologyAndBoundStates (6 headline)
+  // Vibe.SpectralHomologyAndBoundStates (5 headline)
   'thm_shb_collatz_wielandt_two_sided_and_shell_transfer',
   'thm_shb_sharper_cf1_and_depth4_spectral_bracket',
   'thm_shb_coxeter_mod5_orthogonality_and_orders',
   'thm_shb_wgamma24_surjects_o1_5_f5',
   'thm_shb_f3_chain_complex_pushforward_and_cusp_obstruction',
-  'thm_shb_mpair_resolvent_and_sym4_tetron_algebra',
-  // Vibe.WalkInducedGravityAndHorizonEntropy (6 headline)
+  // Vibe.WalkInducedGravityAndHorizonEntropy (5 headline)
   'thm_wig_chordal_vs_quasienergy_operator_and_taylor_bracket',
   'thm_wig_cotangent_derivative_ordering_and_floquet_positivity',
-  'thm_wig_matsubara_sign_flip_boundary_and_excess_threshold',
   'thm_wig_ternary_filling_entropy_ceiling_and_page_saturation',
   'thm_wig_three_handle_planck_ratio_reconciliation',
   'thm_wig_3434_warp_hierarchy_and_foata_slope_separation',
-  // Vibe.TensorJacobsonAndHyperbolicBath (6 headline)
+  // Vibe.TensorJacobsonAndHyperbolicBath (5 headline)
   'thm_tjh_ten_frame_tensor_reconstruction',
   'thm_tjh_linearized_bianchi_and_conservation',
   'thm_tjh_microscopic_modular_first_law_and_relative_entropy',
   'thm_tjh_24cell_regge_hessian_inertia_and_indefinite_schur',
-  'thm_tjh_hyperbolic_bath_page_bound_and_petz_floor',
   'thm_tjh_finite_port_ten_frame_einstein_bridge',
-  // Vibe.CrossSectorLocksAndQCAFoundations (6 headline)
+  // Vibe.CrossSectorLocksAndQCAFoundations (2 headline)
   'thm_csl_qca_microcausality_born_dichotomy',
   'thm_csl_cyclotomic_real_subfield_algebra',
-  'thm_csl_seesaw_and_davidson_ibarra_scaling',
-  'thm_csl_kk_tower_bessel_lock_and_orbifold_threshold',
-  'thm_csl_hom_bunching_and_ckw_monogamy',
-  'thm_csl_dipole_cancellation_and_split_brain_regimes',
   // Vibe.D4MultiLinkDobrushinAndBalabanPeierls (6 headline)
   'thm_dmbp_d4_time_reflection_involution_and_parity',
   'thm_dmbp_4d_schwinger_os_rp_and_gapless_countermodel',
@@ -1417,41 +1397,62 @@ const REQUIRED_THEOREMS = [
   'thm_dmbp_multistep_balaban_coercivity_and_peierls_polymer',
   'thm_dmbp_zero_truncation_multilink_dobrushin_contraction',
   'thm_dmbp_crossover_window_and_continuum_gap_obstruction',
-  // Vibe.LiveNonAbelianChiralSlabSMG (6 headline)
+  // Vibe.LiveNonAbelianChiralSlabSMG (5 headline)
   'thm_lncs_chiral_projector_algebra_and_block_split',
   'thm_lncs_q8_and_2t_asymmetric_chiral_covariance',
   'thm_lncs_spin10_16_anomaly_cancellation_vs_15_obstruction',
   'thm_lncs_spin7_cayley_14term_mirror_gap_and_zero_condensate',
   'thm_lncs_golterman_shamir_luttinger_zero_vs_physical_pole',
-  'thm_lncs_finite_cluster_and_finite_subgroup_epistemic_boundary',
-  // Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB (6 headline)
-  'thm_aleb_sl2c_principal_series_casimir_and_simplicity',
-  'thm_aleb_two_simplex_glued_regge_additivity_and_deficit',
-  'thm_aleb_barrett_crane_degeneracy_vs_eprl_gamma_sensitivity',
-  'thm_aleb_vaidya_ltb_hawking_mass_loss_monotonicity',
-  'thm_aleb_holonomy_bounce_turning_point_and_density_ceiling',
+  // Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB (1 headline)
   'thm_aleb_three_horizon_admissibility_and_hyperbolic_bath_bridge',
-  // Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory (6 headline)
-  'thm_udlt_wf4_unquenched_rank2_and_rank4_tensor_collapse',
+  // Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory (4 headline)
   'thm_udlt_oh_foliation_kcp_splitting_and_cancellation_criterion',
   'thm_udlt_d4_vs_z4_isotropy_separation_at_all_momenta',
   'thm_udlt_gf3_oriented_simplicial_boundary_and_d4_homology',
-  'thm_udlt_4d_peierls_barrier_vs_2d_constant_and_arrhenius_ratios',
   'thm_udlt_unquenched_dse_convolution_wf4_preservation',
-  // Vibe.CurvedOverlapAndSU3UnifiedQCA (6 headline)
+  // Vibe.CurvedOverlapAndSU3UnifiedQCA (5 headline)
   'thm_cosu_delta27_nonabelian_presentation_and_su3_embedding',
   'thm_cosu_product_group_delta27_x_2t_order_and_spinor_sign',
   'thm_cosu_unified_ustar32_unitarity_and_simultaneous_gauss_commutation',
   'thm_cosu_three_quark_baryon_and_meson_singlet_invariance',
   'thm_cosu_pauli_villars_uv_doubler_sign_cancellation',
-  'thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion',
-  // Vibe.DehnFillingSystoleAndSU3Margin (6 headline)
+  // Vibe.DehnFillingSystoleAndSU3Margin (4 headline)
   'thm_dfsm_f3_dehn_filling_closure_and_cusp_killing',
-  'thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation',
   'thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap',
   'thm_dfsm_hopfield_snr_crosstalk_bound_on_hyperbolic_graphs',
   'thm_dfsm_area_vs_volume_entanglement_scaling_separation',
-  'thm_dfsm_epistemic_scope_boundary_filling_and_crossover',
+  // Vibe.HyperbolicInteractionNetsAndPebbling (5 headline)
+  'thm_hinp_lafont_combinator_table_and_symmetry',
+  'thm_hinp_strong_confluence_diamond',
+  'thm_hinp_cusp_exponential_headroom_and_era_sink',
+  'thm_hinp_euclidean_dilation_lower_bound',
+  'thm_hinp_cheeger_boundary_floor',
+  // Vibe.D4LatticeQuantizationAndHyperbolicRouting (5 headline)
+  'thm_dlqr_d4_sublattice_closure_and_kissing_count',
+  'thm_dlqr_conway_sloane_d4_nearest_point_optimality',
+  'thm_dlqr_conway_sloane_e8_nearest_point_optimality',
+  'thm_dlqr_hyperbolic_vs_euclidean_diameter_separation',
+  'thm_dlqr_greedy_descent_termination_and_loop_freedom',
+  // Vibe.HolographicMERAAndBetheSystolicD4 (5 headline)
+  'thm_hmbs_mera_isometry_composition_and_log_depth',
+  'thm_hmbs_erasure_distance_threshold_sharp',
+  'thm_hmbs_bethe_girth_zero_self_feedback_and_triality_frame_free',
+  'thm_hmbs_tropical_min_plus_semiring_and_wavefront',
+  'thm_hmbs_d4_vs_z4_systolic_reuse_and_diagonal_hops',
+  // Vibe.HyperbolicSingleShotQutritQLDPC (4 headline)
+  'thm_hsqq_css_gf3_orthogonality_and_dimension_formula',
+  'thm_hsqq_gf3_metacheck_syndrome_conservation_and_noise_isolation',
+  'thm_hsqq_single_shot_residual_soundness_criterion',
+  'thm_hsqq_gf3_symplectic_and_3round_floquet_plaquette_identity',
+  // Vibe.CyclotomicQutritUniversalGatesAndSurgery (6 headline)
+  'thm_cqus_weyl_heisenberg_and_clifford_algebra',
+  'thm_cqus_t3_order9_and_cube_pauli',
+  'thm_cqus_t3_third_level_clifford_separation',
+  'thm_cqus_qutrit_magic_distillation_suppression_and_gamma',
+  'thm_cqus_wf4_fold_transversal_cliffords',
+  'thm_cqus_addressable_lattice_surgery_spectator_invariance',
+  // Vibe.HyperbolicQuantumAlgorithmsAndQutritQCD (1 headline)
+  'thm_hqaq_gf3_cz3_cluster_stabilizer_commutativity_and_surface',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

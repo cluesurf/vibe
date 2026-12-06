@@ -23,13 +23,14 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Live Dynamical Non-Abelian Chiral Slab and Mirror-Wall Symmetric Mass Generation
+# Vibe Theory: Finite-Subgroup (`Q_8`, `2T`) Chiral Projector Algebra and Isolated `Spin(7)` Mirror-Wall Identities
 
-Scope: Exact chiral projector algebra (P_L != P_R), asymmetric left-only Q_8 and 2T = SL(2, 3) chiral gauge covariance and Wilson plaquette invariance, 16-Weyl Spin(10) anomaly cancellation versus 15-Weyl cubic and mixed obstructions, 14-term Spin(7) Cayley 4-form 16x16 mirror-wall gap and zero Majorana bilinear condensates, Golterman-Shamir Luttinger-zero versus physical-pole algebraic separation and exponential domain-wall suppression, and finite-cluster/finite-subgroup epistemic boundaries.
-Does not prove: Existence of an infinite-volume continuum 3+1D non-Abelian Standard Model chiral lattice gauge theory, dynamical absence of composite mirror bound states in the continuum limit, or non-perturbative renormalization across continuous SU(3) x SU(2)_L x U(1)_Y gauge fluctuations.
+Scope: Tier C finite-subgroup (`Q_8`, `2T`) and isolated-cluster algebraic identities: exact chiral projector algebra (`P_L != P_R`), left-only `Q_8` and `2T = SL(2, 3)` finite-subgroup matrix covariance and plaquette invariance, 16-Weyl `Spin(10)` anomaly cancellation versus 15-Weyl obstructions, 14-term `Spin(7)` Cayley 4-form isolated single-site `16 x 16` gap and zero Majorana bilinear condensates, and single-gap algebraic Lehmann propagator identity `G(omega) = omega / (omega^2 - Delta^2)` with 1D exponential wall-overlap decay.
+Does not prove: A live dynamical 5D non-Abelian chiral lattice gauge theory, resolution of continuous `SU(2)_L` or `Spin(10)` lattice chiral gauge obstructions, a 4D non-Abelian chiral Ward identity, or dynamical exclusion of gauged 3-fermion composite mirror bound states in the Golterman-Shamir (2024-2025) sense.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.LinearAlgebra`, `Vibe.Base.Q8`,
-`Vibe.Base.BinaryTetrahedral`, and `Vibe.Base.Spin10` with six machine-checked headline theorems:
+`Vibe.Base.BinaryTetrahedral`, and `Vibe.Base.Spin10` with five machine-checked headline theorems
+(plus a private finite-window boundary record in Section 6):
 
 1. `Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_chiral_projector_algebra_and_block_split`:
    Proves exact chiral projector identities (`P_L^2 = P_L`, `P_R^2 = P_R`, `P_L P_R = P_R P_L = 0`,
@@ -38,31 +39,30 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.LinearAlgebr
    and certifies the concrete `4 x 4` Weyl-basis split `P_L != P_R` with `Tr(P_L) = Tr(P_R) = 2`.
 2. `Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_q8_and_2t_asymmetric_chiral_covariance`:
    Proves the defining `Q_8` quaternion relations (`i^2 = j^2 = k^2 = i j k = -I_2`, `i j != j i`)
-   on `Vibe.Base.Q8.mat`, constructs genuine asymmetric chiral representations `chiralMatQ8` and
-   `chiralMat2T` acting faithfully on left-handed doublets (`P_L`) while leaving right-handed modes
-   (`P_R`) sterile (`P_L != P_R`), and proves exact asymmetric link covariance plus triangular and
-   square Wilson plaquette invariance for both `Q_8` and `2T = SL(2, 3)`.
+   on `Vibe.Base.Q8.mat`, constructs left-only finite-subgroup matrix representations `chiralMatQ8` and
+   `chiralMat2T` acting on left-handed doublets (`P_L`) while leaving right-handed modes (`P_R`)
+   sterile (`P_L != P_R`), and proves exact single-link covariance plus square Wilson plaquette
+   invariance for `Q_8` and `2T = SL(2, 3)`. Does not resolve continuous `SU(2)_L` or bulk
+   domain-wall mass invariance under left-only gauging.
 3. `Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_spin10_16_anomaly_cancellation_vs_15_obstruction`:
-   Bridges `Vibe.Base.Spin10` to certify all local and global anomaly cancellations on the complete
-   `16`-Weyl `Spin(10)` generation (including `U(1)_{B-L}` linear and cubic sums), contrasted with
-   explicit non-zero cubic and mixed obstructions on both `15`-Weyl controls (removing `e_R^c` gives
-   `-216 != 0` and `-6 != 0`, while removing `nu_R^c` gives `-27 != 0`, `-3 != 0`, and odd Weyl count).
+   Bridges `Vibe.Base.Spin10` to certify algebraic anomaly sums on the complete `16`-Weyl `Spin(10)`
+   generation (including `U(1)_{B-L}` linear and cubic sums), contrasted with explicit non-zero cubic
+   and mixed obstructions on both `15`-Weyl controls (removing `e_R^c` gives `-216 != 0` and `-6 != 0`,
+   while removing `nu_R^c` gives `-27 != 0`, `-3 != 0`, and odd Weyl count).
 4. `Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_spin7_cayley_14term_mirror_gap_and_zero_condensate`:
    Constructs the exact `14`-term `Spin(7)` Cayley 4-form interaction matrix on `Fin 16` from the
-   `7` Fano triples and their `7` complements, proves `H_Cayley^3 + 12 H_Cayley^2 - 28 H_Cayley = 0`,
-   exact ground-state eigenvalue `-14` with single-particle gap `Delta_0 = 14 > 0` and even-sector
-   gap `16 > 0`, exact `S_flip` commutation, and vanishing of all `28 / 28` Majorana bilinears.
+   `7` Fano triples and their `7` complements for an isolated ungauged site, proves
+   `H_Cayley^3 + 12 H_Cayley^2 - 28 H_Cayley = 0`, exact ground-state eigenvalue `-14` with
+   single-particle gap `Delta_0 = 14 > 0` and even-sector gap `16 > 0`, exact `S_flip` commutation,
+   and vanishing of all `28 / 28` Majorana bilinears.
 5. `Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_golterman_shamir_luttinger_zero_vs_physical_pole`:
-   Proves the exact Lehmann identity `G_mirror(omega; Delta) = omega / (omega^2 - Delta^2)`,
-   Luttinger zero `G_mirror(0; Delta) = 0`, diverging self-energy pole `Sigma_mirror(omega; Delta) = Delta^2 / omega`,
-   bounded imaginary-frequency resolvent `|G_mirror(i eta; Delta)|^2 <= 1 / (4 Delta^2)`, sharp
+   Proves the exact isolated single-gap Lehmann rational identity `G_mirror(omega; Delta) = omega / (omega^2 - Delta^2)`,
+   zero-frequency Luttinger zero `G_mirror(0; Delta) = 0`, self-energy pole `Sigma_mirror(omega; Delta) = Delta^2 / omega`,
+   bounded imaginary-frequency resolvent `|G_mirror(i eta; Delta)|^2 <= 1 / (4 Delta^2)`,
    low-frequency separation `|omega * G_mirror(omega; Delta)| <= (4 / 3) (omega / Delta)^2` versus
    constant physical-wall pole residue `omega * G_phys(omega; Z_phys) = Z_phys > 0`, and strict
-   exponential decay `0 < r^(L_s + 1) < r^L_s` of the 5D Kaplan-Shamir domain-wall overlap.
-6. `Vibe.LiveNonAbelianChiralSlabSMG.thm_lncs_finite_cluster_and_finite_subgroup_epistemic_boundary`:
-   Formalizes the honest finite-cluster and finite-subgroup boundary: strict positivity of residual
-   wall overlap `r^L_s > 0` at every finite `L_s`, finite orders `|Q_8| = 8 < |2T| = 24`, and
-   exact finite-window indistinguishability on observable families `Nat -> Nat -> Rat`.
+   exponential decay `0 < r^(L_s + 1) < r^L_s` of the 1D domain-wall overlap. Does not establish
+   dynamical absence of gauged composite mirror bound states.
 -/
 
 set_option autoImplicit false
@@ -653,14 +653,14 @@ theorem thm_lncs_spin7_cayley_14term_mirror_gap_and_zero_condensate :
   exact ⟨by decide, by decide, by decide, by decide, by decide, by decide,
     by decide, by decide, by decide, cayley16_all_28_bilinears_zero⟩
 
-/-! ## Section 5: Golterman-Shamir Luttinger-Zero vs Physical-Pole Separation & Wall Decay -/
+/-! ## Section 5: Isolated Single-Gap Lehmann Luttinger-Zero vs Physical-Pole Algebraic Identity -/
 
-/-- Exact single-gap symmetric mirror-wall Lehmann Green's function
+/-- Exact isolated single-gap symmetric Lehmann Green's function
     `G_mirror(ω; Δ) = (1 / 2) (1 / (ω - Δ) + 1 / (ω + Δ))`. -/
 noncomputable def gMirror (ω Δ : ℝ) : ℝ :=
   (1 / 2 : ℝ) * (1 / (ω - Δ) + 1 / (ω + Δ))
 
-/-- Exact mirror-wall SMG self-energy `Σ_mirror(ω; Δ) = ω - G_mirror(ω; Δ)⁻¹`. -/
+/-- Exact isolated single-gap self-energy `Σ_mirror(ω; Δ) = ω - G_mirror(ω; Δ)⁻¹`. -/
 noncomputable def sigmaMirror (ω Δ : ℝ) : ℝ :=
   ω - (gMirror ω Δ)⁻¹
 
@@ -678,13 +678,14 @@ private theorem gMirror_eq_ratio (ω Δ : ℝ) (h1 : ω - Δ ≠ 0) (h2 : ω + �
   field_simp [h1, h2, hProd]
   ring
 
-/-- Headline Theorem 5: Exact Golterman-Shamir pole-versus-Luttinger-zero algebraic separation:
-    `G_mirror(ω; Δ) = ω / (ω² - Δ²)`, Luttinger zero `G_mirror(0; Δ) = 0`, diverging SMG
+/-- Headline Theorem 5: Exact isolated single-gap Lehmann rational identity:
+    `G_mirror(ω; Δ) = ω / (ω² - Δ²)`, zero-frequency Luttinger zero `G_mirror(0; Δ) = 0`,
     self-energy pole `Σ_mirror(ω; Δ) = Δ² / ω`, bounded imaginary-frequency resolvent
     `η² / (η² + Δ²)² ≤ 1 / (4 Δ²)`, low-frequency residue separation
     `|ω G_mirror(ω; Δ)| ≤ (4 / 3) (ω / Δ)²` versus constant physical-wall residue
-    `ω G_phys(ω; Z_phys) = Z_phys > 0`, and strictly monotone exponential 5D domain-wall decay
-    `0 < r^(L_s + 1) < r^L_s` for `0 < r < 1`. -/
+    `ω G_phys(ω; Z_phys) = Z_phys > 0`, and strictly monotone exponential 1D wall-overlap decay
+    `0 < r^(L_s + 1) < r^L_s` for `0 < r < 1`. This is a single-gap rational propagator identity
+    and does not establish dynamical exclusion of gauged composite mirror bound states. -/
 theorem thm_lncs_golterman_shamir_luttinger_zero_vs_physical_pole :
     (∀ ω Δ : ℝ, ω - Δ ≠ 0 → ω + Δ ≠ 0 → gMirror ω Δ = ω / (ω ^ 2 - Δ ^ 2)) ∧
     (∀ Δ : ℝ, Δ ≠ 0 → gMirror 0 Δ = 0) ∧
@@ -736,13 +737,12 @@ theorem thm_lncs_golterman_shamir_luttinger_zero_vs_physical_pole :
     rw [pow_succ]
     nlinarith [pow_pos hr0 Ls]
 
-/-! ## Section 6: Honest Finite-Cluster and Finite-Subgroup Epistemic Boundary -/
+/-! ## Section 6: Auxiliary Finite-Cluster and Finite-Subgroup Boundary Record (Private) -/
 
-/-- Headline Theorem 6: Explicit finite-cluster and finite-subgroup epistemic boundary proving
-    strict positivity of finite-slab overlap `r^L_s > 0`, finite orders `|Q₈| = 8 < |2T| = 24`,
-    and finite-window indistinguishability showing any certificate inspecting only `L ≤ Lmax` and
-    `L_s ≤ LsMax` cannot distinguish a persistent gapped phase from a late-onset collapsed phase. -/
-theorem thm_lncs_finite_cluster_and_finite_subgroup_epistemic_boundary :
+/-- Auxiliary private boundary record noting strict positivity of finite-slab overlap `r^L_s > 0`,
+    finite orders `|Q₈| = 8 < |2T| = 24`, and piecewise finite-window indistinguishability.
+    Demoted to `private theorem` so only substantive algebraic identities remain headlines. -/
+private theorem thm_lncs_finite_cluster_and_finite_subgroup_epistemic_boundary :
     (Fintype.card (Fin 8) = 8 ∧ Fintype.card (Fin 24) = 24 ∧
       Fintype.card (Fin 8) < Fintype.card (Fin 24)) ∧
     (∀ (r : ℝ) (Ls : ℕ), 0 < r → r < 1 → 0 < r ^ Ls) ∧

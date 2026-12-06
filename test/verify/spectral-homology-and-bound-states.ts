@@ -1534,12 +1534,31 @@ function runSHB4(): void {
   assert(cnt1 === 650 && cnt2 === 120 && cnt3 === 30, `SHB-4d: exact Witt unit-vector counts (${cnt1}, ${cnt2}, ${cnt3}) = (650, 120, 30)`)
 
   // Step 4: exhaustive O(2, F_5) classification (8 elements = 4 in H + 4 in H * nonSqRefl)
+  // plus explicit mod-5 Wall spinor-norm verification proving shbNonSqRefl5 notin H = ker(theta)
+  const nonSqVec5: Vec5 = [3, 0, 0, 0, 1]
+  const nonSqNorm5 = dotEta5(nonSqVec5, nonSqVec5)
+  const isSquareMod5 = (x: number): boolean => mod5(x) === 1 || mod5(x) === 4
+  assert(
+    nonSqNorm5 === 2 && !isSquareMod5(nonSqNorm5),
+    `SHB-4e: reflection normal w = (3,0,0,0,1) has non-square Minkowski norm ${nonSqNorm5} notin (F_5^x)^2 = {1, 4}`,
+  )
   const nonSqRefl = new Uint8Array(25)
-  nonSqRefl[0 * 5 + 4] = 2
-  nonSqRefl[4 * 5 + 0] = 3
-  nonSqRefl[1 * 5 + 1] = 1
-  nonSqRefl[2 * 5 + 2] = 1
-  nonSqRefl[3 * 5 + 3] = 1
+  const invNorm = 3 // 2 * 3 = 6 = 1 mod 5
+  for (let i = 0; i < 5; i++) {
+    for (let j = 0; j < 5; j++) {
+      // R_w(x) = x - 2 (w . x) / (w . w) * w  (mod 5)
+      const factor = (2 * invNorm * nonSqVec5[i]! * ETA5[j]! * nonSqVec5[j]!) % 5
+      nonSqRefl[i * 5 + j] = mod5((i === j ? 1 : 0) - factor)
+    }
+  }
+  assert(
+    nonSqRefl[0 * 5 + 4] === 2 &&
+      nonSqRefl[4 * 5 + 0] === 3 &&
+      nonSqRefl[1 * 5 + 1] === 1 &&
+      nonSqRefl[2 * 5 + 2] === 1 &&
+      nonSqRefl[3 * 5 + 3] === 1,
+    'SHB-4e: R_w matches shbNonSqRefl5 entry-for-entry (Wall spinor norm theta(shbNonSqRefl5) = 2 notin (F_5^x)^2)',
+  )
   assert(isOrth5(nonSqRefl) && mat5Eq(mulMat5(nonSqRefl, nonSqRefl), id), 'SHB-4e: shbNonSqRefl5 is an orthogonal involution')
 
   const stabMats = [[], flipWords[0]!, flipWords[4]!, [...flipWords[0]!, ...flipWords[4]!]].map(evalWord5)
@@ -1565,12 +1584,12 @@ function runSHB4(): void {
   }
   assert(
     o2Count === 8 && o2InH === 4 && o2InCoset === 4,
-    `SHB-4e: |O(2, F_5)| = ${o2Count} splits cleanly into ${o2InH} in H + ${o2InCoset} in H * shbNonSqRefl5`,
+    `SHB-4e: |O(2, F_5)| = ${o2Count} splits cleanly into ${o2InH} in H = ker(theta) + ${o2InCoset} in H * shbNonSqRefl5`,
   )
   const orderO1 = cnt1 * cnt2 * cnt3 * o2InH
-  assert(orderO1 === 9_360_000, `SHB-4e: |im(W(Gamma_24) mod 5)| = ${orderO1} = |O_1(5, F_5)| = |SO(5, F_5)|`)
+  assert(orderO1 === 9_360_000, `SHB-4e: |im(W(Gamma_24) mod 5)| = ${orderO1} = |O_1(5, F_5)| = |SO(5, F_5)| (Lean [O:H]<=2 + TS spinor-norm fixes [O:H]=2)`)
   console.log(
-    `  W(Gamma_24) -> O_1(5, F_5): ${cnt1} x ${cnt2} x ${cnt3} x ${o2InH} = ${orderO1.toLocaleString()} ([O(5,F_5):H] = 2, orders 5,13,15,20,30 verified)`,
+    `  W(Gamma_24) -> O_1(5, F_5): ${cnt1} x ${cnt2} x ${cnt3} x ${o2InH} = ${orderO1.toLocaleString()} (Lean [O(5,F_5):H]<=2 + TS Wall spinor norm theta(shbNonSqRefl5)=2 fixes [O:H]=2, orders 5,13,15,20,30 verified)`,
   )
 }
 
@@ -2183,11 +2202,15 @@ function runSHB6(): void {
     'thm_shb_coxeter_mod5_orthogonality_and_orders',
     'thm_shb_wgamma24_surjects_o1_5_f5',
     'thm_shb_f3_chain_complex_pushforward_and_cusp_obstruction',
-    'thm_shb_mpair_resolvent_and_sym4_tetron_algebra',
   ]
   for (const h of headlines) {
     assert(new RegExp(`^theorem\\s+${h}\\b`, 'm').test(code), `SHB-6: public headline theorem ${h} present`)
   }
+  assert(
+    /^private\s+theorem\s+thm_shb_mpair_resolvent_and_sym4_tetron_algebra\b/m.test(code) &&
+      !/^theorem\s+thm_shb_mpair_resolvent_and_sym4_tetron_algebra\b/m.test(code),
+    'SHB-6: pasted-arithmetic thm_shb_mpair_resolvent_and_sym4_tetron_algebra demoted to private theorem',
+  )
   const leakPatterns: [string, RegExp][] = [
     ['private path', new RegExp(['note', 'project', ''].join('/'), 'i')],
     ['machine hostname', new RegExp(['MacBook', 'Pro', '2'].join('-'), 'i')],
@@ -2201,7 +2224,7 @@ function runSHB6(): void {
   assert(elapsedSec < 10, `SHB-6: wall time ${elapsedSec.toFixed(2)}s < 10s budget`)
   assert(rssMb < 256, `SHB-6: RSS ${rssMb.toFixed(1)} MB < 256 MB budget`)
   console.log(
-    `  Lean hygiene clean (6/6 headline theorems, 0 banned constructs); runtime=${elapsedSec.toFixed(2)}s, RSS=${rssMb.toFixed(1)} MB`,
+    `  Lean hygiene clean (5/5 headline theorems, 1 demoted private check, 0 banned constructs); runtime=${elapsedSec.toFixed(2)}s, RSS=${rssMb.toFixed(1)} MB`,
   )
 }
 

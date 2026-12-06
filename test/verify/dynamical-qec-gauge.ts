@@ -40,7 +40,7 @@
 //             ||J^T E(l_curved)|| < 1e-10, 4D Ricci-flat Weyl vacuum curvature, gauge-fixed KKT +
 //             nonlinear Newton-Regge conserved positive-mass solution vs non-conserved negative
 //             control ||lambda_bad|| > 0.1, and Peters-Mathews binary vs static sphere power).
-//   - DQG-G5: Master 41-item completeness partition (6 + 21 + 10 + 4 = 41) across all 8 domains
+//   - DQG-G5: Master 41-item completeness partition (6 + 20 + 11 + 4 = 41) across all 8 domains
 //             with full Markdown table row parsing, zero-duplicate verification, exact 1-to-1
 //             (slug, domain, category) alignment, and relative file link resolution.
 //   - DQG-G6: Static Lean 4.35.0 audit (string-aware comment stripping, 8 headline theorems,
@@ -53,7 +53,7 @@
 //     primitive flux action landscape, and curved 4D edge-length Regge backreaction.
 //
 // TIER C (Irreducible Physics Frontiers & Explicit Postulates):
-//   - 10 irreducible continuous, non-perturbative, or single-rule unification physics frontiers
+//   - 11 irreducible continuous, non-perturbative, or single-rule unification physics frontiers
 //     and 4 explicit base postulates or prospective empirical laboratory boundaries.
 // =================================================================================================
 
@@ -1570,7 +1570,7 @@ function gate4Coupled4DReggeBackreaction(art: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE DQG-G5: MASTER 41-ITEM OPEN-PROBLEM COMPLETENESS PARTITION (6 + 21 + 10 + 4 = 41)
+// GATE DQG-G5: MASTER 41-ITEM OPEN-PROBLEM COMPLETENESS PARTITION (6 + 20 + 11 + 4 = 41)
 // =================================================================================================
 
 type ClosureBucket =
@@ -1604,8 +1604,7 @@ const CANONICAL_41_ITEMS: readonly CanonicalLedgerItem[] = [
   { slug: 'interference', domain: 'quantum-mechanics', bucket: 'closed_bare_rule' },
   { slug: 'no-signaling', domain: 'quantum-mechanics', bucket: 'closed_bare_rule' },
 
-  // Group 2: 21 Closed with minimal structural or dynamical extensions
-  { slug: 'lorentz-symmetry', domain: 'spacetime', bucket: 'closed_minimal_extensions' },
+  // Group 2: 20 Closed with minimal structural or dynamical extensions
   { slug: 'time-dilation', domain: 'spacetime', bucket: 'closed_minimal_extensions' },
   { slug: 'length-contraction', domain: 'spacetime', bucket: 'closed_minimal_extensions' },
   { slug: 'tunneling', domain: 'quantum-mechanics', bucket: 'closed_minimal_extensions' },
@@ -1627,7 +1626,8 @@ const CANONICAL_41_ITEMS: readonly CanonicalLedgerItem[] = [
   { slug: 'universal-reversible-computation', domain: 'computation-mind', bucket: 'closed_minimal_extensions' },
   { slug: 'content-addressable-memory', domain: 'computation-mind', bucket: 'closed_minimal_extensions' },
 
-  // Group 3: 10 Irreducible physics & single-rule unification frontiers
+  // Group 3: 11 Irreducible physics & single-rule unification frontiers
+  { slug: 'lorentz-symmetry', domain: 'spacetime', bucket: 'irreducible_physics_frontiers' },
   { slug: 'electroweak-breaking', domain: 'standard-model', bucket: 'irreducible_physics_frontiers' },
   { slug: 'cp-violation', domain: 'standard-model', bucket: 'irreducible_physics_frontiers' },
   { slug: 'neutrinos', domain: 'standard-model', bucket: 'irreducible_physics_frontiers' },
@@ -1656,7 +1656,7 @@ const SECTION_HEADING_TO_BUCKET: Readonly<Record<string, ClosureBucket>> = {
 function gate5MasterLedgerPartition(art: RustArtifact): void {
   const t0 = performance.now()
 
-  // 1. Independently validate the canonical 41-item partition (6 + 21 + 10 + 4 = 41) & domain counts
+  // 1. Independently validate the canonical 41-item partition (6 + 20 + 11 + 4 = 41) & domain counts
   assert(CANONICAL_41_ITEMS.length === 41, 'canonical catalog must contain exactly 41 items')
   const canonicalBySlug = new Map<string, CanonicalLedgerItem>()
   const bucketCounts: Record<ClosureBucket, number> = {
@@ -1686,12 +1686,12 @@ function gate5MasterLedgerPartition(art: RustArtifact): void {
   }
   assert(bucketCounts.closed_bare_rule === 6, 'canonical closed_bare_rule must be 6')
   assert(
-    bucketCounts.closed_minimal_extensions === 21,
-    'canonical closed_minimal_extensions must be 21',
+    bucketCounts.closed_minimal_extensions === 20,
+    'canonical closed_minimal_extensions must be 20',
   )
   assert(
-    bucketCounts.irreducible_physics_frontiers === 10,
-    'canonical irreducible_physics_frontiers must be 10',
+    bucketCounts.irreducible_physics_frontiers === 11,
+    'canonical irreducible_physics_frontiers must be 11',
   )
   assert(
     bucketCounts.postulates_or_lab_execution === 4,
@@ -1717,8 +1717,8 @@ function gate5MasterLedgerPartition(art: RustArtifact): void {
 
   assert(total === 41, `expected total_items === 41, got ${total}`)
   assert(bare === 6, `expected closed_bare_rule === 6, got ${bare}`)
-  assert(ext === 21, `expected closed_minimal_extensions === 21, got ${ext}`)
-  assert(frontiers === 10, `expected irreducible_physics_frontiers === 10, got ${frontiers}`)
+  assert(ext === 20, `expected closed_minimal_extensions === 20, got ${ext}`)
+  assert(frontiers === 11, `expected irreducible_physics_frontiers === 11, got ${frontiers}`)
   assert(postLab === 4, `expected postulates_or_lab_execution === 4, got ${postLab}`)
   assert(
     bare + ext + frontiers + postLab === total,
@@ -1860,12 +1860,12 @@ function gate5MasterLedgerPartition(art: RustArtifact): void {
   )
   assert(assertInt(ppPart.closed_bare_rule, 'pp.closed_bare_rule') === 6, 'pp bare count != 6')
   assert(
-    assertInt(ppPart.closed_added_extensions, 'pp.closed_added_extensions') === 21,
-    'pp ext count != 21',
+    assertInt(ppPart.closed_added_extensions, 'pp.closed_added_extensions') === 20,
+    'pp ext count != 20',
   )
   assert(
-    assertInt(ppPart.ledger_open_frontiers, 'pp.ledger_open_frontiers') === 10,
-    'pp open count != 10',
+    assertInt(ppPart.ledger_open_frontiers, 'pp.ledger_open_frontiers') === 11,
+    'pp open count != 11',
   )
   assert(
     assertInt(ppPart.postulates_and_lab_boundaries, 'pp.postulates_and_lab_boundaries') === 4,
@@ -1979,7 +1979,7 @@ function gate5MasterLedgerPartition(art: RustArtifact): void {
   recordGate(
     'DQG-G5',
     'Tier A/C',
-    'Master 41-item completeness partition (6+21+10+4=41), Markdown + JSON registry & link checks',
+    'Master 41-item completeness partition (6+20+11+4=41), Markdown + JSON registry & link checks',
     true,
     `41/41 items partitioned (${bare} bare + ${ext} minimal-ext + ${frontiers} frontiers + ${postLab} postulate/lab = ${total}); 41/41 Markdown + 41/41 physics-problems.json rows (14+5 frontiers, 5 macro) + 8/8 cross-tab rows 1-to-1 verified, ${relativeLinksChecked} relative links resolved`,
     t0,

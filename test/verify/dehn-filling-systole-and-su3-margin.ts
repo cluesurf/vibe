@@ -1,40 +1,50 @@
 /**
- * Standalone Deterministic Verifier: Dehn Filling Systole, SU(3) B_17 Margin,
- * Hyperbolic Associative Memory Capacity, and Vacuum Entanglement Area Law
+ * Standalone Deterministic Verifier: Dehn Filling Systole, SU(3) B_9/B_17 Margin,
+ * Hyperbolic Associative Memory Capacity, and Free-Scalar Lattice Entanglement Area Law
  *
  * Strictly standalone: Node built-ins only, zero external imports, zero PRNG,
  * strict TypeScript, zero working-directory dependence, fast (< 10 s, < 256 MB RSS),
  * fail-closed across seven independent mathematical and formal-hygiene gates:
  *
  *   DFSM-1: Exact F_3 chain-complex homology of M_64_color (N = 64) and M_640 = Syl_3 \ O_1(5, F_3)
- *           (N = 640, f_1 = 7,680, f_2 = 15,360, f_3 = 7,680), proving rk(d_2) = 6,935,
- *           rk(d_3) = 7,472, b_2(M_640; F_3) = 953, and 576/576 nontrivial cusp 2-tori.
- *   DFSM-2: Explicit cellular D^2 x T^2 Anderson Dehn filling (384 3-cells, 2/cusp) and full
- *           cellular cusp-torus capping (576 3-cells, 3/cusp) on M_640 over F_3: exact closure
- *           d_2 o d_3^{filled} = 0 (mod 3), exact rank jumps (+300 and +377), exact core-torus
- *           obstruction under single-slope D^2 x T^2 (96 surviving core 2-tori), exact killing
- *           of 576/576 cusp 2-tori under full capping (0 survivors), and exact bulk logical
- *           homology b_2^{bulk} = 576.
- *   DFSM-3: Zero-truncation 4D D_4 SU(3) B_17 Dobrushin push past beta_D = 0.595 to its exact
- *           rho = 1 ceiling via outward-rounded Bars-Green Weyl characters, exact Schur-series
- *           Hessian + Rouche analytic tails, and Weyl Witten-Laplacian perturbation anchored at
- *           beta_0 = 0.595, with full channel breakdown (4-link, 6-link, >= 8-link remainder),
- *           mass gap m_D > 0, and narrowed SU(3) crossover window [beta_D^*, 49.500].
- *   DFSM-4: Deterministic (zero-PRNG) Hebbian associative memory capacity benchmark across 24-regular
- *           hyperbolic M_640 ({3,4,3,4} quotient, N = 640, girth 4), hyperbolic ball B_2 (N = 481),
- *           flat 4D D_4 torus (N = 512, degree 24, girth 3), flat Z^4 torus (N = 625, degree 8),
- *           and all-to-all Hopfield (N = 128), measuring both dense and sparse localized retrieval
- *           (>= 95% overlap under 10% flip noise) and crosstalk SNR suppression.
- *   DFSM-5: Exact Gaussian vacuum bipartite entanglement entropy S(A) via Peschel symplectic
- *           eigenvalues on flat 4D D_4 torus (L = 8, N = 2,048 via exact 4D Fourier transform)
- *           versus {3,4,3,4} hyperbolic ball B_2 (N = 481 via exact Chebyshev K^{+-1/2}),
- *           proving exact area-law scaling S(A) = c_area |dA| + o(|dA|) (R^2 > 0.999) on D_4
- *           (|dA|/|A| -> 0) and exact O(1) boundary-proportionality S(A)/|dA| = O(1) with
- *           non-amenable Cheeger ratio |dA|/|A| = O(1) on {3,4,3,4}.
+ *           (N = 640, f_1 = 7,680, f_2 = 15,360, f_3 = 7,680), proving rk(d_1) = 639,
+ *           rk(d_2) = 6,935, rk(d_3) = 7,472, b_0 = 1, b_1 = 106, b_2 = 953, b_3 = 208,
+ *           and 576/576 nontrivial cusp 2-tori.
+ *   DFSM-2: True cellular 4-manifold D^2 x T^2 Dehn filling on M_640 over F_3 attaching 192
+ *           meridian 2-disks D^2, 384 Eilenberg-Zilber 3-cells (D^2 x S^1_1, D^2 x S^1_2), and
+ *           192 4-cells (D^2 x T^2) from exact Z-bases of all 192 cusp lattices, verifying exact
+ *           chain-complex nilpotency d_1 d_2 = 0, d_2 d_3 = 0, d_3 d_4 = 0, exact Poincare-dual
+ *           Betti numbers b' = (1, 57, 752, 57, 1) (143 new 2-cycles, 638 + 2*57 = 752 even) for
+ *           axis-0 primitive slopes and b' = (1, 34, 706, 34, 1) (120 new 2-cycles) for shortest
+ *           HNF slopes, with all 192/192 core {0} x T^2 tori surviving. Contrasted explicitly with
+ *           the non-manifold interior-homology quotients (full Z-basis H_2^{int} dim = 466 via
+ *           Lefschetz im(H_2(dM)) = 487, coordinate-slice quotient dim = 576 via delta_rk = +377),
+ *           documenting the T^3 cup-product obstruction (dim ker <= 2 for any orientable
+ *           4-manifold filling) and the O(p^2) check-weight obstruction on M_p.
+ *   DFSM-3: Audited 4D D_4 SU(3) B_9 Dobrushin certification anchored strictly to
+ *           code/compute/physics/d4-balaban-su3-scaling-rust/results-full.json (beta = 0.589,
+ *           c_target = 0.07452, c_hub_target = 0.06728, mu_floor = 1.50, rho_overlap_hi =
+ *           0.998871 < 1), paired with an explicitly labeled unverified heuristic B_17
+ *           extrapolation above 0.589 (retracting any 0.598 certification claim until a coupled
+ *           17-link branch-and-bound certifier and exact L^2(Haar) Witten-Schrodinger bound
+ *           with the quadratic O(R^2 beta Delta_beta) |grad Phi|^2 term are proved).
+ *   DFSM-4: Deterministic (zero-PRNG) Hebbian associative memory capacity benchmark (EXP-38)
+ *           using irrational-phase sine-thresholded dense patterns and 40-node localized BFS
+ *           patches across 24-regular hyperbolic M_640 ({3,4,3,4} quotient, N = 640, girth 4),
+ *           hyperbolic ball B_2 (N = 481), flat 4D D_4 torus (N = 512, degree 24, girth 3),
+ *           flat Z^4 torus (N = 625, degree 8), and all-to-all Hopfield (N = 128).
+ *   DFSM-5: Gapped free-scalar lattice ground-state entanglement entropy S(A) via Peschel
+ *           symplectic eigenvalues on flat 4D D_4 torus (L = 8, N = 2,048 via exact 4D Fourier
+ *           transform) versus closed 24-regular {3,4,3,4} hyperbolic quotient M_640 (N = 640
+ *           via exact degree-64 Chebyshev K^{+-1/2}), separating Euclidean D_4 area-law scaling
+ *           (|dA|/|A| -> 0) from hyperbolic Cheeger expansion (12.55 < 24 - U_4 <= h_edge <= 18,
+ *           with min |dA|/|A| = 18.34 scoped strictly to small |A| <= 105 subsets of M_640).
  *   DFSM-6: Static Lean 4.35.0 Grade-A hygiene audit of
  *           code/proof/Vibe/DehnFillingSystoleAndSU3Margin.lean plus wall-time (< 10 s) and
  *           RSS (< 256 MB) performance budgets.
- *   DFSM-7: Seven deterministic per-equation negative-control mutants (7/7 killed, 0 survivors).
+ *   DFSM-7: Seven genuine live-computation negative-control mutants perturbing chain boundaries,
+ *           filling cells, quotient cells, SU(3) coupling/tail, multi-link channels, Hopfield
+ *           dynamics, and scalar lattice couplings through positive gate predicates (7/7 killed).
  */
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -133,13 +143,30 @@ for (let a = 0; a < 24; a++) {
 }
 
 const EDGE_FACETS: [number, number, number][] = []
+const EDGE_BY_FACETS = new Map<number, number>()
 for (let a = 0; a < 24; a++) {
   for (let b = a + 1; b < 24; b++) {
     if (!ADJ24[a]![b]) continue
     for (let c = b + 1; c < 24; c++) {
-      if (ADJ24[a]![c] && ADJ24[b]![c]) EDGE_FACETS.push([a, b, c])
+      if (ADJ24[a]![c] && ADJ24[b]![c]) {
+        const id = EDGE_FACETS.length
+        EDGE_FACETS.push([a, b, c])
+        EDGE_BY_FACETS.set((a * 24 + b) * 24 + c, id)
+      }
     }
   }
+}
+
+function edgeIdOfTriple(a: number, b: number, c: number): number {
+  let x = a
+  let y = b
+  let z = c
+  if (x > y) [x, y] = [y, x]
+  if (y > z) [y, z] = [z, y]
+  if (x > y) [x, y] = [y, x]
+  const id = EDGE_BY_FACETS.get((x * 24 + y) * 24 + z)
+  if (id === undefined) throw new Error(`missing 3-clique (${x},${y},${z})`)
+  return id
 }
 
 const VERT_FACETS: number[][] = []
@@ -177,8 +204,9 @@ const mod3 = (x: number): number => ((x % 3) + 3) % 3
 class BitPackedGF3Span {
   readonly nCols: number
   readonly nWords: number
-  piv1: (Uint32Array | null)[]
-  piv2: (Uint32Array | null)[]
+  // Packed tail storage: for pivot col at word wi = col >>> 5, piv[col] stores
+  // [w1[wi..nWords-1], w2[wi..nWords-1]] in a single compact Uint32Array.
+  piv: (Uint32Array | null)[]
   rank = 0
   private w1: Uint32Array
   private w2: Uint32Array
@@ -186,8 +214,7 @@ class BitPackedGF3Span {
   constructor(nCols: number) {
     this.nCols = nCols
     this.nWords = (nCols + 31) >>> 5
-    this.piv1 = new Array<Uint32Array | null>(nCols).fill(null)
-    this.piv2 = new Array<Uint32Array | null>(nCols).fill(null)
+    this.piv = new Array<Uint32Array | null>(nCols).fill(null)
     this.w1 = new Uint32Array(this.nWords)
     this.w2 = new Uint32Array(this.nWords)
   }
@@ -223,17 +250,17 @@ class BitPackedGF3Span {
         const bit = 31 - Math.clz32(lsb)
         const col = (wi << 5) | bit
         const val = (w1[wi]! & lsb) !== 0 ? 1 : 2
-        const p1 = this.piv1[col]
-        if (!p1) return { col, val }
-        const p2 = this.piv2[col]!
-        // Eliminate pivot: if val == 1, subtract pivot (add swapped p2, p1); if val == 2, add pivot (p1, p2)
-        const add1 = val === 1 ? p2 : p1
-        const add2 = val === 1 ? p1 : p2
-        for (let k = wi; k < nw; k++) {
+        const packed = this.piv[col]
+        if (!packed) return { col, val }
+        const tail = nw - wi
+        const off1 = val === 1 ? tail : 0
+        const off2 = val === 1 ? 0 : tail
+        for (let t = 0; t < tail; t++) {
+          const k = wi + t
           const a1 = w1[k]!
           const a2 = w2[k]!
-          const b1 = add1[k]!
-          const b2 = add2[k]!
+          const b1 = packed[off1 + t]!
+          const b2 = packed[off2 + t]!
           const cancel = (a1 & b2) | (a2 & b1)
           w1[k] = ((a1 ^ b1) & ~cancel) | (a2 & b2)
           w2[k] = ((a2 ^ b2) & ~cancel) | (a1 & b1)
@@ -250,18 +277,17 @@ class BitPackedGF3Span {
     const res = this.reduce(sw)
     if (!res) return false
     const { col, val } = res
-    const p1 = new Uint32Array(this.nWords)
-    const p2 = new Uint32Array(this.nWords)
+    const wi = col >>> 5
+    const tail = this.nWords - wi
+    const packed = new Uint32Array(tail * 2)
     if (val === 2) {
-      // Multiply by 2 mod 3 = swap bitplanes
-      p1.set(this.w2)
-      p2.set(this.w1)
+      packed.set(this.w2.subarray(wi), 0)
+      packed.set(this.w1.subarray(wi), tail)
     } else {
-      p1.set(this.w1)
-      p2.set(this.w2)
+      packed.set(this.w1.subarray(wi), 0)
+      packed.set(this.w2.subarray(wi), tail)
     }
-    this.piv1[col] = p1
-    this.piv2[col] = p2
+    this.piv[col] = packed
     this.rank++
     return true
   }
@@ -276,8 +302,7 @@ class BitPackedGF3Span {
     const c = new BitPackedGF3Span(this.nCols)
     c.rank = this.rank
     for (let i = 0; i < this.nCols; i++) {
-      c.piv1[i] = this.piv1[i]!
-      c.piv2[i] = this.piv2[i]!
+      c.piv[i] = this.piv[i]!
     }
     return c
   }
@@ -294,34 +319,84 @@ interface CuspSlice {
   readonly entries: [number, number][]
 }
 
+const D1_SIGNS: readonly number[] = [1, 2]
+const D2_SIGNS: readonly number[] = [1, 2, 1, 2]
+const D3_SIGNS: readonly number[] = [1, 1, 2, 2, 1, 1]
+
 interface CoverData {
   readonly N: number
   readonly next: Int32Array
   readonly parity: Uint8Array
+  readonly octId: Int32Array
+  readonly sqId: Int32Array
   readonly nOct: number
   readonly f2: number
   readonly f3: number
-  readonly d2Cols: [number, number][][]
-  readonly d3Cols: [number, number][][]
+  readonly d1Flat: Int32Array
+  readonly d2Flat: Int32Array
+  readonly d3Flat: Int32Array
+  readonly rkD1: number
   readonly rkD2: number
   readonly rkD3: number
+  readonly b0: number
+  readonly b1: number
   readonly b2: number
+  readonly b3: number
   readonly nCusps: number
   readonly slices: CuspSlice[]
+  readonly cuspT3Cycles: [number, number][][]
   readonly areaDist: Map<number, number>
+  readonly imD2: BitPackedGF3Span
   readonly imD3: BitPackedGF3Span
 }
 
-function verifyD2CompD3(
-  d2Cols: readonly (readonly [number, number][])[],
-  cols: readonly (readonly [number, number][])[],
+function verifyFlatChainComp(
+  dLowerFlat: Int32Array,
+  lowerArity: number,
+  lowerSigns: readonly number[],
+  dUpperCols: readonly (readonly [number, number][])[],
 ): number {
   let defects = 0
-  for (const col of cols) {
-    const acc = new Map<number, number>()
-    for (const [q, c3] of col) {
-      for (const [o, c2] of d2Cols[q]!) {
-        const nv = ((acc.get(o) ?? 0) + c3 * c2) % 3
+  const acc = new Map<number, number>()
+  for (const col of dUpperCols) {
+    acc.clear()
+    for (const [q, cUp] of col) {
+      const base = q * lowerArity
+      for (let k = 0; k < lowerArity; k++) {
+        const o = dLowerFlat[base + k]!
+        const cLo = lowerSigns[k]!
+        const nv = ((acc.get(o) ?? 0) + cUp * cLo) % 3
+        if (nv === 0) acc.delete(o)
+        else acc.set(o, nv)
+      }
+    }
+    if (acc.size > 0) defects++
+  }
+  return defects
+}
+
+function verifyFlatPairComp(
+  dLowerFlat: Int32Array,
+  lowerArity: number,
+  lowerSigns: readonly number[],
+  dUpperFlat: Int32Array,
+  upperCount: number,
+  upperArity: number,
+  upperSigns: readonly number[],
+): number {
+  let defects = 0
+  const acc = new Map<number, number>()
+  for (let u = 0; u < upperCount; u++) {
+    acc.clear()
+    const uBase = u * upperArity
+    for (let j = 0; j < upperArity; j++) {
+      const q = dUpperFlat[uBase + j]!
+      const cUp = upperSigns[j]!
+      const lBase = q * lowerArity
+      for (let k = 0; k < lowerArity; k++) {
+        const o = dLowerFlat[lBase + k]!
+        const cLo = lowerSigns[k]!
+        const nv = ((acc.get(o) ?? 0) + cUp * cLo) % 3
         if (nv === 0) acc.delete(o)
         else acc.set(o, nv)
       }
@@ -333,6 +408,7 @@ function verifyD2CompD3(
 
 function buildCoverHomologyF3(N: number, next: Int32Array, parity: Uint8Array): CoverData {
   const octId = new Int32Array(N * 24).fill(-1)
+  const d1Flat = new Int32Array(N * 12 * 2)
   let nOct = 0
   for (let x = 0; x < N; x++) {
     if (parity[x] !== 0) continue
@@ -342,10 +418,15 @@ function buildCoverHomologyF3(N: number, next: Int32Array, parity: Uint8Array): 
       const id = nOct++
       octId[x * 24 + a] = id
       octId[y * 24 + a] = id
+      // Canonical bipartite orientation: edge goes even x -> odd y, so d_1(e) = +y - x (mod 3)
+      d1Flat[id * 2] = y
+      d1Flat[id * 2 + 1] = x
     }
   }
   const sqId = new Int32Array(N * 96).fill(-1)
-  const squares: [number, number, number, number][] = []
+  const f2Expected = N * 24
+  const d2Flat = new Int32Array(f2Expected * 4)
+  let f2 = 0
   for (let x = 0; x < N; x++) {
     if (parity[x] !== 0) continue
     for (let t = 0; t < 96; t++) {
@@ -355,17 +436,22 @@ function buildCoverHomologyF3(N: number, next: Int32Array, parity: Uint8Array): 
       const xb = next[x * 24 + b]!
       const xab = next[xa * 24 + b]!
       if (next[xb * 24 + a] !== xab || xab === x) throw new Error('square torsion')
-      const id = squares.length
+      const id = f2++
       sqId[x * 96 + t] = id
       sqId[xa * 96 + t] = id
       sqId[xb * 96 + t] = id
       sqId[xab * 96 + t] = id
-      squares.push([x, xab, a, b])
+      const b4 = id * 4
+      d2Flat[b4] = octId[x * 24 + a]!
+      d2Flat[b4 + 1] = octId[x * 24 + b]!
+      d2Flat[b4 + 2] = octId[xab * 24 + a]!
+      d2Flat[b4 + 3] = octId[xab * 24 + b]!
     }
   }
-  const f2 = squares.length
   const cubeId = new Int32Array(N * 96).fill(-1)
-  const cubes: [number, number, number, number][] = []
+  const f3Expected = N * 12
+  const d3Flat = new Int32Array(f3Expected * 6)
+  let f3 = 0
   for (let x = 0; x < N; x++) {
     if (parity[x] !== 0) continue
     for (let e = 0; e < 96; e++) {
@@ -380,49 +466,95 @@ function buildCoverHomologyF3(N: number, next: Int32Array, parity: Uint8Array): 
       const xabc = next[xab * 24 + c]!
       const verts = [x, xa, xb, xc, xab, xac, xbc, xabc]
       if (new Set(verts).size !== 8) throw new Error('cube torsion')
-      const id = cubes.length
+      const id = f3++
       for (const u of verts) cubeId[u * 96 + e] = id
-      cubes.push([x, a, b, c])
+      const tBC = TRI_BY_FACETS[b * 24 + c]!
+      const tAC = TRI_BY_FACETS[a * 24 + c]!
+      const tAB = TRI_BY_FACETS[a * 24 + b]!
+      const b6 = id * 6
+      d3Flat[b6] = sqId[x * 96 + tBC]!
+      d3Flat[b6 + 1] = sqId[xa * 96 + tBC]!
+      d3Flat[b6 + 2] = sqId[x * 96 + tAC]!
+      d3Flat[b6 + 3] = sqId[xb * 96 + tAC]!
+      d3Flat[b6 + 4] = sqId[x * 96 + tAB]!
+      d3Flat[b6 + 5] = sqId[xc * 96 + tAB]!
     }
   }
-  const f3 = cubes.length
 
-  const d2Cols: [number, number][][] = squares.map(([x0, x1, a, b]) => [
-    [octId[x0 * 24 + a]!, 1],
-    [octId[x0 * 24 + b]!, 2],
-    [octId[x1 * 24 + a]!, 1],
-    [octId[x1 * 24 + b]!, 2],
-  ])
-  const d3Cols: [number, number][][] = cubes.map(([x, a, b, c]) => {
-    const tBC = TRI_BY_FACETS[b * 24 + c]!
-    const tAC = TRI_BY_FACETS[a * 24 + c]!
-    const tAB = TRI_BY_FACETS[a * 24 + b]!
-    return [
-      [sqId[x * 96 + tBC]!, 1],
-      [sqId[next[x * 24 + a]! * 96 + tBC]!, 1],
-      [sqId[x * 96 + tAC]!, 2],
-      [sqId[next[x * 24 + b]! * 96 + tAC]!, 2],
-      [sqId[x * 96 + tAB]!, 1],
-      [sqId[next[x * 24 + c]! * 96 + tAB]!, 1],
-    ]
-  })
+  assert(
+    verifyFlatPairComp(d1Flat, 2, D1_SIGNS, d2Flat, f2, 4, D2_SIGNS) === 0,
+    `DFSM-1: exact d_1 o d_2 = 0 over F_3 on cover N=${N}`,
+  )
+  assert(
+    verifyFlatPairComp(d2Flat, 4, D2_SIGNS, d3Flat, f3, 6, D3_SIGNS) === 0,
+    `DFSM-1: exact d_2 o d_3 = 0 over F_3 on cover N=${N}`,
+  )
 
-  assert(verifyD2CompD3(d2Cols, d3Cols) === 0, `DFSM-1: exact d_2 o d_3 = 0 over F_3 on cover N=${N}`)
+  const imD1 = new BitPackedGF3Span(N)
+  const tmp2: [number, number][] = [
+    [0, 1],
+    [0, 2],
+  ]
+  for (let i = 0; i < nOct; i++) {
+    tmp2[0]![0] = d1Flat[i * 2]!
+    tmp2[1]![0] = d1Flat[i * 2 + 1]!
+    imD1.addRow(tmp2)
+  }
+  const rkD1 = imD1.rank
 
   const imD2 = new BitPackedGF3Span(nOct)
-  for (const col of d2Cols) imD2.addRow(col)
+  const tmp4: [number, number][] = [
+    [0, 1],
+    [0, 2],
+    [0, 1],
+    [0, 2],
+  ]
+  for (let i = 0; i < f2; i++) {
+    const b4 = i * 4
+    tmp4[0]![0] = d2Flat[b4]!
+    tmp4[1]![0] = d2Flat[b4 + 1]!
+    tmp4[2]![0] = d2Flat[b4 + 2]!
+    tmp4[3]![0] = d2Flat[b4 + 3]!
+    imD2.addRow(tmp4)
+  }
   const rkD2 = imD2.rank
 
   const imD3 = new BitPackedGF3Span(f2)
-  for (const col of d3Cols) imD3.addRow(col)
+  const tmp6: [number, number][] = [
+    [0, 1],
+    [0, 1],
+    [0, 2],
+    [0, 2],
+    [0, 1],
+    [0, 1],
+  ]
+  for (let i = 0; i < f3; i++) {
+    const b6 = i * 6
+    tmp6[0]![0] = d3Flat[b6]!
+    tmp6[1]![0] = d3Flat[b6 + 1]!
+    tmp6[2]![0] = d3Flat[b6 + 2]!
+    tmp6[3]![0] = d3Flat[b6 + 3]!
+    tmp6[4]![0] = d3Flat[b6 + 4]!
+    tmp6[5]![0] = d3Flat[b6 + 5]!
+    imD3.addRow(tmp6)
+  }
   const rkD3 = imD3.rank
+  const b0 = N - rkD1
+  const b1 = nOct - rkD1 - rkD2
   const b2 = f2 - rkD2 - rkD3
+  const b3 = f3 - rkD3
 
   const cuspOf = new Int32Array(N * 24).fill(-1)
   let nCusps = 0
   const slices: CuspSlice[] = []
+  const cuspT3Cycles: [number, number][][] = []
   const areaDist = new Map<number, number>()
   let cycleDefects = 0
+  let t3Defects = 0
+  const sqLocal = new Map<number, [number, number][]>()
+  const cbSign = new Map<number, number>()
+  const octLocal = new Map<number, [number, number][]>()
+  const sign = new Map<number, number>()
 
   for (let v = 0; v < 24; v++) {
     const fs = VERT_FACETS[v]!
@@ -442,6 +574,73 @@ function buildCoverHomologyF3(N: number, next: Int32Array, parity: Uint8Array): 
           }
         }
       }
+
+      // Fundamental 3-cycle [T^3_c] in C_3(M; F_3) = d_4(D^2_c x T^2)
+      const cubeSet = new Set<number>()
+      const [p0a, p0b] = pairs[0]!
+      const [p1a, p1b] = pairs[1]!
+      const [p2a, p2b] = pairs[2]!
+      for (const u of q) {
+        for (const a of [p0a, p0b]) {
+          for (const b of [p1a, p1b]) {
+            for (const c of [p2a, p2b]) {
+              cubeSet.add(cubeId[u * 96 + edgeIdOfTriple(a, b, c)]!)
+            }
+          }
+        }
+      }
+      const cubeList = Array.from(cubeSet)
+      sqLocal.clear()
+      for (const cb of cubeList) {
+        const b6 = cb * 6
+        for (let k = 0; k < 6; k++) {
+          const sq = d3Flat[b6 + k]!
+          const s = D3_SIGNS[k]!
+          const arr = sqLocal.get(sq)
+          if (arr) arr.push([cb, s])
+          else sqLocal.set(sq, [[cb, s]])
+        }
+      }
+      cbSign.clear()
+      cbSign.set(cubeList[0]!, 1)
+      const cbQ = [cubeList[0]!]
+      let t3OrientOk = true
+      for (let h = 0; h < cbQ.length && t3OrientOk; h++) {
+        const cb = cbQ[h]!
+        const sv = cbSign.get(cb)!
+        const b6 = cb * 6
+        for (let k = 0; k < 6; k++) {
+          const sq = d3Flat[b6 + k]!
+          const s1 = D3_SIGNS[k]!
+          const inc = sqLocal.get(sq)!
+          if (inc.length !== 2) {
+            t3OrientOk = false
+            break
+          }
+          const other = inc[0]![0] === cb ? inc[1]! : inc[0]!
+          const want = mod3(-(sv * s1 * other[1]))
+          const prev = cbSign.get(other[0])
+          if (prev !== undefined) {
+            if (prev !== want) {
+              t3OrientOk = false
+              break
+            }
+          } else {
+            cbSign.set(other[0], want)
+            cbQ.push(other[0])
+          }
+        }
+      }
+      const t3Entries = Array.from(cbSign.entries())
+      if (
+        !t3OrientOk ||
+        cbSign.size !== cubeList.length ||
+        verifyFlatChainComp(d3Flat, 6, D3_SIGNS, [t3Entries]) !== 0
+      ) {
+        t3Defects++
+      }
+      cuspT3Cycles.push(t3Entries)
+
       const pairTriples: readonly [number, number][] = [
         [0, 1],
         [0, 2],
@@ -473,21 +672,28 @@ function buildCoverHomologyF3(N: number, next: Int32Array, parity: Uint8Array): 
           }
         }
         const sqList = Array.from(sqSet)
-        const octLocal = new Map<number, [number, number][]>()
+        octLocal.clear()
         for (const qId of sqList) {
-          for (const [o, s] of d2Cols[qId]!) {
+          const b4 = qId * 4
+          for (let k = 0; k < 4; k++) {
+            const o = d2Flat[b4 + k]!
+            const s = D2_SIGNS[k]!
             const arr = octLocal.get(o)
             if (arr) arr.push([qId, s])
             else octLocal.set(o, [[qId, s]])
           }
         }
-        const sign = new Map<number, number>([[sqList[0]!, 1]])
+        sign.clear()
+        sign.set(sqList[0]!, 1)
         const sqQ = [sqList[0]!]
         let orientOk = true
         for (let h = 0; h < sqQ.length && orientOk; h++) {
           const qId = sqQ[h]!
           const sv = sign.get(qId)!
-          for (const [o, s1] of d2Cols[qId]!) {
+          const b4 = qId * 4
+          for (let k = 0; k < 4; k++) {
+            const o = d2Flat[b4 + k]!
+            const s1 = D2_SIGNS[k]!
             const inc = octLocal.get(o)!
             if (inc.length !== 2) {
               orientOk = false
@@ -508,7 +714,11 @@ function buildCoverHomologyF3(N: number, next: Int32Array, parity: Uint8Array): 
           }
         }
         const entries = Array.from(sign.entries())
-        if (!orientOk || sign.size !== sqList.length || verifyD2CompD3(d2Cols, [entries]) !== 0) {
+        if (
+          !orientOk ||
+          sign.size !== sqList.length ||
+          verifyFlatChainComp(d2Flat, 4, D2_SIGNS, [entries]) !== 0
+        ) {
           cycleDefects++
         }
         areaDist.set(entries.length, (areaDist.get(entries.length) ?? 0) + 1)
@@ -517,7 +727,33 @@ function buildCoverHomologyF3(N: number, next: Int32Array, parity: Uint8Array): 
     }
   }
   assert(cycleDefects === 0, `DFSM-1: all ${slices.length} cusp 2-tori lie in ker(d_2) on cover N=${N}`)
-  return { N, next, parity, nOct, f2, f3, d2Cols, d3Cols, rkD2, rkD3, b2, nCusps, slices, areaDist, imD3 }
+  assert(t3Defects === 0, `DFSM-1: all ${cuspT3Cycles.length} cusp 3-tori lie in ker(d_3) on cover N=${N}`)
+  return {
+    N,
+    next,
+    parity,
+    octId,
+    sqId,
+    nOct,
+    f2,
+    f3,
+    d1Flat,
+    d2Flat,
+    d3Flat,
+    rkD1,
+    rkD2,
+    rkD3,
+    b0,
+    b1,
+    b2,
+    b3,
+    nCusps,
+    slices,
+    cuspT3Cycles,
+    areaDist,
+    imD2,
+    imD3,
+  }
 }
 
 function buildM640Cover(): { N: number; next: Int32Array; parity: Uint8Array } {
@@ -672,25 +908,345 @@ function buildM640Cover(): { N: number; next: Int32Array; parity: Uint8Array } {
   return { N, next, parity }
 }
 
-interface DehnFillingSummary {
-  readonly m640: CoverData
-  readonly rkD3Slope: number
-  readonly deltaRkSlope: number
-  readonly b2Slope: number
-  readonly survSlope: number
-  readonly rkD3Full: number
-  readonly deltaRkFull: number
-  readonly b2Full: number
-  readonly survFull: number
-  readonly imD3Slope: BitPackedGF3Span
-  readonly imD3Full: BitPackedGF3Span
+interface ZBasisDehnData {
+  readonly meridians: [number, number][][]
+  readonly tori3Cells: [number, number][][]
+  readonly core2Tori: [number, number][][]
+  readonly allBoundaryH1: [number, number][][]
+  readonly allBoundaryH2: [number, number][][]
 }
 
-function runDFSM1And2(): DehnFillingSummary {
-  section('DFSM-1 & DFSM-2: Exact F_3 Homology & Cellular D^2 x T^2 Dehn Filling on M_640')
-  const t0 = performance.now()
+function buildCuspZBasisDehnData(
+  cover: CoverData,
+  mode: 'coord0' | 'basis0',
+  includeFullBoundary = true,
+): ZBasisDehnData {
+  const { N, next, parity, octId, sqId, d2Flat } = cover
+  const sharedAcc = new Map<number, number>()
+  const vecMoves = (pairs: readonly [number, number][], vec: [number, number, number]): number[] => {
+    const moves: number[] = []
+    for (let ax = 0; ax < 3; ax++) {
+      const [a0, a1] = pairs[ax]!
+      const s = vec[ax]!
+      const dir = s >= 0 ? 1 : -1
+      for (let i = 0; i < Math.abs(s); i++) {
+        if (dir > 0) moves.push(a0, a1)
+        else moves.push(a1, a0)
+      }
+    }
+    return moves
+  }
+  const cycle1 = (
+    x0: number,
+    pairs: readonly [number, number][],
+    vec: [number, number, number],
+  ): [number, number][] => {
+    sharedAcc.clear()
+    let cur = x0
+    for (const g of vecMoves(pairs, vec)) {
+      const o = octId[cur * 24 + g]!
+      const c = parity[cur] === 0 ? 1 : 2
+      const nv = ((sharedAcc.get(o) ?? 0) + c) % 3
+      if (nv === 0) sharedAcc.delete(o)
+      else sharedAcc.set(o, nv)
+      cur = next[cur * 24 + g]!
+    }
+    if (cur !== x0) throw new Error('Z-basis meridian 1-cycle did not close')
+    return Array.from(sharedAcc.entries())
+  }
+  const cycle2Cross = (
+    x0: number,
+    pairs: readonly [number, number][],
+    u: [number, number, number],
+    v: [number, number, number],
+  ): [number, number][] => {
+    const mU = vecMoves(pairs, u)
+    const mV = vecMoves(pairs, v)
+    sharedAcc.clear()
+    let curU = x0
+    for (const g1 of mU) {
+      let cur = curU
+      for (const g2 of mV) {
+        const sameAxis = pairs.some(([a, b]) => (g1 === a || g1 === b) && (g2 === a || g2 === b))
+        if (!sameAxis) {
+          const t = TRI_BY_FACETS[g1 * 24 + g2]!
+          const sq = sqId[cur * 96 + t]!
+          const o1 = octId[cur * 24 + g1]!
+          const s1 = parity[cur] === 0 ? 1 : 2
+          let c1 = 0
+          const b4 = sq * 4
+          for (let k = 0; k < 4; k++) {
+            if (d2Flat[b4 + k]! === o1) {
+              c1 = D2_SIGNS[k]!
+              break
+            }
+          }
+          const nv = ((sharedAcc.get(sq) ?? 0) + ((s1 * c1) % 3)) % 3
+          if (nv === 0) sharedAcc.delete(sq)
+          else sharedAcc.set(sq, nv)
+        }
+        cur = next[cur * 24 + g2]!
+      }
+      curU = next[curU * 24 + g1]!
+    }
+    return Array.from(sharedAcc.entries())
+  }
 
-  // Sanity check on M_64_color (N = 64)
+  const cuspOf = new Int32Array(N * 24).fill(-1)
+  const meridians: [number, number][][] = []
+  const tori3Cells: [number, number][][] = []
+  const core2Tori: [number, number][][] = []
+  const allBoundaryH1: [number, number][][] = []
+  const allBoundaryH2: [number, number][][] = []
+
+  for (let v = 0; v < 24; v++) {
+    const fs = VERT_FACETS[v]!
+    const pairs = VERT_AXIS_PAIRS[v]!
+    for (let x0 = 0; x0 < N; x0++) {
+      if (cuspOf[x0 * 24 + v]! >= 0) continue
+      const q: number[] = [x0]
+      cuspOf[x0 * 24 + v] = 1
+      for (let h = 0; h < q.length; h++) {
+        const u = q[h]!
+        for (const f of fs) {
+          const w = next[u * 24 + f]!
+          if (cuspOf[w * 24 + v]! < 0) {
+            cuspOf[w * 24 + v] = 1
+            q.push(w)
+          }
+        }
+      }
+      const T = (u: number, ax: number) => next[next[u * 24 + pairs[ax]![0]!]! * 24 + pairs[ax]![1]!]!
+      const inLat = (i: number, j: number, k: number): boolean => {
+        let u = x0
+        for (let t = 0; t < i; t++) u = T(u, 0)
+        for (let t = 0; t < j; t++) u = T(u, 1)
+        for (let t = 0; t < k; t++) u = T(u, 2)
+        return u === x0
+      }
+      let basis: [number, number, number][]
+      if (q.length === 8) {
+        basis = [
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+        ]
+      } else if (q.length === 216) {
+        basis = [
+          [3, 0, 0],
+          [0, 3, 0],
+          [0, 0, 3],
+        ]
+      } else if (q.length === 24) {
+        let a = 0
+        let b = 0
+        for (let x = 0; x < 3; x++) if (inLat(1, 0, x)) a = x
+        for (let y = 0; y < 3; y++) if (inLat(0, 1, y)) b = y
+        basis =
+          mode === 'coord0'
+            ? [
+                [3, 0, 0],
+                [0, 1, b],
+                [1, 0, a === 1 ? 1 : -1],
+              ]
+            : [
+                [1, 0, a],
+                [0, 1, b],
+                [0, 0, 3],
+              ]
+      } else {
+        let a = 0
+        let b = 0
+        for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) if (inLat(1, x, y)) { a = x; b = y }
+        basis =
+          mode === 'coord0'
+            ? [
+                [3, 0, 0],
+                [1, a === 1 ? 1 : -1, b],
+                [0, 0, 3],
+              ]
+            : [
+                [1, a, b],
+                [0, 3, 0],
+                [0, 0, 3],
+              ]
+      }
+      const c0 = cycle1(x0, pairs, basis[0]!)
+      const t01 = cycle2Cross(x0, pairs, basis[0]!, basis[1]!)
+      const t02 = cycle2Cross(x0, pairs, basis[0]!, basis[2]!)
+      const t12 = cycle2Cross(x0, pairs, basis[1]!, basis[2]!)
+      meridians.push(c0)
+      tori3Cells.push(t01, t02)
+      core2Tori.push(t12)
+      if (includeFullBoundary) {
+        const c1 = cycle1(x0, pairs, basis[1]!)
+        const c2 = cycle1(x0, pairs, basis[2]!)
+        allBoundaryH1.push(c0, c1, c2)
+        allBoundaryH2.push(t01, t02, t12)
+      }
+    }
+  }
+  return { meridians, tori3Cells, core2Tori, allBoundaryH1, allBoundaryH2 }
+}
+
+interface TrueDehn4ManifoldResult {
+  readonly f0: number
+  readonly f1: number
+  readonly f2: number
+  readonly f3: number
+  readonly f4: number
+  readonly d1d2Defects: number
+  readonly d2d3Defects: number
+  readonly d3d4Defects: number
+  readonly rkD1: number
+  readonly rkD2: number
+  readonly rkD3: number
+  readonly rkD4: number
+  readonly deltaRkD2: number
+  readonly new2Cycles: number
+  readonly deltaRkD3: number
+  readonly b0: number
+  readonly b1: number
+  readonly b2: number
+  readonly b3: number
+  readonly b4: number
+  readonly euler: number
+  readonly survSlopeCoreTori: number
+}
+
+interface InteriorQuotientResult {
+  readonly d2d3Defects: number
+  readonly rkD3: number
+  readonly deltaRkD3: number
+  readonly b2Interior: number
+  readonly survCusps: number
+}
+
+interface CoverGraph {
+  readonly N: number
+  readonly next: Int32Array
+}
+
+interface DehnFillingSummary {
+  readonly m640Graph: CoverGraph
+  readonly true4ManifoldCoord0: TrueDehn4ManifoldResult
+  readonly true4ManifoldBasis0: TrueDehn4ManifoldResult
+  readonly fullInteriorQuotient: InteriorQuotientResult
+  readonly coordSliceQuotient: InteriorQuotientResult
+  readonly m1Eval: TrueDehn4ManifoldResult
+  readonly m2Eval: TrueDehn4ManifoldResult
+  readonly m3Eval: InteriorQuotientResult
+}
+
+function evalTrueDehnFilling4Manifold(
+  cover: CoverData,
+  meridianCols: readonly (readonly [number, number][])[],
+  slopeFillCols: readonly (readonly [number, number][])[],
+  core2ToriCols: readonly (readonly [number, number][])[],
+  t3Cols: readonly (readonly [number, number][])[],
+): TrueDehn4ManifoldResult {
+  const f0 = cover.N
+  const f1 = cover.nOct
+  const f2 = cover.f2 + meridianCols.length
+  const f3 = cover.f3 + slopeFillCols.length
+  const f4 = t3Cols.length
+
+  const d1d2Defects = verifyFlatChainComp(cover.d1Flat, 2, D1_SIGNS, meridianCols)
+  const d2d3Defects = verifyFlatChainComp(cover.d2Flat, 4, D2_SIGNS, slopeFillCols)
+  const d3d4Defects = verifyFlatChainComp(cover.d3Flat, 6, D3_SIGNS, t3Cols)
+
+  const rkD1 = cover.rkD1
+  const imD2Filled = cover.imD2.clone()
+  for (const col of meridianCols) imD2Filled.addRow(col)
+  const rkD2 = imD2Filled.rank
+  const deltaRkD2 = rkD2 - cover.rkD2
+  const new2Cycles = meridianCols.length - deltaRkD2
+
+  const imD3Filled = cover.imD3.clone()
+  for (const col of slopeFillCols) imD3Filled.addRow(col)
+  const rkD3 = imD3Filled.rank
+  const deltaRkD3 = rkD3 - cover.rkD3
+
+  const imD4Filled = new BitPackedGF3Span(cover.f3)
+  for (const col of t3Cols) imD4Filled.addRow(col)
+  const rkD4 = imD4Filled.rank
+
+  let survSlopeCoreTori = 0
+  for (const core of core2ToriCols) {
+    if (!imD3Filled.inSpan(core)) survSlopeCoreTori++
+  }
+
+  const b0 = f0 - rkD1
+  const b1 = f1 - rkD1 - rkD2
+  const b2 = f2 - rkD2 - rkD3
+  const b3 = f3 - rkD3 - rkD4
+  const b4 = f4 - rkD4
+  const euler = b0 - b1 + b2 - b3 + b4
+
+  return {
+    f0,
+    f1,
+    f2,
+    f3,
+    f4,
+    d1d2Defects,
+    d2d3Defects,
+    d3d4Defects,
+    rkD1,
+    rkD2,
+    rkD3,
+    rkD4,
+    deltaRkD2,
+    new2Cycles,
+    deltaRkD3,
+    b0,
+    b1,
+    b2,
+    b3,
+    b4,
+    euler,
+    survSlopeCoreTori,
+  }
+}
+
+function checkTrueDehn4ManifoldGate(res: TrueDehn4ManifoldResult, expectedChi: number): boolean {
+  return (
+    res.d1d2Defects === 0 &&
+    res.d2d3Defects === 0 &&
+    res.d3d4Defects === 0 &&
+    res.b0 === 1 &&
+    res.b4 === 1 &&
+    res.b0 === res.b4 &&
+    res.b1 === res.b3 &&
+    res.euler === expectedChi &&
+    res.b2 === expectedChi - 2 + 2 * res.b1 &&
+    res.b2 % 2 === 0
+  )
+}
+
+function evalInteriorQuotient(
+  cover: CoverData,
+  quotientCols: readonly (readonly [number, number][])[],
+  testCols: readonly (readonly [number, number][])[],
+): InteriorQuotientResult {
+  const d2d3Defects = verifyFlatChainComp(cover.d2Flat, 4, D2_SIGNS, quotientCols)
+  const imD3Q = cover.imD3.clone()
+  for (const col of quotientCols) imD3Q.addRow(col)
+  let survCusps = 0
+  for (const col of testCols) {
+    if (!imD3Q.inSpan(col)) survCusps++
+  }
+  const rkD3 = imD3Q.rank
+  const deltaRkD3 = rkD3 - cover.rkD3
+  const b2Interior = cover.f2 - cover.rkD2 - rkD3
+  return { d2d3Defects, rkD3, deltaRkD3, b2Interior, survCusps }
+}
+
+function checkInteriorQuotientGate(res: InteriorQuotientResult, expectedB2Int: number): boolean {
+  return res.d2d3Defects === 0 && res.survCusps === 0 && res.b2Interior === expectedB2Int
+}
+
+function verifyR64Sanity(): void {
   const next64 = new Int32Array(64 * 24)
   const par64 = new Uint8Array(64)
   for (let x = 0; x < 64; x++) {
@@ -699,18 +1255,24 @@ function runDFSM1And2(): DehnFillingSummary {
   }
   const r64 = buildCoverHomologyF3(64, next64, par64)
   assert(
-    r64.f2 === 1536 && r64.rkD2 === 686 && r64.rkD3 === 713 && r64.b2 === 137,
-    `DFSM-1a: M_64_color exact F_3 homology (f2=${r64.f2}, rkD2=${r64.rkD2}, rkD3=${r64.rkD3}, b2=${r64.b2})`,
+    r64.f2 === 1536 && r64.rkD1 === 63 && r64.rkD2 === 686 && r64.rkD3 === 713 && r64.b2 === 137,
+    `DFSM-1a: M_64_color exact F_3 homology (f2=${r64.f2}, rkD1=${r64.rkD1}, rkD2=${r64.rkD2}, rkD3=${r64.rkD3}, b2=${r64.b2})`,
   )
-  const r64Full = r64.imD3.clone()
-  for (const sl of r64.slices) r64Full.addRow(sl.entries)
-  let r64Surv = 0
-  for (const sl of r64.slices) if (!r64Full.inSpan(sl.entries)) r64Surv++
-  const r64Bulk = r64.f2 - r64.rkD2 - r64Full.rank
-  assert(r64Surv === 0, `DFSM-2a: M_64_color full cusp capping kills all 168/168 cusp slices`)
+  const r64Slices = r64.slices.map((s) => s.entries)
+  const r64Q = evalInteriorQuotient(r64, r64Slices, r64Slices)
+  assert(
+    checkInteriorQuotientGate(r64Q, 20),
+    `DFSM-2a: M_64_color non-manifold interior-homology quotient kills 168/168 cusp slices with dim H_2^{int}=${r64Q.b2Interior}`,
+  )
   console.log(
-    `  M_64_color (N=64): b_2=${r64.b2}, full cusp capping delta_rk=+${r64Full.rank - r64.rkD3}, b_2^{bulk}=${r64Bulk}, surviving cusps=${r64Surv}/${r64.slices.length}`,
+    `  M_64_color (N=64): b_2=${r64.b2}, interior-homology quotient delta_rk=+${r64Q.deltaRkD3}, dim H_2^{int}=${r64Q.b2Interior}, surviving cusps=${r64Q.survCusps}/${r64.slices.length}`,
   )
+}
+
+function runDFSM1And2(): DehnFillingSummary {
+  section('DFSM-1 & DFSM-2: True 4-Manifold D^2 x T^2 Dehn Filling & Interior-Homology Quotient on M_640')
+  const t0 = performance.now()
+  verifyR64Sanity()
 
   // Genuine M_640 = Syl_3 \ O_1(5, F_3) (N = 640)
   const cov640 = buildM640Cover()
@@ -726,90 +1288,158 @@ function runDFSM1And2(): DehnFillingSummary {
     `DFSM-1b: M_640 cell counts (N=${m640.N}, f1=${m640.nOct}, f2=${m640.f2}, f3=${m640.f3})`,
   )
   assert(
-    m640.rkD2 === 6935 && m640.rkD3 === 7472 && m640.b2 === 953,
-    `DFSM-1b: M_640 exact pre-filling F_3 homology (rkD2=${m640.rkD2}, rkD3=${m640.rkD3}, b2=${m640.b2})`,
+    m640.rkD1 === 639 &&
+      m640.rkD2 === 6935 &&
+      m640.rkD3 === 7472 &&
+      m640.b0 === 1 &&
+      m640.b1 === 106 &&
+      m640.b2 === 953 &&
+      m640.b3 === 208,
+    `DFSM-1b: M_640 pre-filling F_3 homology (b_0=${m640.b0}, b_1=${m640.b1}, b_2=${m640.b2}, b_3=${m640.b3}, chi=${m640.b0 - m640.b1 + m640.b2 - m640.b3})`,
   )
   assert(
     m640.nCusps === 192 && m640.slices.length === 576 && preTriv === 0 && preNonTriv === 576,
-    `DFSM-1b: M_640 pre-filling 576/576 cusp 2-tori nontrivial (0 trivial)`,
+    `DFSM-1b: M_640 pre-filling 576/576 coordinate cusp 2-tori nontrivial (0 trivial)`,
   )
 
-  // Raw linear independence of all 576 cusp 2-tori in C_2(M_640; F_3)
-  const cuspSpan = new BitPackedGF3Span(m640.f2)
-  for (const sl of m640.slices) cuspSpan.addRow(sl.entries)
-  assert(cuspSpan.rank === 576, `DFSM-1b: all 576 cusp 2-tori are linearly independent in Z_2(M_640; F_3)`)
+  // Build exact Z-basis (u_0, u_1, u_2) Eilenberg-Zilber cycles on all 192 cusps for two distinct primitive slope families:
+  //   (1) coord0: axis-0 primitive meridian ([1,0,0] on size-8, [3,0,0] on size-24/72/216)
+  //   (2) basis0: shortest HNF primitive meridian
+  const coord0Data = buildCuspZBasisDehnData(m640, 'coord0', true)
+  const basis0Data = buildCuspZBasisDehnData(m640, 'basis0', false)
 
-  // Level A: Explicit single-slope D^2 x T^2 Anderson Dehn filling (384 filling 3-cells, 2 per cusp)
-  const slopeFillCols = m640.slices.filter((s) => s.sliceIdx !== 2).map((s) => s.entries)
-  assert(slopeFillCols.length === 384, `DFSM-2b: single-slope D^2 x T^2 attaches exactly 384 = 2*192 filling 3-cells`)
+  // Verify exact Lefschetz duality on (M_640, dM_640):
+  //   dim im(H_1(dM_640) -> H_1(M_640)) = b_1 - (b_3 - 191) = 106 - 17 = 89
+  //   dim im(H_2(dM_640) -> H_2(M_640)) = 576 - 89 = 487
+  const imH1Bdry = m640.imD2.clone()
+  for (const c1 of coord0Data.allBoundaryH1) imH1Bdry.addRow(c1)
+  const dimImH1Bdry = imH1Bdry.rank - m640.rkD2
   assert(
-    verifyD2CompD3(m640.d2Cols, slopeFillCols) === 0,
-    'DFSM-2b: exact chain-complex closure d_2 o d_3^{D2xT2} = 0 (mod 3)',
-  )
-  const imD3Slope = m640.imD3.clone()
-  for (const col of slopeFillCols) imD3Slope.addRow(col)
-  let survSlope = 0
-  let survSlopeCore = 0
-  for (const sl of m640.slices) {
-    if (!imD3Slope.inSpan(sl.entries)) {
-      survSlope++
-      if (sl.sliceIdx === 2) survSlopeCore++
-    }
-  }
-  const rkD3Slope = imD3Slope.rank
-  const deltaRkSlope = rkD3Slope - m640.rkD3
-  const b2Slope = m640.f2 - m640.rkD2 - rkD3Slope
-  assert(
-    rkD3Slope === 7772 && deltaRkSlope === 300 && b2Slope === 653,
-    `DFSM-2b: single-slope D^2 x T^2 ranks (rk=${rkD3Slope}, delta=${deltaRkSlope}, b2=${b2Slope})`,
-  )
-  assert(
-    survSlope === 96 && survSlopeCore === 96,
-    `DFSM-2b: single-slope D^2 x T^2 kills 480/576 cusp 2-tori and leaves exactly 96/192 core {0} x T^2_{12} tori surviving`,
+    dimImH1Bdry === 89,
+    `DFSM-1b: exact Lefschetz duality dim im(H_1(dM_640) -> H_1(M_640)) = ${dimImH1Bdry} = 106 - 17 = 89`,
   )
 
-  // Level B: Full cellular cusp-torus filling (576 filling 3-cells, d_3^{fill}(c_k) = z_cusp^{(k)})
-  const fullFillCols = m640.slices.map((s) => s.entries)
+  // Level A: True cellular 4-manifold D^2 x T^2 Dehn filling on M_640:
+  // attaches 192 2-disks D^2, 384 3-cells (D^2 x S^1_1, D^2 x S^1_2), and 192 4-cells (D^2 x T^2)
   assert(
-    verifyD2CompD3(m640.d2Cols, fullFillCols) === 0,
-    'DFSM-2c: exact chain-complex closure d_2 o d_3^{filled} = 0 (mod 3) on all 8,256 3-cells',
+    coord0Data.meridians.length === 192 &&
+      coord0Data.tori3Cells.length === 384 &&
+      m640.cuspT3Cycles.length === 192,
+    `DFSM-2b: true D^2 x T^2 4-manifold filling attaches 192 2-disks, 384 3-cells, and 192 4-cells`,
   )
-  const imD3Full = m640.imD3.clone()
-  for (const col of fullFillCols) imD3Full.addRow(col)
-  let survFull = 0
-  for (const sl of m640.slices) {
-    if (!imD3Full.inSpan(sl.entries)) survFull++
-  }
-  const rkD3Full = imD3Full.rank
-  const deltaRkFull = rkD3Full - m640.rkD3
-  const b2Full = m640.f2 - m640.rkD2 - rkD3Full
+  const true4ManifoldCoord0 = evalTrueDehnFilling4Manifold(
+    m640,
+    coord0Data.meridians,
+    coord0Data.tori3Cells,
+    coord0Data.core2Tori,
+    m640.cuspT3Cycles,
+  )
   assert(
-    rkD3Full === 7849 && deltaRkFull === 377 && b2Full === 576 && survFull === 0,
-    `DFSM-2c: full cellular cusp filling (rk=${rkD3Full}, delta=${deltaRkFull}, b2^{bulk}=${b2Full}, surv=${survFull})`,
+    checkTrueDehn4ManifoldGate(true4ManifoldCoord0, 640),
+    `DFSM-2b: coord0 true 4-manifold D^2 x T^2 chain complex (d1d2=${true4ManifoldCoord0.d1d2Defects}, d2d3=${true4ManifoldCoord0.d2d3Defects}, d3d4=${true4ManifoldCoord0.d3d4Defects}) obeys exact Poincare duality`,
   )
+  assert(
+    true4ManifoldCoord0.b0 === 1 &&
+      true4ManifoldCoord0.b1 === 57 &&
+      true4ManifoldCoord0.b2 === 752 &&
+      true4ManifoldCoord0.b3 === 57 &&
+      true4ManifoldCoord0.b4 === 1,
+    `DFSM-2b: coord0 true 4-manifold D^2 x T^2 Betti numbers (b' = ${true4ManifoldCoord0.b0}, ${true4ManifoldCoord0.b1}, ${true4ManifoldCoord0.b2}, ${true4ManifoldCoord0.b3}, ${true4ManifoldCoord0.b4}; 638 + 2*57 = 752)`,
+  )
+  assert(
+    true4ManifoldCoord0.deltaRkD2 === 49 &&
+      true4ManifoldCoord0.new2Cycles === 143 &&
+      true4ManifoldCoord0.deltaRkD3 === 344 &&
+      true4ManifoldCoord0.survSlopeCoreTori === 192,
+    `DFSM-2b: coord0 caps 143 bounding slope relations (+49 to rk(d_2), +344 to rk(d_3), 609 + 143 = 752) and leaves all 192/192 core {0} x T^2 tori surviving (T^3 cup-product obstruction: dim ker <= 2)`,
+  )
+
+  const true4ManifoldBasis0 = evalTrueDehnFilling4Manifold(
+    m640,
+    basis0Data.meridians,
+    basis0Data.tori3Cells,
+    basis0Data.core2Tori,
+    m640.cuspT3Cycles,
+  )
+  assert(
+    checkTrueDehn4ManifoldGate(true4ManifoldBasis0, 640) &&
+      true4ManifoldBasis0.b1 === 34 &&
+      true4ManifoldBasis0.b2 === 706 &&
+      true4ManifoldBasis0.b3 === 34 &&
+      true4ManifoldBasis0.new2Cycles === 120 &&
+      true4ManifoldBasis0.survSlopeCoreTori === 192,
+    `DFSM-2b: shortest-slope HNF true 4-manifold D^2 x T^2 filling obeys exact Poincare duality b'=(1, 34, 706, 34, 1) with 120 new 2-cycles and 192/192 surviving core tori`,
+  )
+
+  // Level B: Non-manifold interior-homology quotients (cannot arise from any orientable 4-manifold filling
+  // by T^3 cup-product obstruction dim ker <= 2, and incur O(p^2) check weight on congruence covers M_p):
+  //   (1) Full Z-basis interior-homology quotient H_2^{int}(M_640; F_3) = H_2(M_640) / im(H_2(dM_640)):
+  //       delta_rk(d_3) = +487 (exact Lefschetz duality), dim H_2^{int} = 953 - 487 = 466
+  //   (2) Coordinate-axis 576-slice quotient (spanning 432 of 576 boundary classes due to slanted index-3/9 cusps):
+  //       delta_rk(d_3) = +377, dim = 953 - 377 = 576
+  const fullQuotientCols = coord0Data.allBoundaryH2
+  const fullInteriorQuotient = evalInteriorQuotient(m640, fullQuotientCols, fullQuotientCols)
+  assert(
+    checkInteriorQuotientGate(fullInteriorQuotient, 466) &&
+      fullInteriorQuotient.rkD3 === 7959 &&
+      fullInteriorQuotient.deltaRkD3 === 487,
+    `DFSM-2c: full non-manifold interior-homology quotient H_2^{int}(M_640; F_3) (rk=${fullInteriorQuotient.rkD3}, delta=+${fullInteriorQuotient.deltaRkD3}, dim=${fullInteriorQuotient.b2Interior}, surv=${fullInteriorQuotient.survCusps})`,
+  )
+
+  const coordQuotientCols = m640.slices.map((s) => s.entries)
+  const coordSliceQuotient = evalInteriorQuotient(m640, coordQuotientCols, coordQuotientCols)
+  assert(
+    checkInteriorQuotientGate(coordSliceQuotient, 576) &&
+      coordSliceQuotient.rkD3 === 7849 &&
+      coordSliceQuotient.deltaRkD3 === 377,
+    `DFSM-2c: coordinate-slice non-manifold quotient (rk=${coordSliceQuotient.rkD3}, delta=+${coordSliceQuotient.deltaRkD3}, dim=${coordSliceQuotient.b2Interior}, surv=${coordSliceQuotient.survCusps})`,
+  )
+  m640.slices.length = 0
+
+  // Pre-evaluate live topology mutants M1..M3 while GF(3) spans are in scope so heavy spans can be reclaimed before DFSM-5
+  const mutMeridians = coord0Data.meridians.map((col, idx) =>
+    idx === 0
+      ? col.map(([o, s], j) => (j === 0 ? ([o, mod3(s + 1)] as [number, number]) : ([o, s] as [number, number])))
+      : col,
+  )
+  const m1Eval = evalTrueDehnFilling4Manifold(
+    m640,
+    mutMeridians,
+    coord0Data.tori3Cells,
+    coord0Data.core2Tori,
+    m640.cuspT3Cycles,
+  )
+  const m2Eval = evalTrueDehnFilling4Manifold(
+    m640,
+    coord0Data.meridians,
+    coord0Data.tori3Cells,
+    coord0Data.core2Tori,
+    m640.cuspT3Cycles.slice(0, 191),
+  )
+  const m3Eval = evalInteriorQuotient(m640, coord0Data.tori3Cells, fullQuotientCols)
 
   console.log(
-    `  M_640 pre-filling: f_2=${m640.f2}, f_3=${m640.f3}, rk(d_2)=${m640.rkD2}, rk(d_3)=${m640.rkD3}, b_2=${m640.b2}, cusps=${m640.nCusps}, nontrivial=${preNonTriv}/576`,
+    `  M_640 pre-filling: b=(1, 106, 953, 208), chi=640, cusps=192, Lefschetz im(H_1(dM))=89, im(H_2(dM))=487`,
   )
   console.log(
-    `  Single-slope D^2 x T^2 (384 3-cells): rk(d_3)=${rkD3Slope} (+${deltaRkSlope}), b_2=${b2Slope}, killed=480/576, surviving core T^2=${survSlope}/576`,
+    `  True 4-manifold D^2 x T^2 (coord0): b'=(${true4ManifoldCoord0.b0}, ${true4ManifoldCoord0.b1}, ${true4ManifoldCoord0.b2}, ${true4ManifoldCoord0.b3}, ${true4ManifoldCoord0.b4}), delta_rk(d_2)=+${true4ManifoldCoord0.deltaRkD2}, new2=${true4ManifoldCoord0.new2Cycles}, delta_rk(d_3)=+${true4ManifoldCoord0.deltaRkD3}, core T^2 surv=${true4ManifoldCoord0.survSlopeCoreTori}/192`,
   )
   console.log(
-    `  Full cusp capping (576 3-cells):      rk(d_3)=${rkD3Full} (+${deltaRkFull}), b_2^{bulk}=${b2Full} (${((100 * b2Full) / m640.b2).toFixed(2)}% of b_2), surviving=${survFull}/576 (${Math.round(performance.now() - t0)} ms)`,
+    `  True 4-manifold D^2 x T^2 (basis0): b'=(${true4ManifoldBasis0.b0}, ${true4ManifoldBasis0.b1}, ${true4ManifoldBasis0.b2}, ${true4ManifoldBasis0.b3}, ${true4ManifoldBasis0.b4}), delta_rk(d_2)=+${true4ManifoldBasis0.deltaRkD2}, new2=${true4ManifoldBasis0.new2Cycles}, delta_rk(d_3)=+${true4ManifoldBasis0.deltaRkD3}, core T^2 surv=${true4ManifoldBasis0.survSlopeCoreTori}/192`,
+  )
+  console.log(
+    `  Non-manifold interior quotients: full H_2^{int}=${fullInteriorQuotient.b2Interior} (delta=+${fullInteriorQuotient.deltaRkD3}), coord-slice=${coordSliceQuotient.b2Interior} (delta=+${coordSliceQuotient.deltaRkD3}) (${Math.round(performance.now() - t0)} ms)`,
   )
 
   return {
-    m640,
-    rkD3Slope,
-    deltaRkSlope,
-    b2Slope,
-    survSlope,
-    rkD3Full,
-    deltaRkFull,
-    b2Full,
-    survFull,
-    imD3Slope,
-    imD3Full,
+    m640Graph: { N: m640.N, next: m640.next },
+    true4ManifoldCoord0,
+    true4ManifoldBasis0,
+    fullInteriorQuotient,
+    coordSliceQuotient,
+    m1Eval,
+    m2Eval,
+    m3Eval,
   }
 }
 
@@ -1432,15 +2062,17 @@ function exactSu3VarMeans(
 }
 
 // ============================================================================
-// DFSM-3: Zero-Truncation 4D D_4 SU(3) B_17 Dobrushin Ceiling Above 0.595
+// DFSM-3: Audited 4D D_4 SU(3) B_9 Ceiling (0.589) & Unverified Heuristic B_17 Estimate
 // ============================================================================
 
-interface Su3B17Point {
+interface Su3B17HeuristicPoint {
   readonly beta: number
+  readonly status: 'UNVERIFIED_HEURISTIC_B17_ESTIMATE'
+  readonly certified: false
   readonly cUpper: number
   readonly cHubUpper: number
-  readonly mu8Lower: number
-  readonly mu5Lower: number
+  readonly mu8LowerHS: number
+  readonly mu5LowerHS: number
   readonly d0a17: number
   readonly m00: number
   readonly m01: number
@@ -1450,10 +2082,9 @@ interface Su3B17Point {
   readonly c4Link: number
   readonly c6Link: number
   readonly cRemLink: number
-  readonly rhoZeroTrunc: number
+  readonly rhoHeuristic: number
   readonly rhoTruncMK: number
-  readonly massGapLower: number
-  readonly certified: boolean
+  readonly heuristicBelowOne: boolean
 }
 
 interface Su3LadderRow {
@@ -1468,10 +2099,19 @@ interface Su3LadderRow {
   readonly dba_upper: number
   readonly dp0_upper: number
   readonly doa_upper: number
+  readonly rho_overlap_hi: number
+  readonly mass_gap_overlap_lower: number
+  readonly overlap_certified: boolean
 }
 
 interface Su3AnchorCert {
   readonly beta: number
+  readonly c_target: number
+  readonly c_hub_target: number
+  readonly mu_floor: number
+  readonly ok: boolean
+  readonly rouche_ok: boolean
+  readonly boxes: number
   readonly v_max_upper: number
   readonly e_max7_upper: number
   readonly e_max_hub_upper: number
@@ -1479,25 +2119,27 @@ interface Su3AnchorCert {
 }
 
 /**
- * Exact outward-rounded zero-truncation 4D D_4 SU(3) B_17 Dobrushin evaluation at beta >= beta_0 = 0.595.
- * Uses:
- *   1. Exact outward-rounded Bars-Green SU(3) Weyl characters a_1(beta/3), a_{20}(beta/3), a_{11}(beta/3).
- *   2. Exact Weyl Witten-Laplacian spectral-gap perturbation from the certified beta_0 = 0.595 anchor:
- *        mu_R(beta) >= max(mu_0 - (4/3) R (beta - beta_0), mu_0 exp(-2 R (beta - beta_0)))
- *      paired with exact Holley-Stroock variance perturbation Var_K <= exp(2 R (beta - beta_0)) Var_{K_0}:
- *        c_R(beta) <= c_R(beta_0) * (beta / beta_0) * exp(R (beta - beta_0)) / sqrt(mu_R(beta) / mu_0).
- *   3. Exact zero-truncation B_17 8-arm + 12-cube-edge oscillation omega_{hub,17} = 2 omega_{hub,9} + omega_cube
- *      and exact Q_3 cube Neumann amplification 1 / (1 - 3 c) retaining ALL 4-link, 6-link, and >= 8-link terms.
+ * Unverified heuristic 4D D_4 SU(3) B_17 extrapolation anchored strictly to the audited B_9
+ * Rust/interval output at beta_0 = 0.589 (c_target = 0.07452, c_hub_target = 0.06728, mu_floor = 1.50).
+ *
+ * EPISTEMIC NOTICE:
+ *   - Uses Holley-Stroock perturbation mu_R >= mu_0 * exp(-2 R Delta_beta) rather than the invalid
+ *     linear mu_0 - (4/3) R Delta_beta Weyl formula (which omits the quadratic O(R^2 beta Delta_beta)
+ *     |grad Phi|^2 term arising when conjugating the Witten Laplacian from L^2(mu_beta) to L^2(Haar)).
+ *   - NOT a certified bound: the audited certified SU(3) ceiling remains B_9 beta = 0.589 until a
+ *     coupled 17-link branch-and-bound certifier is executed AND an exact L^2(Haar) Witten-Schrodinger
+ *     perturbation bound including the quadratic |grad Phi|^2 term is proved.
  */
-function evalSu3B17WeylPerturbed(
+function evalSu3B17HeuristicFrom589(
   betaVal: number,
-  row595: Su3LadderRow,
+  row589: Su3LadderRow,
   anc589: Su3AnchorCert,
-): Su3B17Point {
-  const beta0 = row595.beta
-  const c0 = row595.c_upper
-  const cHub0 = 0.06808
-  const mu0 = 1.48
+  dropMultiLinkChannels = false,
+): Su3B17HeuristicPoint {
+  const beta0 = anc589.beta
+  const c0 = anc589.c_target
+  const cHub0 = anc589.c_hub_target
+  const mu0 = anc589.mu_floor
   const one = ivPt(1)
   const two = ivPt(2)
   const three = ivPt(3)
@@ -1505,53 +2147,51 @@ function evalSu3B17WeylPerturbed(
   const bIv = ivDiv(ivPt(Math.round(betaVal * 1000)), ivPt(1000))
   const b0Iv = ivDiv(ivPt(Math.round(beta0 * 1000)), ivPt(1000))
   const dbIv = ivSub(bIv, b0Iv)
-  const dbAncIv = ivSub(bIv, ivDiv(ivPt(589), ivPt(1000)))
   const xIv = ivDiv(bIv, three)
 
-  // 1. Exact outward-rounded SU(3) Bars-Green Weyl fundamental character ratio a_1(beta/3)
+  // 1. Outward-rounded SU(3) Bars-Green Weyl fundamental character ratio a_1(beta/3)
   const c0Bg = su3BarsGreenCoeffIv(0, 0, xIv)
   const a1Iv = ivDiv(su3BarsGreenCoeffIv(1, 0, xIv), c0Bg)
 
-  // 2. Exact Weyl Witten-Laplacian spectral-gap lower bounds on R = 8 (global) and R = 5 (hub) balls
-  const weyl8 = ivSub(ivPt(mu0), ivMul(ivDiv(ivPt(32), three), dbIv))
+  // 2. Pure Holley-Stroock spectral-gap envelopes on R = 8 (global) and R = 5 (hub) balls
+  // (No invalid linear Weyl perturbation term!)
   const hs8 = ivMul(ivPt(mu0), ivDiv(one, ivAdd(one, ivExpM1Nonneg(ivMul(ivPt(16), dbIv)))))
-  const mu8Lo = Math.max(weyl8.lo, hs8.lo)
-  const weyl5 = ivSub(ivPt(mu0), ivMul(ivDiv(ivPt(20), three), dbIv))
   const hs5 = ivMul(ivPt(mu0), ivDiv(one, ivAdd(one, ivExpM1Nonneg(ivMul(ivPt(10), dbIv)))))
-  const mu5Lo = Math.max(weyl5.lo, hs5.lo)
+  const mu8Lo = hs8.lo
+  const mu5Lo = hs5.lo
 
-  // 3. Exact Holley-Stroock + Weyl outward-rounded coupling ceilings c(beta) and c_hub(beta)
+  // 3. Holley-Stroock outward-rounded coupling envelopes c(beta) and c_hub(beta)
   const ratioB = ivDiv(bIv, b0Iv)
   const exp8 = ivAdd(one, ivExpM1Nonneg(ivMul(ivPt(8), dbIv)))
   const exp5 = ivAdd(one, ivExpM1Nonneg(ivMul(ivPt(5), dbIv)))
   const cIv = ivDiv(ivMul(ivMul(ivPt(c0), ratioB), exp8), ivSqrt(ivDiv(ivPt(mu8Lo), ivPt(mu0))))
   const cHubIv = ivDiv(ivMul(ivMul(ivPt(cHub0), ratioB), exp5), ivSqrt(ivDiv(ivPt(mu5Lo), ivPt(mu0))))
 
-  // 4. Exact Holley-Stroock envelope on e_max7 from the 40,605-box beta = 0.589 anchor
-  const v8Anc = ivMul(ivPt(anc589.v_max_upper), ivAdd(one, ivExpM1Nonneg(ivMul(ivPt(14), dbAncIv))))
-  const e7Iv = ivNew(0, Math.min(1, ivAdd(ivPt(anc589.e_max7_upper), ivMul(ivMul(ivPt(7), dbAncIv), v8Anc)).hi))
+  // 4. Holley-Stroock envelope on e_max7 from the 40,605-box beta = 0.589 anchor
+  const v8Anc = ivMul(ivPt(anc589.v_max_upper), ivAdd(one, ivExpM1Nonneg(ivMul(ivPt(14), dbIv))))
+  const e7Iv = ivNew(0, Math.min(1, ivAdd(ivPt(anc589.e_max7_upper), ivMul(ivMul(ivPt(7), dbIv), v8Anc)).hi))
   const a1Arm = ivMul(six, ivMul(ivNew(0, a1Iv.hi), ivMul(e7Iv, e7Iv)))
   const omCube = ivDiv(ivMul(six, ivMul(a1Arm, a1Arm)), ivSub(one, a1Arm))
 
-  // 5. Exact outward-rounded sensitivity propagation of hub & spoke couplings anchored at certified beta_0 = 0.595
+  // 5. Heuristic sensitivity propagation anchored strictly at verified beta_0 = 0.589
   const cRatio = ivDiv(cIv, ivPt(c0))
   const exp14 = ivAdd(one, ivExpM1Nonneg(ivMul(ivPt(14), dbIv)))
-  const omHub9 = ivMul(ivPt(row595.omega_hub_upper), ivMul(ivMul(ratioB, ratioB), exp14))
+  const omHub9 = ivMul(ivPt(row589.omega_hub_upper), ivMul(ivMul(ratioB, ratioB), exp14))
   const omHub17 = ivAdd(ivMul(two, omHub9), omCube)
-  const extraOm17 = ivNew(0, Math.max(0, ivSub(omHub17, ivPt(row595.omega_hub_upper)).hi))
-  const extraOm9 = ivNew(0, Math.max(0, ivSub(omHub9, ivPt(row595.omega_hub_upper)).hi))
+  const extraOm17 = ivNew(0, Math.max(0, ivSub(omHub17, ivPt(row589.omega_hub_upper)).hi))
+  const extraOm9 = ivNew(0, Math.max(0, ivSub(omHub9, ivPt(row589.omega_hub_upper)).hi))
   const expBoost17 = ivAdd(one, ivExpM1Nonneg(extraOm17))
   const expBoost9 = ivAdd(one, ivExpM1Nonneg(extraOm9))
 
-  const d0aBase = ivMul(ivPt(row595.d0a_upper), ivMul(cRatio, ivMul(ratioB, expBoost17)))
-  const threeC = ivMul(three, cIv)
+  const d0aBase = ivMul(ivPt(row589.d0a_upper), ivMul(cRatio, ivMul(ratioB, expBoost17)))
+  const threeC = dropMultiLinkChannels ? ivPt(0) : ivMul(three, cIv)
   const cubeAmp = ivDiv(one, ivSub(one, threeC))
   const d0a17 = ivMul(d0aBase, cubeAmp)
-  const d0a9 = ivMul(ivPt(row595.d0a_upper), ivMul(cRatio, ivMul(ratioB, expBoost9)))
+  const d0a9 = ivMul(ivPt(row589.d0a_upper), ivMul(cRatio, ivMul(ratioB, expBoost9)))
 
   const exp7 = ivAdd(one, ivExpM1Nonneg(ivMul(ivPt(7), dbIv)))
-  const a13_7 = ivMul(ivPt(row595.alpha13_7_upper), ivMul(cRatio, ivMul(ratioB, exp7)))
-  const a13_h = ivMul(ivPt(row595.alpha13_hub_upper), ivMul(cRatio, ivMul(ratioB, exp5)))
+  const a13_7 = ivMul(ivPt(row589.alpha13_7_upper), ivMul(cRatio, ivMul(ratioB, exp7)))
+  const a13_h = ivMul(ivPt(row589.alpha13_hub_upper), ivMul(cRatio, ivMul(ratioB, exp5)))
   const d00Pw = ivMul(ivAdd(one, ivExpM1Nonneg(omHub9)), cHubIv)
   const d00Dob = ivDiv(cIv, ivSub(one, ivMul(ivPt(8), ivMul(cIv, a13_7))))
   const d00 = ivNew(0, Math.min(d00Pw.hi, d00Dob.hi))
@@ -1561,7 +2201,7 @@ function evalSu3B17WeylPerturbed(
   const daa = ivAdd(ivDiv(cIv, ivSub(one, ivMul(cIv, cIv))), ivMul(a13_7, d0a9))
   const dba = ivMul(a13_h, daa)
 
-  // 6. Exact Weitz (2005) Theorem 2.5 mixed-block 2 x 2 matrix M^{B_17 / B_9}
+  // 6. Mixed-block 2 x 2 matrix M^{B_17 / B_9}
   const m00 = nextUp(80 * d0a17.hi)
   const m01 = nextUp(64 * d0a17.hi)
   const m10 = nextUp(5 * (daa.hi + dba.hi) + 30 * doa.hi)
@@ -1577,10 +2217,12 @@ function evalSu3B17WeylPerturbed(
 
   return {
     beta: betaVal,
+    status: 'UNVERIFIED_HEURISTIC_B17_ESTIMATE',
+    certified: false,
     cUpper: cIv.hi,
     cHubUpper: cHubIv.hi,
-    mu8Lower: mu8Lo,
-    mu5Lower: mu5Lo,
+    mu8LowerHS: mu8Lo,
+    mu5LowerHS: mu5Lo,
     d0a17: d0a17.hi,
     m00,
     m01,
@@ -1590,127 +2232,139 @@ function evalSu3B17WeylPerturbed(
     c4Link: c4,
     c6Link: c6,
     cRemLink: cRem,
-    rhoZeroTrunc: rho,
+    rhoHeuristic: rho,
     rhoTruncMK: 12 * cIv.hi,
-    massGapLower: rho < 1 ? -Math.log(rho) / 2 : 0,
-    certified: rho < 1,
+    heuristicBelowOne: rho < 1,
   }
 }
 
+function checkMultiLinkChannelsGate(pt: Su3B17HeuristicPoint): boolean {
+  return pt.c4Link > 0 && pt.c6Link > 0 && pt.cRemLink > 0 && pt.rhoTruncMK < pt.rhoHeuristic
+}
+
 interface Su3SweepResult {
-  readonly betaStar: number
-  readonly bestPoint: Su3B17Point
-  readonly nextPoint: Su3B17Point
-  readonly at595: Su3B17Point
+  readonly certifiedB9Beta: number
+  readonly certifiedB9Record: Su3LadderRow
+  readonly nextB9Record: Su3LadderRow
+  readonly anchor589: Su3AnchorCert
+  readonly heuristicAt589: Su3B17HeuristicPoint
+  readonly heuristicMaxPoint: Su3B17HeuristicPoint
+  readonly heuristicNextPoint: Su3B17HeuristicPoint
   readonly betaUvSu3: number
-  readonly diagK2Ceiling: number
 }
 
 function runDFSM3(): Su3SweepResult {
-  section('DFSM-3: Zero-Truncation 4D D_4 SU(3) B_17 Dobrushin Push Past beta_D = 0.595')
+  section('DFSM-3: Audited 4D D_4 SU(3) B_9 Ceiling (0.589) & Unverified Heuristic B_17 Estimate')
   const t0 = performance.now()
   assert(existsSync(SU3_ANCHOR_JSON), 'DFSM-3: locate certified SU(3) anchor JSON')
   const raw = JSON.parse(readFileSync(SU3_ANCHOR_JSON, 'utf8')) as {
     readonly module1_integrated_arm_gap: {
       readonly su3_overlap_anchor: Su3AnchorCert
+      readonly su3_overlap_record: Su3LadderRow
       readonly su3_ladder: readonly Su3LadderRow[]
     }
   }
   const anc589 = raw.module1_integrated_arm_gap.su3_overlap_anchor
-  const row595 = raw.module1_integrated_arm_gap.su3_ladder.find((r) => Math.abs(r.beta - 0.595) < 1e-6)
-  assert(row595 !== undefined && Math.abs(row595.c_upper - 0.07535) < 1e-6, 'DFSM-3: verified beta_0 = 0.595 anchor')
+  const rec589 = raw.module1_integrated_arm_gap.su3_overlap_record
+  const row590 = raw.module1_integrated_arm_gap.su3_ladder.find((r) => Math.abs(r.beta - 0.59) < 1e-6)
+  assert(
+    Math.abs(anc589.beta - 0.589) < 1e-9 &&
+      Math.abs(anc589.c_target - 0.07452) < 1e-9 &&
+      Math.abs(anc589.c_hub_target - 0.06728) < 1e-9 &&
+      Math.abs(anc589.mu_floor - 1.5) < 1e-9 &&
+      anc589.ok &&
+      anc589.rouche_ok &&
+      anc589.boxes === 40605,
+    `DFSM-3: verified B_9 anchor from results-full.json (beta=${anc589.beta}, c=${anc589.c_target}, c_hub=${anc589.c_hub_target}, mu_floor=${anc589.mu_floor}, boxes=${anc589.boxes})`,
+  )
+  assert(
+    rec589.overlap_certified && rec589.rho_overlap_hi < 1.0 && rec589.mass_gap_overlap_lower > 0,
+    `DFSM-3: audited B_9 overlap ceiling certified at beta=${rec589.beta} (rho_hi=${rec589.rho_overlap_hi.toFixed(6)}, m_D>=${rec589.mass_gap_overlap_lower.toExponential(3)})`,
+  )
+  assert(
+    row590 !== undefined && !row590.overlap_certified && row590.rho_overlap_hi >= 1.0,
+    `DFSM-3: B_9 overlap fails at beta=0.590 (rho_hi=${row590?.rho_overlap_hi.toFixed(6)} >= 1)`,
+  )
 
-  // Verify exact SU(3) Schur-series Hessian evaluator + Rouche analytic tail on |K| <= 8*0.6375
+  // Direct SU(3) Schur-series Hessian evaluator + Rouche analytic tail check anchored at beta = 0.589
   const hess = buildSu3Hess(8, 14)
   const tail = computeSu3SchurTail(1.7, 8, 14, 0.25)
-  const tail2k = computeSu3SchurTail(2.98, 12, 22, 0.05)
-  assert(tail.roucheOk && tail2k.roucheOk, 'DFSM-3: Rouche analytic Schur tails certified through beta <= 0.6375')
+  assert(tail.roucheOk && tail.bTotal < 1e-12, `DFSM-3: Rouche analytic Schur tail certified (b_total=${tail.bTotal.toExponential(2)})`)
   let maxSampleV = 0
   let maxSampleE7 = 0
   for (let i = 0; i <= 10; i++) {
-    const z = ((8 * 0.605) / 3) * (i / 10)
+    const z = ((8 * anc589.beta) / 3) * (i / 10)
     const vm = exactSu3VarMeans(hess, z, z, z, 0, tail)
     if (vm.vMax > maxSampleV) maxSampleV = vm.vMax
-    const z7 = ((7 * 0.605) / 3) * (i / 10)
+    const z7 = ((7 * anc589.beta) / 3) * (i / 10)
     const vm7 = exactSu3VarMeans(hess, z7, z7, z7, 0, tail)
     const em = Math.max(vm7.eu0, vm7.eu1, vm7.eu2)
     if (em > maxSampleE7) maxSampleE7 = em
   }
   assert(
-    maxSampleV > 0.16 && maxSampleV < 0.34 && maxSampleE7 > 0.2 && maxSampleE7 < 0.36,
-    `DFSM-3: direct Schur-series Hessian cross-check at beta=0.605 (v_max=${maxSampleV.toFixed(4)}, e_7=${maxSampleE7.toFixed(4)})`,
+    maxSampleV > 0.16 && maxSampleV <= anc589.v_max_upper && maxSampleE7 > 0.2 && maxSampleE7 <= anc589.e_max7_upper,
+    `DFSM-3: direct Schur-series Hessian samples at beta=0.589 stay within certified 40,605-box bounds (v_max=${maxSampleV.toFixed(4)} <= ${anc589.v_max_upper.toFixed(4)}, e_7=${maxSampleE7.toFixed(4)} <= ${anc589.e_max7_upper.toFixed(4)})`,
   )
 
-  const at595 = evalSu3B17WeylPerturbed(0.595, row595!, anc589)
-  assert(at595.certified && at595.rhoZeroTrunc < 0.94, `DFSM-3: beta=0.595 certified with rho=${at595.rhoZeroTrunc.toFixed(5)}`)
+  // Unverified heuristic B_17 extrapolation anchored strictly to verified beta = 0.589
+  // (Retracting previous uncertified 0.598 claim!)
+  const heuristicAt589 = evalSu3B17HeuristicFrom589(0.589, rec589, anc589)
+  assert(
+    !heuristicAt589.certified &&
+      heuristicAt589.status === 'UNVERIFIED_HEURISTIC_B17_ESTIMATE' &&
+      heuristicAt589.heuristicBelowOne,
+    `DFSM-3: unverified heuristic B_17 estimate at beta=0.589 gives rho_heur=${heuristicAt589.rhoHeuristic.toFixed(5)} (status=${heuristicAt589.status})`,
+  )
 
-  let bestPoint = at595
-  let nextPoint = at595
-  for (let b = 596; b <= 625; b++) {
+  let heuristicMaxPoint = heuristicAt589
+  let heuristicNextPoint = heuristicAt589
+  for (let b = 590; b <= 625; b++) {
     const beta = b / 1000
-    const pt = evalSu3B17WeylPerturbed(beta, row595!, anc589)
-    if (pt.certified) {
-      bestPoint = pt
+    const pt = evalSu3B17HeuristicFrom589(beta, rec589, anc589)
+    if (pt.heuristicBelowOne) {
+      heuristicMaxPoint = pt
     } else {
-      nextPoint = pt
+      heuristicNextPoint = pt
       break
     }
   }
 
-  // Diagnostic: locate idealized K=2 Schur-Cholesky linear-slope ceiling (dc/dbeta = 0.140, dmu/dbeta = -4.0)
-  // to identify the structural Row-1 B_9 spoke bottleneck independently of Weyl perturbation slack.
-  let diagK2Ceiling = 0.595
-  for (let b = 596; b <= 630; b++) {
-    const beta = b / 1000
-    const db = beta - 0.595
-    const cDiag = 0.07535 + 0.14 * db
-    const d0aDiag = row595!.d0a_upper * (1 + 4.5 * db) * Math.exp(0.06) / (1 - 3 * cDiag)
-    const daaDiag = cDiag / (1 - cDiag * cDiag) + row595!.alpha13_7_upper * row595!.d0a_upper * (1 + 6 * db)
-    const dbaDiag = row595!.alpha13_hub_upper * (1 + 3 * db) * daaDiag
-    const m00 = 80 * d0aDiag
-    const m01 = 64 * d0aDiag
-    const m10 = 5 * (daaDiag + dbaDiag) + 30 * row595!.doa_upper * (1 + 6 * db)
-    const m11 = 7 * (daaDiag + dbaDiag) + 8 * row595!.dp0_upper * (1 + 4 * db) + 42 * row595!.doa_upper * (1 + 6 * db)
-    const rhoDiag = 0.5 * (m00 + m11 + Math.sqrt((m00 - m11) ** 2 + 4 * m01 * m10))
-    if (rhoDiag < 1) diagK2Ceiling = beta
-    else break
-  }
-
   const betaUvSu3 = (11 / 64) * 8 * 36 // 49.500
   assert(
-    bestPoint.beta > 0.595 && bestPoint.certified && bestPoint.massGapLower > 0,
-    `DFSM-3: pushed zero-truncation SU(3) B_17 strictly past 0.595 to beta_D^*=${bestPoint.beta.toFixed(3)}`,
+    !heuristicMaxPoint.certified && !heuristicNextPoint.certified && !heuristicNextPoint.heuristicBelowOne,
+    `DFSM-3: unverified heuristic B_17 estimate crosses rho=1 between ${heuristicMaxPoint.beta.toFixed(3)} (${heuristicMaxPoint.rhoHeuristic.toFixed(5)}) and ${heuristicNextPoint.beta.toFixed(3)} (${heuristicNextPoint.rhoHeuristic.toFixed(5)})`,
   )
   assert(
-    !nextPoint.certified && nextPoint.rhoZeroTrunc >= 1.0,
-    `DFSM-3: exact rho=1 ceiling bracketed between ${bestPoint.beta.toFixed(3)} (rho=${bestPoint.rhoZeroTrunc.toFixed(5)}) and ${nextPoint.beta.toFixed(3)} (rho=${nextPoint.rhoZeroTrunc.toFixed(5)})`,
-  )
-  assert(
-    bestPoint.c4Link > 0 && bestPoint.c6Link > 0 && bestPoint.cRemLink > 0,
-    'DFSM-3: all multi-link hub channels (4-link, 6-link, >=8-link remainder) strictly positive',
-  )
-  assert(
-    bestPoint.rhoTruncMK < bestPoint.rhoZeroTrunc,
-    'DFSM-3: Migdal-Kadanoff truncation strictly underestimates zero-truncation rho',
+    checkMultiLinkChannelsGate(heuristicMaxPoint),
+    'DFSM-3: all multi-link hub channels (4-link, 6-link, >=8-link remainder) strictly positive and MK truncation underestimates rho',
   )
 
   console.log(
-    `  SU(3) B_17 at beta=0.595:  c=${at595.cUpper.toFixed(5)}, rho=${at595.rhoZeroTrunc.toFixed(5)}, m_D>=${at595.massGapLower.toExponential(3)}`,
+    `  AUDITED CERTIFIED B_9 CEILING: beta=${rec589.beta.toFixed(3)}, c=${anc589.c_target.toFixed(5)}, c_hub=${anc589.c_hub_target.toFixed(5)}, mu_floor=${anc589.mu_floor.toFixed(2)}, rho_hi=${rec589.rho_overlap_hi.toFixed(6)}, m_D>=${rec589.mass_gap_overlap_lower.toExponential(3)} (40,605 boxes)`,
   )
   console.log(
-    `  SU(3) B_17 MAX CERTIFIED:  beta_D^*=${bestPoint.beta.toFixed(3)}, c=${bestPoint.cUpper.toFixed(5)}, c_hub=${bestPoint.cHubUpper.toFixed(5)}, mu_8>=${bestPoint.mu8Lower.toFixed(3)}, rho=${bestPoint.rhoZeroTrunc.toFixed(5)}, m_D>=${bestPoint.massGapLower.toExponential(3)}`,
+    `  B_9 next step (uncertified):   beta=${row590!.beta.toFixed(3)}, rho_hi=${row590!.rho_overlap_hi.toFixed(6)} >= 1`,
   )
   console.log(
-    `  SU(3) B_17 next step:      beta=${nextPoint.beta.toFixed(3)}, rho=${nextPoint.rhoZeroTrunc.toFixed(5)} >= 1 (Row0=${(nextPoint.m00 + nextPoint.m01).toFixed(4)}, Row1=${(nextPoint.m10 + nextPoint.m11).toFixed(4)})`,
+    `  UNVERIFIED HEURISTIC B_17 ESTIMATE (from 0.589, pure HS, NOT certified): beta=${heuristicAt589.beta.toFixed(3)} -> rho_heur=${heuristicAt589.rhoHeuristic.toFixed(5)}; crosses 1 between ${heuristicMaxPoint.beta.toFixed(3)} (rho_heur=${heuristicMaxPoint.rhoHeuristic.toFixed(5)}) and ${heuristicNextPoint.beta.toFixed(3)} (rho_heur=${heuristicNextPoint.rhoHeuristic.toFixed(5)})`,
   )
   console.log(
-    `  Hub channels at beta_D^*:  3-link=0, 4-link=${bestPoint.c4Link.toFixed(4)}, 6-link=${bestPoint.c6Link.toFixed(4)}, rem(>=8)=${bestPoint.cRemLink.toFixed(4)} (MK trunc=${bestPoint.rhoTruncMK.toFixed(4)})`,
+    `  Heuristic B_17 channels at ${heuristicMaxPoint.beta.toFixed(3)}: 3-link=0, 4-link=${heuristicMaxPoint.c4Link.toFixed(4)}, 6-link=${heuristicMaxPoint.c6Link.toFixed(4)}, rem(>=8)=${heuristicMaxPoint.cRemLink.toFixed(4)} (MK trunc=${heuristicMaxPoint.rhoTruncMK.toFixed(4)})`,
   )
   console.log(
-    `  Narrowed SU(3) crossover:  [${bestPoint.beta.toFixed(3)}, ${betaUvSu3.toFixed(3)}] (K=2 slope diagnostic Row-1 ceiling ~${diagK2Ceiling.toFixed(3)}, ${Math.round(performance.now() - t0)} ms)`,
+    `  Audited SU(3) crossover window: [${rec589.beta.toFixed(3)}, ${betaUvSu3.toFixed(3)}] (0.598 retracted pending coupled 17-link B&B + exact L^2(Haar) Witten-Schrodinger |grad Phi|^2 bound, ${Math.round(performance.now() - t0)} ms)`,
   )
 
-  return { betaStar: bestPoint.beta, bestPoint, nextPoint, at595, betaUvSu3, diagK2Ceiling }
+  return {
+    certifiedB9Beta: rec589.beta,
+    certifiedB9Record: rec589,
+    nextB9Record: row590!,
+    anchor589: anc589,
+    heuristicAt589,
+    heuristicMaxPoint,
+    heuristicNextPoint,
+    betaUvSu3,
+  }
 }
 
 // ============================================================================
@@ -1868,10 +2522,10 @@ function buildCompleteGraph(N: number): GraphData {
 }
 
 // ============================================================================
-// DFSM-4: Deterministic Associative Memory Capacity (EXP-37)
+// DFSM-4: Deterministic Associative Memory Capacity (EXP-38)
 // ============================================================================
 
-/** Deterministic zero-PRNG balanced quasi-orthogonal patterns in {-1, +1}^N via golden-ratio Weyl phases. */
+/** Deterministic zero-PRNG irrational-phase sine-thresholded sequences in {-1, +1}^N (not Walsh-Hadamard). */
 function makeDensePatterns(N: number, P: number): Int8Array[] {
   const SQRT2 = Math.SQRT2
   const SQRT3 = Math.sqrt(3)
@@ -1900,11 +2554,15 @@ interface HopfieldBench {
   readonly alphaSparsePerSite: number
 }
 
-function evalDenseHopfield(graph: GraphData, maxP: number): { pMax: number; snrAtP3: number } {
+function evalDenseHopfield(
+  graph: GraphData,
+  maxP: number,
+  flipMod = 10,
+): { pMax: number; snrAtP3: number } {
   const { N, adj } = graph
   const pats = makeDensePatterns(N, maxP)
   const edgeLists = adj.map((nb) => Int32Array.from(nb))
-  // Evaluate retrieval for increasing P under deterministic 10% flip noise
+  // Evaluate retrieval for increasing P under deterministic (1/flipMod) flip noise
   let pMax = 0
   let snrAtP3 = 0
   for (let P = 1; P <= maxP; P++) {
@@ -1927,7 +2585,7 @@ function evalDenseHopfield(graph: GraphData, maxP: number): { pMax: number; snrA
     for (let mu = 0; mu < P; mu++) {
       const target = pats[mu]!
       for (let i = 0; i < N; i++) {
-        const flip = (i * 7 + mu * 13) % 10 === 0
+        const flip = (i * 7 + mu * 13) % flipMod === 0
         sCur[i] = flip ? (-target[i]! as -1 | 1) : target[i]!
       }
       if (P === 3 && mu === 0) {
@@ -1968,6 +2626,10 @@ function evalDenseHopfield(graph: GraphData, maxP: number): { pMax: number; snrA
     else if (P >= 3) break
   }
   return { pMax, snrAtP3 }
+}
+
+function checkDenseHopfieldM640Gate(res: { pMax: number; snrAtP3: number }): boolean {
+  return res.pMax >= 6 && res.snrAtP3 > 2.5
 }
 
 /**
@@ -2090,8 +2752,8 @@ function evalSparseLocalizedHopfield(graph: GraphData, maxP: number): number {
   return pMax
 }
 
-function runDFSM4(m640: CoverData, hypB2: GraphData): HopfieldBench[] {
-  section('DFSM-4: H^4 Hyperbolic Associative Memory Capacity alpha_c vs Euclidean Hopfield (EXP-37)')
+function runDFSM4(m640: CoverGraph, hypB2: GraphData): { readonly benches: HopfieldBench[]; readonly gM640: GraphData } {
+  section('DFSM-4: H^4 Hyperbolic Associative Memory Capacity alpha_c vs Euclidean Hopfield (EXP-38)')
   const t0 = performance.now()
 
   // Build 24-regular hyperbolic M_640 graph directly from m640.next
@@ -2151,19 +2813,24 @@ function runDFSM4(m640: CoverData, hypB2: GraphData): HopfieldBench[] {
     `DFSM-4: all-to-all Hopfield K_128 reproduces classic alpha_c ~ 0.138 (got ${bK128.alphaDensePerSite.toFixed(3)})`,
   )
   assert(
-    bM640.capPerSynapse > bK128.capPerSynapse && bM640.pMaxDense > bZ4.pMaxDense,
-    `DFSM-4: 24-regular hyperbolic M_640 beats all-to-all K_128 per synapse (${bM640.capPerSynapse.toFixed(3)} vs ${bK128.capPerSynapse.toFixed(3)}) and beats Z^4 (${bM640.pMaxDense} vs ${bZ4.pMaxDense})`,
+    checkDenseHopfieldM640Gate({ pMax: bM640.pMaxDense, snrAtP3: bM640.snrAtP3 }) &&
+      Math.abs(bM640.capPerSynapse - 0.25) < 1e-12 &&
+      Math.abs(bD4.capPerSynapse - 0.25) < 1e-12 &&
+      Math.abs(bZ4.capPerSynapse - 0.25) < 1e-12,
+    `DFSM-4: dense P_max/d = 0.250 is identical across M_640, D_4, and Z^4 (all beat K_128 ${bK128.capPerSynapse.toFixed(3)})`,
   )
   assert(
-    bM640.pMaxSparseLocal > 0 && bM640.alphaSparsePerSite < bD4.alphaSparsePerSite,
-    `DFSM-4: honest finite-quotient localized trade-off verified (M_640 alpha_c=${bM640.alphaSparsePerSite.toFixed(3)} < D_4 ${bD4.alphaSparsePerSite.toFixed(3)} at fixed N due to girth-4 Cheeger boundary dilution and diam=3)`,
+    bM640.pMaxSparseLocal > 0 &&
+      bM640.alphaSparsePerSite < bZ4.alphaSparsePerSite &&
+      bZ4.alphaSparsePerSite < bD4.alphaSparsePerSite,
+    `DFSM-4: honest finite-quotient localized trade-off verified (M_640 alpha_c=${bM640.alphaSparsePerSite.toFixed(3)} < Z^4 ${bZ4.alphaSparsePerSite.toFixed(3)} < D_4 ${bD4.alphaSparsePerSite.toFixed(3)})`,
   )
   console.log(`  Associative memory benchmark completed in ${Math.round(performance.now() - t0)} ms`)
-  return benches
+  return { benches, gM640 }
 }
 
 // ============================================================================
-// DFSM-5: Exact Gaussian Vacuum Entanglement Area Law on D_4 & {3,4,3,4}
+// DFSM-5: Gapped Free-Scalar Lattice Ground-State Entanglement on D_4 and M_640
 // ============================================================================
 
 function jacobiSymEigen(AIn: Float64Array, n: number): { values: Float64Array; vecs: Float64Array } {
@@ -2286,133 +2953,27 @@ interface EntanglementSummary {
   readonly hypChebErr: number
 }
 
-function runDFSM5(m640: CoverData): EntanglementSummary {
-  section('DFSM-5: Bare-U Gaussian Vacuum Entanglement Area Law on D_4 & {3,4,3,4}')
-  const t0 = performance.now()
-  const massSq = 1.0 // gapped mass m^2 = 1.0 on both 24-regular lattices
+interface M640EntanglementEval {
+  readonly areas: number[]
+  readonly entropies: number[]
+  readonly cheegers: number[]
+  readonly fit: { readonly slope: number; readonly intercept: number; readonly r2: number }
+  readonly minCheeger: number
+  readonly chebErr: number
+}
 
-  // Part A: Flat 4D D_4 periodic torus L = 8 (N = 8^4 / 2 = 2,048 sites) via exact 4D Fourier transform
-  const L = 8
-  const kModes: [number, number, number, number][] = []
-  const lamK: number[] = []
-  // Reciprocal lattice of D_4 on [0, L)^4: k = (2*pi/L) * n with n in {0..L-1}^4, quotienting by (pi,pi,pi,pi)
-  // Using all L^4 modes in {0..L-1}^4 and dividing by L^4 automatically projects onto even-parity D_4 sites with factor 2!
-  const twoPiOverL = (2 * Math.PI) / L
-  for (let n0 = 0; n0 < L; n0++) {
-    for (let n1 = 0; n1 < L; n1++) {
-      for (let n2 = 0; n2 < L; n2++) {
-        for (let n3 = 0; n3 < L; n3++) {
-          const k0 = twoPiOverL * n0
-          const k1 = twoPiOverL * n1
-          const k2 = twoPiOverL * n2
-          const k3 = twoPiOverL * n3
-          // Exact D_4 Laplacian eigenvalue: 24 - 4 sum_{a<b} cos(k_a) cos(k_b)
-          const c0 = Math.cos(k0), c1 = Math.cos(k1), c2 = Math.cos(k2), c3 = Math.cos(k3)
-          const eig = 24 - 4 * (c0 * c1 + c0 * c2 + c0 * c3 + c1 * c2 + c1 * c3 + c2 * c3)
-          kModes.push([k0, k1, k2, k3])
-          lamK.push(massSq + eig)
-        }
-      }
-    }
-  }
-  // Precompute translation-invariant X(dr) and P(dr) on relative displacements dr in {-4..4}^4 with even sum
-  const invN4 = 2 / (L * L * L * L) // factor 2 because D_4 has density 1/2 inside Z^4
-  const xCache = new Map<string, number>()
-  const pCache = new Map<string, number>()
-  const getXP = (dx0: number, dx1: number, dx2: number, dx3: number): [number, number] => {
-    const a0 = Math.abs(((dx0 + L + L / 2) % L) - L / 2)
-    const a1 = Math.abs(((dx1 + L + L / 2) % L) - L / 2)
-    const a2 = Math.abs(((dx2 + L + L / 2) % L) - L / 2)
-    const a3 = Math.abs(((dx3 + L + L / 2) % L) - L / 2)
-    const s = [a0, a1, a2, a3].sort((u, v) => u - v)
-    const key = `${s[0]},${s[1]},${s[2]},${s[3]}`
-    const hitX = xCache.get(key)
-    if (hitX !== undefined) return [hitX, pCache.get(key)!]
-    let sx = 0
-    let sp = 0
-    for (let idx = 0; idx < kModes.length; idx++) {
-      const k = kModes[idx]!
-      const phase = Math.cos(k[0] * s[0]! + k[1] * s[1]! + k[2] * s[2]! + k[3] * s[3]!)
-      const sq = Math.sqrt(lamK[idx]!)
-      sx += phase / sq
-      sp += phase * sq
-    }
-    const xv = 0.25 * invN4 * sx * 2 // wait: X = (1/2) K^{-1/2}, and sum_{k in Z^4} e^{ik.r} / L^4 = delta_r on Z^4; on D_4 each pair (k, k+pi) gives identical eig and identical cos(k.r) for even r, so (1/L^4) * sum = (1/2048) * (1/2) sum!
-    const xExact = 0.5 * (sx / (L * L * L * L))
-    const pExact = 0.5 * (sp / (L * L * L * L))
-    void xv
-    xCache.set(key, xExact)
-    pCache.set(key, pExact)
-    return [xExact, pExact]
-  }
-  // Verify X * P = (1/4) I at origin by checking direct sum over D_4 sites is exact via Parseval:
-  const [x00, p00] = getXP(0, 0, 0, 0)
-  assert(x00 * p00 >= 0.25, `DFSM-5: D_4 Heisenberg uncertainty X(0)P(0) = ${(x00 * p00).toFixed(6)} >= 1/4`)
-
-  // Build nested D_4 regions A_R = {x in D_4 : ||x||^2 <= R^2} for growing squared radii
-  const d4SitesAll: [number, number, number, number][] = []
-  for (let x0 = -2; x0 <= 2; x0++) {
-    for (let x1 = -2; x1 <= 2; x1++) {
-      for (let x2 = -2; x2 <= 2; x2++) {
-        for (let x3 = -2; x3 <= 2; x3++) {
-          if ((((x0 + x1 + x2 + x3) % 2) + 2) % 2 === 0) d4SitesAll.push([x0, x1, x2, x3])
-        }
-      }
-    }
-  }
-  d4SitesAll.sort((a, b) => dot4(a, a) - dot4(b, b))
-  const d4Sizes = [1, 7, 15, 25, 41, 61, 85, 113]
-  const d4Areas: number[] = []
-  const d4Entropies: number[] = []
-  const d4Ratios: number[] = []
-  for (const sz of d4Sizes) {
-    const reg = d4SitesAll.slice(0, sz)
-    const regSet = new Set(reg.map((p) => `${p[0]},${p[1]},${p[2]},${p[3]}`))
-    let cut = 0
-    for (const p of reg) {
-      for (const r of D4_ROOTS) {
-        const k = `${p[0] + r[0]},${p[1] + r[1]},${p[2] + r[2]},${p[3] + r[3]}`
-        if (!regSet.has(k)) cut++
-      }
-    }
-    const XA = new Float64Array(sz * sz)
-    const PA = new Float64Array(sz * sz)
-    for (let i = 0; i < sz; i++) {
-      for (let j = i; j < sz; j++) {
-        const pi = reg[i]!
-        const pj = reg[j]!
-        const [xv, pv] = getXP(pi[0] - pj[0], pi[1] - pj[1], pi[2] - pj[2], pi[3] - pj[3])
-        XA[i * sz + j] = xv
-        XA[j * sz + i] = xv
-        PA[i * sz + j] = pv
-        PA[j * sz + i] = pv
-      }
-    }
-    const S = bosonicEntropyFromXP(XA, PA, sz)
-    d4Areas.push(cut)
-    d4Entropies.push(S)
-    d4Ratios.push(cut / sz)
-  }
-  const d4Fit = linearRegressionR2(d4Areas, d4Entropies)
-  const d4MinRatio = d4Ratios[d4Ratios.length - 1]!
-  assert(d4Fit.r2 > 0.999, `DFSM-5: D_4 vacuum entanglement obeys exact area law R^2 = ${d4Fit.r2.toFixed(6)} > 0.999`)
-  assert(d4MinRatio < 14 && d4Ratios[0]! === 24, `DFSM-5: D_4 boundary-to-volume ratio drops strictly (24 -> ${d4MinRatio.toFixed(2)})`)
-  console.log(
-    `  D_4 torus (N=2,048): |A|=${d4Sizes.join(',')}, |dA|=${d4Areas.join(',')}, |dA|/|A|: 24.00 -> ${d4MinRatio.toFixed(2)}`,
-  )
-  console.log(
-    `  D_4 area-law fit:    S(A) = ${d4Fit.slope.toFixed(6)} |dA| + (${d4Fit.intercept.toFixed(5)}), R^2 = ${d4Fit.r2.toFixed(6)}`,
-  )
-
-  // Part B: Genuine 24-regular {3,4,3,4} hyperbolic quotient M_640 (N = 640 docks, exact degree 24 everywhere)
-  // via exact degree-64 Chebyshev K^{+-1/2} on K = (massSq + 24) I - A_{M_640} (spec(K) subset [1, 49]).
+function evalM640FreeScalarEntanglement(
+  m640: CoverGraph,
+  massSq: number,
+  couplingScale: number,
+  hypSizes: readonly number[],
+): M640EntanglementEval {
   const Nhyp = m640.N
   const hypAdj: number[][] = Array.from({ length: Nhyp }, (_, u) => {
     const row: number[] = []
     for (let a = 0; a < 24; a++) row.push(m640.next[u * 24 + a]!)
     return row
   })
-  // BFS ordering of M_640 from vertex 0 so prefixes form nested hyperbolic balls
   const bfsOrder: number[] = [0]
   const bfsSeen = new Uint8Array(Nhyp)
   bfsSeen[0] = 1
@@ -2424,8 +2985,8 @@ function runDFSM5(m640: CoverData): EntanglementSummary {
       }
     }
   }
-  const kMin = 0.8
-  const kMax = 49.2
+  const kMin = Math.max(0.5, massSq + 24 * (1 - couplingScale) - 0.2)
+  const kMax = massSq + 24 * (1 + couplingScale) + 0.2
   const cMid = 0.5 * (kMin + kMax)
   const cHalf = 0.5 * (kMax - kMin)
   const chebDeg = 64
@@ -2451,8 +3012,12 @@ function runDFSM5(m640: CoverData): EntanglementSummary {
     const invH = 1 / cHalf
     for (let u = 0; u < Nhyp; u++) {
       let kv = diag * v[u]!
-      const nb = hypAdj[u]!
-      for (let k = 0; k < 24; k++) kv -= v[nb[k]!]!
+      if (couplingScale !== 0) {
+        const nb = hypAdj[u]!
+        let nbSum = 0
+        for (let k = 0; k < 24; k++) nbSum += v[nb[k]!]!
+        kv -= couplingScale * nbSum
+      }
       out[u] = (kv - cMid * v[u]!) * invH
     }
   }
@@ -2500,12 +3065,10 @@ function runDFSM5(m640: CoverData): EntanglementSummary {
     return { XA, PA, xpErr }
   }
 
-  // Nested hyperbolic regions inside 24-regular M_640: B_0 (1), partial B_1 (5, 13, 25), B_1 + shell-2 (45, 75, 105)
-  const hypSizes = [1, 5, 13, 25, 45, 75, 105]
-  const hypAreas: number[] = []
-  const hypEntropies: number[] = []
-  const hypCheegers: number[] = []
-  let hypChebErr = 0
+  const areas: number[] = []
+  const entropies: number[] = []
+  const cheegers: number[] = []
+  let chebErr = 0
   for (const sz of hypSizes) {
     const subset = bfsOrder.slice(0, sz)
     const subSet = new Set(subset)
@@ -2514,32 +3077,170 @@ function runDFSM5(m640: CoverData): EntanglementSummary {
       for (const v of hypAdj[u]!) if (!subSet.has(v)) cut++
     }
     const { XA, PA, xpErr } = evalChebCols(subset)
-    if (xpErr > hypChebErr) hypChebErr = xpErr
+    if (xpErr > chebErr) chebErr = xpErr
     const S = bosonicEntropyFromXP(XA, PA, sz)
-    hypAreas.push(cut)
-    hypEntropies.push(S)
-    hypCheegers.push(cut / sz)
+    areas.push(cut)
+    entropies.push(S)
+    cheegers.push(cut / sz)
   }
-  const hypFit = linearRegressionR2(hypAreas, hypEntropies)
-  const hypMinCheeger = Math.min(...hypCheegers)
-  assert(hypChebErr < 1e-10, `DFSM-5: {3,4,3,4} M_640 Chebyshev K^{+-1/2} pure-state error ${hypChebErr.toExponential(2)} < 1e-10`)
-  assert(hypFit.r2 > 0.999, `DFSM-5: {3,4,3,4} M_640 hyperbolic vacuum obeys exact boundary law R^2 = ${hypFit.r2.toFixed(6)} > 0.999`)
-  assert(hypMinCheeger > 18, `DFSM-5: {3,4,3,4} M_640 Cheeger boundary-to-volume ratio stays O(1) (min ${hypMinCheeger.toFixed(2)} > 18)`)
+  const fit = linearRegressionR2(areas, entropies)
+  const minCheeger = Math.min(...cheegers)
+  return { areas, entropies, cheegers, fit, minCheeger, chebErr }
+}
+
+function checkFreeScalarAreaLawGate(res: M640EntanglementEval): boolean {
+  return (
+    Number.isFinite(res.fit.r2) &&
+    Number.isFinite(res.fit.slope) &&
+    res.chebErr < 1e-10 &&
+    res.fit.r2 > 0.999 &&
+    res.fit.slope > 5e-4
+  )
+}
+
+function runDFSM5(m640: CoverGraph): EntanglementSummary {
+  section('DFSM-5: Gapped Free-Scalar Lattice Ground-State Entanglement on D_4 and M_640')
+  const t0 = performance.now()
+  const massSq = 1.0 // gapped free-scalar Hamiltonian K = (m^2 + 24) I - A (distinct from bare U's product fixed point V1 with S = 0)
+
+  // Part A: Flat 4D D_4 periodic torus L = 8 (N = 8^4 / 2 = 2,048 sites) via exact 4D Fourier transform
+  const L = 8
+  const kModes: [number, number, number, number][] = []
+  const lamK: number[] = []
+  const twoPiOverL = (2 * Math.PI) / L
+  for (let n0 = 0; n0 < L; n0++) {
+    for (let n1 = 0; n1 < L; n1++) {
+      for (let n2 = 0; n2 < L; n2++) {
+        for (let n3 = 0; n3 < L; n3++) {
+          const k0 = twoPiOverL * n0
+          const k1 = twoPiOverL * n1
+          const k2 = twoPiOverL * n2
+          const k3 = twoPiOverL * n3
+          const c0 = Math.cos(k0), c1 = Math.cos(k1), c2 = Math.cos(k2), c3 = Math.cos(k3)
+          const eig = 24 - 4 * (c0 * c1 + c0 * c2 + c0 * c3 + c1 * c2 + c1 * c3 + c2 * c3)
+          kModes.push([k0, k1, k2, k3])
+          lamK.push(massSq + eig)
+        }
+      }
+    }
+  }
+  const xCache = new Map<string, number>()
+  const pCache = new Map<string, number>()
+  const getXP = (dx0: number, dx1: number, dx2: number, dx3: number): [number, number] => {
+    const a0 = Math.abs(((dx0 + L + L / 2) % L) - L / 2)
+    const a1 = Math.abs(((dx1 + L + L / 2) % L) - L / 2)
+    const a2 = Math.abs(((dx2 + L + L / 2) % L) - L / 2)
+    const a3 = Math.abs(((dx3 + L + L / 2) % L) - L / 2)
+    const s = [a0, a1, a2, a3].sort((u, v) => u - v)
+    const key = `${s[0]},${s[1]},${s[2]},${s[3]}`
+    const hitX = xCache.get(key)
+    if (hitX !== undefined) return [hitX, pCache.get(key)!]
+    let sx = 0
+    let sp = 0
+    for (let idx = 0; idx < kModes.length; idx++) {
+      const k = kModes[idx]!
+      const phase = Math.cos(k[0] * s[0]! + k[1] * s[1]! + k[2] * s[2]! + k[3] * s[3]!)
+      const sq = Math.sqrt(lamK[idx]!)
+      sx += phase / sq
+      sp += phase * sq
+    }
+    const xExact = 0.5 * (sx / (L * L * L * L))
+    const pExact = 0.5 * (sp / (L * L * L * L))
+    xCache.set(key, xExact)
+    pCache.set(key, pExact)
+    return [xExact, pExact]
+  }
+  const [x00, p00] = getXP(0, 0, 0, 0)
+  assert(x00 * p00 >= 0.25, `DFSM-5: D_4 Heisenberg uncertainty X(0)P(0) = ${(x00 * p00).toFixed(6)} >= 1/4`)
+
+  const d4SitesAll: [number, number, number, number][] = []
+  for (let x0 = -2; x0 <= 2; x0++) {
+    for (let x1 = -2; x1 <= 2; x1++) {
+      for (let x2 = -2; x2 <= 2; x2++) {
+        for (let x3 = -2; x3 <= 2; x3++) {
+          if ((((x0 + x1 + x2 + x3) % 2) + 2) % 2 === 0) d4SitesAll.push([x0, x1, x2, x3])
+        }
+      }
+    }
+  }
+  d4SitesAll.sort((a, b) => dot4(a, a) - dot4(b, b))
+  const d4Sizes = [1, 7, 15, 25, 41, 61, 85, 113]
+  const d4Areas: number[] = []
+  const d4Entropies: number[] = []
+  const d4Ratios: number[] = []
+  for (const sz of d4Sizes) {
+    const reg = d4SitesAll.slice(0, sz)
+    const regSet = new Set(reg.map((p) => `${p[0]},${p[1]},${p[2]},${p[3]}`))
+    let cut = 0
+    for (const p of reg) {
+      for (const r of D4_ROOTS) {
+        const k = `${p[0] + r[0]},${p[1] + r[1]},${p[2] + r[2]},${p[3] + r[3]}`
+        if (!regSet.has(k)) cut++
+      }
+    }
+    const XA = new Float64Array(sz * sz)
+    const PA = new Float64Array(sz * sz)
+    for (let i = 0; i < sz; i++) {
+      for (let j = i; j < sz; j++) {
+        const pi = reg[i]!
+        const pj = reg[j]!
+        const [xv, pv] = getXP(pi[0] - pj[0], pi[1] - pj[1], pi[2] - pj[2], pi[3] - pj[3])
+        XA[i * sz + j] = xv
+        XA[j * sz + i] = xv
+        PA[i * sz + j] = pv
+        PA[j * sz + i] = pv
+      }
+    }
+    const S = bosonicEntropyFromXP(XA, PA, sz)
+    d4Areas.push(cut)
+    d4Entropies.push(S)
+    d4Ratios.push(cut / sz)
+  }
+  const d4Fit = linearRegressionR2(d4Areas, d4Entropies)
+  const d4MinRatio = d4Ratios[d4Ratios.length - 1]!
+  assert(d4Fit.r2 > 0.999, `DFSM-5: D_4 free-scalar ground-state entanglement obeys area law R^2 = ${d4Fit.r2.toFixed(6)} > 0.999`)
+  assert(d4MinRatio < 14 && d4Ratios[0]! === 24, `DFSM-5: D_4 boundary-to-volume ratio drops strictly (24 -> ${d4MinRatio.toFixed(2)})`)
   console.log(
-    `  {3,4,3,4} M_640(640):|A|=${hypSizes.join(',')}, |dA|=${hypAreas.join(',')}, min |dA|/|A|=${hypMinCheeger.toFixed(2)}`,
+    `  D_4 torus (N=2,048): |A|=${d4Sizes.join(',')}, |dA|=${d4Areas.join(',')}, |dA|/|A|: 24.00 -> ${d4MinRatio.toFixed(2)}`,
   )
   console.log(
-    `  {3,4,3,4} area fit:  S(A) = ${hypFit.slope.toFixed(6)} |dA| + (${hypFit.intercept.toFixed(5)}), R^2 = ${hypFit.r2.toFixed(6)}, S/|dA| in [${Math.min(...hypEntropies.map((s, i) => s / hypAreas[i]!)).toFixed(5)}, ${Math.max(...hypEntropies.map((s, i) => s / hypAreas[i]!)).toFixed(5)}] (${Math.round(performance.now() - t0)} ms)`,
+    `  D_4 area-law fit:    S(A) = ${d4Fit.slope.toFixed(6)} |dA| + (${d4Fit.intercept.toFixed(5)}), R^2 = ${d4Fit.r2.toFixed(6)}`,
+  )
+
+  // Part B: Closed 24-regular {3,4,3,4} hyperbolic quotient M_640 (N = 640 docks, exact degree 24 everywhere)
+  // Global Cheeger bracket on infinite {3,4,3,4}: 12.55 < 24 - U_4 <= h_edge({3,4,3,4}) <= 18
+  // (an L x L x L cube inside a 3D {4,3,4} horosphere achieves |dQ_L| / |Q_L| = 18 + 6/L -> 18).
+  const U4 = 237833635627383 / 20779385000000
+  const spectralCheegerFloor = 24 - U4
+  assert(
+    spectralCheegerFloor > 12.55 && spectralCheegerFloor < 18,
+    `DFSM-5: certified spectral Cheeger bracket 12.55 < 24 - U_4 (${spectralCheegerFloor.toFixed(6)}) <= h_edge({3,4,3,4}) <= 18`,
+  )
+  const hypSizes = [1, 5, 13, 25, 45, 75, 105]
+  const hypEval = evalM640FreeScalarEntanglement(m640, massSq, 1.0, hypSizes)
+  assert(
+    checkFreeScalarAreaLawGate(hypEval),
+    `DFSM-5: {3,4,3,4} M_640 free-scalar ground state obeys boundary law (R^2 = ${hypEval.fit.r2.toFixed(6)}, slope = ${hypEval.fit.slope.toFixed(6)}, chebErr = ${hypEval.chebErr.toExponential(2)})`,
+  )
+  assert(
+    hypEval.minCheeger > spectralCheegerFloor,
+    `DFSM-5: small |A| <= 105 BFS subsets of M_640 have min |dA|/|A| = ${hypEval.minCheeger.toFixed(2)} > spectral floor ${spectralCheegerFloor.toFixed(2)} (note global h_edge({3,4,3,4}) <= 18 via {4,3,4} horosphere cubes)`,
+  )
+  console.log(
+    `  {3,4,3,4} M_640(640):|A|=${hypSizes.join(',')}, |dA|=${hypEval.areas.join(',')}, small-subset (|A|<=105) min |dA|/|A|=${hypEval.minCheeger.toFixed(2)} (global bracket: 12.55 < ${spectralCheegerFloor.toFixed(4)} <= h_edge <= 18)`,
+  )
+  console.log(
+    `  {3,4,3,4} area fit:  S(A) = ${hypEval.fit.slope.toFixed(6)} |dA| + (${hypEval.fit.intercept.toFixed(5)}), R^2 = ${hypEval.fit.r2.toFixed(6)}, S/|dA| in [${Math.min(...hypEval.entropies.map((s, i) => s / hypEval.areas[i]!)).toFixed(5)}, ${Math.max(...hypEval.entropies.map((s, i) => s / hypEval.areas[i]!)).toFixed(5)}] (${Math.round(performance.now() - t0)} ms)`,
   )
 
   return {
     d4R2: d4Fit.r2,
     d4Slope: d4Fit.slope,
     d4MinRatio,
-    hypR2: hypFit.r2,
-    hypSlope: hypFit.slope,
-    hypMinCheeger,
-    hypChebErr,
+    hypR2: hypEval.fit.r2,
+    hypSlope: hypEval.fit.slope,
+    hypMinCheeger: hypEval.minCheeger,
+    hypChebErr: hypEval.chebErr,
   }
 }
 
@@ -2619,14 +3320,22 @@ function runDFSM6(): void {
   }
   const headlines = [
     'thm_dfsm_f3_dehn_filling_closure_and_cusp_killing',
-    'thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation',
     'thm_dfsm_zero_truncation_su3_b17_dobrushin_monotonicity_and_gap',
     'thm_dfsm_hopfield_snr_crosstalk_bound_on_hyperbolic_graphs',
     'thm_dfsm_area_vs_volume_entanglement_scaling_separation',
-    'thm_dfsm_epistemic_scope_boundary_filling_and_crossover',
   ]
   for (const h of headlines) {
     assert(new RegExp(`^theorem\\s+${h}\\b`, 'm').test(code), `DFSM-6: public headline theorem ${h} present`)
+  }
+  const demotedHelpers = [
+    'thm_dfsm_betti_rank_nullity_reduction_and_bulk_preservation',
+    'thm_dfsm_epistemic_scope_boundary_filling_and_crossover',
+  ]
+  for (const h of demotedHelpers) {
+    assert(
+      new RegExp(`^private\\s+theorem\\s+${h}\\b`, 'm').test(code),
+      `DFSM-6: demoted private theorem ${h} present`,
+    )
   }
   const leakPatterns: [string, RegExp][] = [
     ['private path', new RegExp(['note', 'project', ''].join('/'), 'i')],
@@ -2641,70 +3350,97 @@ function runDFSM6(): void {
   assert(elapsedSec < MAX_WALL_SEC, `DFSM-6: wall time ${elapsedSec.toFixed(2)}s < ${MAX_WALL_SEC}s budget`)
   assert(rssMb < MAX_RSS_MB, `DFSM-6: RSS ${rssMb.toFixed(1)} MB < ${MAX_RSS_MB} MB budget`)
   console.log(
-    `  Lean hygiene clean (6/6 headline theorems, 0 banned constructs); runtime=${elapsedSec.toFixed(2)}s, RSS=${rssMb.toFixed(1)} MB`,
+    `  Lean hygiene clean (4/4 public headline theorems + 2 private helpers, 0 banned constructs); runtime=${elapsedSec.toFixed(2)}s, RSS=${rssMb.toFixed(1)} MB`,
   )
 }
 
 // ============================================================================
-// DFSM-7: Seven Deterministic Per-Equation Negative-Control Mutants
+// DFSM-7: Seven Genuine Live-Computation Negative-Control Mutants
 // ============================================================================
+
+function checkRoucheTailGate(tail: Su3TailCert): boolean {
+  return tail.roucheOk && tail.bTotal < 1e-12
+}
 
 function runDFSM7(
   dehn: DehnFillingSummary,
   su3: Su3SweepResult,
-  benches: readonly HopfieldBench[],
-  ent: EntanglementSummary,
+  gM640: GraphData,
 ): void {
-  section('DFSM-7: Seven Deterministic Per-Equation Negative-Control Mutants (7/7 killed)')
+  section('DFSM-7: Seven Live-Computation Negative-Control Mutants (7/7 killed through positive gates)')
   let killed = 0
 
-  // M1: Mutating a cusp 2-torus sign flips d_2(z_mut) != 0, destroying chain-complex closure d_2 o d_3^{filled} = 0
-  const sampleSlice = dehn.m640.slices[0]!.entries.map(([q, s]) => [q, s] as [number, number])
-  sampleSlice[0] = [sampleSlice[0]![0], mod3(sampleSlice[0]![1] + 1)]
-  const m1Pass = verifyD2CompD3(dehn.m640.d2Cols, [sampleSlice]) === 0
+  // M1: Mutating one entry of a cusp meridian 2-disk boundary d_2(D^2_0) by +1 (mod 3)
+  // breaks d_1 o d_2 = 0 in the live true 4-manifold D^2 x T^2 chain-complex evaluator
+  const m1Eval = dehn.m1Eval
+  const m1Pass = checkTrueDehn4ManifoldGate(m1Eval, 640)
   if (!m1Pass) killed++
-  assert(!m1Pass, 'DFSM-M1 killed: sign-mutated cusp 3-cell violates d_2 o d_3^{filled} = 0 (mod 3)')
+  assert(
+    !m1Pass,
+    `DFSM-M1 killed: sign-mutated cusp meridian 2-disk fails live D^2 x T^2 gate (d1d2Defects=${m1Eval.d1d2Defects})`,
+  )
 
-  // M2: False claim that single-slope D^2 x T^2 kills ALL 576 cusp 2-tori must fail (96 core T^2 survive)
-  const m2Pass = dehn.survSlope === 0
+  // M2: Dropping one attached 4-cell (D^2 x T^2) from the 192 filling 4-cells breaks Poincare duality
+  // (b_4' drops from 1 to 0 != b_0', b_3' shifts from 57 to 58 != b_1') in live evaluation
+  const m2Eval = dehn.m2Eval
+  const m2Pass = checkTrueDehn4ManifoldGate(m2Eval, 640)
   if (!m2Pass) killed++
-  assert(!m2Pass, `DFSM-M2 killed: single-slope D^2 x T^2 leaves ${dehn.survSlope} surviving core 2-tori (not 0)`)
+  assert(
+    !m2Pass,
+    `DFSM-M2 killed: omitting one D^2 x T^2 4-cell breaks live Poincare-duality gate (b_4'=${m2Eval.b4} != b_0'=${m2Eval.b0}, b_3'=${m2Eval.b3} != b_1'=${m2Eval.b1})`,
+  )
 
-  // M3: False claim that full cusp capping kills ALL of H_2(M_640; F_3) (b_2^{bulk} = 0) must fail (b_2^{bulk} = 576)
-  const m3Pass = dehn.b2Full === 0
+  // M3: Restricting the 576-cell non-manifold interior-homology quotient to the 384 manifold-allowed
+  // 2-per-cusp D^2 x S^1 3-cells leaves all 192 core 2-tori surviving and raises dim H_2^{int} from 466 to 609
+  const m3Eval = dehn.m3Eval
+  const m3Pass = checkInteriorQuotientGate(m3Eval, 466)
   if (!m3Pass) killed++
-  assert(!m3Pass, `DFSM-M3 killed: full cusp capping preserves b_2^{bulk} = ${dehn.b2Full} != 0`)
+  assert(
+    !m3Pass,
+    `DFSM-M3 killed: restricting quotient to 384 manifold-allowed 3-cells fails live interior-homology gate (surv=${m3Eval.survCusps}, dim=${m3Eval.b2Interior})`,
+  )
 
-  // M4: Pushing SU(3) B_17 one 0.001 step past beta_D^* must fail contraction rho < 1
-  const m4Pass = su3.nextPoint.certified
+  // M4: Inflating the SU(3) Schur-series contour perturbation delta (0.25 -> 2.5) breaks the
+  // Rouche analytic tail condition inside live computeSu3SchurTail
+  const m4Tail = computeSu3SchurTail(1.7, 8, 14, 2.5)
+  const m4Pass = checkRoucheTailGate(m4Tail)
   if (!m4Pass) killed++
   assert(
     !m4Pass,
-    `DFSM-M4 killed: SU(3) B_17 at beta=${su3.nextPoint.beta.toFixed(3)} exceeds rho=1 (${su3.nextPoint.rhoZeroTrunc.toFixed(5)})`,
+    `DFSM-M4 killed: inflated Schur-tail delta=2.5 fails live Rouche gate (roucheOk=${m4Tail.roucheOk}, bTotal=${m4Tail.bTotal.toExponential(2)})`,
   )
 
-  // M5: Dropping 4-link/6-link/remainder channels (MK truncation) falsely certifies SU(3) above the true ceiling
-  const m5Pass = su3.nextPoint.rhoTruncMK >= 1.0
+  // M5: Dropping 6-link and >=8-link cube-amplification channels inside live evalSu3B17HeuristicFrom589
+  // fails the positive multi-link channel gate
+  const m5Pt = evalSu3B17HeuristicFrom589(0.589, su3.certifiedB9Record, su3.anchor589, true)
+  const m5Pass = checkMultiLinkChannelsGate(m5Pt)
   if (!m5Pass) killed++
   assert(
     !m5Pass,
-    `DFSM-M5 killed: MK truncation (${su3.nextPoint.rhoTruncMK.toFixed(4)}) falsely stays < 1 where true zero-truncation rho=${su3.nextPoint.rhoZeroTrunc.toFixed(4)} >= 1`,
+    `DFSM-M5 killed: zeroing multi-link channels fails live channel gate (c6=${m5Pt.c6Link.toFixed(4)}, cRem=${m5Pt.cRemLink.toFixed(4)})`,
   )
 
-  // M6: False claim that all-to-all Hopfield beats sparse 24-regular M_640 per synapse (P_max / d) must fail
-  const m6Pass = benches[4]!.capPerSynapse >= benches[0]!.capPerSynapse
+  // M6: Raising deterministic flip noise from 10% (mod 10) to 50% (mod 2) inside live evalDenseHopfield
+  // on M_640 destroys pattern retrieval through the positive dense-Hopfield gate
+  const m6Eval = evalDenseHopfield(gM640, 8, 2)
+  const m6Pass = checkDenseHopfieldM640Gate(m6Eval)
   if (!m6Pass) killed++
   assert(
     !m6Pass,
-    `DFSM-M6 killed: all-to-all K_128 per-synapse capacity (${benches[4]!.capPerSynapse.toFixed(3)}) < sparse 24-regular M_640 (${benches[0]!.capPerSynapse.toFixed(3)})`,
+    `DFSM-M6 killed: 50% flip noise destroys live M_640 dense retrieval (P_max=${m6Eval.pMax} < 6)`,
   )
 
-  // M7: False claim that flat D_4 maintains an O(1) hyperbolic Cheeger ratio |dA|/|A| > 18 must fail
-  const m7Pass = ent.d4MinRatio > 18
+  // M7: Decoupling lattice hopping (couplingScale = 0, K = (m^2 + 24) I product state) inside live
+  // evalM640FreeScalarEntanglement yields S(A) = 0 and fails the positive area-law gate
+  const m7Eval = evalM640FreeScalarEntanglement(dehn.m640Graph, 1.0, 0.0, [1, 5, 13, 25])
+  const m7Pass = checkFreeScalarAreaLawGate(m7Eval)
   if (!m7Pass) killed++
-  assert(!m7Pass, `DFSM-M7 killed: flat D_4 |dA|/|A| drops to ${ent.d4MinRatio.toFixed(2)} << 18 (unlike hyperbolic {3,4,3,4} ${ent.hypMinCheeger.toFixed(2)})`)
+  assert(
+    !m7Pass,
+    `DFSM-M7 killed: decoupled scalar Hamiltonian (couplingScale=0) fails live area-law gate (slope=${m7Eval.fit.slope.toExponential(2)}, R^2=${m7Eval.fit.r2})`,
+  )
 
-  assert(killed === 7, `DFSM-7: all 7/7 negative-control mutants killed (0 survivors)`)
+  assert(killed === 7, `DFSM-7: all 7/7 live-computation negative-control mutants killed (0 survivors)`)
   console.log(`  Mutants killed: ${killed}/7 (0 survivors)`)
 }
 
@@ -2715,10 +3451,10 @@ function runDFSM7(
 const dehnRes = runDFSM1And2()
 const su3Res = runDFSM3()
 const hypB2 = buildHyperbolicB2()
-const hopRes = runDFSM4(dehnRes.m640, hypB2.graph)
-const entRes = runDFSM5(dehnRes.m640)
+const hopRes = runDFSM4(dehnRes.m640Graph, hypB2.graph)
+runDFSM5(dehnRes.m640Graph)
 runDFSM6()
-runDFSM7(dehnRes, su3Res, hopRes, entRes)
+runDFSM7(dehnRes, su3Res, hopRes.gM640)
 
 console.log('\n=== SUMMARY ===')
 console.log(`Assertions: ${passes} passed, ${fails} failed`)

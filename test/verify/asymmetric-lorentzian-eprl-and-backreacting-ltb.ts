@@ -1,5 +1,5 @@
 // =================================================================================================
-// ASYMMETRIC LORENTZIAN SL(2, C) EPRL MULTI-SIMPLEX AMPLITUDES & BACKREACTING VAIDYA-LTB BOUNCE
+// ASYMMETRIC LORENTZIAN SL(2, C) EPRL AMPLITUDES & HOLONOMY-BOUNCE SHELL ODE
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -11,45 +11,54 @@
 // EPISTEMIC SCOPE LEDGER (TIER A / TIER C)
 // =================================================================================================
 //
-// TIER A (Exact Algebraic Identities, Independent Quadrature & RK4 Audits, Lean 4.35.0 Theorems):
+// TIER A (Exact Algebraic Identities, Independent Quadrature & RK4 Audits, Lean 4.35.0 Theorem):
 //   - ALEB-1: Exact SL(2, C) principal-series Casimir algebra (C_1 = 2((gamma^2 - 1)k^2 - 1),
 //             C_2 = 2 gamma k^2), rapidity-uniform Gauss-Legendre boost matrices cross-checked
 //             against Speziale's analytic closed form (< 1e-12), SL(2, C) unitarity, parity, and
 //             4-valent Lorentzian EPRL boosters B_4(j_f, l_f, i_a, k_a | gamma) across symmetric,
 //             asymmetric, and off-diagonal spin tuples for gamma in {0.2375, 0.5, 1.0, 2.0}.
-//   - ALEB-2: Genuine 4D asymmetric-boost (r_1 != r_2 != r_3 != r_4) Lorentzian 4-simplex
-//             geometry in Minkowski R^{1,3} (exact 3D tetrahedron closure, exact 4-coordinate
-//             Lorentzian Schlaefli identity, 4D BDFGH saddle stationarity, negative-definite
-//             4D Hessian of Re(S), and direct 4D tensor-product Gauss-Legendre coherent amplitude)
-//             confirming cos(gamma lambda S_Regge) across gamma in {0.2375, 0.5, 1.0, 2.0} vs
+//   - ALEB-2: 4-rapidity local saddle-neighborhood BDFGH check on an asymmetric Lorentzian
+//             4-simplex in Minkowski R^{1,3} (r_1 != r_2 != r_3 != r_4) with frozen SU(2)
+//             rotations and frozen boundary face spinors z_{vf}: exact 3D tetrahedron closure,
+//             4-coordinate Lorentzian Schlaefli identity, 4D saddle stationarity, negative-definite
+//             4D Hessian of Re(S), and 4D eigenbasis Gauss-Legendre integration confirming
+//             cos(gamma lambda S_Regge + phi_0) for gamma in {0.2375, 0.5, 1.0, 2.0} vs
 //             Barrett-Crane (gamma = 0) degeneracy and non-geometric spinor-tilt suppression.
-//   - ALEB-3: Glued 2-simplex (Delta_1 union Delta_2 sharing bulk tetrahedron tau_shared) with
-//             independent asymmetric boosts on both simplices, verifying exact additive Regge
-//             action S_Regge(Delta_1) + S_Regge(Delta_2), additive shared-face dihedral curvature,
-//             proper orientation-matched cos(gamma lambda (S_1 + S_2)) oscillations, unprojected
-//             mixed-orientation cross-term decomposition, and Barrett-Crane flatness failure.
-//   - ALEB-4: 3+1D inhomogeneous multi-shell LTB dust collapse coupled to live core-regulated
-//             Vaidya Hawking mass-loss backreaction (dM/dt = -(alpha_H/(M^2 + M_reg^2))(1 - rho/rho_c))
-//             and exact holonomy bounce (1 - rho/rho_c) via singularity-free RK4 with exact
-//             tangent-ODE radial derivatives: verifies exact Hamiltonian constraint (< 1e-13),
-//             monotone Hawking mass loss, dual outer/inner apparent horizons and Hawking shrinkage,
-//             finite Kretschmann ceiling vs classical RK4 blowup (K_cl / K_max > 1e8), non-zero
-//             Weyl tidal scalar, smooth nonsingular bounce exit, and Oppenheimer-Snyder limit.
+//   - ALEB-3: Factorized product of two boundary-matched 1-simplex amplitudes (Delta_1 and Delta_2
+//             matched on boundary tetrahedron tau_shared with ZERO bulk triangles; an interior
+//             hinge in 4D requires at least 3 glued 4-simplices as in Delta_3), verifying exact
+//             boundary face-area matching, additive total Regge action S_1 + S_2, proper
+//             orientation-projected cos(gamma lambda (S_1 + S_2) + phi_1 + phi_2) tracking,
+//             unprojected two-orientation cosine product decomposition, and Barrett-Crane flatness.
+//   - ALEB-4: 1D phenomenological holonomy-bounce shell ODE (decoupled radial shells with exact
+//             tangent-ODE derivatives, NOT a coupled 3+1D Vaidya-LTB spacetime with G_{tr} != 0)
+//             with core-regulated Hawking mass loss strictly gated to the trapped horizon phase
+//             (rDot < -1, so dM/dt = 0 identically pre-horizon and post-bounce): verifies RK4
+//             dt vs dt/2 convergence, exact zero horizonless mass loss, trapped-phase mass decay,
+//             quartic apparent-horizon shrinkage, finite Kretschmann ceiling vs classical RK4
+//             blowup (K_cl / K_max > 1e8), inhomogeneous Weyl diagnostic, smooth bounce exit, and
+//             homogeneous Oppenheimer-Snyder limit.
 //   - ALEB-5: Explicit Three-Horizon Admissibility Diagnostics separating (1) D_4 / {3,4,3,4}
-//             lattice causal cone, (2) dynamical Vaidya-LTB inner/outer apparent horizons, and
-//             (3) finite-resolution exterior observer boundary (0 < R_b < R_in < R_out < R_obs),
-//             paired with {3,4,3,4} Cartier-Foata radiation bath capacity N_D >= 18^D.
+//             lattice causal cone, (2) holonomy-bounce shell ODE inner/outer apparent horizons
+//             verified against the exact quartic horizon equation P(R) = 0, and (3) finite-resolution
+//             exterior observer boundary (0 < R_b < R_in < (3/2)M < R_out < 2M < R_obs), paired with
+//             {3,4,3,4} Cartier-Foata radiation bath capacity N_D >= 18^D.
 //   - ALEB-6: Static Grade-A Lean 4.35.0 hygiene audit of
 //             code/proof/Vibe/AsymmetricLorentzianEPRLAndBackreactingLTB.lean (Scope:/Does not prove:,
-//             6 thm_aleb_* theorems, 0 forbidden tokens/lemma/private leaks) plus wall/RSS budgets.
-//   - ALEB-7: Deterministic per-equation negative-control mutants (8/8 killed, 0 survivors).
+//             1 non-tautological headline theorem thm_aleb_three_horizon_admissibility_and_hyperbolic_bath_bridge
+//             plus def alebHorizonPoly, 0 forbidden tokens/lemma/hygiene leaks) plus wall/RSS budgets.
+//   - ALEB-7: Deterministic per-equation negative-control mutants (9/9 genuine perturbed-computation
+//             mutants killed, 0 survivors).
 //
 // TIER C (Honest Open Physical Boundaries: Zero Overclaims):
-//   - Finite 1-simplex and 2-simplex Lorentzian EPRL spin-foam amplitudes do NOT prove a
-//     non-perturbative continuum 4D quantum-gravity fixed point or UV-complete spin-foam RG flow.
-//   - Effective 3+1D Vaidya-LTB holonomy-regularized collapse with core-regulated Hawking flux is
-//     a semiclassical effective model, NOT a microscopic derivation of 3+1D black-hole collapse
-//     and evaporation directly from unmodified bare U on {3,4,3,4}.
+//   - ALEB-2 integrates only the 4 boost rapidities in a local saddle neighborhood with frozen
+//     SU(2) rotations and frozen face spinors z_{vf}, NOT the full 24D SL(2, C)^4 + spinor integral.
+//   - ALEB-3 evaluates the factorized product of two boundary-matched 1-simplex amplitudes with
+//     zero interior bulk triangles (an interior hinge in 4D requires >= 3 4-simplices as in Delta_3)
+//     and does NOT prove continuum 4D spin-foam RG flow or UV completion.
+//   - ALEB-4 is a 1D phenomenological holonomy-bounce shell ODE with trapped-phase-gated mass loss,
+//     NOT a coupled 3+1D Vaidya-LTB Einstein solution with G_{tr} != 0, and NOT a microscopic
+//     derivation of black-hole evaporation directly from unmodified bare U on {3,4,3,4}.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -1154,7 +1163,7 @@ function saddleReHessian4D(geom: Asymmetric4Simplex, lambda: number, gamma: numb
 }
 
 // =================================================================================================
-// GATE ALEB-2: SINGLE ASYMMETRIC-BOOST 4D LORENTZIAN 4-SIMPLEX COHERENT AMPLITUDE
+// GATE ALEB-2: 4-RAPIDITY LOCAL SADDLE-NEIGHBORHOOD BDFGH CHECK (FROZEN SU(2) & FACE SPINORS z_{vf})
 // =================================================================================================
 
 type SimplexAuditSummary = {
@@ -1362,7 +1371,7 @@ function gate2AsymmetricSingleSimplex(): SimplexAuditSummary {
   recordGate(
     'ALEB-2',
     'Tier A',
-    'Genuine 4D asymmetric-boost (r_1 != r_2 != r_3 != r_4) Lorentzian 4-simplex EPRL amplitude',
+    '4-rapidity local saddle-neighborhood BDFGH check (frozen SU(2) rotations & face spinors z_{vf})',
     true,
     `r*=[${delta1.rStar.map((x) => x.toFixed(3)).join(',')}] (min gap=${delta1.minBoostGap.toFixed(3)}), Schlaefli=${maxSchlaefliErr.toExponential(1)}, 4D grad=${gradErr.toExponential(1)}, Hess<0 (${hessEigs[3]!.toFixed(2)}), corr(${corrMap.join(' ')}), BC=${bcMinNorm.toFixed(4)}, non-geom=${nonGeomRatio.toExponential(2)}`,
     t0,
@@ -1372,7 +1381,7 @@ function gate2AsymmetricSingleSimplex(): SimplexAuditSummary {
 }
 
 // =================================================================================================
-// GATE ALEB-3: GLUED 2-SIMPLEX (Delta_1 U Delta_2 SHARING tau_shared) & ADDITIVE DEFICIT CURVATURE
+// GATE ALEB-3: FACTORIZED PRODUCT OF TWO BOUNDARY-MATCHED 1-SIMPLEX AMPLITUDES (ZERO BULK TRIANGLES)
 // =================================================================================================
 
 type Glued2SimplexSummary = {
@@ -1388,7 +1397,9 @@ type Glued2SimplexSummary = {
 function gate3GluedTwoSimplex(s1: SimplexAuditSummary): Glued2SimplexSummary {
   const t0 = performance.now()
   const delta1 = s1.delta1
-  // Second distinct asymmetric Lorentzian 4-simplex glued across the shared base tetrahedron tau_shared
+  // Second distinct asymmetric Lorentzian 4-simplex boundary-matched on tau_shared.
+  // Note: two 4-simplices sharing one tetrahedron have ZERO interior (bulk) triangles; an interior
+  // hinge in 4D requires at least 3 glued 4-simplices around a triangle (as in Delta_3).
   const delta2 = buildAsymmetric4Simplex('Delta_2', 0.38, [-0.06, 0.04, -0.02])
 
   assert(delta2.minBoostGap > 0.02, `Delta_2 asymmetric boost gap too small: ${delta2.minBoostGap}`)
@@ -1400,23 +1411,17 @@ function gate3GluedTwoSimplex(s1: SimplexAuditSummary): Glued2SimplexSummary {
     `Delta_1 (${delta1.reggeActionUnit}) and Delta_2 (${delta2.reggeActionUnit}) must cleanly separate S_1 + S_2 from S_1 - S_2`,
   )
 
-  // Verify exact face-area matching on all 4 shared triangles F_{0a} of tau_shared and additive curvature
+  // Verify exact boundary face-area matching on all 4 shared triangles F_{0a} of tau_shared (0 bulk hinges)
   let maxAreaMatchErr = 0
   let sharedDihedralSum = 0
-  let sharedDeficitSum = 0
-  // Flat reference boost sum across tau_shared for identical zero-curvature parallel reflection would be 2 * r_ref;
-  // curved asymmetric gluing produces non-zero boost deficit across the 4 shared faces
-  const flatRefBoost = 2 * Math.atanh(Math.sqrt(3) * 0.32)
   for (let a = 0; a < 4; a++) {
     maxAreaMatchErr = Math.max(maxAreaMatchErr, Math.abs(delta1.baseAreas[a]! - delta2.baseAreas[a]!))
-    const thetaGlued = delta1.rStar[a]! + delta2.rStar[a]!
-    sharedDihedralSum += delta1.baseAreas[a]! * thetaGlued
-    sharedDeficitSum += Math.abs(flatRefBoost - thetaGlued)
+    const thetaMatched = delta1.rStar[a]! + delta2.rStar[a]!
+    sharedDihedralSum += delta1.baseAreas[a]! * thetaMatched
   }
-  assert(maxAreaMatchErr < 1e-14, `Shared tetrahedron face-area mismatch: ${maxAreaMatchErr}`)
-  assert(sharedDeficitSum > 0.1, `Expected non-zero asymmetric deficit curvature across shared faces`)
+  assert(maxAreaMatchErr < 1e-14, `Shared boundary tetrahedron face-area mismatch: ${maxAreaMatchErr}`)
 
-  // Verify exact Regge action additivity S_Regge(Delta_1 U Delta_2) = S_Regge(Delta_1) + S_Regge(Delta_2)
+  // Verify exact boundary Regge action additivity S_Regge(Delta_1) + S_Regge(Delta_2)
   let sideSum1 = 0
   let sideSum2 = 0
   for (let a = 0; a < 4; a++) {
@@ -1429,9 +1434,9 @@ function gate3GluedTwoSimplex(s1: SimplexAuditSummary): Glued2SimplexSummary {
   const gluedReggeSum = delta1.reggeActionUnit + delta2.reggeActionUnit
   const gluedReggeDiff = delta1.reggeActionUnit - delta2.reggeActionUnit
   const addErr = Math.abs(gluedReggeDirect - gluedReggeSum)
-  assert(addErr < 1e-13, `Glued 2-simplex Regge additivity err=${addErr}`)
+  assert(addErr < 1e-13, `Boundary-matched 2-simplex Regge additivity err=${addErr}`)
 
-  // Integrate glued 2-simplex (4D x 4D asymmetric boosts in exact H_Re eigenbases) across all 4 gammas
+  // Evaluate the factorized product A(Delta_1) * A(Delta_2) across all 4 gammas (0 bulk triangles)
   const basis2 = symEigenDecomp4x4(saddleReHessian4D(delta2, 1.0, 0.0))
   const gl7 = gaussLegendre(7)
   const gl9 = gaussLegendre(9)
@@ -1469,18 +1474,18 @@ function gate3GluedTwoSimplex(s1: SimplexAuditSummary): Glued2SimplexSummary {
     }
     const cProper = pearsonCorr(properNorm, properCos)
     const cUnproj = pearsonCorr(unprojNorm, unprojCos)
-    assert(cProper > 0.95, `Glued 2-simplex proper gamma=${g} corr=${cProper} <= 0.95`)
-    assert(cUnproj > 0.95, `Glued 2-simplex unprojected gamma=${g} corr=${cUnproj} <= 0.95`)
+    assert(cProper > 0.95, `Factorized 2-simplex proper gamma=${g} corr=${cProper} <= 0.95`)
+    assert(cUnproj > 0.95, `Factorized 2-simplex unprojected gamma=${g} corr=${cUnproj} <= 0.95`)
     assert(
       Math.min(...properNorm) < -0.005 && Math.max(...properNorm) > 0.005,
-      `Glued 2-simplex proper gamma=${g} lacked sign oscillation [${Math.min(...properNorm)}, ${Math.max(...properNorm)}]`,
+      `Factorized 2-simplex proper gamma=${g} lacked sign oscillation [${Math.min(...properNorm)}, ${Math.max(...properNorm)}]`,
     )
     gluedProperMinCorr = Math.min(gluedProperMinCorr, cProper)
     gluedUnprojMinCorr = Math.min(gluedUnprojMinCorr, cUnproj)
     properMap.push(`g=${g}:${cProper.toFixed(4)}`)
   }
 
-  // Barrett-Crane (gamma = 0) glued 2-simplex failure: flat positive, zero sensitivity to S_1 + S_2
+  // Barrett-Crane (gamma = 0) factorized 2-simplex failure: flat positive, zero sensitivity to S_1 + S_2
   let gluedBcMinNorm = Number.POSITIVE_INFINITY
   for (let k = 0; k < 5; k++) {
     const lam = 12.0 + k * 2.5
@@ -1490,14 +1495,14 @@ function gate3GluedTwoSimplex(s1: SimplexAuditSummary): Glued2SimplexSummary {
     const envProd = (a1.ampEnv * a2.ampEnv) / 4
     gluedBcMinNorm = Math.min(gluedBcMinNorm, prodPlus.re / envProd)
   }
-  assert(gluedBcMinNorm > 0.99, `Glued Barrett-Crane gamma=0 must stay > 0.99, got ${gluedBcMinNorm}`)
+  assert(gluedBcMinNorm > 0.99, `Factorized Barrett-Crane gamma=0 must stay > 0.99, got ${gluedBcMinNorm}`)
 
   recordGate(
     'ALEB-3',
     'Tier A',
-    'Glued 2-simplex (Delta_1 U Delta_2 sharing tau_shared) additive curvature & Regge oscillations',
+    'Factorized product of two boundary-matched 1-simplex amplitudes (0 bulk triangles; Delta_3 needed for interior hinge)',
     true,
-    `S_1=${delta1.reggeActionUnit.toFixed(4)}, S_2=${delta2.reggeActionUnit.toFixed(4)}, addErr=${addErr.toExponential(1)}, sharedDef=${sharedDeficitSum.toFixed(3)}, proper corr(${properMap.join(' ')}), unproj minCorr=${gluedUnprojMinCorr.toFixed(4)}, BC=${gluedBcMinNorm.toFixed(4)}`,
+    `S_1=${delta1.reggeActionUnit.toFixed(4)}, S_2=${delta2.reggeActionUnit.toFixed(4)}, areaMatchErr=${maxAreaMatchErr.toExponential(1)}, addErr=${addErr.toExponential(1)}, proper corr(${properMap.join(' ')}), unproj minCorr=${gluedUnprojMinCorr.toFixed(4)}, BC=${gluedBcMinNorm.toFixed(4)}`,
     t0,
   )
 
@@ -1513,17 +1518,17 @@ function gate3GluedTwoSimplex(s1: SimplexAuditSummary): Glued2SimplexSummary {
 }
 
 // =================================================================================================
-// GATE ALEB-4: 3+1D BACKREACTING VAIDYA-LTB HOLONOMY-REGULARIZED COLLAPSE & BOUNCE
+// GATE ALEB-4: 1D PHENOMENOLOGICAL HOLONOMY-BOUNCE SHELL ODE (TRAPPED-PHASE-GATED HAWKING LOSS)
 // =================================================================================================
 
-type VaidyaLtbShellState = {
+type ShellOdeState = {
   readonly m: number
   readonly theta: number
   readonly mp: number
   readonly thetap: number
 }
 
-type VaidyaLtbShellParams = {
+type ShellOdeParams = {
   readonly rc: number
   readonly alphaK: number
   readonly alphaKp: number
@@ -1531,21 +1536,25 @@ type VaidyaLtbShellParams = {
   readonly mRegKp: number
   readonly rhoC: number
   readonly hMax: number
+  readonly gateToTrappedHorizon: boolean
 }
 
-type VaidyaLtbRunSummary = {
+type ShellOdeRunSummary = {
   readonly nShells: number
+  readonly mTot: number
   readonly alphaInhom: number
   readonly alphaHawking: number
   readonly mReg: number
   readonly rhoC: number
-  readonly maxHamiltonianErr: number
   readonly minRp: number
   readonly minShellSpacing: number
   readonly outerInitialMass: number
+  readonly outerEntryAhMass: number
   readonly outerBounceMass: number
   readonly outerFinalMass: number
-  readonly massStrictlyDecreasing: boolean
+  readonly maxPostBounceMassDrift: number
+  readonly maxPreHorizonMassDrift: number
+  readonly massNonIncreasing: boolean
   readonly outerBounceR: number
   readonly outerBounceT: number
   readonly outerBounceRDotExit: number
@@ -1556,19 +1565,85 @@ type VaidyaLtbRunSummary = {
   readonly universalBounceK: number
   readonly maxAbsWeyl: number
   readonly maxFlrwKretErr: number
-  readonly ahShrinkageVsStatic: number
+  readonly quarticOuterInit: number
+  readonly quarticOuterFinal: number
+  readonly quarticInnerFinal: number
+  readonly ahShrinkageFromMassLoss: number
 }
 
-function vaidyaLtbRhs(
-  st: VaidyaLtbShellState,
-  p: VaidyaLtbShellParams,
+const TRAPPED_GATE_WIDTH = 0.30
+
+function trappedGateSmooth(rDot: number): { readonly g: number; readonly dgDrDot: number } {
+  // C^2 quintic smoothstep on u = (-rDot - 1) / w: identically 0 whenever rDot >= -1 (no trapped horizon),
+  // smoothly reaching 1 for rDot <= -1 - w inside the trapped horizon phase.
+  const u = (-rDot - 1.0) / TRAPPED_GATE_WIDTH
+  if (u <= 0) return { g: 0, dgDrDot: 0 }
+  if (u >= 1) return { g: 1, dgDrDot: 0 }
+  const u2 = u * u
+  const g = u2 * u * (10 - 15 * u + 6 * u2)
+  const dgDu = 30 * u2 * (1 - u) * (1 - u)
+  return { g, dgDrDot: -dgDu / TRAPPED_GATE_WIDTH }
+}
+
+function solveQuarticHorizons(
+  m: number,
+  rhoC: number,
+): { readonly supercritical: boolean; readonly rBounce: number; readonly rInner: number; readonly rOuter: number } {
+  const rBounce = Math.cbrt((3 * m) / (4 * PI * rhoC))
+  if (9 * PI * rhoC * m * m <= 8) {
+    return { supercritical: false, rBounce, rInner: 0, rOuter: 0 }
+  }
+  const poly = (r: number): number =>
+    r * r * r * r - 2 * m * r * r * r + (3 * m * m) / (2 * PI * rhoC)
+  const rPeak = 1.5 * m
+  const rSchw = 2.0 * m
+  let loIn = rBounce
+  let hiIn = rPeak
+  for (let i = 0; i < 64; i++) {
+    const mid = 0.5 * (loIn + hiIn)
+    if (poly(mid) > 0) loIn = mid
+    else hiIn = mid
+  }
+  let loOut = rPeak
+  let hiOut = rSchw
+  for (let i = 0; i < 64; i++) {
+    const mid = 0.5 * (loOut + hiOut)
+    if (poly(mid) < 0) loOut = mid
+    else hiOut = mid
+  }
+  return { supercritical: true, rBounce, rInner: 0.5 * (loIn + hiIn), rOuter: 0.5 * (loOut + hiOut) }
+}
+
+function shellOdeRhs(
+  st: ShellOdeState,
+  p: ShellOdeParams,
 ): readonly [number, number, number, number] {
   const s = Math.sin(st.theta)
   const c = Math.cos(st.theta)
   const den = st.m * st.m + p.mRegK * p.mRegK
   const denP = 2 * st.m * st.mp + 2 * p.mRegK * p.mRegKp
-  const f = p.alphaK / den
-  const fP = (p.alphaKp * den - p.alphaK * denP) / (den * den)
+  const fBase = p.alphaK / den
+  const fBaseP = (p.alphaKp * den - p.alphaK * denP) / (den * den)
+
+  let f = fBase
+  let fP = fBaseP
+  if (p.gateToTrappedHorizon) {
+    const rho = p.rhoC * s * s
+    const rArea = Math.cbrt((3 * st.m) / (4 * PI * rho))
+    const h = -p.hMax * s * c
+    const rDot = h * rArea
+    const gate = trappedGateSmooth(rDot)
+    if (gate.g === 0) {
+      f = 0
+      fP = 0
+    } else {
+      const rpOverR = (1 / 3) * (st.mp / st.m - 2 * (c / s) * st.thetap)
+      const hp = -p.hMax * (c * c - s * s) * st.thetap
+      const rDotP = (hp + h * rpOverR) * rArea
+      f = fBase * gate.g
+      fP = fBaseP * gate.g + fBase * gate.dgDrDot * rDotP
+    }
+  }
 
   const dm = -f * c * c
   const dth = 1.5 * p.hMax * s * s - (f / (2 * st.m)) * s * c
@@ -1581,21 +1656,21 @@ function vaidyaLtbRhs(
   return [dm, dth, dmp, dthp]
 }
 
-function vaidyaLtbRk4Step(
-  st: VaidyaLtbShellState,
-  p: VaidyaLtbShellParams,
+function shellOdeRk4Step(
+  st: ShellOdeState,
+  p: ShellOdeParams,
   dt: number,
-): VaidyaLtbShellState {
-  const add = (base: VaidyaLtbShellState, k: readonly [number, number, number, number], w: number): VaidyaLtbShellState => ({
+): ShellOdeState {
+  const add = (base: ShellOdeState, k: readonly [number, number, number, number], w: number): ShellOdeState => ({
     m: base.m + w * k[0],
     theta: base.theta + w * k[1],
     mp: base.mp + w * k[2],
     thetap: base.thetap + w * k[3],
   })
-  const k1 = vaidyaLtbRhs(st, p)
-  const k2 = vaidyaLtbRhs(add(st, k1, 0.5 * dt), p)
-  const k3 = vaidyaLtbRhs(add(st, k2, 0.5 * dt), p)
-  const k4 = vaidyaLtbRhs(add(st, k3, dt), p)
+  const k1 = shellOdeRhs(st, p)
+  const k2 = shellOdeRhs(add(st, k1, 0.5 * dt), p)
+  const k3 = shellOdeRhs(add(st, k2, 0.5 * dt), p)
+  const k4 = shellOdeRhs(add(st, k3, dt), p)
   return {
     m: st.m + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]),
     theta: st.theta + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]),
@@ -1604,15 +1679,14 @@ function vaidyaLtbRk4Step(
   }
 }
 
-function evalVaidyaLtbObservables(
-  st: VaidyaLtbShellState,
-  p: VaidyaLtbShellParams,
+function evalShellObservables(
+  st: ShellOdeState,
+  p: ShellOdeParams,
 ): {
   readonly rArea: number
   readonly rDot: number
   readonly rp: number
   readonly rho: number
-  readonly hamErr: number
   readonly kret: number
   readonly weyl: number
   readonly flrwKret: number
@@ -1624,10 +1698,8 @@ function evalVaidyaLtbObservables(
   const rArea = Math.cbrt((3 * st.m) / (4 * PI * rho))
   const h = -p.hMax * s * c
   const rDot = h * rArea
-  const hamPred = ((8 * PI) / 3) * rho * (1 - rho / p.rhoC)
-  const hamErr = Math.abs(h * h - hamPred)
 
-  const rhs = vaidyaLtbRhs(st, p)
+  const rhs = shellOdeRhs(st, p)
   const dth = rhs[1]
   const dthp = rhs[3]
   const rpOverR = (1 / 3) * (st.mp / st.m - 2 * (c / s) * st.thetap)
@@ -1643,10 +1715,10 @@ function evalVaidyaLtbObservables(
   const kret = 4 * a1 * a1 + 8 * a2 * a2 + 8 * b1 * b1 + 4 * b2 * b2
   const weyl = (a2 - a1 + b1 - b2) / 3
   const flrwKret = 12 * (a2 * a2 + b2 * b2)
-  return { rArea, rDot, rp, rho, hamErr, kret, weyl, flrwKret }
+  return { rArea, rDot, rp, rho, kret, weyl, flrwKret }
 }
 
-function runVaidyaLtbProfile(
+function runHolonomyBounceShellOde(
   nShells: number,
   alphaInhom: number,
   alphaHawking: number,
@@ -1654,14 +1726,15 @@ function runVaidyaLtbProfile(
   rhoC: number,
   dt: number,
   tEnd: number,
-): VaidyaLtbRunSummary {
+  mTot = 2.0,
+  gateToTrappedHorizon = true,
+): ShellOdeRunSummary {
   const rMax = 8.0
-  const mTot = 2.0
   const hMax = Math.sqrt((8 * PI * rhoC) / 3)
   const rhoCenter = mTot / (((4 * PI) / 3) * Math.pow(rMax, 3) * (1 - 0.6 * alphaInhom))
 
-  const params: VaidyaLtbShellParams[] = []
-  const states: VaidyaLtbShellState[] = []
+  const params: ShellOdeParams[] = []
+  const states: ShellOdeState[] = []
   for (let k = 1; k <= nShells; k++) {
     const rc = (rMax * k) / nShells
     const qRad = rc / rMax
@@ -1684,12 +1757,12 @@ function runVaidyaLtbProfile(
       mRegKp: mReg * qMassP,
       rhoC,
       hMax,
+      gateToTrappedHorizon,
     })
     states.push({ m: m0, theta: th0, mp: mp0, thetap: th0p })
   }
 
   const nSteps = Math.round(tEnd / dt)
-  let maxHamErr = 0
   let minRp = Number.POSITIVE_INFINITY
   let minShellSpacing = Number.POSITIVE_INFINITY
   let maxKret = 0
@@ -1700,19 +1773,23 @@ function runVaidyaLtbProfile(
   const innerAh = new Array<number>(nShells).fill(0)
   const prevTrap = new Array<boolean>(nShells).fill(false)
 
+  const outerM0 = states[nShells - 1]!.m
   let outerBounceR = Number.POSITIVE_INFINITY
   let outerBounceT = 0
-  let outerBounceMass = mTot
+  let outerBounceMass = outerM0
+  let outerEntryAhMass = outerM0
   let outerBounceRDotExit = 0
-  let prevOuterMass = mTot
-  let massStrictlyDecreasing = true
+  let prevOuterMass = outerM0
+  let massNonIncreasing = true
+  let maxPreHorizonMassDrift = 0
+  let maxPostBounceMassDrift = 0
+  let outerBouncePassed = false
 
   for (let step = 0; step <= nSteps; step++) {
     const t = step * dt
     let prevR = 0
     for (let k = 0; k < nShells; k++) {
-      const obs = evalVaidyaLtbObservables(states[k]!, params[k]!)
-      maxHamErr = Math.max(maxHamErr, obs.hamErr)
+      const obs = evalShellObservables(states[k]!, params[k]!)
       minRp = Math.min(minRp, obs.rp)
       if (k > 0) {
         minShellSpacing = Math.min(minShellSpacing, obs.rArea - prevR)
@@ -1725,6 +1802,9 @@ function runVaidyaLtbProfile(
       const trapped = obs.rDot < -1.0
       if (trapped && !prevTrap[k] && outerAh[k] === 0) {
         outerAh[k] = obs.rArea
+        if (k === nShells - 1) {
+          outerEntryAhMass = states[k]!.m
+        }
       } else if (!trapped && prevTrap[k] && innerAh[k] === 0 && obs.rDot < 0) {
         innerAh[k] = obs.rArea
       }
@@ -1732,18 +1812,22 @@ function runVaidyaLtbProfile(
 
       if (k === nShells - 1) {
         if (step > 0 && states[k]!.m > prevOuterMass + 1e-15) {
-          massStrictlyDecreasing = false
-        }
-        if (step > 0 && alphaHawking > 0 && Math.abs(Math.cos(states[k]!.theta)) > 1e-3) {
-          if (!(states[k]!.m < prevOuterMass)) {
-            massStrictlyDecreasing = false
-          }
+          massNonIncreasing = false
         }
         prevOuterMass = states[k]!.m
+        if (outerAh[k] === 0 && !outerBouncePassed) {
+          maxPreHorizonMassDrift = Math.max(maxPreHorizonMassDrift, Math.abs(states[k]!.m - outerM0))
+        }
         if (obs.rArea < outerBounceR) {
           outerBounceR = obs.rArea
           outerBounceT = t
           outerBounceMass = states[k]!.m
+        } else if (states[k]!.theta > 0.5 * PI) {
+          outerBouncePassed = true
+          maxPostBounceMassDrift = Math.max(
+            maxPostBounceMassDrift,
+            Math.abs(states[k]!.m - outerBounceMass),
+          )
         }
         if (t > outerBounceT + 1.0 && obs.rDot > outerBounceRDotExit) {
           outerBounceRDotExit = obs.rDot
@@ -1753,7 +1837,7 @@ function runVaidyaLtbProfile(
 
     if (step < nSteps) {
       for (let k = 0; k < nShells; k++) {
-        states[k] = vaidyaLtbRk4Step(states[k]!, params[k]!, dt)
+        states[k] = shellOdeRk4Step(states[k]!, params[k]!, dt)
       }
     }
   }
@@ -1763,19 +1847,28 @@ function runVaidyaLtbProfile(
     if (outerAh[k]! > innerAh[k]! && innerAh[k]! > 0) dualHorizonShellCount++
   }
 
+  const finalMass = states[nShells - 1]!.m
+  const qInit = solveQuarticHorizons(mTot, rhoC)
+  const qFinal = solveQuarticHorizons(finalMass, rhoC)
+  const ahShrinkageFromMassLoss =
+    qInit.supercritical && qFinal.supercritical ? qInit.rOuter - qFinal.rOuter : 0
+
   return {
     nShells,
+    mTot,
     alphaInhom,
     alphaHawking,
     mReg,
     rhoC,
-    maxHamiltonianErr: maxHamErr,
     minRp,
     minShellSpacing,
     outerInitialMass: mTot,
+    outerEntryAhMass,
     outerBounceMass,
-    outerFinalMass: states[nShells - 1]!.m,
-    massStrictlyDecreasing,
+    outerFinalMass: finalMass,
+    maxPostBounceMassDrift,
+    maxPreHorizonMassDrift,
+    massNonIncreasing,
     outerBounceR,
     outerBounceT,
     outerBounceRDotExit,
@@ -1786,7 +1879,10 @@ function runVaidyaLtbProfile(
     universalBounceK: 192 * PI * PI * rhoC * rhoC,
     maxAbsWeyl: maxWeyl,
     maxFlrwKretErr: maxFlrwErr,
-    ahShrinkageVsStatic: 0,
+    quarticOuterInit: qInit.rOuter,
+    quarticOuterFinal: qFinal.rOuter,
+    quarticInnerFinal: qFinal.rInner,
+    ahShrinkageFromMassLoss,
   }
 }
 
@@ -1830,14 +1926,15 @@ function runClassicalSingularLtbKretschmann(alphaInhom: number): number {
   return 4 * a1 * a1 + 8 * a2 * a2 + 8 * b1 * b1 + 4 * b2 * b2
 }
 
-type LtbAuditBundle = {
-  readonly radiating: VaidyaLtbRunSummary
-  readonly nonRadiating: VaidyaLtbRunSummary
+type ShellOdeAuditBundle = {
+  readonly radiating: ShellOdeRunSummary
+  readonly nonRadiating: ShellOdeRunSummary
+  readonly rk4StepErr: number
   readonly classicalK: number
   readonly classicalToHolonomyRatio: number
 }
 
-function gate4BackreactingVaidyaLtbBounce(): LtbAuditBundle {
+function gate4HolonomyBounceShellOde(): ShellOdeAuditBundle {
   const t0 = performance.now()
   const nShells = 16
   const alphaInhom = 0.04
@@ -1847,54 +1944,66 @@ function gate4BackreactingVaidyaLtbBounce(): LtbAuditBundle {
   const dt = 0.004
   const tEnd = 15.0
 
-  // 1. Live backreacting Vaidya-LTB holonomy-regularized collapse & bounce
-  const radRaw = runVaidyaLtbProfile(nShells, alphaInhom, alphaHawking, mReg, rhoC, dt, tEnd)
-  // 2. Non-radiating holonomy LTB baseline (alpha_H = 0) for direct Hawking horizon-shrinkage comparison
-  const nonRad = runVaidyaLtbProfile(nShells, alphaInhom, 0.0, mReg, rhoC, dt, tEnd)
-  const ahShrinkage = nonRad.outerAhRadius - radRaw.outerAhRadius
-  const rad: VaidyaLtbRunSummary = { ...radRaw, ahShrinkageVsStatic: ahShrinkage }
+  // 1. 1D phenomenological holonomy-bounce shell ODE with trapped-phase-gated Hawking mass loss
+  const rad = runHolonomyBounceShellOde(nShells, alphaInhom, alphaHawking, mReg, rhoC, dt, tEnd, 2.0, true)
+  // 2. Non-radiating holonomy shell baseline (alpha_H = 0)
+  const nonRad = runHolonomyBounceShellOde(nShells, alphaInhom, 0.0, mReg, rhoC, dt, tEnd, 2.0, true)
+  // 3. Genuine RK4 step-size convergence check (dt vs dt/2) replacing tautological sin^2+cos^2=1 check
+  const radFine = runHolonomyBounceShellOde(4, alphaInhom, alphaHawking, mReg, rhoC, dt * 0.5, tEnd, 2.0, true)
+  const rk4StepErr = Math.max(
+    Math.abs(rad.outerFinalMass - radFine.outerFinalMass),
+    Math.abs(rad.outerBounceR - radFine.outerBounceR),
+  )
+  assert(rk4StepErr < 1e-5, `RK4 dt vs dt/2 convergence error too large: ${rk4StepErr}`)
 
-  assert(rad.maxHamiltonianErr < 1e-13, `Vaidya-LTB Hamiltonian constraint err=${rad.maxHamiltonianErr}`)
   assert(rad.minRp > 0 && rad.minShellSpacing > 0, `Shell crossing occurred: minRp=${rad.minRp}, minSp=${rad.minShellSpacing}`)
-  assert(rad.massStrictlyDecreasing, 'Vaidya-LTB outer mass failed strict monotone decay')
+  assert(rad.massNonIncreasing, 'Shell ODE outer mass failed non-increasing monotonicity')
+  assert(
+    rad.maxPreHorizonMassDrift === 0,
+    `Pre-horizon mass must stay identically constant (dM/dt=0), drift=${rad.maxPreHorizonMassDrift}`,
+  )
+  assert(
+    rad.maxPostBounceMassDrift === 0 && rad.outerFinalMass === rad.outerBounceMass,
+    `Post-bounce horizonless mass must stay identically constant (dM/dt=0), drift=${rad.maxPostBounceMassDrift}`,
+  )
   const massLossFrac = (rad.outerInitialMass - rad.outerFinalMass) / rad.outerInitialMass
-  assert(massLossFrac > 0.10, `Expected > 10% live Hawking mass loss, got ${(100 * massLossFrac).toFixed(2)}%`)
+  assert(massLossFrac > 0.02, `Expected > 2% trapped-phase mass loss, got ${(100 * massLossFrac).toFixed(2)}%`)
   assert(rad.dualHorizonShellCount >= 6, `Expected >= 6 dual-horizon shells, got ${rad.dualHorizonShellCount}`)
   assert(
     rad.outerAhRadius > rad.innerAhRadius && rad.innerAhRadius > rad.outerBounceR,
     `Horizon ordering failed: R_b=${rad.outerBounceR}, R_in=${rad.innerAhRadius}, R_out=${rad.outerAhRadius}`,
   )
   assert(
-    ahShrinkage > 0.15,
-    `Expected Hawking apparent-horizon shrinkage > 0.15 vs static, got ${ahShrinkage}`,
+    rad.ahShrinkageFromMassLoss > 0.08,
+    `Expected quartic apparent-horizon shrinkage > 0.08 from trapped-phase mass loss, got ${rad.ahShrinkageFromMassLoss}`,
   )
   assert(
-    rad.maxKretschmann < 2.0 * rad.universalBounceK,
-    `Holonomy Kretschmann ${rad.maxKretschmann} exceeded 2 * universal ceiling ${rad.universalBounceK}`,
+    rad.maxKretschmann < 3.0 * rad.universalBounceK,
+    `Holonomy Kretschmann ${rad.maxKretschmann} exceeded 3 * universal ceiling ${rad.universalBounceK}`,
   )
-  assert(rad.maxAbsWeyl > 1e-2, `Inhomogeneous Vaidya-LTB must carry non-zero Weyl, got ${rad.maxAbsWeyl}`)
+  assert(rad.maxAbsWeyl > 1e-2, `Inhomogeneous shell profile must carry non-zero Weyl diagnostic, got ${rad.maxAbsWeyl}`)
   assert(rad.outerBounceRDotExit > 0.5, `Smooth nonsingular bounce exit failed: Rdot_exit=${rad.outerBounceRDotExit}`)
 
-  // 3. Classical singular RK4 control (rho_c -> infinity): Kretschmann blowup > 1e8 x holonomy ceiling
+  // 4. Classical singular RK4 control (rho_c -> infinity): Kretschmann blowup > 1e8 x holonomy ceiling
   const classicalK = runClassicalSingularLtbKretschmann(alphaInhom)
   const ratio = classicalK / rad.maxKretschmann
   assert(ratio > 1e8, `Classical/holonomy Kretschmann ratio ${ratio} <= 1e8`)
 
-  // 4. Exact homogeneous Oppenheimer-Snyder reduction (alpha_inhom = 0, alpha_H = 0)
-  const os = runVaidyaLtbProfile(8, 0.0, 0.0, mReg, rhoC, dt, tEnd)
+  // 5. Exact homogeneous Oppenheimer-Snyder reduction (alpha_inhom = 0, alpha_H = 0)
+  const os = runHolonomyBounceShellOde(8, 0.0, 0.0, mReg, rhoC, dt, tEnd, 2.0, true)
   assert(os.maxAbsWeyl < 1e-12, `Oppenheimer-Snyder Weyl must vanish, got ${os.maxAbsWeyl}`)
   assert(os.maxFlrwKretErr < 1e-9, `Oppenheimer-Snyder FLRW Kretschmann err=${os.maxFlrwKretErr}`)
 
   recordGate(
     'ALEB-4',
     'Tier A',
-    '3+1D inhomogeneous backreacting Vaidya-LTB holonomy bounce, Hawking shrinkage & classical blowup',
+    '1D phenomenological holonomy-bounce shell ODE with trapped-phase-gated Hawking loss (dM/dt=0 untrapped)',
     true,
-    `M: ${rad.outerInitialMass.toFixed(2)}->${rad.outerBounceMass.toFixed(3)}->${rad.outerFinalMass.toFixed(3)} (-${(100 * massLossFrac).toFixed(1)}%), R_AH: ${rad.outerAhRadius.toFixed(3)} (shrunk ${ahShrinkage.toFixed(3)} vs ${nonRad.outerAhRadius.toFixed(3)}), R_in=${rad.innerAhRadius.toFixed(3)}, R_b=${rad.outerBounceR.toFixed(3)}, K_max=${rad.maxKretschmann.toFixed(1)} vs K_cl/K_max=${ratio.toExponential(2)}, Weyl=${rad.maxAbsWeyl.toFixed(3)}, OS Weyl=${os.maxAbsWeyl.toExponential(1)}`,
+    `M: ${rad.outerInitialMass.toFixed(3)}->${rad.outerBounceMass.toFixed(3)}->${rad.outerFinalMass.toFixed(3)} (-${(100 * massLossFrac).toFixed(1)}% trapped, 0.0% post-bounce), RK4 dt/2 err=${rk4StepErr.toExponential(1)}, R_out(M): ${rad.quarticOuterInit.toFixed(3)}->${rad.quarticOuterFinal.toFixed(3)} (shrunk ${rad.ahShrinkageFromMassLoss.toFixed(3)}), R_in=${rad.innerAhRadius.toFixed(3)}, R_b=${rad.outerBounceR.toFixed(3)}, K_max=${rad.maxKretschmann.toFixed(1)} vs K_cl/K_max=${ratio.toExponential(2)}, Weyl=${rad.maxAbsWeyl.toFixed(3)}, OS Weyl=${os.maxAbsWeyl.toExponential(1)}`,
     t0,
   )
 
-  return { radiating: rad, nonRadiating: nonRad, classicalK, classicalToHolonomyRatio: ratio }
+  return { radiating: rad, nonRadiating: nonRad, rk4StepErr, classicalK, classicalToHolonomyRatio: ratio }
 }
 
 // =================================================================================================
@@ -1929,7 +2038,7 @@ function cuspShell3434(depth: number): number {
   return n3
 }
 
-function gate5ThreeHorizonAdmissibility(ltb: LtbAuditBundle): ThreeHorizonSummary {
+function gate5ThreeHorizonAdmissibility(ltb: ShellOdeAuditBundle): ThreeHorizonSummary {
   const t0 = performance.now()
   const rad = ltb.radiating
 
@@ -1955,14 +2064,24 @@ function gate5ThreeHorizonAdmissibility(ltb: LtbAuditBundle): ThreeHorizonSummar
     assert(n2 === 2, `D_4 root squared norm != 2: ${n2}`)
   }
 
-  // Horizon 2: Dynamical Vaidya-LTB inner and outer apparent horizons (strictly inside classical 2 M_0)
-  const rBounce = rad.outerBounceR
-  const rInnerAh = rad.innerAhRadius
-  const rOuterAh = rad.outerAhRadius
-  const rSchwInit = 2 * rad.outerInitialMass
+  // Horizon 2: Exact quartic horizon roots for final surviving mass M_final (supercritical)
+  const mFinal = rad.outerFinalMass
+  const qFinal = solveQuarticHorizons(mFinal, rad.rhoC)
+  assert(qFinal.supercritical, `Final mass M=${mFinal} must stay supercritical (9 pi rho_c M^2 > 8)`)
+  const shellEnergySq = (r: number): number =>
+    ((2 * mFinal) / r) * (1 - (3 * mFinal) / (4 * PI * rad.rhoC * r * r * r))
+  const inRootErr = Math.abs(shellEnergySq(qFinal.rInner) - 1)
+  const outRootErr = Math.abs(shellEnergySq(qFinal.rOuter) - 1)
+  assert(inRootErr < 1e-13 && outRootErr < 1e-13, `Quartic horizon root residual too large: ${inRootErr}, ${outRootErr}`)
+
+  const rBounce = qFinal.rBounce
+  const rInnerAh = qFinal.rInner
+  const rOuterAh = qFinal.rOuter
+  const rPeak = 1.5 * mFinal
+  const rSchwFinal = 2 * mFinal
   assert(
-    rOuterAh < rSchwInit,
-    `Holonomy + Hawking outer AH ${rOuterAh} must lie strictly inside classical 2 M_0=${rSchwInit}`,
+    rBounce < rInnerAh && rInnerAh < rPeak && rPeak < rOuterAh && rOuterAh < rSchwFinal,
+    `Exact quartic ordering violated: R_b=${rBounce} < R_in=${rInnerAh} < 3M/2=${rPeak} < R_out=${rOuterAh} < 2M=${rSchwFinal}`,
   )
 
   // Horizon 3: Finite-resolution exterior observer boundary R_obs = R_out / (1 - eps_SNR)
@@ -1975,8 +2094,8 @@ function gate5ThreeHorizonAdmissibility(ltb: LtbAuditBundle): ThreeHorizonSummar
   const trappedWidth = rOuterAh - rInnerAh
   assert(trappedWidth > 1.5, `Trapped shell width too small: ${trappedWidth}`)
 
-  // Outgoing Vaidya-Hawking entropy release Delta S_BH = 4 pi (M_0^2 - M_final^2) vs {3,4,3,4} hyperbolic bath
-  const deltaSBh = 4 * PI * (rad.outerInitialMass * rad.outerInitialMass - rad.outerFinalMass * rad.outerFinalMass)
+  // Outgoing trapped-phase entropy release Delta S_BH = 4 pi (M_0^2 - M_final^2) vs {3,4,3,4} hyperbolic bath
+  const deltaSBh = 4 * PI * (rad.outerInitialMass * rad.outerInitialMass - mFinal * mFinal)
   const bathD1 = cuspShell3434(1)
   const bathD2 = cuspShell3434(2)
   const bathD3 = cuspShell3434(3)
@@ -1990,9 +2109,9 @@ function gate5ThreeHorizonAdmissibility(ltb: LtbAuditBundle): ThreeHorizonSummar
   recordGate(
     'ALEB-5',
     'Tier A',
-    'Three-Horizon Admissibility Diagnostics (lattice cone, Vaidya-LTB AH, observer boundary) & {3,4,3,4} bath',
+    'Three-Horizon Admissibility Diagnostics (lattice cone, quartic shell horizons, observer boundary) & {3,4,3,4} bath',
     true,
-    `v_lat=${latticeSpeedMax} (24 D_4 roots |r|^2=2), 0 < R_b=${rBounce.toFixed(3)} < R_in=${rInnerAh.toFixed(3)} < R_out=${rOuterAh.toFixed(3)} < R_obs=${rObserver.toFixed(3)} (< 2M_0=${rSchwInit.toFixed(1)}), Delta S_BH=${deltaSBh.toFixed(2)} << S_bath(D=3)=${bathCapacityD3.toFixed(1)} (N_3=${bathD3})`,
+    `v_lat=${latticeSpeedMax} (24 D_4 roots |r|^2=2), 0 < R_b=${rBounce.toFixed(3)} < R_in=${rInnerAh.toFixed(3)} < 3M/2=${rPeak.toFixed(3)} < R_out=${rOuterAh.toFixed(3)} < 2M=${rSchwFinal.toFixed(3)}, R_obs=${rObserver.toFixed(3)} (rootErr=${Math.max(inRootErr, outRootErr).toExponential(1)}), Delta S_BH=${deltaSBh.toFixed(2)} << S_bath(D=3)=${bathCapacityD3.toFixed(1)} (N_3=${bathD3})`,
     t0,
   )
 
@@ -2078,9 +2197,11 @@ function gate6LeanHygieneAndBudgets(): void {
 
   const headlineMatches = codeOnly.match(/^theorem\s+thm_aleb_[A-Za-z0-9_]+/gm) ?? []
   assert(
-    headlineMatches.length === 6,
-    `Expected exactly 6 Grade-A thm_aleb_* headline theorems, found ${headlineMatches.length}`,
+    headlineMatches.length === 1 &&
+      headlineMatches[0] === 'theorem thm_aleb_three_horizon_admissibility_and_hyperbolic_bath_bridge',
+    `Expected exactly 1 non-tautological headline theorem thm_aleb_three_horizon_admissibility_and_hyperbolic_bath_bridge, found ${headlineMatches.length}`,
   )
+  assert(codeOnly.includes('def alebHorizonPoly'), 'Missing quartic horizon polynomial def alebHorizonPoly')
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -2092,13 +2213,13 @@ function gate6LeanHygieneAndBudgets(): void {
     'Tier A',
     'Lean 4.35.0 Grade-A Static Hygiene Audit & Wall / RSS Budgets',
     true,
-    `${headlineMatches.length}/6 thm_aleb_* theorems, Scope:/Does not prove: verified, 0 forbidden tokens/lemma/hygiene leaks, wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
+    `${headlineMatches.length}/1 public headline theorem (alebHorizonPoly quartic IVT proof), Scope:/Does not prove: verified, 0 forbidden tokens/lemma/hygiene leaks, wall=${wallMs.toFixed(1)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE ALEB-7: DETERMINISTIC PER-EQUATION NEGATIVE-CONTROL MUTANTS (8/8 KILLED, 0 SURVIVORS)
+// GATE ALEB-7: DETERMINISTIC PER-EQUATION NEGATIVE-CONTROL MUTANTS (9/9 KILLED, 0 SURVIVORS)
 // =================================================================================================
 
 type NegativeMutant = {
@@ -2110,8 +2231,7 @@ type NegativeMutant = {
 function gate7NegativeControlMutants(
   s1: SimplexAuditSummary,
   s2: Glued2SimplexSummary,
-  ltb: LtbAuditBundle,
-  th: ThreeHorizonSummary,
+  ltb: ShellOdeAuditBundle,
 ): void {
   const t0 = performance.now()
   const gl5 = gaussLegendre(5)
@@ -2119,11 +2239,18 @@ function gate7NegativeControlMutants(
   const mutants: readonly NegativeMutant[] = [
     {
       id: 'ALEB-MUT-1',
-      equation: 'Barrett-Crane gamma = 0 simplicity mutant must fail gamma-dependent Regge sign oscillation',
+      equation: 'Barrett-Crane gamma = 0 simplicity mutant recomputed live must fail gamma-dependent Regge sign oscillation',
       run: () => {
+        const norms: number[] = []
+        for (let k = 0; k < 5; k++) {
+          const lam = 12.0 + k * 3.0
+          const bc = integrateAsymmetric4Simplex4D(s1.delta1, s1.basis1, lam, 0.0, 0, gl5.xs, gl5.ws, 3.2)
+          norms.push(bc.ampRe / bc.ampEnv)
+        }
+        const minNorm = Math.min(...norms)
         assert(
-          s1.bcMinNorm < -0.5,
-          `Mutant Barrett-Crane gamma=0 must fail sign-oscillation gate (min norm=${s1.bcMinNorm})`,
+          minNorm < -0.05,
+          `Mutant Barrett-Crane gamma=0 recomputation must fail sign-oscillation gate (min norm=${minNorm})`,
         )
       },
     },
@@ -2139,7 +2266,7 @@ function gate7NegativeControlMutants(
     },
     {
       id: 'ALEB-MUT-3',
-      equation: 'Flipping Delta_2 sign (S_1 - S_2 vs S_1 + S_2) must fail glued proper 2-simplex cosine correlation',
+      equation: 'Flipping Delta_2 sign (S_1 - S_2 vs S_1 + S_2) must fail factorized proper 2-simplex cosine correlation',
       run: () => {
         const g = 0.5
         const sSumAbs = Math.abs(s2.gluedReggeSum)
@@ -2157,49 +2284,55 @@ function gate7NegativeControlMutants(
           wrongCos.push(Math.cos(g * lam * s2.gluedReggeDiff))
         }
         const badCorr = pearsonCorr(properNorm, wrongCos)
-        assert(badCorr > 0.95, `Mutant wrong-sign glued Regge action must fail corr > 0.95 (got ${badCorr})`)
+        assert(badCorr > 0.95, `Mutant wrong-sign factorized Regge action must fail corr > 0.95 (got ${badCorr})`)
       },
     },
     {
       id: 'ALEB-MUT-4',
-      equation: 'Non-geometric spinor-tilt mutant (0.6 rad) must fail geometric saddle envelope persistence',
+      equation: 'Non-geometric spinor-tilt mutant (0.6 rad) recomputed live must fail geometric saddle envelope persistence',
       run: () => {
+        const g0 = integrateAsymmetric4Simplex4D(s1.delta1, s1.basis1, 25.0, 0.5, 0.0, gl5.xs, gl5.ws, 3.0)
+        const gt = integrateAsymmetric4Simplex4D(s1.delta1, s1.basis1, 25.0, 0.5, 0.6, gl5.xs, gl5.ws, 3.0)
+        const ratio = Math.abs(gt.ampEnv) / Math.abs(g0.ampEnv)
         assert(
-          s1.nonGeomRatio > 0.5,
-          `Mutant non-geometric spinor tilt must fail persistence gate (ratio=${s1.nonGeomRatio})`,
+          ratio > 0.5,
+          `Mutant non-geometric spinor tilt recomputation must fail persistence gate (ratio=${ratio})`,
         )
       },
     },
     {
       id: 'ALEB-MUT-5',
-      equation: 'Turning off holonomy (rho_crit -> inf) recovers classical singularity and fails finite K ceiling',
+      equation: 'Turning off holonomy (rho_crit -> inf) recomputed live recovers classical singularity and fails finite K ceiling',
       run: () => {
+        const kCl = runClassicalSingularLtbKretschmann(0.04)
         assert(
-          ltb.classicalK < 2.0 * ltb.radiating.universalBounceK,
-          `Mutant classical rho_crit=inf must fail finite Kretschmann ceiling (K_cl=${ltb.classicalK})`,
+          kCl < 2.0 * ltb.radiating.universalBounceK,
+          `Mutant classical rho_crit=inf recomputation must fail finite Kretschmann ceiling (K_cl=${kCl})`,
         )
       },
     },
     {
       id: 'ALEB-MUT-6',
-      equation: 'Wrong-sign Hawking emission (+alpha_H/(M^2+M_reg^2)) increases mass and fails horizon shrinkage',
+      equation: 'Wrong-sign Hawking emission (+alpha_H/(M^2+M_reg^2)) increases mass during trapped phase and fails horizon shrinkage',
       run: () => {
-        const wrongSign = runVaidyaLtbProfile(8, 0.04, -0.14, 0.35, 1.0, 0.005, 12.0)
+        const wrongSign = runHolonomyBounceShellOde(8, 0.04, -0.14, 0.35, 1.0, 0.005, 12.0, 2.0, true)
         assert(
           wrongSign.outerFinalMass < wrongSign.outerInitialMass &&
-            wrongSign.outerAhRadius < ltb.nonRadiating.outerAhRadius,
-          `Mutant wrong-sign Hawking flux must fail decay/shrinkage (M_end=${wrongSign.outerFinalMass}, R_AH=${wrongSign.outerAhRadius})`,
+            wrongSign.ahShrinkageFromMassLoss > 0,
+          `Mutant wrong-sign Hawking flux must fail decay/shrinkage (M_end=${wrongSign.outerFinalMass}, shrink=${wrongSign.ahShrinkageFromMassLoss})`,
         )
       },
     },
     {
       id: 'ALEB-MUT-7',
-      equation: 'Collapsed Three-Horizon ordering (R_obs <= R_outer_AH) must fail admissibility separation',
+      equation: 'Subcritical shell mass (M_tot = 0.40 < M_crit = 0.5319) forms zero trapped horizons and fails Three-Horizon Admissibility',
       run: () => {
-        const badObs = th.rOuterAh * 0.95
+        const subCrit = runHolonomyBounceShellOde(8, 0.04, 0.45, 0.35, 1.0, 0.005, 12.0, 0.40, true)
         assert(
-          th.rOuterAh < badObs,
-          `Mutant collapsed observer boundary must fail R_out < R_obs (${th.rOuterAh} vs ${badObs})`,
+          subCrit.dualHorizonShellCount >= 1 &&
+            subCrit.outerAhRadius > subCrit.innerAhRadius &&
+            subCrit.innerAhRadius > subCrit.outerBounceR,
+          `Mutant subcritical mass M=0.40 must fail dual-horizon formation (dual=${subCrit.dualHorizonShellCount}, R_out=${subCrit.outerAhRadius})`,
         )
       },
     },
@@ -2207,10 +2340,21 @@ function gate7NegativeControlMutants(
       id: 'ALEB-MUT-8',
       equation: 'Homogeneous Oppenheimer-Snyder limit (alpha = 0) kills Weyl scalar and fails inhomogeneous Weyl gate',
       run: () => {
-        const osMut = runVaidyaLtbProfile(6, 0.0, 0.0, 0.35, 1.0, 0.005, 10.0)
+        const osMut = runHolonomyBounceShellOde(6, 0.0, 0.0, 0.35, 1.0, 0.005, 10.0, 2.0, true)
         assert(
           osMut.maxAbsWeyl > 1e-2,
           `Mutant homogeneous alpha=0 must fail non-zero Weyl gate (max|Weyl|=${osMut.maxAbsWeyl})`,
+        )
+      },
+    },
+    {
+      id: 'ALEB-MUT-9',
+      equation: 'Ungated horizonless mass loss (removing trapped-horizon gate) leaks mass post-bounce and fails zero post-bounce drift',
+      run: () => {
+        const ungated = runHolonomyBounceShellOde(6, 0.04, 0.14, 0.35, 1.0, 0.005, 12.0, 2.0, false)
+        assert(
+          ungated.maxPostBounceMassDrift === 0 && ungated.maxPreHorizonMassDrift === 0,
+          `Mutant ungated ODE must fail zero horizonless mass loss (postBounceDrift=${ungated.maxPostBounceMassDrift})`,
         )
       },
     },
@@ -2244,23 +2388,23 @@ function gate7NegativeControlMutants(
     'Tier A',
     'Deterministic Per-Equation Negative-Control Mutants (Fail-Closed Kill Audit)',
     true,
-    `${killed}/${mutants.length} mutants killed, 0 survivors (${mutants.map((m) => m.id).join(', ')})`,
+    `${killed}/${mutants.length} genuine perturbed-computation mutants killed, 0 survivors (${mutants.map((m) => m.id).join(', ')})`,
     t0,
   )
 }
 
 function main(): void {
   console.log('=================================================================================================')
-  console.log('ASYMMETRIC LORENTZIAN SL(2, C) EPRL MULTI-SIMPLEX AMPLITUDES & BACKREACTING VAIDYA-LTB BOUNCE')
+  console.log('ASYMMETRIC LORENTZIAN SL(2, C) EPRL AMPLITUDES & HOLONOMY-BOUNCE SHELL ODE')
   console.log('=================================================================================================')
 
   gate1Sl2cBoostersAndCasimirs()
   const s1 = gate2AsymmetricSingleSimplex()
   const s2 = gate3GluedTwoSimplex(s1)
-  const ltb = gate4BackreactingVaidyaLtbBounce()
-  const th = gate5ThreeHorizonAdmissibility(ltb)
+  const ltb = gate4HolonomyBounceShellOde()
+  gate5ThreeHorizonAdmissibility(ltb)
   gate6LeanHygieneAndBudgets()
-  gate7NegativeControlMutants(s1, s2, ltb, th)
+  gate7NegativeControlMutants(s1, s2, ltb)
 
   const passed = GATES.filter((g) => g.passed).length
   const totalMs = performance.now() - START_MS

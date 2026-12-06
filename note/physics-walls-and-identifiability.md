@@ -2,7 +2,7 @@
 
 This note documents the mathematical derivations, deterministic verification results, Lean 4.35.0 formal theorems, and explicit open boundaries across four unsolved physical frontiers alongside two empirical identifiability protocols and an automated manuscript dependency checker.
 
-Every numerical value reported below is reproduced deterministically by `test/verify/physics-walls-and-identifiability.ts` (7/7 fail-closed gates, 6/6 negative-control mutants killed, 16.7 ms runtime, 110.8 MB RSS) and `task/check-paper-dag.ts` (43.6 ms runtime), paired with six formal theorems in `code/proof/Vibe/PhysicsWallsAndIdentifiability.lean`.
+Every numerical value reported below is reproduced deterministically by `test/verify/physics-walls-and-identifiability.ts` (7/7 fail-closed gates, 6/6 negative-control mutants killed, 19.1 ms runtime, 131.0 MB RSS) and `task/check-paper-dag.ts`, paired with three public Grade-A headline theorems (plus three demoted private algebraic helpers) in `code/proof/Vibe/PhysicsWallsAndIdentifiability.lean`.
 
 ## Conceptual Dependency Graph
 
@@ -21,7 +21,7 @@ Every numerical value reported below is reproduced deterministically by `test/ve
    |     |-- N = 84 2x2 TMS-EEG (rank 2 vs collapse)    |     1-loop slope obstruction + 2-loop PS split threshold
    |     |-- 4-Probe Cosmology (252 obs, Planck null)   |-- Wall 2.5: Non-Amenable Two-Sided Dispersion
    v                                                          N_D >= 18^D + T U T = U^-1 -> boundary isolation
-[Six Grade-A Lean 4.35.0 Theorems (thm_pw_*)] + [6/6 Negative-Control Mutants Killed]
+[3 Public Lean 4.35.0 Headlines + 3 Private Helpers] + [6/6 Negative-Control Mutants Killed]
 ```
 
 ## Epistemic Scope and Boundary Summary
@@ -33,7 +33,7 @@ Every numerical value reported below is reproduced deterministically by `test/ve
 | Four-Probe Cosmology (252 observables) | `rank(P_⊥ J_θ) = 3`, `A_log` retains 100.0% orthogonality yet yields Planck PR3 TT+TE+EE `p = 0.850` (`Null`) | No primordial log-oscillation signal detected in Planck PR3 |
 | Wall 2.1 (`D₄` Yang-Mills) | Exact 1-loop `Λ_{D₄}/Λ_{ℤ⁴}` (`0.34371` `SU(2)`, `0.29875` `SU(3)`), Dobrushin `β_D`, Balaban `β_UV` window bounded | Analytic gap continuity across `[β_D, β_UV]` remains the open Clay Millennium problem |
 | Wall 2.2 (Cosmological Constant `Λ`) | Exact `(λ⁻¹^k)² = λ⁻¹^(2k)` gives `10⁻¹²²·⁴⁹` at `k = 80` (`0.46` decades from `ρ_Λ / M_Pl⁴`) plus exact 4D unimodular shift decoupling | Deriving `k = 80` dynamically and fixing the `2.87×` `O(1)` prefactor from bare `U` remain open |
-| Wall 2.4 (`Spin(10)` RGE) | `M_heavy = 1.24 × 10¹⁶ GeV` sits `+0.19` decades (`1.56×`) above exact 2-loop Pati-Salam `M_GUT = 7.95 × 10¹⁵ GeV` | Pure single-scale non-SUSY SM misses unification by `Δα⁻¹ = 8.13` (`sin² θ_W = 0.2074`) |
+| Wall 2.4 (`Spin(10)` RGE) | `M_heavy = 1.24` to `1.30 × 10¹⁶ GeV` sits `1.56×` to `1.64×` (`~1.60×`, `+0.19` to `+0.21` decades, corresponding to `5.9×` to `7.2×` or `~6.6×` uncertainty on `τ_p ∝ M_X⁴`) above 2-loop gauge + `(y_t, y_b, y_τ)` Pati-Salam `M_GUT = 7.95 × 10¹⁵ GeV` | Pure single-scale non-SUSY SM misses unification by `Δα⁻¹ = 8.13` (`sin² θ_W = 0.20743`), and heavy threshold splittings carry a `~6.6×` proton-lifetime uncertainty |
 | Wall 2.5 (Past Hypothesis) | `N_D ≥ 18^D` eliminates finite-box Poincaré recurrence, and `T U T = U⁻¹` proves exact two-sided dispersion symmetry | Initial low-entropy boundary smoothness at the waist remains an external boundary condition |
 
 ## Automated Paper Backward-DAG Audit
@@ -114,18 +114,18 @@ Two explicit open problems remain untouched by this match: unimodular decoupling
 
 Reconciling Bekenstein-Hawking horizon entropy with Sakharov induced gravity and an induced `Spin(10)` ultraviolet tower (`48 × 16` Dirac fermions) fixes a coarse-graining ratio `b_min = √(N_eff / N_crit)` of `9.191` (universal dispersion) or `8.746` (`D₄` Wilson `r_W = 1`), placing the heavy unification threshold `M_heavy` at `1.237 × 10¹⁶ GeV` (universal) to `1.300 × 10¹⁶ GeV` (Wilson).
 
-Gate `PW-5` runs exact 1-loop and 2-loop RK4 Standard Model and Pati-Salam (`SU(4)_C × SU(2)_L × SU(2)_R`) renormalization-group equations together with non-circular perturbative `MS-bar` to on-shell QED running (`α_EM⁻¹(M_Z) → α_EM⁻¹(0)`) to test both single-scale and split-threshold `Spin(10)` unification against PDG-2024 measurements (`α_EM⁻¹(M_Z) = 127.951`, `sin² θ_W = 0.23122`, `α_s(M_Z) = 0.1180`, `α_EM⁻¹(0) = 137.0360`).
+Gate `PW-5` runs coupled 1-loop and 2-loop RK4 Standard Model and Pati-Salam (`SU(4)_C × SU(2)_L × SU(2)_R`) renormalization-group equations including top, bottom, and tau Yukawa feedback (`y_t, y_b, y_τ` via the Machacek-Vaughn two-loop matrix) together with non-circular perturbative `MS-bar` to on-shell QED running (`α_EM⁻¹(M_Z) → α_EM⁻¹(0)`) to test both single-scale and split-threshold `Spin(10)` unification against PDG-2024 measurements (`α_EM⁻¹(M_Z) = 127.951`, `sin² θ_W = 0.23122`, `α_s(M_Z) = 0.1180`, `α_EM⁻¹(0) = 137.0360`).
 
 | Unification Branch | Scales | Unification Miss `Δα⁻¹` | Predicted `α_EM⁻¹(M_Z)` | Predicted `sin² θ_W(M_Z)` | Predicted `α_s(M_Z)` | Predicted `α_EM⁻¹(0)` |
 | --- | --- | --- | --- | --- | --- | --- |
-| Single-scale non-SUSY SM at `M_heavy` | `M_GUT = 1.237 × 10¹⁶ GeV` | `8.20` (1L) / `8.13` (2L) | `140.08` | `0.20740` | `0.1180` (anchor) | `149.93` |
-| Exact split `Spin(10) → PS → SM` | `M_PS = 1.434 × 10¹¹ GeV`, `M_GUT = 7.946 × 10¹⁵ GeV` | `< 10⁻¹³` (exact) | `127.951` | `0.23122` | `0.11800` | `137.0375` |
-| Split PS pinned at `M_GUT = M_heavy` | `M_PS = 8.835 × 10¹⁰ GeV`, `M_GUT = 1.237 × 10¹⁶ GeV` | `0.345` | `127.747` | `0.23163` | `0.12308` (`Δα_s = +0.0051`) | `136.821` |
+| Single-scale non-SUSY SM at `M_heavy` | `M_GUT = 1.237 × 10¹⁶ GeV` | `8.20` (1L) / `8.13` (2L + Yuk) | `140.09` | `0.20743` | `0.1180` (anchor) | `149.94` |
+| Exact split `Spin(10) → PS → SM` | `M_PS = 1.436 × 10¹¹ GeV`, `M_GUT = 7.947 × 10¹⁵ GeV` | `< 10⁻¹³` (exact) | `127.951` | `0.23122` | `0.11800` | `137.0375` |
+| Split PS pinned at `M_GUT = M_heavy` | `M_PS = 8.846 × 10¹⁰ GeV`, `M_GUT = 1.237 × 10¹⁶ GeV` | `0.344` | `127.747` | `0.23163` | `0.12308` (`Δα_s = +0.00508`) | `136.820` |
 
 Two complementary facts stand out cleanly without parameter fudging:
 
-1. Pure single-scale non-SUSY Standard Model running fails exact unification at every scale. Theorem `thm_pw_spin10_rge_unification_miss_and_threshold_shift` proves that 1-loop single-scale unification requires `(α₁⁻¹ - α₂⁻¹) / (α₂⁻¹ - α₃⁻¹) = 218 / 115 = 1.8957`, whereas PDG-2024 gives `1.3943`, producing the `Δα⁻¹ = 8.13` 2-loop miss and a `0.0238` shift in `sin² θ_W`.
-2. Introducing the minimal Pati-Salam intermediate breaking scale yields a non-singular `2 × 2` linear threshold system (`det = -386 / 9 ≠ 0`, proved in Lean) whose zero-threshold 2-loop unification scale `7.946 × 10¹⁵ GeV` lies only `+0.19` decades (`1.56×`) below the independent Dvali coarse-graining scale `1.237 × 10¹⁶ GeV`. Pinning `M_GUT = M_heavy` with zero GUT threshold splitting leaves a small residual mismatch `Δα_GUT⁻¹ = 0.345` (`Δα_s = +0.0051`), well within standard `O(1)` heavy-multiplet threshold splittings (`45_H`, `120_H`, `126_H`).
+1. Pure single-scale non-SUSY Standard Model running fails exact unification at every scale. The 1-loop single-scale unification condition requires `(α₁⁻¹ - α₂⁻¹) / (α₂⁻¹ - α₃⁻¹) = 218 / 115 = 1.8957`, whereas PDG-2024 gives `1.3943`, producing the `Δα⁻¹ = 8.13` 2-loop (+Yukawa) miss and a `0.0238` shift in `sin² θ_W`.
+2. Introducing the minimal Pati-Salam intermediate breaking scale yields a non-singular `2 × 2` linear threshold system (`det = -386 / 9 ≠ 0`) whose zero-threshold 2-loop (+Yukawa) unification scale `7.947 × 10¹⁵ GeV` lies `1.56×` below `M_heavy^{univ} = 1.237 × 10¹⁶ GeV` and `1.64×` below `M_heavy^{Wilson} = 1.300 × 10¹⁶ GeV` (an average `~1.60×` scale uncertainty between `M_heavy` and `M_GUT`). Because proton decay scales as `τ_p ∝ M_X⁴`, this `1.56×` to `1.64×` (`~1.60×`) scale gap translates into a `5.9×` to `7.2×` (`~6.6×`) uncertainty on the predicted proton lifetime `τ_p`. Pinning `M_GUT = M_heavy` with zero GUT threshold splitting leaves a residual mismatch `Δα_GUT⁻¹ = 0.344` (`Δα_s = +0.00508`), within standard `O(1)` heavy-multiplet threshold splittings (`45_H`, `120_H`, `126_H`).
 
 ## Wall 2.5: Non-Amenable Two-Sided Dispersion and Boundary Isolation
 
@@ -140,13 +140,10 @@ Gate `PW-6` verifies this behavior live on an exact orthogonal `b = 18` radial G
 
 ## Lean 4.35.0 Theorems and Negative-Control Mutant Audit
 
-`code/proof/Vibe/PhysicsWallsAndIdentifiability.lean` contains six Grade-A headline theorems with explicit `Scope:` and `Does not prove:` declarations within the first 60 lines, zero `sorry`, zero custom `axiom`, zero `native_decide`, and zero `open Classical`:
+`code/proof/Vibe/PhysicsWallsAndIdentifiability.lean` contains three public Grade-A headline theorems (plus three demoted `private theorem` algebraic helpers: `thm_pw_d4_ym_crossover_window_and_lambda_matching`, `thm_pw_double_horizon_warp_and_unimodular_decoupling`, and `thm_pw_spin10_rge_unification_miss_and_threshold_shift`) with explicit `Scope:` and `Does not prove:` declarations within the first 60 lines, zero `sorry`, zero custom `axiom`, zero `native_decide`, and zero `open Classical`:
 
 1. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_nuisance_projector_idempotent_and_orthogonal`
 2. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_balanced_2x2_valence_arousal_orthogonality`
-3. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_d4_ym_crossover_window_and_lambda_matching`
-4. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_double_horizon_warp_and_unimodular_decoupling`
-5. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_spin10_rge_unification_miss_and_threshold_shift`
-6. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_nonamenable_twosided_dispersion_and_no_recurrence`
+3. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_nonamenable_twosided_dispersion_and_no_recurrence`
 
 Gate `PW-7` executes six deterministic per-equation negative-control mutants (`PW-M1` corrupted `P_⊥` projector, `PW-M2` confounded TMS-EEG design, `PW-M3` `5%` injected Planck log-oscillation signal, `PW-M4` inverted `Λ_{ℤ⁴}/Λ_{D₄}` ratio, `PW-M5` perturbed `k = 70` cosmological shell depth, and `PW-M6` unitary non-palindromic time-reversal break) and confirms `6/6` mutants killed with `0` survivors.

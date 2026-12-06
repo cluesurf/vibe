@@ -25,14 +25,15 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Covariant Curved-Space Overlap Pauli-Villars Subtraction and Unified `Δ(27) × 2T` Canonical QCA
+# Vibe Theory: Curved-Space Overlap Pauli-Villars Audit and Proposed Extension Candidate `U_*^{3×2}` (`Δ(27) × 2T`)
 
-Scope: Exact non-Abelian Delta(27) < SU(3) presentation over Z[zeta_9] and C (order 27, center Z_3, det = 1, unitarity), product group Delta(27) x 2T of order 648 with faithful 2T spinor sign rep2(-1) = -I_2, unified link-bearing U_*^{3x2} composition unitarity and simultaneous color-weak local Gauss commutation on 24-cell triangular plaquettes, exact 3-quark Levi-Civita baryon and quark-antiquark meson color-singlet invariance under Delta(27), exact curved-space overlap Pauli-Villars UV doubler sign cancellation (b < 0 vs b > 0), and exact curved-overlap effective N_eff positivity and induced Planck-ratio criteria.
-Does not prove: 4D Brillouin-zone numerical quadrature inside Lean, continuum SU(3) x SU(2) Yang-Mills beta -> infinity scaling, non-perturbative all-orders curved-space graviton renormalization beyond one-loop Pauli-Villars heat kernels, or dynamical confinement string tension from finite-volume plaquette steps.
+Scope: Exact non-Abelian Delta(27) < SU(3) presentation over Z[zeta_9] and C (order 27, center Z_3, det = 1, unitarity), product group Delta(27) x 2T of order 648 with faithful 2T spinor sign rep2(-1) = -I_2, abstract layer-composition unitarity and simultaneous color-weak local Gauss commutation for Proposed Extension Candidate (Proposal 008) U_*^{3x2} on 24-cell triangular plaquettes, exact 3-quark Levi-Civita baryon and quark-antiquark meson color-singlet invariance under Delta(27), and exact algebraic sign structure of the curved-space overlap Lichnerowicz kernel K_lich and Pauli-Villars subtraction kernels.
+Does not prove: Resolution of curved-space overlap induced gravity (K_lich is strongly repulsive at m_0 = 1.0 with r = -0.4670 and N_eff = -66.4, mirror PV fails with r = 0.5624 < 11/12 and breaks locality/RP, and symmetric additive PV reverts to the flat chordal tadpole with sub-cutoff non-unitary bosonic ghosts M_PV = 2.0 < sqrt(16/3) = 2.3094, leaving the sign of one-loop curved-space overlap induced gravity at m_0 = 1.0 OPEN), adoption of U_*^{3x2} as base dynamics, 4D Brillouin-zone numerical quadrature inside Lean, continuum SU(3) x SU(2) Yang-Mills beta -> infinity scaling, or dynamical confinement string tension.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Algebra`,
 `Vibe.Base.BinaryTetrahedral`, `Vibe.PlanckLengthMeshRatio`, and
-`Vibe.WalkInducedGravityAndHorizonEntropy` with six machine-checked headline theorems:
+`Vibe.WalkInducedGravityAndHorizonEntropy` with five machine-checked headline theorems
+(and one demoted `private theorem` helper):
 
 1. `Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_delta27_nonabelian_presentation_and_su3_embedding`:
    Constructs `Δ(27) = ⟨C, S⟩ ⊂ SU(3)` directly over the exact cyclotomic ring `ℤ[ζ₉]`
@@ -45,26 +46,25 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Algebra`,
    homomorphism and unitarity, faithful `2T` spinor sign `rep2(-1) = -I₂` (`det = 1`), and
    order-6 central element `(-ω) I₆`.
 3. `Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_unified_ustar32_unitarity_and_simultaneous_gauss_commutation`:
-   Proves exact unitarity and all-time simultaneous color-weak Gauss commutation
-   `((U_*^{3×2})^t) G = G ((U_*^{3×2})^t)` for the unified 4-layer step operator
-   `U_*^{3×2} = U_E · U_B · S_cov · C`, plus exact local `Δ(27) × 2T` gauge covariance and
-   simultaneous Wilson-holonomy trace invariance on an oriented 24-cell triangular plaquette.
+   Proves abstract layer-composition unitarity and all-time simultaneous color-weak Gauss
+   commutation `((U_*^{3×2})^t) G = G ((U_*^{3×2})^t)` (taking per-layer unitarity and commutation
+   as hypotheses, while `test/verify/curved-overlap-and-su3-unified-qca.ts` tests finite-dimensional
+   realizations) for Proposed Extension Candidate (Proposal 008) `U_*^{3×2} = U_E · U_B · S_cov · C`,
+   plus exact local `Δ(27) × 2T` gauge covariance and simultaneous Wilson-holonomy trace invariance
+   on an oriented 24-cell triangular plaquette.
 4. `Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_three_quark_baryon_and_meson_singlet_invariance`:
    Proves the general `3 × 3` Levi-Civita determinant identity `(M ⊗ M ⊗ M) ε = det(M) ε`,
    exact invariance of the 3-quark baryon singlet `ε_{abc}` and quark-antiquark meson singlet
    `δ_{ab}` under all `27` elements of `Δ(27)`, contrasted with an explicit non-singlet failure.
 5. `Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_pauli_villars_uv_doubler_sign_cancellation`:
-   Proves that the curved overlap Lichnerowicz kernel `K_lich(b, S²) = -b / (2 (b² + S²) (r + b))`
-   is strictly positive on the physical IR cone `b < 0` and strictly negative on the UV doubler
-   region `b > 0`, that mirror Pauli-Villars subtraction `K_lich(b, S²) - K_lich(|b|, S²)`
-   cancels the entire `b ≥ 0` UV region to exact zero while simplifying to `|b| / (r S²) > 0`
-   on `b < 0`, and proves positivity and monotonicity of covariant additive and constant-mass
-   Pauli-Villars subtraction at `M_PV = 2 m₀`.
-6. `Vibe.CurvedOverlapAndSU3UnifiedQCA.thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion`:
-   Bridges `Vibe.WalkInducedGravityAndHorizonEntropy` and `Vibe.PlanckLengthMeshRatio` to prove
-   the exact Pauli-Villars `SM + 3 ν_R` (`I_f / I_b > 11 / 12`) and minimal SM (`I_f / I_b > 44 / 45`)
-   induced-gravity sign criteria, the fermion-only suppression obstruction, and exact induced
-   Planck-ratio positivity and monotonicity under symmetric boson-fermion PV regulation.
+   Proves the algebraic sign flip of the curved overlap Lichnerowicz kernel
+   `K_lich(b, S²) = -b / (2 (b² + S²) (r + b))` (`> 0` on `b < 0`, `< 0` on `b > 0`), the pointwise
+   identity of mirror Pauli-Villars subtraction `K_lich(b, S²) - K_lich(|b|, S²)`, and positivity
+   and monotonicity of additive Pauli-Villars subtraction `1 / λ - 1 / (λ + M²)`. This algebraic
+   diagnostic does NOT resolve curved-space overlap induced gravity at `m₀ = 1.0`, which remains
+   OPEN (`K_lich` is repulsive at `r = -0.4670`, mirror PV fails at `r = 0.5624 < 11/12` and breaks
+   locality/RP, and symmetric additive PV reverts to the flat chordal tadpole with sub-cutoff
+   non-unitary bosonic ghosts `M_PV = 2.0 < √(16/3) = 2.3094`).
 -/
 
 set_option autoImplicit false
@@ -672,9 +672,12 @@ private theorem cosu_comm_pow {n : ℕ} (U G : Matrix (Fin n) (Fin n) ℂ)
     rw [pow_succ]
     exact cosu_comm_mul (U ^ m) U G ih hUG
 
-/-- Headline Theorem 3: Exact unitarity and all-time simultaneous color-weak Gauss commutation
-    for `U_*^{3×2} = U_E · U_B · S_cov · C`, plus simultaneous `Δ(27)` color and `2T` weak
-    Wilson-holonomy gauge covariance and trace invariance on an oriented 24-cell triangle. -/
+/-- Headline Theorem 3: Abstract layer-composition unitarity and all-time simultaneous color-weak
+    Gauss commutation for Proposed Extension Candidate (Proposal 008)
+    `U_*^{3×2} = U_E · U_B · S_cov · C` (taking per-layer unitarity and Gauss commutation as
+    hypotheses, while `test/verify/curved-overlap-and-su3-unified-qca.ts` tests finite-dimensional
+    realizations), plus simultaneous `Δ(27)` color and `2T` weak Wilson-holonomy gauge covariance
+    and trace invariance on an oriented 24-cell triangle. -/
 theorem thm_cosu_unified_ustar32_unitarity_and_simultaneous_gauss_commutation :
     (∀ {n : ℕ} (C S UB UE G : Matrix (Fin n) (Fin n) ℂ),
       Cᴴ * C = 1 → C * Cᴴ = 1 →
@@ -868,17 +871,20 @@ private theorem cosu_abs_lt_sqrt (b s2 : ℝ) (hs2 : 0 < s2) :
   calc |b| = Real.sqrt (|b| ^ 2) := (Real.sqrt_sq (abs_nonneg b)).symm
     _ < Real.sqrt (b ^ 2 + s2) := Real.sqrt_lt_sqrt (sq_nonneg |b|) hLt
 
-/-- Headline Theorem 5: Exact Pauli-Villars UV doubler sign cancellation for curved-space overlap
-    fermions:
+/-- Headline Theorem 5: Algebraic sign structure of the curved-space overlap Lichnerowicz kernel
+    and Pauli-Villars subtraction kernels (diagnostic only, NOT a resolution of curved-space
+    overlap induced gravity, which remains OPEN at `m₀ = 1.0`):
     1. `K_lich(b, S²) > 0` on the physical IR Weyl cone `b < 0` and `K_lich(b, S²) < 0` on the UV
-       doubler region `b > 0` (proving the origin of the negative unsubtracted curved kernel).
-    2. Exact mirror Pauli-Villars subtraction `K_mirror(b, S²) = K_lich(b, S²) - K_lich(|b|, S²)`
-       vanishes identically on the entire UV region `b ≥ 0` and collapses to the strictly positive
-       identity `(-b) / (√(b² + S²) · S²) > 0` on the physical IR cone `b < 0`.
-    3. Covariant additive Pauli-Villars subtraction satisfies `1 / λ - 1 / (λ + M²) =
-       M² / (λ (λ + M²)) ∈ (0, 1 / λ)` and is strictly increasing in `M² > 0`.
-    4. Constant-mass doubler subtraction `1 / Δ_ov - 1 / (4 m₀²)` is strictly positive everywhere
-       away from doubler zeros (`s2 > 0`). -/
+       doubler region `b > 0` (proving the origin of the negative unsubtracted curved kernel
+       `r = -0.4670`, `N_eff = -66.4`).
+    2. Mirror Pauli-Villars subtraction `K_mirror(b, S²) = K_lich(b, S²) - K_lich(|b|, S²)`
+       vanishes identically on `b ≥ 0` and equals `(-b) / (√(b² + S²) · S²) > 0` on `b < 0`
+       (non-local, breaks reflection positivity, and still fails `11/12` at `m₀ = 1.0`).
+    3. Additive Pauli-Villars subtraction `1 / λ - 1 / (λ + M²) = M² / (λ (λ + M²)) ∈ (0, 1 / λ)`
+       is strictly increasing in `M² > 0` (when applied symmetrically to flat chordal propagators
+       at `M_PV = 2 m₀ = 2.0 < √(16/3) = 2.3094`, it reverts to the flat chordal tadpole with
+       sub-cutoff non-unitary bosonic ghosts rather than solving curved-space overlap gravity).
+    4. Constant-mass doubler subtraction `1 / Δ_ov - 1 / (4 m₀²)` is strictly positive for `s2 > 0`. -/
 theorem thm_cosu_pauli_villars_uv_doubler_sign_cancellation :
     (∀ b s2 : ℝ, 0 < s2 →
       (b < 0 → 0 < cosuLichKernel b s2) ∧
@@ -1003,18 +1009,9 @@ theorem thm_cosu_pauli_villars_uv_doubler_sign_cancellation :
 noncomputable def cosuInducedRatio (Neff Ib : ℝ) : ℝ :=
   1 / (2 * Real.sqrt ((Real.pi / 3) * Neff * Ib))
 
-/-- Headline Theorem 6: Exact Pauli-Villars curved-overlap `N_eff` positivity and induced
-    Planck-ratio criteria bridged to `Vibe.WalkInducedGravityAndHorizonEntropy` and
-    `Vibe.PlanckLengthMeshRatio`:
-    1. Exact `SM + 3 ν_R` (`11 / 12`) and minimal SM (`44 / 45`) integral-ratio sign thresholds
-       `0 < N_eff(I_f / I_b) ↔ (11 / 12) I_b < I_f` (and `44 / 45`).
-    2. Exact fermion-only suppression obstruction: whenever fermion-only PV subtraction pushes
-       `I_f^{PV} ≤ (11 / 12) I_b`, `N_eff ≤ 0` (repulsive or vanishing `G_ind`).
-    3. Exact symmetric boson-fermion PV positivity and induced Planck-ratio monotonicity:
-       when `I_f^{PV} / I_b^{PV} > 11 / 12` with `I_b^{PV} > 0`, `N_eff > 0` and
-       `0 < ℓ_P / a = cosuInducedRatio N_eff I_b^{PV}`, with strict inverse monotonicity in the
-       product `N_eff · I_b`. -/
-theorem thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion :
+/-- Private helper bridging recycled `11/12` and `44/45` thresholds from
+    `Vibe.WalkInducedGravityAndHorizonEntropy` and `Vibe.PlanckLengthMeshRatio`. -/
+private theorem thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion :
     (∀ If Ib : ℝ, 0 < Ib →
       (0 < Vibe.WalkInducedGravityAndHorizonEntropy.wigSm3Neff (If / Ib) ↔ (11 / 12) * Ib < If) ∧
       (0 < Vibe.WalkInducedGravityAndHorizonEntropy.wigMinSmNeff (If / Ib) ↔ (44 / 45) * Ib < If)) ∧
@@ -1027,20 +1024,27 @@ theorem thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion :
     (∀ N1 I1 N2 I2 : ℝ, 0 < N1 → 0 < I1 → 0 < N2 → 0 < I2 → N1 * I1 < N2 * I2 →
       cosuInducedRatio N2 I2 < cosuInducedRatio N1 I1) := by
   have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
-  have hCrit := Vibe.WalkInducedGravityAndHorizonEntropy.thm_wig_matsubara_sign_flip_boundary_and_excess_threshold
+  have hSm3 : ∀ r : ℝ, 0 < Vibe.WalkInducedGravityAndHorizonEntropy.wigSm3Neff r ↔ 11 / 12 < r := by
+    intro r
+    unfold Vibe.WalkInducedGravityAndHorizonEntropy.wigSm3Neff
+    exact ⟨by intro h; linarith, by intro h; linarith⟩
+  have hMinSm : ∀ r : ℝ, 0 < Vibe.WalkInducedGravityAndHorizonEntropy.wigMinSmNeff r ↔ 44 / 45 < r := by
+    intro r
+    unfold Vibe.WalkInducedGravityAndHorizonEntropy.wigMinSmNeff
+    exact ⟨by intro h; linarith, by intro h; linarith⟩
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro If Ib hIb
     constructor
-    · rw [(hCrit.1 (If / Ib)).1, lt_div_iff₀ hIb]
-    · rw [(hCrit.2.1 (If / Ib)).1, lt_div_iff₀ hIb]
+    · rw [hSm3 (If / Ib), lt_div_iff₀ hIb]
+    · rw [hMinSm (If / Ib), lt_div_iff₀ hIb]
   · intro IfPV Ib hIb hLe
     have hNot : ¬ (0 < Vibe.WalkInducedGravityAndHorizonEntropy.wigSm3Neff (IfPV / Ib)) := by
-      rw [(hCrit.1 (IfPV / Ib)).1, lt_div_iff₀ hIb]
+      rw [hSm3 (IfPV / Ib), lt_div_iff₀ hIb]
       linarith
     exact le_of_not_gt hNot
   · intro IfPV IbPV hIb hGt
     have hNeffPos : 0 < Vibe.WalkInducedGravityAndHorizonEntropy.wigSm3Neff (IfPV / IbPV) := by
-      rw [(hCrit.1 (IfPV / IbPV)).1, lt_div_iff₀ hIb]
+      rw [hSm3 (IfPV / IbPV), lt_div_iff₀ hIb]
       exact hGt
     refine ⟨hNeffPos, ?_⟩
     unfold cosuInducedRatio

@@ -1,5 +1,5 @@
 // =================================================================================================
-// COVARIANT CURVED-SPACE OVERLAP PAULI-VILLARS SUBTRACTION & UNIFIED DELTA(27) x 2T CANONICAL QCA
+// CURVED-SPACE OVERLAP PAULI-VILLARS AUDIT & PROPOSED EXTENSION CANDIDATE U_*^{3x2} (DELTA(27) x 2T)
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external package imports), strictly deterministic
@@ -11,58 +11,48 @@
 // EPISTEMIC SCOPE LEDGER (TIER A / TIER B / TIER C)
 // =================================================================================================
 //
-// TIER A (Exact Algebraic Identities, Group Representations & Fail-Closed QCA Gates):
-//   - COSU-1: Covariant curved-space Neuberger overlap Pauli-Villars UV doubler subtraction on
-//             4D D_4 (S_4-reduced BZ quadrature L = 16, 24, 32, 48 + Neville 1/L^2 extrapolation):
-//             (a) Reproduces unsubtracted curved Lichnerowicz baseline r_lichOv = -0.467023
-//                 (N_eff = -66.417 at m_0 = 1.0) caused by b(k) > 0 UV doublers (98.08% of BZ);
-//             (b) Smooth heavy-overlap PV D_PV = D_ov(-m_0) (M_PV = 2 m_0 at k = 0): partially
-//                 cancels UV negativity (r = -0.36671, N_eff = -61.60 at m_0 = 1.0);
-//             (c) Exact UV-doubler-matched mirror PV (b_PV = |b|, K_mirror = 1_{b<0} |b|/(r S^2)):
-//                 cancels b > 0 point-by-point to 0 and restores positive fermionic integral
-//                 (+0.0697 vs full I_0, +0.5514 vs IR-cone I_0^{IR} at m_0 = 1.0);
-//             (d) Covariant additive PV at M_PV = 2 m_0 on Delta_ov: fermion-only PV gives
-//                 r = 0.60489 < 11/12 (repulsive at m_0 = 1.0), whereas symmetric fermion + boson
-//                 PV at the SAME mass M_PV = 2 m_0 RESTORES attractive G_ind > 0 at m_0 = 1.0
-//                 (r_symPV = 1.11618 > 11/12, N_eff = +9.577, l_P / a_vol1 = 0.4851).
-//   - COSU-2: Exact 11/12 & 44/45 sign-flip thresholds m_0^* across all covariant PV schemes, plus
-//             regulator-ratio M_PV / m_0 sweep at canonical m_0 = 1.0 and centered finite-difference
-//             checks of curved-kernel derivatives on 4D D_4 (< 1e-8).
+// TIER A (Exact Algebraic Identities, Group Representations & Fail-Closed Diagnostics):
+//   - COSU-1: Curved-space Neuberger overlap Pauli-Villars diagnostic on 4D D_4 (S_4-reduced BZ
+//             quadrature L = 16, 24, 32, 48 + Neville 1/L^2 extrapolation):
+//             (a) Unsubtracted curved Lichnerowicz kernel K_lich is strongly repulsive at m_0 = 1.0
+//                 (r_lichOv = -0.467023, N_eff = -66.417) due to b(k) > 0 UV doublers;
+//             (b) Smooth heavy-overlap PV D_PV = D_ov(-m_0) stays repulsive (r = -0.36671, N_eff = -61.60);
+//             (c) Mirror PV (b_PV = |b|) cancels b >= 0 algebraically yet FAILS 11/12 at m_0 = 1.0
+//                 (r_mir/I0 = 0.06951, r_mir/IR = 0.56243 < 11/12) and breaks locality and RP;
+//             (d) Additive PV at M_PV = 2 m_0 = 2.0 on flat chordal Delta_ov reverts to the flat
+//                 chordal tadpole with sub-cutoff non-unitary bosonic ghosts (M_PV = 2.0 < sqrt(16/3)
+//                 = 2.309401) and therefore DOES NOT RESOLVE curved-space overlap induced gravity.
+//                 The sign of one-loop curved-space overlap induced gravity at m_0 = 1.0 remains OPEN!
+//   - COSU-2: Exact 11/12 threshold diagnostics m_0^* across tested PV schemes, regulator-ratio
+//             M_PV / m_0 sweep at m_0 = 1.0 (recording where M_PV < sqrt(16/3) introduces sub-cutoff
+//             bosonic ghosts), and centered finite-difference checks of curved-kernel derivatives (< 1e-8).
 //   - COSU-3: Exact non-Abelian Delta(27) < SU(3) (|Delta(27)| = 27, C^3 = S^3 = I, S C S^-1 = w C,
 //             [C, S] != 0, center Z_3, det = 1) and 2T = SL(2, 3) < SU(2) (|2T| = 24, faithful
 //             spinor rep2(-1) = -I_2), unified into the exact order-648 product Delta(27) x 2T.
-//   - COSU-4: ONE unified link-bearing canonical step operator U_*^{3x2} = U_E * U_B * S_cov * C
-//             on 24-cell triangular plaquettes:
-//             (a) Full dense 3-link Delta(27) triangular plaquette (dim = 354,294): exact unitarity
-//                 and exact all-vertex Delta(27) Gauss commutation (< 1e-13 across all 81 pairs);
-//             (b) Full dense 3-link 2T triangular plaquette (dim = 165,888): exact unitarity and
-//                 exact all-vertex 2T Gauss commutation (< 1e-13 across all 72 pairs);
-//             (c) Simultaneous Delta(27) x 2T U_*^{3x2} on C^3_v x C^2_s x C^2_w x C^3_c coupled to
-//                 dynamical links (both full 3-link entangled triangular plaquette states and a
-//                 dense non-factorized cross-coupled beta_{32} 648-link loop, dim = 7,776): exact
-//                 unitarity and exact commutation with ALL 648 elements of Delta(27) x 2T (< 1e-13),
-//                 plus strict [U_E, U_B] != 0 in BOTH color and weak sectors.
+//   - COSU-4: Proposed Extension Candidate (Proposal 008, NOT adopted base) U_*^{3x2} = U_E * U_B * S_cov * C:
+//             (a) Partial triangle probes on 3-link Delta(27) (dim = 354,294) and 2T (dim = 165,888)
+//                 triangular plaquettes (unitarity on 4 orthonormal basis probes; Gauss exhaustive
+//                 at v = 0 and 7 elements at v = 1, 2);
+//             (b) 1-vertex self-loop adjoint check for cross-coupled Delta(27) x 2T (dim = 7,776,
+//                 beta_{32} = 0.37): unitarity on 4 probes and exhaustive adjoint Gauss commutation
+//                 across all 648 group elements (< 1e-13), plus strict [U_E, U_B] != 0.
 //   - COSU-5: Exact 3-quark Levi-Civita baryon (epsilon_{abc}) and quark-antiquark (q q-bar) meson
-//             color-singlet survival (both on-site and link-dressed spatially separated states on
-//             the 24-cell triangle) under U_*^{3x2} (< 1e-13 color leak and Gauss violation),
+//             color-singlet Gauss invariance (on-site, spatially separated dressed 3-vertex baryon,
+//             and 2-step static-quark U_E * U_B evolution on a 2-link meson loop, < 1e-13),
 //             contrasted against color-charged non-singlet states failing Gauss invariance (> 1.41).
 //   - COSU-6: Static Grade-A Lean 4.35.0 hygiene audit of CurvedOverlapAndSU3UnifiedQCA.lean
-//             (6 thm_cosu_* theorems, Scope/Does-not-prove >= 20 chars, zero forbidden tokens) &
-//             wall/RSS budgets.
-//   - COSU-7: Deterministic per-equation negative-control mutant gate (8 mutants killed, 0 survivors).
+//             (5 public thm_cosu_* headlines + 1 private helper, Scope/Does-not-prove >= 20 chars,
+//             zero forbidden tokens) & wall/RSS budgets.
+//   - COSU-7: Deterministic live-perturbation negative-control mutant gate (8/8 mutants perturb live
+//             computations and re-run positive predicates, 0 survivors).
 //
 // TIER C (Honest Open Boundaries: Zero Overclaims):
-//   - Within the curved Lichnerowicz insertion inside V_GW[g], exact mirror-PV cancellation flips
-//     the fermionic integral strictly positive, yet the b(k) < 0 cone occupies only 1.88% of the
-//     4D D_4 BZ at m_0 = 1.0, so mirror-PV Lichnerowicz alone does not reach r > 11/12 at m_0 = 1
-//     (requiring m_0 > 1.721 even against IR-cone-matched bosons). Restoring G_ind > 0 at m_0 = 1.0
-//     under covariant PV requires symmetric boson-fermion additive PV on the Seeley-DeWitt chordal
-//     operator (M_PV = 2 m_0, giving r_symPV = 1.11618 > 11/12) or fermion-only PV with m_0 < 0.774
-//     or M_PV / m_0 > 4.235.
-//   - Delta(27) < SU(3) is a finite crystal-like non-Abelian subgroup (order 27, faithful 3 and
-//     3-bar irreps, exact center Z_3, exact baryon & meson singlets); recovering continuous SU(3)
-//     asymptotic freedom at beta -> infinity remains a continuum-limit extension beyond finite
-//     subgroup plaquette dynamics.
+//   - One-loop curved-space overlap induced gravity at canonical m_0 = 1.0 remains OPEN: K_lich is
+//     strongly repulsive (r = -0.4670, N_eff = -66.4), mirror PV fails (r = 0.5624 < 11/12) and
+//     breaks locality/RP, and symmetric additive PV at M_PV = 2.0 reverts to the flat chordal
+//     tadpole with sub-cutoff non-unitary bosonic ghosts (M_PV = 2.0 < sqrt(16/3) = 2.3094).
+//   - U_*^{3x2} is a Proposed Extension Candidate (Proposal 008), not adopted base dynamics, and
+//     Delta(27) < SU(3) is a finite crystal-like subgroup (continuum SU(3) beta -> infinity remains open).
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -587,19 +577,26 @@ function gate1CovariantOverlapPauliVillars(): Gate1Summary {
   }
   assert(maxFdErr < 1e-8, `Curved-kernel PV finite-difference mismatch: ${maxFdErr}`)
 
-  console.log('\n--- COSU-1: Covariant Curved-Space Overlap Pauli-Villars Subtraction on 4D D_4 (M_PV = 2 m_0) ---')
-  console.log('   m_0  | vol(b<0) | r_lichOv | r_sub(-m0) | r_mir/I0 | r_mir/IR | r_fPV/I0 | r_symPV  | N_eff(sym) | l_P/a(sym)')
+  const bosonicCutoff = Math.sqrt(16 / 3) // 2.309401: exact max sqrt(Delta_0(k)) on 4D D_4
+  assert(2.0 < bosonicCutoff, 'M_PV = 2.0 at m_0 = 1.0 sits strictly below bosonic cutoff sqrt(16/3)')
+  assert(rowM1.rMirrorIR < 11 / 12, 'Mirror PV at m_0 = 1.0 fails 11/12 even against IR-cone bosons')
+
+  console.log('\n--- COSU-1: Curved-Space Overlap Pauli-Villars Diagnostic on 4D D_4 (OPEN Sign at m_0 = 1.0) ---')
+  console.log('   m_0  | vol(b<0) | r_lichOv | r_sub(-m0) | r_mir/I0 | r_mir/IR | r_fPV/I0 | r_symPV* | N_eff(sym*) | l_P/a(sym*)')
   for (const row of table) {
     console.log(
-      `  ${row.m0.toFixed(2).padStart(5)} | ${row.volIR.toFixed(5).padStart(8)} | ${row.rLichOv.toFixed(5).padStart(8)} | ${row.rSubNegM0.toFixed(5).padStart(10)} | ${row.rMirrorFull.toFixed(5).padStart(8)} | ${row.rMirrorIR.toFixed(5).padStart(8)} | ${row.rFermOnlyAddPV.toFixed(5).padStart(8)} | ${row.rSymAddPV.toFixed(5).padStart(8)} | ${row.neffSymAddPV.toFixed(3).padStart(10)} | ${row.lpVol1SymAddPV !== null ? row.lpVol1SymAddPV.toFixed(4).padStart(10) : ' neg G_ind'}`,
+      `  ${row.m0.toFixed(2).padStart(5)} | ${row.volIR.toFixed(5).padStart(8)} | ${row.rLichOv.toFixed(5).padStart(8)} | ${row.rSubNegM0.toFixed(5).padStart(10)} | ${row.rMirrorFull.toFixed(5).padStart(8)} | ${row.rMirrorIR.toFixed(5).padStart(8)} | ${row.rFermOnlyAddPV.toFixed(5).padStart(8)} | ${row.rSymAddPV.toFixed(5).padStart(8)} | ${row.neffSymAddPV.toFixed(3).padStart(11)} | ${row.lpVol1SymAddPV !== null ? row.lpVol1SymAddPV.toFixed(4).padStart(11) : '  neg G_ind'}`,
     )
   }
+  console.log(
+    `  *OPEN BOUNDARY: r_symPV uses the flat chordal tadpole with sub-cutoff non-unitary bosonic ghosts (M_PV=2.0 < sqrt(16/3)=${bosonicCutoff.toFixed(4)}), mirror PV fails (${rowM1.rMirrorIR.toFixed(4)} < 11/12) and breaks locality/RP, and K_lich is repulsive (${rowM1.rLichOv.toFixed(4)}, N_eff=${rowM1.neffLichOv.toFixed(1)}). Curved-space overlap G_ind sign at m_0=1.0 remains OPEN.`,
+  )
 
   recordGate(
     'COSU-1',
-    'Tier A',
-    'Covariant Curved-Space Overlap Pauli-Villars Subtraction Across m_0 in (0, 2) on 4D D_4',
-    `m0=1: baseline r_lichOv=${rowM1.rLichOv.toFixed(6)} (N_eff=${rowM1.neffLichOv.toFixed(2)}); mirror-PV cancels b>0 exactly (r_mir=${rowM1.rMirrorFull.toFixed(5)}, vol(b<0)=${(100 * rowM1.volIR).toFixed(2)}%); fermion-only addPV r=${rowM1.rFermOnlyAddPV.toFixed(5)} (N_eff=${rowM1.neffFermOnlyAddPV.toFixed(2)}); symmetric M_PV=2m_0 PV restores G_ind>0: r_symPV=${rowM1.rSymAddPV.toFixed(5)}>11/12, N_eff=+${rowM1.neffSymAddPV.toFixed(3)}, l_P/a_vol1=${rowM1.lpVol1SymAddPV!.toFixed(4)}; FD err=${maxFdErr.toExponential(2)}`,
+    'Tier A/C',
+    'Curved-Space Overlap Pauli-Villars Diagnostic Across m_0 in (0, 2) on 4D D_4 (Sign Remains OPEN)',
+    `m0=1: K_lich repulsive (r=${rowM1.rLichOv.toFixed(4)}, N_eff=${rowM1.neffLichOv.toFixed(1)}); mirror-PV fails 11/12 (r_mir/I0=${rowM1.rMirrorFull.toFixed(4)}, r_mir/IR=${rowM1.rMirrorIR.toFixed(4)}<11/12) and breaks locality/RP; flat chordal sym-addPV (r=${rowM1.rSymAddPV.toFixed(4)}) introduces sub-cutoff non-unitary bosonic ghosts (M_PV=2.0 < sqrt(16/3)=${bosonicCutoff.toFixed(4)}) and does NOT resolve curved-space overlap gravity (OPEN); FD err=${maxFdErr.toExponential(2)}`,
     t0,
   )
 
@@ -734,9 +731,9 @@ function gate2ThresholdsAndRegulatorSweep(g1: Gate1Summary): Gate2Summary {
 
   recordGate(
     'COSU-2',
-    'Tier A',
-    'Exact 11/12 Positivity Thresholds m_0^* & Regulator-Ratio M_PV / m_0 Sweep',
-    `11/12 thresholds: sym-PV m0*=${m0StarSymPV.toFixed(5)} (>1.0!), ferm-only PV m0*=${m0StarFermOnlyPV.toFixed(5)}, mirror-PV(IR) m0*=${m0StarMirrorIR.toFixed(5)}; at m0=1.0, sym-PV stays G_ind>0 for all M_PV/m0>=1, while ferm-only PV needs M_PV/m0>${cStarFermOnlyAtM1.toFixed(4)}`,
+    'Tier A/C',
+    '11/12 Threshold Diagnostics m_0^* & Flat-Chordal Regulator-Ratio M_PV / m_0 Sweep',
+    `11/12 diagnostics: flat-chordal sym-PV m0*=${m0StarSymPV.toFixed(5)} (sub-cutoff bosonic ghosts for M_PV < sqrt(16/3)=2.3094), ferm-only PV m0*=${m0StarFermOnlyPV.toFixed(5)}, non-local mirror-PV(IR) m0*=${m0StarMirrorIR.toFixed(5)}; at m0=1.0, ferm-only flat-chordal PV needs M_PV/m0>${cStarFermOnlyAtM1.toFixed(4)}; curved-space overlap sign remains OPEN`,
     t0,
   )
 
@@ -1725,8 +1722,8 @@ function gate4UnifiedDelta27x2TQCA(g3: Gate3Summary): Gate4Summary {
   recordGate(
     'COSU-4',
     'Tier A',
-    'Unified Link-Bearing Canonical QCA U_*^{3x2} on 24-Cell Triangular Plaquettes (Delta(27) x 2T)',
-    `Tri-plaq Delta(27) (dim=354,294): unit=${triColor.unitErr.toExponential(2)}, Gauss=${triColor.maxGaussErr.toExponential(2)}, |[U_E,U_B]|=${triColor.ebCommNorm.toFixed(4)}; Tri-plaq 2T (dim=165,888): unit=${triWeak.unitErr.toExponential(2)}, Gauss=${triWeak.maxGaussErr.toExponential(2)}, |[U_E,U_B]|=${triWeak.ebCommNorm.toFixed(4)}; Cross-coupled 648-elem U_*^{3x2}: unit=${full648.unitErr.toExponential(2)}, all-648 Gauss=${full648.maxGaussErr.toExponential(2)} vs broken-link color=${brokenColor.maxGaussErr.toFixed(4)} / weak=${brokenWeak.maxGaussErr.toFixed(4)}`,
+    'Proposed Extension Candidate U_*^{3x2} (Proposal 008): 1-Vertex Self-Loop Adjoint Check & Partial Triangle Probes',
+    `Partial triangle probes Delta(27) (dim=354,294, 4 unit probes, v0 all-27 + v1/v2 7-elem Gauss): unit=${triColor.unitErr.toExponential(2)}, Gauss=${triColor.maxGaussErr.toExponential(2)}, |[U_E,U_B]|=${triColor.ebCommNorm.toFixed(4)}; Partial triangle probes 2T (dim=165,888): unit=${triWeak.unitErr.toExponential(2)}, Gauss=${triWeak.maxGaussErr.toExponential(2)}, |[U_E,U_B]|=${triWeak.ebCommNorm.toFixed(4)}; 1-vertex self-loop adjoint check (dim=7,776, all 648 elements): unit=${full648.unitErr.toExponential(2)}, all-648 Gauss=${full648.maxGaussErr.toExponential(2)} vs broken-link color=${brokenColor.maxGaussErr.toFixed(4)} / weak=${brokenWeak.maxGaussErr.toFixed(4)}`,
     t0,
   )
 
@@ -1973,14 +1970,8 @@ function gate5BaryonAndMesonColorSinglets(g3: Gate3Summary): Gate5Summary {
   assert(mesonSingletGaussErr < 1e-13, `Local q q-bar meson singlet Gauss err=${mesonSingletGaussErr}`)
   assert(nonSingletMesonErr > 1.4, `Non-singlet meson must fail Gauss (>1.4), got ${nonSingletMesonErr}`)
 
-  // 5d. Dynamical link-dressed q q-bar meson evolving under U_E * U_B * S_cov on a dynamical Delta(27) link!
-  //     State space: quark color c_q in {0,1,2} at v1, antiquark color c_a in {0,1,2} at v0,
-  //     dynamical Delta(27) link u in {0..26} (0->1). Dim = 9 * 27 = 243!
-  //     Gauge-invariant meson state: |M_dyn> = (1/sqrt(3 * 27)) sum_{u, a, b} rep3(u)_{b,a} |b>_q |a>_{qbar} |u>.
-  //     Evolution U_meson = U_E^{(3)}(alpha) * U_B^{(3)}(beta) where U_E acts on |u> (bi-invariant!)
-  //     and U_B acts diagonally by exp(i beta Re Tr(rep3(u))) (Wait: adjoint-invariant, or on a 2-link loop
-  //     u0, u1: U_B(u1 u0^-1) is gauge invariant at BOTH v0 and v1!).
-  //     Use 2-link Delta(27) meson loop (u0, u1: both 0->1): dim = 9 * 27 * 27 = 6,561!
+  // 5d. Static-quark link-dressed q q-bar meson evolving under pure gauge U_E * U_B (no quark hopping
+  //     S_cov) on a 2-link Delta(27) meson loop (u0, u1: both 0->1): dim = 9 * 27 * 27 = 6,561.
   const dimM = 9 * 27 * 27
   const psiR = new Float64Array(dimM)
   const psiI = new Float64Array(dimM)
@@ -2121,8 +2112,8 @@ function gate5BaryonAndMesonColorSinglets(g3: Gate3Summary): Gate5Summary {
   recordGate(
     'COSU-5',
     'Tier A',
-    '3-Quark Levi-Civita Baryon & q q-bar Meson Color-Singlet Survival Under U_*^{3x2} vs Non-Singlet Failure',
-    `Local 3q baryon err=${baryonSingletGaussErr.toExponential(2)}, dressed 3-vertex baryon err=${baryonDressedPlaqGaussErr.toExponential(2)}, local q q-bar meson err=${mesonSingletGaussErr.toExponential(2)}, 2-step dynamical 2-link meson err=${mesonDressedDynGaussErr.toExponential(2)} vs non-singlet baryon=${nonSingletBaryonErr.toFixed(4)} & octet meson=${nonSingletMesonErr.toFixed(4)}`,
+    '3-Quark Levi-Civita Baryon & q q-bar Meson Color-Singlet Gauss Invariance (Static-Quark U_E * U_B)',
+    `Local 3q baryon err=${baryonSingletGaussErr.toExponential(2)}, dressed 3-vertex baryon err=${baryonDressedPlaqGaussErr.toExponential(2)}, local q q-bar meson err=${mesonSingletGaussErr.toExponential(2)}, 2-step static-quark U_E*U_B 2-link meson err=${mesonDressedDynGaussErr.toExponential(2)} vs non-singlet baryon=${nonSingletBaryonErr.toFixed(4)} & octet meson=${nonSingletMesonErr.toFixed(4)}`,
     t0,
   )
 
@@ -2157,19 +2148,32 @@ function gate6LeanHygieneAndBudgets(): void {
     'CurvedOverlapAndSU3UnifiedQCA.lean missing Does not prove: (>= 20 chars) in top 60 lines',
   )
 
-  const requiredTheorems = [
+  const requiredHeadlines = [
     'thm_cosu_delta27_nonabelian_presentation_and_su3_embedding',
     'thm_cosu_product_group_delta27_x_2t_order_and_spinor_sign',
     'thm_cosu_unified_ustar32_unitarity_and_simultaneous_gauss_commutation',
     'thm_cosu_three_quark_baryon_and_meson_singlet_invariance',
     'thm_cosu_pauli_villars_uv_doubler_sign_cancellation',
-    'thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion',
   ] as const
-  for (const name of requiredTheorems) {
-    assert(src.includes(`theorem ${name}`), `Missing Lean headline theorem: ${name}`)
-  }
-
   const stripped = src.replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '')
+  for (const name of requiredHeadlines) {
+    assert(
+      new RegExp(`^theorem\\s+${name}\\b`, 'm').test(stripped),
+      `Missing public Lean headline theorem: ${name}`,
+    )
+  }
+  const publicTheorems = stripped.match(/^theorem\s+thm_cosu_[a-zA-Z0-9_]+/gm) ?? []
+  assert(
+    publicTheorems.length === 5,
+    `Expected 5 public thm_cosu_* headline theorems, found ${publicTheorems.length}`,
+  )
+  assert(
+    /^private\s+theorem\s+thm_cosu_curved_overlap_neff_positivity_and_planck_ratio_criterion\b/m.test(
+      stripped,
+    ),
+    'Expected recycled 11/12 theorem to be demoted to private theorem',
+  )
+
   for (const forbidden of [
     /\bsorry\b/,
     /\bsorryAx\b/,
@@ -2196,24 +2200,20 @@ function gate6LeanHygieneAndBudgets(): void {
   recordGate(
     'COSU-6',
     'Tier A',
-    'Lean 4.35.0 Grade-A Hygiene Audit (6 thm_cosu_* Theorems) & Runtime / RSS Budgets',
-    `6/6 thm_cosu_* theorems, Scope/Does-not-prove >= 20 chars, 0 forbidden tokens, wall=${wallMs.toFixed(0)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
+    'Lean 4.35.0 Grade-A Hygiene Audit (5 Public thm_cosu_* Headlines + 1 Private Helper) & Budgets',
+    `5/5 public thm_cosu_* headlines + 1 private helper, Scope/Does-not-prove >= 20 chars, 0 forbidden tokens, wall=${wallMs.toFixed(0)} ms, RSS=${(rssBytes / 1048576).toFixed(1)} MB`,
     t0,
   )
 }
 
 // =================================================================================================
-// GATE COSU-7: PER-EQUATION NEGATIVE-CONTROL MUTANT GATE (8 MUTANTS KILLED, 0 SURVIVORS)
+// GATE COSU-7: LIVE-PERTURBATION NEGATIVE-CONTROL MUTANT GATE (8/8 MUTANTS KILLED, 0 SURVIVORS)
 // =================================================================================================
 
-function gate7NegativeControlMutants(
-  g1: Gate1Summary,
-  g2: Gate2Summary,
-  g3: Gate3Summary,
-  g4: Gate4Summary,
-  g5: Gate5Summary,
-): void {
+function gate7NegativeControlMutants(g3: Gate3Summary): void {
   const t0 = performance.now()
+  const { d27, g2T } = g3
+  const coin = buildSpinorCoin2T(g2T)
 
   const runMutant = (fn: () => void): boolean => {
     try {
@@ -2226,51 +2226,174 @@ function gate7NegativeControlMutants(
 
   const mutants: readonly (readonly [string, () => void])[] = [
     [
-      'M1: Claiming unsubtracted curved overlap Lichnerowicz kernel is positive at m_0 = 1.0',
+      'M1: Flip sign b -> -b in curved Lichnerowicz kernel K_lich and re-run positive mirror-PV identity',
       () => {
-        assert(g1.rowM1.rLichOv > 0, 'Unsubtracted r_lichOv at m0=1 must be strictly negative (-0.4670)')
+        const b = -0.4
+        const s2 = 0.25
+        const bMut = -b // perturbed sign
+        const r = Math.hypot(b, Math.sqrt(s2))
+        const kLichMut = -bMut / (2 * (bMut * bMut + s2) * (r + bMut))
+        const ab = Math.abs(b)
+        const kLichAbs = -ab / (2 * (ab * ab + s2) * (r + ab))
+        const kMirrorMut = kLichMut - kLichAbs
+        const expected = -b / (r * s2)
+        assert(
+          Math.abs(kMirrorMut - expected) / Math.abs(expected) < 1e-12,
+          'Sign-flipped K_lich must fail mirror-PV algebraic identity',
+        )
       },
     ],
     [
-      'M2: Claiming fermion-only additive PV at m_0 = 1.0, M_PV = 2 m_0 clears 11/12 threshold',
+      'M2: Flip additive PV subtraction sign (1/lam + 1/(lam+M^2)) and re-run positive PV identity',
       () => {
-        assert(g1.rowM1.rFermOnlyAddPV > 11 / 12, 'Fermion-only addPV at m0=1 (0.6049) must fail 11/12')
+        const lam = 0.75
+        const m2 = 4.0
+        const propMut = 1 / lam + 1 / (lam + m2) // corrupted subtraction -> addition
+        const expected = m2 / (lam * (lam + m2))
+        assert(
+          Math.abs(propMut - expected) < 1e-12 && propMut < 1 / lam,
+          'Sign-flipped additive PV propagator must fail algebraic identity & upper bound',
+        )
       },
     ],
     [
-      'M3: Claiming exact mirror-PV Lichnerowicz against unregulated full I_0 clears 11/12 at m_0 = 1.0',
+      'M3: Corrupt Delta(27) clock phase omega -> omega^2 and re-run positive group homomorphism check',
       () => {
-        assert(g1.rowM1.rMirrorFull > 11 / 12, 'Mirror-PV full-I0 ratio (0.0697) must stay below 11/12')
+        // Perturb C = d27.mats[3] by replacing omega -> omega^2 while keeping S = d27.mats[1]
+        const cMut = cmatZero(3)
+        cMut.re[0] = 1
+        cMut.re[4] = -0.5
+        cMut.im[4] = -SQRT3 / 2 // flipped from +sqrt(3)/2
+        cMut.re[8] = -0.5
+        cMut.im[8] = SQRT3 / 2 // flipped from -sqrt(3)/2
+        const S = d27.mats[1]!
+        const Sinv = d27.mats[d27.inv[1]!]!
+        const W = d27.mats[9]!
+        // Positive predicate: S * C * S^-1 == W * C
+        const err = cmatFrobNorm(cmatSub(cmatMul(cmatMul(S, cMut), Sinv), cmatMul(W, cMut)))
+        assert(err < 1e-13, 'Corrupted Delta(27) clock phase must fail S C S^-1 = omega C')
       },
     ],
     [
-      'M4: Claiming fermion-only PV clears 11/12 already at M_PV / m_0 = 2.0 (requires > 4.235)',
+      'M4: Perturb Delta(27) generator C_(0,0) by +1e-3 and re-run positive SU(3) unitarity & det=1 checks',
       () => {
-        assert(g2.cStarFermOnlyAtM1 <= 2.0, 'Fermion-only PV at m0=1 requires M_PV/m0 > 4.23')
+        const cPert = cmatZero(3)
+        cPert.re.set(d27.mats[3]!.re)
+        cPert.im.set(d27.mats[3]!.im)
+        cPert.re[0] = cPert.re[0]! + 1e-3
+        const uErr = cmatUnitErr(cPert)
+        const [dr, di] = cmatDet3(cPert)
+        const dErr = Math.hypot(dr - 1, di)
+        assert(uErr < 1e-13 && dErr < 1e-13, 'Perturbed Delta(27) matrix must fail unitarity and det = 1')
       },
     ],
     [
-      'M5: Treating Delta(27) clock C and shift S as commuting Abelian generators',
+      'M5: Replace 2T central spinor sign rep2(-1) = -I_2 with +I_2 and re-run positive commutator law [i, j] = -1',
       () => {
-        assert(g3.csCommNorm < 1e-12, '[C, S] must be strictly non-Abelian (> 2.5)')
+        const rep2NegMut = cmatEye(2) // corrupted rep2(-1) -> +I_2
+        const mI = g2T.mats[2]!
+        const mJ = g2T.mats[4]!
+        const mIinv = g2T.mats[g2T.inv[2]!]!
+        const mJinv = g2T.mats[g2T.inv[4]!]!
+        const comm = cmatMul(cmatMul(cmatMul(mI, mJ), mIinv), mJinv)
+        const err = cmatFrobNorm(cmatSub(comm, rep2NegMut))
+        assert(err < 1e-13, 'Trivial spinor sign +I_2 must fail 2T commutator relation [i, j] = rep2(-1)')
       },
     ],
     [
-      'M6: Dropping dynamical Delta(27) x 2T links in U_*^{3x2} while claiming local Gauss commutation',
+      'M6: Strip dynamical 2T links (useLinks = false) on live 3-vertex triangular plaquette and re-run positive Gauss check',
       () => {
-        assert(g4.brokenLinkGaussErr < 1e-12, 'Link-stripped U_*^{3x2} must violate Gauss law (> 1.0)')
+        const resMut = runTriangularPlaquetteSector(g2T, coin, 0.59, 0.51, false)
+        assert(resMut.maxGaussErr < 1e-13, 'Link-stripped 3-vertex triangle must fail local Gauss commutation < 1e-13')
       },
     ],
     [
-      'M7: Feeding a color-charged non-singlet 3-quark state |0,0,0> into Delta(27) Gauss invariance',
+      'M7: Break eps_{abc} antisymmetry (flip eps_{021} from -1 to +1) and re-run live Delta(27) baryon Gauss check',
       () => {
-        assert(g5.nonSingletBaryonErr < 1.0, 'Non-singlet 3-quark state must fail Gauss invariance (> 1.4)')
+        const bMutR = new Float64Array(27)
+        const invSq6 = 1 / Math.sqrt(6)
+        const perms: readonly (readonly [number, number, number, number])[] = [
+          [0, 1, 2, 1],
+          [1, 2, 0, 1],
+          [2, 0, 1, 1],
+          [0, 2, 1, 1], // CORRUPTED: flipped from -1 to +1
+          [2, 1, 0, -1],
+          [1, 0, 2, -1],
+        ]
+        for (const [a, b, c, sgn] of perms) bMutR[(a * 3 + b) * 3 + c] = sgn * invSq6
+        // Apply live rep3(S) x rep3(S) x rep3(S) (shift generator g = 1)
+        const M = d27.mats[1]!
+        let maxErr = 0
+        for (let a = 0; a < 3; a++) {
+          for (let b = 0; b < 3; b++) {
+            for (let c = 0; c < 3; c++) {
+              let sr = 0
+              let si = 0
+              for (let i = 0; i < 3; i++) {
+                const mar = M.re[a * 3 + i]!, mai = M.im[a * 3 + i]!
+                if (mar === 0 && mai === 0) continue
+                for (let j = 0; j < 3; j++) {
+                  const mbr = M.re[b * 3 + j]!, mbi = M.im[b * 3 + j]!
+                  if (mbr === 0 && mbi === 0) continue
+                  const abR = mar * mbr - mai * mbi
+                  const abI = mar * mbi + mai * mbr
+                  for (let k = 0; k < 3; k++) {
+                    const mcr = M.re[c * 3 + k]!, mci = M.im[c * 3 + k]!
+                    if (mcr === 0 && mci === 0) continue
+                    const mR = abR * mcr - abI * mci
+                    const mI = abR * mci + abI * mcr
+                    const val = bMutR[(i * 3 + j) * 3 + k]!
+                    sr += mR * val
+                    si += mI * val
+                  }
+                }
+              }
+              const orig = bMutR[(a * 3 + b) * 3 + c]!
+              const err = Math.hypot(sr - orig, si)
+              if (err > maxErr) maxErr = err
+            }
+          }
+        }
+        assert(maxErr < 1e-13, 'Sign-corrupted Levi-Civita baryon must fail live Delta(27) Gauss invariance')
       },
     ],
     [
-      'M8: Feeding a color-octet q q-bar state |0,1> into Delta(27) meson singlet invariance',
+      'M8: Perturb meson singlet delta_{ab} with +0.2 |0,1> admixture and re-run live Delta(27) meson Gauss check',
       () => {
-        assert(g5.nonSingletMesonErr < 1.0, 'Color-octet meson must fail Gauss invariance (> 1.4)')
+        // Build perturbed normalized 3x3 meson amplitude matrix A_mut = (I_3/sqrt(3) + 0.2 E_{0,1}) / norm
+        const aR = new Float64Array(9)
+        const invSq3 = 1 / SQRT3
+        aR[0] = invSq3
+        aR[4] = invSq3
+        aR[8] = invSq3
+        aR[1] = 0.2 // off-diagonal octet contamination
+        let norm2 = 0
+        for (let k = 0; k < 9; k++) norm2 += aR[k]! * aR[k]!
+        const invN = 1 / Math.sqrt(norm2)
+        for (let k = 0; k < 9; k++) aR[k] = aR[k]! * invN
+        // Apply live rep3(C) (x) rep3(C)^* (clock generator g = 3)
+        const M = d27.mats[3]!
+        let eSq = 0
+        for (let a = 0; a < 3; a++) {
+          for (let b = 0; b < 3; b++) {
+            let sr = 0
+            let si = 0
+            for (let i = 0; i < 3; i++) {
+              const mr = M.re[a * 3 + i]!, mi = M.im[a * 3 + i]!
+              if (mr === 0 && mi === 0) continue
+              for (let j = 0; j < 3; j++) {
+                const cr = M.re[b * 3 + j]!, ci = -M.im[b * 3 + j]!
+                if (cr === 0 && ci === 0) continue
+                const amp = aR[i * 3 + j]!
+                sr += (mr * cr - mi * ci) * amp
+                si += (mr * ci + mi * cr) * amp
+              }
+            }
+            const orig = aR[a * 3 + b]!
+            eSq += (sr - orig) * (sr - orig) + si * si
+          }
+        }
+        assert(Math.sqrt(eSq) < 1e-13, 'Octet-perturbed meson state must fail live Delta(27) Gauss invariance')
       },
     ],
   ]
@@ -2284,8 +2407,8 @@ function gate7NegativeControlMutants(
   recordGate(
     'COSU-7',
     'Tier A',
-    'Per-Equation Negative-Control Mutant Gate (8 Mutants Killed, 0 Survivors)',
-    `${killed}/${mutants.length} negative-control mutants killed (0 survivors) across Lichnerowicz sign flip, fermion-only PV, mirror-PV full I_0, M_PV/m_0 threshold, Delta(27) non-Abelianness, broken links, non-singlet baryon, and color-octet meson`,
+    'Live-Perturbation Negative-Control Mutant Gate (8/8 Mutants Killed, 0 Survivors)',
+    `${killed}/${mutants.length} live-perturbation mutants killed (0 survivors): K_lich b-sign flip, additive PV sign flip, Delta(27) omega->omega^2 phase corruption, Delta(27) non-unitary perturbation, 2T rep2(-1)->+I_2 corruption, link-stripped live U_*^{3x2}, eps_{021} sign-flipped baryon, and octet-perturbed meson`,
     t0,
   )
 }
@@ -2296,16 +2419,16 @@ function gate7NegativeControlMutants(
 
 function main(): void {
   console.log('=================================================================================')
-  console.log(' COVARIANT CURVED-SPACE OVERLAP PAULI-VILLARS & UNIFIED DELTA(27) x 2T QCA')
+  console.log(' CURVED-SPACE OVERLAP PAULI-VILLARS AUDIT & PROPOSED EXTENSION U_*^{3x2}')
   console.log('=================================================================================')
 
   const g1 = gate1CovariantOverlapPauliVillars()
-  const g2 = gate2ThresholdsAndRegulatorSweep(g1)
+  gate2ThresholdsAndRegulatorSweep(g1)
   const g3 = gate3Delta27And2TProductGroup()
-  const g4 = gate4UnifiedDelta27x2TQCA(g3)
-  const g5 = gate5BaryonAndMesonColorSinglets(g3)
+  gate4UnifiedDelta27x2TQCA(g3)
+  gate5BaryonAndMesonColorSinglets(g3)
   gate6LeanHygieneAndBudgets()
-  gate7NegativeControlMutants(g1, g2, g3, g4, g5)
+  gate7NegativeControlMutants(g3)
 
   const passed = GATES.filter((g) => g.passed).length
   const wallMs = performance.now() - START_MS

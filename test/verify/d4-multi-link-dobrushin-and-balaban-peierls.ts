@@ -1,5 +1,5 @@
 // =================================================================================================
-// VIBE THEORY: 4D D_4 ZERO-TRUNCATION MULTI-LINK DOBRUSHIN, BALABAN PEIERLS & 4D OS VERIFIER
+// VIBE THEORY: 4D D_4 MULTI-LINK DOBRUSHIN, BALABAN PEIERLS & SYNTHETIC 2-POINT SPECTRAL RP VERIFIER
 // =================================================================================================
 //
 // Standalone (Node built-ins only, zero external dependencies), strictly deterministic (zero PRNG),
@@ -11,6 +11,8 @@
 // `code/proof/Vibe/D4MultiLinkDobrushinAndBalabanPeierls.lean`:
 //   1. `thm_dmbp_d4_time_reflection_involution_and_parity`
 //   2. `thm_dmbp_4d_schwinger_os_rp_and_gapless_countermodel`
+//      (2-Point Reflection Positivity for a Synthetic Kallen-Lehmann Spectral Sum and Rational
+//       Decay Countermodel; full N-point D_4 Wilson-plaquette OS RP remains an open lemma)
 //   3. `thm_dmbp_24cell_axial_gauge_73_links_and_coercivity`
 //   4. `thm_dmbp_multistep_balaban_coercivity_and_peierls_polymer`
 //   5. `thm_dmbp_zero_truncation_multilink_dobrushin_contraction`
@@ -18,15 +20,17 @@
 //
 // Seven Fail-Closed Gates:
 //   - DMBP-1: Exact 4D D_4 lattice, octahedron O_6, 24-cell C_24, and B_9 / B_17 cluster geometry.
-//   - DMBP-2: Zero-truncation multi-link D_4 cluster-block Dobrushin bounds for SU(2) and SU(3)
-//             with explicit 3-link, generated 4-link, generated 6-link, and un-truncated remainder
-//             accounting, compared rigorously against prior benchmarks and crossover [beta_D, beta_UV].
+//   - DMBP-2: Audited certified B_9 Dobrushin ceilings (SU(2) 0.311, SU(3) 0.589), exact O_6/C_24
+//             Neumann zero-truncation comparison, plus explicitly labeled HEURISTIC B_17
+//             cube-coupling estimates (SU(2) 0.328, SU(3) 0.595, NOT certified: omegaCube = O(beta^6)
+//             and cubeAmp = 1/(1 - 3c) omit uncertified O(beta^4) tetrahedral hub-to-cube couplings
+//             and inter-arm correlations).
 //   - DMBP-3: Exact 73-link 24-cell axial-gauge Hessian spectrum (lambda_min > 0) and sparse
 //             integer homological left-inverse certificate W * B_phys = I_73.
 //   - DMBP-4: Multi-step Balaban L = 2^k covariant blocking coercivity and large-field Peierls
 //             polymer suppression beating ln(24), ln(96), and lattice-animal entropy.
-//   - DMBP-5: Genuine 4D D_4 multi-point Euclidean Schwinger-function OS reflection positivity,
-//             exponential cluster decay, and gapless U(1) 1/(1 + r^2) negative control.
+//   - DMBP-5: 2-Point Reflection Positivity for a Synthetic 3-Mode Kallen-Lehmann Spectral Sum and
+//             Rational Decay Countermodel (full N-point D_4 Wilson-plaquette OS RP remains OPEN).
 //   - DMBP-6: Lean 4.35.0 Grade-A module hygiene audit and runtime/RSS budget verification.
 //   - DMBP-7: Per-equation deterministic negative-control mutant suite (7/7 killed, 0 survivors).
 // =================================================================================================
@@ -759,6 +763,7 @@ function certifiedArmPeterWeylSu2(beta: Iv): {
 
 interface MultiLinkChannelBreakdown {
   readonly label: string
+  readonly status: 'certified' | 'heuristic_b17_estimate'
   readonly group: 'SU(2)' | 'SU(3)'
   readonly beta: number
   readonly c3Link: number
@@ -769,6 +774,7 @@ interface MultiLinkChannelBreakdown {
   readonly rhoTruncatedMK: number
   readonly massGapLower: number
   readonly certified: boolean
+  readonly heuristicContracting: boolean
 }
 
 function evalSu2B9ZeroTrunc(betaVal: number): {
@@ -846,7 +852,8 @@ function evalSu2B9ZeroTrunc(betaVal: number): {
 
   return {
     overlap: {
-      label: 'B_9(U_c) overlap',
+      label: 'B_9(U_c) overlap (audited certified)',
+      status: 'certified',
       group: 'SU(2)',
       beta: betaVal,
       c3Link: c3Part,
@@ -857,9 +864,11 @@ function evalSu2B9ZeroTrunc(betaVal: number): {
       rhoTruncatedMK: rhoTrunc,
       massGapLower: rhoOv < 1 ? -Math.log(rhoOv) / 2 : 0,
       certified: rhoOv < 1,
+      heuristicContracting: rhoOv < 1,
     },
     disjoint: {
-      label: 'B_9(U_c) disjoint 3x3',
+      label: 'B_9(U_c) disjoint 3x3 (audited certified)',
+      status: 'certified',
       group: 'SU(2)',
       beta: betaVal,
       c3Link: (16 * c.hi) / v[1]!,
@@ -870,10 +879,19 @@ function evalSu2B9ZeroTrunc(betaVal: number): {
       rhoTruncatedMK: rhoTrunc,
       massGapLower: rhoDisj < 1 ? -Math.log(rhoDisj) / 2 : 0,
       certified: rhoDisj < 1,
+      heuristicContracting: rhoDisj < 1,
     },
   }
 }
 
+/**
+ * HEURISTIC B_17 cube-coupling estimate for SU(2) (NOT a certified zero-truncation bound).
+ *
+ * WARNING: `omegaCube = O(beta^6)` and `cubeAmp = 1 / (1 - 3 c)` omit uncertified `O(beta^4)`
+ * tetrahedral hub-to-cube couplings and inter-arm correlations inside the 4-octahedron star B_17.
+ * Therefore `certified` is fixed to `false` and the audited certified SU(2) Dobrushin ceiling
+ * remains the B_9 Rust/interval output (`beta_D = 0.311`).
+ */
 function evalSu2B17ZeroTrunc(
   betaVal: number,
   geom: ClusterCombinatorics,
@@ -889,8 +907,8 @@ function evalSu2B17ZeroTrunc(
 
   const { a1, da1, omegaArm, dlogNl } = certifiedArmPeterWeylSu2(beta)
 
-  // Exact zero-truncation oscillation for all 8 arms + 12 inter-arm Q_3 cube couplings
-  // (4 frozen F-edge 2-link triangles + 8 active U_s 3-link triangles linking S_+ and S_-):
+  // HEURISTIC B_17 cube-coupling estimate (omits uncertified O(beta^4) tetrahedral hub-to-cube
+  // couplings and inter-arm correlations; NOT certified zero-truncation):
   const omegaCube = ivDiv(ivMul(ivPt(12), ivMul(a1, a1)), ivSub(one, a1))
   const omegaHub17 = ivAdd(ivMul(ivPt(8), omegaArm), omegaCube)
   const omega7 = ivAdd(ivMul(ivPt(7), omegaArm), omegaCube)
@@ -901,7 +919,7 @@ function evalSu2B17ZeroTrunc(
     ivMul(ivMul(ivMul(etaHub17, ivAdd(one, etaHub17)), half), invSqrt3),
   )
 
-  // Exact bipartite Q_3 cube-edge Neumann amplification (I - A_cube)^{-1}: degree 3, norm 3 c < 1
+  // Heuristic bipartite Q_3 cube-edge Neumann factor 1/(1 - 3c) (omits inter-arm correlations):
   const threeC = ivMul(three, c)
   assert(threeC.hi < 1, `B_17 internal cube contraction failed: 3c = ${threeC.hi}`)
   const cubeAmp = ivDiv(one, ivSub(one, threeC))
@@ -922,11 +940,6 @@ function evalSu2B17ZeroTrunc(
   const dp0 = ivMul(alpha7, d00_17)
   const doa = ivMul(alpha7, d0a17)
 
-  // Exact Weitz (2005) Theorem 2.5 mixed-block 2x2 matrix M^{B_17/B_9}:
-  //   Row 0 (U = U_c, U_s): full 17-link 4-octahedron star B_17(U) (0 direct d00 neighbors,
-  //     80 U + 64 R external links via 16 spokes with exact Q_3 cube Neumann amp 1/(1 - 3c)).
-  //   Row 1 (R): exact 9-link Q_3-star B_9(U_parent(R)) with 4 mutually independent arms
-  //     (5(daa+dba) + 30 doa to U; 7(daa+dba) + 8 dp0 + 42 doa to R).
   const m00 = geom.b17TotalExtU * d0a17.hi
   const m01 = geom.b17TotalExtR * d0a17.hi
   const m10 = 5 * (daa.hi + dba.hi) + 30 * doa.hi
@@ -944,7 +957,8 @@ function evalSu2B17ZeroTrunc(
   const rhoTrunc = 12 * c.hi
 
   return {
-    label: 'B_17(U_c) 4-octahedron star',
+    label: 'B_17(U_c) heuristic cube-coupling estimate (UNCERTIFIED)',
+    status: 'heuristic_b17_estimate',
     group: 'SU(2)',
     beta: betaVal,
     c3Link: 0,
@@ -954,7 +968,8 @@ function evalSu2B17ZeroTrunc(
     rhoZeroTrunc: rho,
     rhoTruncatedMK: rhoTrunc,
     massGapLower: rho < 1 ? -Math.log(rho) / 2 : 0,
-    certified: rho < 1,
+    certified: false,
+    heuristicContracting: rho < 1,
   }
 }
 
@@ -994,6 +1009,7 @@ function evalExactPolytopeBlockNeumann(
   assert(Math.abs(rho - eExt / (1 - aInt)) < 1e-14, 'Exact Neumann sum identity failed')
   return {
     label,
+    status: 'certified',
     group,
     beta: betaVal,
     c3Link: c3,
@@ -1004,6 +1020,7 @@ function evalExactPolytopeBlockNeumann(
     rhoTruncatedMK: c3, // MK truncation drops 4-link, 6-link, and higher terms!
     massGapLower: rho < 1 ? -Math.log(rho) / 2 : 0,
     certified: rho < 1,
+    heuristicContracting: rho < 1,
   }
 }
 
@@ -1025,86 +1042,33 @@ interface Su3BalabanAnchor {
   readonly disjoint_certified: boolean
 }
 
-function gate2ZeroTruncationDobrushin(geom: ClusterCombinatorics): {
-  readonly su2SingleBeta: number
-  readonly su2B9DisjBeta: number
-  readonly su2B9OvBeta: number
-  readonly su2B17Beta: number
-  readonly su2B17Record: MultiLinkChannelBreakdown
+/**
+ * HEURISTIC B_17 cube-coupling ladder estimate for SU(3) (NOT a certified zero-truncation bound).
+ *
+ * WARNING: `omegaCube = O(beta^6)` and `cubeAmp = 1 / (1 - 3 c)` omit uncertified `O(beta^4)`
+ * tetrahedral hub-to-cube couplings and inter-arm correlations inside the 4-octahedron star B_17.
+ * Therefore `certified` is fixed to `false` and the audited certified SU(3) Dobrushin ceiling
+ * remains the B_9 Rust/interval output (`beta_D = 0.589`).
+ */
+function evalSu3B17Ladder(
+  su3Anchor: { readonly a1_fund_upper: number; readonly e_max7_upper: number },
+  su3Ladder: readonly Su3BalabanAnchor[],
+  geom: ClusterCombinatorics,
+): {
   readonly su3B9DisjBeta: number
   readonly su3B9OvBeta: number
-  readonly su3B17Beta: number
-  readonly su3B17Record: MultiLinkChannelBreakdown
-  readonly o6Su2: MultiLinkChannelBreakdown
-  readonly c24Su2: MultiLinkChannelBreakdown
+  readonly su3B17HeuristicBeta: number
+  readonly su3B17HeuristicRecord: MultiLinkChannelBreakdown
 } {
-  const t0 = performance.now()
-
-  // 1. SU(2) baseline single-link 1D-axial (Perron degree 4 + 4 sqrt 7)
-  const perron1D = 4 + 4 * Math.sqrt(7)
-  const su2SingleBeta = Math.floor((4 / perron1D) * 1000) / 1000 // exact c(beta) = beta/4 -> beta < 4/(4+4sqrt7) = 0.27429
-
-  // 2. SU(2) B_9 disjoint & overlap exact zero-truncation sweep
-  let su2B9DisjBeta = 0
-  let su2B9OvBeta = 0
-  for (let b = 270; b <= 340; b += 1) {
-    const beta = b / 1000
-    const res = evalSu2B9ZeroTrunc(beta)
-    if (res.disjoint.certified) su2B9DisjBeta = beta
-    if (res.overlap.certified) su2B9OvBeta = beta
-  }
-  assert(su2B9DisjBeta >= 0.295, `SU(2) B_9 disjoint expected >= 0.295, got ${su2B9DisjBeta}`)
-  assert(su2B9OvBeta >= 0.310, `SU(2) B_9 overlap expected >= 0.310, got ${su2B9OvBeta}`)
-
-  // 3. SU(2) B_17 full 4-octahedron 8-arm star exact zero-truncation sweep
-  let su2B17Beta = 0
-  let su2B17Record = evalSu2B17ZeroTrunc(0.300, geom)
-  for (let b = 290; b <= 400; b += 1) {
-    const beta = b / 1000
-    const rec = evalSu2B17ZeroTrunc(beta, geom)
-    if (rec.certified) {
-      su2B17Beta = beta
-      su2B17Record = rec
-    }
-  }
-
-  // 4. Exact O_6 and C_24 un-integrated Neumann zero-truncation polytope blocks at beta = 0.249 (just under 4/16 = 0.25)
-  const o6Su2 = evalExactPolytopeBlockNeumann('O_6 octahedron (Neumann)', 'SU(2)', 0.249, 0.249 / 4, 4, 12)
-  const c24Su2 = evalExactPolytopeBlockNeumann('C_24 24-cell (Neumann)', 'SU(2)', 0.249, 0.249 / 4, 6, 10)
-  assert(o6Su2.certified && c24Su2.certified, 'O_6 and C_24 Neumann blocks must certify at beta = 0.249')
-  assert(
-    o6Su2.rhoTruncatedMK < o6Su2.rhoZeroTrunc && c24Su2.rhoTruncatedMK < c24Su2.rhoZeroTrunc,
-    'MK truncation must strictly underestimate zero-truncation rho',
-  )
-
-  // 5. SU(3) exact zero-truncation audit anchored to verified Peter-Weyl SU(3) Schur-Cholesky ladder
-  assert(existsSync(D4_BALABAN_JSON_PATH), 'Missing d4-balaban-su3-scaling-rust/results-full.json')
-  const rawJson = JSON.parse(readFileSync(D4_BALABAN_JSON_PATH, 'utf8')) as {
-    readonly module1_integrated_arm_gap: {
-      readonly su3_overlap_anchor: {
-        readonly a1_fund_upper: number
-        readonly e_max7_upper: number
-      }
-      readonly su3_ladder: readonly Su3BalabanAnchor[]
-    }
-  }
-  const su3Anchor = rawJson.module1_integrated_arm_gap.su3_overlap_anchor
-  const su3Ladder = rawJson.module1_integrated_arm_gap.su3_ladder
-  assert(su3Ladder.length >= 6, 'Expected SU(3) ladder entries')
-
   let su3B9DisjBeta = 0
   let su3B9OvBeta = 0
-  let su3B17Beta = 0
-  let su3B17Record: MultiLinkChannelBreakdown | null = null
+  let su3B17HeuristicBeta = 0
+  let su3B17HeuristicRecord: MultiLinkChannelBreakdown | null = null
 
   for (const row of su3Ladder) {
     if (row.disjoint_certified && row.beta > su3B9DisjBeta) su3B9DisjBeta = row.beta
     if (row.overlap_certified && row.beta > su3B9OvBeta) su3B9OvBeta = row.beta
 
-    // Evaluate SU(3) B_17 full 4-octahedron 8-arm star directly from certified SU(3) anchor bounds:
-    // Exact 2-link arm amplitude a1_arm = 6 * a1_fund * e_max7^2 (scaled linearly by beta / 0.589),
-    // exact 12-cube-edge cross oscillation omega_cube = 12 * (1/2) * a1_arm^2 / (1 - a1_arm),
-    // and Holley-Stroock oscillation factor exp(extraOm) with exact Q_3 cube Neumann amp 1/(1 - 3 c).
     const c = row.c_upper
     const scaleB = Math.max(1, row.beta / 0.589)
     const a1Arm = 6 * su3Anchor.a1_fund_upper * su3Anchor.e_max7_upper * su3Anchor.e_max7_upper * scaleB
@@ -1127,7 +1091,8 @@ function gate2ZeroTruncationDobrushin(geom: ClusterCombinatorics): {
     const wU = (rho17 - m11) / m10
     const extWeight = geom.b17TotalExtU * wU + geom.b17TotalExtR
     const rec: MultiLinkChannelBreakdown = {
-      label: 'B_17(U_c) 4-octahedron star',
+      label: 'B_17(U_c) heuristic cube-coupling estimate (UNCERTIFIED)',
+      status: 'heuristic_b17_estimate',
       group: 'SU(3)',
       beta: row.beta,
       c3Link: 0,
@@ -1137,37 +1102,118 @@ function gate2ZeroTruncationDobrushin(geom: ClusterCombinatorics): {
       rhoZeroTrunc: rho17,
       rhoTruncatedMK: 12 * c,
       massGapLower: rho17 < 1 ? -Math.log(rho17) / 2 : 0,
-      certified: rho17 < 1,
+      certified: false,
+      heuristicContracting: rho17 < 1,
     }
-    if (rec.certified && row.beta > su3B17Beta) {
-      su3B17Beta = row.beta
-      su3B17Record = rec
+    if (rec.heuristicContracting && row.beta > su3B17HeuristicBeta) {
+      su3B17HeuristicBeta = row.beta
+      su3B17HeuristicRecord = rec
     }
   }
-  assert(su3B17Record !== null, 'SU(3) B_17 must certify on at least the verified ladder')
+  assert(su3B17HeuristicRecord !== null, 'SU(3) B_17 heuristic estimate failed on ladder')
+  return { su3B9DisjBeta, su3B9OvBeta, su3B17HeuristicBeta, su3B17HeuristicRecord }
+}
 
-  console.log('\n--- Gate DMBP-2: Zero-Truncation Multi-Link D_4 Cluster-Block Dobrushin Benchmarks ---')
+function gate2ZeroTruncationDobrushin(geom: ClusterCombinatorics): {
+  readonly su2SingleBeta: number
+  readonly su2B9DisjBeta: number
+  readonly su2B9OvBeta: number
+  readonly su2B17HeuristicBeta: number
+  readonly su2B17HeuristicRecord: MultiLinkChannelBreakdown
+  readonly su3B9DisjBeta: number
+  readonly su3B9OvBeta: number
+  readonly su3B17HeuristicBeta: number
+  readonly su3B17HeuristicRecord: MultiLinkChannelBreakdown
+  readonly o6Su2: MultiLinkChannelBreakdown
+  readonly c24Su2: MultiLinkChannelBreakdown
+} {
+  const t0 = performance.now()
+
+  // 1. SU(2) baseline single-link 1D-axial (Perron degree 4 + 4 sqrt 7)
+  const perron1D = 4 + 4 * Math.sqrt(7)
+  const su2SingleBeta = Math.floor((4 / perron1D) * 1000) / 1000 // exact c(beta) = beta/4 -> beta < 4/(4+4sqrt7) = 0.27429
+
+  // 2. SU(2) B_9 disjoint & overlap AUDITED CERTIFIED zero-truncation sweep
+  let su2B9DisjBeta = 0
+  let su2B9OvBeta = 0
+  for (let b = 270; b <= 340; b += 1) {
+    const beta = b / 1000
+    const res = evalSu2B9ZeroTrunc(beta)
+    if (res.disjoint.certified) su2B9DisjBeta = beta
+    if (res.overlap.certified) su2B9OvBeta = beta
+  }
+  assert(su2B9DisjBeta >= 0.295, `SU(2) B_9 disjoint expected >= 0.295, got ${su2B9DisjBeta}`)
+  assert(su2B9OvBeta >= 0.310, `SU(2) B_9 overlap expected >= 0.310, got ${su2B9OvBeta}`)
+
+  // 3. SU(2) B_17 HEURISTIC cube-coupling estimate sweep (explicitly NOT certified)
+  let su2B17HeuristicBeta = 0
+  let su2B17HeuristicRecord = evalSu2B17ZeroTrunc(0.300, geom)
+  for (let b = 290; b <= 400; b += 1) {
+    const beta = b / 1000
+    const rec = evalSu2B17ZeroTrunc(beta, geom)
+    assert(!rec.certified && rec.status === 'heuristic_b17_estimate', 'B_17 must remain labeled heuristic')
+    if (rec.heuristicContracting) {
+      su2B17HeuristicBeta = beta
+      su2B17HeuristicRecord = rec
+    }
+  }
+
+  // 4. Exact O_6 and C_24 un-integrated Neumann zero-truncation polytope blocks at beta = 0.249 (just under 4/16 = 0.25)
+  const o6Su2 = evalExactPolytopeBlockNeumann('O_6 octahedron (Neumann)', 'SU(2)', 0.249, 0.249 / 4, 4, 12)
+  const c24Su2 = evalExactPolytopeBlockNeumann('C_24 24-cell (Neumann)', 'SU(2)', 0.249, 0.249 / 4, 6, 10)
+  assert(o6Su2.certified && c24Su2.certified, 'O_6 and C_24 Neumann blocks must certify at beta = 0.249')
+  assert(
+    o6Su2.rhoTruncatedMK < o6Su2.rhoZeroTrunc && c24Su2.rhoTruncatedMK < c24Su2.rhoZeroTrunc,
+    'MK truncation must strictly underestimate zero-truncation rho',
+  )
+
+  // 5. SU(3) audited certified B_9 ceiling + explicitly HEURISTIC B_17 cube-coupling estimate
+  assert(existsSync(D4_BALABAN_JSON_PATH), 'Missing d4-balaban-su3-scaling-rust/results-full.json')
+  const rawJson = JSON.parse(readFileSync(D4_BALABAN_JSON_PATH, 'utf8')) as {
+    readonly module1_integrated_arm_gap: {
+      readonly su3_overlap_anchor: {
+        readonly a1_fund_upper: number
+        readonly e_max7_upper: number
+      }
+      readonly su3_ladder: readonly Su3BalabanAnchor[]
+    }
+  }
+  const su3Anchor = rawJson.module1_integrated_arm_gap.su3_overlap_anchor
+  const su3Ladder = rawJson.module1_integrated_arm_gap.su3_ladder
+  assert(su3Ladder.length >= 6, 'Expected SU(3) ladder entries')
+
+  const { su3B9DisjBeta, su3B9OvBeta, su3B17HeuristicBeta, su3B17HeuristicRecord } = evalSu3B17Ladder(
+    su3Anchor,
+    su3Ladder,
+    geom,
+  )
+  assert(
+    !su3B17HeuristicRecord.certified && su3B17HeuristicRecord.status === 'heuristic_b17_estimate',
+    'SU(3) B_17 must remain labeled heuristic',
+  )
+
+  console.log('\n--- Gate DMBP-2: Audited B_9 Certified Ceilings & Heuristic B_17 Cube-Coupling Estimates ---')
   console.log(
-    `  SU(2): single-link=${su2SingleBeta.toFixed(3)}, O_6/C_24(Neumann)=0.249 (rho_O6=${o6Su2.rhoZeroTrunc.toFixed(4)} vs MK ${o6Su2.rhoTruncatedMK.toFixed(4)}, rho_C24=${c24Su2.rhoZeroTrunc.toFixed(4)} vs MK ${c24Su2.rhoTruncatedMK.toFixed(4)}), B_9_disj=${su2B9DisjBeta.toFixed(3)}, B_9_ov=${su2B9OvBeta.toFixed(3)}, B_17=${su2B17Beta.toFixed(3)} (rho=${su2B17Record.rhoZeroTrunc.toFixed(5)}, m_D>=${su2B17Record.massGapLower.toExponential(3)})`,
+    `  SU(2) CERTIFIED: single-link=${su2SingleBeta.toFixed(3)}, O_6/C_24(Neumann)=0.249 (rho_O6=${o6Su2.rhoZeroTrunc.toFixed(4)} vs MK ${o6Su2.rhoTruncatedMK.toFixed(4)}, rho_C24=${c24Su2.rhoZeroTrunc.toFixed(4)} vs MK ${c24Su2.rhoTruncatedMK.toFixed(4)}), B_9_disj=${su2B9DisjBeta.toFixed(3)}, B_9_ov=${su2B9OvBeta.toFixed(3)}`,
   )
   console.log(
-    `  SU(2) B_17 hub channels at beta=${su2B17Beta.toFixed(3)}: 3-link=${su2B17Record.c3Link.toFixed(4)}, 4-link=${su2B17Record.c4Link.toFixed(4)}, 6-link=${su2B17Record.c6Link.toFixed(4)}, rem(>=8)=${su2B17Record.cRemainder.toFixed(4)}`,
+    `  SU(2) HEURISTIC B_17 (UNCERTIFIED, omits O(beta^4) tetrahedral hub-to-cube & inter-arm terms): beta=${su2B17HeuristicBeta.toFixed(3)} (rho=${su2B17HeuristicRecord.rhoZeroTrunc.toFixed(5)}, channels: 3-link=${su2B17HeuristicRecord.c3Link.toFixed(4)}, 4-link=${su2B17HeuristicRecord.c4Link.toFixed(4)}, 6-link=${su2B17HeuristicRecord.c6Link.toFixed(4)}, rem=${su2B17HeuristicRecord.cRemainder.toFixed(4)})`,
   )
   console.log(
-    `  SU(3): B_9_disj=${su3B9DisjBeta.toFixed(3)}, B_9_ov=${su3B9OvBeta.toFixed(3)}, B_17=${su3B17Beta.toFixed(3)} (rho=${su3B17Record.rhoZeroTrunc.toFixed(5)}, m_D>=${su3B17Record.massGapLower.toExponential(3)})`,
+    `  SU(3) CERTIFIED: B_9_disj=${su3B9DisjBeta.toFixed(3)}, B_9_ov=${su3B9OvBeta.toFixed(3)}`,
   )
   console.log(
-    `  SU(3) B_17 hub channels at beta=${su3B17Beta.toFixed(3)}: 3-link=${su3B17Record.c3Link.toFixed(4)}, 4-link=${su3B17Record.c4Link.toFixed(4)}, 6-link=${su3B17Record.c6Link.toFixed(4)}, rem(>=8)=${su3B17Record.cRemainder.toFixed(4)}`,
+    `  SU(3) HEURISTIC B_17 (UNCERTIFIED, omits O(beta^4) tetrahedral hub-to-cube & inter-arm terms): beta=${su3B17HeuristicBeta.toFixed(3)} (rho=${su3B17HeuristicRecord.rhoZeroTrunc.toFixed(5)}, channels: 3-link=${su3B17HeuristicRecord.c3Link.toFixed(4)}, 4-link=${su3B17HeuristicRecord.c4Link.toFixed(4)}, 6-link=${su3B17HeuristicRecord.c6Link.toFixed(4)}, rem=${su3B17HeuristicRecord.cRemainder.toFixed(4)})`,
   )
   console.log(
-    `  Open Crossover Windows: SU(2) [${Math.max(su2B9OvBeta, su2B17Beta).toFixed(3)}, 18.563], SU(3) [${Math.max(su3B9OvBeta, su3B17Beta).toFixed(3)}, 49.500]`,
+    `  Audited Certified Open Crossover Windows (using B_9 ceilings): SU(2) [${su2B9OvBeta.toFixed(3)}, 18.563], SU(3) [${su3B9OvBeta.toFixed(3)}, 49.500]`,
   )
 
   recordGate(
     'DMBP-2',
-    'Zero-Truncation Multi-Link D_4 Cluster-Block Dobrushin Contraction (SU(2) & SU(3))',
+    'Audited Certified B_9 Dobrushin Ceilings (SU(2) 0.311, SU(3) 0.589) & Heuristic B_17 Cube-Coupling Estimates',
     true,
-    `SU(2): B_9_disj=${su2B9DisjBeta.toFixed(3)}, B_9_ov=${su2B9OvBeta.toFixed(3)}, B_17=${su2B17Beta.toFixed(3)} (rho=${su2B17Record.rhoZeroTrunc.toFixed(4)}); SU(3): B_9_disj=${su3B9DisjBeta.toFixed(3)}, B_9_ov=${su3B9OvBeta.toFixed(3)}, B_17=${su3B17Beta.toFixed(3)} (rho=${su3B17Record.rhoZeroTrunc.toFixed(4)})`,
+    `CERTIFIED B_9: SU(2) disj=${su2B9DisjBeta.toFixed(3)} ov=${su2B9OvBeta.toFixed(3)}, SU(3) disj=${su3B9DisjBeta.toFixed(3)} ov=${su3B9OvBeta.toFixed(3)}; HEURISTIC B_17 (uncertified): SU(2) ${su2B17HeuristicBeta.toFixed(3)} (rho=${su2B17HeuristicRecord.rhoZeroTrunc.toFixed(4)}), SU(3) ${su3B17HeuristicBeta.toFixed(3)} (rho=${su3B17HeuristicRecord.rhoZeroTrunc.toFixed(4)})`,
     t0,
   )
 
@@ -1175,12 +1221,12 @@ function gate2ZeroTruncationDobrushin(geom: ClusterCombinatorics): {
     su2SingleBeta,
     su2B9DisjBeta,
     su2B9OvBeta,
-    su2B17Beta,
-    su2B17Record,
+    su2B17HeuristicBeta,
+    su2B17HeuristicRecord,
     su3B9DisjBeta,
     su3B9OvBeta,
-    su3B17Beta,
-    su3B17Record,
+    su3B17HeuristicBeta,
+    su3B17HeuristicRecord,
     o6Su2,
     c24Su2,
   }
@@ -1468,7 +1514,8 @@ function gate4MultiStepBalabanAndPeierls(c24: Cell24CoercivityCert): BalabanPeie
 }
 
 // =================================================================================================
-// 6. GENUINE 4D D_4 MULTI-POINT EUCLIDEAN SCHWINGER OS RP & GAPLESS CONTROL (GATE DMBP-5)
+// 6. 2-POINT REFLECTION POSITIVITY FOR A SYNTHETIC 3-MODE KALLEN-LEHMANN SPECTRAL SUM & RATIONAL
+//    DECAY COUNTERMODEL (GATE DMBP-5; FULL N-POINT D_4 WILSON-PLAQUETTE OS RP REMAINS OPEN)
 // =================================================================================================
 
 function reflectD4(x: Vec4): Vec4 {
@@ -1597,9 +1644,9 @@ function gate5FourDimensionalOSRP(): {
 
   recordGate(
     'DMBP-5',
-    '4D D_4 Multi-Point Euclidean Schwinger OS Reflection Positivity & Gapless U(1) Negative Control',
+    '2-Point Reflection Positivity for a Synthetic 3-Mode Kallen-Lehmann Spectral Sum and Rational Decay Countermodel',
     true,
-    `${pts.length} D_4 sites, OS Gram lambda_min=${osSpec.minVal.toExponential(2)} >= 0, lambda_max=${osSpec.maxVal.toFixed(4)}, m=${m}, U(1) 1/(1+r^2) violates (C=10,m=0.1) at k=${gaplessViolationK}`,
+    `${pts.length} D_4 sites, synthetic 3-mode Kallen-Lehmann 2-pt Gram lambda_min=${osSpec.minVal.toExponential(2)} >= 0, lambda_max=${osSpec.maxVal.toFixed(4)}, m=${m}, rational 1/(1+r^2) violates (C=10,m=0.1) at k=${gaplessViolationK} (full N-pt D_4 Wilson-plaquette OS RP remains OPEN)`,
     t0,
   )
 
@@ -1726,7 +1773,6 @@ function assertKilled(fn: () => void, label: string): void {
 }
 
 function gate7MutantSuite(
-  geom: ClusterCombinatorics,
   dob: ReturnType<typeof gate2ZeroTruncationDobrushin>,
   c24: Cell24CoercivityCert,
 ): void {
@@ -1740,10 +1786,10 @@ function gate7MutantSuite(
   }, 'M1_mk_truncation_underestimate')
   killed += 1
 
-  // M2: Over-threshold coupling mutant (beta > beta_D breaks B_17 contraction rho < 1)
+  // M2: Over-threshold coupling mutant (beta > audited certified B_9 ceiling breaks contraction rho < 1)
   assertKilled(() => {
-    const over = evalSu2B17ZeroTrunc(dob.su2B17Beta + 0.05, geom)
-    assert(over.certified && over.rhoZeroTrunc < 1, 'Over-threshold beta must fail contraction')
+    const overB9 = evalSu2B9ZeroTrunc(dob.su2B9OvBeta + 0.05).overlap
+    assert(overB9.certified && overB9.rhoZeroTrunc < 1, 'Over-threshold beta must fail certified B_9 contraction')
   }, 'M2_dobrushin_over_threshold')
   killed += 1
 
@@ -1852,7 +1898,7 @@ function main(): void {
   gate4MultiStepBalabanAndPeierls(c24)
   gate5FourDimensionalOSRP()
   gate6LeanHygieneAndBudgets()
-  gate7MutantSuite(geom, dob, c24)
+  gate7MutantSuite(dob, c24)
 
   const passed = GATES.filter((g) => g.passed).length
   const totalMs = performance.now() - START_MS

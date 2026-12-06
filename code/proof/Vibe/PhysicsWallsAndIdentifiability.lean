@@ -25,7 +25,8 @@ import Mathlib.Tactic.Ring
 Scope: Exact algebraic identities for nuisance-projected Fisher Jacobians P_perp = I - J_nu (J_nu^T J_nu)^{-1} J_nu^T, balanced 2x2 factorial valence-arousal orthogonality and collinearity collapse, 1-loop D_4 vs Z^4 Yang-Mills Lambda-ratio and crossover-window monotonicity, {3,4,3,4} double-horizon exponential warp scaling lambda^{-2k} and 4D unimodular trace-free constant-shift decoupling, 1-loop Standard Model vs Pati-Salam Spin(10) gauge unification slope algebra, and non-amenable exponential shell growth with exact bijective time-reversal two-sided dispersion symmetry.
 Does not prove: Continuum 4D Yang-Mills existence or intermediate-coupling gap continuity, a first-principles derivation of the cosmological shell count k = 80 or the O(1) dark-energy prefactor, empirical human TMS-EEG or cosmological dataset outcomes, non-perturbative two-loop Yukawa threshold splittings, or a dynamical derivation of the low-entropy initial boundary condition from bare U.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization of six headline theorems paired with
+Lean `4.35.0` + Mathlib `v4.35.0` formalization of three Grade-A headline theorems (plus three
+demoted `private theorem` algebraic helpers) paired with
 `test/verify/physics-walls-and-identifiability.ts`:
 
 1. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_nuisance_projector_idempotent_and_orthogonal`:
@@ -36,18 +37,7 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization of six headline theorems paired 
    Exact orthogonality of balanced `2 × 2` `(I, V)` factorial contrasts to `C`-even arousal,
    full-rank projected Fisher determinant `16 > 0`, and exact rank collapse (`det = 0`) when valence
    is linearly confounded with arousal and integration.
-3. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_d4_ym_crossover_window_and_lambda_matching`:
-   Exact `D₄` vs `ℤ⁴` 1-loop asymptotic `Λ`-ratio contraction (`0 < Λ_{D₄} / Λ_{ℤ⁴} < 1`), weak-coupling
-   plaquette slope ratio `11 / 16 < 1`, and finite crossover-window coupling inversion `g_UV² < g_D²`.
-4. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_double_horizon_warp_and_unimodular_decoupling`:
-   Exact `{3,4,3,4}` warp identity `(λ⁻¹^k)² = λ⁻¹^(2k)` (`λ = 3 + 2 √2`), strict monotone decay
-   in shell depth, and exact 4D unimodular trace-free decoupling `T_tf(T + c • g) = T_tf(T)` and
-   `Tr(g⁻¹ T_tf(T)) = 0`.
-5. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_spin10_rge_unification_miss_and_threshold_shift`:
-   Exact 1-loop Standard Model beta-difference ratio `218 / 115`, single-scale unification obstruction
-   whenever `115 (α₁⁻¹ − α₂⁻¹) ≠ 218 (α₂⁻¹ − α₃⁻¹)`, and exact non-singular (`det = -386 / 9 ≠ 0`)
-   Pati-Salam intermediate-threshold solution unifying all three couplings.
-6. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_nonamenable_twosided_dispersion_and_no_recurrence`:
+3. `Vibe.PhysicsWallsAndIdentifiability.thm_pw_nonamenable_twosided_dispersion_and_no_recurrence`:
    Exact exponential shell growth `18^D ≤ S(D)`, unbounded ternary state volume (excluding finite-box
    Poincaré recurrence), and exact two-sided dispersion symmetry `R(U⁻¹^[n] x₀) = R(U^[n] x₀)` for
    any time-reversal-symmetric minimum-support waist state under `T U = U⁻¹ T`.
@@ -212,11 +202,8 @@ theorem thm_pw_balanced_2x2_valence_arousal_orthogonality :
 noncomputable def pwLambdaRatio (b0 cD4 cZ4 : ℝ) : ℝ :=
   Real.exp (-(cD4 - cZ4) / (2 * b0))
 
-/-- Headline Theorem 3: Exact 1-loop `D₄` vs `ℤ⁴` Yang-Mills scale matching (`0 < Λ_{D₄}/Λ_{ℤ⁴} < 1`
-    whenever `c_{D₄} > c_{ℤ⁴}` and `b₀ > 0`, strictly decreasing in `c_{D₄} - c_{ℤ⁴}`), exact
-    weak-coupling plaquette slope contraction `(11/64) / (1/4) = 11/16 < 1`, and strict bare-coupling
-    inversion `0 < g_UV² < g_D²` across any finite intermediate crossover interval `(β_D, β_UV)`. -/
-theorem thm_pw_d4_ym_crossover_window_and_lambda_matching :
+/-- Private algebraic helper (`D₄` vs `ℤ⁴` 1-loop `Λ`-ratio contraction & crossover ordering). -/
+private theorem thm_pw_d4_ym_crossover_window_and_lambda_matching :
     (∀ b0 cD4 cZ4 : ℝ, 0 < b0 → cZ4 < cD4 →
       0 < pwLambdaRatio b0 cD4 cZ4 ∧ pwLambdaRatio b0 cD4 cZ4 < 1) ∧
     (∀ b0 d1 d2 : ℝ, 0 < b0 → d1 < d2 →
@@ -252,11 +239,8 @@ noncomputable def pwLamInv : ℝ := 3 - 2 * Real.sqrt 2
 noncomputable def pwTraceFree4 (gInv g T : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   T - ((1 / 4 : ℝ) * (gInv * T).trace) • g
 
-/-- Headline Theorem 4: Exact `{3,4,3,4}` double-horizon exponential scaling identity
-    `(λ⁻¹^k)² = λ⁻¹^(2k)` with strict monotone decay in shell depth `k`, paired with exact 4D
-    unimodular trace-free constant-shift decoupling `T_tf(T + c • g) = T_tf(T)` and exact
-    tracelessness `Tr(g⁻¹ T_tf(T)) = 0` whenever `Tr(g⁻¹ g) = 4`. -/
-theorem thm_pw_double_horizon_warp_and_unimodular_decoupling :
+/-- Private algebraic helper (`{3,4,3,4}` warp identity & 4D trace-free unimodular shift). -/
+private theorem thm_pw_double_horizon_warp_and_unimodular_decoupling :
     (pwLam * pwLamInv = 1 ∧ 0 < pwLamInv ∧ pwLamInv < 1) ∧
     (∀ k : ℕ, (pwLamInv ^ k) ^ 2 = pwLamInv ^ (2 * k)) ∧
     (∀ k1 k2 : ℕ, k1 < k2 → pwLamInv ^ (2 * k2) < pwLamInv ^ (2 * k1)) ∧
@@ -328,11 +312,8 @@ def pwPsThresholdDet : ℚ :=
   (pwB2Sm - pwB3Sm) * (pwB2RPs - pwB4Ps) -
     (pwB2LPs - pwB4Ps) * ((5 / 3 : ℚ) * (pwB1Sm - pwB3Sm))
 
-/-- Headline Theorem 5: Exact 1-loop Standard Model unification slope ratio `218 / 115`, exact
-    single-scale unification obstruction whenever `115 (α₁⁻¹ - α₂⁻¹) ≠ 218 (α₂⁻¹ - α₃⁻¹)`, and
-    exact non-singular (`det = -386 / 9 ≠ 0`) Pati-Salam intermediate-threshold solution unifying
-    all three gauge couplings at `t_GUT = t_PS + Δ`. -/
-theorem thm_pw_spin10_rge_unification_miss_and_threshold_shift :
+/-- Private algebraic helper (1-loop SM unification slope ratio & Pati-Salam `2 × 2` linear system). -/
+private theorem thm_pw_spin10_rge_unification_miss_and_threshold_shift :
     ((pwB1Sm - pwB2Sm) / (pwB2Sm - pwB3Sm) = 218 / 115) ∧
     (pwPsThresholdDet = -386 / 9 ∧ pwPsThresholdDet ≠ 0) ∧
     (∀ a1 a2 a3 aU t : ℝ,

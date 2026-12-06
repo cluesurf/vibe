@@ -99,9 +99,9 @@ time-dependent Peters-Mathews quadrupole radiation, and the complete 41-item nam
    `Q'''(t)` for ALL `t : ℝ`.
 8. **`Vibe.DynamicalQECAndGaugeClosure.thm_dqg_master_open_problem_completeness`**:
    Explicit named 41-element inductive catalog (`MasterSlug`, `MasterDomain`, `MasterCategory`)
-   partitioning all `41` items with zero duplicates into `6` bare-rule closed, `21` minimal-extension
-   closed, `10` irreducible physics frontiers, and `4` explicit postulates/lab executions
-   (`6 + 21 + 10 + 4 = 41`) with exact per-domain counts `(6, 6, 8, 5, 5, 4, 2, 5)`, coupled
+   partitioning all `41` items with zero duplicates into `6` bare-rule closed, `20` minimal-extension
+   closed, `11` irreducible physics frontiers, and `4` explicit postulates/lab executions
+   (`6 + 20 + 11 + 4 = 41`) with exact per-domain counts `(6, 6, 8, 5, 5, 4, 2, 5)`, coupled
    directly to the substantive quantitative invariants of Theorems 1 to 7.
 -/
 
@@ -1987,17 +1987,18 @@ def masterDomain : MasterSlug → MasterDomain
   | .continuumYangMillsMassGap | .cosmologicalConstant | .cabibboAngle
   | .nonlinearGravityFromTheBareRule | .dynamicalNonAbelianGaugeFields => .openProblems
 
-/-- Canonical epistemic closure classification `MasterSlug → MasterCategory` (`6 + 21 + 10 + 4 = 41`). -/
+/-- Canonical epistemic closure classification `MasterSlug → MasterCategory` (`6 + 20 + 11 + 4 = 41`). -/
 def masterCategory : MasterSlug → MasterCategory
   | .uniqueness3434 | .lightConeSpeedLimit | .cptSymmetry
   | .unitarity | .interference | .noSignaling => .closedBareRule
-  | .lorentzSymmetry | .timeDilation | .lengthContraction
+  | .timeDilation | .lengthContraction
   | .tunneling | .bellViolation | .errorCorrection
   | .charges | .anomalyCancellation | .gaugeGroup | .threeGenerations | .spinors
   | .maxwellsEquations | .coulombsLaw | .landauLevels
   | .aharonovBohmPhase | .quantumHallEffects
   | .linearizedEinsteinGravity | .schwarzschildMetric | .gravitationalWaves
   | .universalReversibleComputation | .contentAddressableMemory => .closedMinimalExtensions
+  | .lorentzSymmetry
   | .electroweakBreaking | .cpViolation | .neutrinos
   | .cmbPeaks | .leptogenesis
   | .continuumYangMillsMassGap | .cosmologicalConstant | .cabibboAngle
@@ -2040,15 +2041,15 @@ def dqgCellCount (d : MasterDomain) (c : MasterCategory) : ℕ :=
     2. Exact disjointness and exhaustive coverage of the 4 category buckets
        (`closedBareRule`, `closedMinimalExtensions`, `irreduciblePhysicsFrontier`,
        `postulateOrLabExecution`).
-    3. Exact bucket cardinalities `6, 21, 10, 4` (`6 + 21 + 10 + 4 = 41`, `6 + 21 = 27`,
-       `10 + 4 = 14`) and exact per-domain totals `(6, 6, 8, 5, 5, 4, 2, 5)` plus full
+    3. Exact bucket cardinalities `6, 20, 11, 4` (`6 + 20 + 11 + 4 = 41`, `6 + 20 = 26`,
+       `11 + 4 = 15`) and exact per-domain totals `(6, 6, 8, 5, 5, 4, 2, 5)` plus full
        `(domain, category)` cross-tabulation.
     4. Direct synthesis coupling the partition to the quantitative invariants of Theorems 1 to 7
        (`18/23` global `M_pair` broken vs `s = 0` code-space identity, `23/23` nontrivial
        `W(F_4)^+` automorphism cycle preserved, exact `H_1(S^2; ZMod 3) = 0` and Bianchi identity,
        `znGap 3 = 3/2`, `+8 c_0` odd flux gap, nonzero 4D Weyl vacuum curvature, and exact
        Peters-Mathews binary quadrupole power `(32/5) (G/c^5) μ^2 r^4 ω^6 > 0`). -/
--- [helper] Demoted from headline ledger: MasterSlug 41-item enum cardinality census ledger (6 + 21 + 10 + 4 = 41).
+-- [helper] Demoted from headline ledger: MasterSlug 41-item enum cardinality census ledger (6 + 20 + 11 + 4 = 41).
 theorem thm_dqg_master_open_problem_completeness :
     (allMasterSlugs.Nodup ∧
       allMasterSlugs.length = 41 ∧
@@ -2061,17 +2062,17 @@ theorem thm_dqg_master_open_problem_completeness :
         s ∈ dqgCategorySlugs .irreduciblePhysicsFrontier ∨
         s ∈ dqgCategorySlugs .postulateOrLabExecution)) ∧
     (((dqgCategorySlugs .closedBareRule).length = 6 ∧
-        (dqgCategorySlugs .closedMinimalExtensions).length = 21 ∧
-        (dqgCategorySlugs .irreduciblePhysicsFrontier).length = 10 ∧
+        (dqgCategorySlugs .closedMinimalExtensions).length = 20 ∧
+        (dqgCategorySlugs .irreduciblePhysicsFrontier).length = 11 ∧
         (dqgCategorySlugs .postulateOrLabExecution).length = 4 ∧
         (dqgCategorySlugs .closedBareRule).length +
           (dqgCategorySlugs .closedMinimalExtensions).length +
           (dqgCategorySlugs .irreduciblePhysicsFrontier).length +
           (dqgCategorySlugs .postulateOrLabExecution).length = 41 ∧
         (dqgCategorySlugs .closedBareRule).length +
-          (dqgCategorySlugs .closedMinimalExtensions).length = 27 ∧
+          (dqgCategorySlugs .closedMinimalExtensions).length = 26 ∧
         (dqgCategorySlugs .irreduciblePhysicsFrontier).length +
-          (dqgCategorySlugs .postulateOrLabExecution).length = 14) ∧
+          (dqgCategorySlugs .postulateOrLabExecution).length = 15) ∧
       ((dqgDomainSlugs .spacetime).length = 6 ∧
         (dqgDomainSlugs .quantumMechanics).length = 6 ∧
         (dqgDomainSlugs .standardModel).length = 8 ∧
@@ -2081,7 +2082,7 @@ theorem thm_dqg_master_open_problem_completeness :
         (dqgDomainSlugs .posited).length = 2 ∧
         (dqgDomainSlugs .openProblems).length = 5) ∧
       ((dqgCellCount .spacetime .closedBareRule, dqgCellCount .spacetime .closedMinimalExtensions,
-          dqgCellCount .spacetime .irreduciblePhysicsFrontier, dqgCellCount .spacetime .postulateOrLabExecution) = (3, 3, 0, 0) ∧
+          dqgCellCount .spacetime .irreduciblePhysicsFrontier, dqgCellCount .spacetime .postulateOrLabExecution) = (3, 2, 1, 0) ∧
         (dqgCellCount .quantumMechanics .closedBareRule, dqgCellCount .quantumMechanics .closedMinimalExtensions,
           dqgCellCount .quantumMechanics .irreduciblePhysicsFrontier, dqgCellCount .quantumMechanics .postulateOrLabExecution) = (3, 3, 0, 0) ∧
         (dqgCellCount .standardModel .closedBareRule, dqgCellCount .standardModel .closedMinimalExtensions,

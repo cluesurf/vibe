@@ -257,6 +257,10 @@ const EFFECTIVE_BRIDGE_MODULES = new Set<string>([
   'Vibe.WalkInducedGravityAndHorizonEntropy',
   'Vibe.TensorJacobsonAndHyperbolicBath',
   'Vibe.CrossSectorLocksAndQCAFoundations',
+  'Vibe.HyperbolicInteractionNetsAndPebbling',
+  'Vibe.D4LatticeQuantizationAndHyperbolicRouting',
+  'Vibe.HolographicMERAAndBetheSystolicD4',
+  'Vibe.CyclotomicQutritUniversalGatesAndSurgery',
 ])
 
 const FRONTIER_BOUNDARY_MODULES = new Set<string>([
@@ -311,6 +315,8 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory',
   'Vibe.CurvedOverlapAndSU3UnifiedQCA',
   'Vibe.DehnFillingSystoleAndSU3Margin',
+  'Vibe.HyperbolicSingleShotQutritQLDPC',
+  'Vibe.HyperbolicQuantumAlgorithmsAndQutritQCD',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,
