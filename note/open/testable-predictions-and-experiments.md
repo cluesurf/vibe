@@ -53,7 +53,7 @@ Discrete horosphere scaling on the `{3,4,3,4}` honeycomb obeys the Steinberg she
 - **Facility Cost and Timeline:** CMB-S4, LiteBIRD, Euclid, and SPHEREx public data pipelines (`$0` marginal analysis cost on public releases, `2026` to `2033`).
 - **Repo Anchor:** `note/physics-walls-and-identifiability.md`, `test/verify/physics-walls-and-identifiability.ts`, `test/verify/dark-sector-joint-cosmology.ts`, `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean`
 
-### EXP-02: Warped-Scalar Null-Energy-Condition Dark Energy `(w₀, w_a)`
+### EXP-02: Warped-Scalar Null-Energy-Condition Dark Energy Evolution
 
 Unimodular decoupling removes arbitrary constant vacuum energy shifts (`T_tf(T + c g) = T_tf(T)`) without fixing `Λ_int`, while the `{3,4,3,4}` double-horizon warp `λ⁻¹⁶⁰ = 3.249 × 10⁻¹²³` sits within `2.87×` of `ρ_Λ / M_Pl⁴`. Because Cheeger holographic dark energy failed at `Δχ² = +103.0`, the surviving dynamical dark energy branch in the framework is a ghost-free warped thawing scalar obeying the Null Energy Condition (`w(z) ≥ −1` for all `z ≥ 0`), which achieves `Δχ² = −2.57` relative to `ΛCDM` across the locked 4-probe Planck + DESI DR2 + Pantheon+ + SH0ES dataset.
 
@@ -103,7 +103,7 @@ On the infinite `{3,4,3,4}` cusp graph, shell counts satisfy `N_D ≥ 18^D` and 
 
 ### EXP-06: Zero `O(p³)` and `O(p⁴)` Vacuum Dispersion with `W(F₄)` `I₆` `O(p⁶)` Delay Ceiling
 
-The `W(F₄)` symmetry group of the 24-cell forms a 4D spherical 5-design: the spaces of degree-2 and degree-4 `W(F₄)`-invariant polynomials over 35-dimensional `Sym⁴` both have dimension `1` (`rank(R₂) = rank(R₄) = 1`), whereas hypercubic `W(B₄)` has `rank(R₄) = 2`. Consequently, every dimension-5 linear (`O(p³)`) and dimension-6 quadratic (`O(p⁴)`) Lorentz-violating operator vanishes identically to all loop orders in any `W(F₄)`-covariant expansion. The first allowed dispersion anisotropy enters at degree-6 invariant `I₆`, producing a dimension-8 quartic shift `O((E / M_Pl)⁴)` with `ξ₄ = 1/360`.
+The `W(F₄)` symmetry group of the 24-cell forms a 4D spherical 5-design: the spaces of degree-2 and degree-4 `W(F₄)`-invariant polynomials over 35-dimensional `Sym⁴` both have dimension `1` (`rank(R₂) = rank(R₄) = 1`), whereas hypercubic `W(B₄)` has `rank(R₄) = 2`. That symmetry forces every dimension-5 linear (`O(p³)`) and dimension-6 quadratic (`O(p⁴)`) Lorentz-violating operator to vanish identically to all loop orders in any `W(F₄)`-covariant expansion. The first allowed dispersion anisotropy enters at degree-6 invariant `I₆`, producing a dimension-8 quartic shift `O((E / M_Pl)⁴)` with `ξ₄ = 1/360`.
 
 - **Tier:** `P1`
 - **Exact Quantitative Prediction:** Across all gamma-ray bursts up to `18 TeV` (GRB 221009A, `z = 0.151`) and future PeV transients, vacuum photon arrival-time delays satisfy `Δt₁ = 0` (`n = 1` linear) and `Δt₂ = 0` (`n = 2` quadratic on-shell). The leading `W(F₄)` `I₆` quartic delay is `Δt₄ ≈ 5.88 × 10⁻⁴⁵ s` for GRB 221009A (clearing Fermi-LAT by `51.72` decades, LHAASO by `41.97` decades, and Crab synchrotron by `41.35` decades), with `a / ℓ_P ≤ 3.63` sitting ten orders of magnitude below LHAASO's quartic ceiling `2.43 × 10¹¹`.
@@ -165,7 +165,7 @@ Radial minisuperspace and `D₄` static Poisson solvers converge at `O(h⁴)` to
 In the discrete `{3,4,3,4}` Goldberger-Wise hierarchy sector (`k_* = 20` shells, per-shell warp `λ = 3 + 2√2`), the radion mass sits at `0.169` to `1.43 TeV` (`λ_Compton ~ 10⁻¹⁸` to `10⁻¹⁹ m`) and the first KK graviton sits at `4.56 TeV`, rather than millimeter-scale ADD extra dimensions.
 
 - **Tier:** `P2`
-- **Exact Quantitative Prediction:** Newtonian gravity obeys exact `1 / r²` scaling down to micrometer and sub-micrometer separations with Yukawa strength `|α_5th| < 10⁻⁴` for all ranges `λ_range ≥ 1 μm`, because warped `{3,4,3,4}` stabilization gaps the radion and KK gravitons cleanly above `100 GeV`.
+- **Exact Quantitative Prediction:** Newtonian gravity obeys exact `1 / r²` scaling down to micrometer and sub-micrometer separations with Yukawa strength `|α_5th| < 10⁻⁴` for all ranges `λ_range ≥ 1 μm`, because warped `{3,4,3,4}` stabilization gaps the radion and KK gravitons strictly above `100 GeV`.
 - **Falsification Criterion:** Discovery of a sub-millimeter Yukawa fifth-force deviation (`λ_range ~ 1` to `100 μm`) in Eöt-Wash torsion balances or optically levitated microspheres falsifies the `k_* = 20` TeV-gapped Goldberger-Wise spectrum and favors large flat extra dimensions (ADD) or light moduli.
 - **Competitor Theories Distinguished:** ADD large extra dimensions (`R ~ 10` to `50 μm`), chameleon / symmetron light-modulus models, and warped `{3,4,3,4}` Goldberger-Wise (`m_rad ≥ 169 GeV`).
 - **Facility Cost and Timeline:** Eöt-Wash (University of Washington), HUST torsion balance, and levitated-microsphere Casimir/gravity labs (`$0` marginal tracking, `2026` to `2030`).
@@ -179,14 +179,14 @@ In the discrete `{3,4,3,4}` Goldberger-Wise hierarchy sector (`k_* = 20` shells,
 
 Exact 2-loop Machacek-Vaughn RGE integration (`test/verify/physics-walls-and-identifiability.ts` and `test/verify/hyperbolic-hierarchy-d4-matching.ts`) proves single-scale non-SUSY Standard Model unification misses by `Δα⁻¹ = 8.13`, whereas minimal split `Spin(10) →` Pati-Salam (`M_PS = 1.434 × 10¹¹ GeV`, `M_GUT = 7.946 × 10¹⁵ GeV`) unifies to `< 10⁻¹³` and sits only `1.56×` below the independent Dvali coarse-graining threshold `M_heavy = 1.237 × 10¹⁶ GeV`. Threshold splittings map directly into two proton-decay windows while hyperbolic 3D volume dilution `D(k) = λ^{3k}` clears Parker and MACRO monopole bounds at `k_Parker = k_MACRO = 9` shells.
 
-- **Tier:** `P2` (exact magnetic-monopole absence on the bare lattice `div B = 0` is `P1`; `Spin(10)` proton lifetime window is `P2`)
+- **Tier:** `P2` (exact magnetic-monopole absence on the bare lattice `div B = 0` is `P1`, while the `Spin(10)` proton lifetime window is `P2`)
 - **Exact Quantitative Prediction:** (a) Zero free magnetic monopoles in MoEDAL, IceCube, or underground flux searches. (b) Minimal `SU(5)` (`τ_p ~ 10³⁰ yr`) is already ruled out. The threshold-matched `Spin(10) →` Pati-Salam branch predicts `τ_p(p → e⁺ π⁰) ≈ 9.31 × 10³⁴ yr` (testable inside Hyper-Kamiokande's 10-year `7.8 × 10³⁴ yr` to 20-year `1.3 × 10³⁵ yr` discovery reach), while the heavy color-octet `(8,1,0)_W` threshold branch predicts `M_X = 3.83 × 10¹⁶ GeV` and `τ_p = 8.23 × 10³⁷ yr` (above Hyper-K reach).
 - **Falsification Criterion:** Detection of a single free magnetic monopole falsifies exact lattice `div B = 0`. Detection of `p → K⁺ ν̄` dominating over `p → e⁺ π⁰` favors supersymmetric `SU(5)` / `SO(10)` over non-SUSY `Spin(10) →` Pati-Salam. A `90%` Hyper-K exclusion past `τ_p > 1.3 × 10³⁵ yr` eliminates the low-threshold `9.31 × 10³⁴ yr` branch and forces heavy threshold splittings (`M_X > 1.5 × 10¹⁶ GeV`).
 - **Competitor Theories Distinguished:** Minimal `SU(5)` (excluded), SUSY `SO(10)` (`p → K⁺ ν̄` dominant), and non-GUT Standard Model (`τ_p = ∞`).
 - **Facility Cost and Timeline:** Hyper-Kamiokande (`2027` to `2040`), DUNE (`2029+`), JUNO (`2026+`), and MoEDAL-MAPP (`2026+`, `$0` marginal cost).
 - **Repo Anchor:** `note/physics-walls-and-identifiability.md`, `test/verify/physics-walls-and-identifiability.ts`, `test/verify/hyperbolic-hierarchy-d4-matching.ts`, `code/proof/Vibe/Gauge.lean`, `code/proof/Vibe/PhysicsWallsAndIdentifiability.lean`
 
-### EXP-13: Warped Radion, First KK Graviton, and Di-Higgs `λ_HHH` at HL-LHC and FCC-hh
+### EXP-13: Warped Radion and KK Graviton Spectrum at HL-LHC and FCC-hh
 
 Solving the exact discrete `{3,4,3,4}` Goldberger-Wise BVP via Thomas tridiagonal elimination (`residual 1.74 × 10⁻¹⁶`) stabilizes the warped throat at `k_* = 20` shells (`λ⁻²⁰ = 4.89 × 10⁻¹⁶`). Sturm-Liouville Richardson refinement fixes the Bessel `J₁` zeros (`3.8317`, `7.0156`, `10.1735`), predicting the exact KK-graviton mass spectrum and radion window alongside `SO(5)/SO(4)` MCHM4/MCHM5 di-Higgs `λ_HHH` and vector-coupling `κ_V` deviations and `2 TeV` scalar-portal vacuum stabilization (`Δλ = 0.01082` preventing electroweak instability at `Λ_I = 8.69 × 10⁹` to `1.10 × 10¹⁰ GeV`).
 
@@ -223,7 +223,7 @@ The `4 × 4` Nelson-Barr quark sector reproduces all 6 running quark masses and 
 
 ## Neutrinos and Dark Matter
 
-### EXP-16: Joint JUNO, DUNE, and LEGEND-1000 Test of Modular `A₄`/`S₄` Type-I Seesaw
+### EXP-16: Modular `A₄`/`S₄` Type-I Seesaw Ordering and Double-Beta Decay
 
 Weight-4 `SL(2, ℤ)`-invariant modular `Γ₃ = A₄` and `S₄` Type-I seesaw benchmarks anchored at stabilized CFIQL scalar-potential minima and integrated via coupled Weinberg-operator RK4 RGE from `M_R` to `M_Z` (`3.32 × 10⁻¹⁵` TS/Rust cross-check) produce sharp, mutually exclusive predictions across mass ordering, mixing angle `θ₁₂`, and neutrinoless double-beta decay `|m_ββ|`.
 
@@ -256,7 +256,7 @@ Across the three-benchmark dark-sector suite audited verbatim against HEPData LZ
 - **Facility Cost and Timeline:** LZ full exposure (`2026` to `2028`), XENONnT (`2026` to `2028`), XLZD / DARWIN (`2030` to `2036`), and CTAO (`2027` to `2035`, `$0` marginal cost).
 - **Repo Anchor:** `test/verify/dark-sector-joint-cosmology.ts`, `test/verify/inflation-dm-cosmo.ts`, `code/proof/Vibe/PlebanskiDarkFlux.lean`, `code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean`
 
-### EXP-19: `120 MeV` `ℤ₃` SIMP Dark Matter at LDMX, Belle II, and CMB-S4
+### EXP-19: `120 MeV` `ℤ₃` SIMP Dark Matter at LDMX and Belle II
 
 A `ℤ₃`-stabilized Strongly Interacting Massive Particle (`3 → 2` cannibalization) at `m_SIMP = 120 MeV` obeys exact Hochberg `m^{1.5}` relic scaling to match `Ω_c h² = 0.1200` while clearing Bullet Cluster self-interaction bounds and injecting a calculable neutrinophilic radiation shift `ΔN_eff = 3 (exp((4/3) ln(1 + g / 5.25)) − 1)`.
 
@@ -539,7 +539,7 @@ Alongside these five, `EXP-38` (hyperbolic `{3,4,3,4}` associative memory) and `
 | Empirical Outcome | Affected Tier | Exact Scientific Consequence |
 | :--- | :---: | :--- |
 | Confirmed `n = 1` or `n = 2` vacuum photon dispersion, vacuum birefringence, or free magnetic monopole (`EXP-06`, `EXP-07`, `EXP-12`) | `P1` | Base `{3,4,3,4}` / `D₄` `W(F₄)` palindromic lattice substrate is refuted outright. |
-| Confirmed spontaneous `N²` CSL or gravitational Diósi-Penrose collapse in nanosphere interferometry or underground X-rays (`EXP-21`, `EXP-22`) | `P1` | Strict global unitarity (`U† U = I`, `λ_CSL = 0`) is refuted; non-unitary collapse must replace exact unitary evolution. |
+| Confirmed spontaneous `N²` CSL or gravitational Diósi-Penrose collapse in nanosphere interferometry or underground X-rays (`EXP-21`, `EXP-22`) | `P1` | Strict global unitarity (`U† U = I`, `λ_CSL = 0`) is refuted, forcing non-unitary collapse to replace exact unitary evolution. |
 | Confirmed phantom dark energy (`w < −1`), IO neutrino ordering with `|m_ββ| < 15 meV`, or full exclusion of `5.7 μeV` axion + `1150 GeV` KK WIMP + `120 MeV` SIMP + `Z'` benchmarks (`EXP-02`, `EXP-16` to `EXP-20`) | `P2` | Named EFT extension branches are retired (matching the existing retirement of Cheeger HDE and pure-Dirac dark twins), narrowing or forcing redesign of the EFT bridge without invalidating the bare `{3,4,3,4}` math. |
-| Failure of `[[12, 1, 4]]₃` QPU erasure recovery, `D₄` `SU(3)` `4.51×` isotropy gain, or `D₄` photonic `O(a⁴)` suppression (`EXP-25`, `EXP-29`, `EXP-32`) | `P3` | Engineering and analog-advantage claims are refuted or corrected in place; underlying algebraic identities stay unchanged only if failure is traced to hardware noise floors. |
+| Failure of `[[12, 1, 4]]₃` QPU erasure recovery, `D₄` `SU(3)` `4.51×` isotropy gain, or `D₄` photonic `O(a⁴)` suppression (`EXP-25`, `EXP-29`, `EXP-32`) | `P3` | Engineering and analog-advantage claims are refuted or corrected in place, while underlying algebraic identities stay unchanged only if failure is traced to hardware noise floors. |
 | Null `C`-odd valence in both intracranial sEEG (`EXP-34`) and arousal-orthogonal `N = 84` TMS-EEG (`EXP-33`), or failure of split-brain autonomy lift (`EXP-35`) | `P4` | The operational psychophysical readout for `Axiom E` (or the `B_int > E_ext` unity boundary) is retired verbatim while third-person physics remains untouched. |
