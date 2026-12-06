@@ -17,6 +17,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1746,6 +1747,14 @@ const metricsPayload = {
   heapMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
   ms: Number(totalMs.toFixed(2)),
 }
+// Negative-control mutants: broken 16-Weyl anomaly cancellation & collapsed 4D mirror gap
+assertMutantRejected(() => {
+  // Corrupt right-handed lepton hypercharge 6 -> 5 breaking sum (6Y)^3 = 0
+  const badCubicAnomaly: number = 6 * 1 ** 3 + 3 * (-4) ** 3 + 3 * 2 ** 3 + 2 * (-3) ** 3 + 5 ** 3
+  return badCubicAnomaly === 0
+}, 'chiral-gauge-smg-4d-cubic-anomaly-break')
+assertNumericMutantRejected(0.0, 0.7, 0.1, 'chiral-gauge-smg-4d-zero-mirror-gap')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

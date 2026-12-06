@@ -2,6 +2,18 @@
 
 All notable changes to `@cluesurf/vibe` are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **Five Grade-A Lean `4.35.0` closure modules (`Vibe.PlanckLengthMeshRatio`, `Vibe.ChiralWalkAndCurvedHorizon`, `Vibe.HyperbolicSystoleAndSubstrates`, `Vibe.PhysicsWallsAndIdentifiability`, `Vibe.ObserverPatchReggeEquilibrium`):** Unified the dimensionless Planck-to-mesh ratio `ℓ_P / a` across horizon entropy, Sakharov one-loop `D₄` heat kernels, and bare Regge geometry. Resolved five cross-sector consistency walls (`D₄` Neuberger overlap, multi-beat `BareBeat` entanglement, Dvali species coarse-graining, and `O⁺(4,1; ℤ[√2])` `arccosh(3)` geometry). Formalized `2T = SL(2, 3)` spinors and `D₄` Ginsparg-Wilson walks with covariant `Q₈` and `2T` Gauss-law commutation alongside curved `{3,4,3,4}` port-horizon entanglement bounds. Certified `|SO(5, 𝔽_p)|` congruence towers, `α_cusp = 1/5` ceilings, and 23-substrate 4D selection. Audited nuisance-projected Fisher Jacobians, `D₄` Yang-Mills crossover-window ordering, `{3,4,3,4}` double-horizon warp scaling, and `Spin(10)` threshold shifts, and linked finite-port Jacobson entanglement equilibrium to positive 4D `D₄` Regge deficit curvature and overlapping observer-patch compatibility.
+- **Fail-closed verification discipline and backward-DAG gates:** Added `note/verification-discipline.md`, `task/check-paper-dag.ts` (`pnpm check:paper-dag` covering all `12` active papers `0018..0029`), and `10/10` Lean negative-control compilation mutants (`LM1..LM10` in `task/check-lean-mutants.ts`), alongside unconditional kernel-AST transitive `def` and `structure` body hashing (`8,442` definitions) in `code/proof/comparator.json`, `lemma`/`admit`/`sorryAx`/`opaque` static checks, mandatory `Scope:` / `Does not prove:` docstrings across all `77` active boundary modules (`32` effective bridge and `45` frontier boundary), `170/170` `strictStandalone: true` mutated verification suites in `task/check-verify.ts`, and `#[test]` unit-test coverage across `20` additional zero-dependency Rust physics crates.
+
+### Changed
+
+- **Blind five-seat Lean proof rigor audit and 54-module quarantine scrub (`note/lean-proof-rigor-audit.md`):** Separated machine-checked mathematics from proof theater, demoted weak or overclaimed theorems inside surviving files to `-- [helper]`, removed all `6` dead `TierCScope` / `ScopeBoundary` structs from active modules, and decoupled and retired `54` legacy Grade-C modules from the active corpus (preserved in git history under tag `v2.9.0`), bringing the active audited Lean `4.35.0` corpus to `190` modules, `1,166` headline theorems (`2,323` public declarations), `0` warnings, `0 sorry`, `0` custom axioms, and `0 native_decide`.
+- **Hygiene, registry, and documentation alignment:** Resolved all `16` typed-constant verdicts in `pnpm check:constants` (`16 -> 0`) and all `20` octonion-algebra substrate labels in `pnpm check:labels` (`20 -> 0`), scrubbed retired module citations from `note/data/physics-problems.json`, `note/master-closure-ledger.md`, and `note/open-challenges.md`, added explicit companion rows for black hole information (`FP-02`) and dark matter (`FP-11`) in `note/master-closure-ledger.md`, and aligned `readme.md`, `CITATION.cff`, and `.zenodo.json` across Papers `0020` through `0029`.
+
 ## [2.9.0] - 2026-12-05
 
 ### Added

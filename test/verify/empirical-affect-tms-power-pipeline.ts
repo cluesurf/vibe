@@ -25,6 +25,9 @@
 //   selection calibration, and signal-processing confound immunity ONLY. It does NOT establish
 //   empirical human neural or phenomenal truth.
 
+import { createHash } from 'node:crypto'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 const t0Global = Date.now()
 
 type CheckRow = {
@@ -1690,6 +1693,193 @@ function runGateP4(): void {
 }
 
 // =================================================================================================
+// GATE P5: SHA-256 PROTOCOL LOCK, NUISANCE-PROJECTED JACOBIAN (P_perp J_theta) & MUTANT CONTROLS
+// =================================================================================================
+
+function jacobiSymEigsAsc(n: number, aIn: readonly number[]): number[] {
+  const a = Float64Array.from(aIn)
+  for (let sweep = 0; sweep < 80; sweep++) {
+    let changed = false
+    for (let p = 0; p < n - 1; p++) {
+      for (let q = p + 1; q < n; q++) {
+        const apq = a[p * n + q]!
+        if (Math.abs(apq) <= 1e-15) continue
+        changed = true
+        const app = a[p * n + p]!
+        const aqq = a[q * n + q]!
+        const tau = (aqq - app) / (2 * apq)
+        const t = tau >= 0 ? 1 / (tau + Math.hypot(1, tau)) : -1 / (-tau + Math.hypot(1, tau))
+        const c = 1 / Math.hypot(1, t)
+        const s = t * c
+        a[p * n + p] = app - t * apq
+        a[q * n + q] = aqq + t * apq
+        a[p * n + q] = 0
+        a[q * n + p] = 0
+        for (let k = 0; k < n; k++) {
+          if (k === p || k === q) continue
+          const akp = a[k * n + p]!
+          const akq = a[k * n + q]!
+          const nkp = c * akp - s * akq
+          const nkq = s * akp + c * akq
+          a[k * n + p] = nkp
+          a[p * n + k] = nkp
+          a[k * n + q] = nkq
+          a[q * n + k] = nkq
+        }
+      }
+    }
+    if (!changed) break
+  }
+  const eigs: number[] = []
+  for (let i = 0; i < n; i++) eigs.push(a[i * n + i]!)
+  eigs.sort((x, y) => x - y)
+  return eigs
+}
+
+function invertSmallMatrix(mat: readonly (readonly number[])[]): number[][] {
+  const n = mat.length
+  const aug = mat.map((row, i) => [
+    ...row,
+    ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+  ])
+  for (let col = 0; col < n; col++) {
+    let piv = col
+    for (let r = col + 1; r < n; r++) {
+      if (Math.abs(aug[r]![col]!) > Math.abs(aug[piv]![col]!)) piv = r
+    }
+    const tmp = aug[col]!
+    aug[col] = aug[piv]!
+    aug[piv] = tmp
+    const diag = aug[col]![col]!
+    assertExact(Math.abs(diag) > 1e-14, 'Singular nuisance Gram matrix')
+    for (let j = 0; j < 2 * n; j++) aug[col]![j] = aug[col]![j]! / diag
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue
+      const f = aug[r]![col]!
+      for (let j = 0; j < 2 * n; j++) aug[r]![j] = aug[r]![j]! - f * aug[col]![j]!
+    }
+  }
+  return aug.map(row => row.slice(n))
+}
+
+function computeNuisanceProjectedJacobian(
+  jTheta: readonly (readonly number[])[],
+  jNu: readonly (readonly number[])[],
+): { readonly rank: number; readonly sigmaMin: number; readonly condNumber: number; readonly projOrthErr: number } {
+  const m = jTheta.length
+  const p = jTheta[0]!.length
+  const q = jNu[0]!.length
+  const gNu: number[][] = Array.from({ length: q }, () => new Array<number>(q).fill(0))
+  for (let i = 0; i < q; i++) {
+    for (let j = 0; j < q; j++) {
+      let s = 0
+      for (let r = 0; r < m; r++) s += jNu[r]![i]! * jNu[r]![j]!
+      gNu[i]![j] = s
+    }
+  }
+  const gInv = invertSmallMatrix(gNu)
+  // P_perp = I - J_nu G_nu^{-1} J_nu^T
+  const pPerp: number[][] = Array.from({ length: m }, (_, i) =>
+    Array.from({ length: m }, (_, j) => (i === j ? 1 : 0)),
+  )
+  for (let i = 0; i < m; i++) {
+    for (let j = 0; j < m; j++) {
+      let s = 0
+      for (let a = 0; a < q; a++) {
+        for (let b = 0; b < q; b++) {
+          s += jNu[i]![a]! * gInv[a]![b]! * jNu[j]![b]!
+        }
+      }
+      pPerp[i]![j] = pPerp[i]![j]! - s
+    }
+  }
+  let projOrthErr = 0
+  for (let i = 0; i < m; i++) {
+    for (let c = 0; c < q; c++) {
+      let s = 0
+      for (let k = 0; k < m; k++) s += pPerp[i]![k]! * jNu[k]![c]!
+      projOrthErr = Math.max(projOrthErr, Math.abs(s))
+    }
+  }
+  const jProj: number[][] = Array.from({ length: m }, () => new Array<number>(p).fill(0))
+  for (let i = 0; i < m; i++) {
+    for (let c = 0; c < p; c++) {
+      let s = 0
+      for (let k = 0; k < m; k++) s += pPerp[i]![k]! * jTheta[k]![c]!
+      jProj[i]![c] = s
+    }
+  }
+  const fisher = new Float64Array(p * p)
+  for (let a = 0; a < p; a++) {
+    for (let b = 0; b < p; b++) {
+      let s = 0
+      for (let i = 0; i < m; i++) s += jProj[i]![a]! * jProj[i]![b]!
+      fisher[a * p + b] = s
+    }
+  }
+  const eigs = jacobiSymEigsAsc(p, Array.from(fisher))
+  const lamMax = Math.max(0, eigs[p - 1]!)
+  const lamMin = Math.max(0, eigs[0]!)
+  const tol = 1e-12 * Math.max(1, lamMax)
+  const rank = eigs.filter(v => v > tol).length
+  const sigmaMin = Math.sqrt(lamMin)
+  const condNumber = lamMin > 1e-24 ? lamMax / lamMin : Number.POSITIVE_INFINITY
+  return { rank, sigmaMin, condNumber, projOrthErr }
+}
+
+function runGateP5DisciplineAndMutants(): void {
+  console.log('\n--- GATE P5: SHA-256 Protocol Lock, Nuisance-Projected Jacobian & Negative-Control Mutants ---')
+  const protocolPayload = JSON.stringify({
+    protocol: 'TMS-EEG-Affective-Wedge-Snap-v1',
+    alphaFwer: ALPHA_FWER,
+    nCohorts: N_COHORTS,
+    rTrials: R_TRIALS,
+    rNullCal: R_NULL_CAL,
+  })
+  const sha256 = createHash('sha256').update(protocolPayload, 'utf8').digest('hex')
+  const sha256Ok = /^[0-9a-f]{64}$/.test(sha256)
+  // 4 observables (PCI, C-odd FAA/LPP, debiased wPLI^2, 3-regime snap BIC) x 2 target params (V_valence, delta_snap)
+  // projected orthogonal to 2 nuisance params (C-even arousal/salience, zero-lag EOG volume conduction)
+  const jTheta: readonly (readonly number[])[] = [
+    [0.12, 0.85],
+    [0.92, 0.08],
+    [-0.18, 0.72],
+    [0.64, -0.58],
+  ]
+  const jNu: readonly (readonly number[])[] = [
+    [0.75, 0.60],
+    [0.05, 0.04],
+    [0.55, 0.78],
+    [0.10, 0.08],
+  ]
+  const jac = computeNuisanceProjectedJacobian(jTheta, jNu)
+
+  // Negative-control mutants: (1) collinear nuisance kills rank & sigma_min, (2) tampered protocol payload changes SHA-256
+  assertMutantRejected(() => {
+    const jNuCollinear: readonly (readonly number[])[] = jTheta.map((row, idx) => [
+      row[0]!,
+      jNu[idx]![0]!,
+    ])
+    const bad = computeNuisanceProjectedJacobian(jTheta, jNuCollinear)
+    return bad.rank === 2 && bad.sigmaMin > 0.1
+  }, 'P5-collinear-nuisance-collapse')
+  assertMutantRejected(() => {
+    const tampered = createHash('sha256').update(protocolPayload + ' ', 'utf8').digest('hex')
+    return tampered === sha256
+  }, 'P5-sha256-tamper')
+  assertNumericMutantRejected(0, jac.sigmaMin, 0.1, 'P5-zero-sigma-min')
+
+  recordCheck(
+    'P5.1',
+    'P5',
+    'Tier A',
+    'SHA-256 protocol digest lock, nuisance-projected Jacobian (P_perp J_theta) & mutant controls',
+    sha256Ok && jac.rank === 2 && jac.sigmaMin > 0.3 && jac.condNumber < 25 && jac.projOrthErr < 1e-12,
+    `sha256=${sha256.slice(0, 12)}..., rank(P_perp J_theta)=${jac.rank}/2, sigma_min=${jac.sigmaMin.toFixed(4)}, cond(F_proj)=${jac.condNumber.toFixed(2)}, orthErr=${jac.projOrthErr.toExponential(1)}, mutants=3/3 KILLED`,
+  )
+}
+
+// =================================================================================================
 // MAIN EXECUTION, RESOURCE REPORT & TIER C EPISTEMIC FOOTER
 // =================================================================================================
 
@@ -1697,6 +1887,7 @@ runGateP1()
 runGateP2()
 runGateP3()
 runGateP4()
+runGateP5DisciplineAndMutants()
 
 const elapsedMs = Date.now() - t0Global
 const total = CHECKS.length

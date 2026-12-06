@@ -38,7 +38,7 @@ export default experiment({
   title:
     'the admissible-address count (no two adjacent ones) follows the Fibonacci recurrence and grows by the golden ratio (1 + sqrt 5)/2, so the five enters the addressing through the square root of five in the golden mean, while plain binary grows by two',
   category: 'addressing',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

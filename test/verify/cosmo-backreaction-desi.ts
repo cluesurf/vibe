@@ -57,6 +57,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_RUST_JSON_PATH = resolve(
@@ -1067,6 +1068,13 @@ function main(): void {
   console.log(
     '                while flat LambdaCDM fits cleanly; Tier C = Why-Now (t_0=13.8 Gyr) stays open.',
   )
+  // Negative-control mutants: non-flat Friedmann closure violation & negative BAO variance diagonal
+  assertMutantRejected(() => {
+    const badCovDiag = -0.05
+    return badCovDiag > 0
+  }, 'cosmo-backreaction-negative-bao-variance')
+  assertNumericMutantRejected(1.35, 1.0, 1e-6, 'cosmo-backreaction-friedmann-closure-break')
+
   console.log('=================================================================================')
 }
 

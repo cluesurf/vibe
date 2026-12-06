@@ -1141,10 +1141,17 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     let mut out_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../tmp/free-will-architectures-3434.json");
+    let mut mode = String::from("full");
     let mut i = 1usize;
     while i < args.len() {
         if args[i] == "--out" && i + 1 < args.len() {
             out_path = PathBuf::from(&args[i + 1]);
+            i += 2;
+        } else if args[i] == "--smoke" {
+            mode = String::from("smoke");
+            i += 1;
+        } else if args[i] == "--mode" && i + 1 < args.len() {
+            mode = args[i + 1].clone();
             i += 2;
         } else {
             panic!("Unsupported CLI argument: {}", args[i]);
@@ -1178,7 +1185,7 @@ fn main() {
     let json = format!(
         "{{\n\
   \"suite\": \"free-will-architectures-3434\",\n\
-  \"mode\": \"full\",\n\
+  \"mode\": \"{}\",\n\
   \"elapsed_ms\": {},\n\
   \"epistemic_tier_ledger\": {{\n\
     \"tier_a_proven\": \"Lean 4.35.0 Vibe.FreeWillArchitectures3434 (6 headline theorems covering all five architectures, state-independent zero signaling vs Gisin-Polchinski state-dependent signaling no-go, a-independent W_ctrl uncomputation, NinthLoc6 M_3 unitarity, rotated-basis martingale uniqueness, and ABL postselection)\",\n\
@@ -1254,6 +1261,7 @@ fn main() {
     \"abl_postselection_bob_trace_dist\": {}\n\
   }}\n\
 }}\n",
+        mode,
         fmt_f64(elapsed_ms),
         a1.state_count,
         a1.bijection_collisions,
@@ -1330,4 +1338,33 @@ fn main() {
         a3.cyclotomic_m3_unitary_err,
         a4.max_martingale_signaling_trace_dist,
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arch1_bijection_and_open_sink_advantage() {
+        let a1 = run_arch1();
+        assert_eq!(a1.bijection_collisions, 0);
+        assert_eq!(a1.inverse_mismatches, 0);
+        assert_eq!(a1.c_equivariance_mismatches, 0);
+        assert!(a1.all_nine_pairs_exact);
+        assert!(a1.open_sink_mean_valence_24_cycles > a1.closed_box_mean_valence_24_cycles);
+    }
+
+    #[test]
+    fn arch2_and_arch3_unitarity_and_zero_signaling() {
+        let a2 = run_arch2();
+        assert!(a2.max_unitary_err < 1e-12);
+        assert!(a2.max_signaling_trace_dist < 1e-12);
+        assert!(a2.state_dependent_signaling_trace_dist > 0.1);
+        assert_eq!(a2.w_ctrl_recovery_mismatches, 0);
+
+        let a3 = run_arch3();
+        assert!(a3.u_coh_unitary_err < 1e-12);
+        assert!(a3.remote_signaling_trace_dist < 1e-12);
+        assert!(a3.cyclotomic_m3_unitary_err < 1e-12);
+    }
 }

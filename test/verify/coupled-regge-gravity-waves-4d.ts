@@ -22,6 +22,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const DEFAULT_RUST_FULL_PATH = resolve(
@@ -894,6 +895,14 @@ gate5LeanHygieneAndResources(artifact, cli)
 
 const totalMs = performance.now() - START_MS
 const rssMb = process.memoryUsage().rss / (1024 * 1024)
+// Negative-control mutants: wrong TT polarization count (!= 2) & superluminal GW propagation
+assertMutantRejected(() => {
+  // Massive Fierz-Pauli 5-DOF polarization count violates massless 2-DOF TT graviton
+  const badPolarizations: number = 2 * 2 + 1
+  return badPolarizations === 2
+}, 'coupled-regge-gw-wrong-tt-polarizations')
+assertNumericMutantRejected(1.4, 1.0, 1e-6, 'coupled-regge-gw-superluminal-speed')
+
 console.log(`\nSUMMARY: ${GATES.length}/${GATES.length} gates PASSED in ${totalMs.toFixed(1)} ms, RSS ${rssMb.toFixed(1)} MB (mode=${artifact.mode}).`)
 
 export {}

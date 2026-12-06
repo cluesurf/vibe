@@ -25,7 +25,7 @@ import Vibe.Base.LinearAlgebra
 Scope: Eberhard and Garg-Mermin detection-efficiency thresholds, local-unitary no-signaling, area-law vacuum entanglement bounds, and Quantum Darwinism redundancy identities.
 Does not prove: Microscopic derivation of the Born rule, loophole-free 3D open-space Bell transport from bare U, or ab initio many-electron quantum chemistry.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.BornAndZeno` with six
+Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.BornAndZeno` with four
 machine-checked headline theorems accompanying the pure-Rust engine
 (`code/compute/physics/bell-vacuum-atomic-rust/`) and fail-closed verification suite
 (`test/verify/bell-vacuum-atomic.ts`).

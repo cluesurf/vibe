@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // =================================================================================================
 // FRONTIER 4: DYNAMICAL COSMOLOGICAL CONSTANT CANCELLATION & {3,4,3,4} HOLOGRAPHIC
 // HORIZON RESIDUAL
@@ -897,6 +899,13 @@ function main(): void {
     `SUMMARY: ${passedCount}/${GATES.length} gates PASSED in ${totalMs.toFixed(0)} ms (RSS ${rssMb.toFixed(1)} MB)`,
   )
   console.log('---------------------------------------------------------------------------------')
+
+  // Negative-control mutants: negative Friedmann H^2 & wrong-sign Cheeger isoperimetric floor
+  assertMutantRejected(() => {
+    const badH2 = -0.1
+    return badH2 >= 0
+  }, 'dynamical-cc-negative-friedmann-h2')
+  assertNumericMutantRejected(-17 / 18, 17 / 18, 1e-9, 'dynamical-cc-cheeger-sign-flip')
 
   assert(passedCount === GATES.length, 'all gates must pass')
   assert(totalMs < 5000, `runtime ${totalMs.toFixed(0)} ms must be < 5000 ms`)

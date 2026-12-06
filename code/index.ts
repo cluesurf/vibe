@@ -99,3 +99,29 @@ export * from './dynamics/su2-lattice'
 export * from './dynamics/parallel-tempering'
 export * from './dynamics/exact-enumeration'
 export * from './dynamics/uniform-sampler'
+
+// bare beat, cyclotomic arithmetic, physical constants, and negative-control verification
+export * as bareBeat from './rule/bare-beat'
+export {
+  applyBeat,
+  applyBeatInverse,
+  applyBeats,
+  applyBeatsInverse,
+  basisKet,
+  countStateDiffs,
+  hasExactUnitNorm,
+  universeReport,
+  verifyD4Isotropy,
+  verifyDiscreteSymmetries,
+  verifyGlobalWF4PlusCovariance,
+  verifyHoneycombShells,
+  verifyReversibleTrajectory,
+  withFreshMesh,
+  type BeatState,
+  type Vibe,
+  type Z9,
+} from './rule/bare-beat'
+export * as ninthField from './algebra/ninth-field'
+export { ninth, zetaPower, type Ninth } from './algebra/ninth-field'
+export * from './data/physical-constants'
+export * from './verify/mutant'

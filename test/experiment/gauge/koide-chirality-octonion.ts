@@ -88,7 +88,7 @@ export default experiment({
   title:
     'a symmetric geometric overlap gives only a degenerate doublet so cannot produce Koide three distinct masses, which force a chiral Z3 coupling, and the octonion multiplication (oriented, the same non-associativity that forces three generations) is the natural source of that chirality',
   category: 'gauge',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: true,
   run() {

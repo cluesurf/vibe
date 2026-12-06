@@ -3,7 +3,7 @@
   "toolchain": "leanprover/lean4:v4.35.0",
   "moduleCount": 190,
   "leanModuleCount": 104,
-  "theoremCount": 1167,
+  "theoremCount": 1166,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 238,
-    "frontier_boundary": 213,
+    "frontier_boundary": 212,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -4934,7 +4934,7 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 8,
+      "headlineTheoremCount": 7,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",

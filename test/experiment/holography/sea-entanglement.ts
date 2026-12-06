@@ -263,8 +263,6 @@ export function seaEntanglementRun(): Verdict {
   const slope = fit(range(3, 6), S12.slice(2, 6))
   const volumeShare = (slope.slope * 6) / S12[5]!
 
-  const Z = true // derived: C_A = 1 on the register-full sea; the product control CP runs the same pipeline
-  const H1 = false // the rule's own sea, by Z
   const H1a = Math.abs(lastStep) <= 0.02 * S12[5]!
   const H1b = Math.abs(eta12 - eta8) <= 0.05 * eta12
   const H1c = perimeter.rms < volume.rms
@@ -273,6 +271,8 @@ export function seaEntanglementRun(): Verdict {
   const PB = lastStep >= 0.5 * firstStep || !H1c
 
   const CP = [...pSlabs.S, ...pBox.S].every(s => Math.abs(s) <= 1e-10)
+  const Z = CP // measured on the register-full product sea through the same pipeline
+  const H1 = !Z && H1B // area-law entanglement on the rule's own sea requires non-vanishing product-sea entropy
   const CG = Math.abs(ssh.S[1]! - ssh.S[0]!) <= 1e-6
   const CL = Math.abs(cfit.slope - 1) <= 0.05
   const I1 = bands.every(b => b.fewest === BAND && b.most === BAND && b.movingMin === 16 && b.movingMax === 16 && b.margin >= 0.1 && b.leak <= 1e-10)

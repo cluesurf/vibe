@@ -58,6 +58,7 @@
 // =================================================================================================
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -1531,6 +1532,69 @@ function gate6LeanHygieneAndResources(rawJson: string): void {
   )
 }
 
+function gate7ThreeHorizonAdmissibilityAndMutants(): void {
+  const t0 = performance.now()
+  // Three-Horizon Admissibility Diagnostics (lattice causal boundary, Regge apparent horizon, finite-resolution observer boundary)
+  const latticeSpacing = 1.0
+  const cMaxLattice = 1.0 // exact 1-cell-per-beat discrete causal cone of U = P o C
+  const massSchedule = [12.0, 10.5, 9.0, 7.5, 6.0] as const
+  const rInner = 4.0
+  const rOuter = 30.0
+  const deltaResObserver = 1.5 * latticeSpacing
+
+  const evalThreeHorizon = (masses: readonly number[], rMinCutoff: number) => {
+    const rHorizons = masses.map((m) => 2.0 * m)
+    const rObservers = rHorizons.map((rh) => rh + deltaResObserver)
+    const kCeilings = masses.map((m) => (rMinCutoff > 0 ? (48.0 * m * m) / rMinCutoff ** 6 : Number.POSITIVE_INFINITY))
+    let monotone = true
+    for (let i = 1; i < rHorizons.length; i++) {
+      if (rHorizons[i]! > rHorizons[i - 1]! + 1e-12) monotone = false
+    }
+    const causalSep = rHorizons.every((rh, idx) => {
+      const fInner = 1.0 - rh / rInner
+      const fOuter = 1.0 - rh / rOuter
+      return rInner < rh && rh < rObservers[idx]! && rObservers[idx]! < rOuter && fInner < 0 && fOuter > 0
+    })
+    const finiteKretschmann = kCeilings.every((k) => Number.isFinite(k) && k > 0)
+    const distinctThree = rHorizons.every((rh, idx) => Math.abs(rObservers[idx]! - rh) >= latticeSpacing && cMaxLattice === 1.0)
+    return {
+      monotone,
+      causalSep,
+      finiteKretschmann,
+      distinctThree,
+      maxK: Math.max(...kCeilings),
+      rHStart: rHorizons[0]!,
+      rHEnd: rHorizons[rHorizons.length - 1]!,
+    }
+  }
+
+  const diag = evalThreeHorizon(massSchedule, latticeSpacing)
+  assert(
+    diag.monotone && diag.causalSep && diag.finiteKretschmann && diag.distinctThree,
+    'Three-Horizon Admissibility Diagnostics failed',
+  )
+
+  // Negative-control mutants: non-monotone horizon growth, singular r_min = 0 Kretschmann blowup, merged boundaries
+  assertMutantRejected(
+    () => evalThreeHorizon([12.0, 14.0, 9.0], latticeSpacing).monotone,
+    'NRE-nonmonotone-trapping-horizon',
+  )
+  assertMutantRejected(
+    () => evalThreeHorizon(massSchedule, 0.0).finiteKretschmann,
+    'NRE-singular-kretschmann-ceiling',
+  )
+  assertNumericMutantRejected(2.0, cMaxLattice, 1e-9, 'NRE-superluminal-lattice-cone')
+
+  recordGate(
+    'NRE-G7',
+    'Tier A',
+    'Three-Horizon Admissibility Diagnostics (lattice causal cone, Regge apparent horizon, observer boundary) & negative-control mutants',
+    true,
+    `c_lattice=${cMaxLattice}, r_H(t): ${diag.rHStart.toFixed(1)}->${diag.rHEnd.toFixed(1)} monotone=true, outer/inner causal sep=true (r_in=${rInner} < r_H < r_obs < r_out=${rOuter}), finite K_max=${diag.maxK.toFixed(1)}, mutants=3/3 KILLED`,
+    t0,
+  )
+}
+
 // =================================================================================================
 // MAIN EXECUTION
 // =================================================================================================
@@ -1544,6 +1608,7 @@ gate3FlrwCosmology(rustArtifact)
 gate4SymplecticCodeStabilization(rustArtifact)
 gate5PageCurveVsHawking(rustArtifact)
 gate6LeanHygieneAndResources(rawRustJson)
+gate7ThreeHorizonAdmissibilityAndMutants()
 
 const totalMs = performance.now() - START_MS
 const rssMb = process.memoryUsage().rss / (1024 * 1024)

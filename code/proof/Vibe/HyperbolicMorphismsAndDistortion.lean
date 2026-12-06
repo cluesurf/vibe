@@ -46,7 +46,7 @@ lower-dimensional and sibling geometric spaces:
    - `ℍ^4 ↠ S^3 / S^2` (`(ℤ/2)^3, (ℤ/2)^2`): commuting 3-clique `{0, 4, 8}` and 2-clique `{0, 4}`.
 2. **Functorial CA Factor Criterion & Non-Commuting Wall Obstruction (`thm_hmd_functorial_ca_factor_criterion`):**
    Bridges `retractHom Λ` directly to `SimContract` and `IsLumpable` (matching
-   `Vibe.SimulationContract.Contract` and `Vibe.Compute.Lumpable`): proves the exact
+   `Vibe.Compute.Lumpable`): proves the exact
    necessary-and-sufficient descent criterion for partitioned/shift generator-`a` swaps (`a ∈ Λ`
    acts as `s_a`, `a ∉ Λ` acts trivially on fibers, lifting to arbitrary finite schedules), proves
    non-commutativity of the cusp kernel (`s_0 s_2 ≠ s_2 s_0`, `s_0 s_2 s_0 ≠ s_2` in
@@ -444,12 +444,12 @@ theorem thm_hmd_racg_retraction_homomorphisms :
     SECTION 2: Functorial CA Factor Criterion & Non-Commuting Wall Obstruction
     ============================================================================================ -/
 
-/-- Exact iteration `f^[n]` matching `Vibe.SimulationContract.iter`. -/
+/-- Exact `n`-step iteration `f^[n]`. -/
 def iterStep {X : Type} (f : X → X) : Nat → X → X
   | 0, x => x
   | n + 1, x => iterStep f n (f x)
 
-/-- Exact simulation contract matching `Vibe.SimulationContract.Contract`:
+/-- Exact simulation contract:
     `F ∘ σ = id` and `φ^τ ∘ σ = σ ∘ G` on the declared coarse image. -/
 structure SimContract {X A : Type} (φ : X → X) (τ : Nat) (σ : A → X) (F : X → A) (G : A → A) : Prop where
   readsBack : ∀ a, F (σ a) = a

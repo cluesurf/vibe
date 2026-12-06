@@ -9,8 +9,9 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import ts from 'typescript'
 import {
   assertMutantRejected,
   assertNumericMutantRejected,
@@ -66,7 +67,7 @@ const SQRT3 = Math.sqrt(3)
 
 const SUITE_REGISTRY: readonly SuiteSpec[] = [
   // Foundational base invariants, test/universe.ts <-> code/rule/bare-beat.ts parity & anti-drift
-  { group: 'base', relPath: 'test/universe.ts', strictStandalone: false },
+  { group: 'base', relPath: 'test/universe.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/base-invariants-checkpoint.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/canonical-uv-rule-and-lorentz-bridge.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/challenge5b-mpair-and-fock9-audit.ts', strictStandalone: true },
@@ -75,10 +76,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/curved-honeycomb-bridge.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/bell-vacuum-atomic.ts', strictStandalone: true },
   // Universality, spectral bounds & bare-U computability
-  { group: 'universality', relPath: 'test/verify/turing-universality-native-3434.ts', strictStandalone: false },
-  { group: 'universality', relPath: 'test/verify/bare-u-periodic-mirrors-and-bounds.ts', strictStandalone: false },
-  { group: 'universality', relPath: 'test/verify/bare-u-arbitrary-n-and-zero-w0.ts', strictStandalone: false },
-  { group: 'universality', relPath: 'test/verify/autonomous-bare-u-computability.ts', strictStandalone: false },
+  { group: 'universality', relPath: 'test/verify/turing-universality-native-3434.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/bare-u-periodic-mirrors-and-bounds.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/bare-u-arbitrary-n-and-zero-w0.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/autonomous-bare-u-computability.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/homogeneous-chiral-universality-3434.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/spectral-radius-depth5.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/trackless-emergent-universality-3434.ts', strictStandalone: true },
@@ -90,18 +91,18 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'universality', relPath: 'test/verify/paper0020-op3-4-and-open-models-3434.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/spectral-algebraicity.ts', strictStandalone: true },
   // Standard Model gauge, chirality, Higgs/EWSB, generations, flavor, QCD & leptogenesis
-  { group: 'standard-model', relPath: 'test/verify/sm-unified-gauge-chiral-fermions.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/ewsb-higgs-hosotani-fms-qca.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/three-generations-index-audit.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/ir-light-mass-and-emc2-closure.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/sm-closure-yukawa-nb-freezing.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/sm-dense-ring-gauge-continuum.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/sm-16fermion-smg-flavor-precision.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/sm-gw-depth-and-uv-stiffness.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/sm-all-vibe-relational-gauge-fermions.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/sm-native-three-generations.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/sm-bare-radion-flavor-uv-audit.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/sm-chiral-lattice-qcd-leptogenesis.ts', strictStandalone: false },
+  { group: 'standard-model', relPath: 'test/verify/sm-unified-gauge-chiral-fermions.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/ewsb-higgs-hosotani-fms-qca.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/three-generations-index-audit.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/ir-light-mass-and-emc2-closure.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-closure-yukawa-nb-freezing.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-dense-ring-gauge-continuum.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-16fermion-smg-flavor-precision.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-gw-depth-and-uv-stiffness.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-all-vibe-relational-gauge-fermions.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-native-three-generations.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-bare-radion-flavor-uv-audit.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/sm-chiral-lattice-qcd-leptogenesis.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/sm-qed-atomic-g2.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/sm-ew-decays-fcnc-proton.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/sm-flavor-cabibbo-neutrino-higgs-quench.ts', strictStandalone: true },
@@ -233,11 +234,13 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/magnetic-chern-hall-and-husk-landau.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/specious-present-qualia-and-agency-gate.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/planck-length-mesh-ratio.ts', strictStandalone: true },
-  { group: 'gravity', relPath: 'test/verify/theory-consistency-closure.ts', strictStandalone: false },
-  { group: 'standard-model', relPath: 'test/verify/chiral-walk-and-curved-horizon.ts', strictStandalone: false },
+  { group: 'gravity', relPath: 'test/verify/theory-consistency-closure.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/chiral-walk-and-curved-horizon.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/hyperbolic-systole-and-substrates.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/physics-walls-and-identifiability.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/observer-patch-regge-equilibrium.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/combes-thomas-d4-mass-gap.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/horizon-one-hop.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
@@ -464,40 +467,30 @@ function runStage1Typecheck(
     }
   }
 
-  const strictRes = spawnSync(
-    tscBin.cmd,
-    [
-      ...tscBin.prefixArgs,
-      '--noEmit',
-      '--strict',
-      '--noUncheckedIndexedAccess',
-      '--module',
-      'ESNext',
-      '--target',
-      'ES2022',
-      '--moduleResolution',
-      'bundler',
-      '--types',
-      'node',
-      '--skipLibCheck',
-      ...strictTargets,
-    ],
-    {
-      cwd: ROOT_DIR,
-      encoding: 'utf8',
-      timeout: typecheckTimeout,
-      maxBuffer: 32 * 1024 * 1024,
-    },
-  )
-
-  if (strictRes.error || strictRes.status !== 0) {
+  const strictProg = ts.createProgram(strictTargets, {
+    noEmit: true,
+    strict: true,
+    noUncheckedIndexedAccess: true,
+    noImplicitAny: true,
+    module: ts.ModuleKind.ESNext,
+    target: ts.ScriptTarget.ES2022,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    baseUrl: ROOT_DIR,
+    paths: { '@/*': ['./*'] },
+    types: ['node'],
+    skipLibCheck: true,
+  })
+  const strictDiags = ts.getPreEmitDiagnostics(strictProg)
+  if (strictDiags.length > 0) {
     const ms = Number((performance.now() - t0).toFixed(1))
-    const errText = strictRes.error
-      ? strictRes.error.message
-      : tailLines(`${strictRes.stdout ?? ''}\n${strictRes.stderr ?? ''}`, 25)
-    console.log(`  [FAIL] strict --noUncheckedIndexedAccess check failed (${ms} ms)`)
-    if (errText.length > 0) console.log(errText)
-    return { ok: false, ms, detail: `strict target check exit=${String(strictRes.status)}` }
+    console.log(`  [FAIL] strict --noUncheckedIndexedAccess check failed (${strictDiags.length} errors, ${ms} ms)`)
+    for (const d of strictDiags.slice(0, 25)) {
+      const f = d.file ? relative(ROOT_DIR, d.file.fileName) : 'global'
+      const pos = d.file && d.start !== undefined ? d.file.getLineAndCharacterOfPosition(d.start) : null
+      const loc = pos ? `${f}(${pos.line + 1},${pos.character + 1})` : f
+      console.log(`    ${loc}: TS${d.code}: ${ts.flattenDiagnosticMessageText(d.messageText, ' ')}`)
+    }
+    return { ok: false, ms, detail: `strict target check errors=${strictDiags.length}` }
   }
 
   // Also enforce --noUnusedLocals --noUnusedParameters on Wave-7 experiential-boundary-dynamics.ts when selected

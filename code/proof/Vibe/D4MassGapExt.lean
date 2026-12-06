@@ -65,7 +65,7 @@ and strictly beyond the 1D-axial single-link `SU(2)` chordal ceiling `4 / (4 + 4
   3. Complex polydisk Rouché/Cauchy Chebyshev-Schur `M_3(ℂ)` covariance supremum, 16-vertex operator-convexity
      Witten Laplacian Schur complement Cholesky certification for `SU(3)`, and coupling monotonicity on `Ω(β)`.
 
-## 11 Substantive Headline Theorems (`thm_mge_*`)
+## 10 Substantive Headline Theorems (`thm_mge_*`)
 
 1. `thm_mge_alt_x0_planes_forest_rp_and_acyclic`
 2. `thm_mge_alt_x0_planes_quotient_M88_structure`

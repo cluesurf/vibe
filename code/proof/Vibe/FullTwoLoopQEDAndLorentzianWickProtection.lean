@@ -38,10 +38,9 @@ import Mathlib.Tactic.Ring
 Scope: Four-topology two-loop D_4^* fermion self-energy W(F_4) isotropy, unprojected two-loop Ward cancellation, 3-mode OS Sylvester positivity vs ghost obstructions, Kallen-Lehmann Wick dispersion, and O^+(4,1) horosphere e-fold semigroups.
 Does not prove: Non-perturbative all-order constructive Lorentzian QFT or dynamical selection of the cosmological epoch k = 80.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization extending `Vibe.AllLoopLorentzAndScaleHierarchy`
-and reusing `Vibe.Base.D4Roots`, `Vibe.Base.LinearAlgebra`, `Vibe.Base.MathlibBridges`,
-`Vibe.Base.RealAnalysis`, and `Vibe.LoopLorentzProtectionAndHierarchy` with six machine-checked
-headline theorems:
+Lean `4.35.0` + Mathlib `v4.35.0` formalization reusing `Vibe.Base.D4Roots`,
+`Vibe.Base.LinearAlgebra`, `Vibe.Base.MathlibBridges`, `Vibe.Base.RealAnalysis`, and
+`Vibe.LoopLorentzProtectionAndHierarchy` with five machine-checked headline theorems:
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 

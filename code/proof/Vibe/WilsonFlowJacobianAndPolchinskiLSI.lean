@@ -35,7 +35,7 @@ import Mathlib.Tactic.Ring
 Scope: Exact SU(2) Liouville trace monotonicity band, skew connection trace and Gronwall bounds, pushforward Hessian concavity obstructions, Polchinski-HJB Cole-Hopf and Prekopa-Leindler identities, and UV-band stall scale t_stall(beta).
 Does not prove: Global non-local 4D Wilson-flow log-Sobolev constant positivity across g ~ 1 or the continuum 4D Yang-Mills mass gap.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five machine-checked
 headline theorems governing the non-local Wilson-flow Jacobian `det(D Phi_t)`, the non-Abelian
 Maurer-Cartan tangent connection, pushforward Hessian concavity obstructions, and the
 Polchinski-HJB / Bauerschmidt-Bodineau renormalization flow across the intermediate `g ~ 1`
@@ -83,18 +83,17 @@ crossover:
      when `c_0 < 0`.
   5. `Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_polchinski_lsi_g1_stall_discriminant`:
      Exact Bauerschmidt-Bodineau UV-band curvature discriminant `kappa_eff(beta, t) = 2 - 24 beta + t^(-1)`
-     on 4D `D_4` `SU(2)` bridged directly to `Vibe.Wall2ToronCurvaturePolymerAnd3DYangMills.wtyKappaJoint`
-     and `Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin`: unconditional global positivity
+     on 4D `D_4` `SU(2)` bridged directly to
+     `Vibe.D4YangMillsMassGapAnd24CellGauge.dymD4DobrushinBasin`: unconditional global positivity
      for `0 <= beta <= 1/12`, unique finite stall scale `t_stall(beta) = 1 / (24 beta - 2) > 0` for
      every `beta > 1/12` separating positive UV curvature (`0 < t < t_stall`) from negative IR curvature
      (`t > t_stall`), strict decrease of `t_stall` in `beta`, and exact crossover value
      `t_stall(5/4) = 1/28`.
   6. `Vibe.WilsonFlowJacobianAndPolchinskiLSI.thm_wfj_tier_c_nonlocal_jacobian_boundary`:
-     Honest Tier-C boundary theorem synthesizing the proved local Liouville band, skew-connection
-     two-trajectory Gronwall instability, non-local Jacobian concavity obstruction, vanishing UV
+     Exported helper synthesizing the proved local Liouville band, skew-connection
+     two-trajectory Gronwall instability, non-local Jacobian concavity obstruction, and vanishing UV
      Polchinski stall window `t_stall(beta) -> 0+` as `beta -> infinity` alongside marginal 4D
-     asymptotic freedom (`b_0 = dymSu2B0 > 0`), and the explicit `WfjTierCScope` witness recording
-     `nonlocalWilsonFlowHessianClosed = false` and `clayMillenniumProved = false`.
+     asymptotic freedom (`b_0 = dymSu2B0 > 0`).
 
 - **Tier B (Zero-Dependency Pure-Rust Engine and Standalone TypeScript Verifier):**
   Exact `36 x 36` `D_4` octahedron pushforward Hessian decomposition, `288 x 288` 24-cell RK4
@@ -1158,27 +1157,9 @@ theorem thm_wfj_polchinski_lsi_g1_stall_discriminant :
     norm_num
 
 
-/-! ## Section 6: Honest Tier-C Non-Local Wilson-Flow Jacobian Boundary -/
+/-! ## Section 6: Non-Local Wilson-Flow Jacobian Boundary Synthesis -/
 
-/-- Explicit epistemic scope record for non-local 4D Wilson-flow Jacobian bounds and
-    Polchinski-HJB renormalization flow across `g ~ 1`. -/
-structure WfjTierCScope where
-  liouvilleGlobalBandProved : Bool
-  polchinskiHjbUvBandProved : Bool
-  nonlocalWilsonFlowHessianClosed : Bool
-  clayMillenniumProved : Bool
-
-/-- Certified Tier-C epistemic boundary record keeping the global non-local Wilson-flow
-    Hessian lower bound across `g ~ 1` and the Clay Millennium mass-gap theorem open. -/
-def wfjTierCScope : WfjTierCScope :=
-  { liouvilleGlobalBandProved := true
-    polchinskiHjbUvBandProved := true
-    nonlocalWilsonFlowHessianClosed := false
-    clayMillenniumProved := false }
-
-/-- Headline 6: Honest Tier-C boundary theorem synthesizing all proved local Wilson-flow and
-    Polchinski-HJB results while explicitly recording `WfjTierCScope` with
-    `nonlocalWilsonFlowHessianClosed = false` and `clayMillenniumProved = false`:
+/-- Exported helper synthesizing the proved local Wilson-flow and Polchinski-HJB results:
     1. Local Liouville divergence is grounded in unit-speed `S^3` geodesic calculus and trapped
        inside `|L(t)| <= 9 * |P| * t` on `D_4`.
     2. Contracting UV (`mu_plus > 0`) vs expanding IR saddle (`mu_minus < 0`) tangent ODE
@@ -1189,10 +1170,8 @@ def wfjTierCScope : WfjTierCScope :=
        `-3 < 0` for the global diffeomorphism `Phi(u) = (exp(2 u) - 1) / 2`).
     4. The global Bauerschmidt-Bodineau Polchinski UV-band stall scale `t_stall(beta) = 1 / (24 beta - 2)`
        equals `1 / 28` at `beta = 5 / 4` (`g ~ 1`) and shrinks below any `eps > 0` for large `beta`,
-       alongside marginal 4D asymptotic freedom (`dymSu2B0 > 0`).
-    5. `wfjTierCScope` certifies `liouvilleGlobalBandProved = true`, `polchinskiHjbUvBandProved = true`,
-       `nonlocalWilsonFlowHessianClosed = false`, and `clayMillenniumProved = false`. -/
--- [helper] Demoted from headline ledger: wfjTierCScope 4-entry rfl Bool-flag scope ledger.
+       alongside marginal 4D asymptotic freedom (`dymSu2B0 > 0`). -/
+-- [helper] Demoted from headline ledger: cross-theorem boundary synthesis summary.
 theorem thm_wfj_tier_c_nonlocal_jacobian_boundary :
     ((∀ (Lp : ℕ) (p0 : ℝ), (∑ _k : Fin (3 * Lp), (p0 * Real.cos 0)) = wfjPlaqLapTrace Lp p0) ∧
      (∀ p0 : ℝ, wfjPlaqLapTrace 3 p0 = 9 * p0)) ∧
@@ -1216,11 +1195,7 @@ theorem thm_wfj_tier_c_nonlocal_jacobian_boundary :
     (wfjPolchinskiStall (5 / 4) = 1 / 28 ∧
      (∀ eps : ℝ, 0 < eps → ∃ betaStar : ℝ, 1 / 12 < betaStar ∧
        ∀ beta : ℝ, betaStar ≤ beta → wfjPolchinskiStall beta < eps) ∧
-     0 < Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0) ∧
-    (wfjTierCScope.liouvilleGlobalBandProved = true ∧
-     wfjTierCScope.polchinskiHjbUvBandProved = true ∧
-     wfjTierCScope.nonlocalWilsonFlowHessianClosed = false ∧
-     wfjTierCScope.clayMillenniumProved = false) := by
+     0 < Vibe.D4YangMillsMassGapAnd24CellGauge.dymSu2B0) := by
   have h1Geo := thm_wfj_su2_liouville_trace_and_monotonicity_band.1.1
   have h1Tri := thm_wfj_su2_liouville_trace_and_monotonicity_band.1.2.1
   have h2Two := thm_wfj_skew_connection_trace_and_gronwall_instability.2.2.2
@@ -1231,8 +1206,7 @@ theorem thm_wfj_tier_c_nonlocal_jacobian_boundary :
     exact div_pos (by norm_num) (mul_pos (by norm_num) (sq_pos_of_pos Real.pi_pos))
   refine ⟨⟨fun Lp p0 => (h1Geo Lp p0 0).2.2.2, fun p0 => (h1Tri p0).1⟩,
     fun Ep Ep' Em Em' muPlus muMinus hMm hMp hDEp hDEm hEp0 hEm0 hEp hEm hUv hIr M hM => ?_,
-    ⟨h3.2.1.2.2.2.2.1, h3.2.1.2.2.2.1, h3.2.2.2.2.2.1⟩, ⟨h5.2.2.2.2, ?_, hb0Pos⟩,
-    ⟨rfl, rfl, rfl, rfl⟩⟩
+    ⟨h3.2.1.2.2.2.2.1, h3.2.1.2.2.2.1, h3.2.2.2.2.2.1⟩, ⟨h5.2.2.2.2, ?_, hb0Pos⟩⟩
   · obtain ⟨t, ht, _, hRatio⟩ :=
       (h2Two Ep Ep' Em Em' muPlus muMinus hMm hMp hDEp hDEm hEp0 hEm0 hEp hEm hUv hIr).2.2 M hM
     exact ⟨t, ht, hRatio⟩

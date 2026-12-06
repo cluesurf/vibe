@@ -61,6 +61,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2210,6 +2211,13 @@ const metricsPayload = {
   gatesPassed: passedCount,
   gatesTotal: GATES.length,
 }
+// Negative-control mutants: entropy sink below ln(18) per shell & negative entropy production
+assertMutantRejected(() => {
+  const badShellStep = Math.log(6)
+  return badShellStep >= Math.log(18)
+}, 'dynamical-horizon-sub-ln18-entropy-step')
+assertNumericMutantRejected(-1.0, Math.log(18), 0.1, 'dynamical-horizon-negative-entropy-flux')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

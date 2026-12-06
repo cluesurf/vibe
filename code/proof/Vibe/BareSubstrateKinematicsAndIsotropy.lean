@@ -22,7 +22,7 @@ import Mathlib.Tactic.Ring
 Scope: Exact 12-line D_4 spherical 5-design moments, M_6 anisotropy, lineon inertia splitting, W(F_4) mixer dispersion isotropy, and bound-pair quartic continuum limits.
 Does not prove: Full relativistic QFT Lorentz invariance or interacting multi-particle Standard Model scattering from bare U alone.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization proving six machine-checked headline theorems
+Lean `4.35.0` + Mathlib `v4.35.0` formalization proving five machine-checked headline theorems
 characterizing bare-lineon kinematics on the 12 `D_4` lines, the minimal `W(F_4)`-equivariant
 cross-line mixer restoration of `O(k^4)` isotropy and continuum relativistic dispersion, the
 bound-pair quartic dispersion continuum limit, and the exact `Q_static = 8 / 3` static-binding
@@ -1370,38 +1370,11 @@ theorem thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation :
 
 /-! ## Section 6: Honest Bare-Substrate Scope Boundary Bridged to `Vibe.fockBeat` -/
 
-/-- Explicit epistemic boundary record for bare-substrate kinematics and composite clocks. -/
-structure BskScopeBoundary where
-  bareUZeroLinkIsotropicClocksProved : Bool
-  twelveLineBareKurtosis : ℕ
-  nineRoleLineParityCount : ℕ
-  requiresWf4CrossLineMixer : Bool
-  requiresTransverseDarwinExchange : Bool
-
-/-- Canonical honest scope boundary certifying what unmodified bare `U` cannot achieve alone
-    and what the `W(F_4)` cross-line mixer plus transverse Darwin exchange closes. -/
-def canonicalBskScopeBoundary : BskScopeBoundary where
-  bareUZeroLinkIsotropicClocksProved := false
-  twelveLineBareKurtosis := 2
-  nineRoleLineParityCount := 216
-  requiresWf4CrossLineMixer := true
-  requiresTransverseDarwinExchange := true
-
-/-- Headline Theorem 6 (Honest Bare-Substrate Kinematics Scope Boundary Bridged to `Vibe.fockBeat`):
-    Certifies directly on the literal 8-layer infinite-honeycomb Fock unitary `Vibe.fockBeat`
-    that unmodified 0-link bare `U` preserves all `48` 2-role (`12 * 2 * 9 = 216` 9-role) per-line
-    `Z_2` parities for all `t`, leaves bare 12-line kinematics at kurtosis `2` and inertia `4 m*`,
-    leaves static instantaneous binding at `alpha_static / alpha_SR = -5 / 3 < 0`, and records
-    explicitly (`bareUZeroLinkIsotropicClocksProved = false`) that isotropic relativistic
-    composite clocks require both the `W(F_4)` cross-line mixer and dynamical transverse gauge
-    exchange. -/
--- [helper] Demoted from headline ledger: BskScopeBoundary rfl Bool-flag ledger and cross-theorem re-export.
+/-- Exported helper bridging directly to `Vibe.thm_univ_z216_parity_and_role_multiset_all_time`
+    on `Vibe.fockBeat` and summarizing the bare-lineon kurtosis `2` and static-binding
+    clock-ratio contrast (`-5 / 3` vs `1`). -/
+-- [helper] Demoted from headline ledger: cross-theorem re-export summary.
 theorem thm_bsk_bare_substrate_kinematics_honest_boundary (χ : ChiralInvariant) :
-    canonicalBskScopeBoundary.bareUZeroLinkIsotropicClocksProved = false ∧
-    canonicalBskScopeBoundary.requiresWf4CrossLineMixer = true ∧
-    canonicalBskScopeBoundary.requiresTransverseDarwinExchange = true ∧
-    canonicalBskScopeBoundary.twelveLineBareKurtosis = 2 ∧
-    canonicalBskScopeBoundary.nineRoleLineParityCount = 12 * 2 * 9 ∧
     (∀ (l : Fin 12) (τ : Sign) (r : Bool) (p : Bool) (ψ : FockVec NinthLoc6 HoneycombConfig),
       UnivInSector (univLineToneRoleParity l τ r) p ψ →
       ∀ t : Nat, UnivInSector (univLineToneRoleParity l τ r) p (iter (fockBeat χ) t ψ)) ∧
@@ -1409,7 +1382,7 @@ theorem thm_bsk_bare_substrate_kinematics_honest_boundary (χ : ChiralInvariant)
     bskContinuumClockRatio 0 = -(5 / 3) ∧
     bskContinuumClockRatio 1 = 1 := by
   have hUniv := Vibe.thm_univ_z216_parity_and_role_multiset_all_time χ
-  refine ⟨rfl, rfl, rfl, rfl, by decide, hUniv.2.2.1, ?_, ?_, ?_⟩
+  refine ⟨hUniv.2.2.1, ?_, ?_, ?_⟩
   · exact thm_bsk_twelve_line_5design_and_m6_anisotropy.2.2.2.2.2.2.1
   · exact thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation.2.2.2.1.1
   · exact thm_bsk_static_pull_q_eight_thirds_and_darwin_cancellation.2.2.2.1.2.2.1

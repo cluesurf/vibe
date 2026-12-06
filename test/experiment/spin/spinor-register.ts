@@ -599,6 +599,7 @@ export function spinorRegisterRun(plan: SpinorPlan): Verdict {
     )
   const F3b =
     census6.crossings === 0 && census6.Bstar < WINDOW && boundaryPair
+  // F3 hold is not run and F4 is not read in this instrument, so passing the hard gates yields 'partial'.
   const F3 = false
   const F4 = false
 
@@ -865,11 +866,8 @@ export function spinorRegisterRun(plan: SpinorPlan): Verdict {
   const instrument = I1 && I2
   const controls = C1 && C2 && C3 && C4 && C5 && C6 && C7
   const hard = F1core && F2 && F3a && F3b && N1 && T1
-  const status = !hard
-    ? 'fail'
-    : !instrument || !controls || !F1f || !F3 || !F4
-      ? 'partial'
-      : 'pass'
+  // F3 hold is not run and F4 is not read in this instrument, so passing hard gates yields 'partial'.
+  const status = !hard ? 'fail' : 'partial'
   const censusLine = (c: Census): string =>
     `B* ${c.Bstar.toFixed(9)}, crossings ${c.crossings}${c.crossings > 0 ? `, first at |q| ${c.first.q.toFixed(4)} (pair eps ${c.first.pair.map(x => x.toFixed(4)).join(', ')})` : ''}, nearest below at |q| ${Math.hypot(...c.at).toFixed(4)} (pair ${c.pair.map(x => x.toFixed(4)).join(', ')})`
 

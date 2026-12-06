@@ -11,7 +11,7 @@
 //            cross-check against `cosmo-backreaction-rust/results-full.json`
 //   - EXO-4: Pantheon+ SH0ES data integrity (1701 rows & cov dim) + FlatLambdaCDM Omega_m posterior
 //   - EXO-5: Lean 4 cross-library structural equivalence vs Physlib, physicslib4, QICLean, CSLib
-//            + Vibe `comparator.json` frozen theorem integrity (951 theorems, standard axioms only)
+//            + Vibe `comparator.json` frozen theorem integrity (audited theorems, standard axioms only)
 //   - EXO-6: 6/6 automated in-memory negative-control mutants (M-O1 .. M-O6) via `code/verify/mutant`
 //
 // Strictly deterministic (zero Math.random), Node built-ins only (zero external npm packages),
@@ -22,6 +22,7 @@
 //   --require-live-oracles  Require all live upstream oracle files to exist (fail-closed)
 // =================================================================================================
 
+import { createHash } from 'node:crypto'
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -154,6 +155,33 @@ function recordGate(id: string, name: string, passed: boolean, summary: string, 
 
 function requireFile(path: string, label: string): void {
   assert(existsSync(path), `Missing required oracle file (${label}): ${path}`)
+}
+
+const PINNED_LOCAL_ORACLE_SHA256: Readonly<Record<string, string>> = {
+  'code/compute/physics/cosmo-backreaction-rust/results-full.json':
+    '5c5100a0d4183f1600ded52a56925ecf83cd3f4844c56a0641d29d41a940f4ce',
+}
+
+function sha256Buffer(buf: Buffer): string {
+  return createHash('sha256').update(buf).digest('hex')
+}
+
+function verifyArtifactSha256(
+  filePath: string,
+  expectedHex: string | null,
+  label: string,
+): string {
+  const buf = readFileSync(filePath)
+  assert(buf.length > 0, `Oracle artifact (${label}) is empty: ${filePath}`)
+  const digest = sha256Buffer(buf)
+  assert(/^[0-9a-f]{64}$/.test(digest), `Malformed SHA-256 digest for ${label}: ${digest}`)
+  if (expectedHex !== null) {
+    assert(
+      digest === expectedHex,
+      `SHA-256 digest mismatch for ${label}: expected ${expectedHex}, got ${digest}`,
+    )
+  }
+  return digest
 }
 
 // =================================================================================================
@@ -325,6 +353,7 @@ function runExo1(discovery: OracleDiscovery): Exo1State {
       'physics.nist.gov/cuu/Constants/Table/allascii.txt',
     )
     requireFile(codataPath, 'NIST CODATA 2022 allascii.txt')
+    verifyArtifactSha256(codataPath, null, 'NIST CODATA 2022 allascii.txt')
     const parsed = parseCodataAscii(readFileSync(codataPath, 'utf8'))
     assert(parsed.size >= 340, `Expected >= 340 CODATA rows, parsed ${parsed.size}`)
     for (const [k, v] of parsed) codataMap.set(k, v)
@@ -519,6 +548,7 @@ function runExo2(discovery: OracleDiscovery): Exo2State {
     const asciiPath = resolve(discovery.oracleRoot, 'pdg.lbl.gov/mcdata/mass_width_2026.txt')
     requireFile(sqlitePath, 'PDG 2026 SQLite database')
     requireFile(asciiPath, 'PDG 2026 mass_width_2026.txt')
+    verifyArtifactSha256(asciiPath, null, 'PDG 2026 mass_width_2026.txt')
 
     const asciiMap = parsePdgMassWidthAscii(readFileSync(asciiPath, 'utf8'))
     assert(asciiMap.size >= 200, `Expected >= 200 PDG MC ASCII rows, parsed ${asciiMap.size}`)
@@ -994,6 +1024,17 @@ function runExo3(discovery: OracleDiscovery): Exo3State {
     'code/compute/physics/cosmo-backreaction-rust/results-full.json',
   )
   requireFile(rustJsonPath, 'cosmo-backreaction-rust/results-full.json')
+  const rustJsonSha256 = verifyArtifactSha256(
+    rustJsonPath,
+    PINNED_LOCAL_ORACLE_SHA256['code/compute/physics/cosmo-backreaction-rust/results-full.json']!,
+    'cosmo-backreaction-rust/results-full.json',
+  )
+  // Negative-control digest check: flipped byte in buffer must not match pinned SHA-256
+  assertMutantRejected(() => {
+    const tampered = Buffer.from(readFileSync(rustJsonPath))
+    tampered[0] = (tampered[0]! ^ 0xff) & 0xff
+    return sha256Buffer(tampered) === rustJsonSha256
+  }, 'EXO-3-sha256-tamper')
   const artifact = JSON.parse(readFileSync(rustJsonPath, 'utf8')) as CosmoRustArtifact
 
   const m0 = artifact.hde_observational_fit.model0_flat_lcdm
@@ -1036,6 +1077,10 @@ function runExo3(discovery: OracleDiscovery): Exo3State {
     requireFile(dr1CovPath, 'Cobaya DESI DR1 cov')
     requireFile(dr2MeanPath, 'Cobaya DESI DR2 mean')
     requireFile(dr2CovPath, 'Cobaya DESI DR2 cov')
+    verifyArtifactSha256(dr1MeanPath, null, 'Cobaya DESI DR1 mean')
+    verifyArtifactSha256(dr1CovPath, null, 'Cobaya DESI DR1 cov')
+    verifyArtifactSha256(dr2MeanPath, null, 'Cobaya DESI DR2 mean')
+    verifyArtifactSha256(dr2CovPath, null, 'Cobaya DESI DR2 cov')
 
     const dr1Points = parseCobayaMean(readFileSync(dr1MeanPath, 'utf8'))
     const dr1Cov = parseCobayaCov(readFileSync(dr1CovPath, 'utf8'))
@@ -1148,6 +1193,7 @@ function runExo4(discovery: OracleDiscovery): void {
     requireFile(datPath, 'Pantheon+SH0ES.dat')
     requireFile(covPath, 'Pantheon+SH0ES_STAT+SYS.cov')
     requireFile(chainPath, 'Pantheon+only_FlatLambdaCDM.txt.gz')
+    verifyArtifactSha256(datPath, null, 'Pantheon+SH0ES.dat')
 
     const datLines = readFileSync(datPath, 'utf8')
       .split(/\r?\n/)
@@ -1462,6 +1508,7 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
   const poincarePath = resolve(REPO_ROOT, 'code/proof/Vibe/LorentzPoincare.lean')
   const flavorPath = resolve(REPO_ROOT, 'code/proof/Vibe/InducedCouplingAndDiscreteFlavor3434.lean')
   const comparatorPath = resolve(REPO_ROOT, 'code/proof/comparator.json')
+  const comparatorSha256 = verifyArtifactSha256(comparatorPath, null, 'code/proof/comparator.json')
 
   const gaugeLean = readFileSync(gaugePath, 'utf8')
   const smMathlibLean = readFileSync(smMathlibPath, 'utf8')
@@ -1469,10 +1516,10 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
   const flavorLean = readFileSync(flavorPath, 'utf8')
   const comp = JSON.parse(readFileSync(comparatorPath, 'utf8')) as ComparatorJson
 
-  // Verify comparator.json theorem freeze (1167 audited active headline theorems, standard axioms only)
+  // Verify comparator.json theorem freeze (1166 audited active headline theorems, standard axioms only)
   const allowedAxioms = new Set(['Classical.choice', 'propext', 'Quot.sound'])
-  assert(comp.theoremCount === 1167, `Expected 1167 frozen theorems, got ${comp.theoremCount}`)
-  assert(comp.theorems.length === 1167, `comparator.json theorems.length=${comp.theorems.length} != 1167`)
+  assert(comp.theoremCount === 1166, `Expected 1166 frozen theorems, got ${comp.theoremCount}`)
+  assert(comp.theorems.length === 1166, `comparator.json theorems.length=${comp.theorems.length} != 1166`)
   for (const thm of comp.theorems) {
     for (const ax of thm.axioms) {
       assert(allowedAxioms.has(ax), `Disallowed axiom '${ax}' in theorem ${thm.name}`)
@@ -1640,9 +1687,9 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
 
   recordGate(
     'EXO-5',
-    'Lean 4 formal cross-library structural equivalence (Physlib, physicslib4, QICLean, CSLib) & 1167-theorem comparator',
+    'Lean 4 formal cross-library structural equivalence (Physlib, physicslib4, QICLean, CSLib) & frozen theorem comparator',
     true,
-    `mode=${discovery.mode}, externalRepos=${externalReposVerified}/4, SM16=(1,-4,2,-3,6,0) & ACC polys exact, Z_6=(2,3=-3,1) mod 6 exact, 6/6 Lorentz 4x4 gens exact (sig Vibe=physicslib4=(-+++)=-Physlib), CKM Jarlskog quartet exact, comparator=${comp.theoremCount} theorems (0 non-standard axioms)`,
+    `mode=${discovery.mode}, externalRepos=${externalReposVerified}/4, SM16=(1,-4,2,-3,6,0) & ACC polys exact, Z_6=(2,3=-3,1) mod 6 exact, 6/6 Lorentz 4x4 gens exact (sig Vibe=physicslib4=(-+++)=-Physlib), CKM Jarlskog quartet exact, comparator=${comp.theoremCount} theorems (0 non-standard axioms, sha256=${comparatorSha256.slice(0, 12)}...)`,
     t0,
   )
 

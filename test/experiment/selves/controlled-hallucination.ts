@@ -54,14 +54,16 @@ export default experiment({
     let trackingCount = 0
     let ablatedPerceptSum = 0
     let ablatedWorldSum = 0
+    let memorylessAblatedSum = 0
     let ablatedCount = 0
 
     for (let beat = 1; beat < BEATS; beat++) {
       const predicted = estimate + velocity
       const inputPresent = beat < ABLATE_FROM
+      const sensedInput = inputPresent ? world(beat) : 0
 
       if (inputPresent) {
-        const input = world(beat)
+        const input = sensedInput
         const error = input - predicted
 
         estimate = predicted + LEARNING * error
@@ -73,6 +75,7 @@ export default experiment({
         estimate = predicted
         ablatedPerceptSum += estimate
         ablatedWorldSum += world(beat)
+        memorylessAblatedSum += sensedInput
         ablatedCount++
       }
     }
@@ -81,8 +84,9 @@ export default experiment({
     const ablatedPercept = ablatedPerceptSum / Math.max(1, ablatedCount)
     const ablatedWorld = ablatedWorldSum / Math.max(1, ablatedCount)
 
-    // control: a memoryless perceiver, percept = current input, collapses to zero when ablated
-    const memorylessAblatedPercept = 0
+    // control: a memoryless perceiver, percept = current sensed input, collapses to zero when ablated
+    const memorylessAblatedPercept =
+      memorylessAblatedSum / Math.max(1, ablatedCount)
 
     const tracksWhilePresent = trackingError < 3
     // the percept stays alive, prior-driven, far from zero (the hallucination continues)

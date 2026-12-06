@@ -984,3 +984,24 @@ fn main() {
     }
     println!("{}", json);
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn roc_auc_and_normal_distribution_identities() {
+        assert!((compute_roc_auc(&[1.0, 2.0, 3.0], &[0.1, 0.2, 0.3]) - 1.0).abs() < 1e-12);
+        assert!((compute_roc_auc(&[0.1, 0.2, 0.3], &[1.0, 2.0, 3.0]) - 0.0).abs() < 1e-12);
+        assert!((normal_cdf(0.0) - 0.5).abs() < 1e-7);
+        assert!((normal_cdf(1.5) + normal_sf(1.5) - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn student_t_and_paired_power_monotonicity() {
+        assert!((student_t_two_sided_p(0.0, 20) - 1.0).abs() < 1e-12);
+        let p1 = exact_paired_t_power(20, 0.5, 0.005);
+        let p2 = exact_paired_t_power(60, 0.5, 0.005);
+        assert!(p1 > 0.0 && p2 > p1 && p2 <= 1.0);
+    }
+}

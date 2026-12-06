@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,167` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,166` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -1699,7 +1699,7 @@ private def manifest_BoundarylessHyperbolic4Manifolds3434 : List Unit := [
   checkHeadline (@Vibe.BoundarylessHyperbolic4Manifolds3434.thm_bh4m_wall_free_unitarity_and_finite_cover_boundary)
 ]
 
-/-- `Vibe.SpectralSurvivorKillAndExactB2Distance` (8 headline theorems). -/
+/-- `Vibe.SpectralSurvivorKillAndExactB2Distance` (7 headline theorems). -/
 private def manifest_SpectralSurvivorKillAndExactB2Distance : List Unit := [
   checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.sskd_collatz_wielandt_rayleigh_lower),
   checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.sskd_outward_rounded_rayleigh_tail_drop),
@@ -1707,8 +1707,7 @@ private def manifest_SpectralSurvivorKillAndExactB2Distance : List Unit := [
   checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.sskd_inactive_bulk23_c1_ge_2),
   checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.thm_sskd_depth5_or_refined_rayleigh_lower_bound),
   checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.thm_sskd_cubic_survivor_elimination_certificate),
-  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.thm_sskd_b2_wf4_orbit_distance_collapse),
-  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.thm_sskd_spectral_and_qldpc_honest_bounds)
+  checkHeadline (@Vibe.SpectralSurvivorKillAndExactB2Distance.thm_sskd_b2_wf4_orbit_distance_collapse)
 ]
 
 /-- `Vibe.CompactonArcClosureAndFiniteDensityBareU` (4 headline theorems). -/
@@ -1827,7 +1826,7 @@ private def manifest_ObserverPatchReggeEquilibrium : List Unit := [
   checkHeadline (@Vibe.ObserverPatchReggeEquilibrium.thm_op_holographic_screen_vs_bulk_crossover)
 ]
 
-/-- Complete `1,167`-theorem manifest aggregator summing ALL `161` active theorem-bearing `Vibe` manifest lists. -/
+/-- Complete `1,166`-theorem manifest aggregator summing ALL `161` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +

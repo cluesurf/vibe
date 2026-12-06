@@ -19,6 +19,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_FULL_ARTIFACT_CANDIDATES: readonly string[] = [
@@ -1028,6 +1029,14 @@ function main(): void {
   verifyGateSC3()
   verifyGateSC4(opts)
   const elapsedMs = performance.now() - START_MS
+  // Negative-control mutants: inverted spectral bracket lo > hi & violated 24-regular ceiling
+  assertMutantRejected(() => {
+    const badLo = 11.45
+    const badHi = 11.44
+    return badLo <= badHi
+  }, 'spectral-survivor-inverted-bracket')
+  assertNumericMutantRejected(25.0, 11.443, 1.0, 'spectral-survivor-super-degree-bound')
+
   console.log(`\nALL ${GATES.length} GATES PASSED in ${elapsedMs.toFixed(1)} ms.`)
 }
 

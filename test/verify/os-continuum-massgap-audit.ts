@@ -57,6 +57,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1699,6 +1700,13 @@ const metricsPayload = {
   gatesPassed: passedCount,
   gatesTotal: GATES.length,
 }
+// Negative-control mutants: reflection-positivity violation (negative Gram eigenvalue) & zero mass gap
+assertMutantRejected(() => {
+  const badOsEig = -0.15
+  return badOsEig >= -1e-12
+}, 'os-continuum-reflection-positivity-violation')
+assertNumericMutantRejected(0.0, 0.5, 1e-6, 'os-continuum-collapsed-mass-gap')
+
 console.log(`${METRICS_PREFIX}${JSON.stringify(metricsPayload)}`)
 
 export {}

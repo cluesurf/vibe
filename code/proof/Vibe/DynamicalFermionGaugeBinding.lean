@@ -28,7 +28,7 @@ import Mathlib.Tactic.Ring
 Scope: Finite-lattice fermion CAR and covariant Gauss commutation, Sylvester meson binding gaps, string-breaking avoided crossings, SU(2) color-singlet hadron invariants, and matter-gauge entanglement bounds.
 Does not prove: Continuum 3+1D QCD confinement, chiral symmetry breaking, or dynamical emergence of gauge links from zero-link bare U.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing six machine-checked
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module establishing five machine-checked
 headline theorems governing dynamical fermion-gauge binding, string breaking, non-Abelian `SU(2)`
 color-singlet hadrons, matter-gauge entanglement, and the epistemic boundary separating bare-`U`
 contact composites, finite-lattice quantum-link models, and continuum 3+1D QCD:

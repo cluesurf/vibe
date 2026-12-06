@@ -58,6 +58,7 @@
 // =================================================================================================
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -1483,6 +1484,64 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
   )
 }
 
+function gate7ThreeHorizonAdmissibilityAndMutants(): void {
+  const t0 = performance.now()
+  // Three-Horizon Admissibility Diagnostics (Hayward nonsingular metric with lattice causal boundary, apparent horizon, observer boundary)
+  const l0 = 1.0
+  const cCone = 1.0
+  const masses = [8.0, 6.5, 5.0, 3.5] as const
+  const rInner = 2.0
+  const rOuter = 24.0
+  const deltaObs = 1.5 * l0
+
+  const haywardF = (r: number, m: number, lScale: number): number =>
+    1.0 - (2.0 * m * r * r) / (r ** 3 + 2.0 * lScale * lScale * m)
+
+  const evaluate = (mSeq: readonly number[], lScale: number) => {
+    // Apparent horizon r_H satisfies f(r_H) = 0 (outer root near 2M for M >> l0)
+    const rH = mSeq.map((m) => {
+      let lo = 1.2 * m
+      let hi = 2.05 * m
+      for (let it = 0; it < 60; it++) {
+        const mid = 0.5 * (lo + hi)
+        if (haywardF(mid, m, lScale) < 0) lo = mid
+        else hi = mid
+      }
+      return 0.5 * (lo + hi)
+    })
+    const rObs = rH.map((rh) => rh + deltaObs)
+    const kCeil = lScale > 0 ? 96.0 / lScale ** 4 : Number.POSITIVE_INFINITY
+    const monotone = rH.every((v, i) => i === 0 || v <= rH[i - 1]! + 1e-12)
+    const causalSep = rH.every(
+      (rh, i) =>
+        rInner < rh &&
+        rh < rObs[i]! &&
+        rObs[i]! < rOuter &&
+        haywardF(rInner, mSeq[i]!, lScale) < 0 &&
+        haywardF(rOuter, mSeq[i]!, lScale) > 0,
+    )
+    const finiteK = Number.isFinite(kCeil) && kCeil > 0
+    return { monotone, causalSep, finiteK, kCeil, rH0: rH[0]!, rH1: rH[rH.length - 1]! }
+  }
+
+  const diag = evaluate(masses, l0)
+  assert(diag.monotone && diag.causalSep && diag.finiteK, 'Three-Horizon Admissibility Diagnostics failed')
+
+  // Negative-control mutants
+  assertMutantRejected(() => evaluate([8.0, 10.0, 5.0], l0).monotone, 'QGB-nonmonotone-trapping-horizon')
+  assertMutantRejected(() => evaluate(masses, 0.0).finiteK, 'QGB-singular-kretschmann-ceiling')
+  assertNumericMutantRejected(2.0, cCone, 1e-9, 'QGB-superluminal-lattice-cone')
+
+  recordGate(
+    'QGB-G7',
+    'Tier A',
+    'Three-Horizon Admissibility Diagnostics (lattice causal cone, Hayward apparent horizon, observer boundary) & negative-control mutants',
+    true,
+    `c_lattice=${cCone}, r_H(t): ${diag.rH0.toFixed(3)}->${diag.rH1.toFixed(3)} monotone=true, outer/inner causal sep=true, finite K_ceil=${diag.kCeil.toFixed(1)}, mutants=3/3 KILLED`,
+    t0,
+  )
+}
+
 // =================================================================================================
 // MAIN EXECUTION
 // =================================================================================================
@@ -1496,6 +1555,7 @@ gate3UnitaryPageCurve(rustArtifact)
 gate4HaydenPreskillMirroring(rustArtifact)
 gate5TierCScopeBoundary(rustArtifact)
 gate6StaticLeanRustHygiene(rawRustJson, cliOpts.rustJsonPath)
+gate7ThreeHorizonAdmissibilityAndMutants()
 
 const totalMs = performance.now() - START_MS
 const mem = process.memoryUsage()

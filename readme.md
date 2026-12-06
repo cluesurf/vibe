@@ -105,7 +105,16 @@ pnpm check:lean
 
 | Paper | Length and Date | Summary |
 | --- | --- | --- |
-| [*Reversible Computation on the 4D `{3,4,3,4}` Hyperbolic Honeycomb*](text/0020-reversible-cellular-automata-on-the-4d-honeycomb/paper.pdf) | 28 pp. (Nov 28, 2026) | Proves reversible Turing universality, trackless gate self-assembly, and hyperbolic associative memory using added local rules on `{3,4,3,4}`. |
+| [*Boundaryless Ideal 24-Cell Hyperbolic 4-Manifolds*](text/0029-boundaryless-ideal-24-cell-4-manifolds-and-ternary-qldpc-codes/paper.pdf) ([source](text/0029-boundaryless-ideal-24-cell-4-manifolds-and-ternary-qldpc-codes/)) | 12 pp. (Dec 5, 2026) | Constructs smooth orientable boundaryless ideal 24-cell 4-manifolds (`M₆₄`, `M₅₁₂`, `M₆₅₅₃₆`), homological ternary qLDPC codes, wall-free `W(F₄)` quantum walks, and Bestvina-Brady Morse fibrations. |
+| [*Born-Measure Uniqueness Beyond Unitary Basis Equivariance*](text/0028-born-measure-uniqueness-and-zero-axiom-impossibility/paper.pdf) ([source](text/0028-born-measure-uniqueness-and-zero-axiom-impossibility/)) | 8 pp. (Dec 5, 2026) | Proves Born `q = 2` uniqueness from orthogonal fine-graining, `S_M`-envariance, cyclotomic subgroup rigidity over `ℤ[ζ₉][1/6]`, and zero-axiom impossibility countermodels. |
+| [*Reversible Agency Architectures on the 4D `{3,4,3,4}` Hyperbolic Honeycomb*](text/0027-reversible-agency-architectures-on-3434/paper.pdf) ([source](text/0027-reversible-agency-architectures-on-3434/)) | 12 pp. (Dec 5, 2026) | Classifies five reversible agency architectures on `{3,4,3,4}`, pairing open-sink counterfactual feedback with pre-decoherence cyclotomic steering and Gisin-Polchinski no-signaling bounds. |
+| [*Ballistic Compacton Obstructions in Cyclotomic Quantum Walks*](https://zenodo.org/records/24845598) ([source](text/0026-ballistic-compacton-obstructions-and-cyclotomic-bound-states/)) | 8 pp. (Dec 4, 2026) | Proves unconditional finite-support compacton exclusion for all excitation counts and periods on `{3,4,3,4}` alongside exact cyclotomic `ℓ²` doublon and trion bound states. |
+| [*Ternary 24-Cell Holographic Codes and 4D Toric Memory*](https://zenodo.org/records/24845596) ([source](text/0025-ternary-holographic-codes-and-4d-toric-memory/)) | 12 pp. (Dec 4, 2026) | Establishes the unique full-`W(F₄)`-covariant 5-uniform `[[24, 1, 8]]₃` holographic code, `[[768, 111, 8]]₃` qLDPC geometry, and 4D `D₄` 2-form toric thermal quantum memory. |
+| [*All-Order `W(F₄)` Invariant Collapse and Lattice Dispersion*](https://zenodo.org/records/24845592) ([source](text/0024-wf4-invariant-collapse-and-lattice-lorentz-protection/)) | 8 pp. (Dec 4, 2026) | Proves exact degree-2 and degree-4 `W(F₄)` polynomial invariant collapse on `D₄`, canceling leading rotational anisotropy down to `O(a⁴)` and protecting lattice dispersion across two loops. |
+| [*Osterwalder-Schrader Mass Gap Bounds on the 4D `D₄` Lattice*](https://zenodo.org/records/24845589) ([source](text/0023-d4-yang-mills-reflection-positivity-and-mass-gap/)) | 12 pp. (Dec 4, 2026) | Proves unconditional 4D `D₄` site-mirror and root-mirror Osterwalder-Schrader reflection positivity, strong-coupling `SU(2)` and `SU(3)` block-Dobrushin mass gaps, and 24-cell Balaban coercivity. |
+| [*Spectral Radius Brackets on the `{3,4,3,4}` Coxeter Graph*](https://zenodo.org/records/24845587) ([source](text/0022-spectral-radius-brackets-3434-coxeter-graph/)) | 8 pp. (Dec 4, 2026) | Certifies outward-rounded exact rational Nagnibeda and Rayleigh-Ritz spectral radius brackets on the 24-regular `{3,4,3,4}` Coxeter graph and eliminates `17/17` low-height algebraic candidates. |
+| [*Uniqueness of the 4D `{3,4,3,4}` Hyperbolic Honeycomb*](https://zenodo.org/records/24845581) ([source](text/0021-unique-4d-hyperbolic-honeycomb-flat-horospheres/)) | 8 pp. (Dec 4, 2026) | Proves over `ℤ[√5]` that `{3,4,3,4}` is the unique regular 4D hyperbolic honeycomb combining finite regular 24-cells with flat 3D cubic horospheres and exact `O⁺(4,1; ℤ[√2])` transport. |
+| [*Reversible Computation on the 4D `{3,4,3,4}` Hyperbolic Honeycomb*](https://zenodo.org/records/24625871) ([source](text/0020-reversible-cellular-automata-on-the-4d-honeycomb/)) | 28 pp. (Nov 28, 2026) | Proves reversible Turing universality, trackless gate self-assembly, and hyperbolic associative memory using added local rules on `{3,4,3,4}`. |
 | [*Quantum Dynamics on the Fixed 4D `{3,4,3,4}` Hyperbolic Honeycomb*](https://zenodo.org/records/24568984) ([source](text/0019-exact-holography-and-dynamics-on-the-honeycomb/)) | 48 pp. (Nov 26, 2026) | Formalizes exact holography, ternary quantum error correction (QEC), spectral brackets, and unitary dynamics on the fixed honeycomb. |
 | [*A Reversible Ternary Quantum Cellular Automaton on the 4D `{3,4,3,4}` Honeycomb*](https://zenodo.org/records/24503628) ([source](text/0018-emergent-physics-on-the-fixed-honeycomb/)) | 64 pp. (Nov 24, 2026) | Introduces the 24-port cyclotomic beat, `D₄` rotational isotropy, discrete symmetries, and effective-theory bridges across gauge theory and gravity. |
 
@@ -253,11 +262,11 @@ into every gate.
 
 | Control | Active Guarantee | Verification Entry Point |
 | --- | --- | --- |
-| **Active Lean `4.35.0` corpus** | `190` active modules on Mathlib `v4.35.0`, `1,167` audited headline theorems (`2,323` public declarations), `0 sorry`, `0` custom axioms, and `0 native_decide` (unchecked native shortcut). | [`code/proof/Vibe.lean`](code/proof/Vibe.lean), `pnpm check:lean` |
-| **Transitive definition freeze** | Hashes `8,443` transitive `def` and `structure` bodies alongside theorem signatures so modifying an underlying definition fails closed. | [`code/proof/comparator.json`](code/proof/comparator.json) |
-| **Epistemic dependency DAG** | Machine-checked `0`-cycle directed acyclic graph (DAG) enforcing strict layer ordering and zero imports from retired modules, plus LaTeX paper theorem-to-Lean backward-DAG checks. | [`code/proof/assumption-dag.json`](code/proof/assumption-dag.json), `pnpm check:dag`, `pnpm check:paper-dag` |
+| **Active Lean `4.35.0` corpus** | `190` active modules on Mathlib `v4.35.0`, `1,166` audited headline theorems (`2,323` public declarations), `0 sorry`, `0` custom axioms, and `0 native_decide` (unchecked native shortcut). | [`code/proof/Vibe.lean`](code/proof/Vibe.lean), `pnpm check:lean` |
+| **Transitive definition freeze** | Hashes `8,442` transitive `def` and `structure` kernel ASTs alongside theorem signatures so modifying an underlying definition fails closed. | [`code/proof/comparator.json`](code/proof/comparator.json) |
+| **Epistemic dependency DAG** | Machine-checked `0`-cycle directed acyclic graph (DAG) enforcing strict layer ordering and zero imports from retired modules, plus LaTeX paper theorem-to-Lean backward-DAG checks across all `12` papers. | [`code/proof/assumption-dag.json`](code/proof/assumption-dag.json), `pnpm check:dag`, `pnpm check:paper-dag` |
 | **Boundary scope contracts** | Mandatory `Scope:` and `Does not prove:` docstrings enforced across all `77` active boundary modules (`32` effective bridge and `45` frontier boundary). | `pnpm check:lean` |
-| **Negative-control mutants** | `5/5` Lean compilation mutants, `11/11` in-memory TypeScript verification mutants across `172` gated suites, and `6/6` external-oracle mutants verified to fail closed when deliberately broken. | [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts), `pnpm check:verify`, [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
+| **Negative-control mutants** | `10/10` Lean compilation mutants (`LM1..LM10`), `11/11` in-memory TypeScript verification mutants across all registered gated suites, and `6/6` external-oracle mutants verified to fail closed when deliberately broken. | [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts), `pnpm check:verify`, [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
 
 ### Repository Layout
 
@@ -371,8 +380,8 @@ pnpm check:oracles                                  # strict live-mirror mode (r
 pnpm check:lean
 pnpm check:lean -- --no-build   # structural + boundary scope + BigInt audit without Lean installed (skips assumption DAG freeze, run pnpm check:dag separately)
 pnpm check:dag                  # verify code/proof/assumption-dag.json (0 cycles, retired modules isolated)
-pnpm check:paper-dag            # verify LaTeX theorem/equation acyclicity and Lean citations across Papers 0018, 0019, and 0020
-npx tsx --tsconfig tsconfig.json task/check-lean-mutants.ts  # 5/5 Lean negative-control mutants (LM1..LM5)
+pnpm check:paper-dag            # verify LaTeX theorem/equation acyclicity and Lean citations across all 12 papers (0018..0029)
+pnpm check:lean-mutants         # 10/10 Lean negative-control mutants (LM1..LM10)
 
 # Catalog, model table, build, and formatting
 pnpm check:labels

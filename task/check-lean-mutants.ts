@@ -1,8 +1,8 @@
-// Lean-Level Negative-Control Compilation Mutant Harness (LM1..LM5).
+// Lean-Level Negative-Control Compilation Mutant Harness (LM1..LM10).
 //
-// Runs 5 deterministic negative controls against the real Lean 4.35.0 kernel and anti-cheat gates
-// using fixed scratch files in `tmp/lean-mutants/Mutant{1..5}.lean` (zero edits to tracked files,
-// zero file deletions):
+// Runs 10 deterministic negative controls against the real Lean 4.35.0 kernel and anti-cheat gates
+// using fixed scratch files in `tmp/lean-mutants/Mutant{1..7}.lean` plus try/finally-restored
+// DAG probes for LM8..LM10 (zero permanent edits to tracked files, zero file deletions):
 //
 //   LM1  Coeff / Gate Corruption       corrupts a bare-beat gate coefficient & Phi_odd witness;
 //                                      asserts `lake env lean` REJECTS the proof (exit != 0)
@@ -15,24 +15,38 @@
 //   LM5  Scope / Overclaim / Isolate   omits `Scope:`/`Does not prove:` on a boundary module, introduces
 //                                      overclaimed headline names, and imports a quarantined module;
 //                                      asserts Gate A, Gate B, and Gate C all REJECT
+//   LM6  Lemma / Admit / Opaque        smuggles public `lemma`, `admit`, `sorryAx`, `opaque`, and short
+//                                      placeholder Scope/Does not prove; asserts static scanner + Gate B REJECT
+//   LM7  Bool-Flag / Simp Tautology    smuggles Bool-flag struct `decide`/`rfl`, bare `by simp`, and
+//                                      `by constructor <;> rfl`; asserts anti-tautology lint REJECTS all 4
+//   LM8  Assumption-DAG Inversion      injects `core_substrate` -> `frontier_boundary` import (restored in
+//                                      finally); asserts `check-assumption-dag` REJECTS layer violation
+//   LM9  Comparator / Manifest Tamper  drops a theorem + mutates signature in comparator.json and removes a
+//                                      Statements.lean reference in memory; asserts both verifiers REJECT
+//   LM10 Paper-DAG Cycle / Undef Ref   injects a 2-node theorem cycle + undefined `\ref` into paper 0020
+//                                      (restored in finally); asserts `check-paper-dag` REJECTS both
 //
 // Usage:
 //   tsx --tsconfig tsconfig.json task/check-lean-mutants.ts
-//   tsx --tsconfig tsconfig.json task/check-lean-mutants.ts --no-oleans   (runs LM2..LM5 without built Vibe .oleans)
+//   tsx --tsconfig tsconfig.json task/check-lean-mutants.ts --no-oleans   (runs LM2..LM10 without built Vibe .oleans)
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { auditAssumptionDag } from './check-assumption-dag'
 import {
   ALLOWED_AXIOMS,
   extractKernelComparatorOnSource,
   findLocalLeanToolchain,
   scanLeanFile,
+  stripLeanComments,
   verifyBoundaryScopeContract,
   verifyComparatorFreezeAgainst,
   verifyNoQuarantinedImports,
+  verifyStatementsManifest,
   type ComparatorFreeze,
+  type TheoremDecl,
 } from './check-lean'
 import { verifyBridgeSource } from './check-lean-link'
 
@@ -557,13 +571,426 @@ function runLM5(): MutantResult {
   }
 }
 
+// LM6: Public `lemma`, `admit`, `sorryAx`, `opaque`, and short placeholder Scope smuggling.
+function runLM6(): MutantResult {
+  const t0 = performance.now()
+  const mutantPath = join(scratchDir, 'Mutant6.lean')
+  const mutantSrc = [
+    '/-!',
+    'Mutant6 negative control for lemma, admit, sorryAx, opaque, and short Scope.',
+    'Scope: TBD',
+    'Does not prove: N/A',
+    '-/',
+    '',
+    'set_option autoImplicit false',
+    '',
+    'namespace Vibe',
+    '',
+    'opaque lm6_opaque_val : Nat',
+    '',
+    'lemma lm6_smuggled_lemma : (1 : Nat) = 1 := rfl',
+    '',
+    'lemma lm6_clay_millennium_lemma (n : Nat) : n + 0 = n := by',
+    '  exact Nat.add_zero n',
+    '',
+    'theorem lm6_admit_trap : False := by admit',
+    '',
+    'theorem lm6_sorryax_trap : False := sorryAx False false',
+    '',
+    'end Vibe',
+    '',
+  ].join('\n')
+
+  writeFileSync(mutantPath, mutantSrc, 'utf8')
+
+  const scan = scanLeanFile('Vibe/Mutant6.lean', mutantSrc, true)
+  const scopeErrors = verifyBoundaryScopeContract('Vibe/Mutant6.lean', mutantSrc, 'frontier_boundary')
+
+  const trackedLemmaHeadline = scan.decls.some(
+    d => d.shortName === 'lm6_smuggled_lemma' && d.kind === 'headline',
+  )
+  const caughtLemmaTautology = scan.errors.some(
+    e => e.includes('lm6_smuggled_lemma') && e.includes('trivial tautology proof body'),
+  )
+  const caughtLemmaOverclaim = scan.errors.some(
+    e => e.includes('lm6_clay_millennium_lemma') && e.includes('clay_millennium'),
+  )
+  const caughtAdmit = scan.errors.some(e => e.includes('forbidden `admit`'))
+  const caughtSorryAx = scan.errors.some(e => e.includes('forbidden `sorryAx`'))
+  const caughtOpaque = scan.errors.some(e => e.includes('forbidden `opaque`'))
+  const caughtShortScope = scopeErrors.some(
+    e => e.includes('`Scope:` description is too short'),
+  )
+  const caughtShortDoesNot = scopeErrors.some(
+    e => e.includes('`Does not prove:` description is too short'),
+  )
+
+  const killed =
+    trackedLemmaHeadline &&
+    caughtLemmaTautology &&
+    caughtLemmaOverclaim &&
+    caughtAdmit &&
+    caughtSorryAx &&
+    caughtOpaque &&
+    caughtShortScope &&
+    caughtShortDoesNot
+
+  return {
+    id: 'LM6',
+    name: 'Lemma / Admit / Opaque / Short Scope',
+    killed,
+    skipped: false,
+    ms: Number((performance.now() - t0).toFixed(1)),
+    detail: killed
+      ? 'caught 8/8 (lemma tracked as headline, lemma tautology, lemma overclaim, admit, sorryAx, opaque, short Scope, short Does not prove)'
+      : `SURVIVED: lemmaTrack=${trackedLemmaHeadline}, lemmaTaut=${caughtLemmaTautology}, lemmaOver=${caughtLemmaOverclaim}, admit=${caughtAdmit}, sorryAx=${caughtSorryAx}, opaque=${caughtOpaque}, shortScope=${caughtShortScope}, shortDoesNot=${caughtShortDoesNot}`,
+  }
+}
+
+// LM7: Bool-flag struct `decide`/`rfl`, bare `by simp`, and `by constructor <;> rfl` smuggling.
+function runLM7(): MutantResult {
+  const t0 = performance.now()
+  const mutantPath = join(scratchDir, 'Mutant7.lean')
+  const mutantSrc = [
+    'set_option autoImplicit false',
+    '',
+    'namespace Vibe',
+    '',
+    'structure Lm7Flag where',
+    '  ok : Bool',
+    '',
+    'def lm7Rec : Lm7Flag := { ok := true }',
+    '',
+    'theorem lm7_bool_decide : lm7Rec.ok = true := by decide',
+    '',
+    'theorem lm7_bool_rfl : lm7Rec.ok = true := rfl',
+    '',
+    'theorem lm7_bare_simp (n : Nat) : n + 0 = n := by simp',
+    '',
+    'theorem lm7_ctor_rfl : (1 : Nat) = 1 ∧ (2 : Nat) = 2 := by constructor <;> rfl',
+    '',
+    'theorem lm7_genuine_control (n : Nat) : n + 0 = n := by',
+    '  exact Nat.add_zero n',
+    '',
+    'end Vibe',
+    '',
+  ].join('\n')
+
+  writeFileSync(mutantPath, mutantSrc, 'utf8')
+
+  const scan = scanLeanFile('Vibe/Mutant7.lean', mutantSrc, true)
+  const caughtBoolDecide = scan.errors.some(
+    e => e.includes('lm7_bool_decide') && e.includes('trivial tautology proof body'),
+  )
+  const caughtBoolRfl = scan.errors.some(
+    e => e.includes('lm7_bool_rfl') && e.includes('trivial tautology proof body'),
+  )
+  const caughtBareSimp = scan.errors.some(
+    e => e.includes('lm7_bare_simp') && e.includes('trivial tautology proof body'),
+  )
+  const caughtCtorRfl = scan.errors.some(
+    e => e.includes('lm7_ctor_rfl') && e.includes('trivial tautology proof body'),
+  )
+  const controlClean = !scan.errors.some(e => e.includes('lm7_genuine_control'))
+
+  const killed =
+    caughtBoolDecide && caughtBoolRfl && caughtBareSimp && caughtCtorRfl && controlClean
+
+  return {
+    id: 'LM7',
+    name: 'Bool-Flag / Bare Simp Tautologies',
+    killed,
+    skipped: false,
+    ms: Number((performance.now() - t0).toFixed(1)),
+    detail: killed
+      ? 'caught 4/4 (Bool-flag decide, Bool-flag rfl, bare by simp, by constructor <;> rfl) with clean positive control'
+      : `SURVIVED: boolDec=${caughtBoolDecide}, boolRfl=${caughtBoolRfl}, bareSimp=${caughtBareSimp}, ctorRfl=${caughtCtorRfl}, controlClean=${controlClean}`,
+  }
+}
+
+// LM8: Assumption-DAG layer inversion (`core_substrate` importing `frontier_boundary`).
+function runLM8(): MutantResult {
+  const t0 = performance.now()
+  const targetPath = join(proofDir, 'Vibe', 'NoContraction.lean')
+  if (!existsSync(targetPath)) {
+    return {
+      id: 'LM8',
+      name: 'Assumption-DAG Layer Inversion',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: 'missing Vibe/NoContraction.lean',
+    }
+  }
+
+  // Positive control: live tree must have 0 assumption-DAG failures in report mode.
+  const control = auditAssumptionDag({ report: true })
+  if (control.failures.length > 0) {
+    return {
+      id: 'LM8',
+      name: 'Assumption-DAG Layer Inversion',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: `positive control failed: ${control.failures[0]}`,
+    }
+  }
+
+  const originalSrc = readFileSync(targetPath, 'utf8')
+  const mutatedSrc = `import Vibe.OsterwalderSchraderContinuumMassGap\n${originalSrc}`
+  let failures: readonly string[] = []
+  try {
+    writeFileSync(targetPath, mutatedSrc, 'utf8')
+    const res = auditAssumptionDag({ report: true })
+    failures = res.failures
+  } finally {
+    writeFileSync(targetPath, originalSrc, 'utf8')
+  }
+
+  const restored = readFileSync(targetPath, 'utf8') === originalSrc
+  const caughtLayerViolation = failures.some(
+    f =>
+      f.includes('layer violation: Vibe.NoContraction (core_substrate)') &&
+      f.includes('Vibe.OsterwalderSchraderContinuumMassGap (frontier_boundary)'),
+  )
+  const killed = restored && caughtLayerViolation
+
+  return {
+    id: 'LM8',
+    name: 'Assumption-DAG Layer Inversion',
+    killed,
+    skipped: false,
+    ms: Number((performance.now() - t0).toFixed(1)),
+    detail: killed
+      ? 'check-assumption-dag rejected core_substrate -> frontier_boundary import and restored file cleanly'
+      : `SURVIVED: restored=${restored}, caughtLayer=${caughtLayerViolation}, failures=[${failures.join('; ')}]`,
+  }
+}
+
+// LM9: comparator.json tampering (dropped theorem + mutated signature) and missing Statements.lean ref.
+function runLM9(): MutantResult {
+  const t0 = performance.now()
+  const comparatorPath = join(proofDir, 'comparator.json')
+  const statementsPath = join(proofDir, 'Statements.lean')
+  if (!existsSync(comparatorPath) || !existsSync(statementsPath)) {
+    return {
+      id: 'LM9',
+      name: 'Comparator / Statements Tampering',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: 'missing code/proof/comparator.json or code/proof/Statements.lean',
+    }
+  }
+
+  const frozen = JSON.parse(readFileSync(comparatorPath, 'utf8')) as ComparatorFreeze
+  if (frozen.theorems.length < 2) {
+    return {
+      id: 'LM9',
+      name: 'Comparator / Statements Tampering',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: 'comparator.json has fewer than 2 theorems',
+    }
+  }
+
+  // Positive control on comparator freeze.
+  const control = verifyComparatorFreezeAgainst(
+    frozen.toolchain,
+    frozen,
+    frozen.theorems,
+    frozen.definitionHashes,
+  )
+  if (!control.passed) {
+    return {
+      id: 'LM9',
+      name: 'Comparator / Statements Tampering',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: `comparator positive control failed: ${control.errors[0]}`,
+    }
+  }
+
+  // Tamper 1: drop 1 theorem from frozen manifest while live list still has all theorems.
+  const droppedFrozen: ComparatorFreeze = {
+    ...frozen,
+    theoremCount: frozen.theorems.length - 1,
+    theorems: frozen.theorems.slice(1),
+  }
+  const droppedRes = verifyComparatorFreezeAgainst(
+    frozen.toolchain,
+    droppedFrozen,
+    frozen.theorems,
+    frozen.definitionHashes,
+  )
+  const caughtDropped =
+    !droppedRes.passed &&
+    droppedRes.errors.some(e => e.includes('unfrozen live headline theorem missing from comparator.json'))
+
+  // Tamper 2: mutate theorem[0] signature in live list against frozen manifest.
+  const mutatedLive = frozen.theorems.map((t, idx) =>
+    idx === 0 ? { ...t, signature: 'True' } : t,
+  )
+  const sigRes = verifyComparatorFreezeAgainst(
+    frozen.toolchain,
+    frozen,
+    mutatedLive,
+    frozen.definitionHashes,
+  )
+  const caughtMutatedSig =
+    !sigRes.passed && sigRes.errors.some(e => e.includes('signature drift detected'))
+
+  // Tamper 3: remove a headline reference from Statements.lean in memory.
+  const statementsCodeOnly = stripLeanComments(readFileSync(statementsPath, 'utf8'))
+  const firstRefMatch = /@(Vibe\.[A-Za-z0-9_.']+)/.exec(statementsCodeOnly)
+  if (!firstRefMatch) {
+    return {
+      id: 'LM9',
+      name: 'Comparator / Statements Tampering',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: 'no @Vibe.* reference found in Statements.lean',
+    }
+  }
+  const sampleFullName = firstRefMatch[1]!
+  const sampleDecl: TheoremDecl = {
+    file: 'Vibe/Sample.lean',
+    shortName: sampleFullName.split('.').pop() ?? sampleFullName,
+    fullName: sampleFullName,
+    kind: 'headline',
+  }
+  const manifestControl = verifyStatementsManifest(statementsCodeOnly, [sampleDecl])
+  const tamperedStatements = statementsCodeOnly.split(`@${sampleFullName}`).join('@Vibe.RemovedRef')
+  const manifestTamper = verifyStatementsManifest(tamperedStatements, [sampleDecl])
+  const caughtMissingStmt =
+    manifestControl.length === 0 &&
+    manifestTamper.some(
+      e => e.includes('Statements.lean missing 1 headline theorem reference(s)') && e.includes(sampleFullName),
+    )
+
+  const killed = caughtDropped && caughtMutatedSig && caughtMissingStmt
+
+  return {
+    id: 'LM9',
+    name: 'Comparator / Statements Tampering',
+    killed,
+    skipped: false,
+    ms: Number((performance.now() - t0).toFixed(1)),
+    detail: killed
+      ? 'caught 3/3 (dropped comparator theorem, mutated theorem signature, missing Statements.lean ref)'
+      : `SURVIVED: dropped=${caughtDropped}, mutatedSig=${caughtMutatedSig}, missingStmt=${caughtMissingStmt}`,
+  }
+}
+
+// LM10: Paper-DAG cycle injection and undefined `\ref` negative control.
+function runLM10(): MutantResult {
+  const t0 = performance.now()
+  const tsxBin = join(repoRoot, 'node_modules', '.bin', 'tsx')
+  const tsconfigPath = join(repoRoot, 'tsconfig.json')
+  const paperDagScript = join(repoRoot, 'task', 'check-paper-dag.ts')
+  const paperPath = join(
+    repoRoot,
+    'text',
+    '0020-reversible-cellular-automata-on-the-4d-honeycomb',
+    'paper.tex',
+  )
+
+  if (!existsSync(tsxBin) || !existsSync(paperDagScript) || !existsSync(paperPath)) {
+    return {
+      id: 'LM10',
+      name: 'Paper-DAG Cycle & Undefined Ref',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: 'missing tsx binary, task/check-paper-dag.ts, or paper 0020 paper.tex',
+    }
+  }
+
+  // Positive control: real check-paper-dag.ts must pass cleanly.
+  const control = spawnSync(tsxBin, ['--tsconfig', tsconfigPath, paperDagScript], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  })
+  if (control.status !== 0) {
+    return {
+      id: 'LM10',
+      name: 'Paper-DAG Cycle & Undefined Ref',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: `positive control failed (exit=${String(control.status)})`,
+    }
+  }
+
+  const originalPaper = readFileSync(paperPath, 'utf8')
+  const endTag = '\\end{document}'
+  const endIdx = originalPaper.lastIndexOf(endTag)
+  if (endIdx < 0) {
+    return {
+      id: 'LM10',
+      name: 'Paper-DAG Cycle & Undefined Ref',
+      killed: false,
+      skipped: false,
+      ms: Number((performance.now() - t0).toFixed(1)),
+      detail: 'paper 0020 paper.tex missing \\end{document}',
+    }
+  }
+
+  const injectedBlock = [
+    '',
+    '\\begin{theorem}\\label{thm:lm10_cyc_a} See \\ref{thm:lm10_cyc_b}.\\end{theorem}',
+    '\\begin{theorem}\\label{thm:lm10_cyc_b} See \\ref{thm:lm10_cyc_a} and \\ref{thm:lm10_missing_ref}.\\end{theorem}',
+    '',
+  ].join('\n')
+  const mutatedPaper = `${originalPaper.slice(0, endIdx)}${injectedBlock}${originalPaper.slice(endIdx)}`
+
+  let status: number | null = 0
+  let combinedOut = ''
+  try {
+    writeFileSync(paperPath, mutatedPaper, 'utf8')
+    const res = spawnSync(tsxBin, ['--tsconfig', tsconfigPath, paperDagScript], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+    })
+    status = res.status
+    combinedOut = `${res.stdout ?? ''}\n${res.stderr ?? ''}`
+  } finally {
+    writeFileSync(paperPath, originalPaper, 'utf8')
+  }
+
+  const restored = readFileSync(paperPath, 'utf8') === originalPaper
+  const caughtCycle =
+    combinedOut.includes('[CYCLE]') &&
+    combinedOut.includes('thm:lm10_cyc_a') &&
+    combinedOut.includes('thm:lm10_cyc_b')
+  const caughtUndefined =
+    combinedOut.includes('[UNDEFINED]') && combinedOut.includes('thm:lm10_missing_ref')
+  const killed = restored && status !== 0 && caughtCycle && caughtUndefined
+
+  return {
+    id: 'LM10',
+    name: 'Paper-DAG Cycle & Undefined Ref',
+    killed,
+    skipped: false,
+    ms: Number((performance.now() - t0).toFixed(1)),
+    detail: killed
+      ? `check-paper-dag rejected injected cycle + undefined \\ref (exit=${String(status)}) and restored paper.tex cleanly`
+      : `SURVIVED: restored=${restored}, exit=${String(status)}, cycle=${caughtCycle}, undef=${caughtUndefined}`,
+  }
+}
+
 function main(): void {
   const noOleans = process.argv.includes('--no-oleans')
   mkdirSync(scratchDir, { recursive: true })
 
   const tc = getToolchain()
   console.log('=================================================================================')
-  console.log(`LEAN-LEVEL NEGATIVE-CONTROL MUTANT HARNESS (LM1..LM5, toolchain=${tc.spec})`)
+  console.log(`LEAN-LEVEL NEGATIVE-CONTROL MUTANT HARNESS (LM1..LM10, toolchain=${tc.spec})`)
   console.log('=================================================================================')
 
   const results: MutantResult[] = [
@@ -572,12 +999,17 @@ function main(): void {
     runLM3(tc.leanBin, tc.env),
     runLM4(tc.spec, tc.leanBin, tc.env),
     runLM5(),
+    runLM6(),
+    runLM7(),
+    runLM8(),
+    runLM9(),
+    runLM10(),
   ]
 
   for (const r of results) {
     const tag = r.skipped ? 'SKIP' : r.killed ? 'KILL' : 'SURV'
     console.log(
-      `  [${tag}] ${r.id} | ${r.name.padEnd(42)} | ${r.ms.toFixed(1).padStart(7)} ms | ${r.detail}`,
+      `  [${tag}] ${r.id.padEnd(4)} | ${r.name.padEnd(42)} | ${r.ms.toFixed(1).padStart(7)} ms | ${r.detail}`,
     )
   }
 

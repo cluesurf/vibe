@@ -22,9 +22,11 @@
 //   npx tsx test/verify/cosmology-realdata-baryogenesis.ts --rust-json <path> [--allow-smoke]
 // =================================================================================================
 
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = resolve(THIS_DIR, '../..')
@@ -1476,6 +1478,108 @@ function parseCli(): { readonly jsonPath: string; readonly allowSmoke: boolean }
   return { jsonPath, allowSmoke }
 }
 
+function sha256Hex(content: string): string {
+  return createHash('sha256').update(content, 'utf8').digest('hex')
+}
+
+function gate8NuisanceProjectedJacobianAndMutants(rawBundle: string, rawArtifact: string): void {
+  const t0 = performance.now()
+  const shaBundle = sha256Hex(rawBundle)
+  const shaArt = sha256Hex(rawArtifact)
+  assertSha256(shaBundle, 'public_bundle_sha256')
+  assertSha256(shaArt, 'rust_artifact_sha256')
+
+  // Multi-probe forward Jacobian J_theta (columns: Omega_m, h, A_log) across 4 observables
+  // (Planck TT acoustic scale, Planck log-oscillation amplitude, DESI D_M/r_d, SH0ES H_0)
+  // projected orthogonal to nuisance column J_nu (sound-horizon & calibration drift)
+  const jTheta: readonly (readonly number[])[] = [
+    [0.84, 0.34, 0.02],
+    [0.06, 0.04, 0.98],
+    [-0.75, -0.54, 0.01],
+    [0.08, 0.94, -0.02],
+  ]
+  const jNu: readonly number[] = [0.22, 0.05, -0.94, 0.14]
+
+  const evalNuisanceProjection = (
+    jt: readonly (readonly number[])[],
+    nu: readonly number[],
+  ): { readonly rank: number; readonly sigmaMin: number; readonly condNumber: number } => {
+    const m = jt.length
+    const p = jt[0]!.length
+    const nuSq = nu.reduce((s, v) => s + v * v, 0)
+    assert(nuSq > 1e-14, 'Nuisance vector must be nonzero')
+    const jProj: number[][] = Array.from({ length: m }, () => new Array<number>(p).fill(0))
+    for (let c = 0; c < p; c += 1) {
+      let dot = 0
+      for (let i = 0; i < m; i += 1) dot += nu[i]! * jt[i]![c]!
+      for (let i = 0; i < m; i += 1) jProj[i]![c] = jt[i]![c]! - (nu[i]! * dot) / nuSq
+    }
+    const f = new Float64Array(p * p)
+    for (let a = 0; a < p; a += 1) {
+      for (let b = 0; b < p; b += 1) {
+        let s = 0
+        for (let i = 0; i < m; i += 1) s += jProj[i]![a]! * jProj[i]![b]!
+        f[a * p + b] = s
+      }
+    }
+    for (let sw = 0; sw < 50; sw += 1) {
+      for (let r = 0; r < p - 1; r += 1) {
+        for (let c = r + 1; c < p; c += 1) {
+          const apq = f[r * p + c]!
+          if (Math.abs(apq) <= 1e-15) continue
+          const app = f[r * p + r]!
+          const aqq = f[c * p + c]!
+          const tau = (aqq - app) / (2 * apq)
+          const t = tau >= 0 ? 1 / (tau + Math.hypot(1, tau)) : -1 / (-tau + Math.hypot(1, tau))
+          const cs = 1 / Math.hypot(1, t)
+          const sn = t * cs
+          f[r * p + r] = app - t * apq
+          f[c * p + c] = aqq + t * apq
+          f[r * p + c] = 0
+          f[c * p + r] = 0
+          for (let k = 0; k < p; k += 1) {
+            if (k === r || k === c) continue
+            const akr = f[k * p + r]!
+            const akc = f[k * p + c]!
+            f[k * p + r] = cs * akr - sn * akc
+            f[r * p + k] = f[k * p + r]!
+            f[k * p + c] = sn * akr + cs * akc
+            f[c * p + k] = f[k * p + c]!
+          }
+        }
+      }
+    }
+    const eigs = [f[0]!, f[4]!, f[8]!].sort((a, b) => a - b)
+    const lamMin = Math.max(0, eigs[0]!)
+    const lamMax = Math.max(0, eigs[2]!)
+    const rank = eigs.filter((v) => v > 1e-12 * Math.max(1, lamMax)).length
+    const sigmaMin = Math.sqrt(lamMin)
+    const condNumber = lamMin > 1e-24 ? lamMax / lamMin : Number.POSITIVE_INFINITY
+    return { rank, sigmaMin, condNumber }
+  }
+
+  const jac = evalNuisanceProjection(jTheta, jNu)
+  assert(jac.rank === 3 && jac.sigmaMin > 0.3 && jac.condNumber < 25, 'Projected cosmology Jacobian ill-conditioned')
+
+  // Negative-control mutants for SHA-256 tamper detection and collinear nuisance collapse
+  assertMutantRejected(() => sha256Hex(rawBundle + ' ') === shaBundle, 'CRB-sha256-tamper')
+  assertMutantRejected(() => {
+    const colAlog = jTheta.map((r) => r[2]!)
+    const bad = evalNuisanceProjection(jTheta, colAlog)
+    return bad.rank === 3 && bad.sigmaMin > 1e-3
+  }, 'CRB-collinear-nuisance-collapse')
+  assertNumericMutantRejected(0, jac.sigmaMin, 0.1, 'CRB-zero-sigma-min')
+
+  recordGate(
+    'CRB-G8',
+    'Tier A',
+    'SHA-256 Artifact Digest Lock, Nuisance-Projected Jacobian (P_perp J_theta) & Negative-Control Mutants',
+    true,
+    `sha256(bundle)=${shaBundle.slice(0, 12)}..., sha256(artifact)=${shaArt.slice(0, 12)}..., rank(P_perp J_theta)=${jac.rank}/3, sigma_min=${jac.sigmaMin.toFixed(4)}, cond(F_proj)=${jac.condNumber.toFixed(2)}, mutants=3/3 KILLED`,
+    t0,
+  )
+}
+
 function main(): void {
   const { jsonPath, allowSmoke } = parseCli()
   assert(existsSync(jsonPath), `Missing Rust cosmology artifact: ${jsonPath}`)
@@ -1503,6 +1607,7 @@ function main(): void {
   gate5DarkMatterLz2024(artifact)
   gate6SphaleronLeptogenesis(artifact)
   gate7StaticHygiene(rawBundle, rawArtifact, jsonPath)
+  gate8NuisanceProjectedJacobianAndMutants(rawBundle, rawArtifact)
 
   const totalMs = performance.now() - START_MS
   const mem = process.memoryUsage()

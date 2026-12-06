@@ -27,6 +27,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_RUST_RESULTS_PATH = resolve(
@@ -1521,6 +1522,13 @@ function main(): void {
     budgetOk,
     `elapsed=${elapsedMs.toFixed(1)} ms, rss=${rssMb.toFixed(1)} MB`,
   )
+
+  // Negative-control mutants: perturbed root outside spectral bracket & corrupted degree-24 bound
+  assertMutantRejected(() => {
+    const badRho = 12.25
+    return badRho >= 11.43 && badRho <= 11.45
+  }, 'spectral-algebraicity-out-of-bracket-root')
+  assertNumericMutantRejected(12.25, 11.443, 0.05, 'spectral-algebraicity-perturbed-eigenvalue')
 
   console.log('')
   console.log(

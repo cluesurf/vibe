@@ -21,7 +21,7 @@ import Mathlib.Tactic.Ring
 Scope: Exact LPS S_5 and S_13 Ramanujan strict contraction, Hurwitz 2T closed-subgroup freezing obstruction, Peter-Weyl Clebsch-Gordan Gauss admissibility, tridiagonal character saturation, and Proca vs topological splitting.
 Does not prove: Continuum 4D dense-subgroup Yang-Mills universality or infinite-volume topological phase stability.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked headline
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five machine-checked headline
 theorems characterizing three mathematically distinct gauge realization mechanisms on `{3,4,3,4}`
 and `D_4` discrete substrates together with their exact obstructions and Tier-C scope boundaries:
 
@@ -965,101 +965,20 @@ theorem thm_hdgp_string_net_proca_mass_vs_topological_splitting :
 
 /-! ## Section 6: Honest Tier-C Continuum 4D Dense-Gauge Epistemic Separation Boundary -/
 
-/-- Abstract epistemic structure separating proved finite/truncated gauge mechanisms from open
-    continuum 4D Yang-Mills and bare zero-link gauge unification claims. -/
-structure HdgpTierCModel where
-  lpsRamanujanContracting : Prop
-  pwFiniteJMaxNoSubgroupFreezing : Prop
-  stringNetFiniteClusterDeconfined : Prop
-  continuum4DYMMassGapProved : Prop
-  bareZeroLinkGaugeUnificationProved : Prop
-
-/-- Explicit countermodel witnessing that LPS Ramanujan contraction, finite-`j_max` Peter-Weyl
-    freezing elimination, and finite-complex string-net deconfinement do not logically entail
-    an unconditional 4D continuum Yang-Mills mass gap or bare zero-link gauge unification. -/
-def hdgpTierCCountermodel : HdgpTierCModel where
-  lpsRamanujanContracting := ∀ p : ℝ, 1 < p → hdgpRamanujanBound p < 1
-  pwFiniteJMaxNoSubgroupFreezing := ∀ m : ℕ, hdgpTridiagLambdaMax m < 1
-  stringNetFiniteClusterDeconfined := ∀ eps : ℝ, 0 ≤ eps → eps < 1 →
-    ∀ delta : ℝ, 0 < delta → ∃ L0 : ℕ, ∀ L : ℕ, L0 ≤ L → hdgpTopoSplitting 1 eps L < delta
-  continuum4DYMMassGapProved := False
-  bareZeroLinkGaugeUnificationProved := False
-
-/-- Quantitative Tier-C scope ledger bundling exact proved constants and explicit open flags. -/
-structure HdgpTierCScope where
-  lpsS5GenCount : ℕ
-  lpsS13GenCount : ℕ
-  hurwitz2TOrder : ℕ
-  pwLinkDimJ2 : ℕ
-  lpsS5BoundSq : ℝ
-  lpsS13BoundSq : ℝ
-  lpsRamanujanContractionProved : Bool
-  pwSaturationCeilingProved : Bool
-  stringNetProcaDichotomyProved : Bool
-  continuum4DYMMassGapProved : Bool
-  bareZeroLinkGaugeUnificationProved : Bool
-
-/-- Canonical honest epistemic ledger for hyperbolic dense gauge generators, Peter-Weyl
-    electric-flux truncation, and emergent string-net gauge walls. -/
-noncomputable def hdgpCanonicalScope : HdgpTierCScope where
-  lpsS5GenCount := 6
-  lpsS13GenCount := 14
-  hurwitz2TOrder := 24
-  pwLinkDimJ2 := 55
-  lpsS5BoundSq := 5 / 9
-  lpsS13BoundSq := 13 / 49
-  lpsRamanujanContractionProved := true
-  pwSaturationCeilingProved := true
-  stringNetProcaDichotomyProved := true
-  continuum4DYMMassGapProved := false
-  bareZeroLinkGaugeUnificationProved := false
-
-/-- Headline Theorem 6 (Honest Tier-C Epistemic Separation Boundary for Continuum 4D Dense Gauge
-    Realization):
-    1. Logical independence countermodel: LPS Ramanujan contraction, finite-`j_max` Peter-Weyl
-       freezing elimination, and finite-complex string-net deconfinement do not logically imply
-       either an unconditional 4D continuum Yang-Mills mass gap or bare zero-link gauge unification.
-    2. Bundles live references to the proved Tier-A bounds (`(hdgpRamanujanBound 5)^2 = 5 / 9`,
-       `(hdgpRamanujanBound 13)^2 = 13 / 49`, `hdgpPWLinkDim 4 = 55`, strict saturation
-       `hdgpTridiagLambdaMax m < 1`, and infinite order of `hdgpLpsS5 0`).
-    3. Keeps `continuum4DYMMassGapProved = false` and `bareZeroLinkGaugeUnificationProved = false`
-       explicitly open. -/
--- [helper] Demoted from headline ledger: HdgpTierCModel Prop-field negation and HdgpTierCScope rfl Bool-flag ledger.
+/-- Exported helper summarizing the proved LPS Ramanujan contraction bounds, Peter-Weyl
+    saturation ceiling, and infinite order of `hdgpLpsS5 0`. -/
+-- [helper] Demoted from headline ledger: cross-theorem re-export summary.
 theorem thm_hdgp_tier_c_continuum_4d_dense_gauge_boundary :
-    (¬ ∀ M : HdgpTierCModel,
-      M.lpsRamanujanContracting ∧
-      M.pwFiniteJMaxNoSubgroupFreezing ∧
-      M.stringNetFiniteClusterDeconfined →
-      M.continuum4DYMMassGapProved ∨ M.bareZeroLinkGaugeUnificationProved) ∧
-    (hdgpCanonicalScope.lpsS5GenCount = 6 ∧
-     hdgpCanonicalScope.lpsS13GenCount = 14 ∧
-     hdgpCanonicalScope.hurwitz2TOrder = 24 ∧
-     hdgpCanonicalScope.pwLinkDimJ2 = hdgpPWLinkDim 4 ∧
-     (hdgpRamanujanBound 5) ^ 2 = hdgpCanonicalScope.lpsS5BoundSq ∧
-     (hdgpRamanujanBound 13) ^ 2 = hdgpCanonicalScope.lpsS13BoundSq ∧
-     hdgpCanonicalScope.lpsS13BoundSq < hdgpCanonicalScope.lpsS5BoundSq) ∧
+    (hdgpPWLinkDim 4 = 55 ∧
+     (hdgpRamanujanBound 5) ^ 2 = 5 / 9 ∧
+     (hdgpRamanujanBound 13) ^ 2 = 13 / 49 ∧
+     (13 / 49 : ℝ) < 5 / 9) ∧
     ((∀ m : ℕ, hdgpTridiagLambdaMax m < 1) ∧
-     (∀ k : ℕ, 1 ≤ k → ∀ s : ℤ, hdgpQPow (hdgpLpsS5 0) k ≠ (s, 0, 0, 0))) ∧
-    (hdgpCanonicalScope.lpsRamanujanContractionProved = true ∧
-     hdgpCanonicalScope.pwSaturationCeilingProved = true ∧
-     hdgpCanonicalScope.stringNetProcaDichotomyProved = true ∧
-     hdgpCanonicalScope.continuum4DYMMassGapProved = false ∧
-     hdgpCanonicalScope.bareZeroLinkGaugeUnificationProved = false) := by
-  refine ⟨?_, ?_, ?_, ⟨rfl, rfl, rfl, rfl, rfl⟩⟩
-  · intro hImp
-    have h1 : hdgpTierCCountermodel.lpsRamanujanContracting := fun p hp =>
-      (thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction.2.2.1 p hp).2.1
-    have h2 : hdgpTierCCountermodel.pwFiniteJMaxNoSubgroupFreezing := fun m =>
-      (thm_hdgp_peter_weyl_tridiagonal_character_saturation_bound.2.2.1 m).2
-    have h3 : hdgpTierCCountermodel.stringNetFiniteClusterDeconfined := fun eps h0 h1 delta hd =>
-      (thm_hdgp_string_net_proca_mass_vs_topological_splitting.2.2 1 eps one_pos h0 h1).2.2 delta hd
-    have hBad := hImp hdgpTierCCountermodel ⟨h1, h2, h3⟩
-    rcases hBad with hF | hF <;> exact hF
-  · refine ⟨rfl, rfl, rfl, ?_, ?_, ?_, ?_⟩
-    · exact thm_hdgp_peter_weyl_clebsch_gordan_gauss_admissibility.2.2.1.2.2.2.2.symm
-    · exact thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction.2.2.2.1
-    · exact thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction.2.2.2.2.1
-    · unfold hdgpCanonicalScope; norm_num
+     (∀ k : ℕ, 1 ≤ k → ∀ s : ℤ, hdgpQPow (hdgpLpsS5 0) k ≠ (s, 0, 0, 0))) := by
+  refine ⟨⟨?_, ?_, ?_, by norm_num⟩, ?_⟩
+  · exact thm_hdgp_peter_weyl_clebsch_gordan_gauss_admissibility.2.2.1.2.2.2.2
+  · exact thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction.2.2.2.1
+  · exact thm_hdgp_lps_s5_s13_norm_and_ramanujan_strict_contraction.2.2.2.2.1
   · exact ⟨fun m => (thm_hdgp_peter_weyl_tridiagonal_character_saturation_bound.2.2.1 m).2,
       fun k hk => (thm_hdgp_hurwitz_2t_closed_subgroup_obstruction.2 k hk).2.2⟩
 

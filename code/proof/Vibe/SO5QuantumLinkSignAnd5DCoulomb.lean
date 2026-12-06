@@ -35,7 +35,7 @@ import Mathlib.Tactic.Ring
 Scope: Exact non-stoquastic cycle sign-problem obstruction for SO(5) spinor links, square-plaquette Gauss even-link selection, 5D O(5) FSS infrared and Mermin-Wagner bounds, U(1) Villain Peierls stiffness, and Elitzur gauge-orbit obstruction.
 Does not prove: Existence of a non-Abelian 5D Coulomb phase for SO(5) quantum links or continuum 4D Yang-Mills reconstruction.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving six machine-checked headline
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five machine-checked headline
 theorems characterizing the intrinsic non-stoquastic sign-problem obstruction of `SO(5)` spinor
 quantum-link models, exact continuous `SU(2)` Gauss commutation on 4-edge square plaquettes with
 the even-link singlet parity selection rule, the analytic 5D `O(5)` infrared Gaussian domination
@@ -1546,72 +1546,18 @@ theorem thm_sqc_elitzur_gauge_orbit_obstruction :
 
 /-! ## Section 6: Honest Tier-C Scope Boundary for the Analytic 5D Non-Abelian Coulomb Regime -/
 
-/-- Epistemic scope record separating proved Tier-A `SO(5)` QLM sign-problem obstruction,
-    algebraic 5D `O(5)` FSS threshold inequalities, parametric 4D/5D `U(1)` Villain Peierls
-    algebra, and finite-lattice Elitzur vanishing from the open Tier-C analytic 5D non-Abelian
-    Coulomb regime problem. -/
-structure SqcTierCScope where
-  strip3Dim : ℕ
-  strip3CycleProduct : ℤ
-  ladder2SingletDim : ℕ
-  o5FssBetaUpper : ℝ
-  u1StrongCoupling4D : ℝ
-  u1StrongCoupling5D : ℝ
-  so5QlmSignProblemObstructed : Bool
-  o5FssAlgebraicThresholdProved : Bool
-  u1VillainPeierlsAlgebraProved : Bool
-  elitzurLinkVanishingProved : Bool
-  coulomb5DNonAbelianProved : Bool
-
-/-- Canonical honest epistemic ledger for `SO(5)` QLM sign-problem obstruction and the 5D Coulomb
-    analytic boundary. -/
-noncomputable def sqcCanonicalScope : SqcTierCScope where
-  strip3Dim := 8
-  strip3CycleProduct := -512
-  ladder2SingletDim := 0
-  o5FssBetaUpper := 3 / 5
-  u1StrongCoupling4D := 1 / 12
-  u1StrongCoupling5D := 1 / 16
-  so5QlmSignProblemObstructed := true
-  o5FssAlgebraicThresholdProved := true
-  u1VillainPeierlsAlgebraProved := true
-  elitzurLinkVanishingProved := true
-  coulomb5DNonAbelianProved := false
-
-/-- Headline Theorem 6 (Honest Tier-C Scope Boundary Separating Proved Global-Spin Threshold
-    Algebra, Abelian Villain Peierls Algebra, and Sign/Elitzur Obstructions from an Unconditional
-    Analytic 5D Non-Abelian Coulomb Proof):
-    1. Certifies exact quantitative threshold ordering (`1/16 < 1/12 < 3/5`, where
-       `beta_FSS = 5 I_5 = (5 / 2) W_5 approx 0.5782 < 3/5` exceeds `0.50` mean-field) and
-       negative cycle obstruction (`-512 < 0`).
-    2. Bundles live references to the proved Tier-A theorems: positive 5D `O(5)` spontaneous
-       magnetization lower bound above `3/5`, positive 4D/5D `U(1)` Villain Peierls stiffness above
-       `(1 / c_d) log(2 C_mon)`, non-stoquasticity of `sqcStrip3Ham`, and `Q_8` Elitzur balance.
-    3. Keeps `coulomb5DNonAbelianProved = false` explicitly open as a Tier-C constructive-QFT
-       obligation. -/
--- [helper] Demoted from headline ledger: sqcCanonicalScope 5-entry rfl Bool-flag ledger and cross-theorem re-export.
+/-- Exported helper bundling the proved global-spin infrared bound, Abelian Villain Peierls
+    stiffness, non-stoquastic cycle obstruction, and `Q_8` Elitzur balance. -/
+-- [helper] Demoted from headline ledger: cross-theorem re-export summary.
 theorem thm_sqc_tier_c_5d_nonabelian_coulomb_boundary :
-    (sqcCanonicalScope.strip3Dim = 8 ∧
-     sqcCanonicalScope.strip3CycleProduct = -512 ∧
-     sqcCanonicalScope.strip3CycleProduct < 0 ∧
-     sqcCanonicalScope.ladder2SingletDim = 0 ∧
-     sqcCanonicalScope.u1StrongCoupling5D < sqcCanonicalScope.u1StrongCoupling4D ∧
-     sqcCanonicalScope.u1StrongCoupling4D < sqcCanonicalScope.o5FssBetaUpper) ∧
     (∀ I5 : ℝ, 0 < I5 → I5 < 12 / 100 →
-      ∀ beta : ℝ, sqcCanonicalScope.o5FssBetaUpper ≤ beta → 0 < sqcO5MagSq beta I5) ∧
+      ∀ beta : ℝ, (3 / 5 : ℝ) ≤ beta → 0 < sqcO5MagSq beta I5) ∧
     (∀ cD cMon beta : ℝ, 0 < cD → 1 < cMon → (1 / cD) * Real.log (2 * cMon) < beta →
       0 < sqcVillainStiffness beta cD cMon) ∧
     ((¬ ∃ d : Fin 8 → ℝ, (∀ i : Fin 8, d i ≠ 0) ∧
         (∀ i j : Fin 8, i ≠ j → sqcDiagSim d sqcStrip3Ham i j ≤ 0)) ∧
-     (∑ g : Fin 8, Vibe.Base.Q8.mat g) = 0) ∧
-    (sqcCanonicalScope.so5QlmSignProblemObstructed = true ∧
-     sqcCanonicalScope.o5FssAlgebraicThresholdProved = true ∧
-     sqcCanonicalScope.u1VillainPeierlsAlgebraProved = true ∧
-     sqcCanonicalScope.elitzurLinkVanishingProved = true ∧
-     sqcCanonicalScope.coulomb5DNonAbelianProved = false) := by
-  refine ⟨⟨rfl, rfl, by simp [sqcCanonicalScope], rfl,
-      by unfold sqcCanonicalScope; norm_num, by unfold sqcCanonicalScope; norm_num⟩,
-    ?_, ?_, ?_, ⟨rfl, rfl, rfl, rfl, rfl⟩⟩
+     (∑ g : Fin 8, Vibe.Base.Q8.mat g) = 0) := by
+  refine ⟨?_, ?_, ?_⟩
   · intro I5 hPos hLt beta hB
     exact (thm_sqc_fss_5d_o5_infrared_bound_and_mermin_wagner.2.2.2 I5 hPos hLt).2.2.1 beta hB
   · intro cD cMon beta hcD hcMon hB

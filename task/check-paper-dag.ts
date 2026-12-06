@@ -5,15 +5,15 @@
 // Standalone (Node built-ins only), strictly deterministic, zero working-directory dependence
 // (resolves repository root via import.meta.url), fast (< 2 s), fail-closed on structural errors.
 //
-// Parses LaTeX manuscripts (`text/0018-*`, `text/0019-*`, `text/0020-*`) in exact `\input{...}`
+// Parses LaTeX manuscripts (`text/0018-*` through `text/0029-*`) in exact `\input{...}`
 // document order and audits:
 //   (a) Strict acyclicity of the theorem, lemma, proposition, corollary, definition, and equation
 //       reference graph (0 circular reference cycles via Tarjan SCC).
 //   (b) Zero undefined `\ref`, `\eqref`, `\pageref`, `\autoref`, or `\cref` targets and zero
 //       duplicate `\label` definitions within each manuscript.
-//   (c) Cross-reference inventory of every Lean theorem identifier (`thm_*`) cited in LaTeX
-//       against active headline theorems in `code/proof/comparator.json` and live Lean sources
-//       under `code/proof/Vibe/`.
+//   (c) Fail-closed cross-reference check of every Lean theorem identifier (`thm_*`) and module
+//       (`<Module>.lean`) cited in LaTeX against active headline theorems in
+//       `code/proof/comparator.json` and live Lean sources under `code/proof/Vibe/`.
 //
 // Usage:
 //   npx tsx --no-warnings=ExperimentalWarning task/check-paper-dag.ts
@@ -49,6 +49,51 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
   {
     id: '0020',
     dir: 'text/0020-reversible-cellular-automata-on-the-4d-honeycomb',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0021',
+    dir: 'text/0021-unique-4d-hyperbolic-honeycomb-flat-horospheres',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0022',
+    dir: 'text/0022-spectral-radius-brackets-3434-coxeter-graph',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0023',
+    dir: 'text/0023-d4-yang-mills-reflection-positivity-and-mass-gap',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0024',
+    dir: 'text/0024-wf4-invariant-collapse-and-lattice-lorentz-protection',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0025',
+    dir: 'text/0025-ternary-holographic-codes-and-4d-toric-memory',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0026',
+    dir: 'text/0026-ballistic-compacton-obstructions-and-cyclotomic-bound-states',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0027',
+    dir: 'text/0027-reversible-agency-architectures-on-3434',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0028',
+    dir: 'text/0028-born-measure-uniqueness-and-zero-axiom-impossibility',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0029',
+    dir: 'text/0029-boundaryless-ideal-24-cell-4-manifolds-and-ternary-qldpc-codes',
     mainTex: 'paper.tex',
   },
 ]
@@ -705,6 +750,8 @@ function main(): void {
   let totalUndefined = 0
   let totalDuplicate = 0
   let totalCycles = 0
+  let totalMissingLeanThms = 0
+  let totalMissingLeanMods = 0
 
   for (const spec of TARGET_PAPERS) {
     const res = auditPaper(spec, leanInv)
@@ -712,10 +759,17 @@ function main(): void {
     totalUndefined += res.undefinedRefs.length
     totalDuplicate += res.duplicateLabels.length
     totalCycles += res.cycleCount
+    totalMissingLeanThms += res.leanCitationSummary.historicalOrMissing
+    totalMissingLeanMods += res.leanModuleSummary.missing
   }
 
   const elapsedMs = Number((performance.now() - t0).toFixed(1))
-  const ok = totalUndefined === 0 && totalDuplicate === 0 && totalCycles === 0
+  const ok =
+    totalUndefined === 0 &&
+    totalDuplicate === 0 &&
+    totalCycles === 0 &&
+    totalMissingLeanThms === 0 &&
+    totalMissingLeanMods === 0
 
   const payload = {
     schema: 'vibe-paper-dag-audit-v1',
@@ -733,6 +787,8 @@ function main(): void {
       undefinedRefs: totalUndefined,
       duplicateLabels: totalDuplicate,
       cycles: totalCycles,
+      missingLeanTheorems: totalMissingLeanThms,
+      missingLeanModules: totalMissingLeanMods,
     },
     papers: results,
   }
@@ -748,14 +804,18 @@ function main(): void {
     )
     for (const r of results) {
       const status =
-        r.undefinedRefs.length === 0 && r.duplicateLabels.length === 0 && r.cycleCount === 0
+        r.undefinedRefs.length === 0 &&
+        r.duplicateLabels.length === 0 &&
+        r.cycleCount === 0 &&
+        r.leanCitationSummary.historicalOrMissing === 0 &&
+        r.leanModuleSummary.missing === 0
           ? 'PASS'
           : 'FAIL'
       console.log(
         `[${status}] Paper ${r.paperId} (${r.filesScanned} tex files): ${r.labelCount} labels (${r.theoremAndEqNodeCount} thm/eq nodes), ${r.refCount} refs, ${r.directDagEdgeCount} direct + ${r.paragraphDerivationEdgeCount} para DAG edges, ${r.cycleCount} cycles, ${r.undefinedRefs.length} undefined refs, ${r.duplicateLabels.length} dup labels`,
       )
       console.log(
-        `       Forward refs: ${r.forwardRefCount} total (${r.forwardTheoremOrEqRefCount} inside thm/proof/eq) | Lean thm_*: ${r.leanCitationSummary.uniqueCited} (active=${r.leanCitationSummary.activeHeadline}) | Lean modules: ${r.leanModuleSummary.uniqueCited} (comparator=${r.leanModuleSummary.activeInComparator}, disk_only=${r.leanModuleSummary.presentOnDiskOnly}, missing=${r.leanModuleSummary.missing})`,
+        `       Forward refs: ${r.forwardRefCount} total (${r.forwardTheoremOrEqRefCount} inside thm/proof/eq) | Lean thm_*: ${r.leanCitationSummary.uniqueCited} (active=${r.leanCitationSummary.activeHeadline}, non_headline=${r.leanCitationSummary.activeNonHeadline}, missing=${r.leanCitationSummary.historicalOrMissing}) | Lean modules: ${r.leanModuleSummary.uniqueCited} (comparator=${r.leanModuleSummary.activeInComparator}, disk_only=${r.leanModuleSummary.presentOnDiskOnly}, missing=${r.leanModuleSummary.missing})`,
       )
       if (r.undefinedRefs.length > 0) {
         for (const u of r.undefinedRefs) {
@@ -767,10 +827,20 @@ function main(): void {
           console.log(`       [CYCLE] ${c.join(' -> ')}`)
         }
       }
+      for (const lc of r.leanCitationSummary.details) {
+        if (lc.status === 'historical_or_missing') {
+          console.log(`       [MISSING LEAN THM] ${lc.citedName} at ${lc.locations.join(', ')}`)
+        }
+      }
+      for (const lm of r.leanModuleSummary.details) {
+        if (lm.status === 'missing') {
+          console.log(`       [MISSING LEAN MOD] ${lm.moduleName}.lean at ${lm.locations.join(', ')}`)
+        }
+      }
     }
     console.log('-------------------------------------------------------------------------------------------------')
     console.log(
-      `SUMMARY: ${ok ? 'PASS' : 'FAIL'} | ${payload.totals.papers} papers, ${payload.totals.labels} labels, ${payload.totals.theoremAndEqNodes} thm/eq nodes, ${payload.totals.refs} refs, ${payload.totals.directDagEdges + payload.totals.paragraphDerivationEdges} DAG edges (${payload.totals.directDagEdges} direct + ${payload.totals.paragraphDerivationEdges} para), ${totalCycles} cycles, ${totalUndefined} undefined refs (${elapsedMs} ms)`,
+      `SUMMARY: ${ok ? 'PASS' : 'FAIL'} | ${payload.totals.papers} papers, ${payload.totals.labels} labels, ${payload.totals.theoremAndEqNodes} thm/eq nodes, ${payload.totals.refs} refs, ${payload.totals.directDagEdges + payload.totals.paragraphDerivationEdges} DAG edges (${payload.totals.directDagEdges} direct + ${payload.totals.paragraphDerivationEdges} para), ${totalCycles} cycles, ${totalUndefined} undefined refs, ${totalMissingLeanThms} missing Lean thms, ${totalMissingLeanMods} missing Lean mods (${elapsedMs} ms)`,
     )
     console.log('=================================================================================================')
   }

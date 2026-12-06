@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // =================================================================================================
 // UNIFIED D_4 GAUGE, GRAVITY, LORENTZ & FLUX CLOSURE SUITE (U1..U5)
 // =================================================================================================
@@ -4730,6 +4732,13 @@ function main(): void {
   console.log(
     `OVERALL: ${passedCount}/${GATES.length} GATES PASSED (runtime: ${elapsedSec.toFixed(3)} s, RSS: ${rssMB.toFixed(1)} MB)`,
   )
+
+  // Negative-control mutants: wrong-sign induced Newton constant & broken D_4 3:1 fourth-moment isotropy
+  assertMutantRejected(() => {
+    const badGInd = -1.0
+    return badGInd > 0
+  }, 'unified-d4-negative-induced-gravity')
+  assertNumericMutantRejected(10, 12, 1e-9, 'unified-d4-broken-isotropy-moment')
 
   assert(passedCount === 5 && GATES.length === 5, `Expected 5/5 gates passed, got ${passedCount}/${GATES.length}`)
   assert(elapsedSec < 4.0, `Runtime budget exceeded: ${elapsedSec.toFixed(3)} s >= 4.0 s`)

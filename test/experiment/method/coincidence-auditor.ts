@@ -43,7 +43,7 @@ export default experiment({
   title:
     'the forced-versus-coincidental auditor certifies exact derived numbers with unique simple targets (E8 240, octave 2:1) and refuses fitted ratios with many rivals (1.25 within 0.03) and unforced integer attributions (21 = 5+7+9, one of 27 ways), a self-tested discipline instrument',
   category: 'method',
-  substrates: ['3434'],
+  substrates: 'none',
   depth: 'L1',
   paper: false,
   run() {

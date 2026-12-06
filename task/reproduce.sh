@@ -117,6 +117,26 @@ DEFAULT_RUST_CRATES=(
   "cyclotomic-born-einselection-rust"
   "magnetic-chern-hall-landau-rust"
   "specious-present-qualia-gate-rust"
+  "bare-coupling-rust"
+  "bell-vacuum-atomic-rust"
+  "cosmo-backreaction-rust"
+  "cosmo-desi-dr2-dm-rust"
+  "curved-honeycomb-rust"
+  "d4-gravity-gr-rust"
+  "d4-perturbation-rust"
+  "d4-smg-qcd-rust"
+  "empirical-valence-rust"
+  "flavor-discrete-rust"
+  "induced-uv-tomboulis-rust"
+  "lorentz-3p1d-rust"
+  "lorentz-poincare-rust"
+  "modular-flavor-higgs-rust"
+  "spectral-depth8-rust"
+  "ym-continuum-rust"
+  "ym-d4-mc-rust"
+  "yukawa-hierarchy-rust"
+  "task/free-will-architectures-rust"
+  "code/kernel/crate"
 )
 
 MODE=""
@@ -132,16 +152,23 @@ Usage:
   task/reproduce.sh --help
 
 Modes:
-  --mode=quick   Check toolchains, run check:layers, check:verify (--group=base
-                 with all 11 mutants), and the Lean 4 static + BigInt audit
-                 (0 sorry, 0 axiom, 0 native_decide). Default mode.
-  --mode=lean    Run full Lean 4.35.0 kernel build, #print axioms audit,
-                 comparator.json freeze check, and exact BigInt certificates.
-  --mode=verify  Run all gated verification suites and in-memory mutant controls.
-  --mode=rust    Build, unit-test, and run release smoke checks on the key
-                 zero-dependency Rust physics crates (or one crate via --crate=<name>).
-  --mode=full    Run check:layers, check:model-table, test/universe.ts, lean,
-                 verify, and rust end-to-end with a human summary and JSON report.
+  --mode=quick   Check toolchains, run check:layers, check:private, check:dag,
+                 check:paper-dag, check:lean-link, check:verify (--group=base
+                 with all mutants), check:lean (--no-build), and
+                 check:lean-mutants (--no-oleans). Default mode.
+  --mode=lean    Run check:dag, check:lean-link, full Lean 4.35.0 kernel build,
+                 #print axioms audit, comparator.json freeze check, exact
+                 BigInt certificates, and live Lean compilation mutants.
+  --mode=verify  Run check:private, test:private, check:paper-dag, all gated
+                 verification suites, in-memory mutant controls, and external
+                 oracle cross-checks (check:oracles).
+  --mode=rust    Build, unit-test, and run release smoke checks on all 107
+                 zero-dependency Rust crates (105 physics crates,
+                 task/free-will-architectures-rust, and code/kernel/crate), or
+                 one crate via --crate=<name>.
+  --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,
+                 oracle, verification, and Rust check end-to-end with a human
+                 summary and JSON report.
 
 Options:
   --crate=<name>   Run a specific crate under code/compute/physics/<name>.
@@ -372,14 +399,25 @@ check_toolchains() {
 
 run_single_rust_crate() {
   local raw_name="$1"
-  local crate_name="${raw_name#code/compute/physics/}"
-  crate_name="${crate_name%/}"
-  local crate_dir="${ROOT_DIR}/code/compute/physics/${crate_name}"
+  local crate_name="${raw_name%/}"
+  local crate_dir=""
+
+  if [ "${crate_name}" = "task/free-will-architectures-rust" ] || [ "${crate_name}" = "free-will-architectures-rust" ]; then
+    crate_name="free-will-architectures-rust"
+    crate_dir="${ROOT_DIR}/task/free-will-architectures-rust"
+  elif [ "${crate_name}" = "code/kernel/crate" ] || [ "${crate_name}" = "vibe-kernel" ]; then
+    crate_name="vibe-kernel"
+    crate_dir="${ROOT_DIR}/code/kernel/crate"
+  else
+    crate_name="${crate_name#code/compute/physics/}"
+    crate_dir="${ROOT_DIR}/code/compute/physics/${crate_name}"
+  fi
+
   local manifest="${crate_dir}/Cargo.toml"
 
   if [ ! -f "${manifest}" ]; then
-    echo "error: Rust crate not found at code/compute/physics/${crate_name}" >&2
-    echo "available crates:" >&2
+    echo "error: Rust crate not found at ${crate_dir}" >&2
+    echo "available physics crates:" >&2
     ls -1 "${ROOT_DIR}/code/compute/physics" >&2
     return 1
   fi
@@ -388,6 +426,15 @@ run_single_rust_crate() {
   pkg_name="$(awk -F'"' '/^name[[:space:]]*=[[:space:]]*"/ { print $2; exit }' "${manifest}")"
   if [ -z "${pkg_name}" ]; then
     pkg_name="${crate_name}"
+  fi
+
+  if [ "${crate_dir}" = "${ROOT_DIR}/code/kernel/crate" ]; then
+    echo "  -> cargo test --lib (${crate_name})"
+    cargo test --lib --manifest-path "${manifest}"
+    echo "  -> cargo build --release (${crate_name})"
+    cargo build --release --manifest-path "${manifest}"
+    echo "  -> verified kernel cdylib crate (${crate_name})"
+    return 0
   fi
 
   echo "  -> cargo test --release (${crate_name})"
@@ -523,16 +570,28 @@ run_mode() {
     quick)
       check_toolchains 1 0 0 || return 1
       run_step "check:layers" pnpm run check:layers || return 1
+      run_step "check:private" pnpm run check:private || return 1
+      run_step "check:dag" pnpm run check:dag || return 1
+      run_step "check:paper-dag" pnpm run check:paper-dag || return 1
+      run_step "check:lean-link" pnpm run check:lean-link || return 1
       run_step "check:verify:base" pnpm run check:verify -- --group=base || return 1
       run_step "check:lean:static" pnpm run check:lean -- --no-build || return 1
+      run_step "check:lean-mutants:no-oleans" pnpm run check:lean-mutants -- --no-oleans || return 1
       ;;
     lean)
       check_toolchains 1 0 1 || return 1
+      run_step "check:dag" pnpm run check:dag || return 1
+      run_step "check:lean-link" pnpm run check:lean-link || return 1
       run_step "check:lean" pnpm run check:lean || return 1
+      run_step "check:lean-mutants" pnpm run check:lean-mutants || return 1
       ;;
     verify)
       check_toolchains 1 0 0 || return 1
+      run_step "check:private" pnpm run check:private || return 1
+      run_step "test:private" pnpm run test:private || return 1
+      run_step "check:paper-dag" pnpm run check:paper-dag || return 1
       run_step "check:verify" pnpm run check:verify || return 1
+      run_step "check:oracles" pnpm run check:oracles || return 1
       ;;
     rust)
       check_toolchains 0 1 0 || return 1
@@ -542,9 +601,16 @@ run_mode() {
       check_toolchains 1 1 1 || return 1
       run_step "check:layers" pnpm run check:layers || return 1
       run_step "check:model-table" pnpm run check:model-table || return 1
+      run_step "check:private" pnpm run check:private || return 1
+      run_step "test:private" pnpm run test:private || return 1
+      run_step "check:dag" pnpm run check:dag || return 1
+      run_step "check:paper-dag" pnpm run check:paper-dag || return 1
+      run_step "check:lean-link" pnpm run check:lean-link || return 1
       run_step "test:universe" npx tsx --no-warnings=ExperimentalWarning test/universe.ts || return 1
       run_step "check:lean" pnpm run check:lean || return 1
+      run_step "check:lean-mutants" pnpm run check:lean-mutants || return 1
       run_step "check:verify" pnpm run check:verify || return 1
+      run_step "check:oracles" pnpm run check:oracles || return 1
       run_rust_stage || return 1
       ;;
   esac

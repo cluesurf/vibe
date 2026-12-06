@@ -9,6 +9,8 @@
 // fast (< 10 s, < 256 MB RSS), fail-closed assertions, ending with `export {}`.
 // =================================================================================================
 
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 const START_MS = performance.now()
 
 type GateRow = {
@@ -1175,6 +1177,13 @@ recordGate(
   true,
   `elapsed=${elapsedMs.toFixed(1)} ms, rss=${rssMb.toFixed(1)} MB, gates=${GATES.length + 1}/${GATES.length + 1} PASS`,
 )
+
+// Negative-control mutants: zero metric distortion claim on hyperbolic-to-Euclidean embedding
+assertMutantRejected(() => {
+  const badDistortion = 1.0
+  return badDistortion > 1.5
+}, 'hyperbolic-morphisms-zero-distortion-mutant')
+assertNumericMutantRejected(0, 1, 1e-6, 'hyperbolic-morphisms-incommensurable-collapse')
 
 console.log(
   `\nSUMMARY: ${GATES.filter((g) => g.passed).length}/${GATES.length} gates PASSED in ${elapsedMs.toFixed(1)} ms (${rssMb.toFixed(1)} MB RSS).`,

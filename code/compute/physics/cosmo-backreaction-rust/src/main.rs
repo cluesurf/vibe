@@ -2109,3 +2109,34 @@ fn main() {
         println!("{}", json);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unimodular_projection_cancels_homogeneous_v0() {
+        let (u00_0, uii_0) = unimodular_isotropic_dd(1.25, 0.35, 0.0);
+        let (u00_big, uii_big) = unimodular_isotropic_dd(1.25, 0.35, 1e12);
+        assert!((u00_0 - 1.2).abs() < 1e-14);
+        assert!((uii_0 - 0.4).abs() < 1e-14);
+        assert!((u00_big - u00_0).abs() < 1e-12);
+        assert!((uii_big - uii_0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn potential_extrema_and_3x3_inverse() {
+        assert!(v_phys_eval(1.0, 1.0, 1.0).abs() < 1e-15);
+        assert!(dv_phys_dphi(1.0, 1.0, 1.0).abs() < 1e-15);
+        assert!(dv_phys_dphi(-1.0, 1.0, 1.0).abs() < 1e-12);
+        let m = [[2.0, 1.0, 0.0], [1.0, 3.0, 1.0], [0.0, 1.0, 2.0]];
+        let inv = invert_3x3(m);
+        for i in 0..3 {
+            for j in 0..3 {
+                let prod = (0..3).map(|k| m[i][k] * inv[k][j]).sum::<f64>();
+                let expected = if i == j { 1.0 } else { 0.0 };
+                assert!((prod - expected).abs() < 1e-12);
+            }
+        }
+    }
+}

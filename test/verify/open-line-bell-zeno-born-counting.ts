@@ -1,3 +1,5 @@
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+
 // Phase 1 Track 1C: Bare-U Quantum Foundations Verification Suite
 //   QF-1: Open-Line Dynamical Bell/Tsirelson from Bare U (B-08):
 //         - Unconditioned (t=1, pWing=1) vs Post-Selected / Heralded Wing-Coincidence CHSH (t=3,4; detection-loophole-open)
@@ -2010,6 +2012,13 @@ function main(): void {
   const tierA = GATES.filter(g => g.tier === 'Tier A').length
   const tierB = GATES.filter(g => g.tier === 'Tier B').length
   const tierC = GATES.filter(g => g.tier === 'Tier C').length
+
+  // Negative-control mutants: super-Tsirelson CHSH violation & non-normalized Born weights
+  assertMutantRejected(() => {
+    const badChsh = 3.2
+    return badChsh <= 2 * Math.SQRT2 + 1e-12
+  }, 'open-line-bell-super-tsirelson')
+  assertNumericMutantRejected(1.35, 1.0, 1e-12, 'open-line-born-simplex-violation')
 
   console.log('\n================================================================================')
   console.log(

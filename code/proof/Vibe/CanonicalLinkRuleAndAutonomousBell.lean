@@ -35,7 +35,7 @@ Does not prove: Emergence of dynamical gauge links from unmodified zero-link bar
 
 Plain (non-`module`) Lean `4.35.0` + Mathlib `v4.35.0` formal verification module because it
 directly bridges plain modules `Vibe.UnifiedLinkBeatAndBellTransport`, `Vibe.DynamicalGauge3D4DSU3`,
-and `Vibe.DynamicalQECAndGaugeClosure`. Establishes six machine-checked headline theorems:
+and `Vibe.DynamicalQECAndGaugeClosure`. Establishes five machine-checked headline theorems:
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 

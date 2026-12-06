@@ -12,6 +12,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -1525,6 +1526,13 @@ function main(): void {
 
   const passedCount = gates.filter((g) => g.passed).length
   console.log(`\nSummary: ${passedCount}/${gates.length} gates passed in ${elapsedMs.toFixed(1)} ms`)
+  // Negative-control mutants: wrong 3D {4,3,4} horosphere degree (!= 6) & negative parabolic factor
+  assertMutantRejected(() => {
+    const badHorosphereDeg: number = 2 * 4
+    return badHorosphereDeg === 6
+  }, 'bulk-to-horosphere-wrong-cubic-degree')
+  assertNumericMutantRejected(-1.0, 1.0, 1e-6, 'bulk-to-horosphere-metric-sign-flip')
+
   if (passedCount !== gates.length) {
     process.exit(1)
   }

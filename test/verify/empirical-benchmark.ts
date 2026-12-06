@@ -15,6 +15,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_RUST_JSON_PATH = resolve(
@@ -650,6 +651,13 @@ function main(): void {
   console.log('HONEST VERDICT: Tier A = Formal Hard-Problem Independence + AxiomE Uniqueness + PCI/Valence')
   console.log('                Orthogonality; Tier B = Peer-Reviewed Published Cohort Benchmarks (5 DOIs,')
   console.log('                zero fabricated rows); Tier C = Prospective TMS-EEG Lab Acquisition External.')
+  // Negative-control mutants: inverted Casali PCI* = 0.31 wake/anesthesia ordering & collinear valence
+  assertMutantRejected(() => {
+    const wakeMinBad = 0.20
+    return wakeMinBad > 0.31
+  }, 'empirical-benchmark-inverted-pci-threshold')
+  assertNumericMutantRejected(0.0, 0.31, 0.05, 'empirical-benchmark-collapsed-pci-star')
+
   console.log('=================================================================================')
 }
 

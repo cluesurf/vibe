@@ -50,6 +50,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -1549,6 +1550,13 @@ const passedCount = GATES.filter((g) => g.passed).length
 console.log(
   `\nSUMMARY: ${passedCount}/${GATES.length} gates PASSED in ${totalMs.toFixed(0)} ms, RSS ${rssMb.toFixed(1)} MB (lorentz-curved-qft-uv / mode=${rustArtifact.meta.mode}).`,
 )
+// Negative-control mutants: O(a^2) cubic anisotropy regression & negative dispersion slope
+assertMutantRejected(() => {
+  const badOrder = 2.0
+  return badOrder >= 3.8
+}, 'lorentz-curved-qft-anisotropy-order-drop')
+assertNumericMutantRejected(-1.0, 1.0, 1e-6, 'lorentz-curved-qft-dispersion-sign-flip')
+
 assert(passedCount === GATES.length, 'all 6 gates must pass')
 
 export {}

@@ -44,7 +44,7 @@ Does not prove: Non-perturbative real-time Lorentz invariance under a fixed disc
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization reusing `Vibe.Base.D4Roots`,
 `Vibe.Base.LinearAlgebra`, `Vibe.Base.RealAnalysis`, `Vibe.Base.MathlibBridges`,
-`Vibe.CoxeterTransport`, and `Vibe.CuspGrowth` with six machine-checked headline theorems:
+`Vibe.CoxeterTransport`, and `Vibe.CuspGrowth` with four machine-checked headline theorems:
 
 ## Epistemic Scope Ledger (Tier A / Tier B / Tier C)
 
