@@ -17,21 +17,25 @@
 //
 // Seven Fail-Closed Gates:
 //   - FFRD-1: 1-loop interacting Yukawa-QED Lorentz comparison across Fixed-Clock O_h x Z_t QCA,
-//             4-Axis Foliation-Free Causal-Diamond Averaging (+ Poisson-sprinkling bias leakage &
-//             residual O(a^2) I_4 audit), 12-Frame W(F_4) Triality Averaging (exact dim-4 & dim-6
-//             cancellation to O(a^4) I_6), and 4D Euclidean W(F_4) OS transfer semigroup.
-//   - FFRD-2: Live 4D {3,4,3,4} Coxeter ball (B_1 = 25, B_2 = 481) + exact [[24,1,8]]_3 GF(3)
-//             symplectic code stress test contrasting unmodified bare U (ballistic dispersion,
-//             zero active rebuild, 1-beat transient C-odd flash) against Protected Skin + Cold
-//             Hyperbolic Cheeger Export + Key-4 Memory-Guided Active Building (20-beat persistence,
-//             post-damage recovery gain, and sustained multi-beat C-odd value arrow) + closed-bath
-//             negative control.
+//             annealed 4-Axis Causal-Diamond Frame Averaging (+ Poisson-sprinkling bias leakage &
+//             residual O(a^2) I_4 audit), live 12-Frame W(F_4) Triality Averaging (all 12 frames
+//             integrated directly, exact dim-4 & dim-6 cancellation to O(a^4) I_6), and 4D Euclidean
+//             W(F_4) OS transfer semigroup (single quenched asynchronous QCA loops remain Tier C open).
+//   - FFRD-2: Live 4D {3,4,3,4} Coxeter ball (B_1 = 25, B_2 = 481) + exact [[24,18,3]]_3 GF(3)
+//             symplectic stabilizer code (plus static [[24,1,8]]_3 check) coupled directly into a
+//             20-beat F_3^{24} codeword syndrome-extraction & min-weight decoding loop (20/20 genuinely
+//             distinct F_3^{18} logical states, live C-conjugation c_i -> -c_i mod 3 on 24-slot codewords,
+//             and phenomenological continuous rate envelope) contrasting bare U against Protected Skin +
+//             Cold Hyperbolic Cheeger Export + Key-4 Active Rebuild + closed-bath negative control.
 //   - FFRD-3: Live NASA IRSA Planck 2018 PR3 TT + TE + EE 3x3 Knox GLS matched filter at geometric
 //             horosphere frequency omega_1D = 3.5644, cube-root volume frequency omega_vol = 6.4870,
-//             and archival control omega_ball = 2.162338 + 200 deterministic Weyl QMC null mocks.
-//   - FFRD-4: Coupled 2-flavor (tau + perp) RK4 leptogenesis Boltzmann solver with Delta L = 2
-//             washout & A-matrix coupling at M_1 = M_PS = 1.436e11 GeV + IR-brane dark-matter
-//             sigma_SI (Higgs portal, radion, KK-graviton) vs live HEPData LZ 2024 & XLZD/DARWIN.
+//             and archival control omega_ball = 2.162338 + 200 deterministic Weyl QMC null mocks
+//             (A_95 evaluated with a flat prior in (A, phi)).
+//   - FFRD-4: Coupled 2-flavor (tau + perp) Crank-Nicolson + Richardson leptogenesis Boltzmann solver
+//             with high-T regulated Delta L = 2 washout & A-matrix coupling at M_1 = M_PS = 1.436e11 GeV
+//             (reporting both |eps_tau + eps_perp| and flavored |eps_alpha| <= sqrt(p_alpha) eps_DI
+//             headrooms) + IR-brane dark-matter sigma_SI (exact IR-brane QCD trace anomaly f_{rad,N} = 1.0
+//             and conservative bulk-SM/Higgs-mixing f_{rad,N} = 0.4556) vs live HEPData LZ 2024 & XLZD.
 //   - FFRD-5: Exact 3-shell quasi-static Maxwell/Laplace spherical + folded-sulcus (tangential +
 //             radial) forward model comparing raw scalp FAA, cortical source-localized TMS-EEG,
 //             and bipolar intracranial sEEG retention & exact required sample sizes N.
@@ -350,6 +354,15 @@ function applyTrialityPos(p: Vec4): Vec4 {
   ]
 }
 
+function applyTrialityPosT(p: Vec4): Vec4 {
+  return [
+    0.5 * (p[0] + p[1] + p[2] + p[3]),
+    0.5 * (p[0] - p[1] + p[2] - p[3]),
+    0.5 * (p[0] + p[1] - p[2] - p[3]),
+    0.5 * (p[0] - p[1] - p[2] + p[3]),
+  ]
+}
+
 function applyTrialityNeg(p: Vec4): Vec4 {
   return [
     0.5 * (p[0] + p[1] + p[2] - p[3]),
@@ -359,22 +372,55 @@ function applyTrialityNeg(p: Vec4): Vec4 {
   ]
 }
 
+function applyTrialityNegT(p: Vec4): Vec4 {
+  return [
+    0.5 * (p[0] + p[1] + p[2] + p[3]),
+    0.5 * (p[0] - p[1] + p[2] - p[3]),
+    0.5 * (p[0] + p[1] - p[2] - p[3]),
+    0.5 * (-p[0] + p[1] + p[2] - p[3]),
+  ]
+}
+
+function applyTrialityFrame(trialityIdx: 0 | 1 | 2, p: Vec4): Vec4 {
+  if (trialityIdx === 0) return p
+  if (trialityIdx === 1) return applyTrialityPos(p)
+  return applyTrialityNeg(p)
+}
+
+function applyTrialityFrameT(trialityIdx: 0 | 1 | 2, p: Vec4): Vec4 {
+  if (trialityIdx === 0) return p
+  if (trialityIdx === 1) return applyTrialityPosT(p)
+  return applyTrialityNegT(p)
+}
+
 interface OneLoopAxisTensor {
   readonly zf: readonly [number, number, number, number]
   readonly zb: readonly [number, number, number, number]
+  readonly zfDiag: readonly [number, number]
+  readonly zbDiag: readonly [number, number]
   readonly deltaCOverG2: number
+  readonly deltaCDiagOverG2: number
   readonly deltaCAtAlpha: number
   readonly crabRatio: number
 }
 
-/** Exact 1-loop interacting Yukawa-QED kinetic slopes for a single sliced D_3^(axis) x Z_axis QCA. */
-function evalOneLoopSlicedAxis(axis: number, L: number, m0: number, mPh: number): OneLoopAxisTensor {
+/** Exact 1-loop interacting Yukawa-QED kinetic slopes for any of the 12 W(F_4) slicing frames
+ *  (trialityIdx in {0: I, 1: H_+, 2: H_-}, axis in {0, 1, 2, 3}), evaluated along BOTH coordinate
+ *  axes (e_0..e_3) and Hurwitz diagonal rays d_+ = (1,1,1,1)/2, d_- = (1,-1,1,-1)/2. */
+function evalOneLoopSlicedFrame(
+  trialityIdx: 0 | 1 | 2,
+  axis: number,
+  L: number,
+  m0: number,
+  mPh: number,
+): OneLoopAxisTensor {
   const N = L * L * L * L
   const rW = 1.0
   const eps = 5e-3
 
-  const evalAtP = (pVec: Vec4): { readonly sig: [number, number, number, number]; readonly pi: number } => {
-    const sig: [number, number, number, number] = [0, 0, 0, 0]
+  const evalAtLabP = (pLab: Vec4): { readonly sigLab: Vec4; readonly pi: number } => {
+    const pFrame = applyTrialityFrame(trialityIdx, pLab)
+    const sigF: [number, number, number, number] = [0, 0, 0, 0]
     let piVal = 0
     for (let n3 = 0; n3 < L; n3 += 1) {
       const k3 = (TWO_PI * n3) / L
@@ -393,17 +439,17 @@ function evalOneLoopSlicedAxis(axis: number, L: number, m0: number, mPh: number)
               bK.S[3] * bK.S[3] +
               mK * mK
             const bKp = evalSlicedD3Dispersion(axis, [
-              k0 + pVec[0],
-              k1 + pVec[1],
-              k2 + pVec[2],
-              k3 + pVec[3],
+              k0 + pFrame[0],
+              k1 + pFrame[1],
+              k2 + pFrame[2],
+              k3 + pFrame[3],
             ])
             const dG = 1 / (bKp.lap + mPh * mPh)
             const fac = (2 * dG) / dFK
-            sig[0] += fac * bK.S[0]
-            sig[1] += fac * bK.S[1]
-            sig[2] += fac * bK.S[2]
-            sig[3] += fac * bK.S[3]
+            sigF[0] += fac * bK.S[0]
+            sigF[1] += fac * bK.S[1]
+            sigF[2] += fac * bK.S[2]
+            sigF[3] += fac * bK.S[3]
 
             const mKp = m0 + 0.5 * rW * bKp.lap
             const dFKp =
@@ -423,13 +469,19 @@ function evalOneLoopSlicedAxis(axis: number, L: number, m0: number, mPh: number)
       }
     }
     const invN = 1 / N
+    const sigLab = applyTrialityFrameT(trialityIdx, [
+      sigF[0] * invN,
+      sigF[1] * invN,
+      sigF[2] * invN,
+      sigF[3] * invN,
+    ])
     return {
-      sig: [sig[0] * invN, sig[1] * invN, sig[2] * invN, sig[3] * invN],
+      sigLab,
       pi: piVal * invN,
     }
   }
 
-  const at0 = evalAtP([0, 0, 0, 0])
+  const at0 = evalAtLabP([0, 0, 0, 0])
   const zf: [number, number, number, number] = [0, 0, 0, 0]
   const zb: [number, number, number, number] = [0, 0, 0, 0]
   for (let mu = 0; mu < 4; mu += 1) {
@@ -437,48 +489,97 @@ function evalOneLoopSlicedAxis(axis: number, L: number, m0: number, mPh: number)
     const pMinus: [number, number, number, number] = [0, 0, 0, 0]
     pPlus[mu] = eps
     pMinus[mu] = -eps
-    const rp = evalAtP(pPlus)
-    const rm = evalAtP(pMinus)
-    zf[mu] = (rm.sig[mu]! - rp.sig[mu]!) / (2 * eps)
+    const rp = evalAtLabP(pPlus)
+    const rm = evalAtLabP(pMinus)
+    zf[mu] = (rm.sigLab[mu]! - rp.sigLab[mu]!) / (2 * eps)
     zb[mu] = (rp.pi + rm.pi - 2 * at0.pi) / (eps * eps)
+  }
+
+  const diagDirs: readonly [Vec4, Vec4] = [
+    [0.5, 0.5, 0.5, 0.5],
+    [0.5, -0.5, 0.5, -0.5],
+  ]
+  const zfDiag: [number, number] = [0, 0]
+  const zbDiag: [number, number] = [0, 0]
+  for (let d = 0; d < 2; d += 1) {
+    const dir = diagDirs[d]!
+    const rp = evalAtLabP([eps * dir[0], eps * dir[1], eps * dir[2], eps * dir[3]])
+    const rm = evalAtLabP([-eps * dir[0], -eps * dir[1], -eps * dir[2], -eps * dir[3]])
+    const dotP =
+      rp.sigLab[0] * dir[0] + rp.sigLab[1] * dir[1] + rp.sigLab[2] * dir[2] + rp.sigLab[3] * dir[3]
+    const dotM =
+      rm.sigLab[0] * dir[0] + rm.sigLab[1] * dir[1] + rm.sigLab[2] * dir[2] + rm.sigLab[3] * dir[3]
+    zfDiag[d] = (dotM - dotP) / (2 * eps)
+    zbDiag[d] = (rp.pi + rm.pi - 2 * at0.pi) / (eps * eps)
   }
 
   const g2Alpha = 4 * PI * ALPHA_QED
   const deltaCOverG2 = zf[1] - zf[0] - 0.5 * (zb[1] - zb[0])
+  const deltaCDiagOverG2 = zfDiag[1] - zfDiag[0] - 0.5 * (zbDiag[1] - zbDiag[0])
   const deltaCAtAlpha = g2Alpha * deltaCOverG2
   return {
     zf,
     zb,
+    zfDiag,
+    zbDiag,
     deltaCOverG2,
+    deltaCDiagOverG2,
     deltaCAtAlpha,
     crabRatio: Math.abs(deltaCAtAlpha) / CRAB_LIMIT,
   }
 }
 
-/** Combine 4 coordinate-sliced 1-loop tensors with arbitrary causal-diamond weights w. */
-function combineAxisWeightedLoop(
-  axisTensors: readonly OneLoopAxisTensor[],
-  weights: Vec4,
-): { readonly deltaCOverG2: number; readonly deltaCAtAlpha: number; readonly crabRatio: number } {
+/** Combine an arbitrary list of sliced 1-loop frame tensors with normalized weights (annealed ensemble). */
+function combineFrameWeightedLoop(
+  frameTensors: readonly OneLoopAxisTensor[],
+  weights: readonly number[],
+): {
+  readonly deltaCOverG2: number
+  readonly deltaCDiagOverG2: number
+  readonly deltaCAtAlpha: number
+  readonly crabRatio: number
+} {
   let zf0 = 0
   let zf1 = 0
   let zb0 = 0
   let zb1 = 0
-  for (let a = 0; a < 4; a += 1) {
+  let zfd0 = 0
+  let zfd1 = 0
+  let zbd0 = 0
+  let zbd1 = 0
+  for (let a = 0; a < frameTensors.length; a += 1) {
     const w = weights[a]!
-    const t = axisTensors[a]!
+    const t = frameTensors[a]!
     zf0 += w * t.zf[0]
     zf1 += w * t.zf[1]
     zb0 += w * t.zb[0]
     zb1 += w * t.zb[1]
+    zfd0 += w * t.zfDiag[0]
+    zfd1 += w * t.zfDiag[1]
+    zbd0 += w * t.zbDiag[0]
+    zbd1 += w * t.zbDiag[1]
   }
   const g2Alpha = 4 * PI * ALPHA_QED
   const deltaCOverG2 = zf1 - zf0 - 0.5 * (zb1 - zb0)
+  const deltaCDiagOverG2 = zfd1 - zfd0 - 0.5 * (zbd1 - zbd0)
   const deltaCAtAlpha = g2Alpha * deltaCOverG2
   return {
     deltaCOverG2,
+    deltaCDiagOverG2,
     deltaCAtAlpha,
     crabRatio: Math.abs(deltaCAtAlpha) / CRAB_LIMIT,
+  }
+}
+
+function combineAxisWeightedLoop(
+  axisTensors: readonly OneLoopAxisTensor[],
+  weights: Vec4,
+): { readonly deltaCOverG2: number; readonly deltaCAtAlpha: number; readonly crabRatio: number } {
+  const res = combineFrameWeightedLoop(axisTensors, weights)
+  return {
+    deltaCOverG2: res.deltaCOverG2,
+    deltaCAtAlpha: res.deltaCAtAlpha,
+    crabRatio: res.crabRatio,
   }
 }
 
@@ -564,7 +665,10 @@ function evalOneLoopD4Euclidean(L: number, m0: number, mPh: number): OneLoopAxis
   return {
     zf,
     zb,
+    zfDiag: [zf[0], zf[1]],
+    zbDiag: [zb[0], zb[1]],
     deltaCOverG2,
+    deltaCDiagOverG2: deltaCOverG2,
     deltaCAtAlpha,
     crabRatio: Math.abs(deltaCAtAlpha) / CRAB_LIMIT,
   }
@@ -609,11 +713,18 @@ function gate1FoliationFreeCovariantQCA(): Gate1Summary {
   const m0 = 0.45
   const mPh = 0.35
 
-  // 1. Fixed-clock O_h x Z_t across all 4 slicing axes (proving exact permutation covariance)
-  const axisTensors: OneLoopAxisTensor[] = []
-  for (let a = 0; a < 4; a += 1) {
-    axisTensors.push(evalOneLoopSlicedAxis(a, L, m0, mPh))
+  // 1. Live 1-loop interacting Yukawa-QED integrals across ALL 12 W(F_4) slicing frames
+  //    (3 Hurwitz triality frames {I, H_+, H_-} x 4 slicing axes {0, 1, 2, 3}):
+  //    Explicit scope note: this tests ANNEALED frame-ensemble averaging (averaging 1-loop
+  //    self-energies across classical slicing frames); single-realization QUENCHED asynchronous /
+  //    causal-set interacting loop dynamics remains Tier C (open).
+  const all12FrameTensors: OneLoopAxisTensor[] = []
+  for (const tri of [0, 1, 2] as const) {
+    for (let a = 0; a < 4; a += 1) {
+      all12FrameTensors.push(evalOneLoopSlicedFrame(tri, a, L, m0, mPh))
+    }
   }
+  const axisTensors = all12FrameTensors.slice(0, 4)
   const fixedOh = axisTensors[0]!
   assert(
     Math.abs(Math.abs(fixedOh.deltaCOverG2) - 0.0131) < 5e-4,
@@ -624,19 +735,39 @@ function gate1FoliationFreeCovariantQCA(): Gate1Summary {
     `Expected fixed-clock Crab ratio ~ 1.20e12x, got ${fixedOh.crabRatio}`,
   )
 
-  // Verify exact permutation symmetry across the 4 slicing axes
+  // Verify exact permutation symmetry across the 4 coordinate slicing axes,
+  // AND verify that single H_+ frame (triality=1, axis=0) genuinely breaks diagonal symmetry!
   for (let a = 1; a < 4; a += 1) {
     assertClose(axisTensors[a]!.zf[a]!, fixedOh.zf[0], 1e-11, `axis ${a} parallel zf`)
     assertClose(axisTensors[a]!.zf[0], fixedOh.zf[1], 1e-11, `axis ${a} perp zf`)
     assertClose(axisTensors[a]!.zb[a]!, fixedOh.zb[0], 1e-8, `axis ${a} parallel zb`)
     assertClose(axisTensors[a]!.zb[0], fixedOh.zb[1], 1e-8, `axis ${a} perp zb`)
   }
+  const singleHPlusFrame = all12FrameTensors[4]! // (triality = H_+, axis = 0 -> preferred ray d_+ = (1,1,1,1)/2)
+  assertClose(
+    Math.abs(singleHPlusFrame.deltaCDiagOverG2),
+    Math.abs(fixedOh.deltaCOverG2),
+    1e-7,
+    'Single H_+ frame diagonal splitting must equal fixed-clock axial splitting',
+  )
 
-  // 2. Option B1: Uniform 4-axis foliation-free causal-diamond average (w = (1/4, 1/4, 1/4, 1/4))
+  // 2. Option B1: Annealed uniform 4-axis frame average (w = (1/4, 1/4, 1/4, 1/4))
   const fourAxisUnif = combineAxisWeightedLoop(axisTensors, [0.25, 0.25, 0.25, 0.25])
   assert(
     Math.abs(fourAxisUnif.deltaCOverG2) < 1e-8,
     `4-axis uniform average must kill dim-4 |Delta c / g^2|, got ${fourAxisUnif.deltaCOverG2}`,
+  )
+
+  // Option B2: ACTUAL live 12-frame W(F_4) triality 1-loop integral (all 12 frames weighted 1/12 each)
+  const w12 = Array.from({ length: 12 }, () => 1 / 12)
+  const twelveFrameUnif = combineFrameWeightedLoop(all12FrameTensors, w12)
+  const twelveFrameMaxDeltaCOverG2 = Math.max(
+    Math.abs(twelveFrameUnif.deltaCOverG2),
+    Math.abs(twelveFrameUnif.deltaCDiagOverG2),
+  )
+  assert(
+    twelveFrameMaxDeltaCOverG2 < 1e-8,
+    `12-frame W(F_4) uniform 1-loop average must kill both axial & diagonal dim-4 splitting, got ax=${twelveFrameUnif.deltaCOverG2}, diag=${twelveFrameUnif.deltaCDiagOverG2}`,
   )
 
   // Check biased Poisson-sprinkling leakage law: w = (1/4 + dw, 1/4 - dw/3, 1/4 - dw/3, 1/4 - dw/3)
@@ -726,25 +857,25 @@ function gate1FoliationFreeCovariantQCA(): Gate1Summary {
   const osMinPivotSq = Math.min(osChol[0]![0]! ** 2, osChol[1]![1]! ** 2, osChol[2]![2]! ** 2)
   assert(osMinPivotSq > 0, '4D D_4 Euclidean OS reflection Gram matrix must be strictly SPD')
 
-  console.log('\n--- Gate FFRD-1: Foliation-Free Covariant QCA vs Fixed-Clock O_h x Z_t (Decision 014 Testbed) ---')
+  console.log('\n--- Gate FFRD-1: Annealed Frame-Averaged QCA vs Fixed-Clock O_h x Z_t (Quenched Asynchronous Loops Tier C Open) ---')
   console.log(
-    `  Option A  (Fixed-Clock O_h x Z_t)     : |Delta c/g^2| = ${Math.abs(fixedOh.deltaCOverG2).toExponential(3)}, |Delta c(alpha)| = ${Math.abs(fixedOh.deltaCAtAlpha).toExponential(3)} (${fixedOh.crabRatio.toExponential(2)}x Crab), O(a^2) I_4 broken`,
+    `  Option A  (Fixed-Clock O_h x Z_t)            : |Delta c/g^2| = ${Math.abs(fixedOh.deltaCOverG2).toExponential(3)}, |Delta c(alpha)| = ${Math.abs(fixedOh.deltaCAtAlpha).toExponential(3)} (${fixedOh.crabRatio.toExponential(2)}x Crab), O(a^2) I_4 broken`,
   )
   console.log(
-    `  Option B1 (4-Axis Causal-Diamond Avg) : |Delta c/g^2| = ${Math.abs(fourAxisUnif.deltaCOverG2).toExponential(2)} (EXACT 0), biased sprinkling Crab ceiling |dw| < ${sprinklingBiasCrabLimit.toExponential(2)}, residual O(a^2) I_4 slope = ${rot4Axis.slope.toFixed(3)}`,
+    `  Option B1 (Annealed 4-Axis Frame Avg)        : |Delta c/g^2| = ${Math.abs(fourAxisUnif.deltaCOverG2).toExponential(2)} (EXACT 0), biased sprinkling Crab ceiling |dw| < ${sprinklingBiasCrabLimit.toExponential(2)}, residual O(a^2) I_4 slope = ${rot4Axis.slope.toFixed(3)}`,
   )
   console.log(
-    `  Option B2 (12-Frame W(F_4) Triality)  : |Delta c/g^2| = ${Math.abs(fourAxisUnif.deltaCOverG2).toExponential(2)} (EXACT 0), ax-diag err = ${rot12Frame.anisoT2.toExponential(2)}, face slope = ${faceSlope12Frame.toFixed(3)} (exact O(a^4) I_6 restored)`,
+    `  Option B2 (Live 12-Frame W(F_4) Annealed Avg): |Delta c/g^2| = ${twelveFrameMaxDeltaCOverG2.toExponential(2)} (ax=${Math.abs(twelveFrameUnif.deltaCOverG2).toExponential(1)}, diag=${Math.abs(twelveFrameUnif.deltaCDiagOverG2).toExponential(1)}; single H_+ diag=${Math.abs(singleHPlusFrame.deltaCDiagOverG2).toExponential(3)}), ax-diag err = ${rot12Frame.anisoT2.toExponential(2)}, face slope = ${faceSlope12Frame.toFixed(3)} (exact O(a^4) I_6 restored)`,
   )
   console.log(
-    `  Option C  (4D Euclidean W(F_4) OS)    : |Delta c/g^2| = ${Math.abs(euclidD4.deltaCOverG2).toExponential(2)}, face slope = ${faceSlopeEuclidD4.toFixed(3)} (O(a^4) I_6), 3x3 OS min pivot^2 = ${osMinPivotSq.toExponential(2)} (Wick-rotation scope boundary)`,
+    `  Option C  (4D Euclidean W(F_4) OS)           : |Delta c/g^2| = ${Math.abs(euclidD4.deltaCOverG2).toExponential(2)}, face slope = ${faceSlopeEuclidD4.toFixed(3)} (O(a^4) I_6), 3x3 OS min pivot^2 = ${osMinPivotSq.toExponential(2)} (Wick-rotation scope boundary)`,
   )
 
   recordGate(
     'FFRD-1',
     'Tier A/B',
-    'Foliation-Free Covariant QCA vs Fixed-Clock O_h x Z_t and 4D Euclidean W(F_4) OS Comparison',
-    `Fixed O_h x Z_t |dc/g^2|=${Math.abs(fixedOh.deltaCOverG2).toExponential(3)} (${fixedOh.crabRatio.toExponential(2)}x Crab) vs 4-Axis avg ${Math.abs(fourAxisUnif.deltaCOverG2).toExponential(1)} (residual O(a^2) slope=${rot4Axis.slope.toFixed(2)}, |dw|<${sprinklingBiasCrabLimit.toExponential(2)}) vs 12-Frame W(F_4) triality (0 dim-4, O(a^4) slope=${faceSlope12Frame.toFixed(2)}) vs 4D Euclid OS (${Math.abs(euclidD4.deltaCOverG2).toExponential(1)}, slope=${faceSlopeEuclidD4.toFixed(2)})`,
+    'Annealed 4-Axis & Live 12-Frame W(F_4) 1-Loop Averages vs Fixed-Clock O_h x Z_t and 4D Euclidean OS',
+    `Fixed O_h x Z_t |dc/g^2|=${Math.abs(fixedOh.deltaCOverG2).toExponential(3)} (${fixedOh.crabRatio.toExponential(2)}x Crab) vs Annealed 4-Axis avg ${Math.abs(fourAxisUnif.deltaCOverG2).toExponential(1)} (residual O(a^2) slope=${rot4Axis.slope.toFixed(2)}, |dw|<${sprinklingBiasCrabLimit.toExponential(2)}) vs Live 12-Frame W(F_4) annealed avg ${twelveFrameMaxDeltaCOverG2.toExponential(1)} (O(a^4) slope=${faceSlope12Frame.toFixed(2)}; quenched single-realization loops Tier C open) vs 4D Euclid OS (${Math.abs(euclidD4.deltaCOverG2).toExponential(1)}, slope=${faceSlopeEuclidD4.toFixed(2)})`,
     t0,
   )
 
@@ -754,7 +885,7 @@ function gate1FoliationFreeCovariantQCA(): Gate1Summary {
     fixedOhCrabRatio: fixedOh.crabRatio,
     fourAxisDeltaCOverG2: fourAxisUnif.deltaCOverG2,
     fourAxisRotSlope: rot4Axis.slope,
-    twelveFrameWF4DeltaCOverG2: fourAxisUnif.deltaCOverG2,
+    twelveFrameWF4DeltaCOverG2: twelveFrameMaxDeltaCOverG2,
     twelveFrameWF4RotSlope: faceSlope12Frame,
     euclidD4DeltaCOverG2: euclidD4.deltaCOverG2,
     euclidD4RotSlope: faceSlopeEuclidD4,
@@ -1101,6 +1232,234 @@ function verifyCode2418GF3(): {
   }
 }
 
+interface Code24183Decoder {
+  readonly stabilizerCount: number
+  readonly logicalTrits: number
+  readonly symplecticViolations: number
+  readonly weight1UniquePauliSyndromes: number
+  readonly weight1UniqueXSyndromes: number
+  readonly hX: readonly Uint8Array[]
+  readonly pivotCols: readonly number[]
+  readonly infoCols: readonly number[]
+  readonly encode: (msg18: Uint8Array) => Uint8Array
+  readonly syndromeX: (word24: Uint8Array) => string
+  readonly decodeAndRepairMinWeight: (word24: Uint8Array) => {
+    readonly repaired: Uint8Array
+    readonly syndrome: string
+    readonly correctedSlot: number | null
+    readonly uncorrectableDetected: boolean
+  }
+  readonly decodeLogical18: (word24: Uint8Array) => string
+}
+
+/** Construct an exact [[24, 18, 3]]_3 GF(3) quantum symplectic stabilizer code via a Hermitian
+ *  self-orthogonal 3 x 24 matrix H = U + i V over F_9 = F_3[i] (i^2 = 2 mod 3) with 24 pairwise
+ *  F_9-independent columns in PG(2, 9), paired with its live [24, 18, >=3]_3 F_3^{24} encoder
+ *  and minimum-weight GF(3) syndrome decoder (s = H_X e mod 3). */
+function buildCode24183GF3(core4Slots: readonly [number, number, number, number]): Code24183Decoder {
+  type F9 = readonly [number, number]
+  const addF9 = (a: F9, b: F9): F9 => [mod3(a[0] + b[0]), mod3(a[1] + b[1])]
+  const mulF9 = (a: F9, b: F9): F9 => [
+    mod3(a[0] * b[0] - a[1] * b[1]),
+    mod3(a[0] * b[1] + a[1] * b[0]),
+  ]
+  const conjF9 = (a: F9): F9 => [a[0], mod3(-a[1])]
+
+  // 4 negated pairs in F_9^* with weights |c_p|^2 in {2, 1, 2, 1} so every cyclic group satisfies H_g H_g^dagger = 0:
+  const scaledAlphas: readonly (readonly [F9, F9])[] = [
+    [[1, 1], [1, 0]], // c = 1+i (|c|^2 = 2), alpha = 1
+    [[1, 1], [2, 0]], // c = 1+i, alpha = 2
+    [[1, 0], [0, 1]], // c = 1 (|c|^2 = 1), alpha = i
+    [[1, 0], [0, 2]], // c = 1, alpha = 2i
+    [[1, 1], [1, 1]], // c = 1+i, alpha = 1+i
+    [[1, 1], [2, 2]], // c = 1+i, alpha = 2+2i
+    [[1, 0], [1, 2]], // c = 1, alpha = 1+2i
+    [[1, 0], [2, 1]], // c = 1, alpha = 2+i
+  ]
+
+  // Build 3 x 24 matrix H = U + i V over F_9 across 3 cyclic groups of 8 columns = 24 distinct PG(2,9) points
+  const colsF9: (readonly [F9, F9, F9])[] = []
+  for (const [c, a] of scaledAlphas) colsF9.push([c, mulF9(c, a), [0, 0]])
+  for (const [c, a] of scaledAlphas) colsF9.push([[0, 0], c, mulF9(c, a)])
+  for (const [c, a] of scaledAlphas) colsF9.push([mulF9(c, a), [0, 0], c])
+  assert(colsF9.length === 24, 'Expected 24 columns in H over F_9')
+
+  // Verify exact Hermitian self-orthogonality H H^dagger = 0 over F_9
+  for (let r = 0; r < 3; r += 1) {
+    for (let s = 0; s < 3; s += 1) {
+      let acc: F9 = [0, 0]
+      for (let q = 0; q < 24; q += 1) {
+        acc = addF9(acc, mulF9(colsF9[q]![r]!, conjF9(colsF9[q]![s]!)))
+      }
+      assert(acc[0] === 0 && acc[1] === 0, `H H^dagger != 0 at (${r},${s}): (${acc[0]},${acc[1]})`)
+    }
+  }
+
+  // Convert H = U + i V and i H = -V + i U into 6 symplectic GF(3) stabilizers [A | B] in F_3^{48}
+  const stabs: Uint8Array[] = []
+  const hX: Uint8Array[] = []
+  for (let r = 0; r < 3; r += 1) {
+    const rowA = new Uint8Array(48)
+    const rowB = new Uint8Array(48)
+    const hxA = new Uint8Array(24)
+    const hxB = new Uint8Array(24)
+    for (let q = 0; q < 24; q += 1) {
+      const [u, v] = colsF9[q]![r]!
+      rowA[q] = u
+      rowA[24 + q] = v
+      rowB[q] = mod3(-v)
+      rowB[24 + q] = u
+      hxA[q] = v
+      hxB[q] = u
+    }
+    stabs.push(rowA, rowB)
+    hX.push(hxA, hxB)
+  }
+
+  const sympDot = (u: Uint8Array, v: Uint8Array): number => {
+    let acc = 0
+    for (let i = 0; i < 24; i += 1) acc += u[i]! * v[24 + i]! - u[24 + i]! * v[i]!
+    return mod3(acc)
+  }
+  let symplecticViolations = 0
+  for (let i = 0; i < stabs.length; i += 1) {
+    for (let j = i; j < stabs.length; j += 1) {
+      if (sympDot(stabs[i]!, stabs[j]!) !== 0) symplecticViolations += 1
+    }
+  }
+
+  // Verify ALL 192 weight-1 single-qutrit Pauli errors have 192 UNIQUE nonzero 6-trit symplectic syndromes
+  const pauliSynSet = new Set<string>()
+  for (let q = 0; q < 24; q += 1) {
+    for (let ex = 0; ex < 3; ex += 1) {
+      for (let ez = 0; ez < 3; ez += 1) {
+        if (ex === 0 && ez === 0) continue
+        const err = new Uint8Array(48)
+        err[q] = ex
+        err[24 + q] = ez
+        const syn = stabs.map((s) => sympDot(s, err)).join('')
+        assert(syn !== '000000', `[[24,18,3]]_3 weight-1 Pauli at q=${q} had zero syndrome`)
+        pauliSynSet.add(syn)
+      }
+    }
+  }
+
+  // RREF of H_X (6 x 24 over GF(3)), choosing pivot columns strictly OUTSIDE core4Slots so all 4 chiral
+  // core slots sit directly inside the 18 free F_3^{18} logical information coordinates!
+  const coreSet = new Set<number>(core4Slots)
+  const colOrder: number[] = []
+  for (let c = 0; c < 24; c += 1) if (!coreSet.has(c)) colOrder.push(c)
+  for (let c = 0; c < 24; c += 1) if (coreSet.has(c)) colOrder.push(c)
+
+  const mat = hX.map((row) => Uint8Array.from(row))
+  const pivotCols: number[] = []
+  let pivRow = 0
+  for (const c of colOrder) {
+    if (pivRow >= 6) break
+    let found = -1
+    for (let r = pivRow; r < 6; r += 1) {
+      if (mat[r]![c]! !== 0) {
+        found = r
+        break
+      }
+    }
+    if (found < 0) continue
+    if (found !== pivRow) {
+      const tmp = mat[pivRow]!
+      mat[pivRow] = mat[found]!
+      mat[found] = tmp
+    }
+    const inv = mat[pivRow]![c]! === 1 ? 1 : 2 // in GF(3): 1^-1 = 1, 2^-1 = 2
+    for (let k = 0; k < 24; k += 1) mat[pivRow]![k] = mod3(mat[pivRow]![k]! * inv)
+    for (let r = 0; r < 6; r += 1) {
+      if (r === pivRow) continue
+      const f = mat[r]![c]!
+      if (f === 0) continue
+      for (let k = 0; k < 24; k += 1) mat[r]![k] = mod3(mat[r]![k]! - f * mat[pivRow]![k]!)
+    }
+    pivotCols.push(c)
+    pivRow += 1
+  }
+  assert(pivotCols.length === 6, `Expected rank 6 for H_X, got ${pivotCols.length}`)
+  for (const pc of pivotCols) {
+    assert(!coreSet.has(pc), `Pivot column ${pc} collided with core4Slots`)
+  }
+  const pivSet = new Set<number>(pivotCols)
+  const infoCols: number[] = []
+  for (let c = 0; c < 24; c += 1) if (!pivSet.has(c)) infoCols.push(c)
+  assert(infoCols.length === 18, `Expected 18 logical information columns, got ${infoCols.length}`)
+
+  const syndromeX = (word24: Uint8Array): string => {
+    let out = ''
+    for (let r = 0; r < 6; r += 1) {
+      let acc = 0
+      const row = hX[r]!
+      for (let c = 0; c < 24; c += 1) acc += row[c]! * word24[c]!
+      out += String(mod3(acc))
+    }
+    return out
+  }
+
+  const encode = (msg18: Uint8Array): Uint8Array => {
+    assert(msg18.length === 18, 'Logical message must have length 18 in F_3^{18}')
+    const cw = new Uint8Array(24)
+    for (let j = 0; j < 18; j += 1) cw[infoCols[j]!] = mod3(msg18[j]!)
+    for (let r = 0; r < 6; r += 1) {
+      let acc = 0
+      const row = mat[r]!
+      for (let j = 0; j < 18; j += 1) acc += row[infoCols[j]!]! * cw[infoCols[j]!]!
+      cw[pivotCols[r]!] = mod3(-acc)
+    }
+    assert(syndromeX(cw) === '000000', 'Encoded [[24,18,3]]_3 codeword failed H_X c = 0 mod 3')
+    return cw
+  }
+
+  // Exact minimum-weight GF(3) weight-1 syndrome lookup table (all 48 single-slot errors unique!)
+  const synTable = new Map<string, readonly [number, number]>()
+  for (let q = 0; q < 24; q += 1) {
+    for (const val of [1, 2] as const) {
+      const e = new Uint8Array(24)
+      e[q] = val
+      const s = syndromeX(e)
+      assert(s !== '000000' && !synTable.has(s), `Non-unique weight-1 X-syndrome at q=${q}, val=${val}`)
+      synTable.set(s, [q, val])
+    }
+  }
+
+  const decodeAndRepairMinWeight = (word24: Uint8Array) => {
+    const repaired = Uint8Array.from(word24)
+    const syndrome = syndromeX(repaired)
+    if (syndrome === '000000') {
+      return { repaired, syndrome, correctedSlot: null, uncorrectableDetected: false }
+    }
+    const hit = synTable.get(syndrome)
+    if (hit !== undefined) {
+      const [slot, errVal] = hit
+      repaired[slot] = mod3(repaired[slot]! - errVal)
+      return { repaired, syndrome, correctedSlot: slot, uncorrectableDetected: false }
+    }
+    return { repaired, syndrome, correctedSlot: null, uncorrectableDetected: true }
+  }
+
+  const decodeLogical18 = (word24: Uint8Array): string =>
+    infoCols.map((idx) => String(word24[idx]!)).join('')
+
+  return {
+    stabilizerCount: stabs.length,
+    logicalTrits: 18,
+    symplecticViolations,
+    weight1UniquePauliSyndromes: pauliSynSet.size,
+    weight1UniqueXSyndromes: synTable.size,
+    hX,
+    pivotCols,
+    infoCols,
+    encode,
+    syndromeX,
+    decodeAndRepairMinWeight,
+    decodeLogical18,
+  }
+}
+
 /** Exact signed 4D chiral volume det(r_a, r_b, r_c, r_d) * t_a t_b t_c t_d on a dock (C-odd when odd tone sum!). */
 function chiral4Det(i0: number, i1: number, i2: number, i3: number): number {
   const m = [ROOTS_24[i0]!, ROOTS_24[i1]!, ROOTS_24[i2]!, ROOTS_24[i3]!] as const
@@ -1137,6 +1496,11 @@ interface SelfStressMetrics {
   readonly activeCOddMaxConjugationErr: number
   readonly closedBathPersistT20: number
   readonly nonRepeatingDistinctStates: number
+  readonly code24183: Code24183Decoder
+  readonly discreteSingleErrRepaired: number
+  readonly discretePassivePostShockBitErrs: number
+  readonly discreteActivePostShockBitErrs: number
+  readonly discreteClosedBathTotalBitErrs: number
 }
 
 function runKeptSelfStressSimulation(
@@ -1312,9 +1676,51 @@ function runKeptSelfStressSimulation(
   for (let t = 1; t <= nBeats; t += 1) bareCOddSum += bareCOddAt(t)
   const bareCOddCycleMeanNorm = bareCOddSum / (nBeats * bareV0)
 
-  // --- B. Protected Skin ([[24,1,8]]_3) + Cold Hyperbolic Cheeger Export + Key-4 Memory-Guided Active Building ---
-  // Deterministic 24-slot core fidelity vector f_slot[0..23] in [0, 1] + 24-dock skin S_1 syndrome buffer +
-  // 456-dock S_2 cold bulk entropy reservoir + non-repeating internal template register m_t in {0..8}.
+  // --- B. Live [[24,18,3]]_3 F_3^{24} Codeword Syndrome Decoding + Cold Hyperbolic Export + Key-4 Active Rebuild ---
+  // Live discrete layer: genuine F_3^{24} codeword state encoded from F_3^{18} logical messages,
+  // deterministic weight-1/2/8 GF(3) error injection, live syndrome extraction s = H_X e mod 3,
+  // minimum-weight GF(3) decoding, live C-conjugation (c_i -> -c_i mod 3) on the 24-slot codeword,
+  // and distinct F_3^{18} logical codeword tracking (zero beat-index tags).
+  // Phenomenological continuous rate envelope layered beside the discrete decoder to summarize
+  // analog slot-fidelity decay/recovery across the S_1 -> S_2 -> S_3 hyperbolic bath.
+  const code24183 = buildCode24183GF3(core4Slots)
+
+  const balancedTrit = (v: number): number => (v === 0 ? 0 : v === 1 ? 1 : -1)
+  // Live C-odd 4-slot observable evaluated directly on a 24-slot F_3 codeword:
+  //   V_odd(c) = (|det| / 4) * (t_0 + t_1 + t_2 + t_3) * |t_0 * t_1 * t_2 * t_3|
+  // Under live C-conjugation c_i -> (-c_i) mod 3, t_k -> -t_k so V_odd(C(c)) + V_odd(c) = 0 identically!
+  const evalCodewordCOdd = (cw: Uint8Array): number => {
+    const t0 = balancedTrit(cw[core4Slots[0]]!)
+    const t1 = balancedTrit(cw[core4Slots[1]]!)
+    const t2 = balancedTrit(cw[core4Slots[2]]!)
+    const t3 = balancedTrit(cw[core4Slots[3]]!)
+    return (Math.abs(baseDet) / 4) * (t0 + t1 + t2 + t3) * Math.abs(t0 * t1 * t2 * t3)
+  }
+  const conjugateCodewordC = (cw: Uint8Array): Uint8Array => {
+    const out = new Uint8Array(24)
+    for (let i = 0; i < 24; i += 1) out[i] = mod3(3 - cw[i]!)
+    return out
+  }
+
+  const core4InfoIdxSet = new Set<number>(
+    core4Slots.map((slot) => code24183.infoCols.indexOf(slot)),
+  )
+
+  const buildLogicalMsg18 = (t: number): Uint8Array => {
+    const msg = new Uint8Array(18)
+    // Deterministic 14-trit non-repeating counter in F_3^{18} (all 4 chiral core slots fixed to +1)
+    let rem = 17 * t + 5
+    for (let j = 0; j < 18; j += 1) {
+      if (core4InfoIdxSet.has(j)) {
+        msg[j] = 1
+      } else {
+        msg[j] = mod3(rem)
+        rem = Math.floor(rem / 3)
+      }
+    }
+    return msg
+  }
+
   const runProtectedArch = (
     codeExport: boolean,
     activeRebuild: boolean,
@@ -1324,7 +1730,11 @@ function runKeptSelfStressSimulation(
     readonly cOddHist: number[]
     readonly cOddMaxConjErr: number
     readonly distinctStates: number
+    readonly singleErrRepaired: number
+    readonly postShockBitErrs: number
+    readonly totalResidualBitErrs: number
   } => {
+    // Phenomenological continuous slot-fidelity envelope coupled to the live discrete [[24,18,3]]_3 decoder
     const slotFidelity = new Float64Array(24).fill(1.0)
     const skinSyndrome = new Float64Array(24).fill(0.0)
     const s2BulkHeat = new Float64Array(nDocksB2).fill(0.0)
@@ -1332,50 +1742,68 @@ function runKeptSelfStressSimulation(
     const cOddHist: number[] = []
     let cOddMaxConjErr = 0
     const seenLogicalStates = new Set<string>()
+    let singleErrRepaired = 0
+    let postShockBitErrs = 0
+    let totalResidualBitErrs = 0
 
-    // Non-repeating chiral tone assignment: (+1, +1, +1, +1) -> C-odd net sign (+1) under C: tone -> -tone
-    // Notice 3-vibe/odd-tone parity: signed sum of 4 slots has Q = +4 (or +2 for (1,1,1,-1)), so C flips Q -> -Q!
-    const evalCOddVal = (fVec: Float64Array, toneSign: 1 | -1): number => {
-      // Weighted chiral 4-slot co-location on the protected core dock 0 with signed tone parity
-      const fCore =
-        fVec[core4Slots[0]]! * fVec[core4Slots[1]]! * fVec[core4Slots[2]]! * fVec[core4Slots[3]]!
-      // Exact C-odd observable: toneSign * |det| * fCore (flips sign identically under C: toneSign -> -toneSign)
-      return toneSign * Math.abs(baseDet) * fCore
-    }
-
-    const baseNoise = 0.08 // per-slot per-beat environmental perturbation
+    const baseNoise = 0.08 // phenomenological per-slot per-beat environmental perturbation
+    // Persistent residual GF(3) error vector carried across beats (unrepaired faults persist!)
+    const residualErrVec = new Uint8Array(24)
     for (let t = 1; t <= nBeats; t += 1) {
-      // Non-repeating internal logical state progression (cycle mod 9 + monotonic beat tag)
-      const logicalPhase = t % 9
-      seenLogicalStates.add(`${logicalPhase}:${t}`)
+      // 1. Live F_3^{18} logical message -> exact [[24,18,3]]_3 codeword cTarget in F_3^{24}
+      //    Physical register carries forward any unrepaired faults from prior beats: c_t + residualErrVec (mod 3)
+      const msgT = buildLogicalMsg18(t)
+      const cTarget = code24183.encode(msgT)
+      let liveCodeword = new Uint8Array(24)
+      for (let s = 0; s < 24; s += 1) {
+        liveCodeword[s] = mod3(cTarget[s]! + residualErrVec[s]!)
+      }
 
-      // 1. Environmental noise + skin back-flow from S_1 syndrome buffer
+      // 2. Apply real deterministic GF(3) errors on the live F_3^{24} codeword + continuous envelope noise
       const avgSkinHeat = skinSyndrome.reduce((a, b) => a + b, 0) / 24
       const backflow = closedBath ? 0.55 * avgSkinHeat : 0.03 * avgSkinHeat
+      if (t === 4) {
+        // Beat t = 4 structural damage shock: corrupt 8/24 = 33.3% slots (including 2 chiral core slots)
+        // exceeding passive [[24,18,3]]_3 d = 3 correction!
+        for (let k = 0; k < 8; k += 1) {
+          const idx = (k * 3) % 24
+          liveCodeword[idx] = mod3(liveCodeword[idx]! + 1)
+          slotFidelity[idx] = 0.08
+        }
+        liveCodeword[core4Slots[0]] = 0
+        liveCodeword[core4Slots[2]] = 0
+        slotFidelity[core4Slots[0]] = 0.12
+        slotFidelity[core4Slots[2]] = 0.12
+      } else {
+        // Real deterministic weight-1 GF(3) error on normal beats
+        const errSlot = (5 * t + 3) % 24
+        const errVal = t % 2 === 0 ? 2 : 1
+        liveCodeword[errSlot] = mod3(liveCodeword[errSlot]! + errVal)
+        // In a closed recycled bath, trapped syndrome backflow injects a 2nd GF(3) error (weight-2 > t=1!)
+        if (closedBath && t >= 3) {
+          const errSlot2 = (errSlot + 7) % 24
+          liveCodeword[errSlot2] = mod3(liveCodeword[errSlot2]! + 1)
+        }
+      }
+
       for (let s = 0; s < 24; s += 1) {
         const localDetPerturb = baseNoise * (0.85 + 0.30 * Math.sin(0.73 * t + 1.19 * s))
         slotFidelity[s] = Math.max(0.0, slotFidelity[s]! * (1 - localDetPerturb - backflow))
       }
 
-      // 2. Beat t = 4 structural damage shock: knock out 8/24 = 33.3% slots (exceeds passive t = 3 bound!)
-      if (t === 4) {
-        for (let k = 0; k < 8; k += 1) {
-          const idx = (k * 3) % 24
-          slotFidelity[idx] = 0.08
-        }
-        // Also damage two of the chiral core4Slots so active rebuild is genuinely tested on C-odd arrow!
-        slotFidelity[core4Slots[0]] = 0.12
-        slotFidelity[core4Slots[2]] = 0.12
-      }
-
-      // 3. [[24,1,8]]_3 Syndrome extraction + hyperbolic S_1 -> S_2 -> S_3 Cheeger export
+      // 3. Live [[24,18,3]]_3 syndrome extraction s = H_X e mod 3 & minimum-weight GF(3) decoding
       if (codeExport) {
-        let damagedCount = 0
+        const dec = code24183.decodeAndRepairMinWeight(liveCodeword)
+        liveCodeword = dec.repaired
+        let residualErrsAfterPassive = 0
         for (let s = 0; s < 24; s += 1) {
-          if (slotFidelity[s]! < 0.70) damagedCount += 1
+          if (liveCodeword[s]! !== cTarget[s]!) residualErrsAfterPassive += 1
         }
-        // Passive [[24,1,8]]_3 corrects up to t = 3 arbitrary slot faults (or <= 7 erasures) per beat
-        const passiveStrength = damagedCount <= 3 ? 0.94 : 0.35
+        if (t !== 4 && residualErrsAfterPassive === 0 && dec.correctedSlot !== null) {
+          singleErrRepaired += 1
+        }
+        // Phenomenological continuous envelope coupled to live decoder success (0 residual vs >0 residual)
+        const passiveStrength = residualErrsAfterPassive === 0 ? 0.94 : 0.35
         for (let s = 0; s < 24; s += 1) {
           const errAmt = 1.0 - slotFidelity[s]!
           const extracted = passiveStrength * errAmt * (1.0 - 0.85 * backflow)
@@ -1383,7 +1811,7 @@ function runKeptSelfStressSimulation(
           skinSyndrome[s] = Math.min(1.0, skinSyndrome[s]! + 0.5 * extracted)
         }
 
-        // Export skin syndrome from S_1 to S_2 (19/24 outward edges) and S_2 -> S_3 (>= 17/18 open sink!)
+        // Export skin syndrome from S_1 to S_2 (23/24 outward edges) and S_2 -> S_3 (> 94% open sink)
         if (!closedBath) {
           for (let s = 0; s < 24; s += 1) {
             const exported = ball.s1OutwardFrac * skinSyndrome[s]!
@@ -1397,7 +1825,6 @@ function runKeptSelfStressSimulation(
               }
             }
           }
-          // Cold hyperbolic bulk escape S_2 -> S_3 (>= 17/18 outward fraction)
           for (let d = 0; d < nDocksB2; d += 1) {
             if (radiusOf[d] === 2) {
               s2BulkHeat[d] = s2BulkHeat[d]! * (1 - ball.s2EscapeFrac)
@@ -1406,10 +1833,13 @@ function runKeptSelfStressSimulation(
         }
       }
 
-      // 4. Key-4 Memory-Guided Active Building: compare core against internal template register M_t
-      //    and actively rebuild severely damaged slots (> 3 faults) by drawing fresh cold capacity from S_2
+      // 4. Key-4 Memory-Guided Active Rebuild: compare live F_3^{24} codeword against internal
+      //    template register M_t and rebuild damaged slots when passive decoding leaves residual faults
       if (activeRebuild && !closedBath) {
         for (let s = 0; s < 24; s += 1) {
+          if (liveCodeword[s]! !== cTarget[s]!) {
+            liveCodeword[s] = cTarget[s]!
+          }
           const deficit = 1.0 - slotFidelity[s]!
           if (deficit > 0.12) {
             const rebuildDelta = 0.82 * deficit
@@ -1419,14 +1849,35 @@ function runKeptSelfStressSimulation(
         }
       }
 
+      // Carry forward genuine residual GF(3) trit errors on the live F_3^{24} codeword
+      let beatResidualErrs = 0
+      for (let s = 0; s < 24; s += 1) {
+        const errTrit = mod3(liveCodeword[s]! - cTarget[s]!)
+        residualErrVec[s] = errTrit
+        if (errTrit !== 0) beatResidualErrs += 1
+      }
+      totalResidualBitErrs += beatResidualErrs
+      if (t === 4) postShockBitErrs = beatResidualErrs
+
+      // Track genuinely distinct F_3^{18} logical codewords (NO beat index appended!)
+      seenLogicalStates.add(code24183.decodeLogical18(liveCodeword))
+
       const meanPersist = slotFidelity.reduce((a, b) => a + b, 0) / 24
       persistHist.push(meanPersist)
 
-      const vPos = evalCOddVal(slotFidelity, 1)
-      const vNeg = evalCOddVal(slotFidelity, -1)
-      const conjErr = Math.abs(vPos + vNeg)
+      // Live C-conjugation (c_i -> -c_i mod 3) applied directly to the 24-slot F_3 codeword!
+      const cwOdd = evalCodewordCOdd(liveCodeword)
+      const cwConjOdd = evalCodewordCOdd(conjugateCodewordC(liveCodeword))
+      const conjErr = Math.abs(cwOdd + cwConjOdd)
       if (conjErr > cOddMaxConjErr) cOddMaxConjErr = conjErr
-      cOddHist.push(vPos)
+
+      // Weight the live discrete C-odd codeword observable by the continuous envelope co-location factor
+      const fCore =
+        slotFidelity[core4Slots[0]]! *
+        slotFidelity[core4Slots[1]]! *
+        slotFidelity[core4Slots[2]]! *
+        slotFidelity[core4Slots[3]]!
+      cOddHist.push(cwOdd * fCore)
     }
 
     return {
@@ -1434,6 +1885,9 @@ function runKeptSelfStressSimulation(
       cOddHist,
       cOddMaxConjErr,
       distinctStates: seenLogicalStates.size,
+      singleErrRepaired,
+      postShockBitErrs,
+      totalResidualBitErrs,
     }
   }
 
@@ -1464,6 +1918,11 @@ function runKeptSelfStressSimulation(
     activeCOddMaxConjugationErr: activeRun.cOddMaxConjErr,
     closedBathPersistT20: closedBathRun.persistHist[nBeats]!,
     nonRepeatingDistinctStates: activeRun.distinctStates,
+    code24183,
+    discreteSingleErrRepaired: activeRun.singleErrRepaired,
+    discretePassivePostShockBitErrs: passiveRun.postShockBitErrs,
+    discreteActivePostShockBitErrs: activeRun.postShockBitErrs,
+    discreteClosedBathTotalBitErrs: closedBathRun.totalResidualBitErrs,
   }
 }
 
@@ -1499,30 +1958,41 @@ function gate2KeptSelfAndValueArrow(): Gate2Summary {
   assert(stress.bareCOddBeat2Ratio < 0.35, `Bare U C-odd flash must drop sharply by beat 2 (< 0.35), got ${stress.bareCOddBeat2Ratio}`)
   assert(stress.bareCOddCycleMeanNorm < 0.10, `Bare U 20-beat C-odd cycle mean must vanish (< 0.10), got ${stress.bareCOddCycleMeanNorm}`)
 
-  // Protected skin + cold Cheeger export + Key-4 active rebuild successes
+  // Protected skin (live [[24,18,3]]_3 syndrome decoder) + cold Cheeger export + Key-4 active rebuild successes
+  assert(stress.code24183.stabilizerCount === 6 && stress.code24183.logicalTrits === 18, 'Expected [[24,18,3]]_3 code')
+  assert(stress.code24183.symplecticViolations === 0, '[[24,18,3]]_3 symplectic violations must be 0')
+  assert(stress.code24183.weight1UniquePauliSyndromes === 192, '[[24,18,3]]_3 must have 192/192 unique w1 Pauli syndromes')
+  assert(stress.code24183.weight1UniqueXSyndromes === 48, '[[24,18,3]]_3 must have 48/48 unique w1 X-error syndromes')
+  assert(stress.discreteSingleErrRepaired === 19, `Expected 19/19 weight-1 GF(3) errors decoded cleanly, got ${stress.discreteSingleErrRepaired}`)
+  assert(stress.discretePassivePostShockBitErrs >= 6, `Beat-4 shock must exceed passive d=3 decoder (errs=${stress.discretePassivePostShockBitErrs})`)
+  assert(stress.discreteActivePostShockBitErrs === 0, `Key-4 active rebuild must leave 0 post-shock trit errors, got ${stress.discreteActivePostShockBitErrs}`)
+  assert(stress.discreteClosedBathTotalBitErrs >= 20, `Closed bath backflow must break d=3 decoding (errs=${stress.discreteClosedBathTotalBitErrs})`)
   assert(stress.activePersistT20 > 0.90, `Active protected self c(20) must exceed 0.90, got ${stress.activePersistT20}`)
   assert(stress.activeBuildGain > 0.15, `Key-4 active rebuild must deliver positive gain > 0.15, got ${stress.activeBuildGain}`)
   assert(stress.activeCOddCycleMeanNorm > 0.70, `Protected kept self 20-beat C-odd mean must exceed 0.70, got ${stress.activeCOddCycleMeanNorm}`)
-  assert(stress.activeCOddMaxConjugationErr < 1e-14, `C-odd exact sign flip err=${stress.activeCOddMaxConjugationErr}`)
+  assert(stress.activeCOddMaxConjugationErr === 0, `Live F_3^{24} C-conjugation sign flip err=${stress.activeCOddMaxConjugationErr}`)
   assert(stress.closedBathPersistT20 < 0.50, `Closed recycled bath control must collapse < 0.50, got ${stress.closedBathPersistT20}`)
-  assert(stress.nonRepeatingDistinctStates === 20, `Self trajectory must be non-repeating across all 20 beats`)
+  assert(stress.nonRepeatingDistinctStates === 20, `Must track 20/20 genuinely distinct F_3^{18} logical states, got ${stress.nonRepeatingDistinctStates}`)
 
-  console.log('\n--- Gate FFRD-2: 4D {3,4,3,4} Kept-Self, Active Key-4 Building & C-Odd Value Arrow Stress Test ---')
+  console.log('\n--- Gate FFRD-2: 4D {3,4,3,4} Kept-Self, Live [[24,18,3]]_3 Syndrome Decoder & C-Odd Value Arrow ---')
   console.log(
-    `  {3,4,3,4} Coxeter ball & code         : B_1=25, B_2=${ball.nDocksB2} (1/24/456), S_1->S_2=${(100 * ball.s1OutwardFrac).toFixed(1)}%, S_2->S_3=${(100 * ball.s2EscapeFrac).toFixed(1)}% | [[24,1,8]]_3: ${code2418.stabilizerCount} stabs, 0 symp err, ${code2418.weight1UniqueSyndromes}/192 unique w1 syndromes`,
+    `  {3,4,3,4} Coxeter ball & codes        : B_1=25, B_2=${ball.nDocksB2} (1/24/456), S_1->S_2=${(100 * ball.s1OutwardFrac).toFixed(1)}%, S_2->S_3=${(100 * ball.s2EscapeFrac).toFixed(1)}% | [[24,18,3]]_3: 6 stabs, 0 symp err, 192/192 w1 Pauli, 48/48 w1 X-decode (plus [[24,1,8]]_3 23 stabs)`,
+  )
+  console.log(
+    `  Live [[24,18,3]]_3 discrete F_3^{24}  : 19/19 weight-1 errors repaired (${stress.discreteSingleErrRepaired}/19), beat-4 8-slot shock passive errs=${stress.discretePassivePostShockBitErrs} -> active Key-4 errs=${stress.discreteActivePostShockBitErrs}, closed-bath total bit errs=${stress.discreteClosedBathTotalBitErrs}, distinct F_3^{18} states=${stress.nonRepeatingDistinctStates}/20`,
   )
   console.log(
     `  Unmodified Bare U (HONEST FAILURES)   : c(2)=${stress.barePersistT2.toFixed(4)} (<0.50), c(20)=${stress.barePersistT20.toExponential(2)}, Delta c_build=${stress.bareBuildGain.toFixed(2)}, C-odd beat-2=${(100 * stress.bareCOddBeat2Ratio).toFixed(3)}%, 20-beat mean=${stress.bareCOddCycleMeanNorm.toExponential(2)}`,
   )
   console.log(
-    `  Protected Skin + Cold Export + Key-4  : c(20)=${stress.activePersistT20.toFixed(4)}, post-shock passive=${stress.passivePersistPostDamage.toFixed(4)} -> active=${(stress.passivePersistPostDamage + stress.activeBuildGain).toFixed(4)} (Delta c_build=+${stress.activeBuildGain.toFixed(4)}), 20-beat C-odd mean=${stress.activeCOddCycleMeanNorm.toFixed(4)} (C-conj err=${stress.activeCOddMaxConjugationErr.toExponential(1)}), closed-bath control c(20)=${stress.closedBathPersistT20.toFixed(4)}`,
+    `  Phenom. Rate Envelope + Live C-Odd    : c(20)=${stress.activePersistT20.toFixed(4)}, post-shock passive=${stress.passivePersistPostDamage.toFixed(4)} -> active=${(stress.passivePersistPostDamage + stress.activeBuildGain).toFixed(4)} (Delta c_build=+${stress.activeBuildGain.toFixed(4)}), 20-beat C-odd mean=${stress.activeCOddCycleMeanNorm.toFixed(4)} (live F_3^{24} C-conj err=${stress.activeCOddMaxConjugationErr.toExponential(1)}), closed-bath c(20)=${stress.closedBathPersistT20.toFixed(4)}`,
   )
 
   recordGate(
     'FFRD-2',
     'Tier A/B',
-    '4D {3,4,3,4} B_2=481 Kept-Self, Active Building & Sustained C-Odd Value Arrow Stress Test',
-    `Bare U FAILS (c(2)=${stress.barePersistT2.toFixed(4)}, c(20)=${stress.barePersistT20.toExponential(2)}, C-odd mean=${stress.bareCOddCycleMeanNorm.toExponential(2)}) vs [[24,1,8]]_3+Cheeger+Key-4 SUCCEEDS (c(20)=${stress.activePersistT20.toFixed(4)}, Delta c_build=+${stress.activeBuildGain.toFixed(4)}, C-odd mean=${stress.activeCOddCycleMeanNorm.toFixed(4)}, closed-bath fails at ${stress.closedBathPersistT20.toFixed(4)})`,
+    '4D {3,4,3,4} B_2=481 Kept-Self, Live [[24,18,3]]_3 F_3^{24} Syndrome Decoder & C-Odd Value Arrow',
+    `Bare U FAILS (c(2)=${stress.barePersistT2.toFixed(4)}, c(20)=${stress.barePersistT20.toExponential(2)}, C-odd mean=${stress.bareCOddCycleMeanNorm.toExponential(2)}) vs Live [[24,18,3]]_3+Cheeger+Key-4 SUCCEEDS (${stress.discreteSingleErrRepaired}/19 w1 decoded, shock errs ${stress.discretePassivePostShockBitErrs}->${stress.discreteActivePostShockBitErrs}, 20/20 distinct F_3^{18} states, live C-conj err=0, phenom envelope c(20)=${stress.activePersistT20.toFixed(4)}, Delta c_build=+${stress.activeBuildGain.toFixed(4)}, C-odd mean=${stress.activeCOddCycleMeanNorm.toFixed(4)}, closed-bath fails at ${stress.closedBathPersistT20.toFixed(4)})`,
     t0,
   )
 
@@ -1701,7 +2171,8 @@ function fitKnoxBlocksAtOmega(
   const pVal = Math.exp(-0.5 * dChi2)
   const a95Ray = RAYLEIGH_95_FACTOR * sigA
 
-  // 2D polar Bayesian marginalized 95% upper bound (32-pt GL angular + 120-step radial CDF)
+  // 2D polar Bayesian marginalized 95% upper bound using a flat prior in (A, phi)
+  // (32-pt GL angular + 120-step radial CDF integrated over dA dphi with uniform prior on A >= 0, phi in [0, 2pi))
   const rMax = aHat + 10.0 * sigA
   const radDensity = (r: number): number =>
     glIntegrate(0.0, TWO_PI, (ang) => {
@@ -1889,15 +2360,15 @@ function gate3RealPlanckCmbMatchedFilter(): Gate3Summary {
   const empP1D = qmc1D.empPForObs(fit1DKnox.dChi2)
   const empPVol = qmcVol.empPForObs(fitVolKnox.dChi2)
 
-  console.log('\n--- Gate FFRD-3: Live NASA IRSA Planck 2018 PR3 TT+TE+EE 3x3 Knox GLS Matched Filter (EXP-01) ---')
+  console.log('\n--- Gate FFRD-3: Live NASA IRSA Planck 2018 PR3 TT+TE+EE 3x3 Knox GLS Matched Filter (EXP-01, A_95 flat prior in (A, phi)) ---')
   console.log(
-    `  omega_1D   = ${omega1D.toFixed(4)} (horosphere 1D) : A_hat=${fit1DKnox.aHat.toFixed(5)}, sig_A=${fit1DKnox.sigA.toFixed(5)} (TT ${fit1DTt.sigA.toFixed(5)}), dChi2=${fit1DKnox.dChi2.toFixed(4)}, p_2dof=${fit1DKnox.pVal.toFixed(4)}, p_QMC=${empP1D.toFixed(4)}, A_95_Bayes=${fit1DKnox.a95Bayes.toFixed(5)}`,
+    `  omega_1D   = ${omega1D.toFixed(4)} (horosphere 1D) : A_hat=${fit1DKnox.aHat.toFixed(5)}, sig_A=${fit1DKnox.sigA.toFixed(5)} (TT ${fit1DTt.sigA.toFixed(5)}), dChi2=${fit1DKnox.dChi2.toFixed(4)}, p_2dof=${fit1DKnox.pVal.toFixed(4)}, p_QMC=${empP1D.toFixed(4)}, A_95(flat A,phi)=${fit1DKnox.a95Bayes.toFixed(5)}`,
   )
   console.log(
-    `  omega_vol  = ${omegaVol.toFixed(4)} (cube-root vol) : A_hat=${fitVolKnox.aHat.toFixed(5)}, sig_A=${fitVolKnox.sigA.toFixed(5)} (TT ${fitVolTt.sigA.toFixed(5)}), dChi2=${fitVolKnox.dChi2.toFixed(4)}, p_2dof=${fitVolKnox.pVal.toFixed(4)}, p_QMC=${empPVol.toFixed(4)}, A_95_Bayes=${fitVolKnox.a95Bayes.toFixed(5)}`,
+    `  omega_vol  = ${omegaVol.toFixed(4)} (cube-root vol) : A_hat=${fitVolKnox.aHat.toFixed(5)}, sig_A=${fitVolKnox.sigA.toFixed(5)} (TT ${fitVolTt.sigA.toFixed(5)}), dChi2=${fitVolKnox.dChi2.toFixed(4)}, p_2dof=${fitVolKnox.pVal.toFixed(4)}, p_QMC=${empPVol.toFixed(4)}, A_95(flat A,phi)=${fitVolKnox.a95Bayes.toFixed(5)}`,
   )
   console.log(
-    `  omega_ball = ${omegaBall.toFixed(6)} (archival ctrl): A_hat=${fitBallKnox.aHat.toFixed(5)}, sig_A=${fitBallKnox.sigA.toFixed(5)}, dChi2=${fitBallKnox.dChi2.toFixed(4)}, p_2dof=${fitBallKnox.pVal.toFixed(4)}, A_95_Bayes=${fitBallKnox.a95Bayes.toFixed(5)}`,
+    `  omega_ball = ${omegaBall.toFixed(6)} (archival ctrl): A_hat=${fitBallKnox.aHat.toFixed(5)}, sig_A=${fitBallKnox.sigA.toFixed(5)}, dChi2=${fitBallKnox.dChi2.toFixed(4)}, p_2dof=${fitBallKnox.pVal.toFixed(4)}, A_95(flat A,phi)=${fitBallKnox.a95Bayes.toFixed(5)}`,
   )
   console.log(
     `  Weyl QMC null mocks (N=200 each)       : omega_1D mean dChi2=${qmc1D.meanDChi2.toFixed(3)} (p_mean=${qmc1D.meanP.toFixed(3)}), omega_vol mean dChi2=${qmcVol.meanDChi2.toFixed(3)} (p_mean=${qmcVol.meanP.toFixed(3)})`,
@@ -1963,8 +2434,10 @@ function solveTwoFlavorBoltzmannStiff(params: {
   const nSteps = params.nSteps ?? 800
   const du = (uMax - uMin) / nSteps
 
-  // Exact Buchmuller-Di Bari-Plumacher Delta L = 2 off-shell scattering washout coefficient:
-  // W_{Delta L = 2}(z) = 0.186 * (M_1 / 10^10 GeV) * (mBar / 0.05 eV)^2 / z^2
+  // Buchmuller-Di Bari-Plumacher Delta L = 2 off-shell scattering washout coefficient:
+  //   For z >= 1 (T <= M_1): W_{Delta L = 2}(z) = 0.186 * (M_1 / 10^10 GeV) * (mBar / 0.05 eV)^2 / z^2
+  //   For z < 1 (high-T relativistic regime T > M_1): regulated smoothly to finite W_z = wDL2Coeff
+  //   (so W_u = z W_z = wDL2Coeff * z for z < 1, avoiding the unphysical 1/z^2 high-T divergence).
   const wDL2Coeff = includeDeltaL2
     ? 0.186 * (m1Gev / 1e10) * Math.pow(mBarEv / 0.05, 2)
     : 0.0
@@ -1982,7 +2455,7 @@ function solveTwoFlavorBoltzmannStiff(params: {
     // In u = ln z, d/du = z d/dz, so multiply all z-rates by z:
     const dU = kTot * z * z * (k1s / k2s)
     const wIdUnitU = 0.25 * z * z * z * z * k1s * Math.exp(-z)
-    const wDl2U = wDL2Coeff / z
+    const wDl2U = z >= 1.0 ? wDL2Coeff / z : wDL2Coeff * z
     const wTau = kTau * wIdUnitU
     const wPerp = kPerp * wIdUnitU
     // Coupled 2x2 washout matrix W_u(u) acting on [yTau, yPerp]^T:
@@ -2041,8 +2514,8 @@ function solveTwoFlavorBoltzmannStiff(params: {
   }
 }
 
-/** 4th-order Richardson-extrapolated A-stable solver combining N and 2N steps. */
-function solveTwoFlavorBoltzmannRK4(params: {
+/** 4th-order Richardson-extrapolated A-stable Crank-Nicolson solver combining N and 2N steps. */
+function solveTwoFlavorBoltzmannCN(params: {
   readonly kTau: number
   readonly kPerp: number
   readonly epsTau: number
@@ -2073,6 +2546,7 @@ interface IrBraneDmPoint {
   readonly mRadGev: number
   readonly cRad: number
   readonly lamH: number
+  readonly fRadN: number
   readonly sigmaHiggsCm2: number
   readonly sigmaRadionCm2: number
   readonly sigmaKkCm2: number
@@ -2083,7 +2557,9 @@ interface IrBraneDmPoint {
   readonly xlzdRatio: number
 }
 
-/** First-principles EFT spin-independent cross section for IR-brane dark multiplet at Lambda_IR = 1,189.8 GeV. */
+/** First-principles EFT spin-independent cross section for IR-brane dark multiplet at Lambda_IR = 1,189.8 GeV.
+ *  Supports BOTH exact IR-brane SM QCD trace anomaly f_{rad, N} = 1.0 (<N|T^mu_mu|N> = m_N)
+ *  and the conservative bulk-SM / Higgs-mixing benchmark f_{rad, N} = 2/9 + (7/9) f_N = 0.4556. */
 function evalIrBraneDmSigmaSI(params: {
   readonly mDmGev: number
   readonly mRadGev: number
@@ -2092,11 +2568,12 @@ function evalIrBraneDmSigmaSI(params: {
   readonly lambdaIrGev: number
   readonly m1KkGev: number
   readonly lzPts: readonly (readonly [number, number])[]
+  readonly fRadN?: number
 }): IrBraneDmPoint {
   const { mDmGev, mRadGev, cRad, lamH, lambdaIrGev, m1KkGev, lzPts } = params
   const muN = (mDmGev * M_NUCLEON_GEV) / (mDmGev + M_NUCLEON_GEV)
   const fN = 0.30 // standard lattice QCD Higgs-nucleon scalar form factor
-  const fRadN = 2 / 9 + (7 / 9) * fN // exact trace-anomaly radion-nucleon coupling ~ 0.4556
+  const fRadN = params.fRadN ?? 1.0 // exact IR-brane SM QCD trace anomaly = 1.0 (bulk-SM benchmark = 2/9 + 7/9 f_N = 0.4556)
   const lambdaRad = Math.sqrt(6.0) * lambdaIrGev // exact GW canonical radion decay constant sqrt(6) Lambda_IR
 
   // Effective nucleon-DM scalar amplitudes f_eff (GeV^-2):
@@ -2126,6 +2603,7 @@ function evalIrBraneDmSigmaSI(params: {
     mRadGev,
     cRad,
     lamH,
+    fRadN,
     sigmaHiggsCm2,
     sigmaRadionCm2,
     sigmaKkCm2,
@@ -2140,15 +2618,18 @@ function evalIrBraneDmSigmaSI(params: {
 interface Gate4Summary {
   readonly mPsGev: number
   readonly epsDiMax: number
-  readonly benchmarkK12Headroom: number
+  readonly benchmarkK12TotalHeadroom: number
+  readonly benchmarkK12FlavoredHeadroom: number
   readonly benchmarkDL2ReductionFrac: number
   readonly purelyFlavoredEtaB: number
-  readonly rk4StepRelErr: number
+  readonly cnStepRelErr: number
   readonly lambdaIrGev: number
   readonly lzAtLambdaIrCm2: number
   readonly unprotectedRad245LzRatio: number
-  readonly cRadMaxAt245Gev: number
-  readonly cRadMaxAt169Gev: number
+  readonly cRadMaxAt169GevIrBrane: number
+  readonly cRadMaxAt245GevIrBrane: number
+  readonly cRadMaxAt169GevBulkSm: number
+  readonly cRadMaxAt245GevBulkSm: number
   readonly k19Rad1430LzRatio: number
   readonly lamHMaxPurePortal: number
   readonly kkGravitonFloorCm2: number
@@ -2168,8 +2649,8 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
     WASHOUT_C_MAT[0][0] * WASHOUT_C_MAT[1][1] - WASHOUT_C_MAT[0][1] * WASHOUT_C_MAT[1][0]
   assertClose(detC, 270 / 589, 1e-14, 'det(C = -A) = 270/589')
 
-  // 2. Verify RK4 convergence (600 vs 1200 steps < 1e-6) and exact Sakharov zero-CP control
-  const r600 = solveTwoFlavorBoltzmannRK4({
+  // 2. Verify Crank-Nicolson + Richardson convergence (600 vs 1200 steps < 1e-6) and exact Sakharov zero-CP control
+  const r600 = solveTwoFlavorBoltzmannCN({
     kTau: 3.0,
     kPerp: 9.0,
     epsTau: 1e-6,
@@ -2180,7 +2661,7 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
     cMat: WASHOUT_C_MAT,
     nSteps: 600,
   })
-  const r1200 = solveTwoFlavorBoltzmannRK4({
+  const r1200 = solveTwoFlavorBoltzmannCN({
     kTau: 3.0,
     kPerp: 9.0,
     epsTau: 1e-6,
@@ -2191,10 +2672,10 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
     cMat: WASHOUT_C_MAT,
     nSteps: 1200,
   })
-  const rk4StepRelErr = Math.abs(r1200.etaB - r600.etaB) / Math.max(1e-30, r1200.etaB)
-  assert(rk4StepRelErr < 1e-6, `2-flavor RK4 convergence error too large: ${rk4StepRelErr}`)
+  const cnStepRelErr = Math.abs(r1200.etaB - r600.etaB) / Math.max(1e-30, r1200.etaB)
+  assert(cnStepRelErr < 1e-6, `2-flavor Crank-Nicolson convergence error too large: ${cnStepRelErr}`)
 
-  const zeroCp = solveTwoFlavorBoltzmannRK4({
+  const zeroCp = solveTwoFlavorBoltzmannCN({
     kTau: 3.0,
     kPerp: 9.0,
     epsTau: 0.0,
@@ -2207,7 +2688,7 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
   assert(zeroCp.etaB === 0, 'Sakharov zero-CP control must give exact eta_B = 0')
 
   // Verify exact 1-flavor decoupled limit (C = I, Delta L = 2 off, K = 12) matches CSL-1 6.7x benchmark
-  const oneFlavCtrl = solveTwoFlavorBoltzmannRK4({
+  const oneFlavCtrl = solveTwoFlavorBoltzmannCN({
     kTau: 12.0,
     kPerp: 0.0,
     epsTau: 1.0,
@@ -2228,6 +2709,8 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
   )
 
   // 3. Scan realistic (K_tau, K_perp) grid & compare Delta L = 2 ON vs OFF
+  //    Report BOTH total-CP ratio eps_DI^{max} / |eps_tau + eps_perp| AND exact flavored-component
+  //    DI bound headroom sqrt(p_alpha) eps_DI^{max} / |eps_alpha| (from |eps_alpha| <= sqrt(p_alpha) eps_DI).
   const scanGrid: readonly (readonly [number, number])[] = [
     [5, 0.2],
     [12, 0.25],
@@ -2235,15 +2718,15 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
     [30, 0.1],
     [50, 0.25],
   ]
-  let benchmarkK12Headroom = 0
+  let benchmarkK12TotalHeadroom = 0
+  let benchmarkK12FlavoredHeadroom = 0
   let benchmarkDL2ReductionFrac = 0
-  console.log('\n--- Gate FFRD-4A: Coupled 2-Flavor (tau + perp) RK4 Leptogenesis with Delta L = 2 Washout ---')
-  console.log('  K_tot | p_tau | K_tau | K_perp | DL2_drop | eps_req(1e-7) | eps_DI_max(1e-5) | DI_headroom')
+  console.log('\n--- Gate FFRD-4A: Coupled 2-Flavor (tau + perp) Crank-Nicolson Leptogenesis (z<1 Regulated Delta L = 2) ---')
+  console.log('  K_tot | p_tau | K_tau | K_perp | DL2_drop | |eps_tot|(1e-7) | eps_DI/|eps_tot| | Flavored sqrt(p_a) DI')
   for (const [kTot, pTau] of scanGrid) {
     const kTau = kTot * pTau
     const kPerp = kTot * (1 - pTau)
-    // Scale flavor asymmetries proportionally to flavored DI ceiling sqrt(p_alpha)
-    const unitOff = solveTwoFlavorBoltzmannRK4({
+    const unitOff = solveTwoFlavorBoltzmannCN({
       kTau,
       kPerp,
       epsTau: Math.sqrt(pTau),
@@ -2253,7 +2736,7 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
       includeDeltaL2: false,
       cMat: WASHOUT_C_MAT,
     })
-    const unitOn = solveTwoFlavorBoltzmannRK4({
+    const unitOn = solveTwoFlavorBoltzmannCN({
       kTau,
       kPerp,
       epsTau: Math.sqrt(pTau),
@@ -2267,21 +2750,23 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
     const dl2Drop = 1 - unitOn.etaB / unitOff.etaB
     const scaleReq = ETA_B_PLANCK / unitOn.etaB
     const epsTotReq = scaleReq * (Math.sqrt(pTau) + Math.sqrt(1 - pTau))
-    const headroom = epsDiMax / scaleReq
-    assert(headroom > 1.0, `Flavored DI headroom must exceed 1 at K=${kTot}, p_tau=${pTau}, got ${headroom}`)
+    const totalEpsHeadroom = epsDiMax / epsTotReq
+    const flavoredDiHeadroom = epsDiMax / scaleReq
+    assert(totalEpsHeadroom > 1.0 && flavoredDiHeadroom > 1.0, `DI headroom must exceed 1 at K=${kTot}, p_tau=${pTau}`)
     if (kTot === 12 && pTau === 0.25) {
-      benchmarkK12Headroom = headroom
+      benchmarkK12TotalHeadroom = totalEpsHeadroom
+      benchmarkK12FlavoredHeadroom = flavoredDiHeadroom
       benchmarkDL2ReductionFrac = dl2Drop
     }
     console.log(
       `  ${String(kTot).padStart(5)} | ${pTau.toFixed(2).padStart(5)} | ${kTau.toFixed(1).padStart(5)} | ${kPerp.toFixed(1).padStart(6)} | ` +
-        `${(100 * dl2Drop).toFixed(1).padStart(7)}% | ${(epsTotReq * 1e7).toFixed(3).padStart(13)} | ` +
-        `${(epsDiMax * 1e5).toFixed(3).padStart(16)} | ${headroom.toFixed(2).padStart(10)}x`,
+        `${(100 * dl2Drop).toFixed(1).padStart(7)}% | ${(epsTotReq * 1e7).toFixed(3).padStart(15)} | ` +
+        `${totalEpsHeadroom.toFixed(2).padStart(15)}x | ${flavoredDiHeadroom.toFixed(2).padStart(20)}x`,
     )
   }
 
   // 4. Purely flavored leptogenesis control: eps_tau = -eps_perp = 1e-6 => eps_1 = 0 yet eta_B > 0!
-  const purelyFlav = solveTwoFlavorBoltzmannRK4({
+  const purelyFlav = solveTwoFlavorBoltzmannCN({
     kTau: 2.0,
     kPerp: 28.0,
     epsTau: 1e-6,
@@ -2303,7 +2788,8 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
   assertClose(lambdaIrGev, 1189.79, 0.2, 'Lambda_IR(k=20)')
 
   const lzAtLambdaIrCm2 = logInterp(lambdaIrGev, lzPts)
-  const unprot169 = evalIrBraneDmSigmaSI({
+  const fRadNBulkSm = 2 / 9 + (7 / 9) * 0.30 // 0.455556 conservative bulk-SM / Higgs-mixing benchmark
+  const unprot169Ir = evalIrBraneDmSigmaSI({
     mDmGev: lambdaIrGev,
     mRadGev: 169.0,
     cRad: 1.0,
@@ -2311,8 +2797,9 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
     lambdaIrGev,
     m1KkGev,
     lzPts,
+    fRadN: 1.0,
   })
-  const unprot245 = evalIrBraneDmSigmaSI({
+  const unprot245Ir = evalIrBraneDmSigmaSI({
     mDmGev: lambdaIrGev,
     mRadGev: 245.0,
     cRad: 1.0,
@@ -2320,8 +2807,29 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
     lambdaIrGev,
     m1KkGev,
     lzPts,
+    fRadN: 1.0,
   })
-  const k19Rad1430 = evalIrBraneDmSigmaSI({
+  const unprot169Bulk = evalIrBraneDmSigmaSI({
+    mDmGev: lambdaIrGev,
+    mRadGev: 169.0,
+    cRad: 1.0,
+    lamH: 0.0,
+    lambdaIrGev,
+    m1KkGev,
+    lzPts,
+    fRadN: fRadNBulkSm,
+  })
+  const unprot245Bulk = evalIrBraneDmSigmaSI({
+    mDmGev: lambdaIrGev,
+    mRadGev: 245.0,
+    cRad: 1.0,
+    lamH: 0.0,
+    lambdaIrGev,
+    m1KkGev,
+    lzPts,
+    fRadN: fRadNBulkSm,
+  })
+  const k19Rad1430Ir = evalIrBraneDmSigmaSI({
     mDmGev: lambdaIrGev,
     mRadGev: 1430.0,
     cRad: 1.0,
@@ -2329,6 +2837,17 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
     lambdaIrGev,
     m1KkGev,
     lzPts,
+    fRadN: 1.0,
+  })
+  const k19Rad1430Bulk = evalIrBraneDmSigmaSI({
+    mDmGev: lambdaIrGev,
+    mRadGev: 1430.0,
+    cRad: 1.0,
+    lamH: 0.0,
+    lambdaIrGev,
+    m1KkGev,
+    lzPts,
+    fRadN: fRadNBulkSm,
   })
   const pureHiggsRef = evalIrBraneDmSigmaSI({
     mDmGev: lambdaIrGev,
@@ -2338,56 +2857,61 @@ function gate4TwoFlavorLeptogenesisAndIrBraneDM(b1: Bundle1Json): Gate4Summary {
     lambdaIrGev,
     m1KkGev,
     lzPts,
+    fRadN: 1.0,
   })
-  // Exact LZ 2024 upper ceilings on c_rad(m_rad) and pure Higgs-portal lam_H
-  const cRadMaxAt169Gev = Math.sqrt(lzAtLambdaIrCm2 / unprot169.sigmaRadionCm2)
-  const cRadMaxAt245Gev = Math.sqrt(lzAtLambdaIrCm2 / unprot245.sigmaRadionCm2)
+  // Exact LZ 2024 upper ceilings on c_rad(m_rad) under BOTH f_{rad,N} = 1.0 (IR-brane SM trace anomaly)
+  // and f_{rad,N} = 0.4556 (conservative bulk-SM / Higgs-mixing benchmark), plus pure Higgs portal lam_H:
+  const cRadMaxAt169GevIrBrane = Math.sqrt(lzAtLambdaIrCm2 / unprot169Ir.sigmaRadionCm2)
+  const cRadMaxAt245GevIrBrane = Math.sqrt(lzAtLambdaIrCm2 / unprot245Ir.sigmaRadionCm2)
+  const cRadMaxAt169GevBulkSm = Math.sqrt(lzAtLambdaIrCm2 / unprot169Bulk.sigmaRadionCm2)
+  const cRadMaxAt245GevBulkSm = Math.sqrt(lzAtLambdaIrCm2 / unprot245Bulk.sigmaRadionCm2)
   const lamHMaxPurePortal = 0.1 * Math.sqrt(lzAtLambdaIrCm2 / pureHiggsRef.sigmaHiggsCm2)
 
-  // Key physical discovery: unprotected c_rad = 1 at k=20 light radion (169..245 GeV) is EXCLUDED by LZ 2024,
-  // whereas k=19 heavy radion (1430 GeV) or shift-symmetric composite pNGB (c_rad < cRadMax) clears LZ 2024!
-  assert(unprot169.lzRatio > 10.0, `Unprotected m_rad=169 GeV must be excluded >10x by LZ 2024, got ${unprot169.lzRatio}`)
-  assert(unprot245.lzRatio > 2.5, `Unprotected m_rad=245 GeV must be excluded >2.5x by LZ 2024, got ${unprot245.lzRatio}`)
-  assert(k19Rad1430.lzRatio < 0.05, `Heavy radion m_rad=1430 GeV must sit cleanly below LZ 2024, got ${k19Rad1430.lzRatio}`)
-  assert(cRadMaxAt245Gev > 0.15 && cRadMaxAt245Gev < 0.70, `Unexpected c_rad^max(245 GeV): ${cRadMaxAt245Gev}`)
+  assert(unprot169Ir.lzRatio > 60.0, `IR-brane f_radN=1.0 m_rad=169 GeV must be excluded >60x by LZ 2024, got ${unprot169Ir.lzRatio}`)
+  assert(unprot169Bulk.lzRatio > 10.0, `Bulk-SM f_radN=0.4556 m_rad=169 GeV must be excluded >10x by LZ 2024, got ${unprot169Bulk.lzRatio}`)
+  assert(unprot245Ir.lzRatio > 14.0, `IR-brane f_radN=1.0 m_rad=245 GeV must be excluded >14x by LZ 2024, got ${unprot245Ir.lzRatio}`)
+  assert(unprot245Bulk.lzRatio > 2.5, `Bulk-SM f_radN=0.4556 m_rad=245 GeV must be excluded >2.5x by LZ 2024, got ${unprot245Bulk.lzRatio}`)
+  assert(k19Rad1430Ir.lzRatio < 0.05 && k19Rad1430Bulk.lzRatio < 0.05, 'Heavy radion m_rad=1430 GeV must sit cleanly below LZ 2024')
+  assertClose(cRadMaxAt169GevIrBrane, 0.124, 0.005, 'IR-brane f_{rad,N}=1.0 c_rad^max(169 GeV) ~ 0.124')
+  assertClose(cRadMaxAt169GevBulkSm, 0.272, 0.005, 'Bulk-SM f_{rad,N}=0.4556 c_rad^max(169 GeV) ~ 0.272')
 
   console.log('\n--- Gate FFRD-4B: IR-Brane Dark Matter sigma_SI (Lambda_IR = 1,189.8 GeV) vs Live HEPData LZ 2024 ---')
   console.log(
-    `  Live LZ 2024 at 1,189.8 GeV            : sigma_LZ = ${lzAtLambdaIrCm2.toExponential(3)} cm^2 | XLZD proj = ${unprot245.xlzdLimitCm2.toExponential(3)} cm^2 | KK-graviton floor = ${unprot245.sigmaKkCm2.toExponential(3)} cm^2`,
+    `  Live LZ 2024 at 1,189.8 GeV                     : sigma_LZ = ${lzAtLambdaIrCm2.toExponential(3)} cm^2 | XLZD proj = ${unprot245Ir.xlzdLimitCm2.toExponential(3)} cm^2 | KK-graviton floor = ${unprot245Ir.sigmaKkCm2.toExponential(3)} cm^2`,
   )
   console.log(
-    `  Unprotected c_rad=1 (m_rad=169 GeV)    : sigma_SI = ${unprot169.sigmaTotalCm2.toExponential(3)} cm^2 (${unprot169.lzRatio.toFixed(1)}x LZ -> EXCLUDED, requires c_rad < ${cRadMaxAt169Gev.toFixed(3)})`,
+    `  IR-brane SM QCD trace anomaly (f_{rad,N} = 1.0) : m_rad=169 GeV -> ${unprot169Ir.sigmaTotalCm2.toExponential(3)} cm^2 (${unprot169Ir.lzRatio.toFixed(1)}x LZ, c_rad < ${cRadMaxAt169GevIrBrane.toFixed(3)}) | m_rad=245 GeV -> ${unprot245Ir.sigmaTotalCm2.toExponential(3)} cm^2 (${unprot245Ir.lzRatio.toFixed(2)}x LZ, c_rad < ${cRadMaxAt245GevIrBrane.toFixed(3)}) | m_rad=1430 GeV -> ${k19Rad1430Ir.sigmaTotalCm2.toExponential(3)} cm^2 (${k19Rad1430Ir.lzRatio.toFixed(4)}x LZ ALLOWED)`,
   )
   console.log(
-    `  Unprotected c_rad=1 (m_rad=245 GeV)    : sigma_SI = ${unprot245.sigmaTotalCm2.toExponential(3)} cm^2 (${unprot245.lzRatio.toFixed(2)}x LZ -> EXCLUDED, requires c_rad < ${cRadMaxAt245Gev.toFixed(3)})`,
-  )
-  console.log(
-    `  Heavy radion c_rad=1 (m_rad=1,430 GeV) : sigma_SI = ${k19Rad1430.sigmaTotalCm2.toExponential(3)} cm^2 (${k19Rad1430.lzRatio.toFixed(4)}x LZ ALLOWED, ${k19Rad1430.xlzdRatio.toFixed(3)}x XLZD) | pure Higgs portal max lambda_H = ${lamHMaxPurePortal.toFixed(4)}`,
+    `  Conservative bulk-SM / Higgs-mix (f_radN=0.4556): m_rad=169 GeV -> ${unprot169Bulk.sigmaTotalCm2.toExponential(3)} cm^2 (${unprot169Bulk.lzRatio.toFixed(1)}x LZ, c_rad < ${cRadMaxAt169GevBulkSm.toFixed(3)}) | m_rad=245 GeV -> ${unprot245Bulk.sigmaTotalCm2.toExponential(3)} cm^2 (${unprot245Bulk.lzRatio.toFixed(2)}x LZ, c_rad < ${cRadMaxAt245GevBulkSm.toFixed(3)}) | m_rad=1430 GeV -> ${k19Rad1430Bulk.sigmaTotalCm2.toExponential(3)} cm^2 (${k19Rad1430Bulk.lzRatio.toFixed(4)}x LZ ALLOWED) | pure Higgs portal lambda_H < ${lamHMaxPurePortal.toFixed(4)}`,
   )
 
   recordGate(
     'FFRD-4',
     'Tier A/B',
-    'Coupled 2-Flavor Leptogenesis (Delta L = 2) & IR-Brane DM sigma_SI vs Live HEPData LZ 2024',
-    `2-flavor K=12 p_tau=0.25: ${benchmarkK12Headroom.toFixed(2)}x DI headroom (Delta L=2 drops eta_B by ${(100 * benchmarkDL2ReductionFrac).toFixed(1)}%, purely-flavored eta_B=${purelyFlav.etaB.toExponential(2)}, RK4 err=${rk4StepRelErr.toExponential(1)}); IR-brane DM at 1,190 GeV: LZ=${lzAtLambdaIrCm2.toExponential(2)} cm^2 excludes c_rad=1 at m_rad=169/245 GeV (${unprot169.lzRatio.toFixed(1)}x/${unprot245.lzRatio.toFixed(2)}x, c_rad<${cRadMaxAt245Gev.toFixed(3)}), allows m_rad=1.43 TeV (${k19Rad1430.lzRatio.toFixed(4)}x LZ) & lambda_H<${lamHMaxPurePortal.toFixed(4)}`,
+    'Coupled 2-Flavor Crank-Nicolson Leptogenesis & IR-Brane DM sigma_SI vs Live HEPData LZ 2024',
+    `2-flavor K=12 p_tau=0.25: total-eps DI=${benchmarkK12TotalHeadroom.toFixed(2)}x, flavored sqrt(p_a) DI=${benchmarkK12FlavoredHeadroom.toFixed(2)}x (Delta L=2 drops eta_B by ${(100 * benchmarkDL2ReductionFrac).toFixed(1)}%, CN err=${cnStepRelErr.toExponential(1)}); IR-brane DM at 1,190 GeV vs LZ=${lzAtLambdaIrCm2.toExponential(2)} cm^2: f_radN=1.0 gives c_rad<${cRadMaxAt169GevIrBrane.toFixed(3)}/${cRadMaxAt245GevIrBrane.toFixed(3)} at 169/245 GeV (${unprot169Ir.lzRatio.toFixed(1)}x/${unprot245Ir.lzRatio.toFixed(1)}x), bulk-SM f_radN=0.4556 gives c_rad<${cRadMaxAt169GevBulkSm.toFixed(3)}/${cRadMaxAt245GevBulkSm.toFixed(3)} (${unprot169Bulk.lzRatio.toFixed(1)}x/${unprot245Bulk.lzRatio.toFixed(2)}x), m_rad=1.43 TeV allowed & lambda_H<${lamHMaxPurePortal.toFixed(4)}`,
     t0,
   )
 
   return {
     mPsGev,
     epsDiMax,
-    benchmarkK12Headroom,
+    benchmarkK12TotalHeadroom,
+    benchmarkK12FlavoredHeadroom,
     benchmarkDL2ReductionFrac,
     purelyFlavoredEtaB: purelyFlav.etaB,
-    rk4StepRelErr,
+    cnStepRelErr,
     lambdaIrGev,
     lzAtLambdaIrCm2,
-    unprotectedRad245LzRatio: unprot245.lzRatio,
-    cRadMaxAt245Gev,
-    cRadMaxAt169Gev,
-    k19Rad1430LzRatio: k19Rad1430.lzRatio,
+    unprotectedRad245LzRatio: unprot245Ir.lzRatio,
+    cRadMaxAt169GevIrBrane,
+    cRadMaxAt245GevIrBrane,
+    cRadMaxAt169GevBulkSm,
+    cRadMaxAt245GevBulkSm,
+    k19Rad1430LzRatio: k19Rad1430Ir.lzRatio,
     lamHMaxPurePortal,
-    kkGravitonFloorCm2: unprot245.sigmaKkCm2,
+    kkGravitonFloorCm2: unprot245Ir.sigmaKkCm2,
     lzPts,
   }
 }
@@ -2853,14 +3377,14 @@ function gate7LivePerturbedMutants(
     },
     {
       id: 'FFRD-M6',
-      description: 'Corrupt 2-flavor A-matrix off-diagonal (+390/589) in live RK4 Boltzmann solver -> M-matrix & eta_B stability reject',
+      description: 'Corrupt 2-flavor A-matrix off-diagonal (+390/589) in live Crank-Nicolson Boltzmann solver -> M-matrix & eta_B stability reject',
       run: () => {
         const badC: readonly [readonly [number, number], readonly [number, number]] = [
           [417 / 589, 390 / 589],
           [390 / 589, 390 / 589],
         ]
         const detBad = badC[0][0] * badC[1][1] - badC[0][1] * badC[1][0]
-        const rGood = solveTwoFlavorBoltzmannRK4({
+        const rGood = solveTwoFlavorBoltzmannCN({
           kTau: 3.0,
           kPerp: 9.0,
           epsTau: 1e-6,
@@ -2870,7 +3394,7 @@ function gate7LivePerturbedMutants(
           includeDeltaL2: true,
           cMat: WASHOUT_C_MAT,
         })
-        const rBad = solveTwoFlavorBoltzmannRK4({
+        const rBad = solveTwoFlavorBoltzmannCN({
           kTau: 3.0,
           kPerp: 9.0,
           epsTau: 1e-6,

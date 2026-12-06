@@ -502,6 +502,7 @@ interface Su2EvalOpts {
   readonly omitInterArmOsc?: boolean
   readonly omitC0Drift?: boolean
   readonly useU1Sensitivity?: boolean
+  readonly dropMultiLinkHigherOrder?: boolean
 }
 
 function evalSu2CoupledB17(
@@ -539,25 +540,27 @@ function evalSu2CoupledB17(
 
   let rNl = ivPt(0)
   let drNl = ivPt(0)
-  for (let n = 3; n <= 15; n++) {
-    const rnB = ivBesselRatio(n, bIv)
-    const rn7B = ivBesselRatio(n, b7Iv)
-    const rnm17B = ivBesselRatio(n - 1, b7Iv)
-    const nBase = ivMul(rnB, ivMul(rn7B, rn7B))
-    const dnBase = ivMul(ivMul(bIv, rnB), ivMul(rn7B, rnm17B))
-    rNl = ivAdd(rNl, ivMul(ivPt(n * n), nBase))
-    const rad = n * n
-    const tang = (n * (n * n - 1)) / 6
-    drNl = ivAdd(drNl, ivMul(ivPt(Math.hypot(rad, tang)), dnBase))
+  if (!opts.dropMultiLinkHigherOrder) {
+    for (let n = 3; n <= 15; n++) {
+      const rnB = ivBesselRatio(n, bIv)
+      const rn7B = ivBesselRatio(n, b7Iv)
+      const rnm17B = ivBesselRatio(n - 1, b7Iv)
+      const nBase = ivMul(rnB, ivMul(rn7B, rn7B))
+      const dnBase = ivMul(ivMul(bIv, rnB), ivMul(rn7B, rnm17B))
+      rNl = ivAdd(rNl, ivMul(ivPt(n * n), nBase))
+      const rad = n * n
+      const tang = (n * (n * n - 1)) / 6
+      drNl = ivAdd(drNl, ivMul(ivPt(Math.hypot(rad, tang)), dnBase))
+    }
+    const halfB = ivMul(bIv, half)
+    const half7B = ivMul(b7Iv, half)
+    let fact16 = ivPt(1)
+    for (let k = 2; k <= 16; k++) fact16 = ivMul(fact16, ivPt(k))
+    const tailBase = ivDiv(ivMul(ivPowU32(halfB, 15), ivPowU32(half7B, 30)), ivPowU32(fact16, 3))
+    rNl = ivAdd(rNl, ivNew(0, ivMul(ivPt(512), tailBase).hi))
+    const tailDn = ivDiv(ivMul(ivMul(bIv, tailBase), ivPt(16)), half7B)
+    drNl = ivAdd(drNl, ivNew(0, ivMul(ivPt(2048), tailDn).hi))
   }
-  const halfB = ivMul(bIv, half)
-  const half7B = ivMul(b7Iv, half)
-  let fact16 = ivPt(1)
-  for (let k = 2; k <= 16; k++) fact16 = ivMul(fact16, ivPt(k))
-  const tailBase = ivDiv(ivMul(ivPowU32(halfB, 15), ivPowU32(half7B, 30)), ivPowU32(fact16, 3))
-  rNl = ivAdd(rNl, ivNew(0, ivMul(ivPt(512), tailBase).hi))
-  const tailDn = ivDiv(ivMul(ivMul(bIv, tailBase), ivPt(16)), half7B)
-  drNl = ivAdd(drNl, ivNew(0, ivMul(ivPt(2048), tailDn).hi))
 
   const denom1 = ivSub(one, a1Iv)
   const denom2 = ivSub(one, ivAdd(a1Iv, rNl))
@@ -704,15 +707,18 @@ function evalSu2CoupledB17(
     ivDiv(ivMul(etaB17, ivAdd(one, ivMul(two, etaB17))), ivMul(ivAdd(one, etaB17), muLin)),
   )
   const d0aLin = ivMul(da1Iv, linFacB17)
-  const d0a2a = ivDiv(dlogNl, ivSqrt(effGapB17))
-  const d0a2c = opts.omitC0Drift
-    ? ivPt(0)
-    : ivDiv(ivMul(ivMul(three, ivMul(bIv, cIv)), ivMul(ampIv, a137)), effGapB17)
+  const d0a2a = opts.dropMultiLinkHigherOrder ? ivPt(0) : ivDiv(dlogNl, ivSqrt(effGapB17))
+  const d0a2c =
+    opts.omitC0Drift || opts.dropMultiLinkHigherOrder
+      ? ivPt(0)
+      : ivDiv(ivMul(ivMul(three, ivMul(bIv, cIv)), ivMul(ampIv, a137)), effGapB17)
   const lDh = ivAdd(
     ivMul(ivMul(three, bIv), ivMul(cIv, cIv)),
     ivMul(ivMul(six, bIv), da1Iv),
   )
-  const d0a2b = ivDiv(ivMul(lDh, ivMul(ampIv, a137)), ivSqrt(effGapB17))
+  const d0a2b = opts.dropMultiLinkHigherOrder
+    ? ivPt(0)
+    : ivDiv(ivMul(lDh, ivMul(ampIv, a137)), ivSqrt(effGapB17))
   const d0aB17 = ivAdd(ivAdd(d0aLin, d0a2a), ivAdd(d0a2c, d0a2b))
 
   const m00B17 = ivMul(ivPt(80), d0aB17)
@@ -747,6 +753,8 @@ interface RustPointRecord {
   readonly hub_effective_gap_b17_lower: number
   readonly d0a_b9_upper: number
   readonly d0a_b17_upper: number
+  readonly m10_upper: number
+  readonly m11_upper: number
   readonly rho_b9_hi: number
   readonly w_b9_u: number
   readonly b9_certified: boolean
@@ -787,6 +795,7 @@ interface RustResultsJson {
       readonly kappa_max: number
       readonly mu_floor_certified: number
       readonly n_intervals: number
+      readonly interval_cholesky: boolean
       readonly j0_ok: boolean
       readonly j1_ok: boolean
       readonly j_ge2_ok: boolean
@@ -818,9 +827,12 @@ interface RustResultsJson {
     readonly ladder: ReadonlyArray<RustPointRecord>
   }
   readonly su3_certified_summary: {
+    readonly certification_pipeline: string
     readonly k2_total_dim: number
     readonly total_spoke_boxes: number
     readonly total_hub_boxes: number
+    readonly max_cholesky_residual_frob: number
+    readonly cholesky_backward_pad: number
     readonly b9_baseline_beta: number
     readonly b9_reproduced_beta: number
     readonly b17_certified_beta: number
@@ -935,6 +947,7 @@ assert(rustData.zero_prng === true, 'Rust certifier must be zero_prng')
   const s3 = rustData.witten_schrodinger_audit.s3_linear_tilt_cert
   assert(
     s3.all_ok &&
+      s3.interval_cholesky === true &&
       s3.j0_ok &&
       s3.j1_ok &&
       s3.j_ge2_ok &&
@@ -942,7 +955,7 @@ assert(rustData.zero_prng === true, 'Rust certifier must be zero_prng')
       s3.mu_floor_certified >= 2.999 &&
       s3.n_intervals >= 2048 &&
       s3.min_cholesky_pivot > 0,
-    'S^3 linear-tilt Witten-Schrodinger certificate failed',
+    'S^3 linear-tilt Witten-Schrodinger interval Cholesky certificate failed',
   )
   const pt4 = rustData.witten_schrodinger_audit.s1_perturbation_ladder.find(
     p => Math.abs(p.c - 4) < 1e-9,
@@ -968,6 +981,12 @@ assert(rustData.zero_prng === true, 'Rust certifier must be zero_prng')
   assert(
     su2Best.beta > 0.311 && su2Best.b17_certified && su2Best.rho_b17_hi < 1,
     `Expected SU(2) coupled B_17 to strictly beat 0.311`,
+  )
+  assert(
+    (80 * su2Best.d0a_b17_upper) * su2Best.w_b17_u + 64 * su2Best.d0a_b17_upper <=
+      su2Best.rho_b17_hi * su2Best.w_b17_u + 1e-12 &&
+      su2Best.m10_upper * su2Best.w_b17_u + su2Best.m11_upper <= su2Best.rho_b17_hi + 1e-12,
+    'SU(2) coupled B_17 Collatz-Wielandt 2x2 row contraction consistency failed',
   )
   for (const rsPt of rustData.su2_certified_summary.ladder) {
     assert(
@@ -1016,8 +1035,21 @@ assert(rustData.zero_prng === true, 'Rust certifier must be zero_prng')
     `Expected SU(3) K=2 Peter-Weyl dim 155 (1+9+9+36+36+64), got ${rustData.su3_certified_summary.k2_total_dim}`,
   )
   assert(
+    rustData.su3_certified_summary.certification_pipeline.includes('hybrid') &&
+      rustData.su3_certified_summary.max_cholesky_residual_frob > 0 &&
+      rustData.su3_certified_summary.max_cholesky_residual_frob <
+        rustData.su3_certified_summary.cholesky_backward_pad,
+    `SU(3) Rump/Higham Cholesky residual check failed: res=${rustData.su3_certified_summary.max_cholesky_residual_frob}, pad=${rustData.su3_certified_summary.cholesky_backward_pad}`,
+  )
+  assert(
     su3Best.beta > 0.589 && su3Best.b17_certified && su3Best.rho_b17_hi < 1,
     `Expected SU(3) coupled B_17 to strictly beat 0.589`,
+  )
+  assert(
+    (80 * su3Best.d0a_b17_upper) * su3Best.w_b17_u + 64 * su3Best.d0a_b17_upper <=
+      su3Best.rho_b17_hi * su3Best.w_b17_u + 1e-12 &&
+      su3Best.m10_upper * su3Best.w_b17_u + su3Best.m11_upper <= su3Best.rho_b17_hi + 1e-12,
+    'SU(3) coupled B_17 Collatz-Wielandt 2x2 row contraction consistency failed',
   )
   // Independently verify SU(3) Bars-Green coefficients & exact closed-form L^2 gradient tail at su3Best.beta
   const xIv = ivRat(Math.round(su3Best.beta * 1000), 3000)
@@ -1156,6 +1188,27 @@ assert(rustData.zero_prng === true, 'Rust certifier must be zero_prng')
   const su2BestBeta = rustData.su2_certified_summary.b17_best_record.beta
   const kills: string[] = []
 
+  const assertMutantRejected = (label: string, positiveGateCheck: () => void): void => {
+    let rejected = false
+    try {
+      positiveGateCheck()
+    } catch {
+      rejected = true
+    }
+    assert(rejected, `${label} survived: perturbed live computation bypassed the positive gate`)
+  }
+
+  const assertZeroTruncationSu2Gate = (
+    res: ReturnType<typeof evalSu2CoupledB17>,
+    honestRef: ReturnType<typeof evalSu2CoupledB17>,
+  ): void => {
+    assert(
+      Math.abs(res.rhoB17Hi - honestRef.rhoB17Hi) < 1e-6 &&
+        res.rhoB17Hi < 1.0 === honestRef.rhoB17Hi < 1.0,
+      `Zero-truncation SU(2) gate mismatch: got rho=${res.rhoB17Hi}, honest=${honestRef.rhoB17Hi}`,
+    )
+  }
+
   // M1: Drop quadratic (1/4)|nabla dV|^2 from Weyl bound on S^1 at c = 4
   {
     const spec = s1WittenSchrodingerSpectrum(4, 20, true)
@@ -1199,16 +1252,22 @@ assert(rustData.zero_prng === true, 'Rust certifier must be zero_prng')
     kills.push(`M5(4D U(1) c=beta/2: rho=${u1.rhoB17Hi.toFixed(3)} > 1.5)`)
   }
 
-  // M6: Migdal-Kadanoff truncation (C_4 = C_6 = C_rem = 0) at beta = 0.260 on O_6 & C_24
+  // M6: Live Migdal-Kadanoff truncation inside evalSu2CoupledB17 (dropping multi-link C_4 + C_6 + C_rem
+  //     and Psi_{2a..2c} couplings at su2BestBeta + 0.005) caught by the zero-truncation positive gate
   {
-    const c = 0.26 / 4
-    const o6True = (12 * c) / (1 - 4 * c)
-    const o6Mk = 12 * c
-    const c24True = (10 * c) / (1 - 6 * c)
-    const c24Mk = 10 * c
-    const killed = o6True > 1 && o6Mk < 1 && c24True > 1 && c24Mk < 1
-    assert(killed, 'M6 survived: MK truncation did not separate from zero-truncation Neumann')
-    kills.push(`M6(MK truncation: O6 ${o6Mk.toFixed(3)}<1<${o6True.toFixed(3)}, C24 ${c24Mk.toFixed(3)}<1<${c24True.toFixed(3)})`)
+    const testBeta = su2BestBeta + 0.005
+    const honest = evalSu2CoupledB17(testBeta, s3Floor, 120)
+    assertZeroTruncationSu2Gate(honest, honest)
+    assert(honest.rhoB17Hi > 1.0, `Expected honest SU(2) evaluator to reject ${testBeta}`)
+    const broken = evalSu2CoupledB17(testBeta, s3Floor, 120, { dropMultiLinkHigherOrder: true })
+    assert(
+      broken.rhoB17Hi < 1.0,
+      `Expected live MK-truncated mutant to falsely predict rho < 1 at ${testBeta}, got ${broken.rhoB17Hi}`,
+    )
+    assertMutantRejected('M6', () => assertZeroTruncationSu2Gate(broken, honest))
+    kills.push(
+      `M6(live MK truncation drop C_4+C_6+C_rem & Psi_2 at ${testBeta.toFixed(3)}: fake ${broken.rhoB17Hi.toFixed(4)} < 1 < honest ${honest.rhoB17Hi.toFixed(4)})`,
+    )
   }
 
   // M7: Omit inter-arm oscillation 48 * amp * alpha13_7 * L_phi from Omega_{hub,17} at su2BestBeta + 0.001

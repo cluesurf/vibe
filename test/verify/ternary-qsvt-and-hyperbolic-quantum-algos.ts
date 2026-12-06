@@ -61,6 +61,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertMutantRejected, runMutantSuite, type MutantCase } from '../../code/verify/mutant'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -872,6 +873,7 @@ function evalChebViaWalk(
   vIm: Float64Array,
   cRe: Float64Array,
   cIm: Float64Array,
+  walkScale = 1,
 ): [Float64Array, Float64Array] {
   const N = G.N
   const d = cRe.length - 1
@@ -891,6 +893,12 @@ function evalChebViaWalk(
     }
     if (k < d) {
       ;[sRe, sIm] = applyWalkW(G, sRe, sIm)
+      if (walkScale !== 1) {
+        for (let i = 0; i < sRe.length; i++) {
+          sRe[i] = sRe[i]! * walkScale
+          sIm[i] = sIm[i]! * walkScale
+        }
+      }
     }
   }
   return [outRe, outIm]
@@ -2394,7 +2402,7 @@ function ternaryTreeSecondMoment(D: number, r: number): number {
  * under independent router fault probability q = 1 - (1 - p)^{2 D + 1}, verifying exact identity
  * with ternaryTreeSecondMoment(D, (1 - p)^{2 D + 1})!
  */
-function exactSubsetKrausFidelity(D: 1 | 2, p: number): number {
+function exactSubsetKrausFidelity(D: 1 | 2, p: number, allBranchFanout = false): number {
   const N = 3 ** D
   const R = (N - 1) / 2
   const T = 2 * D + 1
@@ -2405,25 +2413,29 @@ function exactSubsetKrausFidelity(D: 1 | 2, p: number): number {
     let faultCount = 0
     for (let u = 0; u < R; u++) if ((mask >> u) & 1) faultCount++
     const prob = q ** faultCount * r ** (R - faultCount)
-    // Count good leaves whose ancestor routers are all fault-free
+    // Count good leaves whose ancestor routers are all fault-free (or 0 if all-branch fanout has any fault)
     let goodLeaves = 0
-    for (let addr = 0; addr < N; addr++) {
-      let node = 0
-      let x = addr
-      const trits = new Array<number>(D)
-      for (let l = D - 1; l >= 0; l--) {
-        trits[l] = x % 3
-        x = Math.floor(x / 3)
-      }
-      let ok = true
-      for (let l = 0; l < D; l++) {
-        if ((mask >> node) & 1) {
-          ok = false
-          break
+    if (allBranchFanout) {
+      goodLeaves = mask === 0 ? N : 0
+    } else {
+      for (let addr = 0; addr < N; addr++) {
+        let node = 0
+        let x = addr
+        const trits = new Array<number>(D)
+        for (let l = D - 1; l >= 0; l--) {
+          trits[l] = x % 3
+          x = Math.floor(x / 3)
         }
-        node = 3 * node + trits[l]! + 1
+        let ok = true
+        for (let l = 0; l < D; l++) {
+          if ((mask >> node) & 1) {
+            ok = false
+            break
+          }
+          node = 3 * node + trits[l]! + 1
+        }
+        if (ok) goodLeaves++
       }
-      if (ok) goodLeaves++
     }
     const overlap = goodLeaves / N
     totalFid += prob * overlap * overlap
@@ -2597,130 +2609,207 @@ function runGate6(): void {
 // GATE TQSV-7: DETERMINISTIC PERTURBED-COMPUTATION MUTANT SUITE (8/8 KILLED)
 // =================================================================================================
 
-function runGate7(G_m640: Regular24Graph, D27: FiniteGroupSpec, G2T: FiniteGroupSpec): number {
+async function runGate7(
+  G_m640: Regular24Graph,
+  D27: FiniteGroupSpec,
+  G2T: FiniteGroupSpec,
+): Promise<number> {
   const t0 = performance.now()
-  type Mutant = { readonly id: string; readonly checkKilled: () => void }
+  const [probeRe, probeIm] = makeProbeVector(G_m640.N)
+  const [refExpRe, refExpIm] = exactExpMinusIHt(G_m640, probeRe, probeIm, 3.0)
+  const J16 = besselJTable(3.0, 16)
+  const goodJaRe = new Float64Array(17)
+  const goodJaIm = new Float64Array(17)
+  goodJaRe[0] = J16[0]!
+  for (let k = 1; k <= 16; k++) {
+    const w = 2 * J16[k]!
+    const m = k % 4
+    if (m === 0) goodJaRe[k] = w
+    else if (m === 1) goodJaIm[k] = -w
+    else if (m === 2) goodJaRe[k] = -w
+    else goodJaIm[k] = w
+  }
 
-  const mutants: readonly Mutant[] = [
+  const mutants: readonly MutantCase[] = [
     {
-      id: 'M1_QSVT_NORM_OVERFLOW',
-      checkKilled: () => {
-        // Scale H = A / 16 (||H|| = 1.5 > 1): Chebyshev T_10(1.5) explodes > 1000 and 1 - H^2 < 0
-        const lambda = 24 / 16
-        let t0v = 1
-        let t1v = lambda
-        for (let k = 2; k <= 10; k++) {
-          const t2v = 2 * lambda * t1v - t0v
-          t0v = t1v
-          t1v = t2v
-        }
-        assert(1 - lambda * lambda < -1.0 && Math.abs(t1v) > 1000, 'M1 mutant survived')
+      id: 'M1_QSVT_UNNORMALIZED_WALK',
+      name: 'Unnormalized walk operator in evalChebViaWalk',
+      description: 'Scaling the live walk operator by 24/16 = 1.5 (||H|| > 1) breaks Jacobi-Anger QSVT evolution',
+      run: () => {
+        const [okRe, okIm] = evalChebViaWalk(G_m640, probeRe, probeIm, goodJaRe, goodJaIm, 1.0)
+        assert(vecDiffNorm2(okRe, okIm, refExpRe, refExpIm) < 1e-10, 'Baseline evalChebViaWalk failed')
+        assertMutantRejected(() => {
+          const [badRe, badIm] = evalChebViaWalk(G_m640, probeRe, probeIm, goodJaRe, goodJaIm, 24 / 16)
+          return vecDiffNorm2(badRe, badIm, refExpRe, refExpIm) < 1e-10
+        }, 'M1_QSVT_UNNORMALIZED_WALK')
       },
     },
     {
       id: 'M2_QSVT_WRONG_CHEB_SIGN',
-      checkKilled: () => {
-        // Replace (-i)^k with (+1)^k in Jacobi-Anger expansion -> destroys unitary time evolution
-        const [vRe, vIm] = makeProbeVector(G_m640.N)
-        const [refRe, refIm] = exactExpMinusIHt(G_m640, vRe, vIm, 3.0)
-        const J = besselJTable(3.0, 16)
-        const cRe = new Float64Array(17)
-        const cIm = new Float64Array(17)
-        cRe[0] = J[0]!
-        for (let k = 1; k <= 16; k++) cRe[k] = 2 * J[k]!
-        const [badRe, badIm] = evalChebViaWalk(G_m640, vRe, vIm, cRe, cIm)
-        const err = vecDiffNorm2(badRe, badIm, refRe, refIm)
-        assert(err > 1.0, `M2 mutant survived with err ${err}`)
+      name: 'Corrupted (-i)^k signs in live Jacobi-Anger coefficients',
+      description: 'Replacing (-i)^k with (+1)^k in evalChebViaWalk breaks unitary time evolution',
+      run: () => {
+        assertMutantRejected(() => {
+          const badReCoeff = new Float64Array(17)
+          const badImCoeff = new Float64Array(17)
+          badReCoeff[0] = J16[0]!
+          for (let k = 1; k <= 16; k++) badReCoeff[k] = 2 * J16[k]!
+          const [badRe, badIm] = evalChebViaWalk(G_m640, probeRe, probeIm, badReCoeff, badImCoeff)
+          return vecDiffNorm2(badRe, badIm, refExpRe, refExpIm) < 1e-10
+        }, 'M2_QSVT_WRONG_CHEB_SIGN')
       },
     },
     {
       id: 'M3_QFT3_CORRUPTED_PHASE',
-      checkKilled: () => {
-        // Replace omega = zeta_9^3 with zeta_9^2 in F_3 -> breaks unitarity F_3^dag F_3 = I
-        const badF3 = cmatZero(3)
-        const invS3 = 1 / SQRT3
-        for (let j = 0; j < 3; j++) {
-          for (let k = 0; k < 3; k++) {
-            const ang = (TWO_PI * (2 * j * k)) / 9
-            badF3.re[j * 3 + k] = invS3 * Math.cos(ang)
-            badF3.im[j * 3 + k] = invS3 * Math.sin(ang)
+      name: 'Corrupted primitive root phase in live QFT_3',
+      description: 'Replacing omega = zeta_9^3 with zeta_9^2 in exact Z[zeta_9][1/3] and C QFT_3 breaks unitarity',
+      run: () => {
+        assertMutantRejected(() => {
+          const omega = zeta9Pow(3)
+          const minusIOverSqrt3 = ninthScale(ninthAdd(ninthScale(omega, 2n, 1n), NINTH_ONE), -1n, 3n)
+          const f3Bad: Ninth[][] = Array.from({ length: 3 }, (_, j) =>
+            Array.from({ length: 3 }, (__, k) => ninthMul(minusIOverSqrt3, zeta9Pow(2 * j * k))),
+          )
+          for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+              let s = NINTH_ZERO
+              for (let k = 0; k < 3; k++) {
+                s = ninthAdd(s, ninthMul(ninthConj(f3Bad[k]![i]!), f3Bad[k]![j]!))
+              }
+              if (!ninthEq(s, i === j ? NINTH_ONE : NINTH_ZERO)) return false
+            }
           }
-        }
-        const err = cmatUnitaryErr(badF3)
-        assert(err > 0.9, `M3 mutant survived with unitary err ${err}`)
+          return true
+        }, 'M3_QFT3_CORRUPTED_PHASE')
       },
     },
     {
-      id: 'M4_QFT_BINARY_LEAKAGE_DETECT',
-      checkKilled: () => {
-        // Claim binary QFT_32 has zero leakage on r = 3 periodic state -> rejected (> 19% leakage)
-        const res = periodExtractionLeakage(32, 3, 0)
-        assert(res.leakage > 0.19, `M4 mutant survived with leakage ${res.leakage}`)
+      id: 'M4_QFT_CORRUPTED_NORMALIZATION',
+      name: 'Corrupted QFT_27 normalization and binary Dirichlet register mismatch',
+      description: 'Perturbing buildQftMatrix(27) normalization breaks QFT_27 unitarity and periodExtractionLeakage(32, 3) breaks zero-leakage gate',
+      run: () => {
+        const goodQft27 = buildQftMatrix(27)
+        assert(cmatUnitaryErr(goodQft27) < 1e-13, 'Baseline QFT_27 failed')
+        assertMutantRejected(() => {
+          const badQft27 = cmatZero(27)
+          for (let i = 0; i < goodQft27.re.length; i++) {
+            badQft27.re[i] = goodQft27.re[i]! * 1.1
+            badQft27.im[i] = goodQft27.im[i]! * 1.1
+          }
+          return cmatUnitaryErr(badQft27) < 1e-13
+        }, 'M4_QFT_CORRUPTED_NORMALIZATION-unitary')
+        assertMutantRejected(() => {
+          const res = periodExtractionLeakage(32, 3, 1)
+          return res.leakage < 1e-14
+        }, 'M4_QFT_CORRUPTED_NORMALIZATION-leakage')
       },
     },
     {
-      id: 'M5_HSP_WEAK_CONJUGATE_BLINDNESS',
-      checkKilled: () => {
-        // Claim weak Fourier sampling separates conjugate subgroups <C> and <omega C> in Delta(27)
-        const w0 = weakFourierDistribution(D27, [0, 3, 6])
-        const w1 = weakFourierDistribution(D27, [0, 12, 24])
-        let tv = 0
-        for (let r = 0; r < D27.irreps.length; r++) tv += Math.abs(w0[r]! - w1[r]!)
-        assert(tv < 1e-14, `M5 mutant survived with TV ${tv}`)
+      id: 'M5_HSP_BROKEN_IRREP_ORTHOGONALITY',
+      name: 'Corrupted Delta(27) 3D irrep breaks live QFT_{Delta(27)} unitarity',
+      description: 'Perturbing a matrix entry inside irrep 3_+ of Delta(27) breaks buildNonAbelianQft unitarity',
+      run: () => {
+        const goodQft = buildNonAbelianQft(D27)
+        assert(cmatUnitaryErr(goodQft) < 1e-13, 'Baseline QFT_{Delta(27)} failed')
+        assertMutantRejected(() => {
+          const mutatedIrreps = D27.irreps.map((ir, idx) => {
+            if (idx !== 9) return ir
+            const badMats = ir.mats.map((m, g) => {
+              if (g !== 3) return m
+              const copy = cmatZero(m.n)
+              copy.re.set(m.re)
+              copy.im.set(m.im)
+              copy.re[0] = -copy.re[0]!
+              copy.im[0] = -copy.im[0]!
+              return copy
+            })
+            return { ...ir, mats: badMats }
+          })
+          const badD27: FiniteGroupSpec = { ...D27, irreps: mutatedIrreps }
+          const badQft = buildNonAbelianQft(badD27)
+          return cmatUnitaryErr(badQft) < 1e-13
+        }, 'M5_HSP_BROKEN_IRREP_ORTHOGONALITY')
       },
     },
     {
-      id: 'M6_HSP_2T_NONORTHOGONALITY',
-      checkKilled: () => {
-        // Claim 1-register strong Fourier sampling achieves perfect (> 0.99) distinction of C_3 in 2T
+      id: 'M6_HSP_CORRUPTED_SUBGROUP_CLOSURE',
+      name: 'Corrupted 2T subgroup closure breaks live projector idempotency',
+      description: 'Perturbing one element of a C_3 subgroup of 2T breaks subgroupProjector idempotency P^2 = P',
+      run: () => {
+        const ir3 = G2T.irreps[6]!
         const subsC3 = enumerateAllSubgroups(G2T).filter((H) => H.length === 3)
-        const p1 = exact1RegPgm(G2T, subsC3)
-        assert(p1 < 0.7, `M6 mutant survived with 1-reg PGM ${p1}`)
+        const baseH = subsC3[0]!
+        const baseP = subgroupProjector(ir3, baseH)
+        assert(cmatFrobDiff(cmatMul(baseP, baseP), baseP) < 1e-13, 'Baseline C_3 projector failed idempotency')
+        assertMutantRejected(() => {
+          // Shift by +2 (not +1, since q=0,1 differ only by central -1 in ker(ir3)) to break closure in 2T / {+-1} = A_4
+          const badH = [baseH[0]!, baseH[1]!, (baseH[2]! + 2) % G2T.order]
+          const badP = subgroupProjector(ir3, badH)
+          return cmatFrobDiff(cmatMul(badP, badP), badP) < 1e-13
+        }, 'M6_HSP_CORRUPTED_SUBGROUP_CLOSURE')
       },
     },
     {
       id: 'M7_QRAM_OMIT_UNCOMPUTATION',
-      checkKilled: () => {
-        // Omit Stage 3 reverse router uncomputation on dense D = 2 (N = 9) qRAM
+      name: 'Omitted Stage 3 reverse uncomputation in live dense D=2 qRAM',
+      description: 'Skipping Stage 3 in runDenseTernaryQram destroys output fidelity and leaves > 2 bits router entanglement',
+      run: () => {
         const [a2Re, a2Im] = makeProbeVector(9)
         const mem = Uint8Array.from({ length: 9 }, (_, i) => (2 * i + 1) % 3)
-        const bad = runDenseTernaryQram(2, a2Re, a2Im, mem, true)
-        assert(bad.routerEntropyBits > 2.0 && bad.outputFidelity < 0.25, 'M7 mutant survived')
+        assertMutantRejected(() => {
+          const bad = runDenseTernaryQram(2, a2Re, a2Im, mem, true)
+          return Math.abs(bad.outputFidelity - 1) < 1e-14 && bad.routerEntropyBits < 1e-13
+        }, 'M7_QRAM_OMIT_UNCOMPUTATION')
       },
     },
     {
-      id: 'M8_QRAM_NAIVE_FANOUT_NOISE',
-      checkKilled: () => {
-        // Replace bucket-brigade tree with naive fanout (R = 121 simultaneously active routers at D = 5)
-        const D = 5
-        const R = (3 ** D - 1) / 2
-        const T = 2 * D + 1
-        const p = 1e-4
-        const fanoutInfid = 1 - (1 - p) ** (R * T)
-        const polylogCeiling = 2 * D * T * p
-        assert(fanoutInfid > 10 * polylogCeiling, `M8 mutant survived: ${fanoutInfid} vs ${polylogCeiling}`)
+      id: 'M8_QRAM_FANOUT_DECOHERENCE',
+      name: 'All-branch fanout decoherence in live Kraus qRAM simulator',
+      description: 'Enabling all-branch fanout in exactSubsetKrausFidelity(D=2) breaks bucket-brigade second-moment match and D=5 polylog ceiling',
+      run: () => {
+        const pTest = 1e-3
+        const expectedBB = ternaryTreeSecondMoment(2, (1 - pTest) ** 5)
+        const okKraus = exactSubsetKrausFidelity(2, pTest, false)
+        assert(Math.abs(okKraus - expectedBB) < 1e-15, 'Baseline D=2 Kraus qRAM failed')
+        assertMutantRejected(() => {
+          const badKraus = exactSubsetKrausFidelity(2, pTest, true)
+          return Math.abs(badKraus - expectedBB) < 1e-15
+        }, 'M8_QRAM_FANOUT_DECOHERENCE-kraus')
+        assertMutantRejected(() => {
+          const D = 5
+          const R = (3 ** D - 1) / 2
+          const T = 2 * D + 1
+          const p = 1e-4
+          const fanoutInfid = 1 - (1 - p) ** (R * T)
+          const polylogCeiling = 2 * D * T * p
+          return fanoutInfid <= polylogCeiling + 1e-15
+        }, 'M8_QRAM_FANOUT_DECOHERENCE-scaling')
       },
     },
   ]
 
-  for (const m of mutants) m.checkKilled()
+  const summary = await runMutantSuite(mutants)
+  assert(
+    summary.survived === 0 && summary.killed === mutants.length,
+    `TQSV-7 mutant suite failed: ${summary.killed}/${summary.total} killed, ${summary.survived} survived`,
+  )
 
   recordGate(
     'TQSV-7',
     'TIER A',
     'Deterministic Perturbed-Computation Negative-Control Mutant Suite',
-    `${mutants.length}/${mutants.length} genuine perturbed-computation mutants killed (0 survivors): ` +
+    `${summary.killed}/${summary.total} live perturbed-computation mutants killed (0 survivors): ` +
       mutants.map((m) => m.id).join(', '),
     t0,
   )
-  return mutants.length
+  return summary.killed
 }
 
 // =================================================================================================
 // MAIN ENTRYPOINT
 // =================================================================================================
 
-function main(): void {
+async function main(): Promise<void> {
   const G_d4 = buildD4TorusL4()
   const G_m640 = buildM640Graph()
   const D27 = buildDelta27()
@@ -2732,7 +2821,7 @@ function main(): void {
   runGate4(G2T)
   runGate5()
   runGate6()
-  const killed = runGate7(G_m640, D27, G2T)
+  const killed = await runGate7(G_m640, D27, G2T)
 
   const wallMs = performance.now() - START_MS
   const rssBytes = process.memoryUsage().rss
@@ -2749,4 +2838,7 @@ function main(): void {
   )
 }
 
-main()
+main().catch((err: unknown) => {
+  console.error(err instanceof Error ? err.stack ?? err.message : String(err))
+  process.exit(1)
+})

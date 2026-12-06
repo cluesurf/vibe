@@ -17,27 +17,27 @@ Every entry across all 20 sections is assigned exactly one of six mutually exclu
 
 | Section | Domain | Derived | Constructed | Emergent | Compatible | Unresolved | Incompatible | Total |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| 1 | Symmetry Groups | 5 | 15 | 5 | 5 | 0 | 0 | 30 |
+| 1 | Symmetry Groups | 3 | 16 | 6 | 5 | 0 | 0 | 30 |
 | 2 | Unification and Exceptional Groups | 0 | 4 | 0 | 4 | 0 | 3 | 11 |
-| 3 | Mathematical Spaces and Structures | 5 | 14 | 1 | 4 | 3 | 0 | 27 |
+| 3 | Mathematical Spaces and Structures | 5 | 13 | 1 | 4 | 4 | 0 | 27 |
 | 4 | Representation Theory | 2 | 22 | 0 | 0 | 1 | 0 | 25 |
 | 5 | Fundamental Equations | 2 | 8 | 7 | 0 | 4 | 1 | 22 |
 | 6 | Quantum Mechanical Foundations | 13 | 15 | 0 | 6 | 1 | 0 | 35 |
 | 7 | Field Types | 0 | 7 | 1 | 1 | 1 | 2 | 12 |
-| 8 | QFT Machinery | 4 | 15 | 0 | 6 | 9 | 0 | 34 |
+| 8 | QFT Machinery | 2 | 17 | 0 | 6 | 9 | 0 | 34 |
 | 9 | Gauge Theory | 0 | 22 | 0 | 0 | 6 | 0 | 28 |
-| 10 | Symmetry Principles and Conservation Laws | 6 | 10 | 2 | 1 | 0 | 2 | 21 |
+| 10 | Symmetry Principles and Conservation Laws | 5 | 11 | 2 | 1 | 0 | 2 | 21 |
 | 11 | Renormalization and Scale | 2 | 18 | 0 | 7 | 2 | 0 | 29 |
 | 12 | Topology and Nonperturbative Physics | 0 | 25 | 0 | 3 | 3 | 0 | 31 |
 | 13 | Quantum Anomalies | 0 | 7 | 0 | 3 | 5 | 0 | 15 |
 | 14 | Standard Model Content and Mechanisms | 0 | 26 | 0 | 3 | 1 | 0 | 30 |
 | 15 | Fundamental Constants and Parameters | 1 | 2 | 0 | 5 | 13 | 0 | 21 |
-| 16 | Lattice and Discrete Field Theory | 5 | 20 | 0 | 0 | 0 | 0 | 25 |
+| 16 | Lattice and Discrete Field Theory | 4 | 21 | 0 | 0 | 0 | 0 | 25 |
 | 17 | Mathematical Consistency Requirements | 5 | 5 | 1 | 1 | 7 | 0 | 19 |
 | 18 | Major Named Theories and Frameworks | 0 | 14 | 3 | 2 | 1 | 2 | 22 |
 | 19 | Advanced Structures and Dualities | 0 | 14 | 0 | 4 | 11 | 0 | 29 |
 | 20 | Major Unresolved Problems | 0 | 0 | 0 | 0 | 18 | 0 | 18 |
-| **All** | **Grand Total** | **50** | **263** | **20** | **55** | **86** | **10** | **484** |
+| **All** | **Grand Total** | **44** | **267** | **21** | **55** | **87** | **10** | **484** |
 
 Key structural takeaways from the audit:
 
@@ -53,7 +53,7 @@ Key structural takeaways from the audit:
 | :---: | :--- | :---: | :--- | :--- |
 | 1.1 | `U(1)` | Constructed | `Vibe.StandardModelPrecision`, `Vibe.MagneticChernHallAndHuskLandau3434`, `Vibe.DynamicalQECAndGaugeClosure` | Realized via `ℤ_N → U(1)` link limits, Peierls phases, and `D₄` QED. Bare `U` carries only global `Q` conservation. |
 | 1.2 | `U(2)` | Compatible | `Vibe.StandardModelCore`, `Vibe.StandardModelMathlib` | Contains electroweak `(SU(2)_L × U(1)_Y)/ℤ₂`. Not built as a separate gauge engine. |
-| 1.3 | `U(N)` | Derived | `Vibe.Rule`, `Vibe.FockBeat`, `Vibe.StandardModelMathlib` | Exact finite-dimensional unitary evolution over `ℤ[ζ₉][1/6]` holds unconditionally on bare `U`. |
+| 1.3 | `U(N)` | Constructed | `Vibe.Rule`, `Vibe.FockBeat`, `Vibe.StandardModelMathlib` | Exact finite-dimensional unitary evolution over `ℤ[ζ₉][1/6]` is Derived on bare `U`, while general continuous `U(N)` groups are Constructed or Compatible extensions. |
 | 1.4 | `SU(2)` | Constructed | `Vibe.Base.Q8`, `Vibe.Base.BinaryTetrahedral`, `Vibe.D4MassGap`, `Vibe.D4ReflectionPositivityAndQuantumLinkDTheory` | Realized on `D₄` Wilson links, `SO(5)` spinor QLM, and finite subgroups `Q₈ < 2T`. Bare 0-link `U` is obstructed. |
 | 1.5 | `SU(3)` | Constructed | `Vibe.DynamicalGauge3D4DSU3`, `Vibe.D4MassGap`, `Vibe.D4MultiLinkDobrushinAndBalabanPeierls`, `Vibe.CurvedOverlapAndSU3UnifiedQCA` | Realized via `su(3)` Gell-Mann algebra, `D₄` lattice YM, `SU(6)` rishon QLM, and `Δ(27)` prototypes. |
 | 1.6 | `SU(N)` | Constructed | `Vibe.FoundationalKernelClosure`, `Vibe.Gauge`, `test/verify/d4-su3-glueball-rishon-qlm.ts` | Covers `su(9)` Lie closure (rank `80`), Pati-Salam `SU(4)`, and `SU(6)` rishon QLM. General arbitrary-`N` YM not built. |
@@ -63,7 +63,7 @@ Key structural takeaways from the audit:
 | 1.10 | `SO(N)` | Constructed | `Vibe.StandardModelMathlib`, `Vibe.SO5QuantumLinkSignAnd5DCoulomb`, `Vibe.Base.Spin10` | Explicit constructions for custodial/QLM `SO(5)` and GUT `SO(10)` (`Spin(10)`). |
 | 1.11 | `O(N)` | Constructed | `Vibe.SpectralHomologyAndBoundStates`, `Vibe.HyperbolicSystoleAndSubstrates`, `Vibe.SO5QuantumLinkSignAnd5DCoulomb` | Realized via finite-field `O(5, 𝔽_p)` congruence quotients and 5D `O(5)` Fröhlich-Simon-Spencer threshold. |
 | 1.12 | `SO(3,1)` | Emergent | `Vibe.LorentzBoost`, `Vibe.LorentzPoincare`, `Vibe.FoliationFreeQCAAndRealDataFrontiers` | Symanzik `D₄` boosts match up to `0.85c`. Fixed-clock `O_h × ℤ_t` real-time stepping breaks it by `1.20 × 10¹²×` (`B-41`). |
-| 1.13 | `SO(4,1)` | Derived | `Vibe.CoxeterTransport`, `Vibe.CuspGrowth`, `Vibe.BulkToHorosphereProjection` | Exact arithmetic isometry subgroup `O⁺(4,1; ℤ[√2])` acts directly on `{3,4,3,4}` cells. |
+| 1.13 | `SO(4,1)` | Emergent | `Vibe.CoxeterTransport`, `Vibe.CuspGrowth`, `Vibe.BulkToHorosphereProjection` | Exact lattice isometry on `{3,4,3,4}` cells is the discrete arithmetic subgroup `O⁺(4,1; ℤ[√2])`, with continuous `SO(4,1)` recovered as a macroscopic hyperbolic limit (matching `1.9`). |
 | 1.14 | `SO(3,2)` | Compatible | `Vibe.BulkToHorosphereProjection` | Appears only through discrete `AdS₄/CFT₃` Breitenlohner-Freedman scaling analogies. No continuous `SO(3,2)` dynamics built. |
 | 1.15 | `SO(4,2)` | Compatible | `Vibe.CurvedOverlapGravityAndDelta3EPRL` | Conformal symmetry is broken explicitly by lattice spacing `a` and mass scales. Used only as a UV calibration reference. |
 | 1.16 | `Spin(3)` | Constructed | `Vibe.Base.BinaryTetrahedral`, `Vibe.FlavorAndHiggsClosure`, `Vibe.ChiralWalkAndCurvedHorizon` | Realized via Hurwitz `2T = SL(2, 3)` double cover with `ρ₂(−1) = −I₂`. Bare qutrits fail by `3^k` determinant parity. |
@@ -122,7 +122,7 @@ Key structural takeaways from the audit:
 | 3.14 | Vector bundle | Constructed | `Vibe.CurvedHoneycombDiracWalk`, `Vibe.CurvedOverlapAndSU3UnifiedQCA` | Discrete matter sections transforming under `Q₈`, `2T`, `Δ(27)`, and `Spin(10)` fibers. |
 | 3.15 | Spinor bundle | Constructed | `Vibe.CurvedHoneycombDiracWalk`, `Vibe.ChiralWalkAndCurvedHorizon` | Explicit `Spin(4)` and `Spin(4,1)` double-cover spinor transport on `{3,4,3,4}`. |
 | 3.16 | Fiber bundle | Constructed | `Vibe.MorseFibrationAndSubgroupDistillation3434`, `Vibe.VirtualS1FibrationAndQuantumPushforward3434` | Explicit virtual `S¹` fibration `M_512 → S¹`, Bestvina-Brady Morse links, and discrete bundles. |
-| 3.17 | Grassmann algebra | Constructed | `Vibe.StandardModelCore`, `Vibe.DynamicalFermionGaugeBinding`, `Vibe.ChiralGaugeSMG4D` | Discrete anticommuting CAR / Jordan-Wigner / 3D CKR fermions realized. Continuous Berezin integration remains open. |
+| 3.17 | Grassmann algebra | Unresolved | `Vibe.StandardModelCore`, `Vibe.DynamicalFermionGaugeBinding`, `Vibe.ChiralGaugeSMG4D` | Discrete CAR `{c, c†} = 1`, Jordan-Wigner, and 3D CKR operators realize Clifford algebras rather than a nilpotent exterior Grassmann algebra (`θ² = 0`) with Berezin integration (matching `8.10`). |
 | 3.18 | Clifford algebra | Constructed | `Vibe.HurwitzCompositionAlgebra`, `Vibe.CurvedHoneycombDiracWalk`, `Vibe.D4ReflectionPositivityAndQuantumLinkDTheory` | Machine-checked `Cl(4)`, real Clifford dimension pinching, and `SO(5)` QLM Clifford algebra. |
 | 3.19 | Lie algebra | Constructed | `Vibe.LorentzPoincare`, `Vibe.StandardModelCore`, `Vibe.DynamicalGauge3D4DSU3`, `Vibe.FoundationalKernelClosure` | Explicit `so(3,1)`, `iso(3,1)`, `so(5)`, `su(3)`, and `su(9)` commutators and Lie closures. |
 | 3.20 | Universal enveloping algebra | Compatible | `Vibe.BreakthroughAlgebra`, `Vibe.DynamicalGauge3D4DSU3` | Used implicitly via quadratic Casimir operators. General PBW `U(𝔤)` algebra not formalized. |
@@ -264,7 +264,7 @@ Key structural takeaways from the audit:
 | :---: | :--- | :---: | :--- | :--- |
 | 8.1 | Local quantum fields / distributions | Compatible | `Vibe.FockBeat`, `Vibe.DynamicalFermionGaugeBinding` | Discrete lattice field operators exist. Continuum tempered operator-valued distributions on `ℝ^{3,1}` are not built. |
 | 8.2 | Microcausality | Derived | `Vibe.CausalFoliation`, `Vibe.FockBeat`, `Vibe.StandardModelCore` | Exact 1-hop spacelike commutation on `{3,4,3,4}` plus 3D CKR fermionic anticommutation. |
-| 8.3 | Vacuum state and vacuum energy | Derived | `Vibe.FockBeat`, `Vibe.LorentzYMUnimodularCC` | Exact `|V₁⟩` bare stationarity paired with unimodular vacuum-shift decoupling. Residual `Λ_int` stays open (`FP-12`). |
+| 8.3 | Vacuum state and vacuum energy | Constructed | `Vibe.FockBeat`, `Vibe.LorentzYMUnimodularCC` | Bare `|V₁⟩` vacuum stationarity is Derived on `U`, while vacuum-energy shift cancellation relies on the unimodular extension in `Vibe.LorentzYMUnimodularCC` and residual `Λ_int` stays Unresolved at `15.18` (`FP-12`). |
 | 8.4 | Creation and annihilation operators | Derived | `Vibe.Fock.State`, `Vibe.DynamicalFermionGaugeBinding` | Native discrete Fock insertion/removal and Jordan-Wigner CAR operators. |
 | 8.5 | Normal ordering and Wick's theorem | Compatible | `Vibe.FullTwoLoopQEDAndLorentzianWickProtection` | Applied in 1-loop and 2-loop `D₄*` QED perturbation theory. Not formalized as a general Lean Wick-contraction theorem. |
 | 8.6 | Time-ordered products (`T`-products) | Compatible | `Vibe.FockBeat`, `Vibe.CausalFoliation` | Discrete step-ordered products exist. Continuum Lorentzian `T`-products with contact terms are unformalized. |
@@ -291,7 +291,7 @@ Key structural takeaways from the audit:
 | 8.27 | Heat-kernel / Seeley-DeWitt expansion | Constructed | `Vibe.PlanckLengthMeshRatio`, `Vibe.CurvedOverlapGravityAndDelta3EPRL` | Exact `a₀, a₁` Seeley-DeWitt coefficients and Sakharov-Visser `N_eff` species classification. |
 | 8.28 | Schwinger proper-time / worldline formalism | Compatible | `test/verify/sm-qed-atomic-g2.ts` | Implicit in heat-kernel and Feynman-parameter Schwinger `a_e` integrals. No dedicated worldline QFT engine. |
 | 8.29 | Stress-energy tensor and Belinfante improvement | Constructed | `Vibe.TensorJacobsonAndHyperbolicBath` | Linearized `T_μν` and `k^μ T_μν = 0` proved in ten-frame Jacobson bridge. Microscopic Belinfante spin-current improvement on bare `U` open. |
-| 8.30 | Noether currents and conserved charges | Derived | `Vibe.Fock.NineRoleState`, `Vibe.CausalFoliation`, `test/verify/lorentz-3p1d-boost.ts` | Exact `Q`, `D`, 18-species, and `ℤ₂²¹⁶` parities on bare `U`, plus `10⁻¹³` boosted Noether conservation. |
+| 8.30 | Noether currents and conserved charges | Constructed | `Vibe.Fock.NineRoleState`, `Vibe.CausalFoliation`, `test/verify/lorentz-3p1d-boost.ts` | Discrete global charges (`Q`, `D`, 18-species, and `ℤ₂²¹⁶` parities) are Derived on bare `U`, while continuous boosted Noether currents (`10⁻¹³`) are Constructed on Symanzik `D₄` (matching `10.1`). |
 | 8.31 | Ward-Takahashi identities | Constructed | `Vibe.StandardModelPrecision`, `Vibe.FullTwoLoopQEDAndLorentzianWickProtection`, `Vibe.ChiralGaugeSMGAndNonPertLorentz` | Exact discrete `D₄` QED `q_μ Π_{μν} = 0`, 2-loop `SE + vertex + contact = 0`, graviton Ward, and Luttinger-zero Ward identities. |
 | 8.32 | Renormalized perturbation theory / counterterms | Constructed | `Vibe.StandardModelPrecision`, `Vibe.PhysicsWallsAndIdentifiability`, `test/verify/sm-qed-atomic-g2.ts` | 1-loop/2-loop `D₄` lattice QED `Z_V = 1`, `Z_A` matching, and Celmaster-Dashen-Gross `Λ`-ratios. |
 | 8.33 | Infrared divergences (Bloch-Nordsieck / KLN) | Unresolved | None | Completely missing. No soft-photon / collinear IR-divergence factorization or KLN inclusive cancellation is verified. |
@@ -349,7 +349,7 @@ Key structural takeaways from the audit:
 | 10.9 | Parity `P` | Derived | `Vibe.Chirality`, `Vibe.FockBeat` | Exact `P` symmetry for `k ≤ 3` and sharp `k* = 4` bare-rule parity breaking. |
 | 10.10 | Charge conjugation `C` | Derived | `Vibe.Tone`, `Vibe.Chirality` | Exact tone-flip `conjDock`, broken on `k ≥ 4` bare clusters and chiral `Spin(10)`. |
 | 10.11 | Time reversal `T` | Derived | `Vibe.CoxeterTransport`, `Vibe.FockBeat` | Exact palindromic 8-layer `T` invariance on infinite `{3,4,3,4}`. |
-| 10.12 | `CP` symmetry and `CP` violation | Derived | `Vibe.Chirality`, `Vibe.BreakthroughAlgebra`, `Vibe.FlavorAndHiggsClosure` | Bare `U` is exactly `CP`-invariant (`Derived`), while weak CKM / Nelson-Barr `CP` violation is `Constructed` in the flavor sector. |
+| 10.12 | `CP` symmetry and `CP` violation | Constructed | `Vibe.Chirality`, `Vibe.BreakthroughAlgebra`, `Vibe.FlavorAndHiggsClosure` | Bare `U` is exactly `CP`-invariant (`Derived`), while weak CKM and Nelson-Barr `CP` violation lives in the Constructed flavor extension. |
 | 10.13 | `CPT` theorem | Derived | `Vibe.CoxeterTransport`, `Vibe.FockBeat`, `Vibe.Fock.NineRoleState` | Unconditional all-state palindromic `CPT` invariance proved on infinite `{3,4,3,4}`. |
 | 10.14 | Explicit symmetry breaking | Constructed | `Vibe.CanonicalUVRule`, `Vibe.Chirality`, `Vibe.ChiralGaugeSMG4D` | Audited via `O_h × ℤ_t` foliation breaking, `15`-Weyl anomaly controls, and `k* = 4` chirality. |
 | 10.15 | Spontaneous symmetry breaking (SSB) | Constructed | `Vibe.ModularFlavorHiggs`, `test/verify/ewsb-higgs-hosotani-fms-qca.ts`, `test/verify/sm-chiral-lattice-qcd-leptogenesis.ts` | Hosotani `θ_H* ≠ 0`, `SO(5)/SO(4)` Higgs minimum, and 4D `D₄` Banks-Casher chiral condensate. |
@@ -538,7 +538,7 @@ SI unit-conversion constants (`ℏ, c, k_B, ℓ_P, t_P, m_P`) anchor human measu
 | 16.7 | Overlap fermions and Ginsparg-Wilson relation | Constructed | `Vibe.ChiralWalkAndCurvedHorizon`, `Vibe.ChiralGaugeSMG4D`, `Vibe.CurvedOverlapGravityAndDelta3EPRL` | Exact 4D `D₄` Neuberger overlap lifting all `71` naive doublers with `O(k⁴)` isotropy (`208,000×` over `ℤ⁴`). |
 | 16.8 | Kogut-Susskind Hamiltonian LGT | Constructed | `Vibe.DynamicalFermionGaugeBinding`, `Vibe.SO5QuantumLinkSignAnd5DCoulomb`, `Vibe.DynamicalGaugeFermionScattering3D` | Local Gauss-commuting 1D/2D/3D/4D gauge-matter Hamiltonians and QLM spin-network models. |
 | 16.9 | Quantum Cellular Automata (QCA) | Derived | `Vibe.FockBeat`, `Vibe.Fock.NineRoleState`, `Vibe.CanonicalUnifiedQCA` | Bare 8-layer palindromic `U` on `{3,4,3,4}` is Derived. Link-bearing `U_*` and `U_*^{3×2}` are Constructed extensions. |
-| 16.10 | GNVW index and QCA classification | Derived | `test/verify/walker-wang-anomaly-inflow.ts` | Exact `Ind(U_bare) = 1` (`ind = 0`) Depth-2 FDQC proved across all `12` `D₄` lines vs nontrivial 3+1D Walker-Wang Clifford QCA. |
+| 16.10 | GNVW index and QCA classification | Constructed | `test/verify/walker-wang-anomaly-inflow.ts` | Verified numerically (`Ind(U_bare) = 1` Depth-2 FDQC across all `12` `D₄` lines vs nontrivial 3+1D Walker-Wang Clifford QCA), without yet a formal Lean proof on bare `U`. |
 | 16.11 | Quantum walks (Dirac, Szegedy, `W(F₄)`) | Derived | `Vibe.MultiAxisCompactonClosure`, `Vibe.CurvedHoneycombDiracWalk`, `Vibe.FoundationalKernelClosure` | Exact 24-port `W(F₄)` Bose-Mesner walks, Szegedy trees, and curved `Spin(4,1)` Dirac walks. |
 | 16.12 | Transfer matrix and lattice OS RP | Constructed | `Vibe.D4ReflectionPositivityAndQuantumLinkDTheory`, `Vibe.OsterwalderSchraderContinuumMassGap` | Unconditional 4D `D₄` site-mirror (`∀ β ∈ ℝ`) and root-mirror (`β ≥ 0`) reflection positivity. |
 | 16.13 | Strong-coupling expansions | Constructed | `Vibe.D4MassGap`, `Vibe.D4MultiLinkDobrushinAndBalabanPeierls`, `Vibe.CertifiedB17YangMillsAndWittenSchrodinger` | Audited `B₉` (`SU(2) 0.311`, `SU(3) 0.589`), coupled `B₁₇` interval bounds, and Kotecký-Preiss polymers. |
@@ -656,7 +656,7 @@ Every item in this section is strictly `Unresolved` and cross-referenced directl
 | :---: | :--- | :---: | :--- | :--- |
 | 20.1 | Non-perturbative 4D quantum gravity | Unresolved | `FP-01`, `B-15`, `B-52`, `Vibe.CurvedOverlapGravityAndDelta3EPRL` | Unconstrained `SL(2, ℂ)` multi-hinge spin foams, UV-complete 4D continuum diffeomorphism invariance, and dynamical curved geometry from bare beats. |
 | 20.2 | Black hole information paradox and singularities | Unresolved | `FP-02`, `Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB` | Full 3+1D dynamically backreacting gravitational collapse, Hawking evaporation, and interior singularity resolution from bare unitary beats. |
-| 20.3 | Continuum 4D Yang-Mills existence and mass gap | Unresolved | `FP-03`, `Vibe.OsterwalderSchraderContinuumMassGap`, `Vibe.CertifiedB17YangMillsAndWittenSchrodinger` | Unconditional proof of `lim_{a → 0⁺} Δ(a)/a ≥ m > 0` across `SU(2)` `[0.311, 18.563]` and `SU(3)` `[0.589, 49.500]` plus full `N`-point `D₄` OS RP. |
+| 20.3 | Continuum 4D Yang-Mills existence and mass gap | Unresolved | `FP-03`, `Vibe.OsterwalderSchraderContinuumMassGap`, `Vibe.CertifiedB17YangMillsAndWittenSchrodinger` | Unconditional proof of `lim_{a → 0⁺} Δ(a)/a ≥ m > 0` across the `Vibe.CertifiedB17YangMillsAndWittenSchrodinger` crossover windows (`SU(2)` `[0.317, 18.563]` and the `SU(3)` coupled `B₁₇` ceiling up to `49.500`) plus full `N`-point `D₄` OS RP. |
 | 20.4 | Non-perturbative 3+1D chiral lattice gauge theory | Unresolved | `FP-04`, `Vibe.LiveNonAbelianChiralSlabSMG`, `Vibe.ChiralGaugeSMG4D` | Unquenched infinite-volume 3+1D continuous `SU(3) × SU(2)_L × U(1)_Y` chiral lattice gauge theory evading Golterman-Shamir obstructions. |
 | 20.5 | Gauge couplings (`α = 1/137.036`) and proton decay | Unresolved | `FP-05`, `Vibe.PhysicsWallsAndIdentifiability` | Zero-parameter bare-geometry derivation of `α, α_s, sin² θ_W(M_Z)` and experimental proton-decay test at Hyper-Kamiokande (`EXP-12`). |
 | 20.6 | Electroweak hierarchy, Higgs mass, vacuum stability | Unresolved | `FP-06`, `Vibe.LoopLorentzProtectionAndHierarchy`, `Vibe.ModularFlavorHiggs` | Deriving `v = 246.22 GeV`, `m_H = 125.13 GeV`, and `k_* = 20` stabilization with zero continuous UV bulk inputs (`EXP-13`). |
@@ -677,7 +677,7 @@ Every item in this section is strictly `Unresolved` and cross-referenced directl
 
 ## Section 21: Complete Gap-Closure Blueprint
 
-Across the `86` `Unresolved` items (plus thin `Compatible` items lacking formal Lean proofs), `18` are irreducible open physics or base-substrate walls (Section 20) and `13` are open UV parameter derivations (Section 15). The remaining `55` gaps are **missing formal and computational QFT machinery** that can be constructed, proved in Lean `4.35.0`, and verified numerically in deterministic TypeScript and Rust on the existing 4D `D₄` and `{3,4,3,4}` substrate. Below is the complete six-package closure plan, ordered from highest-leverage tractable QFT machinery to explicit irreducible walls.
+Across all `87` `Unresolved` items (plus `3` thin `Compatible` items `3.22`, `3.23`, `17.17` lacking formal Lean proofs), `18` are irreducible open physics or base-substrate walls (Section 20) and `13` are open UV parameter derivations (Section 15). The remaining `56` `Unresolved` items split cleanly into `53` missing formal and computational QFT/math machinery items across Packages QFT-1 through QFT-5 (constructible in Lean `4.35.0` and deterministic TypeScript/Rust on the existing 4D `D₄` and `{3,4,3,4}` substrate) and `3` foundational or deferred algebraic boundary items (`3.25`, `5.21`, `6.10`) tracked explicitly in Package QFT-6 alongside Sections 15 and 20, giving a `1-to-1` partition of all `87` `Unresolved` items with zero dropped entries.
 
 ### Package QFT-1: Relativistic Scattering and EFT Positivity Bounds
 
@@ -694,9 +694,9 @@ Across the `86` `Unresolved` items (plus thin `Compatible` items lacking formal 
 
 ### Package QFT-2: Non-Abelian BRST Cohomology and Slavnov-Taylor Identities
 
-- **Gaps closed:** `7.12` (Faddeev-Popov ghosts and Nakanishi-Lautrup auxiliaries), `9.11` (Faddeev-Popov determinant), `9.12` (BRST symmetry and cohomology), `9.13` (Slavnov-Taylor identities), `9.14` (Gribov ambiguity and horizon), `9.22` (Goldstone equivalence theorem), and `13.13` (Wess-Zumino consistency conditions).
+- **Gaps closed:** `3.17` (nilpotent exterior Grassmann algebra `θ² = 0`), `7.12` (Faddeev-Popov ghosts and Nakanishi-Lautrup auxiliaries), `9.11` (Faddeev-Popov determinant), `9.12` (BRST symmetry and cohomology), `9.13` (Slavnov-Taylor identities), `9.14` (Gribov ambiguity and horizon), `9.22` (Goldstone equivalence theorem), and `13.13` (Wess-Zumino consistency conditions).
 - **Exact Lean `4.35.0` formalization recipe (`Vibe.NonAbelianBRSTAndSlavnovTaylor`):**
-  1. Construct the finite-dimensional graded Grassmann-Lie differential `s` on `(A_μ^a, c^a, c̄^a, B^a)` for `SU(2)` and `SU(3)` using the exact `su(3)` structure constants `f^{abc}` from `Vibe.DynamicalGauge3D4DSU3`, proving exact nilpotency `s² A = 0`, `s² c = 0`, `s² c̄ = 0`, `s² B = 0` via the Jacobi identity, and proving `s ℒ_eff = 0` for `ℒ_eff = ℒ_YM + s(c̄^a (∂ · A^a + (ξ/2) B^a))`.
+  1. Formalize a finite-dimensional nilpotent exterior Grassmann algebra (`θ_i θ_j + θ_j θ_i = 0`, `θ_i² = 0`, closing `3.17` cleanly apart from Clifford CAR operators) and build the graded Grassmann-Lie differential `s` on `(A_μ^a, c^a, c̄^a, B^a)` for `SU(2)` and `SU(3)` using the exact `su(3)` structure constants `f^{abc}` from `Vibe.DynamicalGauge3D4DSU3`, proving exact nilpotency `s² A = 0`, `s² c = 0`, `s² c̄ = 0`, `s² B = 0` via the Jacobi identity, and proving `s ℒ_eff = 0` for `ℒ_eff = ℒ_YM + s(c̄^a (∂ · A^a + (ξ/2) B^a))`.
   2. Prove the Kugo-Ojima quartet mechanism and physical-state BRST cohomology `H⁰(s) = ker(Q_B) / im(Q_B)` on a finite `2`-mode gauge-ghost Fock space, proving exact cancellation of unphysical longitudinal and timelike photon/gluon polarizations against ghost-antighost pairs (with a wrong-sign bosonic-ghost negative control breaking norm positivity).
   3. Prove the tree-level and 1-loop non-Abelian Slavnov-Taylor identity `k₁^μ Γ^{abc}_{μνρ}(k₁, k₂, k₃) = ...` linking the 3-gluon vertex to the ghost-gluon vertex and vacuum polarization, plus the Wess-Zumino consistency condition `s ω₄¹ = −d ω₃²` for the non-Abelian anomaly descent chain.
   4. Prove the tree-level Electroweak Goldstone Equivalence identity `M(W_L⁺ W_L⁻ → W_L⁺ W_L⁻) = M(φ⁺ φ⁻ → φ⁺ φ⁻) + O(M_W² / s)` from the `R_ξ` BRST Ward identity `k^μ W_μ^a − i M_W φ^a = 0`.
@@ -731,15 +731,15 @@ Across the `86` `Unresolved` items (plus thin `Compatible` items lacking formal 
 
 ### Package QFT-5: Generalized Symmetries and Double Copy
 
-- **Gaps closed:** `9.17` (`'t Hooft` magnetic disorder loops), `13.15` (mixed `0`-form/`1`-form `'t Hooft` anomalies), `19.6` (generalized `1`-form `ℤ₃` / `ℤ₂` center symmetries), `19.7` (non-invertible Kramers-Wannier / `Rep(D₄)` symmetries), `19.8` (electric-magnetic `SL(2, ℤ)` duality), `19.11` (color-kinematics `BCJ` duality and gravitational double copy), `19.12` (spinor-helicity and `BCFW` recursion), `19.14` (asymptotic `BMS` symmetry), `19.25` (large-`N` planar scaling), and `19.26` (Borel resurgence toy model).
+- **Gaps closed:** `3.24` (Hopf algebra), `9.17` (`'t Hooft` magnetic disorder loops), `12.4` (Pontryagin and Stiefel-Whitney classes), `12.10` (Skyrmions), `12.22` (knot and link invariants), `13.15` (mixed `0`-form/`1`-form `'t Hooft` anomalies), `19.6` (generalized `1`-form `ℤ₃` / `ℤ₂` center symmetries), `19.7` (non-invertible Kramers-Wannier / `Rep(D₄)` symmetries), `19.8` (electric-magnetic `SL(2, ℤ)` duality), `19.11` (color-kinematics `BCJ` duality and gravitational double copy), `19.12` (spinor-helicity and `BCFW` recursion), `19.13` (amplituhedron and positive geometries), `19.14` (asymptotic `BMS` symmetry), `19.18` (twistor theory), `19.25` (large-`N` planar scaling), and `19.26` (Borel resurgence toy model).
 - **Exact Lean `4.35.0` formalization recipe (`Vibe.GeneralizedSymmetriesAndDoubleCopy`):**
-  1. Formalize `1`-form `ℤ₃` center symmetry directly on the 4D `D₄` `{3,3,4,3}` cellular 2-chain complex: define the codimension-2 topological Gukov-Witten / center surface operator `U_g(Σ₂)` (`g ∈ ℤ₃`), prove exact topological invariance under 3-cell deformations (`∂₃` coboundary), and prove the exact 4D Wilson-`'t Hooft` braiding algebra `W(C) T(C') = ω^{Link(C, C')} T(C') W(C)` (linking number in `S³`) together with the mixed `θ = π` `CP × ℤ_N^{(1)}` `'t Hooft` anomaly witness on `T⁴` with nontrivial `w₂` background flux.
-  2. Construct exact finite non-invertible fusion-category symmetry operators `D` on a 1D/2D `ℤ₃` Potts / Ising spin chain obeying `D × D = 1 + η + η²` (invertible `η³ = 1`, non-invertible `D† D = 3 P_{sym}`), proving `D` commutes with the self-dual Hamiltonian while having a nontrivial kernel (non-invertibility).
-  3. Prove the exact 4-point tree-level `BCJ` color-kinematics Jacobi identity `n_s + n_t + n_u = 0` (`s + t + u = 0`) and Kawai-Lewellen-Tye (`KLT`) / double-copy factorization `M_4^{GR} = −s A_4^{YM}(1,2,3,4) A_4^{YM}(1,2,4,3)` using exact 4D massless spinor-helicity brackets `⟨ij⟩ [ji] = 2 p_i · p_j` and Schouten's identity.
-  4. Prove `4D` Maxwell `SL(2, ℤ)` electric-magnetic duality invariance of the energy-momentum tensor under `(E, B) ↦ (B, −E)` and `τ → −1/τ` on self-dual `D₄` cochains.
+  1. Formalize `1`-form `ℤ₃` center symmetry directly on the 4D `D₄` `{3,3,4,3}` cellular 2-chain complex: define the codimension-2 topological Gukov-Witten / center surface operator `U_g(Σ₂)` (`g ∈ ℤ₃`), prove exact topological invariance under 3-cell deformations (`∂₃` coboundary), formalize discrete Stiefel-Whitney (`w₁, w₂ ∈ H^*(M; ℤ₂)`) and Pontryagin (`p₁`) characteristic classes (`12.4`), and prove the exact 4D Wilson-`'t Hooft` braiding algebra `W(C) T(C') = ω^{Link(C, C')} T(C') W(C)` (linking number in `S³`) together with the mixed `θ = π` `CP × ℤ_N^{(1)}` `'t Hooft` anomaly witness on `T⁴` with nontrivial `w₂` background flux.
+  2. Construct finite Hopf algebras `(H, m, η, Δ, ε, S)` verifying coassociativity and the antipode axiom (`3.24`) alongside exact finite non-invertible fusion-category symmetry operators `D` on a 1D/2D `ℤ₃` Potts / Ising spin chain obeying `D × D = 1 + η + η²` (invertible `η³ = 1`, non-invertible `D† D = 3 P_{sym}`), proving `D` commutes with the self-dual Hamiltonian while having a nontrivial kernel (non-invertibility).
+  3. Prove the exact 4-point tree-level `BCJ` color-kinematics Jacobi identity `n_s + n_t + n_u = 0` (`s + t + u = 0`) and Kawai-Lewellen-Tye (`KLT`) / double-copy factorization `M_4^{GR} = −s A_4^{YM}(1,2,3,4) A_4^{YM}(1,2,4,3)` using exact 4D massless spinor-helicity brackets `⟨ij⟩ [ji] = 2 p_i · p_j`, Schouten's identity, and the Penrose twistor incidence relation `μ^{α̇} = −i x^{α α̇} λ_α` (`19.18`), scoping non-SUSY positive-geometry / Grassmannian tree kinematics (`19.13`) explicitly apart from planar `N = 4` SYM.
+  4. Prove `4D` Maxwell `SL(2, ℤ)` electric-magnetic duality invariance of the energy-momentum tensor under `(E, B) ↦ (B, −E)` and `τ → −1/τ` on self-dual `D₄` cochains, plus exact Kauffman-bracket Reidemeister invariance (`12.22`) bridged to the 2+1D `SU(3)₁` MTC and topological `B = 1` hedgehog winding (`π₃(SU(2)) = ℤ`) for chiral Skyrmions (`12.10`).
 - **Exact TS / Rust numerical verification recipe (`test/verify/generalized-symmetries-and-double-copy.ts`):**
-  1. Simulate 4D `D₄` `ℤ₃` and `SU(3)` lattice gauge theory with explicit `'t Hooft` magnetic flux twists (`Z_twist / Z_0`), verifying dual perimeter-vs-area behavior (`⟨W⟩ ~ e^{-σ A}` paired with `⟨T⟩ ~ e^{-μ P}` in the confined phase, swapping in the deconfined `L_t = 2` control).
-  2. Numerically verify 4-point and 5-point `BCFW` Parke-Taylor MHV gluon amplitudes `A_n^{MHV}` and their `KLT` gravitational double copy `M_4^{GR}, M_5^{GR}` against Feynman-rule amplitudes (`err < 10⁻¹³`).
+  1. Simulate 4D `D₄` `ℤ₃` and `SU(3)` lattice gauge theory with explicit `'t Hooft` magnetic flux twists (`Z_twist / Z_0`), verifying dual perimeter-vs-area behavior (`⟨W⟩ ~ e^{-σ A}` paired with `⟨T⟩ ~ e^{-μ P}` in the confined phase, swapping in the deconfined `L_t = 2` control), and evaluate Kauffman/Jones invariants (`12.22`) on trefoil and Hopf-link braids plus the radial `B = 1` Skyrme-model baryon profile (`12.10`).
+  2. Numerically verify 4-point and 5-point `BCFW` Parke-Taylor MHV gluon amplitudes `A_n^{MHV}`, their `KLT` gravitational double copy `M_4^{GR}, M_5^{GR}`, and momentum-twistor / positive-Grassmannian tree ratios (`19.13`, `19.18`) against Feynman-rule amplitudes (`err < 10⁻¹³`).
   3. Audit `SU(N)` large-`N` planar scaling (`N = 2, 3, 4` `D₄` strong-coupling plaquette expansion) and 1D quartic anharmonic Borel-Padé resurgence trans-series as clean quantitative baselines.
 
 ### Package QFT-6: Explicit Incompatible Exclusions and Irreducible Physics / Base-Substrate Walls
@@ -752,11 +752,12 @@ Do **not** waste engineering cycles trying to force the `10` `Incompatible` stru
 4. **Massless interacting higher-spin fields `s > 2` (`7.11`):** Excluded in flat 4D spacetime by Weinberg-Witten and Coleman-Mandula limits and incompatible with the 24-port local substrate.
 5. **Unmodified 0-link bare-`U` spinors, spin-1 gauge bosons, and fixed-clock `O_h × ℤ_t` real-time Lorentz invariance:** Formally obstructed by `3^k` determinant parity (`Vibe.ChiralWalkAndCurvedHorizon`), `ℤ₂²¹⁶` line-parity (`Vibe.CanonicalUnifiedQCA`), and `1.20 × 10¹²×` Crab Nebula splitting (`Vibe.FoliationFreeQCAAndRealDataFrontiers`).
 
-Finally, keep the **six irreducible physics and base-substrate walls** sharply separated from Packages QFT-1 through QFT-5:
+Finally, keep the **six irreducible physics and base-substrate walls** plus the **one deferred exceptional-algebraic outlier** (`34` `Unresolved` items total: all `18` Section 20 walls, all `13` Section 15 open UV parameters, and `3.25`, `5.21`, `6.10`) sharply separated from Packages QFT-1 through QFT-5:
 
-1. **Live base-substrate decisions (`B-19`, `B-50`, `B-54`, `B-41`, `B-23`, `B-45`):** Requires an explicit author ruling on Proposal `014` (foliation-free 12-frame `W(F₄)` QCA vs Euclidean OS reconstruction) and Proposal `008`/`015` (adopting link-bearing `U_*^{3×2}` vs keeping bare `U` strictly kinematic), plus solving autonomous self-maintaining skin formation on `{3,4,3,4}`.
-2. **Clay 4D Continuum Yang-Mills Mass Gap (`FP-03`):** Bridging `SU(2)` `[0.311, 18.563]` and `SU(3)` `[0.589, 49.500]` unconditionally as `a → 0⁺` plus full `N`-point `D₄` Wilson-plaquette OS RP.
-3. **Non-Perturbative 3+1D Chiral Lattice Gauge Theory (`FP-04`):** Unquenched continuous non-Abelian chiral gauge simulation evading Golterman-Shamir composite mirror obstructions.
-4. **Background-Independent 4D Quantum Gravity and Evaporation (`FP-01`, `FP-02`):** Unconstrained multi-hinge `SL(2, ℂ)` spin foams, resolving microscopic local modularity past the `81.67%` cluster obstruction, and dynamical curved geometry from bare beats.
-5. **Zero-Parameter Standard Model and Cosmological Moduli (`FP-05`, `FP-06`, `FP-08`, `FP-09`, `FP-10`, `FP-12`):** Deriving `α, α_s, v, m_H, y_f, |V_us|, M_R, Λ_int` from discrete geometry without continuous UV inputs.
-6. **Irreducible Postulates and Empirical Laboratory / Astrophysical Protocols (`FP-07`, `FP-11`, `FP-13`, `FP-14`, `VR-05`):** External SI unit anchors, operational Born sampling (`Key 8`), psychophysical postulate `AxiomE`, Past Hypothesis, and live experimental discriminators (`EXP-01` through `EXP-40`).
+1. **Live base-substrate decisions (`20.15`, `20.16`, `20.17` / `B-19`, `B-50`, `B-54`, `B-41`, `B-23`, `B-45`):** Requires an explicit author ruling on Proposal `014` (foliation-free 12-frame `W(F₄)` QCA vs Euclidean OS reconstruction) and Proposal `008`/`015` (adopting link-bearing `U_*^{3×2}` vs keeping bare `U` strictly kinematic), plus solving autonomous self-maintaining skin formation on `{3,4,3,4}`.
+2. **Clay 4D Continuum Yang-Mills Mass Gap (`20.3`, `15.14` / `FP-03`):** Bridging the `Vibe.CertifiedB17YangMillsAndWittenSchrodinger` crossover windows (`SU(2)` `[0.317, 18.563]` and the `SU(3)` coupled `B₁₇` ceiling up to `49.500`) unconditionally as `a → 0⁺` plus full `N`-point `D₄` Wilson-plaquette OS RP.
+3. **Non-Perturbative 3+1D Chiral Lattice Gauge Theory (`20.4` / `FP-04`):** Unquenched continuous non-Abelian chiral gauge simulation evading Golterman-Shamir composite mirror obstructions.
+4. **Background-Independent 4D Quantum Gravity and Evaporation (`20.1`, `20.2`, `15.3`, `5.21` / `FP-01`, `FP-02`):** Unconstrained multi-hinge `SL(2, ℂ)` spin foams, resolving microscopic local modularity past the `81.67%` cluster obstruction, dynamical curved geometry from bare beats, and the open status of canonical Wheeler-DeWitt `Ĥ |Ψ⟩ = 0` quantization (`5.21`) relative to unitary beats, Regge, and spin foams.
+5. **Zero-Parameter Standard Model and Cosmological Moduli (`20.5`, `20.6`, `20.8`, `20.9`, `20.10`, `20.12`, `15.5`, `15.6`, `15.7`, `15.8`, `15.9`, `15.10`, `15.11`, `15.15`, `15.16`, `15.17`, `15.18` / `FP-05`, `FP-06`, `FP-08`, `FP-09`, `FP-10`, `FP-12`):** Deriving `e, α, α_s, g_s, g, g', G_F, λ, v, m_H, y_f, |V_us|, M_R, Λ_int` from discrete geometry without continuous UV inputs.
+6. **Irreducible Postulates and Empirical Laboratory / Astrophysical Protocols (`20.7`, `20.11`, `20.13`, `20.14`, `20.18`, `6.10` / `FP-07`, `FP-11`, `FP-13`, `FP-14`, `VR-05`):** External SI unit anchors, operational Born sampling (`Key 8`) and single-outcome measurement actualization (`6.10`), psychophysical postulate `AxiomE`, Past Hypothesis, and live experimental discriminators (`EXP-01` through `EXP-40`).
+7. **Deferred Exceptional-Algebraic Outlier (`3.25`):** Exceptional Jordan algebra `J₃(𝕆)` remains unformalized outside the active `Spin(10)/ℤ₆` and `{3,4,3,4}` closure path (while octonions `𝕆` themselves are verified in `Vibe.HurwitzCompositionAlgebra`).

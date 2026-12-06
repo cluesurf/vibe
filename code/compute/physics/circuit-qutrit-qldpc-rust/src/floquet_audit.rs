@@ -1068,8 +1068,8 @@ pub struct HookFaultAuditReport {
     pub max_detector_weight_nontrivial_hook: usize,
 }
 
-/// Compute exact 9-round spacetime detector signature (t = 0..8, 594 detectors) AND 40-trit logical
-/// frame flip for a single circuit fault injected at round `t_inj` (in 3..=5):
+/// Compute exact spacetime detector signature (t = 0..n_rounds_total, (n_rounds_total/3)*198 detectors)
+/// AND 40-trit logical frame flip for a single circuit fault injected at round `t_inj`:
 ///   - `data_faults`: list of `(qutrit, dx, dz)` present on data AFTER round `t_inj`'s check measurement
 ///   - `meas_flip`: `(edge_idx, delta_m)` classical flip on check `e in E_{t_inj % 3}` at round `t_inj`
 /// Note: for Gate-1 faults on edge e = (u, v), `(ux, uz)` occurs AFTER Gate 1 (so it does NOT flip
@@ -1077,8 +1077,8 @@ pub struct HookFaultAuditReport {
 /// and `az` flips `m_e(t_inj)` by `delta_m = (3 - az) % 3`!
 fn evaluate_single_spacetime_fault(
     fc: &FloquetCode,
-    t_inj: usize, // 0..6 (or 3..6 in 9-round window)
-    n_rounds_total: usize, // e.g., 9
+    t_inj: usize,
+    n_rounds_total: usize,
     data_faults: &[(usize, u8, u8)],
     meas_flip: Option<(usize, u8)>,
     log_frames_by_t: &[Vec<PauliVec>],
@@ -1284,9 +1284,14 @@ fn canonical_proj_det(det: &[(usize, u8)]) -> (Vec<(usize, u8)>, u8) {
 }
 
 pub fn audit_floquet_hook_faults(fc: &FloquetCode) -> HookFaultAuditReport {
-    // 9-round window: t = 0..2 establish noiseless baseline, single hook injected at t = 3, 4, 5,
-    // t = 6..8 complete all detectors noiselessly!
-    let n_win = 9usize;
+    // 18-round spacetime window (6 full periods, t = 0..17, 1,188 detectors):
+    //   - t = 0..2  (period 0): noiseless baseline
+    //   - t = 3..8  (periods 1..2): two full injection periods (1 complete 6-round monodromy cycle)
+    //     so every color-0/1/2 detector completes noiselessly (including D_{P_0}(9) for t_inj=5,
+    //     D_{P_0}(12) for t_inj=8, and cross-period pairs (t_inj=5, t_inj'=6))
+    //   - t = 9..14 (periods 3..4): ideal closing rounds (all detectors settle by t <= t_inj + 4 <= 12)
+    //   - t = 15..17 (period 5): final silent verification period where D_P(t) == 0 identically!
+    let n_win = 18usize;
     let (logs_by_t, dress_by_t) = build_heisenberg_schedule(fc, n_win);
 
     let mut total_2q = 0usize;
@@ -1310,9 +1315,10 @@ pub fn audit_floquet_hook_faults(fc: &FloquetCode) -> HookFaultAuditReport {
         sig_to_logs.entry(canon).or_default().insert(norm_log);
     };
 
-    // 1. Exhaustive audit of ALL 3 * 216 * 2 * 80 = 103,680 single 2-qutrit gate faults (Gate 1 + Gate 2)
-    for r in 0..3 {
-        let t_inj = 3 + r;
+    // 1. Exhaustive audit of ALL 6 * 216 * 2 * 80 = 207,360 single 2-qutrit gate faults (Gate 1 + Gate 2)
+    //    across two full Floquet periods t_inj in 3..=8
+    for t_inj in 3..9usize {
+        let r = t_inj % 3;
         let ((_, _), (pxv, pzv)) = check_endpoint_paulis(r);
         for (e_idx, &(u, v)) in fc.edges_by_round[r].iter().enumerate() {
             // Gate 1 on (anc, u): 80 non-identity 2-qutrit Paulis (ax, az, ux, uz)
@@ -1344,6 +1350,16 @@ pub fn audit_floquet_hook_faults(fc: &FloquetCode) -> HookFaultAuditReport {
                     &logs_by_t,
                     &dress_by_t,
                 );
+                assert!(
+                    det.iter().all(|&(di, _)| di < 5 * 198),
+                    "Nonzero detector in final silent period t=15..17 for Gate-1 fault at t_inj={t_inj}"
+                );
+                if t_inj < 8 {
+                    assert!(
+                        det.iter().all(|&(di, _)| di < 4 * 198),
+                        "Nonzero detector in silent period t=12..14 for Gate-1 fault at t_inj={t_inj}"
+                    );
+                }
                 if !det.is_empty() {
                     gate_det += 1;
                     min_dw = min_dw.min(det.len());
@@ -1389,6 +1405,16 @@ pub fn audit_floquet_hook_faults(fc: &FloquetCode) -> HookFaultAuditReport {
                     &logs_by_t,
                     &dress_by_t,
                 );
+                assert!(
+                    det.iter().all(|&(di, _)| di < 5 * 198),
+                    "Nonzero detector in final silent period t=15..17 for Gate-2 fault at t_inj={t_inj}"
+                );
+                if t_inj < 8 {
+                    assert!(
+                        det.iter().all(|&(di, _)| di < 4 * 198),
+                        "Nonzero detector in silent period t=12..14 for Gate-2 fault at t_inj={t_inj}"
+                    );
+                }
                 if !det.is_empty() {
                     gate_det += 1;
                     min_dw = min_dw.min(det.len());
@@ -1406,13 +1432,14 @@ pub fn audit_floquet_hook_faults(fc: &FloquetCode) -> HookFaultAuditReport {
         }
     }
 
-    // 2. Exhaustive audit of ALL 3 * 216 * 2 * 26 = 33,696 correlated (single-endpoint Pauli + readout flip) faults
+    // 2. Exhaustive audit of ALL 6 * 216 * 2 * 26 = 67,392 correlated (single-endpoint Pauli + readout flip) faults
+    //    across two full Floquet periods t_inj in 3..=8
     let mut total_corr = 0usize;
     let mut corr_det = 0usize;
     let mut corr_triv = 0usize;
     let mut corr_undet = 0usize;
-    for r in 0..3 {
-        let t_inj = 3 + r;
+    for t_inj in 3..9usize {
+        let r = t_inj % 3;
         for (e_idx, &(u, v)) in fc.edges_by_round[r].iter().enumerate() {
             for q in [u, v] {
                 for idx in 1..27u8 {
@@ -1435,8 +1462,20 @@ pub fn audit_floquet_hook_faults(fc: &FloquetCode) -> HookFaultAuditReport {
                         &logs_by_t,
                         &dress_by_t,
                     );
+                    assert!(
+                        det.iter().all(|&(di, _)| di < 5 * 198),
+                        "Nonzero detector in final silent period t=15..17 for correlated fault at t_inj={t_inj}"
+                    );
+                    if t_inj < 8 {
+                        assert!(
+                            det.iter().all(|&(di, _)| di < 4 * 198),
+                            "Nonzero detector in silent period t=12..14 for correlated fault at t_inj={t_inj}"
+                        );
+                    }
                     if !det.is_empty() {
                         corr_det += 1;
+                        min_dw = min_dw.min(det.len());
+                        max_dw = max_dw.max(det.len());
                         record_sig(&det, log_err);
                     } else if log_err.iter().all(|&x| x == 0) {
                         corr_triv += 1;
@@ -1511,13 +1550,14 @@ pub struct FloquetDecodePoint {
 }
 
 /// Build the exact circuit-level Detector Error Model (DEM) over R = 6 noisy rounds (t = 0..5)
-/// plus 3 ideal closing rounds (t = 6..8, total 9 rounds = 594 detectors).
+/// plus 6 ideal closing rounds (t = 6..11, total 12 rounds = 792 detectors) so all three plaquette
+/// colors complete noiselessly after t = 5 (including D_{P_0}(9)).
 fn build_floquet_dem_r6(
     fc: &FloquetCode,
     logs_by_t: &[Vec<PauliVec>],
     dress_by_t: &[Vec<Vec<u8>>],
 ) -> Vec<DemMechanism> {
-    let n_total = 9usize; // t = 0..5 noisy, t = 6..8 ideal closure
+    let n_total = 12usize; // t = 0..5 noisy, t = 6..11 ideal closure (4 periods = 792 detectors)
     // Deduplicate elementary mechanisms by canonical projective (det_vec, log_flip)
     // storing (canon_det, canon_log) -> rate_coeff (merging F and 2*F as symmetric ±1 mod 3 trit!)
     let mut table: HashMap<(Vec<(usize, u8)>, [u8; 40]), f64> = HashMap::new();
@@ -1816,8 +1856,8 @@ pub fn run_floquet_r6_noisy_benchmark(
     trials: usize,
     base_seed: u64,
 ) -> (usize, Vec<FloquetDecodePoint>) {
-    let n_total = 9usize; // 6 noisy rounds (t = 0..5) + 3 ideal closing rounds (t = 6..8)
-    let n_dets = 3 * 198; // 594 detectors
+    let n_total = 12usize; // 6 noisy rounds (t = 0..5) + 6 ideal closing rounds (t = 6..11)
+    let n_dets = 4 * 198; // 792 detectors
     let (logs_by_t, dress_by_t) = build_heisenberg_schedule(fc, n_total);
     let mechs = build_floquet_dem_r6(fc, &logs_by_t, &dress_by_t);
     let mut det_to_mechs = vec![Vec::new(); n_dets];

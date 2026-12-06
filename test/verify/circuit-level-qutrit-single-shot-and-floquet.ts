@@ -782,32 +782,41 @@ async function main(): Promise<void> {
   assert(liveFixedDim === 20 && mono.fixed_subspace_dim === 20, `Expected fixed_dim=20, got ${liveFixedDim}`)
 
   assert(
-    hook.total_2q_gate_faults === 103_680 &&
+    hook.total_2q_gate_faults === 207_360 &&
       hook.gate_faults_undetected_nontrivial === 0 &&
-      hook.gate_faults_detected + hook.gate_faults_trivial_stabilizer === 103_680,
-    'Exhaustive 103,680 2Q gate hook audit failed',
+      hook.gate_faults_detected + hook.gate_faults_trivial_stabilizer === 207_360,
+    'Exhaustive 207,360 2Q gate hook audit failed',
   )
   assert(
-    hook.total_correlated_endpoint_readout_faults === 33_696 &&
+    hook.total_correlated_endpoint_readout_faults === 67_392 &&
       hook.correlated_undetected_nontrivial === 0 &&
-      hook.correlated_detected === 33_696,
-    'Exhaustive 33,696 correlated endpoint+readout hook audit failed',
+      hook.correlated_detected === 67_392,
+    'Exhaustive 67,392 correlated endpoint+readout hook audit failed',
   )
-  assert(hook.d_hook_exact_or_lower === 2 && hook.d_hook_is_exact, 'Expected exact d_hook = 2')
+  assert(
+    hook.min_detector_weight_nontrivial_hook >= 2,
+    `Untruncated single Floquet faults must have min detector weight >= 2, got ${hook.min_detector_weight_nontrivial_hook}`,
+  )
+  assert(
+    hook.pairwise_weight2_logical_hook_pairs === 0 &&
+      hook.d_hook_exact_or_lower === 3 &&
+      hook.d_hook_is_exact === false,
+    `Expected untruncated 0 weight-2 logical hook pairs and d_hook >= 3, got pairs=${hook.pairwise_weight2_logical_hook_pairs}, d_hook=${hook.d_hook_exact_or_lower} (exact=${hook.d_hook_is_exact})`,
+  )
 
   const flRows = results.floquet_r6_decode.rows
   const flP0 = flRows.find(r => r.p === 0)
   const flLow = flRows.find(r => Math.abs(r.p - 0.0003) < 1e-7)
   assert(flP0 !== undefined && flLow !== undefined, 'Missing Floquet R=6 rows')
   assert(flP0.decoded_fails === 0 && flP0.raw_fails === 0, 'Zero-noise R=6 Floquet must have 0 fails')
-  assert(flLow.decoded_rate < flLow.raw_rate / 10, `Expected >10x suppression at p=0.0003, got ${flLow.suppression_ratio}x`)
+  assert(flLow.decoded_rate < flLow.raw_rate / 20, `Expected >20x suppression at p=0.0003, got ${flLow.suppression_ratio}x`)
 
   recordGate(
     'CLQS-G2',
     'Tier A',
     'Genus-10 {4,6} Floquet Monodromy M_3 in Sp(40, F_3), Exhaustive Hook Audit & Live R=6 Decode',
     true,
-    `M_3 in Sp(40,F_3) live-verified (0 defects, ord=2 periods = 6 rounds, fixed_dim=${liveFixedDim}, tr=${liveTrace}), 2Q gate hooks ${hook.gate_faults_detected}+${hook.gate_faults_trivial_stabilizer}/${hook.total_2q_gate_faults} (0 undetected), corr hooks ${hook.correlated_detected}/${hook.total_correlated_endpoint_readout_faults}, exact d_hook=${hook.d_hook_exact_or_lower} (${hook.pairwise_weight2_logical_hook_pairs} wt-2 pairs), R=6 decode at p=0.0003: ${(100 * flLow.decoded_rate).toFixed(1)}% vs raw ${(100 * flLow.raw_rate).toFixed(1)}% (${flLow.suppression_ratio.toFixed(2)}x)`,
+    `M_3 in Sp(40,F_3) live-verified (0 defects, ord=2 periods = 6 rounds, fixed_dim=${liveFixedDim}, tr=${liveTrace}), 2Q gate hooks ${hook.gate_faults_detected}+${hook.gate_faults_trivial_stabilizer}/${hook.total_2q_gate_faults} (0 undetected), corr hooks ${hook.correlated_detected}/${hook.total_correlated_endpoint_readout_faults}, det_wt in [${hook.min_detector_weight_nontrivial_hook}, ${hook.max_detector_weight_nontrivial_hook}], d_hook>=${hook.d_hook_exact_or_lower} (${hook.pairwise_weight2_logical_hook_pairs} wt-2 pairs), R=6 decode (${results.floquet_r6_decode.dem_mechanism_count} DEM mechs) at p=0.0003: ${(100 * flLow.decoded_rate).toFixed(1)}% vs raw ${(100 * flLow.raw_rate).toFixed(1)}% (${flLow.suppression_ratio.toFixed(2)}x)`,
     t2,
   )
 
@@ -1053,33 +1062,101 @@ async function main(): Promise<void> {
     {
       id: 'CLQS-M3',
       name: 'Corrupted 4D meta-check sign breaks hook+data fault isolation',
-      description: 'Flipping one triangle boundary sign breaks M_X (H_X (e + h) + m) = M_X m',
+      description: 'Flipping one nonzero entry sign in build4DSingleShotComplexL2().d2 breaks live M_X (H_X (e_Z + h_Z) + m_X) = M_X m_X',
       run: () => {
+        const c4 = build4DSingleShotComplexL2()
+        // Find the first nonzero (e0, f0) entry in H_X = d2
+        let e0 = -1
+        let f0 = -1
+        for (let e = 0; e < c4.nEdges && e0 < 0; e++) {
+          for (let f = 0; f < c4.nFaces; f++) {
+            if (c4.d2[e]![f]! !== 0) {
+              e0 = e
+              f0 = f
+              break
+            }
+          }
+        }
+        assert(e0 >= 0 && f0 >= 0, 'Expected nonzero entry in 4D L=2 d2')
+        // Construct live combined data+hook vector (e_Z + h_Z) supported on f0 and readout error m_X
+        const ePlusH = new Uint8Array(c4.nFaces)
+        ePlusH[f0] = 1
+        ePlusH[(f0 + 7) % c4.nFaces] = 2
+        const mX = new Uint8Array(c4.nEdges)
+        mX[0] = 1
+        mX[(e0 + 3) % c4.nEdges] = 2
+
+        const checkIsolation = (d2Mat: readonly Uint8Array[]): boolean => {
+          const sX = new Uint8Array(c4.nEdges)
+          for (let e = 0; e < c4.nEdges; e++) {
+            let acc = mX[e]!
+            const row = d2Mat[e]!
+            for (let f = 0; f < c4.nFaces; f++) {
+              acc += row[f]! * ePlusH[f]!
+            }
+            sX[e] = mod3(acc)
+          }
+          for (let v = 0; v < c4.nVertices; v++) {
+            const mRow = c4.d1[v]!
+            let lhs = 0
+            let rhs = 0
+            for (let e = 0; e < c4.nEdges; e++) {
+              lhs += mRow[e]! * sX[e]!
+              rhs += mRow[e]! * mX[e]!
+            }
+            if (mod3(lhs) !== mod3(rhs)) return false
+          }
+          return true
+        }
+        // Baseline must satisfy exact meta-check isolation
+        assert(checkIsolation(c4.d2), 'Uncorrupted 4D L=2 complex failed M_X isolation')
         assertMutantRejected(() => {
-          // Oriented triangle [v0, v1, v2] edges (0->1, 1->2, 0->2): d_1 = [-1,-1,0; 1,0,-1; 0,1,1]
-          // Corrupting edge 2 sign from -1 (2 mod 3) to +1 (1 mod 3) breaks d_1(d_2(f)) = 0!
-          const d2Bad = [1, 1, 1] // true is [1, 1, 2]
-          const d1v0 = mod3(2 * d2Bad[0]! + 2 * d2Bad[2]!)
-          const d1v1 = mod3(1 * d2Bad[0]! + 2 * d2Bad[1]!)
-          const d1v2 = mod3(1 * d2Bad[1]! + 1 * d2Bad[2]!)
-          return d1v0 === 0 && d1v1 === 0 && d1v2 === 0
+          const badD2 = c4.d2.map(row => new Uint8Array(row))
+          badD2[e0]![f0] = mod3(3 - badD2[e0]![f0]!)
+          return checkIsolation(badD2)
         }, 'CLQS-M3')
       },
     },
     {
       id: 'CLQS-M4',
-      name: 'Dropped Gate-1 ancilla X-propagation in Floquet hook check',
-      description: 'Suppressing Gate-1 hook propagation leaves v-endpoint Pauli trivial against r=1,2 checks',
+      name: 'Corrupted Gate-1 ancilla X-propagation in live Floquet check',
+      description: 'Dropping Gate-2 SUM_3 ancilla X-propagation on live round-0 X_u X_v^2 check breaks Floquet hook commutation and OpenQASM readout',
       run: () => {
-        assertMutantRejected(() => {
-          // True Gate-1 hook on r=0 (M^{(0)} = X_u X_v^2) with ax=1 propagates X_v^2 onto v,
-          // anticommuting with r=1 (Z_v: symp=2) and r=2 (X_v^2 Z_v: symp=2).
-          // Mutant drops ax propagation (vx=0, vz=0) -> fails anticommutation predicate!
-          const vxMut = 0,
-            vzMut = 0
-          const ipR1 = mod3(vxMut * 1 + 2 * vzMut * 0)
-          const ipR2 = mod3(vxMut * 1 + 2 * vzMut * 2)
+        // Live 3-qutrit (ancilla, u, v) symplectic propagation for round-0 Floquet check X_u X_v^2:
+        // Gate 1 = SUM_3(anc -> u, s=1), Gate 2 = SUM_3(anc -> v, s=2).
+        // Inject live Gate-1 ancilla fault (ax=1, az=0) -> propagates through Gate 2 onto v, then check r=1 (Z_v) & r=2 (X_v^2 Z_v).
+        const propagateRound0Hook = (gate2Scale: number): boolean => {
+          const [, , vx, vz] = sum3Conj(gate2Scale, 1, 0, 0, 0)
+          const ipR1 = symp2(vx, vz, 0, 0, 0, 1, 0, 0) // r=1: Z_v
+          const ipR2 = symp2(vx, vz, 0, 0, 2, 1, 0, 0) // r=2: X_v^2 Z_v
           return ipR1 !== 0 && ipR2 !== 0
+        }
+        assert(propagateRound0Hook(2), 'Uncorrupted round-0 Floquet Gate-2 SUM_3^2 hook must trigger r=1,2')
+        assertMutantRejected(() => propagateRound0Hook(0), 'CLQS-M4-symp')
+
+        // Also perturb the live emitted Quantinuum OpenQASM 3.0 round-0 Floquet check (X_0 X_1^2)
+        // by dropping the second data coupling (q[2], q[3]) and running the live 2^6 statevector simulator!
+        const wlFl0 = emitSyndromeWorkload(
+          'fl_r0_check',
+          2,
+          1,
+          [
+            { checkIndex: 0, dataQutrit: 0, ancillaQutrit: 0, pauliX: 1, pauliZ: 0 },
+            { checkIndex: 0, dataQutrit: 1, ancillaQutrit: 0, pauliX: 2, pauliZ: 0 },
+          ],
+          false,
+        )
+        const qhFl0 = emitQuantinuumHSeriesQasm(wlFl0)
+        const baseSv = runTwoDataOneAncStatevectorCheck(qhFl0.qasm3, 1, 0, 2, 0, 1, 2)
+        assert(Math.abs(baseSv.probExpected - 1.0) < 1e-11, 'Uncorrupted Floquet r=0 QASM failed')
+        assertMutantRejected(() => {
+          const mutQasm = qhFl0.qasm3.replace(
+            /^\s*sum3_fwd\s+q\[4\],\s*q\[5\],\s*q\[2\],\s*q\[3\];\s*$/gm,
+            '',
+          )
+          assert(mutQasm !== qhFl0.qasm3, 'Expected sum3_fwd on data qutrit 1 in Floquet r=0 QASM')
+          const badSv = runTwoDataOneAncStatevectorCheck(mutQasm, 1, 0, 2, 0, 1, 2)
+          return Math.abs(badSv.probExpected - 1.0) < 1e-6
         }, 'CLQS-M4')
       },
     },
@@ -1159,14 +1236,39 @@ async function main(): Promise<void> {
     },
     {
       id: 'CLQS-M8',
-      name: 'Corrupted binary t3_diag angle breaks zero-leakage |11> phase',
-      description: 'Perturbing rz angle on q0 introduces nonzero phase error on |11> leakage state',
+      name: 'Corrupted emitted OpenQASM t3_diag angle breaks zero-leakage |11> phase',
+      description: 'Perturbing the rz(...) angle inside live emitted gate t3_diag introduces nonzero |11> leakage phase in runStatevectorQasm',
       run: () => {
+        const emittedQasm = emitQuantinuumHSeriesQasm(wlGolay).qasm3
+        const declMatch = /gate\s+t3_diag\s+q0,\s*q1\s*\{[\s\S]*?\}/.exec(emittedQasm)
+        assert(declMatch !== null, 'Missing gate t3_diag declaration in emitted Quantinuum OpenQASM 3.0')
+        const baseDecl = declMatch[0]
+
+        const evalT3OnLeak11 = (t3Decl: string): number => {
+          const prog = [
+            'OPENQASM 3.0;',
+            'include "stdgates.inc";',
+            'qubit[2] q;',
+            t3Decl,
+            't3_diag q[0], q[1];',
+          ].join('\n')
+          const initRe = new Float64Array([0, 0, 0, 1]) // |11> leakage state
+          const initIm = new Float64Array([0, 0, 0, 0])
+          const sv = runStatevectorQasm(prog, initRe, initIm)
+          return Math.hypot(sv.re[3]! - 1, sv.im[3]!)
+        }
+
+        // Baseline emitted gate t3_diag must fix |11> with exact unit phase
+        const baseLeakErr = evalT3OnLeak11(baseDecl)
+        assert(baseLeakErr < 1e-13, `Uncorrupted emitted t3_diag |11> phase error ${baseLeakErr}`)
+
         assertMutantRejected(() => {
-          const phi0 = (-2 * Math.PI) / 9 + 0.15
-          const phi1 = (2 * Math.PI) / 9
-          const leakPhase = 0.5 * phi0 + 0.5 * phi1
-          const leakErr = Math.hypot(Math.cos(leakPhase) - 1, Math.sin(leakPhase))
+          const mutDecl = baseDecl.replace(/rz\(([^)]+)\)\s+q0;/, (_m, ang: string) => {
+            const perturbed = Number(ang) + 0.15
+            return `rz(${perturbed}) q0;`
+          })
+          assert(mutDecl !== baseDecl, 'Failed to perturb rz angle in emitted gate t3_diag')
+          const leakErr = evalT3OnLeak11(mutDecl)
           return leakErr < 1e-9
         }, 'CLQS-M8')
       },

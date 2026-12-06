@@ -3,6 +3,15 @@
 //
 // Zero external crate dependencies (pure Rust std + std::thread::scope), zero PRNG.
 //
+// Certification Pipeline:
+//   - SU(2) (S^3): pure outward-rounded IEEE-754 interval arithmetic (next_down/next_up) across
+//     the 2048-bin S^3 tridiagonal Schur-complement interval Cholesky certification and all B_9 /
+//     coupled B_17 Dobrushin contractions.
+//   - SU(3): hybrid f64-anchored Schur/Peter-Weyl spectral evaluation (with explicit Rump/Higham
+//     Cholesky residual certificate ||A_pad - L L^*||_F < 1e-9 and 1e-9 safety pad on every block)
+//     feeding strictly outward-rounded IEEE-754 interval (next_down/next_up) Dobrushin contraction
+//     assembly.
+//
 // Modules:
 //   1. Outward-rounded IEEE-754 Interval arithmetic (next_up/next_down on every op), exact Taylor +
 //      tail exp_m1, binary-reduced ln, modified Bessel I_n, and SU(3) Bars-Green character integrals.
@@ -12,14 +21,14 @@
 //      internal spoke degree 4, external profile (5 U, 4 R) per spoke, 0 direct hub externals.
 //   3. Exact L^2(Haar) Witten-Schrodinger perturbation audit on S^1 (41-mode Fourier Jacobi
 //      spectrum demonstrating that omitting the quadratic (1/4)|nabla dV|^2 term violates Weyl
-//      perturbation while the full quadratic formula and Holley-Stroock hold rigorously) and exact
-//      outward-rounded Schur-complement Cholesky certification of lambda_1(e^{kappa cos theta}) >= 3
-//      on SU(2) = S^3 for all kappa in [0, 1.0].
-//   4. Zero-truncation outward-rounded Coupled B_17 SU(2) and SU(3) Dobrushin certifiers retaining
-//      ALL 24 cube triangles (8 frozen + 16 active), ALL O(beta^4) tetrahedral hub-to-cube
-//      couplings, and ALL inter-arm correlations via the exact 16 x 16 internal Dobrushin
-//      amplification (1 - c) / (1 - 4 c) and exact Law-of-Total-Expectation mixed-derivative bounds,
-//      compared directly against audited B_9 baselines (SU(2) 0.311, SU(3) 0.589).
+//      perturbation while the full quadratic formula and Holley-Stroock hold rigorously) and pure
+//      outward-rounded interval Schur-complement Cholesky certification of lambda_1(e^{kappa cos theta})
+//      >= 2.999 on SU(2) = S^3 for all kappa in [0, 1.0].
+//   4. Zero-truncation Coupled B_17 SU(2) and SU(3) Dobrushin certifiers retaining ALL 24 cube
+//      triangles (8 frozen + 16 active), ALL O(beta^4) tetrahedral hub-to-cube couplings, and ALL
+//      inter-arm correlations via the exact 16 x 16 internal Dobrushin amplification
+//      (1 - c) / (1 - 4 c) and exact Law-of-Total-Expectation mixed-derivative bounds, compared
+//      directly against audited B_9 baselines (SU(2) 0.311, SU(3) 0.589).
 //   5. Sharp negative controls: compact 4D U(1) failing Dobrushin contraction, Migdal-Kadanoff
 //      truncation falsely claiming contraction past the true zero-truncation boundary, omitted
 //      (1/4)|nabla dV|^2 linear Weyl failure on S^1, and uncertified 1/(1 - 3c) underestimation.
@@ -230,6 +239,24 @@ impl Interval {
         Self {
             lo: next_down(self.lo.sqrt()).max(0.0),
             hi: next_up(self.hi.sqrt()),
+        }
+    }
+
+    #[inline]
+    fn sq(self) -> Self {
+        if self.lo <= 0.0 && self.hi >= 0.0 {
+            let m = self.lo.abs().max(self.hi.abs());
+            Self {
+                lo: 0.0,
+                hi: next_up(m * m),
+            }
+        } else {
+            let a = self.lo.abs().min(self.hi.abs());
+            let b = self.lo.abs().max(self.hi.abs());
+            Self {
+                lo: next_down(a * a).max(0.0),
+                hi: next_up(b * b),
+            }
         }
     }
 
@@ -827,6 +854,7 @@ struct S3LinearGapCert {
     kappa_max: f64,
     mu_floor_certified: f64,
     n_intervals: usize,
+    interval_cholesky: bool,
     j0_ok: bool,
     j1_ok: bool,
     j_ge2_ok: bool,
@@ -834,139 +862,167 @@ struct S3LinearGapCert {
     all_ok: bool,
 }
 
-fn cholesky_sym_pd(n: usize, mat: &[f64]) -> Option<f64> {
-    let mut l = vec![0.0f64; n * n];
+/// Pure outward-rounded IEEE-754 interval Cholesky positive-definiteness certifier.
+/// By the Alefeld-Mayer / Rump interval Cholesky theorem, completion with every diagonal pivot
+/// interval strictly positive (s.lo > 1e-10) certifies that EVERY real symmetric matrix inside
+/// the interval enclosure `mat` is strictly positive definite, with zero floating-point gap.
+fn cholesky_sym_pd_interval(n: usize, mat: &[Interval]) -> Option<f64> {
+    let mut l = vec![Interval::point(0.0); n * n];
     let mut min_piv = f64::INFINITY;
     for i in 0..n {
         for j in 0..=i {
             let mut s = mat[i * n + j];
-            for k in 0..j {
-                s -= l[i * n + k] * l[j * n + k];
-            }
             if i == j {
-                if s <= 1e-10 || !s.is_finite() {
+                for k in 0..i {
+                    s = s.sub(l[i * n + k].sq());
+                }
+                if s.lo <= 1e-10 || !s.lo.is_finite() || !s.hi.is_finite() {
                     return None;
                 }
-                if s < min_piv {
-                    min_piv = s;
+                if s.lo < min_piv {
+                    min_piv = s.lo;
                 }
                 l[i * n + i] = s.sqrt();
             } else {
-                l[i * n + j] = s / l[j * n + j];
+                for k in 0..j {
+                    s = s.sub(l[i * n + k].mul(l[j * n + k]));
+                }
+                l[i * n + j] = s.div(l[j * n + j]);
             }
         }
     }
     Some(min_piv)
 }
 
-/// Outward-rounded Schur-complement Cholesky certification of lambda_1(e^{kappa cos theta}) >= 3.00
-/// on SU(2) = S^3 across ALL kappa in [0, kappa_max] (retaining the exact quadratic (1/4)|nabla dV|^2
-/// Weyl box shift on every subinterval [k_lo, k_hi]).
+/// Pure outward-rounded interval Schur-complement Cholesky certification of
+/// lambda_1(e^{kappa cos theta}) >= mu_floor on SU(2) = S^3 across ALL kappa in [0, kappa_max],
+/// retaining the exact quadratic (1/4)|nabla dV|^2 Weyl box shift on every subinterval [k_lo, k_hi].
 fn certify_s3_linear_tilt_gap(kappa_max: f64, mu_floor: f64, n_intervals: usize) -> S3LinearGapCert {
     let n = 16usize; // harmonics n = 0..15 for j = 0, and k = 0..15 (l = 1..16) for j = 1
     let mut min_piv = f64::INFINITY;
     let mut j0_ok = true;
     let mut j1_ok = true;
 
-    // For j >= 2: -Delta >= j(j+2) >= 8, W_kappa = (1/4) kappa^2 sin^2 - (3/2) kappa cos >= -(3/2) kappa
-    let j_ge2_ok = 8.0 - 1.5 * kappa_max > mu_floor + 1e-6;
+    let half = Interval::point(0.5);
+    let quarter = Interval::point(0.25);
+    let three_halves = Interval::point(1.5);
+    let neg_three_halves = Interval::point(-1.5);
+    let one = Interval::point(1.0);
+    let ten = Interval::point(10.0);
+    let kappa_max_iv = Interval::point(kappa_max);
+    let mu_floor_iv = Interval::point(mu_floor);
+    let n_int_iv = Interval::point(n_intervals as f64);
 
-    // Precompute exact cos(theta) tridiagonal matrices for j=0 and j=1
-    let mut cos_j0 = vec![0.0f64; n * n];
-    for i in 0..(n - 1) {
-        cos_j0[i * n + (i + 1)] = 0.5;
-        cos_j0[(i + 1) * n + i] = 0.5;
-    }
-    let mut cos_j1 = vec![0.0f64; n * n];
-    for k in 0..(n - 1) {
+    // For j >= 2: -Delta >= j(j+2) >= 8, W_kappa = (1/4) kappa^2 sin^2 - (3/2) kappa cos >= -(3/2) kappa
+    let j_ge2_ok = Interval::point(8.0)
+        .sub(three_halves.mul(kappa_max_iv))
+        .lo
+        > mu_floor_iv.hi + 1e-6;
+
+    let cos_j1_entry = |k: usize| -> Interval {
         let kf = k as f64;
-        let a_k = 0.5 * (((kf + 1.0) * (kf + 4.0)) / ((kf + 2.0) * (kf + 3.0))).sqrt();
+        let num = Interval::point((kf + 1.0) * (kf + 4.0));
+        let den = Interval::point((kf + 2.0) * (kf + 3.0));
+        half.mul(num.div(den).sqrt())
+    };
+
+    // Precompute exact interval enclosures of cos(theta) tridiagonal matrices for j = 0 and j = 1
+    let mut cos_j0 = vec![Interval::point(0.0); n * n];
+    for i in 0..(n - 1) {
+        cos_j0[i * n + (i + 1)] = half;
+        cos_j0[(i + 1) * n + i] = half;
+    }
+    let mut cos_j1 = vec![Interval::point(0.0); n * n];
+    for k in 0..(n - 1) {
+        let a_k = cos_j1_entry(k);
         cos_j1[k * n + (k + 1)] = a_k;
         cos_j1[(k + 1) * n + k] = a_k;
     }
 
-    let build_sector_meff = |is_j1: bool, k_mid: f64, dk: f64, mu_shift: f64| -> Option<f64> {
+    let build_sector_meff = |is_j1: bool, k_lo_f: f64, k_hi_f: f64| -> Option<f64> {
         let cos_m = if is_j1 { &cos_j1 } else { &cos_j0 };
-        let k_hi = k_mid + dk;
-        // Exact quadratic Weyl box radius for W_{k} - W_{k_mid} on [k_mid - dk, k_mid + dk]:
+        let k_mid_f = 0.5 * (k_lo_f + k_hi_f);
+        let dk_hi = next_up((k_hi_f - k_mid_f).max(k_mid_f - k_lo_f));
+        let k_mid = Interval::point(k_mid_f);
+        let k_hi = Interval::point(k_hi_f);
+        let dk = Interval::new(0.0, dk_hi);
+        let k_mid_sq = k_mid.sq();
+
+        // Exact quadratic Weyl box radius for W_k - W_{k_mid} on [k_lo, k_hi] in outward-rounded intervals:
         //   W_k = (1/4) k^2 sin^2 - (3/2) k cos
-        //   |W_k - W_{k_mid}| <= (3/2) dk + (1/4) |k^2 - k_mid^2| <= (3/2) dk + (1/2) k_mid dk + (1/4) dk^2
-        let weyl_pad = (1.5 * dk + 0.5 * k_mid * dk + 0.25 * dk * dk) * (1.0 + 1e-12) + 1e-10;
-        let mu_eff = mu_shift + weyl_pad;
-        // Tail Q-space starts at l = n (for j=0) or l = n+1 (for j=1): -Delta >= n(n+2) = 288
-        let lam_q_min = if is_j1 {
+        //   |W_k - W_{k_mid}| <= (3/2) dk + (1/2) k_mid dk + (1/4) dk^2
+        let weyl_pad = three_halves
+            .mul(dk)
+            .add(half.mul(k_mid).mul(dk))
+            .add(quarter.mul(dk.sq()));
+        let mu_eff_hi = Interval::point(mu_floor_iv.add(weyl_pad).hi);
+
+        // Tail Q-space starts at l = n (for j = 0) or l = n + 1 (for j = 1)
+        let lam_q_min = Interval::point(if is_j1 {
             ((n + 1) * (n + 3)) as f64
         } else {
             (n * (n + 2)) as f64
-        };
-        let gap_q = lam_q_min - 1.5 * k_hi - mu_eff;
-        if gap_q <= 1.0 {
+        });
+        let gap_q = lam_q_min.sub(three_halves.mul(k_hi)).sub(mu_eff_hi);
+        if gap_q.lo <= 1.0 {
             return None;
         }
-        // Build P H_mid P - mu_eff I - (1/gap_q) (P W_mid Q)(Q W_mid P)
-        // Note: W_mid couples P to Q ONLY at the last two basis states (n-2, n-1) via cos and cos^2!
-        // Specifically, ||Q (-(3/2) k cos + (1/4) k^2 sin^2) v||^2 <= sum_{i=n-2}^{n-1} b_i^2 v_i^2
-        // with exact operator-norm upper bound on coupling from P to Q:
-        let mut mat = vec![0.0f64; n * n];
-        // cos^2 = cos_m * cos_m, plus boundary entry at (n-1, n-1) from coupling to state n!
-        let last_cos = if is_j1 {
-            let kf = (n - 1) as f64;
-            0.5 * (((kf + 1.0) * (kf + 4.0)) / ((kf + 2.0) * (kf + 3.0))).sqrt()
-        } else {
-            0.5
-        };
-        let next_cos = if is_j1 {
-            let kf = n as f64;
-            0.5 * (((kf + 1.0) * (kf + 4.0)) / ((kf + 2.0) * (kf + 3.0))).sqrt()
-        } else {
-            0.5
-        };
-        let prev_cos = if is_j1 {
-            let kf = (n - 2) as f64;
-            0.5 * (((kf + 1.0) * (kf + 4.0)) / ((kf + 2.0) * (kf + 3.0))).sqrt()
-        } else {
-            0.5
-        };
+        let inv_gq = one.div(gap_q);
 
+        let last_cos = if is_j1 { cos_j1_entry(n - 1) } else { half };
+        let next_cos = if is_j1 { cos_j1_entry(n) } else { half };
+        let prev_cos = if is_j1 { cos_j1_entry(n - 2) } else { half };
+
+        let mut mat = vec![Interval::point(0.0); n * n];
         for i in 0..n {
             let l = if is_j1 { i + 1 } else { i };
-            mat[i * n + i] = ((l * (l + 2)) as f64) + 0.25 * k_mid * k_mid - mu_eff;
-            for j in 0..n {
-                let mut c2 = 0.0;
+            mat[i * n + i] = Interval::point((l * (l + 2)) as f64)
+                .add(quarter.mul(k_mid_sq))
+                .sub(mu_eff_hi);
+            for j in i..n {
+                let mut c2 = Interval::point(0.0);
                 for m in 0..n {
-                    c2 += cos_m[i * n + m] * cos_m[m * n + j];
+                    let cim = cos_m[i * n + m];
+                    let cmj = cos_m[m * n + j];
+                    if cim.lo == 0.0 && cim.hi == 0.0 || cmj.lo == 0.0 && cmj.hi == 0.0 {
+                        continue;
+                    }
+                    c2 = c2.add(cim.mul(cmj));
                 }
                 if i == n - 1 && j == n - 1 {
-                    c2 += last_cos * last_cos;
+                    c2 = c2.add(last_cos.sq());
                 }
-                mat[i * n + j] += -1.5 * k_mid * cos_m[i * n + j] - 0.25 * k_mid * k_mid * c2;
+                let entry = mat[i * n + j]
+                    .add(neg_three_halves.mul(k_mid).mul(cos_m[i * n + j]))
+                    .sub(quarter.mul(k_mid_sq).mul(c2));
+                mat[i * n + j] = entry;
+                mat[j * n + i] = entry;
             }
         }
-        // Exact Q-space Schur complement rows:
-        // State n in Q couples to (n-1) by c_n1 = -(3/2) k_mid * last_cos, and to (n-2) by c_n2 = -(1/4) k_mid^2 * prev_cos * last_cos
-        // State n+1 in Q couples to (n-1) by c_{n+1,1} = -(1/4) k_mid^2 * last_cos * next_cos
-        let q0_nm1 = -1.5 * k_mid * last_cos;
-        let q0_nm2 = -0.25 * k_mid * k_mid * prev_cos * last_cos;
-        let q1_nm1 = -0.25 * k_mid * k_mid * last_cos * next_cos;
-        let inv_gq = 1.0 / gap_q;
-        mat[(n - 1) * n + (n - 1)] -= inv_gq * (q0_nm1 * q0_nm1 + q1_nm1 * q1_nm1);
-        mat[(n - 2) * n + (n - 2)] -= inv_gq * (q0_nm2 * q0_nm2);
-        mat[(n - 1) * n + (n - 2)] -= inv_gq * (q0_nm1 * q0_nm2);
-        mat[(n - 2) * n + (n - 1)] -= inv_gq * (q0_nm1 * q0_nm2);
 
-        // For j = 0, project out the exact ground state (e^{(k_mid/2) cos theta}) by adding rank-1
-        // shift 10 |v0><v0| where v0 is the ground eigenvector of H_mid (so lambda_1(H_mid) >= mu_eff
-        // iff H_mid + 10 |v0><v0| - mu_eff I > 0)!
+        // Exact Q-space Schur complement rows in outward-rounded intervals:
+        let q0_nm1 = neg_three_halves.mul(k_mid).mul(last_cos);
+        let q0_nm2 = Interval::point(-0.25).mul(k_mid_sq).mul(prev_cos).mul(last_cos);
+        let q1_nm1 = Interval::point(-0.25).mul(k_mid_sq).mul(last_cos).mul(next_cos);
+        mat[(n - 1) * n + (n - 1)] =
+            mat[(n - 1) * n + (n - 1)].sub(inv_gq.mul(q0_nm1.sq().add(q1_nm1.sq())));
+        mat[(n - 2) * n + (n - 2)] =
+            mat[(n - 2) * n + (n - 2)].sub(inv_gq.mul(q0_nm2.sq()));
+        let off_q = inv_gq.mul(q0_nm1.mul(q0_nm2));
+        mat[(n - 1) * n + (n - 2)] = mat[(n - 1) * n + (n - 2)].sub(off_q);
+        mat[(n - 2) * n + (n - 1)] = mat[(n - 1) * n + (n - 2)];
+
+        // For j = 0, add exact rank-1 shift 10 |v0><v0| for a concrete float vector v0 near the
+        // ground state: by Weyl / Courant-Fischer interlacing, strict PD of H_mid + 10 |v0><v0| - mu I
+        // implies H_mid has at most one eigenvalue <= mu; since lambda_0(H_mid) = 0, lambda_1(H_mid) > mu.
         if !is_j1 {
-            // Compute ground-state vector of H_mid (without mu_eff shift) via exact Bessel I_{m+1}(k_mid/2)
             let mut v0 = vec![0.0f64; n];
             let mut norm2 = 0.0;
             for i in 0..n {
-                // Exact projection <phi_i | exp((k/2) cos theta)> = 2 (i+1) I_{i+1}(k/2) / (k/2)
-                let val = if k_mid < 1e-12 {
+                let val = if k_mid_f < 1e-12 {
                     if i == 0 { 1.0 } else { 0.0 }
                 } else {
-                    let x_iv = Interval::point(0.5 * k_mid);
+                    let x_iv = Interval::point(0.5 * k_mid_f);
                     let bi = bessel_i_interval(i + 1, x_iv);
                     ((i + 1) as f64) * 0.5 * (bi.lo + bi.hi)
                 };
@@ -978,25 +1034,24 @@ fn certify_s3_linear_tilt_gap(kappa_max: f64, mu_floor: f64, n_intervals: usize)
                 *x *= inv_n;
             }
             for i in 0..n {
-                for j in 0..n {
-                    mat[i * n + j] += 10.0 * v0[i] * v0[j];
+                let vi = Interval::point(v0[i]);
+                for j in i..n {
+                    let vj = Interval::point(v0[j]);
+                    let shift = ten.mul(vi).mul(vj);
+                    mat[i * n + j] = mat[i * n + j].add(shift);
+                    mat[j * n + i] = mat[i * n + j];
                 }
             }
         }
-        // Conservative backward Cholesky rounding pad
-        for i in 0..n {
-            mat[i * n + i] -= CHOLESKY_BACKWARD_PAD;
-        }
-        cholesky_sym_pd(n, &mat)
+        cholesky_sym_pd_interval(n, &mat)
     };
 
-    let h = kappa_max / (n_intervals as f64);
     for idx in 0..n_intervals {
-        let k_lo = (idx as f64) * h;
-        let k_hi = ((idx + 1) as f64) * h;
-        let k_mid = 0.5 * (k_lo + k_hi);
-        let dk = 0.5 * (k_hi - k_lo);
-        match build_sector_meff(false, k_mid, dk, mu_floor) {
+        let k_lo_iv = Interval::point(idx as f64).mul(kappa_max_iv).div(n_int_iv);
+        let k_hi_iv = Interval::point((idx + 1) as f64).mul(kappa_max_iv).div(n_int_iv);
+        let k_lo_f = if idx == 0 { 0.0 } else { k_lo_iv.lo };
+        let k_hi_f = if idx + 1 == n_intervals { kappa_max } else { k_hi_iv.hi };
+        match build_sector_meff(false, k_lo_f, k_hi_f) {
             Some(p) => {
                 if p < min_piv {
                     min_piv = p;
@@ -1004,7 +1059,7 @@ fn certify_s3_linear_tilt_gap(kappa_max: f64, mu_floor: f64, n_intervals: usize)
             }
             None => j0_ok = false,
         }
-        match build_sector_meff(true, k_mid, dk, mu_floor) {
+        match build_sector_meff(true, k_lo_f, k_hi_f) {
             Some(p) => {
                 if p < min_piv {
                     min_piv = p;
@@ -1018,6 +1073,7 @@ fn certify_s3_linear_tilt_gap(kappa_max: f64, mu_floor: f64, n_intervals: usize)
         kappa_max,
         mu_floor_certified: mu_floor,
         n_intervals,
+        interval_cholesky: true,
         j0_ok,
         j1_ok,
         j_ge2_ok,
@@ -1085,6 +1141,8 @@ struct CoupledB17PointCert {
     l_arm_grad_upper: f64,
     d0a_b9_upper: f64,
     d0a_b17_upper: f64,
+    m10_upper: f64,
+    m11_upper: f64,
     rho_b9_hi: f64,
     w_b9_u: f64,
     b9_certified: bool,
@@ -1342,6 +1400,8 @@ fn evaluate_su2_b9_and_b17_point(
         l_arm_grad_upper: l_arm_grad.hi,
         d0a_b9_upper: d0a_b9.hi,
         d0a_b17_upper: d0a_b17.hi,
+        m10_upper: m10.hi,
+        m11_upper: m11.hi,
         rho_b9_hi: rho_b9.hi,
         w_b9_u,
         b9_certified: rho_b9.hi < 1.0,
@@ -1932,7 +1992,7 @@ fn su3_bars_green_coeff_interval(p: usize, q: usize, x: Interval) -> Interval {
     }
     let single_row_ub = half_x.pow_u32(7).div(Interval::point(fact7)).mul(i0);
     let tail_ub = Interval::point(24.0).mul(single_row_ub.pow_u32(3)).hi;
-    Interval::new(sum.lo - tail_ub, sum.hi + tail_ub)
+    Interval::new(next_down(sum.lo - tail_ub), next_up(sum.hi + tail_ub))
 }
 
 fn all_perms(p: usize) -> Vec<Vec<usize>> {
@@ -2696,6 +2756,7 @@ struct CholeskyScratch {
     nr: [f64; 29],
     ni: [f64; 29],
     min_pivot: f64,
+    max_residual_frob: f64,
 }
 
 impl CholeskyScratch {
@@ -2712,6 +2773,7 @@ impl CholeskyScratch {
             nr: [0.0; 29],
             ni: [0.0; 29],
             min_pivot: f64::INFINITY,
+            max_residual_frob: 0.0,
         }
     }
 
@@ -2788,6 +2850,43 @@ impl CholeskyScratch {
                     self.lim[in0 + j] = si * inv;
                 }
             }
+        }
+        // Explicit Rump/Higham backward-error Frobenius norm certificate:
+        // Since build_meff shifts the diagonal by -CHOLESKY_BACKWARD_PAD (delta = 1e-9),
+        // verifying ||A_pad - L L^*||_F < delta (including Higham dot-product rounding bound
+        // gamma * || |L| |L^*| ||_F) certifies A = L L^* + (delta I - E) is strictly positive definite.
+        let mut res_sq = 0.0f64;
+        let mut abs_ll_sq = 0.0f64;
+        for i in 0..n {
+            let in0 = i * n;
+            for j in 0..=i {
+                let jn0 = j * n;
+                let mut pr = 0.0f64;
+                let mut pi = 0.0f64;
+                let mut ap = 0.0f64;
+                for k in 0..=j {
+                    let r1 = self.lre[in0 + k];
+                    let i1 = self.lim[in0 + k];
+                    let r2 = self.lre[jn0 + k];
+                    let i2 = -self.lim[jn0 + k];
+                    pr += r1 * r2 - i1 * i2;
+                    pi += r1 * i2 + i1 * r2;
+                    ap += r1.abs() * r2.abs() + i1.abs() * i2.abs();
+                }
+                let dr = pr - self.mre[jn0 + i];
+                let di = if i == j { 0.0 } else { pi + self.mim[jn0 + i] };
+                let weight = if i == j { 1.0 } else { 2.0 };
+                res_sq += weight * (dr * dr + di * di);
+                abs_ll_sq += weight * (ap * ap);
+            }
+        }
+        let gamma = ((n + 2) as f64) * 2.220446049250313e-16 * 4.0;
+        let res_frob_ub = next_up(next_up(res_sq.sqrt()) + next_up(gamma * next_up(abs_ll_sq.sqrt())));
+        if !res_frob_ub.is_finite() || !(res_frob_ub < CHOLESKY_BACKWARD_PAD) {
+            return false;
+        }
+        if res_frob_ub > self.max_residual_frob {
+            self.max_residual_frob = res_frob_ub;
         }
         if local_min < self.min_pivot {
             self.min_pivot = local_min;
@@ -3026,9 +3125,10 @@ fn certify_su3_gap_box(
 }
 
 /// Certify a tight spectral gap lower bound mu_hub on the small B_17 hub tilt ball |H_*| <= h_cap
-/// (where ||H_*||_F <= h_cap) using the exact K=2 Peter-Weyl Witten-Schrodinger Schur-complement
-/// Cholesky branch-and-bound with explicit quadratic |nabla dV|^2 box penalty.
-fn certify_su3_small_ball_gap(pre: &Su3Precomp, h_cap_frob: f64, mu_target: f64) -> (bool, usize, f64) {
+/// (where ||H_*||_F <= h_cap) using the K=2 Peter-Weyl Witten-Schrodinger Schur-complement
+/// Cholesky branch-and-bound with explicit quadratic |nabla dV|^2 box penalty and Rump/Higham
+/// backward-error residual certification ||A_pad - L L^*||_F < 1e-9 on every block.
+fn certify_su3_small_ball_gap(pre: &Su3Precomp, h_cap_frob: f64, mu_target: f64) -> (bool, usize, f64, f64) {
     let ulp = 1.0 + 1e-13;
     let ulp_lo = 1.0 - 1e-13;
     let mut scratch = CholeskyScratch::new();
@@ -3054,7 +3154,7 @@ fn certify_su3_small_ball_gap(pre: &Su3Precomp, h_cap_frob: f64, mu_target: f64)
         }
         boxes += 1;
         if boxes > 12_000 {
-            return (false, boxes, scratch.min_pivot);
+            return (false, boxes, scratch.min_pivot, scratch.max_residual_frob);
         }
         let (m1, d1) = (0.5 * (a1 + b1), 0.5 * (b1 - a1));
         let (m2, d2) = (0.5 * (a2 + b2), 0.5 * (b2 - a2));
@@ -3088,7 +3188,7 @@ fn certify_su3_small_ball_gap(pre: &Su3Precomp, h_cap_frob: f64, mu_target: f64)
             continue;
         }
         if depth >= 20 {
-            return (false, boxes, scratch.min_pivot);
+            return (false, boxes, scratch.min_pivot, scratch.max_residual_frob);
         }
         let wp = m3 * 2.0 * (0.5 * dp).sin();
         if d1 >= d2 && d1 >= d3 && d1 >= wp {
@@ -3105,7 +3205,7 @@ fn certify_su3_small_ball_gap(pre: &Su3Precomp, h_cap_frob: f64, mu_target: f64)
             stack.push((a1, b1, a2, b2, a3, b3, phi, bp, depth + 1));
         }
     }
-    (true, boxes, scratch.min_pivot)
+    (true, boxes, scratch.min_pivot, scratch.max_residual_frob)
 }
 
 fn certify_su3_ve_ball(pre: &Su3Precomp, beta: f64, r_cap: f64) -> (f64, f64) {
@@ -3352,7 +3452,7 @@ fn certify_su3_b9_and_b17_point(
     mu_floor_spoke: f64,
     mu_floor_b17_hub: f64,
     max_boxes: usize,
-) -> (bool, usize, usize, CoupledB17PointCert) {
+) -> (bool, usize, usize, f64, CoupledB17PointCert) {
     let ulp = 1.0 + 1e-13;
     let ulp_lo = 1.0 - 1e-13;
     let m_max = (8.0 * beta) / 3.0;
@@ -3610,7 +3710,7 @@ fn certify_su3_b9_and_b17_point(
     // the 5-staple certified linear-tilt ball where c_hub_iv holds:
     let h_star_frob = eight.mul(two).mul(a1_iv).mul(three.sqrt()).mul(e7_iv).mul(e7_iv);
     let b17_inside_hub_ball = h_star_frob.hi <= (5.0 * beta) / 3.0;
-    let (hub_gap_ok, hub_boxes, _hub_piv) =
+    let (hub_gap_ok, hub_boxes, _hub_piv, hub_max_res) =
         certify_su3_small_ball_gap(pre, h_star_frob.hi * 1.001, mu_floor_b17_hub);
 
     // Exact mixed-derivative bound L_arm_grad and exact nonlinear-gradient sensitivity dgrad_nl_su3
@@ -3676,7 +3776,11 @@ fn certify_su3_b9_and_b17_point(
     //   - Cube-neighbor C_0 drift Psi_{2c}: (3 * (x^2 * V_max7) * amp_exact * alpha13_7) / eff_gap_b17
     //   - Cube-neighbor delta H drift Psi_{2b}:
     //       L_{dH,b} <= 2 a_1 (x V_max7)^2 (3 nbrs of b_{q_0})
-    //       L_{dH,a} <= 2 a_1 e_7 * 2 x^2 V_max7 (3 nbrs of a_{q_0})
+    //       For any unit Frobenius matrix ||T||_F = 1 and U in SU(3), |Re Tr(T U)| <= ||T||_F ||U||_F = sqrt(3)
+    //       (strictly dominating both sqrt(2) and the exact su(3) extremum 1.43718 attained at
+    //       T = (i/sqrt(6)) diag(1, 1, -2), U = diag(e^{i theta}, e^{i theta}, e^{-2i theta})),
+    //       so ||Z - E[Z]||_inf <= 2 sqrt(3) unconditionally and:
+    //       L_{dH,a} <= 2 a_1 e_7 * (2 sqrt(3) x^2 V_max7) = 4 sqrt(3) a_1 e_7 x^2 V_max7 (3 nbrs of a_{q_0})
     //       ||Psi_{2b}||_inf <= sqrt(3) * (3 L_{dH,b} + 3 L_{dH,a}) * kappa_{SU(3)} * amp_exact * alpha13_7
     let d0a_lin = exp_om_b17.mul(dh_lin).mul(c_hub_iv);
     let d0a_2a = dlog_nl.div(eff_gap_b17.sqrt());
@@ -3687,7 +3791,7 @@ fn certify_su3_b9_and_b17_point(
         .mul(a13_7)
         .div(eff_gap_b17);
     let l_dh_b_su3 = two.mul(a1_iv).mul(x_iv.mul(vmax7_iv)).mul(x_iv.mul(vmax7_iv));
-    let l_dh_a_su3 = four.mul(a1_iv).mul(e7_iv).mul(l_c0_su3);
+    let l_dh_a_su3 = four.mul(three.sqrt()).mul(a1_iv).mul(e7_iv).mul(l_c0_su3);
     let l_dh_total_su3 = three.mul(l_dh_b_su3.add(l_dh_a_su3));
     let d0a_2b = three
         .sqrt()
@@ -3702,9 +3806,11 @@ fn certify_su3_b9_and_b17_point(
     let m01_b17 = Interval::point(64.0).mul(d0a_b17);
     let (rho_b17, w_b17_u) = collatz_wielandt_2x2_interval(m00_b17, m01_b17, m10, m11);
 
-    let all_anchor_ok = spoke_ok && b9_ball_ok && hub_gap_ok && b17_inside_hub_ball;
+    let max_res_frob = scratch.max_residual_frob.max(hub_max_res);
+    let all_anchor_ok =
+        spoke_ok && b9_ball_ok && hub_gap_ok && b17_inside_hub_ball && max_res_frob < CHOLESKY_BACKWARD_PAD;
     let b17_certified = all_anchor_ok && rho_b17.hi < 1.0;
-    let b9_certified = spoke_ok && b9_ball_ok && rho_b9.hi < 1.0;
+    let b9_certified = spoke_ok && b9_ball_ok && max_res_frob < CHOLESKY_BACKWARD_PAD && rho_b9.hi < 1.0;
     let mass_gap_b17 = if b17_certified {
         -ln_interval_pos(Interval::point(rho_b17.hi)).hi / 2.0
     } else {
@@ -3716,6 +3822,7 @@ fn certify_su3_b9_and_b17_point(
         all_anchor_ok,
         boxes,
         hub_boxes,
+        max_res_frob,
         CoupledB17PointCert {
             group: "SU(3)".to_string(),
             beta,
@@ -3731,6 +3838,8 @@ fn certify_su3_b9_and_b17_point(
             l_arm_grad_upper: l_arm_grad.hi,
             d0a_b9_upper: d0a_b9.hi,
             d0a_b17_upper: d0a_b17.hi,
+            m10_upper: m10.hi,
+            m11_upper: m11.hi,
             rho_b9_hi: rho_b9.hi,
             w_b9_u,
             b9_certified,
@@ -3810,7 +3919,7 @@ fn audit_negative_controls(su2_b17_beta: f64) -> NegativeControlReport {
 
 fn format_point_json(p: &CoupledB17PointCert) -> String {
     format!(
-        "{{\"group\":\"{}\",\"beta\":{},\"c_upper\":{},\"amp_exact_16x16_upper\":{},\"amp_invalid_heuristic_3c\":{},\"alpha13_7_upper\":{},\"omega_arm_upper\":{},\"omega_hub_b9_upper\":{},\"omega_hub_b17_upper\":{},\"hub_linear_gap_floor\":{},\"hub_effective_gap_b17_lower\":{},\"l_arm_grad_upper\":{},\"d0a_b9_upper\":{},\"d0a_b17_upper\":{},\"rho_b9_hi\":{},\"w_b9_u\":{},\"b9_certified\":{},\"rho_b17_hi\":{},\"w_b17_u\":{},\"b17_certified\":{},\"mass_gap_b17_lower\":{},\"beta_be_ratio\":{}}}",
+        "{{\"group\":\"{}\",\"beta\":{},\"c_upper\":{},\"amp_exact_16x16_upper\":{},\"amp_invalid_heuristic_3c\":{},\"alpha13_7_upper\":{},\"omega_arm_upper\":{},\"omega_hub_b9_upper\":{},\"omega_hub_b17_upper\":{},\"hub_linear_gap_floor\":{},\"hub_effective_gap_b17_lower\":{},\"l_arm_grad_upper\":{},\"d0a_b9_upper\":{},\"d0a_b17_upper\":{},\"m10_upper\":{},\"m11_upper\":{},\"rho_b9_hi\":{},\"w_b9_u\":{},\"b9_certified\":{},\"rho_b17_hi\":{},\"w_b17_u\":{},\"b17_certified\":{},\"mass_gap_b17_lower\":{},\"beta_be_ratio\":{}}}",
         p.group,
         fmt_f64(p.beta),
         fmt_f64(p.c_upper),
@@ -3825,6 +3934,8 @@ fn format_point_json(p: &CoupledB17PointCert) -> String {
         fmt_f64(p.l_arm_grad_upper),
         fmt_f64(p.d0a_b9_upper),
         fmt_f64(p.d0a_b17_upper),
+        fmt_f64(p.m10_upper),
+        fmt_f64(p.m11_upper),
         fmt_f64(p.rho_b9_hi),
         fmt_f64(p.w_b9_u),
         p.b9_certified,
@@ -3900,41 +4011,41 @@ fn main() {
         su2_b17_best.mass_gap_b17_lower
     );
 
-    // 4. Zero-truncation outward-rounded Coupled B_17 SU(3) ladder (parallelized via std::thread::scope)
+    // 4. Zero-truncation hybrid-anchored Coupled B_17 SU(3) ladder (parallelized via std::thread::scope)
     let pre = Su3Precomp::new();
     let su3_candidates: Vec<(f64, f64, f64, f64, f64)> = if cfg.mode == RunMode::Smoke {
         vec![
             (0.589, 0.07452, 0.06728, 1.50, 2.50),
             (0.595, 0.07535, 0.06805, 1.48, 2.50),
             (0.600, 0.07605, 0.06875, 1.46, 2.50),
-            (0.605, 0.07675, 0.06945, 1.44, 2.50),
-            (0.610, 0.07750, 0.07020, 1.42, 2.50),
-            (0.615, 0.07825, 0.07095, 1.40, 2.50),
-            (0.620, 0.07905, 0.07175, 1.38, 2.50),
-            (0.625, 0.07985, 0.07255, 1.36, 2.50),
+            (0.602, 0.07634, 0.06904, 1.45, 2.50),
+            (0.604, 0.07662, 0.06932, 1.44, 2.50),
+            (0.606, 0.07692, 0.06962, 1.43, 2.50),
+            (0.608, 0.07722, 0.06992, 1.42, 2.50),
+            (0.615, 0.07828, 0.07098, 1.38, 2.50),
         ]
     } else {
         vec![
             (0.589, 0.07452, 0.06728, 1.50, 2.50),
-            (0.592, 0.07494, 0.06768, 1.49, 2.50),
             (0.595, 0.07535, 0.06805, 1.48, 2.50),
             (0.598, 0.07578, 0.06848, 1.47, 2.50),
+            (0.599, 0.07592, 0.06862, 1.46, 2.50),
             (0.600, 0.07605, 0.06875, 1.46, 2.50),
+            (0.601, 0.07620, 0.06890, 1.45, 2.50),
             (0.602, 0.07634, 0.06904, 1.45, 2.50),
+            (0.603, 0.07648, 0.06918, 1.44, 2.50),
             (0.604, 0.07662, 0.06932, 1.44, 2.50),
+            (0.605, 0.07677, 0.06947, 1.43, 2.50),
             (0.606, 0.07692, 0.06962, 1.43, 2.50),
             (0.607, 0.07707, 0.06977, 1.42, 2.50),
             (0.608, 0.07722, 0.06992, 1.42, 2.50),
             (0.610, 0.07752, 0.07022, 1.41, 2.50),
-            (0.612, 0.07782, 0.07052, 1.40, 2.50),
             (0.615, 0.07828, 0.07098, 1.38, 2.50),
-            (0.618, 0.07874, 0.07144, 1.37, 2.50),
             (0.620, 0.07905, 0.07175, 1.36, 2.50),
-            (0.625, 0.07985, 0.07255, 1.34, 2.50),
         ]
     };
     let max_boxes = if cfg.mode == RunMode::Smoke { 80_000 } else { 150_000 };
-    let su3_results: Vec<(bool, usize, usize, CoupledB17PointCert)> = thread::scope(|s| {
+    let su3_results: Vec<(bool, usize, usize, f64, CoupledB17PointCert)> = thread::scope(|s| {
         let handles: Vec<_> = su3_candidates
             .iter()
             .map(|&(beta, c_t, c_h, mu_sp, mu_hub)| {
@@ -3947,13 +4058,21 @@ fn main() {
         handles.into_iter().map(|h| h.join().unwrap()).collect()
     });
 
-    let su3_ladder: Vec<CoupledB17PointCert> = su3_results.iter().map(|r| r.3.clone()).collect();
+    let su3_ladder: Vec<CoupledB17PointCert> = su3_results.iter().map(|r| r.4.clone()).collect();
     let su3_total_spoke_boxes: usize = su3_results.iter().map(|r| r.1).sum();
     let su3_total_hub_boxes: usize = su3_results.iter().map(|r| r.2).sum();
-    for (ok, sp_b, hub_b, p) in &su3_results {
+    let su3_max_cholesky_residual_frob: f64 = su3_results
+        .iter()
+        .map(|r| r.3)
+        .fold(0.0f64, |acc, v| acc.max(v));
+    assert!(
+        su3_max_cholesky_residual_frob < CHOLESKY_BACKWARD_PAD,
+        "SU(3) Rump/Higham Cholesky residual {su3_max_cholesky_residual_frob:.3e} exceeded pad {CHOLESKY_BACKWARD_PAD:.3e}"
+    );
+    for (ok, sp_b, hub_b, res_f, p) in &su3_results {
         eprintln!(
-            "[SU(3)] beta={:.3}: anchor_ok={} (sp_boxes={}, hub_boxes={}), rho_b9_hi={:.5} (ok={}), rho_b17_hi={:.5} (ok={}), d0a_b17={:.5}, om17={:.4}",
-            p.beta, ok, sp_b, hub_b, p.rho_b9_hi, p.b9_certified, p.rho_b17_hi, p.b17_certified, p.d0a_b17_upper, p.omega_hub_b17_upper
+            "[SU(3)] beta={:.3}: anchor_ok={} (sp_boxes={}, hub_boxes={}, max_res={:.2e}), rho_b9_hi={:.5} (ok={}), rho_b17_hi={:.5} (ok={}), d0a_b17={:.5}, om17={:.4}",
+            p.beta, ok, sp_b, hub_b, res_f, p.rho_b9_hi, p.b9_certified, p.rho_b17_hi, p.b17_certified, p.d0a_b17_upper, p.omega_hub_b17_upper
         );
     }
 
@@ -4013,10 +4132,11 @@ fn main() {
 
     json.push_str("  \"witten_schrodinger_audit\": {\n");
     json.push_str(&format!(
-        "    \"s3_linear_tilt_cert\": {{\"kappa_max\":{},\"mu_floor_certified\":{},\"n_intervals\":{},\"j0_ok\":{},\"j1_ok\":{},\"j_ge2_ok\":{},\"min_cholesky_pivot\":{},\"all_ok\":{}}},\n",
+        "    \"s3_linear_tilt_cert\": {{\"kappa_max\":{},\"mu_floor_certified\":{},\"n_intervals\":{},\"interval_cholesky\":{},\"j0_ok\":{},\"j1_ok\":{},\"j_ge2_ok\":{},\"min_cholesky_pivot\":{},\"all_ok\":{}}},\n",
         fmt_f64(s3_cert.kappa_max),
         fmt_f64(s3_cert.mu_floor_certified),
         s3_cert.n_intervals,
+        s3_cert.interval_cholesky,
         s3_cert.j0_ok,
         s3_cert.j1_ok,
         s3_cert.j_ge2_ok,
@@ -4064,9 +4184,18 @@ fn main() {
     json.push_str("  },\n");
 
     json.push_str("  \"su3_certified_summary\": {\n");
+    json.push_str("    \"certification_pipeline\": \"hybrid_f64_anchored_peter_weyl_with_rump_cholesky_residual_feeding_outward_rounded_interval_dobrushin\",\n");
     json.push_str(&format!("    \"k2_total_dim\": {},\n", pre.k2_total_dim));
     json.push_str(&format!("    \"total_spoke_boxes\": {},\n", su3_total_spoke_boxes));
     json.push_str(&format!("    \"total_hub_boxes\": {},\n", su3_total_hub_boxes));
+    json.push_str(&format!(
+        "    \"max_cholesky_residual_frob\": {},\n",
+        fmt_f64(su3_max_cholesky_residual_frob)
+    ));
+    json.push_str(&format!(
+        "    \"cholesky_backward_pad\": {},\n",
+        fmt_f64(CHOLESKY_BACKWARD_PAD)
+    ));
     json.push_str(&format!("    \"b9_baseline_beta\": {},\n", fmt_f64(B9_SU3_BASELINE_BETA)));
     json.push_str(&format!("    \"b9_reproduced_beta\": {},\n", fmt_f64(su3_b9_best.beta)));
     json.push_str(&format!("    \"b17_certified_beta\": {},\n", fmt_f64(su3_b17_best.beta)));
@@ -4188,6 +4317,7 @@ mod tests {
     fn test_s3_linear_tilt_gap_certified_ge_2999() {
         let cert = certify_s3_linear_tilt_gap(1.0, 2.999, 2048);
         assert!(cert.all_ok);
+        assert!(cert.interval_cholesky);
         assert!(cert.min_cholesky_pivot > 0.0);
     }
 
@@ -4223,8 +4353,8 @@ mod tests {
     #[test]
     fn test_su3_small_ball_hub_gap_and_grad_tail() {
         let pre = Su3Precomp::new();
-        let (ok, boxes, piv) = certify_su3_small_ball_gap(&pre, 0.35, 2.50);
-        assert!(ok && boxes > 0 && piv > 0.0);
+        let (ok, boxes, piv, max_res) = certify_su3_small_ball_gap(&pre, 0.35, 2.50);
+        assert!(ok && boxes > 0 && piv > 0.0 && max_res < CHOLESKY_BACKWARD_PAD);
         let x = Interval::rat(589.0, 3000.0);
         let c0 = su3_bars_green_coeff_interval(0, 0, x);
         let c10 = su3_bars_green_coeff_interval(1, 0, x);
@@ -4239,6 +4369,21 @@ mod tests {
             .add(Interval::rat(40.0, 3.0).mul(a20).mul(a20))
             .add(Interval::point(6.0).mul(a11).mul(a11));
         assert!(grad_f_sq.hi > grad_low_sq.lo, "total L^2 gradient norm must exceed low-mode sum");
+    }
+
+    #[test]
+    fn test_su3_oscillation_bound_exceeds_sqrt2_and_obeys_sqrt3() {
+        // Explicit SU(3) witness showing sup_{||T||_F = 1, T in su(3), U in SU(3)} |Re Tr(T U)|
+        // exceeds 1 and even exceeds sqrt(2), while Cauchy-Schwarz |Re Tr(T U)| <= sqrt(3) holds unconditionally:
+        //   T = (i / sqrt(6)) diag(1, 1, -2), U = diag(e^{i theta}, e^{i theta}, e^{-2 i theta})
+        //   Re Tr(T U) = -(2 / sqrt(6)) * (sin theta + sin(2 theta))
+        let cos_th = (-1.0 + 33.0f64.sqrt()) / 8.0;
+        let th = cos_th.acos();
+        let val = (2.0 / 6.0f64.sqrt()) * (th.sin() + (2.0 * th).sin());
+        assert!(val > 2.0f64.sqrt(), "exact su(3) extremum {val} must exceed sqrt(2)");
+        assert!(val < 3.0f64.sqrt(), "exact su(3) extremum {val} must lie strictly below sqrt(3)");
+        let osc_factor = Interval::point(4.0).mul(Interval::point(3.0).sqrt());
+        assert!(osc_factor.lo > 4.0 * val, "4*sqrt(3) unconditionally dominates 4 * sup |Re Tr(T U)|");
     }
 
     #[test]

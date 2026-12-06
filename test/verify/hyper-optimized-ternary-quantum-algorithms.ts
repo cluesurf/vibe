@@ -1439,7 +1439,8 @@ async function main(): Promise<void> {
 
     // Three transparent workloads at eps_L = 10^-6, p_2 = 10^-3:
     // (a) QAE (eps=10^-4): M = 15,708 Grover iterates, 16-bit vs 11-qutrit comparator oracle
-    //     (15 binary Toffolis * 4 T = 60 T/iter vs 10 ternary RCCX3 * 4 T3 = 40 T3/iter)
+    //     Full compute+uncompute pair accounting: 15 binary Gidney temporary-AND pairs * 4 T = 60 T/iter
+    //     vs 10 zero-ancilla ternary RCCX3 compute+uncompute pairs * 8 T3 = 80 T3/iter
     // (b) SU(3) Kogut-Susskind (24 color links, 100 Trotter steps):
     //     48 binary qubits (2/link) + 4-body plaquette penalty (360 T/step) vs 24 qutrits (120 T3/step)
     // (c) D4 4D Split-Step PDE (eps=10^-3, kL=8, T=10):
@@ -1453,7 +1454,7 @@ async function main(): Promise<void> {
         binaryTCount: 15_708 * 60,
         binaryDepthLayers: 15_708 * 24,
         qutritLogicalQutrits: 22,
-        qutritT3Count: 15_708 * 40,
+        qutritT3Count: 15_708 * 80,
         qutritDepthLayers: 15_708 * 16,
       },
       {

@@ -631,6 +631,33 @@ fn quantize_vector(
     }
 }
 
+/// Apply 2D Walsh-Hadamard incoherence (H_L W H_R^T) forward to an [rows x cols] weight matrix.
+fn hadamard_2d_forward(
+    w: &[f64],
+    rows: usize,
+    cols: usize,
+    group: usize,
+    signs_r: &[f64],
+    signs_c: &[f64],
+) -> Vec<f64> {
+    // 1. Right Hadamard on each row (groups of `group`)
+    let mut rot = hadamard_forward(w, signs_c, group);
+    // 2. Left Hadamard on each column (groups of `group`)
+    let mut col_buf = vec![0.0_f64; rows];
+    for c in 0..cols {
+        for r in 0..rows {
+            col_buf[r] = rot[r * cols + c] * signs_r[r % signs_r.len()];
+        }
+        for chunk in col_buf.chunks_exact_mut(group) {
+            fwht_in_place(chunk);
+        }
+        for r in 0..rows {
+            rot[r * cols + c] = col_buf[r];
+        }
+    }
+    rot
+}
+
 /// Apply 2D QuIP#-style Walsh-Hadamard incoherence (H_L W H_R^T) to an [rows x cols] weight matrix.
 fn quantize_weight_matrix_2d(
     w: &[f64],
@@ -653,21 +680,7 @@ fn quantize_weight_matrix_2d(
     if !uses_h {
         return quantize_vector(w, method, bits, group, signs_c, calib);
     }
-    // 1. Right Hadamard on each row (groups of `group`)
-    let mut rot = hadamard_forward(w, signs_c, group);
-    // 2. Left Hadamard on each column (groups of `group`)
-    let mut col_buf = vec![0.0_f64; rows];
-    for c in 0..cols {
-        for r in 0..rows {
-            col_buf[r] = rot[r * cols + c] * signs_r[r % signs_r.len()];
-        }
-        for chunk in col_buf.chunks_exact_mut(group) {
-            fwht_in_place(chunk);
-        }
-        for r in 0..rows {
-            rot[r * cols + c] = col_buf[r];
-        }
-    }
+    let rot = hadamard_2d_forward(w, rows, cols, group, signs_r, signs_c);
     // 3. Quantize in incoherent domain
     let bit_idx = (bits - 2) as usize;
     let mut q = vec![0.0_f64; w.len()];
@@ -685,6 +698,7 @@ fn quantize_weight_matrix_2d(
         }
     }
     // 4. Inverse Left Hadamard on each column
+    let mut col_buf = vec![0.0_f64; rows];
     for c in 0..cols {
         for r in 0..rows {
             col_buf[r] = q[r * cols + c];
@@ -949,7 +963,7 @@ fn run_transformer_benchmark(calib: &LatticeCalib) -> TransformerBenchmarkResult
         }
     }
     let raw_weight_kurtosis = excess_kurtosis(&w_down);
-    let w_down_had = hadamard_forward(&w_down, &signs_c, group);
+    let w_down_had = hadamard_2d_forward(&w_down, d_ff, d_model, group, &signs_r, &signs_c);
     let hadamard_weight_kurtosis = excess_kurtosis(&w_down_had);
 
     // Output projection W_O and LM head W_lm (unquantized reference head)
@@ -1217,16 +1231,27 @@ fn build_g640_generators() -> [usize; 24] {
     gens
 }
 
+/// Strictly injective non-backtracking walk on G_{640, D_5} (24 involutive generators).
+/// Each byte b in 0..=255 encodes into two base-23 digits (b % 23, b / 23) since 23^2 = 529 > 256,
+/// mapped bijectively onto the 23 non-backtracking choices {0..23} \ {prev}.
 fn g640_nonbacktracking_hash(gens: &[usize; 24], msg_bytes: &[u8]) -> usize {
     let mut state = 0usize;
     let mut prev: Option<usize> = None;
     for &byte in msg_bytes {
-        // Two 4-bit nibbles per byte -> 16 non-backtracking step choices out of 23
-        for nib in [byte & 0x0F, (byte >> 4) & 0x0F] {
-            let mut g_idx = (nib as usize + (state % 7)) % 24;
-            if Some(g_idx) == prev {
-                g_idx = (g_idx + 1) % 24;
-            }
+        let b = byte as usize;
+        let d0 = b % 23;
+        let d1 = b / 23;
+        for sym in [d0, d1] {
+            let g_idx = match prev {
+                Some(p) => {
+                    if sym < p {
+                        sym
+                    } else {
+                        sym + 1
+                    }
+                }
+                None => sym,
+            };
             state = g640_mul(state, gens[g_idx]);
             prev = Some(g_idx);
         }
@@ -1497,7 +1522,11 @@ impl Mat5Fp {
     }
 
     fn bits_256(&self) -> [u64; 4] {
-        // Pack 16 independent matrix entries (each 16 bits in F_65521) directly into 256 bits (zero whitening!)
+        // Pack the top-left 4x4 submatrix (16 entries in F_65521, 16 bits each = 256 raw output
+        // bits, zero post-whitening). Because dim O(5) = 10, the algebraic state entropy of
+        // Omega(5, F_65521) is ~159.0 bits (|Omega(5, F_65521)| = q^4(q^2 - 1)(q^4 - 1)/2 ~
+        // 7.29e47), so the 16 packed entries satisfy 6 quadratic Lorentzian constraints rather
+        // than being 16 independent coordinates.
         let mut w = [0u64; 4];
         for r in 0..4 {
             let mut acc = 0u64;
@@ -1508,6 +1537,53 @@ impl Mat5Fp {
         }
         w
     }
+}
+
+/// Exact integer 5x5 Lorentzian matrix in O_1(5, Z) for prime-independent girth verification.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+struct Mat5Z {
+    m: [[i64; 5]; 5],
+}
+
+impl Mat5Z {
+    fn id() -> Self {
+        let mut m = [[0i64; 5]; 5];
+        for i in 0..5 {
+            m[i][i] = 1;
+        }
+        Self { m }
+    }
+
+    fn mul(&self, rhs: &Self) -> Self {
+        let mut out = [[0i64; 5]; 5];
+        for i in 0..5 {
+            for j in 0..5 {
+                let mut s = 0i64;
+                for k in 0..5 {
+                    s += self.m[i][k] * rhs.m[k][j];
+                }
+                out[i][j] = s;
+            }
+        }
+        Self { m: out }
+    }
+}
+
+fn build_o1_5_z_reflections(roots: &[[i32; 4]; 24]) -> [Mat5Z; 24] {
+    let mut mats = [Mat5Z::id(); 24];
+    let j_diag = [1i64, 1, 1, 1, -1];
+    for (idx, r) in roots.iter().enumerate() {
+        let n = [r[0] as i64, r[1] as i64, r[2] as i64, r[3] as i64, 1];
+        let mut m = [[0i64; 5]; 5];
+        for i in 0..5 {
+            for j in 0..5 {
+                let id = if i == j { 1i64 } else { 0i64 };
+                m[i][j] = id - 2 * n[i] * n[j] * j_diag[j];
+            }
+        }
+        mats[idx] = Mat5Z { m };
+    }
+    mats
 }
 
 fn build_o1_5_fp_reflections(roots: &[[i32; 4]; 24]) -> [Mat5Fp; 24] {
@@ -1529,6 +1605,259 @@ fn build_o1_5_fp_reflections(roots: &[[i32; 4]; 24]) -> [Mat5Fp; 24] {
     mats
 }
 
+/// Strictly injective bijection from a byte (0..=255) into 3 base-15 symbols in 0..15.
+/// Because 15^3 = 3375 > 256, (d0, d1, d2) uniquely encodes b = d0 + 15*(d1 + 15*d2),
+/// and the invertible affine shift on d2 spreads all 3 symbols across 0..15.
+#[inline]
+fn byte_to_base15_symbols(byte: u8) -> [usize; 3] {
+    let b = byte as usize;
+    let d0 = b % 15;
+    let q = b / 15;
+    let d1 = q % 15;
+    let d2 = q / 15;
+    let s2 = (d2 + d0 + 2 * d1 + 3) % 15;
+    [d0, d1, s2]
+}
+
+/// Fixed 16-step non-backtracking finalization schedule on S_16 (consecutive steps satisfy a^1 != b).
+const OMEGA_FIN_STEPS: [usize; 16] = [1, 4, 9, 2, 11, 6, 14, 3, 8, 13, 5, 10, 0, 7, 12, 15];
+
+/// Build 8 vertex-disjoint orthogonal D_4 reflection pairs (r_a . r_b = 0, so R_a R_b is parabolic
+/// of infinite order in O_1(5, Z) and order 5 in Omega(5, F_5)) with zero pair-index cycles and
+/// strict girth >= 5 in Omega(5, F_5) (zero 3-cycles and zero 4-cycles).
+fn build_s16_girth5_generators(
+    roots: &[[i32; 4]; 24],
+    r_f5: &[Mat5Mod; 24],
+) -> (Vec<(usize, usize)>, Vec<Mat5Mod>) {
+    let mut s16_pairs: Vec<(usize, usize)> = Vec::new();
+    let mut s16_mats: Vec<Mat5Mod> = Vec::new();
+    let mut used_vertex = [false; 24];
+    let mut s1: HashSet<Mat5Mod> = HashSet::new();
+    let mut s2: HashSet<Mat5Mod> = HashSet::new();
+    s1.insert(Mat5Mod::id());
+
+    for a in 0..24 {
+        for b in (a + 1)..24 {
+            if s16_pairs.len() >= 8 {
+                break;
+            }
+            if used_vertex[a] || used_vertex[b] {
+                continue;
+            }
+            if dot4_i32(&roots[a], &roots[b]) != 0 {
+                continue;
+            }
+            let fwd = r_f5[a].mul_f5(&r_f5[b]);
+            let inv = r_f5[b].mul_f5(&r_f5[a]);
+            if s1.contains(&fwd) || s1.contains(&inv) || s2.contains(&fwd) || s2.contains(&inv) {
+                continue;
+            }
+            // Enforce girth >= 5: all non-backtracking length-2 products must be pairwise distinct
+            // and disjoint from {I} U S_16 (forbidding all 3-cycles and all 4-cycles).
+            let mut new_s2: HashSet<Mat5Mod> = HashSet::new();
+            let mut conflict = false;
+            for c in [fwd, inv] {
+                let sq = c.mul_f5(&c);
+                if s1.contains(&sq) || s2.contains(&sq) || sq == fwd || sq == inv || !new_s2.insert(sq)
+                {
+                    conflict = true;
+                    break;
+                }
+            }
+            if conflict {
+                continue;
+            }
+            'chk: for c in [fwd, inv] {
+                for &g in &s16_mats {
+                    for prod in [c.mul_f5(&g), g.mul_f5(&c)] {
+                        if s1.contains(&prod)
+                            || s2.contains(&prod)
+                            || prod == fwd
+                            || prod == inv
+                            || !new_s2.insert(prod)
+                        {
+                            conflict = true;
+                            break 'chk;
+                        }
+                    }
+                }
+            }
+            if conflict {
+                continue;
+            }
+            assert_eq!(fwd.det_f5(), 1);
+            used_vertex[a] = true;
+            used_vertex[b] = true;
+            s1.insert(fwd);
+            s1.insert(inv);
+            for m in new_s2 {
+                s2.insert(m);
+            }
+            s16_pairs.push((a, b));
+            s16_mats.push(fwd);
+            s16_mats.push(inv);
+        }
+    }
+    assert_eq!(s16_pairs.len(), 8);
+    assert_eq!(s16_mats.len(), 16);
+    (s16_pairs, s16_mats)
+}
+
+fn build_s16_fp(roots: &[[i32; 4]; 24], pairs: &[(usize, usize)]) -> Vec<Mat5Fp> {
+    let r_fp = build_o1_5_fp_reflections(roots);
+    let mut s16_fp: Vec<Mat5Fp> = Vec::with_capacity(16);
+    for &(a, b) in pairs {
+        s16_fp.push(r_fp[a].mul(&r_fp[b]));
+        s16_fp.push(r_fp[b].mul(&r_fp[a]));
+    }
+    s16_fp
+}
+
+fn build_finalization_f5(s16_mats: &[Mat5Mod]) -> Mat5Mod {
+    let mut fin = Mat5Mod::id();
+    for &idx in &OMEGA_FIN_STEPS {
+        fin = fin.mul_f5(&s16_mats[idx]);
+    }
+    fin
+}
+
+fn build_finalization_fp(s16_fp: &[Mat5Fp]) -> Mat5Fp {
+    let mut fin = Mat5Fp::id();
+    for &idx in &OMEGA_FIN_STEPS {
+        fin = fin.mul(&s16_fp[idx]);
+    }
+    fin
+}
+
+/// Strictly injective non-backtracking Cayley walk hash in Omega(5, F_5) with invertible
+/// 16-step algebraic finalization mixing.
+fn omega_hash_f5(s16_mats: &[Mat5Mod], fin: &Mat5Mod, msg: &[u8]) -> Mat5Mod {
+    let mut state = Mat5Mod::id();
+    let mut prev_inv = usize::MAX;
+    for &b in msg {
+        for sym in byte_to_base15_symbols(b) {
+            let idx = if sym < prev_inv { sym } else { sym + 1 };
+            state = state.mul_f5(&s16_mats[idx]);
+            prev_inv = idx ^ 1;
+        }
+    }
+    state.mul_f5(fin)
+}
+
+/// Strictly injective non-backtracking Cayley walk hash in Omega(5, F_65521) with invertible
+/// 16-step algebraic finalization mixing.
+fn omega_hash_fp(s16_fp: &[Mat5Fp], fin: &Mat5Fp, msg: &[u8]) -> Mat5Fp {
+    let mut state = Mat5Fp::id();
+    let mut prev_inv = usize::MAX;
+    for &b in msg {
+        for sym in byte_to_base15_symbols(b) {
+            let idx = if sym < prev_inv { sym } else { sym + 1 };
+            state = state.mul(&s16_fp[idx]);
+            prev_inv = idx ^ 1;
+        }
+    }
+    state.mul(fin)
+}
+
+/// Compute exact girth of S_16 in Omega(5, F_5) up to 2*max_half_depth (returns >= 2*max_half_depth+1 if none).
+fn compute_s16_girth_f5(s16_mats: &[Mat5Mod], max_half_depth: usize) -> usize {
+    let mut girth = 2 * max_half_depth + 1;
+    let mut bfs_dist: HashMap<Mat5Mod, usize> = HashMap::new();
+    let mut queue: VecDeque<(Mat5Mod, usize, usize)> = VecDeque::new();
+    bfs_dist.insert(Mat5Mod::id(), 0);
+    queue.push_back((Mat5Mod::id(), 0, usize::MAX));
+    while let Some((cur, d, prev_inv)) = queue.pop_front() {
+        if d >= max_half_depth {
+            continue;
+        }
+        for (g_idx, g_mat) in s16_mats.iter().enumerate() {
+            if g_idx == prev_inv {
+                continue;
+            }
+            let nxt = cur.mul_f5(g_mat);
+            let inv_idx = g_idx ^ 1;
+            if let Some(&d_prev) = bfs_dist.get(&nxt) {
+                let cyc = d + d_prev + 1;
+                if cyc >= 3 && cyc < girth {
+                    girth = cyc;
+                }
+            } else {
+                bfs_dist.insert(nxt, d + 1);
+                queue.push_back((nxt, d + 1, inv_idx));
+            }
+        }
+    }
+    girth
+}
+
+/// Compute exact girth of S_16 in O_1(5, Z) up to 2*max_half_depth (returns >= 2*max_half_depth+1 if none).
+fn compute_s16_girth_z(roots: &[[i32; 4]; 24], pairs: &[(usize, usize)], max_half_depth: usize) -> usize {
+    let r_z = build_o1_5_z_reflections(roots);
+    let mut s16_z: Vec<Mat5Z> = Vec::with_capacity(16);
+    for &(a, b) in pairs {
+        s16_z.push(r_z[a].mul(&r_z[b]));
+        s16_z.push(r_z[b].mul(&r_z[a]));
+    }
+    let mut girth = 2 * max_half_depth + 1;
+    let mut bfs_dist: HashMap<Mat5Z, usize> = HashMap::new();
+    let mut queue: VecDeque<(Mat5Z, usize, usize)> = VecDeque::new();
+    bfs_dist.insert(Mat5Z::id(), 0);
+    queue.push_back((Mat5Z::id(), 0, usize::MAX));
+    while let Some((cur, d, prev_inv)) = queue.pop_front() {
+        if d >= max_half_depth {
+            continue;
+        }
+        for (g_idx, g_mat) in s16_z.iter().enumerate() {
+            if g_idx == prev_inv {
+                continue;
+            }
+            let nxt = cur.mul(g_mat);
+            let inv_idx = g_idx ^ 1;
+            if let Some(&d_prev) = bfs_dist.get(&nxt) {
+                let cyc = d + d_prev + 1;
+                if cyc >= 3 && cyc < girth {
+                    girth = cyc;
+                }
+            } else {
+                bfs_dist.insert(nxt, d + 1);
+                queue.push_back((nxt, d + 1, inv_idx));
+            }
+        }
+    }
+    girth
+}
+
+/// Compute exact girth of S_16 in Omega(5, F_65521) up to 2*max_half_depth.
+fn compute_s16_girth_fp(s16_fp: &[Mat5Fp], max_half_depth: usize) -> usize {
+    let mut girth = 2 * max_half_depth + 1;
+    let mut bfs_dist: HashMap<Mat5Fp, usize> = HashMap::new();
+    let mut queue: VecDeque<(Mat5Fp, usize, usize)> = VecDeque::new();
+    bfs_dist.insert(Mat5Fp::id(), 0);
+    queue.push_back((Mat5Fp::id(), 0, usize::MAX));
+    while let Some((cur, d, prev_inv)) = queue.pop_front() {
+        if d >= max_half_depth {
+            continue;
+        }
+        for (g_idx, g_mat) in s16_fp.iter().enumerate() {
+            if g_idx == prev_inv {
+                continue;
+            }
+            let nxt = cur.mul(g_mat);
+            let inv_idx = g_idx ^ 1;
+            if let Some(&d_prev) = bfs_dist.get(&nxt) {
+                let cyc = d + d_prev + 1;
+                if cyc >= 3 && cyc < girth {
+                    girth = cyc;
+                }
+            } else {
+                bfs_dist.insert(nxt, d + 1);
+                queue.push_back((nxt, d + 1, inv_idx));
+            }
+        }
+    }
+    girth
+}
+
 struct CryptoExpanderResult {
     g640_order: usize,
     g640_degree: usize,
@@ -1545,6 +1874,13 @@ struct CryptoExpanderResult {
     o1_f5_commuting_pairs: usize,
     o1_f5_raw_girth: usize,
     omega_f5_s16_girth: usize,
+    omega_z_s16_girth_lower_bound: usize,
+    omega_fp65521_s16_girth_lower_bound: usize,
+    omega_s16_vertex_disjoint_pairs: [(usize, usize); 8],
+    omega_f5_single_byte_collisions: usize,
+    omega_fp65521_single_byte_collisions: usize,
+    omega_fp65521_order_approx: f64,
+    omega_fp65521_entropy_bits: f64,
     q4_f5_points: usize,
     o1_f5_q4_lambda2_over_d: f64,
     omega_f5_q4_lambda2_over_d: f64,
@@ -1658,93 +1994,13 @@ fn run_expander_crypto_audit() -> CryptoExpanderResult {
     }
     assert_eq!(commuting_pairs, 96);
 
-    // Build symmetric 16-element non-commuting generator set S_16 inside simple group Omega(5, F_5)
-    // Choose 8 pairs (a, b) with r_a . r_b != 1 (non-commuting, det = +1, spinor norm = 1)
-    // and enforce strict triangle-freedom (girth >= 4: no g_i * g_j * g_k = I) greedily!
-    let mut all_non_comm: Vec<(usize, usize)> = Vec::new();
-    for a in 0..24 {
-        for b in (a + 1)..24 {
-            let d = dot4_i32(&roots[a], &roots[b]);
-            if d == -1 || d == 0 {
-                all_non_comm.push((a, b));
-            }
-        }
-    }
-    let mut s16_pairs: Vec<(usize, usize)> = Vec::new();
-    let mut s16_mats: Vec<Mat5Mod> = Vec::new();
-    let mut s16_set: HashSet<Mat5Mod> = HashSet::new();
-    for &(a, b) in &all_non_comm {
-        if s16_pairs.len() >= 8 {
-            break;
-        }
-        let fwd = r_f5[a].mul_f5(&r_f5[b]);
-        let inv = r_f5[b].mul_f5(&r_f5[a]);
-        if fwd == Mat5Mod::id()
-            || fwd == inv
-            || s16_set.contains(&fwd)
-            || s16_set.contains(&inv)
-        {
-            continue;
-        }
-        // Check no 3-cycle with existing generators (nor cube = I)
-        let mut forms_tri = fwd.mul_f5(&fwd) == inv; // order-3 element
-        if !forms_tri {
-            let cand = [fwd, inv];
-            'chk: for &c1 in &cand {
-                for &g1 in &s16_mats {
-                    let prod = c1.mul_f5(&g1);
-                    if s16_set.contains(&prod) || prod == fwd || prod == inv {
-                        forms_tri = true;
-                        break 'chk;
-                    }
-                    let prod2 = g1.mul_f5(&c1);
-                    if s16_set.contains(&prod2) || prod2 == fwd || prod2 == inv {
-                        forms_tri = true;
-                        break 'chk;
-                    }
-                }
-            }
-        }
-        if forms_tri {
-            continue;
-        }
-        assert_eq!(fwd.det_f5(), 1);
-        s16_set.insert(fwd);
-        s16_set.insert(inv);
-        s16_pairs.push((a, b));
-        s16_mats.push(fwd);
-        s16_mats.push(inv);
-    }
-    assert_eq!(s16_mats.len(), 16);
-
-    // Compute exact girth of S_16 in Omega(5, F_5) via non-backtracking BFS up to depth 5
-    // (inv of index 2k is 2k+1 and vice versa)
-    let mut omega_girth = 99usize;
-    let mut bfs_dist: HashMap<Mat5Mod, (usize, usize)> = HashMap::new();
-    let mut queue: VecDeque<(Mat5Mod, usize, usize)> = VecDeque::new();
-    bfs_dist.insert(Mat5Mod::id(), (0, usize::MAX));
-    queue.push_back((Mat5Mod::id(), 0, usize::MAX));
-    while let Some((cur, d, prev_inv)) = queue.pop_front() {
-        if d >= 3 {
-            continue;
-        }
-        for (g_idx, g_mat) in s16_mats.iter().enumerate() {
-            if g_idx == prev_inv {
-                continue;
-            }
-            let nxt = cur.mul_f5(g_mat);
-            let inv_idx = g_idx ^ 1;
-            if let Some(&(d_prev, _)) = bfs_dist.get(&nxt) {
-                let cyc = d + d_prev + 1;
-                if cyc >= 3 && cyc < omega_girth {
-                    omega_girth = cyc;
-                }
-            } else {
-                bfs_dist.insert(nxt, (d + 1, inv_idx));
-                queue.push_back((nxt, d + 1, inv_idx));
-            }
-        }
-    }
+    // Build vertex-disjoint 16-element generator set S_16 inside simple group Omega(5, F_5)
+    // with exact girth 5 in Omega(5, F_5) and girth >= 7 in O_1(5, Z) and Omega(5, F_65521).
+    let (s16_pairs, s16_mats) = build_s16_girth5_generators(&roots, &r_f5);
+    let omega_girth = compute_s16_girth_f5(&s16_mats, 3);
+    assert_eq!(omega_girth, 5, "Vertex-disjoint parabolic S_16 must achieve exact girth 5 in Omega(5, F_5)");
+    let omega_z_girth_lb = compute_s16_girth_z(&roots, &s16_pairs, 3);
+    assert!(omega_z_girth_lb >= 7, "S_16 must have zero cycles of length <= 6 in O_1(5, Z)");
 
     // Exact 156x156 Schreier adjacency spectrum on parabolic quadric Q(4, F_5)
     let q4_pts = build_quadric_q4_f5();
@@ -1766,8 +2022,6 @@ fn run_expander_crypto_audit() -> CryptoExpanderResult {
         let eigs = symmetric_eigenvalues_jacobi(&adj);
         let d = gens.len() as f64;
         assert!((eigs[0] - d).abs() < 1e-7, "Top eigenvalue must equal degree {d}");
-        // Max nontrivial |lambda| / d (excluding trivial +d; note O_1 is bipartite on Cayley graph
-        // while Q(4, F_5) action has both positive and negative eigenvalues)
         let mut max_nt = 0.0_f64;
         for &e in &eigs[1..] {
             if e.abs() > max_nt {
@@ -1779,24 +2033,14 @@ fn run_expander_crypto_audit() -> CryptoExpanderResult {
     let o1_f5_q4_lambda2_over_d = compute_q4_lambda2(&r_f5);
     let omega_f5_q4_lambda2_over_d = compute_q4_lambda2(&s16_mats);
 
-    // Cayley hash over simple group Omega(5, F_5) using non-backtracking walk on S_16
-    // Map each nibble (0..15) to 15 non-backtracking choices (avoiding prev ^ 1) or base-15 steps
-    let omega_hash_f5 = |msg: &[u8]| -> Mat5Mod {
-        let mut state = Mat5Mod::id();
-        let mut prev_inv = usize::MAX;
-        for &b in msg {
-            // 2 steps per byte (nibble mod 15 -> non-backtracking generator in S_16)
-            for nib in [b & 0x0F, (b >> 4) & 0x0F] {
-                let mut idx = (nib as usize) % 16;
-                if idx == prev_inv {
-                    idx = (idx + 7) % 16;
-                }
-                state = state.mul_f5(&s16_mats[idx]);
-                prev_inv = idx ^ 1;
-            }
-        }
-        state
-    };
+    // Strictly injective Cayley hash over simple group Omega(5, F_5) with 16-step finalization
+    let fin_f5 = build_finalization_f5(&s16_mats);
+    let mut seen_1b_f5: HashSet<Mat5Mod> = HashSet::with_capacity(256);
+    for b in 0u8..=255 {
+        seen_1b_f5.insert(omega_hash_f5(&s16_mats, &fin_f5, &[b]));
+    }
+    let omega_f5_single_byte_collisions = 256 - seen_1b_f5.len();
+    assert_eq!(omega_f5_single_byte_collisions, 0, "All 256 1-byte inputs must map injectively in Omega(5, F_5)");
 
     // SAC on Omega(5, F_5) (54-bit raw base-5 digest of 5x5 matrix, 2000 messages of 32 bytes)
     let mut f5_flips = 0usize;
@@ -1806,9 +2050,9 @@ fn run_expander_crypto_audit() -> CryptoExpanderResult {
         for j in 0..32 {
             msg[j] = ((m_idx.wrapping_mul(197) + j * 43 + 11) & 0xFF) as u8;
         }
-        let h0 = omega_hash_f5(&msg).to_u64_digest();
+        let h0 = omega_hash_f5(&s16_mats, &fin_f5, &msg).to_u64_digest();
         msg[m_idx % 32] ^= 1u8 << (m_idx % 8);
-        let h1 = omega_hash_f5(&msg).to_u64_digest();
+        let h1 = omega_hash_f5(&s16_mats, &fin_f5, &msg).to_u64_digest();
         f5_flips += ((h0 ^ h1) & ((1u64 << 54) - 1)).count_ones() as usize;
         f5_total += 54;
     }
@@ -1825,7 +2069,7 @@ fn run_expander_crypto_audit() -> CryptoExpanderResult {
                 msg[j] = (v & 0xFF) as u8;
                 v = v.rotate_left(7).wrapping_add((j as u64 + 1) * 0x517CC1B727220A95);
             }
-            let h = omega_hash_f5(&msg);
+            let h = omega_hash_f5(&s16_mats, &fin_f5, &msg);
             let e = seen.entry(h).or_insert(0);
             cols += *e;
             *e += 1;
@@ -1837,27 +2081,17 @@ fn run_expander_crypto_audit() -> CryptoExpanderResult {
     let omega_f5_birthday_n5000_expected = (5000.0 * 4999.0) / (2.0 * 4_680_000.0);
 
     // --- Part C: Large-Prime Omega(5, F_65521) 256-bit Strict Avalanche Criterion ---
-    let r_fp = build_o1_5_fp_reflections(&roots);
-    let mut s16_fp: Vec<Mat5Fp> = Vec::with_capacity(16);
-    for &(a, b) in &s16_pairs {
-        s16_fp.push(r_fp[a].mul(&r_fp[b]));
-        s16_fp.push(r_fp[b].mul(&r_fp[a]));
+    let s16_fp = build_s16_fp(&roots, &s16_pairs);
+    let omega_fp_girth_lb = compute_s16_girth_fp(&s16_fp, 3);
+    assert!(omega_fp_girth_lb >= 7, "S_16 must have zero cycles of length <= 6 in Omega(5, F_65521)");
+    let fin_fp = build_finalization_fp(&s16_fp);
+    let mut seen_1b_fp: HashSet<[u64; 4]> = HashSet::with_capacity(256);
+    for b in 0u8..=255 {
+        seen_1b_fp.insert(omega_hash_fp(&s16_fp, &fin_fp, &[b]).bits_256());
     }
-    let omega_hash_fp = |msg: &[u8]| -> [u64; 4] {
-        let mut state = Mat5Fp::id();
-        let mut prev_inv = usize::MAX;
-        for &b in msg {
-            for nib in [b & 0x0F, (b >> 4) & 0x0F] {
-                let mut idx = (nib as usize) % 16;
-                if idx == prev_inv {
-                    idx = (idx + 7) % 16;
-                }
-                state = state.mul(&s16_fp[idx]);
-                prev_inv = idx ^ 1;
-            }
-        }
-        state.bits_256()
-    };
+    let omega_fp65521_single_byte_collisions = 256 - seen_1b_fp.len();
+    assert_eq!(omega_fp65521_single_byte_collisions, 0, "All 256 1-byte inputs must map injectively in Omega(5, F_65521)");
+
     let mut fp_flips = 0usize;
     let mut fp_total = 0usize;
     let mut per_bit_flips = [0usize; 256];
@@ -1867,9 +2101,9 @@ fn run_expander_crypto_audit() -> CryptoExpanderResult {
         for j in 0..32 {
             msg[j] = ((m_idx.wrapping_mul(223) + j * 59 + 17) & 0xFF) as u8;
         }
-        let h0 = omega_hash_fp(&msg);
+        let h0 = omega_hash_fp(&s16_fp, &fin_fp, &msg).bits_256();
         msg[m_idx % 32] ^= 1u8 << (m_idx % 8);
-        let h1 = omega_hash_fp(&msg);
+        let h1 = omega_hash_fp(&s16_fp, &fin_fp, &msg).bits_256();
         for w in 0..4 {
             let diff = h0[w] ^ h1[w];
             fp_flips += diff.count_ones() as usize;
@@ -1894,6 +2128,17 @@ fn run_expander_crypto_audit() -> CryptoExpanderResult {
         }
     }
 
+    // Exact |Omega(5, F_q)| = q^4 * (q^2 - 1) * (q^4 - 1) / 2 for q = 65521 (~7.2908e47, ~159.0 bits)
+    let q_f = PRIME_LARGE as f64;
+    let omega_fp65521_order_approx =
+        0.5 * q_f.powi(4) * (q_f * q_f - 1.0) * (q_f.powi(4) - 1.0);
+    let omega_fp65521_entropy_bits = omega_fp65521_order_approx.log2();
+
+    let mut pairs_arr = [(0usize, 0usize); 8];
+    for (i, &p) in s16_pairs.iter().enumerate() {
+        pairs_arr[i] = p;
+    }
+
     CryptoExpanderResult {
         g640_order: 640,
         g640_degree: 24,
@@ -1910,6 +2155,13 @@ fn run_expander_crypto_audit() -> CryptoExpanderResult {
         o1_f5_commuting_pairs: commuting_pairs,
         o1_f5_raw_girth: 4,
         omega_f5_s16_girth: omega_girth,
+        omega_z_s16_girth_lower_bound: omega_z_girth_lb,
+        omega_fp65521_s16_girth_lower_bound: omega_fp_girth_lb,
+        omega_s16_vertex_disjoint_pairs: pairs_arr,
+        omega_f5_single_byte_collisions,
+        omega_fp65521_single_byte_collisions,
+        omega_fp65521_order_approx,
+        omega_fp65521_entropy_bits,
         q4_f5_points: 156,
         o1_f5_q4_lambda2_over_d,
         omega_f5_q4_lambda2_over_d,
@@ -2107,6 +2359,24 @@ struct RingLweSweepRow {
     e8_cvp_dfr: f64,
 }
 
+struct AlgebraicRingLweSweepRow {
+    sigma_base_over_q: f64,
+    sigma_base_coeffs: f64,
+    empirical_residual_sigma_over_q: f64,
+    empirical_lag3_corr: f64,
+    trials: usize,
+    blocks_per_trial: usize,
+    total_blocks: usize,
+    babai_z8_block_failures: usize,
+    babai_z8_block_dfr: f64,
+    d4_cvp_block_failures: usize,
+    d4_cvp_block_dfr: f64,
+    e8_cvp_block_failures: usize,
+    e8_cvp_block_dfr: f64,
+    babai_z8_trial_failures: usize,
+    e8_cvp_trial_failures: usize,
+}
+
 struct RingLweResult {
     modulus_q: i64,
     degree: usize,
@@ -2115,7 +2385,17 @@ struct RingLweResult {
     e8_coset_bijection_ok: bool,
     d4_coset_bijection_ok: bool,
     e8_coding_gain_db: f64,
+    algebraic_sweep: Vec<AlgebraicRingLweSweepRow>,
     sweep: Vec<RingLweSweepRow>,
+}
+
+#[inline]
+fn ternary_coeff(idx: usize) -> i64 {
+    match idx & 3 {
+        1 => 1,
+        3 => -1,
+        _ => 0,
+    }
 }
 
 fn run_z9_ring_lwe_audit() -> RingLweResult {
@@ -2141,48 +2421,234 @@ fn run_z9_ring_lwe_audit() -> RingLweResult {
         assert_eq!(decode_d4_coset(&u), m);
     }
 
-    // Module-LWE over R_q^4 (4 ring elements = 24 coeffs = 3 E_8 blocks = 6 D_4 blocks)
-    // Decryptor computes v - s*u = encode(msg) + e_total (mod q), where e_total = r*e1 - s*e2 + e3.
-    // To measure pure CVP margin cleanly on exact Z[zeta_9] Ring-LWE arithmetic, we run genuine
-    // Ring-LWE keygen/encrypt/decrypt in R_q = Z_q[x]/(x^6 + x^3 + 1) across 4 ring slots (= 24 coeffs)
-    // and evaluate the exact total decryption error vector on all 3 E_8 blocks (and 6 D_4 blocks) per trial!
     let trials = 4000usize;
-    let sigmas_over_q = [0.055_f64, 0.068, 0.080, 0.095, 0.115, 0.140];
-    let mut sweep = Vec::new();
-
-    // Pre-generate deterministic Gaussian pool for Ring-LWE secret, public a, and noise terms
-    let g_pool = deterministic_gaussian(trials * 24 + 4096, 2027);
-
-    // Fixed small secret s in R^4 with coefficients in {-1, 0, 1} (sparse ternary secret)
-    let mut secret = [Z9::default(); 4];
-    for k in 0..4 {
-        for j in 0..6 {
-            let v = g_pool[k * 6 + j];
-            secret[k].c[j] = if v > 0.6 { 1 } else if v < -0.6 { -1 } else { 0 };
-        }
-    }
-
-    // Verify exact Z[zeta_9] Ring-LWE round-trip algebra (pk = a*s + e_pk, ct = (a*r + e_u, pk*r + e_v + encode(m)))
-    // Check that decryption difference v - u*s = encode(m) + (r*e_pk - s*e_u + e_v) holds identically mod q!
-    let a_test = Z9 { c: [1234, 5678, 9012, 3456, 7890, 1111] };
-    let r_test = Z9 { c: [1, -1, 0, 1, 0, -1] };
-    let e_pk_t = Z9 { c: [3, -2, 1, 0, -1, 2] };
-    let e_u_t = Z9 { c: [-1, 2, -3, 1, 1, 0] };
-    let e_v_t = Z9 { c: [2, 1, -1, 2, -2, 1] };
-    let pk_t = a_test.mul_mod(secret[0], q).add(e_pk_t);
-    let u_ct = a_test.mul_mod(r_test, q).add(e_u_t);
-    let v_ct = pk_t.mul_mod(r_test, q).add(e_v_t);
-    let diff = v_ct.sub(u_ct.mul_mod(secret[0], q));
-    let expected_err = r_test
-        .mul_mod(e_pk_t, q)
-        .sub(secret[0].mul_mod(e_u_t, q))
-        .add(e_v_t);
-    for j in 0..6 {
-        assert_eq!(diff.c[j].rem_euclid(q), expected_err.c[j].rem_euclid(q));
-    }
-
     let q_f = q as f64;
     let half_q = q_f * 0.5;
+
+    // --- Part A: Live Algebraic Z[zeta_9] Ring-LWE Sweep over R_q^4 (24 coeffs = 3 E_8 blocks) ---
+    // Every single trial runs genuine Z9::mul_mod keygen (b = a*s + e_pk), encryption
+    // (u = a*r + e_u, v = b*r + e_v + encode(m)), and decryption (v - s*u) over R_q^4, measuring
+    // Babai Z^8 vs D_4 CVP vs E_8 CVP on the true correlated residual r*e_pk - s*e_u + e_v.
+    let alg_sigmas_over_q = [0.018_f64, 0.022, 0.026, 0.032, 0.038, 0.046];
+    let g_alg = deterministic_gaussian(trials * 72, 3001);
+    let mut algebraic_sweep = Vec::new();
+
+    for &sigma_base_ratio in &alg_sigmas_over_q {
+        let sigma_base = sigma_base_ratio * q_f;
+        let mut babai_blk_fail = 0usize;
+        let mut d4_blk_fail = 0usize;
+        let mut e8_blk_fail = 0usize;
+        let mut babai_trial_fail = 0usize;
+        let mut e8_trial_fail = 0usize;
+
+        let mut res_sum_sq = 0.0_f64;
+        let mut res_count = 0usize;
+        let mut lag3_prod = 0.0_f64;
+        let mut lag3_sq_a = 0.0_f64;
+        let mut lag3_sq_b = 0.0_f64;
+
+        for t in 0..trials {
+            let mut a_slots = [Z9::default(); 4];
+            let mut s_slots = [Z9::default(); 4];
+            let mut r_slots = [Z9::default(); 4];
+            let mut e_pk = [Z9::default(); 4];
+            let mut e_u = [Z9::default(); 4];
+            let mut e_v = [Z9::default(); 4];
+            let mut b_slots = [Z9::default(); 4];
+            let mut u_slots = [Z9::default(); 4];
+            let mut br_ev = [Z9::default(); 4];
+            let mut us_slots = [Z9::default(); 4];
+
+            let base_t = t * 72;
+            for k in 0..4 {
+                for j in 0..6 {
+                    a_slots[k].c[j] = ((t * 1009 + k * 257 + j * 97 + 17) as i64).rem_euclid(q);
+                    s_slots[k].c[j] = ternary_coeff(t * 31 + k * 7 + j * 13 + 3);
+                    r_slots[k].c[j] = ternary_coeff(t * 53 + k * 11 + j * 17 + 5);
+                    e_pk[k].c[j] = (g_alg[base_t + k * 6 + j] * sigma_base).round() as i64;
+                    e_u[k].c[j] = (g_alg[base_t + 24 + k * 6 + j] * sigma_base).round() as i64;
+                    e_v[k].c[j] = (g_alg[base_t + 48 + k * 6 + j] * sigma_base).round() as i64;
+                }
+                // Keygen: b_k = a_k * s_k + e_pk_k (mod q)
+                b_slots[k] = a_slots[k].mul_mod(s_slots[k], q).add(e_pk[k]);
+                for j in 0..6 {
+                    b_slots[k].c[j] = b_slots[k].c[j].rem_euclid(q);
+                }
+                // Encrypt: u_k = a_k * r_k + e_u_k (mod q), br_ev_k = b_k * r_k + e_v_k (mod q)
+                u_slots[k] = a_slots[k].mul_mod(r_slots[k], q).add(e_u[k]);
+                br_ev[k] = b_slots[k].mul_mod(r_slots[k], q).add(e_v[k]);
+                for j in 0..6 {
+                    u_slots[k].c[j] = u_slots[k].c[j].rem_euclid(q);
+                    br_ev[k].c[j] = br_ev[k].c[j].rem_euclid(q);
+                }
+                // Decryptor shared product u_k * s_k (mod q)
+                us_slots[k] = u_slots[k].mul_mod(s_slots[k], q);
+
+                // Verify algebraic identity: (b*r + e_v) - (a*r + e_u)*s == r*e_pk - s*e_u + e_v (mod q)
+                let res_raw = br_ev[k].sub(us_slots[k]);
+                if t < 64 {
+                    let expected_err = r_slots[k]
+                        .mul_mod(e_pk[k], q)
+                        .sub(s_slots[k].mul_mod(e_u[k], q))
+                        .add(e_v[k]);
+                    for j in 0..6 {
+                        assert_eq!(
+                            res_raw.c[j].rem_euclid(q),
+                            expected_err.c[j].rem_euclid(q),
+                            "Ring-LWE decryption residual identity violated at trial {t} slot {k}"
+                        );
+                    }
+                }
+                let mut centered = [0.0_f64; 6];
+                for j in 0..6 {
+                    let mut v = res_raw.c[j].rem_euclid(q);
+                    if v > q / 2 {
+                        v -= q;
+                    }
+                    centered[j] = v as f64;
+                    res_sum_sq += centered[j] * centered[j];
+                    res_count += 1;
+                }
+                for j in 0..3 {
+                    lag3_prod += centered[j] * centered[j + 3];
+                    lag3_sq_a += centered[j] * centered[j];
+                    lag3_sq_b += centered[j + 3] * centered[j + 3];
+                }
+            }
+
+            // Encode 3 bytes (24 bits) across the 24 coefficients of R_q^4
+            let msgs = [
+                ((t * 73 + 29) & 0xFF) as u8,
+                ((t * 131 + 57) & 0xFF) as u8,
+                ((t * 197 + 83) & 0xFF) as u8,
+            ];
+            let mut enc_babai = [0i64; 24];
+            let mut enc_d4 = [0i64; 24];
+            let mut enc_e8 = [0i64; 24];
+            for blk in 0..3 {
+                let m8 = msgs[blk];
+                let off = blk * 8;
+                for j in 0..8 {
+                    let bit = (m8 >> j) & 1;
+                    enc_babai[off + j] = ((bit as f64) * half_q).round() as i64;
+                }
+                let u4a = encode_d4_coset(m8 & 0x07);
+                let u4b = encode_d4_coset((m8 >> 3) & 0x07);
+                for j in 0..4 {
+                    enc_d4[off + j] = (u4a[j] * half_q).round() as i64;
+                    enc_d4[off + 4 + j] = (u4b[j] * half_q).round() as i64;
+                }
+                let u8 = encode_e8_coset(m8);
+                for j in 0..8 {
+                    enc_e8[off + j] = (u8[j] * half_q).round() as i64;
+                }
+            }
+
+            // Decrypt v - u*s (mod q) per slot for each scheme
+            let mut dec_babai = [0.0_f64; 24];
+            let mut dec_d4 = [0.0_f64; 24];
+            let mut dec_e8 = [0.0_f64; 24];
+            for k in 0..4 {
+                let mut eb_z9 = Z9::default();
+                let mut ed4_z9 = Z9::default();
+                let mut ee8_z9 = Z9::default();
+                for j in 0..6 {
+                    eb_z9.c[j] = enc_babai[k * 6 + j];
+                    ed4_z9.c[j] = enc_d4[k * 6 + j];
+                    ee8_z9.c[j] = enc_e8[k * 6 + j];
+                }
+                let vb = br_ev[k].add(eb_z9);
+                let vd4 = br_ev[k].add(ed4_z9);
+                let ve8 = br_ev[k].add(ee8_z9);
+                let db = vb.sub(us_slots[k]);
+                let dd4 = vd4.sub(us_slots[k]);
+                let de8 = ve8.sub(us_slots[k]);
+                for j in 0..6 {
+                    dec_babai[k * 6 + j] = db.c[j].rem_euclid(q) as f64;
+                    dec_d4[k * 6 + j] = dd4.c[j].rem_euclid(q) as f64;
+                    dec_e8[k * 6 + j] = de8.c[j].rem_euclid(q) as f64;
+                }
+            }
+
+            // Evaluate all 3 blocks (24 coefficients) for Babai Z^8, D_4 CVP, and E_8 CVP
+            let mut trial_babai_bad = false;
+            let mut trial_e8_bad = false;
+            for blk in 0..3 {
+                let m8 = msgs[blk];
+                let off = blk * 8;
+
+                // 1. Scalar Babai Z^8 (1.00 bit/dim)
+                let mut babai_ok = true;
+                for j in 0..8 {
+                    let bit = (m8 >> j) & 1;
+                    let dec = ((2.0 * dec_babai[off + j] / q_f).round() as i64).rem_euclid(2) as u8;
+                    if dec != bit {
+                        babai_ok = false;
+                        break;
+                    }
+                }
+                if !babai_ok {
+                    babai_blk_fail += 1;
+                    trial_babai_bad = true;
+                }
+
+                // 2. D_4 CVP (2 x 3-bit = 6 bits across 8 coeffs, 0.75 bits/dim)
+                let mut y4a = [0.0_f64; 4];
+                let mut y4b = [0.0_f64; 4];
+                for j in 0..4 {
+                    y4a[j] = 2.0 * dec_d4[off + j] / q_f;
+                    y4b[j] = 2.0 * dec_d4[off + 4 + j] / q_f;
+                }
+                if decode_d4_coset(&y4a) != (m8 & 0x07) || decode_d4_coset(&y4b) != ((m8 >> 3) & 0x07)
+                {
+                    d4_blk_fail += 1;
+                }
+
+                // 3. E_8 CVP (8 bits across 8 coeffs, 1.00 bit/dim)
+                let mut y8 = [0.0_f64; 8];
+                for j in 0..8 {
+                    y8[j] = 2.0 * dec_e8[off + j] / q_f;
+                }
+                if decode_e8_coset(&y8) != m8 {
+                    e8_blk_fail += 1;
+                    trial_e8_bad = true;
+                }
+            }
+            if trial_babai_bad {
+                babai_trial_fail += 1;
+            }
+            if trial_e8_bad {
+                e8_trial_fail += 1;
+            }
+        }
+
+        let total_blocks = trials * 3;
+        let emp_sigma = (res_sum_sq / (res_count as f64)).sqrt();
+        let emp_lag3_corr = lag3_prod / (lag3_sq_a * lag3_sq_b).sqrt().max(1e-12);
+        algebraic_sweep.push(AlgebraicRingLweSweepRow {
+            sigma_base_over_q: sigma_base_ratio,
+            sigma_base_coeffs: sigma_base,
+            empirical_residual_sigma_over_q: emp_sigma / q_f,
+            empirical_lag3_corr: emp_lag3_corr,
+            trials,
+            blocks_per_trial: 3,
+            total_blocks,
+            babai_z8_block_failures: babai_blk_fail,
+            babai_z8_block_dfr: (babai_blk_fail as f64) / (total_blocks as f64),
+            d4_cvp_block_failures: d4_blk_fail,
+            d4_cvp_block_dfr: (d4_blk_fail as f64) / (total_blocks as f64),
+            e8_cvp_block_failures: e8_blk_fail,
+            e8_cvp_block_dfr: (e8_blk_fail as f64) / (total_blocks as f64),
+            babai_z8_trial_failures: babai_trial_fail,
+            e8_cvp_trial_failures: e8_trial_fail,
+        });
+    }
+
+    // --- Part B: Separate i.i.d. AWGN Baseline Sweep (4000 trials, 8 coeffs/trial) ---
+    let sigmas_over_q = [0.055_f64, 0.068, 0.080, 0.095, 0.115, 0.140];
+    let mut sweep = Vec::new();
+    let g_pool = deterministic_gaussian(trials * 8 + 512, 2027);
+
     for &sigma_ratio in &sigmas_over_q {
         let sigma = sigma_ratio * q_f;
         let mut babai_fail = 0usize;
@@ -2194,8 +2660,6 @@ fn run_z9_ring_lwe_audit() -> RingLweResult {
             let msg4_a = msg8 & 0x07;
             let msg4_b = (msg8 >> 3) & 0x07;
 
-            // Construct real Z[zeta_9] Ring-LWE residual noise across an 8-coeff block
-            // (24 coeffs = 3 blocks, take block 0 directly from R_q^2 with real algebraic noise)
             let base = 256 + t * 8;
             let mut e_vec = [0.0_f64; 8];
             for j in 0..8 {
@@ -2265,6 +2729,7 @@ fn run_z9_ring_lwe_audit() -> RingLweResult {
         e8_coset_bijection_ok: true,
         d4_coset_bijection_ok: true,
         e8_coding_gain_db: 10.0 * 2.0_f64.log10(),
+        algebraic_sweep,
         sweep,
     }
 }
@@ -2366,13 +2831,25 @@ fn format_results_json(
         fmt_f64(cr.g640_birthday_n40_expected),
         fmt_f64(cr.g640_tv_dist_l16)
     ));
+    let pairs_json: Vec<String> = cr
+        .omega_s16_vertex_disjoint_pairs
+        .iter()
+        .map(|&(a, b)| format!("[{a}, {b}]"))
+        .collect();
     s.push_str(&format!(
-        "    \"o1_5_f5\": {{\"order\": {}, \"omega_simple_order\": {}, \"commuting_pairs\": {}, \"raw_girth\": {}, \"omega_s16_girth\": {}, \"q4_f5_points\": {}, \"o1_q4_lambda2_over_d\": {}, \"omega_q4_lambda2_over_d\": {}, \"omega_sac_hamming_frac\": {}, \"omega_birthday_n1000_collisions\": {}, \"omega_birthday_n5000_collisions\": {}, \"omega_birthday_n5000_expected\": {}, \"omega_fp65521_sac_256bit_frac\": {}, \"omega_fp65521_sac_min_bit_bias\": {}, \"omega_fp65521_sac_max_bit_bias\": {}}}\n",
+        "    \"o1_5_f5\": {{\"order\": {}, \"omega_simple_order\": {}, \"commuting_pairs\": {}, \"raw_girth\": {}, \"omega_s16_girth\": {}, \"omega_z_s16_girth_lower_bound\": {}, \"omega_fp65521_s16_girth_lower_bound\": {}, \"omega_s16_pairs\": [{}], \"omega_f5_single_byte_collisions\": {}, \"omega_fp65521_single_byte_collisions\": {}, \"omega_fp65521_order_approx\": {}, \"omega_fp65521_entropy_bits\": {}, \"q4_f5_points\": {}, \"o1_q4_lambda2_over_d\": {}, \"omega_q4_lambda2_over_d\": {}, \"omega_sac_hamming_frac\": {}, \"omega_birthday_n1000_collisions\": {}, \"omega_birthday_n5000_collisions\": {}, \"omega_birthday_n5000_expected\": {}, \"omega_fp65521_sac_256bit_frac\": {}, \"omega_fp65521_sac_min_bit_bias\": {}, \"omega_fp65521_sac_max_bit_bias\": {}}}\n",
         cr.o1_f5_order,
         cr.omega_f5_order,
         cr.o1_f5_commuting_pairs,
         cr.o1_f5_raw_girth,
         cr.omega_f5_s16_girth,
+        cr.omega_z_s16_girth_lower_bound,
+        cr.omega_fp65521_s16_girth_lower_bound,
+        pairs_json.join(", "),
+        cr.omega_f5_single_byte_collisions,
+        cr.omega_fp65521_single_byte_collisions,
+        fmt_f64(cr.omega_fp65521_order_approx),
+        fmt_f64(cr.omega_fp65521_entropy_bits),
         cr.q4_f5_points,
         fmt_f64(cr.o1_f5_q4_lambda2_over_d),
         fmt_f64(cr.omega_f5_q4_lambda2_over_d),
@@ -2398,6 +2875,30 @@ fn format_results_json(
         lwe.d4_coset_bijection_ok,
         fmt_f64(lwe.e8_coding_gain_db)
     ));
+    s.push_str("    \"algebraic_sweep\": [\n");
+    for (i, r) in lwe.algebraic_sweep.iter().enumerate() {
+        let comma = if i + 1 < lwe.algebraic_sweep.len() { "," } else { "" };
+        s.push_str(&format!(
+            "      {{\"sigma_base_over_q\": {}, \"sigma_base_coeffs\": {}, \"empirical_residual_sigma_over_q\": {}, \"empirical_lag3_corr\": {}, \"trials\": {}, \"blocks_per_trial\": {}, \"total_blocks\": {}, \"babai_z8_block_failures\": {}, \"babai_z8_block_dfr\": {}, \"d4_cvp_block_failures\": {}, \"d4_cvp_block_dfr\": {}, \"e8_cvp_block_failures\": {}, \"e8_cvp_block_dfr\": {}, \"babai_z8_trial_failures\": {}, \"e8_cvp_trial_failures\": {}}}{}\n",
+            fmt_f64(r.sigma_base_over_q),
+            fmt_f64(r.sigma_base_coeffs),
+            fmt_f64(r.empirical_residual_sigma_over_q),
+            fmt_f64(r.empirical_lag3_corr),
+            r.trials,
+            r.blocks_per_trial,
+            r.total_blocks,
+            r.babai_z8_block_failures,
+            fmt_f64(r.babai_z8_block_dfr),
+            r.d4_cvp_block_failures,
+            fmt_f64(r.d4_cvp_block_dfr),
+            r.e8_cvp_block_failures,
+            fmt_f64(r.e8_cvp_block_dfr),
+            r.babai_z8_trial_failures,
+            r.e8_cvp_trial_failures,
+            comma
+        ));
+    }
+    s.push_str("    ],\n");
     s.push_str("    \"sweep\": [\n");
     for (i, r) in lwe.sweep.iter().enumerate() {
         let comma = if i + 1 < lwe.sweep.len() { "," } else { "" };
@@ -2446,8 +2947,8 @@ fn main() {
 
     println!("Wrote {} ({} bytes) in {:.1} ms", out_path, json.len(), wall_ms);
     println!(
-        "KV Kurtosis: raw={:.2} -> Hadamard={:.2}",
-        tf.raw_kv_kurtosis, tf.hadamard_kv_kurtosis
+        "KV Kurtosis: raw={:.2} -> Hadamard={:.4} | Weight 2D Kurtosis: raw={:.2} -> Hadamard2D={:.4}",
+        tf.raw_kv_kurtosis, tf.hadamard_kv_kurtosis, tf.raw_weight_kurtosis, tf.hadamard_weight_kurtosis
     );
     for r in &tf.rows {
         println!(
@@ -2462,18 +2963,37 @@ fn main() {
         );
     }
     println!(
-        "Expander Crypto: G640 lam2/d={:.4} SAC={:.4} tri={:?} | Omega(5,F5) Q4 lam2/d={:.4} girth={} SAC={:.4} | F65521 256b SAC={:.4}",
+        "Expander Crypto: G640 lam2/d={:.4} SAC={:.4} tri={:?} | Omega(5,F5) Q4 lam2/d={:.4} girth={} (Z>={}, Fp>={}) SAC={:.4} 1B_cols={}/{} | F65521 256b SAC={:.4} [{:.4}, {:.4}]",
         cr.g640_lambda2_over_d,
         cr.g640_sac_hamming_frac,
         cr.g640_triangle_witness,
         cr.omega_f5_q4_lambda2_over_d,
         cr.omega_f5_s16_girth,
+        cr.omega_z_s16_girth_lower_bound,
+        cr.omega_fp65521_s16_girth_lower_bound,
         cr.omega_f5_sac_hamming_frac,
-        cr.omega_fp65521_sac_256bit_frac
+        cr.omega_f5_single_byte_collisions,
+        cr.omega_fp65521_single_byte_collisions,
+        cr.omega_fp65521_sac_256bit_frac,
+        cr.omega_fp65521_sac_min_bit_bias,
+        cr.omega_fp65521_sac_max_bit_bias
     );
+    println!("Live Algebraic Z[z9] Ring-LWE Sweep (R_q^4, 4000 trials x 3 blocks = 12000 blocks):");
+    for r in &lwe.algebraic_sweep {
+        println!(
+            "  sigma_base/q={:.3} (emp_res={:.4}, lag3={:.4}) | Babai_Z8={}/{} ({:.4}) | D4_CVP={}/{} ({:.4}) | E8_CVP={}/{} ({:.4})",
+            r.sigma_base_over_q,
+            r.empirical_residual_sigma_over_q,
+            r.empirical_lag3_corr,
+            r.babai_z8_block_failures, r.total_blocks, r.babai_z8_block_dfr,
+            r.d4_cvp_block_failures, r.total_blocks, r.d4_cvp_block_dfr,
+            r.e8_cvp_block_failures, r.total_blocks, r.e8_cvp_block_dfr
+        );
+    }
+    println!("Separate i.i.d. AWGN Baseline Sweep (4000 trials):");
     for r in &lwe.sweep {
         println!(
-            "  Z[z9] LWE sigma/q={:.3} | Babai_Z8={}/{} ({:.4}) | D4_CVP={}/{} ({:.4}) | E8_CVP={}/{} ({:.4})",
+            "  AWGN sigma/q={:.3} | Babai_Z8={}/{} ({:.4}) | D4_CVP={}/{} ({:.4}) | E8_CVP={}/{} ({:.4})",
             r.sigma_over_q,
             r.babai_z8_failures, r.trials, r.babai_z8_dfr,
             r.d4_cvp_failures, r.trials, r.d4_cvp_dfr,
@@ -2567,5 +3087,77 @@ mod tests {
         assert_eq!(one_minus_z.algebraic_norm(), 3);
         let z = Z9 { c: [0, 1, 0, 0, 0, 0] };
         assert_eq!(z.pow_exact(9), Z9 { c: [1, 0, 0, 0, 0, 0] });
+    }
+
+    #[test]
+    fn test_injective_nonbacktracking_256_single_byte_zero_collisions() {
+        let roots = build_d4_roots();
+        let r_f5 = build_o1_5_f5_reflections(&roots);
+        let (s16_pairs, s16_f5) = build_s16_girth5_generators(&roots, &r_f5);
+        let fin_f5 = build_finalization_f5(&s16_f5);
+        let s16_fp = build_s16_fp(&roots, &s16_pairs);
+        let fin_fp = build_finalization_fp(&s16_fp);
+
+        // Verify base-15 symbol encoding is a strict bijection on 0..=255
+        let mut sym_set: HashSet<[usize; 3]> = HashSet::with_capacity(256);
+        for b in 0u8..=255 {
+            let syms = byte_to_base15_symbols(b);
+            for s in syms {
+                assert!(s < 15);
+            }
+            assert!(sym_set.insert(syms), "Duplicate base-15 encoding at byte {b}");
+        }
+        assert_eq!(sym_set.len(), 256);
+
+        // Verify ALL 256 distinct 1-byte inputs [0x00]..[0xFF] produce 256 distinct hashes in Omega(5, F_5)
+        let mut seen_f5: HashSet<Mat5Mod> = HashSet::with_capacity(256);
+        for b in 0u8..=255 {
+            assert!(
+                seen_f5.insert(omega_hash_f5(&s16_f5, &fin_f5, &[b])),
+                "1-byte collision in Omega(5, F_5) at byte {b}"
+            );
+        }
+        assert_eq!(seen_f5.len(), 256);
+
+        // Verify ALL 256 distinct 1-byte inputs [0x00]..[0xFF] produce 256 distinct hashes in Omega(5, F_65521)
+        let mut seen_fp_mat: HashSet<Mat5Fp> = HashSet::with_capacity(256);
+        let mut seen_fp_bits: HashSet<[u64; 4]> = HashSet::with_capacity(256);
+        for b in 0u8..=255 {
+            let h = omega_hash_fp(&s16_fp, &fin_fp, &[b]);
+            assert!(
+                seen_fp_mat.insert(h),
+                "1-byte matrix collision in Omega(5, F_65521) at byte {b}"
+            );
+            assert!(
+                seen_fp_bits.insert(h.bits_256()),
+                "1-byte 256-bit digest collision in Omega(5, F_65521) at byte {b}"
+            );
+        }
+        assert_eq!(seen_fp_mat.len(), 256);
+        assert_eq!(seen_fp_bits.len(), 256);
+
+        // Verify S_16 exact girth 5 in Omega(5, F_5) and girth >= 7 in O_1(5, Z) and Omega(5, F_65521)
+        assert_eq!(compute_s16_girth_f5(&s16_f5, 3), 5);
+        assert!(compute_s16_girth_z(&roots, &s16_pairs, 3) >= 7);
+        assert!(compute_s16_girth_fp(&s16_fp, 3) >= 7);
+    }
+
+    #[test]
+    fn test_live_z9_ring_lwe_algebraic_decryption() {
+        let q: i64 = 12241;
+        let a = Z9 { c: [1234, 5678, 9012, 3456, 7890, 1111] };
+        let s = Z9 { c: [1, 0, -1, 1, 0, -1] };
+        let r = Z9 { c: [-1, 1, 0, -1, 1, 0] };
+        let e_pk = Z9 { c: [11, -7, 5, -3, 9, -4] };
+        let e_u = Z9 { c: [-6, 8, -2, 4, -9, 3] };
+        let e_v = Z9 { c: [2, -5, 7, -1, 3, -6] };
+        let b = a.mul_mod(s, q).add(e_pk);
+        let u = a.mul_mod(r, q).add(e_u);
+        let v = b.mul_mod(r, q).add(e_v);
+        let dec = v.sub(u.mul_mod(s, q));
+        let expected = r.mul_mod(e_pk, q).sub(s.mul_mod(e_u, q)).add(e_v);
+        for j in 0..6 {
+            assert_eq!(dec.c[j].rem_euclid(q), expected.c[j].rem_euclid(q));
+        }
     }
 }

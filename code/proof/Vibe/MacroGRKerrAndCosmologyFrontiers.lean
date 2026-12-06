@@ -57,12 +57,13 @@ Headline theorems:
    `a² D''(a) + (3/2) a D'(a) - (3/2) D(a) = 0` for all `a > 0`, with exact growth rates `f_+ = 1`,
    `f_- = -3/2`, and strictly nonvanishing Wronskian `W(a) = -(5/2) / (a √a) < 0`.
 4. `Vibe.MacroGRKerrAndCosmologyFrontiers.thm_mgkc_yukawa_ppn_screening_and_maldacena_consistency`:
-   Exact Yukawa PPN profile positivity, massless limit `α`, strict `HasDerivAt` monotonic decay,
+   Exact Yukawa PPN profile `2 α (1 + m r) exp(-m r) / (1 + α (1 + m r) exp(-m r))` positivity,
+   massless limit `2 α / (1 + α)` (`1 / 2` at `α = 1 / 3`), strict `HasDerivAt` monotonic decay,
    explicit inverse-square screening envelope `(1 + x) exp(-x) ≤ 6 / x²` proving
-   `α (1 + m r) exp(-m r) < ε` whenever `6 α < ε (m r)²`, and exact Maldacena single-field
-   consistency sign laws in both Bardeen-potential (`f_NL^{Φ} = (5/12)(n_s - 1) < 0 ↔ n_s < 1`)
-   and curvature-perturbation (`f_NL^{ζ} = -f_NL^{Φ} > 0 ↔ n_s < 1`) conventions across the
-   red-tilted band `n_s ∈ [0.96, 0.97]`.
+   `mgkcYukawaPpn α m r < ε` whenever `12 α < ε (m r)²`, and exact Maldacena single-field
+   consistency sign laws in both the Planck 2018 IX convention (`f_NL^{local, Planck} = -(5/12)(n_s - 1) > 0 ↔ n_s < 1`)
+   and the opposite-sign `Φ = +(3/5) ζ` convention (`f_NL^{alt} = (5/12)(n_s - 1) < 0 ↔ n_s < 1`)
+   across the red-tilted band `n_s ∈ [0.96, 0.97]`.
 -/
 
 set_option autoImplicit false
@@ -663,46 +664,52 @@ theorem thm_mgkc_eds_linear_growth_ode_basis :
 
 /-! ## Section 4: Yukawa-Screened PPN Deviation & Maldacena Single-Field Consistency -/
 
-/-- Yukawa-screened PPN deviation `|γ(r) - 1| = α (1 + m r) exp(-m r)`. -/
+/-- Exact Yukawa-screened Eddington PPN deviation
+    `|γ(r) - 1| = 2 α (1 + m r) exp(-m r) / (1 + α (1 + m r) exp(-m r))`. -/
 noncomputable def mgkcYukawaPpn (α m r : ℝ) : ℝ :=
-  α * (1 + m * r) * Real.exp (-(m * r))
+  (2 * α * (1 + m * r) * Real.exp (-(m * r))) /
+    (1 + α * (1 + m * r) * Real.exp (-(m * r)))
 
-/-- Maldacena single-field local non-Gaussianity in the Planck/WMAP Bardeen-potential
-    convention (`Φ = -(3/5) ζ`): `f_NL^{local, Φ} = (5 / 12) (n_s - 1)`. -/
+/-- Maldacena single-field local non-Gaussianity in the opposite-sign `Φ = +(3/5) ζ` convention:
+    `f_NL^{local, alt} = (5 / 12) (n_s - 1)` (`< 0` for red-tilted `n_s < 1`). -/
 noncomputable def mgkcMaldacenaFnlPhi (ns : ℝ) : ℝ :=
   (5 / 12 : ℝ) * (ns - 1)
 
-/-- Maldacena single-field local non-Gaussianity in the curvature-perturbation convention
-    (`ζ = ζ_G + (3/5) f_NL^{ζ} ζ_G²`): `f_NL^{local, ζ} = -(5 / 12) (n_s - 1)`. -/
+/-- Maldacena single-field local non-Gaussianity in the Planck 2018 IX convention
+    (`Φ = Φ_L + f_NL^{local, Planck} (Φ_L² - ⟨Φ_L²⟩)` with `Φ = -(3/5) ζ`):
+    `f_NL^{local, Planck} = -(5 / 12) (n_s - 1)` (`> 0` for red-tilted `n_s < 1`). -/
 noncomputable def mgkcMaldacenaFnlZeta (ns : ℝ) : ℝ :=
   -(5 / 12 : ℝ) * (ns - 1)
 
 /-- Headline Theorem 4 (Yukawa-Screened PPN Suppression & Maldacena Single-Field Consistency):
-    1. Exact positivity `0 < mgkcYukawaPpn α m r`, massless unscreened limit `α`, exact
-       `HasDerivAt` monotonic decay `d/dx[(1 + x) exp(-x)] = -x exp(-x) < 0` for `x > 0`, and
-       rigorous screening envelope `(1 + x) exp(-x) ≤ 6 / x²` proving `mgkcYukawaPpn α m r < ε`
-       above the explicit threshold `6 α < ε (m r)²`.
-    2. Exact Maldacena single-field consistency sign laws: `f_NL^{Φ} = -f_NL^{ζ}`,
-       `f_NL^{Φ} < 0 ↔ n_s < 1`, `f_NL^{ζ} > 0 ↔ n_s < 1`, and sharp red-tilt magnitude bracket
-       `-1 / 60 ≤ f_NL^{Φ}(n_s) ≤ -1 / 80` for all `n_s ∈ [96 / 100, 97 / 100]`. -/
+    1. Exact positivity `0 < mgkcYukawaPpn α m r`, massless unscreened limit `2 α / (1 + α)`
+       (giving `1 / 2` at `α = 1 / 3`), exact `HasDerivAt` monotonic decay
+       `d/dx[(1 + x) exp(-x)] = -x exp(-x) < 0` for `x > 0`, and rigorous screening envelope
+       `(1 + x) exp(-x) ≤ 6 / x²` proving `mgkcYukawaPpn α m r < ε` above the explicit threshold
+       `12 α < ε (m r)²`.
+    2. Exact Maldacena single-field consistency sign laws: `f_NL^{Planck} = -f_NL^{alt}`,
+       `f_NL^{Planck} > 0 ↔ n_s < 1`, `f_NL^{alt} < 0 ↔ n_s < 1`, and sharp red-tilt magnitude
+       bracket `1 / 80 ≤ f_NL^{Planck}(n_s) ≤ 1 / 60` for all `n_s ∈ [96 / 100, 97 / 100]`. -/
 theorem thm_mgkc_yukawa_ppn_screening_and_maldacena_consistency :
     (∀ α m r : ℝ, 0 < α → 0 ≤ m → 0 ≤ r →
-      0 < mgkcYukawaPpn α m r ∧ mgkcYukawaPpn α 0 r = α) ∧
+      0 < mgkcYukawaPpn α m r ∧
+      mgkcYukawaPpn α 0 r = 2 * α / (1 + α) ∧
+      mgkcYukawaPpn (1 / 3) 0 r = 1 / 2) ∧
     (∀ x : ℝ,
       HasDerivAt (fun t : ℝ => (1 + t) * Real.exp (-t)) (-x * Real.exp (-x)) x ∧
       (0 < x → -x * Real.exp (-x) < 0)) ∧
     (∀ x : ℝ, 0 < x →
       (1 + x) * Real.exp (-x) ≤ 6 / x ^ 2) ∧
     (∀ α m r ε : ℝ, 0 < α → 0 < m → 0 < r → 0 < ε →
-      6 * α < ε * (m * r) ^ 2 →
+      12 * α < ε * (m * r) ^ 2 →
       mgkcYukawaPpn α m r < ε) ∧
     (∀ ns : ℝ,
-      mgkcMaldacenaFnlPhi ns = -mgkcMaldacenaFnlZeta ns ∧
-      (mgkcMaldacenaFnlPhi ns < 0 ↔ ns < 1) ∧
+      mgkcMaldacenaFnlZeta ns = -mgkcMaldacenaFnlPhi ns ∧
       (0 < mgkcMaldacenaFnlZeta ns ↔ ns < 1) ∧
+      (mgkcMaldacenaFnlPhi ns < 0 ↔ ns < 1) ∧
       ((96 / 100 : ℝ) ≤ ns → ns ≤ (97 / 100 : ℝ) →
-        -(1 / 60 : ℝ) ≤ mgkcMaldacenaFnlPhi ns ∧
-        mgkcMaldacenaFnlPhi ns ≤ -(1 / 80 : ℝ))) := by
+        (1 / 80 : ℝ) ≤ mgkcMaldacenaFnlZeta ns ∧
+        mgkcMaldacenaFnlZeta ns ≤ (1 / 60 : ℝ))) := by
   have hEnv : ∀ x : ℝ, 0 < x → (1 + x) * Real.exp (-x) ≤ 6 / x ^ 2 := by
     intro x hx
     have hSeries : (∑ i ∈ Finset.range 4, x ^ i / (Nat.factorial i : ℝ)) ≤ Real.exp x :=
@@ -723,13 +730,15 @@ theorem thm_mgkc_yukawa_ppn_screening_and_maldacena_consistency :
     linarith
   refine ⟨?_, ?_, hEnv, ?_, ?_⟩
   · intro α m r hα hm hr
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · unfold mgkcYukawaPpn
       have h1 : 0 < 1 + m * r := by nlinarith
       have h2 : 0 < Real.exp (-(m * r)) := Real.exp_pos _
       positivity
     · unfold mgkcYukawaPpn
       simp
+    · unfold mgkcYukawaPpn
+      norm_num
   · intro x
     refine ⟨?_, ?_⟩
     · have hLin : HasDerivAt (fun t : ℝ => 1 + t) 1 x := by
@@ -749,16 +758,23 @@ theorem thm_mgkc_yukawa_ppn_screening_and_maldacena_consistency :
   · intro α m r ε hα hm hr hε hThresh
     have hxPos : 0 < m * r := mul_pos hm hr
     have hBound := hEnv (m * r) hxPos
-    have hScaled : mgkcYukawaPpn α m r ≤ α * (6 / (m * r) ^ 2) := by
+    have hExpPos : 0 < Real.exp (-(m * r)) := Real.exp_pos _
+    have hTermPos : 0 < α * (1 + m * r) * Real.exp (-(m * r)) := by positivity
+    have hDropDen : mgkcYukawaPpn α m r < 2 * α * (1 + m * r) * Real.exp (-(m * r)) := by
       unfold mgkcYukawaPpn
-      have hEq : α * (1 + m * r) * Real.exp (-(m * r)) = α * ((1 + m * r) * Real.exp (-(m * r))) := by ring
+      rw [div_lt_iff₀ (by linarith)]
+      nlinarith
+    have hScaled : 2 * α * (1 + m * r) * Real.exp (-(m * r)) ≤ 2 * α * (6 / (m * r) ^ 2) := by
+      have hEq :
+          2 * α * (1 + m * r) * Real.exp (-(m * r)) =
+            (2 * α) * ((1 + m * r) * Real.exp (-(m * r))) := by ring
       rw [hEq]
-      exact mul_le_mul_of_nonneg_left hBound (le_of_lt hα)
-    have hStrict : α * (6 / (m * r) ^ 2) < ε := by
-      have hEq : α * (6 / (m * r) ^ 2) = 6 * α / (m * r) ^ 2 := by ring
+      exact mul_le_mul_of_nonneg_left hBound (by linarith)
+    have hStrict : 2 * α * (6 / (m * r) ^ 2) < ε := by
+      have hEq : 2 * α * (6 / (m * r) ^ 2) = 12 * α / (m * r) ^ 2 := by ring
       rw [hEq, div_lt_iff₀ (by positivity)]
       exact hThresh
-    exact lt_of_le_of_lt hScaled hStrict
+    exact lt_trans (lt_of_lt_of_le hDropDen hScaled) hStrict
   · intro ns
     unfold mgkcMaldacenaFnlPhi mgkcMaldacenaFnlZeta
     refine ⟨by ring, ⟨by intro h; linarith, by intro h; linarith⟩,

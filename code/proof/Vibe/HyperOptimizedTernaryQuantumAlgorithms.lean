@@ -515,13 +515,62 @@ private theorem hotq_shadow_max_mixed_exact
   rw [hTraceless]
   ring
 
+/-- Explicit 4-MUB vector table in `ℤ[ζ_9]^3` (scaled by `√3` so every vector has exact squared
+    norm `⟨v, v⟩ = 3`):
+    - Basis `0` (`Z_3`): computational basis scaled by `1 - ω` (`|1 - ω|^2 = 3`).
+    - Basis `1` (`X_3`): `v_{1,a}(j) = ω^{a j}`.
+    - Basis `2` (`X_3 Z_3`): `v_{2,a}(j) = ω^{a j + j^2}`.
+    - Basis `3` (`X_3 Z_3^2`): `v_{3,a}(j) = ω^{a j + 2 j^2}`. -/
+def hotqMubVec (b : Fin 4) (a j : Fin 3) : Ninth :=
+  match b.val with
+  | 0 => if j = a then Ninth.sub Ninth.one Ninth.omega else Ninth.zero
+  | 1 => hotqOmegaPow (a.val * j.val)
+  | 2 => hotqOmegaPow (a.val * j.val + j.val * j.val)
+  | _ => hotqOmegaPow (a.val * j.val + 2 * j.val * j.val)
+
+/-- Exact Hermitian inner product `⟨u, v⟩ = ∑_{j=0}^2 u_j^* v_j` in `ℤ[ζ_9]`. -/
+def hotqMubInner (u v : Fin 3 → Ninth) : Ninth :=
+  Ninth.add
+    (Ninth.add (Ninth.mul (Ninth.conj (u 0)) (v 0)) (Ninth.mul (Ninth.conj (u 1)) (v 1)))
+    (Ninth.mul (Ninth.conj (u 2)) (v 2))
+
+/-- Exact squared modulus `|v_{b,a}(j)|^2` in `ℤ[ζ_9]` (equal to `3 * |⟨j | e_a^(b)⟩|^2`). -/
+def hotqMubEntryNormSq (b : Fin 4) (a j : Fin 3) : Ninth :=
+  Ninth.mul (Ninth.conj (hotqMubVec b a j)) (hotqMubVec b a j)
+
+/-- Exact 4-MUB classical-shadow expectation `E_{4-MUB}[Ô]` on state `|0⟩⟨0|` computed directly
+    by summing over all `4 × 3 = 12` vectors of `hotqMubVec` for any diagonal observable `O`. -/
+def hotqShadow4MubMeanOnZero (O : Fin 3 → Fin 3 → ℚ) : ℚ :=
+  ((1 : ℚ) / 4) * ∑ b : Fin 4, ∑ a : Fin 3,
+    (((hotqMubEntryNormSq b a 0).c0 : ℚ) / 3) *
+      (4 * ((∑ j : Fin 3, O j j * ((hotqMubEntryNormSq b a j).c0 : ℚ)) / 3))
+
+/-- Exact 4-MUB classical-shadow second moment `E_{4-MUB}[Ô^2]` on state `|0⟩⟨0|` computed directly
+    by summing over all `4 × 3 = 12` vectors of `hotqMubVec` for any diagonal observable `O`. -/
+def hotqShadow4MubSecondMomentOnZero (O : Fin 3 → Fin 3 → ℚ) : ℚ :=
+  ((1 : ℚ) / 4) * ∑ b : Fin 4, ∑ a : Fin 3,
+    (((hotqMubEntryNormSq b a 0).c0 : ℚ) / 3) *
+      (4 * ((∑ j : Fin 3, O j j * ((hotqMubEntryNormSq b a j).c0 : ℚ)) / 3)) ^ 2
+
+private theorem hotq_mub_table_exact_orthogonality_unbiasedness_and_real_normsq :
+    (∀ b : Fin 4, ∀ a a' : Fin 3,
+      hotqMubInner (hotqMubVec b a) (hotqMubVec b a') =
+        if a = a' then Ninth.ofInt 3 else Ninth.zero) ∧
+    (∀ b b' : Fin 4, b ≠ b' → ∀ a a' : Fin 3,
+      let ip := hotqMubInner (hotqMubVec b a) (hotqMubVec b' a')
+      Ninth.mul ip (Ninth.conj ip) = Ninth.ofInt 3) ∧
+    (∀ b : Fin 4, ∀ a j : Fin 3,
+      hotqMubEntryNormSq b a j = Ninth.ofInt (hotqMubEntryNormSq b a j).c0) := by
+  decide
+
 private theorem hotq_shadow_4mub_projector_exact :
     let O0 : Fin 3 → Fin 3 → ℚ := fun i j =>
       if i = j then (if i.val = 0 then 2 else -1) else 0
     hotqTrace3 O0 = 0 ∧
     hotqTrSq3 O0 = 6 ∧
-    ((1 : ℚ) / 4 * (16 * (2 : ℚ) ^ 2)) = (8 : ℚ) / 3 * hotqTrSq3 O0 ∧
-    ((1 : ℚ) / 4 * (16 * (2 : ℚ) ^ 2)) - (2 : ℚ) ^ 2 = 2 * hotqTrSq3 O0 ∧
+    hotqShadow4MubMeanOnZero O0 = 2 ∧
+    hotqShadow4MubSecondMomentOnZero O0 = (8 : ℚ) / 3 * hotqTrSq3 O0 ∧
+    hotqShadow4MubSecondMomentOnZero O0 - (hotqShadow4MubMeanOnZero O0) ^ 2 = 2 * hotqTrSq3 O0 ∧
     (2 * hotqTrSq3 O0 < 4 * hotqTrSq3 O0) := by
   dsimp only
   have hTr : hotqTrace3 (fun i j : Fin 3 =>
@@ -533,7 +582,17 @@ private theorem hotq_shadow_4mub_projector_exact :
     unfold hotqTrSq3
     simp only [Fin.sum_univ_succ, Fin.sum_univ_zero]
     norm_num
-  rw [hTr, hSq]
+  have hMean : hotqShadow4MubMeanOnZero (fun i j : Fin 3 =>
+      if i = j then (if i.val = 0 then (2 : ℚ) else -1) else 0) = 2 := by
+    unfold hotqShadow4MubMeanOnZero
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero]
+    decide +kernel
+  have hM2 : hotqShadow4MubSecondMomentOnZero (fun i j : Fin 3 =>
+      if i = j then (if i.val = 0 then (2 : ℚ) else -1) else 0) = 16 := by
+    unfold hotqShadow4MubSecondMomentOnZero
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero]
+    decide +kernel
+  rw [hTr, hSq, hMean, hM2]
   norm_num
 
 /-- **Headline Theorem 4 (`thm_hotq_qutrit_two_design_shadow_channel_and_variance_bound`):**
@@ -542,9 +601,11 @@ private theorem hotq_shadow_4mub_projector_exact :
     `M⁻¹(X) = 4 X - Tr(X) I` are exact two-sided inverses; proves that for every traceless
     observable `O` (`Tr(O) = 0`) and any state outcome weights `p_b ≤ 1`, the pure 2-design
     property (without requiring a 3-design) bounds the single-shot shadow second moment by
-    `E[Ô^2] ≤ 4 Tr(O^2)` with exact maximally-mixed second moment `(4/3) Tr(O^2)`; and
-    certifies the exact 4-MUB qutrit Clifford variance `Var(Ô) = 2 Tr(O_0^2) < 4 Tr(O_0^2)`
-    on the rank-1 traceless projector `O_0 = diag(2, -1, -1)`. -/
+    `E[Ô^2] ≤ 4 Tr(O^2)` with exact maximally-mixed second moment `(4/3) Tr(O^2)`; certifies
+    exact intra-basis orthogonality, inter-basis unbiasedness (`|⟨u, v⟩|^2 = 3`), and real squared
+    norms for the explicit 12-vector 4-MUB table `hotqMubVec` in `ℤ[ζ_9]^3`; and computes the
+    exact 4-MUB classical-shadow mean, second moment (`(8/3) Tr(O_0^2)`), and variance
+    (`2 Tr(O_0^2) < 4 Tr(O_0^2)`) on `O_0 = diag(2, -1, -1)` directly by summing over `hotqMubVec`. -/
 theorem thm_hotq_qutrit_two_design_shadow_channel_and_variance_bound :
     (∀ (ρ : Fin 3 → Fin 3 → ℚ) (i j : Fin 3),
       hotqShadowInv (hotqShadowChannel ρ) i j = ρ i j) ∧
@@ -558,15 +619,25 @@ theorem thm_hotq_qutrit_two_design_shadow_channel_and_variance_bound :
         16 * (p0 * d0 + p1 * d1 + p2 * d2) ≤ 4 * hotqTrSq3 O) ∧
     (∀ (O : Fin 3 → Fin 3 → ℚ), hotqTrace3 O = 0 →
       16 * ((1 : ℚ) / 3 * hotqTwoDesignDiagSecondMoment O) = (4 : ℚ) / 3 * hotqTrSq3 O) ∧
+    ((∀ b : Fin 4, ∀ a a' : Fin 3,
+        hotqMubInner (hotqMubVec b a) (hotqMubVec b a') =
+          if a = a' then Ninth.ofInt 3 else Ninth.zero) ∧
+      (∀ b b' : Fin 4, b ≠ b' → ∀ a a' : Fin 3,
+        let ip := hotqMubInner (hotqMubVec b a) (hotqMubVec b' a')
+        Ninth.mul ip (Ninth.conj ip) = Ninth.ofInt 3) ∧
+      (∀ b : Fin 4, ∀ a j : Fin 3,
+        hotqMubEntryNormSq b a j = Ninth.ofInt (hotqMubEntryNormSq b a j).c0)) ∧
     (let O0 : Fin 3 → Fin 3 → ℚ := fun i j =>
       if i = j then (if i.val = 0 then 2 else -1) else 0
      hotqTrace3 O0 = 0 ∧
      hotqTrSq3 O0 = 6 ∧
-     ((1 : ℚ) / 4 * (16 * (2 : ℚ) ^ 2)) = (8 : ℚ) / 3 * hotqTrSq3 O0 ∧
-     ((1 : ℚ) / 4 * (16 * (2 : ℚ) ^ 2)) - (2 : ℚ) ^ 2 = 2 * hotqTrSq3 O0 ∧
+     hotqShadow4MubMeanOnZero O0 = 2 ∧
+     hotqShadow4MubSecondMomentOnZero O0 = (8 : ℚ) / 3 * hotqTrSq3 O0 ∧
+     hotqShadow4MubSecondMomentOnZero O0 - (hotqShadow4MubMeanOnZero O0) ^ 2 = 2 * hotqTrSq3 O0 ∧
      2 * hotqTrSq3 O0 < 4 * hotqTrSq3 O0) :=
   ⟨hotq_shadow_inv_left, hotq_shadow_inv_right,
     hotq_shadow_variance_bound_from_two_design, hotq_shadow_max_mixed_exact,
+    hotq_mub_table_exact_orthogonality_unbiasedness_and_real_normsq,
     hotq_shadow_4mub_projector_exact⟩
 
 end HyperOptimizedTernaryQuantumAlgorithms

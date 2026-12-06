@@ -527,27 +527,29 @@ export class HyperbolicBalancedTree<V> {
           })
           return
         }
-        const mid = lo + Math.floor(span / 2)
-        const entry = at(this.entries, mid)
+        // Balanced thirds: place 1 root key and split the remaining (span - 1) keys into
+        // three balanced contiguous intervals (~span/3 each), achieving true optimal log_3(N) depth.
+        const rem = span - 1
+        const c0 = Math.floor((rem + 2) / 3)
+        const rootIdx = lo + c0
+        const entry = at(this.entries, rootIdx)
         this.nodesByKey.set(entry.key, {
           key: entry.key,
           value: entry.value,
           address: addr,
           coxeterWord: treeAddressToCoxeter(addr, 3),
         })
-        const leftCount = mid - lo
-        const rightCount = hi - mid
-        if (leftCount > 0) {
-          const leftSplit = lo + Math.floor(leftCount / 2)
-          if (leftCount === 1) {
-            assignTernary(lo, lo, [...addr, 0])
-          } else {
-            assignTernary(lo, leftSplit - 1, [...addr, 0])
-            assignTernary(leftSplit, mid - 1, [...addr, 1])
-          }
+        if (c0 > 0) {
+          assignTernary(lo, rootIdx - 1, [...addr, 0])
         }
-        if (rightCount > 0) {
-          assignTernary(mid + 1, hi, [...addr, 2])
+        const remRight = hi - rootIdx
+        if (remRight > 0) {
+          const c1 = Math.floor((remRight + 1) / 2)
+          const midEnd = rootIdx + c1
+          assignTernary(rootIdx + 1, midEnd, [...addr, 1])
+          if (midEnd < hi) {
+            assignTernary(midEnd + 1, hi, [...addr, 2])
+          }
         }
       }
       assignTernary(0, n - 1, [])
@@ -635,22 +637,28 @@ export class HyperbolicBalancedTree<V> {
     return best
   }
 
-  verifyAllEdgesUnitStretch(): { readonly edgesChecked: number; readonly maxStretch: number } {
-    const byAddr = new Map<string, BalancedTreeNode<number, V>>()
-    for (const node of this.nodesByKey.values()) {
-      byAddr.set(node.address.join('.'), node)
-    }
+  verifyAllEdgesUnitStretch(): {
+    readonly edgesChecked: number
+    readonly maxStretch: number
+    readonly meanStretch: number
+  } {
     let checked = 0
-    let maxStretch = 1.0
+    let maxStretch = 0
+    let sumStretch = 0
     for (const node of this.nodesByKey.values()) {
       if (node.address.length === 0) continue
       const parentAddr = node.address.slice(0, -1)
       const parentWord = treeAddressToCoxeter(parentAddr, this.arity)
       const d = coxeterDistance(parentWord, node.coxeterWord)
       checked++
+      sumStretch += d
       if (d > maxStretch) maxStretch = d
     }
-    return { edgesChecked: checked, maxStretch }
+    return {
+      edgesChecked: checked,
+      maxStretch: checked > 0 ? maxStretch : 1.0,
+      meanStretch: checked > 0 ? sumStretch / checked : 1.0,
+    }
   }
 }
 
@@ -942,7 +950,9 @@ export class HyperbolicHeap<T> {
   private readonly data: HeapEntry<T>[] = []
   private readonly posById = new Map<number, number>()
   private totalSwapHops = 0
-  private maxSwapDilation = 1.0
+  private parentChildSwapCount = 0
+  private parentChildSwapHopSum = 0
+  private maxSwapDilation = 0
 
   constructor(arity: 2 | 3 = 2) {
     this.arity = arity
@@ -957,7 +967,13 @@ export class HyperbolicHeap<T> {
   }
 
   get maxEdgeDilation(): number {
-    return this.maxSwapDilation
+    return this.parentChildSwapCount > 0 ? this.maxSwapDilation : 1.0
+  }
+
+  get meanEdgeDilation(): number {
+    return this.parentChildSwapCount > 0
+      ? this.parentChildSwapHopSum / this.parentChildSwapCount
+      : 1.0
   }
 
   indexToTreeAddress(idx: number): number[] {
@@ -989,8 +1005,12 @@ export class HyperbolicHeap<T> {
     // Parent-child swaps in isometric Cartier-Foata shells always have hops === 1.
     const isParentChild =
       Math.floor((i - 1) / this.arity) === j || Math.floor((j - 1) / this.arity) === i
-    if (isParentChild && hops > this.maxSwapDilation) {
-      this.maxSwapDilation = hops
+    if (isParentChild) {
+      this.parentChildSwapCount++
+      this.parentChildSwapHopSum += hops
+      if (hops > this.maxSwapDilation) {
+        this.maxSwapDilation = hops
+      }
     }
   }
 
@@ -1041,9 +1061,15 @@ export class HyperbolicHeap<T> {
   extractMin(skipSiftDown = false): HeapEntry<T> | undefined {
     if (this.data.length === 0) return undefined
     const min = at(this.data, 0)
+    const lastIdx = this.data.length - 1
     const last = this.data.pop()!
     this.posById.delete(min.id)
     if (this.data.length > 0) {
+      // Charge exact leaf-to-root Coxeter hops (depth(lastLeaf)) for relocating the last leaf to the root.
+      this.totalSwapHops += coxeterDistance(
+        this.indexToCoxeterWord(lastIdx),
+        this.indexToCoxeterWord(0),
+      )
       this.data[0] = last
       this.posById.set(last.id, 0)
       if (!skipSiftDown) {
@@ -1088,17 +1114,83 @@ export interface BitonicSortReport {
   readonly n: number
   readonly parallelStageDepth: number
   readonly totalComparators: number
+  readonly totalComparatorHops: number
+  readonly maxComparatorHops: number
+  readonly meanComparatorHops: number
   readonly inversions: number
+  readonly adjacentInversions: number
   readonly checksumIn: number
   readonly checksumOut: number
 }
 
-export function countInversions(arr: readonly number[]): number {
+// Counts adjacent out-of-order pairs arr[i] > arr[i + 1] (equals 0 iff arr is globally non-decreasing).
+export function countAdjacentInversions(arr: readonly number[]): number {
   let inv = 0
   for (let i = 0; i + 1 < arr.length; i++) {
     if (at(arr, i) > at(arr, i + 1)) inv++
   }
   return inv
+}
+
+// Backward-compatible alias for countAdjacentInversions.
+export const countInversions = countAdjacentInversions
+
+function indexToBinaryBits(index: number, depth: number): number[] {
+  const bits = new Array<number>(depth)
+  for (let b = 0; b < depth; b++) {
+    bits[b] = (index >>> (depth - 1 - b)) & 1
+  }
+  return bits
+}
+
+export interface BroadcastTreeDilation {
+  readonly nodeCount: number
+  readonly treeDepth: number
+  readonly edgesChecked: number
+  readonly totalEdgeHops: number
+  readonly maxDilation: number
+  readonly meanDilation: number
+}
+
+// Measures actual per-hop Coxeter edge stretch across every parent-child edge of the complete
+// binary Cartier-Foata broadcast tree hosting `nodeCount` SIMD/CAM records (zero hardcoded 1.0).
+export function measureBinaryBroadcastTreeDilation(nodeCount: number): BroadcastTreeDilation {
+  if (nodeCount <= 1) {
+    return {
+      nodeCount,
+      treeDepth: 0,
+      edgesChecked: 0,
+      totalEdgeHops: 0,
+      maxDilation: 1.0,
+      meanDilation: 1.0,
+    }
+  }
+  const addrs: number[][] = [[]]
+  let maxDepth = 0
+  let maxDilation = 0
+  let totalEdgeHops = 0
+  for (let i = 1; i < nodeCount; i++) {
+    const parentIdx = Math.floor((i - 1) / 2)
+    const branch = i - (parentIdx * 2 + 1)
+    const pAddr = at(addrs, parentIdx)
+    const cAddr = [...pAddr, branch]
+    addrs.push(cAddr)
+    if (cAddr.length > maxDepth) maxDepth = cAddr.length
+    const pWord = treeAddressToCoxeter(pAddr, 2)
+    const cWord = treeAddressToCoxeter(cAddr, 2)
+    const d = coxeterDistance(pWord, cWord)
+    totalEdgeHops += d
+    if (d > maxDilation) maxDilation = d
+  }
+  const edgesChecked = nodeCount - 1
+  return {
+    nodeCount,
+    treeDepth: maxDepth,
+    edgesChecked,
+    totalEdgeHops,
+    maxDilation,
+    meanDilation: totalEdgeHops / edgesChecked,
+  }
 }
 
 export function bitonicSortHyperbolic(
@@ -1113,8 +1205,16 @@ export function bitonicSortHyperbolic(
   let checksumIn = 0
   for (const x of input) checksumIn += x
 
+  // Precompute exact Cartier-Foata Coxeter leaf words for indices 0..n-1 on the binary leaf tree.
+  const leafDepth = Math.round(Math.log2(n))
+  const leafWords: number[][] = Array.from({ length: n }, (_, idx) =>
+    treeAddressToCoxeter(indexToBinaryBits(idx, leafDepth), 2),
+  )
+
   let parallelStageDepth = 0
   let totalComparators = 0
+  let totalComparatorHops = 0
+  let maxComparatorHops = 0
 
   for (let k = 2; k <= n; k <<= 1) {
     for (let j = k >> 1; j > 0; j >>= 1) {
@@ -1124,6 +1224,9 @@ export function bitonicSortHyperbolic(
         const ixj = i ^ j
         if (ixj > i) {
           totalComparators++
+          const hops = coxeterDistance(at(leafWords, i), at(leafWords, ixj))
+          totalComparatorHops += hops
+          if (hops > maxComparatorHops) maxComparatorHops = hops
           let ascending = (i & k) === 0
           if (opts?.corruptFlipLastStage && isFinalStage) {
             ascending = !ascending
@@ -1141,13 +1244,18 @@ export function bitonicSortHyperbolic(
 
   let checksumOut = 0
   for (const x of arr) checksumOut += x
+  const adjInv = countAdjacentInversions(arr)
 
   return {
     sorted: arr,
     n,
     parallelStageDepth,
     totalComparators,
-    inversions: countInversions(arr),
+    totalComparatorHops,
+    maxComparatorHops: totalComparators > 0 ? maxComparatorHops : 1.0,
+    meanComparatorHops: totalComparators > 0 ? totalComparatorHops / totalComparators : 1.0,
+    inversions: adjInv,
+    adjacentInversions: adjInv,
     checksumIn,
     checksumOut,
   }
@@ -1158,7 +1266,11 @@ export interface AssociativeRadixSortReport {
   readonly n: number
   readonly keyBits: number
   readonly parallelBitSlicePasses: number
+  readonly broadcastMaxEdgeDilation: number
+  readonly broadcastMeanEdgeDilation: number
+  readonly broadcastEdgesChecked: number
   readonly inversions: number
+  readonly adjacentInversions: number
   readonly checksumIn: number
   readonly checksumOut: number
 }
@@ -1191,13 +1303,19 @@ export function associativeRadixRankSort(
 
   let checksumOut = 0
   for (const x of cur) checksumOut += x
+  const adjInv = countAdjacentInversions(cur)
+  const bcast = measureBinaryBroadcastTreeDilation(n)
 
   return {
     sorted: cur,
     n,
     keyBits,
     parallelBitSlicePasses: keyBits,
-    inversions: countInversions(cur),
+    broadcastMaxEdgeDilation: bcast.maxDilation,
+    broadcastMeanEdgeDilation: bcast.meanDilation,
+    broadcastEdgesChecked: bcast.edgesChecked,
+    inversions: adjInv,
+    adjacentInversions: adjInv,
     checksumIn,
     checksumOut,
   }
@@ -1406,6 +1524,8 @@ export interface VibeProgramReport {
   readonly totalHops: number
   readonly maxWireDilation: number
   readonly meanWireDilation: number
+  readonly simdBroadcastMaxDilation?: number
+  readonly simdBroadcastMeanDilation?: number
   readonly parallelStepDepth: number
   readonly simdBitSliceOps: number
   readonly resultChecksum: number
@@ -1448,6 +1568,11 @@ export class VibeMachine {
       }
     }
 
+    // Measure actual per-hop Coxeter stretch across the binary Cartier-Foata broadcast tree
+    // hosting `rightTable.length` CAM rows (zero hardcoded dilation).
+    const bcast = measureBinaryBroadcastTreeDilation(rightTable.length)
+    const executedTreeHops = cam.totalBitSliceOps * Math.max(1, bcast.totalEdgeHops)
+
     // Exact nested-loop reference check.
     const ref: Array<{ readonly key: number; readonly left: number; readonly right: number }> = []
     for (const lrow of leftTable) {
@@ -1469,14 +1594,16 @@ export class VibeMachine {
 
     const report: VibeProgramReport = {
       programName: 'associativeJoin',
-      totalHops: leftTable.length * keyBits,
-      maxWireDilation: 1.0,
-      meanWireDilation: 1.0,
+      totalHops: executedTreeHops,
+      maxWireDilation: bcast.maxDilation,
+      meanWireDilation: bcast.meanDilation,
+      simdBroadcastMaxDilation: bcast.maxDilation,
+      simdBroadcastMeanDilation: bcast.meanDilation,
       parallelStepDepth: keyBits,
       simdBitSliceOps: cam.totalBitSliceOps,
       resultChecksum: checksum,
       passedExactCheck: ok,
-      summary: `joined ${leftTable.length}x${rightTable.length} -> ${joined.length} rows in ${keyBits} bit-slice steps/key`,
+      summary: `joined ${leftTable.length}x${rightTable.length} -> ${joined.length} rows in ${keyBits} bit-slice steps/key (broadcast tree edges=${bcast.edgesChecked}, per-hop dil=${bcast.meanDilation.toFixed(3)})`,
     }
     this.history.push(report)
     return report
@@ -1488,8 +1615,8 @@ export class VibeMachine {
     const ref = values.slice().sort((a, b) => a - b)
 
     let ok =
-      bitonic.inversions === 0 &&
-      radix.inversions === 0 &&
+      bitonic.adjacentInversions === 0 &&
+      radix.adjacentInversions === 0 &&
       bitonic.checksumIn === bitonic.checksumOut &&
       radix.checksumIn === radix.checksumOut
     for (let i = 0; i < ref.length; i++) {
@@ -1498,16 +1625,20 @@ export class VibeMachine {
       }
     }
 
+    // Report true measured Coxeter comparator dilation for Batcher bitonic sort (max = 2 log_2 N
+    // at top butterfly stage) alongside measured 1.000 per-hop tree-broadcast dilation for SIMD radix.
     const report: VibeProgramReport = {
       programName: 'parallelSort',
-      totalHops: bitonic.totalComparators,
-      maxWireDilation: 1.0,
-      meanWireDilation: 1.0,
+      totalHops: bitonic.totalComparatorHops,
+      maxWireDilation: bitonic.maxComparatorHops,
+      meanWireDilation: bitonic.meanComparatorHops,
+      simdBroadcastMaxDilation: radix.broadcastMaxEdgeDilation,
+      simdBroadcastMeanDilation: radix.broadcastMeanEdgeDilation,
       parallelStepDepth: Math.min(bitonic.parallelStageDepth, radix.parallelBitSlicePasses),
       simdBitSliceOps: radix.parallelBitSlicePasses,
       resultChecksum: bitonic.checksumOut,
       passedExactCheck: ok,
-      summary: `N=${values.length}: bitonic depth=${bitonic.parallelStageDepth}, SIMD radix passes=${radix.parallelBitSlicePasses}, 0 inversions`,
+      summary: `N=${values.length}: bitonic depth=${bitonic.parallelStageDepth} (maxDil=${bitonic.maxComparatorHops.toFixed(1)}, meanDil=${bitonic.meanComparatorHops.toFixed(2)}) vs SIMD radix passes=${radix.parallelBitSlicePasses} (broadcastDil=${radix.broadcastMaxEdgeDilation.toFixed(3)}), 0 adjacent inversions`,
     }
     this.history.push(report)
     return report
@@ -1578,12 +1709,12 @@ export class VibeMachine {
       programName: 'priorityQueueDijkstra',
       totalHops: heap.totalHops,
       maxWireDilation: heap.maxEdgeDilation,
-      meanWireDilation: 1.0,
+      meanWireDilation: heap.meanEdgeDilation,
       parallelStepDepth: Math.ceil(Math.log(Math.max(2, n)) / Math.log(3)) * n,
       simdBitSliceOps: 0,
       resultChecksum: checksum,
       passedExactCheck: ok,
-      summary: `V=${n}, relaxations=${relaxations}, heap swaps=${heap.totalHops} hops, maxDilation=${heap.maxEdgeDilation.toFixed(3)}`,
+      summary: `V=${n}, relaxations=${relaxations}, heap hops=${heap.totalHops} (incl. leaf-to-root), maxDil=${heap.maxEdgeDilation.toFixed(3)}, meanDil=${heap.meanEdgeDilation.toFixed(3)}`,
     }
     this.history.push(report)
     return report
@@ -1613,10 +1744,14 @@ export class VibeMachine {
       checksum += r.key + r.value
     }
 
-    let maxStretch = 1.0
+    let maxStretch = 0
+    let stretchSum = 0
+    let stretchSamples = 0
     for (const [a, b] of lcaPairs) {
       const lca = tree.lca(a, b)
       if (lca.stretch > maxStretch) maxStretch = lca.stretch
+      stretchSum += lca.stretch
+      stretchSamples++
       if (Math.abs(lca.stretch - 1.0) > 1e-12 || lca.treeDistance !== lca.coxeterDistance) {
         ok = false
       }
@@ -1625,18 +1760,21 @@ export class VibeMachine {
 
     const edgeAudit = tree.verifyAllEdgesUnitStretch()
     if (edgeAudit.maxStretch > maxStretch) maxStretch = edgeAudit.maxStretch
+    stretchSum += edgeAudit.meanStretch * edgeAudit.edgesChecked
+    stretchSamples += edgeAudit.edgesChecked
     if (edgeAudit.maxStretch !== 1.0) ok = false
+    const meanStretch = stretchSamples > 0 ? stretchSum / stretchSamples : 1.0
 
     const report: VibeProgramReport = {
       programName: 'balancedTreeRangeQuery',
       totalHops: tree.totalHops,
       maxWireDilation: maxStretch,
-      meanWireDilation: 1.0,
+      meanWireDilation: meanStretch,
       parallelStepDepth: tree.maxDepth(),
       simdBitSliceOps: 0,
       resultChecksum: checksum,
       passedExactCheck: ok,
-      summary: `N=${tree.size}, depth=${tree.maxDepth()}, rangeHits=${rangeRes.length}, lcaPairs=${lcaPairs.length}, maxStretch=${maxStretch.toFixed(3)}`,
+      summary: `N=${tree.size}, depth=${tree.maxDepth()}, rangeHits=${rangeRes.length}, lcaPairs=${lcaPairs.length}, maxStretch=${maxStretch.toFixed(3)}, meanStretch=${meanStretch.toFixed(3)}`,
     }
     this.history.push(report)
     return report
@@ -1722,10 +1860,10 @@ export function rankTenComputationModels(
       parallelSortDepth: bitonicDepth,
       treeEdgeDilation: 1.0,
       associativeSearchSteps: sqrtN, // O(sqrt(N)) Grover unstructured search (strict BQP/BBBV)
-      reversibilityOverheadFactor: 1.8, // QEC syndrome overhead
+      reversibilityOverheadFactor: 1.8, // Single-shot logical cycle overhead (distinct from spatial 2 d^2 QEC physical-qubit footprint)
       generalPurposeSupport: 0.72,
       primaryStrength: 'Quantum simulation, QSVT linear algebra, Grover O(sqrt(N)), 3-coloring QAOA',
-      keyCaveat: 'Cryogenic/QEC magic-state overhead; no NP-complete speedup beyond BQP',
+      keyCaveat: '1.8x is single-shot logical cycle overhead (distinct from spatial 2 d^2 QEC footprint); cryogenic/magic-state cost; no NP-complete speedup beyond BQP',
     },
     {
       id: 'interaction_combinators',

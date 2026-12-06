@@ -583,11 +583,16 @@ mod tests {
         assert_eq!(mono.order_rounds, 3 * mono.order_periods);
 
         let hook = audit_floquet_hook_faults(&fc);
-        assert_eq!(hook.total_2q_gate_faults, 103_680);
-        assert_eq!(hook.total_correlated_endpoint_readout_faults, 33_696);
+        assert_eq!(hook.total_2q_gate_faults, 207_360);
+        assert_eq!(hook.total_correlated_endpoint_readout_faults, 67_392);
         assert_eq!(hook.gate_faults_undetected_nontrivial, 0);
         assert_eq!(hook.correlated_undetected_nontrivial, 0);
         assert!(hook.d_hook_exact_or_lower >= 2);
+        assert!(
+            hook.min_detector_weight_nontrivial_hook >= 2,
+            "Untruncated single Floquet faults must trigger >= 2 spacetime detectors, got {}",
+            hook.min_detector_weight_nontrivial_hook
+        );
 
         let (_mechs, rows) = run_floquet_r6_noisy_benchmark(&fc, &[0.0, 0.0005], 20, 777);
         assert_eq!(rows[0].decoded_fails, 0);

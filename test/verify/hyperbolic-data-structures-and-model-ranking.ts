@@ -275,8 +275,17 @@ function gate2SequencesTreesAndTrieMap(): void {
   }
 
   assert(binTree.size === refMap.size && terTree.size === refMap.size, 'Tree size mismatch')
-  assert(binTree.maxDepth() <= Math.ceil(Math.log2(binTree.size + 1)), 'Binary tree not balanced')
-  assert(terTree.maxDepth() <= Math.ceil(Math.log2(terTree.size + 1)), 'Ternary tree depth too large')
+  const binMaxExpected = Math.ceil(Math.log2(binTree.size + 1))
+  const terMaxExpected = Math.ceil(Math.log(terTree.size + 1) / Math.log(3)) + 1
+  assert(binTree.maxDepth() <= binMaxExpected, `Binary tree not balanced: ${binTree.maxDepth()} > ${binMaxExpected}`)
+  assert(
+    terTree.maxDepth() <= terMaxExpected,
+    `Ternary tree depth ${terTree.maxDepth()} exceeded log_3 bound ${terMaxExpected}`,
+  )
+  assert(
+    terTree.maxDepth() < binTree.maxDepth(),
+    `Ternary depth (${terTree.maxDepth()}) should beat binary depth (${binTree.maxDepth()})`,
+  )
 
   for (const [k, v] of refMap.entries()) {
     assert(binTree.find(k) === v, `Binary find(${k}) mismatch`)
@@ -423,16 +432,31 @@ function gate3AssociativeCamAndHeaps(): void {
       assert(at(extracted, i) === at(refSorted, i), `Heap(arity=${arity}) sorted mismatch at ${i}`)
     }
     assert(
-      heap.maxEdgeDilation === 1.0,
-      `Heap(arity=${arity}) parent-child swap dilation ${heap.maxEdgeDilation} !== 1.0`,
+      heap.maxEdgeDilation === 1.0 && heap.meanEdgeDilation === 1.0,
+      `Heap(arity=${arity}) parent-child swap dilation ${heap.maxEdgeDilation}/${heap.meanEdgeDilation} !== 1.0`,
     )
   }
+
+  // Verify extractMin charges exact leaf-to-root Coxeter hops (depth(lastLeaf)) to totalHops.
+  const leafHopHeap = new HyperbolicHeap<number>(2)
+  leafHopHeap.push(0, 1, 0)
+  leafHopHeap.push(1, 10, 1)
+  leafHopHeap.push(2, 20, 2)
+  leafHopHeap.push(3, 5, 3) // pushes to idx=3 (depth 2), sifts up 1 hop to idx=1 (totalHops=1)
+  const hopsBefore = leafHopHeap.totalHops
+  const expectedLeafDepth = leafHopHeap.indexToTreeAddress(leafHopHeap.size - 1).length
+  assert(expectedLeafDepth === 2, `Expected last leaf depth 2, got ${expectedLeafDepth}`)
+  leafHopHeap.extractMin(true) // skipSiftDown=true isolates leaf-to-root relocation charge
+  assert(
+    leafHopHeap.totalHops === hopsBefore + expectedLeafDepth,
+    `extractMin leaf-to-root hops mismatch: got ${leafHopHeap.totalHops - hopsBefore}, expected ${expectedLeafDepth}`,
+  )
 
   recordGate(
     'HDSM-3',
     'Tier A',
     'Potter Bit-Slice Associative SIMD CAM Map & Binary/Ternary Hyperbolic Heaps',
-    `CAM N=512, b=16: lookup/maxdex/mindex/sibdex exact in ${keyBits} steps; Binary & Ternary Heaps (N=200 + 50 decreaseKey): 100% sorted, parent-child swap dilation=1.000`,
+    `CAM N=512, b=16: lookup/maxdex/mindex/sibdex exact in ${keyBits} steps; Binary & Ternary Heaps (N=200 + 50 decreaseKey): 100% sorted, parent-child swap dilation=1.000, extractMin leaf-to-root depth charged`,
     t0,
   )
 }
@@ -447,11 +471,13 @@ function gate4ParallelSorting(): void {
   const keyBits = 16
 
   console.log('\n--- Gate HDSM-4 Table: Parallel Sorting on CF-SIMD (N = 16, 64, 256, 1024) ---')
-  console.log('     N | Bitonic Depth (exact) | Comparators | SIMD Radix Passes | Distributions Verified')
+  console.log('     N | Bitonic Depth | Max/Mean Comp Hops | SIMD Radix Passes (Bcast Dil) | Distributions')
 
   for (const n of sizes) {
     const log2N = Math.log2(n)
     const expectedDepth = (log2N * (log2N + 1)) / 2
+    const expectedMaxCompHops = 2 * log2N
+    const expectedMeanCompHops = (2 * (log2N + 2)) / 3
 
     const distributions: ReadonlyArray<readonly [string, number[]]> = [
       ['pseudo-random', deterministicSequence(n, 0x998877 + n, 1 << keyBits)],
@@ -460,27 +486,41 @@ function gate4ParallelSorting(): void {
       ['already-sorted', Array.from({ length: n }, (_, i) => i * 5)],
     ]
 
-    let comparators = 0
+    let maxCompHops = 0
+    let meanCompHops = 0
     for (const [label, data] of distributions) {
       const ref = data.slice().sort((a, b) => a - b)
       const bit = bitonicSortHyperbolic(data)
       const rad = associativeRadixRankSort(data, keyBits)
 
       assert(bit.parallelStageDepth === expectedDepth, `Bitonic depth ${bit.parallelStageDepth} !== ${expectedDepth}`)
-      assert(bit.inversions === 0, `Bitonic inversions ${bit.inversions} on ${label} N=${n}`)
+      assert(
+        bit.maxComparatorHops === expectedMaxCompHops,
+        `Bitonic max comparator hops ${bit.maxComparatorHops} !== ${expectedMaxCompHops}`,
+      )
+      assert(
+        Math.abs(bit.meanComparatorHops - expectedMeanCompHops) < 1e-9,
+        `Bitonic mean comparator hops ${bit.meanComparatorHops} !== ${expectedMeanCompHops}`,
+      )
+      assert(bit.adjacentInversions === 0, `Bitonic adjacent inversions ${bit.adjacentInversions} on ${label} N=${n}`)
       assert(bit.checksumIn === bit.checksumOut, `Bitonic checksum drift on ${label} N=${n}`)
       assert(rad.parallelBitSlicePasses === keyBits, `Radix passes ${rad.parallelBitSlicePasses} !== ${keyBits}`)
-      assert(rad.inversions === 0, `Radix inversions ${rad.inversions} on ${label} N=${n}`)
+      assert(
+        rad.broadcastMaxEdgeDilation === 1.0 && rad.broadcastMeanEdgeDilation === 1.0,
+        `Radix broadcast tree dilation ${rad.broadcastMaxEdgeDilation}/${rad.broadcastMeanEdgeDilation} !== 1.0`,
+      )
+      assert(rad.adjacentInversions === 0, `Radix adjacent inversions ${rad.adjacentInversions} on ${label} N=${n}`)
       assert(rad.checksumIn === rad.checksumOut, `Radix checksum drift on ${label} N=${n}`)
       for (let i = 0; i < n; i++) {
         assert(at(bit.sorted, i) === at(ref, i), `Bitonic sort mismatch (${label}, N=${n}, i=${i})`)
         assert(at(rad.sorted, i) === at(ref, i), `Radix sort mismatch (${label}, N=${n}, i=${i})`)
       }
-      comparators = bit.totalComparators
+      maxCompHops = bit.maxComparatorHops
+      meanCompHops = bit.meanComparatorHops
     }
 
     console.log(
-      `  ${String(n).padStart(4)} | ${String(expectedDepth).padStart(21)} | ${String(comparators).padStart(11)} | ${String(keyBits).padStart(17)} | 4/4 (0 inversions)`,
+      `  ${String(n).padStart(4)} | ${String(expectedDepth).padStart(13)} | ${maxCompHops.toFixed(1).padStart(7)} / ${meanCompHops.toFixed(2).padStart(6)}   | ${String(keyBits).padStart(10)} (1.000 / 1.000)    | 4/4 (0 adj inv)`,
     )
   }
 
@@ -488,7 +528,7 @@ function gate4ParallelSorting(): void {
     'HDSM-4',
     'Tier A',
     'Parallel Sorting: Bitonic Network O(log^2 N) & Associative SIMD Radix Sort O(b)',
-    'Verified N=16, 64, 256, 1024 across 4 adversarial distributions (16/16 runs): exact depths (10, 21, 36, 55) vs constant 16-pass SIMD radix, 0 inversions, exact checksums',
+    'Verified N=16, 64, 256, 1024 across 4 distributions (16/16): bitonic depths (10,21,36,55) with exact 2*log2(N) top-stage Coxeter hops (8,12,16,20) vs 16-pass SIMD radix (per-hop broadcast dilation=1.000)',
     t0,
   )
 }
@@ -553,11 +593,21 @@ function gate5ExpanderAndVibeMachine(): void {
   const leftTable: JoinRow[] = leftKeys.map((k, i) => ({ key: k, payload: i + 10 }))
   const rightTable: JoinRow[] = rightKeys.map((k, i) => ({ key: k, payload: i * 3 + 1 }))
   const joinRep = vm.runAssociativeJoin(leftTable, rightTable, 12)
-  assert(joinRep.passedExactCheck && joinRep.maxWireDilation === 1.0, 'VibeMachine associativeJoin failed')
+  assert(
+    joinRep.passedExactCheck && joinRep.maxWireDilation === 1.0 && joinRep.meanWireDilation === 1.0,
+    'VibeMachine associativeJoin failed',
+  )
 
   const sortInput = deterministicSequence(256, 0x30303, 65536)
   const sortRep = vm.runParallelSort(sortInput, 16)
-  assert(sortRep.passedExactCheck && sortRep.maxWireDilation === 1.0, 'VibeMachine parallelSort failed')
+  assert(
+    sortRep.passedExactCheck &&
+      sortRep.maxWireDilation === 16.0 &&
+      Math.abs(sortRep.meanWireDilation - 20 / 3) < 1e-9 &&
+      sortRep.simdBroadcastMaxDilation === 1.0 &&
+      sortRep.simdBroadcastMeanDilation === 1.0,
+    `VibeMachine parallelSort failed: maxDil=${sortRep.maxWireDilation}, meanDil=${sortRep.meanWireDilation}`,
+  )
 
   // Build deterministic weighted directed graph (64 vertices) for priorityQueueDijkstra.
   const nVerts = 64
@@ -569,7 +619,10 @@ function gate5ExpanderAndVibeMachine(): void {
     { to: (u * 3 + 7) % nVerts, weight: at(weights, u * 4 + 3) + 1 },
   ])
   const dijkRep = vm.runPriorityQueueDijkstra(weightedAdj, 0)
-  assert(dijkRep.passedExactCheck && dijkRep.maxWireDilation === 1.0, 'VibeMachine Dijkstra failed')
+  assert(
+    dijkRep.passedExactCheck && dijkRep.maxWireDilation === 1.0 && dijkRep.meanWireDilation === 1.0,
+    'VibeMachine Dijkstra failed',
+  )
 
   const treeKeys = deterministicSequence(128, 0x50505, 5000)
   const sortedUnique = [...new Set(treeKeys)].sort((a, b) => a - b)
@@ -583,12 +636,15 @@ function gate5ExpanderAndVibeMachine(): void {
     at(sortedUnique, 55),
     lcaPairs,
   )
-  assert(rangeRep.passedExactCheck && rangeRep.maxWireDilation === 1.0, 'VibeMachine rangeQuery failed')
+  assert(
+    rangeRep.passedExactCheck && rangeRep.maxWireDilation === 1.0 && rangeRep.meanWireDilation === 1.0,
+    'VibeMachine rangeQuery failed',
+  )
 
   console.log('\n--- Gate HDSM-5 Table: Programmable VibeMachine Workload Telemetry ---')
   for (const r of vm.reports) {
     console.log(
-      `  ${r.programName.padEnd(23)} | hops=${String(r.totalHops).padStart(5)} | maxDil=${r.maxWireDilation.toFixed(3)} | depth=${String(r.parallelStepDepth).padStart(4)} | ${r.summary}`,
+      `  ${r.programName.padEnd(23)} | hops=${String(r.totalHops).padStart(6)} | maxDil=${r.maxWireDilation.toFixed(3).padStart(6)} | meanDil=${r.meanWireDilation.toFixed(3).padStart(5)} | depth=${String(r.parallelStepDepth).padStart(4)} | ${r.summary}`,
     )
   }
 
@@ -596,7 +652,7 @@ function gate5ExpanderAndVibeMachine(): void {
     'HDSM-5',
     'Tier A',
     'Expander Wavefront BFS (B_2 & G_640_D5) + Programmable VibeMachine (4/4 Programs)',
-    `B_2 (481, diam 4) & G_640_D5 (640, diam 3, ${g640Delivered}/300 zero-table routes); VibeMachine 4/4 programs exact (maxDilation=1.000)`,
+    `B_2 (481, diam 4) & G_640_D5 (640, diam 3, ${g640Delivered}/300 zero-table routes); VibeMachine 4/4 exact (bitonic max/mean=${sortRep.maxWireDilation.toFixed(1)}/${sortRep.meanWireDilation.toFixed(2)} vs SIMD radix/CAM/heap/tree per-hop=1.000)`,
     t0,
   )
 }

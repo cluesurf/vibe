@@ -63,7 +63,7 @@ Native `ℤ[ζ₉]` blindness rests on three exact algebraic identities proved u
 
 Because every client preparation state `|ψ_{θ,r}⟩ = T₃^θ Z₃^r |+₃⟩` (`θ ∈ {0..8}`, `r ∈ {0, 1, 2}`, with `T₃³ = Z₃`) is equatorial with equal diagonal weights `1/3`, averaging over the secret pad `r` alone or over the secret ninth-root angle `θ` maps the server's reduced state identically to `I₃ / 3` (verified trace distance `‖ρ_server − I₃ / 3‖₁ = 1.9 × 10⁻¹⁶`). Furthermore, because both `CZ₃` and `T₃^k ⊗ T₃^l` are diagonal in the computational basis, they commute identically (`‖[CZ₃, T₃^k ⊗ T₃^l]‖_F = 0`), allowing the client's secret preparation phases to pass untouched through server-side cluster entanglement.
 
-On a `2`-qutrit `CZ₃` cluster link, averaging over independent pads `(r₀, r₁)` gives exact server marginal blindness `‖ρ_server − I₉ / 9‖₁ = 2.6 × 10⁻¹⁶`. When the server measures `q₀` at the blinded angle `δ = φ + θ₀ + 3 r₀ (mod 9)` (applying `H₃ T₃^{−δ}` and reading `m ∈ {0, 1, 2}`), each outcome occurs with exact probability `1/3` and produces the exact delegated gate output `H₃ T₃^{−φ} |ψ_in⟩` on `q₁` up to known Weyl-Heisenberg byproduct correction (verified fidelity `1.000000000000` across all three outcomes). Omitting the `Z₃` blind pad immediately exposes the client's pure state to the server with trace distance `2/3 ≈ 0.6667`.
+On a `2`-qutrit `CZ₃` cluster link, averaging over independent pads `(r₀, r₁)` gives exact server marginal blindness `‖ρ_server − I₉ / 9‖₁ = 2.6 × 10⁻¹⁶`. Preparing `T₃^{θ₀} |ψ_in⟩` on `q₀` and instructing the server to measure `q₀` at the blinded angle `δ = φ + θ₀ + 3 r₀ (mod 9)` (applying `H₃ T₃^{−δ}` and reading `m ∈ {0, 1, 2}`) yields each outcome with exact probability `1/3` and produces the exact delegated gate output `H₃ T₃^{−φ} |ψ_in⟩` on `q₁` under the deterministic Pauli byproduct `X₃^{(m − r₀) mod 3}` (verified fidelity `1.000000000000` across all `9` `(r₀, m)` pairs). Omitting the `Z₃` blind pad immediately exposes the client's pure state to the server with trace distance `2/3 ≈ 0.6667`.
 
 ## Symplectic Subspace Quantum Money on `[[24, 1, 8]]₃`
 
@@ -113,7 +113,10 @@ Across `200` deterministic executions, `200/200` proofs verify (`P_acc = 0.851`)
 
 ### Honest Core-SVP Parameter Scaling
 
-The executable `Φ₉` (`n = 6`) and `D₄ × D₄` (`m = 8`) instances are algebraic test dimensions (`BKZ` blocksize `b ≈ 12`, `< 4` bits of classical Core-SVP security) and are NOT cryptographically secure at those dimensions. Reaching `128`-bit post-quantum NIST security uses the same `3`-adic cyclotomic tower scaled to `Φ₇₂₉(x) = x⁴⁸⁶ + x²⁴³ + 1` (`n = 486`) at module rank `k = 2` (total dimension `972`, `BKZ` blocksize `b ≈ 486`, yielding `0.292 b ≈ 142` classical bits and `0.265 b ≈ 129` quantum Core-SVP bits), matching standard ML-KEM-768 and ML-DSA-65 security margins.
+The executable `Φ₉` (`n = 6`) and `D₄ × D₄` (`m = 8`) instances are algebraic test dimensions (`BKZ` blocksize `b ≈ 12`, `< 4` bits of classical Core-SVP security) and are NOT cryptographically secure at those dimensions. Reaching `128`-bit post-quantum NIST security depends directly on the modulus-to-noise ratio `(q, σ)`:
+
+- For small-`q` KEM and signature schemes (`q ≈ 2¹²–2²³` with `q ≡ 1 mod 9`, centered discrete error standard deviation `σ ≈ 1–3`), scaling along the `3`-adic cyclotomic tower to `Φ₇₂₉(x) = x⁴⁸⁶ + x²⁴³ + 1` (`n = 486`) at module rank `k = 2` (total dimension `972`, `BKZ` blocksize `b ≈ 486`) yields `0.292 b ≈ 142` classical bits and `0.265 b ≈ 129` quantum Core-SVP bits, matching standard ML-KEM-768 and ML-DSA-65 security margins.
+- For larger-`q` leveled BGV homomorphic encryption (where supporting multiplicative depth `L` pushes `log₂ q` to `40–100+` at `σ ≈ 3.2`), maintaining `≥ 128`-bit Core-SVP security requires increasing the lattice dimension correspondingly (`N = 2,048–8,192`, such as `Φ₂₁₈₇` with `n = 1,458` at module rank `k = 2` or `Φ₆₅₆₁` with `n = 4,374`), following the standard Homomorphic Encryption Security Standard trade-off between `log₂(q / σ)` and total dimension `N`.
 
 ## Formal Verification and Scope Boundaries
 

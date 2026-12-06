@@ -34,16 +34,18 @@
 //             (< 1e-13), 3D bivector closure on all 15 tetrahedra (< 1e-13), Lorentzian Schlaefli
 //             identity (< 1e-8), and 4D BDFGH saddle stationarity (< 1e-9) with negative-definite Hessian.
 //   - COGD-5: Coupled dynamical bulk-spin Delta_3 Lorentzian SL(2, C) EPRL amplitude verification
-//             across gamma in {0.2375, 0.5, 1.0}: strict non-factorizability (A_{Delta_3} != prod A_sigma),
-//             pure bulk-hinge j_bulk oscillation and dynamically-summed lambda Regge-action correlations
-//             (> 0.97), flatness resonance peak at eps_bulk = 0, compact 2*pi - (theta_1 + theta_2 + theta_3)
-//             coupled bulk-spin Regge verification (> 0.99), live TS squared-norm flatness-peak identity,
-//             contrasted sharply with flat gamma = 0 Barrett-Crane and wrong-sign / flat-deficit controls.
+//             across gamma in {0.2375, 0.5, 1.0}: strict measure-normalized non-factorizability
+//             (A_{Delta_3} != prod A_sigma), pure bulk-hinge j_bulk oscillation and dynamically-summed
+//             lambda Regge-action correlations (> 0.94 / > 0.99), live TS 4D BDFGH Lorentzian
+//             quadrature cross-check, flatness resonance peak at eps_bulk = 0, live TS squared-norm
+//             flatness-peak identity, contrasted sharply with flat gamma = 0 Barrett-Crane and
+//             wrong-sign / flat-deficit controls (plus separate auxiliary 1D compact phase check).
 //   - COGD-6: Static Grade-A Lean 4.35.0 hygiene audit of CurvedOverlapGravityAndDelta3EPRL.lean
 //             (4 public thm_cogd_* headlines, Scope/Does-not-prove, 0 forbidden tokens), zero-PRNG
 //             Rust audit, open-source hygiene, and wall/RSS budgets.
 //   - COGD-7: Deterministic live-perturbation negative-control mutant gate (8/8 mutants perturb live
-//             computations and re-run positive predicates, 0 survivors).
+//             computations, including live 4D BDFGH Lorentzian quadrature for COGD-MUT-4..7, and
+//             re-run positive predicates, 0 survivors).
 //
 // TIER C (Honest Open Physical Boundaries: Zero Overclaims):
 //   - Pure single-flavor curved-space overlap and reflection-positive ghost-free finite-L_s DWF do NOT
@@ -51,9 +53,10 @@
 //     multi-species scalar dominance (e.g. Spin(10) N_0 >= 203), non-minimal scalar coupling xi < -2.77,
 //     or positive bare Regge coupling kappa_R > 0.
 //   - The Delta_3 EPRL amplitude sums the interior bulk spin j_bulk and integrates all 12 simplex boost
-//     rapidities (4 per 4-simplex) dynamically, while holding boundary coherent-state face normals fixed
-//     in geometric Regge gauge and fixing SU(2) rotations to the pure-boost slice; full unconstrained
-//     4D spin-foam integration over all SL(2, C) group variables and free boundary spinors remains open.
+//     rapidities (4 / 44 real SL(2, C)^4 x (CP^1)^10 DOF per 4-simplex) dynamically, while holding
+//     coherent face spinors z_{ab} in CP^1 (20 DOF), boost axes m_hat_a in S^2 (8 DOF), and SU(2)
+//     rotations (12 DOF) fixed in geometric Regge gauge, and keeping boundary spins fixed per
+//     evaluation; full unconstrained 4D spin-foam integration remains open.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -187,9 +190,13 @@ type GammaDelta3Row = {
   readonly lambda_flat_bulk_corr: number
   readonly flatness_peak_ratio_at_curv_pos018: number
   readonly flatness_peak_ratio_at_curv_neg018: number
-  readonly compact_2pi_coupled_regge_corr: number
-  readonly compact_2pi_wrong_sign_corr: number
-  readonly compact_2pi_flat_control_corr: number
+}
+
+type AuxiliaryCompactPhaseRow = {
+  readonly gamma: number
+  readonly coupled_regge_corr: number
+  readonly wrong_sign_corr: number
+  readonly flat_control_corr: number
 }
 
 type FlatnessPoint = {
@@ -221,6 +228,8 @@ type RustResultsJson = {
     readonly max_r_lich_pure_box_m0: number
     readonly max_r_lich_pure_box_rw: number
     readonly min_r_lich_pure_box: number
+    readonly min_r_lich_pure_box_m0: number
+    readonly min_r_lich_pure_box_rw: number
     readonly max_r_lich_dwf_all: number
     readonly max_r_lich_dwf_rp: number
     readonly max_r_lich_dwf_pv3: number
@@ -268,6 +277,12 @@ type RustResultsJson = {
       readonly held_fixed: string
     }
     readonly gamma_rows: readonly GammaDelta3Row[]
+    readonly auxiliary_compact_analytic_phase_check: {
+      readonly kind: string
+      readonly thetas: readonly [number, number, number]
+      readonly eps_bulk: number
+      readonly rows: readonly AuxiliaryCompactPhaseRow[]
+    }
     readonly flatness_scan: readonly FlatnessPoint[]
   }
 }
@@ -589,64 +604,507 @@ function checkDelta3SimplexTS(hA: number, hB: number, thetaAbs: number, isThin: 
   }
 }
 
-function compactDelta3CoupledEval(
-  thetas: readonly [number, number, number],
-  aBulk: number,
-  bdryUnit: number,
-  gamma: number,
-  mode: 'coupled' | 'factorized',
-): { readonly lamObs: readonly number[]; readonly flatRatio: number; readonly ampAt15: readonly [number, number] } {
-  const evalAt = (lam: number, ths: readonly [number, number, number]): readonly [number, number] => {
-    const jc = lam * aBulk
-    const sig = Math.sqrt(2 * lam)
-    if (mode === 'factorized') {
-      let pRe = 1
-      let pIm = 0
-      for (let alpha = 0; alpha < 3; alpha++) {
-        let sRe = 0
-        let sIm = 0
-        for (let k = -6; k <= 6; k++) {
-          const jb = jc + 0.5 * k
-          const mu = Math.cbrt(2 * jb + 1)
-          const env = Math.exp(-Math.pow(jb - jc, 2) / (6 * sig * sig))
-          const ph = gamma * (jb * ((2 * PI) / 3 - ths[alpha]!) + lam * (bdryUnit / 3))
-          sRe += mu * env * Math.cos(ph)
-          sIm += mu * env * Math.sin(ph)
-        }
-        const nRe = pRe * sRe - pIm * sIm
-        const nIm = pRe * sIm + pIm * sRe
-        pRe = nRe
-        pIm = nIm
+type Vec3 = readonly [number, number, number]
+type C64 = readonly [number, number]
+type Spinor2 = readonly [C64, C64]
+
+function cMul(a: C64, b: C64): C64 {
+  return [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]
+}
+function cAdd(a: C64, b: C64): C64 {
+  return [a[0] + b[0], a[1] + b[1]]
+}
+function cSub(a: C64, b: C64): C64 {
+  return [a[0] - b[0], a[1] - b[1]]
+}
+function cScale(a: C64, s: number): C64 {
+  return [a[0] * s, a[1] * s]
+}
+function cAbs(a: C64): number {
+  return Math.hypot(a[0], a[1])
+}
+function spinorInnerTS(a: Spinor2, b: Spinor2): C64 {
+  return [
+    a[0][0] * b[0][0] + a[0][1] * b[0][1] + a[1][0] * b[1][0] + a[1][1] * b[1][1],
+    a[0][0] * b[0][1] - a[0][1] * b[0][0] + a[1][0] * b[1][1] - a[1][1] * b[1][0],
+  ]
+}
+function coherentSpinorTS(u: Vec3): Spinor2 {
+  const n = Math.hypot(u[0], u[1], u[2])
+  const ux = u[0] / n
+  const uy = u[1] / n
+  const uz = Math.max(-1, Math.min(1, u[2] / n))
+  if (uz < -1 + 1e-14) return [[0, 0], [1, 0]]
+  const c = Math.sqrt(0.5 * (1 + uz))
+  const sf = 1 / (2 * c)
+  return [[c, 0], [ux * sf, uy * sf]]
+}
+function applySl2cBoostTS(r: number, n: Vec3, xi: Spinor2): Spinor2 {
+  const ch = Math.cosh(0.5 * r)
+  const sh = Math.sinh(0.5 * r)
+  const m00: C64 = [ch + sh * n[2], 0]
+  const m01: C64 = [sh * n[0], -sh * n[1]]
+  const m10: C64 = [sh * n[0], sh * n[1]]
+  const m11: C64 = [ch - sh * n[2], 0]
+  return [cAdd(cMul(m00, xi[0]), cMul(m01, xi[1])), cAdd(cMul(m10, xi[0]), cMul(m11, xi[1]))]
+}
+
+function gaussLegendreTS(n: number): { readonly xs: readonly number[]; readonly ws: readonly number[] } {
+  const xs = new Array<number>(n).fill(0)
+  const ws = new Array<number>(n).fill(0)
+  const m = Math.floor((n + 1) / 2)
+  for (let i = 0; i < m; i++) {
+    let z = Math.cos((PI * (i + 0.75)) / (n + 0.5))
+    let pp = 1
+    for (let it = 0; it < 64; it++) {
+      let p1 = 1
+      let p2 = 0
+      for (let j = 1; j <= n; j++) {
+        const p3 = p2
+        p2 = p1
+        p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j
       }
-      return [pRe, pIm] as const
+      pp = (n * (z * p1 - p2)) / (z * z - 1)
+      const dz = p1 / pp
+      z -= dz
+      if (Math.abs(dz) < 1e-15) break
     }
-    let aRe = 0
-    let aIm = 0
-    let envSum = 0
-    for (let k = -6; k <= 6; k++) {
-      const jb = jc + 0.5 * k
-      const mu = 2 * jb + 1
-      const env = Math.exp(-Math.pow(jb - jc, 2) / (2 * sig * sig))
-      const eps = 2 * PI - (ths[0] + ths[1] + ths[2])
-      const ph = gamma * (jb * eps + lam * bdryUnit)
-      aRe += mu * env * Math.cos(ph)
-      aIm += mu * env * Math.sin(ph)
-      envSum += mu * env
+    const w = 2 / ((1 - z * z) * pp * pp)
+    xs[i] = -z
+    xs[n - 1 - i] = z
+    ws[i] = w
+    ws[n - 1 - i] = w
+  }
+  return { xs, ws }
+}
+
+function symEigen4x4TS(m: readonly (readonly number[])[]): {
+  readonly vals: readonly [number, number, number, number]
+  readonly vecs: readonly (readonly [number, number, number, number])[]
+} {
+  const a = m.map((row) => row.slice())
+  const v = [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+  ]
+  for (let iter = 0; iter < 64; iter++) {
+    let maxOff = 0
+    for (let p = 0; p < 4; p++) {
+      for (let q = p + 1; q < 4; q++) {
+        maxOff = Math.max(maxOff, Math.abs(a[p]![q]!))
+      }
     }
-    return [aRe, aIm / Math.max(1e-300, envSum) * Math.max(1e-300, envSum)] as const
+    if (maxOff < 1e-15) break
+    for (let p = 0; p < 4; p++) {
+      for (let q = p + 1; q < 4; q++) {
+        const apq = a[p]![q]!
+        if (Math.abs(apq) < 1e-16) continue
+        const app = a[p]![p]!
+        const aqq = a[q]![q]!
+        const tau = (aqq - app) / (2 * apq)
+        const t =
+          tau >= 0
+            ? 1 / (tau + Math.sqrt(1 + tau * tau))
+            : -1 / (-tau + Math.sqrt(1 + tau * tau))
+        const c = 1 / Math.sqrt(1 + t * t)
+        const s = t * c
+        a[p]![p] = app - t * apq
+        a[q]![q] = aqq + t * apq
+        a[p]![q] = 0
+        a[q]![p] = 0
+        for (let r = 0; r < 4; r++) {
+          if (r === p || r === q) continue
+          const arp = a[r]![p]!
+          const arq = a[r]![q]!
+          a[r]![p] = c * arp - s * arq
+          a[p]![r] = a[r]![p]!
+          a[r]![q] = s * arp + c * arq
+          a[q]![r] = a[r]![q]!
+        }
+        for (let r = 0; r < 4; r++) {
+          const vrp = v[r]![p]!
+          const vrq = v[r]![q]!
+          v[r]![p] = c * vrp - s * vrq
+          v[r]![q] = s * vrp + c * vrq
+        }
+      }
+    }
+  }
+  const order = [0, 1, 2, 3].sort((i, j) => a[i]![i]! - a[j]![j]!)
+  const vals: [number, number, number, number] = [
+    a[order[0]!]![order[0]!]!,
+    a[order[1]!]![order[1]!]!,
+    a[order[2]!]![order[2]!]!,
+    a[order[3]!]![order[3]!]!,
+  ]
+  const vecs = order.map(
+    (idx) => [v[0]![idx]!, v[1]![idx]!, v[2]![idx]!, v[3]![idx]!] as const,
+  )
+  return { vals, vecs }
+}
+
+type Lorentz4SimplexTS = {
+  readonly epsOut: readonly number[]
+  readonly boostDirs: readonly Vec3[]
+  readonly rStar: readonly number[]
+  readonly areas: readonly (readonly number[])[]
+  readonly dihedrals: readonly (readonly number[])[]
+  readonly xiA: readonly (readonly Spinor2[])[]
+  readonly xiBAligned: readonly (readonly Spinor2[])[]
+  readonly zAb: readonly (readonly Spinor2[])[]
+  readonly reggeBdryUnit: number
+  readonly reggeTotalUnit: number
+}
+
+function buildDelta3Simplex4DTS(
+  hA: number,
+  hB: number,
+  thetaAbs: number,
+  isThin: boolean,
+  misalignBulkFaceRad = 0,
+): Lorentz4SimplexTS {
+  const s32 = 0.5 * Math.sqrt(3)
+  const v0: Vec4 = [0, 1, 0, 0]
+  const v1: Vec4 = [0, -0.5, s32, 0]
+  const v2: Vec4 = [0, -0.5, -s32, 0]
+  const wA: Vec4 = isThin
+    ? [0, 0, 0, hA]
+    : [hA * Math.sinh(0.5 * thetaAbs), 0, 0, hA * Math.cosh(0.5 * thetaAbs)]
+  const wB: Vec4 = isThin
+    ? [hB * Math.sinh(thetaAbs), 0, 0, hB * Math.cosh(thetaAbs)]
+    : [hB * Math.sinh(0.5 * thetaAbs), 0, 0, -hB * Math.cosh(0.5 * thetaAbs)]
+  const rawVerts: readonly Vec4[] = [wB, wA, v0, v1, v2]
+
+  const tetNormal = (vs: readonly Vec4[], opp: number): readonly [Vec4, number] => {
+    const idx = [0, 1, 2, 3, 4].filter((i) => i !== opp)
+    const p0 = vs[idx[0]!]!
+    const nRaw = lorentzCross4(sub4(vs[idx[1]!]!, p0), sub4(vs[idx[2]!]!, p0), sub4(vs[idx[3]!]!, p0))
+    const n2 = minkDot(nRaw, nRaw)
+    assert(n2 < -1e-9, `Tet ${opp} not strictly spacelike`)
+    const sc = Math.sqrt(-n2)
+    let nf: Vec4 = [nRaw[0] / sc, nRaw[1] / sc, nRaw[2] / sc, nRaw[3] / sc]
+    if (nf[0] < 0) nf = [-nf[0], -nf[1], -nf[2], -nf[3]]
+    const sOpp = minkDot(nf, sub4(vs[opp]!, p0))
+    return [nf, sOpp > 0 ? 1 : -1] as const
   }
 
-  const lamObs: number[] = []
-  for (let m = 0; m < 21; m++) {
-    const lam = 8 + m * 0.7
-    const [re, im] = evalAt(lam, thetas)
-    const mag = Math.hypot(re, im)
-    lamObs.push(re / Math.max(1e-300, mag))
+  const [n0Raw] = tetNormal(rawVerts, 0)
+  const verts = rawVerts.map((v) => boostToRestFrame(n0Raw, v))
+  const normals: Vec4[] = []
+  const epsOut: number[] = []
+  for (let a = 0; a < 5; a++) {
+    const [nf, eo] = tetNormal(verts, a)
+    normals.push(nf)
+    epsOut.push(eo)
   }
-  const [cRe, cIm] = evalAt(15, thetas)
-  const [fRe, fIm] = evalAt(15, [(2 * PI) / 3, (2 * PI) / 3, (2 * PI) / 3])
-  const flatRatio = Math.hypot(cRe, cIm) / Math.max(1e-300, Math.hypot(fRe, fIm))
-  return { lamObs, flatRatio, ampAt15: [cRe, cIm] as const }
+
+  const boostDirs: Vec3[] = [[0, 0, 0]]
+  const rStar: number[] = [0]
+  for (let a = 1; a < 5; a++) {
+    const na = normals[a]!
+    const sh = Math.hypot(na[1], na[2], na[3])
+    rStar.push(Math.acosh(na[0]))
+    boostDirs.push([na[1] / sh, na[2] / sh, na[3] / sh])
+  }
+
+  const areas = Array.from({ length: 5 }, () => [0, 0, 0, 0, 0])
+  const dihedrals = Array.from({ length: 5 }, () => [0, 0, 0, 0, 0])
+  for (let a = 0; a < 5; a++) {
+    for (let b = a + 1; b < 5; b++) {
+      const tri = [0, 1, 2, 3, 4].filter((i) => i !== a && i !== b)
+      const e1 = sub4(verts[tri[1]!]!, verts[tri[0]!]!)
+      const e2 = sub4(verts[tri[2]!]!, verts[tri[0]!]!)
+      const area = 0.5 * Math.sqrt(minkDot(e1, e1) * minkDot(e2, e2) - Math.pow(minkDot(e1, e2), 2))
+      areas[a]![b] = area
+      areas[b]![a] = area
+      const th = -(epsOut[a]! * epsOut[b]!) * Math.acosh(-minkDot(normals[a]!, normals[b]!))
+      dihedrals[a]![b] = th
+      dihedrals[b]![a] = th
+    }
+  }
+
+  const faceU: Vec3[][] = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => [0, 0, 0] as Vec3))
+  for (let a = 0; a < 5; a++) {
+    for (let b = 0; b < 5; b++) {
+      if (a === b) continue
+      const nb = normals[b]!
+      const eb = epsOut[b]!
+      const boosted = boostToRestFrame(normals[a]!, [eb * nb[0], eb * nb[1], eb * nb[2], eb * nb[3]])
+      const vn = Math.hypot(boosted[1], boosted[2], boosted[3])
+      faceU[a]![b] = [-boosted[1] / vn, -boosted[2] / vn, -boosted[3] / vn]
+    }
+  }
+
+  const zeroSp: Spinor2 = [[0, 0], [0, 0]]
+  const xiA: Spinor2[][] = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => zeroSp))
+  const xiBAligned: Spinor2[][] = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => zeroSp))
+  const zAb: Spinor2[][] = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => zeroSp))
+  for (let a = 0; a < 5; a++) {
+    for (let b = a + 1; b < 5; b++) {
+      const xa = coherentSpinorTS(faceU[a]![b]!)
+      const sMatch = -(epsOut[a]! * epsOut[b]!)
+      const uba = faceU[b]![a]!
+      let matchedUba: Vec3 = [sMatch * uba[0], sMatch * uba[1], sMatch * uba[2]]
+      // Optional live perturbation breaking bivector closure / Regge gauge on bulk face (0, 1)
+      if (a === 0 && b === 1 && misalignBulkFaceRad !== 0) {
+        const cs = Math.cos(misalignBulkFaceRad)
+        const sn = Math.sin(misalignBulkFaceRad)
+        matchedUba = [
+          cs * matchedUba[0] - sn * matchedUba[2],
+          matchedUba[1],
+          sn * matchedUba[0] + cs * matchedUba[2],
+        ]
+      }
+      const xbRaw = coherentSpinorTS(matchedUba)
+      const za = a === 0 ? xa : applySl2cBoostTS(rStar[a]!, boostDirs[a]!, xa)
+      const zb = applySl2cBoostTS(rStar[b]!, boostDirs[b]!, xbRaw)
+      const ov = spinorInnerTS(za, zb)
+      const ph = Math.atan2(ov[1], ov[0])
+      const rot: C64 = [Math.cos(-ph), Math.sin(-ph)]
+      xiA[a]![b] = xa
+      xiBAligned[a]![b] = [cMul(xbRaw[0], rot), cMul(xbRaw[1], rot)]
+      zAb[a]![b] = za
+    }
+  }
+
+  let reggeBdryUnit = 0
+  for (let a = 0; a < 5; a++) {
+    for (let b = a + 1; b < 5; b++) {
+      if (a === 0 && b === 1) continue
+      reggeBdryUnit += areas[a]![b]! * dihedrals[a]![b]!
+    }
+  }
+  const reggeTotalUnit = reggeBdryUnit + areas[0]![1]! * dihedrals[0]![1]!
+
+  return {
+    epsOut,
+    boostDirs,
+    rStar,
+    areas,
+    dihedrals,
+    xiA,
+    xiBAligned,
+    zAb,
+    reggeBdryUnit,
+    reggeTotalUnit,
+  }
+}
+
+function bdfghAction4DTS(
+  geom: Lorentz4SimplexTS,
+  rVec: readonly [number, number, number, number],
+  jBulk: number,
+  lambdaBdry: number,
+  gamma: number,
+): C64 {
+  let sRe = 0
+  let sIm = 0
+  const chs = [1, Math.cosh(0.5 * rVec[0]), Math.cosh(0.5 * rVec[1]), Math.cosh(0.5 * rVec[2]), Math.cosh(0.5 * rVec[3])]
+  const shs = [0, -Math.sinh(0.5 * rVec[0]), -Math.sinh(0.5 * rVec[1]), -Math.sinh(0.5 * rVec[2]), -Math.sinh(0.5 * rVec[3])]
+
+  for (let a = 0; a < 5; a++) {
+    const chA = chs[a]!
+    const shA = shs[a]!
+    const ma = geom.boostDirs[a]!
+    const a00 = chA + shA * ma[2]
+    const a01r = shA * ma[0]
+    const a01i = -shA * ma[1]
+    const a11 = chA - shA * ma[2]
+
+    for (let b = a + 1; b < 5; b++) {
+      const chB = chs[b]!
+      const shB = shs[b]!
+      const mb = geom.boostDirs[b]!
+      const b00 = chB + shB * mb[2]
+      const b01r = shB * mb[0]
+      const b01i = -shB * mb[1]
+      const b11 = chB - shB * mb[2]
+
+      const jF = a === 0 && b === 1 ? jBulk : lambdaBdry * geom.areas[a]![b]!
+      const xa = geom.xiA[a]![b]!
+      const xb = geom.xiBAligned[a]![b]!
+      const z = geom.zAb[a]![b]!
+
+      const wa0r = a00 * z[0][0] + a01r * z[1][0] - a01i * z[1][1]
+      const wa0i = a00 * z[0][1] + a01r * z[1][1] + a01i * z[1][0]
+      const wa1r = a01r * z[0][0] + a01i * z[0][1] + a11 * z[1][0]
+      const wa1i = a01r * z[0][1] - a01i * z[0][0] + a11 * z[1][1]
+
+      const wb0r = b00 * z[0][0] + b01r * z[1][0] - b01i * z[1][1]
+      const wb0i = b00 * z[0][1] + b01r * z[1][1] + b01i * z[1][0]
+      const wb1r = b01r * z[0][0] + b01i * z[0][1] + b11 * z[1][0]
+      const wb1i = b01r * z[0][1] - b01i * z[0][0] + b11 * z[1][1]
+
+      const na2 = wa0r * wa0r + wa0i * wa0i + wa1r * wa1r + wa1i * wa1i
+      const nb2 = wb0r * wb0r + wb0i * wb0i + wb1r * wb1r + wb1i * wb1i
+      const invNa = 1 / Math.sqrt(na2)
+      const invNb = 1 / Math.sqrt(nb2)
+
+      const ovaR = (xa[0][0] * wa0r + xa[0][1] * wa0i + xa[1][0] * wa1r + xa[1][1] * wa1i) * invNa
+      const ovaI = (xa[0][0] * wa0i - xa[0][1] * wa0r + xa[1][0] * wa1i - xa[1][1] * wa1r) * invNa
+      const ovbR = (xb[0][0] * wb0r + xb[0][1] * wb0i + xb[1][0] * wb1r + xb[1][1] * wb1i) * invNb
+      const ovbI = (xb[0][0] * wb0i - xb[0][1] * wb0r + xb[1][0] * wb1i - xb[1][1] * wb1r) * invNb
+
+      const laRe = 0.5 * Math.log(ovaR * ovaR + ovaI * ovaI)
+      const laIm = Math.atan2(ovaI, ovaR)
+      const lbRe = 0.5 * Math.log(ovbR * ovbR + ovbI * ovbI)
+      const lbIm = Math.atan2(ovbI, ovbR)
+      const logRatio = Math.log(nb2 / na2)
+      const orientSgn = -geom.epsOut[a]!
+
+      sRe += 2 * jF * (laRe + lbRe)
+      sIm += jF * (2 * (laIm + lbIm) + orientSgn * gamma * logRatio)
+    }
+  }
+  return [sRe, sIm]
+}
+
+type SaddleBasis4DTS = {
+  readonly hReEigs: readonly [number, number, number, number]
+  readonly hReVecs: readonly (readonly [number, number, number, number])[]
+  readonly gradInfNorm: number
+  readonly s0AtSaddle: C64
+}
+
+function computeSaddleBasis4DTS(geom: Lorentz4SimplexTS, gamma: number): SaddleBasis4DTS {
+  const r0: [number, number, number, number] = [geom.rStar[1]!, geom.rStar[2]!, geom.rStar[3]!, geom.rStar[4]!]
+  const jbUnit = geom.areas[0]![1]!
+  const s0 = bdfghAction4DTS(geom, r0, jbUnit, 1.0, gamma)
+  const h = 1e-5
+  let gradInf = 0
+  const hRe = Array.from({ length: 4 }, () => [0, 0, 0, 0])
+
+  for (let i = 0; i < 4; i++) {
+    const rp: [number, number, number, number] = [...r0]
+    const rm: [number, number, number, number] = [...r0]
+    rp[i] = rp[i]! + h
+    rm[i] = rm[i]! - h
+    const sp = bdfghAction4DTS(geom, rp, jbUnit, 1.0, gamma)
+    const sm = bdfghAction4DTS(geom, rm, jbUnit, 1.0, gamma)
+    const gi = cScale(cSub(sp, sm), 0.5 / h)
+    gradInf = Math.max(gradInf, cAbs(gi))
+    hRe[i]![i] = (sp[0] + sm[0] - 2 * s0[0]) / (h * h)
+    for (let j = i + 1; j < 4; j++) {
+      const rpp: [number, number, number, number] = [...r0]
+      const rpm: [number, number, number, number] = [...r0]
+      const rmp: [number, number, number, number] = [...r0]
+      const rmm: [number, number, number, number] = [...r0]
+      rpp[i] = rpp[i]! + h; rpp[j] = rpp[j]! + h
+      rpm[i] = rpm[i]! + h; rpm[j] = rpm[j]! - h
+      rmp[i] = rmp[i]! - h; rmp[j] = rmp[j]! + h
+      rmm[i] = rmm[i]! - h; rmm[j] = rmm[j]! - h
+      const hijRe =
+        (bdfghAction4DTS(geom, rpp, jbUnit, 1.0, gamma)[0] -
+          bdfghAction4DTS(geom, rpm, jbUnit, 1.0, gamma)[0] -
+          bdfghAction4DTS(geom, rmp, jbUnit, 1.0, gamma)[0] +
+          bdfghAction4DTS(geom, rmm, jbUnit, 1.0, gamma)[0]) /
+        (4 * h * h)
+      hRe[i]![j] = hijRe
+      hRe[j]![i] = hijRe
+    }
+  }
+  const { vals, vecs } = symEigen4x4TS(hRe)
+  return { hReEigs: vals, hReVecs: vecs, gradInfNorm: gradInf, s0AtSaddle: s0 }
+}
+
+function integrateSimplex4DTS(
+  geom: Lorentz4SimplexTS,
+  basis: SaddleBasis4DTS,
+  jBulk: number,
+  lambdaBdry: number,
+  gamma: number,
+  gl: { readonly xs: readonly number[]; readonly ws: readonly number[] },
+  uMax = 3.8,
+): C64 {
+  const n = gl.xs.length
+  const sigmas = [0, 1, 2, 3].map((k) => 1 / Math.sqrt(-basis.hReEigs[k]! * lambdaBdry))
+  const jac = sigmas[0]! * sigmas[1]! * sigmas[2]! * sigmas[3]!
+  const uNodes = gl.xs.map((x) => uMax * x)
+  const uWts = gl.ws.map((w) => uMax * w)
+  const rStar: readonly [number, number, number, number] = [
+    geom.rStar[1]!,
+    geom.rStar[2]!,
+    geom.rStar[3]!,
+    geom.rStar[4]!,
+  ]
+  const v0 = basis.hReVecs[0]!
+  const v1 = basis.hReVecs[1]!
+  const v2 = basis.hReVecs[2]!
+  const v3 = basis.hReVecs[3]!
+  let zRe = 0
+  let zIm = 0
+  for (let i0 = 0; i0 < n; i0++) {
+    const d0 = uNodes[i0]! * sigmas[0]!
+    const w0 = uWts[i0]!
+    for (let i1 = 0; i1 < n; i1++) {
+      const d1 = uNodes[i1]! * sigmas[1]!
+      const w01 = w0 * uWts[i1]!
+      for (let i2 = 0; i2 < n; i2++) {
+        const d2 = uNodes[i2]! * sigmas[2]!
+        const w012 = w01 * uWts[i2]!
+        for (let i3 = 0; i3 < n; i3++) {
+          const d3 = uNodes[i3]! * sigmas[3]!
+          const wt = w012 * uWts[i3]! * jac
+          const rc0 = rStar[0] + d0 * v0[0] + d1 * v1[0] + d2 * v2[0] + d3 * v3[0]
+          const rc1 = rStar[1] + d0 * v0[1] + d1 * v1[1] + d2 * v2[1] + d3 * v3[1]
+          const rc2 = rStar[2] + d0 * v0[2] + d1 * v1[2] + d2 * v2[2] + d3 * v3[2]
+          const rc3 = rStar[3] + d0 * v0[3] + d1 * v1[3] + d2 * v2[3] + d3 * v3[3]
+          if (rc0 <= 1e-6 || rc1 <= 1e-6 || rc2 <= 1e-6 || rc3 <= 1e-6) continue
+          const sh0 = Math.sinh(rc0)
+          const sh1 = Math.sinh(rc1)
+          const sh2 = Math.sinh(rc2)
+          const sh3 = Math.sinh(rc3)
+          const haar = sh0 * sh0 * sh1 * sh1 * sh2 * sh2 * sh3 * sh3
+          const [sRe, sIm] = bdfghAction4DTS(geom, [rc0, rc1, rc2, rc3], jBulk, lambdaBdry, gamma)
+          const fac = wt * haar * Math.exp(sRe)
+          zRe += fac * Math.cos(sIm)
+          zIm += fac * Math.sin(sIm)
+        }
+      }
+    }
+  }
+  return [zRe, zIm]
+}
+
+function evalDelta3Coupled4DTS(
+  simplices: readonly [Lorentz4SimplexTS, Lorentz4SimplexTS, Lorentz4SimplexTS],
+  bases: readonly [SaddleBasis4DTS, SaddleBasis4DTS, SaddleBasis4DTS],
+  lambdaBdry: number,
+  gamma: number,
+  gl: { readonly xs: readonly number[]; readonly ws: readonly number[] },
+  halfSpan: number,
+  djStep: number,
+): { readonly coupledNorm: C64; readonly frozenNorm: C64; readonly indepNorm: C64 } {
+  const jCenter = lambdaBdry * simplices[0].areas[0]![1]!
+  let coupled: C64 = [0, 0]
+  let muSum = 0
+  let frozenNorm: C64 = [0, 0]
+  let indep0: C64 = [0, 0]
+  let indep1: C64 = [0, 0]
+  let indep2: C64 = [0, 0]
+  let wCbrtSum = 0
+  for (let k = -halfSpan; k <= halfSpan; k++) {
+    const jb = jCenter + k * djStep
+    const mu = 2 * jb + 1
+    const a0 = integrateSimplex4DTS(simplices[0], bases[0], jb, lambdaBdry, gamma, gl)
+    const a1 = integrateSimplex4DTS(simplices[1], bases[1], jb, lambdaBdry, gamma, gl)
+    const a2 = integrateSimplex4DTS(simplices[2], bases[2], jb, lambdaBdry, gamma, gl)
+    const prod = cMul(cMul(a0, a1), a2)
+    coupled = cAdd(coupled, cScale(prod, mu))
+    muSum += mu
+    if (k === 0) frozenNorm = prod
+    const wc = Math.cbrt(mu)
+    wCbrtSum += wc
+    indep0 = cAdd(indep0, cScale(a0, wc))
+    indep1 = cAdd(indep1, cScale(a1, wc))
+    indep2 = cAdd(indep2, cScale(a2, wc))
+  }
+  const coupledNorm = cScale(coupled, 1 / muSum)
+  const invW = 1 / wCbrtSum
+  const indepNorm = cMul(cMul(cScale(indep0, invW), cScale(indep1, invW)), cScale(indep2, invW))
+  return { coupledNorm, frozenNorm, indepNorm }
 }
 
 // =================================================================================================
@@ -891,24 +1349,83 @@ function runAllGates(): void {
   // -----------------------------------------------------------------------------------------------
   // GATE COGD-5: COUPLED DELTA_3 NON-FACTORIZABILITY, BULK-HINGE REGGE & FLATNESS PEAK VS BC
   // -----------------------------------------------------------------------------------------------
+  const gl8 = gaussLegendreTS(8)
+  const [h1, h2, h3] = p2.h_heights
+  const liveSimplices4D: readonly [Lorentz4SimplexTS, Lorentz4SimplexTS, Lorentz4SimplexTS] = [
+    buildDelta3Simplex4DTS(h1, h2, Math.abs(p2.curved_thetas[0]), true),
+    buildDelta3Simplex4DTS(h2, h3, Math.abs(p2.curved_thetas[1]), false),
+    buildDelta3Simplex4DTS(h3, h1, Math.abs(p2.curved_thetas[2]), false),
+  ]
+  const liveBasesG05: readonly [SaddleBasis4DTS, SaddleBasis4DTS, SaddleBasis4DTS] = [
+    computeSaddleBasis4DTS(liveSimplices4D[0], 0.5),
+    computeSaddleBasis4DTS(liveSimplices4D[1], 0.5),
+    computeSaddleBasis4DTS(liveSimplices4D[2], 0.5),
+  ]
+
   {
     const t0 = performance.now()
     assert(p2.gamma_rows.length === 3, `Expected 3 gamma rows, got ${p2.gamma_rows.length}`)
     for (const g of p2.gamma_rows) {
-      assert(g.non_factorizability_vs_frozen > 0.2, `gamma=${g.gamma} NF vs frozen too small: ${g.non_factorizability_vs_frozen}`)
-      assert(g.non_factorizability_vs_indep_sum > 0.2, `gamma=${g.gamma} NF vs indep too small: ${g.non_factorizability_vs_indep_sum}`)
+      assert(g.non_factorizability_vs_frozen > 0.08, `gamma=${g.gamma} measure-norm NF vs frozen too small: ${g.non_factorizability_vs_frozen}`)
+      assert(g.non_factorizability_vs_indep_sum > 0.90, `gamma=${g.gamma} measure-norm NF vs indep too small: ${g.non_factorizability_vs_indep_sum}`)
       assert(g.bulk_j_osc_corr > 0.94, `gamma=${g.gamma} bulk_j corr too low: ${g.bulk_j_osc_corr}`)
       assert(g.lambda_coupled_regge_corr > 0.99, `gamma=${g.gamma} coupled lambda Regge corr too low: ${g.lambda_coupled_regge_corr}`)
-      assert(g.compact_2pi_coupled_regge_corr > 0.99, `gamma=${g.gamma} compact 2pi Regge corr too low: ${g.compact_2pi_coupled_regge_corr}`)
       assert(g.bulk_j_wrong_sign_corr < 0.4, `gamma=${g.gamma} wrong-sign control should fail: ${g.bulk_j_wrong_sign_corr}`)
       assert(g.flatness_peak_ratio_at_curv_pos018 < 0.85, `gamma=${g.gamma} curved +0.18 must suppress: ${g.flatness_peak_ratio_at_curv_pos018}`)
       assert(g.flatness_peak_ratio_at_curv_neg018 < 0.85, `gamma=${g.gamma} curved -0.18 must suppress: ${g.flatness_peak_ratio_at_curv_neg018}`)
     }
+    // Verify monotonic growth of measure-normalized NF(frozen) with gamma (0.2375 < 0.5 < 1.0)
+    assert(
+      p2.gamma_rows[0]!.non_factorizability_vs_frozen < p2.gamma_rows[1]!.non_factorizability_vs_frozen &&
+        p2.gamma_rows[1]!.non_factorizability_vs_frozen < p2.gamma_rows[2]!.non_factorizability_vs_frozen,
+      'Measure-normalized NF(frozen) must grow monotonically with gamma',
+    )
     assert(p2.bc_gamma0_bulk_j_std < 1e-12, `Barrett-Crane bulk_j not flat: ${p2.bc_gamma0_bulk_j_std}`)
     assert(p2.bc_gamma0_lambda_std < 1e-12, `Barrett-Crane lambda not flat: ${p2.bc_gamma0_lambda_std}`)
     assert(p2.bc_gamma0_flatness_max_dev < 1e-12, `Barrett-Crane flatness scan not flat: ${p2.bc_gamma0_flatness_max_dev}`)
 
-    // Live TS verification of exact N-spin squared-norm flatness-peak identity & compact 2*pi Delta_3
+    // Separate auxiliary 1D compact phase-sum sanity check (NOT part of the 4D spin-foam quadrature)
+    assert(
+      p2.auxiliary_compact_analytic_phase_check.kind ===
+        'auxiliary_1d_analytic_phase_sum_sanity_check_not_4d_spinfoam_quadrature',
+      'Auxiliary 1D compact phase check must be explicitly tagged as non-quadrature sanity check',
+    )
+    assert(p2.auxiliary_compact_analytic_phase_check.rows.length === 3, 'Expected 3 auxiliary compact rows')
+    for (const row of p2.auxiliary_compact_analytic_phase_check.rows) {
+      assert(row.coupled_regge_corr > 0.99, `Auxiliary compact 2pi corr low at gamma=${row.gamma}`)
+    }
+
+    // Live independent TS 4D BDFGH Lorentzian saddle + quadrature cross-check at gamma = 0.5
+    for (let s = 0; s < 3; s++) {
+      const b = liveBasesG05[s]!
+      assert(Math.abs(b.s0AtSaddle[0]) < 1e-12, `Live TS 4D BDFGH Re S(r*) != 0 on simplex ${s}`)
+      assertAbsClose(b.s0AtSaddle[1], 0.5 * liveSimplices4D[s]!.reggeTotalUnit, 1e-10, `Live TS 4D BDFGH Im S(r*) simplex ${s}`)
+      assert(b.gradInfNorm < 1e-8, `Live TS 4D BDFGH grad norm too large on simplex ${s}: ${b.gradInfNorm}`)
+      assert(b.hReEigs[3] < -0.05, `Live TS 4D BDFGH real Hessian not negative definite on simplex ${s}`)
+    }
+    const obsLive4D: number[] = []
+    const predLive4D: number[] = []
+    const jbCenterTS = 1600 * p2.a_bulk
+    const a0Ref = integrateSimplex4DTS(liveSimplices4D[0], liveBasesG05[0], jbCenterTS, 1600, 0.5, gl8, 4.2)
+    const a1Ref = integrateSimplex4DTS(liveSimplices4D[1], liveBasesG05[1], jbCenterTS, 1600, 0.5, gl8, 4.2)
+    const a2Ref = integrateSimplex4DTS(liveSimplices4D[2], liveBasesG05[2], jbCenterTS, 1600, 0.5, gl8, 4.2)
+    const prodRef = cMul(cMul(a0Ref, a1Ref), a2Ref)
+    const phaseRef = Math.atan2(prodRef[1], prodRef[0])
+    for (let m = -4; m <= 4; m++) {
+      const jb = jbCenterTS + m * 10
+      const q0 = integrateSimplex4DTS(liveSimplices4D[0], liveBasesG05[0], jb, 1600, 0.5, gl8, 4.2)
+      const q1 = integrateSimplex4DTS(liveSimplices4D[1], liveBasesG05[1], jb, 1600, 0.5, gl8, 4.2)
+      const q2 = integrateSimplex4DTS(liveSimplices4D[2], liveBasesG05[2], jb, 1600, 0.5, gl8, 4.2)
+      const pr = cMul(cMul(q0, q1), q2)
+      const mg = Math.max(1e-300, cAbs(pr))
+      const phPred = phaseRef + 0.5 * (jb - jbCenterTS) * p2.curved_eps_bulk
+      obsLive4D.push(pr[0] / mg, pr[1] / mg)
+      predLive4D.push(Math.cos(phPred), Math.sin(phPred))
+    }
+    const live4DCorr = pearsonCorr(obsLive4D, predLive4D)
+    assert(live4DCorr > 0.96, `Live TS 4D BDFGH Lorentzian quadrature bulk_j corr too low: ${live4DCorr}`)
+
+    // Live TS verification of exact N-spin squared-norm flatness-peak identity
     const ws = [1.5, 2.2, 3.0, 2.2, 1.5]
     const js = [10, 12, 14, 16, 18]
     const wSum = ws.reduce((a, b) => a + b, 0)
@@ -927,15 +1444,6 @@ function runAllGates(): void {
     assertAbsClose(wSum * wSum - (zRe * zRe + zIm * zIm), dbl, 1e-11, 'Squared-norm flatness-peak identity')
     assert(dbl > 1.0, 'Curved deficit must strictly suppress coupled bulk-spin norm squared')
 
-    const cLive = compactDelta3CoupledEval(p2.compact_2pi_thetas, p2.a_bulk, 1.73, 0.5, 'coupled')
-    const cPred: number[] = []
-    for (let m = 0; m < 21; m++) {
-      const lam = 8 + m * 0.7
-      cPred.push(Math.cos(0.5 * lam * (p2.a_bulk * p2.compact_2pi_eps_bulk + 1.73)))
-    }
-    const cLiveCorr = pearsonCorr(cLive.lamObs, cPred)
-    assert(cLiveCorr > 0.99 && cLive.flatRatio < 0.95, `Live TS compact 2pi check failed: corr=${cLiveCorr}, flatRatio=${cLive.flatRatio}`)
-
     // Verify flatness scan peaks cleanly at eps_bulk = 0 for gamma = 0.5 and 1.0
     const flatIdx = p2.flatness_scan.findIndex((pt) => Math.abs(pt.eps_bulk) < 1e-12)
     assert(flatIdx >= 0, 'Missing eps_bulk = 0 point in flatness_scan')
@@ -949,17 +1457,21 @@ function runAllGates(): void {
       peakG10 > p2.flatness_scan[0]!.norm_amp_g10 && peakG10 > p2.flatness_scan[p2.flatness_scan.length - 1]!.norm_amp_g10,
       'gamma=1.0 flatness scan must peak at eps_bulk=0',
     )
-    assert(p2.dof_disclosure.summed_dynamically.length > 30 && p2.dof_disclosure.held_fixed.length > 30, 'Missing DOF disclosure')
+    assert(
+      p2.dof_disclosure.held_fixed.includes('CP^1') &&
+        p2.dof_disclosure.held_fixed.includes('S^2') &&
+        p2.dof_disclosure.held_fixed.includes('4 / 44'),
+      'DOF disclosure must explicitly state fixed z_{ab} in CP^1, m_hat_a in S^2, and 4 / 44 real DOF per 4-simplex',
+    )
 
     const minJb = Math.min(...p2.gamma_rows.map((g) => g.bulk_j_osc_corr))
     const minLam = Math.min(...p2.gamma_rows.map((g) => g.lambda_coupled_regge_corr))
-    const min2Pi = Math.min(...p2.gamma_rows.map((g) => g.compact_2pi_coupled_regge_corr))
 
     recordGate(
       'COGD-5',
       'Tier A',
-      'Coupled Delta_3 non-factorizability, bulk-hinge Regge correlation & flatness peak vs Barrett-Crane',
-      `min j_bulk corr=${minJb.toFixed(4)}, min coupled lambda corr=${minLam.toFixed(4)}, min compact 2pi corr=${min2Pi.toFixed(4)} (live TS=${cLiveCorr.toFixed(4)}), BC gamma=0 std=${p2.bc_gamma0_lambda_std.toExponential(1)}, flatness peak verified at eps=0`,
+      'Coupled Delta_3 non-factorizability, live 4D BDFGH bulk-hinge Regge & flatness peak vs Barrett-Crane',
+      `min j_bulk corr=${minJb.toFixed(4)} (live TS 4D BDFGH=${live4DCorr.toFixed(4)}), min coupled lambda corr=${minLam.toFixed(4)}, NF(frozen)=[${p2.gamma_rows.map((g) => g.non_factorizability_vs_frozen.toFixed(4)).join(', ')}], NF(indep)=[${p2.gamma_rows.map((g) => g.non_factorizability_vs_indep_sum.toFixed(4)).join(', ')}], BC gamma=0 std=${p2.bc_gamma0_lambda_std.toExponential(1)}, 4/44 DOF disclosed`,
       t0,
     )
   }
@@ -1100,43 +1612,82 @@ function runAllGates(): void {
       return Math.abs(n4Mut) < 1e-10
     })
 
-    // COGD-MUT-4: Live Barrett-Crane gamma = 0 destroys compact Delta_3 Regge oscillation & flatness peak
-    runMutant('COGD-MUT-4', 'Live Barrett-Crane gamma=0 destroys Delta_3 oscillation & flatness suppression', () => {
-      const res = compactDelta3CoupledEval(p2.compact_2pi_thetas, p2.a_bulk, 1.73, 0.0, 'coupled')
-      const pred: number[] = []
-      for (let m = 0; m < 21; m++) {
-        pred.push(Math.cos(0.5 * (8 + m * 0.7) * (p2.a_bulk * p2.compact_2pi_eps_bulk + 1.73)))
+    // COGD-MUT-4: Set gamma = 0 (Barrett-Crane) inside live 4D BDFGH Lorentzian quadrature
+    runMutant('COGD-MUT-4', 'Live Barrett-Crane gamma=0 in 4D BDFGH Lorentzian quadrature destroys bulk-hinge oscillation', () => {
+      const bcBases: readonly [SaddleBasis4DTS, SaddleBasis4DTS, SaddleBasis4DTS] = [
+        computeSaddleBasis4DTS(liveSimplices4D[0], 0.0),
+        computeSaddleBasis4DTS(liveSimplices4D[1], 0.0),
+        computeSaddleBasis4DTS(liveSimplices4D[2], 0.0),
+      ]
+      const jbCenter = 1600 * p2.a_bulk
+      const obsBc: number[] = []
+      const predRegge: number[] = []
+      for (let m = -4; m <= 4; m++) {
+        const jb = jbCenter + m * 10
+        const q0 = integrateSimplex4DTS(liveSimplices4D[0], bcBases[0], jb, 1600, 0.0, gl8, 4.2)
+        const q1 = integrateSimplex4DTS(liveSimplices4D[1], bcBases[1], jb, 1600, 0.0, gl8, 4.2)
+        const q2 = integrateSimplex4DTS(liveSimplices4D[2], bcBases[2], jb, 1600, 0.0, gl8, 4.2)
+        const pr = cMul(cMul(q0, q1), q2)
+        const mg = Math.max(1e-300, cAbs(pr))
+        const ph = 0.5 * (jb - jbCenter) * p2.curved_eps_bulk
+        obsBc.push(pr[0] / mg, pr[1] / mg)
+        predRegge.push(Math.cos(ph), Math.sin(ph))
       }
-      return pearsonCorr(res.lamObs, pred) > 0.9 && res.flatRatio < 0.95
+      return pearsonCorr(obsBc, predRegge) > 0.90
     })
 
-    // COGD-MUT-5: Replace coupled Delta_3 bulk-spin sum with independently factorized 3-simplex product
-    runMutant('COGD-MUT-5', 'Factorized 3-simplex product breaks coupled Delta_3 amplitude', () => {
-      const coup = compactDelta3CoupledEval(p2.compact_2pi_thetas, p2.a_bulk, 1.73, 0.5, 'coupled')
-      const fact = compactDelta3CoupledEval(p2.compact_2pi_thetas, p2.a_bulk, 1.73, 0.5, 'factorized')
-      const diff = Math.hypot(coup.ampAt15[0] - fact.ampAt15[0], coup.ampAt15[1] - fact.ampAt15[1])
-      const mag = Math.hypot(coup.ampAt15[0], coup.ampAt15[1])
-      return diff / Math.max(1e-300, mag) < 0.05
+    // COGD-MUT-5: Freeze j_bulk or independently sum simplices in live 4D BDFGH Lorentzian quadrature
+    runMutant('COGD-MUT-5', 'Freezing j_bulk or factorizing 3-simplex sum in live 4D BDFGH quadrature fails coupled match', () => {
+      const res = evalDelta3Coupled4DTS(liveSimplices4D, liveBasesG05, 1600, 0.5, gl8, 3, 8.0)
+      const diffFrozen =
+        cAbs(cSub(res.coupledNorm, res.frozenNorm)) /
+        Math.max(1e-300, cAbs(res.coupledNorm), cAbs(res.frozenNorm))
+      const diffIndep =
+        cAbs(cSub(res.coupledNorm, res.indepNorm)) /
+        Math.max(1e-300, cAbs(res.coupledNorm), cAbs(res.indepNorm))
+      return diffFrozen < 0.10 || diffIndep < 0.10
     })
 
-    // COGD-MUT-6: Live wrong-sign bulk deficit (-eps_bulk) in compact Delta_3 Regge template
-    runMutant('COGD-MUT-6', 'Wrong-sign bulk deficit template (-eps_bulk) fails Regge correlation', () => {
-      const coup = compactDelta3CoupledEval(p2.compact_2pi_thetas, p2.a_bulk, 1.73, 0.5, 'coupled')
-      const wrongPred: number[] = []
-      for (let m = 0; m < 21; m++) {
-        wrongPred.push(Math.cos(0.5 * (8 + m * 0.7) * (1.73 - p2.a_bulk * p2.compact_2pi_eps_bulk)))
+    // COGD-MUT-6: Flip simplex bulk deficit sign (+0.14 -> -0.14) in live 4D BDFGH Lorentzian quadrature
+    runMutant('COGD-MUT-6', 'Flipped bulk deficit sign (-0.14) in live 4D BDFGH quadrature fails +0.14 Regge correlation', () => {
+      // th0 = +0.50, th1 = th2 = -0.32 => eps_bulk = -0.14 (exact sign flip of +0.14!)
+      const flippedSimplices: readonly [Lorentz4SimplexTS, Lorentz4SimplexTS, Lorentz4SimplexTS] = [
+        buildDelta3Simplex4DTS(h1, h2, 0.50, true),
+        buildDelta3Simplex4DTS(h2, h3, 0.32, false),
+        buildDelta3Simplex4DTS(h3, h1, 0.32, false),
+      ]
+      const flippedBases: readonly [SaddleBasis4DTS, SaddleBasis4DTS, SaddleBasis4DTS] = [
+        computeSaddleBasis4DTS(flippedSimplices[0], 0.5),
+        computeSaddleBasis4DTS(flippedSimplices[1], 0.5),
+        computeSaddleBasis4DTS(flippedSimplices[2], 0.5),
+      ]
+      const jbCenter = 1600 * p2.a_bulk
+      const a0R = integrateSimplex4DTS(flippedSimplices[0], flippedBases[0], jbCenter, 1600, 0.5, gl8, 4.2)
+      const a1R = integrateSimplex4DTS(flippedSimplices[1], flippedBases[1], jbCenter, 1600, 0.5, gl8, 4.2)
+      const a2R = integrateSimplex4DTS(flippedSimplices[2], flippedBases[2], jbCenter, 1600, 0.5, gl8, 4.2)
+      const pR = cMul(cMul(a0R, a1R), a2R)
+      const ph0 = Math.atan2(pR[1], pR[0])
+      const obsFlip: number[] = []
+      const predPos: number[] = []
+      for (let m = -4; m <= 4; m++) {
+        const jb = jbCenter + m * 10
+        const q0 = integrateSimplex4DTS(flippedSimplices[0], flippedBases[0], jb, 1600, 0.5, gl8, 4.2)
+        const q1 = integrateSimplex4DTS(flippedSimplices[1], flippedBases[1], jb, 1600, 0.5, gl8, 4.2)
+        const q2 = integrateSimplex4DTS(flippedSimplices[2], flippedBases[2], jb, 1600, 0.5, gl8, 4.2)
+        const pr = cMul(cMul(q0, q1), q2)
+        const mg = Math.max(1e-300, cAbs(pr))
+        const phPred = ph0 + 0.5 * (jb - jbCenter) * p2.curved_eps_bulk
+        obsFlip.push(pr[0] / mg, pr[1] / mg)
+        predPos.push(Math.cos(phPred), Math.sin(phPred))
       }
-      return pearsonCorr(coup.lamObs, wrongPred) > 0.85
+      return pearsonCorr(obsFlip, predPos) > 0.85
     })
 
-    // COGD-MUT-7: Live flat-deficit template (eps_bulk = 0) on curved Delta_3 fails Regge correlation
-    runMutant('COGD-MUT-7', 'Flat-deficit template (eps_bulk = 0) fails on curved Delta_3', () => {
-      const coup = compactDelta3CoupledEval(p2.compact_2pi_thetas, p2.a_bulk, 1.73, 0.5, 'coupled')
-      const flatPred: number[] = []
-      for (let m = 0; m < 21; m++) {
-        flatPred.push(Math.cos(0.5 * (8 + m * 0.7) * 1.73))
-      }
-      return pearsonCorr(coup.lamObs, flatPred) > 0.85
+    // COGD-MUT-7: Break coherent spinor / bivector closure alignment in live 4D BDFGH Lorentzian action
+    runMutant('COGD-MUT-7', 'Broken bulk-face spinor alignment in live 4D BDFGH action destroys saddle stationarity', () => {
+      const brokenSimplex = buildDelta3Simplex4DTS(h1, h2, Math.abs(p2.curved_thetas[0]), true, 0.40)
+      const brokenBasis = computeSaddleBasis4DTS(brokenSimplex, 0.5)
+      return brokenBasis.gradInfNorm < 1e-6 && Math.abs(brokenBasis.s0AtSaddle[0]) < 1e-6
     })
 
     // COGD-MUT-8: Live perturbed interior tetrahedron height (h_2' = h_2 + 0.15 in sigma_1) breaks isometric gluing

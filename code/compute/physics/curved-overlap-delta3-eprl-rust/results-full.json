@@ -1,7 +1,7 @@
 {
   "schema": "curved-overlap-gravity-and-delta3-eprl-v1",
   "deterministic_zero_prng": true,
-  "wall_time_ms": 14723.617,
+  "wall_time_ms": 17471.097,
   "curved_overlap_gravity_scan": {
     "d4_uv_cutoff_sq": 5.333333333333333,
     "d4_uv_cutoff": 2.309401076758503,
@@ -16,6 +16,8 @@
     "max_r_lich_pure_box_m0": 0.100000,
     "max_r_lich_pure_box_rw": 2.000000,
     "min_r_lich_pure_box": -2.762212576699,
+    "min_r_lich_pure_box_m0": 0.900000,
+    "min_r_lich_pure_box_rw": 0.500000,
     "max_r_lich_dwf_all": 0.650034001051,
     "max_r_lich_dwf_rp": 0.176062148237,
     "max_r_lich_dwf_pv3": 0.864187079683,
@@ -207,14 +209,24 @@
     "compact_2pi_thetas": [1.850000, 1.920000, 2.050000],
     "compact_2pi_eps_bulk": 0.463185307180,
     "dof_disclosure": {
-      "summed_dynamically": "interior bulk spin j_bulk summed dynamically with (2 j_bulk + 1) weight plus 12 simplex boost rapidities (4 per 4-simplex) integrated by live 4D Gauss-Legendre quadrature",
-      "held_fixed": "boundary coherent-state face normals and spinors fixed in geometric Regge gauge, SU(2) rotations gauge-fixed to the pure-boost slice, boundary spins fixed per evaluation"
+      "summed_dynamically": "interior bulk spin j_bulk summed dynamically with (2 j_bulk + 1) weight plus 12 simplex boost rapidities (4 / 44 real SL(2, C)^4 x (CP^1)^10 DOF per 4-simplex) integrated by live 4D Gauss-Legendre quadrature",
+      "held_fixed": "coherent face spinors z_{ab} in CP^1 (20 real DOF per 4-simplex), boost axes m_hat_a in S^2 (8 real DOF), SU(2) rotations (12 real DOF) fixed to the pure-boost geometric Regge slice (4 / 44 real DOF integrated per 4-simplex), and boundary spins fixed per evaluation"
     },
     "gamma_rows": [
-      {"gamma": 0.237500, "non_factorizability_vs_frozen": 0.9142315152, "non_factorizability_vs_indep_sum": 0.9133859657, "bulk_j_osc_corr": 0.9872960556, "bulk_j_wrong_sign_corr": -0.2654424949, "bulk_j_flat_control_corr": 0.1500072782, "lambda_coupled_regge_corr": 0.9994654112, "lambda_wrong_sign_bulk_corr": 0.0144695608, "lambda_flat_bulk_corr": -0.2867603082, "flatness_peak_ratio_at_curv_pos018": 0.6793196478, "flatness_peak_ratio_at_curv_neg018": 0.5774813001, "compact_2pi_coupled_regge_corr": 0.9997437646, "compact_2pi_wrong_sign_corr": -0.1714594093, "compact_2pi_flat_control_corr": -0.5416632550},
-      {"gamma": 0.500000, "non_factorizability_vs_frozen": 0.8691772746, "non_factorizability_vs_indep_sum": 0.3023922021, "bulk_j_osc_corr": 0.9486083311, "bulk_j_wrong_sign_corr": 0.0534521607, "bulk_j_flat_control_corr": -0.1431789160, "lambda_coupled_regge_corr": 0.9987512621, "lambda_wrong_sign_bulk_corr": 0.0741156652, "lambda_flat_bulk_corr": -0.0545209825, "flatness_peak_ratio_at_curv_pos018": 0.1003370541, "flatness_peak_ratio_at_curv_neg018": 0.0801576996, "compact_2pi_coupled_regge_corr": 0.9991471834, "compact_2pi_wrong_sign_corr": 0.2079507161, "compact_2pi_flat_control_corr": -0.0265539852},
-      {"gamma": 1.000000, "non_factorizability_vs_frozen": 1.3144596097, "non_factorizability_vs_indep_sum": 2.5261626963, "bulk_j_osc_corr": 0.9888159985, "bulk_j_wrong_sign_corr": 0.0196376833, "bulk_j_flat_control_corr": 0.2390685886, "lambda_coupled_regge_corr": 0.9981898491, "lambda_wrong_sign_bulk_corr": -0.0277903926, "lambda_flat_bulk_corr": -0.2591705181, "flatness_peak_ratio_at_curv_pos018": 0.0921381898, "flatness_peak_ratio_at_curv_neg018": 0.1084576524, "compact_2pi_coupled_regge_corr": 0.9951883177, "compact_2pi_wrong_sign_corr": 0.0540545300, "compact_2pi_flat_control_corr": 0.2188332866}
+      {"gamma": 0.237500, "non_factorizability_vs_frozen": 0.1033702593, "non_factorizability_vs_indep_sum": 0.9887503029, "bulk_j_osc_corr": 0.9872960556, "bulk_j_wrong_sign_corr": -0.2654424949, "bulk_j_flat_control_corr": 0.1500072782, "lambda_coupled_regge_corr": 0.9994654112, "lambda_wrong_sign_bulk_corr": 0.0144695608, "lambda_flat_bulk_corr": -0.2867603082, "flatness_peak_ratio_at_curv_pos018": 0.6793196478, "flatness_peak_ratio_at_curv_neg018": 0.5774813001},
+      {"gamma": 0.500000, "non_factorizability_vs_frozen": 0.4192592523, "non_factorizability_vs_indep_sum": 0.9954387860, "bulk_j_osc_corr": 0.9486083311, "bulk_j_wrong_sign_corr": 0.0534521607, "bulk_j_flat_control_corr": -0.1431789160, "lambda_coupled_regge_corr": 0.9987512621, "lambda_wrong_sign_bulk_corr": 0.0741156652, "lambda_flat_bulk_corr": -0.0545209825, "flatness_peak_ratio_at_curv_pos018": 0.1003370541, "flatness_peak_ratio_at_curv_neg018": 0.0801576996},
+      {"gamma": 1.000000, "non_factorizability_vs_frozen": 1.2331718338, "non_factorizability_vs_indep_sum": 1.0089732575, "bulk_j_osc_corr": 0.9888159985, "bulk_j_wrong_sign_corr": 0.0196376833, "bulk_j_flat_control_corr": 0.2390685886, "lambda_coupled_regge_corr": 0.9981898491, "lambda_wrong_sign_bulk_corr": -0.0277903926, "lambda_flat_bulk_corr": -0.2591705181, "flatness_peak_ratio_at_curv_pos018": 0.0921381898, "flatness_peak_ratio_at_curv_neg018": 0.1084576524}
     ],
+    "auxiliary_compact_analytic_phase_check": {
+      "kind": "auxiliary_1d_analytic_phase_sum_sanity_check_not_4d_spinfoam_quadrature",
+      "thetas": [1.850000, 1.920000, 2.050000],
+      "eps_bulk": 0.463185307180,
+      "rows": [
+        {"gamma": 0.237500, "coupled_regge_corr": 0.9997437646, "wrong_sign_corr": -0.1714594093, "flat_control_corr": -0.5416632550},
+        {"gamma": 0.500000, "coupled_regge_corr": 0.9991471834, "wrong_sign_corr": 0.2079507161, "flat_control_corr": -0.0265539852},
+        {"gamma": 1.000000, "coupled_regge_corr": 0.9951883177, "wrong_sign_corr": 0.0540545300, "flat_control_corr": 0.2188332866}
+      ]
+    },
     "flatness_scan": [
       {"eps_bulk": -0.180000, "theta_0": 0.500000, "theta_1": -0.340000, "theta_2": -0.340000, "norm_amp_g02375": 0.5763557066, "norm_amp_g05": 0.0798146202, "norm_amp_g10": 0.1081246700, "norm_amp_bc_g0": 1.0000000000},
       {"eps_bulk": -0.120000, "theta_0": 0.500000, "theta_1": -0.310000, "theta_2": -0.310000, "norm_amp_g02375": 0.7840882802, "norm_amp_g05": 0.3006212131, "norm_amp_g10": 0.2298175987, "norm_amp_bc_g0": 1.0000000000},

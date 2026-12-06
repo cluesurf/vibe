@@ -493,6 +493,8 @@ struct Part1Results {
     max_r_lich_pure_box_m0: f64,
     max_r_lich_pure_box_rw: f64,
     min_r_lich_pure_box: f64,
+    min_r_lich_pure_box_m0: f64,
+    min_r_lich_pure_box_rw: f64,
     dwf_scan: Vec<DwfRow>,
     max_r_lich_dwf_all: f64,
     max_r_lich_dwf_rp: f64,
@@ -588,6 +590,8 @@ fn run_part1_curved_overlap_and_dwf_scan() -> Part1Results {
     let mut max_r_lich_pure_box_m0 = 0.0;
     let mut max_r_lich_pure_box_rw = 0.0;
     let mut min_r_lich_pure_box = f64::INFINITY;
+    let mut min_r_lich_pure_box_m0 = 0.0;
+    let mut min_r_lich_pure_box_rw = 0.0;
     for (j, &(m0, rw)) in pairs.iter().enumerate() {
         let base = 1 + 3 * j;
         let vol_ir = extrap_ov[base];
@@ -600,6 +604,8 @@ fn run_part1_curved_overlap_and_dwf_scan() -> Part1Results {
         }
         if r_lich < min_r_lich_pure_box {
             min_r_lich_pure_box = r_lich;
+            min_r_lich_pure_box_m0 = m0;
+            min_r_lich_pure_box_rw = rw;
         }
         pure_overlap_grid.push(PureOverlapRow {
             m0,
@@ -817,6 +823,8 @@ fn run_part1_curved_overlap_and_dwf_scan() -> Part1Results {
         max_r_lich_pure_box_m0,
         max_r_lich_pure_box_rw,
         min_r_lich_pure_box,
+        min_r_lich_pure_box_m0,
+        min_r_lich_pure_box_rw,
         dwf_scan,
         max_r_lich_dwf_all,
         max_r_lich_dwf_rp,
@@ -1589,9 +1597,15 @@ struct GammaDelta3Row {
     lambda_flat_bulk_corr: f64,
     flatness_peak_ratio_at_curv_pos018: f64,
     flatness_peak_ratio_at_curv_neg018: f64,
-    compact_2pi_coupled_regge_corr: f64,
-    compact_2pi_wrong_sign_corr: f64,
-    compact_2pi_flat_control_corr: f64,
+}
+
+/// Auxiliary 1D Gaussian-weighted analytic phase-sum sanity check for compact 2*pi - sum(theta)
+/// deficit (kept strictly separate from the live 4D BDFGH Lorentzian spin-foam quadrature).
+struct AuxiliaryCompactPhaseRow {
+    gamma: f64,
+    coupled_regge_corr: f64,
+    wrong_sign_corr: f64,
+    flat_control_corr: f64,
 }
 
 struct FlatnessScanPoint {
@@ -1627,6 +1641,7 @@ struct Part2Results {
     flatness_scan: Vec<FlatnessScanPoint>,
     compact_2pi_thetas: [f64; 3],
     compact_2pi_eps_bulk: f64,
+    auxiliary_compact_phase_rows: Vec<AuxiliaryCompactPhaseRow>,
 }
 
 fn eval_delta3_coupled(
@@ -1642,8 +1657,10 @@ fn eval_delta3_coupled(
 ) -> (C64, C64, C64) {
     let j_center = lambda_bdry * simplices[0].areas[0][1];
     let mut coupled = C64::zero();
-    let mut frozen = C64::zero();
+    let mut mu_sum = 0.0_f64;
+    let mut frozen_norm = C64::zero();
     let mut indep_sums = [C64::zero(); 3];
+    let mut w_cbrt_sum = 0.0_f64;
 
     for k in -half_span..=half_span {
         let j_b = j_center + (k as f64) * dj_step;
@@ -1656,16 +1673,26 @@ fn eval_delta3_coupled(
         let (a2, _) = integrate_simplex_4d(&simplices[2], &bases[2], j_b, lambda_bdry, gamma, gl_x, gl_w, u_max);
         let prod = a0.mul(a1).mul(a2);
         coupled = coupled.add(prod.scale(mu));
+        mu_sum += mu;
         if k == 0 {
-            frozen = prod.scale(mu);
+            frozen_norm = prod;
         }
         let mu_cbrt = mu.cbrt();
+        w_cbrt_sum += mu_cbrt;
         indep_sums[0] = indep_sums[0].add(a0.scale(mu_cbrt));
         indep_sums[1] = indep_sums[1].add(a1.scale(mu_cbrt));
         indep_sums[2] = indep_sums[2].add(a2.scale(mu_cbrt));
     }
-    let indep_prod = indep_sums[0].mul(indep_sums[1]).mul(indep_sums[2]);
-    (coupled, frozen, indep_prod)
+    // Measure-normalized coupled expectation, single-spin frozen expectation, and independently-summed
+    // 3-simplex expectation (dividing out the 13 vs 1 vs 13^3 spin-count multiplicity so all three
+    // coincide identically if A_0, A_1, A_2 are independent of j_bulk).
+    let coupled_norm = coupled.scale(1.0 / mu_sum.max(1e-300));
+    let inv_w = 1.0 / w_cbrt_sum.max(1e-300);
+    let indep_norm = indep_sums[0]
+        .scale(inv_w)
+        .mul(indep_sums[1].scale(inv_w))
+        .mul(indep_sums[2].scale(inv_w));
+    (coupled_norm, frozen_norm, indep_norm)
 }
 
 fn run_part2_delta3_eprl() -> Part2Results {
@@ -1744,6 +1771,7 @@ fn run_part2_delta3_eprl() -> Part2Results {
 
     let gammas = [0.2375_f64, 0.5, 1.0];
     let mut gamma_rows = Vec::new();
+    let mut auxiliary_compact_phase_rows = Vec::new();
 
     // Flatness scan geometries: eps_bulk in [-0.18, +0.18] with th0 = 0.50 fixed, th1 = th2 = (0.50 - eps)/2 in [0.16, 0.34]
     let eps_grid = [-0.18_f64, -0.12, -0.06, -0.03, 0.0, 0.03, 0.06, 0.12, 0.18];
@@ -1774,10 +1802,13 @@ fn run_part2_delta3_eprl() -> Part2Results {
         let phi_total = bases[0].phase_shift_unit + bases[1].phase_shift_unit + bases[2].phase_shift_unit;
 
         // B1: Non-factorizability at lambda = 1600.0, summing j_bulk dynamically over 13 spins around j_center
+        // All three expectations are measure-normalized (removing 13 vs 1 vs 13^3 multiplicity scaling).
         let (coupled_ref, frozen_ref, indep_ref) =
             eval_delta3_coupled(&simplices, &bases, 1600.0, gamma, &gl10_x, &gl10_w, u_max, 6, 4.0);
-        let nf_vs_frozen = coupled_ref.sub(frozen_ref).abs() / coupled_ref.abs();
-        let nf_vs_indep = coupled_ref.sub(indep_ref).abs() / coupled_ref.abs().max(1e-30);
+        let nf_vs_frozen =
+            coupled_ref.sub(frozen_ref).abs() / coupled_ref.abs().max(frozen_ref.abs()).max(1e-30);
+        let nf_vs_indep =
+            coupled_ref.sub(indep_ref).abs() / coupled_ref.abs().max(indep_ref.abs()).max(1e-30);
 
         // B2a: Pure interior bulk-hinge j_bulk oscillation test (boundary spins FIXED at lambda = 1600.0)
         // Correlate BOTH Re and Im quadratures [Re/|z|, Im/|z|] so +/- eps_bulk never suffer accidental
@@ -1860,7 +1891,8 @@ fn run_part2_delta3_eprl() -> Part2Results {
         let ratio_at_neg = flat_ratios[0] / flat_ratios[4];
         flat_norms_by_gamma.push(flat_ratios);
 
-        // B4: Compact / timelike-hinge Delta_3 with exact eps_bulk = 2*pi - (theta_1 + theta_2 + theta_3)
+        // Auxiliary 1D analytic phase-sum sanity check (NOT a 4D spin-foam quadrature):
+        // compact / timelike-hinge Delta_3 with exact eps_bulk = 2*pi - (theta_1 + theta_2 + theta_3)
         let mut c_obs = Vec::new();
         let mut c_pred = Vec::new();
         let mut c_wrong = Vec::new();
@@ -1900,9 +1932,12 @@ fn run_part2_delta3_eprl() -> Part2Results {
             lambda_flat_bulk_corr,
             flatness_peak_ratio_at_curv_pos018: ratio_at_pos,
             flatness_peak_ratio_at_curv_neg018: ratio_at_neg,
-            compact_2pi_coupled_regge_corr: pearson_corr(&c_obs, &c_pred),
-            compact_2pi_wrong_sign_corr: pearson_corr(&c_obs, &c_wrong),
-            compact_2pi_flat_control_corr: pearson_corr(&c_obs, &c_flat),
+        });
+        auxiliary_compact_phase_rows.push(AuxiliaryCompactPhaseRow {
+            gamma,
+            coupled_regge_corr: pearson_corr(&c_obs, &c_pred),
+            wrong_sign_corr: pearson_corr(&c_obs, &c_wrong),
+            flat_control_corr: pearson_corr(&c_obs, &c_flat),
         });
     }
 
@@ -2002,6 +2037,7 @@ fn run_part2_delta3_eprl() -> Part2Results {
         flatness_scan,
         compact_2pi_thetas: c_thetas,
         compact_2pi_eps_bulk: c_eps_bulk,
+        auxiliary_compact_phase_rows,
     }
 }
 
@@ -2038,6 +2074,8 @@ fn write_results_json(path: &str, wall_ms: f64, p1: &Part1Results, p2: &Part2Res
     s.push_str(&format!("    \"max_r_lich_pure_box_m0\": {:.6},\n", p1.max_r_lich_pure_box_m0));
     s.push_str(&format!("    \"max_r_lich_pure_box_rw\": {:.6},\n", p1.max_r_lich_pure_box_rw));
     s.push_str(&format!("    \"min_r_lich_pure_box\": {:.12},\n", p1.min_r_lich_pure_box));
+    s.push_str(&format!("    \"min_r_lich_pure_box_m0\": {:.6},\n", p1.min_r_lich_pure_box_m0));
+    s.push_str(&format!("    \"min_r_lich_pure_box_rw\": {:.6},\n", p1.min_r_lich_pure_box_rw));
     s.push_str(&format!("    \"max_r_lich_dwf_all\": {:.12},\n", p1.max_r_lich_dwf_all));
     s.push_str(&format!("    \"max_r_lich_dwf_rp\": {:.12},\n", p1.max_r_lich_dwf_rp));
     s.push_str(&format!("    \"max_r_lich_dwf_pv3\": {:.12},\n", p1.max_r_lich_dwf_pv3));
@@ -2122,19 +2160,34 @@ fn write_results_json(path: &str, wall_ms: f64, p1: &Part1Results, p2: &Part2Res
     s.push_str(&format!("    \"compact_2pi_thetas\": [{:.6}, {:.6}, {:.6}],\n", p2.compact_2pi_thetas[0], p2.compact_2pi_thetas[1], p2.compact_2pi_thetas[2]));
     s.push_str(&format!("    \"compact_2pi_eps_bulk\": {:.12},\n", p2.compact_2pi_eps_bulk));
     s.push_str("    \"dof_disclosure\": {\n");
-    s.push_str("      \"summed_dynamically\": \"interior bulk spin j_bulk summed dynamically with (2 j_bulk + 1) weight plus 12 simplex boost rapidities (4 per 4-simplex) integrated by live 4D Gauss-Legendre quadrature\",\n");
-    s.push_str("      \"held_fixed\": \"boundary coherent-state face normals and spinors fixed in geometric Regge gauge, SU(2) rotations gauge-fixed to the pure-boost slice, boundary spins fixed per evaluation\"\n");
+    s.push_str("      \"summed_dynamically\": \"interior bulk spin j_bulk summed dynamically with (2 j_bulk + 1) weight plus 12 simplex boost rapidities (4 / 44 real SL(2, C)^4 x (CP^1)^10 DOF per 4-simplex) integrated by live 4D Gauss-Legendre quadrature\",\n");
+    s.push_str("      \"held_fixed\": \"coherent face spinors z_{ab} in CP^1 (20 real DOF per 4-simplex), boost axes m_hat_a in S^2 (8 real DOF), SU(2) rotations (12 real DOF) fixed to the pure-boost geometric Regge slice (4 / 44 real DOF integrated per 4-simplex), and boundary spins fixed per evaluation\"\n");
     s.push_str("    },\n");
 
     s.push_str("    \"gamma_rows\": [\n");
     for (i, r) in p2.gamma_rows.iter().enumerate() {
         let comma = if i + 1 < p2.gamma_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"gamma\": {:.6}, \"non_factorizability_vs_frozen\": {:.10}, \"non_factorizability_vs_indep_sum\": {:.10}, \"bulk_j_osc_corr\": {:.10}, \"bulk_j_wrong_sign_corr\": {:.10}, \"bulk_j_flat_control_corr\": {:.10}, \"lambda_coupled_regge_corr\": {:.10}, \"lambda_wrong_sign_bulk_corr\": {:.10}, \"lambda_flat_bulk_corr\": {:.10}, \"flatness_peak_ratio_at_curv_pos018\": {:.10}, \"flatness_peak_ratio_at_curv_neg018\": {:.10}, \"compact_2pi_coupled_regge_corr\": {:.10}, \"compact_2pi_wrong_sign_corr\": {:.10}, \"compact_2pi_flat_control_corr\": {:.10}}}{}\n",
-            r.gamma, r.non_factorizability_vs_frozen, r.non_factorizability_vs_indep_sum, r.bulk_j_osc_corr, r.bulk_j_wrong_sign_corr, r.bulk_j_flat_control_corr, r.lambda_coupled_regge_corr, r.lambda_wrong_sign_bulk_corr, r.lambda_flat_bulk_corr, r.flatness_peak_ratio_at_curv_pos018, r.flatness_peak_ratio_at_curv_neg018, r.compact_2pi_coupled_regge_corr, r.compact_2pi_wrong_sign_corr, r.compact_2pi_flat_control_corr, comma
+            "      {{\"gamma\": {:.6}, \"non_factorizability_vs_frozen\": {:.10}, \"non_factorizability_vs_indep_sum\": {:.10}, \"bulk_j_osc_corr\": {:.10}, \"bulk_j_wrong_sign_corr\": {:.10}, \"bulk_j_flat_control_corr\": {:.10}, \"lambda_coupled_regge_corr\": {:.10}, \"lambda_wrong_sign_bulk_corr\": {:.10}, \"lambda_flat_bulk_corr\": {:.10}, \"flatness_peak_ratio_at_curv_pos018\": {:.10}, \"flatness_peak_ratio_at_curv_neg018\": {:.10}}}{}\n",
+            r.gamma, r.non_factorizability_vs_frozen, r.non_factorizability_vs_indep_sum, r.bulk_j_osc_corr, r.bulk_j_wrong_sign_corr, r.bulk_j_flat_control_corr, r.lambda_coupled_regge_corr, r.lambda_wrong_sign_bulk_corr, r.lambda_flat_bulk_corr, r.flatness_peak_ratio_at_curv_pos018, r.flatness_peak_ratio_at_curv_neg018, comma
         ));
     }
     s.push_str("    ],\n");
+
+    s.push_str("    \"auxiliary_compact_analytic_phase_check\": {\n");
+    s.push_str("      \"kind\": \"auxiliary_1d_analytic_phase_sum_sanity_check_not_4d_spinfoam_quadrature\",\n");
+    s.push_str(&format!("      \"thetas\": [{:.6}, {:.6}, {:.6}],\n", p2.compact_2pi_thetas[0], p2.compact_2pi_thetas[1], p2.compact_2pi_thetas[2]));
+    s.push_str(&format!("      \"eps_bulk\": {:.12},\n", p2.compact_2pi_eps_bulk));
+    s.push_str("      \"rows\": [\n");
+    for (i, r) in p2.auxiliary_compact_phase_rows.iter().enumerate() {
+        let comma = if i + 1 < p2.auxiliary_compact_phase_rows.len() { "," } else { "" };
+        s.push_str(&format!(
+            "        {{\"gamma\": {:.6}, \"coupled_regge_corr\": {:.10}, \"wrong_sign_corr\": {:.10}, \"flat_control_corr\": {:.10}}}{}\n",
+            r.gamma, r.coupled_regge_corr, r.wrong_sign_corr, r.flat_control_corr, comma
+        ));
+    }
+    s.push_str("      ]\n");
+    s.push_str("    },\n");
 
     s.push_str("    \"flatness_scan\": [\n");
     for (i, r) in p2.flatness_scan.iter().enumerate() {
@@ -2191,8 +2244,14 @@ fn main() {
     );
     for g in &p2.gamma_rows {
         println!(
-            "  gamma={:.4}: NF(frozen)={:.4}, NF(indep)={:.4}, j_bulk_corr={:.5} (wrong={:+.4}, flat={:+.4}), lam_corr={:.5}, flat_ratio(+0.18)={:.5}, flat_ratio(-0.18)={:.5}, 2pi_corr={:.5}",
-            g.gamma, g.non_factorizability_vs_frozen, g.non_factorizability_vs_indep_sum, g.bulk_j_osc_corr, g.bulk_j_wrong_sign_corr, g.bulk_j_flat_control_corr, g.lambda_coupled_regge_corr, g.flatness_peak_ratio_at_curv_pos018, g.flatness_peak_ratio_at_curv_neg018, g.compact_2pi_coupled_regge_corr
+            "  gamma={:.4}: NF(frozen)={:.4}, NF(indep)={:.4}, j_bulk_corr={:.5} (wrong={:+.4}, flat={:+.4}), lam_corr={:.5}, flat_ratio(+0.18)={:.5}, flat_ratio(-0.18)={:.5}",
+            g.gamma, g.non_factorizability_vs_frozen, g.non_factorizability_vs_indep_sum, g.bulk_j_osc_corr, g.bulk_j_wrong_sign_corr, g.bulk_j_flat_control_corr, g.lambda_coupled_regge_corr, g.flatness_peak_ratio_at_curv_pos018, g.flatness_peak_ratio_at_curv_neg018
+        );
+    }
+    for a in &p2.auxiliary_compact_phase_rows {
+        println!(
+            "  [aux 1D phase sanity check, NOT 4D quadrature] gamma={:.4}: compact_2pi_corr={:.5}",
+            a.gamma, a.coupled_regge_corr
         );
     }
     println!(
@@ -2344,8 +2403,8 @@ mod tests {
         let (gl_x, gl_w) = gauss_legendre(10);
         let (coupled, frozen, indep) =
             eval_delta3_coupled(&simplices, &bases, 1600.0, 0.5, &gl_x, &gl_w, 4.2, 5, 4.0);
-        assert!(coupled.sub(frozen).abs() / coupled.abs() > 0.2);
-        assert!(coupled.sub(indep).abs() / coupled.abs() > 0.2);
+        assert!(coupled.sub(frozen).abs() / coupled.abs().max(frozen.abs()) > 0.2);
+        assert!(coupled.sub(indep).abs() / coupled.abs().max(indep.abs()) > 0.2);
     }
 
     #[test]
@@ -2354,10 +2413,12 @@ mod tests {
         for g in &p2.gamma_rows {
             assert!(g.bulk_j_osc_corr > 0.94, "gamma={} j_bulk corr={}", g.gamma, g.bulk_j_osc_corr);
             assert!(g.lambda_coupled_regge_corr > 0.99, "gamma={} lam corr={}", g.gamma, g.lambda_coupled_regge_corr);
-            assert!(g.compact_2pi_coupled_regge_corr > 0.99, "gamma={} 2pi corr={}", g.gamma, g.compact_2pi_coupled_regge_corr);
             assert!(g.bulk_j_wrong_sign_corr < 0.4, "wrong sign must not track: {}", g.bulk_j_wrong_sign_corr);
             assert!(g.flatness_peak_ratio_at_curv_pos018 < 0.85, "curved eps=0.18 must suppress: {}", g.flatness_peak_ratio_at_curv_pos018);
             assert!(g.flatness_peak_ratio_at_curv_neg018 < 0.85, "curved eps=-0.18 must suppress: {}", g.flatness_peak_ratio_at_curv_neg018);
+        }
+        for a in &p2.auxiliary_compact_phase_rows {
+            assert!(a.coupled_regge_corr > 0.99, "aux gamma={} 2pi corr={}", a.gamma, a.coupled_regge_corr);
         }
         assert!(p2.bc_gamma0_bulk_j_std < 1e-12);
         assert!(p2.bc_gamma0_lambda_std < 1e-12);

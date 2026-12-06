@@ -20,7 +20,7 @@ Gate `TQSV-1` executes this 24-port block-encoding directly on both the flat 4D 
 | Time evolution `e^{−i (A/24) t}` | Jacobi-Anger expansion at `t = 3.0` on `M₆₄₀` | `20` | `1.45 × 10⁻¹⁵` (`< 10⁻¹⁰` by `d = 16`) |
 | Single-ancilla QSP phase synthesis | Symmetric phases for `0.5 cos(1.5 x)` on `[−1, 1]` | `10` | `6.35 × 10⁻¹¹` max error |
 | Positive-definite inversion `(A/24 + μ I)⁻¹ b` | `M₆₄₀` sweep over `κ ∈ {3, 5, 11, 21, 51}` | `O(√κ log(1/ε))` | Max residual `2.57 × 10⁻¹²` |
-| Indefinite inversion `((A/24 − 0.75 I) / 1.75)⁻¹ b` | `M₆₄₀` gap-centered (`κ = 7`, eigenvalues `+1/7` and `[−1, −1/7]`) | `105` (`O(κ log(1/ε))`) | Residual `1.19 × 10⁻¹³` |
+| Indefinite inversion `((A/24 − 0.75 I) / 1.75)⁻¹ b` | `M₆₄₀` gap-centered (`κ = 7`, eigenvalues `+1/7` and `[−1, −1/7]`) | `d_Z = 105` (`211` queries to `H_indef`, `O(κ log(1/ε))`) | Residual `1.19 × 10⁻¹³` |
 | Spectral top and ground projection | Dolph-Chebyshev filter on `M₆₄₀` (`Δ = 0.50`) | `16` | Fidelity `1.00000000` (both `λ = ±1`) |
 
 Encoding `n` ternary data registers natively uses `3ⁿ` basis states (`0%` unphysical space), whereas naive two-qubit per-register padding uses `4ⁿ` states (`(4 / 3)ⁿ` overhead, `31.57×` at `n = 12`), and block-compressed binary encoding uses `2^{⌈n log₂ 3⌉}` states (`< 2×` constant overhead at the cost of non-local cross-register gates). For the 24-port ancilla itself, `3` qutrits (`27` states) leave `11.1%` spare capacity compared with `5` qubits (`32` states, `25.0%` spare capacity). None of these workspace savings alter `BQP` or bypass the general `Ω(κ)` linear-solver lower bound.
@@ -63,7 +63,7 @@ In both groups, single-register strong Fourier sampling cannot reach probability
 
 In `{3,4,3,4}`, `Vibe.CuspGrowth.thm_cusp_layer_stabilizer_exact` certifies that each 24-cell splits into `6` lateral cusp-layer facets and `18` downward cusp facets. A depth-`D` full ternary routing tree holds `N = 3ᴰ` memory leaves and `R(D) = (3ᴰ − 1) / 2` internal routers, embedding into the downward cusp shells with multiplicity `18ᴰ / 3ᴰ = 6ᴰ`. Each ternary router holds four orthogonal states `{|W⟩, |0⟩, |1⟩, |2⟩}` (encoded in `2` logical qutrits).
 
-During a superposition query `∑_i α_i |i⟩ |0⟩`, sequential route-in activates `D` routers along each basis branch `i`, memory read maps `|b⟩ ↦ |(b + m_i) mod 3⟩`, and reverse uncomputation returns every router to `|W⟩` in `T(D) = 2 D + 1` steps. When each router survives `T(D)` steps error-free with independent probability `r = (1 − p)^{2 D + 1}`, the surviving-branch fraction `g_D = |G_D| / 3ᴰ` satisfies the exact second-moment recurrence
+During a superposition query `∑_i α_i |i⟩ |0⟩`, sequential route-in activates `D` routers along each basis branch `i`, memory read maps `|b⟩ ↦ |(b + m_i) mod 3⟩`, and reverse uncomputation returns every router to `|W⟩` in `T(D) = 2 D + 1` steps. Under an orthogonal or erasure branch-fault model (where each router survives `T(D)` steps error-free with independent probability `r = (1 − p)^{2 D + 1}` and any faulty router maps its descendant query branches into orthogonal error states), the surviving-branch fraction `g_D = |G_D| / 3ᴰ` determines query fidelity `E[g_D²] = q_D(r)` through the exact second-moment recurrence
 
 `q_0(r) = 1,   q_{D+1}(r) = (r / 3) q_D(r) + (2 r / 3) (rᴰ)²`
 
@@ -71,15 +71,15 @@ matching the Hann et al. (2021) bucket-brigade query-fidelity bound. Theorem `th
 
 `1 − q_D((1 − p)^{2 D + 1}) ≤ 2 D (2 D + 1) p = O(p log₃² N)`
 
-for all `D : ℕ` and `p ∈ [0, 1]`.
+for all `D : ℕ` and `p ∈ [0, 1]`. Under worst-case coherent phase-flip faults (where every faulty branch picks up an adversarial `−1` phase, giving branch overlap `2 g_D − 1` instead of `g_D`), the infidelity ceiling carries an explicit factor-`2` coefficient `1 − F_coh ≤ 4 D (2 D + 1) p`, preserving the identical `O(p log₃² N)` scaling.
 
-Gate `TQSV-5` executes full dense unitary simulations at `D = 1` (dimension `36`) and `D = 2` (dimension `6,912`), verifying output fidelity `1.00000000000000` and post-uncomputation router entanglement entropy `S_vN = 9.61 × 10⁻¹⁶` bits. Omitting reverse uncomputation (mutant `M7_QRAM_OMIT_UNCOMPUTATION`) raises router entanglement above `2.0` bits and collapses address-bus fidelity below `0.25`. Full-subset Kraus enumeration over all `2^{R(D)}` fault patterns at `D = 1, 2` matches `q_D(r)` to `2.22 × 10⁻¹⁶`. At `D = 5` (`N = 243`, `R = 121`, `T = 11`, `p = 10⁻⁴`), ternary bucket-brigade infidelity is `9.313 × 10⁻³` (`max (1 − F) / (p D²) = 3.805`) compared with `1.246 × 10⁻¹` (`13.4×` larger) for naive fanout control, widening at `D = 8` (`N = 6,561`) to `< 0.03` versus `> 0.99`.
+Gate `TQSV-5` executes full dense unitary simulations at `D = 1` (dimension `36`) and `D = 2` (dimension `6,912`), verifying output fidelity `1.00000000000000` and post-uncomputation router entanglement entropy `S_vN = 9.61 × 10⁻¹⁶` bits. Omitting reverse uncomputation (mutant `M7_QRAM_OMIT_UNCOMPUTATION`) raises router entanglement above `2.0` bits and collapses address-bus fidelity below `0.25`. Full-subset Kraus enumeration over all `2^{R(D)}` fault patterns at `D = 1, 2` under the orthogonal branch-fault model matches `q_D(r)` to `2.22 × 10⁻¹⁶`. At `D = 5` (`N = 243`, `R = 121`, `T = 11`, `p = 10⁻⁴`), ternary bucket-brigade infidelity is `9.313 × 10⁻³` (`max (1 − F) / (p D²) = 3.805`) compared with `1.246 × 10⁻¹` (`13.4×` larger) for naive fanout control, widening at `D = 8` (`N = 6,561`) to `< 0.03` versus `> 0.99`.
 
 Encoding each 2-qutrit router in the `W(F₄)`-covariant holographic code `[[24, 1, 8]]₃` (`48` physical qutrits per router) activates `48 D` physical qutrits along each computational-basis query path (`240` active physical qutrits at `D = 5`), while the full stored tree still requires `24 (3ᴰ − 1)` physical qutrits (`5,808` at `D = 5`). Bucket-brigade qRAM reduces active per-query error and gate volume from `O(N)` to `O(log₃² N)` without eliminating `O(N)` total spatial memory hardware.
 
 ## Formal Verification and Open Boundaries
 
-All four headline theorems in `code/proof/Vibe/TernaryQSVTAndHyperbolicQuantumAlgos.lean` carry explicit scope and non-claim headers with zero placeholders, zero custom axioms, and zero classical or native-decide escapes. Gate `TQSV-7` kills `8 / 8` perturbed-computation mutants (`M1_QSVT_NORM_OVERFLOW`, `M2_QSVT_WRONG_CHEB_SIGN`, `M3_QFT3_CORRUPTED_PHASE`, `M4_QFT_BINARY_LEAKAGE_DETECT`, `M5_HSP_WEAK_CONJUGATE_BLINDNESS`, `M6_HSP_2T_NONORTHOGONALITY`, `M7_QRAM_OMIT_UNCOMPUTATION`, `M8_QRAM_NAIVE_FANOUT_NOISE`) in `400.2 ms` total wall time and `221.5 MB` RSS.
+All four headline theorems in `code/proof/Vibe/TernaryQSVTAndHyperbolicQuantumAlgos.lean` carry explicit scope and non-claim headers with zero placeholders, zero custom axioms, and zero classical or native-decide escapes. Gate `TQSV-7` kills `8 / 8` live perturbed-computation mutants (`M1_QSVT_UNNORMALIZED_WALK`, `M2_QSVT_WRONG_CHEB_SIGN`, `M3_QFT3_CORRUPTED_PHASE`, `M4_QFT_CORRUPTED_NORMALIZATION`, `M5_HSP_BROKEN_IRREP_ORTHOGONALITY`, `M6_HSP_CORRUPTED_SUBGROUP_CLOSURE`, `M7_QRAM_OMIT_UNCOMPUTATION`, `M8_QRAM_FANOUT_DECOHERENCE`) via `assertMutantRejected` against the exact positive gate predicates.
 
 | Public Headline Theorem (`Vibe.TernaryQSVTAndHyperbolicQuantumAlgos`) | Exact Result Proved | Remaining Open Boundary |
 | --- | --- | --- |

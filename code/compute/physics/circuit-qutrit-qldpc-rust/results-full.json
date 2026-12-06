@@ -1,6 +1,6 @@
 {
   "schema_version": "circuit_qutrit_qldpc_floquet_v1",
-  "wall_time_seconds": 2.208224687500e1,
+  "wall_time_seconds": 1.893635479200e1,
   "trials_per_point": 400,
   "rounds_4d": 5,
   "d4_complexes": [
@@ -149,29 +149,29 @@
     ]
   },
   "floquet_hook_audit": {
-    "total_2q_gate_faults": 103680,
-    "gate_faults_detected": 101088,
-    "gate_faults_trivial_stabilizer": 2592,
+    "total_2q_gate_faults": 207360,
+    "gate_faults_detected": 202176,
+    "gate_faults_trivial_stabilizer": 5184,
     "gate_faults_undetected_nontrivial": 0,
-    "total_correlated_endpoint_readout_faults": 33696,
-    "correlated_detected": 33696,
+    "total_correlated_endpoint_readout_faults": 67392,
+    "correlated_detected": 67392,
     "correlated_trivial": 0,
     "correlated_undetected_nontrivial": 0,
-    "pairwise_weight2_logical_hook_pairs": 789,
-    "d_hook_exact_or_lower": 2,
-    "d_hook_is_exact": true,
-    "min_detector_weight_nontrivial_hook": 1,
+    "pairwise_weight2_logical_hook_pairs": 0,
+    "d_hook_exact_or_lower": 3,
+    "d_hook_is_exact": false,
+    "min_detector_weight_nontrivial_hook": 2,
     "max_detector_weight_nontrivial_hook": 5
   },
   "floquet_r6_decode": {
-    "dem_mechanism_count": 18882,
+    "dem_mechanism_count": 19440,
     "rows": [
       {"p": 0.000000000000e0, "trials": 400, "rounds": 6, "decoded_fails": 0, "raw_fails": 0, "decoded_rate": 0.000000000000e0, "decoded_ci": [8.673617379884e-19, 9.512294334297e-3], "raw_rate": 0.000000000000e0, "raw_ci": [8.673617379884e-19, 9.512294334297e-3], "residual_det_defects": 0, "suppression_ratio": -1.000000000000e0},
-      {"p": 3.000000000000e-4, "trials": 400, "rounds": 6, "decoded_fails": 22, "raw_fails": 320, "decoded_rate": 5.500000000000e-2, "decoded_ci": [3.659849414955e-2, 8.186744780797e-2], "raw_rate": 8.000000000000e-1, "raw_ci": [7.580296831333e-1, 8.362629402661e-1], "residual_det_defects": 6, "suppression_ratio": 1.454545454545e1},
-      {"p": 6.000000000000e-4, "trials": 400, "rounds": 6, "decoded_fails": 79, "raw_fails": 373, "decoded_rate": 1.975000000000e-1, "decoded_ci": [1.614426641926e-1, 2.393122738796e-1], "raw_rate": 9.325000000000e-1, "raw_ci": [9.035733345646e-1, 9.531985308362e-1], "residual_det_defects": 120, "suppression_ratio": 4.721518987342e0},
-      {"p": 1.000000000000e-3, "trials": 400, "rounds": 6, "decoded_fails": 137, "raw_fails": 399, "decoded_rate": 3.425000000000e-1, "decoded_ci": [2.976910185042e-1, 3.903053542111e-1], "raw_rate": 9.975000000000e-1, "raw_ci": [9.859767149242e-1, 9.995585522132e-1], "residual_det_defects": 184, "suppression_ratio": 2.912408759124e0},
-      {"p": 2.000000000000e-3, "trials": 400, "rounds": 6, "decoded_fails": 321, "raw_fails": 400, "decoded_rate": 8.025000000000e-1, "decoded_ci": [7.606877261204e-1, 8.385573358074e-1], "raw_rate": 1.000000000000e0, "raw_ci": [9.904877056657e-1, 1.000000000000e0], "residual_det_defects": 1307, "suppression_ratio": 1.246105919003e0},
-      {"p": 4.000000000000e-3, "trials": 400, "rounds": 6, "decoded_fails": 396, "raw_fails": 400, "decoded_rate": 9.900000000000e-1, "decoded_ci": [9.745734353474e-1, 9.961045162050e-1], "raw_rate": 1.000000000000e0, "raw_ci": [9.904877056657e-1, 1.000000000000e0], "residual_det_defects": 7439, "suppression_ratio": 1.010101010101e0}
+      {"p": 3.000000000000e-4, "trials": 400, "rounds": 6, "decoded_fails": 11, "raw_fails": 320, "decoded_rate": 2.750000000000e-2, "decoded_ci": [1.542363626030e-2, 4.856548188561e-2], "raw_rate": 8.000000000000e-1, "raw_ci": [7.580296831333e-1, 8.362629402661e-1], "residual_det_defects": 14, "suppression_ratio": 2.909090909091e1},
+      {"p": 6.000000000000e-4, "trials": 400, "rounds": 6, "decoded_fails": 48, "raw_fails": 373, "decoded_rate": 1.200000000000e-1, "decoded_ci": [9.171539075383e-2, 1.555139529402e-1], "raw_rate": 9.325000000000e-1, "raw_ci": [9.035733345646e-1, 9.531985308362e-1], "residual_det_defects": 161, "suppression_ratio": 7.770833333333e0},
+      {"p": 1.000000000000e-3, "trials": 400, "rounds": 6, "decoded_fails": 83, "raw_fails": 399, "decoded_rate": 2.075000000000e-1, "decoded_ci": [1.706341582248e-1, 2.499305339608e-1], "raw_rate": 9.975000000000e-1, "raw_ci": [9.859767149242e-1, 9.995585522132e-1], "residual_det_defects": 271, "suppression_ratio": 4.807228915663e0},
+      {"p": 2.000000000000e-3, "trials": 400, "rounds": 6, "decoded_fails": 265, "raw_fails": 400, "decoded_rate": 6.625000000000e-1, "decoded_ci": [6.148101420627e-1, 7.070983622787e-1], "raw_rate": 1.000000000000e0, "raw_ci": [9.904877056657e-1, 1.000000000000e0], "residual_det_defects": 1585, "suppression_ratio": 1.509433962264e0},
+      {"p": 4.000000000000e-3, "trials": 400, "rounds": 6, "decoded_fails": 394, "raw_fails": 400, "decoded_rate": 9.850000000000e-1, "decoded_ci": [9.676653664152e-1, 9.931077080806e-1], "raw_rate": 1.000000000000e0, "raw_ci": [9.904877056657e-1, 1.000000000000e0], "residual_det_defects": 8117, "suppression_ratio": 1.015228426396e0}
     ]
   }
 }

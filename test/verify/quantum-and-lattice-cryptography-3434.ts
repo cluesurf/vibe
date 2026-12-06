@@ -1193,51 +1193,46 @@ async function main(): Promise<void> {
     const clusterBlindDist = traceDistance(avgCluster2, cMatScale(1 / 9, cMatEye(9)))
     assert(clusterBlindDist < 1e-14, `2-qutrit CZ_3 cluster blindness dist=${clusterBlindDist}`)
 
-    // Verify exact delegated single-qutrit MBQC teleportation fidelity = 1.000000000000 across all 3 outcomes:
-    // Prepare |psi_in> on q_0, |+3> on q_1, apply CZ_3, apply T_3^{theta0} Z_3^{r0} on q_0,
-    // measure q_0 in basis {|e_m>} = (T_3^{theta0 + 3 r0 + phi}) H_3^\dag |m>.
-    // Output on q_1 equals X_3^{-m} H_3 T_3^{-phi} |psi_in> (exact Pauli byproduct X_3^m correction).
+    // Verify exact delegated single-qutrit MBQC teleportation fidelity = 1.000000000000 across all
+    // 9 (r0, m) pairs with deterministic Pauli byproduct correction (zero Pauli search loop!):
+    // Prepare T_3^{theta0} |psi_in> on q_0, |+3> on q_1, apply CZ_3, and instruct server to measure q_0
+    // at blinded angle delta = theta0 + 3 r0 + phi (mod 9) (applying H_3 T_3^{-delta} and reading m).
+    // Since T_3^{-delta} T_3^{theta0} = Z_3^{-r0} T_3^{-phi}, q_1 emerges as X_3^{r0 - m} H_3 T_3^{-phi} |psi_in>,
+    // so applying the exact deterministic byproduct X_3^{(m - r0) mod 3} restores H_3 T_3^{-phi} |psi_in>.
     const phiComp = 2
     const theta0 = 5
-    const r0 = 1
     const psiIn: Complex[] = [
       [Math.sqrt(0.5), 0],
       [Math.sqrt(0.3) * Math.cos(0.4), Math.sqrt(0.3) * Math.sin(0.4)],
       [Math.sqrt(0.2) * Math.cos(-1.1), Math.sqrt(0.2) * Math.sin(-1.1)],
     ]
-    const blindedIn = cMatApplyVec(buildT3PowComplex(theta0 + 3 * r0), psiIn)
+    const blindedIn = cMatApplyVec(buildT3PowComplex(theta0), psiIn)
     const prod2: Complex[] = []
     for (let i = 0; i < 3; i++) {
       for (let j = 0; j < 3; j++) prod2.push(cMul(at(blindedIn, i), at(plus3, j)))
     }
     const ent2 = cMatApplyVec(cz3, prod2)
-    const measAngle = (theta0 + 3 * r0 + phiComp) % 9
-    // Server applies H_3 T_3^{-measAngle} to q_0 and measures in computational basis m in {0,1,2}
-    const measOp0 = cMatMul(h3C, buildT3PowComplex(-measAngle))
-    const measFull = cMatKron(measOp0, cMatEye(3))
-    const afterMeasOp = cMatApplyVec(measFull, ent2)
     const idealOut = cMatApplyVec(cMatMul(h3C, buildT3PowComplex(-phiComp)), psiIn)
     const x3C = ninthMatToComplex(MAT_X3)
-    const z3C = ninthMatToComplex(MAT_Z3)
     let minMbqcFid = 1
-    for (let m = 0; m < 3; m++) {
-      // Extract unnormalized q_1 state conditioned on q_0 = m
-      const rawOut: Complex[] = [at(afterMeasOp, 3 * m), at(afterMeasOp, 3 * m + 1), at(afterMeasOp, 3 * m + 2)]
-      const pNorm = Math.sqrt(rawOut.reduce((s, v) => s + cAbs2(v), 0))
-      assertClose(pNorm * pNorm, 1 / 3, 1e-13, `MBQC outcome ${m} probability`)
-      const normOut = rawOut.map(v => cScale(1 / pNorm, v))
-      // Byproduct correction: Z_3^{-m} restores H_3 T_3^{-phi} |psi_in> (check exact power!)
-      let bestFid = 0
-      for (let a = 0; a < 3; a++) {
-        for (let b = 0; b < 3; b++) {
-          let corr = normOut
-          for (let k = 0; k < a; k++) corr = cMatApplyVec(x3C, corr)
-          for (let k = 0; k < b; k++) corr = cMatApplyVec(z3C, corr)
-          const fid = cAbs2(cVecInner(idealOut, corr))
-          if (fid > bestFid) bestFid = fid
-        }
+    for (let r0 = 0; r0 < 3; r0++) {
+      const measAngle = (theta0 + 3 * r0 + phiComp) % 9
+      const measOp0 = cMatMul(h3C, buildT3PowComplex(-measAngle))
+      const measFull = cMatKron(measOp0, cMatEye(3))
+      const afterMeasOp = cMatApplyVec(measFull, ent2)
+      for (let m = 0; m < 3; m++) {
+        // Extract unnormalized q_1 state conditioned on q_0 = m
+        const rawOut: Complex[] = [at(afterMeasOp, 3 * m), at(afterMeasOp, 3 * m + 1), at(afterMeasOp, 3 * m + 2)]
+        const pNorm = Math.sqrt(rawOut.reduce((s, v) => s + cAbs2(v), 0))
+        assertClose(pNorm * pNorm, 1 / 3, 1e-13, `MBQC (r0=${r0}, m=${m}) probability`)
+        const normOut = rawOut.map(v => cScale(1 / pNorm, v))
+        // Exact deterministic byproduct correction: X_3^{(m - r0) mod 3}
+        const xPow = mod3(m - r0)
+        let corr = normOut
+        for (let k = 0; k < xPow; k++) corr = cMatApplyVec(x3C, corr)
+        const fid = cAbs2(cVecInner(idealOut, corr))
+        if (fid < minMbqcFid) minMbqcFid = fid
       }
-      if (bestFid < minMbqcFid) minMbqcFid = bestFid
     }
     assertClose(minMbqcFid, 1.0, 1e-13, 'Delegated UBQC MBQC output fidelity')
 
@@ -1449,7 +1444,9 @@ async function main(): Promise<void> {
       assert(at(polyProd, i) === at(expectedPhi9, i), `Phi_9 factorization mismatch at x^${i}`)
     }
 
-    // Verify radix-3 butterfly split on Phi_27(x) = x^18 + x^9 + 1 mod 1048627
+    // Verify radix-3 butterfly split on Phi_27(x) = x^18 + x^9 + 1 mod 1048627:
+    // Each branch b_j(x) = poly(x) mod (x^3 - zeta * omega^j) must match direct evaluation
+    // poly(alpha) mod ntt81Q at all 9 cube roots alpha = g27^{1 + 3 j + 9 s} (j, s in {0,1,2})!
     const g27 = findPrimitiveRootOfOrder(27, ntt81Q)
     assert(g27 !== null, 'Missing primitive 27th root mod 1048627')
     const w3_81 = modPow(g27, 9, ntt81Q)
@@ -1457,6 +1454,29 @@ async function main(): Promise<void> {
     const testPoly9 = Array.from({ length: 9 }, (_, i) => detUniformInt(`r3:${i}`, 0, ntt81Q - 1))
     const r3Split = radix3SplitEval(testPoly9, modPow(g27, 3, ntt81Q), w3_81, w3_81_2, ntt81Q)
     assert(r3Split.length === 9, 'Radix-3 split length mismatch')
+    const evalPolyMod = (coeffs: readonly number[], x: number, q: number): number => {
+      const qBig = BigInt(q)
+      const xBig = BigInt(x)
+      let acc = 0n
+      let xPow = 1n
+      for (let i = 0; i < coeffs.length; i++) {
+        acc = (acc + BigInt(at(coeffs, i)) * xPow) % qBig
+        xPow = (xPow * xBig) % qBig
+      }
+      return Number(acc)
+    }
+    for (let j = 0; j < 3; j++) {
+      const branch = r3Split.slice(3 * j, 3 * j + 3)
+      for (let s = 0; s < 3; s++) {
+        const alpha = modPow(g27, 1 + 3 * j + 9 * s, ntt81Q)
+        const directVal = evalPolyMod(testPoly9, alpha, ntt81Q)
+        const splitVal = evalPolyMod(branch, alpha, ntt81Q)
+        assert(
+          splitVal === directVal,
+          `Radix-3 split eval mismatch at branch j=${j}, s=${s}: ${splitVal} != ${directVal}`,
+        )
+      }
+    }
 
     // Verify 100/100 exact NTT multiplication vs schoolbook mod Phi_9
     for (let trial = 0; trial < 100; trial++) {

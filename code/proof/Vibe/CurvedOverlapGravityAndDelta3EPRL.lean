@@ -342,7 +342,15 @@ theorem thm_cogd_delta3_combinatorial_incidence_and_bulk_hinge_deficit :
       (cogdBoundaryTris cogdDelta3Simplices).length = 18 ∧
       cogdIncidenceCount cogdDelta3Simplices cogdBulkTri = 3 ∧
       (cogdInteriorTris cogdTwoSimplexComplex).length = 0) ∧
-    (((6 : ℤ) - 15 + 19 - 12 + 3 = 1) ∧ ((6 : ℤ) - 15 + 18 - 9 = 0)) ∧
+    ((((cogdFacesOfCard cogdDelta3Simplices 1).length : ℤ) -
+        ((cogdFacesOfCard cogdDelta3Simplices 2).length : ℤ) +
+        ((cogdFacesOfCard cogdDelta3Simplices 3).length : ℤ) -
+        ((cogdFacesOfCard cogdDelta3Simplices 4).length : ℤ) +
+        ((cogdFacesOfCard cogdDelta3Simplices 5).length : ℤ) = 1) ∧
+      (((cogdFacesOfCard cogdDelta3Simplices 1).length : ℤ) -
+        ((cogdFacesOfCard cogdDelta3Simplices 2).length : ℤ) +
+        ((cogdBoundaryTris cogdDelta3Simplices).length : ℤ) -
+        ((cogdBoundaryTets cogdDelta3Simplices).length : ℤ) = 0)) ∧
     (∀ θ₁ θ₂ θ₃ : ℝ,
       (cogdCompactDeficit θ₁ θ₂ θ₃ = 0 ↔ θ₁ + θ₂ + θ₃ = 2 * Real.pi) ∧
       (0 < cogdCompactDeficit θ₁ θ₂ θ₃ ↔ θ₁ + θ₂ + θ₃ < 2 * Real.pi)) ∧
@@ -360,7 +368,7 @@ theorem thm_cogd_delta3_combinatorial_incidence_and_bulk_hinge_deficit :
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · decide
   · decide
-  · norm_num
+  · decide
   · intro θ₁ θ₂ θ₃
     unfold cogdCompactDeficit
     exact ⟨⟨by intro h; linarith, by intro h; linarith⟩,

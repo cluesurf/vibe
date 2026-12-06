@@ -32,7 +32,7 @@ Lower latency, lower parallel sort depth, unit tree dilation, lower associative 
 | Rank | Model | RAM Latency | Sort Depth | Tree Dilation | Assoc Search | Rev Overhead | Score |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `#1` | Cartier-Foata Tree + Associative SIMD / `D₄` Systolic (`CF-SIMD`) | `10` | `16` | `1.00` | `16` | `1.2×` | `71.32` |
-| `#2` | Fault-Tolerant Ternary `ℤ[ζ₉]` Quantum / QSVT + `{3,4,3,4}` qRAM | `10` | `55` | `1.00` | `32` | `1.8×` | `63.73` |
+| `#2` | Fault-Tolerant Ternary `ℤ[ζ₉]` Quantum / QSVT + `{3,4,3,4}` qRAM | `10` | `55` | `1.00` | `32` | `1.8×` (cycle) | `63.73` |
 | `#3` | Hyperbolic Interaction Combinators (`CON`/`DUP`/`ERA` on `⟨S₆⟩`) | `14` | `110` | `1.25` | `128` | `1.5×` | `58.43` |
 | `#4` | High-Girth Bethe / Message-Passing Factor Graphs (`PG(2,7)` / `{3,4,3,4}`) | `12` | `165` | `1.50` | `96` | `2.0×` | `51.39` |
 | `#5` | Isometric Holographic MERA / Tree Tensor Networks (`[[24,1,8]]₃`) | `20` | `220` | `1.30` | `160` | `2.4×` | `49.84` |
@@ -42,7 +42,7 @@ Lower latency, lower parallel sort depth, unit tree dilation, lower associative 
 | `#9` | Tag Systems / Post Canonical String Rewriting | `4,096` | `1,048,576` | `1,024.00` | `1,048,576` | `16.0×` | `17.76` |
 | `#10` | 3-Counter Minsky Machine (`CounterUniversality3434`) | `65,536` | `1,048,576` | `65,536.00` | `65,536` | `65,536.0×` | `13.82` |
 
-`CF-SIMD` ranks `#1` for general-purpose software because it combines `O(log N)` stretch-`1.000` pointer structures with `O(b)` content-addressed search and `3×` `D₄` systolic neighbor reuse. By contrast, `#10` (3-counter Minsky machine) is strictly a formal universality witness whose unary encoding incurs a `6,553×` random-access slowdown at `k = 16` bits.
+`CF-SIMD` ranks `#1` for general-purpose software because it combines `O(log N)` stretch-`1.000` pointer structures with `O(b)` content-addressed search and `3×` `D₄` systolic neighbor reuse. For model `#2`, the `1.8×` reversibility column measures single-shot logical cycle overhead, distinct from the spatial `2 d²` physical-qubit footprint required by surface or hyperbolic quantum error correction. By contrast, `#10` (3-counter Minsky machine) is strictly a formal universality witness whose unary encoding incurs a `6,553×` random-access slowdown at `k = 16` bits.
 
 ## Workload-by-Workload Winner Table
 
@@ -89,22 +89,22 @@ At `N = 1,023` nodes, flat `ℤ²` incurs `17.86×` mean edge stretch (`38×` pe
 All six standard data structures are implemented as reusable deterministic TypeScript primitives in `code/compute/hyperbolic-runtime.ts` and verified for `100%` functional equivalence against native JavaScript reference structures.
 
 1. **Lists, Stacks, and Deques (`HyperbolicSequence`):** Mapped onto a geodesic `{3,4,3,4}` chain alternating generators `2` and `21`. Supports `O(1)` `pushBack`, `popBack`, `pushFront`, and `popFront` with verified `1`-hop Coxeter adjacency across every consecutive pair (`240` mixed operations verified against `Array`).
-2. **Balanced Binary and Ternary Trees with Exact LCA (`HyperbolicBalancedTree`):** Rebalances sorted keys onto isometric `I₀ \ L` Cartier-Foata addresses. Supports `O(log N)` `insert`, `find`, `rangeQuery`, and `lca` with `stretch = 1.000` on every parent-child edge and `100%` agreement between tree LCA distance and full `W(Γ₂₄)` Coxeter distance (`124` keys, depth `6`, `50` binary and `50` ternary LCA pairs verified).
+2. **Balanced Binary and Ternary Trees with Exact LCA (`HyperbolicBalancedTree`):** Maps sorted keys onto isometric `I₀ \ L` Cartier-Foata addresses, using balanced-thirds partitioning for ternary trees. Supports `O(log N)` `find`, `O(log N + k)` `rangeQuery`, and `O(log N)` `lca` alongside a deterministic static-rebalanced reference `insert` that maintains optimal balanced addresses after each update, achieving `stretch = 1.000` on every parent-child edge and `100%` agreement between tree LCA distance and full `W(Γ₂₄)` Coxeter distance (`124` keys, binary depth `6` and ternary depth `5`, `50` binary and `50` ternary LCA pairs verified).
 3. **Maps and Dictionaries (`CartierFoataTrieMap` and `PotterAssociativeCamMap`):** Provides two native dictionary engines. The Cartier-Foata prefix trie maps `b`-bit integer keys directly to isometric Coxeter words with worst-case `O(b)` lookup, `0` hash collisions, and `stretch = 1.000` (`256` writes and `40` deletes verified against `Map`). The Potter bit-slice associative CAM transposes `N` keys into `b` bit-planes and evaluates `lookup`, `maxdex`, `mindex`, `sibdex`, and `rangeQuery` in exactly `b` (`16`) parallel bit-slice steps independent of `N` (`512` records verified).
-4. **Priority Queues and Heaps (`HyperbolicHeap`):** Binary (`arity = 2`) and ternary (`arity = 3`) min-heaps mapped onto isometric cusp shells. Every parent-child swap during `push`, `extractMin`, and `decreaseKey` traverses an exact `1`-hop Coxeter edge (`maxEdgeDilation = 1.000`, verified across `200` insertions, `50` `decreaseKey` updates, and full extraction).
-5. **Parallel Sorting (`bitonicSortHyperbolic` and `associativeRadixRankSort`):** Batcher's bitonic sorting network achieves exact parallel stage depth `½ log₂ N (log₂ N + 1)` (`10, 21, 36, 55` for `N = 16, 64, 256, 1,024`), while Potter's LSB-to-MSB associative bit-slice radix sort completes in a constant `b = 16` parallel passes independent of `N`. Both algorithms pass `16/16` runs across pseudo-random, reverse-sorted, all-duplicates, and already-sorted inputs with `0` inversions and exact checksum conservation.
+4. **Priority Queues and Heaps (`HyperbolicHeap`):** Binary (`arity = 2`) and ternary (`arity = 3`) min-heaps mapped onto isometric cusp shells. Every parent-child swap during `push`, `extractMin`, and `decreaseKey` traverses an exact `1`-hop Coxeter edge (`maxEdgeDilation = 1.000`, `meanEdgeDilation = 1.000`), while `extractMin` explicitly charges the `depth(lastLeaf)` Coxeter hops for moving the last leaf to the root (`200` insertions, `50` `decreaseKey` updates, and full extraction verified).
+5. **Parallel Sorting (`bitonicSortHyperbolic` and `associativeRadixRankSort`):** Batcher's bitonic sorting network achieves exact parallel stage depth `½ log₂ N (log₂ N + 1)` (`10, 21, 36, 55` for `N = 16, 64, 256, 1,024`), with measured Coxeter comparator distance across binary Cartier-Foata leaves peaking at `2 log₂ N` (`8, 12, 16, 20`) on the top butterfly stage and averaging `2 (log₂ N + 2) / 3` (`4.00, 5.33, 6.67, 8.00`). Potter's LSB-to-MSB associative bit-slice radix sort completes in a constant `b = 16` parallel passes across unit-stretch (`1.000`) tree-broadcast edges. Both algorithms pass `16/16` runs across pseudo-random, reverse-sorted, all-duplicates, and already-sorted inputs with `0` adjacent inversions (`countAdjacentInversions`, which is `0` iff globally sorted) and exact checksum conservation.
 6. **Expander Wavefront BFS and Zero-Table Routing (`buildHyperbolicBallB2`, `buildG640D5Quotient`, `wavefrontBfs`):** Runs breadth-first wavefront expansion and zero-table routing on both the open `{3,4,3,4}` ball `B₂` (`481` nodes, exact shells `1, 24, 456`, diameter `4`, `120/120` stretch-`1.000` greedy routes) and the closed degree-24 Cayley quotient `G₆₄₀,D₅` (`640` nodes, exact shells `1, 24, 213, 402`, diameter `3`, `300/300` exact shortest-path routes).
 
 ## Programmable `VibeMachine` Runner
 
-To test these primitives inside realistic multi-stage workloads, `VibeMachine` in `code/compute/hyperbolic-runtime.ts` executes four composable programs while logging exact Coxeter hops, peak wire dilation, parallel step depth, and reference parity checks.
+To test these primitives inside realistic multi-stage workloads, `VibeMachine` in `code/compute/hyperbolic-runtime.ts` executes four composable programs while logging exact measured Coxeter hops, peak and mean wire dilation (computed directly from `coxeterDistance` with zero hardcoded values), parallel step depth, and reference parity checks.
 
-| Program | Workload Verified | Total Hops | Max Wire Dilation | Parallel Depth | Result |
+| Program | Workload Verified | Total Hops | Max / Mean Wire Dilation | Parallel Depth | Result |
 | --- | --- | --- | --- | --- | --- |
-| `associativeJoin` | `48 × 160` relational equi-join (`45` matched rows) via `12`-bit CAM | `576` | `1.000` | `12` | Exact match vs nested loop |
-| `parallelSort` | `N = 256` keys sorted via Bitonic (`36` stages) and SIMD Radix (`16` passes) | `4,608` | `1.000` | `16` | Exact match, `0` inversions |
-| `priorityQueueDijkstra` | `64`-vertex weighted graph (`87` relaxations) on ternary `HyperbolicHeap` | `201` | `1.000` | `256` | Exact match vs Bellman-Ford |
-| `balancedTreeRangeQuery` | `126`-key balanced tree (`41` range hits, `16` LCA queries) | `797` | `1.000` | `6` | Exact match, `stretch = 1.000` |
+| `associativeJoin` | `48 × 160` relational equi-join (`45` matched rows) via `12`-bit CAM (`159` broadcast tree edges) | `91,584` | `1.000 / 1.000` (per-hop broadcast) | `12` | Exact match vs nested loop |
+| `parallelSort` | `N = 256` keys via Bitonic (`36` stages) and SIMD Radix (`16` passes) | `30,720` | `16.000 / 6.667` (Bitonic) vs `1.000` (Radix broadcast) | `16` | Exact match, `0` adjacent inversions |
+| `priorityQueueDijkstra` | `64`-vertex weighted graph (`87` relaxations) on ternary `HyperbolicHeap` | `399` | `1.000 / 1.000` (swaps, hops incl. leaf-to-root) | `256` | Exact match vs Bellman-Ford |
+| `balancedTreeRangeQuery` | `126`-key balanced tree (`41` range hits, `16` LCA queries) | `797` | `1.000 / 1.000` (edges and LCA) | `6` | Exact match, `stretch = 1.000` |
 
 ## Formal Lean `4.35.0` Theorems and Negative-Control Mutants
 

@@ -8,6 +8,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Rat.Defs
 public import Vibe.Base.D4Roots
@@ -740,11 +741,21 @@ def b17wsMatPow {k : ℕ} (C : Fin k → Fin k → ℝ) : ℕ → Fin k → Fin 
 def b17wsZeroTruncMat {k : ℕ} (C3 C4 C6 Crem : Fin k → Fin k → ℝ) (i j : Fin k) : ℝ :=
   C3 i j + C4 i j + C6 i j + Crem i j
 
-/-- Exact rational Collatz-Wielandt certificate predicate for the `2 x 2` coupled `B_17(U)` Weitz matrix. -/
+/-- Exact rational Collatz-Wielandt certificate predicate for the `2 x 2` coupled `B_17(U)` Weitz matrix
+    `[[80 * d0a17, 64 * d0a17], [m10, m11]]` with positive eigenvector `[wu, 1]`. -/
 def b17wsCheckCoupledB17Mat2 (d0a17 m10 m11 wu rho : ℚ) : Prop :=
+  0 ≤ d0a17 ∧ 0 ≤ m10 ∧ 0 ≤ m11 ∧
   0 < wu ∧ 0 < rho ∧ rho < 1 ∧
   (80 * d0a17) * wu + (64 * d0a17) ≤ rho * wu ∧
   m10 * wu + m11 ≤ rho
+
+/-- Real `2 x 2` coupled `B_17(U)` Weitz matrix `[[80 * d0a17, 64 * d0a17], [m10, m11]]`. -/
+def b17wsCoupledB17Mat2 (d0a17 m10 m11 : ℚ) : Fin 2 → Fin 2 → ℝ :=
+  ![![(80 * (d0a17 : ℝ)), (64 * (d0a17 : ℝ))], ![(m10 : ℝ), (m11 : ℝ)]]
+
+/-- Positive `2`-component Collatz-Wielandt eigenvector `[wu, 1]`. -/
+def b17wsCoupledB17Vec2 (wu : ℚ) : Fin 2 → ℝ :=
+  ![(wu : ℝ), 1]
 
 private theorem b17ws_matpow_decay {k : ℕ} (C : Fin k → Fin k → ℝ) (w : Fin k → ℝ) (rho : ℝ)
     (hC : ∀ i j, 0 ≤ C i j) (_hw : ∀ i, 0 < w i) (hRhoNN : 0 ≤ rho)
@@ -802,8 +813,11 @@ private theorem b17ws_matpow_decay {k : ℕ} (C : Fin k → Fin k → ℝ) (w : 
     2. Concrete Migdal-Kadanoff failure witness at `beta = 26 / 100` (`c = 13 / 200`): on both `O_6`
        and `C_24`, MK truncation falsely predicts `rho_MK < 1` while true zero-truncation Neumann
        satisfies `rho_true > 1`.
-    3. Exact rational Collatz-Wielandt `2 x 2` certificates for the outward-rounded coupled `B_17(U)`
-       bounds strictly beating the audited `B_9` ceilings (`311/1000` for `SU(2)`, `589/1000` for `SU(3)`). -/
+    3. Genuine bridge from `b17wsCheckCoupledB17Mat2` to Conjunct 1's Collatz-Wielandt matrix-power
+       mass gap and susceptibility theorem on the concrete `2 x 2` coupled `B_17(U)` matrix
+       `[[80 * d0a17, 64 * d0a17], [m10, m11]]` with positive eigenvector `[wu, 1]`, instantiated
+       by `norm_num` on the certified rational bounds for both `SU(2)` (`beta = 317/1000 > 311/1000`)
+       and `SU(3)` (`beta = 601/1000 > 589/1000`). -/
 theorem thm_b17ws_zero_truncation_dobrushin_mass_gap_and_mk_separation :
     (∀ {k : ℕ} (C3 C4 C6 Crem : Fin k → Fin k → ℝ) (w : Fin k → ℝ) (rho Rblk : ℝ),
       (∀ i j, 0 ≤ C3 i j) → (∀ i j, 0 ≤ C4 i j) → (∀ i j, 0 ≤ C6 i j) → (∀ i j, 0 ≤ Crem i j) →
@@ -821,11 +835,39 @@ theorem thm_b17ws_zero_truncation_dobrushin_mass_gap_and_mk_separation :
     (let c : ℚ := 13 / 200
      12 * c < 1 ∧ 1 < (12 * c) / (1 - 4 * c) ∧
      10 * c < 1 ∧ 1 < (10 * c) / (1 - 6 * c)) ∧
-    (∀ d0a17 m10 m11 wu rho : ℚ,
+    ((∀ (d0a17 m10 m11 wu rho : ℚ) (Rblk : ℝ),
       b17wsCheckCoupledB17Mat2 d0a17 m10 m11 wu rho →
-      0 < (1 : ℚ) - rho ∧ 0 < 1 / (1 - rho)) := by
-  refine ⟨?_, by norm_num, ?_⟩
-  · intro k C3 C4 C6 Crem w rho Rblk h3 h4 h6 hr hw hRhoPos hRhoLt1 hRblk hRow Ctot mD
+      0 < Rblk →
+      let C := b17wsCoupledB17Mat2 d0a17 m10 m11
+      let w := b17wsCoupledB17Vec2 wu
+      let mD := -Real.log (rho : ℝ) / Rblk
+      (∀ i : Fin 2, (∑ j : Fin 2, C i j * w j) ≤ (rho : ℝ) * w i) ∧
+      0 < mD ∧
+      (∀ n : ℕ, ∀ i : Fin 2,
+        (∀ j : Fin 2, 0 ≤ b17wsMatPow C n i j) ∧
+        (∑ j : Fin 2, b17wsMatPow C n i j * w j) ≤ Real.exp (-(mD * ((n : ℝ) * Rblk))) * w i) ∧
+      (∀ N : ℕ, Vibe.Base.RealAnalysis.geomPartialSumReal (rho : ℝ) N < 1 / (1 - (rho : ℝ)))) ∧
+     ((311 / 1000 : ℚ) < 317 / 1000 ∧
+      b17wsCheckCoupledB17Mat2 (6724056 / 1000000000) (4167519 / 10000000) (6113110 / 10000000)
+        (93193 / 100000) (999698 / 1000000) ∧
+      (589 / 1000 : ℚ) < 601 / 1000 ∧
+      b17wsCheckCoupledB17Mat2 (6893473 / 1000000000) (4047071 / 10000000) (5932159 / 10000000)
+        (9938 / 10000) (995415 / 1000000))) := by
+  have hGeneral :
+      ∀ {k : ℕ} (C3 C4 C6 Crem : Fin k → Fin k → ℝ) (w : Fin k → ℝ) (rho Rblk : ℝ),
+        (∀ i j, 0 ≤ C3 i j) → (∀ i j, 0 ≤ C4 i j) → (∀ i j, 0 ≤ C6 i j) → (∀ i j, 0 ≤ Crem i j) →
+        (∀ i, 0 < w i) → 0 < rho → rho < 1 → 0 < Rblk →
+        (∀ i, (∑ j : Fin k, b17wsZeroTruncMat C3 C4 C6 Crem i j * w j) ≤ rho * w i) →
+        let Ctot := b17wsZeroTruncMat C3 C4 C6 Crem
+        let mD := -Real.log rho / Rblk
+        (∀ i j, C3 i j ≤ Ctot i j) ∧
+        (∀ i j, 0 < C4 i j + C6 i j + Crem i j → C3 i j < Ctot i j) ∧
+        0 < mD ∧
+        (∀ n : ℕ, ∀ i : Fin k,
+          (∀ j : Fin k, 0 ≤ b17wsMatPow Ctot n i j) ∧
+          (∑ j : Fin k, b17wsMatPow Ctot n i j * w j) ≤ Real.exp (-(mD * ((n : ℝ) * Rblk))) * w i) ∧
+        (∀ N : ℕ, Vibe.Base.RealAnalysis.geomPartialSumReal rho N < 1 / (1 - rho)) := by
+    intro k C3 C4 C6 Crem w rho Rblk h3 h4 h6 hr hw hRhoPos hRhoLt1 hRblk hRow Ctot mD
     have hCtotNN : ∀ i j, 0 ≤ Ctot i j := fun i j => by
       dsimp only [Ctot, b17wsZeroTruncMat]
       linarith [h3 i j, h4 i j, h6 i j, hr i j]
@@ -845,9 +887,51 @@ theorem thm_b17ws_zero_truncation_dobrushin_mass_gap_and_mk_separation :
       have hPowPos : 0 < rho ^ N := pow_pos hRhoPos N
       rw [lt_div_iff₀ h1mr]
       linarith
-  · intro d0a17 m10 m11 wu rho hCert
-    have h1mr : (0 : ℚ) < 1 - rho := by linarith [hCert.2.2.1]
-    exact ⟨h1mr, div_pos one_pos h1mr⟩
+  refine ⟨hGeneral, by norm_num, ?_, ?_⟩
+  · intro d0a17 m10 m11 wu rho Rblk hCert hRblk C w mD
+    rcases hCert with ⟨hd0, hm10, hm11, hWu, hRhoPosQ, hRhoLt1Q, hRow0Q, hRow1Q⟩
+    have hRhoPosR : (0 : ℝ) < (rho : ℝ) := by exact_mod_cast hRhoPosQ
+    have hRhoLt1R : (rho : ℝ) < 1 := by exact_mod_cast hRhoLt1Q
+    have hRow0R : (80 * (d0a17 : ℝ)) * (wu : ℝ) + (64 * (d0a17 : ℝ)) ≤ (rho : ℝ) * (wu : ℝ) := by
+      exact_mod_cast hRow0Q
+    have hRow1R : (m10 : ℝ) * (wu : ℝ) + (m11 : ℝ) ≤ (rho : ℝ) := by
+      exact_mod_cast hRow1Q
+    have hCNN : ∀ i j : Fin 2, 0 ≤ C i j := by
+      intro i j
+      fin_cases i <;> fin_cases j <;> simp [C, b17wsCoupledB17Mat2]
+      · exact hd0
+      · exact hd0
+      · exact hm10
+      · exact hm11
+    have hWPos : ∀ i : Fin 2, 0 < w i := by
+      intro i
+      fin_cases i <;> simp [w, b17wsCoupledB17Vec2]
+      exact hWu
+    have hRow : ∀ i : Fin 2, (∑ j : Fin 2, C i j * w j) ≤ (rho : ℝ) * w i := by
+      intro i
+      rw [Fin.sum_univ_two]
+      fin_cases i <;> simp [C, w, b17wsCoupledB17Mat2, b17wsCoupledB17Vec2]
+      · exact hRow0R
+      · exact hRow1R
+    have hZeroMat : b17wsZeroTruncMat C (fun _ _ => 0) (fun _ _ => 0) (fun _ _ => 0) = C := by
+      funext i j
+      simp [b17wsZeroTruncMat]
+    have hZeroRow :
+        ∀ i : Fin 2,
+          (∑ j : Fin 2, b17wsZeroTruncMat C (fun _ _ => 0) (fun _ _ => 0) (fun _ _ => 0) i j * w j) ≤
+            (rho : ℝ) * w i := by
+      rw [hZeroMat]
+      exact hRow
+    have hApplied := hGeneral C (fun _ _ => 0) (fun _ _ => 0) (fun _ _ => 0) w (rho : ℝ) Rblk
+      hCNN (fun _ _ => le_refl 0) (fun _ _ => le_refl 0) (fun _ _ => le_refl 0)
+      hWPos hRhoPosR hRhoLt1R hRblk hZeroRow
+    rw [hZeroMat] at hApplied
+    exact ⟨hRow, hApplied.2.2.1, hApplied.2.2.2.1, hApplied.2.2.2.2⟩
+  · refine ⟨by norm_num, ?_, by norm_num, ?_⟩
+    · unfold b17wsCheckCoupledB17Mat2
+      norm_num
+    · unfold b17wsCheckCoupledB17Mat2
+      norm_num
 
 
 /-! ## Section 6: Explicit Crossover-Window Honesty & `4D U(1)` Gapless Countermodel -/
