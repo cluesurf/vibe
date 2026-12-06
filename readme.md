@@ -18,23 +18,26 @@
 <br/>
 <br/>
 
-Vibe Theory is a deterministic, reversible quantum cellular automaton on the
-fixed, infinite 4D `{3,4,3,4}` hyperbolic honeycomb of identical 24-cell
-blocks. Each block connects to `24` immediate neighbors along `12`
-opposite-facing axes (the `D₄` root system), canceling leading `O(a²)` cubic
-grid bias down to `O(a⁴)` rotational isotropy. Each hop outward reaches
-exponentially more blocks (`≥ 18^D` per shell), while a single reversible
-8-layer unitary beat updates local amplitudes over the localized cyclotomic
-ring `ℤ[ζ₉][1/6]` with zero floating-point drift, zero pseudo-random numbers,
-and exact reversal from the current state alone without storing any past
-history.
+Vibe Theory is a discrete, reversible 4D curved-space cellular automaton where
+waves spread smoothly in every direction and run backward from the current
+state alone without storing past history. Every step runs in exact arithmetic
+with zero floating-point rounding and zero randomness. Formally, it is a
+quantum cellular automaton (QCA) on the fixed, infinite 4D spatial `{3,4,3,4}`
+hyperbolic honeycomb of identical 24-cell blocks. Each block connects to `24`
+immediate neighbors along `12` opposite-facing axes (`D₄` symmetry), canceling
+leading grid-spacing `a` directional distortion from `O(a²)` down to `O(a⁴)`
+rotational isotropy. Moving outward by hop distance `D` reaches exponentially
+more blocks (`≥ 18^D` per cusp shell), while a single reversible 8-layer
+unitary beat updates local amplitudes over the localized cyclotomic ring
+`ℤ[ζ₉][1/6]`.
 
-Each directional port holds a ternary tone in `{−1, 0, +1}`, representing
-contraction (pain), neutral rest (peace), and expansion (pleasure), paired
-with a 9-state role index. Treating local valenced experience as the base 4D
-interior (the bulk) while reading physical laws on flat 3D horospherical
-slices (the husk) is stated upfront as an explicit starting postulate rather
-than derived from dead matter.
+Each directional port holds a valenced ternary tone in `{−1, 0, +1}`, carrying
+built-in contraction (pain), neutral rest (peace), or expansion (pleasure),
+paired with a 9-state role index (a 9-state local internal flavor tag per
+port). Treating local valenced experience as the base 4D interior (the bulk)
+while reading physical laws on flat 3D horospherical slices (flat 3D
+cross-sections carved inside the curved 4D space, the husk) is stated upfront
+as an explicit starting postulate rather than derived from inert matter.
 
 The discrete automaton, fast `f64` Rust engine ([`code/kernel/`](code/kernel/)),
 exact `BigInt` TypeScript verifier ([`code/rule/bare-beat.ts`](code/rule/bare-beat.ts)
@@ -46,43 +49,18 @@ experience-first postulate.
 
 ## Start Here
 
-Explore the plain-language walkthrough and browser simulations at
-[clue.surf/vibe](https://clue.surf/vibe), including the
-[live WebGPU simulation](https://clue.surf/vibe/simulation),
-[reversible pulse computer](https://clue.surf/vibe/simulation/pulse),
-[multiscale viewer](https://clue.surf/vibe/multiscale),
-[physics ledger](https://clue.surf/vibe/ledger),
-[break-it challenges](https://clue.surf/vibe/challenges), and
-[foundations](https://clue.surf/vibe/base).
+- Explore the plain-language walkthrough and interactive browser simulations
+  at [clue.surf/vibe](https://clue.surf/vibe).
+- Run the live exact-arithmetic automaton in under `0.2 s` in
+  [5-Second Quick Start](#5-second-quick-start).
+- Read the [Papers](#papers) and inspect every proved claim, added extension,
+  and unsolved physics frontier in
+  [Verification and Open Problems](#verification-and-open-problems).
 
-### Flagship Papers
+## 5-Second Quick Start
 
-| Paper | Length and Date | Summary |
-| --- | --- | --- |
-| [*Reversible Computation on the 4D `{3,4,3,4}` Hyperbolic Honeycomb*](text/0020-reversible-cellular-automata-on-the-4d-honeycomb/paper.pdf) | 28 pp. (Nov 28, 2026) | Proves reversible Turing universality, trackless gate self-assembly, and hyperbolic associative memory directly on `{3,4,3,4}`. |
-| [*Quantum Dynamics on the Fixed 4D `{3,4,3,4}` Hyperbolic Honeycomb*](https://zenodo.org/records/24568984) ([source](text/0019-exact-holography-and-dynamics-on-the-honeycomb/)) | 48 pp. (Nov 26, 2026) | Formalizes exact holography, ternary error-correcting codes, spectral brackets, and unitary dynamics on the fixed honeycomb. |
-| [*A Reversible Ternary Quantum Cellular Automaton on the 4D `{3,4,3,4}` Honeycomb*](https://zenodo.org/records/24503628) ([source](text/0018-emergent-physics-on-the-fixed-honeycomb/)) | 64 pp. (Nov 24, 2026) | Introduces the 24-port cyclotomic beat, `D₄` rotational isotropy, discrete symmetries, and effective-theory bridges across gauge theory and gravity. |
-
-### Verification and Open Problems
-
-- [Master Closure Ledger](note/master-closure-ledger.md) partitions all `41`
-  tracked targets across `8` domains into `6` bare-rule theorems, `21`
-  explicitly scoped minimal extensions, `10` open fundamental physics
-  frontiers, and `4` postulates and laboratory boundaries.
-- [Lean Proof Rigor Audit](note/lean-proof-rigor-audit.md) documents the blind
-  five-seat referee audit of the Lean suite, the six proof-theater failure
-  patterns scrubbed out, and the fail-closed verification gates.
-- [Open Physics Problems Registry](note/data/physics-problems.json) tracks
-  every unresolved continuous, non-perturbative, and single-rule unification
-  frontier alongside external literature bounds.
-- [Experiential Unity Boundary Formalism](note/experiential-unity-boundary.md)
-  defines the strong-subadditivity quantum laminarity boundary, Petz recovery
-  bounds, and cross-lab human EEG baselines.
-
-## Quick Start
-
-Run the standalone zero-import `BigInt` kernel directly with zero package
-installs (finishes in under `0.2 s`):
+Run the standalone zero-import `BigInt` kernel directly without `pnpm install`
+(finishes in under `0.2 s`):
 
 ```sh
 git clone https://github.com/cluesurf/vibe.git && cd vibe
@@ -98,10 +76,21 @@ Core Tier A Microscopic QCA (zero-import, pure BigInt, Z[zeta_9][1/6] on {3,4,3,
   V1 neutral quiescent mesh : U|V1> = |V1> exact (diff=0, normErr=0n)
   1-vibe (T=4 fwd + 4 back) : 8 branches, 5 docks, max -2B=1154 (r=4 > R=3 max 198), normErr=0n, revDiff=0
   2-vibe pair (T=4 + back)  : 576 branches, 481 docks, M_pair 12-line scatter, max -2B=1154 (r=4 > R=3), normErr=0n, revDiff=0
+  2-vibe neutral (T=2+back) : 4 branches, 3 docks, K-bounce exact (M_pair skipped), normErr=0n, revDiff=0
+  chi_odd W(F_4)xZ_2^C      : |W(F_4)|=1152, k=1..3 orbits=[1,8,29] (0 chiral, k*=4), chi(mixed)=1, chi(X1)=1, chi(0184: [0,1,4,10]/[1,3,4,10])=0/1
+  4-vibe chiral (T=1+back)  : mixed=16 branches, X1=16 branches (palindromic Phi_odd active), normErr=0n, revDiff=0
   W(F_4)^+ covariance       : 4 proper generators (|G|=576), 7 states, covDiff=0
   Discrete T, CP, CPT, C, P : tDiff=0, cpDiff=0, cptDiff=0, C-viol(mixed/X1)=12/8, P-viol(mixed/X1)=12/8
-  elapsed                   : 75 ms  ALL CHECKS PASSED
+  elapsed                   : 72 ms  ALL CHECKS PASSED
 ```
+
+These checks verify smooth circular wave spread across `24` directions
+(`defect=0n`), exponential shell growth (`1, 24, 456`), empty-space stability
+(`U|V1> = |V1>`), and exact forward-and-backward reversal with zero rounding
+error (`normErr=0n, revDiff=0`). The remaining lines verify `576`-way
+rotational symmetry (`covDiff=0`), left-right handedness turning on at
+`k* = 4` interacting ripples (`4-vibe chiral`), and exact `T`, `CP`, and `CPT`
+symmetry alongside individual `C` and `P` breaking.
 
 Full test suite, verification gates, and Lean `4.35.0` proof check:
 
@@ -111,39 +100,68 @@ pnpm check:verify
 pnpm check:lean
 ```
 
+## Reading and Audit
+
+### Papers
+
+| Paper | Length and Date | Summary |
+| --- | --- | --- |
+| [*Reversible Computation on the 4D `{3,4,3,4}` Hyperbolic Honeycomb*](text/0020-reversible-cellular-automata-on-the-4d-honeycomb/paper.pdf) | 28 pp. (Nov 28, 2026) | Proves reversible Turing universality, trackless gate self-assembly, and hyperbolic associative memory using added local rules on `{3,4,3,4}`. |
+| [*Quantum Dynamics on the Fixed 4D `{3,4,3,4}` Hyperbolic Honeycomb*](https://zenodo.org/records/24568984) ([source](text/0019-exact-holography-and-dynamics-on-the-honeycomb/)) | 48 pp. (Nov 26, 2026) | Formalizes exact holography, ternary quantum error correction (QEC), spectral brackets, and unitary dynamics on the fixed honeycomb. |
+| [*A Reversible Ternary Quantum Cellular Automaton on the 4D `{3,4,3,4}` Honeycomb*](https://zenodo.org/records/24503628) ([source](text/0018-emergent-physics-on-the-fixed-honeycomb/)) | 64 pp. (Nov 24, 2026) | Introduces the 24-port cyclotomic beat, `D₄` rotational isotropy, discrete symmetries, and effective-theory bridges across gauge theory and gravity. |
+
+### Verification and Open Problems
+
+- [Master Closure Ledger](note/master-closure-ledger.md) partitions all `41`
+  tracked targets across `8` domains into `6` bare-rule theorems, `21`
+  explicitly scoped minimal extensions, `10` open fundamental physics
+  frontiers, and `4` postulates and laboratory boundaries.
+- [Lean Proof Rigor Audit](note/lean-proof-rigor-audit.md) documents the
+  internal blind five-seat audit of the Lean suite, the six proof-theater
+  failure patterns scrubbed out, and the fail-closed verification gates.
+- [Open Physics Problems Registry](note/data/physics-problems.json) tracks
+  every unresolved continuous, non-perturbative, and single-rule unification
+  frontier alongside external literature bounds.
+- [Experiential Unity Boundary Formalism](note/experiential-unity-boundary.md)
+  defines the strong-subadditivity quantum laminarity boundary, Petz recovery
+  bounds, and cross-lab human EEG baselines.
+
 ## How the Rule Works
 
 [`test/universe.ts`](test/universe.ts) is the standalone, zero-import base
 kernel for the unmodified QCA in the trivial-gauge sector, while gauge links
 and extended stores live in [`code/rule/`](code/rule/). Every amplitude lives
 in the exact localized cyclotomic ring `ℤ[ζ₉][1/6]` represented with `BigInt`
-tuples, so a run produces identical bit-for-bit numbers on every machine.
+tuples, with zero floating-point numbers and zero pseudo-random number
+generators (PRNGs), so every machine reproduces bit-identical trajectories.
 
 ### Space
 
-Each block (dock) on the fixed infinite 4D `{3,4,3,4}` honeycomb has `24`
-directional ports arranged as `12` opposite-facing axes along the roots of
-`D₄`. Every port carries a ternary tone in `{−1, 0, +1}` and a 9-state role
-index, where `0` is the calm neutral mesh. Unlike a flat cubic grid where
-boundary area scales slowly as `r³` and axes distort circular waves at
-`O(a²)`, the `D₄` ports cancel directional error to `O(a⁴)` and each hop
-outward reaches at least `18` times as many blocks, giving reversible processes
-an open hyperbolic sink for scratch wake.
+Each block (dock) on the fixed infinite 4D spatial `{3,4,3,4}` honeycomb has
+`24` directional ports arranged as `12` opposite-facing axes along the roots
+of `D₄`. Every port carries a valenced ternary tone in `{−1, 0, +1}` and a
+9-state local role tag, where `0` is the calm neutral mesh. Unlike a flat
+cubic grid where boundary area scales slowly as `r³` and grid spacing `a`
+distorts circular waves at `O(a²)`, the `D₄` ports cancel directional error
+down to `O(a⁴)` and each hop outward at distance `D` reaches at least `18`
+times as many blocks, giving reversible processes an open hyperbolic sink for
+scratch wake (temporary computation waste).
 
 ### One Beat
 
 A single reversible beat applies `8` local layers (`6` distinct unitary gates)
 in palindromic order, updating each block strictly from its own ports and
-immediate neighbors. Running `applyBeatInverse` applies the exact adjoints in
-reverse order and recovers the prior state from the current state alone with
-no stored history log.
+immediate neighbors. Running `applyBeatInverse` applies the exact adjoints
+(exact reverse gates) in reverse order and recovers the prior state from the
+current state alone with no stored history log.
 
 ### Self-Checks
 
 Running `npx tsx test/universe.ts` directly verifies `D₄` rank-4 isotropy,
 `{3,4,3,4}` Coxeter shell counts `[1, 24, 456]`, neutral mesh stationarity,
-exact `W(F₄)⁺` rotational covariance, exact `T`, `CP`, and `CPT` invariance
-alongside `C` and `P` breaking, exact unit norm, and exact memoryless reversal.
+exact `W(F₄)⁺` rotational covariance, `k* = 4` chirality onset, exact `T`,
+`CP`, and `CPT` invariance alongside `C` and `P` breaking, exact unit norm,
+and exact memoryless reversal.
 
 ```ts
 // One reversible beat (applied top to bottom):
@@ -180,28 +198,28 @@ in [`note/master-closure-ledger.md`](note/master-closure-ledger.md).
 
 | Tier | Scope | What Lives Here |
 | --- | --- | --- |
-| **Tier A** | Bare `{3,4,3,4}` honeycomb and unmodified 8-layer beat `U` with zero added fields | Uniqueness of `{3,4,3,4}`, `D₄` spherical 5-design `O(a⁴)` isotropy, exact `ℤ[ζ₉][1/6]` unitarity and `W(F₄)⁺` covariance, `T`, `CP`, and `CPT` invariance with `C` and `P` breaking, `≥ 18^D` cusp growth, ternary `[[24, 1, 8]]₃` and `[[768, 111, 8]]₃` QEC structure, reversible Turing universality, and ballistic no-compacton bounds. |
-| **Tier B** | Explicitly scoped minimal extensions and effective-theory bridges | Unconditional 4D `D₄` Osterwalder-Schrader reflection positivity, strong-coupling block Dobrushin mass gaps, `SU(2)` and `SU(3)` lattice universality checks, `Spin(10)/ℤ₆` anomaly cancellation and chiral mirror gapping, discrete Regge gravity and EPRL spin-foam benchmarks, real-data cosmology fits, and cross-lab EEG baselines. Every active Lean bridge module states its `Scope:` and `Does not prove:` lines at the top of the file. |
-| **Tier C** | Negative controls, proved obstructions, and open physics frontiers | Deliberately broken Lean, TypeScript, and external-oracle mutants, proved structural no-go walls (including discrete bare-`α` and bare-`U` line-parity obstructions), null Planck PR3 and human EEG baselines, the registered `N = 84` prospective TMS-EEG protocol, and all `10` open fundamental physics frontiers such as the continuum Yang-Mills mass gap and non-perturbative 4D quantum gravity. |
+| **Tier A** | Bare `{3,4,3,4}` honeycomb and unmodified 8-layer beat `U` with zero added fields | What follows from the raw geometry and bare rule alone: uniqueness of `{3,4,3,4}`, `D₄` spherical 5-design `O(a⁴)` isotropy, exact `ℤ[ζ₉][1/6]` unitarity and `W(F₄)⁺` covariance, `T`, `CP`, and `CPT` invariance with `C` and `P` breaking, `≥ 18^D` cusp shell growth, static ternary `[[24, 1, 8]]₃` and `[[768, 111, 8]]₃` QEC code geometry, and ballistic no-compacton bounds. |
+| **Tier B** | Explicitly scoped minimal extensions and effective-theory bridges | What emerges when explicitly declared local rules, gauge links, or continuum bridges are added: reversible Turing universality via added `12`-symbol and `5`-symbol local rules on `{3,4,3,4}`, unconditional 4D `D₄` Osterwalder-Schrader reflection positivity, strong-coupling block Dobrushin mass gaps, `SU(2)` and `SU(3)` lattice universality checks, `Spin(10)/ℤ₆` anomaly cancellation and chiral mirror gapping, discrete Regge gravity and EPRL spin-foam tests, plus TypeScript and Rust real-data cosmology fits and cross-lab EEG baselines backed by Lean algebraic and statistical bounds. Every active Lean bridge module declares `Scope:` and `Does not prove:` lines at the top of the file. |
+| **Tier C** | Negative controls, proved obstructions, and open physics frontiers | What is deliberately broken to test the harness or remains unsolved in physics: Lean, TypeScript, and external-oracle mutants (deliberately broken negative controls verified to fail), proved structural no-go walls (including discrete bare-`α` and bare-`U` line-parity obstructions), null Planck PR3 and human EEG baselines, the registered `N = 84` prospective TMS-EEG protocol, and all `10` open fundamental physics frontiers such as the continuum Yang-Mills mass gap and non-perturbative 4D quantum gravity. |
 
 ### Eight-Domain Map
 
 | Domain | Verified Coverage and Boundaries | Active Entry Points |
 | --- | --- | --- |
-| **Spacetime and Geometry** | Proves `{3,4,3,4}` uniqueness, `≥ 18^D` cusp shell growth, `D₄` `O(a⁴)` isotropy, Symanzik-slice Lorentz kinematics, and two-loop Lorentzian dispersion protection. | [`Uniqueness4D.lean`](code/proof/Vibe/Uniqueness4D.lean), [`CuspGrowth.lean`](code/proof/Vibe/CuspGrowth.lean), [`BareSubstrateKinematicsAndIsotropy.lean`](code/proof/Vibe/BareSubstrateKinematicsAndIsotropy.lean), [`FullTwoLoopQEDAndLorentzianWickProtection.lean`](code/proof/Vibe/FullTwoLoopQEDAndLorentzianWickProtection.lean) |
-| **Quantum Mechanics and QEC** | Proves exact `ℤ[ζ₉][1/6]` unitarity, `W(F₄)⁺` covariance, ternary holographic and `[[768, 111, 8]]₃` qLDPC codes, 4D toric quantum memory scaling, and Born-exponent uniqueness under orthogonal subspace additivity. | [`Rule.lean`](code/proof/Vibe/Rule.lean), [`FockBeat.lean`](code/proof/Vibe/FockBeat.lean), [`Toric4DMemoryAndDynamicalLinkBell.lean`](code/proof/Vibe/Toric4DMemoryAndDynamicalLinkBell.lean), [`BornMeasureUniqueness3434.lean`](code/proof/Vibe/BornMeasureUniqueness3434.lean) |
-| **Gauge Theory and Yang-Mills** | Proves unconditional 4D `D₄` Osterwalder-Schrader reflection positivity, strong-coupling `SU(2)` and `SU(3)` block Dobrushin mass gaps, 24-cell Balaban coercivity, and octahedral `GF(3)` gauge calculus while keeping the continuum Yang-Mills mass gap open. | [`D4ReflectionPositivityAndQuantumLinkDTheory.lean`](code/proof/Vibe/D4ReflectionPositivityAndQuantumLinkDTheory.lean), [`D4BalabanCoercivityAndIntegratedArmGap.lean`](code/proof/Vibe/D4BalabanCoercivityAndIntegratedArmGap.lean), [`HyperbolicDenseGaugeAndDualPeterWeyl.lean`](code/proof/Vibe/HyperbolicDenseGaugeAndDualPeterWeyl.lean), [`OsterwalderSchraderContinuumMassGap.lean`](code/proof/Vibe/OsterwalderSchraderContinuumMassGap.lean) |
-| **Standard Model and Flavor** | Formalizes `Spin(10)/ℤ₆` charge quantization, five-anomaly cancellation, minimum-action three-generation flux selection, `Spin(7)` chiral mirror gapping, and modular flavor stability while leaving continuous Yukawa ratios and the electroweak scale open. | [`StandardModelCore.lean`](code/proof/Vibe/StandardModelCore.lean), [`ChiralGaugeSMG4D.lean`](code/proof/Vibe/ChiralGaugeSMG4D.lean), [`ModularFlavorHiggs.lean`](code/proof/Vibe/ModularFlavorHiggs.lean) |
-| **Gravity and Black Holes** | Verifies discrete 4D Regge diffeomorphism variation, Schur-complement coarse-graining, linearized Einstein-Hilbert spin-2 uniqueness, Schwarzschild convergence, and Lorentzian EPRL spin-foam tests while keeping full non-perturbative 4D quantum gravity open. | [`NonlinearGravityGR.lean`](code/proof/Vibe/NonlinearGravityGR.lean), [`NonlinearReggeEvaporation.lean`](code/proof/Vibe/NonlinearReggeEvaporation.lean), [`lorentzian-eprl-dynamical-collapse.ts`](test/verify/lorentzian-eprl-dynamical-collapse.ts) |
-| **Cosmology and Baryogenesis** | Combines unimodular vacuum-energy decoupling and sphaleron saddle checks with joint real-data fits against Planck PR3, DESI DR2, Pantheon+, and LZ 2024, recording both viable regions and falsified models. | [`CosmologyRealDataAndBaryogenesis.lean`](code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean), [`LorentzYMUnimodularCC.lean`](code/proof/Vibe/LorentzYMUnimodularCC.lean) |
-| **Reversible Computation** | Proves 3-counter Minsky universality, trackless reversible gate assembly, conservative fluidic and 24-port pulse circuits, and logarithmic-diameter hyperbolic associative memory on `{3,4,3,4}`. | [`CounterUniversality3434.lean`](code/proof/Vibe/Compute/CounterUniversality3434.lean), [`ReversibleFluidicAndHoneycombPulseComputer.lean`](code/proof/Vibe/ReversibleFluidicAndHoneycombPulseComputer.lean), [`Associative3434.lean`](code/proof/Vibe/Compute/Associative3434.lean), [`reversible-pulse-sim.html`](view/reversible-pulse-sim.html) |
-| **Matter and Mind** | Formalizes strong-subadditivity quantum laminarity, Markov blankets, Bennett-Landauer reversible counterfactual agency venting scratch wake into `≥ 18^D` shells, and cross-lab EEG baselines while keeping the experience-first postulate and prospective `N = 84` trial explicit. | [`ExperientialUnityBoundary.lean`](code/proof/Vibe/ExperientialUnityBoundary.lean), [`FreeWillArchitectures3434.lean`](code/proof/Vibe/FreeWillArchitectures3434.lean), [`experiential-unity-boundary.md`](note/experiential-unity-boundary.md) |
+| **Spacetime and Geometry** | Tests whether a fixed discrete lattice can stay smooth in every direction and obey relativistic kinematics: proves `{3,4,3,4}` uniqueness, `≥ 18^D` cusp shell growth, `D₄` `O(a⁴)` isotropy, Symanzik-slice Lorentz kinematics, and two-loop Lorentzian dispersion protection. | [`Uniqueness4D.lean`](code/proof/Vibe/Uniqueness4D.lean), [`CuspGrowth.lean`](code/proof/Vibe/CuspGrowth.lean), [`BareSubstrateKinematicsAndIsotropy.lean`](code/proof/Vibe/BareSubstrateKinematicsAndIsotropy.lean), [`FullTwoLoopQEDAndLorentzianWickProtection.lean`](code/proof/Vibe/FullTwoLoopQEDAndLorentzianWickProtection.lean) |
+| **Quantum Mechanics and QEC** | Tests exact quantum reversibility, handedness, and error protection on the honeycomb: proves exact `ℤ[ζ₉][1/6]` unitarity, `W(F₄)⁺` covariance, `k* = 4` chirality, static ternary holographic and `[[768, 111, 8]]₃` qLDPC codes, and hyperbolic QEC thermal bounds. | [`FockBeat.lean`](code/proof/Vibe/FockBeat.lean), [`Chirality.lean`](code/proof/Vibe/Chirality.lean), [`HolographicCode.lean`](code/proof/Vibe/HolographicCode.lean), [`HyperbolicTernaryQLDPCAndD4Isoperimetry.lean`](code/proof/Vibe/HyperbolicTernaryQLDPCAndD4Isoperimetry.lean), [`Bulk3434AutonomousQECAndThermalHorizon.lean`](code/proof/Vibe/Bulk3434AutonomousQECAndThermalHorizon.lean) |
+| **Gauge Theory and Yang-Mills** | Tests force-carrying gauge fields and strong-coupling mass gaps on `D₄`: proves unconditional 4D `D₄` Osterwalder-Schrader reflection positivity, strong-coupling `SU(2)` and `SU(3)` block Dobrushin mass gaps, 24-cell Balaban coercivity, and octahedral `GF(3)` gauge calculus while keeping the continuum Yang-Mills mass gap open. | [`D4MassGap.lean`](code/proof/Vibe/D4MassGap.lean), [`D4ReflectionPositivityAndQuantumLinkDTheory.lean`](code/proof/Vibe/D4ReflectionPositivityAndQuantumLinkDTheory.lean), [`D4BalabanCoercivityAndIntegratedArmGap.lean`](code/proof/Vibe/D4BalabanCoercivityAndIntegratedArmGap.lean), [`DynamicalQECAndGaugeClosure.lean`](code/proof/Vibe/DynamicalQECAndGaugeClosure.lean), [`OsterwalderSchraderContinuumMassGap.lean`](code/proof/Vibe/OsterwalderSchraderContinuumMassGap.lean) |
+| **Standard Model and Flavor** | Tests how particle charges, three generations, and flavor symmetries fit the 24-cell: formalizes `Spin(10)/ℤ₆` charge quantization, five-anomaly cancellation, minimum-action three-generation flux selection, `Spin(7)` chiral mirror gapping, and modular flavor stability while leaving continuous Yukawa ratios and the electroweak scale open. | [`StandardModelCore.lean`](code/proof/Vibe/StandardModelCore.lean), [`PlebanskiDarkFlux.lean`](code/proof/Vibe/PlebanskiDarkFlux.lean), [`ChiralGaugeSMG4D.lean`](code/proof/Vibe/ChiralGaugeSMG4D.lean), [`BreakthroughAlgebra.lean`](code/proof/Vibe/BreakthroughAlgebra.lean), [`ModularFlavorHiggs.lean`](code/proof/Vibe/ModularFlavorHiggs.lean) |
+| **Gravity and Black Holes** | Tests how discrete geometry recovers curved gravity and black-hole dynamics: proves linearized Einstein-Hilbert spin-2 uniqueness, discrete 4D Regge variation, and Schur-complement coarse-graining in Lean, verifies Schwarzschild exterior convergence and Lorentzian EPRL spin-foam dynamics in TypeScript and Rust, and keeps full non-perturbative 4D quantum gravity open. | [`PlebanskiDarkFlux.lean`](code/proof/Vibe/PlebanskiDarkFlux.lean), [`NonlinearGravityGR.lean`](code/proof/Vibe/NonlinearGravityGR.lean), [`NonlinearReggeEvaporation.lean`](code/proof/Vibe/NonlinearReggeEvaporation.lean), [`nonlinear-gravity-gr.ts`](test/verify/nonlinear-gravity-gr.ts), [`lorentzian-eprl-dynamical-collapse.ts`](test/verify/lorentzian-eprl-dynamical-collapse.ts) |
+| **Cosmology and Baryogenesis** | Tests vacuum-energy decoupling, matter-antimatter asymmetry, and sky observations: proves algebraic unimodular decoupling and sphaleron bounds in Lean while TypeScript and Rust suites fit Planck PR3, DESI DR2, Pantheon+, and LZ 2024 data, recording both viable regions and falsified models. | [`CosmologyRealDataAndBaryogenesis.lean`](code/proof/Vibe/CosmologyRealDataAndBaryogenesis.lean), [`LorentzYMUnimodularCC.lean`](code/proof/Vibe/LorentzYMUnimodularCC.lean), [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
+| **Reversible Computation** | Tests whether reversible signals on `{3,4,3,4}` can build general computers and fast memory: proves 3-counter Minsky universality via added local rules, trackless reversible gate assembly, conservative fluidic and 24-port pulse circuits, and logarithmic-diameter hyperbolic associative memory. | [`CounterUniversality3434.lean`](code/proof/Vibe/Compute/CounterUniversality3434.lean), [`ReversibleFluidicAndHoneycombPulseComputer.lean`](code/proof/Vibe/ReversibleFluidicAndHoneycombPulseComputer.lean), [`Associative3434.lean`](code/proof/Vibe/Compute/Associative3434.lean), [`reversible-pulse-sim.html`](view/reversible-pulse-sim.html) |
+| **Matter and Mind** | Tests where a localized system draws a physical boundary and acts reversibly without erasing history: formalizes strong-subadditivity quantum laminarity, Markov blankets, and Bennett-Landauer reversible counterfactual agency venting scratch wake into `≥ 18^D` shells, paired with TypeScript and Rust cross-lab EEG baselines while keeping the experience-first postulate and prospective `N = 84` trial explicit. | [`ExperientialUnityBoundary.lean`](code/proof/Vibe/ExperientialUnityBoundary.lean), [`FreeWillArchitectures3434.lean`](code/proof/Vibe/FreeWillArchitectures3434.lean), [`experiential-unity-boundary.md`](note/experiential-unity-boundary.md) |
 
 ## Proof Rigor and Anti-Cheat Controls
 
 Passing a typechecker only confirms syntactic validity, not that a theorem
-matches its title or avoids hollow definitions. After a blind five-seat
-referee audit documented in
+matches its title or avoids hollow definitions. After an internal blind
+five-seat audit documented in
 [`note/lean-proof-rigor-audit.md`](note/lean-proof-rigor-audit.md), `54`
 retired legacy modules were decoupled and removed from the active Lean corpus
 (preserved in git history under tag `v2.9.0`), weak theorems inside surviving
@@ -210,11 +228,11 @@ into every gate.
 
 | Control | Active Guarantee | Verification Entry Point |
 | --- | --- | --- |
-| **Active Lean `4.35.0` corpus** | `185` active modules on Mathlib `v4.35.0`, `1,136` audited headline theorems (`2,292` public declarations), `0 sorry`, `0` custom axioms, and `0 native_decide`. | [`code/proof/Vibe.lean`](code/proof/Vibe.lean), `pnpm check:lean` |
+| **Active Lean `4.35.0` corpus** | `185` active modules on Mathlib `v4.35.0`, `1,136` audited headline theorems (`2,292` public declarations), `0 sorry`, `0` custom axioms, and `0 native_decide` (unchecked native shortcut). | [`code/proof/Vibe.lean`](code/proof/Vibe.lean), `pnpm check:lean` |
 | **Transitive definition freeze** | Hashes `8,300` transitive `def` and `structure` bodies alongside theorem signatures so modifying an underlying definition fails closed. | [`code/proof/comparator.json`](code/proof/comparator.json) |
-| **Epistemic dependency graph** | Machine-checked `0`-cycle dependency graph enforcing strict layer ordering and zero imports from retired modules. | [`code/proof/assumption-dag.json`](code/proof/assumption-dag.json), `pnpm check:dag` |
+| **Epistemic dependency DAG** | Machine-checked `0`-cycle directed acyclic graph (DAG) enforcing strict layer ordering and zero imports from retired modules. | [`code/proof/assumption-dag.json`](code/proof/assumption-dag.json), `pnpm check:dag` |
 | **Boundary scope contracts** | Mandatory `Scope:` and `Does not prove:` docstrings enforced across all `72` active boundary modules (`27` effective bridge and `45` frontier boundary). | `pnpm check:lean` |
-| **Negative-control mutants** | `5/5` Lean compilation mutants, `11/11` in-memory TypeScript verification mutants, and `6/6` external-oracle mutants verified to fail closed when broken. | [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts), `pnpm check:verify`, `pnpm check:oracles` |
+| **Negative-control mutants** | `5/5` Lean compilation mutants, `11/11` in-memory TypeScript verification mutants, and `6/6` external-oracle mutants verified to fail closed when deliberately broken. | [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts), `pnpm check:verify`, [`external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts) |
 
 ### Repository Layout
 
@@ -241,43 +259,35 @@ and C verifiers.
   `excluded`, `0` `open`, verified by `pnpm check:model-table`).
 - [`test/experiment/`](test/experiment/) holds deterministic registered runs
   reproduced by code (`pnpm rerun E-GRV-0163`, `pnpm rerun E-FND-0190`).
-- [`text/`](text/) holds the LaTeX sources and compiled PDFs for the flagship
-  papers, and [`note/experimental-methodology.md`](note/experimental-methodology.md)
+- [`text/`](text/) holds the LaTeX sources and compiled PDFs for the papers,
+  and [`note/experimental-methodology.md`](note/experimental-methodology.md)
   with [`note/architecture.md`](note/architecture.md) document the grading
   rubric, controls, and codebase map.
 
 ## Inspect or Falsify
 
 Evaluating the whole archive is never required. Any single claim can be tested
-in isolation in under a minute.
-
-1. Run `npx tsx test/universe.ts` (`< 0.2 s`) and inspect
-   [`test/universe.ts`](test/universe.ts) directly to confirm zero
-   floating-point arithmetic and zero PRNG calls.
-2. Inspect any active Lean file in [`code/proof/Vibe/`](code/proof/Vibe/),
-   read the blind five-seat audit in
-   [`note/lean-proof-rigor-audit.md`](note/lean-proof-rigor-audit.md), run
-   `pnpm check:dag` and `pnpm check:lean -- --no-build` without installing
-   Lean, or run [`task/check-lean-mutants.ts`](task/check-lean-mutants.ts) to
-   verify all `5` Lean negative-control mutants (`LM1..LM5`).
-3. Run `pnpm check:verify` to exercise the gated verification suites and
-   `11/11` in-memory mutant controls, or `pnpm check:oracles` for the `6` live
-   external-oracle cross-checks and `6/6` oracle mutants.
-4. Review the active falsification targets at
-   [clue.surf/vibe/challenges](https://clue.surf/vibe/challenges) and
-   [clue.surf/vibe/objections](https://clue.surf/vibe/objections), and open an
-   issue if you find a circular hypothesis, hidden assumption, or numerical
-   discrepancy.
+in isolation in under a minute by inspecting [`test/universe.ts`](test/universe.ts)
+for zero floats or PRNGs, auditing any active file in
+[`code/proof/Vibe/`](code/proof/Vibe/) against
+[`note/lean-proof-rigor-audit.md`](note/lean-proof-rigor-audit.md), running any
+individual command below, or reviewing open falsification targets in
+[`note/open-challenges.md`](note/open-challenges.md) and opening an issue on
+any circular hypothesis, hidden assumption, or numerical discrepancy.
 
 ## External Verification Benchmarks
 
-Canonical empirical constants live in
+To ensure numbers and algebraic structures are never graded against internal
+assumptions alone, the repository cross-checks its constants, fits, and Lean
+definitions against independent public physics datasets, human EEG cohorts,
+and third-party formal libraries. Canonical empirical constants live in
 [`code/data/physical-constants.ts`](code/data/physical-constants.ts) with
 explicit provenance tags (`EXACT`, `CODATA_EVAL`, `PDG_AVERAGE`, `PDG_EVAL`,
 `PDG_FIT`, `PDG_LIMIT`, `DERIVED`) and are checked by the fail-closed 6-gate
 suite [`test/verify/external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts)
-(`pnpm check:oracles`, configurable via `VIBE_ORACLE_ROOT` or `--oracle-root`,
-with `6/6` automated negative-control mutants).
+in either standalone embedded mode (zero external downloads, `6/6` mutants) or
+strict live-mirror mode (`pnpm check:oracles`, requiring `VIBE_ORACLE_ROOT` or
+`--oracle-root`).
 
 ### Empirical Physics Datasets
 
@@ -307,7 +317,7 @@ with `6/6` automated negative-control mutants).
 ## Running Experiments and Dev Workflow
 
 ```sh
-# Base bare-rule kernel (< 0.2 s, zero install needed)
+# Base bare-rule kernel (< 0.2 s, without pnpm install)
 npx tsx test/universe.ts
 
 # Fast typecheck, base kernel, and library conformance checks (< 10 s)
@@ -317,26 +327,24 @@ pnpm test
 pnpm test:archive
 pnpm test:full
 
-# Rerun any single registered experiment by code
+# Rerun any single registered experiment by code or inspect recorded metrics
 pnpm rerun E-GRV-0163
-pnpm rerun E-FND-0190
-
-# Inspect recorded metrics for an experiment
 pnpm result E-FND-0188
 
 # Run any standalone verification script (zero imports)
 npx tsx test/verify/combes-thomas-d4-mass-gap.ts
 npx tsx test/verify/horizon-one-hop.ts
 
-# Run all gated verification suites + 11 in-memory mutant controls
+# Run all gated verification suites + 11/11 in-memory mutant controls
 pnpm check:verify
 
-# Run the live external-oracle cross-check + 6 oracle mutants
-pnpm check:oracles
+# Run external-oracle cross-check + 6/6 oracle mutants
+npx tsx test/verify/external-oracle-cross-check.ts  # standalone embedded mode (zero external downloads)
+pnpm check:oracles                                  # strict live-mirror mode (requires VIBE_ORACLE_ROOT or --oracle-root)
 
-# Verify the Lean 4.35.0 proof suite, transitive freeze, and Lean compilation mutants
+# Verify the Lean 4.35.0 proof suite, transitive freeze, DAG, and Lean compilation mutants
 pnpm check:lean
-pnpm check:lean -- --no-build   # structural + assumption DAG + BigInt audit without Lean installed
+pnpm check:lean -- --no-build   # structural + boundary scope + BigInt audit without Lean installed (skips assumption DAG freeze, run pnpm check:dag separately)
 pnpm check:dag                  # verify code/proof/assumption-dag.json (0 cycles, retired modules isolated)
 npx tsx --tsconfig tsconfig.json task/check-lean-mutants.ts  # 5/5 Lean negative-control mutants (LM1..LM5)
 
