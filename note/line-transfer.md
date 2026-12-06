@@ -10,7 +10,7 @@ is not a general rule: while K is idle it factors line by line (E-SPN-0157). Thi
 |D| + 2t <= L. Husk readings, readings that place several lines in space, K, every mixer and the dock-level vetoes
 never transfer.
 
-Probe: [`tmp/line-transfer-probe.ts`](../tmp/line-transfer-probe.ts) (seconds, one CPU, exact).
+Probe: archival scratch script `tmp/line-transfer-probe.ts` (seconds, one CPU, exact).
 
 ## 1. Lines on the two meshes
 
@@ -197,7 +197,7 @@ window, which this note did not check. Box totals (466,944 pairs made per cycle)
 **Argued from the code, not run.** That calm points never become held (`pairPiece`, and the stream moving a slot's
 vibe, point and open bit together).
 
-**Needs a run (M3 brief).**
+**Needs a dedicated high-memory run.**
 
 - R1, the one-line instrument. Extract U_line and run one line of m + 2T docks with the unrolled working vacuum.
   Reproduce E-QTM-0157 (beats 6 and 9 to 16) and E-RLT-0099 (7/256). Gate, fixed first: exact agreement with box
