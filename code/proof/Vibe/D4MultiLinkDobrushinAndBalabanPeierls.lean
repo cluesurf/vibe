@@ -1030,8 +1030,8 @@ private theorem dmbp_sparse_eval_eq (L : List (Fin 73 × ℤ)) (x : Fin 73 → �
       unfold dmbpSparseCoeff
       by_cases hEq : p.1 = j
       · have hB : (p.1 == j) = true := beq_iff_eq.mpr hEq
-        rw [if_pos hEq]
         simp only [List.filter_cons, hB, ↓reduceIte, List.map_cons, dmbpSumZ, Int.cast_add]
+        split_ifs
         ring
       · have hB : (p.1 == j) = false := beq_eq_false_iff_ne.mpr hEq
         simp only [List.filter_cons, hB, Bool.false_eq_true, ↓reduceIte, hEq, zero_add]

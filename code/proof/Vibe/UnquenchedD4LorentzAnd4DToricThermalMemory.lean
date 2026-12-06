@@ -575,11 +575,11 @@ private theorem udlt_lapD4_face (t : ℝ) :
       udlt_posRoot_dot_face_int k]
     by_cases h0 : k.val = 0
     · have hNot29 : ¬ (2 ≤ k.val ∧ k.val ≤ 9) := by omega
-      rw [if_pos h0, if_pos h0, if_neg hNot29]
+      split_ifs
       simp only [Int.cast_ofNat, add_zero]
       rw [hDouble]
     · by_cases h29 : 2 ≤ k.val ∧ k.val ≤ 9
-      · rw [if_neg h0, if_neg h0, if_pos h29, if_pos h29]
+      · split_ifs
         simp only [Int.cast_one, one_mul, zero_add]
       · simp only [h0, h29, ↓reduceIte, Int.cast_zero, zero_mul, Real.cos_zero, sub_self, add_zero]
   simp_rw [hEach]

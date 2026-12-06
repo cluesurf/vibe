@@ -140,8 +140,9 @@ private theorem shb_cw_upper_q {n : ℕ}
       have hFact :
           (∑ j : Fin n, A i j * (w j / w i) * (x i * x i)) =
           ((∑ j : Fin n, A i j * w j) / w i) * (x i * x i) := by
-        rw [Finset.sum_div, Finset.sum_mul]
+        rw [div_eq_mul_inv, Finset.sum_mul, Finset.sum_mul]
         refine Finset.sum_congr rfl fun j _ => ?_
+        rw [div_eq_mul_inv]
         ring
       rw [hFact]
       have hDiv : (∑ j : Fin n, A i j * w j) / w i ≤ U := by
@@ -512,7 +513,12 @@ private theorem shb_q3MassVec_lin (z : ShbVec3) :
       let p := Vibe.sseQ3MassVec Vibe.sseCF1Om z (d + 2)
       (shbCQ3 1 1 * p.1 + shbCQ3 1 2 * p.2, shbCQ3 2 1 * p.1 + shbCQ3 2 2 * p.2)) := by
   refine ⟨?_, ?_, ?_⟩
-  · unfold Vibe.sseQ3MassVec shbCP1; dsimp only
+  · have hL : Vibe.sseQ3MassVec Vibe.sseCF1Om z 1 =
+        (Vibe.sseTableSum (fun p => Vibe.sseCF1Om p.1 * Vibe.sseCF1Om p.2 *
+            (match Vibe.sseOrbitS1 p.1 with | 1 => z.1 | 2 => z.2.1 | _ => z.2.2)) (Vibe.sseM1Tbl 1),
+         Vibe.sseTableSum (fun p => Vibe.sseCF1Om p.1 * Vibe.sseCF1Om p.2 *
+            (match Vibe.sseOrbitS1 p.1 with | 1 => z.1 | 2 => z.2.1 | _ => z.2.2)) (Vibe.sseM1Tbl 2)) := rfl
+    rw [hL]; unfold shbCP1
     rw [shb_tableSum_split3_pair _ _ z shb_tbl_s1_ranges.2.2.2.1,
         shb_tableSum_split3_pair _ _ z shb_tbl_s1_ranges.2.2.2.2.1]
   · have hL : Vibe.sseQ3MassVec Vibe.sseCF1Om z 2 =
@@ -539,42 +545,86 @@ private theorem shb_sliceAt_eq_dot3 (W : ℕ → ℕ) (k m : ℕ) :
         shbDot3 (shbCSlice m) (Vibe.sseZVec Vibe.sseCF1Om (match m with | 0 => k - 1 | _ => k - m)) := by
   cases m with
   | zero =>
-    unfold Vibe.sseCF1SliceAt shbDot3 shbCSlice shbCM0; dsimp only
-    have hV1 := shb_tableSum_split3 (Vibe.sseInOrbitTbl 1) (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o) (Vibe.sseZVec Vibe.sseCF1Om (k - 1)) shb_tbl_s1_ranges.1
-    have hV2 := shb_tableSum_split3 (Vibe.sseInOrbitTbl 2) (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o) (Vibe.sseZVec Vibe.sseCF1Om (k - 1)) shb_tbl_s1_ranges.2.1
-    have hV3 := shb_tableSum_split3 (Vibe.sseInOrbitTbl 3) (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o) (Vibe.sseZVec Vibe.sseCF1Om (k - 1)) shb_tbl_s1_ranges.2.2.1
-    have hOuter := shb_tableSum_split3 (Vibe.sseInOrbitTbl 1) (fun o => Vibe.sseCF1Om o * Vibe.sseCF1V o)
-      (Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o * Vibe.sseZAt Vibe.sseCF1Om (k - 1) (Vibe.sseOrbitS1 o)) (Vibe.sseInOrbitTbl 1),
-       Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o * Vibe.sseZAt Vibe.sseCF1Om (k - 1) (Vibe.sseOrbitS1 o)) (Vibe.sseInOrbitTbl 2),
-       Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o * Vibe.sseZAt Vibe.sseCF1Om (k - 1) (Vibe.sseOrbitS1 o)) (Vibe.sseInOrbitTbl 3))
-      shb_tbl_s1_ranges.1
-    rw [hOuter]; unfold Vibe.sseZAt; dsimp only; rw [hV1, hV2, hV3]
-    rw [Nat.mul_left_comm 48 (W k * W (k + 1))]
-    apply congrArg (W k * W (k + 1) * ·)
-    simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc]; omega
+    unfold shbDot3 shbCSlice shbCM0; dsimp only
+    let z := Vibe.sseZVec Vibe.sseCF1Om (k - 1)
+    let v1 := Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o *
+      (match Vibe.sseOrbitS1 o with | 1 => z.1 | 2 => z.2.1 | _ => z.2.2)) (Vibe.sseInOrbitTbl 1)
+    let v2 := Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o *
+      (match Vibe.sseOrbitS1 o with | 1 => z.1 | 2 => z.2.1 | _ => z.2.2)) (Vibe.sseInOrbitTbl 2)
+    let v3 := Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o *
+      (match Vibe.sseOrbitS1 o with | 1 => z.1 | 2 => z.2.1 | _ => z.2.2)) (Vibe.sseInOrbitTbl 3)
+    have hL : Vibe.sseCF1SliceAt W Vibe.sseCF1Om Vibe.sseCF1V k 0 =
+        48 * (W k * W (k + 1) * Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1V o *
+          (match Vibe.sseOrbitS1 o with | 1 => (v1, v2, v3).1 | 2 => (v1, v2, v3).2.1 | _ => (v1, v2, v3).2.2)) (Vibe.sseInOrbitTbl 1)) := rfl
+    have hV1 := shb_tableSum_split3 (Vibe.sseInOrbitTbl 1) (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o) z shb_tbl_s1_ranges.1
+    have hV2 := shb_tableSum_split3 (Vibe.sseInOrbitTbl 2) (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o) z shb_tbl_s1_ranges.2.1
+    have hV3 := shb_tableSum_split3 (Vibe.sseInOrbitTbl 3) (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o) z shb_tbl_s1_ranges.2.2.1
+    have hOuter := shb_tableSum_split3 (Vibe.sseInOrbitTbl 1) (fun o => Vibe.sseCF1Om o * Vibe.sseCF1V o) (v1, v2, v3) shb_tbl_s1_ranges.1
+    rw [hL, hOuter]; dsimp only [v1, v2, v3]; rw [hV1, hV2, hV3]; dsimp only [z]
+    have hAlg : ∀ (ww b1 b2 b3 a11 a12 a13 a21 a22 a23 a31 a32 a33 z1 z2 z3 : ℕ),
+        48 * (ww * (b1 * (a11 * z1 + a12 * z2 + a13 * z3) +
+                    b2 * (a21 * z1 + a22 * z2 + a23 * z3) +
+                    b3 * (a31 * z1 + a32 * z2 + a33 * z3))) =
+        ww * (48 * (b1 * a11 + b2 * a21 + b3 * a31) * z1 +
+              48 * (b1 * a12 + b2 * a22 + b3 * a32) * z2 +
+              48 * (b1 * a13 + b2 * a23 + b3 * a33) * z3) := by
+      intro ww b1 b2 b3 a11 a12 a13 a21 a22 a23 a31 a32 a33 z1 z2 z3; ring
+    exact hAlg _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
   | succ m' =>
     cases m' with
     | zero =>
-      unfold Vibe.sseCF1SliceAt shbDot3 shbCSlice shbCM1V; dsimp only
-      rw [shb_tableSum_split3_pair _ _ _ shb_tbl_s1_ranges.2.2.2.1,
-          shb_tableSum_split3_pair _ _ _ shb_tbl_s1_ranges.2.2.2.2.1]
-      rw [Nat.mul_left_comm 48 (W k * W k)]
-      apply congrArg (W k * W k * ·)
-      simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc]; omega
+      let z := Vibe.sseZVec Vibe.sseCF1Om (k - 1)
+      have hL : Vibe.sseCF1SliceAt W Vibe.sseCF1Om Vibe.sseCF1V k 1 =
+          48 * (W k * W k *
+            (8 * Vibe.sseTableSum (fun p => Vibe.sseCF1Om p.1 * Vibe.sseCF1Om p.2 * Vibe.sseCF1V p.1 * Vibe.sseCF1V p.2 *
+                (match Vibe.sseOrbitS1 p.1 with | 1 => z.1 | 2 => z.2.1 | _ => z.2.2)) (Vibe.sseM1Tbl 1) +
+            12 * Vibe.sseTableSum (fun p => Vibe.sseCF1Om p.1 * Vibe.sseCF1Om p.2 * Vibe.sseCF1V p.1 * Vibe.sseCF1V p.2 *
+                (match Vibe.sseOrbitS1 p.1 with | 1 => z.1 | 2 => z.2.1 | _ => z.2.2)) (Vibe.sseM1Tbl 2))) := rfl
+      rw [hL]; unfold shbDot3 shbCSlice shbCM1V; dsimp only
+      rw [shb_tableSum_split3_pair _ _ z shb_tbl_s1_ranges.2.2.2.1,
+          shb_tableSum_split3_pair _ _ z shb_tbl_s1_ranges.2.2.2.2.1]
+      dsimp only [z]
+      have hAlg : ∀ (ww x1 x2 x3 y1 y2 y3 z1 z2 z3 : ℕ),
+          48 * (ww * (8 * (x1 * z1 + x2 * z2 + x3 * z3) + 12 * (y1 * z1 + y2 * z2 + y3 * z3))) =
+          ww * (48 * (8 * x1 + 12 * y1) * z1 + 48 * (8 * x2 + 12 * y2) * z2 + 48 * (8 * x3 + 12 * y3) * z3) := by
+        intro ww x1 x2 x3 y1 y2 y3 z1 z2 z3; ring
+      exact hAlg _ _ _ _ _ _ _ _ _ _
     | succ m'' =>
       cases m'' with
       | zero =>
-        unfold Vibe.sseCF1SliceAt shbDot3 shbCSlice shbCM2V; dsimp only
-        rw [shb_tableSum_split2_pair _ _ _ shb_tbl_s1_ranges.2.2.2.2.2.1,
-            shb_tableSum_split2_pair _ _ _ shb_tbl_s1_ranges.2.2.2.2.2.2.1,
-            (shb_q3MassVec_lin (Vibe.sseZVec Vibe.sseCF1Om (k - 2))).1]
-        rw [Nat.mul_left_comm 48 (W k * W k)]
-        apply congrArg (W k * W k * ·)
-        simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc]; omega
+        let p1 := Vibe.sseQ3MassVec Vibe.sseCF1Om (Vibe.sseZVec Vibe.sseCF1Om (k - 2)) 1
+        have hL : Vibe.sseCF1SliceAt W Vibe.sseCF1Om Vibe.sseCF1V k 2 =
+            48 * (W k * W k *
+              (8 * Vibe.sseTableSum (fun p => Vibe.sseCF1Om p.1 * Vibe.sseCF1Om p.2 * Vibe.sseCF1V p.1 * Vibe.sseCF1V p.2 *
+                  (match Vibe.sseOrbitS1 p.1 with | 1 => p1.1 | _ => p1.2)) (Vibe.sseM2Tbl 1) +
+              12 * Vibe.sseTableSum (fun p => Vibe.sseCF1Om p.1 * Vibe.sseCF1Om p.2 * Vibe.sseCF1V p.1 * Vibe.sseCF1V p.2 *
+                  (match Vibe.sseOrbitS1 p.1 with | 1 => p1.1 | _ => p1.2)) (Vibe.sseM2Tbl 2))) := rfl
+        rw [hL]; unfold shbDot3 shbCSlice shbCM2V; dsimp only
+        rw [shb_tableSum_split2_pair _ _ p1 shb_tbl_s1_ranges.2.2.2.2.2.1,
+            shb_tableSum_split2_pair _ _ p1 shb_tbl_s1_ranges.2.2.2.2.2.2.1]
+        dsimp only [p1]
+        rw [(shb_q3MassVec_lin (Vibe.sseZVec Vibe.sseCF1Om (k - 2))).1]
+        dsimp only
+        have hAlg : ∀ (ww x1 x2 y1 y2 a11 a12 a13 a21 a22 a23 z1 z2 z3 : ℕ),
+            48 * (ww * (8 * (x1 * (a11 * z1 + a12 * z2 + a13 * z3) + x2 * (a21 * z1 + a22 * z2 + a23 * z3)) +
+                       12 * (y1 * (a11 * z1 + a12 * z2 + a13 * z3) + y2 * (a21 * z1 + a22 * z2 + a23 * z3)))) =
+            ww * ((48 * (8 * x1 + 12 * y1) * a11 + 48 * (8 * x2 + 12 * y2) * a21) * z1 +
+                  (48 * (8 * x1 + 12 * y1) * a12 + 48 * (8 * x2 + 12 * y2) * a22) * z2 +
+                  (48 * (8 * x1 + 12 * y1) * a13 + 48 * (8 * x2 + 12 * y2) * a23) * z3) := by
+          intro ww x1 x2 y1 y2 a11 a12 a13 a21 a22 a23 z1 z2 z3; ring
+        exact hAlg _ _ _ _ _ _ _ _ _ _ _ _ _ _
       | succ d =>
-        unfold Vibe.sseCF1SliceAt shbDot3 shbCSlice; dsimp only
-        rw [shb_tableSum_split2 _ _ _ shb_tbl_s1_ranges.2.2.2.2.2.2.2.1,
-            shb_tableSum_split2 _ _ _ shb_tbl_s1_ranges.2.2.2.2.2.2.2.2]
+        let prev := Vibe.sseQ3MassVec Vibe.sseCF1Om (Vibe.sseZVec Vibe.sseCF1Om (k - (d + 3))) (d + 2)
+        have hL : Vibe.sseCF1SliceAt W Vibe.sseCF1Om Vibe.sseCF1V k (d + 3) =
+            48 * (W k * W k *
+              (8 * Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o * Vibe.sseCF1V o *
+                  (match Vibe.sseOrbitS1 o with | 1 => prev.1 | _ => prev.2)) (Vibe.sseQ3InTbl 1) +
+              12 * Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o * Vibe.sseCF1V o *
+                  (match Vibe.sseOrbitS1 o with | 1 => prev.1 | _ => prev.2)) (Vibe.sseQ3InTbl 2))) := rfl
+        rw [hL]; unfold shbDot3 shbCSlice; dsimp only
+        rw [shb_tableSum_split2 _ _ prev shb_tbl_s1_ranges.2.2.2.2.2.2.2.1,
+            shb_tableSum_split2 _ _ prev shb_tbl_s1_ranges.2.2.2.2.2.2.2.2]
+        dsimp only [prev]
         have hStep1 : ∀ (ww x1 x2 y1 y2 p1 p2 : ℕ),
             48 * (ww * (8 * (x1 * p1 + x2 * p2) + 12 * (y1 * p1 + y2 * p2))) =
             ww * (48 * (8 * x1 + 12 * y1) * p1 + 48 * (8 * x2 + 12 * y2) * p2) := by
@@ -619,13 +669,16 @@ private theorem shb_cf1NormSq_term_eq (W : ℕ → ℕ) (k : ℕ) :
        96 * Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o * Vibe.sseCF1V o * Vibe.sseZAt Vibe.sseCF1Om (k - 1) (Vibe.sseOrbitS1 o)) (Vibe.sseInOrbitTbl 2) +
        96 * Vibe.sseTableSum (fun o => Vibe.sseCF1Om o * Vibe.sseCF1Om o * Vibe.sseCF1V o * Vibe.sseCF1V o * Vibe.sseZAt Vibe.sseCF1Om (k - 1) (Vibe.sseOrbitS1 o)) (Vibe.sseInOrbitTbl 3)) =
     W k * W k * shbDot3 (shbCDen 1, shbCDen 2, shbCDen 3) (Vibe.sseZVec Vibe.sseCF1Om (k - 1)) := by
-  unfold Vibe.sseZAt; dsimp only
-  rw [shb_tableSum_split3 _ _ (Vibe.sseZVec Vibe.sseCF1Om (k - 1)) shb_tbl_s1_ranges.1,
-      shb_tableSum_split3 _ _ (Vibe.sseZVec Vibe.sseCF1Om (k - 1)) shb_tbl_s1_ranges.2.1,
-      shb_tableSum_split3 _ _ (Vibe.sseZVec Vibe.sseCF1Om (k - 1)) shb_tbl_s1_ranges.2.2.1]
-  unfold shbDot3 shbCDen
+  let z := Vibe.sseZVec Vibe.sseCF1Om (k - 1)
+  have hZ : ∀ s, Vibe.sseZAt Vibe.sseCF1Om (k - 1) s =
+      match s with | 1 => z.1 | 2 => z.2.1 | _ => z.2.2 := fun _ => rfl
+  simp_rw [hZ]
+  rw [shb_tableSum_split3 _ _ z shb_tbl_s1_ranges.1,
+      shb_tableSum_split3 _ _ z shb_tbl_s1_ranges.2.1,
+      shb_tableSum_split3 _ _ z shb_tbl_s1_ranges.2.2.1]
+  unfold shbDot3 shbCDen; dsimp only [z]
   apply congrArg (W k * W k * ·)
-  simp only [Nat.mul_add, Nat.add_mul, Nat.mul_assoc]; omega
+  ring
 
 private def shbZHist (m : ShbMat3) : ℕ → List ShbVec3
   | 0 => [(0, 0, 0)]
@@ -638,14 +691,19 @@ private theorem shb_zHist_getD :
     ∀ (k m : ℕ), m ≤ k →
       Vibe.sseListGetD (0, 0, 0) (shbZHist shbMatZ k) m = Vibe.sseZVec Vibe.sseCF1Om (k - m) := by
   intro k; induction k with
-  | zero => intro m hm; have : m = 0 := by omega; subst this; rfl
+  | zero =>
+    intro m hm
+    have hm0 : m = 0 := by omega
+    subst hm0; rfl
   | succ k1 ih =>
     intro m hm
     cases k1 with
     | zero =>
       cases m with
       | zero => rfl
-      | succ m1 => have : m1 = 0 := by omega; subst this; rfl
+      | succ m1 =>
+        have hm1 : m1 = 0 := by omega
+        subst hm1; rfl
     | succ k2 =>
       cases m with
       | zero =>
@@ -679,9 +737,8 @@ private theorem shb_cf1FastGo_eq (M : ℕ) (W : ℕ → ℕ) (n : ℕ) :
     shbCF1FastGo M W (shbCDen 1, shbCDen 2, shbCDen 3) (shbRangeMap shbCSlice 0 (M + 1)) (n + 1)
       (shbZHist shbMatZ n) =
     (Vibe.sseCF1NormSq n W Vibe.sseCF1Om Vibe.sseCF1V, Vibe.sseCF1QuadTrunc n M W Vibe.sseCF1Om Vibe.sseCF1V) := by
-  let cDen : ShbVec3 := (shbCDen 1, shbCDen 2, shbCDen 3)
-  let cSl := shbRangeMap shbCSlice 0 (M + 1)
-  have hCSl : ∀ m : ℕ, m < M + 1 → Vibe.sseListGetD (0, 0, 0) cSl m = shbCSlice m := by
+  have hCSl : ∀ m : ℕ, m < M + 1 →
+      Vibe.sseListGetD (0, 0, 0) (shbRangeMap shbCSlice 0 (M + 1)) m = shbCSlice m := by
     intro m hm; have h := shb_rangeMap_listGetD shbCSlice (0, 0, 0) 0 (M + 1) m hm
     simp only [Nat.zero_add] at h; exact h
   have hTail : ∀ r : ℕ, (match shbZHist shbMatZ (r + 1) with | _ :: tl => tl | [] => []) = shbZHist shbMatZ r := by
@@ -902,11 +959,11 @@ private theorem shb_cf1TreePair_eq (K M d : ℕ) (W : ℕ → ℕ)
       have hmk : m < k := by omega
       simp only [hmk, ↓reduceIte, hCSl m hm, shb_sliceAt_eq_dot3]
       cases m with
-      | zero => have h0 := hWin 0 (by omega); simp only [Nat.sub_zero] at h0; rw [h0]
+      | zero => have h0 := hWin 0 (by omega); simp only [Nat.sub_zero] at h0; rw [h0]; rfl
       | succ m' =>
         have hm' := hWin m' (by omega)
         have hSub : k - 1 - m' = k - (m' + 1) := by omega
-        rw [hSub] at hm'; rw [hm']
+        rw [hSub] at hm'; rw [hm']; rfl
   have hTree : ∀ (t lo : ℕ), lo ≥ M + 1 →
       shbCF1TreeSum K M W cDen cSl pows t lo (Vibe.sseZVec Vibe.sseCF1Om (lo - M)) =
         shbSumPairRange (fun k => if k ≤ K then shbCF1PairAt M W k else (0, 0)) lo (2 ^ t) := by
@@ -980,7 +1037,7 @@ theorem thm_shb_sharper_cf1_and_depth4_spectral_bracket :
     (Vibe.sseCFExactNormSq 200 shbCF1Win200 Vibe.sseCF1Om Vibe.sseCF1V > 0) ∧
     (500 * (48 * Vibe.sseCFExactUp0Quad 200 shbCF1Win200 Vibe.sseCF1Om Vibe.sseCF1V) >
       5707 * Vibe.sseCFExactNormSq 200 shbCF1Win200 Vibe.sseCF1Om Vibe.sseCF1V) ∧
-    (∀ u : Fin 2197, Vibe.SpectralDepth4Data.d4RowSumRat u.val ≤ (237833635627383 : ℚ) / 20779385000000) ∧
+    (∀ u : Fin 2197, Vibe.SpectralDepth4Bracket.d4RowSumRat u.val ≤ (237833635627383 : ℚ) / 20779385000000) ∧
     ((913 : ℚ) / 80 < (5707 : ℚ) / 500 ∧
      (5707 : ℚ) / 500 < (237833635627383 : ℚ) / 20779385000000 ∧
      (237833635627383 : ℚ) / 20779385000000 < (387141227 : ℚ) / 33670000) ∧
@@ -1107,6 +1164,12 @@ def shbNonSqRefl5 : ShbMat5 :=
 /-- Convenience constructor for `Fin 24` generator indices. -/
 def shbF24 (n : ℕ) (h : n < 24 := by decide) : Fin 24 := ⟨n, h⟩
 
+private theorem shb_add5_mod5 (a0 a1 a2 a3 a4 b0 b1 b2 b3 b4 : ℕ)
+    (h0 : a0 % 5 = b0 % 5) (h1 : a1 % 5 = b1 % 5) (h2 : a2 % 5 = b2 % 5)
+    (h3 : a3 % 5 = b3 % 5) (h4 : a4 % 5 = b4 % 5) :
+    (a0 + a1 + a2 + a3 + a4) % 5 = (b0 + b1 + b2 + b3 + b4) % 5 := by
+  omega
+
 private theorem shb_mulMat5_assoc (A B C : ShbMat5) :
     shbMulMat5 (shbMulMat5 A B) C = shbMulMat5 A (shbMulMat5 B C) := by
   funext i j
@@ -1126,8 +1189,8 @@ private theorem shb_mulMat5_assoc (A B C : ShbMat5) :
        ((A i 0).val * (B 0 1).val + (A i 1).val * (B 1 1).val + (A i 2).val * (B 2 1).val + (A i 3).val * (B 3 1).val + (A i 4).val * (B 4 1).val) * (C 1 j).val +
        ((A i 0).val * (B 0 2).val + (A i 1).val * (B 1 2).val + (A i 2).val * (B 2 2).val + (A i 3).val * (B 3 2).val + (A i 4).val * (B 4 2).val) * (C 2 j).val +
        ((A i 0).val * (B 0 3).val + (A i 1).val * (B 1 3).val + (A i 2).val * (B 2 3).val + (A i 3).val * (B 3 3).val + (A i 4).val * (B 4 3).val) * (C 3 j).val +
-       ((A i 0).val * (B 0 4).val + (A i 1).val * (B 1 4).val + (A i 2).val * (B 2 4).val + (A i 3).val * (B 3 4).val + (A i 4).val * (B 4 4).val) * (C 4 j).val) % 5 := by
-    simp only [Nat.add_mod, hMod, Nat.mod_mod]
+       ((A i 0).val * (B 0 4).val + (A i 1).val * (B 1 4).val + (A i 2).val * (B 2 4).val + (A i 3).val * (B 3 4).val + (A i 4).val * (B 4 4).val) * (C 4 j).val) % 5 :=
+    shb_add5_mod5 _ _ _ _ _ _ _ _ _ _ (hMod _ _) (hMod _ _) (hMod _ _) (hMod _ _) (hMod _ _)
   have hR :
       ((A i 0).val * (((B 0 0).val * (C 0 j).val + (B 0 1).val * (C 1 j).val + (B 0 2).val * (C 2 j).val + (B 0 3).val * (C 3 j).val + (B 0 4).val * (C 4 j).val) % 5) +
        (A i 1).val * (((B 1 0).val * (C 0 j).val + (B 1 1).val * (C 1 j).val + (B 1 2).val * (C 2 j).val + (B 1 3).val * (C 3 j).val + (B 1 4).val * (C 4 j).val) % 5) +
@@ -1138,8 +1201,8 @@ private theorem shb_mulMat5_assoc (A B C : ShbMat5) :
        (A i 1).val * ((B 1 0).val * (C 0 j).val + (B 1 1).val * (C 1 j).val + (B 1 2).val * (C 2 j).val + (B 1 3).val * (C 3 j).val + (B 1 4).val * (C 4 j).val) +
        (A i 2).val * ((B 2 0).val * (C 0 j).val + (B 2 1).val * (C 1 j).val + (B 2 2).val * (C 2 j).val + (B 2 3).val * (C 3 j).val + (B 2 4).val * (C 4 j).val) +
        (A i 3).val * ((B 3 0).val * (C 0 j).val + (B 3 1).val * (C 1 j).val + (B 3 2).val * (C 2 j).val + (B 3 3).val * (C 3 j).val + (B 3 4).val * (C 4 j).val) +
-       (A i 4).val * ((B 4 0).val * (C 0 j).val + (B 4 1).val * (C 1 j).val + (B 4 2).val * (C 2 j).val + (B 4 3).val * (C 3 j).val + (B 4 4).val * (C 4 j).val)) % 5 := by
-    simp only [Nat.add_mod, hModR, Nat.mod_mod]
+       (A i 4).val * ((B 4 0).val * (C 0 j).val + (B 4 1).val * (C 1 j).val + (B 4 2).val * (C 2 j).val + (B 4 3).val * (C 3 j).val + (B 4 4).val * (C 4 j).val)) % 5 :=
+    shb_add5_mod5 _ _ _ _ _ _ _ _ _ _ (hModR _ _) (hModR _ _) (hModR _ _) (hModR _ _) (hModR _ _)
   rw [hL, hR]
   congr 1
   ring
@@ -1170,8 +1233,8 @@ private theorem shb_applyMat5_mul (A B : ShbMat5) (v : ShbVec5) :
        ((A i 0).val * (B 0 1).val + (A i 1).val * (B 1 1).val + (A i 2).val * (B 2 1).val + (A i 3).val * (B 3 1).val + (A i 4).val * (B 4 1).val) * (v 1).val +
        ((A i 0).val * (B 0 2).val + (A i 1).val * (B 1 2).val + (A i 2).val * (B 2 2).val + (A i 3).val * (B 3 2).val + (A i 4).val * (B 4 2).val) * (v 2).val +
        ((A i 0).val * (B 0 3).val + (A i 1).val * (B 1 3).val + (A i 2).val * (B 2 3).val + (A i 3).val * (B 3 3).val + (A i 4).val * (B 4 3).val) * (v 3).val +
-       ((A i 0).val * (B 0 4).val + (A i 1).val * (B 1 4).val + (A i 2).val * (B 2 4).val + (A i 3).val * (B 3 4).val + (A i 4).val * (B 4 4).val) * (v 4).val) % 5 := by
-    simp only [Nat.add_mod, hMod, Nat.mod_mod]
+       ((A i 0).val * (B 0 4).val + (A i 1).val * (B 1 4).val + (A i 2).val * (B 2 4).val + (A i 3).val * (B 3 4).val + (A i 4).val * (B 4 4).val) * (v 4).val) % 5 :=
+    shb_add5_mod5 _ _ _ _ _ _ _ _ _ _ (hMod _ _) (hMod _ _) (hMod _ _) (hMod _ _) (hMod _ _)
   have hR :
       ((A i 0).val * (((B 0 0).val * (v 0).val + (B 0 1).val * (v 1).val + (B 0 2).val * (v 2).val + (B 0 3).val * (v 3).val + (B 0 4).val * (v 4).val) % 5) +
        (A i 1).val * (((B 1 0).val * (v 0).val + (B 1 1).val * (v 1).val + (B 1 2).val * (v 2).val + (B 1 3).val * (v 3).val + (B 1 4).val * (v 4).val) % 5) +
@@ -1182,8 +1245,8 @@ private theorem shb_applyMat5_mul (A B : ShbMat5) (v : ShbVec5) :
        (A i 1).val * ((B 1 0).val * (v 0).val + (B 1 1).val * (v 1).val + (B 1 2).val * (v 2).val + (B 1 3).val * (v 3).val + (B 1 4).val * (v 4).val) +
        (A i 2).val * ((B 2 0).val * (v 0).val + (B 2 1).val * (v 1).val + (B 2 2).val * (v 2).val + (B 2 3).val * (v 3).val + (B 2 4).val * (v 4).val) +
        (A i 3).val * ((B 3 0).val * (v 0).val + (B 3 1).val * (v 1).val + (B 3 2).val * (v 2).val + (B 3 3).val * (v 3).val + (B 3 4).val * (v 4).val) +
-       (A i 4).val * ((B 4 0).val * (v 0).val + (B 4 1).val * (v 1).val + (B 4 2).val * (v 2).val + (B 4 3).val * (v 3).val + (B 4 4).val * (v 4).val)) % 5 := by
-    simp only [Nat.add_mod, hModR, Nat.mod_mod]
+       (A i 4).val * ((B 4 0).val * (v 0).val + (B 4 1).val * (v 1).val + (B 4 2).val * (v 2).val + (B 4 3).val * (v 3).val + (B 4 4).val * (v 4).val)) % 5 :=
+    shb_add5_mod5 _ _ _ _ _ _ _ _ _ _ (hModR _ _) (hModR _ _) (hModR _ _) (hModR _ _) (hModR _ _)
   rw [hL, hR]
   congr 1
   ring
@@ -1229,19 +1292,17 @@ private theorem shb_wordMat5_rev_mul (w : List (Fin 24)) :
   induction w with
   | nil => exact shb_mulMat5_id_left shbIdMat5
   | cons g rest ih =>
-    simp only [List.reverse_cons, shbWordMat5, shb_wordMat5_append]
-    rw [shb_mulMat5_assoc, ← shb_mulMat5_assoc (shbWordMat5 [g])]
-    have hG : shbMulMat5 (shbWordMat5 [g]) (shbRefl5 g) = shbIdMat5 := by
-      simp only [shbWordMat5, shb_mulMat5_id_right]
-      exact shb_refl5_invol_orth_comm.2.1 g
-    rw [hG, shb_mulMat5_id_left, ih]
+    simp only [List.reverse_cons, shbWordMat5, shb_wordMat5_append, shb_mulMat5_id_right]
+    rw [shb_mulMat5_assoc, ← shb_mulMat5_assoc (shbRefl5 g),
+      shb_refl5_invol_orth_comm.2.1 g, shb_mulMat5_id_left, ih]
 
 private theorem shb_isOrth5_preserve_dot (M : ShbMat5) (hM : shbIsOrth5 M) (u v : ShbVec5) :
     shbDotEta5 (shbApplyMat5 M u) (shbApplyMat5 M v) = shbDotEta5 u v := by
   have hMod : ∀ x y : ℕ, (x % 5 * (y % 5)) % 5 = (x * y) % 5 := fun x y => by
     rw [Nat.mul_mod, Nat.mod_mod, Nat.mod_mod, ← Nat.mul_mod]
   have hMod3 : ∀ c x y : ℕ, (c * (x % 5) * (y % 5)) % 5 = (c * x * y) % 5 := fun c x y => by
-    rw [Nat.mul_assoc, Nat.mul_mod, hMod, ← Nat.mul_mod, ← Nat.mul_assoc]
+    rw [Nat.mul_mod (c * (x % 5)), Nat.mul_mod c (x % 5), Nat.mod_mod, Nat.mod_mod,
+      ← Nat.mul_mod c x, ← Nat.mul_mod (c * x) y]
   have hCol : ∀ j k : Fin 5,
       (4 * (M 0 j).val * (M 0 k).val + (M 1 j).val * (M 1 k).val + (M 2 j).val * (M 2 k).val +
        (M 3 j).val * (M 3 k).val + (M 4 j).val * (M 4 k).val) % 5 =
@@ -1277,8 +1338,8 @@ private theorem shb_isOrth5_preserve_dot (M : ShbMat5) (hM : shbIsOrth5 M) (u v 
        ((M 3 0).val * (u 0).val + (M 3 1).val * (u 1).val + (M 3 2).val * (u 2).val + (M 3 3).val * (u 3).val + (M 3 4).val * (u 4).val) *
            ((M 3 0).val * (v 0).val + (M 3 1).val * (v 1).val + (M 3 2).val * (v 2).val + (M 3 3).val * (v 3).val + (M 3 4).val * (v 4).val) +
        ((M 4 0).val * (u 0).val + (M 4 1).val * (u 1).val + (M 4 2).val * (u 2).val + (M 4 3).val * (u 3).val + (M 4 4).val * (u 4).val) *
-           ((M 4 0).val * (v 0).val + (M 4 1).val * (v 1).val + (M 4 2).val * (v 2).val + (M 4 3).val * (v 3).val + (M 4 4).val * (v 4).val)) % 5 := by
-    simp only [Nat.add_mod, hMod3, hMod, Nat.mod_mod]
+           ((M 4 0).val * (v 0).val + (M 4 1).val * (v 1).val + (M 4 2).val * (v 2).val + (M 4 3).val * (v 3).val + (M 4 4).val * (v 4).val)) % 5 :=
+    shb_add5_mod5 _ _ _ _ _ _ _ _ _ _ (hMod3 4 _ _) (hMod _ _) (hMod _ _) (hMod _ _) (hMod _ _)
   rw [hStrip]
   have hGroup :
       4 * ((M 0 0).val * (u 0).val + (M 0 1).val * (u 1).val + (M 0 2).val * (u 2).val + (M 0 3).val * (u 3).val + (M 0 4).val * (u 4).val) *
@@ -1318,7 +1379,8 @@ private theorem shb_isOrth5_preserve_dot (M : ShbMat5) (hM : shbIsOrth5 M) (u v 
       hx0 hx1 hx2 hx3 hx4 hz0 hz1 hz2 hz3 hz4 hz5 hz6 hz7 hz8 hz9
     omega
   have hMulEq : ∀ a b r : ℕ, a % 5 = r → (a * b) % 5 = (r * b) % 5 := fun a b r ha => by
-    rw [Nat.mul_mod, ha, ← Nat.mul_mod]
+    have hr : r % 5 = a % 5 := by rw [← ha, Nat.mod_mod]
+    rw [Nat.mul_mod a b, Nat.mul_mod r b, hr]
   have hMulZero : ∀ a b : ℕ, a % 5 = 0 → (a * b) % 5 = 0 := fun a b ha => by
     rw [Nat.mul_mod, ha, Nat.zero_mul, Nat.zero_mod]
   refine hS _ _ _ _ _ (4 * (u 0).val * (v 0).val) ((u 1).val * (v 1).val) ((u 2).val * (v 2).val) ((u 3).val * (v 3).val) ((u 4).val * (v 4).val)
@@ -1350,12 +1412,291 @@ private theorem shb_isOrth5_word (w : List (Fin 24)) : shbIsOrth5 (shbWordMat5 w
 def shbHasOrder5 (M : ShbMat5) (ord : ℕ) : Prop :=
   shbPowMat5 M ord = shbIdMat5 ∧ ∀ k : Fin ord, 0 < k.val → shbPowMat5 M k.val ≠ shbIdMat5
 
-private abbrev shbHasOrder5Dec (M : ShbMat5) (ord : ℕ) : Prop :=
-  shbMat5Eq (shbPowMat5 M ord) shbIdMat5 ∧ ∀ k : Fin ord, 0 < k.val → ¬ shbMat5Eq (shbPowMat5 M k.val) shbIdMat5
+private structure ShbRow5 where
+  c0 : Fin 5
+  c1 : Fin 5
+  c2 : Fin 5
+  c3 : Fin 5
+  c4 : Fin 5
 
-private theorem shb_hasOrder5_of_dec (M : ShbMat5) (ord : ℕ) (h : shbHasOrder5Dec M ord) :
-    shbHasOrder5 M ord :=
-  ⟨(shb_mat5Eq_iff _ _).1 h.1, fun k hk heq => h.2 k hk ((shb_mat5Eq_iff _ _).2 heq)⟩
+private structure ShbTab5 where
+  r0 : ShbRow5
+  r1 : ShbRow5
+  r2 : ShbRow5
+  r3 : ShbRow5
+  r4 : ShbRow5
+
+private def shbRow5Beq (a b : ShbRow5) : Bool :=
+  a.c0 == b.c0 && a.c1 == b.c1 && a.c2 == b.c2 && a.c3 == b.c3 && a.c4 == b.c4
+
+private def shbTab5Beq (a b : ShbTab5) : Bool :=
+  shbRow5Beq a.r0 b.r0 && shbRow5Beq a.r1 b.r1 && shbRow5Beq a.r2 b.r2 &&
+  shbRow5Beq a.r3 b.r3 && shbRow5Beq a.r4 b.r4
+
+private theorem shb_row5Beq_iff (a b : ShbRow5) : shbRow5Beq a b = true ↔ a = b := by
+  cases a; cases b
+  simp only [shbRow5Beq, Bool.and_eq_true, beq_iff_eq, ShbRow5.mk.injEq, and_assoc]
+
+private theorem shb_tab5Beq_iff (a b : ShbTab5) : shbTab5Beq a b = true ↔ a = b := by
+  cases a; cases b
+  simp only [shbTab5Beq, Bool.and_eq_true, shb_row5Beq_iff, ShbTab5.mk.injEq, and_assoc]
+
+private def shbRow5Get (r : ShbRow5) : Fin 5 → Fin 5
+  | ⟨0, _⟩ => r.c0
+  | ⟨1, _⟩ => r.c1
+  | ⟨2, _⟩ => r.c2
+  | ⟨3, _⟩ => r.c3
+  | ⟨4, _⟩ => r.c4
+
+private def shbTab5ToMat (t : ShbTab5) (i j : Fin 5) : Fin 5 :=
+  match i with
+  | ⟨0, _⟩ => shbRow5Get t.r0 j
+  | ⟨1, _⟩ => shbRow5Get t.r1 j
+  | ⟨2, _⟩ => shbRow5Get t.r2 j
+  | ⟨3, _⟩ => shbRow5Get t.r3 j
+  | ⟨4, _⟩ => shbRow5Get t.r4 j
+
+private def shbMat5ToTab (M : ShbMat5) : ShbTab5 :=
+  let mkR (i : Fin 5) : ShbRow5 := ⟨M i 0, M i 1, M i 2, M i 3, M i 4⟩
+  ⟨mkR 0, mkR 1, mkR 2, mkR 3, mkR 4⟩
+
+private def shbIdTab5 : ShbTab5 :=
+  ⟨⟨⟨1, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩⟩,
+   ⟨⟨0, by decide⟩, ⟨1, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩⟩,
+   ⟨⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩⟩,
+   ⟨⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩, ⟨0, by decide⟩⟩,
+   ⟨⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩, ⟨0, by decide⟩, ⟨1, by decide⟩⟩⟩
+
+private def shbRowDot5 (r : ShbRow5) (b0 b1 b2 b3 b4 : Fin 5) : Fin 5 :=
+  ⟨(r.c0.val * b0.val + r.c1.val * b1.val + r.c2.val * b2.val + r.c3.val * b3.val + r.c4.val * b4.val) % 5,
+    Nat.mod_lt _ (by decide)⟩
+
+private def shbTab5Mul (A B : ShbTab5) : ShbTab5 :=
+  let mulR (r : ShbRow5) : ShbRow5 :=
+    ⟨shbRowDot5 r B.r0.c0 B.r1.c0 B.r2.c0 B.r3.c0 B.r4.c0,
+     shbRowDot5 r B.r0.c1 B.r1.c1 B.r2.c1 B.r3.c1 B.r4.c1,
+     shbRowDot5 r B.r0.c2 B.r1.c2 B.r2.c2 B.r3.c2 B.r4.c2,
+     shbRowDot5 r B.r0.c3 B.r1.c3 B.r2.c3 B.r3.c3 B.r4.c3,
+     shbRowDot5 r B.r0.c4 B.r1.c4 B.r2.c4 B.r3.c4 B.r4.c4⟩
+  ⟨mulR A.r0, mulR A.r1, mulR A.r2, mulR A.r3, mulR A.r4⟩
+
+private def shbForce5 {α : Type} (x : Fin 5) (k : Fin 5 → α) : α :=
+  match x.val with
+  | 0 => k ⟨0, by decide⟩
+  | 1 => k ⟨1, by decide⟩
+  | 2 => k ⟨2, by decide⟩
+  | 3 => k ⟨3, by decide⟩
+  | _ => k ⟨4, by decide⟩
+
+private def shbForceRow5 {α : Type} (r : ShbRow5) (k : ShbRow5 → α) : α :=
+  shbForce5 r.c0 fun c0 =>
+  shbForce5 r.c1 fun c1 =>
+  shbForce5 r.c2 fun c2 =>
+  shbForce5 r.c3 fun c3 =>
+  shbForce5 r.c4 fun c4 =>
+    k ⟨c0, c1, c2, c3, c4⟩
+
+private def shbForceTab5 {α : Type} (t : ShbTab5) (k : ShbTab5 → α) : α :=
+  shbForceRow5 t.r0 fun r0 =>
+  shbForceRow5 t.r1 fun r1 =>
+  shbForceRow5 t.r2 fun r2 =>
+  shbForceRow5 t.r3 fun r3 =>
+  shbForceRow5 t.r4 fun r4 =>
+    k ⟨r0, r1, r2, r3, r4⟩
+
+private def shbWordTab5 : List (Fin 24) → ShbTab5
+  | [] => shbIdTab5
+  | g :: rest =>
+    shbForceTab5 (shbWordTab5 rest) fun r =>
+    shbForceTab5 (shbMat5ToTab (shbRefl5 g)) fun m =>
+    shbForceTab5 (shbTab5Mul m r) fun t => t
+
+private def shbHasOrder5Go (M : ShbTab5) : ℕ → ShbTab5 → Bool
+  | 0, cur => shbTab5Beq cur shbIdTab5
+  | n + 1, cur =>
+    if shbTab5Beq cur shbIdTab5 then false
+    else shbForceTab5 (shbTab5Mul M cur) (fun next => shbHasOrder5Go M n next)
+
+private def shbHasOrder5Fast (M : ShbTab5) (ord : ℕ) : Bool :=
+  match ord with
+  | 0 => false
+  | k + 1 => shbForceTab5 M (fun m1 => shbHasOrder5Go m1 k m1)
+
+private theorem shb_force5_eq {α : Type} (x : Fin 5) (k : Fin 5 → α) :
+    shbForce5 x k = k x := by
+  fin_cases x <;> rfl
+
+private theorem shb_forceRow5_eq {α : Type} (r : ShbRow5) (k : ShbRow5 → α) :
+    shbForceRow5 r k = k r := by
+  cases r
+  simp only [shbForceRow5, shb_force5_eq]
+
+private theorem shb_forceTab5_eq {α : Type} (t : ShbTab5) (k : ShbTab5 → α) :
+    shbForceTab5 t k = k t := by
+  cases t
+  simp only [shbForceTab5, shb_forceRow5_eq]
+
+private theorem shb_row5_ext (r s : ShbRow5) (h : ∀ j : Fin 5, shbRow5Get r j = shbRow5Get s j) : r = s := by
+  cases r with | mk a0 a1 a2 a3 a4 =>
+  cases s with | mk b0 b1 b2 b3 b4 =>
+  have h0 : a0 = b0 := h 0
+  have h1 : a1 = b1 := h 1
+  have h2 : a2 = b2 := h 2
+  have h3 : a3 = b3 := h 3
+  have h4 : a4 = b4 := h 4
+  subst h0; subst h1; subst h2; subst h3; subst h4; rfl
+
+private theorem shb_tab5_ext (A B : ShbTab5) (h : shbTab5ToMat A = shbTab5ToMat B) : A = B := by
+  cases A with | mk a0 a1 a2 a3 a4 =>
+  cases B with | mk b0 b1 b2 b3 b4 =>
+  have h0 : a0 = b0 := shb_row5_ext a0 b0 (fun j => congrFun (congrFun h 0) j)
+  have h1 : a1 = b1 := shb_row5_ext a1 b1 (fun j => congrFun (congrFun h 1) j)
+  have h2 : a2 = b2 := shb_row5_ext a2 b2 (fun j => congrFun (congrFun h 2) j)
+  have h3 : a3 = b3 := shb_row5_ext a3 b3 (fun j => congrFun (congrFun h 3) j)
+  have h4 : a4 = b4 := shb_row5_ext a4 b4 (fun j => congrFun (congrFun h 4) j)
+  subst h0; subst h1; subst h2; subst h3; subst h4; rfl
+
+private theorem shb_tab5ToMat_mk (M : ShbMat5) : shbTab5ToMat (shbMat5ToTab M) = M := by
+  funext i j; fin_cases i <;> fin_cases j <;> rfl
+
+private theorem shb_tab5ToMat_id : shbTab5ToMat shbIdTab5 = shbIdMat5 := by
+  funext i j; fin_cases i <;> fin_cases j <;> rfl
+
+private theorem shb_tab5ToMat_mul (A B : ShbTab5) :
+    shbTab5ToMat (shbTab5Mul A B) = shbMulMat5 (shbTab5ToMat A) (shbTab5ToMat B) := by
+  funext i j; fin_cases i <;> fin_cases j <;> rfl
+
+private theorem shb_wordTab5_eq (w : List (Fin 24)) :
+    shbTab5ToMat (shbWordTab5 w) = shbWordMat5 w := by
+  induction w with
+  | nil => exact shb_tab5ToMat_id
+  | cons g rest ih =>
+    simp only [shbWordTab5, shb_forceTab5_eq, shb_tab5ToMat_mul, shb_tab5ToMat_mk, ih, shbWordMat5]
+
+private theorem shb_hasOrder5Go_sound (M : ShbTab5) (n : ℕ) :
+    ∀ (m : ℕ) (cur : ShbTab5),
+      shbTab5ToMat cur = shbPowMat5 (shbTab5ToMat M) m →
+      shbHasOrder5Go M n cur = true →
+      shbPowMat5 (shbTab5ToMat M) (n + m) = shbIdMat5 ∧
+      ∀ j : ℕ, m ≤ j → j < n + m → shbPowMat5 (shbTab5ToMat M) j ≠ shbIdMat5 := by
+  induction n with
+  | zero =>
+    intro m cur hCur hGo
+    simp only [shbHasOrder5Go, shb_tab5Beq_iff] at hGo
+    refine ⟨?_, fun j hj1 hj2 => by omega⟩
+    rw [Nat.zero_add, ← hCur, hGo, shb_tab5ToMat_id]
+  | succ n' ih =>
+    intro m cur hCur hGo
+    simp only [shbHasOrder5Go] at hGo
+    cases hBeq : shbTab5Beq cur shbIdTab5
+    · simp only [hBeq, Bool.false_eq_true, ↓reduceIte, shb_forceTab5_eq] at hGo
+      have hCurNe : shbPowMat5 (shbTab5ToMat M) m ≠ shbIdMat5 := by
+        intro heq
+        have hEqTab : cur = shbIdTab5 := shb_tab5_ext _ _ (by rw [hCur, heq, shb_tab5ToMat_id])
+        have hTrue : shbTab5Beq cur shbIdTab5 = true := (shb_tab5Beq_iff cur shbIdTab5).2 hEqTab
+        rw [hBeq] at hTrue; exact Bool.noConfusion hTrue
+      have hNext : shbTab5ToMat (shbTab5Mul M cur) = shbPowMat5 (shbTab5ToMat M) (m + 1) := by
+        rw [shb_tab5ToMat_mul, hCur]; rfl
+      have hRes := ih (m + 1) (shbTab5Mul M cur) hNext hGo
+      have hAdd : n' + 1 + m = n' + (m + 1) := by omega
+      rw [hAdd]
+      refine ⟨hRes.1, fun j hj1 hj2 => ?_⟩
+      by_cases hjm : j = m
+      · subst hjm; exact hCurNe
+      · exact hRes.2 j (by omega) hj2
+    · simp only [hBeq, ↓reduceIte, Bool.false_eq_true] at hGo
+
+private theorem shb_hasOrder5Fast_sound (M : ShbTab5) (ord : ℕ)
+    (h : shbHasOrder5Fast M ord = true) : shbHasOrder5 (shbTab5ToMat M) ord := by
+  cases ord with
+  | zero => simp [shbHasOrder5Fast] at h
+  | succ k =>
+    simp only [shbHasOrder5Fast, shb_forceTab5_eq] at h
+    have hM1 : shbTab5ToMat M = shbPowMat5 (shbTab5ToMat M) 1 := by
+      simp [shbPowMat5, shb_mulMat5_id_right]
+    have hRes := shb_hasOrder5Go_sound M k 1 M hM1 h
+    exact ⟨hRes.1, fun j hj => hRes.2 j.val (by omega) j.isLt⟩
+
+private def shbTab5Pow (M : ShbTab5) : ℕ → ShbTab5
+  | 0 => shbIdTab5
+  | k + 1 => shbForceTab5 (shbTab5Pow M k) fun r => shbForceTab5 (shbTab5Mul M r) fun t => t
+
+private theorem shb_tab5Pow_eq (M : ShbTab5) (n : ℕ) :
+    shbTab5ToMat (shbTab5Pow M n) = shbPowMat5 (shbTab5ToMat M) n := by
+  induction n with
+  | zero => exact shb_tab5ToMat_id
+  | succ k ih =>
+    simp only [shbTab5Pow, shb_forceTab5_eq, shb_tab5ToMat_mul, ih, shbPowMat5]
+
+private theorem shb_powMat5_id (n : ℕ) : shbPowMat5 shbIdMat5 n = shbIdMat5 := by
+  induction n with
+  | zero => rfl
+  | succ k ih => simp only [shbPowMat5, ih, shb_mulMat5_id_left]
+
+private theorem shb_powMat5_add (M : ShbMat5) (a b : ℕ) :
+    shbPowMat5 M (a + b) = shbMulMat5 (shbPowMat5 M a) (shbPowMat5 M b) := by
+  induction a with
+  | zero => simp only [Nat.zero_add, shbPowMat5, shb_mulMat5_id_left]
+  | succ k ih =>
+    rw [Nat.succ_add, shbPowMat5, ih, shbPowMat5, shb_mulMat5_assoc]
+
+private theorem shb_powMat5_mul (M : ShbMat5) (a b : ℕ) :
+    shbPowMat5 M (a * b) = shbPowMat5 (shbPowMat5 M a) b := by
+  induction b with
+  | zero => simp only [Nat.mul_zero, shbPowMat5]
+  | succ k ih =>
+    rw [Nat.mul_succ, Nat.add_comm, shb_powMat5_add, ih, shbPowMat5]
+
+private theorem shb_powMat5_gcd (M : ShbMat5) (a b : ℕ)
+    (ha : shbPowMat5 M a = shbIdMat5) (hb : shbPowMat5 M b = shbIdMat5) :
+    shbPowMat5 M (Nat.gcd a b) = shbIdMat5 := by
+  induction a using Nat.strong_induction_on generalizing b with
+  | _ a ih =>
+    by_cases ha0 : a = 0
+    · subst ha0; simp only [Nat.gcd_zero_left]; exact hb
+    · have hPos : 0 < a := Nat.pos_of_ne_zero ha0
+      have hModLt : b % a < a := Nat.mod_lt b hPos
+      have hRem : shbPowMat5 M (b % a) = shbIdMat5 := by
+        have hEq : shbPowMat5 M (a * (b / a) + b % a) = shbIdMat5 := by
+          rw [Nat.div_add_mod]; exact hb
+        rw [shb_powMat5_add, shb_powMat5_mul, ha, shb_powMat5_id, shb_mulMat5_id_left] at hEq
+        exact hEq
+      rw [Nat.gcd_rec]
+      exact ih (b % a) hModLt a hRem ha
+
+private theorem shb_tab5_pow_eq_id (M : ShbTab5) (n : ℕ)
+    (h : shbTab5Beq (shbTab5Pow M n) shbIdTab5 = true) :
+    shbPowMat5 (shbTab5ToMat M) n = shbIdMat5 := by
+  have hEq : shbTab5Pow M n = shbIdTab5 := (shb_tab5Beq_iff _ _).1 h
+  rw [← shb_tab5Pow_eq, hEq, shb_tab5ToMat_id]
+
+private theorem shb_tab5_pow_ne_id (M : ShbTab5) (n : ℕ)
+    (h : shbTab5Beq (shbTab5Pow M n) shbIdTab5 = false) :
+    shbPowMat5 (shbTab5ToMat M) n ≠ shbIdMat5 := by
+  intro heq
+  have hEqTab : shbTab5Pow M n = shbIdTab5 := shb_tab5_ext _ _ (by rw [shb_tab5Pow_eq, heq, shb_tab5ToMat_id])
+  have hT : shbTab5Beq (shbTab5Pow M n) shbIdTab5 = true := (shb_tab5Beq_iff _ _).2 hEqTab
+  rw [h] at hT; exact Bool.noConfusion hT
+
+private theorem shb_tab5_pow_comp_eq_id (M : ShbTab5) (a b : ℕ)
+    (h : shbTab5Beq (shbTab5Pow (shbTab5Pow M a) b) shbIdTab5 = true) :
+    shbPowMat5 (shbTab5ToMat M) (a * b) = shbIdMat5 := by
+  have hEq : shbTab5Pow (shbTab5Pow M a) b = shbIdTab5 := (shb_tab5Beq_iff _ _).1 h
+  rw [shb_powMat5_mul, ← shb_tab5Pow_eq, ← shb_tab5Pow_eq, hEq, shb_tab5ToMat_id]
+
+private theorem shb_tab5_pow_comp_ne_id (M : ShbTab5) (a b : ℕ)
+    (h : shbTab5Beq (shbTab5Pow (shbTab5Pow M a) b) shbIdTab5 = false) :
+    shbPowMat5 (shbTab5ToMat M) (a * b) ≠ shbIdMat5 := by
+  intro heq
+  have hEqTab : shbTab5Pow (shbTab5Pow M a) b = shbIdTab5 :=
+    shb_tab5_ext _ _ (by rw [shb_tab5Pow_eq, shb_tab5Pow_eq, ← shb_powMat5_mul, heq, shb_tab5ToMat_id])
+  have hT : shbTab5Beq (shbTab5Pow (shbTab5Pow M a) b) shbIdTab5 = true := (shb_tab5Beq_iff _ _).2 hEqTab
+  rw [h] at hT; exact Bool.noConfusion hT
+
+private theorem shb_powMat5_dvd_id (M : ShbMat5) {d m : ℕ} (hd : d ∣ m)
+    (hId : shbPowMat5 M d = shbIdMat5) : shbPowMat5 M m = shbIdMat5 := by
+  obtain ⟨q, rfl⟩ := hd
+  rw [shb_powMat5_mul, hId, shb_powMat5_id]
 
 /-- Explicit order-5, 13, 15, 20, 30 even-length words in `W^+(Gamma_24) mod 5 <= Omega(5, F_5)`. -/
 def shbOrd5Word : List (Fin 24) := [shbF24 0, shbF24 1]
@@ -1364,25 +1705,122 @@ def shbOrd15Word : List (Fin 24) := [shbF24 0, shbF24 1, shbF24 2, shbF24 6]
 def shbOrd20Word : List (Fin 24) := [shbF24 0, shbF24 1, shbF24 2, shbF24 4]
 def shbOrd30Word : List (Fin 24) := [shbF24 0, shbF24 12, shbF24 1, shbF24 5]
 
-private theorem shb_orders_mod5_dec :
-    shbHasOrder5Dec (shbWordMat5 shbOrd5Word) 5 ∧
-    shbHasOrder5Dec (shbWordMat5 shbOrd13Word) 13 ∧
-    shbHasOrder5Dec (shbWordMat5 shbOrd15Word) 15 ∧
-    shbHasOrder5Dec (shbWordMat5 shbOrd20Word) 20 ∧
-    shbHasOrder5Dec (shbWordMat5 shbOrd30Word) 30 := by
-  decide
+private theorem shb_ord5_dec : shbHasOrder5Fast (shbWordTab5 shbOrd5Word) 5 = true := by decide
+private theorem shb_ord13_dec : shbHasOrder5Fast (shbWordTab5 shbOrd13Word) 13 = true := by decide
+
+private theorem shb_ord15_p15 : shbTab5Beq (shbTab5Pow (shbTab5Pow (shbWordTab5 shbOrd15Word) 5) 3) shbIdTab5 = true := by decide
+private theorem shb_ord15_ne3 : shbTab5Beq (shbTab5Pow (shbWordTab5 shbOrd15Word) 3) shbIdTab5 = false := by decide
+private theorem shb_ord15_ne5 : shbTab5Beq (shbTab5Pow (shbWordTab5 shbOrd15Word) 5) shbIdTab5 = false := by decide
+
+private theorem shb_ord20_p20 : shbTab5Beq (shbTab5Pow (shbTab5Pow (shbWordTab5 shbOrd20Word) 5) 4) shbIdTab5 = true := by decide
+private theorem shb_ord20_ne4 : shbTab5Beq (shbTab5Pow (shbWordTab5 shbOrd20Word) 4) shbIdTab5 = false := by decide
+private theorem shb_ord20_ne10 : shbTab5Beq (shbTab5Pow (shbTab5Pow (shbWordTab5 shbOrd20Word) 5) 2) shbIdTab5 = false := by decide
+
+private theorem shb_ord30_p30 : shbTab5Beq (shbTab5Pow (shbTab5Pow (shbWordTab5 shbOrd30Word) 6) 5) shbIdTab5 = true := by decide
+private theorem shb_ord30_ne6 : shbTab5Beq (shbTab5Pow (shbWordTab5 shbOrd30Word) 6) shbIdTab5 = false := by decide
+private theorem shb_ord30_ne10 : shbTab5Beq (shbTab5Pow (shbTab5Pow (shbWordTab5 shbOrd30Word) 5) 2) shbIdTab5 = false := by decide
+private theorem shb_ord30_ne15 : shbTab5Beq (shbTab5Pow (shbTab5Pow (shbWordTab5 shbOrd30Word) 5) 3) shbIdTab5 = false := by decide
 
 private theorem shb_orders_mod5_verified :
     shbHasOrder5 (shbWordMat5 shbOrd5Word) 5 ∧
     shbHasOrder5 (shbWordMat5 shbOrd13Word) 13 ∧
     shbHasOrder5 (shbWordMat5 shbOrd15Word) 15 ∧
     shbHasOrder5 (shbWordMat5 shbOrd20Word) 20 ∧
-    shbHasOrder5 (shbWordMat5 shbOrd30Word) 30 :=
-  ⟨shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.1,
-   shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.2.1,
-   shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.2.2.1,
-   shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.2.2.2.1,
-   shb_hasOrder5_of_dec _ _ shb_orders_mod5_dec.2.2.2.2⟩
+    shbHasOrder5 (shbWordMat5 shbOrd30Word) 30 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · have h := shb_hasOrder5Fast_sound (shbWordTab5 shbOrd5Word) 5 shb_ord5_dec
+    rw [shb_wordTab5_eq] at h; exact h
+  · have h := shb_hasOrder5Fast_sound (shbWordTab5 shbOrd13Word) 13 shb_ord13_dec
+    rw [shb_wordTab5_eq] at h; exact h
+  · have h15 : shbPowMat5 (shbWordMat5 shbOrd15Word) 15 = shbIdMat5 := by
+      have h := shb_tab5_pow_comp_eq_id (shbWordTab5 shbOrd15Word) 5 3 shb_ord15_p15
+      rw [shb_wordTab5_eq] at h; exact h
+    have hNe3 : shbPowMat5 (shbWordMat5 shbOrd15Word) 3 ≠ shbIdMat5 := by
+      have h := shb_tab5_pow_ne_id (shbWordTab5 shbOrd15Word) 3 shb_ord15_ne3
+      rw [shb_wordTab5_eq] at h; exact h
+    have hNe5 : shbPowMat5 (shbWordMat5 shbOrd15Word) 5 ≠ shbIdMat5 := by
+      have h := shb_tab5_pow_ne_id (shbWordTab5 shbOrd15Word) 5 shb_ord15_ne5
+      rw [shb_wordTab5_eq] at h; exact h
+    refine ⟨h15, fun j hj hEq => ?_⟩
+    have hg := shb_powMat5_gcd _ j.val 15 hEq h15
+    have hDiv : Nat.gcd j.val 15 ∣ 15 := Nat.gcd_dvd_right j.val 15
+    have hLe : Nat.gcd j.val 15 ≤ j.val := Nat.gcd_le_left 15 hj
+    have hCases : Nat.gcd j.val 15 = 1 ∨ Nat.gcd j.val 15 = 3 ∨ Nat.gcd j.val 15 = 5 := by
+      have hLt : Nat.gcd j.val 15 < 15 := lt_of_le_of_lt hLe j.isLt
+      have hPos : 0 < Nat.gcd j.val 15 := Nat.gcd_pos_of_pos_left 15 hj
+      have hDvd : ∀ d : Fin 15, 0 < d.val → 15 % d.val = 0 → d.val = 1 ∨ d.val = 3 ∨ d.val = 5 := by decide
+      exact hDvd ⟨Nat.gcd j.val 15, hLt⟩ hPos (Nat.mod_eq_zero_of_dvd hDiv)
+    rcases hCases with h1 | h3 | h5
+    · exact hNe3 (shb_powMat5_dvd_id _ ⟨3, by omega⟩ (h1 ▸ hg))
+    · exact hNe3 (h3 ▸ hg)
+    · exact hNe5 (h5 ▸ hg)
+  · have h20 : shbPowMat5 (shbWordMat5 shbOrd20Word) 20 = shbIdMat5 := by
+      have h := shb_tab5_pow_comp_eq_id (shbWordTab5 shbOrd20Word) 5 4 shb_ord20_p20
+      rw [shb_wordTab5_eq] at h; exact h
+    have hNe4 : shbPowMat5 (shbWordMat5 shbOrd20Word) 4 ≠ shbIdMat5 := by
+      have h := shb_tab5_pow_ne_id (shbWordTab5 shbOrd20Word) 4 shb_ord20_ne4
+      rw [shb_wordTab5_eq] at h; exact h
+    have hNe10 : shbPowMat5 (shbWordMat5 shbOrd20Word) 10 ≠ shbIdMat5 := by
+      have h := shb_tab5_pow_comp_ne_id (shbWordTab5 shbOrd20Word) 5 2 shb_ord20_ne10
+      rw [shb_wordTab5_eq] at h; exact h
+    refine ⟨h20, fun j hj hEq => ?_⟩
+    have hg := shb_powMat5_gcd _ j.val 20 hEq h20
+    have hDiv : Nat.gcd j.val 20 ∣ 20 := Nat.gcd_dvd_right j.val 20
+    have hLe : Nat.gcd j.val 20 ≤ j.val := Nat.gcd_le_left 20 hj
+    have hCases : Nat.gcd j.val 20 ∣ 4 ∨ Nat.gcd j.val 20 ∣ 10 := by
+      have hLt : Nat.gcd j.val 20 < 20 := lt_of_le_of_lt hLe j.isLt
+      have hPos : 0 < Nat.gcd j.val 20 := Nat.gcd_pos_of_pos_left 20 hj
+      have hDvd : ∀ d : Fin 20, 0 < d.val → 20 % d.val = 0 →
+          d.val = 1 ∨ d.val = 2 ∨ d.val = 4 ∨ d.val = 5 ∨ d.val = 10 := by decide
+      have hVal : Nat.gcd j.val 20 = 1 ∨ Nat.gcd j.val 20 = 2 ∨ Nat.gcd j.val 20 = 4 ∨
+          Nat.gcd j.val 20 = 5 ∨ Nat.gcd j.val 20 = 10 :=
+        hDvd ⟨Nat.gcd j.val 20, hLt⟩ hPos (Nat.mod_eq_zero_of_dvd hDiv)
+      rcases hVal with h | h | h | h | h
+      · exact Or.inl ⟨4, by omega⟩
+      · exact Or.inl ⟨2, by omega⟩
+      · exact Or.inl ⟨1, by omega⟩
+      · exact Or.inr ⟨2, by omega⟩
+      · exact Or.inr ⟨1, by omega⟩
+    rcases hCases with hd4 | hd10
+    · exact hNe4 (shb_powMat5_dvd_id _ hd4 hg)
+    · exact hNe10 (shb_powMat5_dvd_id _ hd10 hg)
+  · have h30 : shbPowMat5 (shbWordMat5 shbOrd30Word) 30 = shbIdMat5 := by
+      have h := shb_tab5_pow_comp_eq_id (shbWordTab5 shbOrd30Word) 6 5 shb_ord30_p30
+      rw [shb_wordTab5_eq] at h; exact h
+    have hNe6 : shbPowMat5 (shbWordMat5 shbOrd30Word) 6 ≠ shbIdMat5 := by
+      have h := shb_tab5_pow_ne_id (shbWordTab5 shbOrd30Word) 6 shb_ord30_ne6
+      rw [shb_wordTab5_eq] at h; exact h
+    have hNe10 : shbPowMat5 (shbWordMat5 shbOrd30Word) 10 ≠ shbIdMat5 := by
+      have h := shb_tab5_pow_comp_ne_id (shbWordTab5 shbOrd30Word) 5 2 shb_ord30_ne10
+      rw [shb_wordTab5_eq] at h; exact h
+    have hNe15 : shbPowMat5 (shbWordMat5 shbOrd30Word) 15 ≠ shbIdMat5 := by
+      have h := shb_tab5_pow_comp_ne_id (shbWordTab5 shbOrd30Word) 5 3 shb_ord30_ne15
+      rw [shb_wordTab5_eq] at h; exact h
+    refine ⟨h30, fun j hj hEq => ?_⟩
+    have hg := shb_powMat5_gcd _ j.val 30 hEq h30
+    have hDiv : Nat.gcd j.val 30 ∣ 30 := Nat.gcd_dvd_right j.val 30
+    have hLe : Nat.gcd j.val 30 ≤ j.val := Nat.gcd_le_left 30 hj
+    have hCases : Nat.gcd j.val 30 ∣ 6 ∨ Nat.gcd j.val 30 ∣ 10 ∨ Nat.gcd j.val 30 ∣ 15 := by
+      have hLt : Nat.gcd j.val 30 < 30 := lt_of_le_of_lt hLe j.isLt
+      have hPos : 0 < Nat.gcd j.val 30 := Nat.gcd_pos_of_pos_left 30 hj
+      have hDvd : ∀ d : Fin 30, 0 < d.val → 30 % d.val = 0 →
+          d.val = 1 ∨ d.val = 2 ∨ d.val = 3 ∨ d.val = 5 ∨ d.val = 6 ∨ d.val = 10 ∨ d.val = 15 := by decide
+      have hVal : Nat.gcd j.val 30 = 1 ∨ Nat.gcd j.val 30 = 2 ∨ Nat.gcd j.val 30 = 3 ∨
+          Nat.gcd j.val 30 = 5 ∨ Nat.gcd j.val 30 = 6 ∨ Nat.gcd j.val 30 = 10 ∨
+          Nat.gcd j.val 30 = 15 :=
+        hDvd ⟨Nat.gcd j.val 30, hLt⟩ hPos (Nat.mod_eq_zero_of_dvd hDiv)
+      rcases hVal with h | h | h | h | h | h | h
+      · exact Or.inl ⟨6, by omega⟩
+      · exact Or.inl ⟨3, by omega⟩
+      · exact Or.inl ⟨2, by omega⟩
+      · exact Or.inr (Or.inl ⟨2, by omega⟩)
+      · exact Or.inl ⟨1, by omega⟩
+      · exact Or.inr (Or.inl ⟨1, by omega⟩)
+      · exact Or.inr (Or.inr ⟨1, by omega⟩)
+    rcases hCases with hd6 | hd10 | hd15
+    · exact hNe6 (shb_powMat5_dvd_id _ hd6 hg)
+    · exact hNe10 (shb_powMat5_dvd_id _ hd10 hg)
+    · exact hNe15 (shb_powMat5_dvd_id _ hd15 hg)
 
 /-- **Headline Theorem 3 (`thm_shb_coxeter_mod5_orthogonality_and_orders`):**
     Certifies directly in Lean 4 that all 24 ideal-24-cell facet reflections over `F_5` have
@@ -1459,11 +1897,11 @@ private theorem shb_signWord_diag (mask : Fin 5 → Bool) :
   by_cases hij : i = j
   · subst hij
     fin_cases i
-    · cases mask 0 <;> simp [shbDiag5, shbMul5]
-    · cases mask 1 <;> simp [shbDiag5, shbMul5]
-    · cases mask 2 <;> simp [shbDiag5, shbMul5]
-    · cases mask 3 <;> simp [shbDiag5, shbMul5]
-    · cases mask 4 <;> simp [shbDiag5, shbMul5]
+    · cases h : mask 0 <;> simp [shbDiag5, shbMul5, h]
+    · cases h : mask 1 <;> simp [shbDiag5, shbMul5, h]
+    · cases h : mask 2 <;> simp [shbDiag5, shbMul5, h]
+    · cases h : mask 3 <;> simp [shbDiag5, shbMul5, h]
+    · cases h : mask 4 <;> simp [shbDiag5, shbMul5, h]
   · simp [shbDiag5, hij]
 
 private theorem shb_signWord_apply_abs (v : ShbVec5) :
@@ -1471,10 +1909,10 @@ private theorem shb_signWord_apply_abs (v : ShbVec5) :
   unfold shbSignWordOf
   rw [shb_signWord_diag]
   have hElem : ∀ x : Fin 5,
-      (if decide (2 < x.val) then (⟨4, by decide⟩ : Fin 5) else ⟨1, by decide⟩).val * (shbAbs5 x).val % 5 = x.val := by
+      (if 2 < x.val then (4 : Fin 5) else 1).val * (shbAbs5 x).val % 5 = x.val := by
     decide
   funext i; apply Fin.ext
-  fin_cases i <;> simp [shbApplyMat5, shbDiag5, shbAbsVec5, hElem]
+  fin_cases i <;> (simp [shbApplyMat5, shbDiag5, shbAbsVec5]; exact hElem _)
 
 private theorem shb_signWord_fixes_zero (v : ShbVec5) (k : Fin 5) (hk : v k = ⟨0, by decide⟩) :
     shbApplyMat5 (shbWordMat5 (shbSignWordOf v)) (shbBasis5 k) = shbBasis5 k := by
@@ -1493,9 +1931,7 @@ private theorem shb_absVec_dot (v : ShbVec5) :
   have h4Sq : ∀ x : Fin 5, (4 * (shbAbs5 x).val * (shbAbs5 x).val) % 5 = (4 * x.val * x.val) % 5 := by decide
   apply Fin.ext
   dsimp only [shbDotEta5, shbAbsVec5]
-  rw [Nat.add_mod, Nat.add_mod, Nat.add_mod, Nat.add_mod]
-  conv_rhs => rw [Nat.add_mod, Nat.add_mod, Nat.add_mod, Nat.add_mod]
-  rw [h4Sq (v 0), hSq (v 1), hSq (v 2), hSq (v 3), hSq (v 4)]
+  exact shb_add5_mod5 _ _ _ _ _ _ _ _ _ _ (h4Sq (v 0)) (hSq (v 1)) (hSq (v 2)) (hSq (v 3)) (hSq (v 4))
 
 /-- Explicit 50 short words mapping `e_1 = (0,1,0,0,0)` onto every unit vector in `{0,1,2}^5`. -/
 private def shbStep1Word (a b c d e : Fin 3) : List (Fin 24) :=
@@ -1826,7 +2262,9 @@ theorem thm_shb_wgamma24_surjects_o1_5_f5 :
   have hM2Orth : shbIsOrth5 M2 := shb_isOrth5_mul _ _ (shb_isOrth5_word w2.reverse) hM1Orth
   have hM2Fix1 : shbApplyMat5 M2 (shbBasis5 1) = shbBasis5 1 := by
     dsimp only [M2]
-    rw [shb_applyMat5_mul, hM1Fix1, ← hw2Fix1, ← shb_applyMat5_mul, shb_wordMat5_rev_mul, shb_applyMat5_id]
+    rw [shb_applyMat5_mul, hM1Fix1]
+    conv_lhs => rw [← hw2Fix1]
+    rw [← shb_applyMat5_mul, shb_wordMat5_rev_mul, shb_applyMat5_id]
   have hM2Fix2 : shbApplyMat5 M2 (shbBasis5 2) = shbBasis5 2 := by
     dsimp only [M2]
     rw [shb_applyMat5_mul, ← hw2Map2, ← shb_applyMat5_mul, shb_wordMat5_rev_mul, shb_applyMat5_id]
@@ -1851,10 +2289,14 @@ theorem thm_shb_wgamma24_surjects_o1_5_f5 :
   have hM3Orth : shbIsOrth5 M3 := shb_isOrth5_mul _ _ (shb_isOrth5_word w3.reverse) hM2Orth
   have hM3Fix1 : shbApplyMat5 M3 (shbBasis5 1) = shbBasis5 1 := by
     dsimp only [M3]
-    rw [shb_applyMat5_mul, hM2Fix1, ← hw3Fix1, ← shb_applyMat5_mul, shb_wordMat5_rev_mul, shb_applyMat5_id]
+    rw [shb_applyMat5_mul, hM2Fix1]
+    conv_lhs => rw [← hw3Fix1]
+    rw [← shb_applyMat5_mul, shb_wordMat5_rev_mul, shb_applyMat5_id]
   have hM3Fix2 : shbApplyMat5 M3 (shbBasis5 2) = shbBasis5 2 := by
     dsimp only [M3]
-    rw [shb_applyMat5_mul, hM2Fix2, ← hw3Fix2, ← shb_applyMat5_mul, shb_wordMat5_rev_mul, shb_applyMat5_id]
+    rw [shb_applyMat5_mul, hM2Fix2]
+    conv_lhs => rw [← hw3Fix2]
+    rw [← shb_applyMat5_mul, shb_wordMat5_rev_mul, shb_applyMat5_id]
   have hM3Fix3 : shbApplyMat5 M3 (shbBasis5 3) = shbBasis5 3 := by
     dsimp only [M3]
     rw [shb_applyMat5_mul, ← hw3Map3, ← shb_applyMat5_mul, shb_wordMat5_rev_mul, shb_applyMat5_id]

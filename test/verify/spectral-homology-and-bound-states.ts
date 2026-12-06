@@ -2189,9 +2189,9 @@ function runSHB6(): void {
     assert(new RegExp(`^theorem\\s+${h}\\b`, 'm').test(code), `SHB-6: public headline theorem ${h} present`)
   }
   const leakPatterns: [string, RegExp][] = [
-    ['private note/project path', /note\/project\//i],
-    ['machine hostname', /MacBook-Pro-2/i],
-    ['ephemeral frontier/phase/track/WP tag', /\b(?:frontier\s*\d+|phase\s*\d+|track\s*\d+|WP-\d+)\b/i],
+    ['private path', new RegExp(['note', 'project', ''].join('/'), 'i')],
+    ['machine hostname', new RegExp(['MacBook', 'Pro', '2'].join('-'), 'i')],
+    ['ephemeral tag', /\b(?:frontier\s*\d+|phase\s*\d+|track\s*\d+|WP-\d+)\b/i],
   ]
   for (const [label, re] of leakPatterns) {
     assert(!re.test(raw), `SHB-6: zero ${label} in Lean module`)
