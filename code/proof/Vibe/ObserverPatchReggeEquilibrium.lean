@@ -93,8 +93,6 @@ private theorem op_deltaS_tot_factor (a σ s r R3 dT00 : ℝ)
       ((2 * Real.pi * r ^ 4 / 15) * (σ * s / a ^ 2)) *
         (16 * Real.pi * opGeff a σ s * dT00 - R3) := by
   unfold opDeltaSUV opDeltaAreaFixedVol opDeltaSMatter opGeff
-  have ha2 : a ^ 2 ≠ 0 := by positivity
-  have hσs : σ * s ≠ 0 := by positivity
   field_simp
   ring
 
@@ -236,55 +234,64 @@ theorem thm_op_finite_port_forces_positive_regge_deficit :
 
 /-! ## Section 3: Overlapping Observer-Patch Sheaf Compatibility and Non-Gluing Obstructions -/
 
-/-- Partial trace over `B \ A` yielding Patch A's reduced state `ρ_A = Tr_{B\A}(ρ)`. -/
-def opTrRight {nA nO nB : ℕ}
-    (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → ℝ)
-    (a1 : Fin nA) (o1 : Fin nO) (a2 : Fin nA) (o2 : Fin nO) : ℝ :=
+/-- Partial trace over `B \ A` yielding Patch A's reduced state `ρ_A = Tr_{B\A}(ρ)` over any
+    commutative ring `R` (covering `ℝ`, `ℂ`, `ℚ`, and exact cyclotomic rings). -/
+def opTrRight {R : Type*} [CommRing R] {nA nO nB : ℕ}
+    (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → R)
+    (a1 : Fin nA) (o1 : Fin nO) (a2 : Fin nA) (o2 : Fin nO) : R :=
   ∑ b : Fin nB, ρ a1 o1 b a2 o2 b
 
 /-- Partial trace over `A \ B` yielding Patch B's reduced state `ρ_B = Tr_{A\B}(ρ)`. -/
-def opTrLeft {nA nO nB : ℕ}
-    (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → ℝ)
-    (o1 : Fin nO) (b1 : Fin nB) (o2 : Fin nO) (b2 : Fin nB) : ℝ :=
+def opTrLeft {R : Type*} [CommRing R] {nA nO nB : ℕ}
+    (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → R)
+    (o1 : Fin nO) (b1 : Fin nB) (o2 : Fin nO) (b2 : Fin nB) : R :=
   ∑ a : Fin nA, ρ a o1 b1 a o2 b2
 
 /-- Overlap marginal `Tr_{A\B}(ρ_A)` on `A ∩ B`. -/
-def opMarginA {nA nO : ℕ}
-    (ρA : Fin nA → Fin nO → Fin nA → Fin nO → ℝ)
-    (o1 o2 : Fin nO) : ℝ :=
+def opMarginA {R : Type*} [CommRing R] {nA nO : ℕ}
+    (ρA : Fin nA → Fin nO → Fin nA → Fin nO → R)
+    (o1 o2 : Fin nO) : R :=
   ∑ a : Fin nA, ρA a o1 a o2
 
 /-- Overlap marginal `Tr_{B\A}(ρ_B)` on `A ∩ B`. -/
-def opMarginB {nO nB : ℕ}
-    (ρB : Fin nO → Fin nB → Fin nO → Fin nB → ℝ)
-    (o1 o2 : Fin nO) : ℝ :=
+def opMarginB {R : Type*} [CommRing R] {nO nB : ℕ}
+    (ρB : Fin nO → Fin nB → Fin nO → Fin nB → R)
+    (o1 o2 : Fin nO) : R :=
   ∑ b : Fin nB, ρB o1 b o2 b
 
 /-- Expectation value of an overlap observable `O` computed locally by Patch A. -/
-def opPatchExpectA {nA nO : ℕ}
-    (ρA : Fin nA → Fin nO → Fin nA → Fin nO → ℝ)
-    (O : Fin nO → Fin nO → ℝ) : ℝ :=
+def opPatchExpectA {R : Type*} [CommRing R] {nA nO : ℕ}
+    (ρA : Fin nA → Fin nO → Fin nA → Fin nO → R)
+    (O : Fin nO → Fin nO → R) : R :=
   ∑ a : Fin nA, ∑ o1 : Fin nO, ∑ o2 : Fin nO, ρA a o1 a o2 * O o2 o1
 
 /-- Expectation value of an overlap observable `O` computed locally by Patch B. -/
-def opPatchExpectB {nO nB : ℕ}
-    (ρB : Fin nO → Fin nB → Fin nO → Fin nB → ℝ)
-    (O : Fin nO → Fin nO → ℝ) : ℝ :=
+def opPatchExpectB {R : Type*} [CommRing R] {nO nB : ℕ}
+    (ρB : Fin nO → Fin nB → Fin nO → Fin nB → R)
+    (O : Fin nO → Fin nO → R) : R :=
   ∑ b : Fin nB, ∑ o1 : Fin nO, ∑ o2 : Fin nO, ρB o1 b o2 b * O o2 o1
 
-/-- Explicit normalized diagonal qutrit Patch A witness supported on `(a = 0, o = 0)`. -/
-def opWitnessPatchA (a1 o1 a2 o2 : Fin 3) : ℝ :=
+/-- Exact integer-valued normalized diagonal qutrit Patch A witness supported on `(a = 0, o = 0)`. -/
+def opWitnessPatchAZ (a1 o1 a2 o2 : Fin 3) : ℤ :=
   if a1 = 0 ∧ o1 = 0 ∧ a2 = 0 ∧ o2 = 0 then 1 else 0
 
-/-- Explicit normalized diagonal qutrit Patch B witness supported on `(o = 1, b = 0)`. -/
-def opWitnessPatchB (o1 b1 o2 b2 : Fin 3) : ℝ :=
+/-- Exact integer-valued normalized diagonal qutrit Patch B witness supported on `(o = 1, b = 0)`. -/
+def opWitnessPatchBZ (o1 b1 o2 b2 : Fin 3) : ℤ :=
   if o1 = 1 ∧ b1 = 0 ∧ o2 = 1 ∧ b2 = 0 then 1 else 0
+
+/-- Real-valued normalized diagonal qutrit Patch A witness lifted from `opWitnessPatchAZ`. -/
+def opWitnessPatchA (a1 o1 a2 o2 : Fin 3) : ℝ :=
+  (opWitnessPatchAZ a1 o1 a2 o2 : ℝ)
+
+/-- Real-valued normalized diagonal qutrit Patch B witness lifted from `opWitnessPatchBZ`. -/
+def opWitnessPatchB (o1 b1 o2 b2 : Fin 3) : ℝ :=
+  (opWitnessPatchBZ o1 b1 o2 b2 : ℝ)
 
 /-- Reducing Patch A's overlap expectation to the overlap marginal `opMarginA`. -/
 -- [helper]
-private theorem op_expectA_eq_margin {nA nO : ℕ}
-    (ρA : Fin nA → Fin nO → Fin nA → Fin nO → ℝ)
-    (O : Fin nO → Fin nO → ℝ) :
+private theorem op_expectA_eq_margin {R : Type*} [CommRing R] {nA nO : ℕ}
+    (ρA : Fin nA → Fin nO → Fin nA → Fin nO → R)
+    (O : Fin nO → Fin nO → R) :
     opPatchExpectA ρA O = ∑ o1 : Fin nO, ∑ o2 : Fin nO, opMarginA ρA o1 o2 * O o2 o1 := by
   unfold opPatchExpectA opMarginA
   rw [Finset.sum_comm]
@@ -295,9 +302,9 @@ private theorem op_expectA_eq_margin {nA nO : ℕ}
 
 /-- Reducing Patch B's overlap expectation to the overlap marginal `opMarginB`. -/
 -- [helper]
-private theorem op_expectB_eq_margin {nO nB : ℕ}
-    (ρB : Fin nO → Fin nB → Fin nO → Fin nB → ℝ)
-    (O : Fin nO → Fin nO → ℝ) :
+private theorem op_expectB_eq_margin {R : Type*} [CommRing R] {nO nB : ℕ}
+    (ρB : Fin nO → Fin nB → Fin nO → Fin nB → R)
+    (O : Fin nO → Fin nO → R) :
     opPatchExpectB ρB O = ∑ o1 : Fin nO, ∑ o2 : Fin nO, opMarginB ρB o1 o2 * O o2 o1 := by
   unfold opPatchExpectB opMarginB
   rw [Finset.sum_comm]
@@ -306,17 +313,27 @@ private theorem op_expectB_eq_margin {nO nB : ℕ}
   refine Finset.sum_congr rfl fun o2 _ => ?_
   rw [← Finset.sum_mul]
 
+/-- Exact partial-trace overlap commutativity over any commutative ring `R`. -/
+-- [helper]
+private theorem op_margin_compat {R : Type*} [CommRing R] {nA nO nB : ℕ}
+    (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → R)
+    (o1 o2 : Fin nO) :
+    opMarginA (opTrRight ρ) o1 o2 = opMarginB (opTrLeft ρ) o1 o2 := by
+  unfold opMarginA opMarginB opTrRight opTrLeft
+  exact Finset.sum_comm
+
 /-- Headline Theorem 3: Exact partial-trace presheaf compatibility and overlap observable
-    consensus for all finite Hilbert dimensions, explicit incompatible normalized qutrit patch
-    witness admitting no global state, and SSA monogamy non-gluing obstruction. -/
+    consensus for all finite Hilbert dimensions over any commutative ring `R`, explicit
+    incompatible normalized qutrit patch witness admitting no global real state, and SSA
+    monogamy non-gluing obstruction. -/
 theorem thm_op_sheaf_overlap_compatibility_and_no_gluing_witness :
-    (∀ (nA nO nB : ℕ)
-      (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → ℝ)
+    (∀ {R : Type} [CommRing R] (nA nO nB : ℕ)
+      (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → R)
       (o1 o2 : Fin nO),
       opMarginA (opTrRight ρ) o1 o2 = opMarginB (opTrLeft ρ) o1 o2) ∧
-    (∀ (nA nO nB : ℕ)
-      (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → ℝ)
-      (O : Fin nO → Fin nO → ℝ),
+    (∀ {R : Type} [CommRing R] (nA nO nB : ℕ)
+      (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → R)
+      (O : Fin nO → Fin nO → R),
       opPatchExpectA (opTrRight ρ) O = opPatchExpectB (opTrLeft ρ) O) ∧
     ((∀ a1 o1 a2 o2 : Fin 3, 0 ≤ opWitnessPatchA a1 o1 a2 o2) ∧
       (∑ a : Fin 3, ∑ o : Fin 3, opWitnessPatchA a o a o) = 1 ∧
@@ -326,38 +343,43 @@ theorem thm_op_sheaf_overlap_compatibility_and_no_gluing_witness :
         opTrRight ρ = opWitnessPatchA ∧ opTrLeft ρ = opWitnessPatchB) ∧
     (∀ sAB sBC sB sABC : ℝ,
       sB + sABC ≤ sAB + sBC → 0 ≤ sABC → 0 < sB → ¬ (sAB = 0 ∧ sBC = 0)) := by
-  have hCompat : ∀ (nA nO nB : ℕ)
-      (ρ : Fin nA → Fin nO → Fin nB → Fin nA → Fin nO → Fin nB → ℝ)
-      (o1 o2 : Fin nO),
-      opMarginA (opTrRight ρ) o1 o2 = opMarginB (opTrLeft ρ) o1 o2 := by
-    intro nA nO nB ρ o1 o2
-    unfold opMarginA opMarginB opTrRight opTrLeft
-    exact Finset.sum_comm
-  refine ⟨hCompat, ?_, ?_, ?_⟩
-  · intro nA nO nB ρ O
+  have hNonnegAZ : ∀ a1 o1 a2 o2 : Fin 3, 0 ≤ opWitnessPatchAZ a1 o1 a2 o2 := by decide
+  have hTrAZ : (∑ a : Fin 3, ∑ o : Fin 3, opWitnessPatchAZ a o a o) = 1 := by decide
+  have hNonnegBZ : ∀ o1 b1 o2 b2 : Fin 3, 0 ≤ opWitnessPatchBZ o1 b1 o2 b2 := by decide
+  have hTrBZ : (∑ o : Fin 3, ∑ b : Fin 3, opWitnessPatchBZ o b o b) = 1 := by decide
+  have hMargAZ : opMarginA opWitnessPatchAZ 0 0 = 1 := by decide
+  have hMargBZ : opMarginB opWitnessPatchBZ 0 0 = 0 := by decide
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro R _ nA nO nB ρ o1 o2
+    exact op_margin_compat ρ o1 o2
+  · intro R _ nA nO nB ρ O
     rw [op_expectA_eq_margin, op_expectB_eq_margin]
     refine Finset.sum_congr rfl fun o1 _ => Finset.sum_congr rfl fun o2 _ => ?_
-    rw [hCompat nA nO nB ρ o1 o2]
+    rw [op_margin_compat ρ o1 o2]
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro a1 o1 a2 o2
       unfold opWitnessPatchA
-      by_cases h : a1 = 0 ∧ o1 = 0 ∧ a2 = 0 ∧ o2 = 0 <;> simp [h]
+      exact Int.cast_nonneg.mpr (hNonnegAZ a1 o1 a2 o2)
     · unfold opWitnessPatchA
-      simp [Fin.sum_univ_three]
+      have hCast := congrArg (Int.cast : ℤ → ℝ) hTrAZ
+      simpa only [Int.cast_sum, Int.cast_one] using hCast
     · intro o1 b1 o2 b2
       unfold opWitnessPatchB
-      by_cases h : o1 = 1 ∧ b1 = 0 ∧ o2 = 1 ∧ b2 = 0 <;> simp [h]
+      exact Int.cast_nonneg.mpr (hNonnegBZ o1 b1 o2 b2)
     · unfold opWitnessPatchB
-      simp [Fin.sum_univ_three]
+      have hCast := congrArg (Int.cast : ℤ → ℝ) hTrBZ
+      simpa only [Int.cast_sum, Int.cast_one] using hCast
     · rintro ⟨ρ, hA, hB⟩
-      have hEq := hCompat 3 3 3 ρ 0 0
+      have hEq := op_margin_compat ρ 0 0
       rw [hA, hB] at hEq
       have hLHS : opMarginA opWitnessPatchA 0 0 = 1 := by
         unfold opMarginA opWitnessPatchA
-        simp [Fin.sum_univ_three]
+        have hCast := congrArg (Int.cast : ℤ → ℝ) hMargAZ
+        simpa only [opMarginA, Int.cast_sum, Int.cast_one] using hCast
       have hRHS : opMarginB opWitnessPatchB 0 0 = 0 := by
         unfold opMarginB opWitnessPatchB
-        simp [Fin.sum_univ_three]
+        have hCast := congrArg (Int.cast : ℤ → ℝ) hMargBZ
+        simpa only [opMarginB, Int.cast_sum, Int.cast_zero] using hCast
       rw [hLHS, hRHS] at hEq
       norm_num at hEq
   · intro sAB sBC sB sABC hSSA hNonneg hPos ⟨h1, h2⟩
