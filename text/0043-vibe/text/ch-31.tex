@@ -1,0 +1,159 @@
+% =============================================================================
+% Chapter 31: Engineering Tools and Open Exploration
+% Target: ~5 pages
+% =============================================================================
+\chapter{Engineering Tools and Open Exploration}
+\label{ch:engineering-tools}
+
+A mathematical framework proves its worth when independent engineers, quantum-hardware architects, machine-learning researchers, and mathematicians can pick up its tools and put them to work immediately. Every library, compiler, simulator, Rust engine, and Lean~4 proof module built for Vibe Theory lives in the open MIT-licensed companion repository \cite{vibe_repo} and operates independently of any philosophical stance. This chapter serves as a practical field guide to running the reference kernels, importing the reusable libraries, reproducing every suite in a self-contained container, and attacking the five open mathematical challenges.
+
+\section{Immediate Execution}
+\label{sec:ch31-execution}
+
+Four concrete entry points cover everything from a fifth-of-a-second sanity check to full multi-language reproduction.
+
+\paragraph{Standalone zero-import exact kernel.}
+The fastest way to inspect the microscopic rule is to run the standalone arbitrary-precision \code{BigInt} verifier \code{test/universe.ts} directly with \code{npx tsx test/universe.ts}. It requires zero installed packages beyond a standard Node runtime, completes in under two hundred milliseconds, and verifies exact $D_4$ isotropy, $\Hcomb$ Coxeter transport in $O^+(4,1; \mathbb{Z}[\sqrt{2}])$, quiescent fixed-point stability, multi-beat forward and memoryless backward trajectories over $\Zring$, the $k^* = 4$ chirality onset, order-$576$ $\WFfour^+$ covariance, and exact $\mathcal{T}$, $\mathcal{CP}$, and $\mathcal{CPT}$ invariance \cite{vibe_0018}. The identical arithmetic is exported as a clean library module at \code{@cluesurf/vibe/bare-beat} (\code{code/rule/bare-beat.ts}) built on \code{@cluesurf/vibe/ninth-field} (\code{code/algebra/ninth-field.ts}).
+
+\paragraph{Fast simulation and WebGPU pulse explorer.}
+For large-radius sweeps and heavy numerical experiments, the zero-dependency Rust engine in \code{code/kernel/crate} (\code{vibe-kernel}) compiles the exact \code{f64} primitives into both a multithreaded native Node-API shared library and a \code{wasm32} SIMD128 module, with optional runtime-loaded CUDA, HIP, and CPU-emulated GPU backends. Alongside it, opening \code{view/reversible-pulse-sim.html} directly in any WebGPU-capable browser launches an interactive dark-instrument simulator displaying 24-port $D_4$ pulse propagation, reversible collisions, and exact time reversal with zero build step.
+
+\paragraph{Self-contained Docker reproducibility.}
+To eliminate host toolchain drift across Node, Rust, and Lean~4, the repository ships an \code{ubuntu:24.04} container specification (\code{Dockerfile}) pre-baking Node.js~24, \code{pnpm}, Rust stable, Lean~4.35.0, and cached Mathlib4 \code{.olean} files, driven by \code{task/reproduce.sh}. Table~\ref{tab:ch31-commands} summarizes the five reproducibility modes and standard local verification commands.
+
+\begin{table}[tb]
+\centering
+\caption{Primary local and containerized execution entry points in \code{@cluesurf/vibe}.}
+\label{tab:ch31-commands}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.55cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Command & Verified Scope and Runtime Role \\
+\midrule
+\code{npx tsx test/universe.ts} & Zero-import pure-\code{BigInt} bare beat verification over $\Zring$ on $\Hcomb$ ($< 0.2\,$s). \\
+\addlinespace[4pt]
+\code{pnpm test} & Strict TypeScript typecheck, base kernel audit, and library conformance tests ($< 10\,$s). \\
+\addlinespace[4pt]
+\code{pnpm check:verify} & All registered strict deterministic verification suites plus in-memory negative-control mutants. \\
+\addlinespace[4pt]
+\code{pnpm check:lean} & Lean~4.35.0 kernel build, \code{\#print axioms} check, and \code{comparator.json} AST freeze audit. \\
+\addlinespace[4pt]
+\code{pnpm check:dag} \& \code{check:paper-dag} & Acyclic epistemic dependency DAG verification across Lean modules and LaTeX papers. \\
+\addlinespace[4pt]
+\code{docker run --rm vibe-reproduce --mode=<m>} & Self-contained container execution supporting \code{quick}, \code{lean}, \code{verify}, \code{rust} (with \code{--crate=<name>}), and \code{full}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Reusable Libraries}
+\label{sec:ch31-libraries}
+
+Beyond reproducing the monograph, four standalone subsystems in the package solve practical engineering problems in hyperbolic data structures, ternary quantum compilation, lattice vector quantization, and mechanized mathematical physics.
+
+\paragraph{Hyperbolic programming runtime (\code{CF-SIMD} and \code{VibeMachine}).}
+Importing \code{@cluesurf/vibe/compute/hyperbolic-runtime} (\code{code/compute/hyperbolic-runtime.ts}) provides a zero-dependency TypeScript implementation of exact right-angled Coxeter word reduction (\code{reduceCartierFoata}) and isometric binary and ternary tree addressing on the six-generator independent downward subset $I_0 \setminus L$ of $\Hcomb$, achieving unit tree stretch ($1.000$) where flat Euclidean embeddings suffer growing dilation \cite{vibe_0020,vibe_0032}. The library ships six ready-to-use data structures: \code{HyperbolicSequence}, \code{HyperbolicBalancedTree} (with exact lowest common ancestor), \code{CartierFoataTrieMap}, \code{PotterAssociativeCamMap} ($O(b)$ bit-slice content-addressable memory), \code{HyperbolicHeap}, and parallel sorting (\code{bitonicSortHyperbolic} and \code{associativeRadixRankSort}), plus zero-table Cartier--Foata routing on Cayley expanders and the programmable \code{VibeMachine} telemetry runner.
+
+\paragraph{Ternary quantum compiler and hardware emitters.}
+Importing \code{@cluesurf/vibe/hardware/hyperbolic-qutrit-compiler} (\code{code/hardware/hyperbolic-qutrit-compiler.ts}) alongside \code{code/hardware/qutrit-slice-12-1-4.ts} provides an exact $\Zring$ qutrit gate engine covering Weyl--Heisenberg operators ($X_3, Z_3$), Cliffords ($S_3, H_3, \mathrm{CSUM}_3$), and the native third-level non-Clifford gate $T_3 = \mathrm{diag}(1, \zeta_9, \zeta_9^{-1})$ \cite{vibe_0033,vibe_0038}. It compiles exact $PU(3)$ decompositions, $[[11, 1, 5]]_3$ ternary Golay magic-state distillation factories, $[[12, 1, 4]]_3$ and $[[24, 1, 8]]_3$ holographic syndrome circuits, and four-dimensional qLDPC surgery gadgets directly into runnable OpenQASM~3.0, QuEra Bloqade two-dimensional neutral-atom tweezer schedules, Quantinuum H-Series, IonQ Forte, and Qiskit outputs verified against exact statevector simulation \cite{vibe_0030,vibe_0038}.
+
+\paragraph{$D_4$ and $E_8$ Voronoi quantization and NEON codecs.}
+Machine-learning systems researchers can extract the constructive $O(d)$ Conway--Sloane nearest-point quantizers for the $D_4$ ($-8.08\%$ granular mean-squared error) and $E_8$ ($-13.98\%$ granular mean-squared error) root lattices paired with fast Walsh--Hadamard ($H_{64}$) kurtosis flattening and ARM64 NEON vector codecs inside \code{code/compute/physics/e8-llm-quant-and-lwe-rust/} and \code{e8-quant-and-expander-crypto-rust/} \cite{conway1999,vibe_0032,vibe_0042}. At $2$ to $4$ bits per weight on rotated tensors and key-value caches, $E_8$ Voronoi packing outperforms scalar Lloyd--Max and NF4 distortion while clearly documenting the row-aligned 4-bit throughput tradeoff and post-quantum $\Phi_{729}$ module-LWE bounds (using $\omega_3$-twisted 243-point convolutions and conservative $\ge 1/3$ QRAM / $\ge 1/2$ non-QRAM quantum meet-in-the-middle floors).
+
+\paragraph{Formal Lean~4.35.0 mathematics and QFT libraries.}
+Formal-methods researchers can import modular, zero-\code{sorry}, zero-custom-axiom, zero-\code{native\_decide} Lean~4.35.0 libraries built directly on Mathlib4 \cite{demoura2021lean4} from \code{code/proof/Vibe/}. Standalone reusable clusters include the $D_4$ root system and binary tetrahedral group (\code{Vibe.Base.D4Roots}, \code{Vibe.Base.BinaryTetrahedral}), hyperbolic Coxeter transport and spectral gaps (\code{Vibe.CoxeterTransport}, \code{Vibe.SpectralSharp}, \code{Vibe.SpectralSharpExt}), five-uniform ternary holographic codes (\code{Vibe.HolographicCode}, \code{Vibe.HolographicCodeExt}), four-dimensional $D_4$ Yang--Mills reflection positivity and pure-interval mass gaps (\code{Vibe.D4MassGap}, \code{Vibe.FormalNPointD4OSAndPureIntervalSU3}) \cite{vibe_0031,vibe_0039}, and the five formalized algebraic QFT pillars (\code{Vibe.RelativisticScatteringAndPositivity}, \code{Vibe.NonAbelianBRSTAndSlavnovTaylor}, \code{Vibe.BoundStatesOPEAndTraceAnomaly}, \code{Vibe.AlgebraicQFTModularAndWigner}, and \code{Vibe.GeneralizedSymmetriesAndDoubleCopy}) \cite{vibe_0034}.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  layer/.style={draw=twZincRule, line width=0.6pt, fill=white, align=left, text width=10.35cm, inner sep=5.5pt, minimum height=1.32cm, anchor=north west},
+  rail/.style={draw=twZincRule, line width=0.65pt, fill=twZincTint, align=left, text width=3.20cm, inner sep=6pt, minimum height=6.48cm, anchor=north west},
+  arr/.style={-{Stealth[length=4.2pt]}, line width=0.65pt, draw=twZincInk}
+]
+% Four horizontal stack layers on left (x = 0 to 10.75 cm)
+\node[layer] (L4) at (0, 0) {%
+  {\bfseries\color{twViolet} Layer 4: Formal Proofs \& Anti-Cheat Fortress}\\[2pt]
+  {\scriptsize \code{code/proof/Vibe/} (Lean~4.35.0 + Mathlib4), \code{comparator.json} AST freeze, \code{assumption-dag.json}, \code{code/verify/mutant.ts}}
+};
+\draw[line width=1.6pt, draw=twViolet] (L4.north west) -- (L4.south west);
+
+\node[layer] (L3) at (0, -1.72) {%
+  {\bfseries\color{twBlue} Layer 3: Reusable Libraries \& Hardware Compilers}\\[2pt]
+  {\scriptsize \code{hyperbolic-runtime.ts} (\code{CF-SIMD}, \code{VibeMachine}), \code{hyperbolic-qutrit-compiler.ts} (OpenQASM~3.0 / Bloqade / Qiskit), $D_4$/$E_8$ NEON codecs}
+};
+\draw[line width=1.6pt, draw=twBlue] (L3.north west) -- (L3.south west);
+
+\node[layer] (L2) at (0, -3.44) {%
+  {\bfseries\color{twEmerald} Layer 2: Fast Simulation \& Visual Explorers}\\[2pt]
+  {\scriptsize \code{code/kernel/crate} (\code{f64} Rust native / WASM SIMD128 / CUDA / HIP), zero-dep Rust physics crates, \code{view/reversible-pulse-sim.html} (WebGPU)}
+};
+\draw[line width=1.6pt, draw=twEmerald] (L2.north west) -- (L2.south west);
+
+\node[layer] (L1) at (0, -5.16) {%
+  {\bfseries\color{twZincInk} Layer 1: Exact Integer Reference Kernel}\\[2pt]
+  {\scriptsize \code{test/universe.ts} ($< 0.2\,$s zero-import \code{BigInt}), \code{code/rule/bare-beat.ts}, \code{code/algebra/ninth-field.ts} ($\Zring$ on $O^+(4,1; \mathbb{Z}[\sqrt{2}])$)}
+};
+\draw[line width=1.6pt, draw=twZincInk] (L1.north west) -- (L1.south west);
+
+% Right orchestration rail (x = 11.45 to 15.08 cm -> fits well inside 16.51 cm)
+\node[rail] (RAIL) at (11.45, 0) {%
+  {\bfseries\color{twPink} Fail-Closed Gates}\\[5pt]
+  {\scriptsize
+  \code{pnpm test}\\[4pt]
+  \code{pnpm check:verify}\\[4pt]
+  \code{pnpm check:lean}\\[4pt]
+  \code{pnpm check:dag}\\[4pt]
+  \code{pnpm check:paper-dag}\\[4pt]
+  \code{pnpm check:oracles}\\[8pt]
+  {\bfseries\color{twZincInk} Container Runner}\\[3pt]
+  \code{task/reproduce.sh}\\
+  \code{--mode=quick}\\
+  \code{--mode=lean}\\
+  \code{--mode=verify}\\
+  \code{--mode=rust}\\
+  \code{--mode=full}}
+};
+\draw[line width=1.8pt, draw=twPink] (RAIL.north west) -- (RAIL.north east);
+
+% Connectors from all 4 layers into orchestration rail
+\draw[arr] (L4.east) -- ($(RAIL.north west)+(0,-0.66)$);
+\draw[arr] (L3.east) -- ($(RAIL.north west)+(0,-2.38)$);
+\draw[arr] (L2.east) -- ($(RAIL.north west)+(0,-4.10)$);
+\draw[arr] (L1.east) -- ($(RAIL.north west)+(0,-5.82)$);
+\end{tikzpicture}
+\caption{Four-layer software and verification stack of \code{@cluesurf/vibe}. Arbitrary-precision integer verification (Layer~1), high-throughput \code{f64} Rust and WebGPU simulation (Layer~2), reusable hyperbolic and qutrit engineering libraries (Layer~3), and machine-checked Lean~4.35.0 proofs (Layer~4) all feed one unified fail-closed gate rail reproducible inside Docker.}
+\label{fig:ch31-software-stack}
+\end{figure}
+
+Figure~\ref{fig:ch31-software-stack} shows how the four layers connect into one fail-closed orchestration rail. Every layer enforces the same engineering contract: zero system \code{Math.random}, strict deterministic outputs, exact equality assertions wherever integer algebra applies, and live negative-control mutants proving that broken rules actually fail.
+
+\section{Five Mathematical Open Challenges}
+\label{sec:ch31-challenges}
+
+The repository maintains a dedicated open-challenge specification in \code{note/open-challenges.md} inviting outside mathematicians and physicists to tighten certified bounds, prove stronger no-go theorems, or break open unresolved walls. Each challenge fixes the exact mathematical object, the strongest certified bound today, and a sharp acceptance criterion.
+
+\begin{table}[tb]
+\centering
+\caption{The five self-contained mathematical open challenges maintained in \code{note/open-challenges.md}.}
+\label{tab:ch31-challenges}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.6cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash\hsize=0.95\hsize}X>{\raggedright\arraybackslash\hsize=1.05\hsize}X@{}}
+\toprule
+\# & Challenge & Current Certified Baseline & Open Target and Acceptance Criterion \\
+\midrule
+1 & Spectral radius $\rho(\Hcomb)$ & Bracket $[11.443032033, 11.443099175]$ (width $< 6.72 \times 10^{-5}$), degree $2$--$6$ algebraic root exclusion \cite{vibe_0022,vibe_0040}. & Determine whether $\rho(\Hcomb)$ is algebraic or transcendental, or certify deeper rational brackets inside Lean~4. \\
+\addlinespace[4pt]
+2 & 4D $D_4$ Yang--Mills mass gap & Zero-truncation pure-interval ceilings $\beta_D = 0.325$ ($SU(2)$) and $0.607$ ($SU(3)$) plus weak-coupling Balaban coercivity \cite{vibe_0031,vibe_0039}. & Prove unconditional $m(\beta) > 0$ past $0.325$/$0.607$ without Migdal--Kadanoff truncation toward the crossover and continuum limit. \\
+\addlinespace[4pt]
+3 & Bare-$U$ spin-1 vs.\ link fork & Proved $\mathbb{Z}_2^{216}$ line-parity lock, 11D $M_{\mathrm{pair}}$ decoupling, and $K = -\mathrm{SWAP}$ dipole cancellation on 0-link $U$ \cite{vibe_0019,vibe_0040}. & Either exhibit a gapless transverse spin-1 mode in thermodynamic bare $U$ or extend the no-go unconditionally to force a dynamical link register. \\
+\addlinespace[4pt]
+4 & Compact 4D hyperbolic qLDPC & $[[24,1,8]]_3$ HaPPY tower and zero-cusp 120-cell covers ($M_{\mathrm{Davis}}$, $M_{\mathrm{RA}}$) with $O(1)$ check weight \cite{vibe_0025,vibe_0030,vibe_0038}. & Prove infinite distance scaling $d = \Theta(n^\alpha)$ alongside simultaneous primal and dual $O(1)$ single-shot meta-checks and re-seeded circuit thresholds. \\
+\addlinespace[4pt]
+5 & Multi-body $\ell^2$ bound states & All-$k$, all-$T$ finite-support compactons excluded; single-line doublon/trion proved; flat-$D_4$ $M_{\mathrm{pair}}$ pole excised \cite{vibe_0026,vibe_0040}. & Determine whether any genuine multi-line $\ell^2$ bound state survives cross-line scattering on the full non-amenable $\Hcomb$ Cayley graph. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:ch31-challenges} lists all five challenges side by side. Attacking any one of them requires no commitment to the broader interpretive framework: every problem is a clean, self-contained statement in hyperbolic group theory, constructive lattice gauge theory, quantum cellular automata, homological coding theory, or discrete spectral analysis. Contributors can test candidate bounds locally against the deterministic scripts in \code{test/verify/}, cross-check their algebra against Lean~4.35.0, and submit reproducible counterexamples or tightened certificates directly against the repository gates.
+
+\scopecard{Turning to the final audit}{Part~XI has united the interpretive picture with the live engineering toolkit. Part~XII completes the monograph by opening the hood on the four-layer anti-cheat verification fortress (Chapter~32) and laying out the complete, zero-spin accounting of every proved theorem, no-go obstruction, open base stress, and unresolved physics frontier (Chapter~33).}

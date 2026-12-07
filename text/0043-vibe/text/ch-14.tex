@@ -1,0 +1,301 @@
+\chapter{Holographic Memory and Four-Dimensional qLDPC}
+\label{ch:holographic-qldpc}
+
+Protecting fragile qutrit superpositions across the same $24$-cell and four-dimensional hyperbolic geometries exposes three distinct error-correction architectures. At the single-dock level, lifting $\WFfour$ through local-Clifford triality produces a unique $5$-uniform $[[24, 1, 8]]_3$ holographic tensor whose radial distance grows exponentially across $\Hcomb$. On flat four-dimensional tori, oriented $2$-form complexes raise a macroscopic membrane barrier against thermal noise. On closed zero-cusp $120$-cell hyperbolic $4$-manifolds, constant-rate qLDPC memories preserve strictly bounded check weights across arbitrary covers while pairing with constant-weight homological surgery and strictly weight-$2$ hyperbolic Floquet schedules~\cite{pastawski2015,davis1985,cohen2022,hastings2021,pollard2026repo}.
+
+\intuitionbox{Why Four Dimensions and Negative Curvature Rewrite Error Correction}{In a $2\mathrm{D}$ planar surface code, a logical error is a $1\mathrm{D}$ string whose endpoints move across the grid at constant energy cost, and encoding rate $k/n$ shrinks toward zero as distance grows. Moving to $4\mathrm{D}$ turns logical operators into $2\mathrm{D}$ membranes whose perimeter grows linearly with size, creating a macroscopic energy barrier and enabling single-shot syndrome meta-checks. Replacing flat cubes with closed negatively curved $120$-cell manifolds lifts the encoding rate to a constant floor ($k/n \ge 13/72$) without allowing check weights to grow.}
+
+\section{Twenty-Four-Leg Classification}
+\label{sec:ch14-classification}
+
+A $24$-qutrit stabilizer code over $\mathbb{F}_3$ is an isotropic subspace $\mathcal{S} \subset \mathbb{F}_3^{48}$ with respect to the symplectic pairing $\langle u, v \rangle_\omega = \sum_{r=0}^{23}(u_{X,r} v_{Z,r} - u_{Z,r} v_{X,r}) \pmod{3}$~\cite{gottesman1997,ashikhmin2001,ketkar2006}. Reducing the $24$ root coordinates of $D_4$ modulo $3$ gives a self-orthogonal $4 \times 24$ matrix $R_4$ and its $5 \times 24$ extension $R_5 = R_4 + \operatorname{span}(\mathbf{1})$, yet antipodal pairs ($r_a + r_{\bar{a}} = 0$) trap $R_4^\perp$ at weight $2$ and equilateral $A_2$ root triples ($r_a + r_b + r_c = 0$) trap $R_5^\perp$ at weight $3$ ($[[24, 14, 3]]_3$). Exhaustive enumeration across all $32$ $\WFfour$-invariant CSS submodules confirms $d \le 3$, and untwisted $\WFfour$-invariant non-CSS codes top out at $[[24, 0, 4]]_3$ and $[[24, 1, 6]]_3$ ($d_{\mathrm{pure}} = 4$).
+
+Breaking past $d_{\mathrm{pure}} = 4$ under full $1{,}152$-element $\WFfour$ symmetry requires pairing each Coxeter reflection $s_k \in \WFfour$ with a uniform single-qutrit Clifford matrix $A_k \in \mathrm{GL}_2(\mathbb{F}_3)$:
+\begin{equation}
+\label{eq:ch14-s3-lift}
+A_0 = A_1 = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}, \quad
+A_2 = K = \begin{pmatrix} 1 & 0 \\ 0 & 2 \end{pmatrix}, \quad
+A_3 = K P = \begin{pmatrix} 1 & 1 \\ 0 & 2 \end{pmatrix}, \quad
+P = \begin{pmatrix} 1 & 1 \\ 0 & 1 \end{pmatrix},
+\end{equation}
+generating the $S_3$-triality homomorphism $\WFfour \to S_3 = \langle K, P \rangle < \mathrm{GL}_2(\mathbb{F}_3)$ whose restriction to proper rotations $2T \circ 2T \subset W(F_4)^+$ lands in unitary $C_3 = \langle P \rangle < \mathrm{SL}_2(\mathbb{F}_3)$. Splitting the $24$ roots into antipodal-even and antipodal-odd sectors decomposes $\mathbb{F}_3^{48} = (U_3 \oplus U_9 \oplus V_-) \otimes \mathbb{F}_3^2$, where $U_3$ is frame-constant, $U_9$ is frame-zero-sum even, and $V_-$ is antipodal-odd. Assembling one Artin--Wedderburn covariant isotropic summand per sector constructs
+\begin{equation}
+\label{eq:ch14-bulk23}
+\mathcal{S}_{\mathrm{bulk}} = \bigl\langle X^{\otimes 24},\, Z^{\otimes 24} \bigr\rangle \oplus W_9^{(6)} \oplus L_{V_-}^{(6)},
+\qquad
+\mathcal{S}_{\mathrm{pure}} = \mathcal{S}_{\mathrm{bulk}} \oplus \langle X_L \rangle,
+\end{equation}
+where $L_{V_-}^{(6)} = (R_8, 0) \oplus (0, R_4)$ is a $12$-dimensional odd CSS block and $W_9^{(6)}$ is a $9$-dimensional non-CSS block annihilating every weight-$4$ even difference.
+
+\begin{theorem}[Unique $\WFfour$-Covariant $5$-Uniform $[[24, 1, 8]]_3$ Code]
+\label{thm:ch14-24-1-8}
+Over $\mathbb{F}_3^{48}$ (\code{Vibe.HolographicCode} and \code{Vibe.HolographicCodeExt}~\cite{pollard2026repo}):
+\begin{enumerate}
+\item $\mathcal{S}_{\mathrm{bulk}}$ (rank $23$) and $\mathcal{S}_{\mathrm{pure}}$ (rank $24$) are strictly isotropic and invariant under all $1{,}152$ elements of $\WFfour$ via~\eqref{eq:ch14-s3-lift}, with explicit isotropic Darboux dual basis $\{D_0, \dots, D_{23}\}$ certifying $\mathcal{S}_{\mathrm{bulk}}^\perp = \operatorname{span}(\mathcal{S}_{\mathrm{bulk}}) \oplus \langle X_L, Z_L \rangle$.
+\item Pulling back $81$ canonical $5$-masks and $450$ canonical $7$-masks along a seven-level $\WFfour$ orbit chain $O_1(1) \to \dots \to O_7(450)$ proves strict $5$-uniformity across all $\binom{24}{5} = 42{,}504$ five-subsets (every $5$-qutrit reduced density matrix maximally mixed~\cite{helwig2012,huber2018}), exact pure distance $d_{\mathrm{pure}}(\mathcal{S}_{\mathrm{bulk}}) = d(\mathcal{S}_{\mathrm{pure}}) = 6$, and exact logical distance $d(\mathcal{S}_{\mathrm{bulk}}) = 8$ with complete erasure recovery across all $\sum_{k=0}^7 \binom{24}{k} = 536{,}155$ subsets $|E| \le 7$.
+\item Sweeping all $13$ $\WFfour$ and $9$ $W(F_4)^+$ local-Clifford covariance classes confirms $[[24, 1, 8]]_3$ and $[[24, 0, 6]]_3$ uniquely achieve $d = 8$ and $d_{\mathrm{pure}} = 6$, alongside compact benchmarks $[[11, 1, 5]]_3$ (shortened Golay CSS~\cite{macwilliams1977,rains1999}) and $[[12, 1, 4]]_3$ (even-line slice, $220/220$ erasures $|E| \le 3$).
+\end{enumerate}
+\end{theorem}
+
+\section{Holographic Tower}
+\label{sec:ch14-happy}
+
+Because every dock $g \in W(\Gamma_{24})$ on $\Hcomb$ has Lorentzian height parity $(H_2(g k_a) - H_2(g)) \equiv 4 \pmod{8}$ and zero $4$-cliques in $\Gamma_{24}$, every dock has at most $3$ inward facets ($|\mathrm{In}_H(g)| \le 3 < 5$) and at least $21$ outward facets. Since $5$-uniformity strictly exceeds $3$, contracting $T_+ = [[24, 1, 8]]_3$ on even shells with its conjugate partner $T_- = K^{\otimes 24}(T_+)$ on odd shells across qutrit Bell pairs $|\Phi^+\rangle = \frac{1}{\sqrt{3}}\sum_{m=0}^2 |mm\rangle$ cancels the Bell-contraction transpose $Z \mapsto Z^{-1}$ and maintains full $\WFfour$ covariance across all four Coxeter generators on every glued facet.
+
+By Choi--Jamio{\l}kowski duality, each dock pushes its bulk logical qutrit plus up to $3$ inward legs isometrically onto its $\ge 21$ outward legs, implementing an all-radius four-dimensional ternary HaPPY holographic tensor network~\cite{pastawski2015} (Figure~\ref{fig:ch14-happy-tower}). Pushing a weight-$8$ origin logical across one shell-$1$ cone requires weight at least $5$ on outward legs, lifting the origin logical distance cleanly from $d^{(0)}(B_0) = 8$ to exact $d^{(0)}(B_1) = 40$ ($25$ docks, $552$ boundary legs, where $72$ antipodal lines or $144$ boundary qutrits can be erased with zero logical loss across all $24$ cones).
+
+At radius $2$, the ball $B_2$ contains $481$ docks and $10{,}392$ boundary legs. Combinatorial edge-packing alone gave $d^{(0)}(B_2) \ge 98$, which \code{Vibe.SpectralSurvivorKillAndExactB2Distance} sharpens dramatically using an exact $(5, -1)$ dual inactive-cell potential $5 c_1(v) - c_2(v) \ge 2$ proved unconditionally across all $3^{23}$ bulk stabilizers of $\mathcal{S}_{\mathrm{bulk}}$ together with $\WFfour$-orbit Pauli-aware exhaustion on $w_0 \in \{8, \dots, 13\}$ and an explicit $481$-dock weight-$176$ logical contraction~\cite{pollard2026repo}:
+\begin{equation}
+\label{eq:ch14-b2-rate}
+d^{(0)}(B_0) = 8, \qquad
+d^{(0)}(B_1) = 40, \qquad
+152 \le d^{(0)}(B_2) \le 176, \qquad
+u^3 - 12 u + 12 = 0,
+\end{equation}
+where $u = 24 r_\infty = (\lambda_{3434} + 1)/(\lambda_{3434} - 1) \in (1.115749, 1.115750)$ fixes the exact asymptotic bulk-to-boundary encoding rate at $r_\infty \approx 0.0464895$ ($1152 r_\infty^3 - 24 r_\infty + 1 = 0$). Exact isometric pushing enforces discrete Ryu--Takayanagi (RT) and Faulkner--Lewkowycz--Maldacena (FLM) entanglement-wedge reconstruction across boundary subregions.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.82, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.65,-0.45) -- (7.65,3.70);
+
+  % Left panel: Concentric B0 -> B1 -> B2 HaPPY shells
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.52) {(a) Bipartite $\{3,4,3,4\}$ HaPPY tower};
+
+  \draw[twZincRule, dashed, thin] (3.55,1.72) circle (0.72);
+  \draw[twZincRule, dashed, thin] (3.55,1.72) circle (1.32);
+
+  \foreach \ang in {30,90,150,210,270,330} {
+    \draw[twZinc, thick] (3.55,1.72) -- ++(\ang:0.72);
+    \draw[twZinc, thin] ($(3.55,1.72)+(\ang:0.72)$) -- ($(3.55,1.72)+(\ang-14:1.32)$);
+    \draw[twZinc, thin] ($(3.55,1.72)+(\ang:0.72)$) -- ($(3.55,1.72)+(\ang+14:1.32)$);
+    \fill[twBlue] ($(3.55,1.72)+(\ang:0.72)$) circle (4.3pt);
+    \fill[twEmerald] ($(3.55,1.72)+(\ang-14:1.32)$) circle (2.8pt);
+    \fill[twEmerald] ($(3.55,1.72)+(\ang+14:1.32)$) circle (2.8pt);
+  }
+  \fill[twViolet] (3.55,1.72) circle (8.0pt);
+  \node[font=\scriptsize\bfseries, text=white] at (3.55,1.72) {$T_+$};
+
+  \node[anchor=west, font=\scriptsize, text=twViolet] at (0.05,3.06) {$B_0$: $1$ dock, $d^{(0)} = 8$};
+  \node[anchor=west, font=\scriptsize, text=twBlue] at (0.05,0.22) {$B_1$: $25$ docks ($T_-$), $d^{(0)} = 40$};
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (0.05,-0.14) {$B_2$: $481$ docks ($T_+$), $152 \le d^{(0)} \le 176$};
+
+  % Right panel: Single-dock 5-uniform pushing & erasure wedge
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.52) {(b) Local isometric pushing ($|\mathrm{In}| \le 3 < 5$)};
+
+  % Inward legs on left
+  \foreach \yy/\lbl in {2.55/in 1, 1.80/in 2, 1.05/in 3} {
+    \draw[-{Stealth[length=4pt]}, twBlue, thick] (8.55,\yy) -- (10.35,\yy);
+    \node[anchor=east, font=\tiny, text=twBlue] at (8.50,\yy) {\lbl};
+  }
+  % Bulk logical leg from top
+  \draw[-{Stealth[length=4pt]}, twViolet, very thick] (11.15,3.10) -- (11.15,2.45);
+  \node[anchor=south, font=\scriptsize\bfseries, text=twViolet] at (11.15,3.10) {bulk logical $k=1$};
+
+  % Central 24-cell tensor box
+  \draw[twViolet, fill=twVioletTint, rounded corners=3pt, very thick] (10.35,0.82) rectangle (11.95,2.45);
+  \node[font=\scriptsize\bfseries, text=twViolet, align=center] at (11.15,1.78) {$[[24,1,8]]_3$\\$5$-uniform};
+  \node[font=\tiny, text=twZinc] at (11.15,1.14) {isometry};
+
+  % Outward legs fanning right (intact emerald + erased pink)
+  \foreach \yy in {2.65, 2.30, 1.95, 1.60} {
+    \draw[-{Stealth[length=4pt]}, twEmerald, thick] (11.95,1.80) -- (13.85,\yy);
+  }
+  \node[anchor=west, font=\tiny\bfseries, text=twEmerald, align=left] at (13.92,2.22) {$\ge 14$ intact\\reconstruct};
+
+  \foreach \yy in {1.15, 0.85, 0.55} {
+    \draw[twPink, dashed, thick] (11.95,1.35) -- (13.85,\yy);
+    \node[font=\tiny\bfseries, text=twPink] at (14.00,\yy) {$\times$};
+  }
+  \node[anchor=west, font=\tiny, text=twPink, align=left] at (14.22,0.85) {$|E| \le 7$\\erased};
+
+  \node[font=\scriptsize, text=twZinc] at (11.75,-0.14) {$u^3 - 12u + 12 = 0 \implies r_\infty \approx 4.65\%$, exact RT/FLM};
+\end{tikzpicture}
+\caption{Four-dimensional ternary HaPPY holographic code on $\Hcomb$. (a)~Bipartite $T_+$/$T_-$ gluing lifts origin logical distance from $8$ ($B_0$) to $40$ ($B_1$) and $[152, 176]$ ($B_2$). (b)~Because every dock has at most $3$ inward legs ($< 5$), $5$-uniformity pushes bulk and inward operators isometrically onto outward boundaries, recovering all $536{,}155$ erasures $|E| \le 7$.}
+\label{fig:ch14-happy-tower}
+\end{figure}
+
+Testing dynamical preservation of $[[24, 1, 8]]_3$ exposes a sharp rigidity boundary. Bare non-stabilizer automata leak out of the codespace, and twisted $S_3$-triality collapses diagonal Bose--Mesner quadratic shapes preserving $[[24, 1, 8]]_3$ down to $\{I, R\}$. Conversely, because $24 \equiv 0 \pmod{3}$, the uniform order-$3$ star Clifford $U_{\mathrm{star}}(1) \in \mathrm{Sp}(50, 3)$ couples an origin dock symmetrically to its $24$ shell-$1$ neighbors with full $\WFfour$ covariance, and every bulk Floquet Clifford lifts symbolically to the boundary via $U_{\mathrm{bdy}}(v) = v + (U_{\mathrm{bulk}} - I)\Pi_L(v)$ with zero stabilizer leakage.
+
+\section{Four-Dimensional Thermal Memory}
+\label{sec:ch14-thermal}
+
+Holographic codes supply erasure redundancy, whereas passive thermal self-correction requires a macroscopic energy barrier against local errors~\cite{dennis2002,alicki2010,brown2016}. Placing physical qudits ($d_q = 2$ or $3$) on the $2$-cells of a periodic four-torus $\mathbb{T}^4$ tiled by either hypercubes $\mathbb{Z}^4$ or the simplicial $D_4$ $16$-cell honeycomb $\{3,3,4,3\}$ defines the oriented $2$-form chain complex $C_3 \xrightarrow{\partial_3} C_2 \xrightarrow{\partial_2} C_1$ with $\partial_2 \partial_3 = 0 \pmod{p}$, encoding $b_2(\mathbb{T}^4) = 6$ logical qudits ($729$ qutrit states). Exact $\mathbb{F}_3$ nilpotency is certified in Lean~4 on both $Q_4$ and the oriented tetrahedral building block of $\{3,3,4,3\}$, and verified in Rust on $L = 3$ $D_4$ ($2{,}592$ triangles, $b_2 = 6$, zero homology defects)~\cite{pollard2026repo}.
+
+In four dimensions, expanding a plaquette droplet into a wrapping logical $2$-sheet of area $L^2$ passes through an intermediate region of area in $[L^2/4, 3L^2/4]$ whose discrete boundary loop has perimeter $|\partial S| \ge 2L$ (proved unconditionally for all $L \ge 2$ in \code{Vibe.Toric4DMemoryAndDynamicalLinkBell}). Under the ternary $\mathbb{Z}_3$ clock penalty $(3/2)J$ (or binary $2J$) per violated check, the membrane energy barrier scales linearly with $L$:
+\begin{equation}
+\label{eq:ch14-barrier}
+\Delta E_{4\mathrm{D}}^{(3)} \ge 3 J L \quad (\text{vs.\ } 3J \text{ in } 2\mathrm{D}),
+\qquad
+\Delta E_{4\mathrm{D}}^{(2)} \ge 4 J L \quad (\text{vs.\ } 4J \text{ in } 2\mathrm{D}),
+\end{equation}
+yielding Peierls exponential lifetime scaling $\tau_{\mathrm{bound}}(L) \propto L^{-4} e^{\alpha L}$ below $T_c$, with non-backtracking loop branching $\mu = 23$ on $D_4$ versus $\mu = 7$ on $\mathbb{Z}^4$ (while a general-path simplicial isoperimetric lower bound on $D_4$ remains open beyond lexicographic sweeps).
+
+Deterministic fixed-seed Glauber sweeps confirm rapid cold-phase growth across both lattices: on $\mathbb{Z}^4$ ($\mathbb{F}_3$, $\beta = 1.38$), mean lifetime rises from $117$ sweeps ($L = 3$) to $\ge 31{,}466$ sweeps ($L = 6$, $\ge 268\times$), and on $D_4$ ($\mathbb{F}_3$, $\beta = 2.17$) from $6{,}084$ ($L = 3$) to $\ge 44{,}713$ ($L = 5$, right-censored), while hot and $2\mathrm{D}$/$3\mathrm{D}$ controls collapse below $10$ sweeps. Replacing global decoders by an equalized local Toom-like cellular automaton~\cite{toom1980,pastawski2011} on $4\mathrm{D}$ $\mathbb{F}_3$ $\mathbb{Z}^4$ ($160$ cycles, $64$ trials) drives logical failure at $p = 0.010$ from $0.203$ ($L = 3$) down to $0.016$ ($L = 4$) and $0/64$ ($L = 5$), versus $1.000$ when the rule is disabled or noise rises to $p = 0.080$. Companion untruncated exact-diagonalization and Lanczos audits of coherent perturbations $V = h\sum \sigma_i^x$ on $2\mathrm{D}$ toric codes ($d = 2, 3, 4$, sector dim $\le 32{,}768$) confirm the Bravyi--Hastings--Michalakis $O(h^d)$ splitting law~\cite{bravyi2010bhm} ($\alpha = 2.02, 3.04, 4.08$).
+
+\section{Zero-Cusp Hyperbolic Manifolds}
+\label{sec:ch14-compact}
+
+Toric codes on flat $\mathbb{T}^4$ encode only $k = 6$ logical qudits, so their rate $k/n$ vanishes as $O(L^{-4})$. Moving to finite-volume quotients of ideal $\Hcomb$ lifts the rate to a positive constant ($M_{640}^{\mathrm{filled}}$ gives $n = 15{,}360$, $k = 576$, $3.75\%$ rate), yet ideal cusps break asymptotic sparsity: capping $3$-torus cusps introduces weight-$36$ $3$-cells on $M_{640}^{\mathrm{filled}}$ whose area scales as $O(p^2)$ across deeper congruence levels, and $D^2 \times T^2$ Dehn filling leaves an unkilled $2$-torus per cusp.
+
+Eliminating cusps completely means switching from the ideal $24$-cell to closed four-dimensional hyperbolic manifolds tiled by the compact regular $120$-cell $\{5, 3, 3\}$ ($120$ dodecahedral facets, $720$ pentagons, $1{,}200$ edges, $600$ finite vertices)~\cite{coxeter1956,davis1985,charney1995,guth2014}. Realizing the $120$ facet normals over the golden ring $\mathbb{Z}[\varphi]$ ($\varphi^2 = \varphi + 1$, $u \cdot u = 4$, ridge incidence $u \cdot v = 2\varphi$) certifies exact five-step pentagon closure with zero ridge holonomy in Lean~4 (\code{Vibe.CompactHyperbolic4DQLDPC}~\cite{pollard2026repo}).
+
+Two closed zero-cusp families span our tower. First, antipodal facet pairing in $\{5, 3, 3, 5\}$ builds the closed orientable Davis $4$-manifold $M_{\mathrm{Davis}}$ ($f$-vector $(1, 60, 144, 60, 1)$, $\chi = 26$, $\operatorname{vol} = 104\pi^2/3$). Second, odd-weight $\mathbb{F}_2^r$ colorings of the right-angled $\{5, 3, 3, 4\}$ $120$-cell honeycomb~\cite{davis2008racg} yield torsion-free closed manifolds $M_{\mathrm{RA}}$ tiled by $N = 2s$ copies ($f$-vector $(75s, 300s, 360s, 120s, 2s)$, $\chi = 17s$). Placing one physical qutrit on every pentagonal $2$-cell defines a complete five-term oriented $\mathbb{F}_3$ cellular chain complex:
+\begin{equation}
+\label{eq:ch14-five-term}
+C_4(M) \xrightarrow{\;\partial_4\;} C_3(M) \xrightarrow{\;\partial_3\;} C_2(M) \xrightarrow{\;\partial_2\;} C_1(M) \xrightarrow{\;\partial_1\;} C_0(M),
+\end{equation}
+with $H_X = \partial_2$, $H_Z = \partial_3^\top$, primal meta-check $M_X = \partial_1$, and dual meta-check $M_Z = \partial_4^\top$.
+
+\begin{theorem}[Rate Floor, Weight Invariance, Involution Elimination, and Meta-Check Separation]
+\label{thm:ch14-compact}
+For closed orientable $120$-cell $4$-manifolds and their finite unramified degree-$m$ covers (\code{Vibe.CompactHyperbolic4DQLDPC}, \code{Vibe.CompactHyperbolicDistanceAndThresholds}~\cite{pollard2026repo}):
+\begin{enumerate}
+\item Exact five-term nilpotency $\partial_1 \partial_2 = \partial_2 \partial_3 = \partial_3 \partial_4 = 0 \pmod{3}$ enforces CSS commutation $H_X H_Z^\top = 0$ and dual-sector single-shot fault isolation across data errors $(e_Z, e_X)$, ancilla hook errors $(h_Z, h_X)$ bounded by $\min(\operatorname{wt}(h), \operatorname{wt}(h - a c)) \le \lfloor w/2 \rfloor$, and readout faults $(m_X, m_Z)$:
+\begin{equation}
+\label{eq:ch14-metacheck-iso}
+M_X\bigl(H_X(e_Z + h_Z) + m_X\bigr) = M_X m_X,
+\qquad
+M_Z\bigl(H_Z(e_X + h_X) + m_Z\bigr) = M_Z m_Z.
+\end{equation}
+\item By closed $4$-manifold Poincar\'e duality ($b_2 + 2 = m\chi_0 + 2 b_1$), every cover preserves exact base check weights ($w_X, w_Z \le 12$ on $M_{\mathrm{Davis}}$, $w_X = 6, w_Z = 12$ on $M_{\mathrm{RA}}$) while obeying the volume-locked rate floors
+\begin{equation}
+\label{eq:ch14-rate-floors}
+\frac{k}{n}\Big|_{M_{\mathrm{Davis}}} \ge \frac{13}{72} \approx 18.06\% \quad (b_1 \ge 1),
+\qquad
+\frac{k}{n}\Big|_{M_{\mathrm{RA}}} \ge \frac{17}{360} - \frac{1}{180 s} \approx 4.72\%.
+\end{equation}
+\item Every odd-order metabelian group $\mathbb{Z}_p \rtimes_u \mathbb{Z}_q$ ($p, q \ge 3$ odd, $u^q \equiv 1 \pmod{p}$, $u \not\equiv 1$) and every odd-prime Heisenberg group $\mathrm{Heis}(\mathbb{F}_q)$ ($q \ge 3$ prime) is non-abelian and strictly involution-free ($x^2 = 1 \Rightarrow x = 1$), eliminating the order-$2$ sign-flip involution collapse $(a, h)^2 = 1$ that forces $d = 2$ on dihedral covers such as $S_3$.
+\item Structural meta-check constraint ratios $\operatorname{rk}(M)/(\text{stabilizer count})$ separate three regimes unconditionally: $M_{\mathrm{Davis}}$ covers sit strictly below $1/60 \approx 1.67\%$ in both sectors ($> 59/60$ unconstrained readout nullspace), right-angled $M_{\mathrm{RA}}$ ($s \ge 4$) reaches $\ge 24/100$ in primal weight-$8$ $M_X$ ($24.98\%$ at $N = 32$, $66.75\%$ unique single-readout identification) while dual weight-$120$ $M_Z$ stays at $31/1{,}920 \approx 1.61\%$, and flat $4\mathrm{D}$ $D_4$ ($L \ge 2$) stays LDPC in both sectors ($\ge 15/192$ in $M_X$, $\ge 47/384$ in $M_Z$).
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:ch14-compact-tower} summarizes the verified algebraic and topological invariants across representative covers spanning $n = 720$ to $n = 13{,}824$ physical qutrits. Every manifold satisfies $0/0/0$ boundary defects over both $\mathbb{Z}$ and $\mathbb{F}_3$, exact Poincar\'e duality, and $O(1)$ check weights $\le 12$. Eliminating order-$2$ involutions via $\mathrm{Heis}(\mathbb{F}_3)$ and odd-order metabelian covers removes the $d = 2$ collapse witnessed on $M_{\mathrm{Davis}}\,S_3$, while the $\mathbb{Z}_{11} \rtimes_3 \mathbb{Z}_5$ witness ($d_Z = 4$) shows candidly that eliminating involutions alone does not automatically exclude higher-order short relations without explicit girth control.
+
+\begin{table}[tb]
+\centering
+\caption{Verified algebraic and topological invariants across closed zero-cusp $120$-cell hyperbolic $4$-manifold qutrit qLDPC covers ($0/0/0$ $\mathbb{Z}$ and $\mathbb{F}_3$ chain defects, exact Poincar\'e duality, $O(1)$ check weights $\le 12$)~\cite{pollard2026repo}.}
+\label{tab:ch14-compact-tower}
+\footnotesize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Manifold / Deck group & $m$ & $n$ & $k$ & $k/n$ & $w_X / w_Z$ & $M_X$ ratio & $d_Z$ & $d_X$ \\
+\midrule
+$M_{\mathrm{Davis}}\,S_3$ (dihedral ctrl) & $6$ & $864$ & $234$ & $27.08\%$ & $12 / 12$ & $1.39\%$ & $2$ (exact) & $2$ (exact) \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_5$ & $5$ & $720$ & $176$ & $24.44\%$ & $12 / 12$ & $1.33\%$ & $6$ (exact) & $6$ (exact) \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_7$ & $7$ & $1{,}008$ & $228$ & $22.62\%$ & $12 / 12$ & $1.43\%$ & $[7, 14]$ & $[7, 14]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_7 \rtimes_2 \mathbb{Z}_3$ & $21$ & $3{,}024$ & $664$ & $21.96\%$ & $12 / 12$ & $1.59\%$ & $[5, 6]$ & $[5, 14]$ \\
+$M_{\mathrm{Davis}}\,\mathrm{Heis}(\mathbb{F}_3)$ & $27$ & $3{,}888$ & $796$ & $20.47\%$ & $12 / 12$ & $1.60\%$ & $[5, 6]$ & $[5, 6]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_{13} \rtimes_3 \mathbb{Z}_3$ & $39$ & $5{,}616$ & $1{,}180$ & $21.01\%$ & $12 / 12$ & $1.62\%$ & $[5, 26]$ & $[5, 26]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_{11} \rtimes_3 \mathbb{Z}_5$ & $55$ & $7{,}920$ & $1{,}608$ & $20.30\%$ & $12 / 12$ & $1.64\%$ & $4$ (exact) & $[5, 22]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_{19} \rtimes_7 \mathbb{Z}_3$ & $57$ & $8{,}208$ & $1{,}696$ & $20.66\%$ & $12 / 12$ & $1.64\%$ & $[5, 6]$ & $[5, 38]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_{73}$ (prime) & $73$ & $10{,}512$ & $1{,}944$ & $18.49\%$ & $12 / 12$ & $1.64\%$ & $[5, 146]$ & $[5, 146]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_3 \rtimes \mathbb{Z}_2^5$ & $96$ & $13{,}824$ & $2{,}600$ & $18.81\%$ & $12 / 12$ & $1.65\%$ & $[5, 8]$ & $[5, 8]$ \\
+\addlinespace[2pt]
+$M_{\mathrm{RA}}\,\{5,3,3,4\}$ ($N{=}32$) & $32$ & $5{,}760$ & $270$ & $4.69\%$ & $6 / 12$ & $24.98\%$ & $[5, 8]$ & $[5, 329]$ \\
+$M_{\mathrm{RA}}\,\{5,3,3,4\}$ ($N{=}64$) & $64$ & $11{,}520$ & $548$ & $4.76\%$ & $6 / 12$ & $24.99\%$ & $[5, 2014]$ & $[5, 120]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.81, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (8.25,-0.45) -- (8.25,3.55);
+
+  % Left panel: 5-term chain complex C4 -> C3 -> C2 -> C1 -> C0
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.38) {(a) Five-term $\mathbb{F}_3$ cellular chain complex};
+
+  \foreach \xx/\lbl/\sub/\col in {
+    0.05/C_4/4-cells/twPink,
+    1.70/C_3/Z-chk/twBlue,
+    3.35/C_2/Qutrits/twViolet,
+    5.00/C_1/X-chk/twEmerald,
+    6.65/C_0/0-cells/twZinc
+  } {
+    \draw[\col, fill=\col!8, rounded corners=2.5pt, thick] (\xx,1.72) rectangle (\xx+1.18,2.78);
+    \node[font=\footnotesize\bfseries, text=\col] at (\xx+0.59,2.46) {$\lbl$};
+    \node[font=\tiny, text=twZincInk] at (\xx+0.59,2.02) {\sub};
+  }
+  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (1.26,2.25) -- (1.67,2.25) node[midway, above=2pt, font=\tiny] {$M_Z^\top$};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (2.91,2.25) -- (3.32,2.25) node[midway, above=2pt, font=\tiny] {$H_Z^\top$};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (4.56,2.25) -- (4.97,2.25) node[midway, above=2pt, font=\tiny] {$H_X$};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (6.21,2.25) -- (6.62,2.25) node[midway, above=2pt, font=\tiny] {$M_X$};
+
+  \draw[twZincRule, rounded corners=2pt] (0.15,0.22) rectangle (7.75,1.28);
+  \node[font=\scriptsize, text=twZincInk, align=center] at (3.95,0.96) {$H_X H_Z^\top = 0, \quad M_X H_X = 0, \quad M_Z H_Z = 0 \pmod{3}$};
+  \node[font=\scriptsize, text=twViolet, align=center] at (3.95,0.52) {$M_X(H_X(e_Z{+}h_Z) + m_X) = M_X m_X$ \quad (single-shot isolation)};
+  \node[font=\scriptsize, text=twZinc] at (3.95,-0.22) {Hook weight ceiling: $\min(\operatorname{wt}(h), \operatorname{wt}(h-ac)) \le \lfloor w/2 \rfloor$};
+
+  % Right panel: Meta-check constraint ratio separation bars
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (8.55,3.38) {(b) Meta-check constraint ratio (\%)};
+
+  \draw[twZinc, ->, line width=0.65pt] (10.55,0.28) -- (15.55,0.28);
+  \draw[twZinc, line width=0.65pt] (10.55,0.28) -- (10.55,3.05);
+  \foreach \vv/\lbl in {0/0, 10/10, 20/20, 25/25} {
+    \pgfmathsetmacro{\xx}{10.55 + \vv*0.185}
+    \draw[twZincRule, dotted, thin] (\xx,0.28) -- (\xx,2.98);
+    \draw[twZinc, thin] (\xx,0.22) -- (\xx,0.32);
+    \node[anchor=north, font=\tiny, text=twZinc] at (\xx,0.20) {\lbl\%};
+  }
+
+  % M_RA M_X (24.98%) and M_Z (1.61%)
+  \fill[twEmerald] (10.55,2.52) rectangle (15.17,2.78);
+  \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (10.48,2.65) {$M_{\mathrm{RA}}$ $M_X$ (wt $8$)};
+  \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (15.20,2.65) {$25.0\%$};
+
+  \fill[twPink] (10.55,2.14) rectangle (10.85,2.40);
+  \node[anchor=east, font=\tiny, text=twZincInk] at (10.48,2.27) {$M_{\mathrm{RA}}$ $M_Z$ (wt $120$)};
+  \node[anchor=west, font=\tiny, text=twPink] at (10.90,2.27) {$1.61\%$};
+
+  % Flat 4D D4 M_Z (12.5%) and M_X (8.3%)
+  \fill[twBlue] (10.55,1.56) rectangle (12.86,1.82);
+  \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (10.48,1.69) {$D_4$ $M_Z$ (wt $16$)};
+  \node[anchor=west, font=\tiny\bfseries, text=twBlue] at (12.92,1.69) {$12.5\%$};
+
+  \fill[twViolet] (10.55,1.18) rectangle (12.09,1.44);
+  \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (10.48,1.31) {$D_4$ $M_X$ (wt $24$)};
+  \node[anchor=west, font=\tiny\bfseries, text=twViolet] at (12.15,1.31) {$8.3\%$};
+
+  % M_Davis M_X / M_Z (< 1.67%)
+  \fill[twZinc] (10.55,0.58) rectangle (10.86,0.84);
+  \node[anchor=east, font=\tiny, text=twZincInk] at (10.48,0.71) {$M_{\mathrm{Davis}}$ $M_X, M_Z$};
+  \node[anchor=west, font=\tiny, text=twZinc] at (10.91,0.71) {$< 1.67\%$ (wt $100$--$120$)};
+
+  \node[font=\scriptsize, text=twZinc] at (12.80,-0.22) {Only $D_4$ is dual-LDPC while $M_{\mathrm{RA}}$ is primal-LDPC};
+\end{tikzpicture}
+\caption{Five-term chain architecture and meta-check sparsity separation. (a)~Compact $4$-manifold chain complex supporting exact CSS orthogonality and single-shot readout isolation. (b)~Meta-check constraint ratio $\operatorname{rk}(M)/(\text{checks})$ showing why $M_{\mathrm{RA}}$ delivers strong single-shot localization in $M_X$ ($24.98\%$, weight $8$) while $M_{\mathrm{Davis}}$ and dual $M_{\mathrm{RA}}$ remain global-parity bottlenecked ($< 1.67\%$).}
+\label{fig:ch14-chain-metacheck}
+\end{figure}
+
+\section{Homological Surgery}
+\label{sec:ch14-surgery}
+
+Storing logical qutrits in high-rate compact memories solves only half the fault-tolerant problem. Universal logic also requires addressable multi-logical Pauli measurements without dense checks, low-weight hardware schedules, and verified compilation onto near-term quantum processors.
+
+Extending the Cohen--Kim--Bartlett--Brown (CKBB) homological bridge~\cite{cohen2022} over $\mathbb{F}_3$ measures an arbitrary weight-$w$ multi-logical operator $M = \sum_{v=0}^{w-1} Q_v$ by coupling the bipartite restriction matrix $B \in \mathbb{F}_3^{m_B \times w}$ ($\ker(B) = \operatorname{span}(\mathbf{1}_w)$) and short BFS loop basis $G_{\mathrm{loop}}$ to an $L$-layer ternary path complex $P_L \in \mathbb{F}_3^{L \times (L-1)}$ ($P_L[t, t] = 1$, $P_L[t+1, t] = 2$). Introducing $n_{\mathrm{anc}} = L m_B + (L - 1)w$ ancillas partitioned into check layers $A_C$ and vertex layers $A_V$ defines the merged block matrices
+\begin{equation}
+\label{eq:ch14-ckbb}
+H_X' = \begin{pmatrix} H_X & 0 & 0 \\ E_0 \otimes Q & I_L \otimes B^\top & P_L \otimes I_w \end{pmatrix},
+\qquad
+H_Z' = \begin{pmatrix} H_Z & 2(E_0^\top \otimes J_C) & 0 \\ 0 & P_L^\top \otimes I_{m_B} & 2(I_{L-1} \otimes B) \\ 0 & E_0^\top \otimes G_{\mathrm{loop}} & 0 \end{pmatrix}.
+\end{equation}
+The companion Lean~4 proof in \code{Vibe.ExactSU3SynthesisAndQLDPCSurgery} certifies exact CSS commutation $H_X' (H_Z')^\top = 0 \pmod{3}$, zero-residual bridge-sum reconstruction of $M$, strictly $O(1)$ check weights independent of $w$ and $L$, and $100\%$ spectator preservation, together with a direct symplectic extension to non-CSS codes. Live verification on $M_{\mathrm{Davis}}\,\mathbb{Z}_5$ ($[[720, 176, 6]]_3$) measures $\bar{X}_0 + \bar{X}_1$, $\bar{X}_2 + \bar{X}_5$, and $\bar{X}_0 + \bar{X}_1 + \bar{X}_2$ at $L = 6$ with original stabilizer weights rising at most $+1$ ($12 \to 13$), loop checks bounded at weight $4$, merged distance $d' \ge 6$, and all spectator logicals preserved. On two disjoint non-CSS $[[24, 1, 8]]_3$ blocks ($w = 16$, $L = 8$, $n' = 344$), the symplectic bridge measures $\bar{X}_A + \bar{X}_B$ with $+1$ original stabilizer weight ($24 \to 25$) while preserving the dual logical $\bar{Z}_A + 2\bar{Z}_B$.
+
+\section{Floquet Schedules}
+\label{sec:ch14-floquet}
+
+Reducing hardware check weight all the way down to $2$ eliminates multi-gate ancilla hook amplification entirely~\cite{hastings2021}. Extracting a closed orientable genus-$10$ $\{4, 6\}$ hyperbolic surface $S$ ($V = 36$, $E = 108$, $F = 54$, $\chi = -18$) from an $A_2$ root hexagon inside $M_{640}$~\cite{breuckmann2016} and taking its trivalent bipartite barycentric dual places $n = 432$ qutrits on vertices partitioned into $V_+ \sqcup V_-$ with three disjoint weight-$2$ matchings $E_0, E_1, E_2$ of $216$ edges each. Applying anti-symplectic conjugation $(a, b) \mapsto (2a, b)$ on $V_-$ resolves the ternary check-commutation obstruction across three periodic rounds:
+\begin{equation}
+\label{eq:ch14-floquet}
+M_e^{(0)} = X_u X_v^2, \qquad
+M_e^{(1)} = Z_u Z_v, \qquad
+M_e^{(2)} = (X Z)_u (X^2 Z)_v,
+\end{equation}
+dynamically generating $198$ commuting plaquettes ($108$ $4$-gons, $54$ $8$-gons, $36$ $12$-gons), zero non-CSS quadratic phase ($p_{x,u} p_{z,u} + p_{x,v} p_{z,v} \equiv 0 \pmod{3}$), and $k = 2g = 20$ logical qutrits at every sub-round (\code{Vibe.CircuitLevelQutritSingleShotAndFloquet}~\cite{pollard2026repo}). Tracking the $40 \times 40$ logical monodromy $M_3 \in \mathrm{Sp}(40, \mathbb{F}_3)$ over one $3$-round period verifies exact involution $M_3^2 = I_{40}$ ($6$-round full period, exchanging electric and magnetic sectors across $20_+ \oplus 20_-$ eigenspaces), sub-round distances $d(0), d(1) \in [4, 8]$ and $d(2) \in [4, 12]$, and hook-fault distance $d_{\mathrm{hook}} \ge 3$ across all $207{,}360$ single two-qutrit gate faults and $67{,}392$ endpoint-readout faults. Live detector-error-model decoding over $R = 6$ noisy rounds ($19{,}440$ mechanisms, $N = 400$ trials) suppresses logical error by $29.09\times$ at $p = 3 \times 10^{-4}$ ($2.8\%$ decoded versus $80.0\%$ raw undecoded Floquet).
+
+\paragraph{Statevector-verified hardware compilers.}
+Mapping ternary stabilizer and $T_3$ circuits onto near-term binary hardware uses the two-qubit subspace encoding $|0\rangle_3 = |00\rangle$, $|1\rangle_3 = |01\rangle$, $|2\rangle_3 = |10\rangle$, with $|\mathrm{leak}\rangle = |11\rangle$ isolated identically over $\mathbb{Z}[\zeta_9]$ in Lean~4~\cite{pollard2026repo}. In this encoding, $T_3^{\mathrm{bin}} = R_z(-2\pi/9) \otimes R_z(+2\pi/9)$ uses zero entangling $ZZ$ gates, and $(S_3^{\mathrm{bin}})^{p_x p_z}$ supplies exact Weyl--Heisenberg normal-ordering compensation. Hardware compilers in \code{code/hardware/hyperbolic-qutrit-compiler.ts} and \code{code/hardware/qutrit-slice-12-1-4.ts} emit OpenQASM~3.0 circuits for Quantinuum trapped-ion and Qiskit targets (exact $2^6$-statevector verification across $24$ CSS and non-CSS syndrome circuits with fidelity $1.000000$ and leakage $< 10^{-28}$) alongside neutral-atom Rydberg acousto-optic deflector (AOD) shuttling schedules (QuEra Bloqade format) passing live kinematics with zero row/column crossings across $[[11, 1, 5]]_3$, $[[12, 1, 4]]_3$, $[[24, 1, 8]]_3$, and $4\mathrm{D}$ $\{4, 3, 3, 4\}$ blocks.
+
+\scopecard{Circuit-Level Verification Boundary and Open Problems}{All algebraic, topological, homological-surgery, Floquet-monodromy, and compiler invariants reported above are unconditionally verified. By contrast, finite-size $80$-Pauli circuit-level Monte Carlo threshold crossing sweeps on compact hyperbolic covers and upgraded $4\mathrm{D}$ $D_4$ schedules are withheld from this chapter pending independent-stream re-verification. An independent audit identified three numerical defects in earlier Monte Carlo harnesses: SplitMix64 worker-thread seeding offsets that correlated trials across threads, an opposite-sign defect pairing bug in the $2\mathrm{D}$ toric control decoder, and edge-disjoint layer schedules whose per-layer idle noise remained inactive. Two deeper mathematical problems also remain open: proving asymptotic power-law distance scaling $d = \Theta(n^\alpha)$ along an infinite congruence tower of closed hyperbolic $4$-manifolds, and constructing a closed zero-cusp $4$-manifold family with simultaneously $O(1)$-weight primal $M_X$ and dual $M_Z$ meta-checks.}

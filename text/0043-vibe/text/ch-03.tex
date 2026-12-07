@@ -1,0 +1,453 @@
+\chapter{The 24-Cell Dock and Rotational Isotropy}
+\label{ch:dock}
+
+Any physical law written on a discrete spatial mesh faces an immediate test before a single particle moves. If the local neighborhood around each site favors some compass directions over others, waves spread into faceted polygons rather than round spheres, and light travels at slightly different speeds along axes and diagonals. Standard four-dimensional hypercubic lattices $\mathbb{Z}^4$ fail that test at second order in the lattice spacing, forcing continuum theories to fight $O(a^2)$ rotational artifacts at every loop order. Replacing the hypercube with the regular four-dimensional $24$-cell eliminates every second-order directional bias identically, locks self-duality and composition algebra structure to dimension four, and supplies the exact local junction, called a \emph{dock}, from which the entire honeycomb is built.
+
+\section{Polytope Structure}
+\label{sec:ch03-polytope}
+
+\intuitionbox{Why a Square Grid Remembers Its Axes}{Stand at an intersection of a flat square city grid. You can step north, south, east, or west, so four roads leave each corner. A wave expanding along those roads pushes outward fastest along the four streets and lags along the $45^\circ$ diagonals, giving an expanding ripple a faint diamond shape that shrinks only slowly as the grid gets finer. On a two-dimensional hexagonal honeycomb, six balanced directions smooth that diamond out completely. Four-dimensional space contains a self-dual regular shape with no three-dimensional twin: the $24$-cell. Every dock of this shape opens onto $24$ balanced doorways arranged so evenly around the four-dimensional sphere that every low-order directional average behaves like continuous empty space.}
+
+A regular polytope in four dimensions is specified by its Schl\"afli symbol $\{p, q, r\}$, meaning that its two-dimensional faces are regular $p$-gons, its three-dimensional facets are regular polyhedra $\{p, q\}$, and $r$ facets meet around every edge~\cite{coxeter1973}. The regular $24$-cell carries the symmetric symbol $\{3, 4, 3\}$. Its boundary consists of $24$ regular octahedral facets ($\{3, 4\}$), meeting three per edge across $96$ triangular ridges, $96$ edges, and $24$ vertices. Because reading $\{3, 4, 3\}$ backward leaves the symbol unchanged, the polytope is self-dual: exchanging vertices with octahedral facets produces a congruent $24$-cell rotated by $45^\circ$ in four-dimensional Euclidean space.
+
+The cleanest coordinate realization places the $24$ outward facet normals (equivalently the $24$ vertices of the dual $24$-cell) at the root system $\Phi(D_4) \subset \mathbb{Z}^4$, obtained by choosing any two of the four Cartesian axes and assigning independent signs:
+\begin{equation}
+\label{eq:ch03-d4-roots}
+\Phi(D_4)
+\;=\;
+\bigl\{\,\text{all permutations of } (\pm 1, \pm 1, 0, 0) \in \mathbb{Z}^4\,\bigr\},
+\qquad
+|\Phi(D_4)| = \binom{4}{2} \cdot 2^2 = 24.
+\end{equation}
+Every root $r \in \Phi(D_4)$ has exact integer coordinates and uniform squared Euclidean norm $\|r\|^2 = r \cdot r = 2$. In the canonical vocabulary of the monograph, one $24$-cell junction is a \emph{dock} and each of its $24$ octahedral doorways aligned with a root $r \in \Phi(D_4)$ is a \emph{slot}. Indexing slots by integer roots rather than floating-point unit vectors keeps every geometric incidence check exact over $\mathbb{Z}$.
+
+\begin{table}[tb]
+\centering
+\caption{Exact five-class inner-product partition of the $24$ root slots $\Phi(D_4)$ relative to any fixed slot $r$ inside one $24$-cell dock ($1 + 8 + 6 + 8 + 1 = 24$).}
+\label{tab:ch03-d4-classes}
+\footnotesize
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabularx}{\textwidth}{@{}lccr>{\raggedright\arraybackslash}X@{}}
+\toprule
+Relation to $r$ & $r \cdot r'$ & Angle & Count & Geometric role inside the $24$-cell dock \\
+\midrule
+Self & $+2$ & $0^\circ$ & $1$ & Same directional doorway ($r' = r$) \\
+Acute adjacent & $+1$ & $60^\circ$ & $8$ & Nearest octahedral facets sharing a triangular $2$-ridge with $r$ \\
+Orthogonal & $0$ & $90^\circ$ & $6$ & Perpendicular doorways completing the same $8$-slot bank \\
+Obtuse adjacent & $-1$ & $120^\circ$ & $8$ & Octahedral facets adjacent to the opposite doorway $-r$ \\
+Antipodal & $-2$ & $180^\circ$ & $1$ & Directly opposite doorway ($r' = -r$) forming one straight line \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Relative to any chosen root $r \in \Phi(D_4)$, the Euclidean inner product $r \cdot r'$ takes exactly five integer values $\{+2, +1, 0, -1, -2\}$, dividing the $24$ slots into five angular shells of sizes $1 + 8 + 6 + 8 + 1 = 24$ (Table~\ref{tab:ch03-d4-classes}). Two fundamental structural partitions follow directly from these inner products:
+
+\textbf{Twelve antipodal lines.} Every root $r$ pairs uniquely with its opposite $-r$ at $180^\circ$ ($r \cdot (-r) = -2$), organizing the $24$ slots into $12$ straight corridors, called \emph{lines} $\ell \in \{0, \dots, 11\}$, that pass directly through the center of the dock. The positive representatives $r_0, \dots, r_{11}$ form the twelve unoriented root lines $\Phi^+(D_4)$.
+
+\textbf{Three orthogonal banks.} Grouping the six coordinate-index pairs $\{0, 1, 2, 3\}$ into three disjoint complementary pairs,
+\begin{equation}
+\label{eq:ch03-three-banks}
+B_0 = \{12, 34\},
+\qquad
+B_1 = \{13, 24\},
+\qquad
+B_2 = \{14, 23\},
+\end{equation}
+splits the $24$ roots into three disjoint sets of eight slots ($3 \times 8 = 24$), called \emph{banks}. Within any single bank $B_c$, two distinct roots either are antipodal ($r \cdot r' = -2$) or meet at a right angle ($r \cdot r' = 0$). Each bank therefore forms the eight vertices of a regular $4$-dimensional cross-polytope (a $16$-cell $\{3, 3, 4\}$) whose four antipodal lines span $\mathbb{R}^4$ orthogonally. Roots belonging to different banks never meet at $90^\circ$: their inner products are strictly $\pm 1$, corresponding to $60^\circ$ and $120^\circ$ couplings across shared triangular ridges.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  scale=0.90, transform shape,
+  >=Stealth,
+  bankbox/.style={draw=twZincRule, line width=0.65pt, rounded corners=2pt, fill=white, align=left, text width=4.60cm, inner sep=5pt, font=\footnotesize}
+]
+  % Left panel: 3 orthogonal 8-slot banks & 12 antipodal lines
+  \node[font=\small\bfseries, text=twZincInk, anchor=west] at (0.0, 3.55) {(a) Three inscribed $16$-cell banks ($3 \times 8 = 24$)};
+
+  \node[bankbox, anchor=north west] (b0) at (0.15, 3.10) {%
+    {\bfseries\color{twViolet} Bank 0:} planes $\{12, 34\}$\\[1pt]
+    {\scriptsize $(\pm 1,\pm 1,0,0),\; (0,0,\pm 1,\pm 1)$}\\
+    {\scriptsize $4$ orthogonal lines ($8$ slots, $r\cdot r' \in \{0,\pm 2\}$)}
+  };
+  \draw[line width=2.2pt, twViolet] (b0.north west) -- (b0.south west);
+
+  \node[bankbox, anchor=north west] (b1) at (0.15, 1.50) {%
+    {\bfseries\color{twBlue} Bank 1:} planes $\{13, 24\}$\\[1pt]
+    {\scriptsize $(\pm 1,0,\pm 1,0),\; (0,\pm 1,0,\pm 1)$}\\
+    {\scriptsize $4$ orthogonal lines ($8$ slots, $r\cdot r' \in \{0,\pm 2\}$)}
+  };
+  \draw[line width=2.2pt, twBlue] (b1.north west) -- (b1.south west);
+
+  \node[bankbox, anchor=north west] (b2) at (0.15, -0.10) {%
+    {\bfseries\color{twEmerald} Bank 2:} planes $\{14, 23\}$\\[1pt]
+    {\scriptsize $(\pm 1,0,0,\pm 1),\; (0,\pm 1,\pm 1,0)$}\\
+    {\scriptsize $4$ orthogonal lines ($8$ slots, $r\cdot r' \in \{0,\pm 2\}$)}
+  };
+  \draw[line width=2.2pt, twEmerald] (b2.north west) -- (b2.south west);
+
+  % Cyclic inner S_3 arrow along right margin of left panel
+  \draw[->, twZinc, line width=0.8pt] (5.25, 2.40) to[bend left=22] (5.25, 0.90);
+  \draw[->, twZinc, line width=0.8pt] (5.25, 0.72) to[bend left=22] (5.25, -0.78);
+  \draw[->, twZinc, line width=0.8pt] (5.58, -0.82) to[bend right=34] (5.58, 2.44);
+  \node[font=\scriptsize, text=twZinc, align=center] at (6.52, 0.80) {Inner $S_3$\\$S_4/V_4$\\cycles banks};
+
+  % Vertical divider
+  \draw[twZincRule, line width=0.6pt] (7.45, -1.55) -- (7.45, 3.72);
+
+  % Right panel: 1 + 8 + 6 + 8 + 1 angular shell ring
+  \node[font=\small\bfseries, text=twZincInk, anchor=west] at (7.85, 3.55) {(b) Angular neighbor classes around slot $r$};
+
+  % Concentric reference arc / latitude axis
+  \coordinate (orig) at (11.75, 1.05);
+  \draw[twZincRule, dashed, line width=0.55pt] (orig) circle (2.15cm);
+  \draw[twZincRule, line width=0.45pt] (9.25, 1.05) -- (14.25, 1.05);
+  \draw[twZincRule, line width=0.45pt] (11.75, -1.30) -- (11.75, 3.30);
+
+  % Straight antipodal line through center
+  \draw[twViolet, line width=1.4pt] (9.60, 1.05) -- (13.90, 1.05);
+
+  % 0 deg: Self (1)
+  \fill[twViolet] (13.90, 1.05) circle (3.5pt);
+  \node[font=\scriptsize\bfseries, text=twViolet, anchor=west] at (14.08, 1.26) {$+r$ ($0^\circ$)};
+  \node[font=\scriptsize, text=twZinc, anchor=west] at (14.08, 0.92) {$1$ self};
+
+  % 180 deg: Antipode (1)
+  \fill[twPink] (9.60, 1.05) circle (3.5pt);
+  \node[font=\scriptsize\bfseries, text=twPink, anchor=east] at (9.42, 1.26) {$-r$ ($180^\circ$)};
+  \node[font=\scriptsize, text=twZinc, anchor=east] at (9.42, 0.92) {$1$ antipode};
+
+  % 60 deg: Acute adjacent (8)
+  \coordinate (a60u) at ({11.75 + 2.15*cos(60)}, {1.05 + 2.15*sin(60)});
+  \coordinate (a60d) at ({11.75 + 2.15*cos(60)}, {1.05 - 2.15*sin(60)});
+  \draw[twBlue, line width=0.9pt] (orig) -- (a60u) (orig) -- (a60d);
+  \fill[twBlue] (a60u) circle (3.2pt) (a60d) circle (3.2pt);
+  \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (13.00, 2.86) {$60^\circ$: $8$ acute};
+  \node[font=\scriptsize, text=twZinc, anchor=west] at (13.00, 2.54) {$r\cdot r' = +1$ (other banks)};
+
+  % 90 deg: Orthogonal (6)
+  \coordinate (a90u) at (11.75, 3.20);
+  \coordinate (a90d) at (11.75, -1.10);
+  \fill[twEmerald] (a90u) circle (3.2pt) (a90d) circle (3.2pt);
+  \node[font=\scriptsize\bfseries, text=twEmerald, anchor=south] at (11.75, 3.28) {$90^\circ$: $6$ same-bank ($r\cdot r'=0$)};
+
+  % 120 deg: Obtuse adjacent (8)
+  \coordinate (a120u) at ({11.75 + 2.15*cos(120)}, {1.05 + 2.15*sin(120)});
+  \coordinate (a120d) at ({11.75 + 2.15*cos(120)}, {1.05 - 2.15*sin(120)});
+  \draw[twZinc, line width=0.9pt] (orig) -- (a120u) (orig) -- (a120d);
+  \fill[twZinc] (a120u) circle (3.2pt) (a120d) circle (3.2pt);
+  \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (10.50, 2.86) {$120^\circ$: $8$ obtuse};
+  \node[font=\scriptsize, text=twZinc, anchor=east] at (10.50, 2.54) {$r\cdot r' = -1$};
+
+  % Summary pill at bottom right
+  \node[draw=twZincRule, rounded corners=2pt, fill=twZincTint, font=\scriptsize, text=twZincInk, inner sep=3.5pt] at (11.75, -1.52) {$1 + 8 + 6 + 8 + 1 = 24$ slots \quad $\cdot$ \quad $12$ straight lines};
+\end{tikzpicture}
+\caption{Anatomy of a single $24$-cell dock. Panel~(a) partitions the $24$ root doorways $\Phi(D_4)$ into three disjoint orthogonal $16$-cell banks ($3 \times 8 = 24$), cycled by the inner group $S_4/V_4 \cong S_3$. Panel~(b) projects the five angular shells ($0^\circ, 60^\circ, 90^\circ, 120^\circ, 180^\circ$) measured relative to any reference doorway $r$, separating the six same-bank orthogonal doorways from the sixteen cross-bank neighbors.}
+\label{fig:ch03-dock-anatomy}
+\end{figure}
+
+Figure~\ref{fig:ch03-dock-anatomy} captures both decompositions at once. Inside one dock, the $12$ straight lines carry one-dimensional ballistic propagation, while the $3$ banks provide an exact three-fold partition whose internal orthogonality and $60^\circ$ cross-bank coupling recur throughout gauge structure, holographic coding, and $3$-colorability of the hyperbolic commutation graph in Chapter~\ref{ch:spectral-manifolds}.
+
+\section{Symmetry and Triality}
+\label{sec:ch03-symmetry}
+
+The symmetry group of a hypercube in four dimensions is the signed-permutation Weyl group $W(B_4) = (\mathbb{Z}/2\mathbb{Z})^4 \rtimes S_4$ of order $2^4 \cdot 4! = 384$. Its even-sign-flip subgroup $W(D_4) = (\mathbb{Z}/2\mathbb{Z})^3 \rtimes S_4$ has order $192$ and already acts transitively on $\Phi(D_4)$. The full symmetry group of the $24$-cell is strictly larger than $W(B_4)$ by an exact factor of three, generated by adjoining the symmetric orthogonal Walsh--Hadamard reflection across the short $F_4$ root $(-1, 1, 1, 1)/2$~\cite{humphreys1990}:
+\begin{equation}
+\label{eq:ch03-hadamard}
+H_4
+\;=\;
+\frac{1}{2}
+\begin{pmatrix}
+1 & 1 & 1 & 1 \\
+1 & 1 & -1 & -1 \\
+1 & -1 & 1 & -1 \\
+1 & -1 & -1 & 1
+\end{pmatrix},
+\qquad
+H_4^2 = I_4,
+\qquad
+H_4^\top H_4 = I_4,
+\qquad
+\det(H_4) = -1.
+\end{equation}
+Direct multiplication confirms that $H_4$ maps every $D_4$ root into $\Phi(D_4)$ while mapping the coordinate axis $e_0 = (1, 0, 0, 0)$ onto the body diagonal $(1, 1, 1, 1)/2$. Adjoining $H_4$ to $W(B_4)$ produces the full Weyl group $W(F_4) = \langle W(B_4), H_4 \rangle$ of order $1{,}152$, whose orientation-preserving proper rotation subgroup $W(F_4)^+ = W(F_4) \cap SO(4)$ has order $576$.
+
+Two distinct copies of the symmetric group $S_3$ act on the $24$-cell, and keeping them separate prevents subtle representation-theoretic errors later in the monograph:
+
+\textbf{Inner bank cycling ($S_4/V_4 \cong S_3$).} Inside $W(D_4)$, the Klein four-group $V_4 \trianglelefteq S_4$ of double coordinate transpositions $(01)(23)$, $(02)(13)$, $(03)(12)$ stabilizes each of the three coordinate-plane banks $B_0, B_1, B_2$ in~\eqref{eq:ch03-three-banks}. The quotient $S_4/V_4 \cong S_3$ permutes the three banks directly via inner coordinate permutations such as the $3$-cycle $T_3 : (x_0, x_1, x_2, x_3) \mapsto (x_1, x_2, x_0, x_3)$.
+
+\textbf{Outer $D_4$ triality ($\operatorname{Out}(D_4) \cong S_3$).} Because $W(D_4)$ is a normal subgroup of $W(F_4)$ of index $1{,}152 / 192 = 6$, the quotient $W(F_4)/W(D_4) \cong S_3$ realizes the celebrated outer automorphism group $\operatorname{Out}(D_4)$ of the $D_4$ Dynkin diagram. Geometrically, $H_4$ exchanges the $8$ axial vertices $(\pm 2, 0, 0, 0)$ of the dual $24$-cell (the vector $16$-cell $8_v$) with the $8$ even-parity half-integer vertices $(\pm 1, \pm 1, \pm 1, \pm 1)$ (the chiral spinor $16$-cell $8_s$), while sign reversals exchange $8_s$ with the odd-parity spinor $16$-cell $8_c$. Thus inner $S_3$ cycles the three banks of the primal $24$-cell, whereas outer triality $\operatorname{Out}(D_4)$ permutes the three dual $16$-cells $(8_v, 8_s, 8_c)$ and forces axes and body diagonals to behave identically.
+
+Because $W(F_4)$ acts transitively on $\Phi(D_4)$ with five inner-product orbitals (Table~\ref{tab:ch03-d4-classes}), the commutant of $W(F_4)$ on $\mathbb{C}^{24}$ is a five-dimensional Bose--Mesner algebra spanned by the adjacency matrices of the five angle classes. Diagonalizing this algebra splits the local $24$-slot space into five mutually orthogonal $W(F_4)$-irreducible subspaces,
+\begin{equation}
+\label{eq:ch03-bose-mesner}
+\mathbb{C}^{24}
+\;=\;
+V_0^{(1)} \oplus V_1^{(2)} \oplus V_2^{(9)} \oplus V_3^{(4)} \oplus V_4^{(8)},
+\qquad
+1 + 2 + 9 + 4 + 8 = 24,
+\end{equation}
+whose orthogonal projectors $\Pi_0, \dots, \Pi_4$ have exact rational entries with $24\,\Pi_\alpha(a, b) \in \mathbb{Z}$. Every $W(F_4)$-equivariant local quantum coin is therefore parameterized by at most five spectral phases, collapsing a $576$-parameter unitary matrix to a five-parameter spectral family.
+
+\section{Spherical Five-Design Isotropy}
+\label{sec:ch03-isotropy}
+
+\intuitionbox{Turning a Diamond Wavefront Into a Circle}{Take any direction arrow $k$ on a flat grid and compute the average fourth power of its projection onto the grid spokes. On a cubic grid, pointing straight along an axis lines up cleanly with one spoke and ignores the rest, whereas pointing at $45^\circ$ splits the length evenly across two spokes so the fourth power drops in half. That $2{:}1$ mismatch creates visible $O(a^2)$ directional drift. On the $24$-cell, the extra Walsh--Hadamard mirror forces axis directions and body-diagonal directions to return the exact same fourth-power average, smoothing the diamond into a perfect circle until subtle six-fold ripples enter at $O(a^4)$.}
+
+A finite set of unit vectors $U \subset S^{d-1}$ is a \emph{spherical $t$-design} if averaging any polynomial of total degree at most $t$ over $U$ equals its continuous uniform average over the whole sphere $S^{d-1}$~\cite{conway1999}. By Venkov's energy criterion, for every integer $k \ge 1$ the pairwise inner-product sum satisfies
+\begin{equation}
+\label{eq:ch03-venkov}
+E_k(U)
+\;=\;
+\frac{1}{|U|^2} \sum_{u, v \in U} (u \cdot v)^k
+\;\ge\;
+\begin{cases}
+0 & (k \text{ odd}), \\[4pt]
+\displaystyle\frac{1 \cdot 3 \cdots (k - 1)}{d(d + 2)\cdots(d + k - 2)} & (k \text{ even}),
+\end{cases}
+\end{equation}
+with equality for all $1 \le k \le t$ if and only if $U$ is a spherical $t$-design. Any antipodally symmetric shell ($-U = U$) kills all odd moments automatically, so the first nontrivial test of rotational isotropy occurs at rank $4$, where continuous $SO(4)$ invariance requires $T_{ijkl} \propto \delta_{ij}\delta_{kl} + \delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk}$.
+
+\begin{theorem}[Rank-4 Isotropy and Triangle Separation]
+\label{thm:ch03-isotropy}
+Let $\Phi(D_4) \subset \mathbb{Z}^4$ be the $24$ roots of squared norm $2$, and set $T_{ijkl}(V) = \sum_{v \in V} v_i v_j v_k v_l$ for any finite set $V \subset \mathbb{Z}^4$.
+\begin{enumerate}
+\item Odd moments of orders $1$ and $3$ vanish identically on $\Phi(D_4)$. Across all $4^4 = 256$ index tuples, $T_{0000}(\Phi(D_4)) = 12 = 3\,T_{0011}(\Phi(D_4))$, and for every commutative ring $R$ and vector $k \in R^4$~\cite{celmaster1982,frisch1987fchc},
+\begin{gather}
+\sum_{r \in \Phi(D_4)} r_i r_j = 12\,\delta_{ij},
+\qquad
+T_{ijkl}\bigl(\Phi(D_4)\bigr) = \sum_{r \in \Phi(D_4)} r_i r_j r_k r_l = 4\bigl(\delta_{ij}\delta_{kl} + \delta_{ik}\delta_{jl} + \delta_{il}\delta_{jk}\bigr),
+\label{eq:ch03-d4-moments} \\
+\sum_{r \in \Phi(D_4)} (r \cdot k)^2 = 12 \sum_{\mu=0}^{3} k_\mu^2,
+\qquad
+\sum_{r \in \Phi(D_4)} (r \cdot k)^4 = 12 \left(\sum_{\mu=0}^{3} k_\mu^2\right)^2.
+\label{eq:ch03-d4-contractions}
+\end{gather}
+Hence the unit roots $U(D_4) = \{r/\sqrt{2} : r \in \Phi(D_4)\} \subset S^3$ form an exact spherical $5$-design.
+\item Both the hypercubic stencil $\mathbb{Z}^4$ ($T_{iiii} = 2 \neq 0 = 3 T_{iijj}$) and the $16$-cell facet normals $\{(\pm 1, \pm 1, \pm 1, \pm 1)\}$ ($T_{iiii} = 16 \neq 48 = 3 T_{iijj}$) break rank-$4$ isotropy for every pair $i \neq j$.
+\item Each root $r \in \Phi(D_4)$ belongs to $8$ equilateral unit triangles ($r' \in \Phi(D_4)$ with $r \cdot r' = 1$, hence $r' - r \in \Phi(D_4)$), forming $96$ unordered triangles around the origin ($32$ unoriented, or $64$ oriented, triangles per site). Because $|r_0| \le 1$ on every $r \in \Phi(D_4)$, every triangular plaquette $(v_0, v_1, v_2) \in (\mathbb{Z}^4)^3$ with edges in $\Phi(D_4)$ lies wholly inside $\{x_0 \ge 0\}$ or wholly inside $\{x_0 \le 0\}$:
+\begin{equation}
+\label{eq:ch03-halfspace}
+\bigl(v_{0,0} \ge 0 \;\wedge\; v_{1,0} \ge 0 \;\wedge\; v_{2,0} \ge 0\bigr)
+\;\vee\;
+\bigl(v_{0,0} \le 0 \;\wedge\; v_{1,0} \le 0 \;\wedge\; v_{2,0} \le 0\bigr).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Antipodal pairing $r \leftrightarrow -r$ cancels all odd-order sums. For~\eqref{eq:ch03-d4-moments}, choosing two active coordinates out of four places $\pm 1$ in slot $i$ on $3 \times 4 = 12$ roots, giving $\sum r_i^2 = 12$ and $\sum r_i^4 = 12$, while any distinct pair $(i, j)$ appears simultaneously on the $4$ roots $(\pm 1, \pm 1)$ in slots $(i, j)$, giving $\sum r_i^2 r_j^2 = 4$. All other index combinations contain an odd exponent on at least one coordinate and vanish under coordinate sign flips. Because $12 = 3 \cdot 4$, the tensor identity holds across all $256$ tuples, and expanding $(r \cdot k)^4$ yields~\eqref{eq:ch03-d4-contractions}. Dividing by $2^2 = 4$ and $z = 24$ yields Venkov energy $E_4(U(D_4)) = 12 / (4 \cdot 24) = 1/8 = 3/(4 \cdot 6)$, certifying zero rank-$4$ excess. For part~(3), if a triangle $(v_0, v_1, v_2)$ had one vertex with $v_{a,0} \ge 1$ and another with $v_{b,0} \le -1$, then their connecting edge $r = v_a - v_b \in \Phi(D_4)$ would satisfy $|r_0| \ge 2$, contradicting $|r_0| \le 1$.
+\end{proof}
+
+Part~(3) carries heavy physical weight in Part~VII: unlike improved Symanzik stencils on $\mathbb{Z}^4$ that reach rank-$4$ isotropy only by adding length-$2$ hops that straddle time slices and violate Osterwalder--Seiler reflection positivity~\cite{osterwalder1978}, the $24$-cell delivers fourth-order isotropy and exact site-hyperplane triangle separation inside a single nearest-neighbor stencil.
+
+Even stronger than a moment identity on one discrete shell, $W(F_4)$ symmetry collapses \emph{every} quartic effective operator in perturbation theory, pushing the onset of rotational anisotropy all the way to degree six ($O(a^4)$).
+
+\begin{theorem}[Weyl Invariant Collapse and Sixth-Order Onset]
+\label{thm:ch03-invariant-collapse}
+Let $P_2(k)$ and $P_4(k)$ be arbitrary real homogeneous polynomials of degrees $2$ and $4$ on $\mathbb{R}^4$.
+\begin{enumerate}
+\item Every $W(B_4)$-invariant quadratic equals $P_2(e_0)\|k\|^2$, and every $W(B_4)$-invariant quartic lies in the two-parameter family
+\begin{equation}
+\label{eq:ch03-wb4-quartic}
+P_4(k) \;=\; \alpha \sum_{\mu=0}^{3} k_\mu^4 + \beta \sum_{0 \le \mu < \nu \le 3} k_\mu^2 k_\nu^2,
+\end{equation}
+with $\alpha = P_4(e_0)$ and $\beta = P_4(e_0 + e_1) - 2 P_4(e_0)$.
+\item Imposing $H_4$ invariance via $P_4(H_4 e_0) = P_4(e_0)$ enforces $\beta = 2\alpha$ identically, collapsing every $W(F_4)$-invariant quartic to the rotationally symmetric form $P_4(k) = P_4(e_0)\|k\|^4$.
+\item The leading anisotropic $W(F_4)$-invariant harmonic enters at degree six:
+\begin{equation}
+\label{eq:ch03-i6}
+I_6(k)
+\;=\;
+\sum_{r \in \Phi^+(D_4)} (r \cdot k)^6 - \frac{15}{2}\|k\|^6
+\;=\;
+30\Bigl(\sum_{\mu=0}^{3} k_\mu^4\Bigr)\|k\|^2 - 24\sum_{\mu=0}^{3} k_\mu^6 - \frac{15}{2}\|k\|^6,
+\end{equation}
+which satisfies $I_6(e_0) = I_6(H_4 e_0) = -3/2$ and $I_6(e_0 + e_1) = 12$, producing Venkov sixth-moment excess $E_6(U(D_4)) = 1/64$ and exact sixth-order discrete Laplacian dispersion coefficients $c_6(1, 0, 0) = 1/360$, $c_6(1, 1, 0) = 1/240$, and $c_6(1, 1, 1) = 11/3240$ along principal three-dimensional directions.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Coordinate sign flips in $W(B_4)$ annihilate every monomial containing an odd power of any $k_\mu$, and coordinate permutations equate all $k_\mu^4$ coefficients to $\alpha$ and all $k_\mu^2 k_\nu^2$ ($\mu < \nu$) coefficients to $\beta$, proving~(1). Since $H_4 e_0 = (1, 1, 1, 1)/2$, evaluating~\eqref{eq:ch03-wb4-quartic} yields $P_4(H_4 e_0) = \frac{4}{16}\alpha + \frac{6}{16}\beta = \frac{2\alpha + 3\beta}{8}$. Equating this to $P_4(e_0) = \alpha$ gives $3\beta = 6\alpha$, hence $\beta = 2\alpha$ and $P_4(k) = \alpha (\sum_\mu k_\mu^2)^2 = \alpha \|k\|^4$. For~(3), expanding $\sum_{\mu < \nu}\bigl[(k_\mu + k_\nu)^6 + (k_\mu - k_\nu)^6\bigr]$ directly yields~\eqref{eq:ch03-i6}, and the sixth-order Taylor term of the discrete Laplacian $-\frac{1}{6!}\sum_{r}(r \cdot k)^6$ normalized by $\frac{1}{2}\sum_{r}(r \cdot k)^2 = 6\|k\|^2$ evaluates to $1/360$, $1/240$, and $11/3240$ on unit vectors along $(1,0,0)$, $(1,1,0)$, and $(1,1,1)$~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.88, transform shape, >=Stealth]
+  % Left panel: Quartic directional profile Q_4(theta) on (k_0, k_1) plane
+  \begin{scope}[xshift=0cm]
+    \node[font=\small\bfseries, text=twZincInk] at (0, 3.05) {(a) Rank-4 profile $Q_4(\theta)$ ($O(a^2)$)};
+
+    % Polar grid: radius 1.0 = 1.25cm, radius 2.0 = 2.50cm
+    \draw[twZincRule, dotted, line width=0.5pt] (0,0) circle (0.625cm);
+    \draw[twZincRule, dotted, line width=0.5pt] (0,0) circle (1.25cm);
+    \draw[twZincRule, dotted, line width=0.5pt] (0,0) circle (1.875cm);
+    \draw[twZincRule, dotted, line width=0.5pt] (0,0) circle (2.50cm);
+    \draw[twZincRule, line width=0.5pt] (-2.75, 0) -- (2.75, 0);
+    \draw[twZincRule, line width=0.5pt] (0, -2.75) -- (0, 2.75);
+    \draw[twZincRule, dashed, line width=0.4pt] (-1.90, -1.90) -- (1.90, 1.90);
+    \draw[twZincRule, dashed, line width=0.4pt] (-1.90, 1.90) -- (1.90, -1.90);
+
+    \node[font=\scriptsize, text=twZinc] at (2.92, 0.0) {$k_0$};
+    \node[font=\scriptsize, text=twZinc] at (0.0, 2.86) {$k_1$};
+    \node[font=\scriptsize, text=twZinc] at (1.36, -0.22) {$1$};
+    \node[font=\scriptsize, text=twZinc] at (2.62, -0.22) {$2$};
+
+    % Z^4 cloverleaf: r = 1.25 * (3 + cos(4t))/2
+    \draw[twPink, line width=1.25pt, domain=0:360, samples=181, smooth]
+      plot ({1.25*(1.5 + 0.5*cos(4*\x))*cos(\x)}, {1.25*(1.5 + 0.5*cos(4*\x))*sin(\x)});
+
+    % 16-cell normals: r = 1.25 * (3 - cos(4t))/4
+    \draw[twBlue, line width=1.05pt, dashed, domain=0:360, samples=181, smooth]
+      plot ({1.25*(0.75 - 0.25*cos(4*\x))*cos(\x)}, {1.25*(0.75 - 0.25*cos(4*\x))*sin(\x)});
+
+    % D_4 exact circle: r = 1.25
+    \draw[twEmerald, line width=1.6pt] (0,0) circle (1.25cm);
+
+    % Legend box below
+    \node[draw=twZincRule, rounded corners=2pt, fill=white, inner sep=3.5pt, font=\scriptsize, text=twZincInk] at (0, -3.32) {%
+      \textcolor{twEmerald}{\rule[2pt]{10pt}{1.6pt}} $D_4$ ($Q_4 \equiv 1$)\quad
+      \textcolor{twPink}{\rule[2pt]{10pt}{1.3pt}} $\mathbb{Z}^4$ ($1\text{--}2$)\quad
+      \textcolor{twBlue}{\rule[2pt]{10pt}{1.1pt}} $16$-cell ($0.5\text{--}1$)
+    };
+  \end{scope}
+
+  % Vertical divider
+  \draw[twZincRule, line width=0.6pt] (3.85, -3.72) -- (3.85, 3.25);
+
+  % Right panel: Sextic directional profile Q_6(theta) showing O(a^4) onset
+  \begin{scope}[xshift=7.85cm]
+    \node[font=\small\bfseries, text=twZincInk] at (0, 3.05) {(b) Rank-6 profile $Q_6(\theta)$ ($O(a^4)$ onset)};
+
+    % Polar grid: radius 1.0 = 1.65cm (zoomed cleanly on [0.4, 1.4])
+    \draw[twZincRule, dotted, line width=0.5pt] (0,0) circle (0.825cm);
+    \draw[twZincRule, dotted, line width=0.5pt] (0,0) circle (1.65cm);
+    \draw[twZincRule, dotted, line width=0.5pt] (0,0) circle (2.31cm);
+    \draw[twZincRule, line width=0.5pt] (-2.65, 0) -- (2.65, 0);
+    \draw[twZincRule, line width=0.5pt] (0, -2.65) -- (0, 2.65);
+    \draw[twZincRule, dashed, line width=0.4pt] (-1.85, -1.85) -- (1.85, 1.85);
+    \draw[twZincRule, dashed, line width=0.4pt] (-1.85, 1.85) -- (1.85, -1.85);
+
+    \node[font=\scriptsize, text=twZinc] at (2.82, 0.0) {$k_0$};
+    \node[font=\scriptsize, text=twZinc] at (0.0, 2.78) {$k_1$};
+    \node[font=\scriptsize, text=twZinc] at (1.76, -0.22) {$1$};
+
+    % Exact SO(4) reference circle
+    \draw[twZinc, dashed, line width=0.9pt] (0,0) circle (1.65cm);
+
+    % D_4 sextic harmonic: Q_6(theta) = 1 - 0.2 * cos(4t) (exact!)
+    \draw[twViolet, line width=1.55pt, domain=0:360, samples=181, smooth]
+      plot ({1.65*(1.0 - 0.2*cos(4*\x))*cos(\x)}, {1.65*(1.0 - 0.2*cos(4*\x))*sin(\x)});
+
+    % Highlight axis (0.80) and diagonal (1.20) extrema
+    \fill[twViolet] (1.32, 0) circle (2.4pt);
+    \node[font=\scriptsize, text=twViolet, anchor=south west] at (1.26, 0.14) {$0.80$};
+    \fill[twViolet] ({1.65*1.2*0.7071}, {1.65*1.2*0.7071}) circle (2.4pt);
+    \node[font=\scriptsize, text=twViolet, anchor=south west] at (1.44, 1.44) {$1.20$};
+
+    % Legend box below
+    \node[draw=twZincRule, rounded corners=2pt, fill=white, inner sep=3.5pt, font=\scriptsize, text=twZincInk] at (0, -3.32) {%
+      \textcolor{twZinc}{\rule[2pt]{10pt}{1.0pt}} Exact $SO(4)$ ($1.00$)\quad
+      \textcolor{twViolet}{\rule[2pt]{10pt}{1.5pt}} $D_4$ ($1 - \frac{1}{5}\cos 4\theta$, $c_6 = \frac{1}{360}$)
+    };
+  \end{scope}
+\end{tikzpicture}
+\caption{Normalized directional moment profiles on the $(k_0, k_1)$ plane ($k = (\cos\theta, \sin\theta, 0, 0)$). Panel~(a) plots $Q_4(\theta) = \frac{8}{z}\sum_u (u\cdot k)^4$: hypercubic $\mathbb{Z}^4$ oscillates by $2{:}1$ as $(3 + \cos 4\theta)/2$ and the $16$-cell dual normals vary as $(3 - \cos 4\theta)/4$, whereas $D_4$ coincides identically with the unit $SO(4)$ circle $Q_4 \equiv 1$. Panel~(b) plots $Q_6(\theta) = \frac{64}{5z}\sum_u (u\cdot k)^6$, exposing $D_4$'s first anisotropic harmonic $1 - \frac{1}{5}\cos(4\theta)$ entering only at $O(a^4)$.}
+\label{fig:ch03-isotropy-polar}
+\end{figure}
+
+Figure~\ref{fig:ch03-isotropy-polar} makes the gap between hypercubic and $24$-cell stencils unmistakable. On the $(k_0, k_1)$ slice, the normalized quartic moment $Q_4(\theta) = \frac{8}{z}\sum_u (u\cdot\hat{k})^4$ on $\mathbb{Z}^4$ swings from $1.00$ on diagonals to $2.00$ on axes, whereas $D_4$ locks onto the exact circle $Q_4 \equiv 1$, deferring directional departure to the sixth-order harmonic $Q_6(\theta) = 1 - \frac{1}{5}\cos(4\theta)$. Across the entire infinite family of root systems $D_d$ ($d \ge 3$), direct pairwise Venkov summation yields the exact closed-form rank-$4$ excess
+\begin{equation}
+\label{eq:ch03-dd-venkov}
+E_4\bigl(U(D_d)\bigr)
+\;=\;
+\frac{(d - 4)^2}{4\,d(d - 1)(d + 2)},
+\end{equation}
+which vanishes if and only if $d = 4$ (Table~\ref{tab:ch03-design-compare}). Three-dimensional face-centered cubic ($D_3$, excess $1/120$) and five-dimensional $D_5$ (excess $1/560$) both fail rank-$4$ isotropy. Higher spherical designs exist only at much larger valence or higher ambient dimension: the $120$-vertex $600$-cell shell forms an $11$-design in $\mathbb{R}^4$ (entering the compact $120$-cell honeycombs compared in Chapter~\ref{ch:uniqueness}), and the $240$-root $E_8$ shell forms a $7$-design in $\mathbb{R}^8$ (revisited in Part~V for lattice quantization). Among minimal-valence four-dimensional integer root systems, $D_4$ is unique.
+
+\begin{table}[tb]
+\centering
+\caption{Exact full-pairwise Venkov spherical $t$-design orders, rank-$4$ energy excesses $E_4$, and leading discrete dispersion errors across benchmark Euclidean and polytope shells~\cite{pollard2026repo}.}
+\label{tab:ch03-design-compare}
+\footnotesize
+\setlength{\tabcolsep}{5.0pt}
+\begin{tabular}{@{}lrrrrcl@{}}
+\toprule
+Shell & Dim $d$ & Valence $z$ & Design $t$ & Exact $E_4$ excess & Dispersion error & Algebraic ring \\
+\midrule
+Hypercubic $\mathbb{Z}^4$ & $4$ & $8$ & $3$ & $1/8$ & $O(a^2)$ & $\mathbb{Z}$ \\
+$A_4^*$ dual simplex & $4$ & $10$ & $3$ & $5/64$ & $O(a^2)$ & $\mathbb{Z}[1/5]$ \\
+$16$-cell normals & $4$ & $16$ & $3$ & $1/32$ & $O(a^2)$ & $\mathbb{Z}[1/2]$ \\
+$D_3$ (FCC) & $3$ & $12$ & $3$ & $1/120$ & $O(a^2)$ & $\mathbb{Z}$ \\
+$D_5$ root shell & $5$ & $40$ & $3$ & $1/560$ & $O(a^2)$ & $\mathbb{Z}$ \\
+\addlinespace[2pt]
+$D_4$ ($24$-cell) & $4$ & $24$ & $5$ & $0$ & $O(a^4)$ & $\mathbb{Z}$ \\
+$E_8$ Gosset shell & $8$ & $240$ & $7$ & $0$ & $O(a^6)$ & $\mathbb{Z}[1/2]$ \\
+$600$-cell ($120$-cell dual) & $4$ & $120$ & $11$ & $0$ & $O(a^{10})$ & $\mathbb{Z}[\varphi]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Dimensional Rigidity and Hurwitz Duality}
+\label{sec:ch03-rigidity}
+
+\intuitionbox{Why Only Four Dimensions Make Vertices and Facets Twins}{In $n$-dimensional space, the root polytope $P(D_n)$ has $2n(n - 1)$ vertices, a number that grows like a simple quadratic $2n^2$. Its facets split into $2n$ coordinate slabs plus $2^n$ diagonal faces, a number that doubles with every new dimension. In three dimensions, $12$ vertices face $14$ mixed facets. Above four dimensions, the exponential $2^n$ races past $2n(n - 1)$ forever. Only at $n = 4$ do the two formulas cross at $24 = 24$, uniting both facet types into identical octahedra and turning the vertices into the $24$ unit Hurwitz quaternions.}
+
+The vanishing of~\eqref{eq:ch03-dd-venkov} at $d = 4$ is not an isolated numerical coincidence. Two independent algebraic rigidities lock onto dimension four simultaneously: polytope self-duality of $P(D_n)$ and Hurwitz's classification of normed real division algebras.
+
+In any dimension $n \ge 3$, the convex hull $P(D_n)$ of the $N_V(n) = 2n(n - 1)$ roots of $D_n$ has $N_F(n) = 2n + 2^n$ facets, consisting of $2n$ cross-polytopes $\beta_{n-1}$ (each carrying $2(n-1)$ vertices) and $2^n$ hypersimplices $\Delta(2, n)$ (each carrying $n(n-1)/2$ vertices)~\cite{coxeter1973}. At $n = 3$, $P(D_3)$ is the cuboctahedron ($12$ vertices, $6$ squares, and $8$ triangles). For $n \ge 5$, induction shows $2^n > 2n(n - 2)$, so $N_F(n) > N_V(n)$ strictly and the two facet families carry unequal vertex counts forever. Exactly at $n = 4$, both families become regular $6$-vertex octahedra and the $24$ outward facet normals form the finite binary tetrahedral group $2T$ of unit Hurwitz quaternions~\cite{hurwitz1919,conway1999}.
+
+\begin{theorem}[Dimensional Rigidity and Hurwitz Duality]
+\label{thm:ch03-hurwitz-duality}
+For every integer $n \ge 3$, both vertex--facet equality $N_V(n) = N_F(n)$ and facet-size unification $2(n - 1) = n(n - 1)/2$ hold if and only if $n = 4$ ($24 = 24$, with $6$ vertices per octahedral facet). At $n = 4$, identify each unit Hurwitz quaternion $q \in 2T$ with its doubled integer vector $u = 2q = (a, b, c, d) \in \mathbb{Z}^4$ of uniform parity mod~$2$ and squared norm $a^2 + b^2 + c^2 + d^2 = 4$, forming $2T = Q_8 \cup (2T \setminus Q_8)$ of $8$ axial units and $16$ half-integer units.
+\begin{enumerate}
+\item Under quaternion multiplication, $2T$ is an associative finite group of order $24$ with exact closure across all $576$ products and inversion $q\bar{q} = 1$. The order-$6$ element $h \in 2T$ generates $2T = \langle Q_8, h \rangle$ via
+\begin{equation}
+\label{eq:ch03-hurwitz-gen}
+h = \frac{1}{2}(1 + i + j + k),
+\qquad
+h^3 = -1,
+\qquad
+h(i, j, k)h^{-1} = (j, k, i),
+\qquad
+2T = Q_8 \cup Q_8 h \cup Q_8 h^2.
+\end{equation}
+\item Each doubled vector $u = 2q$ is an outward facet normal of $P(D_4)$ attaining $\max_{r \in \Phi(D_4)} (r \cdot u) = 2$ on a regular $6$-vertex octahedron. The $45^\circ$-rotated similarity
+\begin{equation}
+\label{eq:ch03-dual-map}
+\phi(a, b, c, d)
+\;=\;
+\left(\frac{a + b}{2},\; \frac{a - b}{2},\; \frac{c + d}{2},\; \frac{c - d}{2}\right)
+\end{equation}
+maps $2T$ bijectively onto $\Phi(D_4)$ with exact inner-product scaling $2\bigl(\phi(u) \cdot \phi(v)\bigr) = u \cdot v$.
+\item Among all $81$ ternary vectors $\{-1, 0, +1\}^4$, the $41$ even-sum vectors partition cleanly into the origin $0$, the $24$ roots $\Phi(D_4)$, and the $16$ norm-$4$ corners $(\pm 1, \pm 1, \pm 1, \pm 1)$. Acting on itself by left multiplication, $2T$ is a homogeneous torsor with no privileged identity: shifting $e_1 \mapsto e_2$ preserves relative ratios $q_1^{-1} q_2$ and all $S^3$ inner products.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For $n = 3$, $N_V(3) = 12 \neq 14 = N_F(3)$. For $n = 4$, $N_V(4) = 24 = 8 + 16 = N_F(4)$ and $2(4-1) = 6 = 4(3)/2$. For $n = k + 5$ ($k \ge 0$), induction proves $2^{k+5} > 2(k+5)(k+3)$ (base case $32 > 30$, step $2^{k+6} = 2\cdot 2^{k+5} > 4(k+5)(k+3) \ge 2(k+6)(k+4)$), giving $N_F(n) > N_V(n)$. For part~(1), direct evaluation of $h^2 = \frac{1}{2}(-1 + i + j + k)$ and $h^3 = -1$ exhibits the three disjoint cosets $Q_8$, $Q_8 h$, and $Q_8 h^2$ of size $8$ each. For~(2), uniform mod-$2$ parity of $(a, b, c, d)$ guarantees integer coordinates in~\eqref{eq:ch03-dual-map}, and $2\bigl(\phi(u)\cdot\phi(v)\bigr) = \frac{1}{2}\bigl[(a_1+b_1)(a_2+b_2) + (a_1-b_1)(a_2-b_2) + (c_1+d_1)(c_2+d_2) + (c_1-d_1)(c_2-d_2)\bigr] = u \cdot v$.
+\end{proof}
+
+The quaternion group $2T \subset \mathbb{H}$ sits at the exact peak of associative real division algebras. A purely linear-algebraic proof of Hurwitz's theorem shows why no higher associative analog exists and why dimensions $1, 2, 4, 8$ form a closed arithmetical shelf~\cite{hurwitz1919,pollard2026repo}.
+
+\begin{theorem}[Hurwitz Composition Algebra Dimensions]
+\label{thm:ch03-hurwitz-1248}
+Let $E$ be a finite-dimensional real inner product space of dimension $n = \dim_{\mathbb{R}} E \ge 1$ equipped with a bilinear product $\mu : E \times E \to E$ satisfying exact norm multiplicativity $\|\mu(x, y)\|^2 = \|x\|^2 \|y\|^2$ for all $x, y \in E$. Then $n \in \{1, 2, 4, 8\}$, realized explicitly by $\mathbb{R}$, $\mathbb{C}$, $\mathbb{H}$, and the Cayley--Dickson octonions $\mathbb{O}$.
+\end{theorem}
+
+\begin{proof}
+Normalizing left and right multiplication by a unit vector $e_0$ produces a unital composition product with unit $e$ and an $(n - 1)$-dimensional orthogonal complement $e^\perp$. Choosing an orthonormal basis $u_0, \dots, u_{n-2}$ of $e^\perp$, double polarization of $\|\mu(x, y)\|^2 = \|x\|^2\|y\|^2$ shows that left-multiplication operators $M_r(y) = \mu(u_r, y)$ form $n - 1$ real $n \times n$ matrices obeying the Clifford relations
+\begin{equation}
+\label{eq:ch03-clifford}
+M_r^2 = -I_n,
+\qquad
+M_r M_s = -M_s M_r \qquad (r \neq s).
+\end{equation}
+If $n \ge 3$ is odd, taking determinants of $M_0^2 = -I_n$ yields $(\det M_0)^2 = (-1)^n = -1$, impossible in $\mathbb{R}$. If $n = 2k$ ($k \ge 1$) is even, complexifying the first $2(k - 1)$ matrices produces $2m$ anticommuting endomorphisms $A_0, \dots, A_{2m-1}$ on $V = \mathbb{C}^{2k}$ with $m = k - 1$ and $A_r^2 = -I$. By induction on $m$, setting $B = i\,A_{2m} A_{2m+1}$ yields an involution $B^2 = I$ splitting $V = V_+ \oplus V_-$ into equal-dimensional eigenspaces exchanged by $A_{2m}$, while $A_0, \dots, A_{2m-1}$ commute with $B$ and restrict to $V_+$, forcing $2^m \mid \dim_{\mathbb{C}} V$. Thus $2^{k-1} \mid 2k$. Since $2^{k-1} > 2k$ for every $k \ge 5$ and $4 \nmid 6$, only $k \in \{1, 2, 4\}$ survive, giving $n \in \{1, 2, 4, 8\}$.
+\end{proof}
+
+With $\mathbb{R}$ one-dimensional, $\mathbb{C}$ two-dimensional, and $\mathbb{O}$ non-associative, $\mathbb{H}$ in dimension four is the highest-dimensional associative normed division algebra, and its maximal discrete unit group $2T$ is literally the $24$-cell dock.
+
+\scopecard{Formal Verification Scope}{The $24$-root integer moment identities~\eqref{eq:ch03-d4-moments}--\eqref{eq:ch03-d4-contractions}, half-space triangle separation~\eqref{eq:ch03-halfspace}, $W(F_4)$ invariant collapse~\eqref{eq:ch03-wb4-quartic}--\eqref{eq:ch03-i6}, sixth-order dispersion coefficients, all-dimension $D_d$ Venkov uniqueness~\eqref{eq:ch03-dd-venkov}, dimensional rigidity and Hurwitz polar duality (Theorem~\ref{thm:ch03-hurwitz-duality}), and the self-contained linear-algebraic proof of Hurwitz's theorem (Theorem~\ref{thm:ch03-hurwitz-1248}) are all machine-checked unconditionally in Lean~4 (\code{Vibe.Base.D4Roots}, \code{Vibe.Base.BinaryTetrahedral}, \code{Vibe.HurwitzCompositionAlgebra}, \code{Vibe.HyperbolicSystoleAndSubstrates}, and \code{Vibe.LorentzBoost})~\cite{pollard2026repo}. Full pairwise Venkov sums across all $120^2$ $600$-cell pairs and $240^2$ $E_8$ pairs are certified deterministically in the companion verification suite.}
+
+A single $24$-cell solves local four-dimensional isotropy, yet one isolated dock cannot hold waves or matter. Assembling infinitely many copies of the $24$-cell face-to-face into a global four-dimensional universe immediately splits geometry in two: flat Euclidean tiling $\{3, 4, 3, 3\}$ versus negatively curved hyperbolic tiling $\Hcomb$. Chapter~\ref{ch:uniqueness} proves why flat $D_4$ fails both parity consistency and exponential capacity, and why requiring flat three-dimensional cubic cross-sections selects $\Hcomb$ unconditionally out of every regular four-dimensional geometry.

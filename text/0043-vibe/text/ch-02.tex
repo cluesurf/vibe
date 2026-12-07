@@ -1,0 +1,230 @@
+% =============================================================================
+% Chapter 2: Postulates and Canonical Vocabulary
+% Target: ~6 pages
+% =============================================================================
+\chapter{Postulates and Canonical Vocabulary}
+\label{ch:postulates}
+
+Ambiguity is the primary enemy of any foundational model. When a theory blends geometric theorems, added effective assumptions, and metaphysical premises into one undifferentiated narrative, a skeptic cannot tell what was proved, what was posited, and what would falsify the framework. This chapter removes that ambiguity permanently. It states the eight foundational rulings of Vibe Theory, separates the self-contained mathematics from the experience-first starting premise, defines the three-tier verification contract and depth rubric, and walks through a live exact single-beat computation in pure integer arithmetic.
+
+\section{Eight Base Rulings}
+\label{sec:ch02-keys}
+
+Every chapter, diagram, software engine, and formal proof in this monograph adheres strictly to eight rulings that fix what the model is and rule out common misreadings \cite{vibe_repo}.
+
+\paragraph{1. Physics is the husk, experience is the bulk.}
+The three-dimensional cubic horosphere $\Husk$ at depth $D = 0$ is the boundary-facing surface where physical laws and third-person measurements are read. The four-dimensional hyperbolic interior $\Hcomb$ behind it is experience itself.
+
+\paragraph{2. One present across any causal slice.}
+There is one current state of the whole model. The present is never a growing edge, and the past never hardens behind it as a stored road. The past is solely what the current state implies when the reversible update rule runs backward. Because the honeycomb is fixed and infinite, any finite disturbance spreads at most one dock per beat, and any causal slice inside the light cone implies the identical past and future.
+
+\paragraph{3. Blocks, never points.}
+Every unit of the mesh is a four-dimensional regular 24-cell block (a dock), never a dimensionless point or two-dimensional tile. Excitations ripple through twenty-four octahedral doorways and weave across neighbors through exact local interference.
+
+\paragraph{4. Consciousness against intelligence.}
+Consciousness is experience building systems to have integrated experiences. It is not passive experience happening without structure. Intelligence is a distinct, orthogonal axis: finding paths from what is to what is wanted.
+
+\paragraph{5. Valence belongs to the subject, not to charge.}
+The signed ternary alphabet distinguishes pleasure ($+1$) and pain ($-1$) around neutral balance ($0$), so the value axis is not merely thermodynamic entropy increase. Because net $+1$ minus $-1$ is conserved electric-like charge $Q$, a self's felt valence must be a charge-conjugation-odd ($\mathcal{C}$-odd) reading belonging strictly to a coherent subject rather than to an arbitrary empty region.
+
+\paragraph{6. True curved honeycomb over flat stand-ins.}
+The model runs on the true four-dimensional hyperbolic honeycomb $\Hcomb$. The flat four-dimensional Euclidean 24-cell lattice $\{3,4,3,3\}$ (the $D_4$ box) is only a local stand-in. Its dynamics agree with $\Hcomb$ for one dock over a single beat, and flat-lattice results never transfer automatically to the curved mesh.
+
+\paragraph{7. The present is the complete amplitude state.}
+No hidden classical key or preferred trajectory selects one history inside the base rule. An outcome, a memory record, or a single observed history is a correlation structure inside the full quantum amplitude state.
+
+\paragraph{8. Selfless present and posited Born measure.}
+The global present is selfless experience, and localized subjects correspond to decohered record branches weighted by squared amplitude $|c_k|^2$. Under this framework, the operational Born probability rule is explicitly posited rather than derived from unitary evolution alone, as proven by the zero-axiom impossibility theorems in Chapter~10 \cite{vibe_0028}.
+
+\section{Self-Contained Mathematics}
+\label{sec:ch02-independence}
+
+Accepting the geometry, quantum error-correcting codes, or lattice gauge bounds never requires adopting a theory of consciousness.
+
+The discrete automaton, fast \code{f64} Rust engines (\code{code/kernel/}), exact \code{BigInt} TypeScript verifiers (\code{code/rule/bare-beat.ts} built on \code{code/algebra/ninth-field.ts}, together with standalone \code{test/universe.ts}), hardware compilers, and Lean~4.35.0 proofs (\code{code/proof/Vibe/}) stand completely on their own \cite{vibe_repo}. Anyone can inspect, execute, fork, reuse, or falsify every single mathematical claim and physical benchmark in this book without accepting the experience-first starting premise, just as mathematical physicists routinely use Penrose's twistor geometry \cite{penrose1967twistor} without adopting any hypothesis about biological consciousness.
+
+This separation is not merely rhetorical. It is a proved boundary inside the formal corpus itself. In \code{Vibe.ExperientialUnityBoundary} (specifically theorem \code{thm\_eub\_observer\_independence\_and\_axiom\_e\_boundary}), the structural autonomy boundary of a localized subsystem is fixed uniquely by third-person quantum information given the local dock factorization and decohered branch, whereas felt valence polarity remains formally independent of every third-person observable \cite{vibe_0027}. Explicit finite model constructions ($M_{\mathrm{pos}}$, $M_{\mathrm{inv}}$, and $M_{\mathrm{null}}$, cross-checked in \code{test/verify/uv-flavor-phenomenal.ts} alongside \code{Vibe.FreeWillArchitectures3434}) agree on all isomorphism-invariant third-person quantities while assigning opposite or absent valence polarity. Keeping that boundary in plain view protects both sides: the mathematics faces pure formal scrutiny without metaphysical insulation, and the experience-first base stays explicit without pretending to be deduced from silent algebra.
+
+\section{Canonical Vocabulary}
+\label{sec:ch02-vocabulary}
+
+The One-Page Master Glossary in the Front Matter lists all fourteen canonical terms and reserved mathematical symbols. Five naming guards deserve immediate emphasis before moving into the proofs of Part~II, because each prevents a subtle conceptual error:
+
+\paragraph{Dock over cell or tile.}
+A \emph{dock} is one regular four-dimensional 24-cell block carrying twenty-four octahedral \emph{slots}. Calling it a tile suggests a flat surface, and calling it a cell collides with both the 24-cell polytope and the term cellular automaton.
+
+\paragraph{Neutral quiescent state $|V_1\rangle$.}
+The all-zero configuration ($\tau = 0$ on every slot of every dock) satisfies $U|V_1\rangle = |V_1\rangle$ exactly. It is a silent fixed point with zero excitations, not a fluctuating quantum field theory vacuum populated by virtual pairs.
+
+\paragraph{Deterministic coin.}
+The operators $C_{1/2}$ and $C = C_{1/2}^2$ are called \emph{coins} following standard quantum-walk terminology \cite{arrighi2019,farrelly2020}. They are strictly deterministic $2 \times 2$ unitary matrices that split complex amplitude across opposite doorways of a line, with zero randomness and zero pseudo-random number generators.
+
+\paragraph{Link in bare versus extended rules.}
+In the unmodified bare rule, a \emph{link} is strictly geometric shorthand for adjacency across a shared octahedral facet between two neighboring docks. No independent gauge Hilbert space resides on bare links. Whenever a later chapter introduces dynamical gauge variables or flux registers on edges, that step is explicitly marked as a scoped extension beyond the bare rule.
+
+\paragraph{Localized cyclotomic ring $\Zring$.}
+Amplitudes of the microscopic automaton live in $\Zring$, constructed by adjoining a primitive ninth root of unity ($\zeta_9^6 + \zeta_9^3 + 1 = 0$) to the integers and permitting denominators dividing powers of $2$ and $3$. Because inverting $6$ leaves the ring of algebraic integers, $\Zring$ is always called a \emph{localized cyclotomic ring}. Every amplitude reduces uniquely to six integers $(a_0, \ldots, a_5)$ over one positive integer denominator $2^a 3^b$, eliminating floating-point drift, $\pi$, and $e$ completely from exact verification.
+
+\section{Verification Tiers}
+\label{sec:ch02-tiers}
+
+Because this monograph spans exact combinatorics on $\Hcomb$, added quantum error-correcting codes and gauge constructions, and continuum effective field theories tested against experimental data, every result is classified along two independent axes: \emph{epistemic tier} and \emph{evidence depth}.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  tbox/.style={draw=twZincRule, line width=0.6pt, fill=white, align=left, text width=4.15cm, inner sep=6pt, minimum height=4.55cm, anchor=north},
+  pbox/.style={draw=twEmerald, densely dashed, line width=0.8pt, fill=twEmeraldTint, align=left, text width=14.40cm, inner sep=7pt, anchor=north},
+  solidarr/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, draw=twZincInk},
+  gaparr/.style={-{Stealth[length=4pt]}, densely dashed, line width=0.6pt, draw=twPink},
+  walltag/.style={draw=twPink, densely dashed, line width=0.55pt, fill=twPinkTint, align=center, font=\scriptsize\bfseries, text=twPink, inner sep=3.5pt}
+]
+% Three upper tier boxes (centered at x = 0, 5.15, 10.30 -> spans -2.28 to +12.58 = 14.86 cm)
+\node[tbox] (TA) at (0, 0) {%
+  {\bfseries\color{twViolet} Tier A: Bare Rule}\\[4pt]
+  $\bullet$ Fixed $\Hcomb$ uniqueness\\[2pt]
+  $\bullet$ $D_4$ $O(a^4)$ isotropy\\[2pt]
+  $\bullet$ Exact $\Zring$ beat $U$\\[2pt]
+  $\bullet$ $N_D \ge 18^D$ cusp shells\\[2pt]
+  $\bullet$ $\mathcal{T}, \mathcal{CP}, \mathcal{CPT}$ \& $k^* = 4$\\[2pt]
+  $\bullet$ Compacton \& spin-1 no-gos
+};
+\draw[line width=1.8pt, draw=twViolet] (TA.north west) -- (TA.north east);
+
+\node[tbox] (TB) at (5.15, 0) {%
+  {\bfseries\color{twBlue} Tier B: Scoped Extensions}\\[4pt]
+  $\bullet$ Reversible CA \& \code{CF-SIMD}\\[2pt]
+  $\bullet$ $[[24,1,8]]_3$ \& 4D qLDPC\\[2pt]
+  $\bullet$ Link fields \& $\mathrm{Spin}(10)/\mathbb{Z}_6$\\[2pt]
+  $\bullet$ 4D $D_4$ OS-RP \& mass gaps\\[2pt]
+  $\bullet$ Formalized Lean~4 QFT\\[2pt]
+  $\bullet$ SSA laminar unity \& agency
+};
+\draw[line width=1.8pt, draw=twBlue] (TB.north west) -- (TB.north east);
+
+\node[tbox] (TC) at (10.30, 0) {%
+  {\bfseries\color{twZincInk} Tier C: EFTs \& Open Walls}\\[4pt]
+  $\bullet$ Continuum gravity \& GR\\[2pt]
+  $\bullet$ Warped DM \& cosmology\\[2pt]
+  $\bullet$ Real-data empirical audits\\[2pt]
+  $\bullet$ Retired negative branches\\[2pt]
+  $\bullet$ Fixed-clock Lorentz crisis\\[2pt]
+  $\bullet$ Clay continuum YM gap
+};
+\draw[line width=1.8pt, draw=twZinc] (TC.north west) -- (TC.north east);
+
+% Arrows between tiers
+\draw[solidarr] ($(TA.east)+(0, 0.55)$) -- node[above=2pt, font=\scriptsize, color=twZinc] {inputs} ($(TB.west)+(0, 0.55)$);
+\draw[solidarr] ($(TB.east)+(0, 0.55)$) -- node[above=2pt, font=\scriptsize, color=twZinc] {checks} ($(TC.west)+(0, 0.55)$);
+
+% Open-bridge badges cleanly below the tier boxes with dashed upward pointers
+\node[walltag] (W1) at (2.575, -5.12) {Open bridges $A \nrightarrow B$};
+\node[walltag] (W2) at (7.725, -5.12) {Open bridges $B \nrightarrow C$};
+\draw[gaparr] (W1.north) -- ($(TA.south east)!0.5!(TB.south west)$);
+\draw[gaparr] (W2.north) -- ($(TB.south east)!0.5!(TC.south west)$);
+
+% Clean separation bar between upper proof kernel and lower postulate box
+\draw[densely dashed, line width=0.55pt, draw=twEmerald] (-2.28, -5.82) -- (12.58, -5.82);
+\node[fill=white, inner sep=2.5pt, font=\scriptsize\bfseries, color=twEmerald] at (5.15, -5.82)
+  {All Tier A--C code and Lean~4 proofs execute independently of the postulates below};
+
+% Decoupled Postulate band below
+\node[pbox] (POST) at (5.15, -6.18) {%
+  {\bfseries\color{twEmerald} Explicit Starting Postulates (Strictly Decoupled from the Proof Kernel)}\\[4pt]
+  {\scriptsize
+  \begin{tabularx}{\linewidth}{@{}XXX@{}}
+  \textbf{Bulk as Experience (Key~1):} 4D interior is experience, 3D $\Husk$ husk is physical measurement. &
+  \textbf{Valence Polarity (Key~5, Axiom~E):} Felt pleasure/pain is $\mathcal{C}$-odd and independent of third-person math. &
+  \textbf{Record Branches (Key~8):} Selfless present with Born $|c_k|^2$ branch weight posited, not derived.
+  \end{tabularx}}
+};
+\end{tikzpicture}
+\caption{Three-tier epistemic separation and postulate independence. Tier~A theorems follow from the unmodified beat $U$ on $\Hcomb$ alone. Tier~B results declare explicit added rules, links, or lattice frameworks. Tier~C records continuum effective tests, negative controls, and open walls. The dashed emerald border keeps interpretive postulates strictly outside the formal proof kernel.}
+\label{fig:ch02-epistemic-map}
+\end{figure}
+
+Figure~\ref{fig:ch02-epistemic-map} displays the three-tier map. \textbf{Tier~A} covers theorems proved unconditionally from the fixed $\Hcomb$ honeycomb and unmodified eight-layer beat $U$ alone, with nothing added. \textbf{Tier~B} covers constructions that introduce explicit, scoped additions such as discrete link variables, holographic error-correcting tensors, reversible cellular automaton controllers, or four-dimensional $D_4$ lattice gauge actions. Every Lean module at this level declares explicit \code{Scope:} and \code{Does not prove:} boundaries at the top of the file. \textbf{Tier~C} collects continuum effective field theories, archival data audits, deliberately broken negative-control mutants, retired branches, and unresolved physics frontiers such as the continuum Clay Yang--Mills limit \cite{jaffe2000ym} and fixed-clock Lorentz symmetry breaking.
+
+\begin{table}[tb]
+\centering
+\caption{Evidence depth rubric enforcing what a verified computation establishes.}
+\label{tab:ch02-depth-rubric}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.2cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Grade & Evidentiary Level & Operational Meaning and Control Requirement \\
+\midrule
+\textbf{\color{twRose} L0} & Circular & The target quantity was entered by hand and read back out. Proves nothing. Flagged immediately for relabeling or removal. \\
+\addlinespace[4pt]
+\textbf{\color{twZincInk} L1} & Known Math & Confirms an exact mathematical or finite-register identity, such as 24-cell symmetry orders or exact gate unitarity. \\
+\addlinespace[4pt]
+\textbf{\color{twBlue} L2} & Known Physics & Reproduces an established physical construction on this substrate, such as a Dirac quantum walk, lattice gauge gap, or causal cone. \\
+\addlinespace[4pt]
+\textbf{\color{twEmerald} L3} & Emergent Target & A single base rule generates a measured consequence against an explicit negative control that fails when the mechanism is removed. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Alongside the three tiers, every quantitative experiment carries one of four evidence depth grades listed in Table~\ref{tab:ch02-depth-rubric}. A passing check at grade~L1 verifies mathematical accuracy rather than physical discovery. Any claim of genuine emergence (grade~L3) is automatically downgraded unless it supplies a negative control on a broken substrate or rule that actually fails.
+
+\section{Exact Verification}
+\label{sec:ch02-universe}
+
+Every assertion about the bare microscopic beat can be checked directly on an ordinary workstation in under two hundred milliseconds without installing external packages. The companion repository ships a zero-import, pure-\code{BigInt} reference implementation in \code{test/universe.ts} (mirrored as an importable library in \code{code/rule/bare-beat.ts} over \code{code/algebra/ninth-field.ts}), paired with a fast \code{f64} Rust engine in \code{code/kernel/} for large-scale sweeps and machine-checked Lean~4.35.0 proofs in \code{code/proof/Vibe/} \cite{vibe_repo,vibe_0018}.
+
+In the exact verifier, every dock frame is an exact $5 \times 5$ matrix over $\mathbb{Z}[\sqrt{2}]$ inside the hyperbolic isometry group $O^+(4,1; \mathbb{Z}[\sqrt{2}])$, and every quantum amplitude is a tuple of six arbitrary-precision integers $(a_0, \ldots, a_5)$ representing $a_0 + a_1 \zeta_9 + \cdots + a_5 \zeta_9^5$ divided by a single positive integer denominator $2^a 3^b$. That single integer representation already holds every phase used by the rule:
+\begin{equation}
+  \omega = \zeta_9^3,
+  \qquad
+  \zeta_6 = 1 + \omega,
+  \qquad
+  \zeta_{18} = -\zeta_9^5,
+  \qquad
+  \overline{\zeta_9^k} = \zeta_9^{-k}.
+\end{equation}
+The cube root $\omega$ governs the half-coin and role swaps, the sixth root $\zeta_6$ supplies the four-body chiral phase, and the eighteenth root $\zeta_{18}$ drives isotropic twelve-line pair scattering with denominator $12 = 4 \cdot 3$. Zero floating-point numbers, zero transcendental functions ($\pi$ or $e$), and zero pseudo-random numbers enter the step.
+
+One beat applies eight layers built from six distinct local unitary operators in palindromic order, read from inner layer to outer stream:
+\begin{equation}
+  U = S \circ \Phi_{\mathrm{odd}} \circ C_{1/2} \circ M_{\mathrm{meet}} \circ M_{\mathrm{pair}}(\zeta_{18}) \circ K \circ C_{1/2} \circ \Phi_{\mathrm{odd}}.
+\label{eq:ch02-beat}
+\end{equation}
+Chapter~6 derives every matrix entry of Equation~\eqref{eq:ch02-beat} in full detail. At this stage, notice how directly the palindromic structure translates into executable code:
+
+\begin{lstlisting}[style=vibecode,caption={Palindromic eight-layer forward beat and exact memoryless inverse from \code{code/rule/bare-beat.ts} and \code{test/universe.ts}.},label={lst:ch02-beat}]
+const BEAT_LAYERS: readonly LayerOp[] = [
+  applyOddChiralPhase,     // 1. Scale-4 chiral 4-body phase (Phi_odd)
+  applyHalfCoinD,          // 2. First half-coin (C_{1/2})
+  applyOppositeSignBounce, // 3. Opposite-sign bounce (K)
+  applyPairLineMixer,      // 4. 12-line pair mixer (M_pair(zeta_18))
+  applyRoleMeet,           // 5. Like-sign role meeting (M_meet)
+  applyHalfCoinD,          // 6. Second half-coin (C_{1/2})
+  applyOddChiralPhase,     // 7. Palindromic chiral phase (Phi_odd)
+  applyStream,             // 8. Exact hyperbolic facet stream (S)
+]
+
+function applyBeat(state: State): State {
+  return BEAT_LAYERS.reduce((cur, layer) => layer(cur, false), state)
+}
+
+function applyBeatInverse(state: State): State {
+  return [...BEAT_LAYERS]
+    .reverse()
+    .reduce((cur, layer) => layer(cur, true), state)
+}
+\end{lstlisting}
+
+Running \code{npx tsx test/universe.ts} executes ten exact integer audits in sequence on that single rule, finishing in roughly seventy milliseconds on a modern workstation:
+\begin{itemize}
+\item Exact fourth-moment $D_4$ rotational isotropy ($\sum r_0^4 = 12 = 3 \sum r_0^2 r_1^2$, defect \code{0n}).
+\item Exact $\Hcomb$ hyperbolic shell counts ($1, 24, 456$), determinant $-1$ on all $24$ facet transports, and zero parity conflicts across all $481$ docks of radius two.
+\item Exact quiescence of the all-zero neutral state ($U|V_1\rangle = |V_1\rangle$, zero norm error).
+\item Four-beat forward evolution and exact memoryless four-beat reversal for a single excitation ($8$ branches, $5$ docks), an identical-tone pair scattering across all $12$ lines ($576$ branches, $481$ docks), and an opposite-tone bouncing pair ($4$ branches, $3$ docks), each verified with zero norm drift and zero reversal discrepancy.
+\item Exhaustive orbit enumeration under $\WFfour \times \mathbb{Z}_2^{\mathcal{C}}$ confirming $1, 8, 29$ orbits with zero chiral orbits at occupations $k = 1, 2, 3$ and chiral activation at $k^* = 4$ through $\Phi_{\mathrm{odd}}$.
+\item Global proper-rotation covariance under the order-$576$ group $\WFfour^+$ and exact discrete $\mathcal{T}$, $\mathcal{CP}$, and $\mathcal{CPT}$ invariance alongside individual $\mathcal{C}$ and $\mathcal{P}$ breaking.
+\end{itemize}
+
+Because every check uses arbitrary-precision integers rather than floating-point tolerances, even a single wrong sign or missing factor of two immediately fails closed. The fast \code{f64} Rust engine in \code{code/kernel/} reproduces the exact same operations at high throughput for multi-thousand-dock sweeps, while Lean~4.35.0 certifies the infinite-time and infinite-depth algebraic laws directly inside a small trusted kernel \cite{demoura2021lean4}.
+
+\scopecard{Transition to formal geometry}{Part~I has established the visual picture, the eight base rulings, the decoupling of mathematics from interpretive premises, and the exact integer beat that anchors every computation. Part~II now turns from intuition to formal proof, constructing the 24-cell dock, proving the uniqueness of $\Hcomb$ among all four-dimensional honeycombs, and collapsing the spectral gap of its infinite Cayley graph.}

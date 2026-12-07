@@ -1,0 +1,47 @@
+% =============================================================================
+% Part XI Opener: Intuition and Practical Use
+% Target: 1 page
+% =============================================================================
+\clearpage
+\thispagestyle{plain}
+\part{Intuition and Practical Use}
+\label{part:intuition-use}
+
+\vspace{6pt}
+Parts~II through~X traveled across ten technical layers: Coxeter geometry, exact cyclotomic algebra, quantum causality, reversible computation, ternary error-correcting codes, Lorentz foliation walls, four-dimensional lattice Yang--Mills theory, chiral fermions, gravitational spin foams, and empirical cosmology. When a framework grows that wide, it is easy to lose sight of the single object holding every piece together, or to wonder how to use the machinery directly in daily research and engineering.
+
+Part~XI brings both halves back to the table. Chapter~\ref{ch:living-picture} reassembles the complete conceptual picture of bulk, husk, one present, ternary balance, unified subjects, and reversible agency in direct, stoic prose while keeping every starting premise strictly separated from every proved theorem. Chapter~\ref{ch:engineering-tools} shifts immediately to hands-on practice, providing a field guide to the exact \code{BigInt} kernel, fast Rust engines, WebGPU pulse simulator, Docker reproducibility pipeline, hyperbolic programming runtime, qutrit hardware compilers, Voronoi quantization codecs, Lean~4 libraries, and the five open mathematical challenges ready for outside attack.
+
+\vspace{16pt}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  pcard/.style={draw=twZincRule, line width=0.6pt, fill=white, align=left, text width=6.10cm, inner sep=7pt, minimum height=3.15cm},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, draw=twZincInk}
+]
+\node[pcard] (L) at (0,0) {%
+  {\bfseries\color{twViolet} Chapter~\ref{ch:living-picture}: The Living Picture}\\[5pt]
+  $\bullet$ One fixed 4D honeycomb, flat 3D husk\\[2pt]
+  $\bullet$ One present replacing stored-past myths\\[2pt]
+  $\bullet$ Balance ($0$) anchoring $\mathcal{C}$-odd valence\\[2pt]
+  $\bullet$ Consciousness vs.\ intelligence\\[2pt]
+  $\bullet$ Grounded contemplative resonance
+};
+\draw[line width=1.8pt, draw=twViolet] (L.north west) -- (L.north east);
+
+\node[pcard] (R) at (7.60,0) {%
+  {\bfseries\color{twBlue} Chapter~\ref{ch:engineering-tools}: Practical Tools}\\[5pt]
+  $\bullet$ \code{test/universe.ts}, WebGPU, and Docker\\[2pt]
+  $\bullet$ \code{CF-SIMD} runtime and \code{VibeMachine}\\[2pt]
+  $\bullet$ OpenQASM~3.0 / Bloqade qutrit stack\\[2pt]
+  $\bullet$ $D_4$/$E_8$ Voronoi codecs and Lean~4 libs\\[2pt]
+  $\bullet$ Five mathematical open challenges
+};
+\draw[line width=1.8pt, draw=twBlue] (R.north west) -- (R.north east);
+
+\draw[<->, densely dashed, line width=0.65pt, draw=twEmerald]
+  (L.east) -- node[above=2pt, font=\scriptsize\bfseries, color=twEmerald] {Unified} (R.west);
+\end{tikzpicture}
+\end{figure}
+\clearpage

@@ -1,0 +1,68 @@
+% =============================================================================
+% Part I Opener: Foundations and Mental Models
+% Target: 1 page
+% =============================================================================
+\clearpage
+\thispagestyle{plain}
+\part{Foundations and Mental Models}
+\label{part:foundations}
+
+\vspace{6pt}
+A physical theory should make sense before its machinery enters the room. Part~I builds the complete mental picture of the discrete four-dimensional honeycomb, its flat three-dimensional cross-section, and its reversible clock in plain geometric terms before introducing formal group theory or exact cyclotomic algebra.
+
+Chapter~\ref{ch:picture} begins with two structural failures of flat discrete grids: directional wave distortion and boundary congestion under reversible dynamics. Resolving both failures simultaneously leads to identical four-dimensional 24-cell blocks glued face to face into the fixed, infinite hyperbolic honeycomb $\Hcomb$. From that single geometric shift, three architectural ideas fall straight into place: an outer flat three-dimensional slice where physical measurements live (the husk) backed by an exponentially branching four-dimensional interior (the bulk), one reversible present with no stored history archive, and signed ternary tones anchored around neutral balance.
+
+Chapter~\ref{ch:postulates} draws the epistemic boundary lines that govern the rest of the book. It states all eight foundational rulings explicitly, explains plainly why every theorem, simulator, and Lean~4 proof stands independently of the experience-first starting premise, establishes the three-tier verification contract and depth rubric, and walks step by step through a single exact beat executed in pure integer arithmetic.
+
+\vspace{14pt}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  doorbox/.style={draw=twZincRule, line width=0.6pt, fill=white, align=left, text width=5.90cm, inner sep=7pt},
+  tierpill/.style={draw=twZincRule, line width=0.55pt, fill=white, align=center, text width=3.80cm, inner sep=5pt},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, draw=twZincInk}
+]
+% Dual-Door row (spans x = -3.20 to +11.10 -> 14.30 cm total)
+\node[doorbox] (husk) at (0,0) {%
+  {\bfseries\color{twBlue} Outer Door: Husk Mechanics}\\[4pt]
+  Inspectable third-person mathematics: $\Hcomb$ geometry, $D_4$ isotropy, exact $\Zring$ unitary beat, Rust engines, and Lean~4.35.0 proofs. Fully self-contained without metaphysics.
+};
+\draw[line width=1.8pt, draw=twBlue] (husk.north west) -- (husk.north east);
+
+\node[doorbox] (bulk) at (7.90,0) {%
+  {\bfseries\color{twViolet} Inner Door: Bulk Premise}\\[4pt]
+  Explicit experience-first starting postulate: the 4D bulk is experience, signed tones carry valence polarity, one selfless present evolves reversibly, and subjects are record branches.
+};
+\draw[line width=1.8pt, draw=twViolet] (bulk.north west) -- (bulk.north east);
+
+\draw[<->, densely dashed, line width=0.65pt, draw=twEmerald] (husk.east) -- node[above=2pt, font=\scriptsize\bfseries, color=twEmerald] {Independent} (bulk.west);
+
+% Downward bracket to 3-tier ladder (0.89 cm clean gaps)
+\node[tierpill] (ta) at (-1.10,-3.25) {%
+  {\bfseries\color{twViolet} Tier A: Bare Rule}\\[2pt]
+  {\scriptsize $\Hcomb$ geometry and unmodified beat $U$}
+};
+\draw[line width=1.5pt, draw=twViolet] (ta.north west) -- (ta.north east);
+
+\node[tierpill] (tb) at (3.95,-3.25) {%
+  {\bfseries\color{twBlue} Tier B: Scoped Extensions}\\[2pt]
+  {\scriptsize Added links, codes, CA, and lattice QFT}
+};
+\draw[line width=1.5pt, draw=twBlue] (tb.north west) -- (tb.north east);
+
+\node[tierpill] (tc) at (9.00,-3.25) {%
+  {\bfseries\color{twZincInk} Tier C: EFTs and Open Walls}\\[2pt]
+  {\scriptsize Continuum tests, no-gos, and unsolved limits}
+};
+\draw[line width=1.5pt, draw=twZinc] (tc.north west) -- (tc.north east);
+
+\draw[arr] (ta.east) -- (tb.west);
+\draw[arr] (tb.east) -- (tc.west);
+
+\draw[arr, draw=twZinc] ($(husk.south)+(-0.40,-0.02)$) -- ($(husk.south)+(-0.40,-0.55)$) -| (ta.north);
+\draw[arr, draw=twZinc] ($(husk.south)+(0.40,-0.02)$) -- ($(husk.south)+(0.40,-0.55)$) -| (tb.north);
+\draw[arr, draw=twZinc] ($(bulk.south)+(0,-0.02)$) -- ($(bulk.south)+(0,-0.55)$) -| (tc.north);
+\end{tikzpicture}
+\end{figure}
+\clearpage

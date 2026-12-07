@@ -1,0 +1,517 @@
+\chapter{Uniqueness of the Four-Dimensional Honeycomb}
+\label{ch:uniqueness}
+
+Joining $24$-cells face-to-face across their octahedral doorways immediately forces a choice of global curvature. Packing three $24$-cells around every triangular ridge tiles flat four-dimensional Euclidean space $\mathbb{E}^4$ as the regular honeycomb $\{3, 4, 3, 3\}$, whose balls grow only cubically ($O(R^3)$) and whose cell-crossing parity cannot be two-colored without frustration. Packing four $24$-cells around every triangular ridge curves four-dimensional space negatively into the fixed infinite honeycomb $\Hcomb$, pushes every vertex out to the ideal boundary at infinity, and flattens the spherical neighborhood of each ideal vertex into an ordinary three-dimensional cubic grid $\Husk$. This chapter proves that $\Hcomb$ is not a free modeling parameter but the sole regular four-dimensional geometry compatible with finite cells and flat three-dimensional horospheres, constructs its exact drift-free matrix transport over $\mathbb{Z}[\sqrt{2}]$, and derives its exponential shell expansion and edge isoperimetry.
+
+\section{Coxeter Classification}
+\label{sec:ch04-coxeter}
+
+\intuitionbox{Gluing Too Many Tiles Around a Corner}{Take flat paper squares. Gluing three squares around every corner bends the sheet inward until it closes into a finite cube (positive curvature). Gluing four squares around every corner lays down a flat infinite checkerboard (zero curvature). Gluing five squares around every corner creates excess angle, forcing the paper to ruffle outward like a saddle or coral reef (negative curvature). In four dimensions, a honeycomb symbol $\{p, q, r, s\}$ counts how many regular $4$-polytopes $\{p, q, r\}$ meet around each triangle. Packing four $24$-cells around every triangle bends four-dimensional space negatively just enough to send every vertex to infinity, where a sphere centered at that infinite vertex flattens into the exact three-dimensional grid of cubes $\Husk$ that we experience as flat three-dimensional space.}
+
+A regular four-dimensional honeycomb is encoded by an integer Schl\"afli symbol $\{p, q, r, s\}$ ($p, q, r, s \ge 3$) whose cell is $\{p, q, r\}$ and whose vertex figure (the cross-section around each vertex) is $\{q, r, s\}$~\cite{coxeter1956,coxeter1973}. Global curvature and finite covolume are governed completely by the leading principal minors of the symmetric $5 \times 5$ tridiagonal Coxeter cosine matrix $G$, which places $1$ along the diagonal, $-\cos(\pi/m_k)$ on the first off-diagonals for $(m_1, m_2, m_3, m_4) = (p, q, r, s)$, and $0$ elsewhere.
+
+Multiplying each squared cosine $\cos^2(\pi/m)$ by $8$ places every finite-covolume angle inside the quadratic integer ring $\mathbb{Z}[\sqrt{5}]$. Define $c : \mathbb{N} \to \mathbb{Z}[\sqrt{5}]$ by
+\begin{equation}
+\label{eq:ch04-cos-z5}
+c_3 = 2,
+\qquad
+c_4 = 4,
+\qquad
+c_5 = 3 + \sqrt{5},
+\qquad
+c_m = 6 \quad (m \ge 6).
+\end{equation}
+The sign of any element $a + b\sqrt{5} \in \mathbb{Z}[\sqrt{5}]$ is decided exactly in $\mathbb{Z}$ by comparing $a^2$ against $5b^2$ whenever $a$ and $b$ carry opposite signs, removing all floating-point trigonometry from the classification.
+
+\begin{theorem}[Trigonometric Closure]
+\label{thm:ch04-trig-closure}
+Under the canonical real embedding $\iota : \mathbb{Z}[\sqrt{5}] \hookrightarrow \mathbb{R}$,
+\begin{equation}
+\label{eq:ch04-trig-exact}
+8\cos^2\!\left(\frac{\pi}{3}\right) = 2,
+\qquad
+8\cos^2\!\left(\frac{\pi}{4}\right) = 4,
+\qquad
+8\cos^2\!\left(\frac{\pi}{5}\right) = 3 + \sqrt{5},
+\qquad
+8\cos^2\!\left(\frac{\pi}{6}\right) = 6,
+\end{equation}
+and $8\cos^2(\pi/m) \ge 6$ for every integer $m \ge 6$. Consequently $\iota(c_m) \le 8\cos^2(\pi/m)$ for all $m \ge 3$, with exact equality on $\{3, 4, 5, 6\}$.
+\end{theorem}
+
+\begin{proof}
+Direct trigonometric evaluation verifies the four equalities at $m \in \{3, 4, 5, 6\}$. For every integer $m \ge 6$, we have $0 < \pi/m \le \pi/6 < \pi/2$, where $\cos$ is positive and strictly decreasing, so $\cos(\pi/m) \ge \cos(\pi/6) = \sqrt{3}/2$ and $8\cos^2(\pi/m) \ge 6 = \iota(c_m)$.
+\end{proof}
+
+Using the values $c_m$ in~\eqref{eq:ch04-cos-z5}, define the scaled leading principal minors $D_2, D_3, D_4, D_5 \in \mathbb{Z}[\sqrt{5}]$ inductively:
+\begin{align}
+D_2(p) &= 8 - c_p, &
+D_3(p, q) &= D_2(p) - c_q, \label{eq:ch04-minor23} \\
+D_4(a, b, c) &= 8 D_3(a, b) - c_c D_2(a), &
+D_5(p, q, r, s) &= 8 D_4(p, q, r) - 8 c_s D_3(p, q). \label{eq:ch04-minor45}
+\end{align}
+On $\{3, 4, 5, 6\}$, these quantities equal $8 d_2$, $8 d_3$, $64 d_4$, and $512 d_5$ for the unit-diagonal principal minors $d_k$ of $G$, while the real rank-$3$ minor is $d_3^{\mathrm{real}}(p, q) = 1 - \cos^2(\pi/p) - \cos^2(\pi/q)$. A two-index symbol $\{p, q\}$ is spherical if and only if $p, q \ge 3$ and $D_3 > 0$. A three-index symbol $\{a, b, c\}$ is spherical or Euclidean if and only if both $\{a, b\}$ and $\{b, c\}$ are spherical with $D_4 > 0$ or $D_4 = 0$, respectively. A four-index honeycomb $\{p, q, r, s\}$ is spherical, Euclidean, or compact hyperbolic when both $\{p, q, r\}$ and $\{q, r, s\}$ are spherical with $D_5 > 0$, $D_5 = 0$, or $D_5 < 0$, and paracompact hyperbolic when at least one of $\{p, q, r\}$ or $\{q, r, s\}$ is Euclidean while both are spherical or Euclidean with $D_5 < 0$.
+
+Whenever any entry satisfies $p \ge 6$ or $q \ge 6$, Theorem~\ref{thm:ch04-trig-closure} gives $c_p + c_q \ge 6 + 2 = 8$, forcing $8 d_3^{\mathrm{real}}(p, q) \le \iota(D_3(p, q)) \le 0$. Every finite-covolume integer $4$D honeycomb must therefore obey $3 \le p, q, r, s \le 5$, collapsing the entire infinite lattice $\mathbb{N}_{\ge 3}^4$ to exactly $3^4 = 81$ exact $\mathbb{Z}[\sqrt{5}]$ evaluations.
+
+\begin{theorem}[Coxeter Classification and Unconditional Uniqueness]
+\label{thm:ch04-uniqueness}
+Evaluating~\eqref{eq:ch04-minor23}--\eqref{eq:ch04-minor45} across all $(p, q, r, s) \in \mathbb{N}_{\ge 3}^4$ together with Theorem~\ref{thm:ch04-trig-closure} establishes the complete regular four-dimensional census~\cite{coxeter1956,pollard2026repo}:
+\begin{enumerate}
+\item There are exactly $5$ spherical $3$-polytopes ($\{3,3\}, \{4,3\}, \{3,4\}, \{5,3\}, \{3,5\}$), $6$ spherical regular $4$-polytopes, $1$ regular $3$D Euclidean honeycomb $\Husk$, $3$ spherical $5$-polytopes ($\{3,3,3,3\}, \{4,3,3,3\}, \{3,3,3,4\}$), $3$ Euclidean $4$D honeycombs, and $7$ finite-covolume hyperbolic $4$D honeycombs ($5$ compact and $2$ paracompact, Table~\ref{tab:ch04-coxeter}).
+\item Among all finite-covolume hyperbolic $4$D honeycombs, $\Hcomb$ is uniquely selected by requiring a flat $3$D Euclidean horospheric vertex figure ($D_4(q, r, s) = 0$). Over all integer tuples $\mathbb{N}_{\ge 3}^4$ without assuming hyperbolicity in advance, $\Hcomb$ is the sole symbol pairing a finite regular $4$-polytope cell ($D_4(p, q, r) > 0$) with a flat Euclidean vertex figure ($D_4(q, r, s) = 0$), forcing cell self-duality ($p = r$) automatically.
+\item Every negative control fails: symbols with $\max(p, q, r, s) \ge 6$ or non-finite cells $D_4(p, q, r) < 0$ (including $\{p, 4, 3, 4\}$ for every $p \ge 4$) carry infinite covolume, Euclidean and compact hyperbolic honeycombs lack flat $3$D horospheres, and the dual paracompact honeycomb $\{4, 3, 4, 3\}$ consists of infinite cubic cells around finite $24$-cell vertex figures.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[tb]
+\centering
+\caption{Complete classification of regular four-dimensional Euclidean and finite-covolume hyperbolic honeycombs $\{p, q, r, s\}$ over $\mathbb{Z}[\sqrt{5}]$, with exact scaled Coxeter determinants $D_5 = 512\det G$~\cite{coxeter1956,pollard2026repo}.}
+\label{tab:ch04-coxeter}
+\footnotesize
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}llllccc@{}}
+\toprule
+Geometry & Symbol & Cell $\{p, q, r\}$ & Vertex figure $\{q, r, s\}$ & $D_5 = 512\det G$ & Flat v.f. & Self-dual cell \\
+\midrule
+Euclidean $\mathbb{E}^4$ & $\{4,3,3,4\}$ & $8$-cell $\{4,3,3\}$ & $16$-cell $\{3,3,4\}$ & $0$ & No & No \\
+Euclidean $\mathbb{E}^4$ & $\{3,3,4,3\}$ & $16$-cell $\{3,3,4\}$ & $24$-cell $\{3,4,3\}$ & $0$ & No & No \\
+Euclidean $\mathbb{E}^4$ & $\{3,4,3,3\}$ & $24$-cell $\{3,4,3\}$ & $16$-cell $\{3,3,4\}$ & $0$ & No & Yes \\
+\addlinespace[2pt]
+Compact $\mathbb{H}^4$ & $\{3,3,3,5\}$ & $5$-cell $\{3,3,3\}$ & $600$-cell $\{3,3,5\}$ & $64 - 32\sqrt{5}$ & No & Yes \\
+Compact $\mathbb{H}^4$ & $\{5,3,3,3\}$ & $120$-cell $\{5,3,3\}$ & $5$-cell $\{3,3,3\}$ & $64 - 32\sqrt{5}$ & No & No \\
+Compact $\mathbb{H}^4$ & $\{4,3,3,5\}$ & $8$-cell $\{4,3,3\}$ & $600$-cell $\{3,3,5\}$ & $16 - 16\sqrt{5}$ & No & No \\
+Compact $\mathbb{H}^4$ & $\{5,3,3,4\}$ & $120$-cell $\{5,3,3\}$ & $16$-cell $\{3,3,4\}$ & $16 - 16\sqrt{5}$ & No & No \\
+Compact $\mathbb{H}^4$ & $\{5,3,3,5\}$ & $120$-cell $\{5,3,3\}$ & $600$-cell $\{3,3,5\}$ & $80 - 48\sqrt{5}$ & No & No \\
+\addlinespace[2pt]
+Paracompact $\mathbb{H}^4$ & $\{4,3,4,3\}$ & Cubic $\Husk$ & $24$-cell $\{3,4,3\}$ & $-32$ & No & No \\
+Paracompact $\mathbb{H}^4$ & $\Hcomb$ & $24$-cell $\{3,4,3\}$ & Cubic $\Husk$ & $-32$ & Yes & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The combinatorial bottleneck in Theorem~\ref{thm:ch04-uniqueness} is completely transparent. Because $\Husk$ is the unique regular $3$D Euclidean honeycomb, requiring a flat $3$D cubic horosphere fixes $(q, r, s) = (4, 3, 4)$ immediately. Among all six regular $4$-polytopes, only the $24$-cell $\{3, 4, 3\}$ ends in $(4, 3)$, locking $p = 3$ with zero remaining continuous or discrete choices.
+
+\section{Comparative Substrates and Parity}
+\label{sec:ch04-substrates}
+
+Regular Coxeter uniqueness raises an immediate methodological question: how does $\Hcomb$ compare against a broader catalog of candidate discrete arenas across dimensions $2$ through $8$, and what happens if individual geometric criteria are relaxed? A deterministic $25$-substrate comparative audit evaluates every standard Euclidean lattice ($\mathbb{Z}^2, \{3,6\}, \{6,3\}, \mathbb{Z}^3, D_3, A_3^*, \mathbb{Z}^4, D_4, A_4^*, \{3,3,4,3\}, \mathbb{Z}^5, D_5, E_8$) alongside $12$ hyperbolic honeycombs in $2$D, $3$D, and $4$D ($\{7,3\}, \{5,4\}, \{5,3,4\}, \{4,3,5\}, \{5,3,5\}, \{3,5,3\}$, all five compact $4$D honeycombs, and $\Hcomb$) by computing full pairwise Venkov spherical $t$-designs, exact Steinberg Coxeter and cell-graph growth rates, flat $3$D cusp existence, and Coxeter algebraic field degrees directly from explicit vectors~\cite{pollard2026repo}.
+
+\begin{table}[tb]
+\centering
+\caption{Selected rows from the $25$-substrate comparative geometry audit and criterion-ablation results~\cite{pollard2026repo}. Requiring $d = 4$, spherical $t \ge 5$, exponential growth, flat $3$D cusps, and quadratic Coxeter field selects $\Hcomb$ uniquely.}
+\label{tab:ch04-substrates}
+\footnotesize
+\setlength{\tabcolsep}{4.3pt}
+\begin{tabular}{@{}lcrrclcc@{}}
+\toprule
+Substrate & Dim $d$ & Valence $z$ & Design $t$ & Shell growth $\lambda$ & Flat $3$D cusp & Field deg. & No-cusp $4$D survivor \\
+\midrule
+$\mathbb{Z}^4$ & $4$ & $8$ & $3$ & Poly $O(D^3)$ & No & $1$ & No ($t < 5$, flat) \\
+$D_4$ ($\{3,4,3,3\}$) & $4$ & $24$ & $5$ & Poly $O(D^3)$ & No & $1$ & No (flat) \\
+$\{3,3,3,5\}$ & $4$ & $5$ & $2$ & Exp (Cox) & No & $2$ & No ($t < 5$) \\
+$\{4,3,3,5\}$ & $4$ & $8$ & $3$ & Exp (Cox) & No & $2$ & No ($t < 5$) \\
+\addlinespace[2pt]
+$\Hcomb$ & $4$ & $24$ & $5$ & Cell $18.28$ & Yes ($\Husk$) & $2$ ($\mathbb{Z}[\sqrt{2}]$) & Yes \\
+$\{5,3,3,3\}$ & $4$ & $120$ & $11$ & Exp (Cox) & No & $2$ ($\mathbb{Z}[\varphi]$) & Yes \\
+$\{5,3,3,4\}$ & $4$ & $120$ & $11$ & Cell $112.76$ & No & $2$ ($\mathbb{Z}[\varphi]$) & Yes \\
+$\{5,3,3,5\}$ & $4$ & $120$ & $11$ & Exp (Cox) & No & $2$ ($\mathbb{Z}[\varphi]$) & Yes \\
+\addlinespace[2pt]
+$E_8$ (benchmark) & $8$ & $240$ & $7$ & Poly $O(D^7)$ & No & $1$ & No ($d = 8$, flat) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ch04-substrates} exposes the exact role of each requirement without hidden bias. Imposing all five criteria (four dimensions, rank-$4$ spherical $5$-design isotropy $t \ge 5$, exponential volume expansion, flat $3$D cusps, and Coxeter field degree at most $2$) leaves $\Hcomb$ as the unique winner out of $25$ substrates. Dropping the flat $3$D cusp requirement admits exactly four hyperbolic four-dimensional honeycombs: $\Hcomb$ together with the three compact $120$-cell honeycombs $\{5,3,3,3\}$, $\{5,3,3,4\}$, and $\{5,3,3,5\}$, whose $120$-facet $600$-cell dual shells achieve spherical $11$-design isotropy at five times the local coordination number (these compact $120$-cell geometries reappear in Part~V where cusp-free constant-weight quantum LDPC codes are built). Dropping both flat cusps and exponential growth admits flat Euclidean $D_4$ as a fifth four-dimensional entry, while relaxing dimension admits $E_8$ ($t = 7$, flat polynomial sink) in eight dimensions.
+
+Even inside the one-parameter $24$-cell family $\{3, 4, 3, p\}$ ($p \ge 3$) with zero mention of horospheres, simple bipartite cell-crossing parity selects $p = 4$ unconditionally. In the Coxeter group $W([3, 4, 3, p]) = \langle s_0, \dots, s_4 \rangle$, the reflections $s_0, \dots, s_3$ generate the internal symmetry group $W(F_4)$ of one base $24$-cell while $s_4$ crosses a facet into the neighboring cell. Define the cell-crossing sign assignment $\chi : \{s_0, \dots, s_4\} \to \{\pm 1\}$ by
+\begin{equation}
+\label{eq:ch04-parity-char}
+\chi(s_0) = \chi(s_1) = \chi(s_2) = \chi(s_3) = +1,
+\qquad
+\chi(s_4) = -1.
+\end{equation}
+
+\begin{theorem}[Parity Uniqueness]
+\label{thm:ch04-parity}
+For every integer $p \ge 3$:
+\begin{enumerate}
+\item Assignment~\eqref{eq:ch04-parity-char} extends to a group homomorphism $W([3, 4, 3, p]) \to \{\pm 1\}$ if and only if $\bigl(\chi(s_3)\chi(s_4)\bigr)^p = (-1)^p = 1$, that is, if and only if $p$ is even. Thus flat Euclidean $\{3, 4, 3, 3\}$ is parity-frustrated (carrying odd cell-crossing $3$-cycles around every triangle), whereas $\Hcomb$ is strictly bipartite.
+\item The real Coxeter determinant and scaled $\mathbb{Z}[\sqrt{5}]$ minor $D_5(3, 4, 3, p) = 16(2 - c_p)$ satisfy
+\begin{equation}
+\label{eq:ch04-gram-343p}
+32\det G(\{3, 4, 3, p\}) = 2 - 8\cos^2\!\left(\frac{\pi}{p}\right),
+\qquad
+512\det G(\{3, 4, 3, p\}) \le \iota\bigl(D_5(3, 4, 3, p)\bigr),
+\end{equation}
+with equality for $p \in \{3, 4, 5, 6\}$, giving $D_5 = 0$ at $p = 3$, $D_5 = -32$ at $p = 4$, and infinite covolume ($64 d_4^{\mathrm{real}}(4, 3, p) \le \iota(D_4(4, 3, p)) < 0$) for every $p \ge 5$.
+\item Among all spherical, Euclidean, and finite-covolume hyperbolic $24$-cell honeycombs $\{3, 4, 3, p\}$, unfrustrated cell-crossing parity uniquely selects $p = 4$ with no minimality assumption.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+All Coxeter relations involving $s_0, s_1, s_2, s_3$ evaluate to $+1$ under~\eqref{eq:ch04-parity-char}, and $(s_k s_4)^2 = 1$ ($k \le 2$) gives $(+1 \cdot (-1))^2 = +1$, leaving only $(s_3 s_4)^p = 1$, which holds if and only if $(-1)^p = 1$. Evaluating~\eqref{eq:ch04-minor23}--\eqref{eq:ch04-minor45} at $(3, 4, 3, p)$ gives $D_2(3) = 6$, $D_3(3, 4) = 2$, $D_4(3, 4, 3) = 4$, and $D_5(3, 4, 3, p) = 32 - 16 c_p$, while $D_4(4, 3, p) = 8(2) - 4 c_p = 4(4 - c_p) < 0$ for all $p \ge 5$ by Theorem~\ref{thm:ch04-trig-closure}.
+\end{proof}
+
+\section{Lorentzian Hyperboloid Transport}
+\label{sec:ch04-transport}
+
+\intuitionbox{Exact Integer Steps on Curved Space}{Simulating motion on curved hyperbolic space with ordinary decimal coordinates breaks quickly: distances expand exponentially with step count, so tiny floating-point rounding errors blow up until two paths that ought to meet at the same dock miss completely. Placing hyperbolic $4$-space on the upper sheet of a hyperboloid inside five-dimensional Minkowski space fixes this permanently. Every hop across an octahedral doorway becomes an exact $5 \times 5$ matrix with entries of the form $a + b\sqrt{2}$ ($a, b \in \mathbb{Z}$), so walks of arbitrary depth never drift by even one bit.}
+
+Realizing $\Hcomb$ in the hyperboloid model $\mathbb{H}^4 \subset \mathbb{R}^{4,1}$~\cite{ratcliffe2019} turns every reflection, cell center, ideal cusp, and geodesic transport into exact arithmetic over the ring $\mathbb{Z}[\sqrt{2}]$. Take the symmetric $5 \times 5$ doubled Coxeter Gram matrix $2B$ of $[3, 4, 3, 4]$:
+\begin{equation}
+\label{eq:ch04-twice-gram}
+\renewcommand{\arraystretch}{0.86}
+2B
+\;=\;
+\begin{pmatrix}
+2 & -1 & 0 & 0 & 0 \\
+-1 & 2 & -\sqrt{2} & 0 & 0 \\
+0 & -\sqrt{2} & 2 & -1 & 0 \\
+0 & 0 & -1 & 2 & -\sqrt{2} \\
+0 & 0 & 0 & -\sqrt{2} & 2
+\end{pmatrix},
+\qquad
+\det(2B) = -2.
+\end{equation}
+Its leading principal minors $(2, 3, 2, 1)$ are positive and $\det(2B) = -2 < 0$, so Sylvester's criterion guarantees Lorentzian signature $(4, 1)$ with bilinear pairing $2B(u, v) = u^\top (2B) v$. Across any spacelike root vector $n \in \mathbb{Z}[\sqrt{2}]^5$ normalized to $2B(n, n) = 2$, reflection across the hyperplane $n^\perp$ is completely division-free:
+\begin{equation}
+\label{eq:ch04-reflection}
+F_n = I_5 - n\bigl((2B)n\bigr)^\top,
+\qquad
+F_n^2 = I_5,
+\qquad
+F_n^\top (2B) F_n = 2B.
+\end{equation}
+Writing $e_4 = (0, 0, 0, 0, 1)^\top$, the base dock center $c_0$, ideal horosphere cusp $v$, and central point inversion $Z$ take exact closed forms:
+\begin{equation}
+\label{eq:ch04-center-cusp}
+c_0 = (2, 4, 3\sqrt{2}, 2\sqrt{2}, 1)^\top,
+\qquad
+v = (0, 1, \sqrt{2}, \sqrt{2}, 1)^\top,
+\qquad
+Z = 2 c_0 e_4^\top - I_5,
+\end{equation}
+satisfying the exact base invariants
+\begin{equation}
+\label{eq:ch04-base-id}
+\begin{gathered}
+2B(c_0, c_0) = 2B(c_0, v) = -2,
+\qquad
+2B(v, v) = 0, \\
+Z^2 = I_5,
+\qquad
+Z^\top (2B) Z = 2B,
+\qquad
+\det(Z) = +1,
+\qquad
+Z c_0 = c_0.
+\end{gathered}
+\end{equation}
+Because $Z$ commutes with all four simple cell mirrors $s_0, \dots, s_3$ generating $[3, 4, 3] = W(F_4)$, the $W(F_4)$-orbit of $e_4$ produces $24$ exact outward facet normals $\{n_a : a \in \{0, \dots, 23\}\} \subset \mathbb{Z}[\sqrt{2}]^5$. Indexing the $24$ roots $r_a \in \Phi(D_4)$ by coordinate pairs $(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)$ with signs $(+, +), (+, -), (-, +), (-, -)$ aligns $n_0 = e_4$ with $r_0 = (1, 1, 0, 0)$ and pairs every facet $a$ with its antipode $\bar{a}$ ($r_{\bar{a}} = -r_a$, $Z n_a = n_{\bar{a}}$). Projecting onto the tangent space $c_0^\perp$ via $d_a = n_a - c_0$ gives an exact $576$-entry Gram isomorphism with the Euclidean $D_4$ root system:
+\begin{equation}
+\label{eq:ch04-facet-gram}
+(n_a)_4 = 1,
+\qquad
+2B(n_a, n_a) = 2,
+\qquad
+2B(n_a, c_0) = -2,
+\qquad
+2B(d_a, d_b) = 2(r_a \cdot r_b).
+\end{equation}
+
+Let $W_{\mathrm{cell}} = \langle F_0, \dots, F_{23} \rangle$ be generated by the $24$ facet reflections $F_a = F_{n_a}$. Multiplying each reflection by the central inversion $Z$ defines the $24$ geodesic facet transports $k_a = F_a Z \in O^+(4, 1, \mathbb{Z}[\sqrt{2}])$, generating the transport group $G_{\mathrm{tr}} = \langle k_0, \dots, k_{23} \rangle$. Geometrically, $k_a$ shifts the local frame straight across facet $a$ into the adjacent dock without flipping the local slot indexing.
+
+\begin{theorem}[Right-Angled Transport Algebra]
+\label{thm:ch04-transport}
+Write $a \sim b$ whenever $r_a \cdot r_b = 1$ ($96$ unordered adjacent facet pairs sharing a triangular $2$-ridge). Across all $a, b \in \{0, \dots, 23\}$~\cite{pollard2026repo}:
+\begin{enumerate}
+\item The facet Gram pairing obeys $2B(n_a, n_b) = 2(r_a \cdot r_b) - 2$. Hence $2B(n_a, n_b) = 0$ if and only if $a \sim b$, giving exact right-angled commutation $F_a F_b = F_b F_a$ on all $96$ adjacent pairs, while distinct non-adjacent pairs have $2B(n_a, n_b) \in \{-2, -4, -6\}$ (tangential at an ideal cusp or strictly ultraparallel, generating infinite dihedral products).
+\item Every transport $k_a = F_a Z$ preserves $2B$ and the future timelike sheet of $\mathbb{H}^4$, stepping to an adjacent dock at exact hyperbolic distance $\cosh d_{\mathbb{H}^4}(k_a c_0, c_0) = 3$:
+\begin{align}
+\det(k_a) &= -1, &
+2B(k_a c_0, c_0) &= -6, &
+Z F_a Z &= F_{\bar{a}}, &
+k_a k_{\bar{a}} &= I_5, \label{eq:ch04-tr-props} \\
+k_a k_{\bar{b}} &= F_a (Z F_{\bar{b}} Z) = F_a F_b, &
+(k_a k_{\bar{b}})^2 &= I_5 \quad (a \sim b). \label{eq:ch04-tr-comm}
+\end{align}
+\item For every facet word $w = (a_1, \dots, a_m)$ with antipodal reverse $\bar{w}^{\mathrm{rev}} = (\bar{a}_m, \dots, \bar{a}_1)$, the walk matrix $g(w) = k_{a_1}\cdots k_{a_m} \in G_{\mathrm{tr}}$ has determinant $(-1)^m$ and exact inverse $g(w)^{-1} = g(\bar{w}^{\mathrm{rev}})$. On functions $\psi$ over $G_{\mathrm{tr}} \times \{0, \dots, 23\}$, the stream shift $(S\psi)(g, a) = \psi(g k_{\bar{a}}, a)$ and antipodal slot reversal $(R\psi)(g, a) = \psi(g, \bar{a})$ obey the exact involution law
+\begin{equation}
+\label{eq:ch04-srs}
+S R S = R.
+\end{equation}
+\item The connected bipartite class-swap $L(g) = F_0 g Z = k_0 (Z g Z)$ obeys $L(I_5) = k_0$, $L^2 = I$, $L(g k_a) = L(g) k_{\bar{a}}$, and $\det L(g) = -\det(g)$, flipping unimodular orientation parity on every dock frame.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding $2B(d_a, d_b) = 2B(n_a - c_0, n_b - c_0)$ with~\eqref{eq:ch04-base-id} and~\eqref{eq:ch04-facet-gram} gives $2(r_a \cdot r_b) = 2B(n_a, n_b) + 2$, proving~(1). Since $\det F_a = -1$ and $\det Z = +1$, $\det k_a = -1$, and $F_a c_0 = c_0 - 2B(c_0, n_a) n_a = c_0 + 2 n_a$ yields $2B(k_a c_0, c_0) = 2B(c_0 + 2 n_a, c_0) = -2 - 4 = -6$, whence $\cosh d_{\mathbb{H}^4} = -B(k_a c_0, c_0) = 3$. Conjugating~\eqref{eq:ch04-reflection} by $Z$ sends $n_a \mapsto Z n_a = n_{\bar{a}}$, giving $Z F_a Z = F_{\bar{a}}$, $k_a k_{\bar{a}} = F_a (Z F_{\bar{a}} Z) = F_a^2 = I_5$, and $k_a k_{\bar{b}} = F_a F_b$, whose square is $I_5$ whenever $a \sim b$. For~(3), evaluating $(SRS\psi)(g, a) = (RS\psi)(g k_{\bar{a}}, a) = (S\psi)(g k_{\bar{a}}, \bar{a}) = \psi(g k_{\bar{a}} k_a, \bar{a}) = \psi(g, \bar{a}) = (R\psi)(g, a)$. Part~(4) follows directly from $F_0^2 = Z^2 = I_5$ and $Z k_a Z = k_{\bar{a}}$.
+\end{proof}
+
+Relative to the ideal cusp $v$ in~\eqref{eq:ch04-center-cusp}, the $24$ facets of the base dock split sharply into $6$ lateral facets lying inside the flat three-dimensional horosphere $\Husk$ and $18$ bulk facets stepping off the horosphere into the hyperbolic interior.
+
+\begin{proposition}[Cusp Stabilizer and Wall Cube]
+\label{prop:ch04-cusp-wall}
+Define the horosphere facet set $L_{\mathrm{cusp}}$ and the wall neighborhood $W = \operatorname{Adj}(0)$ by
+\begin{equation}
+\label{eq:ch04-cusp-wall}
+L_{\mathrm{cusp}} = \{a : (r_a)_0 = +1\} = \{0, 1, 4, 5, 8, 9\},
+\qquad
+W = \{b : r_0 \cdot r_b = 1\} = \{4, 5, 8, 9, 12, 13, 16, 17\}.
+\end{equation}
+\begin{enumerate}
+\item Exactly the six reflections $F_a$ ($a \in L_{\mathrm{cusp}}$) fix the ideal cusp $v$ ($2B(n_a, v) = 0$) and preserve the horosphere height $2B(F_a c_0, v) = -2$. They generate the cube-face stabilizer $W_{L_{\mathrm{cusp}}} = \langle F_a : a \in L_{\mathrm{cusp}} \rangle \cong D_\infty^3$, an index-$48$ subgroup of the cubic honeycomb group $[4, 3, 4]$. The remaining $18$ bulk facets split $12 + 6$ at strictly deeper pairings $2B(F_a c_0, v) \in \{-6, -10\}$.
+\item The eight facets in $W$ commute with $F_0$, induce the $3$-cube graph $Q_3$ inside the totally geodesic wall hyperplane $H_0 = n_0^\perp$, and split $4 + 4$ into the horospheric $4$-cycle $W \cap L_{\mathrm{cusp}} = \{4, 5, 8, 9\}$ and the four bulk wall facets $W \setminus L_{\mathrm{cusp}} = \{12, 13, 16, 17\}$.
+\end{enumerate}
+\end{proposition}
+
+Let $\Gamma_{24}$ denote the $8$-regular commutation graph on $\{0, \dots, 23\}$ with edges $a \sim b \iff r_a \cdot r_b = 1$. Right-angled orthogonality in Theorem~\ref{thm:ch04-transport}(1) identifies the cell reflection group $W_{\mathrm{cell}}$ with the right-angled Coxeter group $W(\Gamma_{24})$, turning hyperbolic shell counting into exact clique combinatorics.
+
+\section{Cartier--Foata Growth and Expansion}
+\label{sec:ch04-growth}
+
+In any right-angled Coxeter group $W(\Gamma)$, Cartier--Foata normal form factors every reduced word uniquely into a sequence of commuting cliques (pairwise adjacent generator subsets)~\cite{cartier1969,davis2008racg}. Direct enumeration on $\Gamma_{24}$ yields the clique $f$-vector $(f_0, f_1, f_2, f_3, f_4) = (1, 24, 96, 96, 0)$ (zero $4$-cliques), while the horosphere link $L_{\mathrm{cusp}}$ forms an octahedron $(1, 6, 12, 8, 0)$, the $18$ bulk facets carry $(1, 18, 60, 52, 0)$, and the wall cube $W$ carries $(1, 8, 12, 0, 0)$.
+
+At radii $r \le 2$, spherical shells are certified directly in $O^+(4, 1, \mathbb{Z}[\sqrt{2}])$ without invoking Poincar\'e's polyhedron theorem. Reflecting once or twice from $c_0$ gives
+\begin{align}
+F_a c_0 &= c_0 + 2 n_a, &
+2B(F_a c_0, c_0) &= -6, \label{eq:ch04-step1} \\
+F_a F_b c_0 &= c_0 + 2 n_b + \bigl(6 - 4(r_a \cdot r_b)\bigr) n_a, &
+2B(F_a F_b c_0, c_0) &= 8(r_a \cdot r_b) - 18. \label{eq:ch04-step2}
+\end{align}
+Because the pairings $-2$, $-6$, and $8(r_a \cdot r_b) - 18 \le -10$ are pairwise disjoint, shells $0$, $1$, and $2$ never collide. The $24$ length-$1$ centers are distinct, non-backtracking length-$2$ pairs ($a \neq b$, modulo $96$ commuting pairs $a < b$) number $24 \times 23 - 96 = 456$, and pairing $F_a F_b c_0$ against the tangent vectors $d_x$ recovers $(r_a, r_b)$ uniquely, certifying $|\partial B_0| = 1$, $|\partial B_1| = 24$, and $|\partial B_2| = 456$.
+
+At arbitrary depth $r$, write $\operatorname{forb}(C) = C \cup \operatorname{CommonAdj}(C)$ for the forbidden continuation set of a nonempty clique $C \subset \Gamma_{24}$. Transitivity of $W(F_4)$ on $k$-cliques collapses the entire clique-transfer graph to a tiny $3 \times 4$ integer matrix.
+
+\begin{lemma}[Uniform Cartier--Foata Transfer Matrices]
+\label{lem:ch04-foata}
+For every nonempty clique $C \subset \Gamma_{24}$ (respectively $C \subset W$), the number of $j$-cliques ($0 \le j \le 3$, respectively $0 \le j \le 2$) disjoint from $\operatorname{forb}(C)$ depends solely on the cardinality $|C|$ and equals entry $(|C|, j)$ of
+\begin{equation}
+\label{eq:ch04-foata-mats}
+\renewcommand{\arraystretch}{0.88}
+M_{24} =
+\begin{pmatrix}
+1 & 15 & 44 & 36 \\
+1 & 19 & 63 & 54 \\
+1 & 21 & 75 & 68
+\end{pmatrix},
+\qquad
+M_{\mathrm{wall}} =
+\begin{pmatrix}
+1 & 4 & 3 \\
+1 & 6 & 7
+\end{pmatrix}.
+\end{equation}
+\end{lemma}
+
+Let $a_k(r)$ ($k \le 3$) and $w_k(r)$ ($k \le 2$) count length-$r$ reduced words in $W(\Gamma_{24})$ and $W(Q_3)$ ending in a $k$-clique ($a_k(0) = w_k(0) = \delta_{k0}$). Lemma~\ref{lem:ch04-foata} gives the exact linear recurrences $a_k(r+k) = \sum_{j=0}^{3} (M_{24})_{k,j} a_j(r)$ and $w_k(r+k) = \sum_{j=0}^{2} (M_{\mathrm{wall}})_{k,j} w_j(r)$. Define the cusp-shell count $N_D$ as the number of minimal-length coset representatives in $W(\Gamma_{24})/W_{L_{\mathrm{cusp}}}$ at combinatorial depth $D$ behind one husk dock, and let $l_D$ count wall-adjacent pairs across $H_0 = n_0^\perp$ at depth $D$ (standard parabolicity $W(Q_3) \cap W_{L_{\mathrm{cusp}}} = W(C_4)$ equates wall depth and $4$D depth). Solving the finite linear system yields exact rational generating functions~\cite{steinberg1968,serre1971,davis2008racg}:
+\begin{equation}
+\label{eq:ch04-growth-series}
+W_{\Gamma_{24}}(t) = \frac{(1 + t)^3}{1 - 21t + 51t^2 - 23t^3},
+\qquad
+W^L(t) = \frac{(1 - t)^3}{1 - 21t + 51t^2 - 23t^3},
+\qquad
+W_{Q_3}^{C_4}(t) = \frac{1 - t}{1 - 5t}.
+\end{equation}
+
+\begin{table}[tb]
+\centering
+\caption{Exact initial shell and wall-link counts of $\Hcomb$ derived from Lemma~\ref{lem:ch04-foata} and~\eqref{eq:ch04-growth-series}, with clique $f$-vectors and asymptotic Perron growth rates~\cite{pollard2026repo}.}
+\label{tab:ch04-shells}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}llrrrrrc@{}}
+\toprule
+Sequence & Clique $f$-vector & $0$ & $1$ & $2$ & $3$ & $4$ & Asymptotic rate \\
+\midrule
+Spherical shell $|\partial B_r|$ & $(1, 24, 96, 96, 0)$ & $1$ & $24$ & $456$ & $8{,}376$ & $153{,}192$ & $\lambda \in (18.2787, 18.2788)$ \\
+Cusp shell $N_D$ & $(1, 18, 60, 52, 0)$ & $1$ & $18$ & $330$ & $6{,}034$ & $110{,}298$ & $\lambda \in (18.2787, 18.2788)$ \\
+Wall links $l_D$ & $(1, 4, 4, 0, 0)$ & $1$ & $4$ & $20$ & $100$ & $500$ & $5$ (exact $4 \cdot 5^{D-1}$) \\
+Cumulative $\sum_{d=0}^{D} l_d$ & Wall $Q_3$ half & $1$ & $5$ & $25$ & $125$ & $625$ & $5$ (exact $5^D$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Steinberg Cubic Recurrence and Exponential Shells]
+\label{thm:ch04-steinberg}
+Let $P(t) = t^3 - 21t^2 + 51t - 23$. For every integer $n, D, r \ge 0$ (Table~\ref{tab:ch04-shells}):
+\begin{enumerate}
+\item Both the spherical shell count $|\partial B_r|$ and the cusp-depth shell count $N_D$ satisfy the exact Steinberg cubic recurrence~\cite{steinberg1968}
+\begin{equation}
+\label{eq:ch04-cubic-rec}
+x_{n+4} \;=\; 21\,x_{n+3} - 51\,x_{n+2} + 23\,x_{n+1}.
+\end{equation}
+\item The cusp shells satisfy $N_0 = 1$, $N_{D+1} \ge 18 N_D$, and $N_D \ge 18^D$ for every $D \ge 0$, with cumulative bulk beam volume $R(F) = \sum_{D=0}^{F-1} N_D$ obeying $17 R(F) + 1 \ge 18^F$. The real roots of $P(t)$ are isolated by $P(0, 1, 2, 3) = (-23, 8, 3, -32)$ and $P(18.2787) < 0 < P(18.2788)$, locking the dominant Perron growth rate $\lambda$ and shell ratios to
+\begin{equation}
+\label{eq:ch04-lambda-bracket}
+18.27 \le \frac{N_{D+1}}{N_D} \le 18.34,
+\qquad
+18.27 \le \frac{|\partial B_{r+1}|}{|\partial B_r|} \le 19.00 \quad (r, D \ge 1),
+\qquad
+18.2787 < \lambda < 18.2788.
+\end{equation}
+\item For every ball radius $R \ge 1$, the outer boundary shell dominates the entire ball volume strictly:
+\begin{equation}
+\label{eq:ch04-skin-fraction}
+\frac{|\partial B_R|}{|B_R|} \;>\; \frac{17}{18} \;\approx\; 0.9444,
+\qquad
+\lim_{R \to \infty} \frac{|\partial B_R|}{|B_R|} \;=\; 1 - \frac{1}{\lambda} \;\approx\; 0.9453.
+\end{equation}
+\item Across the wall hyperplane $H_0 = n_0^\perp$, lateral links obey $l_0 = 1$, $l_D = 4 \cdot 5^{D-1}$ ($D \ge 1$), and $\sum_{d=0}^{D} l_d = 5^D$, so lateral wall contact between adjacent husk beams grows at rate $5$ while interior bulk volume grows at rate $\lambda > 18.2787$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding the common denominator $1 - 21t + 51t^2 - 23t^3$ of~\eqref{eq:ch04-growth-series} proves~\eqref{eq:ch04-cubic-rec} directly for all $n \ge 0$. Since $|\partial B_1|/|\partial B_0| = 24 > 18$ and $|\partial B_{r+1}|/|\partial B_r| \ge 18.27 > 18$ for $r \ge 1$ by induction on~\eqref{eq:ch04-cubic-rec}, geometric summation gives
+\begin{equation*}
+|B_R|
+\;=\;
+\sum_{r=0}^{R} |\partial B_r|
+\;\le\;
+|\partial B_R| \sum_{k=0}^{R} 18^{-k}
+\;<\;
+\frac{18}{17}\,|\partial B_R|,
+\end{equation*}
+inverting immediately to~\eqref{eq:ch04-skin-fraction}. The same induction on $N_D$ yields $N_{D+1} \ge 18 N_D$, $N_D \ge 18^D$, and $17 R(F) + 1 \ge 18^F$. Exact evaluation of $P$ at $18.2787$ and $18.2788$ isolates $\lambda \in (18.2787, 18.2788)$, and expanding $(1 - t)/(1 - 5t)$ proves part~(4).
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
+  % Left panel: Coxeter elimination tree (x in [0, 7.6])
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 4.18) {(a) Regular $4$D Coxeter elimination};
+
+  \node[draw=twZinc, line width=0.8pt, rounded corners=2pt, fill=white, minimum width=4.6cm, align=center, font=\scriptsize, inner sep=3.5pt] (s1) at (2.45, 3.48)
+    {{\bfseries All $\{p, q, r, s\} \in \mathbb{N}_{\ge 3}^4$}\\infinite integer grid};
+
+  \node[draw=twPink, line width=0.6pt, rounded corners=2pt, fill=twPinkTint, minimum width=2.25cm, align=center, font=\scriptsize, inner sep=3pt] (r1) at (6.40, 3.48)
+    {{\color{twPink}\bfseries Hyperideal}\\$m \ge 6$};
+  \draw[->, twPink, line width=0.65pt] (s1.east) -- (r1.west);
+
+  \draw[->, twBlue, line width=0.85pt] (s1.south) -- (2.45, 2.74);
+  \node[anchor=west, font=\scriptsize, text=twBlue] at (2.55, 2.94) {$8\cos^2(\pi/m) < 6$};
+
+  \node[draw=twBlue, line width=0.8pt, rounded corners=2pt, fill=twBlueTint, minimum width=4.6cm, align=center, font=\scriptsize, inner sep=3.5pt] (s2) at (2.45, 2.26)
+    {{\bfseries\color{twBlue} $81$ tuples in $\mathbb{Z}[\sqrt{5}]$}\\$3$ sph., $3$ Euc., $7$ hyp.};
+
+  \node[draw=twPink, line width=0.6pt, rounded corners=2pt, fill=twPinkTint, minimum width=2.25cm, align=center, font=\scriptsize, inner sep=3pt] (r2) at (6.40, 2.26)
+    {{\color{twPink}\bfseries $D_5 \ge 0$}\\$\mathbb{Z}^4$, $\{3,4,3,3\}$};
+  \draw[->, twPink, line width=0.65pt] (s2.east) -- (r2.west);
+
+  \draw[->, twViolet, line width=0.85pt] (s2.south) -- (2.45, 1.52);
+  \node[anchor=west, font=\scriptsize, text=twViolet] at (2.55, 1.72) {$D_5 < 0$};
+
+  \node[draw=twViolet, line width=0.8pt, rounded corners=2pt, fill=twVioletTint, minimum width=4.6cm, align=center, font=\scriptsize, inner sep=3.5pt] (s3) at (2.45, 1.04)
+    {{\bfseries\color{twViolet} $7$ Hyperbolic $\mathbb{H}^4$}\\$5$ compact $+$ $2$ paracompact};
+
+  \node[draw=twPink, line width=0.6pt, rounded corners=2pt, fill=twPinkTint, minimum width=2.25cm, align=center, font=\scriptsize, inner sep=3pt] (r3) at (6.40, 1.04)
+    {{\color{twPink}\bfseries No flat $\Husk$}\\$5$ comp.\ $+$ dual};
+  \draw[->, twPink, line width=0.65pt] (s3.east) -- (r3.west);
+
+  \draw[->, twEmerald, line width=0.95pt] (s3.south) -- (2.45, 0.30);
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (2.55, 0.48) {flat v.f.\ $D_4 = 0$};
+
+  \node[draw=twEmerald, line width=1.4pt, rounded corners=2pt, fill=twEmeraldTint, minimum width=4.6cm, align=center, font=\scriptsize, inner sep=4pt] (s4) at (2.45, -0.22)
+    {{\bfseries\color{twEmerald}\small $\Hcomb$ \quad (Unique)}\\$24$-cell dock $\cdot$ flat $\Husk$ husk};
+
+  % Vertical divider
+  \draw[twZincRule, line width=0.6pt] (7.85, -0.78) -- (7.85, 4.35);
+
+  % Right panel: log10 shell growth curves across r, D = 0..5
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (8.25, 4.18) {(b) Exponential vs.\ polynomial shell growth ($\log_{10}$)};
+
+  % Axes: x from 9.15 (r=0) to 15.65 (r=5), step 1.30; y from -0.25 (0) to 3.65 (6.5), scale 0.60 per decade
+  \draw[->, twZincInk, line width=0.75pt] (9.15, -0.25) -- (16.15, -0.25) node[anchor=west, font=\scriptsize] {$r, D$};
+  \draw[->, twZincInk, line width=0.75pt] (9.15, -0.25) -- (9.15, 3.85);
+
+  \foreach \yv in {0, 1, 2, 3, 4, 5, 6} {
+    \pgfmathsetmacro{\py}{-0.25 + 0.60*\yv}
+    \draw[twZincRule, dotted, line width=0.45pt] (9.15, \py) -- (15.80, \py);
+    \draw[twZincInk, line width=0.5pt] (9.07, \py) -- (9.15, \py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (9.02, \py) {$10^{\yv}$};
+  }
+  \foreach \k in {0, 1, 2, 3, 4, 5} {
+    \pgfmathsetmacro{\px}{9.15 + 1.30*\k}
+    \draw[twZincInk, line width=0.5pt] (\px, -0.25) -- (\px, -0.33);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\px, -0.36) {$\k$};
+  }
+
+  % |dB_r|: 1, 24, 456, 8376, 153192, 2800392 -> log10 = 0, 1.380, 2.659, 3.923, 5.185, 6.447
+  \draw[twBlue, line width=1.4pt]
+    (9.15, -0.250) -- (10.45, 0.578) -- (11.75, 1.345) -- (13.05, 2.104) -- (14.35, 2.861) -- (15.65, 3.618);
+  \foreach \px/\py in {9.15/-0.250, 10.45/0.578, 11.75/1.345, 13.05/2.104, 14.35/2.861, 15.65/3.618} {
+    \fill[twBlue] (\px, \py) circle (2.2pt);
+  }
+  \node[anchor=east, font=\scriptsize\bfseries, text=twBlue] at (15.45, 3.74) {$|\partial B_r|$ ($\lambda \approx 18.28$)};
+
+  % N_D: 1, 18, 330, 6034, 110298, 2016106 -> log10 = 0, 1.255, 2.519, 3.781, 5.043, 6.305
+  \draw[twViolet, line width=1.25pt]
+    (9.15, -0.250) -- (10.45, 0.503) -- (11.75, 1.261) -- (13.05, 2.019) -- (14.35, 2.776) -- (15.65, 3.533);
+  \foreach \px/\py in {9.15/-0.250, 10.45/0.503, 11.75/1.261, 13.05/2.019, 14.35/2.776, 15.65/3.533} {
+    \fill[twViolet] (\px, \py) circle (1.9pt);
+  }
+  \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (13.85, 2.18) {$N_D \ge 18^D$};
+
+  % l_D: 1, 4, 20, 100, 500, 2500 -> log10 = 0, 0.602, 1.301, 2.000, 2.699, 3.398
+  \draw[twEmerald, line width=1.2pt, dashed]
+    (9.15, -0.250) -- (10.45, 0.111) -- (11.75, 0.531) -- (13.05, 0.950) -- (14.35, 1.369) -- (15.65, 1.789);
+  \foreach \px/\py in {9.15/-0.250, 10.45/0.111, 11.75/0.531, 13.05/0.950, 14.35/1.369, 15.65/1.789} {
+    \fill[twEmerald] (\px, \py) circle (2.0pt);
+  }
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (13.95, 1.02) {$l_D = 4\cdot 5^{D-1}$};
+
+  % Flat D_4 spherical shells (24-cell honeycomb {3,4,3,3}): 1, 24, 144, 456, 1056, 2040 -> 24*r^3/3 + ...
+  % Exact D_4 coordination sequence: 1, 24, 144, 456, 1056, 2040 (a(r) = 16 r^3 + 8 r for r>=1? Check: r=1 -> 24, r=2 -> 144, r=3 -> 456, r=4 -> 1056, r=5 -> 2040!)
+  % log10: 0, 1.380, 2.158, 2.659, 3.024, 3.310
+  \draw[twZinc, line width=1.1pt, dotted]
+    (9.15, -0.250) -- (10.45, 0.578) -- (11.75, 1.045) -- (13.05, 1.345) -- (14.35, 1.564) -- (15.65, 1.736);
+  \node[anchor=east, font=\scriptsize, text=twZinc] at (15.55, 1.98) {Flat $D_4$: $O(r^3)$};
+
+  % Skin fraction callout
+  \node[draw=twZincRule, rounded corners=2pt, fill=twVioletTint, font=\scriptsize, text=twZincInk, inner sep=3.5pt, align=left] at (11.05, 3.12)
+    {{\bfseries\color{twViolet} Outer skin dominance}\\$|\partial B_R| / |B_R| > 17/18$ ($> 94.4\%$)};
+\end{tikzpicture}
+\caption{Coxeter uniqueness and hyperbolic expansion. Panel~(a) tracks the exact four-stage elimination of integer symbols $\{p, q, r, s\} \in \mathbb{N}_{\ge 3}^4$ down to the unique flat-horosphere honeycomb $\Hcomb$. Panel~(b) compares logarithmic shell growth of $|\partial B_r|$ and $N_D$ ($\lambda \approx 18.2787$) against wall links $l_D = 4\cdot 5^{D-1}$ and flat $D_4$ polynomial shells $16r^3 + 8r$, demonstrating why over $94.4\%$ of every hyperbolic ball lies on its outer skin.}
+\label{fig:ch04-elimination-growth}
+\end{figure}
+
+Figure~\ref{fig:ch04-elimination-growth} visualizes the separation between polynomial flat lattices and hyperbolic $\Hcomb$. On flat $D_4$, the exact coordination shell sequence $1, 24, 144, 456, 1{,}056, 2{,}040$ bends downward on a logarithmic plot, whereas $|\partial B_r|$ and $N_D$ rise along parallel straight lines of slope $\log_{10}\lambda \approx 1.262$, leaving over $94.4\%$ of every finite ball on its outer boundary. That boundary dominance lifts from spherical balls to \emph{every} finite subset through the discrete Cheeger edge-expansion constant
+\begin{equation}
+\label{eq:ch04-cheeger-def}
+h_{\mathrm{edge}}\bigl(\Hcomb\bigr)
+\;=\;
+\inf_{\substack{F \subset W(\Gamma_{24}) \\ 0 < |F| < \infty}}
+\frac{|\partial_E F|}{|F|},
+\end{equation}
+where $|\partial_E F|$ counts edges with exactly one endpoint in $F$.
+
+\begin{proposition}[Certified Cheeger Edge-Expansion Bounds]
+\label{prop:ch04-cheeger}
+The $24$-regular dual Cayley graph of $\Hcomb$ satisfies the strict two-sided edge-expansion bracket
+\begin{equation}
+\label{eq:ch04-cheeger-bracket}
+12.55 \;<\; 24 - U_4 \;\le\; 24 - \rho\bigl(\Hcomb\bigr) \;\le\; h_{\mathrm{edge}}\bigl(\Hcomb\bigr) \;\le\; 18,
+\end{equation}
+where $\rho(\Hcomb) \le U_4 < 11.445654$ is the machine-checked Depth-$4$ adjacency spectral radius upper bound certified in Chapter~\ref{ch:spectral-manifolds}.
+\end{proposition}
+
+\begin{proof}
+For any nonempty finite set $F \subset W(\Gamma_{24})$, let $\mathbf{1}_F \in \ell^2(W(\Gamma_{24}))$ be its indicator vector. Counting half-edges leaving $F$ versus staying inside $F$ gives $24|F| - |\partial_E F| = \langle \mathbf{1}_F, A \mathbf{1}_F \rangle \le \rho(\Hcomb)\,\|\mathbf{1}_F\|_2^2 = \rho(\Hcomb)|F|$. Dividing by $|F|$ and rearranging yields $|\partial_E F|/|F| \ge 24 - \rho(\Hcomb) \ge 24 - U_4 > 12.5543 > 12.55$ uniformly over all finite $F$. For the upper bound, take an $L \times L \times L$ cubic block $F_L$ ($|F_L| = L^3$) inside a single flat $\Husk$ horosphere generated by $W_{L_{\mathrm{cusp}}} \cong D_\infty^3$. By Proposition~\ref{prop:ch04-cusp-wall}(1), every dock in $F_L$ sends exactly $6$ edges along the horosphere and $18$ edges into strictly deeper bulk strata disjoint from $F_L$. Adding the $6 L^2$ lateral boundary faces of the cube inside the horosphere gives
+\begin{equation*}
+\frac{|\partial_E F_L|}{|F_L|}
+\;=\;
+\frac{18 L^3 + 6 L^2}{L^3}
+\;=\;
+18 + \frac{6}{L}
+\;\xrightarrow{\;L \to \infty\;}\;
+18,
+\end{equation*}
+proving $h_{\mathrm{edge}}(\Hcomb) \le 18$.
+\end{proof}
+
+The upper bound $18$ is geometrically sharp on flat horospheric slices, proving that no region of any shape in $\Hcomb$ can bottle up a surface-to-volume ratio below $12.55$ edges per dock. In Parts~IV and~VI, this non-amenable edge expansion drives scratch-wake venting and separates hyperbolic entanglement scaling from flat $4$D area-law behavior.
+
+\scopecard{Formal Verification Scope}{Trigonometric closure (Theorem~\ref{thm:ch04-trig-closure}), unconditional Coxeter uniqueness (Theorem~\ref{thm:ch04-uniqueness}), parity uniqueness (Theorem~\ref{thm:ch04-parity}), exact $O^+(4,1,\mathbb{Z}[\sqrt{2}])$ transport algebra and cusp splitting (Theorem~\ref{thm:ch04-transport} and Proposition~\ref{prop:ch04-cusp-wall}), uniform Cartier--Foata transfer matrices and Steinberg cubic growth (Lemma~\ref{lem:ch04-foata} and Theorem~\ref{thm:ch04-steinberg}), and the Cheeger edge-expansion bracket (Proposition~\ref{prop:ch04-cheeger}) are all proved unconditionally in Lean~4 (\code{Vibe.Uniqueness4D}, \code{Vibe.ParityUniqueness}, \code{Vibe.CoxeterTransport}, \code{Vibe.CuspGrowth}, and \code{Vibe.DehnFillingSystoleAndSU3Margin})~\cite{pollard2026repo}. The $25$-substrate full-pairwise Venkov and Steinberg ablation audit runs deterministically in the companion verification suite.}
+
+Exponential shell growth and positive Cheeger expansion prove that $\Hcomb$ is strongly non-amenable, yet two sharp questions stand between geometry and dynamics. First, how tight is the true spectral gap governing wave dispersion and escape on the infinite dual graph, given that flat cubic cusps still sit embedded inside it? Second, how can finite computer simulations and topological codes run on $\Hcomb$ without truncating balls whose $> 94.4\%$ outer walls echo amplitude straight back? Chapter~\ref{ch:spectral-manifolds} answers both questions in full.
