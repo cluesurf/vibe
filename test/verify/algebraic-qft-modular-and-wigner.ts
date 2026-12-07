@@ -19,23 +19,25 @@
 // Epistemic Scope Ledger (Tier A / Tier B / Tier C):
 //   - Tier A (Exact Analytical & Formal Identities): Discrete Haag-Kastler net isotony, Einstein
 //     microcausality, causal-diamond time-slice equivalence, finite-dimensional GNS representation,
-//     Tomita-Takesaki modular structure, KMS periodicity, Reeh-Schlieder cyclicity/separating iff
-//     full rank, Type I entropy ceiling vs UV divergence, Wigner SO(3) and iso(2) little groups,
-//     free-field 3+1D spin-statistics obstructions, Schwinger-Keldysh 2x2 contour/Keldysh rotation
-//     and KMS/FDT, Gross-Pitaevskii U(1) invariance and Bogoliubov dispersion, weighted Gelfand
-//     triple, and finite-dimensional Møller asymptotic completeness.
+//     Tomita-Takesaki modular structure, KMS periodicity, finite-dimensional full-rank bipartite
+//     cyclicity/separating equivalence, Type I entropy ceiling vs UV entropy divergence scaling,
+//     Wigner SO(3) and iso(2) little groups, free-field 3+1D spin-statistics obstructions,
+//     Schwinger-Keldysh 2x2 contour/Keldysh rotation and KMS/FDT, Gross-Pitaevskii U(1) invariance
+//     and Bogoliubov dispersion, weighted Gelfand triple, and finite-dimensional spectral Møller
+//     asymptotic completeness.
 //   - Tier B (Deterministic Numerical Verification): Live 1D and 4D D_4 QCA local nets, explicit
 //     12-dimensional GNS representation, Wightman positivity/locality, Peschel Gaussian Rindler
 //     modular Hamiltonians (1+1D and 3+1D D_4) matching Bisognano-Wichmann 2 pi x_1 (R^2 > 0.999),
-//     Berezin Grassmann Pfaffian and fermion determinant integration, Schwinger-Keldysh quenches on
-//     flat D_4 vs non-amenable {3,4,3,4} balls, split-step Fourier Gross-Pitaevskii BEC evolution
-//     and dark solitons, finite-rank separable-potential scattering completeness, and 8 live
+//     Berezin Grassmann Pfaffian and fermion determinant integration, exact Bogoliubov-squeezed
+//     Schwinger-Keldysh quenches on flat D_4 vs a 73-site non-amenable 24-cell branching surrogate,
+//     split-step Fourier Gross-Pitaevskii BEC evolution and dark solitons, finite-rank separable
+//     potential Lippmann-Schwinger pole and spectral scattering completeness, and 8 live
 //     perturbed-computation mutants (AQFT-M1..M8).
 //   - Tier C (Honest Open Boundaries): Continuum interacting 3+1D Haag-Kastler and Wightman QFT,
 //     continuum Type III_1 factor construction without UV cutoff, local geometric modularity for
 //     strongly interacting many-body clusters (where dynamical 6-qutrit clusters show 81.67% 3-body
-//     nonlocal modular weight), and many-body thermalization vs ballistic boundary escape on
-//     non-amenable {3,4,3,4} balls (B-22).
+//     nonlocal modular weight), continuum Haag-Ruelle asymptotic completeness, and many-body
+//     thermalization vs ballistic boundary escape on non-amenable {3,4,3,4} balls (B-22).
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -898,9 +900,9 @@ function gate1HaagKastlerGnsWightmanReehSchlieder(): void {
   recordGate(
     'AQFT-G1',
     'Tier A/B',
-    'Haag-Kastler Net, GNS Representation, Wightman Positivity & Reeh-Schlieder',
+    'Haag-Kastler Net, GNS Representation, Wightman Positivity & Finite-Dimensional Bipartite Cyclicity',
     true,
-    `D_4 128-site net + 5q QCA (spacelike=${commSpacelike1.toExponential(1)}, timelike=${commTimelike.toFixed(2)}), GNS dim=12 (err=${gnsStateErr.toExponential(1)}), Wightman minEig=${wMinEig.toFixed(4)}, RS rank=${rsEntangled.rank}/16 vs product ${rsProduct.rank}/16`,
+    `D_4 128-site net + 5q QCA (spacelike=${commSpacelike1.toExponential(1)}, timelike=${commTimelike.toFixed(2)}), GNS dim=12 (err=${gnsStateErr.toExponential(1)}), Wightman minEig=${wMinEig.toFixed(4)}, bipartite RS rank=${rsEntangled.rank}/16 vs product ${rsProduct.rank}/16`,
     t0,
   )
 }
@@ -1026,13 +1028,22 @@ interface FermionicRindlerResult {
   readonly r2: number
 }
 
-function solveFermionicRindler1D(L: number): FermionicRindlerResult {
+interface FermionicRindlerOptions {
+  readonly uniformWeight?: boolean
+}
+
+function passesFermionicBwPredicate(res: FermionicRindlerResult): boolean {
+  return res.commErr < 1e-12 && res.r2 > 0.999 && Math.abs(res.bwRatio - 1.0) < 0.05
+}
+
+function solveFermionicRindler1D(L: number, opts?: FermionicRindlerOptions): FermionicRindlerResult {
   // 1+1D free massless lattice Dirac fermion H = -(1/2) sum_x (c_x^dag c_{x+1} + h.c.) (v_F = 1)
   // on an interval A = {0, ..., L-1} of the infinite half-filled chain (k_F = pi / 2):
   // Exact ground-state correlation matrix C_{i,j} = sin((pi/2)(i-j)) / (pi(i-j)), C_{ii} = 1/2.
   // Exact continuum CFT / Bisognano-Wichmann modular Hamiltonian:
   //   K_BW = 2 pi integral_0^L [x(L-x)/L] T_00(x) dx = -(pi/L) sum_j (j+1)(L-1-j) (c_j^dag c_{j+1} + h.c.).
   // Near the cut (x << L), local weight 2 pi x(L-x)/L -> 2 pi x T_00(x).
+  const uniformWeight = opts?.uniformWeight ?? false
   const CA = rMatZero(L)
   const KBW = rMatZero(L)
   for (let i = 0; i < L; i++) {
@@ -1044,7 +1055,7 @@ function solveFermionicRindler1D(L: number): FermionicRindlerResult {
       rSet(CA, j, i, val)
     }
     if (i + 1 < L) {
-      const t = -(Math.PI / L) * (i + 1) * (L - 1 - i)
+      const t = uniformWeight ? -1 : -(Math.PI / L) * (i + 1) * (L - 1 - i)
       rSet(KBW, i, i + 1, t)
       rSet(KBW, i + 1, i, t)
     }
@@ -1133,11 +1144,9 @@ function gate2BisognanoWichmannAndTypeBoundary(): void {
   const ferm64 = fermResults[fermResults.length - 1]
   assert(ferm64 !== undefined, 'Missing L=64 fermionic Rindler result')
   const bwTarget = 2 * Math.PI
-  const fermRelSlopeErr = Math.abs(ferm64.bwRatio - 1.0)
-  assert(ferm64.r2 > 0.999, `1+1D fermion BW linearity R^2=${ferm64.r2} <= 0.999`)
   assert(
-    fermRelSlopeErr < 0.05,
-    `1+1D fermion K_A / K_BW ratio ${ferm64.bwRatio} deviated from 1 by ${(fermRelSlopeErr * 100).toFixed(2)}%`,
+    passesFermionicBwPredicate(ferm64),
+    `1+1D fermion BW gate failed: commErr=${ferm64.commErr}, r2=${ferm64.r2}, bwRatio=${ferm64.bwRatio}`,
   )
 
   const results = lengths.map((L) => solveBosonicRindler1D(L, 0.05))
@@ -1193,7 +1202,7 @@ function gate2BisognanoWichmannAndTypeBoundary(): void {
   recordGate(
     'AQFT-G2',
     'Tier A/B',
-    'Bisognano-Wichmann Rindler Modular Hamiltonian & Type I -> III_1 UV Scaling',
+    'Bisognano-Wichmann Rindler Modular Hamiltonian & UV Entropy Divergence Scaling',
     true,
     `1+1D L=64 fermion K_A/K_BW=${ferm64.bwRatio.toFixed(4)} (R^2=${ferm64.r2.toFixed(6)}, [K_BW,C_A]=${ferm64.commErr.toExponential(1)}, c_eff=${cEff.toFixed(4)}), scalar slope=${res64.slope.toFixed(4)} (R^2=${res64.r2.toFixed(6)}), 3+1D D_4 area ratio=${areaRatio.toFixed(3)} (vs 81.67% nonlocal 6-qutrit cluster), KMS err=${kmsErr.toExponential(1)}`,
     t0,
@@ -1546,7 +1555,7 @@ function gate3WignerSpinStatisticsAndBerezin(): void {
 }
 
 // =================================================================================================
-// GATE 4 (AQFT-G4): SCHWINGER-KELDYSH CLOSED-TIME-PATH QUENCH ON D_4 VS {3,4,3,4}
+// GATE 4 (AQFT-G4): SCHWINGER-KELDYSH CLOSED-TIME-PATH QUENCH ON D_4 VS 24-CELL BRANCHING SURROGATE
 // =================================================================================================
 
 interface KeldyshEvaluation {
@@ -1554,7 +1563,16 @@ interface KeldyshEvaluation {
   readonly maxContourIdentityErr: number
   readonly maxRotationErr: number
   readonly maxKmsFdtErr: number
+  readonly maxNonStationaryDiff: number
   readonly boundaryEscapeFrac: number
+}
+
+interface KeldyshOptions {
+  readonly invertContourOrdering?: boolean
+}
+
+function passesKeldyshCausalAndRotationPredicate(res: KeldyshEvaluation): boolean {
+  return res.maxCausalViolation < 1e-12 && res.maxRotationErr < 1e-12
 }
 
 function runSchwingerKeldyshGraph(
@@ -1563,8 +1581,9 @@ function runSchwingerKeldyshGraph(
   mass0: number,
   massQ: number,
   boundarySet: ReadonlySet<number>,
-  injectAcausalLeak = 0,
+  opts?: KeldyshOptions,
 ): KeldyshEvaluation {
+  const invertContourOrdering = opts?.invertContourOrdering ?? false
   const n = adj.length
   const h0 = rMatZero(n)
   const hQ = rMatZero(n)
@@ -1603,25 +1622,51 @@ function runSchwingerKeldyshGraph(
     if (err > maxKmsFdtErr) maxKmsFdtErr = err
   }
 
-  // Exact real-time contour Green's functions at central site 0 after quench H_0 -> H_Q
-  // Mode occupations in H_Q basis from initial thermal density matrix rho_0 = exp(-beta H_0)/Z
-  const occQ = new Float64Array(n)
+  // Exact Bogoliubov-squeezed real-time contour Green's functions at central site 0 after quench
+  // H_0 -> H_Q from initial thermal state rho_0 = exp(-beta H_0) / Z.
+  // In Heisenberg picture: phi_0(t) = sum_b [C_b(t) phi^0_b(0) + S_b(t) pi^0_b(0)] where
+  // C_b(t) = sum_a u^Q_{0,a} cos(omegaQ_a t) O_{a,b}, S_b(t) = sum_a u^Q_{0,a} (sin(omegaQ_a t)/omegaQ_a) O_{a,b}.
+  const overlap = rMatZero(n)
   for (let a = 0; a < n; a++) {
-    let nEff = 0
     for (let b = 0; b < n; b++) {
       let ov = 0
       for (let i = 0; i < n; i++) ov += rGet(eigQ.vectors, i, a) * rGet(eig0.vectors, i, b)
-      const nB0 = 1 / (Math.exp(beta * at(omega0, b)) - 1)
-      nEff += ov * ov * nB0
+      rSet(overlap, a, b, ov)
     }
-    occQ[a] = nEff
+  }
+  const cothInit = new Float64Array(n)
+  for (let b = 0; b < n; b++) {
+    const nB0 = 1 / (Math.exp(beta * at(omega0, b)) - 1)
+    cothInit[b] = 1 + 2 * nB0
   }
 
   // Evaluate G^>, G^<, G^T, G^{Tbar}, G^R, G^A, G^K across time pairs (t, t')
   const times = [0.0, 0.35, 0.8, 1.4, 2.1]
+  const cCoeffByTime: Float64Array[] = []
+  const sCoeffByTime: Float64Array[] = []
+  for (const t of times) {
+    const cVec = new Float64Array(n)
+    const sVec = new Float64Array(n)
+    for (let a = 0; a < n; a++) {
+      const w = at(omegaQ, a)
+      const u0 = rGet(eigQ.vectors, 0, a)
+      const ca = u0 * Math.cos(w * t)
+      const sa = (u0 * Math.sin(w * t)) / w
+      for (let b = 0; b < n; b++) {
+        const oab = rGet(overlap, a, b)
+        cVec[b] = at(cVec, b) + ca * oab
+        sVec[b] = at(sVec, b) + sa * oab
+      }
+    }
+    cCoeffByTime.push(cVec)
+    sCoeffByTime.push(sVec)
+  }
+
   let maxCausalViolation = 0
   let maxContourIdentityErr = 0
   let maxRotationErr = 0
+  let maxNonStationaryDiff = 0
+  let gKDiag0 = c(0, 0)
   const sK = cMatZero(2, 2)
   const invS2 = Math.SQRT1_2
   cMatSet(sK, 0, 0, c(invS2))
@@ -1632,33 +1677,47 @@ function runSchwingerKeldyshGraph(
   cMatSet(tau3, 0, 0, c(1))
   cMatSet(tau3, 1, 1, c(-1))
 
-  for (const t of times) {
-    for (const tp of times) {
-      const dt = t - tp
-      let gGt = c(0, 0)
-      let gLt = c(0, 0)
-      for (let a = 0; a < n; a++) {
-        const w = at(omegaQ, a)
-        const u0 = rGet(eigQ.vectors, 0, a)
-        const wgt = (u0 * u0) / (2 * w)
-        const nA = at(occQ, a)
-        const phMinus = cExpI(-w * dt)
-        const phPlus = cExpI(w * dt)
-        // Free-boson contour Wightman functions G^>(t,t') = -i <phi(t)phi(t')>, G^<(t,t') = -i <phi(t')phi(t)>
-        const termGt = cAdd(cScale(1 + nA, phMinus), cScale(nA, phPlus))
-        const termLt = cAdd(cScale(nA, phMinus), cScale(1 + nA, phPlus))
-        gGt = cAdd(gGt, cMul(c(0, -wgt), termGt))
-        gLt = cAdd(gLt, cMul(c(0, -wgt), termLt))
+  for (let ti = 0; ti < times.length; ti++) {
+    const t = at(times, ti)
+    const cT = cCoeffByTime[ti]
+    const sT = sCoeffByTime[ti]
+    assert(cT !== undefined && sT !== undefined, 'Missing Bogoliubov time slice')
+    for (let tpi = 0; tpi < times.length; tpi++) {
+      const tp = at(times, tpi)
+      const cTp = cCoeffByTime[tpi]
+      const sTp = sCoeffByTime[tpi]
+      assert(cTp !== undefined && sTp !== undefined, 'Missing Bogoliubov primed time slice')
+      // Exact two-time correlator <phi_0(t) phi_0(t')> = reW + i imW including squeezing terms in (t + t')
+      let reW = 0
+      let imW = 0
+      for (let b = 0; b < n; b++) {
+        const w0 = at(omega0, b)
+        const coth = at(cothInit, b)
+        const cbt = at(cT, b)
+        const sbt = at(sT, b)
+        const cbtp = at(cTp, b)
+        const sbtp = at(sTp, b)
+        reW += coth * ((cbt * cbtp) / (2 * w0) + (sbt * sbtp * w0) / 2)
+        imW += 0.5 * (cbt * sbtp - sbt * cbtp)
       }
-      const theta = t >= tp ? 1 : 0
+      // G^>(t,t') = -i <phi_0(t) phi_0(t')>, G^<(t,t') = -i <phi_0(t') phi_0(t)> = -i conj(<phi_0(t) phi_0(t')>)
+      const gGt = c(imW, -reW)
+      const gLt = c(-imW, -reW)
+      const theta = invertContourOrdering ? (t <= tp ? 1 : 0) : t >= tp ? 1 : 0
       const gT = cAdd(cScale(theta, gGt), cScale(1 - theta, gLt))
       const gTbar = cAdd(cScale(1 - theta, gGt), cScale(theta, gLt))
-      let gR = cSub(gT, gLt)
-      if (t < tp && injectAcausalLeak !== 0) {
-        gR = cAdd(gR, c(injectAcausalLeak, 0))
-      }
+      const gR = cSub(gT, gLt)
       const gA = cSub(gT, gGt)
       const gK = cAdd(gLt, gGt)
+
+      if (ti === tpi) {
+        if (ti === 0) {
+          gKDiag0 = gK
+        } else {
+          const diff = cAbs(cSub(gK, gKDiag0))
+          if (diff > maxNonStationaryDiff) maxNonStationaryDiff = diff
+        }
+      }
 
       if (t < tp) {
         const leak = cAbs(gR)
@@ -1674,7 +1733,7 @@ function runSchwingerKeldyshGraph(
       cMatSet(cMatContour, 1, 1, gTbar)
       const rotated = cMatMul(cMatMul(sK, cMatMul(cMatContour, tau3)), sK)
       const target = cMatZero(2, 2)
-      cMatSet(target, 0, 0, cSub(gT, gLt))
+      cMatSet(target, 0, 0, gR)
       cMatSet(target, 0, 1, gK)
       cMatSet(target, 1, 0, c(0, 0))
       cMatSet(target, 1, 1, gA)
@@ -1708,18 +1767,20 @@ function runSchwingerKeldyshGraph(
     maxContourIdentityErr,
     maxRotationErr,
     maxKmsFdtErr,
+    maxNonStationaryDiff,
     boundaryEscapeFrac,
   }
 }
 
-function buildHyperbolic3434BallGraph(): {
+function buildNonAmenable24CellSurrogateGraph(): {
   readonly adj: number[][]
   readonly boundarySet: Set<number>
 } {
-  // Deterministic 2-shell {3,4,3,4} Coxeter ball:
+  // Deterministic 73-site non-amenable 24-cell branching surrogate (not a full 2-shell {3,4,3,4}
+  // Coxeter ball, which has 15 outward edges per shell-1 vertex):
   // Shell 0: center (index 0)
   // Shell 1: 24 nearest 24-cell neighbors (indices 1..24) with exact 24-cell adjacency (r_a . r_b = 1)
-  // Shell 2: 24 * 2 = 48 outer boundary sites (indices 25..72) modeling non-amenable hyperbolic expansion
+  // Shell 2: 24 * 2 = 48 outer boundary sites (indices 25..72) modeling non-amenable outward branching
   // Total N = 73 sites (boundary ratio |dB| / |B| = 48 / 73 = 65.8% >> 0)
   const roots: Array<[number, number, number, number]> = []
   for (let a = 0; a < 4; a++) {
@@ -1767,10 +1828,9 @@ function buildHyperbolic3434BallGraph(): {
   return { adj, boundarySet }
 }
 
-function gate4SchwingerKeldyshD4Vs3434(): void {
+function gate4SchwingerKeldyshD4VsSurrogate(): void {
   const t0 = performance.now()
-  // Flat periodic D_4 box (L = 2 -> 8 sites; use L = 3? D_4 periodic requires even L, so L = 2 is 8 sites,
-  // build a 32-site 4D D_4 box via 2x2x4x4 even-sum lattice!)
+  // Flat periodic D_4 box (32-site 4D D_4 box via 2x2x4x4 even-sum lattice)
   const d4Sites: Array<[number, number, number, number]> = []
   const d4Idx = new Map<string, number>()
   const dims: readonly [number, number, number, number] = [2, 2, 4, 4]
@@ -1803,32 +1863,44 @@ function gate4SchwingerKeldyshD4Vs3434(): void {
     }
     return [...nbrs]
   })
-  // Periodic flat box has zero open boundary (empty boundarySet); track antipodal sites for comparison
+  // Periodic flat box has zero open boundary (empty boundarySet)
   const d4Res = runSchwingerKeldyshGraph(d4Adj, 1.5, 0.8, 1.3, new Set<number>())
-  assertClose(d4Res.maxCausalViolation, 0, 1e-13, 'D_4 Keldysh G^R(t<t\') = 0')
-  assertClose(d4Res.maxContourIdentityErr, 0, 1e-13, 'D_4 contour identity G^T+G^{Tbar}=G^<+G^>')
-  assertClose(d4Res.maxRotationErr, 0, 1e-13, 'D_4 Larkin-Ovchinnikov Keldysh rotation')
-  assertClose(d4Res.maxKmsFdtErr, 0, 1e-11, 'D_4 thermal KMS/FDT ratio exp(beta omega)')
-
-  // Shell 1 + Shell 2 form the outward exterior of the center site (non-amenable boundary = Shell 2, 48/73 = 65.8%)
-  const hyp = buildHyperbolic3434BallGraph()
-  const hypRes = runSchwingerKeldyshGraph(hyp.adj, 1.5, 0.4, 0.6, hyp.boundarySet)
-  assertClose(hypRes.maxCausalViolation, 0, 1e-13, '{3,4,3,4} Keldysh G^R(t<t\') = 0')
-  assertClose(hypRes.maxContourIdentityErr, 0, 1e-13, '{3,4,3,4} contour identity')
-  assertClose(hypRes.maxRotationErr, 0, 1e-13, '{3,4,3,4} Keldysh rotation')
-  assertClose(hypRes.maxKmsFdtErr, 0, 1e-11, '{3,4,3,4} equilibrium KMS/FDT')
-  // Honest B-22 boundary: ballistic excitation leaks onto the exponentially large boundary shell
   assert(
-    hypRes.boundaryEscapeFrac > 0.05,
-    `Expected nonzero boundary escape on non-amenable {3,4,3,4} ball, got ${hypRes.boundaryEscapeFrac}`,
+    passesKeldyshCausalAndRotationPredicate(d4Res),
+    `D_4 Keldysh predicate failed (causal=${d4Res.maxCausalViolation}, rot=${d4Res.maxRotationErr})`,
+  )
+  assertClose(d4Res.maxContourIdentityErr, 0, 1e-13, 'D_4 contour identity G^T+G^{Tbar}=G^<+G^>')
+  assertClose(d4Res.maxKmsFdtErr, 0, 1e-11, 'D_4 thermal KMS/FDT ratio exp(beta omega)')
+  assert(
+    d4Res.maxNonStationaryDiff > 1e-4,
+    `Expected live Bogoliubov squeezing non-stationarity |G^K(t,t)-G^K(0,0)| > 1e-4, got ${d4Res.maxNonStationaryDiff}`,
+  )
+
+  // 73-site non-amenable 24-cell branching surrogate (outer boundary = Shell 2, 48/73 = 65.8%)
+  const surrogate = buildNonAmenable24CellSurrogateGraph()
+  const surRes = runSchwingerKeldyshGraph(surrogate.adj, 1.5, 0.4, 0.6, surrogate.boundarySet)
+  assert(
+    passesKeldyshCausalAndRotationPredicate(surRes),
+    `24-cell branching surrogate Keldysh predicate failed (causal=${surRes.maxCausalViolation}, rot=${surRes.maxRotationErr})`,
+  )
+  assertClose(surRes.maxContourIdentityErr, 0, 1e-13, '24-cell surrogate contour identity')
+  assertClose(surRes.maxKmsFdtErr, 0, 1e-11, '24-cell surrogate equilibrium KMS/FDT')
+  assert(
+    surRes.maxNonStationaryDiff > 1e-4,
+    `Expected live Bogoliubov squeezing non-stationarity on surrogate, got ${surRes.maxNonStationaryDiff}`,
+  )
+  // Honest B-22 illustration: ballistic excitation leaks onto the large outer boundary shell
+  assert(
+    surRes.boundaryEscapeFrac > 0.05,
+    `Expected nonzero boundary escape on 73-site non-amenable 24-cell branching surrogate, got ${surRes.boundaryEscapeFrac}`,
   )
 
   recordGate(
     'AQFT-G4',
     'Tier A/B',
-    'Schwinger-Keldysh Closed-Time-Path Quench on D_4 vs {3,4,3,4}',
+    'Schwinger-Keldysh Closed-Time-Path Quench on D_4 vs 73-Site 24-Cell Branching Surrogate',
     true,
-    `D_4(32) & {3,4,3,4}(73): G^R(t<t')=0, contour/rot err=${Math.max(d4Res.maxRotationErr, hypRes.maxRotationErr).toExponential(1)}, KMS/FDT err=${d4Res.maxKmsFdtErr.toExponential(1)}, {3,4,3,4} boundary escape=${(hypRes.boundaryEscapeFrac * 100).toFixed(1)}% (B-22)`,
+    `D_4(32) & 24-cell surrogate(73): G^R(t<t')=0, contour/rot err=${Math.max(d4Res.maxRotationErr, surRes.maxRotationErr).toExponential(1)}, KMS/FDT err=${d4Res.maxKmsFdtErr.toExponential(1)}, Bogoliubov |Delta G^K|=${d4Res.maxNonStationaryDiff.toFixed(4)}, surrogate boundary escape=${(surRes.boundaryEscapeFrac * 100).toFixed(1)}% (B-22)`,
     t0,
   )
 }
@@ -2102,6 +2174,7 @@ function gate5GrossPitaevskiiAndBogoliubov(): void {
 
 interface ScatteringModelResult {
   readonly boundEnergy: number
+  readonly lsBoundPoleErr: number
   readonly isoPlusErr: number
   readonly isoMinusErr: number
   readonly rangeEqErr: number
@@ -2136,6 +2209,17 @@ function buildSeparableScatteringModel(corruptBoundMix = 0): ScatteringModelResu
   const boundEnergy = at(eig.values, 0)
   const firstScatt = at(eig.values, 1)
   assert(boundEnergy < -2.2 && firstScatt > -2.0, `Expected 1 bound state below -2, got ${boundEnergy}, ${firstScatt}`)
+
+  // Live rank-1 Lippmann-Schwinger bound-state pole condition:
+  // 1 + lambda <chi | (E_bd - H_0)^{-1} | chi> = 0
+  const eig0 = jacobiSymEigen(h0)
+  let resolventExpectation = 0
+  for (let k = 0; k < N; k++) {
+    let ov0 = 0
+    for (let i = 0; i < N; i++) ov0 += at(chi, i) * rGet(eig0.vectors, i, k)
+    resolventExpectation += (ov0 * ov0) / (boundEnergy - at(eig0.values, k))
+  }
+  const lsBoundPoleErr = Math.abs(1 + lambda * resolventExpectation)
 
   const mScatt = N - 1
   const omegaMinus = cMatZero(N, mScatt)
@@ -2189,6 +2273,7 @@ function buildSeparableScatteringModel(corruptBoundMix = 0): ScatteringModelResu
   )
   return {
     boundEnergy,
+    lsBoundPoleErr,
     isoPlusErr,
     isoMinusErr,
     rangeEqErr,
@@ -2255,8 +2340,14 @@ function gate6GelfandTripleAndAsymptoticCompleteness(): void {
   assertClose(pairingConv, 0, 1e-12, 'Dual pairing <f, x> convergence across M=256..1024')
   assert(g64.planeL2Sq < g256.planeL2Sq && g256.planeL2Sq < g1024.planeL2Sq, 'Plane wave l^2 norm must grow')
 
-  // 6b. Finite-rank separable-potential asymptotic completeness
+  // 6b. Finite-rank separable-potential Lippmann-Schwinger bound-state pole & spectral completeness
   const scatt = buildSeparableScatteringModel(0)
+  assertClose(
+    scatt.lsBoundPoleErr,
+    0,
+    1e-12,
+    'Lippmann-Schwinger bound-state pole 1 + lambda <chi|(E_bd - H_0)^{-1}|chi> = 0',
+  )
   assertClose(scatt.isoPlusErr, 0, 1e-13, 'Omega_+^H Omega_+ = I')
   assertClose(scatt.isoMinusErr, 0, 1e-13, 'Omega_-^H Omega_- = I')
   assertClose(scatt.rangeEqErr, 0, 1e-13, 'ran(Omega_+) = ran(Omega_-)')
@@ -2267,9 +2358,9 @@ function gate6GelfandTripleAndAsymptoticCompleteness(): void {
   recordGate(
     'AQFT-G6',
     'Tier A/B',
-    'Rigged Hilbert Space Gelfand Triple & Scattering Asymptotic Completeness',
+    'Rigged Hilbert Space Gelfand Triple & Spectral Scattering Completeness',
     true,
-    `Gelfand plane-wave ||e||_l2^2=${g1024.planeL2Sq.toFixed(1)} vs ||e||_{-1}^2=${g1024.planeNegSq.toFixed(4)} (<2), pairing conv=${pairingConv.toExponential(1)}, separable scattering E_bd=${scatt.boundEnergy.toFixed(4)}, S/range/orth err=${Math.max(scatt.sUnitaryErr, scatt.rangeEqErr, scatt.boundOrthErr).toExponential(1)}`,
+    `Gelfand plane-wave ||e||_l2^2=${g1024.planeL2Sq.toFixed(1)} vs ||e||_{-1}^2=${g1024.planeNegSq.toFixed(4)} (<2), pairing conv=${pairingConv.toExponential(1)}, separable scattering E_bd=${scatt.boundEnergy.toFixed(4)} (LS pole err=${scatt.lsBoundPoleErr.toExponential(1)}), S/range/orth err=${Math.max(scatt.sUnitaryErr, scatt.rangeEqErr, scatt.boundOrthErr).toExponential(1)}`,
     t0,
   )
 }
@@ -2295,13 +2386,19 @@ async function gate7MutantsAndLeanAudit(): Promise<void> {
     },
     {
       id: 'AQFT-M2',
-      name: 'scrambled_bw_ramp_slope',
-      description: 'Corrupting the Rindler modular Hamiltonian kinetic coefficient by 0.75x violates Bisognano-Wichmann slope 2 pi',
+      name: 'uniform_hopping_breaks_bisognano_wichmann',
+      description: 'Replacing parabolic Bisognano-Wichmann hopping -(pi/L)(i+1)(L-1-i) with uniform hopping -1 breaks [K_BW, C_A] = 0 and modular spectrum alignment',
       run: () => {
-        const res = solveBosonicRindler1D(32, 0.05)
-        const scrambledSlope = 0.75 * res.slope
-        const relErr = Math.abs(scrambledSlope - 2 * Math.PI) / (2 * Math.PI)
-        assertMutantRejected(() => relErr < 0.05, 'scrambled Bisognano-Wichmann ramp slope')
+        const baseline = solveFermionicRindler1D(32)
+        assert(
+          passesFermionicBwPredicate(baseline),
+          `Unperturbed L=32 fermionic Rindler baseline must pass positive Gate 2 predicate (commErr=${baseline.commErr}, r2=${baseline.r2}, bwRatio=${baseline.bwRatio})`,
+        )
+        const perturbed = solveFermionicRindler1D(32, { uniformWeight: true })
+        assertMutantRejected(
+          () => passesFermionicBwPredicate(perturbed),
+          'uniform hopping breaks Bisognano-Wichmann commutation and modular spectrum alignment',
+        )
       },
     },
     {
@@ -2340,14 +2437,21 @@ async function gate7MutantsAndLeanAudit(): Promise<void> {
     },
     {
       id: 'AQFT-M6',
-      name: 'keldysh_acausal_retarded_leak',
-      description: 'Injecting acausal t < t\' leakage into G^R violates Schwinger-Keldysh retarded causality',
+      name: 'keldysh_inverted_contour_ordering',
+      description: 'Inverting the Schwinger-Keldysh contour Heaviside ordering (t <= t\' instead of t >= t\') produces live acausal G^R(t < t\') leakage',
       run: () => {
-        const hyp = buildHyperbolic3434BallGraph()
-        const res = runSchwingerKeldyshGraph(hyp.adj, 1.5, 0.8, 1.3, hyp.boundarySet, 0.05)
+        const surrogate = buildNonAmenable24CellSurrogateGraph()
+        const baseline = runSchwingerKeldyshGraph(surrogate.adj, 1.5, 0.4, 0.6, surrogate.boundarySet)
+        assert(
+          passesKeldyshCausalAndRotationPredicate(baseline),
+          `Unperturbed Keldysh baseline must pass positive Gate 4 predicate (causal=${baseline.maxCausalViolation}, rot=${baseline.maxRotationErr})`,
+        )
+        const perturbed = runSchwingerKeldyshGraph(surrogate.adj, 1.5, 0.4, 0.6, surrogate.boundarySet, {
+          invertContourOrdering: true,
+        })
         assertMutantRejected(
-          () => res.maxCausalViolation < 1e-12,
-          'acausal G^R(t < t\') leakage breaks Keldysh causality',
+          () => passesKeldyshCausalAndRotationPredicate(perturbed),
+          'inverted contour time ordering breaks Keldysh retarded causality',
         )
       },
     },
@@ -2421,12 +2525,12 @@ async function gate7MutantsAndLeanAudit(): Promise<void> {
 
 async function main(): Promise<void> {
   console.log('=================================================================================')
-  console.log('VIBE THEORY: ALGEBRAIC QFT, MODULAR LOCALIZATION & WIGNER CLASSIFICATION SUITE')
+  console.log('Vibe Theory: Algebraic QFT, Modular Localization & Wigner Classification Suite')
   console.log('=================================================================================')
   gate1HaagKastlerGnsWightmanReehSchlieder()
   gate2BisognanoWichmannAndTypeBoundary()
   gate3WignerSpinStatisticsAndBerezin()
-  gate4SchwingerKeldyshD4Vs3434()
+  gate4SchwingerKeldyshD4VsSurrogate()
   gate5GrossPitaevskiiAndBogoliubov()
   gate6GelfandTripleAndAsymptoticCompleteness()
   await gate7MutantsAndLeanAudit()

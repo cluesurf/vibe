@@ -18,22 +18,26 @@
 //
 // Epistemic Scope Ledger (Tier A / Tier B / Tier C):
 //   - Tier A (Exact Analytical & Formal Identities): 1-form Z_3 cellular surface operator invariance
-//     and Wilson-'t Hooft braiding, T^4 Stiefel-Whitney w_2 cup-square and mixed theta = pi
-//     CP x Z_N^(1) anomaly phase obstruction, finite group Hopf algebras R[Z_3] and R[S_3],
-//     exact non-invertible Z_3 Potts Kramers-Wannier fusion algebra (L = 2 in Lean, L = 3 in TS),
-//     4D massless spinor-helicity Schouten/BCJ/KLT/twistor identities, 4D Maxwell SL(2, Z) duality,
-//     BMS_4 semidirect-product algebra, Kauffman/Jones Reidemeister I/II invariance, Bogomolny-Faddeev
-//     Skyrmion bound E >= 12 pi^2 |B|, and SU(N) 't Hooft large-N genus scaling.
-//   - Tier B (Deterministic Numerical Verification): exact 27x27 transfer-matrix Z_3 't Hooft flux
-//     twist ratios (confined vs deconfined swap), live 4-point and 5-point BCFW recursion vs
-//     Parke-Taylor and full S_4 / S_5 permutation-invariant KLT double copy, Gr_+(2, 5) Plucker
-//     relations, PD-code Kauffman/Jones state sums for unknot/Hopf/trefoil chirality, compactified
-//     nonlinear radial B = 1 Skyrme ODE solver (E/(12 pi^2) ~= 1.2322, Derrick E_2 = E_4), SU(N)
-//     Toeplitz Bessel determinant + D_4 1/N^2 scaling, and 1D quartic anharmonic Bender-Wu +
-//     [10/10] Borel-Pade resurgence against exact 60x60 harmonic-oscillator eigenvalue.
-//   - Tier C (Honest Open Boundaries): positive-Grassmannian tree kinematics are explicitly scoped
-//     apart from planar N = 4 SYM amplituhedron physics; 1D quartic anharmonic Borel-Pade
-//     resurgence is a controlled quantum-mechanical baseline distinct from 4D QCD non-perturbative
+//     and Wilson-'t Hooft braiding, T^4 Stiefel-Whitney w_2 cup-square from the explicit 6x6
+//     intersection matrix and GKKS mixed theta = pi CP x Z_N^(1) anomaly (even-N uncancellable vs
+//     odd-N counterterm cancellation + global inconsistency), finite group Hopf algebras R[Z_3] and
+//     R[S_3], exact non-invertible Z_3 Potts Kramers-Wannier fusion algebra (L = 2 in Lean, L = 3 in
+//     TS), 4D massless spinor-helicity Schouten/BCJ/KLT/twistor identities, 4D Maxwell SL(2, Z)
+//     duality, BMS_4 semidirect-product algebra with full so(3, 1) rotations & boosts (l <= 1
+//     Poincare closure and l = 2 -> l = 3 leakage), Kauffman/Jones Reidemeister I/II invariance,
+//     Bogomolny-Faddeev Skyrmion bound E >= 12 pi^2 |B|, and SU(N) 't Hooft large-N genus scaling.
+//   - Tier B (Deterministic Numerical Verification): exact 27x27 transfer matrix for a 1+1D 3-site
+//     Z_3 clock/Potts twisted-boundary slice (exact Kramers-Wannier dual analog of the 't Hooft
+//     magnetic flux twist across beta_c = (2/3) ln(1 + sqrt(3)), distinct from the 4D 24-cell
+//     cellular complex), live 4-point and 5-point BCFW recursion vs Parke-Taylor and full S_4 / S_5
+//     permutation-invariant KLT double copy, PD-code Kauffman/Jones state sums for unknot/Hopf/
+//     trefoil chirality, compactified nonlinear radial B = 1 Skyrme ODE solver (E/(12 pi^2) ~= 1.2315,
+//     Derrick E_2 = E_4), exact SU(N) Toeplitz Bessel determinant convergence + explicit su(N)
+//     generator Casimir matrix sum + 2D Migdal heat-kernel genus-0 vs genus-1 scaling.
+//   - Tier C (Honest Open Boundaries): positive-Grassmannian Gr_+(2, 5) tree kinematics are a
+//     non-SUSY tree-level baseline explicitly scoped apart from planar N = 4 SYM amplituhedron
+//     physics; 1D quartic anharmonic Bender-Wu + [10/10] Borel-Pade resurgence is a controlled
+//     quantum-mechanical baseline (no Lean theorem claimed) distinct from 4D QCD non-perturbative
 //     renormalon resurgence; continuum 4D Yang-Mills confinement/mass gap remains open.
 // =================================================================================================
 
@@ -293,6 +297,15 @@ interface T4Flux {
   readonly m12: number
 }
 
+const T4_INTERSECTION_MAT: readonly (readonly number[])[] = [
+  [0, 1, 0, 0, 0, 0],
+  [1, 0, 0, 0, 0, 0],
+  [0, 0, 0, -1, 0, 0],
+  [0, 0, -1, 0, 0, 0],
+  [0, 0, 0, 0, 0, 1],
+  [0, 0, 0, 0, 1, 0],
+]
+
 function evaluateMixedThetaPiAnomaly(
   flux: T4Flux,
   nColor: number,
@@ -300,24 +313,62 @@ function evaluateMixedThetaPiAnomaly(
   readonly pontryaginHalf: number
   readonly cupSquare: number
   readonly fractionalQ: number
-  readonly anomalyPhase: Cpx
-  readonly distanceFromOne: number
-  readonly isNontrivial: boolean
+  readonly periodicityPhase: Cpx
+  readonly periodicityDistFromOne: number
+  readonly periodicityBroken: boolean
+  readonly minCpPhaseDistAtThetaPi: number
+  readonly cancellingCountertermAtThetaPi: number | null
+  readonly hasUncancellableThetaPiCpAnomaly: boolean
+  readonly globalConsistencyExists: boolean
 } {
+  const vec = [flux.m01, flux.m23, flux.m02, flux.m13, flux.m03, flux.m12]
+  let cupSquare = 0
+  for (let i = 0; i < 6; i++) {
+    for (let j = 0; j < 6; j++) {
+      cupSquare += getAt(getAt(T4_INTERSECTION_MAT, i), j) * getAt(vec, i) * getAt(vec, j)
+    }
+  }
   const pontryaginHalf = flux.m01 * flux.m23 - flux.m02 * flux.m13 + flux.m03 * flux.m12
-  const cupSquare = 2 * pontryaginHalf
-  // SU(N)/Z_N fractional instanton number Q = -((N-1)/(2 N)) * int(B u B) = -((N-1)/N) * P(B)
-  // Magnitude mod 1: for N = 2 -> P(B)/2; for N = 3 -> 2 P(B)/3 = int(B u B)/3.
-  const fractionalQ = nColor === 2 ? pontryaginHalf / 2 : cupSquare / nColor
-  const anomalyPhase = cExpI(2 * Math.PI * fractionalQ)
-  const distanceFromOne = cAbs(cSub(anomalyPhase, C1))
+  assert(cupSquare === 2 * pontryaginHalf, `Cup-square ${cupSquare} != 2 P(B) = ${2 * pontryaginHalf}`)
+
+  // Uniform exact GKKS SU(N)/Z_N fractional instanton number on spin T^4:
+  // Q(B) = -((N - 1) / (2 N)) * int(B u B) = -((N - 1) / N) * P(B) (== P(B) / N mod 1)
+  const fractionalQ = -((nColor - 1) / nColor) * pontryaginHalf
+  const periodicityPhase = cExpI(2 * Math.PI * fractionalQ)
+  const periodicityDistFromOne = cAbs(cSub(periodicityPhase, C1))
+
+  // GKKS (2017) local topological counterterm S_ct(p) = (2 pi i p / N) P(B), p in {0..N-1}:
+  //   At theta = 0:  CP phase is exp(-2 pi i * (2 p) * P(B) / N)
+  //   At theta = pi: CP phase is exp(-2 pi i * (2 p - (N - 1)) * P(B) / N)
+  let minCpPhaseDistAtThetaPi = Infinity
+  let cancellingCountertermAtThetaPi: number | null = null
+  let globalConsistencyExists = false
+  for (let p = 0; p < nColor; p++) {
+    const phase0 = cExpI((-2 * Math.PI * (2 * p * pontryaginHalf)) / nColor)
+    const phasePi = cExpI((-2 * Math.PI * ((2 * p - (nColor - 1)) * pontryaginHalf)) / nColor)
+    const dist0 = cAbs(cSub(phase0, C1))
+    const distPi = cAbs(cSub(phasePi, C1))
+    if (distPi < minCpPhaseDistAtThetaPi) {
+      minCpPhaseDistAtThetaPi = distPi
+    }
+    if (distPi < 1e-12 && cancellingCountertermAtThetaPi === null) {
+      cancellingCountertermAtThetaPi = p
+    }
+    if (dist0 < 1e-12 && distPi < 1e-12) {
+      globalConsistencyExists = true
+    }
+  }
   return {
     pontryaginHalf,
     cupSquare,
     fractionalQ,
-    anomalyPhase,
-    distanceFromOne,
-    isNontrivial: distanceFromOne > 1e-6,
+    periodicityPhase,
+    periodicityDistFromOne,
+    periodicityBroken: periodicityDistFromOne > 1e-6,
+    minCpPhaseDistAtThetaPi,
+    cancellingCountertermAtThetaPi,
+    hasUncancellableThetaPiCpAnomaly: minCpPhaseDistAtThetaPi > 1e-6,
+    globalConsistencyExists,
   }
 }
 
@@ -326,8 +377,10 @@ function z3PlaqWeight(beta: number, g: number): number {
   return Math.exp(beta * (r === 0 ? 1 : -0.5))
 }
 
-// Exact 27x27 transfer matrix for a 3-site periodic Z_3 lattice gauge / clock slice with
-// 't Hooft magnetic flux twist m in {0, 1, 2} along the spatial cycle.
+// Exact 27x27 transfer matrix for a 1+1D 3-site periodic Z_3 clock/Potts chain with twisted
+// boundary condition m in {0, 1, 2} along the spatial cycle: exact Kramers-Wannier dual analog
+// of the 't Hooft magnetic flux twist across beta_c = (2/3) ln(1 + sqrt(3)), explicitly distinct
+// from the 4D 24-cell cellular complex d2 * d3 = 0 mod 3 verified below.
 function evaluateZ3ThooftFluxTwist(
   beta: number,
   lt: number,
@@ -603,23 +656,46 @@ function gate1OneFormCenterThooftAndAnomaly(): void {
     `Dual coupling ${confined.dualBeta} must lie across self-dual point ${betaC}`,
   )
 
-  // Verify T^4 Stiefel-Whitney w_2 cup-square and mixed theta = pi CP x Z_N^(1) anomalies for N = 2, 3
+  // Verify T^4 Stiefel-Whitney w_2 cup-square and GKKS mixed theta = pi CP x Z_N^(1) anomalies for N = 2, 3, 4
   const unitFlux: T4Flux = { m01: 1, m23: 1, m02: 0, m13: 0, m03: 0, m12: 0 }
   const anom2 = evaluateMixedThetaPiAnomaly(unitFlux, 2)
   const anom3 = evaluateMixedThetaPiAnomaly(unitFlux, 3)
+  const anom4 = evaluateMixedThetaPiAnomaly(unitFlux, 4)
   assert(anom2.pontryaginHalf === 1 && anom2.cupSquare === 2 && anom2.cupSquare % 2 === 0, 'T^4 w_2 cup-square')
-  assert(cAbs(cSub(anom2.anomalyPhase, cpx(-1, 0))) < 1e-14 && anom2.isNontrivial, 'N=2 mixed anomaly phase != -1')
+  // Even N = 2, 4: uncancellable CP anomaly at theta = pi across all local counterterms p in {0..N-1}
   assert(
-    cAbs(cSub(anom3.anomalyPhase, cOmegaPow(2))) < 1e-14 && anom3.isNontrivial,
-    'N=3 mixed anomaly phase != omega^2',
+    cAbs(cSub(anom2.periodicityPhase, cpx(-1, 0))) < 1e-14 &&
+      anom2.periodicityBroken &&
+      anom2.hasUncancellableThetaPiCpAnomaly &&
+      anom2.cancellingCountertermAtThetaPi === null &&
+      !anom2.globalConsistencyExists,
+    'N=2 must have uncancellable theta=pi CP anomaly and broken 2pi periodicity',
+  )
+  assert(
+    cAbs(cSub(anom4.periodicityPhase, cpx(0, 1))) < 1e-14 &&
+      anom4.periodicityBroken &&
+      anom4.hasUncancellableThetaPiCpAnomaly &&
+      anom4.cancellingCountertermAtThetaPi === null &&
+      !anom4.globalConsistencyExists,
+    'N=4 must have uncancellable theta=pi CP anomaly across all p in {0..3}',
+  )
+  // Odd N = 3: p = 1 cancels CP phase at theta = pi, but fails global consistency with theta = 0 (p = 0)
+  // and breaks theta -> theta + 2 pi periodicity (omega = e^(2 pi i / 3) != 1)
+  assert(
+    cAbs(cSub(anom3.periodicityPhase, cOmegaPow(1))) < 1e-14 &&
+      anom3.periodicityBroken &&
+      !anom3.hasUncancellableThetaPiCpAnomaly &&
+      anom3.cancellingCountertermAtThetaPi === 1 &&
+      !anom3.globalConsistencyExists,
+    'N=3 must cancel theta=pi CP at p=1 while breaking global consistency (theta=0 vs pi) and 2pi periodicity',
   )
 
   recordGate(
     'GSDC-G1',
     'Tier A+B',
-    "4D D_4 Z_3 Lattice Gauge 't Hooft Flux Twist & Mixed theta = pi Anomaly",
+    "4D 24-Cell Z_3 Complex, 1+1D Z_3 Clock Twist & GKKS Mixed theta = pi Anomaly",
     true,
-    `24-cell d2*d3=0 mod 3 (24/96/96/24); Z_twist/Z_0: confined=${confined.zTwistOverZ0.toFixed(4)} (sigma=${confined.wilsonSigma.toFixed(3)}) vs deconfined=${deconfined.zTwistOverZ0.toFixed(5)}; theta=pi phases: N=2 (-1, |d|=2.0), N=3 (omega^2, |d|=${anom3.distanceFromOne.toFixed(4)})`,
+    `4D 24-cell d2*d3=0 mod 3 (24/96/96/24); 1+1D 3-site Z_3 clock twist Z_twist/Z_0: confined=${confined.zTwistOverZ0.toFixed(4)} (sigma=${confined.wilsonSigma.toFixed(3)}) vs deconfined=${deconfined.zTwistOverZ0.toFixed(5)}; GKKS theta=pi: N=2,4 uncancellable (min|d|=${anom2.minCpPhaseDistAtThetaPi.toFixed(2)},${anom4.minCpPhaseDistAtThetaPi.toFixed(4)}), N=3 cancels at p=1 with global inconsistency & 2pi phase omega (|d|=${anom3.periodicityDistFromOne.toFixed(4)})`,
     t0,
   )
 }
@@ -1000,13 +1076,26 @@ function allPermutations(items: readonly number[]): number[][] {
   return out
 }
 
-function evaluatePositiveGrassmannian25(flipPluckerSign = false): {
+const GR25_POSITIVE_COLS: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [1, 2],
+  [1, 4],
+  [1, 7],
+  [1, 11],
+]
+
+function evaluatePositiveGrassmannian25(
+  cols: readonly (readonly [number, number])[],
+): {
   readonly minMinor: number
   readonly maxPluckerResidual: number
 } {
-  // Moment curve in Gr_+(2, 5): columns (1, t_i) with 0 < t_1 < t_2 < t_3 < t_4 < t_5
-  const ts = [1, 2, 4, 7, 11]
-  const minor = (i: number, j: number): number => getAt(ts, j) - getAt(ts, i)
+  assert(cols.length === 5, `Gr(2, 5) matrix must have 5 columns, got ${cols.length}`)
+  const minor = (i: number, j: number): number => {
+    const ci = getAt(cols, i)
+    const cj = getAt(cols, j)
+    return ci[0] * cj[1] - ci[1] * cj[0]
+  }
   let minMinor = Infinity
   for (let i = 0; i < 5; i++) {
     for (let j = i + 1; j < 5; j++) {
@@ -1021,12 +1110,15 @@ function evaluatePositiveGrassmannian25(flipPluckerSign = false): {
     [1, 2, 3, 4],
   ]
   let maxRes = 0
-  const sgn = flipPluckerSign ? 1 : -1
   for (const [a, b, c, d] of quads) {
-    const res = minor(a, b) * minor(c, d) + sgn * minor(a, c) * minor(b, d) + minor(a, d) * minor(b, c)
+    const res = minor(a, b) * minor(c, d) - minor(a, c) * minor(b, d) + minor(a, d) * minor(b, c)
     maxRes = Math.max(maxRes, Math.abs(res))
   }
   return { minMinor, maxPluckerResidual: maxRes }
+}
+
+function passesGr25Gate(gr: { readonly minMinor: number; readonly maxPluckerResidual: number }): boolean {
+  return gr.minMinor > 0 && gr.maxPluckerResidual < 1e-12
 }
 
 function gate3BcfwKltTwistorsAndGrassmannian(): void {
@@ -1126,9 +1218,9 @@ function gate3BcfwKltTwistorsAndGrassmannian(): void {
   const detDiff = cAbs(cSub(cMul(dx00, dx11), cMul(dx01, dx10)))
   assert(muErr < 1e-14 && detDiff < 1e-14, `Twistor incidence null separation failed: muErr=${muErr}, det=${detDiff}`)
 
-  // Positive Grassmannian Gr_+(2, 5) Plucker relations (explicitly non-SUSY tree-level kinematics)
-  const gr = evaluatePositiveGrassmannian25(false)
-  assert(gr.minMinor > 0 && gr.maxPluckerResidual < 1e-14, `Gr_+(2,5) check failed: ${JSON.stringify(gr)}`)
+  // Positive Grassmannian Gr_+(2, 5) Plucker relations (explicitly non-SUSY tree-level baseline)
+  const gr = evaluatePositiveGrassmannian25(GR25_POSITIVE_COLS)
+  assert(passesGr25Gate(gr), `Gr_+(2,5) check failed: ${JSON.stringify(gr)}`)
 
   recordGate(
     'GSDC-G3',
@@ -1441,42 +1533,139 @@ function gate4MaxwellBmsKnotsAndSkyrmion(): void {
     'Im(-1/tau) = Im(tau)/|tau|^2 identity failed',
   )
 
-  // 2. BMS_4 l <= 3 supertranslation algebra (dim = 16) + Weinberg soft-graviton gauge invariance
-  // Construct exact SO(3) angular momentum generators on l = 0, 1, 2, 3 (dims 1, 3, 5, 7 -> total 16)
-  const bmsDim = 1 + 3 + 5 + 7
-  const makeJz = (): Cpx[][] => {
-    const M: Cpx[][] = Array.from({ length: bmsDim }, () => Array.from({ length: bmsDim }, () => C0))
-    let off = 0
-    for (let l = 0; l <= 3; l++) {
-      for (let m = -l; m <= l; m++) {
-        getAt(M, off + (m + l))[off + (m + l)] = cpx(m, 0)
+  // 2. BMS_4 full so(3, 1) Lorentz rotations + boosts on l <= 1 (4D Poincare) and l <= 4 (dim = 25)
+  // First verify exact 4x4 so(3, 1) matrices on {1, x, y, z} matching Lean gsdcLorJx..gsdcLorKz
+  const realToCpxMat = (M: readonly (readonly number[])[]): Cpx[][] =>
+    M.map((row) => row.map((v) => cpx(v, 0)))
+  const matComm = (A: readonly Cpx[][], B: readonly Cpx[][]): Cpx[][] =>
+    matSubC(matMulC(A, B), matMulC(B, A))
+  const matNeg = (A: readonly Cpx[][]): Cpx[][] => A.map((r) => r.map((v) => cNeg(v)))
+  const matScaleC = (s: Cpx, A: readonly Cpx[][]): Cpx[][] => A.map((r) => r.map((v) => cMul(s, v)))
+
+  const Jx4 = realToCpxMat([
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+    [0, 0, 0, -1],
+    [0, 0, 1, 0],
+  ])
+  const Jy4 = realToCpxMat([
+    [0, 0, 0, 0],
+    [0, 0, 0, 1],
+    [0, 0, 0, 0],
+    [0, -1, 0, 0],
+  ])
+  const Jz4 = realToCpxMat([
+    [0, 0, 0, 0],
+    [0, 0, -1, 0],
+    [0, 1, 0, 0],
+    [0, 0, 0, 0],
+  ])
+  const Kx4 = realToCpxMat([
+    [0, 1, 0, 0],
+    [1, 0, 0, 0],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+  ])
+  const Ky4 = realToCpxMat([
+    [0, 0, 1, 0],
+    [0, 0, 0, 0],
+    [1, 0, 0, 0],
+    [0, 0, 0, 0],
+  ])
+  const Kz4 = realToCpxMat([
+    [0, 0, 0, 1],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+    [1, 0, 0, 0],
+  ])
+  const so31Err4 = Math.max(
+    matFrobNormC(matSubC(matComm(Jx4, Jy4), Jz4)),
+    matFrobNormC(matSubC(matComm(Jy4, Jz4), Jx4)),
+    matFrobNormC(matSubC(matComm(Jz4, Jx4), Jy4)),
+    matFrobNormC(matSubC(matComm(Kx4, Ky4), matNeg(Jz4))),
+    matFrobNormC(matSubC(matComm(Ky4, Kz4), matNeg(Jx4))),
+    matFrobNormC(matSubC(matComm(Kz4, Kx4), matNeg(Jy4))),
+    matFrobNormC(matSubC(matComm(Jx4, Ky4), Kz4)),
+    matFrobNormC(matSubC(matComm(Jy4, Kz4), Kx4)),
+    matFrobNormC(matSubC(matComm(Jz4, Kx4), Ky4)),
+  )
+  assert(so31Err4 < 1e-14, `4x4 so(3, 1) Lorentz algebra error: ${so31Err4}`)
+
+  // Construct exact BMS_4 weight-1 representation on spherical harmonics l = 0..4 (dim = 25):
+  //   J_a = -i L_a (so [J_x, J_y] = J_z),
+  //   K_z Y_{l,m} = (1 - l) c_{l+1,m} Y_{l+1,m} + (l + 2) c_{l,m} Y_{l-1,m},
+  //   K_x = [J_y, K_z], K_y = -[J_x, K_z].
+  const maxL = 4
+  const bmsDim = (maxL + 1) * (maxL + 1)
+  const lmIdx = (l: number, m: number): number => l * l + (m + l)
+  const clebschC = (l: number, m: number): number =>
+    Math.sqrt((l * l - m * m) / ((2 * l - 1) * (2 * l + 1)))
+
+  const Lz: Cpx[][] = Array.from({ length: bmsDim }, () => Array.from({ length: bmsDim }, () => C0))
+  const Lp: Cpx[][] = Array.from({ length: bmsDim }, () => Array.from({ length: bmsDim }, () => C0))
+  const KzBms: Cpx[][] = Array.from({ length: bmsDim }, () => Array.from({ length: bmsDim }, () => C0))
+  for (let l = 0; l <= maxL; l++) {
+    for (let m = -l; m <= l; m++) {
+      const col = lmIdx(l, m)
+      getAt(Lz, col)[col] = cpx(m, 0)
+      if (m < l) {
+        getAt(Lp, lmIdx(l, m + 1))[col] = cpx(Math.sqrt((l - m) * (l + m + 1)), 0)
       }
-      off += 2 * l + 1
-    }
-    return M
-  }
-  const makeJPlus = (): Cpx[][] => {
-    const M: Cpx[][] = Array.from({ length: bmsDim }, () => Array.from({ length: bmsDim }, () => C0))
-    let off = 0
-    for (let l = 0; l <= 3; l++) {
-      for (let m = -l; m < l; m++) {
-        const coeff = Math.sqrt((l - m) * (l + m + 1))
-        getAt(M, off + (m + 1 + l))[off + (m + l)] = cpx(coeff, 0)
+      if (l + 1 <= maxL) {
+        getAt(KzBms, lmIdx(l + 1, m))[col] = cpx((1 - l) * clebschC(l + 1, m), 0)
       }
-      off += 2 * l + 1
+      if (l - 1 >= Math.abs(m)) {
+        getAt(KzBms, lmIdx(l - 1, m))[col] = cpx((l + 2) * clebschC(l, m), 0)
+      }
     }
-    return M
   }
-  const Jz = makeJz()
-  const Jp = makeJPlus()
-  const Jm = matDagC(Jp)
-  const Jx = Jp.map((r, i) => r.map((v, j) => cScale(0.5, cAdd(v, getAt(getAt(Jm, i), j)))))
-  const Jy = Jp.map((r, i) => r.map((v, j) => cDiv(cSub(v, getAt(getAt(Jm, i), j)), cpx(0, 2))))
-  // Check [Jx, Jy] = i Jz on full l <= 3 (16-dim) BMS supertranslation representation
-  const commXY = matSubC(matMulC(Jx, Jy), matMulC(Jy, Jx))
-  const iJz = Jz.map((r) => r.map((v) => cMul(CI, v)))
-  const bmsRepErr = matFrobNormC(matSubC(commXY, iJz))
-  assert(bmsRepErr < 1e-13, `BMS_4 l<=3 rotation representation error: ${bmsRepErr}`)
+  const Lm = matDagC(Lp)
+  const Lx = Lp.map((r, i) => r.map((v, j) => cScale(0.5, cAdd(v, getAt(getAt(Lm, i), j)))))
+  const Ly = Lp.map((r, i) => r.map((v, j) => cDiv(cSub(v, getAt(getAt(Lm, i), j)), cpx(0, 2))))
+  const negI = cpx(0, -1)
+  const JxBms = matScaleC(negI, Lx)
+  const JyBms = matScaleC(negI, Ly)
+  const JzBms = matScaleC(negI, Lz)
+  const KxBms = matComm(JyBms, KzBms)
+  const KyBms = matNeg(matComm(JxBms, KzBms))
+
+  // Check exact l <= 1 (dim = 4) Poincare subalgebra closure: zero leakage from l <= 1 into l >= 2
+  let poincareLeak = 0
+  for (const gen of [JxBms, JyBms, JzBms, KxBms, KyBms, KzBms]) {
+    for (let r = 4; r < bmsDim; r++) {
+      for (let c = 0; c < 4; c++) {
+        poincareLeak = Math.max(poincareLeak, cAbs(getAt(getAt(gen, r), c)))
+      }
+    }
+  }
+  assert(poincareLeak < 1e-14, `BMS_4 boosts leaked out of l<=1 Poincare subspace: ${poincareLeak}`)
+
+  // Check full so(3, 1) boost + rotation commutators on interior l <= 2 (9-dim, zero truncation error)
+  const interiorErr = (A: readonly Cpx[][], B: readonly Cpx[][], cols: number): number => {
+    let s = 0
+    for (let r = 0; r < bmsDim; r++) {
+      for (let c = 0; c < cols; c++) {
+        s += cAbsSq(cSub(getAt(getAt(A, r), c), getAt(getAt(B, r), c)))
+      }
+    }
+    return Math.sqrt(s)
+  }
+  const bmsRepErr = Math.max(
+    matFrobNormC(matSubC(matComm(JxBms, JyBms), JzBms)),
+    interiorErr(matComm(KxBms, KyBms), matNeg(JzBms), 9),
+    interiorErr(matComm(KyBms, KzBms), matNeg(JxBms), 9),
+    interiorErr(matComm(KzBms, KxBms), matNeg(JyBms), 9),
+    interiorErr(matComm(JxBms, KyBms), KzBms, 9),
+  )
+  assert(bmsRepErr < 1e-13, `BMS_4 so(3, 1) boost+rotation representation error: ${bmsRepErr}`)
+
+  // Verify exact l = 2 -> l = 3 boost leakage |(K_z)_{(3,0),(2,0)}| = 3 / sqrt(35) ~= 0.5071 > 0
+  const l2ToL3Leak = cAbs(getAt(getAt(KzBms, lmIdx(3, 0)), lmIdx(2, 0)))
+  const expectedLeak = 3 / Math.sqrt(35)
+  assert(
+    Math.abs(l2ToL3Leak - expectedLeak) < 1e-14 && l2ToL3Leak > 0.5,
+    `BMS_4 l=2->l=3 boost leakage mismatch: ${l2ToL3Leak} vs ${expectedLeak}`,
+  )
 
   // Weinberg soft-graviton gauge invariance: sum_k (p_k^mu p_k^nu / (p_k . q)) * q_mu = sum_k p_k^nu = 0
   const m0: readonly [number, number, number, number] = [5.0, 3.0, 4.0, 0.0]
@@ -1586,9 +1775,9 @@ function gate4MaxwellBmsKnotsAndSkyrmion(): void {
   recordGate(
     'GSDC-G4',
     'Tier A+B',
-    '4D Maxwell SL(2, Z) Duality, BMS_4 Algebra, Kauffman/Jones Knots & B = 1 Skyrmion',
+    '4D Maxwell SL(2, Z) Duality, BMS_4 so(3, 1) Boosts, Kauffman/Jones Knots & B = 1 Skyrmion',
     true,
-    `Maxwell err=${uErr.toExponential(1)}; BMS_4(16) err=${bmsRepErr.toExponential(1)}, softWard=${softWardErr.toExponential(1)}; Jones(t=2): unknot=1, Hopf=${valHopf.toFixed(4)}, 3_1^R=${valTrefR.toFixed(3)} vs 3_1^L=${valTrefL.toFixed(4)}; Skyrme E/(12pi^2)=${skyrme.eTotalOver12PiSq.toFixed(4)} (B=${skyrme.baryonNumber.toFixed(5)}, E2/E4=${skyrme.virialRatio.toFixed(4)})`,
+    `Maxwell err=${uErr.toExponential(1)}; BMS_4 so(3,1) err=${bmsRepErr.toExponential(1)}, l<=1 leak=${poincareLeak.toExponential(1)}, l=2->3 K_z=${l2ToL3Leak.toFixed(4)}, softWard=${softWardErr.toExponential(1)}; Jones(t=2): unknot=1, Hopf=${valHopf.toFixed(4)}, 3_1^R=${valTrefR.toFixed(3)} vs 3_1^L=${valTrefL.toFixed(4)}; Skyrme E/(12pi^2)=${skyrme.eTotalOver12PiSq.toFixed(4)} (B=${skyrme.baryonNumber.toFixed(5)}, E2/E4=${skyrme.virialRatio.toFixed(4)})`,
     t0,
   )
 }
@@ -1634,13 +1823,96 @@ function exactPlaquetteFreeEnergies(
   return { fUN: Math.log(zUN) / (N * N), fSUN: Math.log(zSUN) / (N * N) }
 }
 
-// Exact D_4 strong-coupling SU(N) plaquette + Casimir-weighted cluster free energy per N^2:
-// planar O(1) + genus-1 O(1/N^2) from exact 2 C_2(F)/N = 1 - 1/N^2 and dim(SU(N))/N^2 = 1 - 1/N^2
-function d4StrongCouplingFreeEnergy(N: number, lambda: number): number {
-  const { fUN } = exactPlaquetteFreeEnergies(N, lambda)
-  const c2Norm = 1 - 1 / (N * N)
-  const casimirTerm = (4 / (lambda * lambda)) * c2Norm
-  return 24 * fUN + casimirTerm
+// Explicit su(N) generator construction (Tr(T^a T^b) = 1/2 delta^{ab}, Tr(T^a) = 0) and direct
+// matrix summation C = sum_a (T^a)^2 = C_2(fund) I_N with zero hardcoded 1/N^2 formula.
+function measureSuNFundamentalCasimir(N: number): {
+  readonly c2Fund: number
+  readonly c2OverN: number
+  readonly scalarErr: number
+  readonly generatorCount: number
+} {
+  const generators: Cpx[][][] = []
+  const zeroMat = (): Cpx[][] =>
+    Array.from({ length: N }, () => Array.from({ length: N }, () => C0))
+
+  // N(N - 1)/2 symmetric and N(N - 1)/2 antisymmetric off-diagonal Hermitian generators
+  for (let j = 0; j < N; j++) {
+    for (let k = j + 1; k < N; k++) {
+      const sym = zeroMat()
+      getAt(sym, j)[k] = cpx(0.5, 0)
+      getAt(sym, k)[j] = cpx(0.5, 0)
+      generators.push(sym)
+
+      const anti = zeroMat()
+      getAt(anti, j)[k] = cpx(0, -0.5)
+      getAt(anti, k)[j] = cpx(0, 0.5)
+      generators.push(anti)
+    }
+  }
+  // N - 1 traceless diagonal Cartan generators
+  for (let m = 1; m < N; m++) {
+    const diag = zeroMat()
+    const scale = 1 / Math.sqrt(2 * m * (m + 1))
+    for (let i = 0; i < m; i++) {
+      getAt(diag, i)[i] = cpx(scale, 0)
+    }
+    getAt(diag, m)[m] = cpx(-m * scale, 0)
+    generators.push(diag)
+  }
+
+  const casimirMat = zeroMat()
+  for (const T of generators) {
+    let trT = C0
+    for (let i = 0; i < N; i++) trT = cAdd(trT, getAt(getAt(T, i), i))
+    assert(cAbs(trT) < 1e-13, `su(${N}) generator not traceless: ${cAbs(trT)}`)
+    const T2 = matMulC(T, T)
+    let trT2 = C0
+    for (let i = 0; i < N; i++) trT2 = cAdd(trT2, getAt(getAt(T2, i), i))
+    assert(Math.abs(trT2.re - 0.5) < 1e-13 && Math.abs(trT2.im) < 1e-13, `Tr(T^2) != 1/2`)
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        getAt(casimirMat, i)[j] = cAdd(getAt(getAt(casimirMat, i), j), getAt(getAt(T2, i), j))
+      }
+    }
+  }
+  const c2Fund = getAt(getAt(casimirMat, 0), 0).re
+  const expectedScalar: Cpx[][] = Array.from({ length: N }, (_, i) =>
+    Array.from({ length: N }, (__, j) => (i === j ? cpx(c2Fund, 0) : C0)),
+  )
+  const scalarErr = matFrobNormC(matSubC(casimirMat, expectedScalar))
+  return {
+    c2Fund,
+    c2OverN: c2Fund / N,
+    scalarErr,
+    generatorCount: generators.length,
+  }
+}
+
+// Exact 2D SU(N) Migdal heat-kernel partition function Z_g(N, lambda A) summed over irreps up to
+// 2 boxes (trivial, fund/antifund, adjoint, sym2/anti2 + conjugates) at genus g = 0 vs g = 1.
+function migdal2dHeatKernel(
+  N: number,
+  lambdaArea: number,
+): { readonly zGenus0: number; readonly zGenus1: number; readonly logRatioG1OverG0: number } {
+  const reps: readonly { readonly mult: number; readonly dim: number; readonly c2: number }[] = [
+    { mult: 1, dim: 1, c2: 0 },
+    { mult: 2, dim: N, c2: (N * N - 1) / (2 * N) },
+    { mult: 1, dim: N * N - 1, c2: N },
+    { mult: 2, dim: (N * (N + 1)) / 2, c2: ((N - 1) * (N + 2)) / N },
+    { mult: 2, dim: (N * (N - 1)) / 2, c2: ((N + 1) * (N - 2)) / N },
+  ]
+  let zGenus0 = 0
+  let zGenus1 = 0
+  for (const r of reps) {
+    const boltz = Math.exp(-(lambdaArea / (2 * N)) * r.c2)
+    zGenus0 += r.mult * r.dim * r.dim * boltz
+    zGenus1 += r.mult * boltz
+  }
+  return {
+    zGenus0,
+    zGenus1,
+    logRatioG1OverG0: Math.log(zGenus1) / Math.log(zGenus0),
+  }
 }
 
 // Exact Bender-Wu recursion for H = p^2/2 + x^2/2 + g x^4: E_0(g) = sum_{k=0}^maxOrder c_k g^k
@@ -1822,10 +2094,11 @@ function rawPerturbationEval(coeffs: readonly number[], order: number, g: number
 function gate5LargeNAndBorelPadeResurgence(): void {
   const t0 = performance.now()
 
-  // 1. SU(N) D_4 strong-coupling planar 1/N^2 scaling (N = 2, 3, 4, 6, 8)
+  // 1. SU(N) single-plaquette Toeplitz Bessel determinant convergence, explicit su(N) generator
+  // Casimir matrix sum C_2(fund)/N = 1/2 - 1/(2 N^2), and 2D Migdal heat-kernel genus scaling
   const lambda = 6.0
-  const ns = [2, 3, 4, 6]
-  const plaqAll = [2, 3, 4, 6, 8].map((N) => exactPlaquetteFreeEnergies(N, lambda))
+  const nsAll = [2, 3, 4, 6, 8]
+  const plaqAll = nsAll.map((N) => exactPlaquetteFreeEnergies(N, lambda))
   const gwwLimit = 1 / (lambda * lambda) // Exact Gross-Witten-Wadia strong-coupling planar limit = 1/36
   for (let i = 0; i < plaqAll.length - 1; i++) {
     assert(
@@ -1840,25 +2113,52 @@ function gate5LargeNAndBorelPadeResurgence(): void {
     `SU(8) (${fSU8}) / U(6) (${fU6}) plaquette free energy did not converge to GWW planar limit ${gwwLimit}`,
   )
 
-  const xs = ns.map((N) => 1 / (N * N))
-  const ys = ns.map((N) => d4StrongCouplingFreeEnergy(N, lambda))
-  // Ordinary least squares linear regression of F(lambda, N)/N^2 vs 1/N^2
+  // Measure C_2(fund) / N directly from explicit su(N) generator matrix sum sum_a (T^a)^2
+  const casimirs = nsAll.map((N) => measureSuNFundamentalCasimir(N))
+  for (let i = 0; i < nsAll.length; i++) {
+    const N = getAt(nsAll, i)
+    const c = getAt(casimirs, i)
+    assert(c.generatorCount === N * N - 1, `su(${N}) generator count != N^2 - 1`)
+    assert(c.scalarErr < 1e-12, `su(${N}) sum_a (T^a)^2 not proportional to I_N: err=${c.scalarErr}`)
+  }
+  const xs = nsAll.map((N) => 1 / (N * N))
+  const ys = casimirs.map((c) => c.c2OverN)
   const meanX = xs.reduce((a, b) => a + b, 0) / xs.length
   const meanY = ys.reduce((a, b) => a + b, 0) / ys.length
   let sxx = 0
   let sxy = 0
   let syy = 0
-  for (let i = 0; i < ns.length; i++) {
+  for (let i = 0; i < nsAll.length; i++) {
     const dx = getAt(xs, i) - meanX
     const dy = getAt(ys, i) - meanY
     sxx += dx * dx
     sxy += dx * dy
     syy += dy * dy
   }
+  const casimirSlope = sxy / sxx
+  const casimirIntercept = meanY - casimirSlope * meanX
   const r2 = (sxy * sxy) / (sxx * syy)
-  assert(r2 > 0.9999, `SU(N) D_4 large-N planar 1/N^2 R^2=${r2} below 0.9999`)
+  assert(
+    r2 > 0.999999 && Math.abs(casimirIntercept - 0.5) < 1e-12 && Math.abs(casimirSlope - -0.5) < 1e-12,
+    `su(N) generator Casimir 1/N^2 scaling failed: R^2=${r2}, intercept=${casimirIntercept}, slope=${casimirSlope}`,
+  )
 
-  // 2. 1D Quartic anharmonic oscillator Bender-Wu series & [10/10] Borel-Pade resurgence
+  // 2D SU(N) Migdal heat-kernel genus-0 vs genus-1 suppression across N = 3, 4, 6, 8
+  const migdalNs = [3, 4, 6, 8]
+  const migdalAll = migdalNs.map((N) => migdal2dHeatKernel(N, 8.0))
+  for (let i = 0; i < migdalAll.length - 1; i++) {
+    assert(
+      getAt(migdalAll, i).logRatioG1OverG0 > getAt(migdalAll, i + 1).logRatioG1OverG0,
+      'Migdal genus-1 vs genus-0 log partition ratio must decrease monotonically with N',
+    )
+  }
+  const migdal8 = getAt(migdalAll, 3)
+  assert(
+    migdal8.logRatioG1OverG0 < 0.1 && migdal8.zGenus1 < 2.0 && migdal8.zGenus0 > 50.0,
+    `Migdal SU(8) genus-0 vs genus-1 check failed: ${JSON.stringify(migdal8)}`,
+  )
+
+  // 2. 1D Quartic anharmonic oscillator Bender-Wu series & [10/10] Borel-Pade resurgence (Tier C baseline)
   const coeffs = benderWuAnharmonicCoeffs(24)
   assert(Math.abs(getAt(coeffs, 0) - 0.5) < 1e-14, 'c_0 != 1/2')
   assert(Math.abs(getAt(coeffs, 1) - 0.75) < 1e-14, 'c_1 != 3/4')
@@ -1898,10 +2198,10 @@ function gate5LargeNAndBorelPadeResurgence(): void {
 
   recordGate(
     'GSDC-G5',
-    'Tier B',
-    'Large-N SU(N) Planar Scaling & Quartic Anharmonic Borel-Pade Resurgence',
+    'Tier B+C',
+    'Large-N SU(N) Toeplitz/Casimir/Migdal Scaling & 1D Anharmonic Borel-Pade Baseline',
     true,
-    `SU(8) plaq=${fSU8.toFixed(7)}, U(6)=${fU6.toFixed(7)} (GWW=${gwwLimit.toFixed(7)}), D_4 1/N^2 R^2=${r2.toFixed(6)}; Lipatov(24)=${lipatovRatio24.toFixed(4)} (S_inst=${sInstExtract.toFixed(4)}); E_0(0.5): exact=${eExact.toFixed(8)}, [10/10] BP=${eBorelPade.toFixed(8)} (err=${bpErr.toExponential(2)}), raw20 err=${rawErr.toExponential(2)}`,
+    `SU(8) plaq=${fSU8.toFixed(7)}, U(6)=${fU6.toFixed(7)} (GWW=${gwwLimit.toFixed(7)}); su(N) sum(T^a)^2 C_2/N=0.5-0.5/N^2 (R^2=${r2.toFixed(6)}); Migdal SU(8) ln(Z_1)/ln(Z_0)=${migdal8.logRatioG1OverG0.toFixed(4)}; Lipatov(24)=${lipatovRatio24.toFixed(4)} (S_inst=${sInstExtract.toFixed(4)}); E_0(0.5): exact=${eExact.toFixed(8)}, [10/10] BP=${eBorelPade.toFixed(8)} (err=${bpErr.toExponential(2)}), raw20 err=${rawErr.toExponential(2)}`,
     t0,
   )
 }
@@ -1930,14 +2230,20 @@ async function gate6MutantSuite(): Promise<void> {
   const mutants: MutantCase[] = [
     {
       id: 'GSDC-M1',
-      name: 'trivial_w2_erases_mixed_theta_pi_anomaly',
-      description: 'Setting w_2 = 0 on T^4 erases the mixed theta = pi CP x Z_3^(1) anomaly phase',
+      name: 'trivial_w2_erases_gkks_mixed_anomaly_and_periodicity_breaking',
+      description:
+        'Setting B = 0 on T^4 erases the uncancellable N = 2 theta = pi CP anomaly and N = 3 global inconsistency',
       run: () => {
-        const trivial = evaluateMixedThetaPiAnomaly(
-          { m01: 0, m23: 0, m02: 0, m13: 0, m03: 0, m12: 0 },
-          3,
+        const zeroFlux: T4Flux = { m01: 0, m23: 0, m02: 0, m13: 0, m03: 0, m12: 0 }
+        const trivial2 = evaluateMixedThetaPiAnomaly(zeroFlux, 2)
+        const trivial3 = evaluateMixedThetaPiAnomaly(zeroFlux, 3)
+        assertMutantRejected(
+          () =>
+            trivial2.hasUncancellableThetaPiCpAnomaly &&
+            trivial3.periodicityBroken &&
+            !trivial3.globalConsistencyExists,
+          'trivial B = 0 erases N=2 uncancellable theta=pi anomaly and N=3 periodicity breaking',
         )
-        assertMutantRejected(() => trivial.isNontrivial, 'trivial w_2 = 0 erases anomaly phase')
       },
     },
     {
@@ -1965,11 +2271,22 @@ async function gate6MutantSuite(): Promise<void> {
     },
     {
       id: 'GSDC-M4',
-      name: 'flipped_plucker_sign_breaks_gr25',
-      description: 'Flipping the Schouten/Plucker sign in Gr_+(2, 5) violates Plucker identity by O(1)',
+      name: 'swapped_gr25_columns_break_positivity_gate',
+      description:
+        'Swapping columns 1 and 2 of the actual 2x5 Gr_+(2, 5) matrix produces negative minor -2 and fails the unchanged positivity gate',
       run: () => {
-        const bad = evaluatePositiveGrassmannian25(true)
-        assertNumericMutantRejected(bad.maxPluckerResidual, 0, 1e-6, 'flipped Gr_+(2,5) Plucker sign')
+        const swappedCols: readonly (readonly [number, number])[] = [
+          getAt(GR25_POSITIVE_COLS, 0),
+          getAt(GR25_POSITIVE_COLS, 2),
+          getAt(GR25_POSITIVE_COLS, 1),
+          getAt(GR25_POSITIVE_COLS, 3),
+          getAt(GR25_POSITIVE_COLS, 4),
+        ]
+        const bad = evaluatePositiveGrassmannian25(swappedCols)
+        assertMutantRejected(
+          () => passesGr25Gate(bad),
+          'swapped Gr_+(2,5) matrix columns violate positive minor gate',
+        )
       },
     },
     {
@@ -2090,7 +2407,7 @@ function gate7LeanAuditAndBudgets(): void {
 
 async function main(): Promise<void> {
   console.log('=================================================================================')
-  console.log('VIBE THEORY: GENERALIZED SYMMETRIES, HIGHER-FORM ANOMALIES & DOUBLE COPY SUITE')
+  console.log('Vibe Theory: Generalized Symmetries, Higher-Form Anomalies, and Double Copy Suite')
   console.log('=================================================================================')
   gate1OneFormCenterThooftAndAnomaly()
   gate2HopfAndNonInvertiblePotts()

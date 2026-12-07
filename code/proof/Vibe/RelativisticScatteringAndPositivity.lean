@@ -46,9 +46,10 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.LinearAlgebr
    contrasted against strictly nonzero off-shell shifts.
 3. `Vibe.RelativisticScatteringAndPositivity.thm_rsp_crossing_symmetry_and_eft_positivity_bound`:
    Proves full `S₃` crossing symmetry of `M(s, t, u) = λ + c₂ (s² + t² + u²) + c₃ s t u` and
-   forward Mandelstam evenness around `s = 2 m²`, the twice-subtracted forward dispersion EFT
-   positivity bound `c₂ = (2/π) ∑ w_k ρ_k / (s_k')³ > 0` (ruling out superluminal `c₂ ≤ 0` EFTs),
-   and the exact tree-level massive scalar UV completion match `c₂^{tree} = g² / M⁶ > 0`.
+   forward Mandelstam evenness around `s = 2 m²` (`M(s, 0, -s) = λ + 2 c₂ s²`), the
+   twice-subtracted forward dispersion EFT positivity bound for `a₂ = 2 c₂ = (2/π) ∑ w_k ρ_k / (s_k')³ > 0`
+   (ruling out superluminal `a₂ ≤ 0` / `c₂ ≤ 0` EFTs), and the exact tree-level massive scalar UV
+   completion match `a₂^{tree} = 2 c₂^{tree} = 2 g² / M⁶ > 0`.
 4. `Vibe.RelativisticScatteringAndPositivity.thm_rsp_bloch_nordsieck_ir_cancellation_and_weinberg_soft_theorem`:
    Proves exact cancellation of `ln(λ_IR)` between 1-loop virtual QED vertex correction and real
    soft-photon bremsstrahlung (strict cutoff independence contrasted against cutoff dependence of
@@ -460,9 +461,9 @@ theorem thm_rsp_lsz_amputation_and_field_redefinition_invariance :
 def rspScalarAmp (lam c2 c3 s t u : ℝ) : ℝ :=
   lam + c2 * (s ^ 2 + t ^ 2 + u ^ 2) + c3 * (s * t * u)
 
-/-- Twice-subtracted forward dispersion sum rule for the leading dimension-8 `(∂φ)⁴` Wilson
-    coefficient `c₂ = (2 / π) ∑ w_k ρ_k / (s_k')³`. -/
-noncomputable def rspDispersionC2 {n : ℕ} (w rho sPrime : Fin n → ℝ) : ℝ :=
+/-- Twice-subtracted forward dispersion sum rule for the forward `s²` Taylor coefficient
+    `a₂ = 2 c₂ = (2 / π) ∑ w_k ρ_k / (s_k')³`, matching `rspScalarAmp` (`M(s, 0, -s) = λ + 2 c₂ s²`). -/
+noncomputable def rspDispersionA2 {n : ℕ} (w rho sPrime : Fin n → ℝ) : ℝ :=
   (2 / Real.pi) * ∑ k : Fin n, w k * rho k / (sPrime k) ^ 3
 
 /-- Forward (`t = 0`) tree-level UV completion amplitude for massive scalar exchange of mass `M`
@@ -473,13 +474,15 @@ noncomputable def rspTreeUVForward (g M s : ℝ) : ℝ :=
 /-- Headline Theorem 3 (`S₃` Crossing Symmetry and Adams-Arkani-Hamed-Dubovsky-Nicolis-Rattazzi
     EFT Positivity Bound):
     1. Proves full `S₃` crossing symmetry (`s ↔ u`, `s ↔ t`, `t ↔ u`) of `rspScalarAmp`, plus exact
-       Mandelstam forward (`t = 0`, `u = 4 m² - s`) specialization and crossing evenness around
-       `s = 2 m²`.
-    2. Proves the twice-subtracted forward dispersion positivity bound `rspDispersionC2 w rho sPrime > 0`
-       for every non-negative spectral density with positive support above `s_th > 0`, establishes
-       the exact UV spectral ceiling `(2 / (π s_th³)) ∑ w_k ρ_k`, and proves that no superluminal
-       or vanishing EFT coefficient `c₂ ≤ 0` can match a causal unitary UV dispersion integral.
-    3. Proves the exact tree-level massive scalar UV completion identity matching `c₂ = g² / M⁶ > 0`. -/
+       Mandelstam forward (`t = 0`, `u = 4 m² - s`) specialization (`M(s, 0, -s) = λ + 2 c₂ s²`) and
+       crossing evenness around `s = 2 m²`.
+    2. Proves the twice-subtracted forward dispersion positivity bound `rspDispersionA2 w rho sPrime > 0`
+       (`a₂ = 2 c₂`) for every non-negative spectral density with positive support above `s_th > 0`,
+       establishes the exact UV spectral ceiling `(2 / (π s_th³)) ∑ w_k ρ_k`, and proves that no
+       superluminal or vanishing EFT coefficient `a₂ ≤ 0` (`c₂ ≤ 0`) can match a causal unitary UV
+       dispersion integral.
+    3. Proves the exact tree-level massive scalar UV completion identity matching
+       `a₂ = 2 c₂ = 2 g² / M⁶ > 0` (`c₂ = g² / M⁶ > 0`). -/
 theorem thm_rsp_crossing_symmetry_and_eft_positivity_bound :
     (∀ lam c2 c3 s t u m : ℝ,
       rspScalarAmp lam c2 c3 u t s = rspScalarAmp lam c2 c3 s t u ∧
@@ -495,10 +498,10 @@ theorem thm_rsp_crossing_symmetry_and_eft_positivity_bound :
       (∀ k : Fin n, 0 ≤ rho k) →
       (∀ k : Fin n, sTh ≤ sPrime k) →
       (∃ k0 : Fin n, 0 < w k0 * rho k0) →
-      0 < rspDispersionC2 w rho sPrime ∧
-      rspDispersionC2 w rho sPrime ≤
+      0 < rspDispersionA2 w rho sPrime ∧
+      rspDispersionA2 w rho sPrime ≤
         (2 / (Real.pi * sTh ^ 3)) * ∑ k : Fin n, w k * rho k ∧
-      ∀ c2 : ℝ, c2 ≤ 0 → c2 ≠ rspDispersionC2 w rho sPrime) ∧
+      ∀ a2 : ℝ, a2 ≤ 0 → a2 ≠ rspDispersionA2 w rho sPrime) ∧
     (∀ g M s : ℝ, 0 < M → g ≠ 0 → s ^ 2 < M ^ 4 →
       rspTreeUVForward g M s =
         2 * g ^ 2 / M ^ 2 + (2 * g ^ 2 / M ^ 6) * s ^ 2 +
@@ -521,8 +524,8 @@ theorem thm_rsp_crossing_symmetry_and_eft_positivity_bound :
     have hSumPos : 0 < ∑ k : Fin n, w k * rho k / (sPrime k) ^ 3 :=
       lt_of_lt_of_le hTerm0Pos
         (Finset.single_le_sum (fun k _ => hTermNonneg k) (Finset.mem_univ k0))
-    have hC2Pos : 0 < rspDispersionC2 w rho sPrime := by
-      unfold rspDispersionC2
+    have hA2Pos : 0 < rspDispersionA2 w rho sPrime := by
+      unfold rspDispersionA2
       exact mul_pos (div_pos (by norm_num) hPi) hSumPos
     have hSumLe :
         ∑ k : Fin n, w k * rho k / (sPrime k) ^ 3 ≤
@@ -533,9 +536,9 @@ theorem thm_rsp_crossing_symmetry_and_eft_positivity_bound :
         pow_le_pow_left₀ (le_of_lt hTh) (hsTh k) 3
       exact div_le_div_of_nonneg_left hNum (pow_pos hTh 3) hPowLe
     have hUb :
-        rspDispersionC2 w rho sPrime ≤
+        rspDispersionA2 w rho sPrime ≤
         (2 / (Real.pi * sTh ^ 3)) * ∑ k : Fin n, w k * rho k := by
-      unfold rspDispersionC2
+      unfold rspDispersionA2
       have hEq :
           (2 / Real.pi) * ∑ k : Fin n, w k * rho k / sTh ^ 3 =
           (2 / (Real.pi * sTh ^ 3)) * ∑ k : Fin n, w k * rho k := by
@@ -550,7 +553,7 @@ theorem thm_rsp_crossing_symmetry_and_eft_positivity_bound :
           ≤ (2 / Real.pi) * ∑ k : Fin n, w k * rho k / sTh ^ 3 :=
             mul_le_mul_of_nonneg_left hSumLe (le_of_lt (div_pos (by norm_num) hPi))
         _ = (2 / (Real.pi * sTh ^ 3)) * ∑ k : Fin n, w k * rho k := hEq
-    exact ⟨hC2Pos, hUb, fun c2 hc2 hEq => by linarith⟩
+    exact ⟨hA2Pos, hUb, fun a2 ha2 hEq => by linarith⟩
   · intro g M s hM hg hs
     have hMNe : M ≠ 0 := ne_of_gt hM
     have hProd : (M ^ 2 - s) * (M ^ 2 + s) = M ^ 4 - s ^ 2 := by ring

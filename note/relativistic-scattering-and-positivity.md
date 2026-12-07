@@ -41,13 +41,13 @@ In `RSP-G2`, symmetric `O(δ⁴)` Richardson extrapolation on a cancellation-fre
 
 ## Crossing Symmetry and EFT Positivity Bounds
 
-For a symmetric `2 → 2` scalar EFT amplitude `M(s, t, u) = λ + c₂ (s² + t² + u²) + c₃ s t u`, full `S₃` crossing symmetry (`s ↔ u`, `s ↔ t`, `t ↔ u`) and forward (`t = 0`, `u = 4 m² − s`) evenness around `s = 2 m²` hold identically. For any unitary causal UV completion with non-negative spectral density `ρ(s') ≥ 0` supported above `s_th > 0`, the twice-subtracted forward dispersion sum rule fixes the forward `s²` coefficient strictly positive:
+For a symmetric `2 → 2` scalar EFT amplitude `M(s, t, u) = λ + c₂ (s² + t² + u²) + c₃ s t u`, full `S₃` crossing symmetry (`s ↔ u`, `s ↔ t`, `t ↔ u`) and forward (`t = 0`, `u = 4 m² − s`) evenness around `s = 2 m²` (`M(s, 0, −s) = λ + 2 c₂ s²`) hold identically. For any unitary causal UV completion with non-negative spectral density `ρ(s') ≥ 0` supported above `s_th > 0`, the twice-subtracted forward dispersion sum rule fixes the forward `s²` Taylor coefficient `a₂ = 2 c₂` (`rspDispersionA2`) strictly positive:
 
 ```text
-a₂ = (2 / π) ∑ w_k ρ_k / (s_k')³ > 0,    a₂ ≤ (2 / (π s_th³)) ∑ w_k ρ_k
+a₂ = 2 c₂ = (2 / π) ∑ w_k ρ_k / (s_k')³ > 0,    a₂ ≤ (2 / (π s_th³)) ∑ w_k ρ_k
 ```
 
-ruling out superluminal (`c₂ < 0`) and trivial (`c₂ = 0`) EFTs (`thm_rsp_crossing_symmetry_and_eft_positivity_bound`). A massive tree-level scalar exchange `M_tree(s, 0) = g² / (M² − s) + g² / (M² + s)` expands identically to `2 g² / M² + (2 g² / M⁶) s² + (2 g² / M⁶) s⁴ / (M⁴ − s²)`, matching `c₂ = g² / M⁶ > 0`.
+ruling out superluminal (`a₂ < 0`, `c₂ < 0`) and trivial (`a₂ = 0`, `c₂ = 0`) EFTs (`thm_rsp_crossing_symmetry_and_eft_positivity_bound`). A massive tree-level scalar exchange `M_tree(s, 0) = g² / (M² − s) + g² / (M² + s)` expands identically to `2 g² / M² + (2 g² / M⁶) s² + (2 g² / M⁶) s⁴ / (M⁴ − s²)`, matching `a₂ = 2 c₂ = 2 g² / M⁶ > 0` (`c₂ = g² / M⁶ > 0`).
 
 In `RSP-G3`, explicit `4 × 4` Dirac gamma-matrix traces (`{γ^μ, γ^ν} = 2 η^{μν} I₄` verified to `< 10⁻¹⁵`) compute unpolarized spin-averaged `|M|²` directly on 3+1D kinematics for Compton scattering, pair annihilation, Møller scattering, and Bhabha scattering. Every trace and crossing relation (`Compton ↔ pair annihilation`, Møller `t ↔ u`, and `Bhabha ↔ Møller` under `s ↔ u`) matches exact analytic expressions to relative error `0.00` (`< 10⁻¹²`).
 

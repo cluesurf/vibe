@@ -388,19 +388,23 @@ function evaluatePhi4CutkoskyOpticalTheorem(
   const mTreeSq = lam * lam
 
   // 1) Live Feynman-parameter imaginary part of 1-loop scalar bubble B_0(s + i eps; m, m):
-  //    M_{1-loop}^{s-ch}(s) = (propagatorSign) * (lam^2 / (32 pi^2)) * int_0^1 dx [-ln(m^2 - x(1-x)s - i eps)]
+  //    Each internal propagator carries residue weight `propagatorSign` (+1 physical, -1 ghost)
+  //    directly inside the loop integrand:
+  //    M_{1-loop}^{s-ch}(s) = (lam^2 / (32 pi^2)) * int_0^1 dx [propagatorSign * (-ln(m^2 - x(1-x)s - i eps))]
   //    Using exact Sokhotski-Plemelj branch cut Im[-ln(D - i eps)] = pi * Theta(-D):
   //    roots x_+- = (1 +- beta) / 2 where beta = sqrt(1 - 4 m^2 / s).
   const beta = Math.sqrt(1 - (4 * m * m) / s)
   const xMinus = 0.5 * (1 - beta)
   const xPlus = 0.5 * (1 + beta)
-  // Evaluate smooth imaginary part via live Gauss-Legendre integral of atan2(eps, D(x)) at eps = 1e-13
+  // Evaluate smooth imaginary part via live Gauss-Legendre integral with propagatorSign inside the integrand
   const eps = 1e-13 * s
+  const bubbleImIntegrand = (x: number): number =>
+    propagatorSign * Math.atan2(eps, m * m - x * (1 - x) * s)
   const imBubbleIntegral =
-    integrateGL(0, xMinus, (x) => Math.atan2(eps, m * m - x * (1 - x) * s), 2) +
-    integrateGL(xMinus, xPlus, (x) => Math.atan2(eps, m * m - x * (1 - x) * s), 4) +
-    integrateGL(xPlus, 1, (x) => Math.atan2(eps, m * m - x * (1 - x) * s), 2)
-  const imM1Loop = propagatorSign * (lam * lam / (32 * PI * PI)) * imBubbleIntegral
+    integrateGL(0, xMinus, bubbleImIntegrand, 2) +
+    integrateGL(xMinus, xPlus, bubbleImIntegrand, 4) +
+    integrateGL(xPlus, 1, bubbleImIntegrand, 2)
+  const imM1Loop = (lam * lam / (32 * PI * PI)) * imBubbleIntegral
   const twoImM1Loop = 2 * imM1Loop
 
   // 2) Live 2-body Cutkosky phase-space quadrature:
@@ -440,7 +444,6 @@ function evaluatePhi4CutkoskyOpticalTheorem(
     return { val, deriv }
   }
   const d4LatticeCutIm =
-    propagatorSign *
     0.5 *
     (1 / (16 * PI * PI)) *
     integrateGL(
@@ -463,7 +466,8 @@ function evaluatePhi4CutkoskyOpticalTheorem(
             }
             const { deriv } = d4SpatialDispAndDeriv(pLat, nx, ny, nz)
             const jac = (2 * pLat * pLat) / (sqrtS * deriv)
-            return jac * mTreeSq
+            // Internal cut-propagator residue sign enters directly inside the phase-space integrand
+            return propagatorSign * jac * mTreeSq
           },
           1,
         ),
@@ -1611,7 +1615,7 @@ async function gate7MutantsAndLeanAudit(): Promise<void> {
 
 async function main(): Promise<void> {
   console.log('=================================================================================')
-  console.log('VIBE THEORY: RELATIVISTIC SCATTERING, UNITARITY, CROSSING & EFT POSITIVITY SUITE')
+  console.log('Vibe Theory: Relativistic Scattering, Unitarity, Crossing & EFT Positivity Suite')
   console.log('=================================================================================')
   gate1DysonSMatrixOpticalTheorem()
   gate2LszReductionAndFieldRedefinition()

@@ -18,7 +18,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Non-Abelian BRST Cohomology, Slavnov-Taylor Identities and Gribov Convexity
 
-Scope: Exact arbitrary-dimension nilpotent exterior Grassmann algebra with graded Leibniz Berezin derivatives and top-form Berezin integration; exact non-Abelian BRST differential nilpotency (`s² = 0`) and effective Lagrangian invariance (`s ℒ_eff = 0`) for arbitrary Lie algebras instantiated on `su(2)` and `su(3)` with wrong-factor and broken-Jacobi negative controls; exact finite-dimensional Kugo-Ojima quartet BRST cohomology (`H⁰(Q_B) = ker Q_B / im Q_B`) with Krein norm positivity and Chevalley-Eilenberg Wess-Zumino consistency equivalence (`s ω = 0 ↔ δ_a A_b - δ_b A_a = f_{ab}^e A_e`); exact tree-level non-Abelian Slavnov-Taylor 3-gluon vertex identity, electroweak `R_ξ` Goldstone Boson Equivalence residual scaling `O(M_W² / s)`, and convexity plus horizon crossing of the first Gribov region `Ω`.
+Scope: Exact arbitrary-dimension nilpotent exterior Grassmann algebra with graded Leibniz Berezin derivatives and top-form Berezin integration. Exact non-Abelian BRST differential nilpotency (`s² = 0`) and effective Lagrangian invariance (`s ℒ_eff = 0`) for arbitrary Lie algebras instantiated on `su(2)` and `su(3)` with wrong-factor and broken-Jacobi negative controls. Exact finite-dimensional Kugo-Ojima quartet BRST cohomology (`H⁰(Q_B) = ker Q_B / im Q_B`) with Krein norm positivity and Chevalley-Eilenberg Wess-Zumino consistency equivalence (`s ω = 0 ↔ δ_a A_b - δ_b A_a = f_{ab}^e A_e ↔ δ_α G(β) - δ_β G(α) = G([α, β])`). Exact tree-level non-Abelian Slavnov-Taylor 3-gluon vertex identity, electroweak `R_ξ` Goldstone Boson Equivalence residual scaling `O(M_W² / s)`, and convexity plus horizon crossing of the first Gribov region `Ω`.
 Does not prove: Non-perturbative lattice BRST quantization bypassing the Neuberger `0/0` sign problem, continuum 4D Yang-Mills renormalization to all loop orders, or dynamical Gribov-Zwanziger gluon-propagator confinement in the infrared.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization accompanying the standalone deterministic
@@ -37,25 +37,26 @@ Headline theorems:
 2. `Vibe.NonAbelianBRSTAndSlavnovTaylor.thm_brst_nonabelian_nilpotency_and_effective_lagrangian`:
    For any Lie algebra with totally antisymmetric structure constants `f^{abc}` obeying the Jacobi
    identity (instantiated explicitly for `su(2)` `ε_{abc}` and `su(3)` Gell-Mann structure
-   constants), proves exact Grassmann-valued BRST nilpotency `s² A = 0`, `s² c = 0`, `s² c̄ = 0`,
-   `s² B = 0` and exact effective Lagrangian invariance `s ℒ_eff = 0`, together with explicit
-   negative controls showing that corrupting the ghost factor `1/2 → 1` breaks `s² A = 0` and
-   breaking the Jacobi identity breaks `s² c = 0`.
+   constants), proves exact Grassmann-valued BRST nilpotency `s² c = 0`, `s² A = 0`, full
+   graded-Leibniz gauge-fixing nilpotency `s(s Ψ) = 0`, and exact effective Lagrangian invariance
+   `s ℒ_eff = 0`, together with explicit negative controls showing that corrupting the ghost
+   factor `1/2 → 1` breaks `s² A = 0` and breaking the Jacobi identity breaks `s² c = 0`.
 3. `Vibe.NonAbelianBRSTAndSlavnovTaylor.thm_brst_kugo_ojima_quartet_cohomology_and_wz_consistency`:
    On the explicit `7`-dimensional gauge-ghost Fock space (vacuum + 2 physical transverse modes +
    4-state Kugo-Ojima quartet `(L, S, c, c̄)`) with indefinite Krein metric `η` (`η² = I`), proves
    `Q_B² = 0`, Krein-Hermiticity `Q_Bᵀ η = η Q_B`, exact homotopy decomposition
    `{Q_B, K} = P_quartet`, exact positivity `⟨v | η | v⟩ ≥ 0` on `ker Q_B` vanishing iff
    `v ∈ im Q_B`, norm invariance on `H⁰(Q_B) = ker Q_B / im Q_B`, negative-norm control on the
-   unprojected timelike polarization, and exact equivalence between BRST closure `s ω = 0` and the
-   non-Abelian Wess-Zumino consistency condition `δ_a A_b - δ_b A_a = ∑ e, f_{ab}^e A_e`.
+   unprojected timelike polarization, and exact three-way equivalence between BRST closure
+   `s ω = 0`, bilinear Lie-bracket consistency `δ_α G(β) - δ_β G(α) = G([α, β])`, and component
+   Wess-Zumino consistency `δ_a A_b - δ_b A_a = ∑ e, f_{ab}^e A_e`.
 4. `Vibe.NonAbelianBRSTAndSlavnovTaylor.thm_brst_slavnov_taylor_and_goldstone_equivalence`:
    Proves the exact tree-level non-Abelian Slavnov-Taylor identity
    `k₁^μ (f^{abc} V_{μνρ}(k₁, k₂, k₃)) = f^{abc} (T_{νρ}(k₃) - T_{νρ}(k₂))` and transversality
-   `k^ρ T_{νρ}(k) = 0`; proves the exact `R_ξ` longitudinal polarization decomposition
+   `k^ρ T_{νρ}(k) = 0`, proves the exact `R_ξ` longitudinal polarization decomposition
    `ε_L = k / M_W + v_rem` with `|v_rem| = M_W / (E + p) < M_W / E`, Ward-identity Goldstone
    equivalence bound `|ε_L · M - M_φ| ≤ (M_W / E)(|M₀| + |M₃|)`, and exact `O(M_W² / s)` Higgs +
-   gauge cancellation in `W_L⁺ W_L⁻ → W_L⁺ W_L⁻`; and proves strict convexity of the first Gribov
+   gauge cancellation in `W_L⁺ W_L⁻ → W_L⁺ W_L⁻`, and proves strict convexity of the first Gribov
    region `Ω = {A : div A = 0, M_FP(A) ≻ 0}` plus exact positive Gribov horizon crossing `α_*`.
 -/
 
@@ -1192,14 +1193,14 @@ def brstS2C {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g κ : ℝ)
     (gSum fun b => gSum fun e =>
       gSmul (f b e a) (gSub (gMul (brstSC f g κ c b) (c e)) (gMul (c b) (brstSC f g κ c e))))
 
-/-- Second BRST variation `s² A^a` via the graded Leibniz rule on even `A` and odd `c`. -/
+/-- Second BRST variation `s² A^a` via the full graded Leibniz rule `s(A^b c^e) = (s A^b) c^e + α(A^b) (s c^e)`. -/
 def brstS2A {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g κ : ℝ)
     (A c dc : Fin d → Grassmann n) (a : Fin d) : Grassmann n :=
   gAdd (brstSDc f g κ c dc a)
     (gSmul g
       (gSum fun b => gSum fun e =>
         gSmul (f b e a)
-          (gAdd (gMul (brstSA f g A c dc b) (c e)) (gMul (A b) (brstSC f g κ c e)))))
+          (gAdd (gMul (brstSA f g A c dc b) (c e)) (gMul (gParity (A b)) (brstSC f g κ c e)))))
 
 /-- BRST variation `s ℒ_YM = -(1/4) ∑_a ((s F^a) F^a + F^a (s F^a))`. -/
 noncomputable def brstSLym {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g : ℝ)
@@ -1207,14 +1208,25 @@ noncomputable def brstSLym {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (
   gSmul (-(1 / 4 : ℝ))
     (gSum fun a => gAdd (gMul (brstSF f g F c a) (F a)) (gMul (F a) (brstSF f g F c a)))
 
-/-- BRST variation `s(s Ψ)` of the gauge-fixing term `s Ψ = ∑_a (B^a (∂·A^a + (ξ/2) B^a) - c̄^a s(∂·A^a))`. -/
-def brstS2GaugeFix {n d : ℕ} (B sDivA : Fin d → Grassmann n) : Grassmann n :=
-  gSum fun a => gSub (gMul (B a) (sDivA a)) (gMul (brstSCbar B a) (sDivA a))
+/-- Full graded-Leibniz second BRST variation `s(s Ψ)` of
+    `s Ψ = ∑_a (B^a (divA^a + (ξ/2) B^a) - c̄^a s(divA^a))`, retaining all `(s B^a)` terms,
+    parity involutions `α(B^a)` and `α(c̄^a)`, and `- α(c̄^a) (s² divA^a)`. -/
+noncomputable def brstS2GaugeFix {n d : ℕ} (xi : ℝ)
+    (B cbar divA sDivA s2DivA : Fin d → Grassmann n) : Grassmann n :=
+  gSum fun a =>
+    gSub
+      (gAdd
+        (gMul (brstSB a) (gAdd (divA a) (gSmul (xi / 2) (B a))))
+        (gMul (gParity (B a)) (gAdd (sDivA a) (gSmul (xi / 2) (brstSB a)))))
+      (gAdd
+        (gMul (brstSCbar B a) (sDivA a))
+        (gMul (gParity (cbar a)) (s2DivA a)))
 
 /-- Total BRST variation `s ℒ_eff = s ℒ_YM + s(s Ψ)` of the gauge-fixed Yang-Mills Lagrangian. -/
-noncomputable def brstSLeff {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g : ℝ)
-    (F c B sDivA : Fin d → Grassmann n) : Grassmann n :=
-  gAdd (brstSLym f g F c) (brstS2GaugeFix B sDivA)
+noncomputable def brstSLeff {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g xi : ℝ)
+    (A c dc B cbar F : Fin d → Grassmann n) : Grassmann n :=
+  gAdd (brstSLym f g F c)
+    (brstS2GaugeFix xi B cbar A (brstSA f g A c dc) (brstS2A f g (1 / 2) A c dc))
 
 /-- Broken-Jacobi antisymmetric 3-index control table on `Fin 3` (`f_{010} = 1`, `f_{022} = 1`). -/
 def brokenJacobiStruct (a b c : Fin 3) : ℝ :=
@@ -1409,7 +1421,7 @@ private theorem brstS2C_eq_zero_of_lie {n d : ℕ} (f : Fin d → Fin d → Fin 
 
 private theorem brstS2A_eq_zero_of_lie {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g : ℝ)
     (hLie : IsCompactLieStructure f) (A c dc : Fin d → Grassmann n)
-    (hc : ∀ a, gIsOdd (c a)) (hdc : ∀ a, gIsOdd (dc a))
+    (hA : ∀ a, gIsEven (A a)) (hc : ∀ a, gIsOdd (c a)) (hdc : ∀ a, gIsOdd (dc a))
     (a : Fin d) :
     brstS2A f g (1 / 2) A c dc a = gZero n := by
   obtain ⟨hAnti12, _, hJac⟩ := hLie
@@ -1450,7 +1462,7 @@ private theorem brstS2A_eq_zero_of_lie {n d : ℕ} (f : Fin d → Fin d → Fin 
   have hMainSplit :
       gSmul g
         (gSum fun b => gSum fun e =>
-          gSmul (f b e a) (gAdd (gMul (brstSA f g A c dc b) (c e)) (gMul (A b) (brstSC f g (1 / 2) c e)))) =
+          gSmul (f b e a) (gAdd (gMul (brstSA f g A c dc b) (c e)) (gMul (gParity (A b)) (brstSC f g (1 / 2) c e)))) =
       gAdd
         (gSmul g (gSum fun b => gSum fun e => gSmul (f b e a) (gMul (dc b) (c e))))
         (gSmul (g * g)
@@ -1462,7 +1474,7 @@ private theorem brstS2A_eq_zero_of_lie {n d : ℕ} (f : Fin d → Fin d → Fin 
                 gSmul (∑ b : Fin d, f p b a * f q e b) (gMul (A p) (gMul (c q) (c e))))))) := by
     have hSplit1 :
         (gSum fun b => gSum fun e =>
-          gSmul (f b e a) (gAdd (gMul (brstSA f g A c dc b) (c e)) (gMul (A b) (brstSC f g (1 / 2) c e)))) =
+          gSmul (f b e a) (gAdd (gMul (brstSA f g A c dc b) (c e)) (gMul (gParity (A b)) (brstSC f g (1 / 2) c e)))) =
         gAdd
           (gSum fun b => gSum fun e => gSmul (f b e a) (gMul (dc b) (c e)))
           (gAdd
@@ -1475,7 +1487,7 @@ private theorem brstS2A_eq_zero_of_lie {n d : ℕ} (f : Fin d → Fin d → Fin 
       rw [← gSum_add, ← gSum_add]
       refine gSum_congr _ _ fun e => ?_
       unfold brstSA
-      rw [gAdd_mul, gSmul_add, gSmul_add, gAdd_assoc]
+      rw [hA b, gAdd_mul, gSmul_add, gSmul_add, gAdd_assoc]
     rw [hSplit1, gSmul_add]
     congr 1
     rw [gSmul_add, gSmul_add]
@@ -1734,34 +1746,54 @@ private theorem brstSLym_eq_zero_of_lie {n d : ℕ} (f : Fin d → Fin d → Fin
     rw [gSum_congr _ _ hEq2, gSum_smul]
   rw [hFactor, hSumZero, gSmul_zero, gSmul_zero]
 
-private theorem brstS2GaugeFix_eq_zero {n d : ℕ} (B sDivA : Fin d → Grassmann n) :
-    brstS2GaugeFix B sDivA = gZero n := by
-  unfold brstS2GaugeFix brstSCbar gSub
-  rw [gSum_congr _ _ (fun a => gAdd_neg _), gSum_zero]
+private theorem brstS2GaugeFix_eq_zero {n d : ℕ} (xi : ℝ)
+    (B cbar divA sDivA s2DivA : Fin d → Grassmann n)
+    (hB : ∀ a, gIsEven (B a)) (hcbar : ∀ a, gIsOdd (cbar a))
+    (hs2DivA : ∀ a, s2DivA a = gZero n) :
+    brstS2GaugeFix xi B cbar divA sDivA s2DivA = gZero n := by
+  unfold brstS2GaugeFix
+  have hTerm : ∀ a : Fin d,
+      gSub
+        (gAdd
+          (gMul (brstSB a) (gAdd (divA a) (gSmul (xi / 2) (B a))))
+          (gMul (gParity (B a)) (gAdd (sDivA a) (gSmul (xi / 2) (brstSB a)))))
+        (gAdd
+          (gMul (brstSCbar B a) (sDivA a))
+          (gMul (gParity (cbar a)) (s2DivA a))) =
+      gZero n := by
+    intro a
+    unfold brstSB brstSCbar gSub
+    rw [hB a, hcbar a, hs2DivA a, gZero_mul, gZero_add, gSmul_zero, gAdd_zero,
+      gNeg_mul, gMul_zero, gNeg_zero n, gAdd_zero, gAdd_neg]
+  rw [gSum_congr _ _ hTerm, gSum_zero]
 
 /-- Headline Theorem 2 (Non-Abelian BRST Nilpotency `s² = 0` and Effective Lagrangian Invariance):
     1. Exact compact Lie structure axioms (total antisymmetry + Jacobi identity) for both `su(2)`
        (`ε_{abc}`) and `su(3)` (exact Gell-Mann `f_{abc}` over `ℤ[√3]`).
-    2. For every compact Lie structure `f`, coupling `g`, and Grassmann-valued fields
-       `(A, c, ∂c, c̄, B, F, s(∂·A))` of canonical parity, exact algebraic nilpotency `s² c = 0`,
-       `s² A = 0`, `s² c̄ = 0`, `s² B = 0`, and exact BRST invariance `s ℒ_eff = s ℒ_YM + s(s Ψ) = 0`.
+    2. For every compact Lie structure `f`, coupling `g`, gauge parameter `ξ`, and Grassmann-valued
+       fields `(A, c, ∂c, B, c̄, F)` of canonical parity, exact algebraic nilpotency `s² c = 0`,
+       `s² A = 0` (consuming `gIsEven A`), full graded-Leibniz gauge-fixing nilpotency `s(s Ψ) = 0`
+       (consuming `gIsEven B`, `gIsOdd c̄`, and `s² A = 0`), and exact BRST invariance
+       `s ℒ_eff = s ℒ_YM + s(s Ψ) = 0`.
     3. Explicit negative controls: replacing the ghost factor `1/2 → 1` breaks `s² A = 0` on `su(2)`,
        and breaking the Jacobi identity breaks `s² c = 0`. -/
 theorem thm_brst_nonabelian_nilpotency_and_effective_lagrangian :
     IsCompactLieStructure su2Struct ∧
     IsCompactLieStructure su3Struct ∧
-    (∀ (n d : ℕ) (f : Fin d → Fin d → Fin d → ℝ) (g : ℝ),
+    (∀ (n d : ℕ) (f : Fin d → Fin d → Fin d → ℝ) (g xi : ℝ),
       IsCompactLieStructure f →
-      ∀ (A c dc B F sDivA : Fin d → Grassmann n),
+      ∀ (A c dc B cbar F : Fin d → Grassmann n),
         (∀ a, gIsEven (A a)) →
         (∀ a, gIsOdd (c a)) →
         (∀ a, gIsOdd (dc a)) →
+        (∀ a, gIsEven (B a)) →
+        (∀ a, gIsOdd (cbar a)) →
         (∀ a, gIsEven (F a)) →
         (∀ a, brstS2C f g (1 / 2) c a = gZero n) ∧
         (∀ a, brstS2A f g (1 / 2) A c dc a = gZero n) ∧
-        (∀ a : Fin d, brstSB (n := n) a = gZero n) ∧
+        brstS2GaugeFix xi B cbar A (brstSA f g A c dc) (brstS2A f g (1 / 2) A c dc) = gZero n ∧
         brstSLym f g F c = gZero n ∧
-        brstSLeff f g F c B sDivA = gZero n) ∧
+        brstSLeff f g xi A c dc B cbar F = gZero n) ∧
     (∃ (A c dc : Fin 3 → Grassmann 3),
       (∀ a, gIsEven (A a)) ∧ (∀ a, gIsOdd (c a)) ∧ (∀ a, gIsOdd (dc a)) ∧
       brstS2A su2Struct 1 1 A c dc ⟨1, by decide⟩ ≠ gZero 3) ∧
@@ -1769,13 +1801,14 @@ theorem thm_brst_nonabelian_nilpotency_and_effective_lagrangian :
       (∀ a, gIsOdd (c a)) ∧
       brstS2C brokenJacobiStruct 1 (1 / 2) c ⟨2, by decide⟩ ≠ gZero 3) := by
   refine ⟨su2_isCompactLie, su3_isCompactLie, ?_, ?_, ?_⟩
-  · intro n d f g hLie A c dc B F sDivA _ hc hdc hF
-    refine ⟨brstS2C_eq_zero_of_lie f g hLie c hc,
-      brstS2A_eq_zero_of_lie f g hLie A c dc hc hdc,
-      fun _ => rfl,
-      brstSLym_eq_zero_of_lie f g hLie F c hF, ?_⟩
+  · intro n d f g xi hLie A c dc B cbar F hA hc hdc hB hcbar hF
+    have hS2A := brstS2A_eq_zero_of_lie f g hLie A c dc hA hc hdc
+    have hS2GF := brstS2GaugeFix_eq_zero xi B cbar A (brstSA f g A c dc)
+      (brstS2A f g (1 / 2) A c dc) hB hcbar hS2A
+    have hSLym := brstSLym_eq_zero_of_lie f g hLie F c hF
+    refine ⟨brstS2C_eq_zero_of_lie f g hLie c hc, hS2A, hS2GF, hSLym, ?_⟩
     unfold brstSLeff
-    rw [brstSLym_eq_zero_of_lie f g hLie F c hF, brstS2GaugeFix_eq_zero, gZero_add]
+    rw [hSLym, hS2GF, gZero_add]
   · let A : Fin 3 → Grassmann 3 := fun a => if a.val = 0 then gOne 3 else gZero 3
     let c : Fin 3 → Grassmann 3 := fun a => gGen a
     let dc : Fin 3 → Grassmann 3 := fun _ => gZero 3
@@ -1860,6 +1893,106 @@ def koTimelikeState : Fin 7 → ℝ := fun i =>
 /-- Lie bracket `[α, β]^e = ∑_{a,b} f_{ab}^e α^a β^b` on gauge parameters `Fin d → ℝ`. -/
 def lieBracket {d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (α β : Fin d → ℝ) (e : Fin d) : ℝ :=
   ∑ a : Fin d, ∑ b : Fin d, f a b e * α a * β b
+
+/-- Linear 1-cochain anomaly functional `G(α) = ∑_a α^a A_a`. -/
+def wzAnomalyFunctional {d : ℕ} (A : Fin d → ℝ) (α : Fin d → ℝ) : ℝ :=
+  ∑ a : Fin d, α a * A a
+
+/-- Bilinear gauge variation `δ_α G(β) = ∑_{a,b} α^a β^b (δ_a A_b)`. -/
+def wzAnomalyVariation {d : ℕ} (dA : Fin d → Fin d → ℝ) (α β : Fin d → ℝ) : ℝ :=
+  ∑ a : Fin d, ∑ b : Fin d, α a * β b * dA a b
+
+private theorem sum_basis_mul {d : ℕ} (p : Fin d) (g : Fin d → ℝ) :
+    (∑ a : Fin d, (if a = p then (1 : ℝ) else 0) * g a) = g p := by
+  have h1 : (∑ a : Fin d, (if a = p then (1 : ℝ) else 0) * g a) =
+      (if p = p then (1 : ℝ) else 0) * g p :=
+    Finset.sum_eq_single p
+      (fun a _ hap => by rw [ite_eq_right hap, zero_mul])
+      (fun hp => absurd (Finset.mem_univ p) hp)
+  rw [h1, ite_eq_left rfl, one_mul]
+
+private theorem wzAnomalyVariation_basis {d : ℕ} (dA : Fin d → Fin d → ℝ) (p q : Fin d) :
+    wzAnomalyVariation dA (fun i => if i = p then 1 else 0) (fun i => if i = q then 1 else 0) =
+      dA p q := by
+  unfold wzAnomalyVariation
+  have hInner : ∀ a : Fin d,
+      (∑ b : Fin d, (if a = p then (1 : ℝ) else 0) * (if b = q then (1 : ℝ) else 0) * dA a b) =
+      (if a = p then (1 : ℝ) else 0) * (∑ b : Fin d, (if b = q then (1 : ℝ) else 0) * dA a b) := by
+    intro a
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun b _ => by ring
+  rw [Finset.sum_congr rfl fun a _ => hInner a,
+    sum_basis_mul p (fun a => ∑ b : Fin d, (if b = q then (1 : ℝ) else 0) * dA a b),
+    sum_basis_mul q (fun b => dA p b)]
+
+private theorem lieBracket_basis {d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (p q e : Fin d) :
+    lieBracket f (fun i => if i = p then 1 else 0) (fun i => if i = q then 1 else 0) e =
+      f p q e := by
+  unfold lieBracket
+  have hInner : ∀ a : Fin d,
+      (∑ b : Fin d, f a b e * (if a = p then (1 : ℝ) else 0) * (if b = q then (1 : ℝ) else 0)) =
+      (if a = p then (1 : ℝ) else 0) * (∑ b : Fin d, (if b = q then (1 : ℝ) else 0) * f a b e) := by
+    intro a
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun b _ => by ring
+  rw [Finset.sum_congr rfl fun a _ => hInner a,
+    sum_basis_mul p (fun a => ∑ b : Fin d, (if b = q then (1 : ℝ) else 0) * f a b e),
+    sum_basis_mul q (fun b => f p b e)]
+
+private theorem wzFunctional_iff_component {d : ℕ} (f : Fin d → Fin d → Fin d → ℝ)
+    (A : Fin d → ℝ) (dA : Fin d → Fin d → ℝ) :
+    (∀ α β : Fin d → ℝ,
+      wzAnomalyVariation dA α β - wzAnomalyVariation dA β α =
+        wzAnomalyFunctional A (lieBracket f α β)) ↔
+      (∀ a b : Fin d, dA a b - dA b a = ∑ e : Fin d, f a b e * A e) := by
+  constructor
+  · intro hFunc a b
+    have hTest := hFunc (fun i => if i = a then 1 else 0) (fun i => if i = b then 1 else 0)
+    rw [wzAnomalyVariation_basis dA a b, wzAnomalyVariation_basis dA b a] at hTest
+    unfold wzAnomalyFunctional at hTest
+    have hRhs :
+        (∑ e : Fin d,
+          lieBracket f (fun i => if i = a then 1 else 0) (fun i => if i = b then 1 else 0) e * A e) =
+        ∑ e : Fin d, f a b e * A e :=
+      Finset.sum_congr rfl fun e _ => by rw [lieBracket_basis f a b e]
+    rw [hRhs] at hTest
+    exact hTest
+  · intro hComp α β
+    unfold wzAnomalyVariation wzAnomalyFunctional lieBracket
+    have hSwap :
+        (∑ a : Fin d, ∑ b : Fin d, β a * α b * dA a b) =
+        ∑ a : Fin d, ∑ b : Fin d, α a * β b * dA b a := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
+    have hLhs :
+        (∑ a : Fin d, ∑ b : Fin d, α a * β b * dA a b) -
+          (∑ a : Fin d, ∑ b : Fin d, β a * α b * dA a b) =
+        ∑ a : Fin d, ∑ b : Fin d, α a * β b * (dA a b - dA b a) := by
+      rw [hSwap, sub_eq_add_neg, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun a _ => ?_
+      rw [← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun b _ => by ring
+    have hRhs :
+        (∑ e : Fin d, (∑ a : Fin d, ∑ b : Fin d, f a b e * α a * β b) * A e) =
+        ∑ a : Fin d, ∑ b : Fin d, α a * β b * (∑ e : Fin d, f a b e * A e) := by
+      have hDist :
+          (∑ e : Fin d, (∑ a : Fin d, ∑ b : Fin d, f a b e * α a * β b) * A e) =
+          ∑ e : Fin d, ∑ a : Fin d, ∑ b : Fin d, α a * β b * (f a b e * A e) := by
+        refine Finset.sum_congr rfl fun e _ => ?_
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun b _ => by ring
+      rw [hDist]
+      calc (∑ e : Fin d, ∑ a : Fin d, ∑ b : Fin d, α a * β b * (f a b e * A e))
+          = ∑ a : Fin d, ∑ e : Fin d, ∑ b : Fin d, α a * β b * (f a b e * A e) := Finset.sum_comm
+        _ = ∑ a : Fin d, ∑ b : Fin d, ∑ e : Fin d, α a * β b * (f a b e * A e) :=
+            Finset.sum_congr rfl fun a _ => Finset.sum_comm
+        _ = ∑ a : Fin d, ∑ b : Fin d, α a * β b * (∑ e : Fin d, f a b e * A e) :=
+            Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by rw [← Finset.mul_sum]
+    rw [hLhs, hRhs]
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+    rw [hComp a b]
 
 /-- Chevalley-Eilenberg BRST coboundary `s (∑_a c^a A_a)` of a 1-cochain anomaly functional
     with basis ghosts `c^a = θ_a ∈ Λ(ℝ^d)` and gauge variations `dA b a = δ_b A_a`. -/
@@ -2299,8 +2432,10 @@ private theorem wzBRST_iff_consistency (d : ℕ) (f : Fin d → Fin d → Fin d 
        `⟨v | η | v⟩ = 0 ↔ v ∈ im Q_B`, and cohomology-class norm invariance
        `⟨v + Q_B w | η | v + Q_B w⟩ = ⟨v | η | v⟩`, contrasted against the negative-norm
        timelike state `⟨a_0 | η | a_0⟩ = -2 < 0` excluded from `ker Q_B`.
-    3. Exact Wess-Zumino integrability condition from `[δ_α, δ_β] = δ_{[α,β]}` and exact
-       Chevalley-Eilenberg equivalence `s (∑_a c^a A_a) = 0 ↔ ∀ a b, δ_a A_b - δ_b A_a = ∑_e f_{ab}^e A_e`. -/
+    3. Exact three-way Wess-Zumino equivalence tying the bilinear Lie-bracket variation
+       `δ_α G(β) - δ_β G(α) = G([α, β])` (`wzAnomalyVariation` and `wzAnomalyFunctional` over
+       `lieBracket f`), the component consistency equations `δ_a A_b - δ_b A_a = ∑_e f_{ab}^e A_e`,
+       and Chevalley-Eilenberg BRST closure `wzBRSTCoboundary f A dA = 0`. -/
 theorem thm_brst_kugo_ojima_quartet_cohomology_and_wz_consistency :
     (koEtaᵀ = koEta ∧
       koEta * koEta = 1 ∧
@@ -2315,18 +2450,22 @@ theorem thm_brst_kugo_ojima_quartet_cohomology_and_wz_consistency :
       (koKreinNorm v = 0 ↔ ∃ w : Fin 7 → ℝ, v = koQB.mulVec w) ∧
       (∀ w : Fin 7 → ℝ, koKreinNorm (v + koQB.mulVec w) = koKreinNorm v)) ∧
     (koKreinNorm koTimelikeState = -2 ∧ koQB.mulVec koTimelikeState ≠ 0) ∧
-    (∀ (d : ℕ) (f : Fin d → Fin d → Fin d → ℝ)
-      (δ : (Fin d → ℝ) → ((Fin d → ℝ) → ℝ) → ((Fin d → ℝ) → ℝ))
-      (W : (Fin d → ℝ) → ℝ),
-      (∀ α β x, δ α (δ β W) x - δ β (δ α W) x = δ (lieBracket f α β) W x) →
-      ∀ α β x, δ α (fun y => δ β W y) x - δ β (fun y => δ α W y) x = δ (lieBracket f α β) W x) ∧
+    (∀ (d : ℕ) (f : Fin d → Fin d → Fin d → ℝ) (A : Fin d → ℝ) (dA : Fin d → Fin d → ℝ),
+      (∀ α β : Fin d → ℝ,
+        wzAnomalyVariation dA α β - wzAnomalyVariation dA β α =
+          wzAnomalyFunctional A (lieBracket f α β)) ↔
+        (∀ a b : Fin d, dA a b - dA b a = ∑ e : Fin d, f a b e * A e)) ∧
     (∀ (d : ℕ) (f : Fin d → Fin d → Fin d → ℝ),
       (∀ a b c : Fin d, f a b c = -f b a c) →
       ∀ (A : Fin d → ℝ) (dA : Fin d → Fin d → ℝ),
-        wzBRSTCoboundary f A dA = gZero d ↔
-          ∀ a b : Fin d, dA a b - dA b a = ∑ e : Fin d, f a b e * A e) := by
-  refine ⟨⟨koEta_symm, koEta_sq, koQB_sq, koQB_krein_herm, koQB_homotopy, koP_sum⟩, ?_, ?_, ?_,
-    wzBRST_iff_consistency⟩
+        (wzBRSTCoboundary f A dA = gZero d ↔
+          ∀ a b : Fin d, dA a b - dA b a = ∑ e : Fin d, f a b e * A e) ∧
+        (wzBRSTCoboundary f A dA = gZero d ↔
+          ∀ α β : Fin d → ℝ,
+            wzAnomalyVariation dA α β - wzAnomalyVariation dA β α =
+              wzAnomalyFunctional A (lieBracket f α β))) := by
+  refine ⟨⟨koEta_symm, koEta_sq, koQB_sq, koQB_krein_herm, koQB_homotopy, koP_sum⟩, ?_, ?_,
+    fun _ f A dA => wzFunctional_iff_component f A dA, ?_⟩
   · intro v hv
     have hQB := ko_qb_mulVec v
     have hv3 : v 3 = 0 := by
@@ -2384,8 +2523,9 @@ theorem thm_brst_kugo_ojima_quartet_cohomology_and_wz_consistency :
       rw [koTimelikeState_eval.2.2.2.1] at hT
       simp only [Pi.zero_apply] at h5
       linarith
-  · intro d f δ W hComm α β x
-    exact hComm α β x
+  · intro d f hAnti12 A dA
+    exact ⟨wzBRST_iff_consistency d f hAnti12 A dA,
+      (wzBRST_iff_consistency d f hAnti12 A dA).trans (wzFunctional_iff_component f A dA).symm⟩
 
 /-! ## Section 4: Non-Abelian Slavnov-Taylor Identity, Goldstone Equivalence & First Gribov Region Convexity -/
 

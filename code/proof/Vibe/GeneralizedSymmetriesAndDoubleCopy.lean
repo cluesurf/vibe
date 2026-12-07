@@ -32,7 +32,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Generalized Symmetries, Higher-Form Anomalies, and Double Copy
 
-Scope: Machine-checked Lean 4.35.0 proofs for 1-form ZMod 3 center symmetry on finite cellular 2-chain complexes (codimension-2 topological Gukov-Witten surface operators, exact 3-cell coboundary deformation invariance, Wilson-'t Hooft braiding phase omega^(g * Link), discrete T^4 Stiefel-Whitney w_2 cup-square and Pontryagin pairing, and exact mixed theta = pi CP x Z_N^(1) 't Hooft anomaly phase obstruction for all N >= 2 certified at N = 2 and N = 3); finite group Hopf algebras R[G] (coassociativity, counit, bialgebra homomorphism, and antipode axioms instantiated on ZMod 3 and non-Abelian S_3) paired with an exact finite Kramers-Wannier non-invertible duality operator D on a ZMod 3 self-dual Potts chain (D^dagger D = 3 P_sym, nontrivial kernel and strict non-invertibility, D^2 = (1 + eta + eta^2) T_shift, and [D, H_SD] = 0); 4D complex massless spinor-helicity algebra (antisymmetry, Schouten identity, 4-point momentum conservation s + t + u = 0, Parke-Taylor MHV BCJ ratio s A_4(1,2,3,4) = u A_4(1,3,2,4), exact BCJ kinematic Jacobi identity n_s + n_t + n_u = 0, exact KLT double copy M_4^GR = -s A_4(1,2,3,4) A_4(1,2,4,3) = n_s^2/s + n_t^2/t + n_u^2/u with manifest 3 <-> 4 permutation symmetry, and Penrose twistor incidence null-separation theorem); 4D Maxwell SL(2, Z) electric-magnetic duality invariance of energy density and Poynting vector, upper half-plane modular invariance, and exact BMS_4 semidirect-product Lie algebra (Abelian supertranslation ideal, Lorentz covariance, 4D Poincare subalgebra closure on l <= 1, and strict l >= 2 extension); and Kauffman bracket skein algebra Reidemeister I/II invariance with chiral trefoil Jones separation, Bogomolny-Faddeev topological Skyrmion bound E >= 12 pi^2 |B| with strict non-saturation, and SU(N) 't Hooft large-N planar genus expansion F_g ~ N^(2 - 2 g).
+Scope: Machine-checked Lean 4.35.0 proofs for 1-form ZMod 3 center symmetry on finite cellular 2-chain complexes (codimension-2 topological Gukov-Witten surface operators, exact 3-cell coboundary deformation invariance, Wilson-'t Hooft braiding phase omega^(g * Link), discrete T^4 Stiefel-Whitney w_2 cup-square built from the explicit 6x6 symmetric zero-diagonal intersection matrix and proved equal to 2 P(B), and exact Gaiotto-Kapustin-Komargodski-Seiberg mixed theta = pi CP x Z_N^(1) 't Hooft anomaly distinguishing uncancellable even-N >= 2 anomaly certified at N = 2 and N = 4 from odd-N >= 3 counterterm cancellation at p = (N - 1)/2 certified at N = 3 together with theta = 0 vs theta = pi global inconsistency and theta -> theta + 2 pi periodicity breaking). Also proves finite group Hopf algebras R[G] (coassociativity, counit, bialgebra homomorphism, and antipode axioms instantiated on ZMod 3 and non-Abelian S_3) paired with an exact finite Kramers-Wannier non-invertible duality operator D on a ZMod 3 self-dual Potts chain (D^dagger D = 3 P_sym with P_sym^2 = P_sym, nontrivial kernel and strict non-invertibility, D^2 = (1 + eta + eta^2) T_shift, and [D, H_SD] = 0). Also proves 4D complex massless spinor-helicity algebra (antisymmetry, Schouten identity, 4-point momentum conservation s + t + u = 0, Parke-Taylor MHV BCJ ratio s A_4(1,2,3,4) = u A_4(1,3,2,4), exact BCJ kinematic Jacobi identity n_s + n_t + n_u = 0, exact KLT double copy M_4^GR = -s A_4(1,2,3,4) A_4(1,2,4,3) = n_s^2/s + n_t^2/t + n_u^2/u with genuine Fin 4 leg-2 <-> 3 swap invariance and nontrivial 2 <-> 3 KLT crossing symmetry, and Penrose twistor incidence null-separation theorem). Also proves 4D Maxwell SL(2, Z) electric-magnetic duality invariance of energy density and Poynting vector, upper half-plane modular invariance, and exact BMS_4 semidirect-product Lie algebra (Abelian supertranslation ideal, Lorentz covariance, antisymmetry, Jacobi identity, explicit 4x4 so(3, 1) Lorentz rotation and boost algebra with exact l <= 1 Poincare closure, and strict l = 2 -> l = 3 boost leakage outside span{l <= 2}). Finally proves Kauffman bracket skein algebra Reidemeister I/II invariance with chiral trefoil Jones separation, Bogomolny-Faddeev topological Skyrmion bound E >= 12 pi^2 |B| with strict non-saturation, and SU(N) 't Hooft large-N planar genus expansion F_g ~ N^(2 - 2 g).
 Does not prove: Non-SUSY positive-Grassmannian tree kinematics as a full planar N = 4 SYM amplituhedron, 4D QCD non-perturbative renormalon resurgence beyond the 1D quartic anharmonic Borel-Pade toy model, continuum 4D Yang-Mills confinement or mass gap from the finite cellular 1-form complex, or numerical radial Skyrme ODE / 4D lattice Monte Carlo sampling (verified deterministically in test/verify/generalized-symmetries-and-double-copy.ts).
 
 Headline theorems:
@@ -223,9 +223,73 @@ structure GsdcT4Flux where
 def gsdcPontryaginHalfT4 (B : GsdcT4Flux) : ℤ :=
   B.m01 * B.m23 - B.m02 * B.m13 + B.m03 * B.m12
 
-/-- Exact oriented cup-square integral `∫_{T⁴} B ∪ B = 2 (m₀₁ m₂₃ - m₀₂ m₁₃ + m₀₃ m₁₂)` on `T⁴`. -/
+/-- Vector representation `(m₀₁, m₂₃, m₀₂, m₁₃, m₀₃, m₁₂) : Fin 6 → ℤ` of a `T⁴` 2-form flux. -/
+def gsdcT4FluxVec (B : GsdcT4Flux) : Fin 6 → ℤ
+  | 0 => B.m01
+  | 1 => B.m23
+  | 2 => B.m02
+  | 3 => B.m13
+  | 4 => B.m03
+  | 5 => B.m12
+
+/-- Explicit symmetric zero-diagonal `6 × 6` oriented `T⁴` intersection matrix `I_{ab}`
+    encoding the wedge/cup pairing `dx^a ∧ dx^b` on `H²(T⁴, ℤ) ≅ ℤ⁶`. -/
+def gsdcT4IntersectionMat : Matrix (Fin 6) (Fin 6) ℤ :=
+  Matrix.of fun i j =>
+    if (i.val = 0 ∧ j.val = 1) ∨ (i.val = 1 ∧ j.val = 0) ∨
+       (i.val = 4 ∧ j.val = 5) ∨ (i.val = 5 ∧ j.val = 4) then 1
+    else if (i.val = 2 ∧ j.val = 3) ∨ (i.val = 3 ∧ j.val = 2) then -1
+    else 0
+
+/-- Exact oriented cup-square integral `∫_{T⁴} B ∪ B = ∑_{i,j} I_{ij} B_i B_j` on `T⁴`
+    defined directly from the `6 × 6` intersection form `gsdcT4IntersectionMat`. -/
 def gsdcCupSquareT4 (B : GsdcT4Flux) : ℤ :=
-  2 * gsdcPontryaginHalfT4 B
+  ∑ i : Fin 6, ∑ j : Fin 6, gsdcT4IntersectionMat i j * gsdcT4FluxVec B i * gsdcT4FluxVec B j
+
+private theorem gsdc_t4_intersection_symm_diag :
+    gsdcT4IntersectionMatᵀ = gsdcT4IntersectionMat ∧
+    ∀ i : Fin 6, gsdcT4IntersectionMat i i = 0 := by
+  constructor
+  · ext i j
+    fin_cases i <;> fin_cases j <;> decide
+  · intro i
+    fin_cases i <;> decide
+
+private theorem gsdc_cup_square_eq_two_pontryagin (B : GsdcT4Flux) :
+    gsdcCupSquareT4 B = 2 * gsdcPontryaginHalfT4 B := by
+  unfold gsdcCupSquareT4 gsdcPontryaginHalfT4
+  simp only [Fin.sum_univ_six, gsdcT4IntersectionMat, gsdcT4FluxVec, Matrix.of_apply]
+  norm_num
+  ring
+
+private theorem gsdc_gkks_even_uncancellable (N : ℕ) (_hN : 2 ≤ N) (hEven : N % 2 = 0) (p : ℤ) :
+    ¬ ((N : ℤ) ∣ (2 * p + ((N : ℤ) - 1))) ∧
+    ¬ ((N : ℤ) ∣ (2 * p - ((N : ℤ) - 1))) := by
+  have h2N : (2 : ℤ) ∣ (N : ℤ) := ⟨((N / 2 : ℕ) : ℤ), by omega⟩
+  constructor
+  · intro h
+    rcases dvd_trans h2N h with ⟨m, hm⟩
+    omega
+  · intro h
+    rcases dvd_trans h2N h with ⟨m, hm⟩
+    omega
+
+private theorem gsdc_gkks_global_inconsistency (N : ℕ) (hN : 2 ≤ N) :
+    (¬ ∃ p : ℤ, ((N : ℤ) ∣ (2 * p)) ∧ ((N : ℤ) ∣ (2 * p + ((N : ℤ) - 1)))) ∧
+    (¬ ∃ p : ℤ, ((N : ℤ) ∣ (2 * p)) ∧ ((N : ℤ) ∣ (2 * p - ((N : ℤ) - 1)))) := by
+  have hndvd : ¬ ((N : ℤ) ∣ ((N : ℤ) - 1)) := by
+    rintro ⟨m, hm⟩
+    rcases le_or_gt m 0 with hm0 | hm1
+    · nlinarith
+    · have hm1' : (1 : ℤ) ≤ m := by omega
+      nlinarith
+  constructor
+  · rintro ⟨p, ⟨q1, hq1⟩, ⟨q2, hq2⟩⟩
+    apply hndvd
+    exact ⟨q2 - q1, by linear_combination hq2 - hq1⟩
+  · rintro ⟨p, ⟨q1, hq1⟩, ⟨q2, hq2⟩⟩
+    apply hndvd
+    exact ⟨q1 - q2, by linear_combination hq1 - hq2⟩
 
 /-- Fractional instanton anomaly phase `exp(2π i k / N)` under `θ → θ + 2π` with `Q = k / N`. -/
 noncomputable def gsdcAnomalyPhase (N : ℕ) (k : ℤ) : ℂ :=
@@ -350,7 +414,18 @@ private theorem gsdc_anomaly_phase_ne_one (N : ℕ) (hN : 2 ≤ N) (k : ℤ)
     nlinarith
   exact gsdc_phaseC_ne_one_of_open_two_pi _ htheta_pos htheta_lt
 
-/-- **Headline Theorem 1 (`1`-Form `ℤ₃` Center Symmetry, `'t Hooft` Braiding, `w₂` Cup-Square, and Mixed `θ = π` Anomaly):**
+private theorem gsdc_gkks_odd_cancellable (N : ℕ) (hN : 3 ≤ N) (hOdd : N % 2 = 1) :
+    let p : ℤ := ((N - 1) / 2 : ℕ)
+    (N : ℤ) ∣ (2 * p - ((N : ℤ) - 1)) ∧ gsdcAnomalyPhase N (2 * p - ((N : ℤ) - 1)) = 1 := by
+  dsimp only
+  have h0 : 2 * (((N - 1) / 2 : ℕ) : ℤ) - ((N : ℤ) - 1) = 0 := by omega
+  rw [h0]
+  refine ⟨dvd_zero _, ?_⟩
+  unfold gsdcAnomalyPhase
+  simp only [Int.cast_zero, mul_zero, zero_div]
+  exact Vibe.Base.RealAnalysis.phaseC_zero
+
+/-- **Headline Theorem 1 (`1`-Form `ℤ₃` Center Symmetry, `'t Hooft` Braiding, `w₂` Cup-Square, and GKKS Mixed `θ = π` Anomaly):**
     1. Exact topological invariance of the codimension-2 Gukov-Witten surface operator
        `U_g(Σ₂; F)` under arbitrary 3-cell boundary deformations `Σ₂ ↦ Σ₂ + ∂₃ c₃` on any finite
        cellular complex whenever `F` satisfies the discrete Bianchi identity `∂₃ᵀ F = 0` (which
@@ -358,14 +433,20 @@ private theorem gsdc_anomaly_phase_ne_one (N : ℕ) (hN : 2 ≤ N) (k : ℤ)
     2. Exact 4D Wilson-`'t Hooft` braiding commutation relation
        `W(C) U_g(Λ) = ω^{g · Link(C, Λ)} U_g(Λ) W(C)` with nontrivial braiding phase `ω^{g} ≠ 1`
        for `g ≠ 0` and unit linking `Link(C, Λ) = 1`.
-    3. Exact `T⁴` cup-square integrality and evenness (`∫_{T⁴} B ∪ B = 2 𝒫(B) ≡ 0 mod 2` on spin
-       `T⁴`, reflecting `p₁ mod 2 = w₂²`), with explicit unit-flux witness `B₁ = (1, 1, 0, 0, 0, 0)`
-       giving `𝒫(B₁) = 1` and `∫_{T⁴} B₁ ∪ B₁ = 2`.
-    4. Exact mixed `θ = π` `CP × ℤ_N^{(1)}` `'t Hooft` anomaly: for every `N ≥ 2` and integer
-       flux pairing `k` with `N ∤ k`, the `θ → θ + 2π` phase `exp(2π i k / N) ≠ 1` (certified
-       explicitly for `N = 2` with `k = 𝒫(B₁) = 1` giving `-1 ≠ 1` and for `N = 3` with
-       `k = ∫ B₁ ∪ B₁ = 2` giving `phaseC (4π/3) ≠ 1`), obstructing any trivial gapped
-       `CP`-invariant vacuum (`Z ≠ 0` with `Z = phase * Z` is impossible). -/
+    3. Exact `T⁴` cup-square integrality and evenness proved from the explicit `6 × 6` symmetric
+       zero-diagonal intersection matrix `gsdcT4IntersectionMat`:
+       `∫_{T⁴} B ∪ B = ∑_{i,j} I_{ij} B_i B_j = 2 𝒫(B) ≡ 0 mod 2` on spin `T⁴`, with unit-flux
+       witness `B₁ = (1, 1, 0, 0, 0, 0)` giving `𝒫(B₁) = 1` and `∫_{T⁴} B₁ ∪ B₁ = 2`.
+    4. Exact Gaiotto-Kapustin-Komargodski-Seiberg (2017) mixed `θ = π` `CP × ℤ_N^{(1)}` `'t Hooft`
+       anomaly with local topological counterterm `p ∈ ℤ`:
+       - For every even `N ≥ 2` (certified at `N = 2` and `N = 4`), no counterterm `p ∈ ℤ` cancels
+         the `θ = π` `CP` phase (`N ∤ (2 p + N - 1)` and `phase ≠ 1`), obstructing any trivial
+         gapped `CP`-symmetric vacuum at `θ = π` (`Z = phase * Z → Z = 0`).
+       - For every odd `N ≥ 3` (certified at `N = 3`), the local counterterm `p = (N - 1) / 2`
+         cancels the `θ = π` `CP` phase (`N ∣ (2 p - (N - 1))` and `phase = 1`), while exact GKKS
+         global inconsistency holds across all `N ≥ 2` (`¬ ∃ p, N ∣ 2 p ∧ N ∣ (2 p ± (N - 1))`,
+         obstructing a single trivial gapped phase connecting `θ = 0` and `θ = π`), alongside
+         `θ → θ + 2π` periodicity breaking `exp(2π i k / N) ≠ 1` whenever `N ∤ k`. -/
 theorem thm_gsdc_one_form_z3_center_thooft_braiding_and_mixed_anomaly :
     (∀ {n₁ n₂ n₃ : ℕ} (d2 : Matrix (Fin n₁) (Fin n₂) (ZMod 3))
         (d3 : Matrix (Fin n₂) (Fin n₃) (ZMod 3)),
@@ -380,15 +461,31 @@ theorem thm_gsdc_one_form_z3_center_thooft_braiding_and_mixed_anomaly :
         gsdcWilsonOp C (gsdcThooftOp g Λ ψ) A =
           gsdcOmegaZMod (g * gsdcLink C Λ) * gsdcThooftOp g Λ (gsdcWilsonOp C ψ) A) ∧
     (∀ g : ZMod 3, gsdcOmegaZMod g = 1 ↔ g = 0) ∧
-    (∀ B : GsdcT4Flux, gsdcCupSquareT4 B % 2 = 0) ∧
+    ((gsdcT4IntersectionMatᵀ = gsdcT4IntersectionMat ∧
+        ∀ i : Fin 6, gsdcT4IntersectionMat i i = 0) ∧
+      ∀ B : GsdcT4Flux,
+        gsdcCupSquareT4 B = 2 * gsdcPontryaginHalfT4 B ∧ gsdcCupSquareT4 B % 2 = 0) ∧
     (let B1 : GsdcT4Flux := ⟨1, 1, 0, 0, 0, 0⟩;
      gsdcPontryaginHalfT4 B1 = 1 ∧ gsdcCupSquareT4 B1 = 2 ∧
      gsdcAnomalyPhase 2 (gsdcPontryaginHalfT4 B1) = -1 ∧
      gsdcAnomalyPhase 2 (gsdcPontryaginHalfT4 B1) ≠ 1 ∧
-     gsdcAnomalyPhase 3 (gsdcCupSquareT4 B1) ≠ 1) ∧
-    (∀ (N : ℕ), 2 ≤ N → ∀ (k : ℤ), ¬ ((N : ℤ) ∣ k) →
-      gsdcAnomalyPhase N k ≠ 1 ∧
-      ∀ Z : ℂ, Z = gsdcAnomalyPhase N k * Z → Z = 0) := by
+     gsdcAnomalyPhase 3 (gsdcPontryaginHalfT4 B1) ≠ 1 ∧
+     gsdcAnomalyPhase 3 (-(2 : ℤ) * gsdcPontryaginHalfT4 B1) ≠ 1 ∧
+     (∀ p : ℤ, ¬ ((2 : ℤ) ∣ (2 * p + 1)) ∧ gsdcAnomalyPhase 2 (2 * p + 1) ≠ 1) ∧
+     (∀ p : ℤ, ¬ ((4 : ℤ) ∣ (2 * p + 3)) ∧ gsdcAnomalyPhase 4 (2 * p + 3) ≠ 1) ∧
+     ((3 : ℤ) ∣ (2 * (1 : ℤ) - 2) ∧ gsdcAnomalyPhase 3 (2 * (1 : ℤ) - 2) = 1 ∧
+       ¬ ∃ p : ℤ, ((3 : ℤ) ∣ (2 * p)) ∧ ((3 : ℤ) ∣ (2 * p + 2)))) ∧
+    ((∀ (N : ℕ), 2 ≤ N → N % 2 = 0 → ∀ (p : ℤ),
+        ¬ ((N : ℤ) ∣ (2 * p + ((N : ℤ) - 1))) ∧
+        gsdcAnomalyPhase N (2 * p + ((N : ℤ) - 1)) ≠ 1 ∧
+        ∀ Z : ℂ, Z = gsdcAnomalyPhase N (2 * p + ((N : ℤ) - 1)) * Z → Z = 0) ∧
+     (∀ (N : ℕ), 3 ≤ N → N % 2 = 1 →
+        let p : ℤ := ((N - 1) / 2 : ℕ)
+        (N : ℤ) ∣ (2 * p - ((N : ℤ) - 1)) ∧ gsdcAnomalyPhase N (2 * p - ((N : ℤ) - 1)) = 1) ∧
+     (∀ (N : ℕ), 2 ≤ N →
+        (¬ ∃ p : ℤ, ((N : ℤ) ∣ (2 * p)) ∧ ((N : ℤ) ∣ (2 * p + ((N : ℤ) - 1)))) ∧
+        (¬ ∃ p : ℤ, ((N : ℤ) ∣ (2 * p)) ∧ ((N : ℤ) ∣ (2 * p - ((N : ℤ) - 1)))) ∧
+        ∀ (k : ℤ), ¬ ((N : ℤ) ∣ k) → gsdcAnomalyPhase N k ≠ 1)) := by
   refine ⟨?_, ?_, ?_, gsdcOmegaZMod_eq_one_iff, ?_, ?_, ?_⟩
   · intro n₁ n₂ n₃ d2 d3 hchain A t
     unfold gsdcCurvature
@@ -456,14 +553,15 @@ theorem thm_gsdc_one_form_z3_center_thooft_braiding_and_mixed_anomaly :
       intro e _
       ring
     rw [hlin, gsdcOmegaZMod_add, mul_assoc]
-  · intro B
-    unfold gsdcCupSquareT4
-    omega
+  · refine ⟨gsdc_t4_intersection_symm_diag, fun B => ?_⟩
+    have hEq := gsdc_cup_square_eq_two_pontryagin B
+    exact ⟨hEq, by rw [hEq]; omega⟩
   · dsimp only
     have hP : gsdcPontryaginHalfT4 ⟨1, 1, 0, 0, 0, 0⟩ = 1 := by
       simp [gsdcPontryaginHalfT4]
     have hC : gsdcCupSquareT4 ⟨1, 1, 0, 0, 0, 0⟩ = 2 := by
-      simp [gsdcCupSquareT4, gsdcPontryaginHalfT4]
+      rw [gsdc_cup_square_eq_two_pontryagin, hP]
+      norm_num
     have hN2 : gsdcAnomalyPhase 2 1 = -1 := by
       unfold gsdcAnomalyPhase
       have harg : 2 * Real.pi * ((1 : ℤ) : ℝ) / ((2 : ℕ) : ℝ) = Real.pi := by
@@ -475,19 +573,46 @@ theorem thm_gsdc_one_form_z3_center_thooft_braiding_and_mixed_anomaly :
       have hre := congrArg Complex.re h
       simp only [Complex.neg_re, Complex.one_re] at hre
       norm_num at hre
-    have hN3ne : gsdcAnomalyPhase 3 2 ≠ 1 :=
-      gsdc_anomaly_phase_ne_one 3 (by omega) 2 (by omega)
+    have hN3_1 : gsdcAnomalyPhase 3 1 ≠ 1 :=
+      gsdc_anomaly_phase_ne_one 3 (by omega) 1 (by omega)
+    have hN3_m2 : gsdcAnomalyPhase 3 (-2) ≠ 1 :=
+      gsdc_anomaly_phase_ne_one 3 (by omega) (-2) (by omega)
+    have hEven2 : ∀ p : ℤ, ¬ ((2 : ℤ) ∣ (2 * p + 1)) ∧ gsdcAnomalyPhase 2 (2 * p + 1) ≠ 1 := by
+      intro p
+      have hd : ¬ ((2 : ℤ) ∣ (2 * p + 1)) := by rintro ⟨m, hm⟩; omega
+      exact ⟨hd, gsdc_anomaly_phase_ne_one 2 (by omega) (2 * p + 1) (by simp [hd])⟩
+    have hEven4 : ∀ p : ℤ, ¬ ((4 : ℤ) ∣ (2 * p + 3)) ∧ gsdcAnomalyPhase 4 (2 * p + 3) ≠ 1 := by
+      intro p
+      have hd : ¬ ((4 : ℤ) ∣ (2 * p + 3)) := by rintro ⟨m, hm⟩; omega
+      exact ⟨hd, gsdc_anomaly_phase_ne_one 4 (by omega) (2 * p + 3) (by simp [hd])⟩
+    have hOdd3 :
+        (3 : ℤ) ∣ (2 * (1 : ℤ) - 2) ∧ gsdcAnomalyPhase 3 (2 * (1 : ℤ) - 2) = 1 ∧
+        ¬ ∃ p : ℤ, ((3 : ℤ) ∣ (2 * p)) ∧ ((3 : ℤ) ∣ (2 * p + 2)) := by
+      refine ⟨by norm_num, ?_, ?_⟩
+      · have h0 : (2 * (1 : ℤ) - 2) = 0 := by omega
+        rw [h0]
+        unfold gsdcAnomalyPhase
+        simp only [Int.cast_zero, mul_zero, zero_div]
+        exact Vibe.Base.RealAnalysis.phaseC_zero
+      · rintro ⟨p, ⟨q1, hq1⟩, ⟨q2, hq2⟩⟩
+        omega
     rw [hP, hC]
-    exact ⟨rfl, rfl, hN2, by rw [hN2]; exact hN2ne, hN3ne⟩
-  · intro N hN k hndvd
-    have hne := gsdc_anomaly_phase_ne_one N hN k hndvd
-    refine ⟨hne, ?_⟩
-    intro Z hZ
-    have hfac : (1 - gsdcAnomalyPhase N k) * Z = 0 := by
-      linear_combination hZ
-    rcases mul_eq_zero.mp hfac with h1 | h2
-    · exact absurd (sub_eq_zero.mp h1).symm hne
-    · exact h2
+    refine ⟨rfl, rfl, hN2, by rw [hN2]; exact hN2ne, hN3_1, ?_, hEven2, hEven4, hOdd3⟩
+    simpa using hN3_m2
+  · refine ⟨?_, gsdc_gkks_odd_cancellable, ?_⟩
+    · intro N hN hEven p
+      have hndvd := (gsdc_gkks_even_uncancellable N hN hEven p).1
+      have hne := gsdc_anomaly_phase_ne_one N hN (2 * p + ((N : ℤ) - 1)) hndvd
+      refine ⟨hndvd, hne, ?_⟩
+      intro Z hZ
+      have hfac : (1 - gsdcAnomalyPhase N (2 * p + ((N : ℤ) - 1))) * Z = 0 := by
+        linear_combination hZ
+      rcases mul_eq_zero.mp hfac with h1 | h2
+      · exact absurd (sub_eq_zero.mp h1).symm hne
+      · exact h2
+    · intro N hN
+      have hg := gsdc_gkks_global_inconsistency N hN
+      exact ⟨hg.1, hg.2, fun k hndvd => gsdc_anomaly_phase_ne_one N hN k hndvd⟩
 
 /-! ## Section 2: Finite Group Hopf Algebras `ℝ[G]` and Non-Invertible `ℤ₃` Kramers-Wannier Fusion -/
 
@@ -1115,6 +1240,60 @@ private theorem gsdc_potts_kw_comm_hsd :
   unfold gsdcPottsHSD
   rw [Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_add, Matrix.add_mul, h1, h2, add_comm]
 
+private theorem gsdc_potts_psym_idem :
+    gsdcPottsPSym * gsdcPottsPSym = gsdcPottsPSym := by
+  have hsum :
+      ((1 : Matrix (ZMod 3 × ZMod 3) (ZMod 3 × ZMod 3) ℂ) + gsdcPottsEta + gsdcPottsEta ^ 2) *
+      (1 + gsdcPottsEta + gsdcPottsEta ^ 2) =
+      (3 : ℂ) • (1 + gsdcPottsEta + gsdcPottsEta ^ 2) := by
+    ext t s
+    rw [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, gsdc_potts_sum_eta_apply,
+      Fintype.sum_prod_type]
+    simp_rw [gsdc_potts_sum_eta_apply]
+    have hinner : ∀ v0 : ZMod 3,
+        (∑ v1 : ZMod 3,
+          (if t.2 - t.1 = v1 - v0 then (1 : ℂ) else 0) *
+          (if v1 - v0 = s.2 - s.1 then (1 : ℂ) else 0)) =
+        if t.2 - t.1 = s.2 - s.1 then (1 : ℂ) else 0 := by
+      intro v0
+      have hterm : ∀ v1 : ZMod 3,
+          (if t.2 - t.1 = v1 - v0 then (1 : ℂ) else 0) *
+          (if v1 - v0 = s.2 - s.1 then (1 : ℂ) else 0) =
+          if v1 = v0 + (s.2 - s.1) then
+            (if t.2 - t.1 = s.2 - s.1 then (1 : ℂ) else 0)
+          else 0 := by
+        intro v1
+        have heq : (v1 - v0 = s.2 - s.1) ↔ (v1 = v0 + (s.2 - s.1)) := by
+          constructor <;> intro h <;> linear_combination h
+        by_cases h1 : v1 = v0 + (s.2 - s.1)
+        · have h2 : v1 - v0 = s.2 - s.1 := heq.mpr h1
+          rw [ite_eq_left h1, ite_eq_left h2, h2, mul_one]
+        · have h2 : v1 - v0 ≠ s.2 - s.1 := mt heq.mp h1
+          rw [ite_eq_right h1, ite_eq_right h2, mul_zero]
+      simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    simp_rw [hinner]
+    have hcard : Fintype.card (ZMod 3) = 3 := by decide
+    rw [Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul]
+    push_cast
+    ring
+  ext t s
+  unfold gsdcPottsPSym
+  rw [Matrix.mul_apply]
+  set M : Matrix (ZMod 3 × ZMod 3) (ZMod 3 × ZMod 3) ℂ :=
+    (1 : Matrix (ZMod 3 × ZMod 3) (ZMod 3 × ZMod 3) ℂ) + gsdcPottsEta + gsdcPottsEta ^ 2
+  have hmul :
+      (∑ v : ZMod 3 × ZMod 3,
+        (((1 / 3 : ℝ) : ℂ) • M) t v * (((1 / 3 : ℝ) : ℂ) • M) v s) =
+      (((1 / 3 : ℝ) : ℂ) * ((1 / 3 : ℝ) : ℂ)) * ((M * M) t s) := by
+    rw [Matrix.mul_apply, Finset.mul_sum]
+    refine Finset.sum_congr rfl ?_
+    intro v _
+    simp only [Matrix.smul_apply, smul_eq_mul]
+    ring
+  rw [hmul, hsum, Matrix.smul_apply, Matrix.smul_apply, smul_eq_mul, smul_eq_mul]
+  push_cast
+  ring
+
 /-- **Headline Theorem 2 (Finite Group Hopf Algebras `ℝ[ℤ₃]`, `ℝ[S₃]` and Non-Invertible `ℤ₃` Kramers-Wannier Fusion):**
     1. For every finite group law `L` on `G` (instantiated concretely on both Abelian `ℤ₃` and
        non-Abelian `S₃` where `gsdcS3Mul 1 3 ≠ gsdcS3Mul 3 1`), `ℝ[G]` satisfies exact
@@ -1122,11 +1301,11 @@ private theorem gsdc_potts_kw_comm_hsd :
        homomorphism `Δ(f * h) = Δ(f) *_{H⊗H} Δ(h)`, and left/right antipode axioms
        `m ∘ (S ⊗ id) ∘ Δ = η ∘ ε` and `m ∘ (id ⊗ S) ∘ Δ = η ∘ ε`.
     2. On the `L = 2` (`dim = 9`) self-dual `ℤ₃` Potts chain, the invertible shift `η` obeys
-       `η³ = 1`, the Kramers-Wannier operator `D` obeys `D† D = 3 P_sym` (`P_sym² = P_sym`),
-       `D` annihilates the nonzero vector `|0, 0⟩ - |1, 1⟩` (proving `D` has nontrivial kernel
-       and admits no left inverse `M * D = 1`, hence is strictly non-invertible), obeys the exact
-       fusion algebra `D² = (1 + η + η²) T_shift`, and commutes identically with the self-dual
-       `ℤ₃` Potts Hamiltonian `[D, H_SD] = 0`. -/
+       `η³ = 1`, the symmetric projector obeys `P_sym² = P_sym`, the Kramers-Wannier operator `D`
+       obeys `D† D = 3 P_sym`, `D` annihilates the nonzero vector `|0, 0⟩ - |1, 1⟩` (proving `D`
+       has nontrivial kernel and admits no left inverse `M * D = 1`, hence is strictly
+       non-invertible), obeys the exact fusion algebra `D² = (1 + η + η²) T_shift`, and commutes
+       identically with the self-dual `ℤ₃` Potts Hamiltonian `[D, H_SD] = 0`. -/
 theorem thm_gsdc_hopf_algebra_and_noninvertible_z3_fusion :
     (∀ {G : Type*} [Fintype G] [DecidableEq G] (L : GsdcGroupLaw G) (f h : G → ℝ),
       gsdcHopfDeltaLeft f = gsdcHopfDeltaRight f ∧
@@ -1140,6 +1319,7 @@ theorem thm_gsdc_hopf_algebra_and_noninvertible_z3_fusion :
         gsdcHopfUnit L (gsdcHopfCounit f)) ∧
     (gsdcZ3Group.mul 1 2 = 0 ∧ gsdcS3Group.mul 1 3 ≠ gsdcS3Group.mul 3 1) ∧
     (gsdcPottsEta ^ 3 = 1 ∧
+      gsdcPottsPSym * gsdcPottsPSym = gsdcPottsPSym ∧
       gsdcPottsKWᴴ * gsdcPottsKW = (3 : ℂ) • gsdcPottsPSym ∧
       gsdcPottsKW * gsdcPottsKW = (1 + gsdcPottsEta + gsdcPottsEta ^ 2) * gsdcPottsShift ∧
       gsdcPottsKW * gsdcPottsHSD = gsdcPottsHSD * gsdcPottsKW ∧
@@ -1182,8 +1362,8 @@ theorem thm_gsdc_hopf_algebra_and_noninvertible_z3_fusion :
     have ha := gsdc_hopf_antipode L f
     exact ⟨gsdc_hopf_coassoc f, hc.1, hc.2, gsdc_hopf_bialgebra L f h, ha.1, ha.2⟩
   · exact ⟨by decide, by decide⟩
-  · exact ⟨gsdc_potts_eta_cube, gsdc_potts_kw_dag_kw, gsdc_potts_kw_sq, gsdc_potts_kw_comm_hsd,
-      hKerNe, hKerZero, hNonInv⟩
+  · exact ⟨gsdc_potts_eta_cube, gsdc_potts_psym_idem, gsdc_potts_kw_dag_kw, gsdc_potts_kw_sq,
+      gsdc_potts_kw_comm_hsd, hKerNe, hKerZero, hNonInv⟩
 
 /-! ## Section 3: 4D Spinor-Helicity, `BCJ` Color-Kinematics, `KLT` Double Copy, and Penrose Twistors -/
 
@@ -1208,6 +1388,11 @@ noncomputable def gsdcParkeTaylor4 (lam : Fin 4 → ℂ × ℂ) (a b c d : Fin 4
   (gsdcAngle (lam 0) (lam 1)) ^ 4 /
     (gsdcAngle (lam a) (lam b) * gsdcAngle (lam b) (lam c) *
      gsdcAngle (lam c) (lam d) * gsdcAngle (lam d) (lam a))
+
+/-- Explicit `Fin 4` leg-`2 ↔ 3` permutation (1-based legs `3 ↔ 4`, swapping the two positive-helicity
+    graviton legs in 4-point MHV kinematics). -/
+def gsdcSwap23 (i : Fin 4) : Fin 4 :=
+  if i.val = 2 then 3 else if i.val = 3 then 2 else i
 
 /-- 4-point Kawai-Lewellen-Tye (`KLT`) tree-level graviton double copy
     `M_4^{GR} = -s A_4^{YM}(1,2,3,4) A_4^{YM}(1,2,4,3)`. -/
@@ -1292,8 +1477,11 @@ private theorem gsdc_mandelstam_stu_zero (lam lamT : Fin 4 → ℂ × ℂ)
        exact `BCJ` kinematic Jacobi identity `n_s + n_t + n_u = 0`, exact color-ordered numerator
        reconstructions `A_4(1,2,3,4) = n_s / s - n_t / t` and `A_4(1,2,4,3) = -n_s / s + n_u / u`,
        and exact `KLT` gravitational double copy
-       `M_4^{GR} = -s A_4(1,2,3,4) A_4(1,2,4,3) = n_s² / s + n_t² / t + n_u² / u` with manifest
-       `3 ↔ 4` permutation symmetry.
+       `M_4^{GR} = -s A_4(1,2,3,4) A_4(1,2,4,3) = n_s² / s + n_t² / t + n_u² / u` with genuine
+       `Fin 4` leg-`2 ↔ 3` swap invariance `gsdcKltM4 (lam ∘ gsdcSwap23) (lamT ∘ gsdcSwap23) = gsdcKltM4 lam lamT`
+       and nontrivial `2 ↔ 3` (indices `1 ↔ 2`) crossing symmetry
+       `-(u * A_4(1,3,2,4) * A_4(1,3,4,2)) = gsdcKltM4 lam lamT` proved via momentum conservation
+       and `BCJ` relations.
     3. Exact Penrose twistor incidence theorem: any two complexified 4D spacetime points `x, y`
        incident with the same nonzero twistor `(λ, μ)` (`μ^{α̇} = -i x^{α α̇} λ_α`, `λ ≠ 0`) are
        strictly null-separated (`det(x - y) = (x - y)² = 0`). -/
@@ -1325,7 +1513,9 @@ theorem thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors :
        ns / s - nt / t = A1234 ∧
        -ns / s + nu / u = A1243 ∧
        gsdcKltM4 lam lamT = ns ^ 2 / s + nt ^ 2 / t + nu ^ 2 / u ∧
-       -(s * A1234 * A1243) = -(s * A1243 * A1234))) ∧
+       gsdcKltM4 (lam ∘ gsdcSwap23) (lamT ∘ gsdcSwap23) = gsdcKltM4 lam lamT ∧
+       -(u * gsdcParkeTaylor4 lam 0 2 1 3 * gsdcParkeTaylor4 lam 0 2 3 1) =
+         gsdcKltM4 lam lamT)) ∧
     (∀ (x y : GsdcSpacetime2x2) (lam mu : ℂ × ℂ),
       lam ≠ (0, 0) →
       gsdcTwistorIncidence x lam mu →
@@ -1437,7 +1627,7 @@ theorem thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors :
       unfold gsdcBcjNt; rw [div_eq_iff ht]; push_cast; ring
     have hnu2_u : gsdcBcjNu s t u C ^ 2 / u = (1 / 9 : ℂ) * u * (t - s) ^ 2 * C ^ 2 := by
       unfold gsdcBcjNu; rw [div_eq_iff hu]; push_cast; ring
-    refine ⟨hbcj1, hbcj2, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨hbcj1, hbcj2, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · unfold gsdcBcjNs gsdcBcjNt gsdcBcjNu
       ring
     · rw [hns_s, hnt_t, hA1234_C]
@@ -1448,7 +1638,24 @@ theorem thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors :
       change -s * A1234 * A1243 = _
       rw [hns2_s, hnt2_t, hnu2_u, hA1234_C, hA1243_C]
       linear_combination -((1 / 9 : ℂ) * C ^ 2 * (s * t + t * u + u * s) * hstu)
-    · ring
+    · have hs0 : gsdcSwap23 0 = 0 := by decide
+      have hs1 : gsdcSwap23 1 = 1 := by decide
+      have hs2 : gsdcSwap23 2 = 3 := by decide
+      have hs3 : gsdcSwap23 3 = 2 := by decide
+      unfold gsdcKltM4 gsdcParkeTaylor4
+      simp only [Function.comp_apply, hs0, hs1, hs2, hs3]
+      ring
+    · have hA1342 : gsdcParkeTaylor4 lam 0 2 3 1 = A1243 := by
+        dsimp only [A1243]
+        unfold gsdcParkeTaylor4
+        congr 1
+        unfold gsdcAngle
+        ring
+      have hbcj1' : s * A1234 = u * gsdcParkeTaylor4 lam 0 2 1 3 := hbcj1
+      rw [hA1342]
+      unfold gsdcKltM4
+      change -(u * gsdcParkeTaylor4 lam 0 2 1 3 * A1243) = -s * A1234 * A1243
+      linear_combination A1243 * hbcj1'
   · intro x y lam mu hlam hx hy
     rcases hx with ⟨hx1, hx2⟩
     rcases hy with ⟨hy1, hy2⟩
@@ -1532,6 +1739,152 @@ def gsdcBmsHarmonicDim (L : ℕ) : ℕ :=
 def gsdcQuadrupoleHarmonic (x y z : ℝ) : ℝ :=
   2 * z ^ 2 - x ^ 2 - y ^ 2
 
+/-- Minkowski metric `η = diag(1, -1, -1, -1)` on the 4D `ℓ ≤ 1` translation basis `{1, x, y, z}`. -/
+def gsdcMinkEta : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j =>
+    if i.val = 0 ∧ j.val = 0 then 1
+    else if i.val = j.val then -1
+    else 0
+
+/-- `so(3, 1)` spatial rotation generator `J_x` on `{1, x, y, z}`. -/
+def gsdcLorJx : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j =>
+    if i.val = 3 ∧ j.val = 2 then 1 else if i.val = 2 ∧ j.val = 3 then -1 else 0
+
+/-- `so(3, 1)` spatial rotation generator `J_y` on `{1, x, y, z}`. -/
+def gsdcLorJy : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j =>
+    if i.val = 1 ∧ j.val = 3 then 1 else if i.val = 3 ∧ j.val = 1 then -1 else 0
+
+/-- `so(3, 1)` spatial rotation generator `J_z` on `{1, x, y, z}`. -/
+def gsdcLorJz : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j =>
+    if i.val = 2 ∧ j.val = 1 then 1 else if i.val = 1 ∧ j.val = 2 then -1 else 0
+
+/-- `so(3, 1)` Lorentz boost generator `K_x` on `{1, x, y, z}`. -/
+def gsdcLorKx : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j =>
+    if (i.val = 0 ∧ j.val = 1) ∨ (i.val = 1 ∧ j.val = 0) then 1 else 0
+
+/-- `so(3, 1)` Lorentz boost generator `K_y` on `{1, x, y, z}`. -/
+def gsdcLorKy : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j =>
+    if (i.val = 0 ∧ j.val = 2) ∨ (i.val = 2 ∧ j.val = 0) then 1 else 0
+
+/-- `so(3, 1)` Lorentz boost generator `K_z` on `{1, x, y, z}`. -/
+def gsdcLorKz : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j =>
+    if (i.val = 0 ∧ j.val = 3) ∨ (i.val = 3 ∧ j.val = 0) then 1 else 0
+
+/-- Conformal weight-`1` `BMS₄` Lorentz boost operator `K_z` acting on a smooth function `f(x, y, z)`
+    on the celestial sphere `S²` (`x² + y² + z² = 1`) given its partial derivatives `(fx, fy, fz)`:
+    `(K_z f)(x, y, z) = z f + (1 - z²) ∂_z f - z (x ∂_x f + y ∂_y f)`. -/
+def gsdcBmsBoostKzOp (f fx fy fz : ℝ → ℝ → ℝ → ℝ) (x y z : ℝ) : ℝ :=
+  z * f x y z + (1 - z ^ 2) * fz x y z - z * (x * fx x y z + y * fy x y z)
+
+/-- Action of the conformal weight-`1` Lorentz boost `K_z` on the `ℓ = 2` quadrupole supertranslation
+    `Y_{2,0}(x, y, z) = 2 z² - x² - y²` on `S²`. -/
+def gsdcBmsKzQuadrupole (x y z : ℝ) : ℝ :=
+  gsdcBmsBoostKzOp gsdcQuadrupoleHarmonic
+    (fun x _ _ => -2 * x) (fun _ y _ => -2 * y) (fun _ _ z => 4 * z) x y z
+
+private theorem gsdc_so31_comm_jj :
+    gsdcLorJx * gsdcLorJy - gsdcLorJy * gsdcLorJx = gsdcLorJz ∧
+    gsdcLorJy * gsdcLorJz - gsdcLorJz * gsdcLorJy = gsdcLorJx ∧
+    gsdcLorJz * gsdcLorJx - gsdcLorJx * gsdcLorJz = gsdcLorJy := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    (ext i j; fin_cases i <;> fin_cases j <;>
+      (simp only [Matrix.sub_apply, Matrix.mul_apply, gsdcLorJx, gsdcLorJy, gsdcLorJz,
+        Matrix.of_apply, Fin.sum_univ_four]; norm_num))
+
+private theorem gsdc_so31_comm_kk :
+    gsdcLorKx * gsdcLorKy - gsdcLorKy * gsdcLorKx = -gsdcLorJz ∧
+    gsdcLorKy * gsdcLorKz - gsdcLorKz * gsdcLorKy = -gsdcLorJx ∧
+    gsdcLorKz * gsdcLorKx - gsdcLorKx * gsdcLorKz = -gsdcLorJy := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    (ext i j; fin_cases i <;> fin_cases j <;>
+      (simp only [Matrix.sub_apply, Matrix.neg_apply, Matrix.mul_apply, gsdcLorJx, gsdcLorJy,
+        gsdcLorJz, gsdcLorKx, gsdcLorKy, gsdcLorKz, Matrix.of_apply, Fin.sum_univ_four];
+        norm_num))
+
+private theorem gsdc_so31_comm_jk_a :
+    gsdcLorJx * gsdcLorKy - gsdcLorKy * gsdcLorJx = gsdcLorKz ∧
+    gsdcLorJy * gsdcLorKz - gsdcLorKz * gsdcLorJy = gsdcLorKx ∧
+    gsdcLorJz * gsdcLorKx - gsdcLorKx * gsdcLorJz = gsdcLorKy := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    (ext i j; fin_cases i <;> fin_cases j <;>
+      (simp only [Matrix.sub_apply, Matrix.mul_apply, gsdcLorJx, gsdcLorJy, gsdcLorJz,
+        gsdcLorKx, gsdcLorKy, gsdcLorKz, Matrix.of_apply, Fin.sum_univ_four]; norm_num))
+
+private theorem gsdc_so31_comm_jk_b :
+    gsdcLorJx * gsdcLorKz - gsdcLorKz * gsdcLorJx = -gsdcLorKy ∧
+    gsdcLorJy * gsdcLorKx - gsdcLorKx * gsdcLorJy = -gsdcLorKz ∧
+    gsdcLorJz * gsdcLorKy - gsdcLorKy * gsdcLorJz = -gsdcLorKx := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    (ext i j; fin_cases i <;> fin_cases j <;>
+      (simp only [Matrix.sub_apply, Matrix.neg_apply, Matrix.mul_apply, gsdcLorJx, gsdcLorJy,
+        gsdcLorJz, gsdcLorKx, gsdcLorKy, gsdcLorKz, Matrix.of_apply, Fin.sum_univ_four];
+        norm_num))
+
+private theorem gsdc_so31_comm_jk_diag :
+    gsdcLorJx * gsdcLorKx - gsdcLorKx * gsdcLorJx = 0 ∧
+    gsdcLorJy * gsdcLorKy - gsdcLorKy * gsdcLorJy = 0 ∧
+    gsdcLorJz * gsdcLorKz - gsdcLorKz * gsdcLorJz = 0 := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    (ext i j; fin_cases i <;> fin_cases j <;>
+      (simp only [Matrix.sub_apply, Matrix.mul_apply, Matrix.zero_apply, gsdcLorJx, gsdcLorJy,
+        gsdcLorJz, gsdcLorKx, gsdcLorKy, gsdcLorKz, Matrix.of_apply, Fin.sum_univ_four];
+        norm_num))
+
+private theorem gsdc_so31_metric_j :
+    gsdcLorJxᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorJx = 0 ∧
+    gsdcLorJyᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorJy = 0 ∧
+    gsdcLorJzᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorJz = 0 := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    (ext i j; fin_cases i <;> fin_cases j <;>
+      (simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.zero_apply,
+        gsdcLorJx, gsdcLorJy, gsdcLorJz, gsdcMinkEta, Matrix.of_apply, Fin.sum_univ_four];
+        norm_num))
+
+private theorem gsdc_so31_metric_k :
+    gsdcLorKxᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorKx = 0 ∧
+    gsdcLorKyᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorKy = 0 ∧
+    gsdcLorKzᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorKz = 0 := by
+  refine ⟨?_, ?_, ?_⟩ <;>
+    (ext i j; fin_cases i <;> fin_cases j <;>
+      (simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.zero_apply,
+        gsdcLorKx, gsdcLorKy, gsdcLorKz, gsdcMinkEta, Matrix.of_apply, Fin.sum_univ_four];
+        norm_num))
+
+private theorem gsdc_so31_comm_algebra :
+    (gsdcLorJx * gsdcLorJy - gsdcLorJy * gsdcLorJx = gsdcLorJz ∧
+      gsdcLorJy * gsdcLorJz - gsdcLorJz * gsdcLorJy = gsdcLorJx ∧
+      gsdcLorJz * gsdcLorJx - gsdcLorJx * gsdcLorJz = gsdcLorJy) ∧
+    (gsdcLorKx * gsdcLorKy - gsdcLorKy * gsdcLorKx = -gsdcLorJz ∧
+      gsdcLorKy * gsdcLorKz - gsdcLorKz * gsdcLorKy = -gsdcLorJx ∧
+      gsdcLorKz * gsdcLorKx - gsdcLorKx * gsdcLorKz = -gsdcLorJy) ∧
+    (gsdcLorJx * gsdcLorKy - gsdcLorKy * gsdcLorJx = gsdcLorKz ∧
+      gsdcLorJy * gsdcLorKz - gsdcLorKz * gsdcLorJy = gsdcLorKx ∧
+      gsdcLorJz * gsdcLorKx - gsdcLorKx * gsdcLorJz = gsdcLorKy ∧
+      gsdcLorJx * gsdcLorKz - gsdcLorKz * gsdcLorJx = -gsdcLorKy ∧
+      gsdcLorJy * gsdcLorKx - gsdcLorKx * gsdcLorJy = -gsdcLorKz ∧
+      gsdcLorJz * gsdcLorKy - gsdcLorKy * gsdcLorJz = -gsdcLorKx ∧
+      gsdcLorJx * gsdcLorKx - gsdcLorKx * gsdcLorJx = 0 ∧
+      gsdcLorJy * gsdcLorKy - gsdcLorKy * gsdcLorJy = 0 ∧
+      gsdcLorJz * gsdcLorKz - gsdcLorKz * gsdcLorJz = 0) ∧
+    (gsdcLorJxᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorJx = 0 ∧
+      gsdcLorJyᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorJy = 0 ∧
+      gsdcLorJzᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorJz = 0 ∧
+      gsdcLorKxᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorKx = 0 ∧
+      gsdcLorKyᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorKy = 0 ∧
+      gsdcLorKzᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorKz = 0) :=
+  ⟨gsdc_so31_comm_jj, gsdc_so31_comm_kk,
+    ⟨gsdc_so31_comm_jk_a.1, gsdc_so31_comm_jk_a.2.1, gsdc_so31_comm_jk_a.2.2,
+      gsdc_so31_comm_jk_b.1, gsdc_so31_comm_jk_b.2.1, gsdc_so31_comm_jk_b.2.2,
+      gsdc_so31_comm_jk_diag.1, gsdc_so31_comm_jk_diag.2.1, gsdc_so31_comm_jk_diag.2.2⟩,
+    ⟨gsdc_so31_metric_j.1, gsdc_so31_metric_j.2.1, gsdc_so31_metric_j.2.2,
+      gsdc_so31_metric_k.1, gsdc_so31_metric_k.2.1, gsdc_so31_metric_k.2.2⟩⟩
+
 private theorem gsdc_complex_div_im (a b : ℂ) (hb : b ≠ 0) :
     (a / b).im = (b.re * a.im - b.im * a.re) / Complex.normSq b := by
   have hnorm_pos : 0 < Complex.normSq b := Complex.normSq_pos.mpr hb
@@ -1592,10 +1945,15 @@ private theorem gsdc_six_cancel {M : Type*} [AddCommGroup M] (x₁ x₂ x₃ x�
     3. Exact `BMS₄` semidirect-product Lie algebra: for any Lie-algebra representation `ρ` of
        `so(3, 1)` on supertranslations `V`, supertranslations form an Abelian ideal
        `[T(f₁), T(f₂)] = 0`, Lorentz generators act covariantly `[L, T(f)] = T(ρ(L) f)`, and the
-       bracket satisfies exact antisymmetry and the Jacobi identity. On `ℓ ≤ L` celestial sphere
-       harmonics, `dim(ℓ ≤ L) = (L + 1)²`, giving the closed `4`-dimensional Poincaré translation
-       subalgebra at `L = 1` (`1 + 3 = 4`) and strictly extending Poincaré on `ℓ ≥ 2` (witnessed
-       explicitly by the `ℓ = 2` quadrupole `2 z² - x² - y²` lying outside `span{1, x, y, z}` on `S²`). -/
+       bracket satisfies exact antisymmetry `[X, Y] + [Y, X] = 0` and the Jacobi identity.
+    4. Explicit `4 × 4` `so(3, 1)` Lorentz rotation and boost generators `(J_x, J_y, J_z, K_x, K_y, K_z)`
+       on the `ℓ ≤ 1` translation basis `{1, x, y, z}` proving exact `[J_i, J_j] = ε_{ijk} J_k`,
+       `[K_i, K_j] = -ε_{ijk} J_k`, `[J_i, K_j] = ε_{ijk} K_k`, Minkowski invariance `Lᵀ η + η L = 0`,
+       exact `ℓ ≤ 1` Poincaré closure under the conformal weight-`1` boost operator `K_z` on `S²`,
+       harmonic dimension `dim(ℓ ≤ L) = (L + 1)²`, strict independence of the `ℓ = 2` quadrupole
+       `2 z² - x² - y²` from `span{ℓ ≤ 1}`, and exact `ℓ = 2 → ℓ = 3` boost leakage
+       `K_z(2 z² - x² - y²) = 5 z - 3 z³ = -(3/5)(5 z³ - 3 z) + (16/5) z` lying strictly outside
+       `span{ℓ ≤ 2}` on `S²`. -/
 theorem thm_gsdc_maxwell_sl2z_duality_and_bms_algebra :
     (∀ E B : Fin 3 → ℝ,
       gsdcMaxwellEnergy (gsdcEmDualS (E, B)).1 (gsdcEmDualS (E, B)).2 = gsdcMaxwellEnergy E B ∧
@@ -1622,15 +1980,51 @@ theorem thm_gsdc_maxwell_sl2z_duality_and_bms_algebra :
       (∀ f₁ f₂ : V, gsdcBmsBracket ρ (gsdcBmsTrans f₁) (gsdcBmsTrans f₂) = 0) ∧
       (∀ L : Matrix (Fin n) (Fin n) ℝ, ∀ f : V,
         gsdcBmsBracket ρ (gsdcBmsLor L) (gsdcBmsTrans f) = gsdcBmsTrans (ρ L f)) ∧
+      (∀ X Y : Matrix (Fin n) (Fin n) ℝ × V,
+        gsdcBmsBracket ρ X Y + gsdcBmsBracket ρ Y X = 0) ∧
       (∀ X Y Z : Matrix (Fin n) (Fin n) ℝ × V,
         gsdcBmsBracket ρ X (gsdcBmsBracket ρ Y Z) +
         gsdcBmsBracket ρ Y (gsdcBmsBracket ρ Z X) +
         gsdcBmsBracket ρ Z (gsdcBmsBracket ρ X Y) = 0)) ∧
+    ((gsdcLorJx * gsdcLorJy - gsdcLorJy * gsdcLorJx = gsdcLorJz ∧
+        gsdcLorJy * gsdcLorJz - gsdcLorJz * gsdcLorJy = gsdcLorJx ∧
+        gsdcLorJz * gsdcLorJx - gsdcLorJx * gsdcLorJz = gsdcLorJy) ∧
+      (gsdcLorKx * gsdcLorKy - gsdcLorKy * gsdcLorKx = -gsdcLorJz ∧
+        gsdcLorKy * gsdcLorKz - gsdcLorKz * gsdcLorKy = -gsdcLorJx ∧
+        gsdcLorKz * gsdcLorKx - gsdcLorKx * gsdcLorKz = -gsdcLorJy) ∧
+      (gsdcLorJx * gsdcLorKy - gsdcLorKy * gsdcLorJx = gsdcLorKz ∧
+        gsdcLorJy * gsdcLorKz - gsdcLorKz * gsdcLorJy = gsdcLorKx ∧
+        gsdcLorJz * gsdcLorKx - gsdcLorKx * gsdcLorJz = gsdcLorKy ∧
+        gsdcLorJx * gsdcLorKz - gsdcLorKz * gsdcLorJx = -gsdcLorKy ∧
+        gsdcLorJy * gsdcLorKx - gsdcLorKx * gsdcLorJy = -gsdcLorKz ∧
+        gsdcLorJz * gsdcLorKy - gsdcLorKy * gsdcLorJz = -gsdcLorKx ∧
+        gsdcLorJx * gsdcLorKx - gsdcLorKx * gsdcLorJx = 0 ∧
+        gsdcLorJy * gsdcLorKy - gsdcLorKy * gsdcLorJy = 0 ∧
+        gsdcLorJz * gsdcLorKz - gsdcLorKz * gsdcLorJz = 0) ∧
+      (gsdcLorJxᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorJx = 0 ∧
+        gsdcLorJyᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorJy = 0 ∧
+        gsdcLorJzᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorJz = 0 ∧
+        gsdcLorKxᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorKx = 0 ∧
+        gsdcLorKyᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorKy = 0 ∧
+        gsdcLorKzᵀ * gsdcMinkEta + gsdcMinkEta * gsdcLorKz = 0) ∧
+      (∀ (v : Fin 4 → ℝ) (x y z : ℝ),
+        gsdcBmsBoostKzOp (fun x y z => v 0 + v 1 * x + v 2 * y + v 3 * z)
+          (fun _ _ _ => v 1) (fun _ _ _ => v 2) (fun _ _ _ => v 3) x y z =
+        gsdcLorKz.mulVec v 0 + gsdcLorKz.mulVec v 1 * x +
+          gsdcLorKz.mulVec v 2 * y + gsdcLorKz.mulVec v 3 * z)) ∧
     (gsdcBmsHarmonicDim 1 = 4 ∧ gsdcBmsHarmonicDim 2 = 9 ∧ gsdcBmsHarmonicDim 3 = 16 ∧
       ∀ L : ℕ, gsdcBmsHarmonicDim L = (L + 1) ^ 2) ∧
-    (¬ ∃ a₀ a₁ a₂ a₃ : ℝ, ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 →
-      gsdcQuadrupoleHarmonic x y z = a₀ + a₁ * x + a₂ * y + a₃ * z) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ((¬ ∃ a₀ a₁ a₂ a₃ : ℝ, ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 →
+        gsdcQuadrupoleHarmonic x y z = a₀ + a₁ * x + a₂ * y + a₃ * z) ∧
+      (∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 →
+        gsdcBmsKzQuadrupole x y z = 5 * z - 3 * z ^ 3 ∧
+        gsdcBmsKzQuadrupole x y z = -(3 / 5 : ℝ) * (5 * z ^ 3 - 3 * z) + (16 / 5 : ℝ) * z) ∧
+      (¬ ∃ c₀ c₁ c₂ c₃ c₄ c₅ c₆ c₇ c₈ c₉ : ℝ, ∀ x y z : ℝ, x ^ 2 + y ^ 2 + z ^ 2 = 1 →
+        gsdcBmsKzQuadrupole x y z =
+          c₀ + c₁ * x + c₂ * y + c₃ * z +
+          c₄ * x ^ 2 + c₅ * y ^ 2 + c₆ * z ^ 2 +
+          c₇ * x * y + c₈ * x * z + c₉ * y * z)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro E B
     refine ⟨?_, ?_, ?_⟩
     · simp only [gsdcMaxwellEnergy, gsdcEmDualS, Fin.sum_univ_three]
@@ -1695,11 +2089,15 @@ theorem thm_gsdc_maxwell_sl2z_duality_and_bms_algebra :
       linear_combination τ.im * hdetR
     exact ⟨hden_ne, hmob_im, by rw [hmob_im]; positivity⟩
   · intro n V _ ρ hρ0 hρlie hρsub
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_⟩
     · intro f₁ f₂
       simp [gsdcBmsBracket, gsdcBmsTrans, hρ0]
     · intro L f
       simp [gsdcBmsBracket, gsdcBmsLor, gsdcBmsTrans, hρ0]
+    · intro ⟨A, u⟩ ⟨B, v⟩
+      apply Prod.ext
+      · simp only [gsdcBmsBracket, Prod.fst_add, Prod.fst_zero, sub_add_sub_cancel, sub_self]
+      · simp only [gsdcBmsBracket, Prod.snd_add, Prod.snd_zero, sub_add_sub_cancel, sub_self]
     · intro ⟨A, u⟩ ⟨B, v⟩ ⟨C, w⟩
       apply Prod.ext
       · simp only [gsdcBmsBracket, Prod.fst_add, mul_sub, sub_mul, mul_assoc]
@@ -1708,17 +2106,42 @@ theorem thm_gsdc_maxwell_sl2z_duality_and_bms_algebra :
       · simp only [gsdcBmsBracket, Prod.snd_add, hρsub, hρlie]
         exact gsdc_six_cancel (ρ A (ρ B w)) (ρ A (ρ C v)) (ρ B (ρ C u))
           (ρ C (ρ B u)) (ρ B (ρ A w)) (ρ C (ρ A v))
+  · refine ⟨gsdc_so31_comm_algebra.1, gsdc_so31_comm_algebra.2.1, gsdc_so31_comm_algebra.2.2.1,
+      gsdc_so31_comm_algebra.2.2.2, ?_⟩
+    intro v x y z
+    unfold gsdcBmsBoostKzOp
+    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_four, gsdcLorKz, Matrix.of_apply]
+    norm_num
+    ring
   · refine ⟨by rw [gsdc_bms_harmonic_dim_eq]; norm_num,
       by rw [gsdc_bms_harmonic_dim_eq]; norm_num,
       by rw [gsdc_bms_harmonic_dim_eq]; norm_num,
       gsdc_bms_harmonic_dim_eq⟩
-  · rintro ⟨a₀, a₁, a₂, a₃, h⟩
-    have hzp := h 0 0 1 (by norm_num)
-    have hzm := h 0 0 (-1) (by norm_num)
-    have hxp := h 1 0 0 (by norm_num)
-    have hxm := h (-1) 0 0 (by norm_num)
-    simp only [gsdcQuadrupoleHarmonic] at hzp hzm hxp hxm
-    linarith
+  · refine ⟨?_, ?_, ?_⟩
+    · rintro ⟨a₀, a₁, a₂, a₃, h⟩
+      have hzp := h 0 0 1 (by norm_num)
+      have hzm := h 0 0 (-1) (by norm_num)
+      have hxp := h 1 0 0 (by norm_num)
+      have hxm := h (-1) 0 0 (by norm_num)
+      simp only [gsdcQuadrupoleHarmonic] at hzp hzm hxp hxm
+      linarith
+    · intro x y z hS2
+      have hEq : gsdcBmsKzQuadrupole x y z = 5 * z - 3 * z ^ 3 := by
+        unfold gsdcBmsKzQuadrupole gsdcBmsBoostKzOp gsdcQuadrupoleHarmonic
+        linear_combination z * hS2
+      refine ⟨hEq, ?_⟩
+      rw [hEq]
+      ring
+    · rintro ⟨c₀, c₁, c₂, c₃, c₄, c₅, c₆, c₇, c₈, c₉, h⟩
+      have h1 := h 0 0 1 (by norm_num)
+      have h2 := h 0 0 (-1) (by norm_num)
+      have h3 := h (4 / 5) 0 (3 / 5) (by norm_num)
+      have h4 := h (-(4 / 5)) 0 (3 / 5) (by norm_num)
+      have h5 := h (4 / 5) 0 (-(3 / 5)) (by norm_num)
+      have h6 := h (-(4 / 5)) 0 (-(3 / 5)) (by norm_num)
+      simp only [gsdcBmsKzQuadrupole, gsdcBmsBoostKzOp, gsdcQuadrupoleHarmonic] at h1 h2 h3 h4 h5 h6
+      norm_num at h1 h2 h3 h4 h5 h6
+      linarith
 
 /-! ## Section 5: Kauffman Bracket / Jones Polynomial, Skyrmion Bogomolny Bound, and Large-`N` Scaling -/
 

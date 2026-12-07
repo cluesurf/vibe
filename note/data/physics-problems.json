@@ -19,14 +19,14 @@
     "qft_sm_coverage_inventory": {
       "total": 484,
       "derived": 44,
-      "constructed": 319,
+      "constructed": 313,
       "emergent": 21,
-      "compatible": 56,
+      "compatible": 62,
       "unresolved": 34,
       "incompatible": 10,
       "active_lean_modules": 223,
       "audited_headline_theorems": 1296,
-      "comparator_sha256": "4386ad496abda159d10570b930cad60e6ac0d94023c83b30fca3b18372d1f963"
+      "comparator_sha256": "f5bb6453cca99f9cd71837c930de43e1e3ff631a23e16b4d49c039d2aeae505e"
     },
     "gaps_surfaced_beyond_original_10": [
       "dark-matter-identity (omitted from the 41-row ledger despite LZ 2024 3.85x spin-dependent constraint in test/verify/inflation-dm-cosmo.ts)",
@@ -1115,7 +1115,7 @@
         "test/verify/algebraic-qft-modular-and-wigner.ts",
         "test/verify/generalized-symmetries-and-double-copy.ts"
       ],
-      "boundary": "Spin(10)/Z_6 quotient, strong-coupling D_4 gaps, background-field octahedral GF(3) QCA, and 56-item QFT machinery closure (44 Derived, 319 Constructed, 21 Emergent, 56 Compatible, 34 Unresolved, 10 Incompatible across 484 items); dynamical bare-rule unification stays open (VR-01)."
+      "boundary": "Spin(10)/Z_6 quotient, strong-coupling D_4 gaps, background-field octahedral GF(3) QCA, and 56-item QFT machinery closure (44 Derived, 313 Constructed, 21 Emergent, 62 Compatible, 34 Unresolved, 10 Incompatible across 484 items); dynamical bare-rule unification stays open (VR-01)."
     },
     {
       "row": 16,

@@ -630,27 +630,31 @@ function evaluateNonAbelianBrst(
   g: number,
   kappa: number,
   nGrassmann = 4,
+  xi = 1.0,
 ): BrstEvalResult {
   const A: GrassmannElement[] = []
   const c: GrassmannElement[] = []
   const dc: GrassmannElement[] = []
   const B: GrassmannElement[] = []
+  const cbar: GrassmannElement[] = []
   const F: GrassmannElement[] = []
-  const sDivA: GrassmannElement[] = []
 
   for (let a = 0; a < d; a++) {
     A.push(makeSeededParityElement(nGrassmann, true, 1000 + a * 31))
     c.push(makeSeededParityElement(nGrassmann, false, 2000 + a * 37))
     dc.push(makeSeededParityElement(nGrassmann, false, 3000 + a * 41))
     B.push(makeSeededParityElement(nGrassmann, true, 4000 + a * 43))
+    cbar.push(makeSeededParityElement(nGrassmann, false, 6000 + a * 53))
     F.push(makeSeededParityElement(nGrassmann, true, 5000 + a * 47))
-    sDivA.push(makeSeededParityElement(nGrassmann, false, 6000 + a * 53))
   }
 
   const sC: GrassmannElement[] = []
   const sA: GrassmannElement[] = []
   const sDc: GrassmannElement[] = []
   const sF: GrassmannElement[] = []
+  const sCbar: GrassmannElement[] = []
+  const sB: GrassmannElement[] = []
+  const applyBrstOnB = (_bField: GrassmannElement): GrassmannElement => GrassmannElement.zero(nGrassmann)
 
   for (let a = 0; a < d; a++) {
     let accC = GrassmannElement.zero(nGrassmann)
@@ -675,15 +679,21 @@ function evaluateNonAbelianBrst(
       }
     }
     const dca = dc[a]
-    assert(dca !== undefined, 'dc[a] bounds')
+    const ba = B[a]
+    assert(dca !== undefined && ba !== undefined, 'dc[a]/B[a] bounds')
     sC.push(accC.scale(-g * kappa))
     sA.push(dca.add(accA.scale(g)))
     sDc.push(accDc.scale(-g * kappa))
     sF.push(accF.scale(g))
+    sCbar.push(ba)
+    sB.push(applyBrstOnB(ba))
   }
 
   let normS2A = 0
   let normS2C = 0
+  let normS2Cbar = 0
+  let normS2B = 0
+  const s2A: GrassmannElement[] = []
   for (let a = 0; a < d; a++) {
     let accS2C = GrassmannElement.zero(nGrassmann)
     let accS2A = GrassmannElement.zero(nGrassmann)
@@ -698,16 +708,23 @@ function evaluateNonAbelianBrst(
         const sab = sA[b]
         const ab = A[b]
         assert(scb && sce && cb && ce && sab && ab, 'BRST s2 field bounds')
-        accS2C = accS2C.add(scb.mul(ce).sub(cb.mul(sce)).scale(fab))
-        accS2A = accS2A.add(sab.mul(ce).add(ab.mul(sce)).scale(fab))
+        accS2C = accS2C.add(scb.mul(ce).add(cb.parity().mul(sce)).scale(fab))
+        accS2A = accS2A.add(sab.mul(ce).add(ab.parity().mul(sce)).scale(fab))
       }
     }
     const sdca = sDc[a]
-    assert(sdca !== undefined, 'sDc[a] bounds')
+    const scbara = sCbar[a]
+    const sba = sB[a]
+    assert(sdca !== undefined && scbara !== undefined && sba !== undefined, 'sDc/sCbar/sB bounds')
     const s2cA = accS2C.scale(-g * kappa)
     const s2aA = sdca.add(accS2A.scale(g))
+    const s2cbarA = applyBrstOnB(scbara)
+    const s2bA = applyBrstOnB(sba)
+    s2A.push(s2aA)
     normS2C = Math.max(normS2C, s2cA.normInf())
     normS2A = Math.max(normS2A, s2aA.normInf())
+    normS2Cbar = Math.max(normS2Cbar, s2cbarA.normInf())
+    normS2B = Math.max(normS2B, s2bA.normInf())
   }
 
   let sLym = GrassmannElement.zero(nGrassmann)
@@ -715,19 +732,31 @@ function evaluateNonAbelianBrst(
   for (let a = 0; a < d; a++) {
     const fa = F[a]
     const sfa = sF[a]
+    const aa = A[a]
+    const saa = sA[a]
+    const s2aa = s2A[a]
     const ba = B[a]
-    const sda = sDivA[a]
-    assert(fa && sfa && ba && sda, 'Lagrangian field bounds')
+    const sba = sB[a]
+    const cbara = cbar[a]
+    const scbara = sCbar[a]
+    assert(fa && sfa && aa && saa && s2aa && ba && sba && cbara && scbara, 'Lagrangian field bounds')
     sLym = sLym.add(sfa.mul(fa).add(fa.mul(sfa)).scale(-0.25))
-    s2Psi = s2Psi.add(ba.mul(sda).sub(ba.mul(sda)))
+    // Full graded-Leibniz s(s Psi) on s Psi = sum_a (B^a (A^a + (xi/2) B^a) - cbar^a (s A^a)):
+    //   (s B^a)(A^a + (xi/2) B^a) + alpha(B^a)(s A^a + (xi/2) s B^a)
+    //   - (s cbar^a)(s A^a) - alpha(cbar^a)(s^2 A^a)
+    const term1 = sba.mul(aa.add(ba.scale(0.5 * xi)))
+    const term2 = ba.parity().mul(saa.add(sba.scale(0.5 * xi)))
+    const term3 = scbara.mul(saa)
+    const term4 = cbara.parity().mul(s2aa)
+    s2Psi = s2Psi.add(term1.add(term2).sub(term3.add(term4)))
   }
 
   const sLeff = sLym.add(s2Psi)
   return {
     normS2A,
     normS2C,
-    normS2Cbar: 0,
-    normS2B: 0,
+    normS2Cbar,
+    normS2B,
     normSLym: sLym.normInf(),
     normSLeff: sLeff.normInf(),
   }
@@ -747,9 +776,13 @@ function gate2NonAbelianBrstNilpotency(): void {
 
   assertAbsClose(resSu2.normS2A, 0, 1e-14, 'SU(2) ||s^2 A||')
   assertAbsClose(resSu2.normS2C, 0, 1e-14, 'SU(2) ||s^2 c||')
+  assertAbsClose(resSu2.normS2Cbar, 0, 1e-14, 'SU(2) ||s^2 cbar||')
+  assertAbsClose(resSu2.normS2B, 0, 1e-14, 'SU(2) ||s^2 B||')
   assertAbsClose(resSu2.normSLeff, 0, 1e-14, 'SU(2) ||s L_eff||')
   assertAbsClose(resSu3.normS2A, 0, 1e-14, 'SU(3) ||s^2 A||')
   assertAbsClose(resSu3.normS2C, 0, 1e-14, 'SU(3) ||s^2 c||')
+  assertAbsClose(resSu3.normS2Cbar, 0, 1e-14, 'SU(3) ||s^2 cbar||')
+  assertAbsClose(resSu3.normS2B, 0, 1e-14, 'SU(3) ||s^2 B||')
   assertAbsClose(resSu3.normSLeff, 0, 1e-14, 'SU(3) ||s L_eff||')
 
   recordGate(
@@ -933,7 +966,7 @@ function gate3KugoOjimaCohomology(): void {
     'Tier A',
     'Kugo-Ojima Quartet Cohomology & Indefinite-Metric Norm Positivity (7.12, 9.12)',
     true,
-    `ker(Q_B) spectrum: 3 positive (+1) + 2 null (0), min_eig=${ok.kerMinEig.toExponential(1)}, Z_quartet(0.5)=${ok.zQuartetQ05.toFixed(12)}; bosonic-ghost control: min_eig=${bad.kerMinEig.toFixed(3)}, Z=${bad.zQuartetQ05.toFixed(2)}`,
+    `ker(Q_B) spectrum: 3 positive (+1) + 2 null (0), min_eig=${ok.kerMinEig.toExponential(1)}, Z_quartet(0.5)=${ok.zQuartetQ05.toFixed(12)}; unprojected Krein (Q_B absent) + bosonic-ghost control: min_eig=${bad.kerMinEig.toFixed(3)}, Z=${bad.zQuartetQ05.toFixed(2)}`,
     t0,
   )
 }
@@ -1678,12 +1711,14 @@ function findExplicitGribovCopyPair3D(L: number, basis: readonly (readonly numbe
 }
 
 // 4D D_4 lattice Faddeev-Popov check on 8-site periodic D_4 cell (24 nearest-neighbor links)
+// with exact divergence-free background constructed from oriented triangle curls (div A = 0 at every site)
 function evaluateD4LatticeFpConvexity(): {
   readonly lam0: number
   readonly alphaStar: number
   readonly lamMidConvex: number
+  readonly maxDivD4: number
 } {
-  // 8-site 4D periodic D_4 sublattice: points x in {0,1,2,3}^4 with even sum mod 2 -> 8 sites in Z_2^4 (even parity)!
+  // 8-site 4D periodic D_4 sublattice: points x in {0,1}^4 with even sum mod 2 -> 8 sites in Z_2^4 (even parity)
   const sites: [number, number, number, number][] = []
   for (let a = 0; a < 2; a++) {
     for (let b = 0; b < 2; b++) {
@@ -1696,8 +1731,9 @@ function evaluateD4LatticeFpConvexity(): {
   }
   const nSites = sites.length // 8
   assert(nSites === 8, 'D_4 mod-2 torus has 8 sites')
-  // Edges connect sites at Hamming distance 2 (12 directed pairs -> 24 undirected edges / 6 pairs per site)
+  // Undirected edges (u < v) connect sites at Hamming distance 2 (24 edges total, 6 per site)
   const edges: [number, number][] = []
+  const edgeIndex = new Map<string, number>()
   for (let i = 0; i < nSites; i++) {
     const si = sites[i]
     assert(si !== undefined, 'si')
@@ -1706,14 +1742,96 @@ function evaluateD4LatticeFpConvexity(): {
       assert(sj !== undefined, 'sj')
       let ham = 0
       for (let k = 0; k < 4; k++) if (si[k] !== sj[k]) ham++
-      if (ham === 2) edges.push([i, j])
+      if (ham === 2) {
+        edgeIndex.set(`${i},${j}`, edges.length)
+        edges.push([i, j])
+      }
     }
   }
   assert(edges.length === 24, `D_4 8-site graph has 24 edges, got ${edges.length}`)
+
+  // Enumerate all 32 oriented triangles (u < v < w) in the 8-site D_4 graph
+  const triangles: [number, number, number][] = []
+  for (let u = 0; u < nSites; u++) {
+    for (let v = u + 1; v < nSites; v++) {
+      if (!edgeIndex.has(`${u},${v}`)) continue
+      for (let w = v + 1; w < nSites; w++) {
+        if (edgeIndex.has(`${u},${w}`) && edgeIndex.has(`${v},${w}`)) {
+          triangles.push([u, v, w])
+        }
+      }
+    }
+  }
+  assert(triangles.length === 32, `D_4 8-site graph has 32 triangles, got ${triangles.length}`)
+
+  const buildDivFreeD4Field = (alpha: number, phase: number): number[][] => {
+    const edgeField: number[][] = Array.from({ length: edges.length }, () => [0, 0, 0])
+    const addDirected = (from: number, to: number, c: number, val: number): void => {
+      if (from < to) {
+        const idx = edgeIndex.get(`${from},${to}`)
+        assert(idx !== undefined, 'd4 edge lookup')
+        const ef = edgeField[idx]
+        assert(ef !== undefined, 'd4 ef')
+        ef[c] = getAt(ef, c) + val
+      } else {
+        const idx = edgeIndex.get(`${to},${from}`)
+        assert(idx !== undefined, 'd4 rev edge lookup')
+        const ef = edgeField[idx]
+        assert(ef !== undefined, 'd4 rev ef')
+        ef[c] = getAt(ef, c) - val
+      }
+    }
+    // Sum triangle curls (u -> v -> w -> u): each closed cycle contributes exact zero divergence at every vertex
+    for (let tIdx = 0; tIdx < triangles.length; tIdx++) {
+      const tri = triangles[tIdx]
+      assert(tri !== undefined, 'tri')
+      const [u, v, w] = tri
+      const wColor: readonly [number, number, number] = [
+        alpha * 0.25 * Math.cos(0.7 * tIdx + phase),
+        alpha * 0.25 * Math.sin(1.1 * tIdx - phase),
+        alpha * 0.25 * Math.cos(1.3 * tIdx + 0.5 * phase),
+      ]
+      for (let c = 0; c < 3; c++) {
+        const wc = getAt(wColor, c)
+        addDirected(u, v, c, wc)
+        addDirected(v, w, c, wc)
+        addDirected(w, u, c, wc)
+      }
+    }
+    return edgeField
+  }
+
+  const maxDivD4Field = (edgeField: readonly (readonly number[])[]): number => {
+    const divAt: number[][] = Array.from({ length: nSites }, () => [0, 0, 0])
+    for (let eIdx = 0; eIdx < edges.length; eIdx++) {
+      const edge = edges[eIdx]
+      const aVec = edgeField[eIdx]
+      assert(edge !== undefined && aVec !== undefined, 'd4 div edge')
+      const [u, v] = edge
+      const du = divAt[u]
+      const dv = divAt[v]
+      assert(du !== undefined && dv !== undefined, 'd4 div sites')
+      for (let c = 0; c < 3; c++) {
+        const val = getAt(aVec, c)
+        du[c] = getAt(du, c) + val
+        dv[c] = getAt(dv, c) - val
+      }
+    }
+    let mx = 0
+    for (let s = 0; s < nSites; s++) {
+      const ds = divAt[s]
+      assert(ds !== undefined, 'ds')
+      for (let c = 0; c < 3; c++) {
+        mx = Math.max(mx, Math.abs(getAt(ds, c)))
+      }
+    }
+    return mx
+  }
+
   const fSu2 = buildSu2Structure()
   const basis = buildZeroModeProjectorBasis(nSites)
 
-  const buildD4Mat = (alpha: number, phase: number): number[][] => {
+  const buildD4MatFromField = (edgeField: readonly (readonly number[])[]): number[][] => {
     const dim = nSites * 3
     const m: number[][] = Array.from({ length: dim }, () => new Array<number>(dim).fill(0))
     const addE = (i: number, j: number, v: number): void => {
@@ -1723,7 +1841,8 @@ function evaluateD4LatticeFpConvexity(): {
     }
     for (let eIdx = 0; eIdx < edges.length; eIdx++) {
       const edge = edges[eIdx]
-      assert(edge !== undefined, 'edge')
+      const aVec = edgeField[eIdx]
+      assert(edge !== undefined && aVec !== undefined, 'edge')
       const [u, v] = edge
       for (let a = 0; a < 3; a++) {
         addE(u * 3 + a, u * 3 + a, 1)
@@ -1731,11 +1850,6 @@ function evaluateD4LatticeFpConvexity(): {
         addE(u * 3 + a, v * 3 + a, -1)
         addE(v * 3 + a, u * 3 + a, -1)
       }
-      const aVec = [
-        alpha * Math.cos(0.7 * eIdx + phase),
-        alpha * Math.sin(1.1 * eIdx - phase),
-        alpha * Math.cos(1.3 * eIdx + 0.5 * phase),
-      ]
       for (let a = 0; a < 3; a++) {
         for (let b = 0; b < 3; b++) {
           let cpl = 0
@@ -1750,28 +1864,49 @@ function evaluateD4LatticeFpConvexity(): {
     return m
   }
 
-  const lamOf = (alpha: number, phase: number): number => {
-    const red = projectToReduced(buildD4Mat(alpha, phase), basis)
+  const lamOfField = (edgeField: readonly (readonly number[])[]): number => {
+    const red = projectToReduced(buildD4MatFromField(edgeField), basis)
     return getAt(symmetricJacobiEigen(red, 40).values, 0)
   }
 
-  const lam0 = lamOf(0, 0)
+  const unitFieldA = buildDivFreeD4Field(1.0, 0.0)
+  const unitFieldB = buildDivFreeD4Field(1.0, 1.3)
+  const scaleD4Field = (ef: readonly (readonly number[])[], alpha: number): number[][] =>
+    ef.map((vec) => vec.map((v) => alpha * v))
+
+  const lam0 = lamOfField(scaleD4Field(unitFieldA, 0))
   let lo = 0
   let hi = 4.0
-  assert(lamOf(hi, 0) < 0, 'D_4 horizon upper bracket must be negative')
+  while (lamOfField(scaleD4Field(unitFieldA, hi)) >= 0 && hi < 64.0) {
+    hi *= 2.0
+  }
+  assert(lamOfField(scaleD4Field(unitFieldA, hi)) < 0, 'D_4 horizon upper bracket must be negative')
   for (let iter = 0; iter < 50; iter++) {
     const mid = 0.5 * (lo + hi)
-    if (lamOf(mid, 0) > 0) lo = mid
+    if (lamOfField(scaleD4Field(unitFieldA, mid)) > 0) lo = mid
     else hi = mid
   }
   const alphaStar = 0.5 * (lo + hi)
 
-  // Midpoint convex combination of two fields strictly inside Omega
-  const m1 = buildD4Mat(0.6 * alphaStar, 0.0)
-  const m2 = buildD4Mat(0.6 * alphaStar, 1.3)
-  const mMid = m1.map((row, i) => row.map((v, j) => 0.5 * v + 0.5 * getMat(m2, i, j)))
-  const lamMidConvex = getAt(symmetricJacobiEigen(projectToReduced(mMid, basis), 40).values, 0)
-  return { lam0, alphaStar, lamMidConvex }
+  // Midpoint convex combination of two exact divergence-free fields strictly inside Omega
+  const f1 = scaleD4Field(unitFieldA, 0.6 * alphaStar)
+  const f2 = scaleD4Field(unitFieldB, 0.6 * alphaStar)
+  const fMid = f1.map((vec, eIdx) => {
+    const v2 = f2[eIdx]
+    assert(v2 !== undefined, 'f2 edge')
+    return vec.map((v1, c) => 0.5 * v1 + 0.5 * getAt(v2, c))
+  })
+  const maxDivD4 = Math.max(maxDivD4Field(f1), maxDivD4Field(f2), maxDivD4Field(fMid))
+  assert(maxDivD4 < 1e-13, `4D D_4 lattice field must satisfy exact div A = 0, got ${maxDivD4}`)
+
+  const lam1 = lamOfField(f1)
+  const lam2 = lamOfField(f2)
+  const lamMidConvex = lamOfField(fMid)
+  assert(
+    lam1 > 0 && lam2 > 0 && lamMidConvex >= 0.5 * (lam1 + lam2) - 1e-11,
+    `4D D_4 Gribov convexity violated: lam1=${lam1}, lam2=${lam2}, lamMid=${lamMidConvex}`,
+  )
+  return { lam0, alphaStar, lamMidConvex, maxDivD4 }
 }
 
 let CACHED_FP_ALPHA_STAR_3D = 0
@@ -1838,16 +1973,16 @@ function gate5LatticeFaddeevPopovAndGribov(): void {
   assert(copies.div1 < 1e-13 && copies.div2 < 1e-13, `Both Gribov copies must satisfy Landau gauge: ${copies.div1}, ${copies.div2}`)
   assert(copies.lamMin1 > 0 && copies.lamMin2 < 0, `Copy 1 must be inside Omega and Copy 2 outside: ${copies.lamMin1}, ${copies.lamMin2}`)
 
-  // 4D D_4 lattice Faddeev-Popov horizon & convexity check
+  // 4D D_4 lattice Faddeev-Popov horizon & convexity check (exact divergence-free triangle curls)
   const d4 = evaluateD4LatticeFpConvexity()
-  assert(d4.lam0 > 0 && d4.alphaStar > 0 && d4.lamMidConvex > 0, '4D D_4 Gribov region check')
+  assert(d4.lam0 > 0 && d4.alphaStar > 0 && d4.lamMidConvex > 0 && d4.maxDivD4 < 1e-13, '4D D_4 Gribov region check')
 
   recordGate(
     'BRST-G5',
     'Tier B',
     'Lattice Faddeev-Popov M_FP(A), Explicit Gribov Copies, Convexity & Horizon H(A) (9.11, 9.14)',
     true,
-    `3D L=3: alpha_*=${alphaStar.toFixed(5)}, H(0.3->0.995 alpha_*)=${hLow.toFixed(2)}->${hNear.toFixed(1)}, Gribov copy deltaF=${copies.copySep.toFixed(2)} (lam1=+${copies.lamMin1.toFixed(3)} in Omega vs lam2=${copies.lamMin2.toFixed(3)} outside, plaqDiff=${copies.maxPlaqDiff.toExponential(1)}); 4D D_4: alpha_*=${d4.alphaStar.toFixed(5)}, lam_mid=${d4.lamMidConvex.toFixed(4)}`,
+    `3D L=3: alpha_*=${alphaStar.toFixed(5)}, H(0.3->0.995 alpha_*)=${hLow.toFixed(2)}->${hNear.toFixed(1)}, Gribov copy deltaF=${copies.copySep.toFixed(2)} (lam1=+${copies.lamMin1.toFixed(3)} in Omega vs lam2=${copies.lamMin2.toFixed(3)} outside, plaqDiff=${copies.maxPlaqDiff.toExponential(1)}); 4D D_4: maxDiv=${d4.maxDivD4.toExponential(1)}, alpha_*=${d4.alphaStar.toFixed(5)}, lam_mid=${d4.lamMidConvex.toFixed(4)}`,
     t0,
   )
 }
@@ -2516,20 +2651,21 @@ async function gate7MutantsAndLeanAudit(): Promise<void> {
     {
       id: 'BRST-M2',
       name: 'brst_ghost_factor_corrupted_breaks_s2A',
-      description: 'Corrupting BRST ghost factor kappa = 0.5 -> 1.0 breaks s^2 A = 0 on SU(3)',
+      description: 'Corrupting BRST ghost factor kappa = 0.5 -> 1.0 breaks s^2 A = 0 and s(s Psi) = 0 on SU(3)',
       run: () => {
         const fSu3 = buildSu3Structure()
         const bad = evaluateNonAbelianBrst(fSu3, 8, 1.22, 1.0, 4)
         assertNumericMutantRejected(bad.normS2A, 0, 1e-6, 'corrupted kappa=1.0 ||s^2 A||')
+        assertNumericMutantRejected(bad.normSLeff, 0, 1e-6, 'corrupted kappa=1.0 ||s L_eff||')
       },
     },
     {
       id: 'BRST-M3',
       name: 'kugo_ojima_bosonic_ghost_breaks_norm_positivity',
-      description: 'Switching ghosts to wrong-sign bosonic statistics produces negative-norm states and Z_quartet != 1',
+      description: 'Unprojected Krein space (Q_B absent) plus wrong-sign bosonic ghost statistics exposes negative-norm states and Z_quartet = 16 != 1',
       run: () => {
         const bad = evaluateKugoOjima(true)
-        assertMutantRejected(() => bad.kerMinEig >= -1e-9, 'bosonic ghost norm positivity')
+        assertMutantRejected(() => bad.kerMinEig >= -1e-9, 'unprojected Krein norm positivity')
         assertNumericMutantRejected(bad.zQuartetQ05, 1.0, 1e-6, 'bosonic ghost Z_quartet')
       },
     },

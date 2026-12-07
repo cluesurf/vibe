@@ -28,7 +28,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Relativistic Bound States, Operator Product Expansion and Trace Anomaly
 
-Scope: Exact Wick-Cutkosky ladder Bethe-Salpeter spectrum, differential eigenfunctions, Rydberg reduction and rainbow-ladder chiral GMOR pion identities; exact Mathlib `HasDerivAt` Callan-Symanzik PDE solutions, 1-loop `O(N)` Wilson-Fisher `4 - ε` fixed point and stability, Zamolodchikov `c`-theorem monotonicity and 4D Cardy `a`-anomaly decoupling; exact dilatation `HasDerivAt` derivation of the QCD/QED trace anomaly and Ji proton mass sum rule; and exact `N_c = 3` `'t Hooft` anomaly matching plus finite-mode and matrix heat-kernel Fujikawa chiral Jacobian invariance.
+Scope: Exact Wick-Cutkosky ladder Bethe-Salpeter spectrum, differential eigenfunctions, Rydberg reduction and linearized rainbow-ladder chiral GMOR pion derivation. Exact Mathlib `HasDerivAt` Callan-Symanzik PDE solutions, 1-loop `O(N)` Wilson-Fisher `4 - ε` fixed point and stability for `V(φ) = (g / 8) (φ²)²`, Zamolodchikov `c`-theorem monotonicity and 4D Cardy `a`-anomaly decoupling. Exact dilatation `HasDerivAt` derivation of the QCD/QED trace anomaly and `4 × 4` Lorentz-tensor Ji proton mass decomposition. Exact `N_c = 3` `'t Hooft` anomaly matching plus finite-mode, `2 × 2` chiral-block and matrix heat-kernel Fujikawa chiral Jacobian invariance.
 Does not prove: Non-perturbative 3+1D QCD jet hadronization, continuum 4D Yang-Mills mass gap existence, or all-orders multi-loop anomalous dimension mixing matrices.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.RealAnalysis` with four
@@ -43,37 +43,45 @@ Headline theorems:
    the Dirichlet eigenfunctions `g₁(z) = 1 - z²`, `g₂(z) = z (1 - z²)`, and
    `g₃(z) = (1 - z²)(5 z² - 1)` solve `(1 - z²) g''(z) + λ_n g(z) = 0` (`λ₁ = 2, λ₂ = 6, λ₃ = 12`)
    with `g_n(±1) = 0`, exact non-relativistic positronium Rydberg reduction `E_n = -m α² / (4 n²)`,
-   and exact chiral-limit rainbow-ladder axial Ward-Takahashi / Gell-Mann-Oakes-Renner (GMOR)
-   identities: any nontrivial chiral gap solution `K B = B` yields an exact `P² = 0` massless
-   Goldstone pion BSE eigenmode `E_π = B / f_π`, and leading quark-mass perturbation satisfies
-   `f_π² m_π² = -2 m_q ⟨q̄q⟩` with exact constant linear slope `d(m_π²)/d(m_q) = -2 ⟨q̄q⟩ / f_π² > 0`.
+   and genuine finite-grid rainbow-ladder axial Ward-Takahashi and Gell-Mann-Oakes-Renner (GMOR)
+   derivations: any nontrivial chiral gap solution `K_gap B = B` yields an exact `P² = 0` massless
+   Goldstone pion BSE eigenmode `E_π = B / f_π`, exact finite-`m_q` contraction of the perturbed
+   gap and BSE equations yields the nonperturbative mass relation, and contracting the linearized
+   perturbed gap and BSE equations with `Bᵀ D⁻¹` using `Gᵀ = G` and `K_gap B = B` derives
+   `(s / 4) ∑_j w_j B_j² / D_j² = ∑_j w_j B_j / D_j`, i.e., `f_π² (s m_q) = -2 m_q ⟨q̄q⟩` with
+   `f_π² = 2 N_c ∑_j w_j B_j² / D_j²` and `⟨q̄q⟩ = -4 N_c ∑_j w_j B_j / D_j`.
 2. `Vibe.BoundStatesOPEAndTraceAnomaly.thm_bota_callan_symanzik_wilson_fisher_and_c_theorem`:
    Exact Mathlib `HasDerivAt` proof that `G(μ, g) = G₀(u(ln(μ/μ₀), g)) exp(-n J(ln(μ/μ₀), g))`
    solves the Callan-Symanzik PDE `μ ∂_μ G + β(g) ∂_g G + n γ(g) G = 0` together with the closed-form
-   1-loop instantiation `β(g) = b g²`, `γ(g) = c g`; existence, uniqueness, and IR stability
-   (`β'(g_*) = +ε > 0`, Gaussian `β'(0) = -ε < 0`) of the 1-loop `O(N)` Wilson-Fisher fixed point
-   `g_* = 16 π² ε / (N + 8)` and exact `O(ε)` exponents `ν⁻¹`, `η` for `N = 1, 2, 3`; and exact
-   Zamolodchikov `c`-theorem monotonicity `dc/dt = -βᵀ G β ≤ 0` (`< 0` for `β ≠ 0`, `c(t) ≤ c(0)`)
-   plus 4D Cardy `a`-anomaly positivity `Δa = a_UV - a_IR > 0` across massive-field decoupling and
-   `N_c = 3` QCD confinement (`N_f = 2, 3`).
+   1-loop instantiation `β(g) = b g²`, `γ(g) = c g`. Also proves existence, uniqueness, and IR
+   stability (`β'(g_*) = +ε > 0`, Gaussian `β'(0) = -ε < 0`) of the 1-loop `O(N)` Wilson-Fisher
+   fixed point `g_* = 16 π² ε / (N + 8)` in the `V(φ) = (g / 8) (φ²)²` normalization and exact
+   `O(ε)` exponents `ν⁻¹`, `η` for `N = 1, 2, 3`, plus exact Zamolodchikov `c`-theorem monotonicity
+   `dc/dt = -βᵀ G β ≤ 0` (`< 0` for `β ≠ 0`, `c(t) ≤ c(0)`) and 4D Cardy `a`-anomaly positivity
+   `Δa = a_UV - a_IR > 0` across massive-field decoupling and `N_c = 3` QCD confinement (`N_f = 2, 3`).
 3. `Vibe.BoundStatesOPEAndTraceAnomaly.thm_bota_trace_anomaly_and_proton_mass_decomposition`:
    Exact Mathlib `HasDerivAt` dilatation derivation of the gauge-plus-fermion trace anomaly
    `T^μ_μ = -∂_σ ℒ_dil(σ)|_{σ=0} = (β(g)/(2g)) F_can² + (1 + γ_m) ∑_f m_f q̄_f q_f` from the
-   renormalized scale-transformed effective Lagrangian; asymptotic-freedom negativity
+   renormalized scale-transformed effective Lagrangian. Also proves asymptotic-freedom negativity
    `β_QCD(g) < 0` for `N_f < (11/2) N_c` (`16.5` for `N_c = 3`), yielding strictly positive
-   chiral-limit trace-anomaly mass generation `M_trace = -(β/(2g)) ⟨p| F_E² |p⟩ / (2 M_p) > 0`;
-   and exact Ji/trace proton mass sum rule `M_p = M_q + M_trace` with virial split
-   `M_trace = (3/4)(M_p - M_q) + (1/4)(M_p - M_q)`.
+   chiral-limit trace-anomaly mass generation
+   `M_trace = (β/(2g)) ⟨p| F_M² |p⟩_conn / (2 M_p) = -(β/(2g)) ΔF²_sub / (2 M_p) > 0` from the
+   positive vacuum-subtracted condensate depletion `ΔF²_sub = -⟨p| F_M² |p⟩_conn = -⟨p| F_E² |p⟩_conn > 0`
+   (and negative `M_trace < 0` at `N_f = 17`), plus the genuine `4 × 4` Minkowski-tensor Ji
+   decomposition `T^{μν} = \bar{T}^{μν} + (1/4) η^{μν} T^α_α` (`η_{μν} \bar{T}^{μν} = 0`) deriving
+   `T^{00} = T^α_α = M_p`, `\bar{T}^{00} = (3/4) M_p`, and `(1/4) η^{00} T^α_α = (1/4) M_p` from
+   rest-frame isotropy `T^{ij} = 0`.
 4. `Vibe.BoundStatesOPEAndTraceAnomaly.thm_bota_thooft_anomaly_matching_and_fujikawa_jacobian`:
    Exact UV-to-IR `'t Hooft` anomaly matching for `N_c = 3` QCD: `SU(3)_L³` quark anomaly `A_UV = 3`
    matching the WZW octet `N_WZW = 3`, `SU(2)_L² × U(1)_B` mixed anomaly `3 · (1/3) · (1/2) = 1/2`
    matching the proton-neutron doublet (with `N_c = 3` uniquely selected for `B_q = 1/3`), and exact
    vanishing of the `SU(3)` baryon-octet cubic anomalies `Tr_8(Y³) = 0 ≠ -2/3` and
-   `Tr_8(Y I_3²) = 0 ≠ 1/2` forcing spontaneous chiral symmetry breaking for `N_f = 3`; plus exact
-   finite-mode Fujikawa chiral Jacobian identities for any symmetric `D` with `D γ₅ + γ₅ D = 0`
+   `Tr_8(Y I_3²) = 0 ≠ 1/2` forcing spontaneous chiral symmetry breaking for `N_f = 3`. Also proves
+   exact finite-mode Fujikawa chiral Jacobian identities for any symmetric `D` with `D γ₅ + γ₅ D = 0`
    (nonzero eigenvalue pairing `D(γ₅ ψ) = -λ(γ₅ ψ)`, exact chirality orthogonality `⟨ψ, γ₅ ψ⟩ = 0`,
-   exact matrix heat-kernel cancellation `Tr(γ₅ D^{2k}) = 0` for all `k ≥ 1`, and strict
-   `M`-independence `Tr(γ₅ e^{-D²/M²}) = n_+ - n_- = ind(D)` for every `M > 0`).
+   exact matrix heat-kernel cancellation `Tr(γ₅ D^{2k}) = 0` for all `k ≥ 1`), explicit `2 × 2`
+   chiral Dirac block heat-kernel cancellation `Tr(γ₅ e^{-D_k²/M²}) = 0` from `D_k² = λ_k² I₂`, and
+   strict `M`-independence `Tr(γ₅ e^{-D²/M²}) = n_+ - n_-` with `HasDerivAt ... 0 M` for every `M > 0`.
 -/
 
 set_option autoImplicit false
@@ -210,9 +218,205 @@ noncomputable def botaPositroniumRydberg (m α : ℝ) (n : ℕ) : ℝ :=
 noncomputable def botaWickWeakBindingMassSq (m α : ℝ) (n : ℕ) : ℝ :=
   4 * m ^ 2 * (1 - α ^ 2 / (4 * ((n : ℝ) ^ 2)))
 
-/-- Leading-order GMOR squared pion mass `m_π²(m_q) = -2 m_q ⟨q̄q⟩ / f_π²`. -/
-noncomputable def botaGmorPionMassSq (fPi qqbar mq : ℝ) : ℝ :=
-  -(2 * mq * qqbar) / fPi ^ 2
+/-- Weighted rainbow-ladder gap/BSE integral operator `(K_gap v)_i = ∑_j G_{i j} (w_j / D_j) v_j`. -/
+noncomputable def botaRainbowGapOp {N : ℕ} (G : Matrix (Fin N) (Fin N) ℝ)
+    (w D v : Fin N → ℝ) : Fin N → ℝ :=
+  fun i => ∑ j : Fin N, G i j * (w j / D j) * v j
+
+/-- Canonical BSE pion decay constant squared `f_π² = 2 N_c ∑_j w_j B_j² / D_j²` (`N_c = 3`). -/
+noncomputable def botaRainbowFPiSq {N : ℕ} (w B D : Fin N → ℝ) : ℝ :=
+  6 * ∑ j : Fin N, w j * B j ^ 2 / D j ^ 2
+
+/-- Single-flavor rainbow-ladder chiral condensate `⟨q̄q⟩ = -4 N_c ∑_j w_j B_j / D_j` (`N_c = 3`). -/
+noncomputable def botaRainbowCondensate {N : ℕ} (w B D : Fin N → ℝ) : ℝ :=
+  -(12 * ∑ j : Fin N, w j * B j / D j)
+
+private theorem bota_rainbow_op_symm {N : ℕ} (G : Matrix (Fin N) (Fin N) ℝ)
+    (hGSym : Gᵀ = G) (w D u v : Fin N → ℝ) :
+    (∑ i : Fin N, (w i / D i) * u i * botaRainbowGapOp G w D v i) =
+      ∑ j : Fin N, (w j / D j) * botaRainbowGapOp G w D u j * v j := by
+  unfold botaRainbowGapOp
+  calc
+    (∑ i : Fin N, (w i / D i) * u i * ∑ j : Fin N, G i j * (w j / D j) * v j)
+        = ∑ i : Fin N, ∑ j : Fin N, (w i / D i) * u i * (G i j * (w j / D j) * v j) := by
+            refine Finset.sum_congr rfl fun i _ => Finset.mul_sum _ _ _
+    _ = ∑ j : Fin N, ∑ i : Fin N, (w i / D i) * u i * (G i j * (w j / D j) * v j) :=
+          Finset.sum_comm
+    _ = ∑ j : Fin N, (w j / D j) * (∑ i : Fin N, G j i * (w i / D i) * u i) * v j := by
+          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [Finset.mul_sum, Finset.sum_mul]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          have hEntry : G i j = G j i := by
+            have h := congrFun (congrFun hGSym j) i
+            simpa only [Matrix.transpose_apply] using h
+          rw [hEntry]
+          ring
+
+private theorem bota_rainbow_exact_gmor_contraction {N : ℕ}
+    (G : Matrix (Fin N) (Fin N) ℝ) (w D B E : Fin N → ℝ) (mq mPiSq : ℝ)
+    (hGSym : Gᵀ = G)
+    (hD : ∀ j : Fin N, D j ≠ 0)
+    (hD' : ∀ j : Fin N, D j - mPiSq / 4 ≠ 0)
+    (hGap : ∀ i : Fin N, B i = mq + botaRainbowGapOp G w D B i)
+    (hBse : ∀ i : Fin N, E i = ∑ j : Fin N, G i j * (w j / (D j - mPiSq / 4)) * E j) :
+    (mPiSq / 4) * (∑ j : Fin N, w j * B j * E j / (D j * (D j - mPiSq / 4))) =
+      mq * ∑ j : Fin N, w j * E j / (D j - mPiSq / 4) := by
+  have hRHS : (∑ i : Fin N, (w i / D i) * B i * E i) =
+      ∑ j : Fin N, (B j - mq) * (w j / (D j - mPiSq / 4)) * E j := by
+    calc
+      (∑ i : Fin N, (w i / D i) * B i * E i)
+          = ∑ i : Fin N, (w i / D i) * B i *
+              ∑ j : Fin N, G i j * (w j / (D j - mPiSq / 4)) * E j := by
+              refine Finset.sum_congr rfl fun i _ => by rw [hBse i]
+      _ = ∑ i : Fin N, ∑ j : Fin N,
+            (w i / D i) * B i * (G i j * (w j / (D j - mPiSq / 4)) * E j) := by
+              refine Finset.sum_congr rfl fun i _ => Finset.mul_sum _ _ _
+      _ = ∑ j : Fin N, ∑ i : Fin N,
+            (w i / D i) * B i * (G i j * (w j / (D j - mPiSq / 4)) * E j) := Finset.sum_comm
+      _ = ∑ j : Fin N, botaRainbowGapOp G w D B j * (w j / (D j - mPiSq / 4)) * E j := by
+            refine Finset.sum_congr rfl fun j _ => ?_
+            unfold botaRainbowGapOp
+            rw [Finset.sum_mul, Finset.sum_mul]
+            refine Finset.sum_congr rfl fun i _ => ?_
+            have hEntry : G i j = G j i := by
+              have h := congrFun (congrFun hGSym j) i
+              simpa only [Matrix.transpose_apply] using h
+            rw [hEntry]
+            ring
+      _ = ∑ j : Fin N, (B j - mq) * (w j / (D j - mPiSq / 4)) * E j := by
+            refine Finset.sum_congr rfl fun j _ => ?_
+            have hj : botaRainbowGapOp G w D B j = B j - mq := by linarith [hGap j]
+            rw [hj]
+  have hDiffZero :
+      (∑ j : Fin N,
+        ((B j - mq) * (w j / (D j - mPiSq / 4)) * E j - (w j / D j) * B j * E j)) = 0 := by
+    rw [Finset.sum_sub_distrib, ← hRHS]
+    ring
+  have hTermwise :
+      (∑ j : Fin N,
+        ((B j - mq) * (w j / (D j - mPiSq / 4)) * E j - (w j / D j) * B j * E j)) =
+      (mPiSq / 4) * (∑ j : Fin N, w j * B j * E j / (D j * (D j - mPiSq / 4))) -
+        mq * ∑ j : Fin N, w j * E j / (D j - mPiSq / 4) := by
+    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    have hDj : D j ≠ 0 := hD j
+    have hD'j : D j - mPiSq / 4 ≠ 0 := hD' j
+    have h4 : D j * 4 - mPiSq ≠ 0 := by
+      intro h0
+      apply hD'j
+      linarith
+    field_simp [hDj, hD'j, h4]
+    ring
+  rw [hTermwise] at hDiffZero
+  linarith
+
+private theorem bota_rainbow_linearized_gmor {N : ℕ}
+    (G : Matrix (Fin N) (Fin N) ℝ) (w D B B1 E1 dKB : Fin N → ℝ) (s : ℝ)
+    (hGSym : Gᵀ = G)
+    (hD : ∀ j : Fin N, D j ≠ 0)
+    (hChiralGap : botaRainbowGapOp G w D B = B)
+    (hLinGap : ∀ i : Fin N, B1 i - botaRainbowGapOp G w D B1 i - dKB i = 1)
+    (hLinBse : ∀ i : Fin N,
+      E1 i - botaRainbowGapOp G w D E1 i - dKB i =
+        (s / 4) * botaRainbowGapOp G w D (fun j => B j / D j) i) :
+    (s / 4) * (∑ j : Fin N, w j * B j ^ 2 / D j ^ 2) = ∑ j : Fin N, w j * B j / D j ∧
+    botaRainbowFPiSq w B D * s = -(2 * botaRainbowCondensate w B D) ∧
+    (∀ mq : ℝ, botaRainbowFPiSq w B D * (s * mq) = -(2 * mq * botaRainbowCondensate w B D)) ∧
+    (0 < botaRainbowFPiSq w B D →
+      s = -(2 * botaRainbowCondensate w B D) / botaRainbowFPiSq w B D ∧
+      (∀ mq : ℝ, HasDerivAt (fun x => s * x)
+        (-(2 * botaRainbowCondensate w B D) / botaRainbowFPiSq w B D) mq) ∧
+      (botaRainbowCondensate w B D < 0 → 0 < s ∧ ∀ mq : ℝ, 0 < mq → 0 < s * mq)) := by
+  set δ : Fin N → ℝ := fun j => E1 j - B1 j
+  have hOpSub : ∀ i : Fin N,
+      botaRainbowGapOp G w D δ i =
+        botaRainbowGapOp G w D E1 i - botaRainbowGapOp G w D B1 i := by
+    intro i
+    unfold botaRainbowGapOp
+    rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun j _ => by dsimp only [δ]; ring
+  have hDiffEq : ∀ i : Fin N,
+      δ i - botaRainbowGapOp G w D δ i =
+        (s / 4) * botaRainbowGapOp G w D (fun j => B j / D j) i - 1 := by
+    intro i
+    have h1 := hLinGap i
+    have h2 := hLinBse i
+    have h3 := hOpSub i
+    dsimp only [δ] at h3 ⊢
+    linarith
+  have hLHSZero : (∑ i : Fin N, (w i / D i) * B i * (δ i - botaRainbowGapOp G w D δ i)) = 0 := by
+    have hSplit :
+        (∑ i : Fin N, (w i / D i) * B i * (δ i - botaRainbowGapOp G w D δ i)) =
+          (∑ i : Fin N, (w i / D i) * B i * δ i) -
+            ∑ i : Fin N, (w i / D i) * B i * botaRainbowGapOp G w D δ i := by
+      rw [← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun i _ => by ring
+    rw [hSplit, bota_rainbow_op_symm G hGSym w D B δ, hChiralGap]
+    ring
+  have hRHSEq :
+      (∑ i : Fin N, (w i / D i) * B i *
+          ((s / 4) * botaRainbowGapOp G w D (fun j => B j / D j) i - 1)) =
+        (s / 4) * (∑ j : Fin N, w j * B j ^ 2 / D j ^ 2) - ∑ j : Fin N, w j * B j / D j := by
+    have hSplit :
+        (∑ i : Fin N, (w i / D i) * B i *
+            ((s / 4) * botaRainbowGapOp G w D (fun j => B j / D j) i - 1)) =
+          (s / 4) *
+              (∑ i : Fin N,
+                (w i / D i) * B i * botaRainbowGapOp G w D (fun j => B j / D j) i) -
+            ∑ i : Fin N, (w i / D i) * B i := by
+      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
+      refine Finset.sum_congr rfl fun i _ => by ring
+    rw [hSplit, bota_rainbow_op_symm G hGSym w D B (fun j => B j / D j), hChiralGap]
+    have hSqSum :
+        (∑ j : Fin N, (w j / D j) * B j * (B j / D j)) =
+          ∑ j : Fin N, w j * B j ^ 2 / D j ^ 2 := by
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hDj : D j ≠ 0 := hD j
+      field_simp [hDj]
+    have hLinSum :
+        (∑ i : Fin N, (w i / D i) * B i) = ∑ j : Fin N, w j * B j / D j := by
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hDj : D j ≠ 0 := hD j
+      field_simp [hDj]
+    rw [hSqSum, hLinSum]
+  have hMain : (s / 4) * (∑ j : Fin N, w j * B j ^ 2 / D j ^ 2) = ∑ j : Fin N, w j * B j / D j := by
+    have hCon : (∑ i : Fin N, (w i / D i) * B i * (δ i - botaRainbowGapOp G w D δ i)) =
+        ∑ i : Fin N, (w i / D i) * B i *
+          ((s / 4) * botaRainbowGapOp G w D (fun j => B j / D j) i - 1) := by
+      refine Finset.sum_congr rfl fun i _ => by rw [hDiffEq i]
+    rw [hLHSZero, hRHSEq] at hCon
+    linarith
+  have hFPiSlope : botaRainbowFPiSq w B D * s = -(2 * botaRainbowCondensate w B D) := by
+    unfold botaRainbowFPiSq botaRainbowCondensate
+    calc
+      (6 * ∑ j : Fin N, w j * B j ^ 2 / D j ^ 2) * s
+          = 24 * ((s / 4) * ∑ j : Fin N, w j * B j ^ 2 / D j ^ 2) := by ring
+      _ = 24 * ∑ j : Fin N, w j * B j / D j := by rw [hMain]
+      _ = -(2 * -(12 * ∑ j : Fin N, w j * B j / D j)) := by ring
+  refine ⟨hMain, hFPiSlope, ?_, ?_⟩
+  · intro mq
+    calc
+      botaRainbowFPiSq w B D * (s * mq)
+          = (botaRainbowFPiSq w B D * s) * mq := by ring
+      _ = -(2 * botaRainbowCondensate w B D) * mq := by rw [hFPiSlope]
+      _ = -(2 * mq * botaRainbowCondensate w B D) := by ring
+  · intro hfPos
+    have hfNe : botaRainbowFPiSq w B D ≠ 0 := ne_of_gt hfPos
+    have hsEq : s = -(2 * botaRainbowCondensate w B D) / botaRainbowFPiSq w B D := by
+      rw [eq_div_iff hfNe, mul_comm]
+      exact hFPiSlope
+    refine ⟨hsEq, ?_, ?_⟩
+    · intro mq
+      rw [← hsEq]
+      have h := (hasDerivAt_id mq).const_mul s
+      refine h.congr_deriv ?_
+      ring
+    · intro hqNeg
+      have hsPos : 0 < s := by
+        rw [hsEq]
+        have hNum : 0 < -(2 * botaRainbowCondensate w B D) := by linarith
+        exact div_pos hNum hfPos
+      exact ⟨hsPos, fun mq hmq => mul_pos hsPos hmq⟩
 
 private theorem bota_wick_modes_solve_ode (z : ℝ) :
     (botaWickMode1 (-1) = 0 ∧ botaWickMode1 1 = 0 ∧
@@ -274,12 +478,15 @@ private theorem bota_wick_modes_solve_ode (z : ℝ) :
        ODE `(1 - z²) g''(z) + λ_n g(z) = 0` with homogeneous Dirichlet boundaries `g_n(±1) = 0`.
     3. Exact non-relativistic positronium Rydberg reduction `(M_n² - 4 m²) / (4 m) = -m α² / (4 n²)`
        with strict binding `E_n < 0` and level ordering `E_n < E_{n+1}` for all `m > 0, α > 0, n ≥ 1`.
-    4. Exact chiral-limit rainbow-ladder axial Ward-Takahashi equivalence: every nontrivial solution
-       `K B = B` of the chiral gap equation yields an exact `P² = 0` Goldstone pion BSE eigenmode
-       `E_π = B / f_π` (`K E_π = E_π`, `E_π ≠ 0`); for nonzero quark mass `m_q`, `(I - K) B = m_q 1`
-       satisfies `⟨B, B - K B⟩ = m_q ∑_i B_i`; and the GMOR relation `f_π² m_π² = -2 m_q ⟨q̄q⟩`
-       vanishes at `m_q = 0`, is strictly positive for `m_q > 0, ⟨q̄q⟩ < 0`, and has exact constant
-       `HasDerivAt` linear slope `-2 ⟨q̄q⟩ / f_π² > 0`. -/
+    4. Genuine finite-grid rainbow-ladder axial Ward-Takahashi and GMOR derivation: every nontrivial
+       chiral gap solution `K B = B` yields an exact `P² = 0` Goldstone pion BSE eigenmode
+       `E_π = B / f_π` (`K E_π = E_π`, `E_π ≠ 0`). For finite bare quark mass `m_q`, contracting the
+       exact BSE with the symmetric gap kernel gives the nonperturbative mass relation. Contracting
+       the linearized perturbed gap equation `(I - K_gap) B₁ - dKB = 1` and linearized BSE
+       `(I - K_gap) E₁ - dKB = (s / 4) K_gap (D⁻¹ B)` on the left with `Bᵀ diag(w / D)` using
+       `Gᵀ = G` and `K_gap B = B` derives `(s / 4) ∑_j w_j B_j² / D_j² = ∑_j w_j B_j / D_j`,
+       `f_π² (s m_q) = -2 m_q ⟨q̄q⟩`, exact `HasDerivAt` linear slope `-2 ⟨q̄q⟩ / f_π²`, and strict
+       positivity for `⟨q̄q⟩ < 0, m_q > 0`. -/
 theorem thm_bota_wick_cutkosky_bse_and_gmor_pion_identity :
     (botaWickCutkoskyEigenvalue 1 = 2 ∧
       botaWickCutkoskyEigenvalue 2 = 6 ∧
@@ -312,14 +519,29 @@ theorem thm_bota_wick_cutkosky_bse_and_gmor_pion_identity :
         fPi ≠ 0 → botaMatMulVec K B = B →
         botaMatMulVec K (fun i => B i / fPi) = (fun i => B i / fPi) ∧
         (B ≠ 0 → (fun i => B i / fPi) ≠ 0)) ∧
-      (∀ {N : ℕ} (K : Matrix (Fin N) (Fin N) ℝ) (B : Fin N → ℝ) (mq : ℝ),
-        (∀ i : Fin N, B i = mq + botaMatMulVec K B i) →
-        botaDot B (fun i => B i - botaMatMulVec K B i) = mq * ∑ i : Fin N, B i) ∧
-      (∀ fPi qqbar mq : ℝ, fPi ≠ 0 →
-        fPi ^ 2 * botaGmorPionMassSq fPi qqbar mq = -(2 * mq * qqbar) ∧
-        botaGmorPionMassSq fPi qqbar 0 = 0 ∧
-        HasDerivAt (botaGmorPionMassSq fPi qqbar) (-(2 * qqbar) / fPi ^ 2) mq ∧
-        (qqbar < 0 → 0 < -(2 * qqbar) / fPi ^ 2 ∧ (0 < mq → 0 < botaGmorPionMassSq fPi qqbar mq)))) := by
+      (∀ {N : ℕ} (G : Matrix (Fin N) (Fin N) ℝ) (w D B E : Fin N → ℝ) (mq mPiSq : ℝ),
+        Gᵀ = G →
+        (∀ j : Fin N, D j ≠ 0) →
+        (∀ j : Fin N, D j - mPiSq / 4 ≠ 0) →
+        (∀ i : Fin N, B i = mq + botaRainbowGapOp G w D B i) →
+        (∀ i : Fin N, E i = ∑ j : Fin N, G i j * (w j / (D j - mPiSq / 4)) * E j) →
+        (mPiSq / 4) * (∑ j : Fin N, w j * B j * E j / (D j * (D j - mPiSq / 4))) =
+          mq * ∑ j : Fin N, w j * E j / (D j - mPiSq / 4)) ∧
+      (∀ {N : ℕ} (G : Matrix (Fin N) (Fin N) ℝ) (w D B B1 E1 dKB : Fin N → ℝ) (s : ℝ),
+        Gᵀ = G →
+        (∀ j : Fin N, D j ≠ 0) →
+        botaRainbowGapOp G w D B = B →
+        (∀ i : Fin N, B1 i - botaRainbowGapOp G w D B1 i - dKB i = 1) →
+        (∀ i : Fin N, E1 i - botaRainbowGapOp G w D E1 i - dKB i =
+          (s / 4) * botaRainbowGapOp G w D (fun j => B j / D j) i) →
+        (s / 4) * (∑ j : Fin N, w j * B j ^ 2 / D j ^ 2) = ∑ j : Fin N, w j * B j / D j ∧
+        botaRainbowFPiSq w B D * s = -(2 * botaRainbowCondensate w B D) ∧
+        (∀ mq : ℝ, botaRainbowFPiSq w B D * (s * mq) = -(2 * mq * botaRainbowCondensate w B D)) ∧
+        (0 < botaRainbowFPiSq w B D →
+          s = -(2 * botaRainbowCondensate w B D) / botaRainbowFPiSq w B D ∧
+          (∀ mq : ℝ, HasDerivAt (fun x => s * x)
+            (-(2 * botaRainbowCondensate w B D) / botaRainbowFPiSq w B D) mq) ∧
+          (botaRainbowCondensate w B D < 0 → 0 < s ∧ ∀ mq : ℝ, 0 < mq → 0 < s * mq)))) := by
   refine ⟨?_, bota_wick_modes_solve_ode, ?_, ?_⟩
   · refine ⟨by unfold botaWickCutkoskyEigenvalue; norm_num,
       by unfold botaWickCutkoskyEigenvalue; norm_num,
@@ -388,43 +610,10 @@ theorem thm_bota_wick_cutkosky_bse_and_gmor_pion_identity :
       have hMul := congrArg (fun x => x * fPi) hi
       simp only [zero_mul] at hMul
       rwa [div_mul_cancel₀ _ hfNe] at hMul
-    · intro N K B mq hGap
-      unfold botaDot
-      calc
-        (∑ i : Fin N, B i * (B i - botaMatMulVec K B i))
-            = ∑ i : Fin N, B i * mq := by
-                refine Finset.sum_congr rfl fun i _ => ?_
-                have hi := hGap i
-                have hDiff : B i - botaMatMulVec K B i = mq := by linarith
-                rw [hDiff]
-        _ = mq * ∑ i : Fin N, B i := by
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun i _ => by ring
-    · intro fPi qqbar mq hfNe
-      have hfSqPos : 0 < fPi ^ 2 := sq_pos_of_ne_zero hfNe
-      have hfSqNe : fPi ^ 2 ≠ 0 := ne_of_gt hfSqPos
-      refine ⟨?_, ?_, ?_, ?_⟩
-      · unfold botaGmorPionMassSq
-        field_simp [hfSqNe]
-      · unfold botaGmorPionMassSq
-        simp
-      · have hEq : botaGmorPionMassSq fPi qqbar = fun x : ℝ => (-(2 * qqbar) / fPi ^ 2) * x := by
-          funext x
-          unfold botaGmorPionMassSq
-          ring
-        rw [hEq]
-        have h := (hasDerivAt_id mq).const_mul (-(2 * qqbar) / fPi ^ 2)
-        refine h.congr_deriv ?_
-        ring
-      · intro hqNeg
-        have hSlopePos : 0 < -(2 * qqbar) / fPi ^ 2 := by
-          have hNum : 0 < -(2 * qqbar) := by linarith
-          exact div_pos hNum hfSqPos
-        refine ⟨hSlopePos, ?_⟩
-        intro hmqPos
-        unfold botaGmorPionMassSq
-        have hNum : 0 < -(2 * mq * qqbar) := by nlinarith
-        exact div_pos hNum hfSqPos
+    · intro N G w D B E mq mPiSq hGSym hD hD' hGap hBse
+      exact bota_rainbow_exact_gmor_contraction G w D B E mq mPiSq hGSym hD hD' hGap hBse
+    · intro N G w D B B1 E1 dKB s hGSym hD hChiralGap hLinGap hLinBse
+      exact bota_rainbow_linearized_gmor G w D B B1 E1 dKB s hGSym hD hChiralGap hLinGap hLinBse
 
 /-! ## Section 2: Callan-Symanzik PDE, Wilson-Fisher `4 - ε` Fixed Point and `c`/`a`-Theorem -/
 
@@ -442,8 +631,8 @@ noncomputable def botaOneLoopInvCoupling (b t g : ℝ) : ℝ :=
 noncomputable def botaOneLoopAnomInt (b c t g : ℝ) : ℝ :=
   (c / b) * Real.log (1 + b * g * t)
 
-/-- 1-loop `O(N)` `φ⁴` Wilson-Fisher beta function in `d = 4 - ε` dimensions:
-    `β(g) = -ε g + ((N + 8) / (16 π²)) g²`. -/
+/-- 1-loop `O(N)` `φ⁴` Wilson-Fisher beta function in `d = 4 - ε` dimensions for the
+    normalization `V(φ) = (g / 8) (φ²)²`: `β(g) = -ε g + ((N + 8) / (16 π²)) g²`. -/
 noncomputable def botaWilsonFisherBeta (N : ℕ) (ε g : ℝ) : ℝ :=
   -ε * g + (((N : ℝ) + 8) / (16 * Real.pi ^ 2)) * g ^ 2
 
@@ -617,15 +806,15 @@ private theorem bota_cs_one_loop_exact
        general characteristic invariants `(u, J)` and for the closed-form 1-loop running Green's
        function (`β(g) = b g²`, `γ(g) = c g`).
     2. Existence, uniqueness, and IR stability of the 1-loop `O(N)` Wilson-Fisher fixed point
-       `g_* = 16 π² ε / (N + 8) > 0`: `β(g) = 0 ↔ g = 0 ∨ g = g_*`, `HasDerivAt β (β'(g)) g`,
-       Gaussian UV-instability `β'(0) = -ε < 0`, Wilson-Fisher IR-stability `β'(g_*) = +ε > 0`,
-       exact RG flow sign (`β(g) < 0` for `0 < g < g_*`, `β(g) > 0` for `g > g_*`), and exact
-       `O(ε)` / `O(ε²)` exponents `ν⁻¹`, `η` for `N = 1, 2, 3`.
+       `g_* = 16 π² ε / (N + 8) > 0` for `V(φ) = (g / 8) (φ²)²`: `β(g) = 0 ↔ g = 0 ∨ g = g_*`,
+       `HasDerivAt β (β'(g)) g`, Gaussian UV-instability `β'(0) = -ε < 0`, Wilson-Fisher
+       IR-stability `β'(g_*) = +ε > 0`, exact RG flow sign (`β(g) < 0` for `0 < g < g_*`,
+       `β(g) > 0` for `g > g_*`), and exact `O(ε)` / `O(ε²)` exponents `ν⁻¹`, `η` for `N = 1, 2, 3`.
     3. Exact Zamolodchikov `c`-theorem irreversibility: for any positive-definite metric family
        `G(t) ≻ 0` and RG flow `dc/dt = -β(t)ᵀ G(t) β(t)`, `dc/dt ≤ 0` everywhere, `dc/dt < 0`
-       whenever `β(t) ≠ 0`, and `c(t) ≤ c(0)` for all `t ≥ 0` via mean-value monotonicity; plus
+       whenever `β(t) ≠ 0`, and `c(t) ≤ c(0)` for all `t ≥ 0` via mean-value monotonicity, plus
        strict 4D Cardy `a`-anomaly drop `Δa = a_UV - a_IR > 0` across massive-field decoupling and
-       for `N_c = 3` QCD (`N_f = 2`: `559/360 > 0`; `N_f = 3`: `587/360 > 0`). -/
+       for `N_c = 3` QCD (`N_f = 2`: `559/360 > 0`, `N_f = 3`: `587/360 > 0`). -/
 theorem thm_bota_callan_symanzik_wilson_fisher_and_c_theorem :
     ((∀ (G0 G0' : ℝ → ℝ) (u J : ℝ → ℝ → ℝ) (ut ug Jt Jg β γ μ μ0 g : ℝ) (n : ℕ),
         0 < μ → 0 < μ0 →
@@ -791,12 +980,129 @@ noncomputable def botaQcdB0 (Nc Nf : ℝ) : ℝ :=
 noncomputable def botaQcdBeta1Loop (Nc Nf g : ℝ) : ℝ :=
   -(botaQcdB0 Nc Nf) * g ^ 3 / (16 * Real.pi ^ 2)
 
-/-- Chiral-limit Euclidean gluon trace-anomaly mass term
-    `M_trace = -(β(g) / (2 g)) ⟨p| F_E² |p⟩ / (2 M_p)`. -/
-noncomputable def botaTraceAnomalyMass (β g F2Eucl Mp : ℝ) : ℝ :=
-  (-(β / (2 * g)) * F2Eucl) / (2 * Mp)
+/-- Chiral-limit gluonic trace-anomaly mass term from the positive vacuum-subtracted (connected)
+    condensate depletion `ΔF²_sub = -⟨p| F_M² |p⟩_conn = -⟨p| F_E² |p⟩_conn > 0`:
+    `M_trace = (β(g) / (2 g)) ⟨p| F_M² |p⟩_conn / (2 M_p) = -(β(g) / (2 g)) ΔF²_sub / (2 M_p)`. -/
+noncomputable def botaTraceAnomalyMass (β g deltaF2Sub Mp : ℝ) : ℝ :=
+  (-(β / (2 * g)) * deltaF2Sub) / (2 * Mp)
 
-/-- Headline Theorem 3 (Trace Anomaly Derivation from Scale Variation and Proton Mass Sum Rule):
+/-- Diagonal entries of the 4D Minkowski metric `η = diag(+1, -1, -1, -1)`. -/
+def botaMinkowskiDiag : Fin 4 → ℝ
+  | ⟨0, _⟩ => 1
+  | ⟨1, _⟩ => -1
+  | ⟨2, _⟩ => -1
+  | ⟨3, _⟩ => -1
+
+/-- 4D Minkowski metric `η = diag(+1, -1, -1, -1)`. -/
+def botaMinkowskiEta : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.diagonal botaMinkowskiDiag
+
+/-- Lorentz scalar trace `T^α_α = η_{μν} T^{μν} = Tr(η T)` of a `4 × 4` tensor `T^{μν}`. -/
+def botaMinkowskiTrace (T : Matrix (Fin 4) (Fin 4) ℝ) : ℝ :=
+  Matrix.trace (botaMinkowskiEta * T)
+
+/-- Pure-trace piece `(1 / 4) η^{μν} T^α_α` of a `4 × 4` energy-momentum tensor `T^{μν}`. -/
+noncomputable def botaEmtTracePart (T : Matrix (Fin 4) (Fin 4) ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  ((1 / 4 : ℝ) * botaMinkowskiTrace T) • botaMinkowskiEta
+
+/-- Traceless piece `\bar{T}^{μν} = T^{μν} - (1 / 4) η^{μν} T^α_α`. -/
+noncomputable def botaEmtTracelessPart (T : Matrix (Fin 4) (Fin 4) ℝ) :
+    Matrix (Fin 4) (Fin 4) ℝ :=
+  T - botaEmtTracePart T
+
+private theorem bota_minkowski_trace_eq (T : Matrix (Fin 4) (Fin 4) ℝ) :
+    botaMinkowskiTrace T = T 0 0 - T 1 1 - T 2 2 - T 3 3 := by
+  unfold botaMinkowskiTrace botaMinkowskiEta Matrix.trace Matrix.diag
+  simp only [Matrix.diagonal_mul, Fin.sum_univ_four]
+  have h0 : botaMinkowskiDiag 0 = 1 := rfl
+  have h1 : botaMinkowskiDiag 1 = -1 := rfl
+  have h2 : botaMinkowskiDiag 2 = -1 := rfl
+  have h3 : botaMinkowskiDiag 3 = -1 := rfl
+  rw [h0, h1, h2, h3]
+  ring
+
+private theorem bota_emt_trace_part_trace (T : Matrix (Fin 4) (Fin 4) ℝ) :
+    botaMinkowskiTrace (botaEmtTracePart T) = botaMinkowskiTrace T := by
+  rw [bota_minkowski_trace_eq]
+  unfold botaEmtTracePart botaMinkowskiEta
+  simp only [Matrix.smul_apply, smul_eq_mul, Matrix.diagonal_apply_eq]
+  have h0 : botaMinkowskiDiag 0 = 1 := rfl
+  have h1 : botaMinkowskiDiag 1 = -1 := rfl
+  have h2 : botaMinkowskiDiag 2 = -1 := rfl
+  have h3 : botaMinkowskiDiag 3 = -1 := rfl
+  rw [h0, h1, h2, h3]
+  ring
+
+private theorem bota_emt_ji_virial (T : Matrix (Fin 4) (Fin 4) ℝ) (Mp : ℝ)
+    (hTSym : Tᵀ = T)
+    (hT00 : T 0 0 = Mp)
+    (hIso : ∀ i j : Fin 4, i ≠ 0 → j ≠ 0 → T i j = 0) :
+    T = botaEmtTracelessPart T + botaEmtTracePart T ∧
+    (botaEmtTracelessPart T)ᵀ = botaEmtTracelessPart T ∧
+    (botaEmtTracePart T)ᵀ = botaEmtTracePart T ∧
+    botaMinkowskiTrace (botaEmtTracelessPart T) = 0 ∧
+    botaMinkowskiTrace (botaEmtTracePart T) = botaMinkowskiTrace T ∧
+    botaMinkowskiTrace T = Mp ∧
+    botaEmtTracelessPart T 0 0 = (3 / 4 : ℝ) * Mp ∧
+    botaEmtTracePart T 0 0 = (1 / 4 : ℝ) * Mp ∧
+    botaEmtTracelessPart T 0 0 + botaEmtTracePart T 0 0 = Mp := by
+  have hDecomp : T = botaEmtTracelessPart T + botaEmtTracePart T := by
+    ext i j
+    unfold botaEmtTracelessPart
+    simp only [Matrix.add_apply, Matrix.sub_apply]
+    ring
+  have hSymTrace : (botaEmtTracePart T)ᵀ = botaEmtTracePart T := by
+    ext i j
+    unfold botaEmtTracePart botaMinkowskiEta
+    simp only [Matrix.transpose_apply, Matrix.smul_apply, smul_eq_mul, Matrix.diagonal_apply]
+    by_cases hij : i = j
+    · subst hij; rfl
+    · have hji : j ≠ i := Ne.symm hij
+      simp only [ite_eq_right hij, ite_eq_right hji]
+  have hSymTraceless : (botaEmtTracelessPart T)ᵀ = botaEmtTracelessPart T := by
+    ext i j
+    unfold botaEmtTracelessPart
+    simp only [Matrix.transpose_apply, Matrix.sub_apply]
+    have hTij : T j i = T i j := by
+      have h := congrFun (congrFun hTSym i) j
+      simpa only [Matrix.transpose_apply] using h
+    have hPij : botaEmtTracePart T j i = botaEmtTracePart T i j := by
+      have h := congrFun (congrFun hSymTrace i) j
+      simpa only [Matrix.transpose_apply] using h
+    rw [hTij, hPij]
+  have hTrTrace : botaMinkowskiTrace (botaEmtTracePart T) = botaMinkowskiTrace T :=
+    bota_emt_trace_part_trace T
+  have hTrTraceless : botaMinkowskiTrace (botaEmtTracelessPart T) = 0 := by
+    rw [bota_minkowski_trace_eq]
+    unfold botaEmtTracelessPart
+    simp only [Matrix.sub_apply]
+    have h1 := bota_minkowski_trace_eq T
+    have h2 := bota_minkowski_trace_eq (botaEmtTracePart T)
+    linarith
+  have h10 : (1 : Fin 4) ≠ 0 := by decide
+  have h20 : (2 : Fin 4) ≠ 0 := by decide
+  have h30 : (3 : Fin 4) ≠ 0 := by decide
+  have hTraceMp : botaMinkowskiTrace T = Mp := by
+    rw [bota_minkowski_trace_eq, hT00, hIso 1 1 h10 h10, hIso 2 2 h20 h20, hIso 3 3 h30 h30]
+    ring
+  have hTrace00 : botaEmtTracePart T 0 0 = (1 / 4 : ℝ) * Mp := by
+    unfold botaEmtTracePart botaMinkowskiEta
+    rw [hTraceMp]
+    simp only [Matrix.smul_apply, smul_eq_mul, Matrix.diagonal_apply_eq]
+    have h0 : botaMinkowskiDiag 0 = 1 := rfl
+    rw [h0]
+    ring
+  have hTraceless00 : botaEmtTracelessPart T 0 0 = (3 / 4 : ℝ) * Mp := by
+    unfold botaEmtTracelessPart
+    simp only [Matrix.sub_apply]
+    rw [hT00, hTrace00]
+    ring
+  refine ⟨hDecomp, hSymTraceless, hSymTrace, hTrTraceless, hTrTrace, hTraceMp,
+    hTraceless00, hTrace00, ?_⟩
+  rw [hTraceless00, hTrace00]
+  ring
+
+/-- Headline Theorem 3 (Trace Anomaly Derivation from Scale Variation and Proton Mass Decomposition):
     1. Exact Mathlib `HasDerivAt` dilatation derivative of `botaDilatedEffLagrangian` at `σ = 0`:
        when `μ g'(μ) = β` and `μ m_f'(μ) = -γ_m m_f(μ)`, the negated scale derivative
        `T^μ_μ = -∂_σ ℒ_dil(σ)|_{σ=0}` equals
@@ -805,12 +1111,15 @@ noncomputable def botaTraceAnomalyMass (β g F2Eucl Mp : ℝ) : ℝ :=
        `T^μ_μ = (β / (2 g)) F_can² + (1 + γ_m) ∑_f m_f(μ) q̄_f q_f`.
     2. Exact QCD asymptotic-freedom threshold: `b₀(N_c, N_f) > 0 ↔ N_f < (11/2) N_c` (`16.5` for
        `N_c = 3`), yielding `β_QCD(g) < 0` for all `g > 0` and strictly positive chiral-limit
-       trace-anomaly mass generation `M_trace = -(β / (2 g)) ⟨p| F_E² |p⟩ / (2 M_p) > 0` for every
-       `⟨p| F_E² |p⟩ > 0`, `M_p > 0` (contrasted against `b₀(3, 17) = -1/3 < 0`, `β_QCD > 0`).
-    3. Exact Ji/trace proton mass sum rule: setting `M_trace = M_p - M_q`,
-       `M_traceless = (3/4) (M_p - M_q)`, and `M_anom = (1/4) (M_p - M_q)` gives
-       `M_p = M_q + M_trace`, `M_trace = M_traceless + M_anom`, and `M_anom = (1/4) M_p` in the
-       chiral limit `M_q = 0`. -/
+       trace-anomaly mass generation
+       `M_trace = (β / (2 g)) ⟨p| F_M² |p⟩_conn / (2 M_p) = -(β / (2 g)) ΔF²_sub / (2 M_p) > 0`
+       from the positive vacuum-subtracted condensate depletion
+       `ΔF²_sub = -⟨p| F_M² |p⟩_conn = -⟨p| F_E² |p⟩_conn > 0` (contrasted against
+       `b₀(3, 17) = -1/3 < 0`, `β_QCD > 0`, and `M_trace < 0`).
+    3. Genuine `4 × 4` Minkowski-tensor Ji `(3/4, 1/4)` virial decomposition: for any symmetric
+       energy-momentum tensor `T^{μν}` decomposed as `T^{μν} = \bar{T}^{μν} + (1/4) η^{μν} T^α_α`
+       with `η_{μν} \bar{T}^{μν} = 0` and rest-frame isotropy `T^{ij} = 0` (`i, j ∈ {1, 2, 3}`),
+       `T^{00} = T^α_α = M_p`, `\bar{T}^{00} = (3/4) M_p`, and `(1/4) η^{00} T^α_α = (1/4) M_p`. -/
 theorem thm_bota_trace_anomaly_and_proton_mass_decomposition :
     (∀ {F : ℕ} (g : ℝ → ℝ) (m : Fin F → ℝ → ℝ) (β γm F2 Fcan2 μ : ℝ) (qbarq : Fin F → ℝ),
       0 < μ → g μ ≠ 0 →
@@ -821,21 +1130,31 @@ theorem thm_bota_trace_anomaly_and_proton_mass_decomposition :
       (F2 = (g μ) ^ 2 * Fcan2 →
         (β / (2 * (g μ) ^ 3)) * F2 + (1 + γm) * ∑ f : Fin F, m f μ * qbarq f =
           (β / (2 * g μ)) * Fcan2 + (1 + γm) * ∑ f : Fin F, m f μ * qbarq f)) ∧
-    (∀ Nc Nf : ℝ,
-      (0 < botaQcdB0 Nc Nf ↔ Nf < (11 / 2 : ℝ) * Nc) ∧
-      (Nf < (11 / 2 : ℝ) * Nc → ∀ g : ℝ, 0 < g →
-        botaQcdBeta1Loop Nc Nf g < 0 ∧
-        ∀ F2Eucl Mp : ℝ, 0 < F2Eucl → 0 < Mp →
-          0 < botaTraceAnomalyMass (botaQcdBeta1Loop Nc Nf g) g F2Eucl Mp)) ∧
+    ((∀ β g deltaF2Sub Mp : ℝ,
+        botaTraceAnomalyMass β g deltaF2Sub Mp = ((β / (2 * g)) * (-deltaF2Sub)) / (2 * Mp)) ∧
+      (∀ Nc Nf : ℝ,
+        (0 < botaQcdB0 Nc Nf ↔ Nf < (11 / 2 : ℝ) * Nc) ∧
+        (Nf < (11 / 2 : ℝ) * Nc → ∀ g : ℝ, 0 < g →
+          botaQcdBeta1Loop Nc Nf g < 0 ∧
+          ∀ deltaF2Sub Mp : ℝ, 0 < deltaF2Sub → 0 < Mp →
+            0 < botaTraceAnomalyMass (botaQcdBeta1Loop Nc Nf g) g deltaF2Sub Mp))) ∧
     (botaQcdB0 3 6 = 7 ∧ botaQcdB0 3 3 = 9 ∧ botaQcdB0 3 17 = -(1 / 3 : ℝ) ∧
-      ∀ g : ℝ, 0 < g → 0 < botaQcdBeta1Loop 3 17 g) ∧
-    (∀ Mp Mq : ℝ,
-      let Mtrace := Mp - Mq
-      let Mtraceless := (3 / 4 : ℝ) * (Mp - Mq)
-      let Manom := (1 / 4 : ℝ) * (Mp - Mq)
-      Mp = Mq + Mtrace ∧
-      Mtrace = Mtraceless + Manom ∧
-      (Mq = 0 → Mtrace = Mp ∧ Mtraceless = (3 / 4 : ℝ) * Mp ∧ Manom = (1 / 4 : ℝ) * Mp)) := by
+      ∀ g : ℝ, 0 < g →
+        0 < botaQcdBeta1Loop 3 17 g ∧
+        ∀ deltaF2Sub Mp : ℝ, 0 < deltaF2Sub → 0 < Mp →
+          botaTraceAnomalyMass (botaQcdBeta1Loop 3 17 g) g deltaF2Sub Mp < 0) ∧
+    (∀ (T : Matrix (Fin 4) (Fin 4) ℝ) (Mp : ℝ),
+      Tᵀ = T → T 0 0 = Mp →
+      (∀ i j : Fin 4, i ≠ 0 → j ≠ 0 → T i j = 0) →
+      T = botaEmtTracelessPart T + botaEmtTracePart T ∧
+      (botaEmtTracelessPart T)ᵀ = botaEmtTracelessPart T ∧
+      (botaEmtTracePart T)ᵀ = botaEmtTracePart T ∧
+      botaMinkowskiTrace (botaEmtTracelessPart T) = 0 ∧
+      botaMinkowskiTrace (botaEmtTracePart T) = botaMinkowskiTrace T ∧
+      botaMinkowskiTrace T = Mp ∧
+      botaEmtTracelessPart T 0 0 = (3 / 4 : ℝ) * Mp ∧
+      botaEmtTracePart T 0 0 = (1 / 4 : ℝ) * Mp ∧
+      botaEmtTracelessPart T 0 0 + botaEmtTracePart T 0 0 = Mp) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro F g m β γm F2 Fcan2 μ qbarq hμ hgNe hgD hmD
     have hμNe : μ ≠ 0 := ne_of_gt hμ
@@ -904,7 +1223,8 @@ theorem thm_bota_trace_anomaly_and_proton_mass_decomposition :
     intro hRescale
     rw [hRescale]
     field_simp [hgNe]
-  · intro Nc Nf
+  · refine ⟨fun β g deltaF2Sub Mp => by unfold botaTraceAnomalyMass; ring, ?_⟩
+    intro Nc Nf
     refine ⟨?_, ?_⟩
     · unfold botaQcdB0
       constructor <;> intro h <;> linarith
@@ -919,29 +1239,33 @@ theorem thm_bota_trace_anomaly_and_proton_mass_decomposition :
             -(botaQcdB0 Nc Nf * g ^ 3 / (16 * Real.pi ^ 2)) := by ring
         linarith
       refine ⟨hBetaNeg, ?_⟩
-      intro F2Eucl Mp hF2 hMp
+      intro deltaF2Sub Mp hDelta hMp
       unfold botaTraceAnomalyMass
       have hCoeffPos : 0 < -(botaQcdBeta1Loop Nc Nf g / (2 * g)) := by
         have hNegDiv : botaQcdBeta1Loop Nc Nf g / (2 * g) < 0 :=
           div_neg_of_neg_of_pos hBetaNeg (by linarith)
         linarith
-      have hNumPos : 0 < -(botaQcdBeta1Loop Nc Nf g / (2 * g)) * F2Eucl := mul_pos hCoeffPos hF2
+      have hNumPos : 0 < -(botaQcdBeta1Loop Nc Nf g / (2 * g)) * deltaF2Sub :=
+        mul_pos hCoeffPos hDelta
       exact div_pos hNumPos (by linarith)
   · refine ⟨by unfold botaQcdB0; norm_num, by unfold botaQcdB0; norm_num,
       by unfold botaQcdB0; norm_num, ?_⟩
     intro g hg
-    unfold botaQcdBeta1Loop botaQcdB0
-    have hPiPos : 0 < Real.pi := Real.pi_pos
-    have hDenPos : (0 : ℝ) < 16 * Real.pi ^ 2 := by positivity
-    have hNum : -((11 / 3 : ℝ) * 3 - (2 / 3 : ℝ) * 17) * g ^ 3 = (1 / 3 : ℝ) * g ^ 3 := by ring
-    rw [hNum]
-    positivity
-  · intro Mp Mq
-    dsimp only
-    refine ⟨by ring, by ring, ?_⟩
-    intro hMq0
-    rw [hMq0]
-    exact ⟨by ring, by ring, by ring⟩
+    have hBeta17Pos : 0 < botaQcdBeta1Loop 3 17 g := by
+      unfold botaQcdBeta1Loop botaQcdB0
+      have hPiPos : 0 < Real.pi := Real.pi_pos
+      have hDenPos : (0 : ℝ) < 16 * Real.pi ^ 2 := by positivity
+      have hNum : -((11 / 3 : ℝ) * 3 - (2 / 3 : ℝ) * 17) * g ^ 3 = (1 / 3 : ℝ) * g ^ 3 := by ring
+      rw [hNum]
+      positivity
+    refine ⟨hBeta17Pos, ?_⟩
+    intro deltaF2Sub Mp hDelta hMp
+    unfold botaTraceAnomalyMass
+    have hDivPos : 0 < botaQcdBeta1Loop 3 17 g / (2 * g) := div_pos hBeta17Pos (by linarith)
+    have hNegNum : -(botaQcdBeta1Loop 3 17 g / (2 * g)) * deltaF2Sub < 0 := by nlinarith
+    exact div_neg_of_neg_of_pos hNegNum (by linarith)
+  · intro T Mp hTSym hT00 hIso
+    exact bota_emt_ji_virial T Mp hTSym hT00 hIso
 
 /-! ## Section 4: `'t Hooft` Anomaly Matching and Finite-Mode Fujikawa Jacobian -/
 
@@ -979,14 +1303,168 @@ noncomputable def botaBaryonOctetI3 : Fin 8 → ℝ
   | ⟨6, _⟩ => -(1 / 2)
   | ⟨7, _⟩ => 0
 
+private theorem bota_fin2_cases {P : Fin 2 → Prop} (h0 : P 0) (h1 : P 1) : ∀ i : Fin 2, P i := by
+  rintro ⟨i, hi⟩
+  match i with
+  | 0 => exact h0
+  | 1 => exact h1
+  | _ + 2 => omega
+
+/-- Explicit `2 × 2` symmetric chiral Dirac block `D_k = [[0, λ_k], [λ_k, 0]]` for a paired
+    nonzero eigenmode `±λ_k`. -/
+def botaChiralDiracBlock (lam : ℝ) : Matrix (Fin 2) (Fin 2) ℝ
+  | ⟨0, _⟩, ⟨1, _⟩ => lam
+  | ⟨1, _⟩, ⟨0, _⟩ => lam
+  | _, _ => 0
+
+/-- Diagonal entries of the `2 × 2` chirality grading matrix `γ₅ = diag(+1, -1)`. -/
+def botaChiralGamma5Diag : Fin 2 → ℝ
+  | ⟨0, _⟩ => 1
+  | ⟨1, _⟩ => -1
+
+/-- Explicit `2 × 2` chirality grading matrix `γ₅ = diag(+1, -1)`. -/
+def botaChiralGamma5Block : Matrix (Fin 2) (Fin 2) ℝ :=
+  Matrix.diagonal botaChiralGamma5Diag
+
+/-- Exact matrix heat kernel `exp(-D_k² / M²)` on the `2 × 2` chiral block (`D_k²` is diagonal). -/
+noncomputable def botaBlockHeatKernel (lam M : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  Matrix.diagonal fun i : Fin 2 =>
+    Real.exp (-((botaChiralDiracBlock lam * botaChiralDiracBlock lam) i i) / M ^ 2)
+
 /-- Spectral Fujikawa chiral Jacobian trace `Tr(γ₅ e^{-D²/M²})` over `n_+` positive-chirality
-    zero modes, `n_-` negative-chirality zero modes, and `K` anticommutation-paired nonzero modes. -/
+    zero modes, `n_-` negative-chirality zero modes, and `K` explicit `2 × 2` chiral Dirac blocks
+    `D_k = [[0, λ_k], [λ_k, 0]]`. -/
 noncomputable def botaFujikawaSpectralTrace (nPlus nMinus : ℕ) {K : ℕ}
     (lam : Fin K → ℝ) (M : ℝ) : ℝ :=
   (nPlus : ℝ) * Real.exp (-((0 : ℝ) ^ 2) / M ^ 2) -
     (nMinus : ℝ) * Real.exp (-((0 : ℝ) ^ 2) / M ^ 2) +
-    ∑ k : Fin K,
-      ((1 : ℝ) * Real.exp (-(lam k) ^ 2 / M ^ 2) + (-1 : ℝ) * Real.exp (-(lam k) ^ 2 / M ^ 2))
+    ∑ k : Fin K, Matrix.trace (botaChiralGamma5Block * botaBlockHeatKernel (lam k) M)
+
+private theorem bota_chiral_block_symm (lam : ℝ) :
+    (botaChiralDiracBlock lam)ᵀ = botaChiralDiracBlock lam := by
+  ext i j
+  revert i j
+  refine bota_fin2_cases ?_ ?_
+  · refine bota_fin2_cases rfl rfl
+  · refine bota_fin2_cases rfl rfl
+
+private theorem bota_chiral_block_anticomm (lam : ℝ) :
+    botaChiralDiracBlock lam * botaChiralGamma5Block +
+      botaChiralGamma5Block * botaChiralDiracBlock lam = 0 := by
+  ext i j
+  unfold botaChiralGamma5Block
+  simp only [Matrix.add_apply, Matrix.zero_apply, Matrix.mul_diagonal, Matrix.diagonal_mul]
+  have hD00 : botaChiralDiracBlock lam 0 0 = 0 := rfl
+  have hD01 : botaChiralDiracBlock lam 0 1 = lam := rfl
+  have hD10 : botaChiralDiracBlock lam 1 0 = lam := rfl
+  have hD11 : botaChiralDiracBlock lam 1 1 = 0 := rfl
+  have hG0 : botaChiralGamma5Diag 0 = 1 := rfl
+  have hG1 : botaChiralGamma5Diag 1 = -1 := rfl
+  revert i j
+  refine bota_fin2_cases ?_ ?_
+  · refine bota_fin2_cases ?_ ?_
+    · rw [hD00, hG0]; ring
+    · rw [hD01, hG0, hG1]; ring
+  · refine bota_fin2_cases ?_ ?_
+    · rw [hD10, hG0, hG1]; ring
+    · rw [hD11, hG1]; ring
+
+private theorem bota_chiral_block_sq (lam : ℝ) :
+    botaChiralDiracBlock lam * botaChiralDiracBlock lam =
+      (lam ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) := by
+  ext i j
+  simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.smul_apply, smul_eq_mul, Matrix.one_apply]
+  have hD00 : botaChiralDiracBlock lam 0 0 = 0 := rfl
+  have hD01 : botaChiralDiracBlock lam 0 1 = lam := rfl
+  have hD10 : botaChiralDiracBlock lam 1 0 = lam := rfl
+  have hD11 : botaChiralDiracBlock lam 1 1 = 0 := rfl
+  have h01 : (0 : Fin 2) ≠ 1 := by decide
+  have h10 : (1 : Fin 2) ≠ 0 := by decide
+  revert i j
+  refine bota_fin2_cases ?_ ?_
+  · refine bota_fin2_cases ?_ ?_
+    · rw [hD00, hD01, hD10, ite_eq_left rfl]; ring
+    · rw [hD00, hD01, hD11, ite_eq_right h01]; ring
+  · refine bota_fin2_cases ?_ ?_
+    · rw [hD10, hD00, hD11, ite_eq_right h10]; ring
+    · rw [hD10, hD01, hD11, ite_eq_left rfl]; ring
+
+private theorem bota_block_heat_trace_expr (lam M : ℝ) :
+    Matrix.trace (botaChiralGamma5Block * botaBlockHeatKernel lam M) =
+      Real.exp (-(lam ^ 2) / M ^ 2) + (-1 : ℝ) * Real.exp (-(lam ^ 2) / M ^ 2) := by
+  have hSq := bota_chiral_block_sq lam
+  have hDiag0 : (botaChiralDiracBlock lam * botaChiralDiracBlock lam) 0 0 = lam ^ 2 := by
+    rw [hSq]
+    simp only [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply_eq, mul_one]
+  have hDiag1 : (botaChiralDiracBlock lam * botaChiralDiracBlock lam) 1 1 = lam ^ 2 := by
+    rw [hSq]
+    simp only [Matrix.smul_apply, smul_eq_mul, Matrix.one_apply_eq, mul_one]
+  unfold botaChiralGamma5Block botaBlockHeatKernel Matrix.trace Matrix.diag
+  rw [Matrix.diagonal_mul_diagonal, Fin.sum_univ_two]
+  simp only [Matrix.diagonal_apply_eq]
+  have hg0 : botaChiralGamma5Diag 0 = 1 := rfl
+  have hg1 : botaChiralGamma5Diag 1 = -1 := rfl
+  rw [hg0, hg1, hDiag0, hDiag1, one_mul]
+
+private theorem bota_block_heat_trace_zero (lam M : ℝ) :
+    Matrix.trace (botaChiralGamma5Block * botaBlockHeatKernel lam M) = 0 := by
+  rw [bota_block_heat_trace_expr]
+  ring
+
+private theorem bota_exp_inv_sq_hasDerivAt (c M : ℝ) (hM : 0 < M) :
+    HasDerivAt (fun m : ℝ => Real.exp (-(c ^ 2) / m ^ 2))
+      (Real.exp (-(c ^ 2) / M ^ 2) * (2 * c ^ 2 / M ^ 3)) M := by
+  have hMNe : M ≠ 0 := ne_of_gt hM
+  have hMSqNe : M ^ 2 ≠ 0 := pow_ne_zero 2 hMNe
+  have hDiv := (hasDerivAt_const M (-(c ^ 2))).div (hasDerivAt_pow 2 M) hMSqNe
+  have hExp := hDiv.exp
+  refine hExp.congr_deriv ?_
+  simp only [Pi.div_apply, Nat.cast_ofNat, Nat.reduceSub, pow_one]
+  congr 1
+  field_simp [hMNe]
+  ring
+
+private theorem bota_block_heat_trace_hasDerivAt (lam M : ℝ) (hM : 0 < M) :
+    HasDerivAt (fun m : ℝ => Matrix.trace (botaChiralGamma5Block * botaBlockHeatKernel lam m))
+      0 M := by
+  have hEq : (fun m : ℝ => Matrix.trace (botaChiralGamma5Block * botaBlockHeatKernel lam m)) =
+      (fun m : ℝ => Real.exp (-(lam ^ 2) / m ^ 2) + (-1 : ℝ) * Real.exp (-(lam ^ 2) / m ^ 2)) := by
+    funext m
+    exact bota_block_heat_trace_expr lam m
+  rw [hEq]
+  have hD := bota_exp_inv_sq_hasDerivAt lam M hM
+  have hSum := hD.add (hD.const_mul (-1 : ℝ))
+  refine hSum.congr_deriv ?_
+  ring
+
+private theorem bota_fujikawa_spectral_hasDerivAt (nPlus nMinus : ℕ) {K : ℕ}
+    (lam : Fin K → ℝ) (M : ℝ) (hM : 0 < M) :
+    HasDerivAt (botaFujikawaSpectralTrace nPlus nMinus lam) 0 M := by
+  have hZeroMode : HasDerivAt (fun m : ℝ => Real.exp (-((0 : ℝ) ^ 2) / m ^ 2)) 0 M := by
+    have hD := bota_exp_inv_sq_hasDerivAt 0 M hM
+    refine hD.congr_deriv ?_
+    ring
+  have hPlusD : HasDerivAt (fun m : ℝ => (nPlus : ℝ) * Real.exp (-((0 : ℝ) ^ 2) / m ^ 2)) 0 M := by
+    have h := hZeroMode.const_mul (nPlus : ℝ)
+    refine h.congr_deriv ?_
+    ring
+  have hMinusD : HasDerivAt (fun m : ℝ => (nMinus : ℝ) * Real.exp (-((0 : ℝ) ^ 2) / m ^ 2)) 0 M := by
+    have h := hZeroMode.const_mul (nMinus : ℝ)
+    refine h.congr_deriv ?_
+    ring
+  have hBlocksD :
+      HasDerivAt
+        (fun m : ℝ => ∑ k : Fin K,
+          Matrix.trace (botaChiralGamma5Block * botaBlockHeatKernel (lam k) m))
+        (∑ _k : Fin K, (0 : ℝ)) M :=
+    bota_hasDerivAt_finset_sum Finset.univ
+      (fun k m => Matrix.trace (botaChiralGamma5Block * botaBlockHeatKernel (lam k) m))
+      (fun _ => (0 : ℝ)) M
+      (fun k _ => bota_block_heat_trace_hasDerivAt (lam k) M hM)
+  have hAll := (hPlusD.sub hMinusD).add hBlocksD
+  unfold botaFujikawaSpectralTrace
+  refine hAll.congr_deriv ?_
+  simp only [Finset.sum_const_zero, sub_self, add_zero]
 
 /-- Truncated order-`N` matrix heat-kernel series `∑_{k=0}^N (c_k) D^{2 k}` with arbitrary
     regulator coefficients `c : ℕ → ℝ` satisfying `c 0 = 1`. -/
@@ -1079,9 +1557,11 @@ private theorem bota_fujikawa_mode_pairing {d : ℕ}
        - Every positive even power satisfies `Tr(γ₅ D^{2k}) = 0` (`k ≥ 1`), so every truncated
          heat-kernel trace `Tr(γ₅ ∑_{k=0}^N c_k D^{2k})` with `c_0 = 1` equals `Tr(γ₅)` identically
          for all `N` and all regulator coefficients `c_k`.
-       - In the spectral basis (`n_+`, `n_-` zero modes and `K` paired nonzero modes `λ_k`), the
-         Fujikawa regulated trace satisfies `Tr(γ₅ e^{-D²/M²}) = n_+ - n_- = ind(D)` strictly
-         independently of `M > 0`. -/
+       - For every explicit `2 × 2` chiral Dirac block `D_k = [[0, λ_k], [λ_k, 0]]` with
+         `γ₅ = diag(+1, -1)`, `D_kᵀ = D_k`, `D_k γ₅ + γ₅ D_k = 0`, `D_k² = λ_k² I₂`, and
+         `Tr(γ₅ e^{-D_k²/M²}) = 0`. In the spectral basis (`n_+`, `n_-` zero modes and `K` chiral
+         blocks), `Tr(γ₅ e^{-D²/M²}) = n_+ - n_- = ind(D)` with exact `HasDerivAt ... 0 M` for
+         every `M > 0`. -/
 theorem thm_bota_thooft_anomaly_matching_and_fujikawa_jacobian :
     ((3 : ℝ) * (∑ q : Fin 3, botaSu3QuarkY q ^ 3) = -(2 / 3 : ℝ) ∧
       (3 : ℝ) * (∑ q : Fin 3, botaSu3QuarkY q * botaSu3QuarkI3 q ^ 2) = (1 / 2 : ℝ) ∧
@@ -1102,9 +1582,17 @@ theorem thm_bota_thooft_anomaly_matching_and_fujikawa_jacobian :
         (∀ k : ℕ, 1 ≤ k → Matrix.trace (G5 * D ^ (2 * k)) = 0) ∧
         (∀ (coeff : ℕ → ℝ) (N : ℕ), coeff 0 = 1 →
           Matrix.trace (G5 * botaHeatKernelTrunc D coeff N) = Matrix.trace G5)) ∧
-      (∀ (nPlus nMinus K : ℕ) (lam : Fin K → ℝ) (M : ℝ),
-        0 < M →
-        botaFujikawaSpectralTrace nPlus nMinus lam M = (nPlus : ℝ) - (nMinus : ℝ))) := by
+      ((∀ lam : ℝ,
+          (botaChiralDiracBlock lam)ᵀ = botaChiralDiracBlock lam ∧
+          botaChiralDiracBlock lam * botaChiralGamma5Block +
+            botaChiralGamma5Block * botaChiralDiracBlock lam = 0 ∧
+          botaChiralDiracBlock lam * botaChiralDiracBlock lam =
+            (lam ^ 2) • (1 : Matrix (Fin 2) (Fin 2) ℝ) ∧
+          ∀ M : ℝ, Matrix.trace (botaChiralGamma5Block * botaBlockHeatKernel lam M) = 0) ∧
+        (∀ (nPlus nMinus K : ℕ) (lam : Fin K → ℝ) (M : ℝ),
+          0 < M →
+          botaFujikawaSpectralTrace nPlus nMinus lam M = (nPlus : ℝ) - (nMinus : ℝ) ∧
+          HasDerivAt (botaFujikawaSpectralTrace nPlus nMinus lam) 0 M))) := by
   have hQuarkY3 : (3 : ℝ) * (∑ q : Fin 3, botaSu3QuarkY q ^ 3) = -(2 / 3 : ℝ) := by
     rw [Fin.sum_univ_three]
     change (3 : ℝ) * ((1 / 3 : ℝ) ^ 3 + (1 / 3 : ℝ) ^ 3 + (-(2 / 3 : ℝ)) ^ 3) = -(2 / 3 : ℝ)
@@ -1149,15 +1637,18 @@ theorem thm_bota_thooft_anomaly_matching_and_fujikawa_jacobian :
         mul_zero]
     · intro h0NotIn
       exact absurd (Finset.mem_range.mpr (Nat.zero_lt_succ N)) h0NotIn
-  · intro nPlus nMinus K lam M _hM
-    unfold botaFujikawaSpectralTrace
-    have hZeroSum :
-        (∑ k : Fin K,
-          ((1 : ℝ) * Real.exp (-(lam k) ^ 2 / M ^ 2) +
-            (-1 : ℝ) * Real.exp (-(lam k) ^ 2 / M ^ 2))) = 0 := by
-      refine Finset.sum_eq_zero fun k _ => by ring
-    rw [hZeroSum]
-    simp only [sq, mul_zero, neg_zero, zero_div, Real.exp_zero, mul_one, add_zero]
+  · refine ⟨?_, ?_⟩
+    · intro lam
+      exact ⟨bota_chiral_block_symm lam, bota_chiral_block_anticomm lam,
+        bota_chiral_block_sq lam, fun M => bota_block_heat_trace_zero lam M⟩
+    · intro nPlus nMinus K lam M hM
+      refine ⟨?_, bota_fujikawa_spectral_hasDerivAt nPlus nMinus lam M hM⟩
+      unfold botaFujikawaSpectralTrace
+      have hZeroSum :
+          (∑ k : Fin K, Matrix.trace (botaChiralGamma5Block * botaBlockHeatKernel (lam k) M)) = 0 :=
+        Finset.sum_eq_zero fun k _ => bota_block_heat_trace_zero (lam k) M
+      rw [hZeroSum]
+      simp only [sq, mul_zero, neg_zero, zero_div, Real.exp_zero, mul_one, add_zero]
 
 end BoundStatesOPEAndTraceAnomaly
 end Vibe
