@@ -12,7 +12,7 @@
 
 <h3 align='center'>Vibe Theory</h3>
 <p align='center'>
-  Valenced Information as Base Experience
+  A discrete possible universe Ω
 </p>
 <br/>
 <br/>
