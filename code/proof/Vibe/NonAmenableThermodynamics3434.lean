@@ -40,7 +40,9 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization of five substantive `public` hea
    exact exponential relaxation to `P_in / Gamma_leak` versus closed-box linear heating `E_0 + n dt P_in`.
 4. `Vibe.NonAmenableThermodynamics3434.thm_nat_horosphere_column_sum_conservation_and_leakage`:
    Proves exact discrete 3D divergence cancellation on any symmetric horosphere hopping kernel,
-   exact 3D husk conservation when `jLeak = 0`, and exact bulk leakage flux accounting.
+   exact 3D husk conservation when `jLeak = 0`, exact bulk leakage flux accounting, and exact
+   `M`-depth radial column-sum telescoping over `natColSum` cancelling all internal vertical fluxes
+   `jVert 0 .. jVert (M - 1)` identically and leaving only `-dt * ∑_x jSink x`.
 5. `Vibe.NonAmenableThermodynamics3434.thm_nat_goldilocks_keeping_window_and_cusp_sink`:
    Proves the exact necessary and sufficient condition for the two-sided Goldilocks coupling window
    and bridges directly to `Vibe.CuspGrowth`'s unconditional `cuspShell D >= 18^D` and
@@ -182,7 +184,10 @@ private theorem nat_bernoulli (α : ℝ) (hα : 0 ≤ α) (b : Nat) :
   | succ k ih =>
     rw [pow_succ, Nat.cast_succ]
     have hKNonneg : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
-    nlinarith
+    have hKA : 0 ≤ (k : ℝ) * (α * α) := mul_nonneg hKNonneg (mul_self_nonneg α)
+    have hMul : (1 + (k : ℝ) * α) * (1 + α) ≤ (1 + α) ^ k * (1 + α) :=
+      mul_le_mul_of_nonneg_right ih (by linarith)
+    linarith
 
 private theorem nat_pow_mono (a c : ℝ) (ha : 0 ≤ a) (hac : a ≤ c) (b : Nat) :
     a ^ b ≤ c ^ b := by
@@ -199,7 +204,8 @@ private theorem nat_pow_strict_mono (a c : ℝ) (ha : 0 < a) (hac : a < c) (b : 
   induction m with
   | zero => simpa using hac
   | succ k ih =>
-    rw [pow_succ, pow_succ]
+    rw [pow_succ a (k + 1), pow_succ c (k + 1)]
+    have hPrev : a ^ (k + 1) < c ^ (k + 1) := ih (by omega)
     have haPow : 0 < a ^ (k + 1) := pow_pos ha (k + 1)
     have hcPos : 0 < c := lt_trans ha hac
     nlinarith
@@ -213,7 +219,8 @@ private theorem nat_bethe_ising_mono (b : Nat) (w x y : ℝ)
   have haNonneg : 0 ≤ (w * x + 1) / (x + w) := by positivity
   have hStep : (w * x + 1) / (x + w) ≤ (w * y + 1) / (y + w) := by
     rw [div_le_div_iff₀ hxw hyw]
-    nlinarith
+    have hw2 : 0 ≤ (w * w - 1) * (y - x) := mul_nonneg (by nlinarith) (by linarith)
+    linarith
   exact nat_pow_mono _ _ haNonneg hStep b
 
 /-- Headline Theorem 2 (Exact Non-Amenable Bethe/Cayley Double Phase Transition `β_u < β_f`):
@@ -399,7 +406,7 @@ theorem thm_nat_double_phase_transition_bethe_uniqueness_vs_free :
   · intro u _ hu1 hBoth
     linarith [hBoth.1]
 
-/-! ## Section 3: KMS/FDT Ratio Positivity and Husk-vs-Bulk Energy Balance (`B-36`, `B-59`) -/
+/-! ## Section 3: KMS/FDT Ratio Positivity and Husk-vs-Bulk Energy Balance -/
 
 /-- Exact quantum Bose-Einstein thermal factor `coth(β ω / 2) = (exp(β ω) + 1) / (exp(β ω) - 1)`. -/
 noncomputable def natCothHalf (β ω : ℝ) : ℝ :=
@@ -566,7 +573,7 @@ theorem thm_nat_kms_fdt_ratio_positivity_and_keeping_budget :
       rw [hStep, ih]
       ring
 
-/-! ## Section 4: Exact 3D Horosphere Column-Sum Projection Conservation vs Bulk Leakage (`B-36`) -/
+/-! ## Section 4: Exact 3D Horosphere Column-Sum Projection Conservation vs Bulk Leakage -/
 
 /-- Discrete 3D horosphere lateral diffusion flux at site `x` under hopping kernel `A`. -/
 def natLatFlux {N : Nat} (A : Fin N → Fin N → ℝ) (f : Fin N → ℝ) (x : Fin N) : ℝ :=
@@ -580,13 +587,66 @@ def natHuskStep {N : Nat} (dt : ℝ) (A : Fin N → Fin N → ℝ) (jLeak f : Fi
 def natColSum {N M : Nat} (φ : Fin N → Fin M → ℝ) (x : Fin N) : ℝ :=
   ∑ d : Fin M, φ x d
 
+/-- Net radial flux into depth layer `d : Fin (M + 1)` at lateral site `x` from internal vertical
+    fluxes `jVert : Fin M → Fin N → ℝ` (`+jVert (d - 1) x` entering from above, `-jVert d x`
+    leaving downward) and boundary deep-sink export `-jSink x` at depth `d = Fin.last M`. -/
+def natRadialNetFlux {N M : Nat} (jVert : Fin M → Fin N → ℝ) (jSink : Fin N → ℝ)
+    (x : Fin N) (d : Fin (M + 1)) : ℝ :=
+  (if hIn : 0 < d.val then jVert ⟨d.val - 1, by omega⟩ x else 0) -
+  (if hOut : d.val < M then jVert ⟨d.val, hOut⟩ x else jSink x)
+
+/-- Single discrete update step of an `(M + 1)`-layer coupled horosphere-plus-bulk column field
+    with per-layer lateral hopping `A d`, internal vertical fluxes `jVert`, and deep-sink export
+    `jSink` at depth `M`. -/
+def natColumnLayerStep {N M : Nat} (dt : ℝ) (A : Fin (M + 1) → Fin N → Fin N → ℝ)
+    (jVert : Fin M → Fin N → ℝ) (jSink : Fin N → ℝ) (φ : Fin N → Fin (M + 1) → ℝ)
+    (x : Fin N) (d : Fin (M + 1)) : ℝ :=
+  φ x d + dt * (natLatFlux (A d) (fun y => φ y d) x + natRadialNetFlux jVert jSink x d)
+
+private theorem nat_radial_flux_telescopes {N M : Nat}
+    (jVert : Fin M → Fin N → ℝ) (jSink : Fin N → ℝ) (x : Fin N) :
+    (∑ d : Fin (M + 1), natRadialNetFlux jVert jSink x d) = -jSink x := by
+  unfold natRadialNetFlux
+  rw [Finset.sum_sub_distrib]
+  have hIn :
+      (∑ d : Fin (M + 1), if h : 0 < d.val then jVert ⟨d.val - 1, by omega⟩ x else 0) =
+      ∑ k : Fin M, jVert k x := by
+    rw [Fin.sum_univ_succ]
+    have h0Not : ¬ (0 < (0 : Fin (M + 1)).val) := by simp
+    simp only [h0Not, ↓reduceDIte, zero_add]
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have hkPos : 0 < k.succ.val := Nat.succ_pos k.val
+    simp only [hkPos, ↓reduceDIte]
+    apply congrArg (fun idx => jVert idx x)
+    apply Fin.ext
+    simp
+  have hOut :
+      (∑ d : Fin (M + 1), if h : d.val < M then jVert ⟨d.val, h⟩ x else jSink x) =
+      (∑ k : Fin M, jVert k x) + jSink x := by
+    rw [Fin.sum_univ_castSucc]
+    have hLastNot : ¬ ((Fin.last M).val < M) := by simp
+    simp only [hLastNot, ↓reduceDIte]
+    congr 1
+    refine Finset.sum_congr rfl fun k _ => ?_
+    have hkLt : (Fin.castSucc k).val < M := k.isLt
+    simp only [hkLt, ↓reduceDIte]
+    apply congrArg (fun idx => jVert idx x)
+    apply Fin.ext
+    simp
+  rw [hIn, hOut]
+  ring
+
 /-- Headline Theorem 4 (Exact 3D Horosphere Column-Sum Conservation vs Bulk Leakage Rate):
     1. For ANY finite 3D horosphere lattice `Fin N` with symmetric hopping `A x y = A y x`,
        the discrete lateral divergence sums identically to zero: `∑_x natLatFlux A f x = 0`.
     2. Under one step of 3D lateral diffusion plus bulk leakage `jLeak`, the total 3D husk integral
        changes by EXACTLY `-dt * ∑_x jLeak x` (conserved identically when `jLeak = 0`).
     3. Coupling the 3D husk to a bulk column that absorbs `+dt * jLeak x` and exports `-dt * jSink x`
-       to deep shells changes the combined husk+bulk column sum by EXACTLY `-dt * ∑_x jSink x`. -/
+       to deep shells changes the combined husk+bulk column sum by EXACTLY `-dt * ∑_x jSink x`.
+    4. For ANY depth `M : Nat`, summing `natColSum` over all `M + 1` radial layers cancels every
+       internal vertical flux `jVert 0 .. jVert (M - 1)` identically at each lateral site `x`, and
+       summing over all lateral sites cancels every layer's symmetric lateral divergence, leaving
+       EXACTLY `-dt * ∑_x jSink x`. -/
 theorem thm_nat_horosphere_column_sum_conservation_and_leakage :
     (∀ {N : Nat} (A : Fin N → Fin N → ℝ) (f : Fin N → ℝ),
       (∀ x y : Fin N, A x y = A y x) →
@@ -601,7 +661,16 @@ theorem thm_nat_horosphere_column_sum_conservation_and_leakage :
     (∀ {N : Nat} (dt : ℝ) (A : Fin N → Fin N → ℝ) (jLeak jSink f b : Fin N → ℝ),
       (∀ x y : Fin N, A x y = A y x) →
       ∑ x : Fin N, (natHuskStep dt A jLeak f x + (b x + dt * (jLeak x - jSink x))) =
-        (∑ x : Fin N, (f x + b x)) - dt * (∑ x : Fin N, jSink x)) := by
+        (∑ x : Fin N, (f x + b x)) - dt * (∑ x : Fin N, jSink x)) ∧
+    (∀ {N M : Nat} (dt : ℝ) (A : Fin (M + 1) → Fin N → Fin N → ℝ)
+      (jVert : Fin M → Fin N → ℝ) (jSink : Fin N → ℝ) (φ : Fin N → Fin (M + 1) → ℝ),
+      (∀ (d : Fin (M + 1)) (x y : Fin N), A d x y = A d y x) →
+      (∀ x : Fin N,
+        natColSum (natColumnLayerStep dt A jVert jSink φ) x =
+          natColSum φ x +
+            dt * ((∑ d : Fin (M + 1), natLatFlux (A d) (fun y => φ y d) x) - jSink x)) ∧
+      (∑ x : Fin N, natColSum (natColumnLayerStep dt A jVert jSink φ) x) =
+        (∑ x : Fin N, natColSum φ x) - dt * (∑ x : Fin N, jSink x)) := by
   have hDivZero : ∀ {N : Nat} (A : Fin N → Fin N → ℝ) (f : Fin N → ℝ),
       (∀ x y : Fin N, A x y = A y x) →
       ∑ x : Fin N, natLatFlux A f x = 0 := by
@@ -629,7 +698,7 @@ theorem thm_nat_horosphere_column_sum_conservation_and_leakage :
     simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib,
       hDivZero A f hSym]
     ring
-  refine ⟨hDivZero, hHuskBal, ?_, ?_⟩
+  refine ⟨hDivZero, hHuskBal, ?_, ?_, ?_⟩
   · intro N dt A f hSym
     rw [hHuskBal dt A (fun _ => 0) f hSym]
     simp
@@ -637,8 +706,31 @@ theorem thm_nat_horosphere_column_sum_conservation_and_leakage :
     simp only [Finset.sum_add_distrib, hHuskBal dt A jLeak f hSym, ← Finset.mul_sum,
       Finset.sum_sub_distrib]
     ring
+  · intro N M dt A jVert jSink φ hSym
+    have hPoint : ∀ x : Fin N,
+        natColSum (natColumnLayerStep dt A jVert jSink φ) x =
+          natColSum φ x +
+            dt * ((∑ d : Fin (M + 1), natLatFlux (A d) (fun y => φ y d) x) - jSink x) := by
+      intro x
+      unfold natColSum natColumnLayerStep
+      rw [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_add_distrib,
+        nat_radial_flux_telescopes jVert jSink x]
+      ring
+    refine ⟨hPoint, ?_⟩
+    have hSumPt :
+        (∑ x : Fin N, natColSum (natColumnLayerStep dt A jVert jSink φ) x) =
+        ∑ x : Fin N, (natColSum φ x +
+          dt * ((∑ d : Fin (M + 1), natLatFlux (A d) (fun y => φ y d) x) - jSink x)) :=
+      Finset.sum_congr rfl fun x _ => hPoint x
+    rw [hSumPt, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_sub_distrib, Finset.sum_comm]
+    have hLatZero :
+        (∑ d : Fin (M + 1), ∑ x : Fin N, natLatFlux (A d) (fun y => φ y d) x) = 0 := by
+      refine Finset.sum_eq_zero fun d _ => ?_
+      exact hDivZero (A d) (fun y => φ y d) (hSym d)
+    rw [hLatZero]
+    ring
 
-/-! ## Section 5: Two-Sided Goldilocks Keeping Window & `{3,4,3,4}` Cusp-Sink Dominance (`B-59`) -/
+/-! ## Section 5: Two-Sided Goldilocks Keeping Window & `{3,4,3,4}` Cusp-Sink Dominance -/
 
 /-- Headline Theorem 5 (Exact Two-Sided Goldilocks Coupling Window & `{3,4,3,4}` Cusp Sink):
     1. For any keeping power `pIn > 0`, heating ceiling `dEmax > 0`, internal 3D thermalization rate

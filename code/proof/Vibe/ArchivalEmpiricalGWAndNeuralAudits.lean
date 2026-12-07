@@ -15,8 +15,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Archival Gravitational-Wave Ringdown Echo and Neural Audit Foundations
 
-Scope: Exact Kerr tortoise echo delay spin monotonicity, Schwarzschild limit, extremal divergence, and comb harmonic spacing; exact PSD-weighted matched-filter Cauchy-Schwarz optimality and inverse ringdown-SNR reflectivity upper-bound scaling; exact linear-Gaussian transfer entropy and bipartite PCI surplus vanishing for independent split hemispheres with three-regime Split/Nested/Unified separation; and exact quadratic Neyman-Pearson sample-size ratio scaling between scalp EEG attenuation and bipolar intracranial sEEG retention.
-Does not prove: Empirical astrophysical detection of black-hole horizon echoes, microscopic derivation of horizon reflectivity from the bare discrete rule, empirical human intracranial sEEG or clinical callosotomy experimental outcomes, or non-Gaussian nonlinear neural connectivity estimators beyond the verified linear-Gaussian and algebraic scope.
+Scope: Exact Kerr tortoise echo delay spin monotonicity, Schwarzschild limit, extremal divergence, and comb harmonic spacing; exact PSD-weighted matched-filter Cauchy-Schwarz optimality and inverse ringdown-SNR reflectivity upper-bound scaling; exact linear-Gaussian transfer entropy and bipartite PCI surplus vanishing for independent split hemispheres with three-regime Split/Nested/Unified separation; and exact linear-Gaussian channel-SNR and z-test sample-size scaling between scalp EEG attenuation and bipolar intracranial sEEG retention.
+Does not prove: Empirical astrophysical detection of black-hole horizon echoes, microscopic derivation of horizon reflectivity from the bare discrete rule, empirical human intracranial sEEG or clinical callosotomy experimental outcomes, a measure-theoretic proof of the Neyman-Pearson fundamental lemma, or non-Gaussian nonlinear neural connectivity estimators beyond the verified linear-Gaussian and algebraic scope.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of four substantive public headline theorems paired with
 `test/verify/archival-empirical-gw-and-neural-audits.ts` and
@@ -37,9 +37,12 @@ Lean `4.35.0` + Mathlib `v4.35.0` formalization of four substantive public headl
    cross-hemispheric conditioning reduces residual variance (`v_full < v_red`), and pairwise
    disjointness plus strict composite ordering of the `Split`, `Nested`, and `Unified` regimes.
 4. `Vibe.ArchivalEmpiricalGWAndNeuralAudits.thm_aegn_neyman_pearson_sample_size_ratio_and_seeg_advantage`:
-   Proves exact quadratic Neyman-Pearson sample-size ratio `N_scalp / N_sEEG = (A_att * R_ret)²`,
-   exact `A_att²` reduction at unit retention, and the `≥ 400×` scalp-to-sEEG sample-size blowup
-   for `A_att ≥ 20` and `R_ret ≥ 1`.
+   Models linear-Gaussian scalp EEG and bipolar intracranial sEEG channels (`μ_scalp = μ_0 / A_att`,
+   `μ_sEEG = R_ret * μ_0`, noise `σ > 0`, Cohen effect size `d_ch = μ_ch / σ`), proving exact
+   channel SNR ratio `d_sEEG / d_scalp = A_att * R_ret`, the exact `N`-sample z-test threshold
+   equivalence `√N · d ≥ z_sum ↔ N ≥ (z_sum / d)²`, exact required sample-size ratio
+   `N_scalp / N_sEEG = (A_att * R_ret)²` (reducing to `A_att²` at unit retention), and the
+   `≥ 400×` scalp-to-sEEG blowup for `A_att ≥ 20` and `R_ret ≥ 1`.
 -/
 
 set_option autoImplicit false
@@ -137,16 +140,12 @@ theorem thm_aegn_kerr_echo_delay_spin_monotonicity_and_comb_harmonics :
         field_simp [hScaleNe]
       linarith
     nlinarith
-  · intro dt n hdt
+  · intro dt n _hdt
     unfold aegnCombFreq
-    have hdtNe : dt ≠ 0 := ne_of_gt hdt
     constructor
-    · push_cast
-      field_simp [hdtNe]
+    · rw [Nat.cast_add, Nat.cast_one, add_div]
       ring
-    · push_cast
-      field_simp [hdtNe]
-      ring
+    · rw [Nat.cast_one, mul_one_div]
 
 /-! ## Section 2: PSD-Weighted Matched-Filter Cauchy-Schwarz and Reflectivity Bound Scaling -/
 
@@ -243,16 +242,22 @@ theorem thm_aegn_matched_filter_cauchy_schwarz_and_reflectivity_scaling :
           let tBad : ℝ := (aegnPsdNormSq w y + 1) / (2 * aegnPsdInner w x y)
           have hBad := hLin tBad
           have hEval : 2 * tBad * aegnPsdInner w x y = aegnPsdNormSq w y + 1 := by
-            dsimp [tBad]
-            field_simp [h2Ne]
+            calc
+              2 * tBad * aegnPsdInner w x y
+                  = ((aegnPsdNormSq w y + 1) / (2 * aegnPsdInner w x y)) *
+                      (2 * aegnPsdInner w x y) := by dsimp [tBad]; ring
+              _ = aegnPsdNormSq w y + 1 := div_mul_cancel₀ _ h2Ne
           linarith
         · exact hEq
         · have h2Ne : 2 * aegnPsdInner w x y ≠ 0 := by linarith
           let tBad : ℝ := (aegnPsdNormSq w y + 1) / (2 * aegnPsdInner w x y)
           have hBad := hLin tBad
           have hEval : 2 * tBad * aegnPsdInner w x y = aegnPsdNormSq w y + 1 := by
-            dsimp [tBad]
-            field_simp [h2Ne]
+            calc
+              2 * tBad * aegnPsdInner w x y
+                  = ((aegnPsdNormSq w y + 1) / (2 * aegnPsdInner w x y)) *
+                      (2 * aegnPsdInner w x y) := by dsimp [tBad]; ring
+              _ = aegnPsdNormSq w y + 1 := div_mul_cancel₀ _ h2Ne
           linarith
       rw [hZero, hInnerZero]
       norm_num
@@ -272,12 +277,8 @@ theorem thm_aegn_matched_filter_cauchy_schwarz_and_reflectivity_scaling :
     have hS2 : 0 < snr2 := by linarith
     refine ⟨by positivity, ?_, ?_⟩
     · rw [div_lt_div_iff₀ (by positivity) (by positivity)]
-      nlinarith
-    · have hGNe : gGeom ≠ 0 := ne_of_gt hG
-      have hS1Ne : snr1 ≠ 0 := ne_of_gt hS1
-      have hGainNe : gain ≠ 0 := ne_of_gt hGain
-      field_simp [hGNe, hS1Ne, hGainNe]
-      try ring
+      exact mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left h12 hG) hRho
+    · rw [div_div, show gGeom * (gain * snr1) = gGeom * snr1 * gain by ring]
 
 /-! ## Section 3: Callosotomy Unity Partition and Three-Regime Discrimination -/
 
@@ -387,61 +388,156 @@ theorem thm_aegn_callosotomy_unity_partition_and_regime_separation :
         have h3 : wPci * dN < wPci * dU := by nlinarith
         linarith
 
-/-! ## Section 4: Neyman-Pearson Sample-Size Ratio Scaling (`N_scalp / N_sEEG = A_att²`) -/
+/-! ## Section 4: Linear-Gaussian Channel SNR and Z-Test Sample-Size Scaling (`N_scalp / N_sEEG = (A_att * R_ret)²`) -/
 
-/-- Asymptotic Neyman-Pearson sample size `(z_α + z_β)² / d_eff²`. -/
+/-- Linear-Gaussian signal-plus-noise channel model with cortical signal amplitude `mu0`,
+    channel gain `gain`, and additive Gaussian noise standard deviation `sigma`. -/
+structure AegnGaussianChannel where
+  mu0 : ℝ
+  gain : ℝ
+  sigma : ℝ
+
+/-- Observed channel signal mean `mu_ch = gain * mu_0`. -/
+def aegnChannelMean (ch : AegnGaussianChannel) : ℝ :=
+  ch.gain * ch.mu0
+
+/-- Channel Cohen effect size (single-trial amplitude SNR) `d_ch = mu_ch / sigma`. -/
+noncomputable def aegnChannelSnr (ch : AegnGaussianChannel) : ℝ :=
+  aegnChannelMean ch / ch.sigma
+
+/-- Scalp EEG channel (`mu_scalp = mu_0 / att`) under skull and folded-sulcus attenuation `att`. -/
+noncomputable def aegnScalpChannel (mu0 att sigma : ℝ) : AegnGaussianChannel :=
+  ⟨mu0, 1 / att, sigma⟩
+
+/-- Bipolar intracranial sEEG channel (`mu_seeg = ret * mu_0`) under bipolar retention `ret`. -/
+def aegnSeegChannel (mu0 ret sigma : ℝ) : AegnGaussianChannel :=
+  ⟨mu0, ret, sigma⟩
+
+/-- `N`-sample Gaussian z-test statistic `Z_N = √N · d_eff`. -/
+noncomputable def aegnZTestStat (N dEff : ℝ) : ℝ :=
+  Real.sqrt N * dEff
+
+/-- Required sample size `(z_α + z_β)² / d_eff²` for a Gaussian z-test at threshold `zSum = z_α + z_β`. -/
 noncomputable def aegnSampleSize (zSum dEff : ℝ) : ℝ :=
   (zSum / dEff) ^ 2
 
-/-- Headline Theorem 4 (Neyman-Pearson Sample-Size Ratio and Intracranial sEEG Advantage):
-    1. For every `zSum > 0`, `dCort > 0`, scalp attenuation `att > 1`, and bipolar retention
-       `ret > 0`, `aegnSampleSize zSum (dCort / att) / aegnSampleSize zSum (ret * dCort) =
-       (att * ret)²`.
-    2. At unit capped retention (`ret = 1`), `N_scalp / N_sEEG = att² > 1`.
-    3. For deep folded-sulcus attenuation `att ≥ 20` and bipolar retention `ret ≥ 1`,
-       `400 ≤ N_scalp / N_sEEG` (matching `11,831 / 28 = 422.5×` quantitatively). -/
+private theorem aegn_channel_snr_ratio (mu0 sigma att ret : ℝ)
+    (hMu : 0 < mu0) (hSig : 0 < sigma) (hAtt : 0 < att) :
+    aegnChannelSnr (aegnSeegChannel mu0 ret sigma) /
+      aegnChannelSnr (aegnScalpChannel mu0 att sigma) = att * ret := by
+  unfold aegnChannelSnr aegnChannelMean aegnScalpChannel aegnSeegChannel
+  dsimp only
+  have hAttNe : att ≠ 0 := ne_of_gt hAtt
+  have hDenNe : 1 / att * mu0 / sigma ≠ 0 := by positivity
+  rw [div_eq_iff hDenNe]
+  calc
+    ret * mu0 / sigma
+        = att * ret * (1 / att) * mu0 / sigma := by
+            rw [show att * ret * (1 / att) = ret * (att * (1 / att)) by ring,
+              mul_one_div_cancel hAttNe, mul_one]
+    _ = att * ret * (1 / att * mu0 / sigma) := by ring
+
+private theorem aegn_sampleSize_ratio_eq_inv_snr_sq (zSum d1 d2 : ℝ)
+    (hZ : 0 < zSum) (_h1 : 0 < d1) (h2 : 0 < d2) :
+    aegnSampleSize zSum d1 / aegnSampleSize zSum d2 = (d2 / d1) ^ 2 := by
+  unfold aegnSampleSize
+  have hDenNe : (zSum / d2) ^ 2 ≠ 0 := by positivity
+  rw [div_eq_iff hDenNe]
+  have hBase : zSum / d1 = (d2 / d1) * (zSum / d2) := by
+    have h2Ne : d2 ≠ 0 := ne_of_gt h2
+    calc
+      zSum / d1 = (zSum / d1) * (d2 / d2) := by rw [div_self h2Ne, mul_one]
+      _ = (d2 / d1) * (zSum / d2) := by ring
+  calc
+    (zSum / d1) ^ 2 = ((d2 / d1) * (zSum / d2)) ^ 2 := by rw [hBase]
+    _ = (d2 / d1) ^ 2 * (zSum / d2) ^ 2 := by ring
+
+/-- Headline Theorem 4 (Linear-Gaussian Channel SNR and Z-Test Sample-Size Scaling):
+    For a linear-Gaussian signal-plus-noise channel (`mu_scalp = mu_0 / att`, `mu_seeg = ret * mu_0`,
+    noise `sigma > 0`, Cohen effect size `d_ch = mu_ch / sigma`):
+    1. Exact channel means and SNR ratio: `d_sEEG / d_scalp = att * ret`.
+    2. Exact `N`-sample Gaussian z-test threshold equivalence from `Real.sqrt` monotonicity:
+       `√N · d_eff ≥ zSum ↔ N ≥ (zSum / d_eff)²` for all `N, d_eff, zSum > 0`.
+    3. Exact required sample-size ratio `N_scalp / N_sEEG = (att * ret)²`, reducing at unit
+       bipolar retention (`ret = 1`) to `att² > 1`.
+    4. Monotonicity lower bound: for folded-sulcus scalp attenuation `att ≥ 20` and bipolar
+       retention `ret ≥ 1`, `400 ≤ (att * ret)² = N_scalp / N_sEEG` (matching `11,831 / 28 = 422.5×`). -/
 theorem thm_aegn_neyman_pearson_sample_size_ratio_and_seeg_advantage :
-    (∀ zSum dCort att ret : ℝ,
-      0 < zSum → 0 < dCort → 1 < att → 0 < ret →
-      aegnSampleSize zSum (dCort / att) / aegnSampleSize zSum (ret * dCort) = (att * ret) ^ 2) ∧
-    (∀ zSum dCort att : ℝ,
-      0 < zSum → 0 < dCort → 1 < att →
-      aegnSampleSize zSum (dCort / att) / aegnSampleSize zSum dCort = att ^ 2 ∧
+    (∀ mu0 sigma att ret : ℝ,
+      0 < mu0 → 0 < sigma → 0 < att → 0 < ret →
+      aegnChannelMean (aegnScalpChannel mu0 att sigma) = mu0 / att ∧
+      aegnChannelMean (aegnSeegChannel mu0 ret sigma) = ret * mu0 ∧
+      aegnChannelSnr (aegnSeegChannel mu0 ret sigma) /
+        aegnChannelSnr (aegnScalpChannel mu0 att sigma) = att * ret) ∧
+    (∀ N dEff zSum : ℝ,
+      0 < N → 0 < dEff → 0 < zSum →
+      (aegnZTestStat N dEff ≥ zSum ↔ N ≥ aegnSampleSize zSum dEff)) ∧
+    (∀ mu0 sigma zSum att ret : ℝ,
+      0 < mu0 → 0 < sigma → 0 < zSum → 1 < att → 0 < ret →
+      aegnSampleSize zSum (aegnChannelSnr (aegnScalpChannel mu0 att sigma)) /
+        aegnSampleSize zSum (aegnChannelSnr (aegnSeegChannel mu0 ret sigma)) =
+          (att * ret) ^ 2 ∧
+      aegnSampleSize zSum (aegnChannelSnr (aegnScalpChannel mu0 att sigma)) /
+        aegnSampleSize zSum (aegnChannelSnr (aegnSeegChannel mu0 1 sigma)) = att ^ 2 ∧
       1 < att ^ 2) ∧
-    (∀ zSum dCort att ret : ℝ,
-      0 < zSum → 0 < dCort → 20 ≤ att → 1 ≤ ret →
-      400 ≤ aegnSampleSize zSum (dCort / att) / aegnSampleSize zSum (ret * dCort)) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro zSum dCort att ret hZ hD hAtt hRet
-    unfold aegnSampleSize
-    have hZNe : zSum ≠ 0 := ne_of_gt hZ
-    have hDNe : dCort ≠ 0 := ne_of_gt hD
-    have hAttNe : att ≠ 0 := ne_of_gt (by linarith)
-    have hRetNe : ret ≠ 0 := ne_of_gt hRet
-    field_simp [hZNe, hDNe, hAttNe, hRetNe]
-    try ring
-  · intro zSum dCort att hZ hD hAtt
-    unfold aegnSampleSize
-    have hZNe : zSum ≠ 0 := ne_of_gt hZ
-    have hDNe : dCort ≠ 0 := ne_of_gt hD
-    have hAttNe : att ≠ 0 := ne_of_gt (by linarith)
+    (∀ mu0 sigma zSum att ret : ℝ,
+      0 < mu0 → 0 < sigma → 0 < zSum → 20 ≤ att → 1 ≤ ret →
+      400 ≤ (att * ret) ^ 2 ∧
+      400 ≤ aegnSampleSize zSum (aegnChannelSnr (aegnScalpChannel mu0 att sigma)) /
+        aegnSampleSize zSum (aegnChannelSnr (aegnSeegChannel mu0 ret sigma))) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro mu0 sigma att ret hMu hSig hAtt _hRet
+    refine ⟨?_, rfl, aegn_channel_snr_ratio mu0 sigma att ret hMu hSig hAtt⟩
+    unfold aegnChannelMean aegnScalpChannel
+    dsimp only
+    ring
+  · intro N dEff zSum hN hD hZ
+    unfold aegnZTestStat aegnSampleSize
+    have hRatioNn : 0 ≤ zSum / dEff := div_nonneg (le_of_lt hZ) (le_of_lt hD)
+    have hSqrtNn : 0 ≤ Real.sqrt N := Real.sqrt_nonneg N
+    have hSqrtSq : Real.sqrt N ^ 2 = N := Real.sq_sqrt (le_of_lt hN)
     constructor
-    · field_simp [hZNe, hDNe, hAttNe]
-      try ring
-    · nlinarith
-  · intro zSum dCort att ret hZ hD hAtt hRet
-    unfold aegnSampleSize
-    have hZNe : zSum ≠ 0 := ne_of_gt hZ
-    have hDNe : dCort ≠ 0 := ne_of_gt hD
-    have hAttNe : att ≠ 0 := ne_of_gt (by linarith)
-    have hRetNe : ret ≠ 0 := ne_of_gt (by linarith)
-    have hEq :
-        (zSum / (dCort / att)) ^ 2 / (zSum / (ret * dCort)) ^ 2 = (att * ret) ^ 2 := by
-      field_simp [hZNe, hDNe, hAttNe, hRetNe]
-      try ring
-    rw [hEq]
+    · intro hGe
+      have hDivLe : zSum / dEff ≤ Real.sqrt N := (div_le_iff₀ hD).mpr hGe
+      have hSqLe : (zSum / dEff) ^ 2 ≤ Real.sqrt N ^ 2 := by nlinarith
+      linarith
+    · intro hGe
+      have hDivLe : zSum / dEff ≤ Real.sqrt N := by
+        rw [← Real.sqrt_sq hRatioNn]
+        exact Real.sqrt_le_sqrt hGe
+      exact (div_le_iff₀ hD).mp hDivLe
+  · intro mu0 sigma zSum att ret hMu hSig hZ hAtt hRet
+    have hAttPos : 0 < att := by linarith
+    have hScalpPos : 0 < aegnChannelSnr (aegnScalpChannel mu0 att sigma) := by
+      unfold aegnChannelSnr aegnChannelMean aegnScalpChannel
+      exact div_pos (mul_pos (div_pos zero_lt_one hAttPos) hMu) hSig
+    have hSeegPos : 0 < aegnChannelSnr (aegnSeegChannel mu0 ret sigma) := by
+      unfold aegnChannelSnr aegnChannelMean aegnSeegChannel
+      exact div_pos (mul_pos hRet hMu) hSig
+    have hSeeg1Pos : 0 < aegnChannelSnr (aegnSeegChannel mu0 1 sigma) := by
+      unfold aegnChannelSnr aegnChannelMean aegnSeegChannel
+      exact div_pos (mul_pos zero_lt_one hMu) hSig
+    refine ⟨?_, ?_, by nlinarith⟩
+    · rw [aegn_sampleSize_ratio_eq_inv_snr_sq zSum _ _ hZ hScalpPos hSeegPos,
+        aegn_channel_snr_ratio mu0 sigma att ret hMu hSig hAttPos]
+    · rw [aegn_sampleSize_ratio_eq_inv_snr_sq zSum _ _ hZ hScalpPos hSeeg1Pos,
+        aegn_channel_snr_ratio mu0 sigma att 1 hMu hSig hAttPos]
+      ring
+  · intro mu0 sigma zSum att ret hMu hSig hZ hAtt hRet
+    have hAttPos : 0 < att := by linarith
+    have hRetPos : 0 < ret := by linarith
+    have hScalpPos : 0 < aegnChannelSnr (aegnScalpChannel mu0 att sigma) := by
+      unfold aegnChannelSnr aegnChannelMean aegnScalpChannel
+      exact div_pos (mul_pos (div_pos zero_lt_one hAttPos) hMu) hSig
+    have hSeegPos : 0 < aegnChannelSnr (aegnSeegChannel mu0 ret sigma) := by
+      unfold aegnChannelSnr aegnChannelMean aegnSeegChannel
+      exact div_pos (mul_pos hRetPos hMu) hSig
     have hProd : 20 ≤ att * ret := by nlinarith
-    nlinarith
+    have hSq : 400 ≤ (att * ret) ^ 2 := by nlinarith
+    refine ⟨hSq, ?_⟩
+    rw [aegn_sampleSize_ratio_eq_inv_snr_sq zSum _ _ hZ hScalpPos hSeegPos,
+      aegn_channel_snr_ratio mu0 sigma att ret hMu hSig hAttPos]
+    exact hSq
 
 end ArchivalEmpiricalGWAndNeuralAudits
 end Vibe

@@ -3,7 +3,7 @@ module
 /-!
 # Vibe Theory: 4D Hyperbolic `M_pair(ζ₁₈)` Birman-Schwinger Bounds & Finite-Density Bare-`U` Spin-1 Obstruction
 
-Scope: Pure core Lean 4.35.0 formalization of (1) the abstract Birman-Schwinger contraction criterion `‖V‖ · ‖G₀‖ < 1 → ker(I - V G₀) = {0}` instantiated with the exact cyclotomic minimal polynomial `g³ - 6 g² + 9 g - 1 = 0` for `|ζ₁₈ - 1|² = 4 sin²(π/18) ∈ (12/100, 13/100)` against the certified gap resolvent ceiling, (2) exact `ℤ[ζ₉]` `12 × 12` unitarity of `M_pair(ζ₁₈)` and its exact 11-dimensional zero-sum transverse kernel, (3) the arbitrary-`k` and finite-density bare-`U` `ℤ₂` line-parity superselection theorem (`2048` sectors per species orbit, `2^{216}` total) ruling out single-quantum transverse spin-1 line hopping across all `k ≥ 1` and all beats `t : Nat`, (4) exact `M_pair` identity freezing on every occupancy-`≥ 3` dock and every distinct-role composite dock, and (5) the sharp `ℤ₃` link-mediated covariant corner-turn positive control breaking `mod-2` line parity while preserving local Gauss neutrality with transverse velocity `v_T = 16/25 > 0`.
+Scope: Pure core Lean 4.35.0 formalization of (1) the abstract Birman-Schwinger contraction criterion `‖V‖ · ‖G₀‖ < 1 → ker(I - V G₀) = {0}` instantiated with the exact cyclotomic minimal polynomial `g³ - 6 g² + 9 g - 1 = 0` for `|ζ₁₈ - 1|² = 4 sin²(π/18) ∈ (12/100, 13/100)` against the certified gap resolvent ceiling, (2) exact `ℤ[ζ₉]` `12 × 12` unitarity of `M_pair(ζ₁₈)` and its exact 11-dimensional zero-sum transverse kernel, (3) the arbitrary-`k` and finite-density bare-`U` `ℤ₂` line-parity superselection theorem (`2048` sectors per species orbit, `2^{216}` total) ruling out single-quantum transverse spin-1 line hopping across all `k ≥ 1` and all beats `t : Nat`, (4) exact `M_pair` identity freezing on every occupancy-`≥ 3` dock and every distinct-role composite dock, and (5) the sharp `ℤ₃` link-mediated covariant corner-turn positive control breaking `mod-2` line parity while preserving local Gauss neutrality with corner-turn transition amplitude `a_turn = 16/25 > 0` (`P_turn = 256/625 > 0`).
 Does not prove: Infinite-volume `{3,4,3,4}` all-4-cycle operator-norm closure across the `16.88%` Bethe-supported spectral arc (audited numerically on `B₁..B₄` and `ℤ^{*12}` in `code/compute/physics/hyperbolic-bound-states-spin1-rust/`), continuous `U(1)` or non-Abelian `SU(3)` continuum renormalization limits, or thermodynamic string-net condensation beyond the exact line-parity superselection sectors of unmodified 0-link bare `U`.
 
 Pure core Lean 4.35.0 (zero Mathlib imports, zero `sorry`, zero `admit`, zero `axiom`,
@@ -423,7 +423,7 @@ theorem thm_hbs_mpair_11d_transverse_kernel_and_unitarity :
     revert k; decide
   exact ⟨hKSum, hZeroKern (hbsTransDipoleBasis k) hKSum⟩
 
-/-! ## Section 3: Arbitrary-`k` & Finite-Density Bare-`U` Line-Parity Superselection Theorem (Challenge 3) -/
+/-! ## Section 3: Arbitrary-`k` & Finite-Density Bare-`U` Line-Parity Superselection Theorem -/
 
 /-- Antipodal slot involution on `Fin 24`: pairs `2 ℓ ↔ 2 ℓ + 1` (the `12` `D₄` antipodal lines). -/
 def hbsOppSlot (s : Fin 24) : Fin 24 :=
@@ -800,6 +800,75 @@ def hbsCornerTurnConfig (pre post : HbsConfig) (d : Nat) (l2 : Fin 12) (t : Bool
     HbsConfig :=
   pre ++ [⟨d, hbsLineSlotA l2, t, r⟩] ++ post
 
+/-- Exact `2 × 2` integer matrix (`Fin 2 → Fin 2 → Int`) for scaled rational orthogonal gates. -/
+abbrev HbsMat2 := Fin 2 → Fin 2 → Int
+
+/-- Exact `2 × 2` matrix multiplication. -/
+def hbsMat2Mul (A B : HbsMat2) : HbsMat2 :=
+  fun i j => A i ⟨0, by decide⟩ * B ⟨0, by decide⟩ j + A i ⟨1, by decide⟩ * B ⟨1, by decide⟩ j
+
+/-- Exact `2 × 2` matrix transpose. -/
+def hbsMat2Trans (A : HbsMat2) : HbsMat2 :=
+  fun i j => A j i
+
+/-- Scaled `2 × 2` identity matrix `c · I₂`. -/
+def hbsMat2ScaleId (c : Int) : HbsMat2 :=
+  fun i j => if i = j then c else 0
+
+/-- Exact `5 ×` scaled Pythagorean orthogonal corner-turn gate `U₅ = [[3, -4], [4, 3]]`
+    representing `U = (1 / 5) U₅ ∈ SO(2) ⊂ U(2)` (`cos α = 3/5`, `sin α = 4/5`). -/
+def hbsCornerGate5 : HbsMat2 :=
+  fun i j =>
+    match i.val, j.val with
+    | 0, 0 => 3
+    | 0, 1 => -4
+    | 1, 0 => 4
+    | _, _ => 3
+
+/-- Exact `3 × 3` integer matrix (`Fin 3 → Fin 3 → Int`) for 3-site corner-turn evolution `{0, 1, 2}`. -/
+abbrev HbsMat3 := Fin 3 → Fin 3 → Int
+
+/-- Exact `3 × 3` matrix multiplication. -/
+def hbsMat3Mul (A B : HbsMat3) : HbsMat3 :=
+  fun i j =>
+    A i ⟨0, by decide⟩ * B ⟨0, by decide⟩ j +
+    A i ⟨1, by decide⟩ * B ⟨1, by decide⟩ j +
+    A i ⟨2, by decide⟩ * B ⟨2, by decide⟩ j
+
+/-- Exact `3 × 3` matrix transpose. -/
+def hbsMat3Trans (A : HbsMat3) : HbsMat3 :=
+  fun i j => A j i
+
+/-- Scaled `3 × 3` identity matrix `c · I₃`. -/
+def hbsMat3ScaleId (c : Int) : HbsMat3 :=
+  fun i j => if i = j then c else 0
+
+/-- `5 ×` scaled covariant `x`-hop unitary `U_x5` acting as `U₅` on `{pos 0, pos 1}` and `5` on `pos 2`. -/
+def hbsCornerUx5 : HbsMat3 :=
+  fun i j =>
+    match i.val, j.val with
+    | 0, 0 => 3
+    | 0, 1 => -4
+    | 1, 0 => 4
+    | 1, 1 => 3
+    | 2, 2 => 5
+    | _, _ => 0
+
+/-- `5 ×` scaled covariant orthogonal `y`-hop unitary `U_y5` acting as `5` on `pos 0` and `U₅` on `{pos 1, pos 2}`. -/
+def hbsCornerUy5 : HbsMat3 :=
+  fun i j =>
+    match i.val, j.val with
+    | 0, 0 => 5
+    | 1, 1 => 3
+    | 1, 2 => -4
+    | 2, 1 => 4
+    | 2, 2 => 3
+    | _, _ => 0
+
+/-- Composed `25 ×` scaled 2-step covariant corner-turn matrix `U_turn25 = U_y5 · U_x5` on `{pos 0, pos 1, pos 2}`. -/
+def hbsCornerTurn25 : HbsMat3 :=
+  hbsMat3Mul hbsCornerUy5 hbsCornerUx5
+
 /-- Headline Theorem 5 (Sharp Positive Control: `ℤ₃` Link-Mediated Covariant Corner Turn):
     1. Every Gauss-neutral state (`hbsPlaqGaussOk st = true`) remains strictly Gauss-neutral under
        the `x`-hop `hbsCovHopX`, the orthogonal `y`-hop `hbsCovHopY`, and the composed 2-step
@@ -808,10 +877,13 @@ def hbsCornerTurnConfig (pre post : HbsConfig) (d : Nat) (l2 : Fin 12) (t : Bool
     2. Moving 1 quantum from line `l1` to `l2 ≠ l1` via `hbsCornerTurnConfig` STRICTLY BREAKS
        `mod-2` line parity on both `l1` and `l2` (`P'_{l1} = !P_{l1}`, `P'_{l2} = !P_{l2}`),
        escaping bare-`U`'s `2048`-sector superselection wall.
-    3. With the exact rational Pythagorean unitary corner-turn gate (`cos α = 3/5, sin α = 4/5`,
-       `3² + 4² = 5²`), the 2-step covariant single-quantum transverse corner-turn probability is
-       `sin⁴ α = 256 / 625 > 0` and transverse velocity is `v_T = 16 / 25 > 0` (versus `0` identically
-       in unmodified 0-link bare `U`). -/
+    3. Exact scaled matrix orthogonality and 2-step corner-turn transition amplitude:
+       the `2 × 2` Pythagorean gate `U₅ = [[3, -4], [4, 3]]` satisfies `U₅ᵀ U₅ = 25 I₂` and
+       `U₅ U₅ᵀ = 25 I₂`; its `3`-site embeddings `U_x5, U_y5` satisfy `U_x5ᵀ U_x5 = 25 I₃` and
+       `U_y5ᵀ U_y5 = 25 I₃`; and their composed 2-step corner-turn evolution `U_turn25 = U_y5 U_x5`
+       satisfies `U_turn25ᵀ U_turn25 = 625 I₃` with exact 2-step `0 → 2` matrix entry
+       `(U_turn25)_{2, 0} = 16` (`a_turn = 16 / 25 > 0`), exact probability `16² / 625 = 256 / 625 > 0`,
+       and exact column-0 probability conservation `∑_i ((U_turn25)_{i, 0})² = 625`. -/
 theorem thm_hbs_link_corner_turn_breaks_parity_positive_control :
     (∀ (p : Fin 4) (e0 e1 e2 e3 : Fin 3),
       let st : HbsPlaqState := ⟨p, e0, e1, e2, e3⟩
@@ -828,12 +900,17 @@ theorem thm_hbs_link_corner_turn_breaks_parity_positive_control :
       let c2 := hbsCornerTurnConfig pre post d l2 t r
       hbsLineParity c2 l1 = !(hbsLineParity c1 l1) ∧
       hbsLineParity c2 l2 = !(hbsLineParity c1 l2)) ∧
-    ((3 : Nat) * 3 + 4 * 4 = 5 * 5 ∧
-     (4 : Nat) * 4 * 4 * 4 = 256 ∧
-     (5 : Nat) * 5 * 5 * 5 = 625 ∧
-     0 < (256 : Nat) ∧
-     (16 : Nat) * 16 = 256 ∧
-     (25 : Nat) * 25 = 625) := by
+    ((∀ i j : Fin 2, hbsMat2Mul (hbsMat2Trans hbsCornerGate5) hbsCornerGate5 i j = hbsMat2ScaleId 25 i j) ∧
+     (∀ i j : Fin 2, hbsMat2Mul hbsCornerGate5 (hbsMat2Trans hbsCornerGate5) i j = hbsMat2ScaleId 25 i j) ∧
+     (∀ i j : Fin 3, hbsMat3Mul (hbsMat3Trans hbsCornerUx5) hbsCornerUx5 i j = hbsMat3ScaleId 25 i j) ∧
+     (∀ i j : Fin 3, hbsMat3Mul (hbsMat3Trans hbsCornerUy5) hbsCornerUy5 i j = hbsMat3ScaleId 25 i j) ∧
+     (∀ i j : Fin 3, hbsMat3Mul (hbsMat3Trans hbsCornerTurn25) hbsCornerTurn25 i j = hbsMat3ScaleId 625 i j) ∧
+     hbsCornerTurn25 ⟨2, by decide⟩ ⟨0, by decide⟩ = 16 ∧
+     hbsCornerTurn25 ⟨2, by decide⟩ ⟨0, by decide⟩ * hbsCornerTurn25 ⟨2, by decide⟩ ⟨0, by decide⟩ = 256 ∧
+     0 < hbsCornerTurn25 ⟨2, by decide⟩ ⟨0, by decide⟩ * hbsCornerTurn25 ⟨2, by decide⟩ ⟨0, by decide⟩ ∧
+     hbsCornerTurn25 ⟨0, by decide⟩ ⟨0, by decide⟩ * hbsCornerTurn25 ⟨0, by decide⟩ ⟨0, by decide⟩ +
+       hbsCornerTurn25 ⟨1, by decide⟩ ⟨0, by decide⟩ * hbsCornerTurn25 ⟨1, by decide⟩ ⟨0, by decide⟩ +
+       hbsCornerTurn25 ⟨2, by decide⟩ ⟨0, by decide⟩ * hbsCornerTurn25 ⟨2, by decide⟩ ⟨0, by decide⟩ = 625) := by
   refine ⟨by decide, by decide, ?_, by decide⟩
   intro pre post d l1 l2 t r hne
   dsimp only [hbsCornerTurnConfig]

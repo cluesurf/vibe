@@ -72,16 +72,20 @@ private theorem dmwc_pow_lt_pow {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
   | succ k ih =>
     cases k with
     | zero =>
-      simp only [pow_one]
+      change a ^ 1 < b ^ 1
+      rw [pow_one, pow_one]
       exact hab
     | succ m =>
       have hk : 1 ≤ m + 1 := Nat.succ_le_succ (Nat.zero_le m)
       have hPrev : a ^ (m + 1) < b ^ (m + 1) := ih hk
       have hbPos : 0 < b := lt_of_le_of_lt ha hab
       have haPowNonneg : 0 ≤ a ^ (m + 1) := pow_nonneg ha (m + 1)
-      have hbPowPos : 0 < b ^ (m + 1) := pow_pos hbPos (m + 1)
-      rw [pow_succ, pow_succ]
-      nlinarith
+      have h1 : a ^ (m + 1) * a ≤ a ^ (m + 1) * b :=
+        mul_le_mul_of_nonneg_left (le_of_lt hab) haPowNonneg
+      have h2 : a ^ (m + 1) * b < b ^ (m + 1) * b :=
+        mul_lt_mul_of_pos_right hPrev hbPos
+      rw [pow_succ a (m + 1), pow_succ b (m + 1)]
+      exact lt_of_le_of_lt h1 h2
 
 /-! ## Section 1: Inelastic Pseudo-Dirac Nuclear-Recoil Kinematic Cutoff -/
 
@@ -188,36 +192,45 @@ noncomputable def dmwcAsymEigMinus (M dm : ℝ) : ℝ :=
   (dm - Real.sqrt (4 * M ^ 2 + dm ^ 2)) / 2
 
 private theorem dmwc_rot45_conj (a b c d : ℝ) :
-    dmwcRot45ᵀ * ![![a, b], ![c, d]] * dmwcRot45 =
-      ![![(a - b - c + d) / 2, (a + b - c - d) / 2],
+    dmwcRot45ᵀ * (Matrix.of ![![a, b], ![c, d]]) * dmwcRot45 =
+      Matrix.of ![![(a - b - c + d) / 2, (a + b - c - d) / 2],
         ![(a - b + c - d) / 2, (a + b + c + d) / 2]] := by
   have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hSq2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
+  have hInv2 : (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by
+    rw [div_pow, one_pow, hSq2]
   ext i j
   simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply]
   fin_cases i
   · fin_cases j
-    · simp [dmwcRot45]
-      field_simp [hSq2Ne]
-      ring_nf
-      try simp only [hSq2]
-      ring
-    · simp [dmwcRot45]
-      field_simp [hSq2Ne]
-      ring_nf
-      try simp only [hSq2]
-      ring
+    · change ((1 / Real.sqrt 2) * a + (-1 / Real.sqrt 2) * c) * (1 / Real.sqrt 2) +
+        ((1 / Real.sqrt 2) * b + (-1 / Real.sqrt 2) * d) * (-1 / Real.sqrt 2) =
+        (a - b - c + d) / 2
+      calc
+        _ = (a - b - c + d) * (1 / Real.sqrt 2) ^ 2 := by ring
+        _ = (a - b - c + d) * (1 / 2) := by rw [hInv2]
+        _ = (a - b - c + d) / 2 := by ring
+    · change ((1 / Real.sqrt 2) * a + (-1 / Real.sqrt 2) * c) * (1 / Real.sqrt 2) +
+        ((1 / Real.sqrt 2) * b + (-1 / Real.sqrt 2) * d) * (1 / Real.sqrt 2) =
+        (a + b - c - d) / 2
+      calc
+        _ = (a + b - c - d) * (1 / Real.sqrt 2) ^ 2 := by ring
+        _ = (a + b - c - d) * (1 / 2) := by rw [hInv2]
+        _ = (a + b - c - d) / 2 := by ring
   · fin_cases j
-    · simp [dmwcRot45]
-      field_simp [hSq2Ne]
-      ring_nf
-      try simp only [hSq2]
-      ring
-    · simp [dmwcRot45]
-      field_simp [hSq2Ne]
-      ring_nf
-      try simp only [hSq2]
-      ring
+    · change ((1 / Real.sqrt 2) * a + (1 / Real.sqrt 2) * c) * (1 / Real.sqrt 2) +
+        ((1 / Real.sqrt 2) * b + (1 / Real.sqrt 2) * d) * (-1 / Real.sqrt 2) =
+        (a - b + c - d) / 2
+      calc
+        _ = (a - b + c - d) * (1 / Real.sqrt 2) ^ 2 := by ring
+        _ = (a - b + c - d) * (1 / 2) := by rw [hInv2]
+        _ = (a - b + c - d) / 2 := by ring
+    · change ((1 / Real.sqrt 2) * a + (1 / Real.sqrt 2) * c) * (1 / Real.sqrt 2) +
+        ((1 / Real.sqrt 2) * b + (1 / Real.sqrt 2) * d) * (1 / Real.sqrt 2) =
+        (a + b + c + d) / 2
+      calc
+        _ = (a + b + c + d) * (1 / Real.sqrt 2) ^ 2 := by ring
+        _ = (a + b + c + d) * (1 / 2) := by rw [hInv2]
+        _ = (a + b + c + d) / 2 := by ring
 
 /-- Headline Theorem 2 (Pseudo-Dirac 2x2 Diagonalization and Exact Tree-Level Z-Current Zeroing):
     1. `dmwcRot45` is strictly orthogonal (`O^T O = I` and `O O^T = I`).
@@ -250,28 +263,69 @@ theorem thm_dmwc_pseudo_dirac_diagonalization_and_zero_z_current :
       dm / Real.sqrt (4 * M ^ 2 + dm ^ 2) < dm / (2 * M)) := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-    have hSq2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
+    have hInv2 : (1 / Real.sqrt 2) ^ 2 = 1 / 2 := by
+      rw [div_pow, one_pow, hSq2]
     constructor
     · ext i j
       rw [Matrix.mul_apply, Fin.sum_univ_two]
-      fin_cases i <;> fin_cases j <;> simp [dmwcRot45] <;> field_simp [hSq2Ne] <;>
-        nlinarith [hSq2]
+      fin_cases i <;> fin_cases j
+      · change (1 / Real.sqrt 2) * (1 / Real.sqrt 2) +
+          (-1 / Real.sqrt 2) * (-1 / Real.sqrt 2) = 1
+        calc
+          _ = 2 * (1 / Real.sqrt 2) ^ 2 := by ring
+          _ = 2 * (1 / 2) := by rw [hInv2]
+          _ = 1 := by norm_num
+      · change (1 / Real.sqrt 2) * (1 / Real.sqrt 2) +
+          (-1 / Real.sqrt 2) * (1 / Real.sqrt 2) = 0
+        ring
+      · change (1 / Real.sqrt 2) * (1 / Real.sqrt 2) +
+          (1 / Real.sqrt 2) * (-1 / Real.sqrt 2) = 0
+        ring
+      · change (1 / Real.sqrt 2) * (1 / Real.sqrt 2) +
+          (1 / Real.sqrt 2) * (1 / Real.sqrt 2) = 1
+        calc
+          _ = 2 * (1 / Real.sqrt 2) ^ 2 := by ring
+          _ = 2 * (1 / 2) := by rw [hInv2]
+          _ = 1 := by norm_num
     · ext i j
       rw [Matrix.mul_apply, Fin.sum_univ_two]
-      fin_cases i <;> fin_cases j <;> simp [dmwcRot45] <;> field_simp [hSq2Ne] <;>
-        nlinarith [hSq2]
+      fin_cases i <;> fin_cases j
+      · change (1 / Real.sqrt 2) * (1 / Real.sqrt 2) +
+          (1 / Real.sqrt 2) * (1 / Real.sqrt 2) = 1
+        calc
+          _ = 2 * (1 / Real.sqrt 2) ^ 2 := by ring
+          _ = 2 * (1 / 2) := by rw [hInv2]
+          _ = 1 := by norm_num
+      · change (1 / Real.sqrt 2) * (-1 / Real.sqrt 2) +
+          (1 / Real.sqrt 2) * (1 / Real.sqrt 2) = 0
+        ring
+      · change (-1 / Real.sqrt 2) * (1 / Real.sqrt 2) +
+          (1 / Real.sqrt 2) * (1 / Real.sqrt 2) = 0
+        ring
+      · change (-1 / Real.sqrt 2) * (-1 / Real.sqrt 2) +
+          (1 / Real.sqrt 2) * (1 / Real.sqrt 2) = 1
+        calc
+          _ = 2 * (1 / Real.sqrt 2) ^ 2 := by ring
+          _ = 2 * (1 / 2) := by rw [hInv2]
+          _ = 1 := by norm_num
   · intro M dm
     constructor
-    · unfold dmwcPseudoDiracSymMat
-      rw [dmwc_rot45_conj (dm / 2) M M (dm / 2)]
+    · have hEq : dmwcRot45ᵀ * dmwcPseudoDiracSymMat M dm * dmwcRot45 =
+          Matrix.of ![![(dm / 2 - M - M + dm / 2) / 2, (dm / 2 + M - M - dm / 2) / 2],
+            ![(dm / 2 - M + M - dm / 2) / 2, (dm / 2 + M + M + dm / 2) / 2]] :=
+        dmwc_rot45_conj (dm / 2) M M (dm / 2)
+      rw [hEq]
       ext i j
       fin_cases i <;> fin_cases j <;> simp <;> ring
     · ring
   · have hZ : dmwcRot45ᵀ * dmwcVectorCurrentZ * dmwcRot45 = ![![0, 1], ![1, 0]] := by
-      unfold dmwcVectorCurrentZ
-      rw [dmwc_rot45_conj 1 0 0 (-1)]
+      have hEq : dmwcRot45ᵀ * dmwcVectorCurrentZ * dmwcRot45 =
+          Matrix.of ![![((1 : ℝ) - 0 - 0 + (-1)) / 2, (1 + 0 - 0 - (-1)) / 2],
+            ![(1 - 0 + 0 - (-1)) / 2, (1 + 0 + 0 + (-1)) / 2]] :=
+        dmwc_rot45_conj 1 0 0 (-1)
+      rw [hEq]
       ext i j
-      fin_cases i <;> fin_cases j <;> simp <;> norm_num
+      fin_cases i <;> fin_cases j <;> simp
     refine ⟨hZ, ?_, ?_, ?_, ?_⟩ <;> rw [hZ] <;> simp
   · intro M dm hM hDm
     have hRadPos : 0 < 4 * M ^ 2 + dm ^ 2 := by positivity
@@ -585,8 +639,10 @@ theorem thm_dmwc_simp_cannibal_and_unimodular_tuning_dichotomy :
     · positivity
     · rw [div_lt_div_iff₀ hN hN]
       have hSqLt : dmwcReducedMass mDM mN ^ 2 < mDM ^ 2 := by nlinarith
-      have hV2 : 0 < vMax ^ 2 := sq_pos_of_pos hV
-      nlinarith
+      have hStep0 : 2 * dmwcReducedMass mDM mN ^ 2 < 2 * mDM ^ 2 := by linarith
+      have hStep1 : 2 * dmwcReducedMass mDM mN ^ 2 * vMax ^ 2 < 2 * mDM ^ 2 * vMax ^ 2 :=
+        mul_lt_mul_of_pos_right hStep0 (sq_pos_of_pos hV)
+      exact mul_lt_mul_of_pos_right hStep1 hN
   · intro alpha m1 m2 hAlpha hM1 hLt
     unfold dmwcSimpSigmaOverM
     have hM2 : 0 < m2 := lt_trans hM1 hLt
@@ -603,7 +659,7 @@ theorem thm_dmwc_simp_cannibal_and_unimodular_tuning_dichotomy :
     unfold dmwcUnimodularProj
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply] <;> ring
+      simp [Matrix.sub_apply, Matrix.add_apply, Matrix.smul_apply] <;> ring
 
 end DarkMatterUVClosureAndWarpCC
 end Vibe

@@ -33,11 +33,12 @@ machine-checked headline theorems:
    exact charge matching of the three-fermion and five-fermion composite mirror channels.
 2. `Vibe.ChiralGaugeGoltermanShamirSMG.thm_cggs_luttinger_zero_and_self_energy_pole`:
    Proves that a zero-frequency self-energy pole `Σ(ω) = Δ² / ω` (`Δ > 0`) produces the exact
-   Green's function `G(ω) = (ω - Δ² / ω)⁻¹ = ω / (ω² - Δ²)` with exact Luttinger zero `G(0) = 0`,
-   linear low-frequency slope `G(ω) / ω = 1 / (ω² - Δ²)`, odd frequency parity `G(-ω) = -G(ω)`
-   (zero bilinear mass term, contrasted against `G_mass(0) = -1 / m ≠ 0` for a Dirac/Higgs
-   bilinear), clean spectral gap `|ω| < Δ → ω² - Δ² < 0`, and imaginary-frequency bound
-   `η² / (η² + Δ²)² ≤ 1 / (4 Δ²)`.
+   Green's function `G(ω) = (ω - Δ² / ω)⁻¹ = G_cont(ω)` for `ω ≠ 0`, where the analytic
+   continuation `G_cont(ω) = ω / (ω² - Δ²)` satisfies the exact Luttinger zero `G_cont(0) = 0`
+   for `Δ ≠ 0` and genuine `ε-δ` limit `lim_{ω → 0} G(ω) = 0`, linear low-frequency slope
+   `G(ω) / ω = 1 / (ω² - Δ²)` and odd parity `G(-ω) = -G(ω)` away from `ω = 0` and `ω² = Δ²`
+   (contrasted against `G_mass(0) = -1 / m ≠ 0` for a Dirac/Higgs bilinear), clean spectral gap
+   `|ω| < Δ → ω² - Δ² < 0`, and imaginary-frequency bound `η² / (η² + Δ²)² ≤ 1 / (4 Δ²)`.
 3. `Vibe.ChiralGaugeGoltermanShamirSMG.thm_cggs_spin10_16_neutrality_vs_15_and_1200_obstructions`:
    Bridges `Vibe.Base.Spin10` to certify `16`-Weyl `Spin(10)` anomaly-free charge neutrality
    (`∑ Q = 0`, `∑ Q³ = 0`, `∑ (6 Y) = 0`, `∑ (6 Y)³ = 0`, `∑ 3(B-L) = 0`, `∑ (3(B-L))³ = 0`,
@@ -150,42 +151,79 @@ noncomputable def sigmaPole (ω Δ : ℝ) : ℝ :=
 noncomputable def greenLuttinger (ω Δ : ℝ) : ℝ :=
   (ω - sigmaPole ω Δ)⁻¹
 
+/-- Analytic continuation `G_cont(ω; Δ) = ω / (ω² - Δ²)` removing the removable `ω = 0` singularity. -/
+noncomputable def greenLuttingerCont (ω Δ : ℝ) : ℝ :=
+  ω / (ω ^ 2 - Δ ^ 2)
+
 /-- Symmetry-breaking Dirac/Higgs bilinear mass propagator `G_mass(ω; m) = (ω + m) / (ω² - m²)`. -/
 noncomputable def greenDiracMass (ω m : ℝ) : ℝ :=
   (ω + m) / (ω ^ 2 - m ^ 2)
 
-private theorem greenLuttinger_eq_ratio (ω Δ : ℝ) (hω : ω ≠ 0) :
-    greenLuttinger ω Δ = ω / (ω ^ 2 - Δ ^ 2) := by
-  unfold greenLuttinger sigmaPole
+private theorem greenLuttinger_eq_cont (ω Δ : ℝ) (hω : ω ≠ 0) :
+    greenLuttinger ω Δ = greenLuttingerCont ω Δ := by
+  unfold greenLuttinger greenLuttingerCont sigmaPole
   have hSub : ω - Δ ^ 2 / ω = (ω ^ 2 - Δ ^ 2) / ω := by
     rw [eq_div_iff hω, sub_mul, div_mul_cancel₀ (Δ ^ 2) hω]
     ring
   rw [hSub, inv_div]
 
 /-- Headline Theorem 2: Exact Luttinger-zero propagator identity: a zero-frequency self-energy
-    pole `Σ(ω) = Δ² / ω` produces `G(ω) = ω / (ω² - Δ²)` with exact Luttinger zero `G(0) = 0`,
-    linear low-frequency slope `G(ω) / ω = 1 / (ω² - Δ²)`, odd parity `G(-ω) = -G(ω)` (zero
-    bilinear mass, contrasted with `G_mass(0) = -1 / m ≠ 0`), clean spectral gap inside `|ω| < Δ`,
-    and exact imaginary-frequency resolvent ceiling `η² / (η² + Δ²)² ≤ 1 / (4 Δ²)`. -/
+    pole `Σ(ω) = Δ² / ω` produces `G(ω) = G_cont(ω) = ω / (ω² - Δ²)` for all `ω ≠ 0`, whose
+    analytic continuation vanishes at zero frequency (`G_cont(0; Δ) = 0` for `Δ ≠ 0`) with
+    genuine `ε-δ` limit `lim_{ω → 0} G(ω; Δ) = 0` for every `Δ > 0`, linear low-frequency slope
+    `G(ω) / ω = 1 / (ω² - Δ²)` and odd parity `G(-ω) = -G(ω)` away from `ω = 0` and `ω² = Δ²`
+    (contrasted with `G_mass(0) = -1 / m ≠ 0`), clean spectral gap inside `|ω| < Δ`, and exact
+    imaginary-frequency resolvent ceiling `η² / (η² + Δ²)² ≤ 1 / (4 Δ²)`. -/
 theorem thm_cggs_luttinger_zero_and_self_energy_pole :
-    (∀ ω Δ : ℝ, ω ≠ 0 → greenLuttinger ω Δ = ω / (ω ^ 2 - Δ ^ 2)) ∧
-    (∀ Δ : ℝ, greenLuttinger 0 Δ = 0) ∧
-    (∀ ω Δ : ℝ, ω ≠ 0 →
+    (∀ ω Δ : ℝ, ω ≠ 0 → greenLuttinger ω Δ = greenLuttingerCont ω Δ) ∧
+    (∀ Δ : ℝ, Δ ≠ 0 → greenLuttingerCont 0 Δ = 0) ∧
+    (∀ Δ ε : ℝ, 0 < Δ → 0 < ε →
+      ∃ δ : ℝ, 0 < δ ∧ ∀ ω : ℝ, 0 < |ω| → |ω| < δ → |greenLuttinger ω Δ| < ε) ∧
+    (∀ ω Δ : ℝ, ω ≠ 0 → ω ^ 2 ≠ Δ ^ 2 →
       greenLuttinger ω Δ / ω = 1 / (ω ^ 2 - Δ ^ 2) ∧
       greenLuttinger (-ω) Δ = -greenLuttinger ω Δ) ∧
     (∀ m : ℝ, m ≠ 0 → greenDiracMass 0 m = -(1 / m) ∧ greenDiracMass 0 m ≠ 0) ∧
     (∀ ω Δ : ℝ, 0 < Δ → |ω| < Δ → ω ^ 2 - Δ ^ 2 < 0) ∧
     (∀ η Δ : ℝ, 0 < Δ → 0 < η → η ^ 2 / (η ^ 2 + Δ ^ 2) ^ 2 ≤ 1 / (4 * Δ ^ 2)) := by
-  refine ⟨greenLuttinger_eq_ratio, ?_, ?_, ?_, ?_, ?_⟩
-  · intro Δ
-    unfold greenLuttinger sigmaPole
-    simp
-  · intro ω Δ hω
+  refine ⟨greenLuttinger_eq_cont, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro Δ _hΔ
+    unfold greenLuttingerCont
+    rw [zero_div]
+  · intro Δ ε hΔ hε
+    refine ⟨min (Δ / 2) (3 * Δ ^ 2 * ε / 4), lt_min (by positivity) (by positivity), ?_⟩
+    intro ω hωPos hωLt
+    have hωNe : ω ≠ 0 := abs_pos.mp hωPos
+    have hωHalf : |ω| < Δ / 2 := lt_of_lt_of_le hωLt (min_le_left _ _)
+    have hωEps : |ω| < 3 * Δ ^ 2 * ε / 4 := lt_of_lt_of_le hωLt (min_le_right _ _)
+    have hB : -(Δ / 2) < ω ∧ ω < Δ / 2 := abs_lt.mp hωHalf
+    have hProdPos : 0 < (Δ / 2 - ω) * (Δ / 2 + ω) :=
+      mul_pos (by linarith) (by linarith)
+    have hProdEq : (Δ / 2 - ω) * (Δ / 2 + ω) = Δ ^ 2 / 4 - ω ^ 2 := by ring
+    have hNeg : ω ^ 2 - Δ ^ 2 < -(3 * Δ ^ 2 / 4) := by linarith
+    have hQuarterPos : 0 < 3 * Δ ^ 2 / 4 := by positivity
+    have hDenNeg : ω ^ 2 - Δ ^ 2 < 0 := by linarith
+    have hAbsDen : |ω ^ 2 - Δ ^ 2| = Δ ^ 2 - ω ^ 2 := by
+      rw [abs_of_neg hDenNeg]
+      ring
+    have hDenLb : 3 * Δ ^ 2 / 4 < |ω ^ 2 - Δ ^ 2| := by linarith
+    have hDenPos : 0 < |ω ^ 2 - Δ ^ 2| := lt_trans hQuarterPos hDenLb
+    rw [greenLuttinger_eq_cont ω Δ hωNe]
+    unfold greenLuttingerCont
+    rw [abs_div, div_lt_iff₀ hDenPos]
+    have hEq : ε * (3 * Δ ^ 2 / 4) = 3 * Δ ^ 2 * ε / 4 := by ring
+    have hMul : 3 * Δ ^ 2 * ε / 4 < ε * |ω ^ 2 - Δ ^ 2| := by
+      rw [← hEq]
+      exact mul_lt_mul_of_pos_left hDenLb hε
+    exact lt_trans hωEps hMul
+  · intro ω Δ hω _hOffPole
     have hNegω : -ω ≠ 0 := neg_ne_zero.mpr hω
     refine ⟨?_, ?_⟩
-    · rw [greenLuttinger_eq_ratio ω Δ hω, div_div, mul_comm (ω ^ 2 - Δ ^ 2) ω, ← div_div,
-        div_self hω]
-    · rw [greenLuttinger_eq_ratio (-ω) Δ hNegω, greenLuttinger_eq_ratio ω Δ hω, neg_sq, neg_div]
+    · rw [greenLuttinger_eq_cont ω Δ hω]
+      unfold greenLuttingerCont
+      rw [div_div, mul_comm (ω ^ 2 - Δ ^ 2) ω, ← div_div, div_self hω]
+    · rw [greenLuttinger_eq_cont (-ω) Δ hNegω, greenLuttinger_eq_cont ω Δ hω]
+      unfold greenLuttingerCont
+      rw [neg_sq, neg_div]
   · intro m hm
     have hEq : greenDiracMass 0 m = -(1 / m) := by
       unfold greenDiracMass
@@ -293,6 +331,7 @@ theorem thm_cggs_golterman_shamir_composite_spectral_positivity :
     have hTerm : w k * (η / ((E k - E k) ^ 2 + η ^ 2)) ≤
         ∑ n : Fin m, w n * (η / ((E k - E n) ^ 2 + η ^ 2)) :=
       Finset.single_le_sum
+        (f := fun n : Fin m => w n * (η / ((E k - E n) ^ 2 + η ^ 2)))
         (fun n _ => mul_nonneg (hw n) (div_nonneg (le_of_lt hη) (by positivity)))
         (Finset.mem_univ k)
     have hηNe : η ≠ 0 := ne_of_gt hη

@@ -3,9 +3,12 @@ module
 public import Vibe.Algebra
 public import Vibe.CyclotomicQutritUniversalGatesAndSurgery
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Fintype.BigOperators
 
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Finset.Card
 import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Omega
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Vibe Theory: Exact `ℤ[ζ_9][1/3]` `PU(3)` Gate Synthesis & Constant-Weight `O(1)` 4D qLDPC Surgery
@@ -50,9 +53,10 @@ and `Vibe.CyclotomicQutritUniversalGatesAndSurgery` (`Mat3Ninth`, `cqusX3`, `cqu
 5. **`thm_essq_noncss_bridge_and_dimension_reduction`:**
    Proves universally that the same `L`-layer ternary bridge preserves full mutual symplectic
    commutation for arbitrary non-CSS `𝔽_3` stabilizer codes `(S_r)` and site-disjoint Pauli logicals
-   with original stabilizer weight increase bounded by `rowWt(J_C, r)` (`≤ +1`), paired with a
-   concrete decidable `L = 2` CSS bridge witness proving exact logical dimension reduction `k = 2 → 1`
-   and `0` spectator disturbance.
+   (with the `O(1)` check-weight bound proved for CSS codes in Theorem 4 and checked numerically for
+   `2 × [[24, 1, 8]]_3` in the companion Rust and TypeScript suites), paired with a concrete
+   decidable `L = 2` CSS bridge witness proving exact logical dimension reduction `k = 2 → 1` and
+   `0` spectator disturbance.
 
 Zero `sorry`, zero custom `axiom`, zero `native_decide`, zero `open Classical`, zero `unsafe`.
 -/
@@ -85,30 +89,17 @@ def essqChiNormProd : Ninth :=
   List.foldl Ninth.mul Ninth.one
     [essqChiConj 1, essqChiConj 2, essqChiConj 4, essqChiConj 5, essqChiConj 7, essqChiConj 8]
 
-/-- Cyclotomic geometric sum `∑_{j=0}^{m-1} ζ_9^{j · step}` in `ℤ[ζ_9]`. -/
-def essqGeoSumStep (step : Nat) : Nat → Ninth
-  | 0 => Ninth.zero
-  | m + 1 => Ninth.add (essqGeoSumStep step m) (Ninth.pow Ninth.zeta9 (m * step))
-
 /-- Exact ramification unit `u ∈ ℤ[ζ_9]^×` satisfying `3 = u · (1 - ζ_9)^6`. -/
-def essqRamUnit : Ninth :=
-  List.foldl Ninth.mul Ninth.one
-    [essqGeoSumStep 1 2, essqGeoSumStep 1 4, essqGeoSumStep 1 5,
-     essqGeoSumStep 1 7, essqGeoSumStep 1 8]
+def essqRamUnit : Ninth := ⟨10, 11, 7, 10, 4, -4⟩
 
 /-- Explicit inverse unit `u^{-1} ∈ ℤ[ζ_9]^×` certifying `u · u^{-1} = 1`. -/
-def essqRamUnitInv : Ninth :=
-  List.foldl Ninth.mul Ninth.one
-    [essqGeoSumStep 2 5, essqGeoSumStep 4 7, essqGeoSumStep 5 2,
-     essqGeoSumStep 7 4, essqGeoSumStep 8 8]
+def essqRamUnitInv : Ninth := ⟨0, -2, 5, -7, 5, -2⟩
 
 /-- Exact unit `u_3 ∈ ℤ[ζ_9]^×` satisfying `1 - ω = u_3 · (1 - ζ_9)^3`. -/
-def essqLamUnit : Ninth :=
-  Ninth.mul (essqGeoSumStep 1 4) (essqGeoSumStep 1 7)
+def essqLamUnit : Ninth := ⟨-2, -1, 1, 0, 1, 2⟩
 
 /-- Explicit inverse unit `u_3^{-1} ∈ ℤ[ζ_9]^×` certifying `u_3 · u_3^{-1} = 1`. -/
-def essqLamUnitInv : Ninth :=
-  Ninth.mul (essqGeoSumStep 4 7) (essqGeoSumStep 7 4)
+def essqLamUnitInv : Ninth := ⟨1, -2, 2, 0, -1, 1⟩
 
 /-- Exact `ℤ[ζ_9]/(χ) ≅ 𝔽_3` residue sum `c_0 + c_1 + c_2 + c_3 + c_4 + c_5`. -/
 def essqChiSum (x : Ninth) : Int :=
@@ -119,6 +110,56 @@ def essqDivChi (x : Ninth) : Ninth :=
   let m := essqChiSum x / 3
   ⟨x.c0 - m, x.c0 + x.c1 - m, x.c0 + x.c1 + x.c2 - m, m - x.c4 - x.c5, m - x.c5, m⟩
 
+private theorem essq_zeta9_pow1 : Ninth.pow Ninth.zeta9 1 = ⟨0, 1, 0, 0, 0, 0⟩ := by decide
+private theorem essq_zeta9_pow2 : Ninth.pow Ninth.zeta9 2 = ⟨0, 0, 1, 0, 0, 0⟩ := by
+  change Ninth.mul (Ninth.pow Ninth.zeta9 1) Ninth.zeta9 = _; rw [essq_zeta9_pow1]; decide
+private theorem essq_zeta9_pow3 : Ninth.pow Ninth.zeta9 3 = ⟨0, 0, 0, 1, 0, 0⟩ := by
+  change Ninth.mul (Ninth.pow Ninth.zeta9 2) Ninth.zeta9 = _; rw [essq_zeta9_pow2]; decide
+private theorem essq_zeta9_pow4 : Ninth.pow Ninth.zeta9 4 = ⟨0, 0, 0, 0, 1, 0⟩ := by
+  change Ninth.mul (Ninth.pow Ninth.zeta9 3) Ninth.zeta9 = _; rw [essq_zeta9_pow3]; decide
+private theorem essq_zeta9_pow5 : Ninth.pow Ninth.zeta9 5 = ⟨0, 0, 0, 0, 0, 1⟩ := by
+  change Ninth.mul (Ninth.pow Ninth.zeta9 4) Ninth.zeta9 = _; rw [essq_zeta9_pow4]; decide
+private theorem essq_zeta9_pow6 : Ninth.pow Ninth.zeta9 6 = ⟨-1, 0, 0, -1, 0, 0⟩ := by
+  change Ninth.mul (Ninth.pow Ninth.zeta9 5) Ninth.zeta9 = _; rw [essq_zeta9_pow5]; decide
+private theorem essq_zeta9_pow7 : Ninth.pow Ninth.zeta9 7 = ⟨0, -1, 0, 0, -1, 0⟩ := by
+  change Ninth.mul (Ninth.pow Ninth.zeta9 6) Ninth.zeta9 = _; rw [essq_zeta9_pow6]; decide
+private theorem essq_zeta9_pow8 : Ninth.pow Ninth.zeta9 8 = ⟨0, 0, -1, 0, 0, -1⟩ := by
+  change Ninth.mul (Ninth.pow Ninth.zeta9 7) Ninth.zeta9 = _; rw [essq_zeta9_pow7]; decide
+private theorem essq_zeta9_pow9 : Ninth.pow Ninth.zeta9 9 = Ninth.one := by
+  change Ninth.mul (Ninth.pow Ninth.zeta9 8) Ninth.zeta9 = _; rw [essq_zeta9_pow8]; decide
+
+private theorem essq_chi_pow1 : Ninth.pow essqChi 1 = ⟨1, -1, 0, 0, 0, 0⟩ := by decide
+private theorem essq_chi_pow2 : Ninth.pow essqChi 2 = ⟨1, -2, 1, 0, 0, 0⟩ := by
+  change Ninth.mul (Ninth.pow essqChi 1) essqChi = _; rw [essq_chi_pow1]; decide
+private theorem essq_chi_pow3 : Ninth.pow essqChi 3 = ⟨1, -3, 3, -1, 0, 0⟩ := by
+  change Ninth.mul (Ninth.pow essqChi 2) essqChi = _; rw [essq_chi_pow2]; decide
+private theorem essq_chi_pow4 : Ninth.pow essqChi 4 = ⟨1, -4, 6, -4, 1, 0⟩ := by
+  change Ninth.mul (Ninth.pow essqChi 3) essqChi = _; rw [essq_chi_pow3]; decide
+private theorem essq_chi_pow5 : Ninth.pow essqChi 5 = ⟨1, -5, 10, -10, 5, -1⟩ := by
+  change Ninth.mul (Ninth.pow essqChi 4) essqChi = _; rw [essq_chi_pow4]; decide
+private theorem essq_chi_pow6 : Ninth.pow essqChi 6 = ⟨0, -6, 15, -21, 15, -6⟩ := by
+  change Ninth.mul (Ninth.pow essqChi 5) essqChi = _; rw [essq_chi_pow5]; decide
+private theorem essq_chi_pow7 : Ninth.pow essqChi 7 = ⟨-6, -6, 21, -42, 36, -21⟩ := by
+  change Ninth.mul (Ninth.pow essqChi 6) essqChi = _; rw [essq_chi_pow6]; decide
+private theorem essq_chi_pow8 : Ninth.pow essqChi 8 = ⟨-27, 0, 27, -84, 78, -57⟩ := by
+  change Ninth.mul (Ninth.pow essqChi 7) essqChi = _; rw [essq_chi_pow7]; decide
+
+private theorem essq_chiNormProd_eq : essqChiNormProd = Ninth.ofInt 3 := by
+  unfold essqChiNormProd essqChiConj
+  simp only [List.foldl, essq_zeta9_pow1, essq_zeta9_pow2, essq_zeta9_pow4,
+    essq_zeta9_pow5, essq_zeta9_pow7, essq_zeta9_pow8]
+  have h1 : Ninth.mul Ninth.one (Ninth.sub Ninth.one ⟨0, 1, 0, 0, 0, 0⟩) = ⟨1, -1, 0, 0, 0, 0⟩ := by decide
+  rw [h1]
+  have h2 : Ninth.mul ⟨1, -1, 0, 0, 0, 0⟩ (Ninth.sub Ninth.one ⟨0, 0, 1, 0, 0, 0⟩) = ⟨1, -1, -1, 1, 0, 0⟩ := by decide
+  rw [h2]
+  have h3 : Ninth.mul ⟨1, -1, -1, 1, 0, 0⟩ (Ninth.sub Ninth.one ⟨0, 0, 0, 0, 1, 0⟩) = ⟨0, 0, -1, 0, 0, 1⟩ := by decide
+  rw [h3]
+  have h4 : Ninth.mul ⟨0, 0, -1, 0, 0, 1⟩ (Ninth.sub Ninth.one ⟨0, 0, 0, 0, 0, 1⟩) = ⟨0, -2, -1, 0, -1, 1⟩ := by decide
+  rw [h4]
+  have h5 : Ninth.mul ⟨0, -2, -1, 0, -1, 1⟩ (Ninth.sub Ninth.one ⟨0, -1, 0, 0, -1, 0⟩) = ⟨1, -2, -2, -1, -1, -1⟩ := by decide
+  rw [h5]
+  decide
+
 private theorem essq_chi_norm_ram_cert :
     essqChiNormProd = Ninth.ofInt 3 ∧
     Ninth.mul essqChi essqThreeDivChi = Ninth.ofInt 3 ∧
@@ -128,23 +169,33 @@ private theorem essq_chi_norm_ram_cert :
     Ninth.mul essqLamUnit (Ninth.pow essqChi 3) = Ninth.sub Ninth.one Ninth.omega ∧
     Ninth.add (Ninth.sub (Ninth.pow essqAlpha 3) (Ninth.scale 3 essqAlpha)) Ninth.one = Ninth.zero ∧
     Ninth.mul essqChi (Ninth.conj essqChi) = Ninth.sub (Ninth.ofInt 2) essqAlpha := by
-  decide
+  refine ⟨essq_chiNormProd_eq, by decide, by decide, ?_, by decide, ?_, by decide, by decide⟩
+  · rw [essq_chi_pow6]; decide
+  · rw [essq_chi_pow3]; decide
 
 private theorem essq_chi_mul_divChi (x : Ninth) (h : essqChiSum x % 3 = 0) :
     Ninth.mul essqChi (essqDivChi x) = x := by
-  have h3 : essqChiSum x = 3 * (essqChiSum x / 3) := by omega
-  unfold essqChiSum at h3
   cases x with | mk c0 c1 c2 c3 c4 c5 =>
+  have h3 : c0 + c1 + c2 + c3 + c4 + c5 = 3 * ((c0 + c1 + c2 + c3 + c4 + c5) / 3) := by
+    unfold essqChiSum at h
+    dsimp only at h
+    omega
   unfold essqDivChi essqChiSum essqChi Ninth.mul Ninth.sub Ninth.one Ninth.zeta9
   dsimp only
-  apply Ninth.ext <;> omega
+  apply Ninth.ext
+  · ring
+  · ring
+  · ring
+  · linear_combination -h3
+  · ring
+  · ring
 
 private theorem essq_chiSum_mul_chi (q : Ninth) :
     essqChiSum (Ninth.mul essqChi q) = 3 * q.c5 := by
   cases q with | mk c0 c1 c2 c3 c4 c5 =>
   unfold essqChiSum essqChi Ninth.mul Ninth.sub Ninth.one Ninth.zeta9
   dsimp only
-  omega
+  ring
 
 private theorem essq_chi_divisible_iff (x : Ninth) :
     essqChiSum x % 3 = 0 ↔ ∃ q : Ninth, x = Ninth.mul essqChi q := by
@@ -219,19 +270,27 @@ def essqMatChiDivPow (k : Nat) (M : Mat3Ninth) : Prop :=
   essqChiDivPow k M.m10 ∧ essqChiDivPow k M.m11 ∧ essqChiDivPow k M.m12 ∧
   essqChiDivPow k M.m20 ∧ essqChiDivPow k M.m21 ∧ essqChiDivPow k M.m22
 
+private theorem essq_ninth_zero : Ninth.zero = (0 : Ninth) := rfl
+private theorem essq_ninth_one : Ninth.one = (1 : Ninth) := rfl
+private theorem essq_ninth_add (x y : Ninth) : Ninth.add x y = x + y := rfl
+private theorem essq_ninth_sub (x y : Ninth) : Ninth.sub x y = x - y := rfl
+private theorem essq_ninth_neg (x : Ninth) : Ninth.neg x = -x := rfl
+private theorem essq_ninth_mul (x y : Ninth) : Ninth.mul x y = x * y := rfl
+private theorem essq_ninth_conj (x : Ninth) : Ninth.conj x = star x := rfl
+
 private theorem essq_mat3_mul_assoc (A B C : Mat3Ninth) :
     Mat3Ninth.mul (Mat3Ninth.mul A B) C = Mat3Ninth.mul A (Mat3Ninth.mul B C) := by
   cases A; cases B; cases C
   unfold Mat3Ninth.mul
   dsimp only
-  congr 1 <;> (change _ = _; ring)
+  congr 1 <;> (simp only [essq_ninth_add, essq_ninth_mul]; ring)
 
 private theorem essq_mat3_id_mul (A : Mat3Ninth) :
     Mat3Ninth.mul Mat3Ninth.id A = A := by
   cases A
   unfold Mat3Ninth.mul Mat3Ninth.id
   dsimp only
-  congr 1 <;> (change _ = _; ring)
+  congr 1 <;> (simp only [essq_ninth_zero, essq_ninth_one, essq_ninth_add, essq_ninth_mul]; ring)
 
 private theorem essq_chiDivPow_dot (k : Nat) (a0 a1 a2 b0 b1 b2 : Ninth)
     (h0 : essqChiDivPow k b0) (h1 : essqChiDivPow k b1) (h2 : essqChiDivPow k b2) :
@@ -277,10 +336,29 @@ def essqDivChiPow : Nat → Ninth → Ninth
 
 /-- Exact quotient matrix `(3 H_3 · T_3 · 3 H_3) / χ^8`, witnessing `lde_χ(H_3 T_3 H_3) = 4`. -/
 def essqHTHQuot8 : Mat3Ninth :=
-  let M := Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled cqusT3) cqusH3Scaled
-  ⟨essqDivChiPow 8 M.m00, essqDivChiPow 8 M.m01, essqDivChiPow 8 M.m02,
-   essqDivChiPow 8 M.m10, essqDivChiPow 8 M.m11, essqDivChiPow 8 M.m12,
-   essqDivChiPow 8 M.m20, essqDivChiPow 8 M.m21, essqDivChiPow 8 M.m22⟩
+  ⟨⟨60, 39, 0, 21, -21, -53⟩, ⟨-21, -14, 0, -7, 7, 18⟩, ⟨32, 21, 0, 11, -11, -28⟩,
+   ⟨-21, -14, 0, -7, 7, 18⟩, ⟨32, 21, 0, 11, -11, -28⟩, ⟨60, 39, 0, 21, -21, -53⟩,
+   ⟨32, 21, 0, 11, -11, -28⟩, ⟨60, 39, 0, 21, -21, -53⟩, ⟨-21, -14, 0, -7, 7, 18⟩⟩
+
+private theorem essq_mat3_mul_diag (a0 a1 a2 b0 b1 b2 : Ninth) :
+    Mat3Ninth.mul (Mat3Ninth.diag a0 a1 a2) (Mat3Ninth.diag b0 b1 b2) =
+      Mat3Ninth.diag (Ninth.mul a0 b0) (Ninth.mul a1 b1) (Ninth.mul a2 b2) := by
+  unfold Mat3Ninth.mul Mat3Ninth.diag
+  dsimp only
+  congr 1 <;> (simp only [essq_ninth_zero, essq_ninth_add, essq_ninth_mul]; ring)
+
+private theorem essq_ta_pow (n : Nat) :
+    Mat3Ninth.pow essqTa n = Mat3Ninth.diag Ninth.one Ninth.one (Ninth.pow Ninth.zeta9 n) := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+    change Mat3Ninth.mul (Mat3Ninth.pow essqTa k) essqTa = _
+    rw [ih]
+    unfold essqTa
+    rw [essq_mat3_mul_diag]
+    have h1 : Ninth.mul Ninth.one Ninth.one = Ninth.one := by decide
+    rw [h1]
+    rfl
 
 private theorem essq_h3_ta_and_step_cert :
     Ninth.mul essqH3Unit essqH3UnitInv = Ninth.one ∧
@@ -295,7 +373,23 @@ private theorem essq_h3_ta_and_step_cert :
     Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled)
       (Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled cqusT3) cqusH3Scaled) =
       Mat3Ninth.scale (Ninth.ofInt 9) (Mat3Ninth.mul cqusT3 cqusH3Scaled) := by
-  decide
+  refine ⟨by decide, ?_, by decide, ?_, ?_, by decide, ?_, by decide, ?_⟩
+  · rw [essq_chi_pow3]; decide
+  · rw [essq_ta_pow 3, essq_zeta9_pow3]; decide
+  · rw [essq_ta_pow 9, essq_zeta9_pow9]; decide
+  · rw [essq_chi_pow8]; decide
+  · have hH3DagH3 : Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled) cqusH3Scaled =
+        Mat3Ninth.scale (Ninth.ofInt 9) Mat3Ninth.id := by decide
+    have hScaleMul : ∀ (s : Ninth) (A : Mat3Ninth),
+        Mat3Ninth.mul (Mat3Ninth.scale s Mat3Ninth.id) A = Mat3Ninth.scale s A := by
+      intro s A
+      cases A
+      unfold Mat3Ninth.mul Mat3Ninth.scale Mat3Ninth.id
+      dsimp only
+      congr 1 <;> (simp only [essq_ninth_zero, essq_ninth_one, essq_ninth_add, essq_ninth_mul]; ring)
+    rw [essq_mat3_mul_assoc cqusH3Scaled cqusT3 cqusH3Scaled,
+        ← essq_mat3_mul_assoc (Mat3Ninth.dag cqusH3Scaled) cqusH3Scaled (Mat3Ninth.mul cqusT3 cqusH3Scaled),
+        hH3DagH3, hScaleMul]
 
 private theorem essq_hth_div8 :
     essqMatChiDivPow 8 (Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled cqusT3) cqusH3Scaled) := by
@@ -378,52 +472,33 @@ private theorem essq_householder_unitary (v0 v1 v2 d : Ninth)
       (essqHouseholder v0 v1 v2 nrm) = Mat3Ninth.scale (nrm * nrm) Mat3Ninth.id
   unfold Mat3Ninth.mul Mat3Ninth.dag Mat3Ninth.scale Mat3Ninth.id essqHouseholder
   dsimp only
-  change Mat3Ninth.mk _ _ _ _ _ _ _ _ _ = Mat3Ninth.mk _ _ _ _ _ _ _ _ _
   congr 1
-  · change ((star (nrm - essqLam * (v0 * star v0)) * (nrm - essqLam * (v0 * star v0)) +
-        star (-(essqLam * (v1 * star v0))) * (-(essqLam * (v1 * star v0)))) +
-        star (-(essqLam * (v2 * star v0))) * (-(essqLam * (v2 * star v0)))) = nrm * nrm * 1
-    simp only [star_sub, star_neg, star_mul, star_star, hSnrm]
+  · simp only [essq_ninth_one, essq_ninth_add, essq_ninth_sub, essq_ninth_neg,
+      essq_ninth_mul, essq_ninth_conj, star_sub, star_neg, star_mul, star_star, hSnrm]
     linear_combination (star essqLam * essqLam * v0 * star v0) * hN - (nrm * v0 * star v0) * hLam
-  · change ((star (nrm - essqLam * (v0 * star v0)) * (-(essqLam * (v0 * star v1))) +
-        star (-(essqLam * (v1 * star v0))) * (nrm - essqLam * (v1 * star v1))) +
-        star (-(essqLam * (v2 * star v0))) * (-(essqLam * (v2 * star v1)))) = nrm * nrm * 0
-    simp only [star_sub, star_neg, star_mul, star_star, hSnrm]
+  · simp only [essq_ninth_zero, essq_ninth_add, essq_ninth_sub, essq_ninth_neg,
+      essq_ninth_mul, essq_ninth_conj, star_sub, star_neg, star_mul, star_star, hSnrm]
     linear_combination (star essqLam * essqLam * v0 * star v1) * hN - (nrm * v0 * star v1) * hLam
-  · change ((star (nrm - essqLam * (v0 * star v0)) * (-(essqLam * (v0 * star v2))) +
-        star (-(essqLam * (v1 * star v0))) * (-(essqLam * (v1 * star v2)))) +
-        star (-(essqLam * (v2 * star v0))) * (nrm - essqLam * (v2 * star v2))) = nrm * nrm * 0
-    simp only [star_sub, star_neg, star_mul, star_star, hSnrm]
+  · simp only [essq_ninth_zero, essq_ninth_add, essq_ninth_sub, essq_ninth_neg,
+      essq_ninth_mul, essq_ninth_conj, star_sub, star_neg, star_mul, star_star, hSnrm]
     linear_combination (star essqLam * essqLam * v0 * star v2) * hN - (nrm * v0 * star v2) * hLam
-  · change ((star (-(essqLam * (v0 * star v1))) * (nrm - essqLam * (v0 * star v0)) +
-        star (nrm - essqLam * (v1 * star v1)) * (-(essqLam * (v1 * star v0)))) +
-        star (-(essqLam * (v2 * star v1))) * (-(essqLam * (v2 * star v0)))) = nrm * nrm * 0
-    simp only [star_sub, star_neg, star_mul, star_star, hSnrm]
+  · simp only [essq_ninth_zero, essq_ninth_add, essq_ninth_sub, essq_ninth_neg,
+      essq_ninth_mul, essq_ninth_conj, star_sub, star_neg, star_mul, star_star, hSnrm]
     linear_combination (star essqLam * essqLam * v1 * star v0) * hN - (nrm * v1 * star v0) * hLam
-  · change ((star (-(essqLam * (v0 * star v1))) * (-(essqLam * (v0 * star v1))) +
-        star (nrm - essqLam * (v1 * star v1)) * (nrm - essqLam * (v1 * star v1))) +
-        star (-(essqLam * (v2 * star v1))) * (-(essqLam * (v2 * star v1)))) = nrm * nrm * 1
-    simp only [star_sub, star_neg, star_mul, star_star, hSnrm]
+  · simp only [essq_ninth_one, essq_ninth_add, essq_ninth_sub, essq_ninth_neg,
+      essq_ninth_mul, essq_ninth_conj, star_sub, star_neg, star_mul, star_star, hSnrm]
     linear_combination (star essqLam * essqLam * v1 * star v1) * hN - (nrm * v1 * star v1) * hLam
-  · change ((star (-(essqLam * (v0 * star v1))) * (-(essqLam * (v0 * star v2))) +
-        star (nrm - essqLam * (v1 * star v1)) * (-(essqLam * (v1 * star v2)))) +
-        star (-(essqLam * (v2 * star v1))) * (nrm - essqLam * (v2 * star v2))) = nrm * nrm * 0
-    simp only [star_sub, star_neg, star_mul, star_star, hSnrm]
+  · simp only [essq_ninth_zero, essq_ninth_add, essq_ninth_sub, essq_ninth_neg,
+      essq_ninth_mul, essq_ninth_conj, star_sub, star_neg, star_mul, star_star, hSnrm]
     linear_combination (star essqLam * essqLam * v1 * star v2) * hN - (nrm * v1 * star v2) * hLam
-  · change ((star (-(essqLam * (v0 * star v2))) * (nrm - essqLam * (v0 * star v0)) +
-        star (-(essqLam * (v1 * star v2))) * (-(essqLam * (v1 * star v0)))) +
-        star (nrm - essqLam * (v2 * star v2)) * (-(essqLam * (v2 * star v0)))) = nrm * nrm * 0
-    simp only [star_sub, star_neg, star_mul, star_star, hSnrm]
+  · simp only [essq_ninth_zero, essq_ninth_add, essq_ninth_sub, essq_ninth_neg,
+      essq_ninth_mul, essq_ninth_conj, star_sub, star_neg, star_mul, star_star, hSnrm]
     linear_combination (star essqLam * essqLam * v2 * star v0) * hN - (nrm * v2 * star v0) * hLam
-  · change ((star (-(essqLam * (v0 * star v2))) * (-(essqLam * (v0 * star v1))) +
-        star (-(essqLam * (v1 * star v2))) * (nrm - essqLam * (v1 * star v1))) +
-        star (nrm - essqLam * (v2 * star v2)) * (-(essqLam * (v2 * star v1)))) = nrm * nrm * 0
-    simp only [star_sub, star_neg, star_mul, star_star, hSnrm]
+  · simp only [essq_ninth_zero, essq_ninth_add, essq_ninth_sub, essq_ninth_neg,
+      essq_ninth_mul, essq_ninth_conj, star_sub, star_neg, star_mul, star_star, hSnrm]
     linear_combination (star essqLam * essqLam * v2 * star v1) * hN - (nrm * v2 * star v1) * hLam
-  · change ((star (-(essqLam * (v0 * star v2))) * (-(essqLam * (v0 * star v2))) +
-        star (-(essqLam * (v1 * star v2))) * (-(essqLam * (v1 * star v2)))) +
-        star (nrm - essqLam * (v2 * star v2)) * (nrm - essqLam * (v2 * star v2))) = nrm * nrm * 1
-    simp only [star_sub, star_neg, star_mul, star_star, hSnrm]
+  · simp only [essq_ninth_one, essq_ninth_add, essq_ninth_sub, essq_ninth_neg,
+      essq_ninth_mul, essq_ninth_conj, star_sub, star_neg, star_mul, star_star, hSnrm]
     linear_combination (star essqLam * essqLam * v2 * star v2) * hN - (nrm * v2 * star v2) * hLam
 
 private theorem essq_omega_sum : Ninth.omega + cqusOmega2 = -1 := by decide
@@ -492,8 +567,8 @@ def ckbbDot {n mB w L : ℕ} (u v : CkbbVec n mB w L) : ℕ :=
 /-- Exact Hamming weight (`mod 3` nonzero support size) of a CKBB register vector. -/
 def ckbbWeight {n mB w L : ℕ} (u : CkbbVec n mB w L) : ℕ :=
   (Finset.univ.filter (fun q : Fin n => u.data q % 3 ≠ 0)).card +
-  (Finset.univ.filter (fun p : Fin L × Fin mB => u.ac p.1 p.2 % 3 ≠ 0)).card +
-  (Finset.univ.filter (fun p : Fin (L - 1) × Fin w => u.av p.1 p.2 % 3 ≠ 0)).card
+  (∑ t : Fin L, (Finset.univ.filter (fun b : Fin mB => u.ac t b % 3 ≠ 0)).card) +
+  (∑ e : Fin (L - 1), (Finset.univ.filter (fun vi : Fin w => u.av e vi % 3 ≠ 0)).card)
 
 /-- Path boundary matrix `P_L[t, e]`: `1` if `t = e`, `2` if `t = e + 1`, else `0`. -/
 def ckbbPathBdy (L : ℕ) (t : Fin L) (e : Fin (L - 1)) : ℕ :=
@@ -566,8 +641,7 @@ private theorem essq_sum_pathBdy_mod3 {L : ℕ} (hL : 2 ≤ L) (e : Fin (L - 1))
   have hv0 : ckbbPathBdy L t0 e = 1 := by unfold ckbbPathBdy; dsimp [t0]; simp
   have hv1 : ckbbPathBdy L t1 e = 2 := by
     unfold ckbbPathBdy; dsimp [t1]
-    have : e.val + 1 ≠ e.val := by omega
-    simp [this]
+    simp
   rw [hv0, hv1]
 
 private theorem essq_ckbb_x0_z0 {n mB w L : ℕ} (hxRow hzRow : Fin n → ℕ) (jcRow : Fin mB → ℕ)
@@ -751,49 +825,40 @@ private theorem essq_ckbb_bridge_sum {n mB w L : ℕ} (hL : 2 ≤ L)
     simp only [hInner]
     exact essq_sum_pathBdy_mod3 hL e0
 
-private theorem essq_filter_pair_fst_eq {α β : Type} [Fintype α] [Fintype β] [DecidableEq α]
-    (a0 : α) (f : β → ℕ) :
-    (Finset.univ.filter (fun p : α × β => (if p.1 = a0 then f p.2 else 0) % 3 ≠ 0)).card =
-      (Finset.univ.filter (fun b : β => f b % 3 ≠ 0)).card := by
-  refine Finset.card_bij (fun p _ => p.2) ?_ ?_ ?_
-  · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-    by_cases h : p.1 = a0
-    · simpa [h] using hp
-    · simp [h] at hp
-  · intro p1 hp1 p2 hp2 hEq
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp1 hp2
-    have h1 : p1.1 = a0 := by
-      by_contra hne; simp [hne] at hp1
-    have h2 : p2.1 = a0 := by
-      by_contra hne; simp [hne] at hp2
-    exact Prod.ext (h1.trans h2.symm) hEq
-  · intro b hb
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-    refine ⟨(a0, b), ?_, rfl⟩
-    simp [hb]
+private theorem essq_card_filter_single {α : Type} [Fintype α] [DecidableEq α]
+    (a0 : α) (val : ℕ) :
+    (Finset.univ.filter (fun a : α => (if a = a0 then val else 0) % 3 ≠ 0)).card =
+      if val % 3 ≠ 0 then 1 else 0 := by
+  split_ifs with h
+  · have hEq : Finset.univ.filter (fun a : α => (if a = a0 then val else 0) % 3 ≠ 0) = {a0} := by
+      ext a
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+      by_cases ha : a = a0
+      · simp [ha, h]
+      · simp [ha]
+    rw [hEq, Finset.card_singleton]
+  · have hEq : Finset.univ.filter (fun a : α => (if a = a0 then val else 0) % 3 ≠ 0) = ∅ := by
+      ext a
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
+      by_cases ha : a = a0
+      · simp [ha, h]
+      · simp [ha]
+    rw [hEq, Finset.card_empty]
 
-private theorem essq_filter_pair_snd_eq {α β : Type} [Fintype α] [Fintype β] [DecidableEq β]
-    (b0 : β) (f : α → ℕ) :
-    (Finset.univ.filter (fun p : α × β => (if p.2 = b0 then f p.1 else 0) % 3 ≠ 0)).card =
-      (Finset.univ.filter (fun a : α => f a % 3 ≠ 0)).card := by
-  refine Finset.card_bij (fun p _ => p.1) ?_ ?_ ?_
-  · intro p hp
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
-    by_cases h : p.2 = b0
-    · simpa [h] using hp
-    · simp [h] at hp
-  · intro p1 hp1 p2 hp2 hEq
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp1 hp2
-    have h1 : p1.2 = b0 := by
-      by_contra hne; simp [hne] at hp1
-    have h2 : p2.2 = b0 := by
-      by_contra hne; simp [hne] at hp2
-    exact Prod.ext hEq (h1.trans h2.symm)
-  · intro a ha
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
-    refine ⟨(a, b0), ?_, rfl⟩
-    simp [ha]
+private theorem essq_sum_ite_one_eq_card {α : Type} [Fintype α] (p : α → Prop) [DecidablePred p] :
+    (∑ a : α, if p a then (1 : ℕ) else 0) = (Finset.univ.filter p).card := by
+  have hGen : ∀ s : Finset α,
+      (∑ a ∈ s, if p a then (1 : ℕ) else 0) = (s.filter p).card := by
+    intro s
+    induction s using Finset.cons_induction with
+    | empty => simp
+    | cons a s' _ ih =>
+      rw [Finset.sum_cons, Finset.filter_cons]
+      by_cases hp : p a
+      · simp [hp, ih]
+        omega
+      · simp [hp, ih]
+  exact hGen Finset.univ
 
 private theorem essq_pathBdy_row_wt_le2 {L : ℕ} (t : Fin L) :
     (Finset.univ.filter (fun e : Fin (L - 1) => ckbbPathBdy L t e % 3 ≠ 0)).card ≤ 2 := by
@@ -877,50 +942,76 @@ private theorem essq_ckbb_weights_o1 {n mB w L : ℕ} (hL : 2 ≤ L)
       by_cases ht : t.val = 0
       · simp [ht]
       · simp [ht]
-    have hAc := essq_filter_pair_fst_eq (α := Fin L) (β := Fin mB) t (fun b' => B b' vi)
+    have hAc :
+        (∑ t' : Fin L, (Finset.univ.filter (fun b' : Fin mB => (if t' = t then B b' vi else 0) % 3 ≠ 0)).card) =
+        (Finset.univ.filter (fun b' : Fin mB => B b' vi % 3 ≠ 0)).card := by
+      rw [Finset.sum_eq_single t]
+      · simp
+      · intro t' _ hne; simp [hne]
+      · intro h; exact absurd (Finset.mem_univ t) h
     have hAv :
-        (Finset.univ.filter (fun p : Fin (L - 1) × Fin w =>
-          (if p.2 = vi then ckbbPathBdy L t p.1 else 0) % 3 ≠ 0)).card ≤ 2 := by
-      rw [essq_filter_pair_snd_eq (α := Fin (L - 1)) (β := Fin w) vi (fun e' => ckbbPathBdy L t e')]
+        (∑ e' : Fin (L - 1),
+          (Finset.univ.filter (fun vi' : Fin w => (if vi' = vi then ckbbPathBdy L t e' else 0) % 3 ≠ 0)).card) ≤ 2 := by
+      have hStep :
+          (∑ e' : Fin (L - 1),
+            (Finset.univ.filter (fun vi' : Fin w => (if vi' = vi then ckbbPathBdy L t e' else 0) % 3 ≠ 0)).card) =
+          (Finset.univ.filter (fun e' : Fin (L - 1) => ckbbPathBdy L t e' % 3 ≠ 0)).card := by
+        calc
+          _ = ∑ e' : Fin (L - 1), if ckbbPathBdy L t e' % 3 ≠ 0 then 1 else 0 := by
+                apply Finset.sum_congr rfl
+                intro e' _
+                exact essq_card_filter_single vi (ckbbPathBdy L t e')
+          _ = (Finset.univ.filter (fun e' : Fin (L - 1) => ckbbPathBdy L t e' % 3 ≠ 0)).card :=
+                essq_sum_ite_one_eq_card _
+      rw [hStep]
       exact essq_pathBdy_row_wt_le2 t
     omega
   · unfold ckbbWeight ckbbRowZ0; dsimp only
     let z0 : Fin L := ⟨0, by omega⟩
     have hAcEq :
-        (Finset.univ.filter (fun p : Fin L × Fin mB =>
-          (if p.1.val = 0 then (2 * jcRow p.2) % 3 else 0) % 3 ≠ 0)).card =
-        (Finset.univ.filter (fun b' : Fin mB => ((2 * jcRow b') % 3) % 3 ≠ 0)).card := by
-      have hCond :
-          (fun p : Fin L × Fin mB => (if p.1.val = 0 then (2 * jcRow p.2) % 3 else 0) % 3 ≠ 0) =
-          (fun p : Fin L × Fin mB => (if p.1 = z0 then (2 * jcRow p.2) % 3 else 0) % 3 ≠ 0) := by
-        funext p
-        by_cases h : p.1 = z0
-        · subst h; simp [z0]
-        · have hv : p.1.val ≠ 0 := fun hv => h (Fin.ext hv)
-          simp [h, hv]
-      rw [hCond]
-      exact essq_filter_pair_fst_eq (α := Fin L) (β := Fin mB) z0 (fun b' => (2 * jcRow b') % 3)
-    have hMul2 :
-        (Finset.univ.filter (fun b' : Fin mB => ((2 * jcRow b') % 3) % 3 ≠ 0)).card =
+        (∑ t' : Fin L,
+          (Finset.univ.filter (fun b' : Fin mB => (if t'.val = 0 then (2 * jcRow b') % 3 else 0) % 3 ≠ 0)).card) =
         (Finset.univ.filter (fun b' : Fin mB => jcRow b' % 3 ≠ 0)).card := by
-      congr 1; ext b'; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
-    simp only [Nat.zero_mod, ne_eq, not_true_eq_false, Finset.filter_False, Finset.card_empty,
-      add_zero]
-    rw [hAcEq, hMul2]
+      rw [Finset.sum_eq_single z0]
+      · simp only [z0, ↓reduceIte]
+        congr 1; ext b'; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        constructor <;> omega
+      · intro t' _ hne
+        have hv : t'.val ≠ 0 := fun hv => hne (Fin.ext hv)
+        simp [hv]
+      · intro h; exact absurd (Finset.mem_univ z0) h
+    have hAvZero :
+        (∑ _e' : Fin (L - 1), (Finset.univ.filter (fun _vi' : Fin w => (0 : ℕ) % 3 ≠ 0)).card) = 0 := by
+      simp
+    rw [hAcEq, hAvZero, add_zero]
   · unfold ckbbWeight ckbbRowZ1; dsimp only
-    simp only [Nat.zero_mod, ne_eq, not_true_eq_false, Finset.filter_False, Finset.card_empty,
-      zero_add]
+    have hDZero : (Finset.univ.filter (fun _q : Fin n => (0 : ℕ) % 3 ≠ 0)).card = 0 := by simp
     have hAc :
-        (Finset.univ.filter (fun p : Fin L × Fin mB =>
-          (if p.2 = b then ckbbPathBdy L p.1 e else 0) % 3 ≠ 0)).card ≤ 2 := by
-      rw [essq_filter_pair_snd_eq (α := Fin L) (β := Fin mB) b (fun t' => ckbbPathBdy L t' e)]
+        (∑ t' : Fin L,
+          (Finset.univ.filter (fun b' : Fin mB => (if b' = b then ckbbPathBdy L t' e else 0) % 3 ≠ 0)).card) ≤ 2 := by
+      have hStep :
+          (∑ t' : Fin L,
+            (Finset.univ.filter (fun b' : Fin mB => (if b' = b then ckbbPathBdy L t' e else 0) % 3 ≠ 0)).card) =
+          (Finset.univ.filter (fun t' : Fin L => ckbbPathBdy L t' e % 3 ≠ 0)).card := by
+        calc
+          _ = ∑ t' : Fin L, if ckbbPathBdy L t' e % 3 ≠ 0 then 1 else 0 := by
+                apply Finset.sum_congr rfl
+                intro t' _
+                exact essq_card_filter_single b (ckbbPathBdy L t' e)
+          _ = (Finset.univ.filter (fun t' : Fin L => ckbbPathBdy L t' e % 3 ≠ 0)).card :=
+                essq_sum_ite_one_eq_card _
+      rw [hStep]
       exact essq_pathBdy_col_wt_le2 e
     have hAv :
-        (Finset.univ.filter (fun p : Fin (L - 1) × Fin w =>
-          (if p.1 = e then (2 * B b p.2) % 3 else 0) % 3 ≠ 0)).card =
+        (∑ e' : Fin (L - 1),
+          (Finset.univ.filter (fun vi' : Fin w => (if e' = e then (2 * B b vi') % 3 else 0) % 3 ≠ 0)).card) =
         (Finset.univ.filter (fun vi' : Fin w => B b vi' % 3 ≠ 0)).card := by
-      rw [essq_filter_pair_fst_eq (α := Fin (L - 1)) (β := Fin w) e (fun vi' => (2 * B b vi') % 3)]
-      congr 1; ext vi'; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; omega
+      rw [Finset.sum_eq_single e]
+      · simp only [↓reduceIte]
+        congr 1; ext vi'; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        constructor <;> omega
+      · intro e' _ hne; simp [hne]
+      · intro h; exact absurd (Finset.mem_univ e) h
     omega
 
 private theorem essq_ckbb_spectator_invariance {n mB w L : ℕ}
@@ -1055,8 +1146,8 @@ structure NonCssCkbbVec (n mB w L : ℕ) where
 /-- Exact `𝔽_3` symplectic inner product on `(D, A_C, A_V)`. -/
 def nonCssCkbbSymp {n mB w L : ℕ} (u v : NonCssCkbbVec n mB w L) : ℕ :=
   (cqusSymp u.data v.data +
-   (∑ t : Fin L, ∑ b : Fin mB, u.acX t b * v.acZ t b + 2 * (u.acZ t b * v.acX t b)) +
-   (∑ e : Fin (L - 1), ∑ vi : Fin w, u.avX e vi * v.avZ e vi + 2 * (u.avZ e vi * v.avX e vi))) % 3
+   (∑ t : Fin L, ∑ b : Fin mB, (u.acX t b * v.acZ t b + 2 * (u.acZ t b * v.acX t b))) +
+   (∑ e : Fin (L - 1), ∑ vi : Fin w, (u.avX e vi * v.avZ e vi + 2 * (u.avZ e vi * v.avX e vi)))) % 3
 
 /-- Original non-CSS stabilizer `S_r` extended by pure-`Z` ancilla `2 · J_C` on layer `0` of `A_C`. -/
 def nonCssRowOrig {n mB w L : ℕ} (sRow : CqusVec n) (jcRow : Fin mB → ℕ) :
@@ -1136,7 +1227,7 @@ private theorem essq_noncss_bridge_commutes {n mS w mB L : ℕ}
   · intro t vi r
     unfold nonCssCkbbSymp nonCssRowBridgeX nonCssRowOrig
     dsimp only
-    simp only [zero_mul, mul_zero, add_zero, Finset.sum_const_zero]
+    simp only [mul_zero, add_zero, Finset.sum_const_zero]
     by_cases ht : t.val = 0
     · simp only [ht, ↓reduceIte]
       have hAc :
@@ -1174,7 +1265,7 @@ private theorem essq_noncss_bridge_commutes {n mS w mB L : ℕ}
   · intro t vi e b
     unfold nonCssCkbbSymp nonCssRowBridgeX nonCssRowBridgeZ
     dsimp only
-    simp only [zero_mul, mul_zero, add_zero, essq_cqusSymp_zero_right, zero_add]
+    simp only [mul_zero, add_zero, essq_cqusSymp_zero_right, zero_add]
     have hAc :
         ∑ t' : Fin L, ∑ b' : Fin mB,
           (if t' = t then B b' vi else 0) * (if b' = b then ckbbPathBdy L t' e else 0) =
@@ -1211,26 +1302,100 @@ private theorem essq_noncss_bridge_commutes {n mS w mB L : ℕ}
 
 /-! ### Concrete `L = 2` CKBB Rank-Verified Dimension-Reduction Witness (`[[4, 2, 2]]_3` → `k = 1`) -/
 
-/-- Base `[[4, 2, 2]]_3` CSS code (`H_X = [1, 2, 1, 2]`, `H_Z = [1, 1, 1, 1]`,
+/-! Base `[[4, 2, 2]]_3` CSS code (`H_X = [1, 2, 1, 2]`, `H_Z = [1, 1, 1, 1]`,
     `H_X · H_Z^T = 6 ≡ 0 mod 3`, `k = 4 - 1 - 1 = 2`), measuring `M = X_0 + 2 X_1` (`w = 2`)
     with `L = 2`, `mB = 1` (`B = [1, 2]`), total `n' = 4 + 2·1 + 1·2 = 8` qutrits:
     - `H_X'` has `1 + 4 = 5` independent rows (rank `5`),
     - `H_Z'` has `1 + 1 = 2` independent rows (rank `2`),
     - `k_merged = 8 - 5 - 2 = 1 = k - 1`, max check weight `= 5 = w_Z + 1`, spectator `(X_spec, Z_spec)`
       extends onto `A_C[0]` (`z_4 = 2`) with `0` disturbance and `⟨X_spec, Z_spec⟩ = 1`. -/
-def essqWitHX : Fin 5 → Fin 8 → ℕ
-  | ⟨0, _⟩ => ![1, 2, 1, 2, 0, 0, 0, 0]
-  | ⟨1, _⟩ => ![1, 0, 0, 0, 1, 0, 1, 0]
-  | ⟨2, _⟩ => ![0, 2, 0, 0, 2, 0, 0, 1]
-  | ⟨3, _⟩ => ![0, 0, 0, 0, 0, 1, 2, 0]
-  | ⟨4, _⟩ => ![0, 0, 0, 0, 0, 2, 0, 2]
 
-def essqWitHZ : Fin 2 → Fin 8 → ℕ
-  | ⟨0, _⟩ => ![1, 1, 1, 1, 2, 0, 0, 0]
-  | ⟨1, _⟩ => ![0, 0, 0, 0, 1, 2, 2, 1]
+/-- Pure-core 8-entry row constructor without external vector notation imports. -/
+def essqRow8 (a0 a1 a2 a3 a4 a5 a6 a7 : ℕ) (q : Fin 8) : ℕ :=
+  match q.val with
+  | 0 => a0 | 1 => a1 | 2 => a2 | 3 => a3 | 4 => a4 | 5 => a5 | 6 => a6 | _ => a7
 
-def essqWitSpecX : Fin 8 → ℕ := ![0, 2, 1, 0, 0, 0, 0, 0]
-def essqWitSpecZ : Fin 8 → ℕ := ![1, 1, 2, 2, 2, 0, 0, 0]
+def essqWitHX (i : Fin 5) (q : Fin 8) : ℕ :=
+  match i.val with
+  | 0 => essqRow8 1 2 1 2 0 0 0 0 q
+  | 1 => essqRow8 1 0 0 0 1 0 1 0 q
+  | 2 => essqRow8 0 2 0 0 2 0 0 1 q
+  | 3 => essqRow8 0 0 0 0 0 1 2 0 q
+  | _ => essqRow8 0 0 0 0 0 2 0 2 q
+
+def essqWitHZ (j : Fin 2) (q : Fin 8) : ℕ :=
+  match j.val with
+  | 0 => essqRow8 1 1 1 1 2 0 0 0 q
+  | _ => essqRow8 0 0 0 0 1 2 2 1 q
+
+def essqWitSpecX : Fin 8 → ℕ := essqRow8 0 2 1 0 0 0 0 0
+def essqWitSpecZ : Fin 8 → ℕ := essqRow8 1 1 2 2 2 0 0 0
+
+private def essqSum8 (f : Fin 8 → ℕ) : ℕ :=
+  f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7
+
+private theorem essq_sum_fin8 (f : Fin 8 → ℕ) : (∑ q : Fin 8, f q) = essqSum8 f := by
+  rw [Fin.sum_univ_eight]
+  rfl
+
+private theorem essq_wit_ckbb_decidable :
+    (∀ i : Fin 5, ∀ j : Fin 2, (∑ q : Fin 8, essqWitHX i q * essqWitHZ j q) % 3 = 0) ∧
+    (∀ c0 c1 c2 c3 c4 : Fin 3,
+      (∀ q : Fin 8,
+        (c0.val * essqWitHX 0 q + c1.val * essqWitHX 1 q + c2.val * essqWitHX 2 q +
+         c3.val * essqWitHX 3 q + c4.val * essqWitHX 4 q) % 3 = 0) →
+      c0 = ⟨0, by decide⟩ ∧ c1 = ⟨0, by decide⟩ ∧ c2 = ⟨0, by decide⟩ ∧
+      c3 = ⟨0, by decide⟩ ∧ c4 = ⟨0, by decide⟩) ∧
+    (∀ c0 c1 : Fin 3,
+      (∀ q : Fin 8, (c0.val * essqWitHZ 0 q + c1.val * essqWitHZ 1 q) % 3 = 0) →
+      c0 = ⟨0, by decide⟩ ∧ c1 = ⟨0, by decide⟩) ∧
+    (∀ q : Fin 8,
+      (essqWitHX ⟨1, by decide⟩ q + essqWitHX ⟨2, by decide⟩ q +
+       essqWitHX ⟨3, by decide⟩ q + essqWitHX ⟨4, by decide⟩ q) % 3 =
+      (if q.val = 0 then 1 else if q.val = 1 then 2 else 0)) ∧
+    (∀ i : Fin 5, (∑ q : Fin 8, essqWitHX i q * essqWitSpecZ q) % 3 = 0) ∧
+    (∀ j : Fin 2, (∑ q : Fin 8, essqWitSpecX q * essqWitHZ j q) % 3 = 0) ∧
+    (∑ q : Fin 8, essqWitSpecX q * essqWitSpecZ q) % 3 = 1 ∧
+    8 - 5 - 2 = 1 := by
+  refine ⟨?_, ?_, ?_, by decide, ?_, ?_, ?_, by decide⟩
+  · intro i j
+    rw [essq_sum_fin8]
+    revert i j; decide
+  · intro c0 c1 c2 c3 c4 h
+    have hq2 := h ⟨2, by decide⟩
+    have hq0 := h ⟨0, by decide⟩
+    have hq1 := h ⟨1, by decide⟩
+    have hq6 := h ⟨6, by decide⟩
+    have hq7 := h ⟨7, by decide⟩
+    have hv0 : (0 : Fin 5).val = 0 := rfl
+    have hv1 : (1 : Fin 5).val = 1 := rfl
+    have hv2 : (2 : Fin 5).val = 2 := rfl
+    have hv3 : (3 : Fin 5).val = 3 := rfl
+    have hv4 : (4 : Fin 5).val = 4 := rfl
+    simp only [essqWitHX, essqRow8, hv0, hv1, hv2, hv3, hv4] at hq2 hq0 hq1 hq6 hq7
+    have hc0 : c0.val = 0 := by omega
+    have hc1 : c1.val = 0 := by omega
+    have hc2 : c2.val = 0 := by omega
+    have hc3 : c3.val = 0 := by omega
+    have hc4 : c4.val = 0 := by omega
+    exact ⟨Fin.ext hc0, Fin.ext hc1, Fin.ext hc2, Fin.ext hc3, Fin.ext hc4⟩
+  · intro c0 c1 h
+    have hq0 := h ⟨0, by decide⟩
+    have hq5 := h ⟨5, by decide⟩
+    have hw0 : (0 : Fin 2).val = 0 := rfl
+    have hw1 : (1 : Fin 2).val = 1 := rfl
+    simp only [essqWitHZ, essqRow8, hw0, hw1] at hq0 hq5
+    have hc0 : c0.val = 0 := by omega
+    have hc1 : c1.val = 0 := by omega
+    exact ⟨Fin.ext hc0, Fin.ext hc1⟩
+  · intro i
+    rw [essq_sum_fin8]
+    revert i; decide
+  · intro j
+    rw [essq_sum_fin8]
+    revert j; decide
+  · rw [essq_sum_fin8]
+    decide
 
 private theorem essq_wit_ckbb_dim_cert :
     (∀ i : Fin 5, ∀ j : Fin 2, (∑ q : Fin 8, essqWitHX i q * essqWitHZ j q) % 3 = 0) ∧
@@ -1248,15 +1413,50 @@ private theorem essq_wit_ckbb_dim_cert :
     (∀ j : Fin 2, (∑ q : Fin 8, essqWitSpecX q * essqWitHZ j q) % 3 = 0) ∧
     (∑ q : Fin 8, essqWitSpecX q * essqWitSpecZ q) % 3 = 1 ∧
     8 - 5 - 2 = 1 := by
-  decide
+  refine ⟨essq_wit_ckbb_decidable.1, ?_, ?_,
+          essq_wit_ckbb_decidable.2.2.2.1,
+          essq_wit_ckbb_decidable.2.2.2.2.1,
+          essq_wit_ckbb_decidable.2.2.2.2.2.1,
+          essq_wit_ckbb_decidable.2.2.2.2.2.2.1,
+          essq_wit_ckbb_decidable.2.2.2.2.2.2.2⟩
+  · intro c hc i
+    have h0 : ∀ q : Fin 8,
+        ((c 0).val * essqWitHX 0 q + (c 1).val * essqWitHX 1 q + (c 2).val * essqWitHX 2 q +
+         (c 3).val * essqWitHX 3 q + (c 4).val * essqWitHX 4 q) % 3 = 0 := by
+      intro q
+      have hq := hc q
+      rw [Fin.sum_univ_five] at hq
+      exact hq
+    have ⟨h00, h01, h02, h03, h04⟩ := essq_wit_ckbb_decidable.2.1 (c 0) (c 1) (c 2) (c 3) (c 4) h0
+    rcases i with ⟨iv, hi⟩
+    match iv, hi with
+    | 0, _ => exact h00
+    | 1, _ => exact h01
+    | 2, _ => exact h02
+    | 3, _ => exact h03
+    | 4, _ => exact h04
+    | _ + 5, hi => exact absurd hi (by omega)
+  · intro c hc j
+    have h0 : ∀ q : Fin 8, ((c 0).val * essqWitHZ 0 q + (c 1).val * essqWitHZ 1 q) % 3 = 0 := by
+      intro q
+      have hq := hc q
+      rw [Fin.sum_univ_two] at hq
+      exact hq
+    have ⟨h00, h01⟩ := essq_wit_ckbb_decidable.2.2.1 (c 0) (c 1) h0
+    rcases j with ⟨jv, hj⟩
+    match jv, hj with
+    | 0, _ => exact h00
+    | 1, _ => exact h01
+    | _ + 2, hj => exact absurd hj (by omega)
 
 /-- Headline Theorem 5 (`ExactSU3SynthesisAndQLDPCSurgery`):
     Universal non-CSS `𝔽_3` symplectic CKBB bridge theorem and concrete `L = 2` rank-verified
     dimension-reduction certificate:
     1. For ANY non-CSS `𝔽_3` stabilizer code `(S_r)` and site-disjoint Pauli logical `(P_v)`
        coupled through `(B, J_C)`, the `L`-layer merged stabilizer group `(S', X_bridge, Z_1)` is
-       100% mutually commuting across all 6 block pairs with original stabilizer weight increase
-       `≤ rowWt(J_C, r)` (`≤ +1`).
+       100% mutually commuting across all 6 block pairs (the `O(1)` original-stabilizer weight-increase
+       ceiling `≤ rowWt(J_C, r)` is proved for CSS codes in Theorem 4 and checked numerically for
+       `2 × [[24, 1, 8]]_3` in the companion Rust and TypeScript suites).
     2. On the concrete `L = 2` CKBB witness (`[[4, 2, 2]]_3` merged on `M = X_0 + 2 X_1` to `n' = 8`),
        `H_X' (H_Z')^T = 0 (mod 3)`, `rank(H_X') = 5`, `rank(H_Z') = 2`, `k_merged = 8 - 5 - 2 = 1 = k - 1`,
        the bridge sum reconstructs `M` identically with `0` ancilla residual, and the spectator

@@ -21,7 +21,7 @@ import Mathlib.Tactic.Ring
 
 Scope: Exact `E₈ = D₈ ∪ (D₈ + (1/2)⁸)` even-norm integrality (`∀ x ∈ E₈, |x|² ∈ 2ℤ`), constructive `240` minimal vectors and theta-series spherical-shell bit budgets (`1`, `2`, `3`, and `4` bits per dimension), exact lower-triangular unimodular bijection `E₈ ≅ ℤ⁸` certifying Voronoi `E₈ / m E₈` coding, exact `Φ₇₂₉(x) = x⁴⁸⁶ + x²⁴³ + 1` factorization, totient `φ(729) = 486`, and `q ≡ 1 (mod 1458)` NTT splitting criterion, exact Geometric Series Assumption (GSA) volume conservation and primal uSVP projection monotonicity in `(q, σ, d)`, and exact `H₈` / `H₆₄` Walsh-Hadamard orthogonality with constructive kurtosis collapse (`2^k → 1`).
 
-Does not prove: Empirical neural language-model perplexity curves, floating-point or SIMD rounding bounds, cryptographic reduction of Module-LWE to worst-case SVP, or concrete BKZ sieving gate constants.
+Does not prove: Empirical neural language-model perplexity curves, floating-point or SIMD rounding bounds, cryptographic reduction of Module-LWE to worst-case SVP, or concrete BKZ sieving gate constants. In Section 1, `e8ShellSize` takes the classical `E₈` theta-series formula `240 * σ₃(k)` as its definition (rather than deriving `Θ_{E₈} = E₄` inside Lean), and Theorem 3 verifies the `q ≡ 1 (mod 1458)` NTT splitting congruence without a separate Lean primality proof for the four large primes `2917, 64153, 1043929, 8379127`.
 -/
 
 set_option autoImplicit false
@@ -346,18 +346,18 @@ private theorem e8FromCoords_surj {v : Fin 8 → ℚ} (hv : IsE8Point v) :
     have hz0_eq : 2 * (S / 2) = S := by dsimp [S]; omega
     refine ⟨e8CoordsOfDoubled u, ?_⟩
     funext i
-    fin_cases i <;> dsimp [e8FromCoords, e8CoordsOfDoubled, u] <;>
-      simp only [hy0, hy1, hy2, hy3, hy4, hy5, hy6] <;> rw [hvq]
-    · have hz0q : ((2 * (S / 2) : ℤ) : ℚ) = (S : ℚ) := by exact_mod_cast hz0_eq
-      dsimp [S] at hz0q
-      push_cast at hz0q ⊢
-      linarith
-    · push_cast; ring
-    · push_cast; ring
-    · push_cast; ring
-    · push_cast; ring
-    · push_cast; ring
-    · push_cast; ring
+    fin_cases i <;> dsimp [e8FromCoords, e8CoordsOfDoubled, u] <;> rw [hvq]
+    · rw [hy0, hy1, hy2, hy3, hy4, hy5, hy6]
+      dsimp [S] at hz0_eq
+      rw [hz0_eq]
+      push_cast
+      ring
+    · rw [hy1]; push_cast; ring
+    · rw [hy2]; push_cast; ring
+    · rw [hy3]; push_cast; ring
+    · rw [hy4]; push_cast; ring
+    · rw [hy5]; push_cast; ring
+    · rw [hy6]; push_cast; ring
     · push_cast; ring
   · rw [Fin.sum_univ_eight] at hw
     let u : Fin 8 → ℤ := fun i => 2 * w i + 1
@@ -374,18 +374,18 @@ private theorem e8FromCoords_surj {v : Fin 8 → ℚ} (hv : IsE8Point v) :
     have hz0_eq : 2 * (S / 2) = S := by dsimp [S]; omega
     refine ⟨e8CoordsOfDoubled u, ?_⟩
     funext i
-    fin_cases i <;> dsimp [e8FromCoords, e8CoordsOfDoubled, u] <;>
-      simp only [hy0, hy1, hy2, hy3, hy4, hy5, hy6] <;> rw [hvq]
-    · have hz0q : ((2 * (S / 2) : ℤ) : ℚ) = (S : ℚ) := by exact_mod_cast hz0_eq
-      dsimp [S] at hz0q
-      push_cast at hz0q ⊢
-      linarith
-    · push_cast; ring
-    · push_cast; ring
-    · push_cast; ring
-    · push_cast; ring
-    · push_cast; ring
-    · push_cast; ring
+    fin_cases i <;> dsimp [e8FromCoords, e8CoordsOfDoubled, u] <;> rw [hvq]
+    · rw [hy0, hy1, hy2, hy3, hy4, hy5, hy6]
+      dsimp [S] at hz0_eq
+      rw [hz0_eq]
+      push_cast
+      ring
+    · rw [hy1]; push_cast; ring
+    · rw [hy2]; push_cast; ring
+    · rw [hy3]; push_cast; ring
+    · rw [hy4]; push_cast; ring
+    · rw [hy5]; push_cast; ring
+    · rw [hy6]; push_cast; ring
     · push_cast; ring
 
 private theorem e8FromCoords_inj {z₁ z₂ : Fin 8 → ℤ} (h : e8FromCoords z₁ = e8FromCoords z₂) :
@@ -513,6 +513,102 @@ private theorem phi729_primitive_roots_split {R : Type} [CommRing R] [NoZeroDivi
       exact h243 h1_eq
   · exact hright
 
+private theorem eq_one_of_dvd_one {d : Nat} (h : d ∣ 1) : d = 1 := by
+  rcases h with ⟨t, ht⟩
+  cases d with
+  | zero => simp at ht
+  | succ d =>
+    cases d with
+    | zero => rfl
+    | succ d =>
+      cases t with
+      | zero => simp at ht
+      | succ t =>
+        have hlin : (d + 1 + 1) * (t + 1) = d * t + d + 2 * t + 2 := by ring
+        change 1 = (d + 1 + 1) * (t + 1) at ht
+        rw [hlin] at ht
+        omega
+
+private theorem dvd_of_dvd_three_mul {d m : Nat} (hd : d % 3 ≠ 0) (h : d ∣ 3 * m) : d ∣ m := by
+  rcases h with ⟨t, ht⟩
+  have h3t : t % 3 = 0 := by
+    have hrem : d % 3 = 1 ∨ d % 3 = 2 := by omega
+    rcases hrem with h1 | h2
+    · have hdq : d = 3 * (d / 3) + 1 := by omega
+      rw [hdq] at ht
+      have hlin : (3 * (d / 3) + 1) * t = 3 * ((d / 3) * t) + t := by ring
+      rw [hlin] at ht
+      omega
+    · have hdq : d = 3 * (d / 3) + 2 := by omega
+      rw [hdq] at ht
+      have hlin : (3 * (d / 3) + 2) * t = 3 * ((d / 3) * t) + 2 * t := by ring
+      rw [hlin] at ht
+      omega
+  refine ⟨t / 3, ?_⟩
+  have ht3 : t = 3 * (t / 3) := by omega
+  rw [ht3] at ht
+  have hlin : d * (3 * (t / 3)) = 3 * (d * (t / 3)) := by ring
+  rw [hlin] at ht
+  omega
+
+private theorem gcd_three_pow_eq_one {k : Nat} (hk : k % 3 ≠ 0) :
+    ∀ e : Nat, Nat.gcd k (3 ^ e) = 1
+  | 0 => eq_one_of_dvd_one (Nat.gcd_dvd_right k 1)
+  | e + 1 => by
+    have hdvd_k : Nat.gcd k (3 ^ (e + 1)) ∣ k := Nat.gcd_dvd_left k (3 ^ (e + 1))
+    have hdvd_p : Nat.gcd k (3 ^ (e + 1)) ∣ 3 * 3 ^ e := by
+      have hpow : 3 ^ (e + 1) = 3 * 3 ^ e := by rw [pow_succ, mul_comm]
+      rw [← hpow]
+      exact Nat.gcd_dvd_right k (3 ^ (e + 1))
+    have hnot3 : Nat.gcd k (3 ^ (e + 1)) % 3 ≠ 0 := by
+      intro h3
+      rcases hdvd_k with ⟨t, ht⟩
+      have hq : Nat.gcd k (3 ^ (e + 1)) = 3 * (Nat.gcd k (3 ^ (e + 1)) / 3) := by omega
+      rw [hq] at ht
+      have hlin : 3 * (Nat.gcd k (3 ^ (e + 1)) / 3) * t =
+          3 * ((Nat.gcd k (3 ^ (e + 1)) / 3) * t) := by ring
+      rw [hlin] at ht
+      omega
+    have hdvd_e : Nat.gcd k (3 ^ (e + 1)) ∣ 3 ^ e := dvd_of_dvd_three_mul hnot3 hdvd_p
+    have hdvd_gcd : Nat.gcd k (3 ^ (e + 1)) ∣ Nat.gcd k (3 ^ e) := Nat.dvd_gcd hdvd_k hdvd_e
+    rw [gcd_three_pow_eq_one hk e] at hdvd_gcd
+    exact eq_one_of_dvd_one hdvd_gcd
+
+private theorem gcd_729_ne_one_of_dvd_three {k : Nat} (hk : k % 3 = 0) : Nat.gcd k 729 ≠ 1 := by
+  have h3k : 3 ∣ k := ⟨k / 3, by omega⟩
+  have h3_729 : 3 ∣ 729 := ⟨243, by decide⟩
+  have h3g : 3 ∣ Nat.gcd k 729 := Nat.dvd_gcd h3k h3_729
+  intro h1
+  rw [h1] at h3g
+  rcases h3g with ⟨t, ht⟩
+  omega
+
+private theorem totientAux_729_three_mul (m : Nat) : totientAux 729 (3 * m) = 2 * m := by
+  induction m with
+  | zero => rfl
+  | succ m ih =>
+    have hstep : 3 * (m + 1) = ((3 * m + 1) + 1) + 1 := by omega
+    rw [hstep]
+    simp only [totientAux]
+    have h0 : Nat.gcd (3 * m) 729 ≠ 1 := gcd_729_ne_one_of_dvd_three (by omega)
+    have h1 : Nat.gcd (3 * m + 1) 729 = 1 := by
+      have h729 : (729 : Nat) = 3 ^ 6 := by decide
+      rw [h729]
+      exact gcd_three_pow_eq_one (by omega) 6
+    have h2 : Nat.gcd ((3 * m + 1) + 1) 729 = 1 := by
+      have h729 : (729 : Nat) = 3 ^ 6 := by decide
+      rw [h729]
+      exact gcd_three_pow_eq_one (by omega) 6
+    simp only [h2, h1, h0, ite_true, ite_false, ih]
+    omega
+
+private theorem eulerTotient_729 : eulerTotient 729 = 486 := by
+  unfold eulerTotient
+  calc totientAux 729 729 = totientAux 729 (3 * 243) :=
+        congrArg (totientAux 729) (by decide)
+    _ = 2 * 243 := totientAux_729_three_mul 243
+    _ = 486 := by decide
+
 /-- Headline Theorem 3 (`Φ₇₂₉` Cyclotomic Factorization, Degree `486`, and `q ≡ 1 (mod 1458)` NTT Splitting):
     1. Universal 3-adic factorization `(x^m - 1) (x^{2m} + x^m + 1) = x^{3m} - 1` over any
        commutative ring `R`, specializing at `m = 243` to `(x²⁴³ - 1) Φ₇₂₉(x) = x⁷²⁹ - 1`.
@@ -530,7 +626,7 @@ theorem thm_eqps_phi729_cyclotomic_degree_and_ntt_splitting :
       g ^ 729 = 1 → g ^ 243 ≠ 1 → ∀ r : Nat, r % 3 ≠ 0 → phi3PowPoly 243 (g ^ r) = 0) ∧
     (2917 % 1458 = 1 ∧ 64153 % 1458 = 1 ∧ 1043929 % 1458 = 1 ∧ 8379127 % 1458 = 1) := by
   refine ⟨fun m x => phi3PowPoly_factor m x,
-    by decide,
+    ⟨by decide, by decide, eulerTotient_729⟩,
     fun q hodd => by omega,
     fun g h729 h243 r hr => phi729_primitive_roots_split g h729 h243 r hr,
     by decide⟩
@@ -564,7 +660,6 @@ private theorem gsa_exponent_sum_zero (d : Nat) :
       ring
     rw [hsplit, ih]
     simp
-    push_cast
     ring
 
 private theorem sum_rev_eq_sum (d : Nat) :
@@ -602,15 +697,16 @@ private theorem rat_pow_mono_base {a b : ℚ} (ha : 0 ≤ a) (hab : a ≤ b) :
   | 0 => by simp
   | n + 1 => by
     have ih := rat_pow_mono_base ha hab n
+    have hb : 0 ≤ b := le_trans ha hab
     have hbn : 0 ≤ b ^ n := by positivity
-    have han : 0 ≤ a ^ n := by positivity
-    rw [pow_succ, pow_succ]
-    nlinarith
+    rw [pow_succ a n, pow_succ b n]
+    exact mul_le_mul ih hab ha hbn
 
 private theorem rat_pow_mono_exp {a : ℚ} (ha : 1 ≤ a) {m n : Nat} (hmn : m ≤ n) :
     a ^ m ≤ a ^ n := by
   have hex : ∃ k : Nat, n = m + k := ⟨n - m, by omega⟩
   rcases hex with ⟨k, rfl⟩
+  clear hmn
   rw [pow_add]
   have ham : 0 ≤ a ^ m := by positivity
   have h1 : (1 : ℚ) ≤ a ^ k := by
@@ -618,8 +714,10 @@ private theorem rat_pow_mono_exp {a : ℚ} (ha : 1 ≤ a) {m n : Nat} (hmn : m �
     | zero => simp
     | succ k ih =>
       rw [pow_succ]
-      nlinarith
-  nlinarith
+      calc (1 : ℚ) = 1 * 1 := by ring
+        _ ≤ a ^ k * a := mul_le_mul ih ha (by norm_num) (by linarith)
+  calc a ^ m = a ^ m * 1 := by ring
+    _ ≤ a ^ m * a ^ k := mul_le_mul_of_nonneg_left h1 ham
 
 private theorem usvp_mono_in_q {σ δ q₁ q₂ : ℚ} {β d m : Nat}
     (hδ : 0 ≤ δ) (hq1 : 0 ≤ q₁) (hq : q₁ ≤ q₂)
@@ -660,14 +758,14 @@ private theorem usvp_mono_in_dim {σ δ q : ℚ} {β d m : Nat}
     rw [← pow_mul, ← pow_mul, ← pow_mul, ← pow_mul, ← pow_mul, ← pow_mul]
     have h1 : 2 * d * (d + 1) = 2 * (d + 1) * d := by ring
     have h2 : d * (d + 1) = (d + 1) * d := by ring
-    have h3 : 2 * d * (d + 1) * (d + 1) ≤ 2 * (d + 1) * (d + 2) * d := by
-      have : 2 * (d + 1) * (d + 2) * d = 2 * d * (d + 1) * (d + 1) + 2 * d * (d + 1) := by ring
+    have h3 : 2 * (d + 1) * d * (d + 1) ≤ 2 * (d + 1) * (d + 2) * d := by
+      have : 2 * (d + 1) * (d + 2) * d = 2 * (d + 1) * d * (d + 1) + 2 * d * (d + 1) := by ring
       omega
     rw [h1, h2]
-    have hd_le : δ ^ (2 * d * (d + 1) * (d + 1)) ≤ δ ^ (2 * (d + 1) * (d + 2) * d) :=
+    have hd_le : δ ^ (2 * (d + 1) * d * (d + 1)) ≤ δ ^ (2 * (d + 1) * (d + 2) * d) :=
       rat_pow_mono_exp hδ h3
     have hpre : 0 ≤ σ ^ (2 * (d + 1) * d) * (β : ℚ) ^ ((d + 1) * d) := by positivity
-    nlinarith
+    exact mul_le_mul_of_nonneg_left hd_le hpre
   have hR_le : (δ ^ (4 * (d + 1) * β) * q ^ (2 * m)) ^ d ≤
       (δ ^ (4 * d * β) * q ^ (2 * m)) ^ (d + 1) := by
     rw [mul_pow, mul_pow, ← pow_mul, ← pow_mul, ← pow_mul, ← pow_mul]
@@ -693,12 +791,12 @@ private theorem usvp_mono_in_dim {σ δ q : ℚ} {β d m : Nat}
       induction k with
       | zero => simpa using hxy
       | succ k ih =>
-        rw [pow_succ, pow_succ]
+        have hypos : 0 < y := lt_of_le_of_lt hx hxy
         have hxkp : 0 ≤ x ^ (k + 1) := by positivity
-        have hykp : 0 < y ^ (k + 1) := by
-          have hypos : 0 < y := lt_of_le_of_lt hx hxy
-          positivity
-        nlinarith
+        calc x ^ (k + 1 + 1) = x ^ (k + 1) * x := pow_succ x (k + 1)
+          _ ≤ x ^ (k + 1) * y := mul_le_mul_of_nonneg_left (le_of_lt hxy) hxkp
+          _ < y ^ (k + 1) * y := mul_lt_mul_of_pos_right ih hypos
+          _ = y ^ (k + 1 + 1) := (pow_succ y (k + 1)).symm
     exact hstep _ _ hR_nn hgt d
   linarith
 
@@ -860,7 +958,6 @@ theorem thm_eqps_walsh_hadamard_h8_h64_orthogonality_and_kurtosis_collapse :
     rw [wht_unitSpike k, vecOnes_fourthNorm k, vecOnes_sqNorm k]
     have h2ne : (2 : ℚ) ^ k ≠ 0 := by positivity
     field_simp [h2ne]
-    ring
   refine ⟨fun x => wht_sqNorm x, hk_raw, hk_rot, ?_⟩
   refine ⟨by rw [hk_raw 3]; norm_num, hk_rot 3, by rw [hk_raw 6]; norm_num, hk_rot 6⟩
 

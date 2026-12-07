@@ -33,7 +33,7 @@ Ordered Statistics Decoding (OSD) syndrome preservation and stabilizer coset inv
 Does not prove: Asymptotic thermodynamic single-shot circuit thresholds inside Lean, an infinite
 non-abelian expander distance law `d = Theta(n^alpha)`, or hardware-specific analog pulse noise.
 
-Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of five unconditional Grade-A
+Machine-checked Lean `4.35.0` + Mathlib `v4.35.0` formalization of five unconditional
 headline theorems paired with `code/compute/physics/compact-4d-circuit-qldpc-rust/` and
 `test/verify/compact-hyperbolic-circuit-qldpc.ts`:
 
@@ -188,7 +188,6 @@ theorem thm_chcq_gf3_five_term_metacheck_repair_invariance_and_residual_kernel :
   dsimp only
   refine ⟨?_, ?_⟩
   · intro eZ hZ mX mHatX hRep
-    dsimp only at hRep ⊢
     have hIso : shbF3Apply d1 (ch4qF3Add (shbF3Apply d2 (ch4qF3Add eZ hZ)) mX) = shbF3Apply d1 mX :=
       hIsoX (ch4qF3Add eZ hZ) mX
     refine ⟨?_, ?_, ?_⟩
@@ -196,7 +195,6 @@ theorem thm_chcq_gf3_five_term_metacheck_repair_invariance_and_residual_kernel :
     · rw [chcq_f3_apply_sub, hRep, hIso, chcq_f3_sub_self]
     · exact chcq_f3_add_sub_assoc _ _ _
   · intro eX hX mZ mHatZ hRep
-    dsimp only at hRep ⊢
     have hIso :
         shbF3Apply (ch4qF3Transpose d4)
           (ch4qF3Add (shbF3Apply (ch4qF3Transpose d3) (ch4qF3Add eX hX)) mZ) =
@@ -211,33 +209,68 @@ theorem thm_chcq_gf3_five_term_metacheck_repair_invariance_and_residual_kernel :
 /-! ## Section 2: Davis `{5,3,3,5}` and Right-Angled `{5,3,3,4}` Degree-`m` Rate Floors -/
 
 /-- **Headline Theorem 2 (`thm_chcq_davis_degree_m_euler_rate_floor_and_ra_rate_floor`):**
-    1. For EVERY finite degree-`m` (`m >= 1`) closed orientable unramified cover of the Davis
-       120-cell manifold `M_Davis` (`chi_0 = 26`, `f_2 = 144`, covering both abelian cyclic covers
-       such as `Z_73` and non-abelian covers such as `Z_3 |x| Z_2^5` at `m = 96`):
-       - Exact Poincare duality relation `b_2 + 2 = 26 m + 2 b_1`,
-       - Unconditional rate floor `13 / 72 - 1 / (72 m) <= k / (144 m)`,
-       - Constant-rate lock `13 / 72 <= k / (144 m)` whenever `b_1 >= 1`,
-       - Strict rate surplus `13 / 72 < k / (144 m)` whenever `b_1 >= 2`.
-    2. For EVERY compact right-angled 120-cell `{5,3,3,4}` manifold tiled by `N = 2 s` (`s >= 1`)
-       120-cells (`n = 360 s`, `chi = 17 s`, e.g. `N = 32` at `s = 16` and `N = 64` at `s = 32`):
-       - Exact Poincare duality relation `b_2 + 2 = 17 s + 2 b_1`,
-       - Unconditional rate floor `17 / 360 - 1 / (180 s) <= k / (360 s)`,
-       - Constant-rate lock `17 / 360 <= k / (360 s)` whenever `b_1 >= 1`. -/
+    1. **Closed connected orientable 4-manifold Poincare-Euler derivation:** From the 5-term
+       Euler-Poincare identity `chi = b_0 - b_1 + b_2 - b_3 + b_4` together with closed connected
+       orientability (`b_0 = 1`, `b_4 = 1`, `b_1 = b_3`), derives `(b_2 : ℤ) + 2 = chi + 2 b_1`.
+    2. **Davis `{5,3,3,5}` degree-`m` (`m >= 1`) unramified cover rate floor:**
+       - Hypotheses: covering `f`-vector multiplicativity `(m, 60 m, 144 m, 60 m, m)` with
+         Euler-Poincare equality `ch4qEulerZ b_0 b_1 b_2 b_3 b_4 = ch4qEulerZ m (60 m) (144 m) (60 m) m`
+         and closed connected orientability (`b_0 = 1`, `b_4 = 1`, `b_1 = b_3`).
+       - Derived conclusions:
+         - `chi = m - 60 m + 144 m - 60 m + m = 26 m`,
+         - `b_2 + 2 = 26 m + 2 b_1`,
+         - Unconditional rate floor `13 / 72 - 1 / (72 m) <= b_2 / (144 m)`,
+         - Constant-rate lock `13 / 72 <= b_2 / (144 m)` whenever `b_1 >= 1`,
+         - Strict rate surplus `13 / 72 < b_2 / (144 m)` whenever `b_1 >= 2`.
+    3. **Right-angled 120-cell `{5,3,3,4}` (`N = 2 s` 120-cells, `s >= 1`) rate floor:**
+       - Hypotheses: covering `f`-vector `(75 s, 300 s, 360 s, 120 s, 2 s)` with Euler-Poincare
+         equality `ch4qEulerZ b_0 b_1 b_2 b_3 b_4 = ch4qEulerZ (75 s) (300 s) (360 s) (120 s) (2 s)`
+         and closed connected orientability (`b_0 = 1`, `b_4 = 1`, `b_1 = b_3`).
+       - Derived conclusions:
+         - `chi = 75 s - 300 s + 360 s - 120 s + 2 s = 17 s`,
+         - `b_2 + 2 = 17 s + 2 b_1`,
+         - Unconditional rate floor `17 / 360 - 1 / (180 s) <= b_2 / (360 s)`,
+         - Constant-rate lock `17 / 360 <= b_2 / (360 s)` whenever `b_1 >= 1`. -/
 theorem thm_chcq_davis_degree_m_euler_rate_floor_and_ra_rate_floor :
-    (∀ (m b1 b2 : ℕ), 1 ≤ m → b2 + 2 = 26 * m + 2 * b1 →
+    (∀ (b0 b1 b2 b3 b4 : ℕ) (chi : ℤ),
+      ch4qEulerZ b0 b1 b2 b3 b4 = chi →
+      b0 = 1 → b4 = 1 → b1 = b3 →
+      (b2 : ℤ) + 2 = chi + 2 * (b1 : ℤ)) ∧
+    (∀ (m b0 b1 b2 b3 b4 : ℕ), 1 ≤ m →
+      ch4qEulerZ b0 b1 b2 b3 b4 = ch4qEulerZ m (60 * m) (144 * m) (60 * m) m →
+      b0 = 1 → b4 = 1 → b1 = b3 →
+      ch4qEulerZ m (60 * m) (144 * m) (60 * m) m = 26 * (m : ℤ) ∧
+      (b2 : ℤ) + 2 = 26 * (m : ℤ) + 2 * (b1 : ℤ) ∧
       (13 : ℝ) / 72 - 1 / (72 * (m : ℝ)) ≤ (b2 : ℝ) / (144 * (m : ℝ)) ∧
       (1 ≤ b1 → (13 : ℝ) / 72 ≤ (b2 : ℝ) / (144 * (m : ℝ))) ∧
       (2 ≤ b1 → (13 : ℝ) / 72 < (b2 : ℝ) / (144 * (m : ℝ)))) ∧
-    (∀ (s b1 b2 : ℕ), 1 ≤ s → b2 + 2 = 17 * s + 2 * b1 →
+    (∀ (s b0 b1 b2 b3 b4 : ℕ), 1 ≤ s →
+      ch4qEulerZ b0 b1 b2 b3 b4 = ch4qEulerZ (75 * s) (300 * s) (360 * s) (120 * s) (2 * s) →
+      b0 = 1 → b4 = 1 → b1 = b3 →
+      ch4qEulerZ (75 * s) (300 * s) (360 * s) (120 * s) (2 * s) = 17 * (s : ℤ) ∧
+      (b2 : ℤ) + 2 = 17 * (s : ℤ) + 2 * (b1 : ℤ) ∧
       (17 : ℝ) / 360 - 1 / (180 * (s : ℝ)) ≤ (b2 : ℝ) / (360 * (s : ℝ)) ∧
       (1 ≤ b1 → (17 : ℝ) / 360 ≤ (b2 : ℝ) / (360 * (s : ℝ)))) := by
-  refine ⟨?_, ?_⟩
-  · intro m b1 b2 hm hEq
+  have hPoincBase : ∀ (b0 b1 b2 b3 b4 : ℕ) (chi : ℤ),
+      ch4qEulerZ b0 b1 b2 b3 b4 = chi → b0 = 1 → b4 = 1 → b1 = b3 →
+      (b2 : ℤ) + 2 = chi + 2 * (b1 : ℤ) := by
+    intro b0 b1 b2 b3 b4 chi hEuler hb0 hb4 hb13
+    subst hb0 hb4 hb13
+    unfold ch4qEulerZ at hEuler
+    omega
+  refine ⟨hPoincBase, ?_, ?_⟩
+  · intro m b0 b1 b2 b3 b4 hm hEuler hb0 hb4 hb13
+    have hChi : ch4qEulerZ m (60 * m) (144 * m) (60 * m) m = 26 * (m : ℤ) := by
+      simp only [ch4qEulerZ, Nat.cast_mul, Nat.cast_ofNat]
+      ring
+    have hPoinc : (b2 : ℤ) + 2 = 26 * (m : ℤ) + 2 * (b1 : ℤ) :=
+      hPoincBase b0 b1 b2 b3 b4 (26 * (m : ℤ)) (hEuler.trans hChi) hb0 hb4 hb13
+    have hEq : b2 + 2 = 26 * m + 2 * b1 := by omega
     have hmR : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le Nat.zero_lt_one hm)
     have hDen : (0 : ℝ) < 144 * (m : ℝ) := by positivity
     have hEqR : (b2 : ℝ) + 2 = 26 * (m : ℝ) + 2 * (b1 : ℝ) := by exact_mod_cast hEq
     have hb1Nn : (0 : ℝ) ≤ (b1 : ℝ) := Nat.cast_nonneg b1
-    refine ⟨?_, ?_, ?_⟩
+    refine ⟨hChi, hPoinc, ?_, ?_, ?_⟩
     · have hLhs : (13 : ℝ) / 72 - 1 / (72 * (m : ℝ)) = (26 * (m : ℝ) - 2) / (144 * (m : ℝ)) := by
         field_simp [ne_of_gt hmR]
         ring
@@ -257,12 +290,18 @@ theorem thm_chcq_davis_degree_m_euler_rate_floor_and_ra_rate_floor :
         ring
       rw [hLhs, div_lt_div_iff_of_pos_right hDen]
       linarith
-  · intro s b1 b2 hs hEq
+  · intro s b0 b1 b2 b3 b4 hs hEuler hb0 hb4 hb13
+    have hChi : ch4qEulerZ (75 * s) (300 * s) (360 * s) (120 * s) (2 * s) = 17 * (s : ℤ) := by
+      simp only [ch4qEulerZ, Nat.cast_mul, Nat.cast_ofNat]
+      ring
+    have hPoinc : (b2 : ℤ) + 2 = 17 * (s : ℤ) + 2 * (b1 : ℤ) :=
+      hPoincBase b0 b1 b2 b3 b4 (17 * (s : ℤ)) (hEuler.trans hChi) hb0 hb4 hb13
+    have hEq : b2 + 2 = 17 * s + 2 * b1 := by omega
     have hsR : (0 : ℝ) < (s : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le Nat.zero_lt_one hs)
     have hDen : (0 : ℝ) < 360 * (s : ℝ) := by positivity
     have hEqR : (b2 : ℝ) + 2 = 17 * (s : ℝ) + 2 * (b1 : ℝ) := by exact_mod_cast hEq
     have hb1Nn : (0 : ℝ) ≤ (b1 : ℝ) := Nat.cast_nonneg b1
-    refine ⟨?_, ?_⟩
+    refine ⟨hChi, hPoinc, ?_, ?_⟩
     · have hLhs : (17 : ℝ) / 360 - 1 / (180 * (s : ℝ)) = (17 * (s : ℝ) - 2) / (360 * (s : ℝ)) := by
         field_simp [ne_of_gt hsR]
         ring
@@ -272,7 +311,6 @@ theorem thm_chcq_davis_degree_m_euler_rate_floor_and_ra_rate_floor :
       have hb1Ge : (1 : ℝ) ≤ (b1 : ℝ) := by exact_mod_cast hb1
       have hLhs : (17 : ℝ) / 360 = (17 * (s : ℝ)) / (360 * (s : ℝ)) := by
         field_simp [ne_of_gt hsR]
-        ring
       rw [hLhs, div_le_div_iff_of_pos_right hDen]
       linarith
 
@@ -314,7 +352,10 @@ theorem thm_chcq_edge_disjoint_sum3_hook_weight_ceiling_and_layer_bound :
       min (clqsWt (clqsHookSuffix s12 k a)) (clqsWt (clqsHookEquiv s12 k a)) ≤ 6) ∧
     (∀ (m d T : ℕ) (layerChk : Fin m → Fin T) (layerDat : Fin d → Fin T),
       Function.Injective layerChk → Function.Injective layerDat → max m d ≤ T) := by
-  have hHook := thm_clqs_gf3_sum3_cz3_symplectic_and_hook_weight_bound.2.2
+  have hHook :
+      ∀ (m : ℕ) (s : Fin m → Fin 3) (k : ℕ), k ≤ m → ∀ a : Fin 3,
+        min (clqsWt (clqsHookSuffix s k a)) (clqsWt (clqsHookEquiv s k a)) ≤ m / 2 :=
+    fun _ s k hk a => (thm_clqs_gf3_sum3_cz3_symplectic_and_hook_weight_bound.2 s k a hk).2.2
   refine ⟨hHook, ?_, ?_, ?_, ?_, ?_⟩
   · intro s4 k hk a
     exact hHook 4 s4 k hk a
@@ -541,7 +582,7 @@ theorem thm_chcq_semidirect_nonabelian_group_laws_and_commutator :
         have hSign0 : zpSignAct hp (chi x.h) ⟨0, hp⟩ = ⟨0, hp⟩ := by
           cases chi x.h
           · rfl
-          · apply Fin.ext; dsimp only [zpSignAct, zpNeg]; rw [Nat.sub_zero, Nat.mod_self]
+          · apply Fin.ext; simp [zpSignAct, zpNeg]
         rw [hSign0]
         exact zpAdd_zero_right hp x.a
       · exact z2Add_zero_right x.h

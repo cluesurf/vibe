@@ -565,14 +565,6 @@ impl ZAlpha {
     // 3 / mu = (alpha + 1)^2 = 1 + 2*alpha + alpha^2
     const THREE_DIV_MU: ZAlpha = ZAlpha { a: [1, 2, 1] };
 
-    fn unit_pow_signed(u: ZAlpha, u_inv: ZAlpha, exp: i32) -> ZAlpha {
-        if exp >= 0 {
-            u.pow(exp as usize)
-        } else {
-            u_inv.pow((-exp) as usize)
-        }
-    }
-
     /// Compute balancing unit exponents (a, b) for eta = alpha^a * (1 - alpha)^b and cancellation-free
     /// floating-point embeddings (sigma_1(eta), sigma_2(eta), sigma_4(eta)) so |sigma_k(eta)| * r_k
     /// are equilibrated within O(1) across k in {1, 2, 4}.
@@ -602,16 +594,6 @@ impl ZAlpha {
         (a, b, sig1, sig2, sig4)
     }
 
-    fn balancing_unit(r1: f64, r2: f64, r4: f64) -> (ZAlpha, ZAlpha, f64, f64, f64) {
-        let (a, b, sig1, sig2, sig4) = Self::balancing_unit_exps(r1, r2, r4);
-        let eta = Self::unit_pow_signed(Self::ALPHA, Self::ALPHA_INV, a)
-            .mul(Self::unit_pow_signed(Self::BETA, Self::BETA_INV, b));
-        let eta_inv = Self::unit_pow_signed(Self::ALPHA, Self::ALPHA_INV, -a)
-            .mul(Self::unit_pow_signed(Self::BETA, Self::BETA_INV, -b));
-        debug_assert_eq!(eta.mul(eta_inv), Self::ONE);
-        (eta, eta_inv, sig1, sig2, sig4)
-    }
-
     fn from_real_ninth(y: Ninth) -> Self {
         // 1 = [1,0,0,0,0,0], alpha = [0,1,-1,0,0,-1], alpha^2 = [2,-1,1,0,-1,0]
         let a1 = -y.c[5];
@@ -631,11 +613,6 @@ impl ZAlpha {
 
     fn add(self, o: Self) -> Self {
         Self { a: [self.a[0] + o.a[0], self.a[1] + o.a[1], self.a[2] + o.a[2]] }
-    }
-
-    #[cfg(test)]
-    fn sub(self, o: Self) -> Self {
-        Self { a: [self.a[0] - o.a[0], self.a[1] - o.a[1], self.a[2] - o.a[2]] }
     }
 
     fn mul(self, o: Self) -> Self {
@@ -1385,7 +1362,7 @@ impl Dd {
         x.add(self.div(x)).mul(half)
     }
 
-    fn powi(self, mut exp: i32) -> Self {
+    fn powi(self, exp: i32) -> Self {
         if exp == 0 { return Self::ONE; }
         let neg = exp < 0;
         let mut e = if neg { (-exp) as u32 } else { exp as u32 };
@@ -1693,33 +1670,37 @@ impl BigZAlpha {
             Self::from_za(u_inv).pow((-exp) as usize)
         }
     }
-    fn balancing_unit_big(r1: f64, r2: f64, r4: f64) -> (Self, Self, f64, f64, f64) {
-        let (a, b, sig1, sig2, sig4) = ZAlpha::balancing_unit_exps(r1, r2, r4);
+    fn balancing_unit_big_dd(r1: f64, r2: f64, r4: f64, tbl: &DdZetaTable) -> (Self, Self, Dd, Dd, Dd) {
+        let (a, b, _, _, _) = ZAlpha::balancing_unit_exps(r1, r2, r4);
         let eta = Self::unit_pow_signed(ZAlpha::ALPHA, ZAlpha::ALPHA_INV, a)
             .mul(&Self::unit_pow_signed(ZAlpha::BETA, ZAlpha::BETA_INV, b));
         let eta_inv = Self::unit_pow_signed(ZAlpha::ALPHA, ZAlpha::ALPHA_INV, -a)
             .mul(&Self::unit_pow_signed(ZAlpha::BETA, ZAlpha::BETA_INV, -b));
+        let sig1 = tbl.al[0].powi(a).mul(tbl.bt[0].powi(b));
+        let sig2 = tbl.al[1].powi(a).mul(tbl.bt[1].powi(b));
+        let sig4 = tbl.al[2].powi(a).mul(tbl.bt[2].powi(b));
         (eta, eta_inv, sig1, sig2, sig4)
     }
 }
 
 /// Balance xi = mu^s - |u1|^2 - |u2|^2 by eta^2 in overflow-free BigInt arithmetic and solve
-/// |u0|^2 = xi in Z[zeta_9] (returning exact u0 in i128).
+/// |u0|^2 = xi in Z[zeta_9] (returning exact u0 in i128) using 106-bit Dd LLL.
 fn solve_norm_equation_big(
     mu_s_big: &BigZAlpha,
     u1: Ninth,
     u2: Ninth,
-    xi_s1: f64,
-    xi_s2: f64,
-    xi_s4: f64,
+    xi_s1: Dd,
+    xi_s2: Dd,
+    xi_s4: Dd,
+    tbl: &DdZetaTable,
 ) -> Option<Ninth> {
-    if !(xi_s1 > 0.0 && xi_s2 > 0.0 && xi_s4 > 0.0) {
+    if !(xi_s1.hi > 0.0 && xi_s2.hi > 0.0 && xi_s4.hi > 0.0) {
         return None;
     }
-    let s1 = xi_s1.sqrt();
-    let s2 = xi_s2.sqrt();
-    let s4 = xi_s4.sqrt();
-    let (eta_big, eta_inv_big, e1, e2, e4) = BigZAlpha::balancing_unit_big(s1, s2, s4);
+    let s1 = xi_s1.hi.sqrt();
+    let s2 = xi_s2.hi.sqrt();
+    let s4 = xi_s4.hi.sqrt();
+    let (eta_big, eta_inv_big, e1, e2, e4) = BigZAlpha::balancing_unit_big_dd(s1, s2, s4, tbl);
     let eta_sq_big = eta_big.mul(&eta_big);
 
     let bn1 = BigNinth::from_ninth(u1);
@@ -1730,12 +1711,10 @@ fn solve_norm_equation_big(
     let xi_bal_big = xi_big.mul(&eta_sq_big);
     let xi_bal = xi_bal_big.to_za()?;
 
-    // Now xi_bal is already balanced with tiny coefficients (~3^{s/3}), so solve |pi_bal|^2 == xi_bal!
-    let sb1_sq = xi_s1 * e1 * e1;
-    let sb2_sq = xi_s2 * e2 * e2;
-    let sb4_sq = xi_s4 * e4 * e4;
-    let pi_bal = solve_norm_equation_ninth(xi_bal, sb1_sq, sb2_sq, sb4_sq)?;
-    // Recover u0 = eta_inv * pi_bal via BigNinth (exact, overflow-free) then convert to Ninth
+    let sb1_sq = xi_s1.mul(e1).mul(e1);
+    let sb2_sq = xi_s2.mul(e2).mul(e2);
+    let sb4_sq = xi_s4.mul(e4).mul(e4);
+    let pi_bal = solve_norm_equation_ninth(xi_bal, sb1_sq, sb2_sq, sb4_sq, tbl)?;
     let b_u0 = BigNinth::from_ninth(pi_bal).mul(&eta_inv_big.to_bigninth());
     let u0 = Ninth {
         c: [
@@ -1751,24 +1730,27 @@ fn solve_norm_equation_big(
 }
 
 /// Solve |u|^2 = xi in Z[zeta_9] when xi is balanced and totally positive in Z[alpha] with
-/// cancellation-free positive embeddings (xi_s1, xi_s2, xi_s4).
-fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> Option<Ninth> {
-    if !(xi_s1 > 0.0 && xi_s2 > 0.0 && xi_s4 > 0.0) {
+/// cancellation-free positive 106-bit embeddings (xi_s1, xi_s2, xi_s4).
+fn solve_norm_equation_ninth(
+    xi: ZAlpha,
+    xi_s1: Dd,
+    xi_s2: Dd,
+    xi_s4: Dd,
+    tbl: &DdZetaTable,
+) -> Option<Ninth> {
+    if !(xi_s1.hi > 0.0 && xi_s2.hi > 0.0 && xi_s4.hi > 0.0) {
         return None;
     }
     let mut rem_xi = xi;
     let mut cur_s1 = xi_s1;
     let mut cur_s2 = xi_s2;
     let mut cur_s4 = xi_s4;
-    let mu1 = ZAlpha::MU.embed(1);
-    let mu2 = ZAlpha::MU.embed(2);
-    let mu4 = ZAlpha::MU.embed(4);
     let mut chi_pow = 0usize;
     while rem_xi.is_div_by_mu() {
         rem_xi = rem_xi.div_mu();
-        cur_s1 /= mu1;
-        cur_s2 /= mu2;
-        cur_s4 /= mu4;
+        cur_s1 = cur_s1.div(tbl.mu[0]);
+        cur_s2 = cur_s2.div(tbl.mu[1]);
+        cur_s4 = cur_s4.div(tbl.mu[2]);
         chi_pow += 1;
     }
     let n_abs = rem_xi.norm();
@@ -1777,7 +1759,6 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
     }
     let mut rem_n = n_abs as u128;
 
-    // Trial divide by small primes <= 1000
     let mut split_primes: Vec<u128> = Vec::new();
     let mut inert_scale = Ninth::ONE;
     for p in (2u128..=1000).filter(|&x| is_probable_prime_u128(x)) {
@@ -1794,11 +1775,6 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
                 split_primes.push(p);
             }
         } else if p % 9 == 8 {
-            // Splits into 3 ideals in Z[alpha], each inert in Z[zeta_9] -> must have even multiplicity
-            if mult % 2 != 0 {
-                return None;
-            }
-            // Only handle simple case p^3 | N(xi) when p | rem_xi in Z[alpha]
             if mult % 6 == 0 {
                 let k = mult / 6;
                 let pk = (p as i128).pow(k as u32);
@@ -1806,10 +1782,10 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
                     rem_xi = ZAlpha {
                         a: [rem_xi.a[0] / pk, rem_xi.a[1] / pk, rem_xi.a[2] / pk],
                     };
-                    let pkf = pk as f64;
-                    cur_s1 /= pkf;
-                    cur_s2 /= pkf;
-                    cur_s4 /= pkf;
+                    let pkd = Dd::from_i128(pk);
+                    cur_s1 = cur_s1.div(pkd);
+                    cur_s2 = cur_s2.div(pkd);
+                    cur_s4 = cur_s4.div(pkd);
                     inert_scale = inert_scale.mul(Ninth::of_int(pk));
                 } else {
                     return None;
@@ -1818,7 +1794,6 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
                 return None;
             }
         } else {
-            // Inert in Z[alpha] (p % 9 in {2, 4, 5, 7}): norm is p^3; need p^6 | N(xi)
             if mult % 6 != 0 {
                 return None;
             }
@@ -1828,6 +1803,10 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
                 rem_xi = ZAlpha {
                     a: [rem_xi.a[0] / pk, rem_xi.a[1] / pk, rem_xi.a[2] / pk],
                 };
+                let pkd = Dd::from_i128(pk);
+                cur_s1 = cur_s1.div(pkd);
+                cur_s2 = cur_s2.div(pkd);
+                cur_s4 = cur_s4.div(pkd);
                 inert_scale = inert_scale.mul(Ninth::of_int(pk));
             } else {
                 return None;
@@ -1842,10 +1821,6 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
         split_primes.push(rem_n);
     }
 
-    // Solve each prime factor p == 1 (mod 9) sequentially by intersecting prime ideals via CRT / LLL.
-    // Fast path: solve directly when split_primes has <= 1 distinct prime (or product of distinct primes via CRT!)
-    // Actually CRT combines ANY distinct primes p_i == 1 (mod 9) into a single modulus M = prod p_i and root R mod M!
-    // Check for repeated primes: skip if any prime repeats (rare for large primes).
     for i in 0..split_primes.len() {
         for j in (i + 1)..split_primes.len() {
             if split_primes[i] == split_primes[j] {
@@ -1858,7 +1833,6 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
     let mut crt_root: u128 = 0;
 
     for &p in &split_primes {
-        // Find primitive 9th root of unity r mod p
         let mut r_prim = 0u128;
         let exp = (p - 1) / 9;
         for g in 2u128..p {
@@ -1872,7 +1846,6 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
         if r_prim == 0 {
             return None;
         }
-        // Check which root r_k in {r, r^2, r^4} satisfies rem_xi(r_k + r_k^{-1}) == 0 mod p
         let mut found_r = None;
         let a0 = rem_xi.a[0].rem_euclid(p as i128) as u128;
         let a1 = rem_xi.a[1].rem_euclid(p as i128) as u128;
@@ -1889,7 +1862,6 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
             }
         }
         let rk = found_r?;
-        // Combine (crt_root mod crt_mod) with (rk mod p) via CRT
         if crt_mod == 1 {
             crt_mod = p;
             crt_root = rk;
@@ -1902,7 +1874,6 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
         }
     }
 
-    // Build 6x6 basis of ideal I = (crt_mod, zeta_9 - crt_root) inside Z[zeta_9]
     let m_i = crt_mod as i128;
     let r_i = crt_root as i128;
     let mut int_basis: [[i128; 6]; 6] = if crt_mod == 1 {
@@ -1925,39 +1896,28 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
         ]
     };
 
-    let s1 = cur_s1.sqrt();
-    let s2 = cur_s2.sqrt();
-    let s4 = cur_s4.sqrt();
-    if !(s1 > 0.0 && s2 > 0.0 && s4 > 0.0) {
+    let sb1 = cur_s1.sqrt();
+    let sb2 = cur_s2.sqrt();
+    let sb4 = cur_s4.sqrt();
+    if !(sb1.hi > 0.0 && sb2.hi > 0.0 && sb4.hi > 0.0) {
         return None;
     }
 
-    // Precondition ideal LLL by balancing unit eta in O_{K^+}^* so s1, s2, s4 are O(1)-balanced!
-    // If |pi_bal|^2 = eta^2 * rem_xi, then |eta^{-1} * pi_bal|^2 = rem_xi!
-    let (eta_za, eta_inv_za, e1, e2, e4) = ZAlpha::balancing_unit(s1, s2, s4);
-    let eta_sq = eta_za.mul(eta_za);
-    let xi_bal = rem_xi.mul(eta_sq);
-    let sb1 = s1 * e1.abs();
-    let sb2 = s2 * e2.abs();
-    let sb4 = s4 * e4.abs();
-    let eta_inv_n = eta_inv_za.to_ninth();
-
-    let embed_scaled = |c: [i128; 6]| -> [f64; 6] {
+    let embed_scaled = |c: [i128; 6]| -> [Dd; 6] {
         let x = Ninth { c };
-        let (r1, i1) = x.embed(1);
-        let (r2, i2) = x.embed(2);
-        let (r4, i4) = x.embed(4);
-        [r1 / sb1, i1 / sb1, r2 / sb2, i2 / sb2, r4 / sb4, i4 / sb4]
+        let (r1, i1) = x.embed_dd(0, tbl);
+        let (r2, i2) = x.embed_dd(1, tbl);
+        let (r4, i4) = x.embed_dd(2, tbl);
+        [r1.div(sb1), i1.div(sb1), r2.div(sb2), i2.div(sb2), r4.div(sb4), i4.div(sb4)]
     };
 
-    let mut flt_basis: [[f64; 6]; 6] = std::array::from_fn(|i| embed_scaled(int_basis[i]));
-    lll_reduce_6d(&mut int_basis, &mut flt_basis, embed_scaled);
+    let mut flt_basis: [[Dd; 6]; 6] = std::array::from_fn(|i| embed_scaled(int_basis[i]));
+    lll_reduce_6d_dd(&mut int_basis, &mut flt_basis, embed_scaled);
 
-    // Check reduced basis vectors (and tiny pairs) for exact |pi_bal|^2 == xi_bal
     for i in 0..6 {
         let cand = Ninth { c: int_basis[i] };
-        if cand.norm_sq_real() == xi_bal {
-            let full = cand.mul(eta_inv_n).mul(inert_scale).mul(Ninth::CHI.pow(chi_pow));
+        if cand.norm_sq_real() == rem_xi {
+            let full = cand.mul(inert_scale).mul(Ninth::CHI.pow(chi_pow));
             debug_assert_eq!(full.norm_sq_real(), xi);
             return Some(full);
         }
@@ -1967,8 +1927,8 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
             for &sgn in &[-1i128, 1] {
                 let c: [i128; 6] = std::array::from_fn(|k| int_basis[i][k] + sgn * int_basis[j][k]);
                 let cand = Ninth { c };
-                if cand.norm_sq_real() == xi_bal {
-                    let full = cand.mul(eta_inv_n).mul(inert_scale).mul(Ninth::CHI.pow(chi_pow));
+                if cand.norm_sq_real() == rem_xi {
+                    let full = cand.mul(inert_scale).mul(Ninth::CHI.pow(chi_pow));
                     debug_assert_eq!(full.norm_sq_real(), xi);
                     return Some(full);
                 }
@@ -1980,82 +1940,75 @@ fn solve_norm_equation_ninth(xi: ZAlpha, xi_s1: f64, xi_s2: f64, xi_s4: f64) -> 
 
 struct GridCand {
     u: Ninth,
-    norm_sq_s1: f64, // cancellation-free |sigma_1(u)|^2
-    norm_sq_s2: f64, // cancellation-free |sigma_2(u)|^2
-    norm_sq_s4: f64, // cancellation-free |sigma_4(u)|^2
+    norm_sq_s1: Dd, // cancellation-free 106-bit |sigma_1(u)|^2
+    norm_sq_s2: Dd, // cancellation-free 106-bit |sigma_2(u)|^2
+    norm_sq_s4: Dd, // cancellation-free 106-bit |sigma_4(u)|^2
 }
 
-/// Enumerate exact Z[zeta_9] lattice points u such that:
-///  - in sigma_1: rotated by -angle, |Re(e^{-i*angle} (u/chi^s - target))| < r_rad and |Im(...)| < r_tan
-///  - in sigma_2, sigma_4: |sigma_k(u)| < r_conj * |sigma_k(chi)|^s.
-/// Uses 6D LLL on the unit-balanced rescaled Z[zeta_9] lattice and returns cancellation-free embeddings!
+/// Enumerate exact Z[zeta_9] lattice points u using 106-bit Dd LLL and Gaussian elimination on the
+/// unit-balanced rescaled Z[zeta_9] lattice, returning 106-bit cancellation-free embeddings.
 fn find_grid_candidates(
     s: usize,
-    target_re: f64,
-    target_im: f64,
+    tre: Dd,
+    tim: Dd,
     dir_re: f64,
     dir_im: f64,
     r_rad: f64,
     r_tan: f64,
     r_conj: f64,
     max_candidates: usize,
+    tbl: &DdZetaTable,
 ) -> Vec<GridCand> {
-    let (c1r, c1i) = Ninth::CHI.embed(1);
-    let (c2r, c2i) = Ninth::CHI.embed(2);
-    let (c4r, c4i) = Ninth::CHI.embed(4);
-    let chi1_mod = c1r.hypot(c1i);
-    let chi2_mod = c2r.hypot(c2i);
-    let chi4_mod = c4r.hypot(c4i);
-    let chi1_ang = c1i.atan2(c1r);
+    // Compute chi^s in sigma_1 using exact 106-bit complex multiplication
+    let mut p1r = Dd::ONE;
+    let mut p1i = Dd::ZERO;
+    for _ in 0..s {
+        let nr = p1r.mul(tbl.chi_re[0]).sub(p1i.mul(tbl.chi_im[0]));
+        let ni = p1r.mul(tbl.chi_im[0]).add(p1i.mul(tbl.chi_re[0]));
+        p1r = nr;
+        p1i = ni;
+    }
+    let pow1_mod = tbl.chi_mod[0].powi(s as i32);
 
-    // chi^s in sigma_1
-    let pow1_mod = chi1_mod.powi(s as i32);
-    let pow1_ang = (s as f64) * chi1_ang;
-    let p1r = pow1_mod * pow1_ang.cos();
-    let p1i = pow1_mod * pow1_ang.sin();
+    let z1r = p1r.mul(tre).sub(p1i.mul(tim));
+    let z1i = p1r.mul(tim).add(p1i.mul(tre));
 
-    // Target z1 = chi^s * target in sigma_1
-    let z1r = p1r * target_re - p1i * target_im;
-    let z1i = p1r * target_im + p1i * target_re;
+    let dre = Dd::from_f64(dir_re);
+    let dim = Dd::from_f64(dir_im);
+    let dr = p1r.mul(dre).sub(p1i.mul(dim));
+    let di = p1r.mul(dim).add(p1i.mul(dre));
+    let dnorm = dr.mul(dr).add(di.mul(di)).sqrt();
+    let rot_c = dr.div(dnorm);
+    let rot_s = di.div(dnorm);
 
-    // Rotation angle aligning radial direction chi^s * dir with the Re axis
-    let dr = p1r * dir_re - p1i * dir_im;
-    let di = p1r * dir_im + p1i * dir_re;
-    let dnorm = dr.hypot(di).max(1e-15);
-    let rot_c = dr / dnorm;
-    let rot_s = di / dnorm; // multiply by (rot_c - i * rot_s)
+    let scale_rad = Dd::from_f64(r_rad).mul(pow1_mod);
+    let scale_tan = Dd::from_f64(r_tan).mul(pow1_mod);
+    let scale_2 = Dd::from_f64(r_conj).mul(tbl.chi_mod[1].powi(s as i32));
+    let scale_4 = Dd::from_f64(r_conj).mul(tbl.chi_mod[2].powi(s as i32));
 
-    let scale_rad = (r_rad * pow1_mod).max(1e-300);
-    let scale_tan = (r_tan * pow1_mod).max(1e-300);
-    let scale_2 = (r_conj * chi2_mod.powi(s as i32)).max(1e-300);
-    let scale_4 = (r_conj * chi4_mod.powi(s as i32)).max(1e-300);
-
-    // Precondition by exact real unit eta in O_{K^+}^* via BigZAlpha so all three embeddings have O(1) aspect ratio!
-    let r1_geom = (scale_rad * scale_tan).sqrt();
-    let (_eta_big, eta_inv_za_big, e1, e2, e4) = BigZAlpha::balancing_unit_big(r1_geom, scale_2, scale_4);
+    let r1_geom = (scale_rad.hi * scale_tan.hi).sqrt();
+    let (_eta_big, eta_inv_za_big, e1, e2, e4) =
+        BigZAlpha::balancing_unit_big_dd(r1_geom, scale_2.hi, scale_4.hi, tbl);
     let eta_inv_big = eta_inv_za_big.to_bigninth();
 
-    // Work on x = eta * u in Z[zeta_9]:
-    // |sigma_1(x) - e1 * z1| in rescaled box (|e1| * scale_rad, |e1| * scale_tan)
-    // |sigma_2(x)| <= |e2| * scale_2, |sigma_4(x)| <= |e4| * scale_4
-    let sr_p = e1.abs() * scale_rad;
-    let st_p = e1.abs() * scale_tan;
-    let s2_p = e2.abs() * scale_2;
-    let s4_p = e4.abs() * scale_4;
+    let sr_p = e1.abs().mul(scale_rad);
+    let st_p = e1.abs().mul(scale_tan);
+    let s2_p = e2.abs().mul(scale_2);
+    let s4_p = e4.abs().mul(scale_4);
 
-    let map_vec = |x: Ninth| -> [f64; 6] {
-        let (r1, i1) = x.embed(1);
-        let (r2, i2) = x.embed(2);
-        let (r4, i4) = x.embed(4);
-        let u_rad = rot_c * r1 + rot_s * i1;
-        let u_tan = -rot_s * r1 + rot_c * i1;
+    let map_vec = |x: Ninth| -> [Dd; 6] {
+        let (r1, i1) = x.embed_dd(0, tbl);
+        let (r2, i2) = x.embed_dd(1, tbl);
+        let (r4, i4) = x.embed_dd(2, tbl);
+        let u_rad = rot_c.mul(r1).add(rot_s.mul(i1));
+        let u_tan = rot_c.mul(i1).sub(rot_s.mul(r1));
         [
-            u_rad / sr_p,
-            u_tan / st_p,
-            r2 / s2_p,
-            i2 / s2_p,
-            r4 / s4_p,
-            i4 / s4_p,
+            u_rad.div(sr_p),
+            u_tan.div(st_p),
+            r2.div(s2_p),
+            i2.div(s2_p),
+            r4.div(s4_p),
+            i4.div(s4_p),
         ]
     };
 
@@ -2067,17 +2020,18 @@ fn find_grid_candidates(
         [0, 0, 0, 0, 1, 0],
         [0, 0, 0, 0, 0, 1],
     ];
-    let mut flt_basis: [[f64; 6]; 6] =
+    let mut flt_basis: [[Dd; 6]; 6] =
         std::array::from_fn(|i| map_vec(Ninth { c: int_basis[i] }));
-    lll_reduce_6d(&mut int_basis, &mut flt_basis, |c| map_vec(Ninth { c }));
+    lll_reduce_6d_dd(&mut int_basis, &mut flt_basis, |c| map_vec(Ninth { c }));
 
-    // Target in rescaled 6D coordinates for x = eta * u
-    let t_rad = (rot_c * (e1 * z1r) + rot_s * (e1 * z1i)) / sr_p;
-    let t_tan = (-rot_s * (e1 * z1r) + rot_c * (e1 * z1i)) / st_p;
-    let t_vec = [t_rad, t_tan, 0.0, 0.0, 0.0, 0.0];
+    let ez1r = e1.mul(z1r);
+    let ez1i = e1.mul(z1i);
+    let t_rad = rot_c.mul(ez1r).add(rot_s.mul(ez1i)).div(sr_p);
+    let t_tan = rot_c.mul(ez1i).sub(rot_s.mul(ez1r)).div(st_p);
+    let t_vec = [t_rad, t_tan, Dd::ZERO, Dd::ZERO, Dd::ZERO, Dd::ZERO];
 
-    // Solve flt_basis^T * coeff = t_vec (Babai nearest plane via Gaussian elimination on 6x6)
-    let mut aug = [[0.0_f64; 7]; 6];
+    // Solve flt_basis^T * coeff = t_vec in 106-bit Dd Gaussian elimination
+    let mut aug = [[Dd::ZERO; 7]; 6];
     for r in 0..6 {
         for c in 0..6 {
             aug[r][c] = flt_basis[c][r];
@@ -2087,42 +2041,52 @@ fn find_grid_candidates(
     for col in 0..6 {
         let mut piv = col;
         for r in (col + 1)..6 {
-            if aug[r][col].abs() > aug[piv][col].abs() {
+            if aug[r][col].hi.abs() > aug[piv][col].hi.abs() {
                 piv = r;
             }
         }
         aug.swap(col, piv);
         let d = aug[col][col];
-        if d.abs() < 1e-18 {
+        if d.hi.abs() < 1e-300 {
             return Vec::new();
         }
         for c in col..7 {
-            aug[col][c] /= d;
+            aug[col][c] = aug[col][c].div(d);
         }
         for r in 0..6 {
             if r != col {
                 let f = aug[r][col];
                 for c in col..7 {
-                    aug[r][c] -= f * aug[col][c];
+                    aug[r][c] = aug[r][c].sub(f.mul(aug[col][c]));
                 }
             }
         }
     }
-    let center: [i128; 6] = std::array::from_fn(|i| aug[i][6].round() as i128);
+    let center: [i128; 6] = std::array::from_fn(|i| aug[i][6].round_i128());
 
-    // Enumerate small integer offsets around `center` using the LLL-reduced basis
-    // Sort basis indices by vector length so small shifts along short directions come first
     let mut order: [usize; 6] = [0, 1, 2, 3, 4, 5];
     order.sort_by(|&a, &b| {
-        dot6(&flt_basis[a], &flt_basis[a])
-            .partial_cmp(&dot6(&flt_basis[b], &flt_basis[b]))
+        dot6_dd(&flt_basis[a], &flt_basis[a])
+            .hi
+            .partial_cmp(&dot6_dd(&flt_basis[b], &flt_basis[b]).hi)
             .unwrap()
     });
 
+    // Compute exact residual r0 = sum center[i]*flt_basis[i] - t_vec in 106-bit Dd!
+    let mut r0_dd = [Dd::ZERO; 6];
+    for c in 0..6 {
+        let mut s_c = t_vec[c].neg();
+        for i in 0..6 {
+            s_c = s_c.add(Dd::from_i128(center[i]).mul(flt_basis[i][c]));
+        }
+        r0_dd[c] = s_c;
+    }
+    // Now offsets are small (|offs| <= 2), so r0 + sum offs[i]*flt_basis[i] has O(1) coordinates in f64!
+    let r0_f: [f64; 6] = std::array::from_fn(|c| r0_dd[c].hi);
+    let fb_f: [[f64; 6]; 6] = std::array::from_fn(|i| std::array::from_fn(|c| flt_basis[i][c].hi));
+
     let mut out = Vec::new();
     let mut seen = HashSet::new();
-
-    // Ranges per sorted LLL axis: wider on shortest axes, tight on longest axes
     let ranges: [i128; 6] = [2, 2, 1, 1, 1, 1];
     let mut offs = [0i128; 6];
 
@@ -2132,8 +2096,8 @@ fn find_grid_candidates(
         ranges: &[i128; 6],
         center: &[i128; 6],
         int_basis: &[[i128; 6]; 6],
-        flt_basis: &[[f64; 6]; 6],
-        t_vec: &[f64; 6],
+        fb_f: &[[f64; 6]; 6],
+        r0_f: &[f64; 6],
         offs: &mut [i128; 6],
         seen: &mut HashSet<Ninth>,
         out: &mut Vec<Ninth>,
@@ -2143,15 +2107,17 @@ fn find_grid_candidates(
             return;
         }
         if depth == 6 {
-            let mut f = [0.0_f64; 6];
+            let mut f = *r0_f;
             for i in 0..6 {
-                let mult = (center[i] + offs[i]) as f64;
-                for c in 0..6 {
-                    f[c] += mult * flt_basis[i][c];
+                let mult = offs[i] as f64;
+                if mult != 0.0 {
+                    for c in 0..6 {
+                        f[c] += mult * fb_f[i][c];
+                    }
                 }
             }
-            let dr = (f[0] - t_vec[0]).abs();
-            let dt = (f[1] - t_vec[1]).abs();
+            let dr = f[0].abs();
+            let dt = f[1].abs();
             let n2 = f[2] * f[2] + f[3] * f[3];
             let n4 = f[4] * f[4] + f[5] * f[5];
             if dr <= 1.0 && dt <= 1.0 && n2 <= 1.0 && n4 <= 1.0 {
@@ -2171,24 +2137,25 @@ fn find_grid_candidates(
         }
         let idx = order[depth];
         let r = ranges[depth];
-        // Visit 0 first, then +-1, +-2...
         offs[idx] = 0;
-        rec(depth + 1, order, ranges, center, int_basis, flt_basis, t_vec, offs, seen, out, max_candidates);
+        rec(depth + 1, order, ranges, center, int_basis, fb_f, r0_f, offs, seen, out, max_candidates);
         for d in 1..=r {
             offs[idx] = d;
-            rec(depth + 1, order, ranges, center, int_basis, flt_basis, t_vec, offs, seen, out, max_candidates);
+            rec(depth + 1, order, ranges, center, int_basis, fb_f, r0_f, offs, seen, out, max_candidates);
             offs[idx] = -d;
-            rec(depth + 1, order, ranges, center, int_basis, flt_basis, t_vec, offs, seen, out, max_candidates);
+            rec(depth + 1, order, ranges, center, int_basis, fb_f, r0_f, offs, seen, out, max_candidates);
         }
     }
 
-    rec(0, &order, &ranges, &center, &int_basis, &flt_basis, &t_vec, &mut offs, &mut seen, &mut out, max_candidates);
-    // Recover u = eta^{-1} * x in Z[zeta_9] via overflow-free BigNinth, computing cancellation-free |sigma_k(u)|^2!
+    rec(0, &order, &ranges, &center, &int_basis, &fb_f, &r0_f, &mut offs, &mut seen, &mut out, max_candidates);
+    let e1_sq = e1.mul(e1);
+    let e2_sq = e2.mul(e2);
+    let e4_sq = e4.mul(e4);
     out.into_iter()
         .filter_map(|x| {
-            let (r1, i1) = x.embed(1);
-            let (r2, i2) = x.embed(2);
-            let (r4, i4) = x.embed(4);
+            let (r1, i1) = x.embed_dd(0, tbl);
+            let (r2, i2) = x.embed_dd(1, tbl);
+            let (r4, i4) = x.embed_dd(2, tbl);
             let bu = BigNinth::from_ninth(x).mul(&eta_inv_big);
             let u = Ninth {
                 c: [
@@ -2202,9 +2169,9 @@ fn find_grid_candidates(
             };
             Some(GridCand {
                 u,
-                norm_sq_s1: (r1 * r1 + i1 * i1) / (e1 * e1),
-                norm_sq_s2: (r2 * r2 + i2 * i2) / (e2 * e2),
-                norm_sq_s4: (r4 * r4 + i4 * i4) / (e4 * e4),
+                norm_sq_s1: r1.mul(r1).add(i1.mul(i1)).div(e1_sq),
+                norm_sq_s2: r2.mul(r2).add(i2.mul(i2)).div(e2_sq),
+                norm_sq_s4: r4.mul(r4).add(i4.mul(i4)).div(e4_sq),
             })
         })
         .collect()
@@ -2220,39 +2187,53 @@ fn synthesize_unit_vector_approx(
     beta: f64,
     eps: f64,
     layers: &[ReductionStep],
+    tbl: &DdZetaTable,
 ) -> Option<(Vec<GateSym>, Vec3, usize)> {
-    let ca = alpha.cos();
-    let sa = alpha.sin();
-    let ebr = beta.cos();
-    let ebi = beta.sin();
+    let ca_f = alpha.cos();
+    let sa_f = alpha.sin();
+    let ebr_f = beta.cos();
+    let ebi_f = beta.sin();
+
+    // Normalize (ca, sa) and (ebr, ebi) in 106-bit Dd so |t1|^2 + |t2|^2 == shrink^2 to 32 digits
+    let ca_raw = Dd::from_f64(ca_f);
+    let sa_raw = Dd::from_f64(sa_f);
+    let cs_norm = ca_raw.mul(ca_raw).add(sa_raw.mul(sa_raw)).sqrt();
+    let ca = ca_raw.div(cs_norm);
+    let sa = sa_raw.div(cs_norm);
+
+    let ebr_raw = Dd::from_f64(ebr_f);
+    let ebi_raw = Dd::from_f64(ebi_f);
+    let eb_norm = ebr_raw.mul(ebr_raw).add(ebi_raw.mul(ebi_raw)).sqrt();
+    let ebr = ebr_raw.div(eb_norm);
+    let ebi = ebi_raw.div(eb_norm);
 
     // Target slightly shrunk radially by (1 - 0.35 * eps^2) so 0 < 1 - |u1|^2 - |u2|^2 < eps^2
-    let shrink = 1.0 - 0.35 * eps * eps;
-    let t1r = shrink * ca;
-    let t1i = 0.0;
-    let t2r = shrink * sa * ebr;
-    let t2i = shrink * sa * ebi;
+    let shrink = Dd::ONE.sub(Dd::from_f64(0.35 * eps * eps));
+    let t1r = shrink.mul(ca);
+    let t1i = Dd::ZERO;
+    let t2r = shrink.mul(sa).mul(ebr);
+    let t2i = shrink.mul(sa).mul(ebi);
 
     // Minimal denominator exponent s ~ 3 * log_3(1/eps) + c
     let s_base = ((3.0 * (1.0 / eps).ln() / 3.0_f64.ln()).ceil() as usize).max(6);
 
-    for s in s_base..=(s_base + 18) {
+    for s in s_base..=(s_base + 22) {
         let r_rad = 0.14 * eps * eps;
         let r_tan = 0.35 * eps;
         let r_conj = 0.68;
 
-        let cands1 = find_grid_candidates(s, t1r, t1i, 1.0, 0.0, r_rad, r_tan, r_conj, 64);
+        let cands1 = find_grid_candidates(s, t1r, t1i, 1.0, 0.0, r_rad, r_tan, r_conj, 64, tbl);
         if cands1.is_empty() {
             continue;
         }
-        let cands2 = find_grid_candidates(s, t2r, t2i, ebr, ebi, r_rad, r_tan, r_conj, 64);
+        let cands2 = find_grid_candidates(s, t2r, t2i, ebr_f, ebi_f, r_rad, r_tan, r_conj, 64, tbl);
         if cands2.is_empty() {
             continue;
         }
         let mu_s_big = BigZAlpha::from_za(ZAlpha::MU).pow(s);
-        let mu1_s = ZAlpha::MU.embed(1).powi(s as i32);
-        let mu2_s = ZAlpha::MU.embed(2).powi(s as i32);
-        let mu4_s = ZAlpha::MU.embed(4).powi(s as i32);
+        let mu1_s = tbl.mu[0].powi(s as i32);
+        let mu2_s = tbl.mu[1].powi(s as i32);
+        let mu4_s = tbl.mu[2].powi(s as i32);
 
         for c1 in &cands1 {
             let u1 = c1.u;
@@ -2263,13 +2244,13 @@ fn synthesize_unit_vector_approx(
                 if u2.mod_chi() != m1 {
                     continue;
                 }
-                let xi_s1 = mu1_s - c1.norm_sq_s1 - c2.norm_sq_s1;
-                let xi_s2 = mu2_s - c1.norm_sq_s2 - c2.norm_sq_s2;
-                let xi_s4 = mu4_s - c1.norm_sq_s4 - c2.norm_sq_s4;
-                if !(xi_s1 > 0.0 && xi_s2 > 0.0 && xi_s4 > 0.0) {
+                let xi_s1 = mu1_s.sub(c1.norm_sq_s1).sub(c2.norm_sq_s1);
+                let xi_s2 = mu2_s.sub(c1.norm_sq_s2).sub(c2.norm_sq_s2);
+                let xi_s4 = mu4_s.sub(c1.norm_sq_s4).sub(c2.norm_sq_s4);
+                if !(xi_s1.hi > 0.0 && xi_s2.hi > 0.0 && xi_s4.hi > 0.0) {
                     continue;
                 }
-                let Some(u0_raw) = solve_norm_equation_big(&mu_s_big, u1, u2, xi_s1, xi_s2, xi_s4) else {
+                let Some(u0_raw) = solve_norm_equation_big(&mu_s_big, u1, u2, xi_s1, xi_s2, xi_s4, tbl) else {
                     continue;
                 };
                 // Try all 6 unit phases +-zeta_9^c (c in 0..3) on u0_raw (which preserve |u0|^2 == xi
@@ -2367,8 +2348,23 @@ fn eval_word_c3(word: &[GateSym]) -> C3 {
 fn projective_dist_c3(u: C3, v: C3) -> f64 {
     let d = c3_mul(c3_dag(u), v);
     let tr = c_add(c_add(d[0][0], d[1][1]), d[2][2]);
-    let abs_tr = (tr.0.hypot(tr.1) / 3.0).min(1.0);
-    (1.0 - abs_tr).max(0.0).sqrt()
+    let tr_norm = tr.0.hypot(tr.1);
+    if tr_norm < 1e-15 {
+        return 1.0;
+    }
+    // Cancellation-free projective distance min_phi ||U - e^{i*phi} V||_F / sqrt(6)
+    // algebraically equal to sqrt(1 - |Tr(U^dag V)| / 3) with full f64 precision to 1e-15.
+    let ph = (tr.0 / tr_norm, -tr.1 / tr_norm);
+    let mut sum_sq = 0.0;
+    for i in 0..3 {
+        for j in 0..3 {
+            let pv = c_mul(ph, v[i][j]);
+            let dr = u[i][j].0 - pv.0;
+            let di = u[i][j].1 - pv.1;
+            sum_sq += dr * dr + di * di;
+        }
+    }
+    (sum_sq / 6.0).sqrt()
 }
 
 /// Exact spectral / operator distance up to global phase: min_phi ||U - e^{i*phi} V||_F / sqrt(6)
@@ -2401,7 +2397,12 @@ fn r_e1_omega2_word() -> Vec<GateSym> {
 /// Exact synthesis of 2-level Z-rotation diag(1, e^{i*phi}, e^{-i*phi}) to precision eps using
 /// our exact identity: M(alpha, 0) * M(alpha, 2*psi + pi) = diag(1, e^{2i*psi}, e^{-2i*psi})
 /// where M(alpha, beta) = R_{e1}(omega^2) * W * R_{e0}(omega) * W^dag.
-fn synthesize_two_level_rz_12(phi_in: f64, eps: f64, layers: &[ReductionStep]) -> Option<Vec<GateSym>> {
+fn synthesize_two_level_rz_12(
+    phi_in: f64,
+    eps: f64,
+    layers: &[ReductionStep],
+    tbl: &DdZetaTable,
+) -> Option<Vec<GateSym>> {
     let two_pi = 2.0 * std::f64::consts::PI;
     let phi = phi_in.rem_euclid(two_pi);
     // Reduce phi into [-4*pi/3, 0] via exact Clifford shifts diag(1, omega, omega^2) = Z_3 (T-count 0!)
@@ -2431,8 +2432,8 @@ fn synthesize_two_level_rz_12(phi_in: f64, eps: f64, layers: &[ReductionStep]) -
 
     // Each reflection has projective-distance sensitivity ~ 1.4 to vector error; budget eps / 3.5 per vector
     let vec_eps = (eps / 3.5).min(0.05);
-    let (w1, _, _) = synthesize_unit_vector_approx(alpha, 0.0, vec_eps, layers)?;
-    let (w2, _, _) = synthesize_unit_vector_approx(alpha, beta2, vec_eps, layers)?;
+    let (w1, _, _) = synthesize_unit_vector_approx(alpha, 0.0, vec_eps, layers, tbl)?;
+    let (w2, _, _) = synthesize_unit_vector_approx(alpha, beta2, vec_eps, layers, tbl)?;
 
     let r0 = r_e0_omega_word();
     let r1 = r_e1_omega2_word();
@@ -2453,9 +2454,15 @@ fn synthesize_two_level_rz_12(phi_in: f64, eps: f64, layers: &[ReductionStep]) -
 /// Exact O(log_3(1/eps)) synthesis of general Cartan rotation R_Z(theta1, theta2) = diag(e^{i*t1}, e^{i*t2}, e^{-i*(t1+t2)}).
 /// Decomposes as: diag(e^{i*t1}, e^{-i*t1}, 1) * diag(1, e^{i*(t1+t2)}, e^{-i*(t1+t2)})
 /// where diag(e^{i*t1}, e^{-i*t1}, 1) = Xd * diag(1, e^{i*t1}, e^{-i*t1}) * X (zero extra T gates!).
-fn synthesize_cartan_rz(theta1: f64, theta2: f64, eps: f64, layers: &[ReductionStep]) -> Option<Vec<GateSym>> {
-    let w_a = synthesize_two_level_rz_12(theta1, eps * 0.48, layers)?;
-    let w_b = synthesize_two_level_rz_12(theta1 + theta2, eps * 0.48, layers)?;
+fn synthesize_cartan_rz(
+    theta1: f64,
+    theta2: f64,
+    eps: f64,
+    layers: &[ReductionStep],
+    tbl: &DdZetaTable,
+) -> Option<Vec<GateSym>> {
+    let w_a = synthesize_two_level_rz_12(theta1, eps * 0.48, layers, tbl)?;
+    let w_b = synthesize_two_level_rz_12(theta1 + theta2, eps * 0.48, layers, tbl)?;
     let mut out = Vec::new();
     // Xd * diag(1, a, b) * X = diag(a, b, 1)
     if !w_a.is_empty() {
@@ -2468,68 +2475,54 @@ fn synthesize_cartan_rz(theta1: f64, theta2: f64, eps: f64, layers: &[ReductionS
 }
 
 /// Exact O(log_3(1/eps)) synthesis of a 2-level SU(2) rotation V = [[a, b], [-b*, a*]] on {|1>, |2>}.
-fn synthesize_su2_on_12(v11: (f64, f64), v12: (f64, f64), eps: f64, layers: &[ReductionStep]) -> Option<Vec<GateSym>> {
+fn synthesize_su2_on_12(
+    v11: (f64, f64),
+    v12: (f64, f64),
+    eps: f64,
+    layers: &[ReductionStep],
+    tbl: &DdZetaTable,
+) -> Option<Vec<GateSym>> {
     let mut a = v11;
     let mut b = v12;
     let mut swap_prefix = Vec::new();
     let abs_b = b.0.hypot(b.1);
     if abs_b > 0.75 {
-        // Multiply on left by H^2 = -P_{12}: swaps rows 1 and 2 with minus sign!
-        // H^2 = diag(-1, 0, 0) + [[0,0,0],[0,0,-1],[0,-1,0]], so on {|1>, |2>} it maps
-        // [[a, b], [-b*, a*]] -> [[b*, -a*], [-a, -b]] (off-diag mag is |a| <= 0.67 < sqrt(3)/2!)
-        // Wait: det(-P_{12}) on 2x2 is -1, so use i*sigma_x? No, H^2 * [[a,b],[-b*,a*]] has det -1 on 2x2;
-        // instead swap via H^2 on BOTH sides? No, H^2 = diag(-1, [[0,-1],[-1,0]]) has det=+1 in SU(3).
-        // Let's compose with exact Clifford X_12? Just multiply V by H^2, which flips row 1 & 2 and signs,
-        // and we apply H^2 at the start of our word! Wait: H^2 * V has det = -1 on {1,2}, so apply
-        // diag(1, 1, -1)? Not in Clifford_3! Instead apply M(pi/4, 0) first (exact SU(2) with |B|=sqrt(3)/2)!
-        // Let's check: M(pi/4, 0) = [[A0, B0], [-B0*, A0*]] with |A0|=1/2, |B0|=sqrt(3)/2!
-        let c2 = 0.5;
-        let s2 = 0.5;
-        // A0 = c2 + w^2 s2 = 0.25 - i*sqrt(3)/4, B0 = (1 - w^2) * 0.5 = 0.75 + i*sqrt(3)/4
         let a0 = (0.25, -3.0_f64.sqrt() * 0.25);
         let b0 = (0.75, 3.0_f64.sqrt() * 0.25);
-        // Multiply V on left by M(pi/4, 0)^dag = [[A0*, -B0], [B0*, A0]]
-        // New off-diagonal: A0* b - B0 a*
         let na = c_add(c_mul(c_conj(a0), a), c_mul((-b0.0, -b0.1), (-b.0, b.1)));
         let nb = c_add(c_mul(c_conj(a0), b), c_mul((-b0.0, -b0.1), c_conj(a)));
-        // Synthesize M(pi/4, 0) as prefix
-        let (w_m0, _, _) = synthesize_unit_vector_approx(std::f64::consts::FRAC_PI_4, 0.0, eps * 0.1, layers)?;
+        let (w_m0, _, _) = synthesize_unit_vector_approx(std::f64::consts::FRAC_PI_4, 0.0, eps * 0.1, layers, tbl)?;
         swap_prefix.extend(r_e1_omega2_word());
         swap_prefix.extend_from_slice(&w_m0);
         swap_prefix.extend(r_e0_omega_word());
         swap_prefix.extend(invert_word(&w_m0));
         a = na;
         b = nb;
-        let _ = (c2, s2);
     }
 
     let mag_b = b.0.hypot(b.1);
     if mag_b < eps * 0.2 {
         let phi = a.1.atan2(a.0);
         let mut out = swap_prefix;
-        out.extend(synthesize_two_level_rz_12(phi, eps * 0.8, layers)?);
+        out.extend(synthesize_two_level_rz_12(phi, eps * 0.8, layers, tbl)?);
         return Some(out);
     }
     let sin_2a = (2.0 * mag_b / 3.0_f64.sqrt()).clamp(0.0, 1.0);
     let alpha = 0.5 * sin_2a.asin();
     let c = alpha.cos();
     let s = alpha.sin();
-    // M(alpha, 0) has A = c^2 + w^2 s^2 = (1 - 1.5 s^2, -sqrt(3)/2 s^2), B = (1 - w^2) c s = (1.5 c s, sqrt(3)/2 c s)
     let ma = (1.0 - 1.5 * s * s, -0.5 * 3.0_f64.sqrt() * s * s);
     let mb = (1.5 * c * s, 0.5 * 3.0_f64.sqrt() * c * s);
     let arg_a = a.1.atan2(a.0);
     let arg_b = b.1.atan2(b.0);
     let arg_ma = ma.1.atan2(ma.0);
     let arg_mb = mb.1.atan2(mb.0);
-    // diag(e^{i*pL}, e^{-i*pL}) * M(alpha, 0) * diag(e^{i*pR}, e^{-i*pR}):
-    // arg(1,1) = pL + arg_ma + pR = arg_a
-    // arg(1,2) = pL + arg_mb - pR = arg_b
     let p_l = 0.5 * ((arg_a - arg_ma) + (arg_b - arg_mb));
     let p_r = 0.5 * ((arg_a - arg_ma) - (arg_b - arg_mb));
 
-    let w_l = synthesize_two_level_rz_12(p_l, eps * 0.45, layers)?;
-    let (w_m, _, _) = synthesize_unit_vector_approx(alpha, 0.0, eps * 0.2, layers)?;
-    let w_r = synthesize_two_level_rz_12(p_r, eps * 0.45, layers)?;
+    let w_l = synthesize_two_level_rz_12(p_l, eps * 0.45, layers, tbl)?;
+    let (w_m, _, _) = synthesize_unit_vector_approx(alpha, 0.0, eps * 0.2, layers, tbl)?;
+    let w_r = synthesize_two_level_rz_12(p_r, eps * 0.45, layers, tbl)?;
 
     let mut out = swap_prefix;
     out.extend(w_l);
@@ -2543,7 +2536,12 @@ fn synthesize_su2_on_12(v11: (f64, f64), v12: (f64, f64), eps: f64, layers: &[Re
 
 /// Exact O(log_3(1/eps)) synthesis of an arbitrary SU(3) unitary U via Givens SU(2) x SU(2) x SU(2)
 /// decomposition (each 2-level SU(2) block synthesized via exact Householder reflections over Z[zeta_9][1/chi]).
-fn synthesize_arbitrary_su3(target: C3, eps: f64, layers: &[ReductionStep]) -> Option<Vec<GateSym>> {
+fn synthesize_arbitrary_su3(
+    target: C3,
+    eps: f64,
+    layers: &[ReductionStep],
+    tbl: &DdZetaTable,
+) -> Option<Vec<GateSym>> {
     // Step 1: Zero target[2][0] using a 2-level SU(2) on {|1>, |2>}
     let mut cur = target;
     let g1_word = {
@@ -2553,10 +2551,9 @@ fn synthesize_arbitrary_su3(target: C3, eps: f64, layers: &[ReductionStep]) -> O
         if norm < 1e-13 {
             vec![]
         } else {
-            // We want G1 * [u, v]^T = [norm, 0]^T => G1 = [[u*/norm, v*/norm], [-v/norm, u/norm]]
             let a = (u.0 / norm, -u.1 / norm);
             let b = (v.0 / norm, -v.1 / norm);
-            synthesize_su2_on_12(a, b, eps * 0.35, layers)?
+            synthesize_su2_on_12(a, b, eps * 0.35, layers, tbl)?
         }
     };
     cur = c3_mul(eval_word_c3(&g1_word), cur);
@@ -2571,7 +2568,7 @@ fn synthesize_arbitrary_su3(target: C3, eps: f64, layers: &[ReductionStep]) -> O
         } else {
             let a = (u.0 / norm, -u.1 / norm);
             let b = (v.0 / norm, -v.1 / norm);
-            let inner = synthesize_su2_on_12(a, b, eps * 0.35, layers)?;
+            let inner = synthesize_su2_on_12(a, b, eps * 0.35, layers, tbl)?;
             let mut w = vec![GateSym::Xd];
             w.extend(inner);
             w.push(GateSym::X);
@@ -2584,7 +2581,7 @@ fn synthesize_arbitrary_su3(target: C3, eps: f64, layers: &[ReductionStep]) -> O
     // Remove phase e^{i*p0} via diag(e^{-i*p0}, e^{i*p0}, 1) = Xd * rz_12(-p0) * X
     let p0 = cur[0][0].1.atan2(cur[0][0].0);
     let g3_word = {
-        let inner = synthesize_two_level_rz_12(-p0, eps * 0.35, layers)?;
+        let inner = synthesize_two_level_rz_12(-p0, eps * 0.35, layers, tbl)?;
         let mut w = vec![GateSym::Xd];
         w.extend(inner);
         w.push(GateSym::X);
@@ -2593,7 +2590,7 @@ fn synthesize_arbitrary_su3(target: C3, eps: f64, layers: &[ReductionStep]) -> O
     cur = c3_mul(eval_word_c3(&g3_word), cur);
 
     // Remaining cur is diag(1, V_rem) with V_rem in SU(2); g4 = V_rem^dag has row 1 = [cur[1][1]*, cur[2][1]*]
-    let g4_word = synthesize_su2_on_12(c_conj(cur[1][1]), c_conj(cur[2][1]), eps * 0.35, layers)?;
+    let g4_word = synthesize_su2_on_12(c_conj(cur[1][1]), c_conj(cur[2][1]), eps * 0.35, layers, tbl)?;
 
     // g4 * g3 * g2 * g1 * target ~= I => target ~= g1^dag * g2^dag * g3^dag * g4^dag
     let mut out = invert_word(&g1_word);
@@ -4513,6 +4510,7 @@ fn main() {
     // ---------------------------------------------------------------------------------------------
     let t1b = Instant::now();
     let layers_81 = build_reduction_layers_81();
+    let dd_tbl = build_dd_zeta_table();
     let eps_targets: [f64; 5] = [1e-2, 1e-3, 1e-4, 1e-5, 1e-6];
 
     struct SweepRow {
@@ -4553,7 +4551,7 @@ fn main() {
     let mut sweep_rows = Vec::new();
     for &eps in &eps_targets {
         // 1. 2-level R_Z(0, pi/7, -pi/7)
-        let w_pi7 = synthesize_two_level_rz_12(std::f64::consts::PI / 7.0, eps, &layers_81)
+        let w_pi7 = synthesize_two_level_rz_12(std::f64::consts::PI / 7.0, eps, &layers_81, &dd_tbl)
             .expect("R_Z(pi/7) synthesis");
         let err_pi7 = projective_dist_c3(eval_word_c3(&w_pi7), c3_diag(0.0, std::f64::consts::PI / 7.0, -std::f64::consts::PI / 7.0));
         let u_pi7_ok = eval_word_big(&w_pi7).is_exact_unitary();
@@ -4561,14 +4559,14 @@ fn main() {
         assert!(u_pi7_ok);
 
         // 2. Full Cartan R_Z(1.0, -0.37) = diag(e^{i*1.0}, e^{-i*0.37}, e^{-i*0.63})
-        let w_10 = synthesize_cartan_rz(1.0, -0.37, eps, &layers_81).expect("Cartan R_Z(1.0,-0.37) synthesis");
+        let w_10 = synthesize_cartan_rz(1.0, -0.37, eps, &layers_81, &dd_tbl).expect("Cartan R_Z(1.0,-0.37) synthesis");
         let err_10 = projective_dist_c3(eval_word_c3(&w_10), c3_diag(1.0, -0.37, -0.63));
         let u_10_ok = eval_word_big(&w_10).is_exact_unitary();
         assert!(err_10 < eps, "Cartan R_Z err {} >= {}", err_10, eps);
         assert!(u_10_ok);
 
         // 3. Arbitrary non-diagonal SU(3) unitary
-        let w_su3 = synthesize_arbitrary_su3(su3_target, eps, &layers_81).expect("Arbitrary SU(3) synthesis");
+        let w_su3 = synthesize_arbitrary_su3(su3_target, eps, &layers_81, &dd_tbl).expect("Arbitrary SU(3) synthesis");
         let err_su3 = projective_dist_c3(eval_word_c3(&w_su3), su3_target);
         let u_su3_ok = eval_word_big(&w_su3).is_exact_unitary();
         assert!(err_su3 < eps, "Arbitrary SU(3) err {} >= {}", err_su3, eps);
@@ -4939,7 +4937,8 @@ mod tests {
     #[test]
     fn test_norm_equation_solver_and_approx_rz() {
         let layers81 = build_reduction_layers_81();
-        let w = synthesize_two_level_rz_12(std::f64::consts::PI / 7.0, 1e-3, &layers81)
+        let dd_tbl = build_dd_zeta_table();
+        let w = synthesize_two_level_rz_12(std::f64::consts::PI / 7.0, 1e-3, &layers81, &dd_tbl)
             .expect("R_Z(pi/7) at 1e-3");
         let err = projective_dist_c3(
             eval_word_c3(&w),

@@ -333,6 +333,18 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.BoundStatesOPEAndTraceAnomaly',
   'Vibe.AlgebraicQFTModularAndWigner',
   'Vibe.GeneralizedSymmetriesAndDoubleCopy',
+  'Vibe.QuenchedLorentzAndMicroscopicSelf3434',
+  'Vibe.CompactHyperbolicCircuitQLDPC',
+  'Vibe.FormalNPointD4OSAndPureIntervalSU3',
+  'Vibe.E8QuantizationAndPhi729Security',
+  'Vibe.NonAmenableThermodynamics3434',
+  'Vibe.ModularLocalityAndMultiHingeEPRL',
+  'Vibe.SpectralRadiusDeepCollapse3434',
+  'Vibe.HyperbolicBoundStatesAndSpin1Obstruction',
+  'Vibe.ChiralGaugeGoltermanShamirSMG',
+  'Vibe.DarkMatterUVClosureAndWarpCC',
+  'Vibe.ExactSU3SynthesisAndQLDPCSurgery',
+  'Vibe.ArchivalEmpiricalGWAndNeuralAudits',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

@@ -552,11 +552,14 @@ function main(): void {
   }
 
   // Open-source hygiene across owned files (no private monorepo/machine/phase references)
-  const privateRe = /\/Users\/|file:\/\/|note\/project\/|MacBook-Pro|mac-mini|frontier1[0-9]|Phase 1[0-9]/i
+  const privateRe = new RegExp(
+    ['/' + 'Users/', 'file:' + '//', 'note/' + 'project/', 'Mac' + 'Book-Pro', 'mac-' + 'mini', 'frontier1[0-9]', 'Phase 1[0-9]'].join('|'),
+    'i',
+  )
   for (const p of [LEAN_PATH, RUST_SRC_PATH, THIS_FILE, ...(existsSync(NOTE_PATH) ? [NOTE_PATH] : [])]) {
     const text = readFileSync(p, 'utf8')
-    // Exclude this regex line itself when scanning THIS_FILE
-    const cleaned = p === THIS_FILE ? text.replace(/const privateRe = .*$/m, '') : text
+    // Exclude this regex builder block itself when scanning THIS_FILE
+    const cleaned = p === THIS_FILE ? text.replace(/const privateRe = new RegExp\([\s\S]*?\)\n/m, '') : text
     assert(!privateRe.test(cleaned), `Open-source private/phase reference leaked in ${p}`)
   }
 

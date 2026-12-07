@@ -9,7 +9,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Fintype.BigOperators
 
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Data.Fintype.Card
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
@@ -21,8 +23,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Modular Hamiltonian Locality Scaling and Multi-Hinge SL(2, C) EPRL Spin Foams
 
-Scope: Exact Peschel Gaussian normal-mode modular-Hamiltonian theorem proving zero k >= 3-body weight (w_{>=3} = 0) and exact orthogonal k-body weight partitioning; exact Bisognano-Wichmann linear modular temperature ramp (beta_loc(x) = 2 pi x), finite-interval CFT profile convergence, and diagonal normal-mode modular first-law inequality; exact stabilizer-code flat Renyi entanglement spectrum (S_2 = S_1, zero modular variance on support) and below-distance erasure-wedge constancy; exact 4-simplex SL(2, C) x (CP^1)^10 Cartan/polar degree-of-freedom accounting (44 = 4 + 12 + 8 + 20) plus symbolic SU(2)^4 saddle stationarity and negative-definite real Hessian from 3D bivector closure; and kernel-decidable Fin 7 combinatorics of the minimal two-interior-hinge 5-simplex complex Delta_4^{(2h)} (f = (7, 20, 28, 19, 5), chi = 1, chi(boundary) = 0, exact interior hinges {0,1,2} and {0,1,3}), multi-hinge Schlaefli deficit linearity, and exact two-hinge squared-norm flatness-peak interference and non-factorizability.
-Does not prove: Many-body Lanczos diagonalization of interacting spin chains inside Lean, 4D Brillouin-zone numerical quadrature inside Lean, non-commuting quantum relative entropy inside Lean, full unconstrained 44-dimensional SL(2, C)^4 x (CP^1)^10 spin-foam integration, or continuum 4D quantum-gravity renormalization-group fixed points directly from bare U.
+Scope: Exact finite-mode product Gaussian state theorem over Boolean occupation configurations (normalization, single-mode expectation, Wick factorization, bilinear modular Hamiltonian, and exact Walsh/Pauli-Z orthogonality proving zero k >= 2-body weight) plus orthogonal k-body weight fraction bounds; closed-form algebraic properties of the Rindler linear and 1+1D CFT finite-interval inverse-temperature profile formulas paired with the exact diagonal normal-mode modular first-law and Gibbs relative-entropy inequality; exact stabilizer-code flat Renyi entanglement spectrum (S_2 = S_1, zero modular variance) and vanishing traceless modular Hamiltonian on the maximal-rank uniform diagonal state of a qudits; integer 4-simplex SL(2, C)^4 x (CP^1)^10 parameter accounting (44 = 4 + 12 + 8 + 20) plus exact vanishing of the defined SU(2) linear variation form under 3D bivector closure and negative-semidefiniteness / strict negativity of the defined quadratic form on unit normals; and kernel-decidable Fin 7 combinatorics of the minimal two-interior-hinge 5-simplex complex Delta_4^{(2h)} (f = (7, 20, 28, 19, 5), chi = 1, chi(boundary) = 0, interior hinges {0,1,2} and {0,1,3}), weighted deficit-sum linearity under Schlaefli's relation, and exact two-hinge oscillatory phase-sum flatness-peak bound and non-factorizability.
+Does not prove: Algebraic QFT Tomita-Takesaki derivation of the Bisognano-Wichmann theorem inside Lean, many-body Lanczos diagonalization of interacting spin chains inside Lean, 4D Brillouin-zone numerical quadrature inside Lean, non-commuting quantum relative entropy inside Lean, analytic differentiation of the full BDFGH spin-foam action or Schlaefli's geometric dihedral-angle identity inside Lean, full unconstrained 44-dimensional SL(2, C)^4 x (CP^1)^10 spin-foam integration, or continuum 4D quantum-gravity renormalization-group fixed points directly from bare U.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization accompanying the standalone deterministic
 verification suite `test/verify/modular-locality-and-multi-hinge-eprl.ts` and pure-Rust engine
@@ -30,33 +32,41 @@ verification suite `test/verify/modular-locality-and-multi-hinge-eprl.ts` and pu
 theorems:
 
 1. `Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_peschel_gaussian_zero_higher_body_weight`:
-   Proves exact Peschel normal-mode modular-Hamiltonian recovery
-   `-ln(Z^{-1} exp(-∑_k ε_k n_k)) = ln Z + ∑_k ε_k n_k` (purely quadratic / bilinear with
-   identically zero `k ≥ 3`-body weight) and exact orthogonal `k`-body weight fraction bounds
-   separating Gaussian (`w_{≥3} = 0`) from non-Gaussian (`w_{≥3} > 0`) modular Hamiltonians.
+   Proves for any finite-mode product Gaussian state `ρ(f, n) = ∏_k (if n k then f k else 1 - f k)`
+   over `n : Fin m → Bool` (`0 < f k < 1`): exact normalization `∑_n ρ(f, n) = 1`, exact single-mode
+   expectation `⟨occ(n_k)⟩ = f_k`, exact Wick factorization `⟨occ(n_j) occ(n_k)⟩ = f_j f_k` for
+   `j ≠ k`, exact one-body modular Hamiltonian
+   `-ln ρ(f, n) = -∑_k ln(1 - f_k) + ∑_k ln((1 - f_k) / f_k) occ(n_k)`, and exact Walsh/Pauli-Z
+   orthogonality `∑_n (-ln ρ(f, n)) ∏_{k ∈ S} (-1)^{n_k} = 0` for every subset `S` with `|S| ≥ 2`
+   (proving every `k ≥ 2`-body operator weight vanishes identically), paired with orthogonal
+   `k`-body weight fraction bounds.
 2. `Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_bisognano_wichmann_ramp_and_first_law`:
-   Proves exact Bisognano-Wichmann linear modular temperature ramp `β_loc(x) = 2 π x`, exact
-   finite-interval CFT profile positivity, midpoint symmetry, horizon-limit convergence
-   `β_CFT(x, L) / (2 π x) = 1 - x / L`, midpoint peak bound, and the exact diagonal normal-mode
-   modular first-law identity `δ⟨K_q⟩ - δS = D(p ‖ q) ≥ 0`.
+   Proves closed-form algebraic properties of the Rindler linear temperature profile
+   `β_loc(x) = 2 π x` and the 1+1D CFT finite-interval profile `β_CFT(x, L) = 2 π x (L - x) / L`
+   (positivity, midpoint symmetry, horizon-limit ratio `1 - x / L`, midpoint maximum), paired with
+   the exact diagonal normal-mode modular first-law identity and Gibbs inequality
+   `δ⟨K_q⟩ - δS = D(p ‖ q) ≥ 0`.
 3. `Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_stabilizer_flat_spectrum_and_erasure_wedge`:
    Proves exact Rényi flatness (`S_2 = S_1 = ln r`) and identically zero modular variance on the
    support of any uniform rank-`r` stabilizer reduced density matrix, together with exact
-   `S_A = (|A| - r_A) ln d` scaling and zero traceless modular Hamiltonian on erasure wedges
-   below code distance (`r_A = 0`).
+   normalization, modular eigenvalue `K_A(i) = a ln d`, and identically vanishing traceless modular
+   Hamiltonian `K_A(i) - (∑_j K_A(j)) / d^a = 0` on the maximal-rank uniform diagonal state
+   `ρ_A(i) = 1 / d^a` of `a` qudits of local dimension `d ≥ 2`.
 4. `Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_sl2c_cartan_dof_and_su2_closure_stationarity`:
-   Certifies exact 4-simplex `SL(2, ℂ)⁴ × (CP¹)^{10}` Cartan/polar parameter accounting
-   (`44 = 4 + 12 + 8 + 20`) and proves symbolically from 3D bivector closure `∑_b A_b n̂_b = 0`
-   that the linear `SU(2)` variation vanishes identically (`∂S/∂φ = 0`) and the quadratic `SU(2)`
-   real Hessian is negative semidefinite everywhere and strictly negative for any non-collinear
-   face normal.
+   Certifies the integer 4-simplex `SL(2, ℂ)⁴ × (CP¹)^{10}` Cartan/polar parameter count
+   (`44 = 4 + 12 + 8 + 20`) and proves algebraically that 3D bivector closure `∑_b A_b n_b = 0`
+   forces the defined linear `SU(2)` variation form `∑_b A_b (φ · n_b)` to vanish identically,
+   while the defined quadratic real Hessian form `-(1/2) ∑_b A_b (‖φ‖² - (φ · n_b)²)` is negative
+   semidefinite on unit normals and strictly negative whenever some positive-area normal is
+   non-collinear with `φ`.
 5. `Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_two_hinge_delta4_combinatorics_and_interference`:
    Proves kernel-decidably over 7-vertex bitmasks that the minimal two-interior-hinge 5-simplex
    complex `Δ₄^{(2h)}` has exact `f`-vector `(7, 20, 28, 19, 5)`, `χ = 1`, `χ(∂) = 0`, `6`
    interior tetrahedra, `13` boundary tetrahedra, and exactly two interior bulk triangle hinges
-   `{0, 1, 2}` (valence 3) and `{0, 1, 3}` (valence 4), paired with multi-hinge Schläfli deficit
-   linearity and the exact general two-hinge squared-norm flatness-peak interference and
-   non-factorizability theorem.
+   `{0, 1, 2}` (valence 3) and `{0, 1, 3}` (valence 4), paired with weighted multi-hinge deficit
+   sum linearity under `dSumTheta h = -dEps h`, the exact squared-norm flatness-peak identity and
+   upper bound for the finite two-hinge oscillatory phase sum `mlmeTwoHingePhaseSum`, and
+   non-factorizability of a `2 × 2` weight matrix (`I₂`).
 -/
 
 set_option autoImplicit false
@@ -66,15 +76,28 @@ set_option autoImplicit false
 namespace Vibe
 namespace ModularLocalityAndMultiHingeEPRL
 
-/-! ## Section 1: Peschel Gaussian Modular Hamiltonian & Exact `k`-Body Weight Decomposition -/
+/-! ## Section 1: Finite-Mode Product Gaussian State & Exact Walsh/Pauli-Z Orthogonality -/
 
-/-- Peschel Gaussian normal-mode probability `ρ_A(n) = Z⁻¹ exp(-∑_k ε_k n_k)`. -/
-noncomputable def mlmePeschelProb {m : ℕ} (Z : ℝ) (eps occ : Fin m → ℝ) : ℝ :=
-  Real.exp (-(∑ k : Fin m, eps k * occ k)) / Z
+/-- Occupation indicator `occ(b) ∈ {0, 1}` on a single normal-mode occupation bit `b : Bool`. -/
+def mlmeOcc (b : Bool) : ℝ :=
+  if b then 1 else 0
 
-/-- Exact modular Hamiltonian eigenvalue `K_A(n) = -ln ρ_A(n)` on occupation configuration `occ`. -/
-noncomputable def mlmeModularK {m : ℕ} (Z : ℝ) (eps occ : Fin m → ℝ) : ℝ :=
-  -Real.log (mlmePeschelProb Z eps occ)
+/-- Signed Pauli-Z / Walsh character `z(b) ∈ {-1, +1}` on a single occupation bit `b : Bool`. -/
+def mlmeWalshBit (b : Bool) : ℝ :=
+  if b then (-1 : ℝ) else 1
+
+/-- Finite-mode product Gaussian / Peschel density matrix eigenvalue
+    `ρ(f, n) = ∏_{k : Fin m} (if n k then f k else 1 - f k)` on configuration `n : Fin m → Bool`. -/
+def mlmeGaussianProb {m : ℕ} (f : Fin m → ℝ) (n : Fin m → Bool) : ℝ :=
+  ∏ k : Fin m, if n k then f k else (1 - f k)
+
+/-- Exact modular Hamiltonian eigenvalue `K(f, n) = -ln ρ(f, n)` of a product Gaussian state. -/
+noncomputable def mlmeGaussianModularK {m : ℕ} (f : Fin m → ℝ) (n : Fin m → Bool) : ℝ :=
+  -Real.log (mlmeGaussianProb f n)
+
+/-- Walsh / Pauli-Z monomial `W_S(n) = ∏_{k ∈ S} (-1)^{n_k}` supported on mode subset `S`. -/
+def mlmeWalshChar {m : ℕ} (S : Finset (Fin m)) (n : Fin m → Bool) : ℝ :=
+  ∏ k ∈ S, mlmeWalshBit (n k)
 
 /-- Squared `k ≥ 3`-body Hilbert-Schmidt weight fraction `w_{≥3}² / (w_1² + w_2² + w_{≥3}²)`. -/
 noncomputable def mlmeHigherWeightFracSq (w1Sq w2Sq w3Sq : ℝ) : ℝ :=
@@ -84,15 +107,185 @@ noncomputable def mlmeHigherWeightFracSq (w1Sq w2Sq w3Sq : ℝ) : ℝ :=
 noncomputable def mlmeLocalWeightFracSq (w1Sq w2Sq w3Sq : ℝ) : ℝ :=
   (w1Sq + w2Sq) / (w1Sq + w2Sq + w3Sq)
 
-/-- Headline Theorem 1: Exact Peschel Gaussian normal-mode modular-Hamiltonian theorem proving
-    `K_A = -ln(Z⁻¹ exp(-∑ ε_k n_k)) = ln Z + ∑ ε_k n_k` (purely quadratic with zero `k ≥ 3`-body
-    terms), exact partition of unity of orthogonal `k`-body weight fractions, and sharp separation
-    between exact Gaussian locality (`w_{≥3} = 0`) and non-Gaussian interacting weight (`w_{≥3} > 0`). -/
+private theorem mlme_factor_true (x y : ℝ) : (if (true : Bool) then x else y) = x := by simp
+
+private theorem mlme_factor_false (x y : ℝ) : (if (false : Bool) then x else y) = y := by simp
+
+private theorem mlme_occ_true : mlmeOcc true = 1 := by simp [mlmeOcc]
+
+private theorem mlme_occ_false : mlmeOcc false = 0 := by simp [mlmeOcc]
+
+private theorem mlme_walsh_true : mlmeWalshBit true = -1 := by simp [mlmeWalshBit]
+
+private theorem mlme_walsh_false : mlmeWalshBit false = 1 := by simp [mlmeWalshBit]
+
+private theorem mlme_sum_prod_bool {m : ℕ} (g : Fin m → Bool → ℝ) :
+    (∑ n : Fin m → Bool, ∏ k : Fin m, g k (n k)) =
+      ∏ k : Fin m, (g k true + g k false) := by
+  rw [← Fintype.prod_sum (κ := fun _ : Fin m => Bool) g]
+  refine Finset.prod_congr rfl fun k _ => ?_
+  exact Fintype.sum_bool (g k)
+
+private theorem mlme_occ_eq_prod {m : ℕ} (n : Fin m → Bool) (k : Fin m) :
+    mlmeOcc (n k) = ∏ i : Fin m, if i = k then mlmeOcc (n i) else 1 := by
+  rw [Fintype.prod_eq_single k (fun i hi => by simp [hi])]
+  simp
+
+private theorem mlme_gaussian_sum_one {m : ℕ} (f : Fin m → ℝ) :
+    (∑ n : Fin m → Bool, mlmeGaussianProb f n) = 1 := by
+  unfold mlmeGaussianProb
+  rw [mlme_sum_prod_bool (fun k b => if b then f k else (1 - f k))]
+  refine Finset.prod_eq_one fun k _ => ?_
+  rw [mlme_factor_true, mlme_factor_false]
+  ring
+
+private theorem mlme_gaussian_expect_occ {m : ℕ} (f : Fin m → ℝ) (k : Fin m) :
+    (∑ n : Fin m → Bool, mlmeGaussianProb f n * mlmeOcc (n k)) = f k := by
+  have hRew : (∑ n : Fin m → Bool, mlmeGaussianProb f n * mlmeOcc (n k)) =
+      ∑ n : Fin m → Bool, ∏ i : Fin m,
+        (if n i then f i else (1 - f i)) * (if i = k then mlmeOcc (n i) else 1) := by
+    refine Finset.sum_congr rfl fun n _ => ?_
+    unfold mlmeGaussianProb
+    rw [mlme_occ_eq_prod n k, ← Finset.prod_mul_distrib]
+  rw [hRew, mlme_sum_prod_bool (fun i b =>
+    (if b then f i else (1 - f i)) * (if i = k then mlmeOcc b else 1))]
+  rw [Fintype.prod_eq_single k]
+  · simp [mlmeOcc]
+  · intro i hi
+    simp [hi]
+
+private theorem mlme_gaussian_wick {m : ℕ} (f : Fin m → ℝ) (j k : Fin m) (hjk : j ≠ k) :
+    (∑ n : Fin m → Bool, mlmeGaussianProb f n * (mlmeOcc (n j) * mlmeOcc (n k))) = f j * f k := by
+  have hRew :
+      (∑ n : Fin m → Bool, mlmeGaussianProb f n * (mlmeOcc (n j) * mlmeOcc (n k))) =
+      ∑ n : Fin m → Bool, ∏ i : Fin m,
+        (if n i then f i else (1 - f i)) *
+          ((if i = j then mlmeOcc (n i) else 1) * (if i = k then mlmeOcc (n i) else 1)) := by
+    refine Finset.sum_congr rfl fun n _ => ?_
+    unfold mlmeGaussianProb
+    rw [mlme_occ_eq_prod n j, mlme_occ_eq_prod n k, ← Finset.prod_mul_distrib,
+      ← Finset.prod_mul_distrib]
+  rw [hRew, mlme_sum_prod_bool (fun i b =>
+    (if b then f i else (1 - f i)) *
+      ((if i = j then mlmeOcc b else 1) * (if i = k then mlmeOcc b else 1)))]
+  rw [Fintype.prod_eq_mul j k hjk]
+  · simp [mlmeOcc, hjk, hjk.symm]
+  · intro i ⟨hij, hik⟩
+    simp [hij, hik]
+
+private theorem mlme_gaussian_modular_k {m : ℕ} (f : Fin m → ℝ)
+    (hf : ∀ k : Fin m, 0 < f k ∧ f k < 1) (n : Fin m → Bool) :
+    0 < mlmeGaussianProb f n ∧
+    mlmeGaussianModularK f n =
+      -(∑ k : Fin m, Real.log (1 - f k)) +
+        ∑ k : Fin m, Real.log ((1 - f k) / f k) * mlmeOcc (n k) := by
+  have hFactorPos : ∀ k : Fin m, 0 < (if n k then f k else (1 - f k)) := by
+    intro k
+    cases hnk : n k with
+    | false =>
+      rw [mlme_factor_false]
+      linarith [(hf k).2]
+    | true =>
+      rw [mlme_factor_true]
+      exact (hf k).1
+  have hProbPos : 0 < mlmeGaussianProb f n := by
+    unfold mlmeGaussianProb
+    exact Finset.prod_pos fun k _ => hFactorPos k
+  refine ⟨hProbPos, ?_⟩
+  unfold mlmeGaussianModularK mlmeGaussianProb
+  rw [Real.log_prod fun k _ => ne_of_gt (hFactorPos k)]
+  have hTerm : ∀ k : Fin m,
+      -Real.log (if n k then f k else (1 - f k)) =
+        -Real.log (1 - f k) + Real.log ((1 - f k) / f k) * mlmeOcc (n k) := by
+    intro k
+    have hfkPos : 0 < f k := (hf k).1
+    have h1SubPos : 0 < 1 - f k := by linarith [(hf k).2]
+    cases hnk : n k with
+    | false =>
+      rw [mlme_factor_false, mlme_occ_false]
+      ring
+    | true =>
+      rw [mlme_factor_true, mlme_occ_true, Real.log_div (ne_of_gt h1SubPos) (ne_of_gt hfkPos)]
+      ring
+  rw [← Finset.sum_neg_distrib]
+  have hSumEq :
+      (∑ k : Fin m, -Real.log (if n k then f k else (1 - f k))) =
+      ∑ k : Fin m, (-Real.log (1 - f k) + Real.log ((1 - f k) / f k) * mlmeOcc (n k)) :=
+    Finset.sum_congr rfl fun k _ => hTerm k
+  rw [hSumEq, Finset.sum_add_distrib, Finset.sum_neg_distrib]
+
+private theorem mlme_sum_walsh_zero_of_mem {m : ℕ} (S : Finset (Fin m)) (a : Fin m) (ha : a ∈ S) :
+    (∑ n : Fin m → Bool, mlmeWalshChar S n) = 0 := by
+  have hRew : (∑ n : Fin m → Bool, mlmeWalshChar S n) =
+      ∑ n : Fin m → Bool, ∏ k : Fin m, if k ∈ S then mlmeWalshBit (n k) else 1 := by
+    refine Finset.sum_congr rfl fun n _ => ?_
+    unfold mlmeWalshChar
+    exact (Fintype.prod_extend_by_one S (fun k => mlmeWalshBit (n k))).symm
+  rw [hRew, mlme_sum_prod_bool (fun k b => if k ∈ S then mlmeWalshBit b else 1)]
+  refine Finset.prod_eq_zero (Finset.mem_univ a) ?_
+  simp [ha, mlmeWalshBit]
+
+private theorem mlme_sum_occ_mul_walsh_zero {m : ℕ} (S : Finset (Fin m)) (hS : 2 ≤ S.card)
+    (j : Fin m) :
+    (∑ n : Fin m → Bool, mlmeOcc (n j) * mlmeWalshChar S n) = 0 := by
+  have hCardGt1 : 1 < S.card := by omega
+  obtain ⟨a, haS, haj⟩ := Finset.exists_mem_ne hCardGt1 j
+  have hRew : (∑ n : Fin m → Bool, mlmeOcc (n j) * mlmeWalshChar S n) =
+      ∑ n : Fin m → Bool, ∏ k : Fin m,
+        (if k = j then mlmeOcc (n k) else 1) * (if k ∈ S then mlmeWalshBit (n k) else 1) := by
+    refine Finset.sum_congr rfl fun n _ => ?_
+    unfold mlmeWalshChar
+    rw [mlme_occ_eq_prod n j, ← Fintype.prod_extend_by_one S (fun k => mlmeWalshBit (n k)),
+      ← Finset.prod_mul_distrib]
+  rw [hRew, mlme_sum_prod_bool (fun k b =>
+    (if k = j then mlmeOcc b else 1) * (if k ∈ S then mlmeWalshBit b else 1))]
+  refine Finset.prod_eq_zero (Finset.mem_univ a) ?_
+  simp [haj, haS, mlmeWalshBit]
+
+private theorem mlme_gaussian_walsh_higher_zero {m : ℕ} (f : Fin m → ℝ)
+    (hf : ∀ k : Fin m, 0 < f k ∧ f k < 1) (S : Finset (Fin m)) (hS : 2 ≤ S.card) :
+    (∑ n : Fin m → Bool, mlmeGaussianModularK f n * mlmeWalshChar S n) = 0 := by
+  set c0 : ℝ := -(∑ k : Fin m, Real.log (1 - f k))
+  set eps : Fin m → ℝ := fun k => Real.log ((1 - f k) / f k)
+  have hExpand :
+      (∑ n : Fin m → Bool, mlmeGaussianModularK f n * mlmeWalshChar S n) =
+      ∑ n : Fin m → Bool, (c0 * mlmeWalshChar S n +
+        ∑ j : Fin m, eps j * (mlmeOcc (n j) * mlmeWalshChar S n)) := by
+    refine Finset.sum_congr rfl fun n _ => ?_
+    rw [(mlme_gaussian_modular_k f hf n).2, add_mul, Finset.sum_mul]
+    congr 1
+    refine Finset.sum_congr rfl fun j _ => ?_
+    dsimp [eps]
+    ring
+  rw [hExpand, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_comm]
+  obtain ⟨a, haS⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
+  rw [mlme_sum_walsh_zero_of_mem S a haS, mul_zero, zero_add]
+  refine Finset.sum_eq_zero fun j _ => ?_
+  rw [← Finset.mul_sum, mlme_sum_occ_mul_walsh_zero S hS j, mul_zero]
+
+/-- Headline Theorem 1: Exact finite-mode product Gaussian state theorem over Boolean occupation
+    configurations `n : Fin m → Bool` (`0 < f k < 1`): proves exact normalization `∑_n ρ(f, n) = 1`,
+    exact single-mode expectation `⟨occ(n_k)⟩ = f_k`, exact Wick factorization
+    `⟨occ(n_j) occ(n_k)⟩ = f_j f_k` for `j ≠ k`, exact one-body modular Hamiltonian
+    `-ln ρ(f, n) = -∑_k ln(1 - f_k) + ∑_k ln((1 - f_k) / f_k) occ(n_k)`, and exact Walsh/Pauli-Z
+    orthogonality `∑_n (-ln ρ(f, n)) ∏_{k ∈ S} (-1)^{n_k} = 0` for every subset `S` with `|S| ≥ 2`
+    (proving every `k ≥ 2`-body operator weight vanishes identically), paired with exact partition
+    of unity of orthogonal `k`-body weight fractions. -/
 theorem thm_mlme_peschel_gaussian_zero_higher_body_weight :
-    (∀ (m : ℕ) (Z : ℝ) (eps occ : Fin m → ℝ),
-      0 < Z →
-      0 < mlmePeschelProb Z eps occ ∧
-      mlmeModularK Z eps occ = Real.log Z + ∑ k : Fin m, eps k * occ k) ∧
+    (∀ (m : ℕ) (f : Fin m → ℝ),
+      (∀ k : Fin m, 0 < f k ∧ f k < 1) →
+      (∑ n : Fin m → Bool, mlmeGaussianProb f n) = 1 ∧
+      (∀ k : Fin m, (∑ n : Fin m → Bool, mlmeGaussianProb f n * mlmeOcc (n k)) = f k) ∧
+      (∀ j k : Fin m, j ≠ k →
+        (∑ n : Fin m → Bool, mlmeGaussianProb f n * (mlmeOcc (n j) * mlmeOcc (n k))) =
+          f j * f k) ∧
+      (∀ n : Fin m → Bool,
+        0 < mlmeGaussianProb f n ∧
+        mlmeGaussianModularK f n =
+          -(∑ k : Fin m, Real.log (1 - f k)) +
+            ∑ k : Fin m, Real.log ((1 - f k) / f k) * mlmeOcc (n k)) ∧
+      (∀ S : Finset (Fin m), 2 ≤ S.card →
+        (∑ n : Fin m → Bool, mlmeGaussianModularK f n * mlmeWalshChar S n) = 0)) ∧
     (∀ w1Sq w2Sq w3Sq : ℝ,
       0 ≤ w1Sq → 0 ≤ w2Sq → 0 ≤ w3Sq → 0 < w1Sq + w2Sq + w3Sq →
       0 ≤ mlmeHigherWeightFracSq w1Sq w2Sq w3Sq ∧
@@ -102,13 +295,9 @@ theorem thm_mlme_peschel_gaussian_zero_higher_body_weight :
       (w3Sq = 0 → mlmeLocalWeightFracSq w1Sq w2Sq w3Sq = 1) ∧
       (0 < w3Sq → 0 < mlmeHigherWeightFracSq w1Sq w2Sq w3Sq)) := by
   refine ⟨?_, ?_⟩
-  · intro m Z eps occ hZ
-    constructor
-    · unfold mlmePeschelProb
-      exact div_pos (Real.exp_pos _) hZ
-    · unfold mlmeModularK mlmePeschelProb
-      rw [Real.log_div (ne_of_gt (Real.exp_pos _)) (ne_of_gt hZ), Real.log_exp]
-      ring
+  · intro m f hf
+    refine ⟨mlme_gaussian_sum_one f, mlme_gaussian_expect_occ f, mlme_gaussian_wick f,
+      mlme_gaussian_modular_k f hf, mlme_gaussian_walsh_higher_zero f hf⟩
   · intro w1Sq w2Sq w3Sq h1 h2 h3 hTot
     have hTotNe : w1Sq + w2Sq + w3Sq ≠ 0 := ne_of_gt hTot
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -153,10 +342,11 @@ noncomputable def mlmeDiagDeltaK {n : ℕ} (p q : Fin n → ℝ) : ℝ :=
 noncomputable def mlmeDiagRelEntropy {n : ℕ} (p q : Fin n → ℝ) : ℝ :=
   ∑ i : Fin n, p i * (Real.log (p i) - Real.log (q i))
 
-/-- Headline Theorem 2: Exact Bisognano-Wichmann linear ramp `β_loc(x) = 2 π x`, finite-interval
-    CFT profile positivity, midpoint symmetry, midpoint maximum, exact horizon-limit convergence
-    `β_CFT(x, L) / β_loc(x) = 1 - x / L`, and exact normal-mode modular first law
-    `δ⟨K_q⟩ - δS = D(p ‖ q) ≥ 0`. -/
+/-- Headline Theorem 2: Closed-form algebraic properties of the Rindler linear inverse-temperature
+    profile `β_loc(x) = 2 π x` (additivity, scaling, positivity) and the 1+1D CFT finite-interval
+    profile `β_CFT(x, L) = 2 π x (L - x) / L` (positivity, midpoint symmetry, horizon-limit ratio
+    `β_CFT(x, L) / β_loc(x) = 1 - x / L`, midpoint maximum), paired with the exact diagonal
+    normal-mode modular first-law identity and Gibbs inequality `δ⟨K_q⟩ - δS = D(p ‖ q) ≥ 0`. -/
 theorem thm_mlme_bisognano_wichmann_ramp_and_first_law :
     (∀ x y c : ℝ,
       mlmeBwRindler (x + y) = mlmeBwRindler x + mlmeBwRindler y ∧
@@ -252,10 +442,27 @@ noncomputable def mlmeRenyi2 {n : ℕ} (p : Fin n → ℝ) : ℝ :=
 noncomputable def mlmeModularVar {n : ℕ} (p : Fin n → ℝ) : ℝ :=
   ∑ i : Fin n, p i * (-Real.log (p i) - mlmeDiagEntropy p) ^ 2
 
+/-- Maximal-rank uniform diagonal reduced density matrix on a region of `a` qudits of local
+    dimension `d`: `ρ_A(i) = 1 / (d ^ a : ℝ)` for `i : Fin (d ^ a)`. -/
+noncomputable def mlmeMaxMixedState (d a : ℕ) : Fin (d ^ a) → ℝ :=
+  fun _ => 1 / ((d ^ a : ℕ) : ℝ)
+
+/-- Modular Hamiltonian eigenvalue `K_A(i) = -ln ρ_A(i)` on the maximal-rank uniform state. -/
+noncomputable def mlmeMaxMixedK (d a : ℕ) (i : Fin (d ^ a)) : ℝ :=
+  -Real.log (mlmeMaxMixedState d a i)
+
+/-- Traceless modular Hamiltonian `K_A^0(i) = K_A(i) - (1 / d^a) ∑_j K_A(j)` on the maximal-rank
+    uniform state. -/
+noncomputable def mlmeMaxMixedTracelessK (d a : ℕ) (i : Fin (d ^ a)) : ℝ :=
+  mlmeMaxMixedK d a i - (∑ j : Fin (d ^ a), mlmeMaxMixedK d a j) / ((d ^ a : ℕ) : ℝ)
+
 /-- Headline Theorem 3: Exact stabilizer flat-spectrum theorem proving normalization, exact
-    von Neumann entropy `S_1 = ln r`, exact Rényi flatness `S_2 = S_1 = ln r`, identically zero
-    modular variance `Var(K_A) = 0` on support, and exact qudit area/rank formula
-    `ln(d^{|A| - r_A}) = (|A| - r_A) ln d`. -/
+    von Neumann entropy `S_1 = ln r`, exact Rényi flatness `S_2 = S_1 = ln r`, and identically zero
+    modular variance `Var(K_A) = 0` on the support of any uniform rank-`r` state, together with
+    exact normalization, modular eigenvalue `K_A(i) = a ln d`, von Neumann entropy `a ln d`, zero
+    modular variance, and identically vanishing traceless modular Hamiltonian
+    `K_A(i) - (∑_j K_A(j)) / d^a = 0` for every basis state `i : Fin (d ^ a)` of the maximal-rank
+    uniform diagonal state on `a` qudits of local dimension `d ≥ 2`. -/
 theorem thm_mlme_stabilizer_flat_spectrum_and_erasure_wedge :
     (∀ r : ℕ, 1 ≤ r →
       (∑ i : Fin r, mlmeUniformSpec r i) = 1 ∧
@@ -263,10 +470,19 @@ theorem thm_mlme_stabilizer_flat_spectrum_and_erasure_wedge :
       mlmeRenyi2 (mlmeUniformSpec r) = Real.log (r : ℝ) ∧
       mlmeRenyi2 (mlmeUniformSpec r) = mlmeDiagEntropy (mlmeUniformSpec r) ∧
       mlmeModularVar (mlmeUniformSpec r) = 0) ∧
-    (∀ (d a rA : ℕ), 2 ≤ d → rA ≤ a →
-      Real.log ((d : ℝ) ^ (a - rA)) = ((a - rA : ℕ) : ℝ) * Real.log (d : ℝ)) := by
-  refine ⟨?_, ?_⟩
-  · intro r hr
+    (∀ (d a : ℕ), 2 ≤ d →
+      (∑ i : Fin (d ^ a), mlmeMaxMixedState d a i) = 1 ∧
+      (∀ i : Fin (d ^ a), mlmeMaxMixedK d a i = (a : ℝ) * Real.log (d : ℝ)) ∧
+      (∀ i : Fin (d ^ a), mlmeMaxMixedTracelessK d a i = 0) ∧
+      mlmeDiagEntropy (mlmeMaxMixedState d a) = (a : ℝ) * Real.log (d : ℝ) ∧
+      mlmeModularVar (mlmeMaxMixedState d a) = 0) := by
+  have hUnif : ∀ r : ℕ, 1 ≤ r →
+      (∑ i : Fin r, mlmeUniformSpec r i) = 1 ∧
+      mlmeDiagEntropy (mlmeUniformSpec r) = Real.log (r : ℝ) ∧
+      mlmeRenyi2 (mlmeUniformSpec r) = Real.log (r : ℝ) ∧
+      mlmeRenyi2 (mlmeUniformSpec r) = mlmeDiagEntropy (mlmeUniformSpec r) ∧
+      mlmeModularVar (mlmeUniformSpec r) = 0 := by
+    intro r hr
     have hrPos : (0 : ℝ) < (r : ℝ) := by exact_mod_cast (by omega : 0 < r)
     have hrNe : (r : ℝ) ≠ 0 := ne_of_gt hrPos
     have hLogInv : Real.log (1 / (r : ℝ)) = -Real.log (r : ℝ) := by
@@ -279,12 +495,10 @@ theorem thm_mlme_stabilizer_flat_spectrum_and_erasure_wedge :
       unfold mlmeDiagEntropy mlmeUniformSpec
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hLogInv]
       field_simp
-      ring
     have hPur : (∑ i : Fin r, mlmeUniformSpec r i ^ 2) = 1 / (r : ℝ) := by
       unfold mlmeUniformSpec
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       field_simp
-      ring
     have hRen2 : mlmeRenyi2 (mlmeUniformSpec r) = Real.log (r : ℝ) := by
       unfold mlmeRenyi2
       rw [hPur, hLogInv, neg_neg]
@@ -296,8 +510,38 @@ theorem thm_mlme_stabilizer_flat_spectrum_and_erasure_wedge :
       rw [hLogInv]
       ring
     exact ⟨hNorm, hEnt, hRen2, by rw [hRen2, hEnt], hVar⟩
-  · intro d a rA _hd _hle
-    exact Real.log_pow (d : ℝ) (a - rA)
+  refine ⟨hUnif, ?_⟩
+  intro d a hd
+  have hdPos : 0 < d := by omega
+  have hdaPosNat : 0 < d ^ a := Nat.pow_pos hdPos
+  have hdaGe1 : 1 ≤ d ^ a := by omega
+  have hdPosR : (0 : ℝ) < (d : ℝ) := by exact_mod_cast hdPos
+  have hCastPow : ((d ^ a : ℕ) : ℝ) = (d : ℝ) ^ a := by push_cast; rfl
+  have hdaPos : (0 : ℝ) < ((d ^ a : ℕ) : ℝ) := by
+    rw [hCastPow]
+    exact pow_pos hdPosR a
+  have hdaNe : ((d ^ a : ℕ) : ℝ) ≠ 0 := ne_of_gt hdaPos
+  have hSpec := hUnif (d ^ a) hdaGe1
+  have hNorm : (∑ i : Fin (d ^ a), mlmeMaxMixedState d a i) = 1 := hSpec.1
+  have hK : ∀ i : Fin (d ^ a), mlmeMaxMixedK d a i = (a : ℝ) * Real.log (d : ℝ) := by
+    intro i
+    unfold mlmeMaxMixedK mlmeMaxMixedState
+    rw [Real.log_div one_ne_zero hdaNe, Real.log_one, zero_sub, neg_neg, hCastPow, Real.log_pow]
+  have hTraceless : ∀ i : Fin (d ^ a), mlmeMaxMixedTracelessK d a i = 0 := by
+    intro i
+    unfold mlmeMaxMixedTracelessK
+    have hSumK : (∑ j : Fin (d ^ a), mlmeMaxMixedK d a j) =
+        ((d ^ a : ℕ) : ℝ) * ((a : ℝ) * Real.log (d : ℝ)) := by
+      have hCon : (∑ j : Fin (d ^ a), mlmeMaxMixedK d a j) =
+          ∑ _j : Fin (d ^ a), (a : ℝ) * Real.log (d : ℝ) :=
+        Finset.sum_congr rfl fun j _ => hK j
+      rw [hCon, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [hK i, hSumK, mul_comm ((d ^ a : ℕ) : ℝ), mul_div_assoc, div_self hdaNe, mul_one, sub_self]
+  have hEnt : mlmeDiagEntropy (mlmeMaxMixedState d a) = (a : ℝ) * Real.log (d : ℝ) := by
+    have hE : mlmeDiagEntropy (mlmeMaxMixedState d a) = Real.log ((d ^ a : ℕ) : ℝ) := hSpec.2.1
+    rw [hE, hCastPow, Real.log_pow]
+  have hVar : mlmeModularVar (mlmeMaxMixedState d a) = 0 := hSpec.2.2.2.2
+  exact ⟨hNorm, hK, hTraceless, hEnt, hVar⟩
 
 /-! ## Section 4: `SL(2, ℂ)⁴ × (CP¹)^{10}` Cartan DOF Accounting & `SU(2)` 3D Closure Stationarity -/
 
@@ -355,11 +599,12 @@ private theorem mlme_cs3 (u v : Fin 3 → ℝ) :
     positivity
   linarith
 
-/-- Headline Theorem 4: Exact 4-simplex `SL(2, ℂ)⁴ × (CP¹)^{10}` Cartan/polar parameter count
+/-- Headline Theorem 4: Integer 4-simplex `SL(2, ℂ)⁴ × (CP¹)^{10}` Cartan/polar parameter count
     (`44 = 4 (boost rapidities) + 12 (SU(2)⁴ Euler angles) + 8 (boost S² axes) + 20 (CP¹ spinors)`),
-    paired with exact symbolic `SU(2)` saddle stationarity (`∑ A_b (φ · n̂_b) = 0` from 3D bivector
-    closure) and negative-semidefiniteness (strict negativity for non-collinear normals) of the
-    quadratic `SU(2)` real Hessian. -/
+    paired with the exact algebraic vanishing of the defined linear variation form
+    `mlmeSu2LinearVar A n phi = ∑ A_b (φ · n_b)` under 3D bivector closure `∑ A_b n_b = 0`, and
+    negative-semidefiniteness (strict negativity whenever a positive-area normal is non-collinear
+    with `φ`) of the defined quadratic form `mlmeSu2QuadHess A n phi` on unit normals. -/
 theorem thm_mlme_sl2c_cartan_dof_and_su2_closure_stationarity :
     (mlmeMovingTets * mlmeSl2cRealDim = 24 ∧
       mlmeFacesPer4Simplex * mlmeCp1RealDim = 20 ∧
@@ -513,9 +758,10 @@ private theorem mlme_two_hinge_normSq_deficit {N1 N2 : ℕ}
 /-- Headline Theorem 5: Kernel-decidable `Fin 7` combinatorics of the minimal two-interior-hinge
     5-simplex complex `Δ₄^{(2h)}` (`f = (7, 20, 28, 19, 5)`, `χ = 1`, `χ(∂) = 0`, `6` interior
     tetrahedra, `13` boundary tetrahedra, and exactly two interior bulk triangles `{0,1,2}` of
-    valence `3` and `{0,1,3}` of valence `4`), paired with multi-hinge Regge/Schläfli deficit
-    linearity and the exact general two-hinge squared-norm flatness-peak interference and
-    non-factorizability theorem. -/
+    valence `3` and `{0,1,3}` of valence `4`), paired with weighted multi-hinge deficit sum
+    linearity under the hypothesis `dSumTheta h = -dEps h`, the exact squared-norm flatness-peak
+    identity and upper bound for the finite two-hinge oscillatory phase sum `mlmeTwoHingePhaseSum`,
+    and existence of a non-rank-1 `2 × 2` weight matrix (`I₂`). -/
 theorem thm_mlme_two_hinge_delta4_combinatorics_and_interference :
     ((mlmeFacesOfCard7 mlmeDelta4Simplices 1).length = 7 ∧
       (mlmeFacesOfCard7 mlmeDelta4Simplices 2).length = 20 ∧

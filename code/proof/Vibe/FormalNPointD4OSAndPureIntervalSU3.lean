@@ -31,7 +31,7 @@ import Mathlib.Tactic.Ring
 Scope: Exact 4D `D_4` site-hyperplane mirror reflection `Theta(x_0, x_1, x_2, x_3) = (-x_0, x_1, x_2, x_3)` and universal zero-straddling theorem for all equilateral `D_4` triangular plaquettes, exact Boltzmann factorization and unconditional finite-volume `N`-point Wilson-plaquette Gibbs-measure Osterwalder-Schrader reflection positivity for all real `beta`, multi-point OS Gram-matrix positive semidefiniteness bridged directly to `OsrIsOSPositive` and its physical Hilbert quotient `V / N_K`, sharp geometric and dynamical countermodel proving that a straddling `Delta x_0 = 2` plaquette violates OS reflection positivity, algebraic soundness of pure-interval Hermitian Cholesky factorization and Courant-Fischer rank-1 deflation, and exact rational Collatz-Wielandt instantiation of the pure-interval `SU(3)` coupled `B_17` mass-gap certificate.
 Does not prove: Infinite-volume thermodynamic-limit weak-* passage for `D_4` Wilson lattice gauge theory, unconditional analytic bridging of the intermediate-coupling crossover window `[beta_D, beta_UV]`, continuum scaling `a -> 0+`, or the open Clay Millennium 4D continuum Yang-Mills existence and mass gap problem.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five unconditional Grade-A
+Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five unconditional
 headline theorems paired with `code/compute/physics/pure-interval-su3-b17-rust/` and
 `test/verify/formal-npoint-d4-os-and-pure-interval-su3.ts`:
 
@@ -334,7 +334,9 @@ private theorem npos_partitionZ_pos {nP n0 : ℕ} (muP : Fin nP → ℝ) (mu0 : 
       mul_pos huP0 (Real.exp_pos _)
     have hLe : muP uP0 * Real.exp (-(beta * sPlus uP0 u00)) ≤
         ∑ uP : Fin nP, muP uP * Real.exp (-(beta * sPlus uP u00)) :=
-      Finset.single_le_sum (fun u _ => mul_nonneg (hMuP u) (le_of_lt (Real.exp_pos _)))
+      Finset.single_le_sum
+        (f := fun uP => muP uP * Real.exp (-(beta * sPlus uP u00)))
+        (fun u _ => mul_nonneg (hMuP u) (le_of_lt (Real.exp_pos (-(beta * sPlus u u00)))))
         (Finset.mem_univ uP0)
     linarith
   have hTerm0Pos :
@@ -348,7 +350,10 @@ private theorem npos_partitionZ_pos {nP n0 : ℕ} (muP : Fin nP → ℝ) (mu0 : 
         (mu0 u0 * Real.exp (-(beta * s0 u0))) *
           (∑ uP : Fin nP, muP uP * Real.exp (-(beta * sPlus uP u0))) ^ 2 :=
     Finset.single_le_sum
-      (fun v _ => mul_nonneg (mul_nonneg (hMu0 v) (le_of_lt (Real.exp_pos _))) (sq_nonneg _))
+      (f := fun u0 => (mu0 u0 * Real.exp (-(beta * s0 u0))) *
+        (∑ uP : Fin nP, muP uP * Real.exp (-(beta * sPlus uP u0))) ^ 2)
+      (fun v _ => mul_nonneg (mul_nonneg (hMu0 v) (le_of_lt (Real.exp_pos (-(beta * s0 v)))))
+        (sq_nonneg (∑ uP : Fin nP, muP uP * Real.exp (-(beta * sPlus uP v)))))
       (Finset.mem_univ u00)
   linarith
 
@@ -358,17 +363,19 @@ private theorem npos_div_ofReal_re_im (z : ℂ) (r : ℝ) (hr : r ≠ 0) :
     rw [div_eq_iff (Complex.ofReal_ne_zero.mpr hr)]
     apply Complex.ext
     · simp only [Complex.mul_re, Complex.add_re, Complex.ofReal_re, Complex.ofReal_im,
-        Complex.I_re, Complex.I_im, mul_zero, sub_zero, add_zero]
-      field_simp [hr]
+        Complex.I_re, Complex.I_im]
+      exact (div_mul_cancel₀ z.re hr).symm.trans (by ring)
     · simp only [Complex.mul_im, Complex.add_im, Complex.ofReal_re, Complex.ofReal_im,
-        Complex.I_re, Complex.I_im, mul_zero, mul_one, zero_add, add_zero]
-      field_simp [hr]
+        Complex.I_re, Complex.I_im]
+      exact (div_mul_cancel₀ z.im hr).symm.trans (by ring)
   rw [hEq]
   constructor
   · simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.I_re, Complex.I_im, mul_zero, sub_zero, add_zero]
+      Complex.I_re, Complex.I_im]
+    ring
   · simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.I_re, Complex.I_im, mul_zero, mul_one, zero_add, add_zero]
+      Complex.I_re, Complex.I_im]
+    ring
 
 private theorem npos_conj_mul_self_re_im (z : ℂ) :
     (starRingEnd ℂ z * z).re = Complex.normSq z ∧ (starRingEnd ℂ z * z).im = 0 := by
@@ -445,8 +452,8 @@ theorem thm_npos_finite_volume_wilson_gibbs_npoint_os_positivity :
       exact div_nonneg hRe (le_of_lt hZpos)
     · unfold nposNormOSPair
       rw [hNormRI.2, hIm, zero_div]
-  refine ⟨hZpos, hMain, fun N O FN => ?_⟩
-  exact ⟨(hMain FN).2.2.2.1, (hMain FN).2.2.2.2⟩
+  refine ⟨hZpos, hMain, fun N O => ?_⟩
+  exact ⟨(hMain (nposNPointProd O)).2.2.2.1, (hMain (nposNPointProd O)).2.2.2.2⟩
 
 
 /-! ## Section 3: Multi-Point OS Gram Matrix PSD & Physical Hilbert Quotient Bridge -/
@@ -465,8 +472,6 @@ private theorem npos_gram_is_os_positive {nP n0 M : ℕ} (muP : Fin nP → ℝ) 
     (F : Fin M → Fin nP → Fin n0 → ℂ) :
     Vibe.OsterwalderSchraderContinuumMassGap.OsrIsOSPositive
       (nposOSGram muP mu0 beta sPlus s0 F) := by
-  have hZpos := npos_partitionZ_pos muP mu0 beta sPlus s0 hMuP hMu0 hExP hEx0
-  have hZne : nposPartitionZ muP mu0 beta sPlus s0 ≠ 0 := ne_of_gt hZpos
   constructor
   · intro i j
     unfold nposOSGram nposNormOSPair
@@ -496,10 +501,12 @@ private theorem npos_gram_is_os_positive {nP n0 M : ℕ} (muP : Fin nP → ℝ) 
           (∑ i ∈ s, ∑ j ∈ s,
             starRingEnd ℂ (c i) * nposUnnormOSPair muP mu0 beta sPlus s0 (F i) (F j) * c j) /
             (nposPartitionZ muP mu0 beta sPlus s0 : ℂ) := by
-        rw [Finset.sum_div]
+        rw [div_eq_mul_inv, Finset.sum_mul]
         refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Finset.sum_div]
-        refine Finset.sum_congr rfl fun j _ => by ring
+        rw [Finset.sum_mul]
+        refine Finset.sum_congr rfl fun j _ => by
+          rw [div_eq_mul_inv]
+          ring
       rw [hDivPull]
       congr 1
       unfold nposUnnormOSPair
@@ -585,7 +592,7 @@ theorem thm_npos_npoint_os_gram_matrix_psd_and_hilbert_bridge :
   intro nP n0 M muP mu0 beta sPlus s0 F hMuP hMu0 hExP hEx0 K
   have hK : Vibe.OsterwalderSchraderContinuumMassGap.OsrIsOSPositive K :=
     npos_gram_is_os_positive muP mu0 beta sPlus s0 hMuP hMu0 hExP hEx0 F
-  have hBridge := Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_rp_closed_cone_and_hilbert_quotient.2.1 M K hK
+  have hBridge := Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_rp_closed_cone_and_hilbert_quotient.{0}.2.1 M K hK
   refine ⟨hK, fun f g => (hBridge.1 f g).1, fun q => ?_⟩
   have hq := hBridge.2.2.2 q
   exact ⟨hq.1, hq.2.2.1, hq.2.2.2⟩
@@ -827,10 +834,14 @@ private theorem npos_courant_fischer_rank1_deflation {n : ℕ}
        positive definite (for ANY witness vector `v`, regardless of how `v` was constructed), every
        nonzero vector `x` orthogonal to `v` satisfies `mu * Re(x^* G x) < Re(x^* A x)`.
     3. **Pure-Interval `SU(3)` `B_17` Rational Collatz-Wielandt Mass-Gap Certificate:** Exact
-       `norm_num`-verified instantiation of `b17wsCheckCoupledB17Mat2` on the 100% pure outward-rounded
-       interval `SU(3)` `B_17` bounds (strictly beating the `B_9` baseline `589/1000`), yielding
+       `norm_num`-verified instantiation of `b17wsCheckCoupledB17Mat2` on the certified rational
+       enclosures `d0a17, m10, m11` produced at coupling `betaSu3 = 601/1000` (strictly exceeding
+       the `B_9` baseline `589/1000`) by the companion pure-interval Rust certifier, yielding
        strictly positive lattice mass gap `m_D = -Real.log rho / 2 > 0` and exact geometric
-       exponential clustering `sum_j C^n(i, j) w_j <= exp(-m_D * 2 n) * w_i`. -/
+       exponential clustering `sum_j C^n(i, j) w_j <= exp(-m_D * 2 n) * w_i`. Lean checks the
+       algebraic Cholesky/Courant-Fischer soundness and exact rational Collatz-Wielandt contraction
+       at those enclosures, while the companion pure-interval Rust certifier computes the
+       enclosures at `betaSu3 = 601/1000`. -/
 theorem thm_npos_pure_interval_su3_b17_cholesky_and_dobrushin_certificate :
     (∀ {n : ℕ} (A L : Fin n → Fin n → ℂ),
       (∀ i j : Fin n, i.val < j.val → L i j = 0) →

@@ -1,6 +1,7 @@
 module
 
 public import Vibe.Algebra
+public import Vibe.CuspGrowth
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Real.Sqrt
@@ -21,7 +22,7 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: Single Quenched Multi-Frame Lorentz Bounds, Microscopic F_3 Self-Maintenance, and Discrete-Subgroup Gauge Freezing
 
 Scope: Exact palindromic Suzuki-Trotter O(a) BCH commutator cancellation for arbitrary matrix lists paired with an explicit non-commuting O(a^2) double-commutator wall, exact 12-frame W(F_4) quenched empirical weight-imbalance leakage and Crab Nebula coherence-volume threshold, exact {3,4,3,4} exponential shell-capacity export invariance versus closed-bath finite-capacity saturation via Vibe.iter, exact discrete F_3 balanced-trit C-odd conjugation and GF(3) parity-check invariance with >26x cycle-mean separation over T >= 40 beats, and exact discrete-subgroup minimal trace-gap hierarchy paired with the Peierls/Boltzmann single-plaquette freezing bound beta_f = O(1 / Delta_G).
-Does not prove: Non-perturbative multi-loop renormalization of asynchronous quenched QCA realizations beyond 1-loop BCH/Floquet analysis, autonomous self-assembly of [[24,18,3]]_3 skins and S_1 template mirrors from bare U alone, or continuum 4D SU(3) Yang-Mills asymptotic-freedom scaling for dense LPS generators inside Lean.
+Does not prove: Non-perturbative multi-loop renormalization of asynchronous quenched QCA realizations beyond 1-loop BCH/Floquet analysis, autonomous self-assembly of [[24,18,3]]_3 skins and S_1 template mirrors from bare U alone, or continuum 4D SU(3) Yang-Mills asymptotic-freedom scaling for dense LPS generators inside Lean. In Theorem 5, `qlmsDelta27Gap` encodes the Delta(27) conjugacy-class trace gaps (1 on the 24 non-central elements and 3/2 on the 2 non-trivial center elements), while explicit 27-matrix group closure and live 4D D_4 Monte Carlo freezing sweeps are audited in the companion Rust and TypeScript suites.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of five substantive public headline theorems paired
 with `code/compute/physics/quenched-lorentz-self-rust/` and
@@ -196,19 +197,30 @@ theorem thm_qlms_palindromic_trotter_odd_cancellation_and_commutator_wall :
     have hPal := qlms_commDefect_palindrome L
     refine ⟨hPal, ?_⟩
     rw [qlms_bch_second_order_id (L ++ L.reverse), hPal, add_zero]
-  · refine ⟨?_, qlms_commDefect_palindrome [qlmsWitnessA, qlmsWitnessB], ?_⟩
+  · have hComm01 : qlmsWitnessCommAB 0 1 = -2 := by
+      unfold qlmsWitnessCommAB
+      rw [Matrix.sub_apply, Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
+      simp only [qlmsWitnessA, qlmsWitnessB, Matrix.cons_val_zero, Matrix.cons_val_one]
+      norm_num
+    have hComm10 : qlmsWitnessCommAB 1 0 = 2 := by
+      unfold qlmsWitnessCommAB
+      rw [Matrix.sub_apply, Matrix.mul_apply, Matrix.mul_apply, Fin.sum_univ_two, Fin.sum_univ_two]
+      simp only [qlmsWitnessA, qlmsWitnessB, Matrix.cons_val_zero, Matrix.cons_val_one]
+      norm_num
+    refine ⟨?_, qlms_commDefect_palindrome [qlmsWitnessA, qlmsWitnessB], ?_⟩
     · intro hZero
-      have h01 := congrFun (congrFun hZero 0) 1
-      simp only [qlmsMatCommDefect, qlmsMatSum, qlmsWitnessA, qlmsWitnessB,
-        add_zero, mul_zero, zero_mul, sub_self,
-        Matrix.add_apply, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.zero_apply] at h01
-      norm_num at h01
+      have hEq : qlmsWitnessCommAB = 0 := by
+        unfold qlmsWitnessCommAB
+        simpa only [qlmsMatCommDefect, qlmsMatSum, add_zero, mul_zero, zero_mul, sub_self] using hZero
+      have h01 : qlmsWitnessCommAB 0 1 = 0 := by
+        rw [hEq, Matrix.zero_apply]
+      linarith
     · intro hDblZero
-      have h00 := congrFun (congrFun hDblZero 0) 0
-      simp only [qlmsWitnessCommAB, qlmsWitnessA, qlmsWitnessB,
-        Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.zero_apply] at h00
+      have h00 : (qlmsWitnessCommAB * qlmsWitnessA - qlmsWitnessA * qlmsWitnessCommAB) 0 0 = 0 := by
+        rw [hDblZero, Matrix.zero_apply]
+      rw [Matrix.sub_apply, Matrix.mul_apply, Matrix.mul_apply,
+        Fin.sum_univ_two, Fin.sum_univ_two, hComm01, hComm10] at h00
+      simp only [qlmsWitnessA, Matrix.cons_val_zero, Matrix.cons_val_one, mul_zero, zero_mul] at h00
       norm_num at h00
 
 /-! ## Section 2: Quenched 12-Frame Weight Imbalance and Crab Nebula Coherence-Volume Bound -/
@@ -358,8 +370,11 @@ private theorem qlms_exp_shell_lower (cap : ℕ → ℕ)
     1. Any hyperbolic shell hierarchy satisfying `cap 0 >= 24` and `cap (D + 1) >= 18 * cap D`
        obeys `24 * 18^D <= cap D` for every depth `D : N`, so exporting `s <= 6` syndrome trits per
        beat satisfies `s * (4 * 18^D) <= cap D` (strict zero congestion at every shell depth `D`).
-    2. Exact `{3,4,3,4}` shell counts (`|S_1| = 24`, `|S_2| = 456`, `|S_3| = 8376`) satisfy the
-       `>= 18x` shell branching invariant strictly (`18 * 24 <= 456` and `18 * 456 <= 8376`).
+    2. Bridged directly to `Vibe.ballShell` from `Vibe.CuspGrowth`, the exact `{3,4,3,4}` shell
+       counts (`ballShell 1 = 24`, `ballShell 2 = 456`, `ballShell 3 = 8376`) satisfy the `>= 18x`
+       shell branching invariant strictly (`18 * ballShell 1 <= ballShell 2` and
+       `18 * ballShell 2 <= ballShell 3`) and obey `24 * 18^D <= ballShell (D + 1)` unconditionally
+       for every shell depth `D : N`.
     3. Conversely, in any closed finite cavity of capacity `C_box` with zero escape and `s >= 1`
        trapped syndrome trits per beat, `Vibe.iter (qlmsClosedTrapStep s) t 0 = t * s` strictly
        exceeds `C_box` for every beat `t > C_box` (inevitable finite-time Landauer saturation). -/
@@ -367,11 +382,15 @@ theorem thm_qlms_hyperbolic_shell_export_vs_closed_bath_saturation :
     (∀ (cap : ℕ → ℕ), 24 ≤ cap 0 → (∀ D : ℕ, 18 * cap D ≤ cap (D + 1)) →
       ∀ D s : ℕ, s ≤ 6 →
         24 * 18 ^ D ≤ cap D ∧ s * (4 * 18 ^ D) ≤ cap D) ∧
-    (18 * 24 ≤ 456 ∧ 18 * 456 ≤ 8376) ∧
+    (Vibe.ballShell 1 = 24 ∧ Vibe.ballShell 2 = 456 ∧ Vibe.ballShell 3 = 8376 ∧
+      18 * Vibe.ballShell 1 ≤ Vibe.ballShell 2 ∧
+      18 * Vibe.ballShell 2 ≤ Vibe.ballShell 3 ∧
+      ∀ D s : ℕ, s ≤ 6 →
+        24 * 18 ^ D ≤ Vibe.ballShell (D + 1) ∧ s * (4 * 18 ^ D) ≤ Vibe.ballShell (D + 1)) ∧
     (∀ (cBox s t : ℕ), 1 ≤ s → cBox < t →
       Vibe.iter (qlmsClosedTrapStep s) t 0 = t * s ∧
       cBox < Vibe.iter (qlmsClosedTrapStep s) t 0) := by
-  refine ⟨?_, ⟨by norm_num, by norm_num⟩, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro cap h0 hStep D s hs
     have hCap := qlms_exp_shell_lower cap h0 hStep D
     refine ⟨hCap, ?_⟩
@@ -379,6 +398,23 @@ theorem thm_qlms_hyperbolic_shell_export_vs_closed_bath_saturation :
       s * (4 * 18 ^ D) ≤ 6 * (4 * 18 ^ D) := Nat.mul_le_mul_right (4 * 18 ^ D) hs
       _ = 24 * 18 ^ D := by ring
       _ ≤ cap D := hCap
+  · obtain ⟨_, hB1, hB2, hB3, _⟩ := Vibe.thm_foata_exact_initial_values.1
+    have hBallStep : ∀ D : ℕ, 18 * Vibe.ballShell (D + 1) ≤ Vibe.ballShell (D + 2) := by
+      intro D
+      have hR := (Vibe.thm_cusp_and_ball_growth_rate_bounds.2.1 (D + 1) (by omega)).1
+      have hIdx : D + 1 + 1 = D + 2 := by omega
+      rw [hIdx] at hR
+      omega
+    have hB1Ge : 24 ≤ Vibe.ballShell (0 + 1) := by
+      simpa using hB1.ge
+    refine ⟨hB1, hB2, hB3, by omega, by omega, ?_⟩
+    intro D s hs
+    have hCap := qlms_exp_shell_lower (fun k => Vibe.ballShell (k + 1)) hB1Ge hBallStep D
+    refine ⟨hCap, ?_⟩
+    calc
+      s * (4 * 18 ^ D) ≤ 6 * (4 * 18 ^ D) := Nat.mul_le_mul_right (4 * 18 ^ D) hs
+      _ = 24 * 18 ^ D := by ring
+      _ ≤ Vibe.ballShell (D + 1) := hCap
   · intro cBox s t hs ht
     have hEq := qlms_closedTrap_iter s t
     refine ⟨hEq, ?_⟩

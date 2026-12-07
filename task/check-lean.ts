@@ -26,7 +26,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1296
+const MIN_HEADLINE_THEOREM_COUNT = 1355
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1538,6 +1538,77 @@ const REQUIRED_THEOREMS = [
   'thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors',
   'thm_gsdc_maxwell_sl2z_duality_and_bms_algebra',
   'thm_gsdc_kauffman_bracket_skyrmion_winding_and_large_n',
+  // Vibe.QuenchedLorentzAndMicroscopicSelf3434 (5 headline)
+  'thm_qlms_palindromic_trotter_odd_cancellation_and_commutator_wall',
+  'thm_qlms_quenched_weight_imbalance_and_crab_threshold',
+  'thm_qlms_hyperbolic_shell_export_vs_closed_bath_saturation',
+  'thm_qlms_microscopic_f3_codd_conjugation_and_cycle_persistence',
+  'thm_qlms_discrete_subgroup_freezing_gap_bound',
+  // Vibe.CompactHyperbolicCircuitQLDPC (5 headline)
+  'thm_chcq_gf3_five_term_metacheck_repair_invariance_and_residual_kernel',
+  'thm_chcq_davis_degree_m_euler_rate_floor_and_ra_rate_floor',
+  'thm_chcq_edge_disjoint_sum3_hook_weight_ceiling_and_layer_bound',
+  'thm_chcq_semidirect_nonabelian_group_laws_and_commutator',
+  'thm_chcq_gf3_osd_exact_syndrome_and_coset_invariance',
+  // Vibe.FormalNPointD4OSAndPureIntervalSU3 (5 headline)
+  'thm_npos_d4_site_mirror_zero_straddling_triangles',
+  'thm_npos_finite_volume_wilson_gibbs_npoint_os_positivity',
+  'thm_npos_npoint_os_gram_matrix_psd_and_hilbert_bridge',
+  'thm_npos_straddling_plaquette_rp_violation_countermodel',
+  'thm_npos_pure_interval_su3_b17_cholesky_and_dobrushin_certificate',
+  // Vibe.E8QuantizationAndPhi729Security (5 headline)
+  'thm_eqps_e8_coset_even_norm_and_shell_bit_budgets',
+  'thm_eqps_e8_unimodular_basis_bijection',
+  'thm_eqps_phi729_cyclotomic_degree_and_ntt_splitting',
+  'thm_eqps_gsa_volume_conservation_and_usvp_monotonicity',
+  'thm_eqps_walsh_hadamard_h8_h64_orthogonality_and_kurtosis_collapse',
+  // Vibe.NonAmenableThermodynamics3434 (5 headline)
+  'thm_nat_non_amenable_boundary_volume_floor_vs_euclidean',
+  'thm_nat_double_phase_transition_bethe_uniqueness_vs_free',
+  'thm_nat_kms_fdt_ratio_positivity_and_keeping_budget',
+  'thm_nat_horosphere_column_sum_conservation_and_leakage',
+  'thm_nat_goldilocks_keeping_window_and_cusp_sink',
+  // Vibe.ModularLocalityAndMultiHingeEPRL (5 headline)
+  'thm_mlme_peschel_gaussian_zero_higher_body_weight',
+  'thm_mlme_bisognano_wichmann_ramp_and_first_law',
+  'thm_mlme_stabilizer_flat_spectrum_and_erasure_wedge',
+  'thm_mlme_sl2c_cartan_dof_and_su2_closure_stationarity',
+  'thm_mlme_two_hinge_delta4_combinatorics_and_interference',
+  // Vibe.SpectralRadiusDeepCollapse3434 (5 headline)
+  'thm_srdc_schur_and_geometric_window_framework',
+  'thm_srdc_tightened_spectral_bracket_and_gap',
+  'thm_srdc_real_root_elimination_deg2_to_deg4',
+  'thm_srdc_real_root_elimination_deg5_and_deg6',
+  'thm_srdc_honest_spectral_closure_summary',
+  // Vibe.HyperbolicBoundStatesAndSpin1Obstruction (5 headline)
+  'thm_hbs_birman_schwinger_contraction_and_no_bound_pole',
+  'thm_hbs_mpair_11d_transverse_kernel_and_unitarity',
+  'thm_hbs_finite_density_bare_u_line_parity_superselection',
+  'thm_hbs_mpair_occupancy_freeze_and_distinct_role_trapping',
+  'thm_hbs_link_corner_turn_breaks_parity_positive_control',
+  // Vibe.ChiralGaugeGoltermanShamirSMG (5 headline)
+  'thm_cggs_3450_anomaly_and_smg_charge_balance',
+  'thm_cggs_luttinger_zero_and_self_energy_pole',
+  'thm_cggs_spin10_16_neutrality_vs_15_and_1200_obstructions',
+  'thm_cggs_golterman_shamir_composite_spectral_positivity',
+  'thm_cggs_unbalanced_single_operator_null_space_obstruction',
+  // Vibe.DarkMatterUVClosureAndWarpCC (5 headline)
+  'thm_dmwc_inelastic_recoil_kinematic_cutoff',
+  'thm_dmwc_pseudo_dirac_diagonalization_and_zero_z_current',
+  'thm_dmwc_warp_shell_hierarchy_and_cc_mismatch',
+  'thm_dmwc_z18_alp_misalignment_and_birefringence_lock',
+  'thm_dmwc_simp_cannibal_and_unimodular_tuning_dichotomy',
+  // Vibe.ExactSU3SynthesisAndQLDPCSurgery (5 headline)
+  'thm_essq_chi_norm_and_ramification_identity',
+  'thm_essq_lde_invariance_and_step_reduction',
+  'thm_essq_householder_reflection_and_rz_identity',
+  'thm_essq_ckbb_homological_bridge_surgery_gf3',
+  'thm_essq_noncss_bridge_and_dimension_reduction',
+  // Vibe.ArchivalEmpiricalGWAndNeuralAudits (4 headline)
+  'thm_aegn_kerr_echo_delay_spin_monotonicity_and_comb_harmonics',
+  'thm_aegn_matched_filter_cauchy_schwarz_and_reflectivity_scaling',
+  'thm_aegn_callosotomy_unity_partition_and_regime_separation',
+  'thm_aegn_neyman_pearson_sample_size_ratio_and_seeg_advantage',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
@@ -2002,12 +2073,16 @@ function auditPrintAxioms(
     ...headlineDecls.map(d => `#print axioms ${d.fullName}`),
   ]
   const input = `${lines.join('\n')}\n`
+  const scratchDir = join(root, 'tmp')
+  mkdirSync(scratchDir, { recursive: true })
+  const scratchPath = join(scratchDir, 'check-lean-print-axioms.lean')
+  writeFileSync(scratchPath, input, 'utf8')
 
-  const res = spawnSync(lakeBin, ['env', leanBin, '--stdin'], {
+  const res = spawnSync(lakeBin, ['env', leanBin, scratchPath], {
     cwd: proofDir,
-    input,
     encoding: 'utf8',
     env,
+    maxBuffer: 64 * 1024 * 1024,
   })
 
   const errors: string[] = []
@@ -2466,10 +2541,13 @@ export function extractKernelComparator(
 } {
   const sortedNames = [...headlineDecls].map(d => d.fullName).sort((a, b) => a.localeCompare(b))
   const inspectorSrc = buildKernelInspectorSource(['import Lean', 'import Vibe'], sortedNames)
+  const scratchDir = join(root, 'tmp')
+  mkdirSync(scratchDir, { recursive: true })
+  const scratchPath = join(scratchDir, 'check-lean-kernel-comparator.lean')
+  writeFileSync(scratchPath, inspectorSrc, 'utf8')
 
-  const res = spawnSync(lakeBin, ['env', leanBin, '--stdin'], {
+  const res = spawnSync(lakeBin, ['env', leanBin, scratchPath], {
     cwd: proofDir,
-    input: inspectorSrc,
     encoding: 'utf8',
     env,
     maxBuffer: 128 * 1024 * 1024,
