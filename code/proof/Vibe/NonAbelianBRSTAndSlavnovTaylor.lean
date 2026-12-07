@@ -170,8 +170,9 @@ private theorem gAdd_assoc : ∀ {n : ℕ} (x y z : Grassmann n),
 private theorem gAdd_comm : ∀ {n : ℕ} (x y : Grassmann n),
     gAdd x y = gAdd y x
   | 0, .base _, .base _ => by simp only [gAdd, add_comm]
-  | _ + 1, .step _ _, .step _ _ => by
-    simp only [gAdd]; rw [gAdd_comm, gAdd_comm]
+  | _ + 1, .step a1 b1, .step a2 b2 => by
+    simp only [gAdd]
+    rw [gAdd_comm a1 a2, gAdd_comm b1 b2]
 
 private theorem gZero_add : ∀ {n : ℕ} (x : Grassmann n),
     gAdd (gZero n) x = x
@@ -207,15 +208,15 @@ private theorem gSmul_zero : ∀ {n : ℕ} (r : ℝ), gSmul r (gZero n) = gZero 
 
 private theorem gZero_smul : ∀ {n : ℕ} (x : Grassmann n), gSmul 0 x = gZero n
   | 0, .base _ => by simp only [gZero, gSmul, zero_mul]
-  | _ + 1, .step _ _ => by simp only [gZero, gSmul, gZero_smul]
+  | _ + 1, .step a b => by simp only [gZero, gSmul]; rw [gZero_smul a, gZero_smul b]
 
 private theorem gOne_smul : ∀ {n : ℕ} (x : Grassmann n), gSmul 1 x = x
   | 0, .base _ => by simp only [gSmul, one_mul]
-  | _ + 1, .step _ _ => by simp only [gSmul, gOne_smul]
+  | _ + 1, .step a b => by simp only [gSmul]; rw [gOne_smul a, gOne_smul b]
 
 private theorem gNeg_one_smul : ∀ {n : ℕ} (x : Grassmann n), gSmul (-1) x = gNeg x
-  | 0, .base a => by simp only [gSmul, gNeg, neg_one_mul]
-  | _ + 1, .step _ _ => by simp only [gSmul, gNeg, gNeg_one_smul]
+  | 0, .base _ => by simp only [gSmul, gNeg, neg_one_mul]
+  | _ + 1, .step a b => by simp only [gSmul, gNeg]; rw [gNeg_one_smul a, gNeg_one_smul b]
 
 private theorem gSmul_neg : ∀ {n : ℕ} (r : ℝ) (x : Grassmann n),
     gSmul r (gNeg x) = gNeg (gSmul r x)
@@ -224,8 +225,8 @@ private theorem gSmul_neg : ∀ {n : ℕ} (r : ℝ) (x : Grassmann n),
 
 private theorem gNeg_smul : ∀ {n : ℕ} (r : ℝ) (x : Grassmann n),
     gSmul (-r) x = gNeg (gSmul r x)
-  | 0, r, .base a => by simp only [gSmul, gNeg, neg_mul]
-  | _ + 1, r, .step _ _ => by simp only [gSmul, gNeg, gNeg_smul]
+  | 0, _, .base _ => by simp only [gSmul, gNeg, neg_mul]
+  | _ + 1, r, .step a b => by simp only [gSmul, gNeg]; rw [gNeg_smul r a, gNeg_smul r b]
 
 private theorem gSmul_add : ∀ {n : ℕ} (r : ℝ) (x y : Grassmann n),
     gSmul r (gAdd x y) = gAdd (gSmul r x) (gSmul r y)
@@ -234,8 +235,8 @@ private theorem gSmul_add : ∀ {n : ℕ} (r : ℝ) (x y : Grassmann n),
 
 private theorem gAdd_smul : ∀ {n : ℕ} (r s : ℝ) (x : Grassmann n),
     gSmul (r + s) x = gAdd (gSmul r x) (gSmul s x)
-  | 0, r, s, .base a => by simp only [gSmul, gAdd, add_mul]
-  | _ + 1, r, s, .step _ _ => by simp only [gSmul, gAdd, gAdd_smul]
+  | 0, _, _, .base _ => by simp only [gSmul, gAdd, add_mul]
+  | _ + 1, r, s, .step a b => by simp only [gSmul, gAdd]; rw [gAdd_smul r s a, gAdd_smul r s b]
 
 private theorem gSmul_smul : ∀ {n : ℕ} (r s : ℝ) (x : Grassmann n),
     gSmul r (gSmul s x) = gSmul (r * s) x
@@ -334,7 +335,7 @@ private theorem gParity_mul : ∀ {n : ℕ} (x y : Grassmann n),
     gParity (gMul x y) = gMul (gParity x) (gParity y)
   | 0, .base _, .base _ => rfl
   | _ + 1, .step a b, .step c d => by
-    simp only [gMul, gParity, gParity_mul, gParity_add, gNeg_add, gMul_neg, gNeg_mul, gParity_neg]
+    simp only [gMul, gParity, gParity_mul, gParity_add, gNeg_add, gMul_neg, gNeg_mul]
 
 private theorem gMul_assoc : ∀ {n : ℕ} (x y z : Grassmann n),
     gMul (gMul x y) z = gMul x (gMul y z)
@@ -356,7 +357,9 @@ private theorem g_parity_comm_laws : ∀ (n : ℕ),
         | base b =>
           simp only [gParity, gNeg, Grassmann.base.injEq] at hx
           simp only [gMul, gNeg, Grassmann.base.injEq]
-          linarith
+          have ha : a = 0 := by linarith
+          rw [ha]
+          ring
   | n + 1 => by
     obtain ⟨hEven, hOdd⟩ := g_parity_comm_laws n
     have hOddAny : ∀ b c : Grassmann n, gParity b = gNeg b →
@@ -387,8 +390,8 @@ private theorem g_parity_comm_laws : ∀ (n : ℕ),
         rw [gParity_smul, gParity_add, gParity_invol, gAdd_comm]
       have hOddCO : gParity cOdd = gNeg cOdd := by
         dsimp only [cOdd, gSub]
-        rw [gParity_smul, gParity_add, gParity_neg, gParity_invol, gNeg_add, gNeg_neg,
-          gSmul_neg, gAdd_comm]
+        rw [gParity_smul, gParity_add, gParity_neg, gParity_invol, ← gSmul_neg, gNeg_add,
+          gNeg_neg, gAdd_comm]
       calc gMul b (gParity c)
           = gMul b (gSub cEven cOdd) := by rw [hpcEq]
         _ = gAdd (gMul b cEven) (gNeg (gMul b cOdd)) := by
@@ -443,8 +446,8 @@ private theorem gGen_isOdd : ∀ {n : ℕ} (i : Fin n), gIsOdd (gGen i)
   | n + 1, i => by
     unfold gIsOdd gGen
     split_ifs with h
-    · simp only [gParity, gNeg, gParity_zero, gNeg_zero, Grassmann.step.injEq]
-      exact ⟨gGen_isOdd ⟨i.val, h⟩, rfl⟩
+    · simp only [gParity, gNeg, gParity_zero, gNeg_zero, Grassmann.step.injEq, and_true]
+      exact gGen_isOdd ⟨i.val, h⟩
     · simp only [gParity, gNeg, gParity_zero, gNeg_zero, gParity_one]
 
 private theorem gGen_anticomm {n : ℕ} (i j : Fin n) :
@@ -501,8 +504,8 @@ private theorem gDeriv_add : ∀ {n : ℕ} (i : Fin n) (x y : Grassmann n),
   | n + 1, i, .step a1 b1, .step a2 b2 => by
     simp only [gAdd, gDeriv]
     split_ifs with h
-    · simp only [gDeriv_add]
-    · simp only [gParity_add, gZero_add]
+    · simp only [gAdd, gDeriv_add]
+    · simp only [gAdd, gParity_add, gZero_add]
 
 private theorem gDeriv_neg : ∀ {n : ℕ} (i : Fin n) (x : Grassmann n),
     gDeriv i (gNeg x) = gNeg (gDeriv i x)
@@ -510,8 +513,8 @@ private theorem gDeriv_neg : ∀ {n : ℕ} (i : Fin n) (x : Grassmann n),
   | n + 1, i, .step a b => by
     simp only [gNeg, gDeriv]
     split_ifs with h
-    · simp only [gDeriv_neg]
-    · simp only [gParity_neg, gNeg_zero]
+    · simp only [gNeg, gDeriv_neg]
+    · simp only [gNeg, gParity_neg, gNeg_zero]
 
 private theorem gDeriv_smul : ∀ {n : ℕ} (i : Fin n) (r : ℝ) (x : Grassmann n),
     gDeriv i (gSmul r x) = gSmul r (gDeriv i x)
@@ -519,8 +522,8 @@ private theorem gDeriv_smul : ∀ {n : ℕ} (i : Fin n) (r : ℝ) (x : Grassmann
   | n + 1, i, r, .step a b => by
     simp only [gSmul, gDeriv]
     split_ifs with h
-    · simp only [gDeriv_smul]
-    · simp only [gParity_smul, gSmul_zero]
+    · simp only [gSmul, gDeriv_smul]
+    · simp only [gSmul, gParity_smul, gSmul_zero]
 
 private theorem gDeriv_parity : ∀ {n : ℕ} (i : Fin n) (x : Grassmann n),
     gDeriv i (gParity x) = gNeg (gParity (gDeriv i x))
@@ -528,7 +531,7 @@ private theorem gDeriv_parity : ∀ {n : ℕ} (i : Fin n) (x : Grassmann n),
   | n + 1, i, .step a b => by
     simp only [gParity, gDeriv]
     split_ifs with h
-    · simp only [gDeriv_parity, gDeriv_neg, gParity_neg, gNeg_neg, gNeg]
+    · simp only [gParity, gNeg, gDeriv_neg, gDeriv_parity, gNeg_neg]
     · simp only [gParity_neg, gParity_invol, gParity, gNeg, gParity_zero, gNeg_zero]
 
 private theorem gDeriv_leibniz : ∀ {n : ℕ} (i : Fin n) (x y : Grassmann n),
@@ -550,34 +553,32 @@ private theorem gDeriv_gen : ∀ {n : ℕ} (i j : Fin n),
     gDeriv i (gGen j) = if i = j then gOne n else gZero n
   | 0, i, _ => Fin.elim0 i
   | n + 1, i, j => by
-    unfold gGen
-    split_ifs with hj
-    · simp only [gDeriv]
-      split_ifs with hi
-      · rw [gDeriv_gen ⟨i.val, hi⟩ ⟨j.val, hj⟩, gDeriv_zero]
-        by_cases hij : i = j
-        · subst hij
-          simp only [↓reduceIte, gOne]
-        · have hne : (⟨i.val, hi⟩ : Fin n) ≠ ⟨j.val, hj⟩ := by
-            intro hEq
-            exact hij (Fin.ext (congrArg Fin.val hEq))
-          simp only [hne, hij, ↓reduceIte, gZero]
-      · have hij : i ≠ j := by
+    by_cases hi : i.val < n <;> by_cases hj : j.val < n
+    · simp only [gGen, gDeriv, hi, hj, ↓reduceDIte, gDeriv_zero]
+      rw [gDeriv_gen ⟨i.val, hi⟩ ⟨j.val, hj⟩]
+      by_cases hij : i = j
+      · subst hij
+        simp only [↓reduceIte, gOne]
+      · have hne : (⟨i.val, hi⟩ : Fin n) ≠ ⟨j.val, hj⟩ := by
           intro hEq
-          subst hEq
-          exact hi hj
-        simp only [hij, ↓reduceIte, gParity_zero, gZero]
-    · simp only [gDeriv]
-      split_ifs with hi
-      · have hij : i ≠ j := by
-          intro hEq
-          subst hEq
-          exact hj hi
-        simp only [hij, ↓reduceIte, gDeriv_zero, gDeriv_one, gZero]
-      · have hij : i = j := by
-          apply Fin.ext
-          omega
-        simp only [hij, ↓reduceIte, gParity_one, gOne]
+          exact hij (Fin.ext (Fin.mk.inj hEq))
+        simp only [hne, hij, ↓reduceIte, gZero]
+    · have hij : i ≠ j := by
+        intro hEq
+        subst hEq
+        exact hj hi
+      simp only [gGen, gDeriv, hi, hj, hij, ↓reduceDIte, ↓reduceIte, gDeriv_zero, gDeriv_one, gZero]
+    · have hij : i ≠ j := by
+        intro hEq
+        subst hEq
+        exact hi hj
+      simp only [gGen, gDeriv, hi, hj, hij, ↓reduceDIte, ↓reduceIte, gParity_zero, gZero]
+    · have hij : i = j := by
+        apply Fin.ext
+        have := i.isLt
+        have := j.isLt
+        omega
+      simp only [gGen, gDeriv, hj, hij, ↓reduceDIte, ↓reduceIte, gParity_one, gOne]
 
 private theorem gDeriv_anticomm : ∀ {n : ℕ} (i j : Fin n) (x : Grassmann n),
     gAdd (gDeriv i (gDeriv j x)) (gDeriv j (gDeriv i x)) = gZero n
@@ -598,12 +599,12 @@ private theorem gDeriv_sq {n : ℕ} (i : Fin n) (x : Grassmann n) :
 private theorem gInt_add : ∀ {n : ℕ} (x y : Grassmann n),
     gInt (gAdd x y) = gInt x + gInt y
   | 0, .base _, .base _ => rfl
-  | _ + 1, .step _ _, .step _ _ => gInt_add _ _
+  | _ + 1, .step _ b1, .step _ b2 => gInt_add b1 b2
 
 private theorem gInt_smul : ∀ {n : ℕ} (r : ℝ) (x : Grassmann n),
     gInt (gSmul r x) = r * gInt x
   | 0, _, .base _ => rfl
-  | _ + 1, r, .step _ _ => gInt_smul r _
+  | _ + 1, r, .step _ b => gInt_smul r b
 
 private theorem gInt_zero : ∀ (n : ℕ), gInt (gZero n) = 0
   | 0 => rfl
@@ -616,7 +617,7 @@ private theorem gInt_topProd : ∀ (n : ℕ), gInt (gTopProd n) = 1
 private theorem gTopProd_step_eq (n : ℕ) :
     gTopProd (n + 1) = gMul (gLift (gTopProd n)) (gGen ⟨n, Nat.lt_succ_self n⟩) := by
   simp only [gTopProd, gLift, gGen, lt_irrefl, ↓reduceDIte, gMul, gMul_zero, gMul_one,
-    gParity_zero, gZero_mul, gAdd_zero]
+    gParity_zero, gAdd_zero]
 
 private theorem gInt_deriv : ∀ {n : ℕ} (i : Fin n) (x : Grassmann n),
     gInt (gDeriv i x) = 0
@@ -638,7 +639,7 @@ private theorem gScalar_one : ∀ (n : ℕ), gScalar (gOne n) = 1
 private theorem gScalar_smul : ∀ {n : ℕ} (r : ℝ) (x : Grassmann n),
     gScalar (gSmul r x) = r * gScalar x
   | 0, _, .base _ => rfl
-  | _ + 1, r, .step _ _ => gScalar_smul r _
+  | _ + 1, r, .step a _ => gScalar_smul r a
 
 /-- Headline Theorem 1 (Arbitrary-Dimension Exterior Grassmann Algebra `Λ(ℝ^n)` and Berezin Calculus):
     For every `n : ℕ`, certifies that `Grassmann n` is an associative unital exterior algebra whose
@@ -816,22 +817,26 @@ private theorem gSumAux_single {n d : ℕ} : ∀ (k : ℕ) (hk : k ≤ d) (p : F
         have := congrArg Fin.val hEq
         dsimp only at this
         omega
-      rw [if_pos hpk, if_pos hlt, hZero _ hne, gAdd_zero]
+      simp only [hpk, hlt, ↓reduceIte]
+      rw [hZero _ hne, gAdd_zero]
     · by_cases hpeq : p.val = k
       · have hlt : p.val < k + 1 := by omega
         have hEq : (⟨k, hk⟩ : Fin d) = p := Fin.ext hpeq.symm
-        rw [if_neg hpk, if_pos hlt, hEq, gZero_add]
+        simp only [hpk, hlt, ↓reduceIte]
+        rw [hEq, gZero_add]
       · have hnot : ¬ (p.val < k + 1) := by omega
         have hne : (⟨k, hk⟩ : Fin d) ≠ p := by
           intro hEq
           exact hpeq (congrArg Fin.val hEq).symm
-        rw [if_neg hpk, if_neg hnot, hZero _ hne, gZero_add]
+        simp only [hpk, hnot, ↓reduceIte]
+        rw [hZero _ hne, gZero_add]
 
 private theorem gSum_single {n d : ℕ} (p : Fin d) (f : Fin d → Grassmann n)
     (hZero : ∀ i : Fin d, i ≠ p → f i = gZero n) :
     gSum f = f p := by
   unfold gSum
-  rw [gSumAux_single d (Nat.le_refl d) p f hZero, if_pos p.isLt]
+  rw [gSumAux_single d (Nat.le_refl d) p f hZero]
+  simp only [p.isLt, ↓reduceIte]
 
 /-- Structure-constant axioms for a compact Lie algebra of dimension `d`:
     antisymmetry in `(a, b)`, total antisymmetry, and the Jacobi identity. -/
@@ -858,12 +863,12 @@ structure ZSqrt3 where
   q : ℤ
   deriving DecidableEq, Repr
 
-private def zs3Zero : ZSqrt3 := ⟨0, 0⟩
-private def zs3Add (x y : ZSqrt3) : ZSqrt3 := ⟨x.p + y.p, x.q + y.q⟩
-private def zs3Neg (x : ZSqrt3) : ZSqrt3 := ⟨-x.p, -x.q⟩
-private def zs3Mul (x y : ZSqrt3) : ZSqrt3 := ⟨x.p * y.p + 3 * x.q * y.q, x.p * y.q + x.q * y.p⟩
+def zs3Zero : ZSqrt3 := ⟨0, 0⟩
+def zs3Add (x y : ZSqrt3) : ZSqrt3 := ⟨x.p + y.p, x.q + y.q⟩
+def zs3Neg (x : ZSqrt3) : ZSqrt3 := ⟨-x.p, -x.q⟩
+def zs3Mul (x y : ZSqrt3) : ZSqrt3 := ⟨x.p * y.p + 3 * x.q * y.q, x.p * y.q + x.q * y.p⟩
 
-private noncomputable def zs3ToR (x : ZSqrt3) : ℝ :=
+noncomputable def zs3ToR (x : ZSqrt3) : ℝ :=
   (x.p : ℝ) + (x.q : ℝ) * Real.sqrt 3
 
 private theorem zs3ToR_zero : zs3ToR zs3Zero = 0 := by
@@ -877,10 +882,14 @@ private theorem zs3ToR_neg (x : ZSqrt3) : zs3ToR (zs3Neg x) = -zs3ToR x := by
 
 private theorem zs3ToR_mul (x y : ZSqrt3) : zs3ToR (zs3Mul x y) = zs3ToR x * zs3ToR y := by
   simp only [zs3ToR, zs3Mul, Int.cast_add, Int.cast_mul, Int.cast_ofNat]
-  have hSq : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
-  nlinarith [hSq]
+  have hSq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  calc (x.p : ℝ) * (y.p : ℝ) + 3 * (x.q : ℝ) * (y.q : ℝ) +
+        ((x.p : ℝ) * (y.q : ℝ) + (x.q : ℝ) * (y.p : ℝ)) * Real.sqrt 3
+      = (x.p : ℝ) * (y.p : ℝ) + (x.q : ℝ) * (y.q : ℝ) * Real.sqrt 3 ^ 2 +
+        ((x.p : ℝ) * (y.q : ℝ) + (x.q : ℝ) * (y.p : ℝ)) * Real.sqrt 3 := by rw [hSq]; ring
+    _ = ((x.p : ℝ) + (x.q : ℝ) * Real.sqrt 3) * ((y.p : ℝ) + (y.q : ℝ) * Real.sqrt 3) := by ring
 
-private def su3FOrdInt (a b c : ℕ) : ZSqrt3 :=
+def su3FOrdInt (a b c : ℕ) : ZSqrt3 :=
   match a, b, c with
   | 0, 1, 2 => ⟨2, 0⟩
   | 0, 3, 6 => ⟨1, 0⟩
@@ -893,7 +902,7 @@ private def su3FOrdInt (a b c : ℕ) : ZSqrt3 :=
   | 5, 6, 7 => ⟨0, 1⟩
   | _, _, _ => zs3Zero
 
-private def su3FInt (a b c : Fin 8) : ZSqrt3 :=
+def su3FInt (a b c : Fin 8) : ZSqrt3 :=
   if a.val < b.val then
     if b.val < c.val then su3FOrdInt a.val b.val c.val
     else if a.val < c.val then zs3Neg (su3FOrdInt a.val c.val b.val)
@@ -924,14 +933,191 @@ private theorem su3FInt_anti12 : ∀ a b c : Fin 8, su3FInt a b c = zs3Neg (su3F
 private theorem su3FInt_anti23 : ∀ a b c : Fin 8, su3FInt a b c = zs3Neg (su3FInt a c b) := by
   decide
 
+private theorem zs3_ext {x y : ZSqrt3} (hp : x.p = y.p) (hq : x.q = y.q) : x = y := by
+  cases x; cases y; simp_all
+
+private theorem zs3Neg_add (x y : ZSqrt3) : zs3Neg (zs3Add x y) = zs3Add (zs3Neg x) (zs3Neg y) := by
+  apply zs3_ext <;> dsimp [zs3Add, zs3Neg] <;> omega
+
+private theorem zs3Neg_mul (x y : ZSqrt3) : zs3Mul (zs3Neg x) y = zs3Neg (zs3Mul x y) := by
+  apply zs3_ext <;> dsimp [zs3Mul, zs3Neg] <;> ring
+
+private theorem zs3Neg_neg (x : ZSqrt3) : zs3Neg (zs3Neg x) = x := by
+  apply zs3_ext <;> dsimp [zs3Neg] <;> omega
+
+private theorem zs3Neg_zero : zs3Neg zs3Zero = zs3Zero := rfl
+
+private theorem zs3Neg_eq_self (x : ZSqrt3) (h : x = zs3Neg x) : x = zs3Zero := by
+  have hp := congrArg ZSqrt3.p h
+  have hq := congrArg ZSqrt3.q h
+  dsimp [zs3Neg] at hp hq
+  apply zs3_ext <;> dsimp [zs3Zero] <;> omega
+
+private theorem su3Sum8_neg (F : Fin 8 → ZSqrt3) :
+    su3Sum8 (fun x => zs3Neg (F x)) = zs3Neg (su3Sum8 F) := by
+  simp only [su3Sum8, zs3Neg_add]
+
+private def zs3MulFast (x y : ZSqrt3) : ZSqrt3 :=
+  if x = zs3Zero then zs3Zero
+  else if y = zs3Zero then zs3Zero
+  else zs3Mul x y
+
+private theorem zs3MulFast_eq (x y : ZSqrt3) : zs3MulFast x y = zs3Mul x y := by
+  unfold zs3MulFast
+  split_ifs with hx hy
+  · subst hx; simp [zs3Mul, zs3Zero]
+  · subst hy; simp [zs3Mul, zs3Zero]
+  · rfl
+
+private def zs3AddFast (x y : ZSqrt3) : ZSqrt3 :=
+  if x = zs3Zero then y
+  else if y = zs3Zero then x
+  else zs3Add x y
+
+private theorem zs3AddFast_eq (x y : ZSqrt3) : zs3AddFast x y = zs3Add x y := by
+  unfold zs3AddFast
+  split_ifs with hx hy
+  · subst hx; cases y; simp [zs3Add, zs3Zero]
+  · subst hy; cases x; simp [zs3Add, zs3Zero]
+  · rfl
+
+private def su3JacTerm (a b c e : Fin 8) : ZSqrt3 :=
+  su3Sum8 (fun x =>
+    zs3Add
+      (zs3Add (zs3Mul (su3FInt a b x) (su3FInt x c e))
+              (zs3Mul (su3FInt b c x) (su3FInt x a e)))
+      (zs3Mul (su3FInt c a x) (su3FInt x b e)))
+
+private def su3JacFast (a b c e : Fin 8) : ZSqrt3 :=
+  su3Sum8 (fun x =>
+    zs3AddFast
+      (zs3AddFast (zs3MulFast (su3FInt a b x) (su3FInt x c e))
+                  (zs3MulFast (su3FInt b c x) (su3FInt x a e)))
+      (zs3MulFast (su3FInt c a x) (su3FInt x b e)))
+
+private theorem su3JacTerm_eq_fast (a b c e : Fin 8) :
+    su3JacTerm a b c e = su3JacFast a b c e := by
+  unfold su3JacTerm su3JacFast
+  simp only [zs3AddFast_eq, zs3MulFast_eq]
+
+private theorem zs3_jac_swap12 (u1 u2 u3 v1 v2 v3 : ZSqrt3)
+    (h1 : u1 = zs3Neg v1) (h2 : u2 = zs3Neg v3) (h3 : u3 = zs3Neg v2) :
+    zs3Add (zs3Add u1 u2) u3 = zs3Neg (zs3Add (zs3Add v1 v2) v3) := by
+  subst h1; subst h2; subst h3
+  apply zs3_ext <;> dsimp [zs3Add, zs3Neg] <;> omega
+
+private theorem zs3_jac_swap23 (u1 u2 u3 v1 v2 v3 : ZSqrt3)
+    (h1 : u1 = zs3Neg v3) (h2 : u2 = zs3Neg v2) (h3 : u3 = zs3Neg v1) :
+    zs3Add (zs3Add u1 u2) u3 = zs3Neg (zs3Add (zs3Add v1 v2) v3) := by
+  subst h1; subst h2; subst h3
+  apply zs3_ext <;> dsimp [zs3Add, zs3Neg] <;> omega
+
+private theorem su3JacTerm_swap12 (a b c e : Fin 8) :
+    su3JacTerm b a c e = zs3Neg (su3JacTerm a b c e) := by
+  unfold su3JacTerm
+  rw [← su3Sum8_neg]
+  congr 1
+  funext x
+  exact zs3_jac_swap12 _ _ _ _ _ _
+    ((congrArg (fun t => zs3Mul t (su3FInt x c e)) (su3FInt_anti12 b a x)).trans (zs3Neg_mul _ _))
+    ((congrArg (fun t => zs3Mul t (su3FInt x b e)) (su3FInt_anti12 a c x)).trans (zs3Neg_mul _ _))
+    ((congrArg (fun t => zs3Mul t (su3FInt x a e)) (su3FInt_anti12 c b x)).trans (zs3Neg_mul _ _))
+
+private theorem su3JacTerm_swap23 (a b c e : Fin 8) :
+    su3JacTerm a c b e = zs3Neg (su3JacTerm a b c e) := by
+  unfold su3JacTerm
+  rw [← su3Sum8_neg]
+  congr 1
+  funext x
+  exact zs3_jac_swap23 _ _ _ _ _ _
+    ((congrArg (fun t => zs3Mul t (su3FInt x b e)) (su3FInt_anti12 a c x)).trans (zs3Neg_mul _ _))
+    ((congrArg (fun t => zs3Mul t (su3FInt x a e)) (su3FInt_anti12 c b x)).trans (zs3Neg_mul _ _))
+    ((congrArg (fun t => zs3Mul t (su3FInt x c e)) (su3FInt_anti12 b a x)).trans (zs3Neg_mul _ _))
+
+private theorem su3JacTerm_zero_of_eq12 (a c e : Fin 8) : su3JacTerm a a c e = zs3Zero :=
+  zs3Neg_eq_self _ (su3JacTerm_swap12 a a c e)
+
+private theorem su3JacTerm_zero_of_eq23 (a b e : Fin 8) : su3JacTerm a b b e = zs3Zero :=
+  zs3Neg_eq_self _ (su3JacTerm_swap23 a b b e)
+
+private theorem su3JacTerm_of_swap12 {a b c e : Fin 8} (h : su3JacTerm b a c e = zs3Zero) :
+    su3JacTerm a b c e = zs3Zero := by
+  have h1 := (su3JacTerm_swap12 a b c e).symm.trans h
+  have h2 := congrArg zs3Neg h1
+  rwa [zs3Neg_neg, zs3Neg_zero] at h2
+
+private theorem su3JacTerm_of_swap23 {a b c e : Fin 8} (h : su3JacTerm a c b e = zs3Zero) :
+    su3JacTerm a b c e = zs3Zero := by
+  have h1 := (su3JacTerm_swap23 a b c e).symm.trans h
+  have h2 := congrArg zs3Neg h1
+  rwa [zs3Neg_neg, zs3Neg_zero] at h2
+
+private theorem su3JacFast_ord_0a : ∀ (b c e : Fin 8), 0 < b.val → b.val < c.val → b.val ≤ 2 →
+    su3JacFast 0 b c e = zs3Zero := by decide
+
+private theorem su3JacFast_ord_0b : ∀ (b c e : Fin 8), 2 < b.val → b.val < c.val →
+    su3JacFast 0 b c e = zs3Zero := by decide
+
+private theorem su3JacFast_ord_1 : ∀ (b c e : Fin 8), 1 < b.val → b.val < c.val →
+    su3JacFast 1 b c e = zs3Zero := by decide
+
+private theorem su3JacFast_ord_2 : ∀ (b c e : Fin 8), 2 < b.val → b.val < c.val →
+    su3JacFast 2 b c e = zs3Zero := by decide
+
+private theorem su3JacFast_ord_3 : ∀ (b c e : Fin 8), 3 < b.val → b.val < c.val →
+    su3JacFast 3 b c e = zs3Zero := by decide
+
+private theorem su3JacFast_ord_4 : ∀ (b c e : Fin 8), 4 < b.val → b.val < c.val →
+    su3JacFast 4 b c e = zs3Zero := by decide
+
+private theorem su3JacFast_ord_5 : ∀ (b c e : Fin 8), 5 < b.val → b.val < c.val →
+    su3JacFast 5 b c e = zs3Zero := by decide
+
+private theorem su3JacTerm_ord (a b c e : Fin 8) (hab : a.val < b.val) (hbc : b.val < c.val) :
+    su3JacTerm a b c e = zs3Zero := by
+  rw [su3JacTerm_eq_fast]
+  rcases a with ⟨av, hav⟩
+  dsimp only at hab
+  have hlt : av < 6 := by have := c.isLt; omega
+  rcases av with _ | _ | _ | _ | _ | _ | av
+  · by_cases hb : b.val ≤ 2
+    · exact su3JacFast_ord_0a b c e hab hbc hb
+    · exact su3JacFast_ord_0b b c e (by omega) hbc
+  · exact su3JacFast_ord_1 b c e hab hbc
+  · exact su3JacFast_ord_2 b c e hab hbc
+  · exact su3JacFast_ord_3 b c e hab hbc
+  · exact su3JacFast_ord_4 b c e hab hbc
+  · exact su3JacFast_ord_5 b c e hab hbc
+  · omega
+
 private theorem su3FInt_jacobi : ∀ a b c e : Fin 8,
     su3Sum8 (fun x =>
       zs3Add
         (zs3Add (zs3Mul (su3FInt a b x) (su3FInt x c e))
                 (zs3Mul (su3FInt b c x) (su3FInt x a e)))
         (zs3Mul (su3FInt c a x) (su3FInt x b e))) = zs3Zero := by
-  intro a b
-  fin_cases a <;> fin_cases b <;> decide
+  intro a b c e
+  change su3JacTerm a b c e = zs3Zero
+  by_cases hab : a = b
+  · subst hab; exact su3JacTerm_zero_of_eq12 a c e
+  by_cases hbc : b = c
+  · subst hbc; exact su3JacTerm_zero_of_eq23 a b e
+  by_cases hac : a = c
+  · subst hac; exact su3JacTerm_of_swap12 (su3JacTerm_zero_of_eq23 b a e)
+  have hne1 : a.val ≠ b.val := fun h => hab (Fin.ext h)
+  have hne2 : b.val ≠ c.val := fun h => hbc (Fin.ext h)
+  have hne3 : a.val ≠ c.val := fun h => hac (Fin.ext h)
+  rcases lt_or_gt_of_ne hne1 with h1 | h1 <;>
+  rcases lt_or_gt_of_ne hne2 with h2 | h2 <;>
+  rcases lt_or_gt_of_ne hne3 with h3 | h3
+  · exact su3JacTerm_ord a b c e h1 h2
+  · omega
+  · exact su3JacTerm_of_swap23 (su3JacTerm_ord a c b e h3 h2)
+  · exact su3JacTerm_of_swap23 (su3JacTerm_of_swap12 (su3JacTerm_ord c a b e h3 h1))
+  · exact su3JacTerm_of_swap12 (su3JacTerm_ord b a c e h1 h3)
+  · exact su3JacTerm_of_swap12 (su3JacTerm_of_swap23 (su3JacTerm_ord b c a e h2 h3))
+  · omega
+  · exact su3JacTerm_of_swap12 (su3JacTerm_of_swap23 (su3JacTerm_of_swap12 (su3JacTerm_ord c b a e h2 h1)))
 
 private theorem su2_isCompactLie : IsCompactLieStructure su2Struct := by
   refine ⟨?_, ?_, ?_⟩
@@ -1016,7 +1202,7 @@ def brstS2A {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g κ : ℝ)
           (gAdd (gMul (brstSA f g A c dc b) (c e)) (gMul (A b) (brstSC f g κ c e)))))
 
 /-- BRST variation `s ℒ_YM = -(1/4) ∑_a ((s F^a) F^a + F^a (s F^a))`. -/
-def brstSLym {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g : ℝ)
+noncomputable def brstSLym {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g : ℝ)
     (F c : Fin d → Grassmann n) : Grassmann n :=
   gSmul (-(1 / 4 : ℝ))
     (gSum fun a => gAdd (gMul (brstSF f g F c a) (F a)) (gMul (F a) (brstSF f g F c a)))
@@ -1026,7 +1212,7 @@ def brstS2GaugeFix {n d : ℕ} (B sDivA : Fin d → Grassmann n) : Grassmann n :
   gSum fun a => gSub (gMul (B a) (sDivA a)) (gMul (brstSCbar B a) (sDivA a))
 
 /-- Total BRST variation `s ℒ_eff = s ℒ_YM + s(s Ψ)` of the gauge-fixed Yang-Mills Lagrangian. -/
-def brstSLeff {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g : ℝ)
+noncomputable def brstSLeff {n d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (g : ℝ)
     (F c B sDivA : Fin d → Grassmann n) : Grassmann n :=
   gAdd (brstSLym f g F c) (brstS2GaugeFix B sDivA)
 
@@ -1301,15 +1487,18 @@ private theorem brstS2A_eq_zero_of_lie {n d : ℕ} (f : Fin d → Fin d → Fin 
           gSmul g
             (gSum fun p => gSum fun q => gSum fun e =>
               gSmul (∑ b : Fin d, f p q b * f b e a) (gMul (A p) (gMul (c q) (c e)))) := by
-        rw [← gSum_smul]
         have hStep :
             (gSum fun b => gSum fun e =>
               gSmul (f b e a)
                 (gMul (gSmul g (gSum fun p => gSum fun q => gSmul (f p q b) (gMul (A p) (c q)))) (c e))) =
-            gSum fun b => gSmul g (gSum fun e => gSum fun p => gSum fun q =>
-              gSmul (f p q b * f b e a) (gMul (A p) (gMul (c q) (c e)))) := by
+            gSmul g
+              (gSum fun b => gSum fun e => gSum fun p => gSum fun q =>
+                gSmul (f p q b * f b e a) (gMul (A p) (gMul (c q) (c e)))) := by
+          rw [← gSum_smul (r := g) (f := fun b => gSum fun e => gSum fun p => gSum fun q =>
+            gSmul (f p q b * f b e a) (gMul (A p) (gMul (c q) (c e))))]
           refine gSum_congr _ _ fun b => ?_
-          rw [← gSum_smul]
+          rw [← gSum_smul (r := g) (f := fun e => gSum fun p => gSum fun q =>
+            gSmul (f p q b * f b e a) (gMul (A p) (gMul (c q) (c e))))]
           refine gSum_congr _ _ fun e => ?_
           rw [gSmul_mul, gSmul_smul, mul_comm (f b e a), ← gSmul_smul]
           congr 1
@@ -1318,7 +1507,7 @@ private theorem brstS2A_eq_zero_of_lie {n d : ℕ} (f : Fin d → Fin d → Fin 
           rw [gSum_mul_right, ← gSum_smul]
           refine gSum_congr _ _ fun q => ?_
           rw [gSmul_mul, gSmul_smul, mul_comm (f b e a), gMul_assoc]
-        rw [hStep, gSum_smul]
+        rw [hStep]
         congr 1
         calc (gSum fun b => gSum fun e => gSum fun p => gSum fun q =>
                 gSmul (f p q b * f b e a) (gMul (A p) (gMul (c q) (c e))))
@@ -1503,7 +1692,8 @@ private theorem brstSLym_eq_zero_of_lie {n d : ℕ} (f : Fin d → Fin d → Fin
         gSmul (f b e a) (gMul (gMul (F b) (c e)) (F a))
     have hNegS : S = gNeg S := by
       dsimp only [S]
-      rw [gSum_comm, ← gSum_neg]
+      conv_lhs => rw [gSum_comm]
+      rw [← gSum_neg]
       refine gSum_congr _ _ fun a => ?_
       rw [← gSum_neg]
       refine gSum_congr _ _ fun b => ?_
@@ -1589,7 +1779,7 @@ theorem thm_brst_nonabelian_nilpotency_and_effective_lagrangian :
   · let A : Fin 3 → Grassmann 3 := fun a => if a.val = 0 then gOne 3 else gZero 3
     let c : Fin 3 → Grassmann 3 := fun a => gGen a
     let dc : Fin 3 → Grassmann 3 := fun _ => gZero 3
-    refine ⟨A, c, dc, ?_, fun a => gGen_isOdd a, fun _ => gParity_zero 3, ?_⟩
+    refine ⟨A, c, dc, ?_, fun a => gGen_isOdd a, fun _ => (gParity_zero 3).trans (gNeg_zero 3).symm, ?_⟩
     · intro a
       dsimp only [A, gIsEven]
       split_ifs
@@ -1673,7 +1863,7 @@ def lieBracket {d : ℕ} (f : Fin d → Fin d → Fin d → ℝ) (α β : Fin d 
 
 /-- Chevalley-Eilenberg BRST coboundary `s (∑_a c^a A_a)` of a 1-cochain anomaly functional
     with basis ghosts `c^a = θ_a ∈ Λ(ℝ^d)` and gauge variations `dA b a = δ_b A_a`. -/
-def wzBRSTCoboundary {d : ℕ} (f : Fin d → Fin d → Fin d → ℝ)
+noncomputable def wzBRSTCoboundary {d : ℕ} (f : Fin d → Fin d → Fin d → ℝ)
     (A : Fin d → ℝ) (dA : Fin d → Fin d → ℝ) : Grassmann d :=
   gSum fun a =>
     gSub
@@ -1755,9 +1945,7 @@ private theorem wzBRSTCoboundary_eq_half_form {d : ℕ} (f : Fin d → Fin d →
     refine gSum_congr _ _ fun a => ?_
     rw [← gSum_add, ← gSum_smul]
     refine gSum_congr _ _ fun b => ?_
-    rw [← gAdd_smul, gSmul_smul]
-    congr 1
-    ring
+    rw [← gAdd_smul, gSmul_smul, ← sub_eq_add_neg]
   rw [gSum_add, hTerm1, hTerm2, ← gSum_add]
   refine gSum_congr _ _ fun a => ?_
   rw [← gSum_add]
@@ -1773,27 +1961,27 @@ private theorem gDeriv_gen_pair {d : ℕ} (p q a b : Fin d) (hpq : p ≠ q) :
         (if p = a ∧ q = b then gOne d else gZero d)
         (if q = a ∧ p = b then gNeg (gOne d) else gZero d) := by
   rw [gDeriv_leibniz, gDeriv_gen, gDeriv_gen, gGen_isOdd a, gDeriv_add]
-  split_ifs with hpa hpb hpb
+  by_cases hpa : p = a <;> by_cases hpb : p = b
   · subst hpa; subst hpb
-    rw [gOne_mul, gDeriv_gen, gMul_one, gDeriv_neg, gDeriv_gen]
     have hqne : q ≠ p := hpq.symm
-    have h1 : ¬ (p = p ∧ q = p) := fun h => hqne h.2
-    have h2 : ¬ (q = p ∧ p = p) := fun h => hqne h.1
-    simp only [hqne, h1, h2, ↓reduceIte, gNeg_zero, gZero_add]
+    simp only [↓reduceIte, gOne_mul, gMul_one, gDeriv_neg, gDeriv_gen, hqne, and_false, false_and,
+      gNeg_zero, gZero_add]
   · subst hpa
-    rw [gOne_mul, gDeriv_gen, gMul_zero, gDeriv_zero, gAdd_zero]
     by_cases hqb : q = b
     · subst hqb
-      simp only [and_self, ↓reduceIte, hpb, and_false, gAdd_zero]
-    · simp only [hqb, and_false, ↓reduceIte, hpb, gAdd_zero]
+      simp only [hpb, ↓reduceIte, gOne_mul, gMul_zero, gDeriv_gen, gDeriv_zero, and_self,
+        and_false, gAdd_zero]
+    · simp only [hpb, hqb, ↓reduceIte, gOne_mul, gMul_zero, gDeriv_gen, gDeriv_zero, and_false,
+        gAdd_zero]
   · subst hpb
-    rw [gZero_mul, gDeriv_zero, gZero_add, gMul_one, gDeriv_neg, gDeriv_gen]
     by_cases hqa : q = a
     · subst hqa
-      simp only [hpa, false_and, ↓reduceIte, and_self, gZero_add]
-    · simp only [hpa, false_and, hqa, ↓reduceIte, gNeg_zero, gZero_add]
-  · rw [gZero_mul, gMul_zero, gDeriv_zero, gZero_add]
-    simp only [hpa, hpb, false_and, and_false, ↓reduceIte, gZero_add]
+      simp only [hpa, ↓reduceIte, gZero_mul, gMul_one, gDeriv_zero, gDeriv_neg, gDeriv_gen,
+        false_and, and_self, gZero_add]
+    · simp only [hpa, hqa, ↓reduceIte, gZero_mul, gMul_one, gDeriv_zero, gDeriv_neg, gDeriv_gen,
+        false_and, gNeg_zero, gZero_add]
+  · simp only [hpa, hpb, ↓reduceIte, gZero_mul, gMul_zero, gDeriv_zero, false_and, and_false,
+      gZero_add]
 
 private theorem sum_fin7 (f : Fin 7 → ℝ) :
     ∑ i : Fin 7, f i = f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 := by
@@ -1819,6 +2007,287 @@ private theorem ko_qb_mulVec (v : Fin 7 → ℝ) :
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (simp only [Matrix.mulVec, dotProduct, sum_fin7, koQB, Matrix.of_apply];
       norm_num)
+
+private def koEtaZ (i j : Fin 7) : ℤ :=
+  match i.val, j.val with
+  | 0, 0 => 1 | 1, 1 => 1 | 2, 2 => 1
+  | 3, 4 => 1 | 4, 3 => 1 | 5, 6 => 1 | 6, 5 => 1
+  | _, _ => 0
+
+private def koQBZ (i j : Fin 7) : ℤ :=
+  match i.val, j.val with
+  | 5, 3 => 1 | 4, 6 => 1 | _, _ => 0
+
+private def koKZ (i j : Fin 7) : ℤ :=
+  match i.val, j.val with
+  | 3, 5 => 1 | 6, 4 => 1 | _, _ => 0
+
+private def koPQuartetZ (i j : Fin 7) : ℤ :=
+  if i = j ∧ 3 ≤ i.val then 1 else 0
+
+private def koPPhysZ (i j : Fin 7) : ℤ :=
+  if i = j ∧ i.val < 3 then 1 else 0
+
+private def sum7Z (f : Fin 7 → ℤ) : ℤ :=
+  f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6
+
+private theorem sum7Z_cast (f : Fin 7 → ℤ) :
+    (sum7Z f : ℝ) = ∑ k : Fin 7, (f k : ℝ) := by
+  rw [sum_fin7]
+  simp only [sum7Z, Int.cast_add]
+
+private theorem koEta_eq_cast (i j : Fin 7) : koEta i j = (koEtaZ i j : ℝ) := by
+  unfold koEta koEtaZ
+  simp only [Matrix.of_apply]
+  rcases i with ⟨a, _⟩
+  rcases j with ⟨b, _⟩
+  dsimp only
+  rcases a with _ | _ | _ | _ | _ | _ | _ | a <;>
+  rcases b with _ | _ | _ | _ | _ | _ | _ | b <;>
+  simp only [Int.cast_one, Int.cast_zero]
+
+private theorem koQB_eq_cast (i j : Fin 7) : koQB i j = (koQBZ i j : ℝ) := by
+  unfold koQB koQBZ
+  simp only [Matrix.of_apply]
+  rcases i with ⟨a, _⟩
+  rcases j with ⟨b, _⟩
+  dsimp only
+  rcases a with _ | _ | _ | _ | _ | _ | _ | a <;>
+  rcases b with _ | _ | _ | _ | _ | _ | _ | b <;>
+  simp only [Int.cast_one, Int.cast_zero]
+
+private theorem koK_eq_cast (i j : Fin 7) : koK i j = (koKZ i j : ℝ) := by
+  unfold koK koKZ
+  simp only [Matrix.of_apply]
+  rcases i with ⟨a, _⟩
+  rcases j with ⟨b, _⟩
+  dsimp only
+  rcases a with _ | _ | _ | _ | _ | _ | _ | a <;>
+  rcases b with _ | _ | _ | _ | _ | _ | _ | b <;>
+  simp only [Int.cast_one, Int.cast_zero]
+
+private theorem koPQuartet_eq_cast (i j : Fin 7) : koPQuartet i j = (koPQuartetZ i j : ℝ) := by
+  unfold koPQuartet koPQuartetZ
+  simp only [Matrix.of_apply]
+  split_ifs <;> simp only [Int.cast_one, Int.cast_zero]
+
+private theorem koPPhys_eq_cast (i j : Fin 7) : koPPhys i j = (koPPhysZ i j : ℝ) := by
+  unfold koPPhys koPPhysZ
+  simp only [Matrix.of_apply]
+  split_ifs <;> simp only [Int.cast_one, Int.cast_zero]
+
+private theorem koEtaZ_symm : ∀ i j : Fin 7, koEtaZ j i = koEtaZ i j := by decide
+
+private theorem koEtaZ_sq : ∀ i j : Fin 7,
+    sum7Z (fun k => koEtaZ i k * koEtaZ k j) = if i = j then 1 else 0 := by decide
+
+private theorem koQBZ_sq : ∀ i j : Fin 7,
+    sum7Z (fun k => koQBZ i k * koQBZ k j) = 0 := by decide
+
+private theorem koQBZ_krein_herm : ∀ i j : Fin 7,
+    sum7Z (fun k => koQBZ k i * koEtaZ k j) = sum7Z (fun k => koEtaZ i k * koQBZ k j) := by decide
+
+private theorem koQBZ_homotopy : ∀ i j : Fin 7,
+    sum7Z (fun k => koQBZ i k * koKZ k j) + sum7Z (fun k => koKZ i k * koQBZ k j) =
+      koPQuartetZ i j := by decide
+
+private theorem koPZ_sum : ∀ i j : Fin 7,
+    koPPhysZ i j + koPQuartetZ i j = if i = j then 1 else 0 := by decide
+
+private theorem koEta_symm : koEtaᵀ = koEta := by
+  ext i j
+  rw [Matrix.transpose_apply, koEta_eq_cast, koEta_eq_cast, koEtaZ_symm]
+
+private theorem koEta_sq : koEta * koEta = 1 := by
+  ext i j
+  rw [Matrix.mul_apply, Matrix.one_apply]
+  have h := congrArg (Int.cast : ℤ → ℝ) (koEtaZ_sq i j)
+  rw [sum7Z_cast] at h
+  have hL : ∑ k : Fin 7, koEta i k * koEta k j = ∑ k : Fin 7, ((koEtaZ i k * koEtaZ k j : ℤ) : ℝ) :=
+    Finset.sum_congr rfl fun k _ => by rw [koEta_eq_cast, koEta_eq_cast, Int.cast_mul]
+  rw [hL, h]
+  split_ifs <;> simp only [Int.cast_one, Int.cast_zero]
+
+private theorem koQB_sq : koQB * koQB = 0 := by
+  ext i j
+  rw [Matrix.mul_apply, Matrix.zero_apply]
+  have h := congrArg (Int.cast : ℤ → ℝ) (koQBZ_sq i j)
+  rw [sum7Z_cast, Int.cast_zero] at h
+  have hL : ∑ k : Fin 7, koQB i k * koQB k j = ∑ k : Fin 7, ((koQBZ i k * koQBZ k j : ℤ) : ℝ) :=
+    Finset.sum_congr rfl fun k _ => by rw [koQB_eq_cast, koQB_eq_cast, Int.cast_mul]
+  rw [hL, h]
+
+private theorem koQB_krein_herm : koQBᵀ * koEta = koEta * koQB := by
+  ext i j
+  rw [Matrix.mul_apply, Matrix.mul_apply]
+  have h := congrArg (Int.cast : ℤ → ℝ) (koQBZ_krein_herm i j)
+  rw [sum7Z_cast, sum7Z_cast] at h
+  have hL : ∑ k : Fin 7, koQBᵀ i k * koEta k j = ∑ k : Fin 7, ((koQBZ k i * koEtaZ k j : ℤ) : ℝ) :=
+    Finset.sum_congr rfl fun k _ => by
+      rw [Matrix.transpose_apply, koQB_eq_cast, koEta_eq_cast, Int.cast_mul]
+  have hR : ∑ k : Fin 7, koEta i k * koQB k j = ∑ k : Fin 7, ((koEtaZ i k * koQBZ k j : ℤ) : ℝ) :=
+    Finset.sum_congr rfl fun k _ => by
+      rw [koEta_eq_cast, koQB_eq_cast, Int.cast_mul]
+  rw [hL, hR, h]
+
+private theorem koQB_homotopy : koQB * koK + koK * koQB = koPQuartet := by
+  ext i j
+  rw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply, koPQuartet_eq_cast]
+  have h := congrArg (Int.cast : ℤ → ℝ) (koQBZ_homotopy i j)
+  rw [Int.cast_add, sum7Z_cast, sum7Z_cast] at h
+  have h1 : ∑ k : Fin 7, koQB i k * koK k j = ∑ k : Fin 7, ((koQBZ i k * koKZ k j : ℤ) : ℝ) :=
+    Finset.sum_congr rfl fun k _ => by rw [koQB_eq_cast, koK_eq_cast, Int.cast_mul]
+  have h2 : ∑ k : Fin 7, koK i k * koQB k j = ∑ k : Fin 7, ((koKZ i k * koQBZ k j : ℤ) : ℝ) :=
+    Finset.sum_congr rfl fun k _ => by rw [koK_eq_cast, koQB_eq_cast, Int.cast_mul]
+  rw [h1, h2, h]
+
+private theorem koP_sum : koPPhys + koPQuartet = 1 := by
+  ext i j
+  rw [Matrix.add_apply, Matrix.one_apply, koPPhys_eq_cast, koPQuartet_eq_cast, ← Int.cast_add,
+    koPZ_sum]
+  split_ifs <;> simp only [Int.cast_one, Int.cast_zero]
+
+private theorem ko_homotopy_mulVec (v : Fin 7 → ℝ) (hv : koQB.mulVec v = 0) :
+    koPQuartet.mulVec v = koQB.mulVec (koK.mulVec v) := by
+  funext i
+  have h1 : koPQuartet.mulVec v i = ∑ j : Fin 7, (koQB * koK + koK * koQB) i j * v j := by
+    rw [koQB_homotopy]; rfl
+  rw [h1]
+  have h2 : ∑ j : Fin 7, (koQB * koK + koK * koQB) i j * v j =
+      (∑ j : Fin 7, (koQB * koK) i j * v j) + (∑ j : Fin 7, (koK * koQB) i j * v j) := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Matrix.add_apply, add_mul]
+  rw [h2]
+  have hA : ∑ j : Fin 7, (koQB * koK) i j * v j = koQB.mulVec (koK.mulVec v) i := by
+    simp only [Matrix.mul_apply, Matrix.mulVec, dotProduct, Finset.sum_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => by ring
+  have hB : ∑ j : Fin 7, (koK * koQB) i j * v j = koK.mulVec (koQB.mulVec v) i := by
+    simp only [Matrix.mul_apply, Matrix.mulVec, dotProduct, Finset.sum_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => by ring
+  have hZ : koK.mulVec (koQB.mulVec v) i = 0 := by
+    rw [hv]
+    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply, mul_zero, Finset.sum_const_zero]
+  rw [hA, hB, hZ, add_zero]
+
+private theorem koTimelikeState_eval :
+    koTimelikeState 0 = 0 ∧ koTimelikeState 1 = 0 ∧ koTimelikeState 2 = 0 ∧
+    koTimelikeState 3 = 1 ∧ koTimelikeState 4 = -1 ∧ koTimelikeState 5 = 0 ∧
+    koTimelikeState 6 = 0 :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+private theorem wzBRST_iff_consistency (d : ℕ) (f : Fin d → Fin d → Fin d → ℝ)
+    (hAnti12 : ∀ a b c : Fin d, f a b c = -f b a c)
+    (A : Fin d → ℝ) (dA : Fin d → Fin d → ℝ) :
+    wzBRSTCoboundary f A dA = gZero d ↔
+      ∀ a b : Fin d, dA a b - dA b a = ∑ e : Fin d, f a b e * A e := by
+  rw [wzBRSTCoboundary_eq_half_form f hAnti12 A dA]
+  let M : Fin d → Fin d → ℝ := fun a b => dA a b - dA b a - ∑ e : Fin d, f a b e * A e
+  have hMAnti : ∀ a b : Fin d, M b a = -M a b := fun a b => by
+    dsimp only [M]
+    have hSumNeg : ∑ e : Fin d, f b a e * A e = -(∑ e : Fin d, f a b e * A e) := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun e _ => ?_
+      rw [hAnti12 b a e]
+      ring
+    rw [hSumNeg]
+    ring
+  constructor
+  · intro hZero p q
+    by_cases hpq : p = q
+    · subst hpq
+      have hF0 : ∀ e : Fin d, f p p e = 0 := fun e => by
+        have := hAnti12 p p e
+        linarith
+      simp only [sub_self]
+      symm
+      refine Finset.sum_eq_zero fun e _ => by rw [hF0 e, zero_mul]
+    · have hD := congrArg (fun x => gDeriv q (gDeriv p x)) hZero
+      rw [gDeriv_zero, gDeriv_zero] at hD
+      rw [gSum_deriv, gSum_deriv] at hD
+      have hEval :
+          (gSum fun a => gDeriv q (gDeriv p (gSum fun b =>
+            gSmul ((1 / 2 : ℝ) * M a b) (gMul (gGen a) (gGen b))))) =
+          gSmul (M p q) (gOne d) := by
+        have hStep :
+            (gSum fun a => gDeriv q (gDeriv p (gSum fun b =>
+              gSmul ((1 / 2 : ℝ) * M a b) (gMul (gGen a) (gGen b))))) =
+            gAdd
+              (gSum fun a => gSum fun b =>
+                gSmul ((1 / 2 : ℝ) * M a b) (if p = a ∧ q = b then gOne d else gZero d))
+              (gSum fun a => gSum fun b =>
+                gSmul ((1 / 2 : ℝ) * M a b) (if q = a ∧ p = b then gNeg (gOne d) else gZero d)) := by
+          rw [← gSum_add]
+          refine gSum_congr _ _ fun a => ?_
+          rw [gSum_deriv, gSum_deriv, ← gSum_add]
+          refine gSum_congr _ _ fun b => ?_
+          rw [gDeriv_smul, gDeriv_smul, gDeriv_gen_pair p q a b hpq, gSmul_add]
+        rw [hStep]
+        have hPart1 :
+            (gSum fun a => gSum fun b =>
+              gSmul ((1 / 2 : ℝ) * M a b) (if p = a ∧ q = b then gOne d else gZero d)) =
+            gSmul ((1 / 2 : ℝ) * M p q) (gOne d) := by
+          rw [gSum_single p]
+          · rw [gSum_single q]
+            · simp only [and_self, ↓reduceIte]
+            · intro b hbq
+              have hne : q ≠ b := hbq.symm
+              simp only [hne, and_false, ↓reduceIte, gSmul_zero]
+          · intro a hap
+            have hZ : (gSum fun b => gSmul ((1 / 2 : ℝ) * M a b)
+                (if p = a ∧ q = b then gOne d else gZero d)) = gSum fun _ : Fin d => gZero d := by
+              refine gSum_congr _ _ fun b => ?_
+              have hne : ¬ (p = a ∧ q = b) := fun h => hap h.1.symm
+              simp only [hne, ↓reduceIte, gSmul_zero]
+            rw [hZ, gSum_zero]
+        have hPart2 :
+            (gSum fun a => gSum fun b =>
+              gSmul ((1 / 2 : ℝ) * M a b) (if q = a ∧ p = b then gNeg (gOne d) else gZero d)) =
+            gSmul ((1 / 2 : ℝ) * M p q) (gOne d) := by
+          rw [gSum_single q]
+          · rw [gSum_single p]
+            · simp only [and_self, ↓reduceIte]
+              rw [gSmul_neg, ← gNeg_smul, hMAnti p q]
+              congr 1
+              ring
+            · intro b hbp
+              have hne : p ≠ b := hbp.symm
+              simp only [hne, and_false, ↓reduceIte, gSmul_zero]
+          · intro a haq
+            have hZ : (gSum fun b => gSmul ((1 / 2 : ℝ) * M a b)
+                (if q = a ∧ p = b then gNeg (gOne d) else gZero d)) = gSum fun _ : Fin d => gZero d := by
+              refine gSum_congr _ _ fun b => ?_
+              have hne : ¬ (q = a ∧ p = b) := fun h => haq h.1.symm
+              simp only [hne, ↓reduceIte, gSmul_zero]
+            rw [hZ, gSum_zero]
+        rw [hPart1, hPart2, ← gAdd_smul]
+        congr 1
+        ring
+      have hMpqZero : gSmul (M p q) (gOne d) = gZero d := by
+        rw [← hEval]
+        exact hD
+      have hSc := congrArg gScalar hMpqZero
+      rw [gScalar_smul, gScalar_one, gScalar_zero, mul_one] at hSc
+      dsimp only [M] at hSc
+      linarith
+  · intro hWZ
+    have hZ :
+        (gSum fun a => gSum fun b =>
+          gSmul ((1 / 2 : ℝ) * (dA a b - dA b a - ∑ e : Fin d, f a b e * A e))
+            (gMul (gGen a) (gGen b))) = gSum fun _ : Fin d => gZero d := by
+      refine gSum_congr _ _ fun a => ?_
+      have hB :
+          (gSum fun b =>
+            gSmul ((1 / 2 : ℝ) * (dA a b - dA b a - ∑ e : Fin d, f a b e * A e))
+              (gMul (gGen a) (gGen b))) = gSum fun _ : Fin d => gZero d := by
+        refine gSum_congr _ _ fun b => ?_
+        have hZeroCoeff : (1 / 2 : ℝ) * (dA a b - dA b a - ∑ e : Fin d, f a b e * A e) = 0 := by
+          linarith [hWZ a b]
+        rw [hZeroCoeff, gZero_smul]
+      rw [hB, gSum_zero]
+    rw [hZ, gSum_zero]
 
 /-- Headline Theorem 3 (Kugo-Ojima Quartet Cohomology `H⁰(Q_B)` and Non-Abelian Wess-Zumino Consistency):
     1. Exact Kugo-Ojima algebraic identities on the 7-state gauge-ghost Fock space:
@@ -1856,25 +2325,8 @@ theorem thm_brst_kugo_ojima_quartet_cohomology_and_wz_consistency :
       ∀ (A : Fin d → ℝ) (dA : Fin d → Fin d → ℝ),
         wzBRSTCoboundary f A dA = gZero d ↔
           ∀ a b : Fin d, dA a b - dA b a = ∑ e : Fin d, f a b e * A e) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-    · ext i j
-      fin_cases i <;> fin_cases j <;> simp [koEta]
-    · ext i j
-      rw [Matrix.mul_apply, sum_fin7]
-      fin_cases i <;> fin_cases j <;> simp [koEta, Matrix.one_apply]
-    · ext i j
-      rw [Matrix.mul_apply, sum_fin7]
-      fin_cases i <;> fin_cases j <;> simp [koQB]
-    · ext i j
-      rw [Matrix.mul_apply, Matrix.mul_apply, sum_fin7, sum_fin7]
-      fin_cases i <;> fin_cases j <;> simp [koQB, koEta]
-    · ext i j
-      rw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply, sum_fin7, sum_fin7]
-      fin_cases i <;> fin_cases j <;> simp [koQB, koK, koPQuartet]
-    · ext i j
-      rw [Matrix.add_apply]
-      fin_cases i <;> fin_cases j <;> simp [koPPhys, koPQuartet, Matrix.one_apply]
+  refine ⟨⟨koEta_symm, koEta_sq, koQB_sq, koQB_krein_herm, koQB_homotopy, koP_sum⟩, ?_, ?_, ?_,
+    wzBRST_iff_consistency⟩
   · intro v hv
     have hQB := ko_qb_mulVec v
     have hv3 : v 3 = 0 := by
@@ -1888,21 +2340,7 @@ theorem thm_brst_kugo_ojima_quartet_cohomology_and_wz_consistency :
     have hNormEq : koKreinNorm v = (v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2 := by
       rw [ko_norm_formula, hv3, hv6]
       ring
-    refine ⟨?_, hNormEq, ?_, ?_, ?_⟩
-    · funext i
-      have hK : koK.mulVec v 3 = v 5 ∧ koK.mulVec v 6 = v 4 := by
-        constructor <;>
-          (simp only [Matrix.mulVec, dotProduct, sum_fin7, koK, Matrix.of_apply];
-            norm_num)
-      have hQBK := ko_qb_mulVec (koK.mulVec v)
-      fin_cases i
-      · simp [Matrix.mulVec, dotProduct, sum_fin7, koPQuartet, hQBK.1]
-      · simp [Matrix.mulVec, dotProduct, sum_fin7, koPQuartet, hQBK.2.1]
-      · simp [Matrix.mulVec, dotProduct, sum_fin7, koPQuartet, hQBK.2.2.1]
-      · simp [Matrix.mulVec, dotProduct, sum_fin7, koPQuartet, hQBK.2.2.2.1, hv3]
-      · simp [Matrix.mulVec, dotProduct, sum_fin7, koPQuartet, hQBK.2.2.2.2.1, hK.2]
-      · simp [Matrix.mulVec, dotProduct, sum_fin7, koPQuartet, hQBK.2.2.2.2.2.1, hK.1]
-      · simp [Matrix.mulVec, dotProduct, sum_fin7, koPQuartet, hQBK.2.2.2.2.2.2, hv6]
+    refine ⟨ko_homotopy_mulVec v hv, hNormEq, ?_, ?_, ?_⟩
     · rw [hNormEq]
       positivity
     · constructor
@@ -1923,8 +2361,8 @@ theorem thm_brst_kugo_ojima_quartet_cohomology_and_wz_consistency :
         · exact h1.trans hQBK.2.1.symm
         · exact h2.trans hQBK.2.2.1.symm
         · exact hv3.trans hQBK.2.2.2.1.symm
-        · rw [hQBK.2.2.2.2.1, hK.2]
-        · rw [hQBK.2.2.2.2.2.1, hK.1]
+        · exact (hQBK.2.2.2.2.1.trans hK.2).symm
+        · exact (hQBK.2.2.2.2.2.1.trans hK.1).symm
         · exact hv6.trans hQBK.2.2.2.2.2.2.symm
       · rintro ⟨w, rfl⟩
         have hW := ko_qb_mulVec w
@@ -1936,121 +2374,18 @@ theorem thm_brst_kugo_ojima_quartet_cohomology_and_wz_consistency :
       simp only [Pi.add_apply, hW.1, hW.2.1, hW.2.2.1, hW.2.2.2.1, hW.2.2.2.2.2.2, hv3, hv6]
       ring
   · refine ⟨?_, ?_⟩
-    · rw [ko_norm_formula]
-      simp [koTimelikeState]
+    · have hT := koTimelikeState_eval
+      rw [ko_norm_formula, hT.1, hT.2.1, hT.2.2.1, hT.2.2.2.1, hT.2.2.2.2.1,
+        hT.2.2.2.2.2.1, hT.2.2.2.2.2.2]
       norm_num
     · intro hEq
       have h5 := congrFun hEq 5
       have hT := (ko_qb_mulVec koTimelikeState).2.2.2.2.2.1
-      simp only [Pi.zero_apply, koTimelikeState] at h5 hT
+      rw [koTimelikeState_eval.2.2.2.1] at hT
+      simp only [Pi.zero_apply] at h5
       linarith
   · intro d f δ W hComm α β x
     exact hComm α β x
-  · intro d f hAnti12 A dA
-    rw [wzBRSTCoboundary_eq_half_form f hAnti12 A dA]
-    let M : Fin d → Fin d → ℝ := fun a b => dA a b - dA b a - ∑ e : Fin d, f a b e * A e
-    have hMAnti : ∀ a b : Fin d, M b a = -M a b := fun a b => by
-      dsimp only [M]
-      have hSumNeg : ∑ e : Fin d, f b a e * A e = -(∑ e : Fin d, f a b e * A e) := by
-        rw [← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl fun e _ => ?_
-        rw [hAnti12 b a e]
-        ring
-      rw [hSumNeg]
-      ring
-    constructor
-    · intro hZero p q
-      by_cases hpq : p = q
-      · subst hpq
-        have hF0 : ∀ e : Fin d, f p p e = 0 := fun e => by
-          have := hAnti12 p p e
-          linarith
-        simp only [sub_self]
-        symm
-        refine Finset.sum_eq_zero fun e _ => by rw [hF0 e, zero_mul]
-      · have hD := congrArg (fun x => gDeriv q (gDeriv p x)) hZero
-        rw [gDeriv_zero, gDeriv_zero] at hD
-        rw [gSum_deriv, gSum_deriv] at hD
-        have hEval :
-            (gSum fun a => gDeriv q (gDeriv p (gSum fun b =>
-              gSmul ((1 / 2 : ℝ) * M a b) (gMul (gGen a) (gGen b))))) =
-            gSmul (M p q) (gOne d) := by
-          have hStep :
-              (gSum fun a => gDeriv q (gDeriv p (gSum fun b =>
-                gSmul ((1 / 2 : ℝ) * M a b) (gMul (gGen a) (gGen b))))) =
-              gAdd
-                (gSum fun a => gSum fun b =>
-                  gSmul ((1 / 2 : ℝ) * M a b) (if p = a ∧ q = b then gOne d else gZero d))
-                (gSum fun a => gSum fun b =>
-                  gSmul ((1 / 2 : ℝ) * M a b) (if q = a ∧ p = b then gNeg (gOne d) else gZero d)) := by
-            rw [← gSum_add]
-            refine gSum_congr _ _ fun a => ?_
-            rw [gSum_deriv, gSum_deriv, ← gSum_add]
-            refine gSum_congr _ _ fun b => ?_
-            rw [gDeriv_smul, gDeriv_smul, gDeriv_gen_pair p q a b hpq, gSmul_add]
-          rw [hStep]
-          have hPart1 :
-              (gSum fun a => gSum fun b =>
-                gSmul ((1 / 2 : ℝ) * M a b) (if p = a ∧ q = b then gOne d else gZero d)) =
-              gSmul ((1 / 2 : ℝ) * M p q) (gOne d) := by
-            rw [gSum_single p]
-            · rw [gSum_single q]
-              · simp only [and_self, ↓reduceIte]
-              · intro b hbq
-                have hne : ¬ (p = p ∧ q = b) := fun h => hbq h.2.symm
-                rw [if_neg hne, gSmul_zero]
-            · intro a hap
-              have hZ : (gSum fun b => gSmul ((1 / 2 : ℝ) * M a b)
-                  (if p = a ∧ q = b then gOne d else gZero d)) = gSum fun _ : Fin d => gZero d := by
-                refine gSum_congr _ _ fun b => ?_
-                have hne : ¬ (p = a ∧ q = b) := fun h => hap h.1.symm
-                rw [if_neg hne, gSmul_zero]
-              rw [hZ, gSum_zero]
-          have hPart2 :
-              (gSum fun a => gSum fun b =>
-                gSmul ((1 / 2 : ℝ) * M a b) (if q = a ∧ p = b then gNeg (gOne d) else gZero d)) =
-              gSmul ((1 / 2 : ℝ) * M p q) (gOne d) := by
-            rw [gSum_single q]
-            · rw [gSum_single p]
-              · simp only [and_self, ↓reduceIte]
-                rw [gSmul_neg, ← gNeg_smul, hMAnti p q]
-                congr 1
-                ring
-              · intro b hbp
-                have hne : ¬ (q = q ∧ p = b) := fun h => hbp h.2.symm
-                rw [if_neg hne, gSmul_zero]
-            · intro a haq
-              have hZ : (gSum fun b => gSmul ((1 / 2 : ℝ) * M a b)
-                  (if q = a ∧ p = b then gNeg (gOne d) else gZero d)) = gSum fun _ : Fin d => gZero d := by
-                refine gSum_congr _ _ fun b => ?_
-                have hne : ¬ (q = a ∧ p = b) := fun h => haq h.1.symm
-                rw [if_neg hne, gSmul_zero]
-              rw [hZ, gSum_zero]
-          rw [hPart1, hPart2, ← gAdd_smul]
-          congr 1
-          ring
-        have hMpqZero : gSmul (M p q) (gOne d) = gZero d := by
-          simpa only [hEval] using hD
-        have hSc := congrArg gScalar hMpqZero
-        rw [gScalar_smul, gScalar_one, gScalar_zero, mul_one] at hSc
-        dsimp only [M] at hSc
-        linarith
-    · intro hWZ
-      have hZ :
-          (gSum fun a => gSum fun b =>
-            gSmul ((1 / 2 : ℝ) * (dA a b - dA b a - ∑ e : Fin d, f a b e * A e))
-              (gMul (gGen a) (gGen b))) = gSum fun _ : Fin d => gZero d := by
-        refine gSum_congr _ _ fun a => ?_
-        have hB :
-            (gSum fun b =>
-              gSmul ((1 / 2 : ℝ) * (dA a b - dA b a - ∑ e : Fin d, f a b e * A e))
-                (gMul (gGen a) (gGen b))) = gSum fun _ : Fin d => gZero d := by
-          refine gSum_congr _ _ fun b => ?_
-          have hZeroCoeff : (1 / 2 : ℝ) * (dA a b - dA b a - ∑ e : Fin d, f a b e * A e) = 0 := by
-            linarith [hWZ a b]
-          rw [hZeroCoeff, gZero_smul]
-        rw [hB, gSum_zero]
-      rw [hZ, gSum_zero]
 
 /-! ## Section 4: Non-Abelian Slavnov-Taylor Identity, Goldstone Equivalence & First Gribov Region Convexity -/
 
@@ -2113,20 +2448,24 @@ private theorem ymVertex3_slavnov_taylor (k1 k2 k3 : Fin 4 → ℝ)
   have hk1 : ∀ μ : Fin 4, k1 μ = -(k2 μ + k3 μ) := fun μ => by linarith [hCons μ]
   unfold ymVertex3 invTransProp minkDot
   rw [Fin.sum_univ_four, Fin.sum_univ_four, Fin.sum_univ_four]
-  have h0 := hk1 0
-  have h1 := hk1 1
-  have h2 := hk1 2
-  have h3 := hk1 3
-  fin_cases ν <;> fin_cases ρ <;>
-    (simp [minkMetric];
-      rw [h0, h1, h2, h3];
-      ring)
+  simp only [hk1]
+  fin_cases ν <;> fin_cases ρ <;> (simp [minkMetric]; ring)
 
 private theorem invTransProp_transverse (k : Fin 4 → ℝ) (ν : Fin 4) :
     ∑ ρ : Fin 4, minkMetric ρ * k ρ * invTransProp k ν ρ = 0 := by
   unfold invTransProp minkDot
   rw [Fin.sum_univ_four, Fin.sum_univ_four]
   fin_cases ν <;> (simp [minkMetric]; ring)
+
+private theorem wBosonMom_eval (mw E : ℝ) :
+    wBosonMom mw E 0 = E ∧ wBosonMom mw E 1 = 0 ∧ wBosonMom mw E 2 = 0 ∧
+    wBosonMom mw E 3 = Real.sqrt (E ^ 2 - mw ^ 2) :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+private theorem wLongPol_eval (mw E : ℝ) :
+    wLongPol mw E 0 = Real.sqrt (E ^ 2 - mw ^ 2) / mw ∧ wLongPol mw E 1 = 0 ∧
+    wLongPol mw E 2 = 0 ∧ wLongPol mw E 3 = E / mw :=
+  ⟨rfl, rfl, rfl, rfl⟩
 
 /-- Headline Theorem 4 (Non-Abelian Slavnov-Taylor Identity, Goldstone Equivalence Theorem & First Gribov Region Convexity):
     1. Exact tree-level non-Abelian Slavnov-Taylor identity
@@ -2204,40 +2543,43 @@ theorem thm_brst_slavnov_taylor_and_goldstone_equivalence :
     have hEpPos : 0 < E + Real.sqrt (E ^ 2 - mw ^ 2) := by linarith
     have hmwNe : mw ≠ 0 := ne_of_gt hmw
     have hEpNe : E + Real.sqrt (E ^ 2 - mw ^ 2) ≠ 0 := ne_of_gt hEpPos
+    have hMom := wBosonMom_eval mw E
+    have hPol := wLongPol_eval mw E
     have hRem0 : wLongRem mw E 0 = -mw / (E + Real.sqrt (E ^ 2 - mw ^ 2)) := by
-      unfold wLongRem wLongPol wBosonMom
-      simp only [Fin.val_zero]
+      unfold wLongRem
+      rw [hPol.1, hMom.1]
       field_simp [hmwNe, hEpNe]
       nlinarith [hpSq]
     have hRem3 : wLongRem mw E 3 = mw / (E + Real.sqrt (E ^ 2 - mw ^ 2)) := by
-      unfold wLongRem wLongPol wBosonMom
-      simp only [Fin.val_ofNat]
+      unfold wLongRem
+      rw [hPol.2.2.2, hMom.2.2.2]
       field_simp [hmwNe, hEpNe]
       nlinarith [hpSq]
     have hRem1 : wLongRem mw E 1 = 0 := by
-      unfold wLongRem wLongPol wBosonMom
-      simp only [Fin.val_one]
+      unfold wLongRem
+      rw [hPol.2.1, hMom.2.1]
       ring
     have hRem2 : wLongRem mw E 2 = 0 := by
-      unfold wLongRem wLongPol wBosonMom
-      simp only [Fin.val_two]
+      unfold wLongRem
+      rw [hPol.2.2.1, hMom.2.2.1]
       ring
     have hRemPos : 0 < mw / (E + Real.sqrt (E ^ 2 - mw ^ 2)) := div_pos hmw hEpPos
     have hRemLt : mw / (E + Real.sqrt (E ^ 2 - mw ^ 2)) < mw / E := by
       rw [div_lt_div_iff₀ hEpPos hEPos]
       nlinarith
     refine ⟨?_, ?_, ?_, hRem0, hRem3, hRemPos, hRemLt, ?_⟩
-    · unfold minkDot wBosonMom
-      rw [Fin.sum_univ_four]
-      simp only [minkMetric, ↓reduceIte, Fin.reduceEq, Fin.val_zero, Fin.val_one, Fin.val_two]
+    · unfold minkDot
+      rw [Fin.sum_univ_four, hMom.1, hMom.2.1, hMom.2.2.1, hMom.2.2.2]
+      simp only [minkMetric, ↓reduceIte, Fin.reduceEq]
       nlinarith [hpSq]
-    · unfold minkDot wLongPol wBosonMom
-      rw [Fin.sum_univ_four]
-      simp only [minkMetric, ↓reduceIte, Fin.reduceEq, Fin.val_zero, Fin.val_one, Fin.val_two]
+    · unfold minkDot
+      rw [Fin.sum_univ_four, hPol.1, hPol.2.1, hPol.2.2.1, hPol.2.2.2,
+        hMom.1, hMom.2.1, hMom.2.2.1, hMom.2.2.2]
+      simp only [minkMetric, ↓reduceIte, Fin.reduceEq]
       ring
-    · unfold minkDot wLongPol
-      rw [Fin.sum_univ_four]
-      simp only [minkMetric, ↓reduceIte, Fin.reduceEq, Fin.val_zero, Fin.val_one, Fin.val_two]
+    · unfold minkDot
+      rw [Fin.sum_univ_four, hPol.1, hPol.2.1, hPol.2.2.1, hPol.2.2.2]
+      simp only [minkMetric, ↓reduceIte, Fin.reduceEq]
       field_simp [hmwNe]
       nlinarith [hpSq]
     · intro M mPhi hWard

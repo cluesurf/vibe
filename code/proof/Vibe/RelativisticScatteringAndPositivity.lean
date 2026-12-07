@@ -118,11 +118,12 @@ private theorem optical_theorem_of_unitary {n : ℕ} (T : Matrix (Fin n) (Fin n)
     rw [neg_mul, Complex.I_mul_I, neg_neg]
   have hExp : (rspSMatrix T)ᴴ * rspSMatrix T =
       (1 : Matrix (Fin n) (Fin n) ℂ) + Complex.I • T + (-Complex.I) • Tᴴ + Tᴴ * T := by
+    have hTerm4 : ((-Complex.I) • Tᴴ) * (Complex.I • T) = Tᴴ * T := by
+      rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, hNegI, one_smul]
     rw [hAdj]
     unfold rspSMatrix
-    rw [add_mul, mul_add, mul_add, Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul,
-      Matrix.mul_smul, smul_smul, hNegI, one_smul]
-    exact (add_assoc _ _ _).symm
+    rw [add_mul, mul_add, mul_add, Matrix.one_mul, Matrix.one_mul, Matrix.mul_one, hTerm4,
+      ← add_assoc]
   have hEq : (1 : Matrix (Fin n) (Fin n) ℂ) + Complex.I • T + (-Complex.I) • Tᴴ + Tᴴ * T = 1 :=
     hExp.symm.trans hU
   have hEntry := congrFun (congrFun hEq i) i
@@ -332,7 +333,6 @@ private theorem rsp_altFact_sum_zero (m : ℕ) :
       have hK1 : ((k + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
       rw [hSub, Nat.factorial_succ, Nat.cast_mul, pow_succ]
       field_simp [hFk, hFmk, hK1]
-      ring
     have hRight :
         ∑ k ∈ Finset.range (m + 2), ((m + 1 - k : ℕ) : ℂ) * rspAltFact (m + 1) k =
         ∑ k ∈ Finset.range (m + 1), rspAltFact m k := by
@@ -347,7 +347,6 @@ private theorem rsp_altFact_sum_zero (m : ℕ) :
       have hM1 : (((m - k) + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero (m - k))
       rw [hSub, Nat.factorial_succ, Nat.cast_mul]
       field_simp [hFk, hFmk, hM1]
-      ring
     rw [hSplit, hLeft, hRight, neg_add_cancel]
   have hNe : ((m + 1 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero m)
   exact (mul_eq_zero.mp hMul).resolve_left hNe
@@ -380,7 +379,6 @@ private theorem dyson_order_unitarity {d : ℕ} (H : Matrix (Fin d) (Fin d) ℂ)
     have hFk : (Nat.factorial k : ℂ) ≠ 0 := rsp_factorial_cast_ne_zero k
     have hFmk : (Nat.factorial (r + 1 - k) : ℂ) ≠ 0 := rsp_factorial_cast_ne_zero (r + 1 - k)
     field_simp [hFk, hFmk]
-    ring
   rw [Finset.sum_congr rfl hTerm, ← Finset.sum_smul, rsp_altFact_sum_zero r, zero_smul]
 
 /-- Headline Theorem 2 (LSZ Amputation, All-Orders Dyson Unitarity, and Field Redefinition Invariance):
@@ -541,11 +539,13 @@ theorem thm_rsp_crossing_symmetry_and_eft_positivity_bound :
       have hEq :
           (2 / Real.pi) * ∑ k : Fin n, w k * rho k / sTh ^ 3 =
           (2 / (Real.pi * sTh ^ 3)) * ∑ k : Fin n, w k * rho k := by
-        rw [← Finset.sum_div]
+        have hSumDiv : (∑ k : Fin n, w k * rho k / sTh ^ 3) =
+            (∑ k : Fin n, w k * rho k) / sTh ^ 3 := by
+          simp_rw [div_eq_mul_inv, ← Finset.sum_mul]
+        rw [hSumDiv]
         have hPiNe : Real.pi ≠ 0 := ne_of_gt hPi
         have hThNe : sTh ≠ 0 := ne_of_gt hTh
         field_simp [hPiNe, hThNe]
-        ring
       calc (2 / Real.pi) * ∑ k : Fin n, w k * rho k / (sPrime k) ^ 3
           ≤ (2 / Real.pi) * ∑ k : Fin n, w k * rho k / sTh ^ 3 :=
             mul_le_mul_of_nonneg_left hSumLe (le_of_lt (div_pos (by norm_num) hPi))
@@ -637,7 +637,7 @@ private theorem minkDot_basis (V : Fin 4 → ℝ) (ν : Fin 4) :
     rspMinkDot V (fun μ => if μ = ν then 1 else 0) = rspMinkSign ν * V ν := by
   unfold rspMinkDot
   fin_cases ν <;>
-    simp [Fin.sum_univ_four, minkSign_0, minkSign_1, minkSign_2, minkSign_3]
+    simp [minkSign_0, minkSign_1, minkSign_2, minkSign_3]
 
 private theorem minkSign_ne_zero (ν : Fin 4) : rspMinkSign ν ≠ 0 := by
   fin_cases ν <;> simp [minkSign_0, minkSign_1, minkSign_2, minkSign_3]
@@ -732,7 +732,6 @@ theorem thm_rsp_bloch_nordsieck_ir_cancellation_and_weinberg_soft_theorem :
         rw [minkDot_add_smul]
         have hNe := hPK i
         field_simp [hNe]
-        ring
       rw [Finset.sum_congr rfl fun i _ => hTerm i, Finset.sum_add_distrib, ← Finset.mul_sum]
     · rw [hGaugeK]
   · intro n eta kappa p k hPK
@@ -751,7 +750,6 @@ theorem thm_rsp_bloch_nordsieck_ir_cancellation_and_weinberg_soft_theorem :
         rw [graviton_gauge_contraction]
         have hNe := hPK i
         field_simp [hNe]
-        ring
       rw [Finset.sum_congr rfl fun i _ => hTerm i, ← Finset.mul_sum,
         minkDot_linear_sum (fun i => eta i * kappa i) p xi]
     refine ⟨hGravGauge, ?_, ?_, ?_⟩
@@ -796,9 +794,11 @@ theorem thm_rsp_bloch_nordsieck_ir_cancellation_and_weinberg_soft_theorem :
           intro i
           by_cases hi : i = i0
           · subst hi
-            rw [hK0, if_pos rfl]
+            rw [hK0]
+            simp only [↓reduceIte]
             ring
-          · rw [hKRest i hi, if_neg hi, add_zero]
+          · rw [hKRest i hi]
+            simp only [hi, ↓reduceIte, add_zero]
             ring
         rw [Finset.sum_congr rfl fun i _ => hTerm i, Finset.sum_add_distrib, ← Finset.mul_sum,
           Finset.sum_ite_eq' Finset.univ i0]

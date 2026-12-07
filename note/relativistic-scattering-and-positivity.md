@@ -73,7 +73,7 @@ Replacing a soft-photon polarization `ε_μ` by `ε_μ + α k_μ` in Weinberg's 
 
 In `RSP-G6`, live cancellation-free phase-space quadrature of real soft-photon bremsstrahlung plus the virtual QED IR log (`B_cusp = 4.9865`) gives `λ_IR`-cutoff spread `3.05 × 10⁻¹⁵` (`1.11 × 10⁻¹⁶` asymptotically across `λ_IR ∈ [10⁻⁶, 10⁻²] GeV`) and reproduces the exact Sudakov slope `2.31656 × 10⁻²` to `< 10⁻¹¹`. On explicit 4-particle (`2 → 2`) and 5-particle (`2 → 3`) 3+1D kinematics, soft-photon and soft-graviton gauge residuals vanish to `0.0` and `8.9 × 10⁻¹⁶`, whereas breaking charge conservation (`Q_0 → Q_0 + 1`) or gravitational universality (`κ_0 = 1.5`) yields `O(1)` residuals (`1.00` and `3.00`).
 
-## Verification Ledger and Honest Open Boundaries
+## Verification Ledger and Open Boundaries
 
 | Item | Topic | Tier | Lean Theorem or Gate Proof |
 | :---: | :--- | :---: | :--- |

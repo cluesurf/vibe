@@ -109,41 +109,70 @@ private theorem gsdcOmega_sq_ne_one : gsdcOmega ^ 2 ≠ 1 := by
   simp at hre
   norm_num at hre
 
-private theorem gsdcOmegaZMod_add (a b : ZMod 3) :
-    gsdcOmegaZMod (a + b) = gsdcOmegaZMod a * gsdcOmegaZMod b := by
-  fin_cases a <;> fin_cases b <;>
-    simp only [gsdcOmegaZMod] <;>
-    first
-    | ring
-    | (have h3 := gsdcOmega_pow_three; linear_combination -h3)
-    | (have h3 := gsdcOmega_pow_three; linear_combination -gsdcOmega * h3)
+private theorem gsdc_zmod3_cases : ∀ a : ZMod 3, a = 0 ∨ a = 1 ∨ a = 2 := by
+  decide
 
 private theorem gsdcOmegaZMod_zero : gsdcOmegaZMod 0 = 1 := by
-  simp [gsdcOmegaZMod]
+  unfold gsdcOmegaZMod
+  have hv : (0 : ZMod 3).val = 0 := by decide
+  rw [hv, pow_zero]
+
+private theorem gsdcOmegaZMod_one : gsdcOmegaZMod 1 = gsdcOmega := by
+  unfold gsdcOmegaZMod
+  have hv : (1 : ZMod 3).val = 1 := by decide
+  rw [hv, pow_one]
+
+private theorem gsdcOmegaZMod_two : gsdcOmegaZMod 2 = gsdcOmega ^ 2 := by
+  unfold gsdcOmegaZMod
+  have hv : (2 : ZMod 3).val = 2 := by decide
+  rw [hv]
+
+private theorem gsdcOmegaZMod_add (a b : ZMod 3) :
+    gsdcOmegaZMod (a + b) = gsdcOmegaZMod a * gsdcOmegaZMod b := by
+  have h3 := gsdcOmega_pow_three
+  have h11 : (1 : ZMod 3) + 1 = 2 := by decide
+  have h12 : (1 : ZMod 3) + 2 = 0 := by decide
+  have h21 : (2 : ZMod 3) + 1 = 0 := by decide
+  have h22 : (2 : ZMod 3) + 2 = 1 := by decide
+  rcases gsdc_zmod3_cases a with rfl | rfl | rfl <;>
+    rcases gsdc_zmod3_cases b with rfl | rfl | rfl
+  · rw [add_zero, gsdcOmegaZMod_zero, one_mul]
+  · rw [zero_add, gsdcOmegaZMod_zero, one_mul]
+  · rw [zero_add, gsdcOmegaZMod_zero, one_mul]
+  · rw [add_zero, gsdcOmegaZMod_zero, mul_one]
+  · rw [h11, gsdcOmegaZMod_one, gsdcOmegaZMod_two]; ring
+  · rw [h12, gsdcOmegaZMod_zero, gsdcOmegaZMod_one, gsdcOmegaZMod_two]
+    linear_combination -h3
+  · rw [add_zero, gsdcOmegaZMod_zero, mul_one]
+  · rw [h21, gsdcOmegaZMod_zero, gsdcOmegaZMod_one, gsdcOmegaZMod_two]
+    linear_combination -h3
+  · rw [h22, gsdcOmegaZMod_one, gsdcOmegaZMod_two]
+    linear_combination -gsdcOmega * h3
 
 private theorem gsdcOmegaZMod_conj (a : ZMod 3) :
     starRingEnd ℂ (gsdcOmegaZMod a) = gsdcOmegaZMod (-a) := by
-  fin_cases a
-  · simp [gsdcOmegaZMod]
-  · simp only [gsdcOmegaZMod, ZMod.val_one, pow_one, gsdcOmega_conj]
-    rfl
-  · have h3 := gsdcOmega_pow_three
-    have hconj : starRingEnd ℂ (gsdcOmega ^ 2) = gsdcOmega := by
-      rw [map_pow, gsdcOmega_conj]
-      calc (gsdcOmega ^ 2) ^ 2 = gsdcOmega ^ 3 * gsdcOmega := by ring
-        _ = 1 * gsdcOmega := by rw [h3]
-        _ = gsdcOmega := by ring
-    change starRingEnd ℂ (gsdcOmega ^ 2) = gsdcOmega ^ 1
-    rw [pow_one, hconj]
+  have h3 := gsdcOmega_pow_three
+  have hn1 : -(1 : ZMod 3) = 2 := by decide
+  have hn2 : -(2 : ZMod 3) = 1 := by decide
+  rcases gsdc_zmod3_cases a with rfl | rfl | rfl
+  · rw [neg_zero, gsdcOmegaZMod_zero, map_one]
+  · rw [hn1, gsdcOmegaZMod_one, gsdcOmegaZMod_two, gsdcOmega_conj]
+  · rw [hn2, gsdcOmegaZMod_one, gsdcOmegaZMod_two, map_pow, gsdcOmega_conj]
+    calc (gsdcOmega ^ 2) ^ 2 = gsdcOmega ^ 3 * gsdcOmega := by ring
+      _ = 1 * gsdcOmega := by rw [h3]
+      _ = gsdcOmega := one_mul _
 
 private theorem gsdcOmegaZMod_eq_one_iff (g : ZMod 3) :
     gsdcOmegaZMod g = 1 ↔ g = 0 := by
-  fin_cases g
-  · simp [gsdcOmegaZMod]
-  · exact ⟨fun h => absurd (by simpa [gsdcOmegaZMod] using h) gsdcOmega_ne_one,
-      fun h => by contradiction⟩
-  · exact ⟨fun h => absurd (by simpa [gsdcOmegaZMod] using h) gsdcOmega_sq_ne_one,
-      fun h => by contradiction⟩
+  have h1ne : (1 : ZMod 3) ≠ 0 := by decide
+  have h2ne : (2 : ZMod 3) ≠ 0 := by decide
+  rcases gsdc_zmod3_cases g with rfl | rfl | rfl
+  · rw [gsdcOmegaZMod_zero]
+    exact ⟨fun _ => rfl, fun _ => rfl⟩
+  · rw [gsdcOmegaZMod_one]
+    exact ⟨fun h => absurd h gsdcOmega_ne_one, fun h => absurd h h1ne⟩
+  · rw [gsdcOmegaZMod_two]
+    exact ⟨fun h => absurd h gsdcOmega_sq_ne_one, fun h => absurd h h2ne⟩
 
 /-- Discrete 2-chain complex curvature (coboundary `d₁ A = ∂₂ᵀ A`) for a `ℤ₃` 1-cochain `A`. -/
 def gsdcCurvature {n₁ n₂ : ℕ} (d2 : Matrix (Fin n₁) (Fin n₂) (ZMod 3))
@@ -206,7 +235,7 @@ private theorem gsdc_phaseC_two_pi_int (q : ℤ) :
     Vibe.Base.RealAnalysis.phaseC (2 * Real.pi * (q : ℝ)) = 1 := by
   have hc2pi : Real.cos (2 * Real.pi) = 1 := by
     have h := Vibe.Base.RealAnalysis.cos_add_two_pi 0
-    simp at h
+    rw [zero_add, Real.cos_zero] at h
     exact h
   have hs2pi : Real.sin (2 * Real.pi) = 0 := by
     have h := Real.sin_sq_add_cos_sq (2 * Real.pi)
@@ -269,19 +298,42 @@ private theorem gsdc_phaseC_ne_one_of_open_two_pi (θ : ℝ) (h0 : 0 < θ) (h2pi
 private theorem gsdc_anomaly_phase_ne_one (N : ℕ) (hN : 2 ≤ N) (k : ℤ)
     (hndvd : ¬ ((N : ℤ) ∣ k)) :
     gsdcAnomalyPhase N k ≠ 1 := by
+  have hNposN : 0 < N := by omega
   have hNposZ : (0 : ℤ) < (N : ℤ) := by omega
   have hNposR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hNposZ
-  let q : ℤ := k / (N : ℤ)
-  let r : ℤ := k % (N : ℤ)
-  have hr_nonneg : 0 ≤ r := Int.emod_nonneg k (ne_of_gt hNposZ)
-  have hr_lt : r < (N : ℤ) := Int.emod_lt_of_pos k hNposZ
+  have hqr : ∃ (q r : ℤ), 0 ≤ r ∧ r < (N : ℤ) ∧ k = (N : ℤ) * q + r := by
+    cases k with
+    | ofNat m =>
+      have hdm := Nat.div_add_mod m N
+      have hlt : m % N < N := Nat.mod_lt m hNposN
+      refine ⟨((m / N : ℕ) : ℤ), ((m % N : ℕ) : ℤ), by omega, by omega, ?_⟩
+      change (m : ℤ) = (N : ℤ) * ((m / N : ℕ) : ℤ) + ((m % N : ℕ) : ℤ)
+      exact_mod_cast hdm.symm
+    | negSucc m =>
+      have hdm := Nat.div_add_mod (m + 1) N
+      have hlt : (m + 1) % N < N := Nat.mod_lt (m + 1) hNposN
+      have hns : Int.negSucc m = -((m + 1 : ℕ) : ℤ) := by
+        rw [Int.negSucc_eq]
+        push_cast
+        ring
+      by_cases hrem : (m + 1) % N = 0
+      · refine ⟨-(((m + 1) / N : ℕ) : ℤ), 0, le_rfl, by omega, ?_⟩
+        have hm : N * ((m + 1) / N) = m + 1 := by omega
+        have hmZ : (N : ℤ) * (((m + 1) / N : ℕ) : ℤ) = ((m + 1 : ℕ) : ℤ) := by
+          exact_mod_cast hm
+        linarith
+      · refine ⟨-((((m + 1) / N : ℕ) : ℤ) + 1), (N : ℤ) - (((m + 1) % N : ℕ) : ℤ),
+          by omega, by omega, ?_⟩
+        have hmZ : (N : ℤ) * (((m + 1) / N : ℕ) : ℤ) + (((m + 1) % N : ℕ) : ℤ) =
+            ((m + 1 : ℕ) : ℤ) := by
+          exact_mod_cast hdm
+        linarith
+  rcases hqr with ⟨q, r, hr_nonneg, hr_lt, hk_eq⟩
   have hr_ne : r ≠ 0 := by
     intro h0
-    exact hndvd (Int.dvd_of_emod_eq_zero h0)
+    apply hndvd
+    exact ⟨q, by linarith⟩
   have hr_pos : 0 < r := lt_of_le_of_ne hr_nonneg (Ne.symm hr_ne)
-  have hk_eq : k = (N : ℤ) * q + r := by
-    have h := Int.ediv_add_emod k (N : ℤ)
-    linarith
   have harg : 2 * Real.pi * (k : ℝ) / (N : ℝ) =
       2 * Real.pi * (q : ℝ) + 2 * Real.pi * (r : ℝ) / (N : ℝ) := by
     have hkR : (k : ℝ) = (N : ℝ) * (q : ℝ) + (r : ℝ) := by exact_mod_cast hk_eq
@@ -329,11 +381,11 @@ theorem thm_gsdc_one_form_z3_center_thooft_braiding_and_mixed_anomaly :
           gsdcOmegaZMod (g * gsdcLink C Λ) * gsdcThooftOp g Λ (gsdcWilsonOp C ψ) A) ∧
     (∀ g : ZMod 3, gsdcOmegaZMod g = 1 ↔ g = 0) ∧
     (∀ B : GsdcT4Flux, gsdcCupSquareT4 B % 2 = 0) ∧
-    (let B1 : GsdcT4Flux := ⟨1, 1, 0, 0, 0, 0⟩
-      gsdcPontryaginHalfT4 B1 = 1 ∧ gsdcCupSquareT4 B1 = 2 ∧
-      gsdcAnomalyPhase 2 (gsdcPontryaginHalfT4 B1) = -1 ∧
-      gsdcAnomalyPhase 2 (gsdcPontryaginHalfT4 B1) ≠ 1 ∧
-      gsdcAnomalyPhase 3 (gsdcCupSquareT4 B1) ≠ 1) ∧
+    (let B1 : GsdcT4Flux := ⟨1, 1, 0, 0, 0, 0⟩;
+     gsdcPontryaginHalfT4 B1 = 1 ∧ gsdcCupSquareT4 B1 = 2 ∧
+     gsdcAnomalyPhase 2 (gsdcPontryaginHalfT4 B1) = -1 ∧
+     gsdcAnomalyPhase 2 (gsdcPontryaginHalfT4 B1) ≠ 1 ∧
+     gsdcAnomalyPhase 3 (gsdcCupSquareT4 B1) ≠ 1) ∧
     (∀ (N : ℕ), 2 ≤ N → ∀ (k : ℤ), ¬ ((N : ℤ) ∣ k) →
       gsdcAnomalyPhase N k ≠ 1 ∧
       ∀ Z : ℂ, Z = gsdcAnomalyPhase N k * Z → Z = 0) := by
@@ -421,7 +473,8 @@ theorem thm_gsdc_one_form_z3_center_thooft_braiding_and_mixed_anomaly :
     have hN2ne : (-1 : ℂ) ≠ 1 := by
       intro h
       have hre := congrArg Complex.re h
-      simp at hre
+      simp only [Complex.neg_re, Complex.one_re] at hre
+      norm_num at hre
     have hN3ne : gsdcAnomalyPhase 3 2 ≠ 1 :=
       gsdc_anomaly_phase_ne_one 3 (by omega) 2 (by omega)
     rw [hP, hC]
@@ -487,6 +540,7 @@ private theorem gsdc_group_mul_right_cancel {G : Type*} (L : GsdcGroupLaw G) (a 
 private theorem gsdc_group_inv_mul {G : Type*} (L : GsdcGroupLaw G) (a b : G) :
     L.inv (L.mul a b) = L.mul (L.inv b) (L.inv a) := by
   rw [← gsdc_group_mul_right_cancel L _ _ (L.mul a b), L.inv_mul_cancel]
+  symm
   calc L.mul (L.mul (L.inv b) (L.inv a)) (L.mul a b)
       = L.mul (L.inv b) (L.mul (L.inv a) (L.mul a b)) := L.mul_assoc _ _ _
     _ = L.mul (L.inv b) (L.mul (L.mul (L.inv a) a) b) := by rw [← L.mul_assoc (L.inv a)]
@@ -550,8 +604,8 @@ def gsdcZ3Group : GsdcGroupLaw (ZMod 3) where
     `0 = e`, `1 = (123)`, `2 = (132)`, `3 = (12)`, `4 = (23)`, `5 = (13)`. -/
 def gsdcS3Mul (a b : Fin 6) : Fin 6 :=
   match a.val, b.val with
-  | 0, x => ⟨x, b.isLt⟩
-  | x, 0 => ⟨x, a.isLt⟩
+  | 0, _ => b
+  | _, 0 => a
   | 1, 1 => 2 | 1, 2 => 0 | 1, 3 => 5 | 1, 4 => 3 | 1, 5 => 4
   | 2, 1 => 0 | 2, 2 => 1 | 2, 3 => 4 | 2, 4 => 5 | 2, 5 => 3
   | 3, 1 => 4 | 3, 2 => 5 | 3, 3 => 0 | 3, 4 => 1 | 3, 5 => 2
@@ -584,9 +638,10 @@ private theorem gsdc_hopf_coassoc {G : Type*} [DecidableEq G] (f : G → ℝ) :
     gsdcHopfDeltaLeft f = gsdcHopfDeltaRight f := by
   funext ⟨a, b, c⟩
   unfold gsdcHopfDeltaLeft gsdcHopfDeltaRight gsdcHopfDelta
-  by_cases hab : a = b <;> by_cases hbc : b = c <;> simp [hab, hbc]
-  · intro hac; exact absurd (hab.trans hbc) hac
-  · intro hac; exact absurd (hab.symm.trans hac) hbc
+  dsimp only
+  by_cases hab : a = b
+  · subst hab; simp
+  · simp [hab]
 
 private theorem gsdc_hopf_counit {G : Type*} [Fintype G] [DecidableEq G] (f : G → ℝ) :
     (∀ b : G, ∑ a : G, gsdcHopfDelta f (a, b) = f b) ∧
@@ -620,9 +675,14 @@ private theorem gsdc_hopf_bialgebra {G : Type*} [Fintype G] [DecidableEq G]
             f g₁ * (if L.mul (L.inv g₁) x = L.mul (L.inv g₂) y then h (L.mul (L.inv g₁) x) else 0)
           else 0 := by
         intro g₂; split_ifs <;> ring
-      simp_rw [hterm, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-    rw [hcollapse, gsdc_group_mul_left_cancel L (L.inv g₁) x y]
-    split_ifs <;> ring
+      simp only [hterm, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+    rw [hcollapse]
+    by_cases hxy : x = y
+    · subst hxy
+      rw [ite_eq_left rfl, ite_eq_left rfl]
+    · have hmulne : L.mul (L.inv g₁) x ≠ L.mul (L.inv g₁) y :=
+        mt (gsdc_group_mul_left_cancel L (L.inv g₁) x y).mp hxy
+      rw [ite_eq_right hmulne, ite_eq_right hxy, mul_zero]
   simp_rw [hinner]
   by_cases hxy : x = y
   · simp [hxy]
@@ -642,13 +702,15 @@ private theorem gsdc_hopf_antipode {G : Type*} [Fintype G] [DecidableEq G]
     dsimp only
     have hcond : ∀ g : G, L.inv g = L.mul (L.inv g) k ↔ k = L.one := by
       intro g
-      have h1 : L.inv g = L.mul (L.inv g) L.one := (L.mul_one (L.inv g)).symm
-      conv_lhs => rw [h1]
-      rw [gsdc_group_mul_left_cancel L (L.inv g) L.one k]
-      exact eq_comm
+      constructor
+      · intro h
+        have h' : L.mul (L.inv g) L.one = L.mul (L.inv g) k := by rw [L.mul_one]; exact h
+        exact ((gsdc_group_mul_left_cancel L (L.inv g) L.one k).mp h').symm
+      · intro h
+        rw [h, L.mul_one]
     simp_rw [hcond]
     by_cases hk : k = L.one
-    · simp only [hk, ↓reduceIte]
+    · simp only [ite_eq_left hk]
       exact Fintype.sum_equiv invEquiv (fun g => f (L.inv g)) f (fun _ => rfl)
     · simp [hk]
   · funext k
@@ -657,24 +719,19 @@ private theorem gsdc_hopf_antipode {G : Type*} [Fintype G] [DecidableEq G]
     have hcond : ∀ g : G, g = L.inv (L.mul (L.inv g) k) ↔ k = L.one := by
       intro g
       rw [gsdc_group_inv_mul L (L.inv g) k, gsdc_group_inv_inv L g]
-      have h1 : g = L.mul L.one g := (L.one_mul g).symm
-      conv_lhs => rw [h1]
-      rw [gsdc_group_mul_right_cancel L L.one (L.inv k) g]
-      constructor
-      · intro h
-        have h2 := congrArg L.inv h
-        rw [gsdc_group_inv_inv L k] at h2
-        have h1inv : L.inv L.one = L.one := by
-          have := L.mul_one (L.inv L.one)
-          rw [L.inv_mul_cancel] at this
-          exact this.symm
-        rw [h1inv] at h2
-        exact h2.symm
-      · intro h
-        rw [h]
+      have h1inv : L.inv L.one = L.one := by
         have := L.mul_one (L.inv L.one)
         rw [L.inv_mul_cancel] at this
-        exact this
+        exact this.symm
+      constructor
+      · intro h
+        have h' : L.mul L.one g = L.mul (L.inv k) g := by rw [L.one_mul]; exact h
+        have h2 := (gsdc_group_mul_right_cancel L L.one (L.inv k) g).mp h'
+        have h3 := congrArg L.inv h2
+        rw [gsdc_group_inv_inv L k, h1inv] at h3
+        exact h3.symm
+      · intro h
+        rw [h, h1inv, L.one_mul]
     simp_rw [hcond]
     by_cases hk : k = L.one
     · simp [hk]
@@ -722,25 +779,31 @@ def gsdcPottsKerVec : ZMod 3 × ZMod 3 → ℂ :=
 private theorem gsdc_sum_omega_zmod (a : ZMod 3) :
     (∑ x : ZMod 3, gsdcOmegaZMod (x * a)) = if a = 0 then (3 : ℂ) else 0 := by
   have hcyc := gsdcOmega_cyclotomic
-  have h3 := gsdcOmega_pow_three
   have hsum : ∀ f : ZMod 3 → ℂ, (∑ x : ZMod 3, f x) = f 0 + f 1 + f 2 := by
     intro f
-    change (∑ x : Fin 3, f x) = f 0 + f 1 + f 2
-    rw [Fin.sum_univ_three]
-    ring
+    let e : Fin 3 ≃ ZMod 3 :=
+      { toFun := fun i => match i.val with | 0 => 0 | 1 => 1 | _ => 2
+        invFun := fun z => if z = 0 then 0 else if z = 1 then 1 else 2
+        left_inv := by decide
+        right_inv := by decide }
+    have h0 : e 0 = 0 := rfl
+    have h1 : e 1 = 1 := rfl
+    have h2 : e 2 = 2 := rfl
+    rw [← Fintype.sum_equiv e (fun i => f (e i)) f (fun _ => rfl), Fin.sum_univ_three,
+      h0, h1, h2]
   rw [hsum]
-  fin_cases a
-  · simp [gsdcOmegaZMod]; norm_num
-  · simp only [gsdcOmegaZMod]
-    change gsdcOmega ^ 0 + gsdcOmega ^ 1 + gsdcOmega ^ 2 = if (1 : ZMod 3) = 0 then 3 else 0
-    have hne : (1 : ZMod 3) ≠ 0 := by decide
-    simp only [hne, ↓reduceIte, pow_zero, pow_one]
+  have h1ne : (1 : ZMod 3) ≠ 0 := by decide
+  have h2ne : (2 : ZMod 3) ≠ 0 := by decide
+  have h22 : (2 : ZMod 3) * 2 = 1 := by decide
+  rcases gsdc_zmod3_cases a with rfl | rfl | rfl
+  · rw [mul_zero, mul_zero, mul_zero, gsdcOmegaZMod_zero, ite_eq_left (rfl : (0 : ZMod 3) = 0)]
+    norm_num
+  · rw [zero_mul, one_mul, mul_one, gsdcOmegaZMod_zero, gsdcOmegaZMod_one, gsdcOmegaZMod_two,
+      ite_eq_right h1ne]
     exact hcyc
-  · simp only [gsdcOmegaZMod]
-    change gsdcOmega ^ 0 + gsdcOmega ^ 2 + gsdcOmega ^ 1 = if (2 : ZMod 3) = 0 then 3 else 0
-    have hne : (2 : ZMod 3) ≠ 0 := by decide
-    simp only [hne, ↓reduceIte, pow_zero, pow_one]
-    linear_combination hcyc + 0 * h3
+  · rw [zero_mul, one_mul, h22, gsdcOmegaZMod_zero, gsdcOmegaZMod_two, gsdcOmegaZMod_one,
+      ite_eq_right h2ne]
+    linear_combination hcyc
 
 private theorem gsdc_potts_eta_sq_apply (t s : ZMod 3 × ZMod 3) :
     (gsdcPottsEta ^ 2) t s = if t = (s.1 + 2, s.2 + 2) then 1 else 0 := by
@@ -751,7 +814,7 @@ private theorem gsdc_potts_eta_sq_apply (t s : ZMod 3 × ZMod 3) :
     intro v
     simp only [gsdcPottsEta, Matrix.of_apply]
     split_ifs <;> ring
-  simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+  simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   simp only [gsdcPottsEta, Matrix.of_apply]
   have hpair : (s.1 + 1 + 1, s.2 + 1 + 1) = (s.1 + 2, s.2 + 2) := by
     ext <;> ring
@@ -766,49 +829,67 @@ private theorem gsdc_potts_eta_cube : gsdcPottsEta ^ 3 = 1 := by
     intro v
     simp only [gsdcPottsEta, Matrix.of_apply]
     split_ifs <;> ring
-  simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, gsdc_potts_eta_sq_apply]
+  simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  rw [gsdc_potts_eta_sq_apply]
   have h3 : (s.1 + 1 + 2, s.2 + 1 + 2) = s := by
-    rcases s with ⟨a, b⟩
-    ext
-    · fin_cases a <;> decide
-    · fin_cases b <;> decide
+    have hadd : ∀ z : ZMod 3, z + 1 + 2 = z := by decide
+    exact Prod.ext (hadd s.1) (hadd s.2)
   rw [h3, Matrix.one_apply]
 
 private theorem gsdc_potts_sum_eta_apply (t s : ZMod 3 × ZMod 3) :
-    (1 + gsdcPottsEta + gsdcPottsEta ^ 2) t s =
+    ((1 : Matrix (ZMod 3 × ZMod 3) (ZMod 3 × ZMod 3) ℂ) + gsdcPottsEta + gsdcPottsEta ^ 2) t s =
       if t.2 - t.1 = s.2 - s.1 then (1 : ℂ) else 0 := by
-  simp only [Matrix.add_apply, Matrix.one_apply, gsdcPottsEta, Matrix.of_apply,
-    gsdc_potts_eta_sq_apply]
+  rw [Matrix.add_apply, Matrix.add_apply, Matrix.one_apply, gsdc_potts_eta_sq_apply]
+  simp only [gsdcPottsEta, Matrix.of_apply]
   rcases t with ⟨t0, t1⟩
   rcases s with ⟨s0, s1⟩
+  dsimp only
   have h1ne : (1 : ZMod 3) ≠ 0 := by decide
   have h2ne : (2 : ZMod 3) ≠ 0 := by decide
   have h12ne : (1 : ZMod 3) ≠ 2 := by decide
   generalize ha : t0 - s0 = a
   have ht0 : t0 = s0 + a := by linear_combination ha
   subst ht0
-  fin_cases a
-  · simp only [add_zero, Prod.mk.injEq, true_and]
-    have hn1 : s0 ≠ s0 + 1 := fun h => h1ne (by linear_combination -h)
+  rcases gsdc_zmod3_cases a with rfl | rfl | rfl
+  · have hn1 : s0 ≠ s0 + 1 := fun h => h1ne (by linear_combination -h)
     have hn2 : s0 ≠ s0 + 2 := fun h => h2ne (by linear_combination -h)
-    simp only [hn1, hn2, false_and, ↓reduceIte, add_zero]
-    have heq : (t1 - s0 = s1 - s0) ↔ (t1 = s1) := by
-      constructor <;> intro h <;> linear_combination h
-    simp only [heq]
-  · simp only [Prod.mk.injEq, true_and]
-    have hn0 : s0 + 1 ≠ s0 := fun h => h1ne (by linear_combination h)
+    have hne1 : (s0, t1) ≠ (s0 + 1, s1 + 1) := fun h => hn1 (congrArg Prod.fst h)
+    have hne2 : (s0, t1) ≠ (s0 + 2, s1 + 2) := fun h => hn2 (congrArg Prod.fst h)
+    have heq0 : ((s0, t1) = (s0, s1)) ↔ (t1 - s0 = s1 - s0) := by
+      constructor
+      · intro h
+        have ht1 : t1 = s1 := congrArg Prod.snd h
+        rw [ht1]
+      · intro h
+        exact Prod.ext rfl (by linear_combination h)
+    rw [add_zero, ite_eq_right hne1, ite_eq_right hne2, add_zero, add_zero]
+    simp only [heq0]
+  · have hn0 : s0 + 1 ≠ s0 := fun h => h1ne (by linear_combination h)
     have hn2 : s0 + 1 ≠ s0 + 2 := fun h => h12ne (by linear_combination h)
-    simp only [hn0, hn2, false_and, ↓reduceIte, zero_add, add_zero]
-    have heq : (t1 - (s0 + 1) = s1 - s0) ↔ (t1 = s1 + 1) := by
-      constructor <;> intro h <;> linear_combination h
-    simp only [heq]
-  · simp only [Prod.mk.injEq, true_and]
-    have hn0 : s0 + 2 ≠ s0 := fun h => h2ne (by linear_combination h)
+    have hne0 : (s0 + 1, t1) ≠ (s0, s1) := fun h => hn0 (congrArg Prod.fst h)
+    have hne2 : (s0 + 1, t1) ≠ (s0 + 2, s1 + 2) := fun h => hn2 (congrArg Prod.fst h)
+    have heq1 : ((s0 + 1, t1) = (s0 + 1, s1 + 1)) ↔ (t1 - (s0 + 1) = s1 - s0) := by
+      constructor
+      · intro h
+        have ht1 := congrArg Prod.snd h
+        linear_combination ht1
+      · intro h
+        exact Prod.ext rfl (by linear_combination h)
+    rw [ite_eq_right hne0, ite_eq_right hne2, zero_add, add_zero]
+    simp only [heq1]
+  · have hn0 : s0 + 2 ≠ s0 := fun h => h2ne (by linear_combination h)
     have hn1 : s0 + 2 ≠ s0 + 1 := fun h => h12ne (by linear_combination -h)
-    simp only [hn0, hn1, false_and, ↓reduceIte, zero_add]
-    have heq : (t1 - (s0 + 2) = s1 - s0) ↔ (t1 = s1 + 2) := by
-      constructor <;> intro h <;> linear_combination h
-    simp only [heq]
+    have hne0 : (s0 + 2, t1) ≠ (s0, s1) := fun h => hn0 (congrArg Prod.fst h)
+    have hne1 : (s0 + 2, t1) ≠ (s0 + 1, s1 + 1) := fun h => hn1 (congrArg Prod.fst h)
+    have heq2 : ((s0 + 2, t1) = (s0 + 2, s1 + 2)) ↔ (t1 - (s0 + 2) = s1 - s0) := by
+      constructor
+      · intro h
+        have ht1 := congrArg Prod.snd h
+        linear_combination ht1
+      · intro h
+        exact Prod.ext rfl (by linear_combination h)
+    rw [ite_eq_right hne0, ite_eq_right hne1, zero_add, zero_add]
+    simp only [heq2]
 
 private theorem gsdc_potts_kw_dag_kw :
     gsdcPottsKWᴴ * gsdcPottsKW = (3 : ℂ) • gsdcPottsPSym := by
@@ -850,27 +931,34 @@ private theorem gsdc_potts_kw_dag_kw :
   rw [gsdc_sum_omega_zmod, gsdc_sum_omega_zmod]
   by_cases h : s'.2 - s'.1 = s.2 - s.1
   · have hd : (s.2 - s.1) - (s'.2 - s'.1) = 0 := sub_eq_zero.mpr h.symm
-    simp only [h, hd, neg_zero, ↓reduceIte]
+    have hnd : -((s.2 - s.1) - (s'.2 - s'.1)) = 0 := by rw [hd, neg_zero]
+    rw [ite_eq_left hd, ite_eq_left hnd, ite_eq_left h]
     push_cast
     ring
   · have hd : (s.2 - s.1) - (s'.2 - s'.1) ≠ 0 := fun h0 => h (sub_eq_zero.mp h0).symm
     have hnd : -((s.2 - s.1) - (s'.2 - s'.1)) ≠ 0 := neg_ne_zero.mpr hd
-    simp only [h, hd, hnd, ↓reduceIte, mul_zero]
+    rw [ite_eq_right hd, ite_eq_right hnd, ite_eq_right h, mul_zero, mul_zero]
 
 private theorem gsdc_potts_kw_sq :
     gsdcPottsKW * gsdcPottsKW = (1 + gsdcPottsEta + gsdcPottsEta ^ 2) * gsdcPottsShift := by
   ext u s
   rw [Matrix.mul_apply, Matrix.mul_apply, Fintype.sum_prod_type]
   have hrhs :
-      (∑ v : ZMod 3 × ZMod 3, (1 + gsdcPottsEta + gsdcPottsEta ^ 2) u v * gsdcPottsShift v s) =
+      (∑ v : ZMod 3 × ZMod 3,
+        ((1 : Matrix (ZMod 3 × ZMod 3) (ZMod 3 × ZMod 3) ℂ) + gsdcPottsEta + gsdcPottsEta ^ 2) u v *
+          gsdcPottsShift v s) =
       if u.2 - u.1 = s.1 - s.2 then (1 : ℂ) else 0 := by
     have hterm : ∀ v : ZMod 3 × ZMod 3,
-        (1 + gsdcPottsEta + gsdcPottsEta ^ 2) u v * gsdcPottsShift v s =
-        if v = (s.2, s.1) then (1 + gsdcPottsEta + gsdcPottsEta ^ 2) u v else 0 := by
+        ((1 : Matrix (ZMod 3 × ZMod 3) (ZMod 3 × ZMod 3) ℂ) + gsdcPottsEta + gsdcPottsEta ^ 2) u v *
+          gsdcPottsShift v s =
+        if v = (s.2, s.1) then
+          ((1 : Matrix (ZMod 3 × ZMod 3) (ZMod 3 × ZMod 3) ℂ) + gsdcPottsEta + gsdcPottsEta ^ 2) u v
+        else 0 := by
       intro v
       simp only [gsdcPottsShift, Matrix.of_apply]
       split_ifs <;> ring
-    simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, gsdc_potts_sum_eta_apply]
+    simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    rw [gsdc_potts_sum_eta_apply]
   rw [hrhs]
   have hlhs : ∀ t0 t1 : ZMod 3,
       gsdcPottsKW u (t0, t1) * gsdcPottsKW (t0, t1) s =
@@ -901,7 +989,8 @@ private theorem gsdc_potts_kw_sq :
   rw [gsdc_sum_omega_zmod, gsdc_sum_omega_zmod]
   by_cases h : u.2 - u.1 = s.1 - s.2
   · have he : (u.2 - u.1) + (s.2 - s.1) = 0 := by rw [h]; ring
-    simp only [h, he, neg_zero, ↓reduceIte]
+    have hne : -((u.2 - u.1) + (s.2 - s.1)) = 0 := by rw [he, neg_zero]
+    rw [ite_eq_left he, ite_eq_left hne, ite_eq_left h]
     push_cast
     ring
   · have he : (u.2 - u.1) + (s.2 - s.1) ≠ 0 := by
@@ -909,7 +998,7 @@ private theorem gsdc_potts_kw_sq :
       apply h
       linear_combination h0
     have hne : -((u.2 - u.1) + (s.2 - s.1)) ≠ 0 := neg_ne_zero.mpr he
-    simp only [h, he, hne, ↓reduceIte, mul_zero]
+    rw [ite_eq_right he, ite_eq_right hne, ite_eq_right h, mul_zero, mul_zero]
 
 private theorem gsdc_potts_kw_comm_hsd :
     gsdcPottsKW * gsdcPottsHSD = gsdcPottsHSD * gsdcPottsKW := by
@@ -926,7 +1015,7 @@ private theorem gsdc_potts_kw_comm_hsd :
         intro v
         simp only [gsdcPottsHBond, Matrix.of_apply]
         split_ifs <;> ring
-      simp_rw [hterm, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+      simp only [hterm, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     have hrhs :
         (∑ v : ZMod 3 × ZMod 3, gsdcPottsHTrans t v * gsdcPottsKW v s) =
         gsdcPottsKW (t.1 - 1, t.2) s + gsdcPottsKW (t.1 - 2, t.2) s +
@@ -959,13 +1048,11 @@ private theorem gsdc_potts_kw_comm_hsd :
           simp only [Prod.mk.injEq]; constructor
           · rintro ⟨rfl, rfl⟩; exact ⟨rfl, by ring⟩
           · rintro ⟨rfl, rfl⟩; exact ⟨rfl, by ring⟩
-        simp only [e1, e2, e3, e4]
-        split_ifs <;> ring
-      simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+        simp only [e1, e2, e3, e4, add_mul, ite_mul, one_mul, zero_mul]
+      simp only [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     rw [hlhs, hrhs]
     simp only [gsdcPottsKW, Matrix.of_apply]
-    have h2eq : ∀ z : ZMod 3, -(2 : ZMod 3) * z = z := by
-      intro z; fin_cases z <;> decide
+    have h2eq : ∀ z : ZMod 3, -(2 : ZMod 3) * z = z := by decide
     have a1 : (t.1 - 1) * (s.2 - s.1) + t.2 * (s.1 - s.2) =
         (t.1 * (s.2 - s.1) + t.2 * (s.1 - s.2)) + (s.1 - s.2) := by ring
     have a2 : (t.1 - 2) * (s.2 - s.1) + t.2 * (s.1 - s.2) =
@@ -976,7 +1063,8 @@ private theorem gsdc_potts_kw_comm_hsd :
     have a4 : t.1 * (s.2 - s.1) + (t.2 - 2) * (s.1 - s.2) =
         (t.1 * (s.2 - s.1) + t.2 * (s.1 - s.2)) + (s.1 - s.2) := by
       have hz := h2eq (s.1 - s.2); linear_combination hz
-    rw [a1, a2, a3, a4, gsdcOmegaZMod_add, gsdcOmegaZMod_add, gsdcOmegaZMod_add, gsdcOmegaZMod_add]
+    rw [a1, a2, a3, a4]
+    simp_rw [gsdcOmegaZMod_add]
     ring
   have h2 : gsdcPottsKW * gsdcPottsHTrans = gsdcPottsHBond * gsdcPottsKW := by
     ext t s
@@ -994,7 +1082,7 @@ private theorem gsdc_potts_kw_comm_hsd :
         by_cases h : t = v
         · subst h; simp
         · simp [h]
-      simp_rw [hterm, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+      simp only [hterm, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
     have hlhs :
         (∑ v : ZMod 3 × ZMod 3, gsdcPottsKW t v * gsdcPottsHTrans v s) =
         gsdcPottsKW t (s.1 + 1, s.2) + gsdcPottsKW t (s.1 + 2, s.2) +
@@ -1006,13 +1094,11 @@ private theorem gsdc_potts_kw_comm_hsd :
           (if v = (s.1, s.2 + 1) then gsdcPottsKW t v else 0) +
           (if v = (s.1, s.2 + 2) then gsdcPottsKW t v else 0) := by
         intro v
-        simp only [gsdcPottsHTrans, Matrix.of_apply]
-        split_ifs <;> ring
-      simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+        simp only [gsdcPottsHTrans, Matrix.of_apply, mul_add, mul_ite, mul_one, mul_zero]
+      simp only [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     rw [hlhs, hrhs]
     simp only [gsdcPottsKW, Matrix.of_apply]
-    have h2eq : ∀ z : ZMod 3, (2 : ZMod 3) * z = -z := by
-      intro z; fin_cases z <;> decide
+    have h2eq : ∀ z : ZMod 3, (2 : ZMod 3) * z = -z := by decide
     have b1 : t.1 * (s.2 - (s.1 + 1)) + t.2 * ((s.1 + 1) - s.2) =
         (t.1 * (s.2 - s.1) + t.2 * (s.1 - s.2)) + (t.2 - t.1) := by ring
     have b2 : t.1 * (s.2 - (s.1 + 2)) + t.2 * ((s.1 + 2) - s.2) =
@@ -1023,7 +1109,8 @@ private theorem gsdc_potts_kw_comm_hsd :
     have b4 : t.1 * ((s.2 + 2) - s.1) + t.2 * (s.1 - (s.2 + 2)) =
         (t.1 * (s.2 - s.1) + t.2 * (s.1 - s.2)) + (t.2 - t.1) := by
       have hz := h2eq (t.1 - t.2); linear_combination hz
-    rw [b1, b2, b3, b4, gsdcOmegaZMod_add, gsdcOmegaZMod_add, gsdcOmegaZMod_add, gsdcOmegaZMod_add]
+    rw [b1, b2, b3, b4]
+    simp_rw [gsdcOmegaZMod_add]
     ring
   unfold gsdcPottsHSD
   rw [Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_add, Matrix.add_mul, h1, h2, add_comm]
@@ -1074,18 +1161,20 @@ theorem thm_gsdc_hopf_algebra_and_noninvertible_z3_fusion :
       unfold gsdcPottsKerVec
       have hne : ((0 : ZMod 3), (0 : ZMod 3)) ≠ (1, 1) := by decide
       by_cases h0 : s = (0, 0)
-      · subst h0; simp [hne]
+      · subst h0
+        simp only [ite_true, ite_eq_right hne, mul_one, add_zero]
       · by_cases h1 : s = (1, 1)
-        · subst h1; simp [h0]
-        · simp [h0, h1]
-    simp_rw [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+        · subst h1
+          simp only [ite_eq_right h0, ite_true, mul_neg_one, zero_add]
+        · simp only [ite_eq_right h0, ite_eq_right h1, mul_zero, add_zero]
+    simp only [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     simp [gsdcPottsKW]
   have hNonInv :
       ∀ M : Matrix (ZMod 3 × ZMod 3) (ZMod 3 × ZMod 3) ℂ, M * gsdcPottsKW ≠ 1 := by
     intro M hM
     have hv : (M * gsdcPottsKW).mulVec gsdcPottsKerVec = gsdcPottsKerVec := by
       rw [hM, Matrix.one_mulVec]
-    rw [Matrix.mulVec_mulVec, hKerZero, Matrix.mulVec_zero] at hv
+    rw [← Matrix.mulVec_mulVec, hKerZero, Matrix.mulVec_zero] at hv
     exact hKerNe hv.symm
   refine ⟨?_, ?_, ?_⟩
   · intro G _ _ L f h
@@ -1165,7 +1254,7 @@ private theorem gsdc_mandelstam_stu_zero (lam lamT : Fin 4 → ℂ × ℂ)
   dsimp only
   have h1 := gsdc_momcons_contract lam lamT hmc (lam 0) (lamT 0)
   simp only [Fin.sum_univ_four] at h1
-  have h00 : gsdcAngle (lam 0) (lam 0) = 0 := by simp [gsdcAngle]
+  have h00 : gsdcAngle (lam 0) (lam 0) = 0 := by unfold gsdcAngle; ring
   rw [h00, zero_mul, zero_add] at h1
   rcases hmc with ⟨hc00, hc01, hc10, hc11⟩
   simp only [Fin.sum_univ_four] at hc00 hc01 hc10 hc11
@@ -1253,7 +1342,6 @@ theorem thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors :
     have hstu := gsdc_mandelstam_stu_zero lam lamT hmc
     refine ⟨hstu, ?_⟩
     intro h01 h12 h23 h30 h02 h13 hs ht hu
-    dsimp only
     have h21 : gsdcAngle (lam 2) (lam 1) ≠ 0 := by
       intro h; apply h12; unfold gsdcAngle at h ⊢; linear_combination -h
     have h32 : gsdcAngle (lam 3) (lam 2) ≠ 0 := by
@@ -1265,8 +1353,8 @@ theorem thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors :
         gsdcAngle (lam 0) (lam 2) * gsdcSquare (lamT 2) (lamT 0) * gsdcParkeTaylor4 lam 0 2 1 3 := by
       have hmc40 := gsdc_momcons_contract lam lamT hmc (lam 3) (lamT 0)
       simp only [Fin.sum_univ_four] at hmc40
-      have h33 : gsdcAngle (lam 3) (lam 3) = 0 := by simp [gsdcAngle]
-      have h00 : gsdcSquare (lamT 0) (lamT 0) = 0 := by simp [gsdcSquare]
+      have h33 : gsdcAngle (lam 3) (lam 3) = 0 := by unfold gsdcAngle; ring
+      have h00 : gsdcSquare (lamT 0) (lamT 0) = 0 := by unfold gsdcSquare; ring
       rw [h33, h00, mul_zero, zero_mul, zero_add, add_zero] at hmc40
       have hrel :
           gsdcAngle (lam 1) (lam 3) * gsdcSquare (lamT 1) (lamT 0) =
@@ -1294,8 +1382,8 @@ theorem thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors :
         gsdcAngle (lam 1) (lam 2) * gsdcSquare (lamT 2) (lamT 1) * gsdcParkeTaylor4 lam 0 1 2 3 := by
       have hmc42 := gsdc_momcons_contract lam lamT hmc (lam 3) (lamT 2)
       simp only [Fin.sum_univ_four] at hmc42
-      have h33 : gsdcAngle (lam 3) (lam 3) = 0 := by simp [gsdcAngle]
-      have h22 : gsdcSquare (lamT 2) (lamT 2) = 0 := by simp [gsdcSquare]
+      have h33 : gsdcAngle (lam 3) (lam 3) = 0 := by unfold gsdcAngle; ring
+      have h22 : gsdcSquare (lamT 2) (lamT 2) = 0 := by unfold gsdcSquare; ring
       rw [h33, h22, mul_zero, zero_mul, add_zero, add_zero] at hmc42
       have hrel :
           gsdcAngle (lam 3) (lam 0) * gsdcSquare (lamT 2) (lamT 0) =
@@ -1329,24 +1417,26 @@ theorem thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors :
     set A1243 := gsdcParkeTaylor4 lam 0 1 3 2
     set C := A1234 / u
     have hA1234_C : A1234 = u * C := by
-      simp only [C]; field_simp [hu]
-    have hA1243_C : A1243 = t * C := by
       simp only [C]
-      have h1 : u * A1243 = t * A1234 := hbcj2
-      field_simp [hu]
-      linear_combination h1
+      exact (mul_div_cancel₀ A1234 hu).symm
+    have hA1243_C : A1243 = t * C := by
+      have h1 : u * A1243 = u * (t * C) := by
+        calc u * A1243 = t * A1234 := hbcj2
+          _ = t * (u * C) := by rw [hA1234_C]
+          _ = u * (t * C) := by ring
+      exact mul_left_cancel₀ hu h1
     have hns_s : gsdcBcjNs s t u C / s = (1 / 3 : ℂ) * (u - t) * C := by
-      unfold gsdcBcjNs; push_cast; field_simp [hs]
+      unfold gsdcBcjNs; rw [div_eq_iff hs]; push_cast; ring
     have hnt_t : gsdcBcjNt s t u C / t = (1 / 3 : ℂ) * (s - u) * C := by
-      unfold gsdcBcjNt; push_cast; field_simp [ht]
+      unfold gsdcBcjNt; rw [div_eq_iff ht]; push_cast; ring
     have hnu_u : gsdcBcjNu s t u C / u = (1 / 3 : ℂ) * (t - s) * C := by
-      unfold gsdcBcjNu; push_cast; field_simp [hu]
+      unfold gsdcBcjNu; rw [div_eq_iff hu]; push_cast; ring
     have hns2_s : gsdcBcjNs s t u C ^ 2 / s = (1 / 9 : ℂ) * s * (u - t) ^ 2 * C ^ 2 := by
-      unfold gsdcBcjNs; push_cast; field_simp [hs]; ring
+      unfold gsdcBcjNs; rw [div_eq_iff hs]; push_cast; ring
     have hnt2_t : gsdcBcjNt s t u C ^ 2 / t = (1 / 9 : ℂ) * t * (s - u) ^ 2 * C ^ 2 := by
-      unfold gsdcBcjNt; push_cast; field_simp [ht]; ring
+      unfold gsdcBcjNt; rw [div_eq_iff ht]; push_cast; ring
     have hnu2_u : gsdcBcjNu s t u C ^ 2 / u = (1 / 9 : ℂ) * u * (t - s) ^ 2 * C ^ 2 := by
-      unfold gsdcBcjNu; push_cast; field_simp [hu]; ring
+      unfold gsdcBcjNu; rw [div_eq_iff hu]; push_cast; ring
     refine ⟨hbcj1, hbcj2, ?_, ?_, ?_, ?_, ?_⟩
     · unfold gsdcBcjNs gsdcBcjNt gsdcBcjNu
       ring
@@ -1391,7 +1481,7 @@ theorem thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors :
 /-! ## Section 4: 4D Maxwell `SL(2, ℤ)` Electric-Magnetic Duality and `BMS₄` Semidirect-Product Algebra -/
 
 /-- 4D Maxwell electromagnetic energy density `u(E, B) = (|E|² + |B|²) / 2`. -/
-def gsdcMaxwellEnergy (E B : Fin 3 → ℝ) : ℝ :=
+noncomputable def gsdcMaxwellEnergy (E B : Fin 3 → ℝ) : ℝ :=
   ((∑ i : Fin 3, E i ^ 2) + (∑ i : Fin 3, B i ^ 2)) / 2
 
 /-- 4D Maxwell Poynting vector `S(E, B) = E × B`. -/
@@ -1467,11 +1557,30 @@ private theorem gsdc_bms_harmonic_dim_eq (L : ℕ) :
 
 private theorem gsdc_six_cancel {M : Type*} [AddCommGroup M] (x₁ x₂ x₃ x₄ x₅ x₆ : M) :
     ((x₁ - x₂) - (x₃ - x₄)) + ((x₃ - x₅) - (x₆ - x₂)) + ((x₆ - x₄) - (x₁ - x₅)) = 0 := by
+  have hswap : ∀ a b c d : M, (a - b) + (c - d) = (a - d) + (c - b) := by
+    intro a b c d
+    simp only [sub_eq_add_neg, add_assoc]
+    rw [add_left_comm (-b) c (-d), add_comm (-b) (-d), ← add_left_comm (-d) c (-b)]
+  have hcancelR : ∀ a b c : M, (a - c) - (b - c) = a - b := by
+    intro a b c
+    rw [sub_eq_add_neg (a - c), sub_eq_add_neg b c, neg_add_rev, neg_neg,
+      sub_eq_add_neg a c, add_assoc, ← add_assoc (-c) c (-b), neg_add_cancel, zero_add,
+      ← sub_eq_add_neg]
+  have hcancelL : ∀ a b c : M, (a - b) - (a - c) = c - b := by
+    intro a b c
+    rw [sub_eq_add_neg (a - b), sub_eq_add_neg a c, neg_add_rev, neg_neg,
+      sub_eq_add_neg a b, add_comm a (-b), add_assoc, add_left_comm a c (-a),
+      add_neg_cancel, add_zero, add_comm (-b) c, ← sub_eq_add_neg]
   calc ((x₁ - x₂) - (x₃ - x₄)) + ((x₃ - x₅) - (x₆ - x₂)) + ((x₆ - x₄) - (x₁ - x₅))
-      = ((x₁ + -x₁) + (x₂ + -x₂)) + ((x₃ + -x₃) + (x₄ + -x₄)) + ((x₅ + -x₅) + (x₆ + -x₆)) := by
-        simp only [sub_eq_add_neg, neg_add_rev, neg_neg]
-        ac_rfl
-    _ = 0 := by simp
+      = (((x₁ - x₂) - (x₆ - x₂)) + ((x₃ - x₅) - (x₃ - x₄))) + ((x₆ - x₄) - (x₁ - x₅)) := by
+        rw [hswap (x₁ - x₂) (x₃ - x₄) (x₃ - x₅) (x₆ - x₂)]
+    _ = ((x₁ - x₆) + (x₄ - x₅)) + ((x₆ - x₄) - (x₁ - x₅)) := by
+        rw [hcancelR x₁ x₆ x₂, hcancelL x₃ x₅ x₄]
+    _ = (((x₁ - x₆) + (x₆ - x₄)) + (x₄ - x₅)) - (x₁ - x₅) := by
+        rw [← add_sub_assoc, add_assoc (x₁ - x₆), add_comm (x₄ - x₅), ← add_assoc]
+    _ = (x₁ - x₅) - (x₁ - x₅) := by
+        rw [sub_add_sub_cancel x₁ x₆ x₄, sub_add_sub_cancel x₁ x₄ x₅]
+    _ = 0 := sub_self _
 
 /-- **Headline Theorem 4 (4D Maxwell `SL(2, ℤ)` Duality and `BMS₄` Semidirect-Product Algebra):**
     1. Exact 4D Maxwell energy density and Poynting vector invariance under both the discrete
@@ -1536,11 +1645,13 @@ theorem thm_gsdc_maxwell_sl2z_duality_and_bms_algebra :
       linear_combination
         ((E 0 ^ 2 + E 1 ^ 2 + E 2 ^ 2 + B 0 ^ 2 + B 1 ^ 2 + B 2 ^ 2) / 2) * hsc
     · ext i
-      fin_cases i <;> simp only [gsdcMaxwellPoynting, gsdcEmDualRot, Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val]
-      · linear_combination (E 1 * B 2 - E 2 * B 1) * hsc
-      · linear_combination (E 2 * B 0 - E 0 * B 2) * hsc
-      · linear_combination (E 0 * B 1 - E 1 * B 0) * hsc
+      fin_cases i
+      · simp [gsdcMaxwellPoynting, gsdcEmDualRot]
+        linear_combination (E 1 * B 2 - E 2 * B 1) * hsc
+      · simp [gsdcMaxwellPoynting, gsdcEmDualRot]
+        linear_combination (E 2 * B 0 - E 0 * B 2) * hsc
+      · simp [gsdcMaxwellPoynting, gsdcEmDualRot]
+        linear_combination (E 0 * B 1 - E 1 * B 0) * hsc
   · refine ⟨by simp [gsdcSL2S, Matrix.det_fin_two], by simp [gsdcSL2T, Matrix.det_fin_two], ?_, ?_⟩
     · ext i j
       rw [sq, Matrix.mul_apply]
@@ -1564,7 +1675,8 @@ theorem thm_gsdc_maxwell_sl2z_duality_and_bms_algebra :
       · subst hc
         simp only [Int.cast_zero, zero_mul, zero_add] at h0
         have hd0 : d = 0 := by exact_mod_cast h0
-        omega
+        rw [hd0, mul_zero, mul_zero, sub_zero] at hdet
+        norm_num at hdet
       · have him0 := congrArg Complex.im h0
         simp only [Complex.add_im, Complex.mul_im, Complex.intCast_re, Complex.intCast_im,
           Complex.zero_im, zero_mul, add_zero] at him0
@@ -1759,13 +1871,13 @@ theorem thm_gsdc_kauffman_bracket_skyrmion_winding_and_large_n :
   · unfold gsdcSkyrmePhi
     have hc2pi : Real.cos (2 * Real.pi) = 1 := by
       have h := Vibe.Base.RealAnalysis.cos_add_two_pi 0
-      simp at h
+      rw [zero_add, Real.cos_zero] at h
       exact h
     have hs2pi : Real.sin (2 * Real.pi) = 0 := by
       have h := Real.sin_sq_add_cos_sq (2 * Real.pi)
       rw [hc2pi] at h
       nlinarith
-    rw [hs2pi, mul_zero, Real.sin_zero]
+    rw [hs2pi, show (2 : ℝ) * 0 = 0 by ring, Real.sin_zero]
     ring
   · intro r f fp hr ⟨heq, hfp⟩
     have hfp_val : fp = -1 := by linarith

@@ -28,7 +28,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Algebraic QFT, Modular Localization, Wigner Little Groups and Scattering Completeness
 
-Scope: Discrete Haag-Kastler local net axioms (isotony, Einstein microcausality at propagation speed c = 1, and causal-diamond time-slice equivalence with a non-vacuous QCA witness) and finite-dimensional GNS representation theorem (positivity, complex Cauchy-Schwarz, left-ideal closure, *-representation, and cyclic vector); finite-dimensional Tomita-Takesaki modular operator, antiunitary modular conjugation, polar decomposition, modular automorphism group, exact KMS periodicity, Reeh-Schlieder cyclicity and separating equivalence iff full rank, and Type I finite-entropy ceiling versus continuum UV divergence scaling; Wigner massive SO(3) and massless iso(2) Lorentz little groups with complete null-stabilizer characterization and free-field 3+1D spin-statistics algebraic obstructions for scalar and Dirac fields; exact 2x2 Schwinger-Keldysh contour identity, Larkin-Ovchinnikov Keldysh rotation, bosonic KMS fluctuation-dissipation theorem, discrete Gross-Pitaevskii U(1) invariance, and exact Bogoliubov phonon dispersion IR/UV envelopes; discrete weighted sequence Gelfand triple norm ordering, continuous dual pairing, plane-wave membership separation, and finite-dimensional scattering asymptotic completeness with unitary S-matrix and bound-state orthogonality.
+Scope: Discrete Haag-Kastler local net axioms (isotony, Einstein microcausality at propagation speed c = 1, and causal-diamond time-slice equivalence with a non-vacuous QCA witness) and finite-dimensional GNS representation theorem (positivity, complex Cauchy-Schwarz, left-ideal closure, *-representation, and cyclic vector). Finite-dimensional Tomita-Takesaki modular operator, antiunitary modular conjugation, polar decomposition, modular automorphism group, exact KMS periodicity, finite-dimensional full-rank bipartite cyclicity and separating equivalence (Reeh-Schlieder), and Type I finite-entropy ceiling versus continuum UV entropy divergence scaling. Wigner massive SO(3) and massless iso(2) Lorentz little groups with complete null-stabilizer characterization and free-field 3+1D spin-statistics algebraic obstructions for scalar and Dirac fields. Exact 2x2 Schwinger-Keldysh contour identity, Larkin-Ovchinnikov Keldysh rotation, bosonic KMS fluctuation-dissipation theorem, discrete Gross-Pitaevskii U(1) invariance, and exact Bogoliubov phonon dispersion IR/UV envelopes. Discrete weighted sequence Gelfand triple norm ordering, continuous dual pairing, plane-wave membership separation, and finite-dimensional scattering asymptotic completeness with unitary S-matrix and bound-state orthogonality.
 Does not prove: Continuum interacting 3+1D Haag-Kastler or Wightman QFT construction, continuum Type III_1 von Neumann factor construction without a UV cutoff, derivation of local geometric Bisognano-Wichmann modular Hamiltonians for strongly interacting many-body states (where dynamical 6-qutrit clusters exhibit 81.67% 3-body nonlocal modular weight), continuum Haag-Ruelle scattering theory, or many-body thermalization on non-amenable hyperbolic balls.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization bridging `Vibe.Base.LinearAlgebra` and
@@ -46,8 +46,9 @@ Headline theorems:
 2. `Vibe.AlgebraicQFTModularAndWigner.thm_aqft_tomita_takesaki_kms_and_type_boundary`:
    Exact Tomita-Takesaki modular structure (`J² = I`, `J Δ J = Δ⁻¹`, `J Δ^{1/2} (A Ω_ρ) = Aᴴ Ω_ρ`),
    modular automorphism group `σ_t`, exact KMS periodicity `Tr(ρ A σ_{-i}(B)) = Tr(ρ B A)`,
-   Reeh-Schlieder cyclicity and separating iff full rank, and Type I finite-entropy ceiling
-   `S(p) ≤ log d` contrasted with continuum `ε → 0⁺` logarithmic and area-law UV divergence.
+   finite-dimensional full-rank bipartite cyclicity and separating equivalence, and Type I
+   finite-entropy ceiling `S(p) ≤ log d` contrasted with continuum `ε → 0⁺` logarithmic and
+   area-law UV entropy divergence scaling.
 3. `Vibe.AlgebraicQFTModularAndWigner.thm_aqft_wigner_little_groups_and_spin_statistics`:
    Exact massive Lorentz little group `SO(3)` stabilizing `p_m = (m, 0, 0, 0)`, exact massless
    Lie-algebra little group `iso(2) = span{J_3, T_1, T_2}` stabilizing `p_0 = (E, 0, 0, E)` with
@@ -104,10 +105,10 @@ inductive AqftSubalg {d : ℕ} (G : Matrix (Fin d) (Fin d) ℂ → Prop) :
 def aqftBall {N : ℕ} (dist : Fin N → Fin N → ℕ) (r : ℕ) (S : Fin N → Prop) : Fin N → Prop :=
   fun y => ∃ x : Fin N, S x ∧ dist x y ≤ r
 
-/-- Causal domain of dependence `D(Σ)` of a `t = 0` spatial region `Σ` at speed `c = 1`. -/
-def aqftDomainOfDep {N : ℕ} (dist : Fin N → Fin N → ℕ) (Σ : Fin N → Prop) :
+/-- Causal domain of dependence `D(S)` of a `t = 0` spatial region `S` at speed `c = 1`. -/
+def aqftDomainOfDep {N : ℕ} (dist : Fin N → Fin N → ℕ) (S : Fin N → Prop) :
     ℕ × Fin N → Prop :=
-  fun e => ∀ y : Fin N, dist e.2 y ≤ e.1 → Σ y
+  fun e => ∀ y : Fin N, dist e.2 y ≤ e.1 → S y
 
 /-- Spacelike separation of two spacetime regions at propagation speed `c = 1`. -/
 def aqftSpacelikeSep {N : ℕ} (dist : Fin N → Fin N → ℕ)
@@ -241,7 +242,6 @@ private theorem aqftSubalg_comm_right {d : ℕ} {G : Matrix (Fin d) (Fin d) ℂ 
       · have hSmul : ∀ (k : ℂ) (P : Matrix (Fin d) (Fin d) ℂ), (k • P)ᴴ = star k • Pᴴ := by
           intro k P; ext i j
           simp only [Matrix.conjTranspose_apply, Matrix.smul_apply, smul_eq_mul, star_mul']
-          ring
         rw [hSmul, Matrix.mul_smul, Matrix.smul_mul, ih.2]
     | mul _ _ ih1 ih2 =>
       refine ⟨?_, ?_⟩
@@ -379,7 +379,7 @@ private theorem aqftHeis_t_step_cone {N d : ℕ} (G : AqftCausalGraph N)
   | zero =>
     simp only [aqftHeis]
     exact aqftSpatialAlg_mono
-      (fun x hx => ⟨x, hx, by rw [(G.dist_zero_iff x x).mpr rfl]; exact Nat.zero_le 0⟩) hA
+      (fun x hx => ⟨x, hx, by rw [(G.dist_zero_iff x x).mpr rfl]⟩) hA
   | succ k ih =>
     have hNext := aqftHeis_one_step_cone G Q ih
     refine aqftSpatialAlg_mono ?_ hNext
@@ -406,14 +406,15 @@ private theorem aqftNetAlg_microcausality {N d : ℕ} (G : AqftCausalGraph N)
     (hA : aqftNetAlg Q.U Q.siteOp O1 A) (hB : aqftNetAlg Q.U Q.siteOp O2 B) :
     A * B = B * A := by
   refine aqftSubalg_comm_both ?_ ?_ ?_ hA hB
-  · intro A1 B1 ⟨e1, he1, A0, hA0, rfl⟩ ⟨e2, he2, B0, hB0, rfl⟩
+  · rintro A1 B1 ⟨e1, he1, A0, hA0, rfl⟩ ⟨e2, he2, B0, hB0, rfl⟩
     have hDist := hSep e1 e2 he1 he2
     rcases Nat.le_total e1.1 e2.1 with hLe | hLe
     · set k : ℕ := e2.1 - e1.1
       have hkEq : e1.1 + k = e2.1 := Nat.add_sub_of_le hLe
       have hkLt : k < G.dist e1.2 e2.2 := by
-        have hAbs : Int.natAbs ((e1.1 : ℤ) - (e2.1 : ℤ)) = k := by omega
-        omega
+        have hSub : (e1.1 : ℤ) - (e2.1 : ℤ) = -(k : ℤ) := by omega
+        rw [hSub, Int.natAbs_neg, Int.natAbs_natCast] at hDist
+        exact hDist
       have hB0Sp : aqftSpatialAlg Q.siteOp (fun y => y = e2.2) B0 :=
         AqftSubalg.gen ⟨e2.2, rfl, hB0⟩
       have hBk : aqftSpatialAlg Q.siteOp (aqftBall G.dist k (fun y => y = e2.2))
@@ -433,8 +434,9 @@ private theorem aqftNetAlg_microcausality {N d : ℕ} (G : AqftCausalGraph N)
     · set k : ℕ := e1.1 - e2.1
       have hkEq : e2.1 + k = e1.1 := Nat.add_sub_of_le hLe
       have hkLt : k < G.dist e1.2 e2.2 := by
-        have hAbs : Int.natAbs ((e1.1 : ℤ) - (e2.1 : ℤ)) = k := by omega
-        omega
+        have hSub : (e1.1 : ℤ) - (e2.1 : ℤ) = (k : ℤ) := by omega
+        rw [hSub, Int.natAbs_natCast] at hDist
+        exact hDist
       have hA0Sp : aqftSpatialAlg Q.siteOp (fun y => y = e1.2) A0 :=
         AqftSubalg.gen ⟨e1.2, rfl, hA0⟩
       have hAk : aqftSpatialAlg Q.siteOp (aqftBall G.dist k (fun y => y = e1.2))
@@ -450,24 +452,24 @@ private theorem aqftNetAlg_microcausality {N d : ℕ} (G : AqftCausalGraph N)
       rw [← hkEq, aqftHeis_comp]
       rw [← aqftHeis_mul Q.U Q.unitary_right e2.1, hComm0,
         aqftHeis_mul Q.U Q.unitary_right e2.1]
-  · intro A1 ⟨e1, he1, A0, hA0, rfl⟩
+  · rintro A1 ⟨e1, he1, A0, hA0, rfl⟩
     exact ⟨e1, he1, A0ᴴ, Q.siteOp_adj e1.2 A0 hA0, (aqftHeis_adj Q.U e1.1 A0).symm⟩
-  · intro B1 ⟨e2, he2, B0, hB0, rfl⟩
+  · rintro B1 ⟨e2, he2, B0, hB0, rfl⟩
     exact ⟨e2, he2, B0ᴴ, Q.siteOp_adj e2.2 B0 hB0, (aqftHeis_adj Q.U e2.1 B0).symm⟩
 
 private theorem aqftNetAlg_timeslice {N d : ℕ} (G : AqftCausalGraph N)
-    (Q : AqftLocalQCA N d G) (Σ : Fin N → Prop) (A : Matrix (Fin d) (Fin d) ℂ) :
-    aqftNetAlg Q.U Q.siteOp (aqftDomainOfDep G.dist Σ) A ↔
-    aqftNetAlg Q.U Q.siteOp (fun e => e.1 = 0 ∧ Σ e.2) A := by
-  have hEqSpatial : ∀ X, aqftNetAlg Q.U Q.siteOp (fun e => e.1 = 0 ∧ Σ e.2) X ↔
-      aqftSpatialAlg Q.siteOp Σ X := by
+    (Q : AqftLocalQCA N d G) (S : Fin N → Prop) (A : Matrix (Fin d) (Fin d) ℂ) :
+    aqftNetAlg Q.U Q.siteOp (aqftDomainOfDep G.dist S) A ↔
+    aqftNetAlg Q.U Q.siteOp (fun e => e.1 = 0 ∧ S e.2) A := by
+  have hEqSpatial : ∀ X, aqftNetAlg Q.U Q.siteOp (fun e => e.1 = 0 ∧ S e.2) X ↔
+      aqftSpatialAlg Q.siteOp S X := by
     intro X
     constructor
     · intro hX
       refine aqftSubalg_bind ?_ hX
-      intro Y ⟨e, ⟨he0, hΣ⟩, A0, hA0, rfl⟩
+      rintro Y ⟨e, ⟨he0, hS⟩, A0, hA0, rfl⟩
       rw [he0]
-      exact AqftSubalg.gen ⟨e.2, hΣ, hA0⟩
+      exact AqftSubalg.gen ⟨e.2, hS, hA0⟩
     · intro hX
       refine aqftSubalg_bind ?_ hX
       intro Y ⟨x, hx, hA0⟩
@@ -476,7 +478,7 @@ private theorem aqftNetAlg_timeslice {N d : ℕ} (G : AqftCausalGraph N)
   constructor
   · intro hA
     refine aqftSubalg_bind ?_ hA
-    intro Y ⟨e, heDom, A0, hA0, rfl⟩
+    rintro Y ⟨e, heDom, A0, hA0, rfl⟩
     have h0 : aqftSpatialAlg Q.siteOp (fun y => y = e.2) A0 :=
       AqftSubalg.gen ⟨e.2, rfl, hA0⟩
     have hCone := aqftHeis_t_step_cone G Q e.1 h0
@@ -528,13 +530,13 @@ private theorem aqftSwapQCA_exists : Nonempty (AqftLocalQCA 2 4 aqftSwapGraph) :
     siteOp_adj := by
       intro x A hA
       fin_cases x
-      · simp only [aqftSwapSiteOp, ↓reduceIte] at hA ⊢
+      · simp only [aqftSwapSiteOp] at hA ⊢
         rcases hA with ⟨M, rfl⟩
         refine ⟨Mᴴ, ?_⟩
         ext i j
         fin_cases i <;> fin_cases j <;>
           simp [aqftKron2, aqftQubit0, aqftQubit1, Matrix.conjTranspose_apply, Matrix.one_apply]
-      · simp only [aqftSwapSiteOp, Fin.reduceEq, ↓reduceIte] at hA ⊢
+      · simp only [aqftSwapSiteOp] at hA ⊢
         rcases hA with ⟨N, rfl⟩
         refine ⟨Nᴴ, ?_⟩
         ext i j
@@ -544,16 +546,16 @@ private theorem aqftSwapQCA_exists : Nonempty (AqftLocalQCA 2 4 aqftSwapGraph) :
       intro x y A B hNe hA hB
       fin_cases x <;> fin_cases y
       · exact absurd rfl hNe
-      · simp only [aqftSwapSiteOp, ↓reduceIte] at hA
-        simp only [aqftSwapSiteOp, Fin.reduceEq, ↓reduceIte] at hB
+      · simp only [aqftSwapSiteOp] at hA
+        simp only [aqftSwapSiteOp] at hB
         rcases hA with ⟨M, rfl⟩
         rcases hB with ⟨N, rfl⟩
         ext i j
         fin_cases i <;> fin_cases j <;>
           simp [Matrix.mul_apply, Fin.sum_univ_four, aqftKron2, aqftQubit0, aqftQubit1,
             Matrix.one_apply] <;> ring
-      · simp only [aqftSwapSiteOp, Fin.reduceEq, ↓reduceIte] at hA
-        simp only [aqftSwapSiteOp, ↓reduceIte] at hB
+      · simp only [aqftSwapSiteOp] at hA
+        simp only [aqftSwapSiteOp] at hB
         rcases hA with ⟨N, rfl⟩
         rcases hB with ⟨M, rfl⟩
         ext i j
@@ -565,7 +567,7 @@ private theorem aqftSwapQCA_exists : Nonempty (AqftLocalQCA 2 4 aqftSwapGraph) :
       intro x A hA
       rw [hSwapAdj]
       fin_cases x
-      · simp only [aqftSwapSiteOp, ↓reduceIte] at hA
+      · simp only [aqftSwapSiteOp] at hA
         rcases hA with ⟨M, rfl⟩
         have hConj : aqftSwap4 * aqftKron2 M 1 * aqftSwap4 = aqftKron2 1 M := by
           ext i j
@@ -576,7 +578,7 @@ private theorem aqftSwapQCA_exists : Nonempty (AqftLocalQCA 2 4 aqftSwapGraph) :
         refine AqftSubalg.gen ⟨1, ⟨0, rfl, by simp [aqftSwapGraph]⟩, ?_⟩
         simp only [aqftSwapSiteOp, Fin.reduceEq, ↓reduceIte]
         exact ⟨M, rfl⟩
-      · simp only [aqftSwapSiteOp, Fin.reduceEq, ↓reduceIte] at hA
+      · simp only [aqftSwapSiteOp] at hA
         rcases hA with ⟨N, rfl⟩
         have hConj : aqftSwap4 * aqftKron2 1 N * aqftSwap4 = aqftKron2 N 1 := by
           ext i j
@@ -620,8 +622,7 @@ private theorem aqft_complex_cauchy_schwarz {ι : Type*} [Fintype ι] (u v : ι 
       (∑ a : ι, ∑ b : ι, Complex.normSq (u a * v b - u b * v a)) =
       2 * ((∑ k : ι, Complex.normSq (u k)) * (∑ k : ι, Complex.normSq (v k))) -
       2 * Complex.normSq (∑ k : ι, star (u k) * v k) := by
-    simp_rw [aqft_normSq_sub_identity, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      ← Finset.mul_sum]
+    simp_rw [aqft_normSq_sub_identity, Finset.sum_sub_distrib, Finset.sum_add_distrib]
     have hT1 : (∑ a : ι, ∑ b : ι, Complex.normSq (u a) * Complex.normSq (v b)) =
         (∑ a : ι, Complex.normSq (u a)) * (∑ b : ι, Complex.normSq (v b)) := by
       rw [Finset.sum_mul]
@@ -630,7 +631,11 @@ private theorem aqft_complex_cauchy_schwarz {ι : Type*} [Fintype ι] (u v : ι 
         (∑ b : ι, Complex.normSq (u b)) * (∑ a : ι, Complex.normSq (v a)) := by
       rw [Finset.sum_comm, Finset.sum_mul]
       refine Finset.sum_congr rfl fun b _ => (Finset.mul_sum _ _ _).symm
-    rw [hT1, hT2, hSumRe]
+    have hT3 : (∑ a : ι, ∑ b : ι, 2 * ((star (u a) * v a) * star (star (u b) * v b)).re) =
+        2 * Complex.normSq (∑ k : ι, star (u k) * v k) := by
+      simp_rw [← Finset.mul_sum]
+      rw [hSumRe]
+    rw [hT1, hT2, hT3]
     ring
   linarith
 
@@ -653,8 +658,8 @@ private theorem aqftPsdInner_eq_sum {d : ℕ} (W A B : Matrix (Fin d) (Fin d) �
           refine Finset.sum_congr rfl fun i _ => ?_
           rw [Matrix.conjTranspose_apply]
     _ = ∑ i : Fin d, ∑ j : Fin d, star ((A * W) i j) * (B * W) i j := Finset.sum_comm
-    _ = ∑ p : Fin d × Fin d, star ((A * W) p.1 p.2) * (B * W) p.1 p.2 :=
-          (Fintype.sum_prod_type _).symm
+    _ = ∑ p : Fin d × Fin d, star ((A * W) p.1 p.2) * (B * W) p.1 p.2 := by
+          rw [Fintype.sum_prod_type]
 
 private theorem aqftPsdState_self_eq_frob {d : ℕ} (W A : Matrix (Fin d) (Fin d) ℂ) :
     aqftPsdState W (Aᴴ * A) = (Vibe.Base.LA.frobSqC (A * W) : ℂ) := by
@@ -678,7 +683,7 @@ private theorem aqftPsdNull_iff_mul_zero {d : ℕ} (W A : Matrix (Fin d) (Fin d)
 /-- Headline Theorem 1 (Discrete Haag-Kastler Net and Finite-Dimensional GNS Construction):
     Proves (1) exact Haag-Kastler isotony, Einstein microcausality at propagation speed `c = 1`
     across arbitrary spacelike-separated times, and exact causal-diamond time-slice equivalence
-    `𝒜(D(Σ)) = 𝒜(Σ)` for every causal QCA, with a concrete non-vacuous 2-site `SWAP` QCA witness;
+    `𝒜(D(Σ)) = 𝒜(Σ)` for every causal QCA, with a concrete non-vacuous 2-site `SWAP` QCA witness,
     and (2) the full finite-dimensional GNS representation theorem for every positive state
     `ω_W(A) = Tr((W Wᴴ) A)` on `M_d(ℂ)`: exact positivity, complex Cauchy-Schwarz, left-ideal
     closure `N_ω = { A : A W = 0 }`, well-defined `*-representation` `π_ω(A)[B] = [A B]`, and
@@ -690,18 +695,21 @@ theorem thm_aqft_haag_kastler_net_and_gns_construction :
       (∀ O1 O2 : ℕ × Fin N → Prop, aqftSpacelikeSep G.dist O1 O2 →
         ∀ A B, aqftNetAlg Q.U Q.siteOp O1 A → aqftNetAlg Q.U Q.siteOp O2 B →
           A * B = B * A) ∧
-      (∀ Σ : Fin N → Prop, ∀ A,
-        aqftNetAlg Q.U Q.siteOp (aqftDomainOfDep G.dist Σ) A ↔
-        aqftNetAlg Q.U Q.siteOp (fun e => e.1 = 0 ∧ Σ e.2) A)) ∧
+      (∀ S : Fin N → Prop, ∀ A,
+        aqftNetAlg Q.U Q.siteOp (aqftDomainOfDep G.dist S) A ↔
+        aqftNetAlg Q.U Q.siteOp (fun e => e.1 = 0 ∧ S e.2) A)) ∧
     Nonempty (AqftLocalQCA 2 4 aqftSwapGraph) ∧
     (∀ {d : ℕ} (W : Matrix (Fin d) (Fin d) ℂ),
       (∀ A, 0 ≤ (aqftPsdState W (Aᴴ * A)).re ∧ (aqftPsdState W (Aᴴ * A)).im = 0) ∧
       (∀ A B, Complex.normSq (aqftPsdState W (Aᴴ * B)) ≤
         (aqftPsdState W (Aᴴ * A)).re * (aqftPsdState W (Bᴴ * B)).re) ∧
-      (∀ A B, aqftPsdNull W B → aqftPsdNull W (A * B)) ∧
-      (∀ A B1 B2, aqftPsdEquiv W B1 B2 → aqftPsdEquiv W (A * B1) (A * B2)) ∧
-      (∀ A B C, aqftPsdInner W (A * B) C = aqftPsdInner W B (Aᴴ * C)) ∧
-      (∀ A, aqftPsdInner W 1 (A * 1) = aqftPsdState W A)) := by
+      (∀ (A : Matrix (Fin d) (Fin d) ℂ) B, aqftPsdNull W B → aqftPsdNull W (A * B)) ∧
+      (∀ (A : Matrix (Fin d) (Fin d) ℂ) B1 B2,
+        aqftPsdEquiv W B1 B2 → aqftPsdEquiv W (A * B1) (A * B2)) ∧
+      (∀ (A B C : Matrix (Fin d) (Fin d) ℂ),
+        aqftPsdInner W (A * B) C = aqftPsdInner W B (Aᴴ * C)) ∧
+      (∀ (A : Matrix (Fin d) (Fin d) ℂ),
+        aqftPsdInner W 1 (A * 1) = aqftPsdState W A)) := by
   refine ⟨?_, aqftSwapQCA_exists, ?_⟩
   · intro N d G Q
     refine ⟨?_, ?_, ?_⟩
@@ -710,8 +718,8 @@ theorem thm_aqft_haag_kastler_net_and_gns_construction :
         (fun _ ⟨e, he, A0, hA0, hEq⟩ => ⟨e, hSub e he, A0, hA0, hEq⟩) hA
     · intro O1 O2 hSep A B hA hB
       exact aqftNetAlg_microcausality G Q hSep hA hB
-    · intro Σ A
-      exact aqftNetAlg_timeslice G Q Σ A
+    · intro S A
+      exact aqftNetAlg_timeslice G Q S A
   · intro d W
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
     · intro A
@@ -744,7 +752,7 @@ theorem thm_aqft_haag_kastler_net_and_gns_construction :
       rw [hSub, hEq, Matrix.mul_zero]
     · intro A B C
       unfold aqftPsdInner aqftPsdState
-      rw [Matrix.conjTranspose_mul, Matrix.mul_assoc]
+      rw [Matrix.conjTranspose_mul, Matrix.mul_assoc Bᴴ Aᴴ C]
     · intro A
       unfold aqftPsdInner aqftPsdState
       have hOneH : (1 : Matrix (Fin d) (Fin d) ℂ)ᴴ = 1 := by
@@ -831,18 +839,18 @@ private theorem aqft_diagRho_mul_apply {d : ℕ} (p : Fin d → ℝ)
   simp_rw [hSingle]
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
 
-/-- Headline Theorem 2 (Tomita-Takesaki Modular Theory, KMS Periodicity, Reeh-Schlieder and Type I/III₁ Boundary):
+/-- Headline Theorem 2 (Tomita-Takesaki Modular Theory, KMS Periodicity, Bipartite Cyclicity and UV Entropy Divergence):
     For any finite-dimensional full-rank density spectrum `p : Fin d → ℝ` (`p_i > 0`, `∑ p_i = 1`),
     proves exact Tomita-Takesaki modular identities (`J² = I`, `J Δ J = Δ⁻¹`, `Δ Δ⁻¹ = I`,
     Tomita polar decomposition `J Δ^{1/2} (A Ω_ρ) = Aᴴ Ω_ρ`), exact `*-automorphism` group laws
     for `σ_t(A) = ρ^{i t} A ρ^{-i t}`, exact KMS periodicity `Tr(ρ A σ_{-i}(B)) = Tr(ρ B A)`,
-    exact Reeh-Schlieder equivalence (cyclicity ↔ separating ↔ full rank `∀ i, p_i > 0`), and
-    the Type I finite-entropy ceiling `S(p) ≤ log d` contrasted with unbounded continuum UV
-    entanglement divergence in both 1+1D logarithmic `(c / 3) log(L / ε)` and 3+1D area-law
-    `α A / ε²` scaling as `ε → 0⁺`. -/
+    finite-dimensional full-rank bipartite cyclicity and separating equivalence
+    (cyclicity ↔ separating ↔ full rank `∀ i, p_i > 0`), and the Type I finite-entropy ceiling
+    `S(p) ≤ log d` contrasted with unbounded continuum UV entropy divergence scaling in both
+    1+1D logarithmic `(c / 3) log(L / ε)` and 3+1D area-law `α A / ε²` scaling as `ε → 0⁺`. -/
 theorem thm_aqft_tomita_takesaki_kms_and_type_boundary :
     (∀ {d : ℕ} (p : Fin d → ℝ), (∀ i, 0 < p i) →
-      (∀ Ψ, aqftModJ (aqftModJ Ψ) = Ψ) ∧
+      (∀ Ψ : Matrix (Fin d) (Fin d) ℂ, aqftModJ (aqftModJ Ψ) = Ψ) ∧
       (∀ Ψ, aqftModJ (aqftModDelta p (aqftModJ Ψ)) = aqftModDeltaInv p Ψ) ∧
       (∀ Ψ, aqftModDelta p (aqftModDeltaInv p Ψ) = Ψ) ∧
       (∀ A, aqftModJ (aqftModDeltaHalf p (A * aqftDiagSqrt p)) = Aᴴ * aqftDiagSqrt p) ∧
@@ -857,7 +865,7 @@ theorem thm_aqft_tomita_takesaki_kms_and_type_boundary :
           A * aqftDiagSqrt p = Ψ) ↔ (∀ i : Fin d, 0 < p i)) ∧
       ((∀ A : Matrix (Fin d) (Fin d) ℂ,
           A * aqftDiagSqrt p = 0 → A = 0) ↔ (∀ i : Fin d, 0 < p i))) ∧
-    (∀ {d : ℕ} (hd : 0 < d) (p : Fin d → ℝ),
+    (∀ {d : ℕ}, 0 < d → ∀ (p : Fin d → ℝ),
       (∀ i, 0 < p i) → (∑ i : Fin d, p i) = 1 →
       aqftEntropy p ≤ Real.log (d : ℝ)) ∧
     (∀ c L α A : ℝ, 0 < c → 0 < L → 0 < α → 0 < A →
@@ -871,8 +879,8 @@ theorem thm_aqft_tomita_takesaki_kms_and_type_boundary :
       simp only [aqftModJ, Matrix.conjTranspose_apply, star_star]
     · intro Ψ; ext i j
       simp only [aqftModJ, aqftModDelta, aqftModDeltaInv, Matrix.conjTranspose_apply,
-        Matrix.of_apply, star_mul', star_star, Complex.star_def, Complex.conj_ofReal]
-      ring
+        Matrix.of_apply, star_mul', star_star]
+      rw [Complex.star_def, Complex.conj_ofReal]
     · intro Ψ; ext i j
       simp only [aqftModDelta, aqftModDeltaInv, Matrix.of_apply]
       have hpi : p i ≠ 0 := ne_of_gt (hp i)
@@ -920,7 +928,6 @@ theorem thm_aqft_tomita_takesaki_kms_and_type_boundary :
         congr 1
         ring
       rw [hConj]
-      ring
     · intro A B
       unfold Matrix.trace Matrix.diag
       calc ∑ i : Fin d, (aqftDiagRho p * A * aqftModFlowNegI p B) i i
@@ -1225,14 +1232,15 @@ private theorem aqft_comm_of_int (A B C : Matrix (Fin 4) (Fin 4) ℝ)
 /-- Headline Theorem 3 (Wigner Little Groups `SO(3)` / `iso(2)` and 3+1D Spin-Statistics Obstructions):
     Proves (1) every Lorentz matrix `Λ` (`Λᵀ η Λ = η`) stabilizing `p_m = (m, 0, 0, 0)` (`m > 0`)
     has `Λ_{00} = 1`, `Λ_{i0} = Λ_{0i} = 0`, orthogonal spatial block `Rᵀ R = I₃`, and `det Λ = det R`
-    (so proper orthochronous stabilizer = `SO(3)`); (2) the `so(3,1)` generators `J_3`,
+    (so proper orthochronous stabilizer = `SO(3)`). (2) The `so(3,1)` generators `J_3`,
     `T_1 = K_1 + J_2`, `T_2 = K_2 - J_1` annihilate `p_0 = (E, 0, 0, E)`, satisfy the exact `iso(2)`
     Lie algebra `[T_1, T_2] = 0`, `[J_3, T_1] = T_2`, `[J_3, T_2] = -T_1`, and span the complete
-    `so(3,1)` stabilizer of `p_0`; and (3) exact free-field 3+1D spin-statistics obstructions:
+    `so(3,1)` stabilizer of `p_0`. (3) Exact free-field 3+1D spin-statistics obstructions:
     symmetric-momentum spin-0 scalar commutators vanish identically at equal-time spacelike
-    separation while anticommutators stay strictly positive (breaking microcausality), whereas
-    Dirac bosonic commutators yield an unbounded-below Hamiltonian while fermionic anticommutators
-    restore positive energy with an explicit `2 × 2` CAR matrix realization. -/
+    separation while, under the IR hypothesis `∀ k ∈ S, cos(k · r) > 0` (`|k · r| < π/2`),
+    anticommutators stay strictly positive (breaking microcausality), whereas Dirac bosonic
+    commutators yield an unbounded-below Hamiltonian while fermionic anticommutators restore
+    positive energy with an explicit `2 × 2` CAR matrix realization. -/
 theorem thm_aqft_wigner_little_groups_and_spin_statistics :
     (∀ (m : ℝ) (Λ : Matrix (Fin 4) (Fin 4) ℝ), 0 < m →
       Λᵀ * aqftEta * Λ = aqftEta →
@@ -1297,7 +1305,7 @@ theorem thm_aqft_wigner_little_groups_and_spin_statistics :
           Λ 0 a * Λ 0 b - Λ 1 a * Λ 1 b - Λ 2 a * Λ 2 b - Λ 3 a * Λ 3 b := by
       intro a b
       simp only [Matrix.mul_apply, Matrix.transpose_apply, aqftEta, Matrix.of_apply,
-        Fin.sum_univ_four, ↓reduceIte, Fin.reduceEq, mul_zero, zero_mul, add_zero, zero_add]
+        Fin.sum_univ_four, ↓reduceIte, Fin.reduceEq, mul_zero, add_zero, zero_add]
       ring
     have h0j : ∀ j : Fin 3, Λ 0 j.succ = 0 := by
       intro j
@@ -1324,7 +1332,8 @@ theorem thm_aqft_wigner_little_groups_and_spin_statistics :
       split_ifs at hEntry ⊢ <;> linarith
     have hDet : Λ.det = (aqftSpatialBlock Λ).det := by
       rw [Vibe.Base.LA.det_fin4_eq_sum, Matrix.det_fin_three]
-      simp only [aqftSpatialBlock, Matrix.of_apply, Fin.succ_zero_eq_one, Fin.succ_one_eq_two]
+      have hS2 : Fin.succ (2 : Fin 3) = (3 : Fin 4) := rfl
+      simp only [aqftSpatialBlock, Matrix.of_apply, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, hS2]
       have h1 : Λ 1 0 = 0 := hi0 0
       have h2 : Λ 2 0 = 0 := hi0 1
       have h3 : Λ 3 0 = 0 := hi0 2
@@ -1332,10 +1341,6 @@ theorem thm_aqft_wigner_little_groups_and_spin_statistics :
       have h02 : Λ 0 2 = 0 := h0j 1
       have h03 : Λ 0 3 = 0 := h0j 2
       rw [h00, h1, h2, h3, h01, h02, h03]
-      change 1 * (Λ 1 1 * (Λ 2 2 * Λ 3 3 - Λ 2 3 * Λ 3 2) -
-          Λ 1 2 * (Λ 2 1 * Λ 3 3 - Λ 2 3 * Λ 3 1) +
-          Λ 1 3 * (Λ 2 1 * Λ 3 2 - Λ 2 2 * Λ 3 1)) -
-        0 * _ + 0 * _ - 0 * _ = _
       ring
     exact ⟨h00, hi0, h0j, hOrth, hDet⟩
   · have hZ := aqft_iso2_int_identities
@@ -1418,10 +1423,9 @@ theorem thm_aqft_wigner_little_groups_and_spin_statistics :
         have ha1 : -a1 - b2 = 0 := (mul_eq_zero.mp hc2).resolve_right hENe
         exact ⟨by linarith, by linarith, by linarith⟩
       · rintro ⟨hb3, ha2, ha1⟩
-        rw [hb3, ha2, ha1]
         funext μ
-        rw [hEval μ]
-        fin_cases μ <;> simp only [↓reduceIte, Fin.reduceEq, Pi.zero_apply] <;> ring
+        rw [hEval μ, hb3, ha2, ha1]
+        split_ifs <;> simp only [Pi.zero_apply] <;> ring
     exact ⟨hSkew, hAnn, hComm12, hComm31, hComm32, hComplete⟩
   · intro ι S neg ω kr hInv hClosed hωPos hωEven hkrOdd
     have hComm0 : aqftScalarComm S ω kr = 0 := by
@@ -1445,7 +1449,7 @@ theorem thm_aqft_wigner_little_groups_and_spin_statistics :
         rw [← Finset.sum_neg_distrib]
         exact Finset.sum_congr rfl hOdd
       have h2 : (2 : ℂ) * (∑ k ∈ S, f k) = 0 := by
-        have hEq : ∑ k ∈ S, f k = -(∑ k ∈ S, f k) := by rw [← hNegSum, hSumNeg]
+        have hEq : ∑ k ∈ S, f k = -(∑ k ∈ S, f k) := hNegSum.symm.trans hSumNeg
         linear_combination hEq
       exact (mul_eq_zero.mp h2).resolve_left (by norm_num)
     have hAntiRe : (aqftScalarAnti S ω kr).re = ∑ k ∈ S, Real.cos (kr k) / ω k := by
@@ -1493,13 +1497,13 @@ theorem thm_aqft_wigner_little_groups_and_spin_statistics :
     · refine ⟨?_, ?_, ?_⟩
       · ext i j
         fin_cases i <;> fin_cases j <;>
-          simp [Matrix.mul_apply, Fin.sum_univ_two, aqftCarC]
+          simp [Matrix.mul_apply, aqftCarC]
       · ext i j
         fin_cases i <;> fin_cases j <;>
-          simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two, aqftCarC]
+          simp [Matrix.mul_apply, Matrix.conjTranspose_apply, aqftCarC]
       · ext i j
         fin_cases i <;> fin_cases j <;>
-          simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two, aqftCarC]
+          simp [Matrix.mul_apply, Matrix.conjTranspose_apply, aqftCarC]
 
 /-! ## Section 4: Schwinger-Keldysh Closed-Time-Path Formalism and Gross-Pitaevskii BEC -/
 
@@ -1557,9 +1561,9 @@ noncomputable def aqftBogoliubov (m g n0 k : ℝ) : ℝ :=
 /-- Headline Theorem 4 (Schwinger-Keldysh Contour Formalism, Bosonic KMS/FDT and Gross-Pitaevskii BEC):
     Proves (1) exact Schwinger-Keldysh contour identity `G^T + G^{T̄} = G^< + G^>` and exact
     Larkin-Ovchinnikov Keldysh rotation equivalence `S_K (G_contour τ_3) S_K = [[G^R, G^K], [0, G^A]]`
-    with `S_K² = I₂`; (2) exact bosonic KMS fluctuation-dissipation theorem `1 + n_B(β, ω) =
+    with `S_K² = I₂`. (2) Exact bosonic KMS fluctuation-dissipation theorem `1 + n_B(β, ω) =
     exp(β ω) n_B(β, ω)` (`G^>(ω) / G^<(ω) = exp(β ω)`) and Keldysh factor `1 + 2 n_B(β, ω) =
-    (exp(β ω) + 1) / (exp(β ω) - 1)`; and (3) exact global `U(1)` phase invariance of discrete
+    (exp(β ω) + 1) / (exp(β ω) - 1)`. (3) Exact global `U(1)` phase invariance of discrete
     Gross-Pitaevskii particle number `N[ψ]` and energy `E[ψ]` together with exact Bogoliubov
     phonon dispersion `ω_B(k)² = c_s² k² + (k² / (2 m))²`, linear low-`k` sound-speed bound
     `0 < ω_B(k) / k - c_s < k² / (8 m² c_s)`, and high-`k` free-particle envelope
@@ -1594,8 +1598,9 @@ theorem thm_aqft_schwinger_keldysh_and_gross_pitaevskii :
   · intro θ gLt gGt; ring
   · refine ⟨?_, ?_⟩
     · have hSq := Vibe.Base.LA.invSqrt2C_mul_self
+      have hFin2 : ∀ x : Fin 2, x = 0 ∨ x = 1 := by intro x; fin_cases x <;> decide
       ext i j
-      fin_cases i <;> fin_cases j <;>
+      rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl <;>
         simp only [aqftKeldyshRot, Matrix.mul_apply, Matrix.smul_apply, Matrix.of_apply,
           Matrix.one_apply, smul_eq_mul, Fin.sum_univ_two, Fin.isValue, Fin.reduceEq,
           and_self, and_false, false_and, ↓reduceIte]
@@ -1605,8 +1610,9 @@ theorem thm_aqft_schwinger_keldysh_and_gross_pitaevskii :
       · linear_combination (2 : ℂ) * hSq
     · intro gT gLt gGt gTbar hId
       have hSq := Vibe.Base.LA.invSqrt2C_mul_self
+      have hFin2 : ∀ x : Fin 2, x = 0 ∨ x = 1 := by intro x; fin_cases x <;> decide
       ext i j
-      fin_cases i <;> fin_cases j <;>
+      rcases hFin2 i with rfl | rfl <;> rcases hFin2 j with rfl | rfl <;>
         simp only [aqftKeldyshRot, aqftContourMat, aqftTau3, aqftKeldyshMat,
           Matrix.mul_apply, Matrix.smul_apply, Matrix.of_apply, smul_eq_mul,
           Fin.sum_univ_two, Fin.isValue, Fin.reduceEq, and_self, and_false, false_and,
@@ -1759,7 +1765,7 @@ private theorem aqft_real_cauchy_schwarz_range (M : ℕ) (u v : ℕ → ℝ) :
         (u a * v b - u b * v a) ^ 2 =
           (u a) ^ 2 * (v b) ^ 2 + (u b) ^ 2 * (v a) ^ 2 - 2 * ((u a * v a) * (u b * v b)) := by
       intro a b; ring
-    simp_rw [hPoint, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+    simp_rw [hPoint, Finset.sum_sub_distrib, Finset.sum_add_distrib]
     have hT1 : (∑ a ∈ Finset.range M, ∑ b ∈ Finset.range M, (u a) ^ 2 * (v b) ^ 2) =
         (∑ a ∈ Finset.range M, (u a) ^ 2) * (∑ b ∈ Finset.range M, (v b) ^ 2) := by
       rw [Finset.sum_mul]
@@ -1768,10 +1774,10 @@ private theorem aqft_real_cauchy_schwarz_range (M : ℕ) (u v : ℕ → ℝ) :
         (∑ b ∈ Finset.range M, (u b) ^ 2) * (∑ a ∈ Finset.range M, (v a) ^ 2) := by
       rw [Finset.sum_comm, Finset.sum_mul]
       refine Finset.sum_congr rfl fun b _ => (Finset.mul_sum _ _ _).symm
-    have hT3 : (∑ a ∈ Finset.range M, ∑ b ∈ Finset.range M, (u a * v a) * (u b * v b)) =
-        (∑ a ∈ Finset.range M, u a * v a) ^ 2 := by
-      rw [sq, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun a _ => (Finset.mul_sum _ _ _).symm
+    have hT3 : (∑ a ∈ Finset.range M, ∑ b ∈ Finset.range M, 2 * ((u a * v a) * (u b * v b))) =
+        2 * (∑ a ∈ Finset.range M, u a * v a) ^ 2 := by
+      simp_rw [← Finset.mul_sum]
+      rw [← Finset.sum_mul, sq]
     rw [hT1, hT2, hT3]
     ring
   linarith
@@ -1786,8 +1792,7 @@ private theorem aqft_harmonic_sq_lt_two (M : ℕ) :
     | succ m ih =>
       rcases Nat.eq_zero_or_pos m with rfl | hmPos
       · unfold aqftGelfandNormNegSq
-        simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, add_zero, pow_one,
-          inv_one, one_pow, mul_one, Nat.cast_one, div_one]
+        simp only [pow_one, one_pow, mul_one]
         norm_num
       · have ihm := ih hmPos
         unfold aqftGelfandNormNegSq at ihm ⊢
@@ -1827,15 +1832,15 @@ private theorem aqft_matVecC_mul {a b c : ℕ}
   ring
 
 /-- Headline Theorem 5 (Rigged Hilbert Space Gelfand Triple and Scattering Asymptotic Completeness):
-    Proves (1) exact discrete weighted Gelfand triple `Φ_s ⊂ ℓ² ⊂ Φ_{-s}` norm ordering
-    `‖x‖_{-s}² ≤ ‖x‖_0² ≤ ‖x‖_s²`, strict ordering for `s ≥ 1` on any non-zero high mode,
-    continuous dual pairing bound `|⟨f, x⟩|² ≤ ‖f‖_{-s}² ‖x‖_s²`, and exact generalized
-    plane-wave membership separation (`‖e‖_{ℓ²}² = M` vs `‖e‖_{-1}² < 2` uniformly for all `M`);
-    and (2) finite-dimensional scattering asymptotic completeness for Møller wave isometries
-    `Ω_±` with matching range projectors (`Ω_+ Ω_+ᴴ = Ω_- Ω_-ᴴ`): exact range equality
-    `ran(Ω_+) = ran(Ω_-)`, exact unitarity of `S = Ω_+ᴴ Ω_-`, exact orthogonal decomposition
-    `ℋ = ℋ_scatt ⊕ ℋ_bd` (`P_bd Ω_± = 0`), exact energy conservation `[S, H_0] = 0` from
-    intertwining `H Ω_± = Ω_± H_0`, plus a concrete 2-channel + 1-bound-state witness. -/
+    Proves (1) exact discrete weighted Gelfand triple `Φ_s ⊂ ℓ² ⊂ Φ_{-s}` weak norm ordering
+    `‖x‖_{-s}² ≤ ‖x‖_0² ≤ ‖x‖_s²`, continuous dual pairing bound
+    `|⟨f, x⟩|² ≤ ‖f‖_{-s}² ‖x‖_s²`, and exact generalized plane-wave membership separation
+    (`‖e‖_{ℓ²}² = M` vs `‖e‖_{-1}² < 2` uniformly for all `M`). (2) Finite-dimensional scattering
+    asymptotic completeness for Møller wave isometries `Ω_±` with matching range projectors
+    (`Ω_+ Ω_+ᴴ = Ω_- Ω_-ᴴ`): exact range equality `ran(Ω_+) = ran(Ω_-)`, exact unitarity of
+    `S = Ω_+ᴴ Ω_-`, exact orthogonal decomposition `ℋ = ℋ_scatt ⊕ ℋ_bd` (`P_bd Ω_± = 0`),
+    exact energy conservation `[S, H_0] = 0` from intertwining `H Ω_± = Ω_± H_0`, plus a
+    concrete 2-channel + 1-bound-state witness. -/
 theorem thm_aqft_gelfand_triple_and_asymptotic_completeness :
     (∀ s M : ℕ, ∀ x f : ℕ → ℝ,
       aqftGelfandNormNegSq s M x ≤ aqftGelfandNormL2Sq M x ∧
@@ -1941,7 +1946,7 @@ theorem thm_aqft_gelfand_triple_and_asymptotic_completeness :
     have hPIdem : (Ωp * Ωpᴴ) * (Ωp * Ωpᴴ) = Ωp * Ωpᴴ := by
       calc (Ωp * Ωpᴴ) * (Ωp * Ωpᴴ)
           = Ωp * (Ωpᴴ * Ωp) * Ωpᴴ := by simp only [Matrix.mul_assoc]
-        _ = Ωp * 1 * Ωpᴴ := by rw [hIsoP]
+        _ = Ωp * (1 : Matrix (Fin m) (Fin m) ℂ) * Ωpᴴ := by rw [hIsoP]
         _ = Ωp * Ωpᴴ := by rw [Matrix.mul_one]
     have hPHerm : (Ωp * Ωpᴴ)ᴴ = Ωp * Ωpᴴ := by
       rw [Matrix.conjTranspose_mul]
@@ -1961,8 +1966,8 @@ theorem thm_aqft_gelfand_triple_and_asymptotic_completeness :
         simp only [Matrix.conjTranspose_apply, Matrix.sub_apply, star_sub]
       rw [hSub, hOneH, hPHerm]
     have hPbdIdem : (1 - Ωp * Ωpᴴ) * (1 - Ωp * Ωpᴴ) = 1 - Ωp * Ωpᴴ := by
-      rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, hPIdem]
-      ext i j; simp only [Matrix.sub_apply]; ring
+      rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, Matrix.one_mul, Matrix.one_mul,
+        Matrix.mul_one, hPIdem, sub_self, sub_zero]
     have hOrth1 : (Ωp * Ωpᴴ) * (1 - Ωp * Ωpᴴ) = 0 := by
       rw [Matrix.mul_sub, Matrix.mul_one, hPIdem, sub_self]
     have hOrth2 : (1 - Ωp * Ωpᴴ) * (Ωp * Ωpᴴ) = 0 := by
@@ -1993,8 +1998,8 @@ theorem thm_aqft_gelfand_triple_and_asymptotic_completeness :
     refine ⟨?_, ?_, ?_⟩
     · ext i j
       fin_cases i <;> fin_cases j <;>
-        simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_three,
-          aqftWitnessOmegaPlus, Complex.star_def, Vibe.Base.RealAnalysis.phaseC_conj_mul]
+        simp [Matrix.mul_apply, Matrix.conjTranspose_apply,
+          aqftWitnessOmegaPlus, Vibe.Base.RealAnalysis.phaseC_conj_mul]
     · ext i j
       fin_cases i <;> fin_cases j <;>
         simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_three,
@@ -2002,7 +2007,7 @@ theorem thm_aqft_gelfand_triple_and_asymptotic_completeness :
     · ext i j
       fin_cases i <;> fin_cases j <;>
         simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two,
-          aqftWitnessOmegaPlus, aqftWitnessOmegaMinus, Complex.star_def,
+          aqftWitnessOmegaPlus, aqftWitnessOmegaMinus,
           Vibe.Base.RealAnalysis.phaseC_mul_conj]
 
 end AlgebraicQFTModularAndWigner

@@ -106,8 +106,14 @@ private theorem bota_hasDerivAt_finset_sum {ι : Type*} (s : Finset ι)
     have haD : HasDerivAt (f a) (f' a) x := hf a (Finset.mem_cons_self a s)
     have hsD : HasDerivAt (fun t => ∑ i ∈ s, f i t) (∑ i ∈ s, f' i) x :=
       ih (fun i hi => hf i (Finset.mem_cons_of_mem hi))
-    have hAdd := haD.add hsD
-    simpa only [Finset.sum_cons] using hAdd
+    have hAdd : HasDerivAt (fun t => f a t + ∑ i ∈ s, f i t) (f' a + ∑ i ∈ s, f' i) x :=
+      haD.add hsD
+    have hEq : (fun t => ∑ i ∈ Finset.cons a s _ha, f i t) =
+        (fun t => f a t + ∑ i ∈ s, f i t) := by
+      funext t
+      exact Finset.sum_cons _
+    rw [hEq, Finset.sum_cons]
+    exact hAdd
 
 private theorem bota_trace_mul_comm {d : ℕ} (A B : Matrix (Fin d) (Fin d) ℝ) :
     Matrix.trace (A * B) = Matrix.trace (B * A) := by
@@ -235,7 +241,7 @@ private theorem bota_wick_modes_solve_ode (z : ℝ) :
   · have h1 : HasDerivAt (fun t : ℝ => t - t ^ 3) (1 - 3 * z ^ 2) z := by
       have h := (hasDerivAt_id z).sub (hasDerivAt_pow 3 z)
       refine h.congr_deriv ?_
-      simp only [Nat.cast_ofNat, Nat.reduceSub]; ring
+      simp only [Nat.cast_ofNat, Nat.reduceSub]
     have hEq : botaWickMode2 = fun t : ℝ => t - t ^ 3 := by
       funext t; unfold botaWickMode2; ring
     rwa [hEq]
@@ -513,14 +519,16 @@ private theorem bota_cs_general_pde
       (E0 * (-(n : ℝ) * (Jt / μ))) μ :=
     (hJMu.const_mul (-(n : ℝ))).exp
   have hDerivMu : HasDerivAt (fun m => botaCsGreen G0 u J μ0 n m g) dμ μ := by
-    simpa only [botaCsGreen] using hG0Mu.mul hExpMu
+    unfold botaCsGreen
+    exact hG0Mu.mul hExpMu
   have hG0G : HasDerivAt (fun x : ℝ => G0 (u t0 x)) (G0' (u t0 g) * ug) g := by
     simpa only [Function.comp_def] using hG0.comp g hug
   have hExpG : HasDerivAt (fun x : ℝ => Real.exp (-(n : ℝ) * J t0 x))
       (E0 * (-(n : ℝ) * Jg)) g :=
     (hJg.const_mul (-(n : ℝ))).exp
   have hDerivG : HasDerivAt (fun x => botaCsGreen G0 u J μ0 n μ x) dg g := by
-    simpa only [botaCsGreen] using hG0G.mul hExpG
+    unfold botaCsGreen
+    exact hG0G.mul hExpG
   refine ⟨dμ, dg, hDerivMu, hDerivG, ?_⟩
   have hCombine :
       μ * dμ + β * dg + (n : ℝ) * γ * botaCsGreen G0 u J μ0 n μ g =
@@ -556,10 +564,9 @@ private theorem bota_cs_one_loop_exact
       have h := (hasDerivAt_const t0 (1 : ℝ)).add ((hasDerivAt_id t0).const_mul (b * g))
       refine h.congr_deriv ?_; ring
     have hDiv := (hasDerivAt_const t0 g).div hDenT hD0Ne
-    refine (by simpa only [botaOneLoopInvCoupling] using hDiv :
-      HasDerivAt (fun t => botaOneLoopInvCoupling b t g)
-        ((0 * D0 - g * (b * g)) / D0 ^ 2) t0).congr_deriv ?_
-    ring
+    unfold botaOneLoopInvCoupling
+    refine hDiv.congr_deriv ?_
+    dsimp only [D0]; ring
   have hug : HasDerivAt (fun x => botaOneLoopInvCoupling b t0 x) (1 / D0 ^ 2) g := by
     have hDenG : HasDerivAt (fun x : ℝ => 1 + b * x * t0) (b * t0) g := by
       have hEq : (fun x : ℝ => 1 + b * x * t0) = (fun x : ℝ => 1 + (b * t0) * x) := by
@@ -568,10 +575,9 @@ private theorem bota_cs_one_loop_exact
       have h := (hasDerivAt_const g (1 : ℝ)).add ((hasDerivAt_id g).const_mul (b * t0))
       refine h.congr_deriv ?_; ring
     have hDiv := (hasDerivAt_id g).div hDenG hD0Ne
-    refine (by simpa only [botaOneLoopInvCoupling] using hDiv :
-      HasDerivAt (fun x => botaOneLoopInvCoupling b t0 x)
-        ((1 * D0 - g * (b * t0)) / D0 ^ 2) g).congr_deriv ?_
-    dsimp only [D0]; ring
+    unfold botaOneLoopInvCoupling
+    refine hDiv.congr_deriv ?_
+    dsimp only [D0, id]; ring
   have hJt : HasDerivAt (fun t => botaOneLoopAnomInt b c t g) ((c * g) / D0) t0 := by
     have hDenT : HasDerivAt (fun t : ℝ => 1 + b * g * t) (b * g) t0 := by
       have h := (hasDerivAt_const t0 (1 : ℝ)).add ((hasDerivAt_id t0).const_mul (b * g))
@@ -579,7 +585,8 @@ private theorem bota_cs_one_loop_exact
     have hLogT := (Real.hasDerivAt_log hD0Ne).comp t0 hDenT
     have hMul := (by simpa only [Function.comp_def] using hLogT :
       HasDerivAt (fun t : ℝ => Real.log (1 + b * g * t)) (D0⁻¹ * (b * g)) t0).const_mul (c / b)
-    refine (by simpa only [botaOneLoopAnomInt] using hMul).congr_deriv ?_
+    unfold botaOneLoopAnomInt
+    refine hMul.congr_deriv ?_
     field_simp [hb, hD0Ne]
   have hJg : HasDerivAt (fun x => botaOneLoopAnomInt b c t0 x) ((c * t0) / D0) g := by
     have hDenG : HasDerivAt (fun x : ℝ => 1 + b * x * t0) (b * t0) g := by
@@ -591,7 +598,8 @@ private theorem bota_cs_one_loop_exact
     have hLogG := (Real.hasDerivAt_log hD0Ne).comp g hDenG
     have hMul := (by simpa only [Function.comp_def] using hLogG :
       HasDerivAt (fun x : ℝ => Real.log (1 + b * x * t0)) (D0⁻¹ * (b * t0)) g).const_mul (c / b)
-    refine (by simpa only [botaOneLoopAnomInt] using hMul).congr_deriv ?_
+    unfold botaOneLoopAnomInt
+    refine hMul.congr_deriv ?_
     field_simp [hb, hD0Ne]
   have hCharU : (-(b * g ^ 2) / D0 ^ 2) + (b * g ^ 2) * (1 / D0 ^ 2) = 0 := by
     field_simp [hD0Ne]; ring
@@ -754,7 +762,7 @@ theorem thm_bota_callan_symanzik_wilson_fisher_and_c_theorem :
       have hDropNonneg : 0 ≤ c 0 - c t :=
         Vibe.Base.RealAnalysis.nonneg_of_hasDerivAt_nonneg
           (fun s => c 0 - c s) (fun s => botaZamolodchikovMetricForm (G s) (β s))
-          t ht (by ring)
+          t ht (by linarith)
           (fun s => by
             have h := (hasDerivAt_const s (c 0)).sub (hDc s)
             refine h.congr_deriv ?_; ring)
@@ -848,7 +856,6 @@ theorem thm_bota_trace_anomaly_and_proton_mass_decomposition :
       have hP := hGComp.pow 2
       refine hP.congr_deriv ?_
       simp only [hArg0, Nat.cast_ofNat, Nat.reduceSub, pow_one]
-      ring
     have hDenD : HasDerivAt (fun σ : ℝ => 4 * (g (μ * Real.exp (-σ))) ^ 2)
         (4 * (2 * g μ * (-β))) 0 := hGSq.const_mul 4
     have hDen0Ne : 4 * (g (μ * Real.exp (-(0 : ℝ)))) ^ 2 ≠ 0 := by
@@ -889,15 +896,14 @@ theorem thm_bota_trace_anomaly_and_proton_mass_decomposition :
     have hLagD := hGaugeD.sub hMassSumD
     have hNegLagD : HasDerivAt (fun σ => -botaDilatedEffLagrangian g m F2 qbarq μ σ)
         ((β / (2 * (g μ) ^ 3)) * F2 + (1 + γm) * ∑ f : Fin F, m f μ * qbarq f) 0 := by
-      have hN := hLagD.neg
-      refine (by simpa only [botaDilatedEffLagrangian] using hN).congr_deriv ?_
+      unfold botaDilatedEffLagrangian
+      refine hLagD.neg.congr_deriv ?_
       rw [← Finset.mul_sum]
       ring
     refine ⟨hNegLagD, ?_⟩
     intro hRescale
     rw [hRescale]
     field_simp [hgNe]
-    ring
   · intro Nc Nf
     refine ⟨?_, ?_⟩
     · unfold botaQcdB0
@@ -940,13 +946,13 @@ theorem thm_bota_trace_anomaly_and_proton_mass_decomposition :
 /-! ## Section 4: `'t Hooft` Anomaly Matching and Finite-Mode Fujikawa Jacobian -/
 
 /-- `SU(3)_L` fundamental quark hypercharge vector `(u, d, s) = (1/3, 1/3, -2/3)`. -/
-def botaSu3QuarkY : Fin 3 → ℝ
+noncomputable def botaSu3QuarkY : Fin 3 → ℝ
   | ⟨0, _⟩ => 1 / 3
   | ⟨1, _⟩ => 1 / 3
   | ⟨2, _⟩ => -(2 / 3)
 
 /-- `SU(3)_L` fundamental quark isospin `I_3` vector `(u, d, s) = (1/2, -1/2, 0)`. -/
-def botaSu3QuarkI3 : Fin 3 → ℝ
+noncomputable def botaSu3QuarkI3 : Fin 3 → ℝ
   | ⟨0, _⟩ => 1 / 2
   | ⟨1, _⟩ => -(1 / 2)
   | ⟨2, _⟩ => 0
@@ -963,7 +969,7 @@ def botaBaryonOctetY : Fin 8 → ℝ
   | ⟨7, _⟩ => 0
 
 /-- `SU(3)` baryon octet isospin `I_3` vector `(Σ⁺, Σ⁻, Σ⁰, p, n, Ξ⁰, Ξ⁻, Λ)`. -/
-def botaBaryonOctetI3 : Fin 8 → ℝ
+noncomputable def botaBaryonOctetI3 : Fin 8 → ℝ
   | ⟨0, _⟩ => 1
   | ⟨1, _⟩ => -1
   | ⟨2, _⟩ => 0
@@ -1024,7 +1030,7 @@ private theorem bota_fujikawa_mode_pairing {d : ℕ}
     (hAnti : D * G5 + G5 * D = 0)
     (ψ : Fin d → ℝ) (lam : ℝ)
     (hEig : botaMatMulVec D ψ = fun i => lam * ψ i) :
-    botaMatMulVec D (botaMatMulVec G5 ψ) = fun i => (-lam) * botaMatMulVec G5 ψ i ∧
+    (botaMatMulVec D (botaMatMulVec G5 ψ) = fun i => (-lam) * botaMatMulVec G5 ψ i) ∧
     (lam ≠ 0 → botaDot ψ (botaMatMulVec G5 ψ) = 0) := by
   have hDG5 : D * G5 = -(G5 * D) := eq_neg_of_add_eq_zero_left hAnti
   have hPair : botaMatMulVec D (botaMatMulVec G5 ψ) = fun i => (-lam) * botaMatMulVec G5 ψ i := by
@@ -1136,7 +1142,7 @@ theorem thm_bota_thooft_anomaly_matching_and_fujikawa_jacobian :
     unfold botaHeatKernelTrunc
     rw [Finset.mul_sum, bota_trace_finset_sum]
     rw [Finset.sum_eq_single 0]
-    · simp only [Nat.mul_zero, pow_zero, hc0, Matrix.mul_smul, one_smul, Matrix.mul_one]
+    · simp only [Nat.mul_zero, pow_zero, hc0, one_smul, Matrix.mul_one]
     · intro k _ hkNe
       have hkGe1 : 1 ≤ k := by omega
       rw [Matrix.mul_smul, bota_trace_smul, bota_trace_g5_even_pow_zero D G5 hAnti k hkGe1,

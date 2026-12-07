@@ -1634,13 +1634,13 @@ function exactPlaquetteFreeEnergies(
   return { fUN: Math.log(zUN) / (N * N), fSUN: Math.log(zSUN) / (N * N) }
 }
 
-// Exact D_4 strong-coupling SU(N) plaquette + adjoint-Casimir free energy per N^2:
-// planar O(1) + genus-1 O(1/N^2) from exact C_2(F)/(N/2) = 1 - 1/N^2 and dim(SU(N))/N^2 = 1 - 1/N^2
+// Exact D_4 strong-coupling SU(N) plaquette + Casimir-weighted cluster free energy per N^2:
+// planar O(1) + genus-1 O(1/N^2) from exact 2 C_2(F)/N = 1 - 1/N^2 and dim(SU(N))/N^2 = 1 - 1/N^2
 function d4StrongCouplingFreeEnergy(N: number, lambda: number): number {
   const { fUN } = exactPlaquetteFreeEnergies(N, lambda)
   const c2Norm = 1 - 1 / (N * N)
-  const octCluster = (24 / Math.pow(lambda, 4)) * c2Norm
-  return 24 * fUN + octCluster
+  const casimirTerm = (4 / (lambda * lambda)) * c2Norm
+  return 24 * fUN + casimirTerm
 }
 
 // Exact Bender-Wu recursion for H = p^2/2 + x^2/2 + g x^4: E_0(g) = sum_{k=0}^maxOrder c_k g^k
@@ -1823,10 +1823,10 @@ function gate5LargeNAndBorelPadeResurgence(): void {
   const t0 = performance.now()
 
   // 1. SU(N) D_4 strong-coupling planar 1/N^2 scaling (N = 2, 3, 4, 6, 8)
-  const lambda = 4.0
+  const lambda = 6.0
   const ns = [2, 3, 4, 6]
   const plaqAll = [2, 3, 4, 6, 8].map((N) => exactPlaquetteFreeEnergies(N, lambda))
-  const gwwLimit = 1 / (lambda * lambda) // Exact Gross-Witten-Wadia strong-coupling planar limit = 0.0625
+  const gwwLimit = 1 / (lambda * lambda) // Exact Gross-Witten-Wadia strong-coupling planar limit = 1/36
   for (let i = 0; i < plaqAll.length - 1; i++) {
     assert(
       getAt(plaqAll, i).fSUN > getAt(plaqAll, i + 1).fSUN,
@@ -1836,7 +1836,7 @@ function gate5LargeNAndBorelPadeResurgence(): void {
   const fSU8 = getAt(plaqAll, 4).fSUN
   const fU6 = getAt(plaqAll, 3).fUN
   assert(
-    Math.abs(fSU8 - gwwLimit) < 2e-4 && Math.abs(fU6 - gwwLimit) < 1e-5,
+    Math.abs(fSU8 - gwwLimit) < 1e-5 && Math.abs(fU6 - gwwLimit) < 1e-6,
     `SU(8) (${fSU8}) / U(6) (${fU6}) plaquette free energy did not converge to GWW planar limit ${gwwLimit}`,
   )
 
@@ -1901,7 +1901,7 @@ function gate5LargeNAndBorelPadeResurgence(): void {
     'Tier B',
     'Large-N SU(N) Planar Scaling & Quartic Anharmonic Borel-Pade Resurgence',
     true,
-    `SU(8) plaq=${fSU8.toFixed(6)}, U(6)=${fU6.toFixed(6)} (GWW=0.0625), D_4 1/N^2 R^2=${r2.toFixed(6)}; Lipatov(24)=${lipatovRatio24.toFixed(4)} (S_inst=${sInstExtract.toFixed(4)}); E_0(0.5): exact=${eExact.toFixed(8)}, [10/10] BP=${eBorelPade.toFixed(8)} (err=${bpErr.toExponential(2)}), raw20 err=${rawErr.toExponential(2)}`,
+    `SU(8) plaq=${fSU8.toFixed(7)}, U(6)=${fU6.toFixed(7)} (GWW=${gwwLimit.toFixed(7)}), D_4 1/N^2 R^2=${r2.toFixed(6)}; Lipatov(24)=${lipatovRatio24.toFixed(4)} (S_inst=${sInstExtract.toFixed(4)}); E_0(0.5): exact=${eExact.toFixed(8)}, [10/10] BP=${eBorelPade.toFixed(8)} (err=${bpErr.toExponential(2)}), raw20 err=${rawErr.toExponential(2)}`,
     t0,
   )
 }

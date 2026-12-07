@@ -328,6 +328,11 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.FoliationFreeQCAAndRealDataFrontiers',
   'Vibe.TernaryQSVTAndHyperbolicQuantumAlgos',
   'Vibe.MacroGRKerrAndCosmologyFrontiers',
+  'Vibe.RelativisticScatteringAndPositivity',
+  'Vibe.NonAbelianBRSTAndSlavnovTaylor',
+  'Vibe.BoundStatesOPEAndTraceAnomaly',
+  'Vibe.AlgebraicQFTModularAndWigner',
+  'Vibe.GeneralizedSymmetriesAndDoubleCopy',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

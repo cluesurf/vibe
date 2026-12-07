@@ -2046,7 +2046,49 @@ private def manifest_HyperbolicDataStructuresAndModelRanking : List Unit := [
   checkHeadline (@Vibe.HyperbolicDataStructuresAndModelRanking.thm_hdsm_asymptotic_model_hierarchy_separation)
 ]
 
-/-- Complete `1,274`-theorem manifest aggregator summing ALL `189` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.RelativisticScatteringAndPositivity` (4 headline theorems). -/
+private def manifest_RelativisticScatteringAndPositivity : List Unit := [
+  checkHeadline (@Vibe.RelativisticScatteringAndPositivity.thm_rsp_optical_theorem_and_partial_wave_unitarity),
+  checkHeadline (@Vibe.RelativisticScatteringAndPositivity.thm_rsp_lsz_amputation_and_field_redefinition_invariance),
+  checkHeadline (@Vibe.RelativisticScatteringAndPositivity.thm_rsp_crossing_symmetry_and_eft_positivity_bound),
+  checkHeadline (@Vibe.RelativisticScatteringAndPositivity.thm_rsp_bloch_nordsieck_ir_cancellation_and_weinberg_soft_theorem)
+]
+
+/-- `Vibe.NonAbelianBRSTAndSlavnovTaylor` (4 headline theorems). -/
+private def manifest_NonAbelianBRSTAndSlavnovTaylor : List Unit := [
+  checkHeadline (@Vibe.NonAbelianBRSTAndSlavnovTaylor.thm_brst_exterior_grassmann_algebra_and_nilpotency),
+  checkHeadline (@Vibe.NonAbelianBRSTAndSlavnovTaylor.thm_brst_nonabelian_nilpotency_and_effective_lagrangian),
+  checkHeadline (@Vibe.NonAbelianBRSTAndSlavnovTaylor.thm_brst_kugo_ojima_quartet_cohomology_and_wz_consistency),
+  checkHeadline (@Vibe.NonAbelianBRSTAndSlavnovTaylor.thm_brst_slavnov_taylor_and_goldstone_equivalence)
+]
+
+/-- `Vibe.BoundStatesOPEAndTraceAnomaly` (4 headline theorems). -/
+private def manifest_BoundStatesOPEAndTraceAnomaly : List Unit := [
+  checkHeadline (@Vibe.BoundStatesOPEAndTraceAnomaly.thm_bota_wick_cutkosky_bse_and_gmor_pion_identity),
+  checkHeadline (@Vibe.BoundStatesOPEAndTraceAnomaly.thm_bota_callan_symanzik_wilson_fisher_and_c_theorem),
+  checkHeadline (@Vibe.BoundStatesOPEAndTraceAnomaly.thm_bota_trace_anomaly_and_proton_mass_decomposition),
+  checkHeadline (@Vibe.BoundStatesOPEAndTraceAnomaly.thm_bota_thooft_anomaly_matching_and_fujikawa_jacobian)
+]
+
+/-- `Vibe.AlgebraicQFTModularAndWigner` (5 headline theorems). -/
+private def manifest_AlgebraicQFTModularAndWigner : List Unit := [
+  checkHeadline (@Vibe.AlgebraicQFTModularAndWigner.thm_aqft_haag_kastler_net_and_gns_construction),
+  checkHeadline (@Vibe.AlgebraicQFTModularAndWigner.thm_aqft_tomita_takesaki_kms_and_type_boundary),
+  checkHeadline (@Vibe.AlgebraicQFTModularAndWigner.thm_aqft_wigner_little_groups_and_spin_statistics.{0}),
+  checkHeadline (@Vibe.AlgebraicQFTModularAndWigner.thm_aqft_schwinger_keldysh_and_gross_pitaevskii),
+  checkHeadline (@Vibe.AlgebraicQFTModularAndWigner.thm_aqft_gelfand_triple_and_asymptotic_completeness)
+]
+
+/-- `Vibe.GeneralizedSymmetriesAndDoubleCopy` (5 headline theorems). -/
+private def manifest_GeneralizedSymmetriesAndDoubleCopy : List Unit := [
+  checkHeadline (@Vibe.GeneralizedSymmetriesAndDoubleCopy.thm_gsdc_one_form_z3_center_thooft_braiding_and_mixed_anomaly),
+  checkHeadline (@Vibe.GeneralizedSymmetriesAndDoubleCopy.thm_gsdc_hopf_algebra_and_noninvertible_z3_fusion.{0}),
+  checkHeadline (@Vibe.GeneralizedSymmetriesAndDoubleCopy.thm_gsdc_spinor_helicity_bcj_klt_double_copy_and_twistors),
+  checkHeadline (@Vibe.GeneralizedSymmetriesAndDoubleCopy.thm_gsdc_maxwell_sl2z_duality_and_bms_algebra.{0}),
+  checkHeadline (@Vibe.GeneralizedSymmetriesAndDoubleCopy.thm_gsdc_kauffman_bracket_skyrmion_winding_and_large_n.{0})
+]
+
+/-- Complete `1,296`-theorem manifest aggregator summing ALL `194` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2236,4 +2278,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_QuantumAndLatticeCryptography3434.length +
   manifest_MacroGRKerrAndCosmologyFrontiers.length +
   manifest_HyperOptimizedTernaryQuantumAlgorithms.length +
-  manifest_HyperbolicDataStructuresAndModelRanking.length
+  manifest_HyperbolicDataStructuresAndModelRanking.length +
+  manifest_RelativisticScatteringAndPositivity.length +
+  manifest_NonAbelianBRSTAndSlavnovTaylor.length +
+  manifest_BoundStatesOPEAndTraceAnomaly.length +
+  manifest_AlgebraicQFTModularAndWigner.length +
+  manifest_GeneralizedSymmetriesAndDoubleCopy.length

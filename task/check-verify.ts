@@ -269,6 +269,11 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/macro-gr-kerr-and-cosmology-frontiers.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/hyper-optimized-ternary-quantum-algorithms.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/hyperbolic-data-structures-and-model-ranking.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/relativistic-scattering-and-positivity.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/non-abelian-brst-and-slavnov-taylor.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/bound-states-ope-and-trace-anomaly.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/algebraic-qft-modular-and-wigner.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/generalized-symmetries-and-double-copy.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
