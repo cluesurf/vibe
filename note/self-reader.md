@@ -9,7 +9,7 @@ own present implies its own past, beyond what its members would keep as free lov
 ## 1. The definition
 
 **The start.** A pure state psi_0 of the working rule (or B1's line rule) that differs from the calm vacuum V1 (the
-empty mesh, E-RLT-0121) on finitely many docks. Its **members** are its open vibes; n is their number.
+empty mesh, E-RLT-0121) on finitely many docks. Its **members** are its open vibes, and n is their number.
 
 **The region.** A set A of whole docks: blocks, never points, so a dock in A counts all 24 of its slots, on every line.
 The candidate's region is its **support**: every dock any branch of psi_0 occupies. The complement E is every other dock.
@@ -29,7 +29,7 @@ complement back into the state it would have without the self, run the reversibl
 psi_0. In operator form, c_A(t) = <psi_0| U^-t [Tr_E(psi_t psi_t^dag) (x) |eps_t><eps_t|] U^t |psi_0>.
 
 **Why it is reversible-aware.** The whole state never loses information (key 2: the past is what the present implies
-when the rule runs back). c measures what the region can recover by itself; the rest is held by its complement.
+when the rule runs back). c measures what the region can recover by itself, while the rest is held by its complement.
 c = 1 exactly when psi_t = a (x) eps_t, the region decoupled from a complement that is just its own self-free run.
 
 **The null: free loves.** c0_A(t) is the same reading for the same start and region with every member a free love: the
@@ -39,14 +39,14 @@ r0(t) = <psi_0| Lambda^n(u_t^dag P_A u_t) |psi_0>.
 
 **Content.** A start with no member (n = 0) holds nothing to keep and is never a self.
 
-**Closure time.** tau_c is the first beat with c_A(t) < 1/2 (infinite if none in the run); tau_0 the same for c0.
+**Closure time.** tau_c is the first beat with c_A(t) < 1/2 (infinite if none in the run), and tau_0 is the same for c0.
 
 **A self.** A candidate is a self when n >= 1 and tau_c >= 2 tau_0: its region keeps its past at least twice as long
 as its members would as free loves. The reading is decided only when tau_0 <= T/2 for a run of T beats.
 
 **On a two-beat window** (Lemma W of [line-confinement.md](line-confinement.md) section 4, and the K instrument of
 `code/measure/cross-line-dock.ts`) tau_c cannot be read. The reader then reports kappa(2) = sqrt c_A(2), the weight
-the region recovers, which is comparable with L(2) (both are weights; in a calm complement kappa = r_A, below).
+the region recovers, which is comparable with L(2) (both are weights, and in a calm complement kappa = r_A, below).
 
 ## 2. What it reduces to in a calm complement
 
@@ -91,10 +91,10 @@ so tau_c = tau_0 = Infinity and "tau_c < 2 tau_0" cannot hold. That verdict stan
 
 **E-SLF-0191: pass.** A new pre-registration reads the lone love on the line engine over the same 96 beats
 (one love has no flux link and no full dock, so the line rule runs it as on the honeycomb), each of the 24 slots of
-dock 0 on its own line, region its dock and the two line neighbours. Its c equals its free null to 0 on every slot:
+dock 0 on its own line, region its dock and the two line neighbors. Its c equals its free null to 0 on every slot:
 1, 1, 0.56, 0.88, 0.11 at beats 0 to 4. So tau_c = tau_0 = 4 and a lone love is not a self. Every other gate, rerun in
-the same run, reproduced the first run's numbers to the digits printed (S1 tau_0 11, c(96) 0.914; E-SLF-0186's main arm
-kappa(2) 0.913 against L(2) 0.887, so closure survives where L dropped; E-SLF-0185's six mixers drop under both,
+the same run, reproduced the first run's numbers to the digits printed (S1 tau_0 11, c(96) 0.914, E-SLF-0186's main arm
+kappa(2) 0.913 against L(2) 0.887 so closure survives where L dropped, and E-SLF-0185's six mixers drop under both,
 kappa 0.02 to 0.44).
 
 A lone love's c is not monotone (it falls to 0.56 at beat 2 and climbs back to 0.88 at beat 3, as the walk returns to
@@ -104,8 +104,8 @@ the region), so the first beat below 1/2 is what the closure time reads.
 
 The survey "Self persistence in reversible dynamics" names the forms this reader sits beside:
 
-- Krakauer, Bertschinger, Olbrich, Flack, Ay 2020: A* = I(S_{n+1}; S_n), A = I(S_{n+1}; S_n | E_n), non-closure
-  nC = I(S_{n+1}; E_n | S_n). They need an ensemble of starts. With one pure start in a calm vacuum the environment
+- Krakauer, Bertschinger, Olbrich, Flack, Ay 2020: A* = I(S_{n+1} : S_n), A = I(S_{n+1} : S_n | E_n), non-closure
+  nC = I(S_{n+1} : E_n | S_n). They need an ensemble of starts. With one pure start in a calm vacuum the environment
   carries nothing, so nC = 0 for every region, and section 2's theorem says what is left is retention. The reader's
   c_A is the single-start operational form: recovery of the past from the region alone.
 - A* and A only grow with the region, so a raw score cannot pick a boundary. Here the region is the start's support and
@@ -115,7 +115,7 @@ The survey "Self persistence in reversible dynamics" names the forms this reader
   distinguishability (two different starting selves), which retention of one start cannot see. Not computed here.
 - Taati 2021: a reversible surjective CA under noise forgets its start within O(log n) beats. Persistence must come
   from the rule (a conserved charge, a bound or localized eigenstate, a flat band, fragmentation, topology). A closure
-  time over a finite run cannot tell a localized eigenstate from a slow leak; a spectral test (an eigenvector of the
+  time over a finite run cannot tell a localized eigenstate from a slow leak, whereas a spectral test (an eigenvector of the
   n-member sector with its weight on a finite region) can.
 
 ## 7. The reference closure (E-SLF-0197)
@@ -168,5 +168,5 @@ the old c. Which rule a reading names is a choice the reading states, not one th
 ## 8. What it is not
 
 Not L(t): L reads one chosen level. Not integrated information: c reads one region against its complement and never
-partitions the region. A self here is a place that keeps its past; whether it is integrated, or valenced (key 5), is a
+partitions the region. A self here is a place that keeps its past. Whether it is integrated, or valenced (key 5), is a
 further reading.

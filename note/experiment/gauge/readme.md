@@ -26,8 +26,8 @@ stays L3 pending the robustness pass because it does measure the
 hyperbolic shell spacing, but the paper should say "consistent with",
 not "derived". Three files here (`reversible-universality-3434` in
 computation aside) had cross-references typed as `true` inside their
-verdicts, now removed. The audit is
-`../../audit/2026-08-31-experiment-audit.md`.
+verdicts, now removed. The verification standard is
+[../../verification-discipline.md](../../verification-discipline.md).
 
 ## Sub-themes
 

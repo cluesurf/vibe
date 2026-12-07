@@ -122,7 +122,7 @@ No correction to `note/master-closure-ledger.md` is needed because the ledger al
 
 ## Wall 5 on Cross-Sector Consistency Across the Full Physics Stack
 
-Auditing all 41 items in `note/master-closure-ledger.md` (`6` bare-rule items, `21` minimal-extension items, `10` irreducible physics frontiers, `4` postulates and laboratory boundaries, zero duplicates across `8` domains) together with the four walls above yields a complete consistency classification.
+Auditing all 41 items in `note/master-closure-ledger.md` (`6` bare-rule items, `20` minimal-extension items, `11` irreducible physics frontiers, `4` postulates and laboratory boundaries, zero duplicates across `8` domains) together with the four walls above yields a complete consistency classification.
 
 | Issue or Tension | Classification | Exact Proof, Constraint, or Remaining Open Wall |
 | --- | --- | --- |

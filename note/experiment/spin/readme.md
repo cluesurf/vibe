@@ -16,8 +16,8 @@ square-grid tight-binding well, L2. `helium-ground-state`,
 formula, L1, and had never been imported by the barrel until the audit.
 **This arena has no L3 result.** The double-cover results (2T, the 2 pi
 sign) are honest L1 group arithmetic on the coin, and the defect and
-holonomy results are L2. The audit is
-`../../audit/2026-08-31-experiment-audit.md`.
+holonomy results are L2. The verification standard is
+[../../verification-discipline.md](../../verification-discipline.md).
 
 ## The spinor coin and the spin-1/2 double cover
 

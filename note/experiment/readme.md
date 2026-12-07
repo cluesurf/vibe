@@ -4,14 +4,13 @@ This tree lets you see the whole experiment corpus at a glance, find any single
 experiment fast, understand what is covered and what is not, and extend the
 suite without reverse-engineering it.
 
-There are **831 experiments** in the registry (2026-08-31, after the
-audit in `../audit/2026-08-31-experiment-audit.md`). Each is a small,
+The live experiment catalog in `test/registry.csv` holds **1,845 canonical rows** as the authoritative count (see [../verification-discipline.md](../verification-discipline.md)). Each is a small,
 deterministic kernel or simulation that states one claim, grades itself
 at a depth tier, and (for the strong ones) compares against a computed
 control that could have failed. Not every experiment runs on the
 discrete substrate: the `substrates` field says which do, and
 `pnpm check:labels` keeps that field honest. No one is going to read
-831 files, so this folder is the way in.
+over a thousand files directly, so this folder is the way in.
 
 ## The suite in one paragraph
 
@@ -46,7 +45,7 @@ folder). Counts are file counts.
 | [selves](selves/readme.md) | 176 | 175 | whether a bound, self-maintaining self emerges from lossy coarse-graining: binding, agency, integration, identity, death, nesting, self-model, self-localization |
 | [gauge](gauge/readme.md) | 223 | 228 | the Standard Model gauge group, charges, forces, the mass hierarchy, Koide, and generations, emerging from the substrate, and the strong force simulated and mapped to published values, with SU(3) measured absent from the rule ([strong-force](gauge/strong-force.md)) and what a base would need to carry it ([what-the-base-needs](gauge/what-the-base-needs.md)) |
 | [foundations](foundations/readme.md) | 143 | 151 | the base axioms: the ternary tone, the one reversible rule, records and the arrow, the pinch to dimension eight, the substrate forced, the SM from the seed, and the rule's own limits (no amplitudes, a period-three vacuum) |
-| [quantum](quantum/readme.md) | 149 | 157 | the quantum on stated models (the coined Dirac walk, tight-binding chains, small Hilbert spaces): Born rule, entanglement, measurement as settling, topological walks. None of it yet runs the base rule, see `../audit/2026-08-31-experiment-audit.md` |
+| [quantum](quantum/readme.md) | 149 | 157 | the quantum on stated models (the coined Dirac walk, tight-binding chains, small Hilbert spaces): Born rule, entanglement, measurement as settling, topological walks. None of it yet runs the base rule, see [../verification-discipline.md](../verification-discipline.md) |
 | [gravity](gravity/readme.md) | 55 | 55 | gravity as emergent and entropic: curvature from the area law, Einstein as an equation of state, the dark sector, horizons |
 | [cosmology](cosmology/readme.md) | 57 | 57 | the growing wake: self-creation from the void, expansion, dimension selection, inflation, the CMB, dark energy |
 | [spin](spin/readme.md) | 67 | 75 | spinors and fermions from the 24-cell and D4 coin: the double cover, Dirac, triality, anyons, and textbook atomic and nuclear calculations |

@@ -10,7 +10,7 @@ The base-dynamics layer, the law the whole model obeys. It sits between the tone
 | `collision.ts` | `Collision`, `pairCollision`, `PAIR_FORWARD`, `PAIR_INVERSE`, `passThrough`, `momentumRotate2D`, `bindAndMove`, `leakyConfine`, `headOnRotate`, `stickyReflect` | the shipped local in-place collisions, the committed 9-state pair table plus variants |
 | `rule.ts` | `Rule`, `RuleStepInput`, `RuleStepOutput`, `LocalMap`, `runRule` | the generic rule interface over a `Substrate` and `Configuration` |
 | `synchronous.ts` | `synchronousRule` | a global synchronous rule from a local map |
-| `asynchronous.ts` | `asynchronousRule` | one-element-at-a-time updates, sequential or 'weyl' order (a permutation read from the Kronecker stream at start = beat, a fixed function of the beat; it was 'random' until 2026-09-25) |
+| `asynchronous.ts` | `asynchronousRule` | one-element-at-a-time updates, sequential or 'weyl' order (a permutation read from the Kronecker stream at start = beat, a fixed function of the beat, replacing the earlier 'random' mode) |
 | `reversible.ts` | `reversibleEvenOdd` | the even/odd sublattice reversible scheme |
 | `rewrite.ts` | `rewriteRule` | a substrate-rewriting rule, one match applied per beat |
 | `channel.ts` | `channelCollision`, `slotReversal` | dispatch a wall collision on wall cells, a bulk collision elsewhere |

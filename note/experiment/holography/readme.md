@@ -26,7 +26,7 @@ state satisfies (L1). The four L3s that remain (`bulk-nonlocality`,
 `growing-code`, `holographic-memory`, `signaling`) run a tone dynamics
 on the mesh against a computed control. The wording below predates the
 audit where it says "area law" or "Ryu-Takayanagi" for the geometric
-results. The audit is `../../audit/2026-08-31-experiment-audit.md`.
+results. The verification standard is [../../verification-discipline.md](../../verification-discipline.md).
 
 ## Sub-themes
 
@@ -102,5 +102,3 @@ The discrete seed of Pasterski's program. The substrate isometries (the bulk boo
 - The **hidden bulk channel is real and causal**. Far cusp points are close through the bulk, the shortcut is the graph geodesic, and it never outruns the light cone.
 - **Celestial holography has a clean discrete seed**. Substrate boosts are boundary conformal maps and the symmetry closes into so(4,1), though the emergent memory and full amplitudes stay open pending emergent Lorentzian spacetime.
 - The arena is disciplined about limits. The confounded shell-dimension read (**[`E-HLG-0015`](../../../test/experiment/holography/p212-holography.ts)**), the partial rule-to-code result (**[`E-HLG-0014`](../../../test/experiment/holography/holography-from-rule.ts)**), and the open memory corner (**[`E-HLG-0028`](../../../test/experiment/holography/celestial-memory-continuity.ts)**) are reported as such.
-</content>
-</invoke>

@@ -25,23 +25,23 @@ with zero floating-point rounding and zero randomness.
 
 Formally, it is a quantum cellular automaton (QCA) on the fixed, infinite 4D
 spatial `{3,4,3,4}` hyperbolic honeycomb of identical 24-cell blocks (regular
-4D polytopes with `24` faces). Each block connects to `24` neighbors along the
-`D₄` root directions, canceling leading grid-spacing `a` directional distortion
-from `O(a²)` down to `O(a⁴)` rotational isotropy. Each hop outward at distance
-`D` reaches exponentially more blocks (`≥ 18^D` per cusp shell), giving
-reversible processes an open hyperbolic sink for scratch wake while one
-reversible 8-layer unitary beat updates local amplitudes over the localized
-cyclotomic ring `ℤ[ζ₉][1/6]`.
+4D polytopes with `24` octahedral facets). Each block connects to `24`
+neighbors along the `D₄` root directions, canceling leading grid-spacing `a`
+directional distortion from `O(a²)` down to `O(a⁴)` rotational isotropy. Each
+hop outward at distance `D` reaches exponentially more blocks (`≥ 18^D` per
+outward cusp shell), giving reversible processes an open hyperbolic sink for
+leftover scratch wake while one reversible 8-layer unitary beat updates local
+amplitudes over the localized cyclotomic ring `ℤ[ζ₉][1/6]`.
 
 Each directional port carries a ternary tone in `{−1, 0, +1}` paired with a
-conserved local role tag (`2` roles in the base Lean kernel, expanding to `9`
+conserved local role tag (`2` roles in the base Fock kernel, expanding to `9`
 in multi-role scattering). Treating local valenced experience as the base 4D
 interior (the bulk) while reading physical laws on flat 3D horospherical slices
 (flat 3D cross-sections of the curved interior, the husk) is stated upfront as
 an explicit starting postulate rather than derived from inert matter. Subject
-valence (pleasure, peace, pain) is a `C`-odd reading belonging to the subject
-rather than conserved net electric charge, and the Born rule is likewise
-posited rather than derived.
+valence (pleasure, peace, pain) is a sign-flipping (`C`-odd) reading belonging
+to the subject rather than conserved net electric charge, and the Born rule is
+likewise posited rather than derived.
 
 The discrete automaton, fast `f64` Rust engine ([`code/kernel/`](code/kernel/)),
 exact `BigInt` TypeScript verifier ([`code/rule/bare-beat.ts`](code/rule/bare-beat.ts)
@@ -214,11 +214,12 @@ Passing a typechecker only confirms syntactic validity. Every active Lean
 - **Independent external benchmarks.** [`code/data/physical-constants.ts`](code/data/physical-constants.ts)
   and [`test/verify/external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts)
   cross-check empirical constants and fits against NIST CODATA 2022, PDG 2026,
-  DESI DR1/DR2, Pantheon+ SH0ES, and Planck 2018 PR3, plus structural
-  equivalences against Mathlib4, Physlib, `physicslib4`, QICLean, and CSLib.
-  Dedicated suites in [`test/verify/`](test/verify/) audit LZ 2024 dark-matter
-  limits, PhysioNet Sleep-EDF, and OpenNeuro human EEG cohorts. Full benchmark
-  tables live at [clue.surf/vibe/results](https://clue.surf/vibe/results) and
+  DESI DR1/DR2, and Pantheon+ SH0ES, plus structural equivalences against
+  Physlib, `physicslib4`, QICLean, and CSLib (while the Lean suite builds
+  directly on Mathlib4). Dedicated suites in [`test/verify/`](test/verify/)
+  audit Planck 2018 PR3 CMB spectra, LZ 2024 dark-matter limits, PhysioNet
+  Sleep-EDF, and OpenNeuro human EEG cohorts. Full benchmark tables live at
+  [clue.surf/vibe/results](https://clue.surf/vibe/results) and
   [clue.surf/vibe/references](https://clue.surf/vibe/references).
 
 ## Papers

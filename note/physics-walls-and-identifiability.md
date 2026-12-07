@@ -38,7 +38,7 @@ Every numerical value reported below is reproduced deterministically by `test/ve
 
 ## Automated Paper Backward-DAG Audit
 
-`task/check-paper-dag.ts` parses `text/0018-*`, `text/0019-*`, and `text/0020-*` in exact `\input{...}` document order, stripping LaTeX comments while preserving escaped percent signs. It extracts every `\label`, `\ref`, `\eqref`, `\pageref`, `\autoref`, and `\cref` token, constructs the directed dependency graph across theorem, lemma, proposition, corollary, definition, and equation nodes (combining direct proof/theorem references with paragraph-local derivation references), and runs Tarjan's strongly connected components algorithm to detect circular dependencies. It also inventories Lean `thm_*` and `<Module>.lean` citations against `code/proof/comparator.json` and `code/proof/Vibe/`.
+`task/check-paper-dag.ts` audits all `12` active LaTeX manuscripts (`text/0018-*` through `text/0029-*`, with the initial three-paper `0018..0020` snapshot tabulated below) in exact `\input{...}` document order, stripping LaTeX comments while preserving escaped percent signs. It extracts every `\label`, `\ref`, `\eqref`, `\pageref`, `\autoref`, and `\cref` token, constructs the directed dependency graph across theorem, lemma, proposition, corollary, definition, and equation nodes (combining direct proof/theorem references with paragraph-local derivation references), and runs Tarjan's strongly connected components algorithm to detect circular dependencies. It also inventories Lean `thm_*` and `<Module>.lean` citations against `code/proof/comparator.json` and `code/proof/Vibe/`.
 
 | Manuscript | Files Scanned | Labels (`thm`/`eq` Nodes) | References | DAG Edges (`direct + para`) | Cycles | Undefined Targets | Lean Modules Cited |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -94,6 +94,8 @@ Independent 4D Brillouin-zone Neville quadrature reproduces both exact unit-volu
 | --- | --- | --- | --- | --- | --- | --- |
 | `SU(2)` | `57.6930` | `0.343706` | `0.296` / `0.311` | `1.448` | `18.563` | `[0.108, 6.431]` |
 | `SU(3)` | `96.4648` | `0.298746` | `0.581` / `0.589` | `3.405` | `49.500` | `[0.061, 5.093]` |
+
+Subsequent coupled `B₁₇` certification in [certified-b17-yang-mills-and-witten-schrodinger.md](certified-b17-yang-mills-and-witten-schrodinger.md) (`Vibe.CertifiedB17YangMillsAndWittenSchrodinger`) upgrades the audited strong-coupling Dobrushin ceilings from the `B₉` values above (`0.311` / `0.589`) to `SU(2)` `β_D = 0.317` and `SU(3)` `β_D = 0.601`.
 
 Here `β_UV` corresponds to requiring the exact weak-coupling `D₄` triangular-plaquette fluctuation `1 - ⟨P⟩_{D₄} = (11/64)(N_c² - 1) / β` (which is `11/16` times the `ℤ⁴` square-plaquette slope) to sit below the conservative small-field threshold `1/36`. Theorem `thm_pw_d4_ym_crossover_window_and_lambda_matching` proves the exact `Λ`-ratio contraction `0 < Λ_{D₄} / Λ_{ℤ⁴} < 1`, the `11/16 < 1` plaquette slope reduction, and the coupling-inversion ordering `0 < g_UV² < g_D²`. Bridging `[β_D, β_UV]` unconditionally without Monte Carlo remains the open Clay Millennium Yang-Mills problem.
 

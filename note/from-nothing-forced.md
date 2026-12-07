@@ -43,7 +43,7 @@ compute: it takes beats, it is the dynamics, and it would produce nothing withou
 The shell sequence sits on the seam and shows the distinction cleanly: the sequence of
 numbers is an immediate fact (register one), but the universe *realizes* it by the wake
 actually unfolding one shell per beat (register two). Our mesh-unfolds-exactly experiment
-runs that unfolding, so it is world-compute verifying an immediate fact; beat-computes-on-
+runs that unfolding, so it is world-compute verifying an immediate fact, while beat-computes-on-
 mesh runs the knit, pure world-compute.
 
 **The one-line test.** Ask of any item: would it still be true with no universe running.
@@ -72,7 +72,7 @@ is the seed, not coded.
 - tone: minimal vacuum-and-mirror alphabet size = **3**. Drop the mirror and it falls to
   **1** (the control).
 - census: **1 + 8 + 24 + 32 + 16 = 81**, computed by enumerating all 81 words.
-- self-dual: **1 of 3** stepping shells (24 corners = 24 faces; 16-cell 8/16 and tesseract
+- self-dual: **1 of 3** stepping shells (24 corners = 24 faces, while 16-cell 8/16 and tesseract
   16/8 fail).
 - spin: the 24-vertex binary tetrahedral group contains -1, with **(-1)^2 = +1** and
   **-1 != +1** (one turn flips, two return).
@@ -95,9 +95,9 @@ The equipment is fixed. Now the beat acts.
 - unfolding: **1, 24, 456, 8376** cells per shell, from the single 24-cell by reflection,
   bit-for-bit reproducible. Per-shell ratio climbs to the warp factor, whose EXACT value is
   the largest root of **x^3 - 21x^2 + 51x - 23 = 0**, about **18.2787** (the cone-type
-  transfer matrix, [`E-GMT-0031`](../test/experiment/geometry/warp-factor-minimal-polynomial.ts)); the flat 4D lattice ratio is **~1.30** (polynomial, the
+  transfer matrix, [`E-GMT-0031`](../test/experiment/geometry/warp-factor-minimal-polynomial.ts)), whereas the flat 4D lattice ratio is **~1.30** (polynomial, the
   control).
-- beat: charge conserved as integer equality over 10 beats; forward 10 then backward 10
+- beat: charge conserved as integer equality over 10 beats, and forward 10 then backward 10
   recovers the start bit for bit. An erasing rule fails both (the control).
 
 ## Register one: how each step forces the next
@@ -190,12 +190,12 @@ stepping -1, 0, or +1.
 to the octonions at dimension 8, and the largest part of the 8 that composes consistently
 (associates) is the 4D quaternion, so space is four ternary slots.*
 
-**four slots -> the 24-cell.** Why 81 and why they are the nearest steps: a nearest neighbour
+**four slots -> the 24-cell.** Why 81 and why they are the nearest steps: a nearest neighbor
 is one small move, and a small move sets each of the four slots to step back (-1), stay (0),
 or step forward (+1), 3 choices in 4 slots, 3^4 = 81 words, the full cloud of nearest
 directions around a point (the all-zero word is staying put). Sort them by how many slots
 actually step (the integer length): 1 + 8 + 24 + 32 + 16 = 81. Why the 24: a cell tiles space
-by matching each face to a neighbour, so it needs exactly one direction per face, corners
+by matching each face to a neighbor, so it needs exactly one direction per face, corners
 equal to faces (self-dual). Of the stepping shells only the 24 two-step diagonals give that
 (24 corners, 24 faces), the 8 give the 16-cell (8 corners, 16 faces) and the 16 give the
 tesseract (16 corners, 8 faces), both lopsided. Spin then CONFIRMS the winner rather than
@@ -329,7 +329,7 @@ not shrink to 4 by loss, it splits into 4 of space and 4 of internal structure.
 
 **"Self-dual" is "one direction per face" because the vertices are the directions.** The
 cell's 24 vertices are the 24 tone-directions, and it tiles by sending each face to a
-neighbour through one direction, so it needs as many faces as directions, as many faces as
+neighbor through one direction, so it needs as many faces as directions, as many faces as
 vertices, corners = faces, which is self-dual. The 16-cell has 8 vertices but 16 faces, so 8
 directions cannot cover 16 doorways, and it fails.
 
@@ -364,7 +364,7 @@ law.
 The math forces the structure. What it does not force, and the derivation takes as
 premises: the vacuum-and-mirror requirement, reversibility ("lose nothing", now recognized
 as the seed itself read as a condition on change, [`E-FND-0060`](../test/experiment/foundations/reversibility-is-the-seed.ts)), that the base carries three
-generations (what makes the triality floor at eight bite), a face per neighbour, the
+generations (what makes the triality floor at eight bite), a face per neighbor, the
 hyperbolic choice among the two regular 24-cell honeycombs (flat {3,4,3,3} versus
 hyperbolic {3,4,3,4}), and the reading of the signed ternary tone as valence (pain, peace,
 pleasure). Those are the premises, stated up front, not smuggled in.

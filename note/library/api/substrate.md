@@ -77,6 +77,6 @@ Worked examples in `test/experiment/`: `data-structure/capacity.ts` (`buildCoxet
 
 ## See also
 
-- `note/library/api/architecture.md` for how substrates feed the rule and flow layers.
+- `note/architecture.md` for how substrates feed the rule and flow layers.
 - `code/tool/graph.ts` for `makeGraph`, the `Graph` type, `toCsr`, and BFS / distance helpers over any adjacency.
 - The `Mesh` interface in `code/tool/mesh.ts`. Every substrate exposes the same `neighbour` / `opposite` shape, so a consumer never cares which builder produced it.
