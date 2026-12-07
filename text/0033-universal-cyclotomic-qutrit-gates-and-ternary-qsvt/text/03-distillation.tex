@@ -1,0 +1,181 @@
+\section{Distillation}
+\label{sec:distillation}
+
+By the Eastin--Knill theorem~\cite{eastin2009}, no single error-correcting code supports a universal transversal gate set, so a fault-tolerant architecture pairs a dedicated magic-state factory with high-distance storage blocks and addressable logical gates.
+
+\subsection{Ternary Golay}
+\label{subsec:ternary-golay}
+
+Under single-qudit dephasing infidelity $p$, the punctured ternary Golay code $[[11,1,5]]_3$~\cite{anwar2012} achieves quintic suppression $(33/8) p^5$ with a sharp threshold exceeding $42\%$. Sign-normalizing its $[11,5,6]_3$ dual parity-check matrix $H_5$ ensures $H_5 H_5^\top = 0 \pmod 3$ and $H_5 \mathbf{1} = 0 \pmod 3$, so every stabilizer is fixed with $+1$ phase by $P_{\mathrm{sym}} = \operatorname{diag}(1, \omega, \omega)$ alongside $X_3, Z_3, H_3$. Because $Z_3 P_{\mathrm{sym}} = Z_3^2 S_3^2$, the magic-state stabilizer $\tilde{C}_T = T_3 X_3 T_3^\dagger = \zeta_9 C_T = \zeta_9 X_3 Z_3 P_{\mathrm{sym}}$ fixes $|M_T\rangle = T_3|+_3\rangle$ with eigenvalue $+1$, so $\tilde{C}_T^{\otimes 11}$ acts transversally on $[[11,1,5]]_3$ to distill $|M_T\rangle$ directly. Its exact dual weight enumerator $1 + 132 z^6 + 110 z^9$ and logical error enumerator $132 z^5 + 330 z^8 + 24 z^{11}$ determine
+\begin{align}
+\label{eq:golay-probs}
+P_{\mathrm{ok}}(p) &= (1 - p)^{11} + 132 (p/2)^6 (1 - p)^5 + 110 (p/2)^9 (1 - p)^2, \\
+P_{\mathrm{err}}(p) &= 132 (p/2)^5 (1 - p)^6 + 330 (p/2)^8 (1 - p)^3 + 24 (p/2)^{11},
+\end{align}
+with post-selection acceptance probability $P_{\mathrm{acc}}(p) = P_{\mathrm{ok}}(p) + P_{\mathrm{err}}(p)$ and output error $p_{\mathrm{out}}(p) = P_{\mathrm{err}}(p)/P_{\mathrm{acc}}(p)$.
+
+\needspace{3\baselineskip}
+\begin{theorem}[Ternary Golay Threshold and Exponent]
+\label{thm:golay}
+For sign-normalized $[[11,1,5]]_3$ under single-qutrit dephasing $p \in \mathbb{Q}$ (all three clauses in Lean~4~\cite{pollard2026repo}):
+\begin{enumerate}
+\item $H_5 H_5^\top = 0 \pmod 3$ and $H_5 \mathbf{1} = 0 \pmod 3$, certifying transversal $\tilde{C}_T^{\otimes 11}$ on $[[11,1,5]]_3$.
+\item Over $\mathbb{Q}$, the fixed-point difference factors identically as
+\begin{gather}
+\label{eq:golay-factor}
+2048\bigl((1 - p) P_{\mathrm{err}}(p) - p P_{\mathrm{ok}}(p)\bigr) = p(3p - 2)(3p^2 - 6p + 2)\,Q(p), \\
+Q(p) = 512 - 3328 p + 10112 p^2 - 17856 p^3 + 18336 p^4 - 9360 p^5 + 936 p^6 + 648 p^7 > 0 \nonumber
+\end{gather}
+on $(0, 1/2)$ via an explicit Bernstein-like expansion. Hence $p_{\mathrm{out}}(p) < p$ for all rational $p \in (0, 1/2)$ with $3p^2 - 6p + 2 > 0$, certifying $p_{\mathrm{th}} = 1 - 1/\sqrt{3} \approx 0.42265$.
+\item At $p = 1/100$, $p_{\mathrm{out}}(0.01) \approx 4.34 \times 10^{-10}$ beats binary $[[15,1,3]]_2$ ($3.61 \times 10^{-5}$) by $83{,}198\times$ (proved $> 50{,}000\times$ in $\mathbb{Q}$), while $11^2 < 5^3$ and $3^{12} < 15^5$ separate the exponents without transcendental approximations:
+\begin{equation}
+\label{eq:gamma-bounds}
+\gamma(11, 5) = \frac{\log 11}{\log 5} < \frac{3}{2} < \frac{12}{5} < \frac{\log 15}{\log 3} = \gamma(15, 3).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+Independently, direct transversal $T_3^\dagger$ holds on punctured ternary Reed--Muller $\mathrm{RM}_3(1,3)^*$ ($26$ qutrits, phases $0, 8, 1 \pmod 9$)~\cite{campbell2012}.
+
+\subsection{Storage Codes}
+\label{subsec:storage-codes}
+
+Two $24$-cell stabilizer codes serve as storage blocks rather than magic-state factories: the $12$-qutrit slice $[[12,1,4]]_3$ (an $11$-generator isotropic subspace in $\mathbb{F}_3^{24}$ on a $12$-facet $W(F_4)$ sub-orbit) and the $24$-qutrit bulk code $[[24,1,8]]_3$ (the $W(F_4)$-covariant non-CSS stabilizer code of rank $23$ in $\mathbb{F}_3^{48}$ spanning all $24$ facets). Neither hosts a transversal third-level gate distilling $|M_T\rangle$, so both act strictly as post-selected storage buffers fed by $[[11,1,5]]_3$ (Table~\ref{tab:distillation}, Figure~\ref{fig:distillation-ccz}).
+
+\subsection{Fold Surgery}
+\label{subsec:fold-surgery}
+
+On $[[24,1,8]]_3$ (zero symplectic defects), the four Bourbaki reflections $s_0, s_1, s_2, s_3$ of $W(F_4)$ lift to $S_3 < \mathrm{GL}_2(3)$, and determinant-$+1$ words yield fault-tolerant fold-transversal logical Cliffords without ancilla routing. Because $[[24,1,8]]_3$ is non-CSS, transversal $\mathrm{SUM}_3^{\otimes 24}$ does not preserve $S \otimes S$. For addressable multi-logical surgery on a CSS block, we construct the flat $4\mathrm{D}$ hypercubic $\{4,3,3,4\}$ toric chain complex over $\mathbb{F}_3$ at $L = 2$ ($[[96,6,4]]_3$, $\operatorname{rk} H_X = \operatorname{rk} H_Z = 45$) and $L = 3$ ($[[486,6,9]]_3$), certifying $\partial_1\partial_2 = \partial_2\partial_3 = \partial_3\partial_4 = 0 \pmod 3$.
+
+\begin{table}[tb]
+\centering
+\caption{Genuine magic-state distillation under single-qudit dephasing (top) separated from non-distilling post-selected storage buffers under $8$-Pauli depolarizing noise (row~3) and a channel-agnostic weight-$\ge 8$ envelope (row~4) at $p = 0.01$~\cite{pollard2026repo}.}
+\label{tab:distillation}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Code & Role and noise channel & $\log(n/k)/\log d$ & Threshold & $p_{\mathrm{out}}(0.01)$ & $P_{\mathrm{acc}}(0.01)$ \\
+\midrule
+Binary $[[15,1,3]]_2$ & Distillation: $T_2$, dephasing ($35 p^3$) & $2.4650$ & $0.1415$ & $3.61 \times 10^{-5}$ & $86.01\%$ \\
+Qutrit $[[11,1,5]]_3$ & Distillation: $\tilde{C}_T$, dephasing ($\frac{33}{8} p^5$) & $1.4899$ & $0.4226$ & $4.34 \times 10^{-10}$ & $89.53\%$ \\
+\midrule
+Qutrit $[[12,1,4]]_3$ & Storage: $8$-Pauli depol.\ ($\frac{9}{512} p^4$) & $1.7925$ & $0.6667$ & $1.85 \times 10^{-10}$ & $88.64\%$ \\
+Qutrit $[[24,1,8]]_3$ & Storage: channel-agnostic wt $\ge 8$ & $1.5283$ & $\ge 0.2649$ & $\le 8.12 \times 10^{-11}$ & $\ge 78.57\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.80, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.45,-0.45) -- (7.45,3.40);
+
+  % Left panel: Distillation curves p_out vs p
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.28) {Magic-state distillation};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.40) -- (7.10,0.40);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.40) -- (0.95,2.82);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.03,2.85) {$\log_{10} p_{\mathrm{out}}$};
+  \node[font=\scriptsize, text=twZincInk] at (4.05,-0.32) {input dephasing infidelity $p$};
+
+  \foreach \pp/\lbl in {0.0/0, 0.1/0.1, 0.2/0.2, 0.3/0.3, 0.4/0.4, 0.5/0.5} {
+    \pgfmathsetmacro{\xx}{0.95 + \pp*12.0}
+    \draw[twZincInk, thin] (\xx,0.40) -- (\xx,0.32);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.30) {\lbl};
+  }
+  % y: log10(p_out) from -10 to 0 -> 0.40 to 2.60 (0.22 per decade)
+  \foreach \yy/\lbl in {-10/-10, -8/-8, -6/-6, -4/-4, -2/-2, 0/0} {
+    \pgfmathsetmacro{\py}{2.60 + \yy*0.22}
+    \draw[twZincInk, thin] (0.95,\py) -- (0.87,\py);
+    \draw[twZincRule, dotted, thin] (0.95,\py) -- (6.98,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (0.85,\py) {\lbl};
+  }
+
+  % Break-even y = log10(p)
+  \draw[twZinc, dashed, thick]
+    (1.07,2.16) -- (1.55,2.31) -- (2.65,2.41) -- (4.55,2.49) -- (6.02,2.52) -- (6.95,2.53);
+  \node[anchor=south, font=\tiny, text=twZinc] at (4.55,2.53) {$p_{\mathrm{out}} = p$};
+
+  % Binary [[15,1,3]]_2 (exact formula points)
+  \draw[twPink, very thick]
+    (1.07,1.62) -- (1.55,2.10) -- (2.15,2.31) -- (2.65,2.41) -- (3.35,2.49);
+  \fill[twPink] (2.65,2.41) circle (2.1pt);
+  \draw[twPink, densely dotted, thin] (2.65,0.40) -- (2.65,2.41);
+  \node[anchor=west, font=\tiny\bfseries, text=twPink] at (2.72,1.45) {$14.15\%$};
+
+  % Qutrit [[11,1,5]]_3 (exact formula points)
+  \draw[twViolet, very thick]
+    (1.07,0.54) -- (1.31,1.07) -- (1.67,1.42) -- (2.15,1.69) -- (2.75,1.91) -- (3.35,2.07) -- (4.55,2.33) -- (6.02,2.52) -- (6.71,2.55);
+  \fill[twViolet] (6.02,2.52) circle (2.1pt);
+  \draw[twViolet, densely dotted, thin] (6.02,0.40) -- (6.02,2.52);
+  \node[anchor=east, font=\tiny\bfseries, text=twViolet] at (5.95,1.82) {$p_{\mathrm{th}} = 42.26\%$};
+
+  % Legend cleanly in bottom-center open space
+  \draw[twViolet, very thick] (2.82,0.88) -- (3.18,0.88);
+  \node[anchor=west, font=\tiny, text=twZincInk] at (3.24,0.88) {$[[11,1,5]]_3$ Golay};
+  \draw[twPink, very thick] (2.82,0.60) -- (3.18,0.60);
+  \node[anchor=west, font=\tiny, text=twZincInk] at (3.24,0.60) {$[[15,1,3]]_2$ BK};
+
+  % Right panel: Zero-ancilla 7-T3 CCZ3 vs 4-T3 RCCZ3 circuit
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.75,3.28) {Zero-ancilla $\mathrm{CCZ}_3$ ($7\,T_3$) and $\mathrm{RCCZ}_3$ ($4\,T_3$)};
+
+  \fill[twEmerald!8, draw=twEmerald, dashed, thin, rounded corners=2pt] (9.15,0.44) rectangle (13.38,2.34);
+  \node[anchor=south, font=\tiny\bfseries, text=twEmerald] at (11.26,2.40) {$\mathrm{RCCZ}_3$ block ($4\,T_3$, $4\,\mathrm{SUM}_3$)};
+
+  \foreach \yy/\lbl in {2.05/a, 1.38/b, 0.72/c} {
+    \draw[twZincInk, thin] (8.25,\yy) -- (14.65,\yy);
+    \node[anchor=east, font=\scriptsize, text=twZincInk] at (8.22,\yy) {$|\lbl\rangle$};
+  }
+
+  \node[fill=twPink!15, draw=twPink, thin, inner sep=1.5pt, font=\tiny] at (8.68,2.05) {$T_3^\dagger$};
+  \node[fill=twPink!15, draw=twPink, thin, inner sep=1.5pt, font=\tiny] at (8.68,1.38) {$T_3^\dagger$};
+  \node[fill=twViolet!15, draw=twViolet, thin, inner sep=1.5pt, font=\tiny] at (9.48,0.72) {$T_3^\dagger$};
+
+  \fill[twBlue] (9.98,1.38) circle (2pt);
+  \draw[twBlue, thick] (9.98,1.38) -- (9.98,0.72);
+  \node[fill=white, draw=twBlue, circle, inner sep=0.8pt, font=\tiny, text=twBlue] at (9.98,0.72) {$+$};
+  \node[fill=twViolet!15, draw=twViolet, thin, inner sep=1.5pt, font=\tiny] at (10.42,0.72) {$T_3$};
+
+  \fill[twBlue] (10.90,2.05) circle (2pt);
+  \draw[twBlue, thick] (10.90,2.05) -- (10.90,0.72);
+  \node[fill=white, draw=twBlue, circle, inner sep=0.8pt, font=\tiny, text=twBlue] at (10.90,0.72) {$+$};
+  \node[fill=twViolet!15, draw=twViolet, thin, inner sep=1.5pt, font=\tiny] at (11.36,0.72) {$T_3^\dagger$};
+
+  \fill[twBlue] (11.86,1.38) circle (2pt);
+  \draw[twBlue, thick] (11.86,1.38) -- (11.86,0.72);
+  \node[fill=white, draw=twBlue, circle, inner sep=0.8pt, font=\tiny, text=twBlue] at (11.86,0.72) {$-$};
+  \node[fill=twViolet!15, draw=twViolet, thin, inner sep=1.5pt, font=\tiny] at (12.32,0.72) {$T_3$};
+  \fill[twBlue] (12.82,2.05) circle (2pt);
+  \draw[twBlue, thick] (12.82,2.05) -- (12.82,0.72);
+  \node[fill=white, draw=twBlue, circle, inner sep=0.8pt, font=\tiny, text=twBlue] at (12.82,0.72) {$-$};
+
+  \fill[twPink] (13.68,2.05) circle (2pt);
+  \draw[twPink, thick] (13.68,2.05) -- (13.68,1.38);
+  \node[fill=white, draw=twPink, circle, inner sep=0.8pt, font=\tiny, text=twPink] at (13.68,1.38) {$+$};
+  \node[fill=twPink!15, draw=twPink, thin, inner sep=1.5pt, font=\tiny] at (14.06,1.38) {$T_3$};
+  \fill[twPink] (14.44,2.05) circle (2pt);
+  \draw[twPink, thick] (14.44,2.05) -- (14.44,1.38);
+  \node[fill=white, draw=twPink, circle, inner sep=0.8pt, font=\tiny, text=twPink] at (14.44,1.38) {$-$};
+
+  \node[anchor=west, font=\scriptsize, text=twZinc] at (7.80,-0.32) {Pink cancels in $\mathrm{RCCZ}_3^\dagger U \mathrm{RCCZ}_3$ ($14 \to 8\,T_3$)};
+\end{tikzpicture}
+\caption{Magic distillation and cubic gate compilation. Left: exact output infidelity $p_{\mathrm{out}}(p)$ for $[[11,1,5]]_3$ ternary Golay ($p_{\mathrm{th}} = 1 - 1/\sqrt{3} \approx 42.26\%$) versus binary $[[15,1,3]]_2$ ($14.15\%$). Right: zero-ancilla $7$-$T_3$ $\mathrm{CCZ}_3$ circuit highlighting the diagonal $4$-$T_3$ $\mathrm{RCCZ}_3$ block ($\mathrm{RCCX}_3$ conjugates $|c\rangle$ by $H_3, H_3^\dagger$).}
+\label{fig:distillation-ccz}
+\end{figure}
+
+\needspace{3\baselineskip}
+\begin{theorem}[Fold-Transversal Cliffords and Surgery]
+\label{thm:fold-surgery}
+Over $\mathbb{F}_3$ (items~1--2 and the $N=5$, $K=3$, $w=2$ witness in Lean~4, general weights and $\{4,3,3,4\}$ in~\cite{pollard2026repo}):
+\begin{enumerate}
+\item On $[[24,1,8]]_3$, the fold $w_M = [s_0]$ ($\bar{M}_{-1}: (X_L, Z_L) \mapsto (2X_L, 2Z_L)$) and unitary word $w_P = [s_2, s_3]$ ($\bar{P}: (X_L, Z_L) \mapsto (X_L, X_L + Z_L)$) preserve the stabilizer row space and symplectic form, generating an order-$6$ subgroup $\langle \bar{M}_{-1}, \bar{P} \rangle < \mathrm{SL}_2(3)$.
+\item For any $K$-logical-qutrit symplectic basis $(\bar{X}_a, \bar{Z}_a)$ and distinct $(i, j)$, $M_{ij} = \bar{X}_i + \bar{X}_j$ commutes with all spectators $\bar{X}_k, \bar{Z}_k$ ($k \notin \{i, j\}$), satisfies $\langle M_{ij}, \bar{Z}_i \rangle_\omega = \langle M_{ij}, \bar{Z}_j \rangle_\omega = 1$, and preserves $(\bar{X}_i, \bar{Z}_i + 2\bar{Z}_j)$ at logical dimension $K - 1$.
+\item Attaching a $1\mathrm{D}$ cyclic ternary ancilla ring of weight $w = |\operatorname{supp}(\bar{X}_i + \bar{X}_j)|$ with merge checks $m_r = c_r X_{q_r} + X_{a_r} + 2 X_{a_{r+1}}$ cancels ancillas mod $3$ on summing to $M_{ij}$, and extending every $Z$-stabilizer and spectator $\bar{Z}_k$ via $u_{r+1} = u_r + c_r z[q_r] \pmod 3$ guarantees zero spectator disturbance.
+\end{enumerate}
+\end{theorem}
+
+The $1\mathrm{D}$ ring is a spectator-invariance proof-of-concept ($O(w)$ $Z$-weight, $12$ at $L = 2$, $d_{\mathrm{meas}} = 1$), not a constant-weight $2\mathrm{D}$ LDPC bridge.
+
+\paragraph{Hardware compilation.}
+Compilers map $[[24,1,8]]_3$ syndrome extraction ($24{+}23$ qutrits, $3/3$ wt-$7$ erasures), $\{4,3,3,4\}$ single-shot rounds ($96{+}64$ qutrits, unique $L=3$ meta-repair on $648$ edges vs.\ $L=2$ ambiguity), and $[[11,1,5]]_3$ ($11{+}10$ qutrits) onto two backends~\cite{pollard2026repo}. In OpenQASM~3.0 ($2$ qubits/qutrit), $T_3$ compiles to $R_Z(\mp 2\pi/9)$ with zero CNOTs/leakage, while phase compensation $\operatorname{diag}(1,1,\omega^{\sum p_{x,q}p_{z,q}},1)$ and encoded $H_3^\dagger$ reach fidelity $1.000000$ (leakage $< 10^{-32}$) on all $12$ eigenstates. On neutral-atom Rydberg acousto-optic deflector (AOD) arrays, three-phase monotone routing yields zero crossings in $67$, $29$, and $21$ layers. Having established fault-tolerant gates and storage blocks, we now build spectral block-encodings and memory on the same $24$-port geometry.

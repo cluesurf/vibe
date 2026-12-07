@@ -2,6 +2,17 @@
 
 All notable changes to `@cluesurf/vibe` are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- **Five standalone pure-mathematics preprints (`0030` through `0034`, 12 pages each, registered in `task/check-paper-dag.ts`, `readme.md`, `CITATION.cff`, and `.zenodo.json`):**
+  - *Compact 4D Hyperbolic Qutrit qLDPC Codes* (`text/0030-compact-zero-cusp-4d-hyperbolic-qutrit-qldpc-codes/paper.pdf`): Zero-cusp 120-cell hyperbolic 4-manifold covers (`M_Davis`, `M_RA`), circuit-level 4D single-shot decoding (`L = 2, 3, 4`), weight-2 genus-10 hyperbolic Floquet codes (`M₃² = I₄₀`, `d_hook ≥ 3`, `29.09×` suppression), and zero-leakage hardware compilation.
+  - *Coupled Block Dobrushin Mass Gaps on the 4D D₄ Lattice* (`text/0031-coupled-b17-dobrushin-mass-gap-bounds-on-d4/paper.pdf`): Zero-truncation coupled 17-link Dobrushin mass-gap certification (`SU(2) β ≤ 0.317`, `SU(3) β ≤ 0.601`), exact `L²(Haar)` Witten-Schrödinger spectral perturbation, 73-link 24-cell axial-gauge Balaban coercivity, large-field Peierls bounds, and sharp negative controls.
+  - *Exact Lattice Quantization and Hyperbolic Routing on `{3,4,3,4}`* (`text/0032-d4-e8-lattice-quantization-and-zero-table-hyperbolic-routing/paper.pdf`): Constructive `O(d)` Conway-Sloane `D₄`/`E₈` nearest-point quantization with Walsh-Hadamard preprocessing, open-shell Cartier-Foata routing and `I₀ \ L` tree embeddings, Cayley expanders (`G_{640,D₅}`, `O₁(5, 𝔽₅)`, `Ω(5, 𝔽_q)`), ninth-cyclotomic Ring-LWE, half-edge interaction combinators, and a 10-model architectural benchmark.
+  - *Cyclotomic Qutrit Gates and Ternary Quantum Singular Value Transformation* (`text/0033-universal-cyclotomic-qutrit-gates-and-ternary-qsvt/paper.pdf`): Exact `ℤ[ζ₉][1/3]` qutrit universality, ternary Golay `[[11, 1, 5]]₃` distillation (`p_th = 1 − 1/√3`), 24-port QSVT, exact base-3 QFT, `Δ(27)`/`2T` HSP, hyperbolic qRAM, `D₄` 5-design PDEs, `C₁(3)` classical shadows, 4-MUB QKD and quantum money, and `Φ₉` lattice cryptography.
+  - *Formalized Algebraic Foundations of Quantum Field Theory* (`text/0034-formalized-brst-cohomology-and-algebraic-qft-in-lean4/paper.pdf`): Machine-checked Lean `4.35.0` formalization of relativistic scattering and Adams positivity bounds, off-shell non-Abelian `su(3)` BRST cohomology and Slavnov-Taylor identities, Bethe-Salpeter/GMOR/RG/OPE/trace anomalies, finite-volume Haag-Kastler nets with modular theory and Wigner little groups, and generalized symmetries with on-shell double copy and topological invariants.
+
 ## [2.11.0] - 2026-12-06
 
 ### Added

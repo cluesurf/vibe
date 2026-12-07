@@ -1,0 +1,92 @@
+\section{Flows}
+\label{sec:flows}
+
+Connecting ultraviolet gauge fields to infrared hadrons rests on four mechanisms: relativistic bound-state equations, renormalization-group monotonicity, the quantum scale anomaly, and chiral anomaly matching.
+
+\subsection{Bound States}
+\label{subsec:bound-states}
+
+In four-dimensional Euclidean momentum space, the massless-exchange ladder Bethe--Salpeter equation at $P^2 = 0$ reduces to the Wick--Cutkosky problem $(1 - z^2)g''(z) + \lambda g(z) = 0$ on $z \in [-1, 1]$ with $g(\pm 1) = 0$ and $\lambda = g^2/(16\pi^2)$. For strongly coupled chiral fermions, axial Ward--Takahashi consistency equates the homogeneous pseudoscalar Bethe--Salpeter kernel to the rainbow-ladder gap kernel $K_{\mathrm{gap}}$, forcing a massless Goldstone pion $E_\pi = B/f_\pi$ at $K_{\mathrm{gap}} B = B$ and linear Gell-Mann--Oakes--Renner (GMOR) scaling $m_\pi^2 = \sigma_{\mathrm{GMOR}} m_q$ at small $m_q > 0$. Scale transformations govern renormalized Green's functions via the Callan--Symanzik equation~\cite{callan1970}, create the infrared-stable $O(N)$ Wilson--Fisher fixed point in $d = 4 - \varepsilon$, and decrease Zamolodchikov's $c$-function and Cardy's $a$-anomaly irreversibly toward the infrared.
+
+\begin{theorem}[Bound States and RG Flows]
+\label{thm:bota-bse-rg}
+Let $\lambda_n = n(n+1)$ ($n \ge 1$) and let $G^T = G$ be a finite symmetric rainbow-ladder matrix with weights $w_j$ and denominators $D_j \neq 0$, defining $(K_{\mathrm{gap}} v)_i = \sum_{j=1}^N G_{ij}(w_j/D_j) v_j$.
+\begin{enumerate}
+\item Wick--Cutkosky eigenvalues obey $\lambda_{n+1} - \lambda_n = 2(n+1) > 0$ with Dirichlet modes $g_1(z) = 1 - z^2$ ($\lambda_1 = 2$), $g_2(z) = z(1 - z^2)$ ($\lambda_2 = 6$), and $g_3(z) = (1 - z^2)(5z^2 - 1)$ ($\lambda_3 = 12$). For weak binding $M_n^2 = 4m^2(1 - \alpha^2/(4n^2))$, $(M_n^2 - 4m^2)/(4m)$ equals the exact positronium Rydberg level $E_n = -m\alpha^2/(4n^2)$.
+\item Linearizing $(I - K_{\mathrm{gap}})B_1 - \delta K_B = 1$ and $(I - K_{\mathrm{gap}})E_1 - \delta K_B = (\sigma_{\mathrm{GMOR}}/4) K_{\mathrm{gap}}(D^{-1} B)$ around $K_{\mathrm{gap}} B = B$ yields
+\begin{equation}
+\label{eq:gmor-discrete}
+\frac{\sigma_{\mathrm{GMOR}}}{4}\sum_{j=1}^{N} \frac{w_j B_j^2}{D_j^2} = \sum_{j=1}^{N} \frac{w_j B_j}{D_j},
+\qquad
+f_\pi^2 (\sigma_{\mathrm{GMOR}} m_q) = -2 m_q \langle \bar q q\rangle,
+\end{equation}
+with $f_\pi^2 = 2N_c \sum_{j=1}^N w_j B_j^2/D_j^2 > 0$ and $\langle\bar q q\rangle = -4N_c \sum_{j=1}^N w_j B_j/D_j$ ($N_c = 3$), certifying $\sigma_{\mathrm{GMOR}} = -2\langle\bar q q\rangle/f_\pi^2 > 0$ for $\langle\bar q q\rangle < 0$.
+\item Any $n$-point function built from invariants $\partial_t u + \beta\partial_g u = 0$ and $\partial_t J + \beta\partial_g J = \gamma$,
+\begin{equation}
+\label{eq:callan-symanzik}
+G(\mu, g) = G_0\bigl(u(\ln(\mu/\mu_0), g)\bigr)\exp\!\bigl(-n J(\ln(\mu/\mu_0), g)\bigr),
+\end{equation}
+obeys $(\mu\partial_\mu + \beta\partial_g + n\gamma)G = 0$, instantiated for one-loop $\beta = b g^2$, $\gamma = c g$. For $O(N)$ scalar theory with $V(\phi) = \frac{g}{8}(\phi^2)^2$ and $\varepsilon > 0$, $\beta(g) = -\varepsilon g + \frac{N+8}{16\pi^2}g^2$ vanishes solely at $g = 0$ ($\beta'(0) = -\varepsilon < 0$) and $g_* = 16\pi^2\varepsilon/(N+8)$ ($\beta'(g_*) = +\varepsilon > 0$), with $\nu^{-1} = 2 - \varepsilon(N+2)/(N+8)$ and $\eta = \varepsilon^2(N+2)/(2(N+8)^2)$ certified for $N = 1, 2, 3$.
+\item Along $dc/dt = -\beta(t)^T G(t)\beta(t)$ with $G(t) \succ 0$, $dc/dt \le 0$ (strictly negative for $\beta \neq 0$) and $c(t) \le c(0)$ ($t \ge 0$). Cardy $a = (n_s + \frac{11}{2}n_W + 62 n_v)/360$ drops strictly on heavy decoupling, with $N_c = 3$ QCD drops $\Delta a = 559/360$ ($N_f = 2$) and $587/360$ ($N_f = 3$)~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Anomalies}
+\label{subsec:anomalies}
+
+Quantum running of $g(\mu)$ breaks classical dilatation symmetry, generating chiral-limit proton mass whenever asymptotic freedom holds ($\beta < 0$) and splitting the rest-frame energy-momentum tensor into Ji's $(3/4, 1/4)$ virial fractions~\cite{ji1995}. Independently, 't~Hooft anomaly matching constrains infrared hadrons from quark quantum numbers, while Fujikawa's regulated Jacobian $\Tr(\gamma_5 e^{-D^2/M^2})$ stays independent of $M > 0$~\cite{fujikawa1979}.
+
+\begin{theorem}[Trace and Chiral Anomalies]
+\label{thm:bota-anomalies}
+Let $\mu > 0$, let $g(\mu) \neq 0$ and $m_f(\mu)$ be differentiable with $g'(\mu) = \beta/\mu$ and $m_f'(\mu) = -\gamma_m m_f(\mu)/\mu$, and let $D = D^T \in M_d(\mathbb{R})$ anticommute with $\gamma_5$ ($D\gamma_5 + \gamma_5 D = 0$).
+\begin{enumerate}
+\item Differentiating $\mathcal{L}_{\mathrm{dil}}(\sigma) = -F^2/(4 g(\mu e^{-\sigma})^2) - \sum_f e^\sigma m_f(\mu e^{-\sigma})\bar q_f q_f$ at $\sigma = 0$ and restoring $F^2 = g^2 F_{\mathrm{can}}^2$ gives
+\begin{equation}
+\label{eq:trace-anomaly}
+T^\mu{}_\mu = -\left.\partial_\sigma \mathcal{L}_{\mathrm{dil}}(\sigma)\right|_{\sigma = 0} = \frac{\beta(g)}{2g}\, F_{\mathrm{can}}^2 + (1 + \gamma_m)\sum_{f} m_f \bar q_f q_f.
+\end{equation}
+One-loop $b_0 = \frac{11}{3}N_c - \frac{2}{3}N_f > 0$ holds if and only if $N_f < \frac{11}{2}N_c$, forcing $M_{\mathrm{trace}} = -(\beta/(2g))\Delta F_{\mathrm{sub}}^2/(2M_p) > 0$ for $\Delta F_{\mathrm{sub}}^2 > 0$ (whereas $N_c = 3$, $N_f = 17$ gives $b_0 = -1/3$ and $M_{\mathrm{trace}} < 0$). Splitting symmetric rest-frame $T^{\mu\nu}$ ($T^{00} = M_p$, $T^{ij} = 0$) into $\bar T^{\mu\nu} + \frac{1}{4}\eta^{\mu\nu} T^\alpha{}_\alpha$ forces $T^\alpha{}_\alpha = M_p$, $\bar T^{00} = \frac{3}{4}M_p$, and $\frac{1}{4}\eta^{00} T^\alpha{}_\alpha = \frac{1}{4}M_p$.
+\item For $N_c = N_f = 3$ QCD, quark anomalies $3\sum_q Y_q^3 = -2/3$ and $3\sum_q Y_q I_{3,q}^2 = 1/2$ fail to match the baryon octet ($0$ and $0$), obstructing unbroken chiral symmetry via the octet alone. For $N_f = 2$, $SU(2)_L^2\times U(1)_B$ matching selects $N_c = 3$ uniquely at $B_q = 1/3$.
+\item Every eigenmode $D\psi = \lambda\psi$ pairs with $\gamma_5\psi$ at $-\lambda$, nonzero modes have $\langle\psi, \gamma_5\psi\rangle = 0$, $\Tr(\gamma_5 D^{2k}) = 0$ ($k \ge 1$), and truncated heat-kernel polynomials with $c_0 = 1$ equal $\Tr(\gamma_5)$. On $2\times 2$ blocks $D_k = \lambda_k \sigma_x$ with $\gamma_5 = \sigma_z$, $\Tr(\gamma_5 e^{-D_k^2/M^2}) = 0$, so across $n_\pm$ zero modes and $K$ blocks,
+\begin{equation}
+\label{eq:fujikawa-index}
+\Tr\bigl(\gamma_5 e^{-D^2/M^2}\bigr) = n_+ - n_- = \ind(D),
+\qquad
+\frac{d}{dM}\Tr\bigl(\gamma_5 e^{-D^2/M^2}\bigr) = 0 \qquad (\forall M > 0)
+\end{equation}
+via Lean~4's exact derivative predicate~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:perturbative-audit} gathers the numerical cross-checks across Sections~\ref{sec:scattering}--\ref{sec:flows}, including the Shifman--Vainshtein--Zakharov $1/6$ Adler OPE fit~\cite{shifman1979} and a 1+1D Lund fragmentation baseline, alongside perturbed negative controls. Both quantization and renormalization rest underneath on an algebra of local observables that can be formulated without fixing a Lagrangian.
+
+\begin{table}[htb]
+\centering
+\caption{Deterministic numerical verification benchmarks across scattering positivity, BRST quantization, bound states, RG flows, and anomalies~\cite{pollard2026repo}.}
+\label{tab:perturbative-audit}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Benchmark & Error / Value & Setup and Negative-Control Response \\
+\midrule
+6-channel Dyson + Cutkosky & \mbox{$\le 1.03\times 10^{-13}$} & 28-term Dyson vs. $e^{-iHt}$ (\mbox{$4.1\times 10^{-15}$}), 1-loop $\phi^4$ cut (\mbox{$8.0\times 10^{-14}$}), ghost sign flips $\operatorname{Im} M < 0$ \\
+\addlinespace[1.5pt]
+$D_4$ LSZ + $4\times 4$ Dirac traces & \mbox{$\le 1.27\times 10^{-13}$} (LSZ) & $Z = 0.8425$, $\delta M_4 = 0$ on shell vs. $1.444$ off shell, Compton/M\o ller/Bhabha crossing $< 10^{-12}$ \\
+\addlinespace[1.5pt]
+Dispersion $a_2$, $W_L W_L$, QED IR & \mbox{$\le 3.05\times 10^{-15}$} & $a_2$ (\mbox{$6.7\times 10^{-16}$}), $W_L W_L$ (\mbox{$8.7\times 10^{-18}$}), QED spread \mbox{$3.05\times 10^{-15}$}, soft Ward \mbox{$\le 8.9\times 10^{-16}$} \\
+\addlinespace[1.5pt]
+Berezin + off-shell $SU(3)$ BRST & \mbox{$1.42\times 10^{-14}$} (det) & $6\times 6$ Berezin det, $s^2 A, s^2 c, s\mathcal{L}_{\mathrm{eff}} \le 2.0\times 10^{-15}$, $Z_{\mathrm{quartet}} = 1 - 10^{-11}$, $1/2 \to 1$ breaks $O(1)$ \\
+\addlinespace[1.5pt]
+1-loop $\Pi_{\mu\nu}$ + Gribov + WZ & \mbox{$\le 2.48\times 10^{-13}$} (Ward) & $\Pi_{\mu\nu}$ ($b_0/C_A = 11/3$ vs. $10/3$), $SU(2)$ Gribov $\lambda_{\min}: +1.50 \to -1.80$, WZ \mbox{$8.9\times 10^{-15}$} \\
+\addlinespace[1.5pt]
+Tree $W_L^+ W_L^-$ vs. $\phi^+ \phi^-$ & Slope $-2.006$ & Relative gap \mbox{$8.27\times 10^{-4}$} at $10$~TeV, dropping $s$-channel Higgs destroys $O(M_W^2/s)$ scaling \\
+\addlinespace[1.5pt]
+Wick--Cutkosky (48-pt) + GMOR (24-pt) & \mbox{$1.95\times 10^{-14}$} (BSE) & $\lambda_{1,2,3} = 2, 6, 12$, $B(0) = 421.6$~MeV, GMOR $R^2 = 0.999996$, slope within $1.03\%$ \\
+\addlinespace[1.5pt]
+Callan--Symanzik + SVZ $\frac{1}{6}$ OPE & \mbox{$\le 7.64\times 10^{-12}$} (RG) & RK4 PDE residual and $\Delta c$ (\mbox{$4.7\times 10^{-12}$}), SVZ $\langle(\alpha_s/\pi)G^2\rangle = 0.01190~\mathrm{GeV}^4$ ($0.83\%$ fit) \\
+\addlinespace[1.5pt]
+2D $U(1)$ overlap + 1+1D Lund & $0.00$ / \mbox{$4.3\times 10^{-14}$} & $6\times 6$ Neuberger overlap $Q\in\{-2,\dots,+2\}$, Lund $\langle n_{\mathrm{ch}}\rangle \propto \ln s$ ($R^2 = 0.9996$, baseline) \\
+\bottomrule
+\end{tabularx}
+\end{table}

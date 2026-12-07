@@ -1,0 +1,173 @@
+\section{Geometry}
+\label{sec:geometry}
+
+Ideal $24$-cell congruence quotients of $\{3,4,3,4\}$ carry flat $3$-torus cusps whose cellular capping checks grow as $O(p^2)$ across deeper covers, whereas closed hyperbolic $4$-manifolds tiled by regular $120$-cells remove all cusps and preserve strictly constant local incidence.
+
+\subsection{Cusp Obstruction}
+\label{subsec:cusp-obstruction}
+
+Four-dimensional finite-volume hyperbolic manifolds obtained as torsion-free quotients of the paracompact ideal $24$-cell honeycomb $\{3,4,3,4\}$~\cite{coxeter1956,ratcliffe2000,kolpakov2013} have ideal vertices at infinity whose horospherical links are flat Euclidean $3$-tori $T^3$. To form a homological ternary CSS code from interior $2$-cycles on such a cusped manifold, one must kill the homology of the boundary $2$-tori inside each cusp.
+
+Auditing the cellular cusp-capped $640$-cell ideal $24$-cell congruence quotient $M_{640}^{\mathrm{filled}}$~\cite{pollard2026repo} exposes the structural bottleneck directly. Placing one physical qutrit on each of the $n = 15{,}360$ square $2$-cells defines the $\mathbb{F}_3$ chain complex
+\begin{equation}
+\label{eq:m640-chain}
+C_3^{\mathrm{filled}}\;(8{,}256)
+\;\xrightarrow{\;\partial_3^{\mathrm{filled}}\;}\;
+C_2\;(15{,}360)
+\;\xrightarrow{\;\partial_2\;}\;
+C_1\;(7{,}680),
+\end{equation}
+with parity-check matrices $H_X = \partial_2$ and $H_Z = (\partial_3^{\mathrm{filled}})^\top$. Exact $\mathbb{F}_3$ sparse elimination confirms zero commutativity defects ($H_X H_Z^\top = 0 \pmod 3$) with ranks $\operatorname{rk}(H_X) = 6{,}935$ and $\operatorname{rk}(H_Z) = 7{,}849$, encoding $k = 576$ logical qutrits ($3.75\%$ rate, $912.94$ equivalent qubits since $3^{576} > 2^{912}$). Exhaustive cycle search and totally geodesic $A_2$ $\{4,6\}$ surfaces establish $d_Z \in [5, 18]$ and $d_X \in [3, 114]$.
+
+Sparsity fails at the cusps, not in the bulk. Every $X$-check has uniform weight $8$ and all $7{,}680$ bulk cubical $3$-cells have weight $6$, yet the $576$ cellular cusp-capping $3$-cells split into weights $4$ ($144$ rows), $12$ ($144$ rows), and $36$ ($288$ rows). Because horospherical $3$-tori dilate linearly on deeper congruence covers $M_p$, cusp $2$-torus areas grow quadratically as $O(p^2)$ and destroy asymptotic LDPC scaling. Smooth $D^2 \times T^2$ Dehn filling along one primitive slope on $T^3$ kills at most two of the three coordinate $2$-tori per cusp, leaving a residual $\{0\} \times T^2$ slice unkilled in $H_2$. Eliminating unbounded check weights cleanly requires removing cusps from the underlying geometry.
+
+\subsection{Compact Quotients}
+\label{subsec:compact-quotients}
+
+Two regular compact honeycombs in hyperbolic $4$-space $\mathbb{H}^4$ are built from the compact regular $120$-cell $\{5,3,3\}$~\cite{coxeter1956,davis1985}, whose boundary $3$-sphere comprises $120$ dodecahedral $3$-facets, $720$ pentagonal $2$-ridges, $1{,}200$ edges, and $600$ finite vertices. Every vertex lies at finite hyperbolic distance, so torsion-free quotients carry zero cusps.
+
+Placing the $120$ dodecahedral facet normals at the scaled vertices of the dual $600$-cell over the quadratic integer ring $\mathbb{Z}[\varphi]$ ($\varphi^2 = \varphi + 1$) certifies cell gluings with exact arithmetic. Every facet normal satisfies $u \cdot u = 4$, two facets share a pentagonal ridge precisely when $u \cdot v = 2\varphi$, and every hyperplane reflection
+\begin{equation}
+\label{eq:zphi-reflection}
+R_{u^\perp}(x) = x - \frac{x \cdot u}{2}\,u
+\end{equation}
+preserves the $120$ facet normals as an exact $\mathbb{Z}[\varphi]$-linear permutation. In the $\{5,3,3,5\}$ honeycomb (dihedral angle $2\pi/5$), pairing antipodal facets $-u$ and $+u$ by the hyperbolic translation $T_u = R_{+D_u} \circ R_{u^\perp}$ (where $R_{+D_u}$ denotes reflection across the dodecahedral facet hyperplane $+D_u$ with outward normal $+u$) yields the closed orientable Davis $4$-manifold $M_{\mathrm{Davis}}$~\cite{davis1985}, where five cells must close around each pentagon with zero rotational holonomy.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Davis Pentagon Closure]
+\label{thm:zphi-davis}
+Let $u, v \in \mathbb{Z}[\varphi]^4$ be $600$-cell facet normals obeying $u \cdot u = v \cdot v = 4$ and $u \cdot v = -2\varphi$, so that $-u$ and $v$ share a pentagonal ridge $F_0 = \{-u, v\}$ of the regular $120$-cell. Define the five cyclic ridge normals
+\begin{equation}
+\label{eq:davis-cycle}
+n_0 = u, \qquad
+n_1 = v + \varphi u, \qquad
+n_2 = \varphi(u + v), \qquad
+n_3 = u + \varphi v, \qquad
+n_4 = v.
+\end{equation}
+Then over $\mathbb{Z}[\varphi]$~\cite{pollard2026repo}:
+\begin{enumerate}
+\item Every normal preserves squared norm identically ($n_k \cdot n_k = 4$ for $k \in \{0,1,2,3,4\}$) and adjacent ridge steps satisfy exact $600$-cell incidence ($n_0 \cdot n_1 = (-n_1)\cdot(-n_2) = n_2 \cdot n_3 = (-n_3)\cdot(-n_4) = 2\varphi$).
+\item Starting from ridge $F_0 = \{-u, v\}$ and iteratively shifting the complementary facet normal of the current ridge across the active normal yields the five-step ridge-pair transfer
+\begin{equation}
+\label{eq:davis-transfer}
+\begin{aligned}
+v + \varphi n_0 &= n_1, &
+n_0 + \varphi(-n_1) &= -n_2, &
+-n_1 + \varphi n_2 &= n_3, \\
+n_2 + \varphi(-n_3) &= -n_4, &
+-n_3 + \varphi n_4 &= -u,
+\end{aligned}
+\end{equation}
+returning $F_5 = \{-u, n_4\} = \{-u, v\}$ identically at step~$5$.
+\item Every tangent vector $t \in \mathbb{Z}[\varphi]^4$ orthogonal to $u$ and $v$ satisfies $t \cdot n_k = 0$ for all $k$, so the five-step cycle fixes $\operatorname{span}(u,v)^\perp$ pointwise with zero ridge holonomy.
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:zphi-davis} certifies exact $\mathbb{Z}[\varphi]$ pentagon ridge-cycle closure and zero ridge holonomy for Davis's antipodal face pairing~\cite{davis1985}, while the explicit quotient complex~\cite{pollard2026repo} verifies the cellular $f$-vector $(1, 60, 144, 60, 1)$, Euler characteristic $\chi(M_{\mathrm{Davis}}) = 26$, and four-dimensional Gauss--Bonnet--Chern volume~\cite{charney1995,ratcliffe2000}
+\begin{equation}
+\label{eq:davis-volume}
+\operatorname{vol}(M_{\mathrm{Davis}}) = \frac{4\pi^2}{3}\,\chi(M_{\mathrm{Davis}}) = \frac{104\pi^2}{3}.
+\end{equation}
+
+The second compact honeycomb is the right-angled $\{5,3,3,4\}$ tiling (dihedral angle $\pi/2$), in which $4$ copies of the $120$-cell meet around every pentagon, $8$ meet around every edge (octahedral edge link $\{3,4\}$), and $16$ meet around every vertex ($16$-cell vertex link $\{3,3,4\}$)~\cite{davis2008racg}. Assigning an odd-weight coloring vector $\lambda(u) \in \mathbb{F}_2^5$ to each of the $120$ dodecahedral facets such that the four facets meeting at every one of the $600$ vertices are $\mathbb{F}_2$-linearly independent defines a torsion-free, orientation-preserving reflection kernel of index $N = 32$. The resulting closed zero-cusp hyperbolic $4$-manifold $M_{\mathrm{RA}}$ is tiled by $32$ copies of the $120$-cell with exact cell vector $(1{,}200,\; 4{,}800,\; 5{,}760,\; 1{,}920,\; 32)$ and Euler characteristic $\chi(M_{\mathrm{RA}}) = 272 = 32 \times 17/2$.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.84, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.55,-0.45) -- (7.55,3.55);
+
+  % Left panel: Cusp O(p^2) check weight vs Compact O(1) check weight
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.44) {Check-weight scaling};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.42) -- (7.25,0.42);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.42) -- (0.95,2.98);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.04,3.02) {max check weight $w$};
+  \node[font=\scriptsize, text=twZincInk] at (4.10,-0.32) {cover level $p$};
+
+  \foreach \idx/\lbl in {1/1, 2/2, 3/3, 4/4, 5/5} {
+    \pgfmathsetmacro{\xx}{1.45 + (\idx-1)*1.30}
+    \draw[twZincInk, thin] (\xx,0.42) -- (\xx,0.34);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.32) {\lbl};
+  }
+  % y scale: 0..100 mapped to 0.42..2.62 (0.022 per unit)
+  \foreach \yy/\lbl in {0/0, 20/20, 40/40, 60/60, 80/80, 100/100} {
+    \pgfmathsetmacro{\py}{0.42 + \yy*0.022}
+    \draw[twZincInk, thin] (0.95,\py) -- (0.87,\py);
+    \draw[twZincRule, dotted, thin] (0.95,\py) -- (7.10,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (0.85,\py) {\lbl};
+  }
+
+  % Cusped O(p^2) curve: 4*p^2 = 4, 16, 36, 64, 100
+  \draw[twPink, very thick, dashed]
+    (1.45,0.508) -- (2.75,0.772) -- (4.05,1.212) -- (5.35,1.828) -- (6.65,2.620);
+  \foreach \px/\py in {1.45/0.508, 2.75/0.772, 5.35/1.828, 6.65/2.620} {
+    \fill[white, draw=twPink, thick] (\px,\py) circle (2.0pt);
+  }
+  \fill[twPink] (4.05,1.212) circle (2.6pt);
+  \node[anchor=south east, font=\scriptsize\bfseries, text=twPink] at (3.96,1.28) {$M_{640}^{\mathrm{filled}}$ ($36$)};
+  \node[anchor=west, font=\scriptsize, text=twPink] at (5.12,1.26) {$O(p^2)$ cusps};
+
+  % Compact O(1) lines: w=12 (M_Davis & M_RA Z) and w=6 (M_RA X)
+  \draw[twViolet, very thick] (1.45,0.684) -- (6.65,0.684);
+  \foreach \px in {1.45, 2.75, 4.05, 5.35, 6.65} {
+    \fill[twViolet] (\px,0.684) circle (2.1pt);
+  }
+  \draw[twBlue, thick] (1.45,0.552) -- (6.65,0.552);
+
+  % Clean top-left legend for compact O(1) lines (zero overlap)
+  \draw[twViolet, very thick] (1.20,2.54) -- (1.65,2.54);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (1.72,2.54) {Closed $w \le 12$};
+  \draw[twBlue, thick] (1.20,2.26) -- (1.65,2.26);
+  \node[anchor=west, font=\scriptsize, text=twBlue] at (1.72,2.26) {$M_{\mathrm{RA}}$ $w_X = 6$};
+
+  % Right panel: Rate k/n across compact tower
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.44) {Compact tower rate $k/n$};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.42) -- (14.70,0.42);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.42) -- (8.85,2.98);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.94,3.02) {rate $k/n$};
+  \node[font=\scriptsize, text=twZincInk] at (11.75,-0.32) {cover degree $m$ ($\log_2$ scale)};
+
+  \foreach \idx/\lbl in {0/1, 1/2, 2/4, 3/8, 4/16, 5/32} {
+    \pgfmathsetmacro{\xx}{9.25 + \idx*1.00}
+    \draw[twZincInk, thin] (\xx,0.42) -- (\xx,0.34);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.32) {\lbl};
+  }
+  % y scale: 0.00..0.55 mapped to 0.42..2.62 (4.0 per 1.0)
+  \foreach \yy/\lbl in {0.00/0.0, 0.10/0.1, 0.20/0.2, 0.30/0.3, 0.40/0.4, 0.50/0.5} {
+    \pgfmathsetmacro{\py}{0.42 + \yy*4.0}
+    \draw[twZincInk, thin] (8.85,\py) -- (8.77,\py);
+    \draw[twZincRule, dotted, thin] (8.85,\py) -- (14.55,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.75,\py) {\lbl};
+  }
+
+  % Rate floor 13/72 = 0.18056 -> y = 1.142
+  \draw[twEmerald, thick, dashed] (8.85,1.142) -- (14.55,1.142);
+
+  % Clean upper-right legend for Floor 13/72 (generous open whitespace, far from M_Davis label)
+  \draw[twEmerald, thick, dashed] (11.78,2.05) -- (12.23,2.05);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (12.30,2.05) {Floor $13/72$};
+
+  % M_Davis tower points
+  \draw[twViolet, very thick]
+    (9.25,2.420) -- (10.25,1.781) -- (10.835,1.568) -- (11.25,1.462)
+    -- (11.572,1.398) -- (12.057,1.325) -- (12.420,1.284) -- (12.709,1.258)
+    -- (13.894,1.193) -- (14.25,1.184);
+  \foreach \px/\py in {9.25/2.420, 10.25/1.781, 10.835/1.568, 11.25/1.462,
+                       11.572/1.398, 12.057/1.325, 12.420/1.284, 12.709/1.258,
+                       13.894/1.193, 14.25/1.184} {
+    \fill[twViolet] (\px,\py) circle (1.9pt);
+  }
+  \node[anchor=west, font=\scriptsize, text=twViolet] at (9.38,2.45) {$M_{\mathrm{Davis}}$ ($50\%$)};
+  \node[anchor=south, font=\scriptsize, text=twViolet] at (14.12,1.28) {$19.1\%$};
+
+  % M_RA (N=32, 4.69% -> y=0.608) and M640 reference (3.75% -> y=0.570)
+  \fill[twBlue] (14.18,0.56) rectangle ++(3.8pt,3.8pt);
+  \node[anchor=south east, inner sep=1pt, font=\scriptsize, text=twBlue] at (14.48,0.68) {$M_{\mathrm{RA}}$ ($4.7\%$)};
+  \draw[twPink, densely dotted, thick] (8.85,0.570) -- (11.55,0.570);
+  \node[anchor=south west, inner sep=1pt, font=\scriptsize, text=twPink] at (8.96,0.61) {$M_{640}^{\mathrm{filled}}$ ($3.8\%$)};
+\end{tikzpicture}
+\caption{Cusp obstruction versus closed $120$-cell quotients. Left: cellular cusp capping reaches check weight $36$ on the audited mod-$3$ quotient $M_{640}^{\mathrm{filled}}$ (filled circle) and follows schematic $4p^2$ cusp-torus area scaling across deeper congruence levels (open circles), whereas closed $120$-cell covers keep every check weight at most $12$ ($w_X = 6$ on $M_{\mathrm{RA}}$). Right: exact $\mathbb{F}_3$ encoding rates across the $M_{\mathrm{Davis}}$ tower remain strictly above the Gauss--Bonnet--Chern floor $13/72 \approx 18.06\%$.}
+\label{fig:cusp-vs-compact}
+\end{figure}

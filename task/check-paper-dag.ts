@@ -5,7 +5,7 @@
 // Standalone (Node built-ins only), strictly deterministic, zero working-directory dependence
 // (resolves repository root via import.meta.url), fast (< 2 s), fail-closed on structural errors.
 //
-// Parses LaTeX manuscripts (`text/0018-*` through `text/0029-*`) in exact `\input{...}`
+// Parses LaTeX manuscripts (`text/0018-*` through `text/0034-*`) in exact `\input{...}`
 // document order and audits:
 //   (a) Strict acyclicity of the theorem, lemma, proposition, corollary, definition, and equation
 //       reference graph (0 circular reference cycles via Tarjan SCC).
@@ -94,6 +94,31 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
   {
     id: '0029',
     dir: 'text/0029-boundaryless-ideal-24-cell-4-manifolds-and-ternary-qldpc-codes',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0030',
+    dir: 'text/0030-compact-zero-cusp-4d-hyperbolic-qutrit-qldpc-codes',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0031',
+    dir: 'text/0031-coupled-b17-dobrushin-mass-gap-bounds-on-d4',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0032',
+    dir: 'text/0032-d4-e8-lattice-quantization-and-zero-table-hyperbolic-routing',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0033',
+    dir: 'text/0033-universal-cyclotomic-qutrit-gates-and-ternary-qsvt',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0034',
+    dir: 'text/0034-formalized-brst-cohomology-and-algebraic-qft-in-lean4',
     mainTex: 'paper.tex',
   },
 ]
