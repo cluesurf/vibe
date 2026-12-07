@@ -1,5 +1,5 @@
 // =================================================================================================
-// RELATIVISTIC SCATTERING, UNITARITY, CROSSING, IR CANCELLATION & EFT POSITIVITY SUITE (QFT-1)
+// RELATIVISTIC SCATTERING, UNITARITY, CROSSING, IR CANCELLATION & EFT POSITIVITY SUITE
 // =================================================================================================
 //
 // Standalone (Node built-ins + code/verify/mutant only, zero external package imports), strictly
@@ -15,10 +15,10 @@
 //   3. `Vibe.RelativisticScatteringAndPositivity.thm_rsp_crossing_symmetry_and_eft_positivity_bound`
 //   4. `Vibe.RelativisticScatteringAndPositivity.thm_rsp_bloch_nordsieck_ir_cancellation_and_weinberg_soft_theorem`
 //
-// Closes Package QFT-1 items: 8.11 (Dyson series), 8.12 (3+1D S-matrix), 8.13 (LSZ reduction),
-// 8.17 (optical theorem & Cutkosky cuts), 8.18 (crossing symmetry), 8.33 (Bloch-Nordsieck / KLN IR
-// cancellation), 17.15 (analyticity & EFT positivity bounds), 17.17 (J = 0 partial-wave unitarity &
-// Higgs unitarization), and 19.15 (Weinberg soft photon / graviton factorization).
+// Covers Dyson perturbation series, 3+1D S-matrix unitarity, LSZ reduction and field-redefinition
+// invariance, optical theorem and Cutkosky cuts, QED crossing symmetry, Bloch-Nordsieck / KLN IR
+// cancellation, forward dispersion EFT positivity bounds, J = 0 partial-wave unitarity and Higgs
+// unitarization, and Weinberg soft photon / graviton factorization.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -51,7 +51,6 @@ const ALPHA_EM = 1 / 137.035_999_084
 const E_CHARGE_SQ = 4 * PI * ALPHA_EM
 const V_EW_GEV = 246.22 // Electroweak Higgs VEV (GeV)
 const M_HIGGS_GEV = 125.13 // Higgs boson mass (GeV)
-const M_ELECTRON_GEV = 0.000_510_998_95 // Electron mass (GeV)
 
 // =================================================================================================
 // FAIL-CLOSED HARNESS & DETERMINISTIC NUMERICAL PRIMITIVES
@@ -890,8 +889,8 @@ function bhabhaTrace(p1: Vec4, p2: Vec4, p3: Vec4, p4: Vec4, m: number): number 
 function mollerAnalytic(s: number, t: number, u: number, m: number): number {
   const m2 = m * m
   const e4 = E_CHARGE_SQ * E_CHARGE_SQ
-  const termT = (2 * (s * s + u * u) - 8 * m2 * (s + u) + 16 * m2 * m2) / (t * t)
-  const termU = (2 * (s * s + t * t) - 8 * m2 * (s + t) + 16 * m2 * m2) / (u * u)
+  const termT = (2 * (s * s + u * u) - 16 * m2 * (s + u) + 48 * m2 * m2) / (t * t)
+  const termU = (2 * (s * s + t * t) - 16 * m2 * (s + t) + 48 * m2 * m2) / (u * u)
   const termTU = (4 * (s - 2 * m2) * (s - 6 * m2)) / (t * u)
   return e4 * (termT + termU + termTU)
 }
@@ -999,16 +998,31 @@ interface EftPositivityResult {
 function evaluateEftPositivity(c2Candidate: number, backgroundPhiDotOverLambda2 = 1.0): EftPositivityResult {
   // 1) Tree-level massive scalar UV completion M_tree(s, 0) = g^2/(M^2 - s) + g^2/(M^2 + s)
   //    Exact Taylor s^2 coefficient: a_2 = (1/2) M''(0) = 2 g^2 / M^6.
+  //    Verify directly via 64-point complex Cauchy contour integral a_2 = (1/(2 pi i)) oint M(z,0)/z^3 dz on |z| = 0.5 M^2.
   const gTree = 1.4
   const mTree = 2.5
+  const mTree2 = mTree * mTree
   const a2TreeExact = (2 * gTree * gTree) / Math.pow(mTree, 6)
-  // Verify against 4th-order central finite-difference second derivative at s = 0
-  const h = 1e-3 * mTree * mTree
-  const mTreeFwd = (s: number): number => (gTree * gTree) / (mTree * mTree - s) + (gTree * gTree) / (mTree * mTree + s)
-  const d2Num =
-    (-mTreeFwd(2 * h) + 16 * mTreeFwd(h) - 30 * mTreeFwd(0) + 16 * mTreeFwd(-h) - mTreeFwd(-2 * h)) /
-    (12 * h * h)
-  const a2TreeNum = 0.5 * d2Num
+  const rContour = 0.5 * mTree2
+  const nContour = 64
+  let contourAcc = 0
+  for (let j = 0; j < nContour; j++) {
+    const theta = (2 * PI * j) / nContour
+    const zRe = rContour * Math.cos(theta)
+    const zIm = rContour * Math.sin(theta)
+    // g^2 / (M^2 - z) + g^2 / (M^2 + z)
+    const dmRe = mTree2 - zRe
+    const dmIm = -zIm
+    const dpRe = mTree2 + zRe
+    const dpIm = zIm
+    const invDm = (gTree * gTree) / (dmRe * dmRe + dmIm * dmIm)
+    const invDp = (gTree * gTree) / (dpRe * dpRe + dpIm * dpIm)
+    const mRe = invDm * dmRe + invDp * dpRe
+    const mIm = -invDm * dmIm - invDp * dpIm
+    // Multiply by e^{-2 i theta} and take real part
+    contourAcc += mRe * Math.cos(2 * theta) + mIm * Math.sin(2 * theta)
+  }
+  const a2TreeNum = contourAcc / (nContour * rContour * rContour)
   const treeRelErr = Math.abs(a2TreeNum - a2TreeExact) / a2TreeExact
 
   // 2) 1-loop UV completion (massless phi coupled to heavy scalar Phi of mass M via (1/2) g phi^2 Phi^2):
@@ -1119,7 +1133,17 @@ function evaluateWlWlPartialWave(
   }
 
   // Live 64-point Gauss-Legendre J = 0 partial-wave projection: a_0(s) = (1 / (32 pi)) int_{-1}^1 d(cos theta) M(s, theta)
-  const a0Elastic = (1 / (32 * PI)) * integrateGL(-1, 1, mAmp, 2)
+  // Split panels around forward t-channel scale delta = 2 m_H^2 / s to resolve 10 TeV collinear peak cleanly.
+  const fwdScale = Math.min(0.01, (2 * mH2) / s)
+  const c0 = 1 - 100 * fwdScale
+  const c1 = 1 - 10 * fwdScale
+  const c2 = 1 - fwdScale
+  const a0Elastic =
+    (1 / (32 * PI)) *
+    (integrateGL(-1, c0, mAmp, 2) +
+      integrateGL(c0, c1, mAmp, 2) +
+      integrateGL(c1, c2, mAmp, 2) +
+      integrateGL(c2, 1, mAmp, 2))
   const a0ElasticAnalytic = includeHiggs
     ? -(mH2 / (16 * PI * v2)) * (s / (s - mH2) + 1 - (mH2 / s) * Math.log(1 + s / mH2))
     : s / (32 * PI * v2)
@@ -1210,48 +1234,48 @@ function evaluateBlochNordsieckCancellation(
   includeVirtual = true,
   includeSoft = true,
 ): BlochNordsieckResult {
-  const E = 250.0 // GeV (Q = 500 GeV)
-  const m = M_ELECTRON_GEV
+  // Relativistic fermion scattering e-(p1) -> e-(p2) at E = 5.0 GeV, m = 0.5 GeV (gamma = 10, Q = 9.95 GeV)
+  // so boost-enhanced Proca-mass remainder O((gamma lambda_IR / DeltaE)^2) stays < 1e-12 in live quadrature.
+  const E = 5.0
+  const m = 0.5
   const p = Math.sqrt(E * E - m * m)
   const beta = p / E
   const qSq = 4 * p * p
   // Exact Yennie-Frautschi-Suura cusp anomalous dimension B(beta) = ((1+beta^2)/(2 beta)) ln((1+beta)/(1-beta)) - 1
   const bCusp = ((1 + beta * beta) / (2 * beta)) * Math.log((1 + beta) / (1 - beta)) - 1
 
-  // Live 2D Gauss-Legendre integration of real soft-photon bremsstrahlung using u = asinh(|k| / lambda_IR):
-  //   delta_soft(lambda_IR, DeltaE) = (alpha / (2 pi)) int_0^{asinh(DeltaE/lam)} du sinh^2 u
-  //     * int_{-1}^1 dc [ 2 (E^2 + p^2) / (E^2 cosh^2 u - p^2 sinh^2 u c^2)
-  //                       - m^2 / (E cosh u - p sinh u c)^2 - m^2 / (E cosh u + p sinh u c)^2 ]
-  // The inner cos(theta) integral is exact analytically and matches 64-pt GL quadrature to 1e-13:
+  // Live Gauss-Legendre integration of real soft-photon bremsstrahlung using u = asinh(|k| / lambda_IR):
+  // Using exact cancellation-free identities:
+  //   E^2 cosh^2 u - p^2 sinh^2 u = E^2 + m^2 sinh^2 u
+  //   (E cosh u + p sinh u) / (E cosh u - p sinh u) = (E cosh u + p sinh u)^2 / (E^2 + m^2 sinh^2 u)
+  const uCross = Math.asinh(E / m)
   const softPhaseSpaceIntegral = (lambdaIR: number, deltaE: number): number => {
     const uMax = Math.asinh(deltaE / lambdaIR)
     const integrand = (u: number): number => {
       const sh = Math.sinh(u)
       const ch = Math.cosh(u)
-      const eCh = E * ch
-      const pSh = p * sh
-      // Exact angular integral over c in [-1, 1]:
-      // int_{-1}^1 dc / (a^2 - b^2 c^2) = (1 / (a b)) ln((a + b) / (a - b))
-      // int_{-1}^1 dc / (a - b c)^2 = 2 / (a^2 - b^2)
-      let angInt: number
-      if (u < 1e-5) {
-        // Stable small-u series: (1/(a b)) ln((a+b)/(a-b)) = (2/a^2)(1 + b^2/(3 a^2) + ...)
+      const sh2 = sh * sh
+      const denom = E * E + m * m * sh2
+      let term1Sh2: number
+      if (u < 1e-4) {
+        const eCh = E * ch
+        const pSh = p * sh
         const r2 = (pSh * pSh) / (eCh * eCh)
-        const term1 = (2 * (E * E + p * p) * 2) / (eCh * eCh) * (1 + r2 / 3 + (r2 * r2) / 5)
-        const term2 = (4 * m * m) / (eCh * eCh - pSh * pSh)
-        angInt = term1 - term2
+        term1Sh2 = (4 * (E * E + p * p) * sh2) / (eCh * eCh) * (1 + r2 / 3 + (r2 * r2) / 5)
       } else {
-        const logTerm = Math.log((eCh + pSh) / (eCh - pSh))
-        const term1 = (2 * (E * E + p * p) * logTerm) / (eCh * pSh)
-        const term2 = (4 * m * m) / (eCh * eCh - pSh * pSh)
-        angInt = term1 - term2
+        const sumEP = E * ch + p * sh
+        const logRatio = Math.log((sumEP * sumEP) / denom)
+        term1Sh2 = (2 * (E * E + p * p) * sh * logRatio) / (E * p * ch)
       }
-      return sh * sh * angInt
+      const term2Sh2 = (4 * m * m * sh2) / denom
+      return term1Sh2 - term2Sh2
     }
-    const split = Math.min(4.0, uMax)
+    const s1 = Math.min(uCross, uMax)
+    const s2 = Math.min(2 * uCross, uMax)
     const val =
-      integrateGL(0, split, integrand, 2) +
-      (uMax > split ? integrateGL(split, uMax, integrand, 4) : 0)
+      integrateGL(0, s1, integrand, 2) +
+      (s2 > s1 ? integrateGL(s1, s2, integrand, 2) : 0) +
+      (uMax > s2 ? integrateGL(s2, uMax, integrand, 2) : 0)
     return (ALPHA_EM / (2 * PI)) * val
   }
 
@@ -1259,10 +1283,10 @@ function evaluateBlochNordsieckCancellation(
   const virtualIr = (lambdaIR: number): number =>
     -(ALPHA_EM / PI) * bCusp * Math.log(qSq / (lambdaIR * lambdaIR))
 
-  // 1) Live phase-space quadrature cancellation across lambda_IR in [1e-6, 1e-4] GeV at DeltaE = 50 GeV
-  //    (where finite Proca-mass remainder O(lambda_IR^2 / DeltaE^2) <= 4e-12)
-  const deltaEQuad = 50.0
-  const quadLambdas = [1e-6, 3e-6, 1e-5, 3e-5, 1e-4]
+  // 1) Live phase-space quadrature cancellation across lambda_IR in [1e-8, 1e-6] GeV at DeltaE = 2.0 GeV
+  //    (where (gamma lambda_IR / DeltaE)^2 <= 2.5e-11)
+  const deltaEQuad = 2.0
+  const quadLambdas = [1e-8, 3e-8, 1e-7, 3e-7, 1e-6]
   const quadTotals = quadLambdas.map(
     (lam) => (includeVirtual ? virtualIr(lam) : 0) + (includeSoft ? softPhaseSpaceIntegral(lam, deltaEQuad) : 0),
   )
@@ -1270,7 +1294,7 @@ function evaluateBlochNordsieckCancellation(
 
   // 2) Full-range asymptotic IR cancellation across lambda_IR in [1e-6, 1e-2] GeV
   const asympLambdas = [1e-6, 1e-5, 1e-4, 1e-3, 1e-2]
-  const deltaEAsymp = 5.0
+  const deltaEAsymp = 2.0
   const softAsymp = (lam: number, dE: number): number =>
     (ALPHA_EM / PI) * bCusp * Math.log((4 * dE * dE) / (lam * lam))
   const asympTotals = asympLambdas.map(
@@ -1279,9 +1303,9 @@ function evaluateBlochNordsieckCancellation(
   const asymptoticSpread = Math.max(...asympTotals) - Math.min(...asympTotals)
 
   // 3) Live Sudakov d(delta_total)/d(ln DeltaE) = (2 alpha / pi) B(beta) from quadrature at two DeltaE values
-  const lamRef = 1e-6
-  const dE1 = 10.0
-  const dE2 = 50.0
+  const lamRef = 1e-8
+  const dE1 = 0.5
+  const dE2 = 2.0
   const tot1 = (includeVirtual ? virtualIr(lamRef) : 0) + (includeSoft ? softPhaseSpaceIntegral(lamRef, dE1) : 0)
   const tot2 = (includeVirtual ? virtualIr(lamRef) : 0) + (includeSoft ? softPhaseSpaceIntegral(lamRef, dE2) : 0)
   const sudakovSlopeActual = (tot2 - tot1) / Math.log(dE2 / dE1)

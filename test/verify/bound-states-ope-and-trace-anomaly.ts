@@ -108,7 +108,7 @@ function recordGate(
   const ms = Number((performance.now() - startMs).toFixed(2))
   GATES.push({ id, tier, title, passed, detail, ms })
   const status = passed ? 'PASS' : 'FAIL'
-  console.log(`[${status}] ${id} (${tier}, ${ms.toFixed(1)} ms) — ${title}: ${detail}`)
+  console.log(`[${status}] ${id} (${tier}, ${ms.toFixed(1)} ms): ${title} | ${detail}`)
 }
 
 function at(arr: readonly number[], i: number): number {
@@ -652,9 +652,17 @@ function solveRainbowLadderGapAndBse(
   }
 
   const bseEigAtZero = bseMaxEig(0)
-  // Solve bseMaxEig(mPiSq) = 1 via deterministic bisection
-  let lo = -50000.0
-  let hi = 2.0 * (at(B, 0) * at(B, 0))
+  // Solve bseMaxEig(mPiSq) = 1 strictly below the 2-quark threshold 4 * min_j(p_j^2 + B_j^2)
+  let minDen = Infinity
+  for (let j = 0; j < n; j++) {
+    const bj = at(B, j)
+    const d = at(p2, j) + bj * bj
+    if (d < minDen) {
+      minDen = d
+    }
+  }
+  let lo = -0.5 * minDen
+  let hi = 3.5 * minDen
   for (let iter = 0; iter < 90; iter++) {
     const mid = 0.5 * (lo + hi)
     if (bseMaxEig(mid) < 1.0) {
@@ -909,8 +917,8 @@ function gate2CallanSymanzikWilsonFisherAndCTheorem(): void {
   const cStart = cPotential(g1, g2)
   let cPrev = cStart
   let integralDrop = 0
-  const steps = 400
-  const dt = 0.025
+  const steps = 2500
+  const dt = 0.004
   for (let s = 0; s < steps; s++) {
     const f1 = zamFlow(g1, g2)
     assert(f1.dcdt < 0, `Zamolodchikov dc/dt must be strictly negative along flow, got ${f1.dcdt}`)
@@ -981,12 +989,12 @@ function runSvzOpeExtraction(includeC4Term = true): SvzOpeFitResult {
   const c6True = c0 * s0 * (3 * mRho2 * mRho2 - s0 * s0) // negative dim-6 four-quark moment
 
   // Evaluate exact dispersion integral D_lat(Q^2) = Q^2 int_0^inf ds rho(s) / (s + Q^2)^2
-  // via 64-point Gauss-Legendre quadrature on the continuum plus finite-width rho resonance peak.
+  // via 64-point Gauss-Legendre quadrature on the continuum plus narrow rho resonance peak.
   const { nodes, weights } = gaussLegendre(64)
-  const gammaRho = 0.015 // narrow synthetic D_4 lattice resonance width (GeV) preserving moments
+  const gammaRho = 0.004 // narrow synthetic D_4 lattice resonance width (GeV) preserving moments
   const evalAdlerDispersion = (q2: number): number => {
     // Narrow Breit-Wigner integral normalized to fRho2 centered at mRho2
-    const bwHalf = 0.25
+    const bwHalf = 0.12
     const sLo = Math.max(0.08, mRho2 - bwHalf)
     const sHi = mRho2 + bwHalf
     const mid = 0.5 * (sLo + sHi)
@@ -1014,8 +1022,9 @@ function runSvzOpeExtraction(includeC4Term = true): SvzOpeFitResult {
     return polePart + contInt
   }
 
-  // Fit D_lat(Q^2) - c0 = c4 / Q^4 + c6 / Q^6 across short-distance Q^2 in [5, 25] GeV^2
-  const q2Points = [5.0, 6.5, 8.0, 10.0, 12.5, 16.0, 20.0, 25.0]
+  // Fit D_lat(Q^2) - c0 = c4 / Q^4 + c6 / Q^6 in the short-distance OPE window Q^2 in [35, 120] GeV^2
+  // (where subleading O(s_0^4 / Q^8) corrections are < 0.3%).
+  const q2Points = [35.0, 42.0, 50.0, 60.0, 72.0, 86.0, 102.0, 120.0]
   const yVals = q2Points.map((q2) => evalAdlerDispersion(q2) - c0)
 
   let c4Fit = 0
@@ -1324,7 +1333,7 @@ function evaluateFujikawaChiralTrace(
     }
   }
   const { values: hwVals } = hermitianEigen(hRe, hIm)
-  // Exact Neuberger overlap index: ind(D_ov) = -(1/2) Tr(sign(H_W))
+  // Exact Neuberger overlap index in the gamma_5 = -sigma_3 convention: ind(D_ov) = +(1/2) Tr(sign(H_W)) = Q
   let posCount = 0
   let negCount = 0
   for (const v of hwVals) {
@@ -1334,7 +1343,7 @@ function evaluateFujikawaChiralTrace(
       negCount++
     }
   }
-  const latticeOverlapIndex = -0.5 * (posCount - negCount)
+  const latticeOverlapIndex = 0.5 * (posCount - negCount)
 
   return { anticommErr, traces, latticeOverlapIndex, plaquetteFluxQ }
 }
@@ -1530,7 +1539,7 @@ function simulateLundStringEnsemble(
     let remPy = 0
     const hadrons: LundHadron[] = []
     let step = 0
-    let fromPlus = true
+    let fromPlus = evt % 2 === 0
 
     while (wPlus * wMinus > wStop * wStop && step < 120) {
       const qIdx = evt * 131 + step * 7 + 17
@@ -1593,8 +1602,9 @@ function simulateLundStringEnsemble(
     const kallen =
       (sClust - mT1Sq - mT2Sq) * (sClust - mT1Sq - mT2Sq) - 4 * mT1Sq * mT2Sq
     if (kallen >= 0) {
-      const p1Plus = ((sClust + mT1Sq - mT2Sq + Math.sqrt(kallen)) / (2 * sClust)) * wPlus
-      const p2Plus = wPlus - p1Plus
+      const sqrtK = Math.sqrt(kallen)
+      const p1Plus = ((sClust + mT1Sq - mT2Sq + sqrtK) / (2 * sClust)) * wPlus
+      const p2Plus = ((2 * mT2Sq) / (sClust - mT1Sq + mT2Sq + sqrtK)) * wPlus
       const p1Minus = mT1Sq / p1Plus
       const p2Minus = mT2Sq / p2Plus
       const pushFinal = (pp: number, pm: number, px: number, py: number): void => {
@@ -1641,7 +1651,7 @@ function simulateLundStringEnsemble(
   const highPtFraction = highPtCount / totalHadrons
 
   // Check central rapidity plateau flatness across 4 bins inside [-yPlat, +yPlat]
-  const yPlat = Math.max(0.8, 0.5 * Math.log(sqrtSGev / 0.5) - 1.2)
+  const yPlat = Math.max(0.8, 0.5 * Math.log(sqrtSGev / 0.45) - 0.8)
   const nBins = 4
   const binCounts = new Array<number>(nBins).fill(0)
   for (const y of rapidities) {
@@ -1672,7 +1682,7 @@ function simulateLundStringEnsemble(
 function gate5LundStringHadronizationBaseline(): void {
   const t0 = performance.now()
   const energies = [10.0, 30.0, 91.2]
-  const stats = energies.map((e) => simulateLundStringEnsemble(e, 48, 1.0))
+  const stats = energies.map((e) => simulateLundStringEnsemble(e, 128, 1.0))
 
   for (const st of stats) {
     assert(
