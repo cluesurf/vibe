@@ -93,14 +93,13 @@ attained sharply along $D_4$ root directions such as $x = (1, 1, 0, 0)$.
 \end{theorem}
 
 Because the single-direction horospherical potential saturates at $104/7$, pushing $\rho$ below half the vertex valence ($\rho < 12$, $\lambda_{\mathrm{gap}} > 1/2$) and down to five significant digits requires assigning reciprocal edge weights directly on finite right-congruence automata derived from Cartier--Foata normal forms~\cite{gabber1981,nagnibeda1997,tits1969}. Define the right-descent clique $D(w) = \{a : \ell(w s_a) < \ell(w)\}$ and recursively build the depth-$d$ right-descent tree $\mathrm{St}_d(w)$:
-\begin{equation}
-\label{eq:ch05-cf-automaton}
+\begin{gather}
 D(w s_b) = \{b\} \cup \bigl(D(w) \cap \operatorname{Adj}(b)\bigr),
 \qquad
-\mathrm{St}_1(w) = D(w),
-\qquad
+\mathrm{St}_1(w) = D(w), \nonumber \\
 \mathrm{St}_d(w) = \bigl(D(w),\, \{(a, \mathrm{St}_{d-1}(w s_a)) : a \in D(w)\}\bigr).
-\end{equation}
+\label{eq:ch05-cf-automaton}
+\end{gather}
 Quotienting by $W(F_4)$ produces a lumpable tower of finite suffix automata $\mathcal{S}_1 \leftarrow \mathcal{S}_2 \leftarrow \cdots \leftarrow \mathcal{S}_7$ where every upward edge $x \to y = x s_b$ carries the upward-end flag orbit $e_d(x, y) = [\mathrm{St}_d(y), b]_{W(F_4)}$. Assigning rational reciprocal weights $w(x \to y) = p_e / Q$ and $w(y \to x) = Q / p_e$ enforces $w(x \to y) w(y \to x) = 1$ automatically across the entire infinite Cayley graph.
 
 To pair those upper certificates with sharp lower bounds free of Dirichlet ball boundary loss (where even the $54.15$-million-vertex ball $B_6$ reaches only $10.432299$), Gou\"ezel's Markov ansatz~\cite{gouezel2015} is adapted to Cartier--Foata clique transitions, preconditioned by diagonally mass-weighted alternating Barzilai--Borwein updates. Four exact rational operator inequalities over $\mathbb{Q}$ certify both sides without floating-point drift.
@@ -162,16 +161,14 @@ with exact width $U_7 - L_{\mathrm{cert}} < 6.72 \times 10^{-5}$, more than $57{
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
+\begin{tikzpicture}[scale=0.83, transform shape, >=Stealth]
   % Left panel: Log10 bracket width collapse
   \begin{scope}[xshift=0cm]
-    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 4.18) {(a) Spectral bracket width $\log_{10}(U - L)$};
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 4.24) {(a) Spectral bracket width $\log_{10}(U - L)$};
 
-    % Axes: x from 0.90 to 7.60 (depths 0..7 mapped across 7 steps -> 0.92 per unit)
     \draw[->, twZincInk, line width=0.75pt] (0.90, -0.30) -- (7.75, -0.30) node[anchor=west, font=\scriptsize] {$d$};
-    \draw[->, twZincInk, line width=0.75pt] (0.90, -0.30) -- (0.90, 3.85);
+    \draw[->, twZincInk, line width=0.75pt] (0.90, -0.30) -- (0.90, 3.92);
 
-    % Y ticks: -5 -> -0.15, -4 -> 0.50, -3 -> 1.15, -2 -> 1.80, -1 -> 2.45, 0 -> 3.10, +1 -> 3.75 (0.65 per decade)
     \foreach \yv/\yl in {-4/-4, -3/-3, -2/-2, -1/-1, 0/0, 1/1} {
       \pgfmathsetmacro{\py}{3.10 + 0.65*\yv}
       \draw[twZincRule, dotted, line width=0.45pt] (0.90, \py) -- (7.55, \py);
@@ -184,20 +181,11 @@ with exact width $U_7 - L_{\mathrm{cert}} < 6.72 \times 10^{-5}$, more than $57{
       \node[anchor=north, font=\scriptsize, text=twZinc] at (\px, -0.40) {\d};
     }
 
-    % Lean 4 vs Exact int boundary between d=4 and d=5
-    \draw[twZinc, dashed, line width=0.65pt] (5.13, -0.30) -- (5.13, 3.78);
-    \node[anchor=east, font=\scriptsize, text=twZinc] at (5.05, 3.56) {Lean~4 kernel};
-    \node[anchor=west, font=\scriptsize, text=twZinc] at (5.20, 3.56) {Exact int};
+    % Lean 4 vs Exact int boundary
+    \draw[twZinc, dashed, line width=0.65pt] (5.13, -0.30) -- (5.13, 3.84);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (5.03, 3.60) {Lean~4 kernel};
+    \node[anchor=west, font=\scriptsize, text=twZinc] at (5.22, 3.60) {Exact int};
 
-    % Curve: widths:
-    % d=0: 3.857 -> log10 = +0.586 -> y = 3.481
-    % d=1: 0.876 -> log10 = -0.057 -> y = 3.063
-    % d=2: 0.0856 -> log10 = -1.067 -> y = 2.406
-    % d=3: 0.0416 -> log10 = -1.380 -> y = 2.203
-    % d=4: 0.0332 (Lean) -> log10 = -1.479 -> y = 2.139
-    % d=5: 0.00458 -> log10 = -2.339 -> y = 1.580
-    % d=6: 0.000946 -> log10 = -3.024 -> y = 1.134
-    % d=7: 0.0000671 -> log10 = -4.173 -> y = 0.388
     \draw[twViolet, line width=1.45pt]
       (1.08, 3.481) -- (1.98, 3.063) -- (2.88, 2.406) -- (3.78, 2.203)
       -- (4.68, 2.139) -- (5.58, 1.580) -- (6.48, 1.134) -- (7.38, 0.388);
@@ -205,48 +193,48 @@ with exact width $U_7 - L_{\mathrm{cert}} < 6.72 \times 10^{-5}$, more than $57{
       \fill[twViolet] (\px, \py) circle (2.2pt);
     }
 
-    % Product S_6 x CF_4 highlight at x=6.88, width=1.07e-4 -> log10 = -3.972 -> y = 0.518
+    % Product S_6 x CF_4 cleanly labeled fully left of dashed divider
     \fill[twEmerald] (6.82, 0.518) circle (2.8pt);
-    \draw[twEmerald, thin] (6.82, 0.518) -- (5.85, 0.22);
-    \node[anchor=east, font=\scriptsize\bfseries, text=twEmerald] at (5.82, 0.22) {$\mathcal{S}_6 \times \mathrm{CF}_4$ ($1.07{\times}10^{-4}$)};
+    \draw[->, twEmerald, line width=0.65pt] (4.96, 0.28) -- (6.72, 0.50);
+    \node[anchor=east, font=\scriptsize\bfseries, text=twEmerald] at (4.94, 0.24) {$\mathcal{S}_6 \times \mathrm{CF}_4$ ($1.07{\times}10^{-4}$)};
 
-    \node[anchor=west, font=\scriptsize, text=twViolet] at (1.26, 3.30) {$3.86$};
-    \node[anchor=north east, font=\scriptsize, text=twViolet] at (4.60, 1.95) {$0.0332$};
-    \node[anchor=south east, font=\scriptsize\bfseries, text=twBlue] at (7.55, 0.66) {$6.71{\times}10^{-5}$};
-    \node[draw=twZincRule, rounded corners=2pt, fill=twBlueTint, font=\scriptsize, text=twZincInk, inner sep=3pt] at (3.25, 0.90)
+    \node[anchor=south west, font=\scriptsize, text=twViolet] at (1.16, 3.48) {$3.86$};
+    \node[anchor=north east, font=\scriptsize, text=twViolet] at (4.60, 1.98) {$0.0332$};
+    \node[anchor=north east, font=\scriptsize\bfseries, text=twBlue] at (7.52, 0.26) {$6.71{\times}10^{-5}$};
+    \node[draw=twZincRule, rounded corners=2pt, fill=twBlueTint, font=\scriptsize, text=twZincInk, inner sep=3pt] at (3.02, 0.96)
       {$\lambda_{\mathrm{gap}} \in (0.523204,\, 0.523207)$};
   \end{scope}
 
   % Vertical divider
-  \draw[twZincRule, line width=0.6pt] (8.15, -0.78) -- (8.15, 4.35);
+  \draw[twZincRule, line width=0.6pt] (8.18, -0.78) -- (8.18, 4.40);
 
-  % Right panel: Finite-cover manifold tower
-  \begin{scope}[xshift=8.50cm]
-    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 4.18) {(b) Boundaryless ideal $24$-cell $4$-manifold tower};
+  % Right panel: Finite-cover manifold tower with explicit text widths and open center channel
+  \begin{scope}[xshift=8.52cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 4.24) {(b) Boundaryless ideal $24$-cell $4$-manifold tower};
 
-    \node[draw=twViolet, line width=1.0pt, rounded corners=2pt, fill=twVioletTint, minimum width=3.1cm, align=center, font=\scriptsize, inner sep=3.5pt] (m64) at (1.75, 3.22)
+    \node[draw=twViolet, line width=1.0pt, rounded corners=2pt, fill=twVioletTint, text width=3.12cm, align=center, font=\scriptsize, inner sep=3.2pt] (m64) at (1.68, 3.24)
       {{\bfseries\color{twViolet} $M_{64}$ (minimal)}\\$N = 64$, gap $2/3$, $r_{\mathrm{inj}} = 1$};
 
-    \node[draw=twEmerald, line width=1.0pt, rounded corners=2pt, fill=twEmeraldTint, minimum width=3.3cm, align=center, font=\scriptsize, inner sep=3.5pt] (m512) at (5.85, 3.22)
-      {{\bfseries\color{twEmerald} $M_{512} \to S^1$}\\index-$8$ untwist, $12/12$ Morse};
+    \node[draw=twEmerald, line width=1.0pt, rounded corners=2pt, fill=twEmeraldTint, text width=3.18cm, align=center, font=\scriptsize, inner sep=3.2pt] (m512) at (6.08, 3.24)
+      {{\bfseries\color{twEmerald} $M_{512} \to S^1$}\\index-$8$, $12/12$ Morse};
 
-    \node[draw=twBlue, line width=0.9pt, rounded corners=2pt, fill=twBlueTint, minimum width=3.1cm, align=center, font=\scriptsize, inner sep=3.5pt] (w4) at (1.75, 1.72)
-      {{\bfseries\color{twBlue} $W_4 \to M_{16384}$}\\$N = 2{,}048 \to 16{,}384$, gap $1/3$};
+    \node[draw=twBlue, line width=0.9pt, rounded corners=2pt, fill=twBlueTint, text width=3.12cm, align=center, font=\scriptsize, inner sep=3.2pt] (w4) at (1.68, 1.72)
+      {{\bfseries\color{twBlue} $W_4 \to M_{16384}$}\\$2{,}048 \to 16{,}384$, gap $1/3$};
 
-    \node[draw=twBlue, line width=1.1pt, rounded corners=2pt, fill=white, minimum width=3.1cm, align=center, font=\scriptsize, inner sep=3.5pt] (m65) at (1.75, 0.16)
-      {{\bfseries\color{twBlue} $M_{65536} = W_6/H_2$}\\$r_{\mathrm{inj}} = 2$, $|B_2| = 481$, $t_{\mathrm{dev}} \ge 6$};
+    \node[draw=twBlue, line width=1.1pt, rounded corners=2pt, fill=white, text width=3.12cm, align=center, font=\scriptsize, inner sep=3.2pt] (m65) at (1.68, 0.16)
+      {{\bfseries\color{twBlue} $M_{65536} = W_6/H_2$}\\$r_{\mathrm{inj}} = 2$, $|B_2| = 481$};
 
-    \node[draw=twPink, line width=0.9pt, rounded corners=2pt, fill=twPinkTint, minimum width=3.3cm, align=center, font=\scriptsize, inner sep=3.5pt] (m640) at (5.85, 1.72)
-      {{\bfseries\color{twPink} $M_{640}$ (Dehn-filled)}\\$D^2 \times T^2$: $b'=(1,57,752,57,1)$};
+    \node[draw=twPink, line width=0.9pt, rounded corners=2pt, fill=twPinkTint, text width=3.18cm, align=center, font=\scriptsize, inner sep=3.2pt] (m640) at (6.08, 1.72)
+      {{\bfseries\color{twPink} $M_{640}$ (Dehn fill)}\\$b' = (1, 57, 752, 57, 1)$};
 
-    \node[draw=twZincInk, line width=0.9pt, rounded corners=2pt, fill=twZincTint, minimum width=3.3cm, align=center, font=\scriptsize, inner sep=3.5pt] (o5) at (5.85, 0.16)
-      {{\bfseries\color{twZincInk} $O_1(5, \mathbb{F}_5)$ surjection}\\$|G| = 9{,}360{,}000$, $224{,}640$ cusps};
+    \node[draw=twZincInk, line width=0.9pt, rounded corners=2pt, fill=twZincTint, text width=3.18cm, align=center, font=\scriptsize, inner sep=3.2pt] (o5) at (6.08, 0.16)
+      {{\bfseries\color{twZincInk} $O_1(5, \mathbb{F}_5)$ surjection}\\$|G| = 9{,}360{,}000$};
 
-    \draw[->, twEmerald, line width=0.85pt] (m64.east) -- node[above, font=\scriptsize] {$8\times$} (m512.west);
-    \draw[->, twBlue, line width=0.85pt] (m64.south) -- node[right, font=\scriptsize] {mod $2^k$} (w4.north);
-    \draw[->, twBlue, line width=0.85pt] (w4.south) -- node[right, font=\scriptsize] {mod $8$} (m65.north);
-    \draw[->, twZinc, line width=0.85pt, dashed] (m64.south east) -- node[above, sloped, font=\scriptsize] {odd $p$} (m640.north west);
-    \draw[->, twZinc, line width=0.85pt] (m640.south) -- node[right, font=\scriptsize] {$p=3 \to 5$} (o5.north);
+    \draw[->, twEmerald, line width=0.85pt] (m64.east) -- node[above=1pt, font=\scriptsize] {$8\times$} (m512.west);
+    \draw[->, twBlue, line width=0.85pt] (m64.south) -- node[right=2pt, font=\scriptsize] {mod $2^k$} (w4.north);
+    \draw[->, twBlue, line width=0.85pt] (w4.south) -- node[right=2pt, font=\scriptsize] {mod $8$} (m65.north);
+    \draw[->, twZinc, line width=0.85pt, dashed] (m64.south east) -- node[above=1pt, sloped, font=\scriptsize] {odd $p$} (m640.north west);
+    \draw[->, twZinc, line width=0.85pt] (m640.south) -- node[right=2pt, font=\scriptsize] {$p = 3 \to 5$} (o5.north);
   \end{scope}
 \end{tikzpicture}
 \caption{Spectral contraction and finite-manifold hierarchy on $\Hcomb$. Panel~(a) plots the logarithmic width collapse of the certified spectral radius bracket across Depths~$0$--$7$ and the fiber product $\mathcal{S}_6 \times \mathrm{CF}_4$. Panel~(b) maps the boundaryless ideal $24$-cell $4$-manifold tower from minimal $M_{64}$ to the untwisted $S^1$-fibration $M_{512}$, the $r_{\mathrm{inj}} = 2$ congruence cover $M_{65536}$, cellularly Dehn-filled $M_{640}$, and the mod-$5$ surjection onto $O_1(5, \mathbb{F}_5)$.}
@@ -392,9 +380,9 @@ constructs the connected index-$8$ regular cover $M_{512} \to M_{64}$ whose enti
 
 \textbf{Cellular $D^2 \times T^2$ Dehn filling on $M_{640}$.} Each ideal vertex of a cusped manifold $M$ terminates in a flat $3$-torus cross-section $T^3$. On $M_{640}$ ($7{,}680$ edges, $15{,}360$ squares, $7{,}680$ cubes), exact $\mathbb{F}_3$ elimination yields pre-filling Betti numbers $b = (1, 106, 953, 208, 0)$ with all $576/576$ cusp coordinate $2$-tori nontrivial in $H_2(M_{640}, \mathbb{F}_3)$. Performing true cellular $4$-manifold $D^2 \times T^2$ Dehn filling attaches $192$ meridian $2$-disks $D^2$, $384$ Eilenberg--Zilber $3$-cells ($D^2 \times S^1_1$, $D^2 \times S^1_2$), and $192$ $4$-cells ($D^2 \times T^2$) along exact $\mathbb{Z}$-bases of all $192$ cusp lattices.
 
-\begin{theorem}[Cellular $D^2 \times T^2$ Dehn Filling and Cup-Product Obstruction]
+\begin{theorem}[Cellular $D^2 \times T^2$ Dehn Filling]
 \label{thm:ch05-dehn}
-Attaching cellular $D^2 \times T^2$ filling cells to $M_{640}$ over $\mathbb{F}_3$ preserves exact chain-complex nilpotency $\partial_1\partial_2 = \partial_2\partial_3 = \partial_3\partial_4 = 0$ and produces closed orientable $4$-manifold Poincar\'e-dual Betti vectors~\cite{pollard2026repo}:
+Attaching cellular $D^2 \times T^2$ filling cells to $M_{640}$ over $\mathbb{F}_3$ preserves exact boundary nilpotency $\partial_1\partial_2 = \partial_2\partial_3 = \partial_3\partial_4 = 0$ and yields closed orientable $4$-manifold Poincar\'e-dual Betti vectors~\cite{pollard2026repo}:
 \begin{equation}
 \label{eq:ch05-dehn-betti}
 b'(\mathrm{coord0}) = (1,\; 57,\; 752,\; 57,\; 1),
@@ -404,8 +392,8 @@ b'(\mathrm{HNF}) = (1,\; 34,\; 706,\; 34,\; 1),
 both obeying closed orientable $4$-manifold parity $b'_2 + 2 = \chi(M') + 2 b'_1$ ($\chi(M_{640}) = 640$, $638 + 2 \cdot 57 = 752$, $638 + 2 \cdot 34 = 706$). Because the cup-product intersection form on $\partial(D^2 \times T^2) = T^3$ enforces $\dim \ker\bigl(H_2(T^3) \to H_2(D^2 \times T^2)\bigr) \le 2$, capping one primitive slope kills at most two of the three coordinate $2$-tori per cusp, leaving all $192/192$ central $\{0\} \times T^2$ tori alive in $H_2(M', \mathbb{F}_3)$.
 \end{theorem}
 
-Theorem~\ref{thm:ch05-dehn} sharply distinguishes true $4$-manifold Dehn filling from non-manifold interior-homology quotients: simply appending cellular $3$-cells to kill all three $2$-tori per cusp produces valid chain complexes (with $H_2^{\mathrm{int}}$ dimension $466$ for the full $\mathbb{Z}$-basis or $576$ for coordinate slices) that are not $4$-manifolds and whose capping check weights grow quadratically as $O(p^2)$ on deeper congruence covers $M_p$. Likewise, every finite cover obeys quantum Poincar\'e recurrence ($\|U^t \psi_0 - \psi_0\| < \varepsilon$ for finite $t$) and the bipartite classical return floor $\ge 2/N$, faithfully mimicking infinite $\Hcomb$ strictly up to its wraparound horizon.
+Theorem~\ref{thm:ch05-dehn} separates true $4$-manifold Dehn filling from non-manifold interior-homology quotients: simply appending cellular $3$-cells to kill all three $2$-tori per cusp produces valid chain complexes (with $H_2^{\mathrm{int}}$ dimension $466$ for the full $\mathbb{Z}$-basis or $576$ for coordinate slices) that are not $4$-manifolds and whose capping check weights grow quadratically as $O(p^2)$ on deeper congruence covers $M_p$. Likewise, every finite cover obeys quantum Poincar\'e recurrence ($\|U^t \psi_0 - \psi_0\| < \varepsilon$ for finite $t$) and the bipartite return floor $\ge 2/N$, faithfully mimicking infinite $\Hcomb$ strictly up to its wraparound horizon.
 
-\scopecard{Formal Verification Scope and Open Walls}{The commutation-graph invariants (Theorem~\ref{thm:ch05-nonchordality}), Busemann Schur bound (Theorem~\ref{thm:ch05-busemann}), rational reciprocal Schur and geometric-window bounds (Theorem~\ref{thm:ch05-schur-cw}), Depth-$1$ through Depth-$4$ Nagnibeda ceilings paired with the $913/80$ CF Markov lower witness, universal degree-$6$ Taylor/Bernstein real-interval exclusions (Theorem~\ref{thm:ch05-taylor}), finite-bracket non-deducibility (Proposition~\ref{prop:ch05-non-deducible}), $M_{64}$ coloring and Euler invariants (Theorem~\ref{thm:ch05-m64-euler}), $M_{512} \to S^1$ untwisting cover and $12/12$ Morse link acyclicity over every commutative ring, $r_{\mathrm{inj}} = 2$ ball-embedding separation, and $\mathbb{F}_3$ cellular Dehn-filling nilpotency are proved unconditionally in Lean~4 (\code{Vibe.SchurGap}, \code{Vibe.SpectralSharp}, \code{Vibe.SpectralSharpExt}, \code{Vibe.SpectralDepth4Bracket}, \code{Vibe.SpectralAlgebraicity}, \code{Vibe.SpectralRadiusDeepCollapse3434}, \code{Vibe.BoundarylessHyperbolic4Manifolds3434}, \code{Vibe.MorseFibrationAndSubgroupDistillation3434}, \code{Vibe.VirtualS1FibrationAndQuantumPushforward3434}, and \code{Vibe.DehnFillingSystoleAndSU3Margin})~\cite{pollard2026repo}. Depth-$5$--$7$ and $\mathcal{S}_6 \times \mathrm{CF}_4$ exact rational certificates, $O_1(5, \mathbb{F}_5)$ Witt-frame surjectivity, and $M_{640}$ sparse $\mathbb{F}_3$ elimination run in the deterministic verification suite. Two deep questions remain open: whether $\rho(\Hcomb)$ is algebraic (Open Problem~\ref{op:ch05-algebraicity}), and whether constant-curvature $-1$ Riemannian metric pinching (beyond Anderson Einstein metrics) or polynomial $2$-systole scaling holds on ideal $24$-cell towers.}
+\scopecard{Formal Verification Scope and Open Walls}{{\raggedright Commutation-graph invariants (Theorem~\ref{thm:ch05-nonchordality}), Busemann and Depth-$1$--$4$ Nagnibeda ceilings paired with the $913/80$ CF Markov witness (Theorems~\ref{thm:ch05-busemann}--\ref{thm:ch05-schur-cw}), universal degree-$6$ Taylor/Bernstein exclusions (Theorem~\ref{thm:ch05-taylor}), finite-bracket non-deducibility (Proposition~\ref{prop:ch05-non-deducible}), $M_{64}$ invariants (Theorem~\ref{thm:ch05-m64-euler}), the $M_{512} \to S^1$ untwisting cover and $12/12$ Morse acyclicity, $r_{\mathrm{inj}} = 2$ separation, and $\mathbb{F}_3$ cellular filling nilpotency are proved in Lean~4 (\code{Vibe.SchurGap}, \code{Vibe.SpectralSharp}, \code{Vibe.SpectralSharpExt}, \code{Vibe.SpectralDepth4Bracket}, \code{Vibe.SpectralAlgebraicity}, \code{Vibe.SpectralRadiusDeepCollapse3434}, \code{Vibe.BoundarylessHyperbolic4Manifolds3434}, \code{Vibe.MorseFibrationAndSubgroupDistillation3434}, \code{Vibe.VirtualS1FibrationAndQuantumPushforward3434}, \code{Vibe.DehnFillingSystoleAndSU3Margin})~\cite{pollard2026repo}. Depth-$5$--$7$ and $\mathcal{S}_6 \times \mathrm{CF}_4$ exact rational certificates, $O_1(5, \mathbb{F}_5)$ Witt-frame surjectivity, and $M_{640}$ sparse $\mathbb{F}_3$ elimination run in the companion verifier. Two questions remain open: whether $\rho(\Hcomb)$ is algebraic (Open Problem~\ref{op:ch05-algebraicity}), and whether constant-curvature $-1$ metric pinching (beyond Anderson Einstein metrics) or polynomial $2$-systole scaling holds on ideal $24$-cell towers.\par}}
 
-Part~II has locked down the fixed geometric arena: a unique four-dimensional hyperbolic honeycomb of self-dual $24$-cell docks with fourth-order rotational isotropy, exact $\mathbb{Z}[\sqrt{2}]$ transport, exponential bulk expansion ($N_D \ge 18^D$), a five-digit certified spectral gap ($\lambda_{\mathrm{gap}} > 0.5232$), and seamless finite manifold containers. Geometry alone, however, is silent until amplitudes move across its doorways. Part~III turns this fixed mesh into a deterministic, reversible quantum automaton over the localized cyclotomic ring $\Zring$.
+Part~II has locked down the fixed geometric arena: a unique four-dimensional hyperbolic honeycomb of $24$-cell docks with fourth-order isotropy, exact $\mathbb{Z}[\sqrt{2}]$ transport, exponential expansion ($N_D \ge 18^D$), a five-digit certified spectral gap ($\lambda_{\mathrm{gap}} > 0.5232$), and wall-free manifold containers. Part~III turns this mesh into a deterministic reversible quantum automaton over $\Zring$.

@@ -1,4 +1,5 @@
 \chapter{Holographic Memory and Four-Dimensional qLDPC}
+\chaptermark{Holographic Memory and 4D qLDPC}
 \label{ch:holographic-qldpc}
 
 Protecting fragile qutrit superpositions across the same $24$-cell and four-dimensional hyperbolic geometries exposes three distinct error-correction architectures. At the single-dock level, lifting $\WFfour$ through local-Clifford triality produces a unique $5$-uniform $[[24, 1, 8]]_3$ holographic tensor whose radial distance grows exponentially across $\Hcomb$. On flat four-dimensional tori, oriented $2$-form complexes raise a macroscopic membrane barrier against thermal noise. On closed zero-cusp $120$-cell hyperbolic $4$-manifolds, constant-rate qLDPC memories preserve strictly bounded check weights across arbitrary covers while pairing with constant-weight homological surgery and strictly weight-$2$ hyperbolic Floquet schedules~\cite{pastawski2015,davis1985,cohen2022,hastings2021,pollard2026repo}.
@@ -27,7 +28,7 @@ generating the $S_3$-triality homomorphism $\WFfour \to S_3 = \langle K, P \rang
 \end{equation}
 where $L_{V_-}^{(6)} = (R_8, 0) \oplus (0, R_4)$ is a $12$-dimensional odd CSS block and $W_9^{(6)}$ is a $9$-dimensional non-CSS block annihilating every weight-$4$ even difference.
 
-\begin{theorem}[Unique $\WFfour$-Covariant $5$-Uniform $[[24, 1, 8]]_3$ Code]
+\begin{theorem}[Unique $\WFfour$-Covariant $5$-Uniform {$[[24, 1, 8]]_3$} Code]
 \label{thm:ch14-24-1-8}
 Over $\mathbb{F}_3^{48}$ (\code{Vibe.HolographicCode} and \code{Vibe.HolographicCodeExt}~\cite{pollard2026repo}):
 \begin{enumerate}
@@ -56,61 +57,59 @@ where $u = 24 r_\infty = (\lambda_{3434} + 1)/(\lambda_{3434} - 1) \in (1.115749
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.82, every node/.style={font=\small}]
-  \draw[twZincRule, thin] (7.65,-0.45) -- (7.65,3.70);
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (8.05,-0.55) -- (8.05,4.40);
 
-  % Left panel: Concentric B0 -> B1 -> B2 HaPPY shells
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.52) {(a) Bipartite $\{3,4,3,4\}$ HaPPY tower};
+  % Left panel: Concentric B0 -> B1 -> B2 HaPPY shells (0.0 .. 7.75)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,4.20) {(a) Bipartite $\{3,4,3,4\}$ HaPPY tower};
 
-  \draw[twZincRule, dashed, thin] (3.55,1.72) circle (0.72);
-  \draw[twZincRule, dashed, thin] (3.55,1.72) circle (1.32);
+  \draw[twZincRule, dashed, thin] (3.85,2.30) circle (0.72);
+  \draw[twZincRule, dashed, thin] (3.85,2.30) circle (1.30);
 
   \foreach \ang in {30,90,150,210,270,330} {
-    \draw[twZinc, thick] (3.55,1.72) -- ++(\ang:0.72);
-    \draw[twZinc, thin] ($(3.55,1.72)+(\ang:0.72)$) -- ($(3.55,1.72)+(\ang-14:1.32)$);
-    \draw[twZinc, thin] ($(3.55,1.72)+(\ang:0.72)$) -- ($(3.55,1.72)+(\ang+14:1.32)$);
-    \fill[twBlue] ($(3.55,1.72)+(\ang:0.72)$) circle (4.3pt);
-    \fill[twEmerald] ($(3.55,1.72)+(\ang-14:1.32)$) circle (2.8pt);
-    \fill[twEmerald] ($(3.55,1.72)+(\ang+14:1.32)$) circle (2.8pt);
+    \draw[twZinc, thick] (3.85,2.30) -- ++(\ang:0.72);
+    \draw[twZinc, thin] ($(3.85,2.30)+(\ang:0.72)$) -- ($(3.85,2.30)+(\ang-14:1.30)$);
+    \draw[twZinc, thin] ($(3.85,2.30)+(\ang:0.72)$) -- ($(3.85,2.30)+(\ang+14:1.30)$);
+    \fill[twBlue] ($(3.85,2.30)+(\ang:0.72)$) circle (4.5pt);
+    \fill[twEmerald] ($(3.85,2.30)+(\ang-14:1.30)$) circle (3.0pt);
+    \fill[twEmerald] ($(3.85,2.30)+(\ang+14:1.30)$) circle (3.0pt);
   }
-  \fill[twViolet] (3.55,1.72) circle (8.0pt);
-  \node[font=\scriptsize\bfseries, text=white] at (3.55,1.72) {$T_+$};
+  \fill[twViolet] (3.85,2.30) circle (8.4pt);
+  \node[font=\scriptsize\bfseries, text=white] at (3.85,2.30) {$T_+$};
 
-  \node[anchor=west, font=\scriptsize, text=twViolet] at (0.05,3.06) {$B_0$: $1$ dock, $d^{(0)} = 8$};
-  \node[anchor=west, font=\scriptsize, text=twBlue] at (0.05,0.22) {$B_1$: $25$ docks ($T_-$), $d^{(0)} = 40$};
-  \node[anchor=west, font=\scriptsize, text=twEmerald] at (0.05,-0.14) {$B_2$: $481$ docks ($T_+$), $152 \le d^{(0)} \le 176$};
+  \node[anchor=west, font=\scriptsize, text=twViolet] at (0.20,0.62) {$\bullet$ $B_0$: $1$ dock ($T_+$), $d^{(0)} = 8$};
+  \node[anchor=west, font=\scriptsize, text=twBlue] at (0.20,0.20) {$\bullet$ $B_1$: $25$ docks ($T_-$), $552$ legs, $d^{(0)} = 40$};
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (0.20,-0.22) {$\bullet$ $B_2$: $481$ docks ($T_+$), $152 \le d^{(0)} \le 176$};
 
-  % Right panel: Single-dock 5-uniform pushing & erasure wedge
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.52) {(b) Local isometric pushing ($|\mathrm{In}| \le 3 < 5$)};
+  % Right panel: Single-dock 5-uniform pushing & erasure wedge (8.40 .. 16.20)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (8.40,4.20) {(b) Isometric pushing ($|\mathrm{In}| \le 3 < 5$)};
 
-  % Inward legs on left
-  \foreach \yy/\lbl in {2.55/in 1, 1.80/in 2, 1.05/in 3} {
-    \draw[-{Stealth[length=4pt]}, twBlue, thick] (8.55,\yy) -- (10.35,\yy);
-    \node[anchor=east, font=\tiny, text=twBlue] at (8.50,\yy) {\lbl};
+  \foreach \yy/\lbl in {2.60/in 1, 1.85/in 2, 1.10/in 3} {
+    \draw[-{Stealth[length=4pt]}, twBlue, thick] (9.25,\yy) -- (10.80,\yy);
+    \node[anchor=east, font=\scriptsize, text=twBlue] at (9.16,\yy) {\lbl};
   }
-  % Bulk logical leg from top
-  \draw[-{Stealth[length=4pt]}, twViolet, very thick] (11.15,3.10) -- (11.15,2.45);
-  \node[anchor=south, font=\scriptsize\bfseries, text=twViolet] at (11.15,3.10) {bulk logical $k=1$};
+  \draw[-{Stealth[length=4pt]}, twViolet, very thick] (11.85,3.42) -- (11.85,2.78);
+  \node[anchor=south, font=\scriptsize\bfseries, text=twViolet] at (11.85,3.44) {bulk logical $k = 1$};
 
-  % Central 24-cell tensor box
-  \draw[twViolet, fill=twVioletTint, rounded corners=3pt, very thick] (10.35,0.82) rectangle (11.95,2.45);
-  \node[font=\scriptsize\bfseries, text=twViolet, align=center] at (11.15,1.78) {$[[24,1,8]]_3$\\$5$-uniform};
-  \node[font=\tiny, text=twZinc] at (11.15,1.14) {isometry};
+  \draw[twViolet, fill=twVioletTint, rounded corners=3pt, very thick] (10.82,0.85) rectangle (12.88,2.76);
+  \node[font=\scriptsize\bfseries, text=twViolet] at (11.85,2.32) {$[[24, 1, 8]]_3$};
+  \node[font=\scriptsize, text=twViolet] at (11.85,1.80) {$5$-uniform};
+  \node[font=\scriptsize, text=twZinc] at (11.85,1.28) {isometry};
 
-  % Outward legs fanning right (intact emerald + erased pink)
-  \foreach \yy in {2.65, 2.30, 1.95, 1.60} {
-    \draw[-{Stealth[length=4pt]}, twEmerald, thick] (11.95,1.80) -- (13.85,\yy);
+  \foreach \yy in {2.82, 2.46, 2.10, 1.74} {
+    \draw[-{Stealth[length=4pt]}, twEmerald, thick] (12.90,2.02) -- (14.45,\yy);
   }
-  \node[anchor=west, font=\tiny\bfseries, text=twEmerald, align=left] at (13.92,2.22) {$\ge 14$ intact\\reconstruct};
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald, align=left] at (14.52,2.28) {$\ge 14$ intact\\reconstruct};
 
-  \foreach \yy in {1.15, 0.85, 0.55} {
-    \draw[twPink, dashed, thick] (11.95,1.35) -- (13.85,\yy);
-    \node[font=\tiny\bfseries, text=twPink] at (14.00,\yy) {$\times$};
+  \foreach \yy in {1.26, 0.92, 0.58} {
+    \draw[twPink, dashed, thick] (12.90,1.40) -- (14.45,\yy);
+    \node[font=\scriptsize\bfseries, text=twPink] at (14.62,\yy) {$\times$};
   }
-  \node[anchor=west, font=\tiny, text=twPink, align=left] at (14.22,0.85) {$|E| \le 7$\\erased};
+  \node[anchor=west, font=\scriptsize, text=twPink, align=left] at (14.84,0.92) {$|E| \le 7$\\erased};
 
-  \node[font=\scriptsize, text=twZinc] at (11.75,-0.14) {$u^3 - 12u + 12 = 0 \implies r_\infty \approx 4.65\%$, exact RT/FLM};
-\end{tikzpicture}
+  \node[font=\scriptsize, text=twZinc] at (12.30,-0.22) {$u^3 - 12 u + 12 = 0 \implies r_\infty \approx 4.65\%$, exact RT/FLM};
+\end{tikzpicture}}
 \caption{Four-dimensional ternary HaPPY holographic code on $\Hcomb$. (a)~Bipartite $T_+$/$T_-$ gluing lifts origin logical distance from $8$ ($B_0$) to $40$ ($B_1$) and $[152, 176]$ ($B_2$). (b)~Because every dock has at most $3$ inward legs ($< 5$), $5$-uniformity pushes bulk and inward operators isometrically onto outward boundaries, recovering all $536{,}155$ erasures $|E| \le 7$.}
 \label{fig:ch14-happy-tower}
 \end{figure}
@@ -147,9 +146,9 @@ C_4(M) \xrightarrow{\;\partial_4\;} C_3(M) \xrightarrow{\;\partial_3\;} C_2(M) \
 \end{equation}
 with $H_X = \partial_2$, $H_Z = \partial_3^\top$, primal meta-check $M_X = \partial_1$, and dual meta-check $M_Z = \partial_4^\top$.
 
-\begin{theorem}[Rate Floor, Weight Invariance, Involution Elimination, and Meta-Check Separation]
+\begin{theorem}[Compact Cover Rate and Meta-Check Separation]
 \label{thm:ch14-compact}
-For closed orientable $120$-cell $4$-manifolds and their finite unramified degree-$m$ covers (\code{Vibe.CompactHyperbolic4DQLDPC}, \code{Vibe.CompactHyperbolicDistanceAndThresholds}~\cite{pollard2026repo}):
+For closed orientable $120$-cell $4$-manifolds and their finite unramified degree-$m$ covers (formalized in \code{Vibe.\allowbreak CompactHyperbolic\allowbreak 4DQLDPC} and \code{Vibe.\allowbreak CompactHyperbolic\allowbreak Distance\allowbreak AndThresholds}~\cite{pollard2026repo}):
 \begin{enumerate}
 \item Exact five-term nilpotency $\partial_1 \partial_2 = \partial_2 \partial_3 = \partial_3 \partial_4 = 0 \pmod{3}$ enforces CSS commutation $H_X H_Z^\top = 0$ and dual-sector single-shot fault isolation across data errors $(e_Z, e_X)$, ancilla hook errors $(h_Z, h_X)$ bounded by $\min(\operatorname{wt}(h), \operatorname{wt}(h - a c)) \le \lfloor w/2 \rfloor$, and readout faults $(m_X, m_Z)$:
 \begin{equation}
@@ -201,70 +200,71 @@ $M_{\mathrm{RA}}\,\{5,3,3,4\}$ ($N{=}64$) & $64$ & $11{,}520$ & $548$ & $4.76\%$
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.81, every node/.style={font=\small}]
-  \draw[twZincRule, thin] (8.25,-0.45) -- (8.25,3.55);
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (8.10,-0.62) -- (8.10,3.95);
 
-  % Left panel: 5-term chain complex C4 -> C3 -> C2 -> C1 -> C0
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.38) {(a) Five-term $\mathbb{F}_3$ cellular chain complex};
+  % Left panel: 5-term chain complex C4 -> C3 -> C2 -> C1 -> C0 (0.0 .. 7.80)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.76) {(a) Five-term $\mathbb{F}_3$ cellular chain complex};
 
   \foreach \xx/\lbl/\sub/\col in {
-    0.05/C_4/4-cells/twPink,
-    1.70/C_3/Z-chk/twBlue,
-    3.35/C_2/Qutrits/twViolet,
-    5.00/C_1/X-chk/twEmerald,
-    6.65/C_0/0-cells/twZinc
+    0.04/C_4/4-cells/twPink,
+    1.66/C_3/Z-chk/twBlue,
+    3.28/C_2/Qutrits/twViolet,
+    4.90/C_1/X-chk/twEmerald,
+    6.52/C_0/0-cells/twZinc%
   } {
-    \draw[\col, fill=\col!8, rounded corners=2.5pt, thick] (\xx,1.72) rectangle (\xx+1.18,2.78);
-    \node[font=\footnotesize\bfseries, text=\col] at (\xx+0.59,2.46) {$\lbl$};
-    \node[font=\tiny, text=twZincInk] at (\xx+0.59,2.02) {\sub};
+    \draw[\col, fill=\col!8, rounded corners=2.5pt, thick] (\xx,2.05) rectangle (\xx+1.04,3.15);
+    \node[font=\footnotesize\bfseries, text=\col] at (\xx+0.52,2.80) {$\lbl$};
+    \node[font=\scriptsize, text=twZincInk] at (\xx+0.52,2.34) {\sub};
   }
-  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (1.26,2.25) -- (1.67,2.25) node[midway, above=2pt, font=\tiny] {$M_Z^\top$};
-  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (2.91,2.25) -- (3.32,2.25) node[midway, above=2pt, font=\tiny] {$H_Z^\top$};
-  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (4.56,2.25) -- (4.97,2.25) node[midway, above=2pt, font=\tiny] {$H_X$};
-  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (6.21,2.25) -- (6.62,2.25) node[midway, above=2pt, font=\tiny] {$M_X$};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (1.10,2.60) -- (1.64,2.60) node[midway, above=4pt, font=\scriptsize] {$M_Z^\top$};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (2.72,2.60) -- (3.26,2.60) node[midway, above=4pt, font=\scriptsize] {$H_Z^\top$};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (4.34,2.60) -- (4.88,2.60) node[midway, above=4pt, font=\scriptsize] {$H_X$};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thick] (5.96,2.60) -- (6.50,2.60) node[midway, above=4pt, font=\scriptsize] {$M_X$};
 
-  \draw[twZincRule, rounded corners=2pt] (0.15,0.22) rectangle (7.75,1.28);
-  \node[font=\scriptsize, text=twZincInk, align=center] at (3.95,0.96) {$H_X H_Z^\top = 0, \quad M_X H_X = 0, \quad M_Z H_Z = 0 \pmod{3}$};
-  \node[font=\scriptsize, text=twViolet, align=center] at (3.95,0.52) {$M_X(H_X(e_Z{+}h_Z) + m_X) = M_X m_X$ \quad (single-shot isolation)};
-  \node[font=\scriptsize, text=twZinc] at (3.95,-0.22) {Hook weight ceiling: $\min(\operatorname{wt}(h), \operatorname{wt}(h-ac)) \le \lfloor w/2 \rfloor$};
+  \draw[twZincRule, rounded corners=2.5pt] (0.05,0.22) rectangle (7.55,1.58);
+  \node[font=\scriptsize, text=twZincInk] at (3.80,1.22) {$H_X H_Z^\top = 0, \quad M_X H_X = 0, \quad M_Z H_Z = 0 \pmod{3}$};
+  \node[font=\scriptsize\bfseries, text=twViolet] at (3.80,0.62) {$M_X(H_X(e_Z{+}h_Z) + m_X) = M_X m_X$};
+  \node[font=\scriptsize, text=twZinc] at (3.80,-0.42) {Hook weight bound: $\min(\operatorname{wt}(h), \operatorname{wt}(h - ac)) \le \lfloor w/2 \rfloor$};
 
-  % Right panel: Meta-check constraint ratio separation bars
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (8.55,3.38) {(b) Meta-check constraint ratio (\%)};
+  % Right panel: Meta-check constraint ratio separation bars (8.40 .. 16.20)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (8.40,3.76) {(b) Meta-check constraint ratio (\%)};
 
-  \draw[twZinc, ->, line width=0.65pt] (10.55,0.28) -- (15.55,0.28);
-  \draw[twZinc, line width=0.65pt] (10.55,0.28) -- (10.55,3.05);
+  \draw[twZinc, ->, line width=0.65pt] (11.15,0.26) -- (16.05,0.26);
+  \draw[twZinc, line width=0.65pt] (11.15,0.26) -- (11.15,3.32);
   \foreach \vv/\lbl in {0/0, 10/10, 20/20, 25/25} {
-    \pgfmathsetmacro{\xx}{10.55 + \vv*0.185}
-    \draw[twZincRule, dotted, thin] (\xx,0.28) -- (\xx,2.98);
-    \draw[twZinc, thin] (\xx,0.22) -- (\xx,0.32);
-    \node[anchor=north, font=\tiny, text=twZinc] at (\xx,0.20) {\lbl\%};
+    \pgfmathsetmacro{\xx}{11.15 + \vv*0.162}
+    \draw[twZincRule, dotted, thin] (\xx,0.26) -- (\xx,3.25);
+    \draw[twZinc, thin] (\xx,0.20) -- (\xx,0.30);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.16) {\lbl\%};
   }
 
   % M_RA M_X (24.98%) and M_Z (1.61%)
-  \fill[twEmerald] (10.55,2.52) rectangle (15.17,2.78);
-  \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (10.48,2.65) {$M_{\mathrm{RA}}$ $M_X$ (wt $8$)};
-  \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (15.20,2.65) {$25.0\%$};
+  \fill[twEmerald] (11.15,2.78) rectangle (15.20,3.06);
+  \node[anchor=east, font=\scriptsize\bfseries, text=twZincInk] at (11.05,2.92) {$M_{\mathrm{RA}}$ $M_X$ (wt $8$)};
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (15.26,2.92) {$25.0\%$};
 
-  \fill[twPink] (10.55,2.14) rectangle (10.85,2.40);
-  \node[anchor=east, font=\tiny, text=twZincInk] at (10.48,2.27) {$M_{\mathrm{RA}}$ $M_Z$ (wt $120$)};
-  \node[anchor=west, font=\tiny, text=twPink] at (10.90,2.27) {$1.61\%$};
+  \fill[twPink] (11.15,2.34) rectangle (11.41,2.62);
+  \node[anchor=east, font=\scriptsize, text=twZincInk] at (11.05,2.48) {$M_{\mathrm{RA}}$ $M_Z$ (wt $120$)};
+  \node[anchor=west, font=\scriptsize, text=twPink] at (11.48,2.48) {$1.61\%$};
 
   % Flat 4D D4 M_Z (12.5%) and M_X (8.3%)
-  \fill[twBlue] (10.55,1.56) rectangle (12.86,1.82);
-  \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (10.48,1.69) {$D_4$ $M_Z$ (wt $16$)};
-  \node[anchor=west, font=\tiny\bfseries, text=twBlue] at (12.92,1.69) {$12.5\%$};
+  \fill[twBlue] (11.15,1.72) rectangle (13.18,2.00);
+  \node[anchor=east, font=\scriptsize\bfseries, text=twZincInk] at (11.05,1.86) {$D_4$ $M_Z$ (wt $16$)};
+  \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (13.25,1.86) {$12.5\%$};
 
-  \fill[twViolet] (10.55,1.18) rectangle (12.09,1.44);
-  \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (10.48,1.31) {$D_4$ $M_X$ (wt $24$)};
-  \node[anchor=west, font=\tiny\bfseries, text=twViolet] at (12.15,1.31) {$8.3\%$};
+  \fill[twViolet] (11.15,1.28) rectangle (12.49,1.56);
+  \node[anchor=east, font=\scriptsize\bfseries, text=twZincInk] at (11.05,1.42) {$D_4$ $M_X$ (wt $24$)};
+  \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (12.56,1.42) {$8.3\%$};
 
   % M_Davis M_X / M_Z (< 1.67%)
-  \fill[twZinc] (10.55,0.58) rectangle (10.86,0.84);
-  \node[anchor=east, font=\tiny, text=twZincInk] at (10.48,0.71) {$M_{\mathrm{Davis}}$ $M_X, M_Z$};
-  \node[anchor=west, font=\tiny, text=twZinc] at (10.91,0.71) {$< 1.67\%$ (wt $100$--$120$)};
+  \fill[twZinc] (11.15,0.62) rectangle (11.42,0.90);
+  \node[anchor=east, font=\scriptsize, text=twZincInk] at (11.05,0.76) {$M_{\mathrm{Davis}}$ $M_X, M_Z$};
+  \node[anchor=west, font=\scriptsize, text=twZinc] at (11.49,0.76) {$< 1.67\%$ (wt $100$--$120$)};
 
-  \node[font=\scriptsize, text=twZinc] at (12.80,-0.22) {Only $D_4$ is dual-LDPC while $M_{\mathrm{RA}}$ is primal-LDPC};
-\end{tikzpicture}
+  \node[font=\scriptsize, text=twZinc] at (12.60,-0.42) {Only $D_4$ is dual-LDPC while $M_{\mathrm{RA}}$ is primal-LDPC};
+\end{tikzpicture}}
 \caption{Five-term chain architecture and meta-check sparsity separation. (a)~Compact $4$-manifold chain complex supporting exact CSS orthogonality and single-shot readout isolation. (b)~Meta-check constraint ratio $\operatorname{rk}(M)/(\text{checks})$ showing why $M_{\mathrm{RA}}$ delivers strong single-shot localization in $M_X$ ($24.98\%$, weight $8$) while $M_{\mathrm{Davis}}$ and dual $M_{\mathrm{RA}}$ remain global-parity bottlenecked ($< 1.67\%$).}
 \label{fig:ch14-chain-metacheck}
 \end{figure}

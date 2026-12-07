@@ -59,7 +59,7 @@ Compiling directed two-dimensional reversible gates such as Morita's rotary elem
 
 \begin{theorem}[Sharp Four-Dimensional Chirality Thresholds]
 \label{thm:ch12-chirality}
-Over the exact $D_4$ root system and Weyl group $\WFfour$ (formalized in \code{Vibe.Chirality} and \code{Vibe.FullSymmetryAndMinState}~\cite{pollard2026repo}):
+Over the exact $D_4$ root system and Weyl group $\WFfour$ (formalized in \code{Vibe.Chirality} and \code{Vibe.\allowbreak FullSymmetry\-AndMinState}~\cite{pollard2026repo}):
 \begin{enumerate}
 \item For every single facet $a$, an explicit proper rotation $g \in W(F_4)^+$ ($\det g = +1$) fixes $a$ while swapping any orthogonal pair $(p, q)$ perpendicular to $a$, blocking single-anchor orientation under $W(F_4)^+$.
 \item All $144$ ordered $D_4$-orthogonal pairs $(a, b)$ form one transitive $W(F_4)^+$-orbit with cyclic stabilizer $C_4$, disjoint $4$-sets $Q(a, b)$ and $P(a, b)$, and unconditionally $W(F_4)^+$-equivariant order-$4$ rotations $J^Q_{a,b}$ and $J^P_{a,b}$. Thus $k = 2$ ordered anchors are sharp for all $576$ proper rotations.
@@ -109,10 +109,10 @@ A_{\mathrm{bin}} = \{2, 6, 7, 10, 12, 14\} \subset \mathcal{F} \setminus \bigl(Q
 \end{equation}
 has trivial full-$\WFfour$ stabilizer and is uniquely recoverable across all $96$ canonical wire, turner, and Morita rotary gate configurations. The resulting rule \code{localBin2} is machine-checked bijective across all $2^{24}$ binary states, invariant under all $1{,}152$ elements of $\WFfour$, $N_{\mathrm{occ}}$-conserving, and globally bijective on $\Hcomb$.
 
-\paragraph{Trackless nucleation, curved rails, and Kari undecidability.}
+\paragraph{Trackless nucleation and undecidability.}
 Removing pre-placed anchors entirely encounters a sharp reversible nucleation bound (\code{Vibe.TracklessEmergence}). Any $N_{\mathrm{occ}}$-conserving bijection producing a stationary chiral motif ($w \ge 2$) from a distinct precursor must emit at least one exhaust pulse outside the motif support, forcing single-cell collision body count $k_{\mathrm{body}} \ge 3$ and global seed weight $N_P(0) \ge 3$. All $576$ asymmetric Gram triangles $(a, b, c)$ satisfying $(r_a \cdot r_b, r_a \cdot r_c, r_b \cdot r_c) = (0, 1, -1)$ form one regular $W(F_4)^+$-orbit with trivial stabilizer even as unordered sets. Extending $L_{\mathrm{univ}}^{(5)}$ with the $3$-body nucleation involution $\{P@a, P@b, P@c\} \leftrightarrow \{A@a, B@b, P@\bar{c}\}$ and $2$-body $R$-deposition yields the trackless self-assembling rule $L_{\mathrm{trackless}}^{(5)}$, bijective on all $5^{24}$ states with zero added symbols.
 
-Curved bulk rails need not live on any flat horosphere. Along antipodal rails, Lorentzian height satisfies $H_2(n+2) + H_2(n) = 6 H_2(n+1)$ and grows at least as $6 \cdot 5^n$. Over every ordered commutative ring $K$ containing $\sqrt{2}$, the **No-Horosphere Theorem** proves
+Curved bulk rails need not live on any flat horosphere. Along antipodal rails, Lorentzian height satisfies $H_2(n+2) + H_2(n) = 6 H_2(n+1)$ and grows at least as $6 \cdot 5^n$. Over every ordered commutative ring $K$ containing $\sqrt{2}$, the No-Horosphere Theorem proves
 \begin{equation}
 \label{eq:ch12-no-horo}
 (F_0 F_3) v = v \;\wedge\; 2 B_K(v, v) = 0 \;\Longrightarrow\; v = 0,
@@ -162,22 +162,22 @@ Formal universality witnesses do not automatically make usable computers. Storin
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.80, every node/.style={font=\small}]
-  \draw[twZincRule, thin] (8.15,-0.55) -- (8.15,4.15);
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (8.10,-0.65) -- (8.10,4.25);
 
-  % Left panel: 10-model architectural ranking horizontal bar chart
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.96) {(a) Ten-model architectural ranking};
-  \draw[twZinc, ->, line width=0.65pt] (3.05,0.20) -- (7.85,0.20);
-  \draw[twZinc, line width=0.65pt] (3.05,0.20) -- (3.05,3.70);
+  % Left panel: 10-model architectural ranking horizontal bar chart (0.0 .. 7.85)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,4.05) {(a) Ten-model architectural ranking};
+  \draw[twZinc, ->, line width=0.65pt] (2.95,0.22) -- (7.75,0.22);
+  \draw[twZinc, line width=0.65pt] (2.95,0.22) -- (2.95,3.74);
   \foreach \sc/\lbl in {0/0, 25/25, 50/50, 75/75} {
-    \pgfmathsetmacro{\xx}{3.05 + \sc*0.058}
-    \draw[twZincRule, dotted, thin] (\xx,0.20) -- (\xx,3.62);
-    \draw[twZinc, thin] (\xx,0.14) -- (\xx,0.24);
-    \node[anchor=north, font=\tiny, text=twZinc] at (\xx,0.12) {\lbl};
+    \pgfmathsetmacro{\xx}{2.95 + \sc*0.056}
+    \draw[twZincRule, dotted, thin] (\xx,0.22) -- (\xx,3.66);
+    \draw[twZinc, thin] (\xx,0.16) -- (\xx,0.26);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.14) {\lbl};
   }
-  \node[font=\scriptsize, text=twZinc] at (5.40,-0.38) {Composite score ($N = 1{,}024$, $b = 16$)};
+  \node[font=\scriptsize, text=twZinc] at (5.30,-0.46) {Composite score ($N = 1{,}024$, $b = 16$)};
 
-  % Bars from top (#1) to bottom (#10): y = 3.42 down by 0.33
   \foreach \idx/\name/\val/\col in {
     0/{\#1 CF-SIMD}/71.32/twEmerald,
     1/{\#2 Qutrit QSVT}/63.73/twViolet,
@@ -188,26 +188,29 @@ Formal universality witnesses do not automatically make usable computers. Storin
     6/{\#7 Fredkin Logic}/34.75/twZinc,
     7/{\#8 Bennett 1D TM}/21.11/twPink,
     8/{\#9 Tag Systems}/17.76/twPink,
-    9/{\#10 Minsky Rays}/13.82/twRose
+    9/{\#10 Minsky Rays}/13.82/twRose%
   } {
-    \pgfmathsetmacro{\yy}{3.38 - \idx*0.335}
-    \pgfmathsetmacro{\ww}{3.05 + \val*0.058}
-    \fill[\col!80] (3.05,\yy) rectangle (\ww,\yy+0.21);
-    \node[anchor=east, font=\tiny, text=twZincInk] at (2.98,\yy+0.105) {\name};
-    \node[anchor=west, font=\tiny\bfseries, text=\col] at (\ww+0.05,\yy+0.105) {\val};
+    \pgfmathsetmacro{\yy}{3.42 - \idx*0.335}
+    \pgfmathsetmacro{\ww}{2.95 + \val*0.056}
+    \fill[\col!82] (2.95,\yy) rectangle (\ww,\yy+0.21);
+    \node[anchor=east, font=\scriptsize, text=twZincInk] at (2.87,\yy+0.105) {\name};
+    \node[anchor=west, font=\scriptsize\bfseries, text=\col] at (\ww+0.06,\yy+0.105) {\val};
   }
 
-  % Right panel: Unit-stretch I_0 \ L tree vs flat Z^2 dilation
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (8.45,3.96) {(b) Isometric $I_0 \setminus L$ tree vs. flat $\mathbb{Z}^2$};
+  % Right panel: Unit-stretch I_0 \ L tree vs flat Z^2 dilation (8.45 .. 16.20)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (8.45,4.05) {(b) Isometric $I_0 \setminus L$ tree vs.\ flat $\mathbb{Z}^2$};
 
-  % Top half of right panel: alternating even/odd tree on I_0 \ L
-  \node[circle, fill=twViolet, minimum size=11pt, inner sep=0pt, font=\tiny\bfseries, text=white] (r0) at (12.15,3.30) {$1$};
-  \node[circle, fill=twBlue, minimum size=10pt, inner sep=0pt, font=\tiny\bfseries, text=white] (c1) at (10.55,2.50) {$2$};
-  \node[circle, fill=twBlue, minimum size=10pt, inner sep=0pt, font=\tiny\bfseries, text=white] (c2) at (13.75,2.50) {$3$};
-  \node[circle, fill=twEmerald, minimum size=9pt, inner sep=0pt, font=\tiny\bfseries, text=white] (g1) at (9.65,1.72) {$21$};
-  \node[circle, fill=twEmerald, minimum size=9pt, inner sep=0pt, font=\tiny\bfseries, text=white] (g2) at (11.45,1.72) {$22$};
-  \node[circle, fill=twEmerald, minimum size=9pt, inner sep=0pt, font=\tiny\bfseries, text=white] (g3) at (12.85,1.72) {$21$};
-  \node[circle, fill=twEmerald, minimum size=9pt, inner sep=0pt, font=\tiny\bfseries, text=white] (g4) at (14.65,1.72) {$22$};
+  % Top half of right panel: alternating even/odd tree shifted cleanly right
+  \node[anchor=west, font=\scriptsize, text=twBlue] at (8.48,3.45) {$A_{\mathrm{even}} = \{2, 3, 20\}$};
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (8.48,3.06) {$A_{\mathrm{odd}} = \{21, 22, 23\}$};
+
+  \node[circle, fill=twViolet, minimum size=12pt, inner sep=0pt, font=\scriptsize\bfseries, text=white] (r0) at (13.25,3.45) {$1$};
+  \node[circle, fill=twBlue, minimum size=11pt, inner sep=0pt, font=\scriptsize\bfseries, text=white] (c1) at (11.75,2.68) {$2$};
+  \node[circle, fill=twBlue, minimum size=11pt, inner sep=0pt, font=\scriptsize\bfseries, text=white] (c2) at (14.75,2.68) {$3$};
+  \node[circle, fill=twEmerald, minimum size=10pt, inner sep=0pt, font=\tiny\bfseries, text=white] (g1) at (10.95,1.94) {$21$};
+  \node[circle, fill=twEmerald, minimum size=10pt, inner sep=0pt, font=\tiny\bfseries, text=white] (g2) at (12.55,1.94) {$22$};
+  \node[circle, fill=twEmerald, minimum size=10pt, inner sep=0pt, font=\tiny\bfseries, text=white] (g3) at (13.95,1.94) {$21$};
+  \node[circle, fill=twEmerald, minimum size=10pt, inner sep=0pt, font=\tiny\bfseries, text=white] (g4) at (15.55,1.94) {$22$};
 
   \draw[twBlue, thick] (r0) -- (c1);
   \draw[twBlue, thick] (r0) -- (c2);
@@ -216,60 +219,48 @@ Formal universality witnesses do not automatically make usable computers. Storin
   \draw[twEmerald, thick] (c2) -- (g3);
   \draw[twEmerald, thick] (c2) -- (g4);
 
-  % Short ERA export stubs in twPink
-  \draw[twPink, dashed, ->] (c1) -- ++(-0.55,0.22) node[anchor=east, font=\tiny, text=twPink] {$\mathrm{ERA}$};
-  \draw[twPink, dashed, ->] (c2) -- ++(0.55,0.22) node[anchor=west, font=\tiny, text=twPink] {$\mathrm{ERA}$};
+  \draw[twPink, dashed, ->] (c1) -- ++(-0.62,0.0) node[anchor=east, font=\tiny\bfseries, text=twPink] {$\mathrm{ERA}$};
+  \draw[twPink, dashed, ->] (c2) -- ++(0.62,0.0) node[anchor=west, font=\tiny\bfseries, text=twPink] {$\mathrm{ERA}$};
 
-  \node[anchor=west, font=\tiny, text=twZinc] at (8.52,3.30) {$A_{\mathrm{even}} = \{2,3,20\}$};
-  \node[anchor=west, font=\tiny, text=twZinc] at (8.52,2.96) {$A_{\mathrm{odd}} = \{21,22,23\}$};
-
-  % Bottom half of right panel: mean stretch comparison bar plot (depth 3, 5, 7, 9)
-  \draw[twZinc, ->, line width=0.65pt] (9.20,0.20) -- (15.55,0.20);
-  \draw[twZinc, ->, line width=0.65pt] (9.20,0.20) -- (9.20,1.42);
-  \node[anchor=west, font=\tiny, text=twZinc] at (9.28,1.38) {mean stretch};
-  \node[font=\scriptsize, text=twZinc] at (12.35,-0.38) {Binary tree depth $D$ ($15 \to 1{,}023$ nodes)};
+  % Bottom half of right panel: mean stretch plot (y in 0.22 .. 1.56)
+  \draw[twZinc, ->, line width=0.65pt] (9.25,0.22) -- (15.95,0.22);
+  \draw[twZinc, ->, line width=0.65pt] (9.25,0.22) -- (9.25,1.62);
+  \node[anchor=west, font=\scriptsize, text=twZinc] at (9.34,1.56) {mean stretch};
+  \node[font=\scriptsize, text=twZinc] at (12.60,-0.46) {Binary tree depth $D$ ($15 \to 1{,}023$ nodes)};
 
   \foreach \yy/\lbl in {1/1, 10/10, 18/18} {
-    \pgfmathsetmacro{\py}{0.20 + \yy*0.058}
-    \draw[twZincRule, dotted, thin] (9.20,\py) -- (15.35,\py);
-    \node[anchor=east, font=\tiny, text=twZinc] at (9.14,\py) {\lbl};
+    \pgfmathsetmacro{\py}{0.22 + \yy*0.062}
+    \draw[twZincRule, dotted, thin] (9.25,\py) -- (15.70,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (9.16,\py) {\lbl};
   }
   \foreach \idx/\dd in {0/3, 1/5, 2/7, 3/9} {
-    \pgfmathsetmacro{\xx}{9.85 + \idx*1.65}
-    \node[anchor=north, font=\tiny, text=twZinc] at (\xx,0.14) {$D{=}\dd$};
+    \pgfmathsetmacro{\xx}{10.05 + \idx*1.75}
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.14) {$D{=}\dd$};
   }
 
-  % Z^2 curve: 2.14, 4.81, 8.48, 17.86
-  \draw[twPink, very thick] (9.85,0.324) -- (11.50,0.479) -- (13.15,0.692) -- (14.80,1.236);
-  \foreach \px/\py in {9.85/0.324, 11.50/0.479, 13.15/0.692, 14.80/1.236} {
-    \fill[twPink] (\px,\py) circle (1.9pt);
+  % Z^2 curve: 2.14, 4.81, 8.48, 17.86 -> y = 0.22 + val*0.062
+  \draw[twPink, very thick] (10.05,0.353) -- (11.80,0.518) -- (13.55,0.746) -- (15.30,1.327);
+  \foreach \px/\py in {10.05/0.353, 11.80/0.518, 13.55/0.746, 15.30/1.327} {
+    \fill[twPink] (\px,\py) circle (2.1pt);
   }
-  \node[anchor=east, font=\tiny\bfseries, text=twPink] at (14.66,1.25) {$\mathbb{Z}^2$: $17.86\times$};
+  \node[anchor=east, font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (15.05,1.34) {$\mathbb{Z}^2$: $17.86\times$};
 
-  % {3,4,3,4} flat 1.000 line
-  \draw[twEmerald, very thick] (9.85,0.258) -- (14.80,0.258);
-  \foreach \px in {9.85, 11.50, 13.15, 14.80} {
-    \fill[twEmerald] (\px,0.258) circle (1.9pt);
+  % {3,4,3,4} flat 1.000 line -> y = 0.282, label placed cleanly in open space below pink curve
+  \draw[twEmerald, very thick] (10.05,0.282) -- (15.30,0.282);
+  \foreach \px in {10.05, 11.80, 13.55, 15.30} {
+    \fill[twEmerald] (\px,0.282) circle (2.1pt);
   }
-  \node[anchor=south east, font=\tiny\bfseries, text=twEmerald] at (14.82,0.30) {$\Hcomb$: $1.000\times$};
-\end{tikzpicture}
+  \node[anchor=south, font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (14.55,0.35) {$\Hcomb$: $1.000\times$};
+\end{tikzpicture}}
 \caption{Computational hierarchy and isometric trees on $\Hcomb$. (a)~Weighted analytical complexity ranking across ten architectures hosted on $\Hcomb$ at $N = 1{,}024$ records and $b = 16$-bit keys. (b)~Unit-stretch ($1.000$) alternating $I_0 \setminus L$ binary tree with $1$-hop $\mathrm{ERA}$ export ports contrasted against diverging flat $\mathbb{Z}^2$ radial stretch ($17.86\times$ mean, $38\times$ peak at depth $9$).}
 \label{fig:ch12-ranking-tree}
 \end{figure}
 
 \paragraph{Reusable $\mathrm{CF\text{-}SIMD}$ data structures and \code{VibeMachine}.}
-Six foundational data structures compile cleanly onto $\Hcomb$ with live $W(\Gamma_{24})$ Coxeter hop accounting in \code{code/compute/hyperbolic-runtime.ts} and four constructive Lean~4 theorems in \code{Vibe.HyperbolicDataStructuresAndModelRanking}~\cite{pollard2026repo}:
-\begin{itemize}
-\item \code{HyperbolicSequence}: $O(1)$ stack and deque mapped onto the alternating geodesic chain $\{2, 21\}^*$ with unit hop adjacency.
-\item \code{HyperbolicBalancedTree}: binary and ternary search trees on $I_0 \setminus L$ delivering $O(\log N)$ lookup, range queries, and exact Coxeter LCA at stretch $1.000$.
-\item \code{CartierFoataTrieMap} and \code{PotterAssociativeCamMap}: collision-free $O(b)$ prefix tries paired with corner-turned $b$-pass parallel bit-slice CAM lookup independent of record count $N$.
-\item \code{HyperbolicHeap}: binary and ternary min-heaps with unit-stretch parent-child swaps and formally verified skew-heap merge and multiset preservation.
-\item Parallel sorting: Batcher's bitonic network~\cite{batcher1968} (formally proved $0/1$ half-cleaner at stage depth $\frac{1}{2}\log_2 N(\log_2 N + 1)$) alongside constant $b$-pass LSB-to-MSB associative radix sort.
-\item \code{VibeMachine}: executes four end-to-end composed programs matching reference outputs identically ($48 \times 160$ equi-join in $12$ CAM passes, $256$-key sort in $16$ radix passes versus $36$ bitonic stages, $64$-vertex Dijkstra in $399$ ternary-heap hops matching Bellman--Ford, and $126$-key balanced range/LCA queries at stretch $1.000$).
-\end{itemize}
+Six foundational data structures compile cleanly onto $\Hcomb$ with live $W(\Gamma_{24})$ Coxeter hop accounting in \code{code/compute/\allowbreak hyperbolic-runtime.ts} and four constructive Lean~4 theorems in \code{Vibe.\allowbreak HyperbolicData\-Structures\-AndModelRanking}~\cite{pollard2026repo}. \code{HyperbolicSequence} maps an $O(1)$ stack and deque onto the alternating geodesic chain $\{2, 21\}^*$ with unit hop adjacency. \code{HyperbolicBalancedTree} places binary and ternary search trees on $I_0 \setminus L$ for $O(\log N)$ lookup, range queries, and exact Coxeter LCA at stretch $1.000$. \code{CartierFoataTrieMap} and \code{PotterAssociativeCamMap} pair collision-free $O(b)$ prefix tries with corner-turned $b$-pass parallel bit-slice CAM lookup independent of record count $N$. \code{HyperbolicHeap} builds binary and ternary min-heaps with unit-stretch parent--child swaps and formally verified skew-heap merge and multiset preservation, while parallel sorting pairs Batcher's bitonic network~\cite{batcher1968} (formally proved $0/1$ half-cleaner at stage depth $\frac{1}{2}\log_2 N(\log_2 N + 1)$) with constant $b$-pass LSB-to-MSB associative radix sort. Composing these primitives, \code{VibeMachine} executes four end-to-end programs matching reference outputs identically: a $48 \times 160$ equi-join in $12$ CAM passes, a $256$-key sort in $16$ radix passes versus $36$ bitonic stages, $64$-vertex Dijkstra in $399$ ternary-heap hops matching Bellman--Ford, and $126$-key balanced range and LCA queries at stretch $1.000$.
 
 \paragraph{Reversible fluidic and honeycomb pulse adders.}
-Physical low-dissipation switching connects directly to the same $24$-port geometry (\code{Vibe.ReversibleFluidicAndHoneycombPulseComputer}~\cite{pollard2026repo}). The $3$-port conservative Fredkin switch \code{rfpFredkin} is a strict involution conserving pulse count and parity while embedding universal $\mathrm{NOT}$, $\mathrm{FANOUT}$, and $\mathrm{AND}$ with constant ancillas. Composing three Fredkin switches builds a $4$-port closed-circulation $3$-water carry junction \code{rfpCarry4} computing majority carry on all $16$ states. A pigeonhole obstruction proves no $4$-port conservative bijection can output both sum and carry on fixed ports from one ancilla, making the $5$-port, $6$-Fredkin closed-circulation full adder \code{rfpAdder5} minimal across all $32$ states. Lifting controlled swaps to the $12$ antipodal $D_4$ root lines partitioned into four $6$-port blocks defines a $24$-port ternary pulse router \code{rfpDockRouter} proved involutive and exact in tone closure, total charge $\sum s_i$, activity $\sum |s_i|$, and $L^2$ norm. Paired with arbitrary-width reflected Gray-code Hamiltonian rings (single-bit step transitions) and a formal Landauer theorem proving $\Delta H = 0$ for every finite bijection versus $\Delta S_{\mathrm{env}} \ge \ln 2$ for every $2$-to-$1$ collapse~\cite{landauer1961}, exact time reversal $(C^{-1} \circ S^{-1})^T (S \circ C)^T = I$ restores both microstates and coarse-grained entropy identically.
+Physical low-dissipation switching connects directly to the same $24$-port geometry (\code{Vibe.\allowbreak ReversibleFluidic\-AndHoneycomb\-PulseComputer}~\cite{pollard2026repo}). The $3$-port conservative Fredkin switch \code{rfpFredkin} is a strict involution conserving pulse count and parity while embedding universal $\mathrm{NOT}$, $\mathrm{FANOUT}$, and $\mathrm{AND}$ with constant ancillas. Composing three Fredkin switches builds a $4$-port closed-circulation $3$-water carry junction \code{rfpCarry4} computing majority carry on all $16$ states. A pigeonhole obstruction proves no $4$-port conservative bijection can output both sum and carry on fixed ports from one ancilla, making the $5$-port, $6$-Fredkin closed-circulation full adder \code{rfpAdder5} minimal across all $32$ states. Lifting controlled swaps to the $12$ antipodal $D_4$ root lines partitioned into four $6$-port blocks defines a $24$-port ternary pulse router \code{rfpDockRouter} proved involutive and exact in tone closure, total charge $\sum s_i$, activity $\sum |s_i|$, and $L^2$ norm. Paired with arbitrary-width reflected Gray-code Hamiltonian rings (single-bit step transitions) and a formal Landauer theorem proving $\Delta H = 0$ for every finite bijection versus $\Delta S_{\mathrm{env}} \ge \ln 2$ for every $2$-to-$1$ collapse~\cite{landauer1961}, exact time reversal $(C^{-1} \circ S^{-1})^T (S \circ C)^T = I$ restores both microstates and coarse-grained entropy identically.
 
 \paragraph{Ten-model ranking and niche winners.}
 Evaluating ten computational architectures hosted on $\Hcomb$ at $N = 1{,}024$ records and $b = 16$-bit keys via the explicit weighted complexity rubric combining random-access latency $L_{\mathrm{ram}}$, sort depth $D_{\mathrm{sort}}$, tree dilation $\delta_{\mathrm{tree}}$, associative search $S_{\mathrm{assoc}}$, reversibility overhead $R_{\mathrm{rev}}$, and workload generality $g \in [0, 1]$,

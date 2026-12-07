@@ -29,7 +29,7 @@
 \usepackage[
     pdfauthor={Lance Pollard},
     pdftitle={Vibe},
-    pdfsubject={Complete mathematical physics monograph and intuitive guide to reversible ternary quantum dynamics on the fixed four-dimensional hyperbolic honeycomb \{3,4,3,4\}},
+    pdfsubject={A discrete possible universe on the fixed 4D hyperbolic honeycomb},
     pdfkeywords={Vibe Theory, hyperbolic honeycomb, 24-cell, D4 root lattice, reversible quantum cellular automaton, cyclotomic ring, Yang-Mills mass gap, chiral gauge theory, Lorentzian spin foams, ternary qLDPC, Lean 4},
     pdfcreator={Lance Pollard},
     pdfproducer={pdfLaTeX},
@@ -129,9 +129,10 @@
 }
 
 % Clean Part, Chapter, Section, Subsection formatting (single-line calm titles)
+\titleclass{\part}{top}
 \titleformat{\part}[display]
   {\centering\normalfont\color{twZincInk}}
-  {\small\uppercase\color{twViolet}\bfseries Part \thepart}
+  {\small\color{twViolet}\bfseries\MakeUppercase{Part \thepart}}
   {10pt}
   {\Huge\bfseries\boldmath}
 \titlespacing*{\part}{0pt}{48pt}{24pt}

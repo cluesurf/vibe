@@ -58,89 +58,88 @@ splits the $24$ roots into three disjoint sets of eight slots ($3 \times 8 = 24$
 \begin{figure}[tb]
 \centering
 \begin{tikzpicture}[
-  scale=0.90, transform shape,
+  scale=0.88, transform shape,
   >=Stealth,
-  bankbox/.style={draw=twZincRule, line width=0.65pt, rounded corners=2pt, fill=white, align=left, text width=4.60cm, inner sep=5pt, font=\footnotesize}
+  bankbox/.style={draw=twZincRule, line width=0.65pt, rounded corners=2pt, fill=white, align=left, text width=4.35cm, inner sep=4.5pt, font=\footnotesize}
 ]
   % Left panel: 3 orthogonal 8-slot banks & 12 antipodal lines
-  \node[font=\small\bfseries, text=twZincInk, anchor=west] at (0.0, 3.55) {(a) Three inscribed $16$-cell banks ($3 \times 8 = 24$)};
+  \node[font=\small\bfseries, text=twZincInk, anchor=west] at (0.0, 3.88) {(a) Three inscribed $16$-cell banks};
 
-  \node[bankbox, anchor=north west] (b0) at (0.15, 3.10) {%
-    {\bfseries\color{twViolet} Bank 0:} planes $\{12, 34\}$\\[1pt]
+  \node[bankbox, anchor=north west] (b0) at (0.10, 3.30) {%
+    {\bfseries\color{twViolet} Bank 0:} planes $\{12, 34\}$\\[1.5pt]
     {\scriptsize $(\pm 1,\pm 1,0,0),\; (0,0,\pm 1,\pm 1)$}\\
-    {\scriptsize $4$ orthogonal lines ($8$ slots, $r\cdot r' \in \{0,\pm 2\}$)}
+    {\scriptsize $4$ orthogonal lines ($8$ slots)}
   };
   \draw[line width=2.2pt, twViolet] (b0.north west) -- (b0.south west);
 
-  \node[bankbox, anchor=north west] (b1) at (0.15, 1.50) {%
-    {\bfseries\color{twBlue} Bank 1:} planes $\{13, 24\}$\\[1pt]
+  \node[bankbox, anchor=north west] (b1) at (0.10, 1.58) {%
+    {\bfseries\color{twBlue} Bank 1:} planes $\{13, 24\}$\\[1.5pt]
     {\scriptsize $(\pm 1,0,\pm 1,0),\; (0,\pm 1,0,\pm 1)$}\\
-    {\scriptsize $4$ orthogonal lines ($8$ slots, $r\cdot r' \in \{0,\pm 2\}$)}
+    {\scriptsize $4$ orthogonal lines ($8$ slots)}
   };
   \draw[line width=2.2pt, twBlue] (b1.north west) -- (b1.south west);
 
-  \node[bankbox, anchor=north west] (b2) at (0.15, -0.10) {%
-    {\bfseries\color{twEmerald} Bank 2:} planes $\{14, 23\}$\\[1pt]
+  \node[bankbox, anchor=north west] (b2) at (0.10, -0.14) {%
+    {\bfseries\color{twEmerald} Bank 2:} planes $\{14, 23\}$\\[1.5pt]
     {\scriptsize $(\pm 1,0,0,\pm 1),\; (0,\pm 1,\pm 1,0)$}\\
-    {\scriptsize $4$ orthogonal lines ($8$ slots, $r\cdot r' \in \{0,\pm 2\}$)}
+    {\scriptsize $4$ orthogonal lines ($8$ slots)}
   };
   \draw[line width=2.2pt, twEmerald] (b2.north west) -- (b2.south west);
 
-  % Cyclic inner S_3 arrow along right margin of left panel
-  \draw[->, twZinc, line width=0.8pt] (5.25, 2.40) to[bend left=22] (5.25, 0.90);
-  \draw[->, twZinc, line width=0.8pt] (5.25, 0.72) to[bend left=22] (5.25, -0.78);
-  \draw[->, twZinc, line width=0.8pt] (5.58, -0.82) to[bend right=34] (5.58, 2.44);
-  \node[font=\scriptsize, text=twZinc, align=center] at (6.52, 0.80) {Inner $S_3$\\$S_4/V_4$\\cycles banks};
+  % Cyclic inner S_3 arrows cleanly to the left of text
+  \draw[->, twZinc, line width=0.8pt] (4.92, 2.58) to[bend left=22] (4.92, 1.15);
+  \draw[->, twZinc, line width=0.8pt] (4.92, 0.85) to[bend left=22] (4.92, -0.58);
+  \draw[->, twZinc, line width=0.8pt] (5.28, -0.62) to[bend right=30] (5.28, 2.62);
+  \node[font=\scriptsize, text=twZinc, align=center] at (6.52, 1.00) {Inner $S_3$\\$S_4/V_4$\\cycles banks};
 
   % Vertical divider
-  \draw[twZincRule, line width=0.6pt] (7.45, -1.55) -- (7.45, 3.72);
+  \draw[twZincRule, line width=0.6pt] (7.52, -1.62) -- (7.52, 4.02);
 
   % Right panel: 1 + 8 + 6 + 8 + 1 angular shell ring
-  \node[font=\small\bfseries, text=twZincInk, anchor=west] at (7.85, 3.55) {(b) Angular neighbor classes around slot $r$};
+  \node[font=\small\bfseries, text=twZincInk, anchor=west] at (7.92, 3.88) {(b) Five angular shells around slot $r$};
 
-  % Concentric reference arc / latitude axis
-  \coordinate (orig) at (11.75, 1.05);
-  \draw[twZincRule, dashed, line width=0.55pt] (orig) circle (2.15cm);
-  \draw[twZincRule, line width=0.45pt] (9.25, 1.05) -- (14.25, 1.05);
-  \draw[twZincRule, line width=0.45pt] (11.75, -1.30) -- (11.75, 3.30);
+  \coordinate (orig) at (11.82, 1.02);
+  \draw[twZincRule, dashed, line width=0.55pt] (orig) circle (1.76cm);
+  \draw[twZincRule, line width=0.45pt] (9.65, 1.02) -- (14.00, 1.02);
+  \draw[twZincRule, line width=0.45pt] (11.82, -0.92) -- (11.82, 2.95);
 
   % Straight antipodal line through center
-  \draw[twViolet, line width=1.4pt] (9.60, 1.05) -- (13.90, 1.05);
+  \draw[twViolet, line width=1.4pt] (10.06, 1.02) -- (13.58, 1.02);
 
   % 0 deg: Self (1)
-  \fill[twViolet] (13.90, 1.05) circle (3.5pt);
-  \node[font=\scriptsize\bfseries, text=twViolet, anchor=west] at (14.08, 1.26) {$+r$ ($0^\circ$)};
-  \node[font=\scriptsize, text=twZinc, anchor=west] at (14.08, 0.92) {$1$ self};
+  \fill[twViolet] (13.58, 1.02) circle (3.3pt);
+  \node[font=\scriptsize\bfseries, text=twViolet, anchor=west] at (13.74, 1.22) {$+r$ ($0^\circ$)};
+  \node[font=\scriptsize, text=twZinc, anchor=west] at (13.74, 0.88) {$1$ self};
 
   % 180 deg: Antipode (1)
-  \fill[twPink] (9.60, 1.05) circle (3.5pt);
-  \node[font=\scriptsize\bfseries, text=twPink, anchor=east] at (9.42, 1.26) {$-r$ ($180^\circ$)};
-  \node[font=\scriptsize, text=twZinc, anchor=east] at (9.42, 0.92) {$1$ antipode};
+  \fill[twPink] (10.06, 1.02) circle (3.3pt);
+  \node[font=\scriptsize\bfseries, text=twPink, anchor=east] at (9.90, 1.22) {$-r$ ($180^\circ$)};
+  \node[font=\scriptsize, text=twZinc, anchor=east] at (9.90, 0.88) {$1$ antipode};
 
   % 60 deg: Acute adjacent (8)
-  \coordinate (a60u) at ({11.75 + 2.15*cos(60)}, {1.05 + 2.15*sin(60)});
-  \coordinate (a60d) at ({11.75 + 2.15*cos(60)}, {1.05 - 2.15*sin(60)});
+  \coordinate (a60u) at ({11.82 + 1.76*cos(60)}, {1.02 + 1.76*sin(60)});
+  \coordinate (a60d) at ({11.82 + 1.76*cos(60)}, {1.02 - 1.76*sin(60)});
   \draw[twBlue, line width=0.9pt] (orig) -- (a60u) (orig) -- (a60d);
-  \fill[twBlue] (a60u) circle (3.2pt) (a60d) circle (3.2pt);
-  \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (13.00, 2.86) {$60^\circ$: $8$ acute};
-  \node[font=\scriptsize, text=twZinc, anchor=west] at (13.00, 2.54) {$r\cdot r' = +1$ (other banks)};
+  \fill[twBlue] (a60u) circle (3.0pt) (a60d) circle (3.0pt);
+  \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (12.88, 2.48) {$60^\circ$: $8$ acute};
+  \node[font=\scriptsize, text=twZinc, anchor=west] at (12.88, 2.16) {$r\cdot r' = +1$};
 
   % 90 deg: Orthogonal (6)
-  \coordinate (a90u) at (11.75, 3.20);
-  \coordinate (a90d) at (11.75, -1.10);
-  \fill[twEmerald] (a90u) circle (3.2pt) (a90d) circle (3.2pt);
-  \node[font=\scriptsize\bfseries, text=twEmerald, anchor=south] at (11.75, 3.28) {$90^\circ$: $6$ same-bank ($r\cdot r'=0$)};
+  \coordinate (a90u) at (11.82, 2.78);
+  \coordinate (a90d) at (11.82, -0.74);
+  \fill[twEmerald] (a90u) circle (3.0pt) (a90d) circle (3.0pt);
+  \node[font=\scriptsize\bfseries, text=twEmerald, anchor=south] at (11.82, 2.94) {$90^\circ$: $6$ same-bank ($r\cdot r'=0$)};
 
   % 120 deg: Obtuse adjacent (8)
-  \coordinate (a120u) at ({11.75 + 2.15*cos(120)}, {1.05 + 2.15*sin(120)});
-  \coordinate (a120d) at ({11.75 + 2.15*cos(120)}, {1.05 - 2.15*sin(120)});
+  \coordinate (a120u) at ({11.82 + 1.76*cos(120)}, {1.02 + 1.76*sin(120)});
+  \coordinate (a120d) at ({11.82 + 1.76*cos(120)}, {1.02 - 1.76*sin(120)});
   \draw[twZinc, line width=0.9pt] (orig) -- (a120u) (orig) -- (a120d);
-  \fill[twZinc] (a120u) circle (3.2pt) (a120d) circle (3.2pt);
-  \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (10.50, 2.86) {$120^\circ$: $8$ obtuse};
-  \node[font=\scriptsize, text=twZinc, anchor=east] at (10.50, 2.54) {$r\cdot r' = -1$};
+  \fill[twZinc] (a120u) circle (3.0pt) (a120d) circle (3.0pt);
+  \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (10.76, 2.48) {$120^\circ$: $8$ obtuse};
+  \node[font=\scriptsize, text=twZinc, anchor=east] at (10.76, 2.16) {$r\cdot r' = -1$};
 
   % Summary pill at bottom right
-  \node[draw=twZincRule, rounded corners=2pt, fill=twZincTint, font=\scriptsize, text=twZincInk, inner sep=3.5pt] at (11.75, -1.52) {$1 + 8 + 6 + 8 + 1 = 24$ slots \quad $\cdot$ \quad $12$ straight lines};
+  \node[draw=twZincRule, rounded corners=2pt, fill=twZincTint, font=\scriptsize, text=twZincInk, inner sep=3.5pt] at (11.82, -1.36) {$1 + 8 + 6 + 8 + 1 = 24$ slots \quad $\cdot$ \quad $12$ straight lines};
 \end{tikzpicture}
 \caption{Anatomy of a single $24$-cell dock. Panel~(a) partitions the $24$ root doorways $\Phi(D_4)$ into three disjoint orthogonal $16$-cell banks ($3 \times 8 = 24$), cycled by the inner group $S_4/V_4 \cong S_3$. Panel~(b) projects the five angular shells ($0^\circ, 60^\circ, 90^\circ, 120^\circ, 180^\circ$) measured relative to any reference doorway $r$, separating the six same-bank orthogonal doorways from the sixteen cross-bank neighbors.}
 \label{fig:ch03-dock-anatomy}
@@ -273,10 +272,10 @@ Coordinate sign flips in $W(B_4)$ annihilate every monomial containing an odd po
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.88, transform shape, >=Stealth]
+\begin{tikzpicture}[scale=0.84, transform shape, >=Stealth]
   % Left panel: Quartic directional profile Q_4(theta) on (k_0, k_1) plane
   \begin{scope}[xshift=0cm]
-    \node[font=\small\bfseries, text=twZincInk] at (0, 3.05) {(a) Rank-4 profile $Q_4(\theta)$ ($O(a^2)$)};
+    \node[font=\small\bfseries, text=twZincInk] at (0, 3.36) {(a) Rank-4 profile $Q_4(\theta)$ ($O(a^2)$)};
 
     % Polar grid: radius 1.0 = 1.25cm, radius 2.0 = 2.50cm
     \draw[twZincRule, dotted, line width=0.5pt] (0,0) circle (0.625cm);
@@ -288,8 +287,8 @@ Coordinate sign flips in $W(B_4)$ annihilate every monomial containing an odd po
     \draw[twZincRule, dashed, line width=0.4pt] (-1.90, -1.90) -- (1.90, 1.90);
     \draw[twZincRule, dashed, line width=0.4pt] (-1.90, 1.90) -- (1.90, -1.90);
 
-    \node[font=\scriptsize, text=twZinc] at (2.92, 0.0) {$k_0$};
-    \node[font=\scriptsize, text=twZinc] at (0.0, 2.86) {$k_1$};
+    \node[font=\scriptsize, text=twZinc] at (2.94, 0.0) {$k_0$};
+    \node[font=\scriptsize, text=twZinc] at (0.0, 2.94) {$k_1$};
     \node[font=\scriptsize, text=twZinc] at (1.36, -0.22) {$1$};
     \node[font=\scriptsize, text=twZinc] at (2.62, -0.22) {$2$};
 
@@ -305,7 +304,7 @@ Coordinate sign flips in $W(B_4)$ annihilate every monomial containing an odd po
     \draw[twEmerald, line width=1.6pt] (0,0) circle (1.25cm);
 
     % Legend box below
-    \node[draw=twZincRule, rounded corners=2pt, fill=white, inner sep=3.5pt, font=\scriptsize, text=twZincInk] at (0, -3.32) {%
+    \node[draw=twZincRule, rounded corners=2pt, fill=white, inner sep=3.5pt, font=\scriptsize, text=twZincInk] at (0, -3.26) {%
       \textcolor{twEmerald}{\rule[2pt]{10pt}{1.6pt}} $D_4$ ($Q_4 \equiv 1$)\quad
       \textcolor{twPink}{\rule[2pt]{10pt}{1.3pt}} $\mathbb{Z}^4$ ($1\text{--}2$)\quad
       \textcolor{twBlue}{\rule[2pt]{10pt}{1.1pt}} $16$-cell ($0.5\text{--}1$)
@@ -313,11 +312,11 @@ Coordinate sign flips in $W(B_4)$ annihilate every monomial containing an odd po
   \end{scope}
 
   % Vertical divider
-  \draw[twZincRule, line width=0.6pt] (3.85, -3.72) -- (3.85, 3.25);
+  \draw[twZincRule, line width=0.6pt] (3.85, -3.65) -- (3.85, 3.55);
 
   % Right panel: Sextic directional profile Q_6(theta) showing O(a^4) onset
   \begin{scope}[xshift=7.85cm]
-    \node[font=\small\bfseries, text=twZincInk] at (0, 3.05) {(b) Rank-6 profile $Q_6(\theta)$ ($O(a^4)$ onset)};
+    \node[font=\small\bfseries, text=twZincInk] at (0, 3.36) {(b) Rank-6 profile $Q_6(\theta)$ ($O(a^4)$ onset)};
 
     % Polar grid: radius 1.0 = 1.65cm (zoomed cleanly on [0.4, 1.4])
     \draw[twZincRule, dotted, line width=0.5pt] (0,0) circle (0.825cm);
@@ -328,8 +327,8 @@ Coordinate sign flips in $W(B_4)$ annihilate every monomial containing an odd po
     \draw[twZincRule, dashed, line width=0.4pt] (-1.85, -1.85) -- (1.85, 1.85);
     \draw[twZincRule, dashed, line width=0.4pt] (-1.85, 1.85) -- (1.85, -1.85);
 
-    \node[font=\scriptsize, text=twZinc] at (2.82, 0.0) {$k_0$};
-    \node[font=\scriptsize, text=twZinc] at (0.0, 2.78) {$k_1$};
+    \node[font=\scriptsize, text=twZinc] at (2.84, 0.0) {$k_0$};
+    \node[font=\scriptsize, text=twZinc] at (0.0, 2.94) {$k_1$};
     \node[font=\scriptsize, text=twZinc] at (1.76, -0.22) {$1$};
 
     % Exact SO(4) reference circle
@@ -339,14 +338,14 @@ Coordinate sign flips in $W(B_4)$ annihilate every monomial containing an odd po
     \draw[twViolet, line width=1.55pt, domain=0:360, samples=181, smooth]
       plot ({1.65*(1.0 - 0.2*cos(4*\x))*cos(\x)}, {1.65*(1.0 - 0.2*cos(4*\x))*sin(\x)});
 
-    % Highlight axis (0.80) and diagonal (1.20) extrema
+    % Highlight axis (0.80) and diagonal (1.20) extrema cleanly
     \fill[twViolet] (1.32, 0) circle (2.4pt);
-    \node[font=\scriptsize, text=twViolet, anchor=south west] at (1.26, 0.14) {$0.80$};
+    \node[font=\scriptsize, text=twViolet, anchor=east, fill=white, inner sep=1pt] at (1.20, 0.22) {$0.80$};
     \fill[twViolet] ({1.65*1.2*0.7071}, {1.65*1.2*0.7071}) circle (2.4pt);
-    \node[font=\scriptsize, text=twViolet, anchor=south west] at (1.44, 1.44) {$1.20$};
+    \node[font=\scriptsize, text=twViolet, anchor=south west] at (1.46, 1.46) {$1.20$};
 
     % Legend box below
-    \node[draw=twZincRule, rounded corners=2pt, fill=white, inner sep=3.5pt, font=\scriptsize, text=twZincInk] at (0, -3.32) {%
+    \node[draw=twZincRule, rounded corners=2pt, fill=white, inner sep=3.5pt, font=\scriptsize, text=twZincInk] at (0, -3.26) {%
       \textcolor{twZinc}{\rule[2pt]{10pt}{1.0pt}} Exact $SO(4)$ ($1.00$)\quad
       \textcolor{twViolet}{\rule[2pt]{10pt}{1.5pt}} $D_4$ ($1 - \frac{1}{5}\cos 4\theta$, $c_6 = \frac{1}{360}$)
     };
@@ -448,6 +447,6 @@ If $n \ge 3$ is odd, taking determinants of $M_0^2 = -I_n$ yields $(\det M_0)^2 
 
 With $\mathbb{R}$ one-dimensional, $\mathbb{C}$ two-dimensional, and $\mathbb{O}$ non-associative, $\mathbb{H}$ in dimension four is the highest-dimensional associative normed division algebra, and its maximal discrete unit group $2T$ is literally the $24$-cell dock.
 
-\scopecard{Formal Verification Scope}{The $24$-root integer moment identities~\eqref{eq:ch03-d4-moments}--\eqref{eq:ch03-d4-contractions}, half-space triangle separation~\eqref{eq:ch03-halfspace}, $W(F_4)$ invariant collapse~\eqref{eq:ch03-wb4-quartic}--\eqref{eq:ch03-i6}, sixth-order dispersion coefficients, all-dimension $D_d$ Venkov uniqueness~\eqref{eq:ch03-dd-venkov}, dimensional rigidity and Hurwitz polar duality (Theorem~\ref{thm:ch03-hurwitz-duality}), and the self-contained linear-algebraic proof of Hurwitz's theorem (Theorem~\ref{thm:ch03-hurwitz-1248}) are all machine-checked unconditionally in Lean~4 (\code{Vibe.Base.D4Roots}, \code{Vibe.Base.BinaryTetrahedral}, \code{Vibe.HurwitzCompositionAlgebra}, \code{Vibe.HyperbolicSystoleAndSubstrates}, and \code{Vibe.LorentzBoost})~\cite{pollard2026repo}. Full pairwise Venkov sums across all $120^2$ $600$-cell pairs and $240^2$ $E_8$ pairs are certified deterministically in the companion verification suite.}
+\scopecard{Formal Verification Scope}{{\raggedright The $24$-root integer moment identities~\eqref{eq:ch03-d4-moments}--\eqref{eq:ch03-d4-contractions}, half-space triangle separation~\eqref{eq:ch03-halfspace}, $W(F_4)$ invariant collapse~\eqref{eq:ch03-wb4-quartic}--\eqref{eq:ch03-i6}, sixth-order dispersion coefficients, all-dimension $D_d$ Venkov uniqueness~\eqref{eq:ch03-dd-venkov}, dimensional rigidity and Hurwitz polar duality (Theorem~\ref{thm:ch03-hurwitz-duality}), and Hurwitz's theorem (Theorem~\ref{thm:ch03-hurwitz-1248}) are machine-checked unconditionally in Lean~4 (\code{Vibe.Base.D4Roots}, \code{Vibe.Base.BinaryTetrahedral}, \code{Vibe.HurwitzCompositionAlgebra}, \code{Vibe.HyperbolicSystoleAndSubstrates}, \code{Vibe.LorentzBoost})~\cite{pollard2026repo}. Full pairwise Venkov sums across all $120^2$ $600$-cell pairs and $240^2$ $E_8$ pairs run in the deterministic verification suite.\par}}
 
-A single $24$-cell solves local four-dimensional isotropy, yet one isolated dock cannot hold waves or matter. Assembling infinitely many copies of the $24$-cell face-to-face into a global four-dimensional universe immediately splits geometry in two: flat Euclidean tiling $\{3, 4, 3, 3\}$ versus negatively curved hyperbolic tiling $\Hcomb$. Chapter~\ref{ch:uniqueness} proves why flat $D_4$ fails both parity consistency and exponential capacity, and why requiring flat three-dimensional cubic cross-sections selects $\Hcomb$ unconditionally out of every regular four-dimensional geometry.
+One isolated $24$-cell solves local rotational isotropy, yet assembling copies face-to-face across four dimensions splits geometry in two: flat $\{3, 4, 3, 3\}$ versus negatively curved $\Hcomb$. Chapter~\ref{ch:uniqueness} proves why flat $D_4$ fails parity and exponential capacity, and why flat three-dimensional cross-sections force $\Hcomb$ unconditionally.

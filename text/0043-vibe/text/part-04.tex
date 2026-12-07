@@ -1,17 +1,52 @@
 \part{Quantum Foundations and One Present}
 \label{part:quantum-foundations}
 
-\vspace{12pt}
-\begin{center}
-\begin{minipage}{0.86\textwidth}
-\setlength{\parskip}{0.55em}
-Part~III built a single exact unitary beat $U$ over the localized cyclotomic ring $\Zring$ on the fixed infinite honeycomb $\Hcomb$. The rule carries no random numbers, no collapse operator, and no stored record of past configurations. Every state is a single global quantum amplitude vector, and running $U^{-1}$ backward recovers earlier states without consulting an archive.
+Part~III constructed one exact reversible quantum beat $U$ over the localized cyclotomic ring $\Zring$ on the fixed infinite honeycomb $\Hcomb$. The rule carries no random numbers, no collapse operator, and no stored log of past configurations. Every state is one global amplitude vector, and applying $U^{-1}$ backward recovers earlier states directly without an archive. Part~IV tests what that single reversible present sustains and maps its exact mathematical boundaries.
 
-This part tests what that single reversible present can sustain and where its exact formal boundaries lie. Chapter~\ref{ch:one-present} establishes discrete Tomonaga--Schwinger foliation invariance across arbitrary warped Cauchy cuts, strict one-hop light cones, exact partial-trace no-signaling, evanescent tunneling, Bell nonlocality thresholds, and the observational contrast between strict unitarity and spontaneous collapse models. Chapter~\ref{ch:born-measure} draws the sharp line between what unitary dynamics forces about probability and what it cannot force, proving orthogonal fine-graining uniqueness, envariance monotonicity, cyclotomic subgroup rigidity, multi-trial concentration, and zero-axiom impossibility. Chapter~\ref{ch:laminarity-agency} turns to integrated subsystems inside a unitary branch, deriving strict quantum laminarity from strong subadditivity, classifying five reversible agency architectures around the hyperbolic scratch-wake sink, isolating the model-theoretic independence of felt valence, and stating the remaining open stresses on the unmodified rule.
+\textbf{Chapter~\ref{ch:one-present} (One Present and Relativistic Causality).} Proves discrete Tomonaga--Schwinger foliation invariance across arbitrary warped $1$-Lipschitz Cauchy cuts via pairwise commuting facet swaps, establishes the strict one-hop Lieb--Robinson light cone and exact partial-trace no-signaling, derives exact discrete interferometry and evanescent tunneling, separates unconfined Bell dilution from confined and waveguide violation, and contrasts universal unitarity ($\lambda_{\mathrm{CSL}} = 0$) against spontaneous collapse benchmarks.
+
+\textbf{Chapter~\ref{ch:born-measure} (Born-Measure Uniqueness and Impossibility).} Isolates the exact boundary of unitary probability: closed-form $L^q$ fine-graining defect uniqueness at $q = 2$, $S_M$-envariance monotonicity without continuity, native $\Zring$ subgroup exclusion alongside $\mathbb{R}^3$ frame rigidity, multi-trial concentration and Quantum Zeno freezing, and the Zero-Axiom Impossibility Theorem showing that orthogonal subspace additivity is the minimal one-axiom floor above single-shot sampling.
+
+\textbf{Chapter~\ref{ch:laminarity-agency} (Quantum Laminarity and Reversible Agency).} Derives unconditional quantum laminarity and canonical rooted forests from strong subadditivity, proves rotated Petz Markov blankets, branch-resolved unity, and the three-regime split-brain phase diagram, solves hyperbolic boundary dominance across three escape routes, isolates model-theoretic qualia independence (Axiom~E), classifies five reversible agency architectures around the $\ge 18^D$ scratch-wake sink, and audits discrete $\mathbb{F}_3$ persistence against the remaining open base stresses.
 
 \vspace{6pt}
 \scopecard{Epistemic Map of Part IV}{%
-All foliation, no-signaling, fine-graining, zero-axiom impossibility, strong-subadditivity laminarity, and five-architecture theorems below are machine-checked in Lean~4.35.0 and stand independently of any experience-first premise. Two elements are stated explicitly as irreducible base postulates rather than derived theorems: operational single-shot Born sampling of decohered record branches (Chapter~\ref{ch:born-measure}) and the charge-conjugation-odd psychophysical bridge Axiom~E (Chapter~\ref{ch:laminarity-agency}).}
-\end{minipage}
+All foliation, no-signaling, fine-graining, zero-axiom impossibility, strong-subadditivity laminarity, and five-architecture theorems below are machine-checked in Lean~4.35.0 and stand independently of any experience-first premise. Two base postulates are stated explicitly rather than derived: operational single-shot Born sampling of decohered record branches (Chapter~\ref{ch:born-measure}) and the charge-conjugation-odd psychophysical bridge Axiom~E (Chapter~\ref{ch:laminarity-agency}).}
+
+\vspace{10pt}
+\begin{center}
+\begin{tikzpicture}[
+  >=Stealth,
+  scale=0.96,
+  transform shape,
+  font=\footnotesize,
+  stage/.style={draw=twZincRule, line width=0.6pt, rounded corners=3pt, fill=white, align=left, text width=3.95cm, inner sep=5.5pt}
+]
+  \node[stage] (c9) at (0,0) {%
+    {\bfseries\color{twViolet} Chapter 9}\\[2pt]
+    Warped Cauchy slices\\
+    Strict $c = 1$ light cone\\
+    Bell bounds and $\lambda_{\mathrm{CSL}} = 0$
+  };
+  \draw[line width=1.6pt, draw=twViolet] (c9.north west) -- (c9.north east);
+
+  \node[stage] (c10) at (5.00,0) {%
+    {\bfseries\color{twBlue} Chapter 10}\\[2pt]
+    $L^q$ fine-graining ($q = 2$)\\
+    Zero-axiom impossibility\\
+    Einselection and Darwinism
+  };
+  \draw[line width=1.6pt, draw=twBlue] (c10.north west) -- (c10.north east);
+
+  \node[stage] (c11) at (10.00,0) {%
+    {\bfseries\color{twEmerald} Chapter 11}\\[2pt]
+    SSA laminar forest\\
+    Qualia independence\\
+    Five agency architectures
+  };
+  \draw[line width=1.6pt, draw=twEmerald] (c11.north west) -- (c11.north east);
+
+  \draw[->, line width=0.8pt, draw=twZincInk] (c9.east) -- (c10.west);
+  \draw[->, line width=0.8pt, draw=twZincInk] (c10.east) -- (c11.west);
+\end{tikzpicture}
 \end{center}
-\clearpage

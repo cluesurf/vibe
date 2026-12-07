@@ -1,76 +1,60 @@
 \chapter{One Present and Relativistic Causality}
 \label{ch:one-present}
 
-A discrete universe governed by a single global beat invites an immediate objection from relativity. If every dock updates in lockstep on one global clock, the rule appears to select a preferred universal rest frame and a preferred slicing of spacetime. At the same time, a reversible automaton with no history log raises a complementary question about time: if the past is never stored anywhere, in what exact sense does a past exist, and can spacelike-separated regions evolve independently without leaking signals faster than one hop per beat?
+A discrete universe governed by one global beat invites an immediate objection from relativity: if every dock updates in lockstep on a universal clock, the rule appears to pick out a preferred rest frame and spacetime slicing. A reversible automaton with no history archive raises a second question about time: if past states are never stored anywhere, what grounds the past, and can distant regions evolve asynchronously without signaling faster than one hop per beat?
 
-This chapter answers both questions from the algebraic structure of the eight-layer beat $U$ on $\Hcomb$. Factoring the global hyperbolic stream into pairwise commuting two-slot facet swaps dissolves any rigid global clock at the circuit level: arbitrary warped Cauchy surfaces advance asynchronously and produce the exact same amplitude state on every overlapping slice. Within this causal structure, the rule obeys a strict one-hop Lieb--Robinson light cone with zero superluminal tail, exact partial-trace no-signaling, textbook wave interference and discrete evanescent tunneling, and a sharp separation between bare unconfined dilution and confined or collimated Bell nonlocality.
+Factoring the hyperbolic stream of $U$ into pairwise commuting two-slot facet swaps dissolves any rigid global clock at the circuit level. Arbitrary warped Cauchy surfaces advance asynchronously and produce the identical amplitude state on every overlapping slice. Inside this causal order, $U$ obeys a strict one-hop Lieb--Robinson cone with zero superluminal tail, exact partial-trace no-signaling, exact discrete interference and evanescent tunneling, and a sharp separation between bare unconfined dilution and confined or collimated Bell nonlocality.
 
 \section{One Present}
 \label{sec:one-present}
 
 \intuitionbox{No Stored Past Road}{%
-Think of a reversible mechanical puzzle with no camera recording its moves. Given the configuration right now, running the gear train backward uniquely determines every earlier configuration. Nothing in the room has to store a ledger of previous turns. In the same way, the universe in Vibe Theory is never a growing block laying a permanent road behind an advancing edge. There is only one present: the full global amplitude state on the fixed infinite honeycomb $\Hcomb$.}
+An invertible local rule needs no external history ledger. Inverting the beat from the present amplitude state determines every earlier state uniquely, with nothing stored outside the current configuration. In Vibe Theory, reality is never a growing block laying a permanent road behind an advancing edge: there is only one present, the full global amplitude state on the fixed infinite honeycomb $\Hcomb$.}
 
-Two foundational rulings govern the ontology of time and state in this framework. First, the mesh is the entire fixed infinite honeycomb $\Hcomb$, not a finite patch that grows new blocks as time advances. What is finite at every moment is the localized disturbance away from the neutral quiescent mesh state $\lvert V_1 \rangle$. Outside a bounded region, the mesh sits in $\lvert V_1 \rangle$, which is an exact fixed point of the beat ($U \lvert V_1 \rangle = \lvert V_1 \rangle$). Because $U$ is strictly unitary and invertible over $\Zring$ from the current state alone, the past is not an archived slab sitting behind the present. The past is the exact backward implication obtained by applying $U^{-t}$ to the present amplitude vector.
+Two foundational rulings set the ontology of time and state. First, the mesh is the entire fixed infinite honeycomb $\Hcomb$, never a finite patch growing new blocks. What remains finite at every moment is the localized disturbance away from the neutral quiescent mesh state $\lvert V_1 \rangle$, which is an exact fixed point ($U \lvert V_1 \rangle = \lvert V_1 \rangle$). Because $U$ is invertible over $\Zring$ from the present state alone, the past is not an archived slab behind the present. It is the exact backward implication $U^{-t}\lvert \Psi \rangle$.
 
-Second, the present is the complete quantum amplitude state, with no separate classical key or hidden trajectory selecting one path through configuration space. Classical records, measurement outcomes, and localized histories are internal correlations inside that one amplitude state rather than external labels attached to it~\cite{schumacher2004,arrighi2019,farrelly2020}. Dropping hidden paths removes the nonlocality paradox of classical path-picking, while forcing the theory to explain both how local relativistic slicing works and how definite branch frequencies and bounded observers arise inside one linear state.
+Second, the present is the complete quantum amplitude vector, with no keyed classical path selecting one history. Outcomes and local histories are internal correlations inside that one amplitude state~\cite{schumacher2004,arrighi2019,farrelly2020}. Dropping hidden trajectories removes classical path-picking paradoxes while placing the burden of relativistic slicing, definite probabilities, and bounded observers directly on unitary dynamics.
 
 \section{Foliation Invariance}
 \label{sec:foliation-invariance}
 
 \intuitionbox{Why Warped Clocks Still Agree}{%
-Suppose two clerks update a network of trading posts by exchanging sealed envelopes across shared doors. If two doors touch different slots, swapping envelopes across door~$A$ and then door~$B$ gives the exact same room contents as swapping across door~$B$ and then door~$A$. Even when two doors belong to the same building, they sit on opposite walls and never touch the same shelf. Because every elementary boundary exchange commutes with every other distinct exchange, the global beat does not care which neighborhood updates first, provided no dock runs more than one beat ahead of an adjacent neighbor.}
+Two distinct facets of the same dock touch disjoint pairs of boundary slots. Exchanging slots across facet~$e_1$ and then across facet~$e_2$ acts on disjoint degrees of freedom, so $\mathrm{SWAP}_{e_1}$ and $\mathrm{SWAP}_{e_2}$ commute identically. Neighborhoods on $\Hcomb$ can therefore advance asynchronously along arbitrary warped slices so long as no dock runs more than one beat ahead of an adjacent neighbor.}
 
-On the infinite honeycomb $\Hcomb$, every dock is indexed by an element $g \in O^+(4,1;\mathbb{Z}[\sqrt{2}])$ of the Coxeter reflection group, and every dock carries $24$ boundary slots $a \in \{0,\dots,23\}$ paired into $12$ antipodal lines via the involution $\mathrm{opp}(a)$. Transport across facet $a$ moves from dock $g$ to dock $g k_a$, where $k_a^2 = I_5$. Define the directed facet-mating map on $\mathrm{FacetEndpoint} = O^+(4,1;\mathbb{Z}[\sqrt{2}]) \times \{0,\dots,23\}$ by
+On $\Hcomb$, docks are indexed by elements $g \in O^+(4,1;\mathbb{Z}[\sqrt{2}])$ of the Coxeter group, each carrying $24$ boundary slots $a \in \{0,\dots,23\}$ paired into $12$ antipodal lines by $\mathrm{opp}(a)$. Transport across facet $a$ shifts $g \mapsto g k_a$ ($k_a^2 = I_5$). Define the directed facet-mating map
 \begin{equation}
 \label{eq:facet-mate}
 \phi(g, a) = \bigl(g k_a,\; \mathrm{opp}(a)\bigr).
 \end{equation}
-Because $\mathrm{opp}(\mathrm{opp}(a)) = a$ with $\mathrm{opp}(a) \neq a$ and $k_a k_{\mathrm{opp}(a)} = I_5$, the map $\phi$ is an unconditional fixed-point-free involution. It partitions every directed slot of the infinite honeycomb into pairwise-disjoint undirected two-slot facet edges $e = \{(g, a), \phi(g, a)\}$.
-
-For each undirected facet edge $e$, let $\mathrm{SWAP}_e$ be the Fock unitary that exchanges the slot state at $(g, a)$ with the slot state at $\phi(g, a)$ and leaves every other slot on the entire honeycomb untouched. Let $R$ denote the dock-local antipodal reversal operator swapping slot $a$ with slot $\mathrm{opp}(a)$ inside every dock $g$, and let $L_g$ denote the seven-layer on-site unitary block at dock $g$:
-\begin{equation}
-\label{eq:local-dressed-gate}
-L_g = \Phi_{\mathrm{odd},g} \circ D_g \circ M_{\mathrm{meet},g} \circ M_{\mathrm{pair},g}(\zeta_{18}) \circ K_g \circ D_g \circ \Phi_{\mathrm{odd},g},
-\qquad
-W_g = L_g \circ R_g.
-\end{equation}
-Because the global hyperbolic stream $S$ transports slot $a$ of dock $g$ to slot $a$ of dock $g k_a$, composing all disjoint facet swaps $E_{\mathrm{swap}} = \prod_e \mathrm{SWAP}_e$ with antipodal reversal $R$ reproduces $S$ identically:
+Because $\mathrm{opp}(\mathrm{opp}(a)) = a$ with $\mathrm{opp}(a) \neq a$ and $k_a k_{\mathrm{opp}(a)} = I_5$, $\phi$ is a fixed-point-free involution partitioning all directed slots of infinite $\Hcomb$ into pairwise-disjoint undirected two-slot facet edges $e = \{(g, a), \phi(g, a)\}$. Let $\mathrm{SWAP}_e$ be the Fock unitary exchanging the two slots of edge $e$, let $R$ reverse antipodal slots inside every dock, and let $L_g$ denote the seven-layer on-site unitary block at dock $g$ with dressed gate $W_g = L_g \circ R_g$:
 \begin{equation}
 \label{eq:stream-factorization}
 S = R \circ E_{\mathrm{swap}},
 \qquad
-U = S \circ L = R \circ \bigl(E_{\mathrm{swap}} \circ W\bigr) \circ R,
+U = R \circ \bigl(E_{\mathrm{swap}} \circ W\bigr) \circ R,
 \qquad
-U^T = R \circ \bigl(E_{\mathrm{swap}} \circ W\bigr)^T \circ R.
+U^T = R \circ \bigl(E_{\mathrm{swap}} \circ W\bigr)^T \circ R,
 \end{equation}
-Notice the algebraic simplification inside~\eqref{eq:stream-factorization}: the on-site block $L_g$ commutes with antipodal reversal ($[R_g, L_g] = 0$), distinct on-site gates commute ($[W_{g_1}, W_{g_2}] = 0$ for $g_1 \neq g_2$), every on-site gate commutes with every non-incident facet swap ($[W_g, \mathrm{SWAP}_e] = 0$ when $g \notin e$), and any two distinct facet swaps commute identically ($[\mathrm{SWAP}_{e_1}, \mathrm{SWAP}_{e_2}] = 0$) even when $e_1$ and $e_2$ share a dock $g$, because they act on distinct slots of $g$.
-
-This commutation structure defines a local Mazurkiewicz trace partial order on elementary causal events: dock updates $V(g, n)$ and edge swaps $X(e, n)$ obey the one-hop direct dependence
+where $E_{\mathrm{swap}} = \prod_e \mathrm{SWAP}_e$. Because $[R_g, L_g] = 0$, $[W_{g_1}, W_{g_2}] = 0$ ($g_1 \neq g_2$), $[W_g, \mathrm{SWAP}_e] = 0$ ($g \notin e$), and $[\mathrm{SWAP}_{e_1}, \mathrm{SWAP}_{e_2}] = 0$ for every $e_1 \neq e_2$ (even sharing a dock), elementary dock updates $V(g, n)$ and edge swaps $X(e, n)$ form a local Mazurkiewicz trace order:
 \begin{equation}
 \label{eq:mazurkiewicz-dep}
 V(g, n) \prec X(e, n) \prec V(g, n + 1) \qquad (g \in e).
 \end{equation}
-A discrete spacelike Cauchy slice $\sigma$ assigns an integer local clock $\tau_V(g)$ to each dock $g$ and $\tau_X(e)$ to each edge $e$ obeying the $1$-Lipschitz slope bound
-\begin{equation}
-\label{eq:cauchy-lipschitz}
-\bigl|\tau_V(u) - \tau_V(v)\bigr| \le 1 \qquad (\text{for every adjacent edge } e = \{u, v\}),
-\end{equation}
-with $\tau_X(e) \in \{\max(\tau_V(u), \tau_V(v)) - 1,\, \min(\tau_V(u), \tau_V(v))\}$. Advancing any ready event whose predecessors have completed moves $\sigma$ to a new valid Cauchy slice while preserving~\eqref{eq:cauchy-lipschitz}.
+A discrete spacelike Cauchy cut assigns integer local clocks $\tau_V(g)$ obeying the $1$-Lipschitz bound $|\tau_V(u) - \tau_V(v)| \le 1$ across every adjacent edge $e = \{u, v\}$, with $\tau_X(e) \in \{\max(\tau_V(u), \tau_V(v)) - 1,\, \min(\tau_V(u), \tau_V(v))\}$.
 
 \begin{theorem}[Discrete Tomonaga--Schwinger Foliation Invariance]
 \label{thm:tomonaga-schwinger}
-On the infinite honeycomb $\Hcomb$ over $\Zring$ (machine-checked in \code{Vibe.CausalFoliation}):
+On infinite $\Hcomb$ over $\Zring$ (certified in \code{Vibe.CausalFoliation}):
 \begin{enumerate}
-\item Every two-slot facet swap $\mathrm{SWAP}_e$ is an orientation-independent unitary involution commuting with every distinct $\mathrm{SWAP}_{e'}$ ($e' \neq e$) and every non-incident dressed dock gate $W_g$ ($g \notin e$).
-\item For any finite causal event set closed under the dependence relation~\eqref{eq:mazurkiewicz-dep}, any two valid topological schedules $\pi_1, \pi_2$ sweeping between the same initial and final $1$-Lipschitz Cauchy slices yield the strictly identical Fock amplitude vector $\mathcal{U}(\pi_1)\psi = \mathcal{U}(\pi_2)\psi$.
-\item On any bounded-support state $\psi$ supported inside ball $B(R_0)$, executing all events inside a flat cylindrical block of height $T$ agrees identically with global synchronous iteration $U^T \psi$.
-\item Every elementary event ($W_g$ or $\mathrm{SWAP}_e$) and every valid asynchronous schedule strictly conserves both total signed electric charge $Q$ (sector $0_V$) and total unsigned occupancy activity $D = N_{\mathrm{occ}}$ (sector $0_D$, with $D = 0 \iff c = V_1$ and strict separation $0_D \subsetneq 0_V$) while fixing $\lvert V_1 \rangle$.
+\item Every two-slot facet swap $\mathrm{SWAP}_e$ is an orientation-independent unitary involution commuting with every distinct $\mathrm{SWAP}_{e'}$ ($e' \neq e$) and every non-incident dressed gate $W_g$ ($g \notin e$).
+\item Any two valid topological schedules $\pi_1, \pi_2$ executing the same finite causal lower set under~\eqref{eq:mazurkiewicz-dep} between the same initial and final $1$-Lipschitz Cauchy cuts produce the identical Fock vector $\mathcal{U}(\pi_1)\psi = \mathcal{U}(\pi_2)\psi$.
+\item On any bounded-support state inside $B(R_0)$, a flat cylindrical block of height $T$ agrees identically with synchronous global evolution $U^T \psi$.
+\item Every elementary event ($W_g$ or $\mathrm{SWAP}_e$) and every valid schedule strictly conserves both total signed charge $Q$ (sector $0_V$) and total unsigned occupancy activity $D = N_{\mathrm{occ}}$ (sector $0_D$, with $D = 0 \iff c = V_1$ and $0_D \subsetneq 0_V$) while fixing $\lvert V_1 \rangle$.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Part~(1) follows from $\phi(\phi(p)) = p$ with $\phi(p) \neq p$, so distinct undirected edges touch disjoint subsets of $\mathrm{FacetEndpoint}$, giving exact commutation of configuration permutations and their Fock lifts. For part~(2), the Diamond Non-Interference Lemma applies to any two schedules $\pi_1, \pi_2$ of the same finite lower set of events: the first event $a$ of $\pi_1$ has no predecessors in $\pi_2$, so $a$ is independent of every event preceding $a$ in $\pi_2$ and commutes step by step to the front without changing the state, completing induction on schedule length. Part~(3) combines~\eqref{eq:stream-factorization} with the finite causal cone of Theorem~\ref{thm:light-cone} so all active edges lie inside the cylinder. Part~(4) verifies term by term that every slot permutation and every local stencil in $L_g$ preserves both $\sum \tau_s$ and $\sum \lvert \tau_s \rvert$ while mapping $V_1$ to itself.
+Because $\phi$ is a fixed-point-free involution, distinct edges act on disjoint slots, proving part~(1). For part~(2), the Diamond Non-Interference Lemma moves the leading event of $\pi_1$ across independent predecessors in $\pi_2$ step by step to the front, closing induction on schedule length. Part~(3) joins~\eqref{eq:stream-factorization} with Theorem~\ref{thm:light-cone} so active edges stay inside the cylinder. Part~(4) checks each local stencil and slot swap against $\sum \tau_s$, $\sum |\tau_s|$, and $V_1$.
 \end{proof}
 
 \begin{figure}[tb]
@@ -82,187 +66,173 @@ Part~(1) follows from $\phi(\phi(p)) = p$ with $\phi(p) \neq p$, so distinct und
 ]
   % Left panel: Discrete Tomonaga-Schwinger warped Cauchy slices
   \begin{scope}[shift={(0,0)}]
-    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.3, 4.35) {(a) Warped $1$-Lipschitz Cauchy slices};
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.25, 4.30) {(a) Warped $1$-Lipschitz Cauchy slices};
 
-    % Spacetime lattice of dock events (x = 0..4, t = 0..3)
     \foreach \x in {0,1,2,3,4} {
       \foreach \t in {0,1,2,3} {
         \ifnum\t<3
           \ifnum\x<4
-            \draw[twZincRule, thin] (\x*1.55, \t*1.15) -- ({(\x+1)*1.55}, {(\t+1)*1.15});
+            \draw[twZincRule, thin] (\x*1.55, \t*1.12) -- ({(\x+1)*1.55}, {(\t+1)*1.12});
           \fi
           \ifnum\x>0
-            \draw[twZincRule, thin] (\x*1.55, \t*1.15) -- ({(\x-1)*1.55}, {(\t+1)*1.15});
+            \draw[twZincRule, thin] (\x*1.55, \t*1.12) -- ({(\x-1)*1.55}, {(\t+1)*1.12});
           \fi
         \fi
       }
     }
 
-    % Highlighted commuting diamond region between Sigma_1 and Sigma_2
     \fill[twEmeraldTint]
-      (1.55, 1.15) -- (3.10, 2.30) -- (4.65, 1.15) -- (3.10, 0.0) -- cycle;
+      (1.55, 1.12) -- (3.10, 2.24) -- (4.65, 1.12) -- (3.10, 0.0) -- cycle;
     \fill[twEmeraldTint]
-      (3.10, 2.30) -- (4.65, 3.45) -- (6.20, 2.30) -- (4.65, 1.15) -- cycle;
+      (3.10, 2.24) -- (4.65, 3.36) -- (6.20, 2.24) -- (4.65, 1.12) -- cycle;
 
-    % Cauchy slice Sigma_1 (twViolet)
     \draw[twViolet, very thick]
-      (0, 1.15) -- (1.55, 1.15) -- (3.10, 0.0) -- (4.65, 1.15) -- (6.20, 1.15);
-    \node[anchor=north, font=\scriptsize\bfseries, text=twViolet] at (3.10, -0.14) {Slice $\Sigma_1$};
+      (0, 1.12) -- (1.55, 1.12) -- (3.10, 0.0) -- (4.65, 1.12) -- (6.20, 1.12);
+    \node[anchor=north, font=\scriptsize\bfseries, text=twViolet] at (3.10, -0.10) {Slice $\Sigma_1$};
 
-    % Cauchy slice Sigma_2 (twBlue)
     \draw[twBlue, very thick]
-      (0, 1.15) -- (1.55, 1.15) -- (3.10, 2.30) -- (4.65, 3.45) -- (6.20, 2.30);
-    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (4.65, 3.60) {Slice $\Sigma_2$};
+      (0, 1.12) -- (1.55, 1.12) -- (3.10, 2.24) -- (4.65, 3.36) -- (6.20, 2.24);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (4.65, 3.48) {Slice $\Sigma_2$};
 
-    % Swap diamonds marked with twEmerald arrows
-    \draw[twEmerald, thick, <->] (2.65, 1.15) -- (3.55, 1.15);
-    \node[font=\tiny\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (3.10, 1.48) {$\mathrm{SWAP}_{e_1}$};
-    \draw[twEmerald, thick, <->] (4.20, 2.30) -- (5.10, 2.30);
-    \node[font=\tiny\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (4.65, 2.63) {$\mathrm{SWAP}_{e_2}$};
+    \draw[twEmerald, thick, <->] (2.62, 1.12) -- (3.58, 1.12);
+    \node[font=\tiny\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (3.10, 1.44) {$\mathrm{SWAP}_{e_1}$};
+    \draw[twEmerald, thick, <->] (4.17, 2.24) -- (5.13, 2.24);
+    \node[font=\tiny\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (4.65, 2.56) {$\mathrm{SWAP}_{e_2}$};
 
-    % Nodes on lattice
     \foreach \x in {0,1,2,3,4} {
       \foreach \t in {0,1,2,3} {
-        \fill[twZinc] (\x*1.55, \t*1.15) circle (2.0pt);
+        \fill[twZinc] (\x*1.55, \t*1.12) circle (2.0pt);
       }
     }
-    % Highlight active slice vertices
-    \foreach \px/\py in {0/1.15, 1.55/1.15, 3.10/0.0, 4.65/1.15, 6.20/1.15} {
+    \foreach \px/\py in {0/1.12, 1.55/1.12, 3.10/0.0, 4.65/1.12, 6.20/1.12} {
       \fill[twViolet] (\px, \py) circle (2.8pt);
     }
-    \foreach \px/\py in {3.10/2.30, 4.65/3.45, 6.20/2.30} {
+    \foreach \px/\py in {3.10/2.24, 4.65/3.36, 6.20/2.24} {
       \fill[twBlue] (\px, \py) circle (2.8pt);
     }
 
-    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.0, -0.62)
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.0, -0.78)
       {$|\tau_V(u) - \tau_V(v)| \le 1$,\quad $\mathcal{U}(\pi_1)\psi = \mathcal{U}(\pi_2)\psi$};
   \end{scope}
 
   % Divider
-  \draw[twZincRule, thick] (7.10, -0.82) -- (7.10, 4.55);
+  \draw[twZincRule, thick] (7.05, -0.95) -- (7.05, 4.50);
 
   % Right panel: Exact 1-hop Lieb-Robinson light cone & spacelike no-signaling
-  \begin{scope}[shift={(7.65,0)}]
-    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.1, 4.35) {(b) Strict $c = 1$ cone and no-signaling};
+  \begin{scope}[shift={(7.55,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.30) {(b) Strict $c = 1$ cone and no-signaling};
 
-    % Axes
-    \draw[->, twZincInk, thick] (0.2, 0.20) -- (7.6, 0.20) node[right, font=\scriptsize] {dock distance};
-    \draw[->, twZincInk, thick] (0.2, 0.20) -- (0.2, 3.85) node[above, font=\scriptsize] {beat $t$};
+    \draw[->, twZincInk, thick] (0.35, 0.15) -- (7.85, 0.15) node[right, font=\scriptsize] {dock distance};
+    \draw[->, twZincInk, thick] (0.35, 0.15) -- (0.35, 3.65) node[above, font=\scriptsize] {beat $t$};
 
-    % Causal light cone from region A centered at x = 2.6
     \fill[twVioletTint]
-      (2.1, 0.20) -- (3.1, 0.20) -- (5.4, 3.45) -- (0.2, 3.45) -- (0.2, 2.88) -- cycle;
-    \draw[twViolet, very thick] (2.1, 0.20) -- (0.2, 2.88);
-    \draw[twViolet, very thick] (3.1, 0.20) -- (5.4, 3.45);
-    \draw[twViolet, very thick] (2.1, 0.20) -- (3.1, 0.20);
+      (2.15, 0.15) -- (3.15, 0.15) -- (5.35, 3.30) -- (0.35, 3.30) -- (0.35, 2.75) -- cycle;
+    \draw[twViolet, very thick] (2.15, 0.15) -- (0.35, 2.75);
+    \draw[twViolet, very thick] (3.15, 0.15) -- (5.35, 3.30);
+    \draw[twViolet, very thick] (2.15, 0.15) -- (3.15, 0.15);
 
-    % Distant spacelike region B at x = 6.2
-    \fill[twBlueTint] (5.7, 0.20) rectangle (7.1, 1.35);
-    \draw[twBlue, thick] (5.7, 0.20) rectangle (7.1, 1.35);
-    \node[font=\scriptsize\bfseries, text=twBlue, align=center] at (6.40, 0.78) {Spacelike $B$\\local $U_B$};
+    % Distant spacelike region B (generous box width)
+    \fill[twBlueTint] (5.55, 0.15) rectangle (7.45, 1.32);
+    \draw[twBlue, thick] (5.55, 0.15) rectangle (7.45, 1.32);
+    \node[font=\scriptsize\bfseries, text=twBlue, align=center] at (6.50, 0.74) {Spacelike $B$\\local $U_B$};
 
-    % Support labels inside cone
-    \node[font=\scriptsize\bfseries, text=twViolet] at (2.60, 0.50) {$B(R_0)$};
-    \node[font=\scriptsize, text=twViolet, align=center] at (2.60, 2.05)
+    \node[font=\scriptsize\bfseries, text=twViolet] at (2.65, 0.44) {$B(R_0)$};
+    \node[font=\scriptsize, text=twViolet, align=center] at (2.65, 1.98)
       {$\mathrm{supp}(U^t \psi) \subseteq B(R_0 + t)$\\zero superluminal tail};
 
-    % Exact horizontal time tick lines
-    \foreach \t/\ty in {1/1.28, 2/2.36, 3/3.45} {
-      \draw[twZincRule, dotted] (0.2, \ty) -- (7.3, \ty);
-      \node[left, font=\scriptsize, text=twZinc] at (0.15, \ty) {\t};
+    \foreach \t/\ty in {1/1.20, 2/2.25, 3/3.30} {
+      \draw[twZincRule, dotted] (0.35, \ty) -- (7.55, \ty);
+      \node[left, font=\scriptsize, text=twZinc] at (0.28, \ty) {\t};
     }
 
-    % Zero signaling callout
     \node[draw=twEmerald, rounded corners=2pt, fill=twEmeraldTint, font=\scriptsize, text=twEmerald, align=center, inner sep=3.5pt]
-      at (6.30, 2.62) {$\rho_A(U_A \otimes U_B) = U_A \rho_A U_A^\dagger$\\exact $0$ drift};
+      at (6.35, 2.55) {$\rho_A(U_A \otimes U_B) = U_A \rho_A U_A^\dagger$\\exact $0$ drift};
 
-    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.2, -0.62)
-      {Exact speed ceiling $c = 1$ dock/beat,\quad $[W_g, \mathrm{SWAP}_e] = 0$ ($g \notin e$)};
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.35, -0.78)
+      {Exact ceiling $c = 1$ dock/beat,\quad $[W_g, \mathrm{SWAP}_e] = 0$ ($g \notin e$)};
   \end{scope}
 \end{tikzpicture}%
 }
-\caption{Relativistic causal structure of the discrete beat $U$ on $\Hcomb$. (a) Two distinct $1$-Lipschitz warped Cauchy slices $\Sigma_1$ and $\Sigma_2$ swept by pairwise commuting two-slot facet swaps yield identical amplitude states (Theorem~\ref{thm:tomonaga-schwinger}). (b) Any disturbance inside $B(R_0)$ remains strictly inside the $c = 1$ cone $B(R_0 + t)$ with zero exponential tail, while distant local unitaries $U_B$ leave $\rho_A$ invariant identically (Theorem~\ref{thm:light-cone}).}
+\caption{Relativistic causal structure of $U$ on $\Hcomb$. (a) Two warped $1$-Lipschitz Cauchy slices $\Sigma_1, \Sigma_2$ swept by commuting facet swaps yield identical amplitude states (Theorem~\ref{thm:tomonaga-schwinger}). (b) Disturbances inside $B(R_0)$ remain strictly inside the $c = 1$ cone $B(R_0 + t)$ with zero tail while spacelike $U_B$ leaves $\rho_A$ invariant (Theorem~\ref{thm:light-cone}).}
 \label{fig:foliation-lightcone}
 \end{figure}
 
-Theorem~\ref{thm:tomonaga-schwinger} settles the structural status of the present. Every $1$-Lipschitz Cauchy slice across $\Hcomb$ holds a valid complete present, no slice is preferred by the local algebra of events, and running backward from any slice recovers the exact same past. A candid boundary nevertheless separates this combinatorial foliation invariance from continuous radiative Lorentz invariance in $3+1$ dimensions: as Part~VI demonstrates quantitatively, a single fixed-clock synchronous update on a spatial lattice induces radiative speed splittings at one loop unless multi-frame averaging protects the infrared dispersion. Circuit-level foliation invariance is exact. Continuous dynamical Lorentz protection belongs to the open infrared frontier treated in Chapter~16.
+Every $1$-Lipschitz Cauchy cut across $\Hcomb$ holds a valid complete present with no preferred slicing at the circuit level. A sharp physical distinction remains: as Part~VI audits quantitatively, radiative one-loop speed splitting on a single fixed spatial lattice still requires dynamical multi-frame Lorentz protection in the infrared.
 
 \section{Causal Cones}
 \label{sec:causal-cones}
 
-In continuous Hamiltonian spin lattices, the Lieb--Robinson bound allows an exponentially decaying superluminal tail outside the light cone because $e^{-iHt}$ couples arbitrarily distant sites at high orders of the Taylor series. A discrete quantum cellular automaton composed of one-dock gates and one-hop facet swaps eliminates that tail completely.
+Unlike continuous Hamiltonian spin systems, whose Lieb--Robinson bounds permit an exponentially decaying tail outside the light cone, a discrete circuit of one-dock gates and one-hop facet swaps cuts off superluminal leakage identically.
 
 \begin{theorem}[Exact Light Cone and Partial-Trace No-Signaling]
 \label{thm:light-cone}
-Let $U$ be the eight-layer beat on $\Hcomb$, and let $\mathcal{H}_A \otimes \mathcal{H}_B$ be any finite-dimensional bipartite decomposition across spacelike-separated regions (\code{Vibe.FockBeat}, \code{Vibe.BellVacuumAtomic}):
+Let $U$ act on $\Hcomb$, and let $\mathcal{H}_A \otimes \mathcal{H}_B$ split spacelike regions (\code{Vibe.FockBeat}, \code{Vibe.BellVacuumAtomic}):
 \begin{enumerate}
-\item \textbf{Strict one-hop cone.} If a Fock state $\psi$ differs from $\lvert V_1 \rangle$ only on docks inside the Coxeter ball $B(R_0)$, then for every integer beat $t \ge 0$,
+\item \textbf{Strict one-hop cone.} If $\psi$ differs from $\lvert V_1 \rangle$ only inside Coxeter ball $B(R_0)$, then for every $t \ge 0$,
 \begin{equation}
 \label{eq:lieb-robinson}
 \mathrm{supp}\bigl(U^t \psi\bigr) \subseteq B(R_0 + t),
 \end{equation}
-with strictly zero amplitude on every configuration activating any dock at graph distance greater than $R_0 + t$.
-\item \textbf{Complex partial-trace no-signaling.} For any bipartite density matrix $\rho$ on $\mathcal{H}_A \otimes \mathcal{H}_B$ and arbitrary local unitaries $U_A$ on $\mathcal{H}_A$ and $U_B$ on $\mathcal{H}_B$ ($U_B^\dagger U_B = I_B$),
+with strictly zero amplitude beyond graph distance $R_0 + t$.
+\item \textbf{Complex partial-trace no-signaling.} For any bipartite state $\rho$ and local unitaries $U_A, U_B$ ($U_B^\dagger U_B = I_B$),
 \begin{equation}
 \label{eq:partial-trace-nosig}
 \mathrm{Tr}_B\!\left((U_A \otimes U_B)\,\rho\,(U_A^\dagger \otimes U_B^\dagger)\right) = U_A\,\mathrm{Tr}_B(\rho)\,U_A^\dagger,
 \end{equation}
-so Alice's local reduced state is identically independent of $U_B$ (and symmetrically for $\rho_B$ under $U_A$).
+leaving Alice's reduced density matrix identically invariant under $U_B$ (and symmetrically for $\rho_B$ under $U_A$).
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-In one beat, every on-site gate $L_g$ acts strictly within dock $g$ and leaves empty docks fixed, while the stream $S$ transports each slot amplitude across one shared facet to a neighbor at graph distance at most $1$. Induction on $t$ gives~\eqref{eq:lieb-robinson}. For~\eqref{eq:partial-trace-nosig}, writing the partial trace in an orthonormal basis of $\mathcal{H}_B$ and using cyclicity of the trace inside $\mathcal{H}_B$ cancels $U_B^\dagger U_B = I_B$ identically entry by entry.
+Each beat applies strictly on-site gates $L_g$ fixing empty docks followed by one-hop facet shifts $S$, yielding~\eqref{eq:lieb-robinson} by induction on $t$. Cyclicity of the partial trace over an orthonormal basis of $\mathcal{H}_B$ cancels $U_B^\dagger U_B = I_B$ identically, proving~\eqref{eq:partial-trace-nosig}.
 \end{proof}
 
-Both parts of Theorem~\ref{thm:light-cone} are displayed in Figure~\ref{fig:foliation-lightcone}(b). Exact support containment at speed $c = 1$ dock per beat guarantees that finite-ball simulations agree identically with the infinite honeycomb for all times prior to the boundary hitting time. Mapping one dock per beat to meters per second remains a single dimensional calibration choice external to the discrete combinatorics.
+Exact $c = 1$ containment guarantees that finite-ball computations agree bit for bit with the infinite honeycomb until the wave front reaches the ball boundary. Converting one dock per beat into meters per second remains an external dimensional calibration.
 
 \section{Interference and Tunneling}
 \label{sec:interference-tunneling}
 
-\intuitionbox{Waves and Barriers Without Smooth Space}{%
-One might expect a discrete clockwork of ternary slots over cyclotomic numbers to behave like billiard balls rather than quantum waves. Yet amplitude phases in $\Zring$ add and cancel with zero rounding error. Two paths through a local gate interfere destructively just as cleanly as light in an interferometer, and an energy gap inside a barrier turns oscillatory cosines into hyperbolic cosines whose transmission decays cleanly across nine orders of magnitude.}
+\intuitionbox{Exact Waves and Barriers Over Cyclotomic Arithmetic}{%
+A discrete rule over $\Zring$ does not behave like classical billiard balls. Cyclotomic phases interfere constructively and destructively with zero floating-point drift, and a mass gap inside a barrier turns oscillatory cosines into hyperbolic cosines whose transmission decays across nine decades.}
 
-Because a single lone excitation never leaves its initial antipodal line, its motion along one geodesic is governed by the Eisenstein coin $C = D^2$ and one-hop shifts. Inside the causal window $m + 2t \le L$, evolution on the true $R = 3$ hyperbolic ball agrees identically with a flat periodic $D_4$ line and differs from a dephased classical random walk by $L_1 = 0.5625$ at beat~$3$. Composing $C$ with a diagonal phase gate $P_\omega = \mathrm{diag}(1, \omega)$ produces a special-unitary generator $W_1 = \omega^2 C P_\omega \in SU(2)$ with $\mathrm{Tr}(W_1) = 1/2$. Setting $M = 2 W_1$ yields the integer trace recurrence $s_{n+2} = s_{n+1} - 4 s_n$ with $s_0 = 2, s_1 = 1$, forcing $s_n \equiv 1 \pmod 2$ for all $n \ge 1$. Because $W_1^n = \pm I$ would require $s_n = \pm 2^{n+1} \equiv 0 \pmod 2$, $W_1$ has infinite order in $PSU(2)$, and together with its non-commuting conjugate $W_2 = P_\omega W_1 P_\omega^\dagger$ ($\|[W_1, W_2]\|_F^2 = 27/4$) generates a dense subgroup of $SU(2)$.
+Along a single antipodal line, one excitation obeys coin $C = D^2$ and one-hop shifts, matching a periodic flat $D_4$ line identically inside $m + 2t \le L$ and separating from a dephased classical walk by $L_1 = 0.5625$ at beat~$3$. Composing $C$ with $P_\omega = \mathrm{diag}(1, \omega)$ produces $W_1 = \omega^2 C P_\omega \in SU(2)$ with $\mathrm{Tr}(W_1) = 1/2$. Setting $M = 2 W_1$ yields $s_{n+2} = s_{n+1} - 4 s_n$ ($s_0 = 2, s_1 = 1$), forcing odd trace $s_n \equiv 1 \pmod 2$ for all $n \ge 1$ and infinite order in $PSU(2)$. Joined with $W_2 = P_\omega W_1 P_\omega^\dagger$ ($\|[W_1, W_2]\|_F^2 = 27/4$), $\langle W_1, W_2 \rangle$ is dense in $SU(2)$.
 
-Even without external phase gates, multi-excitation collisions inside unmodified bare $U$ achieve exact interference and computational universality through two separate mechanisms. On the six-mode space $\mathrm{path}(2) \otimes \mathrm{role}(3)$ over $\mathbb{Z}[\omega][1/6]$, the three-layer $6 \times 6$ unitary splitter $U_{\mathrm{tot}} = U_3 U_2 U_1$ (combining $C \otimes I_3$, the qutrit Fourier layer $\mathrm{diag}(I_3, Z_3 F_3)$, and a controlled path-role swap) maps the launch state $\lvert 0, 0 \rangle$ into $\mathbb{Z}[\omega][1/2]$ with exact balanced port weights $(1/2, 1/2)$ and zero norm error. Inserting a relative $\pi$ phase and recombining steers $100\%$ of the weight deterministically between output ports, realizing an exact discrete Mach--Zehnder interferometer. Two identical excitations meeting at a balanced splitter exhibit Hong--Ou--Mandel destructive bunching~\cite{hong1987} under the permanent visibility formula $\mathcal{V}_{\mathrm{BS}} = 1 - |\mathrm{perm}(U)|^2 / (|U_{00}|^4 + |U_{01}|^4)$ (with the single-occupancy caveat that bare ternary slots exclude double bosonic occupation $\lvert 2, 0 \rangle$ on one slot, requiring distinct internal roles or adjacent ports). Meanwhile, three full spectator lines at one dock catalyze a bare $\Phi_{\mathrm{odd}}$ local gate $L_7$ satisfying $\mathrm{Tr}(L_7 C) = -5/4$ (dense in $SU(2)$ by $2$-adic valuation), and bare $M_{\mathrm{meet}}$ collisions inside a three-excitation decoherence-free subspace close the $80$-dimensional Lie algebra $\mathfrak{su}(9)$, yielding universal $SU(4)$ gates purely inside bare $U$.
+Even with zero external phase gates, multi-excitation collisions inside unmodified bare $U$ produce exact interferometry and universality. On $\mathrm{path}(2) \otimes \mathrm{role}(3)$ over $\mathbb{Z}[\omega][1/6]$, the $6 \times 6$ unitary splitter $U_{\mathrm{tot}} = U_3 U_2 U_1$ maps $\lvert 0, 0 \rangle$ into $\mathbb{Z}[\omega][1/2]$ with exact $(1/2, 1/2)$ port balance. Inserting a relative $\pi$ phase and recombining steers $100\%$ of norm between ports as an exact discrete Mach--Zehnder interferometer. Two excitations meeting at a balanced splitter reproduce Hong--Ou--Mandel destructive bunching~\cite{hong1987} under the permanent balance $\mathcal{V}_{\mathrm{BS}} = 1 - |\mathrm{perm}(U)|^2 / (|U_{00}|^4 + |U_{01}|^4)$ (with single-occupancy ternary slots requiring distinct roles or adjacent ports rather than bosonic $\lvert 2, 0 \rangle$). Three full spectator lines at one dock catalyze the bare $\Phi_{\mathrm{odd}}$ gate $L_7$ ($\mathrm{Tr}(L_7 C) = -5/4$, dense in $SU(2)$), while bare $M_{\mathrm{meet}}$ collisions inside a three-excitation decoherence-free subspace close the $80$-dimensional algebra $\mathfrak{su}(9)$, giving universal $SU(4)$ gates inside bare $U$.
 
-Wave mechanics in discrete time also reproduces quantum tunneling and evanescent decay without continuous differential equations~\cite{strauch2006,asboth2013}. A coined $1+1$D discrete Dirac walk with mass angle $m$ obeys the exact dispersion relation $\cos \omega = \cos m \cos k$. Inside a classically forbidden gap where $|\cos \omega| > |\cos m|$, real momentum $k$ has no solution. Analytically continuing $k = i\kappa$ gives the exact discrete evanescent decay rate
+Coined discrete walks also generate exact quantum tunneling without differential equations~\cite{strauch2006,asboth2013}. A $1+1$D discrete Dirac walk of mass angle $m$ obeys $\cos \omega = \cos m \cos k$. Inside the gap $|\cos \omega| > |\cos m|$, analytic continuation $k = i\kappa$ gives the exact evanescent decay rate
 \begin{equation}
 \label{eq:evanescent-rate}
 \cosh \kappa = \frac{\cos \omega}{\cos m},
 \end{equation}
-whose exponential transmission profile matches live unitary evolution across nine decades of attenuation (\code{Vibe.LineScattering}). Raising an electrostatic potential step across the Dirac gap triggers relativistic Klein tunneling with barrier penetration exceeding $0.80$, contrasting sharply against mass-barrier reflection below $0.10$. Extending this mechanism to three spatial dimensions plus depth gives a strictly finite-range, zero-rounding $\Zring$ chiral domain-wall automaton at depth $N = 24$ (\code{test/verify/finite-range-chiral-wall.ts})~\cite{kaplan1992}. Across all $13{,}824$ points of a $24^3$ Brillouin-zone grid, the wall carries unit bulk winding $(\nu_0, \nu_\pi) = (1, 0)$ at $\Gamma$ with zero doubler pockets, trapping a left-handed Weyl zero mode on depth $D = 0$ while exponentially suppressing tunneling to the right-handed mirror wall on $D = 23$ below $10^{-25}$ (exact zero at $\Gamma$).
+matching live unitary attenuation over nine decades (\code{Vibe.LineScattering}). An electrostatic potential step across the Dirac gap yields relativistic Klein penetration exceeding $0.80$ (against mass-barrier transmission below $0.10$). In $3+1$ dimensions, a strictly finite-range, zero-rounding $\Zring$ chiral domain wall of depth $N = 24$ (\code{test/verify/finite-range-chiral-wall.ts})~\cite{kaplan1992} carries unit winding $(\nu_0, \nu_\pi) = (1, 0)$ at $\Gamma$ across all $13{,}824$ points of a $24^3$ Brillouin grid, binding a left-handed Weyl mode on $D = 0$ while suppressing mirror tunneling to $D = 23$ below $10^{-25}$ (exact zero at $\Gamma$).
 
 \section{Bell Nonlocality}
 \label{sec:bell-nonlocality}
 
-Can entangled excitations propagating on $\Hcomb$ violate Bell's inequality without exploiting the detection-efficiency loophole? Classical local hidden-variable (LHV) models assigning deterministic outcomes $a_0, a_1, b_0, b_1 \in \{-1, +1\}$ obey the exact identity $|a_0 b_0 + a_0 b_1 + a_1 b_0 - a_1 b_1| = 2$, capping every convex mixture under measurement independence at $|S_{\mathrm{LHV}}| \le 2$~\cite{clauser1969}. When a shared past correlates measurement settings with hidden variables across a fraction $\eta_{\mathrm{sp}} \in [0, 1]$ (or one-sided total variation distance $M$), the Hall shared-past bound relaxes this ceiling only to $|S| \le \min(4, 2 + 2\eta_{\mathrm{sp}})$, staying strictly below the quantum Tsirelson ceiling $2\sqrt{2}$ whenever $\eta_{\mathrm{sp}} \le 41/100 < \sqrt{2} - 1$ (\code{Vibe.BornAndZeno})~\cite{tsirelson1980,horodecki1995}.
-
-On an open discrete lattice, however, an operational loophole-free Bell test must also clear the detection-efficiency thresholds. If each particle arrives at its distant analyzer with symmetric efficiency $\eta \in [0, 1]$ and every missed detection is assigned the deterministic local outcome $+1$, an ideal maximally entangled state attains the Garg--Mermin unconditioned correlator, while an asymmetric tilted state $\lvert \psi(r) \rangle = (\lvert 00 \rangle - r \lvert 11 \rangle)/\sqrt{1 + r^2}$ ($r > 0$) achieves the tighter Eberhard bound.
+Local hidden-variable models assigning $\pm 1$ outcomes obey $|a_0 b_0 + a_0 b_1 + a_1 b_0 - a_1 b_1| = 2$, capping classical mixtures at $|S_{\mathrm{LHV}}| \le 2$~\cite{clauser1969}. Shared-past correlations across fraction $\eta_{\mathrm{sp}}$ relax this bound only to $|S| \le \min(4, 2 + 2\eta_{\mathrm{sp}})$, staying strictly below Tsirelson's $2\sqrt{2}$ whenever $\eta_{\mathrm{sp}} \le 41/100 < \sqrt{2} - 1$ (\code{Vibe.BornAndZeno})~\cite{tsirelson1980,horodecki1995}. On an open lattice, however, loophole-free Bell violation also requires per-arm arrival efficiency $\eta$ above strict detection thresholds (assigning outcome $+1$ to missed detections).
 
 \begin{theorem}[Garg--Mermin and Eberhard Detection Thresholds]
 \label{thm:bell-thresholds}
-Over $\mathbb{R}$, for symmetric per-arm arrival efficiency $\eta \in [0, 1]$ (\code{Vibe.BellVacuumAtomic}, \code{Vibe.CanonicalLinkRuleAndAutonomousBell}, \code{Vibe.Toric4DMemoryAndDynamicalLinkBell}):
+Over $\mathbb{R}$, for symmetric arrival efficiency $\eta \in [0, 1]$ (certified in \code{Vibe.BellVacuumAtomic}, \code{Vibe.Toric4DMemoryAndDynamicalLinkBell}, and \code{Vibe.CanonicalLinkRuleAndAutonomousBell}):
 \begin{enumerate}
-\item The maximally entangled unconditioned CHSH value
+\item On a maximally entangled state, the unconditioned Garg--Mermin CHSH value
 \begin{equation}
 \label{eq:garg-mermin}
 S_{\mathrm{GM}}(\eta) = 2\sqrt{2}\,\eta^2 + 2(1 - \eta)^2
 \end{equation}
 strictly exceeds $2$ if and only if $\eta > \eta_{\mathrm{GM}} = 2/(1 + \sqrt{2}) = 2(\sqrt{2} - 1) \approx 0.8284$.
-\item For the tilted state $\lvert \psi(r) \rangle$ ($r > 0$) at optimal projective settings ($\tan^2 \theta = r$), the Eberhard CHSH value
+\item On the tilted state $\lvert \psi(r) \rangle = (\lvert 00 \rangle - r \lvert 11 \rangle)/\sqrt{1 + r^2}$ ($r > 0$) at $\tan^2 \theta = r$, the Eberhard value
 \begin{equation}
 \label{eq:eberhard}
 S_{\mathrm{Eb}}(r, \eta) = 2 + \frac{4 \eta r^2}{1 + r^2}\!\left(\frac{\eta(3 + r)}{1 + r} - 2\right)
 \end{equation}
-strictly exceeds $2$ if and only if $\eta > 2(1 + r)/(3 + r)$, which is achievable for some $r > 0$ if and only if $\eta > 2/3$.
-\item Any unconfined isotropic $k = 0$ wave spreading across $2D$ symmetric directions in spatial dimension $D \ge 2$ satisfies $\eta_{\mathrm{iso}} \le 1/(2D) \le 1/4 < 2/3$ ($\eta \le 1/24$ on $24$-port bare $U$), failing both thresholds unconditionally without collimation or binding.
+strictly exceeds $2$ iff $\eta > 2(1 + r)/(3 + r)$, achievable for some $r > 0$ iff $\eta > 2/3$.
+\item Any unconfined isotropic $k = 0$ wave in spatial dimension $D \ge 2$ obeys $\eta_{\mathrm{iso}} \le 1/(2D) \le 1/4 < 2/3$ ($\eta \le 1/24$ on $24$-port bare $U$), failing both thresholds unconditionally.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Expanding $S_{\mathrm{GM}}(\eta) - 2 = 2\eta\bigl((1 + \sqrt{2})\eta - 2\bigr)$ gives positivity iff $\eta > 2/(1 + \sqrt{2}) = 2(\sqrt{2} - 1)$. In~\eqref{eq:eberhard}, the prefactor $4\eta r^2/(1 + r^2)$ is positive for $\eta, r > 0$, so $S_{\mathrm{Eb}} > 2$ iff $\eta(3 + r) > 2(1 + r)$, whose infimum over $r > 0$ is $2/3$. Part~(3) compares $1/(2D)$ and $1/24$ directly against $2/3$.
+Factoring $S_{\mathrm{GM}}(\eta) - 2 = 2\eta((1 + \sqrt{2})\eta - 2)$ proves part~(1). In~\eqref{eq:eberhard}, $4\eta r^2/(1 + r^2) > 0$ forces $\eta(3 + r) > 2(1 + r)$, whose infimum over $r > 0$ is $2/3$. Comparing $1/(2D)$ and $1/24$ against $2/3$ yields part~(3).
 \end{proof}
 
 \begin{table}[tb]
@@ -270,50 +240,48 @@ Expanding $S_{\mathrm{GM}}(\eta) - 2 = 2\eta\bigl((1 + \sqrt{2})\eta - 2\bigr)$ 
 \caption{Bell--CHSH nonlocality across bare unconfined propagation, $1$D bound doublons, confining link flux tubes, and engineered waveguides on $\Hcomb$~\cite{pollard2026repo}.}
 \label{tab:bell-regimes}
 \footnotesize
-\setlength{\tabcolsep}{4.6pt}
-\begin{tabularx}{\textwidth}{@{}lcccl@{}}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}lccc>{\raggedright\arraybackslash}X@{}}
 \toprule
-Transport regime & Efficiency $\eta$ & Uncond. CHSH $S$ & Eberhard $J$ & Loophole status \\
+Transport regime & Efficiency $\eta$ & Uncond. $S$ & Eberhard $J$ & Loophole status \\
 \midrule
 Bare unconfined isotropic $U$ ($4$D / $3$D) & $1/24$, $1/12$ & $< 2.0000$ & $< 0$ & Blocked ($\eta \ll 2/3$) \\
 Bare open-line ballistic ($t = 32\text{--}256$) & postselected & $2.8273\text{--}2.8278$ & N/A & Stalls $7{\times}10^{-4}$ below $2\sqrt{2}$ \\
 Bare $U$ $1$D distinct-role doublon & $0.9872$ & $2.7569$ & $+3.29{\times}10^{-2}$ & Clears GM \& Eberhard ($1$D) \\
 Confining dynamical link flux tube & $> 0.85$ & $2.6650$ & $> 0$ & Receiver-free past binding gap \\
-Engineered waveguide defect ($\varepsilon_{\mathrm{hop}} = 0$) & $1.0000$ & $2.8284$ & $> 0$ & Saturates Tsirelson $2\sqrt{2}$ \\
+Engineered waveguide ($\varepsilon_{\mathrm{hop}} = 0$) & $1.0000$ & $2.8284$ & $> 0$ & Saturates Tsirelson $2\sqrt{2}$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:bell-regimes} exposes a decisive physical boundary. Unmodified bare $U$ fails loophole-free Bell tests in isotropic $3$D and $4$D space because an unconfined amplitude packet scatters across all $24$ ports ($\eta = 1/24 < 2/3$, or $\eta = 1/16$ on bare open lines at $t = 3$), and even on a postselected open line the ballistic Schmidt CHSH stalls $7 \times 10^{-4}$ below $2\sqrt{2}$. By contrast, three physical confinement mechanisms clear both Garg--Mermin and Eberhard bounds decisively. First, strictly inside bare $U$, encoding a logical qubit in disjoint role pairs of the exact $\mathbb{Z}[\omega][1/13]$ single-line $M_{\mathrm{meet}}$ doublon (with $S_9$ amplitude degeneracy and zero off-line leakage) transports a Gaussian Bloch wavepacket over $36$ beats to $\eta_{1\mathrm{D}} = 0.9872$, $S_{1\mathrm{D}} = 2.7569 > 2$, and $J_{1\mathrm{D}} = 3.29 \times 10^{-2} > 0$. Second, adding dynamical confining gauge links binds color-neutral composite mesons with binding gap $\Delta_{\mathrm{bind}} > g^2/2$, lifting receiver-free transport across the Garg--Mermin threshold ($S_{ZX} = 2.6650$, visibility $V = 0.9953$ under detuning) while unconfined dissociation ($P_{\mathrm{bound}} \le 1/2$) fails strictly. Third, an engineered port-scattering waveguide along ray docks achieves $\eta = 1$ and $S = 2.8284$, while bare-$M_{\mathrm{meet}}$ DFS analyzers reach $2.8262$ with zero external gates. Unconditioned $3$D isotropic Bell transport from unmodified bare $U$ alone remains open.
+Table~\ref{tab:bell-regimes} draws a sharp physical boundary. Unmodified bare $U$ drops below the Eberhard floor in isotropic $3$D and $4$D space ($\eta = 1/12, 1/24 < 2/3$), and even postselected open-line packets stall $7 \times 10^{-4}$ below $2\sqrt{2}$. Three confinement mechanisms clear both thresholds cleanly: exact $1$D distinct-role $\mathbb{Z}[\omega][1/13]$ $M_{\mathrm{meet}}$ doublons purely inside bare $U$ (zero off-line leakage over $36$ beats, $S = 2.7569, \eta = 0.9872$), dynamical confining gauge links binding color-neutral mesons past gap $\Delta_{\mathrm{bind}} > g^2/2$ ($S_{ZX} = 2.6650$, detuned visibility $0.9953$), and waveguide port-scattering defects saturating $S = 2.8284$ (alongside bare-$M_{\mathrm{meet}}$ DFS analyzers reaching $2.8262$). Unconditioned isotropic $3$D Bell transport from unmodified bare $U$ alone remains open.
 
 \section{Universal Unitarity}
 \label{sec:universal-unitarity}
 
-Strict universal unitarity makes a sharp, falsifiable experimental prediction against objective-collapse modifications of quantum mechanics such as Ghirardi--Rimini--Weber (GRW), Continuous Spontaneous Localization (CSL), and Di\'{o}si--Penrose gravitational collapse. Every spontaneous localization model introduces a nonzero collapse rate $\lambda_{\mathrm{CSL}} > 0$ at correlation length $r_C \approx 10^{-7}\text{ m}$, which injects irreducible Brownian momentum diffusion and a universal heating floor
+Strict universal unitarity sets a direct experimental discriminator against objective-collapse models such as Ghirardi--Rimini--Weber (GRW), Continuous Spontaneous Localization (CSL), and Di\'{o}si--Penrose gravitational collapse. Any nonzero localization rate $\lambda_{\mathrm{CSL}} > 0$ at length $r_C = 10^{-7}\text{ m}$ injects an irreducible heating floor
 \begin{equation}
 \label{eq:csl-heating}
 P_{\mathrm{heat}} = \frac{3\hbar^2}{4 m_N^2 r_C^2}\,\lambda_{\mathrm{CSL}}
 \end{equation}
-per unit mass alongside exponential visibility decay in macroscopic interferometry.
+and degrades macroscopic interferometric visibility. As Table~\ref{tab:csl-comparison} records (audited in \code{test/verify/measurement-collapse-sphaleron.ts}), Vinante micro-cantilevers, Majorana and Gran Sasso X-ray bounds, and LISA Pathfinder cap $\lambda_{\mathrm{CSL}} \le 2.0 \times 10^{-11}\text{ s}^{-1}$, excluding Adler's enhanced CSL rate while leaving standard GRW open to nanoparticle interferometry. The beat $U$ predicts $\lambda_{\mathrm{CSL}} = 0$, zero anomalous heating, and unit visibility once environmental decoherence is removed. Any verified detection of fundamental collapse ($\lambda_{\mathrm{CSL}} > 0$) would refute it directly.
 
 \begin{table}[tb]
 \centering
-\caption{Strict universal unitarity ($\lambda_{\mathrm{CSL}} = 0$) versus spontaneous-collapse benchmarks at $r_C = 10^{-7}\text{ m}$ against published experimental ceilings~\cite{pollard2026repo}.}
+\caption{Strict universal unitarity ($\lambda_{\mathrm{CSL}} = 0$) versus spontaneous-collapse benchmarks at $r_C = 10^{-7}\text{ m}$ against experimental ceilings~\cite{pollard2026repo}.}
 \label{tab:csl-comparison}
 \footnotesize
-\setlength{\tabcolsep}{4.6pt}
-\begin{tabularx}{\textwidth}{@{}lcccl@{}}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}lccc>{\raggedright\arraybackslash}X@{}}
 \toprule
-Model / Bound & Collapse rate $\lambda$ ($\mathrm{s}^{-1}$) & Heating floor ($\mathrm{W/kg}$) & $10^8\text{ amu}$ vis. ($1\text{ s}$) & Experimental status \\
+Model / Bound & Rate $\lambda$ ($\mathrm{s}^{-1}$) & Heating ($\mathrm{W/kg}$) & $10^8\text{ amu}$ vis. & Experimental status \\
 \midrule
-Adler enhanced CSL & $1.0 \times 10^{-8}$ & $3.02 \times 10^{-9}$ & $0.0000$ & Excluded by cantilever / X-ray \\
-Vinante cantilever ceiling & $\le 2.0 \times 10^{-11}$ & $6.05 \times 10^{-12}$ & N/A & Tightest mechanical ceiling \\
-Standard GRW benchmark & $1.0 \times 10^{-16}$ & $3.02 \times 10^{-17}$ & $0.3754$ & Open (nanoparticle interferometry) \\
+Adler enhanced CSL & $1.0 \times 10^{-8}$ & $3.02 \times 10^{-9}$ & $0.0000$ & Excluded (cantilever / X-ray) \\
+Vinante cantilever bound & $\le 2.0 \times 10^{-11}$ & $6.05 \times 10^{-12}$ & N/A & Tightest mechanical ceiling \\
+Standard GRW benchmark & $1.0 \times 10^{-16}$ & $3.02 \times 10^{-17}$ & $0.3754$ & Open (nanoparticle test) \\
 Unitary $\Hcomb$ beat $U$ & $0$ & $0$ & $1.0000$ & Unexcluded (falsified if $\lambda > 0$) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-As Table~\ref{tab:csl-comparison} summarizes (\code{test/verify/measurement-collapse-sphaleron.ts}), current experimental bounds from LISA Pathfinder, Majorana and Gran Sasso underground X-ray searches, and Vinante micro-cantilevers tighten the collapse ceiling to $\lambda_{\mathrm{CSL}} \le 2.0 \times 10^{-11}\text{ s}^{-1}$, excluding Adler's enhanced CSL rate while leaving standard GRW open to upcoming massive nanoparticle interferometry. The reversible beat $U$ sits firmly at $\lambda_{\mathrm{CSL}} = 0$, predicting zero anomalous heating and unit visibility once environmental decoherence is controlled. Any verified laboratory detection of fundamental non-unitary collapse ($\lambda_{\mathrm{CSL}} > 0$) would refute this base architecture directly.
-
-Yet refusing to add a collapse operator exposes the hardest foundational problem in unitary quantum theory. If the global state vector always evolves linearly without ever projecting onto one outcome, what determines the probability weights attached to decohered branches, and why must those weights equal the squared amplitudes $|c_k|^2$? Chapter~\ref{ch:born-measure} determines the exact mathematical boundary between what unitarity forces and what must remain an explicit postulate.
+Refusing a collapse operator leaves the foundational question of probability wide open. If the global state vector always evolves linearly, what fixes the weights attached to decohered branches, and how much of the Born rule does unitarity alone determine? Chapter~\ref{ch:born-measure} locates that exact boundary.

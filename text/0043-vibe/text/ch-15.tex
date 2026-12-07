@@ -1,4 +1,5 @@
 \chapter{Lattice Quantization and Cyclotomic Cryptography}
+\chaptermark{Lattice Quantization and Cryptography}
 \label{ch:lattice-crypto}
 
 The root geometry of $D_4$, its even unimodular doubling $E_8$, the right-angled Coxeter group $W(\Gamma_{24})$, and the $3$-adic cyclotomic tower $\Phi_{3^r}(x)$ reach well beyond quantum error correction. Together they furnish linear-time neural quantizers, stretch-one routing fabrics, high-girth orthogonal expanders, qutrit quantum cryptographic protocols, and post-quantum Module-LWE rings whose concrete security margins can be audited against standardized lattice benchmarks~\cite{conway1982fast,conway1999splag,langlois2015,pollard2026repo}.
@@ -128,101 +129,94 @@ $3$ ($1{,}458$) & $2^{23}$ & $2$ & $706$ & $701$ & $204.7$ & $185.8$ & $235.6$ &
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.81, every node/.style={font=\small}]
-  \draw[twZincRule, thin] (7.65,-0.50) -- (7.65,3.55);
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (8.10,-0.62) -- (8.10,4.25);
 
-  % Left panel: Scalar cubic vs Voronoi packing + Hadamard spike collapse schematic
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.40) {(a) Voronoi packing and Hadamard rotation};
+  % Left panel: Voronoi packing overlay + Hadamard spike collapse (0.0 .. 7.80)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,4.05) {(a) Voronoi packing and Hadamard rotation};
 
-  % Cubic scalar cell (left sub-box)
-  \draw[twZincRule, fill=twPinkTint, thick] (0.25,1.28) rectangle (2.15,3.02);
-  \fill[twPink] (1.20,2.15) circle (2.2pt);
-  \draw[twPink, dashed, thin] (1.20,2.15) -- (2.15,3.02);
-  \node[font=\tiny\bfseries, text=twPink] at (1.20,1.02) {Scalar $\mathbb{Z}^d$: $G = 0.0833$};
-  \node[font=\tiny, text=twZinc] at (1.20,0.74) {long corner error};
-
-  % Hexagonal Voronoi cell schematic (center sub-box)
-  \coordinate (vc) at (3.85,2.15);
+  % Sub-box 1: Overlaid cubic Z^d vs spherical Voronoi cell (0.20..3.60)
+  \draw[twPink, fill=twPinkTint, dashed, thick] (0.55,1.25) rectangle (3.15,3.55);
+  \coordinate (vc) at (1.85,2.40);
   \fill[twEmeraldTint]
-    ($(vc)+(0:0.90)$) -- ($(vc)+(60:0.90)$) -- ($(vc)+(120:0.90)$) --
-    ($(vc)+(180:0.90)$) -- ($(vc)+(240:0.90)$) -- ($(vc)+(300:0.90)$) -- cycle;
-  \draw[twEmerald, thick]
-    ($(vc)+(0:0.90)$) -- ($(vc)+(60:0.90)$) -- ($(vc)+(120:0.90)$) --
-    ($(vc)+(180:0.90)$) -- ($(vc)+(240:0.90)$) -- ($(vc)+(300:0.90)$) -- cycle;
-  \fill[twEmerald] (vc) circle (2.2pt);
-  \draw[twEmerald, dashed, thin] (vc) -- ($(vc)+(30:0.78)$);
-  \node[font=\tiny\bfseries, text=twEmerald] at (3.85,1.02) {$D_4 / E_8$: $-8.1\% / -14.0\%$};
-  \node[font=\tiny, text=twZinc] at (3.85,0.74) {spherical Voronoi cell};
+    ($(vc)+(0:1.08)$) -- ($(vc)+(60:1.08)$) -- ($(vc)+(120:1.08)$) --
+    ($(vc)+(180:1.08)$) -- ($(vc)+(240:1.08)$) -- ($(vc)+(300:1.08)$) -- cycle;
+  \draw[twEmerald, very thick]
+    ($(vc)+(0:1.08)$) -- ($(vc)+(60:1.08)$) -- ($(vc)+(120:1.08)$) --
+    ($(vc)+(180:1.08)$) -- ($(vc)+(240:1.08)$) -- ($(vc)+(300:1.08)$) -- cycle;
+  \fill[twZincInk] (vc) circle (2.3pt);
+  \draw[twPink, dashed, thin] (vc) -- (3.15,3.55);
+  \draw[twEmerald, thick] (vc) -- ($(vc)+(30:0.93)$);
+  \node[anchor=north east, font=\scriptsize\bfseries, text=twPink] at (3.10,3.50) {$\mathbb{Z}^d$};
+  \node[font=\scriptsize\bfseries, text=twEmerald] at (1.85,0.88) {$D_4$: $-8.1\%$, $E_8$: $-14.0\%$};
+  \node[font=\scriptsize, text=twZinc] at (1.85,0.48) {cuts corner distortion};
 
-  % Hadamard spike flattening mini-bar (right sub-box)
-  \draw[twZincRule, rounded corners=2pt] (5.20,1.28) rectangle (7.35,3.02);
-  \node[font=\tiny\bfseries, text=twViolet] at (6.27,2.82) {$H_{64} D$ kurtosis};
-  % Spike bar
-  \fill[twPink] (5.55,1.62) rectangle (5.73,2.54);
-  \fill[twZincRule] (5.79,1.62) rectangle (5.97,1.72);
-  \fill[twZincRule] (6.03,1.62) rectangle (6.21,1.70);
-  \draw[-{Stealth[length=3.5pt]}, twViolet, thick] (6.28,2.10) -- (6.58,2.10);
-  % Flat bars
-  \fill[twBlue] (6.64,1.62) rectangle (6.80,2.04);
-  \fill[twBlue] (6.86,1.62) rectangle (7.02,2.04);
-  \fill[twBlue] (7.08,1.62) rectangle (7.24,2.04);
-  \node[font=\tiny, text=twZinc] at (6.27,1.44) {$151.9 \to -0.09$};
-  \node[font=\tiny\bfseries, text=twBlue] at (6.27,1.02) {Exact MSE invariant};
-  \node[font=\tiny, text=twZinc] at (6.27,0.74) {$\kappa_4: 64 \mapsto 1$};
+  % Sub-box 2: Hadamard H_64 D kurtosis collapse (4.00..7.70)
+  \draw[twZincRule, rounded corners=3pt, thick] (4.05,1.25) rectangle (7.70,3.55);
+  \node[font=\scriptsize\bfseries, text=twViolet] at (5.87,3.30) {$H_{64} D$ outlier flattening};
+  \fill[twPink] (4.50,1.65) rectangle (4.76,2.95);
+  \fill[twZincRule] (4.86,1.65) rectangle (5.12,1.82);
+  \fill[twZincRule] (5.22,1.65) rectangle (5.48,1.78);
+  \draw[-{Stealth[length=4pt]}, twViolet, very thick] (5.60,2.30) -- (6.12,2.30);
+  \fill[twBlue] (6.26,1.65) rectangle (6.52,2.24);
+  \fill[twBlue] (6.62,1.65) rectangle (6.88,2.24);
+  \fill[twBlue] (6.98,1.65) rectangle (7.24,2.24);
+  \node[font=\scriptsize, text=twZincInk] at (5.87,1.42) {kurtosis $151.9 \to -0.09$};
+  \node[font=\scriptsize\bfseries, text=twBlue] at (5.87,0.88) {Exact MSE preserved};
+  \node[font=\scriptsize, text=twZinc] at (5.87,0.48) {$\kappa_4: 64 \mapsto 1$};
 
-  \node[font=\scriptsize, text=twZinc] at (3.80,-0.25) {$E_8$ shell wins wt MSE across $2$--$4$ bits and $3$-bit end-to-end PPL};
+  \node[font=\scriptsize, text=twZinc] at (3.90,-0.42) {$E_8$ shell wins wt MSE across $2$--$4$ bits and $3$-bit PPL};
 
-  % Right panel: Phi_729 Quantum Core-SVP bits vs log2(q)
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.40) {(b) $\Phi_{729}$ Quantum Core-SVP security frontier};
+  % Right panel: Phi_729 Quantum Core-SVP bits vs log2(q) (8.45 .. 16.20)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (8.45,4.05) {(b) $\Phi_{729}$ Quantum Core-SVP frontier};
 
-  \fill[twPink!8] (8.85,0.40) rectangle (14.85,0.78);
-  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.40) -- (15.25,0.40);
-  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.40) -- (8.85,3.10);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.94,3.04) {Q bits};
-  \node[font=\scriptsize, text=twZincInk] at (12.00,-0.25) {modulus $\log_2 q$ ($m_{\max} = k n$, $\sigma \in [1,3]$)};
+  \fill[twPink!8] (9.35,0.48) rectangle (15.70,0.92);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (9.35,0.48) -- (16.05,0.48);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (9.35,0.48) -- (9.35,3.58);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.46,3.52) {Q bits};
+  \node[font=\scriptsize, text=twZincInk] at (12.70,-0.42) {modulus $\log_2 q$ ($m_{\max} = k n$, $\sigma \in [1, 3]$)};
 
-  \foreach \x/\lbl in {9.25/12, 11.15/16, 13.05/20, 14.48/23} {
-    \draw[twZincRule, thin] (\x,0.40) -- (\x,2.92);
-    \draw[twZincInk, thin] (\x,0.34) -- (\x,0.44);
-    \node[anchor=north, font=\scriptsize, text=twZinc] at (\x,0.28) {\lbl};
+  \foreach \x/\lbl in {9.80/12, 11.80/16, 13.80/20, 15.30/23} {
+    \draw[twZincRule, thin] (\x,0.48) -- (\x,3.38);
+    \draw[twZincInk, thin] (\x,0.42) -- (\x,0.52);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\x,0.34) {\lbl};
   }
-  \foreach \y/\lbl in {0.60/100, 1.24/200, 1.88/300, 2.52/400} {
-    \draw[twZincRule, dotted, thin] (8.85,\y) -- (14.85,\y);
-    \draw[twZincInk, thin] (8.79,\y) -- (8.89,\y);
-    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.75,\y) {\lbl};
+  % y: 100..400 -> 0.72..3.00 (0.76 per 100 bits)
+  \foreach \y/\lbl in {0.72/100, 1.48/200, 2.24/300, 3.00/400} {
+    \draw[twZincRule, dotted, thin] (9.35,\y) -- (15.70,\y);
+    \draw[twZincInk, thin] (9.29,\y) -- (9.39,\y);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (9.22,\y) {\lbl};
   }
 
-  % 128-bit Q threshold (y = 0.78) and ML-KEM-768 ref (163.5 Q bits -> y = 1.01)
-  \draw[twPink, dashed, thick] (8.85,0.78) -- (14.85,0.78);
-  \draw[twZinc, dotted, thick] (8.85,1.01) -- (14.85,1.01);
+  % 128-bit Q threshold (y = 0.93) and ML-KEM-768 ref (163.5 Q -> y = 1.20)
+  \draw[twPink, dashed, thick] (9.35,0.93) -- (15.70,0.93);
+  \draw[twZinc, dotted, thick] (9.35,1.20) -- (15.70,1.20);
 
-  % k = 3 band (sigma 1..3): Q bits (335.8..447.3), (251.5..317.0), (196.4..238.8), (166.7..198.5)
-  % y = 0.60 + (Q - 100) * 0.0064
-  \fill[twEmerald!15]
-    (9.25,2.11) -- (11.15,1.57) -- (13.05,1.22) -- (14.48,1.03) --
-    (14.48,1.23) -- (13.05,1.49) -- (11.15,1.99) -- (9.25,2.82) -- cycle;
-  \draw[twEmerald, very thick] (9.25,2.53) -- (11.15,1.82) -- (13.05,1.38) -- (14.48,1.15);
-  \foreach \px/\py in {9.25/2.53, 11.15/1.82, 13.05/1.38, 14.48/1.15} {\fill[twEmerald] (\px,\py) circle (2.1pt);}
+  % k = 3 band (sigma 1..3): y = 0.72 + (Q - 100)*0.0076
+  \fill[twEmerald!16]
+    (9.80,2.51) -- (11.80,1.87) -- (13.80,1.45) -- (15.30,1.23) --
+    (15.30,1.47) -- (13.80,1.77) -- (11.80,2.37) -- (9.80,3.36) -- cycle;
+  \draw[twEmerald, very thick] (9.80,3.01) -- (11.80,2.17) -- (13.80,1.65) -- (15.30,1.37);
+  \foreach \px/\py in {9.80/3.01, 11.80/2.17, 13.80/1.65, 15.30/1.37} {\fill[twEmerald] (\px,\py) circle (2.3pt);}
 
-  % k = 2 band (sigma 1..3): Q bits (210.4..285.1), (153.7..196.9), (117.4..145.0), (98.2..118.7)
-  \fill[twBlue!15]
-    (9.25,1.31) -- (11.15,0.94) -- (13.05,0.71) -- (14.48,0.59) --
-    (14.48,0.72) -- (13.05,0.89) -- (11.15,1.22) -- (9.25,1.78) -- cycle;
-  \draw[twBlue, very thick] (9.25,1.58) -- (11.15,1.11) -- (13.05,0.82) -- (14.48,0.67);
-  \foreach \px/\py in {9.25/1.58, 11.15/1.11, 13.05/0.82, 14.48/0.67} {\fill[twBlue] (\px,\py) circle (2.0pt);}
+  % k = 2 band (sigma 1..3)
+  \fill[twBlue!16]
+    (9.80,1.56) -- (11.80,1.13) -- (13.80,0.85) -- (15.30,0.71) --
+    (15.30,0.86) -- (13.80,1.06) -- (11.80,1.46) -- (9.80,2.13) -- cycle;
+  \draw[twBlue, very thick] (9.80,1.89) -- (11.80,1.32) -- (13.80,0.98) -- (15.30,0.80);
+  \foreach \px/\py in {9.80/1.89, 11.80/1.32, 13.80/0.98, 15.30/0.80} {\fill[twBlue] (\px,\py) circle (2.2pt);}
 
-  % Clean non-overlapping labels in open white space
-  \node[anchor=west, font=\tiny\bfseries, text=twPink] at (8.94,0.56) {$128$-bit Q floor};
-  \node[anchor=west, font=\tiny, text=twZinc, fill=white, inner sep=0.6pt] at (11.35,0.98) {ML-KEM-768};
+  \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (9.48,0.68) {$128$-bit Q floor};
+  \node[anchor=west, font=\scriptsize, text=twZinc, fill=white, inner sep=1pt] at (9.48,1.20) {ML-KEM-768};
 
-  % Legend box top-right in wide open space
-  \fill[white] (12.15,2.30) rectangle (14.95,3.04);
-  \draw[twZincRule, thin] (12.15,2.30) rectangle (14.95,3.04);
-  \draw[twEmerald, very thick] (12.28,2.82) -- (12.62,2.82);
-  \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (12.68,2.82) {$k=3$ ($N{=}1{,}458$)};
-  \draw[twBlue, very thick] (12.28,2.52) -- (12.62,2.52);
-  \node[anchor=west, font=\tiny\bfseries, text=twBlue] at (12.68,2.52) {$k=2$ ($N{=}972$)};
-\end{tikzpicture}
+  \fill[white] (12.60,2.62) rectangle (15.85,3.44);
+  \draw[twZincRule, thin] (12.60,2.62) rectangle (15.85,3.44);
+  \draw[twEmerald, very thick] (12.75,3.20) -- (13.15,3.20);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (13.22,3.20) {$k=3$ ($N{=}1{,}458$)};
+  \draw[twBlue, very thick] (12.75,2.86) -- (13.15,2.86);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (13.22,2.86) {$k=2$ ($N{=}972$)};
+\end{tikzpicture}}
 \caption{Voronoi quantization and $\Phi_{729}$ Module-LWE security frontier. (a)~Lattice Voronoi cells cut granular distortion below cubic rounding once $H_{64} D$ spreads heavy-tailed outlier spikes. (b)~At rank $k = 2$, raising $q$ to $2^{23}$ drops every $\sigma \in [1, 3]$ below $128$-bit Quantum Core-SVP, whereas rank $k = 3$ restores full L3/L5 post-quantum margins across all tested moduli.}
 \label{fig:ch15-voronoi-phi729}
 \end{figure}
