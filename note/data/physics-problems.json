@@ -16,6 +16,18 @@
       "combined_fundamental_and_model_open_frontiers": 19,
       "macroscopic_emergent_out_of_scope": 5
     },
+    "qft_sm_coverage_inventory": {
+      "total": 484,
+      "derived": 44,
+      "constructed": 313,
+      "emergent": 21,
+      "compatible": 62,
+      "unresolved": 34,
+      "incompatible": 10,
+      "active_lean_modules": 223,
+      "audited_headline_theorems": 1296,
+      "comparator_sha256": "f5bb6453cca99f9cd71837c930de43e1e3ff631a23e16b4d49c039d2aeae505e"
+    },
     "gaps_surfaced_beyond_original_10": [
       "dark-matter-identity (omitted from the 41-row ledger despite LZ 2024 3.85x spin-dependent constraint in test/verify/inflation-dm-cosmo.ts)",
       "black-hole-information-and-singularities (static Page tent proved on [[24,1,8]]_3, but dynamical 4D evaporation and r = 0 / Big Bang singularity resolution remain open)",
@@ -144,7 +156,10 @@
           "Vibe.PhysicsWallsAndIdentifiability",
           "Vibe.D4MultiLinkDobrushinAndBalabanPeierls",
           "Vibe.DehnFillingSystoleAndSU3Margin",
-          "Vibe.CertifiedB17YangMillsAndWittenSchrodinger"
+          "Vibe.CertifiedB17YangMillsAndWittenSchrodinger",
+          "Vibe.NonAbelianBRSTAndSlavnovTaylor",
+          "Vibe.BoundStatesOPEAndTraceAnomaly",
+          "Vibe.GeneralizedSymmetriesAndDoubleCopy"
         ],
         "verified_results": [
           "Exact 4D D_4 lattice reflection positivity and O(a^2) rotational isotropy.",
@@ -1084,13 +1099,23 @@
       "lean_modules": [
         "Vibe.StandardModelCore",
         "Vibe.DynamicalQECAndGaugeClosure",
-        "Vibe.CurvedOverlapAndSU3UnifiedQCA"
+        "Vibe.CurvedOverlapAndSU3UnifiedQCA",
+        "Vibe.RelativisticScatteringAndPositivity",
+        "Vibe.NonAbelianBRSTAndSlavnovTaylor",
+        "Vibe.BoundStatesOPEAndTraceAnomaly",
+        "Vibe.AlgebraicQFTModularAndWigner",
+        "Vibe.GeneralizedSymmetriesAndDoubleCopy"
       ],
       "verify_scripts": [
         "test/verify/dynamical-qec-gauge.ts",
-        "test/verify/curved-overlap-and-su3-unified-qca.ts"
+        "test/verify/curved-overlap-and-su3-unified-qca.ts",
+        "test/verify/relativistic-scattering-and-positivity.ts",
+        "test/verify/non-abelian-brst-and-slavnov-taylor.ts",
+        "test/verify/bound-states-ope-and-trace-anomaly.ts",
+        "test/verify/algebraic-qft-modular-and-wigner.ts",
+        "test/verify/generalized-symmetries-and-double-copy.ts"
       ],
-      "boundary": "Spin(10)/Z_6 quotient, strong-coupling D_4 gaps, and background-field octahedral GF(3) QCA; dynamical bare-rule unification stays open (VR-01)."
+      "boundary": "Spin(10)/Z_6 quotient, strong-coupling D_4 gaps, background-field octahedral GF(3) QCA, and 56-item QFT machinery closure (44 Derived, 313 Constructed, 21 Emergent, 62 Compatible, 34 Unresolved, 10 Incompatible across 484 items); dynamical bare-rule unification stays open (VR-01)."
     },
     {
       "row": 16,

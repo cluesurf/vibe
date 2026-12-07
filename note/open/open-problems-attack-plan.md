@@ -1,6 +1,6 @@
 # Open Problems Research Attack Plan
 
-This document maps all `19` open problems tracked in [physics-problems.json](../data/physics-problems.json) (`14` fundamental physics frontiers and `5` discrete-QCA bare-rule bridges) at the `[Unreleased]` frozen baseline. Every entry cites only active audited Lean `4.35.0` modules (`218` active modules, `1,274` headline theorems, `198/198` strict standalone verification suites), deterministic TypeScript and Rust verification suites, explicit negative controls, and the honest remaining boundary separating finite-volume or extension-layer closures from continuum theorems or physical laboratory measurements.
+This document maps all `19` open problems tracked in [physics-problems.json](../data/physics-problems.json) (`14` fundamental physics frontiers and `5` discrete-QCA bare-rule bridges) at the `[Unreleased]` frozen baseline. Every entry cites only active audited Lean `4.35.0` modules (`223` active modules, `1,296` headline theorems, `203` registered strict standalone verification suites), deterministic TypeScript and Rust verification suites, explicit negative controls, and the remaining boundary separating finite-volume or extension-layer closures from continuum theorems or physical laboratory measurements.
 
 ## Group A: Non-Perturbative Dynamics and Substrate Bridges
 
