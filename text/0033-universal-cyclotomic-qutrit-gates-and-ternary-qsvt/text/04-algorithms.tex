@@ -4,7 +4,7 @@
 \subsection{Block Encoding}
 \label{subsec:block-encoding}
 
-Coupling $\mathbb{Z}[\zeta_9][1/3]$ to the $24$-port geometry of $D_4$ and $\{3,4,3,4\}$ yields exact block-encodings for QSVT, zero-leakage base-$3$ QFT, non-Abelian Fourier sampling, and bucket-brigade qRAM. On any $24$-regular graph with $N$ vertices and port involution $\mathrm{opp}$ (antipodal on $D_4$, or the identity $\mathrm{opp}(p) = p$ on undirected involutive quotients such as $M_{640}$), the $24$-port shift $S |v, p\rangle = |\mathrm{next}(v, p), \mathrm{opp}(p)\rangle$ is an exact permutation with $S^2 = I$. Conjugating $S$ by a Householder preparation unitary $\mathrm{PREP}|0\rangle = (1/\sqrt{24})\sum_{p=0}^{23} |p\rangle$ (where $1/\sqrt{24} \notin \mathbb{Q}(\zeta_9)$ uses a real rotation outside the cyclotomic ring) defines an exact QSVT~\cite{gilyen2019} block-encoding of $A/24$ and Chebyshev walk $W = \Pi U_A$ with $\Pi = (2|0\rangle\langle 0| - I_{24}) \otimes I_N$:
+Coupling $\mathbb{Z}[\zeta_9][1/3]$ to the $24$-port geometry of $D_4$ and $\{3,4,3,4\}$ yields block-encodings for QSVT, zero-leakage base-$3$ QFT, non-Abelian sampling, and bucket-brigade qRAM. On any $24$-regular graph with $N$ vertices and port involution $\mathrm{opp}$ (antipodal on $D_4$, or identity $\mathrm{opp}(p) = p$ on undirected involutive quotients like $M_{640}$), the $24$-port shift $S |v, p\rangle = |\mathrm{next}(v, p), \mathrm{opp}(p)\rangle$ satisfies $S^2 = I$. Conjugating $S$ by $\mathrm{PREP}|0\rangle = (1/\sqrt{24})\sum_{p=0}^{23} |p\rangle$ (using a real rotation since $1/\sqrt{24} \notin \mathbb{Q}(\zeta_9)$) defines an exact QSVT~\cite{gilyen2019} block-encoding of $A/24$ and walk $W = \Pi U_A$ with $\Pi = (2|0\rangle\langle 0| - I_{24}) \otimes I_N$:
 \begin{equation}
 \label{eq:block-encoding}
 U_A = (\mathrm{PREP}^\dagger \otimes I_N)\, S \,(\mathrm{PREP} \otimes I_N),
@@ -28,7 +28,7 @@ T_n(-x) = (-1)^n T_n(x),
 and the normalized adjacency operator obeys the $L^\infty$ contraction $\|(A/24)v\|_\infty \le \|v\|_\infty$.
 \end{theorem}
 
-Table~\ref{tab:qsvt} verifies~\eqref{eq:block-encoding} on the flat $D_4$ torus $T^4_{D_4}(4)$ ($N = 128$, port dim.\ $3{,}072$) and on $M_{640} = \mathrm{Syl}_3 \backslash O_1(5, \mathbb{F}_3)$, a $640$-vertex hyperbolic $\{3,4,3,4\}$ quotient with spectral gap $\Delta = 0.50$ (port dim.\ $15{,}360$), alongside single-ancilla quantum signal processing (QSP)~\cite{low2017}. Native encoding of $n$ qutrits uses $3^n$ states ($0\%$ unphysical space vs.\ $4^n$ naive binary padding, $31.57\times$ at $n = 12$), and the $24$-port ancilla uses $3$ qutrits ($27$ states, $11.1\%$ spare) vs.\ $5$ qubits ($32$ states, $25.0\%$ spare), inside $\mathrm{BQP}$ and $\Omega(\kappa)$ bounds.
+Table~\ref{tab:qsvt} verifies~\eqref{eq:block-encoding} on the flat $D_4$ torus $T^4_{D_4}(4)$ ($N = 128$, port dim.\ $3{,}072$) and $M_{640} = \mathrm{Syl}_3 \backslash O_1(5, \mathbb{F}_3)$, a $640$-vertex $\{3,4,3,4\}$ quotient ($\Delta = 0.50$, port dim.\ $15{,}360$), with single-ancilla quantum signal processing (QSP)~\cite{low2017}. Native encoding uses $3^n$ states ($0\%$ unphysical vs.\ $4^n$ binary padding, $31.57\times$ at $n = 12$), and the $24$-port ancilla uses $3$ qutrits ($27$ states, $11.1\%$ spare) vs.\ $5$ qubits ($32$ states, $25.0\%$ spare), inside $\mathrm{BQP}$ and $\Omega(\kappa)$ bounds.
 
 \begin{table}[tb]
 \centering
@@ -60,7 +60,7 @@ On $m$ qutrits ($N = 3^m$), let $(\tilde{F}_{3^m})_{jk} = e^{2\pi i j k / 3^m}$ 
 Over $\mathbb{Z}[\zeta_9]$ (Lean~4~\cite{pollard2026repo}), the unnormalized character matrices satisfy exact orthogonality $\tilde{F}_3^\dagger \tilde{F}_3 = 3 I_3$ and $\tilde{F}_9^\dagger \tilde{F}_9 = 9 I_9$, while $3^k \mid 3^m$ for all $k \le m$ and $3^k \nmid 2^n$ for all $k \ge 1$ and $n \in \mathbb{N}$.
 \end{theorem}
 
-Higher transforms satisfy $\|\mathrm{QFT}_{27}^\dagger \mathrm{QFT}_{27} - I\|_F = 2.57 \times 10^{-15}$ and $\|\mathrm{QFT}_{81}^\dagger \mathrm{QFT}_{81} - I\|_F = 5.59 \times 10^{-15}$. On $r = 3, 9$ periodic states, $\mathrm{QFT}_{27}$ and $\mathrm{QFT}_{81}$ show $0.00\%$ off-peak leakage ($< 10^{-15}$), versus $19.63\%$ and $22.78\%$ Dirichlet side-lobe leakage for binary $\mathrm{QFT}_{32}$ and $\mathrm{QFT}_{64}$. Continued-fraction recovery still extracts $r = 3^k$ in $O(1)$ shots ($\ge 4/\pi^2 \approx 40.5\%$ per shot), so base-$3$ QFT removes leakage without changing $\mathrm{BQP}$ scaling.
+Higher transforms reach $\|\mathrm{QFT}_{27}^\dagger \mathrm{QFT}_{27} - I\|_F = 2.57 \times 10^{-15}$ and $\|\mathrm{QFT}_{81}^\dagger \mathrm{QFT}_{81} - I\|_F = 5.59 \times 10^{-15}$. On $r = 3, 9$ periodic states, $\mathrm{QFT}_{27}$ and $\mathrm{QFT}_{81}$ have $0.00\%$ leakage ($< 10^{-15}$), vs.\ $19.63\%$ and $22.78\%$ Dirichlet leakage for binary $\mathrm{QFT}_{32}$ and $\mathrm{QFT}_{64}$. Continued fractions still recover $r = 3^k$ in $O(1)$ shots ($\ge 4/\pi^2 \approx 40.5\%$), removing leakage inside $\mathrm{BQP}$.
 
 \subsection{Non-Abelian Sampling}
 \label{subsec:non-abelian}
@@ -81,9 +81,9 @@ Trace conjugacy invariance blinds weak sampling to conjugate subgroups ($\|p_H -
 Over any commutative ring (machine-checked in Lean~4~\cite{pollard2026repo}), trace conjugacy invariance forces identical weak Fourier distributions for conjugate subgroups. Furthermore, $9\cdot 1^2 + 2\cdot 3^2 = 27 = |\Delta(27)|$ and $3\cdot 1^2 + 3\cdot 2^2 + 1\cdot 3^2 = 24 = |2T|$. In $\Delta(27)$, the order-$3$ center is normal while the three conjugate order-$3$ subgroups in each non-normal class share identical $1\mathrm{D}$ character sums yet have orthogonal projectors $(3\Pi_{H_i})(3\Pi_{H_j}) = 0$ ($i \neq j$) inside $\rho_+$. In $2T$, the four conjugate order-$3$ tetrahedral axes satisfy $\cos^2 = 1/9$ inside the $3\mathrm{D}$ irrep.
 \end{theorem}
 
-Enumerating all $19$ subgroups of $\Delta(27)$ ($7$ normal and $12$ non-normal $C_3$ forming the four MUBs of $\mathbb{C}^3$) and all $15$ subgroups of $2T$ ($4$ normal, $4$ $C_3$, $3$ $C_4$, $4$ $C_6$, zero order-$12$) yields exact single- versus two-register entangled Pretty-Good Measurement (PGM) probabilities in Table~\ref{tab:hsp}: two-register entanglement strictly improves every conjugate non-normal class.
+Enumerating all $19$ subgroups of $\Delta(27)$ ($7$ normal, $12$ non-normal $C_3$ forming the four MUBs of $\mathbb{C}^3$) and all $15$ subgroups of $2T$ ($4$ normal, $4$ $C_3$, $3$ $C_4$, $4$ $C_6$) gives $1$- vs.\ $2$-register entangled Pretty-Good Measurement (PGM) rates in Table~\ref{tab:hsp}: two-register entanglement improves every non-normal class.
 
-\begin{table}[b]
+\begin{table}[htb]
 \centering
 \caption{Weak Fourier separation and $1$- versus $2$-register entangled PGM success over $\Delta(27)$ ($\mathrm{QFT}$ err.\ $1.22 \times 10^{-15}$) and $2T$ ($1.86 \times 10^{-15}$)~\cite{pollard2026repo}.}
 \label{tab:hsp}
@@ -125,11 +125,11 @@ For every $D \in \mathbb{N}$ and $p \in [0, 1]$, Lean~4 certifies $2 R(D) + 1 = 
 By the coherent-error envelope of~\cite{hann2021} (checked in the companion Kraus engine~\cite{pollard2026repo}), worst-case coherent phase flips obey $1 - F_{\mathrm{coh}} \le 4D(2D+1)p$. Encoding each $2$-qutrit router in $[[24,1,8]]_3$ ($48$ physical qutrits) activates $48D$ physical qutrits per branch while total stored hardware remains $24(3^D - 1) = O(N)$.
 \end{theorem}
 
-Dense audits at $D = 1, 2$ (dims.\ $36$ and $6{,}912$) confirm unit fidelity ($1.000000$), Kraus agreement to $2.22 \times 10^{-16}$, and vanishing router von Neumann entropy $S_{\mathrm{vN}} = 9.61 \times 10^{-16}$ bits (vs.\ $> 2.0$ bits uncomputed). At $p = 10^{-4}$, bucket-brigade infidelity is $9.31 \times 10^{-3}$ vs.\ $1.25 \times 10^{-1}$ for naive fanout at $D = 5$ ($240$ active vs.\ $5{,}808$ total qutrits), widening to $< 0.03$ vs.\ $> 0.99$ at $D = 8$ (Figure~\ref{fig:qsvt-qram}). Turning to end-to-end workloads, we next benchmark ternary optimization, wave simulation, fault-tolerant volume, and shadow tomography.
+Dense audits at $D = 1, 2$ (dims.\ $36$, $6{,}912$) confirm fidelity $1.000000$, Kraus match to $2.22 \times 10^{-16}$, and router von Neumann entropy $S_{\mathrm{vN}} = 9.61 \times 10^{-16}$ bits (vs.\ $> 2.0$ bits uncomputed). At $p = 10^{-4}$, bucket-brigade infidelity is $9.31 \times 10^{-3}$ vs.\ $1.25 \times 10^{-1}$ for fanout at $D = 5$ ($240$ active vs.\ $5{,}808$ total qutrits), widening to $< 0.03$ vs.\ $> 0.99$ at $D = 8$ (Figure~\ref{fig:qsvt-qram}). Next we benchmark ternary optimization, wave simulation, fault-tolerant volume, and shadow tomography.
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.84, every node/.style={font=\small}]
+\begin{tikzpicture}[scale=0.80, every node/.style={font=\small}]
   \draw[twZincRule, thin] (7.50,-0.45) -- (7.50,3.40);
 
   % Left panel: 24-port block encoding

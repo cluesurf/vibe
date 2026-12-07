@@ -79,6 +79,31 @@
       "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0029-boundaryless-ideal-24-cell-4-manifolds-and-ternary-qldpc-codes/paper.pdf",
       "relation": "isSupplementTo",
       "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0030-compact-zero-cusp-4d-hyperbolic-qutrit-qldpc-codes/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0031-coupled-b17-dobrushin-mass-gap-bounds-on-d4/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0032-d4-e8-lattice-quantization-and-zero-table-hyperbolic-routing/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0033-universal-cyclotomic-qutrit-gates-and-ternary-qsvt/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0034-formalized-brst-cohomology-and-algebraic-qft-in-lean4/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
     }
   ]
 }

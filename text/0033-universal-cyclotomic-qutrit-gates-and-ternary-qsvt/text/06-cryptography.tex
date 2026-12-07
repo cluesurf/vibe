@@ -4,14 +4,14 @@
 \subsection{Four-MUB QKD}
 \label{subsec:four-mub-qkd}
 
-The ring $\mathbb{Z}[\zeta_9]$, the four $\mathrm{PG}(1,3)$ mutually unbiased bases, the $[[24,1,8]]_3$ code, and the $D_4 \times D_4 \subset E_8$ lattice support both qutrit quantum and post-quantum lattice cryptography. The four isotropic lines of $\mathrm{PG}(1,3)$ generate four Pauli eigenbases ($Z_3, X_3, X_3 Z_3, X_3 Z_3^2$) whose $\sqrt{3}$-scaled vectors live in $\mathbb{Z}[\zeta_9]^3$ with exact intra-basis orthogonality $\langle v_a^{(b)}, v_{a'}^{(b)}\rangle = 3\delta_{a,a'}$, inter-basis unbiasedness $|\langle v_a^{(b)}, v_{a'}^{(b')}\rangle|^2 = 3$ ($b \neq b'$, normalized $1/3$), and the $2$-design identity~\eqref{eq:mub-2design}. Under isotropic depolarizing noise $Q$, $2$-MUB protocols satisfy
+The four isotropic lines of $\mathrm{PG}(1,3)$ generate four Pauli eigenbases ($Z_3, X_3, X_3 Z_3, X_3 Z_3^2$) whose $\sqrt{3}$-scaled vectors live in $\mathbb{Z}[\zeta_9]^3$ with exact orthogonality $\langle v_a^{(b)}, v_{a'}^{(b)}\rangle = 3\delta_{a,a'}$, unbiasedness $|\langle v_a^{(b)}, v_{a'}^{(b')}\rangle|^2 = 3$ ($b \neq b'$, normalized $1/3$), and~\eqref{eq:mub-2design}. Under isotropic depolarizing noise $Q$, $2$-MUB protocols satisfy
 \begin{equation}
 \label{eq:qkd-2mub}
 r_{d,2}(Q) = \log_2 d - 2H_d(Q),
 \qquad
 H_d(Q) = -(1 - Q)\log_2(1 - Q) - Q\log_2\!\left(\frac{Q}{d - 1}\right).
 \end{equation}
-Complete $(d+1)$-MUB monitoring fixes all $d^2 - 1$ non-identity Bell weights to $p = Q/(d(d-1))$, giving coherent Devetak--Winter rate $r_{d,d+1}^{\mathrm{coh}}(Q) = \log_2 d - S(\rho_{AB})$~\cite{sheridan2010} and individual cloning rate $r_{d,d+1}^{\mathrm{ind}}(Q) = I(A:B) - I_{\mathrm{ind}}(A:E)$~\cite{cerf2002}. Table~\ref{tab:qkd} and Figure~\ref{fig:qkd-money} separate coherent ($19.14\%$) from individual ($22.67\%$) thresholds: at $Q = 17.0\%$, qutrit $4$-MUB retains positive coherent key rate while binary $6$-state and qutrit $2$-MUB vanish.
+Complete $(d+1)$-MUB monitoring fixes all $d^2 - 1$ non-identity Bell weights to $p = Q/(d(d-1))$, giving coherent rate $r_{d,d+1}^{\mathrm{coh}}(Q) = \log_2 d - S(\rho_{AB})$~\cite{sheridan2010} and individual cloning rate $r_{d,d+1}^{\mathrm{ind}}(Q) = I(A:B) - I_{\mathrm{ind}}(A:E)$~\cite{cerf2002}. Table~\ref{tab:qkd} and Figure~\ref{fig:qkd-money} separate coherent ($19.14\%$) from individual ($22.67\%$) thresholds: at $Q = 17.0\%$, qutrit $4$-MUB retains positive coherent key rate while binary $6$-state and qutrit $2$-MUB vanish.
 
 \begin{table}[tb]
 \centering
@@ -39,7 +39,7 @@ For device-independent certification, the $\mathrm{CGLMP}_3$ Bell expression~\ci
 I_3 &= \bigl[P(A_1{=}B_1) + P(B_1{=}A_2{+}1) + P(A_2{=}B_2) + P(B_2{=}A_1)\bigr] \nonumber\\
     &\quad - \bigl[P(A_1{=}B_1{-}1) + P(B_1{=}A_2) + P(A_2{=}B_2{-}1) + P(B_2{=}A_1{-}1)\bigr]
 \end{align}
-obeys $I_3 \le 2$ across all $3^4 = 81$ local deterministic assignments. In canonical Fourier bases ($\alpha_1 = 0, \alpha_2 = 1/2, \beta_1 = 1/4, \beta_2 = -1/4$), $|\Phi^+\rangle$ gives $I_3 = 4/(6\sqrt{3}-9) \approx 2.8729$ (critical Werner visibility $V_{\mathrm{crit}} = 0.6962$) and the tilted state $|\psi_{\mathrm{opt}}\rangle \propto |00\rangle + \gamma|11\rangle + |22\rangle$ with $\gamma = (\sqrt{11}-\sqrt{3})/2$~\cite{acin2002} gives $I_3 = 1 + \sqrt{11/3} \approx 2.9149$ ($V_{\mathrm{crit}} = 0.6861$), both beating the binary CHSH visibility threshold $1/\sqrt{2} \approx 0.7071$.
+obeys $I_3 \le 2$ across all $3^4 = 81$ local assignments. In Fourier bases ($\alpha_1 = 0, \alpha_2 = 1/2, \beta_1 = 1/4, \beta_2 = -1/4$), $|\Phi^+\rangle$ gives $I_3 = 4/(6\sqrt{3}-9) \approx 2.8729$ (critical Werner visibility $V_{\mathrm{crit}} = 0.6962$) and tilted $|\psi_{\mathrm{opt}}\rangle \propto |00\rangle + \gamma|11\rangle + |22\rangle$ ($\gamma = (\sqrt{11}-\sqrt{3})/2$~\cite{acin2002}) gives $I_3 = 1 + \sqrt{11/3} \approx 2.9149$ ($V_{\mathrm{crit}} = 0.6861$), beating binary CHSH ($1/\sqrt{2} \approx 0.7071$).
 
 \subsection{Blind Protocols}
 \label{subsec:blind-money}
@@ -48,7 +48,7 @@ In Universal Blind Quantum Computation (UBQC)~\cite{broadbent2009}, a client sen
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.84, every node/.style={font=\small}]
+\begin{tikzpicture}[scale=0.80, every node/.style={font=\small}]
   \draw[twZincRule, thin] (7.50,-0.45) -- (7.50,3.40);
 
   % Left panel: QKD secret-key rate r(Q) vs Q
@@ -132,15 +132,15 @@ In Universal Blind Quantum Computation (UBQC)~\cite{broadbent2009}, a client sen
   \draw[twBlue, thick, <->] (14.54,1.29) -- (14.54,1.81);
   \node[anchor=west, font=\tiny\bfseries, text=twBlue] at (14.58,1.55) {$315\times$};
 
-  % Legend cleanly above bottom axis y=0.40 and well below emerald curve
-  \draw[twZinc, dashed, thick] (8.92,1.18) -- (9.22,1.18);
-  \node[anchor=west, font=\tiny, text=twZincInk] at (9.27,1.18) {Wiesner $(3/4)^m$};
-  \draw[twPink, thick] (8.92,0.98) -- (9.22,0.98);
-  \node[anchor=west, font=\tiny, text=twZincInk] at (9.27,0.98) {Bin.\ $6$-state $(2/3)^m$};
-  \draw[twViolet, very thick] (8.92,0.78) -- (9.22,0.78);
-  \node[anchor=west, font=\tiny, text=twZincInk] at (9.27,0.78) {$4$-MUB opt.\ $(1/2)^m$};
-  \draw[twEmerald, thick] (8.92,0.58) -- (9.22,0.58);
-  \node[anchor=west, font=\tiny, text=twZincInk] at (9.27,0.58) {$4$-MUB MP $(1/3)^m$};
+  % Legend cleanly above bottom axis y=0.40 and well clear of the emerald curve
+  \draw[twZinc, dashed, thick] (8.88,1.24) -- (9.12,1.24);
+  \node[anchor=west, font=\tiny, text=twZincInk] at (9.16,1.24) {Wiesner $(3/4)^m$};
+  \draw[twPink, thick] (8.88,1.00) -- (9.12,1.00);
+  \node[anchor=west, font=\tiny, text=twZincInk] at (9.16,1.00) {$6$-state $(2/3)^m$};
+  \draw[twViolet, very thick] (8.88,0.76) -- (9.12,0.76);
+  \node[anchor=west, font=\tiny, text=twZincInk] at (9.16,0.76) {$4$-MUB opt.\ $(1/2)^m$};
+  \draw[twEmerald, thick] (8.88,0.52) -- (9.12,0.52);
+  \node[anchor=west, font=\tiny, text=twZincInk] at (9.16,0.52) {$4$-MUB MP $(1/3)^m$};
 \end{tikzpicture}
 \caption{Qutrit QKD and quantum money. Left: asymptotic key rates separate qutrit $4$-MUB coherent ($19.14\%$) and individual ($22.67\%$) thresholds above binary $6$-state ($12.62\%$) and BB84 ($11.00\%$). Right: $[[24,1,8]]_3$ private-key cloning ceiling $(1/2)^m$ beats binary $6$-state $(2/3)^m$ by $315\times$ at $m = 20$.}
 \label{fig:qkd-money}
@@ -175,12 +175,12 @@ strictly below binary $6$-state $(2/3)^m$ and Wiesner $(3/4)^m$.
 \end{enumerate}
 \end{theorem}
 
-On a $2$-qutrit $\mathrm{CZ}_3$ link with equatorial states $|\psi_{\theta_0,r_0}\rangle \otimes |\psi_{\theta_1,r_1}\rangle$, pad averaging yields server trace distance $2.6 \times 10^{-16}$ from $I_9/9$ (vs.\ $8/9$ for an unpadded $2$-qutrit pure state, or $2/3$ per single-qutrit marginal), and measuring $q_0$ at blinded angle $\delta = \varphi + \theta_0 + 3r_0 \pmod 9$ via $H_3 T_3^{-\delta}$ outputs exact $H_3 T_3^{-\varphi}|\psi_{\mathrm{in}}\rangle$ on $q_1$ under byproduct $X_3^{(m-r_0)\bmod 3}$. For Mint-verified private-key money, the optimal $1 \to 2$ cloner has marginal fidelity $3/4$ and joint ceiling $1/2$, beating binary $6$-state by $315\times$ at $m = 20$ ($9.54 \times 10^{-7}$ vs.\ $3.01 \times 10^{-4}$, Figure~\ref{fig:qkd-money}).
+On a $2$-qutrit $\mathrm{CZ}_3$ link with equatorial $|\psi_{\theta_0,r_0}\rangle \otimes |\psi_{\theta_1,r_1}\rangle$, pad averaging gives trace distance $2.6 \times 10^{-16}$ from $I_9/9$ (vs.\ $8/9$ unpadded $2$-qutrit pure state, $2/3$ per single-qutrit marginal), and measuring $q_0$ at blinded angle $\delta = \varphi + \theta_0 + 3r_0 \pmod 9$ via $H_3 T_3^{-\delta}$ outputs $H_3 T_3^{-\varphi}|\psi_{\mathrm{in}}\rangle$ on $q_1$ under $X_3^{(m-r_0)\bmod 3}$. For Mint-verified private-key money, optimal $1 \to 2$ cloning has marginal fidelity $3/4$ and joint ceiling $1/2$, beating binary $6$-state by $315\times$ at $m = 20$ ($9.54 \times 10^{-7}$ vs.\ $3.01 \times 10^{-4}$, Figure~\ref{fig:qkd-money}).
 
 \subsection{Cyclotomic Lattices}
 \label{subsec:cyclotomic-lattices}
 
-Over $R_q = \mathbb{Z}_q[x]/(\Phi_9(x))$, complete linear Number-Theoretic Transform (NTT) splitting occurs iff $q \equiv 1 \pmod 9$ (witnesses $q = 16{,}381$, $1{,}048{,}609$, and $1{,}048{,}627 \equiv 1 \pmod{81}$ for radix-$3$ towers, vs.\ non-splitting $q = 12{,}289$). With $t = 3$, $q = 1{,}048{,}609$, $b = -as + te \pmod q$, and $3$-level base-$128$ gadget keys $\mathrm{evk}[\ell] = (b_\ell, a_\ell)$, $R_q$ runs leveled Brakerski--Gentry--Vaikuntanathan (BGV) encryption~\cite{brakerski2014}. On $D_4 \times D_4 \subset E_8$, Fiat--Shamir with Aborts~\cite{lyubashevsky2009} proves knowledge of a short witness $s \in \mathbb{Z}^8$ satisfying both $D_4$ half-parities ($\sum_{i=1}^4 s_i \equiv \sum_{i=5}^8 s_i \equiv 0 \pmod 2$, $\|s\|_\infty \le 2$) and $As \equiv t \pmod{16{,}381}$: the prover commits $w = Ay \bmod q$ with $y \in [-256, 256]^8$, hashes $c = H(A, t, w)$ via a random oracle $H$ into toy single-round $\mathcal{C} = \{-2,-1,1,2\}$ ($|\mathcal{C}| = 4$, $\beta = 4$), and aborts unless $\|z\|_\infty = \|y + cs\|_\infty \le 252$.
+Over $R_q = \mathbb{Z}_q[x]/(\Phi_9(x))$, linear Number-Theoretic Transform (NTT) splitting holds iff $q \equiv 1 \pmod 9$ (witnesses $q = 16{,}381$, $1{,}048{,}609$, $1{,}048{,}627 \equiv 1 \pmod{81}$, vs.\ $q = 12{,}289$). With $t = 3$, $q = 1{,}048{,}609$, $b = -as + te \pmod q$, and $3$-level base-$128$ gadget keys $\mathrm{evk}[\ell] = (b_\ell, a_\ell)$, $R_q$ runs leveled Brakerski--Gentry--Vaikuntanathan (BGV) encryption~\cite{brakerski2014}. On $D_4 \times D_4 \subset E_8$, Fiat--Shamir with Aborts~\cite{lyubashevsky2009} proves knowledge of $s \in \mathbb{Z}^8$ ($\sum_{i=1}^4 s_i \equiv \sum_{i=5}^8 s_i \equiv 0 \pmod 2$, $\|s\|_\infty \le 2$, $As \equiv t \pmod{16{,}381}$): commit $w = Ay \bmod q$ ($y \in [-256, 256]^8$), hash $c = H(A, t, w)$ via random oracle $H$ into toy single-round $\mathcal{C} = \{-2,-1,1,2\}$ ($|\mathcal{C}| = 4$, $\beta = 4$), and abort unless $\|z\|_\infty = \|y + cs\|_\infty \le 252$.
 
 \needspace{3\baselineskip}
 \begin{theorem}[$\Phi_9$ NTT BGV and Lattice Zero-Knowledge]
@@ -199,4 +199,4 @@ c'_0 + c'_1 s \equiv m_1 m_2 + t\!\left(m_1 v_2 + m_2 v_1 + t v_1 v_2 + \sum_{\e
 Companion audits verify $100/100$ exact NTT and BGV decryptions ($\max\|m+tv\|_\infty = 1{,}191 \ll q/2$) and $200/200$ Fiat--Shamir proofs ($P_{\mathrm{acc}} = 0.851$ vs.\ $(505/513)^8 \approx 0.8819$) with exact $8$-coordinate honest-prover extraction.
 
 \paragraph{Core-SVP parameter scaling.}
-The $\Phi_9$ ($n = 6$) and $D_4 \times D_4$ ($m = 8$) instances are algebraic test dimensions (BKZ blocksize $b \approx 12$, $< 4$ classical bits), not cryptographic parameters. Production security scales along $\Phi_{3^k}(x) = x^{2\cdot 3^{k-1}} + x^{3^{k-1}} + 1$. As a ballpark Core-SVP scaling estimate rather than a full Lattice Estimator audit, $\Phi_{729}$ ($n = 486$) at rank $k = 2$ ($N = 972$, $b \approx 486$) reaches $\approx 142$ classical ($0.292b$) and $129$ quantum ($0.265b$) Core-SVP bits for small-$q$ KEM/signatures ($q \approx 2^{12}$--$2^{20}$, $\sigma \approx 1$--$3$), aligning with NIST Level~1 (ML-KEM-512 / ML-DSA-44), while $q \approx 2^{23}$ or NIST Level~3 requires $k = 3$ ($N = 1{,}458$). Deeper BGV ($\log_2 q \approx 40$--$100+$, $\sigma \approx 3.2$) requires $N = 2{,}048$--$8{,}192$, such as $\Phi_{2187}$ ($n = 1{,}458$, $k = 2$) or $\Phi_{6561}$ ($n = 4{,}374$).
+The $\Phi_9$ ($n = 6$) and $D_4 \times D_4$ ($m = 8$) instances are algebraic test dimensions (BKZ blocksize $b \approx 12$, $< 4$ classical bits), not cryptographic parameters. Production security scales along $\Phi_{3^k}(x) = x^{2\cdot 3^{k-1}} + x^{3^{k-1}} + 1$: as a ballpark Core-SVP estimate (not a full Lattice Estimator audit), $\Phi_{729}$ ($n = 486$, $k = 2$, $N = 972$, $b \approx 486$) reaches $\approx 142$ classical ($0.292b$) and $129$ quantum ($0.265b$) bits for small-$q$ KEM/signatures ($q \approx 2^{12}$--$2^{20}$, $\sigma \approx 1$--$3$), aligning with NIST Level~1 (ML-KEM-512/ML-DSA-44), while $q \approx 2^{23}$ or Level~3 requires $k = 3$ ($N = 1{,}458$). Deeper BGV ($\log_2 q \approx 40$--$100+$, $\sigma \approx 3.2$) requires $N = 2{,}048$--$8{,}192$, e.g.\ $\Phi_{2187}$ ($k = 2$) or $\Phi_{6561}$.

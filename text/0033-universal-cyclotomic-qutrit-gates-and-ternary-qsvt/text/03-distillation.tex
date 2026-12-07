@@ -35,7 +35,7 @@ on $(0, 1/2)$ via an explicit Bernstein-like expansion. Hence $p_{\mathrm{out}}(
 \end{enumerate}
 \end{theorem}
 
-As an independent check, direct transversal $T_3^\dagger$ is verified on the $26$-qutrit punctured ternary Reed--Muller code $\mathrm{RM}_3(1,3)^*$~\cite{campbell2012} (logical phases $0, 8, 1 \pmod 9$).
+Independently, direct transversal $T_3^\dagger$ holds on punctured ternary Reed--Muller $\mathrm{RM}_3(1,3)^*$ ($26$ qutrits, phases $0, 8, 1 \pmod 9$)~\cite{campbell2012}.
 
 \subsection{Storage Codes}
 \label{subsec:storage-codes}
@@ -68,7 +68,7 @@ Qutrit $[[24,1,8]]_3$ & Storage: channel-agnostic wt $\ge 8$ & $1.5283$ & $\ge 0
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.84, every node/.style={font=\small}]
+\begin{tikzpicture}[scale=0.80, every node/.style={font=\small}]
   \draw[twZincRule, thin] (7.45,-0.45) -- (7.45,3.40);
 
   % Left panel: Distillation curves p_out vs p
@@ -102,7 +102,7 @@ Qutrit $[[24,1,8]]_3$ & Storage: channel-agnostic wt $\ge 8$ & $1.5283$ & $\ge 0
     (1.07,1.62) -- (1.55,2.10) -- (2.15,2.31) -- (2.65,2.41) -- (3.35,2.49);
   \fill[twPink] (2.65,2.41) circle (2.1pt);
   \draw[twPink, densely dotted, thin] (2.65,0.40) -- (2.65,2.41);
-  \node[anchor=east, font=\tiny\bfseries, text=twPink] at (2.58,1.18) {$14.15\%$};
+  \node[anchor=west, font=\tiny\bfseries, text=twPink] at (2.72,1.45) {$14.15\%$};
 
   % Qutrit [[11,1,5]]_3 (exact formula points)
   \draw[twViolet, very thick]
@@ -158,7 +158,7 @@ Qutrit $[[24,1,8]]_3$ & Storage: channel-agnostic wt $\ge 8$ & $1.5283$ & $\ge 0
   \draw[twPink, thick] (14.44,2.05) -- (14.44,1.38);
   \node[fill=white, draw=twPink, circle, inner sep=0.8pt, font=\tiny, text=twPink] at (14.44,1.38) {$-$};
 
-  \node[font=\scriptsize, text=twZinc] at (11.45,-0.32) {Pink gates cancel in $\mathrm{RCCZ}_3^\dagger U \mathrm{RCCZ}_3$ ($14 \to 8\,T_3$)};
+  \node[anchor=west, font=\scriptsize, text=twZinc] at (7.80,-0.32) {Pink cancels in $\mathrm{RCCZ}_3^\dagger U \mathrm{RCCZ}_3$ ($14 \to 8\,T_3$)};
 \end{tikzpicture}
 \caption{Magic distillation and cubic gate compilation. Left: exact output infidelity $p_{\mathrm{out}}(p)$ for $[[11,1,5]]_3$ ternary Golay ($p_{\mathrm{th}} = 1 - 1/\sqrt{3} \approx 42.26\%$) versus binary $[[15,1,3]]_2$ ($14.15\%$). Right: zero-ancilla $7$-$T_3$ $\mathrm{CCZ}_3$ circuit highlighting the diagonal $4$-$T_3$ $\mathrm{RCCZ}_3$ block ($\mathrm{RCCX}_3$ conjugates $|c\rangle$ by $H_3, H_3^\dagger$).}
 \label{fig:distillation-ccz}
@@ -167,7 +167,7 @@ Qutrit $[[24,1,8]]_3$ & Storage: channel-agnostic wt $\ge 8$ & $1.5283$ & $\ge 0
 \needspace{3\baselineskip}
 \begin{theorem}[Fold-Transversal Cliffords and Surgery]
 \label{thm:fold-surgery}
-Over $\mathbb{F}_3$ (items~1--2 and the $N{=}5, K{=}3, w{=}2$ witness of item~3 in Lean~4, general-weight extensions and $\{4,3,3,4\}$ complexes in the companion $\mathbb{F}_3$ engine~\cite{pollard2026repo}):
+Over $\mathbb{F}_3$ (items~1--2 and the $N=5$, $K=3$, $w=2$ witness in Lean~4, general weights and $\{4,3,3,4\}$ in~\cite{pollard2026repo}):
 \begin{enumerate}
 \item On $[[24,1,8]]_3$, the fold $w_M = [s_0]$ ($\bar{M}_{-1}: (X_L, Z_L) \mapsto (2X_L, 2Z_L)$) and unitary word $w_P = [s_2, s_3]$ ($\bar{P}: (X_L, Z_L) \mapsto (X_L, X_L + Z_L)$) preserve the stabilizer row space and symplectic form, generating an order-$6$ subgroup $\langle \bar{M}_{-1}, \bar{P} \rangle < \mathrm{SL}_2(3)$.
 \item For any $K$-logical-qutrit symplectic basis $(\bar{X}_a, \bar{Z}_a)$ and distinct $(i, j)$, $M_{ij} = \bar{X}_i + \bar{X}_j$ commutes with all spectators $\bar{X}_k, \bar{Z}_k$ ($k \notin \{i, j\}$), satisfies $\langle M_{ij}, \bar{Z}_i \rangle_\omega = \langle M_{ij}, \bar{Z}_j \rangle_\omega = 1$, and preserves $(\bar{X}_i, \bar{Z}_i + 2\bar{Z}_j)$ at logical dimension $K - 1$.
@@ -175,7 +175,7 @@ Over $\mathbb{F}_3$ (items~1--2 and the $N{=}5, K{=}3, w{=}2$ witness of item~3 
 \end{enumerate}
 \end{theorem}
 
-The $1\mathrm{D}$ ancilla ring is an algebraic proof-of-concept whose extended $Z$-check weight grows as $O(w)$ (weight $12$ at $L = 2$) with $d_{\mathrm{meas}} = 1$, rather than a constant-weight $2\mathrm{D}$ LDPC surgery bridge.
+The $1\mathrm{D}$ ring is a spectator-invariance proof-of-concept ($O(w)$ $Z$-weight, $12$ at $L = 2$, $d_{\mathrm{meas}} = 1$), not a constant-weight $2\mathrm{D}$ LDPC bridge.
 
 \paragraph{Hardware compilation.}
-Deterministic compilers map $[[24,1,8]]_3$ syndrome extraction ($24{+}23$ qutrits, $3/3$ weight-$7$ erasures), $\{4,3,3,4\}$ single-shot rounds ($96{+}64$ qutrits, unique $L=3$ meta-repair on $648$ edges vs.\ $L=2$ twin-edge ambiguity), and $[[11,1,5]]_3$ ($11{+}10$ qutrits) onto two backends~\cite{pollard2026repo}. In OpenQASM~3.0 ($2$ qubits/qutrit), $T_3$ compiles to $R_Z(\mp 2\pi/9)$ with zero CNOTs and zero leakage, while phase compensation $\operatorname{diag}(1,1,\omega^{\sum p_{x,q}p_{z,q}},1)$ and encoded $H_3^\dagger$ reach fidelity $1.000000$ (leakage $< 10^{-32}$) on all $12$ eigenstates. On neutral-atom Rydberg acousto-optic deflector (AOD) arrays, three-phase monotone routing achieves zero crossings across the three workloads in $67$, $29$, and $21$ layers. Having established fault-tolerant qutrit gates and storage blocks, we now build spectral block-encodings and memory on the same $24$-port geometry.
+Compilers map $[[24,1,8]]_3$ syndrome extraction ($24{+}23$ qutrits, $3/3$ wt-$7$ erasures), $\{4,3,3,4\}$ single-shot rounds ($96{+}64$ qutrits, unique $L=3$ meta-repair on $648$ edges vs.\ $L=2$ ambiguity), and $[[11,1,5]]_3$ ($11{+}10$ qutrits) onto two backends~\cite{pollard2026repo}. In OpenQASM~3.0 ($2$ qubits/qutrit), $T_3$ compiles to $R_Z(\mp 2\pi/9)$ with zero CNOTs/leakage, while phase compensation $\operatorname{diag}(1,1,\omega^{\sum p_{x,q}p_{z,q}},1)$ and encoded $H_3^\dagger$ reach fidelity $1.000000$ (leakage $< 10^{-32}$) on all $12$ eigenstates. On neutral-atom Rydberg acousto-optic deflector (AOD) arrays, three-phase monotone routing yields zero crossings in $67$, $29$, and $21$ layers. Having established fault-tolerant gates and storage blocks, we now build spectral block-encodings and memory on the same $24$-port geometry.

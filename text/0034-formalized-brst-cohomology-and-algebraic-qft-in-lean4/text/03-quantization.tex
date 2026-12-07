@@ -98,11 +98,11 @@ Off-shell nilpotency removes unphysical polarizations only when paired with a co
 
 \begin{theorem}[Cohomology and Gribov Convexity]
 \label{thm:brst-cohomology-st}
-Let $T_{\nu\rho}(k) = k^2\eta_{\nu\rho} - k_\nu k_\rho$ and $V_{\mu\nu\rho}(k_1, k_2, k_3) = \eta_{\mu\nu}(k_1 - k_2)_\rho + \eta_{\nu\rho}(k_2 - k_3)_\mu + \eta_{\rho\mu}(k_3 - k_1)_\nu$.
+Let $T_{\nu\rho}(k) = k^2\eta_{\nu\rho} - k_\nu k_\rho$ be the transverse inverse gluon propagator and let $V_{\mu\nu\rho}$ be the Yang--Mills three-gluon vertex tensor.
 \begin{enumerate}
 \item On $\mathbb{R}^7$ with $Q_B|L\rangle = |c\rangle$, $Q_B|\bar c\rangle = |S\rangle$, $K|c\rangle = |L\rangle$, $K|S\rangle = |\bar c\rangle$, we have $\eta^T = \eta$, $\eta^2 = I$, $Q_B^2 = 0$, $Q_B^T\eta = \eta Q_B$, $\{Q_B, K\} = P_{\mathrm{quartet}}$, and $P_{\mathrm{phys}} + P_{\mathrm{quartet}} = I$. Every $v \in \ker Q_B$ obeys $P_{\mathrm{quartet}} v = Q_B(Kv)$, $\langle v|\eta|v\rangle = v_0^2 + v_1^2 + v_2^2 \ge 0$, $\langle v|\eta|v\rangle = 0 \Leftrightarrow v \in \im Q_B$, and $\langle v+Q_B w|\eta|v+Q_B w\rangle = \langle v|\eta|v\rangle$, while $|L\rangle - |S\rangle$ has norm $-2$ and lies outside $\ker Q_B$.
 \item For antisymmetric $f_{ab}^e$, $G(\alpha) = \sum_a \alpha^a A_a$, and $\delta_\alpha G(\beta) = \sum_{a,b}\alpha^a\beta^b \delta_a A_b$, $\delta_\alpha G(\beta) - \delta_\beta G(\alpha) = G([\alpha,\beta])$ ($\forall\alpha,\beta$), $\delta_a A_b - \delta_b A_a = \sum_e f_{ab}^e A_e$, and Chevalley--Eilenberg BRST closure $s(\sum_a c^a A_a) = 0$ in $\Lambda(\mathbb{R}^d)$ are mutually equivalent.
-\item For conserved momenta $k_1 + k_2 + k_3 = 0$, the tree-level non-Abelian Slavnov--Taylor identity holds:
+\item With $V_{\mu\nu\rho}(k_1, k_2, k_3) = \eta_{\mu\nu}(k_1 - k_2)_\rho + \eta_{\nu\rho}(k_2 - k_3)_\mu + \eta_{\rho\mu}(k_3 - k_1)_\nu$ and conserved momenta $k_1 + k_2 + k_3 = 0$, the tree-level non-Abelian Slavnov--Taylor identity holds:
 \begin{equation}
 \label{eq:st-3gluon}
 k_1^\mu\bigl(f^{abc} V_{\mu\nu\rho}(k_1, k_2, k_3)\bigr) = f^{abc}\bigl(T_{\nu\rho}(k_3) - T_{\nu\rho}(k_2)\bigr),

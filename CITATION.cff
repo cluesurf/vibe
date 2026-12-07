@@ -111,3 +111,38 @@ references:
         given-names: Lance
     year: 2026
     url: "https://github.com/cluesurf/vibe/blob/make/text/0029-boundaryless-ideal-24-cell-4-manifolds-and-ternary-qldpc-codes/paper.pdf"
+  - type: article
+    title: "Compact 4D Hyperbolic Qutrit qLDPC Codes"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0030-compact-zero-cusp-4d-hyperbolic-qutrit-qldpc-codes/paper.pdf"
+  - type: article
+    title: "Coupled Block Dobrushin Mass Gaps on the 4D D4 Lattice"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0031-coupled-b17-dobrushin-mass-gap-bounds-on-d4/paper.pdf"
+  - type: article
+    title: "Exact Lattice Quantization and Hyperbolic Routing on {3,4,3,4}"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0032-d4-e8-lattice-quantization-and-zero-table-hyperbolic-routing/paper.pdf"
+  - type: article
+    title: "Cyclotomic Qutrit Gates and Ternary Quantum Singular Value Transformation"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0033-universal-cyclotomic-qutrit-gates-and-ternary-qsvt/paper.pdf"
+  - type: article
+    title: "Formalized Algebraic Foundations of Quantum Field Theory"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0034-formalized-brst-cohomology-and-algebraic-qft-in-lean4/paper.pdf"
