@@ -1,0 +1,244 @@
+\section{Bound Excision}
+\label{sec:excision}
+
+On a flat four-dimensional lattice, a weak isotropic pair-scattering gate pulls a discrete bound state out of the continuum at zero total momentum because the adjacency operator reaches its maximum norm. On $\{3,4,3,4\}$, the normalized spectral gap $\lambda_{\mathrm{gap}} > 1/2$ shifts all multi-directional propagation strictly away from the flat band edge. We now analyze an unmodified reversible eight-layer quantum cellular automaton on $\{3,4,3,4\}$ and prove that this hyperbolic gap excises all multi-line pair-mixing bound states while preserving one-dimensional distinct-role geodesic composites.
+
+\subsection{Birman--Schwinger Operator}
+\label{subsec:birman-schwinger}
+
+Each dock $x \in W(\Gamma_{24})$ hosts $24$ directional slots indexed by the $D_4$ roots, grouped into $12$ antipodal lines $\ell \in \{0, \dots, 11\}$ with opposite slots $\{2\ell, 2\ell + 1\}$. Excitations carry a binary tone $\tau \in \{-1, +1\}$ and a nine-valued role $r \in \{0, \dots, 8\}$. One discrete beat of the bare $0$-link palindromic quantum cellular automaton is
+\begin{equation}
+\label{eq:bare-u}
+U
+\;=\;
+S \circ \Phi_{\mathrm{odd}} \circ D \circ M_{\mathrm{meet}} \circ M_{\mathrm{pair}}(\zeta_{18}) \circ K \circ D \circ \Phi_{\mathrm{odd}},
+\end{equation}
+where $\Phi_{\mathrm{odd}}$ applies a diagonal chiral phase to four-line odd-parity dock clusters, $D$ is the on-line antipodal half-coin ($c_{\mathrm{keep}} = (1 + i\sqrt{3})/4$, $c_{\mathrm{cross}} = (3 - i\sqrt{3})/4$), $K$ bounces opposite-tone antipodal pairs on the same line, $M_{\mathrm{meet}}$ swaps roles of same-tone distinct-role antipodal pairs on the same line, $S$ streams every excitation one dock along its slot, and $M_{\mathrm{pair}}(\zeta_{18})$ is the sole cross-line mixing gate.
+
+Specifically, $M_{\mathrm{pair}}(\zeta_{18})$ acts nontrivially only on a dock containing exactly two excitations on opposite slots of a single line with identical tone and identical role. On that $12$-dimensional two-particle contact subspace $\mathcal{H}_{\mathrm{col}}$ per dock, the bare beat factors identically as $U|_{\mathcal{H}_{\mathrm{col}}} = U_{\mathrm{dec}} \circ M_{\mathrm{pair}}(\zeta_{18})$, where $U_{\mathrm{dec}}$ decouples the $12$ antipodal lines into independent one-dimensional walks and
+\begin{equation}
+\label{eq:mpair-def}
+M_{\mathrm{pair}}(\zeta_{18})
+\;=\;
+I_{12} + (\zeta_{18} - 1) P_s,
+\qquad
+P_s \;=\; \frac{1}{12} J_{12},
+\qquad
+V_{\mathrm{pair}} \;=\; (\zeta_{18} - 1) P_s.
+\end{equation}
+Here $J_{12}$ is the $12 \times 12$ all-ones matrix, $P_s$ projects onto the isotropic $s$-wave superposition across all $12$ lines, and $\zeta_{18} = e^{i\pi/9} = -\zeta_9^5$ is a primitive $18$th root of unity in $\mathbb{Z}[\zeta_9] = \mathbb{Z}[z]/(z^6 + z^3 + 1)$. Writing $G_0(z) = U_{\mathrm{dec}}(z I - U_{\mathrm{dec}})^{-1}$ for the decoupled return Green's function on $\mathcal{H}_{\mathrm{col}}$, a discrete $\ell^2$ bound pole at $z = e^{iE} \in S^1$ exists if and only if the Birman--Schwinger operator~\cite{birman1961,schwinger1961}
+\begin{equation}
+\label{eq:bs-op}
+T(z) \;=\; V_{\mathrm{pair}} G_0(z)
+\end{equation}
+admits a nontrivial fixed vector $T(z)\psi = \psi$.
+
+\begin{theorem}[Pair-Mixing Kernel and Contraction]
+\label{thm:bs-contraction}
+Let $M_{\mathrm{pair}}(\zeta_{18})$ and $V_{\mathrm{pair}}$ be defined by~\eqref{eq:mpair-def} over $\mathbb{Z}[\zeta_9]$.
+\begin{enumerate}
+\item \emph{Exact unitarity and $11$-dimensional transverse kernel.} The scaled matrix $12 M_{\mathrm{pair}}(\zeta_{18})$ satisfies $(12 M_{\mathrm{pair}})^\dagger (12 M_{\mathrm{pair}}) = 144 I_{12}$ over $\mathbb{Z}[\zeta_9]$. Every zero-sum polarization vector $v \in \mathbb{Z}[\zeta_9]^{12}$ ($\sum_{j=0}^{11} v_j = 0$, spanned by the $11$ dipole vectors $e_0 - e_{k+1}$) obeys $V_{\mathrm{pair}} v = 0$ and $M_{\mathrm{pair}}(\zeta_{18}) v = v$ identically, forcing all $11$ transverse eigenvalues of $T(z)$ to vanish across $S^1$.
+\item \emph{Exact cyclotomic coupling scale.} In $\mathbb{Z}[\zeta_9]$, $\zeta_{18}^9 = -1$, $\zeta_{18}^{18} = 1$, and $g = |\zeta_{18} - 1|^2 = 4\sin^2(\pi/18)$ satisfies the minimal cubic
+\begin{equation}
+\label{eq:gap-cubic}
+g^3 - 6 g^2 + 9 g - 1 \;=\; 0.
+\end{equation}
+Strict monotonicity of $f(x) = x^3 - 6x^2 + 9x - 1$ on $[0, 1)$ certifies $12/100 < g < 13/100$, giving $|\zeta_{18} - 1| = 0.34729636$ and cross-line scattering probability $P_{\mathrm{cross}} = 0.0092136$.
+\item \emph{Abstract Birman--Schwinger contraction.} For any operators $V_{\mathrm{op}}, G_{\mathrm{op}}$ on a normed space with definite norm $N$ satisfying $\|V_{\mathrm{op}}\| \|G_{\mathrm{op}}\| < 1$ in rational arithmetic, $V_{\mathrm{op}}(G_{\mathrm{op}} x) = x$ implies $x = 0$. Whenever $\|G_0(z)\|^2 \le 1/3$ (true spectral gap) or $\|G_0(z)\|^2 \le 1$ (hyperbolic contraction ceiling), $g \|G_0(z)\|^2 < 13/300 < 1/23$ and $g \|G_0(z)\|^2 < 13/100 < 1$, guaranteeing $\ker(I - T(z)) = \{0\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) reduces in $\mathbb{Z}[\zeta_9]$ to the Gram identity and factorization $(12 V_{\mathrm{pair}} v)_i = (\zeta_{18} - 1)\sum_j v_j = 0$. Part~(2) evaluates~\eqref{eq:gap-cubic} in $\mathbb{Z}[\zeta_9]$, proves $f'(x) = 3(x-1)(x-3) > 0$ on $[0,1)$, and checks $f(12/100) < 0 < f(13/100)$. Part~(3) multiplies the two rational norm bounds. All three parts are proved in pure core Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Along any single geodesic line with center-of-mass momentum $P \in [-\pi, \pi)$, the decoupled one-dimensional return Green's function has the closed form
+\begin{equation}
+\label{eq:g0-1d}
+\hat{g}_0(P; z) \;=\; \frac{\omega^2}{Z(z, P) - \omega^2},
+\qquad
+\omega \;=\; e^{2\pi i / 3},
+\end{equation}
+where $Z(z, P)$ is the interior-chain transfer root (verified against an $M = 48$ finite chain to $7.16 \times 10^{-14}$). Across the true all-$P$ spectral gap $(0, \pi/3) \cup (-\pi, -2\pi/3)$, unitarity forces $\operatorname{Re}\hat{g}_0 = -1/2$ and bounds $\hat{t}(P, E) = -2\operatorname{Im}\hat{g}_0 \le 1/\sqrt{3}$. In Hermitian Cayley form $K_{\mathrm{BS}}(P, E) = \tan(\pi/18)\,\hat{t}(P, E)$, the maximum true-gap eigenvalue is $0.101237$ against the analytic ceiling $\tan(\pi/18)/\sqrt{3} = 0.101802$ ($9.82\times$ below binding). The exact gap binding threshold $g_{\mathrm{crit}}^{\mathrm{gap}} = \sqrt{3} = 1.732051$ ($\theta_{\mathrm{crit}} = 2\pi/3$) sits $4.99\times$ above $|\zeta_{18} - 1|$ with $\min |1 - \lambda_{\mathrm{BS}}| = 0.88511$, certifying $83.12\%$ of $S^1$ analytically free of $M_{\mathrm{pair}}(\zeta_{18})$ bound poles.
+
+\subsection{Flat Versus Hyperbolic}
+\label{subsec:flat-vs-hyperbolic}
+
+Comparing flat $D_4$ directly against the infinite $\mathbb{Z}^{*12}$ Bethe cavity and exact multi-shell $\{3,4,3,4\}$ Coxeter balls isolates the hyperbolic spectral gap as the exact mechanism that excises multi-line $M_{\mathrm{pair}}(\zeta_{18})$ bound poles (Table~\ref{tab:geometry-bs} and Figure~\ref{fig:excision}).
+
+On flat $D_4$, the normalized adjacency spectral radius reaches unity, placing zero total momentum $Q = (0,0,0,0)$ inside the spectrum. The one-dimensional $M_{\mathrm{meet}}$ doublon pole at $E_{\mathrm{meet}}(0) = 1.609267$ drives $\hat{g}_0(0; E) \to \infty$, forcing $g_{\mathrm{crit}}^{\mathrm{flat}}(0) = 0$. Consequently, $\lambda_{\mathrm{BS}}^{\mathrm{flat}}(0; e^{iE})$ crosses $1$ at $E_{\mathrm{flat}}(0) = 1.770647$ (residual $2.20 \times 10^{-14}$), producing a flat bound band that dissolves into the $(+, -)$ continuum only at $q_c = 0.244134\pi$.
+
+On the infinite $\mathbb{Z}^{*12}$ Bethe cover, solving the coupled $12$-line Stieltjes cavity equation across $720$ quasienergies yields sum rule $1.00557$, uniform separation $\min_{S^1}|1 - \lambda_{\mathrm{BS}}^{\mathrm{Bethe}}| = 0.38894$, and bisected threshold $g_{\mathrm{crit}}^{\mathrm{Bethe}} = 1.99994 > \sqrt{3}$. The flat-$D_4$ pole dissolves into a finite-width Feshbach continuum resonance~\cite{feshbach1958} at $E_{\mathrm{res}} = 1.65370$ (full width $0.08727$, lifetime $\tau = 11.46$ beats) beside a sharp Fano antiresonance zero~\cite{fano1961} at $E_{\mathrm{meet}}(0)$.
+
+\begin{table}[tb]
+\centering
+\caption{Birman--Schwinger excision audit comparing flat $D_4$, the infinite $\mathbb{Z}^{*12}$ Bethe cavity, and exact $W(F_4)$-lumped $\{3,4,3,4\}$ Coxeter balls $B_1$--$B_4$ ($O^+(4,1;\mathbb{Z}[\sqrt{2}])$, symmetry error $8.88 \times 10^{-16}$)~\cite{pollard2026repo}.}
+\label{tab:geometry-bs}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Geometry & Docks (Orbits) & $\rho_{\mathrm{ball}}$ & $\sigma_{\min}$ (gap) & $\sigma_{\min}$ (arc) & $\rho_{\mathrm{Fano}}$ ($10^{-6}$) & $\rho_{\mathrm{peak}}$ ($10^{-4} \to 10^{-6}$) & $\rho(E_{\mathrm{flat}})$ \\
+\midrule
+Flat $4\mathrm{D}$ $D_4$ & $\infty$ & $24.0000$ & $0.0000$ & $0.0000$ & $0.00$ & Pole at $1.770647$ & $\propto 1/\varepsilon$ \\
+Bethe $\mathbb{Z}^{*12}$ & $\infty$ & $9.5917$ & $0.3889$ & $0.3889$ & $0.00$ & $1.9621$ ($\tau{=}11.46$) & Continuum \\
+Ball $B_1$ & $25$ ($2$) & $4.8990$ & $0.9905$ & $0.7620$ & $8.65 \times 10^{-4}$ & $2.8992 \to 2.9163$ & $0.3972 \to 0.3970$ \\
+Ball $B_2$ & $481$ ($6$) & $7.4162$ & $0.9892$ & $0.5866$ & $1.03 \times 10^{-3}$ & $2.0493 \to 2.0521$ & $0.3972 \to 0.3969$ \\
+Ball $B_3$ & $8{,}857$ ($31$) & $8.8025$ & $0.9913$ & $0.5260$ & $1.22 \times 10^{-3}$ & $1.9840 \to 1.9887$ & $0.3975 \to 0.3973$ \\
+Ball $B_4$ & $162{,}049$ ($278$) & $9.6098$ & $0.9925$ & $0.4579$ & $1.44 \times 10^{-3}$ & $1.9256 \to 1.9294$ & $0.3978 \to 0.3976$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To include the exact four-cycles absent from $\mathbb{Z}^{*12}$, we construct multi-shell $\{3,4,3,4\}$ Coxeter balls $B_1$ through $B_4$ directly in $O^+(4,1;\mathbb{Z}[\sqrt{2}])$, compressing $162{,}049$ docks without loss into $278$ $W(F_4)$ orbits (Table~\ref{tab:geometry-bs}). All four ball radii stay strictly below $U_7 < 12$, and $\sigma_{\min}(I - T^{(B_R)})$ remains near unity on the true gap and strictly positive across the $16.88\%$ Bethe-supported arc $[\pi/3, 1.57737) \cup [-2\pi/3, -1.56422)$. Shrinking $\varepsilon$ by $100\times$ from $10^{-4}$ to $10^{-6}$ leaves the Feshbach peak smoothly saturated rather than diverging as $1/\varepsilon$, keeps the Fano zero suppressed near $10^{-3}$, and leaves $\rho_s^{(B_4)}$ at $E_{\mathrm{flat}}(0)$ a smooth flat continuum, confirming hyperbolic excision.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.75, transform shape]
+  % Panel (a): S^1 quasienergy circle partition
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.75) {(a) Quasienergy circle $S^1$ partition};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.50) rectangle (7.65, 3.48);
+
+    \coordinate (O) at (3.10, 1.52);
+    \def\R{1.18}
+
+    % Base circle (83.12% analytically contracted region)
+    \draw[twEmerald, line width=2.4pt] (O) circle (\R);
+
+    % 16.88% Bethe-supported arcs
+    \draw[twPink, line width=3.2pt] ($(O)+(60:\R)$) arc (60:90.4:\R);
+    \draw[twPink, line width=3.2pt] ($(O)+(-120:\R)$) arc (-120:-89.6:\R);
+
+    % True gap highlight arcs
+    \draw[twBlue, line width=2.4pt] ($(O)+(0:\R)$) arc (0:60:\R);
+    \draw[twBlue, line width=2.4pt] ($(O)+(-180:\R)$) arc (-180:-120:\R);
+
+    \fill[twZincInk] ($(O)+(92.2:\R)$) circle (2.2pt);
+    \fill[twViolet] ($(O)+(101.5:\R)$) circle (2.4pt);
+
+    % Labels around circle with generous margins
+    \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (4.55, 2.08) {True gap $(0, \pi/3)$};
+    \node[anchor=west, font=\scriptsize, text=twBlue] at (4.55, 1.76) {$\max K_{\mathrm{BS}} = 0.101$};
+
+    \node[anchor=east, font=\scriptsize\bfseries, text=twViolet] at (2.15, 3.06) {$E_{\mathrm{flat}} = 1.771$};
+    \draw[twViolet, line width=0.6pt] (2.20, 3.03) -- ($(O)+(101.5:\R+0.07)$);
+
+    \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (4.05, 3.06) {$16.88\%$ Bethe arc};
+    \draw[twPink, line width=0.6pt] (4.00, 3.03) -- ($(O)+(75:\R+0.07)$);
+
+    \node[anchor=east, font=\scriptsize\bfseries, text=twEmerald] at (1.72, 1.62) {$83.12\%$};
+    \node[anchor=east, font=\scriptsize, text=twEmerald] at (1.72, 1.30) {proved free};
+
+    \node[anchor=west, font=\scriptsize, text=twZinc] at (4.55, 0.78) {$|\zeta_{18} - 1| = 0.347$};
+    \node[anchor=west, font=\scriptsize, text=twZinc] at (4.55, 0.46) {$g_{\mathrm{crit}}^{\mathrm{gap}} = \sqrt{3} = 1.732$};
+
+    \node[font=\scriptsize, text=twZinc] at (3.75, -0.22) {$\min |1 - \lambda_{\mathrm{BS}}^{\mathrm{Bethe}}| = 0.389$ across all $S^1$};
+  \end{scope}
+
+  % Panel (b): Spectral density schematic (Flat D4 pole vs B4 continuum)
+  \begin{scope}[xshift=7.95cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.75) {(b) Flat $D_4$ pole vs. $\{3,4,3,4\}$ $B_4$ continuum};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.50) rectangle (8.30, 3.48);
+
+    % Axes shifted right to x=1.25 for clean y-axis separation
+    \draw[twZinc, ->, line width=0.8pt] (1.25, 0.45) -- (7.95, 0.45);
+    \draw[twZinc, ->, line width=0.8pt] (1.25, 0.45) -- (1.25, 3.16);
+    \node[font=\scriptsize, text=twZinc] at (4.55, -0.22) {Quasienergy $E$ (rad)};
+    \node[font=\scriptsize, text=twZinc, rotate=90] at (0.24, 1.80) {Spectral density $\rho_s(E)$};
+
+    % X ticks: 1.60 -> 2.30, 1.65 -> 3.30, 1.70 -> 4.30, 1.77 -> 5.70
+    \foreach \el/\xp in {1.60/2.30, 1.65/3.30, 1.70/4.30, 1.77/5.70} {
+      \draw[twZinc, line width=0.6pt] (\xp, 0.38) -- (\xp, 0.52);
+      \node[font=\scriptsize, text=twZinc] at (\xp, 0.16) {$\el$};
+    }
+    % Y ticks: 1.0 -> 1.30, 2.0 -> 2.15
+    \foreach \yl/\yp in {1.0/1.30, 2.0/2.15} {
+      \draw[twZincRule, dashed, line width=0.45pt] (1.25, \yp) -- (7.85, \yp);
+      \node[anchor=east, font=\scriptsize, text=twZinc] at (1.15, \yp) {$\yl$};
+    }
+
+    % Flat D4 delta-pole spike at E = 1.771 (x = 5.70)
+    \draw[twPink, dashed, line width=1.1pt] (5.70, 0.45) -- (5.70, 3.08);
+    \draw[twPink, ->, line width=1.2pt] (5.70, 2.52) -- (5.70, 3.12);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (5.84, 2.94) {Flat $D_4$ pole};
+    \node[anchor=west, font=\scriptsize, text=twPink] at (5.84, 2.62) {($\propto 1/\varepsilon$ at $1.771$)};
+
+    % B4 continuum curve
+    \draw[twBlue, line width=1.6pt, smooth]
+      plot coordinates {
+        (1.42, 0.90)
+        (1.92, 0.72)
+        (2.30, 0.56)
+        (2.48, 0.47)
+        (2.74, 0.80)
+        (3.12, 1.56)
+        (3.48, 2.09)
+        (3.92, 1.48)
+        (4.45, 1.02)
+        (5.08, 0.84)
+        (5.70, 0.79)
+        (6.65, 0.76)
+        (7.65, 0.74)
+      };
+
+    % Highlight points cleanly placed inside frame with zero overlaps
+    \fill[twEmerald] (2.48, 0.47) circle (2.3pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twEmerald] at (2.06, 1.52) {Fano zero};
+    \draw[twEmerald, line width=0.6pt] (2.14, 1.50) -- (2.46, 0.54);
+
+    \fill[twBlue] (3.48, 2.09) circle (2.4pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (3.48, 2.68) {Feshbach peak ($B_4$)};
+    \node[anchor=south, font=\scriptsize, text=twBlue] at (3.48, 2.38) {saturates at $1.93$};
+    \draw[twBlue, line width=0.6pt] (3.48, 2.36) -- (3.48, 2.17);
+
+    \fill[twViolet] (5.70, 0.79) circle (2.4pt);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (5.84, 1.48) {$B_4$ continuum};
+    \node[anchor=west, font=\scriptsize, text=twViolet] at (5.84, 1.16) {($\rho_s \approx 0.398$)};
+    \draw[twViolet, line width=0.6pt] (5.84, 1.12) -- (5.74, 0.86);
+  \end{scope}
+\end{tikzpicture}
+\caption{Hyperbolic excision of multi-line $M_{\mathrm{pair}}(\zeta_{18})$ bound states. Panel~(a) partitions $S^1$ into the $83.12\%$ analytically contracted region and the $16.88\%$ Bethe-supported arc. Panel~(b) contrasts the diverging flat-$D_4$ bound pole at $E_{\mathrm{flat}} = 1.771$ against the saturated Feshbach resonance and Fano zero on the exact $162{,}049$-dock Coxeter ball $B_4$.}
+\label{fig:excision}
+\end{figure}
+
+\subsection{Higher-Body Clusters}
+\label{subsec:higher-body}
+
+Excising two-particle $M_{\mathrm{pair}}$ bound states leaves open whether three- or four-particle clusters bind via $M_{\mathrm{pair}}$ or via the chiral four-line phase $\Phi_{\mathrm{odd}}$. An exact algebraic freeze law settles the $M_{\mathrm{pair}}$ channel across every higher occupancy.
+
+\begin{theorem}[Occupancy Freeze and Distinct-Role Geodesic Trapping]
+\label{thm:occupancy-freeze}
+Let $d$ be the excitation list residing on a single dock in the bare automaton~\eqref{eq:bare-u}.
+\begin{enumerate}
+\item On every dock with occupancy $|d| \ge 3$, $M_{\mathrm{pair}}(\zeta_{18})$ acts as the exact identity.
+\item On every dock whose excitations carry pairwise distinct roles, $M_{\mathrm{pair}}(\zeta_{18})$ acts as the exact identity, keeping one-dimensional geodesic $M_{\mathrm{meet}}$ doublons, trions, and tetrons immune to cross-line leakage.
+\item Non-vacuity: an identical-tone, identical-role antipodal pair on a sole dock activates $M_{\mathrm{pair}}(\zeta_{18})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+All three parts follow by structural induction on the dock excitation list in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Direct finite-cluster computations confirm this separation. On an $L = 20$ ($M = 10$ even sublattice) geodesic line, the distinct-role symmetric trion $\mathrm{Sym}^3$ matches the exact $\mathbb{Z}[\omega][1/7]$ bound eigenvalue $\lambda_3 = -(8 + 3\omega)/7$ to $3.15 \times 10^{-8}$ with localized inverse participation ratio $\IPR = 0.28125 = 9/32$, while the antisymmetric control $\mathrm{Alt}^3$ delocalizes completely ($\IPR = 0.02396$, unitarity error $1.11 \times 10^{-16}$).
+
+\begin{table}[tb]
+\centering
+\caption{Exact $16 \times 16$ chiral $k = 4$ $\Phi_{\mathrm{odd}}$ Birman--Schwinger resolvents across all four $W(F_4)$ four-line orbits (unitarity error $\le 2.22 \times 10^{-16}$)~\cite{pollard2026repo}.}
+\label{tab:k4-chiral}
+\footnotesize
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Chiral class & Active & $\min |\det(I - G_4 V_\chi)|$ & $\min \sigma_{\min}$ & Trap boost ($t{=}16$) & Surv. ($t{=}32$) & $P$-mirror ($E{=}0$) \\
+\midrule
+$C_1$ ($Q{=}+4$) & $4/16$ & $7.98 \times 10^{-2}$ & $0.3498$ & $3.51\times$ & $8.72 \times 10^{-7}$ & $5.49\times$ \\
+$C_2$ ($Q{=}0$) & $8/16$ & $1.10 \times 10^{-2}$ & $0.2543$ & $51.7\times$ & $1.19 \times 10^{-5}$ & $4.57\times$ \\
+$C_3$ ($Q{=}0$) & $8/16$ & $6.48 \times 10^{-3}$ & $0.1598$ & $186.0\times$ & $1.77 \times 10^{-4}$ & $5.67\times$ \\
+$C_4$ ($Q{=}+4$) & $16/16$ & $5.79 \times 10^{-4}$ & $0.1598$ & $207.6\times$ & $1.79 \times 10^{-4}$ & $3.50\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across all four inequivalent $W(F_4)$ chiral four-line orbits where $\Phi_{\mathrm{odd}}$ acts on $k = 4$ excitations, Table~\ref{tab:k4-chiral} shows that every exact $16 \times 16$ unitary Birman--Schwinger resolvent stays strictly invertible on $S^1$ ($\min \sigma_{\min} \ge 0.1598$, zero $\ell^2$ bound poles), generating strong transient chiral trapping (up to $207.6\times$ at $t = 16$) and $3.50\times$ to $5.67\times$ mirror-parity spectral splitting at $E = 0$. Genuine $\ell^2$ bound states in bare $U$ therefore survive solely as distinct-role one-dimensional geodesic composites, shifting the remaining question to finite-density collective transport.

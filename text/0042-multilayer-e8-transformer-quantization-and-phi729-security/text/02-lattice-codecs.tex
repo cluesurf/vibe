@@ -1,0 +1,225 @@
+\section{Lattice Codecs}
+\label{sec:codecs}
+
+Turning an eight-dimensional lattice quantizer into an executable weight or cache format requires two algebraic guarantees alongside an incoherence preconditioner: exact enumeration of fixed-rate codebooks inside $E_8$, and fast bijective ranking or modulo-lattice unpacking that avoids prohibitive memory tables.
+
+\subsection{Even Shells}
+\label{subsec:even-shells}
+
+Every vector $v \in E_8$ lies in either the integer coset $D_8$ or the shifted half-integer coset $D_8 + (1/2)^8$ in~\eqref{eq:e8-def}. Doubling coordinates yields an integer vector $u = 2v \in \mathbb{Z}^8$ whose entries share common parity and satisfy $u_0 + \dots + u_7 \equiv 0 \pmod{4}$. Classically, the theta series of $E_8$ equals the weight-four Eisenstein series $E_4$~\cite{conway1999splag}, giving exact shell populations
+\begin{equation}
+\label{eq:e8-theta}
+r_{E_8}(2k) \;=\; 240\,\sigma_3(k),
+\qquad
+\sigma_3(k) \;=\; \sum_{d \mid k} d^3,
+\qquad
+N_{E_8}(2K) \;=\; 1 + \sum_{k=1}^{K} r_{E_8}(2k)
+\end{equation}
+for all integers $k \ge 1$, where $N_{E_8}(2K)$ counts points with $\|v\|_2^2 \le 2K$. For a fixed rate of $b$ bits per weight ($8b$ bits per eight-dimensional block), the largest complete spherical shell codebook is the maximal integer $K$ satisfying $N_{E_8}(2K) \le 2^{8b}$.
+
+\begin{theorem}[Even Norms and Shell Budgets]
+\label{thm:e8-shells}
+Under the coset definition~\eqref{eq:e8-def} and shell-counting formula~\eqref{eq:e8-theta}:
+\begin{enumerate}
+\item Every point $v \in E_8$ satisfies $\|v\|_2^2 = 2k$ for some integer $k \in \mathbb{Z}$.
+\item All $112$ integer roots $\pm e_i \pm e_j$ ($i \ne j$) and all $128$ even-parity half-integer roots $(\pm 1/2)^8$ belong to $E_8$ with exact squared norm $2$, giving $r_{E_8}(2) = 240$, $r_{E_8}(4) = 2{,}160$, and $r_{E_8}(6) = 6{,}720$.
+\item Across rates $b \in \{1, 2, 3, 4\}$ bits per dimension, the cumulative shell counts satisfy the exact tight bit-budget brackets
+\begin{align}
+\label{eq:e8-budgets}
+N_{E_8}(2) &= 241 \le 2^8, &
+N_{E_8}(10) &= 56{,}881 \le 2^{16} < 117{,}361 = N_{E_8}(12), \nonumber\\
+N_{E_8}(44) &= 16{,}702{,}321 \le 2^{24} < N_{E_8}(46), &
+N_{E_8}(178) &= 4{,}158{,}269{,}521 \le 2^{32} < N_{E_8}(180),
+\end{align}
+with next-shell overflows $N_{E_8}(46) = 19{,}621{,}521$ and $N_{E_8}(180) = 4{,}399{,}239{,}121$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For $v = z \in D_8$, each difference $z_i^2 - z_i$ is even, so the sum of squares shares the even parity of $z_0 + \dots + z_7$. For $v = z + (1/2)^8$ with $z \in D_8$, expanding $(z_i + 1/2)^2 = (z_i^2 + z_i) + 1/4$ adds eight copies of $1/4$ to a sum of even integers, producing an even integer norm. Direct coordinate sums verify both root classes: choosing two distinct indices gives $\binom{8}{2} \cdot 4 = 112$ integer roots, while even parity on eight signs gives $2^7 = 128$ half-integer roots, summing to $240$. Taking~\eqref{eq:e8-theta} as the constructive shell-size definition, exact arithmetic over divisor-cube sums certifies all four brackets in~\eqref{eq:e8-budgets}. Formalized constructively in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+These exact packing thresholds immediately expose a hardware boundary: at $2$ bits per weight ($K = 5$), storing doubled coordinates $u = 2v \in \mathbb{Z}^8$ as signed bytes occupies $56{,}881 \times 8 = 455{,}048$ bytes, fitting comfortably inside modern L2 cache. At $3$ and $4$ bits ($K = 22$ and $K = 89$), flat byte tables expand to $133.6\,\mathrm{MB}$ and $33.3\,\mathrm{GB}$, forcing a shift either to combinatorial shell unranking or to arithmetic modulo-lattice decoding.
+
+To support exact spherical-shell packing at $2$, $3$, and $4$ bits without a multi-gigabyte lookup table, we construct a single dynamic-programming (DP) table $T[c][d][s][r]$ counting the number of length-$d$ suffix vectors in coset $c \in \{0, 1\}$ whose doubled coordinates have squared norm at most $s \le 8K$ and sum congruent to $r \pmod{4}$. Ordering coordinate candidates by ascending magnitude $|u|$ allows lexicographic ranking and unranking in eight dimension steps. A single $410{,}688$-byte table serves all three bit widths simultaneously and reproduces the exact theta-series totals in~\eqref{eq:e8-budgets}.
+
+\subsection{Voronoi Coding}
+\label{subsec:voronoi-coding}
+
+An alternative to spherical-shell truncation is the Conway--Sloane Voronoi code $E_8 / m E_8$ at integer scale $m = 2^b$~\cite{conway1983voronoi}. Every coset in the quotient group $E_8 / m E_8$ contains $m^8 = 2^{8b}$ codewords, achieving full $100\%$ bit utilization at every integer rate with zero lookup table. Realizing this code in integer arithmetic requires an explicit unimodular generator matrix $B$ with $\det(B) = 1$ and an exact integer inverse from doubled lattice points.
+
+Consider the lower-triangular basis matrix $B \in \mathbb{Q}^{8 \times 8}$ whose rows are $b_0 = (2,0,\dots,0)$, $b_i = -e_{i-1} + e_i$ for $1 \le i \le 6$, and $b_7 = (1/2,\dots,1/2)$. For integer coordinates $z \in \mathbb{Z}^8$, the linear map $v = z B$ reads
+\begin{equation}
+\label{eq:e8-basis}
+v_0 \;=\; 2 z_0 - z_1 + \tfrac{1}{2} z_7,
+\qquad
+v_i \;=\; z_i - z_{i+1} + \tfrac{1}{2} z_7 \;\; (1 \le i \le 5),
+\qquad
+v_6 \;=\; z_6 + \tfrac{1}{2} z_7,
+\qquad
+v_7 \;=\; \tfrac{1}{2} z_7.
+\end{equation}
+From the doubled integer vector $u = 2v \in \mathbb{Z}^8$, define the exact back-substitution inverse $\Psi(u) \in \mathbb{Z}^8$ via $z_7 = u_7$, $y_i = (u_i - z_7)/2$ for $0 \le i \le 6$, $z_6 = y_6$, $z_i = y_i + z_{i+1}$ for $i = 5, 4, 3, 2, 1$, and $z_0 = (y_0 + z_1)/2$.
+
+\begin{theorem}[Unimodular Basis Bijection]
+\label{thm:e8-bijection}
+The coordinate map $z \mapsto z B$ in~\eqref{eq:e8-basis} maps $\mathbb{Z}^8$ bijectively onto $E_8$, and for every $z \in \mathbb{Z}^8$ its doubled image $u = 2(zB)$ satisfies $\Psi(u) = z$. Consequently, reducing $z \bmod m$ induces a bijection between $\{0,\dots,m-1\}^8$ and the Voronoi quotient $E_8 / m E_8$ for every modulus $m \ge 1$.
+\end{theorem}
+
+\begin{proof}
+Splitting on the parity of $z_7$, write $z_7 = 2q_7 + \epsilon$ with $\epsilon \in \{0, 1\}$. Setting $w = (2z_0 - z_1 + q_7,\, z_1 - z_2 + q_7,\, \dots,\, z_6 + q_7,\, q_7)$ gives $zB = w + (\epsilon/2)(1,\dots,1)$ and a telescoping coordinate sum equal to $2(z_0 + 4q_7)$, which is even, proving $zB \in E_8$. Direct back-substitution verifies $\Psi(2(zB)) = z$. For surjectivity, any $v = w + (\epsilon/2)(1,\dots,1) \in E_8$ has doubled coordinates $u_i = 2w_i + \epsilon$, so $y_i = w_i - w_7$ and $y_0 + z_1 = (w_0 + \dots + w_7) - 8 w_7$, which is even because $w \in D_8$. Thus $\Psi(u) \in \mathbb{Z}^8$ satisfies $\Psi(u) B = v$. Injectivity follows sequentially from $v_7$ down to $v_0$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+To encode a quantized vector $v \in E_8$ at rate $b$ ($m = 2^b$), the encoder computes $z = \Psi(2v)$ and packs each residue $z_i \bmod m$ into $b$ bits ($8b$ bits total). To decode, the decoder unpacks $z \in \{0,\dots,m-1\}^8$, forms $v = zB$, and returns the unique minimum-norm coset representative inside the shifted Voronoi cell $m\,\mathcal{V}(E_8)$ via one nearest-point call $Q_{E_8}$~\cite{conway1982fast}:
+\begin{equation}
+\label{eq:voronoi-decode}
+\hat{v} \;=\; v - m\,Q_{E_8}\!\left(\frac{v - d}{m}\right),
+\end{equation}
+where $d \in \mathbb{R}^8$ is a small fixed interior dither vector breaking ties on the boundary of $m\,\mathcal{V}(E_8)$. Decoding requires only $O(8)$ arithmetic operations and zero large lookup tables at $2$, $3$, or $4$ bits.
+
+\subsection{Hadamard Rotation}
+\label{subsec:hadamard}
+
+Lattice quantizers perform best on nearly isotropic, light-tailed vectors, whereas Transformer activations and weight projections contain isolated heavy-tailed outlier channels~\cite{dettmers2023,tseng2024quip,ashkboos2024quarot}. Preconditioning blocks of dimension $2^k$ with an orthonormal randomized Walsh--Hadamard transform $2^{-k/2} H_k D$ (where $D$ is a diagonal Rademacher sign matrix) preserves Euclidean inner products while spreading isolated coordinate spikes evenly across all $2^k$ entries.
+
+Define the unnormalized recursive Walsh--Hadamard operator $H_k : \mathbb{Q}^{2^k} \to \mathbb{Q}^{2^k}$ by $H_0(x) = x$ and $H_{k+1}(x_1, x_2) = (H_k x_1 + H_k x_2,\, H_k x_1 - H_k x_2)$, and define the scale-invariant fourth-moment concentration ratio
+\begin{equation}
+\label{eq:kurtosis-ratio}
+\kappa_4(x) \;=\; \frac{2^k \|x\|_4^4}{\|x\|_2^4}.
+\end{equation}
+
+\begin{theorem}[Walsh--Hadamard Kurtosis Collapse]
+\label{thm:hadamard}
+For every integer $k \ge 0$ and every vector $x \in \mathbb{Q}^{2^k}$, the Walsh--Hadamard transform satisfies $\|H_k x\|_2^2 = 2^k \|x\|_2^2$. Moreover, on the $1$-sparse outlier spike $e_0 = (1, 0, \dots, 0) \in \mathbb{Q}^{2^k}$, the fourth-moment concentration collapses from $\kappa_4(e_0) = 2^k$ to $\kappa_4(H_k e_0) = 1$, specializing to $8 \mapsto 1$ under $H_8$ ($k = 3$) and $64 \mapsto 1$ under $H_{64}$ ($k = 6$).
+\end{theorem}
+
+\begin{proof}
+Induction on $k$ using the coordinatewise parallelogram identity $\|a + b\|_2^2 + \|a - b\|_2^2 = 2(\|a\|_2^2 + \|b\|_2^2)$ proves $\|H_k x\|_2^2 = 2^k \|x\|_2^2$. By the same induction, $H_k e_0 = (1,\dots,1) \in \mathbb{Q}^{2^k}$, which satisfies $\|H_k e_0\|_2^2 = 2^k$ and $\|H_k e_0\|_4^4 = 2^k$, yielding $\kappa_4(H_k e_0) = 2^k \cdot 2^k / (2^k)^2 = 1$ while $\kappa_4(e_0) = 2^k$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Notice an important geometric consequence of Theorem~\ref{thm:hadamard} that reappears directly in Section~\ref{sec:transformer}: a pure $1$-sparse spike collapses not to a Gaussian (where $\kappa_4 = 3$, excess kurtosis $0$), but to a flat hypercube vertex with $\kappa_4 = 1$ (excess kurtosis $-2$). When a single extreme outlier dominates a $64$-channel key vector, $H_{64} D$ pushes the rotated distribution into the platykurtic regime ($\kappa_4 < 3$), subtly favoring product hypercubes over spherical shells at the lowest bit rate.
+
+\subsection{Kernel Throughput}
+\label{subsec:kernels}
+
+To quantify the systems trade-off behind Theorems~\ref{thm:e8-shells}--\ref{thm:hadamard}, we implemented all three bijective codecs alongside an ARM64 NEON \code{float32x4\_t} Conway--Sloane $E_8$ nearest-point encoder and verified exact roundtrips before timing~\cite{pollard2026repo}. The NEON encoder matches unrolled scalar \code{f32} on all $16{,}384$ test blocks, the $2$-bit flat LUT passes all $56{,}881$ rank/unrank roundtrips, the DP shell codec passes $6{,}000$ roundtrips across $2$--$4$ bits, and the Voronoi codec passes an exhaustive $65{,}536$-point bijection check at $m = 4$ plus $4{,}096$ checks each at $m \in \{8, 16\}$.
+
+Table~\ref{tab:kernels} and Figure~\ref{fig:e8-codecs} report single-thread \code{aarch64} NEON throughput over $2.097\text{M}$ weights ($0.524\text{M}$ for DP unranking). Hardware NEON speeds up the Conway--Sloane encoder by $2.91\times$ over scalar \code{f64}. At $2$ bits, the $455\,\mathrm{KB}$ flat LUT outpaces $4$-bit NormalFloat (NF4) LUT decode~\cite{dettmers2023} by $3.28\times$ because one $16$-bit fetch unpacks eight weights simultaneously. At $3$ and $4$ bits, exact DP shell unranking slows sharply, whereas arithmetic Voronoi $E_8 / 16 E_8$ NEON decoding recovers a $4.15\times$ speedup with zero large table. In full streaming quantize-and-reconstruct pipelines, $H_{64}$ plus NEON $E_8$ trails scalar $4$-bit NF4 by $1.92\times$, delineating where flat-table decode beats streaming scalar formats.
+
+\begin{table}[tb]
+\centering
+\caption{Single-thread \code{aarch64} NEON and scalar codec kernel throughput over $2.097\text{M}$ weights ($0.524\text{M}$ weights for DP unranking)~\cite{pollard2026repo}.}
+\label{tab:kernels}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Kernel & Category & Bits & Elapsed (ms) & Throughput (M wt/s) \\
+\midrule
+$E_8$ Conway--Sloane scalar \code{f64} & Encode kernel & $2$ & $3.78$ & $555.1$ \\
+$E_8$ Conway--Sloane unrolled \code{f32} & Encode kernel & $2$ & $2.07$ & $1{,}013.5$ \\
+$E_8$ Conway--Sloane NEON \code{f32x4} & Encode kernel & $2$ & $1.30$ & $1{,}617.7$ \\
+$E_8$ $2$-bit flat LUT ($455\,\mathrm{KB}$) & Inference decode & $2$ & $0.17$ & $12{,}177.9$ \\
+NF4 $4$-bit scalar LUT & Inference decode & $4$ & $0.57$ & $3{,}710.1$ \\
+$E_8 / 16 E_8$ Voronoi NEON decode & Inference decode & $4$ & $6.21$ & $337.6$ \\
+$E_8$ $3$-bit DP shell unranking ($K{=}22$) & Inference decode & $3$ & $5.48$ & $95.8$ \\
+$E_8$ $4$-bit DP shell unranking ($K{=}89$) & Inference decode & $4$ & $6.44$ & $81.4$ \\
+$H_{64} + E_8$ NEON \code{f32} pipeline & Streaming quant + recon & $2$ & $7.02$ & $298.7$ \\
+QLoRA NF4 \code{f32} pipeline & Streaming quant + recon & $4$ & $3.66$ & $572.3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.84, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(a) $E_8$ shell capacity vs.\ bit budgets};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.55, 3.35);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.35) -- (7.20, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=south east] at (7.22, 0.38) {$b$ (bits/wt)};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.35) -- (0.85, 3.12);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.92, 3.04) {$\log_2 N$};
+
+    \foreach \x/\lbl in {1.65/1, 3.30/2, 4.95/3, 6.60/4} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 2.95);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {\lbl};
+    }
+    \foreach \y/\lbl in {0.93/8, 1.51/16, 2.08/24, 2.66/32} {
+      \draw[twZincRule, line width=0.4pt] (0.85, \y) -- (7.00, \y);
+      \draw[twZinc, line width=0.5pt] (0.79, \y) -- (0.91, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.75, \y) {\lbl};
+    }
+
+    \draw[twZinc, dashed, line width=0.9pt] (1.30, 0.80) -- (6.95, 2.78);
+    \node[font=\scriptsize, text=twZinc, anchor=south east] at (6.98, 2.82) {$2^{8b}$ ceiling};
+
+    \draw[twEmerald, line width=1.45pt] (1.65, 0.92) -- (3.30, 1.49) -- (4.95, 2.08) -- (6.60, 2.66);
+    \foreach \x/\y in {1.65/0.92, 3.30/1.49, 4.95/2.08, 6.60/2.66} {
+      \fill[twEmerald] (\x, \y) circle (2.3pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north west] at (1.72, 0.89) {$K{=}1$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north west] at (3.37, 1.46) {$K{=}5$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north west] at (5.02, 2.04) {$K{=}22$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north] at (6.72, 2.48) {$K{=}89$};
+
+    \foreach \x/\y in {1.65/1.16, 3.30/1.57, 4.95/2.10, 6.60/2.67} {
+      \draw[twPink, fill=white, line width=0.9pt] (\x, \y) circle (1.7pt);
+    }
+    \draw[twPink, line width=0.55pt] (1.72, 1.24) -- (2.05, 1.72);
+    \node[font=\scriptsize, text=twPink, anchor=south west, fill=white, inner sep=0.6pt] at (1.05, 1.74) {$N_{E_8}(2K{+}2)$ overflow};
+
+    \node[font=\scriptsize, text=twBlue, anchor=west, fill=white, inner sep=0.8pt] at (1.05, 2.68) {$455\,\mathrm{KB}$ LUT ($b{=}2$)};
+    \node[font=\scriptsize, text=twBlue, anchor=west, fill=white, inner sep=0.8pt] at (1.05, 2.38) {$411\,\mathrm{KB}$ DP ($b{\le}4$)};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.70, -0.24) {Utilization: $94.1\%$, $86.8\%$, $99.6\%$, $96.8\%$ across $b=1$--$4$};
+  \end{scope}
+
+  \begin{scope}[xshift=8.25cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(b) Single-thread NEON throughput};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.75, 3.35);
+
+    \foreach \x/\lbl in {3.33/10^2, 4.88/10^3, 6.43/10^4} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 3.05);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {$\lbl$};
+    }
+    \draw[twZinc, line width=0.7pt] (2.55, 0.35) -- (2.55, 3.08);
+    \draw[twZinc, ->, line width=0.7pt] (2.55, 0.35) -- (7.45, 0.35);
+
+    \fill[twEmerald] (2.55, 2.75) rectangle (6.57, 2.97);
+    \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 2.86) {$E_8$ $2\mathrm{b}$ flat LUT};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (6.61, 2.86) {$12.2\mathrm{k}$};
+
+    \fill[twZinc] (2.55, 2.38) rectangle (5.76, 2.60);
+    \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 2.49) {NF4 $4\mathrm{b}$ LUT};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (5.80, 2.49) {$3.71\mathrm{k}$};
+
+    \fill[twViolet] (2.55, 2.01) rectangle (5.21, 2.23);
+    \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 2.12) {$E_8$ NEON enc.};
+    \node[font=\scriptsize, text=twViolet, anchor=west] at (5.25, 2.12) {$1.62\mathrm{k}$};
+
+    \fill[twZinc] (2.55, 1.64) rectangle (4.50, 1.86);
+    \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 1.75) {NF4 streaming};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (4.54, 1.75) {$572$};
+
+    \fill[twBlue] (2.55, 1.27) rectangle (4.15, 1.49);
+    \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 1.38) {$E_8$ $4\mathrm{b}$ Voronoi};
+    \node[font=\scriptsize, text=twBlue, anchor=west] at (4.19, 1.38) {$338$};
+
+    \fill[twViolet] (2.55, 0.90) rectangle (4.06, 1.12);
+    \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 1.01) {$H_{64}{+}E_8$ stream};
+    \node[font=\scriptsize, text=twViolet, anchor=west] at (4.10, 1.01) {$299$};
+
+    \fill[twPink] (2.55, 0.53) rectangle (3.19, 0.75);
+    \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 0.64) {$E_8$ $4\mathrm{b}$ DP};
+    \node[font=\scriptsize, text=twPink, anchor=west] at (3.23, 0.64) {$81$};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {Log scale in M weights/s (Table~\ref{tab:kernels})};
+  \end{scope}
+\end{tikzpicture}
+\caption{$E_8$ codebook scaling and live hardware throughput. (a)~Spherical-shell populations $N_{E_8}(2K)$ match $8b$-bit block ceilings tightly across $1$--$4$ bits per weight while exposing the cache-table cliff above $b = 2$. (b)~On \code{aarch64} NEON, $2$-bit flat LUT decode exceeds NF4 by $3.28\times$, whereas $4$-bit Voronoi arithmetic decode beats DP unranking by $4.15\times$ with zero large table.}
+\label{fig:e8-codecs}
+\end{figure}

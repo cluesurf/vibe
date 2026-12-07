@@ -1,0 +1,67 @@
+\section{Discrete Persistence}
+\label{sec:persistence}
+
+Single-trajectory Lorentz constraints govern coherent propagation, yet a discrete unitary substrate must also sustain localized structure against ballistic dispersal and continuous error injection without phenomenological rate envelopes. On a flat lattice, exported error entropy fills any bounded cavity in polynomial time and reflects back onto the encoded register~\cite{landauer1961}. On the hyperbolic honeycomb $\{3,4,3,4\}$, exponential shell branching alters the physical capacity of the surrounding bath.
+
+\subsection{Hyperbolic Export}
+\label{subsec:hyperbolic-export}
+
+Constructing the Coxeter reflection group of $\{3,4,3,4\}$ in exact integer $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ arithmetic yields finite combinatorial balls $B_2$ ($481$ docks: $|S_0| = 1$, $|S_1| = 24$, $|S_2| = 456$) and $B_3$ ($8{,}857$ docks, $|S_3| = 8{,}376$). Direct adjacency checks confirm zero bipartite violations, exact degree $24$ on every interior dock, outward facet fractions of $23/24 = 95.83\%$ ($S_1 \to S_2$) and $94.96\%$ ($S_2 \to S_3$), and shell ratio $|S_3|/|S_2| = 18.368 > 18$. Every dock $d \in B_3$ holds a strictly discrete $24$-port $\mathbb{F}_3$ scratch-wake register taking values $0$ (cold empty) or $1, 2$ (hot exported syndrome trit), with zero continuous floating-point envelopes anywhere in the dynamics.
+
+\begin{theorem}[Exponential Export and Cavity Saturation]
+\label{thm:hyperbolic-export}
+Write $|\partial B_r|$ for the $\{3,4,3,4\}$ Coxeter ball shell counts ($|\partial B_1| = 24$, $|\partial B_2| = 456$, $|\partial B_3| = 8{,}376$). (1)~For every shell depth $D \ge 0$, exact shell capacity obeys $|\partial B_{D+1}| \ge 24 \cdot 18^D$, so exporting $s \le 6$ syndrome trits per beat satisfies
+\begin{equation}
+\label{eq:export-capacity}
+s \cdot \bigl(4 \cdot 18^D\bigr) \;\le\; 24 \cdot 18^D \;\le\; |\partial B_{D+1}|,
+\end{equation}
+guaranteeing strictly zero port congestion at every depth $D$. (2)~Conversely, in any closed finite cavity of port capacity $C_{\mathrm{box}}$ with zero outward escape and $s \ge 1$ trapped syndrome trits per beat, the iterated trapped count $q_t = t s$ strictly exceeds $C_{\mathrm{box}}$ for every beat $t > C_{\mathrm{box}}$.
+\end{theorem}
+
+\begin{proof}
+The exact $\{3,4,3,4\}$ shell recurrence enforces $|\partial B_{D+2}| \ge 18 |\partial B_{D+1}|$ for all $D \ge 0$. Induction from $|\partial B_1| = 24$ yields $|\partial B_{D+1}| \ge 24 \cdot 18^D$, and $s \le 6$ implies $4s \le 24$. Part~(2) follows by induction on $q_{t+1} = q_t + s$ from $q_0 = 0$, giving $q_t = t s \ge t > C_{\mathrm{box}}$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Ternary Decoding}
+\label{subsec:ternary-decoding}
+
+On the central dock $S_0$ and three local template mirrors in $S_1$, we encode discrete $\mathbb{F}_3^{24}$ codewords in the exact Hermitian-self-orthogonal $[[24, 18, 3]]_3$ $GF(3)$ symplectic stabilizer code ($0$ symplectic violations, $192/192$ unique weight-$1$ Pauli syndromes, $48/48$ unique weight-$1$ $X$ syndromes). Map each trit $x \in \mathbb{F}_3$ to its balanced tone $\tau(0) = 0$, $\tau(1) = +1$, $\tau(2) = -1$ with charge-conjugation flip $C(x) = (-x) \bmod 3$. On four designated central slots $(s_0, s_1, s_2, s_3)$, define the microscopic chiral observable
+\begin{equation}
+\label{eq:microscopic-codd}
+V_{\mathrm{odd}}(w) \;=\; \bigl(\tau(w_{s_0}) + \tau(w_{s_1}) + \tau(w_{s_2}) + \tau(w_{s_3})\bigr)\,\bigl|\tau(w_{s_0})\,\tau(w_{s_1})\,\tau(w_{s_2})\,\tau(w_{s_3})\bigr| \in \{-4, 0, +4\}.
+\end{equation}
+
+\begin{theorem}[Ternary Conjugation and Persistence]
+\label{thm:ternary-codd}
+For the balanced ternary tone map $\tau$, flip $C(x) = (-x) \bmod 3$, and chiral observable~\eqref{eq:microscopic-codd}: (1)~in $\mathbb{Z}[\zeta_6]$, $\bar{\zeta}_6 \zeta_6 = 1$ and $\bar{\zeta}_6 \ne \zeta_6$, while on $\mathbb{F}_3$, $C(C(x)) = x$, $\tau(C(x)) = -\tau(x)$, and $V_{\mathrm{odd}}(C(w)) = -V_{\mathrm{odd}}(w)$ for all $w \in \mathbb{F}_3^{24}$, (2)~$C$ preserves every $GF(3)$ parity check ($\sum_j h_j w_j \equiv 0 \pmod{3}$ implies $\sum_j h_j C(w_j) \equiv 0 \pmod{3}$), mapping valid $[[24, 18, 3]]_3$ codewords into valid codewords, and (3)~for every $T \ge 40$, $V_0 > 0$, and $r \in [0, 1/4]$, the bare cycle mean $\bar{V}_{\mathrm{bare}} = T^{-1} \sum_{t=0}^{T-1} V_0 r^t$ obeys
+\begin{equation}
+\label{eq:cycle-mean-sep}
+\bar{V}_{\mathrm{bare}} \;\le\; \frac{4}{3 T} V_0, \qquad 26\,\bar{V}_{\mathrm{bare}} \;<\; \frac{7}{8} V_0.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Part~(1) checks all three residues of $\mathbb{F}_3$, noting that four negations preserve the product inside $|\cdot|$ while negating the sum. Part~(2) applies $(x + C(x)) \bmod 3 = 0$ term by term. For~(3), $(1 - r)\sum_{t=0}^{T-1} r^t = 1 - r^T \le 1$ with $1 - r \ge 3/4$ gives $\sum_{t=0}^{T-1} r^t \le 4/3$, and $T \ge 40$ enforces $26 \cdot 4/(3 T) \le 104/120 < 7/8$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+We run the discrete automaton over $T = 48$ beats on $B_3$ ($8{,}857$ docks), injecting weight-$1$ $GF(3)$ faults on normal beats plus four $8$-slot structural shocks at beats $t = 8, 20, 32, 44$ that corrupt two chiral central slots simultaneously, along with a $16$-seed burst ensemble.
+
+\begin{table}[tb]
+\centering
+\caption{Microscopic discrete $\mathbb{F}_3$ automaton persistence on $\{3,4,3,4\}$ over $T = 48$ beats with weight-$1$ faults and four $8$-slot shocks~\cite{pollard2026repo}. Zero continuous rate envelopes appear in any run.}
+\label{tab:microscopic-self}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Automaton regime & Final acc. & Mean acc. & Logical fid. & $\bar{V}/V_0$ & Congestion & Exported trits \\
+\midrule
+Unmodified bare unitary ($B_2$) & N/A & $c_4(48){=}5.11{\times}10^{-7}$ & N/A & $0.00806$ & N/A & N/A \\
+Open passive $[[24,18,3]]_3$ ($B_3$) & $0.1250$ & $0.4280$ & $0.1458$ & $0.1667$ & $0$ & $1{,}074$ \\
+Open active + $S_1$ mirrors ($B_3$) & $1.0000$ & $1.0000$ & $1.0000$ & $1.0000$ & $0$ & $1{,}110$ \\
+Closed reflective cavity ($B_1$) & $0.2917$ & $0.3898$ & $0.0625$ & $0.1458$ & $88$ ($t{=}5$) & $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:microscopic-self} isolates each mechanism. Bare unitary dispersal on $B_2$ drops co-location to $c_4(2) = 0.3049$ and $c_4(48) = 5.11 \times 10^{-7}$. Open passive decoding repairs $7$ weight-$1$ faults before $t = 8$ without congestion, then fails on multi-slot shocks ($3/24$ final accuracy). Pairing selective cold-port export with discrete per-trit majority-vote rebuilds from three local $S_1$ mirrors holds exact $24/24$ slot accuracy, $1.0000$ logical fidelity across $48/48$ distinct $\mathbb{F}_3^{18}$ states ($44$ repairs, $4$ rebuilds), $\bar{V}/V_0 = 1.0000$ ($124.1\times$ bare), zero $C$-conjugation error, zero congestion, and peak occupancies of $0.3015\%$ ($S_2$) and $0.0164\%$ ($S_3$). All $16$ burst seeds match $1.0000$ accuracy with zero congestion. By contrast, a closed reflective $B_1$ ($25$-dock) cavity saturates at $t = 5$, triggering $88$ congestion events and $892$ backflow collisions. Autonomous self-assembly of the error-correcting boundary from bare unitary evolution remains open.

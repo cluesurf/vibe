@@ -1,0 +1,113 @@
+\section{Cyclotomic Lattices}
+\label{sec:cyclotomic}
+
+Shifting from Euclidean quantization lattices to algebraic lattices used in post-quantum cryptography, we analyze Module-LWE~\cite{langlois2015} over the $3$-adic cyclotomic tower $R_r = \mathbb{Z}[x] / (\Phi_{3^r}(x))$, focusing on the degree-$486$ ring $R_6 = \mathbb{Z}[x] / (\Phi_{729}(x))$. Two mathematical foundations govern any concrete security audit over $R_6$: exact linear splitting of $\Phi_{729}(x)$ modulo primes $q$ for fast polynomial multiplication, and structural monotonicity of primal and dual lattice-reduction inequalities under changes in modulus, noise width, and module rank.
+
+\subsection{Conductor Splitting}
+\label{subsec:splitting}
+
+For every integer $m \ge 1$, the $3$-adic cyclotomic polynomial is the trinomial
+\begin{equation}
+\label{eq:phi3-trinomial}
+\Phi_{3m}(x) \;=\; x^{2m} + x^m + 1,
+\end{equation}
+specializing at $m = 243 = 3^5$ to $\Phi_{729}(x) = x^{486} + x^{243} + 1$. Complete linear splitting of $\Phi_{729}(x)$ over the finite field $\mathbb{F}_q$ requires $\mathbb{F}_q^\times$ to contain a primitive $729$th root of unity, so $729 \mid (q - 1)$. Because every cryptographic modulus $q$ is an odd prime, divisibility by $729$ automatically forces divisibility by $2 \cdot 729 = 1458$, supplying negative wrapped convolutions at no extra arithmetic cost.
+
+\begin{theorem}[$\Phi_{729}$ Factorization and NTT Splitting]
+\label{thm:phi729-ntt}
+Over the $3$-adic cyclotomic tower:
+\begin{enumerate}
+\item For every commutative ring $R$, integer $m \ge 1$, and element $x \in R$,
+\begin{equation}
+\label{eq:phi3-factor}
+(x^m - 1)(x^{2m} + x^m + 1) \;=\; x^{3m} - 1,
+\qquad
+(x^{243} - 1)\,\Phi_{729}(x) \;=\; x^{729} - 1.
+\end{equation}
+\item The conductor and Euler totient satisfy $729 = 3^6$ and $\varphi(729) = 2 \cdot 3^5 = 486$.
+\item For every odd integer $q$, $q \equiv 1 \pmod{729}$ holds if and only if $q \equiv 1 \pmod{1458}$.
+\item Over any integral domain $R$, if $g \in R$ satisfies $g^{729} = 1$ and $g^{243} \ne 1$, then $\Phi_{729}(g^r) = 0$ for every integer $r$ with $3 \nmid r$, yielding $486$ roots across $1 \le r < 729$.
+\item The four moduli $q \in \{2{,}917,\; 64{,}153,\; 1{,}043{,}929,\; 8{,}379{,}127\}$ nearest to $2^{12}$, $2^{16}$, $2^{20}$, and $2^{23}$ all satisfy $q \equiv 1 \pmod{1458}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding $(x^m - 1)(x^{2m} + x^m + 1)$ gives~\eqref{eq:phi3-factor} identically in any commutative ring. Because $\gcd(k, 3^6) = 1$ holds if and only if $3 \nmid k$, every block of three consecutive integers contributes exactly two coprime residues, so induction over $243$ blocks proves $\varphi(729) = 2 \cdot 243 = 486$. For odd $q$, $q - 1$ is even, so $729 \mid (q - 1)$ is equivalent to $1458 \mid (q - 1)$. Given $g^{729} = 1$ and $g^{243} \ne 1$ in an integral domain, substituting $x = g^r$ into~\eqref{eq:phi3-factor} at $m = 243$ yields $((g^r)^{243} - 1)\Phi_{729}(g^r) = 0$. If $r \equiv 1 \pmod{3}$, then $(g^r)^{243} = g^{243} \ne 1$. If $r \equiv 2 \pmod{3}$, then $(g^r)^{243} = (g^{243})^2$, which cannot equal $1$ because multiplying by $g^{243}$ would force $g^{243} = (g^{243})^3 = g^{729} = 1$. Since $R$ has no zero divisors, $\Phi_{729}(g^r) = 0$. Direct modular arithmetic verifies all four residues modulo $1458$. Formalized constructively in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Deterministic arithmetic verification confirms that all four residues in Theorem~\ref{thm:phi729-ntt}(5) are prime and supplies explicit primitive $729$th roots of unity: $g = 81$ modulo $2{,}917$, $g = 23{,}298$ modulo $64{,}153$, $g = 876{,}956$ modulo $1{,}043{,}929$, and $g = 6{,}063{,}827$ modulo $8{,}379{,}127$~\cite{pollard2026repo}. In each field $\mathbb{F}_q$, the ring $R_6 / q R_6$ splits completely into $486$ linear factors, supporting radix-$3$ and mixed-radix NTT evaluation with degree-two splitting overhead matching power-of-two rings.
+
+\subsection{Lattice Estimators}
+\label{subsec:estimators}
+
+A Module-LWE instance of rank $k$ over a degree-$n$ cyclotomic ring embeds into a secret dimension $N = k n$ modulo $q$ with secret standard deviation $\sigma_s$, error standard deviation $\sigma_e$, imbalance ratio $\zeta = \sigma_e / \sigma_s$, and up to $m_{\max}$ public samples. Rather than relying on single-line heuristics, we implement the standard Albrecht--Player--Scott, ADPS16, and FIPS~203 primal uSVP and sieve-amortized dual and hybrid-dual BKZ estimators~\cite{albrecht2015,alkim2016newhope,chen2011bkz,fips203}.
+
+For BKZ blocksize $\beta \ge 50$, the ball-volume root Hermite factor $\delta_0(\beta)$ follows the Chen--Nguyen asymptotic formula~\cite{chen2011bkz}
+\begin{equation}
+\label{eq:delta0}
+\delta_0(\beta) \;=\; \left(\frac{(\pi \beta)^{1/\beta}\,\beta}{2 \pi e}\right)^{\!1 / (2(\beta - 1))},
+\end{equation}
+with empirical log-linear interpolation across Chen's small-blocksize anchors for $2 \le \beta < 50$. Under the Geometric Series Assumption (GSA), a BKZ-$\beta$ reduced basis of dimension $d$ has Gram--Schmidt norms
+\begin{equation}
+\label{eq:gsa-profile}
+\|b_i^*\| \;=\; \delta_0(\beta)^{d - 1 - 2i}\,\det(\mathcal{L})^{1/d},
+\qquad
+0 \le i < d.
+\end{equation}
+
+In the primal uSVP attack using $m \le m_{\max}$ samples ($d = m + N + 1$), Kannan's embedding recovers the short secret-error vector whenever its projection onto the final $\beta$ Gram--Schmidt vectors falls below $\|b_{d-\beta}^*\|$. The estimator minimizes $\beta$ over all valid sample counts $1 \le m \le m_{\max}$ subject to
+\begin{equation}
+\label{eq:primal-usvp}
+\sigma_e \sqrt{\beta} \;\le\; \delta_0(\beta)^{2\beta - d - 1} \left(q^m \zeta^N\right)^{1/d}.
+\end{equation}
+
+In the dual and hybrid-dual BKZ attack, an adversary guesses $h$ secret coordinates (effective dimension $N_{\mathrm{eff}} = N - h$, total lattice dimension $d = m + N_{\mathrm{eff}}$) and finds a short dual vector of length $\ell$ achieving distinguishing advantage $\varepsilon$:
+\begin{equation}
+\label{eq:dual-len}
+\ell \;=\; \delta_0(\beta)^{d - 1}\!\left(\frac{q}{\zeta}\right)^{\!N_{\mathrm{eff}}/d},
+\qquad
+\varepsilon \;=\; 4 \exp\!\left(-2\pi^2\!\left(\frac{\ell \sigma_e}{q}\right)^{\!2}\right).
+\end{equation}
+Distinguishing requires $R = \max(1, \varepsilon^{-2})$ short vectors, while one BKZ-$\beta$ sieving call amortizes $2^{0.2075\beta}$ short vectors~\cite{alkim2016newhope,becker2016sieve}. Minimizing over $(\beta, m, h)$ yields the classical Core-SVP bit cost and progressive-BKZ gate count~\cite{fips203}:
+\begin{align}
+\label{eq:dual-cost}
+C_{\mathrm{dual}}(\beta, m, h) &\;=\; 0.292\,\beta + \max\!\bigl(0,\, \log_2(1/\varepsilon^2) - 0.2075\,\beta\bigr) + \frac{h}{2}\,H(s), \nonumber\\
+C_{\mathrm{gates}} &\;=\; C_{\mathrm{class}} + 16.4 + \log_2(8 d),
+\end{align}
+where $H(s) = \max\!\bigl(1.585,\, \log_2(\sqrt{2\pi e}\,\sigma_s)\bigr)$ is the coordinate entropy and the factor $1/2$ models meet-in-the-middle guessing. Alongside classical Core-SVP ($0.292\,\beta$~\cite{becker2016sieve}), we report Quantum Core-SVP ($0.265\,\beta$~\cite{alkim2016newhope}) and Chailloux--Loyer Quantum Core-SVP ($0.257\,\beta$~\cite{chailloux2021}).
+
+\subsection{Projection Monotonicity}
+\label{subsec:monotonicity}
+
+Clearing fractional exponents in~\eqref{eq:primal-usvp} at balanced noise ($\sigma_s = \sigma_e = \sigma$, $\zeta = 1$) by raising both sides to the integer power $2d$ and multiplying by $\delta^{2d(d+1)}$ produces the exact rational polynomial predicate
+\begin{equation}
+\label{eq:primal-poly}
+\mathcal{P}(\sigma, \delta, q, \beta, d, m) \;\;:\;\;\;
+\sigma^{2d}\,\beta^d\,\delta^{2d(d+1)} \;\le\; \delta^{4d\beta}\,q^{2m}.
+\end{equation}
+Verifying two structural invariants of~\eqref{eq:gsa-profile} and~\eqref{eq:primal-poly} guarantees that the numerical trends in Section~\ref{sec:audit} follow from exact algebra rather than numerical artifacts.
+
+\begin{theorem}[GSA Volume Conservation and uSVP Monotonicity]
+\label{thm:gsa-usvp}
+For every lattice dimension $d \ge 0$ and every rational root Hermite factor $\delta \ne 0$:
+\begin{enumerate}
+\item The GSA exponents cancel identically and the relative Gram--Schmidt factors conserve lattice volume:
+\begin{equation}
+\label{eq:gsa-vol}
+\sum_{i=0}^{d-1} (d - 1 - 2i) \;=\; 0,
+\qquad
+\prod_{i=0}^{d-1} \delta^{d - 1 - i} (\delta^{-1})^i \;=\; 1.
+\end{equation}
+\item In the cleared primal uSVP inequality~\eqref{eq:primal-poly}, feasibility is monotone non-decreasing in the modulus $q$ (for $0 \le q_1 \le q_2$, $\mathcal{P}(\sigma, \delta, q_1, \beta, d, m) \implies \mathcal{P}(\sigma, \delta, q_2, \beta, d, m)$), monotone non-increasing in the noise width $\sigma$ (for $0 \le \sigma_1 \le \sigma_2$, $\mathcal{P}(\sigma_2, \delta, q, \beta, d, m) \implies \mathcal{P}(\sigma_1, \delta, q, \beta, d, m)$), and monotone non-increasing in the lattice dimension $d$ whenever $\sigma, \beta, \delta, q \ge 1$:
+\begin{equation}
+\label{eq:usvp-dim-mono}
+\mathcal{P}(\sigma, \delta, q, \beta, d + 1, m) \;\implies\; \mathcal{P}(\sigma, \delta, q, \beta, d, m).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Induction on $d$ proves the exponent sum in~\eqref{eq:gsa-vol} vanishes identically, equating the reverse and forward index sums. Combining factors therefore collapses the product in~\eqref{eq:gsa-vol} to a power of $\delta \delta^{-1} = 1$, conserving $\det(\mathcal{L})$. Monotonicity in $q$ and $\sigma$ follows directly from power monotonicity on $\mathbb{Q}_{\ge 0}$. For~\eqref{eq:usvp-dim-mono}, let $L_d = \sigma^{2d}\beta^d\delta^{2d(d+1)}$ and $R_d = \delta^{4d\beta} q^{2m}$. Because $\delta \ge 1$ and $2(d+1)d(d+1) \le 2(d+1)(d+2)d$, we have $L_d^{d+1} \le L_{d+1}^d$. Similarly, $q \ge 1$ and $2md \le 2m(d+1)$ give $R_{d+1}^d \le R_d^{d+1}$. Raising the hypothesis $L_{d+1} \le R_{d+1}$ to the $d$th power chains into $L_d^{d+1} \le R_d^{d+1}$, and strict monotonicity of $t \mapsto t^{d+1}$ on $\mathbb{Q}_{\ge 0}$ forces $L_d \le R_d$. Formalized constructively in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Theorem~\ref{thm:gsa-usvp} explains the exact geometry of the $\Phi_{729}$ security cliff mapped next: increasing modulus $q$ relaxes~\eqref{eq:primal-poly} and lowers the required BKZ blocksize $\beta$, whereas raising noise $\sigma$ or module rank $k$ (which enlarges $d$) strictly tightens~\eqref{eq:primal-poly} and drives $\beta$ upward.

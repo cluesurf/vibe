@@ -1,0 +1,132 @@
+\section{Homological Surgery}
+\label{sec:surgery}
+
+Universal fault-tolerant computation on a high-rate qLDPC memory requires joint multi-logical Pauli measurements (such as $\bar{X}_a + \bar{X}_b$ or $\bar{X}_a + \bar{X}_b + \bar{X}_c$) to mediate entangling gates and magic-state injection. Directly measuring a weight-$w$ logical operator $M$ by coupling all $w$ data qutrits to a single ancilla creates a weight-$w$ check whose circuit depth and hook-error weight grow with code distance. Extending the Cohen--Kim--Bartlett--Brown (CKBB) homological bridge~\cite{cohen2022} to ternary codes over $\mathbb{F}_3$ replaces this single dense check by an $L$-layer ancilla complex whose check weights stay strictly $O(1)$, independent of both $w$ and $L$.
+
+\subsection{Ternary Bridge}
+\label{subsec:ternary-bridge}
+
+Consider an $\mathbb{F}_3$ CSS code $(H_X, H_Z)$ on $n$ data qutrits satisfying $H_X H_Z^T = 0 \pmod{3}$, and let $M = \sum_{v=0}^{w-1} Q_v$ be a target multi-logical $X$-operator decomposed into $w$ site-disjoint single-qutrit terms $Q_v \in \mathbb{F}_3^n$. Form the induced bipartite restriction matrix $B \in \mathbb{F}_3^{m_B \times w}$ whose rows gather the restricted $Z$-checks incident on $\supp(M)$ together with weight-$2$ pure-ancilla link rows $(1, 2)$ that connect disjoint logical components so that $\ker(B) = \mathrm{span}(\mathbf{1}_w)$ over $\mathbb{F}_3$. Denote by $J_C \in \mathbb{F}_3^{m_Z \times m_B}$ the coupling indicator satisfying $Q H_Z^T = B^T J_C^T \pmod{3}$ (with $\rowWt(J_C) \le 1$ when each restricted $Z$-check maps to a unique row of $B$), and let $G_{\mathrm{loop}} \in \mathbb{F}_3^{m_{\mathrm{loop}} \times m_B}$ span $\ker(B^T)$ using short BFS-localized cycles so no spurious ancilla logicals appear.
+
+Couple $B$ to an $L$-layer ($L \ge 2$) ternary path complex with boundary matrix $P_L \in \mathbb{F}_3^{L \times (L-1)}$ given by $P_L[t, e] = 1$ for $t = e$, $2$ for $t = e + 1$, and $0$ otherwise. The surgery introduces
+\begin{equation}
+\label{eq:ckbb-ancillas}
+n_{\mathrm{anc}} = L m_B + (L - 1) w
+\end{equation}
+ancilla qutrits partitioned into $L$ check-ancilla layers $A_C$ ($L m_B$ qutrits) and $L - 1$ vertex-ancilla layers $A_V$ ($(L - 1) w$ qutrits). Over the merged register $(D, A_C, A_V)$, define the block parity-check matrices
+\begin{equation}
+\label{eq:ckbb-matrices}
+H_X' = \begin{pmatrix}
+H_X & 0 & 0 \\
+E_0 \otimes Q & I_L \otimes B^T & P_L \otimes I_w
+\end{pmatrix},
+\qquad
+H_Z' = \begin{pmatrix}
+H_Z & 2(E_0^T \otimes J_C) & 0 \\
+0 & P_L^T \otimes I_{m_B} & 2(I_{L-1} \otimes B) \\
+0 & E_0^T \otimes G_{\mathrm{loop}} & 0
+\end{pmatrix},
+\end{equation}
+where $E_0 \in \mathbb{F}_3^{L \times 1}$ selects layer $t = 0$. The factor $2 \equiv -1 \pmod{3}$ enforces oriented ternary cancellation across the boundary between data $D$ and the ancilla bulk $(A_C, A_V)$ (Figure~\ref{fig:ckbb-bridge}).
+
+\begin{theorem}[Universal $\mathbb{F}_3$ Constant-Weight CKBB Bridge]
+\label{thm:ckbb-css}
+Let $L \ge 2$ and let $(H_X, H_Z)$ be any $\mathbb{F}_3$ CSS code ($H_X H_Z^T = 0 \pmod{3}$) coupled to $(Q, B, J_C, G_{\mathrm{loop}})$ satisfying $Q H_Z^T = B^T J_C^T \pmod{3}$, $B \mathbf{1}_w = 0 \pmod{3}$, and $G_{\mathrm{loop}} B = 0 \pmod{3}$. Then the merged matrices~\eqref{eq:ckbb-matrices} satisfy: (1)~exact CSS commutation $H_X' (H_Z')^T = 0 \pmod{3}$ across all six block pairs, (2)~exact bridge-sum reconstruction, whereby summing all $L w$ bridge $X$-checks recovers $M = \sum_{v=0}^{w-1} Q_v \pmod{3}$ identically on $D$ with zero residual on every qutrit of $A_C$ and $A_V$, (3)~strict $O(1)$ check-weight ceilings independent of $w$ and $L$,
+\begin{align}
+\label{eq:ckbb-weights}
+\wt(X_0^{(i)}) &= \wt(H_X^{(i)}), &
+\wt(X_{\mathrm{bridge}}^{(t,v)}) &\le \wt(Q_v) + \colWt_v(B) + 2, \nonumber \\
+\wt(Z_0^{(r)}) &\le \wt(H_Z^{(r)}) + \rowWt_r(J_C), &
+\wt(Z_1^{(e,b)}) &\le 2 + \rowWt_b(B),
+\end{align}
+and (4)~spectator invariance, whereby every spectator logical $Z_{\mathrm{spec}}$ ($H_X Z_{\mathrm{spec}}^T = 0 \pmod{3}$) admitting an extension $u \in \mathbb{F}_3^{m_B}$ with $B^T u + Q Z_{\mathrm{spec}}^T = 0 \pmod{3}$ lifts to $Z_{\mathrm{spec}}' = [Z_{\mathrm{spec}} \mid E_0^T \otimes u \mid 0]$, commuting with every check of $H_X'$ and preserving its pairing $\langle X_{\mathrm{log}}, Z_{\mathrm{spec}}' \rangle = \langle X_{\mathrm{log}}, Z_{\mathrm{spec}} \rangle \pmod{3}$ against every data $X$-logical.
+\end{theorem}
+
+\begin{proof}
+The three blocks involving $X_0 = [H_X \mid 0 \mid 0]$ vanish from $H_X H_Z^T = 0$ and disjoint ancilla support. For $X_{\mathrm{bridge}}$ against $Z_0$, only $t = 0$ overlaps and yields $Q H_Z^T + 2 B^T J_C^T = 3 B^T J_C^T \equiv 0 \pmod{3}$. Against $Z_1$, the overlap on $A_C$ and $A_V$ is $(I_L \otimes B^T)(P_L \otimes I_{m_B}) + 2 (P_L \otimes I_w)(I_{L-1} \otimes B^T) = 3 (P_L \otimes B^T) \equiv 0 \pmod{3}$. Against $Z_{\mathrm{loop}}$, only $t = 0$ overlaps via $B^T G_{\mathrm{loop}}^T = 0$. Summing $X_{\mathrm{bridge}}$ over $(t,v)$ puts $\sum_v Q_v$ on $D$, $\sum_v B_{b,v} \equiv 0$ on $A_C$, and $\sum_t P_L[t, e] = 1 + 2 \equiv 0$ on $A_V$. Weight bounds~\eqref{eq:ckbb-weights} follow because every row and column of $P_L$ has at most two nonzero entries, and spectator invariance follows directly from $B^T u + Q Z_{\mathrm{spec}}^T = 0 \pmod{3}$ at $t = 0$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.73, transform shape]
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.35, -0.55) rectangle (14.45, 3.45);
+
+  \draw[twViolet, fill=twViolet!7, rounded corners=2.5pt, line width=1.1pt] (0.10, 0.35) rectangle (2.95, 2.85);
+  \node[font=\small\bfseries, text=twViolet] at (1.52, 2.53) {Data Block $D$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (1.52, 1.95) {$n$ qutrits\\$(H_X, H_Z)$};
+  \draw[twViolet, dashed, rounded corners=1.5pt, line width=0.7pt] (0.35, 0.56) rectangle (2.70, 1.44);
+  \node[font=\scriptsize\bfseries, text=twViolet, align=center] at (1.52, 1.00) {Target $M = \sum_v Q_v$\\weight $w$};
+
+  \draw[twBlue, fill=twBlue!8, rounded corners=2.5pt, line width=1.0pt] (4.05, 0.35) rectangle (6.20, 2.85);
+  \node[font=\small\bfseries, text=twBlue] at (5.12, 2.53) {$A_C[0]$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (5.12, 1.92) {$m_B$ check\\ancillas};
+  \draw[twEmerald, fill=twEmerald!10, rounded corners=1.5pt, line width=0.7pt] (4.22, 0.56) rectangle (6.03, 1.36);
+  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (5.12, 0.96) {$G_{\mathrm{loop}}$ ($Z$ loops)\\$u$ (spectators)};
+
+  \draw[twPink, fill=twPink!8, rounded corners=2.5pt, line width=1.0pt] (7.15, 0.62) rectangle (8.75, 2.58);
+  \node[font=\small\bfseries, text=twPink] at (7.95, 2.22) {$A_V[0]$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (7.95, 1.44) {$w$ vertex\\ancillas};
+
+  \draw[twBlue, fill=twBlue!6, rounded corners=2.5pt, line width=0.9pt] (9.65, 0.62) rectangle (11.15, 2.58);
+  \node[font=\small\bfseries, text=twBlue] at (10.40, 2.22) {$A_C[1]$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (10.40, 1.44) {$m_B$ check\\ancillas};
+
+  \node[font=\normalsize\bfseries, text=twZinc] at (11.88, 1.60) {$\cdots$};
+  \draw[twBlue, fill=twBlue!6, rounded corners=2.5pt, line width=0.9pt] (12.60, 0.62) rectangle (14.10, 2.58);
+  \node[font=\small\bfseries, text=twBlue] at (13.35, 2.22) {$A_C[L{-}1]$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (13.35, 1.44) {$m_B$ check\\ancillas};
+
+  \draw[twZincInk, <->, line width=0.9pt] (2.98, 2.10) -- (4.02, 2.10);
+  \node[font=\scriptsize, text=twZincInk, anchor=south] at (3.50, 2.15) {$2 J_C$};
+  \draw[twViolet, ->, line width=0.9pt] (2.98, 1.00) -- (4.02, 1.00);
+  \node[font=\scriptsize, text=twViolet, anchor=north] at (3.50, 0.95) {$Q, B^T$};
+
+  \draw[twZincInk, <->, line width=0.9pt] (6.23, 1.60) -- (7.12, 1.60);
+  \node[font=\scriptsize, text=twZincInk, anchor=south] at (6.68, 1.66) {$P_L, 2B$};
+
+  \draw[twZincInk, <->, line width=0.9pt] (8.78, 1.60) -- (9.62, 1.60);
+  \node[font=\scriptsize, text=twZincInk, anchor=south] at (9.20, 1.66) {$P_L^T, B^T$};
+
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}, twZinc, line width=0.7pt]
+    (4.05, 0.14) -- (14.10, 0.14);
+  \node[font=\scriptsize, text=twZinc] at (9.08, -0.26) {$L$-layer ternary path complex ($n_{\mathrm{anc}} = L m_B + (L{-}1) w$): check weights stay $O(1)$, bridge sum equals $M$ on $D$};
+\end{tikzpicture}
+\caption{Constant-weight $O(1)$ $\mathbb{F}_3$ homological bridge lattice surgery. Original $Z$-checks extend by at most one ancilla onto layer $A_C[0]$ via $2 J_C$, while $L$ check-ancilla layers $A_C$ and $L - 1$ vertex-ancilla layers $A_V$ coupled by $P_L$ and $B$ isolate the measured logical $M$ with zero ancilla residual.}
+\label{fig:ckbb-bridge}
+\end{figure}
+
+\subsection{Symplectic Merge}
+\label{subsec:symplectic-merge}
+
+The same homological bridge operates without modification on non-CSS ternary stabilizer codes whose generators mix $X$ and $Z$ Pauli terms. Writing each stabilizer $S_r$ and each site-disjoint Pauli piece $P_v$ of $M$ as a symplectic vector over $\mathbb{F}_3^{2n}$ with symplectic pairing $\langle u, v \rangle_{\mathrm{symp}} = (u_X \cdot v_Z + 2 u_Z \cdot v_X) \bmod 3$, extend $S_r$ by pure-$Z$ ancilla coupling $2 J_C$ on layer $A_C[0]$, place pure-$X$ ancilla couplings $I_L \otimes B^T$ and $P_L \otimes I_w$ on the bridge checks carrying $P_v$ at $t = 0$, and keep pure-$Z$ bulk checks $P_L^T \otimes I_{m_B}$ and $2(I_{L-1} \otimes B)$.
+
+\begin{theorem}[Non-CSS Symplectic Bridge and Rank Reduction]
+\label{thm:ckbb-noncss}
+Over $\mathbb{F}_3$: (1)~for any mutually commuting non-CSS stabilizer family $(S_r)$ and mutually commuting site-disjoint Pauli decomposition $(P_v)$ coupled through $(B, J_C)$ via $\langle P_v, S_r \rangle_{\mathrm{symp}} = (B^T J_C^T)_{v,r} \pmod{3}$, the $L$-layer merged stabilizer group $(S', X_{\mathrm{bridge}}, Z_1)$ satisfies exact symplectic commutation across all six block pairs, and (2)~on the explicit $L = 2$ CSS witness built from the $[[4, 2, 2]]_3$ code ($H_X = [1, 2, 1, 2]$, $H_Z = [1, 1, 1, 1]$) measuring $M = X_0 + 2 X_1$ ($w = 2$, $m_B = 1$, $B = [1, 2]$, $n' = 8$), the merged matrices obey $H_X' (H_Z')^T = 0 \pmod{3}$, full row independence $\mathrm{rank}(H_X') = 5$ and $\mathrm{rank}(H_Z') = 2$, exact logical dimension reduction $k' = 8 - 5 - 2 = 1 = k - 1$, zero-residual bridge-sum reconstruction of $M$, and an undisturbed spectator logical pair $(X_{\mathrm{spec}}, Z_{\mathrm{spec}})$ with $\langle X_{\mathrm{spec}}, Z_{\mathrm{spec}} \rangle = 1$.
+\end{theorem}
+
+\begin{proof}
+In~(1), the four pairs disjoint on data or sharing pure-$X$/pure-$Z$ ancilla sectors commute directly from $\langle S_{r_1}, S_{r_2} \rangle_{\mathrm{symp}} = 0$ and $\langle P_{v_1}, P_{v_2} \rangle_{\mathrm{symp}} = 0$. The cross terms $(X_{\mathrm{bridge}}, S')$ at $t = 0$ cancel as $\langle P_v, S_r \rangle_{\mathrm{symp}} + 2 (B^T J_C^T)_{v,r} \equiv 0 \pmod{3}$, and $(X_{\mathrm{bridge}}, Z_1)$ cancels as $3 P_L[t, e] B_{b,v} \equiv 0 \pmod{3}$. Part~(2) is verified by finite elimination over $\mathbb{F}_3$ on the $8$-qutrit witness. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:surgery-results} verifies Theorem~\ref{thm:ckbb-css} on three multi-logical measurements inside the compact zero-cusp Davis $120$-cell cover $M_{\mathrm{Davis}}\,\mathbb{Z}_5$ ($[[720, 176, 6]]_3$, initial check weights $w_X = w_Z = 12$) using minimal lifted cycles of weight $10$ ($w = 20$ for pairs, $w = 30$ for triples) at depth $L = 6$, alongside Theorem~\ref{thm:ckbb-noncss} on two disjoint $W(F_4)$-covariant non-CSS $[[24, 1, 8]]_3$ holographic blocks ($n = 48$, $k = 2$, target $M = \bar{X}_A + \bar{X}_B$, $w = 16$) at depth $L = 8$.
+
+\begin{table}[tb]
+\centering
+\caption{Verified constant-weight $O(1)$ $\mathbb{F}_3$ homological bridge surgeries~\cite{pollard2026repo}. Every instance attains zero commutation defects, zero-residual bridge-sum reconstruction, $100\%$ spectator preservation, and at most $+1$ original stabilizer weight increase.}
+\label{tab:surgery-results}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Surgery instance & $w / L$ & $n_{\mathrm{anc}}$ ($n'$) & $m_B$ / loops & Orig. wt & Bridge $X / Z$ & Loop & $k \to k'$ & Distance / Spec. \\
+\midrule
+$M_{\mathrm{Davis}}$ ($\bar{X}_0{+}\bar{X}_1$) & $20 / 6$ & $376$ ($1{,}096$) & $46$ / $16$ & $12{\to}12$, $12{\to}13$ & $8 / 6$ & $4$ & $176{\to}175$ & $d'{\ge}6$, $174/174$ \\
+$M_{\mathrm{Davis}}$ ($\bar{X}_2{+}\bar{X}_5$) & $20 / 6$ & $376$ ($1{,}096$) & $46$ / $16$ & $12{\to}12$, $12{\to}13$ & $8 / 6$ & $4$ & $176{\to}175$ & $d'{\ge}6$, $174/174$ \\
+$M_{\mathrm{Davis}}$ ($\bar{X}_0{+}\bar{X}_1{+}\bar{X}_2$) & $30 / 6$ & $552$ ($1{,}272$) & $67$ / $24$ & $12{\to}12$, $12{\to}13$ & $9 / 8$ & $4$ & $176{\to}175$ & $d'{\ge}6$, $173/173$ \\
+$2{\times}[[24,1,8]]_3$ (non-CSS) & $16 / 8$ & $296$ ($344$) & -- & $24{\to}25$ (symp.) & $10 / 10$ & $5$ & $2{\to}1$ & Dual $\bar{Z}_A{+}2\bar{Z}_B$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across all three Davis surgeries, original check weights grow by at most $+1$, BFS-localized loop checks remain bounded by weight $4$, every spectator logical survives undisturbed, and merged distance stays $\ge 6$. On the non-CSS holographic merge, the original stabilizer weight grows by strictly $+1$ while the extended dual logical $\bar{Z}_A + 2\bar{Z}_B$ commutes with every merged stabilizer and pairs nontrivially with $\bar{X}_A$. Constant-weight surgery thus scales cleanly to compact hyperbolic memories, shifting focus to deeper four-dimensional cover towers under full circuit-level two-qutrit noise.

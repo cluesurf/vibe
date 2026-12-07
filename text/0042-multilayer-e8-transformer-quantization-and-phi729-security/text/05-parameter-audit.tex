@@ -1,0 +1,200 @@
+\section{Security Audit}
+\label{sec:audit}
+
+Before evaluating the $3$-adic cyclotomic tower, we calibrate both independent implementations of the Primal uSVP and Dual/Hybrid-Dual BKZ estimator (in Rust and TypeScript) directly against the four standardized NIST FIPS~203 and FIPS~204 Module-LWE parameter sets~\cite{fips203,fips204}.
+
+\subsection{Standard Calibration}
+\label{subsec:calibration}
+
+All four standardized targets operate over the power-of-two cyclotomic ring $\Phi_{512}(x) = x^{256} + 1$ ($n = 256$) with secret dimension $N = 256 k$. We classify NIST security levels using the FIPS~203 progressive-BKZ gate and classical Core-SVP thresholds: Level~1 requires $\ge 143$ classical gates and $\ge 115$ classical Core-SVP bits, Level~3 requires $\ge 207$ gates and $\ge 175$ Core-SVP bits, and Level~5 requires $\ge 272$ gates and $\ge 240$ Core-SVP bits. We additionally flag whether each parameter set clears strict $128$-bit Quantum Core-SVP ($0.265\,\beta \ge 128$).
+
+As summarized in the top block of Table~\ref{tab:nist-tower} and Figure~\ref{fig:phi729-security}(b), our estimator reproduces the published NIST reference BKZ blocksizes within $0$--$3$ blocks across all four standards (and within $\le 1$ block between the Rust and TypeScript implementations), matching primal $\beta = 406$ on ML-KEM-512 and dual $\beta \in \{617, 421\}$ on ML-KEM-768 and ML-DSA-44 identically. Across all calibrated points, the optimal hybrid secret-guessing count is $h = 0$ because dense centered binomial or discrete Gaussian secrets leave pure sieve-amortized dual attacks cheaper than coordinate guessing.
+
+\begin{table}[tb]
+\centering
+\caption{Estimator calibration against NIST FIPS~203 and FIPS~204 standards (published reference blocksizes in parentheses) and audit along the $3$-adic cyclotomic tower $\Phi_9 \subset \Phi_{81} \subset \Phi_{243}$~\cite{fips203,fips204,pollard2026repo}.}
+\label{tab:nist-tower}
+\footnotesize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Target ($n, k$) & $N$ & $q$ & $\sigma$ & Primal $\beta$ & Dual $\beta$ & Core-SVP (C / Q) & Gates & Level \\
+\midrule
+ML-KEM-512 ($256, 2$) & $512$ & $3{,}329$ & $\sqrt{1.5}$ & $406$ ($406$) & $400$ ($403$) & $117.0$ / $106.2$ & $146.4$ & NIST-L1 \\
+ML-KEM-768 ($256, 3$) & $768$ & $3{,}329$ & $1.0$ & $624$ ($623$) & $617$ ($617$) & $180.2$ / $163.5$ & $210.0$ & NIST-L3 \\
+ML-KEM-1024 ($256, 4$) & $1{,}024$ & $3{,}329$ & $1.0$ & $874$ ($873$) & $865$ ($862$) & $252.6$ / $229.2$ & $282.9$ & NIST-L5 \\
+ML-DSA-44 ($256, 4$) & $1{,}024$ & $8{,}380{,}417$ & $\sqrt{2}$ & $424$ ($423$) & $421$ ($421$) & $122.9$ / $111.6$ & $153.3$ & NIST-L1 \\
+\midrule
+$\Phi_9$ ($6, 1$) & $6$ & $16{,}381$ & $1.0$ & $2$ & $2$ & $0.6$ / $0.5$ & $23.0$ & Below-L1 \\
+$\Phi_{81}$ ($54, 2$) & $108$ & $16{,}381$ & $1.0$ & $10$ & $13$ & $2.9$ / $2.7$ & $30.1$ & Below-L1 \\
+$\Phi_{243}$ ($162, 4$) & $648$ & $2^{16}$ & $2.0$ & $413$ & $409$ & $119.4$ / $108.4$ & $149.2$ & NIST-L1 \\
+$\Phi_{243}$ ($162, 6$) & $972$ & $2^{16}$ & $2.0$ & $682$ & $675$ & $197.1$ / $178.9$ & $227.5$ & NIST-L3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cyclotomic Tower}
+\label{subsec:tower}
+
+The lower block of Table~\ref{tab:nist-tower} traces hardness along the $3$-adic tower $\Phi_{3^r}(x)$ prior to $\Phi_{729}$. Both $\Phi_9$ and $\Phi_{81}$ remain strictly non-cryptographic ($\beta \le 10$). At $\Phi_{243}$ ($n = 162$, $q = 2^{16}$, $\sigma = 2$), rank $k = 4$ reaches NIST-L1 and rank $k = 6$ ($N = 972$) reaches NIST-L3, matching $\Phi_{729}$ at rank $k = 2$ because generic Module-LWE BKZ costs depend on total secret dimension $N = kn$.
+
+\subsection{Parameter Boundary}
+\label{subsec:boundary}
+
+Table~\ref{tab:phi729-sweep} and Figure~\ref{fig:phi729-security}(a) present the full $24$-point sweep over $\Phi_{729}(x) = x^{486} + x^{243} + 1$ across module ranks $k \in \{2, 3\}$ ($N \in \{972, 1{,}458\}$), modulus targets $q \in \{2^{12}, 2^{16}, 2^{20}, 2^{23}\}$ (matching the NTT-splitting primes of Theorem~\ref{thm:phi729-ntt}), and noise standard deviations $\sigma \in \{1, 2, 3\}$.
+
+\begin{table}[tb]
+\centering
+\caption{Full Primal uSVP and Dual BKZ security sweep of $\Phi_{729}(x) = x^{486} + x^{243} + 1$ across module rank $k \in \{2, 3\}$, modulus $q \in \{2^{12}, 2^{16}, 2^{20}, 2^{23}\}$, and noise $\sigma \in \{1, 2, 3\}$~\cite{pollard2026repo}.}
+\label{tab:phi729-sweep}
+\footnotesize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+$k$ ($N$) & $q$ & $\sigma$ & Primal $\beta$ & Dual $\beta$ & Class.\ SVP & Quant.\ SVP & CL Quant. & Gates & Level ($\ge 128$ Q) \\
+\midrule
+$2$ ($972$) & $2^{12}$ & $1$ & $801$ & $793$ & $231.8$ & $210.4$ & $204.0$ & $262.0$ & NIST-L3 (Yes) \\
+$2$ ($972$) & $2^{12}$ & $2$ & $967$ & $957$ & $279.4$ & $253.6$ & $245.9$ & $309.8$ & NIST-L5 (Yes) \\
+$2$ ($972$) & $2^{12}$ & $3$ & $1{,}088$ & $1{,}076$ & $314.2$ & $285.1$ & $276.5$ & $344.5$ & NIST-L5 (Yes) \\
+$2$ ($972$) & $2^{16}$ & $1$ & $585$ & $580$ & $169.4$ & $153.7$ & $149.1$ & $199.6$ & NIST-L1 (Yes) \\
+$2$ ($972$) & $2^{16}$ & $2$ & $682$ & $675$ & $197.1$ & $178.9$ & $173.5$ & $227.5$ & NIST-L3 (Yes) \\
+$2$ ($972$) & $2^{16}$ & $3$ & $750$ & $743$ & $217.0$ & $196.9$ & $191.0$ & $247.3$ & NIST-L3 (Yes) \\
+$2$ ($972$) & $2^{20}$ & $1$ & $447$ & $443$ & $129.4$ & $117.4$ & $113.9$ & $159.6$ & NIST-L1 (No) \\
+$2$ ($972$) & $2^{20}$ & $2$ & $509$ & $505$ & $147.5$ & $133.8$ & $129.8$ & $177.8$ & NIST-L1 (Yes) \\
+$2$ ($972$) & $2^{20}$ & $3$ & $552$ & $547$ & $159.7$ & $145.0$ & $140.6$ & $190.0$ & NIST-L1 (Yes) \\
+$2$ ($972$) & $2^{23}$ & $1$ & $373$ & $370$ & $108.2$ & $98.2$ & $95.2$ & $138.5$ & Below-L1 (No) \\
+$2$ ($972$) & $2^{23}$ & $2$ & $420$ & $417$ & $121.8$ & $110.5$ & $107.2$ & $152.1$ & NIST-L1 (No) \\
+$2$ ($972$) & $2^{23}$ & $3$ & $452$ & $448$ & $130.8$ & $118.7$ & $115.1$ & $161.1$ & NIST-L1 (No) \\
+\midrule
+$3$ ($1{,}458$) & $2^{12}$ & $1$ & $1{,}278$ & $1{,}267$ & $370.0$ & $335.8$ & $325.6$ & $400.7$ & NIST-L5 (Yes) \\
+$3$ ($1{,}458$) & $2^{12}$ & $2$ & $1{,}527$ & $1{,}514$ & $442.1$ & $401.2$ & $389.1$ & $472.9$ & NIST-L5 (Yes) \\
+$3$ ($1{,}458$) & $2^{12}$ & $3$ & $1{,}704$ & $1{,}688$ & $492.9$ & $447.3$ & $433.8$ & $523.8$ & NIST-L5 (Yes) \\
+$3$ ($1{,}458$) & $2^{16}$ & $1$ & $956$ & $949$ & $277.1$ & $251.5$ & $243.9$ & $307.9$ & NIST-L5 (Yes) \\
+$3$ ($1{,}458$) & $2^{16}$ & $2$ & $1{,}104$ & $1{,}095$ & $319.9$ & $290.4$ & $281.6$ & $350.8$ & NIST-L5 (Yes) \\
+$3$ ($1{,}458$) & $2^{16}$ & $3$ & $1{,}206$ & $1{,}196$ & $349.3$ & $317.0$ & $307.4$ & $380.2$ & NIST-L5 (Yes) \\
+$3$ ($1{,}458$) & $2^{20}$ & $1$ & $746$ & $741$ & $216.4$ & $196.4$ & $190.4$ & $247.2$ & NIST-L3 (Yes) \\
+$3$ ($1{,}458$) & $2^{20}$ & $2$ & $842$ & $837$ & $244.4$ & $221.8$ & $215.1$ & $275.3$ & NIST-L5 (Yes) \\
+$3$ ($1{,}458$) & $2^{20}$ & $3$ & $908$ & $901$ & $263.1$ & $238.8$ & $231.6$ & $294.0$ & NIST-L5 (Yes) \\
+$3$ ($1{,}458$) & $2^{23}$ & $1$ & $632$ & $629$ & $183.7$ & $166.7$ & $161.7$ & $214.5$ & NIST-L3 (Yes) \\
+$3$ ($1{,}458$) & $2^{23}$ & $2$ & $706$ & $701$ & $204.7$ & $185.8$ & $180.2$ & $235.6$ & NIST-L3 (Yes) \\
+$3$ ($1{,}458$) & $2^{23}$ & $3$ & $754$ & $749$ & $218.7$ & $198.5$ & $192.5$ & $249.7$ & NIST-L3 (Yes) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The sweep locates an exact deployment cliff missed by rough blocksize heuristics. At module rank $k = 2$ ($N = 972$), $\Phi_{729}$ clears NIST-L3 to NIST-L5 for $q \le 2^{16}$ and clears $128$-bit Quantum Core-SVP at $q = 2^{20}$ once $\sigma \ge 2$. Once $q$ reaches the signature-scale modulus $2^{23}$, however, $k = 2$ drops below $128$-bit Quantum Core-SVP for every tested $\sigma \in \{1, 2, 3\}$ and falls below NIST-L1 at $\sigma = 1$.
+
+Raising module rank to $k = 3$ ($N = 1{,}458$) closes that boundary completely, in exact accordance with Theorem~\ref{thm:gsa-usvp}. Even at $q = 2^{23}$ and $\sigma = 1$, rank $k = 3$ clears NIST-L3 with headroom above ML-KEM-768, and across $q \le 2^{16}$ as well as $(q = 2^{20}, \sigma \ge 2)$ it reaches NIST-L5 under all three Core-SVP cost models, including the tighter Chailloux--Loyer quantum sieving exponent.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.84, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(a) $\Phi_{729}$ Quantum Core-SVP bits vs.\ $\log_2 q$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.55, 3.35);
+
+    \fill[twPink!9] (0.90, 0.35) rectangle (7.05, 0.72);
+    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.35) -- (7.35, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=north east] at (7.42, 0.26) {$\log_2 q$};
+    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.35) -- (0.90, 3.12);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.98, 3.04) {Q bits};
+
+    \foreach \x/\lbl in {1.15/12, 3.08/16, 5.01/20, 6.46/23} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 2.95);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {\lbl};
+    }
+    \foreach \y/\lbl in {0.53/100, 1.21/200, 1.89/300, 2.57/400} {
+      \draw[twZincRule, line width=0.4pt] (0.90, \y) -- (7.05, \y);
+      \draw[twZinc, line width=0.5pt] (0.84, \y) -- (0.96, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.80, \y) {\lbl};
+    }
+
+    \draw[twPink, dashed, line width=0.9pt] (0.90, 0.72) -- (7.05, 0.72);
+    \draw[twZinc, dotted, line width=0.85pt] (0.90, 0.96) -- (7.05, 0.96);
+
+    % k=3 band (sigma 1..3)
+    \fill[twEmerald!16]
+      (1.15, 2.13) -- (3.08, 1.56) -- (5.01, 1.19) -- (6.46, 0.98) --
+      (6.46, 1.20) -- (5.01, 1.47) -- (3.08, 2.00) -- (1.15, 2.89) -- cycle;
+    \draw[twEmerald, line width=1.45pt] (1.15, 2.58) -- (3.08, 1.82) -- (5.01, 1.36) -- (6.46, 1.11);
+    \foreach \x/\y in {1.15/2.58, 3.08/1.82, 5.01/1.36, 6.46/1.11} {\fill[twEmerald] (\x,\y) circle (2.2pt);}
+
+    % k=2 band (sigma 1..3)
+    \fill[twBlue!15]
+      (1.15, 1.28) -- (3.08, 0.90) -- (5.01, 0.65) -- (6.46, 0.52) --
+      (6.46, 0.66) -- (5.01, 0.84) -- (3.08, 1.19) -- (1.15, 1.79) -- cycle;
+    \draw[twBlue, line width=1.35pt] (1.15, 1.57) -- (3.08, 1.07) -- (5.01, 0.76) -- (6.46, 0.60);
+    \foreach \x/\y in {1.15/1.57, 3.08/1.07, 5.01/0.76, 6.46/0.60} {\fill[twBlue] (\x,\y) circle (2.1pt);}
+
+    % Threshold labels drawn ON TOP in empty white space
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=north west] at (1.02, 0.70) {$128$-bit Q};
+    \node[font=\scriptsize, text=twZinc, anchor=south west, fill=white, inner sep=0.5pt] at (3.65, 0.98) {ML-KEM-768};
+
+    % Clean upper-right legend box (zero crossings)
+    \fill[white] (4.05, 2.38) rectangle (7.28, 3.12);
+    \draw[twZincRule, line width=0.5pt] (4.05, 2.38) rectangle (7.28, 3.12);
+    \draw[twEmerald, line width=1.45pt] (4.18, 2.90) -- (4.50, 2.90);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (4.56, 2.90) {$k = 3$ ($N = 1{,}458$)};
+    \draw[twBlue, line width=1.35pt] (4.18, 2.60) -- (4.50, 2.60);
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (4.56, 2.60) {$k = 2$ ($N = 972$)};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {Solid lines: $\sigma = 2$, shaded bands: $\sigma \in [1, 3]$};
+  \end{scope}
+
+  \begin{scope}[xshift=8.25cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(b) NIST FIPS 203/204 calibration ($\beta$)};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.75, 3.35);
+
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (7.40, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=north east] at (7.42, 0.28) {$\beta_{\mathrm{ref}}$};
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (1.00, 3.15);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.08, 3.10) {$\beta_{\mathrm{est}}$};
+
+    \foreach \v/\x in {400/1.55, 600/3.70, 800/5.85} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 2.95);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {\v};
+    }
+    \foreach \v/\y in {400/0.60, 600/1.51, 800/2.42} {
+      \draw[twZincRule, line width=0.4pt] (1.00, \y) -- (7.20, \y);
+      \draw[twZinc, line width=0.5pt] (0.94, \y) -- (1.06, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.90, \y) {\v};
+    }
+
+    \draw[twZinc, dashed, line width=0.85pt] (1.10, 0.40) -- (7.05, 2.93);
+
+    % Primal circles (twViolet)
+    \fill[twViolet] (1.61, 0.63) circle (2.3pt);
+    \fill[twViolet] (1.80, 0.71) circle (2.3pt);
+    \fill[twViolet] (3.95, 1.62) circle (2.3pt);
+    \fill[twViolet] (6.63, 2.76) circle (2.3pt);
+
+    % Dual squares (twEmerald)
+    \fill[twEmerald] (1.55, 0.57) rectangle ++(3.8pt, 3.8pt);
+    \fill[twEmerald] (1.74, 0.66) rectangle ++(3.8pt, 3.8pt);
+    \fill[twEmerald] (3.85, 1.55) rectangle ++(3.8pt, 3.8pt);
+    \fill[twEmerald] (6.48, 2.68) rectangle ++(3.8pt, 3.8pt);
+
+    % Clean non-overlapping callouts
+    \draw[twZinc, line width=0.45pt] (1.80, 0.78) -- (1.80, 1.15);
+    \node[font=\scriptsize, text=twZincInk, anchor=south, fill=white, inner sep=0.6pt] at (1.92, 1.15) {ML-DSA-44};
+    \draw[twZinc, line width=0.45pt] (1.66, 0.60) -- (2.25, 0.54);
+    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=0.6pt] at (2.26, 0.54) {ML-KEM-512};
+    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=0.6pt] at (4.18, 1.52) {ML-KEM-768};
+    \node[font=\scriptsize, text=twZincInk, anchor=east, fill=white, inner sep=0.6pt] at (6.30, 2.75) {ML-KEM-1024};
+
+    % Legend top left
+    \fill[white] (1.18, 2.15) rectangle (3.48, 2.86);
+    \draw[twZincRule, line width=0.5pt] (1.18, 2.15) rectangle (3.48, 2.86);
+    \fill[twViolet] (1.36, 2.66) circle (2.2pt);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (1.50, 2.66) {Primal uSVP};
+    \fill[twEmerald] (1.30, 2.29) rectangle ++(4.2pt, 4.2pt);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (1.50, 2.35) {Dual BKZ};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (4.10, -0.24) {Maximum discrepancy $|\beta_{\mathrm{est}} - \beta_{\mathrm{ref}}| \le 3$ blocks};
+  \end{scope}
+\end{tikzpicture}
+\caption{Post-quantum lattice security audit of $\Phi_{729}$. (a)~At rank $k = 2$, increasing $q$ to $2^{23}$ drives every tested $\sigma \in \{1, 2, 3\}$ below $128$-bit Quantum Core-SVP, whereas raising module rank to $k = 3$ restores full NIST-L3/L5 margins above ML-KEM-768. (b)~Primal and dual blocksize estimates match published NIST FIPS~203/204 targets within $0$--$3$ blocks.}
+\label{fig:phi729-security}
+\end{figure}

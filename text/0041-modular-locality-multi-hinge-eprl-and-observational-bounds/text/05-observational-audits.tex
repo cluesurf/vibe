@@ -1,0 +1,167 @@
+\section{Observational Audits}
+\label{sec:obs}
+
+Two archival empirical regimes test macroscopic boundaries directly against public datasets: near-horizon gravitational-wave ringdown echoes in LIGO/Virgo/KAGRA (LVK) strain~\cite{abbott2016gw150914,abbott2023gwtc3} and deep-sulcus cortical attenuation plus inter-hemispheric unity discriminators across four public OpenNeuro human electrophysiology cohorts.
+
+\subsection{Ringdown Echoes}
+\label{subsec:ringdown-echoes}
+
+Replacing a classical Kerr horizon at proper Planck distance $\ell_{\mathrm{Pl}}$ outside $r_+$ traps quasinormal ringdown pulses inside a tortoise-coordinate cavity whose round-trip echo delay grows monotonically with spin $a_* \in [0, 1)$~\cite{cardoso2016}.
+
+\begin{theorem}[Kerr Echo Delay and Matched-Filter Optimality]
+\label{thm:kerr-matched}
+For remnant mass $M > 0$, logarithmic ratio $L = \ln(M/M_{\mathrm{Pl}}) > 0$, and spin $a_* \in [0, 1)$, define
+\begin{equation}
+\label{eq:kerr-delay}
+\Delta t_{\mathrm{echo}}(M, a_*, L) \;=\; 4 M \!\left(1 + \frac{1}{\sqrt{1 - a_*^2}}\right) L,
+\qquad
+f_n \;=\; \frac{n}{\Delta t_{\mathrm{echo}}}.
+\end{equation}
+Then: (1)~$\Delta t_{\mathrm{echo}}$ reduces to $8 M L$ at $a_* = 0$, increases strictly on $[0, 1)$, diverges as $a_* \to 1^-$, and generates uniform comb spacing $f_{n+1} - f_n = 1/\Delta t_{\mathrm{echo}}$, (2)~any non-negative PSD weights $w_k \ge 0$ obey the matched-filter Cauchy--Schwarz bound $\langle x | y \rangle_w^2 \le \langle x | x \rangle_w \langle y | y \rangle_w$ with saturation at $x = c y$, and (3)~the calibrated $90\%$ reflectivity bound $|R_{90}|(\mathrm{SNR}_{\mathrm{rd}}) = \rho_{90}/(g_{\mathrm{geom}}\,\mathrm{SNR}_{\mathrm{rd}})$ scales inversely with detector gain $G > 0$.
+\end{theorem}
+
+\begin{proof}
+Monotonicity of $(1 - a_*^2)^{-1/2}$ yields~(1), minimizing $\sum_k w_k (t x_k - y_k)^2 \ge 0$ over $t$ proves~(2), and algebraic cancellation yields~(3). Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Rotating Kerr echo delays, Rindler cavity agreement, comb frequency $f_{\mathrm{echo}}$, ringdown frequency $f_{220}$, and projected $90\%$ reflectivity bounds across six GWTC remnants~\cite{abbott2023gwtc3,pollard2026repo}.}
+\label{tab:gwtc-catalog}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Event & $M_{f,\mathrm{src}}\,(M_\odot)$ & $z$ & $a_*$ & $\Delta t_{\mathrm{det}}$ (ms) & Rind.\ diff. & $f_{\mathrm{echo}}$ / $f_{220}$ (Hz) & $|R|_{90}$ LVK / ET / CE \\
+\midrule
+GW150914 & $63.1$ & $0.09$ & $0.69$ & $295.46$ & $0.12\%$ & $3.385$ / $249.3$ & $0.220$ / $0.022$ / $0.015$ \\
+GW170814 & $53.2$ & $0.13$ & $0.72$ & $264.19$ & $0.12\%$ & $3.785$ / $292.3$ & $0.322$ / $0.032$ / $0.021$ \\
+GW190521 & $147.4$ & $0.56$ & $0.72$ & $1{,}021.81$ & $0.12\%$ & $0.979$ / $76.4$ & $0.203$ / $0.020$ / $0.014$ \\
+GW190814 & $25.7$ & $0.05$ & $0.28$ & $98.40$ & $0.11\%$ & $10.162$ / $498.6$ & $0.518$ / $0.052$ / $0.035$ \\
+GW200129 & $60.2$ & $0.18$ & $0.73$ & $315.45$ & $0.13\%$ & $3.170$ / $249.4$ & $0.199$ / $0.020$ / $0.013$ \\
+GW200224 & $68.7$ & $0.32$ & $0.73$ & $403.28$ & $0.13\%$ & $2.480$ / $195.4$ & $0.252$ / $0.025$ / $0.017$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Across all six GWTC remnants in Table~\ref{tab:gwtc-catalog},~\eqref{eq:kerr-delay} matches the polar Rindler cavity delay ($a_{\mathrm{vol},1} = 2\sqrt{3\ln 3}\,\ell_{\mathrm{Pl}}$) within $0.13\%$. Auditing the official GWOSC $4{,}096\,\mathrm{Hz}$, $32\,\mathrm{s}$ H1 and L1 GW150914 strain releases recovers physical O1 noise ($7.70 \times 10^{-24}$ and $8.21 \times 10^{-24}\,\mathrm{Hz}^{-1/2}$ at $150\,\mathrm{Hz}$) and confirms the live merger at H1--L1 lag $+7.32\,\mathrm{ms}$ ($r = -0.726$, post-peak ringdown network SNR $13.32$). Filtering the $2.0\,\mathrm{s}$ post-merger window with a $K = 5$ damped echo template ($100$--$400\,\mathrm{Hz}$, alternating $\pi$ flips) yields $\rho_{\mathrm{H1}} = 1.061$, $\rho_{\mathrm{L1}} = 0.882$, $\rho_{\mathrm{coh}} = 0.886$, and comb ratio $0.744$. Calibrating against $500$ off-source H1/L1 time slides (mean $1.208$, $90$th pct.\ $2.089$ matching Rayleigh $1.253$ and $2.146$) confirms a null result ($p_{\mathrm{emp}} = 0.635$) with Bayesian $90\%$ bound $|R_H|_{90\%} \le 0.107$. Off-source echo injections recover reflectivities linearly without bias (Figure~\ref{fig:obs-audits}(a)), placing $5\sigma$ reach at $|R_H| \ge 0.027$ for Einstein Telescope ($10\times$) and $\ge 0.018$ for Cosmic Explorer ($15\times$).
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.84, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.45) {(a) GW150914 echo injection recovery};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.45, 3.22);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (6.90, 0.35) node[right, font=\scriptsize] {$R_{\mathrm{inj}}$};
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (0.95, 3.00);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.03, 2.92) {$\hat{R}_{\mathrm{LVK}}$};
+
+    \foreach \x/\lbl in {1.15/0.0, 2.50/0.25, 3.85/0.50, 5.20/0.75, 6.55/1.00} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 2.80);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {\lbl};
+    }
+    \foreach \y/\lbl in {0.35/0.0, 0.9375/0.25, 1.525/0.50, 2.1125/0.75, 2.70/1.00} {
+      \draw[twZincRule, line width=0.4pt] (0.95, \y) -- (6.75, \y);
+      \draw[twZinc, line width=0.5pt] (0.89, \y) -- (1.01, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.85, \y) {\lbl};
+    }
+
+    \draw[twZinc, dashed, line width=0.9pt] (1.15, 0.35) -- (6.55, 2.70);
+    \draw[twViolet, line width=1.45pt]
+      (1.15, 0.389) -- (2.50, 0.885) -- (3.85, 1.468) -- (5.20, 2.044) -- (6.55, 2.618);
+    \foreach \x/\y in {1.15/0.389, 2.50/0.885, 3.85/1.468, 5.20/2.044, 6.55/2.618} {
+      \fill[twViolet] (\x, \y) circle (2.2pt);
+    }
+
+    \fill[twPink!14] (1.15, 0.35) rectangle (1.73, 2.70);
+    \draw[twPink, dashed, line width=1.0pt] (1.73, 0.35) -- (1.73, 2.70);
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=west, fill=white, inner sep=0.8pt] at (1.82, 2.54) {$|R_H|_{90\%}\le 0.107$};
+    \node[font=\scriptsize, text=twEmerald, anchor=west, fill=white, inner sep=0.8pt] at (1.82, 2.18) {ET $5\sigma$: $0.027$, CE: $0.018$};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.75, -0.27) {Null on-source $p_{\mathrm{emp}} = 0.635$ ($500$ H1/L1 slides)};
+  \end{scope}
+
+  \begin{scope}[xshift=7.85cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.45) {(b) Callosotomy regime separation};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.45, 3.22);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (6.90, 0.35) node[right, font=\scriptsize] {$\mathrm{TE}$};
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (0.95, 3.00);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.03, 2.92) {$\Delta\mathrm{PCI}$};
+
+    \foreach \x/\lbl in {1.15/0.00, 2.85/0.08, 4.55/0.16, 6.25/0.24} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 2.80);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {\lbl};
+    }
+    \foreach \y/\lbl in {0.35/0.00, 1.12/0.07, 1.89/0.14, 2.66/0.21} {
+      \draw[twZincRule, line width=0.4pt] (0.95, \y) -- (6.75, \y);
+      \draw[twZinc, line width=0.5pt] (0.89, \y) -- (1.01, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.85, \y) {\lbl};
+    }
+
+    \fill[twPink!16] (1.16, 0.38) circle (5pt);
+    \fill[twPink] (1.16, 0.38) circle (2.4pt);
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=south west, fill=white, inner sep=0.8pt] at (1.30, 0.46) {Split ($g_c{=}0$)};
+
+    \fill[twBlue!18] (1.94, 1.58) ellipse (0.28cm and 0.14cm);
+    \fill[twBlue] (1.94, 1.58) circle (2.4pt);
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west, fill=white, inner sep=0.8pt] at (2.28, 1.58) {Nested ($g_c{=}0.14$)};
+
+    \fill[twEmerald!18] (5.64, 2.44) ellipse (0.32cm and 0.15cm);
+    \fill[twEmerald] (5.64, 2.44) circle (2.4pt);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=south east, fill=white, inner sep=0.8pt] at (5.38, 2.52) {Unified ($g_c{=}0.55$)};
+
+    \draw[twZinc, dotted, line width=0.9pt] (1.16, 0.38) -- (1.94, 1.58) -- (5.64, 2.44);
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.75, -0.27) {Pairwise ROC $\mathrm{AUC} = 1.000$ ($N=30$/regime)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Archival gravitational-wave and neural audits. (a)~Off-source GW150914 injections recover reflectivity linearly while on-source strain bounds $|R_H|_{90\%} \le 0.107$. (b)~Coupled two-hemisphere dynamics anchored to OpenNeuro scales separate Split, Nested, and Unified regimes.}
+\label{fig:obs-audits}
+\end{figure}
+
+\subsection{Neural Bounds}
+\label{subsec:neural-bounds}
+
+Empirical tests of deep cortical valence asymmetry and inter-hemispheric unity face two quantitative constraints: skull volume-conduction attenuation of folded sulcal dipoles~\cite{nunez2006eeg} and distinguishing split, nested, and unified hemispheric regimes via transfer entropy~\cite{schreiber2000te}, phase-locking value ($\mathrm{PLV}$), and bipartite perturbational complexity surplus $\Delta\mathrm{PCI} = \mathrm{PCI}_{\mathrm{whole}} - (\mathrm{PCI}_L + \mathrm{PCI}_R)$~\cite{casali2013pci}.
+
+\begin{theorem}[Electrophysiological Scaling and Unity Partition]
+\label{thm:neural-bounds}
+(1)~For linear-Gaussian channels ($\mu_{\mathrm{scalp}} = \mu_0 / A_{\mathrm{att}}$, $\mu_{\mathrm{sEEG}} = R_{\mathrm{ret}}\,\mu_0$, noise $\sigma > 0$, effect $d_{\mathrm{ch}} = \mu_{\mathrm{ch}}/\sigma$), $d_{\mathrm{sEEG}} / d_{\mathrm{scalp}} = A_{\mathrm{att}} R_{\mathrm{ret}}$, the $N$-sample $z$-test satisfies $\sqrt{N}\,d_{\mathrm{eff}} \ge z_{\mathrm{sum}} \iff N \ge (z_{\mathrm{sum}}/d_{\mathrm{eff}})^2$, and the required sample-size ratio obeys
+\begin{equation}
+\label{eq:seeg-sample-ratio}
+\frac{N_{\mathrm{scalp}}}{N_{\mathrm{sEEG}}} \;=\; \bigl(A_{\mathrm{att}}\, R_{\mathrm{ret}}\bigr)^2,
+\end{equation}
+exceeding $400\times$ whenever $A_{\mathrm{att}} \ge 20$ and $R_{\mathrm{ret}} \ge 1$.
+(2)~For $\mathrm{TE} = \tfrac{1}{2}\ln(v_{\mathrm{red}} / v_{\mathrm{full}})$ and $\Delta\mathrm{PCI}$, independent split hemispheres satisfy $\mathrm{TE} = \Delta\mathrm{PCI} = 0$, while $\mathrm{TE} > 0 \iff v_{\mathrm{full}} < v_{\mathrm{red}}$. For positive thresholds $(t_{\mathrm{mid}}, d_{\mathrm{mid}})$, $p_{\mathrm{lo}} < p_{\mathrm{hi}}$, and positive weights, the Split, Nested, and Unified regimes are pairwise disjoint and strictly ordered in composite score.
+\end{theorem}
+
+\begin{proof}
+Substituting $d_{\mathrm{ch}} = \mu_{\mathrm{ch}}/\sigma$ and monotonicity of $\sqrt{N}$ proves~\eqref{eq:seeg-sample-ratio} and the $400\times$ bound. Positivity of $\ln(v_{\mathrm{red}}/v_{\mathrm{full}})$ and strict threshold ordering prove~(2). Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Auditing OpenNeuro affective scalp cohorts \code{ds002721} ($N = 31$, $t = -0.360$) and \code{ds003751} ($N = 18$, $t = +0.348$) confirms a pooled $N = 49$ frontal alpha asymmetry (FAA) null (Stouffer $Z = -0.076$, $p = 0.939$). Solving the three-shell concentric-sphere Maxwell problem ($r = 80, 85, 92\,\mathrm{mm}$, $\sigma = 0.33, 0.0042, 0.33\,\mathrm{S/m}$, residual $3.55 \times 10^{-15}$) explains this null: opposing $3.5\,\mathrm{mm}$ deep sulcal walls at $r = 55\,\mathrm{mm}$ suffer $20.87\times$ tangential scalp attenuation ($30.15\times$ radial), whereas a $2\,\mathrm{mm}$ bipolar sEEG shaft retains $105.5\%$. At $d_{\mathrm{cortical}} = 0.70$ and $\alpha = 0.005$, exact Neyman--Pearson power requires $N_{\mathrm{sEEG}} = 28$ ($80\%$) versus $N_{\mathrm{scalp}} = 11{,}831$ ($422.5\times$ ratio, matching $A_{\mathrm{att}}^2 = 435.5$), with $0/200$ surrogate false positives and $100\%$ sEEG power versus $0\%$--$7\%$ scalp power on $1.5\%$--$3.0\%$ injected asymmetries. Anchoring intact inter-hemispheric scales to OpenNeuro \code{ds004541} and \code{ds005620} (Table~\ref{tab:neural-summary}), the coupled $\mathrm{AR}(2)$ plus Kuramoto ensemble separates Split, Nested, and Unified regimes with pairwise ROC $\mathrm{AUC} = 1.000$ (Cohen's $d = 18.4, 30.5, 64.5$), while $200$ phase-randomized surrogates collapse Unified $\mathrm{TE}$ by $23\times$ to $0.0092\,\mathrm{nats}$.
+
+\begin{table}[tb]
+\centering
+\caption{OpenNeuro archival baselines (\code{ds002721}, \code{ds003751}, \code{ds004541}, \code{ds005620}) and three-regime callosotomy discrimination ($N = 30$/regime, pairwise $\mathrm{AUC} = 1.000$)~\cite{pollard2026repo}.}
+\label{tab:neural-summary}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabularx}{\textwidth}{@{}lccc>{\raggedright\arraybackslash}X@{}}
+\toprule
+Cohort / regime & Sample & Primary observable & Secondary observable & Result \\
+\midrule
+\code{ds002721} + \code{ds003751} & $N = 49$ & FAA $Z = -0.076$ & $p = 0.939$ & Cross-lab scalp null \\
+$3$-shell Maxwell ($55\,\mathrm{mm}$) & Tang.\ / sEEG & $A_{\mathrm{att}} = 20.87\times$ & $R_{\mathrm{ret}} = 105.5\%$ & $N_{\mathrm{scalp}}/N_{\mathrm{sEEG}} = 422.5\times$ \\
+\code{ds004541} / \code{ds005620} & $N = 7$ / $12$ & $\mathrm{MI} = 1.27$--$1.30$ & $\mathrm{GMFP} = 2.95 \to 1.97$ & Intact surgical / TMS \\
+\midrule
+Split ($g_c = 0.00$) & $N = 30$ & $\mathrm{TE} = 0.00024$ & $\mathrm{PLV} = 0.066$, $\Delta\mathrm{PCI} = 0$ & Score $0.070 \pm 0.029$ \\
+Nested ($g_c = 0.14$) & $N = 30$ & $\mathrm{TE} = 0.0371$ & $\mathrm{PLV} = 0.530$, $\Delta\mathrm{PCI} = 0.112$ & Score $2.018 \pm 0.147$ \\
+Unified ($g_c = 0.55$) & $N = 30$ & $\mathrm{TE} = 0.2115$ & $\mathrm{PLV} = 0.799$, $\Delta\mathrm{PCI} = 0.190$ & Score $6.297 \pm 0.133$ \\
+\bottomrule
+\end{tabularx}
+\end{table}

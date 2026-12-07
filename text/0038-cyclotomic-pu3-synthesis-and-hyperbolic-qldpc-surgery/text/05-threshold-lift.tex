@@ -1,0 +1,158 @@
+\section{Threshold Lift}
+\label{sec:lift}
+
+When both primal and dual meta-checks remain strictly constant weight, as on the flat four-dimensional $D_4$ honeycomb $\{3,3,4,3\}$ (triangular $2$-cells, primal weight-$8$ edge checks $H_X$, dual weight-$4$ tetrahedral checks $H_Z$, degree-$24$ vertex meta-checks $M_X$, and degree-$16$ $24$-cell meta-checks $M_Z$), circuit-level performance is governed instead by mid-circuit hook geometry and decoder quality. Benchmarking $L \in \{2, 3, 4, 5\}$ ($512$, $2{,}592$, $8{,}192$, and $20{,}000$ data qutrits) isolates how far a low baseline threshold reflects suboptimal scheduling and decoding rather than the code itself.
+
+\subsection{Hemisphere Scheduling}
+\label{subsec:hemisphere}
+
+On flat four-dimensional $D_4$, each primal edge sits at the center of an octahedral link of eight incident triangular faces. Under arbitrary face ordering during $\mathrm{SUM}_3$ syndrome extraction, a mid-circuit step-$4$ ancilla fault propagates to four scattered faces whose dual boundary splits across eight $Z$-checks (dual-syndrome weight $8$). Ordering the eight faces into two contiguous antipodal four-face hemispheres of the octahedral edge link confines the step-$4$ hook support to a single equatorial belt whose dual boundary has weight strictly $4$.
+
+This contiguous-hemisphere ordering preserves exact zero-collision edge-disjoint parallel layers ($8$ $X$-layers, $4$ $Z$-layers, zero collisions, saturating $T \ge \max(m, \Delta_{\mathrm{data}})$ from Theorem~\ref{thm:single-shot-algebra}) while halving worst-case mid-circuit hook dual-syndrome weight from $8$ to $4$. Pairing this schedule with three algorithmic upgrades completes the upgraded single-shot pipeline:
+
+\paragraph{Serial meta-check repair.}
+Ten sweeps of serial (layered) damped ternary belief propagation coupled to local order-$2$ two-edge charge-annihilating OSD and belief-weighted geodesic matching replace six-iteration parallel belief propagation on both $M_X$ (degree $24$) and $M_Z$ (degree $16$), maintaining zero violated meta-checks after repair across every trial.
+
+\paragraph{Soft-syndrome data decoding.}
+Soft-syndrome serial damped ternary belief propagation on $H_X$ and $H_Z$, followed by belief-guided residual peeling and triangle Peierls polish, replaces greedy Peierls alone during both noisy rounds and the ideal final closing projection.
+
+\paragraph{Symmetric local hook contraction.}
+An $O(1)$ local six-edge tetrahedral $Z$-hook contraction pass in the primal $M_X$ sector complements twelve-tetrahedron octahedral $X$-hook contraction in the dual $M_Z$ sector, suppressing residual mid-circuit hooks before data decoding.
+
+\subsection{Operating Bands}
+\label{subsec:operating-bands}
+
+We compare the baseline decoder (arbitrary face order, six-iteration parallel belief propagation, greedy Peierls) against the upgraded pipeline under the identical $80$-Pauli two-qutrit $\mathrm{SUM}_3$ noise model over $R = 5$ rounds ($N = 160$ trials for $L \in \{2, 3, 4\}$ and $N = 80$ for $L = 5$). At $p = 0$, every size and mode records $0.0\%$ logical failure and zero violated meta-checks.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.68, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.72) {(a) Flat $4\mathrm{D}$ $D_4$ primal $M_X$ sector ($R{=}5$)};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.58) rectangle (7.50, 3.46);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.25) -- (7.10, 0.25);
+    \node[font=\scriptsize, text=twZinc, anchor=north east] at (7.10, 0.12) {$p\ (\%)$};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.25) -- (0.85, 3.18);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.93, 3.09) {Logical failure};
+
+    \foreach \xv/\lbl in {1.49/0.18, 2.38/0.22, 3.26/0.26, 4.15/0.30, 5.25/0.35, 6.36/0.40} {
+      \draw[twZincRule, line width=0.4pt] (\xv, 0.25) -- (\xv, 2.98);
+      \draw[twZinc, line width=0.5pt] (\xv, 0.19) -- (\xv, 0.31);
+      \node[font=\scriptsize, text=twZinc] at (\xv, -0.04) {\lbl};
+    }
+    \foreach \yv/\lbl in {0.25/0.0, 0.93/0.25, 1.62/0.50, 2.30/0.75, 2.98/1.0} {
+      \draw[twZincRule, line width=0.4pt] (0.85, \yv) -- (6.80, \yv);
+      \draw[twZinc, line width=0.5pt] (0.79, \yv) -- (0.91, \yv);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.75, \yv) {\lbl};
+    }
+
+    \fill[twEmerald!12] (3.93, 0.25) rectangle (4.81, 2.98);
+    \draw[twEmerald, dotted, line width=0.8pt] (3.93, 0.25) -- (3.93, 2.98);
+    \draw[twEmerald, dotted, line width=0.8pt] (4.81, 0.25) -- (4.81, 2.98);
+    \node[font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=0.7pt] at (4.37, 2.84) {$[0.29,0.33]\%$};
+
+    \draw[twPink, dashed, line width=1.25pt]
+      (1.49, 0.37) -- (2.38, 1.21) -- (3.26, 2.67) -- (4.15, 2.96);
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=east] at (3.18, 2.55) {Base $L{=}4$};
+
+    \draw[twZinc, line width=1.05pt]
+      (1.49, 0.32) -- (2.38, 0.37) -- (3.26, 0.81) -- (4.15, 0.63) -- (5.25, 1.21) -- (6.36, 1.89);
+
+    \draw[twBlue, line width=1.2pt]
+      (1.49, 0.28) -- (2.38, 0.32) -- (3.26, 0.37) -- (4.15, 0.71) -- (5.25, 1.36) -- (6.36, 2.57);
+
+    \draw[twViolet, line width=1.35pt]
+      (1.49, 0.25) -- (2.38, 0.25) -- (3.26, 0.28) -- (4.15, 0.69) -- (5.25, 1.67) -- (6.36, 2.78);
+
+    \draw[twEmerald, line width=1.45pt]
+      (1.49, 0.25) -- (2.38, 0.25) -- (3.26, 0.25) -- (4.15, 0.45) -- (5.25, 1.92) -- (6.36, 2.88);
+    \foreach \px/\py in {1.49/0.25, 2.38/0.25, 3.26/0.25, 4.15/0.45, 5.25/1.92, 6.36/2.88} {
+      \fill[twEmerald] (\px, \py) circle (2.1pt);
+    }
+
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (5.38, 2.26) {Upg. $L{=}5$};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (5.45, 1.48) {Upg. $L{=}2$};
+    \node[font=\scriptsize, text=twZinc] at (3.85, -0.36) {Positive finite-size stability through $L = 5$ ($20{,}000$ qutrits)};
+  \end{scope}
+
+  \begin{scope}[xshift=8.10cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.72) {(b) Flat $4\mathrm{D}$ $D_4$ dual $M_Z$ sector ($R{=}5$)};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.58) rectangle (7.45, 3.46);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.25) -- (7.05, 0.25);
+    \node[font=\scriptsize, text=twZinc, anchor=north east] at (7.05, 0.12) {$p\ (\%)$};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.25) -- (0.85, 3.18);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.93, 3.09) {Logical failure};
+
+    \foreach \xv/\lbl in {1.10/0.30, 2.13/0.40, 3.15/0.50, 4.70/0.65, 6.24/0.80} {
+      \draw[twZincRule, line width=0.4pt] (\xv, 0.25) -- (\xv, 2.98);
+      \draw[twZinc, line width=0.5pt] (\xv, 0.19) -- (\xv, 0.31);
+      \node[font=\scriptsize, text=twZinc] at (\xv, -0.04) {\lbl};
+    }
+    \foreach \yv/\lbl in {0.25/0.0, 0.93/0.25, 1.62/0.50, 2.30/0.75, 2.98/1.0} {
+      \draw[twZincRule, line width=0.4pt] (0.85, \yv) -- (6.75, \yv);
+      \draw[twZinc, line width=0.5pt] (0.79, \yv) -- (0.91, \yv);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.75, \yv) {\lbl};
+    }
+
+    \fill[twBlue!10] (3.87, 0.25) rectangle (4.90, 2.98);
+    \draw[twBlue, dotted, line width=0.8pt] (3.87, 0.25) -- (3.87, 2.98);
+    \draw[twBlue, dotted, line width=0.8pt] (4.90, 0.25) -- (4.90, 2.98);
+    \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=0.7pt] at (4.39, 2.84) {$[0.57,0.67]\%$};
+
+    \draw[twPink, dashed, line width=1.25pt]
+      (1.10, 0.25) -- (1.61, 0.30) -- (2.13, 0.57) -- (3.15, 2.55) -- (4.70, 2.98);
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=east] at (3.05, 2.40) {Base $L{=}4$};
+
+    \draw[twZinc, line width=1.05pt]
+      (1.10, 0.25) -- (2.13, 0.25) -- (3.15, 0.30) -- (4.70, 0.49) -- (6.24, 1.26);
+
+    \draw[twBlue, line width=1.2pt]
+      (1.10, 0.25) -- (3.15, 0.25) -- (4.70, 0.52) -- (6.24, 1.65);
+
+    \draw[twViolet, line width=1.35pt]
+      (1.10, 0.25) -- (3.15, 0.25) -- (4.70, 0.40) -- (6.24, 2.47);
+
+    \draw[twEmerald, line width=1.45pt]
+      (1.10, 0.25) -- (3.15, 0.25) -- (4.70, 0.42) -- (6.24, 2.91);
+    \foreach \px/\py in {1.10/0.25, 3.15/0.25, 4.70/0.42, 6.24/2.91} {
+      \fill[twEmerald] (\px, \py) circle (2.1pt);
+    }
+
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=east] at (6.12, 2.75) {Upg. $L{=}5$};
+    \node[font=\scriptsize, text=twZinc, anchor=east] at (6.15, 1.05) {Upg. $L{=}2$};
+    \node[font=\scriptsize, text=twZinc] at (3.85, -0.36) {Zero violated meta-checks after repair across every trial};
+  \end{scope}
+\end{tikzpicture}
+\caption{Flat four-dimensional $D_4$ $\{3,3,4,3\}$ single-shot logical failure rates under $80$-Pauli $\mathrm{SUM}_3$ noise across $L \in \{2, 3, 4, 5\}$~\cite{pollard2026repo}. Hemisphere scheduling, serial BP, order-$2$ OSD, and hook contraction lift (a)~primal $M_X$ to $[0.29\%, 0.33\%]$ and (b)~dual $M_Z$ to $[0.57\%, 0.67\%]$.}
+\label{fig:d4-thresholds}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Flat $4\mathrm{D}$ $D_4$ $\{3,3,4,3\}$ single-shot failure rates ($\%$) and linear threshold crossings ($R = 5$, $N = 160$ for $L \le 4$, $N = 80$ for $L = 5$)~\cite{pollard2026repo}.}
+\label{tab:d4-lift}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Noise $p$ / Crossing & Base $M_X$ ($L{=}2/3/4$) & Upg. $M_X$ ($L{=}2/3/4/5$) & Base $M_Z$ ($L{=}2/3/4$) & Upg. $M_Z$ ($L{=}2/3/4/5$) \\
+\midrule
+$p = 0.0018$ & $24.4 / 7.5 / 4.4$ & $2.5 / 1.2 / 0.0 / 0.0$ & $0.6 / 0.0 / 0.0$ & $0.0 / 0.0 / 0.0 / 0.0$ \\
+$p = 0.0022$ & $33.8 / 22.5 / 35.0$ & $4.4 / 2.5 / 0.0 / 0.0$ & $0.6 / 0.0 / 0.0$ & $0.0 / 0.0 / 0.0 / 0.0$ \\
+$p = 0.0026$ & $56.2 / 72.5 / 88.8$ & $20.6 / 4.4 / 1.2 / 0.0$ & $0.6 / 0.0 / 0.0$ & $0.0 / 0.0 / 0.0 / 0.0$ \\
+$p = 0.0030$ & $68.8 / 92.5 / 99.4$ & $13.8 / 16.9 / 16.2 / 7.5$ & $1.2 / 0.6 / 0.0$ & $0.0 / 0.0 / 0.0 / 0.0$ \\
+$p = 0.0035$ & $95.0 / 100 / 100$ & $35.0 / 40.6 / 51.9 / 61.3$ & $5.6 / 0.6 / 1.9$ & $0.0 / 0.0 / 0.0 / 0.0$ \\
+$p = 0.0050$ & $100 / 100 / 100$ & $85.0 / 100 / 100 / 100$ & $23.8 / 35.6 / 84.4$ & $1.9 / 0.0 / 0.0 / 0.0$ \\
+$p = 0.0065$ & $100 / 100 / 100$ & $99.4 / 100 / 100 / 100$ & $68.1 / 99.4 / 100$ & $8.8 / 10.0 / 5.6 / 6.2$ \\
+$p = 0.0080$ & $100 / 100 / 100$ & $100 / 100 / 100 / 100$ & $96.2 / 100 / 100$ & $36.9 / 51.2 / 81.2 / 97.5$ \\
+\midrule
+Cross $L{=}2\text{ vs }3$ & $0.236\%$ $[0.22,0.26]$ & $0.294\%$ $[0.26,0.30]$ & $0.405\%$ $[0.40,0.50]$ & $0.590\%$ $[0.50,0.65]$ \\
+Cross $L{=}3\text{ vs }4$ & $0.188\%$ $[0.18,0.22]$ & $0.303\%$ $[0.30,0.35]$ & $0.317\%$ $[0.30,0.35]$ & $0.669\%$ $[0.65,0.80]$ \\
+Cross $L{=}4\text{ vs }5$ & -- & $0.324\%$ $[0.30,0.35]$ & -- & $0.575\%$ $[0.50,0.65]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:d4-thresholds} and Table~\ref{tab:d4-lift} confirm a clean threshold lift in both sectors. In primal $M_X$, the baseline crossing drifts downward from $0.236\%$ ($L = 2$ vs. $3$) to $0.188\%$ ($L = 3$ vs. $4$), whereas the upgraded pipeline climbs steadily to $0.294\%$, $0.303\%$, and $0.324\%$ through $L = 4$ vs. $5$, establishing a lifted operating band of $[0.29\%, 0.33\%]$ with positive finite-size stability at $p = 0.0030$ ($7.5\%$ at $L = 5$, $95\%$ CI $[3.5\%, 15.4\%]$). In dual $M_Z$, the crossing lifts from $0.317\%$ to an operating band of $[0.57\%, 0.67\%]$, holding $0.0\%$ across $L = 3, 4, 5$ at $p = 0.0050$ where the baseline already reaches $84.4\%$. Together with Section~\ref{sec:towers}, these measurements establish a concrete architectural rule: once both meta-check sectors stay sparse, hemisphere-scheduled ternary single-shot decoding clears the $0.2\%$--$0.3\%$ circuit-level break-even regime without finite-size collapse up to twenty thousand physical qutrits.

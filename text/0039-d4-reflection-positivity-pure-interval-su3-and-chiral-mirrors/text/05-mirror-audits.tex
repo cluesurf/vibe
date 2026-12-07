@@ -1,0 +1,183 @@
+\section{Mirror Audits}
+\label{sec:mirror-audits}
+
+To test whether multi-fermion symmetric mass generation clears the Golterman--Shamir composite-state obstruction under live gauge links, we perform deterministic zero-pseudorandom exact diagonalization and Lanczos Lehmann spectral audits on two coupled models~\cite{pollard2026repo}: the $1+1\mathrm{D}$ $3\text{-}4\text{-}5\text{-}0$ ring with live $U(1)$ and dynamical $\mathbb{Z}_8$ gauge links, and a $3+1\mathrm{D}$ $D_4^*$ Kaplan--Shamir domain-wall slab coupled directly to an interacting two-site $\mathrm{Spin}(7)$ mirror boundary over dynamical non-Abelian $Q_8$ and $2T = \mathrm{SL}(2, 3)$ link ensembles.
+
+\subsection{Chiral Ring}
+\label{subsec:chiral-ring}
+
+On a four-site ring ($16$ complex fermion modes, $65{,}536$ Fock states), coupling $(c_0, c_1, c_2, c_3)$ to live $U(1)$ link phases $A_x$ with the point-split, inversion-symmetric Wang--Wen six-fermion operators $O_1(x, A)$ (link factor $e^{-4 i A_x}$) and $O_2(x, A)$ (link factor $e^{-2 i A_x}$) preserves both $Q_1 = 3 N_0 + 4 N_1 + 5 N_2$ and $Q_2 = 5 N_1 + 4 N_2 + 3 N_3$. Under arbitrary inhomogeneous local $U(1)$ transformations on the $1{,}360$-dimensional half-filled neutral sector $(Q_1, Q_2) = (24, 24)$, local gauge invariance holds to $6.36 \times 10^{-16}$.
+
+Direct Lanczos Lehmann spectra across balanced couplings $g = g_1 = g_2$ under antiperiodic boundary conditions (APBC), periodic boundary conditions (PBC), the unbalanced control ($g_1 = 6$, $g_2 = 0$), and dynamical $\mathbb{Z}_8$ flux integration with unquenched weights
+\begin{equation}
+\label{eq:z8-weight}
+W(\Phi_m) \,\propto\, \exp\!\Bigl(\beta_g \cos\Phi_m - \frac{1}{2} E_0(\Phi_m)\Bigr),
+\qquad
+\Phi_m \,=\, \frac{2\pi m}{8},
+\end{equation}
+expose four concrete spectral signatures (Table~\ref{tab:ring-3450} and Figure~\ref{fig:chiral-gaps}(a)).
+
+\begin{table}[tb]
+\centering
+\caption{Sparse Lanczos Lehmann audit of the $L = 4$ ($1{,}360$-dimensional neutral sector) $1+1\mathrm{D}$ $3\text{-}4\text{-}5\text{-}0$ ring across APBC couplings, PBC zero-mode gapping, the unbalanced $g_2 = 0$ control, and dynamical $\mathbb{Z}_8$ flux averaging ($\eta = 0.05$)~\cite{pollard2026repo}. Every bilinear and pairing condensate vanishes identically ($0.0$).}
+\label{tab:ring-3450}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Regime & $E_1 - E_0$ & $\Delta_1$ & $\Delta_{3f}^{(q=2)}$ & $\Delta_{3f}^{(q=3)}$ & $\Delta_{5f}$ & $A_1(0)$ & $\Var(Q_{\mathrm{extra}})$ \\
+\midrule
+APBC, $g = 0.0$ & $2.828$ & $1.414$ & $4.243$ & $4.243$ & $7.071$ & $7.95 \times 10^{-3}$ & $5.8 \times 10^{-32}$ \\
+APBC, $g = 1.0$ & $2.830$ & $1.431$ & $3.600$ & $4.155$ & $1.431$ & $7.71 \times 10^{-3}$ & $0.075$ \\
+APBC, $g = 2.0$ & $1.668$ & $1.643$ & $2.748$ & $4.028$ & $1.643$ & $5.40 \times 10^{-3}$ & $0.869$ \\
+APBC, $g = 4.0$ & $0.135$ & $3.233$ & $4.827$ & $5.912$ & $3.233$ & $8.11 \times 10^{-4}$ & $3.759$ \\
+APBC, $g = 6.0$ & $0.0386$ & $4.519$ & $7.788$ & $8.529$ & $4.519$ & $3.79 \times 10^{-4}$ & $3.935$ \\
+APBC, $g = 10.0$ & $0.00844$ & $7.324$ & $12.863$ & $13.959$ & $7.324$ & $1.42 \times 10^{-4}$ & $3.983$ \\
+APBC, $g = 16.0$ & $0.00208$ & $11.697$ & $20.408$ & $22.198$ & $11.697$ & $5.62 \times 10^{-5}$ & $3.994$ \\
+\midrule
+PBC, $g = 0.0$ & $1.8 \times 10^{-15}$ & $0.000$ & $0.000$ & $2.000$ & $4.000$ & $3.185$ & $6.1 \times 10^{-33}$ \\
+PBC, $g = 6.0$ & $3.9 \times 10^{-14}$ & $4.476$ & $7.423$ & $8.243$ & $4.476$ & $5.65 \times 10^{-4}$ & $1.050$ \\
+Unbal. ($g_1{=}6, g_2{=}0$) & $5.444$ & $4.500$ & $12.472$ & $13.903$ & $20.698$ & $6.30 \times 10^{-4}$ & $9.0 \times 10^{-32}$ \\
+\midrule
+$\mathbb{Z}_8$ avg., $\beta_g = 0.0$ & $\langle\cos\Phi\rangle = 0.002$ & $4.156$ & \multicolumn{3}{c}{$\langle\Delta_{\mathrm{comp}}\rangle = 4.837$ ($\min_\Phi = 3.474$)} & \multicolumn{2}{c}{$\langle|\RePart G_1(0)|\rangle = 5.2 \times 10^{-16}$} \\
+$\mathbb{Z}_8$ avg., $\beta_g = 4.0$ & $\langle\cos\Phi\rangle = 0.905$ & $4.280$ & \multicolumn{3}{c}{$\langle\Delta_{\mathrm{comp}}\rangle = 4.335$ ($\min_\Phi = 3.474$)} & \multicolumn{2}{c}{$\langle|\RePart G_1(0)|\rangle = 3.6 \times 10^{-16}$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Luttinger zero and composite gapping.}
+Every Dirac bilinear $|\langle c_a^\dagger c_b \rangle|$ and pairing bilinear $|\langle c_a c_b \rangle|$ vanishes identically ($0.0$) across all couplings, boundary conditions, and fluxes, while $\max_a |\RePart G_{1,a}(0)| \le 6.3 \times 10^{-15}$ confirms a Luttinger zero~\eqref{eq:luttinger-green}. At $g = 0$ under PBC, gapless zero modes sit at $\Delta_1 = 0$ alongside a massless three-fermion composite $\Psi_{3f}^{(q=+2)} = c_0^\dagger c_1^\dagger c_2$. Balanced SMG at $g = 6$ opens every single-particle channel to $\Delta_1 = 4.476$, lifts all three-fermion channels ($\Delta_{3f}^{(q=5)} = 14.088$ alongside Table~\ref{tab:ring-3450}), and locks both charge-matched five-fermion channels at $\Delta_{5f} = \Delta_1 = 4.476$. Dynamical $\mathbb{Z}_8$ flux averaging across $\beta_g \in [0, 4]$ keeps the worst-case composite gap at $\min_\Phi \Delta_{\mathrm{comp}} = 3.474$.
+
+\paragraph{Two finite-volume obstructions.}
+The exact spectrum exposes two candid obstructions. First, inside $(Q_1, Q_2) = (24, 24)$, the neutral-sector gap $E_1 - E_0$ collapses monotonically at strong APBC coupling to $0.00208$ at $g = 16$ (and $3.9 \times 10^{-14}$ under PBC at $g = 6$) as $O_1$-dominated and $O_2$-dominated dimers become quasi-degenerate to $O(t^2/g)$ on finite $L = 4$. Second, setting $g_2 = 0$ reproduces Theorem~\ref{thm:unbalanced-obstruction} dynamically: $\Var(Q_{\mathrm{extra}})$ freezes at $9.0 \times 10^{-32}$ ($1.0 \times 10^{-31}$ under PBC) versus $3.935$ when balanced.
+
+\subsection{Domain-Wall Slab}
+\label{subsec:domain-wall-slab}
+
+In $3+1\mathrm{D}$, we test a $D_4^*$ Kaplan--Shamir domain-wall slab ($L_s \in \{6, 8\}$, $M_5 = 0.6$, $r = 0.4$, zero $D_4$ quartic isotropy split versus $24$ on $\mathbb{Z}^4$) whose mirror boundary ($s = L_s - 1$) couples directly to an interacting two-site $\mathrm{Spin}(7)$ Cayley four-form cluster on eight Majorana modes (two fundamental $\mathrm{SU}(2)$ doublets). The $14$-term Cayley Hamiltonian commutes identically with every element of the finite non-Abelian $\mathrm{SU}(2)$ subgroups $Q_8$ (order $8$, commutator norm $2\sqrt{2}$) and $2T = \mathrm{SL}(2, 3)$ (order $24$) with error $0.0$. Coupling the two mirror sites by $M(U_1, U_2) = t_1 U_1 + t_2 U_2$ ($t_1 = 0.25$, $t_2 = 0.20$) inside the exact $256$-dimensional ($128$ even plus $128$ odd) Fock space generates a holonomy-dependent mirror self-energy $\Sigma_{\mathrm{mir}}(\omega, W)$ ($W = U_1 U_2^\dagger$) and three-fermion composite mirror propagators in both the on-site doublet channel $c_0^\dagger c_1 c_2$ and the inter-site channel $(c_0 c_3 - c_1 c_2) c_4$, averaged dynamically over all $64$ $Q_8 \times Q_8$ and $576$ $2T \times 2T$ link pairs (Table~\ref{tab:slab-spin7} and Figure~\ref{fig:chiral-gaps}(b)).
+
+\begin{table}[tb]
+\centering
+\caption{Coupled $D_4^*$ Kaplan--Shamir domain-wall slab and exact $256$-dimensional gauged two-site $\mathrm{Spin}(7)$ mirror audit across $2T$ holonomy classes ($g_{\mathrm{SMG}} = 0.15$), $Q_8$ coupling sweep ($L_s = 6$, $\beta_{\mathrm{gauge}} = 1.0$), and dynamical gauge-coupling sweeps~\cite{pollard2026repo}.}
+\label{tab:slab-spin7}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{Panel A: $2T = \mathrm{SL}(2, 3)$ holonomy-class splitting at $g_{\mathrm{SMG}} = 0.15$ (all $|G_1(0)| < 6 \times 10^{-16}$)}} \\
+\midrule
+Holonomy class $W = U_1 U_2^\dagger$ & $\tfrac{1}{2}\RePart\Tr(W)$ & $E_0$ & Even gap & $\Delta_1$ & $\Delta_{3f}$ & $\Delta_{\mathrm{eff}}$ \\
+\midrule
+$W = +I$ ($\Tr = +2$) & $+1.0$ & $-4.3086$ & $2.1358$ & $1.8913$ & $4.1586$ & $2.0503$ \\
+$W = \mathrm{half}_+$ ($\Tr = +1$) & $+0.5$ & $-4.2794$ & $2.1878$ & $1.9109$ & $4.1889$ & $2.0620$ \\
+$W = i$ ($\Tr = 0$) & $0.0$ & $-4.2518$ & $2.2473$ & $1.9392$ & $4.2317$ & $2.0740$ \\
+$W = \mathrm{half}_-$ ($\Tr = -1$) & $-0.5$ & $-4.2258$ & $2.3158$ & $1.9817$ & $4.2966$ & $2.0864$ \\
+$W = -I$ ($\Tr = -2$) & $-1.0$ & $-4.2012$ & $2.3957$ & $2.0745$ & $4.4512$ & $2.0993$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Panel B: Coupled slab sweeps (weak-coupling obstruction at $g_{\mathrm{SMG}} = 0.02$ vs clean SMG window)}} \\
+\midrule
+Ensemble / parameters & $\langle Z_{\mathrm{phys,pole}}\rangle$ & $\langle Z_{\mathrm{phys}}(0)\rangle$ & $\langle\Delta_{\mathrm{mir},1f}\rangle$ & $\langle\Delta_{\mathrm{mir},3f}\rangle$ & $\min \Delta_{3f}$ & Mid-gap peaks ($1f / 3f$) \\
+\midrule
+$Q_8$, $L_s = 6$, $g_{\mathrm{SMG}} = 0.00$, $\beta_g = 1$ & $0.8398$ & $0.3756$ & $0.3720$ & $1.1160$ & $0.1500$ & $0 / 0$ \\
+$Q_8$, $L_s = 6$, $g_{\mathrm{SMG}} = 0.02$, $\beta_g = 1$ & $0.8399$ & $0.3760$ & $0.3881$ & $1.1818$ & $0.5597$ & $40 / 0$ \\
+$Q_8$, $L_s = 6$, $g_{\mathrm{SMG}} = 0.05$, $\beta_g = 1$ & $0.8400$ & $0.3627$ & $0.5870$ & $1.5083$ & $1.4187$ & $0 / 0$ \\
+$Q_8$, $L_s = 6$, $g_{\mathrm{SMG}} = 0.15$, $\beta_g = 1$ & $0.8400$ & $0.3361$ & $1.9252$ & $4.2107$ & $4.1586$ & $0 / 0$ \\
+$Q_8$, $L_s = 6$, $g_{\mathrm{SMG}} = 0.80$, $\beta_g = 1$ & $0.8400$ & $0.3319$ & $11.0152$ & $23.6524$ & $23.5682$ & $0 / 0$ \\
+$Q_8$, $L_s = 8$, $g_{\mathrm{SMG}} = 0.15$, $\beta_g = 0$ & $0.8400$ & $0.2104$ & $1.9495$ & $4.2490$ & $4.1586$ & $0 / 0$ \\
+$2T$, $L_s = 8$, $g_{\mathrm{SMG}} = 0.15$, $\beta_g = 0$ & $0.8400$ & $0.0702$ & $1.9471$ & $4.2444$ & $4.1586$ & $0 / 0$ \\
+$2T$, $L_s = 8$, $g_{\mathrm{SMG}} = 0.15$, $\beta_g = 4$ & $0.8400$ & $0.6323$ & $1.8964$ & $4.1664$ & $4.1586$ & $0 / 0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Holonomy splitting and weak-coupling obstruction.}
+All five conjugacy classes of $W \in 2T$ produce distinct interacting spectra (verified independently by a second $128 + 128$ exact diagonalization to $< 10^{-10}$ on $W = \pm I$), keeping $|G_1(0)| < 6 \times 10^{-16}$. Sweeping eight couplings across $g_{\mathrm{SMG}} \in [0, 0.80]$ at $\beta_{\mathrm{gauge}} = 1.0$ exposes a weak-coupling failure at $g_{\mathrm{SMG}} = 0.02$, where $40$ spurious mid-gap single-particle peaks appear on both $L_s = 6$ and $L_s = 8$ ($\min \Delta_{3f} = 0.560$). For $g_{\mathrm{SMG}} \ge 0.05$, spurious mid-gap peaks drop to $0/0$ while $\langle\Delta_{\mathrm{mir},3f}\rangle > 2\langle\Delta_{\mathrm{mir},1f}\rangle$.
+
+\paragraph{Physical zero-mode survival and gauge backreaction.}
+At the exact gauge-shifted Weyl pole $\omega_L(W)$ on the physical left wall ($s = 0$), $\langle Z_{\mathrm{phys,pole}}\rangle = 0.8400 = 1 - r^2$ holds across all $\beta_{\mathrm{gauge}} \in [0, 4]$ for both $Q_8$ and $2T$ on $L_s \in \{6, 8\}$, with free overlap decay $m_{\mathrm{res}}(8) / m_{\mathrm{res}}(6) = r^2 = 0.160000$ and spectral contrast $\langle A_{\mathrm{phys}} / A_{\mathrm{mir}}\rangle > 3 \times 10^5$. At fixed $\omega = 0$, strong gauge fluctuations ($\beta_{\mathrm{gauge}} = 0$) shift non-identity holonomy poles away from zero ($\langle Z_{\mathrm{phys}}(0)\rangle = 0.210$ for $Q_8$ and $0.070$ for $2T$), registering dynamical non-Abelian backreaction directly.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.71, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 3.68) {(a) $1+1\mathrm{D}$ $3\text{-}4\text{-}5\text{-}0$ ring gaps vs coupling $g$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.42) rectangle (7.55, 3.42);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.40) -- (7.05, 0.40);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (7.08, 0.40) {$g$};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.40) -- (0.85, 3.22);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.93, 3.14) {Gap (log)};
+
+    \foreach \g/\lbl in {0/0, 4/4, 8/8, 12/12, 16/16} {
+      \pgfmathsetmacro{\xp}{0.85 + 0.375*\g}
+      \draw[twZincRule, line width=0.4pt] (\xp, 0.40) -- (\xp, 3.04);
+      \draw[twZinc, line width=0.5pt] (\xp, 0.34) -- (\xp, 0.46);
+      \node[font=\scriptsize, text=twZinc] at (\xp, 0.14) {\lbl};
+    }
+    \foreach \y/\lbl in {0.40/$10^{-3}$, 0.98/$10^{-2}$, 1.56/$10^{-1}$, 2.14/$10^{0}$, 2.72/$10^{1}$} {
+      \draw[twZincRule, line width=0.4pt] (0.85, \y) -- (6.85, \y);
+      \draw[twZinc, line width=0.5pt] (0.79, \y) -- (0.91, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.75, \y) {\lbl};
+    }
+
+    \draw[twBlue, line width=1.35pt]
+      (0.85, 2.504) -- (1.225, 2.463) -- (1.60, 2.395) -- (2.35, 2.537) --
+      (3.10, 2.657) -- (4.60, 2.783) -- (6.85, 2.900);
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=south east] at (6.75, 2.90) {$\Delta_{3f}^{(q=2)}$};
+
+    \draw[twEmerald, line width=1.45pt]
+      (0.85, 2.227) -- (1.225, 2.230) -- (1.60, 2.265) -- (2.35, 2.436) --
+      (3.10, 2.520) -- (4.60, 2.642) -- (6.85, 2.760);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north east] at (6.75, 2.58) {$\Delta_1 = \Delta_{5f}$};
+
+    \draw[twPink, line width=1.45pt]
+      (0.85, 2.402) -- (1.225, 2.402) -- (1.60, 2.269) -- (2.35, 1.636) --
+      (3.10, 1.320) -- (4.60, 0.937) -- (6.85, 0.585);
+    \fill[twPink] (6.85, 0.585) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt, anchor=west] at (2.85, 0.86) {Neutral $E_1 - E_0$ (dimer collapse)};
+
+    \node[font=\scriptsize, text=twZinc] at (3.65, -0.20) {APBC $L = 4$ spectrum: fermion gaps climb while neutral gap falls};
+  \end{scope}
+
+  \begin{scope}[xshift=8.15cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 3.68) {(b) $3+1\mathrm{D}$ $D_4^*$ slab mirror gaps vs $g_{\mathrm{SMG}}$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.42) rectangle (7.45, 3.42);
+
+    \fill[twPink!16] (0.85, 0.40) rectangle (1.225, 3.06);
+    \draw[twPink, dashed, line width=0.85pt] (1.225, 0.40) -- (1.225, 3.06);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.40) -- (7.02, 0.40);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (7.04, 0.40) {$g_{\mathrm{SMG}}$};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.40) -- (0.85, 3.22);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.93, 3.14) {$\langle\Delta_{\mathrm{mir}}\rangle$};
+
+    \foreach \x/\lbl in {0.85/0, 2.35/0.2, 3.85/0.4, 5.35/0.6, 6.85/0.8} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.40) -- (\x, 3.06);
+      \draw[twZinc, line width=0.5pt] (\x, 0.34) -- (\x, 0.46);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.14) {\lbl};
+    }
+    \foreach \y/\lbl in {0.40/0, 1.46/10, 2.52/20} {
+      \draw[twZincRule, line width=0.4pt] (0.85, \y) -- (6.85, \y);
+      \draw[twZinc, line width=0.5pt] (0.79, \y) -- (0.91, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.75, \y) {\lbl};
+    }
+
+    \draw[twViolet, line width=1.45pt]
+      (0.85, 0.518) -- (1.00, 0.525) -- (1.225, 0.560) -- (1.60, 0.692) --
+      (1.975, 0.846) -- (2.725, 1.161) -- (3.85, 1.636) -- (6.85, 2.907);
+    \fill[twViolet] (6.85, 2.907) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=south east] at (5.65, 2.30) {$\langle\Delta_{\mathrm{mir},3f}\rangle$};
+
+    \draw[twEmerald, line width=1.45pt]
+      (0.85, 0.439) -- (1.00, 0.441) -- (1.225, 0.462) -- (1.60, 0.533) --
+      (1.975, 0.604) -- (2.725, 0.751) -- (3.85, 0.974) -- (6.85, 1.568);
+    \fill[twEmerald] (6.85, 1.568) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north west] at (4.55, 1.14) {$\langle\Delta_{\mathrm{mir},1f}\rangle$};
+
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt, anchor=west] at (1.40, 2.78) {$40$ peaks at $g_{\mathrm{SMG}}=0.02$};
+    \node[font=\scriptsize, text=twZinc] at (3.65, -0.20) {$Q_8$ coupled slab ($\beta_g = 1$): $0/0$ mid-gap peaks for $g_{\mathrm{SMG}} \ge 0.05$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Composite mirror-state spectral audits. (a)~In the $L = 4$ $1+1\mathrm{D}$ $3\text{-}4\text{-}5\text{-}0$ ring, single-particle and composite fermion gaps climb linearly with $g$ while the neutral-sector gap $E_1 - E_0$ collapses via dimer quasi-degeneracy. (b)~In the $3+1\mathrm{D}$ $D_4^*$ slab coupled to the $Q_8$-gauged $\mathrm{Spin}(7)$ mirror, $40$ spurious mid-gap peaks appear at $g_{\mathrm{SMG}} = 0.02$ (shaded), while $g_{\mathrm{SMG}} \ge 0.05$ holds $\langle\Delta_{\mathrm{mir},3f}\rangle > 2\langle\Delta_{\mathrm{mir},1f}\rangle$ with zero mid-gap peaks.}
+\label{fig:chiral-gaps}
+\end{figure}

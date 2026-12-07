@@ -1,0 +1,207 @@
+\section{Quenched Lorentz}
+\label{sec:lorentz}
+
+Averaging one-loop Yukawa--QED kinetic tensors uniformly over all twelve $W(F_4)$ slicing frames cancels fixed-clock dimension-four Lorentz violation down to numerical floor, because the $24$-cell symmetry group $W(F_4)$ forms a spherical $5$-design in four dimensions~\cite{celmaster1982}. A single physical trajectory, however, applies one ordered product of non-commuting unitary frame steps,
+\begin{equation}
+\label{eq:quenched-prod}
+U_{\mathrm{seq}}(a, p) \;=\; \prod_{t=1}^{N} \exp\!\bigl(-i a\, s_t H_{f_t}(p)\bigr),
+\end{equation}
+where $f_t \in \{0, \dots, 11\}$ indexes the active slicing frame, $s_t$ is the sub-step weight, and $a$ is the lattice spacing. Two distinct walls govern~\eqref{eq:quenched-prod}: non-commutativity among frame generators ($[H_j, H_k] \ne 0$) and empirical frame-frequency imbalance $\delta w$ away from $1/12$.
+
+\subsection{Commutator Walls}
+\label{subsec:commutator-walls}
+
+Even under exact frame balance ($\delta w = 0$), distinct frame Hamiltonians fail to commute. Expanding~\eqref{eq:quenched-prod} via the Baker--Campbell--Hausdorff (BCH) series splits the error into an anti-symmetric $O(a)$ commutator defect and an $O(a^2)$ double-commutator residual. Reversing the frame order cancels every odd-order commutator identically~\cite{suzuki1990}, yet forward-time palindromic schedules cannot erase non-commuting double commutators without negative backward sub-steps~\cite{yoshida1990}.
+
+For any finite list $L = [X_1, \dots, X_m]$ of $n \times n$ real matrices, define $S(L) = \sum_i X_i$, $D(L) = \sum_i X_i^2$, $P(L) = \sum_{i<j} X_i X_j$, and the anti-symmetric commutator defect
+\begin{equation}
+\label{eq:comm-defect}
+C(L) \;=\; \sum_{1 \le i < j \le m} \bigl(X_i X_j - X_j X_i\bigr).
+\end{equation}
+Write $\bar{L} = [X_m, \dots, X_1]$ for list reversal and $L \mathbin{+\!\!+} \bar{L}$ for its palindrome.
+
+\begin{theorem}[Palindromic Cancellation and Double-Commutator Wall]
+\label{thm:palindromic-wall}
+For every dimension $n \ge 1$ and every finite list $L$ of $n \times n$ real matrices: (1)~the second-order ordered product obeys the exact BCH identity
+\begin{equation}
+\label{eq:bch-second}
+2 P(L) + D(L) \;=\; S(L)^2 + C(L),
+\end{equation}
+(2)~list reversal negates the defect ($C(\bar{L}) = -C(L)$), so every palindrome satisfies $C(L \mathbin{+\!\!+} \bar{L}) = 0$ and $2 P(L \mathbin{+\!\!+} \bar{L}) + D(L \mathbin{+\!\!+} \bar{L}) = S(L \mathbin{+\!\!+} \bar{L})^2$, and (3)~for the $2 \times 2$ witness $A = \sigma_x$ and $B = \sigma_z$, the asymmetric list satisfies $C([A, B]) \ne 0$, the palindrome $[A, B, B, A]$ kills $C$ identically, yet the $O(a^2)$ double commutator $[[A, B], A]$ remains strictly nonzero.
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows by list induction on $L$, separating head $x$ from tail $xs$ via $2 x S(xs) = x S(xs) + S(xs) x + [x, S(xs)]$. Part~(2) combines $C(L_1 \mathbin{+\!\!+} L_2) = [S(L_1), S(L_2)] + C(L_1) + C(L_2)$ with $S(\bar{L}) = S(L)$ and $C(\bar{L}) = -C(L)$. For~(3), $[A, B]_{01} = -2$ and $[A, B]_{10} = 2$ give $[[A, B], A]_{00} = -4 \ne 0$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Asymmetric frame cycling therefore leaves an $O(a)$ spin-splitting defect in the $10$-dimensional $\mathfrak{so}(5)$ bivector sector of $\mathfrak{su}(4)$. Palindromic symmetrization kills the entire odd-order bivector sector identically, leaving an irreducible $O(a^2)$ double-commutator wall $[[H_j, H_k], H_l]$.
+
+\subsection{Frame Balance}
+\label{subsec:frame-balance}
+
+Group the twelve $W(F_4)$ slicing frames into three orthogonal Hurwitz triality frames $\{I, H_+, H_-\}$ paired with four coordinate axes $\alpha \in \{0, 1, 2, 3\}$, where $H_+$ and $H_-$ act on $k \in \mathbb{R}^4$ as half-integer Hadamard rotations with entries $(k_0 \pm k_1 \pm k_2 \pm k_3)/2$ of even and odd sign parity. On axis $\alpha$, one-loop dressing yields kinetic slope $z_\parallel$ along $\mu = \alpha$ and $z_\perp$ along $\mu \ne \alpha$. For normalized marginal axis weights $w_\alpha$ ($\sum_{\alpha=0}^3 w_\alpha = 1$), the effective coordinate slope is
+\begin{equation}
+\label{eq:axis-weighted}
+Z_\mu(w) \;=\; \sum_{\alpha=0}^{3} w_\alpha \bigl(\delta_{\mu\alpha} z_\parallel + (1 - \delta_{\mu\alpha}) z_\perp\bigr).
+\end{equation}
+Write $I_4(k) = \sum_{\mu=0}^3 k_\mu^4$ and $|k|^2 = \sum_{\mu=0}^3 k_\mu^2$.
+
+\begin{theorem}[Weight Imbalance and Crab Threshold]
+\label{thm:weight-crab}
+Under the twelve-frame $W(F_4)$ decomposition: (1)~any balanced trajectory with equal count $k > 0$ per frame assigns weight $1/12$ per frame and $1/4$ per axis, canceling dimension-four splitting while collapsing the Hurwitz quartic sum to
+\begin{equation}
+\label{eq:i4-collapse}
+I_4(k) + I_4(H_+ k) + I_4(H_- k) \;=\; \frac{3}{2} |k|^4,
+\end{equation}
+(2)~any normalized axis-weight vector $w$ leaks exact linear dimension-four splitting
+\begin{equation}
+\label{eq:linear-leak}
+Z_\mu(w) - Z_\nu(w) \;=\; (w_\nu - w_\mu)(z_\perp - z_\parallel),
+\end{equation}
+and (3)~whenever single-frame splitting obeys $\Delta c_{O_h} \ge 1.2 \times 10^{-3}$ and leaked splitting obeys $(4/3)\,\delta w\,\Delta c_{O_h} \le 10^{-15}$ ($\delta w \ge 0$), empirical imbalance must satisfy $\delta w \le 6.25 \times 10^{-13}$, forcing any uncorrelated $1/\sqrt{N}$ schedule ($1/N \le \delta w^2$) to accumulate $N \ge 2.56 \times 10^{24}$ ticks per coherence volume.
+\end{theorem}
+
+\begin{proof}
+Using $\sum_\alpha w_\alpha = 1$ in~\eqref{eq:axis-weighted} yields $Z_\mu(w) = w_\mu z_\parallel + (1 - w_\mu) z_\perp$, giving~\eqref{eq:linear-leak}. Expanding $I_4(H_+ k) + I_4(H_- k)$ cancels odd cross-terms and yields~\eqref{eq:i4-collapse}. Substituting $\Delta c_{O_h} \ge 12/10^4$ gives $(16/10^4)\,\delta w \le 10^{-15}$, hence $\delta w \le 6.25 \times 10^{-13}$ and $N \ge 2.56 \times 10^{24}$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Clearing the astrophysical Crab Nebula synchrotron ceiling of $1.09 \times 10^{-14}$~\cite{jacobson2003} therefore requires $|\delta w| < 6.81 \times 10^{-12}$, tightening to $6.25 \times 10^{-13}$ at a $10^{-15}$ ceiling.
+
+\subsection{Floquet Schedules}
+\label{subsec:floquet-schedules}
+
+We evaluate~\eqref{eq:quenched-prod} using exact $4 \times 4$ Hermitian Dirac generators $H_f(p) = v_f(p) \cdot \gamma + M_f(p) \gamma_5$ dressed by the live $L = 8$ one-loop Yukawa--QED kinetic tensors ($m_0 = 0.45$, $m_{\mathrm{ph}} = 0.35$, $r_W = 1.0$, $\alpha = 1/137.036$). Exact Cayley--Jacobi Floquet logarithm extraction recovers $H_{\mathrm{eff}}$ to maximum reconstruction error $4.87 \times 10^{-15}$ across six momentum directions at $|p| = 0.12$ and $a \in \{0.20, 0.10, 0.05, 0.025\}$, splitting $H_{\mathrm{eff}} \in \mathfrak{su}(4)$ orthogonally into its $5$-dimensional vector-mass sector (even in $a$) and $10$-dimensional $\mathfrak{so}(5)$ bivector sector (odd in $a$).
+
+\begin{table}[tb]
+\centering
+\caption{Single quenched multi-frame $W(F_4)$ trajectory audit at $|p| = 0.12$ ($\alpha = 1/137.036$, $m_0 = 0.45$ unless noted)~\cite{pollard2026repo}. Bivector spin splitting and $\|H_{\mathrm{eff}} - \bar{H}\|_F$ are evaluated at $a = 0.10$ for periodic schedules and $a = 0.02$ for aperiodic walks.}
+\label{tab:quenched-schedules}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Schedule ($W(F_4)$ frames) & $\max |\delta w|$ or $|\Delta c/g^2|$ & Bivector split & $\|H_{\mathrm{eff}} - \bar{H}\|_F$ & Fitted slope \\
+\midrule
+Fixed clock $O_h \times \mathbb{Z}_t$ & $|\Delta c/g^2| = 1.309 \times 10^{-2}$ & N/A & Excluded (Crab) & $O(a^0)$ \\
+Annealed $12$-frame avg. & $|\Delta c/g^2| = 3.182 \times 10^{-11}$ & $0$ & $0$ (ensemble) & Floor \\
+Round-robin $[0\dots 11]$ & $\delta w = 0$ & $1.575 \times 10^{-5}$ & $1.589 \times 10^{-5}$ & $1.007$ ($O(a)$) \\
+Palindromic ($m_0 = 0.45$) & $\delta w = 0$ & $5.55 \times 10^{-16}$ & $2.670 \times 10^{-6}$ & $2.026$ ($O(a^2)$) \\
+Palindromic ($m_0 = 0$) & $\delta w = 0$ & $9.73 \times 10^{-17}$ & $9.492 \times 10^{-8}$ & $2.001$ ($O(a^2)$) \\
+Yoshida $4$th-ord. ($s_2 < 0$) & $\delta w = 0$ & $< 10^{-15}$ & $1.687 \times 10^{-7}$ & $4.067$ ($O(a^4)$) \\
+Thue--Morse ($N = 3072$) & $\delta w = 0$ & $O(a)$ residual & $1.970 \times 10^{-6}$ & $O(1/N)$ \\
+Weyl--Cayley ($N = 3072$) & $\delta w = 0$ & $O(a)$ residual & $1.475 \times 10^{-6}$ & $O(1/N)$ \\
+Sturmian ($N = 3072$) & $|\delta w| = 3.26 \times 10^{-4}$ & $O(a)$ residual & $4.929 \times 10^{-6}$ & $O(1/N)$ \\
+Async $32$-seed ($N = 7680$) & $|\Delta c/g^2| = 9.11 \times 10^{-5}$ & $O(a)$ residual & $N_{\mathrm{Crab}} > 4.51{\times}10^{21}$ & $-0.514$ ($N^{-1/2}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:quenched-schedules} and Figure~\ref{fig:quenched-lorentz} map the scaling hierarchy. Fixed-clock $O_h \times \mathbb{Z}_t$ yields $|\Delta c(\alpha)| = 1.201 \times 10^{-3}$ ($1.10 \times 10^{11}$ above the Crab synchrotron limit). Round-robin cycling kills $O(a^0)$ splitting ($\delta w = 0$) yet leaves an $O(a)$ bivector defect (slope $0.997$, total slope $1.007$). Palindromic $24$-step Suzuki--Trotter composition cancels odd-order splitting to machine precision ($\le 5.55 \times 10^{-16}$) and hits the $O(a^2)$ double-commutator wall (slope $2.026$). In the massless infrared limit ($m_0 = 0$), the quadratic slope persists ($2.001$) while amplitude drops $28.1\times$ to $9.492 \times 10^{-8}$ via $p^2$ suppression of $[v_j \cdot \gamma, v_k \cdot \gamma]$. Fourth-order Yoshida scaling ($4.067$, axial anisotropy $1.14 \times 10^{-11}$ at $a = 0.10$) requires a backward sub-step $s_2 = -2^{1/3}/(2 - 2^{1/3}) < 0$~\cite{yoshida1990}.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  % Total width 15.6cm (6.14in) at native scale=1.0 -> zero font distortion!
+  % Panel (a): x in [0, 7.5], Panel (b): x in [8.1, 15.6]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.18) {(a) Floquet defect vs. step $a$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (0.0, -0.45) rectangle (7.45, 3.96);
+
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (7.20, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=north] at (4.10, -0.10) {$\log_{10} a$};
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (1.00, 3.78);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.08, 3.70) {$\log_{10}\|H_{\mathrm{eff}} - \bar{H}\|_F$};
+
+    % x = 4.60 + 5.2*(log10a + 1.0) -> -1.6: 1.48, -1.3: 3.04, -1.0: 4.60, -0.7: 6.16
+    \foreach \x/\lbl in {1.48/-1.6, 3.04/-1.3, 4.60/-1.0, 6.16/-0.7} {
+      \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.60);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.12) {\lbl};
+    }
+    % y = 2.55 + 0.62*(log10c + 6.0) -> -9: 0.69, -8: 1.31, -7: 1.93, -6: 2.55, -5: 3.17
+    \foreach \val/\y in {-9/0.69, -8/1.31, -7/1.93, -6/2.55, -5/3.17} {
+      \draw[twZincRule, line width=0.35pt] (1.00, \y) -- (7.05, \y);
+      \draw[twZinc, line width=0.5pt] (0.94, \y) -- (1.06, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.90, \y) {\val};
+    }
+
+    % Round-robin (twPink): (-1.602,-5.403), (-1.301,-5.102), (-1.0,-4.799), (-0.699,-4.451)
+    \draw[twPink, line width=1.15pt]
+      (1.47, 2.920) -- (3.035, 3.107) -- (4.60, 3.295) -- (6.165, 3.510);
+    \foreach \pt in {(1.47, 2.920), (3.035, 3.107), (4.60, 3.295), (6.165, 3.510)} {
+      \fill[twPink] \pt circle (1.8pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=west, fill=white, inner sep=1pt] at (1.55, 3.38) {Round-robin ($a^{1.01}$)};
+
+    % Palindromic massive (twBlue): -6.787, -6.183, -5.573, -4.938
+    \draw[twBlue, line width=1.15pt]
+      (1.47, 2.062) -- (3.035, 2.437) -- (4.60, 2.815) -- (6.165, 3.208);
+    \foreach \pt in {(1.47, 2.062), (3.035, 2.437), (4.60, 2.815), (6.165, 3.208)} {
+      \fill[twBlue] \pt circle (1.8pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west, fill=white, inner sep=1pt] at (1.50, 2.66) {Palindromic $m_0$ ($a^{2.03}$)};
+
+    % Palindromic massless (twViolet): -8.227, -7.625, -7.023, -6.419
+    \draw[twViolet, line width=1.15pt]
+      (1.47, 1.169) -- (3.035, 1.543) -- (4.60, 1.916) -- (6.165, 2.290);
+    \foreach \pt in {(1.47, 1.169), (3.035, 1.543), (4.60, 1.916), (6.165, 2.290)} {
+      \fill[twViolet] \pt circle (1.8pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (1.18, 1.66) {Massless ($a^{2.00}$)};
+
+    % Yoshida (twEmerald): -9.187, -7.982, -6.773, -5.549
+    \draw[twEmerald, line width=1.15pt, dashed]
+      (1.47, 0.574) -- (3.035, 1.321) -- (4.60, 2.071) -- (6.165, 2.830);
+    \foreach \pt in {(1.47, 0.574), (3.035, 1.321), (4.60, 2.071), (6.165, 2.830)} {
+      \fill[twEmerald] \pt circle (1.8pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=east, fill=white, inner sep=1pt] at (7.02, 1.12) {Yoshida ($a^{4.07}$, $s_2{<}0$)};
+  \end{scope}
+
+  % Panel (b): Async 32-seed CLT scaling
+  \begin{scope}[xshift=8.10cm]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.18) {(b) Asynchronous $32$-seed imbalance};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (0.0, -0.45) rectangle (7.45, 3.96);
+
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (7.20, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=north] at (4.10, -0.10) {$\log_{10} N$};
+    \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (1.00, 3.78);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.08, 3.70) {$\log_{10}|\Delta c / g^2|$};
+
+    % x = 1.30 + 2.80*(val - 2.0) -> 2.0: 1.30, 2.5: 2.70, 3.0: 4.10, 3.5: 5.50, 4.0: 6.90
+    \foreach \val/\x in {2.0/1.30, 2.5/2.70, 3.0/4.10, 3.5/5.50, 4.0/6.90} {
+      \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.60);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.12) {\val};
+    }
+    % y = 0.45 + 1.60*(val + 4.5) -> -4.4: 0.61, -4.0: 1.25, -3.6: 1.89, -3.2: 2.53, -2.8: 3.17
+    \foreach \val/\y in {-4.4/0.61, -4.0/1.25, -3.6/1.89, -3.2/2.53, -2.8/3.17} {
+      \draw[twZincRule, line width=0.35pt] (1.00, \y) -- (7.05, \y);
+      \draw[twZinc, line width=0.5pt] (0.94, \y) -- (1.06, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.90, \y) {\val};
+    }
+
+    % Max envelope (twPink dashed): 2.079 (-2.786), 2.681 (-3.117), 3.283 (-3.434), 3.885 (-3.711)
+    \draw[twPink, line width=1.05pt, dashed]
+      (1.521, 3.192) -- (3.207, 2.663) -- (4.892, 2.156) -- (6.578, 1.712);
+    \foreach \pt in {(1.521, 3.192), (3.207, 2.663), (4.892, 2.156), (6.578, 1.712)} {
+      \fill[twPink] \pt circle (1.6pt);
+    }
+
+    % Mean curve (twBlue solid): -3.093, -3.441, -3.692, -4.040
+    \draw[twBlue, line width=1.25pt]
+      (1.521, 2.701) -- (3.207, 2.144) -- (4.892, 1.743) -- (6.578, 1.186);
+    \foreach \pt in {(1.521, 2.701), (3.207, 2.144), (4.892, 1.743), (6.578, 1.186)} {
+      \fill[twBlue] \pt circle (2.0pt);
+    }
+
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=west, fill=white, inner sep=1pt] at (3.75, 2.88) {Ensemble max};
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west, fill=white, inner sep=1pt] at (1.45, 1.56) {Mean (slope $-0.514$)};
+    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=1.5pt] at (1.45, 0.78) {Crab limit requires $N > 4.5 \times 10^{21}$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Exact Floquet and weight-imbalance scaling on single quenched $W(F_4)$ trajectories~\cite{pollard2026repo}. (a)~Asymmetric round-robin leaves $O(a)$ defects, palindromic Suzuki--Trotter hits an irreducible $O(a^2)$ double-commutator wall ($28.1\times$ smaller in the massless IR limit), and $O(a^4)$ scaling requires Yoshida backward sub-steps. (b)~Seeded asynchronous updates decay as $N^{-0.514}$, enforcing $N > 4.51 \times 10^{21}$ ticks against the Crab synchrotron ceiling.}
+\label{fig:quenched-lorentz}
+\end{figure}
+
+Low-discrepancy aperiodic walks avoid square-root drift: $12$-symbol Prouhet--Thue--Morse~\cite{allouche1999} and balanced $W(F_4)$ Weyl--Cayley walks hit exact $\delta w = 0$ at multiples of $12$ and $O(1/N)$ discrepancy ($\max|\delta w| = 6.67 \times 10^{-4}$) at $N = 1000$, while Sturmian golden-ratio walks decay from $5.21 \times 10^{-3}$ ($N = 192$) to $3.26 \times 10^{-4}$ ($N = 3072$). By contrast, $32$-seed SplitMix64 asynchronous trajectories fall from $8.08 \times 10^{-4}$ ($N = 120$) to $9.11 \times 10^{-5}$ ($N = 7680$, slope $-0.514$), requiring $N_{\mathrm{ev}} > 4.51 \times 10^{21}$ ticks per coherence volume ($> 5.36 \times 10^{23}$ at $10^{-15}$). No single forward-time trajectory achieves exact $O(a^4)$ isotropy without commuting generators or backward sub-steps.

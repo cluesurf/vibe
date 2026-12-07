@@ -1,0 +1,94 @@
+\section{Chiral Mirror Spectra}
+\label{sec:chiral-algebra}
+
+In domain-wall formulations of chiral lattice gauge theory~\cite{kaplan1992,shamir1993}, a five-dimensional slab binds a physical chiral fermion to one wall and a mirror partner of opposite chirality to the opposite wall. Because a Dirac or Higgs bilinear on the mirror wall breaks chiral gauge symmetry, symmetric mass generation (SMG) introduces anomaly-matching multi-fermion interactions on the mirror boundary~\cite{eichten1986,wang2013,wang2022}. As Golterman and Shamir emphasized~\cite{golterman1993,golterman2001}, a single-particle Luttinger zero $G_1(0) = 0$ with vanishing bilinear condensates $\langle\bar{\psi}\psi\rangle = 0$ is necessary but not sufficient: strong interactions can still leave light or massless composite mirror fermions carrying the same gauge charges. Testing that obstruction begins with exact anomaly, Luttinger-zero, K\"all\'en--Lehmann, and null-space theorems.
+
+\subsection{Anomaly Algebra}
+\label{subsec:anomaly-algebra}
+
+The minimal $1+1\mathrm{D}$ Abelian chiral benchmark places four complex Weyl fermions $(c_0, c_1, c_2, c_3)$ with $U(1)$ charges $q = (3, 4, 5, 0)$ and chiralities $\chi = (+1, +1, -1, -1)$ on a ring~\cite{wang2013}. Associated with $K = \mathrm{diag}(1, 1, -1, -1)$ are the dual anomaly-free charge $q_{\mathrm{dual}} = (0, 5, 4, 3)$ and the two Wang--Wen six-fermion null vectors
+\begin{equation}
+\label{eq:ww-vectors}
+\ell_1 \,=\, (1, -2, 1, 2),
+\qquad
+\ell_2 \,=\, (2, 1, -2, 1),
+\end{equation}
+governing the local six-fermion operators $O_1$ and $O_2$. In $3+1\mathrm{D}$, the minimal chiral multiplet is the $16$-Weyl spinor representation of $\mathrm{Spin}(10)$, carrying electric charge $Q$, rescaled hypercharge $6Y$, and $3(B-L) \in \{+1, -1, -3, +3\}$.
+
+\begin{theorem}[Chiral Anomaly Algebra]
+\label{thm:chiral-algebra}
+The $1+1\mathrm{D}$ $3\text{-}4\text{-}5\text{-}0$ and $3+1\mathrm{D}$ $\mathrm{Spin}(10)$ charge assignments obey exact integer identities: (1)~in $3\text{-}4\text{-}5\text{-}0$, gauge and gravitational anomalies cancel,
+\begin{equation}
+\label{eq:3450-anom}
+\sum_{a=0}^{3} \chi_a q_a^2 \,=\, 3^2 + 4^2 - 5^2 - 0^2 \,=\, 0,
+\qquad
+\sum_{a=0}^{3} \chi_a \,=\, 0,
+\end{equation}
+and no gauge-invariant Dirac or pairing bilinear exists ($q_a \pm q_b \ne 0$ for all $a \ne b$), (2)~both Wang--Wen vectors~\eqref{eq:ww-vectors} satisfy $\ell_\alpha \cdot q = \ell_\alpha \cdot q_{\mathrm{dual}} = 0$ and the commuting Haldane null-vector identities~\cite{haldane1995},
+\begin{equation}
+\label{eq:haldane-null}
+\ell_1^T K \ell_1 \,=\, \ell_2^T K \ell_2 \,=\, \ell_1^T K \ell_2 \,=\, q_{\mathrm{dual}}^T K q_{\mathrm{dual}} \,=\, q^T K q_{\mathrm{dual}} \,=\, 0,
+\end{equation}
+while multi-fermion channels match elementary charges identically ($-4 - 4 + 5 = -q_0$, $3 - 4 - 4 = -q_2$, $-3 - 3 - 4 + 5 + 5 = -q_3$, $3 - 2 \cdot 4 + 5 = 0$), and (3)~the $16$-Weyl $\mathrm{Spin}(10)$ multiplet cancels all linear and cubic anomalies,
+\begin{equation}
+\label{eq:spin10-anom}
+\sum_{f=1}^{16} Q_f \,=\, \sum_{f=1}^{16} Q_f^3 \,=\, \sum_{f=1}^{16} (6Y_f) \,=\, \sum_{f=1}^{16} (6Y_f)^3 \,=\, \sum_{f=1}^{16} 3(B-L)_f \,=\, \sum_{f=1}^{16} \bigl(3(B-L)_f\bigr)^3 \,=\, 0,
+\end{equation}
+with even Witten $\mathrm{SU}(2)_L$ doublet count $8$, whereas omitting $e_R^c$ gives cubic hypercharge sum $-216 \ne 0$, omitting $\nu_R^c$ gives cubic $3(B-L)$ sum $-27 \ne 0$ (odd Weyl count $15$), and the anomalous $1\text{-}2\text{-}0\text{-}0$ control yields $1^2 + 2^2 = 5 \ne 0$.
+\end{theorem}
+
+\begin{proof}
+All integer sums, bilinear checks over $a \ne b$, Haldane products~\eqref{eq:haldane-null}, and $16$-Weyl versus $15$-Weyl anomaly sums follow by finite decidable arithmetic. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Spectral Criteria}
+\label{subsec:spectral-criteria}
+
+Unlike a Dirac mass bilinear, which gives $G_{\mathrm{mass}}(0) = -1/m \ne 0$, SMG opens a gap through a zero-frequency self-energy pole $\Sigma(\omega) = \Delta^2 / \omega$ that forces a Luttinger zero~\cite{luttinger1960}. Ruling out light composite mirror states requires a K\"all\'en--Lehmann diagnostic on every composite fermion operator $\Psi_{\mathrm{comp}}$:
+\begin{equation}
+\label{eq:kl-density}
+\rho_{\mathrm{comp}}(\omega, \eta) \,=\, \frac{1}{\pi} \sum_{n=1}^{m} w_n\,\frac{\eta}{(\omega - E_n)^2 + \eta^2},
+\qquad (w_n \ge 0,\; \eta > 0).
+\end{equation}
+
+\begin{theorem}[Luttinger Zero and Composite Positivity]
+\label{thm:luttinger-kl}
+Let $\Delta, \eta > 0$, $m \ne 0$, and $w_n \ge 0$, $E_n \in \mathbb{R}$ ($1 \le n \le m$). (1)~The self-energy pole $\Sigma(\omega) = \Delta^2 / \omega$ produces for all $\omega \ne 0$ the exact Green's function
+\begin{equation}
+\label{eq:luttinger-green}
+G(\omega) \,=\, \bigl(\omega - \Delta^2 / \omega\bigr)^{-1} \,=\, \frac{\omega}{\omega^2 - \Delta^2} \,=\, G_{\mathrm{cont}}(\omega),
+\qquad
+\frac{\eta^2}{(\eta^2 + \Delta^2)^2} \,\le\, \frac{1}{4\Delta^2},
+\end{equation}
+with exact Luttinger zero $G_{\mathrm{cont}}(0) = 0$, $\varepsilon$--$\delta$ limit $\lim_{\omega \to 0} G(\omega) = 0$, odd parity $G(-\omega) = -G(\omega)$, and gap $\omega^2 - \Delta^2 < 0$ on $|\omega| < \Delta$, whereas a Dirac mass $G_{\mathrm{mass}}(\omega) = (\omega + m)/(\omega^2 - m^2)$ gives $G_{\mathrm{mass}}(0) = -1/m \ne 0$. (2)~The composite density~\eqref{eq:kl-density} obeys $\rho_{\mathrm{comp}}(\omega, \eta) \ge 0$ everywhere, any composite eigenstate at energy $E_k$ enforces the peak lower bound, and whenever $|E_n| \ge \Delta$ for all $n$ and $|\omega| \le \Delta/2$, the mid-gap ceiling holds:
+\begin{equation}
+\label{eq:kl-bounds}
+\rho_{\mathrm{comp}}(E_k, \eta) \,\ge\, \frac{w_k}{\pi \eta},
+\qquad
+\rho_{\mathrm{comp}}(\omega, \eta) \,\le\, \frac{4\eta}{\pi \Delta^2} \sum_{n=1}^{m} w_n.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Rewriting $\omega - \Delta^2/\omega = (\omega^2 - \Delta^2)/\omega$ gives~\eqref{eq:luttinger-green}. Setting $\delta = \min(\Delta/2, 3\Delta^2\varepsilon/4)$ ensures $|\omega^2 - \Delta^2| > 3\Delta^2/4$ and $|G(\omega)| < \varepsilon$, while $(\eta^2 - \Delta^2)^2 \ge 0$ yields the imaginary-frequency ceiling. In~\eqref{eq:kl-density}, every term is nonnegative, isolating $n = k$ at $\omega = E_k$ gives the left inequality in~\eqref{eq:kl-bounds}, and $|E_n| \ge \Delta$ with $|\omega| \le \Delta/2$ gives $(\omega - E_n)^2 \ge \Delta^2/4$, proving the right inequality. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Null-Space Obstruction}
+\label{subsec:null-space-obstruction}
+
+Even when anomalies cancel, gapping all four chiral modes of $3\text{-}4\text{-}5\text{-}0$ requires both independent Wang--Wen operators $O_1$ and $O_2$. Dropping $O_2$ leaves an exact residual conservation law blocking complete gapping.
+
+\begin{theorem}[Unbalanced Obstruction]
+\label{thm:unbalanced-obstruction}
+For the residual charge $Q_{\mathrm{extra}} = (1, 0, -1, 0)$ (measuring $N_0 - N_2$): (1)~$Q_{\mathrm{extra}} \cdot \ell_1 = 0$ whereas $Q_{\mathrm{extra}} \cdot \ell_2 = 4 \ne 0$, so turning on $O_1$ alone ($g_2 = 0$) leaves $Q_{\mathrm{extra}}$ strictly conserved, (2)~$\ell_1$ and $\ell_2$ are linearly independent over $\mathbb{Z}$ with leading $2 \times 2$ minor determinant $5 \ne 0$, and (3)~together $\{\ell_1, \ell_2\}$ span the full two-dimensional charge-neutral lattice $\{v \in \mathbb{Z}^4 : v \cdot q = 0,\; v \cdot q_{\mathrm{dual}} = 0\}$ via
+\begin{equation}
+\label{eq:span-identity}
+5 v \,=\, (v_0 - 2 v_1)\,\ell_1 + (2 v_0 + v_1)\,\ell_2.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Direct dot products give $Q_{\mathrm{extra}} \cdot \ell_1 = 0$ and $Q_{\mathrm{extra}} \cdot \ell_2 = 4$. Solving $3v_0 + 4v_1 + 5v_2 = 0$ and $5v_1 + 4v_2 + 3v_3 = 0$ over $\mathbb{Z}$ fixes $5v_2$ and $5v_3$ uniquely in terms of $(v_0, v_1)$, matching~\eqref{eq:span-identity}. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+These exact criteria fix sharp pass/fail observables: zero bilinear condensates, $|\RePart G_1(0)| \to 0$, composite spectral peaks versus~\eqref{eq:kl-bounds}, and $\Var(Q_{\mathrm{extra}})$. We now evaluate them directly on interacting gauged lattice Hamiltonians.

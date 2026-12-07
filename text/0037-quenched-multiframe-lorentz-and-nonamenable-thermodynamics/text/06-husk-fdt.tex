@@ -1,0 +1,187 @@
+\section{Horosphere Response}
+\label{sec:response}
+
+The hyperbolic bulk serves a three-dimensional flat cubic $\{4,3,4\}$ horosphere husk at an ideal vertex of $\{3,4,3,4\}$ as an infinite cold entropy sink, introducing a two-sided thermodynamic tradeoff. At zero bulk leakage ($\Gamma_{\mathrm{leak}} = 0$), the isolated husk satisfies quantum KMS/FDT identically~\cite{callen1951,kubo1957,haag1967} yet overheats linearly without bound under any steady keeping power $P_{\mathrm{in}} > 0$. At large leakage, cold radial escape overwhelms internal three-dimensional thermalization $\Gamma_{\mathrm{int}}$ and breaks flat-space FDT.
+
+\subsection{Linear Response}
+\label{subsec:linear-response}
+
+Couple a horosphere Bloch mode of frequency $\omega_0$ to an internal three-dimensional thermal bath ($\Gamma_{\mathrm{int}} > 0$, inverse temperature $\beta$) and a cold four-dimensional bulk beam ($\Gamma_{\mathrm{bulk}} \ge 0$, vacuum occupation $1$). In Schwinger--Keldysh linear response~\cite{kamenev2009}, the dissipative susceptibility $\chi''(\omega)$ and two-bath fluctuation spectrum $C(\omega)$ read
+\begin{equation}
+\label{eq:sk-response}
+\chi''(\omega) \;=\; \frac{\omega (\Gamma_{\mathrm{int}} + \Gamma_{\mathrm{bulk}})}{(\omega_0^2 - \omega^2)^2 + \omega^2 (\Gamma_{\mathrm{int}} + \Gamma_{\mathrm{bulk}})^2},
+\qquad
+C(\omega) \;=\; \frac{2\omega\bigl(\Gamma_{\mathrm{int}} \coth(\beta\omega/2) + \Gamma_{\mathrm{bulk}}\bigr)}{(\omega_0^2 - \omega^2)^2 + \omega^2 (\Gamma_{\mathrm{int}} + \Gamma_{\mathrm{bulk}})^2},
+\end{equation}
+with quantum FDT ratio $R_{\mathrm{FDT}}(\omega) = C(\omega)/\bigl(2\chi''(\omega)\coth(\beta\omega/2)\bigr)$ and discrete energy balance $E_{n+1} = (1 - \Delta t\,\Gamma_{\mathrm{leak}}) E_n + \Delta t\,P_{\mathrm{in}}$.
+
+\begin{theorem}[Linear-Response Ratio and Balance]
+\label{thm:kms-fdt}
+For $\Gamma_{\mathrm{int}}, \beta, \omega > 0$ and $\Gamma_{\mathrm{bulk}} \ge 0$ in~\eqref{eq:sk-response}: (1)~dissipation positivity $\omega\chi''(\omega) \ge 0$ holds for all $\omega \in \mathbb{R}$ (strictly positive for $\omega \ne 0$), (2)~at $\Gamma_{\mathrm{bulk}} = 0$, $\coth(\beta\omega/2) > 1$ and $R_{\mathrm{FDT}}(\omega) = 1$ identically, (3)~for general $\Gamma_{\mathrm{bulk}} \ge 0$, the exact quantum FDT ratio obeys
+\begin{equation}
+\label{eq:fdt-ratio}
+R_{\mathrm{FDT}}(\omega) \;=\; \frac{\Gamma_{\mathrm{int}} + \Gamma_{\mathrm{bulk}}/\coth(\beta\omega/2)}{\Gamma_{\mathrm{int}} + \Gamma_{\mathrm{bulk}}},
+\qquad
+0 \;\le\; 1 - R_{\mathrm{FDT}}(\omega) \;\le\; \frac{\Gamma_{\mathrm{bulk}}}{\Gamma_{\mathrm{int}} + \Gamma_{\mathrm{bulk}}},
+\end{equation}
+so $99\Gamma_{\mathrm{bulk}} \le \Gamma_{\mathrm{int}}$ guarantees $1 - R_{\mathrm{FDT}} \le 1/100$, whereas strong coupling ($\Gamma_{\mathrm{bulk}} \ge \Gamma_{\mathrm{int}}$) drives the classical FDT ratio $\Gamma_{\mathrm{int}}/(\Gamma_{\mathrm{int}} + \Gamma_{\mathrm{bulk}}) \le 1/2$, and (4)~under discrete energy balance, an isolated box ($\Gamma_{\mathrm{leak}} = 0$) heats linearly as $E_n = E_0 + n\,\Delta t\,P_{\mathrm{in}}$, while an open bulk sink ($\Gamma_{\mathrm{leak}} \ne 0$) relaxes exponentially as
+\begin{equation}
+\label{eq:energy-relax}
+E_n - \frac{P_{\mathrm{in}}}{\Gamma_{\mathrm{leak}}} \;=\; (1 - \Delta t\,\Gamma_{\mathrm{leak}})^n \left(E_0 - \frac{P_{\mathrm{in}}}{\Gamma_{\mathrm{leak}}}\right).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Part~(1) rewrites $\omega\chi''(\omega)$ with numerator $\omega^2 \Gamma_{\mathrm{tot}}$. Part~(3) cancels the Lorentzian denominator in~\eqref{eq:sk-response} to yield~\eqref{eq:fdt-ratio}. Since $\coth(\beta\omega/2) > 1$, the deficit stays between $0$ and $\Gamma_{\mathrm{bulk}}/(\Gamma_{\mathrm{int}} + \Gamma_{\mathrm{bulk}})$, giving~(2) at $\Gamma_{\mathrm{bulk}} = 0$. Part~(4) follows by induction on $n$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Goldilocks Window}
+\label{subsec:goldilocks-window}
+
+Consider an $(M + 1)$-layer horosphere-plus-bulk beam field $\varphi(x, d)$ ($x \in \{1, \dots, N\}$, depth $d \in \{0, \dots, M\}$) with symmetric per-layer lateral hopping $A_d(x, y) = A_d(y, x)$, internal vertical fluxes $j_{\mathrm{vert}}(d, x)$, deep-sink export $j_{\mathrm{sink}}(x)$ at depth $M$, and radial beam sum $\Phi_{\mathrm{beam}}(x) = \sum_{d=0}^M \varphi(x, d)$ under one discrete update
+\begin{equation}
+\label{eq:beam-step}
+\varphi'(x, d) \;=\; \varphi(x, d) + \Delta t \left(\sum_{y=1}^{N} A_d(x, y)\bigl(\varphi(y, d) - \varphi(x, d)\bigr) + j_{\mathrm{rad}}(x, d)\right),
+\end{equation}
+with $j_{\mathrm{rad}}(x, d) = \mathbf{1}_{d>0}\,j_{\mathrm{vert}}(d-1, x) - \mathbf{1}_{d<M}\,j_{\mathrm{vert}}(d, x) - \mathbf{1}_{d=M}\,j_{\mathrm{sink}}(x)$.
+
+\begin{theorem}[Radial Beam Conservation]
+\label{thm:beam-conservation}
+For every finite horosphere size $N$, depth $M \ge 0$, and symmetric kernels $A_d(x, y) = A_d(y, x)$: (1)~each layer's lateral divergence vanishes identically, $\sum_{x, y} A_d(x, y)(\varphi(y, d) - \varphi(x, d)) = 0$, conserving $\sum_x f(x)$ when $j_{\mathrm{leak}} = 0$, and (2)~summing~\eqref{eq:beam-step} over depth $d = 0, \dots, M$ telescopes every internal vertical flux identically at each site $x$, leaving total balance
+\begin{equation}
+\label{eq:beam-telescoping}
+\sum_{x=1}^{N} \Phi'_{\mathrm{beam}}(x) \;=\; \sum_{x=1}^{N} \Phi_{\mathrm{beam}}(x) - \Delta t \sum_{x=1}^{N} j_{\mathrm{sink}}(x).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Exchanging $x \leftrightarrow y$ negates $\sum_{x,y} A_d(x,y)(f(y)-f(x))$ by symmetry of $A_d$. Summing $j_{\mathrm{rad}}(x, d)$ over $d \in \{0, \dots, M\}$ cancels every internal pair $\pm j_{\mathrm{vert}}(k, x)$, leaving $-j_{\mathrm{sink}}(x)$, and summing over $x$ removes the lateral terms layer by layer. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{theorem}[Goldilocks Window and Cusp Dominance]
+\label{thm:goldilocks}
+For $P_{\mathrm{in}}, \Delta E_{\max}, \Gamma_{\mathrm{int}} > 0$ and tolerance $\varepsilon \in (0, 1)$: (1)~the two-sided coupling interval $[P_{\mathrm{in}}/\Delta E_{\max},\, \varepsilon \Gamma_{\mathrm{int}}/(1 - \varepsilon)]$ is nonempty if and only if
+\begin{equation}
+\label{eq:goldilocks-cond}
+P_{\mathrm{in}}(1 - \varepsilon) \;\le\; \Delta E_{\max}\,\varepsilon\,\Gamma_{\mathrm{int}},
+\end{equation}
+and under strict inequality the midpoint $\Gamma_{\mathrm{mid}}$ satisfies both $P_{\mathrm{in}}/\Gamma_{\mathrm{mid}} < \Delta E_{\max}$ and $\Gamma_{\mathrm{mid}}/(\Gamma_{\mathrm{int}} + \Gamma_{\mathrm{mid}}) < \varepsilon$, and (2)~at every depth $D \ge 0$ beneath a $\{4,3,4\}$ horosphere slice of $\{3,4,3,4\}$, the cusp-shell dock count obeys $N_D = \mathrm{cuspShell}(D) \ge 18^D$ and strictly exceeds single-face lateral links for all $D \ge 1$.
+\end{theorem}
+
+\begin{proof}
+Cross-multiplying $P_{\mathrm{in}}/\Delta E_{\max} \le \varepsilon\Gamma_{\mathrm{int}}/(1-\varepsilon)$ by $\Delta E_{\max}(1-\varepsilon) > 0$ gives~\eqref{eq:goldilocks-cond}, placing $\Gamma_{\mathrm{mid}}$ strictly inside both bounds. Part~(2) bridges to the unconditional $\{3,4,3,4\}$ cusp-shell recurrence $N_D \ge 18^D$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+We sweep this coupling window across all $4{,}096$ Bloch modes of a periodic three-dimensional $\{4,3,4\}$ horosphere ($L = 16$, $m_h = 0.8$, $c_h = 1.0$, $\beta = 1.0$, $\Gamma_{\mathrm{int}} = 0.25$) coupled to branching $\{3,4,3,4\}$ bulk beams ($N_D = 1, 18, 330, 6{,}034, \dots$, $\omega_c^2 = 7.2$, $J_{\mathrm{rad}} = 3.5$) under $P_{\mathrm{in}} = 10^{-3}$ and $\Delta E_{\max} = 1.0$.
+
+\begin{table}[tb]
+\centering
+\caption{Bloch-zone FDT sweep across all $4{,}096$ modes of the $L = 16$ three-dimensional $\{4,3,4\}$ horosphere coupled to branching $\{3,4,3,4\}$ bulk beams ($\beta = 1.0$, $\Gamma_{\mathrm{int}} = 0.25$, $P_{\mathrm{in}} = 10^{-3}$, $\Delta E_{\max} = 1.0$)~\cite{pollard2026repo}.}
+\label{tab:fdt-sweep}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Bulk coupling $\gamma_{\mathrm{leak}}$ & $\bar{\Gamma}_{\mathrm{bulk}}$ & Max-band qu. err. & Max-band cl. err. & Steady $\Delta E^*$ & Regime \\
+\midrule
+$0$ (closed $3\mathrm{D}$ box) & $0$ & $0.00\%$ & $0.00\%$ & $\infty$ ($2.00$ at $T{=}2000$) & Overheats \\
+$1.0 \times 10^{-3}$ & $3.79 \times 10^{-4}$ & $0.11\%$ & $0.19\%$ & $2.637$ & Over-ceiling \\
+$3.0 \times 10^{-3}$ & $1.14 \times 10^{-3}$ & $0.32\%$ & $0.57\%$ & $0.879$ & Goldilocks \\
+$4.0 \times 10^{-3}$ & $1.52 \times 10^{-3}$ & $0.43\%$ & $0.75\%$ & $0.659$ & Goldilocks \\
+$5.0 \times 10^{-3}$ & $1.90 \times 10^{-3}$ & $0.54\%$ & $0.94\%$ & $0.527$ & Goldilocks \\
+$5.0 \times 10^{-2}$ & $1.90 \times 10^{-2}$ & $4.98\%$ & $8.66\%$ & $0.053$ & FDT broken \\
+$5.0 \times 10^{-1}$ & $1.90 \times 10^{-1}$ & $28.89\%$ & $48.68\%$ & $0.0053$ & Strong-leak \\
+$1.50$ & $5.69 \times 10^{-1}$ & $44.86\%$ & $74.00\%$ & $0.0018$ & Strong-leak \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  % Total width 15.6cm (6.14in) at native scale=1.0 -> zero font distortion!
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.18) {(a) Goldilocks window on $\{4,3,4\}$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (0.0, -0.45) rectangle (7.45, 3.96);
+
+    % x = 1.05 + 1.44*(val + 4.0) -> -4:1.05, -3:2.49, -2:3.93, -1:5.37, 0:6.81
+    % Goldilocks band: -2.579 -> 3.096, -2.274 -> 3.535
+    \fill[twEmerald!18] (3.096, 0.35) rectangle (3.535, 3.60);
+    \draw[twEmerald, dashed, line width=0.8pt] (3.096, 0.35) -- (3.096, 3.60);
+    \draw[twEmerald, dashed, line width=0.8pt] (3.535, 0.35) -- (3.535, 3.60);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (7.20, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=north] at (4.10, -0.10) {$\log_{10}\gamma_{\mathrm{leak}}$};
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (0.95, 3.78);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.03, 3.70) {$\log_{10}(\mathrm{err}\% \text{ or } \Delta E^*)$};
+
+    \foreach \val/\x in {-4/1.05, -3/2.49, -2/3.93, -1/5.37, 0/6.81} {
+      \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.60);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.12) {\val};
+    }
+    % y = 0.45 + 0.78*(val + 2.2) -> -2:0.606, -1:1.386, 0:2.166, +1:2.946
+    \foreach \val/\y in {-2/0.606, -1/1.386, 0/2.166, 1/2.946} {
+      \draw[twZincRule, line width=0.35pt] (0.95, \y) -- (7.05, \y);
+      \draw[twZinc, line width=0.5pt] (0.89, \y) -- (1.01, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.85, \y) {\val};
+    }
+
+    % Threshold line y=0 (1% / Delta E_max=1) at y = 2.166
+    \draw[twZincInk, dotted, line width=0.95pt] (0.95, 2.166) -- (7.05, 2.166);
+    \node[font=\scriptsize, text=twZincInk, anchor=north east, fill=white, inner sep=1pt] at (7.02, 2.08) {Ceiling ($1\%$ / $\Delta E_{\max}{=}1$)};
+
+    % Max-band classical FDT error % (twPink):
+    % -4 (-1.722 -> 0.823), -3 (-0.723 -> 1.602), -2.398 (-0.123 -> 2.070), -1.301 (0.938 -> 2.898), -0.301 (1.687 -> 3.482), 0.176 (1.869 -> 3.624)
+    \draw[twPink, line width=1.2pt]
+      (1.05, 0.823) -- (2.49, 1.602) -- (3.357, 2.070) -- (4.937, 2.898) -- (6.377, 3.482) -- (7.063, 3.624);
+    \foreach \pt in {(1.05, 0.823), (2.49, 1.602), (3.357, 2.070), (4.937, 2.898), (6.377, 3.482)} {
+      \fill[twPink] \pt circle (1.7pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=east, fill=white, inner sep=1pt] at (6.05, 3.22) {FDT error ($\%$)};
+
+    % Steady excess energy Delta E* (twBlue):
+    % -4 (1.421 -> 3.274), -3 (0.421 -> 2.494), -2.398 (-0.181 -> 2.025), -1.301 (-1.278 -> 1.169), -0.60 (-1.98 -> 0.62)
+    \draw[twBlue, line width=1.2pt]
+      (1.05, 3.274) -- (2.49, 2.494) -- (3.357, 2.025) -- (4.937, 1.169) -- (5.95, 0.62);
+    \foreach \pt in {(1.05, 3.274), (2.49, 2.494), (3.357, 2.025), (4.937, 1.169)} {
+      \fill[twBlue] \pt circle (1.7pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west, fill=white, inner sep=1pt] at (1.15, 3.04) {Steady $\Delta E^*$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north, fill=white, inner sep=1pt] at (3.31, 1.25) {$2.02\times$ window};
+  \end{scope}
+
+  % Panel (b): Husk-to-bulk dilution schematic
+  \begin{scope}[xshift=8.10cm]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.18) {(b) Bulk branching and $D{=}10$ dilution};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (0.0, -0.45) rectangle (7.45, 3.96);
+
+    \draw[twBlue, fill=twBlue!10, rounded corners=2pt, line width=0.9pt] (0.45, 3.02) rectangle (7.00, 3.74);
+    \node[font=\scriptsize\bfseries, text=twBlue] at (3.725, 3.51) {$3\mathrm{D}$ $\{4,3,4\}$ Horosphere Husk ($D=0$)};
+    \node[font=\scriptsize, text=twZincInk] at (3.725, 3.21) {Internal bath $\Gamma_{\mathrm{int}}{=}0.25$, keeping $P_{\mathrm{in}}{=}10^{-3}$};
+
+    \draw[twEmerald, ->, line width=1.1pt] (3.725, 3.02) -- (3.725, 2.50);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (3.85, 2.76) {$\gamma_{\mathrm{leak}} \in [2.64, 5.32]{\times}10^{-3}$};
+
+    \draw[twViolet, fill=twViolet!10, rounded corners=2pt, line width=0.8pt] (1.65, 1.98) rectangle (5.80, 2.48);
+    \node[font=\scriptsize, text=twZincInk] at (3.725, 2.23) {Shell $D{=}1$: $N_1 = 18$ docks};
+
+    \draw[twZinc, ->, line width=0.8pt] (2.60, 1.98) -- (2.00, 1.56);
+    \draw[twZinc, ->, line width=0.8pt] (3.725, 1.98) -- (3.725, 1.56);
+    \draw[twZinc, ->, line width=0.8pt] (4.85, 1.98) -- (5.45, 1.56);
+
+    \draw[twViolet, fill=twViolet!14, rounded corners=2pt, line width=0.8pt] (0.95, 1.06) rectangle (6.50, 1.54);
+    \node[font=\scriptsize, text=twZincInk] at (3.725, 1.30) {Shell $D{=}2$: $N_2 = 330$ docks ($\ge 18^2$)};
+
+    \node[font=\scriptsize, text=twZinc] at (3.725, 0.83) {$\vdots \qquad (\text{radial growth } \ge 18^D)$};
+
+    \draw[twEmerald, fill=twEmerald!14, rounded corners=2pt, line width=0.9pt] (0.35, -0.25) rectangle (7.10, 0.54);
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (3.725, 0.30) {Shell $D{=}10$: $N_{10} = 4.11 \times 10^{12}$ docks};
+    \node[font=\scriptsize, text=twZincInk] at (3.725, -0.01) {Density $5.25{\times}10^{-16}$ vs. $2.16{\times}10^{-3}$ ($4.11{\times}10^{12}\times$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Husk equilibrium and hyperbolic entropy dilution~\cite{pollard2026repo}. (a)~Inside the $2.02\times$ Goldilocks window, max-band FDT error stays below $1\%$ while steady excess energy stays below $\Delta E_{\max} = 1.0$. (b)~Exponential $\{3,4,3,4\}$ cusp-shell growth suppresses bulk energy density per dock at $D = 10$ by $4.11 \times 10^{12}\times$ relative to a flat bulk beam.}
+\label{fig:goldilocks}
+\end{figure}
+
+Table~\ref{tab:fdt-sweep} and Figure~\ref{fig:goldilocks} pinpoint the Goldilocks window at $\gamma_{\mathrm{leak}} \in [2.637 \times 10^{-3}, 5.325 \times 10^{-3}]$ ($2.02\times$ width, sampled at $0.003, 0.004, 0.005$). At $\gamma_{\mathrm{leak}} = 0.004$, max-band FDT error stays at $0.43\%$ quantum and $0.75\%$ classical with $\Delta E^* = 0.659 \le 1.0$, whereas strong coupling ($\gamma_{\mathrm{leak}} = 0.50, 1.50$) breaks resonant classical FDT by $47.5\%$ and $73.1\%$ ($27.7\%$ and $42.5\%$ quantum). Direct Verlet integration on an $L = 8$ ($512$-site) periodic $\{4,3,4\}$ slice confirms closed beam-sum conservation (drift $2.27 \times 10^{-13}$), open leakage balance ($3.55 \times 10^{-15}$), dissipation positivity ($\omega\chi''(\omega) > 0$), and $0.93\%$ Fourier-to-analytic self-energy agreement. Over $T = 2{,}000$, the open resonant mode settles at $0.538$ (analytic $0.553$), $3.72\times$ below the closed box ($2.000$), while shell $D = 10$ ($4{,}113{,}796{,}385{,}610$ docks) dilutes per-dock bulk energy density to $5.25 \times 10^{-16}$ versus $2.16 \times 10^{-3}$ on a flat $N_D = 1$ beam ($4.11 \times 10^{12}\times$ echo suppression).

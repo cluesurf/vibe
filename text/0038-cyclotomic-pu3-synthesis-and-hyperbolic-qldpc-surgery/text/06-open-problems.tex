@@ -1,0 +1,40 @@
+\section{Open Problems}
+\label{sec:open}
+
+Table~\ref{tab:scope-map} partitions every theorem and computational benchmark in Sections~\ref{sec:synthesis}--\ref{sec:lift} by verification mechanism alongside its explicit open boundary.
+
+\begin{table}[tb]
+\centering
+\caption{Verification scope map separating Lean~4 proofs, deterministic benchmarks with negative controls, and open mathematical boundaries~\cite{pollard2026repo}.}
+\label{tab:scope-map}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Result & Mechanism & Domain & Open boundary \\
+\midrule
+Thm.~\ref{thm:ramification} ($\chi$-ramification) & Lean~4 & $\mathbb{Z}[\zeta_9]$, $\mathbb{Z}[\alpha]$ & Algorithmic complexity of general norm factoring \\
+Thm.~\ref{thm:lde-descent} ($\lde_\chi$, $T_a$) & Lean~4 + sweep & $520$ words, $\lde_\chi{\le}20$ & Global worst-case $T$-count optimality over $\mathrm{PU}(3)$ \\
+Thm.~\ref{thm:householder} (Householder, $R_Z$) & Lean~4 + LLL & $15$ circuits, $\varepsilon{\ge}10^{-6}$ & Worst-case runtime bounds for $6\mathrm{D}$ LLL search \\
+Thm.~\ref{thm:ckbb-css} ($\mathbb{F}_3$ CKBB CSS) & Lean~4 + audit & $M_{\mathrm{Davis}}$ $L{=}6$, $w{\le}30$ & Dynamical circuit-level surgery fault tolerance \\
+Thm.~\ref{thm:ckbb-noncss} (Non-CSS merge) & Lean~4 + audit & $2{\times}[[24,1,8]]_3$, $L{=}8$ & Machine-checked $O(1)$ weight proof for non-CSS \\
+Thm.~\ref{thm:cover-rates} (Rate floors, $\rtimes$) & Lean~4 + tower & $9$ covers, $n{\le}13{,}824$ & Asymptotic distance $d = \Theta(n^\alpha)$ without torsion \\
+Thm.~\ref{thm:single-shot-algebra} (Single-shot, $D_4$) & Lean~4 + MC & $R{=}5$, $L{\le}5$ ($20\mathrm{k}$ qutrits) & Dual-LDPC compact hyperbolic $M_X, M_Z$ and $L{\to}\infty$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Synthesis complexity.}
+Theorem~\ref{thm:householder} and Table~\ref{tab:pu3-sweep} confirm exact unitarity and $O(\log_3(1/\varepsilon))$ $T$-counts across $\varepsilon \in [10^{-6}, 10^{-2}]$, yet candidate search uses $6\mathrm{D}$ LLL reduction and integer factorization of $N_{K^+/\mathbb{Q}}(\xi_{\mathrm{bal}})$. Proving unconditional polynomial-time termination and tightening the $R_Z$ slope $14.03$ toward the ternary information-theoretic floor remain open.
+
+\paragraph{Dual-LDPC compact hyperbolic manifolds.}
+Table~\ref{tab:compact-circuit} separates sparse weight-$8$ $M_X$ from dense weight-$120$ $M_Z$ on $M_{\mathrm{RA}}$, while Table~\ref{tab:cover-tower} shows that order-$2$ involutions cap distance even in non-abelian covers. Constructing a zero-cusp compact four-manifold family with simultaneously LDPC $M_X$ and $M_Z$ and proving $d = \Theta(n^\alpha)$ remain open.
+
+\paragraph{Infinite-volume circuit thresholds.}
+All sweeps measure $R = 5$ rounds on finite manifolds and flat $D_4$ lattices ($L \le 5$) under independent $80$-Pauli $\mathrm{SUM}_3$ noise. Proving an asymptotic threshold theorem, incorporating non-Markovian crosstalk, and simulating noisy dynamical $L$-layer homological surgery end to end remain open.
+
+\paragraph{Non-CSS weight and distance bounds.}
+Theorem~\ref{thm:ckbb-noncss} proves six-block symplectic commutation for arbitrary non-CSS $\mathbb{F}_3$ codes and verifies $+1$ original weight increase on $2 \times [[24, 1, 8]]_3$. Formalizing $O(1)$ weight ceilings for general non-CSS bridges and proving distance preservation across arbitrary depth $L$ remain open.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted during earlier exploratory modeling, computational experiments, and initial proof sketches, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

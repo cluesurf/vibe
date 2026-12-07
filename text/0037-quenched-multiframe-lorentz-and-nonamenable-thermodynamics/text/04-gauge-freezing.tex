@@ -1,0 +1,71 @@
+\section{Gauge Freezing}
+\label{sec:freezing}
+
+Non-Abelian lattice gauge dynamics on four-dimensional $D_4$ triangular plaquettes encounter an algebraic barrier when link registers are restricted to finite alphabets~\cite{rebbi1980,bhanot1981}. Exact arithmetic in $\mathbb{Z}[\zeta_9][1/6]$ contains the finite subgroups $Q_8$ and $2T = SL(2,3)$ inside $SU(2)$ and $\Delta(27)$ inside $SU(3)$. Every finite subgroup $G \subset SU(N_c)$, however, carries a strictly positive minimal non-identity trace gap
+\begin{equation}
+\label{eq:trace-gap}
+\Delta_G \;=\; \min_{g \in G \setminus \{I\}} \left(1 - \frac{1}{N_c}\operatorname{Re}\Tr(g)\right) \;>\; 0.
+\end{equation}
+Once the inverse Wilson coupling $\beta$ exceeds $O(1/\Delta_G)$, Boltzmann weights exponentially suppress every non-identity plaquette, freezing the gauge field before weak-coupling scaling can emerge.
+
+\subsection{Trace Gaps}
+\label{subsec:trace-gaps}
+
+For a finite subgroup $G \subset SU(N_c)$ of order $|G| = m + 1 \ge 2$ with non-identity plaquette gaps $d_i = 1 - N_c^{-1}\operatorname{Re}\Tr(g_i)$ ($i = 1, \dots, m$), the exact single-plaquette expectation deficit is
+\begin{equation}
+\label{eq:single-plaq-deficit}
+1 - \langle P \rangle_1(\beta) \;=\; \frac{\sum_{i=1}^{m} d_i\, e^{-\beta d_i}}{1 + \sum_{i=1}^{m} e^{-\beta d_i}}.
+\end{equation}
+Comparing crystal-like finite subgroups of $SU(2)$ ($Q_8$, binary tetrahedral $2T$, binary octahedral $2O$, binary icosahedral $2I = SL(2,5)$) and $SU(3)$ ($\Delta(27)$, $\Sigma(108)$, $\Sigma(216)$, Hessian $\Sigma(648)$, and Valentiner $\Sigma(1080) = 3 \cdot A_6$, the largest crystal-like finite subgroup of $SU(3)$~\cite{fairbairn1964}) yields a rigid hierarchy.
+
+\begin{theorem}[Trace-Gap Hierarchy and Peierls Freezing]
+\label{thm:freezing-gap}
+Let $\omega = \zeta_9^3$ be the primitive cube root of unity in $\mathbb{Z}[\zeta_9]$. (1)~Every non-identity element of $\Delta(27)$ obeys $d_i \ge 1$ ($24$ non-central elements have $\Tr(g) = 0$ and gap $1$, while $\omega I, \omega^2 I$ have $\operatorname{Re}\Tr(g) = -3/2$ and gap $3/2$), fixing $\Delta_{\Delta(27)} = 1$. (2)~Across the $SU(2)$ and $SU(3)$ finite-subgroup ladders, minimal trace gaps satisfy
+\begin{equation}
+\label{eq:gap-ladder}
+0 \;<\; \underbrace{\frac{3 - \sqrt{5}}{4}}_{\Delta_{2I}} \;<\; \underbrace{1 - \frac{\sqrt{2}}{2}}_{\Delta_{2O}} \;<\; \underbrace{\frac{5 - \sqrt{5}}{6}}_{\Delta_{\Sigma(1080)}} \;<\; \underbrace{\frac{1}{2}}_{\Delta_{2T}} \;<\; \underbrace{\frac{2}{3}}_{\Delta_{\Sigma(108)}} \;<\; \underbrace{1}_{\Delta_{\Delta(27)}}.
+\end{equation}
+(3)~For any finite subgroup of order $m + 1 \ge 2$ with $\Delta_G \le d_i \le 2$ ($\Delta_G > 0$) and every $\beta \ge 0$, the single-plaquette deficit~\eqref{eq:single-plaq-deficit} satisfies
+\begin{equation}
+\label{eq:peierls-bound}
+1 - \langle P \rangle_1(\beta) \;\le\; 2 m\, e^{-\beta \Delta_G}.
+\end{equation}
+Hence for every tolerance $\varepsilon > 0$, choosing $\beta \ge \Delta_G^{-1}\ln(2 m / \varepsilon)$ enforces $1 - \langle P \rangle_1(\beta) \le \varepsilon$, proving that freezing occurs at $\beta_f = O(1/\Delta_G)$ and escapes to infinity only as $\Delta_G \to 0$.
+\end{theorem}
+
+\begin{proof}
+Part~(1) checks $\omega^3 = 1$ in $\mathbb{Z}[\zeta_9]$ and inspects both conjugacy classes. Part~(2) bounds $\sqrt{2} \in (1.41, 1.42)$ and $\sqrt{5} \in (2.23, 2.24)$ by rational squaring. For~(3), the denominator of~\eqref{eq:single-plaq-deficit} is at least $1$, while each numerator term obeys $d_i e^{-\beta d_i} \le 2 e^{-\beta \Delta_G}$ since $\beta \ge 0$ and $\Delta_G \le d_i \le 2$. Summing $m$ terms yields~\eqref{eq:peierls-bound}, and substituting $\beta \Delta_G \ge \ln(2 m / \varepsilon)$ gives $2 m e^{-\beta \Delta_G} \le \varepsilon$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Plaquette Benchmarks}
+\label{subsec:plaquette-benchmarks}
+
+We measure live bulk freezing directly on a four-dimensional $D_4$ checkerboard lattice ($L = 4$: $128$ sites, $1{,}536$ links, $4{,}096$ equilateral triangular plaquettes, $8$ triangles per link) using exact finite-group Gibbs heatbaths for $|G| \le 216$ and local-neighborhood multi-hit Metropolis updates for $|G| \in \{648, 1080\}$, contrasted against dense Lubotzky--Phillips--Sarnak (LPS) Ramanujan generators $S_5$ and $S_{13}$ in $SU(2)$, block-embedded $\langle S_5 \rangle$ in $SU(3)$, and continuous $SU(2)/SU(3)$ heatbaths.
+
+\begin{table}[tb]
+\centering
+\caption{Exact minimal trace gaps, single-plaquette $99\%$ freezing couplings, and live four-dimensional $D_4$ triangular-plaquette freezing couplings $\beta_f$ ($\langle P \rangle = 0.985$) across finite subgroups of $SU(2)$ and $SU(3)$ versus dense LPS and continuous gauge fields~\cite{pollard2026repo}.}
+\label{tab:gauge-freezing}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Group ($N_c$) & $|G|$ & $\mathbb{Z}[\zeta_9]$ & $\Delta_G$ & $\beta_{1\text{-p},0.99}$ & $D_4\;\beta_f$ & $\beta_f \Delta_G$ & $\langle P \rangle(\beta_{\mathrm{hi}})$ \\
+\midrule
+$Q_8$ ($2$) & $8$ & Yes & $1.0000$ & $6.39$ & $1.06$ & $1.06$ & $1.0000$ \\
+$2T = SL(2,3)$ ($2$) & $24$ & Yes & $0.5000$ & $11.95$ & $1.78$ & $0.89$ & $1.0000$ \\
+$2O$ ($2$) & $48$ & No & $0.2929$ & $17.72$ & $2.63$ & $0.77$ & $1.0000$ \\
+$2I = SL(2,5)$ ($2$) & $120$ & No & $0.1910$ & $28.18$ & $4.26$ & $0.81$ & $1.0000$ \\
+$\Delta(27)$ ($3$) & $27$ & Yes & $1.0000$ & $7.78$ & $1.27$ & $1.27$ & $1.0000$ \\
+$\Sigma(108)$ ($3$) & $108$ & No & $0.6667$ & $10.97$ & $1.55$ & $1.03$ & $1.0000$ \\
+$\Sigma(216)$ ($3$) & $216$ & No & $0.6667$ & $12.36$ & $1.90$ & $1.27$ & $1.0000$ \\
+$\Sigma(648)$ ($3$) & $648$ & No & $0.4314$ & $16.37$ & $2.29$ & $0.99$ & $1.0000$ \\
+$\Sigma(1080)$ ($3$) & $1080$ & No & $0.4607$ & $17.66$ & $2.44$ & $1.12$ & $1.0000$ \\
+\midrule
+LPS $S_5 / S_{13}$ ($2$) & $\infty$ & No & $\to 0$ & Unfrozen & None & N/A & $0.9337$ ($0.9340$ cont.) \\
+LPS $\langle S_5 \rangle$ ($3$) & $\infty$ & No & $\to 0$ & Unfrozen & None & N/A & $0.9054$ ($0.8822$ cont.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:gauge-freezing} confirms the Peierls law across all nine finite subgroups: live four-dimensional $D_4$ freezing obeys $\beta_f \Delta_G \in [0.77, 1.27]$, with sharp susceptibility peaks such as $\chi_{\max} = 19.05$ on $\Sigma(648)$. Inside $\mathbb{Z}[\zeta_9][1/6]$, $\Delta_{\Delta(27)} = 1.0$ freezes $SU(3)$ at $\beta_f = 1.27$, even $\Sigma(1080)$ stops at $\beta_f = 2.44$, and every finite subgroup freezes to $\langle P \rangle = 1.0000$ by $\beta = 8$ ($SU(2)$) or $\beta = 12$ ($SU(3)$). Dense LPS generators collapse word-ball trace gaps rapidly ($S_5$: $0.5528$ at $L = 1$ to $0.1235$ at $L = 5$, $4{,}687$ words; $S_{13}$: $0.1679$ at $L = 1$ to $0.0399$ at $L = 3$, $2{,}563$ words; nested commutators $< 10^{-3}$), matching continuous $SU(2)$ to $0.03\%$ at $\beta = 8$ ($0.9337$ vs. $0.9340$) and staying unfrozen for $SU(3)$ at $\beta = 12$ ($0.9054$ vs. $0.8822$). Avoiding freezing therefore requires infinite dense generators or continuous links outside $\mathbb{Z}[\zeta_9][1/6]$.

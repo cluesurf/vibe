@@ -1,0 +1,242 @@
+\section{Spectral Collapse}
+\label{sec:collapse}
+
+Computing the adjacency spectral radius $\rho = \rho(A)$ of a non-amenable right-angled Coxeter group resists brute-force ball truncation because ball volumes grow exponentially while finite-ball eigenvalues converge slowly from below. Sharp two-sided bounds require finite right-congruence automata that compress the infinite Cayley graph into reciprocal Schur upper certificates, paired with preconditioned variational test vectors whose Rayleigh quotients can be certified on finite support without rounding drift.
+
+\subsection{Coxeter Automaton}
+\label{subsec:coxeter-automaton}
+
+The $24$ roots of $D_4$ form the vertex set of the commutation graph $\Gamma_{24}$, joining two roots $r, r'$ whenever $r \cdot r' = 0$. The right-angled Coxeter group
+\begin{equation}
+\label{eq:racg-def}
+W(\Gamma_{24})
+\;=\;
+\bigl\langle\, s_1, \dots, s_{24} \;\big|\; s_i^2 = 1,\; (s_i s_j)^2 = 1 \text{ whenever } r_i \cdot r_j = 0 \,\bigr\rangle
+\end{equation}
+has Cayley graph isomorphic to the $1$-skeleton of the dual $\{3,4,3,4\}$ honeycomb. Every element $w \in W(\Gamma_{24})$ admits a unique Cartier--Foata normal form $w = C_1 C_2 \cdots C_k$ as a product of nonempty commuting cliques $C_t \subseteq \Gamma_{24}$ (out of $216$ nonempty cliques), where every generator in $C_{t+1}$ fails to commute with at least one generator in $C_t$~\cite{cartier1969}.
+
+Right-to-left block-suffix truncation $\mathrm{CF}_m$ retains the $m$ rightmost maximal cliques of a reduced word under right multiplication by any generator $s_i$. Because inserting $s_i$ percolates leftward only across commuting cliques and merges or cancels deterministically against the rightmost non-commuting barrier, $\mathrm{CF}_m$ defines an exact deterministic right congruence on $W(\Gamma_{24})$ for every $m \ge 1$. Direct enumeration confirms that $\mathrm{CF}_m$ reproduces the exact Steinberg spherical shell counts~\cite{steinberg1968} for radii $r = 1,\dots,7$, reaching $935{,}634{,}552$ vertices at $r = 7$.
+
+Uniform word-length suffix automata $S_d$ track the geodesic suffix of length $d$ modulo $W(F_4)$, but their state counts grow by more than an order of magnitude per step (Table~\ref{tab:spectral-ladder}). Forming the exact fiber product $S_6 \times \mathrm{CF}_4$ modulo the $1{,}152$-element Weyl group $W(F_4)$ captures four commuting-clique layers beyond the depth-$6$ word horizon in $1{,}082{,}773$ states and $1{,}964{,}517$ oriented flags, one tenth the state count of $S_7$. Four exact operator inequalities over $\mathbb{Q}$ turn these finite quotients and truncated eigenvectors into rigorous rational bounds free of square roots and sequential rounding drift.
+
+\begin{theorem}[Rational Schur, Collatz--Wielandt, and Window Bounds]
+\label{thm:schur-cw}
+Let $A, f \in \mathbb{Q}^{n \times n}$ and $M \in \mathbb{Q}_{\ge 0}^{n \times n}$.
+\begin{enumerate}
+\item \emph{Rational Schur reciprocal upper bound.} If $A = A^\top$ is entrywise nonnegative, $f_{ij} > 0$, $f_{ij} f_{ji} = 1$, and $\sum_{j=1}^n A_{ij} f_{ij} \le U$ for all $i$, then
+\begin{equation}
+\label{eq:schur-quad}
+x^\top A x \;\le\; U \|x\|_2^2 \qquad \text{for every } x \in \mathbb{Q}^n.
+\end{equation}
+\item \emph{Collatz--Wielandt Rayleigh lower bound.} If $v \in \mathbb{Q}_{\ge 0}^n$ satisfies $L v_i \le (A v)_i$ for all $i$, then $L \|v\|_2^2 \le v^\top A v$.
+\item \emph{Geometric-window power induction.} If $p \in \mathbb{Q}^n$ and $\alpha_{\mathrm{lo}}, \alpha_{\mathrm{hi}} \ge 0$ obey componentwise
+\begin{equation}
+\label{eq:geom-window}
+\alpha_{\mathrm{lo}} p_j \;\le\; \sum_{i=1}^n p_i M_{ij} \;\le\; \alpha_{\mathrm{hi}} p_j \qquad \text{for all } j,
+\end{equation}
+then $\alpha_{\mathrm{lo}}^t p_j \le (p M^t)_j \le \alpha_{\mathrm{hi}}^t p_j$ for every integer $t \ge 0$ and every index $j$.
+\item \emph{Outward-rounded tail drop.} If $0 \le n_{\mathrm{lo}} \le n_{\mathrm{trunc}}$, $\mathrm{tail} \ge 0$, and $0 < d_{\mathrm{exact}} \le d_{\mathrm{hi}}$, then $n_{\mathrm{lo}} / d_{\mathrm{hi}} \le (n_{\mathrm{trunc}} + \mathrm{tail}) / d_{\mathrm{exact}}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), expanding $0 \le f_{ji}(f_{ij} x_i - x_j)^2$ with $f_{ij} f_{ji} = 1$ gives $2 x_i x_j \le f_{ij} x_i^2 + f_{ji} x_j^2$. Weighting by $A_{ij} = A_{ji} \ge 0$ and summing over $(i, j)$ yields
+\begin{equation*}
+2 x^\top A x \;\le\; 2 \sum_{i=1}^n \Bigl(\sum_{j=1}^n A_{ij} f_{ij}\Bigr) x_i^2 \;\le\; 2 U \|x\|_2^2.
+\end{equation*}
+Part~(2) multiplies $L v_i \le (A v)_i$ by $v_i \ge 0$ and sums. Part~(3) proceeds by induction on $t$ using $M_{ij} \ge 0$, and~(4) clears positive denominators. All four parts are formalized in Lean~4 together with an explicit $3 \times 3$ path-graph kernel witness giving $7/5 \le \lambda_{\max}(A_3) \le 17/12 < 2$ via $v = (5,7,5)$ and reciprocal weights $17/12, 12/17$~\cite{pollard2026repo}.
+\end{proof}
+
+Part~(1) lifts directly from any finite right-congruence quotient to the infinite Cayley graph $W(\Gamma_{24})$ via Nagnibeda's reciprocal edge-weight scheme~\cite{nagnibeda1997}, preserving both reciprocity $f(e)f(\bar{e}) = 1$ and the uniform vertex ceiling $U$. Part~(3) removes the main bottleneck in lower-bound certification: a single IEEE-$754$ $1$-ULP outward-rounded pass certifying~\eqref{eq:geom-window} propagates rigorous two-sided bounds across arbitrary window horizons $t \le K$ without sequential matrix-vector rounding blow-up.
+
+\subsection{Certified Ladder}
+\label{subsec:certified-ladder}
+
+Exact $128$-bit integer Nagnibeda--Schur certification on $S_6 \times \mathrm{CF}_4$ converges with primal-dual gap $2.74 \times 10^{-7}$ to
+\begin{equation}
+\label{eq:u-s6cf4}
+U_{S_6 \times \mathrm{CF}_4}
+\;=\;
+\frac{2{,}446{,}924{,}688{,}181{,}083}{213{,}833{,}350{,}000{,}000}
+\;\approx\;
+11.4431387255,
+\end{equation}
+closing $66.3\%$ of the excess gap between $U_6$ and the $10.48$-million-state uniform reference $U_7$. Relative to uniform word-length automata, the asymptotic efficiency constant $(U - \rho)\sqrt{N_{\mathrm{states}}}$ drops from $0.121$--$0.130$ down to $0.083$, a $31\%$ improvement at one tenth the state count of $S_7$.
+
+On the lower side, Cartier--Foata Markov transition classes span six orders of magnitude in stationary mass, stalling unpreconditioned gradient ascent. Replacing unpreconditioned steps with diagonally mass-preconditioned alternating Barzilai--Borwein updates $d_{\mathrm{tr}} = g_{\mathrm{tr}} / (\mathrm{mass}_{\mathrm{tr}} + \varepsilon)$ resolves that conditioning spread across the variational ladder in Table~\ref{tab:spectral-ladder}. At four steps, the Top-$60{,}000$ Split-Quad model beats an earlier $80{,}000$-state four-step optimum ($11.442951009$) at three quarters the state count. At five steps, the Top-$145{,}000$ Split-Quint model reaches asymptotic Rayleigh quotient $L_{5+} = 11.443032133$ with exact subspace-lift parity error $2.84 \times 10^{-14}$.
+
+Applying Theorem~\ref{thm:schur-cw}(3)--(4) with a single outward-rounded pass certifies $\alpha_{\mathrm{lo}} = 0.999999999999849$ and $\alpha_{\mathrm{hi}} = 1.000000000000153$. Evaluating a $K = 40{,}000$ sine-windowed finite-support test vector ($m \le 28$ overlap cascade) incurs only $9.9 \times 10^{-8}$ finite-window loss (fourteen times smaller than $K = 5{,}000$ windowing) and certifies
+\begin{equation}
+\label{eq:l-cert}
+L_{\mathrm{cert}}
+\;=\;
+\frac{11{,}443{,}032{,}033}{1{,}000{,}000{,}000}
+\;=\;
+11.443032033.
+\end{equation}
+Both negative controls in Table~\ref{tab:spectral-ladder} fail closed as required: truncating to $K = 40$ and zeroing the variational weights collapse the certified lower bound by $3.0 \times 10^{-2}$ and $1.8 \times 10^{-1}$, respectively.
+
+\begin{table}[tb]
+\centering
+\caption{Certified upper Schur ladder, variational Rayleigh--Ritz lower ladder, and fail-closed negative controls for the adjacency spectral radius $\rho(W(\Gamma_{24}))$~\cite{pollard2026repo}.}
+\label{tab:spectral-ladder}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}lrrr>{\raggedright\arraybackslash}X@{}}
+\toprule
+Certificate & States & Transitions / Flags & Value & Exact fraction or verification note \\
+\midrule
+$U_5$ (uniform $S_5$) & $34{,}523$ & $43{,}312$ & $11.443695860$ & $1{,}132{,}543{,}899{,}558{,}311 / 98{,}966{,}620{,}000{,}000$ \\
+$U_6$ (uniform $S_6$) & $590{,}540$ & $736{,}736$ & $11.443216474$ & $120{,}137{,}809{,}687{,}783 / 10{,}498{,}605{,}000{,}000$ \\
+$U_{S_6 \times \mathrm{CF}_4}$ (product) & $1{,}082{,}773$ & $1{,}964{,}517$ & $11.443138725$ & $2{,}446{,}924{,}688{,}181{,}083 / 213{,}833{,}350{,}000{,}000$ \\
+$U_7$ (uniform $S_7$) & $10{,}483{,}005$ & -- & $11.443099175$ & $789{,}343{,}379{,}044{,}279 / 68{,}979{,}860{,}000{,}000$ \\
+\midrule
+$L_{\mathrm{cert}}$ ($K=40{,}000$) & $209{,}440$ & $22{,}725{,}314$ & $11.443032033$ & $11{,}443{,}032{,}033 / 10^9$ (1-ULP outward cert.) \\
+$L_{5+}$ (Split-Quint) & $209{,}440$ & $22{,}725{,}314$ & $11.443032133$ & $40.46\%$ mass, lift err. $2.84 \times 10^{-14}$ \\
+$L_{4+}$ (Split-Quad) & $64{,}440$ & $7{,}548{,}518$ & $11.442967848$ & $87.87\%$ mass, lift err. $2.07 \times 10^{-9}$ \\
+$L_3$ / $L_2$ / $L_1$ & -- & -- & $11.442195882$ & $L_2 = 11.438403316$, $L_1 = 11.415198741$ \\
+Neg. ctrl ($K=40$) & $209{,}440$ & $22{,}725{,}314$ & $11.413178210$ & Truncated window collapse \\
+Neg. ctrl (unopt.) & $209{,}440$ & $22{,}725{,}314$ & $11.260486248$ & Zeroed variational weights \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{theorem}[Tightened Rational Spectral Bracket and Normalized Gap]
+\label{thm:bracket-gap}
+With $L_{\mathrm{prev}} = 11{,}443{,}031{,}576 / 10^9$ and the rational endpoints in Table~\ref{tab:spectral-ladder}, the certified spectral ladder satisfies the strict rational ordering
+\begin{equation}
+\label{eq:ladder-order}
+\frac{913}{80}
+\;<\;
+L_{\mathrm{prev}}
+\;<\;
+L_{\mathrm{cert}}
+\;<\;
+U_7
+\;<\;
+U_{S_6 \times \mathrm{CF}_4}
+\;<\;
+U_6
+\;<\;
+U_5,
+\end{equation}
+with widths $U_7 - L_{\mathrm{cert}} < 67{,}142 / 10^9$ and $U_{S_6 \times \mathrm{CF}_4} - L_{\mathrm{cert}} < 106{,}693 / 10^9$, over-halfway excess closure $U_{S_6 \times \mathrm{CF}_4} - U_7 < (U_6 - U_7) / 2$, and normalized spectral gap enclosure
+\begin{equation}
+\label{eq:gap-enclosure}
+\frac{5{,}232{,}042}{10{,}000{,}000}
+\;<\;
+1 - \frac{U_7}{24}
+\;\le\;
+\lambda_{\mathrm{gap}}
+\;=\;
+1 - \frac{\rho}{24}
+\;\le\;
+1 - \frac{L_{\mathrm{cert}}}{24}
+\;<\;
+\frac{523{,}207}{1{,}000{,}000}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+All rational inequalities in~\eqref{eq:ladder-order}--\eqref{eq:gap-enclosure} and the strict contraction $U_7 - L_{\mathrm{cert}} < U_7 - L_{\mathrm{prev}}$ are verified by exact rational arithmetic in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.77, transform shape]
+  % Panel (a): Bracket Collapse Ladder
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.72) {(a) Certified spectral bracket collapse};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.52) rectangle (8.30, 3.45);
+
+    % Horizontal number line for offset (x - 11.4430) * 10^4
+    \draw[twZinc, ->, line width=0.8pt] (0.45, 1.68) -- (7.95, 1.68);
+    \node[font=\scriptsize, text=twZinc] at (4.15, -0.24) {Shifted spectral scale $(x - 11.4430) \times 10^4$};
+
+    % Ticks: 0 -> 0.70, 1 -> 1.65, 2 -> 2.60, 4 -> 4.50, 7 -> 7.35
+    \foreach \val/\xpos in {0/0.70, 1/1.65, 2/2.60, 4/4.50, 7/7.35} {
+      \draw[twZinc, line width=0.6pt] (\xpos, 1.59) -- (\xpos, 1.77);
+      \node[font=\scriptsize, text=twZinc] at (\xpos, 1.38) {$\val$};
+    }
+
+    % Shaded certified interval [L_cert, U_7]: 0.3203 -> 1.004, 0.9917 -> 1.642
+    \fill[twViolet!22] (1.004, 1.49) rectangle (1.642, 1.87);
+    \draw[twViolet, line width=1.4pt] (1.004, 1.44) -- (1.004, 1.92);
+    \draw[twBlue, line width=1.4pt] (1.642, 1.44) -- (1.642, 1.92);
+
+    % S6 x CF4: 1.3873 -> 2.018
+    \draw[twEmerald, line width=1.4pt] (2.018, 1.44) -- (2.018, 1.92);
+    % U6: 2.1647 -> 2.756
+    \draw[twPink, line width=1.2pt] (2.756, 1.48) -- (2.756, 1.88);
+    % U5: 6.9586 -> 7.311
+    \draw[twZincInk, line width=1.2pt] (7.311, 1.48) -- (7.311, 1.88);
+
+    % Callouts above
+    \draw[twViolet, line width=0.7pt] (1.004, 1.95) -- (1.004, 2.64) -- (1.30, 2.64);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (1.33, 2.64) {$L_{\mathrm{cert}} = 11.4430320$};
+
+    \draw[twBlue, line width=0.7pt] (1.642, 1.95) -- (1.642, 2.24) -- (2.08, 2.24);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (2.11, 2.24) {$U_7 = 11.4430992$};
+
+    \draw[twEmerald, line width=0.7pt] (2.018, 1.40) -- (2.018, 0.84) -- (2.48, 0.84);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (2.51, 0.84) {$U_{S_6 \times \mathrm{CF}_4} = 11.4431387$};
+
+    \draw[twPink, line width=0.7pt] (2.756, 1.40) -- (2.756, 0.36) -- (3.18, 0.36);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (3.21, 0.36) {$U_6 = 11.4432165$};
+
+    \draw[twZincInk, line width=0.7pt] (7.311, 1.95) -- (7.311, 2.64) -- (6.92, 2.64);
+    \node[anchor=east, font=\scriptsize, text=twZincInk] at (6.89, 2.64) {$U_5 = 11.4436959$};
+
+    % Width bracket
+    \draw[twViolet, <->, line width=0.8pt] (1.004, 3.06) -- (1.642, 3.06);
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.76, 3.06) {width $6.71 \times 10^{-5}$,\; $\lambda_{\mathrm{gap}} \in (0.523204, 0.523207)$};
+  \end{scope}
+
+  % Panel (b): State Efficiency Scaling
+  \begin{scope}[xshift=8.65cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.72) {(b) Automaton state efficiency $(U - \rho)\sqrt{N}$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.52) rectangle (7.45, 3.45);
+
+    % Axes (y-axis shifted right to x=1.30 so y-label never touches tick labels)
+    \draw[twZinc, ->, line width=0.8pt] (1.30, 0.45) -- (7.05, 0.45);
+    \draw[twZinc, ->, line width=0.8pt] (1.30, 0.45) -- (1.30, 3.16);
+    \node[font=\scriptsize, text=twZinc] at (4.15, -0.24) {Automaton state count $N_{\mathrm{states}}$};
+    \node[font=\scriptsize, text=twZinc, rotate=90] at (0.24, 1.82) {$(U - \rho)\sqrt{N}$};
+
+    % Y ticks: 0.06 -> 0.70, 0.09 -> 1.42, 0.12 -> 2.14, 0.15 -> 2.86
+    \foreach \yl/\ypos in {0.06/0.70, 0.09/1.42, 0.12/2.14, 0.15/2.86} {
+      \draw[twZincRule, dashed, line width=0.45pt] (1.30, \ypos) -- (6.95, \ypos);
+      \node[anchor=east, font=\scriptsize, text=twZinc] at (1.20, \ypos) {$\yl$};
+    }
+    % X ticks: 4 -> 1.70, 5 -> 3.05, 6 -> 4.40, 7 -> 5.75
+    \foreach \xl/\xpos in {4/1.70, 5/3.05, 6/4.40, 7/5.75} {
+      \draw[twZinc, line width=0.6pt] (\xpos, 0.38) -- (\xpos, 0.52);
+      \node[font=\scriptsize, text=twZinc] at (\xpos, 0.16) {$10^{\xl}$};
+    }
+
+    % Uniform suffix band (0.121 to 0.130)
+    \fill[twZincRule!45] (1.70, 2.16) rectangle (6.25, 2.38);
+    \draw[twBlue, line width=1.1pt] (2.43, 2.19) -- (4.09, 2.33) -- (5.78, 2.19);
+
+    \fill[twBlue] (2.43, 2.19) circle (2.6pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (2.43, 2.34) {$S_5$};
+
+    \fill[twBlue] (4.09, 2.33) circle (2.6pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (4.09, 2.46) {$S_6$};
+
+    \fill[twBlue] (5.78, 2.19) circle (2.6pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (5.78, 2.34) {$S_7$};
+
+    % S6xCF4: log10(1.083e6) = 6.035 -> x=4.45, eff = 0.083 -> y=1.25
+    \fill[twEmerald] (4.45, 1.25) circle (3.1pt);
+    \draw[twEmerald, dashed, line width=0.8pt, ->] (4.45, 2.22) -- (4.45, 1.36);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (4.60, 1.26) {$S_6 \times \mathrm{CF}_4$};
+    \node[anchor=west, font=\scriptsize, text=twEmerald] at (4.60, 0.94) {$-31\%$ constant};
+    \node[anchor=west, font=\scriptsize, text=twZinc] at (4.60, 1.76) {$66.3\%$ gap closed};
+  \end{scope}
+\end{tikzpicture}
+\caption{Tightened rational spectral radius bracket and automaton scaling on $W(\Gamma_{24})$. Panel~(a) locates $[L_{\mathrm{cert}}, U_7]$ inside the upper Schur ladder. Panel~(b) compares $(U - \rho)\sqrt{N_{\mathrm{states}}}$ for uniform suffix automata $S_5, S_6, S_7$ against the fiber product $S_6 \times \mathrm{CF}_4$.}
+\label{fig:spectral-collapse}
+\end{figure}
+
+Figure~\ref{fig:spectral-collapse} displays both the collapsed bracket and the efficiency gain of $S_6 \times \mathrm{CF}_4$. Pinning $\rho$ to five significant digits turns a spectral estimation problem into a Diophantine test of whether $\rho$ is a low-degree algebraic invariant of the $\{3,4,3,4\}$ Coxeter system.
