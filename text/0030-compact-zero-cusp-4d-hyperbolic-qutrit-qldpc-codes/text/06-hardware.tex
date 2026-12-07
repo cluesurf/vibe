@@ -1,0 +1,81 @@
+\section{Hardware}
+\label{sec:hardware}
+
+Compiling single-qutrit Clifford and order-$9$ diagonal primitives onto two-qubit-per-qutrit hardware preserves the three-level subspace identically over $\mathbb{Z}[\zeta_9]$ in Lean~4 with zero leakage to $|11\rangle$, while two-qutrit syndrome circuits achieve exact statevector agreement across all Pauli sectors.
+
+\subsection{Zero-Leakage Encoding}
+\label{subsec:zero-leakage}
+
+Most near-term trapped-ion and superconducting processors expose binary qubits rather than native three-level gates. Encoding each physical qutrit into two qubits via
+\begin{equation}
+\label{eq:bin-qutrit-map}
+|0\rangle_3 = |00\rangle,
+\qquad
+|1\rangle_3 = |01\rangle,
+\qquad
+|2\rangle_3 = |10\rangle,
+\qquad
+|\mathrm{leak}\rangle = |11\rangle
+\end{equation}
+lets ternary syndrome circuits and order-$9$ $T_3$ gates run directly in OpenQASM~3.0, provided every compiled gate preserves $\operatorname{span}\{|00\rangle, |01\rangle, |10\rangle\}$ identically without leaking into $|11\rangle$.
+
+Let $\zeta_9 = e^{2\pi i/9}$ generate the cyclotomic ring $\mathbb{Z}[\zeta_9]$ with primitive cube root $\omega = \zeta_9^3$. Define the binary-encoded qutrit primitives over $\mathbb{Z}[\zeta_9]$:
+\begin{equation}
+\label{eq:bin-gates}
+\begin{aligned}
+T_3^{\mathrm{bin}} &= \operatorname{diag}(1, \zeta_9, \zeta_9^8, 1) = R_z(-2\pi/9) \otimes R_z(+2\pi/9), \\
+Z_3^{\mathrm{bin}} &= \operatorname{diag}(1, \omega, \omega^2, 1), \qquad
+S_3^{\mathrm{bin}} = \operatorname{diag}(1, 1, \omega, 1), \qquad
+S_3^{\mathrm{bin}\dagger} = \operatorname{diag}(1, 1, \omega^2, 1), \\
+X_3^{\mathrm{bin}} &= |01\rangle\langle 00| + |10\rangle\langle 01| + |00\rangle\langle 10| + |11\rangle\langle 11|.
+\end{aligned}
+\end{equation}
+The diagonal gate $T_3^{\mathrm{bin}}$ therefore decomposes into two single-qubit $Z$ rotations requiring zero entangling $ZZ$ gates. When measuring a non-CSS single-qutrit Pauli $X^{p_x} Z^{p_z}$ with an ancilla in basis state $|a\rangle$, Weyl--Heisenberg normal ordering introduces the quadratic phase exponent in~\eqref{eq:quad-comp} that must be compensated before ancilla readout.
+
+\begin{theorem}[Zero-Leakage Compilation]
+\label{thm:binary-encoding}
+Over $\mathbb{Z}[\zeta_9]$, the operators in~\eqref{eq:bin-gates} satisfy~\cite{pollard2026repo}:
+\begin{enumerate}
+\item Each of $T_3^{\mathrm{bin}}$, $S_3^{\mathrm{bin}}$, $S_3^{\mathrm{bin}\dagger}$, and $X_3^{\mathrm{bin}}$ is an exact $4 \times 4$ unitary ($U^\dagger U = U U^\dagger = I_4$), fixes the leakage state $|11\rangle$ identically ($U_{3,3} = 1$), and has zero matrix elements coupling $|11\rangle$ to $\{|00\rangle, |01\rangle, |10\rangle\}$.
+\item On the full $4 \times 4$ two-qubit space, the encoded gates obey exact ternary Clifford and $T_3$ relations:
+\begin{equation}
+\label{eq:bin-relations}
+(T_3^{\mathrm{bin}})^3 = Z_3^{\mathrm{bin}}, \quad
+(T_3^{\mathrm{bin}})^9 = (X_3^{\mathrm{bin}})^3 = S_3^{\mathrm{bin}} S_3^{\mathrm{bin}\dagger} = I_4, \quad
+S_3^{\mathrm{bin}} X_3^{\mathrm{bin}} S_3^{\mathrm{bin}\dagger} = X_3^{\mathrm{bin}} Z_3^{\mathrm{bin}}.
+\end{equation}
+\item For all $(p_x, p_z) \in \mathbb{F}_3^2$ and every ancilla basis state $a \in \{0, 1, 2\}$,
+\begin{equation}
+\label{eq:quad-comp}
+\frac{a(a - 1)}{2}\,p_x p_z \equiv
+\begin{cases}
+p_x p_z \pmod 3, & \text{if } a = 2, \\
+0 \pmod 3, & \text{if } a \in \{0, 1\},
+\end{cases}
+\end{equation}
+so applying $(S_3^{\mathrm{bin}})^{p_x p_z}$ supplies the exact Weyl--Heisenberg normal-ordering phase $\omega^{a(a-1)p_x p_z / 2}$, turning controlled-$X_3^{a p_x} Z_3^{a p_z}$ into controlled-$(X_3^{p_x} Z_3^{p_z})^a$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Backend Verification}
+\label{subsec:backend-verification}
+
+Compiled ternary schedules were audited across the three targets in Table~\ref{tab:hardware-targets}~\cite{pollard2026repo}. Neutral-atom acousto-optic deflector (AOD) bundles pass live kinematics checks with $0$ row/column crossings and $0$ collisions across $T_1$/$T_2$ budgets. Both OpenQASM~3.0 emitters were verified on an exact $2^6$-dimensional statevector simulator across $24$ live CSS and non-CSS syndrome circuits (four Pauli structures across all three eigenstate sectors per emitter), achieving unit readout probability and unit data fidelity (to $10^{-12}$) with leakage onto $|11\rangle$ below $10^{-28}$.
+
+\begin{table}[tb]
+\centering
+\caption{Compiled ternary hardware backend targets and exact verification metrics~\cite{pollard2026repo}.}
+\label{tab:hardware-targets}
+\footnotesize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Backend target & Export format & Verified invariants and workloads \\
+\midrule
+Neutral-atom AOD & Shuttle + Rydberg JSON & $0$ crossings, $0$ collisions across $[[11,1,5]]_3$, $[[12,1,4]]_3$, $[[24,1,8]]_3$, and $4\mathrm{D}$ $\{4,3,3,4\}$ $L{=}2$ ($96$ data, $64$ ancillas) \\
+Trapped-ion H-series & OpenQASM~3.0 & Two-qubit encoding~\eqref{eq:bin-qutrit-map}, $0$ native $ZZ$ gates for diagonal $T_3$, ancilla-only readout macros \\
+Qiskit circuit spec & OpenQASM~3.0 + parity & Explicit two-bit-to-trit decoding with \code{11} leakage flag for $[[11,1,5]]_3$, $[[12,1,4]]_3$, and $[[24,1,8]]_3$ \\
+\bottomrule
+\end{tabularx}
+\end{table}

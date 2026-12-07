@@ -1,0 +1,40 @@
+\section{Open Problems}
+\label{sec:open}
+
+Table~\ref{tab:scope-map} partitions every theorem and numerical certificate established in Sections~\ref{sec:spectral}--\ref{sec:controls} by exact verification mechanism alongside its explicit open boundary.
+
+\begin{table}[tb]
+\centering
+\caption{Epistemic scope map separating Lean~4 proofs, pure interval certifications, hybrid spectral-interval certifications, and open continuum boundaries~\cite{pollard2026repo}.}
+\label{tab:scope-map}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Result & Mechanism & Domain & Open boundary \\
+\midrule
+Thms.~\ref{thm:witten-transform}--\ref{thm:witten-weyl} (Witten, HS, $S^1$) & Lean~4 + $41$-mode & $C^2$, finite, $S^1$ & Infinite-volume LSI across crossover \\
+Eq.~\eqref{eq:s3-gap-cert} ($S^3$ linear-tilt gap) & Pure interval Chol. & $2{,}048$ bins, $[0,1]$ & Linear-tilt ball only ($\kappa \le 1$) \\
+Thm.~\ref{thm:b17-geometry} ($B_{17}$ geom., $\mathcal{A}_{16}$) & Lean~4 decision & All $3$ $U$-dirs & $1\mathrm{D}$-axial gauge ($4c < 1$) \\
+Thm.~\ref{thm:dobrushin-cert} ($SU(2)$ $B_{17}$ gap) & Pure interval + Lean & $\beta_D = 0.317$ & Fails at $0.318$, open $[0.317, 18.5625]$ \\
+Thm.~\ref{thm:dobrushin-cert} ($SU(3)$ $B_{17}$ gap) & Hybrid PW+iv. + Lean & $\beta_D = 0.601$ & binary64 ($\le 8.41{\times}10^{-13}$), $[0.601, 49.500]$ \\
+Thm.~\ref{thm:c24-coercivity} ($73$-link coercivity) & Lean~4 + Jacobi & $C_{24}$, $1/264$ & Single-cell small-field quadratic action \\
+Thm.~\ref{thm:balaban-peierls} (Balaban, Peierls) & Lean~4 algebra & $L = 2^k$, $\mu = 24, 96$ & Multi-step RG induction, onset $\ge 114.41$ \\
+Eq.~\eqref{eq:kl-sum} ($2$-pt KL RP) & Lean~4 + Gram & Synthetic KL & Infinite-volume, $N$-point Gibbs OS RP \\
+Thm.~\ref{thm:crossover-obstruction} (controls, window) & Lean~4 + audit & $D_4$, $O_6$, $C_{24}$, $U(1)$ & Closing $[\beta_D, \beta_{\mathrm{UV}}]$ and continuum limit \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Closing the intermediate-coupling crossover.}
+Coupled $B_{17}$ contraction certifies zero-truncation mass gaps on $4\mathrm{D}$ $D_4$ up to $\beta_D = 0.317$ ($SU(2)$) and $\beta_D = 0.601$ ($SU(3)$), whereas the one-loop plaquette benchmark sits at $\beta_{\mathrm{UV}} = 18.5625$ and $49.500$ and constructive Peierls convergence requires $114.41$--$200.32$. By Theorem~\ref{thm:crossover-obstruction}, positive endpoints cannot exclude a vanishing gap in $(\beta_D, \beta_{\mathrm{UV}})$. Closing these windows unconditionally remains the central open step of the four-dimensional Yang--Mills mass gap problem~\cite{jaffe2006}.
+
+\paragraph{Pure interval Peter--Weyl certification for $SU(3)$.}
+While $SU(2)$ $B_{17}$ runs end to end in pure outward-rounded IEEE-754 interval arithmetic, $SU(3)$ spectral floors use IEEE-754 binary64 Schur-complement Cholesky factorization in the $155$-dimensional $K = 2$ Peter--Weyl subspace (evaluating $A_{\mathrm{pad}}$ and $\|A_{\mathrm{pad}} - L L^*\|_F \le 8.41 \times 10^{-13} < 10^{-9}$ in binary64 across $718{,}321$ boxes) feeding outward-rounded interval assembly. Upgrading this Cholesky step to directed-rounding intervals would remove the remaining floating-point anchor.
+
+\paragraph{Non-perturbative four-dimensional Balaban induction and continuum limit.}
+Theorems~\ref{thm:c24-coercivity} and~\ref{thm:balaban-peierls} certify $73$-link axial-gauge coercivity ($1/264$), Voronoi scaling ($16^k$), and conditional algebraic small-field and Peierls bounds, while~\cite{pollard2026os} establishes finite-volume site-mirror and root-mirror reflection positivity and the suite here formalizes only $2$-point reflection positivity for synthetic K\"all\'en--Lehmann sums~\eqref{eq:kl-sum}. Proving infinite-volume and formalized $N$-point Wilson-plaquette Gibbs-measure Osterwalder--Schrader reflection positivity, completing Balaban's multi-step renormalization group induction~\cite{balaban1989} on $4\mathrm{D}$ $D_4$, and reconstructing a non-trivial $SO(4)$-invariant continuum limit with positive Hamiltonian gap remain open.
+
+\FloatBarrier
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted during earlier exploratory modeling, computational experiments, and initial proof sketches, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

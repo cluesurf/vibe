@@ -1,0 +1,37 @@
+\section{Open Problems}
+\label{sec:open-problems}
+
+\begin{table}[htb]
+\centering
+\caption{Verification map of Lean~4 theorems, deterministic companion audits, and open scope boundaries~\cite{pollard2026repo}.}
+\label{tab:scope-map}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Result & Verification split & Exact domain & Open scope boundary \\
+\midrule
+Thms.~\ref{thm:clifford-sep}--\ref{thm:ccz3} (gates, $\mathrm{CCZ}_3$) & Lean (1q, cubic) + alg. & $\mathbb{Z}[\zeta_9][1/3]$, $\mathbb{Z}/9\mathbb{Z}$ & $O(\log\frac{1}{\varepsilon})$ normal-form $\mathrm{SU}(3)$ synthesis \\
+Thms.~\ref{thm:golay}--\ref{thm:fold-surgery} (Golay, surgery) & Lean (Golay, $w{=}2$) + $\mathbb{F}_3$ & $\mathbb{Q}$, $\mathbb{F}_3^{48}$, $\{4,3,3,4\}$ & Constant-weight $2\mathrm{D}$ $\mathbb{F}_3$ LDPC surgery \\
+Thms.~\ref{thm:qsvt}--\ref{thm:qram} (QSVT, QFT, qRAM) & Lean (exact) + Kraus & $\mathbb{R}$, $\mathbb{Z}[\zeta_9]$, $\Delta(27)$, $2T$ & $\mathrm{BQP}$/$\Omega(\kappa)$, general HSP, $O(N)$ qRAM \\
+Thms.~\ref{thm:qaoa-d4}--\ref{thm:shadows} (QAOA, PDE, shadows) & Lean (id.) + statevec. & $\mathbb{Z}[\zeta_9]$, $\mathbb{R}^4$, $\mathbb{C}^3$ & QAOA scaling, circuit $p_{\mathrm{th}}$, $n$-shadows \\
+Thms.~\ref{thm:ubqc-money}--\ref{thm:lattice-crypto} (crypto, $\Phi_9$) & Lean (twirl, NTT) + SDP & $\mathbb{Z}[\zeta_9]$, $\mathbb{F}_3^{48}$, ring $R$ & Public money, finite QKD, $\Phi_{729}$/$\Phi_{2187}$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:scope-map} summarizes verification scope across all twelve theorems, highlighting four open frontiers.
+\paragraph{1. Asymptotic $\mathrm{SU}(3)$ synthesis.}
+Section~\ref{subsec:exact-synthesis} checks minimal-$T_3$ and beam synthesis, leaving provable $O(\log(1/\varepsilon))$ norm-equation solvers over $\mathbb{Z}[\zeta_9][1/3]$ open.
+
+\paragraph{2. Homological $2\mathrm{D}$ ternary surgery.}
+Theorem~\ref{thm:fold-surgery} certifies $1\mathrm{D}$ merges ($O(w)$ weight, $d_{\mathrm{meas}} = 1$), leaving constant-weight $2\mathrm{D}$ $\mathbb{F}_3$ LDPC bridges with $d_{\mathrm{meas}} = \Omega(d)$ open.
+
+\paragraph{3. Circuit-level single-shot thresholds.}
+Table~\ref{tab:ft-volume} uses phenomenological $p_{\mathrm{th},3} = 0.008$ ($c_{\mathrm{ss}} = 2$), whereas circuit-level $4\mathrm{D}$ $D_4$ thresholds under $80$-Pauli $\mathrm{SUM}_3$ noise sit at $0.16\%$--$0.32\%$.
+
+\paragraph{4. Multi-qutrit tomography and cryptography.}
+Sharp $C_n(3)$ shadow constants (Theorem~\ref{thm:shadows}), general non-Abelian HSP (Theorem~\ref{thm:hsp}), finite-key QKD, and public-key quantum money (Theorem~\ref{thm:ubqc-money}) remain open.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted with initial modeling, experiments, and Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 expansion, analyses, audits, and revision. The author takes full responsibility for all claims and any remaining errors.
