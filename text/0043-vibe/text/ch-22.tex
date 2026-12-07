@@ -178,7 +178,9 @@ $2T$, $L_s{=}8$, $g_{\mathrm{SMG}}{=}0.15$, $\beta_g{=}4$ & $0.8400$ & $0.3832$ 
 \end{tabular}
 \end{table}
 
-Two sharp spectral behaviors stand out in Table~\ref{tab:ch22-bz-slab}. First, along the low-momentum cone, the physical Weyl pole disperses cleanly ($Z_{\mathrm{phys,pole}} = 0.8400 \to 0.8120$, mirror suppression $|G_{\mathrm{mir}}(0)| \le 2.38 \times 10^{-4}$), whereas every nonzero TRIM doubler corner satisfies $r(k_3) \ge 2.400 > 1$, driving $Z_{\mathrm{phys,pole}} \le 2.05 \times 10^{-6}$ and $A_{\mathrm{phys}}(0) \le 4.48 \times 10^{-3}$ across all $64$ momentum points. Second, sweeping $g_{\mathrm{SMG}}$ exposes a genuine weak-coupling failure at $g_{\mathrm{SMG}} = 0.00$ and $0.02$, where $104$ and $128$ spurious mid-gap peaks appear across the grid. Once $g_{\mathrm{SMG}} \ge 0.05$, every single-particle and three-fermion mid-gap peak drops to $0/0$. At $2T$, $L_s = 8$, $g_{\mathrm{SMG}} = 0.15$, and $\beta_g = 4$, strictly gauge-invariant averaging yields $\langle Z_{\mathrm{phys}}(0)\rangle = 0.3832$, $\langle\Delta_{\mathrm{mir},1f}\rangle = 1.9040$, and $\langle\Delta_{\mathrm{mir},3f}\rangle = 4.1781$, while all five $2T$ holonomy classes split distinctly ($W = +I$: $\Delta_1 = 1.8913$, $\Delta_{3f} = 4.1586$ up to $W = -I$: $\Delta_1 = 2.0745$, $\Delta_{3f} = 4.4512$) with $|G_1(0)| < 6 \times 10^{-16}$.
+Two sharp spectral behaviors stand out in Table~\ref{tab:ch22-bz-slab}. Along the low-momentum cone, the physical Weyl pole disperses cleanly ($Z_{\mathrm{phys,pole}} = 0.8400 \to 0.8120$, mirror suppression $|G_{\mathrm{mir}}(0)| \le 2.38 \times 10^{-4}$), whereas every nonzero TRIM doubler corner satisfies $r(k_3) \ge 2.400 > 1$, driving $Z_{\mathrm{phys,pole}} \le 2.05 \times 10^{-6}$ and $A_{\mathrm{phys}}(0) \le 4.48 \times 10^{-3}$ across the full $64$-point grid.
+
+Sweeping the mirror coupling $g_{\mathrm{SMG}}$ simultaneously exposes a genuine weak-coupling obstruction: at $g_{\mathrm{SMG}} = 0.00$ and $0.02$, $104$ and $128$ spurious mid-gap peaks appear across momentum space. Once $g_{\mathrm{SMG}} \ge 0.05$, every single-particle and three-fermion mid-gap peak vanishes ($0/0$). At $g_{\mathrm{SMG}} = 0.15$, all five conjugacy classes of $W \in 2T$ split distinctly ($\Delta_1$ climbs from $1.8913$ at $W = +I$ to $2.0745$ at $W = -I$, with $|G_1(0)| < 6 \times 10^{-16}$), and at $\beta_g = 4$ on the $L_s = 8$ $2T$ slab, strictly gauge-invariant averaging holds $\langle Z_{\mathrm{phys}}(0)\rangle = 0.3832$, $\langle\Delta_{\mathrm{mir},1f}\rangle = 1.9040$, and $\langle\Delta_{\mathrm{mir},3f}\rangle = 4.1781$.
 
 \section{Multi-Site Haar Rings}
 \label{sec:ch22-multisite}
@@ -200,7 +202,7 @@ On closed $L = 3$ and $L = 4$ rings of $SU(2)$ doublets coupled to the $14$-term
 Telescoping $\Omega_i^{-1}\Omega_i = I_2$ across the cyclic product $U_{L-1}\cdots U_0$ proves Wilson-loop conjugation and trace invariance. Substituting $E_c = 0$ and $|E_n| \ge \Delta_1$ into Theorem~\ref{thm:ch22-luttinger-kl} yields the quadratic $(\Delta_1/\eta)^2$ ratio.
 \end{proof}
 
-Inhomogeneous gauge transformations across three distinct $2T$ links on $L = 3$ leave $E_0$, $\Delta_1$, and $\Delta_{3f,\mathrm{bond}}$ invariant to $\le 8.9 \times 10^{-15}$. Dynamical continuous $SU(2)$ Haar integration uses exact Gauss--Chebyshev quadrature of the second kind ($16$ nodes on $L = 3$, $9$ nodes on $L = 4$, reproducing continuous Haar moments $1, 0, 1/4, 1/8$ to $< 10^{-14}$), weighted by $\exp(\frac{\beta_g}{2}\operatorname{Re}\operatorname{Tr} W - \frac{1}{2}E_0(W))$. Across $\beta_g \in [0, 4]$, $2T$ tracks continuous $SU(2)$ Haar closely ($\langle\frac{1}{2}\operatorname{Re}\operatorname{Tr} W\rangle = 0.4358$ versus $0.4331$ at $\beta_g = 2.0$ and $0.6919$ versus $0.6580$ at $\beta_g = 4.0$, whereas $Q_8$ overshoots to $0.9004$). Across every finite subgroup and continuous Haar flux, the worst-case composite gap satisfies $\min_W \Delta_{3f} \ge 4.1264 > 2\Delta_1$ while the bipartite $L = 4$ ring preserves an exact Luttinger zero $|\operatorname{Re} G_1(0)| \le 3.15 \times 10^{-15}$ (Table~\ref{tab:ch22-multisite}).
+Inhomogeneous gauge transformations across three distinct $2T$ links on $L = 3$ leave $E_0$, $\Delta_1$, and $\Delta_{3f,\mathrm{bond}}$ invariant to $\le 8.9 \times 10^{-15}$. Dynamical continuous $SU(2)$ Haar integration uses exact Gauss--Chebyshev quadrature of the second kind ($16$ nodes on $L = 3$, $9$ nodes on $L = 4$, reproducing continuous Haar moments to $< 10^{-14}$), weighted by $\exp(\frac{\beta_g}{2}\operatorname{Re}\operatorname{Tr} W - \frac{1}{2}E_0(W))$. Across $\beta_g \in [0, 4]$, $2T$ tracks continuous $SU(2)$ Haar closely (at $\beta_g = 4.0$, $\langle\frac{1}{2}\operatorname{Re}\operatorname{Tr} W\rangle = 0.6919$ for $2T$ versus $0.6580$ for continuous Haar, whereas $Q_8$ overshoots to $0.9004$). Across every finite subgroup and continuous Haar flux, the worst-case composite gap satisfies $\min_W \Delta_{3f} \ge 4.1264 > 2\Delta_1$ while the bipartite $L = 4$ ring preserves an exact Luttinger zero $|\operatorname{Re} G_1(0)| \le 3.15 \times 10^{-15}$ (Table~\ref{tab:ch22-multisite}).
 
 \begin{figure}[tb]
 \centering
@@ -280,9 +282,9 @@ Inhomogeneous gauge transformations across three distinct $2T$ links on $L = 3$ 
 
     % Luttinger zero callout at omega = 0 for clean SMG
     \fill[twEmerald] (0.75, 0.48) circle (2.3pt);
-    \node[font=\scriptsize, text=twEmerald, fill=white, inner sep=0.8pt, anchor=west] at (0.94, 1.32) {Clean SMG:\\$|\operatorname{Re} G_1(0)| \le 3{\times}10^{-15}$};
+    \node[font=\scriptsize, text=twEmerald, fill=white, inner sep=0.8pt, align=left, anchor=west] at (0.94, 1.32) {Clean SMG:\\$|\operatorname{Re} G_1(0)| \le 3{\times}10^{-15}$};
 
-    \node[font=\scriptsize, text=twZinc] at (3.60, -0.22) {Clean SMG gaps $1f$ and $3f$; detector catches light bound state};
+    \node[font=\scriptsize, text=twZinc] at (3.60, -0.22) {Clean SMG gaps $1f$ and $3f$, while $H_{\mathrm{unbal}}$ exposes a light bound state};
   \end{scope}
 \end{tikzpicture}%
 }

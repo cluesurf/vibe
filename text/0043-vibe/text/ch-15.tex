@@ -1,8 +1,8 @@
-\chapter{Lattice Quantization and Cyclotomic Cryptography}
-\chaptermark{Lattice Quantization and Cryptography}
+\chapter{Lattice Engineering}
+\chaptermark{Lattice Engineering}
 \label{ch:lattice-crypto}
 
-The root geometry of $D_4$, its even unimodular doubling $E_8$, the right-angled Coxeter group $W(\Gamma_{24})$, and the $3$-adic cyclotomic tower $\Phi_{3^r}(x)$ reach well beyond quantum error correction. Together they furnish linear-time neural quantizers, stretch-one routing fabrics, high-girth orthogonal expanders, qutrit quantum cryptographic protocols, and post-quantum Module-LWE rings whose concrete security margins can be audited against standardized lattice benchmarks~\cite{conway1982fast,conway1999splag,langlois2015,pollard2026repo}.
+The root geometry of $D_4$, its even unimodular doubling $E_8$, the right-angled Coxeter group $W(\Gamma_{24})$, and the $3$-adic cyclotomic tower $\Phi_{3^r}(x)$ reach well beyond quantum error correction. Together they furnish linear-time neural quantizers, stretch-one routing fabrics, high-girth orthogonal expanders, qutrit quantum cryptographic protocols, and post-quantum Module-LWE rings whose concrete security margins can be audited against standardized lattice benchmarks~\cite{conway1982fast,conway1999,langlois2015,pollard2026repo}.
 
 \intuitionbox{Why Sphere Packing Compresses Weights and Secures Keys}{Rounding each coordinate of a vector independently tiles space with sharp-cornered cubes whose corners lie far from the center. Projecting four coordinates jointly onto $D_4$ or eight coordinates onto $E_8$ replaces cubes with tightly packed spheres that leave less wasted corner space, lowering distortion at fixed bit rate once a fast Hadamard rotation spreads isolated outlier spikes. The exact same lattice geometry governs post-quantum hardness: finding a short vector inside a high-dimensional cyclotomic module lattice grows exponentially hard as the dimension increases.}
 
@@ -16,18 +16,42 @@ The four-dimensional checkerboard lattice $D_4 = \{z \in \mathbb{Z}^4 : \sum z_i
 \end{equation}
 Decoding $E_8$ applies this $O(8)$ rule to both $x$ and $x - (\frac{1}{2})^8$ and picks the closer coset point (proved globally optimal in \code{Vibe.D4LatticeQuantizationAndHyperbolicRouting}~\cite{pollard2026repo}).
 
-High-rate granular distortion per dimension is fixed by the dimensionless Voronoi second moment $G(\Lambda) = d^{-1} \operatorname{Vol}(V(0))^{-1 - 2/d} \int_{V(0)} \|x\|^2\,dx$~\cite{conway1982voronoi}. Integrating over the fundamental chambers yields $G(D_4) = 13/(120\sqrt{2}) \approx 0.07660$ ($-8.08\%$ granular MSE below scalar $G(\mathbb{Z}) = 1/12$) and $G(E_8) = 929/12960 \approx 0.07168$ ($-13.98\%$ MSE, $+0.654\,\mathrm{dB}$). On $\mathcal{N}(0, 1)$ at fixed $4$-bit rate, non-uniform $1\mathrm{D}$ Lloyd--Max~\cite{lloyd1982,max1960} still edges out uniform $D_4$ ($+1.74\%$), so fixed-rate lattice gains over optimal scalar quantizers begin at $E_8$ ($-19.05\%$ MSE at $4$ bits and $-11.77\%$ at $2$ bits).
+High-rate granular distortion per dimension is fixed by the dimensionless Voronoi second moment~\cite{conway1982voronoi},
+\begin{equation}
+\label{eq:ch15-voronoi-moment}
+G(\Lambda) = \frac{1}{d}\,\operatorname{Vol}\bigl(V(0)\bigr)^{-1 - 2/d} \int_{V(0)} \|x\|^2\,dx.
+\end{equation}
+Integrating~\eqref{eq:ch15-voronoi-moment} over the fundamental chambers yields exact rational improvements below scalar cubic rounding $G(\mathbb{Z}) = 1/12$: $G(D_4) = 13/(120\sqrt{2}) \approx 0.07660$ ($-8.08\%$ granular MSE) and $G(E_8) = 929/12960 \approx 0.07168$ ($-13.98\%$ MSE, $+0.654\,\mathrm{dB}$). On $\mathcal{N}(0, 1)$ at fixed $4$-bit rate, non-uniform $1\mathrm{D}$ Lloyd--Max~\cite{lloyd1982,max1960} still edges out uniform $D_4$ ($+1.74\%$), so fixed-rate lattice gains over optimal scalar quantizers begin at $E_8$ ($-19.05\%$ MSE at $4$ bits and $-11.77\%$ at $2$ bits).
 
-Turning $E_8$ into an executable fixed-rate codec requires packing codewords into $8b$ bits per $8$-vector (\code{Vibe.E8QuantizationAndPhi729Security}). Every point $v \in E_8$ has even squared norm $2k$, with spherical shell counts governed by the Eisenstein series $r_{E_8}(2k) = 240 \sum_{d \mid k} d^3$. Across $b \in \{1, 2, 3, 4\}$ bits per dimension, cumulative counts $N_{E_8}(2K) \le 2^{8b}$ peak tightly at $K \in \{1, 5, 22, 89\}$ ($241$, $56{,}881$, $16{,}702{,}321$, and $4{,}158{,}269{,}521$ codewords). At $2$ bits ($K = 5$), a flat table occupies $455\,\mathrm{KB}$ inside L2 cache, whereas $3$- and $4$-bit tables explode to $133.6\,\mathrm{MB}$ and $33.3\,\mathrm{GB}$. Two compact alternatives remove that memory cliff: a $411\,\mathrm{KB}$ dynamic-programming suffix table supporting exact lexicographic shell unranking through $4$ bits, and zero-table Conway--Sloane Voronoi coding $E_8 / m E_8$ ($m = 2^b$)~\cite{conway1983voronoi}, where a formally certified unimodular basis $B$ ($\det B = 1$, exact integer inverse $\Psi(2v)$) decodes every residue $z \in \{0, \dots, m-1\}^8$ in $O(8)$ arithmetic via $\hat{v} = zB - m\,Q_{E_8}((zB - d)/m)$. On single-thread \code{aarch64} NEON, vectorized \code{f32x4} $E_8$ encoding speeds up scalar \code{f64} by $2.91\times$ ($1{,}617.7$ versus $555.1\,\mathrm{M\,wt/s}$), zero-table $4$-bit Voronoi arithmetic decoding beats $4$-bit DP unranking by $4.15\times$ ($337.6$ versus $81.4\,\mathrm{M\,wt/s}$), and end-to-end streaming $H_{64} + E_8$ \code{f32} pipelines run at $298.7\,\mathrm{M\,wt/s}$ versus $572.3\,\mathrm{M\,wt/s}$ for streaming $4$-bit NF4 ($1.92\times$).
+Turning $E_8$ into an executable fixed-rate codec requires packing codewords into $8b$ bits per $8$-vector (\code{Vibe.E8QuantizationAndPhi729Security}). Every point $v \in E_8$ has even squared norm $2k$, with spherical shell counts governed by $r_{E_8}(2k) = 240 \sum_{d \mid k} d^3$. While a flat $2$-bit shell table fits in L2 cache ($455\,\mathrm{KB}$), flat $3$- and $4$-bit tables explode to $133.6\,\mathrm{MB}$ and $33.3\,\mathrm{GB}$. Two compact alternatives remove that memory cliff (Table~\ref{tab:ch15-codecs}): a $411\,\mathrm{KB}$ dynamic-programming suffix table supporting exact lexicographic shell unranking through $4$ bits, and zero-table Conway--Sloane Voronoi coding $E_8 / m E_8$ ($m = 2^b$)~\cite{conway1983voronoi}, where a formally certified unimodular basis $B$ ($\det B = 1$, exact integer inverse $\Psi(2v)$) decodes every residue $z \in \{0, \dots, m-1\}^8$ in $O(8)$ arithmetic via $\hat{v} = zB - m\,Q_{E_8}((zB - d)/m)$.
+
+\begin{table}[tb]
+\centering
+\caption{Fixed-rate $E_8$ spherical shell packing, compact codec footprints, and single-thread \code{aarch64} NEON throughput benchmarks~\cite{pollard2026repo}.}
+\label{tab:ch15-codecs}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Codec component & Scale / Format & Verified metric \\
+\midrule
+$E_8$ shells ($b = 1, 2, 3, 4$) & Peak $K = 1, 5, 22, 89$ & $241$, $56{,}881$, $16.70\text{M}$, and $4.16\text{B}$ codewords ($\le 2^{8b}$) \\
+Compact decoding state & DP suffix vs.\ Voronoi & $411\,\mathrm{KB}$ DP table through $4$ bits vs.\ $0\,\mathrm{B}$ Voronoi arithmetic \\
+NEON $E_8$ encoding & \code{f32x4} vs.\ scalar \code{f64} & $1{,}617.7$ vs.\ $555.1\,\mathrm{M\,wt/s}$ ($2.91\times$ speedup) \\
+$4$-bit decoding throughput & Voronoi vs.\ DP unranking & $337.6$ vs.\ $81.4\,\mathrm{M\,wt/s}$ ($4.15\times$ speedup) \\
+Streaming $H_{64} + E_8$ \code{f32} & End-to-end vs.\ $4$-bit NF4 & $298.7$ vs.\ $572.3\,\mathrm{M\,wt/s}$ ($1.92\times$ NF4 ratio) \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Transformer Compression}
 \label{sec:ch15-transformer}
 
-Heavy-tailed neural activations and projections concentrate energy into isolated outlier channels that skew spherical codebooks~\cite{dettmers2023,tseng2024quip,ashkboos2024quarot}. Preconditioning blocks of width $2^k$ by an orthonormal randomized Walsh--Hadamard transform $2^{-k/2} H_{2^k} D_s$ (with Rademacher signs $D_s \in \{\pm 1\}^{2^k}$) preserves Euclidean MSE identically ($2^k \|x - \hat{x}\|^2 = \|H_{2^k}(D_s x) - q\|^2$) while collapsing the fourth-moment concentration ratio $\kappa_4(x) = 2^k \|x\|_4^4 / \|x\|_2^4$ of any $1$-sparse spike $e_j$ from $2^k$ down to $1$ ($64 \mapsto 1$ under $H_{64}$).
+Heavy-tailed neural activations and weight rows concentrate energy into a handful of outlier channels that stretch a quantizer's scale across mostly empty space~\cite{dettmers2023,tseng2024quip,ashkboos2024quarot}. Excess kurtosis measures how heavily a distribution piles mass into such extreme spikes relative to a Gaussian bell curve (where excess kurtosis is $0$). Preconditioning blocks of width $2^k$ by an orthonormal randomized Walsh--Hadamard transform $2^{-k/2} H_{2^k} D_s$ (with Rademacher signs $D_s \in \{\pm 1\}^{2^k}$) preserves Euclidean MSE identically ($2^k \|x - \hat{x}\|^2 = \|H_{2^k}(D_s x) - q\|^2$) while collapsing the fourth-moment concentration ratio $\kappa_4(x) = 2^k \|x\|_4^4 / \|x\|_2^4$ of any $1$-sparse spike $e_j$ from $2^k$ down to $1$ ($64 \mapsto 1$ under $H_{64}$).
 
 To test weight and streaming key-value (KV) cache quantization jointly across depth, we evaluate a deterministic four-layer causal Transformer using grouped-query attention~\cite{ainslie2023gqa}, rotary position embeddings~\cite{su2024roformer}, and SwiGLU feed-forward blocks ($d_{\mathrm{model}} = 256$, $d_{\mathrm{ff}} = 512$, four query heads, two KV heads of width $64$, totaling $2{,}359{,}296$ quantized weights at FP64 held-out perplexity $1.852$). Two explicit methodological boundaries govern this benchmark. First, hidden layer weights are generated from deterministic synthetic Halton Gaussian draws with planted heavy-tailed outlier channels (up to $28\times$ key spikes and $22\times$ down-projection row spikes) paired with a ridge-regressed readout head rather than pretrained natural-language checkpoints. Second, optimal minimum-MSE $64$-element group scales $\alpha^* = \langle x, q \rangle / \langle q, q \rangle$ are held in \code{f64} during simulation while budgeting $0.25$ bits per weight for \code{fp16} storage overhead.
 
-Applying $H_{64} D$ collapses Layer-$0$ post-RoPE key excess kurtosis from $+61.52$ down to $-0.692$, and two-sided rotation $H_L W_{\mathrm{down}} H_R^\top$ collapses weight excess kurtosis from $+151.89$ to $-0.090$ (Table~\ref{tab:ch15-transformer}). Three regimes separate cleanly. On the near-Gaussian $2\mathrm{D}$-rotated weights, spherical-shell $E_8$ achieves the lowest mean weight MSE at every bit width ($1.27\times$ below rotated Lloyd--Max at $2$ bits, $1.25\times$ at $3$ bits, and $2.94\times$ below unrotated NF4 at $4$ bits). At $3$ bits end to end, $E_8$ shell leads top-$1$ agreement ($91.1\%$, PPL $2.938$) and zero-table $E_8$ Voronoi minimizes KV MSE ($5.795$), whereas rotated Lloyd--Max drops to $72.4\%$ top-$1$ (PPL $5.116$). At $2$ bits, however, rotating a single $28\times$ key spike creates a platykurtic hypercube-corner distribution ($\kappa_4 < 3$, excess kurtosis $-0.692$) where product-grid rotated Lloyd--Max outperforms spherical $E_8$ shells (PPL $3.126$ versus $4.885$), and at $4$ bits all Hadamard-rotated formats converge near FP64 ($94.3\%$--$95.8\%$ top-$1$).
+Applying $H_{64} D$ collapses Layer-$0$ post-RoPE key excess kurtosis from $+61.52$ down to $-0.692$, and two-sided rotation $H_L W_{\mathrm{down}} H_R^\top$ collapses weight excess kurtosis from $+151.89$ down to $-0.090$ (Table~\ref{tab:ch15-transformer}). Three bit-width regimes separate cleanly. On the near-Gaussian $2\mathrm{D}$-rotated weights, spherical-shell $E_8$ achieves the lowest mean weight MSE at every bit width ($1.27\times$ below rotated Lloyd--Max at $2$ bits, $1.25\times$ at $3$ bits, and $2.94\times$ below unrotated NF4 at $4$ bits). At $3$ bits end to end, $E_8$ shell leads top-$1$ agreement ($91.1\%$) and zero-table $E_8$ Voronoi minimizes KV MSE, whereas rotated Lloyd--Max falls sharply to $72.4\%$ top-$1$. At $2$ bits, however, rotating a single $28\times$ key spike produces a flat-topped hypercube-corner distribution ($\kappa_4 < 3$, excess kurtosis $-0.692$) where product-grid rotated Lloyd--Max outperforms spherical $E_8$ shells, and at $4$ bits all Hadamard-rotated formats converge near FP64 ($94.3\%$--$95.8\%$ top-$1$).
 
 \begin{table}[tb]
 \centering
@@ -60,16 +84,35 @@ $E_8$ shell + $H_{64}$ & $4$ & $2.022$ & $1.10\times$ & $2.478$ & $0.00010$ & $9
 \section{Zero-Table Routing}
 \label{sec:ch15-routing}
 
-Inside the horospherical coset space $W_L \backslash W(\Gamma_{24})$ of $\Hcomb$, storing only each dock's canonical Cartier--Foata word $w(u)$ ($O(\log N)$ bits, zero routing tables) supports exact loop-free greedy descent: a switch at $u$ forms $\delta = u^{-1} v$, steps across a shared descent toward the lowest common ancestor, and then appends left descents of $\delta$, reducing Coxeter distance by $1$ on every hop ($14{,}361$ audited pairs across $C_1$--$C_3$ and $B_2$ confirm $100.00\%$ delivery and exact stretch $1.0000$).
+Large datacenter fabrics normally store large routing tables at every switch so packets know which link leads toward each destination, whereas algebraic group addresses allow each switch to compute the next shortest-path hop locally from source and target words alone. For collective all-to-all traffic and algebraic hashing, expander graphs keep paths short without bottlenecks while high girth removes short loops that let distinct messages collide.
 
-To remove the root choke of open balls in collective all-to-all fabrics, mapping $W(\Gamma_{24})$ onto the order-$640$ Cayley quotient $G_{640, D_5} = \operatorname{Cay}(\mathbb{Z}_2^6 \times D_5, S_{24})$ preserves all $96$ commuting facet pairs with diameter $3$, normalized spectral gap $26.59\%$, and $O(N)$ shared difference-table state (versus $O(N^2)$ distinct per-switch tables on unstructured Jellyfish~\cite{singla2012}). Closing $B_2$ into $G_{640, D_5}$ cuts peak AllToAll load $17.5\times$ and Mixture-of-Experts load $4.16\times$ while cutting mean hops $2.25\times$ below a $3$-tier Fat-Tree and $1.79\times$ below Dragonfly, at an unavoidable $11.77\times$ $3\mathrm{D}$ cable-length multiplier relative to a $3\mathrm{D}$ torus that favors optical backplanes.
+Inside the horospherical coset space $W_L \backslash W(\Gamma_{24})$ of $\Hcomb$, storing only each dock's canonical Cartier--Foata word $w(u)$ ($O(\log N)$ bits, zero routing tables) supports exact loop-free greedy descent: a switch at $u$ forms $\delta = u^{-1} v$, steps across a shared descent toward the lowest common ancestor, and then appends left descents of $\delta$, reducing Coxeter distance by $1$ on every hop ($14{,}361$ audited pairs across $C_1$--$C_3$ and $B_2$ confirm $100.00\%$ delivery and exact stretch $1.0000$). Closing $B_2$ onto the symmetric order-$640$ Cayley quotient $G_{640, D_5} = \operatorname{Cay}(\mathbb{Z}_2^6 \times D_5, S_{24})$ removes the root bottleneck of open balls while preserving all $96$ commuting facet pairs and cutting switch state from $O(N^2)$ distinct tables (as on unstructured Jellyfish~\cite{singla2012}) down to one shared $O(N)$ difference table (Table~\ref{tab:ch15-routing}).
 
-For algebraic Cayley-walk hashing $H(m) = g(a_1) \cdots g(a_L)$~\cite{tillich1994,charles2009,lubotzky1994}, reflection presentations suffer three proved obstructions (\code{Vibe.LatticeQuantizationAndHyperbolicCrypto}): involutions cancel $[a, a]$, commuting facets swap $[a, b] = [b, a]$, and $\det(R_a) = -1$ leaks message-length parity. Consequently, $G_{640, D_5}$ has girth $3$ and $O_1(5, \mathbb{F}_5)$ ($9.36 \times 10^6$ elements) leaks parity across $96$ $4$-cycles. Grouping $16$ facets into $8$ disjoint orthogonal pairs ($r_a \cdot r_b = 0$) lifts the generator set $S_{16}$ into the finite simple group $\Omega(5, \mathbb{F}_q) \cong \mathrm{PSp}(4, \mathbb{F}_q)$, raising exact girth to $5$ at $q = 5$ and $\ge 7$ at $q = 65{,}521$ ($|\Omega(5, \mathbb{F}_{65521})| \approx 7.29 \times 10^{47}$, $159.0$-bit state). An injective $3$-symbol base-$15$ non-backtracking byte map produces $0/256$ single-byte collisions and $49.82\%$ mean avalanche over $2{,}000$ $32$-byte inputs, though these walks remain exploratory primitives rather than standardized cryptographic hashes.
+For algebraic Cayley-walk hashing $H(m) = g(a_1) \cdots g(a_L)$~\cite{tillich1994,charles2009,lubotzky1994}, raw reflection presentations hit three proved obstructions (\code{Vibe.LatticeQuantizationAndHyperbolicCrypto}): involutions cancel $[a, a]$, commuting facets swap $[a, b] = [b, a]$, and $\det(R_a) = -1$ leaks message-length parity. Grouping $16$ facets into $8$ disjoint orthogonal pairs ($r_a \cdot r_b = 0$) lifts the generator set $S_{16}$ into the finite simple group $\Omega(5, \mathbb{F}_q) \cong \mathrm{PSp}(4, \mathbb{F}_q)$, eliminating parity leakage and $4$-cycles cleanly (Table~\ref{tab:ch15-routing}), though these walks remain exploratory primitives rather than standardized cryptographic hashes.
+
+\begin{table}[tb]
+\centering
+\caption{Zero-table hyperbolic routing, collective Cayley fabric load, and $\Omega(5, \mathbb{F}_q)$ high-girth Cayley-walk benchmarks~\cite{pollard2026repo}.}
+\label{tab:ch15-routing}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Fabric / Group & Structure & Verified performance and trade-off \\
+\midrule
+Greedy Cartier--Foata & $W_L \backslash W(\Gamma_{24})$ ($C_1$--$C_3, B_2$) & $14{,}361$ pairs, $100.00\%$ delivery, exact stretch $1.0000$, $O(\log N)$ bits \\
+Cayley quotient $G_{640, D_5}$ & $\operatorname{Cay}(\mathbb{Z}_2^6 \times D_5, S_{24})$ & Diam.\ $3$, $26.59\%$ gap, $17.5\times$ AllToAll \& $4.16\times$ MoE relief vs.\ $B_2$ \\
+Collective hop comparison & $G_{640, D_5}$ vs.\ Fat-Tree / Dragonfly & $2.25\times$ / $1.79\times$ fewer hops, $11.77\times$ $3\mathrm{D}$ cable length (favors optics) \\
+Reflection controls & $G_{640, D_5}$, $O_1(5, \mathbb{F}_5)$ ($9.36{\times}10^6$) & Girth $3$ and parity leak across $96$ $4$-cycles \\
+Simple expander $\Omega(5, \mathbb{F}_q)$ & $8$ orthogonal pairs ($S_{16}$) & Girth $5$ ($q{=}5$), $\ge 7$ ($q{=}65{,}521$, $159.0$-bit state), $0/256$ collisions, $49.82\%$ avalanche \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \section{Qutrit Cryptography}
 \label{sec:ch15-quantum-crypto}
 
-The projective line $\mathrm{PG}(1, 3)$ and localized ring $\mathbb{Z}[\zeta_9][1/3]$ power five native quantum and algebraic cryptographic primitives formalized in \code{Vibe.QuantumAndLatticeCryptography3434}~\cite{pollard2026repo}.
+Moving quantum key distribution and authentication from two-level qubits to three-level qutrits expands the set of completely incompatible measurement frames from three mutually unbiased bases to four. That extra basis forces any eavesdropper who intercepts and resends quantum states to leave a louder statistical disturbance, raising channel noise tolerance and tightening counterfeiting limits. The projective line $\mathrm{PG}(1, 3)$ and localized ring $\mathbb{Z}[\zeta_9][1/3]$ power five native quantum and algebraic cryptographic primitives formalized in \code{Vibe.QuantumAndLatticeCryptography3434}~\cite{pollard2026repo}.
 
 \paragraph{Four-MUB QKD and $\mathrm{CGLMP}_3$.}
 Monitoring all four mutually unbiased bases of $\mathbb{C}^3$ ($Z_3, X_3, X_3 Z_3, X_3 Z_3^2$) raises isotropic depolarizing error thresholds to $19.14\%$ under coherent collective attacks~\cite{sheridan2010} and $22.67\%$ under optimal individual attacks~\cite{cerf2002}, outperforming binary $6$-state ($12.62\%$ coherent) and BB84 ($11.00\%$). For device-independent certification, the tilted $\mathrm{CGLMP}_3$ Bell inequality~\cite{collins2002,acin2002} reaches $I_3 = 1 + \sqrt{11/3} \approx 2.9149$ with critical visibility $V_{\mathrm{crit}} = 0.6861 < 1/\sqrt{2}$.
@@ -81,7 +124,7 @@ In qutrit universal blind quantum computation~\cite{broadbent2009}, client equat
 Adjoining the four $\mathrm{PG}(1, 3)$ logical operators to $\mathcal{S}_{\mathrm{bulk}}$ creates four rank-$24$ isotropic Lagrangians tolerating $3$ physical errors or $7$ erasures per register. By Schur's lemma on $\mathrm{Sym}^2(\mathbb{C}^3)$, $m$-register private-key counterfeiting~\cite{wiesner1983} obeys $P_{\mathrm{MP}}(m) = (1/3)^m < P_{\mathrm{opt}}^{\mathrm{joint}}(m) = (1/2)^m$, tightening the binary $6$-state bound $(2/3)^m$ by $315\times$ at $m = 20$.
 
 \paragraph{$\Phi_9$ BGV encryption and $E_8/2\mathbb{Z}^8$ coset coding.}
-For primes $q \equiv 1 \pmod{9}$, $\Phi_9(x)$ splits completely for leveled BGV encryption~\cite{brakerski2014} with exact relinearization ($100/100$ audits). Packing Ring-LWE messages into $E_8 / 2\mathbb{Z}^8$ carries $1.00$ bit per dimension with $+3.01\,\mathrm{dB}$ squared-distance margin over Babai $\mathbb{Z}^8$, cutting spherical AWGN failures $13.75\times$ at $\sigma/q = 0.080$. In power-basis $\mathbb{Z}[\zeta_9]$, however, lag-$3$ correlation ($\rho = +0.465$) trims equal-rate gain to $1.30\times$, confirming that canonical Minkowski sampling~\cite{lyubashevsky2013} is needed at cryptographic scale.
+For primes $q \equiv 1 \pmod{9}$, $\Phi_9(x)$ splits completely for leveled BGV encryption~\cite{brakerski2014} with exact relinearization ($100/100$ audits). Packing Ring-LWE messages into $E_8 / 2\mathbb{Z}^8$ carries $1.00$ bit per dimension with $+3.01\,\mathrm{dB}$ squared-distance margin over Babai $\mathbb{Z}^8$, cutting spherical AWGN failures $13.75\times$ at $\sigma/q = 0.080$. In the power basis of $\mathbb{Z}[\zeta_9]$, however, lag-$3$ correlation ($\rho = +0.465$) trims equal-rate gain to $1.30\times$, confirming that canonical Minkowski sampling~\cite{lyubashevsky2013} is needed at cryptographic scale.
 
 \paragraph{$D_4 \times D_4$ zero-knowledge proofs.}
 Fiat--Shamir with Aborts~\cite{lyubashevsky2009} on $D_4 \times D_4 \subset E_8$ satisfies exact completeness, two-transcript witness extraction, and exact honest-verifier zero-knowledge ($\mathrm{TV} = 0$, $200/200$ verified proofs).
@@ -89,7 +132,7 @@ Fiat--Shamir with Aborts~\cite{lyubashevsky2009} on $D_4 \times D_4 \subset E_8$
 \section{Cyclotomic Security}
 \label{sec:ch15-phi729}
 
-The test rings $\Phi_9$ ($n = 6$) and $\Phi_{81}$ ($n = 54$) are algebraic prototypes ($\beta \le 10$), not cryptographic parameters. Production Module-LWE security scales up the $3$-adic cyclotomic tower $\Phi_{3^r}(x) = x^{2 \cdot 3^{r-1}} + x^{3^{r-1}} + 1$ to degree $n = \varphi(729) = 486$ in $R_6 = \mathbb{Z}[x]/(\Phi_{729}(x))$~\cite{regev2009,langlois2015,pollard2026repo}.
+Small cyclotomic rings such as $\Phi_9$ (degree $6$) and $\Phi_{81}$ (degree $54$) are fast algebraic sandboxes whose lattice problems break in milliseconds ($\beta \le 10$). Reaching post-quantum cryptographic security requires climbing the same $3$-adic polynomial tower $\Phi_{3^r}(x) = x^{2 \cdot 3^{r-1}} + x^{3^{r-1}} + 1$ to degree $n = \varphi(729) = 486$ in $R_6 = \mathbb{Z}[x]/(\Phi_{729}(x))$ and stacking rank-$k$ modules so the shortest-vector problem lives in dimension $N = 486 k \in \{972, 1{,}458\}$~\cite{regev2009,langlois2015,pollard2026repo}.
 
 Complete linear NTT splitting of $\Phi_{729}(x)$ modulo an odd prime $q$ holds if and only if $729 \mid (q - 1)$, equivalently $1458 \mid (q - 1)$ (witnessed by concrete primes $q \in \{2{,}917,\; 64{,}153,\; 1{,}043{,}929,\; 8{,}379{,}127\}$ nearest below $2^{12}, 2^{16}, 2^{20}, 2^{23}$ with certified primitive $729$th roots in Lean~4). Unlike power-of-two cyclotomics $x^n + 1$, $\Phi_{729}$ does not split into negacyclic convolutions. Over $\mathbb{F}_q$, letting $\omega_3 = g^{243}$ denote a primitive cube root of unity, it factors as
 \begin{equation}
@@ -98,9 +141,16 @@ Complete linear NTT splitting of $\Phi_{729}(x)$ modulo an odd prime $q$ holds i
 \end{equation}
 splitting polynomial multiplication modulo $q$ into two $\omega_3$-twisted $243$-point convolutions rather than negative wrapped convolutions.
 
-We audit concrete Module-LWE hardness over $R_6^k$ (secret dimension $N = 486 k$, imbalance $\zeta = \sigma_e / \sigma_s$) using independent Rust and TypeScript implementations of the primal uSVP Kannan embedding and sieve-amortized dual and hybrid-dual BKZ estimators~\cite{albrecht2015,alkim2016newhope,chen2011bkz,becker2016sieve}. Under the Geometric Series Assumption (GSA) with Chen--Nguyen root Hermite factor $\delta_0(\beta)$, Lean~4 proves exact GSA volume conservation $\prod_{i=0}^{d-1} \delta^{d-1-i}(\delta^{-1})^i = 1$ and exact polynomial monotonicity of the cleared primal uSVP predicate $\sigma^{2d} \beta^d \delta^{2d(d+1)} \le \delta^{4d\beta} q^{2m}$: raising $q$ weakens security monotonically, while raising $\sigma$ or module rank $k$ strengthens it monotonically (\code{Vibe.E8QuantizationAndPhi729Security}).
+We audit concrete Module-LWE hardness over $R_6^k$ (secret dimension $N = 486 k$, imbalance $\zeta = \sigma_e / \sigma_s$) using independent Rust and TypeScript implementations of the primal uSVP Kannan embedding and sieve-amortized dual and hybrid-dual BKZ estimators~\cite{albrecht2015,alkim2016newhope,chen2011bkz,becker2016sieve}. Under the Geometric Series Assumption (GSA) with Chen--Nguyen root Hermite factor $\delta = \delta_0(\beta)$, Lean~4 proves exact GSA volume conservation and cleared-denominator polynomial monotonicity of the primal uSVP predicate (\code{Vibe.E8QuantizationAndPhi729Security}):
+\begin{equation}
+\label{eq:ch15-gsa}
+\prod_{i=0}^{d-1} \delta^{d - 1 - i} (\delta^{-1})^i = 1,
+\qquad
+\sigma^{2d} \beta^d \delta^{2d(d + 1)} \le \delta^{4 d \beta} q^{2m},
+\end{equation}
+establishing unconditionally that raising $q$ weakens security monotonically while raising $\sigma$ or module rank $k$ strengthens it monotonically.
 
-Three explicit estimator conventions govern the audit in Table~\ref{tab:ch15-phi729} and Figure~\ref{fig:ch15-voronoi-phi729}(b). First, sample counts are capped at $m_{\max} = k n$ to match standard square-module KEM budgets (allowing unconstrained sample counts $m$ can shift estimated $\beta$ by up to $4$ blocks). Second, Core-SVP reference blocksizes ($0.292\beta$ classical, $0.265\beta$ quantum, $0.257\beta$ Chailloux--Loyer~\cite{chailloux2021}) and the progressive-BKZ gate model $C_{\mathrm{gates}} = C_{\mathrm{class}} + 16.4 + \log_2(8d)$ follow the Kyber v3.02, Dilithium v3.1, and Albrecht et al.\ methodology~\cite{avanzi2021kyber,ducas2021dilithium,albrecht2018estimate} applied to the standardized FIPS~203/204 parameter sets~\cite{fips203,fips204}, matching published reference blocksizes within $0$--$3$ blocks (ML-KEM-512 primal $406$, ML-KEM-768 dual $617$, ML-DSA-44 dual $421$). Third, hybrid-dual guessing over $h$ coordinates with per-coordinate entropy $H(s)$ obeys the classical $(1/2) h H(s)$ meet-in-the-middle cost and respects the strict quantum meet-in-the-middle lower bounds of $\ge (1/3) h H(s)$ with QRAM and $\ge (1/2) h H(s)$ without QRAM (for dense secrets here, optimal guessing selects $h = 0$ so pure sieve-amortized dual attacks dominate).
+Three explicit estimator conventions govern the audit in Table~\ref{tab:ch15-phi729} and Figure~\ref{fig:ch15-voronoi-phi729}(b). First, sample counts are capped at $m_{\max} = k n$ to match standard square-module KEM budgets (unconstrained $m$ shifts $\beta$ by up to $4$ blocks). Second, Core-SVP costs ($0.292\beta$ classical, $0.265\beta$ quantum, $0.257\beta$ Chailloux--Loyer~\cite{chailloux2021}) and progressive-BKZ gates $C_{\mathrm{gates}} = C_{\mathrm{class}} + 16.4 + \log_2(8d)$ follow the Kyber v3.02, Dilithium v3.1, and Albrecht et al.\ calibration~\cite{avanzi2021kyber,ducas2021dilithium,albrecht2018estimate} on FIPS~203/204 parameter sets~\cite{fips203,fips204}, matching published blocksizes within $0$--$3$ blocks (ML-KEM-512 primal $406$, ML-KEM-768 dual $617$, ML-DSA-44 dual $421$). Third, hybrid-dual guessing over $h$ coordinates with entropy $H(s)$ obeys the classical $(1/2) h H(s)$ cost and strict quantum lower bounds of $\ge (1/3) h H(s)$ with QRAM and $\ge (1/2) h H(s)$ without QRAM, selecting $h = 0$ (pure sieve-amortized dual attacks) for dense secrets here.
 
 \begin{table}[tb]
 \centering
@@ -133,27 +183,29 @@ $3$ ($1{,}458$) & $2^{23}$ & $2$ & $706$ & $701$ & $204.7$ & $185.8$ & $235.6$ &
 \begin{tikzpicture}[x=1cm, y=1cm, every node/.style={font=\small}]
   \draw[twZincRule, thin] (8.10,-0.62) -- (8.10,4.25);
 
-  % Left panel: Voronoi packing overlay + Hadamard spike collapse (0.0 .. 7.80)
+  % Left panel: Equal-area Voronoi packing overlay + Hadamard spike collapse (0.0 .. 7.80)
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,4.05) {(a) Voronoi packing and Hadamard rotation};
 
-  % Sub-box 1: Overlaid cubic Z^d vs spherical Voronoi cell (0.20..3.60)
-  \draw[twPink, fill=twPinkTint, dashed, thick] (0.55,1.25) rectangle (3.15,3.55);
+  % Sub-box 1: Exact equal-area 2D square (1.80 x 1.80 = 3.24) vs equal-area regular hexagon (R = 1.117, area = 3.24)
   \coordinate (vc) at (1.85,2.40);
-  \fill[twEmeraldTint]
-    ($(vc)+(0:1.08)$) -- ($(vc)+(60:1.08)$) -- ($(vc)+(120:1.08)$) --
-    ($(vc)+(180:1.08)$) -- ($(vc)+(240:1.08)$) -- ($(vc)+(300:1.08)$) -- cycle;
+  \fill[twPinkTint] (0.95,1.50) rectangle (2.75,3.30);
+  \fill[twEmeraldTint, fill opacity=0.72]
+    ($(vc)+(0:1.117)$) -- ($(vc)+(60:1.117)$) -- ($(vc)+(120:1.117)$) --
+    ($(vc)+(180:1.117)$) -- ($(vc)+(240:1.117)$) -- ($(vc)+(300:1.117)$) -- cycle;
+  \draw[twPink, dashed, thick] (0.95,1.50) rectangle (2.75,3.30);
   \draw[twEmerald, very thick]
-    ($(vc)+(0:1.08)$) -- ($(vc)+(60:1.08)$) -- ($(vc)+(120:1.08)$) --
-    ($(vc)+(180:1.08)$) -- ($(vc)+(240:1.08)$) -- ($(vc)+(300:1.08)$) -- cycle;
-  \fill[twZincInk] (vc) circle (2.3pt);
-  \draw[twPink, dashed, thin] (vc) -- (3.15,3.55);
-  \draw[twEmerald, thick] (vc) -- ($(vc)+(30:0.93)$);
-  \node[anchor=north east, font=\scriptsize\bfseries, text=twPink] at (3.10,3.50) {$\mathbb{Z}^d$};
+    ($(vc)+(0:1.117)$) -- ($(vc)+(60:1.117)$) -- ($(vc)+(120:1.117)$) --
+    ($(vc)+(180:1.117)$) -- ($(vc)+(240:1.117)$) -- ($(vc)+(300:1.117)$) -- cycle;
+  \fill[twZincInk] (vc) circle (2.2pt);
+  \draw[twPink, dashed, thin] (vc) -- (2.75,3.30);
+  \draw[twEmerald, thick] (vc) -- ($(vc)+(0:1.117)$);
+  \node[anchor=south west, font=\scriptsize\bfseries, text=twPink] at (2.72,3.26) {$\mathbb{Z}^d$};
+  \node[font=\tiny, text=twZinc] at (1.85,3.62) {(2D equal-volume schematic)};
   \node[font=\scriptsize\bfseries, text=twEmerald] at (1.85,0.88) {$D_4$: $-8.1\%$, $E_8$: $-14.0\%$};
-  \node[font=\scriptsize, text=twZinc] at (1.85,0.48) {cuts corner distortion};
+  \node[font=\scriptsize, text=twZinc] at (1.85,0.48) {square corners protrude};
 
-  % Sub-box 2: Hadamard H_64 D kurtosis collapse (4.00..7.70)
-  \draw[twZincRule, rounded corners=3pt, thick] (4.05,1.25) rectangle (7.70,3.55);
+  % Sub-box 2: Hadamard H_64 D kurtosis collapse (4.05..7.70)
+  \draw[twZincRule, rounded corners=2pt, thick] (4.05,1.25) rectangle (7.70,3.55);
   \node[font=\scriptsize\bfseries, text=twViolet] at (5.87,3.30) {$H_{64} D$ outlier flattening};
   \fill[twPink] (4.50,1.65) rectangle (4.76,2.95);
   \fill[twZincRule] (4.86,1.65) rectangle (5.12,1.82);
@@ -175,7 +227,7 @@ $3$ ($1{,}458$) & $2^{23}$ & $2$ & $706$ & $701$ & $204.7$ & $185.8$ & $235.6$ &
   \draw[-{Stealth[length=4pt]}, twZincInk, thin] (9.35,0.48) -- (16.05,0.48);
   \draw[-{Stealth[length=4pt]}, twZincInk, thin] (9.35,0.48) -- (9.35,3.58);
   \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.46,3.52) {Q bits};
-  \node[font=\scriptsize, text=twZincInk] at (12.70,-0.42) {modulus $\log_2 q$ ($m_{\max} = k n$, $\sigma \in [1, 3]$)};
+  \node[font=\scriptsize, text=twZincInk] at (12.70,-0.42) {modulus $\log_2 q$ (solid: $\sigma = 2$, band: $\sigma \in [1, 3]$)};
 
   \foreach \x/\lbl in {9.80/12, 11.80/16, 13.80/20, 15.30/23} {
     \draw[twZincRule, thin] (\x,0.48) -- (\x,3.38);
@@ -210,14 +262,15 @@ $3$ ($1{,}458$) & $2^{23}$ & $2$ & $706$ & $701$ & $204.7$ & $185.8$ & $235.6$ &
   \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (9.48,0.68) {$128$-bit Q floor};
   \node[anchor=west, font=\scriptsize, text=twZinc, fill=white, inner sep=1pt] at (9.48,1.20) {ML-KEM-768};
 
-  \fill[white] (12.60,2.62) rectangle (15.85,3.44);
-  \draw[twZincRule, thin] (12.60,2.62) rectangle (15.85,3.44);
-  \draw[twEmerald, very thick] (12.75,3.20) -- (13.15,3.20);
-  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (13.22,3.20) {$k=3$ ($N{=}1{,}458$)};
-  \draw[twBlue, very thick] (12.75,2.86) -- (13.15,2.86);
-  \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (13.22,2.86) {$k=2$ ($N{=}972$)};
+  \fill[white] (12.40,2.46) rectangle (15.85,3.48);
+  \draw[twZincRule, rounded corners=2pt, thin] (12.40,2.46) rectangle (15.85,3.48);
+  \draw[twEmerald, very thick] (12.55,3.26) -- (12.95,3.26);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (13.02,3.26) {$k=3$ ($N{=}1{,}458$)};
+  \draw[twBlue, very thick] (12.55,2.94) -- (12.95,2.94);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (13.02,2.94) {$k=2$ ($N{=}972$)};
+  \node[anchor=west, font=\tiny, text=twZinc] at (12.55,2.62) {solid: $\sigma{=}2$, band: $\sigma{\in}[1,3]$};
 \end{tikzpicture}}
-\caption{Voronoi quantization and $\Phi_{729}$ Module-LWE security frontier. (a)~Lattice Voronoi cells cut granular distortion below cubic rounding once $H_{64} D$ spreads heavy-tailed outlier spikes. (b)~At rank $k = 2$, raising $q$ to $2^{23}$ drops every $\sigma \in [1, 3]$ below $128$-bit Quantum Core-SVP, whereas rank $k = 3$ restores full L3/L5 post-quantum margins across all tested moduli.}
+\caption{Voronoi quantization and $\Phi_{729}$ Module-LWE security frontier. (a)~Equal-area $2\mathrm{D}$ schematic showing how square corners stick farther from the center than an equal-volume hexagonal Voronoi cell (mirroring $D_4$ and $E_8$ corner-distortion cuts once $H_{64} D$ flattens outlier spikes). (b)~At rank $k = 2$, raising $q$ to $2^{23}$ drops every $\sigma \in [1, 3]$ below $128$-bit Quantum Core-SVP (solid curves: $\sigma = 2$, shaded bands: $\sigma \in [1, 3]$), whereas rank $k = 3$ restores full L3/L5 post-quantum margins across all tested moduli.}
 \label{fig:ch15-voronoi-phi729}
 \end{figure}
 

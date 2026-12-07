@@ -162,7 +162,7 @@ with zero imaginary part.
 Splitting $e^{-S}$ by~\eqref{eq:ch18-wilson-split} decouples $u_+$ and $u_-$ at fixed $u_0$, giving $Z_{\Lambda,\beta} > 0$ at $F \equiv 1$ and~\eqref{eq:ch18-os-factor} for arbitrary $F_N$. Applying~\eqref{eq:ch18-os-factor} to $G = \sum_i c_i F_i$ yields $c^* K c \ge 0$, Cauchy--Schwarz, and positive definiteness of $V/\mathcal{N}_K$. Summing $(u_+, u_-) \in \{\pm 1\}^2$ directly evaluates the straddling countermodel.
 \end{proof}
 
-Because reflection positivity holds for every real coupling without link-splitting tricks, every finite-volume $D_4$ gauge ensemble sits inside a bona fide positive-definite physical state space. Direct numerical audits on complex matrix ensembles in $SU(2)$ and $SU(3)$ across five couplings $\beta \in \{-0.5, 0.0, 0.317, 0.601, 2.5\}$ confirm all ten $4 \times 4$ multi-point ($1$-point through $4$-point) Gram matrices are positive semidefinite to machine precision (factorization error $\le 1.60 \times 10^{-14}$, Hermiticity error $\le 6.68 \times 10^{-16}$), with direct unclamped non-Abelian minimum eigenvalues $3.738 \times 10^{-3}$ for $SU(2)$ and $3.635 \times 10^{-3}$ for $SU(3)$.
+Because reflection positivity holds for every real coupling without link-splitting tricks, every finite-volume $D_4$ gauge ensemble sits inside a bona fide positive-definite physical state space. Direct numerical audits on complex matrix ensembles in $SU(2)$ and $SU(3)$ across couplings spanning negative, zero, strong, and weak regimes confirm that all ten $4 \times 4$ multi-point Gram matrices ($1$-point through $4$-point observables) are Hermitian positive semidefinite to machine precision (factorization residual $\le 1.60 \times 10^{-14}$, Hermiticity residual $\le 6.68 \times 10^{-16}$). Unclamped non-Abelian evaluations register strictly positive minimum Gram eigenvalues of $3.738 \times 10^{-3}$ for $SU(2)$ and $3.635 \times 10^{-3}$ for $SU(3)$.
 
 \section{Witten Spectral Control}
 \label{sec:ch18-witten}
@@ -226,7 +226,7 @@ Integrating only four arms in $B_9$ still leaves direct $O(\beta)$ hub externals
 \qquad
 \mathcal{A}_{16}(c) - \frac{1}{1 - 3c} = \frac{3c^2}{(1 - 3c)(1 - 4c)} > 0.
 \end{equation}
-Every spoke retains internal degree $4$ ($1$ arm partner plus $3$ cube neighbors), so~\eqref{eq:ch18-amp-b17} strictly exceeds the invalid $3$-regular cube heuristic $(1 - 3c)^{-1}$ while interpolating the hub coupling with zero Migdal--Kadanoff truncation. In the pure-interval $SU(3)$ $B_{17} + B_9$ audit, this raises the certified ceiling cleanly from $B_9$'s $\beta_D = 0.589$ to $\beta_D = 0.601$ ($\rho_{\mathrm{hi}} = 0.995359$, $m_D \ge 0.002326$, first failure at $0.602$ with $1.001835$, across $128{,}726$ spoke boxes, $373$ hub boxes, and $2{,}141{,}040$ pure-interval Cholesky passes).
+Every spoke retains internal degree $4$ ($1$ arm partner plus $3$ cube neighbors), so~\eqref{eq:ch18-amp-b17} strictly exceeds the invalid $3$-regular cube heuristic $(1 - 3c)^{-1}$ while interpolating the hub coupling with zero Migdal--Kadanoff truncation. In the standalone pure-interval $SU(3)$ $B_{17} + B_9$ audit ($128{,}726$ spoke boxes, $373$ hub boxes, and $2{,}141{,}040$ passed Hermitian Cholesky factorizations), this lifts the certified ceiling from $B_9$'s $\beta_D = 0.589$ to $\beta_D = 0.601$ (Table~\ref{tab:ch18-dobrushin-ladder}), with first failure at $\beta = 0.602$.
 
 Leaving the $R$-class row on single-link $B_9$ ($12$ direct $O(\beta)$ externals) still saturated Row~$1$ of Weitz's $2 \times 2$ contraction matrix $C$ at $SU(2)$ $\beta = 0.317$ and $SU(3)$ $\beta = 0.601$. Exhaustive verification over the $24$ $D_4$ roots constructs two higher-block geometries with zero truncation~\cite{pollard2026repo}:
 \begin{itemize}
@@ -269,7 +269,7 @@ Comparing $B_{17}(U) + S_{13}(R)$ directly against $B_{25}(U) + S_{13}(R)$ expos
   \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.30, -0.55) rectangle (15.60, 5.25);
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.00, 4.88) {Four-dimensional $D_4$ gauge coupling axis: certified strong-coupling stars vs.\ open crossover vs.\ weak-coupling UV};
 
-  % --- Track 1: SU(2) ---
+  % == Track 1: SU(2) ==
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.05, 3.92) {$SU(2)$};
 
   % Bars for SU(2): [1.40 .. 6.20] certified, [6.20 .. 11.40] open crossover, [11.40 .. 15.10] UV
@@ -294,7 +294,7 @@ Comparing $B_{17}(U) + S_{13}(R)$ directly against $B_{25}(U) + S_{13}(R)$ expos
   \node[font=\scriptsize\bfseries, text=twBlue] at (11.40, 3.24) {$\beta_{\mathrm{UV}} = 18.5625$};
   \node[font=\scriptsize, text=twZincInk] at (15.10, 3.24) {$\infty$};
 
-  % --- Track 2: SU(3) ---
+  % == Track 2: SU(3) ==
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.05, 1.82) {$SU(3)$};
 
   \fill[twEmerald!20] (1.40, 1.45) rectangle (6.20, 2.15);

@@ -76,7 +76,7 @@ Earlier exploratory modeling, prototype experiments, and initial proof sketches 
 
 Most discussions of fundamental physics split into two camps that rarely speak the same language. On one side sit speculative frameworks about consciousness or digital reality that never write down an exact update rule, never check a symmetry group, and never face a falsifiable computation. On the other side sit rigorous lattice models, quantum error-correcting codes, and formal theorem provers that work with exact precision while refusing to ask what the substrate itself is made of.
 
-This book refuses that split. Its aim is to specify one discrete, deterministic, reversible universe from the ground up with enough clarity that a bright high-school student can picture the entire geometry before meeting a single group symbol, and with enough mathematical rigor that a skeptical physicist, quantum-hardware engineer, or formal-methods specialist can execute and attack every single claim.
+This book refuses that split. Its aim is to specify one discrete, deterministic, reversible universe from the ground up with enough clarity that any curious general reader can picture the entire geometry before meeting a single group symbol, and with enough mathematical rigor that a skeptical physicist, quantum-hardware engineer, or formal-methods specialist can execute and attack every single claim.
 
 The starting object is strictly austere. Space is the fixed, infinite four-dimensional hyperbolic honeycomb $\Hcomb$, built by gluing identical regular 24-cell blocks face to face across their octahedral doorways \cite{coxeter1956,conway1999}. Time advances in discrete reversible beats without random numbers, floating-point rounding, or any stored archive of the past. Every doorway carries a signed ternary tone in $\{-1, 0, +1\}$, evolved by one palindromic eight-layer unitary operator over the localized cyclotomic ring $\Zring$ (one mirror-symmetric eight-step reversible rule whose exact fractions use multiples of a $20^\circ$ circle turn instead of rounded decimals). Reading three-dimensional physics on a flat cubic cross-section of this curved interior separates what we measure on the outer husk from what unfolds across the exponentially branching bulk behind it.
 
@@ -106,7 +106,7 @@ The book begins with plain geometry and mental models in Part~I, builds upward t
 
 This monograph spans four distinct fields: intuitive geometry and foundational modeling, quantum computing and systems engineering, mathematical and lattice physics, and the philosophy of experience and agency. You do not need to read all thirty-three chapters in linear order to get full value from the work. Every chapter opens with a plain-English mental model before formalism appears, marks its epistemic scope explicitly, and links back to inspectable code and proofs.
 
-\begin{table}[tb]
+\begin{table}[h!]
 \centering
 \caption{Four-track reading paths tailored by background and primary objective.}
 \label{tab:reader-tracks}
@@ -115,7 +115,7 @@ This monograph spans four distinct fields: intuitive geometry and foundational m
 \toprule
 Reader Track & Recommended Sequence & Primary Focus and Outcomes \\
 \midrule
-\textbf{\color{twViolet} High-School and General Reader} & Ch.~1, Ch.~2 (Sec.~1--2), all Intuition boxes in Parts~II--V, Ch.~30, Ch.~33 (summary) & Complete visual picture of curved 4D blocks, flat 3D husk projection, one present without stored history, ternary tones, and why open hyperbolic shells solve closed-box bottlenecks. \\
+\textbf{\color{twViolet} General Reader} & Ch.~1, Ch.~2 (Sec.~1--2), all Intuition boxes in Parts~II--V, Ch.~30, Ch.~33 (summary) & Complete visual picture of curved 4D blocks, flat 3D husk projection, one present without stored history, ternary tones, and why open hyperbolic shells solve closed-box bottlenecks. \\
 \addlinespace[5pt]
 \textbf{\color{twBlue} Systems and Quantum Engineer} & Ch.~1--2, Part~V (Ch.~12--15), Ch.~29 (benchtop), Ch.~31--32, App.~B & Reversible hyperbolic runtime (\code{CF-SIMD}), exact $\Zring$ qutrit gates, $[[24,1,8]]_3$ holographic codes, compact 4D qLDPC, OpenQASM~3.0 / neutral-atom compilers, $D_4$/$E_8$ quantization, and Docker reproduction. \\
 \addlinespace[5pt]
@@ -126,14 +126,8 @@ Reader Track & Recommended Sequence & Primary Focus and Outcomes \\
 \end{tabularx}
 \end{table}
 
-\paragraph{Visual Conventions.}
-Throughout the book, two compact shaded frames separate intuitive orientation from formal boundaries without interrupting the mathematical prose. Violet-tinted \emph{Intuition} frames distill a geometric or physical mechanism into everyday mental pictures before equations enter. Zinc-tinted \emph{Scope Boundary} frames mark exactly where bare-rule theorems end, where added extensions begin, and which physical or mathematical walls remain open.
-
-\paragraph{Color Discipline.}
-Every vector diagram follows a fixed semantic palette on a crisp white ground. \textcolor{twViolet}{\textbf{Violet}} denotes the four-dimensional hyperbolic bulk, bare unitary beat operators, and primary mathematical structure. \textcolor{twBlue}{\textbf{Blue}} denotes the flat three-dimensional horosphere husk, scoped extensions, and physical boundary measurements. \textcolor{twEmerald}{\textbf{Emerald}} denotes conservation laws, verified thresholds, invariant shells, and exact positive matches. \textcolor{twPink}{\textbf{Pink}} denotes chiral thresholds, obstructions, and open bridge boundaries. \textcolor{twRose}{\textbf{Rose}} is reserved exclusively for negative ternary valence ($-1$, pain) and experimentally excluded parameter regions. Neutral \textcolor{twZinc}{\textbf{Zinc}} frames all axes, grids, and secondary baselines.
-
-\paragraph{Verification Discipline.}
-No chapter relies on unverified assertion. Wherever a mathematical theorem, numerical ceiling, or negative control appears, you can locate the exact Lean~4.35.0 module, deterministic TypeScript suite, or Rust engine in Chapter~\ref{ch:engineering-tools} and Appendix~A, or verify the entire microscopic beat from scratch in under a fifth of a second by running \code{npx tsx test/universe.ts}.
+\paragraph{Verification.}
+Wherever a theorem, numerical ceiling, or negative control appears, the corresponding Lean~4.35.0 module, deterministic TypeScript suite, or Rust engine is indexed in Chapter~\ref{ch:engineering-tools} and Appendix~A. The microscopic beat itself executes from scratch in under a fifth of a second via \code{npx tsx test/universe.ts}.
 \clearpage
 
 % -----------------------------------------------------------------------------

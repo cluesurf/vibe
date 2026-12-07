@@ -4,11 +4,11 @@
 % =============================================================================
 \clearpage
 \thispagestyle{plain}
-\part{Verification Architecture and Open Walls}
+\part{Verification and Open Walls}
 \label{part:verification-open}
 
 \vspace{6pt}
-A physical and mathematical program earns credibility not when its own scripts print green lines, but when it survives hostile opposition designed to break every claim. Across Parts~I through~XI, this monograph constructed one fixed four-dimensional hyperbolic honeycomb $\Hcomb$, evolved signed ternary amplitudes in exact $\Zring$ arithmetic, and tested the consequences across computation, quantum error correction, gauge dynamics, chiral matter, gravity, and observational data. Holding that entire structure to one standard requires exposing the machinery that audits every theorem, documenting the subtle defects that slipped past nominal checks before blind scrutiny caught them, and drawing an unblinking border between what is proved and what remains open.
+A physical and mathematical program earns credibility by surviving hostile opposition designed to break every claim. Across Parts~I through~XI, this monograph constructed one fixed four-dimensional hyperbolic honeycomb $\Hcomb$, evolved signed ternary amplitudes in exact $\Zring$ arithmetic, and tested the consequences across computation, quantum error correction, gauge dynamics, chiral matter, gravity, and observational data. Holding that entire structure to one standard requires exposing the machinery that audits every theorem, documenting the subtle defects that slipped past nominal checks before blind scrutiny caught them, and drawing an unblinking border between what is proved and what remains open.
 
 Part~XII completes that accounting. Chapter~\ref{ch:proof-rigor} opens the four fail-closed anti-cheat layers guarding the formal corpus and deterministic engines: Lean~4.35.0 kernel hygiene with transitive definition hashing, acyclic epistemic dependency graphs across modules and manuscripts, live negative-control mutation testing, and version-locked external empirical oracles paired with zero-context adversarial reviews. Chapter~\ref{ch:closure-ledger} then closes the monograph with the complete eight-domain closure partition, the master atlas of proved no-go theorems, the open base-substrate architectural forks, and the six irreducible continuum physics walls still standing before the program, followed by Appendices~A and~B for full corpus indexing and self-contained technical reference.
 
@@ -47,7 +47,7 @@ Part~XII completes that accounting. Chapter~\ref{ch:proof-rigor} opens the four 
 
 % Bottom row: three outcome/back-matter pills spanning [-3.06..11.21] cleanly
 \node[pill] (B1) at (-0.88,-3.35) {%
-  {\bfseries\color{twEmerald} Certified Core}\\[2pt]
+  {\bfseries\color{twEmerald} Certified Base}\\[2pt]
   {\scriptsize Bare rules \& scoped extensions}
 };
 \draw[line width=1.5pt, draw=twEmerald, shorten <=1pt, shorten >=1pt] (B1.north west) -- (B1.north east);
@@ -64,11 +64,13 @@ Part~XII completes that accounting. Chapter~\ref{ch:proof-rigor} opens the four 
 };
 \draw[line width=1.5pt, draw=twZinc, shorten <=1pt, shorten >=1pt] (B3.north west) -- (B3.north east);
 
-\draw[arr, draw=twZinc] (L.south) -- ++(0,-0.45) -| (B1.north);
-\draw[arr, draw=twZinc] ($(L.south)!0.5!(R.south)$) ++(0,-0.45) -- (B2.north);
-\draw[line width=0.7pt, draw=twZinc] (L.south) ++(0,-0.45) -- ($(R.south)+(0,-0.45)$);
-\draw[line width=0.7pt, draw=twZinc] (R.south) -- ++(0,-0.45);
-\draw[arr, draw=twZinc] (R.south) ++(0,-0.45) -| (B3.north);
+\coordinate (busL) at ($(L.south)+(0,-0.45)$);
+\coordinate (busR) at ($(R.south)+(0,-0.45)$);
+\coordinate (busM) at ($(busL)!0.5!(busR)$);
+\draw[line width=0.7pt, draw=twZinc] (L.south) -- (busL) -- (busR) -- (R.south);
+\draw[arr, draw=twZinc] (busL) -| (B1.north);
+\draw[arr, draw=twZinc] (busM) -- (B2.north);
+\draw[arr, draw=twZinc] (busR) -| (B3.north);
 \draw[arr, densely dashed, draw=twZinc] (B1.east) -- (B2.west);
 \draw[arr, densely dashed, draw=twZinc] (B2.east) -- (B3.west);
 \end{tikzpicture}

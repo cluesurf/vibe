@@ -26,6 +26,7 @@
 \usepackage[margin=1.00in]{geometry}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
+\usepackage{titletoc}
 \usepackage{etoolbox}
 \usepackage[
     pdfauthor={Lance Pollard},
@@ -87,6 +88,7 @@
 }
 
 % Pagination and flow hygiene
+\raggedbottom
 \widowpenalty=10000
 \clubpenalty=10000
 \renewcommand{\topfraction}{0.90}
@@ -150,6 +152,24 @@
 
 \titleformat{\subsection}{\normalsize\bfseries\boldmath\color{twZincInk}}{\thesubsection}{0.6em}{}
 \titlespacing*{\subsection}{0pt}{9pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titlespacing*{\paragraph}{0pt}{6pt plus 1pt minus 1pt}{0.6em}
+
+% Tight, readable Table of Contents (zero parskip inflation, clear Part/Chapter hierarchy)
+\preto\tableofcontents{\begingroup\setlength{\parskip}{0pt}\setstretch{1.00}}
+\appto\tableofcontents{\endgroup}
+\titlecontents{part}
+  [0pt]
+  {\addvspace{9pt}\bfseries\color{twViolet}}
+  {\makebox[2.2em][l]{\thecontentslabel}}
+  {}
+  {\hfill\bfseries\color{twZincInk}\contentspage}
+  [\addvspace{2pt}]
+\titlecontents{chapter}
+  [2.2em]
+  {\addvspace{2pt}\normalfont\color{twZincInk}}
+  {\contentslabel{2.2em}}
+  {\hspace*{-2.2em}\normalfont\color{twZincInk}}
+  {\titlerule*[0.55em]{\color{twZincRule}.}\contentspage}
 
 \setlist[itemize]{before=\vspace{2pt},after=\vspace{2pt},itemsep=2pt}
 \setlist[enumerate]{before=\vspace{2pt},after=\vspace{2pt},itemsep=2pt}
