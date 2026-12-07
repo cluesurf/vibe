@@ -1,0 +1,277 @@
+% =============================================================================
+% Chapter 21: Unification Algebra and Three Generations
+% Target: ~6 pages
+% =============================================================================
+\chapter{Unification Algebra and Three Generations}
+\chaptermark{Unification and Three Generations}
+\label{ch:unification-generations}
+
+Gauge dynamics and formalized field-theory identities leave the matter sector conspicuously unexplained. Observed quarks and leptons arrive with seemingly eccentric fractional hypercharges ($+1/6, -2/3, +1/3, -1/2, +1$), cancel six independent quantum anomalies simultaneously, carry half-integer spin obeying fermionic exchange antisymmetry, lock weak-boson masses to the custodial ratio $\rho = 1$, and repeat in exactly three generations. On a discrete four-dimensional honeycomb built from regular $24$-cells and ternary tones, which pieces of that Standard Model architecture follow from exact finite representation theory, and where do continuous effective-theory inputs begin?
+
+This chapter separates those layers cleanly. Exact integer representation theory in $\mathrm{Spin}(10)/\mathbb{Z}_6$ explains charge quantization, anomaly cancellation, the unified Weinberg angle $\sin^2\theta_W = 3/8$, and Pati--Salam proton stability. Pairing outer $D_4$ triality with primitive K\"ahler flux isolates three generations uniquely on an internal $D_4$ orbifold fiber, while binary tetrahedral double covers, three-dimensional $\{4,3,4\}$ bosonization, custodial $SO(5)/SO(4)$ breaking, GIM cancellation, and a $592$-component $SO(10)$ Higgs Hessian certificate complete the algebraic skeleton~\cite{georgi1975,fritzsch1975,pati1974,pollard2026repo}.
+
+\intuitionbox{Why Fractional Charges and Three Copies Lock Together}{A proton built from three quarks carries exact electric charge $+1$ only because quark hypercharges sit in sixths synchronized with color triality and weak isospin. Quantum anomalies act like six independent accounting checksums: drop a single fermion state or shift one charge, and gauge consistency fails immediately. Inside a $24$-cell, three-fold outer symmetry turns the smallest anomaly-free magnetic flux into exactly three zero-mode copies, splitting them into one singlet and one doublet before any mass parameters are chosen.}
+
+\section{Sixteen Weyl States}
+\label{sec:ch21-spin10}
+
+Embedding all left-handed chiral fermions of one generation into the single $16$-dimensional spinor representation of $\mathrm{Spin}(10)$ replaces five arbitrary Standard Model hypercharge assignments with one representation, automatically requiring a sterile right-handed antineutrino $\nu_R^c$~\cite{georgi1975,fritzsch1975}. Writing hypercharges in exact integer units $6 Y$, Table~\ref{tab:ch21-weyl16} records the quantum numbers formalized in \code{Vibe.Base.Spin10}, \code{Vibe.Gauge}, and \code{Vibe.StandardModelCore}~\cite{pollard2026repo}.
+
+\begin{table}[tb]
+\centering
+\caption{Exact integer quantum numbers of one complete left-handed $\mathrm{Spin}(10)$ $16$-spinor generation~\cite{pollard2026repo}. Every multiplet obeys the center congruence $2 t + 3 d + 6 Y \equiv 0 \pmod{6}$.}
+\label{tab:ch21-weyl16}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Multiplet & $SU(3)_C \times SU(2)_L$ & States & Triality $t$ & Doublet $d$ & $6 Y$ & $2 t + 3 d + 6 Y$ & $Q = T_3 + Y$ \\
+\midrule
+$Q_L$ & $(\mathbf{3}, \mathbf{2})$ & $6$ & $1$ & $1$ & $+1$ & $6 \equiv 0$ & $+2/3,\; -1/3$ \\
+$u_R^c$ & $(\bar{\mathbf{3}}, \mathbf{1})$ & $3$ & $2$ & $0$ & $-4$ & $0 \equiv 0$ & $-2/3$ \\
+$d_R^c$ & $(\bar{\mathbf{3}}, \mathbf{1})$ & $3$ & $2$ & $0$ & $+2$ & $6 \equiv 0$ & $+1/3$ \\
+$L_L$ & $(\mathbf{1}, \mathbf{2})$ & $2$ & $0$ & $1$ & $-3$ & $0 \equiv 0$ & $0,\; -1$ \\
+$e_R^c$ & $(\mathbf{1}, \mathbf{1})$ & $1$ & $0$ & $0$ & $+6$ & $6 \equiv 0$ & $+1$ \\
+$\nu_R^c$ & $(\mathbf{1}, \mathbf{1})$ & $1$ & $0$ & $0$ & $0$ & $0 \equiv 0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Because every multiplet obeys Tong's global center congruence
+\begin{equation}
+\label{eq:ch21-z6}
+2 t + 3 d + 6 Y \equiv 0 \pmod{6},
+\qquad
+6 Q = 3(2 T_3) + 6 Y,
+\end{equation}
+the faithful gauge group is the $\mathbb{Z}_6$ quotient $G_{\mathrm{SM}} = (SU(3)_C \times SU(2)_L \times U(1)_Y)/\mathbb{Z}_6$. Color-singlet combinations of three triality-$1$ quarks then satisfy $6 \mid (3(2 T_3) + 6 Y)$ identically, forcing exact integer baryon electric charges $Q \in \{-1, 0, +1, +2\}$ (proton $uud \mapsto +1$, neutron $udd \mapsto 0$, $\Delta^{++} \mapsto +2$, $\Delta^- \mapsto -1$) while rejecting forbidden color-triplet singlets $(3, 1, 0)$ and neutral doublets $(1, 2, 0)$.
+
+\begin{theorem}[Sixteen-Weyl Anomaly Cancellation]
+\label{thm:ch21-anomalies}
+Over the $16$ left-handed Weyl states of Table~\ref{tab:ch21-weyl16}~\cite{pollard2026repo}:
+\begin{enumerate}
+\item All five perturbative gauge and mixed-gravitational triangle anomalies vanish simultaneously:
+\begin{align}
+\label{eq:ch21-anomalies}
+\operatorname{Tr}(T_{SU(3)}^3) &= 0, &
+\operatorname{Tr}\bigl(T_{SU(3)}^2 (6 Y)\bigr) &= 0, &
+\operatorname{Tr}\bigl(T_{SU(2)}^2 (6 Y)\bigr) &= 0, \nonumber\\
+\operatorname{Tr}(6 Y) &= 0, &
+\operatorname{Tr}\bigl((6 Y)^3\bigr) &= 0.
+\end{align}
+\item Each generation contains $N_d = 4$ left-handed $SU(2)_L$ doublets ($3$ quark colors plus $1$ lepton), so $n_{\mathrm{gen}} N_d$ is even for every $n_{\mathrm{gen}} \in \mathbb{N}$, clearing the global Witten $SU(2)_L$ parity obstruction~\cite{witten1982} that kills a quark-only $3$-doublet spectrum or any $15$-Weyl truncation omitting a lepton doublet.
+\item Exact electric-charge and weak-isospin traces obey $\sum_{16} Q = 0$, $\sum_{16} Q^3 = 0$, $\sum_{16} Q^2 = 16/3$, and $\sum_{16} T_{3L}^2 = 2$, fixing the unified Weinberg angle identically to
+\begin{equation}
+\label{eq:ch21-weinberg}
+\sin^2\theta_W\big|_{\mathrm{GUT}} = \frac{\sum_{16} T_{3L}^2}{\sum_{16} Q^2} = \frac{2}{16/3} = \frac{3}{8}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\section{Pati--Salam Unification}
+\label{sec:ch21-patisalam}
+
+Unifying the three Standard Model gauge couplings directly inside minimal non-supersymmetric $SU(5)$ fails both gauge convergence and proton stability, predicting $\tau(p \to e^+ \pi^0) \approx 7.14 \times 10^{23}\,\mathrm{yr}$ more than ten orders of magnitude below Super-Kamiokande's lower limit of $2.4 \times 10^{34}\,\mathrm{yr}$. Breaking $\mathrm{Spin}(10)$ instead through the intermediate Pati--Salam group $SU(4)_C \times SU(2)_L \times SU(2)_R$~\cite{pati1974} splits the $16$-spinor into two symmetric octets, $(\mathbf{4}, \mathbf{2}, \mathbf{1}) \oplus (\bar{\mathbf{4}}, \mathbf{1}, \mathbf{2})$, where lepton number acts as the fourth color.
+
+Integrating the two-loop Machacek--Vaughn gauge renormalization-group equations~\cite{machacek1983} upward from measured electroweak couplings yields a clean two-stage unification:
+\begin{equation}
+\label{eq:ch21-scales}
+M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV},
+\qquad
+M_{\mathrm{GUT}} \approx 7.95 \times 10^{15}\,\mathrm{GeV},
+\qquad
+\alpha_{\mathrm{GUT}}^{-1} \approx 45.13.
+\end{equation}
+Solving for $(M_{\mathrm{PS}}, M_{\mathrm{GUT}}, \alpha_{\mathrm{GUT}})$ from three low-energy couplings is an exact three-for-three inversion with zero degrees of overdetermination rather than a bare-automaton output, yet the resulting intermediate scale $M_{\mathrm{PS}}$ immediately locks downstream seesaw neutrino masses and proton decay without adding new free scales.
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize
+]
+  % Left panel: Spin(10)/Z_6 16-Weyl Anomaly Wheel
+  \begin{scope}[shift={(0,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.30, 4.18) {(a) $\mathrm{Spin}(10)/\mathbb{Z}_6$ $16$-Weyl anomaly wheel};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.30, -0.78) rectangle (7.45, 3.88);
+
+    % Center hub
+    \node[circle, draw=twEmerald, fill=twEmeraldTint, line width=0.9pt, align=center, minimum size=2.12cm, font=\scriptsize\bfseries, text=twEmerald] (HUB) at (3.55, 1.72) {$6/6$ Exact\\Anomalies $= 0$\\$\sin^2\theta_W = \frac{3}{8}$};
+
+    % Six multiplets arranged cleanly around the wheel
+    \node[draw=twViolet, fill=twVioletTint, rounded corners=2pt, line width=0.7pt, align=center, font=\scriptsize, text=twZincInk, inner sep=2.8pt] (N1) at (3.55, 3.36) {\textbf{$Q_L$}\; $(\mathbf{3},\mathbf{2},+\tfrac{1}{6})$\; [6]};
+    \node[draw=twBlue, fill=twBlueTint, rounded corners=2pt, line width=0.7pt, align=center, font=\scriptsize, text=twZincInk, inner sep=2.8pt] (N2) at (6.05, 2.66) {\textbf{$u_R^c$}\; $(\bar{\mathbf{3}},\mathbf{1},-\tfrac{2}{3})$\\{\tiny [3 states]}};
+    \node[draw=twBlue, fill=twBlueTint, rounded corners=2pt, line width=0.7pt, align=center, font=\scriptsize, text=twZincInk, inner sep=2.8pt] (N3) at (6.05, 0.78) {\textbf{$d_R^c$}\; $(\bar{\mathbf{3}},\mathbf{1},+\tfrac{1}{3})$\\{\tiny [3 states]}};
+    \node[draw=twViolet, fill=twVioletTint, rounded corners=2pt, line width=0.7pt, align=center, font=\scriptsize, text=twZincInk, inner sep=2.8pt] (N4) at (3.55, 0.08) {\textbf{$L_L$}\; $(\mathbf{1},\mathbf{2},-\tfrac{1}{2})$\; [2]};
+    \node[draw=twPink, fill=twPinkTint, rounded corners=2pt, line width=0.7pt, align=center, font=\scriptsize, text=twZincInk, inner sep=2.8pt] (N5) at (1.05, 0.78) {\textbf{$e_R^c$}\; $(\mathbf{1},\mathbf{1},+1)$\\{\tiny [1 state]}};
+    \node[draw=twZincInk, fill=twZincTint, rounded corners=2pt, line width=0.7pt, align=center, font=\scriptsize, text=twZincInk, inner sep=2.8pt] (N6) at (1.05, 2.66) {\textbf{$\nu_R^c$}\; $(\mathbf{1},\mathbf{1},0)$\\{\tiny [1 state]}};
+
+    \draw[twZincRule, line width=0.75pt] (N1) -- (HUB);
+    \draw[twZincRule, line width=0.75pt] (N2) -- (HUB);
+    \draw[twZincRule, line width=0.75pt] (N3) -- (HUB);
+    \draw[twZincRule, line width=0.75pt] (N4) -- (HUB);
+    \draw[twZincRule, line width=0.75pt] (N5) -- (HUB);
+    \draw[twZincRule, line width=0.75pt] (N6) -- (HUB);
+
+    \node[font=\scriptsize, text=twZinc] at (3.55, -0.52) {$2t + 3d + 6Y \equiv 0 \pmod{6}$, Witten doublets $N_d = 4$ (even)};
+  \end{scope}
+
+  % Right panel: 2-Loop Pati-Salam Unification Running
+  \begin{scope}[shift={(8.10,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.15, 4.18) {(b) Two-loop Pati--Salam unification running};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.78) rectangle (7.95, 3.88);
+
+    % Axes: x from log10(mu) = 2 to 17 -> [0.85, 7.35] (scale 0.4333 cm/dec)
+    % y from alpha^-1 = 0 to 65 -> [0.42, 3.48]
+    \draw[->, twZincInk, line width=0.7pt] (0.85, 0.42) -- (7.55, 0.42);
+    \node[font=\scriptsize, text=twZincInk] at (4.10, -0.16) {$\log_{10}(\mu/\mathrm{GeV})$};
+    \draw[->, twZincInk, line width=0.7pt] (0.85, 0.42) -- (0.85, 3.60);
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.94, 3.55) {$\alpha_i^{-1}(\mu)$};
+
+    \foreach \dec/\xx in {2/0.85, 5/2.15, 8/3.45, 11/4.75, 14/6.05, 16/6.92} {
+      \draw[twZincRule, line width=0.35pt] (\xx, 0.42) -- (\xx, 3.40);
+      \draw[twZincInk, line width=0.5pt] (\xx, 0.36) -- (\xx, 0.48);
+      \node[font=\scriptsize, text=twZinc] at (\xx, 0.16) {\dec};
+    }
+    \foreach \val/\yy in {10/0.88, 25/1.58, 40/2.28, 55/2.98} {
+      \draw[twZincRule, line width=0.35pt] (0.85, \yy) -- (7.35, \yy);
+      \draw[twZincInk, line width=0.5pt] (0.79, \yy) -- (0.91, \yy);
+      \node[anchor=east, font=\scriptsize, text=twZinc] at (0.75, \yy) {\val};
+    }
+
+    % M_PS vertical dashed line
+    \draw[twBlue, dashed, line width=0.8pt] (4.82, 0.42) -- (4.82, 3.35);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=1pt] at (4.82, 3.36) {$M_{\mathrm{PS}}$};
+
+    % M_GUT vertical dashed line
+    \draw[twEmerald, dashed, line width=0.8pt] (6.87, 0.42) -- (6.87, 3.35);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (6.87, 3.36) {$M_{\mathrm{GUT}}$};
+
+    % alpha_1^-1
+    \draw[twPink, line width=1.35pt] (0.85, 3.17) -- (4.82, 2.55);
+    \draw[twPink, line width=1.35pt] (4.82, 2.96) -- (6.87, 2.52);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (1.02, 3.25) {$\alpha_1^{-1}$};
+    \node[anchor=south, font=\scriptsize, text=twPink] at (5.85, 2.88) {$\alpha_{2R}^{-1}$};
+
+    % alpha_2^-1
+    \draw[twViolet, line width=1.35pt] (0.85, 1.80) -- (4.82, 2.27) -- (6.87, 2.52);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (1.02, 1.66) {$\alpha_{2L}^{-1}$};
+
+    % alpha_3^-1
+    \draw[twBlue, line width=1.35pt] (0.85, 0.81) -- (4.82, 1.88) -- (6.87, 2.52);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (1.02, 0.70) {$\alpha_3^{-1} \to \alpha_4^{-1}$};
+
+    % Unification dot
+    \fill[twEmerald] (6.87, 2.52) circle (2.6pt);
+    \node[anchor=north west, font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (5.48, 2.24) {$\alpha_{\mathrm{GUT}}^{-1} \approx 45.1$};
+
+    \node[font=\scriptsize, text=twZinc] at (3.90, -0.52) {$\tau_p \approx 9.3 \times 10^{34}\,\mathrm{yr}$ (Hyper-K reach; minimal $SU(5)$ ruled out)};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{(a)~All $16$ left-handed Weyl states of one $\mathrm{Spin}(10)/\mathbb{Z}_6$ generation cancelling all five local anomalies and Witten $SU(2)_L$ parity simultaneously. (b)~Two-loop Machacek--Vaughn coupling running through the intermediate Pati--Salam scale $M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$ to $M_{\mathrm{GUT}} \approx 7.95 \times 10^{15}\,\mathrm{GeV}$, protecting the proton via $3B + L$ conservation below $M_{\mathrm{GUT}}$.}
+\label{fig:ch21-spin10-ps}
+\end{figure}
+
+Pati--Salam symmetry guards the proton algebraically below $M_{\mathrm{GUT}}$. Across all eight states of $(\mathbf{4}, \mathbf{2}, \mathbf{1})$ the combination $3 B + L$ equals $+1$, whereas across all eight states of $(\bar{\mathbf{4}}, \mathbf{1}, \mathbf{2})$ it equals $-1$. Formal verification across all $128$ intra-multiplet Pati--Salam currents (\code{Vibe.StandardModelPrecision}) confirms exact $\Delta(3 B + L) = 0$, forcing every $B - L$-conserving four-fermion operator to conserve baryon number $B$ and lepton number $L$ separately~\cite{pollard2026repo}. Because $p \to e^+ \pi^0$ changes $3 B + L$ by $-4$, Pati--Salam gauge leptoquarks cannot mediate tree-level dimension-$6$ proton decay. Only cross-multiplet $SO(10)$ $X/Y$ bosons ($|\Delta(3 B + L)| = 2$) at $M_{\mathrm{GUT}} \approx 7.95 \times 10^{15}\,\mathrm{GeV}$ mediate the process, yielding $\tau(p \to e^+ \pi^0) \approx 9.3 \times 10^{34}\,\mathrm{yr}$ with physical-point lattice matrix elements and two-stage renormalization enhancement, safely above Super-Kamiokande while sitting directly inside Hyper-Kamiokande's $1.5 \times 10^{35}\,\mathrm{yr}$ discovery window (Figure~\ref{fig:ch21-spin10-ps}(b)).
+
+\section{Three Generations}
+\label{sec:ch21-generations}
+
+Explaining why matter repeats exactly three times turns out to be far stricter than copying a single chiral wall three times. Naive symmetry routes inside a single $24$-cell fail exact character tests proved in \code{Vibe.StandardModelCore}: the $48$-element cubic group $O_h$ splits the three inscribed $16$-cell frames as $\mathbf{3}_{\mathrm{frame}} = A_{1g} \oplus E_g$ rather than three identical copies, while the $216$-element affine group $\mathrm{ASL}(2, 3)$ acting on the $9$-state role plane splits $\mathbb{C}^9 = \mathbf{1} \oplus \mathbf{8}$ irreducibly rather than $\mathbf{3}_C \otimes \mathbf{3}_{\mathrm{gen}}$, forbidding any invariant $3 \times 3$ foliation.
+
+A sharper geometric mechanism arises when outer $D_4$ triality acts on an internal compact $D_4$ orbifold fiber $T^4_{D_4}/\langle L(q_3) \rangle$ threaded by a quantized magnetic flux, formalized across \code{Vibe.StandardModelMathlib} and \code{Vibe.PlebanskiDarkFlux}~\cite{pollard2026repo}. Left multiplication by the unit Hurwitz quaternion $q_3 = \frac{1}{2}(-1 + i + j + k)$ defines an exact integer outer-triality automorphism $M_{D_4} \in SL(4, \mathbb{Z})$ obeying $M_{D_4}^3 = I_4$ and $\det(M_{D_4} - I_4) = 9$, isolating nine fixed points on the $D_4$ torus. Up to sign, there exists a unique primitive ($\gcd = 1$) antisymmetric K\"ahler flux $F_{\mathrm{prim}}$ invariant under both $M_{D_4}$ and the $24$-element right binary tetrahedral group $2T_R = SL(2, 3)$, obeying $\det(F_{\mathrm{prim}}) = 36$ and total Pfaffian chirality $\operatorname{Pf}(n F_{\mathrm{prim}}) = 6 n^2$ for integer flux quantum $n \in \mathbb{Z}$.
+
+\begin{theorem}[Primitive K\"ahler Flux and Three Generations]
+\label{thm:ch21-three-gen}
+On the outer-triality orbifold $T^4_{D_4}/\langle L(q_3) \rangle$ threaded by primitive flux $n F_{\mathrm{prim}}$ ($n \in \mathbb{Z}$)~\cite{pollard2026repo}:
+\begin{enumerate}
+\item From $\det(n F_{\mathrm{prim}}) = (6 n^2)^2$ and the fixed-point Lefschetz trace $L(q_3) = -\det(M_{D_4} - I_4)/3 = -3$, the $\mathbb{Z}_3$ character-projected chiral indices across orbifold sectors $(q = 0, 1, 2)$ obey
+\begin{equation}
+\label{eq:ch21-orbifold-ind}
+\operatorname{ind}_0(n) = 2 n^2 - 2,
+\qquad
+\operatorname{ind}_1(n) = \operatorname{ind}_2(n) = 2 n^2 + 1,
+\qquad
+\operatorname{ind}_0(n) + 2\operatorname{ind}_1(n) = 6 n^2.
+\end{equation}
+\item Untwisted-sector anomaly cancellation $\operatorname{ind}_0(n) = 0$ holds if and only if $|n| = 1$, forcing exact three-generation multiplicity $\operatorname{ind}(n = \pm 1) = (0, 3, 3)$ and total chirality $6$.
+\item Deriving the $Q_8 < 2T_R$ doublet count from the $\mathbb{F}_2^4$ Arf-$1$ cocycle proves that every even flux quantum $n = 2m$ (including $n = 0$) carries an odd number of $Q_8$ doublets and fails Witten's global $\mathbb{Z}_2$ parity check, while every odd $n = 2m + 1$ clears parity. Among allowed odd quanta, the classical Yang--Mills action $S_{\mathrm{YM}}(n) = c_0 n^2$ opens an exact $+8 c_0$ action gap between $|n| = 1$ and the next odd sector $|n| = 3$ ($S_{\mathrm{YM}}(\pm 3) - S_{\mathrm{YM}}(\pm 1) = (9 - 1) c_0 = +8 c_0$).
+\item Across all $7$ conjugacy classes of $2T_R = SL(2, 3)$, Atiyah--Segal--Singer Lefschetz traces decompose the three zero modes into $V_{q=1} = \mathbf{1} \oplus \mathbf{2}''$ and $V_{q=2} = \mathbf{1}' \oplus \mathbf{2}$, with only the $\mathbf{1}$ singlet of $V_{q=1}$ nonvanishing at the fixed-point origin (rank-$1$ origin projector $P_0 = E_0^\dagger E_0$) and $V_{q=2}$ vanishing at all nine fixed points.
+\end{enumerate}
+\end{theorem}
+
+Direct exact diagonalization of a strictly one-hop $24$-root $D_4$ overlap Dirac operator on the $81$-site torus $D_4 / 3 D_4$ confirms every link Peierls phase lies inside $\mathbb{Z}[\zeta_9]$ ($\zeta_{18}^k$ powers) and reproduces the exact plateau $\operatorname{ind} = (0, 3, 3)$ with $V_{q=1} = \mathbf{1} \oplus \mathbf{2}''$, while the $F = 0$ control reverts to the K3 index $(-2, +1, +1)$. This construction lives explicitly on an internal four-dimensional $D_4$ fiber beyond the unmodified four-dimensional bare honeycomb update alone.
+
+\section{Spinors and Statistics}
+\label{sec:ch21-spinors}
+
+Realizing half-integer spinors and fermionic exchange antisymmetry on a ternary substrate meets a sharp parity barrier before it succeeds. As proved in \code{Vibe.StandardModelMathlib}, any odd Hilbert-space dimension $n$ forbids anticommuting involutions $X^2 = Z^2 = I$ with $X Z + Z X = 0$, because $\det(X Z) = \det(-Z X) = (-1)^n \det(X Z)$ forces $2 \det(X)\det(Z) = 0$. Since $3^k$ is odd for every $k \in \mathbb{N}$, pure ternary Fock spaces cannot host full-space Clifford spinor operators without an even-dimensional double-cover extension~\cite{pollard2026repo}.
+
+The geometric $24$-cell supplies that double cover directly through the Hurwitz binary tetrahedral group $2T = SL(2, 3) = \langle Q_8, h \rangle$ of order $24$ (\code{Vibe.Base.BinaryTetrahedral}). Its faithful two-dimensional spinor representation maps the central $2\pi$ rotation to $\rho_2(-1) = -I_2$ ($J_2^2 = -I_2$, $J_2^4 = I_2$), contrasting sharply with its three-dimensional vector representation $\rho_3(-1) = +I_3$.
+
+Turning local spinors into multi-particle fermions on the flat three-dimensional cubic horosphere $\{4, 3, 4\}$ then follows exact three-dimensional Chen--Kapustin--Radicevic $\mathbb{Z}_2$ bosonization (\code{Vibe.StandardModelCore} and \code{Vibe.FlavorAndHiggsClosure})~\cite{chen2018ckr,pollard2026repo}. On a periodic $3 \times 3 \times 3$ cubic torus ($27$ vertices, $81$ edges), dressing hopping operators $S_e$ with $\mathbb{Z}_2$ gauge fluxes $G_p$ around every plaquette satisfies
+\begin{equation}
+\label{eq:ch21-ckr}
+\{S_e, S_{e'}\} = 0 \text{ (shared endpoint)},
+\qquad
+\{S_e, P_v\} = 0 \iff v \in \partial e,
+\qquad
+[G_p, S_e] = 0,
+\qquad
+\prod_{p \in \partial c} G_p = +I
+\end{equation}
+on all $27$ elementary cubes. Evaluating the six-step dynamical-phase-cancelled T-junction exchange sequence on the $8$-dimensional Fock space over $\mathbb{Z}[i]$ yields exact fermionic antisymmetry $E_{\mathrm{ex}} |1, 1, 0\rangle = -|1, 1, 0\rangle$ alongside Pauli exclusion $H_{\mathrm{hop}} |1, 1\rangle = 0$, contrasted against the naive bosonic control $+|1, 1, 0\rangle$.
+
+\section{Electroweak Symmetry Breaking}
+\label{sec:ch21-ewsb}
+
+Giving masses to the $W^\pm$ and $Z^0$ bosons while keeping the photon strictly massless and protecting the tree-level custodial relation $\rho = M_W^2 / (M_Z^2 \cos^2\theta_W) = 1$ sharply discriminates between candidate symmetry-breaking cosets. In gauge-Higgs unification (Hosotani) and Fr\"ohlich--Morchio--Strocchi (FMS) realizations, embedding the electroweak sector inside the custodial coset $SO(5)/SO(4)$ works cleanly, whereas a naive $SU(3)_W$ embedding fails outright (\code{Vibe.StandardModelCore}, \code{Vibe.StandardModelMathlib}, \code{Vibe.StandardModelPrecision}, and \code{Vibe.FlavorAndHiggsClosure}~\cite{hosotani1983,pollard2026repo}). Table~\ref{tab:ch21-summary} collects the complete algebraic skeleton alongside its explicit negative controls and open boundaries.
+
+\begin{table}[tb]
+\centering
+\caption{Summary of algebraic unification, three-generation, spinor, and electroweak structures contrasted against explicit negative controls and open boundaries~\cite{pollard2026repo}.}
+\label{tab:ch21-summary}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Sector & Certified Structure & Negative Control / Exclusion & Open Boundary \\
+\midrule
+$16$-Weyl & $\mathrm{Spin}(10)/\mathbb{Z}_6$, $6/6$ anomalies, $\sin^2\theta_W = 3/8$ & Quark-only $3$ doublets fails Witten parity & Derivation of $G_{\mathrm{SM}}$ from bare $U$ \\
+\addlinespace[2pt]
+Unification & 2-loop PS $M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$, $\tau_p \approx 9.3 \times 10^{34}\,\mathrm{yr}$ & Minimal $SU(5)$ ($7.14 \times 10^{23}\,\mathrm{yr}$) ruled out & 3-for-3 inversion and heavy threshold masses \\
+\addlinespace[2pt]
+Generations & $D_4$ triality + $|n| = 1$ flux, $+8 c_0$ gap, $\mathbf{1} \oplus \mathbf{2}''$ & Even $n$ fails $Q_8$ parity, $F = 0$ gives $(-2, 1, 1)$ & Compact $T^4_{D_4}$ internal fiber beyond 4D $U$ \\
+\addlinespace[2pt]
+Spin/Stat & $2T = SL(2, 3)$ + 3D $\{4,3,4\}$ CKR ($\prod G_p = +I$) & Pure ternary $3^k$ forbids Clifford involutions & Dynamical link-field upgrade on bare $U$ \\
+\addlinespace[2pt]
+EWSB/Higgs & $SO(5)/SO(4)$ $\rho = 1$, Sirlin $\Delta r$, GIM, $592$-dim PSD & $SU(3)_W$ fails ($\rho^2 = 4/3$, $\sin^2\theta_W = 3/4$) & Full $SO(10)$ quartic tensor \& doublet-triplet split \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{theorem}[Custodial Breaking, GIM Cancellation, and Higgs Stability]
+\label{thm:ch21-ewsb}
+For electroweak Wilson lines, unitary $3 \times 3$ quark mixing, and the broken-phase $SO(10)$ scalar Hessian~\cite{pollard2026repo}:
+\begin{enumerate}
+\item On the real $5 \times 5$ antisymmetric Lie algebra $\mathfrak{so}(5) = \mathfrak{su}(2)_L \oplus \mathfrak{su}(2)_R \oplus (\mathbf{2}, \mathbf{2})$, conjugating by any continuous Wilson-line rotation $W(\theta) \in SO(5)$ leaves the photon generator strictly massless ($\Delta(\theta, T_\gamma) = 0$) and produces exact Frobenius mass norms
+\begin{equation}
+\label{eq:ch21-so5-rho}
+\|\Delta(\theta, g L_0)\|_F^2 = 8 g^2 \sin^2(\theta/2),
+\qquad
+\|\Delta(\theta, T_Z)\|_F^2 = 8 (g^2 + g'^2)^2 \sin^2(\theta/2),
+\qquad
+\rho = 1.
+\end{equation}
+Conversely, $3 \times 3$ $SU(3)_W$ breaking forces tree-level $\sin^2\theta_W = 3/4 \neq 3/8$ and continuous custodial violation $\rho_{SU(3)}^2(\theta) = 1/\cos^2(\theta/2)$ ($\rho^2(\pi/3) = 4/3 \neq 1$).
+\item Exact radiative electroweak matching obeys Sirlin's identity $M_W^2(1 - M_W^2/M_Z^2)(1 - \Delta r) = \pi \alpha_0 / (\sqrt{2} G_F)$~\cite{sirlin1980} alongside $1/M_{\mathrm{KK}}^2$ decoupling for custodial Kaluza--Klein modes.
+\item For any $3 \times 3$ unitary Cabibbo--Kobayashi--Maskawa (CKM) matrix ($U^\dagger U = I_3$) and flavor-changing transitions $a \neq b$, linear penguin amplitudes $\sum_i U_{ia}^* U_{ib} c_0$ vanish identically, and general two-index box kernels $B_{ij} = B_0 + f_i + g_j + \delta B_{ij}$ reduce strictly to the Glashow--Iliopoulos--Maiani (GIM) double difference $\sum_{i,j} U_{ia}^* U_{ib} U_{jc}^* U_{jd} (\delta B_{ij} - \delta B_{i0} - \delta B_{0j} + \delta B_{00})$~\cite{glashow1970}.
+\item In the broken-phase $SO(10) \to \mathrm{PS} \to \mathrm{SM} \to SU(3)_C \times U(1)_{\mathrm{em}}$ scalar sector containing $592 = 10 + 252 + 210 + 120$ real components, exactly $36 = 24 + 9 + 3$ modes form the zero-eigenvalue Goldstone subspace and $556$ modes form the physical scalar spectrum, with positive-semidefinite effective Hessian certified by the portal stability condition $\lambda_{HS}^2 < \lambda_H \lambda_S$ (and a tachyonic negative control at $\lambda_H < 0$).
+\end{enumerate}
+\end{theorem}
+
+\scopecard{Algebraic Skeleton Versus Dynamical Matter}{Table~\ref{tab:ch21-summary} marks the boundary plainly. Charge quantization, anomaly cancellation, $3B + L$ proton protection, three-generation orbifold indexing, 3D bosonization, custodial $\rho = 1$, GIM cancellation, and broken-phase Hessian stability are proved algebraically in Lean~4. Continuous non-Abelian gauge dynamics from the unmodified bare beat, full $SO(10)$ quartic tensor assembly with doublet-triplet splitting, and zero-input fermion Yukawa hierarchies remain open.}
+
+Even with the exact $16$-Weyl quantum numbers and three-generation index established algebraically, placing chiral fermions onto a discrete four-dimensional lattice immediately runs into the Nielsen--Ninomiya doubling theorem. Every naive discrete walk spawns mirror partners of opposite handedness, forcing Neuberger overlap operators, five-dimensional domain walls, and non-perturbative mirror-gapping audits in Chapter~22.

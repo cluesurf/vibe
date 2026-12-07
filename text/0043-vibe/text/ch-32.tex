@@ -1,0 +1,205 @@
+% =============================================================================
+% Chapter 32: Proof Rigor and Adversarial Auditing
+% Target: ~6 pages
+% =============================================================================
+\chapter{Proof Rigor and Adversarial Auditing}
+\chaptermark{Proof Rigor and Auditing}
+\label{ch:proof-rigor}
+
+A theorem prover can report zero compilation errors and a test runner can print hundreds of green pass lines while still hiding vacuous claims, hardcoded numbers copied from outside tables, correlated parallel random seeds, or silent sign mistakes. Every formal and numerical claim in this monograph therefore rests on an adversarial assumption: the easiest person to fool is the author. Passing a typechecker or nominal assertion proves syntactic consistency, never that the verified object matches its physical title or would fail if the underlying physics were broken.
+
+To enforce truth over acceptance, the companion verification stack wraps every theorem, numerical suite, and manuscript inside four fail-closed anti-cheat layers: kernel hygiene with transitive abstract-syntax-tree (AST) freezing, machine-checked epistemic dependency graphs, live negative-control mutation testing, and independent external empirical oracles paired with blind zero-context referee boards~\cite{demoura2021lean4,pollard2026repo}.
+
+\intuitionbox{Why a Smoke Detector Must Be Tested With Real Smoke}{A proof assistant only checks that a conclusion follows from the definitions written right above it. If an author quietly weakens a definition into a tautology, or writes a numerical test whose tolerance is so wide that broken physics still passes, every status light stays green while proving nothing. Real verification injects deliberate broken physics, tampered definitions, and inverted inequalities into the live compiler and live code, passing only when every alarm trips on cue.}
+
+Figure~\ref{fig:ch32-anticheat} traces the four-layer pipeline from Lean~4 source files and deterministic computation engines through to publication. Every gate operates fail-closed: any missing scope contract, tampered definition hash, surviving mutant, oracle mismatch, or blind-referee defect halts the release directly.
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize,
+  stage/.style={rounded corners=2pt, line width=0.8pt, align=center, text width=3.40cm, minimum height=2.24cm, inner sep=4.5pt, fill=white, text=twZincInk},
+  fail/.style={draw=twRose, fill=twRoseTint, rounded corners=2pt, line width=0.65pt, align=center, text width=3.26cm, minimum height=0.84cm, inner sep=3.5pt, font=\scriptsize, text=twRose},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.75pt, draw=twZincInk},
+  farr/.style={-{Stealth[length=4pt]}, line width=0.65pt, draw=twRose, dashed}
+]
+  % Top release banner (y = 3.68, well above stage top y = 2.97)
+  \node[draw=twZincRule, rounded corners=2pt, fill=twZincTint, font=\scriptsize\bfseries, text=twZincInk, minimum width=16.2cm, minimum height=0.50cm] at (6.30, 3.68) {Deterministic, Zero-PRNG Release Gate: Every Claim Must Clear All Four Layers Consecutively};
+
+  % Layer 1
+  \node[stage, draw=twViolet, fill=twVioletTint] (S1) at (0.00, 1.85) {%
+    {\bfseries\color{twViolet} Layer 1: Kernel}\\[3pt]
+    {\scriptsize Zero \texttt{sorry}, \texttt{axiom}, \texttt{admit}\\
+    Zero \texttt{native\_decide}\\
+    Transitive \texttt{defBodyHash}\\
+    in \texttt{comparator.json}}
+  };
+  \node[fail] (F1) at (0.00, -0.45) {\textbf{Reject:} forbidden tactic,\\weakened \texttt{def}, \texttt{rfl} flag};
+  \draw[farr] (S1.south) -- (F1.north);
+
+  % Layer 2
+  \node[stage, draw=twBlue, fill=twBlueTint] (S2) at (4.20, 1.85) {%
+    {\bfseries\color{twBlue} Layer 2: DAGs}\\[3pt]
+    {\scriptsize \texttt{assumption-dag.json}\\
+    $0$ cycles, layer order\\
+    \texttt{Scope:} / \texttt{Does not prove:}\\
+    \texttt{check:paper-dag}}
+  };
+  \node[fail] (F2) at (4.20, -0.45) {\textbf{Reject:} upward import,\\missing boundary, ref cycle};
+  \draw[farr] (S2.south) -- (F2.north);
+
+  % Layer 3
+  \node[stage, draw=twEmerald, fill=twEmeraldTint] (S3) at (8.40, 1.85) {%
+    {\bfseries\color{twEmerald} Layer 3: Mutants}\\[3pt]
+    {\scriptsize Lean \texttt{LM1..LM10} live build\\
+    TS \texttt{M1..M11} stdin probes\\
+    Per-equation sign flips\\
+    $0$ surviving mutants}
+  };
+  \node[fail] (F3) at (8.40, -0.45) {\textbf{Reject:} any broken-physics\\or gate mutant survives};
+  \draw[farr] (S3.south) -- (F3.north);
+
+  % Layer 4
+  \node[stage, draw=twPink, fill=twPinkTint] (S4) at (12.60, 1.85) {%
+    {\bfseries\color{twPink} Layer 4: Oracles}\\[3pt]
+    {\scriptsize CODATA, PDG, DESI, LZ\\
+    Planck, GWOSC, OpenNeuro\\
+    Nuisance Jacobian $\sigma_{\min}$\\
+    Blind hostile referees}
+  };
+  \node[fail] (F4) at (12.60, -0.45) {\textbf{Reject:} data drift, collapsed\\identifiability, hidden flaw};
+  \draw[farr] (S4.south) -- (F4.north);
+
+  % Forward flow arrows
+  \draw[arr] (S1.east) -- (S2.west);
+  \draw[arr] (S2.east) -- (S3.west);
+  \draw[arr] (S3.east) -- (S4.west);
+\end{tikzpicture}%
+}
+\caption{The four-layer fail-closed verification architecture. Formal proofs, deterministic numerical verifiers, external dataset oracles, and blind zero-context adversarial reviews operate sequentially with explicit rejection rails at every stage.}
+\label{fig:ch32-anticheat}
+\end{figure}
+
+\section{Kernel Hygiene and AST Freezing}
+\label{sec:ch32-kernel}
+
+Lean~4 verification starts from a strict kernel hygiene baseline: zero \code{sorry}, zero \code{admit} or \code{sorryAx}, zero custom \code{axiom} beyond Lean's standard three (\code{propext}, \code{Quot.sound}, \code{Classical.choice}), zero \code{native\_decide} (which trusts the compiler runtime outside the kernel), zero \code{opaque}, \code{unsafe}, or \code{implemented\_by} escapes, zero \code{open Classical} leaks, and zero broad \code{import Mathlib} shortcuts. Every declaration is checked both by static source scanning (with comment stripping so string-hidden escapes cannot slip past) and by live \code{\#print axioms} interrogation of compiled kernel environments.
+
+Even strict kernel hygiene leaves two subtle loopholes open. First, freezing only the surface type string of a theorem lets a contributor silently hollow out an auxiliary \code{def} into a trivial predicate without changing the theorem signature. Closing that loophole requires hashing the transitive kernel abstract syntax tree of every \code{def} and \code{structure} referenced inside each frozen theorem (\code{cmpHashExprIter} inside \code{code/proof/comparator.json}), so altering any underlying definition breaks the cryptographic freeze immediately.
+
+Second, syntactically valid proofs can still commit proof theater by proving trivial statements under grand mathematical titles. A blind five-seat audit across the entire Lean corpus isolated six recurring proof-theater failure patterns (Table~\ref{tab:ch32-theater}), leading to permanent hygiene rules: demoting auxiliary wrappers and definitional bridges to \code{private theorem} or \code{-{}- [helper]}, decoupling and quarantining pure Grade-C modules with zero reverse imports into active files, requiring concrete Lean instances for any \code{Prop}-bearing composition schema, and moving external numerical data tables strictly into deterministic TypeScript verification suites rather than hardcoded Lean \code{norm\_num} plug-ins.
+
+\begin{table}[tb]
+\centering
+\caption{The six formal proof-theater patterns detected by blind Lean auditing and the permanent fail-closed defenses installed against each~\cite{pollard2026repo}.}
+\label{tab:ch32-theater}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Failure Pattern & Mechanism of Deception & Fail-Closed Defense \\
+\midrule
+Vacuous \code{Prop} countermodels & Instantiating $\langle\text{True}, \text{True}, \text{False}\rangle$ on unlabeled fields named after open problems & Require concrete mathematical definitions for every structure field \\
+\addlinespace[2pt]
+Reflexivity \code{Bool} ledgers & Proving \code{flagA = true} or census sums by \code{rfl}/\code{decide} & Anti-tautology lint banning \code{Bool}-flag headline theorems \\
+\addlinespace[2pt]
+Uninstantiated schemas & Bundling the conclusion into structure hypotheses with no concrete witness & Require a constructed Lean instance in the same module \\
+\addlinespace[2pt]
+Hardcoded external plug-ins & Running \code{norm\_num} on copied PDG or astrophysical fractions & Move external data checks to version-locked \code{test/verify/} suites \\
+\addlinespace[2pt]
+Mega-conjunct re-exports & Bundling prior theorems into a new tuple to inflate headline counts & Demote pure projection summaries to \code{-{}- [helper]} or \code{private} \\
+\addlinespace[2pt]
+Overclaimed titles & Naming elementary $1/(n+1)$ sequences after Clay or quantum gravity & Empty-allowlist overclaim name lint (Gate~C) and \code{Does not prove:} headers \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Epistemic Dependency Graphs}
+\label{sec:ch32-dag}
+
+Large multi-domain projects risk silent circularity when an effective constant inferred in a late phenomenological section quietly re-enters an earlier microscopic anchor. Layer~2 blocks circularity and scope creep mechanically across both formal proofs and written manuscripts through three graph invariants.
+
+\paragraph{Module layer ordering and quarantine isolation.}
+The graph manifest \code{assumption-dag.json} under \code{code/proof/} assigns every active Lean module to an ordered epistemic stratum separating bare substrate algebra, effective bridges, and frontier boundaries. Automated checking rejects any directed import cycle, any upward import from a lower stratum into a higher frontier module, and any active import touching a quarantined legacy file (Gate~A), whether or not quarantined files remain on disk.
+
+\paragraph{Mandatory boundary contracts.}
+Every active module outside the bare substrate must declare non-empty, non-placeholder \code{Scope:} and \code{Does not prove:} lines inside its top-of-file documentation block (Gate~B), paired with an empty-allowlist identifier lint rejecting overclaiming theorem names such as \code{clay\_millennium} or \code{quantum\_gravity\_solved} (Gate~C).
+
+\paragraph{LaTeX backward derivation graphs and depth grading.}
+Across written manuscripts, \code{pnpm check:paper-dag} parses theorem labels, equation references, and verification links into a directed graph requiring zero dependency cycles, zero undefined references, and strict isolation of external physical constants (such as SI $\ell_P$ or collider bounds) as terminal anchor nodes. Alongside DAG verification, every numerical experiment carries an explicit four-level depth grade: \textbf{L0} (circular or put in by hand, quarantined), \textbf{L1} (known mathematics confirmed), \textbf{L2} (known physics construction reproduced on the discrete substrate), and \textbf{L3} (measured dynamical consequence of a single base rule paired with a failing negative control). An L1 or L2 confirmation is never allowed to wear an L3 label.
+
+\section{Live Mutation Testing}
+\label{sec:ch32-mutants}
+
+Passing assertions on nominal parameters proves nothing if the checking code never rejects corrupted inputs. Layer~3 therefore runs deterministic, zero-PRNG negative-control mutation suites directly against both the Lean compiler and the TypeScript verification engines, requiring zero surviving mutants.
+
+\paragraph{Lean compilation and harness mutants (\code{LM1}--\code{LM10}).}
+The harness \code{task/check-lean-mutants.ts} constructs ten targeted sabotage probes covering every formal failure mode: corrupting bare-beat coefficients and $\Phi_{\mathrm{odd}}$ chiral phases against live compiled \code{.olean} files (\code{LM1}), trivializing a bridge theorem (\code{LM2}), smuggling custom axioms, \code{native\_decide}, and comment-masked \code{sorry} (\code{LM3}), weakening a predicate \code{def} body while preserving theorem signatures to test transitive \code{defBodyHash} freezing (\code{LM4}), omitting scope headers or importing quarantined modules (\code{LM5}), smuggling public \code{lemma}, \code{admit}, \code{sorryAx}, or \code{opaque} (\code{LM6}), injecting \code{Bool}-flag and \code{by simp} tautologies (\code{LM7}), inverting \code{assumption-dag.json} layers (\code{LM8}), tampering with \code{comparator.json} and manifest references (\code{LM9}), and injecting a two-node theorem cycle plus undefined \code{\textbackslash ref} into a paper to verify \code{check:paper-dag} (\code{LM10}). Every mutant must fail closed.
+
+\paragraph{In-memory perturbed-computation mutants (\code{M1}--\code{M11} and per-equation controls).}
+Across the deterministic TypeScript suites (\code{code/verify/mutant.ts} and \code{task/check-verify.ts}), eleven harness mutants plus per-equation mutation gates perturb live source code in memory (piped to standard input with zero disk writes and zero \code{Math.random}) and assert that real physics gates fail rather than static scalar placeholders. Standard per-equation mutant classes include threshold sign flips across critical ratios (such as pushing a $D_4$ Wilson--Dirac ratio past $11/12$), perturbations of exact lattice invariants (shifting $\sigma_{\mathrm{vol1}} = 3$ or breaking $\mathcal{N} = 4$ SYM cancellation), lower-dimensional hyperbolic substitutions (replacing $\operatorname{arccosh}(3)$ with $\operatorname{arccosh}(2)$), admissibility violations (setting $\kappa_R < 0$ or coarse-graining $b < b_{\min}$), and live parity drift between standalone \code{test/universe.ts} and library module \code{code/rule/bare-beat.ts} (\code{M11}).
+
+\section{External Oracles and Statistical Discipline}
+\label{sec:ch32-oracles}
+
+Internal algebraic consistency still requires external empirical anchors and clean statistical design. Layer~4 binds empirical comparisons to immutable upstream datasets and enforces pre-registered identifiability rules before any residual is interpreted.
+
+\paragraph{Version-locked external oracles.}
+Under \code{test/verify/}, the cross-verification suite \code{external-oracle-cross-check.ts} locks exact release tags, archival DOIs, local SHA-256 digests, and algebraic uncertainty checks ($\sigma / |\text{value}|$ consistency) against upstream empirical references: NIST CODATA~2022 fundamental constants, PDG~2026 particle masses and widths (queried directly from SQLite tables), Cobaya DESI DR1 and DR2 baryon acoustic oscillation covariances, the $1{,}701$-supernova Pantheon+ SH0ES catalog, NASA IRSA Planck~2018 PR3 power spectra, LZ~2024 direct-detection dark-matter bounds, GWOSC GW150914 gravitational-wave strain records, PhysioNet Sleep-EDF, and OpenNeuro electroencephalography cohorts, alongside cross-library structural comparisons against external Lean~4 formalizations (Physlib, QICLean, and CSLib). Any artifact hash drift halts the check before residuals run.
+
+\paragraph{Nuisance-projected identifiability and pre-registered verdicts.}
+Statistical power alone never proves that an observable distinguishes a target model from conventional instrumental or astrophysical systematics. Before claiming empirical sensitivity, let $J_\theta$ denote the forward observable Jacobian with respect to target parameters $\theta$ and $J_\nu$ the Jacobian with respect to nuisance parameters $\nu$. Projecting onto the nuisance-free orthogonal complement,
+\begin{equation}
+\label{eq:ch32-nuisance-proj}
+P_\perp = I - J_\nu (J_\nu^T J_\nu)^+ J_\nu^T,
+\qquad
+\sigma_{\min} = \sigma_{\min}(P_\perp J_\theta),
+\end{equation}
+tests whether target effects survive marginalization. Whenever $\sigma_{\min}$ collapses, the protocol is classified as unidentifiable rather than reporting a spurious fit. Multi-arena tests enforce a strict shared-parameter firewall (no parameter may span two observational arenas unless derived in both by one explicit action), record retired claims visibly in front-of-paper supersession tables, separate microscopic causal cones from apparent horizons and observer boundaries (Three-Horizon Admissibility), and print mechanical pre-registered verdicts (\emph{Supported}, \emph{Null}, or \emph{Falsified}) directly from code without post-hoc tuning.
+
+\section{A Case Study in Blind Self-Correction}
+\label{sec:ch32-case-study}
+
+Even with all four automated layers active, subtle physical and numerical mistakes can compile cleanly and pass nominal assertions because the author wrote both the simulation and its checks under shared mental assumptions. Exposing the entire codebase and draft manuscripts to fresh, zero-context hostile referee boards reading cold catches defects that self-review routinely misses. Four concrete bug classes uncovered and repaired during pre-release adversarial audits illustrate why blind external scrutiny remains indispensable (Table~\ref{tab:ch32-bugs}).
+
+\begin{table}[tb]
+\centering
+\caption{Four concrete defect classes that compiled cleanly and passed initial nominal checks before being caught by zero-context adversarial audits and converted into permanent repairs.}
+\label{tab:ch32-bugs}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Defect Class & Subtle Failure Mode Missed by Nominal Runs & Permanent Structural Fix \\
+\midrule
+Parallel RNG & Correlated worker-thread SplitMix64 seeds shrinking effective sample count $10\times$ and unused layer idle-noise parameter & Independent per-trial hashing, active per-layer idle noise, and quarantine of crossing tables pending reruns \\
+\addlinespace[2pt]
+Probe blind spot & $6$-direction anisotropy probe missing an entire triality class of $12$-frame quenched Lorentz averaging ($3.02\times$ underestimate) & Replace directional probes with full $4 \times 4$ traceless tensor $C_{\mu\nu}(w)$ Jacobi eigenvalue spread \\
+\addlinespace[2pt]
+Phase \& bath shortcuts & Broken $\mathbb{CP}^1$ invariance and omitted orientation sectors in multi-hinge spin foams, plus disconnected bath control in Page curves & Restore exact projective invariance, sum all $32$ orientation sectors, and couple live bath swaps vs.\ reflecting cavities \\
+\addlinespace[2pt]
+Spin-sector mix-up & Inserting spin-$2$ Bessel root $j_{1,1} = 3.832$ into spin-$1$ electroweak $(S, T)$ ($j_{0,1} = 2.405$), suppressing oblique shifts $2.54\times$ & Enforce exact spin-$1$ $m_{\mathrm{KK}}$, retire excluded windows, and isolate the sole surviving perturbative $k_{\mathrm{EW}} = 19$ shell \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Correlated parallel seeds and silent idle noise.}
+In compact four-dimensional qLDPC circuit-threshold runs, splitting Monte Carlo trials across worker threads via nearby SplitMix64 seeds introduced cross-thread correlation that shrank effective independent trials by roughly an order of magnitude, while an unused layer-index variable silently omitted idle qubit noise between syndrome rounds and a sign error in a two-dimensional toric control fabricated artificial $X/Z$ asymmetry. None of these bugs caused a compiler error or a crash. Blind code reading flagged all three immediately, leading to independent per-trial seeding, active per-layer idle noise, and explicit quarantine of finite-size crossing estimates until clean reruns complete.
+
+\paragraph{Probe-direction blind spots.}
+Testing multi-frame quenched Lorentz averaging with a six-direction momentum probe appeared isotropic at low order because all six directions happened to be blind to one entire four-frame triality sector, underestimating the true Crab Nebula coherence ceiling by a factor of $3.02$. Switching to the full $4 \times 4$ traceless tensor $C_{\mu\nu}(w)$ and its exact Jacobi eigenvalue spread eliminated every directional blind spot permanently.
+
+\paragraph{Projective phase and dynamical bath shortcuts.}
+In multi-hinge curved spin-foam saddle integrals, a hard-wired normal sign broke $\mathbb{CP}^1$ projective invariance and evaluated only one of thirty-two parity-orientation sectors, while a companion hyperbolic-sink Page simulation probed an uncoupled state against a tautological closed-box proxy. Both defects passed internal unit checks on isolated equations yet failed immediately when a cold reviewer traced data flow from input to output, prompting full projective restoration and genuinely coupled bath-swap versus reflecting-cavity controls.
+
+\paragraph{Spin-sector mass and sign substitutions.}
+In warped-hierarchy electroweak phenomenology, substituting the spin-$2$ graviton Bessel zero ($j_{1,1} = 3.8317$) into the spin-$1$ electroweak oblique $(S, T)$ formula ($j_{0,1} = 2.4048$) understated $S$ and $T$ by a factor of $(j_{1,1}/j_{0,1})^2 = 2.539$, while an inverted infrared boundary-kinetic-term sign masked non-perturbative radion stiffness. Restoring the exact spin-$1$ mass immediately excluded intermediate parameter windows against PDG electroweak fits ($\chi^2_{ST} = 14.85$), leaving the discrete $k_{\mathrm{EW}} = 19$ perturbative shell ($\Lambda_{\mathrm{IR}} = 6{,}935.5\,\mathrm{GeV}$, $m_{\mathrm{rad}} = 1{,}430\,\mathrm{GeV}$, $0.25\%$ tuning) as the sole surviving perturbative window.
+
+\paragraph{Turning caught bugs into permanent gates.}
+Fixing a bug quietly inside a script fixes only one snapshot in time. The verification protocol demands three permanent artifacts for every caught defect. First, a new deterministic negative-control mutant re-injects the exact failure mode (wrong spin sector, correlated seeds, missing orientation sum, or blind directional probe) and proves the test suite fails closed. Second, an explicit entry in the supersession record retires the old number publicly rather than silently overwriting it. Third, \code{comparator.json} is re-frozen only after every affected Lean theorem and external oracle clears a fresh zero-context re-audit.
+
+\scopecard{The Cost and Value of Hostile Audits}{Every defect in Table~\ref{tab:ch32-bugs} survived a clean build and nominal unit assertions before collapsing under zero-context hostile inspection. Recording each failure publicly, retiring excluded windows without apology, and converting every caught defect into a permanent regression mutant ensures that surviving results have been earned against real opposition rather than preserved by friendly assumptions.}
+
+With all four fail-closed anti-cheat layers, external empirical oracles, and blind self-correction protocols in full view, we are ready for the final accounting. Chapter~33 closes the monograph with the complete zero-spin master closure ledger, the full atlas of proved no-go theorems, and the exact open walls still standing before the program.

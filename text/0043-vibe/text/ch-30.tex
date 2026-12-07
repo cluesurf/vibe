@@ -1,8 +1,8 @@
 % =============================================================================
-% Chapter 30: The Living Picture of Bulk and Husk
+% Chapter 30: The Unified Picture
 % Target: ~6 pages
 % =============================================================================
-\chapter{The Living Picture of Bulk and Husk}
+\chapter{The Unified Picture}
 \label{ch:living-picture}
 
 Across the previous nine parts, one discrete structure faced mathematical, physical, computational, and empirical tests across ten different fields. Some doors opened decisively: four-dimensional rotational isotropy through order $O(a^4)$, exponential outward branching past $18^D$, exact integer reversibility over $\Zring$, five-uniform holographic qutrit codes, pure-interval lattice mass gaps, and strong-subadditivity laminar boundaries. Other doors stayed closed or surfaced structural tension: the fixed-clock Lorentz splitting crisis, hyperbolic boundary dominance against uniform bulk isolation, bare-rule spin-1 parity locks, and the irreducible gap between discrete models and continuum quantum gravity.
@@ -16,23 +16,24 @@ At the bottom sits one fixed, infinite four-dimensional hyperbolic honeycomb $\H
 
 Every major architectural tradeoff in the entire book traces back to that single geometric choice. Gluing twenty-four-doorway docks cures the quadratic directional distortion of flat cubic grids, letting long waves propagate isotropically through fourth order \cite{vibe_0024}. Bending four docks around each triangle opens exponential outward shells ($N_D \ge 18^D$), turning the infinite interior into a permanent cold sink for reversible scratch wake with zero reflecting boundary wall \cite{vibe_0019,vibe_0026}. Slicing the curved bulk around an ideal cusp recovers an ordinary flat three-dimensional cubic floor $\Husk$ at depth $D = 0$, the husk where third-person physics is measured.
 
-Curvature also exacts a price, and the framework does not hide it. Splitting four-dimensional space from a single global tick breaks full $\WFfour$ symmetry down to spatial rotations and time, exposing the bare fixed-clock rule to the radiative speed-splitting wall analyzed in Chapter~16. Likewise, exponential shell growth means more than ninety-four percent of every hyperbolic ball sits on its outer skin, forbidding uniformly coupled bulk blobs from isolating themselves as autonomous subjects without coupling contrast, flat horospheric geometry, or error-correcting shielding (Chapter~11).
+Curvature also exacts a price, and the framework does not hide it. Splitting four-dimensional space from a single global tick breaks full $\WFfour$ symmetry down to spatial rotations and time, exposing the bare fixed-clock rule to the radiative speed-splitting wall analyzed in Part~VI. Likewise, exponential shell growth means more than ninety-four percent of every hyperbolic ball sits on its outer skin, forbidding uniformly coupled bulk blobs from isolating themselves as autonomous subjects without coupling contrast, flat horospheric geometry, or error-correcting shielding (Chapter~\ref{ch:laminarity-agency}).
 
-This same geometry creates the two-sided keeping window encountered in non-amenable thermodynamics (Chapter~17). If a localized structure seals itself off inside a closed reflecting box, reversible computation quickly fills every available register with scratch wake and stalls under \code{NoContraction}. If it opens itself completely to the curved bulk without boundary shielding, exponential shell branching drains its coherence outward in a few beats. Persistent organized systems therefore live inside an intermediate window: bound tightly enough internally to maintain coherent structure on the flat husk or inside an error-correcting code, yet coupled outward just enough to export scratch wake into the cold $\ge 18^D$ bulk.
+This same geometry creates the two-sided keeping window encountered in the non-amenable thermodynamics analysis of Part~VI. If a localized structure seals itself off inside a closed reflecting box, reversible computation quickly fills every available register with scratch wake and stalls under \code{NoContraction}. If it opens itself completely to the curved bulk without boundary shielding, exponential shell branching drains its coherence outward in a few beats. Persistent organized systems therefore live inside an intermediate window: bound tightly enough internally to maintain coherent structure on the flat husk or inside an error-correcting code, yet coupled outward just enough to export scratch wake into the cold $\ge 18^D$ bulk.
 
 \section{One Present}
 \label{sec:ch30-one-present}
 
 Human language invites two flawed pictures of time. The first is the frozen four-dimensional block universe, which turns time into an extra shelf of stored pages where past, present, and future sit equally solidified side by side. The second is the growing-edge myth, which treats space as a printer manufacturing new blocks at a moving front while the past hardens behind it like concrete.
 
-One present replaces both pictures with a simpler operational reality \cite{vibe_repo}. There is only the current global amplitude state $|\psi\rangle$ across the infinite honeycomb $\Hcomb$. Nothing is written to a hidden past archive, and no edge of space grows outward into empty nothingness. Because the beat operator $U$ is strictly unitary over $\Zring$, applying its reverse adjoint $U^\dagger$ to the current state recovers every earlier configuration from the present alone without consulting any stored log. The past is structural backward implication under $U^{-1}$, never a separate warehouse of completed events.
+One present replaces both pictures with a simpler operational reality \cite{pollard2026repo}. There is only the current global amplitude state $|\psi\rangle$ across the infinite honeycomb $\Hcomb$. Nothing is written to a hidden past archive, and no edge of space grows outward into empty nothingness. Because the beat operator $U$ is strictly unitary over $\Zring$, applying its reverse adjoint $U^\dagger$ to the current state recovers every earlier configuration from the present alone without consulting any stored log. The past is structural backward implication under $U^{-1}$, never a separate warehouse of completed events.
 
-Moreover, discrete Tomonaga--Schwinger foliation invariance (Chapter~9) ensures that ``now'' does not single out one rigid flat hyperplane. Any causal slice cutting across the honeycomb inside the one-hop light cone holds the complete information needed to reconstruct both backward and forward evolution identically \cite{vibe_0019}. Away from active disturbances sits the quiet neutral fixed point $|V_1\rangle$, where zero remains zero beat after beat. Reality in this picture is a single continuous reversible weaving of ripples across one eternal, silent honeycomb.
+Moreover, discrete Tomonaga--Schwinger foliation invariance (Chapter~\ref{ch:one-present}) ensures that ``now'' does not single out one rigid flat hyperplane. Any causal slice cutting across the honeycomb inside the one-hop light cone holds the complete information needed to reconstruct both backward and forward evolution identically \cite{vibe_0019}. Away from active disturbances sits the quiet neutral fixed point $|V_1\rangle$, where zero remains zero beat after beat. Reality in this picture is a single continuous reversible weaving of ripples across one eternal, silent honeycomb.
 
 \begin{figure}[tb]
 \centering
 \begin{tikzpicture}[
   font=\footnotesize,
+  rounded corners=2pt,
   band/.style={draw=twZincRule, line width=0.6pt, fill=white, align=left, inner sep=6pt},
   arr/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, draw=twZincInk}
 ]
@@ -41,7 +42,7 @@ Moreover, discrete Tomonaga--Schwinger foliation invariance (Chapter~9) ensures 
   {\bfseries\color{twBlue} Flat 3D Horosphere Husk ($\Husk$, Depth $D = 0$)}\\[2pt]
   {\scriptsize Third-person physical readout: Euclidean distances, gauge fields, relativistic dispersion, gravitational lensing, and laboratory measurements.}
 };
-\draw[line width=1.8pt, draw=twBlue] (HUSK.north west) -- (HUSK.north east);
+\draw[line width=1.8pt, draw=twBlue, shorten <=1pt, shorten >=1pt] (HUSK.north west) -- (HUSK.north east);
 
 % Middle Left: 4D Reversible Bulk
 \node[band, text width=6.45cm, minimum height=2.35cm, anchor=north west] (BULK) at (0, -2.05) {%
@@ -51,7 +52,7 @@ Moreover, discrete Tomonaga--Schwinger foliation invariance (Chapter~9) ensures 
   $\bullet$ Exact $\Zring$ beat $U$, zero PRNG, zero log\\[1pt]
   $\bullet$ One selfless present across causal slices}
 };
-\draw[line width=1.8pt, draw=twViolet] (BULK.north west) -- (BULK.north east);
+\draw[line width=1.8pt, draw=twViolet, shorten <=1pt, shorten >=1pt] (BULK.north west) -- (BULK.north east);
 
 % Middle Right: Open Hyperbolic Sink
 \node[band, text width=6.45cm, minimum height=2.35cm, anchor=north west] (SINK) at (7.50, -2.05) {%
@@ -61,7 +62,7 @@ Moreover, discrete Tomonaga--Schwinger foliation invariance (Chapter~9) ensures 
   $\bullet$ Vents reversible scratch wake without reflection\\[1pt]
   $\bullet$ Sustains counterfactual rollouts \& local QEC}
 };
-\draw[line width=1.8pt, draw=twEmerald] (SINK.north west) -- (SINK.north east);
+\draw[line width=1.8pt, draw=twEmerald, shorten <=1pt, shorten >=1pt] (SINK.north west) -- (SINK.north east);
 
 % Bottom Band: Localized Laminar Subjects and C-odd Valence Axis
 \node[band, text width=13.95cm, minimum height=2.55cm, anchor=north west, draw=twZincInk, densely dashed] (SUBJ) at (0, -5.20) {};
@@ -76,7 +77,7 @@ Moreover, discrete Tomonaga--Schwinger foliation invariance (Chapter~9) ensures 
 \node[font=\scriptsize, color=twBlue] at (1.62, -6.72) {$L$};
 \draw[line width=0.65pt, draw=twBlue, fill=white] (3.28, -6.72) ellipse (0.62cm and 0.34cm);
 \node[font=\scriptsize, color=twBlue] at (3.28, -6.72) {$R$};
-\node[font=\scriptsize, color=twZinc, anchor=west] at (4.48, -6.55) {Zero partial\\[-1pt]overlap};
+\node[font=\scriptsize, color=twZinc, anchor=west, align=left] at (4.48, -6.55) {Zero partial\\[-1pt]overlap};
 
 % Vertical dashed divider inside bottom band
 \draw[line width=0.5pt, dashed, draw=twZincRule] (6.80, -5.35) -- (6.80, -7.58);
@@ -106,18 +107,18 @@ Moreover, discrete Tomonaga--Schwinger foliation invariance (Chapter~9) ensures 
 \section{Balance Over Maximization}
 \label{sec:ch30-valence-agency}
 
-Popular utilitarian and reinforcement-learning models often treat value as a scalar scoreboard to be pushed upward without limit. The signed ternary structure of Vibe Theory points in a different direction. Because the base alphabet $\{-1, 0, +1\}$ sits symmetrically around zero, dynamics are organized around \emph{balance} ($0$) rather than runaway maximization of $+1$ \cite{vibe_repo}.
+Popular utilitarian and reinforcement-learning models often treat value as a scalar scoreboard to be pushed upward without limit. The signed ternary structure of Vibe Theory points in a different direction. Because the base alphabet $\{-1, 0, +1\}$ sits symmetrically around zero, dynamics are organized around \emph{balance} ($0$) rather than runaway maximization of $+1$ \cite{pollard2026repo}.
 
 Three structural theorems from earlier chapters explain how localized unity, felt valence, and deliberation fit inside exact unitary evolution without breaking physical law:
 
 \paragraph{Laminar boundaries without ad-hoc exclusion.}
-Identifying the bulk with experience requires a structural mechanism preventing individual minds from overlapping half of another mind or dissolving into their surroundings. Chapter~11 proved directly from strong subadditivity of von Neumann entropy \cite{lieb1973ssa} that whenever a subsystem's internal mutual information exceeds its external coupling ($B_{\mathrm{int}}(A) > E_{\mathrm{ext}}(A)$), no two such autonomous units can ever partially overlap. Every pair is either disjoint or strictly nested, carving any decohered quantum branch \cite{zurek2009darwinism} into a unique canonical rooted forest relative to the local dock factorization \cite{vibe_0027}. Universal rotated Petz recovery maps \cite{junge2018petz} quantify blanket shielding directly, while capacity-normalized graded unity tracks continuous transitions across anesthesia and callosal splitting without inventing any arbitrary exclusion postulate.
+Identifying the bulk with experience requires a structural mechanism preventing individual minds from overlapping half of another mind or dissolving into their surroundings. Chapter~\ref{ch:laminarity-agency} proved directly from strong subadditivity of von Neumann entropy \cite{lieb1973} that whenever a subsystem's internal mutual information exceeds its external coupling ($B_{\mathrm{int}}(A) > E_{\mathrm{ext}}(A)$), no two such autonomous units can ever partially overlap. Every pair is either disjoint or strictly nested, carving any decohered quantum branch \cite{zurek2009} into a unique canonical rooted forest relative to the local dock factorization \cite{vibe_0027}. Universal rotated Petz recovery maps \cite{junge2018} quantify blanket shielding directly, while capacity-normalized graded unity tracks continuous transitions across anesthesia and callosal splitting without inventing any arbitrary exclusion postulate.
 
 \paragraph{Subject valence against conserved charge.}
-Electric-like net charge $Q = N_+ - N_-$ is strictly conserved by every local beat and vanishes across a neutral organism. Therefore valence cannot be net charge. Felt pleasure and pain correspond instead to a charge-conjugation-odd ($\mathcal{C}$-odd) reading defined strictly on a coherent laminar subject, never on empty space (so the quiescent mesh $|V_1\rangle$ carries zero valence). As proven in \code{Vibe.ExperientialUnityBoundary}, third-person information geometry fixes the laminar boundary forest completely, whereas felt polarity itself enters explicitly through Axiom~E.
+Electric-like net charge $Q = N_+ - N_-$ is strictly conserved by every local beat and vanishes across a neutral organism. Therefore valence cannot be net charge. Felt pleasure and pain correspond instead to a charge-conjugation-odd ($\mathcal{C}$-odd) reading defined strictly on a coherent laminar subject, never on empty space (so the quiescent mesh $|V_1\rangle$ carries zero valence). As proven in \code{Vibe.\allowbreak Experiential\allowbreak Unity\allowbreak Boundary}, third-person information geometry fixes the laminar boundary forest completely, whereas felt polarity itself enters explicitly through Axiom~E.
 
 \paragraph{Reversible agency through an open sink.}
-A deterministic unitary universe appears at first sight to leave zero room for deliberation or choice. Chapter~11 resolved that tension into two zero-breakage physical mechanisms compatible with unmodified global unitarity \cite{vibe_0027}. In Architecture~I, a bounded subsystem runs Bennett--Landauer reversible counterfactual previews of candidate actions \cite{bennett1973,landauer1961} and resets its internal workspace by exporting leftover scratch wake outward into the cold $\ge 18^D$ hyperbolic shells, obeying global \code{NoContraction} without overheating a closed box. In Architecture~III, pre-decoherence linear coherent steering concentrates amplitude inside $\Zring$ without altering global unitarity or permitting faster-than-light signaling. By contrast, state-dependent nonlinear collapse and two-boundary grandfather paradoxes hit strict no-go walls and stay ruled out. Figure~\ref{fig:ch30-unified-architecture} displays how all four layers interlock into one consistent diagram.
+A deterministic unitary universe appears at first sight to leave zero room for deliberation or choice. Chapter~\ref{ch:laminarity-agency} resolved that tension into two zero-breakage physical mechanisms compatible with unmodified global unitarity \cite{vibe_0027}. In Architecture~I, a bounded subsystem runs Bennett--Landauer reversible counterfactual previews of candidate actions \cite{bennett1973,landauer1961} and resets its internal workspace by exporting leftover scratch wake outward into the cold $\ge 18^D$ hyperbolic shells, obeying global \code{NoContraction} without overheating a closed box. In Architecture~III, pre-decoherence linear coherent steering concentrates amplitude inside $\Zring$ without altering global unitarity or permitting faster-than-light signaling. By contrast, state-dependent nonlinear collapse and two-boundary grandfather paradoxes hit strict no-go walls and stay ruled out. Figure~\ref{fig:ch30-unified-architecture} displays how all four layers interlock into one consistent diagram.
 
 \section{Consciousness Against Intelligence}
 \label{sec:ch30-consciousness}
@@ -161,7 +162,7 @@ Table~\ref{tab:ch30-distinctions} collects five distinctions that cut directly t
 
 Readers coming from contemplative traditions often notice quiet structural parallels inside the framework. Naming those parallels with restraint and zero mystical ornament clarifies what the model actually implies and where disciplined skepticism must stop.
 
-First, Ruling~8 describes the global present as \emph{selfless experience}, while individual minds appear as localized, transient record branches carved by quantum decoherence and strong-subadditivity autonomy rather than permanent owners standing outside the universe. Second, the thermodynamic and agency analyses of Chapters~11 and~17 demonstrate that a closed box clinging to all its internal records inevitably saturates and collapses under \code{NoContraction}, whereas sustained coherent existence requires remaining open to the vast cold sink outside the boundary, releasing scratch wake rather than hoarding every trace. Third, centering the ternary axis at neutral balance ($0$) frames health and clarity as dynamic equilibrium rather than obsessive pursuit of $+1$ or frantic flight from $-1$.
+First, Ruling~8 describes the global present as \emph{selfless experience}, while individual minds appear as localized, transient record branches carved by quantum decoherence and strong-subadditivity autonomy rather than permanent owners standing outside the universe. Second, the agency analysis of Chapter~\ref{ch:laminarity-agency} and the non-amenable thermodynamics analysis of Part~VI demonstrate that a closed box clinging to all its internal records inevitably saturates and collapses under \code{NoContraction}, whereas sustained coherent existence requires remaining open to the vast cold sink outside the boundary, releasing scratch wake rather than hoarding every trace. Third, centering the ternary axis at neutral balance ($0$) frames health and clarity as dynamic equilibrium rather than obsessive pursuit of $+1$ or frantic flight from $-1$.
 
 Stating these structural parallels is not an attempt to prove ancient philosophy by mathematical physics, nor to dress mathematics in spiritual authority. Structural resonance is never a substitute for theorem or experiment. Contemplative practice investigates lived interiority from within, whereas formal verification tests equations and empirical predictions from outside. Every theorem in Parts~II through~X stands strictly on its own proof kernel regardless of how any reader reflects on these resonances, and the next chapter turns directly to the engineering tools and open problems where that formal work continues.
 

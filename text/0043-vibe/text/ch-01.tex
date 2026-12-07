@@ -14,15 +14,22 @@ Both obstacles arise from the same assumption, namely that discrete space is til
 
 Start with an ordinary sheet of graph paper. Each square touches four neighbors across its edges: north, south, east, and west. If a single pulse starts at the center square and steps to adjacent squares one hop per tick, after three ticks the outer front forms a tilted diamond rather than a circle. Along the north or east axis, the front travels three grid spacings away from the center. Along the forty-five-degree diagonal, three steps reach a point whose straight-line distance from the center is smaller than three units, leaving the diagonal corners pinched inward relative to a true circle.
 
-In standard mathematical physics, this directional bias scales as $O(a^2)$, where $a$ is the spacing between adjacent grid blocks. Even when a wave spans hundreds of grid steps, the underlying square axes imprint a persistent four-lobed distortion onto wave speeds and scattering angles \cite{frisch1987fchc,celmaster1982}. Moving from two-dimensional squares ($\mathbb{Z}^2$) to three-dimensional cubes ($\mathbb{Z}^3$) or four-dimensional hypercubes ($\mathbb{Z}^4$) does not remove the defect. Every cubic grid still favors coordinate axes over diagonals at leading quadratic order $O(a^2)$.
+In standard mathematical physics, this directional bias scales as $O(a^2)$, where $a$ is the spacing between adjacent grid blocks. Shrinking the spacing $a$ by a factor of ten cuts an $O(a^2)$ error by $10^2 = 100$, whereas pushing the leading grid error down to $O(a^4)$ cuts it by $10^4 = 10{,}000$ at the same step size. Even when a wave spans hundreds of grid steps on a square grid, the underlying axes imprint a persistent four-lobed distortion onto wave speeds and scattering angles \cite{frisch1987fchc,celmaster1982}. Moving from two-dimensional squares ($\mathbb{Z}^2$) to three-dimensional cubes ($\mathbb{Z}^3$) or four-dimensional hypercubes ($\mathbb{Z}^4$) does not remove the defect. Every cubic grid still favors coordinate axes over diagonals at leading quadratic order $O(a^2)$.
 
-The arithmetic behind that distortion is simple enough to check with four-element coordinate lists. On a four-dimensional hypercube $\mathbb{Z}^4$, the eight nearest neighbors sit along the coordinate axes at $(\pm 1, 0, 0, 0)$ and its permutations. Summing the fourth power of the first coordinate across all eight neighbors gives
+The arithmetic behind that distortion is simple enough to check with four-element coordinate lists. When a wave with direction vector $\mathbf{k} = (k_0, k_1, k_2, k_3)$ averages over neighbor steps $\mathbf{r} = (r_0, r_1, r_2, r_3)$, its fourth-order expansion in the $(k_0, k_1)$ plane multiplies out to
+\begin{equation}
+  \sum_{\mathbf{r}} (r_0 k_0 + r_1 k_1)^4
+  = \Bigl(\sum_{\mathbf{r}} r_0^4\Bigr) k_0^4
+  + 6\Bigl(\sum_{\mathbf{r}} r_0^2 r_1^2\Bigr) k_0^2 k_1^2
+  + \Bigl(\sum_{\mathbf{r}} r_1^4\Bigr) k_1^4,
+\end{equation}
+because odd powers cancel by plus-minus symmetry. For this sum to depend only on the rotation-invariant squared length $(k_0^2 + k_1^2)^2 = k_0^4 + 2 k_0^2 k_1^2 + k_1^4$, the cross-term coefficient must be twice the pure-axis coefficient, so $6\sum r_0^2 r_1^2 = 2\sum r_0^4$, which divides by $2$ to force $\sum r_0^4 = 3 \sum r_0^2 r_1^2$. On a four-dimensional hypercube $\mathbb{Z}^4$, the eight nearest neighbors sit along the coordinate axes at $(\pm 1, 0, 0, 0)$ and its permutations, giving
 \begin{equation}
   \sum_{\text{axes}} r_0^4 = (+1)^4 + (-1)^4 = 2,
   \qquad
   \sum_{\text{axes}} r_0^2 r_1^2 = 0.
 \end{equation}
-A truly rotation-invariant distribution of directions in four dimensions must satisfy $\sum r_0^4 = 3 \sum r_0^2 r_1^2$ so that fourth-order wave derivatives combine into pure powers of the squared radius $k_0^2 + k_1^2 + k_2^2 + k_3^2$. On a hypercubic grid, the right-hand side is zero while the left-hand side is two. That mismatch never cancels out, forcing waves to remember the orientation of the grid axes.
+Here the right-hand side is zero while the left-hand side is two. That mismatch never cancels out, forcing waves to remember the orientation of the grid axes.
 
 The second obstacle appears the moment we demand exact reversibility. In an ordinary irreversible computer chip, clearing a scratch register overwrites old bits with zeros, dumping entropy into the surrounding room as heat \cite{landauer1961}. In a closed reversible universe, no state can be overwritten or erased, because two distinct inputs would merge into one output and running the clock backward would become impossible \cite{bennett1973}. Every temporary calculation leaves behind a structured trail of outgoing signals, called \emph{scratch wake}, that must travel away from the region if that region is to reset and act again.
 
@@ -69,8 +76,9 @@ Count the docks at graph distance $r$ from a single starting dock in $\Hcomb$. A
 \centering
 \begin{tikzpicture}[
   font=\footnotesize,
+  rounded corners=2pt,
   paneltitle/.style={font=\footnotesize\bfseries, color=twZincInk},
-  badge/.style={draw=twZincRule, line width=0.5pt, fill=twZincTint, inner sep=2.5pt, font=\scriptsize\bfseries, color=twZincInk}
+  badge/.style={draw=twZincRule, line width=0.5pt, fill=twZincTint, rounded corners=2pt, inner sep=2.5pt, font=\scriptsize\bfseries, color=twZincInk}
 ]
 % --- LEFT PANEL: Flat Square Grid ---
 \begin{scope}[shift={(0,0)}]
@@ -86,22 +94,25 @@ Count the docks at graph distance $r$ from a single starting dock in $\Hcomb$. A
   % Ideal circle at radius 3 steps (dashed zinc)
   \draw[line width=0.65pt, densely dashed, draw=twZinc] (2.8, 0.25) circle (1.62cm);
 
-  % Taxicab diamond wavefront at BEAT 3 (twRose)
-  \draw[line width=1.15pt, draw=twRose]
+  % Taxicab diamond wavefront at BEAT 3 (twPink; twRose reserved for -1 pain / excluded regions)
+  \draw[line width=1.15pt, draw=twPink, sharp corners]
     (2.8, 1.87) -- (4.42, 0.25) -- (2.8, -1.37) -- (1.18, 0.25) -- cycle;
 
-  % Nodes by shell
+  % Nodes by shell: 1 (r=0) -> 4 (r=1) -> 8 (r=2) -> 12 (r=3)
   \fill[twViolet] (2.8, 0.25) circle (2.6pt);
   \foreach \dx/\dy in {1/0, -1/0, 0/1, 0/-1} {
     \fill[twBlue] ({2.8+\dx*0.54}, {0.25+\dy*0.54}) circle (1.9pt);
   }
+  \foreach \dx/\dy in {2/0, 1/1, 0/2, -1/1, -2/0, -1/-1, 0/-2, 1/-1} {
+    \fill[twPink!55] ({2.8+\dx*0.54}, {0.25+\dy*0.54}) circle (1.85pt);
+  }
   \foreach \dx/\dy in {3/0, 2/1, 1/2, 0/3, -1/2, -2/1, -3/0, -2/-1, -1/-2, 0/-3, 1/-2, 2/-1} {
-    \fill[twRose] ({2.8+\dx*0.54}, {0.25+\dy*0.54}) circle (2.0pt);
+    \fill[twPink] ({2.8+\dx*0.54}, {0.25+\dy*0.54}) circle (2.0pt);
   }
 
   % Diagonal pinch callout
-  \draw[-{Stealth[length=3.5pt]}, line width=0.55pt, draw=twRose] (4.35, 1.65) -- (3.65, 1.05);
-  \node[font=\scriptsize, color=twRose, align=left, anchor=west] at (4.38, 1.75) {Diagonal\\[-1pt]pinch $O(a^2)$};
+  \draw[-{Stealth[length=3.5pt]}, line width=0.55pt, draw=twPink] (4.35, 1.65) -- (3.65, 1.05);
+  \node[font=\scriptsize, color=twPink, align=left, anchor=west] at (4.38, 1.75) {Diagonal\\[-1pt]pinch $O(a^2)$};
 
   % Bottom summary lines
   \node[font=\scriptsize, color=twZincInk, align=center] at (2.8, -1.92)
@@ -147,6 +158,7 @@ Count the docks at graph distance $r$ from a single starting dock in $\Hcomb$. A
   \draw[-{Stealth[length=3.5pt]}, line width=0.55pt, draw=twEmerald] (5.76, 1.48) -- (5.16, 1.38);
 
   \node[font=\scriptsize, color=twViolet, align=left, anchor=west] at (5.80, 0.15) {$r=1$: $24$\\[-1pt]$r=2$: $456$\\[-1pt]$r=3$: $8{,}376$};
+  \node[font=\scriptsize\itshape, color=twZinc, align=left, anchor=west] at (5.80, -0.82) {(8 of 24 spokes\\[-1pt]shown)};
 
   % Bottom summary lines
   \node[font=\scriptsize, color=twZincInk, align=center] at (3.75, -1.92)
@@ -159,19 +171,20 @@ Count the docks at graph distance $r$ from a single starting dock in $\Hcomb$. A
 \label{fig:ch01-flat-vs-curved}
 \end{figure}
 
-Figure~\ref{fig:ch01-flat-vs-curved} places both geometries side by side on the same three-beat clock. Notice why every frontier dock in $\Hcomb$ acts as a built-in one-way drain for outgoing scratch wake even while every microscopic rule remains strictly reversible. Because negative curvature bends parallel corridors apart, any block on the outer edge of a finite disturbance touches at most three blocks closer to the center and at least twenty-one blocks strictly farther out \cite{vibe_0019,vibe_0026}. Furthermore, Chapter~7 proves that no two inward doorways on a frontier dock are ever directly opposite each other. A pulse arriving at the outer edge has at least a one-in-four chance of stepping strictly farther out on the very next beat, and once scratch wake passes into deeper shells, the odds of it stumbling back to the origin decay exponentially with depth.
+Figure~\ref{fig:ch01-flat-vs-curved} places both geometries side by side on the same three-beat clock. Notice why every frontier dock in $\Hcomb$ acts as a built-in one-way drain for outgoing scratch wake even while every microscopic rule remains strictly reversible. Because negative curvature bends parallel corridors apart, any block on the outer edge of a finite disturbance touches at most three blocks closer to the center and at least twenty-one blocks strictly farther out \cite{vibe_0019,vibe_0026}. Furthermore, Chapter~\ref{ch:integrable-excision} proves that no two inward doorways on a frontier dock ever sit directly opposite each other, so the straight-ahead exit of any pulse arriving from inside always enters one of those twenty-one or more outward neighbors. Because the local coin splits every single-line pulse with probability $1/4$ forward and $3/4$ backward, at least a one-in-four weight steps strictly farther out on the very next beat, and once scratch wake passes into deeper shells, the odds of it stumbling back to the origin decay exponentially with depth.
 
 \section{Bulk Projection}
 \label{sec:ch01-bulk-husk}
 
 Everyday physical space does not look like a negatively curved four-dimensional maze of exponentially branching rooms. A measuring tape stretched across a laboratory floor obeys ordinary flat three-dimensional Euclidean geometry to high precision. A curved four-dimensional hyperbolic honeycomb hosts that flat three-dimensional world through its boundary geometry at infinity.
 
-This flat three-dimensional slice is an exact geometric theorem of $\Hcomb$ established by Coxeter \cite{coxeter1956} and formalized across all regular four-dimensional honeycombs in Chapter~4 \cite{vibe_0021}. Because four 24-cells meet around every triangular face, the vertices of the honeycomb do not close up at finite points. Instead they reach all the way to the ideal boundary at infinity, forming ideal vertices called \emph{cusps}. Fixing one cusp and slicing the curved four-dimensional interior by concentric surfaces of equal distance toward that cusp yields a stack of completely flat three-dimensional floors. Each floor is an ordinary three-dimensional cubic grid $\Husk$.
+This flat three-dimensional slice is an exact geometric theorem of $\Hcomb$ established by Coxeter \cite{coxeter1956} and formalized across all regular four-dimensional honeycombs in Chapter~\ref{ch:uniqueness} \cite{vibe_0021}. Because four 24-cells meet around every triangular face, the vertices of the honeycomb do not close up at finite points. Instead they reach all the way to the ideal boundary at infinity, forming ideal vertices called \emph{cusps}. Fixing one cusp and slicing the curved four-dimensional interior by concentric surfaces of equal distance toward that cusp yields a stack of completely flat three-dimensional floors. Each floor is an ordinary three-dimensional cubic grid $\Husk$.
 
 \begin{figure}[tb]
 \centering
 \begin{tikzpicture}[
   font=\footnotesize,
+  rounded corners=2pt,
   husknode/.style={circle, fill=twBlue, inner sep=2.2pt},
   bulkA/.style={circle, fill=twViolet!80, inner sep=1.6pt},
   deepA/.style={circle, fill=twViolet!50, inner sep=1.15pt},
@@ -207,11 +220,11 @@ This flat three-dimensional slice is an exact geometric theorem of $\Hcomb$ esta
 \node[right, font=\scriptsize, color=twEmerald] at (9.72, -0.10) {$N_3 = 6{,}034$,\ $l_3 = 100$};
 
 % Shaded beam cones
-\fill[twVioletTint] (2.05, 2.80) -- (3.05, 2.80) -- (4.00, -0.28) -- (1.10, -0.28) -- cycle;
+\fill[twVioletTint, sharp corners] (2.05, 2.80) -- (3.05, 2.80) -- (4.00, -0.28) -- (1.10, -0.28) -- cycle;
 \draw[line width=0.55pt, dotted, draw=twViolet!70] (2.05, 2.80) -- (1.10, -0.28);
 \draw[line width=0.55pt, dotted, draw=twViolet!70] (3.05, 2.80) -- (4.00, -0.28);
 
-\fill[twBlueTint] (6.55, 2.80) -- (7.55, 2.80) -- (8.50, -0.28) -- (5.60, -0.28) -- cycle;
+\fill[twBlueTint, sharp corners] (6.55, 2.80) -- (7.55, 2.80) -- (8.50, -0.28) -- (5.60, -0.28) -- cycle;
 \draw[line width=0.55pt, dotted, draw=twBlue!70] (6.55, 2.80) -- (5.60, -0.28);
 \draw[line width=0.55pt, dotted, draw=twBlue!70] (7.55, 2.80) -- (8.50, -0.28);
 
@@ -243,15 +256,27 @@ This flat three-dimensional slice is an exact geometric theorem of $\Hcomb$ esta
   \draw[line width=0.4pt, draw=twBlue!50] (b\p) -- (d\idx);
 }
 
-% Lateral links between adjacent beams
+% D=3 branching nodes with ellipsis for 6,034-dock shell
+\foreach \x/\p [count=\idx] in {1.28/1, 1.64/1, 2.00/2, 3.10/5, 3.46/6, 3.84/7} {
+  \node[deepA] (e\idx) at (\x, -0.10) {};
+  \draw[line width=0.35pt, draw=twViolet!40] (c\p) -- (e\idx);
+}
+\node[font=\scriptsize, color=twViolet!80] at (2.55, -0.10) {$\cdots$};
+\foreach \x/\p [count=\idx] in {5.76/1, 6.14/2, 6.50/3, 7.60/6, 7.96/7, 8.32/7} {
+  \node[deepB] (f\idx) at (\x, -0.10) {};
+  \draw[line width=0.35pt, draw=twBlue!40] (d\p) -- (f\idx);
+}
+\node[font=\scriptsize, color=twBlue!80] at (7.05, -0.10) {$\cdots$};
+
+% Lateral links between adjacent beams (connecting actual docks at every depth)
 \draw[line width=0.95pt, draw=twPink] (hA) -- node[above=1pt, font=\scriptsize\bfseries, color=twPink] {$l_0 = 1$ face link} (hB);
 \draw[line width=0.75pt, draw=twPink!85] (a4) -- node[above=1pt, font=\scriptsize, color=twPink] {$l_1 = 4$} (b1);
-\draw[line width=0.65pt, draw=twPink!75] (3.60, 0.85) -- node[above=1pt, font=\scriptsize, color=twPink] {$l_2 = 20$} (6.00, 0.85);
-\draw[line width=0.55pt, draw=twPink!60] (3.92, -0.10) -- node[above=1pt, font=\scriptsize, color=twPink] {$l_3 = 100$ (cumulative $5^D$)} (5.68, -0.10);
+\draw[line width=0.65pt, draw=twPink!75] (c7) -- node[above=1pt, font=\scriptsize, color=twPink] {$l_2 = 20$} (d1);
+\draw[line width=0.55pt, draw=twPink!60] (e6) -- node[above=1pt, font=\scriptsize, color=twPink, align=center] {$l_3 = 100$\\[-1pt](sum $= 125 = 5^3$)} (f1);
 
 % Bottom labels under beams
-\node[font=\scriptsize\bfseries, color=twViolet] at (2.55, -0.58) {Beam behind Husk Dock A ($N_D \ge 18^D$)};
-\node[font=\scriptsize\bfseries, color=twBlue] at (7.05, -0.58) {Adjacent Beam behind Husk Dock B};
+\node[font=\scriptsize\bfseries, color=twViolet] at (2.55, -0.62) {Beam behind Husk Dock A ($N_D \ge 18^D$)};
+\node[font=\scriptsize\bfseries, color=twBlue] at (7.05, -0.62) {Adjacent Beam behind Husk Dock B};
 \end{tikzpicture}
 \caption{Poincar\'e half-space cross-section separating the flat three-dimensional cubic husk ($D = 0$, blue) from the exponentially branching four-dimensional bulk behind it ($D = 1, 2, 3$, violet). Behind every single husk dock stands a widening beam of bulk docks ($N_D = 1, 18, 330, 6{,}034$), while neighboring beams connect laterally across shared faces with exact link counts $l_D = 1, 4, 20, 100$.}
 \label{fig:ch01-bulk-husk-beam}
@@ -296,7 +321,7 @@ Take two colliding billiard balls on a frictionless table. If you freeze the tab
 
 Equally false is the picture of a ``growing edge'' laying down newly minted blocks of spacetime as a road behind it. The honeycomb $\Hcomb$ is already fixed and infinite. Away from any finite disturbance sits the calm neutral mesh state $|V_1\rangle$, where every doorway holds zero and one beat leaves every zero unchanged. What evolves is a finite disturbance rippling across an infinite pre-existing mesh, never a growing crystal adding new tiles.
 
-Even the choice of which blocks count as simultaneous carries no privileged flat clock. Just as slicing a staggered stack of local cause-and-effect collisions along tilted planes leaves the order of every collision intact, Chapter~9 proves that updating docks along any causal slice inside the one-hop light cone implies the exact same past and future state \cite{vibe_0019}. One present does not mean one frozen cosmic stopwatch. It means one complete reversible quantum state distributed across the honeycomb, with no separate past log and no separate future slab.
+Even the choice of which blocks count as simultaneous carries no privileged flat clock. Just as slicing a staggered stack of local cause-and-effect collisions along tilted planes leaves the order of every collision intact, Chapter~\ref{ch:one-present} proves that updating docks along any causal slice inside the one-hop light cone implies the exact same past and future state \cite{vibe_0019}. One present does not mean one frozen cosmic stopwatch. It means one complete reversible quantum state distributed across the honeycomb, with no separate past log and no separate future slab.
 
 \section{Ternary Tones}
 \label{sec:ch01-tones}
@@ -315,10 +340,10 @@ In third-person physics on the husk, the net balance of pluses minus minuses acr
 \end{equation}
 Because the local beat rule conserves total $Q$ exactly, a neutral system with equal numbers of $+1$ and $-1$ excitations never loses its neutrality. Total occupation $N$ counts how many doorways are active regardless of sign.
 
-In first-person experience inside the bulk, those same three signs carry an explicit valence reading: \textcolor{twRose}{\textbf{$-1$}} corresponds to pain, \textbf{$0$} to peace or balance, and \textbf{$+1$} to pleasure. Notice the immediate structural consequence verified in Chapter~6 and Chapter~11: net charge $Q$ cannot itself be felt valence, because net charge is strictly conserved across every interaction and vanishes in a neutral living organism. Instead, felt valence is a sign-flipping ($\mathcal{C}$-odd) reading belonging to a coherent localized subject rather than to empty space, anchored around balance ($0$) rather than unbounded maximization of $+1$.
+In first-person experience inside the bulk, those same three signs carry an explicit valence reading: \textcolor{twRose}{\textbf{$-1$}} corresponds to pain, \textbf{$0$} to peace or balance, and \textbf{$+1$} to pleasure. Notice the immediate structural consequence verified in Chapter~\ref{ch:ring-and-beat} and Chapter~\ref{ch:laminarity-agency}: net charge $Q$ cannot itself be felt valence, because net charge is strictly conserved across every interaction and vanishes in a neutral living organism. Instead, felt valence is a sign-flipping ($\mathcal{C}$-odd) reading belonging to a coherent localized subject rather than to empty space, anchored around balance ($0$) rather than unbounded maximization of $+1$.
 
 Placing a calm neutral center at zero makes localized physics possible. If a universe contained only $+1$ and $-1$ without $0$, every dock would be permanently active everywhere, drowning out localized patterns and leaving no quiet background against which ripples could propagate. Placing $0$ at the center lets localized finite disturbances travel freely across an infinite quiet mesh, meet at shared docks, interfere, and radiate their scratch wake outward into the empty bulk.
 
-\scopecard{What Chapter 1 fixes and what remains ahead}{Everything visual in this chapter maps directly to exact theorems in Parts~II through~IV: the 24-cell fourth-moment cancellation of $O(a^2)$ anisotropy, the uniqueness of $\Hcomb$ with flat $\Husk$ horospheres, the exact $N_D \ge 18^D$ shell bound, and memoryless exact reversal over $\Zring$. Two claims stated here are explicit starting postulates rather than derived theorems: interpreting the 4D bulk as experience, and assigning felt valence polarity to the signed ternary axis. Chapter~\ref{ch:postulates} makes every postulate, tier boundary, and executable check explicit.}
+\scopecard{What Chapter~\ref{ch:picture} fixes and what remains ahead}{Everything visual in this chapter maps directly to exact theorems in Parts~II through~IV: the 24-cell fourth-moment cancellation of $O(a^2)$ anisotropy, the uniqueness of $\Hcomb$ with flat $\Husk$ horospheres, the exact $N_D \ge 18^D$ shell bound, and memoryless exact reversal over $\Zring$. Two claims stated here are explicit starting postulates rather than derived theorems: interpreting the 4D bulk as experience, and assigning felt valence polarity to the signed ternary axis. Chapter~\ref{ch:postulates} makes every postulate, scope boundary, and executable check explicit.}
 
 Table~\ref{tab:ch01-flat-vs-curved} gathers the full geometric contrast of this opening picture. With the mental model in place, the next chapter locks down the exact eight rulings, separates self-contained mathematics from interpretive postulates, and runs a complete single-beat verification in pure integer arithmetic.

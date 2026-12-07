@@ -49,7 +49,7 @@ Published by ClueSurf (\url{https://clue.surf/vibe})
 {\normalsize\bfseries\color{twZincInk} Open Licensing}\\[4pt]
 The written text, tables, and original diagrams in this monograph are released under the Creative Commons Attribution 4.0 International License (CC-BY-4.0). You may share, copy, and adapt the written material for any purpose with attribution.
 
-All companion source code, deterministic verification suites, hardware compilers, Rust engines, and Lean~4.35.0 formal proof modules in the companion repository (\url{https://github.com/cluesurf/vibe}) \cite{vibe_repo} are released under the MIT License.
+All companion source code, deterministic verification suites, hardware compilers, Rust engines, and Lean~4.35.0 formal proof modules in the companion repository (\url{https://github.com/cluesurf/vibe}) \cite{pollard2026repo} are released under the MIT License.
 
 \bigskip
 {\normalsize\bfseries\color{twZincInk} Companion Software and Reproducibility}\\[4pt]
@@ -78,7 +78,7 @@ Most discussions of fundamental physics split into two camps that rarely speak t
 
 This book refuses that split. Its aim is to specify one discrete, deterministic, reversible universe from the ground up with enough clarity that a bright high-school student can picture the entire geometry before meeting a single group symbol, and with enough mathematical rigor that a skeptical physicist, quantum-hardware engineer, or formal-methods specialist can execute and attack every single claim.
 
-The starting object is strictly austere. Space is the fixed, infinite four-dimensional hyperbolic honeycomb $\Hcomb$, built by gluing identical regular 24-cell blocks face to face across their octahedral doorways \cite{coxeter1956,conway1999}. Time advances in discrete reversible beats without random numbers, floating-point rounding, or any stored archive of the past. Every doorway carries a signed ternary tone in $\{-1, 0, +1\}$, evolved by one palindromic eight-layer unitary operator whose amplitudes live strictly inside the localized cyclotomic ring $\Zring$. Reading three-dimensional physics on a flat cubic cross-section of this curved interior separates what we measure on the outer husk from what unfolds across the exponentially branching bulk behind it.
+The starting object is strictly austere. Space is the fixed, infinite four-dimensional hyperbolic honeycomb $\Hcomb$, built by gluing identical regular 24-cell blocks face to face across their octahedral doorways \cite{coxeter1956,conway1999}. Time advances in discrete reversible beats without random numbers, floating-point rounding, or any stored archive of the past. Every doorway carries a signed ternary tone in $\{-1, 0, +1\}$, evolved by one palindromic eight-layer unitary operator over the localized cyclotomic ring $\Zring$ (one mirror-symmetric eight-step reversible rule whose exact fractions use multiples of a $20^\circ$ circle turn instead of rounded decimals). Reading three-dimensional physics on a flat cubic cross-section of this curved interior separates what we measure on the outer husk from what unfolds across the exponentially branching bulk behind it.
 
 Equally important is what this book does not claim. A serious model earns trust by drawing bright borders around its failures, obstructions, and open problems. Throughout the thirty-three chapters ahead, bare automaton theorems are separated strictly from scoped extensions that add gauge links, error-correcting codes, or continuum effective field theories, and both are separated from unsolved physics frontiers such as the fixed-clock Lorentz crisis, the continuum Yang--Mills mass gap, and non-perturbative four-dimensional quantum gravity. Proved no-go theorems and retired empirical branches appear alongside positive results, because a test that cannot fail proves nothing.
 
@@ -86,7 +86,7 @@ The book begins with plain geometry and mental models in Part~I, builds upward t
 
 \bigskip
 \noindent\textit{Lance Pollard}\\
-\noindent Berkeley, California\\
+\noindent Oakland, California\\
 \noindent December 2026
 \clearpage
 
@@ -106,7 +106,7 @@ The book begins with plain geometry and mental models in Part~I, builds upward t
 
 This monograph spans four distinct fields: intuitive geometry and foundational modeling, quantum computing and systems engineering, mathematical and lattice physics, and the philosophy of experience and agency. You do not need to read all thirty-three chapters in linear order to get full value from the work. Every chapter opens with a plain-English mental model before formalism appears, marks its epistemic scope explicitly, and links back to inspectable code and proofs.
 
-\begin{table}[htbp]
+\begin{table}[tb]
 \centering
 \caption{Four-track reading paths tailored by background and primary objective.}
 \label{tab:reader-tracks}
@@ -115,7 +115,7 @@ This monograph spans four distinct fields: intuitive geometry and foundational m
 \toprule
 Reader Track & Recommended Sequence & Primary Focus and Outcomes \\
 \midrule
-\textbf{\color{twViolet} High-School and General Reader} & Ch.~1--2, Ch.~6 (Sec.~1), Ch.~9, Ch.~11 (intro), Ch.~30, Ch.~33 (summary) & Complete visual picture of curved 4D blocks, flat 3D husk projection, one present without stored history, ternary tones, and why open hyperbolic shells solve closed-box bottlenecks. \\
+\textbf{\color{twViolet} High-School and General Reader} & Ch.~1, Ch.~2 (Sec.~1--2), all Intuition boxes in Parts~II--V, Ch.~30, Ch.~33 (summary) & Complete visual picture of curved 4D blocks, flat 3D husk projection, one present without stored history, ternary tones, and why open hyperbolic shells solve closed-box bottlenecks. \\
 \addlinespace[5pt]
 \textbf{\color{twBlue} Systems and Quantum Engineer} & Ch.~1--2, Part~V (Ch.~12--15), Ch.~29 (benchtop), Ch.~31--32, App.~B & Reversible hyperbolic runtime (\code{CF-SIMD}), exact $\Zring$ qutrit gates, $[[24,1,8]]_3$ holographic codes, compact 4D qLDPC, OpenQASM~3.0 / neutral-atom compilers, $D_4$/$E_8$ quantization, and Docker reproduction. \\
 \addlinespace[5pt]
@@ -133,7 +133,7 @@ Throughout the book, two compact shaded frames separate intuitive orientation fr
 Every vector diagram follows a fixed semantic palette on a crisp white ground. \textcolor{twViolet}{\textbf{Violet}} denotes the four-dimensional hyperbolic bulk, bare unitary beat operators, and primary mathematical structure. \textcolor{twBlue}{\textbf{Blue}} denotes the flat three-dimensional horosphere husk, scoped extensions, and physical boundary measurements. \textcolor{twEmerald}{\textbf{Emerald}} denotes conservation laws, verified thresholds, invariant shells, and exact positive matches. \textcolor{twPink}{\textbf{Pink}} denotes chiral thresholds, obstructions, and open bridge boundaries. \textcolor{twRose}{\textbf{Rose}} is reserved exclusively for negative ternary valence ($-1$, pain) and experimentally excluded parameter regions. Neutral \textcolor{twZinc}{\textbf{Zinc}} frames all axes, grids, and secondary baselines.
 
 \paragraph{Verification Discipline.}
-No chapter relies on unverified assertion. Wherever a mathematical theorem, numerical ceiling, or negative control appears, you can locate the exact Lean~4.35.0 module, deterministic TypeScript suite, or Rust engine in Chapter~31 and Appendix~A, or verify the entire microscopic beat from scratch in under a fifth of a second by running \code{npx tsx test/universe.ts}.
+No chapter relies on unverified assertion. Wherever a mathematical theorem, numerical ceiling, or negative control appears, you can locate the exact Lean~4.35.0 module, deterministic TypeScript suite, or Rust engine in Chapter~\ref{ch:engineering-tools} and Appendix~A, or verify the entire microscopic beat from scratch in under a fifth of a second by running \code{npx tsx test/universe.ts}.
 \clearpage
 
 % -----------------------------------------------------------------------------
@@ -145,7 +145,7 @@ No chapter relies on unverified assertion. Wherever a mathematical theorem, nume
 
 Every base object of the discrete automaton carries one permanent four-letter English name paired with one reserved mathematical symbol. Fixing this vocabulary upfront prevents routine terminology collisions, such as confusing a 24-cell lattice site with a biological cell or a cellular automaton, or confusing a deterministic unitary gate with a random coin flip.
 
-\begin{table}[htbp]
+\begin{table}[tb]
 \centering
 \caption{Canonical base vocabulary of the $\Hcomb$ automaton and standard literature equivalents.}
 \label{tab:master-glossary}
@@ -153,28 +153,28 @@ Every base object of the discrete automaton carries one permanent four-letter En
 \renewcommand{\arraystretch}{1.08}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}X@{}}
 \toprule
-Base Term & Exact Mathematical Object & Standard Equivalent and Scope Note \\
+Base Term & Exact Mathematical Object & Everyday Anchor and Standard Equivalent \\
 \midrule
-\textbf{mesh} & Fixed infinite 4D $\Hcomb$ tessellation & Dual-cell / Cayley graph of the regular hyperbolic 24-cell honeycomb (never flat or expanding). \\
-\textbf{dock} ($d$) & One regular 4D 24-cell junction & Single multidimensional block with 24 octahedral facets (never a dimensionless point or 2D tile). \\
-\textbf{slot} ($s$) & One of 24 directed doorways at a dock & Oriented octahedral facet aligned with one root $\mathbf{r} \in \Phi(D_4)$. \\
-\textbf{tone} ($\tau$) & Signed ternary value $\tau \in \{-1, 0, +1\}$ & Local trit state: $-1$ (pain, rose), $0$ (balance, neutral), $+1$ (pleasure). \\
-\textbf{line} ($\ell$) & Antipodal slot pair $(+\mathbf{r}, -\mathbf{r})$ & One of 12 straight opposite-doorway corridors passing through a dock. \\
-\textbf{bank} & Inscribed 16-cell of 8 slots (4 lines) & One of 3 disjoint orthogonal 4-line coordinate frames spanning $\mathbb{R}^4$ ($60^\circ / 120^\circ$ across banks). \\
-\textbf{beat} & Single step $|\psi(t+1)\rangle = U|\psi(t)\rangle$ & One global application of the palindromic 8-layer reversible unitary operator $U$. \\
-\textbf{beam} & 4D bulk fiber behind one husk dock & Exponentially branching neighborhood at depths $D = 1, 2, 3, \ldots$ ($N_D \ge 18^D$). \\
-\textbf{husk} & Flat 3D cubic horosphere $\Husk$ & Boundary-facing slice at depth $D = 0$ where three-dimensional physics is read. \\
-\textbf{bulk} & Interior 4D hyperbolic honeycomb & Full four-dimensional reversible state space (posited as experience under Key~1). \\
-\textbf{coin} ($C, C_{1/2}$) & Deterministic local $2 \times 2$ unitary & Quantum-walk direction splitter ($C_{1/2}^2 = C$) with strictly zero randomness. \\
-\textbf{link} & Facet adjacency between two docks & Shorthand for shared octahedral boundary in bare $U$ (holds gauge variables only in extensions). \\
-\textbf{neutral} $|V_1\rangle$ & $\tau = 0$ on every slot of every dock & Exact quiescent fixed point $U|V_1\rangle = |V_1\rangle$ (not a fluctuating continuum vacuum). \\
-\textbf{role} ($j$) & Conserved discrete local tag & Internal label carried by an occupied slot ($2$ roles in base Fock, $9 \cong \mathbb{Z}_3^2$ in full scattering). \\
+\textbf{mesh} & Fixed infinite 4D $\Hcomb$ tessellation & Endless curved room-network of glued 24-cells (Cayley graph of $\Hcomb$, never flat or expanding). \\
+\textbf{dock} ($d$) & One regular 4D 24-cell junction & One solid 4D room with 24 doorways (regular 24-cell, never a dimensionless point or 2D tile). \\
+\textbf{slot} ($s$) & One of 24 directed doorways at a dock & Single exit doorway along one octahedral face aligned with a root $\mathbf{r} \in \Phi(D_4)$. \\
+\textbf{tone} ($\tau$) & Signed ternary value $\tau \in \{-1, 0, +1\}$ & Three-state doorway dial: $-1$ (pain, rose), $0$ (balance, neutral), $+1$ (pleasure). \\
+\textbf{line} ($\ell$) & Antipodal slot pair $(+\mathbf{r}, -\mathbf{r})$ & One straight hallway joining opposite doorways (12 straight corridors per dock). \\
+\textbf{bank} & Inscribed 16-cell of 8 slots (4 lines) & One four-axis compass inside a dock (3 disjoint perpendicular frames at $60^\circ / 120^\circ$). \\
+\textbf{beat} & Single step $|\psi(t+1)\rangle = U|\psi(t)\rangle$ & One global reversible tick applying the palindromic 8-layer unitary operator $U$. \\
+\textbf{beam} & 4D bulk fiber behind one husk dock & Expanding funnel of rooms behind one husk dock at depths $D = 1, 2, 3, \ldots$ ($N_D \ge 18^D$). \\
+\textbf{husk} & Flat 3D cubic horosphere $\Husk$ & Outer flat 3D floor at depth $D = 0$ where physical distances and fields are read. \\
+\textbf{bulk} & Interior 4D hyperbolic honeycomb & Full curved 4D interior behind the husk (posited as experience under Ruling~1). \\
+\textbf{coin} ($C, C_{1/2}$) & Deterministic local $2 \times 2$ unitary & Exact traffic splitter along a line ($C_{1/2}^2 = C$) with strictly zero randomness. \\
+\textbf{link} & Facet adjacency between two docks & Shared doorway wall between adjacent docks in bare $U$ (holds gauge fields only in extensions). \\
+\textbf{neutral} $|V_1\rangle$ & $\tau = 0$ on every slot of every dock & Silent empty background (subscript $1$ marks the single quiescent fixed point $U|V_1\rangle = |V_1\rangle$). \\
+\textbf{role} ($j$) & Conserved discrete local tag & Passenger badge on an occupied slot ($2$ roles in base Fock, $9 \cong \mathbb{Z}_3^2$ in full scattering). \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \vspace{-4pt}
-\begin{table}[htbp]
+\begin{table}[tb]
 \centering
 \caption{Reserved mathematical symbols enforced consistently across all thirty-three chapters.}
 \label{tab:symbol-reserve}

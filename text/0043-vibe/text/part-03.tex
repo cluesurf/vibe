@@ -1,48 +1,47 @@
+\clearpage
+\thispagestyle{plain}
 \part{Exact Cyclotomic Automaton Dynamics}
 \label{part:dynamics}
 
-Part~II built the static stage: a fixed, infinite four-dimensional hyperbolic honeycomb $\Hcomb$ of regular $24$-cell docks whose exponential shells ($\ge 18^D$) and spectral gap ($\lambda_{\mathrm{gap}} > 1/2$) separate it sharply from every flat lattice. Part~III turns that rigid geometry into a reversible quantum universe governed by one exact local rule with zero floating-point drift, zero random numbers, and zero stored history.
+\vspace{6pt}
+Part~II built the static stage: a fixed, infinite four-dimensional hyperbolic honeycomb $\Hcomb$ of regular $24$-cell docks whose exponential shells ($N_D \ge 18^D$) and spectral gap ($\lambda_{\mathrm{gap}} > 1/2$) separate it sharply from every flat lattice. Part~III turns that rigid geometry into a reversible quantum universe governed by one exact local rule with zero floating-point drift, zero random numbers, and zero stored history.
 
-\textbf{Chapter~6 (Ring and Beat).} Constructs the localized cyclotomic ring $\Zring$ where the prime $2$ stays inert, defines the signed ternary $2$-role and $9$-role Fock spaces, specifies all six local unitary gates in the palindromic beat $U$, and proves exact unitarity, memoryless reversal, order-$576$ $\WFfour^+$ covariance, exact $\mathcal{T}/\mathcal{CP}/\mathcal{CPT}$, the sharp $k^* = 4$ chirality onset, and the separation $0_D \subsetneq 0_V$.
+Chapter~\ref{ch:ring-and-beat} constructs the localized cyclotomic ring $\Zring$ where the prime $2$ stays inert, defines the signed ternary $2$-role and $9$-role Fock spaces, specifies all six local unitary gates in the palindromic eight-layer beat $U$, and proves exact unitarity, memoryless reversal, order-$576$ $\WFfour^+$ covariance, exact $\mathcal{T}/\mathcal{CP}/\mathcal{CPT}$, the sharp $k^* = 4$ chirality onset, and the strict separation $0_D \subsetneq 0_V$. Chapter~\ref{ch:integrable-excision} solves single-line scattering through Yang's rational $R$-matrix and the mixed-tone braid defect, proves the hyperbolic convexity and Pell--Chebyshev compacton no-go theorem across all particle counts and periods, derives exact infinite-support Eisenstein bound states along single geodesic lines, and proves Birman--Schwinger excision dissolving flat-$D_4$ pair poles into hyperbolic Feshbach resonances. Chapter~\ref{ch:obstructions-and-links} proves three formal walls on unmodified $0$-link bare $U$ (line-parity superselection, transverse dipole blindness, and the odd-dimension spin-$1/2$ obstruction), builds minimal Gauss-covariant link controls alongside prototypes $U_*$ and $U_*^{3\times 2}$, and frames the open link-field architectural fork.
 
-\textbf{Chapter~7 (Integrable Lines and Excision).} Solves single-line scattering through Yang's rational $R$-matrix and the mixed-tone braid defect, proves the hyperbolic convexity and Pell--Chebyshev compacton no-go theorem across all particle counts and periods, derives exact infinite-support Eisenstein bound states on single geodesic lines, and proves Birman--Schwinger excision dissolving flat-$D_4$ pair poles into hyperbolic Feshbach resonances.
-
-\textbf{Chapter~8 (Obstructions and Link Fork).} Proves three formal walls on unmodified $0$-link bare $U$ (all-density $\mathbb{Z}_2^{216}$ line-parity superselection and occupancy-$\ge 3$ freezing, $11$-dimensional transverse pair-mixer blindness and $1^{--}$ dipole cancellation, and the odd-dimension $\det(-I_{3^k}) = -1$ spin-$1/2$ obstruction), builds the minimal $\mathbb{Z}_3$ Gauss-covariant link control alongside prototypes $U_*$ and $U_*^{3\times 2}$, and frames the open link-field architectural choice.
-
-\vspace{10pt}
+\vspace{14pt}
 \begin{center}
 \begin{tikzpicture}[
+  scale=0.94, transform shape,
   >=Stealth,
-  scale=0.96,
-  transform shape,
   font=\footnotesize,
-  stage/.style={draw=twZincRule, line width=0.6pt, rounded corners=3pt, fill=white, align=left, text width=3.95cm, inner sep=5.5pt}
+  stage/.style={draw=twZincRule, line width=0.65pt, rounded corners=2pt, fill=white, align=left, text width=4.00cm, inner sep=5.5pt}
 ]
   \node[stage] (c6) at (0,0) {%
-    {\bfseries\color{twViolet} Chapter 6}\\[2pt]
-    Exact $\Zring$ ring\\
-    Palindromic 8-layer $U$\\
-    $\mathcal{T}/\mathcal{CP}/\mathcal{CPT}$ and $k^* = 4$
+    {\bfseries\color{twViolet} Chapter~\ref*{ch:ring-and-beat}}\\[2pt]
+    {\small\bfseries\color{twZincInk} Cyclotomic Dynamics}\\[1pt]
+    {\scriptsize Exact $\Zring$ and $8$-layer $U$}\\
+    {\scriptsize $\mathcal{T}/\mathcal{CP}/\mathcal{CPT}$ and $k^* = 4$}
   };
   \draw[line width=1.6pt, draw=twViolet] (c6.north west) -- (c6.north east);
 
-  \node[stage] (c7) at (5.00,0) {%
-    {\bfseries\color{twBlue} Chapter 7}\\[2pt]
-    Yang $R$-matrix lines\\
-    Compacton no-go ($1/36$)\\
-    Excision to Feshbach
+  \node[stage] (c7) at (5.05,0) {%
+    {\bfseries\color{twBlue} Chapter~\ref*{ch:integrable-excision}}\\[2pt]
+    {\small\bfseries\color{twZincInk} Ballistic Scattering}\\[1pt]
+    {\scriptsize Yang $R$-matrix and compacton no-go}\\
+    {\scriptsize Eisenstein lines and Feshbach excision}
   };
   \draw[line width=1.6pt, draw=twBlue] (c7.north west) -- (c7.north east);
 
-  \node[stage] (c8) at (10.00,0) {%
-    {\bfseries\color{twPink} Chapter 8}\\[2pt]
-    Three bare-$U$ walls\\
-    $\mathbb{Z}_3$ Gauss link control\\
-    $U_*$, $U_*^{3\times 2}$, and fork
+  \node[stage] (c8) at (10.10,0) {%
+    {\bfseries\color{twPink} Chapter~\ref*{ch:obstructions-and-links}}\\[2pt]
+    {\small\bfseries\color{twZincInk} Bare-Rule Obstructions}\\[1pt]
+    {\scriptsize Three bare-$U$ walls and $\mathbb{Z}_3$ links}\\
+    {\scriptsize $U_*$, $U_*^{3\times 2}$, and link-field fork}
   };
   \draw[line width=1.6pt, draw=twPink] (c8.north west) -- (c8.north east);
 
-  \draw[->, line width=0.8pt, draw=twZincInk] (c6.east) -- (c7.west);
-  \draw[->, line width=0.8pt, draw=twZincInk] (c7.east) -- (c8.west);
+  \draw[->, twZincInk, line width=0.8pt] (c6.east) -- (c7.west);
+  \draw[->, twZincInk, line width=0.8pt] (c7.east) -- (c8.west);
 \end{tikzpicture}
 \end{center}
+\clearpage

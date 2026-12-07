@@ -1,0 +1,579 @@
+% =============================================================================
+% Chapter 16: The Fixed-Clock Lorentz Crisis
+% Target: ~9--10 compiled pages
+% =============================================================================
+\chapter{The Fixed-Clock Lorentz Crisis}
+\label{ch:lorentz-crisis}
+
+Engineering performance on a discrete substrate does not automatically purchase relativistic field theory. Part~V showed that the fixed hyperbolic honeycomb $\Hcomb$ and its localized cyclotomic ring $\Zring$ support reversible universal machines, exact ternary quantum gates, four-dimensional error-correcting memories, and post-quantum lattice primitives. Earlier, Chapter~\ref{ch:one-present} established that factoring the stream of the bare automaton into pairwise commuting facet swaps removes any preferred global clock at the circuit level. Yet once quantum fields interact and virtual particles circulate inside closed loops, high-momentum fluctuations probe the lattice spacing directly. Updating three-dimensional spatial slices along a single fixed time axis breaks four-dimensional symmetry down to spatial rotations paired with time reflection, inducing an $O(\alpha)$ mismatch between fermion and photon speeds at dimension four. Against synchrotron observations of the Crab Nebula, that radiative mismatch fails by twelve orders of magnitude~\cite{collins2004,jacobson2003}.
+
+\intuitionbox{Why Tree-Level Relativity Fails Inside Quantum Loops}{%
+Low-energy waves traveling across a finely spaced grid can appear nearly circular and share one speed even when the grid distinguishes time from space. Inside a quantum loop, however, virtual particles sample momenta all the way up to the inverse lattice spacing, where the grid corners are sharp rather than smooth. If the lattice treats the time direction differently from the three spatial directions, fermions and gauge bosons feel that mismatch with different weights, shifting their infrared speeds apart by roughly a part in a thousand. Only a symmetry that swaps time with space at the cutoff can cancel that radiative split without artificial fine-tuning.}
+
+This chapter traces the Lorentz problem across its entire mathematical arc. Sections~\ref{sec:ch16-invariant-collapse} and~\ref{sec:ch16-euclidean-protection} prove how full four-dimensional $\WFfour$ symmetry on the Euclidean $D_4$ root lattice eliminates both dimension-four speed splittings and dimension-six $O(a^2)$ rotational artifacts across arbitrary loop orders, nonperturbative Schwinger--Dyson equations, Osterwalder--Schrader reflection positivity, and real-time moving clocks~\cite{vibe_0024}. Section~\ref{sec:ch16-fixed-clock} then exposes why separating discrete time into a single fixed-clock split-step automaton breaks that protection and reopens the Crab Nebula obstruction~\cite{vibe_0036}. Sections~\ref{sec:ch16-multiframe-tensor} and~\ref{sec:ch16-commutator-walls} test whether multi-frame $\WFfour$ slicing trajectories can repair the breach, proving exact $4 \times 4$ traceless tensor horizon bounds, Baker--Campbell--Hausdorff commutator walls, and a sharp dichotomy between uncorrelated random sprinkling and globally coordinated schedules~\cite{vibe_0037}.
+
+% -----------------------------------------------------------------------------
+\section{Invariant Collapse}
+\label{sec:ch16-invariant-collapse}
+% -----------------------------------------------------------------------------
+
+A lattice symmetry group controls ultraviolet counterterms by restricting which polynomials of four-momentum $k = (k_0, k_1, k_2, k_3) \in \mathbb{R}^4$ can appear in an effective inverse propagator. On a flat hypercubic grid $\mathbb{Z}^4$, coordinate swaps and sign flips force quadratic terms to be round while leaving an anisotropic quartic diamond invariant untouched. Moving from $\mathbb{Z}^4$ to the $D_4$ root lattice adjoins one extra four-dimensional reflection that erases that quartic distortion completely.
+
+Recall from Chapter~\ref{ch:dock} that the twenty-four roots $\Phi(D_4)$ consist of integer vectors with two nonzero entries equal to $\pm 1$, organized into twelve antipodal lines $D_4^+$. Together with all $384$ signed coordinate permutations of the hypercubic Weyl group $W(B_4)$, the symmetric Walsh--Hadamard reflection across the short $F_4$ root $(-1, 1, 1, 1)/2$,
+\begin{equation}
+\label{eq:ch16-hadamard}
+H_4 \;=\; \frac{1}{2}
+\begin{pmatrix}
+1 & 1 & 1 & 1 \\
+1 & 1 & -1 & -1 \\
+1 & -1 & 1 & -1 \\
+1 & -1 & -1 & 1
+\end{pmatrix},
+\end{equation}
+satisfies $H_4^2 = I_4$, preserves Euclidean norms $\|H_4 k\|^2 = \|k\|^2$, permutes all twenty-four $D_4$ roots, and generates the index-$3$ extension $\WFfour = \langle W(B_4), H_4 \rangle$ of order $1{,}152$~\cite{humphreys1990,conway1999,celmaster1982}. Because $H_4$ rotates the coordinate axis $e_0 = (1, 0, 0, 0)$ directly onto the body diagonal $(1, 1, 1, 1)/2$, any $\WFfour$-invariant polynomial must assign equal values along axes and body diagonals, immediately forbidding the cubic quartic $I_4(k) = \sum_{\mu=0}^3 k_\mu^4$ (which takes $1$ on $e_0$ and $1/4$ on $H_4 e_0$).
+
+\begin{theorem}[Invariant-Ring Collapse]
+\label{thm:ch16-invariant-collapse}
+Let $P_2(k)$ and $P_4(k)$ be arbitrary real homogeneous polynomials of degree two ($\dim 10$) and degree four ($\dim 35$) on $\mathbb{R}^4$:
+\begin{equation}
+\label{eq:ch16-homog-forms}
+P_2(k) \;=\; \sum_{\mu,\nu=0}^{3} Q_{\mu\nu} k_\mu k_\nu,
+\qquad
+P_4(k) \;=\; \sum_{\mu,\nu,\rho,\sigma=0}^{3} T_{\mu\nu\rho\sigma} k_\mu k_\nu k_\rho k_\sigma.
+\end{equation}
+\begin{enumerate}
+\item Every $W(B_4)$-invariant quadratic collapses to $P_2(k) = P_2(e_0)\,\|k\|^2$, and every $W(B_4)$-invariant quartic lies in the two-dimensional space
+\begin{equation}
+\label{eq:ch16-wb4-quartic}
+P_4(k) \;=\; \alpha \sum_{\mu=0}^{3} k_\mu^4 + \beta \sum_{0 \le \mu < \nu \le 3} k_\mu^2 k_\nu^2,
+\end{equation}
+with $\alpha = P_4(e_0)$ and $\beta = P_4(e_0 + e_1) - 2 P_4(e_0)$.
+\item Imposing $H_4$ invariance enforces $\beta = 2\alpha$ identically, collapsing every $\WFfour$-invariant quartic to $P_4(k) = P_4(e_0)\,\|k\|^4$.
+\item The first anisotropic $\WFfour$-invariant polynomial enters at degree six:
+\begin{equation}
+\label{eq:ch16-i6-def}
+I_6(k) \;=\; \sum_{r \in D_4^+} (r \cdot k)^6 - \frac{15}{2}\|k\|^6
+\;=\; 30\Bigl(\sum_{\mu=0}^3 k_\mu^4\Bigr)\|k\|^2 - 24\sum_{\mu=0}^3 k_\mu^6 - \frac{15}{2}\|k\|^6,
+\end{equation}
+satisfying $I_6(e_0) = I_6(H_4 e_0) = -3/2$ and $I_6(e_0 + e_1) = 12$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+No symmetry of the raw four-index tensor $T_{\mu\nu\rho\sigma}$ is assumed beforehand. Sign reflections $k_\mu \mapsto -k_\mu$ eliminate every monomial carrying an odd exponent, and coordinate permutations equate all single-index quartic coefficients to $\alpha = P_4(e_0)$ and all pairwise biquadratic coefficients to $\beta = P_4(e_0 + e_1) - 2 P_4(e_0)$, proving part~(1). Evaluating~\eqref{eq:ch16-wb4-quartic} at $H_4 e_0 = (1/2, 1/2, 1/2, 1/2)$ gives $P_4(H_4 e_0) = (\alpha/4) + (3\beta/8)$, so $P_4(H_4 e_0) = P_4(e_0) = \alpha$ forces $\beta = 2\alpha$ and reduces $P_4(k)$ to $\alpha(\sum_\mu k_\mu^2)^2$, proving part~(2). Direct expansion of $(k_\mu \pm k_\nu)^6$ summed over all six index pairs yields~\eqref{eq:ch16-i6-def} and confirms that $I_6$ separates axes and body diagonals from face diagonals~\cite{vibe_0024,pollard2026repo}.
+\end{proof}
+
+Exact Reynolds projectors summed over all $1{,}152$ matrices of $\WFfour$ verify these polynomial ranks numerically: on a $100$-point audit across the unit $3$-sphere $S^3$, projected $\WFfour$ quartics stay constant to $2.05 \times 10^{-15}$, whereas $W(B_4)$ quartics retain an angular spread of $0.1865$~\cite{vibe_0024}.
+
+The same symmetry collapse lifts straight into perturbation theory. Whenever an infrared-regular Euclidean effective action preserves $W(B_4)$ covariance on rank-$2$ kinetic tensors and $\WFfour$ invariance on scalar quartics, every $n$-loop one-particle-irreducible (1PI) fermion kinetic tensor $Z_{\psi,\mu\nu}^{(n)}$ collapses to $Z_{\psi,00}^{(n)}\,\delta_{\mu\nu}$, electric and magnetic photon polarizations lock at $Z_{\gamma,B}^{(n)} = Z_{\gamma,E}^{(n)}$, the fermion-photon speed mismatch vanishes identically at every order ($\sum_{j=0}^N \alpha^j \Delta c_{f-\gamma}^{(j)} = 0$), and the quartic anisotropy $c_{4,\mathrm{aniso}}^{(n)} = \alpha^{(n)} - \beta^{(n)}/2$ vanishes identically without parameter tuning~\cite{vibe_0024}. Continuing $k_0 = -i\omega$ sends $\|k\|^2$ to the Minkowski invariant $s = -\omega^2 + |\mathbf{p}|^2$:
+\begin{equation}
+\label{eq:ch16-wick-inv}
+\Gamma_E(k) \;=\; (1 + Z_2)\|k\|^2 + m_R^2 + c_4 a^2 \|k\|^4 + c_6 a^4 I_6(k),
+\qquad
+\left.I_6(-i\omega, \mathbf{p})\right|_{\omega^2 = |\mathbf{p}|^2} \;=\; 24\Bigl(\omega^6 - \sum_{i=1}^3 p_i^6\Bigr).
+\end{equation}
+Massless relativistic dispersion $\omega^2 = |\mathbf{p}|^2$ therefore holds through dimension six, pushing lattice rotational breaking to dimension-eight operators scaled by $(E/E_{\mathrm{Pl}})^4$ (with periodic $D_4$ Laplacian coefficient $1/(6 \cdot 6!) = 1/4320$). Evaluating astrophysical time-of-flight delays via the Jacob--Piran cosmological integral~\cite{jacob2008} in flat $\Lambda$CDM ($H_0 = 67.4\,\mathrm{km\,s^{-1}\,Mpc^{-1}}$, $\Omega_m = 0.315$, $\Omega_\Lambda = 0.685$) exposes an enormous separation across lattice point groups (Table~\ref{tab:ch16-astro}).
+
+\begin{table}[htb]
+\centering
+\caption{Astrophysical Lorentz-violation clearances at $E_{\mathrm{Pl}} = 1.22089 \times 10^{19}\,\mathrm{GeV}$ contrasting foliated $O_h \times \mathbb{Z}_2$ (one-loop $L = 12$, $a_t = 1.25$), hypercubic $\mathbb{Z}^4$ (dim-$6$), and $24$-cell $\WFfour$ (dim-$8$)~\cite{vibe_0024,pollard2026repo}. Crab synchrotron uses $|\Delta c| = (E/E_{\mathrm{Pl}})^n$~\cite{jacobson2003,mattingly2005,kostelecky2009}, while GRB~090510 ($z = 0.903$)~\cite{abdo2009} and GRB~221009A ($z = 0.151$, $1.0\,\mathrm{s}$ reference alongside LHAASO's $E_{\mathrm{QG},2} > 7.3 \times 10^{11}\,\mathrm{GeV}$~\cite{cao2024}) use Jacob--Piran delays~\cite{jacob2008}.}
+\label{tab:ch16-astro}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Observatory & Empirical bound & $O_h \times \mathbb{Z}_2$ (1-loop) & $\mathbb{Z}^4$ (dim-$6$) & $\WFfour$ (dim-$8$) & $\WFfour$ margin \\
+\midrule
+Crab ($100\,\mathrm{TeV}$) & $|\Delta c| < 10^{-15}$ & $1.13 \times 10^{-3}$ & $6.71 \times 10^{-29}$ & $4.50 \times 10^{-57}$ & $41.35$ dec. \\
+GRB 090510 ($31\,\mathrm{GeV}$) & $|\Delta t| < 0.859\,\mathrm{s}$ & $3.67 \times 10^{14}\,\mathrm{s}$ & $6.47 \times 10^{-18}\,\mathrm{s}$ & $1.62 \times 10^{-52}\,\mathrm{s}$ & $51.72$ dec. \\
+GRB 221009A ($18\,\mathrm{TeV}$) & $|\Delta t| < 1.00\,\mathrm{s}$ & $7.54 \times 10^{13}\,\mathrm{s}$ & $2.51 \times 10^{-13}\,\mathrm{s}$ & $1.06 \times 10^{-42}\,\mathrm{s}$ & $41.97$ dec. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -----------------------------------------------------------------------------
+\section{Radiative Euclidean Protection}
+\label{sec:ch16-euclidean-protection}
+% -----------------------------------------------------------------------------
+
+Polynomial algebra shows what $\WFfour$ symmetry forbids in principle, yet interacting field theories can still fail through broken Ward identities, strong-coupling fixed-point instabilities, negative-residue ghosts under Wick rotation, or composite-clock binding defects. Four independent checks verify that Euclidean $D_4$ dynamics survives all four tests before real-time foliation is imposed~\cite{vibe_0024,vibe_0036}.
+
+\paragraph{Two-loop lattice electrodynamics and Ward telescoping.}
+In complete two-loop lattice QED coupling Wilson fermions ($a m_f = 6$, $r_W = 1$) to Peierls $U(1)$ links ($a \mu_{\mathrm{IR}} = 1$, $\alpha = 1/137$) on finite midpoint tori $(2\pi/L)\mathbb{Z}^4$, the fermion speed shift sums four two-loop topologies (vacuum polarization, rainbow, crossed, and sunset) while unprojected photon polarization sums self-energy, vertex, and multi-photon contact diagrams. Splitting total two-loop speed mismatch into irreducible and cross-term parts,
+\begin{align}
+\label{eq:ch16-twoloop-parts}
+\Delta c^{(2)}_{\mathrm{1PI}} &\;=\; \bigl(Z_{\psi,11}^{(2)} - Z_{\psi,00}^{(2)}\bigr) - \frac{1}{2}\bigl(Z_{\gamma,B}^{(2)} - Z_{\gamma,E}^{(2)}\bigr), \\
+\Delta c^{(2)}_{\mathrm{cross}} &\;=\; -Z_{\psi,00}^{(1)}\bigl(Z_{\psi,11}^{(1)} - Z_{\psi,00}^{(1)}\bigr)
++ \frac{1}{8}\bigl(Z_{\gamma,B}^{(1)} - Z_{\gamma,E}^{(1)}\bigr)\bigl(Z_{\gamma,B}^{(1)} + 3 Z_{\gamma,E}^{(1)}\bigr),
+\end{align}
+simultaneous $W(B_4)$ covariance locks $\Delta c^{(1)} = \Delta c^{(2)}_{\mathrm{1PI}} = \Delta c^{(2)}_{\mathrm{cross}} = 0$ identically, while the Peierls finite-difference identity telescopes the longitudinal sum of self-energy, vertex, and contact terms across the periodic Brillouin torus to preserve exact transversality. Forward-mode dual-number evaluations confirm both cancellations to machine floor on isotropic grids ($13.02$--$13.63$ decades of Ward telescoping), whereas foliating to $a_t = 1.25$ violates the Crab Nebula ceiling by $2.69 \times 10^{9}\times$ at two loops alone (Table~\ref{tab:ch16-euclidean-audits})~\cite{vibe_0024}.
+
+\paragraph{Nonperturbative Schwinger--Dyson fixed points and background fields.}
+Strong coupling resums infinite diagram families without relying on a small $\alpha$ expansion. For any Brillouin-zone Schwinger--Dyson contraction map $(T\Sigma)(i) = b(i) + \sum_j K_{ij}\,\Phi(\Sigma_j)$ whose bare term and kernel commute with a lattice symmetry bijection $\pi$, every iterate from a $\pi$-invariant seed stays $\pi$-invariant and converges to a unique $\pi$-invariant fixed point. Across unquenched rainbow-ladder Yukawa--QED ($N_f = 2$ dynamical flavors up to $L = 12$ and $g = 3.0$), strong-coupling Yukawa ($g = 4$), $\lambda_1$-truncated Ball--Chiu vertices~\cite{ball1980}, and smooth $SU(2)$ background-field spin-$0$ correlators at $aP = \pi/2$, Euclidean $D_4$ locks fermion and boson speeds to unity while pushing anisotropy $1{,}100\times$ below $\mathbb{Z}^4$ at $t = 0.10$ (Table~\ref{tab:ch16-euclidean-audits})~\cite{vibe_0024,vibe_0036}.
+
+\begin{table}[htb]
+\centering
+\caption{Euclidean perturbative and nonperturbative Lorentz-protection benchmarks comparing isotropic $D_4$ ($W(F_4)$) and $\mathbb{Z}^4$ ($W(B_4)$) against foliated $O_h$ controls~\cite{vibe_0024,vibe_0036,pollard2026repo}.}
+\label{tab:ch16-euclidean-audits}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Benchmark system & Lattice / Control & Speed split & Quartic / Face / $|c_{\mathrm{diag}}{-}1|$ & Key diagnostic \\
+\midrule
+Two-loop QED ($L{=}6$, $\alpha{=}1/137$) & Isotropic ($a_t{=}1$) & $|\Delta c^{(2)}| = 1.52{\times}10^{-19}$ & $|\Delta c^{(1)}| = 1.70{\times}10^{-18}$ & Ward $13.02$ dec. \\
+& $O_h$ ($a_t{=}1.25$) & $|\Delta c^{(2)}| = 2.69{\times}10^{-6}$ & $|\Delta c^{(1)}| = 2.25{\times}10^{-3}$ & $2.69{\times}10^9\times$ Crab \\
+\addlinespace[2pt]
+Unquenched RL-DSE ($N_f{=}2$, $L{=}12$) & $D_4$ ($\WFfour$) & $8.88{\times}10^{-16}$ & Face $4.02{\times}10^{-7}$ & Slopes $3.90 / 4.02$ \\
+& $\mathbb{Z}^4$ ($W(B_4)$) & $8.88{\times}10^{-16}$ & Face $4.42{\times}10^{-4}$ & Slopes $1.99 / 2.00$ \\
+& $O_h$ ($a_t{=}0.85$) & $8.29{\times}10^{-3}$ & Face $2.78{\times}10^{-3}$ & Breaks dim-$4$ \\
+\addlinespace[2pt]
+Ball--Chiu SD ($g{=}3$, $L{=}8$) & $D_4$ ($\WFfour$) & $0$ & Quartic $4.53{\times}10^{-16}$ & Ward $3.33{\times}10^{-16}$ \\
+& $O_h$ foliated & $2.08{\times}10^{-2}$ & Quartic $0.0985$ & Ward $7.43{\times}10^{-4}$ \\
+\addlinespace[2pt]
+Smooth $SU(2)$ scalar ($aP{=}\pi/2$) & $D_4$ ($\WFfour$) & $0.0115$ & $|c_{\mathrm{diag}}{-}1| = 0.0106$ & $c_{\mathrm{axis}} = 0.9991(18)$ \\
+& $\mathbb{Z}^4$ / $O_h$ & $0.0169$ / $0.0134$ & $0.0886$ / $0.1746$ & $c_{\mathrm{diag}} = 0.911$ / $0.825$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Osterwalder--Schrader reflection positivity and the Ostrogradsky wall.}
+Passing from Euclidean correlators to unitary Minkowski evolution requires Osterwalder--Schrader (OS) reflection positivity~\cite{osterwalder1973,osterwalder1975}. Truncating higher-derivative propagators to $G_E(p) = (c_2\|p\|^2 + c_4\|p\|^4 + m^2)^{-1}$ creates a sharp pitfall: positive $c_4 > 0$ splits by partial fractions into a physical pole plus an Ostrogradsky negative-residue ghost~\cite{woodard2015}, while negative $c_4 < 0$ introduces a spurious real Euclidean zero $z_* = (c_2 + \sqrt{c_2^2 + 4|c_4|m^2})/(2|c_4|) > 0$. By contrast, the exact periodic $D_4$ lattice propagator avoids polynomial truncation artifacts, passing Sylvester and Cholesky OS positivity on smeared infrared $3 \times 3$ and $5 \times 5$ slices as well as ultraviolet even two-step ($\tau = 2n$) slices. On a continuum K\"all\'en--Lehmann Pick/Pad\'e benchmark ($|\mathbf{p}| = 1.2$, $m = 1$), the $c_4 = 0$ isotropic kernel reproduces Minkowski light speed to $|c_{\mathrm{Lor}} - 1| \le 1.02 \times 10^{-14}$, whereas $O_h$ shifts $c_{\mathrm{Lor}}$ to $0.9806$ and a dimension-six $W(B_4)$ perturbation breaks Pick positivity ($\lambda_{\min} = -8.2 \times 10^{-3}$)~\cite{vibe_0024}.
+
+\paragraph{Real-time cross-line mixing and Breit--Darwin moving clocks.}
+Turning from Euclidean correlation functions to real-time lattice transport reveals two concrete dynamical requirements. Even though the twelve $D_4$ lines $\{u_j = r_j/\sqrt{2}\}_{j=0}^{11}$ form an exact spherical $5$-design ($M_2(n) = 3\|n\|^2$, $M_4(n) = \frac{3}{2}\|n\|^4$), an uncoupled walk stays trapped at non-relativistic kurtosis $\kappa = 2$, effective inertia $4 m^*$, and velocity spread $\mathrm{rms}/\|\bar{v}\| = \sqrt{3}$. Introducing the minimal $\WFfour$-equivariant cross-line mixer $U_{\mathrm{mix}}(k) = (I + (u^* - 1)Q_D(k))(I + (u - 1)Q_S)$ ($u = e^{i(M+\pi)}$) collapses mixed inertia $R_{\mathrm{mix}} = \tan(M/2)/(M/2)$ and quartic kurtosis $\rho_{\mathrm{mix}}$ to $(1, 1)$ as $M \to 0$, cutting velocity spread down to $8.34 \times 10^{-13}$ at $M = 0.01$~\cite{vibe_0024}. Likewise, a moving composite clock bound only by a static instantaneous potential ($S = 0$) exhibits anti-dilation ($\alpha/\alpha_{\mathrm{SR}} = -5/3$). Restoring transverse Breit--Darwin magnetic exchange~\cite{darwin1920} obeys the exact rational identity
+\begin{equation}
+\label{eq:ch16-darwin-law}
+\frac{\alpha_{\mathrm{darwin}}(S)}{\alpha_{\mathrm{SR}}} \;=\; 1 - \frac{8}{3}(1 - S),
+\end{equation}
+canceling all orbital angular anisotropy at $S = 1$ and matching special-relativistic time dilation on hydrogenic $D_4$ clocks to $3.66 \times 10^{-5}$ ($1s\text{--}2s$) and $1.79 \times 10^{-5}$ ($1s\text{--}2p$).
+
+% -----------------------------------------------------------------------------
+\section{Fixed-Clock Splitting}
+\label{sec:ch16-fixed-clock}
+% -----------------------------------------------------------------------------
+
+Everything proved in Sections~\ref{sec:ch16-invariant-collapse} and~\ref{sec:ch16-euclidean-protection} rests on a four-dimensional Euclidean symmetry that exchanges coordinate $0$ with coordinates $1, 2, 3$. A real-time quantum cellular automaton advancing one spatial slice after another along a single fixed clock breaks that exchange symmetry immediately. The resulting violation is neither subtle nor Planck-suppressed: it strikes at dimension four.
+
+Consider a Dirac fermion and gauge boson sharing bare unit speed $c_f^{(0)} = c_b^{(0)} = 1$. Writing the renormalized temporal and spatial fermion kinetic slopes as $A_0$ and $A_s$, the Collins--Perez anisotropy parameter~\cite{collins2004} measures their fractional split:
+\begin{equation}
+\label{eq:ch16-kcp-def}
+k_{\mathrm{CP}}(A_0, A_s) \;=\; \frac{A_s - A_0}{A_s + A_0},
+\qquad
+c_f \;=\; \frac{A_s}{A_0}.
+\end{equation}
+At one loop, radiative corrections shift $c_f = 1 + g^2 \delta_f$ and $c_b^2 = 1 + g^2 \delta_b$. Any fixed-clock foliation breaking the $0 \leftrightarrow 1$ axis swap decouples $\delta_f$ from $\delta_b$ and produces an unsuppressed speed difference.
+
+\begin{theorem}[Fixed-Clock Splitting and Minkowski Obstruction]
+\label{thm:ch16-fixed-clock}
+Let $A_0, A_s > 0$ and $g, \delta_f, \delta_b \in \mathbb{R}$, and define the equal-norm four-momentum rays $p_{\mathrm{ax}}(t) = (t, 0, 0, 0)$, $p_{\mathrm{diag}}(t) = (t/2, t/2, t/2, t/2)$, and $p_{\mathrm{face}}(t) = (t/\sqrt{2}, t/\sqrt{2}, 0, 0)$.
+\begin{enumerate}
+\item The anisotropy parameter~\eqref{eq:ch16-kcp-def} obeys $-1 < k_{\mathrm{CP}} < 1$, vanishes if and only if $A_0 = A_s$, and satisfies
+\begin{equation}
+\label{eq:ch16-cf-kcp}
+\frac{A_s}{A_0} \;=\; \frac{1 + k_{\mathrm{CP}}}{1 - k_{\mathrm{CP}}},
+\qquad
+(1 + g^2 \delta_f)^2 - (1 + g^2 \delta_b) \;=\; g^2(2\delta_f - \delta_b) + g^4 \delta_f^2.
+\end{equation}
+\item On flat Euclidean $D_4$, the twelve-positive-root Laplacian $\Delta_{D_4}(p) = \frac{1}{3}\sum_{r \in \Phi^+(D_4)}(1 - \cos(r \cdot p))$ obeys exact axial-diagonal equality $\Delta_{D_4}(p_{\mathrm{ax}}(t)) = \Delta_{D_4}(p_{\mathrm{diag}}(t)) = 2(1 - \cos t)$ and sixth-order face isotropy, whereas the hypercubic $\mathbb{Z}^4$ Laplacian breaks isotropy at fourth order:
+\begin{equation}
+\label{eq:ch16-laplacian-isotropy}
+\bigl|\Delta_{D_4}(p_{\mathrm{face}}(t)) - \Delta_{D_4}(p_{\mathrm{ax}}(t))\bigr| \;\le\; \frac{t^6}{240},
+\qquad
+\Delta_{\mathbb{Z}^4}(p_{\mathrm{diag}}(t)) - \Delta_{\mathbb{Z}^4}(p_{\mathrm{ax}}(t)) \;\ge\; \frac{t^4}{16} - \frac{t^6}{360}.
+\end{equation}
+\item While the $0 \leftrightarrow 1$ swap matrix $S_{01}$ preserves Euclidean $\WFfour$ symmetry and locks $c_f^{(n)} = c_b^{(n)} = 1$ at every rainbow-ladder Dyson--Schwinger iterate, Lorentzian signature $\eta_4 = \operatorname{diag}(-1, 1, 1, 1)$ breaks $S_{01}$ via $(S_{01}^T \eta_4 S_{01})_{00} = +1 \neq -1$, leaving the Collins--Perez tensor $\operatorname{diag}(3, -1, -1, -1)$ invariant under the surviving fixed-clock subgroup $O_h \times \mathbb{Z}_2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Positivity of $A_0, A_s$ bounds $|A_s - A_0| < A_s + A_0$, algebraic inversion of~\eqref{eq:ch16-kcp-def} gives~\eqref{eq:ch16-cf-kcp}, and direct expansion isolates $g^2(2\delta_f - \delta_b)$. Evaluating $\Delta_{D_4}$ along $p_{\mathrm{ax}}$ and $p_{\mathrm{diag}}$ collapses both sums to $2(1 - \cos t)$ while canceling the $t^4$ Taylor coefficient along $p_{\mathrm{face}}$, leaving $\frac{1}{720}t^6 + O(t^8) \le t^6/240$. On $\mathbb{Z}^4$, $8(1 - \cos(t/2)) - 2(1 - \cos t)$ opens at $+\frac{1}{16}t^4$, proving~\eqref{eq:ch16-laplacian-isotropy}. Finally, $S_{01}$ exchanges $\eta_{00} = -1$ with $\eta_{11} = +1$ and therefore cannot commute with a fixed-clock Lorentzian split-step propagator~\cite{vibe_0024,vibe_0036,pollard2026repo}.
+\end{proof}
+
+Direct numerical evaluation of the Feynman-gauge Yukawa--QED one-loop integral on a $3+1\mathrm{D}$ fixed-clock split-step automaton ($D_3 \times \mathbb{Z}_t$, $L = 8$, $\alpha = 1/137.036$, $m_0 = 0.45$, $m_{\mathrm{ph}} = 0.35$, $r_W = 1.0$) confirms the crisis quantitatively~\cite{vibe_0036,vibe_0037}. At equal temporal and spatial spacing ($a_t = 1.0$), the one-loop speed splitting evaluates to
+\begin{equation}
+\label{eq:ch16-fixed-oh-numbers}
+\left|\frac{\Delta c_{f-\gamma}^{(1)}}{g^2}\right| \;=\; 1.3093 \times 10^{-2},
+\qquad
+\bigl|\Delta c_{f-\gamma}^{(1)}(\alpha)\bigr| \;=\; 1.201 \times 10^{-3},
+\end{equation}
+with Collins--Perez parameter $k_{\mathrm{CP}}(\alpha) = -3.59 \times 10^{-4}$. That single fixed-clock shift exceeds the strict $|\Delta c| < 10^{-15}$ Crab Nebula ceiling by $1.20 \times 10^{12}\times$ (and exceeds the synchrotron-cutoff bound $\varepsilon_{\mathrm{sync}} = 1.09 \times 10^{-14}$~\cite{jacobson2003} by $1.10 \times 10^{11}\times$). Sweeping the temporal aspect ratio across $a_t \in \{0.6, 0.8, 1.0, 1.2, 1.5\}$ moves $\Delta c^{(1)}/g^2$ from $-4.074 \times 10^{-2}$ through $-5.211 \times 10^{-3}$ at $a_t = 1.2$ to $+5.125 \times 10^{-3}$ at $a_t = 1.5$. Although an accidental zero crossing exists between $a_t = 1.2$ and $1.5$, its location shifts with fermion mass, photon mass, and coupling, confirming that cancellation on a fixed clock requires unstable fine-tuning rather than symmetry protection (Figure~\ref{fig:ch16-lorentz-ladder}).
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  % Total width 15.60 cm at native scale=1.0 -> crisp typography, zero distortion
+  % Panel (a): Radiative Speed-Splitting Hierarchy Across Regulators
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.22) {(a) Speed-splitting hierarchy at Crab ($100\,\mathrm{TeV}$)};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (0.0, -0.62) rectangle (7.55, 3.98);
+
+    % Shaded experimentally excluded Crab region: x in [6.025, 7.28] (log10 >= -15)
+    \fill[twRoseTint] (6.025, 0.35) rectangle (7.28, 3.68);
+    \draw[twRose, dashed, line width=0.95pt] (6.025, 0.35) -- (6.025, 3.68);
+    \node[font=\scriptsize\bfseries, text=twRose, anchor=north east, align=right] at (7.24, 3.66) {Crab\\excluded};
+
+    % Horizontal log10 axis: -60 at x=2.65 to 0 at x=7.15 (0.075 cm per decade)
+    \draw[twZinc, ->, line width=0.7pt] (2.55, 0.35) -- (7.32, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=north] at (4.90, -0.18) {$\log_{10}|\Delta c(\alpha)|$};
+
+    \foreach \val/\x in {-60/2.65, -45/3.775, -30/4.90, -15/6.025, 0/7.15} {
+      \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.62);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.10) {\val};
+    }
+
+    % Row 5 (y=3.10): Fixed O_h x Z_t -> -2.92 -> x=6.93
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (2.48, 3.10) {Fixed $O_h{\times}\mathbb{Z}_t$};
+    \draw[twRose, line width=2.4pt] (6.025, 3.10) -- (6.93, 3.10);
+    \fill[twRose] (6.93, 3.10) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twRose, anchor=east, fill=white, inner sep=1pt] at (5.92, 3.10) {$1.2{\times}10^{12}\times$ Crab};
+
+    % Row 4 (y=2.45): i.i.d. / Poisson -> N=7680 at -4.84 (x=6.79), arrow left
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (2.48, 2.45) {i.i.d. / Poisson};
+    \draw[twPink, ->, line width=1.1pt] (6.79, 2.45) -- (5.55, 2.45);
+    \fill[twPink] (6.79, 2.45) circle (2.0pt);
+    \node[font=\scriptsize, text=twPink, anchor=east, fill=white, inner sep=1pt] at (5.48, 2.45) {$N^{-1/2}$ ($N{\ge}10^{22}$)};
+
+    % Row 3 (y=1.80): Balanced O(a^2) -> -28.2 -> x=5.04
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (2.48, 1.80) {Balanced $O(a^2)$};
+    \fill[twBlue] (5.04, 1.80) circle (2.0pt);
+    \node[font=\scriptsize, text=twBlue, anchor=east, fill=white, inner sep=1pt] at (4.92, 1.80) {Pal./$\mathrm{PTM}_m$ (clock)};
+
+    % Row 2 (y=1.18): Z^4 Euclid dim-6 -> -28.17 -> x=5.04
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (2.48, 1.18) {$\mathbb{Z}^4$ Euclid (dim-$6$)};
+    \draw[twBlue, line width=1.6pt] (2.65, 1.18) -- (5.04, 1.18);
+    \fill[twBlue] (5.04, 1.18) circle (2.1pt);
+    \node[font=\scriptsize, text=twBlue, anchor=west, fill=white, inner sep=1pt] at (5.14, 1.18) {$6.7{\times}10^{-29}$};
+
+    % Row 1 (y=0.62): W(F_4) Euclid dim-8 -> -56.35 -> x=2.92
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (2.48, 0.62) {$\WFfour$ (dim-$8$)};
+    \draw[twEmerald, line width=1.8pt] (2.65, 0.62) -- (2.92, 0.62);
+    \fill[twEmerald] (2.92, 0.62) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west, fill=white, inner sep=1pt] at (3.04, 0.62) {$4.5{\times}10^{-57}$ ($41.4$ dec.)};
+  \end{scope}
+
+  % Panel (b): Face-Diagonal Dispersion Anisotropy Scaling
+  \begin{scope}[xshift=8.05cm]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.22) {(b) Face-diagonal dispersion anisotropy};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (0.0, -0.62) rectangle (7.55, 3.98);
+
+    \draw[twZinc, ->, line width=0.7pt] (1.05, 0.35) -- (7.25, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=north] at (4.15, -0.18) {$\log_{10} t$};
+    \draw[twZinc, ->, line width=0.7pt] (1.05, 0.35) -- (1.05, 3.78);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.14, 3.72) {$\log_{10}|\delta(\omega^2)/\omega^2|$};
+
+    % x: -1.5 at 1.50 to -0.6 at 6.90 (6.0 cm per unit)
+    \foreach \val/\x in {-1.5/1.50, -1.2/3.30, -0.9/5.10, -0.6/6.90} {
+      \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.55);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.10) {\val};
+    }
+    % y: -8 at 0.72 to -2 at 3.42 (0.45 cm per unit)
+    \foreach \val/\y in {-8/0.72, -6/1.62, -4/2.52, -2/3.42} {
+      \draw[twZincRule, line width=0.35pt] (1.05, \y) -- (7.05, \y);
+      \draw[twZinc, line width=0.5pt] (0.99, \y) -- (1.11, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.95, \y) {\val};
+    }
+
+    % Z^4 / 4-axis curve (slope 2.00): (-1.5,-4.35)->2.36, (-1.0,-3.35)->2.81, (-0.6,-2.55)->3.17
+    \draw[twBlue, line width=1.25pt] (1.50, 2.36) -- (4.50, 2.81) -- (6.90, 3.17);
+    \foreach \pt in {(1.50, 2.36), (4.50, 2.81), (6.90, 3.17)} {
+      \fill[twBlue] \pt circle (1.9pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=south west, fill=white, inner sep=1pt] at (1.55, 2.95) {$\mathbb{Z}^4$ / $4$-axis (slope $2.00$)};
+
+    % D_4 / 12-frame curve (slope 4.00): (-1.5,-8.40)->0.54, (-1.0,-6.40)->1.44, (-0.6,-4.80)->2.16
+    \draw[twEmerald, line width=1.25pt] (1.50, 0.54) -- (4.50, 1.44) -- (6.90, 2.16);
+    \foreach \pt in {(1.50, 0.54), (4.50, 1.44), (6.90, 2.16)} {
+      \fill[twEmerald] \pt circle (1.9pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north east, fill=white, inner sep=1pt] at (7.02, 1.00) {$D_4$ / $12$-frame (slope $4.00$)};
+
+    % 1,100x separation vertical arrow at t=0.10 (log10 t = -1.0 -> x = 4.50)
+    \draw[twZincInk, <->, line width=0.75pt] (4.50, 1.52) -- (4.50, 2.73);
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west, fill=white, inner sep=1pt] at (4.60, 2.12) {$1{,}100\times$ at $t{=}0.10$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Radiative speed-splitting hierarchy and dispersion isotropy across four-dimensional regulators~\cite{vibe_0024,vibe_0036,vibe_0037,pollard2026repo}. (a)~Fixed-clock $O_h \times \mathbb{Z}_t$ evolution violates the Crab Nebula bound by $1.20 \times 10^{12}\times$ (rose excluded zone), random multi-frame draws decay as $N^{-1/2}$, globally balanced schedules push splitting to $O(a^2)$, and full Euclidean $\WFfour$ pushes breaking to dim-$8$ with $41.4$ decades of clearance. (b)~Face-diagonal squared-dispersion anisotropy scales as $O(a^4)$ on Euclidean $D_4$ and annealed $12$-frame $\WFfour$ versus $O(a^2)$ on $\mathbb{Z}^4$ and $4$-axis averages, separating by $1{,}100\times$ at $t = 0.10$.}
+\label{fig:ch16-lorentz-ladder}
+\end{figure}
+
+% -----------------------------------------------------------------------------
+\section{Multi-Frame Tensor Bounds}
+\label{sec:ch16-multiframe-tensor}
+% -----------------------------------------------------------------------------
+
+If choosing one fixed slicing axis breaks $\WFfour$, a natural rescue proposal immediately suggests itself: cycle, permute, or randomly sprinkle updates across all twelve $\WFfour$ slicing frames so no single axis dominates over long distances. To test that proposal without blind spots, we decompose the exact $4 \times 4$ kinetic tensor across all twelve frames and separate idealized classical averaging from single physical trajectories~\cite{vibe_0036,vibe_0037}.
+
+Group the twelve $\WFfour$ slicing frames into three orthogonal Hurwitz triality frames $\{R_0, R_1, R_2\} = \{I_4, H_+, H_-\}$ crossed with four coordinate axes $a \in \{0, 1, 2, 3\}$, indexing each frame by $f = 4t + a \in \{0, \dots, 11\}$. The two orthogonal Hurwitz triality rotations act on $k \in \mathbb{R}^4$ as half-integer Hadamard maps of even and odd sign parity:
+\begin{align}
+H_+(k) &\;=\; \frac{1}{2}\bigl(k_0 + k_1 + k_2 + k_3,\; k_0 - k_1 + k_2 - k_3,\; k_0 + k_1 - k_2 - k_3,\; k_0 - k_1 - k_2 + k_3\bigr), \label{eq:ch16-triality-pos} \\
+H_-(k) &\;=\; \frac{1}{2}\bigl(k_0 + k_1 + k_2 - k_3,\; k_0 - k_1 + k_2 + k_3,\; k_0 + k_1 - k_2 + k_3,\; k_0 - k_1 - k_2 - k_3\bigr). \label{eq:ch16-triality-neg}
+\end{align}
+Let $u_f = R_t^T e_a \in \mathbb{R}^4$ denote the unit slicing axis of frame $f$. Rotating the native one-loop kinetic tensor $Z^{(a)}$ back to global coordinates via $R_t^T Z^{(a)} R_t$ and weighting by empirical frame frequencies $w = (w_0, \dots, w_{11})$ ($\sum_f w_f = 1$) defines the full $4 \times 4$ symmetric slicing tensor and traceless quadrupole tensor:
+\begin{equation}
+\label{eq:ch16-tensor-def}
+T(w) \;=\; \sum_{f=0}^{11} w_f\, u_f u_f^T,
+\qquad
+Q(w) \;=\; \sum_{f=0}^{11} w_f \left(u_f u_f^T - \frac{1}{4} I_4\right),
+\qquad
+C(w) \;=\; \Delta c_{O_h}\, Q(w).
+\end{equation}
+Diagonalizing the full $4 \times 4$ symmetric matrix $C(w)$ with an exact Jacobi eigensolver extracts the basis-independent speed spread $\lambda_{\max}(C(w)) - \lambda_{\min}(C(w))$. This full tensor evaluation is critical: any probe restricted to coordinate axes and $H_+$ diagonals is blind to the four frames $f = 8, \dots, 11$ of the third triality $H_-$. Under exact $4 \times 4$ Jacobi diagonalization, placing unit weight on any single frame $f \in \{0, \dots, 11\}$ reproduces the identical single-frame splitting $|\Delta c / g^2| = 1.3093 \times 10^{-2}$ across all twelve frames to maximum discrepancy $1.40 \times 10^{-10}$~\cite{vibe_0037,pollard2026repo}.
+
+\begin{theorem}[Twelve-Frame Orthogonal Decomposition and Horizon Wall]
+\label{thm:ch16-tensor-horizon}
+Write $p_t = \sum_{a=0}^3 w_{4t+a}$ for the weight subtotal of triality $t \in \{0, 1, 2\}$ and $Q_f = u_f u_f^T - \frac{1}{4} I_4$.
+\begin{enumerate}
+\item For every normalized weight vector $w \in \mathbb{R}^{12}$, the traceless quadrupole tensors of distinct trialities are mutually Frobenius-orthogonal ($\operatorname{Tr}(Q_{4t+a} Q_{4t'+b}) = 0$ for $t \neq t'$), giving the exact identity
+\begin{equation}
+\label{eq:ch16-frob-orth}
+\|Q(w)\|_F^2 \;=\; \sum_{t=0}^{2} \sum_{a=0}^{3} \left(w_{4t+a} - \frac{p_t}{4}\right)^2.
+\end{equation}
+Every single frame $f \in \{0, \dots, 11\}$ carries indicator variance $11/144$ and $\|Q_f\|_F^2 = 3/4$. Conversely, uniform weights $w_f = 1/12$ (or any concatenation of $N \ge 1$ complete permutations in $S_{12}$) collapse $T(w) = \frac{1}{4} I_4$, $\|Q(w)\|_F^2 = 0$, and the quartic hypercubic sum identically:
+\begin{equation}
+\label{eq:ch16-i4-collapse}
+I_4(k) + I_4\bigl(H_+(k)\bigr) + I_4\bigl(H_-(k)\bigr) \;=\; \frac{3}{2}\,\|k\|_2^4 \qquad \forall\, k \in \mathbb{R}^4.
+\end{equation}
+\item Any real traceless $4$-tuple $(\lambda_0, \dots, \lambda_3)$ bounded in $[\lambda_{\min}, \lambda_{\max}]$ obeys the Popoviciu spread bound $\sum_{i=0}^3 \lambda_i^2 \le (\lambda_{\max} - \lambda_{\min})^2$, enforcing $\|C(w)\|_F \le \lambda_{\max}(C(w)) - \lambda_{\min}(C(w))$ identically.
+\item For $T$ independent uniform draws from $\{0, \dots, 11\}$, matrix martingale-difference additivity gives $\mathbb{E}[\|Q(w)\|_F^2] = 3/(4T)$, so clearing an RMS speed-splitting ceiling $\varepsilon > 0$ from single-frame splitting $\Delta c_{O_h} > 0$ forces the coherence horizon bound
+\begin{equation}
+\label{eq:ch16-horizon-bound}
+T \;\ge\; \frac{3}{4} \left(\frac{\Delta c_{O_h}}{\varepsilon}\right)^2.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Whenever $t \neq t'$, every pair of slicing axes satisfies $(u_{4t+a} \cdot u_{4t'+b})^2 = 1/4$, making $\operatorname{Tr}(Q_{4t+a} Q_{4t'+b}) = (u_{4t+a} \cdot u_{4t'+b})^2 - 1/4 = 0$. The squared Frobenius norm therefore decouples into three orthogonal $4$-axis blocks, giving~\eqref{eq:ch16-frob-orth}. Substituting $w_f = 1/12$ collapses $Q(w)$ to zero, while expanding $I_4(H_+ k) + I_4(H_- k)$ cancels all odd monomials to yield~\eqref{eq:ch16-i4-collapse}. For part~(2), summing $(\lambda_{\max} - \lambda_i)(\lambda_i - \lambda_{\min}) \ge 0$ with $\sum_i \lambda_i = 0$ yields $\sum_i \lambda_i^2 \le -4\lambda_{\max}\lambda_{\min} \le (\lambda_{\max} - \lambda_{\min})^2$. For part~(3), pairwise orthogonality of centered single-draw tensors $Q_{f_k}$ gives $\mathbb{E}[\|Q(w)\|_F^2] = T^{-1}\|Q_f\|_F^2 = 3/(4T)$, and combining with part~(2) yields~\eqref{eq:ch16-horizon-bound}~\cite{vibe_0037,pollard2026repo}.
+\end{proof}
+
+Theorem~\ref{thm:ch16-tensor-horizon} separates two regimes sharply. Under an annealed classical ensemble average over all twelve frames in Euclidean signature ($w_f = 1/12$), dimension-four splitting drops to the double-precision finite-difference floor ($3.89 \times 10^{-12}$ in $|\Delta c/g^2|$ on $L = 8$, exact zero algebraically) and fourth-order $I_6$ isotropy is restored (dispersion slope $3.997$, versus slope $1.998$ under four-axis averaging alone)~\cite{vibe_0036}. By contrast, an uncorrelated single trajectory drawing frames randomly at each tick suffers square-root central-limit-theorem drift. Substituting $\Delta c_{O_h}(\alpha) = 1.201 \times 10^{-3}$ into~\eqref{eq:ch16-horizon-bound} fixes exact Frobenius RMS lower bounds:
+\begin{equation}
+\label{eq:ch16-crab-numbers}
+T \;\ge\; 9.10 \times 10^{21} \quad (\varepsilon = 1.09 \times 10^{-14}),
+\qquad
+T \;\ge\; 1.08 \times 10^{24} \quad (\varepsilon = 1.0 \times 10^{-15}),
+\end{equation}
+corresponding to single-frame suppression ratios $\varepsilon/\Delta c_{O_h} = 9.08 \times 10^{-12}$ and $8.33 \times 10^{-13}$. Direct $256$-seed deterministic simulations over horizons $T \in \{120, 480, 1920, 7680, 30720\}$ confirm the exact $(3/4)/T$ variance law (empirical-to-theory Frobenius ratio in $[0.977, 1.023]$, CLT slope $-0.500$) and push the empirical eigenvalue-spread horizon strictly above~\eqref{eq:ch16-crab-numbers}: $T_{\mathrm{Crab}} = 1.53 \times 10^{22}$ mean ($1.63 \times 10^{22}$ RMS) at the synchrotron bound, tightening to $1.82 \times 10^{24}$ mean ($1.93 \times 10^{24}$ RMS) at $10^{-15}$~\cite{vibe_0037,pollard2026repo}. Replacing fixed tick counts by continuous-time Poisson sprinkling~\cite{bombelli1987,bombelli1987causalsets} with exponential dwell times doubles the empirical variance (measured dwell-to-count variance ratio $1.97$--$2.14$), doubling the required coherence horizon to $T_{\mathrm{Crab}} = 3.05 \times 10^{22}$ mean ($3.19 \times 10^{22}$ RMS).
+
+% -----------------------------------------------------------------------------
+\section{Quenched Commutator Walls}
+\label{sec:ch16-commutator-walls}
+% -----------------------------------------------------------------------------
+
+Even when a single trajectory enforces exact frame balance ($\delta w = 0$), real quantum evolution applies an ordered product of non-commuting unitary frame steps rather than an ensemble sum:
+\begin{equation}
+\label{eq:ch16-quenched-prod}
+U_{\mathrm{seq}}(a, p) \;=\; \prod_{t=1}^{N} \exp\!\bigl(-i a\, s_t H_{f_t}(p)\bigr),
+\end{equation}
+where $f_t \in \{0, \dots, 11\}$ selects the slicing frame, $s_t$ is the sub-step weight, and $a$ is the lattice spacing. Because $[H_j(p), H_k(p)] \neq 0$ for distinct frames, expanding~\eqref{eq:ch16-quenched-prod} via the Baker--Campbell--Hausdorff (BCH) series generates ordering defects that depend delicately on temporal symmetry, sign of sub-steps, and schedule length~\cite{suzuki1990,yoshida1990}.
+
+For any finite list $L = [X_1, \dots, X_m]$ of $n \times n$ real matrices, define the generator sum $S(L) = \sum_i X_i$, squared sum $M_2(L) = \sum_i X_i^2$, ordered pair sum $P(L) = \sum_{i<j} X_i X_j$, and anti-symmetric $O(a)$ commutator defect
+\begin{equation}
+\label{eq:ch16-comm-defect}
+C(L) \;=\; \sum_{1 \le i < j \le m} \bigl(X_i X_j - X_j X_i\bigr).
+\end{equation}
+Write $\bar{L} = [X_m, \dots, X_1]$ for reversal and $L \mathbin{+\!\!+} \bar{L}$ for its palindrome.
+
+\begin{theorem}[Palindromic Cancellation and Moment Walls]
+\label{thm:ch16-palindromic-pte}
+For every matrix dimension $n \ge 1$ and finite schedule $L$ of $n \times n$ real matrices:
+\begin{enumerate}
+\item The second-order ordered product obeys $2 P(L) + M_2(L) = S(L)^2 + C(L)$, and list reversal satisfies $C(\bar{L}) = -C(L)$. Consequently every palindromic schedule annihilates the entire $O(a)$ anti-symmetric commutator defect identically:
+\begin{equation}
+\label{eq:ch16-bch-pal}
+C(L \mathbin{+\!\!+} \bar{L}) \;=\; 0,
+\qquad
+2 P(L \mathbin{+\!\!+} \bar{L}) + M_2(L \mathbin{+\!\!+} \bar{L}) \;=\; S(L \mathbin{+\!\!+} \bar{L})^2.
+\end{equation}
+\item Any real three-step fourth-order Yoshida composition ($2 s_1 + s_2 = 1$ and $2 s_1^3 + s_2^3 = 0$) cancels the $O(a^2)$ error identically while strictly forcing a negative backward sub-step $s_2 < 0$ (uniquely $s_2 = -2^{1/3}/(2 - 2^{1/3}) \approx -1.7024$).
+\item Binary depth-$3$ Thue--Morse $\mathrm{TM}_3 = (+,-,-,+,-,+,+,-)$ on eight steps annihilates all power-sum moments of degrees $r = 0, 1, 2$ (killing every linear-in-$\Delta$ commutator multiplying $[\bar{H}, \Delta]$ and $[\bar{H}, [\bar{H}, \Delta]]$), and base-$12$ Prouhet--Thue--Morse $\mathrm{PTM}_2$ on $144$ steps gives every frame $f \in \{0, \dots, 11\}$ exact count $12$ and identical first power-sum moment $858$~\cite{allouche1999}. Yet for the explicit $2 \times 2$ witness $\bar{H} = \sigma_z$ and $\Delta = \sigma_x$, the nonlinear double commutator $[\Delta, [\bar{H}, \Delta]]$ remains strictly nonzero, reflecting the positive-time Sheng--Suzuki $O(a^2)$ wall.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows by list induction on $L$ via $2x S(xs) = x S(xs) + S(xs) x + [x, S(xs)]$, combined with $C(L_1 \mathbin{+\!\!+} L_2) = [S(L_1), S(L_2)] + C(L_1) + C(L_2)$ and $S(\bar{L}) = S(L)$. For part~(2), substituting $2s_1 = 1 - s_2$ yields $4(2s_1^3 + s_2^3) = 3s_2^3 + 3(s_2 - 1/2)^2 + 1/4$, which is strictly positive for all $s_2 \ge 0$, forcing $s_2 < 0$. Part~(3) verifies $\sum_{k=0}^7 k^r s_k = 0$ ($r = 0, 1, 2$) and the $144$-step modular sum $\sum_{q,r}(12q + r)\mathbf{1}_{(q+r)\bmod 12 = f} = 858$ by exact finite evaluation, while $[\sigma_x, [\sigma_z, \sigma_x]]_{00} = -4 \neq 0$~\cite{vibe_0037,pollard2026repo}.
+\end{proof}
+
+Before auditing live four-component Dirac Floquet trajectories, we record two general structural constraints proved for arbitrary asynchronous multi-frame QCA schedules. First, frame switching never compromises strict relativistic causality. Second, the separation between uncorrelated random draws and globally balanced schedules obeys a universal symbolic dichotomy.
+
+\begin{theorem}[Asynchronous Light Cone and Sharp Lorentz Dichotomy]
+\label{thm:ch16-async-dichotomy}
+Let $(V, d)$ be any graph metric obeying the triangle inequality and let $\{F_f\}_{f \in \mathrm{Fin}\,12}$ be any family of $1$-hop local update rules depending only on the closed $1$-ball $\{z : d(z, y) \le 1\}$.
+\begin{enumerate}
+\item Schedule composition obeys the exact semigroup law $\mathcal{U}(s_1 \mathbin{+\!\!+} s_2) = \mathcal{U}(s_2) \circ \mathcal{U}(s_1)$, and for every arbitrary finite asynchronous schedule $\mathrm{sched} \in \mathrm{List}(\mathrm{Fin}\,12)$ and initial state supported inside $B(x_0, R)$,
+\begin{equation}
+\label{eq:ch16-async-cone}
+R + |\mathrm{sched}| \;<\; d(x_0, y)
+\quad\Longrightarrow\quad
+\bigl(\mathcal{U}(\mathrm{sched})\psi\bigr)(y) \;=\; 0.
+\end{equation}
+In particular, the concrete $1\mathrm{D}$ nearest-neighbor two-component $\mathbb{Z}[\zeta_9]$ quantum cellular automaton with frame-varying coin phases $\zeta_{18}^f$ preserves strict light-cone support for every asynchronous frame order.
+\item For arbitrary positive single-frame splitting $\Delta c_{O_h}$, tolerance $\varepsilon$, and commutator constants $C_2, C_4$: (a)~uncorrelated i.i.d.\ draws strictly violate $\varepsilon^2$ whenever $0 < T < \frac{3}{4}(\Delta c_{O_h}/\varepsilon)^2$, (b)~any concatenation of $N \ge 1$ balanced $12$-frame permutations annihilates $O(a^0)$ tensor anisotropy identically and clears $\varepsilon$ at order $O(a^2)$ whenever $a^2 \le \varepsilon / C_2$, and (c)~fourth-order schedules clear $\varepsilon$ whenever $a^4 \le \varepsilon / C_4$ with $a^4 < a^2$ on $a \in (0, 1)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Induction on $|\mathrm{sched}|$ applies the triangle inequality $d(x_0, y) \le d(x_0, z) + d(z, y) \le d(x_0, z) + 1$ to show that any point outside $B(x_0, R + 1)$ reads only zero entries on its $1$-ball, yielding~\eqref{eq:ch16-async-cone}. Part~(2) rearranges the martingale variance floor of Theorem~\ref{thm:ch16-tensor-horizon} against $\varepsilon^2$ and joins Theorem~\ref{thm:ch16-tensor-horizon}(1) with direct positivity bounds on $C_2 a^2$ and $C_4 a^4$~\cite{pollard2026repo}.
+\end{proof}
+
+Live $4 \times 4$ Hermitian Dirac Floquet benchmarks ($H_f(p) = v_f(p) \cdot \gamma + M_f(p)\gamma_5$, exact Cayley--Jacobi logarithm reconstruction error $\le 7.06 \times 10^{-15}$, decomposing $H_{\mathrm{eff}} \in \mathfrak{su}(4)$ orthogonally into even vector-mass and odd $10$-dimensional $\mathfrak{so}(5)$ bivector sectors) test every schedule class directly (Table~\ref{tab:ch16-quenched-schedules} and Figure~\ref{fig:ch16-quenched-floquet})~\cite{vibe_0037,pollard2026repo}. Independently, $1\mathrm{D}$ $41$-site asynchronous QCA audits across i.i.d.\ Poisson, Fisher--Yates, base-$12$ $\mathrm{PTM}$, and adversarial alternating orders confirm exact $0.0$ amplitude outside the light cone with maximum unitarity drift $5.11 \times 10^{-15}$.
+
+\begin{table}[htb]
+\centering
+\caption{Post-audit single-trajectory quenched multi-frame $\WFfour$ benchmark ($L = 8$, $|p| = 0.12$, $\alpha = 1/137.036$, $m_0 = 0.45$, $m_{\mathrm{ph}} = 0.35$, $r_W = 1.0$ unless noted)~\cite{vibe_0037,pollard2026repo}. Periodic rows report Floquet norms at $a = 0.10$ ($a = 0.04$ for Fisher--Yates $256$-seed sweeps, $a = 2 \times 10^{-4}$ for base-$12$ $\mathrm{PTM}_m$). All asynchronous spreads use the exact $4 \times 4$ traceless symmetric Jacobi eigensolver.}
+\label{tab:ch16-quenched-schedules}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Schedule class ($\WFfour$ frames) & Tensor $|\Delta c/g^2|$ & Bivector split & $\|H_{\mathrm{eff}} - \bar{H}\|_F$ & Scaling / Horizon \\
+\midrule
+Fixed clock $O_h \times \mathbb{Z}_t$ & $1.309 \times 10^{-2}$ & N/A & Excluded (Crab) & Static $O(a^0)$ \\
+Annealed $12$-frame average & $4.475 \times 10^{-11}$ & $0$ & $0$ (ensemble) & Exact $0$ (alg.) \\
+Round-robin $[0, \dots, 11]$ & $0$ ($\delta w = 0$) & $1.575 \times 10^{-5}$ & $1.589 \times 10^{-5}$ & $a^{1.008}$ ($a$-sweep) \\
+Fisher--Yates unsym. ($256$ seeds) & $0$ (per epoch) & $6.210 \times 10^{-6}$ & $6.854 \times 10^{-6}$ & $a^{1.013}$, $N_{\mathrm{ep}}^{-0.491}$ \\
+Palindromic ($m_0 = 0.45$) & $0$ ($\delta w = 0$) & $3.00 \times 10^{-16}$ & $2.670 \times 10^{-6}$ & $a^{2.026}$ ($a$-sweep) \\
+Palindromic ($m_0 = 0$, IR limit) & $0$ ($\delta w = 0$) & $6.44 \times 10^{-17}$ & $9.492 \times 10^{-8}$ & $a^{2.001}$ ($28.1\times$ down) \\
+Yoshida $4$th-ord.\ ($s_2 = -1.7024$) & $0$ ($\delta w = 0$) & $0$ (sym.) & $1.686 \times 10^{-7}$ & $a^{4.067}$ ($s_2 < 0$) \\
+\midrule
+Base-$12$ $\mathrm{PTM}_1$ ($12$ steps) & $0$ ($\delta w = 0$) & $3.160 \times 10^{-8}$ & $3.160 \times 10^{-8}$ & $\omega_{\mathrm{cut}} = 1309$ \\
+Base-$12$ $\mathrm{PTM}_2$ ($144$ steps) & $0$ ($\delta w = 0$) & $1.403 \times 10^{-12}$ & $1.580 \times 10^{-10}$ & $\omega_{\mathrm{cut}} = 109.1$ \\
+Base-$12$ $\mathrm{PTM}_3$ ($1728$ steps) & $0$ ($\delta w = 0$) & $8.578 \times 10^{-12}$ & $8.579 \times 10^{-12}$ & $\omega_{\mathrm{cut}} = 9.09$ \\
+\midrule
+i.i.d.\ uniform ($256$ seeds, $T{=}7680$) & $1.639 \times 10^{-4}$ & $O(a)$ residual & $T_{\mathrm{Crab}} = 1.53{\times}10^{22}$ & $T^{-0.500}$ ($T$-sweep) \\
+Poisson dwell ($256$ seeds, $T{=}7680$) & $2.366 \times 10^{-4}$ & $O(a)$ residual & $T_{\mathrm{Crab}} = 3.05{\times}10^{22}$ & $T^{-0.497}$ ($2\times$ var.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ch16-quenched-schedules} exposes four structural trade-offs governing every multi-frame schedule class.
+
+\paragraph{Palindromic cancellation and massless suppression.}
+Asymmetric round-robin cycles and unsymmetrized Fisher--Yates epochs leave $O(a)$ bivector spin splitting, decaying across independent Fisher--Yates epochs only as $N_{\mathrm{ep}}^{-0.491}$. Palindromic $24$-step composition kills the entire odd bivector sector to machine precision ($\le 5.66 \times 10^{-16}$) and lands on the irreducible $O(a^2)$ double-commutator wall. In the massless infrared limit ($m_0 = 0$), quadratic scaling persists while amplitude drops by $28.1\times$ at $a = 0.10$ ($27.6\times$ at $a = 0.04$) because $[v_j \cdot \gamma, v_k \cdot \gamma]$ carries an extra $p^2$ suppression.
+
+\paragraph{Backward sub-steps and static spatial dispersion.}
+Fourth-order Yoshida composition achieves $a^{4.067}$ commutator scaling and drives axial speed splitting down to $1.14 \times 10^{-11}$ at $a = 0.10$. Reaching that fourth-order slope requires the non-causal backward sub-step $s_2 = -1.7024 < 0$, and even then total speed anisotropy bottoms out at the static $O(p^4)$ diagonal-versus-axial lattice floor $5.296 \times 10^{-7}$ because temporal ordering never modifies static spatial dispersion.
+
+\paragraph{Positive-time Prouhet--Tarry--Escott limits.}
+In the small-$\Delta$ perturbative regime, binary Thue--Morse sequences climb a positive-time ladder $O(a^1) \to O(a^2) \to O(a^3) \to O(a^4)$ with measured slopes $1.000, 2.001, 3.004$, and $4.015$. At macroscopic $\Delta$, however, the Sheng--Suzuki $[\Delta, [\bar{H}, \Delta]]$ barrier pins $\mathrm{TM}_3$ back to $O(a^2)$ (measured slope $2.041$). Across all twelve live $\WFfour$ frames, base-$12$ $\mathrm{PTM}_m$ schedules of length $12^m$ narrow the Floquet branch-cut validity window as $\omega \ll \pi/(12^m a)$, shrinking $\omega_{\mathrm{cut}}$ from $1309$ at $m = 1$ to $9.09$ at $m = 3$. Non-palindromic $\mathrm{PTM}_3$ also regresses bivector suppression by $6.11\times$ relative to $\mathrm{PTM}_2$ even while total commutator norm declines~\cite{vibe_0037}.
+
+\paragraph{The global coordination wall.}
+Every balanced schedule (Fisher--Yates epochs, palindromic Suzuki--Trotter, Yoshida, and base-$12$ $\mathrm{PTM}_m$) eliminates $O(a^0)$ frame imbalance only by imposing global synchronization across all twelve frames. Dropping global coordination returns immediately to the $T^{-1/2}$ martingale wall requiring more than $10^{22}$ Planck ticks per coherence volume ($> 10^{24}$ against the strict $10^{-15}$ ceiling).
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  % Total width 15.60 cm at native scale=1.0
+  % Panel (a): Floquet BCH defect vs step size a
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.22) {(a) Floquet BCH defect vs.\ step size $a$};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (0.0, -0.62) rectangle (7.55, 3.98);
+
+    \draw[twZinc, ->, line width=0.7pt] (1.02, 0.35) -- (7.28, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=north] at (4.15, -0.18) {$\log_{10} a$};
+    \draw[twZinc, ->, line width=0.7pt] (1.02, 0.35) -- (1.02, 3.78);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.10, 3.72) {$\log_{10}\|H_{\mathrm{eff}} - \bar{H}\|_F$};
+
+    \foreach \x/\lbl in {1.50/-1.6, 3.06/-1.3, 4.62/-1.0, 6.18/-0.7} {
+      \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.58);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.10) {\lbl};
+    }
+    \foreach \val/\y in {-9/0.75, -8/1.30, -7/1.85, -6/2.40, -5/2.95} {
+      \draw[twZincRule, line width=0.35pt] (1.02, \y) -- (7.12, \y);
+      \draw[twZinc, line width=0.5pt] (0.96, \y) -- (1.08, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.92, \y) {\val};
+    }
+
+    % Round-robin (twPink): a^{1.01}
+    \draw[twPink, line width=1.2pt]
+      (1.49, 2.728) -- (3.055, 2.894) -- (4.62, 3.061) -- (6.185, 3.252);
+    \foreach \pt in {(1.49, 2.728), (3.055, 2.894), (4.62, 3.061), (6.185, 3.252)} {
+      \fill[twPink] \pt circle (1.8pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twPink, rotate=6.4, fill=white, inner sep=1pt] at (4.05, 3.32) {Round-robin ($a^{1.01}$)};
+
+    % Palindromic massive (twBlue): a^{2.03}
+    \draw[twBlue, line width=1.2pt]
+      (1.49, 1.967) -- (3.055, 2.299) -- (4.62, 2.635) -- (6.185, 2.984);
+    \foreach \pt in {(1.49, 1.967), (3.055, 2.299), (4.62, 2.635), (6.185, 2.984)} {
+      \fill[twBlue] \pt circle (1.8pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twBlue, rotate=12.2, fill=white, inner sep=1pt] at (3.20, 2.62) {Palindromic $m_0$ ($a^{2.03}$)};
+
+    % Palindromic massless (twViolet): a^{2.00}
+    \draw[twViolet, line width=1.2pt]
+      (1.49, 1.175) -- (3.055, 1.506) -- (4.62, 1.837) -- (6.185, 2.170);
+    \foreach \pt in {(1.49, 1.175), (3.055, 1.506), (4.62, 1.837), (6.185, 2.170)} {
+      \fill[twViolet] \pt circle (1.8pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (4.55, 1.48) {Massless ($a^{2.00}$)};
+
+    % Yoshida (twEmerald dashed): a^{4.07}
+    \draw[twEmerald, line width=1.2pt, dashed]
+      (1.49, 0.647) -- (3.055, 1.310) -- (4.62, 1.975) -- (6.185, 2.648);
+    \foreach \pt in {(1.49, 0.647), (3.055, 1.310), (4.62, 1.975), (6.185, 2.648)} {
+      \fill[twEmerald] \pt circle (1.8pt);
+    }
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=east, fill=white, inner sep=1pt] at (7.10, 0.88) {Yoshida ($a^{4.07}$, $s_2{<}0$)};
+  \end{scope}
+
+  % Panel (b): 256-seed exact 4x4 tensor spread: Poisson dwell vs i.i.d. vs Frobenius bound
+  \begin{scope}[xshift=8.05cm]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.22) {(b) $256$-seed exact $4{\times}4$ tensor spread};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (0.0, -0.62) rectangle (7.55, 3.98);
+
+    \draw[twZinc, ->, line width=0.7pt] (1.02, 0.35) -- (7.28, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=north] at (4.15, -0.18) {$\log_{10} T$};
+    \draw[twZinc, ->, line width=0.7pt] (1.02, 0.35) -- (1.02, 3.78);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.10, 3.72) {$\log_{10}|\Delta c / g^2|$};
+
+    % x: log10 T in [2.0, 4.6] -> x = 1.25 + 2.25*(val - 2.0) -> 2.0:1.25, 2.5:2.375, 3.0:3.50, 3.5:4.625, 4.0:5.75, 4.5:6.875
+    \foreach \val/\x in {2.0/1.25, 2.5/2.375, 3.0/3.50, 3.5/4.625, 4.0/5.75, 4.5/6.875} {
+      \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.58);
+      \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.10) {\val};
+    }
+    % y: log10 dc/g2 in [-4.3, -2.5] -> y = 0.55 + 1.65*(val + 4.3)
+    % -4.2: 0.715, -3.8: 1.375, -3.4: 2.035, -3.0: 2.695, -2.6: 3.355
+    \foreach \val/\y in {-4.2/0.715, -3.8/1.375, -3.4/2.035, -3.0/2.695, -2.6/3.355} {
+      \draw[twZincRule, line width=0.35pt] (1.02, \y) -- (7.12, \y);
+      \draw[twZinc, line width=0.5pt] (0.96, \y) -- (1.08, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.92, \y) {\val};
+    }
+
+    % Poisson dwell mean (twPink dashed): (2.079,-2.733)->(1.428,3.136), (2.681,-3.019)->(2.782,2.664), (3.283,-3.331)->(4.137,2.149), (3.885,-3.626)->(5.491,1.662), (4.487,-3.927)->(6.846,1.165)
+    \draw[twPink, line width=1.15pt, dashed]
+      (1.428, 3.136) -- (2.782, 2.664) -- (4.137, 2.149) -- (5.491, 1.662) -- (6.846, 1.165);
+    \foreach \pt in {(1.428, 3.136), (2.782, 2.664), (4.137, 2.149), (5.491, 1.662), (6.846, 1.165)} {
+      \fill[twPink] \pt circle (1.7pt);
+    }
+
+    % i.i.d. uniform mean (twBlue solid): (2.079,-2.874)->(1.428,2.903), (2.681,-3.178)->(2.782,2.401), (3.283,-3.479)->(4.137,1.905), (3.885,-3.785)->(5.491,1.400), (4.487,-4.077)->(6.846,0.918)
+    \draw[twBlue, line width=1.25pt]
+      (1.428, 2.903) -- (2.782, 2.401) -- (4.137, 1.905) -- (5.491, 1.400) -- (6.846, 0.918);
+    \foreach \pt in {(1.428, 2.903), (2.782, 2.401), (4.137, 1.905), (5.491, 1.400), (6.846, 0.918)} {
+      \fill[twBlue] \pt circle (1.9pt);
+    }
+
+    % Frobenius RMS floor (twEmerald dotted): (2.079,-2.985)->(1.428,2.720) to (4.487,-4.189)->(6.846,0.733)
+    \draw[twEmerald, line width=1.05pt, dotted]
+      (1.428, 2.720) -- (6.846, 0.733);
+
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=west, fill=white, inner sep=1pt] at (3.70, 3.00) {Poisson dwell ($2\times$ var.)};
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west, fill=white, inner sep=1pt] at (3.70, 2.58) {i.i.d.\ uniform ($T^{-0.500}$)};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west, fill=white, inner sep=1pt] at (1.32, 1.32) {Frobenius floor};
+    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=1.2pt] at (1.32, 0.68) {Crab: $1.53{\times}10^{22}$ / $3.05{\times}10^{22}$ ($\ge 9.10{\times}10^{21}$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Quenched multi-frame Floquet defects and asynchronous $4 \times 4$ tensor spread~\cite{vibe_0037,pollard2026repo}. (a)~Asymmetric cycling leaves $O(a)$ bivector splitting, palindromic Suzuki--Trotter hits an irreducible $O(a^2)$ double-commutator wall ($28.1\times$ smaller in the massless IR limit), and $O(a^4)$ commutator scaling requires backward Yoshida sub-steps ($s_2 < 0$). (b)~Across $256$ deterministic seeds, continuous-time Poisson dwell weighting sits strictly above uniform i.i.d.\ draws by $\sqrt{2}$ ($2\times$ variance), and both sit strictly above the exact Popoviciu--Frobenius lower bound $9.10 \times 10^{21}$.}
+\label{fig:ch16-quenched-floquet}
+\end{figure}
+
+\scopecard{Lorentz Scope and Open Wall}{%
+The continuum real-time Lorentz crisis remains strictly open. No known local, asynchronous, forward-time update rule holds empirical frame imbalance near $\delta w = 0$ without global coordination across the twelve $\WFfour$ frames, and extending one-loop Floquet and Euclidean $O(4)$ analyses to multi-loop interacting non-compact $SO^+(3,1)$ boost covariance remains unresolved. An independent numerical audit also identified a directional blind spot in an earlier six-direction probe that omitted the four $H_-$ triality frames ($f = 8, \dots, 11$) and underestimated i.i.d.\ coherence horizons by $3.02\times$. Replacing that probe with the full $4 \times 4$ traceless symmetric Jacobi eigensolver eliminated the blind spot across all twelve frames (single-frame discrepancy $1.40 \times 10^{-10}$) and brought all empirical horizons strictly above the exact Frobenius lower bound $9.10 \times 10^{21}$. Machine-checked theorems in this chapter reside in \code{Vibe.\allowbreak LoopLorentz\allowbreak ProtectionAnd\allowbreak Hierarchy}, \code{Vibe.\allowbreak FullTwoLoop\allowbreak QEDAnd\allowbreak LorentzianWick\allowbreak Protection}, \code{Vibe.\allowbreak UnquenchedD4\allowbreak LorentzAnd\allowbreak 4DToricThermalMemory}, \code{Vibe.\allowbreak FoliationFree\allowbreak QCAAndRealData\allowbreak Frontiers}, \code{Vibe.\allowbreak QuenchedLorentz\allowbreak AndMicroscopic\allowbreak Self3434}, and \code{Vibe.\allowbreak Asynchronous\allowbreak CovariantQCA\allowbreak Bounds}, paired with the deterministic Rust and TypeScript verification suites~\cite{pollard2026repo,vibe_0024,vibe_0036,vibe_0037}.}
+
+Quantifying the fixed-clock Lorentz obstruction exposes how sensitive relativistic propagation is to the symmetry of the cutoff. Turning from single-particle dispersion to many-body equilibrium uncovers a second structural shock driven by the exact same honeycomb geometry. On flat lattices, finite-volume surfaces shrink away as $O(1/R)$ and vanish in the thermodynamic limit. On $\Hcomb$, exponential shell branching keeps more than $94\%$ of every ball on its outermost rim at every radius, rewriting equilibrium phase transitions and the thermal stability of the three-dimensional husk in Chapter~\ref{ch:non-amenable-thermo}.

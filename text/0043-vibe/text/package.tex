@@ -1,5 +1,6 @@
 \usepackage[english]{babel}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage[utf8]{inputenc}
 \usepackage{graphicx}
 \usepackage{tikz}
@@ -177,21 +178,32 @@
 \newtheorem{proof}{Proof}
 
 % Reusable semantic callout boxes for intuition and scope boundaries (zero heavy borders)
+% Inner text aligns flush with body linewidth; tint bleeds 12pt (16px) left/right into outer margin padding.
 \newcommand{\intuitionbox}[2]{%
   \par\medskip\noindent
-  \colorbox{twVioletTint}{%
-    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
-      \vspace{3pt}\textbf{\color{twViolet}#1.}\quad #2\vspace{3pt}%
+  \makebox[\linewidth][c]{%
+    \begingroup
+    \setlength{\fboxsep}{9pt}%
+    \colorbox{twVioletTint}{%
+      \hspace{3pt}\parbox{\linewidth}{%
+        \textbf{\color{twViolet}#1.}\quad #2%
+      }\hspace{3pt}%
     }%
+    \endgroup
   }\par\medskip
 }
 
 \newcommand{\scopecard}[2]{%
   \par\medskip\noindent
-  \colorbox{twZincTint}{%
-    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{%
-      \vspace{3pt}\textbf{\color{twZincInk}#1.}\quad #2\vspace{3pt}%
+  \makebox[\linewidth][c]{%
+    \begingroup
+    \setlength{\fboxsep}{9pt}%
+    \colorbox{twZincTint}{%
+      \hspace{3pt}\parbox{\linewidth}{%
+        \textbf{\color{twZincInk}#1.}\quad #2%
+      }\hspace{3pt}%
     }%
+    \endgroup
   }\par\medskip
 }
 

@@ -1,0 +1,322 @@
+% =============================================================================
+% Chapter 19: Subgroup Freezing
+% Target: ~6 pages
+% =============================================================================
+\chapter{Subgroup Freezing}
+\chaptermark{Subgroup Freezing}
+\label{ch:subgroup-em}
+
+Chapter~18 established finite-volume Osterwalder--Schrader reflection positivity, pure-interval strong-coupling mass gaps, and weak-coupling Balaban coercivity on the four-dimensional $D_4$ lattice using continuous $SU(2)$ and $SU(3)$ link matrices. Yet the bare automaton constructed in Chapter~\ref{ch:ring-and-beat} evolves strictly inside the exact localized cyclotomic ring $\Zring$, and Chapter~\ref{ch:obstructions-and-links} proved that zero-link bare evolution traps lone excitations on one-dimensional lines by $\mathbb{Z}_2^{216}$ parity superselection. Upgrading links into dynamical gauge registers immediately raises a sharper structural question: can a finite discrete gauge subgroup living inside $\Zring$ sustain weak-coupling continuum Yang--Mills physics, or does a discrete alphabet freeze the gauge field solid before scaling begins?
+
+Answering that question maps the entire landscape of discrete gauge realizations on $D_4$ and $\Husk$. Every finite crystal-like subgroup of $SU(2)$ or $SU(3)$ obeys a universal Peierls freezing wall determined by its minimal non-identity trace gap, forcing bulk freezing well below the continuum scaling window even for the largest subgroups inside $\Zring$~\cite{rebbi1980,bhanot1981,vibe_0037,pollard2026repo}. Escaping that wall drives three concrete constructions: dense infinite-order Lubotzky--Phillips--Sarnak (LPS) quaternion generators~\cite{lubotzky1986,lubotzky1988}, finite-dimensional quantum-link rishon models~\cite{brower1999} (which expose exact non-stoquastic sign obstructions), and a complete Abelian electromagnetic closure spanning octahedral $GF(3)$ exterior calculus, isotropic $D_4$ Coulomb potentials, Aharonov--Bohm holonomy, dynamical Ampere--Maxwell Landau levels, and exact Brillouin-torus Chern quantization~\cite{vibe_0018,vibe_0019,pollard2026repo}.
+
+\intuitionbox{Why a Coarse Finite Gauge Dial Snaps Flat}{Continuous gauge matrices can tilt by an arbitrarily small angle away from the identity, allowing smooth low-energy gluons and photons to ripple through space at weak coupling. A finite subgroup behaves like a notched mechanical dial with a minimum click size $\Delta_G > 0$. Once the inverse coupling $\beta$ exceeds roughly $1/\Delta_G$, thermal fluctuations can no longer climb even one notch, so every plaquette locks rigidly onto the identity and dynamical gauge waves vanish before continuum physics can emerge.}
+
+\section{Trace Gaps}
+\label{sec:ch19-trace-gaps}
+
+Restricting lattice link variables to a finite subgroup $G \subset SU(N_c)$ quantizes the Wilson plaquette action into a finite spectrum bounded away from zero. That single spectral gap controls both the single-plaquette partition function and four-dimensional bulk freezing across every finite alphabet~\cite{rebbi1980,bhanot1981,vibe_0037}.
+
+Exact arithmetic inside the localized cyclotomic ring $\Zring$ contains the binary subgroups $Q_8$ and $2T = SL(2, 3)$ inside $SU(2)$. Inside $SU(3)$, $\Zring$ contains not only the twenty-seven-element Heisenberg subgroup $\Delta(27)$, but also the larger finite groups $\Sigma(108)$, $\Sigma(216)$, and the Hessian group $\Sigma(648)$ of order $648$. That containment holds because the Eisenstein factor $1/(i\sqrt{3}) = (\omega^2 - \omega)/3$ and the ninth-root phase matrix $\operatorname{diag}(\zeta_9^2, \zeta_9^2, \zeta_9^5)$ both belong to $\Zring$~\cite{vibe_0037}. By contrast, the binary octahedral group $2O$, the binary icosahedral group $2I = SL(2, 5)$, and the Valentiner group $\Sigma(1080) = 3 \cdot A_6$ (the largest crystal-like finite subgroup of $SU(3)$~\cite{fairbairn1964}) require $\sqrt{2}$ or $\sqrt{5}$ and lie outside $\Zring$.
+
+For any finite subgroup $G \subset SU(N_c)$ of order $|G| = m + 1 \ge 2$, define the plaquette gap of each non-identity element $g_i \in G \setminus \{I\}$ by $d_i = 1 - N_c^{-1} \operatorname{Re}\operatorname{Tr}(g_i)$ and the minimal non-identity trace gap by
+\begin{equation}
+\label{eq:ch19-trace-gap}
+\Delta_G = \min_{g \in G \setminus \{I\}} \left(1 - \frac{1}{N_c}\operatorname{Re}\operatorname{Tr}(g)\right) > 0,
+\qquad
+1 - \langle P \rangle_1(\beta) = \frac{\sum_{i=1}^{m} d_i\, e^{-\beta d_i}}{1 + \sum_{i=1}^{m} e^{-\beta d_i}}.
+\end{equation}
+Because $\Sigma(648)$ carries ninth-root diagonal elements natively inside $\Zring$, its minimal trace gap drops below even that of the larger Valentiner group:
+\begin{equation}
+\label{eq:ch19-sigma648}
+\Delta_{\Sigma(648)} = 1 - \frac{2\cos(2\pi/9) + \cos(4\pi/9)}{3} \approx 0.4314 < \Delta_{\Sigma(1080)} = \frac{5 - \sqrt{5}}{6} \approx 0.4607.
+\end{equation}
+
+\begin{theorem}[Trace-Gap Hierarchy and Peierls Freezing]
+\label{thm:ch19-freezing}
+Let $\omega = \zeta_9^3$ denote the primitive cube root of unity in $\Zring$~\cite{vibe_0037,pollard2026repo}.
+\begin{enumerate}
+\item Inside $\Delta(27) \subset SU(3)$, all $24$ non-central elements satisfy $\operatorname{Tr}(g) = 0$ (gap $1$) while the central elements $\omega I$ and $\omega^2 I$ carry $\operatorname{Re}\operatorname{Tr}(g) = -3/2$ (gap $3/2$), fixing $\Delta_{\Delta(27)} = 1$ exactly.
+\item Across the radical-ordered $SU(2)$ and $SU(3)$ finite-subgroup benchmarks, minimal trace gaps form the strict algebraic chain
+\begin{equation}
+\label{eq:ch19-gap-chain}
+0 < \underbrace{\frac{3 - \sqrt{5}}{4}}_{\Delta_{2I}} < \underbrace{1 - \frac{\sqrt{2}}{2}}_{\Delta_{2O}} < \underbrace{\frac{5 - \sqrt{5}}{6}}_{\Delta_{\Sigma(1080)}} < \underbrace{\frac{1}{2}}_{\Delta_{2T}} < \underbrace{\frac{2}{3}}_{\Delta_{\Sigma(108)}} < \underbrace{1}_{\Delta_{\Delta(27)}}.
+\end{equation}
+\item For every finite subgroup of order $m + 1 \ge 2$ with $\Delta_G \le d_i \le 2$ and every inverse coupling $\beta \ge 0$, the single-plaquette deficit obeys the universal Peierls bound
+\begin{equation}
+\label{eq:ch19-peierls}
+1 - \langle P \rangle_1(\beta) \le 2 m\, e^{-\beta \Delta_G}.
+\end{equation}
+Consequently, choosing $\beta \ge \Delta_G^{-1}\ln(2 m / \varepsilon)$ enforces $1 - \langle P \rangle_1(\beta) \le \varepsilon$ for any tolerance $\varepsilon > 0$, locking the freezing threshold to $\beta_f = O(1/\Delta_G)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) evaluates the conjugacy classes of $\Delta(27)$ directly from $\omega^3 = 1$. Part~(2) orders the radical chain~\eqref{eq:ch19-gap-chain} via rational bounds on $\sqrt{2}$ and $\sqrt{5}$. In Part~(3), the denominator of~\eqref{eq:ch19-trace-gap} is at least $1$, while each numerator term satisfies $d_i e^{-\beta d_i} \le 2 e^{-\beta \Delta_G}$ since $\beta \ge 0$ and $\Delta_G \le d_i \le 2$. Summing over $m$ elements yields~\eqref{eq:ch19-peierls}, and solving $2 m e^{-\beta \Delta_G} \le \varepsilon$ gives $\beta \ge \Delta_G^{-1}\ln(2 m / \varepsilon)$.
+\end{proof}
+
+Live four-dimensional simulations on an $L = 4$ checkerboard $D_4$ lattice ($128$ sites, $1{,}536$ links, $4{,}096$ equilateral triangular plaquettes, $8$ triangles per link) confirm~\eqref{eq:ch19-peierls} across all nine finite subgroups, using exact Gibbs heatbath sweeps for $|G| \le 216$ and cold-start local multi-hit Metropolis benchmarks for $|G| \in \{648, 1080\}$~\cite{vibe_0037}. Table~\ref{tab:ch19-freezing} records the complete audit. Every finite subgroup freezes cleanly within the narrow scaling band $\beta_f \Delta_G \in [0.77, 1.27]$, accompanied by sharp susceptibility spikes (reaching $\chi_{\max} = 19.05$ on $\Sigma(648)$), and hits $\langle P \rangle = 1.0000$ by $\beta = 8$ for $SU(2)$ and $\beta = 12$ for $SU(3)$ (with $2I$ already above $0.9999$).
+
+\begin{table}[tb]
+\centering
+\caption{Exact minimal trace gaps $\Delta_G$, single-plaquette $99\%$ freezing couplings, and live four-dimensional $D_4$ triangular-plaquette freezing couplings $\beta_f$ ($\langle P \rangle = 0.985$) across finite subgroups of $SU(2)$ and $SU(3)$ versus dense LPS generators ($\beta_{\mathrm{hi}} = 8$ for $SU(2)$, $12$ for $SU(3)$)~\cite{vibe_0037,pollard2026repo}.}
+\label{tab:ch19-freezing}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Group ($N_c$) & $|G|$ & In $\Zring$ & $\Delta_G$ & $\beta_{1\text{-p},0.99}$ & $D_4\;\beta_f$ & $\beta_f \Delta_G$ & $\langle P \rangle(\beta_{\mathrm{hi}})$ \\
+\midrule
+$Q_8$ ($2$) & $8$ & Yes & $1.0000$ & $6.39$ & $1.06$ & $1.06$ & $1.0000$ \\
+$2T = SL(2,3)$ ($2$) & $24$ & Yes & $0.5000$ & $11.95$ & $1.78$ & $0.89$ & $1.0000$ \\
+$2O$ ($2$) & $48$ & No & $0.2929$ & $17.72$ & $2.63$ & $0.77$ & $1.0000$ \\
+$2I = SL(2,5)$ ($2$) & $120$ & No & $0.1910$ & $28.18$ & $4.26$ & $0.81$ & $\ge 0.9999$ \\
+\addlinespace[2pt]
+$\Delta(27)$ ($3$) & $27$ & Yes & $1.0000$ & $7.78$ & $1.27$ & $1.27$ & $1.0000$ \\
+$\Sigma(108)$ ($3$) & $108$ & Yes & $0.6667$ & $10.97$ & $1.55$ & $1.03$ & $1.0000$ \\
+$\Sigma(216)$ ($3$) & $216$ & Yes & $0.6667$ & $12.36$ & $1.90$ & $1.27$ & $1.0000$ \\
+$\Sigma(648)$ ($3$) & $648$ & Yes & $0.4314$ & $16.37$ & $2.29$ & $0.99$ & $1.0000$ \\
+$\Sigma(1080)$ ($3$) & $1080$ & No & $0.4607$ & $17.66$ & $2.44$ & $1.12$ & $1.0000$ \\
+\midrule
+LPS $S_5$ ($2$) & $\infty$ & No & $\to 0$ & Unfrozen & None & N/A & $0.9337$ ($0.9340$ cont.) \\
+LPS $\langle S_5 \rangle$ ($3$) & $\infty$ & No & $\to 0$ & Unfrozen & None & N/A & $0.9054$ ($0.8822$ cont.) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This result settles an immediate design constraint for the link-bearing extensions introduced in Chapter~\ref{ch:obstructions-and-links}. Even maximizing the subgroup order inside $\Zring$ from $\Delta(27)$ up to $\Sigma(648)$ raises $D_4$ freezing only from $\beta_f = 1.27$ to $2.29$, and stepping outside $\Zring$ to $\Sigma(1080)$ stops at $2.44$. Reaching weak-coupling $SU(3)$ scaling therefore demands either infinite dense generators, dual representation truncations, or continuous link registers.
+
+\section{Dense Generators}
+\label{sec:ch19-dense}
+
+Breaking out of the finite-subgroup freezing trap requires link alphabets whose products never close into a finite group and instead fill $SU(2)$ or $SU(3)$ densely at optimal spectral rate. Integer quaternions of prime norm supply an explicit discrete generator set that achieves this without introducing floating-point randomness~\cite{lubotzky1986,lubotzky1988,lubotzky1994}.
+
+Inside the Hurwitz binary tetrahedral group $2T$, every doubled integer quaternion satisfies $\|2q\|^2 = 4$, multiplicative closure holds strictly inside the $24$ elements, and every element obeys $g^4 = 1$ or $g^6 = 1$ (so $g^{12} = 1$). Unmodified $2T$ links can therefore never escape $2T$ at any circuit depth. Replacing $2T$ by the Lubotzky--Phillips--Sarnak (LPS) integer-quaternion sets $S_5$ ($6$ generators of squared norm $5$, such as $g_0 = (1, 2, 0, 0)$) or $S_{13}$ ($14$ generators of squared norm $13$), both satisfying $a_0 > 0$ odd with $a_1, a_2, a_3$ even and closed under conjugation, breaks finiteness immediately. Modulo-$5$ valuation in the Gaussian integers $\mathbb{Z}[i]$ proves that $g_0^k = (x_k, y_k, 0, 0)$ obeys $y_k \equiv 2 x_k \pmod{5}$ with $x_k \not\equiv 0 \pmod{5}$ for all $k \ge 1$, so $g_0/\sqrt{5}$ has infinite order in $SU(2)$~\cite{pollard2026repo}.
+
+Moreover, the Hecke averaging operator on $S_p$ satisfies the optimal Ramanujan spectral contraction bound
+\begin{equation}
+\label{eq:ch19-ramanujan}
+|\lambda| \le \frac{2\sqrt{p}}{p + 1} < 1 \qquad (p > 1),
+\qquad
+\left(\frac{2\sqrt{5}}{6}\right)^2 = \frac{5}{9},
+\qquad
+\left(\frac{2\sqrt{13}}{14}\right)^2 = \frac{13}{49},
+\end{equation}
+driving exponential equidistribution $(2\sqrt{p}/(p+1))^n \to 0$ on $SU(2)$ in contrast to the finite-subgroup plateau $1^n = 1$. Across short word lengths, the minimal trace gap collapses steadily: $S_5$ drops from $0.553$ at $L = 1$ to $0.123$ at $L = 5$ ($4{,}687$ distinct words), $S_{13}$ drops from $0.168$ at $L = 1$ to $0.0399$ at $L = 3$ ($2{,}563$ words), and the nested-commutator $S_5$ proposal pool reaches a logged minimal trace gap of $4.80 \times 10^{-6}$~\cite{vibe_0037}. On live four-dimensional $D_4$, dense $S_5$ matches continuous $SU(2)$ to $0.03\%$ at $\beta = 8$ ($\langle P \rangle = 0.9337$ versus $0.9340$), while block-embedded $\langle S_5 \rangle$ stays completely unfrozen for $SU(3)$ at $\beta = 12$ ($0.9054$ versus $0.8822$, with the $+2.6\%$ offset tracking finite word-pool truncation).
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize
+]
+  % Left panel: Subgroup freezing ladder vs dense LPS escape
+  \begin{scope}[shift={(0,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.45, 4.72) {(a) $D_4$ freezing couplings $\beta_f$ vs.\ minimal trace gap $\Delta_G$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.45, -0.55) rectangle (7.65, 4.42);
+
+    % Axes: x = Delta_G in [0, 1.05] mapped to [0.75, 7.15] (scale 6.0), y = beta_f in [0, 5.0] mapped to [0.25, 3.85] (scale 0.72)
+    \draw[->, twZincInk, line width=0.7pt] (0.75, 0.25) -- (7.35, 0.25) node[below=2pt, font=\scriptsize] {$\Delta_G$};
+    \draw[->, twZincInk, line width=0.7pt] (0.75, 0.25) -- (0.75, 4.10) node[left=2pt, font=\scriptsize] {$\beta_f$};
+
+    % X ticks
+    \foreach \x/\lbl in {0.75/0, 2.25/0.25, 3.75/0.50, 5.25/0.75, 6.75/1.00} {
+      \draw[twZinc] (\x, 0.25) -- (\x, 0.16);
+      \node[below=1pt, font=\tiny, text=twZinc] at (\x, 0.16) {\lbl};
+    }
+    % Y ticks
+    \foreach \y/\lbl in {0.97/1, 1.69/2, 2.41/3, 3.13/4, 3.85/5} {
+      \draw[twZinc] (0.75, \y) -- (0.66, \y);
+      \node[left=1pt, font=\tiny, text=twZinc] at (0.66, \y) {\lbl};
+    }
+
+    % Shaded Peierls band beta_f * Delta_G in [0.77, 1.27]
+    \fill[twZincTint, opacity=0.85]
+      (1.89, 3.85) -- (2.25, 3.04) -- (2.85, 2.23) -- (3.75, 1.69) -- (5.25, 1.21) -- (6.75, 1.01) --
+      (6.75, 0.80) -- (5.25, 0.99) -- (3.75, 1.36) -- (2.85, 1.83) -- (2.25, 2.47) -- (1.67, 3.85) -- cycle;
+    \draw[twZincRule, densely dashed, line width=0.55pt]
+      plot[smooth] coordinates {(1.92, 3.85) (2.25, 3.13) (2.85, 2.31) (3.75, 1.69) (5.25, 1.21) (6.75, 0.97)};
+    \node[font=\tiny, text=twZinc, align=center] at (5.55, 2.55) {Peierls law\\$\beta_f \Delta_G \in [0.77, 1.27]$};
+
+    % Z[zeta_9][1/6] points (twViolet filled circles)
+    \fill[twViolet] (6.75, 1.01) circle (2.6pt); \node[below=2pt, font=\tiny\bfseries, text=twViolet] at (6.75, 1.01) {$Q_8$};
+    \fill[twViolet] (6.75, 1.16) circle (2.6pt); \node[above=2pt, font=\tiny\bfseries, text=twViolet] at (6.75, 1.16) {$\Delta(27)$};
+    \fill[twViolet] (4.75, 1.37) circle (2.6pt); \node[below=2pt, font=\tiny\bfseries, text=twViolet] at (4.75, 1.37) {$\Sigma(108)$};
+    \fill[twViolet] (4.75, 1.62) circle (2.6pt); \node[above=2pt, font=\tiny\bfseries, text=twViolet] at (4.75, 1.62) {$\Sigma(216)$};
+    \fill[twViolet] (3.75, 1.53) circle (2.6pt); \node[below=2pt, font=\tiny\bfseries, text=twViolet] at (3.75, 1.53) {$2T$};
+    \fill[twViolet] (3.34, 1.90) circle (2.6pt); \node[below left=1pt and 1pt, font=\tiny\bfseries, text=twViolet] at (3.34, 1.90) {$\Sigma(648)$};
+
+    % Outside Z[zeta_9][1/6] finite groups (twBlue squares)
+    \fill[twBlue] (3.51-0.06, 2.01-0.06) rectangle (3.51+0.06, 2.01+0.06);
+    \node[above right=0pt and 2pt, font=\tiny, text=twBlue] at (3.51, 2.01) {$\Sigma(1080)$};
+    \fill[twBlue] (2.51-0.06, 2.14-0.06) rectangle (2.51+0.06, 2.14+0.06);
+    \node[left=2pt, font=\tiny, text=twBlue] at (2.51, 2.14) {$2O$};
+    \fill[twBlue] (1.90-0.06, 3.32-0.06) rectangle (1.90+0.06, 3.32+0.06);
+    \node[right=2pt, font=\tiny, text=twBlue] at (1.90, 3.32) {$2I$};
+
+    % Dense LPS escape callout on left axis
+    \draw[->, twEmerald, line width=1.1pt] (0.96, 2.65) -- (0.96, 3.85);
+    \node[anchor=west, draw=twEmerald, fill=twEmeraldTint, rounded corners=2pt, font=\tiny\bfseries, text=twEmerald, align=center, inner sep=2.2pt] at (1.14, 3.96) {Dense LPS $S_5, S_{13}$\\$\Delta \to 4.8{\times}10^{-6}$, unfrozen};
+
+    % Legend
+    \fill[twViolet] (5.15, 3.72) circle (2.3pt);
+    \node[right=2pt, font=\tiny, text=twZincInk] at (5.20, 3.72) {Inside $\Zring$};
+    \fill[twBlue] (5.15-0.055, 3.38-0.055) rectangle (5.15+0.055, 3.38+0.055);
+    \node[right=2pt, font=\tiny, text=twZincInk] at (5.20, 3.38) {Outside $\Zring$};
+  \end{scope}
+
+  % Right panel: 24-cell octahedral GF(3) flux-tube complex
+  \begin{scope}[shift={(8.30,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.30, 4.72) {(b) Octahedral $GF(3)$ exterior calculus and Bianchi closure};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.30, -0.55) rectangle (7.40, 4.42);
+
+    % Octahedron vertices
+    \coordinate (T) at (3.55, 3.72);
+    \coordinate (B) at (3.55, 0.42);
+    \coordinate (L) at (1.40, 2.07);
+    \coordinate (R) at (5.70, 2.07);
+    \coordinate (F) at (2.85, 1.56);
+    \coordinate (K) at (4.25, 2.58);
+
+    % Highlight two flux-carrying front faces adjacent to edge T-F (A_0 = 1)
+    \fill[twVioletTint, opacity=0.9] (T) -- (L) -- (F) -- cycle;
+    \fill[twEmeraldTint, opacity=0.9] (T) -- (F) -- (R) -- cycle;
+
+    % Back dashed edges
+    \draw[twZincRule, densely dashed, line width=0.7pt] (L) -- (K) -- (R);
+    \draw[twZincRule, densely dashed, line width=0.7pt] (T) -- (K) -- (B);
+
+    % Front edges
+    \draw[twZincInk, line width=0.8pt] (T) -- (L) -- (B) -- (R) -- (T);
+    \draw[twZincInk, line width=0.8pt] (L) -- (F) -- (R);
+    \draw[twZincInk, line width=0.8pt] (F) -- (B);
+
+    % Active flux-tube edge A_0 = 1 (thick blue arrow)
+    \draw[->, twBlue, line width=1.8pt] (T) -- (F);
+    \node[fill=white, inner sep=1pt, font=\tiny\bfseries, text=twBlue] at (3.08, 2.74) {$A_0 = 1$};
+
+    % Plaquette flux labels (+1 and -1 mod 3)
+    \node[font=\scriptsize\bfseries, text=twViolet, align=center] at (2.40, 2.40) {$B_1 = +1$\\{\tiny $\Phi = +2\pi/3$}};
+    \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (4.35, 2.15) {$B_2 = -1$\\{\tiny $\Phi = -2\pi/3$}};
+
+    % Vertices
+    \foreach \pt/\lbl/\pos in {T/$v_0$/above, B/$v_5$/below, L/$v_1$/left, R/$v_3$/right, F/$v_2$/below left, K/$v_4$/above right} {
+      \fill[twZincInk] (\pt) circle (2.2pt);
+      \node[\pos=1pt, font=\tiny, text=twZincInk] at (\pt) {\lbl};
+    }
+
+    % Bottom summary strip
+    \node[draw=twZincRule, fill=twZincTint, rounded corners=2pt, font=\scriptsize, text=twZincInk, align=center, text width=7.00cm, inner sep=3.2pt] at (3.55, -0.08) {$|V|=6,\; |E|=12,\; |F|=8,\; b_1(K^{(1)})=7,\; H_1(S^2;\mathbb{Z}_3)=0,\; \sum_f B_f = 0$};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Discrete gauge freezing versus exact octahedral calculus. (a)~All nine finite subgroups obey $\beta_f \Delta_G \in [0.77, 1.27]$ on four-dimensional $D_4$ triangular plaquettes, including $\Sigma(108)$, $\Sigma(216)$, and $\Sigma(648)$ inside $\Zring$, while dense LPS generators collapse $\Delta$ to $4.80 \times 10^{-6}$ and stay unfrozen. (b)~On a $24$-cell octahedral facet complex, a single link shift $A_0 = 1$ induces opposite $\pm 2\pi/3$ holonomies on its two incident triangles, preserving the exact discrete Bianchi sum $\sum_f B_f = 0 \pmod{3}$~\cite{vibe_0037,pollard2026repo}.}
+\label{fig:ch19-freezing-oct}
+\end{figure}
+
+Dual Peter--Weyl representation truncation provides a complementary path to continuous $SU(2)$ links without discrete freezing. Truncating each link Hilbert space at spin cutoff $N = 2 j_{\max}$ yields the exact closed-form edge dimension
+\begin{equation}
+\label{eq:ch19-pw-dim}
+\dim \mathcal{H}_{\mathrm{link}}(j_{\max}) = \sum_{k=0}^{2 j_{\max}} (k + 1)^2 = \frac{(2 j_{\max} + 1)(2 j_{\max} + 2)(4 j_{\max} + 3)}{6},
+\end{equation}
+evaluating to $1, 5, 14, 30, 55$ for $j_{\max} = 0, 1/2, 1, 3/2, 2$, with Clebsch--Gordan triangle admissibility forbidding three spin-$1/2$ links from meeting at a gauge-invariant trivalent vertex. On the $(2 j_{\max} + 1)$-dimensional single-plaquette character basis, a Rayleigh--Ritz sum-of-squares identity proves that the magnetic plaquette operator attains its sharp top eigenvalue $\lambda_{\max}(j_{\max}) = \cos(\pi / (2 j_{\max} + 2))$ on the positive eigenvector $u_k = \sin((k + 1)\pi / (2 j_{\max} + 2))$~\cite{pollard2026repo}. Although $\lambda_{\max}(j_{\max})$ converges strictly monotonically to $1$, every finite $j_{\max}$ retains an exact ultraviolet saturation floor $1 - \lambda_{\max} \ge 2 / (2 j_{\max} + 2)^2$, delaying saturation only as $\beta_{\mathrm{sat}} \sim j_{\max}^2$.
+
+\section{Quantum Links}
+\label{sec:ch19-qlm}
+
+Quantum-link models and D-theory pursue a third route: they keep exact continuous $SU(2)$ or $SU(3)$ gauge invariance on a finite-dimensional link Hilbert space by realizing link operators as bilinears of fermionic rishons and recovering continuum gauge fields through dimensional reduction from an extra fifth slab~\cite{brower1999}. On four-dimensional $D_4$ and square-plaquette lattices, exact diagonalization and formal verification reveal both exact continuous gauge symmetry and a sharp basis-invariant quantum Monte Carlo sign obstruction~\cite{pollard2026repo}.
+
+In the $SO(5)$ spinor quantum-link realization of $SU(2)$, each link carries a four-dimensional spinor space with exact left and right $su(2)$ generators satisfying $[G_v^a, P_{\square}] = 0$ on every $256$-dimensional four-edge square plaquette. Placing one spin-$1/2$ rishon per link enforces an exact even-link parity selection rule: an all-singlet physical state exists only when the total edge count $|E|$ is even, forcing zero singlets on the $7$-link two-square ladder. For $SU(3)$, the minimal $SU(6)$ three-rishon link space $\Lambda^3(\mathbb{C}^6)$ has dimension $20 = 1 + 9 + 9 + 1$, satisfies exact Gell--Mann commutation and $[L^a, R^b] = 0$, yields a $10$-dimensional singlet sector on a single $D_4$ triangle (ground gap $8.0$), and guarantees gauge invariance of both parallel-transported mesons $\psi_u^\dagger U_{uv} \psi_v$ and antisymmetric three-quark baryons $\varepsilon_{abc} q^a q^b q^c$.
+
+\begin{theorem}[Non-Stoquastic Cycle Obstruction and Elitzur Boundary]
+\label{thm:ch19-qlm-sign}
+For any real $n \times n$ Hamiltonian $H$ and invertible diagonal similarity $H'_{ij} = d_i H_{ij} d_j^{-1}$ ($d_i \neq 0$)~\cite{elitzur1975,frohlich1976,guth1980,frohlich1982,pollard2026repo}:
+\begin{enumerate}
+\item The off-diagonal matrix product around any closed even-length cycle $(c_0, \dots, c_{2m} = c_0)$ is invariant under all real diagonal similarities. Whenever $\prod_{t=0}^{2m-1} H_{c_t c_{t+1}} < 0$, no diagonal basis change can render $H$ stoquastic ($H'_{ij} \le 0$ for all $i \neq j$).
+\item On the $8 \times 8$ integer $SU(2)$ singlet Hamiltonian of the $3$-square open $SO(5)$ strip, the $4$-cycle $(0, 1, 2, 3)$ carries entries $(-8, +4, -4, -4)$ and product $-512 < 0$. On the $35$-dimensional singlet sector of the $SU(6)$ three-rishon $3$-triangle fan, $112$ frustrated $4$-cycles occur with witness product $-1280/81 < 0$ (sign energy gap $8.45 \times 10^{-3}$ versus $0$ on the Abelian $U(1)$ control).
+\item Every real vector $v$ obeys the stoquastic-majorant bound $|v|^T H_{\mathrm{abs}} |v| \le v^T H v$ (where $(H_{\mathrm{abs}})_{ij} = -|H_{ij}|$ for $i \neq j$), forcing exponential thermal sign decay
+\begin{equation}
+\label{eq:ch19-sign-decay}
+\frac{Z(\beta)}{Z_{\mathrm{abs}}(\beta)} \le N\, e^{-\beta (E_0 - E_{0,\mathrm{abs}})}
+\end{equation}
+whenever non-stoquasticity lifts the true ground energy strictly above the majorant floor ($E_0 > E_{0,\mathrm{abs}}$).
+\item Local gauge invariance forces exact Elitzur vanishing $\langle U_e \rangle = 0$ on finite $Q_8 < SU(2)$ lattices for every real $\beta$, blocking direct application of the five-dimensional global $O(5)$ Fr\"ohlich--Simon--Spencer infrared magnetization bound ($\beta > 5 I_5 \approx 0.578$, contrasted with two-dimensional Mermin--Wagner logarithmic divergence) and separating Abelian four- and five-dimensional $U(1)$ Villain monopole Peierls stiffness from an open five-dimensional non-Abelian Coulomb proof.
+\end{enumerate}
+\end{theorem}
+
+Dynamical gauge links also reproduce the qualitative hadronic spectrum expected of confining gauge theories~\cite{wilson1974,creutz1979}. On four-dimensional $D_4$ pure $SU(3)$ ensembles, variational generalized-eigenvalue (GEVP) correlators extract the scalar $0^{++}$ glueball at $m(0^{++})/\sqrt{\sigma} \approx 2.65$ while cutting static-potential rotational anisotropy RMS by $4.51\times$ relative to hypercubic $\mathbb{Z}^4$~\cite{pollard2026repo}. Coupling dynamical $S = 1/2$ link registers to Jordan--Wigner fermions enforces exact Gauss commutation $[H_{\mathrm{dyn}}, G_v] = 0$, generates strict matter-gauge entanglement (Segre determinant $|\sin(2\theta)|/2 > 0$, versus identically zero for static background fields), binds mesons strictly under positive string tension $\sigma > 0$ via Sylvester positive-definiteness, and exhibits an exact dynamical string-breaking threshold at $r_{\mathrm{sb}} = 2 m / \sigma$ with avoided-crossing gap $2|V_{\mathrm{sb}}|$ replacing the unbounded linear string of quenched approximations.
+
+\section{Octahedral Electromagnetism}
+\label{sec:ch19-em}
+
+While non-Abelian continuum unification on the bare rule remains an open frontier, all five classical and quantum benchmarks of Abelian electromagnetism close cleanly through minimal link extensions adapted directly to the $24$-cell and its flat horosphere $\Husk$~\cite{vibe_0018,vibe_0019,pollard2026repo}.
+
+The first layer lives directly on the boundary of a single $24$-cell octahedral facet ($|V| = 6$, $|E| = 12$, $|F| = 8$, Euler characteristic $\chi = 2$), illustrated in Figure~\ref{fig:ch19-freezing-oct}(b). Over $GF(3)$, the cellular boundary maps $\partial_1$ and $\partial_2$ satisfy $\partial_1 \circ \partial_2 = 0$, with one-skeleton cycle rank $b_1(K^{(1)}) = 7$ and trivial closed-sphere homology $H_1(S^2; \mathbb{Z}_3) = 0$ ($\ker \partial_1 = \operatorname{im} \partial_2$). Every link potential $A \in GF(3)^{12}$ produces plaquette fluxes $B_f = (\partial_2^T A)_f$ obeying the exact discrete magnetic Bianchi identity $\sum_{f=1}^8 B_f = 0 \pmod{3}$, while all eight plaquette shifts and all twelve covariant matter-link hops commute exactly with vertex Gauss generators. Activating one minimal $\mathbb{Z}_3$ link register lifts the bare line-parity obstruction of Chapter~\ref{ch:obstructions-and-links} immediately, allowing single excitations to turn $90^\circ$ corners with probability $P_T(\pi/6) = 1/16$.
+
+Passing from $\mathbb{Z}_3$ (minimal nonzero plaquette gap $1 - \cos(2\pi/3) = 3/2$) along the compact $\mathbb{Z}_N \to U(1)$ sequence drives the magnetic holonomy gap to zero quadratically,
+\begin{equation}
+\label{eq:ch19-zn-u1}
+0 \le 1 - \cos\!\left(\frac{2\pi}{N}\right) = 2\sin^2\!\left(\frac{\pi}{N}\right) \le 2\left(\frac{\pi}{N}\right)^2 \longrightarrow 0,
+\end{equation}
+recovering continuous $U(1)$ Maxwell curl-curl waves with two massless transverse polarizations propagating at unit speed $c = 1$.
+
+Static electrostatics inherits the full rotational advantage of the $24$-cell root system proved in Chapter~\ref{ch:dock}. Restricting the four-dimensional $D_4$ lattice Green's function to the static $k_4 = 0$ horosphere sector cancels the leading $O(1/r^3)$ hypercubic anisotropy identically, leaving
+\begin{equation}
+\label{eq:ch19-coulomb}
+G_{D_4}(r) = \frac{1}{24\pi r} + \frac{A(\hat{r})}{r^5} + O(r^{-7}),
+\end{equation}
+verified across $64^3$ to $256^3$ periodic tori with exact like-charge repulsion, opposite-charge attraction, and Peierls test-charge acceleration.
+
+Topological interference closes identically in both discrete and continuous phases~\cite{aharonovbohm1959}. Threading a static unit link shift $A_0 = 1$ through the $6$-vertex octahedral $GF(3)$ automaton creates two opposite $\pm 2\pi/3$ plaquette holonomies (Figure~\ref{fig:ch19-freezing-oct}(b)) and induces a strictly gauge-invariant dynamical probability shift ($> 0.1$) relative to zero-flux and pure-gauge controls. On compact $U(1)$ rings, covariant quantum walks return identically at flux $\Phi = 2\pi$ (error $< 10^{-9}$) and split destructively at $\Phi = \pi$.
+
+\section{Hall Quantization}
+\label{sec:ch19-hall}
+
+The final electromagnetic benchmark couples dynamical currents directly to quantized magnetic bands and topological transverse transport on two-dimensional slices of the flat horosphere $\Husk$~\cite{pollard2026repo}. Rather than inserting an external background field by hand, a conserved perimeter sheet current $J_0$ circulating around an $L_x \times L_y$ slab ($\nabla \cdot J = 0$ at every site) dynamically solves the exact discrete Ampere--Maxwell curl equation $(\nabla \times B)_e = J_e$ with uniform interior plaquette flux $B = J_0$ and exact discrete two-dimensional Stokes circulation.
+
+In Landau gauge at rational flux $\Phi = 2\pi p / q$ per plaquette ($\gcd(|p|, q) = 1$), magnetic translations obey the projective Weyl algebra $T_x T_y = e^{i 2\pi p / q} T_y T_x$ and commute across a $q$-site magnetic unit cell ($[T_x^q, T_y] = 0$), splitting the spectrum into $q$ magnetic subbands with exact Landau-level degeneracy $N_\Phi = (p/q) L_x L_y$. In the small-flux limit, bulk energies follow the uniform harmonic Landau ladder $E_n(\Phi) = -4 t + t(2n + 1)\Phi$ with spacing $\Delta E = 2 t \Phi > 0$, confirmed numerically by a dynamical Coulomb-gauge solver ($\max |\nabla \cdot A| \le 7.6 \times 10^{-14}$, linear peak scaling $R^2 = 0.9994$ against boundary current $J$ versus the $J = 0$ null control).
+
+\begin{theorem}[FHS Chern Quantization and Diophantine Hofstadter Gaps]
+\label{thm:ch19-chern-tknn}
+On any finite discrete two-dimensional $\Husk$ Brillouin torus $T^2 = \mathbb{Z}_{N_x} \times \mathbb{Z}_{N_y}$ with unit-modulus Bloch overlap links $U_x(k), U_y(k)$ and Fukui--Hatsugai--Suzuki (FHS) plaquette product $U_P(k) = U_x(k) U_y(k + e_x) U_x^*(k + e_y) U_y^*(k)$~\cite{pollard2026repo}:
+\begin{enumerate}
+\item Under arbitrary momentum-space $U(1)$ gauge changes $U_\mu'(k) = g^*(k) U_\mu(k) g(k + e_\mu)$ ($|g(k)| = 1$), every plaquette is strictly invariant, $U_P'(k) = U_P(k)$, and the torus product collapses identically to $\prod_{k \in T^2} U_P(k) = 1$.
+\item Consequently, any principal-branch lattice Berry curvature $F(k) \in \mathbb{R}$ obeying $e^{i F(k)} = U_P(k)$ satisfies $\sum_{k \in T^2} F(k) = 2\pi C$ for an exact integer Chern number $C \in \mathbb{Z}$, quantizing the Thouless--Kohmoto--Nightingale--den~Nijs (TKNN) Hall conductance to
+\begin{equation}
+\label{eq:ch19-tknn}
+\sigma_{xy} = \frac{1}{2\pi}\left(\sum_{k \in T^2} F(k)\right)\frac{e^2}{h} = C\,\frac{e^2}{h},
+\end{equation}
+with exact flux-reversal antisymmetry $C(-\Phi) = -C(\Phi)$ and zero-flux time-reversal vanishing $C(0) = 0$.
+\item For every coprime rational flux $p/q$ and gap index $r \in \{1, \dots, q-1\}$, the Diophantine Hofstadter gap-labeling relation $r = s_r q + t_r p$ admits a unique integer solution $(s_r, t_r)$ inside the fundamental window $2|t_r| < q$, flips sign under $p \mapsto -p$, and forces exact zero-sum band telescoping $\sum_{b=0}^{q-1} C_b = 0$ (certifying the primary subband Chern tables for $q = 3, 4, 5, 6, 8$).
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:ch19-em-closure} summarizes all five closed electromagnetic sectors alongside dynamical open-slab tests. On open cylinders across all eight rational flux sectors, all $24/24$ chiral edge-mode counts match the bulk gap Chern numbers $|N_L| = |C_{\mathrm{gap}}|$ identically, while dynamical real-space Bianco--Resta Kubo evaluations on finite current-sourced slabs reproduce quantized plateaus at $C = \pm 1$ ($\sigma_{xy} = 0.9995\,e^2/h$ at $\Phi = 1/6$ gap~$1$) and $C = \pm 2$ ($\sigma_{xy} = \pm 1.987\,e^2/h$ at $\Phi = \pm 1/8$ gap~$2$).
+
+\begin{table}[tb]
+\centering
+\caption{Complete five-sector Abelian electromagnetism closure across minimal $24$-cell and $\Husk$ link extensions~\cite{vibe_0018,vibe_0019,pollard2026repo}.}
+\label{tab:ch19-em-closure}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Sector & Substrate Extension & Verified Law and Negative Control \\
+\midrule
+Maxwell & Octahedral $GF(3)$ and $\mathbb{Z}_N \to U(1)$ & Exact Bianchi $\sum B_f = 0$, $H_1(S^2)=0$, $b_1=7$, $P_T = 1/16$, two transverse $c = 1$ modes \\
+\addlinespace[2pt]
+Coulomb & Static $k_4 = 0$ $D_4$ horosphere & Exact $O(1/r^3)$ cancellation: $G(r) = (24\pi r)^{-1} + A(\hat{r})/r^5$, like-repel / unlike-attract \\
+\addlinespace[2pt]
+Aharonov--Bohm & $GF(3)$ flux tube and $U(1)$ ring & Exact $2\pi/3$ octahedral shift ($>0.1$ vs $0$ pure gauge), $2\pi$ ring periodicity ($<10^{-9}$) \\
+\addlinespace[2pt]
+Landau Levels & Current-sourced 2D $\Husk$ slab & Exact $(\nabla \times B)_e = J_e$, $\nabla \cdot J = 0$, $N_\Phi = (p/q)L_x L_y$, $\Delta E = 2 t \Phi$ ($R^2 = 0.9994$) \\
+\addlinespace[2pt]
+Quantum Hall & 2D $\Husk$ Brillouin torus and slab & Exact FHS $C \in \mathbb{Z}$, TKNN $\sigma_{xy} = C e^2/h$, $24/24$ edge modes, Bianco--Resta $C = \pm 1, \pm 2$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\scopecard{Verification Anchor and Unification Boundary}{The subgroup freezing hierarchy, dense LPS generators, Peter--Weyl saturation ceiling, quantum-link sign obstructions, dynamical fermion-gauge binding, octahedral exterior calculus, and Brillouin-torus Hall quantization are formalized across \code{Vibe.\allowbreak QuenchedLorentz\allowbreak AndMicroscopicSelf3434}, \code{Vibe.\allowbreak HyperbolicDenseGauge\allowbreak AndDualPeterWeyl}, \code{Vibe.\allowbreak SO5QuantumLinkSign\allowbreak And5DCoulomb}, \code{Vibe.\allowbreak DynamicalQEC\allowbreak AndGaugeClosure}, \code{Vibe.\allowbreak DynamicalGauge\allowbreak 3D4DSU3}, \code{Vibe.\allowbreak DynamicalFermion\allowbreak GaugeBinding}, \code{Vibe.\allowbreak StandardModel\allowbreak Precision}, and \code{Vibe.\allowbreak MagneticChernHall\allowbreak AndHuskLandau3434}. Unifying continuous $SU(3) \times SU(2) \times U(1)$ gauge bosons with matter ripples inside one unmodified bare rule, proving an unconditional five-dimensional non-Abelian Coulomb phase, and proving the continuum four-dimensional Yang--Mills mass gap remain open.}
+
+With four-dimensional lattice reflection positivity, mass gaps, subgroup freezing, quantum-link obstructions, and discrete electromagnetism mapped out, Part~VII turns next to the broader algebraic scaffolding of relativistic field theory itself. Chapter~\ref{ch:formalized-qft} compiles scattering positivity, non-Abelian ghost cohomology, trace anomalies, local operator nets, and gravitational double copy inside one machine-checked kernel to expose exactly which algebraic hypotheses drive each law.

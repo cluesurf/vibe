@@ -1,0 +1,437 @@
+% =============================================================================
+% Chapter 18: Yang--Mills Mass Gaps
+% Target: ~7 pages
+% =============================================================================
+\chapter{Yang--Mills Mass Gaps}
+\chaptermark{Yang--Mills Mass Gaps}
+\label{ch:ym-mass-gap}
+
+Four-dimensional $D_4$ symmetry eliminates leading $O(a^2)$ rotational distortion from lattice wave equations and finite-order loop diagrams, yet rotational smoothness alone never builds a quantum gauge theory. Putting non-Abelian gauge links onto the triangular plaquettes of $D_4$ raises two sharper non-perturbative questions immediately~\cite{wilson1974,celmaster1982}. First, does a triangular-plaquette Euclidean Gibbs measure satisfy Osterwalder--Schrader reflection positivity so that it reconstructs a positive-definite physical Hilbert space at every coupling, or do slanted triangles leak negative-norm states across the reflection hyperplane? Second, can strong-coupling clustering and weak-coupling blocking be certified with zero floating-point shortcuts and zero uncontrolled truncations, while separating what is actually proved from the open continuum mass-gap problem?
+
+Every result in this chapter answers those questions constructively on four-dimensional $D_4$~\cite{osterwalder1978,dobrushin1985,balaban1985,pollard2026repo}. Geometric zero-straddling across a site hyperplane yields unconditional finite-volume $N$-point reflection positivity for all real couplings. Pure outward-rounded IEEE-754 interval arithmetic removes every floating-point anchor from higher-block $SU(2)$ and $SU(3)$ Dobrushin mass-gap bounds. Zero-background two-step linearized Balaban blocking establishes exact gauge intertwining and Schur-complement coercivity on the $24$-cell, while conditional reconstruction theorems and continuous-flow stall diagnostics mark the exact unbridged crossover separating fixed-spacing lattice bounds from four-dimensional continuum Yang--Mills theory~\cite{jaffe2006}.
+
+\intuitionbox{Mirrors Without Crossing Loops and Stars That Damp Noise}{To turn a four-dimensional statistical weight into quantum mechanics, a flat mirror hyperplane must divide every elementary force loop cleanly into one side or the other. If even one loop bridges strictly across the mirror, positive weights can produce negative state probabilities. On $D_4$, every nearest-neighbor step moves by at most one unit across the mirror, so no equilateral triangle can ever bridge it. Once positive probabilities are secured, bundling nearby gauge links into overlapping stars traps local noise at strong coupling so correlations decay exponentially with distance, while fixing a spanning tree at weak coupling eliminates flat gauge directions so coarse-graining preserves stiffness across two length scales.}
+
+\section{Zero-Straddling Positivity}
+\label{sec:ch18-rp}
+
+Reconstructing a positive-definite quantum state space from Euclidean lattice gauge theory hinges on a single geometric property of the lattice action. If no elementary plaquette connects a vertex strictly above the mirror plane to a vertex strictly below it, conditioning on links inside the mirror plane decouples the upper and lower half-spaces completely~\cite{osterwalder1973,osterwalder1978,frohlich1978}.
+
+Every site $x = (x_0, x_1, x_2, x_3) \in D_4$ satisfies the integer parity rule $x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2}$. Every nearest-neighbor root edge $(x, y)$ has squared Euclidean length two, and the site-hyperplane mirror $\theta$ negates the Euclidean time coordinate:
+\begin{equation}
+\label{eq:ch18-d4-mirror}
+\|x - y\|^2 = \sum_{\mu=0}^{3} (x_\mu - y_\mu)^2 = 2,
+\qquad
+\theta(x_0, x_1, x_2, x_3) = (-x_0, x_1, x_2, x_3).
+\end{equation}
+Because the remaining three squared coordinate differences are nonnegative integers, $(x_0 - y_0)^2 \le 2$ forces $|x_0 - y_0| \le 1$ on every edge. No nearest-neighbor link can jump from $x_0 \ge 1$ to $x_0 \le -1$, and because all three sides of an equilateral $D_4$ triangle $(u, v, w)$ have squared length two, no triangular plaquette can contain vertices on opposite sides of $x_0 = 0$.
+
+\begin{theorem}[Zero-Straddling $D_4$ Geometry]
+\label{thm:ch18-zero-straddling}
+Under the site-hyperplane reflection $\theta$ in~\eqref{eq:ch18-d4-mirror} on $D_4$~\cite{pollard2026repo}:
+\begin{enumerate}
+\item The map $\theta$ is an exact involution and Euclidean isometry preserving coordinate-sum parity, root edges, and equilateral triangles.
+\item Every root edge $(x, y)$ obeys $-1 \le x_0 - y_0 \le 1$, so every equilateral triangle lies wholly in $x_0 \ge 0$ or wholly in $x_0 \le 0$.
+\item All equilateral triangles partition into three disjoint sets (strictly upper, mirror-plane, strictly lower) with zero straddling triangles, where $\theta$ swaps strictly upper with strictly lower and fixes mirror-plane triangles.
+\item The $96$ undirected triangles incident to the origin split identically as $36$ strictly upper, $24$ mirror-plane, $36$ strictly lower, and $0$ straddling.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Direct evaluation of~\eqref{eq:ch18-d4-mirror} proves $\theta^2 = \mathrm{id}$, parity preservation, and Euclidean isometry. Nonnegativity of $(x_j - y_j)^2$ for $j \in \{1, 2, 3\}$ bounds $|x_0 - y_0| \le 1$, forbidding $u_0 > 0$ and $v_0 < 0$ inside any triangle. Exhaustive enumeration over all ordered root pairs $(r_1, r_2)$ with $r_1 \cdot r_2 = 1$ certifies the $(36, 24, 36, 0)$ origin-incident split.
+\end{proof}
+
+Independent enumeration on the reflection-symmetric box $[-2, 2]^4 \cap D_4$ confirms this partition globally across $313$ sites and $5{,}120$ equilateral triangles ($2{,}432$ upper, $256$ mirror-plane, $2{,}432$ lower, and $0$ straddling). Figure~\ref{fig:ch18-d4-rp} contrasts the zero-straddling geometry of genuine equilateral $D_4$ triangles against the immediate violation triggered when a non-root link of squared length four crosses the mirror plane.
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth, font=\footnotesize]
+  % Panel (a): Genuine equilateral unfolded geometry across x_0 = 0
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.15, 3.82) {(a) Site-hyperplane mirror $x_0 = 0$ on $D_4$};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.25, -0.45) rectangle (7.45, 3.55);
+
+    \fill[twEmeraldTint] (3.60, 0.56) rectangle (7.22, 3.16);
+    \fill[twVioletTint] (0.00, 0.56) rectangle (3.60, 3.16);
+
+    \draw[twBlue, line width=1.4pt] (3.60, 0.68) -- (3.60, 3.16);
+    \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=1.2pt] at (3.60, 3.34) {$x_0 = 0$};
+
+    % Genuine equilateral triangles of side length 1.768 cm (scale 1.25 * sqrt(2)):
+    % O = (3.60, 0.90), M1 = (3.60, 2.668), P1 = (5.131, 1.784), N1 = (2.069, 1.784)
+    \coordinate (O)  at (3.600, 0.900);
+    \coordinate (M1) at (3.600, 2.668);
+    \coordinate (P1) at (5.131, 1.784);
+    \coordinate (N1) at (2.069, 1.784);
+
+    \fill[twEmerald!18] (O) -- (P1) -- (M1) -- cycle;
+    \draw[twEmerald, line width=1.15pt] (O) -- (P1) -- (M1) -- cycle;
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (4.18, 1.98) {$S_+$};
+
+    \fill[twViolet!18] (O) -- (N1) -- (M1) -- cycle;
+    \draw[twViolet, line width=1.15pt] (O) -- (N1) -- (M1) -- cycle;
+    \node[font=\scriptsize\bfseries, text=twViolet] at (3.00, 1.98) {$\theta(S_+)$};
+
+    \draw[twBlue, line width=1.85pt] (O) -- (M1);
+    \node[font=\scriptsize\bfseries, text=twBlue, fill=twEmerald!18, inner sep=0.8pt, anchor=west] at (3.68, 1.44) {$S_0$};
+
+    \draw[twPink, dashed, line width=1.35pt] (N1) -- (P1);
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1.2pt] at (3.60, 0.24) {Non-root dashed link: $|\Delta x_0| = 2$ ($\|r\|^2 = 4$)};
+
+    \fill[twZincInk] (O) circle (2.2pt);
+    \node[font=\tiny, text=twZincInk, fill=white, inner sep=0.8pt, anchor=north] at (3.60, 0.80) {$(0,0,0,0)$};
+    \fill[twZincInk] (M1) circle (2.2pt);
+    \node[font=\tiny, text=twZincInk, fill=white, inner sep=0.8pt, anchor=south west] at (3.70, 2.70) {$(0,1,1,0)$};
+    \fill[twZincInk] (P1) circle (2.2pt);
+    \node[font=\tiny, text=twZincInk, fill=white, inner sep=0.8pt, anchor=west] at (5.20, 1.784) {$(+1,1,0,0)$};
+    \fill[twZincInk] (N1) circle (2.2pt);
+    \node[font=\tiny, text=twZincInk, fill=white, inner sep=0.8pt, anchor=east] at (2.00, 1.784) {$(-1,1,0,0)$};
+
+    \node[font=\scriptsize, text=twEmerald] at (6.52, 2.94) {$x_0 > 0$};
+    \node[font=\scriptsize, text=twViolet] at (0.68, 2.94) {$x_0 < 0$};
+    \node[font=\scriptsize, text=twZinc] at (3.60, -0.22) {Every solid $D_4$ edge has $\|r\|^2 = 2$, $|\Delta x_0| \le 1$};
+  \end{scope}
+
+  % Panel (b): Straddling antiferromagnetic countermodel
+  \begin{scope}[xshift=8.25cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.15, 3.82) {(b) Straddling countermodel $\langle(\Theta F)\cdot F\rangle_{\mathrm{cross}}$};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.25, -0.45) rectangle (7.45, 3.55);
+
+    \fill[twPinkTint] (0.90, 0.38) rectangle (6.95, 2.68);
+    \draw[twZinc, ->, line width=0.7pt] (0.90, 2.68) -- (7.08, 2.68);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (7.10, 2.68) {$\gamma$};
+    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.38) -- (0.90, 3.30);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.98, 3.24) {$\langle(\Theta F)\cdot F\rangle$};
+
+    \foreach \x/\lbl in {2.85/1, 4.85/2, 6.85/3} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.38) -- (\x, 3.12);
+      \draw[twZinc, line width=0.5pt] (\x, 2.62) -- (\x, 2.74);
+      \node[font=\scriptsize, text=twZinc, fill=white, inner sep=0.6pt] at (\x, 2.90) {\lbl};
+    }
+    \foreach \y/\lbl in {0.58/-1.0, 1.63/-0.5, 2.68/0.0} {
+      \draw[twZincRule, line width=0.4pt] (0.90, \y) -- (6.85, \y);
+      \draw[twZinc, line width=0.5pt] (0.84, \y) -- (0.96, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.80, \y) {\lbl};
+    }
+
+    \draw[twPink, line width=1.45pt]
+      (0.90, 2.680) -- (1.39, 2.165) -- (1.88, 1.710) -- (2.36, 1.347) --
+      (2.85, 1.081) -- (3.85, 0.780) -- (4.85, 0.656) -- (5.85, 0.608) -- (6.85, 0.590);
+    \fill[twPink] (2.85, 1.081) circle (2.3pt);
+    \draw[twZinc, dotted, line width=0.75pt] (2.85, 2.68) -- (2.85, 1.081);
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt, anchor=west] at (3.12, 1.32) {$\gamma = 1$: $-0.7616 < 0$};
+    \node[font=\scriptsize, text=twEmerald, anchor=east] at (6.92, 3.22) {OS-positive half-plane ($\ge 0$)};
+    \node[font=\scriptsize, text=twZinc] at (3.60, -0.22) {Straddling cross-coupling forces negative norm};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Geometric mechanism of $D_4$ site-hyperplane reflection positivity. (a)~Unfolded isometric view of the two equilateral $D_4$ triangles $(0,0,0,0)$--$(0,1,1,0)$--$(\pm 1,1,0,0)$ sharing the mirror edge $S_0$ on $x_0 = 0$: every solid root edge carries exact length $\sqrt{2}$ ($|\Delta x_0| \le 1$) and never crosses the mirror, whereas the dashed non-root link $(2,0,0,0)$ of squared length $4$ creates a straddling triangle. (b)~Adding a reflection-symmetric straddling antiferromagnetic coupling $S_{\mathrm{cross}} = \gamma \sigma(u_+)\sigma(u_-)$ produces $\langle(\Theta F)\cdot F\rangle_{\mathrm{cross}} = -\tanh\gamma < 0$ for every $\gamma > 0$.}
+\label{fig:ch18-d4-rp}
+\end{figure}
+
+On any reflection-symmetric finite box $\Lambda = \Lambda_+ \cup \Lambda_0 \cup \theta(\Lambda_+)$ in $D_4$, Theorem~\ref{thm:ch18-zero-straddling} guarantees that no Wilson plaquette couples link variables strictly in $x_0 > 0$ directly to links strictly in $x_0 < 0$. Writing $u_- = \theta(U_-)$ for the reflected lower-half link variables, the Wilson action splits identically for every real coupling $\beta \in \mathbb{R}$ as
+\begin{equation}
+\label{eq:ch18-wilson-split}
+S(u_+, u_0, u_-) = \beta\bigl(S_+(u_+, u_0) + S_+(u_-, u_0) + S_0(u_0)\bigr).
+\end{equation}
+For any complex observable $F(u_+, u_0)$ supported in $x_0 \ge 0$, the anti-linear Osterwalder--Schrader reflection acts by $(\Theta F)(u_+, u_0, u_-) = \overline{F(u_-, u_0)}$. Given nonnegative invariant reference weights $\mu_+(u_+)$ and $\mu_0(u_0)$ on finite link-configuration or quadrature spaces, each strictly positive at some point, defining the conditioned half-space amplitude
+\begin{equation}
+\label{eq:ch18-half-amp}
+A_F(u_0) = \sum_{u_+} \mu_+(u_+)\, e^{-\beta S_+(u_+, u_0)}\, F(u_+, u_0)
+\end{equation}
+turns every $N$-point expectation into a manifest sum of squared moduli.
+
+\begin{theorem}[Finite-Volume $N$-Point OS Positivity and Converse]
+\label{thm:ch18-npoint-os}
+Under the hypotheses of~\eqref{eq:ch18-wilson-split}--\eqref{eq:ch18-half-amp} for every $\beta \in \mathbb{R}$~\cite{osterwalder1978,pollard2026repo}:
+\begin{enumerate}
+\item The partition function satisfies $Z_{\Lambda,\beta} = \sum_{u_0} \mu_0(u_0) e^{-\beta S_0(u_0)} \bigl(\sum_{u_+} \mu_+(u_+) e^{-\beta S_+(u_+, u_0)}\bigr)^2 > 0$, and every $N$-point product observable $F_N = O_1 \cdots O_N$ supported in $x_0 \ge 0$ obeys exact squared-modulus factorization
+\begin{equation}
+\label{eq:ch18-os-factor}
+Z_{\Lambda,\beta}\,\langle(\Theta F_N)\cdot F_N\rangle_{\Lambda,\beta}
+= \sum_{u_0} \mu_0(u_0)\, e^{-\beta S_0(u_0)}\, |A_{F_N}(u_0)|^2 \ge 0,
+\end{equation}
+with zero imaginary part.
+\item For any finite family $\{F_1, \dots, F_M\}$ supported in $x_0 \ge 0$, the normalized $M \times M$ OS Gram matrix $K_{ij} = \langle(\Theta F_i)\cdot F_j\rangle_{\Lambda,\beta}$ is Hermitian positive semidefinite, satisfies exact complex Cauchy--Schwarz $|\langle f, g\rangle_K|^2 \le \operatorname{Re}\langle f, f\rangle_K \operatorname{Re}\langle g, g\rangle_K$, and descends modulo its null space $\mathcal{N}_K = \{f : \langle f, f\rangle_K = 0\}$ to a strictly positive-definite physical Hilbert quotient $V/\mathcal{N}_K$.
+\item Conversely, adjoining the non-root $\Delta x_0 = 2$ link $(2,0,0,0)$ creates a straddling triangle across $x_0 = 0$, and a reflection-symmetric straddling coupling $S_{\mathrm{cross}} = \gamma\,\sigma(u_+)\sigma(u_-)$ ($\sigma \in \{\pm 1\}$) gives $Z(\gamma) = 2(e^{-\gamma} + e^\gamma) > 0$ yet strictly negative expectation $\langle(\Theta F)\cdot F\rangle_{\mathrm{cross}} = -\tanh\gamma < 0$ for all $\gamma > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Splitting $e^{-S}$ by~\eqref{eq:ch18-wilson-split} decouples $u_+$ and $u_-$ at fixed $u_0$, giving $Z_{\Lambda,\beta} > 0$ at $F \equiv 1$ and~\eqref{eq:ch18-os-factor} for arbitrary $F_N$. Applying~\eqref{eq:ch18-os-factor} to $G = \sum_i c_i F_i$ yields $c^* K c \ge 0$, Cauchy--Schwarz, and positive definiteness of $V/\mathcal{N}_K$. Summing $(u_+, u_-) \in \{\pm 1\}^2$ directly evaluates the straddling countermodel.
+\end{proof}
+
+Because reflection positivity holds for every real coupling without link-splitting tricks, every finite-volume $D_4$ gauge ensemble sits inside a bona fide positive-definite physical state space. Direct numerical audits on complex matrix ensembles in $SU(2)$ and $SU(3)$ across five couplings $\beta \in \{-0.5, 0.0, 0.317, 0.601, 2.5\}$ confirm all ten $4 \times 4$ multi-point ($1$-point through $4$-point) Gram matrices are positive semidefinite to machine precision (factorization error $\le 1.60 \times 10^{-14}$, Hermiticity error $\le 6.68 \times 10^{-16}$), with direct unclamped non-Abelian minimum eigenvalues $3.738 \times 10^{-3}$ for $SU(2)$ and $3.635 \times 10^{-3}$ for $SU(3)$.
+
+\section{Witten Spectral Control}
+\label{sec:ch18-witten}
+
+Securing a positive-definite state space does not yet establish a mass gap above the vacuum. Proving exponential correlation decay through block Dobrushin uniqueness requires a rigorous lower bound on the spectral gap of every conditional single-link and hub Gibbs distribution on compact Lie groups, and those bounds must survive without hidden floating-point error or omitted quadratic terms~\cite{dobrushin1968,witten1982,alefeld2000}.
+
+For a smooth potential $V$ on a compact Lie group $G$ with normalized Haar measure $d\mu_0$, the unitary Doob map $u = Z_V^{1/2} e^{V/2} f$ transforms the weighted diffusion generator on $L^2(d\mu_V)$ ($d\mu_V = Z_V^{-1} e^{-V} d\mu_0$) into the unweighted $L^2(\mu_0)$ Witten--Schr\"odinger operator~\cite{witten1982}:
+\begin{equation}
+\label{eq:ch18-witten-op}
+H_V = -\Delta + W_V,
+\qquad
+W_V = \frac{1}{4}|\nabla V|^2 - \frac{1}{2}\Delta V.
+\end{equation}
+Under any $C^2$ potential shift $V \mapsto V + \delta V$, expanding $|\nabla(V + \delta V)|^2$ generates an exact quadratic perturbation term alongside the linear cross and Laplacian shifts:
+\begin{equation}
+\label{eq:ch18-witten-shift}
+W_{V + \delta V} - W_V = -\frac{1}{2}\Delta(\delta V) + \frac{1}{2}\langle\nabla V, \nabla\delta V\rangle + \frac{1}{4}|\nabla\delta V|^2.
+\end{equation}
+Dropping the quadratic gradient piece $\frac{1}{4}|\nabla\delta V|^2$ invalidates Weyl eigenvalue perturbation at finite coupling. On the circle $S^1$ with $V \equiv 0$ and $\delta V(\theta) = c\cos\theta$, $\delta V''(\pi/2) = 0$ while $W_{\delta V}(\pi/2) = \frac{1}{4}c^2 > 0$. Exact $41$-mode Fourier diagonalization demonstrates that at $c = 4$, the true spectral shift $|\lambda_1 - 1| = 2.3342$ already exceeds the naive linear estimate $c/2 = 2.0000$, while remaining strictly inside the exact quadratic Weyl envelope $\frac{1}{2}c + \frac{1}{4}c^2$ and above the Holley--Stroock oscillation floor $e^{-\operatorname{osc}(\delta V)}$~\cite{holley1987}.
+
+Inside a finite Peter--Weyl basis with Gram matrix $G$, certifying $\lambda_1(H_V) \ge \mu$ without trusting floating-point eigenvectors or backward-error residuals rests on two purely algebraic matrix certificates~\cite{rump2006,higham2002}.
+
+\begin{theorem}[Hermitian Cholesky and Rank-One Deflation Soundness]
+\label{thm:ch18-cholesky-deflation}
+Let $A, G \in \mathbb{C}^{n \times n}$ be Hermitian, $v \in \mathbb{C}^n$ arbitrary, and $c, \mu \in \mathbb{R}$~\cite{pollard2026repo}.
+\begin{enumerate}
+\item If $A = L L^*$ for lower-triangular $L$ with real strictly positive diagonal pivots $L_{ii} > 0$, then $A$ is strictly positive definite ($\operatorname{Re}(x^* A x) > 0$ for all $x \ne 0$).
+\item If the rank-one deflated matrix $M_{\mathrm{def}} = A - \mu G + c\, v v^*$ is strictly positive definite, then every nonzero $x \in \mathbb{C}^n$ orthogonal to $v$ ($v^* x = 0$) obeys $\mu\operatorname{Re}(x^* G x) < \operatorname{Re}(x^* A x)$, regardless of how the untrusted witness vector $v$ was computed.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Setting $y = L^* x$ yields $x^* A x = \sum_k |y_k|^2 \ge 0$. Vanishing forces $y = 0$, and backward induction using $L_{kk} > 0$ forces $x = 0$. For any $x \ne 0$ with $v^* x = 0$, $0 < \operatorname{Re}(x^* M_{\mathrm{def}} x) = \operatorname{Re}(x^* A x) - \mu\operatorname{Re}(x^* G x)$.
+\end{proof}
+
+Theorem~\ref{thm:ch18-cholesky-deflation} lets the entire $SU(2)$ and $SU(3)$ spectral-gap pipeline execute in $100\%$ pure outward-rounded IEEE-754 interval arithmetic ($[\mathrm{lo}, \mathrm{hi}]$) with zero floating-point-anchored steps~\cite{alefeld2000}. On $SU(2) \cong S^3$ equipped with the chordal $\mathbb{R}^4$ metric $d(u, v) = \|u - v\|_{\mathbb{R}^4}$, pure-interval Cholesky across $2{,}560$ subintervals of $\kappa \in [0, 1.25]$ certifies $\lambda_1 \ge 2.999$ with minimum interval pivot lower bound $6.338 \times 10^{-4} > 0$. On $SU(3)$, exact dyadic basis polynomials assemble the $K = 2$ Peter--Weyl subspace ($\dim = 155$) via pure-interval Weingarten integrals and Bars--Green determinants~\cite{bars1980} while keeping every nonzero sparse operator entry with zero magnitude truncation. Gershgorin enclosure confirms the Loewner Gram bound
+\begin{equation}
+\label{eq:ch18-loewner-gram}
+1 - 5 \times 10^{-13} \le \lambda_{\min}(G^{-1})_{\mathrm{lo}} \le \|G\|_{\mathrm{ub}} \le 1,
+\qquad
+M^* G^{-1} M \succeq \lambda_{\min}(G^{-1})_{\mathrm{lo}}\, M^* M,
+\end{equation}
+and evaluating three-variable Schur polynomials through the nonnegative $U(3) \to U(2) \times U(1)$ Gelfand--Tsetlin branching recurrence eliminates Jacobi--Trudi subtraction cancellation, holding relative interval widths below $10^{-11}$ across every Hermitian Cholesky pass.
+
+\section{Higher-Block Contraction}
+\label{sec:ch18-dobrushin}
+
+With local conditional spectral gaps certified in pure interval arithmetic, the remaining strong-coupling bottleneck is purely combinatorial: how many neighboring links pull on a single gauge variable, and how sharply can multi-link block integration damp that influence? Choosing the right block geometry on $D_4$ widens the certified mass-gap window directly without discarding any inter-arm coupling~\cite{dobrushin1985,weitz2005}.
+
+Every nearest-neighbor edge of $D_4$ participates in $8$ equilateral triangles and shares a plaquette with $16$ neighboring links ($32$ unoriented triangles per site). Fixing one-dimensional axial gauge along $F = (0, 0, 1, 1)$ freezes all links parallel to $\pm F$ to the identity and partitions the remaining active directions into three orthogonal $U$-classes ($r \cdot F = 0$) and eight tilted $R$-classes ($|r \cdot F| = 1$). That exact gauge choice cuts the leading single-link Perron valence strictly along the chain~\cite{pollard2026os}
+\begin{equation}
+\label{eq:ch18-valence-chain}
+16 \;>\; 4 + 4\sqrt{7} \approx 14.583 \;>\; 12 \;>\; \frac{7 + \sqrt{209}}{2} \approx 10.728,
+\end{equation}
+moving from unfixed single links ($16$) to axial-fixed single links ($4 + 4\sqrt{7}$), five-link diamonds ($12$), and nine-link independent four-triangle stars $B_9$ ($10.728$), well above the $24$-cell single-link Bakry--\'Emery benchmark $\beta_{\mathrm{BE}} = 1/(4\sqrt{7}) \approx 0.0945$~\cite{bakry1985}.
+
+Integrating only four arms in $B_9$ still leaves direct $O(\beta)$ hub externals. Enlarging the $U$-class block to the seventeen-link star $B_{17}(U)$ wraps the hub $e_0$ in all eight opposite apices of its triangles (forming a three-cube $Q_3$ with $16$ $R$-spokes, $4$ frozen $F$ edges, and $8$ active $U$ cube edges), reducing direct hub externals to zero and yielding $(80\, U, 64\, R)$ spoke externals with exact coupled amplification
+\begin{equation}
+\label{eq:ch18-amp-b17}
+\mathcal{A}_{16}(c) = \frac{1 - c}{1 - 4c},
+\qquad
+\mathcal{A}_{16}(c) - \frac{1}{1 - 3c} = \frac{3c^2}{(1 - 3c)(1 - 4c)} > 0.
+\end{equation}
+Every spoke retains internal degree $4$ ($1$ arm partner plus $3$ cube neighbors), so~\eqref{eq:ch18-amp-b17} strictly exceeds the invalid $3$-regular cube heuristic $(1 - 3c)^{-1}$ while interpolating the hub coupling with zero Migdal--Kadanoff truncation. In the pure-interval $SU(3)$ $B_{17} + B_9$ audit, this raises the certified ceiling cleanly from $B_9$'s $\beta_D = 0.589$ to $\beta_D = 0.601$ ($\rho_{\mathrm{hi}} = 0.995359$, $m_D \ge 0.002326$, first failure at $0.602$ with $1.001835$, across $128{,}726$ spoke boxes, $373$ hub boxes, and $2{,}141{,}040$ pure-interval Cholesky passes).
+
+Leaving the $R$-class row on single-link $B_9$ ($12$ direct $O(\beta)$ externals) still saturated Row~$1$ of Weitz's $2 \times 2$ contraction matrix $C$ at $SU(2)$ $\beta = 0.317$ and $SU(3)$ $\beta = 0.601$. Exhaustive verification over the $24$ $D_4$ roots constructs two higher-block geometries with zero truncation~\cite{pollard2026repo}:
+\begin{itemize}
+\item The \textbf{coupled $13$-link star $S_{13}(R)$} (identical across all $8$ $R$-directions) surrounds an $R$-hub $r_0$ with $6$ two-link arms ($6$ $U$-arms and $6$ $R$-arms) joined in a $2$-regular bipartite $C_6$ inter-arm cycle with zero internal frozen triangles. Hub externals drop from $12$ to $(0\, U, 2\, R)$, leaving $(18\, U, 114\, R)$ arm externals and exact $12 \times 12$ amplification $(1 - c)/(1 - 3c)$ (strictly exceeding $(1 - 2c)^{-1}$ by $2c^2/((1 - 2c)(1 - 3c))$).
+\item The \textbf{cube-completed $25$-link star $B_{25}(U)$} (identical across all $3$ $U$-directions) adjoins the $8$ active $U$ cube edges to $B_{17}(U)$, dropping direct spoke $U$-externals from $80$ to $48$ while adding $(0\, U, 96\, R)$ three-hop externals eliminated rigorously by $W_1$ data processing, with exact $24 \times 24$ amplification $(1 - c)/(1 - 4c - 8c^2)$.
+\end{itemize}
+Assembling the outward-rounded block influences into Weitz's $2 \times 2$ contraction bound $C w \le \rho_{\mathrm{hi}} w$ yields lattice mass gap $m_D = -\frac{1}{2}\ln\rho_{\mathrm{hi}} > 0$ and geometric decay $\sum_j (C^n)_{ij} w_j \le e^{-2 n m_D} w_i$~\cite{weitz2005}. Table~\ref{tab:ch18-dobrushin-ladder} records the complete post-upgrade pure-interval ladder for both $SU(2)$ and $SU(3)$.
+
+\begin{table}[tb]
+\centering
+\caption{Zero-truncation pure outward-rounded IEEE-754 interval Dobrushin mass-gap ladder on four-dimensional $D_4$~\cite{pollard2026repo}. Every $SU(2)$ bound uses the chordal $\mathbb{R}^4$ metric and $2{,}560$-bin $S^3$ Cholesky, and every $SU(3)$ bound uses zero-drop $K = 2$ Peter--Weyl assembly and pure-interval Hermitian Cholesky (aggregate $2{,}233{,}961$ passes in the higher-block sweep, zero floating-point anchors).}
+\label{tab:ch18-dobrushin-ladder}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Group & Block Pairing & Certified $\beta_D$ & Bound $c_{\mathrm{hi}}$ & $\rho_{\mathrm{hi}}$ & $m_D$ Lower & First Fail ($\rho_{\mathrm{hi}}$) \\
+\midrule
+$SU(2)$ & $24$-cell Bakry--\'Emery & $0.0945$ & $0.02363$ & $< 1$ & $> 0$ & -- \\
+$SU(2)$ & $B_9$ four-triangle star & $0.311$ & $0.07775$ & $0.999+$ & $> 0$ & $0.312$ \\
+$SU(2)$ & $B_{17}(U) + B_9(R)$ & $0.317$ & $0.07925$ & $0.998992$ & $5.04 \times 10^{-4}$ & $0.318$ \\
+$SU(2)$ & $B_{25}(U) + S_{13}(R)$ & $0.323$ & $0.08075$ & $0.989846$ & $5.103 \times 10^{-3}$ & $0.324$ ($1.001590$) \\
+$SU(2)$ & $B_{17}(U) + S_{13}(R)$ & $\mathbf{0.325}$ & $0.08125$ & $0.995558$ & $2.226 \times 10^{-3}$ & $0.326$ ($1.007122$) \\
+\midrule
+$SU(3)$ & $B_9$ four-triangle star & $0.589$ & $0.07443$ & $0.966044$ & $1.727 \times 10^{-2}$ & $0.590$ \\
+$SU(3)$ & $B_{17}(U) + B_9(R)$ & $0.601$ & $0.07621$ & $0.995359$ & $2.326 \times 10^{-3}$ & $0.602$ ($1.001835$) \\
+$SU(3)$ & $B_{25}(U) + S_{13}(R)$ & $0.606$ & $0.07702$ & $0.998242$ & $8.798 \times 10^{-4}$ & $0.607$ ($1.007639$) \\
+$SU(3)$ & $B_{17}(U) + S_{13}(R)$ & $\mathbf{0.607}$ & $0.07716$ & $0.992964$ & $3.530 \times 10^{-3}$ & $0.608$ ($1.001478$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Comparing $B_{17}(U) + S_{13}(R)$ directly against $B_{25}(U) + S_{13}(R)$ exposes an exact combinatorial trade-off on $D_4$: replacing $B_9$ on Row~$1$ by $S_{13}(R)$ lifts both pairings strictly past the prior $B_{17}$ ceilings, yet closing the $8$ cube edges in $B_{25}$ shifts $32$ $U$-externals into $96$ three-hop $R$-externals and raises internal amplification, so $B_{17}(U) + S_{13}(R)$ leads by $+0.002$ in $SU(2)$ ($\beta_D = 0.325$) and $+0.001$ in $SU(3)$ ($\beta_D = 0.607$). Both ceilings cross unity cleanly one grid step higher ($0.326$ and $0.608$). As a sharp negative control, Abelian four-dimensional $U(1)$ at $\beta = 0.325$ has exact single-link sensitivity $c = \beta/2 = 0.1625$, producing single-link $\rho = 2.3697 > 1$ and $S_{13}$ lower bound $2c + 114c^2/(1 - 3c) = 6.1988 > 1$. Positive group-manifold curvature in $SU(2)$ and $SU(3)$ is therefore structurally required for the strong-coupling contraction window. Figure~\ref{fig:ch18-coupling-axis} displays the full coupling axis for both gauge groups.
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth, font=\footnotesize]
+  % Outer frame
+  \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.30, -0.55) rectangle (15.60, 5.25);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.00, 4.88) {Four-dimensional $D_4$ gauge coupling axis: certified strong-coupling stars vs.\ open crossover vs.\ weak-coupling UV};
+
+  % --- Track 1: SU(2) ---
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.05, 3.92) {$SU(2)$};
+
+  % Bars for SU(2): [1.40 .. 6.20] certified, [6.20 .. 11.40] open crossover, [11.40 .. 15.10] UV
+  \fill[twEmerald!20] (1.40, 3.55) rectangle (6.20, 4.25);
+  \fill[twPinkTint]   (6.20, 3.55) rectangle (11.40, 4.25);
+  \fill[twBlueTint]   (11.40, 3.55) rectangle (15.10, 4.25);
+  \draw[twZincInk, line width=0.75pt] (1.40, 3.55) rectangle (15.10, 4.25);
+  \draw[twEmerald, line width=1.4pt] (6.20, 3.44) -- (6.20, 4.36);
+  \draw[twBlue, line width=1.4pt]    (11.40, 3.44) -- (11.40, 4.36);
+
+  % Internal ladder ticks inside SU(2) certified region
+  \foreach \x/\lbl in {2.55/$\beta_{\mathrm{BE}}$, 4.15/$B_9$, 5.05/$B_{17}$, 5.65/$B_{25}$} {
+    \draw[twEmerald, densely dotted, line width=0.7pt] (\x, 3.55) -- (\x, 4.25);
+    \node[font=\tiny, text=twEmerald] at (\x, 4.44) {\lbl};
+  }
+  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (3.80, 3.90) {Pure-interval certified\\$B_{17}{+}S_{13}$ ($m_D > 0$)};
+  \node[font=\scriptsize\bfseries, text=twPink, align=center] at (8.80, 3.90) {Open Clay crossover window\\$[0.325,\; 18.5625]$};
+  \node[font=\scriptsize\bfseries, text=twBlue, align=center] at (13.25, 3.90) {Weak-coupling UV\\Linearized Balaban};
+
+  \node[font=\scriptsize, text=twZincInk] at (1.40, 3.24) {$0$};
+  \node[font=\scriptsize\bfseries, text=twEmerald] at (6.20, 3.24) {$\beta_D = 0.325$};
+  \node[font=\scriptsize\bfseries, text=twBlue] at (11.40, 3.24) {$\beta_{\mathrm{UV}} = 18.5625$};
+  \node[font=\scriptsize, text=twZincInk] at (15.10, 3.24) {$\infty$};
+
+  % --- Track 2: SU(3) ---
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.05, 1.82) {$SU(3)$};
+
+  \fill[twEmerald!20] (1.40, 1.45) rectangle (6.20, 2.15);
+  \fill[twPinkTint]   (6.20, 1.45) rectangle (11.40, 2.15);
+  \fill[twBlueTint]   (11.40, 1.45) rectangle (15.10, 2.15);
+  \draw[twZincInk, line width=0.75pt] (1.40, 1.45) rectangle (15.10, 2.15);
+  \draw[twEmerald, line width=1.4pt] (6.20, 1.34) -- (6.20, 2.26);
+  \draw[twBlue, line width=1.4pt]    (11.40, 1.34) -- (11.40, 2.26);
+
+  \foreach \x/\lbl in {3.40/$B_9$, 4.65/$B_{17}$, 5.45/$B_{25}$} {
+    \draw[twEmerald, densely dotted, line width=0.7pt] (\x, 1.45) -- (\x, 2.15);
+    \node[font=\tiny, text=twEmerald] at (\x, 2.34) {\lbl};
+  }
+  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (3.80, 1.80) {Pure-interval certified\\$B_{17}{+}S_{13}$ ($2.23\times 10^6$ Chol.)};
+  \node[font=\scriptsize\bfseries, text=twPink, align=center] at (8.80, 1.80) {Open Clay crossover window\\$[0.607,\; 49.500]$};
+  \node[font=\scriptsize\bfseries, text=twBlue, align=center] at (13.25, 1.80) {Weak-coupling UV\\Linearized Balaban};
+
+  \node[font=\scriptsize, text=twZincInk] at (1.40, 1.14) {$0$};
+  \node[font=\scriptsize\bfseries, text=twEmerald] at (6.20, 1.14) {$\beta_D = 0.607$};
+  \node[font=\scriptsize\bfseries, text=twBlue] at (11.40, 1.14) {$\beta_{\mathrm{UV}} = 49.500$};
+  \node[font=\scriptsize, text=twZincInk] at (15.10, 1.14) {$\infty$};
+
+  % Bottom universal OS positivity rail
+  \draw[twViolet, line width=1.05pt, <->] (1.40, 0.34) -- (15.10, 0.34);
+  \node[font=\scriptsize\bfseries, text=twViolet, fill=white, inner sep=2pt] at (8.25, 0.34) {Finite-volume $N$-point $D_4$ Osterwalder--Schrader reflection positivity holds across all $\beta \in \mathbb{R}$};
+  \node[font=\scriptsize, text=twZinc] at (7.65, -0.25) {Piecewise schematic scale. First Dobrushin failures occur at $\beta = 0.326$ for $SU(2)$ and $\beta = 0.608$ for $SU(3)$};
+\end{tikzpicture}%
+}
+\caption{Coupling phase axis for $SU(2)$ and $SU(3)$ Wilson lattice gauge theory on four-dimensional $D_4$. Finite-volume reflection positivity holds for every real coupling, pure-interval coupled-star contraction certifies $m_D > 0$ up to $\beta_D = 0.325$ ($SU(2)$) and $\beta_D = 0.607$ ($SU(3)$), linearized zero-background Balaban coercivity operates in the ultraviolet, and the shaded central crossover windows remain open.}
+\label{fig:ch18-coupling-axis}
+\end{figure}
+
+\section{Linearized Balaban Blocking}
+\label{sec:ch18-balaban}
+
+At weak coupling ($\beta \gg 1$), gauge fields fluctuate tightly around pure-gauge configurations and constructive control passes from strong-coupling clusters to multiscale block-spin renormalization~\cite{balaban1985,balaban1989}. Every result in this section is strictly scoped to the zero-background ($A_{\mathrm{bg}} = 0$) free Abelian linearized Maxwell quadratic Hessian on $D_4$ and the isolated $24$-cell. Extending multi-scale coercivity to non-Abelian non-zero backgrounds ($A_{\mathrm{bg}} \ne 0$) and all-scale large-field clusters remains open.
+
+Around one site of $D_4$, the $24$ nearest neighbors form a regular $24$-cell $C_{24}$ with $96$ edges and $96$ equilateral triangular faces whose boundary is a topological three-sphere ($H_1(S^3, \mathbb{Z}) = 0$). Fixing a $23$-edge rooted breadth-first spanning tree removes every redundant gauge degree of freedom without creating homological zero modes, leaving $73$ independent physical link variables $x \in \mathbb{R}^{73}$ and oriented triangular-face coboundary matrix $B_{\mathrm{phys}} \in \{-1, 0, +1\}^{96 \times 73}$. Greedy triangular-face peeling constructs a sparse integer left-inverse $W \in \{-1, 0, +1\}^{73 \times 96}$ satisfying $W B_{\mathrm{phys}} = I_{73}$ with $\|W\|_F^2 = 264$, proving algebraically by Cauchy--Schwarz that the $24$-cell Hessian $H_{24c} = B_{\mathrm{phys}}^\top B_{\mathrm{phys}}$ obeys the universal coercivity floor
+\begin{equation}
+\label{eq:ch18-24cell-floor}
+x^\top H_{24c} x = \|B_{\mathrm{phys}} x\|_2^2 \ge \frac{1}{264}\, \|x\|_2^2
+\qquad (\forall x \in \mathbb{R}^{73}).
+\end{equation}
+
+Passing from fine to coarse scales under Balaban Gaussian block-spin averaging with operators $Q_1 : W_0 \to W_1$ ($\|Q_1 v\|^2 \le \sigma_1^2 \|v\|^2$), $Q_2 : W_1 \to W_2$ ($\|Q_2 u\|^2 \le \sigma_2^2 \|u\|^2$), and stiffnesses $\gamma_1, \gamma_2 > 0$ preserves coercivity through an exact harmonic-resistance law.
+
+\begin{theorem}[Zero-Background Two-Step $D_4$ Balaban Coercivity]
+\label{thm:ch18-balaban-2step}
+For the zero-background ($A_{\mathrm{bg}} = 0$) linearized Maxwell quadratic form on four-dimensional $D_4$ and the axial-gauge $24$-cell~\cite{pollard2026repo}:
+\begin{enumerate}
+\item For any finite-dimensional quadratic form $H_0(v) \ge c_0 \|v\|^2$ ($c_0 > 0$), iterating $H_1(u) = \inf_v (H_0(v) + \gamma_1 \|Q_1 v - u\|^2)$ and $H_2(w) = \inf_u (H_1(u) + \gamma_2 \|Q_2 u - w\|^2)$ yields strict coercivity $H_2(w) \ge c_2 \|w\|^2$ with exact harmonic-resistance identity
+\begin{equation}
+\label{eq:ch18-harmonic-res}
+\frac{1}{c_1} = \frac{\sigma_1^2}{c_0} + \frac{1}{\gamma_1},
+\qquad
+\frac{1}{c_2} = \frac{\sigma_1^2 \sigma_2^2}{c_0} + \frac{\sigma_2^2}{\gamma_1} + \frac{1}{\gamma_2}.
+\end{equation}
+At $\sigma_1 = \sigma_2 = 1$ and $\gamma_1 = \gamma_2 = 8$, the universal $24$-cell floor $c_0 = 1/264$ maps cleanly to $c_1 = 8/2113$ and $c_2 = 4/1057$, while the optical gap $c_0 = 12$ maps to $c_1 = 24/5$ and $c_2 = 3$.
+\item On the finite torus $D_4 / 4 D_4$ ($4^4 \to 2^4 \to 1^4$), Voronoi blocking with weights $1$ (origin), $1/2$ ($24$ roots), and $1/8$ ($24$ norm-$4$ vectors) sums to $1 + 24(1/2) + 24(1/8) = 16$, exhibits exact zero aliasing across all $15$ nonzero cosets at both scales, and obeys exact two-step linear covariant gauge intertwining $Q_2 Q_1 d_0 = d_2 Q_{\mathrm{site}}^{(2)} Q_{\mathrm{site}}^{(1)}$ with gauge-orbit invariance at both steps.
+\item Conversely, any nonzero pure-gauge zero mode $v_0 \in \ker H_0$ remains an exact zero mode of both Schur complements ($H_{\mathrm{eff}}^{(1)}(Q_1 v_0) = 0$ and $H_{\mathrm{eff}}^{(2)}(Q_2 Q_1 v_0) = 0$), collapsing every positive coercivity bound $c > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), minimizing $c_0 \|v\|^2 + \gamma_1 \|Q_1 v - u\|^2$ over $\|v\|$ via Cauchy--Schwarz gives $c_1 = c_0\gamma_1/(c_0 + \gamma_1\sigma_1^2)$, and applying the same step to $H_1$ yields~\eqref{eq:ch18-harmonic-res}. Part~(2) holds by exact coset Fourier sums over $D_4/4D_4$ and commuting boundary maps. For part~(3), evaluating the infimum at $v = v_0$ and $u = Q_1 v_0$ forces $H_{\mathrm{eff}}^{(1)}(Q_1 v_0) = H_{\mathrm{eff}}^{(2)}(Q_2 Q_1 v_0) = 0$.
+\end{proof}
+
+Pure outward-rounded interval verification confirms both the positive blocking chain and its sharp gauge-fixing converse directly on the isolated $24$-cell without inverting floating-point matrices (Table~\ref{tab:ch18-balaban-table}). Under disjoint row-orthonormal $73 \to 24 \to 8$ block averaging, un-inverted $97 \times 97$ ($S_1$) and $105 \times 105$ ($S_2$) saddle-point block Cholesky factorizations certify $H_{\mathrm{eff}}^{(1)} - (8/2113) I_{24} \succ 0$ and $H_{\mathrm{eff}}^{(2)} - (4/1057) I_8 \succ 0$ directly. Removing even a single spanning-tree edge ($74$ active links) creates a pure-gauge coboundary zero mode that propagates across both blocking steps and triggers immediate rejection by pure-interval Cholesky at Steps $0$, $1$, and $2$.
+
+\begin{table}[tb]
+\centering
+\caption{Zero-background ($A_{\mathrm{bg}} = 0$) two-step linearized $D_4$ Balaban blocking and $24$-cell saddle-point Cholesky audit alongside large-field Peierls thresholds ($c_P = 1/36$)~\cite{pollard2026repo}.}
+\label{tab:ch18-balaban-table}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Channel & Scale / Structure & Verified Pure-Interval or Exact Output \\
+\midrule
+$D_4 / 4 D_4$ Voronoi blocking & $4^4 \to 2^4 \to 1^4$ ($256 \to 16 \to 1$) & Aliasing err.\ $0.0$ ($15/15$ cosets), intertwining err.\ $0.0$, Step~$2$ gap $3.000$ \\
+$24$-cell axial gauge ($73$ links) & $73 \to 24 \to 8$ Schur chain & $\lambda_{\min}$ climbs $0.046627 \to 0.060545 \to 0.085545$, floors $1/264 \to 8/2113 \to 4/1057$ \\
+$24$-cell saddle-point Cholesky & $97 \times 97$ ($S_1$), $105 \times 105$ ($S_2$) & Un-inverted pure-interval PD, min pivots $0.409341$ ($S_1$) and $0.210037$ ($S_2$) \\
+Broken-gauge control ($74$ links) & Omit $1$ spanning-tree edge & Zero mode survives Steps $0, 1, 2$ ($\lambda_{\min} \sim 10^{-16}$), interval Cholesky rejected \\
+Large-field Peierls onset & $24$-cell coordination / faces & $\beta(\ln 24) = 114.41$, $\beta(\ln 96) = 164.32$ (strictly above $\beta_{\mathrm{UV}}$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Outside the small-field domain, defeating $24$-cell vertex coordination entropy $\ln 24$ and triangular-face entropy $\ln 96$ at conservative action floor $c_P = 1/36$ requires $\beta(\ln 24) = 114.41$ and $\beta(\ln 96) = 164.32$. Both lie strictly above the one-loop weak-coupling benchmarks $\beta_{\mathrm{UV}} = 18.5625$ ($SU(2)$) and $\beta_{\mathrm{UV}} = 49.500$ ($SU(3)$), underlining how wide the constructive gap remains before non-Abelian all-scale stability is closed.
+
+\section{Conditional Continuum Reduction}
+\label{sec:ch18-continuum}
+
+Proving reflection positivity at every coupling, pure-interval mass gaps at strong coupling, and linearized coercivity at weak coupling still leaves the decisive continuum question open: what exact analytic inputs are sufficient to carry a lattice mass gap to the continuum limit $a \to 0^+$, and why do single continuous renormalization flows stall before reaching intermediate coupling? Formalizing both the conditional reduction and the flow obstructions clarifies the exact landscape of the Clay Millennium Yang--Mills problem~\cite{jaffe2006,osterwalder1975,tomboulis1983}.
+
+\begin{theorem}[Conditional Continuum Mass-Gap Reduction and Independence]
+\label{thm:ch18-conditional-clay}
+For families of finite-support reflection-positive lattice Schwinger kernels $(K_k, S_k, G_k)$ at lattice spacings $a_k \to 0^+$~\cite{pollard2026repo}:
+\begin{enumerate}
+\item Reflection-positive kernels form a closed cone under pointwise limits, any symmetric time-shift operator descends to a contraction on the Hilbert quotient $V/\mathcal{N}_K$, and every positive OS spectral correlator $S(t) = \sum_r w_r e^{-E_r t}$ ($E_r \ge m > 0$) obeys exact log-convexity $S((t_1 + t_2)/2)^2 \le S(t_1) S(t_2)$ and monotone effective-mass decay down to $m$.
+\item Combining Bolzano--Weierstrass diagonal compactness with McShane--Whitney equicontinuity, the pair of open hypotheses \emph{Uniform UV Stability} (uniform Schwinger bounds and non-triviality $G_k(0) - G_{\infty,k} \ge c_{\mathrm{amp}} > 0$) and \emph{Uniform Crossover Bridge} (lattice clustering $|G_k(n a_k) - G_{\infty,k}| \le C e^{-m n a_k}$ with $a_k$-independent $m > 0$) implies existence of a continuum subsequence $(K_{\mathrm{cont}}, S_{\mathrm{cont}}, G_{\mathrm{cont}})$ satisfying OS reflection positivity, strictly positive-definite $V/\mathcal{N}_{K_{\mathrm{cont}}}$, non-triviality, and continuum exponential clustering $|G_{\mathrm{cont}}(t) - G_{\mathrm{cont},\infty}| \le C e^{-m t}$ for every $t \ge 0$.
+\item Both hypotheses are strictly independent: a massless Abelian $U(1)$ Laplace-mixture kernel $1/(1 + t)^2$ satisfies Uniform UV Stability and OS positivity yet violates exponential clustering for every $C > 0$ and $m > 0$, whereas vanishing-amplitude ($a_k e^{-mt}$) and diverging-mass ($e^{-mt/a_k}$) sequences satisfy fixed-spacing clustering yet collapse trivially as $a_k \to 0^+$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Pointwise limits preserve nonnegativity of quadratic forms $f^* K_k f \ge 0$. Bracketing real $t \ge 0$ by $t - a_k < \lfloor t/a_k \rfloor a_k \le t$ transfers uniform lattice decay to continuum $t$, while Cantor diagonalization extracts a pointwise convergent subsequence. Direct evaluation verifies both countermodels.
+\end{proof}
+
+Two widely explored continuous-flow strategies for bridging the intermediate crossover window ($g \sim 1$) encounter sharp analytic walls that are also machine-checked on $D_4$~\cite{luscher2010,polchinski1984,bauerschmidt2019}. First, pushing the Wilson measure forward under L\"uscher's gradient flow $\Phi_t$ produces an effective action $S_t(v) = \beta S_0(u(v)) + \ln\det(D\Phi_t(u(v)))$ whose second derivative splits into bare, coordinate-pullback, and Jacobian pieces ($S_t'' = H_{\mathrm{bare}}^{\mathrm{push}} + H_{\mathrm{coord}}^{\mathrm{push}} + H_{\mathrm{jac}}^{\mathrm{push}}$). Even for strictly convex bare actions $S_0''(0) = 1 > 0$, smooth diffeomorphisms such as $\Phi(u) = (e^{2u} - 1)/2$ drive the pushforward Hessian strictly negative ($S_t''(0) = -3 < 0$, while the algebraic witness $\Phi(u) = u + u^2$ gives $-7 < 0$), while the Maurer--Cartan skew connection leaves saddle tangent condition numbers growing exponentially without bound. Second, the Polchinski--Hamilton--Jacobi--Bellman renormalization flow avoids flow inversion via Cole--Hopf equivalence to the linear heat equation, yet on four-dimensional $D_4$ $SU(2)$ its Bauerschmidt--Bodineau ultraviolet curvature discriminant
+\begin{equation}
+\label{eq:ch18-polchinski-stall}
+\kappa_{\mathrm{eff}}(\beta, t) = 2 - 24\beta + t^{-1},
+\qquad
+t_{\mathrm{stall}}(\beta) = \frac{1}{24\beta - 2} \qquad (\beta > 1/12)
+\end{equation}
+remains globally positive only for $\beta \le 1/12$. At intermediate coupling $\beta = 5/4$, the positive ultraviolet window stalls at $t_{\mathrm{stall}} = 1/28$ and shrinks monotonically to $0^+$ as $\beta \to \infty$. Table~\ref{tab:ch18-scope-ledger} records the exact boundary between what is proved on $D_4$ and what remains open.
+
+\begin{table}[tb]
+\centering
+\caption{Verification ledger separating machine-checked $D_4$ lattice theorems and pure outward-rounded interval certificates from open continuum Yang--Mills walls~\cite{pollard2026repo}.}
+\label{tab:ch18-scope-ledger}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Result & Method & Certified Domain & Open Frontier \\
+\midrule
+$D_4$ OS RP and $V/\mathcal{N}_K$ & Lean~4 + $SU(2)/SU(3)$ & Finite $\Lambda$, all $\beta \in \mathbb{R}$ & Infinite-volume weak-$*$ Haar limit \\
+$B_{17}{+}S_{13}$ / $B_{25}{+}S_{13}$ gap & Lean~4 + pure interval & $SU(2)\,\le 0.325$, $SU(3)\,\le 0.607$ & Crossover $[0.325, 18.56]$ / $[0.607, 49.50]$ \\
+$2$-step Balaban blocking & Lean~4 + interval Chol. & $A_{\mathrm{bg}} = 0$ Maxwell, $24$-cell $73{\to}8$ & Non-Abelian $A_{\mathrm{bg}} \ne 0$, all scales $k \to \infty$ \\
+Flow stall diagnostics & Lean~4 calculus + ODE & $S_t'' < 0$, $t_{\mathrm{stall}} = (24\beta - 2)^{-1}$ & Non-local LSI across $g \sim 1$ \\
+Conditional Clay reduction & Lean~4 analysis & UV stability $\land$ bridge $\Rightarrow m > 0$ & Unconditional $a \to 0^+$ existence and gap \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\scopecard{Machine-Checked Scope and Open Clay Frontier}{Every theorem in this chapter compiles in Lean~4.35.0 with zero placeholders and zero custom axioms inside \code{Vibe.\allowbreak FormalNPointD4OSAndPureIntervalSU3}, \code{Vibe.\allowbreak HigherBlockD4YangMillsAndBalabanRG}, \code{Vibe.\allowbreak CertifiedB17YangMillsAndWittenSchrodinger}, \code{Vibe.\allowbreak OsterwalderSchraderContinuumMassGap}, \code{Vibe.\allowbreak WilsonFlowJacobianAndPolchinskiLSI}, and \code{Vibe.\allowbreak YMContinuumReduction}, backed by deterministic zero-dependency Rust pure-interval engines (\code{code/\allowbreak compute/\allowbreak physics/\allowbreak pure-interval-su3-b17-rust/} and \code{code/\allowbreak compute/\allowbreak physics/\allowbreak higher-block-d4-ym-rust/}). Bridging the intermediate crossover windows $[0.325, 18.5625]$ ($SU(2)$) and $[0.607, 49.500]$ ($SU(3)$), proving non-Abelian non-zero-background Balaban stability across all scales, and establishing continuum four-dimensional Yang--Mills existence and mass gap as $a \to 0^+$ remain strictly open.}
+
+Continuous compact groups $SU(2)$ and $SU(3)$ sustain certified strong-coupling clustering on four-dimensional $D_4$ precisely because their smooth group manifolds keep local links fluctuating without locking into discrete minima. Attempting to replace continuous gauge manifolds with finite subgroups to fit inside a finite-state discrete automaton immediately runs into Peierls freezing on triangular plaquettes, raising the twin questions taken up in Chapter~\ref{ch:subgroup-em}: how dense generators evade subgroup freezing, and how full discrete electromagnetism closes on the $24$-cell and its horosphere husk.

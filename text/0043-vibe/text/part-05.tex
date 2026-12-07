@@ -1,34 +1,61 @@
+\clearpage
+\thispagestyle{plain}
 \part{Computation and Quantum Information}
 \label{part:computation}
 
-\begin{center}
-\begin{minipage}{0.90\textwidth}
-\small\color{twZincInk}
-A discrete universe whose local rule preserves exact algebraic unitarity on a non-amenable four-dimensional honeycomb does more than mimic field theory. The same $24$-facet right-angled Coxeter geometry $\Hcomb$, $D_4$ root lattice, and localized cyclotomic ring $\Zring$ compile directly into reversible machines, universal ternary quantum circuits, fault-tolerant topological memories, low-distortion lattice quantizers, and post-quantum cryptographic rings.
-
-Every result in Part~V stands strictly independent of any interpretive postulate about experience. The constructions across the four chapters below rest on exact group theory, finite-field linear algebra, machine-checked Lean~4 proofs, and deterministic numerical verification.
-\end{minipage}
-\end{center}
-
 \vspace{6pt}
+A discrete universe whose local rule preserves exact algebraic unitarity on a non-amenable four-dimensional honeycomb does more than model field theory. The same $24$-facet right-angled Coxeter geometry $\Hcomb$, $D_4$ root lattice, and localized cyclotomic ring $\Zring$ compile directly into reversible machines, universal three-level quantum circuits, fault-tolerant topological memories, low-distortion lattice quantizers, and post-quantum cryptographic rings.
 
+Chapter~\ref{ch:reversible-universality} solves addressing, symmetry-respecting chirality, reversible Turing universality, confluent interaction combinators, and general-purpose tree computing on $\Hcomb$. Chapter~\ref{ch:cyclotomic-qutrit} builds universal ternary quantum logic inside $\Zring$, pairing exact Householder gate synthesis and high-threshold magic-state distillation with spectral transforms and native three-level algorithms. Chapter~\ref{ch:holographic-qldpc} protects quantum information across single-dock holographic tensors, four-dimensional thermal membranes, zero-cusp hyperbolic manifolds, homological surgery, and weight-$2$ Floquet schedules. Chapter~\ref{ch:lattice-crypto} brings $D_4$, $E_8$, hyperbolic routing, qutrit key distribution, and high-degree cyclotomic rings to neural compression and post-quantum security. Every construction in Part~V stands strictly independent of any interpretive premise about experience and stays inside standard classical and quantum complexity limits ($\mathrm{BQP}$ and the $\Omega(\sqrt{N})$ search floor).
+
+\vspace{14pt}
 \begin{center}
-\footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabularx}{0.96\textwidth}{@{}clX@{}}
-\toprule
-Chapter & Focus & Principal constructions and verified boundaries \\
-\midrule
-12 & Reversible Universality & Cartier--Foata addressing, sharp $W(F_4)^+$ and $W(F_4)$ chirality thresholds, $5$-symbol, $15$-symbol, pure-binary, and trackless automata, port-map Lafont combinators, $\mathrm{CF\text{-}SIMD}$ runtime, fluidic adders, and the $10$-model ranking. \\
-\addlinespace[2pt]
-13 & Cyclotomic Quantum Logic & Native $\Zring$ Clifford+$T_3$ gates, zero-ancilla $\mathrm{CCZ}_3$/$\mathrm{RCCX}_3$, exact $\mathrm{PU}(3)$ Householder synthesis in $O(\log_3(1/\varepsilon))$ $T$-count, $[[11,1,5]]_3$ Golay distillation ($42.26\%$), $24$-port QSVT, zero-leakage $\mathrm{QFT}_{3^m}$, $\Delta(27)$/$2T$ HSP, qRAM, QAOA, $D_4$ PDEs, $2$-design shadows, and color registers inside $\mathrm{BQP}$. \\
-\addlinespace[2pt]
-14 & Holographic and 4D qLDPC & Exhaustive $W(F_4)$-covariant $24$-leg classification, $5$-uniform $[[24,1,8]]_3$ HaPPY tower ($d(B_1){=}40$, $152 \le d(B_2) \le 176$), $4\mathrm{D}$ $\{3,3,4,3\}$ thermal memory, zero-cusp $120$-cell covers ($M_{\mathrm{Davis}}$, $M_{\mathrm{RA}}$), constant-weight $\mathbb{F}_3$ CKBB surgery, weight-$2$ Floquet codes, compilers, and the circuit-threshold audit boundary. \\
-\addlinespace[2pt]
-15 & Lattices and Cryptography & Constructive $O(d)$ Conway--Sloane $D_4$ and $E_8$ quantizers, Walsh--Hadamard kurtosis collapse, multi-layer Transformer compression, stretch-$1$ Cartier--Foata routing and $\Omega(5,\mathbb{F}_q)$ expanders, qutrit $4$-MUB QKD and quantum money, and $\Phi_{729}$ Module-LWE security. \\
-\bottomrule
-\end{tabularx}
-\end{center}
+\begin{tikzpicture}[
+  >=Stealth,
+  scale=0.92,
+  transform shape,
+  font=\footnotesize,
+  stage/.style={draw=twZincRule, line width=0.6pt, rounded corners=2pt, fill=white, align=left, text width=3.30cm, inner sep=5pt}
+]
+  \node[stage] (c12) at (0,0) {%
+    {\bfseries\color{twViolet} Chapter 12}\\[1pt]
+    {\scriptsize\bfseries Reversible Universality}\\[2pt]
+    Linear-time addressing\\
+    Chiral reversible automata\\
+    Combinators and trees
+  };
+  \draw[line width=1.6pt, draw=twViolet] (c12.north west) -- (c12.north east);
 
-\vspace{6pt}
-\scopecard{Epistemic Boundary for Part V}{Chapters~12 through~15 live inside standard classical and quantum complexity boundaries. Exponential hyperbolic volume lowers tree wire stretch and routing latency logarithmically without breaking $\mathrm{BQP}$, without beating the Grover $\Omega(\sqrt{N})$ query lower bound, and without adding axioms beyond standard discrete mathematics and quantum mechanics.}
+  \node[stage] (c13) at (4.10,0) {%
+    {\bfseries\color{twBlue} Chapter 13}\\[1pt]
+    {\scriptsize\bfseries Cyclotomic Qutrits}\\[2pt]
+    Universal $\Zring$ gates\\
+    Exact $\mathrm{PU}(3)$ synthesis\\
+    Distillation and search
+  };
+  \draw[line width=1.6pt, draw=twBlue] (c13.north west) -- (c13.north east);
+
+  \node[stage] (c14) at (8.20,0) {%
+    {\bfseries\color{twEmerald} Chapter 14}\\[1pt]
+    {\scriptsize\bfseries Hyperbolic Codes}\\[2pt]
+    Holographic $[[24,1,8]]_3$\\
+    4D thermal membranes\\
+    Zero-cusp covers and surgery
+  };
+  \draw[line width=1.6pt, draw=twEmerald] (c14.north west) -- (c14.north east);
+
+  \node[stage] (c15) at (12.30,0) {%
+    {\bfseries\color{twPink} Chapter 15}\\[1pt]
+    {\scriptsize\bfseries Lattice Engineering}\\[2pt]
+    $D_4$ and $E_8$ compression\\
+    Zero-table tree routing\\
+    Qutrit keys and $\Phi_{729}$
+  };
+  \draw[line width=1.6pt, draw=twPink] (c15.north west) -- (c15.north east);
+
+  \draw[->, line width=0.8pt, draw=twZincInk] (c12.east) -- (c13.west);
+  \draw[->, line width=0.8pt, draw=twZincInk] (c13.east) -- (c14.west);
+  \draw[->, line width=0.8pt, draw=twZincInk] (c14.east) -- (c15.west);
+\end{tikzpicture}
+\end{center}
+\clearpage

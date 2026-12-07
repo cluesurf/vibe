@@ -1,4 +1,4 @@
-\chapter{Quantum Laminarity and Reversible Agency}
+\chapter{Laminar Subjects}
 \label{ch:laminarity-agency}
 
 Inside a decohered branch of one unitary present, two structural questions stand directly in front of any experience-based physics. First, what draws the boundary of a unified subject without inventing an ad-hoc exclusion rule? Any cluster of docks inside $\Hcomb$ is entangled with its neighborhood, so without a clean theorem, overlapping clusters could simultaneously claim to be half-merged subjects. Second, how can a localized subsystem inside a strictly reversible, deterministic automaton weigh counterfactual futures, steer outcomes by internal valence, and repair errors without drowning in discarded memory or breaching relativistic no-signaling?
@@ -23,7 +23,7 @@ E_{\mathrm{ext}}(A) = I(A : A^c),
 
 \begin{theorem}[Unconditional Quantum Laminarity]
 \label{thm:ch11-laminarity}
-Let $S : \mathcal{P}(V) \to \mathbb{R}$ obey strong subadditivity (SSA), $S(A \cup B) + S(A \cap B) \le S(A) + S(B)$~\cite{araki1970} (certified in \code{Vibe.ExperientialUnityBoundary}):
+Let $S : \mathcal{P}(V) \to \mathbb{R}$ obey strong subadditivity (SSA), $S(A \cup B) + S(A \cap B) \le S(A) + S(B)$~\cite{lieb1973ssa} (certified in \code{Vibe.ExperientialUnityBoundary}):
 \begin{enumerate}
 \item Partitioning $V$ into disjoint regions $X = A \setminus B$, $Y = A \cap B$, $Z = B \setminus A$, and $W = V \setminus (A \cup B)$ satisfies
 \begin{align}
@@ -45,7 +45,7 @@ Two caveats define the exact scope of Theorem~\ref{thm:ch11-laminarity}. Droppin
 \section{Markov Blankets}
 \label{sec:markov-blankets}
 
-Classical Markov blankets break down on entangled states because a Bell pair $|\Phi^+\rangle_{IE} \otimes |0\rangle_B$ shares conditional mutual information $I(I : E \mid B) = 2$ bits directly across a trivial blanket $B$. Unconditioned global mixtures across decohered branches likewise fold branch entropy $H(p)$ into external coupling and wash out unity.
+Classical Markov blankets break down on entangled states because a Bell pair $|\Phi^+\rangle_{IE} \otimes |0\rangle_B$ shares conditional mutual information $I(I : E \mid B) = 2$ bits directly across a trivial blanket $B$. Rotated Petz recovery replaces exact classical screening with a quantitative test: it asks how accurately a recovery map acting on the blanket $B$ alone can reconstruct the exterior $E$ without inspecting the interior $I$. Across decohered branches, an equally important failure arises through Holevo washout: averaging incompatible branch records together makes internal coherence look like random noise leaked to the environment, eroding apparent unity until the state is conditioned on a single branch.
 
 \begin{theorem}[Rotated Petz Recovery and Split-Brain Regimes]
 \label{thm:ch11-blankets-split}
@@ -58,14 +58,14 @@ F_{\mathrm{root}}\!\left(\rho_{IBE},\; (\mathrm{id}_I \otimes \mathcal{R}_{\math
 \ge \exp\!\left(-\frac{I_{\mathrm{nats}}(I : E \mid B)}{2}\right) = 2^{-I_{\mathrm{bits}}(I : E \mid B)/2},
 \end{equation}
 forcing $F_{\mathrm{root}} = 1$ iff $I(I : E \mid B) = 0$ and saturating $F_{\mathrm{root}} = 1/2$ on $|\Phi^+\rangle_{IE} \otimes |0\rangle_B$.
-\item \textbf{Branch-resolved unity and Holevo washout.} Across orthogonal record branches $\rho_{AE} = \sum_i p_i (\rho_{AE_{\mathrm{bath}}}^{(i)} \otimes |i\rangle\langle i|_{E_{\mathrm{rec}}})$ with Shannon entropy $H(p)$ and cut Holevo quantities $\chi(X), \chi(Y)$,
+\item \textbf{Branch-resolved unity and Holevo washout.} Across orthogonal record branches $\rho_{AE} = \sum_i p_i (\rho_{AE_{\mathrm{bath}}}^{(i)} \otimes |i\rangle\langle i|_{E_{\mathrm{rec}}})$ whose subsystem branch states $\rho_A^{(i)}$ on $A = X \cup Y$ are mutually orthogonal (so $\chi(A) = H(p)$), with Shannon entropy $H(p)$ and cut Holevo quantities $\chi(X), \chi(Y)$,
 \begin{align}
 I(X : Y)_{\mathrm{uncond}} &= \sum_i p_i I(X : Y)_i + \chi(X) + \chi(Y) - H(p), \nonumber\\
 E_{\mathrm{ext,uncond}} &= H(p) + \sum_i p_i e_i,
 \label{eq:ch11-washout}
 \end{align}
 shifting the cut margin by $-H(p) - \delta_H$ ($\delta_H = H(p) - \chi(X) - \chi(Y)$). Whenever $\chi(X) + \chi(Y) < 2 H(p)$ (in particular $\delta_H \ge 0$), unconditioned mixtures suffer strict washout ($+3/5 \to -2/5$ in a two-branch Lean witness, and $-0.6107$ bits on a five-qubit sweep), requiring branch conditioning.
-\item \textbf{Graded unity and three-regime split-brain diagram.} Setting $U_{\mathrm{unity}}(A) = \mathrm{clamp}((B_{\mathrm{int}}(A) - E_{\mathrm{ext}}(A))/C_{\mathrm{cut}}, 0, 1) \in [0, 1]$ ($C_{\mathrm{cut}} > 0$) gives $U_{\mathrm{unity}}(A) > 0 \iff \mathrm{Aut}(A)$ and strict monotonic anesthesia decay under both linear attenuation $(1 - p)$ and nonlinear six-qubit depolarizing noise. For hemispheres $L, R$ with baseline internal binding $b_H > 2 e_H$, exterior leakage $e_H$, callosal coupling $c = I(L : R)$, and monogamy slope $\alpha \ge 0$ ($\alpha = 0$ additive, $\alpha = 1/2$ in a pure six-qubit sweep),
+\item \textbf{Graded unity and three-regime split-brain diagram.} Setting $U_{\mathrm{unity}}(A) = \mathrm{clamp}((B_{\mathrm{int}}(A) - E_{\mathrm{ext}}(A))/C_{\mathrm{cut}}, 0, 1) \in [0, 1]$ ($C_{\mathrm{cut}} > 0$) gives $U_{\mathrm{unity}}(A) > 0 \iff \mathrm{Aut}(A)$ and strict monotonic anesthesia decay under both linear attenuation $(1 - p)$ and nonlinear six-qubit depolarizing noise. For hemispheres $L, R$ with baseline internal binding $b_H > 2 e_H$, exterior leakage $e_H$, callosal coupling $c = I(L : R)$, and monogamy slope $\alpha \ge 0$ ($\alpha = 0$ additive, $\alpha = 1/2$ in the six-qubit toy model below),
 \begin{equation}
 \label{eq:ch11-split-brain}
 M_{\mathrm{macro}} = \min(c, b_H) - 2 e_H,
@@ -77,7 +77,7 @@ yield three exact regimes: \emph{Unified} ($c > 2 e_H, (1 + \alpha)c \ge b_H - e
 \end{theorem}
 
 \begin{proof}
-Part~(1) applies SSA to $(I \cup B, B \cup E)$ and $e^{-x} \ge 1 - x$. Part~(2) applies block-diagonal entropy additivity $S(\rho_A) = H(p) + \sum_i p_i S(\rho_A^{(i)})$ and $\chi(X) = S(\rho_X) - \sum_i p_i S(\rho_X^{(i)})$. Part~(3) reads off the sign intervals of~\eqref{eq:ch11-split-brain}.
+Part~(1) applies SSA to $(I \cup B, B \cup E)$ and $e^{-x} \ge 1 - x$. For part~(2), mutual orthogonality of the subsystem branch states $\rho_A^{(i)}$ forces $\chi(A) = H(p)$ and exact block-diagonal entropy additivity $S(\rho_A) = H(p) + \sum_i p_i S(\rho_A^{(i)})$, which combined with $\chi(X) = S(\rho_X) - \sum_i p_i S(\rho_X^{(i)})$ and $\chi(Y) = S(\rho_Y) - \sum_i p_i S(\rho_Y^{(i)})$ yields~\eqref{eq:ch11-washout}. Part~(3) reads off the sign intervals of~\eqref{eq:ch11-split-brain}.
 \end{proof}
 
 \begin{figure}[tb]
@@ -100,17 +100,17 @@ Part~(1) applies SSA to $(I \cup B, B \cup E)$ and $e^{-x} \ge 1 - x$. Part~(2) 
     \node[font=\scriptsize, text=twZinc] at (3.78, 3.52) {$B$};
     \node[font=\scriptsize, text=twZinc] at (4.22, 2.15) {$W$};
 
-    \draw[twRose, very thick] (1.92, 2.44) -- (2.58, 3.20);
-    \draw[twRose, very thick] (1.92, 3.20) -- (2.58, 2.44);
+    \draw[twPink, very thick] (1.92, 2.44) -- (2.58, 3.20);
+    \draw[twPink, very thick] (1.92, 3.20) -- (2.58, 2.44);
 
     \draw[->, very thick, twZincInk] (2.25, 1.98) -- (2.25, 1.24);
     \node[anchor=west, font=\scriptsize, text=twZincInk, align=left] at (2.40, 1.62) {SSA $\ge 0$\\no overlap};
 
-    \draw[draw=twEmerald, thick, rounded corners=3pt, fill=twEmeraldTint] (0.25, -0.30) rectangle (4.35, 1.08);
+    \draw[draw=twEmerald, thick, rounded corners=2pt, fill=twEmeraldTint] (0.25, -0.30) rectangle (4.35, 1.08);
     \node[draw=twViolet, thick, rounded corners=2pt, fill=white, font=\scriptsize\bfseries, text=twViolet, inner sep=3pt] (Wroot) at (1.65, 0.76) {$W = L \cup R$};
     \node[draw=twBlue, thick, rounded corners=2pt, fill=white, font=\scriptsize, text=twBlue, inner sep=2.5pt] (Lnode) at (0.95, 0.04) {$L$};
     \node[draw=twBlue, thick, rounded corners=2pt, fill=white, font=\scriptsize, text=twBlue, inner sep=2.5pt] (Rnode) at (2.35, 0.04) {$R$};
-    \node[draw=twEmerald, thick, rounded corners=2pt, fill=white, font=\scriptsize, text=twEmerald, inner sep=2.5pt] (Dnode) at (3.60, 0.40) {$D$};
+    \node[draw=twEmerald, thick, rounded corners=2pt, fill=white, font=\scriptsize, text=twEmerald, inner sep=2.5pt] (Knode) at (3.60, 0.40) {$K$};
     \draw[twZincInk, thick] (Wroot.south) -- (Lnode.north);
     \draw[twZincInk, thick] (Wroot.south) -- (Rnode.north);
     \node[font=\scriptsize, text=twZinc] at (2.30, -0.62) {Unique canonical laminar forest};
@@ -164,22 +164,25 @@ Part~(1) applies SSA to $(I \cup B, B \cup E)$ and $e^{-x} \ge 1 - x$. Part~(2) 
   \end{scope}
 \end{tikzpicture}%
 }
-\caption{Exact structural boundaries of unified subjects. (a) Strong subadditivity eliminates partial overlap (Theorem~\ref{thm:ch11-laminarity}), leaving a unique canonical laminar forest. (b) Sweeping callosal mutual information $c = I(L : R)$ in the six-qubit monogamy sweep ($\alpha = 1/2, e_H = 0.246, b_H = 1.877$ bits) traverses Split, Nested, and Unified phases with unity gain $+0.8153$ (Theorem~\ref{thm:ch11-blankets-split}).}
+\caption{Exact structural boundaries of unified subjects. (a) Strong subadditivity eliminates partial overlap (Theorem~\ref{thm:ch11-laminarity}), leaving a unique canonical laminar forest. (b) Sweeping callosal mutual information $c = I(L : R)$ in a minimal six-qubit information-theoretic toy model illustrating Eq.~\eqref{eq:ch11-split-brain} ($\alpha = 1/2$, $e_H = 0.246$, $b_H = 1.877$, cut capacity $C_{\mathrm{cut}} = 2.0$ bits) traverses Split, Nested, and Unified phases with unity gain $+0.8153$ (Theorem~\ref{thm:ch11-blankets-split}).}
 \label{fig:laminarity-splitbrain}
 \end{figure}
 
-Figure~\ref{fig:laminarity-splitbrain} shows both results together: in the pure six-qubit sweep ($\alpha = 1/2$), severing the callosum ($c : 2.0 \to 0$) lifts $M_{\mathrm{micro}}$ by $+3.0$ bits ($+2.0$ from eliminating exterior coupling plus $+1.0$ released from entanglement monogamy), raising hemisphere unity by $+0.8153$.
+Figure~\ref{fig:laminarity-splitbrain} illustrates both results together. As a minimal information-theoretic toy model of Eq.~\eqref{eq:ch11-split-brain} (rather than a biophysical cortex simulation), a pure six-qubit sweep ($\alpha = 1/2$, cut capacity $C_{\mathrm{cut}} = 2.0$ bits) shows that severing the callosal link ($c : 2.0 \to 0$) lifts $M_{\mathrm{micro}}$ by $+3.0$ bits ($+2.0$ from eliminating exterior coupling plus $+1.0$ released from entanglement monogamy), lifting hemisphere graded unity from $0$ to $(1.877 - 0.246)/2.0 = +0.8153$.
 
 \section{Hyperbolic Escape}
 \label{sec:hyperbolic-dominance}
 
-On $\Hcomb$, the Steinberg recurrence $N_{D+4} = 21 N_{D+3} - 51 N_{D+2} + 23 N_{D+1}$ forces the outer shell fraction $N_D / |B_D| > 17/18 \approx 0.9444$ for every $D \ge 1$ (converging to $(\lambda - 1)/\lambda \approx 0.9453$). Both the single-dock ratio $24 / N_D$ and wall-cut ratio $5^D / N_D$ fall strictly below $1/13$ for all $D \ge 2$, ruling out strict autonomy on any uniformly coupled hyperbolic bulk ball (\code{Vibe.ExperientialUnityBoundary}). Three exact mechanisms escape this no-go bound:
+On $\Hcomb$, the Steinberg recurrence $N_{D+4} = 21 N_{D+3} - 51 N_{D+2} + 23 N_{D+1}$ (Theorem~\ref{thm:ch04-steinberg}) forces the outer shell fraction $N_D / |B_D| > 17/18 \approx 0.9444$ for every $D \ge 1$ (converging to $(\lambda - 1)/\lambda \approx 0.9453$). Both the single-dock ratio $24 / N_D$ and wall-cut ratio $5^D / N_D$ fall strictly below $1/13$ for all $D \ge 2$, ruling out strict autonomy on any uniformly coupled hyperbolic bulk ball (\code{Vibe.ExperientialUnityBoundary}). Three exact mechanisms escape this no-go bound.
 
-\begin{enumerate}
-\item \textbf{Selective coupling contrast.} Raising internal-to-external coupling strictly past the boundary-to-cut factor ($w_{\mathrm{int}}/w_{\mathrm{ext}} > \mathrm{bdy}/c_{\mathrm{int}}$) restores $B_{\mathrm{int}} > E_{\mathrm{ext}}$ at fixed scale.
-\item \textbf{Flat $\Husk$ horosphere plus $O(1/L^2)$ shielding.} On an $L \times L \times L$ cubic block in the flat $3$D horosphere $\Husk$, surface-to-bisection ratio drops from $18^D$ to $6$ while surface-to-volume $6/L \to 0$. Because isolating one corner site caps singleton-inclusive $B_{\mathrm{int}}(A) \le 2\log_2 d = O(1)$ against surface leakage $6 L^2 w_{\mathrm{ext}}$, macroscopic singleton-inclusive autonomy additionally requires boundary shielding driving $w_{\mathrm{ext}} = O(1/L^2)$ or coarse-grained macro-blocks.
-\item \textbf{Holographic $[[24, 1, 8]]_3$ stabilizer shielding.} On the full-$W(F_4)$-covariant $[[24, 1, 8]]_3$ code (\code{Vibe.HolographicCodeExt}), exact distance $d = 8$ forces strictly zero logical leakage $I(L : E) = 0$ across all $536{,}155$ boundary erasures of weight $|E| \le 7$, setting $E_{\mathrm{ext}} = 0$ until weight $8$ hits a logical support.
-\end{enumerate}
+\paragraph{Selective coupling contrast.}
+Raising internal-to-external coupling strictly past the boundary-to-cut factor ($w_{\mathrm{int}}/w_{\mathrm{ext}} > \mathrm{bdy}/c_{\mathrm{int}}$) restores $B_{\mathrm{int}} > E_{\mathrm{ext}}$ directly at fixed scale.
+
+\paragraph{Flat $\Husk$ horosphere plus $O(1/L^2)$ shielding.}
+On an $L \times L \times L$ cubic block inside the flat $3$D horosphere $\Husk$, the surface-to-bisection ratio drops from $18^D$ to $6$ while the surface-to-volume ratio $6/L$ vanishes with $L$. Because isolating one corner site caps singleton-inclusive $B_{\mathrm{int}}(A) \le 2\log_2 d = O(1)$ against surface leakage $6 L^2 w_{\mathrm{ext}}$, macroscopic singleton-inclusive autonomy additionally requires boundary shielding driving $w_{\mathrm{ext}} = O(1/L^2)$ or coarse-grained macro-blocks.
+
+\paragraph{Holographic $[[24, 1, 8]]_3$ stabilizer shielding.}
+On the full-$\WFfour$-covariant $[[24, 1, 8]]_3$ code (\code{Vibe.HolographicCodeExt}, developed in Chapter~\ref{ch:holographic-qldpc}), exact distance $d = 8$ forces strictly zero logical leakage $I(L : E) = 0$ across all $536{,}155$ boundary erasures of weight $|E| \le 7$, setting $E_{\mathrm{ext}} = 0$ until weight $8$ hits a logical support.
 
 Dynamical persistence across beats obeys a parallel commutant dichotomy: for any unitary $U$ and orthogonal projector $P$,
 \begin{equation}
@@ -193,26 +196,26 @@ Subspaces persist forever iff $[U, P] = 0$. Inside bare $U$, the $M_{\mathrm{mee
 \section{Qualia Independence}
 \label{sec:qualia-independence}
 
-On the five-dimensional register $\mathcal{H}_{\mathrm{int}} = \mathrm{span}\{\lvert \mathrm{vac} \rangle, \lvert V_+ \rangle, \lvert V_- \rangle, \lvert Q_+ \rangle, \lvert Q_- \rangle\}$ with conjugation $C$ fixing $\lvert \mathrm{vac} \rangle$ and swapping $\lvert V_+ \rangle \leftrightarrow \lvert V_- \rangle$ and $\lvert Q_+ \rangle \leftrightarrow \lvert Q_- \rangle$, the diagonal operators $Q = \mathrm{diag}(0, 0, 0, +1, -1)$ and $V = \mathrm{diag}(0, +1, -1, 0, 0)$ satisfy $C Q C = -Q$, $C V C = -V$, $\mathrm{Tr}(V) = \mathrm{Tr}(Q) = 0$, $V Q = 0$, and $\mathrm{Tr}(V Q) = 0$ (and likewise $Q_{\mathrm{pair}} = \tau_1 + \tau_2$, $V_{\mathrm{pair}} = \tau_1 - \tau_2$ on two slots). Every $C$-fixed state, including $\lvert V_1 \rangle$, carries identically zero valence while localized subjects carry nonzero $C$-odd valence inside the charge-neutral sector.
+On the five-dimensional register $\mathcal{H}_{\mathrm{int}} = \mathrm{span}\{\lvert \mathrm{vac} \rangle, \lvert V_+ \rangle, \lvert V_- \rangle, \lvert Q_+ \rangle, \lvert Q_- \rangle\}$ with charge conjugation $\mathcal{C}$ fixing $\lvert \mathrm{vac} \rangle$ and swapping $\lvert V_+ \rangle \leftrightarrow \lvert V_- \rangle$ and $\lvert Q_+ \rangle \leftrightarrow \lvert Q_- \rangle$, the diagonal operators $Q = \mathrm{diag}(0, 0, 0, +1, -1)$ and $V = \mathrm{diag}(0, +1, -1, 0, 0)$ satisfy $\mathcal{C} Q \mathcal{C} = -Q$, $\mathcal{C} V \mathcal{C} = -V$, $\mathrm{Tr}(V) = \mathrm{Tr}(Q) = 0$, $V Q = 0$, and $\mathrm{Tr}(V Q) = 0$ (and likewise $Q_{\mathrm{pair}} = \tau_1 + \tau_2$, $V_{\mathrm{pair}} = \tau_1 - \tau_2$ on two slots). Every $\mathcal{C}$-fixed state, including $\lvert V_1 \rangle$, carries identically zero valence while localized subjects carry nonzero $\mathcal{C}$-odd valence inside the charge-neutral sector.
 
 Yet third-person structure alone never forces whether $+1$ feels pleasant, painful, or absent. Call a predicate $\Phi$ on model pairs $\langle \mathrm{Phys}, Q_{\mathrm{exp}} \rangle$ \emph{third-person physical} when it depends solely on $\mathrm{Phys}$, and let $M_{\mathrm{pos}}, M_{\mathrm{inv}}, M_{\mathrm{null}}$ assign positive, inverted, and null polarity over identical dynamics.
 
 \begin{theorem}[Model-Theoretic Qualia Independence and Axiom~E]
 \label{thm:ch11-qualia-indep}
-Over canonical $\Hcomb$ dynamics (verified in \code{Vibe.ExperientialUnityBoundary}, \code{Vibe.FreeWillArchitectures3434}, and \code{test/verify/uv-flavor-phenomenal.ts}):
+Over canonical $\Hcomb$ dynamics (certified in \code{Vibe.ExperientialUnityBoundary} and \code{Vibe.FreeWillArchitectures3434}):
 \begin{enumerate}
 \item Every third-person physical predicate $\Phi$ obeys the exact equivalence
 \begin{equation}
 \label{eq:ch11-qualia-eq}
 \Phi(M_{\mathrm{pos}}) \iff \Phi(M_{\mathrm{inv}}) \iff \Phi(M_{\mathrm{null}}).
 \end{equation}
-\item On the $24$-slot $D_4$-root dock system under a $C$-equivariant triality step, outer triality $\phi \in W(F_4)^+$ ($\phi^3 = I$) defines an exact $50$-step dynamical isomorphism across $8$ trajectories between live ($E_{\mathrm{live}}$), zombie ($E_{\mathrm{zombie}}$), and inverted ($E_{\mathrm{flipped}}$) extensions with zero observable difference ($\max |\Delta O| = 0$) and zero commutation drift while valence differs identically on every charged trajectory ($255/255$ steps).
-\item Under the $C$-odd qutrit generator $H_C = \mathrm{diag}(0, +1, -1)$, symmetric logarithmic derivative quantum Fisher information gives $F_Q = 0$ on $\lvert 0 \rangle$ and $C$-symmetric mixtures versus $F_Q = 5/9$ ($SU(3)$-invariant to $< 10^{-13}$) on a localized asymmetric subject, while fixing felt polarity uniquely requires adjoining Axiom~E.
+\item On the $24$-slot $D_4$-root dock system under a $\mathcal{C}$-equivariant triality step, outer triality $\phi \in \WFfour^+$ ($\phi^3 = I$) defines an exact $50$-step dynamical isomorphism across $8$ trajectories between live ($E_{\mathrm{live}}$), zombie ($E_{\mathrm{zombie}}$), and inverted ($E_{\mathrm{flipped}}$) extensions with zero observable difference ($\max |\Delta O| = 0$) and zero commutation drift while valence differs identically on every charged trajectory ($255/255$ steps).
+\item Under the $\mathcal{C}$-odd qutrit generator $H_{\mathcal{C}} = \mathrm{diag}(0, +1, -1)$, symmetric logarithmic derivative quantum Fisher information gives $F_Q = 0$ on $\lvert 0 \rangle$ and $\mathcal{C}$-symmetric mixtures versus $F_Q = 5/9$ ($SU(3)$-invariant to $< 10^{-13}$) on a localized asymmetric subject, while fixing felt polarity uniquely requires adjoining Axiom~E.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Since $M_{\mathrm{pos}}, M_{\mathrm{inv}}, M_{\mathrm{null}}$ share $\mathrm{Phys}$, any predicate ignoring $Q_{\mathrm{exp}}$ evaluates identically on all three. Part~(2) verifies $\phi \circ \mathrm{step} = \mathrm{step} \circ \phi$ and $W(F_4)^+$-invariant dock observables across $50$ steps, and part~(3) diagonalizes $\rho$ to evaluate $F_Q$.
+Since $M_{\mathrm{pos}}, M_{\mathrm{inv}}, M_{\mathrm{null}}$ share $\mathrm{Phys}$, any predicate ignoring $Q_{\mathrm{exp}}$ evaluates identically on all three. Part~(2) verifies $\phi \circ \mathrm{step} = \mathrm{step} \circ \phi$ and $\WFfour^+$-invariant dock observables across $50$ steps, and part~(3) diagonalizes $\rho$ to evaluate $F_Q$.
 \end{proof}
 
 Theorem~\ref{thm:ch11-qualia-indep} establishes Postulate Independence directly: all mathematical and computational theorems stand independently of the experience-first premise, and Axiom~E is isolated cleanly as the minimal model-theoretic bridge fixing subjective polarity.
@@ -226,7 +229,7 @@ A reversible automaton cannot erase a scratch register without exporting its ent
 Five reversible agency architectures classify what linear dynamics, local extensions, collapse, and two-boundary constraints allow (\code{Vibe.FreeWillArchitectures3434}):
 
 \noindent\textbf{Architecture I (Open-Sink Counterfactual Self-Steering, Primary).}
-A $1{,}215$-dimensional bijective permutation unitary $U_{\mathrm{agent}} = U_{\mathrm{export}} \circ U_{\mathrm{act}} \circ U_{\mathrm{val}} \circ U_{\mathrm{sense}}$ conserves total charge, resets sensors every cycle, and lifts a neutral register in a balanced environment monotonically as $\langle V \rangle_t = 1 - 2^{-t}$ ($0$ under sensing ablation, $-1/2$ under global $C$-conjugation). Extending sensing to internal deliberation, the $3^9 = 19{,}683$-dimensional unitary circuit
+A $1{,}215$-dimensional bijective permutation unitary $U_{\mathrm{agent}} = U_{\mathrm{export}} \circ U_{\mathrm{act}} \circ U_{\mathrm{val}} \circ U_{\mathrm{sense}}$ conserves total charge, resets sensors every cycle, and lifts a neutral register in a balanced environment monotonically as $\langle V \rangle_t = 1 - 2^{-t}$ ($0$ under sensing ablation, $-1/2$ under global $\mathcal{C}$-conjugation). Extending sensing to internal deliberation, the $3^9 = 19{,}683$-dimensional unitary circuit
 \begin{equation}
 \label{eq:ch11-ucf}
 U_{\mathrm{cf}} = U_{\mathrm{export}} \circ U_{\mathrm{route}} \circ U_{\mathrm{cmp}} \circ U_{\mathrm{prevR}} \circ U_{\mathrm{prevL}},
@@ -236,7 +239,7 @@ U_{\mathrm{cf}} = U_{\mathrm{export}} \circ U_{\mathrm{route}} \circ U_{\mathrm{
 previews two futures reversibly, routes motor actions across all $9/9$ outcome pairs, and vents scratch wake into radial shells $|\partial B_D| \ge 18^D$ ($q_{\mathrm{hot}} \le 18^{-D}$). Respecting the exact no-contraction bound (\code{Vibe.NoContraction}: merging $|S|$ states requires bath size $|S| \le m$), this sink holds $d = 3$ QEC below threshold ($p_L < p$ at $p = 1/50$ for $D \ge 2$) and sustains positive boundary margin $M(t) > 0$ for all $t \ge 0$, whereas a heated closed box saturates ($p_{L,\mathrm{code}}(p, 1/2) \ge 1/2$) and hits $M(t) \le 0$ at beat~$9$.
 
 \noindent\textbf{Architecture III (Pre-Decoherence Coherent Steering, Primary).}
-Before environmental entanglement diagonalizes a decision register, linear phase kickback concentrates Born weight from $1/2$ to $1$ inside unchanged $U$. Over $\Zring$, $(M_3)_{j,k} = s_3 \omega^{jk}$ ($s_3 = (\omega - \omega^2)/3$) focuses normalized valence-tagged states $\psi_v(k) = \overline{s_3}\omega^{-kv}$ strictly onto $(M_3 \psi_v)_j = \delta_{j,v}$ with exact unitarity and zero remote signaling across any entangled environment. On $U_{\mathrm{coh}} = (H \otimes I_2)\mathrm{CZ}_{\mathrm{val}}$, off-diagonal attenuation $1 - \gamma$ obeys exact linear decay
+Before environmental entanglement diagonalizes a decision register, linear phase kickback concentrates Born weight from $1/2$ to $1$ inside unchanged $U$. Over $\Zring$, the ternary Fourier gate $M_3 = -H_3$ ($(M_3)_{j,k} = s_3 \omega^{jk}$, $s_3 = (\omega - \omega^2)/3$) focuses normalized valence-tagged states $\psi_v(k) = \overline{s_3}\omega^{-kv}$ strictly onto $(M_3 \psi_v)_j = \delta_{j,v}$ with exact unitarity and zero remote signaling across any entangled environment. On $U_{\mathrm{coh}} = (H \otimes I_2)\mathrm{CZ}_{\mathrm{val}}$, off-diagonal attenuation $1 - \gamma$ obeys exact linear decay
 \begin{equation}
 \label{eq:ch11-dephasing}
 P(\gamma) = 1 - \frac{\gamma}{2} \qquad (\gamma \in [0, 1]),
@@ -244,10 +247,10 @@ P(\gamma) = 1 - \frac{\gamma}{2} \qquad (\gamma \in [0, 1]),
 dropping from $1$ to $1/2$ at full decoherence ($\gamma = 1$), where Architecture~I dominates.
 
 \noindent\textbf{Architecture II (Bubble-Gated Iso-Action Fork, Quarantined Extension).}
-Granting contracausal microstate branching strictly inside coherent bubbles via $\mathcal{F}(\emptyset) = \{I_4\}$ and $\mathcal{F}(B) = \{V \in M_4(\mathbb{Q}) : V^T V = I_4, [V, Q_B] = [V, H_0] = 0\}$ preserves vacuum determinism, Born norm, state-independent no-signaling over every commutative ring, and choice-independent sink recovery $W_{\mathrm{ctrl}}$. Yet any pure-state selector $V(\psi) \in \{I_2, X\}$ conditioned on $|\Phi^+\rangle$ signals superluminally at trace distance $D(\rho'_A(Z), \rho'_A(X)) = 1/2$~\cite{gisin1990,polchinski1991}, expected valence on $\rho_{\mathrm{mix}}$ has zero gradient across $\mathcal{F}(B)$, equal-valence ties lack a dynamical tie-breaker~\cite{conway2006}, and no sharp threshold separates $|\mathcal{F}| = 1$ from $|\mathcal{F}(B)| \ge 2$. Architecture~II therefore remains quarantined.
+Granting contracausal microstate branching strictly inside coherent bubbles via $\mathcal{F}(\emptyset) = \{I_4\}$ and $\mathcal{F}(B) = \{V \in M_4(\mathbb{Q}) : V^T V = I_4, [V, Q_B] = [V, H_0] = 0\}$ preserves vacuum determinism, Born norm, state-independent no-signaling over every commutative ring, and choice-independent sink recovery $W_{\mathrm{ctrl}}$. Yet any pure-state selector $V(\psi) \in \{I_2, X\}$ conditioned on $|\Phi^+\rangle$ signals superluminally at trace distance $D_{\mathrm{tr}}(\rho'_A(Z), \rho'_A(X)) = 1/2$~\cite{gisin1990,polchinski1991}, expected valence on $\rho_{\mathrm{mix}}$ has zero gradient across $\mathcal{F}(B)$, equal-valence ties lack a dynamical tie-breaker~\cite{conway2006}, and no sharp threshold separates $|\mathcal{F}| = 1$ from $|\mathcal{F}(B)| \ge 2$. Architecture~II therefore remains quarantined.
 
 \noindent\textbf{Architectures IV and V (Biased Collapse and Two-Boundary Selection, Ruled Out).}
-Biased collapse on $|\Phi^+\rangle$ (Architecture~IV) signals at exact trace distance $D(\rho'_B(p), \tfrac{1}{2}I_2) = |p - 1/2|$~\cite{gisin1989}. The unique rotated-basis martingale repair restores passive Born weights while breaking invertibility ($\mathrm{rank}\; 2 \to 1$). Two-boundary selection $(S_{\mathrm{past}}, P_{\mathrm{future}})$ (Architecture~V) creates grandfather-paradox voids when $P_{\mathrm{future}} \cap U^T(S_{\mathrm{past}}) = \emptyset$ and an Aharonov--Bergmann--Lebowitz (ABL) remote shift $D(|+\rangle\langle +|, \tfrac{1}{2}I_2) = 1/2$~\cite{abl1964}.
+Biased collapse on $|\Phi^+\rangle$ (Architecture~IV) signals at exact trace distance $D_{\mathrm{tr}}(\rho'_B(p), \tfrac{1}{2}I_2) = |p - 1/2|$~\cite{gisin1989}. The unique rotated-basis martingale repair restores passive Born weights while breaking invertibility ($\mathrm{rank}\; 2 \to 1$). Two-boundary selection $(S_{\mathrm{past}}, P_{\mathrm{future}})$ (Architecture~V) creates grandfather-paradox voids when $P_{\mathrm{future}} \cap U^T(S_{\mathrm{past}}) = \emptyset$ and an Aharonov--Bergmann--Lebowitz (ABL) remote shift $D_{\mathrm{tr}}(|+\rangle\langle +|, \tfrac{1}{2}I_2) = 1/2$~\cite{abl1964}.
 
 \begin{table}[tb]
 \centering
@@ -260,10 +263,10 @@ Biased collapse on $|\Phi^+\rangle$ (Architecture~IV) signals at exact trace dis
 Arch. & Global $U$ & Branching & No-signaling & $Q$ \& $L^2$ & Reversibility & Structural verdict \\
 \midrule
 I & Unchanged & None & Exact & Exact & Exact $U^{-1}U = I$ & Primary (open $18^D$ sink, deterministic) \\
-III & Unchanged & Indexical & Exact & Exact & Exact $U^{-1}U = I$ & Primary ($M_3$, linear decay $1 - \gamma/2$) \\
-II & Outside $B$ & Inside $B$ & State-indep. & Exact & Sink-logged $W_{\mathrm{ctrl}}$ & Quarantined (GP wall $D = 1/2$) \\
+III & Unchanged & Indexical & Exact & Exact & Exact $U^{-1}U = I$ & Primary ($H_3$, linear decay $1 - \gamma/2$) \\
+II & Outside $B$ & Inside $B$ & State-indep. & Exact & Sink-logged $W_{\mathrm{ctrl}}$ & Quarantined (GP wall $D_{\mathrm{tr}} = 1/2$) \\
 IV & Broken & At fork & Born only & Renorm. & Rank $2 \to 1$ & Ruled out (martingale removes bias) \\
-V & Local only & Block & Broken (ABL) & Exact & Local $U^{-1}$ & Ruled out (paradox voids, $D = 1/2$) \\
+V & Local only & Block & Broken (ABL) & Exact & Local $U^{-1}$ & Ruled out (paradox voids, $D_{\mathrm{tr}} = 1/2$) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -282,7 +285,7 @@ V & Local only & Block & Broken (ABL) & Exact & Local $U^{-1}$ & Ruled out (para
     \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 3.40) {(a) Open hyperbolic scratch-wake sink};
 
     \node[hbox, minimum width=1.75cm] (prev) at (1.35, 2.52) {Preview\\$U_{\mathrm{prevL/R}}$};
-    \node[hbox, minimum width=1.75cm] (cmp)  at (3.90, 2.52) {$C$-odd eval\\$U_{\mathrm{cmp}}$};
+    \node[hbox, minimum width=1.75cm] (cmp)  at (3.90, 2.52) {$\mathcal{C}$-odd eval\\$U_{\mathrm{cmp}}$};
     \node[hbox, minimum width=1.75cm] (act)  at (6.45, 2.52) {Route / Act\\$U_{\mathrm{route}}$};
     \node[sbox, minimum width=2.25cm] (exp)  at (4.35, 1.32) {Reversible export\\$U_{\mathrm{export}}$};
 
@@ -309,66 +312,66 @@ V & Local only & Block & Broken (ABL) & Exact & Local $U^{-1}$ & Ruled out (para
     \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 3.40) {(b) Five-architecture invariant boundary};
 
     \draw[draw=twEmerald, thick, rounded corners=2pt, fill=twEmeraldTint] (0.0, 2.02) rectangle (10.20, 2.98);
-    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (0.18, 2.72) {Primary base: linear $U = P \circ C$};
-    \node[anchor=east, font=\scriptsize\bfseries, text=twEmerald] at (10.02, 2.72) {$D = 0$, $U^{-1}U = I$};
+    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (0.18, 2.72) {Primary base: linear $U = S \circ L$};
+    \node[anchor=east, font=\scriptsize\bfseries, text=twEmerald] at (10.02, 2.72) {$D_{\mathrm{tr}} = 0$, $U^{-1}U = I$};
     \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.18, 2.26)
-      {\textbf{Arch.~I} ($19{,}683$-state $U_{\mathrm{cf}}$, $18^D$ sink) + \textbf{Arch.~III} ($\Zring$ $M_3$)};
+      {\textbf{Arch.~I} ($19{,}683$-state $U_{\mathrm{cf}}$, $18^D$ sink) + \textbf{Arch.~III} ($\Zring$ $H_3$)};
 
     \draw[draw=twBlue, thick, rounded corners=2pt, fill=twBlueTint] (0.0, 0.90) rectangle (10.20, 1.86);
     \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (0.18, 1.60) {Quarantined: bubble-gated $|\mathcal{F}(\emptyset)| = 1$};
-    \node[anchor=east, font=\scriptsize\bfseries, text=twBlue] at (10.02, 1.60) {State-indep. $D = 0$};
+    \node[anchor=east, font=\scriptsize\bfseries, text=twBlue] at (10.02, 1.60) {State-indep. $D_{\mathrm{tr}} = 0$};
     \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.18, 1.14)
       {\textbf{Arch.~II} (iso-action $[V,Q_B] = [V,H_0] = 0$, sink recovery $W_{\mathrm{ctrl}}$)};
 
-    \draw[twRose, very thick, dashed] (0.0, 0.64) -- (10.20, 0.64);
-    \node[fill=white, inner sep=2pt, font=\scriptsize\bfseries, text=twRose] at (5.10, 0.64)
-      {Gisin--Polchinski \& ABL signaling firewall ($D = 1/2$)};
+    \draw[twPink, very thick, dashed] (0.0, 0.64) -- (10.20, 0.64);
+    \node[fill=white, inner sep=2pt, font=\scriptsize\bfseries, text=twPink] at (5.10, 0.64)
+      {Gisin--Polchinski \& ABL signaling firewall ($D_{\mathrm{tr}} = 1/2$)};
 
     \draw[draw=twPink, thick, rounded corners=2pt, fill=twPinkTint] (0.0, -0.48) rectangle (10.20, 0.38);
     \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.18, 0.16)
-      {\textbf{Arch.~IV}: biased collapse $D = |p - 1/2|$ (martingale removes bias)};
+      {\textbf{Arch.~IV}: biased collapse $D_{\mathrm{tr}} = |p - 1/2|$ (martingale removes bias)};
     \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.18, -0.24)
-      {\textbf{Arch.~V}: two-boundary paradox voids \& ABL shift ($D = 1/2$)};
+      {\textbf{Arch.~V}: two-boundary paradox voids \& ABL shift ($D_{\mathrm{tr}} = 1/2$)};
   \end{scope}
 \end{tikzpicture}%
 }
-\caption{Reversible agency and invariant boundaries on $\Hcomb$. (a) Architecture~I vents counterfactual scratch wake into radial shells $|\partial B_D| \ge 18^D$, holding $p_L < p$ and $\langle V \rangle \to +1$ where closed boxes saturate. (b) Invariant partition separating primary linear mechanisms (I and III), quarantined bubble gating (II), and ruled-out proposals (IV and V) across the $D = 1/2$ firewall.}
+\caption{Reversible agency and invariant boundaries on $\Hcomb$. (a) Architecture~I vents counterfactual scratch wake into radial shells $|\partial B_D| \ge 18^D$, holding $p_L < p$ and $\langle V \rangle \to +1$ where closed boxes saturate. (b) Invariant partition separating primary linear mechanisms (I and III), quarantined bubble gating (II), and ruled-out proposals (IV and V) across the $D_{\mathrm{tr}} = 1/2$ signaling firewall.}
 \label{fig:agency-architectures}
 \end{figure}
 
-Table~\ref{tab:ch11-five-arch} and Figure~\ref{fig:agency-architectures} summarize the classification: Architectures~I and~III deliver deliberation, $C$-odd steering, horizon novelty, and coherent Born focusing strictly inside unchanged linear $U$.
+Table~\ref{tab:ch11-five-arch} and Figure~\ref{fig:agency-architectures} summarize the classification: Architectures~I and~III deliver deliberation, $\mathcal{C}$-odd steering, horizon novelty, and coherent Born focusing strictly inside unchanged linear $U$.
 
 \section{Microscopic Persistence}
 \label{sec:microscopic-persistence}
 
 To audit discrete export without continuous rate envelopes, we simulate $24$-port $\mathbb{F}_3$ scratch-wake registers directly on Coxeter balls $B_2$ ($481$ docks) and $B_3$ ($8{,}857$ docks, $|S_3|/|S_2| = 18.368 > 18$) built in exact $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ arithmetic (\code{Vibe.QuenchedLorentzAndMicroscopicSelf3434}). Because $|\partial B_{D+1}| \ge 24 \cdot 18^D$, exporting $s \le 6$ syndrome trits per beat across $S_0$ and three $S_1$ mirrors obeys $4 s \cdot 18^D \le |\partial B_{D+1}|$ with zero congestion at every depth, whereas any closed cavity of capacity $C_{\mathrm{box}}$ saturates for $t > C_{\mathrm{box}}$.
 
-Encoding $\mathbb{F}_3^{24}$ states in the Hermitian-self-orthogonal $[[24, 18, 3]]_3$ stabilizer code ($192/192$ unique weight-$1$ Pauli syndromes) with balanced tone $\tau \in \{-1, 0, +1\}$, conjugation $C(x) = (-x) \bmod 3$, and four-slot chiral observable
+Encoding $\mathbb{F}_3^{24}$ states in the Hermitian-self-orthogonal $[[24, 18, 3]]_3$ stabilizer code ($192/192$ unique weight-$1$ Pauli syndromes) with balanced tone $\tau \in \{-1, 0, +1\}$, charge conjugation $\mathcal{C}(x) = (-x) \bmod 3$, and four-slot chiral observable
 \begin{equation}
 \label{eq:ch11-vodd}
 V_{\mathrm{odd}}(w) = \left(\sum_{k=0}^{3} \tau(w_{s_k})\right)\left|\prod_{k=0}^{3} \tau(w_{s_k})\right| \in \{-4, -2, 0, +2, +4\},
 \end{equation}
-we execute $T = 48$ beats with weight-$1$ faults plus four $8$-slot central shocks ($t = 8, 20, 32, 44$). Table~\ref{tab:ch11-micro-self} records all four regimes. Pairing cold-port export with majority-vote rebuilds from three intact $S_1$ mirrors sustains exact unit accuracy and fidelity across all shocks ($124\times$ cycle-mean gain over bare unitary dispersal, exceeding the Lean $> 26\times$ bound for $T \ge 40$, with wake occupancy $0.30\%$ on $S_2$ and $0.016\%$ on $S_3$), whereas the closed $B_1$ cavity saturates at beat~$5$ ($892$ backflow collisions) and bare $U$ on $B_2$ dilutes co-location to $5.11 \times 10^{-7}$. In parallel, \code{Vibe.BareUStabilizationAndSyndromeProtection3434} certifies an unassisted bare-$U$ moving-frame logical qutrit (eternal syndrome orthogonality across charge, occupancy, and cross-line hop errors) alongside a $27 \times 27$ unitary ternary syndrome-swap gate restoring fidelity above $0.99$ at $p = 1/50$ for all $D \ge 2$.
+we execute $T = 48$ beats with weight-$1$ faults plus four $8$-slot central shocks ($t = 8, 20, 32, 44$). Table~\ref{tab:ch11-micro-self} records all four regimes. Pairing cold-port export with majority-vote rebuilds from three intact $S_1$ mirrors sustains exact unit accuracy and fidelity across all shocks ($124\times$ cycle-mean gain over bare unitary dispersal, exceeding the Lean $> 26\times$ bound for $T \ge 40$, with wake occupancy $0.30\%$ on $S_2$ and $0.016\%$ on $S_3$), whereas the closed $B_1$ cavity saturates at beat~$5$ (recording $88$ congestion events and $892$ backflow trit collisions) and bare $U$ on $B_2$ dilutes co-location to $5.11 \times 10^{-7}$. In parallel, \code{Vibe.BareUStabilizationAndSyndromeProtection3434} certifies an unassisted bare-$U$ moving-frame logical qutrit (eternal syndrome orthogonality across charge, occupancy, and cross-line hop errors) alongside a $27 \times 27$ unitary ternary syndrome-swap gate restoring fidelity above $0.99$ at $p = 1/50$ for all $D \ge 2$.
 
 \begin{table}[tb]
 \centering
 \caption{Microscopic discrete $\mathbb{F}_3$ persistence on $\Hcomb$ over $T = 48$ beats with weight-$1$ faults and four $8$-slot central shocks ($c_4(t)$ is four-slot central co-location probability)~\cite{pollard2026repo}.}
 \label{tab:ch11-micro-self}
 \footnotesize
-\setlength{\tabcolsep}{3.6pt}
+\setlength{\tabcolsep}{3.2pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-Automaton regime & Final acc. & Mean acc. & Logical fid. & $\bar{V}/V_0$ & Congestion & Exported trits \\
+Automaton regime & Final acc. & Mean acc. & Logical fid. & $\bar{V}/V_0$ & Congestion / Backflow & Exported trits \\
 \midrule
 Unmodified bare unitary ($B_2$) & N/A & $c_4(48) = 5.11{\times}10^{-7}$ & N/A & $0.00806$ & N/A & N/A \\
-Open passive $[[24, 18, 3]]_3$ ($B_3$) & $0.1250$ & $0.4280$ & $0.1458$ & $0.1667$ & $0$ & $1{,}074$ \\
-Open active + $S_1$ mirrors ($B_3$) & $1.0000$ & $1.0000$ & $1.0000$ & $1.0000$ & $0$ & $1{,}110$ \\
-Closed reflective cavity ($B_1$) & $0.2917$ & $0.3898$ & $0.0625$ & $0.1458$ & $88$ ($t = 5$) & $0$ \\
+Open passive $[[24, 18, 3]]_3$ ($B_3$) & $0.1250$ & $0.4280$ & $0.1458$ & $0.1667$ & $0$ / $0$ & $1{,}074$ \\
+Open active + $S_1$ mirrors ($B_3$) & $1.0000$ & $1.0000$ & $1.0000$ & $1.0000$ & $0$ / $0$ & $1{,}110$ \\
+Closed reflective cavity ($B_1$) & $0.2917$ & $0.3898$ & $0.0625$ & $0.1458$ & $88$ / $892$ ($t = 5$) & $0$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \scopecard{Classical-Versus-Unitary Scope and Open Base Stresses}{%
-Table~\ref{tab:ch11-micro-self} separates two distinct questions that must never be conflated. The open-sink $B_3$ automaton and the unitary modules $U_{\mathrm{agent}}$, $U_{\mathrm{cf}}$, $M_3$, and the $27 \times 27$ syndrome swap are explicitly constructed classical-stabilizer or local-unitary circuits proving that $\Hcomb$ geometry resolves Landauer congestion once an active boundary exists. They do not yet show that such error-correcting skins and template mirrors self-assemble spontaneously inside unmodified bare $U$. Three live base stresses therefore remain explicitly open: \textbf{B-19} (no unassisted persistent $4$D self-carrier on infinite $\Hcomb$ under unmodified bare $U$, where ballistic dispersal dilutes four-slot co-location), \textbf{B-50} (no autonomous memory-guided active building compiled directly into bare $U$ rather than external active gates), and \textbf{B-54} (sustaining a nonzero cycle-mean $C$-odd value arrow on a self-maintaining, non-repeating carrier purely inside unmodified bare $U$).}
+Table~\ref{tab:ch11-micro-self} separates two distinct questions that must never be conflated. The open-sink $B_3$ automaton and the unitary modules $U_{\mathrm{agent}}$, $U_{\mathrm{cf}}$, $H_3$, and the $27 \times 27$ syndrome swap (alongside the numerical phenomenal-triality checks in \code{test/verify/uv-flavor-phenomenal.ts}) are explicitly constructed classical-stabilizer or local-unitary circuits proving that $\Hcomb$ geometry resolves Landauer congestion once an active boundary exists. They do not yet show that such error-correcting skins and template mirrors self-assemble spontaneously inside unmodified bare $U$. Three live base stresses therefore remain explicitly open: sustaining an unassisted persistent $4$D self-carrier on infinite $\Hcomb$ under unmodified bare $U$ where ballistic dispersal dilutes four-slot co-location, compiling autonomous memory-guided active building directly into bare $U$ rather than external active gates, and sustaining a nonzero cycle-mean $\mathcal{C}$-odd value arrow on a self-maintaining, non-repeating carrier purely inside unmodified bare $U$.}
 
 Part~IV has mapped the foundational physics of one reversible present: foliation invariance and light cones, the minimal additivity floor of the Born rule, strong-subadditivity laminarity, and the open-sink architecture of reversible agency alongside its exact open walls. Part~V now turns from foundations to computation, testing what classical universality, cyclotomic qutrit algorithms, holographic error-correcting codes, and lattice cryptography the same $\Hcomb$ substrate supports.

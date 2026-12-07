@@ -1,0 +1,76 @@
+% =============================================================================
+% Part XII Opener: Verification Architecture and Open Walls
+% Target: 1 page
+% =============================================================================
+\clearpage
+\thispagestyle{plain}
+\part{Verification Architecture and Open Walls}
+\label{part:verification-open}
+
+\vspace{6pt}
+A physical and mathematical program earns credibility not when its own scripts print green lines, but when it survives hostile opposition designed to break every claim. Across Parts~I through~XI, this monograph constructed one fixed four-dimensional hyperbolic honeycomb $\Hcomb$, evolved signed ternary amplitudes in exact $\Zring$ arithmetic, and tested the consequences across computation, quantum error correction, gauge dynamics, chiral matter, gravity, and observational data. Holding that entire structure to one standard requires exposing the machinery that audits every theorem, documenting the subtle defects that slipped past nominal checks before blind scrutiny caught them, and drawing an unblinking border between what is proved and what remains open.
+
+Part~XII completes that accounting. Chapter~\ref{ch:proof-rigor} opens the four fail-closed anti-cheat layers guarding the formal corpus and deterministic engines: Lean~4.35.0 kernel hygiene with transitive definition hashing, acyclic epistemic dependency graphs across modules and manuscripts, live negative-control mutation testing, and version-locked external empirical oracles paired with zero-context adversarial reviews. Chapter~\ref{ch:closure-ledger} then closes the monograph with the complete eight-domain closure partition, the master atlas of proved no-go theorems, the open base-substrate architectural forks, and the six irreducible continuum physics walls still standing before the program, followed by Appendices~A and~B for full corpus indexing and self-contained technical reference.
+
+\vspace{14pt}
+\begin{center}
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize,
+  rounded corners=2pt,
+  pcard/.style={draw=twZincRule, line width=0.6pt, fill=white, align=left, text width=5.65cm, inner sep=6.5pt, minimum height=3.15cm},
+  pill/.style={draw=twZincRule, line width=0.55pt, fill=white, align=center, text width=3.95cm, inner sep=5pt, minimum height=1.18cm},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, draw=twZincInk}
+]
+% Top row: Chapters 32 and 33 (left centered at 0 [-3.06..3.06], right centered at 8.15 [5.09..11.21])
+\node[pcard] (L) at (0,0) {%
+  {\bfseries\color{twViolet} Chapter~\ref{ch:proof-rigor}: Proof Rigor}\\[5pt]
+  $\bullet$ Zero-\code{sorry} kernel \& AST freeze\\[2pt]
+  $\bullet$ Acyclic module and paper DAGs\\[2pt]
+  $\bullet$ Live Lean and TS mutant traps\\[2pt]
+  $\bullet$ Version-locked empirical oracles\\[2pt]
+  $\bullet$ Blind self-correction case study
+};
+\draw[line width=1.8pt, draw=twViolet, shorten <=1pt, shorten >=1pt] (L.north west) -- (L.north east);
+
+\node[pcard] (R) at (8.15,0) {%
+  {\bfseries\color{twBlue} Chapter~\ref{ch:closure-ledger}: Closure Ledger}\\[5pt]
+  $\bullet$ Complete eight-domain partition\\[2pt]
+  $\bullet$ Atlas of proved no-go theorems\\[2pt]
+  $\bullet$ Retired negative-control branches\\[2pt]
+  $\bullet$ Open base-substrate design forks\\[2pt]
+  $\bullet$ Six irreducible continuum walls
+};
+\draw[line width=1.8pt, draw=twBlue, shorten <=1pt, shorten >=1pt] (R.north west) -- (R.north east);
+
+\draw[arr] (L.east) -- node[above=3pt, font=\scriptsize\bfseries, color=twZincInk] {Audits} (R.west);
+
+% Bottom row: three outcome/back-matter pills spanning [-3.06..11.21] cleanly
+\node[pill] (B1) at (-0.88,-3.35) {%
+  {\bfseries\color{twEmerald} Certified Core}\\[2pt]
+  {\scriptsize Bare rules \& scoped extensions}
+};
+\draw[line width=1.5pt, draw=twEmerald, shorten <=1pt, shorten >=1pt] (B1.north west) -- (B1.north east);
+
+\node[pill] (B2) at (4.075,-3.35) {%
+  {\bfseries\color{twPink} Proved Walls}\\[2pt]
+  {\scriptsize No-gos, forks \& continuum limits}
+};
+\draw[line width=1.5pt, draw=twPink, shorten <=1pt, shorten >=1pt] (B2.north west) -- (B2.north east);
+
+\node[pill] (B3) at (9.03,-3.35) {%
+  {\bfseries\color{twZincInk} Appendices A \& B}\\[2pt]
+  {\scriptsize Corpus index \& reference card}
+};
+\draw[line width=1.5pt, draw=twZinc, shorten <=1pt, shorten >=1pt] (B3.north west) -- (B3.north east);
+
+\draw[arr, draw=twZinc] (L.south) -- ++(0,-0.45) -| (B1.north);
+\draw[arr, draw=twZinc] ($(L.south)!0.5!(R.south)$) ++(0,-0.45) -- (B2.north);
+\draw[line width=0.7pt, draw=twZinc] (L.south) ++(0,-0.45) -- ($(R.south)+(0,-0.45)$);
+\draw[line width=0.7pt, draw=twZinc] (R.south) -- ++(0,-0.45);
+\draw[arr, draw=twZinc] (R.south) ++(0,-0.45) -| (B3.north);
+\draw[arr, densely dashed, draw=twZinc] (B1.east) -- (B2.west);
+\draw[arr, densely dashed, draw=twZinc] (B2.east) -- (B3.west);
+\end{tikzpicture}
+\end{center}
+\clearpage

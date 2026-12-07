@@ -1,43 +1,47 @@
+\clearpage
+\thispagestyle{plain}
 \part{Geometry of the Hyperbolic Honeycomb}
 \label{part:geometry}
 
-\vspace{1.2em}
-\begin{center}
-\begin{minipage}{0.86\textwidth}
-\normalsize\color{twZincInk}
+\vspace{6pt}
 Every discrete physical theory inherits the biases of the grid on which it runs. A flat cubic lattice remembers its coordinate axes in second-order wave distortion and traps outgoing correlations inside polynomial spheres that grow too slowly to act as reversible sinks. Part~II replaces that flat arena with the fixed four-dimensional geometry forced by rotational isotropy and flat three-dimensional cross-sections.
 
-Chapter~\ref{ch:dock} builds the single building block, the self-dual regular $24$-cell, showing how its twenty-four $D_4$ root doorways partition into twelve antipodal lines and three orthogonal banks, cancel fourth-order directional bias identically, and lock uniquely to dimension four through Hurwitz quaternion duality. Chapter~\ref{ch:uniqueness} tiles four-dimensional hyperbolic space with copies of this dock, proving by exact $\mathbb{Z}[\sqrt{5}]$ Coxeter classification and parity uniqueness that $\Hcomb$ is the sole regular finite-covolume honeycomb pairing finite four-dimensional cells with flat three-dimensional cubic horospheres, and deriving its exact $O^+(4,1,\mathbb{Z}[\sqrt{2}])$ transport algebra and exponential Steinberg growth ($N_D \ge 18^D$). Chapter~\ref{ch:spectral-manifolds} measures the global expansion of its dual Cayley graph through a five-digit certified rational spectral radius bracket and constructs finite boundaryless four-manifolds, virtual $S^1$-fibrations, and cellular Dehn fillings that wrap curved hyperbolic space without artificial walls.
-\end{minipage}
-\end{center}
-\vspace{1.5em}
+Chapter~\ref{ch:dock} builds the single building block, the self-dual regular $24$-cell, showing how its twenty-four $D_4$ root doorways partition into twelve antipodal lines and three orthogonal banks, cancel fourth-order directional bias identically, and lock uniquely to dimension four through Hurwitz quaternion duality. Chapter~\ref{ch:uniqueness} tiles four-dimensional hyperbolic space with copies of this dock, proving by exact $\mathbb{Z}[\sqrt{5}]$ Coxeter classification and parity uniqueness that $\Hcomb$ is the sole regular finite-covolume honeycomb pairing finite four-dimensional cells with flat three-dimensional cubic horospheres, and deriving its exact $O^+(4,1; \mathbb{Z}[\sqrt{2}])$ transport algebra and exponential Steinberg growth ($N_D \ge 18^D$). Chapter~\ref{ch:spectral-manifolds} measures the global expansion of its dual Cayley graph through a five-digit certified rational spectral radius bracket and constructs finite boundaryless four-manifolds, virtual $S^1$-fibrations, and cellular Dehn fillings that wrap curved hyperbolic space without artificial walls.
 
+\vspace{14pt}
 \begin{center}
 \begin{tikzpicture}[
-  scale=0.92, transform shape,
+  scale=0.94, transform shape,
   >=Stealth,
-  nodebox/.style={draw=twZincRule, line width=0.75pt, rounded corners=3pt, fill=white, align=center, inner sep=6pt, minimum width=4.0cm, minimum height=1.55cm}
+  font=\footnotesize,
+  stage/.style={draw=twZincRule, line width=0.65pt, rounded corners=2pt, fill=white, align=left, text width=4.00cm, inner sep=5.5pt}
 ]
-  \node[nodebox, draw=twViolet, fill=twVioletTint] (c3) at (0,0) {%
-    {\bfseries\color{twViolet} Chapter 3}\\[2pt]
-    {\small\bfseries\color{twZincInk} 24-Cell Dock}\\[1pt]
-    {\scriptsize $\Phi(D_4)$, $W(F_4)$, $t=5$ isotropy}\\
-    {\scriptsize $n=4$ rigidity \& $2T$ duality}
+  \node[stage] (c3) at (0,0) {%
+    {\bfseries\color{twViolet} Chapter~\ref*{ch:dock}}\\[2pt]
+    {\small\bfseries\color{twZincInk} The 24-Cell Dock}\\[1pt]
+    {\scriptsize $\Phi(D_4)$, $\WFfour$, $t=5$ isotropy}\\
+    {\scriptsize $n=4$ rigidity and $2T$ duality}
   };
-  \node[nodebox, draw=twBlue, fill=twBlueTint] (c4) at (5.3,0) {%
-    {\bfseries\color{twBlue} Chapter 4}\\[2pt]
+  \draw[line width=1.6pt, draw=twViolet] (c3.north west) -- (c3.north east);
+
+  \node[stage] (c4) at (5.05,0) {%
+    {\bfseries\color{twBlue} Chapter~\ref*{ch:uniqueness}}\\[2pt]
     {\small\bfseries\color{twZincInk} Honeycomb $\Hcomb$}\\[1pt]
     {\scriptsize $\mathbb{Z}[\sqrt{5}]$ Coxeter uniqueness}\\
-    {\scriptsize $O^+(4,1,\mathbb{Z}[\sqrt{2}])$ \& $N_D \ge 18^D$}
+    {\scriptsize $O^+(4,1; \mathbb{Z}[\sqrt{2}])$ and $N_D \ge 18^D$}
   };
-  \node[nodebox, draw=twEmerald, fill=twEmeraldTint] (c5) at (10.6,0) {%
-    {\bfseries\color{twEmerald} Chapter 5}\\[2pt]
-    {\small\bfseries\color{twZincInk} Gaps and Covers}\\[1pt]
+  \draw[line width=1.6pt, draw=twBlue] (c4.north west) -- (c4.north east);
+
+  \node[stage] (c5) at (10.10,0) {%
+    {\bfseries\color{twEmerald} Chapter~\ref*{ch:spectral-manifolds}}\\[2pt]
+    {\small\bfseries\color{twZincInk} Hyperbolic Spectra}\\[1pt]
     {\scriptsize $\rho \in [11.44303, 11.44310]$}\\
     {\scriptsize $M_{64} \to M_{512} \to M_{65536}$}
   };
-  \draw[->, twZinc, line width=0.9pt] (c3.east) -- (c4.west);
-  \draw[->, twZinc, line width=0.9pt] (c4.east) -- (c5.west);
+  \draw[line width=1.6pt, draw=twEmerald] (c5.north west) -- (c5.north east);
+
+  \draw[->, twZincInk, line width=0.8pt] (c3.east) -- (c4.west);
+  \draw[->, twZincInk, line width=0.8pt] (c4.east) -- (c5.west);
 \end{tikzpicture}
 \end{center}
 \clearpage

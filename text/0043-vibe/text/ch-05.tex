@@ -1,4 +1,4 @@
-\chapter{Spectral Gaps and Closed Four-Manifolds}
+\chapter{Hyperbolic Spectra}
 \label{ch:spectral-manifolds}
 
 The geometry of $\Hcomb$ blends two opposing features inside one graph: flat three-dimensional cubic cusps where four-step squares close endlessly, and a negatively curved four-dimensional interior where every shell grows by more than a factor of eighteen. Measuring how quickly amplitude spreads across this hybrid space requires pinning down the exact adjacency spectral radius $\rho(\Hcomb)$ of its dual Cayley graph. Running finite experiments on the same local geometry without artificial wall echoes simultaneously demands wrapping $\Hcomb$ into finite, boundaryless hyperbolic four-manifolds. This chapter resolves both problems, collapsing $\rho(\Hcomb)$ to a five-digit certified rational bracket, establishing universal real-interval exclusion of low-degree algebraic candidates through degree six, and building an explicit tower of closed ideal $24$-cell four-manifolds, virtual $S^1$-fibrations, and cellular Dehn fillings.
@@ -8,21 +8,21 @@ The geometry of $\Hcomb$ blends two opposing features inside one graph: flat thr
 
 \intuitionbox{A Hybrid Between Trees and Flat Grids}{Walk through a building with $24$ doors in every room. If no corridor ever looped back (a pure $24$-regular tree), every walk would flee outward at maximum speed $2\sqrt{23} \approx 9.59$. If the building were a flat four-dimensional grid, loops would pull the average walk back toward the start with maximum eigenvalue $24$ and zero spectral gap. The dual graph of $\Hcomb$ sits cleanly between those extremes: every flat horosphere supplies local squares, while the hyperbolic interior injects $832$ six-step curved loops around every dock, preventing any global flat sheet from trapping waves.}
 
-Identifying each dock with an element of $W(\Gamma_{24})$ turns the dual $1$-skeleton of $\Hcomb$ into the $24$-regular Cayley graph of the right-angled Coxeter group
+To translate the honeycomb into a graph of steps, place one vertex at the center of every $24$-cell dock and connect two vertices whenever their docks share an octahedral doorway. Each reflection generator $s_a$ crosses doorway $a$, so $s_a^2 = 1$ simply says that stepping through the same doorway twice returns you to the starting dock, while $(s_a s_b)^2 = 1$ says that two doorways meeting at $90^\circ$ commute around a four-step square. Identifying each dock with an element of $W(\Gamma_{24})$ turns the dual $1$-skeleton of $\Hcomb$ into the $24$-regular Cayley graph of the right-angled Coxeter group
 \begin{equation}
 \label{eq:ch05-racg}
 W(\Gamma_{24})
 \;=\;
-\bigl\langle\, s_0, \dots, s_{23} \;\big|\; s_a^2 = 1,\; (s_a s_b)^2 = 1 \text{ whenever } r_a \cdot r_b = 1 \,\bigr\rangle.
+\bigl\langle\, s_0, \dots, s_{23} \;\big|\; s_a^2 = 1,\; (s_a s_b)^2 = 1 \text{ whenever } \mathbf{r}_a \cdot \mathbf{r}_b = 1 \,\bigr\rangle.
 \end{equation}
-Here two facet hyperplanes meet orthogonally if and only if $r_a \cdot r_b = 1$ ($96$ edges in $\Gamma_{24}$), meet tangentially at an ideal cusp if and only if $r_a \cdot r_b = 0$ ($72$ unordered parallel pairs), and remain strictly ultraparallel whenever $r_a \cdot r_b \le -1$. Every open vertex neighborhood $\operatorname{Adj}(a)$ is the triangle-free $3$-cube $Q_3$ ($8$ vertices, $12$ edges), the total clique vector is $(1, 24, 96, 96, 0)$ ($217$ cliques including the empty clique), and $W(F_4)$ acts transitively on $k$-cliques for each $k \in \{0, 1, 2, 3\}$.
+Here two facet hyperplanes meet orthogonally if and only if $\mathbf{r}_a \cdot \mathbf{r}_b = 1$ ($96$ edges in $\Gamma_{24}$), meet tangentially at an ideal cusp if and only if $\mathbf{r}_a \cdot \mathbf{r}_b = 0$ ($72$ unordered parallel pairs), and remain strictly ultraparallel whenever $\mathbf{r}_a \cdot \mathbf{r}_b \le -1$. Every open vertex neighborhood $\operatorname{Adj}(a)$ is the triangle-free $3$-cube $Q_3$ ($8$ vertices, $12$ edges), the total clique vector is $(1, 24, 96, 96, 0)$ ($217$ cliques including the empty clique), and $\WFfour$ acts transitively on $k$-cliques for each $k \in \{0, 1, 2, 3\}$.
 
 \begin{theorem}[Two-Layer Non-Chordality and Horosphere Convexity]
 \label{thm:ch05-nonchordality}
 Within the commutation graph $\Gamma_{24}$ and its Coxeter group $W(\Gamma_{24})$~\cite{pollard2026repo}:
 \begin{enumerate}
-\item $\Gamma_{24}$ contains exactly $72$ induced chordless $4$-cycles $C_4$, zero induced $5$-cycles $C_5$, and $832$ induced chordless $6$-cycles $C_6$ (forming four $W(F_4)$-orbits). Every induced $C_4$ pairs two parallel edges ($r_a \cdot r_b = 0$) inside one of the $24$ octahedral cusp links $K_{2,2,2}$, whereas $16$ equatorial $C_6$ cycles are strictly ultraparallel (all nine chords satisfy $r_a \cdot r_b \le -1$), generating Fuchsian hyperbolic surface subgroups $W(C_6)$ containing no $\mathbb{Z}^2$ flats.
-\item On the horosphere link $L_{\mathrm{cusp}} = \{a : (r_a)_0 = +1\} \cong K_{2,2,2}$ with opposite pairs $(r_0, r_1)$, $(r_4, r_5)$, and $(r_8, r_9)$, the commuting translations $T_x = F_0 F_1$, $T_y = F_4 F_5$, and $T_z = F_8 F_9$ fix the cusp $v$, preserve $2B(\cdot, v) = -2$, and satisfy for all $(k_x, k_y, k_z) \in \mathbb{Z}^3$
+\item $\Gamma_{24}$ contains exactly $72$ induced chordless $4$-cycles $C_4$, zero induced $5$-cycles $C_5$, and $832$ induced chordless $6$-cycles $C_6$ (forming four $\WFfour$-orbits). Every induced $C_4$ pairs two parallel edges ($\mathbf{r}_a \cdot \mathbf{r}_b = 0$) inside one of the $24$ octahedral cusp links $K_{2,2,2}$, whereas $16$ equatorial $C_6$ cycles are strictly ultraparallel (all nine chords satisfy $\mathbf{r}_a \cdot \mathbf{r}_b \le -1$), generating Fuchsian hyperbolic surface subgroups $W(C_6)$ containing no $\mathbb{Z}^2$ flats.
+\item On the horosphere link $L_{\mathrm{cusp}} = \{a : (\mathbf{r}_a)_0 = +1\} \cong K_{2,2,2}$ with opposite pairs $(\mathbf{r}_0, \mathbf{r}_1)$, $(\mathbf{r}_4, \mathbf{r}_5)$, and $(\mathbf{r}_8, \mathbf{r}_9)$, the commuting translations $T_x = F_0 F_1$, $T_y = F_4 F_5$, and $T_z = F_8 F_9$ fix the cusp $v$, preserve $2B(\cdot, v) = -2$, and satisfy for all $(k_x, k_y, k_z) \in \mathbb{Z}^3$
 \begin{equation}
 \label{eq:ch05-horosphere-dist}
 2B\bigl(T_x^{k_x} T_y^{k_y} T_z^{k_z} c_0,\, c_0\bigr)
@@ -38,7 +38,7 @@ H\bigl(X_1 \mid \rho_S(X_1)\bigr)
 \;=\;
 \frac{24 - k}{24}\,\ln(24 - k) \;>\; 0,
 \end{equation}
-while compressing the random-walk spectral gap by the exact factor $k/24$ along the hyperbolic chain $\Gamma_{24} \to Q_3 \to C_6$ and the flat amenable chain $\Gamma_{24} \to K_{2,2,2} \to C_4$.
+while the pushforward of the uniform $24$-step random walk under $\rho_S$ acquires stay probability $(24 - k)/24$ and carries normalized spectral gap $(k/24)\,\lambda_{\mathrm{gap}}(W(S))$, compressing the target subgroup's gap along the hyperbolic chain $\Gamma_{24} \to Q_3 \to C_6$ and collapsing to zero on the flat amenable chain $K_{2,2,2} \to C_4$.
 \end{enumerate}
 \end{theorem}
 
@@ -58,9 +58,9 @@ Every lower-dimensional slice loses over $58\%$ of single-step walk entropy ($58
 \section{Certified Spectral Radius Brackets}
 \label{sec:ch05-spectral}
 
-\intuitionbox{Pinning a Speed Limit Between Two Walls}{On an infinite $24$-regular graph, the adjacency operator $A$ adds up the values on all $24$ neighboring docks. Its largest possible amplification factor on square-summable waves is the spectral radius $\rho \in [2\sqrt{23}, 24]$, and the normalized spectral gap $\lambda_{\mathrm{gap}} = 1 - \rho/24$ sets the exponential decay rate of random walks. To trap $\rho$ rigorously without guessing, we push a ceiling $U$ down from above by weighting every outward doorway slightly lower than its inward return (so their product stays $1$), and push a floor $L$ up from below by constructing an explicit finite-support wave whose neighbor overlap exceeds $L$ times its squared length.}
+\intuitionbox{Toll-and-Rebate Balance Around a Speed Limit}{On an infinite $24$-regular graph, the adjacency operator $A$ adds up the values on all $24$ neighboring docks. Its largest possible amplification factor on square-summable waves is the spectral radius $\rho \in [2\sqrt{23}, 24]$, and the normalized spectral gap $\lambda_{\mathrm{gap}} = 1 - \rho/24$ sets the exponential decay rate of random walks. To cap $\rho$ rigorously from above without truncating the infinite graph, imagine placing a toll $w < 1$ on every outward doorway and a matching rebate $1/w > 1$ on the return trip so that every round trip multiplies to $1$. Because far more edges point outward than inward, reducing outward edge weights brings the total weighted outflow at every dock below one uniform ceiling $U$, proving $\rho \le U$. To push a floor $L$ up from below, we construct an explicit finite-support wave whose neighbor overlap exceeds $L$ times its squared length.}
 
-By Kesten's theorem~\cite{kesten1959}, $\rho(A) < 24$ holds if and only if $W(\Gamma_{24})$ is non-amenable. A first purely algebraic ceiling uses the unit-exponent horospherical Busemann potential $\phi(g) = (-B(g c_0, \xi))^{-1}$ at an ideal boundary direction $\xi = (x/\|x\|_2, 1)$ ($x \in \mathbb{R}^4 \setminus \{0\}$). Pulling $g$ to the identity by isometry pairs antipodal facets across the twelve root lines $r_1, \dots, r_{12}$ so that linear terms cancel into a rational function of $S = \|x\|_2^2$ and $t_k = (r_k \cdot x)^2$:
+By Kesten's theorem~\cite{kesten1959}, $\rho(A) < 24$ holds if and only if $W(\Gamma_{24})$ is non-amenable. A first purely algebraic ceiling uses the unit-exponent horospherical Busemann potential $\phi(g) = (-B(g c_0, \xi))^{-1}$ at an ideal boundary direction $\xi = (x/\|x\|_2, 1)$ ($x \in \mathbb{R}^4 \setminus \{0\}$). Pulling $g$ to the identity by isometry pairs antipodal facets across the twelve root lines $\mathbf{r}_1, \dots, \mathbf{r}_{12}$ so that linear terms cancel into a rational function of $S = \|x\|_2^2$ and $t_k = (\mathbf{r}_k \cdot x)^2$:
 \begin{equation}
 \label{eq:ch05-busemann}
 \frac{\rho}{24}
@@ -100,9 +100,9 @@ D(w s_b) = \{b\} \cup \bigl(D(w) \cap \operatorname{Adj}(b)\bigr),
 \mathrm{St}_d(w) = \bigl(D(w),\, \{(a, \mathrm{St}_{d-1}(w s_a)) : a \in D(w)\}\bigr).
 \label{eq:ch05-cf-automaton}
 \end{gather}
-Quotienting by $W(F_4)$ produces a lumpable tower of finite suffix automata $\mathcal{S}_1 \leftarrow \mathcal{S}_2 \leftarrow \cdots \leftarrow \mathcal{S}_7$ where every upward edge $x \to y = x s_b$ carries the upward-end flag orbit $e_d(x, y) = [\mathrm{St}_d(y), b]_{W(F_4)}$. Assigning rational reciprocal weights $w(x \to y) = p_e / Q$ and $w(y \to x) = Q / p_e$ enforces $w(x \to y) w(y \to x) = 1$ automatically across the entire infinite Cayley graph.
+Quotienting by $\WFfour$ produces a lumpable tower of finite suffix automata $\mathcal{S}_1 \leftarrow \mathcal{S}_2 \leftarrow \cdots \leftarrow \mathcal{S}_7$ where every upward edge $x \to y = x s_b$ carries the upward-end flag orbit $e_d(x, y) = [\mathrm{St}_d(y), b]_{\WFfour}$. Assigning rational reciprocal weights $w(x \to y) = p_e / Q$ and $w(y \to x) = Q / p_e$ enforces $w(x \to y) w(y \to x) = 1$ automatically across the entire infinite Cayley graph.
 
-To pair those upper certificates with sharp lower bounds free of Dirichlet ball boundary loss (where even the $54.15$-million-vertex ball $B_6$ reaches only $10.432299$), Gou\"ezel's Markov ansatz~\cite{gouezel2015} is adapted to Cartier--Foata clique transitions, preconditioned by diagonally mass-weighted alternating Barzilai--Borwein updates. Four exact rational operator inequalities over $\mathbb{Q}$ certify both sides without floating-point drift.
+To pair those upper certificates with sharp lower bounds free of Dirichlet ball boundary loss (where even the $54.15$-million-vertex ball $B_6$ reaches only $10.432299$), Gou\"ezel's Markov ansatz~\cite{gouezel2015} is adapted to Cartier--Foata clique transitions, preconditioned by diagonally mass-weighted alternating Barzilai--Borwein updates. Exact rational operator inequalities over $\mathbb{Q}$ certify both sides without floating-point drift.
 
 \begin{theorem}[Rational Reciprocal Schur and Geometric-Window Bounds]
 \label{thm:ch05-schur-cw}
@@ -117,7 +117,7 @@ Let $A = A^\top \in \mathbb{Q}_{\ge 0}^{n \times n}$, $f \in \mathbb{Q}_{>0}^{n 
 Expanding $0 \le f_{ji}(f_{ij} x_i \mp x_j)^2$ with $f_{ij} f_{ji} = 1$ yields $\pm 2 x_i x_j \le f_{ij} x_i^2 + f_{ji} x_j^2$. Weighting by $A_{ij} = A_{ji} \ge 0$ and summing over $(i, j)$ gives $\pm 2 x^\top A x \le 2 U \|x\|_2^2$. Part~(2) follows by induction on $t$ using $M_{ij} \ge 0$.
 \end{proof}
 
-At Depth~$1$, $W(F_4)$-transitivity collapses all $217$ cliques into four states $k = |D(w)| \in \{0, 1, 2, 3\}$ with three upward weights $(a_1, a_2, a_3)$. Even the three single-digit rationals $(1/7, 1/3, 4/7)$ immediately certify $\rho \le 335/28 < 12$ and $\lambda_{\mathrm{gap}} \ge 337/672 > 1/2$ inside Lean~4. Climbing the lumpable automaton tower $\mathcal{S}_1$ through $\mathcal{S}_4$ inside Lean~4 and continuing externally to $\mathcal{S}_7$ ($10.48$ million states) alongside the exact fiber product $\mathcal{S}_6 \times \mathrm{CF}_4$ ($1{,}082{,}773$ states, $1{,}964{,}517$ flags, closing $66.3\%$ of the excess gap $U_6 - U_7$ at one tenth the state count of $\mathcal{S}_7$ and cutting the scaling constant $(U - \rho_{\mathrm{mid}})\sqrt{N}$ by $34\%$) drives the certified bracket across five orders of magnitude (Table~\ref{tab:ch05-spectral-ladder}).
+At Depth~$1$, $\WFfour$-transitivity collapses all $217$ cliques into four states $k = |D(w)| \in \{0, 1, 2, 3\}$ with three upward weights $(a_1, a_2, a_3)$. Even the three single-digit rationals $(1/7, 1/3, 4/7)$ immediately certify $\rho \le 335/28 < 12$ and $\lambda_{\mathrm{gap}} \ge 337/672 > 1/2$ inside Lean~4. Climbing the lumpable automaton tower $\mathcal{S}_1$ through $\mathcal{S}_4$ in Lean~4 and extending externally to $\mathcal{S}_7$ alongside the fiber product $\mathcal{S}_6 \times \mathrm{CF}_4$ (which closes two-thirds of the excess gap $U_6 - U_7$ at one-tenth the state count) drives the certified bracket across five orders of magnitude (Table~\ref{tab:ch05-spectral-ladder}).
 
 \begin{table}[tb]
 \centering
@@ -144,7 +144,7 @@ Depth 7 ($\mathcal{S}_7$) & $10{,}483{,}005$ & $13{,}057{,}485$ & $11.443099$ & 
 \end{tabularx}
 \end{table}
 
-On the lower side, Lean~4 certifies the zero-cascade wall-insertion property of $Q_3$ ($20$ nonempty cliques, $212$ valid CF pairs where inserting generator $0$ never triggers leftward cascades), yielding a compact $57$-orbit $1$-step Markov witness ($K = 120, M = 11$) that certifies $\rho > 913/80 = 11.4125$, outperforming the $54.15$-million-vertex ball $B_6$ by nearly a full unit. Combining Lean's Depth-$4$ ceiling $U_4 = 237{,}833{,}635{,}627{,}383 / 20{,}779{,}385{,}000{,}000$ with $913/80$ locks $\rho$ inside width $0.0332$ purely inside the proof assistant kernel. Externally, the $209{,}440$-state Split-Quint witness ($22{,}725{,}314$ transitions, $K = 40{,}000$ sine window, certified via Theorem~\ref{thm:ch05-schur-cw}(2) with $\alpha_{\mathrm{lo}} = 0.999999999999849$ and $\alpha_{\mathrm{hi}} = 1.000000000000153$) paired with $U_7 = 789{,}343{,}379{,}044{,}279 / 68{,}979{,}860{,}000{,}000$ collapses the global bracket to
+On the lower side, Lean~4 certifies the zero-cascade wall-insertion property of $Q_3$ ($20$ nonempty cliques, $212$ valid CF pairs where inserting generator $0$ never triggers leftward cascades), producing a compact $57$-orbit Markov witness that beats the $54.15$-million-vertex ball $B_6$ by nearly a full unit. Table~\ref{tab:ch05-exact-certs} records the exact rational fractions, window induction factors, and fail-closed negative controls underlying both the Lean~4 kernel bracket (width $0.0332$) and the global five-digit bracket:
 \begin{equation}
 \label{eq:ch05-master-bracket}
 \rho\bigl(\Hcomb\bigr)
@@ -157,17 +157,37 @@ On the lower side, Lean~4 certifies the zero-cascade wall-insertion property of 
 \;\in\;
 \bigl(0.523204,\; 0.523207\bigr),
 \end{equation}
-with exact width $U_7 - L_{\mathrm{cert}} < 6.72 \times 10^{-5}$, more than $57{,}000$ times tighter than the Busemann baseline. Two fail-closed negative controls confirm that truncating the window to $K = 40$ or zeroing the variational weights collapses the certified lower bound to $11.413178$ and $11.260486$, respectively.
+whose exact width $U_7 - L_{\mathrm{cert}} < 6.72 \times 10^{-5}$ is more than $57{,}000$ times tighter than the Busemann baseline.
+
+\begin{table}[tb]
+\centering
+\caption{Exact rational certificate parameters and fail-closed negative controls for the certified spectral bounds in~\eqref{eq:ch05-master-bracket}~\cite{pollard2026repo}.}
+\label{tab:ch05-exact-certs}
+\footnotesize
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Certificate & Bound value & Exact rational or witness specification \\
+\midrule
+Lean~4 upper $U_4$ & $11.445654$ & $237{,}833{,}635{,}627{,}383 / 20{,}779{,}385{,}000{,}000$ \\
+Lean~4 lower $L_{\mathrm{Lean}}$ & $11.412500$ & $913/80$ ($57$-orbit $1$-step CF Markov, $K = 120$, $M = 11$) \\
+Global upper $U_7$ & $11.443099$ & $789{,}343{,}379{,}044{,}279 / 68{,}979{,}860{,}000{,}000$ \\
+Global lower $L_{\mathrm{cert}}$ & $11.443032$ & Split-Quint ($209{,}440$ states, $22{,}725{,}314$ edges, $K = 40{,}000$, $\alpha_{\mathrm{lo}} = 1 - 1.51\times 10^{-13}$, $\alpha_{\mathrm{hi}} = 1 + 1.53\times 10^{-13}$) \\
+Control: short window & $11.413178$ & Truncating sine window to $K = 40$ degrades $L$ cleanly \\
+Control: zero weights & $11.260486$ & Zeroing variational weights drops $L$ cleanly \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \begin{figure}[tb]
 \centering
 \begin{tikzpicture}[scale=0.83, transform shape, >=Stealth]
   % Left panel: Log10 bracket width collapse
   \begin{scope}[xshift=0cm]
-    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 4.24) {(a) Spectral bracket width $\log_{10}(U - L)$};
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 4.30) {(a) Spectral bracket width $\log_{10}(U - L)$};
 
-    \draw[->, twZincInk, line width=0.75pt] (0.90, -0.30) -- (7.75, -0.30) node[anchor=west, font=\scriptsize] {$d$};
-    \draw[->, twZincInk, line width=0.75pt] (0.90, -0.30) -- (0.90, 3.92);
+    \draw[->, twZincInk, line width=0.75pt] (0.90, -0.34) -- (7.75, -0.34) node[anchor=west, font=\scriptsize] {$d$};
+    \draw[->, twZincInk, line width=0.75pt] (0.90, -0.34) -- (0.90, 3.92);
 
     \foreach \yv/\yl in {-4/-4, -3/-3, -2/-2, -1/-1, 0/0, 1/1} {
       \pgfmathsetmacro{\py}{3.10 + 0.65*\yv}
@@ -177,12 +197,12 @@ with exact width $U_7 - L_{\mathrm{cert}} < 6.72 \times 10^{-5}$, more than $57{
     }
     \foreach \d in {0, 1, 2, 3, 4, 5, 6, 7} {
       \pgfmathsetmacro{\px}{1.08 + 0.90*\d}
-      \draw[twZincInk, line width=0.5pt] (\px, -0.30) -- (\px, -0.38);
-      \node[anchor=north, font=\scriptsize, text=twZinc] at (\px, -0.40) {\d};
+      \draw[twZincInk, line width=0.5pt] (\px, -0.34) -- (\px, -0.42);
+      \node[anchor=north, font=\scriptsize, text=twZinc] at (\px, -0.44) {\d};
     }
 
     % Lean 4 vs Exact int boundary
-    \draw[twZinc, dashed, line width=0.65pt] (5.13, -0.30) -- (5.13, 3.84);
+    \draw[twZinc, dashed, line width=0.65pt] (5.13, -0.34) -- (5.13, 3.84);
     \node[anchor=east, font=\scriptsize, text=twZinc] at (5.03, 3.60) {Lean~4 kernel};
     \node[anchor=west, font=\scriptsize, text=twZinc] at (5.22, 3.60) {Exact int};
 
@@ -206,29 +226,29 @@ with exact width $U_7 - L_{\mathrm{cert}} < 6.72 \times 10^{-5}$, more than $57{
   \end{scope}
 
   % Vertical divider
-  \draw[twZincRule, line width=0.6pt] (8.18, -0.78) -- (8.18, 4.40);
+  \draw[twZincRule, line width=0.6pt] (8.18, -0.82) -- (8.18, 4.46);
 
-  % Right panel: Finite-cover manifold tower with explicit text widths and open center channel
+  % Right panel: Finite-cover manifold tower with plain subtitles and open center channel
   \begin{scope}[xshift=8.52cm]
-    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 4.24) {(b) Boundaryless ideal $24$-cell $4$-manifold tower};
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 4.30) {(b) Boundaryless ideal $24$-cell $4$-manifold tower};
 
-    \node[draw=twViolet, line width=1.0pt, rounded corners=2pt, fill=twVioletTint, text width=3.12cm, align=center, font=\scriptsize, inner sep=3.2pt] (m64) at (1.68, 3.24)
-      {{\bfseries\color{twViolet} $M_{64}$ (minimal)}\\$N = 64$, gap $2/3$, $r_{\mathrm{inj}} = 1$};
+    \node[draw=twViolet, line width=1.0pt, rounded corners=2pt, fill=twVioletTint, text width=3.22cm, align=center, font=\scriptsize, inner sep=2.8pt] (m64) at (1.72, 3.38)
+      {{\bfseries\color{twViolet} $M_{64}$}\\[-0.5pt]{\color{twZinc}\itshape Minimal wall-free wrap}\\$N = 64$, gap $2/3$, $r_{\mathrm{inj}} = 1$};
 
-    \node[draw=twEmerald, line width=1.0pt, rounded corners=2pt, fill=twEmeraldTint, text width=3.18cm, align=center, font=\scriptsize, inner sep=3.2pt] (m512) at (6.08, 3.24)
-      {{\bfseries\color{twEmerald} $M_{512} \to S^1$}\\index-$8$, $12/12$ Morse};
+    \node[draw=twEmerald, line width=1.0pt, rounded corners=2pt, fill=twEmeraldTint, text width=3.22cm, align=center, font=\scriptsize, inner sep=2.8pt] (m512) at (6.16, 3.38)
+      {{\bfseries\color{twEmerald} $M_{512} \to S^1$}\\[-0.5pt]{\color{twZinc}\itshape Circle-sliced cover}\\index-$8$, $12/12$ Morse};
 
-    \node[draw=twBlue, line width=0.9pt, rounded corners=2pt, fill=twBlueTint, text width=3.12cm, align=center, font=\scriptsize, inner sep=3.2pt] (w4) at (1.68, 1.72)
-      {{\bfseries\color{twBlue} $W_4 \to M_{16384}$}\\$2{,}048 \to 16{,}384$, gap $1/3$};
+    \node[draw=twBlue, line width=0.9pt, rounded corners=2pt, fill=twBlueTint, text width=3.22cm, align=center, font=\scriptsize, inner sep=2.8pt] (w4) at (1.72, 1.72)
+      {{\bfseries\color{twBlue} $W_4 \to M_{16384}$}\\[-0.5pt]{\color{twZinc}\itshape Binary cover tower}\\$2{,}048 \to 16{,}384$, gap $1/3$};
 
-    \node[draw=twBlue, line width=1.1pt, rounded corners=2pt, fill=white, text width=3.12cm, align=center, font=\scriptsize, inner sep=3.2pt] (m65) at (1.68, 0.16)
-      {{\bfseries\color{twBlue} $M_{65536} = W_6/H_2$}\\$r_{\mathrm{inj}} = 2$, $|B_2| = 481$};
+    \node[draw=twBlue, line width=1.1pt, rounded corners=2pt, fill=white, text width=3.22cm, align=center, font=\scriptsize, inner sep=2.8pt] (m65) at (1.72, 0.06)
+      {{\bfseries\color{twBlue} $M_{65536} = W_6/H_2$}\\[-0.5pt]{\color{twZinc}\itshape Wider loop horizon}\\$r_{\mathrm{inj}} = 2$, $|B_2| = 481$};
 
-    \node[draw=twPink, line width=0.9pt, rounded corners=2pt, fill=twPinkTint, text width=3.18cm, align=center, font=\scriptsize, inner sep=3.2pt] (m640) at (6.08, 1.72)
-      {{\bfseries\color{twPink} $M_{640}$ (Dehn fill)}\\$b' = (1, 57, 752, 57, 1)$};
+    \node[draw=twPink, line width=0.9pt, rounded corners=2pt, fill=twPinkTint, text width=3.22cm, align=center, font=\scriptsize, inner sep=2.8pt] (m640) at (6.16, 1.72)
+      {{\bfseries\color{twPink} $M_{640}$ (Dehn fill)}\\[-0.5pt]{\color{twZinc}\itshape Capped-funnel manifold}\\$b' = (1, 57, 752, 57, 1)$};
 
-    \node[draw=twZincInk, line width=0.9pt, rounded corners=2pt, fill=twZincTint, text width=3.18cm, align=center, font=\scriptsize, inner sep=3.2pt] (o5) at (6.08, 0.16)
-      {{\bfseries\color{twZincInk} $O_1(5, \mathbb{F}_5)$ surjection}\\$|G| = 9{,}360{,}000$};
+    \node[draw=twZincInk, line width=0.9pt, rounded corners=2pt, fill=twZincTint, text width=3.22cm, align=center, font=\scriptsize, inner sep=2.8pt] (o5) at (6.16, 0.06)
+      {{\bfseries\color{twZincInk} $O_1(5, \mathbb{F}_5)$ cover}\\[-0.5pt]{\color{twZinc}\itshape Mod-$5$ finite wrap}\\|G| = $9{,}360{,}000$};
 
     \draw[->, twEmerald, line width=0.85pt] (m64.east) -- node[above=1pt, font=\scriptsize] {$8\times$} (m512.west);
     \draw[->, twBlue, line width=0.85pt] (m64.south) -- node[right=2pt, font=\scriptsize] {mod $2^k$} (w4.north);
@@ -244,7 +264,9 @@ with exact width $U_7 - L_{\mathrm{cert}} < 6.72 \times 10^{-5}$, more than $57{
 \section{Algebraic Root Exclusion}
 \label{sec:ch05-algebraicity}
 
-With $\rho(\Hcomb)$ pinned to five significant digits inside~\eqref{eq:ch05-master-bracket}, a natural question arises from the spectral theory of Coxeter groups~\cite{bartholdi1999}: does $\rho$ satisfy a low-degree polynomial equation tied to the Steinberg denominator or finite-ball eigenvalues? Testing a polynomial solely at the two endpoints $L_{\mathrm{cert}}$ and $U_7$ could miss an even number of roots lying inside the bracket. Expanding $P(z_L + h)$ in exact Taylor or Bernstein form closes that loophole unconditionally over $\mathbb{R}$.
+\intuitionbox{Why Endpoints Alone Miss Interior Zero Crossings}{Once $\rho$ sits trapped inside a tiny five-digit interval, a natural question is whether $\rho$ solves a simple integer polynomial (just as $\sqrt{2}$ solves $x^2 - 2 = 0$). Simply checking that a candidate polynomial $P(z)$ is positive at both endpoints $L$ and $U$ is not enough: a curved graph can still dip below zero and climb back up twice between $L$ and $U$. Expanding $P$ in Taylor form bounds how sharply the slope can bend across the whole gap, and rewriting $P$ in Bernstein form expresses it as a weighted average of nonnegative pieces. Either test certifies that $P$ never touches zero anywhere inside $[L, U]$.}
+
+With $\rho(\Hcomb)$ pinned to five significant digits inside~\eqref{eq:ch05-master-bracket}, spectral theory of Coxeter groups~\cite{bartholdi1999} asks whether $\rho$ satisfies a low-degree polynomial tied to the Steinberg denominator or finite-ball eigenvalues. Expanding $P(z_L + h)$ in exact Taylor or Bernstein form rules out interior roots unconditionally over $\mathbb{R}$.
 
 \begin{theorem}[Universal Real-Interval Taylor and Bernstein Exclusion]
 \label{thm:ch05-taylor}
@@ -257,7 +279,7 @@ Let $P(z) = \sum_{k=0}^{6} a_k z^k \in \mathbb{R}[z]$, $z_L < z_U$, $h_{\max} = 
 \end{equation}
 then $s P(z) > 0$ and $P(z) \neq 0$ for every real number $z \in [z_L, z_U]$. Likewise, writing $P(z_L + u h_{\max}) = \sum_{k=0}^{d} \beta_k \binom{d}{k} u^k (1 - u)^{d-k}$ ($u \in [0, 1]$), strict common sign among all Bernstein coefficients $\beta_0, \dots, \beta_d$ certifies zero real roots on $[z_L, z_U]$.
 \item \emph{Denominator stratum exclusion.} Whenever integers $p$ and $q > 0$ obey $p < q L$ and $q U < p + 1$, no rational $r/q$ ($r \in \mathbb{Z}$) lies in $[L, U]$. On $[L_{\mathrm{cert}}, U_7]$, $274 < 24 L_{\mathrm{cert}}$ and $24 U_7 < 275$, excluding every $24$-cell fraction $r/24$ (and every divisor $d \mid 24$).
-\item \emph{Certified exclusions on $[L_{\mathrm{cert}}, U_7]$.} Universally over $\mathbb{R}$, twelve explicit degree-$2$ through degree-$6$ polynomials maintain strict constant sign across $[L_{\mathrm{cert}}, U_7]$: in shifted coordinate $y = x - 11$, the quadratic $4y^2 + 5y - 3$ (whose root $11 + (-5 + \sqrt{73})/8 \approx 11.44300047$ survived at Depth~$3$ before falling below $L_{\mathrm{cert}}$), the cubic $3y^3 - 3y^2 + 3y - 1$, five height-$5$ quartics, and two height-$5$ quintics, alongside $x^2 - 2x - 108$, the Steinberg cubic $x^3 - 24x^2 + 96x + 96$, and $x^6 - 96x^4 + 1536x^2 + 6144$~\cite{pollard2026repo}.
+\item \emph{Certified exclusions on $[L_{\mathrm{cert}}, U_7]$.} Universally over $\mathbb{R}$, twelve explicit degree-$2$ through degree-$6$ polynomials maintain strict constant sign across $[L_{\mathrm{cert}}, U_7]$: in shifted coordinate $y = x - 11$, the quadratic $4y^2 + 5y - 3$ (whose root $11 + (-5 + \sqrt{73})/8 \approx 11.44300047$ survived at Depth~$3$ before falling below $L_{\mathrm{cert}}$), the cubic $3y^3 - 3y^2 + 3y - 1$, five height-$5$ quartics, and two height-$5$ quintics, alongside $x^2 - 2x - 108$, the Steinberg cogrowth cubic $x^3 - 24x^2 + 96x + 96$ (distinct from the shell-growth denominator $t^3 - 21t^2 + 51t - 23$ of Theorem~\ref{thm:ch04-steinberg}), and $x^6 - 96x^4 + 1536x^2 + 6144$~\cite{pollard2026repo}.
 \end{enumerate}
 \end{theorem}
 
@@ -265,7 +287,7 @@ then $s P(z) > 0$ and $P(z) \neq 0$ for every real number $z \in [z_L, z_U]$. Li
 For $h = z - z_L \in [0, h_{\max}]$, Taylor's identity gives $s P(z) = s c_0 + s c_1 h + \sum_{j=2}^{6} s c_j h^j \ge s c_0 + h\bigl(s c_1 - \sum_{j=2}^{6} b_j h_{\max}^{j-1}\bigr) \ge s c_0 > 0$. Because every Bernstein basis polynomial $\binom{d}{k} u^k (1-u)^{d-k}$ is nonnegative on $[0, 1]$ and sums to $1$, strict uniform sign of $\{\beta_k\}$ forces strict sign of $P$. Part~(2) multiplies by $q > 0$, and part~(3) instantiates~(1)--(2) with $h_{\max} = 10^{-4} > U_7 - L_{\mathrm{cert}}$.
 \end{proof}
 
-Pairing exact integer evaluation at $L_{\mathrm{cert}}$ and $U_7$ with derivative-interval pruning sweeps $3{,}763{,}088$ primitive integer polynomials in $y = x - 11$ across degrees $1$ through $6$ (Table~\ref{tab:ch05-algebraic-sweep}). Every natural $\{3, 4, 3, 4\}$ expression ($2\sqrt{23}, \sqrt{24}, \sqrt{55}, 4 + \sqrt{55}, 1 + \sqrt{109}, 335/28$, and both Steinberg polynomials) is strictly excluded, and zero degree $\le 4$ polynomials survive at height $H \le 5$.
+Pairing exact integer evaluation at $L_{\mathrm{cert}}$ and $U_7$ with derivative-interval pruning sweeps $3{,}763{,}088$ primitive integer polynomials in $y = x - 11$ across degrees $1$ through $6$ (Table~\ref{tab:ch05-algebraic-sweep}). Every natural $\{3, 4, 3, 4\}$ expression ($2\sqrt{23}, \sqrt{24}, \sqrt{55}, 4 + \sqrt{55}, 1 + \sqrt{109}, 335/28$, and both the Steinberg shell-growth and cogrowth cubics) is strictly excluded, and zero degree $\le 4$ polynomials survive at height $H \le 5$.
 
 \begin{table}[tb]
 \centering
@@ -300,7 +322,7 @@ Determine whether $\rho(\Hcomb) \in [11.443032033, 11.443099175]$ is an algebrai
 \section{Closed Ideal 24-Cell Four-Manifolds}
 \label{sec:ch05-manifolds}
 
-\intuitionbox{Wrapping Curved Space Without Reflecting Walls}{Cutting a finite ball out of $\Hcomb$ leaves more than $94\%$ of all docks sitting directly on the outer rim, where reflecting boundary walls send every wave back as an echo. Gluing doorways across a finite collection of ideal $24$-cells via a carefully chosen parity-flipping table eliminates every single wall, turning a finite sample of hyperbolic space into a seamless closed four-manifold whose local neighborhood matches the infinite honeycomb identically up to its loop wraparound horizon.}
+\intuitionbox{Wrapping Curved Space, Slicing Into Circles, and Capping Funnels}{Cutting a finite ball out of $\Hcomb$ leaves more than $94\%$ of all docks sitting directly on the outer rim, where reflecting boundary walls send every wave back as an echo. Gluing doorways across a finite collection of ideal $24$-cells via a parity-flipping table removes every wall, turning a finite sample of hyperbolic space into a seamless four-manifold whose neighborhood matches infinite $\Hcomb$ up to its loop wraparound horizon. Two further topological constructions sharpen that toolkit: \emph{virtual $S^1$-fibration} slices a four-dimensional cover cleanly into a circular movie of three-dimensional cross-sections, while \emph{cellular Dehn filling} caps off each infinite funnel-shaped cusp with a solid plug $D^2 \times T^2$ so the manifold closes completely without creating hard walls.}
 
 A finite boundaryless orientable hyperbolic $4$-manifold $M = \Gamma \backslash \mathbb{H}^4$ built from $N$ copies of the ideal $24$-cell $C_0$ corresponds to a finite-index torsion-free normal subgroup $\Gamma \trianglelefteq W(\Gamma_{24})$ whose coset graph is $24$-regular, involution-paired, bipartite, and free of fixed points on all finite parabolic subgroups $\mathbb{Z}_2$, $\mathbb{Z}_2^2$, and $\mathbb{Z}_2^3$~\cite{davis2008racg,kolpakov2013}. Right-angled coloring builds the minimal power-of-two manifold directly on $(\mathbb{Z}/2\mathbb{Z})^6$ by mapping each facet $a \in \{0, \dots, 23\}$ to the distinct odd integer
 \begin{equation}
@@ -329,14 +351,14 @@ Let $M$ be any finite, boundaryless, orientable, torsion-free quotient of $\Hcom
 \end{enumerate}
 \end{theorem}
 
-\textbf{Congruence tower through $M_{65536}$ and mod-$5$ surjectivity.} Reducing the $O^+(4, 1, \mathbb{Z}[\sqrt{2}])$ representation of $W(\Gamma_{24})$ modulo powers of $\sqrt{2}$ builds an explicit seven-level binary tower from $M_{64}$ through $W_4/A_4$ ($128$), $W_4/H_3$ ($256$), $W_4/H_2$ ($512$), $W_4/H_1$ ($1{,}024$), $W_4$ ($2{,}048$), and nonabelian $M_{16384}$ ($16{,}384$, uniform gap $1/3$), climbing to the $r_{\mathrm{inj}} = 2$ congruence cover $M_{65536} = W_6 / H_2$ whose exact shell counts sum to
+\textbf{Congruence towers through $M_{65536}$ and mod-$5$ surjectivity.} Reducing the $O^+(4,1; \mathbb{Z}[\sqrt{2}])$ representation of $W(\Gamma_{24})$ modulo powers of $\sqrt{2}$ builds an explicit seven-level binary tower from $M_{64}$ through intermediate quotients of orders $128, 256, 512, 1{,}024, 2{,}048$, and $16{,}384$ up to the $r_{\mathrm{inj}} = 2$ congruence cover $M_{65536} = W_6 / H_2$ (Table~\ref{tab:ch05-manifolds}), whose exact shell counts sum to
 \begin{equation}
 \label{eq:ch05-m65536}
 1 + 24 + 456 + 5{,}832 + 23{,}751 + 26{,}336 + 8{,}560 + 576 \;=\; 65{,}536.
 \end{equation}
-On $M_{64}$, each dock sits in $180$ non-commuting $4$-cycles besides its $96$ commuting ridge squares, collapsing $|B_2(M_{64})| = 56 < 481$. On $M_{65536}$, all non-commuting $4$-cycles vanish, embedding the entire radius-$2$ ball $|B_2| = 1 + 24 + 456 = 481$ injectively ($r_{\mathrm{inj}} = 2$, forcing $N \ge 481$) and delaying the earliest nontrivial bipartite deck-loop wraparound from $2 r_{\mathrm{inj}} + 2 = 4$ to $t_{\mathrm{dev}} \ge 6$~\cite{pollard2026repo}.
+On $M_{64}$, each dock sits in $180$ non-commuting $4$-cycles besides its $96$ commuting ridge squares, collapsing $|B_2(M_{64})| = 56 < 481$. On $M_{65536}$, all non-commuting $4$-cycles vanish, embedding the entire radius-$2$ ball $|B_2| = 481$ injectively ($r_{\mathrm{inj}} = 2$, forcing $N \ge 481$) and delaying the earliest nontrivial bipartite deck-loop wraparound from $2 r_{\mathrm{inj}} + 2 = 4$ to $t_{\mathrm{dev}} \ge 6$~\cite{pollard2026repo}.
 
-Reducing $O^+(4, 1, \mathbb{Z})$ modulo odd primes $p \ge 3$ yields a second arithmetic family governed by the finite orthogonal group $O_1(5, \mathbb{F}_p) \cong SO(5, \mathbb{F}_p)$, with exact cell order, simple index-$2$ commutator order, and $3$-torus cusp count
+Reducing $O^+(4,1; \mathbb{Z})$ modulo odd primes $p \ge 3$ yields a second arithmetic family governed by the finite orthogonal group $O_1(5, \mathbb{F}_p) \cong SO(5, \mathbb{F}_p)$, with exact cell order, simple index-$2$ commutator order, and $3$-torus cusp count
 \begin{equation}
 \label{eq:ch05-so5-order}
 |SO(5, \mathbb{F}_p)| = p^4(p^2 - 1)(p^4 - 1),
@@ -345,7 +367,7 @@ Reducing $O^+(4, 1, \mathbb{Z})$ modulo odd primes $p \ge 3$ yields a second ari
 \qquad
 c(p) = 3p(p^2 - 1)(p^4 - 1),
 \end{equation}
-obeying $8 p^3 c(p) = 24 |SO(5, \mathbb{F}_p)|$ and the universal fifth-power cusp-area law $A_{\mathrm{cusp}}(p) = 4 p^2 = \Theta(N(p)^{1/5})$. Exhaustive BFS at $p = 3$ proves exact surjectivity onto $O_1(5, \mathbb{F}_3)$ of order $51{,}840$ (yielding the torsion-free bipartite index-$81$ quotient $M_{640} = \operatorname{Syl}_3 \backslash O_1(5, \mathbb{F}_3)$ with $N = 640$ cells and $192$ cusps). At $p = 5$, constructive $4$-step Witt-frame orbit-stabilizer transitivity proves exact surjectivity $W(\Gamma_{24}) \twoheadrightarrow O_1(5, \mathbb{F}_5)$ of order $650 \times 120 \times 30 \times 4 = 9{,}360{,}000$ ($224{,}640$ cusps, Table~\ref{tab:ch05-manifolds})~\cite{pollard2026repo}.
+obeying $8 p^3 c(p) = 24 |SO(5, \mathbb{F}_p)|$ and the universal fifth-power cusp-area law $A_{\mathrm{cusp}}(p) = 4 p^2 = \Theta(N(p)^{1/5})$. Exhaustive search at $p = 3$ certifies exact surjectivity onto $O_1(5, \mathbb{F}_3)$ (order $51{,}840$), yielding the torsion-free bipartite quotient $M_{640} = \operatorname{Syl}_3 \backslash O_1(5, \mathbb{F}_3)$. At $p = 5$, constructive $4$-step Witt-frame orbit-stabilizer transitivity proves exact surjectivity $W(\Gamma_{24}) \twoheadrightarrow O_1(5, \mathbb{F}_5)$ of order $650 \times 120 \times 30 \times 4 = 9{,}360{,}000$ (Table~\ref{tab:ch05-manifolds})~\cite{pollard2026repo}.
 
 \begin{table}[tb]
 \centering
@@ -368,9 +390,9 @@ $M_{p=5}$ & $9{,}360{,}000$ & $224{,}640$ & $37440000/3$ & $\ge 2$ & -- & Constr
 \end{tabular}
 \end{table}
 
-\textbf{Virtual $S^1$-fibration and Bestvina--Brady Morse links.} Because the three $Q_8$ coset banks of $\Phi(D_4)$ carry zero intra-bank edges ($r \cdot r' \in \{0, \pm 2\}$, never $1$) and $32$ edges between each pair of banks, $\Gamma_{24}$ has exact chromatic number $\chi(\Gamma_{24}) = 3$. This $3$-coloring yields sharp sheet-packing bounds (at most $2$ pairwise disjoint $Q_3$ sheets, contrasted with $16$-sheet $C_6$ and $8$-sheet $K_{2,2,2}$ edge partitions) and enables Bestvina--Brady Morse slicing~\cite{bestvina1997,italiano2023}. Scanning all $\binom{23}{11} = 1{,}352{,}078$ balanced $12/12$ local states $\sigma : \{0, \dots, 23\} \to \{0, 1\}$ identifies $10{,}464$ acyclic states, exemplified by $\sigma_{\mathrm{opt}} = \{0, 1, 2, 4, 5, 6, 7, 9, 10, 12, 13, 16\}$. Both its ascending and descending flag links $\operatorname{Lk}_\pm(\sigma_{\mathrm{opt}})$ carry $f = (12, 26, 15, 0)$, $\chi = 1$, and simplicial collapses to $12$-vertex trees, proving $H_2 = H_1 = 0$ and $H_0 \cong R$ over \emph{every} commutative ring $R$.
+\textbf{Virtual $S^1$-fibration and Bestvina--Brady Morse links.} Because the three $Q_8$ coset banks of $\Phi(D_4)$ (mapped via the $45^\circ$ duality $\phi$ of Chapter~\ref{ch:dock}) carry zero intra-bank edges ($\mathbf{r} \cdot \mathbf{r}' \in \{0, \pm 2\}$, never $1$) and $32$ edges between each pair of banks, $\Gamma_{24}$ has exact chromatic number $\chi(\Gamma_{24}) = 3$. This $3$-coloring bounds disjoint sheet packing (at most $2$ disjoint $Q_3$ sheets against $16$-sheet $C_6$ and $8$-sheet $K_{2,2,2}$ edge partitions) and enables Bestvina--Brady Morse slicing~\cite{bestvina1997,italiano2023}. Scanning all $\binom{23}{11} = 1{,}352{,}078$ balanced $12/12$ local states $\sigma : \{0, \dots, 23\} \to \{0, 1\}$ identifies $10{,}464$ acyclic states, exemplified by $\sigma_{\mathrm{opt}}$ in Table~\ref{tab:ch05-topological-data}, whose ascending and descending flag links collapse simplicially to $12$-vertex trees and certify $H_2 = H_1 = 0$ and $H_0 \cong R$ over \emph{every} commutative ring $R$.
 
-Globally, however, crossing a facet of bank color $c \in \{0, 1, 2\}$ flips the parity bit $p_c$ in $W(\Gamma_{24}) \to D_\infty^3$, cycling $(p_0, p_1, p_2) \in (\mathbb{Z}/2\mathbb{Z})^3$ through $8$ coset-parity twists. Exhaustive search proves that zero coset-balanced states keep all $8$ twists acyclic, and on $M_{64}$ the closed $4$-loop $[0, 4, 8, 12]$ flips coset parity. Extending~\eqref{eq:ch05-m64-step} to the explicit $9$-bit odd coloring
+Globally, crossing a facet of bank color $c \in \{0, 1, 2\}$ flips the parity bit $p_c$ in $W(\Gamma_{24}) \to D_\infty^3$, cycling $(p_0, p_1, p_2) \in (\mathbb{Z}/2\mathbb{Z})^3$ through $8$ coset-parity twists. Exhaustive search proves that zero coset-balanced states keep all $8$ twists acyclic, and on $M_{64}$ the closed $4$-loop $[0, 4, 8, 12]$ flips coset parity. Extending~\eqref{eq:ch05-m64-step} to the explicit $9$-bit odd coloring
 \begin{equation}
 \label{eq:ch05-m512-color}
 c_{512}(a) \;=\; (2a + 1) + 64\,\mathbf{1}_{\operatorname{color}(a)=1} + 128\,\mathbf{1}_{a=0} + 256\,\mathbf{1}_{a=4}
@@ -378,7 +400,25 @@ c_{512}(a) \;=\; (2a + 1) + 64\,\mathbf{1}_{\operatorname{color}(a)=1} + 128\,\m
 \end{equation}
 constructs the connected index-$8$ regular cover $M_{512} \to M_{64}$ whose entire fundamental group lies inside $K_{\mathrm{untwist}} = \ker(\operatorname{q8Parity})$. Every vertex of $M_{512}$ therefore inherits the untwisted balanced $12/12$ acyclic Morse link $\sigma_{\mathrm{opt}}$, and the closed loop $[1, 3, 21, 23] \in \pi_1(M_{512})$ advances height by $+1$, certifying a surjective global circle fibration $\chi : \pi_1(M_{512}) \twoheadrightarrow \mathbb{Z}$ ($M_{512} \to S^1$)~\cite{pollard2026repo}.
 
-\textbf{Cellular $D^2 \times T^2$ Dehn filling on $M_{640}$.} Each ideal vertex of a cusped manifold $M$ terminates in a flat $3$-torus cross-section $T^3$. On $M_{640}$ ($7{,}680$ edges, $15{,}360$ squares, $7{,}680$ cubes), exact $\mathbb{F}_3$ elimination yields pre-filling Betti numbers $b = (1, 106, 953, 208, 0)$ with all $576/576$ cusp coordinate $2$-tori nontrivial in $H_2(M_{640}, \mathbb{F}_3)$. Performing true cellular $4$-manifold $D^2 \times T^2$ Dehn filling attaches $192$ meridian $2$-disks $D^2$, $384$ Eilenberg--Zilber $3$-cells ($D^2 \times S^1_1$, $D^2 \times S^1_2$), and $192$ $4$-cells ($D^2 \times T^2$) along exact $\mathbb{Z}$-bases of all $192$ cusp lattices.
+\begin{table}[tb]
+\centering
+\caption{Combinatorial and $\mathbb{F}_3$-homological invariants for the Bestvina--Brady Morse link $\sigma_{\mathrm{opt}}$ on $M_{512}$ and cellular $D^2 \times T^2$ Dehn filling on $M_{640}$~\cite{pollard2026repo}.}
+\label{tab:ch05-topological-data}
+\footnotesize
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Structure & Exact combinatorial and homological invariants \\
+\midrule
+Morse state $\sigma_{\mathrm{opt}}$ & $\{0, 1, 2, 4, 5, 6, 7, 9, 10, 12, 13, 16\}$ ($12/12$ balanced; $10{,}464$ acyclic out of $1{,}352{,}078$) \\
+Flag links $\operatorname{Lk}_\pm(\sigma_{\mathrm{opt}})$ & $f = (12, 26, 15, 0)$, $\chi = 1$, simplicial collapse to $12$-vertex trees ($H_2 = H_1 = 0$, $H_0 \cong R$) \\
+Cusped $M_{640}$ complex & $7{,}680$ edges, $15{,}360$ squares, $7{,}680$ cubes; $b(M_{640}) = (1, 106, 953, 208, 0)$, $576/576$ cusp $2$-tori nontrivial \\
+$D^2 \times T^2$ filling cells & $192$ meridian $2$-disks $D^2$, $384$ Eilenberg--Zilber $3$-cells, $192$ $4$-cells across all $192$ cusps \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Cellular $D^2 \times T^2$ Dehn filling on $M_{640}$.} Each ideal vertex of a cusped manifold $M$ terminates in a flat $3$-torus cross-section $T^3$. Starting from the cusped $M_{640}$ complex summarized in Table~\ref{tab:ch05-topological-data}, performing true cellular $4$-manifold $D^2 \times T^2$ Dehn filling attaches meridian $2$-disks, Eilenberg--Zilber $3$-cells, and $4$-cells along exact $\mathbb{Z}$-bases of all $192$ cusp lattices.
 
 \begin{theorem}[Cellular $D^2 \times T^2$ Dehn Filling]
 \label{thm:ch05-dehn}
@@ -387,9 +427,17 @@ Attaching cellular $D^2 \times T^2$ filling cells to $M_{640}$ over $\mathbb{F}_
 \label{eq:ch05-dehn-betti}
 b'(\mathrm{coord0}) = (1,\; 57,\; 752,\; 57,\; 1),
 \qquad
-b'(\mathrm{HNF}) = (1,\; 34,\; 706,\; 34,\; 1),
+b'(\mathrm{HNF}) = (1,\; 34,\; 706,\; 34,\; 1).
 \end{equation}
-both obeying closed orientable $4$-manifold parity $b'_2 + 2 = \chi(M') + 2 b'_1$ ($\chi(M_{640}) = 640$, $638 + 2 \cdot 57 = 752$, $638 + 2 \cdot 34 = 706$). Because the cup-product intersection form on $\partial(D^2 \times T^2) = T^3$ enforces $\dim \ker\bigl(H_2(T^3) \to H_2(D^2 \times T^2)\bigr) \le 2$, capping one primitive slope kills at most two of the three coordinate $2$-tori per cusp, leaving all $192/192$ central $\{0\} \times T^2$ tori alive in $H_2(M', \mathbb{F}_3)$.
+Both vectors obey closed orientable $4$-manifold Euler parity and the boundary cup-product kernel ceiling:
+\begin{equation}
+\label{eq:ch05-dehn-parity}
+b'_2 + 2 \;=\; \chi(M') + 2 b'_1
+\qquad (\chi(M_{640}) = 640),
+\qquad
+\dim \ker\bigl(H_2(T^3) \to H_2(D^2 \times T^2)\bigr) \;\le\; 2.
+\end{equation}
+Consequently, capping one primitive slope kills at most two of the three coordinate $2$-tori per cusp, leaving all $192/192$ central $\{0\} \times T^2$ tori alive in $H_2(M', \mathbb{F}_3)$.
 \end{theorem}
 
 Theorem~\ref{thm:ch05-dehn} separates true $4$-manifold Dehn filling from non-manifold interior-homology quotients: simply appending cellular $3$-cells to kill all three $2$-tori per cusp produces valid chain complexes (with $H_2^{\mathrm{int}}$ dimension $466$ for the full $\mathbb{Z}$-basis or $576$ for coordinate slices) that are not $4$-manifolds and whose capping check weights grow quadratically as $O(p^2)$ on deeper congruence covers $M_p$. Likewise, every finite cover obeys quantum Poincar\'e recurrence ($\|U^t \psi_0 - \psi_0\| < \varepsilon$ for finite $t$) and the bipartite return floor $\ge 2/N$, faithfully mimicking infinite $\Hcomb$ strictly up to its wraparound horizon.

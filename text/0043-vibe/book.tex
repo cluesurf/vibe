@@ -1,84 +1,86 @@
 \documentclass[11pt,openany]{book}
 \input{text/package}
 
+\newcommand{\includeifready}[1]{\IfFileExists{#1.tex}{\input{#1}}{}}
+
 \begin{document}
 
 \frontmatter
-\input{text/00-frontmatter}
+\includeifready{text/00-frontmatter}
 
 \mainmatter
 % Part I: Foundations and Mental Models
-\input{text/part-01}
-\input{text/ch-01}
-\input{text/ch-02}
+\includeifready{text/part-01}
+\includeifready{text/ch-01}
+\includeifready{text/ch-02}
 
 % Part II: Geometry of the Hyperbolic Honeycomb
-\input{text/part-02}
-\input{text/ch-03}
-\input{text/ch-04}
-\input{text/ch-05}
+\includeifready{text/part-02}
+\includeifready{text/ch-03}
+\includeifready{text/ch-04}
+\includeifready{text/ch-05}
 
 % Part III: Exact Cyclotomic Automaton Dynamics
-\input{text/part-03}
-\input{text/ch-06}
-\input{text/ch-07}
-\input{text/ch-08}
+\includeifready{text/part-03}
+\includeifready{text/ch-06}
+\includeifready{text/ch-07}
+\includeifready{text/ch-08}
 
 % Part IV: Quantum Foundations and One Present
-\input{text/part-04}
-\input{text/ch-09}
-\input{text/ch-10}
-\input{text/ch-11}
+\includeifready{text/part-04}
+\includeifready{text/ch-09}
+\includeifready{text/ch-10}
+\includeifready{text/ch-11}
 
 % Part V: Computation and Quantum Information
-\input{text/part-05}
-\input{text/ch-12}
-\input{text/ch-13}
-\input{text/ch-14}
-\input{text/ch-15}
+\includeifready{text/part-05}
+\includeifready{text/ch-12}
+\includeifready{text/ch-13}
+\includeifready{text/ch-14}
+\includeifready{text/ch-15}
 
 % Part VI: Lorentz Protection and Non-Amenable Thermodynamics
-\input{text/part-06}
-\input{text/ch-16}
-\input{text/ch-17}
+\includeifready{text/part-06}
+\includeifready{text/ch-16}
+\includeifready{text/ch-17}
 
 % Part VII: Lattice Gauge Theory and Formalized Field Theory
-\input{text/part-07}
-\input{text/ch-18}
-\input{text/ch-19}
-\input{text/ch-20}
+\includeifready{text/part-07}
+\includeifready{text/ch-18}
+\includeifready{text/ch-19}
+\includeifready{text/ch-20}
 
 % Part VIII: Chiral Fermions and the Standard Model
-\input{text/part-08}
-\input{text/ch-21}
-\input{text/ch-22}
-\input{text/ch-23}
+\includeifready{text/part-08}
+\includeifready{text/ch-21}
+\includeifready{text/ch-22}
+\includeifready{text/ch-23}
 
 % Part IX: Gravity and Black Hole Unitarity
-\input{text/part-09}
-\input{text/ch-24}
-\input{text/ch-25}
-\input{text/ch-26}
+\includeifready{text/part-09}
+\includeifready{text/ch-24}
+\includeifready{text/ch-25}
+\includeifready{text/ch-26}
 
 % Part X: Cosmology and Empirical Probes
-\input{text/part-10}
-\input{text/ch-27}
-\input{text/ch-28}
-\input{text/ch-29}
+\includeifready{text/part-10}
+\includeifready{text/ch-27}
+\includeifready{text/ch-28}
+\includeifready{text/ch-29}
 
 % Part XI: Intuition and Practical Use
-\input{text/part-11}
-\input{text/ch-30}
-\input{text/ch-31}
+\includeifready{text/part-11}
+\includeifready{text/ch-30}
+\includeifready{text/ch-31}
 
 % Part XII: Verification Architecture and Open Walls
-\input{text/part-12}
-\input{text/ch-32}
-\input{text/ch-33}
+\includeifready{text/part-12}
+\includeifready{text/ch-32}
+\includeifready{text/ch-33}
 
 \appendix
-\input{text/app-a}
-\input{text/app-b}
+\includeifready{text/app-a}
+\includeifready{text/app-b}
 
 \backmatter
 \bibliographystyle{abbrv}
