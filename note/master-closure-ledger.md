@@ -99,7 +99,7 @@ Four items mark explicit base postulates or empirical laboratory execution bound
 | # | Slug | Domain | Title | Formal & Computational Anchor | Exact Boundary |
 | :---: | :--- | :--- | :--- | :--- | :--- |
 | 38 | `information-synergy` | `computation-mind` | Information synergy | [ExperientialUnityBoundary.lean](../code/proof/Vibe/ExperientialUnityBoundary.lean), [ObserverPatchReggeEquilibrium.lean](../code/proof/Vibe/ObserverPatchReggeEquilibrium.lean), [MultiscaleHierarchies.lean](../code/proof/Vibe/MultiscaleHierarchies.lean), [FreeWillArchitectures3434.lean](../code/proof/Vibe/FreeWillArchitectures3434.lean), [observer-patch-regge-equilibrium.ts](../test/verify/observer-patch-regge-equilibrium.ts), [human-sleep-unity-valence.ts](../test/verify/human-sleep-unity-valence.ts), [crosslab-human-eeg-replication.ts](../test/verify/crosslab-human-eeg-replication.ts), [spontaneous-boundary-nucleation.ts](../test/verify/spontaneous-boundary-nucleation.ts), [specious-present-qualia-and-agency-gate.ts](../test/verify/specious-present-qualia-and-agency-gate.ts) | Reversible Causal Emergence 2.0, overlapping observer-patch partial-trace presheaf compatibility and SSA non-gluing obstructions, Hammersley-Clifford Markov blankets, BROJA synergy, spontaneous 4D self-maintaining boundary nucleation on `{3,4,3,4}` vs flat `D_4` overheating meltdown, reversible `W`-beat specious-present temporal binding, bare-`U` agency compilation obstruction vs `W(F_4)`-invariant `IsCoherentBubbleGate`, and the five-architecture agency classification (adopting Architecture I open-sink counterfactual preview and Architecture III pre-decoherence unitary steering on unchanged `U = P o C`, with Architecture II quarantined) are formalized and audited across five public human EEG cohorts (`PhysioNet Sleep-EDF N = 12`, OpenNeuro `ds005620`, `ds004541`, `ds002721`, `ds003751`). Prospective simultaneous TMS-EEG/valence acquisition (`N = 84`) and psychophysical bridge `AxiomE` remain open. |
-| 39 | `intrinsic-valence` | `computation-mind` | Intrinsic valence | [ExperientialUnityBoundary.lean](../code/proof/Vibe/ExperientialUnityBoundary.lean), [PhysicsWallsAndIdentifiability.lean](../code/proof/Vibe/PhysicsWallsAndIdentifiability.lean), [CrossSectorLocksAndQCAFoundations.lean](../code/proof/Vibe/CrossSectorLocksAndQCAFoundations.lean), [physics-walls-and-identifiability.ts](../test/verify/physics-walls-and-identifiability.ts), [cross-sector-locks-and-qca-foundations.ts](../test/verify/cross-sector-locks-and-qca-foundations.ts), [empirical-valence-protocol.ts](../test/verify/empirical-valence-protocol.ts), [registered-report-valence-pci.md](registered-report-valence-pci.md) | Orthogonal `1 + 8` `ASL(2,3)` split, `R^8_qual` opponent-color and harmonic-consonance orbits, `Q = 0` neutral-fiber `W(F_4)`-invariant frustration attractor separation, C-odd vacuum cancellation, heuristic 3-shell radial dipole cancellation (`38.7x` scalp attenuation vs `92.1%` near-field stereo-EEG retention, noting real opposing sulcal walls are predominantly tangential and that strong scalp attenuation directly contradicts unlocalized scalp-power assumptions, requiring mandatory MRI-guided cortical source localization or archival intracranial sEEG gating `EXP-34` prior to `EXP-33`), 3-regime callosotomy phase map, nuisance-projected `2 x 2` factorial valence-arousal Fisher orthogonality (`det = 16`), and `N = 84` within-subject power calibration (`> 90%`) are verified. Prospective human source-localized TMS-EEG / stereo-EEG acquisition and the psychophysical bridge `AxiomE` stay outside pure third-person math. |
+| 39 | `intrinsic-valence` | `computation-mind` | Intrinsic valence | [ExperientialUnityBoundary.lean](../code/proof/Vibe/ExperientialUnityBoundary.lean), [FoliationFreeQCAAndRealDataFrontiers.lean](../code/proof/Vibe/FoliationFreeQCAAndRealDataFrontiers.lean), [PhysicsWallsAndIdentifiability.lean](../code/proof/Vibe/PhysicsWallsAndIdentifiability.lean), [CrossSectorLocksAndQCAFoundations.lean](../code/proof/Vibe/CrossSectorLocksAndQCAFoundations.lean), [foliation-free-qca-and-real-data-frontiers.ts](../test/verify/foliation-free-qca-and-real-data-frontiers.ts), [foliation-free-qca-and-real-data-frontiers.md](foliation-free-qca-and-real-data-frontiers.md), [physics-walls-and-identifiability.ts](../test/verify/physics-walls-and-identifiability.ts), [cross-sector-locks-and-qca-foundations.ts](../test/verify/cross-sector-locks-and-qca-foundations.ts), [empirical-valence-protocol.ts](../test/verify/empirical-valence-protocol.ts), [registered-report-valence-pci.md](registered-report-valence-pci.md) | Orthogonal `1 + 8` `ASL(2,3)` split, `R^8_qual` opponent-color and harmonic-consonance orbits, `Q = 0` neutral-fiber `W(F_4)`-invariant frustration attractor separation, C-odd vacuum cancellation, exact 3-shell folded-sulcus tangential and radial forward model (`20.8x` tangential scalp attenuation requiring `N = 11,711` at `80%` power vs `105.5%` `2 mm` bipolar intracranial sEEG retention requiring `N = 28` at `80%` / `35` at `90%` power, upgrading the prior `38.7x` / `92.1%` radial-dipole benchmark and requiring mandatory MRI-guided cortical source localization or archival intracranial sEEG gating `EXP-34` prior to `EXP-33`), 3-regime callosotomy phase map, nuisance-projected `2 x 2` factorial valence-arousal Fisher orthogonality (`det = 16`), and `N = 84` within-subject power calibration (`> 90%`) are verified. Prospective human source-localized TMS-EEG / stereo-EEG acquisition and the psychophysical bridge `AxiomE` stay outside pure third-person math. |
 | 40 | `selfless-elementary-experience` | `posited` | Selfless elementary experience | [ExperientialUnityBoundary.lean](../code/proof/Vibe/ExperientialUnityBoundary.lean), [uv-flavor-phenomenal.ts](../test/verify/uv-flavor-phenomenal.ts), [experiential-unity-boundary.md](experiential-unity-boundary.md) | Model-theoretic Hard-Problem Independence constructs structurally isomorphic normal, inverted-valence, and zero-experience models. Identifying the global quantum state with elementary valenced experience is stated openly as starting postulate `AxiomE`. |
 | 41 | `born-rule-weighting` | `posited` | Born-rule weighting | [BornMeasureUniqueness3434.lean](../code/proof/Vibe/BornMeasureUniqueness3434.lean), [CyclotomicBornSubgroupAndEinselection3434.lean](../code/proof/Vibe/CyclotomicBornSubgroupAndEinselection3434.lean), [CrossSectorLocksAndQCAFoundations.lean](../code/proof/Vibe/CrossSectorLocksAndQCAFoundations.lean), [BornAndZeno.lean](../code/proof/Vibe/BornAndZeno.lean), [cross-sector-locks-and-qca-foundations.ts](../test/verify/cross-sector-locks-and-qca-foundations.ts), [born-waveguide-hardware.ts](../test/verify/born-waveguide-hardware.ts) | Power-law exponent uniqueness (`q = 2` under orthogonal subspace additivity, exact `L^q` fine-graining defect `= 0 <-> q = 2`, adjoining `M_3` or `D` over `Z[zeta_9][1/6]` to signed permutations `B_n`, and `R^3` orthonormal frame functions), QCA microcausality dichotomy (raw `L^4` breaks no-signaling by `+9.57%` under `D`, whereas the single-party reduced-density countermodel `mu_sq` passes all `W(F_4)^+` and local real-orthogonal no-signaling yet breaks joint-to-marginal consistency `sum_b P_{AB} != P_A` by `0.095744` (not a consistent multipartite GPT) and violates orthogonal additivity `81/1105 != 81/337 != 9/25`), `S_M`-envariance plus Archimedean monotonicity, and coupled `M`-dock einselection with Hoeffding-Chernoff concentration are proved. Dropping subspace additivity leaves operational single-shot `|c|^2` sampling as an explicit base postulate. |
 
@@ -121,31 +121,19 @@ Two fundamental physics open frontiers tracked in [physics-problems.json](data/p
 All numerical and formal gates follow [verification-discipline.md](verification-discipline.md).
 
 ```sh
-# Strict TypeScript verification of all 6 gates (DQG-G1 through DQG-G6)
+# Full frozen v2.11.0 strict standalone verification suite (203/203 suites + in-memory mutants)
+pnpm check:verify
+
+# Full frozen v2.11.0 Lean 4.35.0 kernel & comparator audit (223 active modules, 1,296 headlines, 9,523 defBodyHashes)
+pnpm check:lean
+
+# Direct 41-item ledger partition, relative link, and 6-gate audit (DQG-G1 through DQG-G6)
 npx tsx test/verify/dynamical-qec-gauge.ts
-
-# Three-route Planck length to mesh spacing ratio, five-wall consistency, and frontier closure suites
-npx tsx test/verify/planck-length-mesh-ratio.ts
-npx tsx test/verify/theory-consistency-closure.ts
-npx tsx test/verify/chiral-walk-and-curved-horizon.ts
-npx tsx test/verify/hyperbolic-systole-and-substrates.ts
-npx tsx test/verify/physics-walls-and-identifiability.ts
-npx tsx test/verify/observer-patch-regge-equilibrium.ts
-npx tsx test/verify/curved-overlap-and-su3-unified-qca.ts
-npx tsx test/verify/dehn-filling-systole-and-su3-margin.ts
-npx tsx test/verify/hyperbolic-interaction-nets-and-pebbling.ts
-npx tsx test/verify/d4-lattice-quantization-and-hyperbolic-routing.ts
-npx tsx test/verify/holographic-mera-and-bethe-systolic-d4.ts
-npx tsx test/verify/hyperbolic-single-shot-qutrit-qldpc.ts
-npx tsx test/verify/cyclotomic-qutrit-universal-gates-and-surgery.ts
-npx tsx test/verify/hyperbolic-quantum-algorithms-and-qutrit-qcd.ts
-
-# Paper backward-DAG and Lean citation gate
-pnpm check:paper-dag
 
 # Fast smoke-artifact check during local iteration
 npx tsx test/verify/dynamical-qec-gauge.ts --json code/compute/physics/dynamical-qec-gauge-rust/results-smoke.json --allow-smoke
 
-# Machine-check the Lean 4.35.0 closure modules
-cd code/proof && lake build Vibe.DynamicalQECAndGaugeClosure Vibe.PlanckLengthMeshRatio Vibe.ChiralWalkAndCurvedHorizon Vibe.HyperbolicSystoleAndSubstrates Vibe.PhysicsWallsAndIdentifiability Vibe.ObserverPatchReggeEquilibrium Vibe.CurvedOverlapAndSU3UnifiedQCA Vibe.DehnFillingSystoleAndSU3Margin
+# Paper backward-DAG, Lean citation, and open-source private-token gates
+pnpm check:paper-dag
+pnpm check:private
 ```

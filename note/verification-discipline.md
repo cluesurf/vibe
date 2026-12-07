@@ -78,7 +78,7 @@ Empirical discipline pairs directly with the Lean `4.35.0` formal verification h
 - Lock every headline theorem in `code/proof/comparator.json` with both its kernel type signature and the transitive `defBodyHash` of every `def` and `structure` it depends on, so altering an underlying definition to a tautology fails the freeze check immediately.
 - Keep external numerical tables, astrophysical plug-ins, and empirical fits in `test/verify/*.ts`, never as hardcoded Lean `norm_num` or `decide` headline theorems.
 - Require explicit `Scope:` and `Does not prove:` declarations at the top of every effective-bridge and frontier-boundary Lean module.
-- Enforce live compilation mutants `LM1` through `LM5` in `task/check-lean-mutants.ts` so injecting a forbidden tactic, weakening a hypothesis, tampering with a definition body, dropping a boundary header, or omitting an export triggers a deterministic build failure.
+- Enforce `10/10` live Lean compilation and harness mutants (`LM1` through `LM10`) in `task/check-lean-mutants.ts` so injecting a forbidden tactic, weakening a hypothesis, tampering with a definition body, dropping a boundary header, or omitting an export triggers a deterministic build failure.
 
 ## 8. Per-Equation Negative-Control Mutants
 
@@ -118,7 +118,7 @@ Two rhetorical failure modes are permanently banned from papers, READMEs, and te
 - [ ] Compact-object and Regge analyses separate lattice causal boundary, Regge apparent horizon, and finite-resolution observer boundary explicitly.
 - [ ] Table-top analog benchmarks include the strict ontological isolation boundary sentence.
 - [ ] Multi-arena tests enforce the shared-parameter firewall and emit a pre-registered mechanical verdict (`Supported`, `Null`, or `Falsified`).
-- [ ] Lean boundary modules include truthful `Scope:` and `Does not prove:` headers and pass transitive `defBodyHash` locks plus compilation mutants `LM1` through `LM5`.
+- [ ] Lean boundary modules include truthful `Scope:` and `Does not prove:` headers and pass transitive `defBodyHash` locks plus `10/10` live compilation and harness mutants `LM1` through `LM10`.
 - [ ] Numerical verifiers include a deterministic per-equation negative-control mutation gate with `0` surviving mutants.
 - [ ] Paper-to-verifier derivation graphs pass automated acyclicity and coverage checks with external SI anchors isolated.
 - [ ] Titles and intros contain zero inflated architectural claims and zero unverified metadata count padding.

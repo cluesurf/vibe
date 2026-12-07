@@ -126,7 +126,7 @@ The 8-layer palindromic beat `U = S ∘ Φ_odd ∘ D ∘ M_meet ∘ M_pair(ζ₁
 - **Falsification Criterion:** A confirmed `> 5σ` energy-dependent rotation of linear polarization angle across cosmological distance (after subtracting Faraday rotation and source-intrinsic polarization structure) falsifies exact microscopic `CPT` invariance of the palindromic rule.
 - **Competitor Theories Distinguished:** `CPT`-violating Loop Quantum Gravity effective parameterizations (`η ~ O(1)`), Horava-Lifshitz `CPT`-odd extensions, and chiral-spacetime birefringence models.
 - **Facility Cost and Timeline:** IXPE (`2026+`), COSI (`2027+`), POLAR-2 (`2027+`), and Crab Nebula / GRB polarimetry (`$0` marginal cost).
-- **Repo Anchor:** `note/prediction/hard-predictions.md`, `code/proof/Vibe/Chirality.lean`, `code/proof/Vibe/FockBeat.lean`, `test/universe.ts`
+- **Repo Anchor:** `code/proof/Vibe/Chirality.lean`, `code/proof/Vibe/FockBeat.lean`, `test/universe.ts`
 
 ### EXP-08: Ultra-High-Energy Cosmic-Ray GZK Cutoff and Species-Universal Speed `c`
 

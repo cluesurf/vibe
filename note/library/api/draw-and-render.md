@@ -14,14 +14,14 @@ The visual half of `@cluesurf/vibe`. Small 2D drawing primitives and the tone pa
 
 ## Render scripts (`@/code/render/`) and GPU compute (`@/code/compute/`)
 
-`@/code/render/` is renderer-agnostic tessellation geometry. One math core builds a `Scene` (a Schlafli symbol plus edges in Poincare-ball coordinates), and an adapter draws it. `buildHoneycombScene({ symbol })` from `@/code/render/geometry/honeycomb` builds a 2D tiling or a 3D honeycomb from the same code path. `renderSceneToPng({ scene })` from `@/code/render/adapter/raster` projects and draws it to a PNG buffer. Validation scripts live in `@/code/render/run/` (`533`, `73`, `534`, `wave.ts`, `jewel-mesh.ts`).
+`@/code/render/` is renderer-agnostic tessellation geometry. One math core builds a `Scene` (a Schlafli symbol plus edges in Poincare-ball coordinates), and an adapter draws it. `buildHoneycombScene({ symbol })` from `@/code/render/geometry/honeycomb` builds a 2D tiling or a 3D honeycomb from the same code path. `renderSceneToPng({ scene })` from `@/code/render/adapter/raster` projects and draws it to a PNG buffer. Validation scripts live in `@/code/render/run/` (`3434`, `534`, `73`, `wave.ts`, `jewel-mesh.ts`).
 
 `@/code/compute/` holds the headless WebGPU runners. They evolve the rule on the GPU via the `webgpu` package (Dawn), no browser. Each runner self-checks the GPU against a CPU reference of the same rule on a small grid, then benchmarks at scale. A green run proves correctness.
 
 Key runners:
 
 - `run-pure-rule.ts` the pure five-thing rule (one reversible 9-state permutation) as conflict-free color passes. Checks conservation and reversibility.
-- `run-wave.ts` the flat-field wave. `run-bulk.ts` the wave on the {5,3,4} bulk graph. `run-bulk-3434.ts` the {3,4,3,4} 4D bulk (24-neighbour).
+- `run-wave.ts` the flat-field wave. `run-bulk.ts` the wave on the {5,3,4} bulk graph. `run-bulk-3434.ts` the {3,4,3,4} 4D bulk (24-neighbor).
 - `run-emergent-layers.ts` coarse-grains the pure rule to hunt for persistent middle layers.
 - `run-model.ts` exports `runModel(graph, seed)` returning `{ deterministic, evolves, nonzeroFraction }`.
 - `wave.wgsl.ts` the shared WGSL (`WAVE_STEP_WGSL`, `BULK_STEP_WGSL`) used by both the runners and the browser viz.
@@ -51,6 +51,7 @@ pnpm call code/compute/run-wave.ts
 
 ## See also
 
-- `@/code/compute/readme.md` the GPU renderer catalog, tuning knobs, and the selfhood test.
+- `@/code/compute/readme.md` the GPU runner catalog, tuning knobs, and the selfhood test.
 - `@/code/render/readme.md` the Scene / adapter design and the validation scripts.
 - `@/code/viz/` browser-facing visualization exports (`clock-24`, `curvature`, `gravity-test`, `horosphere-export`, `maintenance-export`).
+- `view/` standalone interactive HTML viewers (`multiscale-zoom.html`, `reversible-pulse-sim.html`) and static SVG/PNG mesh figures.

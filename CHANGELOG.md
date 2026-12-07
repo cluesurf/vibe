@@ -2,7 +2,7 @@
 
 All notable changes to `@cluesurf/vibe` are documented in this file.
 
-## [Unreleased]
+## [2.11.0] - 2026-12-06
 
 ### Added
 
@@ -42,7 +42,7 @@ All notable changes to `@cluesurf/vibe` are documented in this file.
 
 ## [2.10.0] - 2026-12-05
 
-(Post-audit scope corrections, theorem demotions, and `M₆₄₀` / `B₁₇` / `U_*` / `k_Λ` / `QF-5` / `QF-8` retractions for modules introduced in this release are recorded under `[Unreleased] -> Changed` above.)
+(Post-audit scope corrections, theorem demotions, and `M₆₄₀` / `B₁₇` / `U_*` / `k_Λ` / `QF-5` / `QF-8` retractions for modules introduced in this release are recorded under `[2.11.0] -> Changed` above.)
 
 ### Added
 

@@ -1,13 +1,11 @@
 # The honeycomb transfer radius
 
-Paper 0017 runs its experiments on a flat periodic D4 box and calls it a stand-in for the model's mesh, the
-{3,4,3,4} honeycomb, on the ground that a result depending only on the local rule carries over. This note settles
+Flat periodic D4 box runs are often used as a stand-in for the baseline `{3,4,3,4}` honeycomb rule, on the ground that a result depending only on the local rule carries over. This note settles
 that claim. **It is false beyond one beat at one dock.** The box and the honeycomb agree as labeled graphs on every
 labeled walk of length 2 or less, and differ at length 3. So a reading of one dock after one beat carries over
 exactly, and every reading that spans two docks or two beats needs a run on the honeycomb itself.
 
-Probe: [`tmp/honeycomb-transfer-probe.ts`](../tmp/honeycomb-transfer-probe.ts) (seconds, one CPU). Its output is
-quoted below. A registered experiment follows it.
+The exact probe output is quoted below, and the registered honeycomb geometry experiments reproduce these counts.
 
 ## 1. The two meshes as labeled graphs
 
@@ -51,7 +49,7 @@ with r0, r1, r2, and X^2 = 1. So the one condition left is (r3 X)^4 = 1:
 - X = -s_v gives -(r3 s_v), of order 6, and its fourth power is not 1.
 
 With X = 1, the shared facet carries label a on both sides. With X = Z it carries a and -a, and the far facet of the
-neighbour carries a again. On the box the same test leaves only the translation: (r3 Z)^3 = -r3 is not 1. ∎
+neighbor carries a again. On the box the same test leaves only the translation: (r3 Z)^3 = -r3 is not 1. ∎
 
 **The holonomy, answered.** The translation transport X = s_v is the product of two mirrors perpendicular to the
 step: parallel transport, the direct analogue of the box's translations. It returns around each 2-face square turned
@@ -60,10 +58,10 @@ square are pi/3 each, and 2 pi - 4 pi/3 = 2 pi/3. So a slot label carried by par
 itself. A label carried by the antipodal transport X = Z returns exactly, on every loop.
 
 Probe: on the radius-3 ball (8,857 docks) the antipodal labels give 0 inconsistent steps (frame mismatch 3.3e-13),
-and every neighbour's neighbour across -a is the start. The translation transport gives 192 inconsistent steps by
+and every neighbor's neighbor across -a is the start. The translation transport gives 192 inconsistent steps by
 radius 2.
 
-**The price of the antipodal labels.** F_a Z reverses orientation, so next to parallel transport, neighbouring docks
+**The price of the antipodal labels.** F_a Z reverses orientation, so next to parallel transport, neighboring docks
 see the dock rule with opposite handedness. The rule cannot tell, since it only reads labels. A reading that
 compares directions across docks in space (isotropy, a spin axis, a polarization) must carry the direction by
 parallel transport and keep track of handedness. It must never compare labels.
@@ -82,7 +80,7 @@ Each count below is per dock, with walks starting at that dock.
 | | box {3,4,3,3} | honeycomb {3,4,3,4} |
 | --- | --- | --- |
 | shells 0 to 3 | 1, 24, 144, 456 | 1, 24, 456, 8,376 |
-| links among the 24 neighbours | 96 | 0 |
+| links among the 24 neighbors | 96 | 0 |
 | closed walks (a, b-a, -b), a·b = 1 | 192 of 192 | 0 of 192 |
 | closed walks (a, -b, a, -b), a·b = 1 | 0 of 192 | 192 of 192 |
 | docks reached by the 552 non-backtracking 2-step words | 168 | 456 |
@@ -90,7 +88,7 @@ Each count below is per dock, with walks starting at that dock.
 
 **Theorem B.**
 
-1. Both meshes give 24 distinct neighbours, with slot a facing -a, so the labeled 1-stars agree.
+1. Both meshes give 24 distinct neighbors, with slot a facing -a, so the labeled 1-stars agree.
 2. The only closed labeled walks of length 1 or 2 are the backtracks (a, -a), in both meshes.
 3. The box closes 192 labeled triangles at every dock. The honeycomb closes none.
 4. Every 4-cycle of the honeycomb goes around one 2-face. A 4-cycle of the box need not: every commutator walk
@@ -98,7 +96,7 @@ Each count below is per dock, with walks starting at that dock.
 
 *Proof of 3 and 4.* Every dihedral angle of the honeycomb's 24-cell is pi/2. A polytope whose dihedral angles are
 all at most pi/2 has a property (Vinberg): the hyperplanes of two non-adjacent facets do not meet. Take a dock D with
-facets F_a and F_b, the neighbours D_a and D_b across them, and H_a and H_b the facet hyperplanes.
+facets F_a and F_b, the neighbors D_a and D_b across them, and H_a and H_b the facet hyperplanes.
 
 - If F_a and F_b are not adjacent, H_a and H_b are disjoint. D lies between them, so D_a and D_b lie in disjoint
   half-spaces. They share nothing, and no dock other than D touches both.
@@ -124,7 +122,7 @@ for every rule exactly when rho + t <= 1: **one dock, one beat.**
 
 The bound is tight. Under any dock mixing that couples every pair of slots, a single disturbance fills 1 + 24 + 144
 docks of the box in two beats and 1 + 24 + 456 of the honeycomb. Even at one beat, a joint reading of two
-neighbouring docks differs: on the box they share 8 neighbours, on the honeycomb none.
+neighboring docks differs: on the box they share 8 neighbors, on the honeycomb none.
 
 The box's wrap (closed walks of length L along a period) does not enter: for side 8, L = 8 > 3.
 

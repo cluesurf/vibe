@@ -50,7 +50,7 @@ No relative imports across folders. No `.js` extensions. No `/index`
 suffix. A file ends at the directory: `from '@/code/draw/color'`, never
 `from '@/code/draw/color/index'`.
 
-## code/ — the library
+## code/ (the library)
 
 Each subfolder is one concern. The taxonomy:
 
@@ -70,7 +70,9 @@ Each subfolder is one concern. The taxonomy:
 | `control/`        | the null and comparison generators                | `null` (a random baseline)                                                                    |
 | `check/`          | the base invariants as predicates                 | `invariant` (conservesCharge, isReversible), `verify-*` scripts                               |
 | `model/`          | the committed model as a fluent DSL               | `vibe`                                                                                        |
-| `compute/`        | the GPU compute runners and shaders               | `run-*`, `wave.wgsl`                                                                          |
+| `compute/`        | GPU shaders, hyperbolic runtime, and Rust physics crates | `hyperbolic-runtime`, `physics/*-rust/`, `wave.wgsl`                                   |
+| `proof/`          | Lean `4.35.0` formal proofs and comparator locks  | `Vibe.lean`, `Vibe/*.lean`, `comparator.json`                                                 |
+| `hardware/`       | quantum hardware and neutral-atom QPU emitters    | `hyperbolic-qutrit-compiler`                                                                  |
 | `draw/`           | 2D drawing primitives                             | `color` (the tone palette), `vector`, `raster` (canvas, disk), `animation` (frames)           |
 | `render/`         | the executable render scripts                     | `run/<substrate>/<theme>/*`                                                                   |
 | `viz/`            | visualization data exports (numbers a figure consumes) | `clock-24`, `curvature`, `horosphere-export`, `gravity-test`                             |
@@ -115,7 +117,7 @@ To run the rule: build a `Mesh`, `makeWill(mesh)`, fill it, then
 `beat`/`run` with a `Collision`. To check it: `conservesCharge` and
 `isReversible` from `check/invariant`.
 
-## test/ — the tests
+## test/ (the tests)
 
 ```
 test/
@@ -132,6 +134,8 @@ test/
   experiment/
     all.ts          the barrel: side-effect imports every experiment for registration
     <category>/     the experiments, by domain
+  verify/         standalone deterministic verification suites (pnpm check:verify)
+  model-table/    computation-model registry and Lean/experiment witness links (pnpm check:model-table)
 ```
 
 ### How to add an experiment
@@ -235,10 +239,10 @@ pnpm check:perturbation  the size-parameterized L3s at half, default and one and
 pnpm call <file>      run any script, e.g. a render or a compute runner
 ```
 
-The four checks came out of the 2026-08-31 audit
-(`audit/2026-08-31-experiment-audit.md`). Each reports by default and
-`check:labels` rewrites only on `--commit`. Run all three before calling
-anything PASSED.
+These verification gates enforce the standards documented in
+`note/lean-proof-rigor-audit.md` and `note/verification-discipline.md`.
+Each reports by default and `check:labels` rewrites only on `--commit`.
+Run the full check suite before calling anything PASSED.
 
 **No ad-hoc assertion scripts in `code/`.** A file that checks a claim
 with `console.log('ok'/'FAIL')` and `process.exit(1)` is a test wearing

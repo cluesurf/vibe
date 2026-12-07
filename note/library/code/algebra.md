@@ -23,28 +23,29 @@ The discrete groups and root systems.
 - `so8-triality.ts` cycles the representations, `vectorRep8()` (8v), `spinorRepEven8()` (8s), `spinorRepOdd8()` (8c), and `applyTriality` (the Hadamard map).
 - `cell-24.ts` and `cell-forcing.ts` give the 24-cell vertices, their triality classes, and the ternary-tone closure that forces the stepping-shell geometry (`twentyFourCellForced`, `steppingShellPolytopes`).
 - `rotation.ts`, `rotation-matrix.ts`, `orthogonal-algebra.ts`, `finite-group.ts`, `automorphism.ts` give the quaternion-on-vector and spinor rotations, the Rodrigues 3x3 rotation, the O(p,q) Lie generators, the generic `closure`/`commutatorSubgroup`, and the Weyl and automorphism-group orders.
-- `max-flow.ts` is Dinic max-flow and `undirectedMinCut`, the Ryu-Takayanagi minimal-surface and bit-thread count. `special-linear.ts` builds SL(2,p), `invariant-theory.ts` the Molien invariant dimension, `dihedral.ts`/`icosahedral.ts`/`disclination.ts` the face permutations and disclination holonomy.
+- `group/special-linear.ts` builds SL(2,p), `group/invariant-theory.ts` the Molien invariant dimension, and `group/dihedral.ts`/`group/icosahedral.ts`/`group/disclination.ts` the face permutations and disclination holonomy.
+- `graph/max-flow.ts` (under `code/algebra/graph/`) provides Dinic max-flow and `undirectedMinCut`, the Ryu-Takayanagi minimal-surface and bit-thread count.
 
-## Linear algebra (`linear/` subdir)
+## Linear algebra (`code/algebra/linear/`)
 
-The numerical engine.
+The numerical engine lives under `code/algebra/linear/`.
 
 | file | key exports | one-line |
 |:--- |:--- |:--- |
-| `complex.ts` | `Complex`, `cAdd`, `cMul`, `cConj`, `cAbs`, `cFromPhase` | complex-number arithmetic |
-| `complex-pair.ts` | `ComplexPair`, `pairAdd`, `pairSub`, `pairMul`, `pairScale`, `pairConj`, `pairAbs2`, `pairFromPhase`, `PAIR_I` | complex numbers as `[re, im]` tuples for hot loops (the object form above is for operator APIs) |
-| `matrix2.ts` | `Matrix2`, `multiply2` | a real 2 x 2 matrix as a flat tuple and its product |
-| `complex-vector.ts` | `Cx`, `newCx`, `dotR` | complex vectors as split real and imaginary `Float64Array` halves |
-| `dense.ts` | `makeDense`, `denseMatVec`, `matrixProduct`, `determinant`, `solveLinearSystem` | dense matrices and Gaussian elimination |
-| `sparse.ts` | `SparseMatrix`, `sparseFromTriplets`, `sparseMatVec`, `LinearOperator`, `operatorFromSparse`, `sparseWithAubryAndrePotential` | CSR sparse matrices and the large-operator interface |
-| `eig-jacobi.ts` | `eigSymmetric`, `jacobiEigenvalues`, `jacobiEigenvalues3` | the Jacobi eigensolver for symmetric matrices |
-| `eig-hermitian.ts` | `eigHermitian`, `hermitianMatrixSign`, `countNearZeroEigenvalues` | the Hermitian eigensolver, lowest eigenpairs |
-| `eig-lanczos.ts` | `lowestEigenvalues` | Lanczos for the low spectrum of a large symmetric operator |
-| `eig-lanczos-complex.ts` | `lowestAbsoluteEigenvalues`, `largestEigenvalueOfSquare`, `HermitianApply` | Lanczos for complex Hermitian operators |
-| `kernel-polynomial.ts` | `chebyshevMoments`, `absoluteValueCoefficients`, `jacksonKernel`, `spectralBound` | the kernel-polynomial method, Chebyshev moments of a spectral function |
-| `power-iteration.ts` | `lowestEigenpairs`, `Eigenpair` | shifted power iteration with deflation |
-| `bethe-resolvent.ts` | `betheCavityDecay`, `betheBoundaryExponent`, `finiteTreeResolventRatio` | the Bethe-ansatz cavity decay and resolvent bounds on a tree |
-| `voigt.ts` | `symmetricTensorToVoigt`, `voigtToSymmetricTensor`, `operatorToVoigtMatrix` | Voigt notation for symmetric rank-2 tensors |
+| `linear/complex.ts` | `Complex`, `cAdd`, `cMul`, `cConj`, `cAbs`, `cFromPhase` | complex-number arithmetic |
+| `linear/complex-pair.ts` | `ComplexPair`, `pairAdd`, `pairSub`, `pairMul`, `pairScale`, `pairConj`, `pairAbs2`, `pairFromPhase`, `PAIR_I` | complex numbers as `[re, im]` tuples for hot loops (the object form above is for operator APIs) |
+| `linear/matrix2.ts` | `Matrix2`, `multiply2` | a real 2 x 2 matrix as a flat tuple and its product |
+| `linear/complex-vector.ts` | `Cx`, `newCx`, `dotR` | complex vectors as split real and imaginary `Float64Array` halves |
+| `linear/dense.ts` | `makeDense`, `denseMatVec`, `matrixProduct`, `determinant`, `solveLinearSystem` | dense matrices and Gaussian elimination |
+| `linear/sparse.ts` | `SparseMatrix`, `sparseFromTriplets`, `sparseMatVec`, `LinearOperator`, `operatorFromSparse`, `sparseWithAubryAndrePotential` | CSR sparse matrices and the large-operator interface |
+| `linear/eig-jacobi.ts` | `eigSymmetric`, `jacobiEigenvalues`, `jacobiEigenvalues3` | the Jacobi eigensolver for symmetric matrices |
+| `linear/eig-hermitian.ts` | `eigHermitian`, `hermitianMatrixSign`, `countNearZeroEigenvalues` | the Hermitian eigensolver, lowest eigenpairs |
+| `linear/eig-lanczos.ts` | `lowestEigenvalues` | Lanczos for the low spectrum of a large symmetric operator |
+| `linear/eig-lanczos-complex.ts` | `lowestAbsoluteEigenvalues`, `largestEigenvalueOfSquare`, `HermitianApply` | Lanczos for complex Hermitian operators |
+| `linear/kernel-polynomial.ts` | `chebyshevMoments`, `absoluteValueCoefficients`, `jacksonKernel`, `spectralBound` | the kernel-polynomial method, Chebyshev moments of a spectral function |
+| `linear/power-iteration.ts` | `lowestEigenpairs`, `Eigenpair` | shifted power iteration with deflation |
+| `linear/bethe-resolvent.ts` | `betheCavityDecay`, `betheBoundaryExponent`, `finiteTreeResolventRatio` | the Bethe-ansatz cavity decay and resolvent bounds on a tree |
+| `linear/voigt.ts` | `symmetricTensorToVoigt`, `voigtToSymmetricTensor`, `operatorToVoigtMatrix` | Voigt notation for symmetric rank-2 tensors |
 
 ## Main entry points
 

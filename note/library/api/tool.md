@@ -6,8 +6,8 @@ The substrate-agnostic building blocks every experiment is made of. The Weyl and
 
 | module (`@/code/tool/<file>`) | what it gives you |
 |:--- |:--- |
-| `@/code/tool/weyl` | `makeWeyl({ start })` the Kronecker stream (`next`, `nextInt`, `nextGaussian`), equidistributed in up to 64 dimensions per window, independent across starts. `weyl(index, alpha)` and `weylFill` for a golden or silver fill, `weylCell(key, beat, salt)` for a fixed value per lattice point, `weylPermutation`, `weylUnitVector`, `weylOrthogonal`, `weylUnitary`, `poissonSample`, `sampleEmpiricalFrequencies`. A `start` picks which sequence is read; it is not a seed. |
-| `@/code/tool/weyl-point` | `weylPoint({ start, index, slot })`, random access into the stream (its draw 64 index + slot), for up to 64 jointly equidistributed choices per index. Two `weylCell` values of one key at two beats differ by a fixed shift, so they are not independent choices; two slots of one `weylPoint` index are. |
+| `@/code/tool/weyl` | `makeWeyl({ start })` the Kronecker stream (`next`, `nextInt`, `nextGaussian`), equidistributed in up to 64 dimensions per window, independent across starts. `weyl(index, alpha)` and `weylFill` for a golden or silver fill, `weylCell(key, beat, salt)` for a fixed value per lattice point, `weylPermutation`, `weylUnitVector`, `weylOrthogonal`, `weylUnitary`, `poissonSample`, `sampleEmpiricalFrequencies`. A `start` picks which sequence is read, not a random seed. |
+| `@/code/tool/weyl-point` | `weylPoint({ start, index, slot })`, random access into the stream (its draw 64 index + slot), for up to 64 jointly equidistributed choices per index. Two `weylCell` values of one key at two beats differ by a fixed shift, so they are not independent choices, whereas two slots of one `weylPoint` index are. |
 | `@/code/tool/graph` | `makeGraph` and the `Graph` type. `degree`, `meanDegree`, `mostConnectedNode`. `toCsr` / `edgesFromCsr` for the compact sparse form. BFS / distance helpers (`csrDistances`, `csrBallNodes`, `largestComponent`). |
 | `@/code/tool/poset` | `makePosetFromRelation` (build a causal set from a precedence test) and the `Poset` type. `precedes`, `relationCount`, `intervalSize`, `pastMatrix`, `subPoset`. |
 | `@/code/tool/bitset` | `makeBitMatrix`, `setBit` / `getBit` / `clearBit`, `popcountRow`, `popcountAnd`, `forEachSetBit`. Dense bit storage for reachability matrices. |
@@ -71,7 +71,8 @@ const sign = weylPoint({ start: salt, index: i, slot: 1 }) < 0.5 ? -1 : 1
 
 Real usages to copy from:
 
-- `makeWeyl`: `test/experiment/geometry/hauptvermutung.ts`; `weylPoint`: `code/measure/momentum-transport.ts`, `code/coarse/knit-boltzmann.ts`
+- `makeWeyl`: `test/experiment/geometry/hauptvermutung.ts`
+- `weylPoint`: `code/measure/momentum-transport.ts`, `code/coarse/knit-boltzmann.ts`
 - `makeGraph`: `test/experiment/selves/tower-of-selves.ts`, `test/experiment/spin/kahler-dirac-propagation-534.ts`
 - `toCsr`: `test/experiment/gravity/gravity-3434.ts`, `test/experiment/foundations/s534-dynamics.ts`
 

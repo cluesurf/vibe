@@ -49,7 +49,7 @@ The coarse-graining and selves layer. It sits above the dynamics in the pipeline
 - `effectiveInformation(tpm): number` is the causal power at a grain (Hoel, in bits). `coarseGrainTpm({ tpm, groups })` lifts a micro matrix to a macro one. `emergenceGain({ series, fine, macroCount, rng }): { eiMicro, eiSpatial, eiRandom }` runs the three-way test, a level emerges when the structured coarse EI beats both the micro EI and the random-coarse control.
 - `commutingSquareError({ states, microStep, coarseMap, macroStep }): number` is the fraction of steps where coarse-then-evolve disagrees with evolve-then-coarse, zero is a perfect effective rule. `mostProbableNext(tpm)` is the deterministic skeleton macro rule.
 - `regionPartition({ cluster, graph }): { interior, shell, exterior }` splits a region, `blanketScreening({ interior, shell, exterior }): { raw, screened, reduction }` measures whether the shell screens the inside from the outside (reduction near 1 means a clean Markov blanket).
-- `selfTrajectory({ L, beats, bins, seed })` is the shared micro source (the `seed` field is the start of its Kronecker stream, `makeStream`, not a random seed; the name is a leftover), it emerges a self and returns `{ labels, centroids, snapshots, meanSelfSize }`.
+- `selfTrajectory({ L, beats, bins, seed })` is the shared micro source (the `seed` field is the start of its Kronecker stream, `makeStream`, not a random seed, with the parameter name kept for compatibility), it emerges a self and returns `{ labels, centroids, snapshots, meanSelfSize }`.
 - `effectiveVibeCount({ topUnits, levels })` is the scale accounting, `isCleanLevel({ level, errorBound? })` gates a level on real compression and a commuting effective rule.
 
 ## Used by

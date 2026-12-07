@@ -23,7 +23,7 @@ result) are L2 or L1: correct reproductions of known quantum-walk and
 Hilbert-space physics, with prior art named in their notes, and
 `substrates: 'any'`. **This arena has no L3 result.** The honest map of
 what is covered, on what object, is `../quantum-coverage.md`, and the
-audit is `../../audit/2026-08-31-experiment-audit.md`. The wording
+verification standard is [../../verification-discipline.md](../../verification-discipline.md). The wording
 below ("emerges from the substrate", "the exchange dynamics") predates
 the audit. On 2026-08-31 every bullet whose experiment has no substrate or rule in its import graph was reworded to name the model it runs on, so a bullet that still says "the rule" or "the substrate" is one whose file imports them.
 
