@@ -1,0 +1,134 @@
+\usepackage[english]{babel}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,shapes.geometric}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage[thmmarks, amsmath]{ntheorem}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{flafter}
+\usepackage{needspace}
+\usepackage[hyphens]{url}
+\usepackage[labelfont=bf]{caption}
+\usepackage[left=0.80in,right=0.80in,top=0.72in,bottom=0.74in]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[nocompress]{cite}
+\usepackage[
+    pdfauthor={Lance Pollard},
+    pdftitle={Curved-Overlap Induced Gravity and Interior-Hinge Lorentzian Spin Foams},
+    pdfsubject={Ghost-free curved-space Neuberger overlap and domain-wall induced gravity on the 4D D4 lattice, three-simplex Delta3 interior-hinge Lorentzian SL(2,C) EPRL spin-foam amplitudes, ten-frame linearized tensor Jacobson algebra and modular nonlocality, and macroscopic Kerr and cosmological observables},
+    pdfkeywords={induced gravity, Neuberger overlap fermions, domain-wall fermions, D4 lattice, Lorentzian EPRL spin foams, Regge calculus, Jacobson thermodynamics, Kerr echoes, gravitational waves, Lean 4},
+    pdfcreator={Lance Pollard},
+    pdfproducer={pdfLaTeX},
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=black,
+    citecolor=black
+]{hyperref}
+
+\hypersetup{
+    pdfinfo={
+        ContactEmail={lancejpollard@gmail.com},
+        Copyright={Copyright (C) 2026 Lance Pollard}
+    }
+}
+\AtBeginDocument{\def\UrlBreaks{\do\/\do-}\def\UrlBigBreaks{}\def\UrlNoBreaks{\do:\do(\do[\do\{\do<}}
+
+\usepackage{etoolbox}
+\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\parskip}{0pt}\setlength{\itemsep}{-1.2pt plus 0.1pt}\interlinepenalty=10000}{}{}
+\frenchspacing
+
+\definecolor{twViolet}{HTML}{6D28D9}
+\definecolor{twBlue}{HTML}{1D4ED8}
+\definecolor{twEmerald}{HTML}{047857}
+\definecolor{twPink}{HTML}{BE185D}
+\definecolor{twZincInk}{HTML}{27272A}
+\definecolor{twZinc}{HTML}{52525B}
+\definecolor{twZincRule}{HTML}{D4D4D8}
+
+\widowpenalty=10000
+\clubpenalty=10000
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.16em}
+\setlength{\textfloatsep}{7.0pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{6.0pt plus 1.5pt minus 1.5pt}
+\tolerance=1000
+\emergencystretch=1.5em
+\relpenalty=9000
+\setlength{\parfillskip}{0pt plus 1fil}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{-- \thepage\ --}
+\setlength{\footskip}{38pt}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{-- \thepage\ --}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+\apptocmd{\normalsize}{%
+  \setlength{\abovedisplayskip}{3.8pt plus 1.0pt minus 1.0pt}%
+  \setlength{\belowdisplayskip}{3.8pt plus 1.0pt minus 1.0pt}%
+  \setlength{\abovedisplayshortskip}{2.8pt plus 0.8pt minus 0.8pt}%
+  \setlength{\belowdisplayshortskip}{3.4pt plus 0.8pt minus 0.8pt}%
+}{}{}
+\setlength{\lineskiplimit}{-1pt}
+\setlist[itemize]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=1.0pt,leftmargin=1.4em}
+\setlist[enumerate]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=1.0pt,leftmargin=1.6em}
+\renewcommand{\arraystretch}{1.03}
+\setlength{\tabcolsep}{4.6pt}
+
+\titleformat{\section}{\large\bfseries\boldmath}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\boldmath}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{5.0pt plus 1.0pt minus 0.8pt}{1.5pt plus 0.4pt minus 0.3pt}
+\titlespacing*{\subsection}{0pt}{3.8pt plus 0.8pt minus 0.5pt}{1.0pt plus 0.4pt minus 0.3pt}
+\titlespacing*{\paragraph}{0pt}{2.4pt plus 0.5pt minus 0.3pt}{0.55em}
+
+\setstretch{0.985}
+
+\theoremheaderfont{\bfseries}
+\theorembodyfont{\normalfont}
+\theoremseparator{.}
+\theoremindent0pt
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{nonumberplain}
+\theoremheaderfont{\itshape}
+\theorembodyfont{\normalfont}
+\theoremseparator{.}
+\theoremsymbol{\ensuremath{\square}}
+\newtheorem{proof}{Proof}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\sgn}{sgn}
+
+\title{\vspace{-1.8em}
+  {\LARGE\bfseries\boldmath Curved-Overlap Induced Gravity and\\[2pt] Interior-Hinge Lorentzian Spin Foams}
+}
+\author{Lance Pollard \\ \small lancejpollard@gmail.com}
+\date{December 6, 2026}

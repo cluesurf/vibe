@@ -1,0 +1,198 @@
+\section{Foliation Symmetry}
+\label{sec:foliation}
+
+A discrete four-dimensional model can satisfy tree-level Lorentz invariance and still fail astrophysically once quantum loops probe the ultraviolet lattice cutoff. Separating time into a fixed global step on a three-dimensional spatial slice breaks space-time interchange and induces an $O(g^2)$ mismatch between fermion and photon speeds. Flat Euclidean $D_4$ dynamics and annealed twelve-frame $W(F_4)$ averaging eliminate that dimension-four splitting identically and restore fourth-order $O(a^4)$ isotropy, whereas constructing a single quenched interacting realization without a preferred foliation remains open.
+
+\subsection{Fixed-Clock Obstruction}
+\label{subsec:fixed-clock}
+
+Consider a Dirac fermion and gauge boson with equal bare speeds $c_f^{(0)} = c_b^{(0)} = 1$. Writing the renormalized temporal and spatial fermion kinetic coefficients as $A_0$ and $A_s$, the Collins--Perez anisotropy parameter~\cite{collins2004} measures their fractional split:
+\begin{equation}
+\label{eq:kcp-def}
+k_{\mathrm{CP}}(A_0, A_s) \;=\; \frac{A_s - A_0}{A_s + A_0},
+\qquad
+c_f \;=\; \frac{A_s}{A_0}.
+\end{equation}
+At one loop, radiative corrections shift $c_f = 1 + g^2 \delta_f$ and $c_b^2 = 1 + g^2 \delta_b$. Any slicing breaking the $0 \leftrightarrow 1$ axis swap decouples $\delta_f$ from $\delta_b$ and produces an unsuppressed mismatch.
+
+\begin{theorem}[Fixed-Clock Splitting]
+\label{thm:foliation-splitting}
+Let $A_0, A_s > 0$, $g, \delta_f, \delta_b \in \mathbb{R}$, and define the equal-norm rays $p_{\mathrm{ax}}(t) = (t, 0, 0, 0)$, $p_{\mathrm{diag}}(t) = (t/2, t/2, t/2, t/2)$, and $p_{\mathrm{face}}(t) = (t/\sqrt{2}, t/\sqrt{2}, 0, 0)$. (1)~The parameter~\eqref{eq:kcp-def} obeys $-1 < k_{\mathrm{CP}} < 1$, vanishes if and only if $A_0 = A_s$, and satisfies
+\begin{equation}
+\label{eq:cf-kcp}
+\frac{A_s}{A_0} \;=\; \frac{1 + k_{\mathrm{CP}}}{1 - k_{\mathrm{CP}}},
+\qquad
+(1 + g^2 \delta_f)^2 - (1 + g^2 \delta_b) \;=\; g^2(2\delta_f - \delta_b) + g^4 \delta_f^2.
+\end{equation}
+(2)~On flat Euclidean $D_4$, the twelve-positive-root Laplacian over the positive root set $\Phi^+(D_4)$ obeys exact axial-diagonal equality $\Delta_{D_4}(p_{\mathrm{ax}}(t)) = \Delta_{D_4}(p_{\mathrm{diag}}(t)) = 2(1 - \cos t)$ and sixth-order face isotropy, whereas the hypercubic $\mathbb{Z}^4$ Laplacian breaks isotropy at fourth order:
+\begin{equation}
+\label{eq:laplacian-isotropy}
+\bigl|\Delta_{D_4}(p_{\mathrm{face}}(t)) - \Delta_{D_4}(p_{\mathrm{ax}}(t))\bigr| \;\le\; \frac{t^6}{240},
+\qquad
+\Delta_{\mathbb{Z}^4}(p_{\mathrm{diag}}(t)) - \Delta_{\mathbb{Z}^4}(p_{\mathrm{ax}}(t)) \;\ge\; \frac{t^4}{16} - \frac{t^6}{360}.
+\end{equation}
+(3)~In a rainbow-ladder Dyson--Schwinger truncation on a flat Euclidean $D_4$ torus, both the fermion self-energy convolution and dynamical fermion-loop vacuum polarization preserve covariance under the signed-permutation hypercubic group $W(B_4)$ at every iterate $n$, locking $c_f^{(n)} = c_b^{(n)} = 1$, whereas Lorentzian signature $\eta_{00} = -1 \neq +1 = \eta_{11}$ breaks the $0 \leftrightarrow 1$ swap on fixed-clock $O_h \times \mathbb{Z}_t$ slices.
+\end{theorem}
+
+\begin{proof}
+Positivity of $A_0, A_s$ gives $|A_s - A_0| < A_s + A_0$, solving~\eqref{eq:kcp-def} yields~\eqref{eq:cf-kcp}, and expanding $(1 + g^2\delta_f)^2 - (1 + g^2\delta_b)$ isolates $g^2(2\delta_f - \delta_b)$. Evaluating
+\[
+\Delta_{D_4}(p) \;=\; \frac{1}{3}\sum_{r \in \Phi^+(D_4)}\bigl(1 - \cos(r \cdot p)\bigr)
+\]
+along $p_{\mathrm{ax}}$ and $p_{\mathrm{diag}}$ collapses both to $2(1 - \cos t)$ and cancels the $t^4$ Taylor term on $p_{\mathrm{face}}$, leaving $\frac{1}{720}t^6 + O(t^8) \le t^6/240$. On $\mathbb{Z}^4$, the diagonal-axial gap
+\[
+\Delta_{\mathbb{Z}^4}(p_{\mathrm{diag}}(t)) - \Delta_{\mathbb{Z}^4}(p_{\mathrm{ax}}(t)) \;=\; 8\bigl(1 - \cos(t/2)\bigr) - 2(1 - \cos t)
+\]
+starts at $+\frac{1}{16}t^4$, giving~\eqref{eq:laplacian-isotropy}. Bijective action of $W(B_4)$ on the Brillouin torus leaves the rainbow-ladder kernels invariant under summation relabeling, so induction in $n$ locks $c_f^{(n)} = c_b^{(n)} = 1$, whereas the Minkowski sign mismatch $\eta_{00} = -1 \neq +1 = \eta_{11}$ obstructs the $0 \leftrightarrow 1$ axis swap on fixed-clock $O_h \times \mathbb{Z}_t$ slices.
+\end{proof}
+
+We solve coupled rainbow-ladder Yukawa-QED Dyson--Schwinger equations for $N_f = 2$ dynamical flavors (bare boson mass $m_B = 0.55$, bare fermion mass $m_0 = 0.45$, Wilson parameter $r_W = 1.0$) on flat Euclidean $D_4$, hypercubic $\mathbb{Z}^4$, and foliated Collins $O_h$ (temporal-to-spatial spacing $a_t = 0.85\, a_s$) tori up to $L = 12$ and $g = 3.0$, using symmetric Voronoi-cell real-space moments (pointwise residual $< 10^{-9}$). Alongside these runs, we evaluate the Feynman-gauge Yukawa-QED one-loop integral on $L = 8$ ($\alpha = 1/137.036$, infrared photon mass $m_{\mathrm{ph}} = 0.35$) for a fixed-clock $3+1\mathrm{D}$ split-step automaton pairing the spatial walk $D_3$ with a Floquet time step $\sin(k_0 a_t)/a_t$ (Table~\ref{tab:dse-fixed-clock}).
+
+\begin{table}[htb]
+\centering
+\caption{Flat Euclidean rainbow-ladder Dyson--Schwinger convergence ($N_f = 2$, $L = 12$, $g = 3.0$, $m_B = 0.55$, omitting vertex corrections) contrasted with Feynman-gauge one-loop fixed-clock $D_3 \times \mathbb{Z}_t$ split-step QCA speed splitting ($L = 8$, $\alpha = 1/137.036$) against the Crab Nebula synchrotron bound $|\Delta c| < 10^{-15}$~\cite{jacobson2003}.}
+\label{tab:dse-fixed-clock}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}Xcccc@{}}
+\toprule
+Euclidean rainbow-ladder ($L = 12, g = 3.0$) & $|c_f/c_b - 1|$ & Ax-diag split & Face ($t = 0.1$) & Slope ($b$ / $f$) \\
+\midrule
+$D_4$ ($W(F_4)$ symmetric) & $8.88 \times 10^{-16}$ & $1.04 \times 10^{-13}$ & $4.02 \times 10^{-7}$ & $3.901$ / $4.015$ \\
+$\mathbb{Z}^4$ ($W(B_4)$ hypercubic) & $8.88 \times 10^{-16}$ & $2.62 \times 10^{-3}$ & $4.42 \times 10^{-4}$ & $1.985$ / $1.998$ \\
+Collins $O_h$ ($a_t = 0.85\,a_s$) & $8.29 \times 10^{-3}$ & $5.79 \times 10^{-3}$ & $2.78 \times 10^{-3}$ & $0.422$ / $-1.164$ \\
+\midrule
+One-loop QCA ($L = 8, \alpha = 1/137.036$) & $k_{\mathrm{CP}}(\alpha)$ & $\Delta c_{f-\gamma}^{(1)} / g^2$ & $|\Delta c_{f-\gamma}^{(1)}|(\alpha)$ & / Crab ($10^{-15}$) \\
+\midrule
+$4\mathrm{D}$ $D_4$ Euclidean $W(F_4)$ & $-1.11 \times 10^{-16}$ & $-1.78 \times 10^{-11}$ & $1.63 \times 10^{-12}$ & Exact $0$ (roundoff) \\
+$3+1\mathrm{D}$ $D_3 \times \mathbb{Z}_t$ ($a_t = 0.6$) & $-1.32 \times 10^{-4}$ & $-4.074 \times 10^{-2}$ & $3.736 \times 10^{-3}$ & $3.74 \times 10^{12}\times$ \\
+$3+1\mathrm{D}$ $D_3 \times \mathbb{Z}_t$ ($a_t = 0.8$) & $-3.22 \times 10^{-4}$ & $-2.360 \times 10^{-2}$ & $2.164 \times 10^{-3}$ & $2.16 \times 10^{12}\times$ \\
+$3+1\mathrm{D}$ $D_3 \times \mathbb{Z}_t$ ($a_t = 1.0$) & $-3.59 \times 10^{-4}$ & $-1.309 \times 10^{-2}$ & $1.201 \times 10^{-3}$ & $1.20 \times 10^{12}\times$ \\
+$3+1\mathrm{D}$ $D_3 \times \mathbb{Z}_t$ ($a_t = 1.2$) & $-3.40 \times 10^{-4}$ & $-5.211 \times 10^{-3}$ & $4.779 \times 10^{-4}$ & $4.78 \times 10^{11}\times$ \\
+$3+1\mathrm{D}$ $D_3 \times \mathbb{Z}_t$ ($a_t = 1.5$) & $-2.84 \times 10^{-4}$ & $+5.125 \times 10^{-3}$ & $4.700 \times 10^{-4}$ & $4.70 \times 10^{11}\times$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Across all tested couplings $g \in \{0.5, 1.0, 2.0, 3.0\}$ and sizes $L \in \{6, 8, 12\}$ on flat Euclidean $D_4$, rainbow-ladder backreaction keeps $|c_f/c_b - 1| \le 1.55 \times 10^{-15}$ and suppresses face-diagonal anisotropy by $1{,}100\times$ relative to $\mathbb{Z}^4$ at $t = 0.10$, matching $O(a^4)$ slopes near $4.0$ against $\mathbb{Z}^4$'s $O(a^2)$ slopes near $2.0$. By contrast, fixed-clock $D_3 \times \mathbb{Z}_t$ stepping at $a_t = 1.0$ violates the Crab Nebula bound~\cite{jacobson2003} by $1.20 \times 10^{12}\times$. Although $\Delta c^{(1)}/g^2$ crosses zero between $a_t = 1.2$ and $1.5$, that crossing shifts with mass and coupling and requires fine-tuning.
+
+\subsection{Triality Averaging}
+\label{subsec:triality-averaging}
+
+Eliminating the fixed-clock obstruction without tuning requires restoring symmetry across coordinate axes and across the three cosets of $W(B_4)$ inside $W(F_4)$. Write $T_\alpha(\mu) = z_\parallel$ if $\mu = \alpha$ and $z_\perp$ otherwise for the kinetic slope along $\mu$ in a frame sliced along axis $\alpha \in \{0, 1, 2, 3\}$, and define the two orthogonal Hurwitz triality rotations $H_+, H_- : \mathbb{R}^4 \to \mathbb{R}^4$ by
+\begin{align}
+H_+(k) &\;=\; \frac{1}{2}\bigl(k_0 + k_1 + k_2 + k_3,\; k_0 - k_1 + k_2 - k_3,\; k_0 + k_1 - k_2 - k_3,\; k_0 - k_1 - k_2 + k_3\bigr), \label{eq:triality-pos} \\
+H_-(k) &\;=\; \frac{1}{2}\bigl(k_0 + k_1 + k_2 - k_3,\; k_0 - k_1 + k_2 + k_3,\; k_0 + k_1 - k_2 + k_3,\; k_0 - k_1 - k_2 - k_3\bigr). \label{eq:triality-neg}
+\end{align}
+Crossing $\{I, H_+, H_-\}$ with the four coordinate axes yields twelve distinct $W(F_4)$ slicing frames.
+
+\begin{theorem}[Triality Averaging]
+\label{thm:wf4-triality}
+Let $w : \{0, 1, 2, 3\} \to \mathbb{R}$ satisfy $\sum_{\alpha=0}^3 w_\alpha = 1$, set $T_w(\mu) = \sum_{\alpha=0}^3 w_\alpha T_\alpha(\mu)$, and let $I_4(k) = \sum_{\mu=0}^3 k_\mu^4$ on $\mathbb{R}^4$. (1)~Under any normalized slicing weights $w$,
+\begin{equation}
+\label{eq:axis-leakage}
+T_w(\mu) - T_w(\nu) \;=\; (w_\nu - w_\mu)\,(z_\perp - z_\parallel).
+\end{equation}
+Fixed-clock slicing $w = (1, 0, 0, 0)$ leaves $z_\perp - z_\parallel$, whereas uniform four-axis averaging $w_\alpha = 1/4$ cancels dimension-four splitting identically with $T_w(\mu) = (z_\parallel + 3 z_\perp)/4$. (2)~Single-frame $I_4$ splits equal-norm vectors $(2, 0, 0, 0)$ and $(1, 1, 1, 1)$ ($16 \neq 4$), while both Hurwitz frames~\eqref{eq:triality-pos}--\eqref{eq:triality-neg} preserve Euclidean norms $\|H_\pm(k)\|_2^2 = \|k\|_2^2$ and collapse $I_4$ identically:
+\begin{equation}
+\label{eq:triality-i4}
+I_4(k) + I_4\bigl(H_+(k)\bigr) + I_4\bigl(H_-(k)\bigr) \;=\; \frac{3}{2}\,\|k\|_2^4 \qquad \forall\, k \in \mathbb{R}^4.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Using $\sum_{\alpha \neq \mu} w_\alpha = 1 - w_\mu$ gives $T_w(\mu) = w_\mu z_\parallel + (1 - w_\mu) z_\perp$, yielding~\eqref{eq:axis-leakage}. Expanding $\|H_\pm(k)\|_2^2$ cancels cross terms $k_\mu k_\nu$ ($\mu \neq \nu$), and expanding $I_4(H_+(k)) + I_4(H_-(k))$ cancels odd monomials while contributing $\frac{1}{2}\sum_\mu k_\mu^4 + 3\sum_{\mu < \nu} k_\mu^2 k_\nu^2$, which adds to $I_4(k)$ to yield~\eqref{eq:triality-i4}.
+\end{proof}
+
+Under perturbed slicing weights $w = (1/4 + \delta w,\, 1/4 - \delta w/3,\, 1/4 - \delta w/3,\, 1/4 - \delta w/3)$, we have $w_0 - w_1 = \frac{4}{3}\delta w$, so by~\eqref{eq:axis-leakage} clearing the $10^{-15}$ Crab bound requires $|\delta w| < 6.25 \times 10^{-13}$ (Poisson averaging over $> 2.6 \times 10^{24}$ Planck events per coherence volume). Four-axis averaging alone leaves $O(a^2)$ anisotropy, whereas live annealed twelve-frame $W(F_4)$ averaging cancels both axial and diagonal splitting to numerical floor and restores $O(a^4)$ $I_6$ isotropy matching Euclidean $W(F_4)$ dynamics (Table~\ref{tab:multi-frame} and Figure~\ref{fig:lorentz-foliation}). All three multi-frame and Euclidean benchmarks operate in Euclidean signature ($+S_0^2 + \sum_i S_i^2 + m_K^2$) under compact rotations $W(F_4) \subset O(4)$ rather than Lorentzian $SO^+(3,1)$ boosts. Osterwalder--Schrader (OS) reflection positivity of the Euclidean propagator is certified numerically by strictly positive Cholesky pivots (minimum squared pivot $7.98 \times 10^{-6}$), while analytic Wick continuation to Minkowski boosts and a single quenched asynchronous or causal-set interacting realization remain open.
+
+\begin{table}[htb]
+\centering
+\caption{Fixed-clock slicing, annealed Euclidean frame-ensemble averages ($W(F_4) \subset O(4)$), and $4\mathrm{D}$ Euclidean $W(F_4)$ dynamics on $L = 8$ ($\alpha = 1/137.036$). A single $H_+$ frame breaks diagonal symmetry by $1.309 \times 10^{-2}$, whereas the live twelve-frame average cancels axial ($3.9 \times 10^{-12}$) and diagonal ($2.2 \times 10^{-12}$) splitting. The $1.53 \times 10^{-13}$ to $1.63 \times 10^{-12}$ floors reflect purely \texttt{f64} finite-difference second-derivative roundoff ($\varepsilon_{\mathrm{mach}}/\epsilon^2$ at step $\epsilon = 5 \times 10^{-3}$), whereas exact symmetry (Theorem~\ref{thm:wf4-triality}) and analytic Voronoi moments (Table~\ref{tab:dse-fixed-clock}) vanish to $10^{-16}$.}
+\label{tab:multi-frame}
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabularx}{\textwidth}{@{}lccc>{\raggedright\arraybackslash}X@{}}
+\toprule
+Architecture & Dim-4 $|\Delta c / g^2|$ & $|\Delta c(\alpha)|$ & Leading order & Scope boundary \\
+\midrule
+Fixed $O_h \times \mathbb{Z}_t$ ($a_t = 1$) & $1.309{\times}10^{-2}$ & $1.201{\times}10^{-3}$ & $O(a^2)$ $I_4$ broken & Excluded ($1.20{\times}10^{12}\times$ Crab) \\
+Annealed $4$-axis (Euclid) & $1.67{\times}10^{-12}$ & $1.53{\times}10^{-13}$ & $O(a^2)$ $I_4$ ($1.998$) & $O(4)$, $|\delta w|{<}6.25{\times}10^{-13}$, Wick/quenched open \\
+Annealed $12$-frame $W(F_4)$ & $3.89{\times}10^{-12}$ & $3.57{\times}10^{-13}$ & $O(a^4)$ $I_6$ ($3.997$) & Compact $O(4)$ avg, Wick/quenched open \\
+$4\mathrm{D}$ Euclid $W(F_4)$ OS & $1.78{\times}10^{-11}$ & $1.63{\times}10^{-12}$ & $O(a^4)$ $I_6$ ($3.997$) & Cholesky pivot$^2{\ge}7.98{\times}10^{-6}$, Wick open \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.76, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.10, 3.60) {(a) One-loop $|\Delta c(\alpha)|$ vs.\ slicing};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.45) rectangle (7.45, 3.34);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.15) -- (6.72, 0.15) node[right, font=\scriptsize] {$a_t$};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.15) -- (0.85, 3.10);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.94, 3.04) {$\log_{10}|\Delta c(\alpha)|$};
+
+    \foreach \x/\lbl in {1.40/0.6, 2.48/0.8, 3.56/1.0, 4.64/1.2, 6.26/1.5} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.15) -- (\x, 2.90);
+      \draw[twZinc, line width=0.5pt] (\x, 0.09) -- (\x, 0.21);
+      \node[font=\scriptsize, text=twZinc] at (\x, -0.08) {\lbl};
+    }
+    \foreach \y/\lbl in {0.58/-15, 1.12/-12, 1.66/-9, 2.20/-6, 2.74/-3} {
+      \draw[twZincRule, line width=0.4pt] (0.85, \y) -- (6.55, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.78, \y) {\lbl};
+    }
+
+    \draw[twPink, dashed, line width=0.9pt] (0.85, 0.58) -- (6.55, 0.58);
+    \node[font=\scriptsize, text=twPink, anchor=north east, fill=white, inner sep=0.6pt] at (5.88, 0.54) {Crab limit ($10^{-15}$)};
+
+    \draw[twEmerald, line width=1.1pt] (0.85, 1.04) -- (6.55, 1.04);
+    \node[font=\scriptsize, text=twEmerald, anchor=south east, fill=white, inner sep=1pt] at (6.50, 1.15) {$12$-frame $W(F_4)$ roundoff floor};
+
+    \draw[twViolet, line width=1.2pt] (1.40, 2.84) -- (2.48, 2.80) -- (3.56, 2.75) -- (4.64, 2.68) -- (6.26, 2.68);
+    \foreach \px/\py in {1.40/2.84, 2.48/2.80, 3.56/2.75, 4.64/2.68, 6.26/2.68} {
+      \fill[twViolet] (\px, \py) circle (1.9pt);
+    }
+    \node[font=\scriptsize, text=twViolet, anchor=north west, fill=white, inner sep=1pt] at (1.02, 2.57) {Fixed $O_h \times \mathbb{Z}_t$ ($1.2\times 10^{12}\times$ Crab)};
+  \end{scope}
+
+  \begin{scope}[xshift=8.10cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.10, 3.60) {(b) Dispersion anisotropy scaling};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.45) rectangle (7.45, 3.34);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.15) -- (6.45, 0.15) node[right, font=\scriptsize] {$\log_{10} t$};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.15) -- (0.85, 3.10);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.94, 3.04) {$\log_{10}|\delta(\omega^2)/\omega^2|$};
+
+    \foreach \x/\lbl in {1.40/-1.5, 2.95/-1.2, 4.50/-0.9, 6.05/-0.6} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.15) -- (\x, 2.90);
+      \draw[twZinc, line width=0.5pt] (\x, 0.09) -- (\x, 0.21);
+      \node[font=\scriptsize, text=twZinc] at (\x, -0.08) {\lbl};
+    }
+    \foreach \y/\lbl in {0.63/-8, 1.39/-6, 2.14/-4, 2.90/-2} {
+      \draw[twZincRule, line width=0.4pt] (0.85, \y) -- (6.30, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.78, \y) {\lbl};
+    }
+
+    \draw[twBlue, line width=1.15pt] (1.40, 2.01) -- (6.05, 2.69);
+    \foreach \px/\py in {1.40/2.01, 3.98/2.39, 6.05/2.69} {
+      \fill[twBlue] (\px, \py) circle (1.8pt);
+    }
+    \node[font=\scriptsize, text=twBlue, anchor=south west, fill=white, inner sep=1pt] at (1.45, 2.48) {$\mathbb{Z}^4$ / $4$-axis (slope $2.00$)};
+
+    \draw[twEmerald, line width=1.15pt] (1.40, 0.48) -- (6.05, 1.84);
+    \foreach \px/\py in {1.40/0.48, 3.98/1.23, 6.05/1.84} {
+      \fill[twEmerald] (\px, \py) circle (1.8pt);
+    }
+    \node[font=\scriptsize, text=twEmerald, anchor=south east, fill=white, inner sep=1pt] at (6.26, 0.30) {$D_4$ / $12$-frame (slope $4.00$)};
+
+    \draw[twZincInk, <->, line width=0.65pt] (3.98, 1.30) -- (3.98, 2.32);
+    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=1pt] at (4.06, 1.80) {$1{,}100\times$};
+  \end{scope}
+\end{tikzpicture}
+\caption{One-loop Lorentz protection and rotational isotropy across slicing architectures. (a) Fixed-clock $D_3 \times \mathbb{Z}_t$ split-step evolution violates the Crab Nebula bound by twelve orders of magnitude across aspect ratios $a_t$, whereas annealed twelve-frame $W(F_4)$ averaging cancels dimension-four splitting to the \texttt{f64} finite-difference roundoff floor ($\varepsilon_{\mathrm{mach}}/\epsilon^2$ at $\epsilon = 5 \times 10^{-3}$, exact $0$ by Theorem~\ref{thm:wf4-triality}). (b) Face-diagonal squared-dispersion anisotropy $|\delta(\omega^2)/\omega^2|$ scales as $O(a^4)$ on Euclidean $D_4$ and twelve-frame averages versus $O(a^2)$ on $\mathbb{Z}^4$ and four-axis averages, opening a $1{,}100\times$ gap at $t = 0.10$.}
+\label{fig:lorentz-foliation}
+\end{figure}
+\FloatBarrier

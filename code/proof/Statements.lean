@@ -2088,7 +2088,114 @@ private def manifest_GeneralizedSymmetriesAndDoubleCopy : List Unit := [
   checkHeadline (@Vibe.GeneralizedSymmetriesAndDoubleCopy.thm_gsdc_kauffman_bracket_skyrmion_winding_and_large_n.{0})
 ]
 
-/-- Complete `1,296`-theorem manifest aggregator summing ALL `194` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.QuenchedLorentzAndMicroscopicSelf3434` (5 headline theorems). -/
+private def manifest_QuenchedLorentzAndMicroscopicSelf3434 : List Unit := [
+  checkHeadline (@Vibe.QuenchedLorentzAndMicroscopicSelf3434.thm_qlms_palindromic_trotter_odd_cancellation_and_commutator_wall),
+  checkHeadline (@Vibe.QuenchedLorentzAndMicroscopicSelf3434.thm_qlms_quenched_weight_imbalance_and_crab_threshold),
+  checkHeadline (@Vibe.QuenchedLorentzAndMicroscopicSelf3434.thm_qlms_hyperbolic_shell_export_vs_closed_bath_saturation),
+  checkHeadline (@Vibe.QuenchedLorentzAndMicroscopicSelf3434.thm_qlms_microscopic_f3_codd_conjugation_and_cycle_persistence),
+  checkHeadline (@Vibe.QuenchedLorentzAndMicroscopicSelf3434.thm_qlms_discrete_subgroup_freezing_gap_bound)
+]
+
+/-- `Vibe.CompactHyperbolicCircuitQLDPC` (5 headline theorems). -/
+private def manifest_CompactHyperbolicCircuitQLDPC : List Unit := [
+  checkHeadline (@Vibe.CompactHyperbolicCircuitQLDPC.thm_chcq_gf3_five_term_metacheck_repair_invariance_and_residual_kernel),
+  checkHeadline (@Vibe.CompactHyperbolicCircuitQLDPC.thm_chcq_davis_degree_m_euler_rate_floor_and_ra_rate_floor),
+  checkHeadline (@Vibe.CompactHyperbolicCircuitQLDPC.thm_chcq_edge_disjoint_sum3_hook_weight_ceiling_and_layer_bound),
+  checkHeadline (@Vibe.CompactHyperbolicCircuitQLDPC.thm_chcq_semidirect_nonabelian_group_laws_and_commutator),
+  checkHeadline (@Vibe.CompactHyperbolicCircuitQLDPC.thm_chcq_gf3_osd_exact_syndrome_and_coset_invariance)
+]
+
+/-- `Vibe.FormalNPointD4OSAndPureIntervalSU3` (5 headline theorems). -/
+private def manifest_FormalNPointD4OSAndPureIntervalSU3 : List Unit := [
+  checkHeadline (@Vibe.FormalNPointD4OSAndPureIntervalSU3.thm_npos_d4_site_mirror_zero_straddling_triangles),
+  checkHeadline (@Vibe.FormalNPointD4OSAndPureIntervalSU3.thm_npos_finite_volume_wilson_gibbs_npoint_os_positivity),
+  checkHeadline (@Vibe.FormalNPointD4OSAndPureIntervalSU3.thm_npos_npoint_os_gram_matrix_psd_and_hilbert_bridge),
+  checkHeadline (@Vibe.FormalNPointD4OSAndPureIntervalSU3.thm_npos_straddling_plaquette_rp_violation_countermodel),
+  checkHeadline (@Vibe.FormalNPointD4OSAndPureIntervalSU3.thm_npos_pure_interval_su3_b17_cholesky_and_dobrushin_certificate)
+]
+
+/-- `Vibe.E8QuantizationAndPhi729Security` (5 headline theorems). -/
+private def manifest_E8QuantizationAndPhi729Security : List Unit := [
+  checkHeadline (@Vibe.E8QuantizationAndPhi729Security.thm_eqps_e8_coset_even_norm_and_shell_bit_budgets),
+  checkHeadline (@Vibe.E8QuantizationAndPhi729Security.thm_eqps_e8_unimodular_basis_bijection),
+  checkHeadline (@Vibe.E8QuantizationAndPhi729Security.thm_eqps_phi729_cyclotomic_degree_and_ntt_splitting),
+  checkHeadline (@Vibe.E8QuantizationAndPhi729Security.thm_eqps_gsa_volume_conservation_and_usvp_monotonicity),
+  checkHeadline (@Vibe.E8QuantizationAndPhi729Security.thm_eqps_walsh_hadamard_h8_h64_orthogonality_and_kurtosis_collapse)
+]
+
+/-- `Vibe.NonAmenableThermodynamics3434` (5 headline theorems). -/
+private def manifest_NonAmenableThermodynamics3434 : List Unit := [
+  checkHeadline (@Vibe.NonAmenableThermodynamics3434.thm_nat_non_amenable_boundary_volume_floor_vs_euclidean),
+  checkHeadline (@Vibe.NonAmenableThermodynamics3434.thm_nat_double_phase_transition_bethe_uniqueness_vs_free),
+  checkHeadline (@Vibe.NonAmenableThermodynamics3434.thm_nat_kms_fdt_ratio_positivity_and_keeping_budget),
+  checkHeadline (@Vibe.NonAmenableThermodynamics3434.thm_nat_horosphere_column_sum_conservation_and_leakage),
+  checkHeadline (@Vibe.NonAmenableThermodynamics3434.thm_nat_goldilocks_keeping_window_and_cusp_sink)
+]
+
+/-- `Vibe.ModularLocalityAndMultiHingeEPRL` (5 headline theorems). -/
+private def manifest_ModularLocalityAndMultiHingeEPRL : List Unit := [
+  checkHeadline (@Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_peschel_gaussian_zero_higher_body_weight),
+  checkHeadline (@Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_bisognano_wichmann_ramp_and_first_law),
+  checkHeadline (@Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_stabilizer_flat_spectrum_and_erasure_wedge),
+  checkHeadline (@Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_sl2c_cartan_dof_and_su2_closure_stationarity),
+  checkHeadline (@Vibe.ModularLocalityAndMultiHingeEPRL.thm_mlme_two_hinge_delta4_combinatorics_and_interference)
+]
+
+/-- `Vibe.SpectralRadiusDeepCollapse3434` (5 headline theorems). -/
+private def manifest_SpectralRadiusDeepCollapse3434 : List Unit := [
+  checkHeadline (@Vibe.SpectralRadiusDeepCollapse3434.thm_srdc_schur_and_geometric_window_framework),
+  checkHeadline (@Vibe.SpectralRadiusDeepCollapse3434.thm_srdc_tightened_spectral_bracket_and_gap),
+  checkHeadline (@Vibe.SpectralRadiusDeepCollapse3434.thm_srdc_real_root_elimination_deg2_to_deg4),
+  checkHeadline (@Vibe.SpectralRadiusDeepCollapse3434.thm_srdc_real_root_elimination_deg5_and_deg6),
+  checkHeadline (@Vibe.SpectralRadiusDeepCollapse3434.thm_srdc_honest_spectral_closure_summary)
+]
+
+/-- `Vibe.HyperbolicBoundStatesAndSpin1Obstruction` (5 headline theorems). -/
+private def manifest_HyperbolicBoundStatesAndSpin1Obstruction : List Unit := [
+  checkHeadline (@Vibe.HyperbolicBoundStatesAndSpin1Obstruction.thm_hbs_birman_schwinger_contraction_and_no_bound_pole),
+  checkHeadline (@Vibe.HyperbolicBoundStatesAndSpin1Obstruction.thm_hbs_mpair_11d_transverse_kernel_and_unitarity),
+  checkHeadline (@Vibe.HyperbolicBoundStatesAndSpin1Obstruction.thm_hbs_finite_density_bare_u_line_parity_superselection),
+  checkHeadline (@Vibe.HyperbolicBoundStatesAndSpin1Obstruction.thm_hbs_mpair_occupancy_freeze_and_distinct_role_trapping),
+  checkHeadline (@Vibe.HyperbolicBoundStatesAndSpin1Obstruction.thm_hbs_link_corner_turn_breaks_parity_positive_control)
+]
+
+/-- `Vibe.ChiralGaugeGoltermanShamirSMG` (5 headline theorems). -/
+private def manifest_ChiralGaugeGoltermanShamirSMG : List Unit := [
+  checkHeadline (@Vibe.ChiralGaugeGoltermanShamirSMG.thm_cggs_3450_anomaly_and_smg_charge_balance),
+  checkHeadline (@Vibe.ChiralGaugeGoltermanShamirSMG.thm_cggs_luttinger_zero_and_self_energy_pole),
+  checkHeadline (@Vibe.ChiralGaugeGoltermanShamirSMG.thm_cggs_spin10_16_neutrality_vs_15_and_1200_obstructions),
+  checkHeadline (@Vibe.ChiralGaugeGoltermanShamirSMG.thm_cggs_golterman_shamir_composite_spectral_positivity),
+  checkHeadline (@Vibe.ChiralGaugeGoltermanShamirSMG.thm_cggs_unbalanced_single_operator_null_space_obstruction)
+]
+
+/-- `Vibe.DarkMatterUVClosureAndWarpCC` (5 headline theorems). -/
+private def manifest_DarkMatterUVClosureAndWarpCC : List Unit := [
+  checkHeadline (@Vibe.DarkMatterUVClosureAndWarpCC.thm_dmwc_inelastic_recoil_kinematic_cutoff),
+  checkHeadline (@Vibe.DarkMatterUVClosureAndWarpCC.thm_dmwc_pseudo_dirac_diagonalization_and_zero_z_current),
+  checkHeadline (@Vibe.DarkMatterUVClosureAndWarpCC.thm_dmwc_warp_shell_hierarchy_and_cc_mismatch),
+  checkHeadline (@Vibe.DarkMatterUVClosureAndWarpCC.thm_dmwc_z18_alp_misalignment_and_birefringence_lock),
+  checkHeadline (@Vibe.DarkMatterUVClosureAndWarpCC.thm_dmwc_simp_cannibal_and_unimodular_tuning_dichotomy)
+]
+
+/-- `Vibe.ExactSU3SynthesisAndQLDPCSurgery` (5 headline theorems). -/
+private def manifest_ExactSU3SynthesisAndQLDPCSurgery : List Unit := [
+  checkHeadline (@Vibe.ExactSU3SynthesisAndQLDPCSurgery.thm_essq_chi_norm_and_ramification_identity),
+  checkHeadline (@Vibe.ExactSU3SynthesisAndQLDPCSurgery.thm_essq_lde_invariance_and_step_reduction),
+  checkHeadline (@Vibe.ExactSU3SynthesisAndQLDPCSurgery.thm_essq_householder_reflection_and_rz_identity),
+  checkHeadline (@Vibe.ExactSU3SynthesisAndQLDPCSurgery.thm_essq_ckbb_homological_bridge_surgery_gf3),
+  checkHeadline (@Vibe.ExactSU3SynthesisAndQLDPCSurgery.thm_essq_noncss_bridge_and_dimension_reduction)
+]
+
+/-- `Vibe.ArchivalEmpiricalGWAndNeuralAudits` (4 headline theorems). -/
+private def manifest_ArchivalEmpiricalGWAndNeuralAudits : List Unit := [
+  checkHeadline (@Vibe.ArchivalEmpiricalGWAndNeuralAudits.thm_aegn_kerr_echo_delay_spin_monotonicity_and_comb_harmonics),
+  checkHeadline (@Vibe.ArchivalEmpiricalGWAndNeuralAudits.thm_aegn_matched_filter_cauchy_schwarz_and_reflectivity_scaling),
+  checkHeadline (@Vibe.ArchivalEmpiricalGWAndNeuralAudits.thm_aegn_callosotomy_unity_partition_and_regime_separation),
+  checkHeadline (@Vibe.ArchivalEmpiricalGWAndNeuralAudits.thm_aegn_neyman_pearson_sample_size_ratio_and_seeg_advantage)
+]
+
+/-- Complete `1,355`-theorem manifest aggregator summing ALL `206` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2283,4 +2390,16 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_NonAbelianBRSTAndSlavnovTaylor.length +
   manifest_BoundStatesOPEAndTraceAnomaly.length +
   manifest_AlgebraicQFTModularAndWigner.length +
-  manifest_GeneralizedSymmetriesAndDoubleCopy.length
+  manifest_GeneralizedSymmetriesAndDoubleCopy.length +
+  manifest_QuenchedLorentzAndMicroscopicSelf3434.length +
+  manifest_CompactHyperbolicCircuitQLDPC.length +
+  manifest_FormalNPointD4OSAndPureIntervalSU3.length +
+  manifest_E8QuantizationAndPhi729Security.length +
+  manifest_NonAmenableThermodynamics3434.length +
+  manifest_ModularLocalityAndMultiHingeEPRL.length +
+  manifest_SpectralRadiusDeepCollapse3434.length +
+  manifest_HyperbolicBoundStatesAndSpin1Obstruction.length +
+  manifest_ChiralGaugeGoltermanShamirSMG.length +
+  manifest_DarkMatterUVClosureAndWarpCC.length +
+  manifest_ExactSU3SynthesisAndQLDPCSurgery.length +
+  manifest_ArchivalEmpiricalGWAndNeuralAudits.length
