@@ -8,7 +8,7 @@ Ideal $24$-cell congruence quotients of $\{3,4,3,4\}$ carry flat $3$-torus cusps
 
 Four-dimensional finite-volume hyperbolic manifolds obtained as torsion-free quotients of the paracompact ideal $24$-cell honeycomb $\{3,4,3,4\}$~\cite{coxeter1956,ratcliffe2000,kolpakov2013} have ideal vertices at infinity whose horospherical links are flat Euclidean $3$-tori $T^3$. To form a homological ternary CSS code from interior $2$-cycles on such a cusped manifold, one must kill the homology of the boundary $2$-tori inside each cusp.
 
-Auditing the cellular cusp-capped congruence quotient $M_{640}^{\mathrm{filled}}$~\cite{pollard2026repo} exposes the structural bottleneck directly. Placing one physical qutrit on each of the $n = 15{,}360$ square $2$-cells defines the $\mathbb{F}_3$ chain complex
+Auditing the cellular cusp-capped $640$-cell ideal $24$-cell congruence quotient $M_{640}^{\mathrm{filled}}$~\cite{pollard2026repo} exposes the structural bottleneck directly. Placing one physical qutrit on each of the $n = 15{,}360$ square $2$-cells defines the $\mathbb{F}_3$ chain complex
 \begin{equation}
 \label{eq:m640-chain}
 C_3^{\mathrm{filled}}\;(8{,}256)
@@ -31,7 +31,7 @@ Placing the $120$ dodecahedral facet normals at the scaled vertices of the dual 
 \label{eq:zphi-reflection}
 R_{u^\perp}(x) = x - \frac{x \cdot u}{2}\,u
 \end{equation}
-preserves the $120$ facet normals as an exact $\mathbb{Z}[\varphi]$-linear permutation. In the $\{5,3,3,5\}$ honeycomb (dihedral angle $2\pi/5$), pairing antipodal facets $-u$ and $+u$ by the hyperbolic translation $T_u = R_{+D_u} \circ R_{u^\perp}$ yields the closed orientable Davis $4$-manifold $M_{\mathrm{Davis}}$~\cite{davis1985}, where five cells must close around each pentagon with zero rotational holonomy.
+preserves the $120$ facet normals as an exact $\mathbb{Z}[\varphi]$-linear permutation. In the $\{5,3,3,5\}$ honeycomb (dihedral angle $2\pi/5$), pairing antipodal facets $-u$ and $+u$ by the hyperbolic translation $T_u = R_{+D_u} \circ R_{u^\perp}$ (where $R_{+D_u}$ denotes reflection across the dodecahedral facet hyperplane $+D_u$ with outward normal $+u$) yields the closed orientable Davis $4$-manifold $M_{\mathrm{Davis}}$~\cite{davis1985}, where five cells must close around each pentagon with zero rotational holonomy.
 
 \needspace{4\baselineskip}
 \begin{theorem}[Davis Pentagon Closure]
@@ -48,12 +48,23 @@ n_4 = v.
 Then over $\mathbb{Z}[\varphi]$~\cite{pollard2026repo}:
 \begin{enumerate}
 \item Every normal preserves squared norm identically ($n_k \cdot n_k = 4$ for $k \in \{0,1,2,3,4\}$) and adjacent ridge steps satisfy exact $600$-cell incidence ($n_0 \cdot n_1 = (-n_1)\cdot(-n_2) = n_2 \cdot n_3 = (-n_3)\cdot(-n_4) = 2\varphi$).
-\item Stepping the reflection shift $x \mapsto x + \varphi w$ through $+n_0 \to -n_1 \to +n_2 \to -n_3 \to +n_4$ returns $-u$ identically at step~$5$.
+\item Starting from ridge $F_0 = \{-u, v\}$ and iteratively shifting the complementary facet normal of the current ridge across the active normal yields the five-step ridge-pair transfer
+\begin{equation}
+\label{eq:davis-transfer}
+\begin{aligned}
+v + \varphi n_0 &= n_1, &
+n_0 + \varphi(-n_1) &= -n_2, &
+-n_1 + \varphi n_2 &= n_3, \\
+n_2 + \varphi(-n_3) &= -n_4, &
+-n_3 + \varphi n_4 &= -u,
+\end{aligned}
+\end{equation}
+returning $F_5 = \{-u, n_4\} = \{-u, v\}$ identically at step~$5$.
 \item Every tangent vector $t \in \mathbb{Z}[\varphi]^4$ orthogonal to $u$ and $v$ satisfies $t \cdot n_k = 0$ for all $k$, so the five-step cycle fixes $\operatorname{span}(u,v)^\perp$ pointwise with zero ridge holonomy.
 \end{enumerate}
 \end{theorem}
 
-Theorem~\ref{thm:zphi-davis} certifies that $M_{\mathrm{Davis}}$ is a smooth closed orientable hyperbolic $4$-manifold built from a single $120$-cell with exact cellular $f$-vector $(1, 60, 144, 60, 1)$, Euler characteristic $\chi(M_{\mathrm{Davis}}) = 26$, and four-dimensional Gauss--Bonnet--Chern volume~\cite{charney1995,ratcliffe2000}
+Theorem~\ref{thm:zphi-davis} certifies exact $\mathbb{Z}[\varphi]$ pentagon ridge-cycle closure and zero ridge holonomy for Davis's antipodal face pairing~\cite{davis1985}, while the explicit quotient complex~\cite{pollard2026repo} verifies the cellular $f$-vector $(1, 60, 144, 60, 1)$, Euler characteristic $\chi(M_{\mathrm{Davis}}) = 26$, and four-dimensional Gauss--Bonnet--Chern volume~\cite{charney1995,ratcliffe2000}
 \begin{equation}
 \label{eq:davis-volume}
 \operatorname{vol}(M_{\mathrm{Davis}}) = \frac{4\pi^2}{3}\,\chi(M_{\mathrm{Davis}}) = \frac{104\pi^2}{3}.
@@ -94,8 +105,8 @@ The second compact honeycomb is the right-angled $\{5,3,3,4\}$ tiling (dihedral 
     \fill[white, draw=twPink, thick] (\px,\py) circle (2.0pt);
   }
   \fill[twPink] (4.05,1.212) circle (2.6pt);
-  \node[anchor=south east, font=\scriptsize\bfseries, text=twPink] at (4.10,1.28) {$M_{640}^{\mathrm{filled}}$ ($36$)};
-  \node[anchor=east, font=\scriptsize, text=twPink] at (6.45,2.46) {$O(p^2)$ cusps};
+  \node[anchor=south east, font=\scriptsize\bfseries, text=twPink] at (3.96,1.28) {$M_{640}^{\mathrm{filled}}$ ($36$)};
+  \node[anchor=west, font=\scriptsize, text=twPink] at (5.12,1.26) {$O(p^2)$ cusps};
 
   % Compact O(1) lines: w=12 (M_Davis & M_RA Z) and w=6 (M_RA X)
   \draw[twViolet, very thick] (1.45,0.684) -- (6.65,0.684);
@@ -134,9 +145,9 @@ The second compact honeycomb is the right-angled $\{5,3,3,4\}$ tiling (dihedral 
   % Rate floor 13/72 = 0.18056 -> y = 1.142
   \draw[twEmerald, thick, dashed] (8.85,1.142) -- (14.55,1.142);
 
-  % Clean upper-right legend for Floor 13/72 (generous open whitespace)
-  \draw[twEmerald, thick, dashed] (11.75,2.44) -- (12.20,2.44);
-  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (12.27,2.44) {Floor $13/72$};
+  % Clean upper-right legend for Floor 13/72 (generous open whitespace, far from M_Davis label)
+  \draw[twEmerald, thick, dashed] (11.78,2.05) -- (12.23,2.05);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (12.30,2.05) {Floor $13/72$};
 
   % M_Davis tower points
   \draw[twViolet, very thick]
@@ -153,10 +164,10 @@ The second compact honeycomb is the right-angled $\{5,3,3,4\}$ tiling (dihedral 
 
   % M_RA (N=32, 4.69% -> y=0.608) and M640 reference (3.75% -> y=0.570)
   \fill[twBlue] (14.18,0.56) rectangle ++(3.8pt,3.8pt);
-  \node[anchor=east, font=\scriptsize, text=twBlue] at (14.10,0.68) {$M_{\mathrm{RA}}$ ($4.7\%$)};
-  \draw[twPink, densely dotted, thick] (8.85,0.570) -- (11.75,0.570);
-  \node[anchor=south west, font=\scriptsize, text=twPink] at (8.98,0.62) {$M_{640}^{\mathrm{filled}}$ ($3.8\%$)};
+  \node[anchor=south east, inner sep=1pt, font=\scriptsize, text=twBlue] at (14.48,0.68) {$M_{\mathrm{RA}}$ ($4.7\%$)};
+  \draw[twPink, densely dotted, thick] (8.85,0.570) -- (11.55,0.570);
+  \node[anchor=south west, inner sep=1pt, font=\scriptsize, text=twPink] at (8.96,0.61) {$M_{640}^{\mathrm{filled}}$ ($3.8\%$)};
 \end{tikzpicture}
-\caption{Cusp obstruction versus closed $120$-cell quotients. Left: cellular cusp capping reaches check weight $36$ on $M_{640}^{\mathrm{filled}}$ and grows as $O(p^2)$ on deeper congruence covers, whereas closed $120$-cell covers keep every check weight at most $12$ ($w_X = 6$ on $M_{\mathrm{RA}}$). Right: exact $\mathbb{F}_3$ encoding rates across the $M_{\mathrm{Davis}}$ tower remain strictly above the Gauss--Bonnet--Chern floor $13/72 \approx 18.06\%$.}
+\caption{Cusp obstruction versus closed $120$-cell quotients. Left: cellular cusp capping reaches check weight $36$ on the audited mod-$3$ quotient $M_{640}^{\mathrm{filled}}$ (filled circle) and follows schematic $4p^2$ cusp-torus area scaling across deeper congruence levels (open circles), whereas closed $120$-cell covers keep every check weight at most $12$ ($w_X = 6$ on $M_{\mathrm{RA}}$). Right: exact $\mathbb{F}_3$ encoding rates across the $M_{\mathrm{Davis}}$ tower remain strictly above the Gauss--Bonnet--Chern floor $13/72 \approx 18.06\%$.}
 \label{fig:cusp-vs-compact}
 \end{figure}
