@@ -1,0 +1,178 @@
+\section{Quantization}
+\label{sec:quantization}
+
+Replacing independent scalar rounding on $\mathbb{Z}^4$ and $\mathbb{Z}^8$ by exact linear-time Conway--Sloane projection onto $D_4$ and $E_8$ cuts high-rate granular MSE by $8.08\%$ and $13.98\%$, while fixed-rate gains over optimal non-uniform $1\mathrm{D}$ scalar quantizers start at $8\mathrm{D}$ $E_8$ paired with Walsh--Hadamard rotation.
+
+\subsection{Conway--Sloane Decoders}
+\label{subsec:conway-sloane}
+
+The four-dimensional checkerboard root lattice and its eight-dimensional even unimodular extension are
+\begin{equation}
+\label{eq:d4-e8-def}
+D_d = \bigl\{\, z \in \mathbb{Z}^d : \sum_{i=0}^{d-1} z_i \equiv 0 \pmod{2} \,\bigr\},
+\qquad
+E_8 = D_8 \cup \bigl(D_8 + (\tfrac{1}{2})^8\bigr).
+\end{equation}
+Here $D_4$ has covolume $\det(D_4) = 2$, $24$ minimal roots $(\pm 1, \pm 1, 0, 0)$ of squared norm $2$ ($3\times$ the $8$ neighbors of $\mathbb{Z}^4$), and packing density $\Delta(D_4) = \pi^2/16$ ($2\times$ $\Delta(\mathbb{Z}^4) = \pi^2/32$). In $8\mathrm{D}$, $E_8$ has unit covolume $\det(E_8) = 1$, $240$ minimal vectors of squared norm $2$ ($15\times$ the $16$ neighbors of $\mathbb{Z}^8$), and density $\Delta(E_8) = \pi^4/384$ ($16\times$ $\Delta(\mathbb{Z}^8) = \pi^4/6144$)~\cite{conway1999splag}.
+
+Given $x \in \mathbb{Q}^d$ ($d \in \{4, 8\}$), Conway--Sloane decoding rounds each coordinate to a nearest integer $f_i \in \mathbb{Z}$ with $|x_i - f_i| \le 1/2$~\cite{conway1982fast}. If $\sum_i f_i$ is even, then $f \in D_d$ minimizes $\|x - z\|^2$ over $\mathbb{Z}^d$. If $\sum_i f_i$ is odd, let $k$ maximize $|x_i - f_i|$ and form $g = \operatorname{flip}(x, f, k)$ by replacing $f_k$ with $f_k + 1$ if $f_k \le x_k$ and $f_k - 1$ otherwise. Decoding $E_8$ applies this $O(8)$ rule to $x$ and to $x - (\tfrac{1}{2})^8$, shifts the second candidate back by $(\tfrac{1}{2})^8$, and takes the closer coset point.
+
+\begin{theorem}[Conway--Sloane Optimality]
+\label{thm:cs-optimality}
+For $D_4 \subset \mathbb{Z}^4$ and $E_8 \subset \mathbb{Q}^8$ in~\eqref{eq:d4-e8-def}:
+\begin{enumerate}
+\item $D_4$ is closed under zero, addition, and negation, contains all $24$ pairwise distinct roots of squared norm $2$, excludes all $8$ neighbors of $\mathbb{Z}^4$, and obeys $24 = 3 \times 8$.
+\item For every $x \in \mathbb{Q}^4$ and rounding $f \in \mathbb{Z}^4$ with $|x_i - f_i| \le 1/2$: if $f \in D_4$, then $\|x - f\|^2 \le \|x - z\|^2$ for all $z \in \mathbb{Z}^4$. If $f \notin D_4$ and $k$ maximizes $|x_i - f_i|$, then $g = \operatorname{flip}(x, f, k) \in D_4$ incurs exact penalty
+\begin{equation}
+\label{eq:flip-penalty}
+\|x - g\|^2 - \|x - f\|^2 = 1 - 2\,|x_k - f_k|
+\end{equation}
+and globally minimizes $\|x - z\|^2$ over all $z \in D_4$.
+\item For every $x \in \mathbb{Q}^8$ and nearest-integer roundings $f^{(0)}$ of $x$ and $f^{(1)}$ of $x - (\tfrac{1}{2})^8$ with maximizing indices $k_0, k_1$, the closer $D_8$ coset projection $y^* \in E_8$ globally minimizes $\|x - y\|^2$ over all $y \in E_8$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+Any $z \in D_d$ must differ from an odd-sum $f$ in some coordinate $j$, adding at least $1 - 2|x_j - f_j| \ge 1 - 2|x_k - f_k|$ to $\|x - f\|^2$, making~\eqref{eq:flip-penalty} globally sharp. Exhaustive neighbor checks on $4{,}000$ Halton points in $D_4$ and $2{,}000$ in $E_8$ confirm $0$ suboptimal outputs.
+
+High-rate granular error per dimension is governed by the dimensionless Voronoi second moment~\cite{conway1982voronoi}
+\begin{equation}
+\label{eq:second-moment}
+G(\Lambda) = \frac{1}{d}\,\frac{\int_{V(0)} \|x\|^2\,dx}{\operatorname{Vol}(V(0))^{1 + 2/d}}.
+\end{equation}
+Integrating $\|x\|^2$ over the $384$ fundamental chambers of the $24$-cell Voronoi cell yields $I(D_4) = 384\,(1/1152 + 1/720) = 13/15$ and $G(D_4) = 13/(120\sqrt{2}) \approx 0.076603$, an $8.08\%$ MSE drop ($+0.366\,\mathrm{dB}$) below $G(\mathbb{Z}^4) = 1/12 \approx 0.083333$. In $8\mathrm{D}$, $G(E_8) = 929/12960 \approx 0.071682$ cuts MSE by $151/1080 \approx 13.98\%$ ($+0.654\,\mathrm{dB}$). Deterministic $80{,}000$-point Halton integration matches both moments within $0.04\%$ ($0.076613$ and $0.071710$).
+
+For fixed-rate $b$-bit quantization, counting lattice points of squared norm $\le 2K$ via $\Theta_{E_8}(q) = 1 + 240\sum_{k \ge 1}\sigma_3(k) q^{2k}$ fixes exact spherical codebooks $N(2K) \le 2^{db}$ with zero excess rate: $D_4$ uses $K = 4, 20, 80$ ($169$, $3{,}961$, $63{,}121$ points, or $1.850$, $2.988$, $3.987$ b/dim), while $E_8$ uses $K = 5, 22, 89$ ($56{,}881$, $16.70\mathrm{M}$, $4.16\mathrm{B}$ points, or $1.975$, $2.999$, $3.994$ b/dim).
+
+\subsection{Walsh--Hadamard Compression}
+\label{subsec:walsh-hadamard}
+
+Heavy-tailed neural weights and KV-caches concentrate variance into a few outlier channels, skewing spherical shells. Applying a deterministic Rademacher sign diagonal $D_s \in \{\pm 1\}^{2^k}$ and the recursive Walsh--Hadamard transform $H_k$ spreads outlier energy isotropically using only additions and subtractions while conserving Euclidean distortion identically.
+
+\begin{theorem}[Walsh--Hadamard MSE Preservation]
+\label{thm:wht-mse}
+For every $k \in \mathbb{N}$, Rademacher $s \in \{\pm 1\}^{2^k}$, input $x \in \mathbb{Q}^{2^k}$, and quantized candidate $q \in \mathbb{Q}^{2^k}$:
+\begin{enumerate}
+\item $\|H_k x\|^2 = 2^k \|x\|^2$, $H_k(H_k x) = 2^k x$, $\|D_s x\|^2 = \|x\|^2$, and $D_s(D_s x) = x$.
+\item Setting $\hat{x} = D_s(2^{-k} H_k q)$ preserves squared error identically between domains:
+\begin{equation}
+\label{eq:wht-mse}
+2^k \|x - \hat{x}\|^2 = \|H_k(D_s x) - q\|^2~\text{\cite{pollard2026repo}}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+Two deterministic benchmarks separate rotation from lattice geometry. On $8{,}192$-element Halton Box--Muller vectors (isotropic Gaussian, kurtosis $-0.005$, and KV-cache with $5\%$ $4\sigma$ outliers whose kurtosis drops from $10.88$ to $0.44$ under $H_{64}$), equal-volume scaling ($h = 0.25$) recovers the Conway--Sloane gains directly ($-8.98\%$ for $D_4$ and $-14.59\%$ for $E_8$ on Gaussian, $-15.33\%$ for $E_8$ on rotated KV). In bounded fixed-rate quantization ($m = 16$ at $4$ bits on $\mathcal{N}(0, 1)$), comparing only against uniform $\mathbb{Z}^4$ ($0.011686$) overstates $4\mathrm{D}$ gain: optimal non-uniform $1\mathrm{D}$ Lloyd--Max ($0.009531$) edges out uniform $D_4$ ($0.009697$, $+1.74\%$), while NF4 scores $0.009943$. Genuine fixed-rate gain over optimal $1\mathrm{D}$ scalar quantization begins at $E_8$, which reaches $0.007715$ at $4$ bits ($-19.05\%$ vs.\ Lloyd--Max) and $0.104198$ at $2$ bits ($-11.77\%$ vs.\ $0.118099$).
+
+A deterministic one-layer Transformer benchmark ($d_{\mathrm{model}} = 256$, $d_{\mathrm{ff}} = 512$, four heads of $d_{\mathrm{head}} = 64$, sequence length $64$, vocabulary $256$, with $35\times$/$18\times$ key spikes, $12\times$ value spikes, and $10\times$--$22\times$ SwiGLU spikes) evaluates causal KV-cache error, MLP relative $L^2$, perplexity proxy $\exp(D_{\mathrm{KL}}(P_{\mathrm{ref}}\,\|\,P_{\mathrm{quant}}))$, and single-thread Rust software throughput over $2.097\mathrm{M}$ weights (Table~\ref{tab:quant-bench} and Figure~\ref{fig:quant-tradeoff}). Here $H_{64} D$ collapses key excess kurtosis from $89.59$ to $0.0633$, and two-sided $H_L W H_R^\top$ collapses $W_{\mathrm{down}}$ kurtosis from $150.35$ to $-0.186$.
+
+\begin{table}[tb]
+\centering
+\caption{Deterministic Transformer quantization with matched $64$-element group scaling and single-thread Rust quantize-and-reconstruct throughput over $2.097\mathrm{M}$ weights~\cite{pollard2026repo}.}
+\label{tab:quant-bench}
+\footnotesize
+\setlength{\tabcolsep}{4.3pt}
+\begin{tabular}{@{}lcrrrrrr@{}}
+\toprule
+Quantizer & Bits & KV MSE & Attn KL & Attn Rel $L^2$ & MLP Rel $L^2$ & Block PPL & Speed ($\mathrm{M\,w/s}$) \\
+\midrule
+Uniform INT & $2$ & $40.541$ & $10.8874$ & $1.3680$ & $2.0120$ & $5.7729$ & -- \\
+$1\mathrm{D}$ Lloyd--Max & $2$ & $5.645$ & $1.3701$ & $0.7800$ & $0.9427$ & $3.3466$ & $355.4$ \\
+Lloyd--Max + $H_{64}$ & $2$ & $0.790$ & $1.2300$ & $0.7591$ & $0.7854$ & $2.6573$ & -- \\
+$D_4$ + $H_{64}$ & $2$ & $0.854$ & $1.1107$ & $0.7368$ & $0.7821$ & $2.7341$ & $95.0$ \\
+$E_8$ + $H_{64}$ & $2$ & $0.590$ & $0.5306$ & $0.5694$ & $0.7672$ & $2.2675$ & $69.7$ \\
+\addlinespace[2pt]
+Lloyd--Max + $H_{64}$ & $3$ & $0.234$ & $0.2295$ & $0.3931$ & $0.4760$ & $1.7468$ & -- \\
+$D_4$ + $H_{64}$ & $3$ & $0.225$ & $0.2063$ & $0.3618$ & $0.4747$ & $1.2309$ & -- \\
+$E_8$ + $H_{64}$ & $3$ & $0.205$ & $0.1634$ & $0.3187$ & $0.4341$ & $1.4416$ & -- \\
+\addlinespace[2pt]
+Uniform INT & $4$ & $1.023$ & $1.5878$ & $0.7671$ & $0.1111$ & $1.9373$ & $484.4$ \\
+QLoRA NF4 (raw) & $4$ & $0.194$ & $0.4029$ & $0.4219$ & $0.0950$ & $1.3979$ & $209.6$ \\
+QLoRA NF4 + $H_{64}$ & $4$ & $0.086$ & $0.0610$ & $0.2071$ & $0.2617$ & $1.0801$ & -- \\
+$D_4$ + $H_{64}$ & $4$ & $0.074$ & $0.0351$ & $0.1604$ & $0.2513$ & $1.0739$ & -- \\
+$E_8$ + $H_{64}$ & $4$ & $0.063$ & $0.0292$ & $0.1435$ & $0.2358$ & $1.1135$ & $94.6$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.85, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.55,-0.42) -- (7.55,3.42);
+
+  % Left panel: 4-bit Gaussian fixed-rate MSE (x1000)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.32) {Fixed-rate $4$-bit Gaussian MSE ($\times 10^{-3}$)};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.40) -- (7.25,0.40);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.40) -- (0.95,2.88);
+
+  \foreach \yy/\lbl in {0/0, 4/4, 8/8, 12/12} {
+    \pgfmathsetmacro{\py}{0.40 + \yy*0.18}
+    \draw[twZincInk, thin] (0.95,\py) -- (0.87,\py);
+    \draw[twZincRule, dotted, thin] (0.95,\py) -- (7.10,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (0.85,\py) {\lbl};
+  }
+
+  \fill[twZinc!20, draw=twZinc, thick] (1.25,0.40) rectangle (2.05,2.504);
+  \node[anchor=south, font=\scriptsize, text=twZincInk] at (1.65,2.52) {$11.69$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (1.65,0.32) {$\mathbb{Z}^4$};
+
+  \fill[twBlue!18, draw=twBlue, thick] (2.40,0.40) rectangle (3.20,2.189);
+  \node[anchor=south, font=\scriptsize, text=twBlue] at (2.80,2.21) {$9.94$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (2.80,0.32) {NF4};
+
+  \fill[twViolet!20, draw=twViolet, thick] (3.55,0.40) rectangle (4.35,2.146);
+  \node[anchor=south, font=\scriptsize, text=twViolet] at (3.95,2.17) {$9.70$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (3.95,0.32) {$D_4$};
+
+  \fill[twPink!20, draw=twPink, thick] (4.70,0.40) rectangle (5.50,2.115);
+  \node[anchor=south, font=\scriptsize, text=twPink] at (5.10,2.14) {$9.53$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (5.10,0.32) {LM};
+
+  \fill[twEmerald!25, draw=twEmerald, thick] (5.85,0.40) rectangle (6.65,1.789);
+  \node[anchor=south, font=\scriptsize\bfseries, text=twEmerald] at (6.25,1.81) {$7.72$};
+  \node[anchor=north, font=\scriptsize\bfseries, text=twEmerald] at (6.25,0.32) {$E_8$};
+
+  \node[font=\scriptsize, text=twZinc] at (4.10,-0.30) {$E_8$ beats $1\mathrm{D}$ Lloyd--Max by $-19.05\%$};
+
+  % Right panel: 2-bit Attention KL and 4-bit software throughput
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.32) {$2$-bit Attn KL vs.\ $4$-bit throughput};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.40) -- (14.75,0.40);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.40) -- (8.85,2.88);
+
+  \foreach \yy/\lbl in {0.0/0.0, 0.5/0.5, 1.0/1.0, 1.5/1.5} {
+    \pgfmathsetmacro{\py}{0.40 + \yy*1.40}
+    \draw[twZincInk, thin] (8.85,\py) -- (8.77,\py);
+    \draw[twZincRule, dotted, thin] (8.85,\py) -- (14.60,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.75,\py) {\lbl};
+  }
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.94,2.92) {$2$-bit Attn KL};
+
+  \fill[twZinc!20, draw=twZinc, thick] (9.15,0.40) rectangle (9.85,2.318);
+  \node[anchor=south, font=\scriptsize, text=twZincInk] at (9.50,2.34) {$1.37$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (9.50,0.32) {LM};
+
+  \fill[twPink!20, draw=twPink, thick] (10.15,0.40) rectangle (10.85,2.122);
+  \node[anchor=south, font=\scriptsize, text=twPink] at (10.50,2.14) {$1.23$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (10.50,0.32) {LM+$H$};
+
+  \fill[twViolet!20, draw=twViolet, thick] (11.15,0.40) rectangle (11.85,1.955);
+  \node[anchor=south, font=\scriptsize, text=twViolet] at (11.50,1.98) {$1.11$};
+  \node[anchor=north, font=\scriptsize, text=twZincInk] at (11.50,0.32) {$D_4$+$H$};
+
+  \fill[twEmerald!25, draw=twEmerald, thick] (12.15,0.40) rectangle (12.85,1.143);
+  \node[anchor=south, font=\scriptsize\bfseries, text=twEmerald] at (12.50,1.16) {$0.53$};
+  \node[anchor=north, font=\scriptsize\bfseries, text=twEmerald] at (12.50,0.32) {$E_8$+$H$};
+
+  \draw[twZincRule, rounded corners=2pt, fill=white] (13.05,1.32) rectangle (14.68,2.72);
+  \node[font=\tiny\bfseries, text=twZincInk, align=left] at (13.86,2.46) {$4$-bit speed:};
+  \node[font=\tiny, text=twBlue, align=left] at (13.86,2.08) {NF4: $209.6$\\$\mathrm{M\,w/s}$};
+  \node[font=\tiny, text=twEmerald, align=left] at (13.86,1.58) {$E_8$+$H$: $94.6$\\$\mathrm{M\,w/s}$};
+
+  \node[font=\scriptsize, text=twZinc] at (11.75,-0.30) {$E_8$+$H$ cuts $2$-bit KL $2.32\times$, raw NF4 $2.22\times$ faster at $4$-bit};
+\end{tikzpicture}
+\caption{Fixed-rate lattice quantization accuracy and throughput tradeoffs. Left: at $4$ bits on $\mathcal{N}(0, 1)$, uniform $D_4$ trails $1\mathrm{D}$ Lloyd--Max ($+1.74\%$), while $E_8$ achieves $-19.05\%$ MSE. Right: on outlier-heavy $2$-bit KV-caches, $E_8 + H_{64}$ cuts attention KL $2.32\times$ below rotated Lloyd--Max, while raw $4$-bit NF4 runs $2.22\times$ faster in software~\cite{pollard2026repo}.}
+\label{fig:quant-tradeoff}
+\end{figure}
+
+Two regimes stand out. At $2$ bits and on streaming outlier-heavy KV-caches at every width, $E_8 + H_{64}$ wins decisively: $2$-bit attention KL drops $2.32\times$ below rotated Lloyd--Max and $20.5\times$ below uniform INT2, while $4$-bit attention KL drops $13.8\times$ below raw NF4 and $2.08\times$ below rotated NF4. At $4$ bits on row-aligned outlier weights ($W_{\mathrm{down}}$), however, raw per-group NF4 isolates each outlier row inside its own scale factor without cross-row bleeding ($\mathrm{MLP\ Rel\ }L^2 = 0.0950$ vs.\ $0.2358$ for $2\mathrm{D}$-Hadamard $E_8$), runs $2.22\times$ faster in software ($209.6$ vs.\ $94.6\,\mathrm{M\,w/s}$), and keeps full-block $4$-bit perplexity within a few percent once rotated ($1.0801$ vs.\ $1.1135$). Because $3$-bit ($16.70\mathrm{M}$) and $4$-bit ($4.16\mathrm{B}$) $E_8$ decoding also requires combinatorial shell unranking beyond flat LUTs, lattice quantization yields its highest return in $2$-bit compression and outlier-heavy KV-caches rather than uniformly replacing $4$-bit scalar NF4.

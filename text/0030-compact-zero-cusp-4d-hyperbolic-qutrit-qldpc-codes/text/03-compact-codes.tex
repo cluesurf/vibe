@@ -1,0 +1,128 @@
+\section{Compact Codes}
+\label{sec:compact-codes}
+
+Placing one physical qutrit on every pentagonal $2$-cell of a closed $120$-cell $4$-manifold produces a five-term $\mathbb{F}_3$ cellular chain complex whose data check weight never exceeds twelve across arbitrary unramified covers and whose logical encoding rate is bounded below by four-dimensional volume.
+
+\subsection{Chain Architecture}
+\label{subsec:chain-architecture}
+
+Every closed orientable $120$-cell $4$-manifold $M$ carries a complete five-term oriented cellular chain complex over $\mathbb{Z}$ and $\mathbb{F}_3 = \mathbb{Z}/3\mathbb{Z}$:
+\begin{equation}
+\label{eq:five-term-complex}
+C_4(M)
+\;\xrightarrow{\;\partial_4\;}\;
+C_3(M)
+\;\xrightarrow{\;\partial_3\;}\;
+C_2(M)
+\;\xrightarrow{\;\partial_2\;}\;
+C_1(M)
+\;\xrightarrow{\;\partial_1\;}\;
+C_0(M).
+\end{equation}
+Assigning one qutrit to each pentagonal $2$-cell sets the CSS parity-check matrices~\cite{calderbank1996,steane1996,ketkar2006} to $H_X = \partial_2$ and $H_Z = \partial_3^\top$. Because $C_0$ and $C_4$ are both compact and nonempty, the outer boundary maps immediately furnish primal $X$-sector meta-checks $M_X = \partial_1$ and dual $Z$-sector meta-checks $M_Z = \partial_4^\top$. Unlike cusped quotients where missing ideal vertices break the dual top cell map, a closed $4$-manifold keeps both sectors algebraically complete.
+
+\begin{theorem}[Dual-Sector Chain Orthogonality]
+\label{thm:five-term-css}
+For any five-term $\mathbb{F}_3$ matrix complex~\eqref{eq:five-term-complex} satisfying $\partial_1 \partial_2 = 0$, $\partial_2 \partial_3 = 0$, and $\partial_3 \partial_4 = 0 \pmod 3$, set $H_X = \partial_2$, $H_Z = \partial_3^\top$, $M_X = \partial_1$, and $M_Z = \partial_4^\top$. Then~\cite{pollard2026repo}:
+\begin{enumerate}
+\item The matrix transpose law $(AB)^\top = B^\top A^\top$ holds identically over $\mathbb{F}_3$, yielding exact CSS orthogonality $H_X H_Z^\top = 0$ and $H_Z H_X^\top = 0 \pmod 3$.
+\item Both meta-check operators annihilate valid syndromes identically: $M_X H_X = 0$ and $M_Z H_Z = (\partial_3 \partial_4)^\top = 0 \pmod 3$.
+\item For every data error pair $(e_Z, e_X)$ and syndrome readout error pair $(m_X, m_Z)$,
+\begin{equation}
+\label{eq:dual-noise-iso}
+M_X(H_X e_Z + m_X) = M_X m_X,
+\qquad
+M_Z(H_Z e_X + m_Z) = M_Z m_Z \pmod 3.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+Equation~\eqref{eq:dual-noise-iso} separates syndrome readout noise from unknown data errors in both Pauli sectors in a single measurement round. On a closed $4$-manifold, the logical qutrit count is $k = b_2(M; \mathbb{F}_3) = f_2 - \operatorname{rk}(H_X) - \operatorname{rk}(H_Z)$, which scales linearly with volume.
+
+\subsection{Rate Floor}
+\label{subsec:rate-floor}
+
+Because $H^1(M_{\mathrm{Davis}}; \mathbb{F}_p)$ has dimension $24$ for every tested prime $p \in \{2, 3, 5, 7, 11\}$, any surjective homomorphism $\rho : \pi_1(M_{\mathrm{Davis}}) \to G$ onto a finite abelian group of order $m$ produces an explicit $m$-sheeted unramified zero-cusp cover $M_{\mathrm{Davis}}(\rho)$ with cell vector $(m, 60m, 144m, 60m, m)$ and Euler characteristic $\chi = 26m$. Lifting any base incidence matrix $D$ along an $m$-sheeted covering map multiplies cells by $m$ via a sheet-transport permutation cocycle $\sigma_{i,j} \in S_m$:
+\begin{equation}
+\label{eq:cover-lift}
+\widetilde{D}_{(h,i),\,(h',j)} =
+\begin{cases}
+D_{i,j}, & \text{if } h' = \sigma_{i,j}(h), \\
+0, & \text{otherwise.}
+\end{cases}
+\end{equation}
+Closed $4$-manifold Poincar\'e duality and the bijection~\eqref{eq:cover-lift} lock both the encoding rate and the LDPC check weight simultaneously across every cover degree $m$.
+
+\begin{theorem}[Cover Rate and Weight Invariance]
+\label{thm:rate-and-ldpc}
+Let $M_0$ be a closed orientable hyperbolic $4$-manifold with cellular $2$-cell count $f_2 > 0$ and positive Euler characteristic $\chi_0 > 0$, and let $\widetilde{M} \to M_0$ be any connected orientable degree-$m$ ($m \ge 1$) unramified cover with $n = m f_2$ qutrits and $\chi(\widetilde{M}) = m \chi_0$. Then~\cite{pollard2026repo}:
+\begin{enumerate}
+\item Exact five-term Euler--Poincar\'e invariance over $\mathbb{Z}$ and closed $4$-manifold Poincar\'e duality ($b_0 = b_4 = 1$, $b_1 = b_3$) enforce $b_2 + 2 = m \chi_0 + 2 b_1$, giving
+\begin{equation}
+\label{eq:rate-floor}
+\frac{k}{n} \ge \frac{\chi_0}{f_2} - \frac{2}{m f_2},
+\qquad\text{and}\qquad
+\frac{k}{n} \ge \frac{\chi_0}{f_2} \quad \text{whenever } b_1 \ge 1.
+\end{equation}
+For every target rate $r < \chi_0 / f_2$, there exists $m_0 \ge 1$ such that $k/n > r$ for all $m \ge m_0$.
+\item Under the covering lift~\eqref{eq:cover-lift}, every lifted row $(h, i)$ has the exact Hamming weight of base row $i$, and every lifted column $(h', j)$ has the exact Hamming weight of base column $j$, keeping any uniform base weight cap $W$ strictly invariant across all $m \ge 1$.
+\item For every uniform cap $W \in \mathbb{N}$ and positive quadratic coefficient $c > 0$, there exists $p_0 \ge 1$ such that $W < c p^2$ for all $p \ge p_0$.
+\end{enumerate}
+\end{theorem}
+
+On $M_{\mathrm{Davis}}$ ($\chi_0 = 26$, $f_2 = 144$), equation~\eqref{eq:rate-floor} gives the universal floor $k/n \ge 13/72 - 1/(72m)$, rising to $k/n \ge 13/72 \approx 18.06\%$ whenever $b_1 \ge 1$ (satisfied with wide margin because $b_1 \ge 24$ on every cover in Table~\ref{tab:compact-tower}). On $M_{\mathrm{RA}}$ ($\chi = 272$, $f_2 = 5{,}760$), the ratio $\chi/f_2 = 17/360 \approx 4.72\%$ locks $k = 270$ ($4.69\%$) even with $b_1 = 0$.
+
+\subsection{Tower Audit}
+\label{subsec:tower-audit}
+
+Table~\ref{tab:compact-tower} compiles the exact eleven-model finite-cover audit across ten unramified covers of $M_{\mathrm{Davis}}$ ($m = 1$ through $32$) and the $32$-cell right-angled quotient $M_{\mathrm{RA}}$~\cite{pollard2026repo}. Every model exhibits $0/0/0$ boundary composition defects over both $\mathbb{Z}$ and $\mathbb{F}_3$, exact closed $4$-manifold Poincar\'e duality, uniform data check weights bounded by $12$, and $0/200$ dual-sector meta-check noise-isolation defects. Each distance lower bound comes from an exhaustive $\mathbb{F}_3$ branch-and-bound cycle search verified against $\operatorname{im}(H_Z^\top)$ or $\operatorname{im}(H_X^\top)$, and each upper bound is certified by an explicit nontrivial logical operator $z$ obeying $Hz = 0 \pmod 3$ and $z \notin \operatorname{im}(G^\top)$.
+
+\begin{table}[tb]
+\centering
+\caption{Eleven-model compact zero-cusp hyperbolic $4$-manifold qutrit qLDPC audit. Every cover has $0/0/0$ $\mathbb{Z}$ and $\mathbb{F}_3$ chain defects, exact Poincar\'e duality, and strictly $O(1)$ check weights~\cite{pollard2026repo}.}
+\label{tab:compact-tower}
+\footnotesize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lrrrrrcrcc@{}}
+\toprule
+Compact model & $m$ & $n$ & $k$ & $k/n$ & $\chi$ & $\mathbb{F}_3$ Betti $(b_0\text{--}b_4)$ & $w_X / w_Z$ & $d_Z$ & $d_X$ \\
+\midrule
+$M_{\mathrm{Davis}}$ $\{5,3,3,5\}$ & $1$ & $144$ & $72$ & $50.00\%$ & $26$ & $(1,24,72,24,1)$ & $12 / 12$ & $2$ (exact) & $2$ (exact) \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_2$ & $2$ & $288$ & $98$ & $34.03\%$ & $52$ & $(1,24,98,24,1)$ & $12 / 12$ & $2$ (exact) & $4$ (exact) \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_3$ & $3$ & $432$ & $124$ & $28.70\%$ & $78$ & $(1,24,124,24,1)$ & $12 / 12$ & $4$ (exact) & $4$ (exact) \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_2^2$ & $4$ & $576$ & $150$ & $26.04\%$ & $104$ & $(1,24,150,24,1)$ & $12 / 12$ & $4$ (exact) & $4$ (exact) \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_5$ & $5$ & $720$ & $176$ & $24.44\%$ & $130$ & $(1,24,176,24,1)$ & $12 / 12$ & $6$ (exact) & $6$ (exact) \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_7$ & $7$ & $1{,}008$ & $228$ & $22.62\%$ & $182$ & $(1,24,228,24,1)$ & $12 / 12$ & $[7, 14]$ & $[7, 14]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_3^2$ & $9$ & $1{,}296$ & $280$ & $21.60\%$ & $234$ & $(1,24,280,24,1)$ & $12 / 12$ & $6$ (exact) & $[6, 18]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_{11}$ & $11$ & $1{,}584$ & $332$ & $20.96\%$ & $286$ & $(1,24,332,24,1)$ & $12 / 12$ & $[6, 22]$ & $[6, 22]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_5^2$ & $25$ & $3{,}600$ & $696$ & $19.33\%$ & $650$ & $(1,24,696,24,1)$ & $12 / 12$ & $[5, 10]$ & $[5, 50]$ \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_2^5$ & $32$ & $4{,}608$ & $880$ & $19.10\%$ & $832$ & $(1,25,880,25,1)$ & $12 / 12$ & $[5, 8]$ & $[5, 8]$ \\
+\addlinespace[2pt]
+$M_{\mathrm{RA}}$ $\{5,3,3,4\}$ & $32$ & $5{,}760$ & $270$ & $4.69\%$ & $272$ & $(1,0,270,0,1)$ & $6 / 12$ & $[5, 8]$ & $[5, 351]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Prime-order cyclic covers lift exact distance from $d = 2$ on $M_{\mathrm{Davis}}$ to $[[720, 176, 6]]_3$ on $M_{\mathrm{Davis}}\,\mathbb{Z}_5$ ($278.95$ equivalent qubits) and $d_Z, d_X \in [7, 14]$ on $M_{\mathrm{Davis}}\,\mathbb{Z}_7$ ($361.37$ equivalent qubits). Elementary abelian covers $\mathbb{Z}_p^r$ raise logical capacity to $k = 880$ ($1{,}394.77$ equivalent qubits) on $M_{\mathrm{Davis}}\,\mathbb{Z}_2^5$, though order-$p$ subgroups close lifted cycles in fewer sheets ($d \le 8$ on $\mathbb{Z}_2^5$, $d_Z \le 10$ on $\mathbb{Z}_5^2$).
+
+Table~\ref{tab:family-benchmark} contrasts these compact manifolds with $M_{640}^{\mathrm{filled}}$ and flat $4\mathrm{D}$ $D_4$. Every cover with $m \ge 2$ obeys exact meta-check orthogonality ($\operatorname{rk}(M_X) = \operatorname{rk}(M_Z) = m - 1$ on $M_{\mathrm{Davis}}$, and $\operatorname{rk}(M_X) = 1{,}199$, $\operatorname{rk}(M_Z) = 31$ on $M_{\mathrm{RA}}$), yet algebraic orthogonality differs sharply from low-weight single-shot identifiability. On $M_{\mathrm{Davis}}$ covers ($m = 2\text{--}32$), high vertex and $4$-cell incidence yields dense meta-checks ($M_X$ weights $48\text{--}118$, $M_Z$ weights $80\text{--}120$) with $0.0\%$ unique single-readout ID because parallel edges share lifted vertices. By contrast, right-angled $M_{\mathrm{RA}}$ pairs uniform weight-$6$ $X$-checks ($4{,}800$ rows) and weight-$12$ $Z$-checks ($1{,}920$ rows) with genuinely LDPC weight-$8$ primal vertex meta-checks $M_X$ ($1{,}200$ rows, uniquely identifying $66.75\%$ of single $X$-readout faults in one round) and weight-$120$ dual meta-checks $M_Z$ ($32$ rows).
+
+\begin{table}[tb]
+\centering
+\caption{Structural benchmark comparing compact $120$-cell covers, the cusped ideal $24$-cell quotient, and the flat $4\mathrm{D}$ $D_4$ complex~\cite{pollard2026repo}.}
+\label{tab:family-benchmark}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}lrrrccX@{}}
+\toprule
+Code family & $n$ & $k$ & $k/n$ & $w_X/w_Z$ & Asymp. $w$ & Meta-check weight and single-readout ID \\
+\midrule
+$M_{\mathrm{Davis}}\,\mathbb{Z}_7$ & $1{,}008$ & $228$ & $22.62\%$ & $12 / 12$ & $O(1)$ & $M_X$ wt $100$, $M_Z$ wt $116$ ($0.0\%$ unique ID) \\
+$M_{\mathrm{Davis}}\,\mathbb{Z}_2^5$ & $4{,}608$ & $880$ & $19.10\%$ & $12 / 12$ & $O(1)$ & $M_X$ wt $112$, $M_Z$ wt $120$ ($0.0\%$ unique ID) \\
+$M_{\mathrm{RA}}$ $\{5,3,3,4\}$ & $5{,}760$ & $270$ & $4.69\%$ & $6 / 12$ & $O(1)$ & LDPC $M_X$ wt $8$ ($66.75\%$ unique ID), $M_Z$ wt $120$ \\
+$M_{640}^{\mathrm{filled}}$ $\{3,4,3,4\}$ & $15{,}360$ & $576$ & $3.75\%$ & $8 / 6,36$ & $O(p^2)$ & Primal only (cusp-broken dual) \\
+$D_4$ $\{3,3,4,3\}$ ($L{=}3$) & $2{,}592$ & $6$ & $0.23\%$ & $8 / 4$ & $O(1)$ & $M_X$ wt $24$, $M_Z$ wt $16$ ($100\%$ single-$Z$ ID) \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,54 @@
+\section{Weak Coupling}
+\label{sec:weak}
+
+At weak coupling ($\beta \gg 1$), the Wilson measure concentrates near pure-gauge configurations and constructive control passes to Balaban's multiscale block-spin renormalization group~\cite{balaban1985,balaban1989}. Two local inputs govern each scale on $D_4$: strict positive definiteness of the small-field Gaussian Hessian after axial gauge fixing inside a $24$-cell, and large-field Peierls suppression defeating the coordination and triangular-plaquette entropy of the $24$-cell.
+
+\subsection{Cell Coercivity}
+\label{subsec:cell-coercivity}
+
+The nearest-neighbor shell around a site of $D_4$ forms a regular $24$-cell $C_{24}$ with $24$ unit Hurwitz vertices, $96$ edges, and $96$ equilateral triangular faces. Because the boundary of $C_{24}$ is a topological $3$-sphere with trivial integer homology $H_1(S^3, \mathbb{Z}) = 0$, gauge redundancy can be removed on a spanning tree without creating homological zero modes. Rooting a breadth-first spanning tree at $(2, 0, 0, 0)$ fixes $23$ acyclic tree links to the identity, leaving $96 - 23 = 73$ independent physical link variables $x \in \mathbb{R}^{73}$. Writing $B_{\mathrm{phys}} \in \{-1, 0, +1\}^{96 \times 73}$ for the oriented triangular-face coboundary map gives the small-field Gaussian Hessian
+\begin{equation}
+\label{eq:c24-hessian}
+x^\top H_{24c} x \;=\; \bigl\|B_{\mathrm{phys}} x\bigr\|_2^2 \;=\; \sum_{f=1}^{96} \bigl(B_{\mathrm{phys}} x\bigr)_f^2,
+\qquad
+H_{24c} \;=\; B_{\mathrm{phys}}^\top B_{\mathrm{phys}}.
+\end{equation}
+Symmetric Jacobi diagonalization yields exact extremal eigenvalues $\lambda_{\min}(H_{24c}) = 0.046072$ and $\lambda_{\max}(H_{24c}) = 8.107705$. To certify strict positivity algebraically without rounding error, greedy triangular-face peeling constructs an explicit sparse integer left-inverse $W \in \{-1, 0, +1\}^{73 \times 96}$ (maximum row support $16$, total squared Frobenius norm $\|W\|_F^2 = 264$) satisfying $W B_{\mathrm{phys}} = I_{73}$.
+
+\begin{theorem}[Axial-Gauge $24$-Cell Gaussian Coercivity]
+\label{thm:c24-coercivity}
+On the $24$-cell $C_{24}$ ($24$ vertices, $96$ edges, $96$ triangles), fixing the $23$-edge rooted breadth-first spanning tree leaves $73$ physical links and an exact sparse integer left-inverse $W \in \{-1, 0, +1\}^{73 \times 96}$ with $W B_{\mathrm{phys}} = I_{73}$ and $\|W\|_F^2 = 264$. Every small-field fluctuation $x \in \mathbb{R}^{73}$ satisfies
+\begin{equation}
+\label{eq:c24-coercivity-bound}
+\frac{1}{264}\, \|x\|_2^2 \;\le\; x^\top H_{24c} x,
+\end{equation}
+so $x^\top H_{24c} x > 0$ for every nonzero $x \in \mathbb{R}^{73}$ ($\lambda_{\min}(H_{24c}) \ge 1/264 \approx 0.003788$).
+\end{theorem}
+
+\begin{proof}
+The $24$-cell graph, acyclicity of the $23$-edge tree, coboundary orientation of all $96$ faces, $W B_{\mathrm{phys}} = I_{73}$, and $\sum_{k=1}^{73} |\operatorname{supp}(W_k)| = 264$ are verified by finite decision procedure in Lean~4~\cite{pollard2026repo}. Applying Cauchy--Schwarz to each coordinate $x_k = \sum_{f \in \operatorname{supp}(W_k)} W_{kf}(B_{\mathrm{phys}} x)_f$ ($W_{kf} \in \{-1,+1\}$) yields $x_k^2 \le |\operatorname{supp}(W_k)| \|B_{\mathrm{phys}} x\|_2^2$, and summing over $k = 1,\dots,73$ proves~\eqref{eq:c24-coercivity-bound}.
+\end{proof}
+
+Removing even one spanning-tree edge introduces a pure-gauge zero eigenvalue ($\lambda_{\min} = 0$), confirming that the $23$-edge gauge fixing is minimal and sharp.
+
+\subsection{Multiscale Blocking}
+\label{subsec:balaban-blocking}
+
+Each $L = 2$ Balaban covariant blocking step~\cite{balaban1985} on $D_4$ passes to the index-$16$ sublattice $2 D_4$, summing Voronoi weights $1 + 24(1/2) + 24(1/8) = 16 = 2^4$ fine sites per coarse site ($16^k$ after $k$ steps at scale $L_k = 2^k$). Outside the small-field region, large-field plaquettes carry Wilson action cost at least $c_P \beta$ against $24$-cell vertex coordination entropy $\ln 24$ and triangular-face entropy $\ln 96$.
+
+\begin{theorem}[Multi-Step Balaban Coercivity and Large-Field Peierls Bounds]
+\label{thm:balaban-peierls}
+On four-dimensional $D_4$: (1)~exact Voronoi blocking satisfies $1 + 24(1/2) + 24(1/8) = 16$ and $(2^k)^4 = 16^k$ for all $k \in \mathbb{N}$, (2)~if a bare small-field floor $c_{\mathrm{fluct}} > 0$ faces scale-$j$ irrelevant-operator perturbations $\varepsilon_j \le \delta \rho_{\mathrm{RG}}^j$ ($\delta \ge 0$, $0 \le \rho_{\mathrm{RG}} < 1$, $\delta/(1 - \rho_{\mathrm{RG}}) < c_{\mathrm{fluct}}$), then every $k$-step blocked quadratic form stays uniformly bounded below by
+\begin{equation}
+\label{eq:balaban-uniform-floor}
+c_{\mathrm{fluct}} - \sum_{j=0}^{k-1} \delta \rho_{\mathrm{RG}}^j \;\ge\; c_{\mathrm{fluct}} - \frac{\delta}{1 - \rho_{\mathrm{RG}}} \;>\; 0
+\qquad (\forall k \in \mathbb{N}),
+\end{equation}
+and (3)~for any entropy constant $\mu > 0$ with $c_P \beta > \ln \mu$, the Peierls suppression gap $\gamma_P = c_P \beta - \ln \mu > 0$ gives polymer activity $z = \mu e^{-c_P \beta} = e^{-\gamma_P} \in (0, 1)$, volume-$V$ decay $z^V = e^{-\gamma_P V}$, and finite cluster sums $< z/(1 - z)$, with $z_{24} < z_{96} < 1$ whenever $c_P \beta > \ln 96$.
+\end{theorem}
+
+\begin{proof}
+Part~(1) is exact arithmetic. Part~(2) telescopes $(1-\rho_{\mathrm{RG}})\sum_{j=0}^{k-1}\rho_{\mathrm{RG}}^j = 1 - \rho_{\mathrm{RG}}^k \le 1$. Part~(3) writes $\mu e^{-c_P\beta} = e^{-\gamma_P} < 1$, proving $z^V = e^{-\gamma_P V}$ by induction and $\sum_{V=1}^N z^V < z/(1-z)$.
+\end{proof}
+
+At the conservative threshold $c_P = 1/36$, the weak-coupling Peierls onset couplings evaluate to $\beta(\ln 24) = 114.41$, $\beta(\ln 96) = 164.32$, and $\beta(\ln(e\cdot 96)) = 200.32$. Completing the full non-perturbative multi-step renormalization group induction across arbitrarily many weak-coupling scales remains open.

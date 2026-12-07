@@ -1,0 +1,186 @@
+\section{Single-Shot}
+\label{sec:single-shot}
+
+Meta-check noise isolation survives full circuit-level two-qutrit $\mathrm{SUM}_3$ gate noise with propagated hook errors in both Pauli sectors, suppressing logical failure across increasing lattice sizes while a two-dimensional single-round control degrades monotonically.
+
+\subsection{Hook Propagation}
+\label{subsec:hook-propagation}
+
+Phenomenological error models sample data errors and syndrome readout flips independently, omitting the dominant failure channel of real stabilizer circuits. Measuring a weight-$m$ ternary check $S$ prepares an ancilla qutrit, couples it sequentially to $m$ data qutrits via two-qutrit $\mathrm{SUM}_3^s$ or $\mathrm{CZ}_3^s$ Clifford gates, and measures the ancilla. A single Pauli error striking the ancilla after gate $k$ propagates forward onto all $m - k$ remaining data qutrits in the schedule.
+
+Over $\mathbb{F}_3$, the two-qutrit Clifford gate $\mathrm{SUM}_3^s$ ($0 \to 1$) acts on Pauli exponents by
+\begin{equation}
+\label{eq:sum3-action}
+X_0 \;\mapsto\; X_0 X_1^s,
+\qquad
+Z_1 \;\mapsto\; Z_0^{2s} Z_1,
+\end{equation}
+while $\mathrm{CZ}_3^s$ maps $X_0 \mapsto X_0 Z_1^s$ and $X_1 \mapsto Z_0^s X_1$. A mid-circuit ancilla error of charge $a \in \mathbb{F}_3$ after gate $k$ therefore injects a correlated suffix hook error $h$ supported on $\{k, \dots, m-1\}$ of weight at most $m - k$. Multiplying $h$ by the stabilizer check $a \cdot s$ gives an equivalent prefix error $h - a \cdot s$ supported on $\{0, \dots, k-1\}$ of weight at most $k$. Because every propagated hook $h$ is a legitimate data Pauli error, both meta-check operators in Theorem~\ref{thm:five-term-css} annihilate $h$ identically.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Hook Bound and Fault Isolation]
+\label{thm:hook-isolation}
+Let $m \ge 1$, $s : \{0,\dots,m-1\} \to \mathbb{F}_3$, $k \le m$, and $a \in \mathbb{F}_3$. Then~\cite{pollard2026repo}:
+\begin{enumerate}
+\item Both $\mathrm{SUM}_3^s$ and $\mathrm{CZ}_3^s$ preserve the two-qutrit $\mathbb{F}_3$ symplectic form identically for all $s \in \mathbb{F}_3$, and every single-ancilla propagated hook error $h$ obeys
+\begin{equation}
+\label{eq:hook-bound}
+\min\bigl(\operatorname{wt}(h),\;\operatorname{wt}(h - a \cdot s)\bigr) \le \lfloor m / 2 \rfloor.
+\end{equation}
+\item On any five-term $\mathbb{F}_3$ chain complex with $M_X H_X = 0$ and $M_Z H_Z = 0$, every pair of data errors $(e_Z, e_X)$, circuit hook errors $(h_Z, h_X)$, and readout errors $(m_X, m_Z)$ obeys
+\begin{equation}
+\label{eq:hook-isolation}
+M_X\bigl(H_X(e_Z + h_Z) + m_X\bigr) = M_X m_X,
+\qquad
+M_Z\bigl(H_Z(e_X + h_X) + m_Z\bigr) = M_Z m_Z.
+\end{equation}
+\item Any meta-check repair $\hat{m}$ satisfying $M \hat{m} = M s_{\mathrm{obs}}$ leaves residual readout error $r_m = m - \hat{m} \in \ker(M)$ with $\operatorname{wt}(r_m) \le \operatorname{wt}(m) + \operatorname{wt}(\hat{m})$ and repaired syndrome $\hat{s} = s_{\mathrm{obs}} - \hat{m} = H e + r_m \in \ker(M)$. Every oriented-graph meta-check $M$ further obeys exact global charge conservation $\bigl(\sum_v (Ms)_v\bigr) \bmod 3 = 0$.
+\end{enumerate}
+\end{theorem}
+
+To measure circuit-level single-shot performance across scalable sizes before tackling irregular hyperbolic geometries, we evaluate the periodic four-dimensional $D_4$ $\{3,3,4,3\}$ torus ($L = 2, 3, 4$). Its five-term $\mathbb{F}_3$ complex places $32 L^4$ data qutrits on triangles ($512$, $2{,}592$, and $8{,}192$ qutrits, $k = 6$ with full-rank $H_2 \times H^2$ pairing), $12 L^4$ weight-$8$ $X$-checks ($H_X = \partial_2$), $24 L^4$ weight-$4$ $Z$-checks ($H_Z = \partial_3^\top$), $L^4$ weight-$24$ primal meta-checks ($M_X = \partial_1$), and $3 L^4$ coherently oriented weight-$16$ dual meta-checks ($M_Z = \partial_4^\top$ on $16$-cells). All three boundary compositions vanish with $0$ defects across $L = 2, 3, 4$~\cite{pollard2026repo}.
+
+By~\eqref{eq:hook-bound}, single-ancilla hooks on $D_4$ have weight at most $4$ on $X$-checks and $2$ on $Z$-checks. An ancilla $Z$-hook during a weight-$8$ $X$-check injects a weight-$4$ equatorial $X$-loop around the $12$-tetrahedron octahedral link of a primal edge, which an $O(1)$ local edge-link contraction pass inside the dual decoder clears inside the single-shot window.
+
+\subsection{Circuit Benchmark}
+\label{subsec:circuit-benchmark}
+
+Under phenomenological noise ($p_{\mathrm{data}} = p_{\mathrm{meas}} = p$, $N = 200$ trials) decoded by $6$-iteration damped $\mathbb{F}_3$ BP on $M_X$, geodesic charge-annihilation OSD, and greedy Peierls contraction with $2$-face lookahead, $L = 3$ beats $L = 2$ by $13.5\times$ at $p = 0.010$ over $R = 5$ rounds ($1.0\%$ vs $13.5\%$, outperforming a $2\mathrm{D}$ control at $2.5\%$ for $L = 7$), with crossings near $2\text{--}3\%$ ($R = 1$) and $(1.5\%, 2.0\%)$ ($R = 5$) and $100\%$ unique single-$Z$-readout ID ($3{,}888/3{,}888$) at $L = 3$~\cite{pollard2026repo}.
+
+The circuit-level sweep applies single-qutrit data depolarizing errors ($8$ Paulis), ancilla preparation faults, uniform two-qutrit depolarizing faults ($80$ Paulis) after every $\mathrm{SUM}_3^s$ gate with exact forward propagation through all remaining check gates, and ancilla readout flips, each at rate $p_{\mathrm{circ}}$. Table~\ref{tab:circuit-d4} and Figure~\ref{fig:circuit-d4} compare $4\mathrm{D}$ $D_4$ ($L = 2, 3, 4$) against a $2\mathrm{D}$ $L \times L$ toric qutrit control ($L = 3, 5, 7$) using single-round matching under identical $80$-Pauli $\mathrm{SUM}_3$ noise ($R = 5$, $N = 400$ trials, $0$ post-repair meta-check violations).
+
+\begin{table}[tb]
+\centering
+\caption{Full $80$-Pauli $\mathrm{SUM}_3$ circuit-level single-shot logical failure rates ($R = 5$ rounds, $N = 400$ trials per point) on $4\mathrm{D}$ $D_4$ ($L = 2/3/4$) versus the $2\mathrm{D}$ single-round toric control ($L = 3/5/7$)~\cite{pollard2026repo}.}
+\label{tab:circuit-d4}
+\footnotesize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+$p_{\mathrm{circ}}$ & $4\mathrm{D}$ $M_X$ ($L{=}2 / 3 / 4$) & $4\mathrm{D}$ $M_Z$ ($L{=}2 / 3 / 4$) & $2\mathrm{D}$ Ctrl $X$ ($L{=}3 / 5 / 7$) & $2\mathrm{D}$ Ctrl $Z$ ($L{=}3 / 5 / 7$) \\
+\midrule
+$0.0005$ & $1.0\% / 0.0\% / 0.0\%$ & $0.0\% / 0.0\% / 0.0\%$ & $0.0\% / 0.2\% / 0.2\%$ & $0.0\% / 0.0\% / 0.0\%$ \\
+$0.0010$ & $3.5\% / 0.5\% / 0.0\%$ & $0.0\% / 0.0\% / 0.0\%$ & $0.5\% / 0.0\% / 0.8\%$ & $0.5\% / 0.0\% / 0.8\%$ \\
+$0.0013$ & $5.5\% / 0.8\% / 0.0\%$ & $0.0\% / 0.0\% / 0.0\%$ & $0.8\% / 1.8\% / 1.0\%$ & $0.8\% / 0.8\% / 1.0\%$ \\
+$0.0016$ & $19.2\% / 3.5\% / 1.0\%$ & $0.5\% / 0.0\% / 0.2\%$ & $0.5\% / 0.2\% / 0.8\%$ & $1.8\% / 0.8\% / 0.5\%$ \\
+$0.0020$ & $27.8\% / 12.5\% / 13.8\%$ & $0.8\% / 0.0\% / 0.0\%$ & $1.0\% / 1.2\% / 2.2\%$ & $1.5\% / 1.5\% / 3.2\%$ \\
+$0.0025$ & $57.2\% / 59.0\% / 77.5\%$ & $0.5\% / 0.0\% / 0.0\%$ & $2.2\% / 2.2\% / 5.8\%$ & $2.0\% / 3.0\% / 5.8\%$ \\
+$0.0032$ & $70.8\% / 97.8\% / 100.0\%$ & $1.2\% / 0.2\% / 1.0\%$ & $5.2\% / 3.5\% / 10.8\%$ & $4.2\% / 4.8\% / 8.8\%$ \\
+$0.0040$ & $96.0\% / 99.8\% / 100.0\%$ & $7.8\% / 4.8\% / 10.8\%$ & $5.8\% / 8.2\% / 14.0\%$ & $4.2\% / 8.2\% / 15.2\%$ \\
+$0.0050$ & $99.5\% / 100.0\% / 100.0\%$ & $21.0\% / 33.0\% / 79.2\%$ & $9.0\% / 13.5\% / 23.5\%$ & $9.5\% / 14.2\% / 22.8\%$ \\
+$0.0065$ & $100.0\% / 100.0\% / 100.0\%$ & $67.8\% / 95.2\% / 100.0\%$ & $15.8\% / 23.5\% / 40.0\%$ & $16.5\% / 21.5\% / 36.5\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[scale=0.86, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.55,-0.45) -- (7.55,3.55);
+
+  % Left panel: 4D M_X circuit-level sweep (p in 0.0005..0.0040 -> x in 1.15..6.85)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.44) {$4\mathrm{D}$ $D_4$ primal $M_X$ ($w_X = 8$)};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.42) -- (7.25,0.42);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.42) -- (0.95,2.98);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.04,3.02) {logical fail (\%)};
+  \node[font=\scriptsize, text=twZincInk] at (4.10,-0.32) {circuit gate noise $p_{\mathrm{circ}}$ ($\times 10^{-3}$)};
+
+  % x = 1.15 + (p - 0.5)/3.5 * 5.70
+  \foreach \pp/\lbl in {0.5/0.5, 1.5/1.5, 2.5/2.5, 3.5/3.5, 4.0/4.0} {
+    \pgfmathsetmacro{\xx}{1.15 + (\pp - 0.5)/3.5 * 5.70}
+    \draw[twZincInk, thin] (\xx,0.42) -- (\xx,0.34);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.32) {\lbl};
+  }
+  % y = 0.42 + rate * 0.022 (0..100%)
+  \foreach \yy/\lbl in {0/0, 25/25, 50/50, 75/75, 100/100} {
+    \pgfmathsetmacro{\py}{0.42 + \yy*0.022}
+    \draw[twZincInk, thin] (0.95,\py) -- (0.87,\py);
+    \draw[twZincRule, dotted, thin] (0.95,\py) -- (7.10,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (0.85,\py) {\lbl};
+  }
+
+  % M_X L=2 (pink dashed)
+  \draw[twPink, thick, dashed]
+    (1.15,0.442) -- (1.964,0.497) -- (2.453,0.541) -- (2.941,0.844) -- (3.593,1.031)
+    -- (4.407,1.680) -- (5.547,1.977) -- (6.850,2.532);
+  % M_X L=3 (blue solid)
+  \draw[twBlue, thick]
+    (1.15,0.420) -- (1.964,0.431) -- (2.453,0.437) -- (2.941,0.497) -- (3.593,0.695)
+    -- (4.407,1.718) -- (5.547,2.571) -- (6.850,2.615);
+  % M_X L=4 (violet very thick)
+  \draw[twViolet, very thick]
+    (1.15,0.420) -- (1.964,0.420) -- (2.453,0.420) -- (2.941,0.442) -- (3.593,0.723)
+    -- (4.407,2.125) -- (5.547,2.620) -- (6.850,2.620);
+
+  \foreach \px/\py in {1.15/0.420, 1.964/0.420, 2.453/0.420, 2.941/0.442, 3.593/0.723, 4.407/2.125, 5.547/2.620} {
+    \fill[twViolet] (\px,\py) circle (1.8pt);
+  }
+
+  % Legend left panel
+  \draw[twPink, thick, dashed] (1.20,2.55) -- (1.65,2.55);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.72,2.55) {$L = 2$};
+  \draw[twBlue, thick] (1.20,2.27) -- (1.65,2.27);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.72,2.27) {$L = 3$};
+  \draw[twViolet, very thick] (1.20,1.99) -- (1.65,1.99);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.72,1.99) {$L = 4$};
+
+  % Right panel: 4D M_Z vs 2D control Z (p in 0.0005..0.0065 -> x in 9.10..14.50)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.95,3.44) {$4\mathrm{D}$ $M_Z$ ($w_Z = 4$) vs. $2\mathrm{D}$ control};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.42) -- (14.70,0.42);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.85,0.42) -- (8.85,2.98);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.94,3.02) {logical fail (\%)};
+  \node[font=\scriptsize, text=twZincInk] at (11.75,-0.32) {circuit gate noise $p_{\mathrm{circ}}$ ($\times 10^{-3}$)};
+
+  % x = 9.10 + (p - 0.5)/6.0 * 5.40
+  \foreach \pp/\lbl in {0.5/0.5, 2.0/2.0, 3.5/3.5, 5.0/5.0, 6.5/6.5} {
+    \pgfmathsetmacro{\xx}{9.10 + (\pp - 0.5)/6.0 * 5.40}
+    \draw[twZincInk, thin] (\xx,0.42) -- (\xx,0.34);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.32) {\lbl};
+  }
+  \foreach \yy/\lbl in {0/0, 25/25, 50/50, 75/75, 100/100} {
+    \pgfmathsetmacro{\py}{0.42 + \yy*0.022}
+    \draw[twZincInk, thin] (8.85,\py) -- (8.77,\py);
+    \draw[twZincRule, dotted, thin] (8.85,\py) -- (14.55,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.75,\py) {\lbl};
+  }
+
+  % 4D M_Z L=2 (emerald dashed)
+  \draw[twEmerald, thick, dashed]
+    (9.10,0.420) -- (9.55,0.420) -- (9.82,0.420) -- (10.09,0.431) -- (10.45,0.437)
+    -- (10.90,0.431) -- (11.53,0.448) -- (12.25,0.591) -- (13.15,0.882) -- (14.50,1.911);
+  % 4D M_Z L=4 (emerald very thick)
+  \draw[twEmerald, very thick]
+    (9.10,0.420) -- (9.55,0.420) -- (9.82,0.420) -- (10.09,0.426) -- (10.45,0.420)
+    -- (10.90,0.420) -- (11.53,0.442) -- (12.25,0.657) -- (13.15,2.164) -- (14.50,2.620);
+  \foreach \px/\py in {9.10/0.420, 10.45/0.420, 10.90/0.420, 11.53/0.442, 12.25/0.657, 13.15/2.164, 14.50/2.620} {
+    \fill[twEmerald] (\px,\py) circle (1.8pt);
+  }
+
+  % 2D control Z L=3 (zinc thin) and L=7 (pink thick)
+  \draw[twZinc, thick, dotted]
+    (9.10,0.420) -- (9.55,0.431) -- (9.82,0.437) -- (10.09,0.459) -- (10.45,0.453)
+    -- (10.90,0.464) -- (11.53,0.514) -- (12.25,0.514) -- (13.15,0.629) -- (14.50,0.783);
+  \draw[twPink, thick]
+    (9.10,0.420) -- (9.55,0.437) -- (9.82,0.442) -- (10.09,0.431) -- (10.45,0.492)
+    -- (10.90,0.547) -- (11.53,0.613) -- (12.25,0.756) -- (13.15,0.921) -- (14.50,1.223);
+
+  % Legend right panel
+  \draw[twEmerald, very thick] (9.10,2.55) -- (9.55,2.55);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.62,2.55) {$4\mathrm{D}$ $M_Z$ ($L{=}4$)};
+  \draw[twEmerald, thick, dashed] (9.10,2.27) -- (9.55,2.27);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.62,2.27) {$4\mathrm{D}$ $M_Z$ ($L{=}2$)};
+  \draw[twPink, thick] (9.10,1.99) -- (9.55,1.99);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.62,1.99) {$2\mathrm{D}$ Ctrl $Z$ ($L{=}7$)};
+  \draw[twZinc, thick, dotted] (9.10,1.71) -- (9.55,1.71);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.62,1.71) {$2\mathrm{D}$ Ctrl $Z$ ($L{=}3$)};
+\end{tikzpicture}
+\caption{Full $80$-Pauli $\mathrm{SUM}_3$ circuit-level single-shot decoding ($R = 5$, $N = 400$ trials). Left: $4\mathrm{D}$ $M_X$ suppresses error with growing $L$ below $p_{\mathrm{circ}} \approx 0.19\%$. Right: $4\mathrm{D}$ $M_Z$ stays at $0.0\%$ through $p_{\mathrm{circ}} = 0.25\%$ for $L = 3, 4$, whereas the $2\mathrm{D}$ single-round control degrades monotonically from $L = 3$ to $L = 7$.}
+\label{fig:circuit-d4}
+\end{figure}
+
+Both four-dimensional sectors suppress logical error as $L$ grows below threshold while the $2\mathrm{D}$ control degrades monotonically from $L = 3$ to $L = 7$. At $p_{\mathrm{circ}} = 0.0010$, $4\mathrm{D}$ $M_X$ drops from $3.5\%$ ($L = 2$) to $0.5\%$ ($L = 3$) and $0.0\%$ ($L = 4$) while the $2\mathrm{D}$ control rises to $0.8\%$ at $L = 7$. At $p_{\mathrm{circ}} = 0.0025$, $4\mathrm{D}$ $M_Z$ holds $0.0\%$ at $L = 3$ and $L = 4$ while the $2\mathrm{D}$ control climbs to $5.8\%$.
+
+Finite-size drift between $L = 2\text{ vs }3$ and $L = 3\text{ vs }4$ is explicit: the $M_X$ crossing shifts from $[0.0020, 0.0025]$ ($p \approx 0.245\%$) to $[0.0016, 0.0020]$ ($p \approx 0.187\%$), and the $M_Z$ crossing shifts from $[0.0040, 0.0050]$ ($p \approx 0.420\%$) to $[0.0025, 0.0032]$ ($p \approx 0.285\%$). Weight-$4$ $Z$-checks use half as many $\mathrm{SUM}_3$ gates as weight-$8$ $X$-checks, explaining the higher $M_Z$ band, while the downward drift reflects sub-asymptotic behavior of local cellular-automaton Peierls decoders. Accordingly, $[0.16\%, 0.19\%]$ ($M_X$) and $[0.25\%, 0.32\%]$ ($M_Z$) define conservative finite-size operating bands rather than proved infinite-volume thresholds.

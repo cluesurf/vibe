@@ -1,0 +1,111 @@
+\section{Quotients}
+\label{sec:quotients}
+
+Finite quotients of $W(\Gamma_{24})$ eliminate root congestion in collective interconnects, expose exact girth and parity obstructions in Cayley hashing, and pair with $+3.01\,\mathrm{dB}$ $E_8/2\mathbb{Z}^8$ coset coding over $\mathbb{Z}[\zeta_9]$.
+
+\subsection{Interconnect Fabric}
+\label{subsec:interconnect-fabric}
+
+To remove the root bottleneck of open balls while preserving all $96$ commuting facet pairs of $\Gamma_{24}$, map $W(\Gamma_{24})$ into the order-$640$ group $\mathbb{Z}_2^6 \times D_5$ using the $3$-coloring $(I_0, I_1, I_2)$. Generators $a \in I_0$ take a dihedral reflection $r^k f \in D_5$ with a nonzero $\mathbb{Z}_2^6$ vector having bit $2$ cleared, $a \in I_1$ take $1_{D_5}$ with a disjoint bit-$2$-cleared vector, and $a \in I_2$ take $1_{D_5}$ with bit $2$ set. Because $I_0$ is an independent set, every commuting pair has a factor central in $D_5$, and every $3$-clique sums bit $2$ to $0 \oplus 0 \oplus 1 = 1$, keeping all $96$ cubes torsion-free.
+
+We denote this algebraic Cayley quotient by $G_{640,D_5} = \operatorname{Cay}(\mathbb{Z}_2^6 \times D_5, S_{24})$ to separate it from bipartite girth-$4$ manifold covers. Exhaustive audit certifies $640$ vertices, degree $24$, girth $3$ (non-bipartite, triangle $s_1 s_{17} s_{22} = 1$), zero self-loops or parallel edges, exact shells $(1, 24, 213, 402)$ (diameter $3$, mean distance $2.5915$), and $100\%$ loop-free $O(1)$ group-difference routing ($\delta = u^{-1} v$ across $10{,}000$ pairs). Irreducible representation decomposition gives $\lambda_1 = 24$ and $\lambda_2 = 16 + (1 + \sqrt{5})/2 \approx 17.6180$, yielding normalized spectral gap $(15 - \sqrt{5})/48 \approx 26.59\%$, Cheeger expansion $h \ge (15 - \sqrt{5})/4 \approx 3.191$, and balanced bisection upper bound $2{,}240$ edges ($7.00$ per host along $v_6 \mathbin{\&} 1$).
+
+Table~\ref{tab:interconnect} compares $G_{640,D_5}$ and $B_2$ against six datacenter topologies ($N = 481$--$686$), including a deterministic $\deg 24$ Jellyfish expander~\cite{singla2012} from $24$ hash-shuffled matchings, under deterministic ECMP routing (AllReduce, $4$-round coprime AllToAll, Zipf $\alpha = 0.8$ $64$-expert top-$2$ MoE) and unit-spaced $3\mathrm{D}$ rack embedding ($8 \times 8 \times 10$).
+
+\begin{table}[tb]
+\centering
+\caption{Collective AI interconnect benchmark and $3\mathrm{D}$ rack-grid cable length across $N = 481$--$686$ hosts (deterministic ECMP, $4$-round coprime AllToAll, Zipf $\alpha = 0.8$ top-$2$ MoE over $64$ experts)~\cite{pollard2026repo}.}
+\label{tab:interconnect}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Topology & Hosts & Deg & Diam & Hops & Bisec/H & AllRed & A2A Max & MoE Max & Wire/E & Wire/H \\
+\midrule
+$G_{640,D_5}$ (Cayley) & $640$ & $24$ & $3$ & $2.592$ & $7.00$ & $6$ & $8$ & $104$ & $5.20$ & $62.35$ \\
+Jellyfish ($\deg 24$) & $640$ & $24$ & $3$ & $2.355$ & $12.01$ & $6$ & $8$ & $56$ & $5.74$ & $68.91$ \\
+$\{3,4,3,4\}$ Ball $B_2$ & $481$ & $24$ & $4$ & $3.777$ & $1.14$ & $8$ & $140$ & $433$ & $5.81$ & $6.95$ \\
+$4\mathrm{D}$ $D_4$ Torus & $648$ & $24$ & $6$ & $3.054$ & $4.00$ & $12$ & $11$ & $84$ & $4.63$ & $55.51$ \\
+$3\mathrm{D}$ Torus ($8{\times}8{\times}10$) & $640$ & $6$ & $13$ & $6.510$ & $0.40$ & $26$ & $22$ & $245$ & $1.77$ & $5.30$ \\
+$2\mathrm{D}$ Torus ($32{\times}20$) & $640$ & $4$ & $26$ & $13.020$ & $0.13$ & $52$ & $37$ & $510$ & $3.06$ & $6.12$ \\
+$3$-Tier Fat-Tree ($k{=}14$) & $686$ & $14$ & $6$ & $5.842$ & $1.00$ & $12$ & $136$ & $776$ & $4.94$ & $14.82$ \\
+Dragonfly ($16{\times}8{\times}5$) & $640$ & $14$ & $5$ & $4.627$ & $0.20$ & $10$ & $33$ & $680$ & $3.45$ & $6.50$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Closing $B_2$ into $G_{640,D_5}$ cuts peak AllToAll load $17.5\times$ ($140 \to 8$), peak MoE load $4.16\times$ ($433 \to 104$), and lifts bisection $6.14\times$ ($1.14 \to 7.00$), beating planar tori ($5.02\times$/$2.51\times$ fewer hops), Fat-Tree ($2.25\times$), Dragonfly ($1.79\times$), and the $4\mathrm{D}$ $D_4$ torus ($15.1\%$). Unstructured Jellyfish attains lower mean hops ($2.355$), higher bisection ($12.01$), and lower MoE peak ($56$) by abandoning local $4$-cycles and $8$-cubes, at the cost of $O(N)$ per-switch tables and longer cables ($68.91$ vs.\ $62.35$ units/host). Because $\Omega(N)$ bisection exceeds the $O(N^{2/3})$ separator of $3\mathrm{D}$ space, $G_{640,D_5}$ requires $11.77\times$ more total cable per host than the $3\mathrm{D}$ torus ($62.35$ vs.\ $5.30$), targeting optical fabrics rather than short-reach copper backplanes.
+
+\subsection{Orthogonal Expanders}
+\label{subsec:orthogonal-expanders}
+
+Cayley-graph walk hashes $H(m) = g(a_1) \cdots g(a_L)$~\cite{tillich1994,charles2009,lubotzky1994} inherit immediate algebraic constraints from reflection presentations.
+
+\begin{theorem}[Cayley Hash Homomorphism]
+\label{thm:cayley-hash}
+For any monoid $G$, generator map $g : A \to G$, and walk $\operatorname{walk}_g(h, m) = h \cdot g(a_1)\cdots g(a_L)$ with $H(m) = \operatorname{walk}_g(1, m)$:
+\begin{enumerate}
+\item $\operatorname{walk}_g(xh, m) = x\operatorname{walk}_g(h, m)$ and $H(m_1 \mathbin{\|} m_2) = H(m_1) H(m_2)$, so $H(m_1) = H(m_2)$ implies $H(p \mathbin{\|} m_1 \mathbin{\|} s) = H(p \mathbin{\|} m_2 \mathbin{\|} s)$.
+\item If $g(a)^2 = 1$, then $H([a, a]) = H([])$. If $g(a) g(b) = g(b) g(a)$, then $H([a, b]) = H([b, a])$.
+\item Any Boolean homomorphism $\chi : G \to \mathbb{Z}_2$ sending all generators to $1$ leaks message-length parity via $\chi(H(m)) = |m| \bmod 2$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:expanders} traces how these obstructions separate four quotients of $W(\Gamma_{24})$. First, $G_{640,D_5}$ hits the birthday bound near $\sqrt{640} \approx 25$ ($1$ collision on $40$ messages) and carries girth-$3$ triangles. Second, reducing the Lorentzian reflections $R_a = I - 2 n_a n_a^\top J$ ($J = \operatorname{diag}(1,1,1,1,-1)$) modulo $5$ yields $O_1(5, \mathbb{F}_5)$ (order $9{,}360{,}000$, girth $4$), which still suffers $\det(R_a) = -1$ parity leakage and $96$ commuting $4$-cycles. Third, forming $8$ vertex-disjoint orthogonal reflection pairs ($r_a \cdot r_b = 0$: $[0,1]$, $[2,3]$, $[4,6]$, $[5,7]$, $[8,12]$, $[9,13]$, $[10,14]$, $[11,15]$) yields a symmetric $16$-element generator set $S_{16}$ inside the finite simple group $\Omega(5, \mathbb{F}_5) \cong \mathrm{PSp}(4, \mathbb{F}_5)$ (order $4{,}680{,}000$). Every parabolic product $R_a R_b$ has order $5$ modulo $5$ and infinite order in $O_1(5, \mathbb{Z})$, eliminating parity leaks, $3$-cycles, and $4$-cycles: exact girth rises to $5$ in $\Omega(5, \mathbb{F}_5)$ and $\ge 7$ in both $O_1(5, \mathbb{Z})$ and $\Omega(5, \mathbb{F}_{65521})$. A bijective $3$-symbol base-$15$ non-backtracking byte map followed by an invertible $16$-step finalization achieves $0/256$ single-byte collisions in both $\Omega(5, \mathbb{F}_5)$ and $\Omega(5, \mathbb{F}_{65521})$.
+
+\begin{table}[tb]
+\centering
+\caption{Algebraic expander hash comparison across quotients of $W(\Gamma_{24})$. Spectral ratios $\lambda_2/d$ for $O_1(5,\mathbb{F}_5)$ and $\Omega(5,\mathbb{F}_5)$ come from exact Jacobi diagonalization of the $156 \times 156$ quadric $Q(4,\mathbb{F}_5)$ Schreier graph~\cite{pollard2026repo}.}
+\label{tab:expanders}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lrrrrll@{}}
+\toprule
+Expander Group & Order & Deg & Girth & $\lambda_2/d$ & SAC & Collision Audit \\
+\midrule
+$G_{640,D_5}$ ($S_{24}$) & $640$ & $24$ & $3$ & $0.7341$ & $0.4630$ ($10\mathrm{b}$) & $1$ on $N{=}40$ ($1.22$ exp.) \\
+$O_1(5,\mathbb{F}_5)$ ($S_{24}$) & $9.36{\times}10^6$ & $24$ & $4$ & $0.5833$ & $\det$ parity leak & $96$ commuting $4$-cycles \\
+$\Omega(5,\mathbb{F}_5)$ ($S_{16}$) & $4.68{\times}10^6$ & $16$ & $5$ & $0.6548$ & $0.4943$ ($54\mathrm{b}$) & $0/256$ $1$-byte, $4$ on $5{,}000$ \\
+$\Omega(5,\mathbb{F}_{65521})$ ($S_{16}$) & ${\approx}\,7.29{\times}10^{47}$ & $16$ & $\ge 7$ & $\mathbb{Z}$-lift & $0.4982$ ($256\mathrm{b}$) & $0/256$ $1$-byte inputs \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Over $\mathbb{F}_{65521}$, $|\Omega(5, \mathbb{F}_{65521})| = q^4(q^2 - 1)(q^4 - 1)/2 \approx 7.29 \times 10^{47}$ gives $159.0$ bits of algebraic state ($\dim O(5) = 10$). Packing the top-left $4 \times 4$ block into $256$ raw bits gives $49.82\%$ mean avalanche across $2{,}000$ $32$-byte messages, with per-bit range $[0.4095, 0.6025]$ from the $6$ quadratic Lorentzian constraints and base-$2$ residue skew. These walks are exploratory algebraic primitives rather than NIST-standardized hashes, remaining open to subgroup, lifting, and word-problem cryptanalysis without large primes and a final extractor.
+
+\subsection{Cyclotomic Coding}
+\label{subsec:cyclotomic-coding}
+
+The ninth cyclotomic ring $\mathbb{Z}[\zeta_9] = \mathbb{Z}[x]/(\Phi_9(x))$ ($\Phi_9(x) = x^6 + x^3 + 1$, discriminant $-3^9 = -19{,}683$) splits completely modulo $q = 12{,}241 \equiv 1 \pmod{18}$. Since $[E_8 : 2\mathbb{Z}^8] = 256 = 2^8$, the coset code $E_8 / 2\mathbb{Z}^8$ carries $1.00$ bit per Ring-LWE coefficient (matching scalar Babai $\mathbb{Z}^8 / 2\mathbb{Z}^8$) while doubling minimum squared separation ($+3.0103\,\mathrm{dB}$) via $O(8)$ Conway--Sloane CVP decoding, whereas $D_4 / 2\mathbb{Z}^4$ carries $0.75$ bits per coefficient.
+
+\begin{theorem}[Cyclotomic Norm and $E_8$ Margin]
+\label{thm:z9-e8}
+In $\mathbb{Z}[\zeta_9]$ and $\mathbb{Q}^8$:
+\begin{enumerate}
+\item $\zeta_9^6 + \zeta_9^3 + 1 = 0$ and $\zeta_9^9 = 1$. The Galois automorphisms $\sigma_k : \zeta_9 \mapsto \zeta_9^k$ ($k \in \{2, 4, 5, 7, 8\}$) are ring homomorphisms, yielding multiplicative field norm $N(xy) = N(x)N(y)$ and $N(1 - \zeta_9) = 3$.
+\item $E_8$ is difference-closed, and every distinct $u, v \in E_8$ obeys $\sum_{i=0}^{7} (u_i - v_i)^2 \ge 2$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:rlwe} contrasts i.i.d.\ spherical AWGN ($4{,}000$ blocks, modeling canonical Minkowski noise~\cite{lyubashevsky2013}) against live power-basis $\mathbb{Z}[\zeta_9]$ Ring-LWE ($R_q^4$, $12{,}000$ blocks, centered ternary $s, r \in \{-1, 0, 1\}$). Under AWGN, $E_8$ CVP gives $0/4{,}000$ failures versus $10/4{,}000$ for Babai at $\sigma/q = 0.068$ and cuts failures $13.75\times$ ($4$ vs.\ $55$) at $\sigma/q = 0.080$. Under power-basis $\mathbb{Z}[\zeta_9]$ multiplication, $x^6 = -x^3 - 1$ induces lag-$3$ correlation $\rho(e_j, e_{j+3}) = +0.4652$, trimming equal-rate $E_8$ gain to $1.30\times$ at $\sigma_{\mathrm{base}}/q = 0.026$ ($61$ vs.\ $79$, while $0.75$-bit $D_4$ drops failures $19.75\times$ to $4$), confirming that canonical Minkowski sampling and higher module rank over $\mathbb{Z}[\zeta_9]^k$ are needed for post-quantum deployment.
+
+\begin{table}[tb]
+\centering
+\caption{Decryption block-failure counts for equal-rate Babai $\mathbb{Z}^8$ ($1.00$ b/dim), $D_4$ CVP ($0.75$ b/dim), and $E_8$ CVP ($1.00$ b/dim) under spherical AWGN ($4{,}000$ blocks) and live power-basis $\mathbb{Z}[\zeta_9]$ Ring-LWE ($12{,}000$ blocks, lag-$3$ $\rho \approx +0.465$)~\cite{pollard2026repo}.}
+\label{tab:rlwe}
+\footnotesize
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Noise Regime & $\sigma_{\mathrm{eff}}/q$ & Blocks & Babai $\mathbb{Z}^8$ & $D_4$ CVP & $E_8$ CVP \\
+\midrule
+Spherical AWGN ($\rho = 0$) & $0.068$ & $4{,}000$ & $10$ ($0.25\%$) & $0$ ($0.00\%$) & $0$ ($0.00\%$) \\
+Spherical AWGN ($\rho = 0$) & $0.080$ & $4{,}000$ & $55$ ($1.38\%$) & $2$ ($0.05\%$) & $4$ ($0.10\%$) \\
+Spherical AWGN ($\rho = 0$) & $0.115$ & $4{,}000$ & $854$ ($21.35\%$) & $159$ ($3.98\%$) & $451$ ($11.28\%$) \\
+\addlinespace[2pt]
+Power-basis $\mathbb{Z}[\zeta_9]$ ($\sigma_{\mathrm{base}}/q{=}0.022$) & $0.0664$ & $12{,}000$ & $8$ ($0.07\%$) & $0$ ($0.00\%$) & $6$ ($0.05\%$) \\
+Power-basis $\mathbb{Z}[\zeta_9]$ ($\sigma_{\mathrm{base}}/q{=}0.026$) & $0.0785$ & $12{,}000$ & $79$ ($0.66\%$) & $4$ ($0.03\%$) & $61$ ($0.51\%$) \\
+Power-basis $\mathbb{Z}[\zeta_9]$ ($\sigma_{\mathrm{base}}/q{=}0.038$) & $0.1147$ & $12{,}000$ & $2{,}012$ ($16.77\%$) & $659$ ($5.49\%$) & $1{,}840$ ($15.33\%$) \\
+\bottomrule
+\end{tabular}
+\end{table}

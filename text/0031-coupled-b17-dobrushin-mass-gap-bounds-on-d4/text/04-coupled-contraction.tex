@@ -1,0 +1,90 @@
+\section{Coupled Contraction}
+\label{sec:contraction}
+
+Integrating the sixteen coupled spokes of $B_{17}(U)$ yields the effective hub potential $\Phi_{17}(e_0) = \ln Z_{B_{17}}(e_0)$. Earlier heuristics estimated the non-linear hub oscillation as $O(\beta^6)$ and omitted $O(\beta^4)$ tetrahedral hub-to-cube couplings and inter-arm correlations. Interpolating the hub coupling continuously from zero to one around the decoupled reference measure $\nu_0$ bounds every higher-order coupling without truncation.
+
+\subsection{Hub Interpolation}
+\label{subsec:hub-interpolation}
+
+Decompose the $B_{17}(U)$ Wilson action at fixed external links $U_{\mathrm{ext}}$ as $S_{B_{17}}(e_0, \mathbf{s}) = S_{\mathrm{hub}}(e_0, \mathbf{s}) + S_{\mathrm{cube}}(\mathbf{s}) + S_{\mathrm{ext}}(\mathbf{s})$, where $\mathbf{s} = (a_q, b_q)_{q \in Q_3}$ denotes the $16$ spokes, $S_{\mathrm{hub}}$ sums the $8$ hub-arm triangles, and $S_{\mathrm{cube}}$ sums all $24$ internal cube triangles ($8$ frozen plus $16$ active). Let $\nu_{e_0, t}$ be the $16$-spoke probability measure with hub action $t\, S_{\mathrm{hub}}$ ($t \in [0, 1]$). At $t = 0$, the reference measure $\nu_0 = \nu_{e_0, 0}$ is independent of $e_0$ and factorizes into two disjoint $8$-spoke cubes.
+
+Integrating $\partial_t \ln Z_{B_{17}, t}(e_0)$ from $t = 0$ to $t = 1$ splits $\Phi_{17}(e_0)$ into the constant linear hub tilt $H_* = \sum_{q \in Q_3} \mathbb{E}_{\nu_0}[H_{\mathrm{arm}, q}]$, the averaged single-arm non-linear remainder ($\osc \le 8\omega_{\mathrm{arm}}$), and the $t$-integral of $(\mathbb{E}_{\nu_{e_0, t}} - \mathbb{E}_{\nu_0})[\phi_q(t, e_0)]$. By Theorem~\ref{thm:b17-geometry}, each spoke marginal obeys $W_1(\nu_{e_0, t}|_s, \nu_0|_s) \le t\,\kappa_G \mathcal{A}_{16}(c)\alpha_{13,7}$ with $\kappa_{SU(2)} = 1$, $\kappa_{SU(3)} = \sqrt{3}$, and one-step spoke envelope $\alpha_{13,7}$. Summing over all $8 \times 6 = 48$ directed arm-to-neighbor pairs with exact arm Lipschitz constant $L_{\phi_q}$ yields the zero-truncation hub oscillation and Holley--Stroock gap floor (Theorem~\ref{thm:holley-stroock}):
+\begin{equation}
+\label{eq:omega-hub-17}
+\Omega_{\mathrm{hub}, 17}
+\;=\;
+8\,\omega_{\mathrm{arm}} \;+\; 48\,\kappa_G\, \frac{1 - c}{1 - 4c}\, \alpha_{13, 7}\, L_{\phi_q},
+\qquad
+\lambda_1\bigl(\mu_{B_{17}}\bigr) \;\ge\; \lambda_{1, \mathrm{lin}}\, e^{-\Omega_{\mathrm{hub}, 17}}.
+\end{equation}
+Equation~\eqref{eq:omega-hub-17} retains every $O(\beta^4)$ tetrahedral hub-to-cube coupling and all higher-order multi-arm cumulants whenever $\|H_*\|$ lies inside the certified linear-tilt ball.
+
+\subsection{Sensitivity Decomposition}
+\label{subsec:sensitivity-decomp}
+
+Differentiating $\Phi_{17}(e_0)$ along a unit tangent variation of an external link $y$ incident to spoke $a_{q_0}$ decomposes the hub interdependence $d_{0a}^{(17)}$ into four channels:
+\begin{equation}
+\label{eq:phi17-deriv}
+\partial_y \Phi_{17}(e_0)
+\;=\;
+\langle H_{\mathrm{lin}}, e_0 \rangle \;+\; \Psi_{2a}(e_0) \;+\; \Psi_{2b}(e_0) \;+\; \Psi_{2c}(e_0).
+\end{equation}
+Here $H_{\mathrm{lin}} = \mathbb{E}_{\nu_0}[\delta H_{q_0}]$ uses the certified linear-tilt constant on the hub ball, $\Psi_{2a}$ bounds the direct non-linear arm remainder via $\lambda_1(\mu_{B_{17}})^{-1/2}$, $\Psi_{2c}$ bounds the $e_0$-drift of $\mathbb{E}_{\nu_{e_0}}[C_0]$ across the $3$ cube neighbors of $a_{q_0}$ via $\lambda_1(\mu_{B_{17}})^{-1}$, and $\Psi_{2b}$ bounds the $e_0$-drift of $\mathbb{E}_{\nu_{e_0}}[\delta H_{q_0}]$ across all $6$ cube neighbors of $(a_{q_0}, b_{q_0})$. For $SU(3)$, bounding the oscillation inside $\Psi_{2b}$ uses Cauchy--Schwarz $|\operatorname{Re}\Tr(T U)| \le \|T\|_F \|U\|_F = \sqrt{3}$ ($\|Z - \mathbb{E}[Z]\|_\infty \le 2\sqrt{3}$), which strictly dominates both $2\sqrt{2}$ and the exact $\mathfrak{su}(3)$ extremum $2 \times 1.43718$ attained at $T = (i/\sqrt{6})\operatorname{diag}(1,1,-2)$ and $U = \operatorname{diag}(e^{i\theta}, e^{i\theta}, e^{-2i\theta})$ with $\cos\theta = (-1+\sqrt{33})/8$.
+
+Pairing the $B_{17}(U)$ hub row $(80\, d_{0a}^{(17)},\, 64\, d_{0a}^{(17)})$ from Theorem~\ref{thm:b17-geometry} with the audited $B_9(U)$ spoke row $(m_{10}, m_{11})$ for class $R$~\cite{pollard2026os} under Weitz's Theorem~2.5~\cite{weitz2005} produces the $2 \times 2$ contraction matrix and outward-rounded Collatz--Wielandt spectral-radius bound for positive weight $w = (w_u, 1)^\top$:
+\begin{equation}
+\label{eq:weitz-cw}
+M_{17}(\beta) =
+\begin{pmatrix}
+80\, d_{0a}^{(17)} & 64\, d_{0a}^{(17)} \\
+m_{10} & m_{11}
+\end{pmatrix},
+\quad
+\rho\bigl(M_{17}(\beta)\bigr)
+\le
+\max\!\left(80\, d_{0a}^{(17)} + \frac{64\, d_{0a}^{(17)}}{w_u},\; m_{10} w_u + m_{11}\right).
+\end{equation}
+
+\subsection{Certified Bounds}
+\label{subsec:certified-bounds}
+
+\paragraph{Pure outward-rounded interval certification for $SU(2)$.}
+For $SU(2) \cong S^3$, every special function (modified Bessel ratios $I_n/I_1$ via $42$-term Taylor series with analytic remainder tails, $\exp$, $\ln$, $\pi$), the $2{,}048$-bin $S^3$ linear-tilt certificate~\eqref{eq:s3-gap-cert}, the $240$-bin $\alpha_{13,7}$ envelope, the oscillation~\eqref{eq:omega-hub-17}, all four channels of~\eqref{eq:phi17-deriv}, and the Collatz--Wielandt step~\eqref{eq:weitz-cw} run exclusively in outward-rounded IEEE-754 interval arithmetic. At $\beta = 0.317$, this pure interval pipeline certifies $\rho_{\mathrm{hi}} = 0.999697 < 1$ and mass gap $m_D = -\ln(\rho_{\mathrm{hi}})/2 \ge 0.000152$ ($3.355\times$ the $24$-cell Bakry--\'Emery benchmark $\beta_{\mathrm{BE}}^{SU(2)} = 1/(4\sqrt{7}) \approx 0.0945$~\cite{bakry1985}), failing one step higher at $\beta = 0.318$ ($\rho_{\mathrm{hi}} = 1.008009 > 1$).
+
+\paragraph{Hybrid Peter--Weyl and interval certification for $SU(3)$.}
+For $SU(3)$, single-link character integrals use outward-rounded Bars--Green expansions~\cite{bars1980} with exact closed-form $L^2$ gradient tails, while spoke and small-ball hub spectral floors ($\lambda_{1,\mathrm{hub}} \ge 2.5000$) are evaluated in the $155$-dimensional $K = 2$ Peter--Weyl subspace via $f64$-anchored Schur-complement Cholesky factorization across $718{,}321$ four-dimensional boxes ($715{,}885$ spoke plus $2{,}436$ hub boxes). Every box subtracts a $10^{-9}$ diagonal safety pad and verifies the explicit Rump--Higham Frobenius residual $\|A_{\mathrm{pad}} - L L^*\|_F$~\cite{higham2002,rump2006}, whose global maximum across all $718{,}321$ boxes is $8.41 \times 10^{-13}$ (more than $1{,}000\times$ below the pad). These floors feed strictly outward-rounded interval Dobrushin assembly~\eqref{eq:omega-hub-17}--\eqref{eq:weitz-cw}, certifying $\beta = 0.601$ ($\rho_{\mathrm{hi}} = 0.995414$, $m_D \ge 0.002298$, $2.827\times$ $\beta_{\mathrm{BE}}^{SU(3)} = 9/(16\sqrt{7}) \approx 0.2126$), exceeding the $B_9$ baseline ($0.589$), the uncertified $B_{17}$ heuristic ($0.595$), and Collatz--Wielandt $B_9$ ($0.599$), and failing immediately above at $\beta = 0.602$ ($\rho_{\mathrm{hi}} = 1.001803$).
+
+\begin{theorem}[Zero-Truncation Contraction and Rational Certificates]
+\label{thm:dobrushin-cert}
+Let $C_{\mathrm{tot}} = C_3 + C_4 + C_6 + C_{\mathrm{rem}}$ be a non-negative $k \times k$ multi-link Dobrushin matrix retaining $3$-link, generated $4$-link, generated $6$-link, and higher-order couplings. If $w \in (0,\infty)^k$ and $\rho \in (0, 1)$ satisfy $(C_{\mathrm{tot}} w)_i \le \rho w_i$ for all $i$, then for any block radius $R_{\mathrm{blk}} > 0$: (1)~$C_3 \le C_{\mathrm{tot}}$ entrywise (strict wherever any multi-link entry is positive), (2)~$m_D = -\ln(\rho)/R_{\mathrm{blk}} > 0$ satisfies
+\begin{equation}
+\label{eq:matpow-decay}
+\sum_{j=1}^k \bigl(C_{\mathrm{tot}}^n\bigr)_{ij} w_j \;\le\; e^{-m_D (n R_{\mathrm{blk}})}\, w_i
+\qquad (\forall n \in \mathbb{N})
+\end{equation}
+with uniform susceptibility bound $(1 - \rho)^{-1}$, and (3)~instantiating $C_{\mathrm{tot}} = M_{17}(\beta)$ ($R_{\mathrm{blk}} = 2$) on upward-rounded rational enclosures verifies~\eqref{eq:weitz-cw} in Lean~4 for $SU(2)$ at $\beta = 317/1000$ ($d_{0a}^{(17)} = 6724056/10^9$, $m_{10} = 4167519/10^7$, $m_{11} = 6113110/10^7$, $w_u = 93193/10^5$, $\rho = 999698/10^6 < 1$) and $SU(3)$ at $\beta = 601/1000$ ($d_{0a}^{(17)} = 6893473/10^9$, $m_{10} = 4047071/10^7$, $m_{11} = 5932159/10^7$, $w_u = 9938/10^4$, $\rho = 995415/10^6 < 1$).
+\end{theorem}
+
+\begin{proof}
+Part~(1) is immediate from non-negativity. Part~(2) follows by induction on $n$ for $(C_{\mathrm{tot}}^n w)_i \le \rho^n w_i$, setting $\rho^n = \exp(-m_D n R_{\mathrm{blk}})$, and telescoping $(1-\rho)\sum_{n=0}^{N-1}\rho^n = 1-\rho^N < 1$. Part~(3) reduces to exact rational arithmetic checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Zero-truncation coupled $B_{17}$ contraction compared against audited $B_9$ baselines on $4\mathrm{D}$ $D_4$. Upper bounds $\rho_{\mathrm{hi}}$ and mass-gap floors $m_D = -\ln(\rho_{\mathrm{hi}})/2$ are rounded conservatively.}
+\label{tab:b17-comparison}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Group & Pipeline & $B_9$ $\beta_D$ & $B_{17}$ $\beta_D$ & $\rho_{\mathrm{hi}}$ & $m_D$ floor & First fail & Open window \\
+\midrule
+$SU(2)$ & Pure interval & $0.311$ & $\mathbf{0.317}$ & $0.999697$ & $0.000152$ & $0.318$ ($1.0080$) & $[0.317,\, 18.563]$ \\
+$SU(2)$ & At $B_9$ ceiling & $0.311$ & $0.311$ & $0.951722$ & $0.024741$ & -- & $[0.311,\, 18.563]$ \\
+$SU(3)$ & Hybrid PW+iv. & $0.589$ & $\mathbf{0.601}$ & $0.995414$ & $0.002298$ & $0.602$ ($1.0018$) & $[0.601,\, 49.500]$ \\
+$SU(3)$ & At $B_9$ ceiling & $0.589$ & $0.589$ & $0.925365$ & $0.038783$ & -- & $[0.589,\, 49.500]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:b17-comparison} also shows the interior margin gain at the prior $B_9$ ceilings: coupled $B_{17}$ drops $\rho_{\mathrm{hi}}$ from $0.997113$ to $0.951722$ at $SU(2)$ $\beta = 0.311$ and from $0.966290$ to $0.925365$ at $SU(3)$ $\beta = 0.589$.

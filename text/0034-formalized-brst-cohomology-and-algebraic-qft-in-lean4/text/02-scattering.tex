@@ -1,0 +1,60 @@
+\section{Scattering}
+\label{sec:scattering}
+
+Unitarity, on-shell pole reduction, causal dispersion, and infrared gauge invariance constrain every relativistic scattering amplitude independently of microscopic details. Formalizing these relations on finite-dimensional transition matrices and real kinematics isolates the exact cancellations protecting probability conservation and causality.
+
+\subsection{Unitarity}
+\label{subsec:unitarity}
+
+Write a complex $n$-channel scattering operator as $S = I + i T$. Unitarity $S^\dagger S = I$ yields the optical theorem, constrains any partial wave $a \in \mathbb{C}$ ($S_\ell = 1 + 2ia$) to the Argand disk centered at $i/2$, and enforces all-order perturbative unitarity on the Dyson terms $U_k = (-iH)^k / k!$ of any Hermitian Hamiltonian $H = H^\dagger$. In longitudinal electroweak scattering $W_L^+ W_L^- \to W_L^+ W_L^-$, tree-level gauge interactions without a Higgs boson grow as $(s+t)/v^2$ and violate the partial-wave bound $|\operatorname{Re} a_0| \le 1/2$ above $s_c = 8\pi v^2$, while $s$- and $t$-channel Higgs exchange cancels the linear growth identically.
+
+Under a local nonlinear field redefinition $\phi \mapsto \phi + c\phi^2$ ($c \in \mathbb{R}$), summing the $s$-, $t$-, and $u$-channel cubic exchanges with the quartic contact shift gives
+\begin{align}
+\label{eq:field-redef}
+\delta M_4 &= 4c^2(E_s + E_t + E_u) \nonumber\\
+&\quad - 4c^2\left(\frac{(e_1{+}e_2{+}E_s)(e_3{+}e_4{+}E_s)}{E_s} + \frac{(e_1{+}e_3{+}E_t)(e_2{+}e_4{+}E_t)}{E_t} + \frac{(e_1{+}e_4{+}E_u)(e_2{+}e_3{+}E_u)}{E_u}\right),
+\end{align}
+where $e_i = p_i^2 - m^2$ are external inverse propagators and $E_s, E_t, E_u \neq 0$ are channel denominators.
+
+\begin{theorem}[Unitarity and Amputation]
+\label{thm:rsp-unitarity}
+Let $T \in M_n(\mathbb{C})$ satisfy $(I+iT)^\dagger(I+iT) = I$, let $H = H^\dagger \in M_d(\mathbb{C})$, and let $a \in \mathbb{C}$.
+\begin{enumerate}
+\item For every channel $i$, $2\operatorname{Im} T_{ii} = \sum_{k=1}^n |T_{ki}|^2 \ge 0$. Elastic unitarity $|1+2ia|^2 = 1$ holds if and only if $\operatorname{Im} a = |a|^2$ (the Argand circle $|a - i/2|^2 = 1/4$), while inelastic unitarity $|1+2ia|^2 \le 1$ forces $|a - i/2|^2 \le 1/4$, $|\operatorname{Re} a| \le 1/2$, and $0 \le \operatorname{Im} a \le 1$.
+\item Perturbative Dyson terms satisfy $U_0^\dagger U_0 = I$ and $\sum_{k=0}^m U_k^\dagger U_{m-k} = 0$ for all $m \ge 1$.
+\item For $v > 0$ and $s, t \neq m_H^2$, Higgs exchange cancels linear $s$-growth identically:
+\begin{equation}
+\label{eq:higgs-cancel}
+\frac{s + t}{v^2} - \frac{1}{v^2}\left(\frac{s^2}{s - m_H^2} + \frac{t^2}{t - m_H^2}\right) = -\frac{m_H^2}{v^2}\left(\frac{s}{s - m_H^2} + \frac{t}{t - m_H^2}\right).
+\end{equation}
+The Higgsless isoscalar wave $a_0^{I=0}(s) = s/(16\pi v^2)$ hits $1/2$ at $s_c = 8\pi v^2$, while the Higgs-restored ultraviolet limits obey $m_H^2/(8\pi v^2) < 1/2 \Leftrightarrow m_H^2 < 4\pi v^2$ (elastic) and $3m_H^2/(16\pi v^2) < 1/2 \Leftrightarrow m_H^2 < (8\pi/3)v^2$ (coupled neutral system).
+\item For any propagator $G_2(p) = Z/(p^2-m^2) + R(p)$ ($Z \neq 0$) and factorized four-point function $G_4 = (\prod_{i=1}^4 G_2(p_i)) M_4$, pole-residue amputation recovers $M_4$ identically. Under $\phi \mapsto \phi + c\phi^2$,~\eqref{eq:field-redef} vanishes identically on shell ($e_1 = e_2 = e_3 = e_4 = 0$), whereas at any uniform off-shell shift $e_i = \delta > 0$, $E_s = E_t = E_u = E > 0$, $c \neq 0$, it evaluates strictly negative: $\delta M_4 = -48 c^2 \delta(E+\delta)/E < 0$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Positivity}
+\label{subsec:positivity}
+
+Crossing symmetry and causal analyticity forbid arbitrary signs in higher-derivative effective field theories~\cite{adams2006}. For the symmetric scalar amplitude $M(s,t,u) = \lambda + c_2(s^2+t^2+u^2) + c_3 s t u$, forward ($t=0$, $u = 4m^2-s$) specialization gives $\lambda + 2c_2(s - 2m^2)^2 + 8c_2 m^4$ with forward $s^2$ coefficient $a_2 = 2c_2$. Simultaneously, massless gauge bosons and gravitons enforce Bloch--Nordsieck infrared cancellation~\cite{bloch1937} and Weinberg soft-boson Ward identities tying gauge invariance directly to charge conservation and universal gravitational coupling~\cite{weinberg1965}.
+
+\begin{theorem}[Dispersion and Soft Bounds]
+\label{thm:rsp-positivity-soft}
+For scalar effective amplitudes, one-loop QED infrared corrections, and leading soft-boson poles:
+\begin{enumerate}
+\item The amplitude $M(s,t,u)$ is $S_3$-crossing symmetric and forward-even around $s = 2m^2$. For any weights $w_k \ge 0$, spectral densities $\rho_k \ge 0$, and nodes $s_k' \ge s_{\mathrm{th}} > 0$ with some $w_{k_0}\rho_{k_0} > 0$,
+\begin{equation}
+\label{eq:dispersion-a2}
+0 < a_2 = \frac{2}{\pi}\sum_{k=1}^{n} \frac{w_k \rho_k}{(s_k')^3} \le \frac{2}{\pi s_{\mathrm{th}}^3}\sum_{k=1}^{n} w_k \rho_k,
+\end{equation}
+ruling out superluminal or vanishing $a_2 \le 0$ ($c_2 \le 0$). Massive tree-level exchange $g^2/(M^2-s) + g^2/(M^2+s)$ ($s^2 < M^4$, $M > 0$, $g \neq 0$) expands identically to $2g^2/M^2 + (2g^2/M^6)s^2 + (2g^2/M^6)s^4/(M^4-s^2)$, matching $c_2 = g^2/M^6 > 0$.
+\item For $Q^2, \Delta E, \lambda_{\mathrm{IR}} > 0$, summing virtual QED $\delta_{\mathrm{virt}} = -(\alpha/\pi) B \ln(Q^2/\lambda_{\mathrm{IR}}^2) + C_{\mathrm{virt}}$ with real soft bremsstrahlung $\delta_{\mathrm{soft}} = (\alpha/\pi) B \ln(4\Delta E^2/\lambda_{\mathrm{IR}}^2) + C_{\mathrm{soft}}$ cancels $\lambda_{\mathrm{IR}}$ identically into $(\alpha/\pi) B \ln(4\Delta E^2/Q^2) + C_{\mathrm{virt}} + C_{\mathrm{soft}}$, whereas $\delta_{\mathrm{virt}}$ alone is strictly increasing in $\lambda_{\mathrm{IR}}$ for $\alpha, B > 0$.
+\item Let $p_i, k \in \mathbb{R}^{1,3}$ satisfy $p_i\cdot k \neq 0$. Under $\varepsilon_\mu \mapsto \varepsilon_\mu + \alpha k_\mu$, the soft-photon factor $S_\gamma(\varepsilon) = \sum_i \eta_i Q_i (p_i\cdot\varepsilon)/(p_i\cdot k)$ shifts by $\alpha \sum_i \eta_i Q_i$, vanishing if and only if charge is conserved. Under $\varepsilon_{\mu\nu} = k_\mu\xi_\nu + \xi_\mu k_\nu$, the soft-graviton factor satisfies
+\begin{equation}
+\label{eq:weinberg-graviton}
+S_g(k\otimes\xi + \xi\otimes k) = 2\left(\sum_{i=1}^{n} \eta_i \kappa_i p_i\right)\cdot\xi,
+\end{equation}
+which vanishes for all $\xi$ if and only if $\sum_i \eta_i \kappa_i p_i^\nu = 0$. Universal coupling $\kappa_i = \kappa_0$ plus momentum conservation enforces gauge invariance, whereas any shift $\kappa_{i_0} = \kappa_0 + \Delta\kappa$ ($\Delta\kappa \neq 0$) on an active leg yields a nonzero residual~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+The positivity bound~\eqref{eq:dispersion-a2} translates directly into causal propagation: on a coherent scalar background, $c_2 = +0.05$ yields subluminal $v_g = 0.866 < 1$ while $c_2 = -0.05$ yields superluminal $v_g = \sqrt{2} > 1$. Meanwhile, the longitudinal cancellation~\eqref{eq:higgs-cancel} hinges on gauge Ward identities that require covariant quantization of non-Abelian gauge fields without unphysical negative-norm ghosts corrupting unitarity.
