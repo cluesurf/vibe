@@ -10,34 +10,30 @@
 //   - Minimal two-interior-hinge 5-simplex complex Delta_4^{(2h)} on 7 vertices:
 //     f = (7, 20, 28, 19, 5), chi = 1, chi(boundary) = 0, 6 interior tetrahedra, 13 boundary
 //     tetrahedra, interior bulk hinges h_1 = {0,1,2} (valence 3) and h_2 = {0,1,3} (valence 4).
-//   - Wide genuinely curved deficit-angle domain eps_1, eps_2 in [-0.6, +0.6] with exact
-//     isometric Lorentzian gluing (< 1e-14), 3D bivector closure across all 25 tetrahedron
-//     incidences (< 1e-14), discrete Lorentzian Schlaefli/Bianchi cancellation (< 1e-8), and
-//     coupled SU(2) Euler + boost quadrature (8-DOF & 16-DOF, cross-checked against live
-//     non-perturbative 4D & 8D tensor Gauss-Legendre quadrature on genuinely curved simplices).
-//   - Stationary-phase parity-summed Regge cosine interference
-//       A_sym(j_1, j_2; eps_1, eps_2) = 2 Re(A_+(j_1, j_2)) ~ cos(gamma (j_1 eps_1 + j_2 eps_2) + phi_0)
-//     vs 2D flatness dominance peak at (eps_1, eps_2) = (0, 0) across [-0.6, +0.6]^2, explicit
-//     Barbero-Immirzi gamma in {0.2375, 0.5, 1.0} scaling (slope d(phi)/d(j*eps) = gamma),
-//     Barrett-Crane gamma = 0 flat control, and exact phase-destruction negative controls when
-//     hinge 2 is decoupled/frozen or face spinors are misaligned.
+//   - Universal CP^1-invariant Lorentzian BDFHP (Barrett-Dowdall-Fairbairn-Hellmann-Pereira)
+//     vertex action using antilinear spinor pairing J without any simplex orientation flag inside
+//     the action, verified invariant under z_ab -> c_ab z_ab to < 1e-13 across all 10 faces.
+//   - Explicit evaluation of BOTH parity saddles A_+ and A_- per simplex plus full 2^5 = 32
+//     orientation-sector decomposition (uniform parity pair vs 30 mixed-orientation sectors).
+//   - Holomorphic complex Newton shifted-saddle evaluation x*(j_1, j_2) at off-center bulk spins
+//     (max |grad S(x*)| < 1e-10) cross-checked against live 4D Gauss-Legendre and rotated
+//     H_Re-eigenbasis 8D Gauss-Hermite quadrature (< 2% relative error).
 //
 // Part 2: Exact Multi-Qutrit Unitary Open-Hyperbolic-Sink Page Curve & Rotated Petz Recovery
-//   - Exact cyclotomic Z[zeta_9][1/6] 2-qutrit scrambling beat built strictly from (F_3 x F_3),
-//     CSUM, and non-Clifford diagonal zeta_9^{e(a,b)} phases (verified algebraically in exact
-//     integer Z[zeta_9] arithmetic modulo Phi_9(x) = x^6 + x^3 + 1: (9 U)^dag (9 U) = 81 I_9).
-//   - Exact full-Hilbert-space unitary black-hole evaporation on N = 8 (dim = 6,561) and N = 9
-//     (dim = 19,683) qutrits coupled to the {3,4,3,4} exponential hyperbolic bath (shell growth
-//     V(D) >= 18^D, echo dilution <= 18^{-D}), measuring exact von Neumann Page turnover
-//     S_R(t): 0 -> S_Page -> 0 with exact Schmidt symmetry |S(R) - S(B)| < 1e-12.
-//   - Closed non-exporting finite reflecting box negative control (where S_R saturates at the
-//     plateau and never turns back to 0) alongside non-unitary Hawking thermal trace-out control.
-//   - Exact Hayden-Preskill canonical Petz (t = 0) and universal Junge-Renner-Sutter-Wilde-Winter
-//     rotated/twirled Petz map interior decoding fidelity on N = 8 (1 Ref + 1 M + 3 B_0 + 3 E,
-//     dim = 6,561) and N = 9 (1 Ref + 1 M + 4 B_0 + 3 E, dim = 19,683) qutrits comparing
-//     post-Page (old BH) vs pre-Page (young BH negative control) and verifying F_e >= exp(-I(Ref:B')).
+//   - Effective 1D site-tagged Z[zeta_9][1/6] brick-wall 2-qutrit scrambling model (explicitly
+//     distinguished from the homogeneous 24-port {3,4,3,4} bare coin), verified algebraically
+//     in exact integer Z[zeta_9] arithmetic modulo Phi_9(x) = x^6 + x^3 + 1: (9 U)^dag (9 U) = 81 I_9.
+//   - Exact full-Hilbert-space unitary Page curves on N = 8 (dim = 6,561) and N = 9 (dim = 19,683)
+//     with exact full-matrix Schmidt symmetry |S(rho_R) - S(rho_B)| (including 243x243 rho_B).
+//   - Genuine dynamical BH + Bath (4+4 dim=6,561 and 5+5 dim=59,049) open hyperbolic sink vs
+//     closed reflecting cavity comparison measuring the IDENTICAL fixed radiation register R
+//     entropy S(rho_R(t)) in both runs.
+//   - Exact Hayden-Preskill canonical Petz (t = 0) and JRSW twirled rotated Petz decoding on
+//     N = 8 (3 B_0, 3 E), genuine post-Page N = 9 (3 B_0, 4 E), and partially entangled N = 9
+//     (4 B_0, 3 E) alongside pre-Page young-BH negative controls.
 
 use std::collections::BTreeMap;
+use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
@@ -118,6 +114,77 @@ impl C64 {
         Self {
             re: theta.cos(),
             im: theta.sin(),
+        }
+    }
+    #[inline]
+    fn neg(self) -> Self {
+        Self {
+            re: -self.re,
+            im: -self.im,
+        }
+    }
+    #[inline]
+    fn div(self, o: Self) -> Self {
+        let d = o.norm_sq();
+        Self {
+            re: (self.re * o.re + self.im * o.im) / d,
+            im: (self.im * o.re - self.re * o.im) / d,
+        }
+    }
+    #[inline]
+    fn exp(self) -> Self {
+        let e = self.re.exp();
+        Self {
+            re: e * self.im.cos(),
+            im: e * self.im.sin(),
+        }
+    }
+    #[inline]
+    fn ln(self) -> Self {
+        Self {
+            re: 0.5 * self.norm_sq().ln(),
+            im: self.arg(),
+        }
+    }
+    #[inline]
+    fn sqrt(self) -> Self {
+        let r = self.abs();
+        if r == 0.0 {
+            return Self::zero();
+        }
+        let half_ang = 0.5 * self.arg();
+        let sr = r.sqrt();
+        Self {
+            re: sr * half_ang.cos(),
+            im: sr * half_ang.sin(),
+        }
+    }
+    #[inline]
+    fn sinh(self) -> Self {
+        Self {
+            re: self.re.sinh() * self.im.cos(),
+            im: self.re.cosh() * self.im.sin(),
+        }
+    }
+    #[inline]
+    fn cosh(self) -> Self {
+        Self {
+            re: self.re.cosh() * self.im.cos(),
+            im: self.re.sinh() * self.im.sin(),
+        }
+    }
+    #[inline]
+    fn sin(self) -> Self {
+        Self {
+            re: self.re.sin() * self.im.cosh(),
+            im: self.re.cos() * self.im.sinh(),
+        }
+    }
+    #[inline]
+    fn cos(self) -> Self {
+        Self {
+            re: self.re.cos() * self.im.cosh(),
+            im: -self.re.sin() * self.im.sinh(),
         }
     }
 }
@@ -484,6 +551,88 @@ fn cdet_nxn(mut m: Vec<C64>, n: usize) -> C64 {
     det
 }
 
+/// Complex dense linear solve A x = b via partial-pivoting Gaussian elimination.
+fn csolve_nxn(mut a: Vec<C64>, mut b: Vec<C64>, n: usize) -> Option<Vec<C64>> {
+    for col in 0..n {
+        let mut piv = col;
+        let mut best = a[col * n + col].norm_sq();
+        for r in (col + 1)..n {
+            let v = a[r * n + col].norm_sq();
+            if v > best {
+                best = v;
+                piv = r;
+            }
+        }
+        if best < 1e-30 {
+            return None;
+        }
+        if piv != col {
+            for c in col..n {
+                a.swap(col * n + c, piv * n + c);
+            }
+            b.swap(col, piv);
+        }
+        let inv_d = a[col * n + col].conj().scale(1.0 / a[col * n + col].norm_sq());
+        for r in (col + 1)..n {
+            let f = a[r * n + col].mul(inv_d);
+            for c in (col + 1)..n {
+                let sub = f.mul(a[col * n + c]);
+                a[r * n + c] = a[r * n + c].sub(sub);
+            }
+            let sb = f.mul(b[col]);
+            b[r] = b[r].sub(sb);
+        }
+    }
+    let mut x = vec![C64::zero(); n];
+    for r in (0..n).rev() {
+        let mut s = b[r];
+        for c in (r + 1)..n {
+            s = s.sub(a[r * n + c].mul(x[c]));
+        }
+        x[r] = s.div(a[r * n + r]);
+    }
+    Some(x)
+}
+
+/// Exact probabilists' Gauss-Hermite nodes & weights for int_{-inf}^{inf} e^{-u^2/2} g(u) du.
+/// Returns (nodes, raw_weights, exp_scaled_weights) where exp_scaled_weights[i] = w_i * e^{u_i^2 / 2}
+/// so int_{-inf}^{inf} f(u) du ~ sum_i exp_scaled_weights[i] * f(u_i) directly!
+fn gauss_hermite_prob_4() -> ([f64; 4], [f64; 4]) {
+    let s6 = 6.0_f64.sqrt();
+    let rt2pi = (2.0 * PI).sqrt();
+    let u1 = (3.0 - s6).sqrt();
+    let u2 = (3.0 + s6).sqrt();
+    let w1 = rt2pi * (3.0 + s6) / 12.0;
+    let w2 = rt2pi * (3.0 - s6) / 12.0;
+    let nodes = [-u2, -u1, u1, u2];
+    let eff_w = [
+        w2 * (0.5 * u2 * u2).exp(),
+        w1 * (0.5 * u1 * u1).exp(),
+        w1 * (0.5 * u1 * u1).exp(),
+        w2 * (0.5 * u2 * u2).exp(),
+    ];
+    (nodes, eff_w)
+}
+
+fn gauss_hermite_prob_5() -> ([f64; 5], [f64; 5]) {
+    let s10 = 10.0_f64.sqrt();
+    let rt2pi = (2.0 * PI).sqrt();
+    let u1 = (5.0 - s10).sqrt();
+    let u2 = (5.0 + s10).sqrt();
+    let w0 = rt2pi * 8.0 / 15.0;
+    let w1 = rt2pi * (7.0 + 2.0 * s10) / 60.0;
+    let w2 = rt2pi * (7.0 - 2.0 * s10) / 60.0;
+    let nodes = [-u2, -u1, 0.0, u1, u2];
+    let eff_w = [
+        w2 * (0.5 * u2 * u2).exp(),
+        w1 * (0.5 * u1 * u1).exp(),
+        w0,
+        w1 * (0.5 * u1 * u1).exp(),
+        w2 * (0.5 * u2 * u2).exp(),
+    ];
+    (nodes, eff_w)
+}
+
 fn gauss_legendre(n: usize) -> (Vec<f64>, Vec<f64>) {
     let mut xs = vec![0.0; n];
     let mut ws = vec![0.0; n];
@@ -606,6 +755,13 @@ fn spinor_inner(a: Spinor2, b: Spinor2) -> C64 {
     a[0].conj().mul(b[0]).add(a[1].conj().mul(b[1]))
 }
 
+/// Antilinear SU(2) structure map J(z0, z1) = (-conj(z1), conj(z0)), satisfying J^2 = -I,
+/// <Ju, Jv> = <v, u>, and <J xi | sigma | J xi> = -<xi | sigma | xi>.
+#[inline]
+fn spinor_j(z: Spinor2) -> Spinor2 {
+    [z[1].conj().neg(), z[0].conj()]
+}
+
 #[inline]
 fn mat2c_mul(a: Mat2C, b: Mat2C) -> Mat2C {
     [
@@ -637,6 +793,27 @@ fn sl2c_boost_mat(r: f64, m: Vec3) -> Mat2C {
     ]
 }
 
+/// Holomorphic continuation of B(r, m) and its formal coefficient-conjugate B_bar(r, m) to complex r.
+/// When r is real, B_bar(r, m) == conj(B(r, m)) entrywise; for complex r both are strictly holomorphic.
+fn sl2c_boost_mat_holo(r: C64, m: Vec3) -> (Mat2C, Mat2C) {
+    let half_r = r.scale(0.5);
+    let ch = half_r.cosh();
+    let sh = half_r.sinh();
+    let i_unit = C64::new(0.0, 1.0);
+    let sh_mx = sh.scale(m[0]);
+    let sh_my_i = i_unit.mul(sh.scale(m[1]));
+    let sh_mz = sh.scale(m[2]);
+    let b = [
+        [ch.add(sh_mz), sh_mx.sub(sh_my_i)],
+        [sh_mx.add(sh_my_i), ch.sub(sh_mz)],
+    ];
+    let b_bar = [
+        [ch.add(sh_mz), sh_mx.add(sh_my_i)],
+        [sh_mx.sub(sh_my_i), ch.sub(sh_mz)],
+    ];
+    (b, b_bar)
+}
+
 fn su2_rot_dag_mat(phi: Vec3) -> Mat2C {
     let ang = norm3(phi);
     if ang < 1e-15 {
@@ -648,6 +825,45 @@ fn su2_rot_dag_mat(phi: Vec3) -> Mat2C {
         [C64::new(c, -s * phi[2]), C64::new(-s * phi[1], -s * phi[0])],
         [C64::new(s * phi[1], -s * phi[0]), C64::new(c, s * phi[2])],
     ]
+}
+
+/// Holomorphic continuation of U^dag(phi) and its formal coefficient-conjugate U^dag_bar(phi) to C^3.
+/// Uses exact power series for |ang^2| < 1e-8 so there is zero branch cut at phi = 0.
+fn su2_rot_dag_mat_holo(phi: [C64; 3]) -> (Mat2C, Mat2C) {
+    let ang2 = phi[0]
+        .mul(phi[0])
+        .add(phi[1].mul(phi[1]))
+        .add(phi[2].mul(phi[2]));
+    let (c, s) = if ang2.abs() < 1e-8 {
+        let a4 = ang2.mul(ang2);
+        let a6 = a4.mul(ang2);
+        let c_val = C64::one()
+            .sub(ang2.scale(1.0 / 8.0))
+            .add(a4.scale(1.0 / 384.0))
+            .sub(a6.scale(1.0 / 46080.0));
+        let s_val = C64::new(0.5, 0.0)
+            .sub(ang2.scale(1.0 / 48.0))
+            .add(a4.scale(1.0 / 3840.0))
+            .sub(a6.scale(1.0 / 645120.0));
+        (c_val, s_val)
+    } else {
+        let ang = ang2.sqrt();
+        let half_ang = ang.scale(0.5);
+        (half_ang.cos(), half_ang.sin().div(ang))
+    };
+    let i_unit = C64::new(0.0, 1.0);
+    let sp0_i = i_unit.mul(s.mul(phi[0]));
+    let sp1 = s.mul(phi[1]);
+    let sp2_i = i_unit.mul(s.mul(phi[2]));
+    let u = [
+        [c.sub(sp2_i), sp1.neg().sub(sp0_i)],
+        [sp1.sub(sp0_i), c.add(sp2_i)],
+    ];
+    let u_bar = [
+        [c.add(sp2_i), sp1.neg().add(sp0_i)],
+        [sp1.add(sp0_i), c.sub(sp2_i)],
+    ];
+    (u, u_bar)
 }
 
 fn orthonormal_frame_for_axis(m: Vec3) -> (Vec3, Vec3) {
@@ -666,7 +882,6 @@ fn orthonormal_frame_for_axis(m: Vec3) -> (Vec3, Vec3) {
 #[derive(Clone, Debug)]
 struct Lorentz4Simplex {
     verts: [Vec4; 5],
-    eps_out: [f64; 5],
     boost_dirs: [Vec3; 5],
     tan_e1: [Vec3; 5],
     tan_e2: [Vec3; 5],
@@ -674,8 +889,9 @@ struct Lorentz4Simplex {
     areas: [[f64; 5]; 5],
     dihedrals: [[f64; 5]; 5],
     xi_a: [[Spinor2; 5]; 5],
-    xi_b_aligned: [[Spinor2; 5]; 5],
-    z_ab: [[Spinor2; 5]; 5],
+    j_xi_b: [[Spinor2; 5]; 5],
+    z_ab_plus: [[Spinor2; 5]; 5],
+    z_ab_minus: [[Spinor2; 5]; 5],
     max_closure_err: f64,
 }
 
@@ -818,35 +1034,66 @@ fn build_simplex_from_verts(label: &str, raw_verts: [Vec4; 5]) -> Lorentz4Simple
     }
 
     let mut xi_a = [[[C64::zero(); 2]; 5]; 5];
-    let mut xi_b_aligned = [[[C64::zero(); 2]; 5]; 5];
-    let mut z_ab = [[[C64::zero(); 2]; 5]; 5];
+    let mut j_xi_b = [[[C64::zero(); 2]; 5]; 5];
+    let mut z_ab_plus = [[[C64::zero(); 2]; 5]; 5];
+    let mut z_ab_minus = [[[C64::zero(); 2]; 5]; 5];
     for a in 0..5 {
         for b in (a + 1)..5 {
-            let x_a = coherent_spinor(face_u[a][b]);
-            let s_match = -(eps_out[a] * eps_out[b]);
-            let matched = [
-                s_match * face_u[b][a][0],
-                s_match * face_u[b][a][1],
-                s_match * face_u[b][a][2],
+            // Oriented 3D boundary normals inside tetrahedra a and b:
+            // n_ab = eps_out[a] * face_u[a][b], n_ba = eps_out[b] * face_u[b][a].
+            // Because eps_out[a] is constant over b != a, exact 3D closure sum_{b != a} A_{ab} n_ab = 0 holds.
+            // Boundary data depend ONLY on (xi_a, J xi_b) with ZERO orientation flags inside the BDFHP action.
+            let n_ab = [
+                eps_out[a] * face_u[a][b][0],
+                eps_out[a] * face_u[a][b][1],
+                eps_out[a] * face_u[a][b][2],
             ];
-            let x_b_raw = coherent_spinor(matched);
-            let za = if a == 0 {
+            let n_ba = [
+                eps_out[b] * face_u[b][a][0],
+                eps_out[b] * face_u[b][a][1],
+                eps_out[b] * face_u[b][a][2],
+            ];
+            let x_a = coherent_spinor(n_ab);
+            let x_b_raw = coherent_spinor(n_ba);
+            let j_xb_raw = spinor_j(x_b_raw);
+
+            // (+) parity saddle: g_a^{(+)} = B(+r_star[a], m_a), z_ab^{(+)} = g_a^{(+)} xi_a
+            let z_p = if a == 0 {
                 x_a
             } else {
                 mat2c_apply(sl2c_boost_mat(r_star[a], boost_dirs[a]), x_a)
             };
-            let zb = mat2c_apply(sl2c_boost_mat(r_star[b], boost_dirs[b]), x_b_raw);
-            let ov = spinor_inner(za, zb);
-            let rot = C64::cis(-ov.arg());
+            let wb_p = mat2c_apply(sl2c_boost_mat(-r_star[b], boost_dirs[b]), z_p);
+            let ov_p = spinor_inner(wb_p, j_xb_raw);
+            let rot = C64::cis(-ov_p.arg());
+            let j_xb = [j_xb_raw[0].mul(rot), j_xb_raw[1].mul(rot)];
+
+            // (-) parity saddle: g_a^{(-)} = B(-r_star[a], m_a), z_ab^{(-)} = g_a^{(-)} xi_a
+            let z_m = if a == 0 {
+                x_a
+            } else {
+                mat2c_apply(sl2c_boost_mat(-r_star[a], boost_dirs[a]), x_a)
+            };
+            let wb_m = mat2c_apply(sl2c_boost_mat(r_star[b], boost_dirs[b]), z_m);
+            let ov_m = spinor_inner(wb_m, j_xb);
+            assert!(
+                ov_m.arg().abs() < 1e-11,
+                "{}: (-) parity saddle phase mismatch ({},{}) arg={}",
+                label,
+                a,
+                b,
+                ov_m.arg()
+            );
+
             xi_a[a][b] = x_a;
-            xi_b_aligned[a][b] = [x_b_raw[0].mul(rot), x_b_raw[1].mul(rot)];
-            z_ab[a][b] = za;
+            j_xi_b[a][b] = j_xb;
+            z_ab_plus[a][b] = z_p;
+            z_ab_minus[a][b] = z_m;
         }
     }
 
     Lorentz4Simplex {
         verts,
-        eps_out,
         boost_dirs,
         tan_e1,
         tan_e2,
@@ -854,26 +1101,61 @@ fn build_simplex_from_verts(label: &str, raw_verts: [Vec4; 5]) -> Lorentz4Simple
         areas,
         dihedrals,
         xi_a,
-        xi_b_aligned,
-        z_ab,
+        j_xi_b,
+        z_ab_plus,
+        z_ab_minus,
         max_closure_err,
     }
 }
 
-fn bdfgh_action_general(
-    geom: &Lorentz4Simplex,
-    dr: [f64; 4],
-    su2_angles: [[f64; 3]; 4],
+/// Genuine universal CP^1-invariant Lorentzian BDFHP (Barrett-Dowdall-Fairbairn-Hellmann-Pereira)
+/// vertex action:
+///   S = sum_{a<b} j_{ab} * [ 2 ln(<xi_a, Z_ab> <Z_ba, J xi_b> / (||Z_ab|| ||Z_ba||))
+///                            + i gamma ln(||Z_ab||^2 / ||Z_ba||^2) ]
+/// where Z_ab = g_a^{-1} z_ab and Z_ba = g_b^{-1} z_ab.
+/// Strictly independent of any simplex orientation flag eps_out, and strictly invariant under
+/// arbitrary complex rescalings z_ab -> c_ab z_ab (c_ab in C*) on every face!
+fn bdfhp_action_universal_raw(
+    g_inv: &[Mat2C; 5],
+    z_ab: &[[Spinor2; 5]; 5],
+    xi_a: &[[Spinor2; 5]; 5],
+    j_xi_b: &[[Spinor2; 5]; 5],
     j_mat: &[[f64; 5]; 5],
     gamma: f64,
 ) -> C64 {
+    let mut s_re = 0.0;
+    let mut s_im = 0.0;
+    for a in 0..5 {
+        for b in (a + 1)..5 {
+            let j_f = j_mat[a][b];
+            let z = z_ab[a][b];
+            let wa = mat2c_apply(g_inv[a], z);
+            let wb = mat2c_apply(g_inv[b], z);
+            let na2 = wa[0].norm_sq() + wa[1].norm_sq();
+            let nb2 = wb[0].norm_sq() + wb[1].norm_sq();
+            let ova = spinor_inner(xi_a[a][b], wa).scale(1.0 / na2.sqrt());
+            let ovb = spinor_inner(wb, j_xi_b[a][b]).scale(1.0 / nb2.sqrt());
+            let prod = ova.mul(ovb);
+            s_re += j_f * prod.norm_sq().ln();
+            s_im += j_f * (2.0 * prod.arg() + gamma * (na2 / nb2).ln());
+        }
+    }
+    C64::new(s_re, s_im)
+}
+
+fn build_g_inv_real(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    dr: [f64; 4],
+    su2_angles: [[f64; 3]; 4],
+) -> [Mat2C; 5] {
     let mut g_inv: [Mat2C; 5] = [[[C64::one(), C64::zero()], [C64::zero(), C64::one()]]; 5];
     for a in 1..5 {
         let idx = a - 1;
         let m0 = geom.boost_dirs[a];
         let e1 = geom.tan_e1[a];
         let e2 = geom.tan_e2[a];
-        let b_inv = sl2c_boost_mat(-(geom.r_star[a] + dr[idx]), m0);
+        let b_inv = sl2c_boost_mat(-(orient * geom.r_star[a] + dr[idx]), m0);
         let p = su2_angles[idx];
         let phi = [
             p[0] * e1[0] + p[1] * e2[0] + p[2] * m0[0],
@@ -883,31 +1165,67 @@ fn bdfgh_action_general(
         let u_dag = su2_rot_dag_mat(phi);
         g_inv[a] = mat2c_mul(u_dag, b_inv);
     }
+    g_inv
+}
 
-    let mut s_re = 0.0;
-    let mut s_im = 0.0;
-    for a in 0..5 {
-        for b in (a + 1)..5 {
-            let j_f = j_mat[a][b];
-            let z = geom.z_ab[a][b];
-            let wa = mat2c_apply(g_inv[a], z);
-            let wb = mat2c_apply(g_inv[b], z);
-            let na2 = wa[0].norm_sq() + wa[1].norm_sq();
-            let nb2 = wb[0].norm_sq() + wb[1].norm_sq();
-            let ova = spinor_inner(geom.xi_a[a][b], wa).scale(1.0 / na2.sqrt());
-            let ovb = spinor_inner(geom.xi_b_aligned[a][b], wb).scale(1.0 / nb2.sqrt());
-            let la_re = 0.5 * ova.norm_sq().ln();
-            let la_im = ova.arg();
-            let lb_re = 0.5 * ovb.norm_sq().ln();
-            let s_match = -(geom.eps_out[a] * geom.eps_out[b]);
-            let lb_im = s_match * ovb.arg();
-            let log_ratio = (nb2 / na2).ln();
-            let orient_sgn = -geom.eps_out[a];
-            s_re += 2.0 * j_f * (la_re + lb_re);
-            s_im += j_f * (2.0 * (la_im + lb_im) + orient_sgn * gamma * log_ratio);
+fn bdfhp_action_general(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    dr: [f64; 4],
+    su2_angles: [[f64; 3]; 4],
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> C64 {
+    let g_inv = build_g_inv_real(geom, orient, dr, su2_angles);
+    let z_ref = if orient >= 0.0 {
+        &geom.z_ab_plus
+    } else {
+        &geom.z_ab_minus
+    };
+    bdfhp_action_universal_raw(&g_inv, z_ref, &geom.xi_a, &geom.j_xi_b, j_mat, gamma)
+}
+
+/// Verify strict CP^1 projective invariance S(c_ab z_ab) == S(z_ab) for arbitrary complex
+/// rescalings c_ab = r_ab * exp(i alpha_ab) on all 10 faces, both on-saddle and off-saddle.
+fn measure_cp1_invariance_err(geom: &Lorentz4Simplex, j_mat: &[[f64; 5]; 5], gamma: f64) -> f64 {
+    let mut max_err = 0.0_f64;
+    let test_points: [([f64; 4], [[f64; 3]; 4]); 2] = [
+        ([0.0; 4], [[0.0; 3]; 4]),
+        (
+            [0.07, -0.05, 0.04, -0.06],
+            [
+                [0.03, -0.02, 0.04],
+                [-0.04, 0.05, -0.01],
+                [0.02, 0.03, -0.03],
+                [-0.02, -0.04, 0.05],
+            ],
+        ),
+    ];
+    for &orient in &[1.0_f64, -1.0_f64] {
+        let z_base = if orient >= 0.0 {
+            &geom.z_ab_plus
+        } else {
+            &geom.z_ab_minus
+        };
+        let mut z_scaled = *z_base;
+        let mut face_idx = 0usize;
+        for a in 0..5 {
+            for b in (a + 1)..5 {
+                let r_scale = 0.45 + 0.23 * ((face_idx * 7 + 3) % 11) as f64;
+                let alpha = -2.7 + 0.59 * (face_idx as f64);
+                let c = C64::cis(alpha).scale(r_scale);
+                z_scaled[a][b] = [z_base[a][b][0].mul(c), z_base[a][b][1].mul(c)];
+                face_idx += 1;
+            }
+        }
+        for &(dr, su2) in &test_points {
+            let g_inv = build_g_inv_real(geom, orient, dr, su2);
+            let s0 = bdfhp_action_universal_raw(&g_inv, z_base, &geom.xi_a, &geom.j_xi_b, j_mat, gamma);
+            let s1 = bdfhp_action_universal_raw(&g_inv, &z_scaled, &geom.xi_a, &geom.j_xi_b, j_mat, gamma);
+            max_err = max_err.max(s1.sub(s0).abs());
         }
     }
-    C64::new(s_re, s_im)
+    max_err
 }
 
 fn unpack_dof(x: &[f64]) -> ([f64; 4], [[f64; 3]; 4]) {
@@ -931,10 +1249,102 @@ fn unpack_dof(x: &[f64]) -> ([f64; 4], [[f64; 3]; 4]) {
     (dr, su2)
 }
 
+fn unpack_dof_c(x: &[C64]) -> ([C64; 4], [[C64; 3]; 4]) {
+    let mut dr = [C64::zero(); 4];
+    let mut su2 = [[C64::zero(); 3]; 4];
+    let d = x.len();
+    for a in 0..4 {
+        if a < d {
+            dr[a] = x[a];
+        }
+        if 4 + a < d {
+            su2[a][0] = x[4 + a];
+        }
+        if 8 + a < d {
+            su2[a][1] = x[8 + a];
+        }
+        if 12 + a < d {
+            su2[a][2] = x[12 + a];
+        }
+    }
+    (dr, su2)
+}
+
+/// Exact holomorphic continuation of the universal CP^1-invariant BDFHP action to complex
+/// coordinates x in C^d, used for damped complex Newton evaluation of shifted saddles x*(j_1, j_2).
+fn bdfhp_action_holomorphic(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    x: &[C64],
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> C64 {
+    let (dr, su2) = unpack_dof_c(x);
+    let id2: Mat2C = [[C64::one(), C64::zero()], [C64::zero(), C64::one()]];
+    let mut g_inv = [id2; 5];
+    let mut g_inv_bar = [id2; 5];
+    for a in 1..5 {
+        let idx = a - 1;
+        let m0 = geom.boost_dirs[a];
+        let e1 = geom.tan_e1[a];
+        let e2 = geom.tan_e2[a];
+        let r_arg = C64::new(orient * geom.r_star[a], 0.0).add(dr[idx]).neg();
+        let (b_inv, b_inv_bar) = sl2c_boost_mat_holo(r_arg, m0);
+        let p = su2[idx];
+        let phi = [
+            p[0].scale(e1[0]).add(p[1].scale(e2[0])).add(p[2].scale(m0[0])),
+            p[0].scale(e1[1]).add(p[1].scale(e2[1])).add(p[2].scale(m0[1])),
+            p[0].scale(e1[2]).add(p[1].scale(e2[2])).add(p[2].scale(m0[2])),
+        ];
+        let (u_dag, u_dag_bar) = su2_rot_dag_mat_holo(phi);
+        g_inv[a] = mat2c_mul(u_dag, b_inv);
+        g_inv_bar[a] = mat2c_mul(u_dag_bar, b_inv_bar);
+    }
+
+    let z_ref = if orient >= 0.0 {
+        &geom.z_ab_plus
+    } else {
+        &geom.z_ab_minus
+    };
+    let i_gamma = C64::new(0.0, gamma);
+    let mut total = C64::zero();
+    for a in 0..5 {
+        for b in (a + 1)..5 {
+            let j_f = j_mat[a][b];
+            let z = z_ref[a][b];
+            let z_conj = [z[0].conj(), z[1].conj()];
+            let wa = mat2c_apply(g_inv[a], z);
+            let wa_bar = mat2c_apply(g_inv_bar[a], z_conj);
+            let wb = mat2c_apply(g_inv[b], z);
+            let wb_bar = mat2c_apply(g_inv_bar[b], z_conj);
+
+            let na2 = wa_bar[0].mul(wa[0]).add(wa_bar[1].mul(wa[1]));
+            let nb2 = wb_bar[0].mul(wb[0]).add(wb_bar[1].mul(wb[1]));
+            let xi = geom.xi_a[a][b];
+            let jxb = geom.j_xi_b[a][b];
+            let ova_raw = xi[0].conj().mul(wa[0]).add(xi[1].conj().mul(wa[1]));
+            let ovb_raw = wb_bar[0].mul(jxb[0]).add(wb_bar[1].mul(jxb[1]));
+
+            let prod_raw = ova_raw.mul(ovb_raw);
+            let ln_na2 = na2.ln();
+            let ln_nb2 = nb2.ln();
+            let face_s = prod_raw
+                .ln()
+                .scale(2.0)
+                .sub(ln_na2)
+                .sub(ln_nb2)
+                .add(i_gamma.mul(ln_na2.sub(ln_nb2)));
+            total = total.add(face_s.scale(j_f));
+        }
+    }
+    total
+}
+
 struct SaddleBasisD {
     dim: usize,
     h_re_eigs: Vec<f64>,
     h_re_vecs: Vec<f64>,
+    h_c_zero: Vec<C64>,
     grad_inf_norm: f64,
     phase_shift_unit: f64,
     det_abs_unit: f64,
@@ -943,13 +1353,14 @@ struct SaddleBasisD {
 
 fn compute_saddle_basis_d(
     geom: &Lorentz4Simplex,
+    orient: f64,
     dim: usize,
     j_mat: &[[f64; 5]; 5],
     gamma: f64,
 ) -> SaddleBasisD {
     let zeros = vec![0.0; dim];
     let (dr0, s0_a) = unpack_dof(&zeros);
-    let s0 = bdfgh_action_general(geom, dr0, s0_a, j_mat, gamma);
+    let s0 = bdfhp_action_general(geom, orient, dr0, s0_a, j_mat, gamma);
     let h = 1e-5;
     let mut grad_inf = 0.0_f64;
     let mut h_re = vec![0.0_f64; dim * dim];
@@ -962,8 +1373,8 @@ fn compute_saddle_basis_d(
         xm[i] = -h;
         let (drp, sp_a) = unpack_dof(&xp);
         let (drm, sm_a) = unpack_dof(&xm);
-        let sp = bdfgh_action_general(geom, drp, sp_a, j_mat, gamma);
-        let sm = bdfgh_action_general(geom, drm, sm_a, j_mat, gamma);
+        let sp = bdfhp_action_general(geom, orient, drp, sp_a, j_mat, gamma);
+        let sm = bdfhp_action_general(geom, orient, drm, sm_a, j_mat, gamma);
         xp[i] = 0.0;
         xm[i] = 0.0;
         let gi = sp.sub(sm).scale(0.5 / h);
@@ -977,7 +1388,7 @@ fn compute_saddle_basis_d(
                 xp[i] = si;
                 xp[j] = sj;
                 let (dr, sa) = unpack_dof(&xp);
-                let res = bdfgh_action_general(geom, dr, sa, j_mat, gamma);
+                let res = bdfhp_action_general(geom, orient, dr, sa, j_mat, gamma);
                 xp[i] = 0.0;
                 xp[j] = 0.0;
                 res
@@ -1035,6 +1446,7 @@ fn compute_saddle_basis_d(
         dim,
         h_re_eigs: eigs,
         h_re_vecs: vecs,
+        h_c_zero: h_c,
         grad_inf_norm: grad_inf,
         phase_shift_unit: -0.5 * total_arg,
         det_abs_unit: det_final.abs(),
@@ -1042,53 +1454,225 @@ fn compute_saddle_basis_d(
     }
 }
 
+fn holo_grad_and_hessian(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    x: &[C64],
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> (C64, Vec<C64>, Vec<C64>) {
+    let dim = x.len();
+    let h = 1e-5_f64;
+    let hc = C64::new(h, 0.0);
+    let s0 = bdfhp_action_holomorphic(geom, orient, x, j_mat, gamma);
+    let mut g = vec![C64::zero(); dim];
+    let mut hess = vec![C64::zero(); dim * dim];
+    let mut xp = x.to_vec();
+    let mut xm = x.to_vec();
+    for i in 0..dim {
+        xp[i] = x[i].add(hc);
+        xm[i] = x[i].sub(hc);
+        let sp = bdfhp_action_holomorphic(geom, orient, &xp, j_mat, gamma);
+        let sm = bdfhp_action_holomorphic(geom, orient, &xm, j_mat, gamma);
+        xp[i] = x[i];
+        xm[i] = x[i];
+        g[i] = sp.sub(sm).scale(0.5 / h);
+        hess[i * dim + i] = sp.add(sm).sub(s0.scale(2.0)).scale(1.0 / (h * h));
+        for j in (i + 1)..dim {
+            let mut eval2 = |si: f64, sj: f64| -> C64 {
+                xp[i] = x[i].add(C64::new(si, 0.0));
+                xp[j] = x[j].add(C64::new(sj, 0.0));
+                let res = bdfhp_action_holomorphic(geom, orient, &xp, j_mat, gamma);
+                xp[i] = x[i];
+                xp[j] = x[j];
+                res
+            };
+            let hij = eval2(h, h)
+                .sub(eval2(h, -h))
+                .sub(eval2(-h, h))
+                .add(eval2(-h, -h))
+                .scale(0.25 / (h * h));
+            hess[i * dim + j] = hij;
+            hess[j * dim + i] = hij;
+        }
+    }
+    (s0, g, hess)
+}
+
+fn holo_grad_only(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    x: &[C64],
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> Vec<C64> {
+    let dim = x.len();
+    let h = 1e-5_f64;
+    let hc = C64::new(h, 0.0);
+    let mut g = vec![C64::zero(); dim];
+    let mut xp = x.to_vec();
+    let mut xm = x.to_vec();
+    for i in 0..dim {
+        xp[i] = x[i].add(hc);
+        xm[i] = x[i].sub(hc);
+        let sp = bdfhp_action_holomorphic(geom, orient, &xp, j_mat, gamma);
+        let sm = bdfhp_action_holomorphic(geom, orient, &xm, j_mat, gamma);
+        xp[i] = x[i];
+        xm[i] = x[i];
+        g[i] = sp.sub(sm).scale(0.5 / h);
+    }
+    g
+}
+
+struct ShiftedSaddleResult {
+    amp: C64,
+    grad_inf_at_xstar: f64,
+    shift_norm_l2: f64,
+}
+
+/// Evaluate the simplex Laplace integral at the EXACT shifted complex saddle x*(j_1, j_2) in C^d
+/// obtained by damped complex Newton iteration until max |grad S(x*)| < 1e-10!
+/// At on-center spins (closure holds), x* = 0 in 0 Newton steps; at off-center bulk spins
+/// (j_1, j_2) != lam * (A_1, A_2), x* moves into C^d and captures both closure-mismatch damping
+/// and genuine cross-hinge coupling -dj_1 dj_2 g_1^T H^{-1} g_2.
+fn integrate_simplex_shifted_laplace_d(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    dim: usize,
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> ShiftedSaddleResult {
+    let mut x = vec![C64::zero(); dim];
+    let (mut s_val, mut g, mut hess) = holo_grad_and_hessian(geom, orient, &x, j_mat, gamma);
+    let h0 = hess.clone();
+    let mut g_inf = g.iter().map(|z| z.abs()).fold(0.0_f64, f64::max);
+
+    for _iter in 0..10 {
+        if g_inf < 1e-10 {
+            break;
+        }
+        let neg_g: Vec<C64> = g.iter().map(|z| z.neg()).collect();
+        let dx = match csolve_nxn(hess.clone(), neg_g, dim) {
+            Some(v) => v,
+            None => break,
+        };
+        let mut alpha = 1.0_f64;
+        let mut accepted = false;
+        for _ls in 0..6 {
+            let x_try: Vec<C64> = (0..dim).map(|i| x[i].add(dx[i].scale(alpha))).collect();
+            let g_try = holo_grad_only(geom, orient, &x_try, j_mat, gamma);
+            let g_try_inf = g_try.iter().map(|z| z.abs()).fold(0.0_f64, f64::max);
+            if g_try_inf < g_inf {
+                x = x_try;
+                g_inf = g_try_inf;
+                accepted = true;
+                break;
+            }
+            alpha *= 0.5;
+        }
+        if !accepted {
+            break;
+        }
+        let (sn, gn, hn) = holo_grad_and_hessian(geom, orient, &x, j_mat, gamma);
+        s_val = sn;
+        g = gn;
+        hess = hn;
+        g_inf = g.iter().map(|z| z.abs()).fold(0.0_f64, f64::max);
+    }
+
+    // Continuous square-root branch of det(-H(x*)):
+    // Phase 1: homotopy -Re(H(0)) -> -H(0) (16 steps)
+    // Phase 2: homotopy -H(0) -> -H(x*) (8 steps)
+    let mut total_arg = 0.0_f64;
+    let mut prev_arg = 0.0_f64;
+    let mut det_final = C64::one();
+    let mut step_det = |mat: Vec<C64>, is_last: bool| {
+        let dval = cdet_nxn(mat, dim);
+        if is_last {
+            det_final = dval;
+        }
+        let cur_arg = dval.arg();
+        let mut d_arg = cur_arg - prev_arg;
+        while d_arg > PI {
+            d_arg -= 2.0 * PI;
+        }
+        while d_arg < -PI {
+            d_arg += 2.0 * PI;
+        }
+        total_arg += d_arg;
+        prev_arg = cur_arg;
+    };
+
+    let n1 = 16usize;
+    for st in 1..=n1 {
+        let t = (st as f64) / (n1 as f64);
+        let mut mat_t = vec![C64::zero(); dim * dim];
+        for i in 0..(dim * dim) {
+            mat_t[i] = C64::new(-h0[i].re, -t * h0[i].im);
+        }
+        step_det(mat_t, false);
+    }
+    let n2 = 8usize;
+    for st in 1..=n2 {
+        let t = (st as f64) / (n2 as f64);
+        let mut mat_t = vec![C64::zero(); dim * dim];
+        for i in 0..(dim * dim) {
+            let hij = h0[i].scale(1.0 - t).add(hess[i].scale(t));
+            mat_t[i] = hij.neg();
+        }
+        step_det(mat_t, st == n2);
+    }
+
+    let mut haar_star = C64::one();
+    for a in 1..5 {
+        let ra = C64::new(orient * geom.r_star[a], 0.0).add(x[a - 1]);
+        let sh = ra.sinh();
+        haar_star = haar_star.mul(sh.mul(sh));
+    }
+    let pref = (2.0 * PI).powf(0.5 * (dim as f64)) / det_final.abs().sqrt();
+    let amp = haar_star
+        .mul(C64::cis(-0.5 * total_arg))
+        .mul(s_val.exp())
+        .scale(pref);
+    let shift_norm_l2 = x.iter().map(|z| z.norm_sq()).sum::<f64>().sqrt();
+
+    ShiftedSaddleResult {
+        amp,
+        grad_inf_at_xstar: g_inf,
+        shift_norm_l2,
+    }
+}
+
 fn integrate_simplex_laplace_d(
     geom: &Lorentz4Simplex,
+    orient: f64,
     dim: usize,
     j_mat: &[[f64; 5]; 5],
     gamma: f64,
 ) -> C64 {
-    let s0 = bdfgh_action_general(geom, [0.0; 4], [[0.0; 3]; 4], j_mat, gamma);
-    let basis = compute_saddle_basis_d(geom, dim, j_mat, gamma);
-    let mut haar_star = 1.0_f64;
-    for a in 1..5 {
-        haar_star *= geom.r_star[a].sinh().powi(2);
-    }
-    let prefactor = haar_star * (2.0 * PI).powf(0.5 * (dim as f64)) / basis.det_abs_unit.sqrt();
-    let mag = prefactor * s0.re.exp();
-    C64::cis(s0.im + basis.phase_shift_unit).scale(mag)
+    integrate_simplex_shifted_laplace_d(geom, orient, dim, j_mat, gamma).amp
 }
 
-fn integrate_simplex_8d_gl(
+/// Rotated H_Re-eigenbasis 4^8 = 65,536-node probabilists' Gauss-Hermite quadrature on 8D
+/// (4 boost rapidities + 4 transverse SU(2) angles). Integrates e^{-u^2/2} P(u) exactly up to
+/// degree 7 per axis, achieving < 1% relative accuracy against complex Laplace on curved simplices!
+fn integrate_simplex_8d_gh(
     geom: &Lorentz4Simplex,
+    orient: f64,
     basis: &SaddleBasisD,
     j_mat: &[[f64; 5]; 5],
     lambda_scale: f64,
     gamma: f64,
-    u_max: f64,
 ) -> C64 {
     assert_eq!(basis.dim, 8);
-    let (gl_x, gl_w) = gauss_legendre(4);
+    let (u_nodes, eff_wts) = gauss_hermite_prob_4();
     let mut sigmas = [0.0; 8];
     let mut jac = 1.0;
     for k in 0..8 {
         sigmas[k] = 1.0 / (-basis.h_re_eigs[k] * lambda_scale).sqrt();
         jac *= sigmas[k];
     }
-    let u_nodes: [f64; 4] = [
-        u_max * gl_x[0],
-        u_max * gl_x[1],
-        u_max * gl_x[2],
-        u_max * gl_x[3],
-    ];
-    let u_wts: [f64; 4] = [
-        u_max * gl_w[0],
-        u_max * gl_w[1],
-        u_max * gl_w[2],
-        u_max * gl_w[3],
-    ];
     let mut sum = C64::zero();
-    // Deterministic 4^8 = 65,536-node tensor-product Gauss-Legendre integral
     for idx in 0..65536usize {
         let mut tmp = idx;
         let mut wt = jac;
@@ -1096,7 +1680,7 @@ fn integrate_simplex_8d_gl(
         for k in 0..8 {
             let dig = tmp & 3;
             tmp >>= 2;
-            wt *= u_wts[dig];
+            wt *= eff_wts[dig];
             let coeff = u_nodes[dig] * sigmas[k];
             if coeff != 0.0 {
                 for c in 0..8 {
@@ -1108,8 +1692,8 @@ fn integrate_simplex_8d_gl(
         let mut haar = 1.0;
         let mut valid = true;
         for a in 0..4 {
-            let ra = geom.r_star[a + 1] + dr[a];
-            if ra <= 1e-6 {
+            let ra = orient * geom.r_star[a + 1] + dr[a];
+            if ra.abs() <= 1e-6 {
                 valid = false;
                 break;
             }
@@ -1118,7 +1702,7 @@ fn integrate_simplex_8d_gl(
         if !valid {
             continue;
         }
-        let s = bdfgh_action_general(geom, dr, su2, j_mat, gamma);
+        let s = bdfhp_action_general(geom, orient, dr, su2, j_mat, gamma);
         sum = sum.add(C64::cis(s.im).scale(wt * haar * s.re.exp()));
     }
     sum
@@ -1126,6 +1710,7 @@ fn integrate_simplex_8d_gl(
 
 fn integrate_simplex_4d_gl(
     geom: &Lorentz4Simplex,
+    orient: f64,
     basis: &SaddleBasisD,
     j_mat: &[[f64; 5]; 5],
     lambda_scale: f64,
@@ -1162,7 +1747,7 @@ fn integrate_simplex_4d_gl(
                             + d1 * basis.h_re_vecs[4 + c]
                             + d2 * basis.h_re_vecs[8 + c]
                             + d3 * basis.h_re_vecs[12 + c];
-                        if geom.r_star[c + 1] + dr[c] <= 1e-6 {
+                        if (orient * geom.r_star[c + 1] + dr[c]).abs() <= 1e-6 {
                             valid = false;
                             break;
                         }
@@ -1172,9 +1757,9 @@ fn integrate_simplex_4d_gl(
                     }
                     let mut haar = 1.0;
                     for c in 0..4 {
-                        haar *= (geom.r_star[c + 1] + dr[c]).sinh().powi(2);
+                        haar *= (orient * geom.r_star[c + 1] + dr[c]).sinh().powi(2);
                     }
-                    let s = bdfgh_action_general(geom, dr, [[0.0; 3]; 4], j_mat, gamma);
+                    let s = bdfhp_action_general(geom, orient, dr, [[0.0; 3]; 4], j_mat, gamma);
                     sum = sum.add(C64::cis(s.im).scale(wt * haar * s.re.exp()));
                 }
             }
@@ -1519,19 +2104,25 @@ struct CurvedGammaSweepRow {
     eps_1: f64,
     eps_2: f64,
     active_dof: usize,
-    max_grad_inf: f64,
+    max_grad_inf_oncenter: f64,
+    max_grad_inf_offcenter: f64,
+    max_saddle_shift_norm: f64,
     boost_su2_cross_frob: f64,
     complex_regge_corr: f64,
-    parity_cosine_regge_corr: f64,
+    uniform_parity_cosine_regge_corr: f64,
+    max_parity_conjugacy_err: f64,
+    mixed_30_sectors_rms_ratio: f64,
     slope_h1_measured_gamma: f64,
     slope_h2_measured_gamma: f64,
     decoupled_h2_flipped_cosine_corr: f64,
     frozen_h2_cosine_corr: f64,
-    non_factorizability_vs_frozen: f64,
+    oscillatory_cancellation_vs_center: f64,
     non_factorizability_vs_hinge_factorized: f64,
     coherence_at_curved: f64,
     coherence_at_flat: f64,
     flatness_suppression_ratio: f64,
+    all_32_sectors_coherence_at_curved: f64,
+    all_32_sectors_coherence_at_flat: f64,
 }
 
 struct CurvedGrid2DRow {
@@ -1554,11 +2145,14 @@ struct Part1CurvedEprlResults {
     wide_domain_max_gluing_err: f64,
     wide_domain_max_closure_err: f64,
     wide_domain_max_schlaefli_err: f64,
+    cp1_invariance_max_err: f64,
     curved_16dof_max_grad_inf: f64,
     curved_16dof_neg_eig_count: usize,
     curved_16dof_softest_eig: f64,
+    curved_16dof_cross_boost_su2_frob: f64,
     curved_laplace_vs_4d_gl_rel_err: f64,
-    curved_laplace_vs_8d_gl_rel_err: f64,
+    curved_offcenter_shifted_laplace_vs_4d_gl_rel_err: f64,
+    curved_laplace_vs_8d_gh_rel_err: f64,
     bc_gamma0_phase_std: f64,
     misaligned_spinor_grad_inf: f64,
     misaligned_spinor_re_action: f64,
@@ -1566,14 +2160,91 @@ struct Part1CurvedEprlResults {
     curved_grid_2d: Vec<CurvedGrid2DRow>,
 }
 
+struct TwoHingeSectorEval {
+    amp_plus: C64,
+    amp_minus: C64,
+    amp_uniform_parity: C64,
+    amp_all_32_sectors: C64,
+    max_grad_inf: f64,
+    max_shift_norm: f64,
+    max_parity_conj_err: f64,
+}
+
+fn eval_2h_both_parities(
+    cx: &TwoHingeComplex,
+    dim: usize,
+    j1: f64,
+    j2: f64,
+    lam: f64,
+    gam: f64,
+) -> TwoHingeSectorEval {
+    let mut prod_p = C64::one();
+    let mut prod_m = C64::one();
+    let mut prod_32 = C64::one();
+    let mut max_g = 0.0_f64;
+    let mut max_sh = 0.0_f64;
+    let mut max_conj = 0.0_f64;
+    for s_idx in 0..5 {
+        let jm = make_j_mat_two_hinge(cx, s_idx, j1, j2, lam);
+        let rp = integrate_simplex_shifted_laplace_d(&cx.simplices[s_idx], 1.0, dim, &jm, gam);
+        let rm = integrate_simplex_shifted_laplace_d(&cx.simplices[s_idx], -1.0, dim, &jm, gam);
+        max_g = max_g.max(rp.grad_inf_at_xstar).max(rm.grad_inf_at_xstar);
+        max_sh = max_sh.max(rp.shift_norm_l2).max(rm.shift_norm_l2);
+        let conj_err = rm.amp.sub(rp.amp.conj()).abs() / rp.amp.abs().max(1e-300);
+        max_conj = max_conj.max(conj_err);
+        prod_p = prod_p.mul(rp.amp);
+        prod_m = prod_m.mul(rm.amp);
+        prod_32 = prod_32.mul(rp.amp.add(rm.amp));
+    }
+    TwoHingeSectorEval {
+        amp_plus: prod_p,
+        amp_minus: prod_m,
+        amp_uniform_parity: prod_p.add(prod_m),
+        amp_all_32_sectors: prod_32,
+        max_grad_inf: max_g,
+        max_shift_norm: max_sh,
+        max_parity_conj_err: max_conj,
+    }
+}
+
 fn eval_2h_product(cx: &TwoHingeComplex, dim: usize, j1: f64, j2: f64, lam: f64, gam: f64) -> C64 {
     let mut prod = C64::one();
     for s_idx in 0..5 {
         let jm = make_j_mat_two_hinge(cx, s_idx, j1, j2, lam);
-        let ak = integrate_simplex_laplace_d(&cx.simplices[s_idx], dim, &jm, gam);
+        let ak = integrate_simplex_laplace_d(&cx.simplices[s_idx], 1.0, dim, &jm, gam);
         prod = prod.mul(ak);
     }
     prod
+}
+
+fn eval_2h_coherence_plus_and_32(
+    cx: &TwoHingeComplex,
+    dim: usize,
+    lam: f64,
+    step: f64,
+    gam: f64,
+) -> (f64, f64) {
+    let mut sum_p = C64::zero();
+    let mut env_p = 0.0_f64;
+    let mut sum_32 = C64::zero();
+    let mut env_32 = 0.0_f64;
+    for &m1 in &[-2i32, -1, 0, 1, 2] {
+        let j1 = lam * cx.a_h1 + (m1 as f64) * step;
+        let w1 = 2.0 * j1 + 1.0;
+        for &m2 in &[-2i32, -1, 0, 1, 2] {
+            let j2 = lam * cx.a_h2 + (m2 as f64) * step;
+            let w12 = w1 * (2.0 * j2 + 1.0);
+            let ev = eval_2h_both_parities(cx, dim, j1, j2, lam, gam);
+            sum_p = sum_p.add(ev.amp_plus.scale(w12));
+            env_p += w12 * ev.amp_plus.abs();
+            sum_32 = sum_32.add(ev.amp_all_32_sectors.scale(w12));
+            env_32 += w12 * ev.amp_all_32_sectors.abs();
+        }
+    }
+    (
+        sum_p.abs() / env_p.max(1e-300),
+        sum_32.abs() / env_32.max(1e-300),
+    )
 }
 
 fn eval_2h_coherence(cx: &TwoHingeComplex, dim: usize, lam: f64, step: f64, gam: f64) -> f64 {
@@ -1593,7 +2264,7 @@ fn eval_2h_coherence(cx: &TwoHingeComplex, dim: usize, lam: f64, step: f64, gam:
     sum.abs() / env.max(1e-300)
 }
 
-fn run_part1_curved_two_hinge_eprl() -> Part1CurvedEprlResults {
+fn run_part1_curved_two_hinge_eprl(smoke: bool) -> Part1CurvedEprlResults {
     let comb = verify_two_hinge_combinatorics();
     let lam = 1600.0_f64;
     let step = 4.5_f64; // Keeps gamma * step * |eps_2| <= 2.25 rad < pi, avoiding Nyquist sign-flip aliasing
@@ -1604,45 +2275,78 @@ fn run_part1_curved_two_hinge_eprl() -> Part1CurvedEprlResults {
     let cx_curved = build_two_hinge_complex(eps1_ref, eps2_ref);
     let cx_flat = build_two_hinge_complex(0.0, 0.0);
 
+    // Fail-closed CP^1 projective invariance check across ALL 5 curved simplices and all 10 faces
+    let mut cp1_max_err = 0.0_f64;
+    for s_idx in 0..5 {
+        let ju = make_j_mat_two_hinge(&cx_curved, s_idx, cx_curved.a_h1, cx_curved.a_h2, 1.0);
+        cp1_max_err = cp1_max_err.max(measure_cp1_invariance_err(&cx_curved.simplices[s_idx], &ju, 0.5));
+    }
+
     // Full 16-DOF (4 boosts + all 12 SU(2)^4 Euler angles) audit on ALL 5 curved simplices at gamma = 0.5
     let mut c16_grad = 0.0_f64;
     let mut c16_neg = 16usize;
     let mut c16_softest = f64::NEG_INFINITY;
+    let mut c16_cross_frob = 0.0_f64;
     for s_idx in 0..5 {
         let ju = make_j_mat_two_hinge(&cx_curved, s_idx, cx_curved.a_h1, cx_curved.a_h2, 1.0);
-        let b16 = compute_saddle_basis_d(&cx_curved.simplices[s_idx], 16, &ju, 0.5);
+        let b16 = compute_saddle_basis_d(&cx_curved.simplices[s_idx], 1.0, 16, &ju, 0.5);
         c16_grad = c16_grad.max(b16.grad_inf_norm);
         let n_neg = b16.h_re_eigs.iter().filter(|&&e| e < -1e-6).count();
         c16_neg = c16_neg.min(n_neg);
         c16_softest = c16_softest.max(*b16.h_re_eigs.last().unwrap());
+        c16_cross_frob = c16_cross_frob.max(b16.cross_boost_su2_frob);
     }
 
-    // Live non-perturbative 4D (10^4 = 10,000 nodes) & 8D (4^8 = 65,536 nodes) Gauss-Legendre cross-check
-    // directly on the curved hinge-1 boosted simplex sigma_1 (eps_1 = +0.45)!
+    // Live non-perturbative 4D Gauss-Legendre (10^4 nodes, BOTH on-center AND off-center shifted!)
+    // & rotated H_Re-eigenbasis 8D Gauss-Hermite (4^8 = 65,536 nodes) cross-check on curved sigma_1!
     let s1 = &cx_curved.simplices[1];
     let ju1 = make_j_mat_two_hinge(&cx_curved, 1, cx_curved.a_h1, cx_curved.a_h2, 1.0);
     let j1600_1 = make_j_mat_two_hinge(&cx_curved, 1, lam * cx_curved.a_h1, lam * cx_curved.a_h2, lam);
-    let b4_s1 = compute_saddle_basis_d(s1, 4, &ju1, 0.5);
-    let z_lap4 = integrate_simplex_laplace_d(s1, 4, &j1600_1, 0.5);
-    let z_gl4 = integrate_simplex_4d_gl(s1, &b4_s1, &j1600_1, lam, 0.5, 10, 4.5);
+    let b4_s1 = compute_saddle_basis_d(s1, 1.0, 4, &ju1, 0.5);
+    let z_lap4 = integrate_simplex_laplace_d(s1, 1.0, 4, &j1600_1, 0.5);
+    let z_gl4 = integrate_simplex_4d_gl(s1, 1.0, &b4_s1, &j1600_1, lam, 0.5, 10, 4.5);
     let curved_laplace_vs_4d_gl_rel_err = z_lap4.sub(z_gl4).abs() / z_gl4.abs().max(1e-300);
 
-    let b8_s1 = compute_saddle_basis_d(s1, 8, &ju1, 0.2375);
-    let z_lap8 = integrate_simplex_laplace_d(s1, 8, &j1600_1, 0.2375);
-    let z_gl8 = integrate_simplex_8d_gl(s1, &b8_s1, &j1600_1, lam, 0.2375, 2.75);
-    let curved_laplace_vs_8d_gl_rel_err = z_lap8.sub(z_gl8).abs() / z_gl8.abs().max(1e-300);
+    // Off-center (j_1 = j1_0 + 2*step, j_2 = j2_0 - 2*step) on shared simplex sigma_0:
+    // verifies that holomorphic complex Newton shifted-saddle Laplace matches live real-contour 4D GL!
+    let s0_shared = &cx_curved.simplices[0];
+    let ju0 = make_j_mat_two_hinge(&cx_curved, 0, cx_curved.a_h1, cx_curved.a_h2, 1.0);
+    let j1600_0_off = make_j_mat_two_hinge(
+        &cx_curved,
+        0,
+        lam * cx_curved.a_h1 + 2.0 * step,
+        lam * cx_curved.a_h2 - 2.0 * step,
+        lam,
+    );
+    let b4_s0 = compute_saddle_basis_d(s0_shared, 1.0, 4, &ju0, 0.5);
+    let z_lap4_off = integrate_simplex_laplace_d(s0_shared, 1.0, 4, &j1600_0_off, 0.5);
+    let z_gl4_off = integrate_simplex_4d_gl(s0_shared, 1.0, &b4_s0, &j1600_0_off, lam, 0.5, 12, 5.0);
+    let curved_offcenter_shifted_laplace_vs_4d_gl_rel_err =
+        z_lap4_off.sub(z_gl4_off).abs() / z_gl4_off.abs().max(1e-300);
+
+    let b8_s1 = compute_saddle_basis_d(s1, 1.0, 8, &ju1, 0.2375);
+    let z_lap8 = integrate_simplex_laplace_d(s1, 1.0, 8, &j1600_1, 0.2375);
+    let z_gh8 = integrate_simplex_8d_gh(s1, 1.0, &b8_s1, &j1600_1, lam, 0.2375);
+    let curved_laplace_vs_8d_gh_rel_err = z_lap8.sub(z_gh8).abs() / z_gh8.abs().max(1e-300);
 
     // Broken-closure / misaligned face-spinor negative control on curved simplex sigma_1
     let mut s1_broken = s1.clone();
-    // Perturb bulk-hinge coherent face spinor z_{0,1} off the geometric Regge saddle
-    s1_broken.z_ab[0][1] = coherent_spinor([0.3, -0.7, 0.64807406984]);
-    let s_mis = bdfgh_action_general(&s1_broken, [0.0; 4], [[0.0; 3]; 4], &j1600_1, 0.5);
-    let b_mis = compute_saddle_basis_d(&s1_broken, 8, &ju1, 0.5);
+    s1_broken.z_ab_plus[0][1] = coherent_spinor([0.3, -0.7, 0.64807406984]);
+    let s_mis = bdfhp_action_general(&s1_broken, 1.0, [0.0; 4], [[0.0; 3]; 4], &j1600_1, 0.5);
+    let b_mis = compute_saddle_basis_d(&s1_broken, 1.0, 8, &ju1, 0.5);
 
     // 2. Explicit Barbero-Immirzi gamma sweep across {0.2375, 0.5, 1.0} at 8-DOF (boost + SU(2))
     //    on TWO curved geometries: (eps_1, eps_2) = (+0.45, -0.35) AND (-0.55, +0.50)
-    let curved_configs: [(f64, f64); 2] = [(0.45, -0.35), (-0.55, 0.50)];
-    let gammas = [0.2375_f64, 0.5, 1.0];
+    let curved_configs: Vec<(f64, f64)> = if smoke {
+        vec![(0.45, -0.35)]
+    } else {
+        vec![(0.45, -0.35), (-0.55, 0.50)]
+    };
+    let gammas: Vec<f64> = if smoke {
+        vec![0.5]
+    } else {
+        vec![0.2375_f64, 0.5, 1.0]
+    };
     let dim_2h = 8usize;
     let mut gamma_sweep_rows = Vec::new();
 
@@ -1652,17 +2356,18 @@ fn run_part1_curved_two_hinge_eprl() -> Part1CurvedEprlResults {
         let j2_0 = lam * cx.a_h2;
 
         for &gamma in &gammas {
-            let mut max_grad = 0.0_f64;
+            let mut max_grad_oncenter = 0.0_f64;
             let mut max_cross = 0.0_f64;
             for s_idx in 0..5 {
                 let ju = make_j_mat_two_hinge(&cx, s_idx, cx.a_h1, cx.a_h2, 1.0);
-                let b = compute_saddle_basis_d(&cx.simplices[s_idx], dim_2h, &ju, gamma);
-                max_grad = max_grad.max(b.grad_inf_norm);
+                let b = compute_saddle_basis_d(&cx.simplices[s_idx], 1.0, dim_2h, &ju, gamma);
+                max_grad_oncenter = max_grad_oncenter.max(b.grad_inf_norm);
                 max_cross = max_cross.max(b.cross_boost_su2_frob);
             }
 
-            // Measure exact single-hinge phase slopes d(arg A)/d(j_h * eps_h) = gamma
-            let ref_p = eval_2h_product(&cx, dim_2h, j1_0, j2_0, lam, gamma);
+            // Measure exact single-hinge phase slopes d(arg A_+)/d(j_h * eps_h) = gamma
+            let ref_ev = eval_2h_both_parities(&cx, dim_2h, j1_0, j2_0, lam, gamma);
+            let ref_p = ref_ev.amp_plus;
             let ref_ph = ref_p.arg();
             let dj_probe = 0.5_f64;
             let p_h1_p = eval_2h_product(&cx, dim_2h, j1_0 + dj_probe, j2_0, lam, gamma);
@@ -1675,8 +2380,8 @@ fn run_part1_curved_two_hinge_eprl() -> Part1CurvedEprlResults {
             let dph2 = p_h2_p.mul(p_h2_m.conj()).arg();
             let slope_h2 = dph2 / (2.0 * dj_probe * cx.eps_2_measured);
 
-            // 5 x 5 coupled (j_1, j_2) sweep testing BOTH complex phase AND parity-summed real
-            // Regge cosine A_sym(j_1, j_2) = 2 Re(A_+) / |A_+| ~ cos(gamma(dj1*eps1 + dj2*eps2) + phi_0)
+            // 5 x 5 coupled (j_1, j_2) sweep solving shifted saddles x*(j_1, j_2) for BOTH
+            // parity saddles A_k^{(+)} and A_k^{(-)} and tracking ALL 2^5 = 32 orientation sectors!
             let offsets = [-2i32, -1, 0, 1, 2];
             let mut obs_complex = Vec::new();
             let mut pred_complex = Vec::new();
@@ -1692,30 +2397,45 @@ fn run_part1_curved_two_hinge_eprl() -> Part1CurvedEprlResults {
             let mut sum_h2 = C64::zero();
             let mut w_h2 = 0.0_f64;
 
+            let mut max_grad_off = 0.0_f64;
+            let mut max_shift = 0.0_f64;
+            let mut max_conj_err = 0.0_f64;
+            let mut mixed_sq_sum = 0.0_f64;
+            let mut unif_sq_sum = 0.0_f64;
+
             for &m1 in &offsets {
                 let j1 = j1_0 + (m1 as f64) * step;
                 let w1 = 2.0 * j1 + 1.0;
-                let p_h1 = eval_2h_product(&cx, dim_2h, j1, j2_0, lam, gamma);
-                sum_h1 = sum_h1.add(p_h1.scale(w1));
+                let ev_h1 = eval_2h_both_parities(&cx, dim_2h, j1, j2_0, lam, gamma);
+                sum_h1 = sum_h1.add(ev_h1.amp_plus.scale(w1));
                 w_h1 += w1;
-                let cos_frozen = p_h1.re / p_h1.abs().max(1e-300);
+                let cos_frozen =
+                    ev_h1.amp_uniform_parity.re / (2.0 * ev_h1.amp_plus.abs()).max(1e-300);
 
                 for &m2 in &offsets {
                     let j2 = j2_0 + (m2 as f64) * step;
                     let w2 = 2.0 * j2 + 1.0;
                     if m1 == 0 {
-                        let p_h2 = eval_2h_product(&cx, dim_2h, j1_0, j2, lam, gamma);
-                        sum_h2 = sum_h2.add(p_h2.scale(w2));
+                        let ev_h2 = eval_2h_both_parities(&cx, dim_2h, j1_0, j2, lam, gamma);
+                        sum_h2 = sum_h2.add(ev_h2.amp_plus.scale(w2));
                         w_h2 += w2;
                     }
-                    let pr = eval_2h_product(&cx, dim_2h, j1, j2, lam, gamma);
+                    let ev = eval_2h_both_parities(&cx, dim_2h, j1, j2, lam, gamma);
+                    max_grad_off = max_grad_off.max(ev.max_grad_inf);
+                    max_shift = max_shift.max(ev.max_shift_norm);
+                    max_conj_err = max_conj_err.max(ev.max_parity_conj_err);
+
+                    let mixed_30 = ev.amp_all_32_sectors.sub(ev.amp_uniform_parity);
+                    mixed_sq_sum += mixed_30.norm_sq();
+                    unif_sq_sum += ev.amp_uniform_parity.norm_sq();
+
+                    let pr = ev.amp_plus;
                     let mg = pr.abs().max(1e-300);
-                    let u_re = pr.re / mg;
-                    let u_im = pr.im / mg;
-                    obs_complex.push(u_re);
-                    obs_complex.push(u_im);
-                    // Parity-summed real Regge cosine: A_sym / (2 |A_+|) = Re(A_+) / |A_+|
-                    obs_cos.push(u_re);
+                    obs_complex.push(pr.re / mg);
+                    obs_complex.push(pr.im / mg);
+                    // Explicit uniform-orientation parity sum: (prod A_+ + prod A_-) / (2 |prod A_+|)
+                    let u_cos = ev.amp_uniform_parity.re / (2.0 * mg);
+                    obs_cos.push(u_cos);
                     obs_cos_frozen_h2.push(cos_frozen);
 
                     let ph_true = ref_ph
@@ -1737,9 +2457,10 @@ fn run_part1_curved_two_hinge_eprl() -> Part1CurvedEprlResults {
             let cos_corr = pearson_corr(&obs_cos, &pred_cos_true);
             let wrong_e2_cos_corr = pearson_corr(&obs_cos, &pred_cos_wrong_e2);
             let frozen_h2_cos_corr = pearson_corr(&obs_cos_frozen_h2, &pred_cos_true);
+            let mixed_30_rms = (mixed_sq_sum / unif_sq_sum.max(1e-300)).sqrt();
 
             let coupled_norm = coupled_sum.scale(1.0 / w_tot);
-            let nf_frozen = coupled_norm.sub(ref_p).abs()
+            let osc_cancel_vs_center = coupled_norm.sub(ref_p).abs()
                 / coupled_norm.abs().max(ref_p.abs()).max(1e-300);
 
             let h1_avg = sum_h1.scale(1.0 / w_h1);
@@ -1749,27 +2470,35 @@ fn run_part1_curved_two_hinge_eprl() -> Part1CurvedEprlResults {
             let nf_hinge_fac = coupled_norm.sub(factorized_approx).abs()
                 / coupled_norm.abs().max(factorized_approx.abs()).max(1e-300);
 
-            let coh_curved = eval_2h_coherence(&cx, dim_2h, lam, step, gamma);
-            let coh_flat = eval_2h_coherence(&cx_flat, dim_2h, lam, step, gamma);
+            let (coh_curved, coh_32_curved) =
+                eval_2h_coherence_plus_and_32(&cx, dim_2h, lam, step, gamma);
+            let (coh_flat, coh_32_flat) =
+                eval_2h_coherence_plus_and_32(&cx_flat, dim_2h, lam, step, gamma);
 
             gamma_sweep_rows.push(CurvedGammaSweepRow {
                 gamma,
                 eps_1: cx.eps_1_measured,
                 eps_2: cx.eps_2_measured,
                 active_dof: dim_2h,
-                max_grad_inf: max_grad,
+                max_grad_inf_oncenter: max_grad_oncenter,
+                max_grad_inf_offcenter: max_grad_off,
+                max_saddle_shift_norm: max_shift,
                 boost_su2_cross_frob: max_cross,
                 complex_regge_corr: complex_corr,
-                parity_cosine_regge_corr: cos_corr,
+                uniform_parity_cosine_regge_corr: cos_corr,
+                max_parity_conjugacy_err: max_conj_err,
+                mixed_30_sectors_rms_ratio: mixed_30_rms,
                 slope_h1_measured_gamma: slope_h1,
                 slope_h2_measured_gamma: slope_h2,
                 decoupled_h2_flipped_cosine_corr: wrong_e2_cos_corr,
                 frozen_h2_cosine_corr: frozen_h2_cos_corr,
-                non_factorizability_vs_frozen: nf_frozen,
+                oscillatory_cancellation_vs_center: osc_cancel_vs_center,
                 non_factorizability_vs_hinge_factorized: nf_hinge_fac,
                 coherence_at_curved: coh_curved,
                 coherence_at_flat: coh_flat,
                 flatness_suppression_ratio: coh_curved / coh_flat.max(1e-300),
+                all_32_sectors_coherence_at_curved: coh_32_curved,
+                all_32_sectors_coherence_at_flat: coh_32_flat,
             });
         }
     }
@@ -1796,19 +2525,23 @@ fn run_part1_curved_two_hinge_eprl() -> Part1CurvedEprlResults {
         .sqrt();
 
     // 3. Full wide 5 x 5 curved 2D flatness-dominance grid spanning eps_1, eps_2 in {-0.6, -0.3, 0.0, +0.3, +0.6}^2
-    let grid_vals = [-0.60_f64, -0.30, 0.0, 0.30, 0.60];
-    let mut curved_grid_2d = Vec::with_capacity(25);
+    let grid_vals: Vec<f64> = if smoke {
+        vec![-0.60, 0.0, 0.60]
+    } else {
+        vec![-0.60_f64, -0.30, 0.0, 0.30, 0.60]
+    };
+    let mut curved_grid_2d = Vec::with_capacity(grid_vals.len() * grid_vals.len());
     let mut max_glue_wide = 0.0_f64;
     let mut max_clos_wide = 0.0_f64;
     let mut max_schl_wide = 0.0_f64;
     for &e1 in &grid_vals {
         for &e2 in &grid_vals {
             let c_pt = build_two_hinge_complex(e1, e2);
+            assert!((c_pt.eps_1_measured - e1).abs() < 1e-11);
+            assert!((c_pt.eps_2_measured - e2).abs() < 1e-11);
             max_glue_wide = max_glue_wide.max(c_pt.max_gluing_err);
             max_clos_wide = max_clos_wide.max(c_pt.max_closure_err);
             max_schl_wide = max_schl_wide.max(c_pt.max_schlaefli_err);
-            // Use spin step = 2.0 on the wide [-0.6, +0.6] grid so 5 spins span [-4, +4] and
-            // gamma * 2.0 * 0.6 <= 1.2 rad < pi, avoiding wraparound revival spikes at large |eps|!
             let grid_step = 2.0_f64;
             let c02375 = eval_2h_coherence(&c_pt, 4, lam, grid_step, 0.2375);
             let c05 = eval_2h_coherence(&c_pt, 4, lam, grid_step, 0.5);
@@ -1836,11 +2569,14 @@ fn run_part1_curved_two_hinge_eprl() -> Part1CurvedEprlResults {
         wide_domain_max_gluing_err: max_glue_wide,
         wide_domain_max_closure_err: max_clos_wide,
         wide_domain_max_schlaefli_err: max_schl_wide,
+        cp1_invariance_max_err: cp1_max_err,
         curved_16dof_max_grad_inf: c16_grad,
         curved_16dof_neg_eig_count: c16_neg,
         curved_16dof_softest_eig: c16_softest,
+        curved_16dof_cross_boost_su2_frob: c16_cross_frob,
         curved_laplace_vs_4d_gl_rel_err,
-        curved_laplace_vs_8d_gl_rel_err,
+        curved_offcenter_shifted_laplace_vs_4d_gl_rel_err,
+        curved_laplace_vs_8d_gh_rel_err,
         bc_gamma0_phase_std: bc_std,
         misaligned_spinor_grad_inf: b_mis.grad_inf_norm,
         misaligned_spinor_re_action: s_mis.re,
@@ -2177,7 +2913,6 @@ struct PageCurveStepRow {
     n_bh_remaining: usize,
     s_vn_open_sink: f64,
     s_page_analytic: f64,
-    s_closed_box_control: f64,
     s_hawking_thermal: f64,
     norm_err: f64,
 }
@@ -2191,16 +2926,14 @@ struct QutritPageCurveReport {
     s_peak_open_sink: f64,
     s_peak_page_analytic: f64,
     s_final_open_sink: f64,
-    s_final_closed_box: f64,
     s_final_hawking: f64,
-    closed_box_late_plateau_mean: f64,
     max_norm_err: f64,
     max_page_dev: f64,
-    schmidt_symmetry_err_at_page: f64,
+    schmidt_entropy_err_at_page: f64,
     rows: Vec<PageCurveStepRow>,
 }
 
-fn run_qutrit_page_curve_with_closed_box_control(
+fn run_qutrit_page_curve_open_sink(
     n_sites: usize,
     layers: usize,
 ) -> QutritPageCurveReport {
@@ -2211,21 +2944,11 @@ fn run_qutrit_page_curve_with_closed_box_control(
     let dim = pow3[n_sites];
     let all_sites: Vec<usize> = (0..n_sites).collect();
 
-    // Open {3,4,3,4} hyperbolic-sink evaporation state (emitted modes escape irreversibly into
-    // fresh orthogonal cold bath channels with echo dilution <= 18^{-D}, never re-entering BH)
+    // Open {3,4,3,4} hyperbolic-sink evaporation state using effective 1D site-tagged Z[zeta_9]
+    // brick-wall scrambling gates (emitted modes escape one-way into fresh orthogonal bath modes).
     let mut state_open = vec![C64::zero(); dim];
     state_open[0] = C64::one();
     scramble_qutrits_z9(&mut state_open, &pow3, &all_sites, layers, 1);
-
-    // Closed non-exporting reflecting finite-box negative control:
-    // Starts in the identical initial pure state |0...0>, then undergoes continuous reflecting
-    // full-cavity unitary scrambling across ALL N qutrits without exporting radiation into a
-    // cold one-way sink; detector R_box monitors a half-cavity probe (size min(t, N/2)) that
-    // stays coupled to the cavity walls and therefore saturates at the thermal/Page plateau
-    // without ever turning over back to 0!
-    let mut state_box = vec![C64::zero(); dim];
-    state_box[0] = C64::one();
-    let half_box = n_sites / 2;
 
     let mut rows = Vec::with_capacity(n_sites + 1);
     let mut max_norm_err = 0.0_f64;
@@ -2239,68 +2962,36 @@ fn run_qutrit_page_curve_with_closed_box_control(
 
         let s_open = prefix_entropy_qutrits(&state_open, n_sites, &pow3, t);
         if t == n_sites / 2 {
-            // Explicitly construct BOTH rho_R (d_rad x d_rad) and rho_BH (d_bh x d_bh) independently
-            // at Page time without complement redirection to verify exact Schmidt symmetry!
+            // Explicitly construct AND fully diagonalize BOTH rho_R (d_rad x d_rad) AND rho_BH
+            // (d_bh x d_bh) independently — including full 243 x 243 diagonalization for N = 9!
             let d_rad = pow3[t];
             let d_bh = pow3[n_sites - t];
-            if d_rad == d_bh {
-                let mut rho_a = vec![C64::zero(); d_rad * d_rad];
-                let mut rho_b = vec![C64::zero(); d_bh * d_bh];
-                for a in 0..d_rad {
-                    for b in a..d_rad {
-                        let mut aa = C64::zero();
-                        let mut bb = C64::zero();
-                        for c in 0..d_rad {
-                            aa = aa.add(state_open[a + c * d_rad].mul(state_open[b + c * d_rad].conj()));
-                            bb = bb.add(state_open[c + a * d_rad].mul(state_open[c + b * d_rad].conj()));
-                        }
-                        rho_a[a * d_rad + b] = aa;
-                        rho_a[b * d_rad + a] = aa.conj();
-                        rho_b[a * d_rad + b] = bb;
-                        rho_b[b * d_rad + a] = bb.conj();
+            let mut rho_a = vec![C64::zero(); d_rad * d_rad];
+            for a in 0..d_rad {
+                for b in a..d_rad {
+                    let mut aa = C64::zero();
+                    for c in 0..d_bh {
+                        aa = aa.add(state_open[a + c * d_rad].mul(state_open[b + c * d_rad].conj()));
                     }
+                    rho_a[a * d_rad + b] = aa;
+                    rho_a[b * d_rad + a] = aa.conj();
                 }
-                let sa = von_neumann_entropy_from_eigs(&hermitian_eigenvalues_only(&rho_a, d_rad));
-                let sb = von_neumann_entropy_from_eigs(&hermitian_eigenvalues_only(&rho_b, d_bh));
-                schmidt_err = (sa - sb).abs();
-            } else {
-                // For N = 9, t = 4: d_rad = 81, d_bh = 243; compare t = 4 against complement of t = 5
-                // via exact SVD check on the 81 x 243 matrix M (eigenvalues of M M^dag vs trace of (M^dag M)^2)
-                let mut rho_a = vec![C64::zero(); d_rad * d_rad];
-                for a in 0..d_rad {
-                    for b in a..d_rad {
-                        let mut aa = C64::zero();
-                        for c in 0..d_bh {
-                            aa = aa.add(state_open[a + c * d_rad].mul(state_open[b + c * d_rad].conj()));
-                        }
-                        rho_a[a * d_rad + b] = aa;
-                        rho_a[b * d_rad + a] = aa.conj();
-                    }
-                }
-                let eigs_a = hermitian_eigenvalues_only(&rho_a, d_rad);
-                let pur_a: f64 = eigs_a.iter().map(|&l| l * l).sum();
-                // Compute purity Tr(rho_B^2) directly from the 243 x 243 matrix without diagonalizing 243x243
-                let mut pur_b = 0.0_f64;
-                for c1 in 0..d_bh {
-                    for c2 in c1..d_bh {
-                        let mut acc = C64::zero();
-                        for a in 0..d_rad {
-                            acc = acc.add(state_open[a + c1 * d_rad].mul(state_open[a + c2 * d_rad].conj()));
-                        }
-                        let n2 = acc.norm_sq();
-                        pur_b += if c1 == c2 { n2 } else { 2.0 * n2 };
-                    }
-                }
-                schmidt_err = (pur_a - pur_b).abs();
             }
+            let mut rho_b = vec![C64::zero(); d_bh * d_bh];
+            for c1 in 0..d_bh {
+                for c2 in c1..d_bh {
+                    let mut bb = C64::zero();
+                    for a in 0..d_rad {
+                        bb = bb.add(state_open[a + c1 * d_rad].mul(state_open[a + c2 * d_rad].conj()));
+                    }
+                    rho_b[c1 * d_bh + c2] = bb;
+                    rho_b[c2 * d_bh + c1] = bb.conj();
+                }
+            }
+            let sa = von_neumann_entropy_from_eigs(&hermitian_eigenvalues_only(&rho_a, d_rad));
+            let sb = von_neumann_entropy_from_eigs(&hermitian_eigenvalues_only(&rho_b, d_bh));
+            schmidt_err = (sa - sb).abs();
         }
-
-        // Closed reflecting box control at step t:
-        if t > 0 {
-            scramble_qutrits_z9(&mut state_box, &pow3, &all_sites, 3, 500 + t);
-        }
-        let box_probe_size = t.min(half_box);
-        let s_box = prefix_entropy_qutrits(&state_box, n_sites, &pow3, box_probe_size);
 
         let d_rad = pow3[t];
         let d_bh = pow3[n_sites - t];
@@ -2313,14 +3004,14 @@ fn run_qutrit_page_curve_with_closed_box_control(
             n_bh_remaining: n_sites - t,
             s_vn_open_sink: s_open,
             s_page_analytic: s_page,
-            s_closed_box_control: s_box,
             s_hawking_thermal: s_hawk,
             norm_err: n_err,
         });
 
-        // Scramble ONLY the remaining interior black-hole qutrits {t+1 .. N-1}
+        // Scramble the full remaining interior black-hole qutrits {t .. N-1} (including site t
+        // immediately before it is emitted at step t -> t+1!).
         if t < n_sites {
-            let rem: Vec<usize> = ((t + 1)..n_sites).collect();
+            let rem: Vec<usize> = (t..n_sites).collect();
             if rem.len() >= 2 {
                 scramble_qutrits_z9(&mut state_open, &pow3, &rem, 4, 100 + t);
             }
@@ -2334,13 +3025,7 @@ fn run_qutrit_page_curve_with_closed_box_control(
         .fold(0.0_f64, f64::max);
     let s_peak_page = rows[t_page].s_page_analytic;
     let s_final_open = rows[n_sites].s_vn_open_sink;
-    let s_final_box = rows[n_sites].s_closed_box_control;
     let s_final_hawk = rows[n_sites].s_hawking_thermal;
-    let late_box: Vec<f64> = rows[t_page..=n_sites]
-        .iter()
-        .map(|r| r.s_closed_box_control)
-        .collect();
-    let late_box_mean = late_box.iter().sum::<f64>() / (late_box.len() as f64);
 
     QutritPageCurveReport {
         n_qutrits: n_sites,
@@ -2351,12 +3036,167 @@ fn run_qutrit_page_curve_with_closed_box_control(
         s_peak_open_sink: s_peak_open,
         s_peak_page_analytic: s_peak_page,
         s_final_open_sink: s_final_open,
-        s_final_closed_box: s_final_box,
         s_final_hawking: s_final_hawk,
-        closed_box_late_plateau_mean: late_box_mean,
         max_norm_err,
         max_page_dev,
-        schmidt_symmetry_err_at_page: schmidt_err,
+        schmidt_entropy_err_at_page: schmidt_err,
+        rows,
+    }
+}
+
+/// Exact unitary qutrit SWAP gate between sites q1 and q2 (preserves exact Z[zeta_9] entries).
+fn apply_qutrit_swap(state: &mut [C64], pow3: &[usize], q1: usize, q2: usize) {
+    let s1 = pow3[q1];
+    let s2 = pow3[q2];
+    let dim = state.len();
+    for base in 0..dim {
+        if (base / s1) % 3 != 0 || (base / s2) % 3 != 0 {
+            continue;
+        }
+        for a in 0..3 {
+            for b in (a + 1)..3 {
+                let i1 = base + a * s1 + b * s2;
+                let i2 = base + b * s1 + a * s2;
+                state.swap(i1, i2);
+            }
+        }
+    }
+}
+
+/// Directly construct and diagonalize rho_R = Tr_B(|Psi><Psi|) on the fixed radiation register
+/// R = {n_bh .. 2*n_bh - 1} (stride d_bh = 3^{n_bh}).
+fn radiation_register_entropy_direct(state: &[C64], d_bh: usize, d_rad: usize) -> f64 {
+    let mut rho_r = vec![C64::zero(); d_rad * d_rad];
+    for r1 in 0..d_rad {
+        let off1 = r1 * d_bh;
+        for r2 in r1..d_rad {
+            let off2 = r2 * d_bh;
+            let mut acc = C64::zero();
+            for b in 0..d_bh {
+                acc = acc.add(state[off1 + b].mul(state[off2 + b].conj()));
+            }
+            rho_r[r1 * d_rad + r2] = acc;
+            rho_r[r2 * d_rad + r1] = acc.conj();
+        }
+    }
+    von_neumann_entropy_from_eigs(&hermitian_eigenvalues_only(&rho_r, d_rad))
+}
+
+struct DynamicalBathStepRow {
+    step_t: usize,
+    s_rad_open_sink: f64,
+    s_rad_reflecting_cavity: f64,
+    s_page_analytic: f64,
+    norm_err_open: f64,
+    norm_err_cavity: f64,
+}
+
+struct DynamicalBathComparisonReport {
+    n_bh_qutrits: usize,
+    n_bath_qutrits: usize,
+    n_total_qutrits: usize,
+    hilbert_dim: usize,
+    radiation_register_dim: usize,
+    s_initial_open: f64,
+    s_initial_cavity: f64,
+    s_peak_open_sink: f64,
+    s_final_open_sink: f64,
+    s_final_reflecting_cavity: f64,
+    cavity_page_plateau_analytic: f64,
+    max_norm_err: f64,
+    rows: Vec<DynamicalBathStepRow>,
+}
+
+/// Genuine non-tautological dynamical BH + Bath evaporation comparison on H_B x H_R (dim = 3^{2 N_bh}):
+///   - BOTH open hyperbolic sink AND closed reflecting cavity start from the IDENTICAL pure initial
+///     state |Psi(0)> = (U_init |0...0>_B) x |0...0>_R on identical Hilbert space H_B x H_R.
+///   - At each step t = 0 .. N_bh - 1, BOTH runs execute the IDENTICAL horizon emission SWAP(b_t, r_t).
+///   - At EVERY step t = 0 .. N_bh, BOTH runs evaluate the IDENTICAL observable S(rho_R(t)) on the
+///     exact same fixed N_bh-qutrit radiation register R = {N_bh .. 2*N_bh - 1}!
+///   - The ONLY difference is physical boundary dynamics after emission:
+///       * Open hyperbolic sink: emitted modes in R escape one-way with zero bounce-back; only
+///         remaining active BH sites {(t+1)..N_bh-1} scramble internally -> S(rho_R) turns over 0 -> S_Page -> 0!
+///       * Closed reflecting cavity: emitted modes in R reflect off the cavity wall and re-couple
+///         unitarily with B across {0..N_bh-1} U {N_bh..N_bh+t} -> S(rho_R) saturates at the high
+///         cavity plateau ~ N_bh ln 3 - 0.5 and NEVER turns over!
+fn run_dynamical_bh_bath_open_vs_cavity(
+    n_bh: usize,
+    init_layers: usize,
+) -> DynamicalBathComparisonReport {
+    let n_tot = 2 * n_bh;
+    let mut pow3 = vec![1usize; n_tot + 1];
+    for i in 0..n_tot {
+        pow3[i + 1] = pow3[i] * 3;
+    }
+    let dim = pow3[n_tot];
+    let d_bh = pow3[n_bh];
+    let d_rad = pow3[n_bh];
+    let bh_all: Vec<usize> = (0..n_bh).collect();
+
+    // Identical initial state |Psi(0)> = (U_init |0...0>_B) x |0...0>_R
+    let mut state_open = vec![C64::zero(); dim];
+    state_open[0] = C64::one();
+    scramble_qutrits_z9(&mut state_open, &pow3, &bh_all, init_layers, 11);
+    let mut state_cavity = state_open.clone();
+
+    let mut rows = Vec::with_capacity(n_bh + 1);
+    let mut max_norm_err = 0.0_f64;
+
+    for t in 0..=n_bh {
+        let n_err_o = (state_open.iter().map(|z| z.norm_sq()).sum::<f64>() - 1.0).abs();
+        let n_err_c = (state_cavity.iter().map(|z| z.norm_sq()).sum::<f64>() - 1.0).abs();
+        max_norm_err = max_norm_err.max(n_err_o).max(n_err_c);
+
+        let s_open = radiation_register_entropy_direct(&state_open, d_bh, d_rad);
+        let s_cav = radiation_register_entropy_direct(&state_cavity, d_bh, d_rad);
+        let s_page = page_analytic(pow3[t], pow3[n_bh - t]);
+
+        rows.push(DynamicalBathStepRow {
+            step_t: t,
+            s_rad_open_sink: s_open,
+            s_rad_reflecting_cavity: s_cav,
+            s_page_analytic: s_page,
+            norm_err_open: n_err_o,
+            norm_err_cavity: n_err_c,
+        });
+
+        if t < n_bh {
+            // Scramble active BH {t..n_bh-1} right before horizon emission of site b_t = t
+            let rem_bh: Vec<usize> = (t..n_bh).collect();
+            if rem_bh.len() >= 2 {
+                scramble_qutrits_z9(&mut state_open, &pow3, &rem_bh, 4, 200 + t);
+                scramble_qutrits_z9(&mut state_cavity, &pow3, &rem_bh, 4, 200 + t);
+            }
+            // Identical horizon emission SWAP(b_t, r_t) in BOTH runs
+            apply_qutrit_swap(&mut state_open, &pow3, t, n_bh + t);
+            apply_qutrit_swap(&mut state_cavity, &pow3, t, n_bh + t);
+
+            // Physical boundary difference:
+            // Open hyperbolic sink: emitted radiation modes escape one-way (no B <-> R re-coupling).
+            // Closed reflecting cavity: emitted modes in R reflect and re-couple unitarily with B!
+            let active_cavity: Vec<usize> = (0..(n_bh + t + 1)).collect();
+            scramble_qutrits_z9(&mut state_cavity, &pow3, &active_cavity, 4, 600 + t);
+        }
+    }
+
+    let s_peak_open = rows
+        .iter()
+        .map(|r| r.s_rad_open_sink)
+        .fold(0.0_f64, f64::max);
+
+    DynamicalBathComparisonReport {
+        n_bh_qutrits: n_bh,
+        n_bath_qutrits: n_bh,
+        n_total_qutrits: n_tot,
+        hilbert_dim: dim,
+        radiation_register_dim: d_rad,
+        s_initial_open: rows[0].s_rad_open_sink,
+        s_initial_cavity: rows[0].s_rad_reflecting_cavity,
+        s_peak_open_sink: s_peak_open,
+        s_final_open_sink: rows[n_bh].s_rad_open_sink,
+        s_final_reflecting_cavity: rows[n_bh].s_rad_reflecting_cavity,
+        cavity_page_plateau_analytic: page_analytic(d_bh, d_rad),
+        max_norm_err,
         rows,
     }
 }

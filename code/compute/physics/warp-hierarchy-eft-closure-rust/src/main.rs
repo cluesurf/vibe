@@ -1,5 +1,5 @@
 use std::env;
-use std::f64::consts::PI;
+use std::f64::consts::{LN_10, PI};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -22,8 +22,6 @@ const M_H_GEV: f64 = 125.13;
 const M_T_GEV: f64 = 172.69;
 const M_B_MZ_GEV: f64 = 2.855;
 const M_W_GEV: f64 = 80.377;
-const M_PI_GEV: f64 = 0.134_976_8;
-const F_PI_GEV: f64 = 0.092_1;
 const SIN2_THETA_W: f64 = 0.23122;
 const G_FERMI_GEV_M2: f64 = 1.166_378_8e-5;
 const ALPHA_EM_LOW: f64 = 1.0 / 137.035_999_084;
@@ -35,19 +33,26 @@ const M_XE131_GEV: f64 = 131.0 * 0.931_494;
 const Z_XE: f64 = 54.0;
 const A_XE: f64 = 131.0;
 
-// Halo velocity parameters: canonical SHM (v_0 = 220, v_E = 232, v_esc = 544 -> v_max = 776 km/s)
-// plus conservative escape ceiling (v_max = 850 km/s)
-const V0_SHM_KM_S: f64 = 220.0;
-const V_EARTH_KM_S: f64 = 232.0;
+// Halo velocity parameters: Baxter et al. (2021) / LZ 2024 Standard Halo Model recommendations
+// (v_0 = 238 km/s, v_Earth = 250 km/s, v_esc = 544 km/s -> v_max = 794 km/s)
+// plus conservative escape ceiling (v_max = 850 km/s).
+const V0_SHM_KM_S: f64 = 238.0;
+const V_EARTH_KM_S: f64 = 250.0;
 const V_ESC_KM_S: f64 = 544.0;
-const V_MAX_SHM_KM_S: f64 = V_ESC_KM_S + V_EARTH_KM_S;
+const V_MAX_SHM_KM_S: f64 = V_ESC_KM_S + V_EARTH_KM_S; // 794.0 km/s
 const V_MAX_CONS_KM_S: f64 = 850.0;
 
 // {3,4,3,4} warp geometry & Bessel zeros
 const BESSEL_J1_1: f64 = 3.831_705_970_207_512_5;
 const BESSEL_J0_1: f64 = 2.404_825_557_695_772_8;
 
-// PDG 2024 Electroweak oblique parameters (U = 0 fit)
+// Composite-Higgs strong coupling g_* tying f_H = Lambda_IR / g_*
+const G_STAR_COMPOSITE: f64 = 3.0;
+
+// Goldberger-Wise small-backreaction perturbativity threshold (m_rad / Lambda_IR <= 0.25)
+const GW_PERTURBATIVITY_RATIO_MAX: f64 = 0.25;
+
+// PDG 2024 Electroweak oblique parameters (U = 0 fit, 2 degrees of freedom)
 const PDG_S_EXP: f64 = -0.04;
 const PDG_S_ERR: f64 = 0.10;
 const PDG_T_EXP: f64 = 0.01;
@@ -55,7 +60,7 @@ const PDG_T_ERR: f64 = 0.12;
 const PDG_RHO_ST: f64 = 0.92;
 const CHI2_ST_95CL: f64 = 5.991_464_5;
 
-// Observational bounds (7 constraints)
+// Observational bounds (8 EFT consistency & perturbativity checks)
 const LHC_MKK_LOWER_GEV: f64 = 4_200.0;
 const BBN_CMB_DELTA_NEFF_MAX: f64 = 0.28;
 const STRONG_CP_THETA_MAX: f64 = 1.0e-10;
@@ -417,7 +422,7 @@ fn log_interp(x: f64, table: &[(f64, f64)]) -> f64 {
 }
 
 // =================================================================================================
-// PHYSICS KERNEL 1: {3,4,3,4} WARP GEOMETRY, KK SPECTRUM & BARBIERI-GIUDICE TUNING
+// PHYSICS KERNEL 1: {3,4,3,4} WARP GEOMETRY, GW BACKREACTION & BARBIERI-GIUDICE TUNING
 // =================================================================================================
 
 fn lambda_horo() -> f64 {
@@ -428,21 +433,57 @@ fn lambda_ir_at_k(k_ew: f64) -> f64 {
     M_PL_RED_GEV * lambda_horo().powf(-k_ew)
 }
 
+/// Self-consistent effective warp depth k_ew(Lambda_IR) = ln(M_Pl_red / Lambda_IR) / ln(3 + 2 sqrt 2).
+fn k_ew_from_lambda_ir(lambda_ir_gev: f64) -> f64 {
+    (M_PL_RED_GEV / lambda_ir_gev).ln() / lambda_horo().ln()
+}
+
+fn k_pi_r_from_lambda_ir(lambda_ir_gev: f64) -> f64 {
+    (M_PL_RED_GEV / lambda_ir_gev).ln()
+}
+
 fn barbieri_giudice_composite(f_scale_gev: f64) -> f64 {
     (f_scale_gev * f_scale_gev) / (2.0 * V_EW_GEV * V_EW_GEV)
 }
 
-fn barbieri_giudice_top_loop(m_kk_gev: f64) -> f64 {
+fn barbieri_giudice_top_loop(m_kk_vec_gev: f64) -> f64 {
     let y_t = 2.0_f64.sqrt() * M_T_GEV / V_EW_GEV;
-    (3.0 * y_t * y_t / (4.0 * PI * PI)) * (m_kk_gev * m_kk_gev) / (M_H_GEV * M_H_GEV)
+    (3.0 * y_t * y_t / (4.0 * PI * PI)) * (m_kk_vec_gev * m_kk_vec_gev) / (M_H_GEV * M_H_GEV)
 }
 
-fn barbieri_giudice_gw_warp(k_ew: f64) -> f64 {
-    k_ew * lambda_horo().ln()
+fn barbieri_giudice_gw_warp(k_pi_r: f64) -> f64 {
+    k_pi_r
+}
+
+#[allow(dead_code)]
+#[derive(Clone, Debug)]
+struct GwBackreactionResult {
+    m_rad_over_lambda_ir: f64,
+    l_times_eps: f64,
+    eps_at_l_half: f64,
+    log10_vuv_over_vir_at_l_half: f64,
+    perturbative_pass: bool,
+}
+
+/// Goldberger-Wise small-backreaction diagnostic (Csaki-Graesser-Kribs 2000):
+/// m_rad^2 = (4/3) l^2 eps^2 Lambda_IR^2  ==>  l * eps = (sqrt(3)/2) * (m_rad / Lambda_IR),
+/// with v_UV / v_IR = exp(eps * k pi R). Perturbative RS1/GW requires m_rad / Lambda_IR <= 0.25.
+fn eval_gw_backreaction(m_rad_gev: f64, lambda_ir_gev: f64, k_pi_r: f64) -> GwBackreactionResult {
+    let m_rad_over_lambda_ir = m_rad_gev / lambda_ir_gev;
+    let l_times_eps = (3.0_f64.sqrt() / 2.0) * m_rad_over_lambda_ir;
+    let eps_at_l_half = l_times_eps / 0.5;
+    let log10_vuv_over_vir_at_l_half = (eps_at_l_half * k_pi_r) / LN_10;
+    GwBackreactionResult {
+        m_rad_over_lambda_ir,
+        l_times_eps,
+        eps_at_l_half,
+        log10_vuv_over_vir_at_l_half,
+        perturbative_pass: m_rad_over_lambda_ir <= GW_PERTURBATIVITY_RATIO_MAX,
+    }
 }
 
 // =================================================================================================
-// PHYSICS KERNEL 2: CORRELATED PDG 2024 OBLIQUE (S, T), CUSTODIAL PROTECTION & RADION MIXING
+// PHYSICS KERNEL 2: CORRELATED PDG 2024 OBLIQUE (S, T) WITH TRUE SPIN-1 m_KK^vec & ADMS S_RS
 // =================================================================================================
 
 fn chi2_oblique_st(s: f64, t: f64) -> f64 {
@@ -454,51 +495,66 @@ fn chi2_oblique_st(s: f64, t: f64) -> f64 {
 #[derive(Clone, Debug)]
 struct ObliqueResult {
     s_flat: f64,
-    s_warped: f64,
+    s_rs_warped: f64,
     t_1loop: f64,
     t_no_custodial: f64,
     s_rad_mix: f64,
     t_rad_mix: f64,
     delta_g_bl: f64,
     chi2_flat: f64,
-    chi2_warped: f64,
+    chi2_rs_warped: f64,
     chi2_no_custodial: f64,
 }
 
-fn eval_oblique_st(m_kk_gev: f64, lambda_ir_gev: f64, m_rad_gev: f64, xi_rad_mix: f64) -> ObliqueResult {
-    let xi = (V_EW_GEV / m_kk_gev).powi(2);
+/// Evaluates PDG 2024 oblique (S, T) using the physical spin-1 KK gauge mass m_kk_vec = j_{0,1} * Lambda_IR:
+///   - Minimal SILH / flat NDA: S_flat = 4 * pi * (v / m_kk_vec)^2
+///   - Exact ADMS warped RS1:   S_RS   = 2 * pi * (v / Lambda_IR)^2 = 2 * pi * j_{0,1}^2 * (v / m_kk_vec)^2
+///   - Custodial 1-loop top:    T_1L   = (9 y_t^4 / (16 pi^2 alpha_em)) * (v / m_kk_vec)^2
+///   - Non-custodial RS1 tree:  T_nc   = (pi * (k pi R) / (2 cos^2 theta_W)) * (v / Lambda_IR)^2
+fn eval_oblique_st(
+    m_kk_vec_gev: f64,
+    lambda_ir_gev: f64,
+    k_pi_r: f64,
+    m_rad_gev: f64,
+    xi_rad_mix: f64,
+) -> ObliqueResult {
+    let xi_vec = (V_EW_GEV / m_kk_vec_gev).powi(2);
+    let xi_ir = (V_EW_GEV / lambda_ir_gev).powi(2);
     let y_t = 2.0_f64.sqrt() * M_T_GEV / V_EW_GEV;
+    let cos2_w = 1.0 - SIN2_THETA_W;
+
     let c_s_flat = 4.0 * PI;
-    let c_s_warped = 2.0 * PI * 2.45 * 2.45;
-    let c_t_1l = 3.0 * (3.0 * y_t.powi(4)) / (16.0 * PI * PI * ALPHA_EM_LOW);
-    let c_t_no_cust = PI / (2.0 * ALPHA_EM_LOW);
+    let c_t_1l = 9.0 * y_t.powi(4) / (16.0 * PI * PI * ALPHA_EM_LOW);
     let c_gb_plr = (y_t * y_t) / (16.0 * PI * PI);
 
     // Radion-Higgs mixing oblique loop shift (decouples as (v/Lambda_rad)^2 * (m_H/m_rad)^4)
     let lambda_rad = 6.0_f64.sqrt() * lambda_ir_gev;
-    let denom = (m_rad_gev * m_rad_gev - M_H_GEV * M_H_GEV).abs().max(25.0 * 25.0);
-    let sin_gamma = (xi_rad_mix * (V_EW_GEV / lambda_rad) * (M_H_GEV * M_H_GEV / denom)).min(0.95);
+    let denom = (m_rad_gev * m_rad_gev - M_H_GEV * M_H_GEV)
+        .abs()
+        .max(25.0 * 25.0);
+    let sin_gamma =
+        (xi_rad_mix * (V_EW_GEV / lambda_rad) * (M_H_GEV * M_H_GEV / denom)).min(0.95);
     let log_ratio = (m_rad_gev / M_H_GEV).max(1.01).ln();
     let s_rad_mix = (sin_gamma * sin_gamma / (12.0 * PI)) * log_ratio;
-    let t_rad_mix = -(3.0 * sin_gamma * sin_gamma / (16.0 * PI * (1.0 - SIN2_THETA_W))) * log_ratio;
+    let t_rad_mix = -(3.0 * sin_gamma * sin_gamma / (16.0 * PI * cos2_w)) * log_ratio;
 
-    let s_flat = c_s_flat * xi + s_rad_mix;
-    let s_warped = c_s_warped * xi + s_rad_mix;
-    let t_1loop = c_t_1l * xi + t_rad_mix;
-    let t_no_custodial = c_t_no_cust * xi;
-    let delta_g_bl = c_gb_plr * xi;
+    let s_flat = c_s_flat * xi_vec + s_rad_mix;
+    let s_rs_warped = 2.0 * PI * xi_ir + s_rad_mix;
+    let t_1loop = c_t_1l * xi_vec + t_rad_mix;
+    let t_no_custodial = (PI * k_pi_r / (2.0 * cos2_w)) * xi_ir;
+    let delta_g_bl = c_gb_plr * xi_vec;
 
     ObliqueResult {
         s_flat,
-        s_warped,
+        s_rs_warped,
         t_1loop,
         t_no_custodial,
         s_rad_mix,
         t_rad_mix,
         delta_g_bl,
         chi2_flat: chi2_oblique_st(s_flat, t_1loop),
-        chi2_warped: chi2_oblique_st(s_warped, t_1loop),
-        chi2_no_custodial: chi2_oblique_st(s_flat, t_no_custodial),
+        chi2_rs_warped: chi2_oblique_st(s_rs_warped, t_1loop),
+        chi2_no_custodial: chi2_oblique_st(s_rs_warped, t_no_custodial),
     }
 }
 
@@ -512,9 +568,11 @@ fn inelastic_delta_m_crit_kev(m_dm_gev: f64, v_max_km_s: f64) -> f64 {
     0.5 * mu_xe * beta * beta * 1.0e6
 }
 
-/// Exact deterministic SHM Maxwell-Boltzmann velocity-tail fraction above v_min = sqrt(2 delta_m / mu_Xe),
-/// normalized to 1.0 at delta_m = 0 and identically 0.0 for v_min >= v_esc + v_Earth = 776 km/s.
-fn shm_inelastic_tail_fraction(m_dm_gev: f64, delta_m_kev: f64) -> f64 {
+/// Conservative kinematic phase-space upper bound eta(v_min^*)/eta(0) under the Baxter et al. (2021)
+/// LZ 2024 SHM (v_0 = 238, v_E = 250, v_esc = 544 -> v_max = 794 km/s) at the minimal threshold
+/// v_min^* = sqrt(2 delta_m / mu_Xe), omitting Helm F^2(E_R) and finite-ROI recoil suppression.
+/// Equals 1.0 at delta_m = 0 and identically 0.0 for v_min^* >= 794 km/s (delta_m >= 385.8 keV).
+fn shm_inelastic_phase_space_upper_bound(m_dm_gev: f64, delta_m_kev: f64) -> f64 {
     if delta_m_kev <= 0.0 {
         return 1.0;
     }
@@ -523,8 +581,6 @@ fn shm_inelastic_tail_fraction(m_dm_gev: f64, delta_m_kev: f64) -> f64 {
     if v_min_km_s >= V_MAX_SHM_KM_S {
         return 0.0;
     }
-    // Integrate g(v) = (v / v_E) * [exp(-((v - v_E)/v_0)^2) - exp(-(min(v + v_E, v_esc)/v_0)^2)]
-    // for v in [v_min, v_esc + v_E] via 200-step Simpson quadrature, normalized by v_min = 0 integral.
     let integrate_from = |v_lo: f64| -> f64 {
         if v_lo >= V_MAX_SHM_KM_S {
             return 0.0;
@@ -537,9 +593,7 @@ fn shm_inelastic_tail_fraction(m_dm_gev: f64, delta_m_kev: f64) -> f64 {
             let u_lo = (v - V_EARTH_KM_S).abs() / V0_SHM_KM_S;
             let u_hi = (v + V_EARTH_KM_S).min(V_ESC_KM_S) / V0_SHM_KM_S;
             let val = if u_lo < V_ESC_KM_S / V0_SHM_KM_S {
-                let diff = ((-u_lo * u_lo).exp() - (-u_hi * u_hi).exp()).max(0.0);
-                // Weight by 1/v for standard dark-matter halo mean inverse speed eta(v_min)
-                diff
+                ((-u_lo * u_lo).exp() - (-u_hi * u_hi).exp()).max(0.0)
             } else {
                 0.0
             };
@@ -576,10 +630,16 @@ fn sigma_si_ew_1loop_cm2(m_dm_gev: f64) -> f64 {
     (4.0 / PI) * mu_n * mu_n * f_n * f_n * GEV_M2_TO_CM2
 }
 
+/// RS1 bulk-gluon trace-anomaly radion-nucleon coupling factor: f_rad_bulk = 1 - 1 / (k pi r_c).
+fn f_rad_bulk_rs1(k_pi_r: f64) -> f64 {
+    1.0 - (1.0 / k_pi_r)
+}
+
 #[allow(dead_code)]
 #[derive(Clone, Debug)]
 struct DirectDetectionResult {
-    sigma_tree_z_eff_cm2: f64,
+    f_rad_bulk: f64,
+    sigma_tree_z_upper_cm2: f64,
     sigma_radion_ir_cm2: f64,
     sigma_radion_bulk_cm2: f64,
     sigma_kk_grav_cm2: f64,
@@ -591,13 +651,14 @@ struct DirectDetectionResult {
     lz_ratio_bulk: f64,
     delta_m_crit_shm_kev: f64,
     delta_m_crit_cons_kev: f64,
-    shm_tail_fraction: f64,
+    shm_kinematic_upper_bound: f64,
 }
 
 fn eval_direct_detection(
     m_dm_gev: f64,
     delta_m_kev: f64,
     lambda_ir_gev: f64,
+    k_pi_r: f64,
     m_rad_gev: f64,
     m_kk_grav_gev: f64,
     c_rad: f64,
@@ -605,7 +666,7 @@ fn eval_direct_detection(
 ) -> DirectDetectionResult {
     let mu_n = (m_dm_gev * M_NUCLEON_GEV) / (m_dm_gev + M_NUCLEON_GEV);
     let lambda_rad = 6.0_f64.sqrt() * lambda_ir_gev;
-    let f_rad_bulk = 2.0 / 9.0 + (7.0 / 9.0) * 0.30;
+    let f_rad_bulk = f_rad_bulk_rs1(k_pi_r);
 
     let amp_rad_ir = (c_rad * 1.0 * M_NUCLEON_GEV * m_dm_gev)
         / (lambda_rad * lambda_rad * m_rad_gev * m_rad_gev);
@@ -613,7 +674,8 @@ fn eval_direct_detection(
         / (lambda_rad * lambda_rad * m_rad_gev * m_rad_gev);
     let amp_kk = (0.5 * M_NUCLEON_GEV * m_dm_gev)
         / (lambda_ir_gev * lambda_ir_gev * m_kk_grav_gev * m_kk_grav_gev);
-    let amp_ew_1l = 2.0 * ((ALPHA_2_EW * ALPHA_2_EW) / (4.0 * M_W_GEV.powi(3))) * 0.0445 * M_NUCLEON_GEV;
+    let amp_ew_1l =
+        2.0 * ((ALPHA_2_EW * ALPHA_2_EW) / (4.0 * M_W_GEV.powi(3))) * 0.0445 * M_NUCLEON_GEV;
 
     let to_cm2 = |amp: f64| (1.0 / PI) * mu_n * mu_n * amp * amp * GEV_M2_TO_CM2;
     let sigma_radion_ir_cm2 = to_cm2(amp_rad_ir);
@@ -621,18 +683,19 @@ fn eval_direct_detection(
     let sigma_kk_grav_cm2 = to_cm2(amp_kk);
     let sigma_ew_1loop_cm2 = sigma_si_ew_1loop_cm2(m_dm_gev);
 
-    let shm_tail_fraction = shm_inelastic_tail_fraction(m_dm_gev, delta_m_kev);
-    let sigma_tree_z_eff_cm2 = sigma_si_tree_z_cm2(m_dm_gev) * shm_tail_fraction;
+    let shm_kinematic_upper_bound = shm_inelastic_phase_space_upper_bound(m_dm_gev, delta_m_kev);
+    let sigma_tree_z_upper_cm2 = sigma_si_tree_z_cm2(m_dm_gev) * shm_kinematic_upper_bound;
 
-    // Scalar + twist-2 coherent sum plus incoherent vector-Z inelastic tail contribution
+    // Scalar + twist-2 coherent sum plus conservative kinematic upper bound on inelastic vector-Z
     let sigma_scalar_ir = to_cm2(amp_rad_ir + amp_kk + amp_ew_1l);
     let sigma_scalar_bulk = to_cm2(amp_rad_bulk + amp_kk + amp_ew_1l);
-    let sigma_total_ir_cm2 = sigma_tree_z_eff_cm2 + sigma_scalar_ir;
-    let sigma_total_bulk_cm2 = sigma_tree_z_eff_cm2 + sigma_scalar_bulk;
+    let sigma_total_ir_cm2 = sigma_tree_z_upper_cm2 + sigma_scalar_ir;
+    let sigma_total_bulk_cm2 = sigma_tree_z_upper_cm2 + sigma_scalar_bulk;
 
     let lz_limit_cm2 = log_interp(m_dm_gev, lz_pts);
     DirectDetectionResult {
-        sigma_tree_z_eff_cm2,
+        f_rad_bulk,
+        sigma_tree_z_upper_cm2,
         sigma_radion_ir_cm2,
         sigma_radion_bulk_cm2,
         sigma_kk_grav_cm2,
@@ -644,7 +707,7 @@ fn eval_direct_detection(
         lz_ratio_bulk: sigma_total_bulk_cm2 / lz_limit_cm2,
         delta_m_crit_shm_kev: inelastic_delta_m_crit_kev(m_dm_gev, V_MAX_SHM_KM_S),
         delta_m_crit_cons_kev: inelastic_delta_m_crit_kev(m_dm_gev, V_MAX_CONS_KM_S),
-        shm_tail_fraction,
+        shm_kinematic_upper_bound,
     }
 }
 
@@ -816,8 +879,10 @@ fn solve_two_flavor_boltzmann_stiff(
         let src_cur = -cur.1 * (y_n - cur.0);
         let src_nxt = -nxt.1 * (y_n_next - nxt.0);
 
-        let rhs0 = (1.0 - h2 * cur.2) * y_tau - h2 * cur.3 * y_perp + h2 * eps_tau * (src_cur + src_nxt);
-        let rhs1 = -h2 * cur.4 * y_tau + (1.0 - h2 * cur.5) * y_perp + h2 * eps_perp * (src_cur + src_nxt);
+        let rhs0 = (1.0 - h2 * cur.2) * y_tau - h2 * cur.3 * y_perp
+            + h2 * eps_tau * (src_cur + src_nxt);
+        let rhs1 = -h2 * cur.4 * y_tau + (1.0 - h2 * cur.5) * y_perp
+            + h2 * eps_perp * (src_cur + src_nxt);
 
         let a00 = 1.0 + h2 * nxt.2;
         let a01 = h2 * nxt.3;
@@ -863,23 +928,27 @@ fn eval_two_flavor_leptogenesis(m1_gev: f64, k_tot: f64, p_tau: f64) -> Leptogen
     let w_tau = p_tau.sqrt();
     let w_perp = (1.0 - p_tau).sqrt();
 
-    // Unit-scale run at eps_alpha = sqrt(p_alpha) * 1.0 (saturated flavored direction)
-    // 4th-order Richardson extrapolation comparing (600, 1200) vs (1200, 2400) Crank-Nicolson grids
-    let (_, eta_600) = solve_two_flavor_boltzmann_stiff(k_tau, k_perp, w_tau, w_perp, m1_gev, m_bar_ev, true, 600);
-    let (_, eta_1200) = solve_two_flavor_boltzmann_stiff(k_tau, k_perp, w_tau, w_perp, m1_gev, m_bar_ev, true, 1200);
-    let (_, eta_2400) = solve_two_flavor_boltzmann_stiff(k_tau, k_perp, w_tau, w_perp, m1_gev, m_bar_ev, true, 2400);
+    let (_, eta_600) =
+        solve_two_flavor_boltzmann_stiff(k_tau, k_perp, w_tau, w_perp, m1_gev, m_bar_ev, true, 600);
+    let (_, eta_1200) = solve_two_flavor_boltzmann_stiff(
+        k_tau, k_perp, w_tau, w_perp, m1_gev, m_bar_ev, true, 1200,
+    );
+    let (_, eta_2400) = solve_two_flavor_boltzmann_stiff(
+        k_tau, k_perp, w_tau, w_perp, m1_gev, m_bar_ev, true, 2400,
+    );
     let r_600 = (4.0 * eta_1200 - eta_600) / 3.0;
     let eta_unit = (4.0 * eta_2400 - eta_1200) / 3.0;
     let richardson_rel_err = (eta_unit - r_600).abs() / eta_unit.max(1.0e-30);
 
-    // Required scale alpha_req such that eps_a = alpha_req * sqrt(p_a) produces PLANCK_ETA_B
+    // For same-sign flavored asymmetries (eps_tau, eps_perp > 0), the unflavored DI sum enforces
+    // |eps_1| = eps_tau + eps_perp = alpha * (sqrt(p_tau) + sqrt(1 - p_tau)) <= eps_DI^max.
     let alpha_req = PLANCK_ETA_B / eta_unit;
     let eps_total_required = alpha_req * (w_tau + w_perp);
     let total_cp_headroom = eps_di_max / eps_total_required;
     let flavored_di_headroom = eps_di_max / alpha_req;
 
-    // Achieved eta_B capped at flavored DI ceiling (alpha_max = eps_di_max)
-    let alpha_eff = alpha_req.min(eps_di_max);
+    let alpha_max_same_sign = eps_di_max / (w_tau + w_perp);
+    let alpha_eff = alpha_req.min(alpha_max_same_sign);
     let eta_b_achieved = alpha_eff * eta_unit;
 
     LeptogenesisResult {
@@ -890,49 +959,53 @@ fn eval_two_flavor_leptogenesis(m1_gev: f64, k_tot: f64, p_tau: f64) -> Leptogen
         flavored_di_headroom,
         eta_b_achieved,
         richardson_rel_err,
-        viable: flavored_di_headroom >= 1.0,
+        viable: total_cp_headroom >= 1.0,
     }
 }
 
 // =================================================================================================
-// PHYSICS KERNEL 6: BBN / CMB DELTA N_EFF & RADION DECAY LIFETIME
+// PHYSICS KERNEL 6: BBN / CMB DELTA N_EFF (RADION LIFETIME + NON-QCD THERMAL SCALAR CEILING)
 // =================================================================================================
 
 #[allow(dead_code)]
 #[derive(Clone, Debug)]
 struct DeltaNeffResult {
-    t_dec_alp_gev: f64,
+    t_dec_scalar_gev: f64,
     g_star_dec: f64,
-    delta_neff_alp: f64,
+    delta_neff_scalar_ceiling: f64,
     radion_lifetime_s: f64,
     delta_neff_radion: f64,
     delta_neff_total: f64,
     viable: bool,
 }
 
-fn eval_delta_neff(f_a_gev: f64, lambda_ir_gev: f64, m_rad_gev: f64, c_rad: f64) -> DeltaNeffResult {
-    // Thermal axion/ALP decoupling temperature via QCD gluon Primakoff scattering:
-    // T_dec ~ 100 GeV * (f_a / 1e9 GeV)^2 (Masso-Rota-Zsembinszki), smoothly capped below 100 MeV for low f_a.
-    let t_dec_alp_gev = (100.0 * (f_a_gev / 1.0e9).powi(2)).clamp(5.0e-3, 1.0e12);
-    let g_star_dec = sm_g_star(t_dec_alp_gev);
-    let delta_neff_alp = (4.0 / 7.0) * (10.75 / g_star_dec).powf(4.0 / 3.0);
+/// Evaluates BBN/CMB Delta N_eff in pure discrete Z_18 Nelson-Barr (no QCD axion):
+///   1. Radion decay lifetime tau_rad = hbar / Gamma_rad (must decay well before BBN, tau_rad << 0.1 s).
+///   2. Conservative thermal ceiling Delta N_eff = (4/7) * (10.75 / g_*(T_dec))^(4/3) for any single
+///      non-QCD light scalar decoupling at T_dec (0.02677 at g_* = 106.75; 0.0 if purely discrete).
+fn eval_delta_neff(
+    t_dec_scalar_gev: f64,
+    lambda_ir_gev: f64,
+    m_rad_gev: f64,
+    c_rad: f64,
+) -> DeltaNeffResult {
+    let g_star_dec = sm_g_star(t_dec_scalar_gev);
+    let delta_neff_scalar_ceiling = (4.0 / 7.0) * (10.75 / g_star_dec).powf(4.0 / 3.0);
 
-    // Radion decay width into SM gluons + gauge/Higgs: Gamma_rad ~ c_rad^2 * m_rad^3 / (8 pi Lambda_rad^2)
     let lambda_rad = 6.0_f64.sqrt() * lambda_ir_gev;
     let gamma_rad_gev = (c_rad * c_rad * m_rad_gev.powi(3)) / (8.0 * PI * lambda_rad * lambda_rad);
     let radion_lifetime_s = HBAR_GEV_S / gamma_rad_gev.max(1.0e-40);
 
-    // If m_rad < 10 MeV or tau_rad > 0.1 s, radion injects radiation into BBN; for m_rad >= 100 GeV it decays at 10^-22 s
     let delta_neff_radion = if m_rad_gev < 0.01 || radion_lifetime_s > 0.1 {
         0.5714
     } else {
         0.0
     };
-    let delta_neff_total = delta_neff_alp + delta_neff_radion;
+    let delta_neff_total = delta_neff_scalar_ceiling + delta_neff_radion;
     DeltaNeffResult {
-        t_dec_alp_gev,
+        t_dec_scalar_gev,
         g_star_dec,
-        delta_neff_alp,
+        delta_neff_scalar_ceiling,
         radion_lifetime_s,
         delta_neff_radion,
         delta_neff_total,
@@ -941,7 +1014,7 @@ fn eval_delta_neff(f_a_gev: f64, lambda_ir_gev: f64, m_rad_gev: f64, c_rad: f64)
 }
 
 // =================================================================================================
-// PHYSICS KERNEL 7: Z_18 NELSON-BARR 4x4 TREE DET + 1/2/3-LOOP STRONG-CP + Z_18 PQ QUALITY
+// PHYSICS KERNEL 7: UV-BRANE-SEQUESTERED Z_18 NELSON-BARR 4x4 TREE DET + 1/2/3-LOOP STRONG-CP
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug)]
@@ -964,7 +1037,10 @@ impl C64 {
         Self::new(self.re + o.re, self.im + o.im)
     }
     fn mul(self, o: Self) -> Self {
-        Self::new(self.re * o.re - self.im * o.im, self.re * o.im + self.im * o.re)
+        Self::new(
+            self.re * o.re - self.im * o.im,
+            self.re * o.im + self.im * o.re,
+        )
     }
     fn scale(self, s: f64) -> Self {
         Self::new(self.re * s, self.im * s)
@@ -1013,12 +1089,11 @@ fn det4_complex(m: &[[C64; 4]; 4]) -> C64 {
     sum
 }
 
-fn pv_f3(x: f64) -> f64 {
-    if (x - 1.0).abs() < 1.0e-5 {
-        return 1.0 / 6.0 - (x - 1.0) / 12.0;
-    }
-    let xm1 = x - 1.0;
-    ((x * x - 1.0) - 2.0 * x * x.ln()) / (2.0 * xm1.powi(3))
+/// UV-brane sequestering of the Nelson-Barr scalar Sigma from the IR-brane Higgs:
+/// lambda_{H Sigma}^{seq} = (Lambda_IR / m_Sigma)^2 / (16 pi^2), ensuring delta m_H^2 <= Lambda_IR^2 / (16 pi^2)^2.
+fn uv_sequestered_portal(lambda_ir_gev: f64, m_sigma_gev: f64) -> f64 {
+    let c16 = 1.0 / (16.0 * PI * PI);
+    c16 * (lambda_ir_gev / m_sigma_gev).powi(2)
 }
 
 #[derive(Clone, Debug)]
@@ -1031,31 +1106,59 @@ struct StrongCpResult {
     theta_3loop_rge: f64,
     theta_total_nb: f64,
     dn_e_cm: f64,
-    z18_pq_quality_delta_theta: f64,
+    lam_h_sigma_eff: f64,
+    delta_m_h_sq_gev2: f64,
+    higgs_naturalness_safe: bool,
     viable: bool,
 }
 
+/// Pure UV-brane-sequestered Nelson-Barr strong-CP audit (no contradictory QCD axion).
+/// Removes the unphysical 1/x double-suppression from theta_1loop (using Dine-Draper logarithmic
+/// scaling 1 + ln(1 + x) with x = (m_Sigma / M_D)^2) and checks Higgs-mass sequestering delta m_H^2.
 fn eval_strong_cp_nelson_barr_3loop(
     y_b: f64,
     lam_h_sigma: f64,
     m_sigma_over_md: f64,
     m_d_gev: f64,
-    f_a_gev: f64,
     break_triangular: bool,
 ) -> StrongCpResult {
     let z9 = |k: usize| C64::polar(1.0, 2.0 * PI * (k as f64) / 9.0);
-    let upper_leak = if break_triangular { z9(1) } else { C64::new(0.0, 0.0) };
+    let upper_leak = if break_triangular {
+        z9(1)
+    } else {
+        C64::new(0.0, 0.0)
+    };
     let mat: [[C64; 4]; 4] = [
-        [C64::new(1.0, 0.0), C64::new(0.25, 0.0), C64::new(0.0, 0.0), upper_leak],
-        [C64::new(0.25, 0.0), C64::new(2.0, 0.0), C64::new(0.5, 0.0), C64::new(0.0, 0.0)],
-        [C64::new(0.0, 0.0), C64::new(0.5, 0.0), C64::new(3.0, 0.0), C64::new(0.0, 0.0)],
-        [C64::new(1.0, 0.0), z9(2), z9(5), C64::new(4.5, 0.0)],
+        [
+            C64::new(1.0, 0.0),
+            C64::new(0.25, 0.0),
+            C64::new(0.0, 0.0),
+            upper_leak,
+        ],
+        [
+            C64::new(0.25, 0.0),
+            C64::new(2.0, 0.0),
+            C64::new(0.5, 0.0),
+            C64::new(0.0, 0.0),
+        ],
+        [
+            C64::new(0.0, 0.0),
+            C64::new(0.5, 0.0),
+            C64::new(3.0, 0.0),
+            C64::new(0.0, 0.0),
+        ],
+        [
+            C64::new(1.0, 0.0),
+            z9(2),
+            z9(5),
+            C64::new(4.5, 0.0),
+        ],
     ];
     let det = det4_complex(&mat);
     let theta_tree = det.im.atan2(det.re).abs();
 
     let phi9 = 0.5 * (4.0 * PI / 9.0).sin();
-    let x = 0.5 * m_sigma_over_md * m_sigma_over_md;
+    let x = m_sigma_over_md * m_sigma_over_md;
     let c16 = 1.0 / (16.0 * PI * PI);
     let y_b2 = y_b * y_b;
     let y_b4 = y_b2 * y_b2;
@@ -1063,16 +1166,16 @@ fn eval_strong_cp_nelson_barr_3loop(
     let y_t = 2.0_f64.sqrt() * M_T_GEV / V_EW_GEV;
     let y_bot = 2.0_f64.sqrt() * M_B_MZ_GEV / V_EW_GEV;
     let g_s2 = 4.0 * PI * ALPHA_S_MZ;
-    let f3 = pv_f3(x);
-    let lnx1 = (x + 1.0).ln();
+    let log_loop = 1.0 + (1.0 + x).ln();
 
-    let theta_1loop = c16 * lam_h_sigma * y_b2 * 0.5 * phi9 * f3;
-    let theta_2l_dd = c16 * c16 * y_b4 * 0.5 * phi9 * lnx1;
-    let theta_2l_yuk = c16 * c16 * (lam_h * lam_h + y_t * y_t * y_bot * y_bot) * y_b2 * phi9 * f3 * lnx1;
-    let theta_2l_qcd = c16 * c16 * y_b4 * y_bot * y_bot * g_s2 * phi9 * (lnx1 / x.max(1.0e-6));
+    // Dine-Draper 1-loop threshold: NO spurious 1/x suppression!
+    let theta_1loop = c16 * lam_h_sigma * y_b2 * phi9 * log_loop;
+    let theta_2l_dd = c16 * c16 * y_b4 * 0.5 * phi9 * log_loop;
+    let theta_2l_yuk =
+        c16 * c16 * (lam_h * lam_h + y_t * y_t * y_bot * y_bot) * y_b2 * phi9 * log_loop;
+    let theta_2l_qcd = c16 * c16 * y_b4 * y_bot * y_bot * g_s2 * phi9 * log_loop;
     let theta_2loop = theta_2l_dd + theta_2l_yuk + theta_2l_qcd;
 
-    // 3-loop RGE strong-CP running across [M_D, M_GUT] (Ellis-Gaillard / Dine-Draper):
     let rge_log = (M_GUT_GEV / m_d_gev.max(1.0e3)).max(1.0).ln();
     let theta_3loop_rge =
         c16.powi(3) * y_b2 * y_t * y_t * y_bot * y_bot * g_s2 * phi9 * rge_log * rge_log;
@@ -1080,19 +1183,14 @@ fn eval_strong_cp_nelson_barr_3loop(
     let theta_total_nb = theta_tree + theta_1loop + theta_2loop + theta_3loop_rge;
     let dn_e_cm = 1.5e-16 * theta_total_nb;
 
-    // Z_18 discrete PQ quality: Delta_theta_PQ = (f_a / M_Pl_red)^18 * M_Pl_red^4 / (m_pi^2 f_pi^2)
-    let log10_pq = 18.0 * (f_a_gev / M_PL_RED_GEV).log10()
-        + 4.0 * M_PL_RED_GEV.log10()
-        - (M_PI_GEV * M_PI_GEV * F_PI_GEV * F_PI_GEV).log10();
-    let z18_pq_quality_delta_theta = if log10_pq < -290.0 {
-        0.0
-    } else {
-        10.0_f64.powf(log10_pq)
-    };
+    // 1-loop Higgs mass shift from H-Sigma portal: delta m_H^2 = (lam_H_Sigma / 16 pi^2) * m_Sigma^2
+    let m_sigma_gev = m_sigma_over_md * m_d_gev;
+    let delta_m_h_sq_gev2 = c16 * lam_h_sigma * m_sigma_gev * m_sigma_gev;
+    let higgs_naturalness_safe = delta_m_h_sq_gev2 <= M_H_GEV * M_H_GEV;
 
     let viable = theta_total_nb < STRONG_CP_THETA_MAX
         && dn_e_cm < NEDM_BOUND_E_CM
-        && z18_pq_quality_delta_theta < STRONG_CP_THETA_MAX;
+        && higgs_naturalness_safe;
 
     StrongCpResult {
         tree_det_re: det.re,
@@ -1103,39 +1201,42 @@ fn eval_strong_cp_nelson_barr_3loop(
         theta_3loop_rge,
         theta_total_nb,
         dn_e_cm,
-        z18_pq_quality_delta_theta,
+        lam_h_sigma_eff: lam_h_sigma,
+        delta_m_h_sq_gev2,
+        higgs_naturalness_safe,
         viable,
     }
 }
 
 // =================================================================================================
-// JOINT 7-CONSTRAINT GLOBAL AUDIT POINT EVALUATOR
+// JOINT 8-CHECK EFT CONSISTENCY & PERTURBATIVITY AUDIT EVALUATOR
 // =================================================================================================
 
 #[derive(Clone, Debug)]
 struct JointPointInput {
     name: &'static str,
     classification: &'static str,
-    k_ew: f64,
+    is_discrete_shell: bool,
     lambda_ir_gev: f64,
     m_rad_gev: f64,
     c_rad: f64,
     m_dm_gev: f64,
     delta_m_kev: f64,
     m1_gev: f64,
-    f_a_gev: f64,
+    t_dec_scalar_gev: f64,
     y_b_nb: f64,
-    lam_h_sigma_nb: f64,
+    use_uv_sequestered_portal: bool,
+    lam_h_sigma_override: f64,
     m_sigma_over_md_nb: f64,
-    bkt_gluon_lift: f64, // 1.0 = bare J_0 KK-gluon; >= 1.59 = IR BKT lifted to match spin-2 graviton
-    use_warped_cs: bool,
 }
 
 #[derive(Clone, Debug)]
 struct JointPointReport {
     name: &'static str,
     classification: &'static str,
-    k_ew: f64,
+    is_discrete_shell: bool,
+    k_ew_derived: f64,
+    k_pi_r: f64,
     lambda_ir_gev: f64,
     m_rad_gev: f64,
     m_kk_grav_gev: f64,
@@ -1143,14 +1244,17 @@ struct JointPointReport {
     m_dm_gev: f64,
     delta_m_kev: f64,
     m1_gev: f64,
-    f_a_gev: f64,
-    // 7 constraints
+    t_dec_scalar_gev: f64,
+    // C1..C8 checks
     c1_lz_ratio_ir: f64,
     c1_lz_ratio_bulk: f64,
+    c1_f_rad_bulk: f64,
     c1_lz_pass: bool,
-    c2_s_oblique: f64,
+    c2_s_rs_oblique: f64,
+    c2_s_flat_oblique: f64,
     c2_t_oblique: f64,
-    c2_chi2_st: f64,
+    c2_chi2_st_rs: f64,
+    c2_chi2_st_flat: f64,
     c2_ew_pass: bool,
     c3_lhc_grav_pass: bool,
     c3_lhc_gluon_pass: bool,
@@ -1158,36 +1262,45 @@ struct JointPointReport {
     c4_delta_neff: f64,
     c4_neff_pass: bool,
     c5_theta_bar: f64,
-    c5_z18_pq_theta: f64,
+    c5_lam_h_sigma_eff: f64,
+    c5_delta_m_h_sq_gev2: f64,
+    c5_higgs_nat_safe: bool,
     c5_strong_cp_pass: bool,
     c6_omega_c_h2: f64,
     c6_chi2_omega: f64,
     c6_relic_pass: bool,
     c7_eta_b: f64,
-    c7_flavored_di_headroom: f64,
+    c7_chi2_eta: f64,
+    c7_total_cp_headroom: f64,
     c7_lepto_pass: bool,
-    // Joint summary & tuning
+    c8_gw_mrad_over_lambda_ir: f64,
+    c8_gw_l_times_eps: f64,
+    c8_gw_log10_vuv_vir_lhalf: f64,
+    c8_gw_perturbative_pass: bool,
+    // Honest summary (separate 2-dof chi2_ST + pass/fail counts + parameter count, NO chi2/7)
     constraints_passed: usize,
-    all_7_pass: bool,
-    joint_chi2: f64,
-    joint_dof: usize,
-    joint_chi2_per_dof: f64,
-    delta_bg_f800: f64,
+    all_8_pass: bool,
+    n_free_parameters: usize,
+    n_gaussian_observables: usize,
+    f_h_composite_gev: f64,
+    delta_bg_f_h: f64,
     delta_bg_lambda_ir: f64,
     delta_bg_top_loop: f64,
     delta_bg_gw_warp: f64,
 }
 
 fn evaluate_joint_point(inp: &JointPointInput, lz_pts: &[(f64, f64)]) -> JointPointReport {
+    let k_ew_derived = k_ew_from_lambda_ir(inp.lambda_ir_gev);
+    let k_pi_r = k_pi_r_from_lambda_ir(inp.lambda_ir_gev);
     let m_kk_grav_gev = BESSEL_J1_1 * inp.lambda_ir_gev;
-    let m_kk_gluon_gev = BESSEL_J0_1 * inp.lambda_ir_gev * inp.bkt_gluon_lift;
-    let m_kk_eff = m_kk_grav_gev.min(m_kk_gluon_gev);
+    let m_kk_gluon_gev = BESSEL_J0_1 * inp.lambda_ir_gev;
 
-    // C1: Live HEPData LZ 2024
+    // C1: Live HEPData LZ 2024 (with Baxter et al. 2021 SHM & RS1 bulk-gluon trace anomaly)
     let dd = eval_direct_detection(
         inp.m_dm_gev,
         inp.delta_m_kev,
         inp.lambda_ir_gev,
+        k_pi_r,
         inp.m_rad_gev,
         m_kk_grav_gev,
         inp.c_rad,
@@ -1195,36 +1308,37 @@ fn evaluate_joint_point(inp: &JointPointInput, lz_pts: &[(f64, f64)]) -> JointPo
     );
     let c1_lz_pass = dd.lz_ratio_ir < 1.0;
 
-    // C2: PDG 2024 Electroweak Oblique (S, T)
-    let obl = eval_oblique_st(m_kk_grav_gev, inp.lambda_ir_gev, inp.m_rad_gev, 0.25);
-    let (c2_s_oblique, c2_chi2_st) = if inp.use_warped_cs {
-        (obl.s_warped, obl.chi2_warped)
-    } else {
-        (obl.s_flat, obl.chi2_flat)
-    };
-    let c2_ew_pass = c2_chi2_st < CHI2_ST_95CL && obl.delta_g_bl < 2.0e-3;
+    // C2: PDG 2024 Electroweak Oblique (S, T) using true spin-1 m_kk_vec = j_{0,1} * Lambda_IR
+    //     and exact ADMS S_RS = 2 * pi * (v / Lambda_IR)^2 (2-dof chi2_ST < 5.9915).
+    let obl = eval_oblique_st(m_kk_gluon_gev, inp.lambda_ir_gev, k_pi_r, inp.m_rad_gev, 0.25);
+    let c2_ew_pass = obl.chi2_rs_warped < CHI2_ST_95CL && obl.delta_g_bl < 2.0e-3;
 
-    // C3: LHC direct KK-graviton & KK-gluon lower bound (> 4.2 TeV)
+    // C3: LHC direct KK-graviton & bare spin-1 KK-gluon lower bound (> 4.2 TeV, ghost-free)
     let c3_lhc_grav_pass = m_kk_grav_gev > LHC_MKK_LOWER_GEV;
     let c3_lhc_gluon_pass = m_kk_gluon_gev > LHC_MKK_LOWER_GEV;
     let c3_lhc_pass = c3_lhc_grav_pass && c3_lhc_gluon_pass;
 
-    // C4: BBN / CMB Delta N_eff < 0.28
-    let neff = eval_delta_neff(inp.f_a_gev, inp.lambda_ir_gev, inp.m_rad_gev, inp.c_rad);
+    // C4: BBN / CMB Delta N_eff < 0.28 (radion decay + non-QCD thermal scalar ceiling)
+    let neff = eval_delta_neff(inp.t_dec_scalar_gev, inp.lambda_ir_gev, inp.m_rad_gev, inp.c_rad);
     let c4_neff_pass = neff.viable;
 
-    // C5: Z_18 Nelson-Barr 3-loop Strong-CP + PQ quality < 10^-10
+    // C5: UV-brane-sequestered Z_18 Nelson-Barr 3-loop Strong-CP + Higgs naturalness
+    let m_sigma_gev = inp.m_sigma_over_md_nb * inp.m1_gev;
+    let lam_h_sigma_eff = if inp.use_uv_sequestered_portal {
+        uv_sequestered_portal(inp.lambda_ir_gev, m_sigma_gev)
+    } else {
+        inp.lam_h_sigma_override
+    };
     let cp = eval_strong_cp_nelson_barr_3loop(
         inp.y_b_nb,
-        inp.lam_h_sigma_nb,
+        lam_h_sigma_eff,
         inp.m_sigma_over_md_nb,
         inp.m1_gev,
-        inp.f_a_gev,
         false,
     );
     let c5_strong_cp_pass = cp.viable;
 
-    // C6: Planck 2018 Relic Density Omega_c h^2 = 0.1200 +/- 0.0012 (5-sigma tolerance / chi2 pull)
+    // C6: Planck 2018 Relic Density Omega_c h^2 = 0.1200 +/- 0.0012 (3-sigma pass)
     let (c6_omega_c_h2, _) = solve_2to2_freezeout(
         inp.m_dm_gev,
         doublet_sigma_v_gev_m2(inp.m_dm_gev),
@@ -1234,34 +1348,14 @@ fn evaluate_joint_point(inp: &JointPointInput, lz_pts: &[(f64, f64)]) -> JointPo
     let c6_chi2_omega = ((c6_omega_c_h2 - PLANCK_OMEGA_C_H2) / PLANCK_OMEGA_C_H2_SIGMA).powi(2);
     let c6_relic_pass = (c6_omega_c_h2 - PLANCK_OMEGA_C_H2).abs() <= 3.0 * PLANCK_OMEGA_C_H2_SIGMA;
 
-    // C7: 2-Flavor Leptogenesis at M_1 = M_PS (eta_B = 6.12e-10)
+    // C7: 2-Flavor Leptogenesis at M_1 = M_PS (same-sign total_cp_headroom >= 1.0)
     let lep = eval_two_flavor_leptogenesis(inp.m1_gev, 12.0, 0.25);
     let c7_chi2_eta = ((lep.eta_b_achieved - PLANCK_ETA_B) / PLANCK_ETA_B_SIGMA).powi(2);
     let c7_lepto_pass = lep.viable && c7_chi2_eta < 4.0;
 
-    // One-sided exclusion penalties for upper/lower bounds (0 when safely inside allowed region,
-    // Gaussian 90%/95% CL pull above threshold):
-    let chi2_lz = if dd.lz_ratio_ir <= 1.0 {
-        0.0
-    } else {
-        // 90% CL corresponds to Delta chi2 = 2.7055 at ratio = 1; quadratic excess above 1
-        2.7055 * (dd.lz_ratio_ir - 1.0).powi(2)
-    };
-    let chi2_lhc = if m_kk_eff >= LHC_MKK_LOWER_GEV {
-        0.0
-    } else {
-        3.8415 * ((LHC_MKK_LOWER_GEV - m_kk_eff) / (0.10 * LHC_MKK_LOWER_GEV)).powi(2)
-    };
-    let chi2_neff = if neff.delta_neff_total <= BBN_CMB_DELTA_NEFF_MAX {
-        0.0
-    } else {
-        3.8415 * ((neff.delta_neff_total - BBN_CMB_DELTA_NEFF_MAX) / 0.14).powi(2)
-    };
-    let chi2_cp = if cp.theta_total_nb <= STRONG_CP_THETA_MAX {
-        0.0
-    } else {
-        3.8415 * ((cp.theta_total_nb / STRONG_CP_THETA_MAX).min(1.0e8)).powi(2)
-    };
+    // C8: Goldberger-Wise small-backreaction perturbativity (m_rad / Lambda_IR <= 0.25)
+    let gw = eval_gw_backreaction(inp.m_rad_gev, inp.lambda_ir_gev, k_pi_r);
+    let c8_gw_perturbative_pass = gw.perturbative_pass;
 
     let flags = [
         c1_lz_pass,
@@ -1271,15 +1365,18 @@ fn evaluate_joint_point(inp: &JointPointInput, lz_pts: &[(f64, f64)]) -> JointPo
         c5_strong_cp_pass,
         c6_relic_pass,
         c7_lepto_pass,
+        c8_gw_perturbative_pass,
     ];
     let constraints_passed = flags.iter().filter(|&&b| b).count();
-    let joint_chi2 = c2_chi2_st + c6_chi2_omega + c7_chi2_eta + chi2_lz + chi2_lhc + chi2_neff + chi2_cp;
-    let joint_dof = 7usize;
+
+    let f_h_composite_gev = inp.lambda_ir_gev / G_STAR_COMPOSITE;
 
     JointPointReport {
         name: inp.name,
         classification: inp.classification,
-        k_ew: inp.k_ew,
+        is_discrete_shell: inp.is_discrete_shell,
+        k_ew_derived,
+        k_pi_r,
         lambda_ir_gev: inp.lambda_ir_gev,
         m_rad_gev: inp.m_rad_gev,
         m_kk_grav_gev,
@@ -1287,13 +1384,16 @@ fn evaluate_joint_point(inp: &JointPointInput, lz_pts: &[(f64, f64)]) -> JointPo
         m_dm_gev: inp.m_dm_gev,
         delta_m_kev: inp.delta_m_kev,
         m1_gev: inp.m1_gev,
-        f_a_gev: inp.f_a_gev,
+        t_dec_scalar_gev: inp.t_dec_scalar_gev,
         c1_lz_ratio_ir: dd.lz_ratio_ir,
         c1_lz_ratio_bulk: dd.lz_ratio_bulk,
+        c1_f_rad_bulk: dd.f_rad_bulk,
         c1_lz_pass,
-        c2_s_oblique,
+        c2_s_rs_oblique: obl.s_rs_warped,
+        c2_s_flat_oblique: obl.s_flat,
         c2_t_oblique: obl.t_1loop,
-        c2_chi2_st,
+        c2_chi2_st_rs: obl.chi2_rs_warped,
+        c2_chi2_st_flat: obl.chi2_flat,
         c2_ew_pass,
         c3_lhc_grav_pass,
         c3_lhc_gluon_pass,
@@ -1301,23 +1401,30 @@ fn evaluate_joint_point(inp: &JointPointInput, lz_pts: &[(f64, f64)]) -> JointPo
         c4_delta_neff: neff.delta_neff_total,
         c4_neff_pass,
         c5_theta_bar: cp.theta_total_nb,
-        c5_z18_pq_theta: cp.z18_pq_quality_delta_theta,
+        c5_lam_h_sigma_eff: cp.lam_h_sigma_eff,
+        c5_delta_m_h_sq_gev2: cp.delta_m_h_sq_gev2,
+        c5_higgs_nat_safe: cp.higgs_naturalness_safe,
         c5_strong_cp_pass,
         c6_omega_c_h2,
         c6_chi2_omega,
         c6_relic_pass,
         c7_eta_b: lep.eta_b_achieved,
-        c7_flavored_di_headroom: lep.flavored_di_headroom,
+        c7_chi2_eta,
+        c7_total_cp_headroom: lep.total_cp_headroom,
         c7_lepto_pass,
+        c8_gw_mrad_over_lambda_ir: gw.m_rad_over_lambda_ir,
+        c8_gw_l_times_eps: gw.l_times_eps,
+        c8_gw_log10_vuv_vir_lhalf: gw.log10_vuv_over_vir_at_l_half,
+        c8_gw_perturbative_pass,
         constraints_passed,
-        all_7_pass: constraints_passed == 7,
-        joint_chi2,
-        joint_dof,
-        joint_chi2_per_dof: joint_chi2 / (joint_dof as f64),
-        delta_bg_f800: barbieri_giudice_composite(800.0),
+        all_8_pass: constraints_passed == 8,
+        n_free_parameters: 9,
+        n_gaussian_observables: 4,
+        f_h_composite_gev,
+        delta_bg_f_h: barbieri_giudice_composite(f_h_composite_gev),
         delta_bg_lambda_ir: barbieri_giudice_composite(inp.lambda_ir_gev),
-        delta_bg_top_loop: barbieri_giudice_top_loop(m_kk_grav_gev),
-        delta_bg_gw_warp: barbieri_giudice_gw_warp(inp.k_ew),
+        delta_bg_top_loop: barbieri_giudice_top_loop(m_kk_gluon_gev),
+        delta_bg_gw_warp: barbieri_giudice_gw_warp(k_pi_r),
     }
 }
 
@@ -1361,7 +1468,12 @@ fn load_lz_2024_bundle(repo_root: &Path) -> (String, String, Vec<(f64, f64)>) {
         .get("points")
         .as_arr()
         .iter()
-        .map(|p| (p.get("m_dm_gev").as_f64(), p.get("sigma_si_90cl_cm2").as_f64()))
+        .map(|p| {
+            (
+                p.get("m_dm_gev").as_f64(),
+                p.get("sigma_si_90cl_cm2").as_f64(),
+            )
+        })
         .collect();
     assert_eq!(pts.len(), 26, "expected 26 LZ 2024 exclusion points");
     (bundle_sha, lz_prov_sha, pts)
@@ -1373,7 +1485,9 @@ fn serialize_benchmark(r: &JointPointReport) -> String {
             "    {{\n",
             "      \"name\": {},\n",
             "      \"classification\": {},\n",
-            "      \"k_ew\": {},\n",
+            "      \"is_discrete_shell\": {},\n",
+            "      \"k_ew_derived\": {},\n",
+            "      \"k_pi_r\": {},\n",
             "      \"lambda_ir_gev\": {},\n",
             "      \"m_rad_gev\": {},\n",
             "      \"m_kk_grav_gev\": {},\n",
@@ -1381,13 +1495,16 @@ fn serialize_benchmark(r: &JointPointReport) -> String {
             "      \"m_dm_gev\": {},\n",
             "      \"delta_m_kev\": {},\n",
             "      \"m1_gev\": {},\n",
-            "      \"f_a_gev\": {},\n",
+            "      \"t_dec_scalar_gev\": {},\n",
             "      \"c1_lz_ratio_ir\": {},\n",
             "      \"c1_lz_ratio_bulk\": {},\n",
+            "      \"c1_f_rad_bulk\": {},\n",
             "      \"c1_lz_pass\": {},\n",
-            "      \"c2_s_oblique\": {},\n",
+            "      \"c2_s_rs_oblique\": {},\n",
+            "      \"c2_s_flat_oblique\": {},\n",
             "      \"c2_t_oblique\": {},\n",
-            "      \"c2_chi2_st\": {},\n",
+            "      \"c2_chi2_st_rs\": {},\n",
+            "      \"c2_chi2_st_flat\": {},\n",
             "      \"c2_ew_pass\": {},\n",
             "      \"c3_lhc_grav_pass\": {},\n",
             "      \"c3_lhc_gluon_pass\": {},\n",
@@ -1395,20 +1512,27 @@ fn serialize_benchmark(r: &JointPointReport) -> String {
             "      \"c4_delta_neff\": {},\n",
             "      \"c4_neff_pass\": {},\n",
             "      \"c5_theta_bar\": {},\n",
-            "      \"c5_z18_pq_theta\": {},\n",
+            "      \"c5_lam_h_sigma_eff\": {},\n",
+            "      \"c5_delta_m_h_sq_gev2\": {},\n",
+            "      \"c5_higgs_nat_safe\": {},\n",
             "      \"c5_strong_cp_pass\": {},\n",
             "      \"c6_omega_c_h2\": {},\n",
             "      \"c6_chi2_omega\": {},\n",
             "      \"c6_relic_pass\": {},\n",
             "      \"c7_eta_b\": {},\n",
-            "      \"c7_flavored_di_headroom\": {},\n",
+            "      \"c7_chi2_eta\": {},\n",
+            "      \"c7_total_cp_headroom\": {},\n",
             "      \"c7_lepto_pass\": {},\n",
+            "      \"c8_gw_mrad_over_lambda_ir\": {},\n",
+            "      \"c8_gw_l_times_eps\": {},\n",
+            "      \"c8_gw_log10_vuv_vir_lhalf\": {},\n",
+            "      \"c8_gw_perturbative_pass\": {},\n",
             "      \"constraints_passed\": {},\n",
-            "      \"all_7_pass\": {},\n",
-            "      \"joint_chi2\": {},\n",
-            "      \"joint_dof\": {},\n",
-            "      \"joint_chi2_per_dof\": {},\n",
-            "      \"delta_bg_f800\": {},\n",
+            "      \"all_8_pass\": {},\n",
+            "      \"n_free_parameters\": {},\n",
+            "      \"n_gaussian_observables\": {},\n",
+            "      \"f_h_composite_gev\": {},\n",
+            "      \"delta_bg_f_h\": {},\n",
             "      \"delta_bg_lambda_ir\": {},\n",
             "      \"delta_bg_top_loop\": {},\n",
             "      \"delta_bg_gw_warp\": {}\n",
@@ -1416,7 +1540,9 @@ fn serialize_benchmark(r: &JointPointReport) -> String {
         ),
         escape_json_str(r.name),
         escape_json_str(r.classification),
-        fmt_num(r.k_ew),
+        r.is_discrete_shell,
+        fmt_num(r.k_ew_derived),
+        fmt_num(r.k_pi_r),
         fmt_num(r.lambda_ir_gev),
         fmt_num(r.m_rad_gev),
         fmt_num(r.m_kk_grav_gev),
@@ -1424,13 +1550,16 @@ fn serialize_benchmark(r: &JointPointReport) -> String {
         fmt_num(r.m_dm_gev),
         fmt_num(r.delta_m_kev),
         fmt_num(r.m1_gev),
-        fmt_num(r.f_a_gev),
+        fmt_num(r.t_dec_scalar_gev),
         fmt_num(r.c1_lz_ratio_ir),
         fmt_num(r.c1_lz_ratio_bulk),
+        fmt_num(r.c1_f_rad_bulk),
         r.c1_lz_pass,
-        fmt_num(r.c2_s_oblique),
+        fmt_num(r.c2_s_rs_oblique),
+        fmt_num(r.c2_s_flat_oblique),
         fmt_num(r.c2_t_oblique),
-        fmt_num(r.c2_chi2_st),
+        fmt_num(r.c2_chi2_st_rs),
+        fmt_num(r.c2_chi2_st_flat),
         r.c2_ew_pass,
         r.c3_lhc_grav_pass,
         r.c3_lhc_gluon_pass,
@@ -1438,45 +1567,130 @@ fn serialize_benchmark(r: &JointPointReport) -> String {
         fmt_num(r.c4_delta_neff),
         r.c4_neff_pass,
         fmt_num(r.c5_theta_bar),
-        fmt_num(r.c5_z18_pq_theta),
+        fmt_num(r.c5_lam_h_sigma_eff),
+        fmt_num(r.c5_delta_m_h_sq_gev2),
+        r.c5_higgs_nat_safe,
         r.c5_strong_cp_pass,
         fmt_num(r.c6_omega_c_h2),
         fmt_num(r.c6_chi2_omega),
         r.c6_relic_pass,
         fmt_num(r.c7_eta_b),
-        fmt_num(r.c7_flavored_di_headroom),
+        fmt_num(r.c7_chi2_eta),
+        fmt_num(r.c7_total_cp_headroom),
         r.c7_lepto_pass,
+        fmt_num(r.c8_gw_mrad_over_lambda_ir),
+        fmt_num(r.c8_gw_l_times_eps),
+        fmt_num(r.c8_gw_log10_vuv_vir_lhalf),
+        r.c8_gw_perturbative_pass,
         r.constraints_passed,
-        r.all_7_pass,
-        fmt_num(r.joint_chi2),
-        r.joint_dof,
-        fmt_num(r.joint_chi2_per_dof),
-        fmt_num(r.delta_bg_f800),
+        r.all_8_pass,
+        r.n_free_parameters,
+        r.n_gaussian_observables,
+        fmt_num(r.f_h_composite_gev),
+        fmt_num(r.delta_bg_f_h),
         fmt_num(r.delta_bg_lambda_ir),
         fmt_num(r.delta_bg_top_loop),
         fmt_num(r.delta_bg_gw_warp),
     )
 }
 
+fn solve_lambda_ir_pdg_floor(use_rs_warped: bool) -> f64 {
+    let mut lo = 500.0;
+    let mut hi = 6000.0;
+    for _ in 0..50 {
+        let mid = 0.5 * (lo + hi);
+        let k_pi_r = k_pi_r_from_lambda_ir(mid);
+        let m_vec = BESSEL_J0_1 * mid;
+        // Evaluate at perturbative radion m_rad = 0.2 * Lambda_IR
+        let obl = eval_oblique_st(m_vec, mid, k_pi_r, 0.2 * mid, 0.25);
+        let chi2 = if use_rs_warped {
+            obl.chi2_rs_warped
+        } else {
+            obl.chi2_flat
+        };
+        if chi2 > CHI2_ST_95CL {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
+}
+
+fn parse_cli() -> (String, PathBuf) {
+    let args: Vec<String> = env::args().collect();
+    let mut mode = "full".to_string();
+    let mut out_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("results-full.json");
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--smoke" => {
+                mode = "smoke".to_string();
+            }
+            "--mode" => {
+                if let Some(val) = args.get(i + 1) {
+                    mode = val.clone();
+                    i += 1;
+                }
+            }
+            "--out" => {
+                if let Some(val) = args.get(i + 1) {
+                    out_path = PathBuf::from(val);
+                    i += 1;
+                }
+            }
+            arg if arg.starts_with("--mode=") => {
+                mode = arg["--mode=".len()..].to_string();
+            }
+            arg if arg.starts_with("--out=") => {
+                out_path = PathBuf::from(&arg["--out=".len()..]);
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    (mode, out_path)
+}
+
 fn main() {
     let t0 = Instant::now();
+    let (mode, out_path) = parse_cli();
     let repo_root = find_repo_root();
     let (bundle_sha, lz_prov_sha, lz_pts) = load_lz_2024_bundle(&repo_root);
 
     // 1. Pin exact Planck 2018 thermal relic mass for the inelastic pseudo-Dirac doublet
     let (m_dm_star, om_star, x_f_star) = solve_doublet_mass_for_planck_relic(500.0);
-    let lam_ir_20 = lambda_ir_at_k(20.0);
     let lam_ir_19 = lambda_ir_at_k(19.0);
+    let lam_ir_20 = lambda_ir_at_k(20.0);
     let lam_ir_21 = lambda_ir_at_k(21.0);
+    let k_pi_r_19 = k_pi_r_from_lambda_ir(lam_ir_19);
+    let k_pi_r_20 = k_pi_r_from_lambda_ir(lam_ir_20);
 
-    // 2. Exact LZ 2024 stiff-radion lower floor at k_EW = 20, m_DM = m_dm_star, delta_m = 500 keV, c_rad = 1.0
-    let solve_m_rad_floor = |use_ir: bool| -> f64 {
-        let mut lo = 100.0;
+    // 2. Exact PDG 2024 spin-1 oblique Lambda_IR lower floors (RS1 S_RS = 2 pi (v/Lambda_IR)^2 and flat SILH)
+    let lam_ir_min_pdg_rs = solve_lambda_ir_pdg_floor(true);
+    let lam_ir_min_pdg_flat = solve_lambda_ir_pdg_floor(false);
+
+    // 3. Exact LZ 2024 radion mass lower floors at k_EW = 20 and k_EW = 19
+    let solve_m_rad_floor = |lam_ir: f64, k_pi_r: f64, use_ir: bool| -> f64 {
+        let mut lo = 10.0;
         let mut hi = 3000.0;
-        for _ in 0..46 {
+        for _ in 0..48 {
             let mid = 0.5 * (lo + hi);
-            let dd = eval_direct_detection(m_dm_star, 500.0, lam_ir_20, mid, BESSEL_J1_1 * lam_ir_20, 1.0, &lz_pts);
-            let ratio = if use_ir { dd.lz_ratio_ir } else { dd.lz_ratio_bulk };
+            let dd = eval_direct_detection(
+                m_dm_star,
+                500.0,
+                lam_ir,
+                k_pi_r,
+                mid,
+                BESSEL_J1_1 * lam_ir,
+                1.0,
+                &lz_pts,
+            );
+            let ratio = if use_ir {
+                dd.lz_ratio_ir
+            } else {
+                dd.lz_ratio_bulk
+            };
             if ratio > 1.0 {
                 lo = mid;
             } else {
@@ -1485,163 +1699,175 @@ fn main() {
         }
         0.5 * (lo + hi)
     };
-    let m_rad_min_ir_gev = solve_m_rad_floor(true);
-    let m_rad_min_bulk_gev = solve_m_rad_floor(false);
+    let m_rad_min_ir_k20_gev = solve_m_rad_floor(lam_ir_20, k_pi_r_20, true);
+    let m_rad_min_bulk_k20_gev = solve_m_rad_floor(lam_ir_20, k_pi_r_20, false);
+    let m_rad_min_ir_k19_gev = solve_m_rad_floor(lam_ir_19, k_pi_r_19, true);
+    let m_rad_min_bulk_k19_gev = solve_m_rad_floor(lam_ir_19, k_pi_r_19, false);
 
-    // 3. Exact 9 named joint benchmarks (ruled-out corners vs surviving windows)
+    // 4. Exact 10 named joint benchmarks:
+    //    8 excluded corners (including Window A k=20 and Window B 1,800 GeV!),
+    //    1 continuous non-discrete EFT boundary reference (Lambda_IR = 2,700 GeV),
+    //    1 surviving exact discrete {3,4,3,4} perturbative RS1/GW window (Window C, k_EW = 19).
     let benchmark_inputs = vec![
         JointPointInput {
             name: "ruled_out_minimal_k20_light_radion_elastic_dirac",
             classification: "excluded_corner",
-            k_ew: 20.0,
+            is_discrete_shell: true,
             lambda_ir_gev: lam_ir_20,
             m_rad_gev: 169.3,
             c_rad: 1.0,
             m_dm_gev: m_dm_star,
             delta_m_kev: 0.0,
             m1_gev: M_PS_GEV,
-            f_a_gev: 1.0e12,
+            t_dec_scalar_gev: 1.0e5,
             y_b_nb: 1.0e-3,
-            lam_h_sigma_nb: 1.0e-4,
-            m_sigma_over_md_nb: 1.0e3,
-            bkt_gluon_lift: 1.0,
-            use_warped_cs: false,
+            use_uv_sequestered_portal: true,
+            lam_h_sigma_override: 0.0,
+            m_sigma_over_md_nb: 1.0,
         },
         JointPointInput {
             name: "ruled_out_light_radion_inelastic_500kev",
             classification: "excluded_corner",
-            k_ew: 20.0,
+            is_discrete_shell: true,
             lambda_ir_gev: lam_ir_20,
             m_rad_gev: 169.3,
             c_rad: 1.0,
             m_dm_gev: m_dm_star,
             delta_m_kev: 500.0,
             m1_gev: M_PS_GEV,
-            f_a_gev: 1.0e12,
+            t_dec_scalar_gev: 1.0e5,
             y_b_nb: 1.0e-3,
-            lam_h_sigma_nb: 1.0e-4,
-            m_sigma_over_md_nb: 1.0e3,
-            bkt_gluon_lift: 1.6,
-            use_warped_cs: false,
+            use_uv_sequestered_portal: true,
+            lam_h_sigma_override: 0.0,
+            m_sigma_over_md_nb: 1.0,
         },
         JointPointInput {
             name: "ruled_out_stiff_radion_insufficient_200kev_split",
             classification: "excluded_corner",
-            k_ew: 20.0,
-            lambda_ir_gev: lam_ir_20,
-            m_rad_gev: 1_200.0,
+            is_discrete_shell: true,
+            lambda_ir_gev: lam_ir_19,
+            m_rad_gev: 1_430.0,
             c_rad: 1.0,
             m_dm_gev: m_dm_star,
             delta_m_kev: 200.0,
             m1_gev: M_PS_GEV,
-            f_a_gev: 1.0e12,
+            t_dec_scalar_gev: 1.0e5,
             y_b_nb: 1.0e-3,
-            lam_h_sigma_nb: 1.0e-4,
-            m_sigma_over_md_nb: 1.0e3,
-            bkt_gluon_lift: 1.6,
-            use_warped_cs: false,
+            use_uv_sequestered_portal: true,
+            lam_h_sigma_override: 0.0,
+            m_sigma_over_md_nb: 1.0,
         },
         JointPointInput {
             name: "ruled_out_bulk_j0_kk_dm_k20_overclosed",
             classification: "excluded_corner",
-            k_ew: 20.0,
+            is_discrete_shell: true,
             lambda_ir_gev: lam_ir_20,
             m_rad_gev: 1_200.0,
             c_rad: 1.0,
             m_dm_gev: BESSEL_J0_1 * lam_ir_20,
             delta_m_kev: 500.0,
             m1_gev: M_PS_GEV,
-            f_a_gev: 1.0e12,
+            t_dec_scalar_gev: 1.0e5,
             y_b_nb: 1.0e-3,
-            lam_h_sigma_nb: 1.0e-4,
-            m_sigma_over_md_nb: 1.0e3,
-            bkt_gluon_lift: 1.0,
-            use_warped_cs: false,
+            use_uv_sequestered_portal: true,
+            lam_h_sigma_override: 0.0,
+            m_sigma_over_md_nb: 1.0,
         },
         JointPointInput {
             name: "ruled_out_k21_lhc_and_oblique_failure",
             classification: "excluded_corner",
-            k_ew: 21.0,
+            is_discrete_shell: true,
             lambda_ir_gev: lam_ir_21,
-            m_rad_gev: 1_200.0,
+            m_rad_gev: 50.0,
             c_rad: 1.0,
             m_dm_gev: m_dm_star,
             delta_m_kev: 500.0,
             m1_gev: M_PS_GEV,
-            f_a_gev: 1.0e12,
+            t_dec_scalar_gev: 1.0e5,
             y_b_nb: 1.0e-3,
-            lam_h_sigma_nb: 1.0e-4,
-            m_sigma_over_md_nb: 1.0e3,
-            bkt_gluon_lift: 1.0,
-            use_warped_cs: false,
+            use_uv_sequestered_portal: true,
+            lam_h_sigma_override: 0.0,
+            m_sigma_over_md_nb: 1.0,
         },
         JointPointInput {
-            name: "ruled_out_unsequestered_nelson_barr_and_late_alp",
+            name: "ruled_out_unsequestered_nelson_barr_late_scalar_sub_di",
             classification: "excluded_corner",
-            k_ew: 20.0,
-            lambda_ir_gev: lam_ir_20,
-            m_rad_gev: 1_200.0,
+            is_discrete_shell: true,
+            lambda_ir_gev: lam_ir_19,
+            m_rad_gev: 1_430.0,
             c_rad: 1.0,
             m_dm_gev: m_dm_star,
             delta_m_kev: 500.0,
             m1_gev: 1.0e8,
-            f_a_gev: 1.0e5,
+            t_dec_scalar_gev: 1.0e-2,
             y_b_nb: 1.0,
-            lam_h_sigma_nb: 0.1,
-            m_sigma_over_md_nb: 2.0_f64.sqrt(),
-            bkt_gluon_lift: 1.6,
-            use_warped_cs: false,
+            use_uv_sequestered_portal: false,
+            lam_h_sigma_override: 0.1,
+            m_sigma_over_md_nb: 1.0,
         },
         JointPointInput {
-            name: "surviving_window_a_k20_stiff_radion_bkt_silh",
-            classification: "surviving_window",
-            k_ew: 20.0,
+            name: "excluded_window_a_k20_spin1_st_gluon_and_gw_failure",
+            classification: "excluded_corner",
+            is_discrete_shell: true,
             lambda_ir_gev: lam_ir_20,
             m_rad_gev: 1_200.0,
             c_rad: 1.0,
             m_dm_gev: m_dm_star,
             delta_m_kev: 500.0,
             m1_gev: M_PS_GEV,
-            f_a_gev: 1.0e12,
+            t_dec_scalar_gev: 1.0e5,
             y_b_nb: 1.0e-3,
-            lam_h_sigma_nb: 1.0e-4,
-            m_sigma_over_md_nb: 1.0e3,
-            bkt_gluon_lift: 1.6,
-            use_warped_cs: false,
+            use_uv_sequestered_portal: true,
+            lam_h_sigma_override: 0.0,
+            m_sigma_over_md_nb: 1.0,
         },
         JointPointInput {
-            name: "surviving_window_b_lifted_ir_1800_no_bkt_warped_st",
-            classification: "surviving_window",
-            k_ew: 20.0,
+            name: "excluded_window_b_1800gev_spin1_st_and_gw_failure",
+            classification: "excluded_corner",
+            is_discrete_shell: false,
             lambda_ir_gev: 1_800.0,
             m_rad_gev: 1_500.0,
             c_rad: 1.0,
             m_dm_gev: m_dm_star,
             delta_m_kev: 500.0,
             m1_gev: M_PS_GEV,
-            f_a_gev: 1.0e12,
+            t_dec_scalar_gev: 1.0e5,
             y_b_nb: 1.0e-3,
-            lam_h_sigma_nb: 1.0e-4,
-            m_sigma_over_md_nb: 1.0e3,
-            bkt_gluon_lift: 1.0,
-            use_warped_cs: true,
+            use_uv_sequestered_portal: true,
+            lam_h_sigma_override: 0.0,
+            m_sigma_over_md_nb: 1.0,
         },
         JointPointInput {
-            name: "surviving_window_c_k19_heavy_throat_high_tuning",
-            classification: "surviving_window",
-            k_ew: 19.0,
+            name: "continuous_eft_boundary_2700gev_non_discrete",
+            classification: "continuous_non_discrete_boundary",
+            is_discrete_shell: false,
+            lambda_ir_gev: 2_700.0,
+            m_rad_gev: 600.0,
+            c_rad: 1.0,
+            m_dm_gev: m_dm_star,
+            delta_m_kev: 500.0,
+            m1_gev: M_PS_GEV,
+            t_dec_scalar_gev: 1.0e5,
+            y_b_nb: 1.0e-3,
+            use_uv_sequestered_portal: true,
+            lam_h_sigma_override: 0.0,
+            m_sigma_over_md_nb: 1.0,
+        },
+        JointPointInput {
+            name: "surviving_window_c_k19_discrete_perturbative_gw",
+            classification: "surviving_discrete_window",
+            is_discrete_shell: true,
             lambda_ir_gev: lam_ir_19,
             m_rad_gev: 1_430.0,
             c_rad: 1.0,
             m_dm_gev: m_dm_star,
             delta_m_kev: 500.0,
             m1_gev: M_PS_GEV,
-            f_a_gev: 1.0e12,
+            t_dec_scalar_gev: 1.0e5,
             y_b_nb: 1.0e-3,
-            lam_h_sigma_nb: 1.0e-4,
-            m_sigma_over_md_nb: 1.0e3,
-            bkt_gluon_lift: 1.0,
-            use_warped_cs: true,
+            use_uv_sequestered_portal: true,
+            lam_h_sigma_override: 0.0,
+            m_sigma_over_md_nb: 1.0,
         },
     ];
 
@@ -1650,61 +1876,119 @@ fn main() {
         .map(|inp| evaluate_joint_point(inp, &lz_pts))
         .collect();
 
-    // 4. Coupled 2D (m_rad, delta_m) scan at k_EW = 20 and 1D Lambda_IR tuning-vs-oblique trade-off scan
+    // 5. Coupled 2D (m_rad, delta_m) scan at k_EW = 20 and k_EW = 19
     let m_rad_grid = [169.3, 245.0, 350.0, 500.0, 750.0, 1000.0, 1200.0, 1430.0, 2000.0];
-    let delta_m_grid = [0.0, 0.4222, 100.0, 200.0, 300.0, 368.5, 400.0, 500.0, 600.0];
+    let delta_m_grid = [0.0, 0.4222, 100.0, 200.0, 300.0, 385.8, 400.0, 500.0, 600.0];
     let mut scan_total = 0usize;
-    let mut scan_passing = 0usize;
+    let mut scan_k20_lz_passing = 0usize;
+    let mut scan_k19_lz_and_gw_passing = 0usize;
     for &mr in &m_rad_grid {
         for &dm in &delta_m_grid {
             scan_total += 1;
-            let dd = eval_direct_detection(m_dm_star, dm, lam_ir_20, mr, BESSEL_J1_1 * lam_ir_20, 1.0, &lz_pts);
-            if dd.lz_ratio_ir < 1.0 {
-                scan_passing += 1;
+            let dd20 = eval_direct_detection(
+                m_dm_star,
+                dm,
+                lam_ir_20,
+                k_pi_r_20,
+                mr,
+                BESSEL_J1_1 * lam_ir_20,
+                1.0,
+                &lz_pts,
+            );
+            if dd20.lz_ratio_ir < 1.0 {
+                scan_k20_lz_passing += 1;
+            }
+            let dd19 = eval_direct_detection(
+                m_dm_star,
+                dm,
+                lam_ir_19,
+                k_pi_r_19,
+                mr,
+                BESSEL_J1_1 * lam_ir_19,
+                1.0,
+                &lz_pts,
+            );
+            let gw19 = eval_gw_backreaction(mr, lam_ir_19, k_pi_r_19);
+            if dd19.lz_ratio_ir < 1.0 && gw19.perturbative_pass {
+                scan_k19_lz_and_gw_passing += 1;
             }
         }
     }
 
-    // 5. Delta m inelastic phase-space scan at m_DM = m_dm_star, m_rad = 1,200 GeV, k_EW = 20
+    // 6. Delta m inelastic phase-space scan at m_DM = m_dm_star, k_EW = 19 (m_rad = 1,430 GeV)
     let mut delta_m_scan_json = Vec::new();
-    for &dm in &[0.0, 0.4222, 100.0, 200.0, 300.0, 368.53, 400.0, 442.17, 500.0] {
-        let dd = eval_direct_detection(m_dm_star, dm, lam_ir_20, 1_200.0, BESSEL_J1_1 * lam_ir_20, 1.0, &lz_pts);
+    for &dm in &[0.0, 0.4222, 100.0, 200.0, 300.0, 385.84, 400.0, 442.17, 500.0] {
+        let dd = eval_direct_detection(
+            m_dm_star,
+            dm,
+            lam_ir_19,
+            k_pi_r_19,
+            1_430.0,
+            BESSEL_J1_1 * lam_ir_19,
+            1.0,
+            &lz_pts,
+        );
         delta_m_scan_json.push(format!(
-            "    {{\"delta_m_kev\": {}, \"shm_tail_fraction\": {}, \"sigma_total_ir_cm2\": {}, \"lz_ratio_ir\": {}, \"lz_pass\": {}}}",
+            "    {{\"delta_m_kev\": {}, \"shm_kinematic_upper_bound\": {}, \"sigma_total_ir_cm2\": {}, \"lz_ratio_ir\": {}, \"lz_pass\": {}}}",
             fmt_num(dm),
-            fmt_num(dd.shm_tail_fraction),
+            fmt_num(dd.shm_kinematic_upper_bound),
             fmt_num(dd.sigma_total_ir_cm2),
             fmt_num(dd.lz_ratio_ir),
             dd.lz_ratio_ir < 1.0
         ));
     }
 
-    // 6. Lambda_IR trade-off scan (tuning vs LHC KK-gluon vs warped S/T)
+    // 7. Lambda_IR trade-off scan (tuning vs bare KK-gluon vs true spin-1 ADMS S_RS & flat S)
     let mut ir_tradeoff_json = Vec::new();
-    for &lam_ir in &[500.0, 1000.0, lam_ir_20, 1500.0, 1746.5, 1800.0, 2500.0, lam_ir_19] {
+    for &lam_ir in &[
+        500.0,
+        1_000.0,
+        lam_ir_20,
+        1_800.0,
+        2_500.0,
+        lam_ir_min_pdg_rs,
+        2_700.0,
+        lam_ir_19,
+    ] {
+        let k_eff = k_ew_from_lambda_ir(lam_ir);
+        let k_pi_r = k_pi_r_from_lambda_ir(lam_ir);
         let m_grav = BESSEL_J1_1 * lam_ir;
         let m_gluon = BESSEL_J0_1 * lam_ir;
-        let obl = eval_oblique_st(m_grav, lam_ir, 1_200.0, 0.25);
+        let obl = eval_oblique_st(m_gluon, lam_ir, k_pi_r, 0.20 * lam_ir, 0.25);
         ir_tradeoff_json.push(format!(
-            "    {{\"lambda_ir_gev\": {}, \"m_kk_grav_gev\": {}, \"m_kk_gluon_bare_gev\": {}, \"chi2_st_flat\": {}, \"chi2_st_warped\": {}, \"delta_bg_lambda_ir\": {}, \"delta_bg_top_loop\": {}}}",
+            "    {{\"lambda_ir_gev\": {}, \"k_ew_derived\": {}, \"m_kk_grav_gev\": {}, \"m_kk_gluon_bare_gev\": {}, \"s_rs_warped\": {}, \"t_1loop\": {}, \"chi2_st_flat\": {}, \"chi2_st_rs_warped\": {}, \"delta_bg_f_h\": {}, \"delta_bg_lambda_ir\": {}, \"delta_bg_top_loop\": {}}}",
             fmt_num(lam_ir),
+            fmt_num(k_eff),
             fmt_num(m_grav),
             fmt_num(m_gluon),
+            fmt_num(obl.s_rs_warped),
+            fmt_num(obl.t_1loop),
             fmt_num(obl.chi2_flat),
-            fmt_num(obl.chi2_warped),
+            fmt_num(obl.chi2_rs_warped),
+            fmt_num(barbieri_giudice_composite(lam_ir / G_STAR_COMPOSITE)),
             fmt_num(barbieri_giudice_composite(lam_ir)),
-            fmt_num(barbieri_giudice_top_loop(m_grav))
+            fmt_num(barbieri_giudice_top_loop(m_gluon)),
         ));
     }
 
-    // 7. Standalone precision diagnostics (custodial negative control, 2-flavor leptogenesis, 3-loop NB)
-    let obl_k20 = eval_oblique_st(BESSEL_J1_1 * lam_ir_20, lam_ir_20, 1_200.0, 0.25);
+    // 8. Standalone precision diagnostics (at k_EW = 19 surviving shell + k_EW = 20 spin-1 exclusion)
+    let obl_k20 = eval_oblique_st(BESSEL_J0_1 * lam_ir_20, lam_ir_20, k_pi_r_20, 1_200.0, 0.25);
+    let obl_1800 = eval_oblique_st(
+        BESSEL_J0_1 * 1_800.0,
+        1_800.0,
+        k_pi_r_from_lambda_ir(1_800.0),
+        1_500.0,
+        0.25,
+    );
+    let obl_k19 = eval_oblique_st(BESSEL_J0_1 * lam_ir_19, lam_ir_19, k_pi_r_19, 1_430.0, 0.25);
     let lep_mps = eval_two_flavor_leptogenesis(M_PS_GEV, 12.0, 0.25);
-    let lep_zero_cp = solve_two_flavor_boltzmann_stiff(3.0, 9.0, 0.0, 0.0, M_PS_GEV, 0.0508, true, 600);
-    let cp_safe = eval_strong_cp_nelson_barr_3loop(1.0e-3, 1.0e-4, 1.0e3, M_PS_GEV, 1.0e12, false);
-    let cp_leak = eval_strong_cp_nelson_barr_3loop(1.0e-3, 1.0e-4, 1.0e3, M_PS_GEV, 1.0e12, true);
-    let neff_safe = eval_delta_neff(1.0e12, lam_ir_20, 1_200.0, 1.0);
-    let neff_late = eval_delta_neff(1.0e5, lam_ir_20, 1_200.0, 1.0);
+    let lep_zero_cp =
+        solve_two_flavor_boltzmann_stiff(3.0, 9.0, 0.0, 0.0, M_PS_GEV, 0.0508, true, 600);
+    let lam_seq_k19 = uv_sequestered_portal(lam_ir_19, M_PS_GEV);
+    let cp_safe = eval_strong_cp_nelson_barr_3loop(1.0e-3, lam_seq_k19, 1.0, M_PS_GEV, false);
+    let cp_leak = eval_strong_cp_nelson_barr_3loop(1.0e-3, lam_seq_k19, 1.0, M_PS_GEV, true);
+    let neff_safe = eval_delta_neff(1.0e5, lam_ir_19, 1_430.0, 1.0);
+    let neff_late = eval_delta_neff(1.0e-2, lam_ir_19, 1_430.0, 1.0);
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
@@ -1717,38 +2001,59 @@ fn main() {
     let json = format!(
         concat!(
             "{{\n",
-            "  \"schema\": \"vibe-warp-hierarchy-moduli-and-eft-closure-v1\",\n",
+            "  \"schema\": \"vibe-warp-hierarchy-moduli-and-eft-closure-v2\",\n",
+            "  \"mode\": {},\n",
             "  \"bundle1_sha256\": {},\n",
             "  \"lz_2024_provenance_sha256\": {},\n",
             "  \"elapsed_ms\": {},\n",
+            "  \"shm_model\": \"Baxter-2021-LZ-2024 (v0=238, vE=250, vesc=544, vmax=794 km/s; eta(vmin*)/eta(0) conservative kinematic upper bound)\",\n",
+            "  \"strong_cp_model\": \"UV-brane-sequestered discrete Z_18 Nelson-Barr (no QCD axion)\",\n",
             "  \"warp_anchors\": {{\n",
             "    \"lambda_horo\": {},\n",
             "    \"eta_0\": {},\n",
             "    \"lambda_ir_k19_gev\": {},\n",
             "    \"lambda_ir_k20_gev\": {},\n",
             "    \"lambda_ir_k21_gev\": {},\n",
+            "    \"m_kk_grav_k19_gev\": {},\n",
+            "    \"m_kk_gluon_bare_k19_gev\": {},\n",
             "    \"m_kk_grav_k20_gev\": {},\n",
             "    \"m_kk_gluon_bare_k20_gev\": {},\n",
             "    \"lambda_ir_min_for_bare_gluon_4200_gev\": {},\n",
+            "    \"lambda_ir_min_for_pdg_st_rs_gev\": {},\n",
+            "    \"lambda_ir_min_for_pdg_st_flat_gev\": {},\n",
             "    \"m_dm_planck_relic_gev\": {},\n",
             "    \"omega_c_h2_at_m_dm_star\": {},\n",
             "    \"x_f_at_m_dm_star\": {},\n",
-            "    \"delta_m_crit_shm_kev\": {},\n",
-            "    \"delta_m_crit_cons_kev\": {},\n",
-            "    \"m_rad_lz_floor_ir_brane_gev\": {},\n",
-            "    \"m_rad_lz_floor_bulk_sm_gev\": {},\n",
+            "    \"delta_m_crit_shm_baxter_kev\": {},\n",
+            "    \"delta_m_crit_cons_850_kev\": {},\n",
+            "    \"m_rad_lz_floor_ir_k20_gev\": {},\n",
+            "    \"m_rad_lz_floor_bulk_k20_gev\": {},\n",
+            "    \"m_rad_lz_floor_ir_k19_gev\": {},\n",
+            "    \"m_rad_lz_floor_bulk_k19_gev\": {},\n",
+            "    \"f_rad_bulk_k19\": {},\n",
+            "    \"f_rad_bulk_k20\": {},\n",
+            "    \"delta_bg_gw_k19\": {},\n",
             "    \"delta_bg_gw_k20\": {}\n",
             "  }},\n",
             "  \"sector_diagnostics\": {{\n",
             "    \"oblique_k20_s_flat\": {},\n",
-            "    \"oblique_k20_s_warped\": {},\n",
+            "    \"oblique_k20_s_rs_warped\": {},\n",
             "    \"oblique_k20_t_1loop\": {},\n",
             "    \"oblique_k20_t_no_custodial\": {},\n",
             "    \"oblique_k20_chi2_flat\": {},\n",
-            "    \"oblique_k20_chi2_warped\": {},\n",
+            "    \"oblique_k20_chi2_rs_warped\": {},\n",
             "    \"oblique_k20_chi2_no_custodial\": {},\n",
-            "    \"oblique_k20_s_rad_mix\": {},\n",
-            "    \"oblique_k20_t_rad_mix\": {},\n",
+            "    \"oblique_1800_s_rs_warped\": {},\n",
+            "    \"oblique_1800_t_1loop\": {},\n",
+            "    \"oblique_1800_chi2_rs_warped\": {},\n",
+            "    \"oblique_k19_s_flat\": {},\n",
+            "    \"oblique_k19_s_rs_warped\": {},\n",
+            "    \"oblique_k19_t_1loop\": {},\n",
+            "    \"oblique_k19_t_no_custodial\": {},\n",
+            "    \"oblique_k19_chi2_rs_warped\": {},\n",
+            "    \"oblique_k19_chi2_no_custodial\": {},\n",
+            "    \"oblique_k19_s_rad_mix\": {},\n",
+            "    \"oblique_k19_t_rad_mix\": {},\n",
             "    \"lepto_mps_eps_di_max\": {},\n",
             "    \"lepto_mps_eps_total_req\": {},\n",
             "    \"lepto_mps_total_cp_headroom\": {},\n",
@@ -1757,27 +2062,31 @@ fn main() {
             "    \"lepto_sakharov_zero_eta_b\": {},\n",
             "    \"nb_safe_tree_det_re\": {},\n",
             "    \"nb_safe_tree_det_im\": {},\n",
+            "    \"nb_safe_lam_h_sigma_seq\": {},\n",
+            "    \"nb_safe_delta_m_h_sq_gev2\": {},\n",
             "    \"nb_safe_theta_1loop\": {},\n",
             "    \"nb_safe_theta_2loop\": {},\n",
             "    \"nb_safe_theta_3loop_rge\": {},\n",
             "    \"nb_safe_theta_total\": {},\n",
             "    \"nb_safe_dn_e_cm\": {},\n",
-            "    \"nb_safe_z18_pq_theta\": {},\n",
             "    \"nb_non_triangular_leak_theta\": {},\n",
-            "    \"neff_safe_f12\": {},\n",
+            "    \"neff_safe_uv_scalar_ceiling\": {},\n",
             "    \"neff_safe_radion_lifetime_s\": {},\n",
-            "    \"neff_late_f5\": {}\n",
+            "    \"neff_late_10mev\": {}\n",
             "  }},\n",
-            "  \"grid_scan_k20_mrad_deltam\": {{\n",
+            "  \"grid_scan_mrad_deltam\": {{\n",
             "    \"total_points\": {},\n",
-            "    \"lz_passing_points\": {},\n",
-            "    \"lz_passing_fraction\": {}\n",
+            "    \"k20_lz_passing_points\": {},\n",
+            "    \"k20_lz_passing_fraction\": {},\n",
+            "    \"k19_lz_and_gw_passing_points\": {},\n",
+            "    \"k19_lz_and_gw_passing_fraction\": {}\n",
             "  }},\n",
-            "  \"delta_m_tail_scan\": [\n{}\n  ],\n",
+            "  \"delta_m_tail_scan_k19\": [\n{}\n  ],\n",
             "  \"lambda_ir_tradeoff_scan\": [\n{}\n  ],\n",
             "  \"benchmarks\": [\n{}\n  ]\n",
             "}}\n"
         ),
+        escape_json_str(&mode),
         escape_json_str(&bundle_sha),
         escape_json_str(&lz_prov_sha),
         fmt_num(elapsed_ms),
@@ -1786,26 +2095,44 @@ fn main() {
         fmt_num(lam_ir_19),
         fmt_num(lam_ir_20),
         fmt_num(lam_ir_21),
+        fmt_num(BESSEL_J1_1 * lam_ir_19),
+        fmt_num(BESSEL_J0_1 * lam_ir_19),
         fmt_num(BESSEL_J1_1 * lam_ir_20),
         fmt_num(BESSEL_J0_1 * lam_ir_20),
         fmt_num(LHC_MKK_LOWER_GEV / BESSEL_J0_1),
+        fmt_num(lam_ir_min_pdg_rs),
+        fmt_num(lam_ir_min_pdg_flat),
         fmt_num(m_dm_star),
         fmt_num(om_star),
         fmt_num(x_f_star),
         fmt_num(inelastic_delta_m_crit_kev(m_dm_star, V_MAX_SHM_KM_S)),
         fmt_num(inelastic_delta_m_crit_kev(m_dm_star, V_MAX_CONS_KM_S)),
-        fmt_num(m_rad_min_ir_gev),
-        fmt_num(m_rad_min_bulk_gev),
-        fmt_num(barbieri_giudice_gw_warp(20.0)),
+        fmt_num(m_rad_min_ir_k20_gev),
+        fmt_num(m_rad_min_bulk_k20_gev),
+        fmt_num(m_rad_min_ir_k19_gev),
+        fmt_num(m_rad_min_bulk_k19_gev),
+        fmt_num(f_rad_bulk_rs1(k_pi_r_19)),
+        fmt_num(f_rad_bulk_rs1(k_pi_r_20)),
+        fmt_num(barbieri_giudice_gw_warp(k_pi_r_19)),
+        fmt_num(barbieri_giudice_gw_warp(k_pi_r_20)),
         fmt_num(obl_k20.s_flat),
-        fmt_num(obl_k20.s_warped),
+        fmt_num(obl_k20.s_rs_warped),
         fmt_num(obl_k20.t_1loop),
         fmt_num(obl_k20.t_no_custodial),
         fmt_num(obl_k20.chi2_flat),
-        fmt_num(obl_k20.chi2_warped),
+        fmt_num(obl_k20.chi2_rs_warped),
         fmt_num(obl_k20.chi2_no_custodial),
-        fmt_num(obl_k20.s_rad_mix),
-        fmt_num(obl_k20.t_rad_mix),
+        fmt_num(obl_1800.s_rs_warped),
+        fmt_num(obl_1800.t_1loop),
+        fmt_num(obl_1800.chi2_rs_warped),
+        fmt_num(obl_k19.s_flat),
+        fmt_num(obl_k19.s_rs_warped),
+        fmt_num(obl_k19.t_1loop),
+        fmt_num(obl_k19.t_no_custodial),
+        fmt_num(obl_k19.chi2_rs_warped),
+        fmt_num(obl_k19.chi2_no_custodial),
+        fmt_num(obl_k19.s_rad_mix),
+        fmt_num(obl_k19.t_rad_mix),
         fmt_num(lep_mps.eps_di_max),
         fmt_num(lep_mps.eps_total_required),
         fmt_num(lep_mps.total_cp_headroom),
@@ -1814,25 +2141,32 @@ fn main() {
         fmt_num(lep_zero_cp.1),
         fmt_num(cp_safe.tree_det_re),
         fmt_num(cp_safe.tree_det_im),
+        fmt_num(cp_safe.lam_h_sigma_eff),
+        fmt_num(cp_safe.delta_m_h_sq_gev2),
         fmt_num(cp_safe.theta_1loop),
         fmt_num(cp_safe.theta_2loop),
         fmt_num(cp_safe.theta_3loop_rge),
         fmt_num(cp_safe.theta_total_nb),
         fmt_num(cp_safe.dn_e_cm),
-        fmt_num(cp_safe.z18_pq_quality_delta_theta),
         fmt_num(cp_leak.theta_tree),
         fmt_num(neff_safe.delta_neff_total),
         fmt_num(neff_safe.radion_lifetime_s),
         fmt_num(neff_late.delta_neff_total),
         scan_total,
-        scan_passing,
-        fmt_num((scan_passing as f64) / (scan_total as f64)),
+        scan_k20_lz_passing,
+        fmt_num((scan_k20_lz_passing as f64) / (scan_total as f64)),
+        scan_k19_lz_and_gw_passing,
+        fmt_num((scan_k19_lz_and_gw_passing as f64) / (scan_total as f64)),
         delta_m_scan_json.join(",\n"),
         ir_tradeoff_json.join(",\n"),
         bench_str,
     );
 
-    let out_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("results-full.json");
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            let _ = fs::create_dir_all(parent);
+        }
+    }
     let mut file = fs::File::create(&out_path).unwrap_or_else(|e| {
         eprintln!("failed to write {}: {}", out_path.display(), e);
         process::exit(1);
@@ -1840,17 +2174,19 @@ fn main() {
     file.write_all(json.as_bytes()).unwrap();
 
     println!(
-        "Wrote {} ({} benchmarks, {}/{} grid passing LZ, {:.1} ms)",
+        "Wrote {} (mode={}, {} benchmarks, PDG spin-1 RS floor={:.1} GeV, k19 grid={}/{}, {:.1} ms)",
         out_path.display(),
+        mode,
         benchmarks.len(),
-        scan_passing,
+        lam_ir_min_pdg_rs,
+        scan_k19_lz_and_gw_passing,
         scan_total,
         elapsed_ms
     );
 }
 
 // =================================================================================================
-// UNIT TESTS (>= 6 DETERMINISTIC SELF-TESTS)
+// UNIT TESTS (8 DETERMINISTIC SELF-TESTS)
 // =================================================================================================
 
 #[cfg(test)]
@@ -1867,52 +2203,103 @@ mod tests {
     }
 
     #[test]
-    fn test_warp_geometry_and_bessel_hierarchy() {
+    fn test_warp_geometry_and_self_consistent_k() {
+        let lam19 = lambda_ir_at_k(19.0);
         let lam20 = lambda_ir_at_k(20.0);
-        assert!(lam20 > 1185.0 && lam20 < 1195.0);
-        let m_grav = BESSEL_J1_1 * lam20;
-        let m_gluon = BESSEL_J0_1 * lam20;
-        assert!(m_grav > 4500.0 && m_grav < 4600.0);
-        assert!(m_gluon > 2800.0 && m_gluon < 2900.0);
-        assert!((barbieri_giudice_gw_warp(20.0) - 35.2549).abs() < 1.0e-3);
+        assert!((k_ew_from_lambda_ir(lam19) - 19.0).abs() < 1.0e-12);
+        assert!((k_ew_from_lambda_ir(lam20) - 20.0).abs() < 1.0e-12);
+        assert!((k_ew_from_lambda_ir(1_800.0) - 19.7651).abs() < 1.0e-3);
+        assert!(BESSEL_J1_1 * lam20 > 4_500.0 && BESSEL_J0_1 * lam20 < 2_900.0);
+        assert!((barbieri_giudice_gw_warp(k_pi_r_from_lambda_ir(lam20)) - 35.2549).abs() < 1.0e-3);
     }
 
     #[test]
-    fn test_oblique_st_custodial_vs_unprotected() {
+    fn test_spin1_oblique_excludes_k20_and_1800_and_passes_k19() {
         let lam20 = lambda_ir_at_k(20.0);
-        let m_grav = BESSEL_J1_1 * lam20;
-        let obl = eval_oblique_st(m_grav, lam20, 1200.0, 0.25);
-        assert!(obl.chi2_flat < CHI2_ST_95CL);
-        assert!(obl.chi2_no_custodial > 100.0);
-        assert!(obl.t_no_custodial / obl.t_1loop > 25.0);
+        let obl20 = eval_oblique_st(
+            BESSEL_J0_1 * lam20,
+            lam20,
+            k_pi_r_from_lambda_ir(lam20),
+            1_200.0,
+            0.25,
+        );
+        assert!(obl20.chi2_rs_warped > 40.0);
+        assert!(obl20.chi2_flat > CHI2_ST_95CL);
+        assert!(obl20.t_no_custodial / obl20.t_1loop > 45.0);
+
+        let obl1800 = eval_oblique_st(
+            BESSEL_J0_1 * 1_800.0,
+            1_800.0,
+            k_pi_r_from_lambda_ir(1_800.0),
+            1_500.0,
+            0.25,
+        );
+        assert!(obl1800.chi2_rs_warped > 13.0 && obl1800.chi2_rs_warped > CHI2_ST_95CL);
+
+        let lam19 = lambda_ir_at_k(19.0);
+        let obl19 = eval_oblique_st(
+            BESSEL_J0_1 * lam19,
+            lam19,
+            k_pi_r_from_lambda_ir(lam19),
+            1_430.0,
+            0.25,
+        );
+        assert!(obl19.chi2_rs_warped < CHI2_ST_95CL);
+        assert!(obl19.t_no_custodial / obl19.t_1loop > 45.0);
     }
 
     #[test]
-    fn test_inelastic_shm_tail_cutoff_and_200kev_leak() {
-        let crit = inelastic_delta_m_crit_kev(1117.2, V_MAX_SHM_KM_S);
-        assert!((crit - 368.53).abs() < 0.2);
-        assert_eq!(shm_inelastic_tail_fraction(1117.2, 0.0), 1.0);
-        assert!(shm_inelastic_tail_fraction(1117.2, 200.0) > 1.0e-3);
-        assert_eq!(shm_inelastic_tail_fraction(1117.2, 500.0), 0.0);
+    fn test_gw_backreaction_perturbativity_flags_k20_and_1800() {
+        let lam20 = lambda_ir_at_k(20.0);
+        let lam19 = lambda_ir_at_k(19.0);
+        let gw_a = eval_gw_backreaction(1_200.0, lam20, k_pi_r_from_lambda_ir(lam20));
+        let gw_b = eval_gw_backreaction(1_500.0, 1_800.0, k_pi_r_from_lambda_ir(1_800.0));
+        let gw_c = eval_gw_backreaction(1_430.0, lam19, k_pi_r_from_lambda_ir(lam19));
+        assert!(!gw_a.perturbative_pass && gw_a.m_rad_over_lambda_ir > 1.0);
+        assert!(!gw_b.perturbative_pass && gw_b.m_rad_over_lambda_ir > 0.8);
+        assert!(gw_c.perturbative_pass && gw_c.m_rad_over_lambda_ir < 0.21);
     }
 
     #[test]
-    fn test_nelson_barr_tree_reality_and_3loop_survival() {
-        let safe = eval_strong_cp_nelson_barr_3loop(1.0e-3, 1.0e-4, 1.0e3, M_PS_GEV, 1.0e12, false);
+    fn test_baxter_shm_inelastic_cutoff_and_200kev_leak() {
+        let crit = inelastic_delta_m_crit_kev(1_117.2, V_MAX_SHM_KM_S);
+        assert!((crit - 385.84).abs() < 0.2);
+        assert_eq!(shm_inelastic_phase_space_upper_bound(1_117.2, 0.0), 1.0);
+        assert!(shm_inelastic_phase_space_upper_bound(1_117.2, 200.0) > 1.0e-2);
+        assert_eq!(shm_inelastic_phase_space_upper_bound(1_117.2, 500.0), 0.0);
+    }
+
+    #[test]
+    fn test_uv_sequestered_nelson_barr_tree_and_3loop_survival() {
+        let lam19 = lambda_ir_at_k(19.0);
+        let lam_seq = uv_sequestered_portal(lam19, M_PS_GEV);
+        let safe = eval_strong_cp_nelson_barr_3loop(1.0e-3, lam_seq, 1.0, M_PS_GEV, false);
         assert!(safe.tree_det_im.abs() < 1.0e-14);
         assert!(safe.theta_tree < 1.0e-14);
+        assert!(safe.higgs_naturalness_safe);
         assert!(safe.viable);
-        let leak = eval_strong_cp_nelson_barr_3loop(1.0e-3, 1.0e-4, 1.0e3, M_PS_GEV, 1.0e12, true);
+
+        // Unsequestered portal must fail both strong-CP and Higgs naturalness!
+        let unseq = eval_strong_cp_nelson_barr_3loop(1.0e-3, 1.0e-4, 1.0, M_PS_GEV, false);
+        assert!(!unseq.higgs_naturalness_safe);
+        assert!(!unseq.viable);
+
+        let leak = eval_strong_cp_nelson_barr_3loop(1.0e-3, lam_seq, 1.0, M_PS_GEV, true);
         assert!(leak.theta_tree > 1.0e-2);
         assert!(!leak.viable);
     }
 
     #[test]
-    fn test_two_flavor_leptogenesis_and_sakharov_zero() {
+    fn test_two_flavor_leptogenesis_same_sign_di_cap_and_sakharov_zero() {
         let lep = eval_two_flavor_leptogenesis(M_PS_GEV, 12.0, 0.25);
         assert!(lep.viable);
-        assert!(lep.flavored_di_headroom > 20.0);
+        assert!(lep.total_cp_headroom > 15.0);
         assert!(lep.richardson_rel_err < 1.0e-6);
+        // Check a mass where flavored_di_headroom > 1.0 would have fooled the old gate while total_cp_headroom < 1.0!
+        // Lowering M_1 reduces Delta L = 2 washout too, so choose M_1 = 4.5e9 GeV where 0.73 < total_cp_headroom < 1.0 < flavored_di_headroom.
+        let lep_border = eval_two_flavor_leptogenesis(4.5e9, 12.0, 0.25);
+        assert!(lep_border.flavored_di_headroom > 1.0, "expected flavored > 1.0, got {}", lep_border.flavored_di_headroom);
+        assert!(lep_border.total_cp_headroom < 1.0 && !lep_border.viable, "expected total_cp_headroom < 1.0, got {}", lep_border.total_cp_headroom);
         let (_, eta_zero) =
             solve_two_flavor_boltzmann_stiff(3.0, 9.0, 0.0, 0.0, M_PS_GEV, 0.0508, true, 400);
         assert_eq!(eta_zero, 0.0);
@@ -1920,10 +2307,10 @@ mod tests {
 
     #[test]
     fn test_delta_neff_decoupling_separation() {
-        let lam20 = lambda_ir_at_k(20.0);
-        let safe = eval_delta_neff(1.0e12, lam20, 1200.0, 1.0);
-        let late = eval_delta_neff(1.0e5, lam20, 1200.0, 1.0);
-        assert!(safe.viable && safe.delta_neff_total < 0.03);
+        let lam19 = lambda_ir_at_k(19.0);
+        let safe = eval_delta_neff(1.0e5, lam19, 1_430.0, 1.0);
+        let late = eval_delta_neff(1.0e-2, lam19, 1_430.0, 1.0);
+        assert!(safe.viable && (safe.delta_neff_total - 0.02677).abs() < 1.0e-4);
         assert!(!late.viable && late.delta_neff_total > 0.5);
     }
 }

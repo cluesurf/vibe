@@ -21,11 +21,11 @@
 //              gauged Spin(7) mirror chains with 1-fermion and 3-fermion composite (onsite,
 //              inter-site bond, 3-site trimer) Lehmann spectra, Luttinger zeros, and dynamical
 //              gauge-flux weighting across Q_8 (8), 2T (24), and continuous SU(2) Haar Weyl
-//              Gauss-Legendre quadrature.
-//           3. Explicit Golterman-Shamir positive controls: (i) SU(2)-invariant unbalanced
-//              3-fermion composite binding channel lambda_c driving Delta_{3f,bond} -> 0 while
-//              elementary Delta_1 stays gapped with Luttinger zero; (ii) unbalanced missing-site
-//              mirror defect (g_{L-1} = 0); (iii) free g = 0, W = +I massless zero modes on L = 4.
+//              Gauss-Chebyshev quadrature of the second kind (fixed Euclidean weight beta_f = 0.5).
+//           3. Explicit Golterman-Shamir detector controls: (i) synthetic SU(2)-invariant sector-offset
+//              channel lambda_c driving Delta_{3f,bond} -> 0 while elementary Delta_1 stays gapped with
+//              Luttinger zero; (ii) unbalanced missing-site mirror defect (g_{L-1} = 0); (iii) free
+//              g = 0, W = +I massless zero modes on L = 4 (and open-shell -0.2 filling on L = 3).
 //           4. Candid epistemic ledger keeping infinite-volume 3+1D continuous non-Abelian chiral
 //              lattice gauge theory explicitly open.
 //
@@ -978,78 +978,178 @@ fn build_interacting_chain_ham(
     SparseRealSym::from_triplets(n, &rows)
 }
 
-// Compute exact reduced density matrix rho_A (2^{n_a} x 2^{n_a}) for subsystem A = {0..n_a-1}
-fn reduced_density_matrix(l: usize, n_a: usize, states: &[u16], psi: &[f64]) -> Vec<f64> {
-    let dim_a = 1usize << n_a;
-    let dim_b = 1usize << (l - n_a);
-    let mask_a = (dim_a - 1) as u16;
-    // Group amplitudes by B configuration
-    let mut by_b: Vec<Vec<(usize, f64)>> = vec![Vec::new(); dim_b];
-    for (idx, &st) in states.iter().enumerate() {
-        let a = (st & mask_a) as usize;
-        let b = (st >> n_a) as usize;
-        let amp = psi[idx];
-        if amp.abs() > 1e-18 {
-            by_b[b].push((a, amp));
-        }
+// One-sided Hestenes-Jacobi SVD on an m x k real matrix M (row-major):
+// Orthogonalizes rows of W = U^T M so W_p . W_q = 0, yielding exact singular values
+// sigma_i = ||W_i||_2 (accurate down to ~1e-16, hence rho_A eigenvalues p_i = sigma_i^2
+// accurate down to ~1e-30 without squaring M M^T!) and column-major left singular vectors U (m x m).
+fn svd_rows_jacobi(m: usize, k: usize, mat: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    if m == 0 {
+        return (vec![], vec![]);
     }
-    let mut rho = vec![0.0; dim_a * dim_a];
-    for entries in &by_b {
-        for &(a1, v1) in entries {
-            for &(a2, v2) in entries {
-                rho[a1 * dim_a + a2] += v1 * v2;
+    if m == 1 {
+        let s = mat.iter().map(|x| x * x).sum::<f64>().sqrt();
+        return (vec![s], vec![1.0]);
+    }
+    let mut w = mat.to_vec();
+    let mut u = vec![0.0; m * m];
+    for i in 0..m {
+        u[i * m + i] = 1.0;
+    }
+    let max_sweeps = 60;
+    for _ in 0..max_sweeps {
+        let mut converged = true;
+        for p in 0..m {
+            for q in (p + 1)..m {
+                let mut a = 0.0;
+                let mut b = 0.0;
+                let mut c = 0.0;
+                let rp = p * k;
+                let rq = q * k;
+                for j in 0..k {
+                    let wp = w[rp + j];
+                    let wq = w[rq + j];
+                    a += wp * wp;
+                    b += wq * wq;
+                    c += wp * wq;
+                }
+                if c.abs() <= 1e-16 * (a * b).sqrt() {
+                    continue;
+                }
+                converged = false;
+                let tau = (b - a) / (2.0 * c);
+                let t = if tau >= 0.0 {
+                    1.0 / (tau + (1.0 + tau * tau).sqrt())
+                } else {
+                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
+                };
+                let cs = 1.0 / (1.0 + t * t).sqrt();
+                let sn = t * cs;
+                for j in 0..k {
+                    let wp = w[rp + j];
+                    let wq = w[rq + j];
+                    w[rp + j] = cs * wp - sn * wq;
+                    w[rq + j] = sn * wp + cs * wq;
+                }
+                for r in 0..m {
+                    let urp = u[r * m + p];
+                    let urq = u[r * m + q];
+                    u[r * m + p] = cs * urp - sn * urq;
+                    u[r * m + q] = sn * urp + cs * urq;
+                }
             }
         }
+        if converged {
+            break;
+        }
     }
-    rho
+    let mut sigmas = vec![0.0; m];
+    for i in 0..m {
+        let mut s2 = 0.0;
+        let ri = i * k;
+        for j in 0..k {
+            let v = w[ri + j];
+            s2 += v * v;
+        }
+        sigmas[i] = s2.sqrt();
+    }
+    let mut order: Vec<usize> = (0..m).collect();
+    order.sort_by(|&i, &j| {
+        sigmas[i]
+            .partial_cmp(&sigmas[j])
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+    let mut out_s = Vec::with_capacity(m);
+    let mut out_u = vec![0.0; m * m];
+    for (col, &idx) in order.iter().enumerate() {
+        out_s.push(sigmas[idx]);
+        for r in 0..m {
+            out_u[r * m + col] = u[r * m + idx];
+        }
+    }
+    (out_s, out_u)
 }
 
-// Diagonalize particle-number-conserving rho_A block-by-block and return (K_A = -ln rho_A, S_A, min_eig, trace_err)
-fn modular_hamiltonian_from_rho(n_a: usize, rho: &[f64]) -> (Vec<f64>, f64, f64, f64) {
+// Compute exact modular Hamiltonian K_A = -ln rho_A directly via sector-wise SVD of the
+// reshaped Schmidt matrix Psi_{A,B} (p_i = sigma_i^2, -ln p_i = -2 ln sigma_i accurate down to ~1e-30!).
+fn modular_hamiltonian_from_psi_svd(
+    l: usize,
+    n_a: usize,
+    states: &[u16],
+    psi: &[f64],
+) -> (Vec<f64>, f64, f64, f64) {
     let dim_a = 1usize << n_a;
-    let mut tr = 0.0;
-    for i in 0..dim_a {
-        tr += rho[i * dim_a + i];
-    }
-    let trace_err = (tr - 1.0).abs();
+    let n_b = l - n_a;
+    let dim_b = 1usize << n_b;
+    let mask_a = (dim_a - 1) as u16;
+    let nf = states[0].count_ones() as usize;
 
     let mut k_mat = vec![0.0; dim_a * dim_a];
     let mut s_ent = 0.0;
     let mut min_eig = f64::INFINITY;
+    let mut tr = 0.0;
+
+    // Pre-index amplitudes by (a, b) grouped by particle number n_A
+    let mut a_pos = vec![usize::MAX; dim_a];
+    let mut b_pos = vec![usize::MAX; dim_b];
 
     for na in 0..=n_a {
-        let block_states: Vec<usize> = (0..dim_a)
+        if na > nf || (nf - na) > n_b {
+            continue;
+        }
+        let nb = nf - na;
+        let a_states: Vec<usize> = (0..dim_a)
             .filter(|&s| s.count_ones() as usize == na)
             .collect();
-        let bn = block_states.len();
-        let mut sub = vec![0.0; bn * bn];
-        for r in 0..bn {
-            for c in 0..bn {
-                sub[r * bn + c] = rho[block_states[r] * dim_a + block_states[c]];
-            }
+        let b_states: Vec<usize> = (0..dim_b)
+            .filter(|&s| s.count_ones() as usize == nb)
+            .collect();
+        let m = a_states.len();
+        let k = b_states.len();
+        if m == 0 || k == 0 {
+            continue;
         }
-        let (evals, evecs) = eig_real_sym(bn, &sub);
-        for &p in &evals {
+        for (i, &sa) in a_states.iter().enumerate() {
+            a_pos[sa] = i;
+        }
+        for (j, &sb) in b_states.iter().enumerate() {
+            b_pos[sb] = j;
+        }
+        let mut schmidt = vec![0.0; m * k];
+        for (idx, &st) in states.iter().enumerate() {
+            let sa = (st & mask_a) as usize;
+            if sa.count_ones() as usize != na {
+                continue;
+            }
+            let sb = (st >> n_a) as usize;
+            let r = a_pos[sa];
+            let c = b_pos[sb];
+            schmidt[r * k + c] = psi[idx];
+        }
+        let (sigmas, u_mat) = svd_rows_jacobi(m, k, &schmidt);
+        for &sig in &sigmas {
+            let p = sig * sig;
+            tr += p;
             if p < min_eig {
                 min_eig = p;
             }
-            if p > 1e-30 {
-                s_ent -= p * p.ln();
+            if sig > 1e-150 {
+                s_ent -= p * (2.0 * sig.ln());
             }
         }
-        for r in 0..bn {
-            let sr = block_states[r];
-            for c in 0..bn {
-                let sc = block_states[c];
+        for r in 0..m {
+            let sr = a_states[r];
+            for c in 0..m {
+                let sc = a_states[c];
                 let mut val = 0.0;
-                for m in 0..bn {
-                    let p = evals[m].max(1e-300);
-                    val += (-p.ln()) * evecs[r * bn + m] * evecs[c * bn + m];
+                for i in 0..m {
+                    let sig = sigmas[i].max(1e-150);
+                    val += (-2.0 * sig.ln()) * u_mat[r * m + i] * u_mat[c * m + i];
                 }
                 k_mat[sr * dim_a + sc] = val;
             }
         }
     }
+    let trace_err = (tr - 1.0).abs();
     (k_mat, s_ent, min_eig, trace_err)
 }
 
@@ -1178,9 +1278,9 @@ fn analyze_modular_point(
 ) -> ModularPointRecord {
     let (states, idx_map) = build_fixed_n_basis(l, l / 2);
     let h = build_interacting_chain_ham(l, &states, &idx_map, staggered_mass, g_nn, g_nnn, None);
-    let (e0, _gap, gs, res) = lanczos_real_ground(&h, 75);
-    let rho = reduced_density_matrix(l, n_a, &states, &gs);
-    let (k_mat, s_a, min_eig, tr_err) = modular_hamiltonian_from_rho(n_a, &rho);
+    let lanczos_steps = if l >= 14 { 115 } else { 85 };
+    let (e0, _gap, gs, res) = lanczos_real_ground(&h, lanczos_steps);
+    let (k_mat, s_a, min_eig, tr_err) = modular_hamiltonian_from_psi_svd(l, n_a, &states, &gs);
     let weights = decompose_operator_weights(n_a, &k_mat);
     let dim_a = 1usize << n_a;
     let bw_int = build_bw_local_ansatz(l, n_a, staggered_mass, g_nn, g_nnn);
@@ -1275,8 +1375,7 @@ fn run_chaotic_eigenstate_control() -> ChaoticControlRecord {
         for r in 0..dim {
             psi[r] = evecs[r * dim + col];
         }
-        let rho = reduced_density_matrix(l, n_a, &states, &psi);
-        let (k_mat, s_a, min_eig, _tr_err) = modular_hamiltonian_from_rho(n_a, &rho);
+        let (k_mat, s_a, min_eig, _tr_err) = modular_hamiltonian_from_psi_svd(l, n_a, &states, &psi);
         let w = decompose_operator_weights(n_a, &k_mat);
         let r_bw = traceless_cosine_similarity(dim_a, &k_mat, &bw_int);
         (
@@ -1740,27 +1839,29 @@ fn solve_multisite_spin7_chain(
         total_weight_minus: w_1h,
     };
 
-    // 2. On-site 3-fermion composite mirror doublet O_{3f,onsite} = c^\dag_{0,0} c_{0,1} c_{0,2}
-    //    adjoint O^\dag = c^\dag_{0,2} c^\dag_{0,1} c_{0,0}: maps (L, L, 0) -> (L, L+1, -1) (wait: +1 on d1,0 (+1), +1 on d0,1 (-1), -1 on d0,0 (-1) => sz2 = -1!)
-    //    O = c^\dag_{0,0} c_{0,1} c_{0,2}: maps (L, L, 0) -> (L, L-1, +1) (d0: +1-1=0, d1: -1, sz2: +1 -(-1) - (+1) = +1)
+    // 2. Genuine on-site 3-fermion composite mirror doublet O_{3f,onsite} = c^\dag_{0,0} c^\dag_{0,1} c_{0,2}
+    //    (SU(2) singlet pair (c^\dag_{0,0} c^\dag_{0,1}) coupled to fundamental mirror hole c_{0,2}):
+    //    O = c^\dag_{0,0} c^\dag_{0,1} c_{0,2}: maps (L, L, 0) -> (L+2, L-1, -1) (genuine 3-fermion sector!)
+    //    O^\dag = c^\dag_{0,2} c_{0,1} c_{0,0}: maps (L, L, 0) -> (L-2, L+1, +1) (genuine 3-fermion sector!)
+    //    (Strictly disjoint from single-particle (L+-1, L) and (L, L+-1) sectors!)
     let (s_3op, m_3op) = enumerate_multisite_sector(
         l_sites,
-        l_sites,
+        l_sites - 2,
         l_sites + 1,
-        if diagonal_links { Some(-1) } else { None },
+        if diagonal_links { Some(1) } else { None },
     );
     let (s_3om, m_3om) = enumerate_multisite_sector(
         l_sites,
-        l_sites,
+        l_sites + 2,
         l_sites - 1,
-        if diagonal_links { Some(1) } else { None },
+        if diagonal_links { Some(-1) } else { None },
     );
     let h_3op =
         build_multisite_spin7_ham(l_sites, &s_3op, &m_3op, g_sites, t_hop, links, lambda_unbal_3f);
     let h_3om =
         build_multisite_spin7_ham(l_sites, &s_3om, &m_3om, g_sites, t_hop, links, lambda_unbal_3f);
-    let v_3op = apply_op_to_sector(&m_3op, s_3op.len(), &[(&[(2, true), (1, true), (0, false)], 1.0)]);
-    let v_3om = apply_op_to_sector(&m_3om, s_3om.len(), &[(&[(0, true), (1, false), (2, false)], 1.0)]);
+    let v_3op = apply_op_to_sector(&m_3op, s_3op.len(), &[(&[(2, true), (1, false), (0, false)], 1.0)]);
+    let v_3om = apply_op_to_sector(&m_3om, s_3om.len(), &[(&[(0, true), (1, true), (2, false)], 1.0)]);
     let (p_3op, w_3op) = lanczos_poles_from_vec(&h_3op, e0, &v_3op, lanczos_steps);
     let (p_3om, w_3om) = lanczos_poles_from_vec(&h_3om, e0, &v_3om, lanczos_steps);
     let poles_3f_onsite = LehmannPoles {
@@ -1931,8 +2032,11 @@ fn compute_dynamical_flux_avg(
     let mut m_d3t = 0.0;
     let mut m_g1 = 0.0;
     let mut worst_3f = f64::INFINITY;
+    // Fixed Euclidean inverse-temperature fermion-backreaction weight beta_f = 0.5:
+    // w(W) proportional to dmu(W) * exp(beta_g * (1/2) Re Tr(W) - beta_f * (E_0(W) - E_{0,min}))
+    let beta_f = 0.5;
     for &(meas, sp) in weighted_classes {
-        let log_w = beta_g * sp.half_re_tr_w - 0.5 * (sp.e0 - e0_min);
+        let log_w = beta_g * sp.half_re_tr_w - beta_f * (sp.e0 - e0_min);
         let w = meas * log_w.exp();
         z += w;
         m_tr += w * sp.half_re_tr_w;
@@ -2175,7 +2279,7 @@ fn main() {
         l3_coupling_sweep.push((format!("L3_W-I_g={g:.2}"), sp_m));
     }
 
-    // L = 3 holonomy classes (5 distinct 2T classes + continuous SU(2) Haar Gauss-Legendre)
+    // L = 3 holonomy classes (5 distinct 2T classes + continuous SU(2) Haar Gauss-Chebyshev of the second kind)
     let t24_classes: [(f64, f64, f64, &str); 5] = [
         (0.0, 1.0 / 8.0, 1.0 / 24.0, "W=+I"),
         (PI / 3.0, 0.0, 8.0 / 24.0, "ReTr=+1"),
@@ -2628,5 +2732,26 @@ mod tests {
             let mid = bw_chord_profile(0.5 * (n_a as f64), n_a, l);
             assert!(a <= mid + 1e-14);
         }
+    }
+
+    #[test]
+    fn test_svd_l14_free_precision_and_distinct_3f_onsite_sector() {
+        // SVD resolves L = 14, N_A = 6 free HGN (min_rho_eig ~ 1e-15) without Jacobi noise explosion:
+        let p_hgn0 = analyze_modular_point(14, 6, 0.25, 0.0, 0.0, 0.0);
+        assert!(p_hgn0.lanczos_residual < 1e-13);
+        assert!(
+            p_hgn0.weights.maj_wnongauss < 1e-10,
+            "SVD free L=14 HGN non-Gaussian weight should be < 1e-10, got {}",
+            p_hgn0.weights.maj_wnongauss
+        );
+        // Genuine O_{3f,onsite} = c^dag_{0,0} c^dag_{0,1} c_{0,2} maps to (L+2, L-1)/(L-2, L+1),
+        // strictly distinct from single-particle delta_1:
+        let sp = solve_multisite_angle(3, 0.15, 0.20, 0.0, 0.0, 55);
+        assert!(
+            (sp.delta_3f_onsite - sp.delta_1).abs() > 0.2,
+            "delta_3f_onsite ({}) must be strictly distinct from delta_1 ({})",
+            sp.delta_3f_onsite,
+            sp.delta_1
+        );
     }
 }

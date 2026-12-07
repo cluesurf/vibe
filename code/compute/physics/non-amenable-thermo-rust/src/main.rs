@@ -439,7 +439,6 @@ fn bethe_potts3_beta_u(b: f64) -> f64 {
 /// Also accepts an optional local field h0 at the origin (site 0) to measure exact linear response.
 struct IsingBpResult {
     m_origin: f64,
-    mags: Vec<f64>,
     iters: usize,
     residual: f64,
 }
@@ -537,7 +536,6 @@ fn run_ising_bp(ball: &GraphBall, beta: f64, wired: bool, h0: f64) -> IsingBpRes
 
     IsingBpResult {
         m_origin: mags[0],
-        mags,
         iters,
         residual,
     }
@@ -633,20 +631,194 @@ fn exact_star24_ising_wired(beta: f64) -> f64 {
     (24.0 * beta).tanh()
 }
 
-/// Measure free-boundary spin-glass / point-to-set susceptibility R_SG = sum_{x in ∂B_R} (∂m_x/∂h_0)^2.
-fn measure_free_boundary_sg_overlap(ball: &GraphBall, beta: f64) -> (f64, f64) {
-    let dh = 1e-6_f64;
-    let res = run_ising_bp(ball, beta, false, dh);
-    let mut sum_sq = 0.0_f64;
+/// Exact non-backtracking Hashimoto matrix spectral radius rho(B_NB) on a GraphBall.
+/// Uses exact 2-core peeling (acyclic graphs / stars give rho_NB = 0.0) followed by
+/// shifted power iteration on (I + B_core) so even bipartite period-2 graphs converge
+/// monotonically to machine precision.
+fn non_backtracking_spectral_radius(ball: &GraphBall) -> f64 {
+    let n = ball.adj.len();
+    let mut deg: Vec<usize> = ball.adj.iter().map(|nbrs| nbrs.len()).collect();
+    let mut in_core = vec![true; n];
+    let mut queue: VecDeque<usize> = VecDeque::new();
+    for u in 0..n {
+        if deg[u] <= 1 {
+            in_core[u] = false;
+            queue.push_back(u);
+        }
+    }
+    while let Some(u) = queue.pop_front() {
+        for &v in &ball.adj[u] {
+            if in_core[v] {
+                deg[v] -= 1;
+                if deg[v] <= 1 {
+                    in_core[v] = false;
+                    queue.push_back(v);
+                }
+            }
+        }
+    }
+
+    let mut dir_edges: Vec<(usize, usize)> = Vec::new();
+    let mut edge_index: HashMap<(usize, usize), usize> = HashMap::new();
+    for u in 0..n {
+        if !in_core[u] {
+            continue;
+        }
+        for &v in &ball.adj[u] {
+            if in_core[v] {
+                let idx = dir_edges.len();
+                dir_edges.push((u, v));
+                edge_index.insert((u, v), idx);
+            }
+        }
+    }
+    let m = dir_edges.len();
+    if m == 0 {
+        return 0.0;
+    }
+    let mut rev_edge = vec![0usize; m];
+    for (idx, &(u, v)) in dir_edges.iter().enumerate() {
+        rev_edge[idx] = edge_index[&(v, u)];
+    }
+
+    let mut v = vec![1.0_f64 / (m as f64).sqrt(); m];
+    let mut bv = vec![0.0_f64; m];
+    let mut w = vec![0.0_f64; m];
+    let mut in_sum = vec![0.0_f64; n];
+    let mut rho = 0.0_f64;
+
+    for _it in 0..1200 {
+        in_sum.fill(0.0);
+        for e in 0..m {
+            let (_u, dst) = dir_edges[e];
+            in_sum[dst] += v[e];
+        }
+        let mut num = 0.0_f64;
+        let mut norm_sq = 0.0_f64;
+        for e in 0..m {
+            let (u, _dst) = dir_edges[e];
+            let b_val = in_sum[u] - v[rev_edge[e]];
+            bv[e] = b_val;
+            num += v[e] * b_val;
+            let shifted = v[e] + b_val;
+            w[e] = shifted;
+            norm_sq += shifted * shifted;
+        }
+        if norm_sq <= 1e-30 {
+            return 0.0;
+        }
+        let inv_norm = 1.0 / norm_sq.sqrt();
+        for e in 0..m {
+            v[e] = w[e] * inv_norm;
+        }
+        let prev = rho;
+        rho = num;
+        if (rho - prev).abs() < 1e-12 * rho.max(1.0) {
+            break;
+        }
+    }
+    rho
+}
+
+struct LinearizedBpSgResult {
+    rho_nb: f64,
+    bp_spectral_radius: f64,
+    bp_spinodal_beta: Option<f64>,
+    spinodal_unstable: bool,
+    chi_free: Option<f64>,
+    sg_free: Option<f64>,
+}
+
+/// Exact analytical linearized BP susceptibility propagation around the paramagnetic fixed point
+/// msg = 0: solves eta = b_0 + tanh(beta) B_NB eta via exact monotone Neumann series when
+/// rho_lin = tanh(beta) * rho(B_NB) < 1, and reports spinodal_unstable = true (with None for
+/// chi_free and sg_free) when rho_lin >= 1, eliminating finite-difference 1/dh^2 blow-ups.
+fn measure_free_boundary_sg_overlap(ball: &GraphBall, beta: f64) -> LinearizedBpSgResult {
+    let rho_nb = non_backtracking_spectral_radius(ball);
+    let theta = beta.tanh();
+    let rho_lin = theta * rho_nb;
+    let bp_spinodal_beta = if rho_nb > 1.0 {
+        Some((1.0 / rho_nb).atanh())
+    } else {
+        None
+    };
+
+    if rho_lin >= 1.0 - 1e-12 {
+        return LinearizedBpSgResult {
+            rho_nb,
+            bp_spectral_radius: rho_lin,
+            bp_spinodal_beta,
+            spinodal_unstable: true,
+            chi_free: None,
+            sg_free: None,
+        };
+    }
+
+    let n = ball.adj.len();
+    let mut dir_edges: Vec<(usize, usize)> = Vec::new();
+    let mut edge_index: HashMap<(usize, usize), usize> = HashMap::new();
+    let mut in_edges: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for u in 0..n {
+        for &v in &ball.adj[u] {
+            let idx = dir_edges.len();
+            dir_edges.push((u, v));
+            edge_index.insert((u, v), idx);
+            in_edges[v].push(idx);
+        }
+    }
+    let m = dir_edges.len();
+    let mut rev_edge = vec![0usize; m];
+    for (idx, &(u, v)) in dir_edges.iter().enumerate() {
+        rev_edge[idx] = edge_index[&(v, u)];
+    }
+
+    let mut eta = vec![0.0_f64; m];
+    let mut eta_next = vec![0.0_f64; m];
+    let mut in_sum = vec![0.0_f64; n];
+    for _it in 0..4000 {
+        in_sum.fill(0.0);
+        for e in 0..m {
+            let (_u, v) = dir_edges[e];
+            in_sum[v] += eta[e];
+        }
+        let mut max_diff = 0.0_f64;
+        for e in 0..m {
+            let (u, _v) = dir_edges[e];
+            let src_drive = if u == 0 { 1.0 } else { 0.0 };
+            let nv = src_drive + theta * (in_sum[u] - eta[rev_edge[e]]);
+            let diff = (nv - eta[e]).abs();
+            if diff > max_diff {
+                max_diff = diff;
+            }
+            eta_next[e] = nv;
+        }
+        eta.copy_from_slice(&eta_next);
+        if max_diff < 1e-13 {
+            break;
+        }
+    }
+
     let mut sum_lin = 0.0_f64;
-    for (u, &m) in res.mags.iter().enumerate() {
+    let mut sum_sq = 0.0_f64;
+    for u in 0..n {
         if ball.depths[u] == ball.radius {
-            let chi = m / dh;
+            let mut chi = if u == 0 { 1.0 } else { 0.0 };
+            for &e in &in_edges[u] {
+                chi += theta * eta[e];
+            }
             sum_lin += chi;
             sum_sq += chi * chi;
         }
     }
-    (sum_lin, sum_sq)
+
+    LinearizedBpSgResult {
+        rho_nb,
+        bp_spectral_radius: rho_lin,
+        bp_spinodal_beta,
+        spinodal_unstable: false,
+        chi_free: Some(sum_lin),
+        sg_free: Some(sum_sq),
+    }
 }
 
 // =================================================================================================
@@ -780,9 +952,10 @@ fn eval_fdt_sweep(
     rows
 }
 
-/// Live real-time symplectic Verlet simulation of a 3D {4,3,4} horosphere slice (L x L x L)
-/// coupled to a D_max-deep bulk column with exact {3,4,3,4} cuspShell(D) multiplicities (vs closed
-/// 3D box and vs flat N_D = 1 bulk).
+/// Three distinct time-domain checks:
+///   (1) 3D L=8 (512-site) periodic {4,3,4} forward-Euler diffusion column-sum conservation & leakage;
+///   (2) 11-shell (D = 0..10) 1D forward-Euler energy-balance rate ODE with exact cuspShell(D) dilution;
+///   (3) 1D 64-site zero-temperature velocity-Verlet impulse-response chi(t) -> DFT chi''(omega).
 struct TimeDomainReport {
     closed_box_energy_t400: f64,
     closed_box_linear_pred_t400: f64,
@@ -1046,10 +1219,17 @@ fn run_time_domain_husk_bulk_sim(
 // =================================================================================================
 
 fn fmt_f(x: f64) -> String {
-    if x.is_infinite() {
+    if !x.is_finite() {
         "null".to_string()
     } else {
         format!("{:.12e}", x)
+    }
+}
+
+fn fmt_opt_f(x: Option<f64>) -> String {
+    match x {
+        Some(v) => fmt_f(v),
+        None => "null".to_string(),
     }
 }
 
@@ -1085,9 +1265,13 @@ fn main() {
         d4_balls.push(build_exact_d4_ball(r));
     }
 
-    // 2. Bethe-Peierls double phase transition for q=2 (Ising) & q=3 (Potts) on b=23 and b=lambda
+    // 2. Bethe-Peierls double phase transition for q=2 (Ising) & q=3 (Potts) on b=23 and b=lambda,
+    //    plus flat 4D D_4 mean-field (1/24), periodic Bethe-Peierls (atanh(1/23)), and finite-ball
+    //    loopy BP non-backtracking spinodals.
     let b_tree = 23.0_f64;
     let z_deg = 24.0_f64;
+    let d4_mean_field_beta_c = 1.0 / z_deg;
+    let d4_bethe_periodic_beta_c = (1.0 / b_tree).atanh();
     let ising_bu_tree = (1.0 / b_tree).atanh();
     let ising_bf_tree = (1.0 / b_tree.sqrt()).atanh();
     let ising_bu_stein = (1.0 / lam).atanh();
@@ -1101,7 +1285,21 @@ fn main() {
     let potts3_blin_stein = ((1.0 + 2.0 / lam) / (1.0 - 1.0 / lam)).ln();
     let potts3_bf_stein = ((1.0 + 2.0 / lam.sqrt()) / (1.0 - 1.0 / lam.sqrt())).ln();
 
-    // 3. Exact finite-ball Loopy BP across {3,4,3,4} B_1, B_2, B_3 & D_4 R=2..5
+    // Non-backtracking spectral radii & exact finite-ball BP spinodals for {3,4,3,4} B_1..B_3
+    let rho_nb_3434 = [
+        non_backtracking_spectral_radius(&b1_3434),
+        non_backtracking_spectral_radius(&b2_3434),
+        non_backtracking_spectral_radius(&b3_3434),
+    ];
+    let bp_spinodal_3434: [Option<f64>; 3] = rho_nb_3434.map(|r| {
+        if r > 1.0 {
+            Some((1.0 / r).atanh())
+        } else {
+            None
+        }
+    });
+
+    // 3. Exact finite-ball Loopy BP + exact linearized BP susceptibility across {3,4,3,4} B_1..B_3 & D_4 R=1..5
     let betas_ising = [0.025, 0.040, 0.060, 0.100, 0.150, 0.220, 0.280];
     let mut bp_ising_3434_rows = Vec::new();
     for &beta in &betas_ising {
@@ -1115,9 +1313,9 @@ fn main() {
             r1_w.residual, r2_w.residual, r3_w.residual, r3_f.residual,
             r1_w.iters, r2_w.iters, r3_w.iters, r3_f.iters
         );
-        let (lin1, sg1) = measure_free_boundary_sg_overlap(&b1_3434, beta);
-        let (lin2, sg2) = measure_free_boundary_sg_overlap(&b2_3434, beta);
-        let (lin3, sg3) = measure_free_boundary_sg_overlap(&b3_3434, beta);
+        let lin_res1 = measure_free_boundary_sg_overlap(&b1_3434, beta);
+        let lin_res2 = measure_free_boundary_sg_overlap(&b2_3434, beta);
+        let lin_res3 = measure_free_boundary_sg_overlap(&b3_3434, beta);
         let m_bethe_stein = bethe_ising_wired_mag(beta, lam, z_deg);
         let m_bethe_tree = bethe_ising_wired_mag(beta, b_tree, z_deg);
         bp_ising_3434_rows.push((
@@ -1128,12 +1326,9 @@ fn main() {
             r3_f.m_origin,
             m_bethe_stein,
             m_bethe_tree,
-            lin1,
-            lin2,
-            lin3,
-            sg1,
-            sg2,
-            sg3,
+            lin_res1,
+            lin_res2,
+            lin_res3,
         ));
     }
 
@@ -1149,13 +1344,13 @@ fn main() {
         bp_potts3_3434_rows.push((beta, o1, o2, o3, o3_free, ob_stein, ob_tree));
     }
 
-    // Compare D_4 R=2,3,4,5 at beta = 0.030 (disordered) and beta = 0.100 (ordered)
+    // Compare D_4 R=1..5 at beta = 0.030 (disordered) and beta = 0.100 (ordered)
     let mut d4_bp_rows = Vec::new();
     for ball in &d4_balls {
         let w_030 = run_ising_bp(ball, 0.030, true, 0.0);
         let w_100 = run_ising_bp(ball, 0.100, true, 0.0);
-        let (_, sg_030) = measure_free_boundary_sg_overlap(ball, 0.030);
-        let (_, sg_100) = measure_free_boundary_sg_overlap(ball, 0.100);
+        let lin_030 = measure_free_boundary_sg_overlap(ball, 0.030);
+        let lin_100 = measure_free_boundary_sg_overlap(ball, 0.100);
         let n_tot = ball.adj.len();
         let n_bd = ball.shell_counts[ball.radius];
         d4_bp_rows.push((
@@ -1165,8 +1360,8 @@ fn main() {
             (n_bd as f64) / (n_tot as f64),
             w_030.m_origin,
             w_100.m_origin,
-            sg_030,
-            sg_100,
+            lin_030,
+            lin_100,
         ));
     }
 
@@ -1277,12 +1472,46 @@ fn main() {
         s.push_str(&fmt_f((v as f64) / (cum as f64)));
     }
     s.push_str("],\n");
+    s.push_str(&format!(
+        "    \"ball_3434_rho_nb\": [{}, {}, {}],\n",
+        fmt_f(rho_nb_3434[0]),
+        fmt_f(rho_nb_3434[1]),
+        fmt_f(rho_nb_3434[2])
+    ));
+    s.push_str(&format!(
+        "    \"ball_3434_bp_spinodal_betas\": [{}, {}, {}],\n",
+        fmt_opt_f(bp_spinodal_3434[0]),
+        fmt_opt_f(bp_spinodal_3434[1]),
+        fmt_opt_f(bp_spinodal_3434[2])
+    ));
+    s.push_str(&format!(
+        "    \"d4_mean_field_beta_c\": {},\n",
+        fmt_f(d4_mean_field_beta_c)
+    ));
+    s.push_str(&format!(
+        "    \"d4_bethe_periodic_beta_c\": {},\n",
+        fmt_f(d4_bethe_periodic_beta_c)
+    ));
     s.push_str("    \"d4_balls\": [\n");
     for (idx, row) in d4_bp_rows.iter().enumerate() {
         let comma = if idx + 1 < d4_bp_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"radius\": {}, \"volume\": {}, \"boundary\": {}, \"bdry_vol_ratio\": {}, \"m_wired_030\": {}, \"m_wired_100\": {}, \"sg_free_030\": {}, \"sg_free_100\": {}}}{}\n",
-            row.0, row.1, row.2, fmt_f(row.3), fmt_f(row.4), fmt_f(row.5), fmt_f(row.6), fmt_f(row.7), comma
+            "      {{\"radius\": {}, \"volume\": {}, \"boundary\": {}, \"bdry_vol_ratio\": {}, \"rho_nb\": {}, \"bp_spinodal_beta\": {}, \"m_wired_030\": {}, \"m_wired_100\": {}, \"rho_lin_030\": {}, \"spinodal_unstable_030\": {}, \"sg_free_030\": {}, \"rho_lin_100\": {}, \"spinodal_unstable_100\": {}, \"sg_free_100\": {}}}{}\n",
+            row.0,
+            row.1,
+            row.2,
+            fmt_f(row.3),
+            fmt_f(row.6.rho_nb),
+            fmt_opt_f(row.6.bp_spinodal_beta),
+            fmt_f(row.4),
+            fmt_f(row.5),
+            fmt_f(row.6.bp_spectral_radius),
+            row.6.spinodal_unstable,
+            fmt_opt_f(row.6.sg_free),
+            fmt_f(row.7.bp_spectral_radius),
+            row.7.spinodal_unstable,
+            fmt_opt_f(row.7.sg_free),
+            comma
         ));
     }
     s.push_str("    ]\n");
@@ -1301,9 +1530,27 @@ fn main() {
     for (idx, r) in bp_ising_3434_rows.iter().enumerate() {
         let comma = if idx + 1 < bp_ising_3434_rows.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"beta\": {}, \"m_wired_b1\": {}, \"m_wired_b2\": {}, \"m_wired_b3\": {}, \"m_free_b3\": {}, \"m_bethe_steinberg\": {}, \"m_bethe_b23\": {}, \"chi_free_b1\": {}, \"chi_free_b2\": {}, \"chi_free_b3\": {}, \"sg_free_b1\": {}, \"sg_free_b2\": {}, \"sg_free_b3\": {}}}{}\n",
-            fmt_f(r.0), fmt_f(r.1), fmt_f(r.2), fmt_f(r.3), fmt_f(r.4), fmt_f(r.5), fmt_f(r.6),
-            fmt_f(r.7), fmt_f(r.8), fmt_f(r.9), fmt_f(r.10), fmt_f(r.11), fmt_f(r.12), comma
+            "      {{\"beta\": {}, \"m_wired_b1\": {}, \"m_wired_b2\": {}, \"m_wired_b3\": {}, \"m_free_b3\": {}, \"m_bethe_steinberg\": {}, \"m_bethe_b23\": {}, \"rho_lin_b1\": {}, \"rho_lin_b2\": {}, \"rho_lin_b3\": {}, \"spinodal_unstable_b1\": {}, \"spinodal_unstable_b2\": {}, \"spinodal_unstable_b3\": {}, \"chi_free_b1\": {}, \"chi_free_b2\": {}, \"chi_free_b3\": {}, \"sg_free_b1\": {}, \"sg_free_b2\": {}, \"sg_free_b3\": {}}}{}\n",
+            fmt_f(r.0),
+            fmt_f(r.1),
+            fmt_f(r.2),
+            fmt_f(r.3),
+            fmt_f(r.4),
+            fmt_f(r.5),
+            fmt_f(r.6),
+            fmt_f(r.7.bp_spectral_radius),
+            fmt_f(r.8.bp_spectral_radius),
+            fmt_f(r.9.bp_spectral_radius),
+            r.7.spinodal_unstable,
+            r.8.spinodal_unstable,
+            r.9.spinodal_unstable,
+            fmt_opt_f(r.7.chi_free),
+            fmt_opt_f(r.8.chi_free),
+            fmt_opt_f(r.9.chi_free),
+            fmt_opt_f(r.7.sg_free),
+            fmt_opt_f(r.8.sg_free),
+            fmt_opt_f(r.9.sg_free),
+            comma
         ));
     }
     s.push_str("    ],\n");
@@ -1477,11 +1724,18 @@ mod tests {
         let beta = 0.10;
         let w2 = run_ising_bp(&b2, beta, true, 0.0);
         let f2 = run_ising_bp(&b2, beta, false, 0.0);
-        let (_, sg1) = measure_free_boundary_sg_overlap(&b1, beta);
-        let (_, sg2) = measure_free_boundary_sg_overlap(&b2, beta);
+        let r1 = measure_free_boundary_sg_overlap(&b1, beta);
+        let r2 = measure_free_boundary_sg_overlap(&b2, beta);
         assert!(w2.m_origin > 0.90, "Wired magnetization must persist: {}", w2.m_origin);
         assert!(f2.m_origin.abs() < 1e-12, "Free magnetization must vanish");
+        assert!(!r1.spinodal_unstable && !r2.spinodal_unstable, "Intermediate beta=0.10 must be linearly stable");
+        let sg1 = r1.sg_free.unwrap();
+        let sg2 = r2.sg_free.unwrap();
         assert!(sg2 < sg1, "Free SG overlap must decay in intermediate phase: {sg2} vs {sg1}");
+        // Verify spinodal instability is reported cleanly (None, never 1e14 blow-up) on flat D_4 R=2 at beta=0.10
+        let d4_r2 = build_exact_d4_ball(2);
+        let d4_100 = measure_free_boundary_sg_overlap(&d4_r2, 0.10);
+        assert!(d4_100.spinodal_unstable && d4_100.bp_spectral_radius >= 1.0 && d4_100.sg_free.is_none());
     }
 
     #[test]

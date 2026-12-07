@@ -1766,22 +1766,31 @@ fn bposd_impulse_and_ball_upper_bound(
         }
     }
 
-    // If n > 6000 and no upper bound found yet (e.g. M_RA N=64), extract one verified kernel witness
+    // If n > 6000 and no upper bound found yet (e.g. M_RA N=64), extract verified kernel witnesses across all free columns
     if best_wt > n {
         let mut h_span = BitPackedGF3Span::new(n, h_rows.len());
         for row in h_rows {
             h_span.add_row(row);
         }
         let free_cols = h_span.free_columns();
-        for &fc in free_cols.iter().rev().take(8) {
+        let mut found_nontrivial = 0usize;
+        for &fc in free_cols.iter().rev() {
             let mut z = h_span.extract_kernel_vector(fc);
             let sp = sparse_from_dense(&z);
             if !stab_span.in_span(&sp) {
                 verify_and_record(&mut z, stab_span, &mut best_wt);
+                found_nontrivial += 1;
+                if found_nontrivial >= 8 {
+                    break;
+                }
             }
         }
     }
 
+    assert!(
+        best_wt >= 1 && best_wt <= n,
+        "Logical distance upper bound must lie in [1, n={n}], got {best_wt}"
+    );
     best_wt
 }
 
@@ -2098,9 +2107,7 @@ pub fn eval_compact_hyperbolic_circuit_single_shot(
                 break;
             }
             let end = (start + chunk).min(trials);
-            let count = end - start;
             handles.push(scope.spawn(move || {
-                let mut rng = DetRng::new(base_seed.wrapping_add((tid as u64) * 0x9e3779b97f4a7c15));
                 let mut ws_mx = MetaBpWorkspace::new(&code.mx);
                 let mut ws_mz = MetaBpWorkspace::new(&code.mz);
                 let mut ws_hx = SerialBpWorkspace::new(&code.hx);
@@ -2110,6 +2117,15 @@ pub fn eval_compact_hyperbolic_circuit_single_shot(
 
                 let mut e_x = vec![0u8; code.n];
                 let mut e_z = vec![0u8; code.n];
+                let mut anc_x_hx = vec![0u8; code.hx.n_checks];
+                let mut anc_z_hx = vec![0u8; code.hx.n_checks];
+                let mut anc_x_hz = vec![0u8; code.hz.n_checks];
+                let mut anc_z_hz = vec![0u8; code.hz.n_checks];
+                let mut data_stamp = vec![0u32; code.n];
+                let mut anc_stamp_x = vec![0u32; code.hx.n_checks];
+                let mut anc_stamp_z = vec![0u32; code.hz.n_checks];
+                let mut stamp = 0u32;
+
                 let mut s_obs_x = vec![0u8; code.hx.n_checks];
                 let mut s_obs_z = vec![0u8; code.hz.n_checks];
                 let mut sig_x = vec![0u8; code.mx.n_verts];
@@ -2125,12 +2141,19 @@ pub fn eval_compact_hyperbolic_circuit_single_shot(
 
                 let wx = code.hx_max_wt as i32;
                 let wz = code.hz_max_wt as i32;
-                let p_meas_eff_x =
-                    (1.0 - (1.0 - p).powi(2) * (1.0 - 0.675 * p).powi(wx)).clamp(1e-6, 0.45);
-                let p_meas_eff_z =
-                    (1.0 - (1.0 - p).powi(2) * (1.0 - 0.675 * p).powi(wz)).clamp(1e-6, 0.45);
-                let p_data_eff_z = (8.0 * p).clamp(1e-5, 0.25);
-                let p_data_eff_x = (8.0 * p).clamp(1e-5, 0.25);
+                let lx = code.sched_x.n_layers as i32;
+                let lz = code.sched_z.n_layers as i32;
+                let idle_anc_x = (lx - wx).max(0);
+                let idle_anc_z = (lz - wz).max(0);
+                let p_meas_eff_x = (1.0
+                    - (1.0 - p).powi(2) * (1.0 - 0.675 * p).powi(wx) * (1.0 - 0.75 * p).powi(idle_anc_x))
+                .clamp(1e-6, 0.45);
+                let p_meas_eff_z = (1.0
+                    - (1.0 - p).powi(2) * (1.0 - 0.675 * p).powi(wz) * (1.0 - 0.75 * p).powi(idle_anc_z))
+                .clamp(1e-6, 0.45);
+                let total_layers = (lx + lz) as f64;
+                let p_data_eff_z = (0.85 * total_layers * p).clamp(1e-5, 0.25);
+                let p_data_eff_x = (0.85 * total_layers * p).clamp(1e-5, 0.25);
                 let p_syn_nz_x = (1.0 - (1.0 - p_data_eff_z).powi(wx)).clamp(1e-4, 0.45);
                 let p_syn_nz_z = (1.0 - (1.0 - p_data_eff_x).powi(wz)).clamp(1e-4, 0.45);
 
@@ -2165,74 +2188,110 @@ pub fn eval_compact_hyperbolic_circuit_single_shot(
                 let mut bp_conv_x = 0usize;
                 let mut bp_conv_z = 0usize;
 
-                for _tr in 0..count {
+                for trial_idx in start..end {
+                    let mut rng = DetRng::from_stream(base_seed, trial_idx as u64);
                     e_x.fill(0);
                     e_z.fill(0);
 
                     for _r in 0..rounds {
-                        // 1. Idle 1-qutrit depolarizing p on all data qutrits
-                        if p > 0.0 {
-                            for q in 0..code.n {
-                                if rng.next_unit() < p {
-                                    let (dx, dz) = rng.sample_pauli1();
-                                    e_x[q] = (e_x[q] + dx) % 3;
-                                    e_z[q] = (e_z[q] + dz) % 3;
-                                }
-                            }
-                        }
-
-                        // 2. Circuit-level X-check extraction with edge-disjoint SUM_3 order & hook propagation
-                        for (c, sched) in code.sched_x.check_schedules.iter().enumerate() {
-                            let mut ax = 0u8;
-                            let mut az = if p > 0.0 && rng.next_unit() < p {
+                        // 1. Circuit-level X-check extraction along genuine Konig edge-disjoint layers + per-layer idle noise
+                        for c in 0..code.hx.n_checks {
+                            anc_x_hx[c] = 0;
+                            anc_z_hx[c] = if p > 0.0 && rng.next_unit() < p {
                                 rng.sample_trit_nz()
                             } else {
                                 0
                             };
-                            for &(q, sgn, _layer) in sched {
-                                if ax != 0 {
-                                    e_x[q] = (e_x[q] + sgn * ax) % 3;
+                        }
+                        for layer in 0..code.sched_x.n_layers {
+                            stamp = stamp.wrapping_add(1);
+                            for &(c, q, sgn) in &code.sched_x.layer_ops[layer] {
+                                data_stamp[q] = stamp;
+                                anc_stamp_x[c] = stamp;
+                                if anc_x_hx[c] != 0 {
+                                    e_x[q] = (e_x[q] + sgn * anc_x_hx[c]) % 3;
                                     hooks_x += 1;
                                 }
-                                az = (az + 2 * sgn * e_z[q]) % 3;
+                                anc_z_hx[c] = (anc_z_hx[c] + 2 * sgn * e_z[q]) % 3;
                                 if p > 0.0 && rng.next_unit() < p {
                                     let (dax, daz, dqx, dqz) = rng.sample_pauli2();
-                                    ax = (ax + dax) % 3;
-                                    az = (az + daz) % 3;
+                                    anc_x_hx[c] = (anc_x_hx[c] + dax) % 3;
+                                    anc_z_hx[c] = (anc_z_hx[c] + daz) % 3;
                                     e_x[q] = (e_x[q] + dqx) % 3;
                                     e_z[q] = (e_z[q] + dqz) % 3;
                                 }
                             }
-                            let mut meas = (3 - az) % 3;
+                            if p > 0.0 {
+                                for q in 0..code.n {
+                                    if data_stamp[q] != stamp && rng.next_unit() < p {
+                                        let (dx, dz) = rng.sample_pauli1();
+                                        e_x[q] = (e_x[q] + dx) % 3;
+                                        e_z[q] = (e_z[q] + dz) % 3;
+                                    }
+                                }
+                                for c in 0..code.hx.n_checks {
+                                    if anc_stamp_x[c] != stamp && rng.next_unit() < p {
+                                        let (dx, dz) = rng.sample_pauli1();
+                                        anc_x_hx[c] = (anc_x_hx[c] + dx) % 3;
+                                        anc_z_hx[c] = (anc_z_hx[c] + dz) % 3;
+                                    }
+                                }
+                            }
+                        }
+                        for c in 0..code.hx.n_checks {
+                            let mut meas = (3 - anc_z_hx[c]) % 3;
                             if p > 0.0 && rng.next_unit() < p {
                                 meas = (meas + rng.sample_trit_nz()) % 3;
                             }
                             s_obs_x[c] = meas;
                         }
 
-                        // 3. Circuit-level Z-check extraction with edge-disjoint SUM_3 order & hook propagation
-                        for (c, sched) in code.sched_z.check_schedules.iter().enumerate() {
-                            let mut ax = if p > 0.0 && rng.next_unit() < p {
+                        // 2. Circuit-level Z-check extraction along genuine Konig edge-disjoint layers + per-layer idle noise
+                        for c in 0..code.hz.n_checks {
+                            anc_x_hz[c] = if p > 0.0 && rng.next_unit() < p {
                                 rng.sample_trit_nz()
                             } else {
                                 0
                             };
-                            let mut az = 0u8;
-                            for &(q, sgn, _layer) in sched {
-                                ax = (ax + sgn * e_x[q]) % 3;
-                                if az != 0 {
-                                    e_z[q] = (e_z[q] + 2 * sgn * az) % 3;
+                            anc_z_hz[c] = 0;
+                        }
+                        for layer in 0..code.sched_z.n_layers {
+                            stamp = stamp.wrapping_add(1);
+                            for &(c, q, sgn) in &code.sched_z.layer_ops[layer] {
+                                data_stamp[q] = stamp;
+                                anc_stamp_z[c] = stamp;
+                                anc_x_hz[c] = (anc_x_hz[c] + sgn * e_x[q]) % 3;
+                                if anc_z_hz[c] != 0 {
+                                    e_z[q] = (e_z[q] + 2 * sgn * anc_z_hz[c]) % 3;
                                     hooks_z += 1;
                                 }
                                 if p > 0.0 && rng.next_unit() < p {
                                     let (dqx, dqz, dax, daz) = rng.sample_pauli2();
                                     e_x[q] = (e_x[q] + dqx) % 3;
                                     e_z[q] = (e_z[q] + dqz) % 3;
-                                    ax = (ax + dax) % 3;
-                                    az = (az + daz) % 3;
+                                    anc_x_hz[c] = (anc_x_hz[c] + dax) % 3;
+                                    anc_z_hz[c] = (anc_z_hz[c] + daz) % 3;
                                 }
                             }
-                            let mut meas = ax;
+                            if p > 0.0 {
+                                for q in 0..code.n {
+                                    if data_stamp[q] != stamp && rng.next_unit() < p {
+                                        let (dx, dz) = rng.sample_pauli1();
+                                        e_x[q] = (e_x[q] + dx) % 3;
+                                        e_z[q] = (e_z[q] + dz) % 3;
+                                    }
+                                }
+                                for c in 0..code.hz.n_checks {
+                                    if anc_stamp_z[c] != stamp && rng.next_unit() < p {
+                                        let (dx, dz) = rng.sample_pauli1();
+                                        anc_x_hz[c] = (anc_x_hz[c] + dx) % 3;
+                                        anc_z_hz[c] = (anc_z_hz[c] + dz) % 3;
+                                    }
+                                }
+                            }
+                        }
+                        for c in 0..code.hz.n_checks {
+                            let mut meas = anc_x_hz[c];
                             if p > 0.0 && rng.next_unit() < p {
                                 meas = (meas + rng.sample_trit_nz()) % 3;
                             }

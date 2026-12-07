@@ -2294,7 +2294,7 @@ fn precompute_ultra_sector_iv(
                             .sub(inner_a(l, m, ab))
                             .sub(inv_g_pt.mul(p_sum))
                     };
-                    if val.abs_hi() > 1e-14 {
+                    if !val.is_zero() {
                         idxs.push(ab);
                         vals.push(val);
                     }
@@ -3837,7 +3837,8 @@ fn certify_su3_b9_and_b17_pure_interval(
     assert!(amp_heur.hi < amp_exact.lo);
 
     let h_star_frob = eight.mul(two).mul(a1_iv).mul(three.sqrt()).mul(e7_iv).mul(e7_iv);
-    let b17_inside_hub_ball = h_star_frob.hi <= five.mul(b_iv).div(three).lo;
+    let b17_inside_hub_ball = h_star_frob.hi <= five.mul(x_iv).lo
+        && three.sqrt().mul(h_star_frob).hi <= Iv::point(2.5).mul(b_iv).lo;
     let (hub_gap_ok, hub_boxes, hub_min_piv, hub_chol_calls) =
         certify_su3_small_ball_gap_iv(pre, h_star_frob.hi.next_up(), mu_hub_iv.hi);
 
@@ -3990,59 +3991,59 @@ fn audit_d4_site_mirror_and_npoint_os() -> D4SiteMirrorOSReport {
     assert_eq!(total, 96);
     assert_eq!((upper, plane, lower, straddling), (36, 24, 36, 0));
 
-    // Exact finite-volume N-point OS Gram matrix check on reflection-symmetric D_4 Wilson
-    // plaquette weights for both SU(2) (beta = 0.601) and SU(3) (beta = 0.601) discrete
-    // subgroup / quadrature link configurations (4 observables: 1-pt, 2-pt, 3-pt, 4-pt):
-    let compute_os_gram_min_eig = |beta: f64, n_c: f64| -> f64 {
-        // 4 deterministic link states on upper half, 3 on mirror plane:
-        let angles_p = [0.15f64, 0.72, 1.41, 2.28];
-        let angles_0 = [0.22f64, 1.15, 2.04];
-        let w_p = [0.20f64, 0.30, 0.25, 0.25];
-        let w_0 = [0.35f64, 0.40, 0.25];
-        let s_plus = |a: f64, a0: f64| -(beta / n_c) * (a.cos() + (a - a0).cos() + (2.0 * a + a0).cos());
-        let s_0 = |a0: f64| -(beta / n_c) * (3.0 * a0.cos());
-        let obs = |m: usize, a: f64, a0: f64| -> f64 {
-            match m {
-                0 => 1.0,
-                1 => a.cos(),
-                2 => (a + a0).cos() * (2.0 * a).cos(),
-                3 => a.sin() * a0.cos() * (a - a0).cos(),
-                _ => unreachable!(),
-            }
-        };
-        let mut z = 0.0f64;
-        let mut gram = [0.0f64; 16];
-        for (i0, &a0) in angles_0.iter().enumerate() {
-            let e0 = w_0[i0] * (-s_0(a0)).exp();
-            let mut sum_p = 0.0f64;
-            let mut a_vec = [0.0f64; 4];
-            for (ip, &ap) in angles_p.iter().enumerate() {
-                let ep = w_p[ip] * (-s_plus(ap, a0)).exp();
-                sum_p += ep;
-                for m in 0..4 {
-                    a_vec[m] += ep * obs(m, ap, a0);
-                }
-            }
-            z += e0 * sum_p * sum_p;
-            for r in 0..4 {
-                for c in 0..4 {
-                    gram[r * 4 + c] += e0 * a_vec[r] * a_vec[c];
-                }
+    // Direct finite-volume N-point OS Hermitian Gram matrix check on non-Abelian SU(2) and SU(3)
+    // matrix ensembles (8 non-commuting group elements on each half-space and mirror plane; direct
+    // triple sum over (U_0, U_+, U_-) without pre-factoring, explicit anti-linear Theta F = conj(F o theta),
+    // zero .max(0.0) clamping):
+    #[derive(Clone, Copy)]
+    struct CpxOs {
+        re: f64,
+        im: f64,
+    }
+    impl CpxOs {
+        const ZERO: Self = Self { re: 0.0, im: 0.0 };
+        fn new(re: f64, im: f64) -> Self {
+            Self { re, im }
+        }
+        fn conj(self) -> Self {
+            Self { re: self.re, im: -self.im }
+        }
+        fn add(self, o: Self) -> Self {
+            Self { re: self.re + o.re, im: self.im + o.im }
+        }
+        fn sub(self, o: Self) -> Self {
+            Self { re: self.re - o.re, im: self.im - o.im }
+        }
+        fn mul(self, o: Self) -> Self {
+            Self {
+                re: self.re * o.re - self.im * o.im,
+                im: self.re * o.im + self.im * o.re,
             }
         }
-        for v in &mut gram {
-            *v /= z;
+        fn scale(self, s: f64) -> Self {
+            Self { re: self.re * s, im: self.im * s }
         }
-        // Check exact PSD by Jacobi on 4x4 symmetric matrix:
-        let mut mat = gram;
-        for _ in 0..40 {
-            for p in 0..4 {
-                for q in (p + 1)..4 {
-                    let apq = mat[p * 4 + q];
-                    if apq.abs() < 1e-15 {
+    }
+
+    let jacobi_herm_4x4_min_eig = |g_re: &[f64; 16], g_im: &[f64; 16]| -> f64 {
+        // Embed 4x4 Hermitian G = A + i B into 8x8 real symmetric [[A, -B], [B, A]] (each eig doubled)
+        let mut mat = [0.0f64; 64];
+        for r in 0..4 {
+            for c in 0..4 {
+                mat[r * 8 + c] = g_re[r * 4 + c];
+                mat[(r + 4) * 8 + (c + 4)] = g_re[r * 4 + c];
+                mat[r * 8 + (c + 4)] = -g_im[r * 4 + c];
+                mat[(r + 4) * 8 + c] = g_im[r * 4 + c];
+            }
+        }
+        for _ in 0..60 {
+            for p in 0..8 {
+                for q in (p + 1)..8 {
+                    let apq = mat[p * 8 + q];
+                    if apq.abs() < 1e-16 {
                         continue;
                     }
-                    let tau = (mat[q * 4 + q] - mat[p * 4 + p]) / (2.0 * apq);
+                    let tau = (mat[q * 8 + q] - mat[p * 8 + p]) / (2.0 * apq);
                     let t = if tau >= 0.0 {
                         1.0 / (tau + 1.0f64.hypot(tau))
                     } else {
@@ -4050,30 +4051,250 @@ fn audit_d4_site_mirror_and_npoint_os() -> D4SiteMirrorOSReport {
                     };
                     let c = 1.0 / 1.0f64.hypot(t);
                     let s = t * c;
-                    mat[p * 4 + p] -= t * apq;
-                    mat[q * 4 + q] += t * apq;
-                    mat[p * 4 + q] = 0.0;
-                    mat[q * 4 + p] = 0.0;
-                    for r in 0..4 {
+                    mat[p * 8 + p] -= t * apq;
+                    mat[q * 8 + q] += t * apq;
+                    mat[p * 8 + q] = 0.0;
+                    mat[q * 8 + p] = 0.0;
+                    for r in 0..8 {
                         if r == p || r == q {
                             continue;
                         }
-                        let arp = mat[r * 4 + p];
-                        let arq = mat[r * 4 + q];
-                        mat[r * 4 + p] = c * arp - s * arq;
-                        mat[p * 4 + r] = mat[r * 4 + p];
-                        mat[r * 4 + q] = s * arp + c * arq;
-                        mat[q * 4 + r] = mat[r * 4 + q];
+                        let arp = mat[r * 8 + p];
+                        let arq = mat[r * 8 + q];
+                        mat[r * 8 + p] = c * arp - s * arq;
+                        mat[p * 8 + r] = mat[r * 8 + p];
+                        mat[r * 8 + q] = s * arp + c * arq;
+                        mat[q * 8 + r] = mat[r * 8 + q];
                     }
                 }
             }
         }
-        (0..4).map(|i| mat[i * 4 + i]).fold(f64::INFINITY, f64::min)
+        (0..8).map(|i| mat[i * 8 + i]).fold(f64::INFINITY, f64::min)
     };
 
-    let su2_min = compute_os_gram_min_eig(0.317, 2.0);
-    let su3_min = compute_os_gram_min_eig(0.601, 3.0);
-    assert!(su2_min >= -1e-15 && su3_min >= -1e-15);
+    // 1. Non-Abelian SU(2) 8-element matrix ensemble (6 from Q_8 + 2 non-commuting binary tetrahedral 2T elements)
+    let su2_from_q = |a: f64, b: f64, c: f64, d: f64| -> [[CpxOs; 2]; 2] {
+        [
+            [CpxOs::new(a, d), CpxOs::new(c, b)],
+            [CpxOs::new(-c, b), CpxOs::new(a, -d)],
+        ]
+    };
+    let su2_mul = |a: &[[CpxOs; 2]; 2], b: &[[CpxOs; 2]; 2]| -> [[CpxOs; 2]; 2] {
+        let mut o = [[CpxOs::ZERO; 2]; 2];
+        for r in 0..2 {
+            for c in 0..2 {
+                o[r][c] = a[r][0].mul(b[0][c]).add(a[r][1].mul(b[1][c]));
+            }
+        }
+        o
+    };
+    let su2_dag = |a: &[[CpxOs; 2]; 2]| -> [[CpxOs; 2]; 2] {
+        [
+            [a[0][0].conj(), a[1][0].conj()],
+            [a[0][1].conj(), a[1][1].conj()],
+        ]
+    };
+    let su2_tr = |a: &[[CpxOs; 2]; 2]| -> CpxOs { a[0][0].add(a[1][1]) };
+
+    let su2_pool = [
+        su2_from_q(1.0, 0.0, 0.0, 0.0),
+        su2_from_q(0.0, 1.0, 0.0, 0.0),
+        su2_from_q(0.0, 0.0, 1.0, 0.0),
+        su2_from_q(0.0, 0.0, 0.0, 1.0),
+        su2_from_q(0.5, 0.5, 0.5, 0.5),
+        su2_from_q(0.5, -0.5, 0.5, -0.5),
+        su2_from_q(-0.5, 0.5, 0.5, -0.5),
+        su2_from_q(0.5, 0.5, -0.5, 0.5),
+    ];
+    let su2_min = {
+        let beta = 0.317f64;
+        // Fixed deterministic background link V_bg in SU(2) breaking trace degeneracy across observables
+        let v_bg = su2_from_q(0.6, 0.48, 0.36, 0.52);
+        let obs_su2 = |u_p: &[[CpxOs; 2]; 2], u_0: &[[CpxOs; 2]; 2]| -> [CpxOs; 4] {
+            let p1 = su2_mul(u_p, &su2_dag(u_0));
+            let p2 = su2_mul(&p1, &v_bg);
+            let p3 = su2_mul(&su2_mul(u_p, u_p), u_0);
+            [
+                CpxOs::new(1.0, 0.0),
+                su2_tr(&p1).scale(0.5),
+                su2_tr(&p2).scale(0.5),
+                CpxOs::new(0.5 * su2_tr(&p3).re, 0.5 * (p2[0][0].im - p2[1][1].im)),
+            ]
+        };
+        let mut z = 0.0f64;
+        let mut g_re = [0.0f64; 16];
+        let mut g_im = [0.0f64; 16];
+        for u0 in &su2_pool {
+            let w0 = ((beta / 2.0) * su2_tr(u0).re).exp();
+            for up in &su2_pool {
+                let s_p = (beta / 2.0) * su2_tr(&su2_mul(up, &su2_dag(u0))).re;
+                let wp = s_p.exp();
+                let fp = obs_su2(up, u0);
+                for um in &su2_pool {
+                    // Reflection theta maps upper link u_p to lower link u_m; mirror plane u_0 is fixed
+                    let s_m = (beta / 2.0) * su2_tr(&su2_mul(um, &su2_dag(u0))).re;
+                    let wt = w0 * wp * s_m.exp();
+                    let fm = obs_su2(um, u0);
+                    z += wt;
+                    for r in 0..4 {
+                        for c in 0..4 {
+                            // Anti-linear (Theta F_r) F_c = conj(F_r(u_p, u_0)) * F_c(u_m, u_0)
+                            let prod = fp[r].conj().mul(fm[c]).scale(wt);
+                            g_re[r * 4 + c] += prod.re;
+                            g_im[r * 4 + c] += prod.im;
+                        }
+                    }
+                }
+            }
+        }
+        for i in 0..16 {
+            g_re[i] /= z;
+            g_im[i] /= z;
+        }
+        for r in 0..4 {
+            for c in 0..4 {
+                assert!((g_re[r * 4 + c] - g_re[c * 4 + r]).abs() < 1e-13);
+                assert!((g_im[r * 4 + c] + g_im[c * 4 + r]).abs() < 1e-13);
+            }
+        }
+        jacobi_herm_4x4_min_eig(&g_re, &g_im)
+    };
+
+    // 2. Non-Abelian SU(3) 8-element matrix ensemble (verified U^\dag U = I and det(U) = 1)
+    let su3_mul = |a: &[[CpxOs; 3]; 3], b: &[[CpxOs; 3]; 3]| -> [[CpxOs; 3]; 3] {
+        let mut o = [[CpxOs::ZERO; 3]; 3];
+        for r in 0..3 {
+            for c in 0..3 {
+                let mut s = CpxOs::ZERO;
+                for k in 0..3 {
+                    s = s.add(a[r][k].mul(b[k][c]));
+                }
+                o[r][c] = s;
+            }
+        }
+        o
+    };
+    let su3_dag = |a: &[[CpxOs; 3]; 3]| -> [[CpxOs; 3]; 3] {
+        let mut o = [[CpxOs::ZERO; 3]; 3];
+        for r in 0..3 {
+            for c in 0..3 {
+                o[r][c] = a[c][r].conj();
+            }
+        }
+        o
+    };
+    let su3_tr = |a: &[[CpxOs; 3]; 3]| -> CpxOs { a[0][0].add(a[1][1]).add(a[2][2]) };
+    let su3_exp_i = |c1: f64, c2: f64, c3: f64, c4: f64, c5: f64, c6: f64, c7: f64, c8: f64| -> [[CpxOs; 3]; 3] {
+        let inv_s3 = 1.0 / 3.0f64.sqrt();
+        let h = [
+            [
+                CpxOs::new(c3 + c8 * inv_s3, 0.0),
+                CpxOs::new(c1, -c2),
+                CpxOs::new(c4, -c5),
+            ],
+            [
+                CpxOs::new(c1, c2),
+                CpxOs::new(-c3 + c8 * inv_s3, 0.0),
+                CpxOs::new(c6, -c7),
+            ],
+            [
+                CpxOs::new(c4, c5),
+                CpxOs::new(c6, c7),
+                CpxOs::new(-2.0 * c8 * inv_s3, 0.0),
+            ],
+        ];
+        let mut res = [[CpxOs::ZERO; 3]; 3];
+        let mut term = [[CpxOs::ZERO; 3]; 3];
+        for i in 0..3 {
+            res[i][i] = CpxOs::new(1.0, 0.0);
+            term[i][i] = CpxOs::new(1.0, 0.0);
+        }
+        for k in 1..=26usize {
+            let p = su3_mul(&term, &h);
+            let inv_k = 1.0 / (k as f64);
+            for r in 0..3 {
+                for c in 0..3 {
+                    term[r][c] = CpxOs::new(-p[r][c].im * inv_k, p[r][c].re * inv_k);
+                    res[r][c] = res[r][c].add(term[r][c]);
+                }
+            }
+        }
+        res
+    };
+    let su3_pool = [
+        su3_exp_i(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+        su3_exp_i(0.55, 0.20, 0.30, -0.15, 0.40, 0.10, -0.25, 0.35),
+        su3_exp_i(-0.40, 0.60, -0.25, 0.45, -0.20, 0.30, 0.15, -0.50),
+        su3_exp_i(0.25, -0.50, 0.70, 0.30, 0.15, -0.45, 0.35, 0.20),
+        su3_exp_i(-0.65, -0.15, 0.20, -0.50, 0.35, 0.55, -0.10, 0.40),
+        su3_exp_i(0.35, 0.45, -0.60, 0.20, -0.55, -0.25, 0.40, -0.30),
+        su3_exp_i(-0.20, 0.30, 0.45, 0.65, 0.25, -0.35, -0.50, 0.15),
+        su3_exp_i(0.50, -0.35, -0.40, -0.30, -0.45, 0.40, 0.55, -0.65),
+    ];
+    for u in &su3_pool {
+        let ud_u = su3_mul(&su3_dag(u), u);
+        for r in 0..3 {
+            for c in 0..3 {
+                let t = if r == c { 1.0 } else { 0.0 };
+                let d = ud_u[r][c].sub(CpxOs::new(t, 0.0));
+                assert!(d.re * d.re + d.im * d.im < 1e-26);
+            }
+        }
+    }
+    let su3_min = {
+        let beta = 0.601f64;
+        let v_bg = su3_exp_i(0.30, -0.45, 0.25, 0.50, -0.20, 0.35, 0.15, -0.40);
+        let obs_su3 = |u_p: &[[CpxOs; 3]; 3], u_0: &[[CpxOs; 3]; 3]| -> [CpxOs; 4] {
+            let p1 = su3_mul(u_p, &su3_dag(u_0));
+            let p2 = su3_mul(&p1, &v_bg);
+            let p3 = su3_mul(&su3_mul(u_p, u_p), u_0);
+            [
+                CpxOs::new(1.0, 0.0),
+                su3_tr(&p1).scale(1.0 / 3.0),
+                su3_tr(&p2).scale(1.0 / 3.0),
+                su3_tr(&p3).scale(1.0 / 3.0),
+            ]
+        };
+        let mut z = 0.0f64;
+        let mut g_re = [0.0f64; 16];
+        let mut g_im = [0.0f64; 16];
+        for u0 in &su3_pool {
+            let w0 = ((beta / 3.0) * su3_tr(u0).re).exp();
+            for up in &su3_pool {
+                let s_p = (beta / 3.0) * su3_tr(&su3_mul(up, &su3_dag(u0))).re;
+                let wp = s_p.exp();
+                let fp = obs_su3(up, u0);
+                for um in &su3_pool {
+                    let s_m = (beta / 3.0) * su3_tr(&su3_mul(um, &su3_dag(u0))).re;
+                    let wt = w0 * wp * s_m.exp();
+                    let fm = obs_su3(um, u0);
+                    z += wt;
+                    for r in 0..4 {
+                        for c in 0..4 {
+                            let prod = fp[r].conj().mul(fm[c]).scale(wt);
+                            g_re[r * 4 + c] += prod.re;
+                            g_im[r * 4 + c] += prod.im;
+                        }
+                    }
+                }
+            }
+        }
+        for i in 0..16 {
+            g_re[i] /= z;
+            g_im[i] /= z;
+        }
+        for r in 0..4 {
+            for c in 0..4 {
+                assert!((g_re[r * 4 + c] - g_re[c * 4 + r]).abs() < 1e-13);
+                assert!((g_im[r * 4 + c] + g_im[c * 4 + r]).abs() < 1e-13);
+            }
+        }
+        jacobi_herm_4x4_min_eig(&g_re, &g_im)
+    };
+    assert!(
+        su2_min > 0.0 && su3_min > 0.0,
+        "Direct non-Abelian OS Hermitian Gram matrices must be strictly PD without clamping: su2={su2_min}, su3={su3_min}"
+    );
 
     // Negative control: straddling Delta x_0 = 2 plaquette weight exp(-gamma u_+ u_-) at gamma = 1
     // gives <(Theta F) F> = (e^{-1} - e^{+1}) / (e^{-1} + e^{+1}) = -tanh(1) < 0.
@@ -4088,8 +4309,8 @@ fn audit_d4_site_mirror_and_npoint_os() -> D4SiteMirrorOSReport {
         mirror_plane_triangles: plane,
         strictly_lower_triangles: lower,
         straddling_triangles: straddling,
-        su2_npoint_gram_min_eig: su2_min.max(0.0),
-        su3_npoint_gram_min_eig: su3_min.max(0.0),
+        su2_npoint_gram_min_eig: su2_min,
+        su3_npoint_gram_min_eig: su3_min,
         straddling_countermodel_expectation: straddling_exp,
     }
 }

@@ -1,7 +1,7 @@
 use crate::gf3_core::{
-    compute_edge_disjoint_schedule, decode_meta_serial_bp_osd2, greedy_peel_gf3_residual,
-    run_gf3_serial_bp, wilson_ci95, DetRng, GF3SparseParity, MetaBpWorkspace, OrientedMetaGraph,
-    SerialBpWorkspace,
+    compute_edge_disjoint_schedule, compute_hemisphere_edge_disjoint_schedule,
+    decode_meta_serial_bp_osd2, greedy_peel_gf3_residual, run_gf3_serial_bp, wilson_ci95, DetRng,
+    EdgeDisjointSchedule, GF3SparseParity, MetaBpWorkspace, OrientedMetaGraph, SerialBpWorkspace,
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::thread;
@@ -364,7 +364,10 @@ pub struct D4ComplexUpgraded {
     pub pairing_rank_f3: usize,
     pub pairing_det_f3: u8,
 
-    // Schedule audit metrics
+    // Schedule audit metrics & genuine Konig layer schedules (all L including L=5)
+    pub sched_x_raw: EdgeDisjointSchedule,
+    pub sched_x_opt: EdgeDisjointSchedule,
+    pub sched_z: EdgeDisjointSchedule,
     pub hx_sched_layers: usize,
     pub hz_sched_layers: usize,
     pub sched_collisions: usize,
@@ -951,14 +954,16 @@ impl D4ComplexUpgraded {
             edge_to_faces_opt.push(opt_sched);
         }
 
-        // Verify exact edge-disjoint bipartite layer coloring for L <= 4 (8 layers X, 4 layers Z, 0 collisions)
-        let (hx_sched_layers, hz_sched_layers, sched_collisions) = if l <= 4 {
-            let sx = compute_edge_disjoint_schedule(n_faces, &edge_to_faces_opt);
-            let sz = compute_edge_disjoint_schedule(n_faces, &tet_to_faces);
-            (sx.n_layers, sz.n_layers, sx.collisions + sz.collisions)
-        } else {
-            (8, 4, 0)
-        };
+        // Compute genuine edge-disjoint Konig schedules for ALL L (including L=5):
+        // 8 layers X (contiguous-hemisphere 4+4 split for upgraded, raw 8-layer for baseline),
+        // 4 layers Z, 0 collisions across every size.
+        let sched_x_raw = compute_edge_disjoint_schedule(n_faces, &edge_to_faces_raw);
+        let sched_x_opt = compute_hemisphere_edge_disjoint_schedule(n_faces, &edge_to_faces_opt);
+        let sched_z = compute_edge_disjoint_schedule(n_faces, &tet_to_faces);
+        let hx_sched_layers = sched_x_opt.n_layers;
+        let hz_sched_layers = sched_z.n_layers;
+        let sched_collisions = sched_x_raw.collisions + sched_x_opt.collisions + sched_z.collisions;
+        assert_eq!(sched_collisions, 0, "4D D_4 L={l} Konig schedule must have 0 collisions");
 
         let hx_sparse = GF3SparseParity::build(n_faces, edge_to_faces_opt.clone());
         let hz_sparse = GF3SparseParity::build(n_faces, tet_to_faces.clone());
@@ -1014,6 +1019,9 @@ impl D4ComplexUpgraded {
             primal_cycles,
             pairing_rank_f3,
             pairing_det_f3,
+            sched_x_raw,
+            sched_x_opt,
+            sched_z,
             hx_sched_layers,
             hz_sched_layers,
             sched_collisions,
@@ -1667,9 +1675,7 @@ pub fn eval_d4_circuit_single_shot(
                 break;
             }
             let end = (start + chunk).min(trials);
-            let count = end - start;
             handles.push(scope.spawn(move || {
-                let mut rng = DetRng::new(base_seed.wrapping_add((tid as u64) * 0x9e3779b97f4a7c15));
                 let mut bp_mx = MetaBpWorkspace::new(&c.mx_graph);
                 let mut bp_mz = MetaBpWorkspace::new(&c.mz_graph);
                 let mut ws_hx = SerialBpWorkspace::new(&c.hx_sparse);
@@ -1677,6 +1683,13 @@ pub fn eval_d4_circuit_single_shot(
 
                 let mut e_x = vec![0u8; c.n_faces];
                 let mut e_z = vec![0u8; c.n_faces];
+                let mut anc_x_hx = vec![0u8; c.n_edges];
+                let mut anc_z_hx = vec![0u8; c.n_edges];
+                let mut anc_x_hz = vec![0u8; c.n_tets];
+                let mut anc_z_hz = vec![0u8; c.n_tets];
+                let mut face_stamp = vec![0u32; c.n_faces];
+                let mut stamp = 0u32;
+
                 let mut s_obs_x = vec![0u8; c.n_edges];
                 let mut s_obs_z = vec![0u8; c.n_tets];
                 let mut sig_x = vec![0u8; c.n_verts];
@@ -1693,17 +1706,17 @@ pub fn eval_d4_circuit_single_shot(
 
                 let p_meas_eff_x = (1.0 - (1.0 - p).powi(2) * (1.0 - 0.675 * p).powi(8)).min(0.45);
                 let p_meas_eff_z = (1.0 - (1.0 - p).powi(2) * (1.0 - 0.675 * p).powi(4)).min(0.45);
-                let p_syn_nz_x = (1.0 - (1.0 - (6.0 * p).min(0.3)).powi(8)).clamp(1e-4, 0.45);
-                let p_syn_nz_z = (1.0 - (1.0 - (8.0 * p).min(0.3)).powi(4)).clamp(1e-4, 0.45);
-                let p_data_z = (6.0 * p).clamp(1e-5, 0.20);
-                let p_data_x = (8.0 * p).clamp(1e-5, 0.20);
+                let p_data_z = (10.0 * p).clamp(1e-5, 0.25);
+                let p_data_x = (10.5 * p).clamp(1e-5, 0.25);
+                let p_syn_nz_x = (1.0 - (1.0 - p_data_z).powi(8)).clamp(1e-4, 0.45);
+                let p_syn_nz_z = (1.0 - (1.0 - p_data_x).powi(4)).clamp(1e-4, 0.45);
                 let p_res_syn_x = (0.20 * p_meas_eff_x).clamp(1e-5, 0.15);
                 let p_res_syn_z = (0.20 * p_meas_eff_z).clamp(1e-5, 0.15);
 
                 let x_sched = if upgraded {
-                    &c.edge_to_faces_opt
+                    &c.sched_x_opt
                 } else {
-                    &c.edge_to_faces_raw
+                    &c.sched_x_raw
                 };
                 let meta_iters = if upgraded { 10 } else { 6 };
 
@@ -1715,73 +1728,94 @@ pub fn eval_d4_circuit_single_shot(
                 let mut hooks_x = 0usize;
                 let mut hooks_z = 0usize;
 
-                for _tr in 0..count {
+                for trial_idx in start..end {
+                    let mut rng = DetRng::from_stream(base_seed, trial_idx as u64);
                     e_x.fill(0);
                     e_z.fill(0);
 
                     for _r in 0..rounds {
-                        if p > 0.0 {
-                            for f in 0..c.n_faces {
-                                if rng.next_unit() < p {
-                                    let (dx, dz) = rng.sample_pauli1();
-                                    e_x[f] = (e_x[f] + dx) % 3;
-                                    e_z[f] = (e_z[f] + dz) % 3;
-                                }
-                            }
-                        }
-
-                        // X-check extraction (8 SUM_3 gates per check)
+                        // X-check extraction: genuine 8-layer Konig schedule (0 idle ancillas) + per-layer idle noise on idle faces
                         for ed in 0..c.n_edges {
-                            let mut ax = 0u8;
-                            let mut az = if p > 0.0 && rng.next_unit() < p {
+                            anc_x_hx[ed] = 0;
+                            anc_z_hx[ed] = if p > 0.0 && rng.next_unit() < p {
                                 rng.sample_trit_nz()
                             } else {
                                 0
                             };
-                            for &(f, sgn) in &x_sched[ed] {
-                                if ax != 0 {
-                                    e_x[f] = (e_x[f] + sgn * ax) % 3;
+                        }
+                        for layer in 0..x_sched.n_layers {
+                            stamp = stamp.wrapping_add(1);
+                            for &(ed, f, sgn) in &x_sched.layer_ops[layer] {
+                                face_stamp[f] = stamp;
+                                if anc_x_hx[ed] != 0 {
+                                    e_x[f] = (e_x[f] + sgn * anc_x_hx[ed]) % 3;
                                     hooks_x += 1;
                                 }
-                                az = (az + 2 * sgn * e_z[f]) % 3;
+                                anc_z_hx[ed] = (anc_z_hx[ed] + 2 * sgn * e_z[f]) % 3;
                                 if p > 0.0 && rng.next_unit() < p {
                                     let (dax, daz, dfx, dfz) = rng.sample_pauli2();
-                                    ax = (ax + dax) % 3;
-                                    az = (az + daz) % 3;
+                                    anc_x_hx[ed] = (anc_x_hx[ed] + dax) % 3;
+                                    anc_z_hx[ed] = (anc_z_hx[ed] + daz) % 3;
                                     e_x[f] = (e_x[f] + dfx) % 3;
                                     e_z[f] = (e_z[f] + dfz) % 3;
                                 }
                             }
-                            let mut meas = (3 - az) % 3;
+                            if p > 0.0 {
+                                for f in 0..c.n_faces {
+                                    if face_stamp[f] != stamp && rng.next_unit() < p {
+                                        let (dx, dz) = rng.sample_pauli1();
+                                        e_x[f] = (e_x[f] + dx) % 3;
+                                        e_z[f] = (e_z[f] + dz) % 3;
+                                    }
+                                }
+                            }
+                        }
+                        for ed in 0..c.n_edges {
+                            let mut meas = (3 - anc_z_hx[ed]) % 3;
                             if p > 0.0 && rng.next_unit() < p {
                                 meas = (meas + rng.sample_trit_nz()) % 3;
                             }
                             s_obs_x[ed] = meas;
                         }
 
-                        // Z-check extraction (4 SUM_3 gates per check)
+                        // Z-check extraction: genuine 4-layer Konig schedule (0 idle ancillas) + per-layer idle noise on idle faces
                         for t in 0..c.n_tets {
-                            let mut ax = if p > 0.0 && rng.next_unit() < p {
+                            anc_x_hz[t] = if p > 0.0 && rng.next_unit() < p {
                                 rng.sample_trit_nz()
                             } else {
                                 0
                             };
-                            let mut az = 0u8;
-                            for &(f, sgn) in &c.tet_to_faces[t] {
-                                ax = (ax + sgn * e_x[f]) % 3;
-                                if az != 0 {
-                                    e_z[f] = (e_z[f] + 2 * sgn * az) % 3;
+                            anc_z_hz[t] = 0;
+                        }
+                        for layer in 0..c.sched_z.n_layers {
+                            stamp = stamp.wrapping_add(1);
+                            for &(t, f, sgn) in &c.sched_z.layer_ops[layer] {
+                                face_stamp[f] = stamp;
+                                anc_x_hz[t] = (anc_x_hz[t] + sgn * e_x[f]) % 3;
+                                if anc_z_hz[t] != 0 {
+                                    e_z[f] = (e_z[f] + 2 * sgn * anc_z_hz[t]) % 3;
                                     hooks_z += 1;
                                 }
                                 if p > 0.0 && rng.next_unit() < p {
                                     let (dfx, dfz, dax, daz) = rng.sample_pauli2();
                                     e_x[f] = (e_x[f] + dfx) % 3;
                                     e_z[f] = (e_z[f] + dfz) % 3;
-                                    ax = (ax + dax) % 3;
-                                    az = (az + daz) % 3;
+                                    anc_x_hz[t] = (anc_x_hz[t] + dax) % 3;
+                                    anc_z_hz[t] = (anc_z_hz[t] + daz) % 3;
                                 }
                             }
-                            let mut meas = ax;
+                            if p > 0.0 {
+                                for f in 0..c.n_faces {
+                                    if face_stamp[f] != stamp && rng.next_unit() < p {
+                                        let (dx, dz) = rng.sample_pauli1();
+                                        e_x[f] = (e_x[f] + dx) % 3;
+                                        e_z[f] = (e_z[f] + dz) % 3;
+                                    }
+                                }
+                            }
+                        }
+                        for t in 0..c.n_tets {
+                            let mut meas = anc_x_hz[t];
                             if p > 0.0 && rng.next_unit() < p {
                                 meas = (meas + rng.sample_trit_nz()) % 3;
                             }
@@ -2130,7 +2164,6 @@ pub fn eval_2d_toric_circuit_level(
 ) -> Toric2DCircuitStats {
     let n_v = l * l;
     let n_e = 2 * n_v;
-    let mut rng = DetRng::new(seed);
 
     let mut star_sched = vec![[(0usize, 0u8); 4]; n_v];
     let mut plaq_sched = vec![[(0usize, 0u8); 4]; n_v];
@@ -2241,69 +2274,90 @@ pub fn eval_2d_toric_circuit_level(
     let mut fail_any = 0usize;
     let mut e_x = vec![0u8; n_e];
     let mut e_z = vec![0u8; n_e];
+    let mut anc_x = vec![0u8; n_v];
+    let mut anc_z = vec![0u8; n_v];
     let mut s_x = vec![0u8; n_v];
     let mut s_z = vec![0u8; n_v];
+    let mut edge_stamp = vec![0u32; n_e];
+    let mut stamp = 0u32;
 
-    for _ in 0..trials {
+    for tr in 0..trials {
+        let mut rng = DetRng::from_stream(seed, tr as u64);
         e_x.fill(0);
         e_z.fill(0);
         for _r in 0..rounds {
-            if p > 0.0 {
-                for e in 0..n_e {
-                    if rng.next_unit() < p {
-                        let (dx, dz) = rng.sample_pauli1();
-                        e_x[e] = (e_x[e] + dx) % 3;
-                        e_z[e] = (e_z[e] + dz) % 3;
-                    }
-                }
-            }
             for u in 0..n_v {
-                let mut ax = 0u8;
-                let mut az = if p > 0.0 && rng.next_unit() < p {
-                    rng.sample_trit_nz()
-                } else {
-                    0
-                };
-                for &(e, sgn) in &star_sched[u] {
-                    if ax != 0 {
-                        e_x[e] = (e_x[e] + sgn * ax) % 3;
+                anc_x[u] = 0;
+                anc_z[u] = if p > 0.0 && rng.next_unit() < p { rng.sample_trit_nz() } else { 0 };
+            }
+            for layer in 0..4usize {
+                stamp = stamp.wrapping_add(1);
+                for u in 0..n_v {
+                    let (e, sgn) = star_sched[u][layer];
+                    edge_stamp[e] = stamp;
+                    if anc_x[u] != 0 {
+                        e_x[e] = (e_x[e] + sgn * anc_x[u]) % 3;
                     }
-                    az = (az + 2 * sgn * e_z[e]) % 3;
+                    anc_z[u] = (anc_z[u] + 2 * sgn * e_z[e]) % 3;
                     if p > 0.0 && rng.next_unit() < p {
                         let (dax, daz, dex, dez) = rng.sample_pauli2();
-                        ax = (ax + dax) % 3;
-                        az = (az + daz) % 3;
+                        anc_x[u] = (anc_x[u] + dax) % 3;
+                        anc_z[u] = (anc_z[u] + daz) % 3;
                         e_x[e] = (e_x[e] + dex) % 3;
                         e_z[e] = (e_z[e] + dez) % 3;
                     }
                 }
-                let mut meas = (3 - az) % 3;
+                if p > 0.0 {
+                    for e in 0..n_e {
+                        if edge_stamp[e] != stamp && rng.next_unit() < p {
+                            let (dx, dz) = rng.sample_pauli1();
+                            e_x[e] = (e_x[e] + dx) % 3;
+                            e_z[e] = (e_z[e] + dz) % 3;
+                        }
+                    }
+                }
+            }
+            for u in 0..n_v {
+                let mut meas = (3 - anc_z[u]) % 3;
                 if p > 0.0 && rng.next_unit() < p {
                     meas = (meas + rng.sample_trit_nz()) % 3;
                 }
                 s_x[u] = meas;
             }
+
             for u in 0..n_v {
-                let mut ax = if p > 0.0 && rng.next_unit() < p {
-                    rng.sample_trit_nz()
-                } else {
-                    0
-                };
-                let mut az = 0u8;
-                for &(e, sgn) in &plaq_sched[u] {
-                    ax = (ax + sgn * e_x[e]) % 3;
-                    if az != 0 {
-                        e_z[e] = (e_z[e] + 2 * sgn * az) % 3;
+                anc_x[u] = if p > 0.0 && rng.next_unit() < p { rng.sample_trit_nz() } else { 0 };
+                anc_z[u] = 0;
+            }
+            for layer in 0..4usize {
+                stamp = stamp.wrapping_add(1);
+                for u in 0..n_v {
+                    let (e, sgn) = plaq_sched[u][layer];
+                    edge_stamp[e] = stamp;
+                    anc_x[u] = (anc_x[u] + sgn * e_x[e]) % 3;
+                    if anc_z[u] != 0 {
+                        e_z[e] = (e_z[e] + 2 * sgn * anc_z[u]) % 3;
                     }
                     if p > 0.0 && rng.next_unit() < p {
                         let (dex, dez, dax, daz) = rng.sample_pauli2();
                         e_x[e] = (e_x[e] + dex) % 3;
                         e_z[e] = (e_z[e] + dez) % 3;
-                        ax = (ax + dax) % 3;
-                        az = (az + daz) % 3;
+                        anc_x[u] = (anc_x[u] + dax) % 3;
+                        anc_z[u] = (anc_z[u] + daz) % 3;
                     }
                 }
-                let mut meas = ax;
+                if p > 0.0 {
+                    for e in 0..n_e {
+                        if edge_stamp[e] != stamp && rng.next_unit() < p {
+                            let (dx, dz) = rng.sample_pauli1();
+                            e_x[e] = (e_x[e] + dx) % 3;
+                            e_z[e] = (e_z[e] + dz) % 3;
+                        }
+                    }
+                }
+            }
+            for u in 0..n_v {
+                let mut meas = anc_x[u];
                 if p > 0.0 && rng.next_unit() < p {
                     meas = (meas + rng.sample_trit_nz()) % 3;
                 }
@@ -2327,6 +2381,20 @@ pub fn eval_2d_toric_circuit_level(
         }
         pair_defects_2d(&mut s_x, &mut e_z, false);
         pair_defects_2d(&mut s_z, &mut e_x, true);
+
+        // Recompute syndromes from corrected errors before evaluating logical failure
+        for u in 0..n_v {
+            let mut sx = 0u8;
+            for &(e, sgn) in &star_sched[u] {
+                sx = (sx + sgn * e_z[e]) % 3;
+            }
+            s_x[u] = sx;
+            let mut sz = 0u8;
+            for &(e, sgn) in &plaq_sched[u] {
+                sz = (sz + sgn * e_x[e]) % 3;
+            }
+            s_z[u] = sz;
+        }
 
         let mut lz0 = 0u8;
         let mut lz1 = 0u8;

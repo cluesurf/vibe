@@ -44,12 +44,12 @@ fn find_crossing(
     let lo_idx = hi_idx - 1;
     let d0 = high_rates[lo_idx] - low_rates[lo_idx];
     let d1 = high_rates[hi_idx] - low_rates[hi_idx];
-    let p_est = if d0 == 0.0 && low_rates[lo_idx] == 0.0 && high_rates[lo_idx] == 0.0 {
-        0.5 * (p_grid[lo_idx] + p_grid[hi_idx])
-    } else {
-        let t = (-d0) / (d1 - d0);
-        p_grid[lo_idx] + t * (p_grid[hi_idx] - p_grid[lo_idx])
-    };
+    // Require strict sign inversion diff_lo < 0 < diff_hi; never fabricate 0/0 tie midpoints.
+    if !(d0 < 0.0 && d1 > 0.0) {
+        return None;
+    }
+    let t = (-d0) / (d1 - d0);
+    let p_est = p_grid[lo_idx] + t * (p_grid[hi_idx] - p_grid[lo_idx]);
     Some((p_grid[lo_idx], p_grid[hi_idx], p_est))
 }
 
@@ -69,23 +69,42 @@ fn main() {
     let t0 = Instant::now();
     let args: Vec<String> = env::args().collect();
     let mut out_path = PathBuf::from("results-full.json");
-    let mut trials_compact = 120usize;
-    let mut trials_d4 = 120usize;
+    let mut mode = "full".to_string();
+    let mut trials_compact_override: Option<usize> = None;
+    let mut trials_d4_override: Option<usize> = None;
     let mut i = 1;
     while i < args.len() {
-        if args[i] == "--output" && i + 1 < args.len() {
+        if (args[i] == "--output" || args[i] == "--out") && i + 1 < args.len() {
             out_path = PathBuf::from(&args[i + 1]);
             i += 2;
+        } else if let Some(val) = args[i].strip_prefix("--out=") {
+            out_path = PathBuf::from(val);
+            i += 1;
+        } else if let Some(val) = args[i].strip_prefix("--output=") {
+            out_path = PathBuf::from(val);
+            i += 1;
+        } else if args[i] == "--mode" && i + 1 < args.len() {
+            mode = args[i + 1].clone();
+            i += 2;
+        } else if let Some(val) = args[i].strip_prefix("--mode=") {
+            mode = val.to_string();
+            i += 1;
+        } else if args[i] == "--smoke" {
+            mode = "smoke".to_string();
+            i += 1;
         } else if args[i] == "--trials-compact" && i + 1 < args.len() {
-            trials_compact = args[i + 1].parse().expect("Invalid --trials-compact");
+            trials_compact_override = Some(args[i + 1].parse().expect("Invalid --trials-compact"));
             i += 2;
         } else if args[i] == "--trials-d4" && i + 1 < args.len() {
-            trials_d4 = args[i + 1].parse().expect("Invalid --trials-d4");
+            trials_d4_override = Some(args[i + 1].parse().expect("Invalid --trials-d4"));
             i += 2;
         } else {
             i += 1;
         }
     }
+    let is_smoke = mode == "smoke";
+    let trials_compact = trials_compact_override.unwrap_or(if is_smoke { 16 } else { 240 });
+    let trials_d4 = trials_d4_override.unwrap_or(if is_smoke { 16 } else { 240 });
 
     println!("=== Compact 4D Hyperbolic qLDPC Distance Scaling & Circuit-Level Threshold Audit ===");
 
@@ -278,11 +297,12 @@ fn main() {
     let cc_d4_l2 = CompactCircuitCode::from_complex(&cx_d4_l2);
     let cc_d4_l3 = CompactCircuitCode::from_complex(&cx_d4_l3);
 
-    let p_grid_compact: [f64; 8] = [0.0, 0.0002, 0.0004, 0.0007, 0.0010, 0.0014, 0.0018, 0.0024];
-    let p_grid_d4: [f64; 8] = [0.0, 0.0014, 0.0020, 0.0026, 0.0032, 0.0040, 0.0055, 0.0070];
+    let p_grid_compact: [f64; 8] = [0.0, 0.0002, 0.0005, 0.0008, 0.0012, 0.0016, 0.0020, 0.0022];
+    let p_grid_d4: [f64; 8] = [0.0, 0.0010, 0.0014, 0.0018, 0.0024, 0.0040, 0.0055, 0.0070];
     let rounds = 5usize;
-    let trials_z13 = (trials_compact * 2 / 3).max(60);
-    let trials_ra32 = (trials_compact / 2).max(60);
+    let trials_z13 = if is_smoke { 12 } else { (trials_compact * 2 / 3).max(160) };
+    let trials_ra32 = if is_smoke { 10 } else { (trials_compact / 2).max(120) };
+    let trials_toric = if is_smoke { 32 } else { 1000 };
 
     let mut stats_z5 = Vec::new();
     let mut stats_z7 = Vec::new();
@@ -308,9 +328,9 @@ fn main() {
             }
         }
 
-        let t3 = eval_2d_toric_circuit_level(3, p, rounds, trials_compact, 0x2D03_0001 + (pi as u64) * 997);
-        let t5 = eval_2d_toric_circuit_level(5, p, rounds, trials_compact, 0x2D05_0001 + (pi as u64) * 997);
-        let t7 = eval_2d_toric_circuit_level(7, p, rounds, trials_compact, 0x2D07_0001 + (pi as u64) * 997);
+        let t3 = eval_2d_toric_circuit_level(3, p, rounds, trials_toric, 0x2D03_0001 + (pi as u64) * 997);
+        let t5 = eval_2d_toric_circuit_level(5, p, rounds, trials_toric, 0x2D05_0001 + (pi as u64) * 997);
+        let t7 = eval_2d_toric_circuit_level(7, p, rounds, trials_toric, 0x2D07_0001 + (pi as u64) * 997);
         if p == 0.0 {
             assert_eq!(t3.fail_any, 0);
             assert_eq!(t5.fail_any, 0);
@@ -525,8 +545,13 @@ mod tests {
         fp_pow_mul, group_order_diagnostics, heisenberg_mul, metabelian_mul,
         select_best_abelian_cover, semidirect_z2_mul, CompactCircuitCode,
     };
-    use super::d4_toric::{build_d4_chain_complex, eval_2d_toric_circuit_level};
-    use super::gf3_core::{decode_gf3_serial_bp_osd2, wilson_ci95, SerialBpWorkspace};
+    use super::d4_toric::{
+        build_d4_chain_complex, compute_toric_2d_syndrome, eval_2d_toric_circuit_level,
+        pair_defects_2d, toric_2d_schedules,
+    };
+    use super::find_crossing;
+    use super::gf3_core::{decode_gf3_serial_bp_osd2, wilson_ci95, DetRng, SerialBpWorkspace};
+    use std::collections::HashSet;
 
     #[test]
     fn test_odd_order_group_laws_and_involution_freeness() {
@@ -684,5 +709,65 @@ mod tests {
         }
         let t0 = eval_2d_toric_circuit_level(3, 0.0, 5, 10, 123);
         assert_eq!(t0.fail_any, 0);
+    }
+
+    #[test]
+    fn test_det_rng_stream_zero_overlap_across_threads() {
+        let base_seed = 0xC107_0001u64;
+        let mut seen: HashSet<u64> = HashSet::with_capacity(10 * 10_000);
+        for tid in 0..10u64 {
+            let mut rng = DetRng::from_stream(base_seed, tid);
+            for _ in 0..10_000 {
+                let v = rng.next_u64();
+                assert!(seen.insert(v), "Stream overlap detected for tid={tid}");
+            }
+        }
+        assert_eq!(seen.len(), 100_000);
+    }
+
+    #[test]
+    fn test_2d_toric_all_weight1_x_and_z_errors_decode_to_zero() {
+        for &l in &[3usize, 5usize] {
+            let n_v = l * l;
+            let n_e = 2 * n_v;
+            let (star_sched, plaq_sched) = toric_2d_schedules(l);
+            let mut s_x = vec![0u8; n_v];
+            let mut s_z = vec![0u8; n_v];
+            for e in 0..n_e {
+                for &val in &[1u8, 2u8] {
+                    // Weight-1 Z error decoded by star syndrome (!is_dual)
+                    let mut e_z = vec![0u8; n_e];
+                    e_z[e] = val;
+                    compute_toric_2d_syndrome(&star_sched, &e_z, &mut s_x);
+                    pair_defects_2d(l, &mut s_x, &mut e_z, false);
+                    compute_toric_2d_syndrome(&star_sched, &e_z, &mut s_x);
+                    assert!(e_z.iter().all(|&x| x == 0), "2D toric L={l} wt-1 Z err (e={e}, v={val}) failed to cancel");
+                    assert!(s_x.iter().all(|&x| x == 0));
+
+                    // Weight-1 X error decoded by plaquette syndrome (is_dual)
+                    let mut e_x = vec![0u8; n_e];
+                    e_x[e] = val;
+                    compute_toric_2d_syndrome(&plaq_sched, &e_x, &mut s_z);
+                    pair_defects_2d(l, &mut s_z, &mut e_x, true);
+                    compute_toric_2d_syndrome(&plaq_sched, &e_x, &mut s_z);
+                    assert!(e_x.iter().all(|&x| x == 0), "2D toric L={l} wt-1 X err (e={e}, v={val}) failed to cancel");
+                    assert!(s_z.iter().all(|&x| x == 0));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_find_crossing_strict_sign_inversion() {
+        let p = [0.0, 0.001, 0.002, 0.003];
+        // Degrading 2D toric control (tie at 0.0, high > low everywhere > 0) must return None
+        assert_eq!(find_crossing(&p, &[0.0, 0.1, 0.2, 0.3], &[0.0, 0.2, 0.4, 0.6]), None);
+        // 0/0 tie before rise must return None (no fabricated midpoint!)
+        assert_eq!(find_crossing(&p, &[0.0, 0.0, 0.0, 0.2], &[0.0, 0.0, 0.0, 0.5]), None);
+        // Strict sign inversion diff_lo < 0 < diff_hi returns exact linear interpolant
+        let c = find_crossing(&p, &[0.0, 0.20, 0.30, 0.50], &[0.0, 0.10, 0.50, 0.80]).unwrap();
+        assert_eq!(c.0, 0.001);
+        assert_eq!(c.1, 0.002);
+        assert!((c.2 - (0.001 + (0.10 / 0.30) * 0.001)).abs() < 1e-12);
     }
 }

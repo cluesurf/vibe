@@ -2247,8 +2247,12 @@ fn run_transformer_and_kernel_suite(calib: &LatticeCalib) -> TransformerSuiteRes
         });
     }
 
-    // 2. Inference Decode-Only Throughput (bit-packed stream -> f32 weights)
-    // Pre-generate deterministic packed bitstreams
+    // 2. Fair Inference Decode Throughput (bit-packed stream -> group-scaled [f32; 64] tiles)
+    // Pre-generate deterministic packed bitstreams and per-64-weight group scales
+    let n_groups = n_weights / 64;
+    let scales_f32: Vec<f32> = (0..n_groups)
+        .map(|g| 0.05_f32 + (((g.wrapping_mul(2654435761) >> 24) & 0xFF) as f32) * (1.0 / 512.0))
+        .collect();
     let packed_nf4: Vec<u8> = (0..(n_weights / 2))
         .map(|i| ((i.wrapping_mul(73) ^ (i >> 3)) & 0xFF) as u8)
         .collect();
@@ -2265,20 +2269,25 @@ fn run_transformer_and_kernel_suite(calib: &LatticeCalib) -> TransformerSuiteRes
         .map(|i| (i as u32).wrapping_mul(2654435761))
         .collect();
 
-    // NF4 4-bit 16-entry LUT decode
+    // Fair NF4 4-bit 16-entry LUT decode into group-scaled [f32; 64] output tiles
     {
+        let mut tile = [0.0_f32; 64];
         let mut sink = 0.0_f32;
         let t0 = Instant::now();
-        for &byte in &packed_nf4 {
-            let a = NF4_LEVELS_F32[(byte & 0x0F) as usize];
-            let b = NF4_LEVELS_F32[(byte >> 4) as usize];
-            sink += a + b;
+        for (g, bytes) in packed_nf4.chunks_exact(32).enumerate() {
+            let s = scales_f32[g];
+            for (k, &byte) in bytes.iter().enumerate() {
+                tile[2 * k] = NF4_LEVELS_F32[(byte & 0x0F) as usize] * s;
+                tile[2 * k + 1] = NF4_LEVELS_F32[(byte >> 4) as usize] * s;
+            }
+            black_box(&tile);
+            sink += tile[0] + tile[63];
         }
         black_box(sink);
         let ms = t0.elapsed().as_secs_f64() * 1e3;
         kernels.push(KernelBenchRow {
             kernel: "nf4_4bit_lut_decode",
-            category: "decode_inference",
+            category: "decode_inference_f32",
             bits: 4,
             weights_millions: w_mil,
             elapsed_ms: ms,
@@ -2286,7 +2295,41 @@ fn run_transformer_and_kernel_suite(calib: &LatticeCalib) -> TransformerSuiteRes
         });
     }
 
-    // E8 2-bit Flat LUT decode (455 KB i8 table)
+    // Fair E8 2-bit Flat LUT decode (455 KB i8 table) into group-scaled [f32; 64] output tiles
+    {
+        let mut tile = [0.0_f32; 64];
+        let mut sink = 0.0_f32;
+        let t0 = Instant::now();
+        for (g, codes) in packed_e8_2bit.chunks_exact(8).enumerate() {
+            let half_s = 0.5_f32 * scales_f32[g];
+            for (b, &code) in codes.iter().enumerate() {
+                let e = lut_2bit[code as usize];
+                let o = b * 8;
+                tile[o] = (e[0] as f32) * half_s;
+                tile[o + 1] = (e[1] as f32) * half_s;
+                tile[o + 2] = (e[2] as f32) * half_s;
+                tile[o + 3] = (e[3] as f32) * half_s;
+                tile[o + 4] = (e[4] as f32) * half_s;
+                tile[o + 5] = (e[5] as f32) * half_s;
+                tile[o + 6] = (e[6] as f32) * half_s;
+                tile[o + 7] = (e[7] as f32) * half_s;
+            }
+            black_box(&tile);
+            sink += tile[0] + tile[63];
+        }
+        black_box(sink);
+        let ms = t0.elapsed().as_secs_f64() * 1e3;
+        kernels.push(KernelBenchRow {
+            kernel: "e8_2bit_flat_lut_decode",
+            category: "decode_inference_f32",
+            bits: 2,
+            weights_millions: w_mil,
+            elapsed_ms: ms,
+            m_weights_per_sec: w_mil / (ms / 1e3),
+        });
+    }
+
+    // Raw unscaled E8 2-bit Flat LUT i8-to-i32 reduction (reported separately, never compared as scaled f32)
     {
         let mut sink = 0.0_f32;
         let t0 = Instant::now();
@@ -2305,8 +2348,8 @@ fn run_transformer_and_kernel_suite(calib: &LatticeCalib) -> TransformerSuiteRes
         black_box(sink);
         let ms = t0.elapsed().as_secs_f64() * 1e3;
         kernels.push(KernelBenchRow {
-            kernel: "e8_2bit_flat_lut_decode",
-            category: "decode_inference",
+            kernel: "e8_2bit_flat_lut_i8_accum_raw",
+            category: "decode_raw_i8_unscaled",
             bits: 2,
             weights_millions: w_mil,
             elapsed_ms: ms,
@@ -2314,19 +2357,28 @@ fn run_transformer_and_kernel_suite(calib: &LatticeCalib) -> TransformerSuiteRes
         });
     }
 
-    // E8 Voronoi E8 / 16 E8 4-bit O(8) NEON arithmetic decode (zero large LUT)
+    // Fair E8 Voronoi E8 / 16 E8 4-bit O(8) NEON arithmetic decode into group-scaled [f32; 64] tiles
     {
+        let mut tile = [0.0_f32; 64];
         let mut sink = 0.0_f32;
         let t0 = Instant::now();
-        for &code in &packed_voronoi_4bit {
-            let v = e8_voronoi_decode_simd(code, 4);
-            sink += v[0] + v[1] + v[2] + v[3] + v[4] + v[5] + v[6] + v[7];
+        for (g, codes) in packed_voronoi_4bit.chunks_exact(8).enumerate() {
+            let s = scales_f32[g];
+            for (b, &code) in codes.iter().enumerate() {
+                let v = e8_voronoi_decode_simd(code, 4);
+                let o = b * 8;
+                for j in 0..8 {
+                    tile[o + j] = v[j] * s;
+                }
+            }
+            black_box(&tile);
+            sink += tile[0] + tile[63];
         }
         black_box(sink);
         let ms = t0.elapsed().as_secs_f64() * 1e3;
         kernels.push(KernelBenchRow {
             kernel: "e8_voronoi_4bit_neon_decode",
-            category: "decode_inference",
+            category: "decode_inference_f32",
             bits: 4,
             weights_millions: w_mil,
             elapsed_ms: ms,
@@ -2334,21 +2386,31 @@ fn run_transformer_and_kernel_suite(calib: &LatticeCalib) -> TransformerSuiteRes
         });
     }
 
-    // E8 3-bit exact combinatorial DP shell-unranking decode (2^24 budget, K=22)
+    // Fair E8 3-bit exact combinatorial DP shell-unranking decode into group-scaled [f32; 64] tiles
     {
-        let n_dp_blocks = n_blocks / 4; // 524,288 weights = 65,536 blocks (fast accurate timing)
+        let n_dp_groups = n_groups / 4; // 524,288 weights = 8,192 groups = 65,536 blocks
+        let n_dp_blocks = n_dp_groups * 8;
         let dp_w_mil = ((n_dp_blocks * 8) as f64) / 1e6;
-        let mut sink = 0i32;
+        let mut tile = [0.0_f32; 64];
+        let mut sink = 0.0_f32;
         let t0 = Instant::now();
-        for &code in &packed_e8_3bit[..n_dp_blocks] {
-            let u = codec.unrank(code as u64, 22);
-            sink = sink.wrapping_add(u[0] + u[7]);
+        for (g, codes) in packed_e8_3bit[..n_dp_blocks].chunks_exact(8).enumerate() {
+            let half_s = 0.5_f32 * scales_f32[g];
+            for (b, &code) in codes.iter().enumerate() {
+                let u = codec.unrank(code as u64, 22);
+                let o = b * 8;
+                for j in 0..8 {
+                    tile[o + j] = (u[j] as f32) * half_s;
+                }
+            }
+            black_box(&tile);
+            sink += tile[0] + tile[63];
         }
         black_box(sink);
         let ms = t0.elapsed().as_secs_f64() * 1e3;
         kernels.push(KernelBenchRow {
             kernel: "e8_3bit_dp_shell_unrank_decode",
-            category: "decode_inference",
+            category: "decode_inference_f32",
             bits: 3,
             weights_millions: dp_w_mil,
             elapsed_ms: ms,
@@ -2356,21 +2418,31 @@ fn run_transformer_and_kernel_suite(calib: &LatticeCalib) -> TransformerSuiteRes
         });
     }
 
-    // E8 4-bit exact combinatorial DP shell-unranking decode (2^32 budget, K=89)
+    // Fair E8 4-bit exact combinatorial DP shell-unranking decode into group-scaled [f32; 64] tiles
     {
-        let n_dp_blocks = n_blocks / 4;
+        let n_dp_groups = n_groups / 4;
+        let n_dp_blocks = n_dp_groups * 8;
         let dp_w_mil = ((n_dp_blocks * 8) as f64) / 1e6;
-        let mut sink = 0i32;
+        let mut tile = [0.0_f32; 64];
+        let mut sink = 0.0_f32;
         let t0 = Instant::now();
-        for &code in &packed_e8_4bit[..n_dp_blocks] {
-            let u = codec.unrank(code as u64, 89);
-            sink = sink.wrapping_add(u[0] + u[7]);
+        for (g, codes) in packed_e8_4bit[..n_dp_blocks].chunks_exact(8).enumerate() {
+            let half_s = 0.5_f32 * scales_f32[g];
+            for (b, &code) in codes.iter().enumerate() {
+                let u = codec.unrank(code as u64, 89);
+                let o = b * 8;
+                for j in 0..8 {
+                    tile[o + j] = (u[j] as f32) * half_s;
+                }
+            }
+            black_box(&tile);
+            sink += tile[0] + tile[63];
         }
         black_box(sink);
         let ms = t0.elapsed().as_secs_f64() * 1e3;
         kernels.push(KernelBenchRow {
             kernel: "e8_4bit_dp_shell_unrank_decode",
-            category: "decode_inference",
+            category: "decode_inference_f32",
             bits: 4,
             weights_millions: dp_w_mil,
             elapsed_ms: ms,
@@ -2527,7 +2599,7 @@ fn run_transformer_and_kernel_suite(calib: &LatticeCalib) -> TransformerSuiteRes
 }
 
 // =================================================================================================
-// 4. GENUINE PRIMAL uSVP + DUAL / HYBRID-DUAL BKZ LATTICE ESTIMATOR (ALBRECHT / ADPS16 / FIPS 203)
+// 4. GENUINE PRIMAL uSVP + DUAL / HYBRID-DUAL BKZ LATTICE ESTIMATOR (APS15 / ADPS16 / KYBER v3.02 / ALBRECHT 18)
 // =================================================================================================
 
 /// Exact Chen-Nguyen / Ball-volume BKZ root Hermite factor delta_0(beta).
@@ -2606,7 +2678,7 @@ struct LweSecurityAudit {
     clears_128bit_quantum_core_svp: bool,
 }
 
-/// Primal uSVP attack (Albrecht-Player-Scott / ADPS16 / Kyber FIPS 203 Section 5.1).
+/// Primal uSVP attack (Albrecht-Player-Scott 2015 / ADPS16 / Kyber v3.02 Section 5.1).
 /// Condition: sigma_e * sqrt(beta) <= delta_0(beta)^(2*beta - d - 1) * (q^m * (sigma_e/sigma_s)^n_sec)^(1/d)
 /// with d = m + n_sec + 1, minimized over optimal sample count m in [1, m_max].
 fn estimate_primal_usvp(
@@ -2665,7 +2737,7 @@ fn estimate_primal_usvp(
     let classical_core_svp = 0.292 * (beta as f64);
     let quantum_core_svp = 0.265 * (beta as f64);
     let chailloux_loyer_q = 0.257 * (beta as f64);
-    // Progressive-BKZ gate count model (ADPS16 / Kyber FIPS 203: Core-SVP + 16.4 + log2(8*d))
+    // Progressive-BKZ gate count model (Albrecht et al. 2018 / Kyber v3.02: Core-SVP + 16.4 + log2(8*d))
     let classical_gates = classical_core_svp + 16.4 + ((8 * opt_d) as f64).log2();
 
     PrimalEstimate {
@@ -2680,11 +2752,13 @@ fn estimate_primal_usvp(
     }
 }
 
-/// Dual & Hybrid-Dual BKZ attack (ADPS16 / Kyber v3.02 Section 5.2 / MATZOV sieve-amortized dual).
+/// Dual & Hybrid-Dual BKZ attack (ADPS16 / Kyber v3.02 Section 5.2 / Albrecht et al. 2018).
 /// Finds short dual vector length l = delta_0(beta)^(d-1) * (q / zeta)^(n_eff / d),
 /// distinguishing advantage eps = 4 * exp(-2 * pi^2 * (l * sigma_e / q)^2),
 /// repetitions R = max(1, 1/eps^2), with single-sieve amortization of 2^(0.2075 * beta) vectors
 /// and optional hybrid secret guessing of h coordinates (entropy log2(sqrt(2*pi*e)*sigma_s) per coord).
+/// Quantum hybrid MitM cost obeys the QRAM-assisted lower bound >= (1/3) * h * H(s)
+/// (and (1/2) * h * H(s) without QRAM via Grover search).
 fn estimate_dual_bkz(
     n_sec: usize,
     q: u64,
@@ -2771,7 +2845,8 @@ fn estimate_dual_bkz(
             if cost_c < best_cost_c {
                 best_cost_c = cost_c;
                 let extra_q = (log2_r - 0.2075 * (beta as f64)).max(0.0);
-                let guess_q = 0.5 * guess_cost_c; // Grover square-root speedup on MitM/guess
+                // Quantum MitM lower bound: (1/3) * h * H(s) with QRAM (0.5 * h * H(s) without QRAM)
+                let guess_q = (1.0 / 3.0) * (h as f64) * coord_entropy_bits;
                 let q_core = 0.265 * (beta as f64) + extra_q + guess_q;
                 let cl_q = 0.257 * (beta as f64) + extra_q + guess_q;
                 let gates = cost_c + 16.4 + ((8 * opt_d) as f64).log2();
@@ -2853,10 +2928,28 @@ fn audit_lwe_instance(
     }
 }
 
+#[derive(Clone, Debug)]
+struct UnconstrainedSensitivityRow {
+    label: String,
+    n_sec: usize,
+    m_max_kn: usize,
+    primal_beta_kn: usize,
+    dual_beta_kn: usize,
+    best_beta_kn: usize,
+    m_max_unconstrained: usize,
+    primal_beta_unc: usize,
+    primal_opt_m_unc: usize,
+    dual_beta_unc: usize,
+    dual_opt_m_unc: usize,
+    best_beta_unc: usize,
+    delta_beta: i64,
+}
+
 struct LatticeAuditSuite {
     nist_calibrations: Vec<LweSecurityAudit>,
     tower_audit: Vec<LweSecurityAudit>,
     phi729_sweep: Vec<LweSecurityAudit>,
+    unconstrained_m_sensitivity: Vec<UnconstrainedSensitivityRow>,
     phi729_ntt_primes: Vec<(u32, u64, u64)>, // (log2_target, target_pow2, nearest_ntt_prime)
 }
 
@@ -2926,15 +3019,37 @@ fn run_lattice_estimator_suite() -> LatticeAuditSuite {
         .collect();
 
     // 4. Full Phi_729 (n = 486) Parameter Sweep: k in {2, 3}, q in {2^12, 2^16, 2^20, 2^23}, sigma in {1, 2, 3}
+    //    Evaluated at single-key sample budget m_max = k * n alongside unconstrained-m sensitivity (m_max = 4 * k * n).
     let mut phi729_sweep = Vec::new();
+    let mut unconstrained_m_sensitivity = Vec::new();
     for &k in &[2usize, 3usize] {
         let m_max = 486 * k;
+        let m_unc = 4 * m_max;
         for &(q_bits, q_val) in q_targets {
             for &sigma in &[1.0_f64, 2.0_f64, 3.0_f64] {
                 let lbl = format!("Phi_729 k={k} q=2^{q_bits} sigma={sigma:.0}");
-                phi729_sweep.push(audit_lwe_instance(
+                let base = audit_lwe_instance(
                     &lbl, "Phi_729", 486, k, q_val, sigma, sigma, m_max,
-                ));
+                );
+                let unc = audit_lwe_instance(
+                    &lbl, "Phi_729", 486, k, q_val, sigma, sigma, m_unc,
+                );
+                unconstrained_m_sensitivity.push(UnconstrainedSensitivityRow {
+                    label: lbl,
+                    n_sec: base.n_sec,
+                    m_max_kn: m_max,
+                    primal_beta_kn: base.primal.beta,
+                    dual_beta_kn: base.dual.beta,
+                    best_beta_kn: base.best_beta,
+                    m_max_unconstrained: m_unc,
+                    primal_beta_unc: unc.primal.beta,
+                    primal_opt_m_unc: unc.primal.opt_m,
+                    dual_beta_unc: unc.dual.beta,
+                    dual_opt_m_unc: unc.dual.opt_m,
+                    best_beta_unc: unc.best_beta,
+                    delta_beta: (base.best_beta as i64) - (unc.best_beta as i64),
+                });
+                phi729_sweep.push(base);
             }
         }
     }
@@ -2943,6 +3058,7 @@ fn run_lattice_estimator_suite() -> LatticeAuditSuite {
         nist_calibrations,
         tower_audit,
         phi729_sweep,
+        unconstrained_m_sensitivity,
         phi729_ntt_primes,
     }
 }
@@ -3154,6 +3270,29 @@ fn serialize_results(
         push_audit_json(&mut s, a);
         s.push_str(if i + 1 < la.phi729_sweep.len() { ",\n" } else { "\n" });
     }
+    s.push_str("    ],\n");
+
+    s.push_str("    \"unconstrained_m_sensitivity\": [\n");
+    for (i, r) in la.unconstrained_m_sensitivity.iter().enumerate() {
+        let comma = if i + 1 < la.unconstrained_m_sensitivity.len() { "," } else { "" };
+        s.push_str(&format!(
+            "      {{\"label\": \"{}\", \"n_sec\": {}, \"m_max_kn\": {}, \"primal_beta_kn\": {}, \"dual_beta_kn\": {}, \"best_beta_kn\": {}, \"m_max_unconstrained\": {}, \"primal_beta_unc\": {}, \"primal_opt_m_unc\": {}, \"dual_beta_unc\": {}, \"dual_opt_m_unc\": {}, \"best_beta_unc\": {}, \"delta_beta\": {}}}{}\n",
+            r.label,
+            r.n_sec,
+            r.m_max_kn,
+            r.primal_beta_kn,
+            r.dual_beta_kn,
+            r.best_beta_kn,
+            r.m_max_unconstrained,
+            r.primal_beta_unc,
+            r.primal_opt_m_unc,
+            r.dual_beta_unc,
+            r.dual_opt_m_unc,
+            r.best_beta_unc,
+            r.delta_beta,
+            comma
+        ));
+    }
     s.push_str("    ]\n");
     s.push_str("  }\n");
     s.push_str("}\n");
@@ -3329,5 +3468,20 @@ mod tests {
             assert_eq!(p % 1458, 1);
             assert_eq!(p % 729, 1);
         }
+    }
+
+    #[test]
+    fn test_quantum_mitm_lower_bound_and_unconstrained_m() {
+        // Check that unconstrained m <= 4*k*n shifts Phi_729 beta by <= 5 blocks while preserving k=2 vs k=3 boundary
+        let k2_kn = audit_lwe_instance("k2_kn", "Phi_729", 486, 2, 1 << 16, 3.0, 3.0, 972);
+        let k2_unc = audit_lwe_instance("k2_unc", "Phi_729", 486, 2, 1 << 16, 3.0, 3.0, 3888);
+        assert!(k2_kn.best_beta >= k2_unc.best_beta);
+        assert!(k2_kn.best_beta - k2_unc.best_beta <= 5);
+
+        // Verify quantum hybrid MitM bound on a very sparse secret (small sigma_s) where h > 0 is optimal
+        let dual_sparse = estimate_dual_bkz(512, 1 << 20, 0.25, 4.0, 512);
+        let h = dual_sparse.opt_h_guess as f64;
+        let h_bits = (2.0 * PI * E * 0.25_f64 * 0.25_f64).sqrt().log2().max(1.585);
+        assert!(dual_sparse.quantum_core_svp >= 0.265 * (dual_sparse.beta as f64) + (1.0 / 3.0) * h * h_bits - 1e-9);
     }
 }

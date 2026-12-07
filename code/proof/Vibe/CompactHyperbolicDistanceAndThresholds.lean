@@ -4,8 +4,15 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.Dimension.DivisionRing
+import Mathlib.LinearAlgebra.Dimension.RankNullity
 
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -737,76 +744,264 @@ theorem thm_chdt_finite_size_crossing_interpolant_and_wilson_ci_bounds :
     exact ⟨hLoNn, hLoLeP, hPLeHi, hHiLe1⟩
 
 
-/-! ## Section 5: LDPC Meta-Check vs Global-Parity Constraint-Ratio Separation -/
+/-! ## Section 5: Homological `𝔽₃` Rank-Nullity and Meta-Check Constraint-Ratio Separation -/
+
+/-- Coordinate-sum linear functional `v ↦ ∑ i, v i` on `Fin nMeta → ZMod 3`. -/
+def coordSumMap (nMeta : ℕ) : (Fin nMeta → ZMod 3) →ₗ[ZMod 3] ZMod 3 where
+  toFun v := ∑ i : Fin nMeta, v i
+  map_add' u v := by simp [Finset.sum_add_distrib]
+  map_smul' c v := by simp [Finset.mul_sum]
+
+private instance instFactPrimeThree : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
+
+private theorem finrank_fin_fun_zmod3 (n : ℕ) :
+    Module.finrank (ZMod 3) (Fin n → ZMod 3) = n := by
+  rw [Module.finrank_pi (ZMod 3), Fintype.card_fin]
+
+private theorem finrank_range_add_ker_zmod3 {n : ℕ} {V : Type*} [AddCommGroup V] [Module (ZMod 3) V]
+    (f : (Fin n → ZMod 3) →ₗ[ZMod 3] V) :
+    Module.finrank (ZMod 3) (LinearMap.range f) +
+        Module.finrank (ZMod 3) (LinearMap.ker f) = n := by
+  have h := (LinearMap.ker f).finrank_quotient_add_finrank
+  rw [LinearEquiv.finrank_eq f.quotKerEquivRange, finrank_fin_fun_zmod3] at h
+  exact h
+
+private theorem finrank_range_le_pred_of_zero_col_sum {nCheck nMeta : ℕ}
+    (hMeta : 0 < nMeta)
+    (M : (Fin nCheck → ZMod 3) →ₗ[ZMod 3] (Fin nMeta → ZMod 3))
+    (hCons : ∀ s : Fin nCheck → ZMod 3, ∑ i : Fin nMeta, M s i = 0) :
+    Module.finrank (ZMod 3) (LinearMap.range M) ≤ nMeta - 1 := by
+  have hSurj : Function.Surjective (coordSumMap nMeta) := by
+    intro y
+    refine ⟨fun i => if i = ⟨0, hMeta⟩ then y else 0, ?_⟩
+    simp [coordSumMap]
+  have hRangeTop : LinearMap.range (coordSumMap nMeta) = ⊤ :=
+    LinearMap.range_eq_top.mpr hSurj
+  have hRkSum : Module.finrank (ZMod 3) (LinearMap.range (coordSumMap nMeta)) = 1 := by
+    rw [hRangeTop, finrank_top, Module.finrank_self]
+  have hRN := finrank_range_add_ker_zmod3 (coordSumMap nMeta)
+  rw [hRkSum] at hRN
+  have hKerDim : Module.finrank (ZMod 3) (LinearMap.ker (coordSumMap nMeta)) = nMeta - 1 := by
+    omega
+  have hSub : LinearMap.range M ≤ LinearMap.ker (coordSumMap nMeta) := by
+    rintro _ ⟨s, rfl⟩
+    exact hCons s
+  calc
+    Module.finrank (ZMod 3) (LinearMap.range M)
+        ≤ Module.finrank (ZMod 3) (LinearMap.ker (coordSumMap nMeta)) := Submodule.finrank_mono hSub
+    _ = nMeta - 1 := hKerDim
 
 /-- **Headline Theorem 5 (`thm_chdt_ldpc_metacheck_constraint_ratio_separation`):**
-    Exact structural separation of single-shot readout-error constraint ratios across the three
-    compact 4D cellular families, given the cellular `f`-vectors and connected incidence-rank formulas:
-    1. **Davis `{5,3,3,5}` degree-`m` (`m >= 1`) global parity:** `f_0 = m`, `f_1 = 60 m`,
-       `rank(M_X) <= m - 1` implies `rank(M_X) / (60 m) < 1 / 60` and unconstrained readout
-       nullspace fraction `(60 m - rank(M_X)) / (60 m) > 59 / 60`.
-    2. **Right-angled 120-cell `{5,3,3,4}` (`N = 2 s` 120-cells, `s >= 4`):** `f_0 = 75 s`,
-       `f_1 = 300 s`, connected `rank(M_X) = 75 s - 1` implies
-       `rank(M_X) / (300 s) = 1 / 4 - 1 / (300 s) >= 24 / 100`, exceeding `14 * (1 / 60)`.
-    3. **Flat 4D `D_4 {3,3,4,3}` (`L >= 2`):** `f_0 = L^4`, `f_1 = 12 L^4`, `f_3 = 24 L^4`,
-       `f_4 = 3 L^4` with connected `rank(M_X) = L^4 - 1` and `rank(M_Z) = 3 L^4 - 1` implies
-       `rank(M_X) / (12 L^4) >= 15 / 192 > 4 * (1 / 60)` and
-       `rank(M_Z) / (24 L^4) >= 47 / 384 > 7 * (1 / 60)`. -/
+    Exact `𝔽₃` linear-algebraic homological rank-nullity and single-shot readout constraint-ratio
+    separation theorem for arbitrary finite `𝔽₃` chain complexes `C₂ --H--> C₁ --M--> C₀`:
+    1. **Rank-nullity and chain-complex syndrome capacity:** For any `𝔽₃`-linear operators
+       `H : (Fin nData → ZMod 3) →ₗ[ZMod 3] (Fin nCheck → ZMod 3)` and
+       `M : (Fin nCheck → ZMod 3) →ₗ[ZMod 3] (Fin nMeta → ZMod 3)` with `M ∘ₗ H = 0`,
+       `finrank(range M) + finrank(ker M) = nCheck`, `range H ≤ ker M`, and
+       `finrank(range M) + finrank(range H) ≤ nCheck`.
+    2. **Zero-column-sum codimension-1 rank cap and universal ratio ceiling:** Any oriented
+       boundary/meta-check map `M` satisfying `∀ s, ∑ i, M s i = 0` (`0 < nMeta, nCheck`) obeys
+       `finrank(range M) ≤ nMeta - 1`, `finrank(range M) / nCheck < nMeta / nCheck`,
+       `finrank(range M) / nCheck + finrank(ker M) / nCheck = 1`, and (for `nMeta ≤ nCheck`)
+       unconstrained readout nullspace fraction `finrank(ker M) / nCheck > (nCheck - nMeta) / nCheck`.
+    3. **General cross-complex dominance:** Whenever `M₁` satisfies zero column sum on `(c₁, v₁)`
+       and `M₂` achieves connected rank `v₂ - 1` on `(c₂, v₂)` with `v₁ c₂ ≤ (v₂ - 1) c₁`,
+       `finrank(range M₁) / c₁ < finrank(range M₂) / c₂`.
+    4. **Instantiation on the three 4D cellular `𝔽₃` chain families:** Any zero-column-sum Davis
+       `{5,3,3,5}` meta-check operator `(c = 60 m, v = m, m ≥ 1)` has ratio `< 1 / 60` (unconstrained
+       nullspace `> 59 / 60`), whereas connected right-angled `{5,3,3,4}` (`c = 300 s, v = 75 s, s ≥ 4`)
+       achieves `≥ 24 / 100 > 14 ×` the Davis ratio, and connected flat 4D `D_4` (`L ≥ 2`) achieves
+       `≥ 15 / 192 > 4 ×` in `M_X` and `≥ 47 / 384 > 7 ×` in `M_Z`. -/
 theorem thm_chdt_ldpc_metacheck_constraint_ratio_separation :
-    (∀ (m rk : ℕ), 1 ≤ m → rk ≤ m - 1 →
-      (rk : ℝ) / (60 * (m : ℝ)) < (1 : ℝ) / 60 ∧
-      (59 : ℝ) / 60 < ((60 * m - rk : ℕ) : ℝ) / (60 * (m : ℝ))) ∧
-    (∀ (s : ℕ), 4 ≤ s →
-      ((75 * s - 1 : ℕ) : ℝ) / (300 * (s : ℝ)) = (1 : ℝ) / 4 - 1 / (300 * (s : ℝ)) ∧
-      (24 : ℝ) / 100 ≤ ((75 * s - 1 : ℕ) : ℝ) / (300 * (s : ℝ)) ∧
-      14 * ((1 : ℝ) / 60) < ((75 * s - 1 : ℕ) : ℝ) / (300 * (s : ℝ))) ∧
-    (∀ (L : ℕ), 2 ≤ L →
-      (15 : ℝ) / 192 ≤ ((L ^ 4 - 1 : ℕ) : ℝ) / (12 * (L ^ 4 : ℝ)) ∧
-      4 * ((1 : ℝ) / 60) < ((L ^ 4 - 1 : ℕ) : ℝ) / (12 * (L ^ 4 : ℝ)) ∧
-      (47 : ℝ) / 384 ≤ ((3 * L ^ 4 - 1 : ℕ) : ℝ) / (24 * (L ^ 4 : ℝ)) ∧
-      7 * ((1 : ℝ) / 60) < ((3 * L ^ 4 - 1 : ℕ) : ℝ) / (24 * (L ^ 4 : ℝ))) := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro m rk hm hrk
-    have hmR : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le Nat.zero_lt_one hm)
-    have hDen : (0 : ℝ) < 60 * (m : ℝ) := by positivity
-    have hrkLt : (rk : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : rk < m)
-    have hSub : ((60 * m - rk : ℕ) : ℝ) = 60 * (m : ℝ) - (rk : ℝ) := by
-      have hLe : rk ≤ 60 * m := by omega
-      rw [Nat.cast_sub hLe, Nat.cast_mul, Nat.cast_ofNat]
-    refine ⟨?_, ?_⟩
-    · rw [div_lt_iff₀ hDen]; linarith
-    · rw [hSub, lt_div_iff₀ hDen]; linarith
-  · intro s hs
+    (∀ (nData nCheck nMeta : ℕ)
+      (H : (Fin nData → ZMod 3) →ₗ[ZMod 3] (Fin nCheck → ZMod 3))
+      (M : (Fin nCheck → ZMod 3) →ₗ[ZMod 3] (Fin nMeta → ZMod 3)),
+      M.comp H = 0 →
+      Module.finrank (ZMod 3) (LinearMap.range M) +
+          Module.finrank (ZMod 3) (LinearMap.ker M) = nCheck ∧
+      LinearMap.range H ≤ LinearMap.ker M ∧
+      Module.finrank (ZMod 3) (LinearMap.range M) +
+          Module.finrank (ZMod 3) (LinearMap.range H) ≤ nCheck) ∧
+    (∀ (nCheck nMeta : ℕ)
+      (M : (Fin nCheck → ZMod 3) →ₗ[ZMod 3] (Fin nMeta → ZMod 3)),
+      0 < nMeta → 0 < nCheck →
+      (∀ s : Fin nCheck → ZMod 3, ∑ i : Fin nMeta, M s i = 0) →
+      Module.finrank (ZMod 3) (LinearMap.range M) ≤ nMeta - 1 ∧
+      (Module.finrank (ZMod 3) (LinearMap.range M) : ℝ) / (nCheck : ℝ) <
+          (nMeta : ℝ) / (nCheck : ℝ) ∧
+      (Module.finrank (ZMod 3) (LinearMap.range M) : ℝ) / (nCheck : ℝ) +
+          (Module.finrank (ZMod 3) (LinearMap.ker M) : ℝ) / (nCheck : ℝ) = 1 ∧
+      (nMeta ≤ nCheck →
+        ((nCheck - nMeta : ℕ) : ℝ) / (nCheck : ℝ) <
+          (Module.finrank (ZMod 3) (LinearMap.ker M) : ℝ) / (nCheck : ℝ))) ∧
+    (∀ (c₁ v₁ c₂ v₂ : ℕ)
+      (M₁ : (Fin c₁ → ZMod 3) →ₗ[ZMod 3] (Fin v₁ → ZMod 3))
+      (M₂ : (Fin c₂ → ZMod 3) →ₗ[ZMod 3] (Fin v₂ → ZMod 3)),
+      0 < v₁ → 0 < c₁ → 0 < c₂ →
+      (∀ s : Fin c₁ → ZMod 3, ∑ i : Fin v₁, M₁ s i = 0) →
+      Module.finrank (ZMod 3) (LinearMap.range M₂) = v₂ - 1 →
+      v₁ * c₂ ≤ (v₂ - 1) * c₁ →
+      (Module.finrank (ZMod 3) (LinearMap.range M₁) : ℝ) / (c₁ : ℝ) <
+          (Module.finrank (ZMod 3) (LinearMap.range M₂) : ℝ) / (c₂ : ℝ)) ∧
+    (∀ (m s L : ℕ)
+      (MDavis : (Fin (60 * m) → ZMod 3) →ₗ[ZMod 3] (Fin m → ZMod 3))
+      (MRA : (Fin (300 * s) → ZMod 3) →ₗ[ZMod 3] (Fin (75 * s) → ZMod 3))
+      (MD4X : (Fin (12 * L ^ 4) → ZMod 3) →ₗ[ZMod 3] (Fin (L ^ 4) → ZMod 3))
+      (MD4Z : (Fin (24 * L ^ 4) → ZMod 3) →ₗ[ZMod 3] (Fin (3 * L ^ 4) → ZMod 3)),
+      1 ≤ m → 4 ≤ s → 2 ≤ L →
+      (∀ v, ∑ i : Fin m, MDavis v i = 0) →
+      Module.finrank (ZMod 3) (LinearMap.range MRA) = 75 * s - 1 →
+      Module.finrank (ZMod 3) (LinearMap.range MD4X) = L ^ 4 - 1 →
+      Module.finrank (ZMod 3) (LinearMap.range MD4Z) = 3 * L ^ 4 - 1 →
+      (Module.finrank (ZMod 3) (LinearMap.range MDavis) : ℝ) / ((60 * m : ℕ) : ℝ) < (1 : ℝ) / 60 ∧
+      (59 : ℝ) / 60 < (Module.finrank (ZMod 3) (LinearMap.ker MDavis) : ℝ) / ((60 * m : ℕ) : ℝ) ∧
+      (24 : ℝ) / 100 ≤ (Module.finrank (ZMod 3) (LinearMap.range MRA) : ℝ) / ((300 * s : ℕ) : ℝ) ∧
+      14 * ((Module.finrank (ZMod 3) (LinearMap.range MDavis) : ℝ) / ((60 * m : ℕ) : ℝ)) <
+          (Module.finrank (ZMod 3) (LinearMap.range MRA) : ℝ) / ((300 * s : ℕ) : ℝ) ∧
+      (15 : ℝ) / 192 ≤ (Module.finrank (ZMod 3) (LinearMap.range MD4X) : ℝ) / ((12 * L ^ 4 : ℕ) : ℝ) ∧
+      4 * ((Module.finrank (ZMod 3) (LinearMap.range MDavis) : ℝ) / ((60 * m : ℕ) : ℝ)) <
+          (Module.finrank (ZMod 3) (LinearMap.range MD4X) : ℝ) / ((12 * L ^ 4 : ℕ) : ℝ) ∧
+      (47 : ℝ) / 384 ≤ (Module.finrank (ZMod 3) (LinearMap.range MD4Z) : ℝ) / ((24 * L ^ 4 : ℕ) : ℝ) ∧
+      7 * ((Module.finrank (ZMod 3) (LinearMap.range MDavis) : ℝ) / ((60 * m : ℕ) : ℝ)) <
+          (Module.finrank (ZMod 3) (LinearMap.range MD4Z) : ℝ) / ((24 * L ^ 4 : ℕ) : ℝ)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro nData nCheck nMeta H M hChain
+    have hRN :
+        Module.finrank (ZMod 3) (LinearMap.range M) +
+            Module.finrank (ZMod 3) (LinearMap.ker M) = nCheck :=
+      finrank_range_add_ker_zmod3 M
+    have hSub : LinearMap.range H ≤ LinearMap.ker M := by
+      rintro _ ⟨e, rfl⟩
+      have h0 := LinearMap.congr_fun hChain e
+      simpa [LinearMap.comp_apply] using h0
+    have hCap :
+        Module.finrank (ZMod 3) (LinearMap.range M) +
+            Module.finrank (ZMod 3) (LinearMap.range H) ≤ nCheck := by
+      have hMono := Submodule.finrank_mono hSub
+      omega
+    exact ⟨hRN, hSub, hCap⟩
+  · intro nCheck nMeta M hMeta hCheck hCons
+    have hRkLe : Module.finrank (ZMod 3) (LinearMap.range M) ≤ nMeta - 1 :=
+      finrank_range_le_pred_of_zero_col_sum hMeta M hCons
+    have hRN :
+        Module.finrank (ZMod 3) (LinearMap.range M) +
+            Module.finrank (ZMod 3) (LinearMap.ker M) = nCheck :=
+      finrank_range_add_ker_zmod3 M
+    have hCheckPos : (0 : ℝ) < (nCheck : ℝ) := Nat.cast_pos.mpr hCheck
+    have hRkLt : (Module.finrank (ZMod 3) (LinearMap.range M) : ℝ) < (nMeta : ℝ) := by
+      exact_mod_cast (by omega : Module.finrank (ZMod 3) (LinearMap.range M) < nMeta)
+    have hRatioLt :
+        (Module.finrank (ZMod 3) (LinearMap.range M) : ℝ) / (nCheck : ℝ) <
+            (nMeta : ℝ) / (nCheck : ℝ) :=
+      div_lt_div_of_pos_right hRkLt hCheckPos
+    have hSumOne :
+        (Module.finrank (ZMod 3) (LinearMap.range M) : ℝ) / (nCheck : ℝ) +
+            (Module.finrank (ZMod 3) (LinearMap.ker M) : ℝ) / (nCheck : ℝ) = 1 := by
+      rw [← add_div]
+      have hCast :
+          (Module.finrank (ZMod 3) (LinearMap.range M) : ℝ) +
+              (Module.finrank (ZMod 3) (LinearMap.ker M) : ℝ) = (nCheck : ℝ) := by
+        exact_mod_cast hRN
+      rw [hCast, div_self (ne_of_gt hCheckPos)]
+    refine ⟨hRkLe, hRatioLt, hSumOne, ?_⟩
+    intro hLe
+    have hNullGt : ((nCheck - nMeta : ℕ) : ℝ) < (Module.finrank (ZMod 3) (LinearMap.ker M) : ℝ) := by
+      exact_mod_cast (by omega : nCheck - nMeta < Module.finrank (ZMod 3) (LinearMap.ker M))
+    exact div_lt_div_of_pos_right hNullGt hCheckPos
+  · intro c₁ v₁ c₂ v₂ M₁ M₂ hv₁ hc₁ hc₂ hCons₁ hRk₂ hDom
+    have hRk₁ : Module.finrank (ZMod 3) (LinearMap.range M₁) ≤ v₁ - 1 :=
+      finrank_range_le_pred_of_zero_col_sum hv₁ M₁ hCons₁
+    have hc₁Pos : (0 : ℝ) < (c₁ : ℝ) := Nat.cast_pos.mpr hc₁
+    have hc₂Pos : (0 : ℝ) < (c₂ : ℝ) := Nat.cast_pos.mpr hc₂
+    have hStrictNat : Module.finrank (ZMod 3) (LinearMap.range M₁) * c₂ < (v₂ - 1) * c₁ := by
+      have hLt1 : Module.finrank (ZMod 3) (LinearMap.range M₁) < v₁ := by omega
+      have hLt2 : Module.finrank (ZMod 3) (LinearMap.range M₁) * c₂ < v₁ * c₂ :=
+        Nat.mul_lt_mul_of_pos_right hLt1 hc₂
+      omega
+    rw [hRk₂, div_lt_div_iff₀ hc₁Pos hc₂Pos]
+    exact_mod_cast hStrictNat
+  · intro m s L MDavis MRA MD4X MD4Z hm hs hL hConsD hRkRA hRk4X hRk4Z
+    have hmPos : 0 < m := by omega
+    have hRkD : Module.finrank (ZMod 3) (LinearMap.range MDavis) ≤ m - 1 :=
+      finrank_range_le_pred_of_zero_col_sum hmPos MDavis hConsD
+    have hRND :
+        Module.finrank (ZMod 3) (LinearMap.range MDavis) +
+            Module.finrank (ZMod 3) (LinearMap.ker MDavis) = 60 * m :=
+      finrank_range_add_ker_zmod3 MDavis
+    have hmR : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hmPos
+    have hDenD : (0 : ℝ) < ((60 * m : ℕ) : ℝ) := by
+      have : 0 < 60 * m := by omega
+      exact Nat.cast_pos.mpr this
+    have hRkDLt : (Module.finrank (ZMod 3) (LinearMap.range MDavis) : ℝ) < (m : ℝ) := by
+      exact_mod_cast (by omega : Module.finrank (ZMod 3) (LinearMap.range MDavis) < m)
+    have hDavisRatio :
+        (Module.finrank (ZMod 3) (LinearMap.range MDavis) : ℝ) / ((60 * m : ℕ) : ℝ) < (1 : ℝ) / 60 := by
+      rw [div_lt_div_iff₀ hDenD (by norm_num : (0 : ℝ) < 60)]
+      push_cast
+      linarith
+    have hDavisNull :
+        (59 : ℝ) / 60 < (Module.finrank (ZMod 3) (LinearMap.ker MDavis) : ℝ) / ((60 * m : ℕ) : ℝ) := by
+      rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 60) hDenD]
+      have hKerGt : 59 * m < Module.finrank (ZMod 3) (LinearMap.ker MDavis) := by omega
+      have hKerGtR : (59 : ℝ) * (m : ℝ) < (Module.finrank (ZMod 3) (LinearMap.ker MDavis) : ℝ) := by
+        exact_mod_cast hKerGt
+      push_cast
+      linarith
     have hsR : (4 : ℝ) ≤ (s : ℝ) := by exact_mod_cast hs
-    have hsPos : (0 : ℝ) < (s : ℝ) := by linarith
-    have hDen : (0 : ℝ) < 300 * (s : ℝ) := by positivity
-    have hSub : ((75 * s - 1 : ℕ) : ℝ) = 75 * (s : ℝ) - 1 := by
-      have hLe : 1 ≤ 75 * s := by omega
-      rw [Nat.cast_sub hLe, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-    have hId : ((75 * s - 1 : ℕ) : ℝ) / (300 * (s : ℝ)) = (1 : ℝ) / 4 - 1 / (300 * (s : ℝ)) := by
-      rw [hSub]; field_simp [ne_of_gt hsPos]; ring
-    refine ⟨hId, ?_, ?_⟩
-    · rw [hSub, le_div_iff₀ hDen]; linarith
-    · rw [hSub, lt_div_iff₀ hDen]; linarith
-  · intro L hL
+    have hDenRA : (0 : ℝ) < ((300 * s : ℕ) : ℝ) := by
+      have : 0 < 300 * s := by omega
+      exact Nat.cast_pos.mpr this
+    have hSubRA : ((75 * s - 1 : ℕ) : ℝ) = 75 * (s : ℝ) - 1 := by
+      have h1 : 1 ≤ 75 * s := by omega
+      rw [Nat.cast_sub h1, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+    have hRAge :
+        (24 : ℝ) / 100 ≤ (Module.finrank (ZMod 3) (LinearMap.range MRA) : ℝ) / ((300 * s : ℕ) : ℝ) := by
+      rw [hRkRA, hSubRA, div_le_div_iff₀ (by norm_num : (0 : ℝ) < 100) hDenRA]
+      push_cast
+      linarith
+    have hRAdom :
+        14 * ((Module.finrank (ZMod 3) (LinearMap.range MDavis) : ℝ) / ((60 * m : ℕ) : ℝ)) <
+            (Module.finrank (ZMod 3) (LinearMap.range MRA) : ℝ) / ((300 * s : ℕ) : ℝ) := by
+      have : (14 : ℝ) * ((1 : ℝ) / 60) < (24 : ℝ) / 100 := by norm_num
+      linarith
     have hL4 : 16 ≤ L ^ 4 := by
       have hL2 : 4 ≤ L ^ 2 := by nlinarith
       have : L ^ 4 = (L ^ 2) ^ 2 := by ring
       nlinarith
-    have hL4R : (16 : ℝ) ≤ (L ^ 4 : ℝ) := by exact_mod_cast hL4
-    have hDenX : (0 : ℝ) < 12 * (L ^ 4 : ℝ) := by positivity
-    have hDenZ : (0 : ℝ) < 24 * (L ^ 4 : ℝ) := by positivity
-    have hSubX : ((L ^ 4 - 1 : ℕ) : ℝ) = (L ^ 4 : ℝ) - 1 := by
-      have hLe : 1 ≤ L ^ 4 := by omega
-      rw [Nat.cast_sub hLe, Nat.cast_pow, Nat.cast_one]
-    have hSubZ : ((3 * L ^ 4 - 1 : ℕ) : ℝ) = 3 * (L ^ 4 : ℝ) - 1 := by
-      have hLe : 1 ≤ 3 * L ^ 4 := by omega
-      rw [Nat.cast_sub hLe, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one]
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [hSubX, le_div_iff₀ hDenX]; linarith
-    · rw [hSubX, lt_div_iff₀ hDenX]; linarith
-    · rw [hSubZ, le_div_iff₀ hDenZ]; linarith
-    · rw [hSubZ, lt_div_iff₀ hDenZ]; linarith
+    have hL4R : (16 : ℝ) ≤ ((L ^ 4 : ℕ) : ℝ) := by exact_mod_cast hL4
+    have hDen4X : (0 : ℝ) < ((12 * L ^ 4 : ℕ) : ℝ) := by
+      have : 0 < 12 * L ^ 4 := by omega
+      exact Nat.cast_pos.mpr this
+    have hDen4Z : (0 : ℝ) < ((24 * L ^ 4 : ℕ) : ℝ) := by
+      have : 0 < 24 * L ^ 4 := by omega
+      exact Nat.cast_pos.mpr this
+    have hSub4X : ((L ^ 4 - 1 : ℕ) : ℝ) = ((L ^ 4 : ℕ) : ℝ) - 1 := by
+      have h1 : 1 ≤ L ^ 4 := by omega
+      rw [Nat.cast_sub h1, Nat.cast_one]
+    have hSub4Z : ((3 * L ^ 4 - 1 : ℕ) : ℝ) = 3 * ((L ^ 4 : ℕ) : ℝ) - 1 := by
+      have h1 : 1 ≤ 3 * L ^ 4 := by omega
+      rw [Nat.cast_sub h1, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+    have h4Xge :
+        (15 : ℝ) / 192 ≤ (Module.finrank (ZMod 3) (LinearMap.range MD4X) : ℝ) / ((12 * L ^ 4 : ℕ) : ℝ) := by
+      rw [hRk4X, hSub4X, div_le_div_iff₀ (by norm_num : (0 : ℝ) < 192) hDen4X]
+      push_cast at hL4R ⊢
+      linarith
+    have h4Xdom :
+        4 * ((Module.finrank (ZMod 3) (LinearMap.range MDavis) : ℝ) / ((60 * m : ℕ) : ℝ)) <
+            (Module.finrank (ZMod 3) (LinearMap.range MD4X) : ℝ) / ((12 * L ^ 4 : ℕ) : ℝ) := by
+      have : (4 : ℝ) * ((1 : ℝ) / 60) < (15 : ℝ) / 192 := by norm_num
+      linarith
+    have h4Zge :
+        (47 : ℝ) / 384 ≤ (Module.finrank (ZMod 3) (LinearMap.range MD4Z) : ℝ) / ((24 * L ^ 4 : ℕ) : ℝ) := by
+      rw [hRk4Z, hSub4Z, div_le_div_iff₀ (by norm_num : (0 : ℝ) < 384) hDen4Z]
+      push_cast at hL4R ⊢
+      linarith
+    have h4Zdom :
+        7 * ((Module.finrank (ZMod 3) (LinearMap.range MDavis) : ℝ) / ((60 * m : ℕ) : ℝ)) <
+            (Module.finrank (ZMod 3) (LinearMap.range MD4Z) : ℝ) / ((24 * L ^ 4 : ℕ) : ℝ) := by
+      have : (7 : ℝ) * ((1 : ℝ) / 60) < (47 : ℝ) / 384 := by norm_num
+      linarith
+    exact ⟨hDavisRatio, hDavisNull, hRAge, hRAdom, h4Xge, h4Xdom, h4Zge, h4Zdom⟩
 
 end CompactHyperbolicDistanceAndThresholds
 end Vibe

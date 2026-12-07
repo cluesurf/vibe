@@ -322,14 +322,27 @@ pub fn build_d4_chain_complex(l: usize) -> ChainComplex4D {
         d4_cols_z.push(col);
     }
 
+    let smallest_prime_factor = |n: usize| -> usize {
+        let mut d = 2usize;
+        while d * d <= n {
+            if n % d == 0 {
+                return d;
+            }
+            d += 1;
+        }
+        n
+    };
+    let involution_count = if l % 2 == 0 { 15 } else { 0 };
+    let min_nontrivial_order = smallest_prime_factor(l);
+
     ChainComplex4D {
         name: format!("4D D_4 {{3,3,4,3}} (L={l})"),
         family: "Flat 4D D_4 {3,3,4,3}".to_string(),
         deck_group: format!("Z_{l}^4"),
         is_non_abelian: false,
         cover_degree: n_verts,
-        involution_count: 0,
-        min_nontrivial_order: l,
+        involution_count,
+        min_nontrivial_order,
         f0: n_verts,
         f1: n_edges,
         f2: n_faces,
@@ -360,16 +373,8 @@ pub struct Toric2DCircuitStats {
     pub ci_any: [f64; 2],
 }
 
-pub fn eval_2d_toric_circuit_level(
-    l: usize,
-    p: f64,
-    rounds: usize,
-    trials: usize,
-    seed: u64,
-) -> Toric2DCircuitStats {
-    let mut rng = DetRng::new(seed);
+pub fn toric_2d_schedules(l: usize) -> (Vec<[(usize, u8); 4]>, Vec<[(usize, u8); 4]>) {
     let n_v = l * l;
-    let n_e = 2 * n_v;
     let mut star_sched = vec![[(0usize, 0u8); 4]; n_v];
     let mut plaq_sched = vec![[(0usize, 0u8); 4]; n_v];
     for y in 0..l {
@@ -393,170 +398,224 @@ pub fn eval_2d_toric_circuit_level(
             ];
         }
     }
+    (star_sched, plaq_sched)
+}
 
-    let pair_defects_2d = |s_work: &mut [u8], e_tgt: &mut [u8], is_dual: bool| {
-        let mut defects: Vec<usize> = (0..n_v).filter(|&v| s_work[v] != 0).collect();
-        while defects.len() >= 2 {
-            let mut bi = 0usize;
-            let mut bj = 1usize;
-            let mut bsc = usize::MAX;
-            for i in 0..defects.len() {
-                let u = defects[i];
-                let (ux, uy) = (u % l, u / l);
-                for j in (i + 1)..defects.len() {
-                    let v = defects[j];
-                    let (vx, vy) = (v % l, v / l);
-                    let dx = ux.abs_diff(vx).min(l - ux.abs_diff(vx));
-                    let dy = uy.abs_diff(vy).min(l - uy.abs_diff(vy));
-                    let opp = (s_work[u] + s_work[v]) % 3 == 0;
-                    let sc = 2 * (dx + dy) + if opp { 0 } else { 1 };
-                    if sc < bsc {
-                        bsc = sc;
-                        bi = i;
-                        bj = j;
-                    }
+pub fn compute_toric_2d_syndrome(sched: &[[(usize, u8); 4]], e: &[u8], out: &mut [u8]) {
+    for (u, row) in sched.iter().enumerate() {
+        let mut s = 0u8;
+        for &(edge, sgn) in row {
+            s = (s + sgn * e[edge]) % 3;
+        }
+        out[u] = s;
+    }
+}
+
+/// Pair and cancel 2D qutrit toric code defects consistent with `toric_2d_schedules`:
+/// - `!is_dual` decodes `e_z` from star syndromes `s_x = H_X e_z` (`+1` outgoing, `-1` incoming).
+/// - `is_dual` decodes `e_x` from plaquette syndromes `s_z = H_Z e_x` (`+1` bottom/right, `-1` top/left).
+pub fn pair_defects_2d(l: usize, s_work: &mut [u8], e_tgt: &mut [u8], is_dual: bool) {
+    let n_v = l * l;
+    let mut defects: Vec<usize> = (0..n_v).filter(|&v| s_work[v] != 0).collect();
+    while defects.len() >= 2 {
+        let mut bi = 0usize;
+        let mut bj = 1usize;
+        let mut bsc = usize::MAX;
+        for i in 0..defects.len() {
+            let u = defects[i];
+            let (ux, uy) = (u % l, u / l);
+            for j in (i + 1)..defects.len() {
+                let v = defects[j];
+                let (vx, vy) = (v % l, v / l);
+                let dx = ux.abs_diff(vx).min(l - ux.abs_diff(vx));
+                let dy = uy.abs_diff(vy).min(l - uy.abs_diff(vy));
+                let opp = (s_work[u] + s_work[v]) % 3 == 0;
+                let sc = 2 * (dx + dy) + if opp { 0 } else { 1 };
+                if sc < bsc {
+                    bsc = sc;
+                    bi = i;
+                    bj = j;
                 }
-            }
-            let u = defects[bi];
-            let v = defects[bj];
-            let q = s_work[u];
-            let (mut cx, mut cy) = (u % l, u / l);
-            let (tx, ty) = (v % l, v / l);
-            let dx_fwd = (tx + l - cx) % l;
-            let step_x = if dx_fwd <= l / 2 { 1isize } else { -1 };
-            while cx != tx {
-                let nx = ((cx as isize + step_x).rem_euclid(l as isize)) as usize;
-                if !is_dual {
-                    if step_x == 1 {
-                        let e = 2 * (cx + l * cy) + 0;
-                        e_tgt[e] = (e_tgt[e] + q) % 3;
-                    } else {
-                        let e = 2 * (nx + l * cy) + 0;
-                        e_tgt[e] = (e_tgt[e] + 3 - q) % 3;
-                    }
-                } else if step_x == 1 {
-                    let e = 2 * (nx + l * cy) + 1;
-                    e_tgt[e] = (e_tgt[e] + 3 - q) % 3;
-                } else {
-                    let e = 2 * (cx + l * cy) + 1;
-                    e_tgt[e] = (e_tgt[e] + q) % 3;
-                }
-                cx = nx;
-            }
-            let dy_fwd = (ty + l - cy) % l;
-            let step_y = if dy_fwd <= l / 2 { 1isize } else { -1 };
-            while cy != ty {
-                let ny = ((cy as isize + step_y).rem_euclid(l as isize)) as usize;
-                if !is_dual {
-                    if step_y == 1 {
-                        let e = 2 * (cx + l * cy) + 1;
-                        e_tgt[e] = (e_tgt[e] + q) % 3;
-                    } else {
-                        let e = 2 * (cx + l * ny) + 1;
-                        e_tgt[e] = (e_tgt[e] + 3 - q) % 3;
-                    }
-                } else if step_y == 1 {
-                    let e = 2 * (cx + l * ny) + 0;
-                    e_tgt[e] = (e_tgt[e] + q) % 3;
-                } else {
-                    let e = 2 * (cx + l * cy) + 0;
-                    e_tgt[e] = (e_tgt[e] + 3 - q) % 3;
-                }
-                cy = ny;
-            }
-            s_work[u] = 0;
-            s_work[v] = (s_work[v] + q) % 3;
-            defects.remove(bj);
-            defects.remove(bi);
-            if s_work[v] != 0 {
-                defects.push(v);
             }
         }
-    };
+        let u = defects[bi];
+        let v = defects[bj];
+        let q = s_work[u];
+        let (mut cx, mut cy) = (u % l, u / l);
+        let (tx, ty) = (v % l, v / l);
+        let dx_fwd = (tx + l - cx) % l;
+        let step_x = if dx_fwd <= l / 2 { 1isize } else { -1 };
+        while cx != tx {
+            let nx = ((cx as isize + step_x).rem_euclid(l as isize)) as usize;
+            if !is_dual {
+                if step_x == 1 {
+                    let e = 2 * (cx + l * cy) + 0;
+                    e_tgt[e] = (e_tgt[e] + 3 - q) % 3;
+                } else {
+                    let e = 2 * (nx + l * cy) + 0;
+                    e_tgt[e] = (e_tgt[e] + q) % 3;
+                }
+            } else if step_x == 1 {
+                let e = 2 * (nx + l * cy) + 1;
+                e_tgt[e] = (e_tgt[e] + 3 - q) % 3;
+            } else {
+                let e = 2 * (cx + l * cy) + 1;
+                e_tgt[e] = (e_tgt[e] + q) % 3;
+            }
+            cx = nx;
+        }
+        let dy_fwd = (ty + l - cy) % l;
+        let step_y = if dy_fwd <= l / 2 { 1isize } else { -1 };
+        while cy != ty {
+            let ny = ((cy as isize + step_y).rem_euclid(l as isize)) as usize;
+            if !is_dual {
+                if step_y == 1 {
+                    let e = 2 * (cx + l * cy) + 1;
+                    e_tgt[e] = (e_tgt[e] + 3 - q) % 3;
+                } else {
+                    let e = 2 * (cx + l * ny) + 1;
+                    e_tgt[e] = (e_tgt[e] + q) % 3;
+                }
+            } else if step_y == 1 {
+                let e = 2 * (cx + l * ny) + 0;
+                e_tgt[e] = (e_tgt[e] + q) % 3;
+            } else {
+                let e = 2 * (cx + l * cy) + 0;
+                e_tgt[e] = (e_tgt[e] + 3 - q) % 3;
+            }
+            cy = ny;
+        }
+        s_work[u] = 0;
+        s_work[v] = (s_work[v] + q) % 3;
+        defects.remove(bj);
+        defects.remove(bi);
+        if s_work[v] != 0 {
+            defects.push(v);
+        }
+    }
+}
+
+pub fn eval_2d_toric_circuit_level(
+    l: usize,
+    p: f64,
+    rounds: usize,
+    trials: usize,
+    seed: u64,
+) -> Toric2DCircuitStats {
+    let n_v = l * l;
+    let n_e = 2 * n_v;
+    let (star_sched, plaq_sched) = toric_2d_schedules(l);
 
     let mut fail_x = 0usize;
     let mut fail_z = 0usize;
     let mut fail_any = 0usize;
     let mut e_x = vec![0u8; n_e];
     let mut e_z = vec![0u8; n_e];
+    let mut anc_x = vec![0u8; n_v];
+    let mut anc_z = vec![0u8; n_v];
     let mut s_x = vec![0u8; n_v];
     let mut s_z = vec![0u8; n_v];
+    let mut edge_stamp = vec![0u32; n_e];
+    let mut stamp = 0u32;
 
-    for _ in 0..trials {
+    for tr in 0..trials {
+        let mut rng = DetRng::from_stream(seed, tr as u64);
         e_x.fill(0);
         e_z.fill(0);
         for _r in 0..rounds {
-            if p > 0.0 {
-                for e in 0..n_e {
-                    if rng.next_unit() < p {
-                        let (dx, dz) = rng.sample_pauli1();
-                        e_x[e] = (e_x[e] + dx) % 3;
-                        e_z[e] = (e_z[e] + dz) % 3;
-                    }
-                }
-            }
+            // 1. Star (H_X) extraction over 4 exact edge-disjoint Konig layers + per-layer idle noise
             for u in 0..n_v {
-                let mut ax = 0u8;
-                let mut az = if p > 0.0 && rng.next_unit() < p { rng.sample_trit_nz() } else { 0 };
-                for &(e, sgn) in &star_sched[u] {
-                    if ax != 0 {
-                        e_x[e] = (e_x[e] + sgn * ax) % 3;
+                anc_x[u] = 0;
+                anc_z[u] = if p > 0.0 && rng.next_unit() < p { rng.sample_trit_nz() } else { 0 };
+            }
+            for layer in 0..4usize {
+                stamp = stamp.wrapping_add(1);
+                for u in 0..n_v {
+                    let (e, sgn) = star_sched[u][layer];
+                    edge_stamp[e] = stamp;
+                    if anc_x[u] != 0 {
+                        e_x[e] = (e_x[e] + sgn * anc_x[u]) % 3;
                     }
-                    az = (az + 2 * sgn * e_z[e]) % 3;
+                    anc_z[u] = (anc_z[u] + 2 * sgn * e_z[e]) % 3;
                     if p > 0.0 && rng.next_unit() < p {
                         let (dax, daz, dex, dez) = rng.sample_pauli2();
-                        ax = (ax + dax) % 3;
-                        az = (az + daz) % 3;
+                        anc_x[u] = (anc_x[u] + dax) % 3;
+                        anc_z[u] = (anc_z[u] + daz) % 3;
                         e_x[e] = (e_x[e] + dex) % 3;
                         e_z[e] = (e_z[e] + dez) % 3;
                     }
                 }
-                let mut meas = (3 - az) % 3;
+                if p > 0.0 {
+                    for e in 0..n_e {
+                        if edge_stamp[e] != stamp && rng.next_unit() < p {
+                            let (dx, dz) = rng.sample_pauli1();
+                            e_x[e] = (e_x[e] + dx) % 3;
+                            e_z[e] = (e_z[e] + dz) % 3;
+                        }
+                    }
+                }
+            }
+            for u in 0..n_v {
+                let mut meas = (3 - anc_z[u]) % 3;
                 if p > 0.0 && rng.next_unit() < p {
                     meas = (meas + rng.sample_trit_nz()) % 3;
                 }
                 s_x[u] = meas;
             }
+
+            // 2. Plaquette (H_Z) extraction over 4 exact edge-disjoint Konig layers + per-layer idle noise
             for u in 0..n_v {
-                let mut ax = if p > 0.0 && rng.next_unit() < p { rng.sample_trit_nz() } else { 0 };
-                let mut az = 0u8;
-                for &(e, sgn) in &plaq_sched[u] {
-                    ax = (ax + sgn * e_x[e]) % 3;
-                    if az != 0 {
-                        e_z[e] = (e_z[e] + 2 * sgn * az) % 3;
+                anc_x[u] = if p > 0.0 && rng.next_unit() < p { rng.sample_trit_nz() } else { 0 };
+                anc_z[u] = 0;
+            }
+            for layer in 0..4usize {
+                stamp = stamp.wrapping_add(1);
+                for u in 0..n_v {
+                    let (e, sgn) = plaq_sched[u][layer];
+                    edge_stamp[e] = stamp;
+                    anc_x[u] = (anc_x[u] + sgn * e_x[e]) % 3;
+                    if anc_z[u] != 0 {
+                        e_z[e] = (e_z[e] + 2 * sgn * anc_z[u]) % 3;
                     }
                     if p > 0.0 && rng.next_unit() < p {
                         let (dex, dez, dax, daz) = rng.sample_pauli2();
                         e_x[e] = (e_x[e] + dex) % 3;
                         e_z[e] = (e_z[e] + dez) % 3;
-                        ax = (ax + dax) % 3;
-                        az = (az + daz) % 3;
+                        anc_x[u] = (anc_x[u] + dax) % 3;
+                        anc_z[u] = (anc_z[u] + daz) % 3;
                     }
                 }
-                let mut meas = ax;
+                if p > 0.0 {
+                    for e in 0..n_e {
+                        if edge_stamp[e] != stamp && rng.next_unit() < p {
+                            let (dx, dz) = rng.sample_pauli1();
+                            e_x[e] = (e_x[e] + dx) % 3;
+                            e_z[e] = (e_z[e] + dz) % 3;
+                        }
+                    }
+                }
+            }
+            for u in 0..n_v {
+                let mut meas = anc_x[u];
                 if p > 0.0 && rng.next_unit() < p {
                     meas = (meas + rng.sample_trit_nz()) % 3;
                 }
                 s_z[u] = meas;
             }
-            pair_defects_2d(&mut s_x, &mut e_z, false);
-            pair_defects_2d(&mut s_z, &mut e_x, true);
+
+            pair_defects_2d(l, &mut s_x, &mut e_z, false);
+            pair_defects_2d(l, &mut s_z, &mut e_x, true);
         }
 
-        for u in 0..n_v {
-            let mut sx = 0u8;
-            for &(e, sgn) in &star_sched[u] {
-                sx = (sx + sgn * e_z[e]) % 3;
-            }
-            s_x[u] = sx;
-            let mut sz = 0u8;
-            for &(e, sgn) in &plaq_sched[u] {
-                sz = (sz + sgn * e_x[e]) % 3;
-            }
-            s_z[u] = sz;
-        }
-        pair_defects_2d(&mut s_x, &mut e_z, false);
-        pair_defects_2d(&mut s_z, &mut e_x, true);
+        // Ideal final syndrome measurement and decoding
+        compute_toric_2d_syndrome(&star_sched, &e_z, &mut s_x);
+        compute_toric_2d_syndrome(&plaq_sched, &e_x, &mut s_z);
+        pair_defects_2d(l, &mut s_x, &mut e_z, false);
+        pair_defects_2d(l, &mut s_z, &mut e_x, true);
+
+        // Recompute exact syndromes H_X e_z and H_Z e_x from corrected errors before logical check!
+        compute_toric_2d_syndrome(&star_sched, &e_z, &mut s_x);
+        compute_toric_2d_syndrome(&plaq_sched, &e_x, &mut s_z);
 
         let mut lz0 = 0u8;
         let mut lz1 = 0u8;

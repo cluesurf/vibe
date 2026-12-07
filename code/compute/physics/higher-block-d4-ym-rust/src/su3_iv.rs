@@ -2207,7 +2207,7 @@ pub(crate) fn precompute_ultra_sector_iv(
                             .sub(inner_a(l, m, ab))
                             .sub(inv_g_pt.mul(p_sum))
                     };
-                    if val.abs_hi() > 1e-14 {
+                    if !val.is_zero() {
                         idxs.push(ab);
                         vals.push(val);
                     }

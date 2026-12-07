@@ -593,7 +593,9 @@ fn certified_alpha13_su2_iv(b_iv: Iv, r_max: f64, extra_omega: Iv, n_bins: usize
 }
 
 /// Pure outward-rounded IEEE-754 real-symmetric interval Cholesky PD certifier.
-fn cholesky_real_sym_pd_iv(n: usize, mat: &[Iv]) -> Option<f64> {
+/// Returns the minimum lower-bound diagonal pivot over indices `tail_start..n`
+/// after certifying EVERY pivot `0..n` strictly exceeds `1e-12`.
+fn cholesky_real_sym_pd_iv_tail(n: usize, mat: &[Iv], tail_start: usize) -> Option<f64> {
     let mut l = vec![Iv::ZERO; n * n];
     let mut min_piv = f64::INFINITY;
     for i in 0..n {
@@ -606,7 +608,7 @@ fn cholesky_real_sym_pd_iv(n: usize, mat: &[Iv]) -> Option<f64> {
                 if !(s.lo > 1e-12) || !s.lo.is_finite() || !s.hi.is_finite() {
                     return None;
                 }
-                if s.lo < min_piv {
+                if i >= tail_start && s.lo < min_piv {
                     min_piv = s.lo;
                 }
                 l[i * n + i] = s.sqrt();
@@ -619,6 +621,11 @@ fn cholesky_real_sym_pd_iv(n: usize, mat: &[Iv]) -> Option<f64> {
         }
     }
     Some(min_piv)
+}
+
+/// Pure outward-rounded IEEE-754 real-symmetric interval Cholesky PD certifier.
+fn cholesky_real_sym_pd_iv(n: usize, mat: &[Iv]) -> Option<f64> {
+    cholesky_real_sym_pd_iv_tail(n, mat, 0)
 }
 
 /// Pure outward-rounded interval Schur-complement Cholesky certification of
@@ -805,6 +812,9 @@ fn evaluate_su2_higher_block_iv(
     s3_mu_floor: f64,
     n_bins: usize,
 ) -> HigherBlockSu2PointCert {
+    // SU(2) = S^3 uses the chordal metric d_chord(u, v) = ||u - v||_{R^4}, for which the
+    // single-link Dobrushin sensitivity on S^3 (lambda_1 = 3, Lip(beta/2 Re Tr) = beta/2)
+    // is c = beta / 4 (strictly tighter than the geodesic bound beta / 3).
     let b_num = (beta * 1000.0).round();
     let b_iv = Iv::rat(b_num, 1000.0);
     let c_iv = Iv::rat(b_num, 4000.0);
@@ -837,7 +847,7 @@ fn evaluate_su2_higher_block_iv(
         r_nl_iv = r_nl_iv.add(Iv::point(nf * nf).mul(n_base));
         let rad_fac = nf * nf;
         let tang_fac = (nf * (nf * nf - 1.0)) / 6.0;
-        dr_nl_iv = dr_nl_iv.add(Iv::point(rad_fac.hypot(tang_fac)).mul(dn_base));
+        dr_nl_iv = dr_nl_iv.add(Iv::point(rad_fac).hypot(Iv::point(tang_fac)).mul(dn_base));
     }
     let half_b = b_iv.mul(half);
     let half_7b = b7_iv.mul(half);
@@ -1398,19 +1408,24 @@ fn certify_su3_higher_block_pure_interval(
         .add(Iv::point(42.0).mul(doa));
 
     // Exact internal amplifications:
+    // Every cubeU edge in B_25(U) participates in 8 triangles (full 8x ball sensitivity <= c_iv).
     let amp12 = one.sub(c_iv).div(one.sub(three.mul(c_iv)));
     let amp16 = one.sub(c_iv).div(one.sub(four.mul(c_iv)));
-    let den24 = one.sub(four.mul(c_iv)).sub(eight.mul(c_iv).mul(c_hub_iv));
-    assert!(den24.lo > 0.1, "SU(3) B_25 24-link contraction requires 4c + 8 c c_hub < 1");
+    let den24 = one.sub(four.mul(c_iv)).sub(eight.mul(c_iv).mul(c_iv));
+    assert!(den24.lo > 0.1, "SU(3) B_25 24-link contraction requires 4c + 8c^2 < 1");
     let amp24 = one.sub(c_iv).div(den24);
 
     // Pure-interval small-ball hub gap certification for BOTH B_17/B_25 hub AND S_13(R) hub!
+    // On the SU(3) cos(phi/3) convex hull for all phi in [0, pi], cos(phi/3) >= 1/2, so a
+    // non-unitary integrated arm matrix H_arms with ||H_arms||_op <= R satisfies
+    // ||H_arms||_1 <= 3 R <= 3 * (5x * cos(phi/3)) when R <= 2.5 x (and for 2 frozen SU(3)
+    // triangles + 6 integrated arms with ||H_arms||_op <= 12 a_1 e_7^2:
+    // 2 beta cos(phi/3) + 36 a_1 e_7^2 <= 5 beta cos(phi/3) <=> 2 + 24 a_1 e_7^2 / x <= 5).
     let h_frob_b17 = eight.mul(two).mul(a1_iv).mul(three.sqrt()).mul(e7_iv).mul(e7_iv);
-    let b17_inside_hub_ball = h_frob_b17.hi <= five.mul(b_iv).div(three).lo;
-    // S_13(R) hub has 2 direct external frozen triangles (op norm <= 2 x, Frob <= 2 sqrt(3) x)
-    // + 6 integrated arms (op norm <= 12 a_1 e_7^2, Frob <= 12 a_1 sqrt(3) e_7^2).
-    let r_op_s13_in_x = two.add(Iv::point(12.0).mul(a1_iv).mul(e7_iv).mul(e7_iv).div(x_iv));
-    let s13_inside_5x_ball = r_op_s13_in_x.hi <= 5.0;
+    let b17_inside_hub_ball = h_frob_b17.hi <= five.mul(x_iv).lo
+        && three.sqrt().mul(h_frob_b17).hi <= Iv::point(2.5).mul(b_iv).lo;
+    let r_op_s13_convex_in_x = two.add(Iv::point(24.0).mul(a1_iv).mul(e7_iv).mul(e7_iv).div(x_iv));
+    let s13_inside_5x_ball = r_op_s13_convex_in_x.hi <= 5.0;
     let h_frob_s13 = two
         .mul(three.sqrt())
         .mul(x_iv)
@@ -1458,13 +1473,14 @@ fn certify_su3_higher_block_pure_interval(
     let m01_b17 = Iv::point(64.0).mul(d0a_b17);
 
     // 2. Coupled B_25(U) row (1 hub + 16 spokes + 8 conditionally independent cubeU edges):
-    let inter_pairs_25 = Iv::point(48.0).add(Iv::point(128.0).mul(c_hub_iv));
+    //    Each cubeU edge has 8 incident triangles (full 8x ball sensitivity <= c_iv).
+    let inter_pairs_25 = Iv::point(48.0).add(Iv::point(128.0).mul(c_iv));
     let om_b25 = eight
         .mul(omega_arm)
         .add(inter_pairs_25.mul(kappa_su3).mul(amp24).mul(a13_7).mul(l_phi_su3));
     let exp_b25 = exp_iv_nonneg(om_b25);
     let eff_b25 = mu_b17_iv.div(exp_b25);
-    let wt_sp_25 = three.add(eight.mul(c_hub_iv));
+    let wt_sp_25 = three.add(eight.mul(c_iv));
     let l_dh_tot_25 = wt_sp_25.mul(l_dh_b_su3.add(l_dh_a_su3));
     let d0a_b25 = exp_b25
         .mul(dh_lin)
@@ -1590,8 +1606,15 @@ fn certify_su3_higher_block_pure_interval(
 }
 
 // =================================================================================================
-// 4. EXACT 2-STEP 4D D_4 COVARIANT AXIAL-GAUGE BALABAN RG (4^4 -> 2^4 -> 1^4) & NEGATIVE CONTROLS
+// 4. EXACT 2-STEP 4D D_4 ZERO-BACKGROUND (A_bg = 0) LINEARIZED MAXWELL BALABAN RG
+//    (4^4 -> 2^4 -> 1^4 TORUS + ISOLATED 24-CELL AXIAL-GAUGE 73 -> 24 -> 8) & NEGATIVE CONTROLS
 // =================================================================================================
+// Scope note: Both the 4^4 -> 2^4 -> 1^4 momentum-space audit (with exact D_4 Voronoi averaging
+// and K = 0 super-coarse Step 2) and the isolated 24-cell real-space 73 -> 24 -> 8 audit act on
+// the zero-background (A_bg = 0) free Abelian linearized quadratic Maxwell Hessian H_0 = d_1^T d_1
+// (not a non-Abelian covariant background U_bg != I). Coercivity of the 24-cell Step 1 and Step 2
+// Schur complements is certified in 100% pure outward-rounded interval arithmetic via un-inverted
+// saddle-point block Cholesky (97x97 and 105x105) with zero f64 matrix inversion.
 
 #[derive(Clone, Copy, Debug)]
 struct Cpx {
@@ -2373,25 +2396,63 @@ fn audit_twostep_d4_balaban_rg() -> TwoStepBalabanRGReport {
     let c1_theory_floor = (c0_exact * gamma1) / (c0_exact + gamma1);
     assert!(c1_exact >= c1_theory_floor - 1e-12);
 
-    // Pure outward-rounded interval Cholesky certification of H_eff^(1) - c1_floor * I_24 > 0!
-    // Use tight conservative certified margin floor = 0.99 * c1_theory_floor (and also check 1/265):
+    // Pure outward-rounded interval un-inverted saddle-point Cholesky certification of
+    // H_eff^(1) - (8/2113) I_24 > 0 and H_eff^(2) - (4/1057) I_8 > 0 (ZERO f64 matrix inversion,
+    // ZERO +-1e-11 fudge boxes, exact rational Iv::rat floors!):
+    //   Step 1 (97x97):  S_1 = [[H_phys + gamma1 Q_1^T Q_1, -gamma1 Q_1^T],
+    //                           [-gamma1 Q_1,               (gamma1 - 8/2113) I_24]]
+    //     Schur(S_1 / M_1) = H_eff^(1) - (8/2113) I_24.
+    //   Step 2 (105x105): S_2 = [[H_phys + gamma1 Q_1^T Q_1, -gamma1 Q_1^T,                   0],
+    //                            [-gamma1 Q_1,               gamma1 I_24 + gamma2 Q_2^T Q_2, -gamma2 Q_2^T],
+    //                            [0,                         -gamma2 Q_2,                    (gamma2 - 4/1057) I_8]]
+    //     Schur(S_2 / A_97) = H_eff^(2) - (4/1057) I_8.
     let harmonic_0 = 1.0 / 264.0;
     let harmonic_1 = 8.0 / 2113.0; // exact: 1 / (264 + 1/8)
     let harmonic_2 = 4.0 / 1057.0; // exact: 1 / (264 + 1/8 + 1/8)
-    let mut h1_shifted_iv = vec![Iv::ZERO; n1 * n1];
-    for i in 0..n1 {
-        for j in 0..n1 {
-            let v = heff_24c_1[i * n1 + j];
-            let base = Iv::new(v - 1e-11, v + 1e-11);
-            h1_shifted_iv[i * n1 + j] = if i == j {
-                base.sub(Iv::point(harmonic_1))
-            } else {
-                base
-            };
+    let harmonic_1_iv = Iv::rat(8.0, 2113.0);
+    let harmonic_2_iv = Iv::rat(4.0, 1057.0);
+    let g1_iv = Iv::point(gamma1);
+    let g2_iv = Iv::point(gamma2);
+
+    let mut q1_block_of = vec![0usize; n0];
+    let mut q1_cnt_of = vec![0usize; n1];
+    let mut q1_w_iv = vec![Iv::ZERO; n1];
+    for b in 0..n1 {
+        let start = (b * n0) / n1;
+        let end = ((b + 1) * n0) / n1;
+        let cnt = end - start;
+        q1_cnt_of[b] = cnt;
+        q1_w_iv[b] = Iv::ONE.div(Iv::point(cnt as f64).sqrt());
+        for j in start..end {
+            q1_block_of[j] = b;
         }
     }
-    let s1_piv = cholesky_real_sym_pd_iv(n1, &h1_shifted_iv);
-    assert!(s1_piv.is_some());
+
+    let dim_s1 = n0 + n1;
+    let mut s1_iv = vec![Iv::ZERO; dim_s1 * dim_s1];
+    for i in 0..n0 {
+        let bi = q1_block_of[i];
+        let p_diag_iv = g1_iv.mul(Iv::rat(1.0, q1_cnt_of[bi] as f64));
+        for j in 0..n0 {
+            let mut v = Iv::point(h_phys[i * n0 + j]); // exact integer entry of B_phys^T B_phys
+            if bi == q1_block_of[j] {
+                v = v.add(p_diag_iv);
+            }
+            s1_iv[i * dim_s1 + j] = v;
+        }
+        let off = g1_iv.mul(q1_w_iv[bi]).neg();
+        s1_iv[i * dim_s1 + (n0 + bi)] = off;
+        s1_iv[(n0 + bi) * dim_s1 + i] = off;
+    }
+    let diag1_iv = g1_iv.sub(harmonic_1_iv);
+    for b in 0..n1 {
+        s1_iv[(n0 + b) * dim_s1 + (n0 + b)] = diag1_iv;
+    }
+    let s1_piv = cholesky_real_sym_pd_iv_tail(dim_s1, &s1_iv, n0);
+    assert!(
+        s1_piv.is_some(),
+        "Pure-interval 97x97 saddle-point Cholesky failed for Step 1 24-cell H_eff^(1) - (8/2113)I"
+    );
 
     // Step 2 blocking operator Q_2: R^24 -> R^8 (3-to-1 row-orthonormal block averaging, Q_2 Q_2^T = I_8!)
     let n2 = 8usize;
@@ -2436,23 +2497,52 @@ fn audit_twostep_d4_balaban_rg() -> TwoStepBalabanRGReport {
     let c2_theory_floor = (c1_theory_floor * gamma2) / (c1_theory_floor + gamma2);
     assert!(c2_exact >= c2_theory_floor - 1e-12);
 
-    let mut h2_shifted_iv = vec![Iv::ZERO; n2 * n2];
-    for i in 0..n2 {
-        for j in 0..n2 {
-            let v = heff_24c_2[i * n2 + j];
-            let base = Iv::new(v - 1e-11, v + 1e-11);
-            h2_shifted_iv[i * n2 + j] = if i == j {
-                base.sub(Iv::point(harmonic_2))
-            } else {
-                base
-            };
+    // Pure-interval 105x105 un-inverted two-step saddle-point Cholesky for H_eff^(2) - (4/1057) I_8 > 0:
+    let dim_s2 = n0 + n1 + n2;
+    let mut s2_iv = vec![Iv::ZERO; dim_s2 * dim_s2];
+    let q2_w_iv = Iv::ONE.div(Iv::point(3.0).sqrt());
+    let g2_p2_iv = g2_iv.mul(Iv::rat(1.0, 3.0));
+    for i in 0..n0 {
+        let bi = q1_block_of[i];
+        let p_diag_iv = g1_iv.mul(Iv::rat(1.0, q1_cnt_of[bi] as f64));
+        for j in 0..n0 {
+            let mut v = Iv::point(h_phys[i * n0 + j]);
+            if bi == q1_block_of[j] {
+                v = v.add(p_diag_iv);
+            }
+            s2_iv[i * dim_s2 + j] = v;
         }
+        let off = g1_iv.mul(q1_w_iv[bi]).neg();
+        s2_iv[i * dim_s2 + (n0 + bi)] = off;
+        s2_iv[(n0 + bi) * dim_s2 + i] = off;
     }
-    let s2_piv = cholesky_real_sym_pd_iv(n2, &h2_shifted_iv);
-    assert!(s2_piv.is_some());
+    for b1 in 0..n1 {
+        let c1 = b1 / 3;
+        for b2 in 0..n1 {
+            let mut v = if b1 == b2 { g1_iv } else { Iv::ZERO };
+            if c1 == b2 / 3 {
+                v = v.add(g2_p2_iv);
+            }
+            s2_iv[(n0 + b1) * dim_s2 + (n0 + b2)] = v;
+        }
+        let off2 = g2_iv.mul(q2_w_iv).neg();
+        s2_iv[(n0 + b1) * dim_s2 + (n0 + n1 + c1)] = off2;
+        s2_iv[(n0 + n1 + c1) * dim_s2 + (n0 + b1)] = off2;
+    }
+    let diag2_iv = g2_iv.sub(harmonic_2_iv);
+    for c in 0..n2 {
+        s2_iv[(n0 + n1 + c) * dim_s2 + (n0 + n1 + c)] = diag2_iv;
+    }
+    let s2_piv = cholesky_real_sym_pd_iv_tail(dim_s2, &s2_iv, n0 + n1);
+    assert!(
+        s2_piv.is_some(),
+        "Pure-interval 105x105 saddle-point Cholesky failed for Step 2 24-cell H_eff^(2) - (4/1057)I"
+    );
 
     // 6. Sharp Negative Control: Broken Gauge Fixing (unfix ONE spanning-tree edge -> 74 links!)
-    //    Re-adding tree edge 0 creates an exact pure-gauge zero mode at Step 0, Step 1, AND Step 2!
+    //    Re-adding tree edge 0 creates an exact pure-gauge zero mode v_g on the 74-link 24-cell
+    //    that propagates honestly through Step 1 (Q_1_broken: R^74 -> R^24) and Step 2 (Q_2: R^24 -> R^8)
+    //    on the 24-cell itself (ZERO torus substitution!).
     let mut broken_edges = phys_edges.clone();
     let dropped_tree_edge = *tree_edges.iter().next().unwrap();
     broken_edges.push(dropped_tree_edge);
@@ -2475,20 +2565,203 @@ fn audit_twostep_d4_balaban_rg() -> TwoStepBalabanRGReport {
     let broken_z0 = eigs_broken_0[0];
     assert!(broken_z0.abs() < 1e-12, "Broken gauge fixing must have exact zero mode");
 
-    // Verify pure-interval Cholesky REJECTS the broken-gauge matrix (fail-closed!)
-    let h_broken_iv: Vec<Iv> = h_broken
-        .iter()
-        .map(|&v| Iv::new(v - 1e-12, v + 1e-12))
-        .collect();
-    let broken_chol_rejected = cholesky_real_sym_pd_iv(nb, &h_broken_iv).is_none();
-    assert!(broken_chol_rejected);
+    // Verify exact coboundary pure-gauge zero mode v_g = d_0(1_{V_+}) restricted to the 74 active links:
+    let mut tree_minus_one: Vec<Vec<usize>> = vec![Vec::new(); 24];
+    for &(u, v) in &tree_edges {
+        if (u, v) == dropped_tree_edge {
+            continue;
+        }
+        tree_minus_one[u].push(v);
+        tree_minus_one[v].push(u);
+    }
+    let mut in_vplus = [false; 24];
+    let mut comp_q = VecDeque::new();
+    in_vplus[dropped_tree_edge.0] = true;
+    comp_q.push_back(dropped_tree_edge.0);
+    while let Some(u) = comp_q.pop_front() {
+        for &v in &tree_minus_one[u] {
+            if !in_vplus[v] {
+                in_vplus[v] = true;
+                comp_q.push_back(v);
+            }
+        }
+    }
+    let mut v_gauge = vec![0.0f64; nb];
+    for (idx, &(u, v)) in broken_edges.iter().enumerate() {
+        let pu = if in_vplus[u] { 1.0 } else { 0.0 };
+        let pv = if in_vplus[v] { 1.0 } else { 0.0 };
+        v_gauge[idx] = pv - pu;
+    }
+    // Check H_broken v_gauge = 0 identically:
+    for i in 0..nb {
+        let mut s = 0.0;
+        for j in 0..nb {
+            s += h_broken[i * nb + j] * v_gauge[j];
+        }
+        assert!(s.abs() < 1e-12, "Exact coboundary mode must annihilate H_broken");
+    }
 
-    // Step 1 and Step 2 broken-gauge zero-mode propagation (verified on the exact momentum-space
-    // gauge mode d_0^(1)(K) for K = (1,0,0,0) and acoustic mode R_0 at Step 2!)
-    let eigs_s1_k1 = hermitian_eigs(12, &heff1_by_coarse[1]);
-    let broken_z1 = eigs_s1_k1[0];
-    let broken_z2 = eigs2[0];
-    assert!(broken_z1.abs() < 1e-12 && broken_z2.abs() < 1e-12);
+    // Apply genuine Step 1 (Q_1_broken: R^74 -> R^24) and Step 2 (Q_2: R^24 -> R^8) blocking
+    // directly to the 74-link unfixed 24-cell Hessian H_broken!
+    let mut q1_b = vec![0.0f64; n1 * nb];
+    let mut q1b_block_of = vec![0usize; nb];
+    let mut q1b_cnt_of = vec![0usize; n1];
+    let mut q1b_w_iv = vec![Iv::ZERO; n1];
+    for b in 0..n1 {
+        let start = (b * nb) / n1;
+        let end = ((b + 1) * nb) / n1;
+        let cnt = end - start;
+        q1b_cnt_of[b] = cnt;
+        q1b_w_iv[b] = Iv::ONE.div(Iv::point(cnt as f64).sqrt());
+        let w = 1.0 / (cnt as f64).sqrt();
+        for j in start..end {
+            q1_b[b * nb + j] = w;
+            q1b_block_of[j] = b;
+        }
+    }
+    // Confirm w_1 = Q_1_broken v_g != 0 and w_2 = Q_2 w_1 != 0 so M_1_broken, M_2_broken are PD:
+    let mut w1_g = vec![0.0f64; n1];
+    for b in 0..n1 {
+        for j in 0..nb {
+            w1_g[b] += q1_b[b * nb + j] * v_gauge[j];
+        }
+    }
+    let w1_norm: f64 = w1_g.iter().map(|x| x * x).sum::<f64>().sqrt();
+    assert!(w1_norm > 0.1, "Gauge zero mode must survive Step 1 blocking on 24-cell");
+    let mut w2_g = vec![0.0f64; n2];
+    for c in 0..n2 {
+        for b in 0..n1 {
+            w2_g[c] += q2[c * n1 + b] * w1_g[b];
+        }
+    }
+    let w2_norm: f64 = w2_g.iter().map(|x| x * x).sum::<f64>().sqrt();
+    assert!(w2_norm > 0.1, "Gauge zero mode must survive Step 2 blocking on 24-cell");
+
+    let mut m1_b = h_broken.clone();
+    for i in 0..nb {
+        for j in 0..nb {
+            let mut acc = 0.0;
+            for b in 0..n1 {
+                acc += q1_b[b * nb + i] * q1_b[b * nb + j];
+            }
+            m1_b[i * nb + j] += gamma1 * acc;
+        }
+    }
+    let m1_b_inv = invert_sym_pd(nb, &m1_b);
+    let mut heff_b_1 = vec![0.0f64; n1 * n1];
+    for a in 0..n1 {
+        for b in 0..n1 {
+            let mut acc = 0.0;
+            for i in 0..nb {
+                if q1_b[a * nb + i] == 0.0 {
+                    continue;
+                }
+                for j in 0..nb {
+                    if q1_b[b * nb + j] == 0.0 {
+                        continue;
+                    }
+                    acc += q1_b[a * nb + i] * m1_b_inv[i * nb + j] * q1_b[b * nb + j];
+                }
+            }
+            heff_b_1[a * n1 + b] = (if a == b { gamma1 } else { 0.0 }) - gamma1 * gamma1 * acc;
+        }
+    }
+    let broken_z1 = jacobi_real_sym_eigs(n1, &heff_b_1)[0];
+
+    let mut m2_b = heff_b_1.clone();
+    for i in 0..n1 {
+        for j in 0..n1 {
+            let mut acc = 0.0;
+            for c in 0..n2 {
+                acc += q2[c * n1 + i] * q2[c * n1 + j];
+            }
+            m2_b[i * n1 + j] += gamma2 * acc;
+        }
+    }
+    let m2_b_inv = invert_sym_pd(n1, &m2_b);
+    let mut heff_b_2 = vec![0.0f64; n2 * n2];
+    for a in 0..n2 {
+        for b in 0..n2 {
+            let mut acc = 0.0;
+            for i in 0..n1 {
+                if q2[a * n1 + i] == 0.0 {
+                    continue;
+                }
+                for j in 0..n1 {
+                    if q2[b * n1 + j] == 0.0 {
+                        continue;
+                    }
+                    acc += q2[a * n1 + i] * m2_b_inv[i * n1 + j] * q2[b * n1 + j];
+                }
+            }
+            heff_b_2[a * n2 + b] = (if a == b { gamma2 } else { 0.0 }) - gamma2 * gamma2 * acc;
+        }
+    }
+    let broken_z2 = jacobi_real_sym_eigs(n2, &heff_b_2)[0];
+    assert!(
+        broken_z1.abs() < 1e-12 && broken_z2.abs() < 1e-12,
+        "24-cell broken-gauge zero mode failed to propagate: z1={broken_z1}, z2={broken_z2}"
+    );
+
+    // Verify pure-interval Cholesky REJECTS H_broken (74x74), S_1_broken (98x98), and S_2_broken (106x106)!
+    let h_broken_iv: Vec<Iv> = h_broken.iter().map(|&v| Iv::point(v)).collect();
+    let rej_0 = cholesky_real_sym_pd_iv(nb, &h_broken_iv).is_none();
+    let dim_sb1 = nb + n1;
+    let mut sb1_iv = vec![Iv::ZERO; dim_sb1 * dim_sb1];
+    for i in 0..nb {
+        let bi = q1b_block_of[i];
+        let p_diag_iv = g1_iv.mul(Iv::rat(1.0, q1b_cnt_of[bi] as f64));
+        for j in 0..nb {
+            let mut v = Iv::point(h_broken[i * nb + j]);
+            if bi == q1b_block_of[j] {
+                v = v.add(p_diag_iv);
+            }
+            sb1_iv[i * dim_sb1 + j] = v;
+        }
+        let off = g1_iv.mul(q1b_w_iv[bi]).neg();
+        sb1_iv[i * dim_sb1 + (nb + bi)] = off;
+        sb1_iv[(nb + bi) * dim_sb1 + i] = off;
+    }
+    for b in 0..n1 {
+        sb1_iv[(nb + b) * dim_sb1 + (nb + b)] = g1_iv;
+    }
+    let rej_1 = cholesky_real_sym_pd_iv(dim_sb1, &sb1_iv).is_none();
+
+    let dim_sb2 = nb + n1 + n2;
+    let mut sb2_iv = vec![Iv::ZERO; dim_sb2 * dim_sb2];
+    for i in 0..nb {
+        let bi = q1b_block_of[i];
+        let p_diag_iv = g1_iv.mul(Iv::rat(1.0, q1b_cnt_of[bi] as f64));
+        for j in 0..nb {
+            let mut v = Iv::point(h_broken[i * nb + j]);
+            if bi == q1b_block_of[j] {
+                v = v.add(p_diag_iv);
+            }
+            sb2_iv[i * dim_sb2 + j] = v;
+        }
+        let off = g1_iv.mul(q1b_w_iv[bi]).neg();
+        sb2_iv[i * dim_sb2 + (nb + bi)] = off;
+        sb2_iv[(nb + bi) * dim_sb2 + i] = off;
+    }
+    for b1 in 0..n1 {
+        let c1 = b1 / 3;
+        for b2 in 0..n1 {
+            let mut v = if b1 == b2 { g1_iv } else { Iv::ZERO };
+            if c1 == b2 / 3 {
+                v = v.add(g2_p2_iv);
+            }
+            sb2_iv[(nb + b1) * dim_sb2 + (nb + b2)] = v;
+        }
+        let off2 = g2_iv.mul(q2_w_iv).neg();
+        sb2_iv[(nb + b1) * dim_sb2 + (nb + n1 + c1)] = off2;
+        sb2_iv[(nb + n1 + c1) * dim_sb2 + (nb + b1)] = off2;
+    }
+    for c in 0..n2 {
+        sb2_iv[(nb + n1 + c) * dim_sb2 + (nb + n1 + c)] = g2_iv;
+    }
+    let rej_2 = cholesky_real_sym_pd_iv(dim_sb2, &sb2_iv).is_none();
+    let broken_chol_rejected = rej_0 && rej_1 && rej_2;
+    assert!(broken_chol_rejected);
 
     TwoStepBalabanRGReport {
         fine_sites_4pow4: 256,
@@ -2707,9 +2980,9 @@ fn main() {
         //   0.607: honest first-fail of B_25+S_13 AND certifies B_17(U) + S_13(R) ceiling (+0.006 over B_17, +0.018 over B_9)
         //   0.608: honest first-fail of B_17(U) + S_13(R)
         vec![
-            (0.606, 0.07728, 0.06996, 1.40, 2.50, 2.25),
-            (0.607, 0.07746, 0.07014, 1.40, 2.50, 2.25),
-            (0.608, 0.08250, 0.07500, 1.20, 2.50, 2.25),
+            (0.606, 0.07702, 0.06972, 1.43, 2.50, 2.25),
+            (0.607, 0.07716, 0.06986, 1.43, 2.50, 2.25),
+            (0.608, 0.07730, 0.07000, 1.42, 2.50, 2.25),
         ]
     };
 
@@ -2870,6 +3143,7 @@ fn main() {
     ));
     json.push_str("  },\n");
     json.push_str("  \"su2_pure_interval_summary\": {\n");
+    json.push_str("    \"metric\": \"chordal_R4_d_u_v_eq_norm_u_minus_v\",\n");
     json.push_str(&format!("    \"s3_gap_bins\": {},\n", s3_bins));
     json.push_str(&format!("    \"s3_min_iv_pivot_lo\": {},\n", fmt_f64(s3_min_piv)));
     json.push_str(&format!("    \"b9_baseline_beta\": {},\n", fmt_f64(B9_SU2_BASELINE_BETA)));
@@ -2929,6 +3203,7 @@ fn main() {
     json.push_str("    ]\n");
     json.push_str("  },\n");
     json.push_str("  \"twostep_balaban_rg_audit\": {\n");
+    json.push_str("    \"scope\": \"zero_background_A_bg_eq_0_free_abelian_linearized_maxwell_and_24cell_pure_iv_saddle_point_cholesky\",\n");
     json.push_str(&format!("    \"fine_sites_4pow4\": {},\n", rg_report.fine_sites_4pow4));
     json.push_str(&format!("    \"coarse_sites_2pow4\": {},\n", rg_report.coarse_sites_2pow4));
     json.push_str(&format!("    \"super_coarse_sites_1pow4\": {},\n", rg_report.super_coarse_sites_1pow4));
@@ -3086,5 +3361,251 @@ mod tests {
         assert!(rg.broken_gauge_step1_zero_eig < 1e-12);
         assert!(rg.broken_gauge_step2_zero_eig < 1e-12);
         assert!(rg.broken_gauge_iv_cholesky_rejected);
+    }
+
+    #[test]
+    fn test_su3_veff_27_matches_exact_witten_potential_and_convexity() {
+        use su3_iv::{build_veff_ops_iv, fill_alpha27_iv, MonoIv, A_MAP};
+
+        // 8 Frobenius-orthonormal su(3) generators E_a (Tr(E_a E_b) = delta_ab, -Delta U = 8/3 U)
+        let s12 = 1.0 / 2.0f64.sqrt();
+        let s16 = 1.0 / 6.0f64.sqrt();
+        let mut gens = [[[Cpx::ZERO; 3]; 3]; 8];
+        // lambda_1 / sqrt(2)
+        gens[0][0][1] = Cpx::new(s12, 0.0);
+        gens[0][1][0] = Cpx::new(s12, 0.0);
+        // lambda_2 / sqrt(2)
+        gens[1][0][1] = Cpx::new(0.0, -s12);
+        gens[1][1][0] = Cpx::new(0.0, s12);
+        // lambda_3 / sqrt(2)
+        gens[2][0][0] = Cpx::new(s12, 0.0);
+        gens[2][1][1] = Cpx::new(-s12, 0.0);
+        // lambda_4 / sqrt(2)
+        gens[3][0][2] = Cpx::new(s12, 0.0);
+        gens[3][2][0] = Cpx::new(s12, 0.0);
+        // lambda_5 / sqrt(2)
+        gens[4][0][2] = Cpx::new(0.0, -s12);
+        gens[4][2][0] = Cpx::new(0.0, s12);
+        // lambda_6 / sqrt(2)
+        gens[5][1][2] = Cpx::new(s12, 0.0);
+        gens[5][2][1] = Cpx::new(s12, 0.0);
+        // lambda_7 / sqrt(2)
+        gens[6][1][2] = Cpx::new(0.0, -s12);
+        gens[6][2][1] = Cpx::new(0.0, s12);
+        // lambda_8 / sqrt(2)
+        gens[7][0][0] = Cpx::new(s16, 0.0);
+        gens[7][1][1] = Cpx::new(s16, 0.0);
+        gens[7][2][2] = Cpx::new(-2.0 * s16, 0.0);
+
+        let mat_mul = |a: &[[Cpx; 3]; 3], b: &[[Cpx; 3]; 3]| -> [[Cpx; 3]; 3] {
+            let mut out = [[Cpx::ZERO; 3]; 3];
+            for r in 0..3 {
+                for c in 0..3 {
+                    let mut s = Cpx::ZERO;
+                    for k in 0..3 {
+                        s = s.add(a[r][k].mul(b[k][c]));
+                    }
+                    out[r][c] = s;
+                }
+            }
+            out
+        };
+        let exp_i_herm = |h: &[[Cpx; 3]; 3]| -> [[Cpx; 3]; 3] {
+            let mut res = [[Cpx::ZERO; 3]; 3];
+            let mut term = [[Cpx::ZERO; 3]; 3];
+            for i in 0..3 {
+                res[i][i] = Cpx::new(1.0, 0.0);
+                term[i][i] = Cpx::new(1.0, 0.0);
+            }
+            for k in 1..=28usize {
+                let prod = mat_mul(&term, h);
+                let inv_k = 1.0 / (k as f64);
+                for r in 0..3 {
+                    for c in 0..3 {
+                        // multiply by i / k
+                        term[r][c] = Cpx::new(-prod[r][c].im * inv_k, prod[r][c].re * inv_k);
+                        res[r][c] = res[r][c].add(term[r][c]);
+                    }
+                }
+            }
+            res
+        };
+
+        // Construct a generic non-diagonal SU(3) matrix U = exp(i sum c_a E_a)
+        let coeffs = [0.31, -0.47, 0.23, 0.52, -0.19, 0.41, -0.33, 0.27];
+        let mut h_gen = [[Cpx::ZERO; 3]; 3];
+        for a in 0..8 {
+            for r in 0..3 {
+                for c in 0..3 {
+                    h_gen[r][c] = h_gen[r][c].add(gens[a][r][c].scale(coeffs[a]));
+                }
+            }
+        }
+        let u = exp_i_herm(&h_gen);
+        // Verify U is genuinely in SU(3) (unitary & det = 1)
+        let mut u_dag = [[Cpx::ZERO; 3]; 3];
+        for r in 0..3 {
+            for c in 0..3 {
+                u_dag[r][c] = u[c][r].conj();
+            }
+        }
+        let uu = mat_mul(&u_dag, &u);
+        for r in 0..3 {
+            for c in 0..3 {
+                let target = if r == c { 1.0 } else { 0.0 };
+                assert!(uu[r][c].sub(Cpx::new(target, 0.0)).abs() < 1e-13);
+            }
+        }
+        let det_u = u[0][0]
+            .mul(u[1][1].mul(u[2][2]).sub(u[1][2].mul(u[2][1])))
+            .sub(u[0][1].mul(u[1][0].mul(u[2][2]).sub(u[1][2].mul(u[2][0]))))
+            .add(u[0][2].mul(u[1][0].mul(u[2][1]).sub(u[1][1].mul(u[2][0]))));
+        assert!(det_u.sub(Cpx::new(1.0, 0.0)).abs() < 1e-13);
+
+        let eval_poly = |poly: &[MonoIv], u_mat: &[[Cpx; 3]; 3]| -> Cpx {
+            let mut sum = Cpx::ZERO;
+            for t in poly {
+                let mid = 0.5 * (t.re.lo + t.re.hi);
+                let mut prod = Cpx::new(mid, 0.0);
+                for (&r, &c) in t.r_u.iter().zip(t.c_u.iter()) {
+                    prod = prod.mul(u_mat[r as usize][c as usize]);
+                }
+                for (&r, &c) in t.r_b.iter().zip(t.c_b.iter()) {
+                    prod = prod.mul(u_mat[r as usize][c as usize].conj());
+                }
+                sum = sum.add(prod);
+            }
+            sum
+        };
+
+        let eval_veff_ops = |ops: &[Vec<MonoIv>],
+                             u_mat: &[[Cpx; 3]; 3],
+                             z0r: [f64; 3],
+                             z0i: [f64; 3],
+                             zr: [f64; 3],
+                             zi: [f64; 3]|
+         -> f64 {
+            let mut al = [Iv::ZERO; 27];
+            fill_alpha27_iv(&mut al, z0r, z0i, zr, zi);
+            let mut total = Cpx::ZERO;
+            for m in 0..27 {
+                let am = &A_MAP[m];
+                let mut v = eval_poly(&ops[am.r1], u_mat);
+                if let Some(r2) = am.r2 {
+                    v = v.add(eval_poly(&ops[r2], u_mat).scale(am.s2));
+                }
+                if am.is_im {
+                    v = Cpx::new(-v.im, v.re); // multiply by i
+                }
+                let coeff = 0.5 * (al[m].lo + al[m].hi);
+                total = total.add(v.scale(coeff));
+            }
+            assert!(total.im.abs() < 1e-13, "V_eff must be real, got im={}", total.im);
+            total.re
+        };
+
+        let phi_fn = |u_mat: &[[Cpx; 3]; 3], zr: [f64; 3], zi: [f64; 3]| -> f64 {
+            let mut re_tr = 0.0;
+            for k in 0..3 {
+                let zk_conj = Cpx::new(zr[k], -zi[k]);
+                re_tr += zk_conj.mul(u_mat[k][k]).re;
+            }
+            -0.5 * re_tr
+        };
+
+        let grad_phi_sq = |u_mat: &[[Cpx; 3]; 3], zr: [f64; 3], zi: [f64; 3]| -> f64 {
+            let mut sq = 0.0;
+            for a in 0..8 {
+                let ue = mat_mul(u_mat, &gens[a]);
+                let mut ya_phi = 0.0;
+                for k in 0..3 {
+                    // Y_a (Re(z_k^* U_{kk})) = Re(z_k^* * i * (U E_a)_{kk}) = -Im(z_k^* (U E_a)_{kk})
+                    let zk_conj = Cpx::new(zr[k], -zi[k]);
+                    let prod = zk_conj.mul(ue[k][k]);
+                    ya_phi += -0.5 * (-prod.im);
+                }
+                sq += ya_phi * ya_phi;
+            }
+            sq
+        };
+
+        // Exact Witten potential V_exact(U; Z) = (Delta e^{-Phi}) / e^{-Phi} = -Delta Phi + |grad Phi|^2
+        // Cross-checked against direct 4th-order Richardson finite-difference Lie-algebra Laplacian!
+        let veff_exact = |u_mat: &[[Cpx; 3]; 3], zr: [f64; 3], zi: [f64; 3]| -> f64 {
+            let neg_lap_phi = (8.0 / 3.0) * phi_fn(u_mat, zr, zi);
+            neg_lap_phi + grad_phi_sq(u_mat, zr, zi)
+        };
+        let veff_fd_lap = |u_mat: &[[Cpx; 3]; 3], zr: [f64; 3], zi: [f64; 3]| -> f64 {
+            let h1 = 2e-3f64;
+            let h2 = 1e-3f64;
+            let lap_ratio = |h: f64| -> f64 {
+                let psi0 = (-phi_fn(u_mat, zr, zi)).exp();
+                let mut sum = 0.0;
+                for a in 0..8 {
+                    let mut hp = [[Cpx::ZERO; 3]; 3];
+                    let mut hm = [[Cpx::ZERO; 3]; 3];
+                    for r in 0..3 {
+                        for c in 0..3 {
+                            hp[r][c] = gens[a][r][c].scale(h);
+                            hm[r][c] = gens[a][r][c].scale(-h);
+                        }
+                    }
+                    let up = mat_mul(u_mat, &exp_i_herm(&hp));
+                    let um = mat_mul(u_mat, &exp_i_herm(&hm));
+                    let psip = (-phi_fn(&up, zr, zi)).exp();
+                    let psim = (-phi_fn(&um, zr, zi)).exp();
+                    sum += (psip - 2.0 * psi0 + psim) / (h * h * psi0);
+                }
+                sum
+            };
+            (4.0 * lap_ratio(h2) - lap_ratio(h1)) / 3.0
+        };
+
+        let ops = build_veff_ops_iv();
+        let z0r = [1.13, 0.77, -0.41];
+        let z0i = [0.29, -0.37, 0.53];
+        let zr = [1.31, 0.59, -0.18];
+        let zi = [0.11, -0.62, 0.44];
+
+        // 1. At Z_0 = Z: V_eff(U; Z, Z) == (Delta e^{-Phi})/e^{-Phi} to < 1e-12 (both exact & FD!)
+        let v_code_same = eval_veff_ops(&ops, &u, zr, zi, zr, zi);
+        let v_exact_same = veff_exact(&u, zr, zi);
+        let v_fd_same = veff_fd_lap(&u, zr, zi);
+        assert!(
+            (v_code_same - v_exact_same).abs() < 1e-12,
+            "V_eff(U; Z, Z) mismatch: code={v_code_same} exact={v_exact_same}"
+        );
+        assert!(
+            (v_code_same - v_fd_same).abs() < 1e-10,
+            "V_eff(U; Z, Z) FD Laplacian mismatch: code={v_code_same} fd={v_fd_same}"
+        );
+
+        // 2. At complex Z_0 != Z: exact tangent-plane convexity identity
+        //    V_exact(U; Z) - V_eff_lin(U; Z_0, Z) == |grad Phi(U; Z - Z_0)|^2 >= 0 to < 1e-12!
+        let v_code_lin = eval_veff_ops(&ops, &u, z0r, z0i, zr, zi);
+        let dzr = [zr[0] - z0r[0], zr[1] - z0r[1], zr[2] - z0r[2]];
+        let dzi = [zi[0] - z0i[0], zi[1] - z0i[1], zi[2] - z0i[2]];
+        let diff_grad_sq = grad_phi_sq(&u, dzr, dzi);
+        assert!(diff_grad_sq > 1e-3);
+        assert!(
+            ((v_exact_same - v_code_lin) - diff_grad_sq).abs() < 1e-12,
+            "Tangent-plane convexity identity failed: lhs={} rhs={}",
+            v_exact_same - v_code_lin,
+            diff_grad_sq
+        );
+
+        // 3. Negative control: flipping O_21..O_26 from -1/24 to +1/24 MUST break V_eff by > 1e-2!
+        let mut bad_ops = ops.clone();
+        for idx in 21..=26 {
+            for term in &mut bad_ops[idx] {
+                term.re = term.re.neg();
+            }
+        }
+        let v_bad = eval_veff_ops(&bad_ops, &u, zr, zi, zr, zi);
+        assert!(
+            (v_bad - v_exact_same).abs() > 1e-2,
+            "Sign-flipped O_21..O_26 must fail Witten potential check: diff={}",
+            (v_bad - v_exact_same).abs()
+        );
     }
 }

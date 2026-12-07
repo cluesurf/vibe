@@ -11,6 +11,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -21,42 +22,33 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Joint Warp-Hierarchy Moduli Stabilization and Cross-Sector EFT Consistency Closure
 
-Scope: Exact Barbieri-Giudice electroweak and Goldberger-Wise warp sensitivity lower bounds via real calculus, exact {3,4,3,4} warp-shell brackets at k = 19, 20, 21 coupling spin-2 KK-graviton and spin-1 KK-gluon thresholds to LHC bounds, correlated Peskin-Takeuchi (S, T) ellipsoid positivity and custodial decoupling, quartic m_rad^(-4) radion direct-detection suppression and inelastic kinematic threshold dichotomy, and cross-sector 4x4 complex block-triangular Nelson-Barr determinant reality plus BBN Delta N_eff decoupling and two-flavor leptogenesis coercivity.
-Does not prove: Zero-input derivation of (alpha, v, m_H, Lambda_int) or dynamical selection of k_EW = 20 and delta_m from the bare discrete rule, stiff numerical Boltzmann ODE integration inside Lean, or experimental HEPData LZ 2024 and PDG likelihood fits.
+Scope: Symbolic Barbieri-Giudice tuning floors and real-calculus Goldberger-Wise warp sensitivity with exact transcendental log brackets on `eta_0 = log (3 + 2 sqrt 2)`, algebraic `{3,4,3,4}` warp-power brackets and symbolic spin-1 vs spin-2 KK oblique `(j11 / j01)^2` and Goldberger-Wise backreaction scaling, correlated Peskin-Takeuchi `(S, T)` ellipsoid Schur positivity and custodial RS1 `k pi R` decoupling, quartic `m_rad^(-4)` and RS1 bulk-gluon `(1 - 1 / L)^2` radion scaling plus inelastic kinematic threshold dichotomy, and exact `4 x 4` complex block-triangular Nelson-Barr determinant reality plus symbolic `Delta N_eff` entropy dilution and two-flavor leptogenesis coercivity with same-sign Davidson-Ibarra capping.
+Does not prove: Zero-input derivation of `(alpha, v, m_H, Lambda_int)`, dynamical selection of discrete warp depth `k_EW` or `delta_m` from the bare rule, rational Bessel zero values `(j_{0,1}, j_{1,1})` or observational anchors `(M_Pl, PDG 2024, HEPData LZ 2024, Planck 2018)`, or stiff numerical Boltzmann ODE integration inside Lean.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of five public headline theorems paired with
 `code/compute/physics/warp-hierarchy-eft-closure-rust/` and
 `test/verify/warp-hierarchy-moduli-and-eft-closure.ts`:
 
 1. `Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_barbieri_giudice_tuning_lower_bounds`:
-   Proves composite-Higgs Barbieri-Giudice floor `Delta_BG(v, f) = f^2 / (2 v^2) >= M_LHC^2 / (2 j^2 v^2)`
-   under `m_KK = j * Lambda_IR >= M_LHC`, oblique `S_KK <= S_max` little-hierarchy floor
-   `Delta_BG(v, m_KK) >= c_S / (2 S_max)`, and exact Goldberger-Wise warp logarithmic derivative
-   `HasDerivAt (fun u => log (M_Pl * exp (-u))) (-1) y` yielding `|y * (-1)| = y` with
-   `34 < 20 * eta_0 < 36`.
+   Composite-Higgs Barbieri-Giudice lower bounds from LHC and oblique constraints, exact
+   `HasDerivAt` Goldberger-Wise warp sensitivity, and transcendental log brackets on the exact
+   `{3,4,3,4}` exponent `whmeEta0 = Real.log (3 + 2 * Real.sqrt 2)`.
 2. `Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds`:
-   Proves exact `{3,4,3,4}` warp brackets for `k = 19, 20, 21`, spin-2/spin-1 Bessel ratio
-   `3/2 < j_1 / j_0 < 8/5` (ruling out bulk `J_0` dark matter pinned to `1,150 GeV` by forcing
-   `m_grav < 1,840 GeV < 4,200 GeV`), LHC graviton safety (`m_grav(20) > 4,475 GeV`) vs bare
-   KK-gluon tension (`m_vec(20) < 2,872 GeV`), unconditional `k = 21` LHC exclusion
-   (`m_grav(21) < 790 GeV`), and simultaneous `k = 19` clearing (`m_vec(19) > 16,350 GeV`).
+   Exact `{3,4,3,4}` warp-power identities and rational bracket on `(3 + 2 sqrt 2)^(-20)`,
+   symbolic spin-1 vs spin-2 KK mass ordering and oblique `(j11 / j01)^2` substitution ratio, and
+   Goldberger-Wise small-backreaction threshold scaling in `m_rad / Lambda_IR`.
 3. `Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_oblique_st_ellipsoid_and_decoupling`:
-   Proves exact positive-definiteness and marginal lower bounds `chi2_ST >= dS^2` and
-   `chi2_ST >= dT^2` for the correlated Peskin-Takeuchi `(S, T)` chi-squared form for all `|rho| < 1`,
-   exact `1 / m_KK^2` oblique decoupling, and the `> 25x` custodial-protection suppression factor
-   `T_tree / T_1L = 8 pi^3 / (9 y_t^4) > 25` for all `0 < y_t <= 1`.
+   Positive-definiteness and marginal bounds of the correlated Peskin-Takeuchi `(S, T)` form,
+   inverse-square decoupling with exact ADMS `S_RS = 2 pi (v / Lambda_IR)^2` identity, and
+   custodial vs non-custodial RS1 `T` protection ratio including `k pi R`, `cos^2 theta_W`, and `j01^2`.
 4. `Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_radion_dm_exclusion_and_stiff_window`:
-   Proves exact quartic `m_rad^(-4)` and `Lambda_rad^(-4)` direct-detection scaling, `6^4 = 1296x`
-   suppression from light (`169 GeV`) to stiff (`>= 1,014 GeV`) Goldberger-Wise radions, exact
-   IR-brane vs bulk-SM QCD trace-anomaly ratio `8100 / 1681 in (48/10, 49/10)`, and the sharp
-   inelastic kinematic window dichotomy between sub-threshold (`delta_m_1 < delta_m_crit`) and
-   super-threshold (`delta_m_2 > delta_m_crit`) splittings.
+   Quartic `(Lambda_rad * m_rad)^(-4)` radion cross-section scaling, monotonic lift suppression,
+   exact RS1 bulk-gluon trace-anomaly coupling `(1 - 1 / L)^2`, and the sharp inelastic kinematic
+   cutoff dichotomy around `(1 / 2) mu_Xe v_max^2`.
 5. `Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_cross_sector_nelson_barr_delta_neff_and_leptogenesis_locks`:
-   Proves exact vanishing of the imaginary part of the `4 x 4` complex block-triangular Nelson-Barr
-   determinant `det [[M_d, 0], [B, M_Q]] = det(M_d) * M_Q` for arbitrary `O(1)` complex `B`,
-   exact BBN/CMB `Delta N_eff` decoupling threshold separation (`< 27 / 1000` at `g_* >= 106.75`
-   vs `4 / 7 > 28 / 100` at `g_* = 10.75`), and 2-flavor leptogenesis washout coercivity plus
-   strict flavored Davidson-Ibarra enhancement `sqrt p + sqrt (1 - p) > 1`.
+   Exact vanishing of `(det M_NB).im` for arbitrary `4 x 4` complex block-triangular Nelson-Barr
+   matrices, symbolic `Delta N_eff` `(g_1 / g_2)^4` entropy dilution, and two-flavor leptogenesis
+   washout coercivity plus strict same-sign Davidson-Ibarra sum tightening.
 -/
 
 set_option autoImplicit false
@@ -93,7 +85,29 @@ private theorem whme_pow_lt_pow {a b : ℝ} (ha : 0 ≤ a) (hab : a < b) :
       rw [pow_succ a (m + 1), pow_succ b (m + 1)]
       exact lt_of_le_of_lt h1 h2
 
+private theorem whme_sqrt2_bounds :
+    (1414 / 1000 : ℝ) < Real.sqrt 2 ∧ Real.sqrt 2 < 1415 / 1000 := by
+  have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hPos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  constructor
+  · have h1 : (1414 / 1000 : ℝ) ^ 2 < Real.sqrt 2 ^ 2 := by rw [hSq2]; norm_num
+    nlinarith
+  · have h2 : Real.sqrt 2 ^ 2 < (1415 / 1000 : ℝ) ^ 2 := by rw [hSq2]; norm_num
+    nlinarith
+
 /-! ## Section 1: Barbieri-Giudice Tuning Floors and Goldberger-Wise Calculus Sensitivity -/
+
+/-- Exact `{3,4,3,4}` horosphere cell-hop warp factor `lambda = 3 + 2 sqrt 2`. -/
+noncomputable def whmeLambdaHoro : ℝ :=
+  3 + 2 * Real.sqrt 2
+
+/-- Exact `{3,4,3,4}` single-shell logarithmic warp exponent `eta_0 = log (3 + 2 sqrt 2)`. -/
+noncomputable def whmeEta0 : ℝ :=
+  Real.log whmeLambdaHoro
+
+/-- Warped suppression factor `lambda^(-k) = (1 / (3 + 2 sqrt 2))^k`. -/
+noncomputable def whmeWarpPow (k : ℕ) : ℝ :=
+  (1 / whmeLambdaHoro) ^ k
 
 /-- Composite-Higgs / IR-scale Barbieri-Giudice electroweak tuning `Delta_BG(v, f) = f^2 / (2 v^2)`. -/
 noncomputable def whmeBarbieriGiudice (v f : ℝ) : ℝ :=
@@ -107,17 +121,89 @@ noncomputable def whmeWarpedScale (mPl y : ℝ) : ℝ :=
 noncomputable def whmeObliqueS (cS v mKK : ℝ) : ℝ :=
   cS * (v / mKK) ^ 2
 
+/-- Goldberger-Wise backreaction product `l * eps = (sqrt 3 / 2) * (m_rad / Lambda_IR)`. -/
+noncomputable def whmeGwBackreaction (mRad lamIR : ℝ) : ℝ :=
+  (Real.sqrt 3 / 2) * (mRad / lamIR)
+
+private theorem whme_eta0_bounds :
+    (7 / 4 : ℝ) < whmeEta0 ∧ whmeEta0 < 9 / 5 := by
+  have ⟨hSqLo, hSqHi⟩ := whme_sqrt2_bounds
+  have hLamLo : (5828 / 1000 : ℝ) < whmeLambdaHoro := by
+    unfold whmeLambdaHoro
+    linarith
+  have hLamHi : whmeLambdaHoro < 583 / 100 := by
+    unfold whmeLambdaHoro
+    linarith
+  have hLamPos : 0 < whmeLambdaHoro := by linarith
+  have hExpPos1 : 0 < Real.exp 1 := Real.exp_pos 1
+  have hExpLo : (2718 / 1000 : ℝ) < Real.exp 1 :=
+    lt_trans (by norm_num) Real.exp_one_gt_d9
+  have hExpHi : Real.exp 1 < 2719 / 1000 :=
+    lt_trans Real.exp_one_lt_d9 (by norm_num)
+  constructor
+  · unfold whmeEta0
+    rw [Real.lt_log_iff_exp_lt hLamPos]
+    have hPowEq : Real.exp (7 / 4 : ℝ) ^ 4 = Real.exp 1 ^ 7 := by
+      have h1 : Real.exp (((4 : ℕ) : ℝ) * (7 / 4 : ℝ)) = Real.exp (7 / 4 : ℝ) ^ 4 :=
+        Real.exp_nat_mul (7 / 4 : ℝ) 4
+      have h2 : Real.exp (((7 : ℕ) : ℝ) * (1 : ℝ)) = Real.exp 1 ^ 7 :=
+        Real.exp_nat_mul (1 : ℝ) 7
+      have hArg : ((4 : ℕ) : ℝ) * (7 / 4 : ℝ) = ((7 : ℕ) : ℝ) * (1 : ℝ) := by norm_num
+      rw [← h1, ← h2, hArg]
+    have hExp7Hi : Real.exp 1 ^ 7 < (2719 / 1000 : ℝ) ^ 7 :=
+      whme_pow_lt_pow (le_of_lt hExpPos1) hExpHi 7 (by decide)
+    have hLam4Lo : (5828 / 1000 : ℝ) ^ 4 < whmeLambdaHoro ^ 4 :=
+      whme_pow_lt_pow (by norm_num) hLamLo 4 (by decide)
+    have hGap : (2719 / 1000 : ℝ) ^ 7 < (5828 / 1000 : ℝ) ^ 4 := by norm_num
+    have hPowLt : Real.exp (7 / 4 : ℝ) ^ 4 < whmeLambdaHoro ^ 4 := by
+      rw [hPowEq]
+      linarith
+    rcases lt_or_ge (Real.exp (7 / 4 : ℝ)) whmeLambdaHoro with hLt | hGe
+    · exact hLt
+    · exfalso
+      have hLe : whmeLambdaHoro ^ 4 ≤ Real.exp (7 / 4 : ℝ) ^ 4 := by
+        rcases eq_or_lt_of_le hGe with hEq | hStrict
+        · rw [hEq]
+          exact le_rfl
+        · exact le_of_lt (whme_pow_lt_pow (le_of_lt hLamPos) hStrict 4 (by decide))
+      linarith
+  · unfold whmeEta0
+    rw [Real.log_lt_iff_lt_exp hLamPos]
+    have hE95Pos : 0 < Real.exp (9 / 5 : ℝ) := Real.exp_pos (9 / 5)
+    have hPowEq : Real.exp (9 / 5 : ℝ) ^ 5 = Real.exp 1 ^ 9 := by
+      have h1 : Real.exp (((5 : ℕ) : ℝ) * (9 / 5 : ℝ)) = Real.exp (9 / 5 : ℝ) ^ 5 :=
+        Real.exp_nat_mul (9 / 5 : ℝ) 5
+      have h2 : Real.exp (((9 : ℕ) : ℝ) * (1 : ℝ)) = Real.exp 1 ^ 9 :=
+        Real.exp_nat_mul (1 : ℝ) 9
+      have hArg : ((5 : ℕ) : ℝ) * (9 / 5 : ℝ) = ((9 : ℕ) : ℝ) * (1 : ℝ) := by norm_num
+      rw [← h1, ← h2, hArg]
+    have hExp9Lo : (2718 / 1000 : ℝ) ^ 9 < Real.exp 1 ^ 9 :=
+      whme_pow_lt_pow (by norm_num) hExpLo 9 (by decide)
+    have hLam5Hi : whmeLambdaHoro ^ 5 < (583 / 100 : ℝ) ^ 5 :=
+      whme_pow_lt_pow (le_of_lt hLamPos) hLamHi 5 (by decide)
+    have hGap : (583 / 100 : ℝ) ^ 5 < (2718 / 1000 : ℝ) ^ 9 := by norm_num
+    have hPowLt : whmeLambdaHoro ^ 5 < Real.exp (9 / 5 : ℝ) ^ 5 := by
+      rw [hPowEq]
+      linarith
+    rcases lt_or_ge whmeLambdaHoro (Real.exp (9 / 5 : ℝ)) with hLt | hGe
+    · exact hLt
+    · exfalso
+      have hLe : Real.exp (9 / 5 : ℝ) ^ 5 ≤ whmeLambdaHoro ^ 5 := by
+        rcases eq_or_lt_of_le hGe with hEq | hStrict
+        · rw [hEq]
+          exact le_rfl
+        · exact le_of_lt (whme_pow_lt_pow (le_of_lt hE95Pos) hStrict 5 (by decide))
+      linarith
+
 /-- Headline Theorem 1 (Barbieri-Giudice Tuning Lower Bounds and Goldberger-Wise Sensitivity):
-    1. For any `v > 0`, `f_1 > 0`, `f_2 > f_1`, `Delta_BG(v, f)` is strictly positive and strictly
-       increasing (`Delta_BG(v, f_1) < Delta_BG(v, f_2)`).
-    2. Coupling `m_KK = j * Lambda_IR >= M_LHC` (`j > 0`, `Lambda_IR > 0`, `M_LHC > 0`) forces the
-       irreducible tuning lower bound `Delta_BG(v, Lambda_IR) >= M_LHC^2 / (2 * j^2 * v^2)`.
-    3. Any oblique bound `S_KK(c_S, v, m_KK) <= S_max` (`c_S > 0`, `S_max > 0`, `v > 0`, `m_KK > 0`)
-       forces the little-hierarchy tuning floor `Delta_BG(v, m_KK) >= c_S / (2 * S_max)`.
-    4. Exact Goldberger-Wise logarithmic warp sensitivity: for all `M_Pl > 0` and `y : ℝ`,
-       `HasDerivAt (fun u => Real.log (whmeWarpedScale M_Pl u)) (-1) y`, so
-       `|y * (-1)| = y` for every `y > 0`, and for `17 / 10 < eta_0 < 89 / 50` at `k = 20`,
-       `34 < 20 * eta_0 ∧ 20 * eta_0 < 36`. -/
+    1. For any `v > 0`, `0 < f_1 < f_2`, `Delta_BG(v, f)` is strictly positive and strictly increasing.
+    2. Coupling `m_KK = j * Lambda_IR >= M_LHC` forces `Delta_BG(v, Lambda_IR) >= M_LHC^2 / (2 j^2 v^2)`.
+    3. Any oblique bound `S_KK(c_S, v, m_KK) <= S_max` forces `Delta_BG(v, m_KK) >= c_S / (2 S_max)`.
+    4. Exact Goldberger-Wise logarithmic warp sensitivity `HasDerivAt (log (M_Pl exp (-u))) (-1) y`
+       and `|y * (-1)| = y` for every `y > 0`.
+    5. Exact transcendental brackets on the `{3,4,3,4}` single-shell warp exponent
+       `whmeEta0 = Real.log (3 + 2 * Real.sqrt 2)`: `7 / 4 < whmeEta0 < 9 / 5`, forcing
+       `33 < 19 * whmeEta0 < 35` at `k = 19` and `35 < 20 * whmeEta0 < 36` at `k = 20`. -/
 theorem thm_whme_barbieri_giudice_tuning_lower_bounds :
     (∀ v f1 f2 : ℝ, 0 < v → 0 < f1 → f1 < f2 →
       0 < whmeBarbieriGiudice v f1 ∧
@@ -131,8 +217,9 @@ theorem thm_whme_barbieri_giudice_tuning_lower_bounds :
     (∀ mPl y : ℝ, 0 < mPl →
       HasDerivAt (fun u : ℝ => Real.log (whmeWarpedScale mPl u)) (-1) y ∧
       (0 < y → |y * (-1 : ℝ)| = y)) ∧
-    (∀ eta0 : ℝ, 17 / 10 < eta0 → eta0 < 89 / 50 →
-      (34 : ℝ) < 20 * eta0 ∧ 20 * eta0 < 36) := by
+    ((7 / 4 : ℝ) < whmeEta0 ∧ whmeEta0 < 9 / 5 ∧
+      (33 : ℝ) < 19 * whmeEta0 ∧ 19 * whmeEta0 < 35 ∧
+      (35 : ℝ) < 20 * whmeEta0 ∧ 20 * whmeEta0 < 36) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro v f1 f2 hv hf1 hlt
     unfold whmeBarbieriGiudice
@@ -182,63 +269,44 @@ theorem thm_whme_barbieri_giudice_tuning_lower_bounds :
       simpa using hSub
     · intro hy
       rw [mul_neg_one, abs_neg, abs_of_pos hy]
-  · intro eta0 hLo hHi
-    constructor <;> linarith
+  · have ⟨hLo, hHi⟩ := whme_eta0_bounds
+    refine ⟨hLo, hHi, by linarith, by linarith, by linarith, by linarith⟩
 
-/-! ## Section 2: {3,4,3,4} Warp-Shell Brackets and Spin-2 / Spin-1 KK LHC Bounds -/
+/-! ## Section 2: {3,4,3,4} Warp-Power Brackets, Spin-1 vs Spin-2 KK Ratio, and GW Backreaction -/
 
-/-- Exact `{3,4,3,4}` cell-hop warp factor `lambda = 3 + 2 sqrt 2`. -/
-noncomputable def whmeLambdaHoro : ℝ :=
-  3 + 2 * Real.sqrt 2
-
-/-- Warped suppression factor `lambda^(-k) = (1 / (3 + 2 sqrt 2))^k`. -/
-noncomputable def whmeWarpPow (k : ℕ) : ℝ :=
-  (1 / whmeLambdaHoro) ^ k
-
-/-- Spin-2 first KK-graviton Bessel zero rational anchor `j_{1,1} = 3.8317`. -/
-noncomputable def whmeBesselJ1 : ℝ :=
-  38317 / 10000
-
-/-- Spin-1 first bulk KK-gluon Bessel zero rational anchor `j_{0,1} = 2.4048`. -/
-noncomputable def whmeBesselJ0 : ℝ :=
-  24048 / 10000
-
-/-- Reduced Planck mass rational anchor `M_Pl_red = 2.4353232 * 10^18 GeV`. -/
-noncomputable def whmeMPlRed : ℝ :=
-  24353232 * (10 : ℝ) ^ 11
-
-/-- Headline Theorem 2 (`{3,4,3,4}` Warp-Shell Brackets and LHC Spin-2 vs Spin-1 Tower Bounds):
-    1. Exact spin-2 / spin-1 KK ratio `3 / 2 < j_{1,1} / j_{0,1} < 8 / 5`, proving that pinning
-       bulk `J_0` dark matter to `1,150 GeV` forces `m_grav < 1,840 GeV < 4,200 GeV` (LHC-excluded).
-    2. Exact `{3,4,3,4}` brackets for `k = 19, 20, 21` at `M_Pl_red`:
-       - `k = 20`: `1,168 < Lambda_IR(20) < 1,194` GeV, so `m_grav(20) > 4,475 > 4,200` GeV
-         (LHC graviton safe) while bare `m_vec(20) < 2,872 < 4,200` GeV (KK-gluon BKT/lift floor).
-       - `k = 21`: `Lambda_IR(21) < 206` GeV and `m_grav(21) < 790 < 4,200` GeV (unconditionally
-         LHC-excluded).
-       - `k = 19`: `Lambda_IR(19) > 6,800` GeV, so BOTH `m_vec(19) > 16,350 > 4,200` GeV and
-         `m_grav(19) > 26,050 > 4,200` GeV clear LHC simultaneously. -/
+/-- Headline Theorem 2 (`{3,4,3,4}` Warp-Power Brackets, Spin-1 vs Spin-2 Oblique Ratio, and GW Backreaction):
+    1. Exact `{3,4,3,4}` warp-power step relations (`k = 19, 20, 21`) and algebraic bracket
+       `48 / 10^17 < (3 + 2 sqrt 2)^(-20) < 49 / 10^17`.
+    2. Symbolic spin-1 (`j01`) vs spin-2 (`j11 > j01 > 0`) KK tower separation:
+       `j01 * lamIR < j11 * lamIR`, pinning `j01 * lamIR <= mDM` caps `j11 * lamIR <= (j11 / j01) * mDM`,
+       and the bare spin-1 LHC floor `mLHC / j01` strictly exceeds the spin-2 floor `mLHC / j11`.
+    3. Exact spin-1 vs spin-2 oblique substitution ratio: substituting spin-2 `j11 * lamIR` into
+       `whmeObliqueS` instead of spin-1 `j01 * lamIR` suppresses `S` by the exact factor `(j11 / j01)^2 > 1`.
+    4. Exact Goldberger-Wise backreaction scaling:
+       `whmeGwBackreaction(m_rad, lamIR)^2 = (3 / 4) * (m_rad / lamIR)^2`, equivalence with
+       `m_rad / lamIR <= rhoMax`, and strict reduction as `lamIR` increases. -/
 theorem thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds :
-    ((3 / 2 : ℝ) < whmeBesselJ1 / whmeBesselJ0 ∧
-      whmeBesselJ1 / whmeBesselJ0 < 8 / 5 ∧
-      ∀ lamIR mDM : ℝ, 0 < lamIR → whmeBesselJ0 * lamIR ≤ mDM →
-        whmeBesselJ1 * lamIR < (8 / 5 : ℝ) * mDM) ∧
-    ((48 : ℝ) / 10 ^ 17 < whmeWarpPow 20 ∧ whmeWarpPow 20 < (49 : ℝ) / 10 ^ 17) ∧
-    (1168 < whmeMPlRed * whmeWarpPow 20 ∧
-      whmeMPlRed * whmeWarpPow 20 < 1194 ∧
-      4475 < whmeBesselJ1 * (whmeMPlRed * whmeWarpPow 20) ∧
-      whmeBesselJ0 * (whmeMPlRed * whmeWarpPow 20) < 2872) ∧
-    (whmeMPlRed * whmeWarpPow 21 < 206 ∧
-      whmeBesselJ1 * (whmeMPlRed * whmeWarpPow 21) < 790) ∧
-    (6800 < whmeMPlRed * whmeWarpPow 19 ∧
-      16350 < whmeBesselJ0 * (whmeMPlRed * whmeWarpPow 19) ∧
-      26050 < whmeBesselJ1 * (whmeMPlRed * whmeWarpPow 19)) := by
+    (whmeWarpPow 19 = whmeWarpPow 20 * whmeLambdaHoro ∧
+      whmeWarpPow 21 = whmeWarpPow 20 / whmeLambdaHoro ∧
+      (48 : ℝ) / 10 ^ 17 < whmeWarpPow 20 ∧
+      whmeWarpPow 20 < (49 : ℝ) / 10 ^ 17) ∧
+    (∀ j01 j11 lamIR mDM mLHC : ℝ,
+      0 < j01 → j01 < j11 → 0 < lamIR → 0 < mDM → 0 < mLHC →
+      j01 * lamIR < j11 * lamIR ∧
+      (j01 * lamIR ≤ mDM → j11 * lamIR ≤ (j11 / j01) * mDM) ∧
+      mLHC / j11 < mLHC / j01) ∧
+    (∀ cS v lamIR j01 j11 : ℝ,
+      0 < cS → 0 < v → 0 < lamIR → 0 < j01 → j01 < j11 →
+      whmeObliqueS cS v (j01 * lamIR) / whmeObliqueS cS v (j11 * lamIR) = (j11 / j01) ^ 2 ∧
+      whmeObliqueS cS v (j11 * lamIR) < whmeObliqueS cS v (j01 * lamIR)) ∧
+    (∀ mRad lamIR rhoMax : ℝ, 0 < mRad → 0 < lamIR →
+      0 < whmeGwBackreaction mRad lamIR ∧
+      whmeGwBackreaction mRad lamIR ^ 2 = (3 / 4 : ℝ) * (mRad / lamIR) ^ 2 ∧
+      (mRad / lamIR ≤ rhoMax ↔ whmeGwBackreaction mRad lamIR ≤ (Real.sqrt 3 / 2) * rhoMax)) ∧
+    (∀ mRad lam1 lam2 : ℝ, 0 < mRad → 0 < lam1 → lam1 < lam2 →
+      whmeGwBackreaction mRad lam2 < whmeGwBackreaction mRad lam1) := by
   have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hSq2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have hSq2Lo : (1414 / 1000 : ℝ) < Real.sqrt 2 := by
-    have h1 : (1414 / 1000 : ℝ) ^ 2 < Real.sqrt 2 ^ 2 := by
-      rw [hSq2]
-      norm_num
-    nlinarith
+  have ⟨hSqLo, _⟩ := whme_sqrt2_bounds
   have hLamLo : (5828 / 1000 : ℝ) < whmeLambdaHoro := by
     unfold whmeLambdaHoro
     linarith
@@ -257,6 +325,7 @@ theorem thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds :
         _ = 144 * 2 := by norm_num
         _ = 144 * Real.sqrt 2 ^ 2 := by rw [hSq2]
         _ = (12 * Real.sqrt 2) ^ 2 := by ring
+    have hSq2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
     nlinarith
   have hLamSqHi : whmeLambdaHoro ^ 2 < 34 := by
     rw [hLamSqEq]
@@ -265,6 +334,7 @@ theorem thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds :
         (12 * Real.sqrt 2) ^ 2 = 144 * Real.sqrt 2 ^ 2 := by ring
         _ = 144 * 2 := by rw [hSq2]
         _ < 17 ^ 2 := by norm_num
+    have hSq2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
     nlinarith
   have hInvSqLo : (1 / 34 : ℝ) < (1 / whmeLambdaHoro) ^ 2 := by
     rw [one_div_pow, div_lt_div_iff₀ (by norm_num) (pow_pos hLamPos 2)]
@@ -287,12 +357,6 @@ theorem thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds :
       whme_pow_lt_pow (by positivity) hInvSqHi 10 (by decide)
     have h2 : (100 / 3397 : ℝ) ^ 10 < (49 : ℝ) / 10 ^ 17 := by norm_num
     linarith
-  have hLam20Lo : (1168 : ℝ) < whmeMPlRed * whmeWarpPow 20 := by
-    unfold whmeMPlRed
-    nlinarith
-  have hLam20Hi : whmeMPlRed * whmeWarpPow 20 < 1194 := by
-    unfold whmeMPlRed
-    nlinarith
   have hW21Eq : whmeWarpPow 21 = whmeWarpPow 20 / whmeLambdaHoro := by
     unfold whmeWarpPow
     rw [pow_succ]
@@ -302,35 +366,65 @@ theorem thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds :
     have hNe : whmeLambdaHoro ≠ 0 := ne_of_gt hLamPos
     rw [pow_succ]
     field_simp [hNe]
-  refine ⟨?_, ⟨hW20Lo, hW20Hi⟩, ?_, ?_, ?_⟩
-  · refine ⟨by unfold whmeBesselJ1 whmeBesselJ0; norm_num,
-      by unfold whmeBesselJ1 whmeBesselJ0; norm_num, ?_⟩
-    intro lamIR mDM hLam hPin
-    have hRatio : whmeBesselJ1 < (8 / 5 : ℝ) * whmeBesselJ0 := by
-      unfold whmeBesselJ1 whmeBesselJ0
-      norm_num
-    have h1 : whmeBesselJ1 * lamIR < ((8 / 5 : ℝ) * whmeBesselJ0) * lamIR :=
-      mul_lt_mul_of_pos_right hRatio hLam
-    nlinarith
-  · refine ⟨hLam20Lo, hLam20Hi, ?_, ?_⟩
-    · unfold whmeBesselJ1
-      nlinarith
-    · unfold whmeBesselJ0
-      nlinarith
-  · have hLam21Hi : whmeMPlRed * whmeWarpPow 21 < 206 := by
-      rw [hW21Eq, ← mul_div_assoc, div_lt_iff₀ hLamPos]
-      nlinarith
-    refine ⟨hLam21Hi, ?_⟩
-    unfold whmeBesselJ1
-    nlinarith
-  · have hLam19Lo : (6800 : ℝ) < whmeMPlRed * whmeWarpPow 19 := by
-      rw [hW19Eq, ← mul_assoc]
-      nlinarith
-    refine ⟨hLam19Lo, ?_, ?_⟩
-    · unfold whmeBesselJ0
-      nlinarith
-    · unfold whmeBesselJ1
-      nlinarith
+  refine ⟨⟨hW19Eq, hW21Eq, hW20Lo, hW20Hi⟩, ?_, ?_, ?_, ?_⟩
+  · intro j01 j11 lamIR mDM mLHC hj01 hjLt hLam hmDM hLhc
+    have hj11 : 0 < j11 := lt_trans hj01 hjLt
+    refine ⟨mul_lt_mul_of_pos_right hjLt hLam, ?_, ?_⟩
+    · intro hPin
+      have hMul : j11 * (j01 * lamIR) ≤ j11 * mDM :=
+        mul_le_mul_of_nonneg_left hPin (le_of_lt hj11)
+      have hEq1 : j11 * (j01 * lamIR) = (j11 * lamIR) * j01 := by ring
+      have hDiv : j11 * lamIR ≤ (j11 * mDM) / j01 := by
+        rw [le_div_iff₀ hj01]
+        linarith
+      have hEq2 : (j11 * mDM) / j01 = (j11 / j01) * mDM := by ring
+      linarith
+    · rw [div_lt_div_iff₀ hj11 hj01]
+      exact mul_lt_mul_of_pos_left hjLt hLhc
+  · intro cS v lamIR j01 j11 hcS hv hLam hj01 hjLt
+    unfold whmeObliqueS
+    have hj11 : 0 < j11 := lt_trans hj01 hjLt
+    have hcNe : cS ≠ 0 := ne_of_gt hcS
+    have hvNe : v ≠ 0 := ne_of_gt hv
+    have hLamNe : lamIR ≠ 0 := ne_of_gt hLam
+    have hj01Ne : j01 ≠ 0 := ne_of_gt hj01
+    have hj11Ne : j11 ≠ 0 := ne_of_gt hj11
+    constructor
+    · field_simp [hcNe, hvNe, hLamNe, hj01Ne, hj11Ne] <;> ring
+    · have hDenPos1 : 0 < (j01 * lamIR) ^ 2 := by positivity
+      have hDenPos2 : 0 < (j11 * lamIR) ^ 2 := by positivity
+      have hDenLt : (j01 * lamIR) ^ 2 < (j11 * lamIR) ^ 2 := by
+        have hM : j01 * lamIR < j11 * lamIR := mul_lt_mul_of_pos_right hjLt hLam
+        nlinarith
+      have hDivLt : v ^ 2 / (j11 * lamIR) ^ 2 < v ^ 2 / (j01 * lamIR) ^ 2 := by
+        rw [div_lt_div_iff₀ hDenPos2 hDenPos1]
+        exact mul_lt_mul_of_pos_left hDenLt (sq_pos_of_pos hv)
+      simpa [div_pow] using mul_lt_mul_of_pos_left hDivLt hcS
+  · intro mRad lamIR rhoMax hmRad hLam
+    unfold whmeGwBackreaction
+    have hSq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+    have hSq3Pos : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+    have hFacPos : 0 < Real.sqrt 3 / 2 := by positivity
+    refine ⟨by positivity, ?_, ?_⟩
+    · calc
+        (Real.sqrt 3 / 2 * (mRad / lamIR)) ^ 2
+            = (Real.sqrt 3 ^ 2 / 4) * (mRad / lamIR) ^ 2 := by ring
+        _ = (3 / 4 : ℝ) * (mRad / lamIR) ^ 2 := by rw [hSq3]
+    · constructor
+      · intro hLe
+        exact mul_le_mul_of_nonneg_left hLe (le_of_lt hFacPos)
+      · intro hLe
+        nlinarith
+  · intro mRad lam1 lam2 hmRad hL1 hL12
+    unfold whmeGwBackreaction
+    have hL2 : 0 < lam2 := lt_trans hL1 hL12
+    have hFacPos : 0 < Real.sqrt 3 / 2 := by
+      have : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
+      positivity
+    have hDivLt : mRad / lam2 < mRad / lam1 := by
+      rw [div_lt_div_iff₀ hL2 hL1]
+      exact mul_lt_mul_of_pos_left hL12 hmRad
+    exact mul_lt_mul_of_pos_left hDivLt hFacPos
 
 /-! ## Section 3: Correlated Peskin-Takeuchi (S, T) Ellipsoid and Custodial Decoupling -/
 
@@ -343,18 +437,20 @@ noncomputable def whmeChi2ST (dS dT rho : ℝ) : ℝ :=
 noncomputable def whmeCoeffT1L (yT alpha0 : ℝ) : ℝ :=
   (9 * yT ^ 4) / (16 * Real.pi ^ 2 * alpha0)
 
-/-- Unprotected tree-level non-custodial `T` coefficient `c_T^{no-cust} = pi / (2 alpha_0)`. -/
-noncomputable def whmeCoeffTNoCust (alpha0 : ℝ) : ℝ :=
-  Real.pi / (2 * alpha0)
+/-- Unprotected tree-level RS1 non-custodial `T` coefficient (relative to `(v / m_KK^vec)^2`)
+    including the exact warp volume factor `k pi R` and `cos^2 theta_W`:
+    `c_T^{no-cust,RS} = pi * (k pi R) * j_{0,1}^2 / (2 * cos^2 theta_W)`. -/
+noncomputable def whmeCoeffTNoCustRS (kPiR j01 cW2 : ℝ) : ℝ :=
+  (Real.pi * kPiR * j01 ^ 2) / (2 * cW2)
 
-/-- Headline Theorem 3 (Correlated Peskin-Takeuchi `(S, T)` Ellipsoid and Custodial Decoupling):
-    1. For every `rho` with `|rho| < 1` (`rho^2 < 1`), `whmeChi2ST dS dT rho >= dS^2 >= 0` and
-       `whmeChi2ST dS dT rho >= dT^2 >= 0`, with `whmeChi2ST dS dT rho = 0 ↔ dS = 0 ∧ dT = 0`.
-    2. Exact inverse-square oblique decoupling: `whmeObliqueS cS v (r * mKK) = whmeObliqueS cS v mKK / r^2`
-       for all `r > 0`, `mKK > 0`.
-    3. Exact custodial `SO(4)` protection gap: `c_T^{no-cust} / c_T^{1L} = 8 pi^3 / (9 y_t^4) > 25`
-       for all `0 < y_t <= 1` and `alpha_0 > 0`, proving a `> 25x` oblique `T` blow-up when
-       custodial symmetry is broken. -/
+/-- Headline Theorem 3 (Correlated Peskin-Takeuchi `(S, T)` Ellipsoid and Custodial RS1 Decoupling):
+    1. For every `rho` with `rho^2 < 1`, `whmeChi2ST dS dT rho >= dS^2 >= 0`,
+       `whmeChi2ST dS dT rho >= dT^2 >= 0`, and `whmeChi2ST dS dT rho = 0 ↔ dS = 0 ∧ dT = 0`.
+    2. Exact inverse-square oblique decoupling `whmeObliqueS cS v (r * mKK) = whmeObliqueS cS v mKK / r^2`,
+       and exact ADMS warped `S_RS` identity `whmeObliqueS (2 pi j01^2) v (j01 * lamIR) = 2 pi (v / lamIR)^2`.
+    3. Exact custodial `SO(4)` RS1 protection ratio including `k pi R` and `cos^2 theta_W`:
+       `c_T^{no-cust,RS} / c_T^{1L} = 8 pi^3 alpha_0 (k pi R) j_{0,1}^2 / (9 c_W^2 y_t^4)`,
+       strictly exceeding `25` whenever `0 < y_t <= 1`, `0 < c_W^2 <= 1`, and `1 <= alpha_0 (k pi R) j_{0,1}^2`. -/
 theorem thm_whme_oblique_st_ellipsoid_and_decoupling :
     (∀ dS dT rho : ℝ, rho ^ 2 < 1 →
       0 ≤ whmeChi2ST dS dT rho ∧
@@ -363,10 +459,15 @@ theorem thm_whme_oblique_st_ellipsoid_and_decoupling :
       (whmeChi2ST dS dT rho = 0 ↔ dS = 0 ∧ dT = 0)) ∧
     (∀ cS v mKK r : ℝ, 0 < mKK → 0 < r →
       whmeObliqueS cS v (r * mKK) = whmeObliqueS cS v mKK / r ^ 2) ∧
-    (∀ yT alpha0 : ℝ, 0 < yT → yT ≤ 1 → 0 < alpha0 →
-      whmeCoeffTNoCust alpha0 / whmeCoeffT1L yT alpha0 = (8 * Real.pi ^ 3) / (9 * yT ^ 4) ∧
-      (25 : ℝ) < whmeCoeffTNoCust alpha0 / whmeCoeffT1L yT alpha0) := by
-  refine ⟨?_, ?_, ?_⟩
+    (∀ v lamIR j01 : ℝ, 0 < lamIR → 0 < j01 →
+      whmeObliqueS (2 * Real.pi * j01 ^ 2) v (j01 * lamIR) = 2 * Real.pi * (v / lamIR) ^ 2) ∧
+    (∀ yT alpha0 kPiR j01 cW2 : ℝ,
+      0 < yT → 0 < alpha0 → 0 < kPiR → 0 < j01 → 0 < cW2 →
+      whmeCoeffTNoCustRS kPiR j01 cW2 / whmeCoeffT1L yT alpha0 =
+        (8 * Real.pi ^ 3 * alpha0 * kPiR * j01 ^ 2) / (9 * cW2 * yT ^ 4) ∧
+      (yT ≤ 1 → cW2 ≤ 1 → 1 ≤ alpha0 * kPiR * j01 ^ 2 →
+        (25 : ℝ) < whmeCoeffTNoCustRS kPiR j01 cW2 / whmeCoeffT1L yT alpha0)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
   · intro dS dT rho hRho
     unfold whmeChi2ST
     have hDen : 0 < 1 - rho ^ 2 := by linarith
@@ -393,26 +494,41 @@ theorem thm_whme_oblique_st_ellipsoid_and_decoupling :
     have hmNe : mKK ≠ 0 := ne_of_gt hm
     have hrNe : r ≠ 0 := ne_of_gt hr
     field_simp [hmNe, hrNe]
-  · intro yT alpha0 hyT hyLe hAlpha
-    unfold whmeCoeffTNoCust whmeCoeffT1L
+  · intro v lamIR j01 hLam hj01
+    unfold whmeObliqueS
+    have hLamNe : lamIR ≠ 0 := ne_of_gt hLam
+    have hjNe : j01 ≠ 0 := ne_of_gt hj01
+    field_simp [hLamNe, hjNe] <;> ring
+  · intro yT alpha0 kPiR j01 cW2 hyT hAlpha _hkPiR _hj01 hcW2
+    unfold whmeCoeffTNoCustRS whmeCoeffT1L
     have hyNe : yT ≠ 0 := ne_of_gt hyT
     have hAlphaNe : alpha0 ≠ 0 := ne_of_gt hAlpha
+    have hcWNe : cW2 ≠ 0 := ne_of_gt hcW2
     have hPiNe : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
-    have hEq : (Real.pi / (2 * alpha0)) / (9 * yT ^ 4 / (16 * Real.pi ^ 2 * alpha0)) =
-        8 * Real.pi ^ 3 / (9 * yT ^ 4) := by
-      field_simp [hyNe, hAlphaNe, hPiNe]
-      ring
+    have hEq :
+        ((Real.pi * kPiR * j01 ^ 2) / (2 * cW2)) /
+          ((9 * yT ^ 4) / (16 * Real.pi ^ 2 * alpha0)) =
+        (8 * Real.pi ^ 3 * alpha0 * kPiR * j01 ^ 2) / (9 * cW2 * yT ^ 4) := by
+      field_simp [hyNe, hAlphaNe, hcWNe, hPiNe] <;> ring
     refine ⟨hEq, ?_⟩
+    intro hyLe hcWLe hProdGe
     rw [hEq]
     have hPiLo : (314 / 100 : ℝ) < Real.pi := by
       have h := Real.pi_gt_d2
       linarith
     have hPiSq : (985 / 100 : ℝ) < Real.pi ^ 2 := by nlinarith
     have hPiCube : (30 : ℝ) < Real.pi ^ 3 := by nlinarith
+    have hy4Pos : 0 < yT ^ 4 := pow_pos hyT 4
     have hyPow : yT ^ 4 ≤ 1 := by
       have h2 : yT ^ 2 ≤ 1 := by nlinarith
       nlinarith
-    have hDenPos : 0 < 9 * yT ^ 4 := by positivity
+    have hDenPos : 0 < 9 * cW2 * yT ^ 4 := by positivity
+    have hDenLe : 9 * cW2 * yT ^ 4 ≤ 9 := by nlinarith
+    have hNumGt : (240 : ℝ) < 8 * Real.pi ^ 3 * alpha0 * kPiR * j01 ^ 2 := by
+      have hAssoc : 8 * Real.pi ^ 3 * alpha0 * kPiR * j01 ^ 2 =
+          (8 * Real.pi ^ 3) * (alpha0 * kPiR * j01 ^ 2) := by ring
+      rw [hAssoc]
+      nlinarith
     rw [lt_div_iff₀ hDenPos]
     nlinarith
 
@@ -423,34 +539,40 @@ theorem thm_whme_oblique_st_ellipsoid_and_decoupling :
 noncomputable def whmeSigmaRadion (muN cRad fN mN mDM lamRad mRad : ℝ) : ℝ :=
   (muN ^ 2 / Real.pi) * ((cRad * fN * mN * mDM) / (lamRad ^ 2 * mRad ^ 2)) ^ 2
 
+/-- RS1 bulk-gluon trace-anomaly radion-nucleon coupling `f_rad_bulk(L) = 1 - 1 / L` (`L = k pi r_c`). -/
+noncomputable def whmeFRadBulk (kPiR : ℝ) : ℝ :=
+  1 - 1 / kPiR
+
 /-- Inelastic nuclear recoil kinematic discriminant `v_rel^2 - 2 delta_m / mu_Xe`. -/
 noncomputable def whmeInelasticDisc (muXe vRel deltaM : ℝ) : ℝ :=
   vRel ^ 2 - (2 * deltaM) / muXe
 
-/-- Headline Theorem 4 (Quartic `m_rad^(-4)` Suppression, IR-vs-Bulk Ratio, and Inelastic Window):
-    1. Exact quartic scaling in `m_rad` and `Lambda_rad`, and quadratic scaling in `c_rad`:
-       `sigma_rad(s * m_rad) = sigma_rad(m_rad) / s^4` and
-       `sigma_rad(t * Lambda_rad) = sigma_rad(Lambda_rad) / t^4`.
-    2. Lifting `m_rad` by `>= 6x` (from light `169 GeV` to stiff `>= 1,014 GeV`) suppresses
-       `sigma_rad` by `>= 6^4 = 1,296x`, collapsing a `65x` LZ 2024 exclusion below `0.06x`.
-    3. Exact IR-brane SM trace anomaly (`f_{rad,N} = 1`) vs bulk-SM (`f_{rad,N} = 2/9 + (7/9)(3/10) = 41/90`)
-       cross-section ratio equals `8100 / 1681`, strictly inside `(48 / 10, 49 / 10)`.
-    4. Sharp inelastic threshold dichotomy: if `0 < delta_m_1 < (1/2) mu_Xe v_max^2 < delta_m_2`,
-       then `delta_m_1` leaves `v_rel = v_max` strictly open (`disc > 0`), whereas `delta_m_2`
-       shuts off scattering identically (`disc < 0`) for every `0 <= v_rel <= v_max`. -/
+/-- Headline Theorem 4 (Quartic `m_rad^(-4)` Suppression, RS1 Bulk-Gluon Coupling, and Inelastic Window):
+    1. Exact quartic scaling in `Lambda_rad` and `m_rad`:
+       `sigma_rad(t * Lambda_rad, s * m_rad) = sigma_rad(Lambda_rad, m_rad) / (t^4 * s^4)`.
+    2. Symbolic monotonic quartic lift bound: for any `r > 0` and `r * m1 <= m2`,
+       `r^4 * sigma_rad(m2) <= sigma_rad(m1)`.
+    3. Exact RS1 bulk-gluon trace-anomaly scaling `whmeFRadBulk L = 1 - 1 / L`: for every `L > 1`,
+       `0 < whmeFRadBulk L < 1`, `sigma_rad(f_bulk) = (1 - 1 / L)^2 * sigma_rad(1)`, and
+       `whmeFRadBulk L` increases strictly with `L`.
+    4. Sharp inelastic kinematic threshold dichotomy around `(1 / 2) * mu_Xe * v_max^2`. -/
 theorem thm_whme_radion_dm_exclusion_and_stiff_window :
     (∀ muN cRad fN mN mDM lamRad mRad s t : ℝ,
       0 < lamRad → 0 < mRad → 0 < s → 0 < t →
       whmeSigmaRadion muN cRad fN mN mDM (t * lamRad) (s * mRad) =
         whmeSigmaRadion muN cRad fN mN mDM lamRad mRad / (t ^ 4 * s ^ 4)) ∧
-    (∀ muN cRad fN mN mDM lamRad mLight mStiff : ℝ,
-      0 < muN → 0 < cRad → 0 < fN → 0 < mN → 0 < mDM → 0 < lamRad → 0 < mLight →
-      6 * mLight ≤ mStiff →
-      0 < whmeSigmaRadion muN cRad fN mN mDM lamRad mStiff ∧
-      1296 * whmeSigmaRadion muN cRad fN mN mDM lamRad mStiff ≤
-        whmeSigmaRadion muN cRad fN mN mDM lamRad mLight) ∧
-    (((1 : ℝ) / ((2 / 9 : ℝ) + (7 / 9) * (3 / 10))) ^ 2 = 8100 / 1681 ∧
-      (48 / 10 : ℝ) < (8100 / 1681 : ℝ) ∧ (8100 / 1681 : ℝ) < 49 / 10) ∧
+    (∀ muN cRad fN mN mDM lamRad m1 m2 r : ℝ,
+      0 < muN → 0 < cRad → 0 < fN → 0 < mN → 0 < mDM → 0 < lamRad → 0 < m1 → 0 < r →
+      r * m1 ≤ m2 →
+      0 < whmeSigmaRadion muN cRad fN mN mDM lamRad m2 ∧
+      r ^ 4 * whmeSigmaRadion muN cRad fN mN mDM lamRad m2 ≤
+        whmeSigmaRadion muN cRad fN mN mDM lamRad m1) ∧
+    (∀ muN cRad mN mDM lamRad mRad L1 L2 : ℝ,
+      1 < L1 → L1 < L2 →
+      0 < whmeFRadBulk L1 ∧ whmeFRadBulk L1 < 1 ∧
+      whmeFRadBulk L1 < whmeFRadBulk L2 ∧
+      whmeSigmaRadion muN cRad (whmeFRadBulk L1) mN mDM lamRad mRad =
+        whmeFRadBulk L1 ^ 2 * whmeSigmaRadion muN cRad 1 mN mDM lamRad mRad) ∧
     (∀ muXe vMax dm1 dm2 : ℝ,
       0 < muXe → 0 < vMax →
       dm1 < (1 / 2 : ℝ) * muXe * vMax ^ 2 →
@@ -467,28 +589,40 @@ theorem thm_whme_radion_dm_exclusion_and_stiff_window :
     have htNe : t ≠ 0 := ne_of_gt ht
     have hPiNe : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
     field_simp [hLamNe, hRadNe, hsNe, htNe, hPiNe]
-  · intro muN cRad fN mN mDM lamRad mLight mStiff hMu hC hF hN hDM hLam hLight hSix
+  · intro muN cRad fN mN mDM lamRad m1 m2 r hMu hC hF hN hDM hLam hm1 hr hLift
     unfold whmeSigmaRadion
     have hPiPos : 0 < Real.pi := Real.pi_pos
-    have hStiffPos : 0 < mStiff := by linarith
+    have hrm1Pos : 0 < r * m1 := mul_pos hr hm1
+    have hm2Pos : 0 < m2 := lt_of_lt_of_le hrm1Pos hLift
     refine ⟨by positivity, ?_⟩
-    have hPow4 : 1296 * mLight ^ 4 ≤ mStiff ^ 4 := by
-      have h1 : (6 * mLight) ^ 2 ≤ mStiff ^ 2 := by nlinarith
-      have h2 : (6 * mLight) ^ 4 ≤ mStiff ^ 4 := by nlinarith
-      linarith [show (6 * mLight) ^ 4 = 1296 * mLight ^ 4 by ring]
+    have hPow4 : r ^ 4 * m1 ^ 4 ≤ m2 ^ 4 := by
+      have h1 : (r * m1) ^ 2 ≤ m2 ^ 2 := by nlinarith
+      have h2 : (r * m1) ^ 4 ≤ m2 ^ 4 := by nlinarith
+      linarith [show (r * m1) ^ 4 = r ^ 4 * m1 ^ 4 by ring]
     have hNumNonneg : 0 ≤ (muN ^ 2 / Real.pi) * (cRad * fN * mN * mDM) ^ 2 / lamRad ^ 4 := by
       positivity
-    have hLHS : 1296 * ((muN ^ 2 / Real.pi) * (cRad * fN * mN * mDM / (lamRad ^ 2 * mStiff ^ 2)) ^ 2) =
-        ((muN ^ 2 / Real.pi) * (cRad * fN * mN * mDM) ^ 2 / lamRad ^ 4) * (1296 / mStiff ^ 4) := by
+    have hLHS : r ^ 4 * ((muN ^ 2 / Real.pi) * (cRad * fN * mN * mDM / (lamRad ^ 2 * m2 ^ 2)) ^ 2) =
+        ((muN ^ 2 / Real.pi) * (cRad * fN * mN * mDM) ^ 2 / lamRad ^ 4) * (r ^ 4 / m2 ^ 4) := by
       ring
-    have hRHS : (muN ^ 2 / Real.pi) * (cRad * fN * mN * mDM / (lamRad ^ 2 * mLight ^ 2)) ^ 2 =
-        ((muN ^ 2 / Real.pi) * (cRad * fN * mN * mDM) ^ 2 / lamRad ^ 4) * (1 / mLight ^ 4) := by
+    have hRHS : (muN ^ 2 / Real.pi) * (cRad * fN * mN * mDM / (lamRad ^ 2 * m1 ^ 2)) ^ 2 =
+        ((muN ^ 2 / Real.pi) * (cRad * fN * mN * mDM) ^ 2 / lamRad ^ 4) * (1 / m1 ^ 4) := by
       ring
     rw [hLHS, hRHS]
     apply mul_le_mul_of_nonneg_left _ hNumNonneg
-    rw [div_le_div_iff₀ (pow_pos hStiffPos 4) (pow_pos hLight 4)]
+    rw [div_le_div_iff₀ (pow_pos hm2Pos 4) (pow_pos hm1 4)]
     linarith
-  · norm_num
+  · intro muN cRad mN mDM lamRad mRad L1 L2 hL1 hL12
+    have hL1Pos : 0 < L1 := by linarith
+    have hL2Pos : 0 < L2 := by linarith
+    have hInv1Lt : 1 / L1 < 1 := (div_lt_iff₀ hL1Pos).mpr (by linarith)
+    have hInv1Pos : 0 < 1 / L1 := by positivity
+    have hInvMono : 1 / L2 < 1 / L1 := by
+      rw [div_lt_div_iff₀ hL2Pos hL1Pos]
+      linarith
+    refine ⟨by unfold whmeFRadBulk; linarith, by unfold whmeFRadBulk; linarith,
+      by unfold whmeFRadBulk; linarith, ?_⟩
+    unfold whmeSigmaRadion
+    ring
   · intro muXe vMax dm1 dm2 hMu hV hDm1 hDm2
     refine ⟨by positivity, ?_, ?_⟩
     · unfold whmeInelasticDisc
@@ -522,7 +656,7 @@ def whmeDet3Real (m : Fin 3 → Fin 3 → ℝ) : ℝ :=
   m 0 1 * (m 1 0 * m 2 2 - m 1 2 * m 2 0) +
   m 0 2 * (m 1 0 * m 2 1 - m 1 1 * m 2 0)
 
-/-- Algebraic cube of the Goldstone/ALP radiation shift `Delta N_eff^3 = (4/7)^3 (g_0 / g)^4`. -/
+/-- Algebraic cube of the thermal spin-0 radiation shift `Delta N_eff^3 = (4/7)^3 (g_0 / g)^4`. -/
 noncomputable def whmeDeltaNeffCubed (g0 g : ℝ) : ℝ :=
   (64 / 343 : ℝ) * (g0 / g) ^ 4
 
@@ -551,50 +685,51 @@ private theorem whme_nb_det_eq (m : Fin 3 → Fin 3 → ℝ) (b : Fin 3 → ℂ)
   norm_num
   ring
 
-/-- Headline Theorem 5 (Cross-Sector Nelson-Barr Reality, BBN `Delta N_eff`, and 2-Flavor Leptogenesis):
+/-- Headline Theorem 5 (Cross-Sector Nelson-Barr Reality, Symbolic `Delta N_eff` Dilution, and 2-Flavor Leptogenesis):
     1. For EVERY real `3 x 3` block `M_d`, real `M_Q`, and arbitrary complex mixing vector
        `B = (b_0, b_1, b_2)`, `det(whmeNelsonBarrMat M_d B M_Q) = det(M_d) * M_Q` has
        identically ZERO imaginary part (`(det M_NB).im = 0`), locking `theta_bar_tree = 0`.
-    2. BBN/CMB `Delta N_eff` decoupling threshold at `g_0 = 43 / 4 = 10.75`:
-       - High-temperature decoupling (`g >= 427 / 4 = 106.75`):
-         `Delta N_eff^3 < (27 / 1000)^3 < (28 / 100)^3` (strictly below `0.027 << 0.28`).
-       - Late decoupling (`g = 43 / 4 = 10.75`): `Delta N_eff^3 = (4 / 7)^3 > (28 / 100)^3`
-         (excluded by Planck/BBN `Delta N_eff < 0.28`).
+    2. Symbolic BBN/CMB `Delta N_eff` entropy-dilution monotonicity: for all `0 < g_0`, `0 < g_1 < g_2`,
+       `whmeDeltaNeffCubed g_0 g_2 < whmeDeltaNeffCubed g_0 g_1` with exact ratio `(g_1 / g_2)^4`,
+       and `whmeDeltaNeffCubed g_0 (r * g_0) = (64 / 343) / r^4` for all `r > 0`.
     3. Two-flavor (`tau + perp`) leptogenesis coupling matrix `C = [[417/589, -120/589], [-30/589, 390/589]]`
-       has exact determinant `270 / 589 > 0`, strict coercivity
-       `whmeTwoFlavorQuad x y >= (1 / 2) * (x^2 + y^2)`, and strict flavored Davidson-Ibarra
-       enhancement `sqrt p + sqrt (1 - p) > 1` for every flavor branching `0 < p < 1`. -/
+       has exact determinant `270 / 589`, strict coercivity `whmeTwoFlavorQuad x y >= (1/2) (x^2 + y^2)`,
+       strict weight sum `sqrt p + sqrt (1 - p) > 1`, and same-sign Davidson-Ibarra tightening:
+       `alpha * (sqrt p + sqrt (1 - p)) <= epsMax → alpha < epsMax`. -/
 theorem thm_whme_cross_sector_nelson_barr_delta_neff_and_leptogenesis_locks :
     (∀ (m : Fin 3 → Fin 3 → ℝ) (b : Fin 3 → ℂ) (mQ : ℝ),
       Matrix.det (whmeNelsonBarrMat m b mQ) = ((whmeDet3Real m * mQ : ℝ) : ℂ) ∧
       (Matrix.det (whmeNelsonBarrMat m b mQ)).im = 0) ∧
-    ((∀ g : ℝ, 427 / 4 ≤ g →
-      whmeDeltaNeffCubed (43 / 4) g < (27 / 1000 : ℝ) ^ 3 ∧
-      whmeDeltaNeffCubed (43 / 4) g < (28 / 100 : ℝ) ^ 3) ∧
-      (28 / 100 : ℝ) ^ 3 < whmeDeltaNeffCubed (43 / 4) (43 / 4)) ∧
+    (∀ g0 g1 g2 r : ℝ, 0 < g0 → 0 < g1 → g1 < g2 → 0 < r →
+      0 < whmeDeltaNeffCubed g0 g2 ∧
+      whmeDeltaNeffCubed g0 g2 < whmeDeltaNeffCubed g0 g1 ∧
+      whmeDeltaNeffCubed g0 g2 / whmeDeltaNeffCubed g0 g1 = (g1 / g2) ^ 4 ∧
+      whmeDeltaNeffCubed g0 (r * g0) = (64 / 343 : ℝ) / r ^ 4) ∧
     (((417 / 589 : ℝ) * (390 / 589) - (-120 / 589) * (-30 / 589) = 270 / 589) ∧
       (∀ x y : ℝ, (1 / 2 : ℝ) * (x ^ 2 + y ^ 2) ≤ whmeTwoFlavorQuad x y) ∧
-      (∀ p : ℝ, 0 < p → p < 1 → 1 < Real.sqrt p + Real.sqrt (1 - p))) := by
+      (∀ p alpha epsMax : ℝ, 0 < p → p < 1 → 0 < alpha →
+        1 < Real.sqrt p + Real.sqrt (1 - p) ∧
+        (alpha * (Real.sqrt p + Real.sqrt (1 - p)) ≤ epsMax → alpha < epsMax))) := by
   refine ⟨?_, ?_, ?_⟩
   · intro m b mQ
     have hDet := whme_nb_det_eq m b mQ
     exact ⟨hDet, by rw [hDet]; simp⟩
-  · constructor
-    · intro g hg
-      unfold whmeDeltaNeffCubed
-      have hgPos : 0 < g := by linarith
-      have hRatioLe : (43 / 4 : ℝ) / g ≤ 43 / 427 := by
-        rw [div_le_iff₀ hgPos]
-        linarith
-      have hRatioNonneg : 0 ≤ (43 / 4 : ℝ) / g := by positivity
-      have hPowLe : ((43 / 4 : ℝ) / g) ^ 4 ≤ (43 / 427 : ℝ) ^ 4 := by
-        have hSq : ((43 / 4 : ℝ) / g) ^ 2 ≤ (43 / 427 : ℝ) ^ 2 := by nlinarith
-        nlinarith
-      have hNum : (64 / 343 : ℝ) * (43 / 427 : ℝ) ^ 4 < (27 / 1000 : ℝ) ^ 3 := by norm_num
-      have hSub : (27 / 1000 : ℝ) ^ 3 < (28 / 100 : ℝ) ^ 3 := by norm_num
-      constructor <;> nlinarith
-    · unfold whmeDeltaNeffCubed
-      norm_num
+  · intro g0 g1 g2 r hg0 hg1 hg12 hr
+    unfold whmeDeltaNeffCubed
+    have hg2 : 0 < g2 := lt_trans hg1 hg12
+    have hRatioLt : g0 / g2 < g0 / g1 := by
+      rw [div_lt_div_iff₀ hg2 hg1]
+      exact mul_lt_mul_of_pos_left hg12 hg0
+    have hRatioNonneg : 0 ≤ g0 / g2 := by positivity
+    have hPowLt : (g0 / g2) ^ 4 < (g0 / g1) ^ 4 :=
+      whme_pow_lt_pow hRatioNonneg hRatioLt 4 (by decide)
+    have hg0Ne : g0 ≠ 0 := ne_of_gt hg0
+    have hg1Ne : g1 ≠ 0 := ne_of_gt hg1
+    have hg2Ne : g2 ≠ 0 := ne_of_gt hg2
+    have hrNe : r ≠ 0 := ne_of_gt hr
+    refine ⟨by positivity, by nlinarith, ?_, ?_⟩
+    · field_simp [hg0Ne, hg1Ne, hg2Ne] <;> ring
+    · field_simp [hg0Ne, hrNe] <;> ring
   · refine ⟨by norm_num, ?_, ?_⟩
     · intro x y
       unfold whmeTwoFlavorQuad
@@ -604,7 +739,7 @@ theorem thm_whme_cross_sector_nelson_barr_delta_neff_and_leptogenesis_locks :
           (245 / 1178 : ℝ) * (x - (150 / 245 : ℝ) * y) ^ 2 +
             (24295 / 288610 : ℝ) * y ^ 2 := by ring
       nlinarith [sq_nonneg (x - (150 / 245 : ℝ) * y), sq_nonneg y]
-    · intro p hp0 hp1
+    · intro p alpha epsMax hp0 hp1 hAlpha
       have h1mp : 0 < 1 - p := by linarith
       have hSp : 0 < Real.sqrt p := Real.sqrt_pos.mpr hp0
       have hS1 : 0 < Real.sqrt (1 - p) := Real.sqrt_pos.mpr h1mp
@@ -616,7 +751,11 @@ theorem thm_whme_cross_sector_nelson_barr_delta_neff_and_leptogenesis_locks :
               rw [Real.sq_sqrt (le_of_lt hp0), Real.sq_sqrt (le_of_lt h1mp)]
           _ = 1 + 2 * Real.sqrt p * Real.sqrt (1 - p) := by ring
       have hGt1 : 1 < (Real.sqrt p + Real.sqrt (1 - p)) ^ 2 := by nlinarith
-      nlinarith
+      have hSumGt1 : 1 < Real.sqrt p + Real.sqrt (1 - p) := by nlinarith
+      refine ⟨hSumGt1, ?_⟩
+      intro hCap
+      have hMul : alpha < alpha * (Real.sqrt p + Real.sqrt (1 - p)) := by nlinarith
+      linarith
 
 end WarpHierarchyModuliAndEFTClosure
 end Vibe
