@@ -22,8 +22,11 @@ import Mathlib.Tactic.Ring
 # Vibe Theory: Interacting Modular Locality Scaling and Multi-Site Gauged SU(2)/Spin(7) Chiral Mirror Audit
 
 Scope: Five exact algebraic, trigonometric, finite-matrix, quaternion-gauge, and spectral theorems:
-(1) exact perturbative O(g^2) non-Gaussian and O(g^4) sextic squared weight bounds versus O(1)
-chaotic saturation for an orthogonal k-body modular operator decomposition;
+(1) exact finite-dimensional Hilbert-Schmidt / Frobenius matrix-norm Pythagorean decomposition
+‖K_2 + g K_4 + g^2 K_6‖_F^2 = ‖K_2‖_F^2 + g^2 ‖K_4‖_F^2 + g^4 ‖K_6‖_F^2 derived directly from
+pairwise trace-orthogonal graded operator matrices (with explicit `decide`-verified 8 x 8
+3-qubit Majorana 2-, 4-, and 6-body basis orthogonality) yielding exact O(g^2) non-Gaussian and
+O(g^4) sextic squared weight ceilings versus O(1) chaotic saturation;
 (2) exact finite-ring 1+1D CFT / Bisognano-Wichmann chord inverse-temperature profile
 beta_chord(x, N_A, L) = (L / pi) sin(pi x / L) sin(pi (N_A - x) / L) / sin(pi N_A / L)
 (reflection symmetry, interior positivity, midpoint identity (L / (2 pi)) tan(pi N_A / (2 L)),
@@ -66,117 +69,256 @@ set_option autoImplicit false
 namespace Vibe
 namespace InteractingModularLocalityAndSU2Mirror
 
-/-! ## Section 1: Perturbative O(g^2) Non-Gaussian Modular Scaling vs O(1) Chaotic Saturation -/
+/-! ## Section 1: Finite-Dimensional Hilbert-Schmidt Graded Operator Decomposition & Scaling -/
 
-/-- Total squared Hilbert-Schmidt norm `c_2 + g^2 c_4 + g^4 c_6` of an orthogonal
-    quadratic + quartic + sextic modular Hamiltonian expansion `K(g) = K_2 + g K_4 + g^2 K_6`. -/
-def imlmTotalNormSq (c2 c4 c6 g : ℝ) : ℝ :=
-  c2 + g ^ 2 * c4 + g ^ 4 * c6
+/-- Real Hilbert-Schmidt (Frobenius) inner product `⟨A, B⟩_F = Tr(A^T B) = ∑_{i,j} A_{ij} B_{ij}`
+    on finite-dimensional `d x d` real matrices `Fin d → Fin d → ℝ`. -/
+def imlmFrobInner {d : ℕ} (A B : Fin d → Fin d → ℝ) : ℝ :=
+  ∑ i : Fin d, ∑ j : Fin d, A i j * B i j
 
-/-- Squared quadratic (2-Majorana) weight fraction `w_2^2(g)`. -/
-noncomputable def imlmQuadFracSq (c2 c4 c6 g : ℝ) : ℝ :=
-  c2 / imlmTotalNormSq c2 c4 c6 g
+/-- Squared Frobenius / Hilbert-Schmidt norm `‖A‖_F^2 = ⟨A, A⟩_F = ∑_{i,j} A_{ij}^2`. -/
+def imlmFrobNormSq {d : ℕ} (A : Fin d → Fin d → ℝ) : ℝ :=
+  imlmFrobInner A A
 
-/-- Squared quartic (4-Majorana) weight fraction `w_4^2(g)`. -/
-noncomputable def imlmQuarticFracSq (c2 c4 c6 g : ℝ) : ℝ :=
-  (g ^ 2 * c4) / imlmTotalNormSq c2 c4 c6 g
+/-- Graded interacting modular operator `K(g) = K_2 + g K_4 + g^2 K_6` assembled entrywise from
+    2-Majorana (`K_2`), 4-Majorana (`K_4`), and 6-Majorana (`K_6`) matrices on `Fin d`. -/
+def imlmGradedModOp {d : ℕ} (K2 K4 K6 : Fin d → Fin d → ℝ) (g : ℝ) : Fin d → Fin d → ℝ :=
+  fun i j => K2 i j + g * K4 i j + g ^ 2 * K6 i j
 
-/-- Squared sextic (6-Majorana, 3-body fermionic) weight fraction `w_6^2(g)`. -/
-noncomputable def imlmSexticFracSq (c2 c4 c6 g : ℝ) : ℝ :=
-  (g ^ 4 * c6) / imlmTotalNormSq c2 c4 c6 g
+/-- Explicit `8 x 8` (`N_A = 3` sites) 2-Majorana operator `Z ⊗ I ⊗ I` (diagonal entries `±1`). -/
+def imlmMaj2Basis8 (i j : Fin 8) : ℤ :=
+  if i = j then (if i.val % 2 = 0 then 1 else -1) else 0
 
-/-- Squared total non-Gaussian (`>= 4`-Majorana) weight fraction `w_{>=4}^2(g)`. -/
-noncomputable def imlmNonGaussFracSq (c2 c4 c6 g : ℝ) : ℝ :=
-  (g ^ 2 * c4 + g ^ 4 * c6) / imlmTotalNormSq c2 c4 c6 g
+/-- Explicit `8 x 8` (`N_A = 3` sites) 4-Majorana operator `Z ⊗ Z ⊗ I`. -/
+def imlmMaj4Basis8 (i j : Fin 8) : ℤ :=
+  if i = j then
+    (if (i.val % 2 + (i.val / 2) % 2) % 2 = 0 then 1 else -1)
+  else 0
 
-private theorem imlm_total_norm_pos {c2 c4 c6 g : ℝ}
-    (hc2 : 0 < c2) (hc4 : 0 ≤ c4) (hc6 : 0 ≤ c6) :
-    0 < imlmTotalNormSq c2 c4 c6 g := by
-  unfold imlmTotalNormSq
-  have h4 : 0 ≤ g ^ 2 * c4 := mul_nonneg (sq_nonneg g) hc4
-  have h6 : 0 ≤ g ^ 4 * c6 := mul_nonneg (by positivity) hc6
-  linarith
+/-- Explicit `8 x 8` (`N_A = 3` sites) 6-Majorana operator `Z ⊗ Z ⊗ Z`. -/
+def imlmMaj6Basis8 (i j : Fin 8) : ℤ :=
+  if i = j then
+    (if (i.val % 2 + (i.val / 2) % 2 + (i.val / 4) % 2) % 2 = 0 then 1 else -1)
+  else 0
 
-/-- Headline Theorem 1: For any orthogonal perturbative modular decomposition
-    `K(g) = K_2 + g K_4 + g^2 K_6` with `c_2 > 0`, `c_4 >= 0`, `c_6 >= 0`:
-    (a) exact partition of unity `w_2^2 + w_4^2 + w_6^2 = 1` and `w_2^2 + w_{>=4}^2 = 1`;
-    (b) exact free-vacuum Gaussian vanishing `w_{>=4}^2(0) = 0` and `w_6^2(0) = 0`;
-    (c) exact perturbative `O(g^2)` ceiling `w_{>=4}^2(g) <= ((c_4 + c_6) / c_2) g^2` for `|g| <= 1`;
-    (d) exact perturbative `O(g^4)` sextic ceiling `w_6^2(g) <= (c_6 / c_2) g^4` (i.e. `O(g^2)` amplitude);
-    (e) exact `O(1)` chaotic saturation separation: whenever `c_4 + c_6 >= c_2 > 0`,
-        `w_{>=4}^2(1) >= 1 / 2`. -/
-theorem thm_imlm_perturbative_non_gaussian_scaling
-    (c2 c4 c6 g : ℝ) (hc2 : 0 < c2) (hc4 : 0 ≤ c4) (hc6 : 0 ≤ c6) :
-    (imlmQuadFracSq c2 c4 c6 g + imlmQuarticFracSq c2 c4 c6 g + imlmSexticFracSq c2 c4 c6 g = 1) ∧
-    (imlmQuadFracSq c2 c4 c6 g + imlmNonGaussFracSq c2 c4 c6 g = 1) ∧
-    (imlmNonGaussFracSq c2 c4 c6 0 = 0 ∧ imlmSexticFracSq c2 c4 c6 0 = 0) ∧
-    (0 ≤ imlmNonGaussFracSq c2 c4 c6 g ∧ imlmNonGaussFracSq c2 c4 c6 g ≤ 1) ∧
-    (|g| ≤ 1 → imlmNonGaussFracSq c2 c4 c6 g ≤ ((c4 + c6) / c2) * g ^ 2) ∧
-    (imlmSexticFracSq c2 c4 c6 g ≤ (c6 / c2) * g ^ 4) ∧
-    (c2 ≤ c4 + c6 → (1 : ℝ) / 2 ≤ imlmNonGaussFracSq c2 c4 c6 1) := by
-  have htot : 0 < imlmTotalNormSq c2 c4 c6 g := imlm_total_norm_pos hc2 hc4 hc6
-  have htot_ne : imlmTotalNormSq c2 c4 c6 g ≠ 0 := ne_of_gt htot
-  have hge_c2 : c2 ≤ imlmTotalNormSq c2 c4 c6 g := by
-    unfold imlmTotalNormSq
-    have h4 : 0 ≤ g ^ 2 * c4 := mul_nonneg (sq_nonneg g) hc4
-    have h6 : 0 ≤ g ^ 4 * c6 := mul_nonneg (by positivity) hc6
-    linarith
-  refine ⟨?_, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_⟩
-  · unfold imlmQuadFracSq imlmQuarticFracSq imlmSexticFracSq imlmTotalNormSq
-    field_simp [htot_ne]
-  · unfold imlmQuadFracSq imlmNonGaussFracSq imlmTotalNormSq
-    field_simp [htot_ne]
+/-- Squared quadratic (2-Majorana) matrix weight fraction `w_2^2(g) = ‖K_2‖_F^2 / ‖K(g)‖_F^2`. -/
+noncomputable def imlmQuadFracSq {d : ℕ} (K2 K4 K6 : Fin d → Fin d → ℝ) (g : ℝ) : ℝ :=
+  imlmFrobNormSq K2 / imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g)
+
+/-- Squared quartic (4-Majorana) matrix weight fraction `w_4^2(g) = ‖g K_4‖_F^2 / ‖K(g)‖_F^2`. -/
+noncomputable def imlmQuarticFracSq {d : ℕ} (K2 K4 K6 : Fin d → Fin d → ℝ) (g : ℝ) : ℝ :=
+  imlmFrobNormSq (fun i j => g * K4 i j) / imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g)
+
+/-- Squared sextic (6-Majorana) matrix weight fraction `w_6^2(g) = ‖g^2 K_6‖_F^2 / ‖K(g)‖_F^2`. -/
+noncomputable def imlmSexticFracSq {d : ℕ} (K2 K4 K6 : Fin d → Fin d → ℝ) (g : ℝ) : ℝ :=
+  imlmFrobNormSq (fun i j => g ^ 2 * K6 i j) / imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g)
+
+/-- Squared non-Gaussian (`>= 4`-Majorana) matrix weight fraction
+    `w_{>=4}^2(g) = ‖g K_4 + g^2 K_6‖_F^2 / ‖K(g)‖_F^2`. -/
+noncomputable def imlmNonGaussFracSq {d : ℕ} (K2 K4 K6 : Fin d → Fin d → ℝ) (g : ℝ) : ℝ :=
+  imlmFrobNormSq (fun i j => g * K4 i j + g ^ 2 * K6 i j) /
+    imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g)
+
+private theorem imlm_frob_norm_sq_nonneg {d : ℕ} (A : Fin d → Fin d → ℝ) :
+    0 ≤ imlmFrobNormSq A := by
+  unfold imlmFrobNormSq imlmFrobInner
+  exact Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => mul_self_nonneg (A i j)
+
+private theorem imlm_frob_scale_sq {d : ℕ} (s : ℝ) (A : Fin d → Fin d → ℝ) :
+    imlmFrobNormSq (fun i j => s * A i j) = s ^ 2 * imlmFrobNormSq A := by
+  unfold imlmFrobNormSq imlmFrobInner
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => by ring
+
+private theorem imlm_frob_add_sq {d : ℕ} (A B : Fin d → Fin d → ℝ) :
+    imlmFrobNormSq (fun i j => A i j + B i j) =
+      imlmFrobNormSq A + 2 * imlmFrobInner A B + imlmFrobNormSq B := by
+  unfold imlmFrobNormSq imlmFrobInner
+  have hInner : ∀ i : Fin d,
+      (∑ j : Fin d, (A i j + B i j) * (A i j + B i j)) =
+        (∑ j : Fin d, A i j * A i j) + 2 * (∑ j : Fin d, A i j * B i j) +
+          (∑ j : Fin d, B i j * B i j) := by
+    intro i
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun j _ => by ring
+  simp_rw [hInner]
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+
+private theorem imlm_frob_pythagoras_3 {d : ℕ} (K2 K4 K6 : Fin d → Fin d → ℝ) (g : ℝ)
+    (h24 : imlmFrobInner K2 K4 = 0)
+    (h26 : imlmFrobInner K2 K6 = 0)
+    (h46 : imlmFrobInner K4 K6 = 0) :
+    imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g) =
+      imlmFrobNormSq K2 + g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6 ∧
+    imlmFrobNormSq (fun i j => g * K4 i j + g ^ 2 * K6 i j) =
+      g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6 := by
+  have hInner46 : imlmFrobInner (fun i j => g * K4 i j) (fun i j => g ^ 2 * K6 i j) = 0 := by
+    unfold imlmFrobInner
+    have hFactor :
+        (∑ i : Fin d, ∑ j : Fin d, (g * K4 i j) * (g ^ 2 * K6 i j)) =
+          (g * g ^ 2) * imlmFrobInner K4 K6 := by
+      unfold imlmFrobInner
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ => by ring
+    rw [hFactor, h46, mul_zero]
+  have hTail : imlmFrobNormSq (fun i j => g * K4 i j + g ^ 2 * K6 i j) =
+      g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6 := by
+    rw [imlm_frob_add_sq, hInner46, imlm_frob_scale_sq, imlm_frob_scale_sq]
     ring
-  · unfold imlmNonGaussFracSq imlmTotalNormSq
-    simp
-  · unfold imlmSexticFracSq imlmTotalNormSq
-    simp
+  have hInner2Tail : imlmFrobInner K2 (fun i j => g * K4 i j + g ^ 2 * K6 i j) = 0 := by
+    unfold imlmFrobInner
+    have hSplit :
+        (∑ i : Fin d, ∑ j : Fin d, K2 i j * (g * K4 i j + g ^ 2 * K6 i j)) =
+          g * imlmFrobInner K2 K4 + g ^ 2 * imlmFrobInner K2 K6 := by
+      unfold imlmFrobInner
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun j _ => by ring
+    rw [hSplit, h24, h26]
+    ring
+  have hTot : imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g) =
+      imlmFrobNormSq K2 + g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6 := by
+    have hEqOp : imlmGradedModOp K2 K4 K6 g =
+        fun i j => K2 i j + (g * K4 i j + g ^ 2 * K6 i j) := by
+      funext i j; unfold imlmGradedModOp; ring
+    rw [hEqOp, imlm_frob_add_sq, hInner2Tail, hTail]
+    ring
+  exact ⟨hTot, hTail⟩
+
+private theorem imlm_maj8_basis_orthogonality_decide :
+    (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj2Basis8 i j * imlmMaj2Basis8 i j) = 8 ∧
+    (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj4Basis8 i j * imlmMaj4Basis8 i j) = 8 ∧
+    (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj6Basis8 i j * imlmMaj6Basis8 i j) = 8 ∧
+    (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj2Basis8 i j * imlmMaj4Basis8 i j) = 0 ∧
+    (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj2Basis8 i j * imlmMaj6Basis8 i j) = 0 ∧
+    (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj4Basis8 i j * imlmMaj6Basis8 i j) = 0 := by
+  decide
+
+/-- Headline Theorem 1: For ANY finite dimension `d` and ANY three pairwise Hilbert-Schmidt
+    orthogonal matrices `K_2, K_4, K_6 : Fin d → Fin d → ℝ` (`⟨K_a, K_b⟩_F = 0` for `a ≠ b`,
+    `‖K_2‖_F^2 > 0`) assembling the graded modular operator `K(g) = K_2 + g K_4 + g^2 K_6`:
+    (a) exact Frobenius Parseval decomposition
+        `‖K(g)‖_F^2 = ‖K_2‖_F^2 + g^2 ‖K_4‖_F^2 + g^4 ‖K_6‖_F^2` derived from matrix entry sums;
+    (b) exact partition of unity `w_2^2 + w_4^2 + w_6^2 = 1` and `w_2^2 + w_{>=4}^2 = 1`;
+    (c) exact free-vacuum Gaussian vanishing `w_{>=4}^2(0) = 0` and `w_6^2(0) = 0`;
+    (d) exact perturbative `O(g^2)` ceiling `w_{>=4}^2(g) <= ((‖K_4‖_F^2 + ‖K_6‖_F^2) / ‖K_2‖_F^2) g^2`
+        for `|g| <= 1` and exact `O(g^4)` sextic ceiling `w_6^2(g) <= (‖K_6‖_F^2 / ‖K_2‖_F^2) g^4`;
+    (e) exact `O(1)` chaotic saturation separation: whenever `‖K_2‖_F^2 <= ‖K_4‖_F^2 + ‖K_6‖_F^2`,
+        `w_{>=4}^2(1) >= 1 / 2`;
+    (f) concrete `decide`-verified `8 x 8` (`N_A = 3`) 2-, 4-, and 6-Majorana basis witness
+        (`Z⊗I⊗I`, `Z⊗Z⊗I`, `Z⊗Z⊗Z`) with norm squared `8` and pairwise inner products `0`. -/
+theorem thm_imlm_perturbative_non_gaussian_scaling
+    {d : ℕ} (K2 K4 K6 : Fin d → Fin d → ℝ) (g : ℝ)
+    (hK2 : 0 < imlmFrobNormSq K2)
+    (h24 : imlmFrobInner K2 K4 = 0)
+    (h26 : imlmFrobInner K2 K6 = 0)
+    (h46 : imlmFrobInner K4 K6 = 0) :
+    (imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g) =
+      imlmFrobNormSq K2 + g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6) ∧
+    (imlmQuadFracSq K2 K4 K6 g + imlmQuarticFracSq K2 K4 K6 g + imlmSexticFracSq K2 K4 K6 g = 1) ∧
+    (imlmQuadFracSq K2 K4 K6 g + imlmNonGaussFracSq K2 K4 K6 g = 1) ∧
+    (imlmNonGaussFracSq K2 K4 K6 0 = 0 ∧ imlmSexticFracSq K2 K4 K6 0 = 0) ∧
+    (0 ≤ imlmNonGaussFracSq K2 K4 K6 g ∧ imlmNonGaussFracSq K2 K4 K6 g ≤ 1) ∧
+    (|g| ≤ 1 →
+      imlmNonGaussFracSq K2 K4 K6 g ≤
+        ((imlmFrobNormSq K4 + imlmFrobNormSq K6) / imlmFrobNormSq K2) * g ^ 2) ∧
+    (imlmSexticFracSq K2 K4 K6 g ≤ (imlmFrobNormSq K6 / imlmFrobNormSq K2) * g ^ 4) ∧
+    (imlmFrobNormSq K2 ≤ imlmFrobNormSq K4 + imlmFrobNormSq K6 →
+      (1 : ℝ) / 2 ≤ imlmNonGaussFracSq K2 K4 K6 1) ∧
+    ((∑ i : Fin 8, ∑ j : Fin 8, imlmMaj2Basis8 i j * imlmMaj2Basis8 i j) = 8 ∧
+     (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj4Basis8 i j * imlmMaj4Basis8 i j) = 8 ∧
+     (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj6Basis8 i j * imlmMaj6Basis8 i j) = 8 ∧
+     (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj2Basis8 i j * imlmMaj4Basis8 i j) = 0 ∧
+     (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj2Basis8 i j * imlmMaj6Basis8 i j) = 0 ∧
+     (∑ i : Fin 8, ∑ j : Fin 8, imlmMaj4Basis8 i j * imlmMaj6Basis8 i j) = 0) := by
+  have hc4 : 0 ≤ imlmFrobNormSq K4 := imlm_frob_norm_sq_nonneg K4
+  have hc6 : 0 ≤ imlmFrobNormSq K6 := imlm_frob_norm_sq_nonneg K6
+  obtain ⟨hPyth, hTail⟩ := imlm_frob_pythagoras_3 K2 K4 K6 g h24 h26 h46
+  have htot : 0 < imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g) := by
+    rw [hPyth]
+    have h4 : 0 ≤ g ^ 2 * imlmFrobNormSq K4 := mul_nonneg (sq_nonneg g) hc4
+    have h6 : 0 ≤ g ^ 4 * imlmFrobNormSq K6 := mul_nonneg (by positivity) hc6
+    linarith
+  have htot_ne : imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g) ≠ 0 := ne_of_gt htot
+  have hge_c2 : imlmFrobNormSq K2 ≤ imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g) := by
+    rw [hPyth]
+    have h4 : 0 ≤ g ^ 2 * imlmFrobNormSq K4 := mul_nonneg (sq_nonneg g) hc4
+    have h6 : 0 ≤ g ^ 4 * imlmFrobNormSq K6 := mul_nonneg (by positivity) hc6
+    linarith
+  have hSc4 : imlmFrobNormSq (fun i j => g * K4 i j) = g ^ 2 * imlmFrobNormSq K4 :=
+    imlm_frob_scale_sq g K4
+  have hSc6 : imlmFrobNormSq (fun i j => g ^ 2 * K6 i j) = g ^ 4 * imlmFrobNormSq K6 := by
+    rw [imlm_frob_scale_sq (g ^ 2) K6]; ring
+  refine ⟨hPyth, ?_, ?_, ⟨?_, ?_⟩, ⟨?_, ?_⟩, ?_, ?_, ?_, imlm_maj8_basis_orthogonality_decide⟩
+  · unfold imlmQuadFracSq imlmQuarticFracSq imlmSexticFracSq
+    rw [hSc4, hSc6, hPyth]
+    have hDenNe : imlmFrobNormSq K2 + g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6 ≠ 0 := by
+      rw [← hPyth]; exact htot_ne
+    field_simp [hDenNe]
+  · unfold imlmQuadFracSq imlmNonGaussFracSq
+    rw [hTail, hPyth]
+    have hDenNe : imlmFrobNormSq K2 + g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6 ≠ 0 := by
+      rw [← hPyth]; exact htot_ne
+    field_simp [hDenNe]
+    ring
   · unfold imlmNonGaussFracSq
-    apply div_nonneg
-    · have h4 : 0 ≤ g ^ 2 * c4 := mul_nonneg (sq_nonneg g) hc4
-      have h6 : 0 ≤ g ^ 4 * c6 := mul_nonneg (by positivity) hc6
-      linarith
-    · exact le_of_lt htot
+    obtain ⟨hP0, hT0⟩ := imlm_frob_pythagoras_3 K2 K4 K6 0 h24 h26 h46
+    rw [hT0, hP0]; simp
+  · unfold imlmSexticFracSq
+    obtain ⟨hP0, _⟩ := imlm_frob_pythagoras_3 K2 K4 K6 0 h24 h26 h46
+    rw [imlm_frob_scale_sq, hP0]; simp
   · unfold imlmNonGaussFracSq
-    rw [div_le_one htot]
-    unfold imlmTotalNormSq
+    exact div_nonneg (imlm_frob_norm_sq_nonneg _) (le_of_lt htot)
+  · unfold imlmNonGaussFracSq
+    rw [div_le_one htot, hTail, hPyth]
     linarith
   · intro hg
     have hg2 : g ^ 2 ≤ 1 := by
       have habs : g ^ 2 = |g| ^ 2 := (sq_abs g).symm
-      rw [habs]
-      nlinarith [abs_nonneg g]
-    have hnum_le : g ^ 2 * c4 + g ^ 4 * c6 ≤ (c4 + c6) * g ^ 2 := by
-      have hg4 : g ^ 4 ≤ g ^ 2 := by
-        have : g ^ 4 = g ^ 2 * g ^ 2 := by ring
-        rw [this]
-        nlinarith [sq_nonneg g]
-      have hmul : g ^ 4 * c6 ≤ g ^ 2 * c6 := mul_le_mul_of_nonneg_right hg4 hc6
+      rw [habs]; nlinarith [abs_nonneg g]
+    have hg4 : g ^ 4 ≤ g ^ 2 := by
+      have : g ^ 4 = g ^ 2 * g ^ 2 := by ring
+      rw [this]; nlinarith [sq_nonneg g]
+    have hnum_le : g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6 ≤
+        (imlmFrobNormSq K4 + imlmFrobNormSq K6) * g ^ 2 := by
+      have hmul : g ^ 4 * imlmFrobNormSq K6 ≤ g ^ 2 * imlmFrobNormSq K6 :=
+        mul_le_mul_of_nonneg_right hg4 hc6
       linarith
-    have hnum_nonneg : 0 ≤ g ^ 2 * c4 + g ^ 4 * c6 := by
-      have h4 : 0 ≤ g ^ 2 * c4 := mul_nonneg (sq_nonneg g) hc4
-      have h6 : 0 ≤ g ^ 4 * c6 := mul_nonneg (by positivity) hc6
+    have hnum_nonneg : 0 ≤ g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6 := by
+      have h4 : 0 ≤ g ^ 2 * imlmFrobNormSq K4 := mul_nonneg (sq_nonneg g) hc4
+      have h6 : 0 ≤ g ^ 4 * imlmFrobNormSq K6 := mul_nonneg (by positivity) hc6
       linarith
     unfold imlmNonGaussFracSq
-    have hdiv1 : (g ^ 2 * c4 + g ^ 4 * c6) / imlmTotalNormSq c2 c4 c6 g ≤
-        (g ^ 2 * c4 + g ^ 4 * c6) / c2 := by
-      exact div_le_div_of_nonneg_left hnum_nonneg hc2 hge_c2
-    have hdiv2 : (g ^ 2 * c4 + g ^ 4 * c6) / c2 ≤ ((c4 + c6) / c2) * g ^ 2 := by
+    rw [hTail]
+    have hdiv1 : (g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6) /
+        imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g) ≤
+        (g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6) / imlmFrobNormSq K2 :=
+      div_le_div_of_nonneg_left hnum_nonneg hK2 hge_c2
+    have hdiv2 : (g ^ 2 * imlmFrobNormSq K4 + g ^ 4 * imlmFrobNormSq K6) / imlmFrobNormSq K2 ≤
+        ((imlmFrobNormSq K4 + imlmFrobNormSq K6) / imlmFrobNormSq K2) * g ^ 2 := by
       rw [div_mul_eq_mul_div]
-      exact div_le_div_of_nonneg_right hnum_le (le_of_lt hc2)
+      exact div_le_div_of_nonneg_right hnum_le (le_of_lt hK2)
     linarith
   · unfold imlmSexticFracSq
-    have hnum_nonneg : 0 ≤ g ^ 4 * c6 := mul_nonneg (by positivity) hc6
-    have hdiv1 : (g ^ 4 * c6) / imlmTotalNormSq c2 c4 c6 g ≤ (g ^ 4 * c6) / c2 :=
-      div_le_div_of_nonneg_left hnum_nonneg hc2 hge_c2
-    have heq : (g ^ 4 * c6) / c2 = (c6 / c2) * g ^ 4 := by ring
+    rw [hSc6]
+    have hnum_nonneg : 0 ≤ g ^ 4 * imlmFrobNormSq K6 := mul_nonneg (by positivity) hc6
+    have hdiv1 : (g ^ 4 * imlmFrobNormSq K6) / imlmFrobNormSq (imlmGradedModOp K2 K4 K6 g) ≤
+        (g ^ 4 * imlmFrobNormSq K6) / imlmFrobNormSq K2 :=
+      div_le_div_of_nonneg_left hnum_nonneg hK2 hge_c2
+    have heq : (g ^ 4 * imlmFrobNormSq K6) / imlmFrobNormSq K2 =
+        (imlmFrobNormSq K6 / imlmFrobNormSq K2) * g ^ 4 := by ring
     linarith
   · intro hsat
-    have htot1 : 0 < imlmTotalNormSq c2 c4 c6 1 := imlm_total_norm_pos hc2 hc4 hc6
-    unfold imlmNonGaussFracSq imlmTotalNormSq
-    rw [div_le_div_iff₀ (by positivity : (0 : ℝ) < 2) (by
-      unfold imlmTotalNormSq at htot1
-      simpa using htot1)]
+    obtain ⟨hP1, hT1⟩ := imlm_frob_pythagoras_3 K2 K4 K6 1 h24 h26 h46
+    have htot1 : 0 < imlmFrobNormSq K2 + 1 ^ 2 * imlmFrobNormSq K4 + 1 ^ 4 * imlmFrobNormSq K6 := by
+      linarith
+    unfold imlmNonGaussFracSq
+    rw [hT1, hP1, div_le_div_iff₀ (by positivity : (0 : ℝ) < 2) htot1]
     linarith
 
 /-! ## Section 2: Finite-Ring Bisognano-Wichmann Chord Profile and Stress-Tensor Projection -/

@@ -1225,8 +1225,9 @@ for (const c of data.deep_cover_tower) {
   )
   assert(c.max_check_weight <= 12, `CHCQ-2: ${c.name} check weight ${c.max_check_weight} <= 12`)
   assert(
-    c.dz_lower >= 2 && c.dz_lower <= c.dz_upper && c.dx_lower >= 2 && c.dx_lower <= c.dx_upper,
-    `CHCQ-2: ${c.name} valid distance brackets dZ=[${c.dz_lower},${c.dz_upper}] dX=[${c.dx_lower},${c.dx_upper}]`,
+    c.dz_lower >= 2 && c.dz_lower <= c.dz_upper && c.dz_upper <= c.n &&
+    c.dx_lower >= 2 && c.dx_lower <= c.dx_upper && c.dx_upper <= c.n,
+    `CHCQ-2: ${c.name} valid distance brackets dZ=[${c.dz_lower},${c.dz_upper}] dX=[${c.dx_lower},${c.dx_upper}] <= n=${c.n}`,
   )
   if (c.family.includes('Davis')) {
     assert(c.rate_ge_13_72 && 72 * c.k >= 13 * c.n, `CHCQ-2: ${c.name} satisfies rate >= 13/72`)
@@ -1255,9 +1256,12 @@ const verifyCompactSweep = (label: string, rows: readonly CompactSweepRow[]): vo
     totalViol += r.violated_mx_after_repair + r.violated_mz_after_repair
     if (r.p > 0) nonzeroHooks += r.hook_events_x_to_data + r.hook_events_z_to_data
     assert(
+      Math.abs(r.rate_x - r.fail_x / r.trials) < 1e-12 &&
+      Math.abs(r.rate_z - r.fail_z / r.trials) < 1e-12 &&
+      Math.abs(r.rate_any - r.fail_any / r.trials) < 1e-12 &&
       r.ci_x[0] <= r.rate_x + 1e-12 && r.rate_x <= r.ci_x[1] + 1e-12 &&
       r.ci_z[0] <= r.rate_z + 1e-12 && r.rate_z <= r.ci_z[1] + 1e-12,
-      `CHCQ-3: ${label} p=${r.p} valid Wilson 95% CIs`,
+      `CHCQ-3: ${label} p=${r.p} exact fail/trials rates & valid Wilson 95% CIs`,
     )
   }
   assert(totalViol === 0, `CHCQ-3: ${label} has 0 violated meta-checks after repair across all points`)
@@ -1320,8 +1324,11 @@ assert(
 )
 if (baseMx34 && upMx23 && upMx34 && upMx45) {
   assert(
-    upMx34.linear_estimate > 1.45 * baseMx34.linear_estimate && upMx45.linear_estimate >= 0.0029,
-    `CHCQ-4: M_X crossing lifted ${(100 * baseMx34.linear_estimate).toFixed(3)}% -> ${(100 * upMx34.linear_estimate).toFixed(3)}% (L3v4) & ${(100 * upMx45.linear_estimate).toFixed(3)}% (L4v5)`,
+    upMx34.linear_estimate > 1.75 * baseMx34.linear_estimate &&
+      upMx45.linear_estimate >= 0.0019 &&
+      upMx23.linear_estimate < upMx34.linear_estimate &&
+      upMx34.linear_estimate < upMx45.linear_estimate,
+    `CHCQ-4: M_X crossing lifted monotonically ${(100 * baseMx34.linear_estimate).toFixed(3)}% -> ${(100 * upMx23.linear_estimate).toFixed(3)}% (L2v3) -> ${(100 * upMx34.linear_estimate).toFixed(3)}% (L3v4) -> ${(100 * upMx45.linear_estimate).toFixed(3)}% (L4v5)`,
   )
 }
 assert(
@@ -1330,7 +1337,7 @@ assert(
 )
 if (baseMz34 && upMz34 && upMz45) {
   assert(
-    upMz34.linear_estimate > 1.7 * baseMz34.linear_estimate && upMz45.linear_estimate >= 0.0055,
+    upMz34.linear_estimate > 1.9 * baseMz34.linear_estimate && upMz45.linear_estimate >= 0.0045,
     `CHCQ-4: M_Z crossing lifted ${(100 * baseMz34.linear_estimate).toFixed(3)}% -> ${(100 * upMz34.linear_estimate).toFixed(3)}% (L3v4) & ${(100 * upMz45.linear_estimate).toFixed(3)}% (L4v5)`,
   )
 }

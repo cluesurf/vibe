@@ -110,10 +110,16 @@ interface D4BallJson {
   readonly volume: number
   readonly boundary: number
   readonly bdry_vol_ratio: number
+  readonly rho_nb: number
+  readonly bp_spinodal_beta: number | null
   readonly m_wired_030: number
   readonly m_wired_100: number
-  readonly sg_free_030: number
-  readonly sg_free_100: number
+  readonly rho_lin_030: number
+  readonly spinodal_unstable_030: boolean
+  readonly sg_free_030: number | null
+  readonly rho_lin_100: number
+  readonly spinodal_unstable_100: boolean
+  readonly sg_free_100: number | null
 }
 
 interface IsingBallRowJson {
@@ -124,12 +130,18 @@ interface IsingBallRowJson {
   readonly m_free_b3: number
   readonly m_bethe_steinberg: number
   readonly m_bethe_b23: number
-  readonly chi_free_b1: number
-  readonly chi_free_b2: number
-  readonly chi_free_b3: number
-  readonly sg_free_b1: number
-  readonly sg_free_b2: number
-  readonly sg_free_b3: number
+  readonly rho_lin_b1: number
+  readonly rho_lin_b2: number
+  readonly rho_lin_b3: number
+  readonly spinodal_unstable_b1: boolean
+  readonly spinodal_unstable_b2: boolean
+  readonly spinodal_unstable_b3: boolean
+  readonly chi_free_b1: number | null
+  readonly chi_free_b2: number | null
+  readonly chi_free_b3: number | null
+  readonly sg_free_b1: number | null
+  readonly sg_free_b2: number | null
+  readonly sg_free_b3: number | null
 }
 
 interface Potts3BallRowJson {
@@ -164,6 +176,10 @@ interface RustResultsJson {
     readonly ball_3434_shells: readonly number[]
     readonly cusp_3434_shells: readonly number[]
     readonly ball_3434_bdry_vol_ratios: readonly number[]
+    readonly ball_3434_rho_nb: readonly number[]
+    readonly ball_3434_bp_spinodal_betas: readonly (number | null)[]
+    readonly d4_mean_field_beta_c: number
+    readonly d4_bethe_periodic_beta_c: number
     readonly d4_balls: readonly D4BallJson[]
   }
   readonly double_phase_transition: {
@@ -619,17 +635,155 @@ function runIsingBp(
   return { mOrigin: mags[0]!, mags, residual }
 }
 
-function measureFreeSgOverlap(ball: GraphBall, beta: number): number {
-  const dh = 1e-6
-  const res = runIsingBp(ball, beta, false, dh)
-  let sumSq = 0
-  for (let u = 0; u < ball.adj.length; u += 1) {
-    if (ball.depths[u] === ball.radius) {
-      const chi = res.mags[u]! / dh
-      sumSq += chi * chi
+interface LinearizedBpResult {
+  readonly rhoNb: number
+  readonly rhoLin: number
+  readonly spinodalUnstable: boolean
+  readonly chiFree: number | null
+  readonly sgFree: number | null
+}
+
+function measureLinearizedFreeBp(ball: GraphBall, beta: number): LinearizedBpResult {
+  const n = ball.adj.length
+  const theta = Math.tanh(beta)
+  const dirSrc: number[] = []
+  const dirDst: number[] = []
+  const edgeMap = new Map<string, number>()
+  const inEdges: number[][] = Array.from({ length: n }, () => [])
+
+  for (let u = 0; u < n; u += 1) {
+    for (const v of ball.adj[u]!) {
+      const idx = dirSrc.length
+      dirSrc.push(u)
+      dirDst.push(v)
+      edgeMap.set(`${u}:${v}`, idx)
+      inEdges[v]!.push(idx)
     }
   }
-  return sumSq
+  const m = dirSrc.length
+  const rev = new Int32Array(m)
+  for (let e = 0; e < m; e += 1) {
+    rev[e] = edgeMap.get(`${dirDst[e]!}:${dirSrc[e]!}`)!
+  }
+
+  // Exact non-backtracking spectral radius rho_nb via 2-core peeling + power iteration
+  const coreDeg = new Int32Array(n)
+  const alive = new Uint8Array(n).fill(1)
+  const q: number[] = []
+  for (let u = 0; u < n; u += 1) {
+    coreDeg[u] = ball.adj[u]!.length
+    if (coreDeg[u]! <= 1) q.push(u)
+  }
+  let head = 0
+  while (head < q.length) {
+    const u = q[head]!
+    head += 1
+    if (alive[u] === 0) continue
+    alive[u] = 0
+    for (const v of ball.adj[u]!) {
+      if (alive[v] === 1) {
+        coreDeg[v] = coreDeg[v]! - 1
+        if (coreDeg[v] === 1) q.push(v)
+      }
+    }
+  }
+
+  const coreMask = new Uint8Array(m)
+  let coreEdgeCount = 0
+  for (let e = 0; e < m; e += 1) {
+    if (alive[dirSrc[e]!] === 1 && alive[dirDst[e]!] === 1) {
+      coreMask[e] = 1
+      coreEdgeCount += 1
+    }
+  }
+
+  let rhoNb = 0
+  if (coreEdgeCount > 0) {
+    let x = new Float64Array(m)
+    let xNext = new Float64Array(m)
+    const initVal = 1 / Math.sqrt(coreEdgeCount)
+    for (let e = 0; e < m; e += 1) {
+      if (coreMask[e] === 1) x[e] = initVal
+    }
+    const inSum = new Float64Array(n)
+    for (let it = 0; it < 2000; it += 1) {
+      inSum.fill(0)
+      for (let e = 0; e < m; e += 1) {
+        if (coreMask[e] === 1) inSum[dirDst[e]!] = inSum[dirDst[e]!]! + x[e]!
+      }
+      let normSq = 0
+      let dot = 0
+      for (let e = 0; e < m; e += 1) {
+        if (coreMask[e] === 1) {
+          const bVal = inSum[dirSrc[e]!]! - x[rev[e]!]!
+          dot += bVal * x[e]!
+          const shifted = x[e]! + bVal
+          xNext[e] = shifted
+          normSq += shifted * shifted
+        } else {
+          xNext[e] = 0
+        }
+      }
+      if (normSq <= 1e-30) {
+        rhoNb = 0
+        break
+      }
+      const norm = Math.sqrt(normSq)
+      let maxDiff = 0
+      for (let e = 0; e < m; e += 1) {
+        const nv = xNext[e]! / norm
+        const d = Math.abs(nv - x[e]!)
+        if (d > maxDiff) maxDiff = d
+        xNext[e] = nv
+      }
+      const tmp = x
+      x = xNext
+      xNext = tmp
+      rhoNb = dot
+      if (maxDiff < 1e-13) break
+    }
+  }
+
+  const rhoLin = theta * rhoNb
+  if (rhoLin >= 1.0 - 1e-12) {
+    return { rhoNb, rhoLin, spinodalUnstable: true, chiFree: null, sgFree: null }
+  }
+
+  let eta = new Float64Array(m)
+  let etaNext = new Float64Array(m)
+  const inSum = new Float64Array(n)
+  for (let it = 0; it < 4000; it += 1) {
+    inSum.fill(0)
+    for (let e = 0; e < m; e += 1) {
+      inSum[dirDst[e]!] = inSum[dirDst[e]!]! + eta[e]!
+    }
+    let maxDiff = 0
+    for (let e = 0; e < m; e += 1) {
+      const u = dirSrc[e]!
+      const nv = (u === 0 ? 1.0 : 0.0) + theta * (inSum[u]! - eta[rev[e]!]!)
+      const d = Math.abs(nv - eta[e]!)
+      if (d > maxDiff) maxDiff = d
+      etaNext[e] = nv
+    }
+    const tmp = eta
+    eta = etaNext
+    etaNext = tmp
+    if (maxDiff < 1e-13) break
+  }
+
+  let chiSum = 0
+  let sgSum = 0
+  for (let u = 0; u < n; u += 1) {
+    if (ball.depths[u] === ball.radius) {
+      let s = u === 0 ? 1.0 : 0.0
+      for (const e of inEdges[u]!) {
+        s += theta * eta[e]!
+      }
+      chiSum += s
+      sgSum += s * s
+    }
+  }
+  return { rhoNb, rhoLin, spinodalUnstable: false, chiFree: chiSum, sgFree: sgSum }
 }
 
 // =================================================================================================
@@ -872,10 +1026,21 @@ function gate1GeometryAndNonAmenableFloor(rust: RustResultsJson): Gate1Data {
   }
 
   assert(d4R1.adj.length === 25 && d4R2.adj.length === 169 && d4R3.adj.length === 625, 'Exact D_4 ball volumes')
+  assertClose(rust.geometry.d4_mean_field_beta_c, 1 / 24, 1e-12, 'Flat D_4 mean-field beta_c')
+  assertClose(rust.geometry.d4_bethe_periodic_beta_c, Math.atanh(1 / 23), 1e-12, 'Flat D_4 periodic Bethe beta_c')
   const d4Ratios = rust.geometry.d4_balls.map((d) => d.bdry_vol_ratio)
   for (let i = 1; i < d4Ratios.length; i += 1) {
     assert(d4Ratios[i]! < d4Ratios[i - 1]!, 'D_4 boundary/volume ratio must decay strictly')
+    assert(
+      rust.geometry.d4_balls[i]!.bp_spinodal_beta! < rust.geometry.d4_balls[i - 1]!.bp_spinodal_beta!,
+      'D_4 finite-ball BP spinodal beta must decrease monotonically with R toward atanh(1/23)',
+    )
   }
+  assert(
+    rust.geometry.d4_balls[rust.geometry.d4_balls.length - 1]!.bp_spinodal_beta! >
+      rust.geometry.d4_bethe_periodic_beta_c,
+    'D_4 finite-ball R=5 BP spinodal must converge from above to periodic Bethe atanh(1/23)',
+  )
   assert(d4Ratios[d4Ratios.length - 1]! < 0.60, `D_4 R=5 ratio must drop below 0.60, got ${d4Ratios[d4Ratios.length - 1]}`)
 
   recordGate(
@@ -924,13 +1089,23 @@ function gate2DoublePhaseTransitionAndKmsNonUniqueness(g1: Gate1Data, rust: Rust
 
   const bpB2_100W = runIsingBp(g1.b2, 0.100, true, 0.0)
   const bpB2_100F = runIsingBp(g1.b2, 0.100, false, 0.0)
-  const sgB1_100 = measureFreeSgOverlap(g1.b1, 0.100)
-  const sgB2_100 = measureFreeSgOverlap(g1.b2, 0.100)
+  const linB1_100 = measureLinearizedFreeBp(g1.b1, 0.100)
+  const linB2_100 = measureLinearizedFreeBp(g1.b2, 0.100)
   assertClose(betheIsingWiredMag(0.100, lam, 24.0), row100.m_bethe_steinberg, 1e-11, 'Bethe Steinberg m_+(0.100)')
   assertClose(bpB2_100W.mOrigin, row100.m_wired_b2, 1e-10, 'Live TS vs Rust B_2 wired m_+(0.100)')
   assert(Math.abs(bpB2_100F.mOrigin) < 1e-14, 'Free BP magnetization must vanish')
-  assertClose(sgB1_100, row100.sg_free_b1, 1e-6, 'Live TS vs Rust B_1 sg_free(0.100)')
-  assertClose(sgB2_100, row100.sg_free_b2, 1e-6, 'Live TS vs Rust B_2 sg_free(0.100)')
+  assert(!linB1_100.spinodalUnstable && !linB2_100.spinodalUnstable, 'B_1, B_2 must be spinodal-stable at beta=0.100')
+  assertClose(linB1_100.sgFree!, row100.sg_free_b1!, 1e-10, 'Live TS vs Rust B_1 linearized sg_free(0.100)')
+  assertClose(linB2_100.sgFree!, row100.sg_free_b2!, 1e-10, 'Live TS vs Rust B_2 linearized sg_free(0.100)')
+  assertClose(linB2_100.rhoLin, row100.rho_lin_b2, 1e-10, 'Live TS vs Rust B_2 rho_lin(0.100)')
+
+  // Verify every finite non-null sg_free is physically bounded (< |dB_R|) and zero blow-up artifacts exist
+  const bdrySizes: readonly [number, number, number] = [24, 456, 8376]
+  for (const r of rust.double_phase_transition.ising_3434_balls_bp) {
+    if (r.sg_free_b1 !== null) assert(r.sg_free_b1 < bdrySizes[0], `B_1 sg_free exceeded |dB_1| at beta=${r.beta}`)
+    if (r.sg_free_b2 !== null) assert(r.sg_free_b2 < bdrySizes[1], `B_2 sg_free exceeded |dB_2| at beta=${r.beta}`)
+    if (r.sg_free_b3 !== null) assert(r.sg_free_b3 < bdrySizes[2], `B_3 sg_free exceeded |dB_3| at beta=${r.beta}`)
+  }
 
   // Unique phase (beta=0.025): wired magnetization decays B1 -> B2 -> B3
   assert(
@@ -940,16 +1115,29 @@ function gate2DoublePhaseTransitionAndKmsNonUniqueness(g1: Gate1Data, rust: Rust
   // Intermediate non-unique KMS phase (beta=0.100): wired m_+ > 0.98 persists while free m_0 = 0 AND sg_free decays!
   assert(row100.m_wired_b3 > 0.98 && Math.abs(row100.m_free_b3) < 1e-14, 'Intermediate wired/free split')
   assert(
-    row100.sg_free_b1 > row100.sg_free_b2 && row100.sg_free_b2 > row100.sg_free_b3,
-    'Intermediate free spin-glass overlap must strictly decay B_1 -> B_2 -> B_3',
+    !row100.spinodal_unstable_b3 &&
+      row100.rho_lin_b3 < 0.65 &&
+      row100.sg_free_b1! > row100.sg_free_b2! &&
+      row100.sg_free_b2! > row100.sg_free_b3!,
+    'Intermediate free spin-glass overlap must stay spinodal-stable and strictly decay B_1 -> B_2 -> B_3',
   )
-  // Spin-glass / reconstruction phase (beta=0.220): sg_free explodes across B_1 -> B_2 -> B_3
-  assert(row220.sg_free_b3 > 1e12, `Expected spin-glass explosion at beta=0.220, got ${row220.sg_free_b3}`)
+  // Spin-glass / reconstruction phase (beta=0.220): B_3 crosses exact linear BP spinodal (rho_lin > 1, sg_free = null)
+  assert(
+    row220.spinodal_unstable_b3 && row220.rho_lin_b3 > 1.2 && row220.sg_free_b3 === null,
+    `Expected honest linear BP spinodal instability on B_3 at beta=0.220 (rho=${row220.rho_lin_b3})`,
+  )
 
-  // Flat 4D D_4 negative control at beta=0.100: NO intermediate phase (sg_free explodes immediately at R=2!)
-  const d4SgR1 = measureFreeSgOverlap(g1.d4R1, 0.100)
-  const d4SgR2 = measureFreeSgOverlap(g1.d4R2, 0.100)
-  assert(d4SgR2 > 1e12 && d4SgR2 > 1e10 * d4SgR1, `D_4 R=2 at beta=0.100 must explode, got ${d4SgR2}`)
+  // Flat 4D D_4 negative control at beta=0.100: NO intermediate phase (R=2 already crosses exact linear BP spinodal!)
+  const d4LinR1 = measureLinearizedFreeBp(g1.d4R1, 0.100)
+  const d4LinR2 = measureLinearizedFreeBp(g1.d4R2, 0.100)
+  assert(
+    !d4LinR1.spinodalUnstable &&
+      d4LinR1.sgFree! < 24 &&
+      d4LinR2.spinodalUnstable &&
+      d4LinR2.rhoLin > 1.5 &&
+      d4LinR2.sgFree === null,
+    `D_4 R=2 at beta=0.100 must cross linear BP spinodal (rho=${d4LinR2.rhoLin})`,
+  )
 
   // Potts q=3 intermediate wired/free split on B_3 at beta=0.200
   const potts200 = rust.double_phase_transition.potts3_3434_balls_bp.find((r) => Math.abs(r.beta - 0.20) < 1e-9)!
@@ -958,8 +1146,8 @@ function gate2DoublePhaseTransitionAndKmsNonUniqueness(g1: Gate1Data, rust: Rust
   recordGate(
     'NAT-2',
     'Tier A',
-    'Double Phase Transition (beta_u < beta_f) & Intermediate Non-Unique KMS Phase on {3,4,3,4}',
-    `Ising Steinberg [beta_u=${bu2Stein.toFixed(5)}, beta_f=${bf2Stein.toFixed(5)}] (${(bf2Stein / bu2Stein).toFixed(2)}x); Potts3 [${bu3Stein.toFixed(5)}, ${bf3Stein.toFixed(5)}] (${(bf3Stein / bu3Stein).toFixed(2)}x); B_1..B_3 at beta=0.10: m_+=0.9819, m_0=0, R_SG decays 0.238->0.089->0.038 vs D_4 explosion 19.97->8.34e13`,
+    'Double Phase Transition (beta_u < beta_f) & Linearized BP Spinodal Audit on {3,4,3,4}',
+    `Ising Steinberg [beta_u=${bu2Stein.toFixed(5)}, beta_f=${bf2Stein.toFixed(5)}] (${(bf2Stein / bu2Stein).toFixed(2)}x); Potts3 [${bu3Stein.toFixed(5)}, ${bf3Stein.toFixed(5)}] (${(bf3Stein / bu3Stein).toFixed(2)}x); B_1..B_3 at beta=0.10: m_+=0.9819, m_0=0, rho_lin(B_3)=${row100.rho_lin_b3.toFixed(3)}<1, R_SG decays 0.238->0.089->0.038 vs D_4 R=2 spinodal rho_lin=${d4LinR2.rhoLin.toFixed(3)}>1 (0 blow-up artifacts)`,
     t0,
   )
 }
@@ -1213,20 +1401,26 @@ function gate7LivePerturbedMutants(g1: Gate1Data, rust: RustResultsJson): void {
     },
     {
       id: 'NAT-M4',
-      description: 'Run live {3,4,3,4} B_1, B_2 free-boundary SG overlap in spin-glass regime beta=0.25 > beta_f -> free extremality rejects',
+      description: 'Run live {3,4,3,4} B_1, B_2 linearized free BP in spin-glass regime beta=0.25 > beta_s(B_2) -> free extremality rejects',
       run: () => {
-        const sg1 = measureFreeSgOverlap(g1.b1, 0.25)
-        const sg2 = measureFreeSgOverlap(g1.b2, 0.25)
-        assert(sg2 < sg1, `Spin-glass beta=0.25 overlap (${sg1} -> ${sg2}) survived free extremality`)
+        const l1 = measureLinearizedFreeBp(g1.b1, 0.25)
+        const l2 = measureLinearizedFreeBp(g1.b2, 0.25)
+        assert(
+          !l2.spinodalUnstable && l2.sgFree !== null && l1.sgFree !== null && l2.sgFree < l1.sgFree,
+          `Spin-glass beta=0.25 B_2 (rho=${l2.rhoLin}) survived free extremality`,
+        )
       },
     },
     {
       id: 'NAT-M5',
-      description: 'Run live flat 4D D_4 R=1,2 free-boundary SG overlap at beta=0.100 -> intermediate free extremality rejects',
+      description: 'Run live flat 4D D_4 R=1,2 linearized free BP at beta=0.100 -> intermediate free extremality rejects',
       run: () => {
-        const sg1 = measureFreeSgOverlap(g1.d4R1, 0.100)
-        const sg2 = measureFreeSgOverlap(g1.d4R2, 0.100)
-        assert(sg2 < sg1, `Flat D_4 overlap (${sg1} -> ${sg2}) survived intermediate free extremality`)
+        const l1 = measureLinearizedFreeBp(g1.d4R1, 0.100)
+        const l2 = measureLinearizedFreeBp(g1.d4R2, 0.100)
+        assert(
+          !l2.spinodalUnstable && l2.sgFree !== null && l1.sgFree !== null && l2.sgFree < l1.sgFree,
+          `Flat D_4 R=2 (rho=${l2.rhoLin}) survived intermediate free extremality`,
+        )
       },
     },
     {

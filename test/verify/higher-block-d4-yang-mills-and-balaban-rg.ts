@@ -444,6 +444,7 @@ interface RustHigherBlockJson {
     }
   }
   readonly su2_pure_interval_summary: {
+    readonly metric: string
     readonly s3_gap_bins: number
     readonly s3_min_iv_pivot_lo: number
     readonly b9_baseline_beta: number
@@ -483,6 +484,7 @@ interface RustHigherBlockJson {
     readonly ladder: ReadonlyArray<Su3PointJson>
   }
   readonly twostep_balaban_rg_audit: {
+    readonly scope: string
     readonly fine_sites_4pow4: number
     readonly coarse_sites_2pow4: number
     readonly super_coarse_sites_1pow4: number
@@ -735,6 +737,10 @@ function axialCls(a: Vec4, b: Vec4): 0 | 1 | 2 {
 {
   const t0 = performance.now()
   const s2 = rustData.su2_pure_interval_summary
+  assert(
+    s2.metric === 'chordal_R4_d_u_v_eq_norm_u_minus_v',
+    `Unexpected SU(2) metric label: ${s2.metric}`,
+  )
   assert(s2.s3_min_iv_pivot_lo > 0, 'S^3 interval Cholesky min pivot must be > 0')
   assert(
     s2.b25_s13_certified_beta > s2.b17_baseline_beta &&
@@ -812,52 +818,104 @@ function axialCls(a: Vec4, b: Vec4): 0 | 1 | 2 {
     'SU(3) ceiling or honest first-fail check failed',
   )
 
-  // Independent pure-interval Bars-Green character ratio check at beta = 0.607 (x = beta/3 = 0.202333...)
-  // Leading term x/2 + x^2/8 = 0.10117 + 0.00512 = 0.10626
+  // Independent pure-interval Bars-Green character ratio & Parseval tail check at beta = 0.607
+  // connected directly to results-full.json (S_13/B_17/B_25 pure-interval contraction parameters)
   const x607 = ivDiv(ivPt(607), ivPt(3000))
   const c0 = ivSu3BarsGreen(0, 0, x607)
+  const c0_2x = ivSu3BarsGreen(0, 0, ivMul(ivPt(2), x607))
   const c10 = ivSu3BarsGreen(1, 0, x607)
+  const c20 = ivSu3BarsGreen(2, 0, x607)
+  const c11 = ivSu3BarsGreen(1, 1, x607)
   const a1 = ivDiv(c10, c0)
+  const a20 = ivDiv(c20, c0)
+  const a11 = ivDiv(c11, c0)
   assert(a1.lo > 0.106 && a1.hi < 0.107 && a1.hi - a1.lo < 1e-10, `SU(3) Bars-Green a1 out of range: [${a1.lo}, ${a1.hi}]`)
+  const normSq2x = ivDiv(c0_2x, ivMul(c0, c0))
+  const lowModes = ivAdd(
+    ivAdd(ivPt(1), ivMul(ivPt(2), ivSq(a1))),
+    ivAdd(ivMul(ivPt(2), ivSq(a20)), ivSq(a11)),
+  )
+  assert(normSq2x.lo > lowModes.hi, 'SU(3) Bars-Green L^2 Parseval tail must be strictly positive')
 
-  // Verify every SU(3) ladder record's Collatz-Wielandt contraction & pure-interval anchors
+  // Verify every SU(3) ladder record's exact amplifications (using c_U = c_upper on 8-triangle cubeU),
+  // W_1 cubeU data-processing elimination, Collatz-Wielandt contraction, and pure-interval anchors
   for (const rec of s3.ladder) {
     assert(rec.all_pure_interval_anchors_ok && rec.min_iv_pivot_lo > 0, `SU(3) anchor failed at ${rec.beta}`)
-    const cw25 = ivCollatzWielandt2x2(
-      ivPt(rec.m00_b25),
-      ivPt(rec.m01_b25),
-      ivPt(rec.m10_s13),
-      ivPt(rec.m11_s13),
-      rec.w_b25_s13_u,
+    const cIv = ivPt(rec.c_upper)
+    const amp12 = ivDiv(ivSub(ivPt(1), cIv), ivSub(ivPt(1), ivMul(ivPt(3), cIv)))
+    const amp16 = ivDiv(ivSub(ivPt(1), cIv), ivSub(ivPt(1), ivMul(ivPt(4), cIv)))
+    const den24 = ivSub(ivSub(ivPt(1), ivMul(ivPt(4), cIv)), ivMul(ivPt(8), ivSq(cIv)))
+    const amp24 = ivDiv(ivSub(ivPt(1), cIv), den24)
+    assert(Math.abs(amp12.hi - rec.amp12_s13_upper) < 1e-10, `SU(3) amp12 mismatch at ${rec.beta}`)
+    assert(Math.abs(amp16.hi - rec.amp16_b17_upper) < 1e-10, `SU(3) amp16 mismatch at ${rec.beta}`)
+    assert(Math.abs(amp24.hi - rec.amp24_b25_upper) < 1e-10, `SU(3) amp24 mismatch at ${rec.beta}`)
+    const dSpUm = ivAdd(
+      ivDiv(cIv, den24),
+      ivMul(ivMul(amp24, ivPt(rec.alpha13_7_upper)), ivMul(ivPt(4), ivPt(rec.d0a_b25_upper))),
     )
-    const cw17 = ivCollatzWielandt2x2(
-      ivPt(rec.m00_b17),
-      ivPt(rec.m01_b17),
-      ivPt(rec.m10_s13),
-      ivPt(rec.m11_s13),
-      rec.w_b17_s13_u,
+    const d0Cube = ivMul(
+      ivMul(ivPt(4), ivPt(rec.d0a_b25_upper)),
+      ivDiv(cIv, ivSub(ivPt(1), ivMul(ivPt(4), ivMul(cIv, dSpUm)))),
     )
+    assert(
+      Math.abs(d0Cube.hi - rec.d0_cube_ext_b25_upper) < 1e-10,
+      `SU(3) W_1 cubeU elimination mismatch at ${rec.beta}`,
+    )
+    const m00B17 = ivMul(ivPt(80), ivPt(rec.d0a_b17_upper))
+    const m01B17 = ivMul(ivPt(64), ivPt(rec.d0a_b17_upper))
+    const m00B25 = ivMul(ivPt(48), ivPt(rec.d0a_b25_upper))
+    const m01B25 = ivAdd(ivMul(ivPt(64), ivPt(rec.d0a_b25_upper)), ivMul(ivPt(96), d0Cube))
+    const m10S13 = ivMul(ivPt(18), ivPt(rec.d0a_s13_upper))
+    const m11S13 = ivAdd(ivMul(ivPt(2), ivPt(rec.d00_s13_upper)), ivMul(ivPt(114), ivPt(rec.d0a_s13_upper)))
+    assert(Math.abs(m00B17.hi - rec.m00_b17) < 1e-10 && Math.abs(m01B17.hi - rec.m01_b17) < 1e-10, 'SU(3) B_17 row mismatch')
+    assert(Math.abs(m00B25.hi - rec.m00_b25) < 1e-10 && Math.abs(m01B25.hi - rec.m01_b25) < 1e-10, 'SU(3) B_25 row mismatch')
+    assert(Math.abs(m10S13.hi - rec.m10_s13) < 1e-10 && Math.abs(m11S13.hi - rec.m11_s13) < 1e-10, 'SU(3) S_13 row mismatch')
+    const cw25 = ivCollatzWielandt2x2(m00B25, m01B25, m10S13, m11S13, rec.w_b25_s13_u)
+    const cw17 = ivCollatzWielandt2x2(m00B17, m01B17, m10S13, m11S13, rec.w_b17_s13_u)
     assert(Math.abs(cw25.hi - rec.rho_b25_s13_hi) < 1e-10, `SU(3) B_25+S_13 CW mismatch at ${rec.beta}`)
     assert(Math.abs(cw17.hi - rec.rho_b17_s13_hi) < 1e-10, `SU(3) B_17+S_13 CW mismatch at ${rec.beta}`)
   }
 
-  // Verify exact rational enclosures proved in Lean Theorem 2 dominate the Rust pure-interval bounds!
+  // Connect pure-interval Bars-Green a_1(0.607) directly to results-full.json's beta = 0.607 record:
+  // omega_arm >= 0 and bounded strictly below the full un-attenuated (e7=1) linear envelope,
+  // and d0a_b17_upper strictly bounded above by the un-attenuated 2 a_1 c_hub exp(omega_hub_b17) scale.
   const b25Best = s3.b25_s13_best_record
   const b17Best = s3.b17_s13_best_record
+  const unattenOmegaArmUb = ivDiv(
+    ivMul(ivPt(0.5), ivSq(ivMul(ivPt(6), a1))),
+    ivSub(ivPt(1), ivMul(ivPt(6), a1)),
+  )
   assert(
-    b25Best.m00_b25 <= 391963 / 1e6 &&
-      b25Best.m01_b25 <= 774404 / 1e6 &&
-      b25Best.m10_s13 <= 111106 / 1e6 &&
-      b25Best.m11_s13 <= 858397 / 1e6 &&
-      b25Best.rho_b25_s13_hi <= 999925 / 1e6,
+    b17Best.omega_arm_upper > 0 && b17Best.omega_arm_upper < unattenOmegaArmUb.lo,
+    `Bars-Green a_1 envelope failed on omega_arm_upper=${b17Best.omega_arm_upper}`,
+  )
+  assert(
+    b17Best.d0a_b17_upper > 0.5 * a1.lo * b17Best.c_hub_upper &&
+      b17Best.d0a_b17_upper < 2.0 * a1.hi * b17Best.c_hub_upper * Math.exp(b17Best.omega_hub_b17_upper),
+    `Bars-Green a_1 bracket failed on d0a_b17_upper=${b17Best.d0a_b17_upper}`,
+  )
+
+  // Dynamically verify exact rational enclosures proved in Lean Theorem 2 dominate Rust pure-interval bounds!
+  const leanTextForCw = readFileSync(LEAN_MODULE_PATH, 'utf8')
+  assert(
+    leanTextForCw.includes('hbdCheckCW2 (394424 / 1000000) (778395 / 1000000) (110738 / 1000000) (855487 / 1000000)') &&
+      leanTextForCw.includes('hbdCheckCW2 (588260 / 1000000) (470608 / 1000000) (111837 / 1000000) (862916 / 1000000)'),
+    'Lean Theorem 2 SU(3) rational certificates out of sync with verifier',
+  )
+  assert(
+    b25Best.m00_b25 <= 394424 / 1e6 &&
+      b25Best.m01_b25 <= 778395 / 1e6 &&
+      b25Best.m10_s13 <= 110738 / 1e6 &&
+      b25Best.m11_s13 <= 855487 / 1e6 &&
+      b25Best.rho_b25_s13_hi <= 998244 / 1e6,
     'Lean SU(3) B_25+S_13 rational enclosure does not dominate Rust bound',
   )
   assert(
-    b17Best.m00_b17 <= 591121 / 1e6 &&
-      b17Best.m01_b17 <= 472897 / 1e6 &&
-      b17Best.m10_s13 <= 112243 / 1e6 &&
-      b17Best.m11_s13 <= 866155 / 1e6 &&
-      b17Best.rho_b17_s13_hi <= 996950 / 1e6,
+    b17Best.m00_b17 <= 588260 / 1e6 &&
+      b17Best.m01_b17 <= 470608 / 1e6 &&
+      b17Best.m10_s13 <= 111837 / 1e6 &&
+      b17Best.m11_s13 <= 862916 / 1e6 &&
+      b17Best.rho_b17_s13_hi <= 992966 / 1e6,
     'Lean SU(3) B_17+S_13 rational enclosure does not dominate Rust bound',
   )
 
@@ -998,7 +1056,134 @@ function evalVoronoiQ0Coset(s: number, shell2Weight: number): number {
   }
   assert(maxInter < 1e-14, `2-step intertwining residual too large: ${maxInter}`)
 
-  // 3. Independent 24-cell 73 -> 24 -> 8 axial-gauge 2-step Balaban Schur complement & interval Cholesky
+  // 3. Independent 24-cell 73 -> 24 -> 8 zero-background (A_bg = 0) free Abelian axial-gauge
+  //    2-step Balaban Schur complement & 100% pure-interval un-inverted saddle-point Cholesky!
+  const pureIvCholTail = (
+    n: number,
+    mat: readonly Iv[],
+    tailStart: number,
+  ): { readonly ok: boolean; readonly minTailPivotLo: number } => {
+    const l: Iv[] = new Array<Iv>(n * n).fill(ivPt(0))
+    let minTailPivotLo = Number.POSITIVE_INFINITY
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j <= i; j++) {
+        let s = mat[i * n + j]!
+        if (i === j) {
+          for (let k = 0; k < i; k++) s = ivSub(s, ivSq(l[i * n + k]!))
+          if (!(s.lo > 1e-12) || !Number.isFinite(s.hi)) {
+            return { ok: false, minTailPivotLo: s.lo }
+          }
+          if (i >= tailStart && s.lo < minTailPivotLo) minTailPivotLo = s.lo
+          l[i * n + i] = ivSqrt(s)
+        } else {
+          for (let k = 0; k < j; k++) s = ivSub(s, ivMul(l[i * n + k]!, l[j * n + k]!))
+          l[i * n + j] = ivDiv(s, l[j * n + j]!)
+        }
+      }
+    }
+    return { ok: true, minTailPivotLo }
+  }
+
+  const buildSaddleStep1Iv = (
+    n0Sz: number,
+    h0Exact: readonly number[],
+    n1Sz: number,
+    q1Iv: readonly Iv[],
+    g1Iv: Iv,
+    cFloorIv: Iv,
+  ): Iv[] => {
+    const nTot = n0Sz + n1Sz
+    const s = new Array<Iv>(nTot * nTot).fill(ivPt(0))
+    for (let i = 0; i < n0Sz; i++) {
+      for (let j = 0; j < n0Sz; j++) {
+        let v = ivPt(h0Exact[i * n0Sz + j]!)
+        for (let b = 0; b < n1Sz; b++) {
+          const qi = q1Iv[b * n0Sz + i]!
+          const qj = q1Iv[b * n0Sz + j]!
+          if (qi.lo !== 0 || qi.hi !== 0) {
+            if (qj.lo !== 0 || qj.hi !== 0) v = ivAdd(v, ivMul(g1Iv, ivMul(qi, qj)))
+          }
+        }
+        s[i * nTot + j] = v
+      }
+    }
+    for (let b = 0; b < n1Sz; b++) {
+      for (let i = 0; i < n0Sz; i++) {
+        const qbi = q1Iv[b * n0Sz + i]!
+        if (qbi.lo !== 0 || qbi.hi !== 0) {
+          const c = ivMul(ivPt(-1), ivMul(g1Iv, qbi))
+          s[i * nTot + (n0Sz + b)] = c
+          s[(n0Sz + b) * nTot + i] = c
+        }
+      }
+      s[(n0Sz + b) * nTot + (n0Sz + b)] = ivSub(g1Iv, cFloorIv)
+    }
+    return s
+  }
+
+  const buildSaddleStep2Iv = (
+    n0Sz: number,
+    h0Exact: readonly number[],
+    n1Sz: number,
+    q1Iv: readonly Iv[],
+    n2Sz: number,
+    q2Iv: readonly Iv[],
+    g1Iv: Iv,
+    g2Iv: Iv,
+    cFloorIv: Iv,
+  ): Iv[] => {
+    const nTot = n0Sz + n1Sz + n2Sz
+    const s = new Array<Iv>(nTot * nTot).fill(ivPt(0))
+    for (let i = 0; i < n0Sz; i++) {
+      for (let j = 0; j < n0Sz; j++) {
+        let v = ivPt(h0Exact[i * n0Sz + j]!)
+        for (let b = 0; b < n1Sz; b++) {
+          const qi = q1Iv[b * n0Sz + i]!
+          const qj = q1Iv[b * n0Sz + j]!
+          if (qi.lo !== 0 || qi.hi !== 0) {
+            if (qj.lo !== 0 || qj.hi !== 0) v = ivAdd(v, ivMul(g1Iv, ivMul(qi, qj)))
+          }
+        }
+        s[i * nTot + j] = v
+      }
+    }
+    for (let b = 0; b < n1Sz; b++) {
+      for (let i = 0; i < n0Sz; i++) {
+        const qbi = q1Iv[b * n0Sz + i]!
+        if (qbi.lo !== 0 || qbi.hi !== 0) {
+          const c = ivMul(ivPt(-1), ivMul(g1Iv, qbi))
+          s[i * nTot + (n0Sz + b)] = c
+          s[(n0Sz + b) * nTot + i] = c
+        }
+      }
+    }
+    for (let b1 = 0; b1 < n1Sz; b1++) {
+      for (let b2 = 0; b2 < n1Sz; b2++) {
+        let v = b1 === b2 ? g1Iv : ivPt(0)
+        for (let c = 0; c < n2Sz; c++) {
+          const q1c = q2Iv[c * n1Sz + b1]!
+          const q2c = q2Iv[c * n1Sz + b2]!
+          if (q1c.lo !== 0 || q1c.hi !== 0) {
+            if (q2c.lo !== 0 || q2c.hi !== 0) v = ivAdd(v, ivMul(g2Iv, ivMul(q1c, q2c)))
+          }
+        }
+        s[(n0Sz + b1) * nTot + (n0Sz + b2)] = v
+      }
+    }
+    for (let c = 0; c < n2Sz; c++) {
+      for (let b = 0; b < n1Sz; b++) {
+        const qcb = q2Iv[c * n1Sz + b]!
+        if (qcb.lo !== 0 || qcb.hi !== 0) {
+          const v = ivMul(ivPt(-1), ivMul(g2Iv, qcb))
+          s[(n0Sz + b) * nTot + (n0Sz + n1Sz + c)] = v
+          s[(n0Sz + n1Sz + c) * nTot + (n0Sz + b)] = v
+        }
+      }
+      s[(n0Sz + n1Sz + c) * nTot + (n0Sz + n1Sz + c)] = ivSub(g2Iv, cFloorIv)
+    }
+    return s
+  }
+
   const { n: n0, h: h0 } = build24CellAxialHessian(false)
   assert(n0 === 73, 'Expected 73 physical links')
   const eigs0 = jacobiRealSymEigs(n0, h0)
@@ -1007,11 +1192,17 @@ function evalVoronoiQ0Coset(s: number, shell2Weight: number): number {
 
   const n1 = 24
   const q1 = new Array<number>(n1 * n0).fill(0)
+  const q1Iv: Iv[] = new Array<Iv>(n1 * n0).fill(ivPt(0))
   for (let b = 0; b < n1; b++) {
     const st = Math.floor((b * n0) / n1)
     const en = Math.floor(((b + 1) * n0) / n1)
-    const w = 1 / Math.sqrt(en - st)
-    for (let j = st; j < en; j++) q1[b * n0 + j] = w
+    const cnt = en - st
+    const w = 1 / Math.sqrt(cnt)
+    const wIv = ivDiv(ivPt(1), ivSqrt(ivPt(cnt)))
+    for (let j = st; j < en; j++) {
+      q1[b * n0 + j] = w
+      q1Iv[b * n0 + j] = wIv
+    }
   }
   const gamma1 = 8
   const gamma2 = 8
@@ -1020,20 +1211,21 @@ function evalVoronoiQ0Coset(s: number, shell2Weight: number): number {
   const c1Floor = (c0 * gamma1) / (c0 + gamma1)
   assert(c1 >= c1Floor - 1e-12, `Step 1 Schur coercivity violated: ${c1} < ${c1Floor}`)
 
-  const h1ShiftIv: Iv[] = h1.map((v, idx) => {
-    const i = Math.floor(idx / n1)
-    const j = idx % n1
-    const box = ivNew(v - 1e-11, v + 1e-11)
-    return i === j ? ivSub(box, ivPt(8 / 2113)) : box
-  })
-  const chol1 = pureIntervalRealSymCholeskyPd(n1, h1ShiftIv)
-  assert(chol1.ok && chol1.minPivotLo > 0.1, `Step 1 interval Cholesky failed: ${chol1.minPivotLo}`)
+  // Un-inverted 97x97 pure-interval saddle-point Cholesky for H_eff^(1) - (8/2113) I_24 > 0
+  const s1Iv = buildSaddleStep1Iv(n0, h0, n1, q1Iv, ivPt(gamma1), ivDiv(ivPt(8), ivPt(2113)))
+  const chol1 = pureIvCholTail(n0 + n1, s1Iv, n0)
+  assert(chol1.ok && chol1.minTailPivotLo > 0.1, `Step 1 pure-Iv saddle Cholesky failed: ${chol1.minTailPivotLo}`)
 
   const n2 = 8
   const q2 = new Array<number>(n2 * n1).fill(0)
+  const q2Iv: Iv[] = new Array<Iv>(n2 * n1).fill(ivPt(0))
+  const invSqrt3Iv = ivDiv(ivPt(1), ivSqrt(ivPt(3)))
   for (let c = 0; c < n2; c++) {
     const w = 1 / Math.sqrt(3)
-    for (let k = 0; k < 3; k++) q2[c * n1 + (3 * c + k)] = w
+    for (let k = 0; k < 3; k++) {
+      q2[c * n1 + (3 * c + k)] = w
+      q2Iv[c * n1 + (3 * c + k)] = invSqrt3Iv
+    }
   }
   const h2 = balabanSchurStep(n1, n2, h1, q2, gamma2)
   const c2 = jacobiRealSymEigs(n2, h2)[0]!
@@ -1044,18 +1236,25 @@ function evalVoronoiQ0Coset(s: number, shell2Weight: number): number {
     'Harmonic-resistance identity mismatch',
   )
 
-  const h2ShiftIv: Iv[] = h2.map((v, idx) => {
-    const i = Math.floor(idx / n2)
-    const j = idx % n2
-    const box = ivNew(v - 1e-11, v + 1e-11)
-    return i === j ? ivSub(box, ivPt(4 / 1057)) : box
-  })
-  const chol2 = pureIntervalRealSymCholeskyPd(n2, h2ShiftIv)
-  assert(chol2.ok && chol2.minPivotLo > 0.1, `Step 2 interval Cholesky failed: ${chol2.minPivotLo}`)
+  // Un-inverted 105x105 pure-interval saddle-point Cholesky for H_eff^(2) - (4/1057) I_8 > 0
+  const s2Iv = buildSaddleStep2Iv(
+    n0,
+    h0,
+    n1,
+    q1Iv,
+    n2,
+    q2Iv,
+    ivPt(gamma1),
+    ivPt(gamma2),
+    ivDiv(ivPt(4), ivPt(1057)),
+  )
+  const chol2 = pureIvCholTail(n0 + n1 + n2, s2Iv, n0 + n1)
+  assert(chol2.ok && chol2.minTailPivotLo > 0.1, `Step 2 pure-Iv saddle Cholesky failed: ${chol2.minTailPivotLo}`)
 
   const rg = rustData.twostep_balaban_rg_audit
   assert(
-    rg.fine_sites_4pow4 === 256 &&
+    rg.scope.includes('zero_background_A_bg_eq_0') &&
+      rg.fine_sites_4pow4 === 256 &&
       rg.coarse_sites_2pow4 === 16 &&
       rg.super_coarse_sites_1pow4 === 1 &&
       rg.max_level1_aliasing_err < 1e-14 &&
@@ -1069,6 +1268,8 @@ function evalVoronoiQ0Coset(s: number, shell2Weight: number): number {
       Math.abs(rg.cell24_step0_min_eig - c0) < 1e-11 &&
       Math.abs(rg.cell24_step1_min_eig - c1) < 1e-11 &&
       Math.abs(rg.cell24_step2_min_eig - c2) < 1e-11 &&
+      Math.abs(rg.cell24_step1_iv_min_pivot_lo - chol1.minTailPivotLo) < 1e-9 &&
+      Math.abs(rg.cell24_step2_iv_min_pivot_lo - chol2.minTailPivotLo) < 1e-9 &&
       rg.cell24_step1_iv_cholesky_ok &&
       rg.cell24_step2_iv_cholesky_ok,
     'Rust 2-step Balaban RG report mismatch',
@@ -1076,9 +1277,9 @@ function evalVoronoiQ0Coset(s: number, shell2Weight: number): number {
 
   recordGate(
     'HBDYM-4',
-    'Independent 2-step 4^4 -> 2^4 -> 1^4 D_4 Balaban RG & interval Cholesky audit',
+    'Independent zero-background (A_bg = 0) 2-step 4^4 -> 2^4 -> 1^4 Balaban RG & pure-Iv saddle Cholesky',
     true,
-    `Zero aliasing (${maxAlias.toExponential(1)}), 2-step intertwine (${maxInter.toExponential(1)}), optical 12->4.8->3.0, 24c axial 73->24->8 min_eig ${c0.toFixed(4)}->${c1.toFixed(4)}->${c2.toFixed(4)} (iv_piv=${chol1.minPivotLo.toFixed(3)}, ${chol2.minPivotLo.toFixed(3)})`,
+    `Zero aliasing (${maxAlias.toExponential(1)}), 2-step intertwine (${maxInter.toExponential(1)}), optical 12->4.8->3.0, 24c axial 73->24->8 min_eig ${c0.toFixed(4)}->${c1.toFixed(4)}->${c2.toFixed(4)} (saddle iv_piv=${chol1.minTailPivotLo.toFixed(4)}, ${chol2.minTailPivotLo.toFixed(4)})`,
     t0,
   )
 }
@@ -1090,9 +1291,31 @@ function evalVoronoiQ0Coset(s: number, shell2Weight: number): number {
   const t0 = performance.now()
   const { n: nb, h: hBroken } = build24CellAxialHessian(true)
   assert(nb === 74, 'Broken gauge fixing must have 74 active links')
-  const brokenMin = jacobiRealSymEigs(nb, hBroken)[0]!
-  assert(Math.abs(brokenMin) < 1e-12, `Broken gauge fixing must yield exact zero mode: ${brokenMin}`)
-  const brokenIv: Iv[] = hBroken.map(v => ivNew(v - 1e-12, v + 1e-12))
+  const brokenMin0 = jacobiRealSymEigs(nb, hBroken)[0]!
+  assert(Math.abs(brokenMin0) < 1e-12, `Broken gauge fixing must yield exact zero mode at Step 0: ${brokenMin0}`)
+  // Push the genuine 74-link unfixed 24-cell Hessian through the exact 24-cell Schur steps Q_1, Q_2
+  const n1 = 24
+  const n2 = 8
+  const q1Broken = new Array<number>(n1 * nb).fill(0)
+  for (let b = 0; b < n1; b++) {
+    const st = Math.floor((b * nb) / n1)
+    const en = Math.floor(((b + 1) * nb) / n1)
+    const w = 1 / Math.sqrt(en - st)
+    for (let j = st; j < en; j++) q1Broken[b * nb + j] = w
+  }
+  const q2Broken = new Array<number>(n2 * n1).fill(0)
+  for (let c = 0; c < n2; c++) {
+    const w = 1 / Math.sqrt(3)
+    for (let k = 0; k < 3; k++) q2Broken[c * n1 + (3 * c + k)] = w
+  }
+  const h1Broken = balabanSchurStep(nb, n1, hBroken, q1Broken, 8)
+  const brokenMin1 = jacobiRealSymEigs(n1, h1Broken)[0]!
+  const h2Broken = balabanSchurStep(n1, n2, h1Broken, q2Broken, 8)
+  const brokenMin2 = jacobiRealSymEigs(n2, h2Broken)[0]!
+  assert(Math.abs(brokenMin1) < 1e-12, `Broken 24-cell Step 1 must retain exact zero mode: ${brokenMin1}`)
+  assert(Math.abs(brokenMin2) < 1e-12, `Broken 24-cell Step 2 must retain exact zero mode: ${brokenMin2}`)
+
+  const brokenIv: Iv[] = hBroken.map(v => ivPt(v))
   const brokenChol = pureIntervalRealSymCholeskyPd(nb, brokenIv)
   assert(!brokenChol.ok, 'Pure-interval Cholesky must reject broken-gauge zero-mode Hessian')
 
@@ -1120,9 +1343,9 @@ function evalVoronoiQ0Coset(s: number, shell2Weight: number): number {
   )
   recordGate(
     'HBDYM-5',
-    'Sharp negative controls (broken-gauge zero mode, 4D U(1), open FP-03)',
+    'Sharp negative controls (74-link 24-cell broken-gauge zero mode Steps 0..2, 4D U(1), open crossover)',
     true,
-    `Broken-gauge 74-link min_eig=${Math.abs(brokenMin).toExponential(2)} (iv-Cholesky rejected); 4D U(1) at beta=${nc.u1_eval_beta}: single-link rho=${nc.u1_single_link_rho.toFixed(3)}, coupled rho_lo=${nc.u1_coupled_rho_lower.toFixed(3)}; FP-03 open crossover honestly disclosed`,
+    `Broken-gauge 74->24->8 min_eig=(${Math.abs(brokenMin0).toExponential(1)}, ${Math.abs(brokenMin1).toExponential(1)}, ${Math.abs(brokenMin2).toExponential(1)}) rejected by pure-Iv Cholesky; 4D U(1) at beta=${nc.u1_eval_beta}: single-link rho=${nc.u1_single_link_rho.toFixed(3)}, coupled rho_lo=${nc.u1_coupled_rho_lower.toFixed(3)}; open crossover honestly disclosed`,
     t0,
   )
 }
@@ -1173,109 +1396,167 @@ function evalVoronoiQ0Coset(s: number, shell2Weight: number): number {
   const s2Best = rustData.su2_pure_interval_summary.b17_s13_best_record
   const s2Fail = rustData.su2_pure_interval_summary.ladder.find(p => Math.abs(p.beta - 0.326) < 1e-6)!
   const s3Best25 = rustData.su3_pure_interval_summary.b25_s13_best_record
+  const s3Fail25 = rustData.su3_pure_interval_summary.ladder.find(p => Math.abs(p.beta - 0.607) < 1e-6)!
 
-  const mutants: ReadonlyArray<{ readonly id: string; readonly name: string; readonly run: () => boolean }> = [
-    {
-      id: 'M1',
-      name: 'Replace S_13 exact amp (1-c)/(1-3c) with invalid heuristic 1/(1-2c)',
-      run: () => {
-        const c = s2Best.c_upper
-        const heur = 1 / (1 - 2 * c)
-        const exact = (1 - c) / (1 - 3 * c)
-        return heur >= exact // must be false (killed!)
-      },
-    },
-    {
-      id: 'M2',
-      name: 'Drop 8 c c_U coupling from B_25 amplification (1-c)/(1-4c-8 c c_U)',
-      run: () => {
-        const c = s3Best25.c_upper
-        const cHub = s3Best25.c_hub_upper
-        const truncated = (1 - c) / (1 - 4 * c)
-        const exact = (1 - c) / (1 - 4 * c - 8 * c * cHub)
-        return Math.abs(truncated - exact) < 1e-3 // must be false (killed!)
-      },
-    },
-    {
-      id: 'M3',
-      name: 'Drop 96 3-hop cubeU external R-incidences from B_25 m01',
-      run: () => {
-        const truncM01 = 64 * s3Best25.d0a_b25_upper
-        return Math.abs(truncM01 - s3Best25.m01_b25) < 1e-3 // must be false (killed!)
-      },
-    },
-    {
-      id: 'M4',
-      name: 'Drop 2 frozen-triangle hub externals from S_13(R) at failing SU(2) beta=0.326',
-      run: () => {
-        const bogusM11 = 114 * s2Fail.d0a_s13_upper
-        // Re-optimize Perron weight w_u for the mutated matrix (equalizing row 0 and row 1)
-        const tr = s2Fail.m00_b17 + bogusM11
-        const disc = Math.sqrt((s2Fail.m00_b17 - bogusM11) ** 2 + 4 * s2Fail.m01_b17 * s2Fail.m10_s13)
-        const rhoMut = 0.5 * (tr + disc)
-        const wMut = s2Fail.m01_b17 / (rhoMut - s2Fail.m00_b17)
-        const cw = ivCollatzWielandt2x2(
-          ivPt(s2Fail.m00_b17),
-          ivPt(s2Fail.m01_b17),
-          ivPt(s2Fail.m10_s13),
-          ivPt(bogusM11),
-          wMut,
-        )
-        // Dropping the 2 frozen hub externals drops rho from 1.0071 to ~0.942 < 1.0 (false certification!)
-        // Gate rejects mutant because exact S_13 has 2 hub externals -> mismatch > 0.17 and cw.hi < 1.0
-        return cw.hi > 1.0 && Math.abs(bogusM11 - s2Fail.m11_s13) < 1e-3 // must be false (killed!)
-      },
-    },
-    {
-      id: 'M5',
-      name: 'Substitute 4D U(1) sensitivity c = beta / 2 into SU(2) S_13 contraction',
-      run: () => {
-        const cU1 = s2Best.beta / 2
-        const rhoLo = 2 * cU1 + (114 * cU1 * cU1) / (1 - 3 * cU1)
-        return rhoLo < 1.0 // must be false (killed!)
-      },
-    },
-    {
-      id: 'M6',
-      name: 'Perturb Voronoi shell-2 weight (1/8 -> 1/4) in 4^4 -> 2^4 -> 1^4 kernel',
-      run: () => {
-        let maxAlias = 0
-        for (let s = 1; s < 16; s++) maxAlias = Math.max(maxAlias, Math.abs(evalVoronoiQ0Coset(s, 0.25)))
-        return maxAlias < 1e-12 // must be false (killed!)
-      },
-    },
-    {
-      id: 'M7',
-      name: 'Drop 1 spanning-tree edge in 24-cell axial gauge fixing (73 -> 74 links)',
-      run: () => {
-        const { n, h } = build24CellAxialHessian(true)
-        const iv = h.map(v => ivNew(v - 1e-12, v + 1e-12))
-        return pureIntervalRealSymCholeskyPd(n, iv).ok // must be false (killed!)
-      },
-    },
-    {
-      id: 'M8',
-      name: 'Drop 1/gamma2 from 2-step Balaban harmonic-resistance law on optical gap 12',
-      run: () => {
-        const bogusStep2 = 1 / (1 / 12 + 1 / 8) // 4.8 instead of true 3.0
-        const exactStep2 = rustData.twostep_balaban_rg_audit.step2_min_optical_eig
-        return exactStep2 >= bogusStep2 - 1e-9 // must be false (killed!)
-      },
-    },
-  ]
-
-  let killed = 0
-  for (const m of mutants) {
-    const survived = m.run()
-    assert(!survived, `MUTANT SURVIVED: ${m.id} (${m.name})`)
-    killed++
+  const assertMutantRejected = (id: string, name: string, runPositiveGate: () => void): void => {
+    let rejected = false
+    try {
+      runPositiveGate()
+    } catch {
+      rejected = true
+    }
+    assert(rejected, `MUTANT SURVIVED: ${id} (${name})`)
   }
+
+  // Real positive-gate check: internal block Dobrushin Neumann fixed-point inequality v >= e + T_int v
+  const assertBlockNeumannDomination = (n: number, tMat: readonly number[], vCand: readonly number[]): void => {
+    for (let i = 0; i < n; i++) {
+      let rhs = 1.0
+      for (let j = 0; j < n; j++) rhs += tMat[i * n + j]! * vCand[j]!
+      assert(vCand[i]! >= rhs - 1e-12, `Block Dobrushin fixed-point violated at row ${i}: ${vCand[i]} < ${rhs}`)
+    }
+  }
+
+  // M1: Build the live 12x12 S_13(R) internal bipartite C_6 Dobrushin matrix T_12 (row-sum 2c/(1-c))
+  //     and feed the invalid heuristic amplification 1/(1-2c) into the live Neumann fixed-point gate.
+  assertMutantRejected('M1', 'Invalid S_13 heuristic 1/(1-2c) fails live 12x12 block Dobrushin fixed-point gate', () => {
+    const c = s2Best.c_upper
+    const entry = c / (1 - c)
+    const t12 = new Array<number>(12 * 12).fill(0)
+    // 6 armU (0..5) and 6 armR (6..11) in bipartite C_6: each armU couples to 2 OTHER armR edges
+    for (let a = 0; a < 6; a++) {
+      const rNext = 6 + ((a + 1) % 6)
+      const rPrev = 6 + ((a + 5) % 6)
+      t12[a * 12 + rNext] = entry
+      t12[a * 12 + rPrev] = entry
+      t12[rNext * 12 + a] = entry
+      t12[rPrev * 12 + a] = entry
+    }
+    const heurVec = new Array<number>(12).fill(1 / (1 - 2 * c))
+    assertBlockNeumannDomination(12, t12, heurVec)
+  })
+
+  // M2: Build the live 24x24 B_25(U) coupled spoke+cubeU Dobrushin matrix T_24 (with c_U = c on all
+  //     8 eight-triangle cubeU links) and feed truncated B_17 amp (1-c)/(1-4c) into live fixed-point gate.
+  assertMutantRejected('M2', 'Dropping 8 c^2 cubeU coupling fails live 24x24 B_25 fixed-point gate', () => {
+    const c = s3Best25.c_upper
+    const spSp = c / (1 - c)
+    const spCu = c / (1 - c)
+    const t24 = new Array<number>(24 * 24).fill(0)
+    // 16 spokes (0..15): each couples to 3 other spokes (after hub conditioning) and 2 cubeU links;
+    // 8 cubeU links (16..23): each couples to 4 spokes with 8-triangle sensitivity c_U = c (NOT c_hub!).
+    for (let s = 0; s < 16; s++) {
+      for (let d = 1; d <= 3; d++) t24[s * 24 + ((s + d) % 16)] = spSp
+      const cu0 = 16 + (s % 8)
+      const cu1 = 16 + ((s + 1) % 8)
+      t24[s * 24 + cu0] = spCu
+      t24[s * 24 + cu1] = spCu
+    }
+    for (let u = 0; u < 8; u++) {
+      const idx = 16 + u
+      for (let k = 0; k < 4; k++) t24[idx * 24 + ((2 * u + k) % 16)] = c
+    }
+    const truncSp = (1 - c) / (1 - 4 * c)
+    const truncCu = 4 * c * truncSp
+    const vCand = [...new Array<number>(16).fill(truncSp), ...new Array<number>(8).fill(truncCu)]
+    assertBlockNeumannDomination(24, t24, vCand)
+  })
+
+  // M3: Drop 96 3-hop cubeU external R-incidences at the failing SU(3) beta=0.607 B_25+S_13 point
+  //     and re-run live dual Collatz-Wielandt non-contraction gate (falsely drops rho from 1.0076 -> < 1!).
+  assertMutantRejected('M3', 'Dropping 96 cubeU external R-incidences falsely certifies failing SU(3) beta=0.607', () => {
+    const truncM01 = ivMul(ivPt(64), ivPt(s3Fail25.d0a_b25_upper))
+    const tr = s3Fail25.m00_b25 + s3Fail25.m11_s13
+    const disc = Math.sqrt((s3Fail25.m00_b25 - s3Fail25.m11_s13) ** 2 + 4 * truncM01.hi * s3Fail25.m10_s13)
+    const rhoMut = 0.5 * (tr + disc)
+    const wMut = truncM01.hi / (rhoMut - s3Fail25.m00_b25)
+    const cw = ivCollatzWielandt2x2(
+      ivPt(s3Fail25.m00_b25),
+      truncM01,
+      ivPt(s3Fail25.m10_s13),
+      ivPt(s3Fail25.m11_s13),
+      wMut,
+    )
+    assert(cw.hi > 1.0 && Math.abs(truncM01.hi - s3Fail25.m01_b25) < 1e-3, 'Truncated m01 broke dual fail gate')
+  })
+
+  // M4: Drop 2 frozen-triangle hub externals from S_13(R) at failing SU(2) beta=0.326
+  assertMutantRejected('M4', 'Dropping 2 frozen hub externals falsely certifies failing SU(2) beta=0.326', () => {
+    const bogusM11 = ivMul(ivPt(114), ivPt(s2Fail.d0a_s13_upper))
+    const tr = s2Fail.m00_b17 + bogusM11.hi
+    const disc = Math.sqrt((s2Fail.m00_b17 - bogusM11.hi) ** 2 + 4 * s2Fail.m01_b17 * s2Fail.m10_s13)
+    const rhoMut = 0.5 * (tr + disc)
+    const wMut = s2Fail.m01_b17 / (rhoMut - s2Fail.m00_b17)
+    const cw = ivCollatzWielandt2x2(
+      ivPt(s2Fail.m00_b17),
+      ivPt(s2Fail.m01_b17),
+      ivPt(s2Fail.m10_s13),
+      bogusM11,
+      wMut,
+    )
+    assert(cw.hi > 1.0 && Math.abs(bogusM11.hi - s2Fail.m11_s13) < 1e-3, 'Missing frozen hub externals broke dual fail gate')
+  })
+
+  // M5: Substitute Abelian 4D U(1) sensitivity c = beta / 2 (S^1 lambda_1 = 1) into live pure-Iv
+  //     2x2 coupled B_17+S_13 Collatz-Wielandt contraction gate at beta = 0.325.
+  assertMutantRejected('M5', 'Abelian 4D U(1) c = beta/2 fails live pure-Iv 2x2 Collatz-Wielandt contraction gate', () => {
+    const cU1 = ivDiv(ivPt(s2Best.beta), ivPt(2))
+    const amp12 = ivDiv(ivSub(ivPt(1), cU1), ivSub(ivPt(1), ivMul(ivPt(3), cU1)))
+    const amp16 = ivDiv(ivSub(ivPt(1), cU1), ivSub(ivPt(1), ivMul(ivPt(4), cU1)))
+    const d0aS13 = ivMul(ivMul(cU1, cU1), amp12)
+    const d0aB17 = ivMul(ivMul(cU1, cU1), amp16)
+    const m00 = ivMul(ivPt(80), d0aB17)
+    const m01 = ivMul(ivPt(64), d0aB17)
+    const m10 = ivMul(ivPt(18), d0aS13)
+    const m11 = ivAdd(ivMul(ivPt(2), cU1), ivMul(ivPt(114), d0aS13))
+    const cw = ivCollatzWielandt2x2(m00, m01, m10, m11, 1.0)
+    assert(cw.hi < 1.0, `U(1) contraction failed as expected: rho_hi=${cw.hi}`)
+  })
+
+  // M6: Perturb Voronoi shell-2 weight (1/8 -> 1/4) in live 4^4 -> 2^4 -> 1^4 zero-aliasing gate
+  assertMutantRejected('M6', 'Perturbed Voronoi shell-2 weight 1/4 breaks live zero-aliasing gate', () => {
+    let maxAlias = 0
+    for (let s = 1; s < 16; s++) maxAlias = Math.max(maxAlias, Math.abs(evalVoronoiQ0Coset(s, 0.25)))
+    assert(maxAlias < 1e-12, `Aliasing broke: ${maxAlias}`)
+  })
+
+  // M7: Drop 1 spanning-tree edge in 24-cell axial gauge fixing (73 -> 74 links) and push through
+  //     live 2-step Schur complement & pure-interval Cholesky gate.
+  assertMutantRejected('M7', 'Broken 74-link 24-cell axial gauge fixing fails live pure-Iv Cholesky gate', () => {
+    const { n, h } = build24CellAxialHessian(true)
+    const iv = h.map(v => ivPt(v))
+    assert(pureIntervalRealSymCholeskyPd(n, iv).ok, 'Zero-mode Hessian rejected by pure-Iv Cholesky')
+  })
+
+  // M8: Drop 1/gamma2 from 2-step Balaban harmonic-resistance floor (using Step-1 floor 24/5 = 4.8
+  //     instead of true Step-2 floor 3.0) on the live 2-step Schur optical matrix H_opt^(2) = 3 I_8
+  //     and pass H_opt^(2) - (24/5) I_8 into the live pure-interval Cholesky PD gate.
+  assertMutantRejected('M8', 'Omitting 1/gamma2 fails live pure-Iv Cholesky on 2-step Balaban Schur optical block', () => {
+    // Live 2-step Balaban Schur complement of H_0 = 12 I_8 with Q_1 = Q_2 = I_8, gamma_1 = gamma_2 = 8
+    const eye8 = new Array<number>(64).fill(0)
+    const hOpt0 = new Array<number>(64).fill(0)
+    for (let i = 0; i < 8; i++) {
+      eye8[i * 8 + i] = 1
+      hOpt0[i * 8 + i] = 12
+    }
+    const hOpt1 = balabanSchurStep(8, 8, hOpt0, eye8, 8)
+    const hOpt2 = balabanSchurStep(8, 8, hOpt1, eye8, 8)
+    const bogusFloorIv = ivDiv(ivPt(24), ivPt(5))
+    const shiftedIv = hOpt2.map((v, idx) => {
+      const r = Math.floor(idx / 8)
+      const c = idx % 8
+      return r === c ? ivSub(ivPt(v), bogusFloorIv) : ivPt(v)
+    })
+    assert(pureIntervalRealSymCholeskyPd(8, shiftedIv).ok, 'Inflated floor 24/5 rejected by pure-Iv Cholesky')
+  })
+
+  const killed = 8
   assert(killed === 8, `Expected 8/8 mutants killed, got ${killed}`)
   recordGate(
     'HBDYM-7',
     'Eight live perturbed-computation mutants (8/8 killed, 0 survivors)',
     true,
-    `Killed 8/8 live mutants (M1..M8) with 0 survivors`,
+    `Killed 8/8 live perturbed-computation mutants (M1..M8) against real positive gates with 0 survivors`,
     t0,
   )
 }

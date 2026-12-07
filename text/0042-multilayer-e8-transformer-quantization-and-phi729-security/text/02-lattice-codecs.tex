@@ -36,7 +36,11 @@ with next-shell overflows $N_{E_8}(46) = 19{,}622{,}641$ and $N_{E_8}(180) = 4{,
 \end{theorem}
 
 \begin{proof}
-For $v = z \in D_8$, each difference $z_i^2 - z_i$ is even, so the sum of squares shares the even parity of $z_0 + \dots + z_7$. For $v = z + (1/2)^8$ with $z \in D_8$, expanding $(z_i + 1/2)^2 = (z_i^2 + z_i) + 1/4$ adds eight copies of $1/4$ to a sum of even integers, producing an even integer norm. Direct coordinate sums verify both root classes: choosing two distinct indices gives $\binom{8}{2} \cdot 4 = 112$ integer roots, while even parity on eight signs gives $2^7 = 128$ half-integer roots, summing to $240$. Taking~\eqref{eq:e8-theta} as the constructive shell-size definition, exact arithmetic over divisor-cube sums certifies all four brackets and strict overflow inequalities $2^{24} < N_{E_8}(46)$ and $2^{32} < N_{E_8}(180)$ in Lean~4~\cite{pollard2026repo}, while direct divisor-sum evaluation gives $N_{E_8}(46) = 16{,}702{,}321 + 240(1 + 23^3) = 19{,}622{,}641$ and $N_{E_8}(180) = 4{,}158{,}269{,}521 + 240 \cdot 858{,}438 = 4{,}364{,}294{,}641$.
+For $v = z \in D_8$, each difference $z_i^2 - z_i$ is even, so the sum of squares shares the even parity of $z_0 + \dots + z_7$. For $v = z + (1/2)^8$ with $z \in D_8$, expanding $(z_i + 1/2)^2 = (z_i^2 + z_i) + 1/4$ adds eight copies of $1/4$ to a sum of even integers, producing an even integer norm. Direct coordinate sums verify both root classes: choosing two distinct indices gives $\binom{8}{2} \cdot 4 = 112$ integer roots, while even parity on eight signs gives $2^7 = 128$ half-integer roots, summing to $240$. Taking~\eqref{eq:e8-theta} as the constructive shell-size definition, exact arithmetic over divisor-cube sums certifies all four brackets and strict overflow inequalities $2^{24} < N_{E_8}(46)$ and $2^{32} < N_{E_8}(180)$ in Lean~4~\cite{pollard2026repo}, while direct divisor-sum evaluation gives
+\begin{align*}
+N_{E_8}(46)  &= 16{,}702{,}321 + 240\,(1 + 23^3) = 19{,}622{,}641, \\
+N_{E_8}(180) &= 4{,}158{,}269{,}521 + 240 \cdot 858{,}438 = 4{,}364{,}294{,}641.
+\end{align*}
 \end{proof}
 
 These thresholds expose a hardware cliff: at $2$ bits ($K = 5$), signed-byte doubled coordinates occupy $455{,}048$ bytes inside L2 cache, whereas at $3$ and $4$ bits ($K = 22, 89$) flat tables expand to $133.6\,\mathrm{MB}$ and $33.3\,\mathrm{GB}$. To pack spherical shells through $4$ bits without a gigabyte table, we build one $410{,}688$-byte dynamic-programming (DP) suffix table $T[c][d][s][r]$ indexed by coset $c \in \{0,1\}$, suffix length $d$, squared norm bound $s \le 8K$, and coordinate sum $r \pmod{4}$. Ordering candidates by ascending $|u|$ enables exact eight-step lexicographic ranking and unranking matching~\eqref{eq:e8-budgets}.
@@ -64,15 +68,25 @@ The coordinate map $z \mapsto z B$ in~\eqref{eq:e8-basis} maps $\mathbb{Z}^8$ bi
 \end{theorem}
 
 \begin{proof}
-Splitting on the parity of $z_7$, write $z_7 = 2q_7 + \epsilon$ with $\epsilon \in \{0, 1\}$. Setting $w = (2z_0 - z_1 + q_7,\, z_1 - z_2 + q_7,\, \dots,\, z_6 + q_7,\, q_7)$ gives $zB = w + (\epsilon/2)(1,\dots,1)$ and a telescoping coordinate sum equal to $2(z_0 + 4q_7)$, which is even, proving $zB \in E_8$. Direct back-substitution verifies $\Psi(2(zB)) = z$. For surjectivity, any $v = w + (\epsilon/2)(1,\dots,1) \in E_8$ has doubled coordinates $u_i = 2w_i + \epsilon$, so $y_i = w_i - w_7$ and $y_0 + z_1 = (w_0 + \dots + w_7) - 8 w_7$, which is even because $w \in D_8$. Thus $\Psi(u) \in \mathbb{Z}^8$ satisfies $\Psi(u) B = v$. Injectivity follows sequentially from $v_7$ down to $v_0$. Formalized in Lean~4~\cite{pollard2026repo}.
+Splitting on the parity of $z_7$, write $z_7 = 2q_7 + \epsilon$ with $\epsilon \in \{0, 1\}$ and set
+\[
+w \;=\; \bigl(2z_0 - z_1 + q_7,\; z_1 - z_2 + q_7,\; \dots,\; z_6 + q_7,\; q_7\bigr),
+\qquad
+zB \;=\; w + \frac{\epsilon}{2}\,(1,\dots,1).
+\]
+The entries of $w$ telescope to the even sum $2(z_0 + 4q_7)$, so $w \in D_8$ and $zB \in E_8$. Direct back-substitution verifies $\Psi(2(zB)) = z$. For surjectivity, any $v = w + (\epsilon/2)(1,\dots,1) \in E_8$ has doubled coordinates $u_i = 2w_i + \epsilon$, giving $y_i = w_i - w_7$ and
+\[
+y_0 + z_1 \;=\; (w_0 + \dots + w_7) - 8 w_7,
+\]
+which is even because $w \in D_8$. Thus $\Psi(u) \in \mathbb{Z}^8$ satisfies $\Psi(u) B = v$. Injectivity follows sequentially from $v_7$ down to $v_0$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-To encode a quantized vector $v \in E_8$ at rate $b$ ($m = 2^b$), the encoder computes $z = \Psi(2v)$ and packs each residue $z_i \bmod m$ into $b$ bits ($8b$ bits total). To decode, the decoder unpacks $z \in \{0,\dots,m-1\}^8$, forms $v = zB$, and returns the unique minimum-norm coset representative inside the shifted Voronoi cell $m\,\mathcal{V}(E_8)$ via one nearest-point call $Q_{E_8}$~\cite{conway1982fast}:
+To encode a quantized vector $v \in E_8$ at rate $b$ ($m = 2^b$), the encoder computes $z = \Psi(2v)$ and packs each residue $z_i \bmod m$ into $b$ bits ($8b$ bits total). To decode, the decoder unpacks $z \in \{0,\dots,m-1\}^8$, forms $v = zB$, and returns the unique coset representative inside the dither-shifted Voronoi cell $d + m\,\mathcal{V}(E_8)$ via one nearest-point call $Q_{E_8}$~\cite{conway1982fast}:
 \begin{equation}
 \label{eq:voronoi-decode}
 \hat{v} \;=\; v - m\,Q_{E_8}\!\left(\frac{v - d}{m}\right),
 \end{equation}
-where $d \in \mathbb{R}^8$ is a small fixed interior dither vector breaking ties on the boundary of $m\,\mathcal{V}(E_8)$. Decoding requires only $O(8)$ arithmetic operations and zero large lookup tables at $2$, $3$, or $4$ bits.
+where $d \in \mathbb{R}^8$ is a small fixed interior dither vector breaking ties on the boundary of $d + m\,\mathcal{V}(E_8)$. Decoding requires only $O(8)$ arithmetic operations and zero large lookup tables at $2$, $3$, or $4$ bits.
 
 \subsection{Hadamard Rotation}
 \label{subsec:hadamard}
@@ -91,7 +105,17 @@ For every integer $k \ge 0$ and every vector $x \in \mathbb{Q}^{2^k}$, the Walsh
 \end{theorem}
 
 \begin{proof}
-Induction on $k$ using the coordinatewise parallelogram identity $\|a + b\|_2^2 + \|a - b\|_2^2 = 2(\|a\|_2^2 + \|b\|_2^2)$ proves $\|H_k x\|_2^2 = 2^k \|x\|_2^2$. By the same induction, $H_k e_0 = (1,\dots,1) \in \mathbb{Q}^{2^k}$, which satisfies $\|H_k e_0\|_2^2 = 2^k$ and $\|H_k e_0\|_4^4 = 2^k$, yielding $\kappa_4(H_k e_0) = 2^k \cdot 2^k / (2^k)^2 = 1$ while $\kappa_4(e_0) = 2^k$. Formalized in Lean~4~\cite{pollard2026repo}.
+Induction on $k$ using the coordinatewise parallelogram identity
+\[
+\|a + b\|_2^2 + \|a - b\|_2^2 \;=\; 2\!\left(\|a\|_2^2 + \|b\|_2^2\right)
+\]
+proves $\|H_k x\|_2^2 = 2^k \|x\|_2^2$. By the same induction, $H_k e_0 = (1,\dots,1) \in \mathbb{Q}^{2^k}$ satisfies $\|H_k e_0\|_2^2 = 2^k$ and $\|H_k e_0\|_4^4 = 2^k$, yielding
+\[
+\kappa_4(H_k e_0) \;=\; \frac{2^k \cdot 2^k}{(2^k)^2} \;=\; 1,
+\qquad
+\kappa_4(e_0) \;=\; 2^k.
+\]
+Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 Theorem~\ref{thm:hadamard} carries a direct geometric consequence for Section~\ref{sec:transformer}: under $H_k$, the DC spike $e_0$ produces constant entries with uncentered ratio $\kappa_4 = 1$, whereas every non-DC spike $e_j$ ($j \ge 1$, such as channels $5$ and $19$) maps to balanced $\pm 1$ entries with zero mean, $\kappa_4 = 1$, and centered excess kurtosis $-2$, rather than a Gaussian ($\kappa_4 = 3$, excess kurtosis $0$). When one dominant outlier controls a $64$-channel key vector, $H_{64} D$ pushes the rotated distribution into the platykurtic hypercube-corner regime ($\kappa_4 < 3$), favoring product hypercubes over spherical shells at $2$ bits.
@@ -99,30 +123,40 @@ Theorem~\ref{thm:hadamard} carries a direct geometric consequence for Section~\r
 \subsection{Kernel Throughput}
 \label{subsec:kernels}
 
-We verified exact roundtrips across all three bijective codecs and an ARM64 NEON \code{float32x4\_t} Conway--Sloane encoder before timing~\cite{pollard2026repo}: NEON matches unrolled \code{f32} on $16{,}384$ blocks, the $2$-bit flat LUT passes all $56{,}881$ rank/unrank roundtrips, DP shell coding passes $6{,}000$ checks across $2$--$4$ bits, and Voronoi passes an exhaustive $65{,}536$-point check at $m = 4$ plus $4{,}096$ checks each at $m \in \{8, 16\}$.
+Every bijective codec and the ARM64 NEON \code{float32x4\_t} Conway--Sloane encoder pass deterministic bit-exactness verification prior to timing~\cite{pollard2026repo}:
+\begin{itemize}
+\item \textbf{NEON encoder parity:} \code{float32x4\_t} matches unrolled scalar \code{f32} across $16{,}384$ blocks.
+\item \textbf{Spherical-shell codecs:} the $2$-bit flat LUT passes all $56{,}881$ rank/unrank pairs, and the $411\,\mathrm{KB}$ DP coder passes $6{,}000$ roundtrips across $2$--$4$ bits.
+\item \textbf{Voronoi bijections:} $E_8 / m E_8$ passes an exhaustive $65{,}536$-codeword check at $m = 4$ plus $4{,}096$ roundtrips each at $m = 8$ and $m = 16$.
+\end{itemize}
 
-Table~\ref{tab:kernels} and Figure~\ref{fig:e8-codecs} report L2-warm, single-thread \code{aarch64} NEON encode and decode microbenchmarks (excluding DRAM-bound GEMV multiply-accumulate). NEON speeds up encoding by $2.91\times$ over scalar \code{f64}. At $2$ bits, the $455\,\mathrm{KB}$ flat LUT beats $4$-bit NormalFloat (NF4) LUT decode~\cite{dettmers2023} by $3.28\times$ because one $16$-bit load unpacks eight weights at once. At $3$--$4$ bits, DP unranking slows sharply, whereas zero-table Voronoi $E_8 / 16 E_8$ NEON decoding recovers a $4.15\times$ speedup. In streaming quantize-and-reconstruct pipelines, $H_{64}$ plus NEON $E_8$ trails scalar NF4 by $1.92\times$.
+Table~\ref{tab:kernels} and Figure~\ref{fig:e8-codecs} report L2-warm, single-thread \code{aarch64} NEON microbenchmarks (excluding DRAM-bound GEMV multiply-accumulate). To ensure an apples-to-apples inference comparison, all five inference decode kernels unpack packed codes into group-scaled \code{f32} output tiles; raw unscaled \code{i8} accumulation for the $2$-bit flat LUT is reported separately.
+
+Under this matched \code{f32} dequantization contract, NEON accelerates $E_8$ encoding by $2.67\times$ over scalar \code{f64}, while the $455\,\mathrm{KB}$ $2$-bit flat LUT exceeds $4$-bit NormalFloat (NF4) LUT decode~\cite{dettmers2023} by $1.84\times$ because a single $16$-bit index unpacks eight weights at once. At $3$--$4$ bits, DP shell unranking slows sharply, whereas zero-table Voronoi $E_8 / 16 E_8$ NEON decoding restores a $4.01\times$ speedup over $4$-bit DP. In full streaming quantize-and-reconstruct pipelines, $H_{64}$ plus NEON $E_8$ trails scalar NF4 by $1.88\times$.
 
 \begin{table}[tb]
 \centering
-\caption{Single-thread \code{aarch64} NEON and scalar codec kernel throughput over $2.097\text{M}$ weights ($0.524\text{M}$ weights for DP unranking)~\cite{pollard2026repo}.}
+\caption{Single-thread \code{aarch64} NEON and scalar codec throughput over $2.097\text{M}$ weights ($0.524\text{M}$ for DP unranking); all inference decode kernels write group-scaled \code{f32} tiles, with raw unscaled \code{i8} LUT accumulation logged separately~\cite{pollard2026repo}.}
 \label{tab:kernels}
 \footnotesize
-\setlength{\tabcolsep}{4.8pt}
+\setlength{\tabcolsep}{4.4pt}
 \begin{tabular}{@{}llccc@{}}
 \toprule
 Kernel & Category & Bits & Elapsed (ms) & Throughput (M wt/s) \\
 \midrule
-$E_8$ Conway--Sloane scalar \code{f64} & Encode kernel & $2$ & $3.78$ & $555.1$ \\
-$E_8$ Conway--Sloane unrolled \code{f32} & Encode kernel & $2$ & $2.07$ & $1{,}013.5$ \\
-$E_8$ Conway--Sloane NEON \code{f32x4} & Encode kernel & $2$ & $1.30$ & $1{,}617.7$ \\
-$E_8$ $2$-bit flat LUT ($455\,\mathrm{KB}$) & Inference decode & $2$ & $0.17$ & $12{,}177.9$ \\
-NF4 $4$-bit scalar LUT & Inference decode & $4$ & $0.57$ & $3{,}710.1$ \\
-$E_8 / 16 E_8$ Voronoi NEON decode & Inference decode & $4$ & $6.21$ & $337.6$ \\
-$E_8$ $3$-bit DP shell unranking ($K{=}22$) & Inference decode & $3$ & $5.48$ & $95.8$ \\
-$E_8$ $4$-bit DP shell unranking ($K{=}89$) & Inference decode & $4$ & $6.44$ & $81.4$ \\
-$H_{64} + E_8$ NEON \code{f32} pipeline & Streaming quant + recon & $2$ & $7.02$ & $298.7$ \\
-QLoRA NF4 \code{f32} pipeline & Streaming quant + recon & $4$ & $3.66$ & $572.3$ \\
+$E_8$ Conway--Sloane scalar \code{f64} & Encode kernel & $2$ & $4.03$ & $520.9$ \\
+$E_8$ Conway--Sloane unrolled \code{f32} & Encode kernel & $2$ & $2.04$ & $1{,}028.3$ \\
+$E_8$ Conway--Sloane NEON \code{f32x4} & Encode kernel & $2$ & $1.51$ & $1{,}389.5$ \\
+\midrule
+$E_8$ $2$-bit flat LUT ($455\,\mathrm{KB}$) & Inference decode (\code{f32}) & $2$ & $0.14$ & $14{,}873.4$ \\
+NF4 $4$-bit scalar LUT & Inference decode (\code{f32}) & $4$ & $0.26$ & $8{,}073.7$ \\
+$E_8 / 16 E_8$ Voronoi NEON decode & Inference decode (\code{f32}) & $4$ & $5.99$ & $350.1$ \\
+$E_8$ $3$-bit DP shell unranking ($K{=}22$) & Inference decode (\code{f32}) & $3$ & $5.00$ & $104.8$ \\
+$E_8$ $4$-bit DP shell unranking ($K{=}89$) & Inference decode (\code{f32}) & $4$ & $6.01$ & $87.2$ \\
+$E_8$ $2$-bit flat LUT (raw \code{i8}$\to$\code{i32}) & Raw unscaled decode & $2$ & $0.16$ & $12{,}800.5$ \\
+\midrule
+$H_{64} + E_8$ NEON \code{f32} pipeline & Streaming quant + recon & $2$ & $6.71$ & $312.4$ \\
+QLoRA NF4 \code{f32} pipeline & Streaming quant + recon & $4$ & $3.57$ & $586.9$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -175,48 +209,49 @@ QLoRA NF4 \code{f32} pipeline & Streaming quant + recon & $4$ & $3.66$ & $572.3$
   \end{scope}
 
   \begin{scope}[xshift=8.25cm]
-    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(b) Single-thread NEON throughput};
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(b) Single-thread NEON throughput (\code{f32})};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.75, 3.35);
 
-    \foreach \x/\lbl in {3.33/10^2, 4.88/10^3, 6.43/10^4} {
+    % Exact log10 scale: x(v) = 2.55 + 1.35 * (log10(v) - 1.0), explicit 10^1 left baseline
+    \foreach \x/\lbl in {2.55/10^1, 3.90/10^2, 5.25/10^3, 6.60/10^4} {
       \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 3.05);
       \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
       \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {$\lbl$};
     }
     \draw[twZinc, line width=0.7pt] (2.55, 0.35) -- (2.55, 3.08);
-    \draw[twZinc, ->, line width=0.7pt] (2.55, 0.35) -- (7.45, 0.35);
+    \draw[twZinc, ->, line width=0.7pt] (2.55, 0.35) -- (7.52, 0.35);
 
-    \fill[twEmerald] (2.55, 2.75) rectangle (6.57, 2.97);
+    \fill[twEmerald] (2.55, 2.75) rectangle (6.83, 2.97);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 2.86) {$E_8$ $2\mathrm{b}$ flat LUT};
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (6.61, 2.86) {$12.2\mathrm{k}$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (6.87, 2.86) {$14.9\mathrm{k}$};
 
-    \fill[twZinc] (2.55, 2.38) rectangle (5.76, 2.60);
+    \fill[twZinc] (2.55, 2.38) rectangle (6.47, 2.60);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 2.49) {NF4 $4\mathrm{b}$ LUT};
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (5.80, 2.49) {$3.71\mathrm{k}$};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (6.51, 2.49) {$8.07\mathrm{k}$};
 
-    \fill[twViolet] (2.55, 2.01) rectangle (5.21, 2.23);
+    \fill[twViolet] (2.55, 2.01) rectangle (5.44, 2.23);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 2.12) {$E_8$ NEON enc.};
-    \node[font=\scriptsize, text=twViolet, anchor=west] at (5.25, 2.12) {$1.62\mathrm{k}$};
+    \node[font=\scriptsize, text=twViolet, anchor=west] at (5.48, 2.12) {$1.39\mathrm{k}$};
 
-    \fill[twZinc] (2.55, 1.64) rectangle (4.50, 1.86);
+    \fill[twZinc] (2.55, 1.64) rectangle (4.94, 1.86);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 1.75) {NF4 streaming};
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (4.54, 1.75) {$572$};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (4.98, 1.75) {$587$};
 
-    \fill[twBlue] (2.55, 1.27) rectangle (4.15, 1.49);
+    \fill[twBlue] (2.55, 1.27) rectangle (4.63, 1.49);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 1.38) {$E_8$ $4\mathrm{b}$ Voronoi};
-    \node[font=\scriptsize, text=twBlue, anchor=west] at (4.19, 1.38) {$338$};
+    \node[font=\scriptsize, text=twBlue, anchor=west] at (4.67, 1.38) {$350$};
 
-    \fill[twViolet] (2.55, 0.90) rectangle (4.06, 1.12);
+    \fill[twViolet] (2.55, 0.90) rectangle (4.57, 1.12);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 1.01) {$H_{64}{+}E_8$ stream};
-    \node[font=\scriptsize, text=twViolet, anchor=west] at (4.10, 1.01) {$299$};
+    \node[font=\scriptsize, text=twViolet, anchor=west] at (4.61, 1.01) {$312$};
 
-    \fill[twPink] (2.55, 0.53) rectangle (3.19, 0.75);
+    \fill[twPink] (2.55, 0.53) rectangle (3.82, 0.75);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 0.64) {$E_8$ $4\mathrm{b}$ DP};
-    \node[font=\scriptsize, text=twPink, anchor=west] at (3.23, 0.64) {$81$};
+    \node[font=\scriptsize, text=twPink, anchor=west] at (3.86, 0.64) {$87$};
 
-    \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {Log scale in M weights/s (Table~\ref{tab:kernels})};
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {Log scale from $10^1$ M wt/s baseline (Table~\ref{tab:kernels})};
   \end{scope}
 \end{tikzpicture}
-\caption{$E_8$ codebook scaling and live hardware throughput. (a)~Spherical-shell populations $N_{E_8}(2K)$ match $8b$-bit block ceilings tightly across $1$--$4$ bits per weight while exposing the cache-table cliff above $b = 2$. (b)~On \code{aarch64} NEON, $2$-bit flat LUT decode exceeds NF4 by $3.28\times$, whereas $4$-bit Voronoi arithmetic decode beats DP unranking by $4.15\times$ with zero large table.}
+\caption{$E_8$ codebook scaling and live hardware throughput. (a)~Spherical-shell populations $N_{E_8}(2K)$ match $8b$-bit block ceilings tightly across $1$--$4$ bits per weight while exposing the cache-table cliff above $b = 2$. (b)~Under matched group-scaled \code{f32} dequantization on \code{aarch64} NEON, $2$-bit flat LUT decode exceeds NF4 by $1.84\times$, whereas $4$-bit Voronoi arithmetic decode beats DP unranking by $4.01\times$ with zero large table.}
 \label{fig:e8-codecs}
 \end{figure}

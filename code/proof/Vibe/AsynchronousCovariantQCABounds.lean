@@ -18,36 +18,56 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Asynchronous and Quenched Multi-Frame Covariant QCA Lorentz Bounds
 
-Scope: Exact multinomial and martingale-difference variance lower bounds (`Var(dw_frame) = (11 / 144) / T` and `Var(dw_axis) = (3 / 16) / T`) with Crab synchrotron horizon thresholds (`T >= 1.64595e21` frame and `4.04006e21` axis) for i.i.d. uniform and Poisson-sprinkled `W(F_4)` draws, exact epoch-balance zero-imbalance (`dw = 0`) and `W(F_4)` quartic isotropy for arbitrary Fisher-Yates block permutations `Equiv.Perm (Fin 12)`, exact palindromic `O(a)` cancellation paired with 4th-order Yoshida backward-step necessity (`s_2 < 0`) and positive-time Prouhet-Tarry-Escott (binary `TM_3` and base-12 `PTM_2`) `O(a)` and `O(a^2)` linear-in-`Delta` BCH commutator cancellation plus an explicit Sheng-Suzuki quadratic residual witness, exact causal-diamond light-cone preservation under arbitrary asynchronous `Fin 12` frame schedules bridged to `Vibe.Algebra`, and the sharp quantitative Crab-threshold dichotomy separating i.i.d. random draws from balanced palindromic, PTE, and Yoshida schedules.
-Does not prove: Non-perturbative multi-loop renormalization beyond 1-loop Yukawa-QED dispersion and BCH/Floquet expansion, or a microscopic local self-balancing dynamical mechanism that autonomously generates balanced permutation epochs or Prouhet-Tarry-Escott sequences from uncorrelated local asynchronous updates without global synchronization.
+Scope: Exact 12-frame `4 x 4` symmetric slicing tensor `T(w) = ∑_{f : Fin 12} w_f u_f u_f^T`,
+exact 3-triality orthogonal Frobenius norm-squared identity across all 12 `W(F_4)` frames
+(`f = 0..11`, zero blind spots), exact single-draw Frobenius variance `3 / 4` and matrix-valued
+martingale-difference law `E[||avg_T||_F^2] = v / T`, exact Popoviciu eigenvalue-spread lower bound
+`∑ λ_i^2 <= (λ_max - λ_min)^2` yielding the general symbolic horizon threshold
+`T >= (3 / 4) * (dcOh / eps)^2`, exact epoch-balance isotropy `T(1/12) = (1/4) I_4` and quartic
+collapse `I_4(k) + I_4(H_+ k) + I_4(H_- k) = (3/2) |k|^4` for arbitrary Fisher-Yates permutations
+`Equiv.Perm (Fin 12)`, algebraic palindromic / Yoshida (`s_2 < 0`) / binary `TM_3` / base-12 `PTM_2`
+commutator-coefficient identities with a `2 x 2` nonzero quadratic residual witness, derived
+graph-metric causal-diamond light-cone preservation instantiated on a concrete 1D nearest-neighbor
+`Vibe.Ninth` asynchronous QCA, and the general symbolic dichotomy separating `O(T^{-1/2})` i.i.d.
+schedules from balanced `O(a^2)` and `O(a^4)` schedules.
+Does not prove: Non-perturbative multi-loop renormalization beyond 1-loop dispersion, full
+exponential Baker-Campbell-Hausdorff series convergence or the full operator Sheng-Suzuki no-go
+theorem, or a microscopic local self-balancing mechanism generating balanced permutation epochs
+from uncorrelated local asynchronous updates without global synchronization.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of five substantive public headline theorems paired
 with `code/compute/physics/async-covariant-qca-rust/` and
 `test/verify/asynchronous-covariant-qca-bounds.ts`:
 
 1. `Vibe.AsynchronousCovariantQCABounds.thm_acqb_iid_martingale_variance_and_crab_horizon`:
-   Proves exact single-draw `12`-frame variance `11 / 144`, `4`-axis marginal variance `3 / 16`,
-   exact orthogonal martingale-difference variance additivity `Var(avg_T) = v / T`, and exact Crab
-   synchrotron horizon lower bounds `T >= 1.64595e21` (frame) and `T >= 4.04006e21` (axis).
+   Proves exact single-frame indicator variance `11 / 144` and traceless `4 x 4` tensor Frobenius
+   norm squared `3 / 4` for every `f : Fin 12`, exact scalar and `4 x 4` matrix martingale-difference
+   variance additivity `v / T`, exact Popoviciu traceless 4-eigenvalue spread bound
+   `∑ λ_i^2 <= (λ_max - λ_min)^2`, and the general symbolic horizon lower bound
+   `T >= (3 / 4) * (dcOh / eps)^2`.
 2. `Vibe.AsynchronousCovariantQCABounds.thm_acqb_balanced_permutation_epoch_zero_imbalance`:
    Proves that arbitrary concatenations of `N >= 1` permutations `Equiv.Perm (Fin 12)` yield exact
-   empirical weight `1 / 12` (`dw = 0`), exact marginal axis weight `1 / 4`, zero dim-4 axial
-   splitting, and exact 3-frame `W(F_4)` quartic collapse `I_4(k) + I_4(H_+ k) + I_4(H_- k) = (3/2) |k|^4`.
+   empirical weight `1 / 12`, exact isotropic `4 x 4` slicing tensor `T(w) = (1 / 4) I_4`, zero
+   traceless Frobenius norm across all 12 frames, the universal 3-triality orthogonal Frobenius
+   identity for arbitrary `w : Fin 12 -> R`, and the exact `W(F_4)` 3-triality quartic identity.
 3. `Vibe.AsynchronousCovariantQCABounds.thm_acqb_palindromic_and_pte_bch_commutator_cancellation`:
-   Proves arbitrary-length palindromic `O(a)` commutator cancellation, Yoshida `O(a^2)` cancellation
-   forcing `s_2 < 0`, exact binary `TM_3` degree-0/1/2 Prouhet-Tarry-Escott moments killing both
-   `[H_bar, Delta]` and `[H_bar, [H_bar, Delta]]` in positive time, exact base-12 `PTM_2` equal count
-   (`12`) and first moment (`858`) across all `12` frames, and a nonzero `2 x 2` Sheng-Suzuki
-   quadratic residual `[Delta, [H_bar, Delta]] != 0`.
+   Proves algebraic `O(a)` anti-symmetric commutator defect vanishing for palindromic matrix lists,
+   the 3-step Yoshida weight system forcing `s_2 < 0`, finite power-sum moment identities for
+   binary `TM_3` (`Fin 8`, degrees `0, 1, 2`) and base-12 `PTM_2` (`144` steps, degrees `0, 1`)
+   annihilating the corresponding algebraic commutator sums, and a `2 x 2` nonzero witness for
+   `[Delta, [H_bar, Delta]]`.
 4. `Vibe.AsynchronousCovariantQCABounds.thm_acqb_asynchronous_causal_diamond_lightcone`:
-   Bridges directly to `Vibe.Algebra` (`Eis.zeta6`, `Vibe.Ninth.omega`, `Vibe.iter`) and proves by
-   induction that any 1-hop local `12`-frame QCA preserves strict causal-diamond support
-   `R + sched.length < d x0 y -> psi y = 0` under every arbitrary asynchronous frame schedule.
+   Derives 1-hop support expansion from the graph triangle inequality and 1-ball stencil dependence,
+   proves the asynchronous schedule semigroup law and general causal-diamond support preservation
+   `R + sched.length < d x0 y -> acqbApplySched F sched psi y = 0`, and instantiates the result on
+   a concrete 1D nearest-neighbor 2-component QCA over `Z` with `Vibe.Ninth` amplitudes plus its
+   `Vibe.iter` fixed-frame corollary.
 5. `Vibe.AsynchronousCovariantQCABounds.thm_acqb_sharp_asynchronous_lorentz_dichotomy`:
-   Proves the sharp Crab synchrotron (`109 / 10^16`) separation: i.i.d. schedules strictly fail for
-   every `0 < T < 1.64595e21`, whereas balanced palindromic/PTE `O(a^2)` schedules clear Crab for
-   `a <= 10^-8` (`C_2 <= 100`), Yoshida `O(a^4)` schedules clear Crab for `a <= 10^-4` (`C_4 <= 100`),
-   and any `c / sqrt(T)` noise floor requires `T >= (c / eps)^2`.
+   Proves the general symbolic dichotomy parameterized by `(dcOh, eps, C2, C4, a, T)`: i.i.d.
+   schedules strictly exceed `eps^2` for every `0 < T < (3 / 4) * (dcOh / eps)^2`, balanced epochs
+   kill `O(a^0)` tensor anisotropy and clear `eps` whenever `a^2 <= eps / C2`, `O(a^4)` schedules
+   clear `eps` whenever `a^4 <= eps / C4` with `a^4 < a^2` on `(0, 1)`, and any `c / sqrt(T)` noise
+   floor requires `T >= (c / eps)^2`.
 -/
 
 set_option autoImplicit false
@@ -59,33 +79,81 @@ namespace AsynchronousCovariantQCABounds
 
 open Matrix
 
-/-! ## Section 1: Multinomial & Martingale-Difference Variance Bounds and Crab Horizon -/
+/-! ## Section 1: Exact 12-Frame `4 x 4` Tensor, Martingale Variance & Symbolic Horizon Bound -/
 
 /-- Uniform average of a real observable over a finite sample space `Fin S`. -/
 noncomputable def acqbSampleMean {S : ℕ} (f : Fin S → ℝ) : ℝ :=
   (∑ ω : Fin S, f ω) / (S : ℝ)
 
-/-- Time-averaged martingale-difference sum `(1 / T) * ∑_{t : Fin T} X t ω`. -/
+/-- Time-averaged real martingale-difference sum `(1 / T) * ∑_{t : Fin T} X t ω`. -/
 noncomputable def acqbTimeAvg {T S : ℕ} (X : Fin T → Fin S → ℝ) (ω : Fin S) : ℝ :=
   (∑ t : Fin T, X t ω) / (T : ℝ)
+
+/-- Frobenius inner product on `4 x 4` real matrices. -/
+def acqbFrobInner4 (A B : Matrix (Fin 4) (Fin 4) ℝ) : ℝ :=
+  ∑ i : Fin 4, ∑ j : Fin 4, A i j * B i j
+
+/-- Frobenius squared norm on `4 x 4` real matrices. -/
+def acqbFrobSq4 (A : Matrix (Fin 4) (Fin 4) ℝ) : ℝ :=
+  ∑ i : Fin 4, ∑ j : Fin 4, (A i j) ^ 2
+
+/-- Time-averaged `4 x 4` real matrix observable `(1 / T) • ∑_{t : Fin T} M t ω`. -/
+noncomputable def acqbMatTimeAvg {T S : ℕ}
+    (M : Fin T → Fin S → Matrix (Fin 4) (Fin 4) ℝ) (ω : Fin S) : Matrix (Fin 4) (Fin 4) ℝ :=
+  (1 / (T : ℝ)) • (∑ t : Fin T, M t ω)
 
 /-- Exact single-draw multinomial indicator variance over `Fin 12` for frame `f`. -/
 noncomputable def acqbFrameIndicatorVar (f : Fin 12) : ℝ :=
   (∑ j : Fin 12, ((if j = f then (1 : ℝ) else 0) - 1 / 12) ^ 2) / 12
 
-/-- Exact single-draw marginal axis indicator variance over `Fin 4` for axis `ax`. -/
-noncomputable def acqbAxisIndicatorVar (ax : Fin 4) : ℝ :=
-  (∑ j : Fin 4, ((if j = ax then (1 : ℝ) else 0) - 1 / 4) ^ 2) / 4
+/-- Exact 12 unit slicing-axis vectors `u_f ∈ ℝ^4` across the 3 `W(F_4)` Hurwitz trialities:
+    `f = 0..3` standard basis `I_4`, `f = 4..7` rows of `H_+`, `f = 8..11` rows of `H_-`. -/
+noncomputable def acqbFrameVec (f : Fin 12) : Fin 4 → ℝ :=
+  match f.val with
+  | 0 => ![1, 0, 0, 0]
+  | 1 => ![0, 1, 0, 0]
+  | 2 => ![0, 0, 1, 0]
+  | 3 => ![0, 0, 0, 1]
+  | 4 => ![1 / 2, 1 / 2, 1 / 2, 1 / 2]
+  | 5 => ![1 / 2, -1 / 2, 1 / 2, -1 / 2]
+  | 6 => ![1 / 2, 1 / 2, -1 / 2, -1 / 2]
+  | 7 => ![1 / 2, -1 / 2, -1 / 2, 1 / 2]
+  | 8 => ![1 / 2, 1 / 2, 1 / 2, -1 / 2]
+  | 9 => ![1 / 2, -1 / 2, 1 / 2, 1 / 2]
+  | 10 => ![1 / 2, 1 / 2, -1 / 2, 1 / 2]
+  | _ => ![1 / 2, -1 / 2, -1 / 2, -1 / 2]
+
+/-- Rank-1 symmetric outer product `u_f u_f^T ∈ Sym^2(ℝ^4)` for frame `f : Fin 12`. -/
+noncomputable def acqbFrameOuter (f : Fin 12) : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.of fun i j => acqbFrameVec f i * acqbFrameVec f j
+
+/-- Traceless single-frame quadrupole tensor `Q_f = u_f u_f^T - (1 / 4) I_4`. -/
+noncomputable def acqbFrameTraceless (f : Fin 12) : Matrix (Fin 4) (Fin 4) ℝ :=
+  acqbFrameOuter f - (1 / 4 : ℝ) • (1 : Matrix (Fin 4) (Fin 4) ℝ)
+
+/-- Weighted `4 x 4` slicing tensor `T(w) = ∑_{f : Fin 12} w_f u_f u_f^T`. -/
+noncomputable def acqbWeightedTensor (w : Fin 12 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  ∑ f : Fin 12, w f • acqbFrameOuter f
+
+/-- Weighted traceless `4 x 4` slicing tensor `∑_{f : Fin 12} w_f (u_f u_f^T - (1 / 4) I_4)`. -/
+noncomputable def acqbTracelessTensor (w : Fin 12 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  ∑ f : Fin 12, w f • acqbFrameTraceless f
+
+/-- Total weight assigned to triality `t : Fin 3` (`p_t = ∑_{a : Fin 4} w_{4t + a}`). -/
+def acqbTriWeight (w : Fin 12 → ℝ) (t : Fin 3) : ℝ :=
+  ∑ a : Fin 4, w ⟨4 * t.val + a.val, by omega⟩
 
 private theorem acqb_frameIndicatorVar_eq (f : Fin 12) :
     acqbFrameIndicatorVar f = 11 / 144 := by
   unfold acqbFrameIndicatorVar
   fin_cases f <;> simp [Fin.sum_univ_succ] <;> norm_num
 
-private theorem acqb_axisIndicatorVar_eq (ax : Fin 4) :
-    acqbAxisIndicatorVar ax = 3 / 16 := by
-  unfold acqbAxisIndicatorVar
-  fin_cases ax <;> simp [Fin.sum_univ_four] <;> norm_num
+private theorem acqb_frameTraceless_frobSq (f : Fin 12) :
+    acqbFrobSq4 (acqbFrameTraceless f) = 3 / 4 := by
+  unfold acqbFrobSq4 acqbFrameTraceless acqbFrameOuter
+  fin_cases f <;>
+    simp [acqbFrameVec, Fin.sum_univ_four, Matrix.one_apply] <;>
+    norm_num
 
 private theorem acqb_sum_sq_orthogonal {T S : ℕ} (X : Fin T → Fin S → ℝ)
     (hOrth : ∀ s t : Fin T, s ≠ t → ∑ ω : Fin S, X s ω * X t ω = 0) :
@@ -120,34 +188,133 @@ private theorem acqb_sum_sq_orthogonal {T S : ℕ} (X : Fin T → Fin S → ℝ)
           intro ω _
           rw [sq]
 
-/-- Headline Theorem 1 (Martingale-Difference Variance Law and Crab Synchrotron Horizon):
-    1. Every `W(F_4)` frame indicator has exact single-draw variance `11 / 144` and every slicing
-       axis has exact marginal variance `3 / 16`.
-    2. For any `T >= 1` pairwise-orthogonal martingale differences `X_t` of common second moment
-       `v`, the time-averaged fluctuation obeys exact `Var((1/T) ∑ X_t) = v / T`.
-    3. Clearing the `1.09e-14` Crab synchrotron limit (`109 / 10^16`) with single-frame splitting
-       `dcOh >= 12 / 10000` forces `dw <= 68125 / 10^16`, requiring `T >= 1.64595e21` ticks under
-       frame variance `(11/144)/T` and `T >= 4.04006e21` ticks under axis variance `(3/16)/T`. -/
+private theorem acqb_sum_fin12 (g : Fin 12 → ℝ) :
+    (∑ f : Fin 12, g f) =
+      g 0 + g 1 + g 2 + g 3 + g 4 + g 5 + g 6 + g 7 + g 8 + g 9 + g 10 + g 11 := by
+  simp [Fin.sum_univ_succ]
+  ring
+
+private theorem acqb_frobSq_sum_orthogonal {T S : ℕ}
+    (M : Fin T → Fin S → Matrix (Fin 4) (Fin 4) ℝ)
+    (hOrth : ∀ s t : Fin T, s ≠ t → ∑ ω : Fin S, acqbFrobInner4 (M s ω) (M t ω) = 0) :
+    ∑ ω : Fin S, acqbFrobSq4 (∑ t : Fin T, M t ω) =
+      ∑ t : Fin T, ∑ ω : Fin S, acqbFrobSq4 (M t ω) := by
+  have hExpand : ∀ ω : Fin S,
+      acqbFrobSq4 (∑ t : Fin T, M t ω) =
+        ∑ s : Fin T, ∑ t : Fin T, acqbFrobInner4 (M s ω) (M t ω) := by
+    intro ω
+    unfold acqbFrobSq4 acqbFrobInner4
+    calc
+      ∑ i : Fin 4, ∑ j : Fin 4, ((∑ t : Fin T, M t ω) i j) ^ 2
+          = ∑ i : Fin 4, ∑ j : Fin 4, ∑ s : Fin T, ∑ t : Fin T, M s ω i j * M t ω i j := by
+            refine Finset.sum_congr rfl ?_
+            intro i _
+            refine Finset.sum_congr rfl ?_
+            intro j _
+            rw [Matrix.sum_apply, sq, Finset.sum_mul]
+            refine Finset.sum_congr rfl ?_
+            intro s _
+            rw [Finset.mul_sum]
+      _ = ∑ i : Fin 4, ∑ s : Fin T, ∑ j : Fin 4, ∑ t : Fin T, M s ω i j * M t ω i j := by
+            refine Finset.sum_congr rfl ?_
+            intro i _
+            exact Finset.sum_comm
+      _ = ∑ s : Fin T, ∑ i : Fin 4, ∑ j : Fin 4, ∑ t : Fin T, M s ω i j * M t ω i j :=
+            Finset.sum_comm
+      _ = ∑ s : Fin T, ∑ i : Fin 4, ∑ t : Fin T, ∑ j : Fin 4, M s ω i j * M t ω i j := by
+            refine Finset.sum_congr rfl ?_
+            intro s _
+            refine Finset.sum_congr rfl ?_
+            intro i _
+            exact Finset.sum_comm
+      _ = ∑ s : Fin T, ∑ t : Fin T, ∑ i : Fin 4, ∑ j : Fin 4, M s ω i j * M t ω i j := by
+            refine Finset.sum_congr rfl ?_
+            intro s _
+            exact Finset.sum_comm
+  calc
+    ∑ ω : Fin S, acqbFrobSq4 (∑ t : Fin T, M t ω)
+        = ∑ ω : Fin S, ∑ s : Fin T, ∑ t : Fin T, acqbFrobInner4 (M s ω) (M t ω) := by
+          refine Finset.sum_congr rfl ?_
+          intro ω _
+          exact hExpand ω
+    _ = ∑ s : Fin T, ∑ t : Fin T, ∑ ω : Fin S, acqbFrobInner4 (M s ω) (M t ω) := by
+          rw [Finset.sum_comm]
+          refine Finset.sum_congr rfl ?_
+          intro s _
+          rw [Finset.sum_comm]
+    _ = ∑ s : Fin T, ∑ ω : Fin S, acqbFrobInner4 (M s ω) (M s ω) := by
+          refine Finset.sum_congr rfl ?_
+          intro s _
+          rw [Finset.sum_eq_single s]
+          · intro t _ hts
+            exact hOrth s t (Ne.symm hts)
+          · intro hAbs
+            exact absurd (Finset.mem_univ s) hAbs
+    _ = ∑ t : Fin T, ∑ ω : Fin S, acqbFrobSq4 (M t ω) := by
+          refine Finset.sum_congr rfl ?_
+          intro t _
+          refine Finset.sum_congr rfl ?_
+          intro ω _
+          unfold acqbFrobInner4 acqbFrobSq4
+          refine Finset.sum_congr rfl ?_
+          intro i _
+          refine Finset.sum_congr rfl ?_
+          intro j _
+          rw [sq]
+
+private theorem acqb_popoviciu_traceless_4 (lam : Fin 4 → ℝ) (lmin lmax : ℝ)
+    (hTr : ∑ i : Fin 4, lam i = 0)
+    (hBnd : ∀ i : Fin 4, lmin ≤ lam i ∧ lam i ≤ lmax) :
+    ∑ i : Fin 4, (lam i) ^ 2 ≤ (lmax - lmin) ^ 2 := by
+  have hEach : ∀ i : Fin 4, (lam i) ^ 2 ≤ (lmax + lmin) * lam i - lmax * lmin := by
+    intro i
+    obtain ⟨hLo, hHi⟩ := hBnd i
+    have hProd : 0 ≤ (lmax - lam i) * (lam i - lmin) := mul_nonneg (by linarith) (by linarith)
+    nlinarith
+  have hSum : ∑ i : Fin 4, (lam i) ^ 2 ≤ ∑ i : Fin 4, ((lmax + lmin) * lam i - lmax * lmin) :=
+    Finset.sum_le_sum fun i _ => hEach i
+  have hRhs :
+      ∑ i : Fin 4, ((lmax + lmin) * lam i - lmax * lmin) = -4 * lmax * lmin := by
+    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, hTr, mul_zero, zero_sub]
+    simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+    ring
+  have hSq : 0 ≤ (lmax + lmin) ^ 2 := sq_nonneg (lmax + lmin)
+  nlinarith
+
+/-- Headline Theorem 1 (Exact `4 x 4` Tensor Martingale Variance, Popoviciu Spread & Horizon Bound):
+    1. Every `W(F_4)` frame `f : Fin 12` has exact single-draw indicator variance `11 / 144` and
+       exact traceless `4 x 4` tensor Frobenius norm squared `||u_f u_f^T - (1/4) I_4||_F^2 = 3 / 4`.
+    2. For any `T >= 1` pairwise-orthogonal martingale differences of common second moment `v`,
+       both real scalar observables and `4 x 4` traceless tensor observables obey exact
+       `E[||avg_T||^2] = v / T`.
+    3. Popoviciu traceless 4-eigenvalue spread bound: any real traceless 4-tuple `(λ_i)` bounded in
+       `[λ_min, λ_max]` satisfies `∑ λ_i^2 <= (λ_max - λ_min)^2`, linking `||T(w) - (1/4) I_4||_F`
+       directly to the eigenvalue spread `λ_max - λ_min`.
+    4. General symbolic horizon threshold: any target tolerance `eps > 0` and single-frame splitting
+       `dcOh > 0` obeying `((3 / 4) / T) * dcOh^2 <= eps^2` requires `T >= (3 / 4) * (dcOh / eps)^2`. -/
 theorem thm_acqb_iid_martingale_variance_and_crab_horizon :
-    (∀ f : Fin 12, acqbFrameIndicatorVar f = 11 / 144) ∧
-    (∀ ax : Fin 4, acqbAxisIndicatorVar ax = 3 / 16) ∧
+    (∀ f : Fin 12,
+      acqbFrameIndicatorVar f = 11 / 144 ∧ acqbFrobSq4 (acqbFrameTraceless f) = 3 / 4) ∧
     (∀ {T S : ℕ} (X : Fin T → Fin S → ℝ) (v : ℝ),
       0 < T → 0 < S →
       (∀ s t : Fin T, s ≠ t → ∑ ω : Fin S, X s ω * X t ω = 0) →
       (∀ t : Fin T, acqbSampleMean (fun ω => (X t ω) ^ 2) = v) →
       acqbSampleMean (fun ω => (acqbTimeAvg X ω) ^ 2) = v / (T : ℝ)) ∧
-    (∀ dw dcOh T : ℝ,
-      0 ≤ dw → (12 / 10000 : ℝ) ≤ dcOh →
-      (4 / 3 : ℝ) * dw * dcOh ≤ (109 / 10000000000000000 : ℝ) →
-      0 < T → (11 / 144 : ℝ) / T ≤ dw ^ 2 →
-      dw ≤ (68125 / 10000000000000000 : ℝ) ∧
-      (1645950000000000000000 : ℝ) ≤ T) ∧
-    (∀ dw dcOh T : ℝ,
-      0 ≤ dw → (12 / 10000 : ℝ) ≤ dcOh →
-      (4 / 3 : ℝ) * dw * dcOh ≤ (109 / 10000000000000000 : ℝ) →
-      0 < T → (3 / 16 : ℝ) / T ≤ dw ^ 2 →
-      (4040060000000000000000 : ℝ) ≤ T) := by
-  refine ⟨acqb_frameIndicatorVar_eq, acqb_axisIndicatorVar_eq, ?_, ?_, ?_⟩
+    (∀ {T S : ℕ} (M : Fin T → Fin S → Matrix (Fin 4) (Fin 4) ℝ) (v : ℝ),
+      0 < T → 0 < S →
+      (∀ s t : Fin T, s ≠ t → ∑ ω : Fin S, acqbFrobInner4 (M s ω) (M t ω) = 0) →
+      (∀ t : Fin T, acqbSampleMean (fun ω => acqbFrobSq4 (M t ω)) = v) →
+      acqbSampleMean (fun ω => acqbFrobSq4 (acqbMatTimeAvg M ω)) = v / (T : ℝ)) ∧
+    (∀ (lam : Fin 4 → ℝ) (lmin lmax : ℝ),
+      ∑ i : Fin 4, lam i = 0 →
+      (∀ i : Fin 4, lmin ≤ lam i ∧ lam i ≤ lmax) →
+      ∑ i : Fin 4, (lam i) ^ 2 ≤ (lmax - lmin) ^ 2) ∧
+    (∀ (dcOh eps T : ℝ),
+      0 < dcOh → 0 < eps → 0 < T →
+      ((3 / 4 : ℝ) / T) * dcOh ^ 2 ≤ eps ^ 2 →
+      (3 / 4 : ℝ) * (dcOh / eps) ^ 2 ≤ T) := by
+  refine ⟨fun f => ⟨acqb_frameIndicatorVar_eq f, acqb_frameTraceless_frobSq f⟩, ?_, ?_,
+    acqb_popoviciu_traceless_4, ?_⟩
   · intro T S X v hT hS hOrth hVar
     have hTNe : (T : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hT)
     have hSNe : (S : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hS)
@@ -170,27 +337,59 @@ theorem thm_acqb_iid_martingale_variance_and_crab_horizon :
       simp [hEach, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
     rw [hSum]
     field_simp [hTNe, hSNe]
-  · intro dw dcOh T hdw hdc hCrab hT hVar
-    have hProd : (16 / 10000 : ℝ) * dw ≤ (109 / 10000000000000000 : ℝ) := by
-      have h1 : (4 / 3 : ℝ) * dw * (12 / 10000 : ℝ) ≤ (4 / 3 : ℝ) * dw * dcOh := by nlinarith
+  · intro T S M v hT hS hOrth hVar
+    have hTNe : (T : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hT)
+    have hSNe : (S : ℝ) ≠ 0 := by exact_mod_cast (ne_of_gt hS)
+    unfold acqbSampleMean acqbMatTimeAvg
+    have hPull :
+        (∑ ω : Fin S, acqbFrobSq4 ((1 / (T : ℝ)) • ∑ t : Fin T, M t ω)) =
+          (∑ ω : Fin S, acqbFrobSq4 (∑ t : Fin T, M t ω)) / ((T : ℝ) ^ 2) := by
+      have hRhs :
+          (∑ ω : Fin S, acqbFrobSq4 (∑ t : Fin T, M t ω)) / ((T : ℝ) ^ 2) =
+            ∑ ω : Fin S, acqbFrobSq4 (∑ t : Fin T, M t ω) * ((T : ℝ) ^ 2)⁻¹ := by
+        rw [div_eq_mul_inv, Finset.sum_mul]
+      rw [hRhs]
+      refine Finset.sum_congr rfl ?_
+      intro ω _
+      unfold acqbFrobSq4
+      calc
+        ∑ i : Fin 4, ∑ j : Fin 4, (((1 / (T : ℝ)) • ∑ t : Fin T, M t ω) i j) ^ 2
+            = ∑ i : Fin 4, ∑ j : Fin 4, (((∑ t : Fin T, M t ω) i j) ^ 2 * ((T : ℝ) ^ 2)⁻¹) := by
+              refine Finset.sum_congr rfl ?_
+              intro i _
+              refine Finset.sum_congr rfl ?_
+              intro j _
+              simp only [Matrix.smul_apply, smul_eq_mul]
+              ring
+        _ = (∑ i : Fin 4, ∑ j : Fin 4, ((∑ t : Fin T, M t ω) i j) ^ 2) * ((T : ℝ) ^ 2)⁻¹ := by
+              rw [Finset.sum_mul]
+              refine Finset.sum_congr rfl ?_
+              intro i _
+              rw [Finset.sum_mul]
+    rw [hPull, acqb_frobSq_sum_orthogonal M hOrth]
+    have hEach : ∀ t : Fin T, ∑ ω : Fin S, acqbFrobSq4 (M t ω) = v * (S : ℝ) := by
+      intro t
+      have ht := hVar t
+      unfold acqbSampleMean at ht
+      have hMul := congrArg (fun z => z * (S : ℝ)) ht
+      simpa [div_mul_cancel₀ _ hSNe] using hMul
+    have hSum : (∑ t : Fin T, ∑ ω : Fin S, acqbFrobSq4 (M t ω)) = (T : ℝ) * (v * (S : ℝ)) := by
+      simp [hEach, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+    rw [hSum]
+    field_simp [hTNe, hSNe]
+  · intro dcOh eps T hdc heps hT hBound
+    have hEpsSqPos : 0 < eps ^ 2 := sq_pos_of_pos heps
+    have hRewrite : ((3 / 4 : ℝ) * dcOh ^ 2) / T ≤ eps ^ 2 := by
+      have hEq : ((3 / 4 : ℝ) / T) * dcOh ^ 2 = ((3 / 4 : ℝ) * dcOh ^ 2) / T := by ring
       linarith
-    have hDwLe : dw ≤ (68125 / 10000000000000000 : ℝ) := by linarith
-    refine ⟨hDwLe, ?_⟩
-    have hSqLe : dw ^ 2 ≤ (68125 / 10000000000000000 : ℝ) ^ 2 := by nlinarith
-    have hDivLe : (11 / 144 : ℝ) / T ≤ (68125 / 10000000000000000 : ℝ) ^ 2 := le_trans hVar hSqLe
-    have hMul := (div_le_iff₀ hT).mp hDivLe
-    nlinarith
-  · intro dw dcOh T hdw hdc hCrab hT hVar
-    have hProd : (16 / 10000 : ℝ) * dw ≤ (109 / 10000000000000000 : ℝ) := by
-      have h1 : (4 / 3 : ℝ) * dw * (12 / 10000 : ℝ) ≤ (4 / 3 : ℝ) * dw * dcOh := by nlinarith
-      linarith
-    have hDwLe : dw ≤ (68125 / 10000000000000000 : ℝ) := by linarith
-    have hSqLe : dw ^ 2 ≤ (68125 / 10000000000000000 : ℝ) ^ 2 := by nlinarith
-    have hDivLe : (3 / 16 : ℝ) / T ≤ (68125 / 10000000000000000 : ℝ) ^ 2 := le_trans hVar hSqLe
-    have hMul := (div_le_iff₀ hT).mp hDivLe
-    nlinarith
+    have hMul : (3 / 4 : ℝ) * dcOh ^ 2 ≤ eps ^ 2 * T := (div_le_iff₀ hT).mp hRewrite
+    have hStep : (3 / 4 : ℝ) * (dcOh / eps) ^ 2 = ((3 / 4 : ℝ) * dcOh ^ 2) / eps ^ 2 := by
+      rw [div_pow]
+      ring
+    rw [hStep, div_le_iff₀ hEpsSqPos]
+    linarith
 
-/-! ## Section 2: Fisher-Yates Block-Balanced Permutation Epoch Invariance -/
+/-! ## Section 2: Fisher-Yates Block-Balanced Permutation Epoch Isotropy & 12-Frame Tensor Identity -/
 
 /-- Empirical count of frame `f` inside one 12-frame permutation `π`. -/
 def acqbPermFrameCount (π : Equiv.Perm (Fin 12)) (f : Fin 12) : ℝ :=
@@ -201,19 +400,7 @@ noncomputable def acqbEpochFrameWeight {N : ℕ}
     (πs : Fin N → Equiv.Perm (Fin 12)) (f : Fin 12) : ℝ :=
   (∑ e : Fin N, acqbPermFrameCount (πs e) f) / (12 * (N : ℝ))
 
-/-- Marginal axis weight induced by 12-frame weights `w` (`tri * 4 + ax`). -/
-def acqbMarginalAxisWeight (w : Fin 12 → ℝ) (ax : Fin 4) : ℝ :=
-  w ⟨ax.val, by omega⟩ + w ⟨4 + ax.val, by omega⟩ + w ⟨8 + ax.val, by omega⟩
-
-/-- Single-axis kinetic slope along coordinate `mu` when slicing along `alpha`. -/
-def acqbAxisSlope (zPar zPerp : ℝ) (alpha mu : Fin 4) : ℝ :=
-  if mu = alpha then zPar else zPerp
-
-/-- Marginal weighted kinetic slope along coordinate `mu`. -/
-def acqbAxisWeighted (w : Fin 4 → ℝ) (zPar zPerp : ℝ) (mu : Fin 4) : ℝ :=
-  ∑ alpha : Fin 4, w alpha * acqbAxisSlope zPar zPerp alpha mu
-
-/-- Euclidean squared norm on `R^4`. -/
+/-- Euclidean squared norm on `ℝ^4`. -/
 def acqbNormSq4 (k : Fin 4 → ℝ) : ℝ :=
   ∑ mu : Fin 4, k mu ^ 2
 
@@ -261,58 +448,67 @@ private theorem acqb_epochFrameWeight_eq {N : ℕ} (hN : 0 < N)
   rw [hSum]
   field_simp [hNNe]
 
-/-- Headline Theorem 2 (Exact Epoch Balance for Arbitrary Fisher-Yates Permutations):
+private theorem acqb_uniform_weightedTensor :
+    acqbWeightedTensor (fun _ => (1 / 12 : ℝ)) = (1 / 4 : ℝ) • (1 : Matrix (Fin 4) (Fin 4) ℝ) := by
+  ext i j
+  simp only [acqbWeightedTensor, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
+    acqbFrameOuter, Matrix.of_apply, Matrix.one_apply]
+  rw [acqb_sum_fin12]
+  fin_cases i <;> fin_cases j <;> simp [acqbFrameVec] <;> norm_num
+
+private theorem acqb_traceless_frobSq_orthogonal (w : Fin 12 → ℝ) :
+    acqbFrobSq4 (acqbTracelessTensor w) =
+      ∑ t : Fin 3, ∑ a : Fin 4, (w ⟨4 * t.val + a.val, by omega⟩ - acqbTriWeight w t / 4) ^ 2 := by
+  unfold acqbFrobSq4 acqbTracelessTensor acqbFrameTraceless acqbFrameOuter acqbTriWeight
+  simp [Fin.sum_univ_succ, acqbFrameVec, Matrix.one_apply]
+  ring
+
+/-- Headline Theorem 2 (Exact 12-Frame Tensor Isotropy and Orthogonal Decomposition):
     1. Every single 12-frame permutation `π : Equiv.Perm (Fin 12)` visits every frame exactly once.
     2. For every `N >= 1` and every sequence `πs : Fin N -> Equiv.Perm (Fin 12)` of independent
-       permutations, the empirical frame weight is identically `1 / 12` (`dw = 0`), the marginal
-       axis weight is identically `1 / 4`, and the 1-loop dim-4 axial splitting vanishes identically
-       (`0`) for all `(zPar, zPerp)` and all axis pairs `(mu, nu)`.
-    3. Paired with the exact `W(F_4)` 3-triality quartic isotropy identity
+       permutations, the empirical frame weight is identically `1 / 12`, the full `4 x 4` slicing
+       tensor equals `(1 / 4) I_4` identically, and its traceless Frobenius norm squared vanishes.
+    3. Universal 3-triality orthogonal Frobenius identity for EVERY weight vector `w : Fin 12 -> R`
+       (including all `f = 8..11` frames in `H_-` with zero blind spot):
+       `||∑_f w_f (u_f u_f^T - (1/4) I_4)||_F^2 = ∑_{t=0}^2 ∑_{a=0}^3 (w_{4t+a} - p_t / 4)^2`.
+    4. Exact `W(F_4)` 3-triality quartic isotropy identity
        `I_4(k) + I_4(H_+ k) + I_4(H_- k) = (3 / 2) * |k|^4`. -/
 theorem thm_acqb_balanced_permutation_epoch_zero_imbalance :
     (∀ (π : Equiv.Perm (Fin 12)) (f : Fin 12), acqbPermFrameCount π f = 1) ∧
     (∀ {N : ℕ}, 0 < N → ∀ (πs : Fin N → Equiv.Perm (Fin 12)),
       (∀ f : Fin 12, acqbEpochFrameWeight πs f - 1 / 12 = 0) ∧
-      (∀ ax : Fin 4, acqbMarginalAxisWeight (acqbEpochFrameWeight πs) ax = 1 / 4) ∧
-      (∀ (zPar zPerp : ℝ) (mu nu : Fin 4),
-        acqbAxisWeighted (acqbMarginalAxisWeight (acqbEpochFrameWeight πs)) zPar zPerp mu -
-          acqbAxisWeighted (acqbMarginalAxisWeight (acqbEpochFrameWeight πs)) zPar zPerp nu = 0)) ∧
+      acqbWeightedTensor (acqbEpochFrameWeight πs) =
+        (1 / 4 : ℝ) • (1 : Matrix (Fin 4) (Fin 4) ℝ) ∧
+      acqbFrobSq4 (acqbTracelessTensor (acqbEpochFrameWeight πs)) = 0) ∧
+    (∀ w : Fin 12 → ℝ,
+      acqbFrobSq4 (acqbTracelessTensor w) =
+        ∑ t : Fin 3, ∑ a : Fin 4,
+          (w ⟨4 * t.val + a.val, by omega⟩ - acqbTriWeight w t / 4) ^ 2) ∧
     (∀ k : Fin 4 → ℝ,
       acqbI4 k + acqbI4 (acqbHPos k) + acqbI4 (acqbHNeg k) =
         (3 / 2 : ℝ) * (acqbNormSq4 k) ^ 2) := by
-  refine ⟨acqb_permFrameCount_eq_one, ?_, ?_⟩
+  refine ⟨acqb_permFrameCount_eq_one, ?_, acqb_traceless_frobSq_orthogonal, ?_⟩
   · intro N hN πs
-    have hW : ∀ f : Fin 12, acqbEpochFrameWeight πs f = 1 / 12 :=
-      fun f => acqb_epochFrameWeight_eq hN πs f
-    have hAx : ∀ ax : Fin 4, acqbMarginalAxisWeight (acqbEpochFrameWeight πs) ax = 1 / 4 := by
-      intro ax
-      unfold acqbMarginalAxisWeight
-      rw [hW, hW, hW]
-      norm_num
-    refine ⟨fun f => by rw [hW f]; ring, hAx, ?_⟩
-    intro zPar zPerp mu nu
-    have hEval : ∀ m : Fin 4,
-        acqbAxisWeighted (acqbMarginalAxisWeight (acqbEpochFrameWeight πs)) zPar zPerp m =
-          (1 / 4 : ℝ) * zPar + (3 / 4 : ℝ) * zPerp := by
-      intro m
-      unfold acqbAxisWeighted acqbAxisSlope
-      rw [Fin.sum_univ_four]
-      simp only [hAx]
-      fin_cases m <;> simp <;> ring
-    rw [hEval mu, hEval nu]
-    ring
+    have hW : acqbEpochFrameWeight πs = fun _ => (1 / 12 : ℝ) := by
+      funext f
+      exact acqb_epochFrameWeight_eq hN πs f
+    refine ⟨fun f => by rw [hW]; ring, ?_, ?_⟩
+    · rw [hW]
+      exact acqb_uniform_weightedTensor
+    · rw [acqb_traceless_frobSq_orthogonal, hW]
+      simp [acqbTriWeight]
   · intro k
     simp [acqbI4, acqbNormSq4, acqbHPos, acqbHNeg, Fin.sum_univ_four]
     ring
 
-/-! ## Section 3: Palindromic, Yoshida, and Prouhet-Tarry-Escott BCH Commutator Cancellation -/
+/-! ## Section 3: Algebraic Palindromic, Yoshida, and Prouhet-Tarry-Escott Commutator Identities -/
 
 /-- Matrix sum along a finite schedule. -/
 def acqbMatSum {n : ℕ} : List (Matrix (Fin n) (Fin n) ℝ) → Matrix (Fin n) (Fin n) ℝ
   | [] => 0
   | x :: xs => x + acqbMatSum xs
 
-/-- Anti-symmetric `O(a)` BCH commutator defect `∑_{i < j} (X_i X_j - X_j X_i)`. -/
+/-- Anti-symmetric `O(a)` algebraic commutator defect `∑_{i < j} (X_i X_j - X_j X_i)`. -/
 def acqbMatCommDefect {n : ℕ} : List (Matrix (Fin n) (Fin n) ℝ) → Matrix (Fin n) (Fin n) ℝ
   | [] => 0
   | x :: xs => (x * acqbMatSum xs - acqbMatSum xs * x) + acqbMatCommDefect xs
@@ -337,7 +533,7 @@ def acqbTm3Sign (k : Fin 8) : ℝ :=
 def acqbBase12Ptm2 (q r : Fin 12) : Fin 12 :=
   ⟨(q.val + r.val) % 12, Nat.mod_lt _ (by decide)⟩
 
-/-- Sheng-Suzuki `2 x 2` witness `H_bar = sigma_z` and `Delta = sigma_x`. -/
+/-- Explicit `2 x 2` witness `H_bar = sigma_z` and `Delta = sigma_x`. -/
 def acqbSsHbar : Matrix (Fin 2) (Fin 2) ℝ := ![![1, 0], ![0, -1]]
 def acqbSsDelta : Matrix (Fin 2) (Fin 2) ℝ := ![![0, 1], ![1, 0]]
 
@@ -449,20 +645,18 @@ private theorem acqb_base12_ptm2_count_and_first_moment (f : Fin 12) :
   · simp only [hInnerMom]
     fin_cases f <;> decide
 
-/-- Headline Theorem 3 (Palindromic, Yoshida, and Prouhet-Tarry-Escott BCH Cancellation):
-    1. Every palindromic matrix schedule `L ++ L.reverse` kills the `O(a)` anti-symmetric
-       commutator defect identically (`acqbMatCommDefect = 0`).
-    2. For 4th-order Yoshida weights (`2 s_1 + s_2 = 1`, `2 s_1^3 + s_2^3 = 0`), the middle step
-       is strictly negative (`s_2 < 0`, unavoidable backward-time sub-step) and cancels the `O(a^2)`
-       double-commutator defect `E_3` identically for all `n x n` matrices `Hbar, E3`.
-    3. Binary `TM_3` (`Fin 8`) has exact vanishing Prouhet-Tarry-Escott moments of degrees `0, 1, 2`,
-       killing BOTH the `O(a)` commutator `[Hbar, Delta]` AND the `O(a^2)` linear-in-`Delta` double
-       commutator `[Hbar, [Hbar, Delta]]` identically in positive time (`+a > 0`).
+/-- Headline Theorem 3 (Algebraic Palindromic, Yoshida, and PTE Moment Commutator Identities):
+    Scope note: Proves algebraic commutator-sum and power-sum identities for finite schedules
+    (not full exponential BCH series convergence or the full Sheng-Suzuki operator no-go theorem).
+    1. Every palindromic matrix list `L ++ L.reverse` satisfies `acqbMatCommDefect = 0`.
+    2. Real 3-step Yoshida weights (`2 s_1 + s_2 = 1`, `2 s_1^3 + s_2^3 = 0`) force `s_2 < 0`
+       and cancel the quadratic `a^2 • E_3` algebraic residual identically.
+    3. Binary `TM_3` (`Fin 8`) has vanishing degree-0, degree-1, and degree-2 power-sum moments,
+       annihilating the linear-in-`Delta` algebraic sums multiplying `[H_bar, Delta]` and
+       `[H_bar, [H_bar, Delta]]`.
     4. Base-12 `PTM_2` (`144` steps) gives every frame `f : Fin 12` exact count `12` and exact
-       first moment `858` (independent of `f`), eliminating the `O(a)` linear-in-`Delta` BCH
-       commutator across all 12 `W(F_4)` frames simultaneously.
-    5. Sheng-Suzuki witness: `[Delta, [Hbar, Delta]] != 0` for `Hbar = sigma_z, Delta = sigma_x`,
-       confirming the quadratic-in-`Delta` positive-time residual remains strictly nonzero. -/
+       first power-sum moment `858` (independent of `f`).
+    5. Concrete `2 x 2` witness: `[Delta, [H_bar, Delta]] != 0` for `H_bar = sigma_z, Delta = sigma_x`. -/
 theorem thm_acqb_palindromic_and_pte_bch_commutator_cancellation :
     (∀ {n : ℕ} (L : List (Matrix (Fin n) (Fin n) ℝ)),
       acqbMatCommDefect (L ++ L.reverse) = 0) ∧
@@ -566,16 +760,35 @@ theorem thm_acqb_palindromic_and_pte_bch_commutator_cancellation :
     change acqbComm acqbSsHbar acqbSsDelta 1 0 - acqbComm acqbSsHbar acqbSsDelta 0 1 = 0 at h00
     linarith
 
-/-! ## Section 4: Exact Causal-Diamond Light-Cone Preservation Under Arbitrary Asynchronous Orders -/
+/-! ## Section 4: Derived Graph-Metric & Concrete `Vibe.Ninth` Asynchronous Causal-Diamond Light Cone -/
 
 /-- Apply an arbitrary finite asynchronous `Fin 12` frame schedule sequentially to a field state. -/
-def acqbApplySched {V : Type*} (F : Fin 12 → (V → ℝ) → (V → ℝ)) :
-    List (Fin 12) → (V → ℝ) → (V → ℝ)
+def acqbApplySched {V α : Type*} (F : Fin 12 → (V → α) → (V → α)) :
+    List (Fin 12) → (V → α) → (V → α)
   | [], ψ => ψ
   | f :: fs, ψ => acqbApplySched F fs (F f ψ)
 
-private theorem acqb_applySched_append {V : Type*} (F : Fin 12 → (V → ℝ) → (V → ℝ))
-    (s₁ s₂ : List (Fin 12)) (ψ : V → ℝ) :
+/-- Graph hop distance `|x - y|` on the 1D integer chain `ℤ`. -/
+def acqbIntDist (x y : ℤ) : ℕ :=
+  (x - y).natAbs
+
+/-- Frame-dependent 18th-root-of-unity phase `ζ_18^f ∈ ℤ[ζ_9]` for `f : Fin 12`. -/
+def acqbNinthPhase (f : Fin 12) : Vibe.Ninth :=
+  Vibe.Ninth.pow Vibe.Ninth.zeta18 f.val
+
+/-- Concrete 1D nearest-neighbor 2-component QCA step over `ℤ` with exact `Vibe.Ninth` amplitudes:
+    component `0` shifts from `y - 1` and component `1` shifts from `y + 1`, mixed by frame-varying
+    `ℤ[ζ_9]` coin phases `ζ_18^f`, `conj(ζ_18^f)`, and `ω`. -/
+def acqbNinthQcaStep (f : Fin 12) (ψ : ℤ → Fin 2 → Vibe.Ninth) (y : ℤ) : Fin 2 → Vibe.Ninth
+  | ⟨0, _⟩ =>
+      Vibe.Ninth.mul (acqbNinthPhase f)
+        (Vibe.Ninth.add (ψ (y - 1) 0) (Vibe.Ninth.mul Vibe.Ninth.omega (ψ (y - 1) 1)))
+  | ⟨1, _⟩ =>
+      Vibe.Ninth.mul (Vibe.Ninth.conj (acqbNinthPhase f))
+        (Vibe.Ninth.sub (ψ (y + 1) 0) (Vibe.Ninth.mul Vibe.Ninth.omega (ψ (y + 1) 1)))
+
+private theorem acqb_applySched_append {V α : Type*} (F : Fin 12 → (V → α) → (V → α))
+    (s₁ s₂ : List (Fin 12)) (ψ : V → α) :
     acqbApplySched F (s₁ ++ s₂) ψ = acqbApplySched F s₂ (acqbApplySched F s₁ ψ) := by
   induction s₁ generalizing ψ with
   | nil => rfl
@@ -583,13 +796,37 @@ private theorem acqb_applySched_append {V : Type*} (F : Fin 12 → (V → ℝ) �
     simp only [List.cons_append, acqbApplySched]
     exact ih (F f ψ)
 
-private theorem acqb_causal_cone_induction {V : Type*} (d : V → V → ℕ) (x0 : V)
-    (F : Fin 12 → (V → ℝ) → (V → ℝ))
-    (hLocal : ∀ (f : Fin 12) (R : ℕ) (φ : V → ℝ),
-      (∀ y : V, R < d x0 y → φ y = 0) →
-      ∀ y : V, R + 1 < d x0 y → F f φ y = 0)
+private theorem acqb_applySched_replicate {V α : Type} (F : Fin 12 → (V → α) → (V → α))
+    (f : Fin 12) (t : ℕ) (ψ : V → α) :
+    Vibe.iter (F f) t ψ = acqbApplySched F (List.replicate t f) ψ := by
+  induction t generalizing ψ with
+  | zero => rfl
+  | succ k ih =>
+    rw [List.replicate_succ, acqbApplySched, ← ih (F f ψ)]
+    exact (Vibe.iter_comm (F f) k ψ).symm
+
+private theorem acqb_stencil_to_local {V α : Type*} [Zero α] (d : V → V → ℕ) (x0 : V)
+    (hTri : ∀ a b c : V, d a c ≤ d a b + d b c)
+    (F : Fin 12 → (V → α) → (V → α))
+    (hStencil : ∀ (f : Fin 12) (φ : V → α) (y : V),
+      (∀ z : V, d z y ≤ 1 → φ z = 0) → F f φ y = 0)
+    (f : Fin 12) (R : ℕ) (φ : V → α)
+    (hSupp : ∀ y : V, R < d x0 y → φ y = 0)
+    (y : V) (hy : R + 1 < d x0 y) :
+    F f φ y = 0 := by
+  apply hStencil f φ y
+  intro z hzy
+  have hTriStep := hTri x0 z y
+  have hRlt : R < d x0 z := by omega
+  exact hSupp z hRlt
+
+private theorem acqb_causal_cone_from_stencil {V α : Type*} [Zero α] (d : V → V → ℕ) (x0 : V)
+    (hTri : ∀ a b c : V, d a c ≤ d a b + d b c)
+    (F : Fin 12 → (V → α) → (V → α))
+    (hStencil : ∀ (f : Fin 12) (φ : V → α) (y : V),
+      (∀ z : V, d z y ≤ 1 → φ z = 0) → F f φ y = 0)
     (sched : List (Fin 12)) :
-    ∀ (R : ℕ) (ψ : V → ℝ),
+    ∀ (R : ℕ) (ψ : V → α),
       (∀ y : V, R < d x0 y → ψ y = 0) →
       ∀ y : V, R + sched.length < d x0 y → acqbApplySched F sched ψ y = 0 := by
   induction sched with
@@ -598,106 +835,154 @@ private theorem acqb_causal_cone_induction {V : Type*} (d : V → V → ℕ) (x0
     simpa [acqbApplySched] using hSupp y hy
   | cons f fs ih =>
     intro R ψ hSupp y hy
-    have hNext := hLocal f R ψ hSupp
+    have hNext : ∀ z : V, R + 1 < d x0 z → F f ψ z = 0 :=
+      fun z hz => acqb_stencil_to_local d x0 hTri F hStencil f R ψ hSupp z hz
     have hy' : (R + 1) + fs.length < d x0 y := by
       simp only [List.length_cons] at hy
       omega
     exact ih (R + 1) (F f ψ) hNext y hy'
 
-private theorem acqb_iter_succ_radius (t R : ℕ) :
-    Vibe.iter (fun r => r + 1) t R = R + t := by
-  induction t with
-  | zero => simp [Vibe.iter]
-  | succ k ih =>
-    simp only [Vibe.iter, ih]
-    omega
+private theorem acqb_intDist_tri (a b c : ℤ) :
+    acqbIntDist a c ≤ acqbIntDist a b + acqbIntDist b c := by
+  unfold acqbIntDist
+  omega
 
-/-- Headline Theorem 4 (Exact Asynchronous Causal-Diamond Light-Cone Preservation):
-    1. Bridged directly to `Vibe.Algebra`: `Eis.zeta6` is unitary (`conj(zeta6) * zeta6 = 1`),
-       `Vibe.Ninth.omega^3 = 1`, and the causal-cone radius advances additively via
-       `Vibe.iter (fun r => r + 1) t R = R + t`.
-    2. Asynchronous schedule composition obeys the exact semigroup law
+private theorem acqb_ninthQcaStep_stencil (f : Fin 12) (φ : ℤ → Fin 2 → Vibe.Ninth) (y : ℤ)
+    (hBall : ∀ z : ℤ, acqbIntDist z y ≤ 1 → φ z = 0) :
+    acqbNinthQcaStep f φ y = 0 := by
+  have hLeft : φ (y - 1) = 0 := hBall (y - 1) (by unfold acqbIntDist; omega)
+  have hRight : φ (y + 1) = 0 := hBall (y + 1) (by unfold acqbIntDist; omega)
+  funext c
+  fin_cases c
+  · change Vibe.Ninth.mul (acqbNinthPhase f)
+      (Vibe.Ninth.add (φ (y - 1) 0) (Vibe.Ninth.mul Vibe.Ninth.omega (φ (y - 1) 1))) = 0
+    rw [hLeft]
+    change Vibe.Ninth.mul (acqbNinthPhase f)
+      (Vibe.Ninth.add Vibe.Ninth.zero (Vibe.Ninth.mul Vibe.Ninth.omega Vibe.Ninth.zero)) =
+      Vibe.Ninth.zero
+    change acqbNinthPhase f * (0 + Vibe.Ninth.omega * 0) = 0
+    ring
+  · change Vibe.Ninth.mul (Vibe.Ninth.conj (acqbNinthPhase f))
+      (Vibe.Ninth.sub (φ (y + 1) 0) (Vibe.Ninth.mul Vibe.Ninth.omega (φ (y + 1) 1))) = 0
+    rw [hRight]
+    change Vibe.Ninth.mul (Vibe.Ninth.conj (acqbNinthPhase f))
+      (Vibe.Ninth.sub Vibe.Ninth.zero (Vibe.Ninth.mul Vibe.Ninth.omega Vibe.Ninth.zero)) =
+      Vibe.Ninth.zero
+    change Vibe.Ninth.conj (acqbNinthPhase f) * (0 - Vibe.Ninth.omega * 0) = 0
+    ring
+
+/-- Headline Theorem 4 (Derived Graph-Metric & Concrete `Vibe.Ninth` Causal-Diamond Light Cone):
+    1. Asynchronous schedule composition obeys the exact semigroup law
        `acqbApplySched F (s_1 ++ s_2) psi = acqbApplySched F s_2 (acqbApplySched F s_1 psi)`.
-    3. For every discrete space `(V, d)`, every family of 1-hop nearest-neighbor `W(F_4)` frame
-       operators `F : Fin 12 -> (V -> R) -> (V -> R)`, every initial support radius `R`, and EVERY
-       arbitrary asynchronous frame schedule `sched : List (Fin 12)` (Poisson, Fisher-Yates,
-       Thue-Morse, or adversarial), every site outside the strict causal diamond obeys
-       `R + sched.length < d x0 y -> acqbApplySched F sched psi y = 0` (zero superluminal leakage). -/
+    2. For ANY metric graph `(V, d)` obeying the triangle inequality `d a c <= d a b + d b c` and
+       ANY 1-hop stencil family `F : Fin 12 -> (V -> α) -> (V -> α)` depending only on the closed
+       1-ball `{z : d z y <= 1}`, 1-hop support expansion is DERIVED and yields strict
+       causal-diamond support `R + sched.length < d x0 y -> acqbApplySched F sched psi y = 0`
+       under EVERY arbitrary asynchronous schedule `sched : List (Fin 12)`.
+    3. Concrete instantiation on the 1D nearest-neighbor 2-component `Vibe.Ninth` QCA
+       `acqbNinthQcaStep` over `(ℤ, |x - y|)`: strict causal-diamond support holds for every
+       asynchronous schedule `sched`, and fixed-frame evolution via `Vibe.iter` obeys
+       `Vibe.iter (acqbNinthQcaStep f) t psi = acqbApplySched acqbNinthQcaStep (List.replicate t f) psi`
+       with exact zero amplitude outside radius `R + t`. -/
 theorem thm_acqb_asynchronous_causal_diamond_lightcone :
-    (Eis.mul (Eis.conj Eis.zeta6) Eis.zeta6 = Eis.one ∧
-      Vibe.Ninth.mul (Vibe.Ninth.mul Vibe.Ninth.omega Vibe.Ninth.omega) Vibe.Ninth.omega =
-        Vibe.Ninth.one ∧
-      ∀ t R : ℕ, Vibe.iter (fun r => r + 1) t R = R + t) ∧
-    (∀ {V : Type*} (F : Fin 12 → (V → ℝ) → (V → ℝ)) (s₁ s₂ : List (Fin 12)) (ψ : V → ℝ),
+    (∀ {V α : Type*} (F : Fin 12 → (V → α) → (V → α)) (s₁ s₂ : List (Fin 12)) (ψ : V → α),
       acqbApplySched F (s₁ ++ s₂) ψ = acqbApplySched F s₂ (acqbApplySched F s₁ ψ)) ∧
-    (∀ {V : Type*} (d : V → V → ℕ) (x0 : V) (F : Fin 12 → (V → ℝ) → (V → ℝ)),
-      (∀ (f : Fin 12) (R : ℕ) (φ : V → ℝ),
-        (∀ y : V, R < d x0 y → φ y = 0) →
-        ∀ y : V, R + 1 < d x0 y → F f φ y = 0) →
-      ∀ (sched : List (Fin 12)) (R : ℕ) (ψ : V → ℝ),
+    (∀ {V α : Type*} [Zero α] (d : V → V → ℕ) (x0 : V),
+      (∀ a b c : V, d a c ≤ d a b + d b c) →
+      ∀ (F : Fin 12 → (V → α) → (V → α)),
+      (∀ (f : Fin 12) (φ : V → α) (y : V),
+        (∀ z : V, d z y ≤ 1 → φ z = 0) → F f φ y = 0) →
+      ∀ (sched : List (Fin 12)) (R : ℕ) (ψ : V → α),
         (∀ y : V, R < d x0 y → ψ y = 0) →
-        ∀ y : V, R + sched.length < d x0 y → acqbApplySched F sched ψ y = 0) := by
-  refine ⟨⟨by decide, by decide, acqb_iter_succ_radius⟩, ?_, ?_⟩
-  · intro V F s₁ s₂ ψ
+        ∀ y : V, R + sched.length < d x0 y → acqbApplySched F sched ψ y = 0) ∧
+    (∀ (x0 : ℤ) (sched : List (Fin 12)) (R : ℕ) (ψ : ℤ → Fin 2 → Vibe.Ninth),
+      (∀ y : ℤ, R < acqbIntDist x0 y → ψ y = 0) →
+      ∀ y : ℤ, R + sched.length < acqbIntDist x0 y →
+        acqbApplySched acqbNinthQcaStep sched ψ y = 0) ∧
+    (∀ (f : Fin 12) (x0 : ℤ) (t R : ℕ) (ψ : ℤ → Fin 2 → Vibe.Ninth),
+      Vibe.iter (acqbNinthQcaStep f) t ψ = acqbApplySched acqbNinthQcaStep (List.replicate t f) ψ ∧
+      ((∀ y : ℤ, R < acqbIntDist x0 y → ψ y = 0) →
+        ∀ y : ℤ, R + t < acqbIntDist x0 y → Vibe.iter (acqbNinthQcaStep f) t ψ y = 0)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro V α F s₁ s₂ ψ
     exact acqb_applySched_append F s₁ s₂ ψ
-  · intro V d x0 F hLocal sched R ψ hSupp y hy
-    exact acqb_causal_cone_induction d x0 F hLocal sched R ψ hSupp y hy
+  · intro V α _ d x0 hTri F hStencil sched R ψ hSupp y hy
+    exact acqb_causal_cone_from_stencil d x0 hTri F hStencil sched R ψ hSupp y hy
+  · intro x0 sched R ψ hSupp y hy
+    exact acqb_causal_cone_from_stencil acqbIntDist x0 acqb_intDist_tri
+      acqbNinthQcaStep acqb_ninthQcaStep_stencil sched R ψ hSupp y hy
+  · intro f x0 t R ψ
+    have hEq := acqb_applySched_replicate acqbNinthQcaStep f t ψ
+    refine ⟨hEq, ?_⟩
+    intro hSupp y hy
+    rw [hEq]
+    have hy' : R + (List.replicate t f).length < acqbIntDist x0 y := by
+      simpa [List.length_replicate] using hy
+    exact acqb_causal_cone_from_stencil acqbIntDist x0 acqb_intDist_tri
+      acqbNinthQcaStep acqb_ninthQcaStep_stencil (List.replicate t f) R ψ hSupp y hy'
 
-/-! ## Section 5: Sharp Quantitative Dichotomy at the Crab Synchrotron Ceiling -/
+/-! ## Section 5: General Symbolic Dichotomy Separating Uncorrelated and Balanced Schedules -/
 
-/-- Headline Theorem 5 (Sharp Asynchronous Lorentz Dichotomy at the Crab Synchrotron Ceiling):
-    1. Uncorrelated i.i.d. / Poisson-sprinkled schedules strictly FAIL the `1.09e-14` Crab
-       synchrotron variance bound at every horizon `0 < T < 1.64595e21` whenever `dcOh >= 1.2e-3`.
-    2. Block-balanced palindromic and PTE schedules (`dw = 0`, zero `O(a)` bivector) clear the Crab
-       synchrotron ceiling `109 / 10^16` via their `O(a^2)` double-commutator defect `C_2 * a^2`
-       for every `a <= 10^-8` whenever `0 <= C_2 <= 100`.
-    3. 4th-order Yoshida palindromic schedules clear the Crab synchrotron ceiling via `C_4 * a^4`
-       for every `a <= 10^-4` whenever `0 <= C_4 <= 100` (4 orders of magnitude looser lattice-scale
-       ceiling than `O(a^2)`, at the backward-time cost `s_2 < 0` proved in Theorem 3).
-    4. Universal `1 / sqrt(T)` noise-floor obstruction: any asynchronous mechanism whose squared
-       residual satisfies `c^2 / T <= eps^2` (`c > 0`, `eps > 0`, `T > 0`) necessarily requires
-       `T >= (c / eps)^2`. -/
+/-- Headline Theorem 5 (General Symbolic Asynchronous Lorentz Dichotomy):
+    Parameterized over arbitrary positive single-frame splitting `dcOh`, observational tolerance
+    `eps`, and commutator coefficients `C2, C4` (zero hardcoded astrophysical constants):
+    1. Uncorrelated i.i.d. tensor variance obstruction: for every horizon
+       `0 < T < (3 / 4) * (dcOh / eps)^2`, the exact 12-frame Frobenius variance bound strictly
+       violates `eps^2`: `eps^2 < ((3 / 4) / T) * dcOh^2`.
+    2. Balanced permutation epoch `O(a^0)` vanishing + `O(a^2)` clearing: any `N >= 1` sequence of
+       12-frame permutations yields exact zero traceless tensor norm, and clears tolerance `eps`
+       at order `O(a^2)` whenever `a^2 <= eps / C2`.
+    3. `O(a^4)` clearing and strict asymptotic loosening: whenever `a^4 <= eps / C4`, `C4 * a^4 <= eps`,
+       and for every lattice scale `0 < a < 1`, `a^4 < a^2`.
+    4. Universal `c / sqrt(T)` noise-floor obstruction: any mechanism with `c^2 / T <= eps^2`
+       (`c > 0`, `eps > 0`, `T > 0`) necessarily requires `T >= (c / eps)^2`. -/
 theorem thm_acqb_sharp_asynchronous_lorentz_dichotomy :
-    (∀ (dcOh T : ℝ),
-      (12 / 10000 : ℝ) ≤ dcOh →
-      0 < T → T < (1645950000000000000000 : ℝ) →
-      (109 / 10000000000000000 : ℝ) ^ 2 <
-        (4 / 3 : ℝ) ^ 2 * ((11 / 144 : ℝ) / T) * dcOh ^ 2) ∧
-    (∀ (C2 a : ℝ),
-      0 ≤ C2 → C2 ≤ 100 → 0 ≤ a → a ≤ (1 / 100000000 : ℝ) →
-      C2 * a ^ 2 ≤ (109 / 10000000000000000 : ℝ)) ∧
-    (∀ (C4 a : ℝ),
-      0 ≤ C4 → C4 ≤ 100 → 0 ≤ a → a ≤ (1 / 10000 : ℝ) →
-      C4 * a ^ 4 ≤ (109 / 10000000000000000 : ℝ)) ∧
+    (∀ (dcOh eps T : ℝ),
+      0 < dcOh → 0 < eps → 0 < T →
+      T < (3 / 4 : ℝ) * (dcOh / eps) ^ 2 →
+      eps ^ 2 < ((3 / 4 : ℝ) / T) * dcOh ^ 2) ∧
+    (∀ {N : ℕ} (πs : Fin N → Equiv.Perm (Fin 12)) (C2 eps a : ℝ),
+      0 < N → 0 < C2 → 0 < eps → 0 ≤ a →
+      a ^ 2 ≤ eps / C2 →
+      acqbFrobSq4 (acqbTracelessTensor (acqbEpochFrameWeight πs)) = 0 ∧
+      C2 * a ^ 2 ≤ eps) ∧
+    (∀ (C4 eps a : ℝ),
+      0 < C4 → 0 < eps → 0 ≤ a →
+      a ^ 4 ≤ eps / C4 →
+      C4 * a ^ 4 ≤ eps ∧ (0 < a → a < 1 → a ^ 4 < a ^ 2)) ∧
     (∀ (c eps T : ℝ),
       0 < c → 0 < eps → 0 < T →
       c ^ 2 / T ≤ eps ^ 2 →
       (c / eps) ^ 2 ≤ T) := by
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro dcOh T hdc hTpos hTlt
-    have hDcSq : (12 / 10000 : ℝ) ^ 2 ≤ dcOh ^ 2 := by nlinarith
-    have hCoeff :
-        (4 / 3 : ℝ) ^ 2 * (11 / 144 : ℝ) * (12 / 10000 : ℝ) ^ 2 ≤
-          (4 / 3 : ℝ) ^ 2 * (11 / 144 : ℝ) * dcOh ^ 2 := by nlinarith
-    have hNumGt :
-        (109 / 10000000000000000 : ℝ) ^ 2 * T <
-          (4 / 3 : ℝ) ^ 2 * (11 / 144 : ℝ) * (12 / 10000 : ℝ) ^ 2 := by nlinarith
-    have hRewrite :
-        (4 / 3 : ℝ) ^ 2 * ((11 / 144 : ℝ) / T) * dcOh ^ 2 =
-          ((4 / 3 : ℝ) ^ 2 * (11 / 144 : ℝ) * dcOh ^ 2) / T := by ring
-    rw [hRewrite, lt_div_iff₀ hTpos]
+  · intro dcOh eps T hdc heps hT hTlt
+    have hEpsSqPos : 0 < eps ^ 2 := sq_pos_of_pos heps
+    have hStep : T < ((3 / 4 : ℝ) * dcOh ^ 2) / eps ^ 2 := by
+      have hEq : (3 / 4 : ℝ) * (dcOh / eps) ^ 2 = ((3 / 4 : ℝ) * dcOh ^ 2) / eps ^ 2 := by
+        rw [div_pow]
+        ring
+      linarith
+    have hMul : T * eps ^ 2 < (3 / 4 : ℝ) * dcOh ^ 2 := (lt_div_iff₀ hEpsSqPos).mp hStep
+    have hRewrite : ((3 / 4 : ℝ) / T) * dcOh ^ 2 = ((3 / 4 : ℝ) * dcOh ^ 2) / T := by ring
+    rw [hRewrite, lt_div_iff₀ hT]
     linarith
-  · intro C2 a hC20 hC2hi ha0 hahi
-    have haSq : a ^ 2 ≤ (1 / 100000000 : ℝ) ^ 2 := by nlinarith
-    have hProd : C2 * a ^ 2 ≤ 100 * (1 / 100000000 : ℝ) ^ 2 := by nlinarith
-    linarith
-  · intro C4 a hC40 hC4hi ha0 hahi
-    have haSq : a ^ 2 ≤ (1 / 10000 : ℝ) ^ 2 := by nlinarith
-    have ha4 : a ^ 4 ≤ (1 / 10000 : ℝ) ^ 4 := by
-      have hSqNn : 0 ≤ a ^ 2 := sq_nonneg a
+  · intro N πs C2 eps a hN hC2 heps ha hBound
+    have hW : acqbEpochFrameWeight πs = fun _ => (1 / 12 : ℝ) := by
+      funext f
+      exact acqb_epochFrameWeight_eq hN πs f
+    refine ⟨?_, ?_⟩
+    · rw [acqb_traceless_frobSq_orthogonal, hW]
+      simp [acqbTriWeight]
+    · have hMul := (le_div_iff₀ hC2).mp hBound
+      linarith
+  · intro C4 eps a hC4 heps ha hBound
+    refine ⟨?_, ?_⟩
+    · have hMul := (le_div_iff₀ hC4).mp hBound
+      linarith
+    · intro haPos haLt
+      have hSqPos : 0 < a ^ 2 := sq_pos_of_pos haPos
+      have hSqLt : a ^ 2 < 1 := by nlinarith
       nlinarith
-    have hProd : C4 * a ^ 4 ≤ 100 * (1 / 10000 : ℝ) ^ 4 := by nlinarith
-    linarith
   · intro c eps T hc heps hT hBound
     have hEpsSqPos : 0 < eps ^ 2 := sq_pos_of_pos heps
     have hMul : c ^ 2 ≤ eps ^ 2 * T := (div_le_iff₀ hT).mp hBound

@@ -98,6 +98,53 @@ impl C64 {
     fn cis(theta: f64) -> Self {
         Self { re: theta.cos(), im: theta.sin() }
     }
+    #[inline]
+    fn neg(self) -> Self {
+        Self { re: -self.re, im: -self.im }
+    }
+    #[inline]
+    fn div(self, o: Self) -> Self {
+        let d = o.norm_sq();
+        Self {
+            re: (self.re * o.re + self.im * o.im) / d,
+            im: (self.im * o.re - self.re * o.im) / d,
+        }
+    }
+    #[inline]
+    fn exp(self) -> Self {
+        let e = self.re.exp();
+        Self { re: e * self.im.cos(), im: e * self.im.sin() }
+    }
+    #[inline]
+    fn ln(self) -> Self {
+        Self { re: 0.5 * self.norm_sq().ln(), im: self.arg() }
+    }
+    #[inline]
+    fn sqrt(self) -> Self {
+        let r = self.abs();
+        if r == 0.0 {
+            return Self::zero();
+        }
+        let half_ang = 0.5 * self.arg();
+        let sr = r.sqrt();
+        Self { re: sr * half_ang.cos(), im: sr * half_ang.sin() }
+    }
+    #[inline]
+    fn sinh(self) -> Self {
+        Self { re: self.re.sinh() * self.im.cos(), im: self.re.cosh() * self.im.sin() }
+    }
+    #[inline]
+    fn cosh(self) -> Self {
+        Self { re: self.re.cosh() * self.im.cos(), im: self.re.sinh() * self.im.sin() }
+    }
+    #[inline]
+    fn sin(self) -> Self {
+        Self { re: self.re.sin() * self.im.cosh(), im: self.re.cos() * self.im.sinh() }
+    }
+    #[inline]
+    fn cos(self) -> Self {
+        Self { re: self.re.cos() * self.im.cosh(), im: -self.re.sin() * self.im.sinh() }
+    }
 }
 
 fn pearson_corr(xs: &[f64], ys: &[f64]) -> f64 {
@@ -2059,6 +2106,75 @@ fn spinor_inner(a: Spinor2, b: Spinor2) -> C64 {
     a[0].conj().mul(b[0]).add(a[1].conj().mul(b[1]))
 }
 
+/// Antilinear SU(2) structure map J(z0, z1) = (-conj(z1), conj(z0)).
+#[inline]
+fn spinor_j(z: Spinor2) -> Spinor2 {
+    [z[1].conj().neg(), z[0].conj()]
+}
+
+/// Complex dense linear solve A x = b via partial-pivoting Gaussian elimination.
+fn csolve_nxn(mut a: Vec<C64>, mut b: Vec<C64>, n: usize) -> Option<Vec<C64>> {
+    for col in 0..n {
+        let mut piv = col;
+        let mut best = a[col * n + col].norm_sq();
+        for r in (col + 1)..n {
+            let v = a[r * n + col].norm_sq();
+            if v > best {
+                best = v;
+                piv = r;
+            }
+        }
+        if best < 1e-30 {
+            return None;
+        }
+        if piv != col {
+            for c in col..n {
+                a.swap(col * n + c, piv * n + c);
+            }
+            b.swap(col, piv);
+        }
+        let inv_d = a[col * n + col].conj().scale(1.0 / a[col * n + col].norm_sq());
+        for r in (col + 1)..n {
+            let f = a[r * n + col].mul(inv_d);
+            for c in (col + 1)..n {
+                let sub = f.mul(a[col * n + c]);
+                a[r * n + c] = a[r * n + c].sub(sub);
+            }
+            let sb = f.mul(b[col]);
+            b[r] = b[r].sub(sb);
+        }
+    }
+    let mut x = vec![C64::zero(); n];
+    for r in (0..n).rev() {
+        let mut s = b[r];
+        for c in (r + 1)..n {
+            s = s.sub(a[r * n + c].mul(x[c]));
+        }
+        x[r] = s.div(a[r * n + r]);
+    }
+    Some(x)
+}
+
+/// Exact probabilists' 5-point Gauss-Hermite nodes and exp-scaled weights w_i * exp(u_i^2 / 2).
+fn gauss_hermite_prob_5() -> ([f64; 5], [f64; 5]) {
+    let s10 = 10.0_f64.sqrt();
+    let rt2pi = (2.0 * PI).sqrt();
+    let u1 = (5.0 - s10).sqrt();
+    let u2 = (5.0 + s10).sqrt();
+    let w0 = rt2pi * 8.0 / 15.0;
+    let w1 = rt2pi * (7.0 + 2.0 * s10) / 60.0;
+    let w2 = rt2pi * (7.0 - 2.0 * s10) / 60.0;
+    let nodes = [-u2, -u1, 0.0, u1, u2];
+    let eff_w = [
+        w2 * (0.5 * u2 * u2).exp(),
+        w1 * (0.5 * u1 * u1).exp(),
+        w0,
+        w1 * (0.5 * u1 * u1).exp(),
+        w2 * (0.5 * u2 * u2).exp(),
+    ];
+    (nodes, eff_w)
+}
+
 /// 2x2 complex matrix [[m00, m01], [m10, m11]]
 type Mat2C = [[C64; 2]; 2];
 
@@ -2094,6 +2210,25 @@ fn sl2c_boost_mat(r: f64, m: Vec3) -> Mat2C {
     ]
 }
 
+fn sl2c_boost_mat_holo(r: C64, m: Vec3) -> (Mat2C, Mat2C) {
+    let half_r = r.scale(0.5);
+    let ch = half_r.cosh();
+    let sh = half_r.sinh();
+    let i_unit = C64::new(0.0, 1.0);
+    let sh_mx = sh.scale(m[0]);
+    let sh_my_i = i_unit.mul(sh.scale(m[1]));
+    let sh_mz = sh.scale(m[2]);
+    let b = [
+        [ch.add(sh_mz), sh_mx.sub(sh_my_i)],
+        [sh_mx.add(sh_my_i), ch.sub(sh_mz)],
+    ];
+    let b_bar = [
+        [ch.add(sh_mz), sh_mx.add(sh_my_i)],
+        [sh_mx.sub(sh_my_i), ch.sub(sh_mz)],
+    ];
+    (b, b_bar)
+}
+
 /// SU(2) rotation matrix u^dag = exp(-(i/2) phi . sigma)
 fn su2_rot_dag_mat(phi: Vec3) -> Mat2C {
     let ang = norm3(phi);
@@ -2102,12 +2237,47 @@ fn su2_rot_dag_mat(phi: Vec3) -> Mat2C {
     }
     let c = (0.5 * ang).cos();
     let s = (0.5 * ang).sin() / ang;
-    // cos(a/2) I - i sin(a/2) (n . sigma)
-    // = [[c - i s pz, -s py - i s px], [s py - i s px, c + i s pz]]
     [
         [C64::new(c, -s * phi[2]), C64::new(-s * phi[1], -s * phi[0])],
         [C64::new(s * phi[1], -s * phi[0]), C64::new(c, s * phi[2])],
     ]
+}
+
+fn su2_rot_dag_mat_holo(phi: [C64; 3]) -> (Mat2C, Mat2C) {
+    let ang2 = phi[0]
+        .mul(phi[0])
+        .add(phi[1].mul(phi[1]))
+        .add(phi[2].mul(phi[2]));
+    let (c, s) = if ang2.abs() < 1e-8 {
+        let a4 = ang2.mul(ang2);
+        let a6 = a4.mul(ang2);
+        let c_val = C64::one()
+            .sub(ang2.scale(1.0 / 8.0))
+            .add(a4.scale(1.0 / 384.0))
+            .sub(a6.scale(1.0 / 46080.0));
+        let s_val = C64::new(0.5, 0.0)
+            .sub(ang2.scale(1.0 / 48.0))
+            .add(a4.scale(1.0 / 3840.0))
+            .sub(a6.scale(1.0 / 645120.0));
+        (c_val, s_val)
+    } else {
+        let ang = ang2.sqrt();
+        let half_ang = ang.scale(0.5);
+        (half_ang.cos(), half_ang.sin().div(ang))
+    };
+    let i_unit = C64::new(0.0, 1.0);
+    let sp0_i = i_unit.mul(s.mul(phi[0]));
+    let sp1 = s.mul(phi[1]);
+    let sp2_i = i_unit.mul(s.mul(phi[2]));
+    let u = [
+        [c.sub(sp2_i), sp1.neg().sub(sp0_i)],
+        [sp1.sub(sp0_i), c.add(sp2_i)],
+    ];
+    let u_bar = [
+        [c.add(sp2_i), sp1.neg().add(sp0_i)],
+        [sp1.add(sp0_i), c.sub(sp2_i)],
+    ];
+    (u, u_bar)
 }
 
 fn orthonormal_frame_for_axis(m: Vec3) -> (Vec3, Vec3) {

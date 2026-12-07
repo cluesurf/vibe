@@ -6,20 +6,27 @@ Single-trajectory Lorentz constraints govern coherent propagation, yet a discret
 \subsection{Hyperbolic Export}
 \label{subsec:hyperbolic-export}
 
-Constructing the Coxeter reflection group of $\{3,4,3,4\}$ in exact integer $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ arithmetic yields finite combinatorial balls $B_2$ ($481$ docks: $|S_0| = 1$, $|S_1| = 24$, $|S_2| = 456$) and $B_3$ ($8{,}857$ docks, $|S_3| = 8{,}376$). Direct adjacency checks confirm zero bipartite violations, exact degree $24$ on every interior dock, outward facet fractions of $23/24 = 95.83\%$ ($S_1 \to S_2$) and $94.96\%$ ($S_2 \to S_3$), and shell ratio $|S_3|/|S_2| = 18.368 > 18$. Every dock $d \in B_3$ holds a strictly discrete $24$-port $\mathbb{F}_3$ scratch-wake register taking values $0$ (cold empty) or $1, 2$ (hot exported syndrome trit), with zero continuous floating-point envelopes anywhere in the dynamics.
+Constructing the Coxeter reflection group of $\{3,4,3,4\}$ in exact integer $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ arithmetic yields exact finite combinatorial balls $B_2$ ($481$ docks) and $B_3$ ($8{,}857$ docks) with shell populations
+\begin{equation}
+\label{eq:b3-shells}
+|S_0| = 1, \qquad |S_1| = 24, \qquad |S_2| = 456, \qquad |S_3| = 8{,}376.
+\end{equation}
+Direct adjacency checks confirm zero bipartite violations and exact degree $24$ on every interior dock. Outward facet fractions reach $23/24 = 95.83\%$ from $S_1$ to $S_2$ and $94.96\%$ from $S_2$ to $S_3$, with shell ratio $|S_3|/|S_2| = 18.368 > 18$. Every dock $d \in B_3$ holds a strictly discrete $24$-port $\mathbb{F}_3$ scratch-wake register taking values $0$ (cold empty) or $1, 2$ (hot exported syndrome trit), with zero continuous floating-point envelopes anywhere in the dynamics.
 
 \begin{theorem}[Exponential Export and Cavity Saturation]
 \label{thm:hyperbolic-export}
-Write $|\partial B_r|$ for the $\{3,4,3,4\}$ Coxeter ball shell counts ($|\partial B_1| = 24$, $|\partial B_2| = 456$, $|\partial B_3| = 8{,}376$). (1)~For every shell depth $D \ge 0$, exact shell capacity obeys $|\partial B_{D+1}| \ge 24 \cdot 18^D$, so exporting $s \le 6$ syndrome trits per beat across four local copies (central dock plus three $S_1$ mirrors, requiring $4 \cdot 18^D$ ports per exported trit at shell $D + 1$) satisfies
+Write $|\partial B_r|$ for the $\{3,4,3,4\}$ Coxeter ball shell counts ($|\partial B_1| = 24$, $|\partial B_2| = 456$, $|\partial B_3| = 8{,}376$). (1)~For every shell depth $D \ge 0$, exact shell capacity obeys $|\partial B_{D+1}| \ge 24 \cdot 18^D$. Exporting $s \le 6$ syndrome trits per beat from each of four local copies (the central dock plus three $S_1$ mirrors) produces a constant per-beat demand of $4s \le 24$ trits against $|\partial B_{D+1}|$ available docks at shell $D + 1$, giving
 \begin{equation}
 \label{eq:export-capacity}
-s \cdot \bigl(4 \cdot 18^D\bigr) \;\le\; 24 \cdot 18^D \;\le\; |\partial B_{D+1}|,
+4 s \;\le\; 24 \;\le\; 18^{-D}\,|\partial B_{D+1}|,
+\qquad
+\frac{4 s}{|\partial B_{D+1}|} \;\le\; 18^{-D},
 \end{equation}
-guaranteeing strictly zero port congestion at every depth $D$. (2)~Conversely, in any closed finite cavity of port capacity $C_{\mathrm{box}}$ with zero outward escape and $s \ge 1$ trapped syndrome trits per beat, the iterated trapped count $q_t = t s$ strictly exceeds $C_{\mathrm{box}}$ for every beat $t > C_{\mathrm{box}}$.
+which keeps per-dock occupancy strictly diluted by $18^{-D}$ with zero port congestion at every depth $D$. (2)~Conversely, in any closed finite cavity of port capacity $C_{\mathrm{box}}$ with zero outward escape and $s \ge 1$ trapped syndrome trits per beat, the iterated trapped count $q_t = t s$ strictly exceeds $C_{\mathrm{box}}$ for every beat $t > C_{\mathrm{box}}$.
 \end{theorem}
 
 \begin{proof}
-The exact $\{3,4,3,4\}$ shell recurrence enforces $|\partial B_{D+2}| \ge 18 |\partial B_{D+1}|$ for all $D \ge 0$. Induction from $|\partial B_1| = 24$ yields $|\partial B_{D+1}| \ge 24 \cdot 18^D$, and $s \le 6$ implies $4s \le 24$. Part~(2) follows by induction on $q_{t+1} = q_t + s$ from $q_0 = 0$, giving $q_t = t s \ge t > C_{\mathrm{box}}$. Formalized in Lean~4~\cite{pollard2026repo}.
+The exact $\{3,4,3,4\}$ shell recurrence enforces $|\partial B_{D+2}| \ge 18 |\partial B_{D+1}|$ for all $D \ge 0$. Induction from $|\partial B_1| = 24$ yields $|\partial B_{D+1}| \ge 24 \cdot 18^D$, and $s \le 6$ implies $4s \le 24$, yielding~\eqref{eq:export-capacity}. Part~(2) follows by induction on $q_{t+1} = q_t + s$ from $q_0 = 0$, giving $q_t = t s \ge t > C_{\mathrm{box}}$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \subsection{Ternary Decoding}
@@ -44,24 +51,27 @@ For the balanced ternary tone map $\tau$, flip $C(x) = (-x) \bmod 3$, and chiral
 Part~(1) checks all three residues of $\mathbb{F}_3$, noting that four negations preserve the product inside $|\cdot|$ while negating the sum. Part~(2) applies $(x + C(x)) \bmod 3 = 0$ term by term. For~(3), $(1 - r)\sum_{t=0}^{T-1} r^t = 1 - r^T \le 1$ with $1 - r \ge 3/4$ gives $\sum_{t=0}^{T-1} r^t \le 4/3$, and $T \ge 40$ enforces $26 \cdot 4/(3 T) \le 104/120 < 7/8$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-We run the discrete automaton over $T = 48$ beats on $B_3$ ($8{,}857$ docks), injecting weight-$1$ $GF(3)$ faults on normal beats plus four $8$-slot structural shocks at beats $t = 8, 20, 32, 44$ that strike the central $S_0$ dock (corrupting two chiral central slots simultaneously while leaving the three $S_1$ template mirrors intact), along with a $16$-seed burst ensemble.
+We run the discrete classical $\mathbb{F}_3$ transport automaton over $T = 48$ beats on $B_3$ ($8{,}857$ docks), injecting weight-$1$ $GF(3)$ faults on normal beats plus four $8$-slot structural shocks at beats $t = 8, 20, 32, 44$ that strike the central $S_0$ dock (corrupting two chiral central slots simultaneously while leaving the three $S_1$ template mirrors intact), along with a $16$-seed burst ensemble. For comparison against uncoded dispersal, we track a separate single-particle bare unitary quantum walk on $B_2$ whose four-slot central retention proxy is $c_4(t) = (P_{B_1}(t))^4$, where $P_{B_1}(t)$ is the probability mass remaining inside $B_1$ at beat $t$.
 
 \begin{table}[htb]
 \centering
-\caption{Microscopic discrete $\mathbb{F}_3$ automaton persistence on $\{3,4,3,4\}$ over $T = 48$ beats with weight-$1$ faults and four $8$-slot central $S_0$ shocks ($c_4(t)$ denotes four-slot central co-location probability at beat $t$)~\cite{pollard2026repo}. Zero continuous rate envelopes appear in any run.}
+\caption{Microscopic discrete $\mathbb{F}_3$ transport automaton persistence on $\{3,4,3,4\}$ over $T = 48$ beats with weight-$1$ faults and four $8$-slot central $S_0$ shocks, contrasted against the uncoded single-particle quantum walk retention baseline ($c_4(t) = (P_{B_1}(t))^4$)~\cite{pollard2026repo}. Zero continuous rate envelopes appear in any run.}
 \label{tab:microscopic-self}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3.4pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-Automaton regime & Final acc. & Mean acc. & Logical fid. & $\bar{V}/V_0$ & Congestion & Exported trits \\
+Regime (dynamics type) & Final acc. & Mean acc. & Logical fid. & $\bar{V}/V_0$ & Congestion & Exported trits \\
 \midrule
-Unmodified bare unitary ($B_2$) & N/A & $c_4(48){=}5.11{\times}10^{-7}$ & N/A & $0.00806$ & N/A & N/A \\
-Open passive $[[24,18,3]]_3$ ($B_3$) & $0.1250$ & $0.4280$ & $0.1458$ & $0.1667$ & $0$ & $1{,}074$ \\
-Open active + $S_1$ mirrors ($B_3$) & $1.0000$ & $1.0000$ & $1.0000$ & $1.0000$ & $0$ & $1{,}110$ \\
-Closed reflective cavity ($B_1$) & $0.2917$ & $0.3898$ & $0.0625$ & $0.1458$ & $88$ ($t{=}5$) & $0$ \\
+Open passive $[[24,18,3]]_3$ ($B_3$, $\mathbb{F}_3$) & $0.1250$ & $0.4280$ & $0.1458$ & $0.1667$ & $0$ & $1{,}074$ \\
+Open active + $S_1$ mirrors ($B_3$, $\mathbb{F}_3$) & $1.0000$ & $1.0000$ & $1.0000$ & $1.0000$ & $0$ & $1{,}110$ \\
+Closed reflective cavity ($B_1$, $\mathbb{F}_3$) & $0.2917$ & $0.3898$ & $0.0625$ & $0.1458$ & $88$ ($t{=}5$) & $0$ \\
+\midrule
+Bare unitary walk ($B_2$, quantum) & \multicolumn{3}{c}{Retention proxy $c_4(48) = 5.11 \times 10^{-7}$} & $0.00806$ & N/A & N/A \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:microscopic-self} isolates each mechanism, where $c_4(t)$ denotes the four-slot central co-location probability at beat $t$. Bare unitary dispersal on $B_2$ destroys central co-location within a few beats, while open passive decoding repairs single-trit faults cleanly until the first $8$-slot shock. Pairing selective cold-port export with discrete per-trit majority-vote rebuilds from the three intact $S_1$ mirrors holds exact slot accuracy, zero $C$-conjugation error, and unit logical fidelity across the entire burst ensemble, achieving a $124\times$ cycle-mean gain over bare evolution while peak wake occupancy remains at $0.30\%$ on $S_2$ and $0.016\%$ on $S_3$. By contrast, a closed reflective $B_1$ cavity saturates early and accumulates $892$ backflow collisions. Autonomous self-assembly of the error-correcting boundary from bare unitary evolution remains open.
+Table~\ref{tab:microscopic-self} isolates each mechanism while keeping the classical $\mathbb{F}_3$ transport rules separated from the single-particle quantum walk baseline. Uncoded quantum dispersal on $B_2$ collapses $c_4(t)$ within a few beats ($\bar{V}/V_0 = 0.00806$), while open passive decoding repairs single-trit faults cleanly until the first $8$-slot shock. Pairing selective cold-port export with discrete per-trit majority-vote rebuilds from the three intact $S_1$ mirrors holds exact slot accuracy, zero $C$-conjugation error, and unit logical fidelity across the entire burst ensemble, keeping peak wake occupancy at $0.30\%$ on $S_2$ and $0.016\%$ on $S_3$. By contrast, a closed reflective $B_1$ cavity saturates at beat $5$ and accumulates $892$ backflow collisions. Autonomous self-assembly of the error-correcting boundary from bare unitary evolution remains open.
+
+Maintaining discrete local registers with exact cyclotomic or ternary alphabets immediately raises a parallel constraint for non-Abelian gauge links on the four-dimensional substrate. Restricting link variables to a finite subgroup inside the same cyclotomic ring $\mathbb{Z}[\zeta_9][1/6]$ introduces a rigid spectral gap around the identity, which we bound next on four-dimensional $D_4$ triangular plaquettes.

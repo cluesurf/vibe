@@ -386,8 +386,8 @@ pub fn toric_2d_schedules(l: usize) -> (Vec<[(usize, u8); 4]>, Vec<[(usize, u8);
             let yp = (y + 1) % l;
             star_sched[u] = [
                 (2 * u + 0, 1),
-                (2 * (xm + l * y) + 0, 2),
                 (2 * u + 1, 1),
+                (2 * (xm + l * y) + 0, 2),
                 (2 * (x + l * ym) + 1, 2),
             ];
             plaq_sched[u] = [

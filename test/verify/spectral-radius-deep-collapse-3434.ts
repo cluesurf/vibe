@@ -554,6 +554,19 @@ assert(totalTested === 3763088 && totalElim === 3762999 && totalSurv === 89, 'Sw
 assert(data.lll_search.length === 11, 'Expected 11 LLL rows (deg 2..12)')
 for (const lr of data.lll_search) {
   assert(lr.degree >= 2 && lr.degree <= 12 && lr.max_coeff > 0 && lr.l2_norm > 0, `Invalid LLL row deg ${lr.degree}`)
+  assert(
+    lr.best_coeffs_y.length === lr.degree + 1 &&
+      lr.best_coeffs_y[0]! > 0 &&
+      lr.best_coeffs_y[lr.degree]! !== 0,
+    `LLL row deg ${lr.degree} must have exact degree and nonzero constant term c_0 != 0`,
+  )
+  let g = 0n
+  for (const c of lr.best_coeffs_y) {
+    const ac = BigInt(Math.abs(c))
+    g = g === 0n ? ac : bigGcd(g, ac)
+  }
+  assert(g === 1n, `LLL row deg ${lr.degree} must be primitive (gcd=${g})`)
+  assert(lr.has_root_in_bracket && lr.sign_at_l * lr.sign_at_u7 < 0, `LLL row deg ${lr.degree} must bracket a root`)
 }
 recordGate(
   'G6',

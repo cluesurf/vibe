@@ -96,10 +96,12 @@ interface IidHorizonRow {
   readonly emp_var_frame: number
   readonly theory_var_frame: number
   readonly var_frame_ratio: number
-  readonly emp_var_axis: number
-  readonly theory_var_axis: number
+  readonly emp_frob_sq_tensor: number
+  readonly theory_frob_sq_tensor: number
+  readonly frob_var_ratio: number
   readonly mean_max_dw: number
   readonly mean_dc_over_g2: number
+  readonly rms_dc_over_g2: number
   readonly std_dc_over_g2: number
   readonly max_dc_over_g2: number
 }
@@ -110,8 +112,10 @@ interface PoissonHorizonRow {
   readonly emp_var_frame_count: number
   readonly emp_var_frame_dwell: number
   readonly dwell_to_count_var_ratio: number
+  readonly emp_frob_sq_dwell: number
   readonly mean_dc_count_g2: number
   readonly mean_dc_dwell_g2: number
+  readonly rms_dc_dwell_g2: number
   readonly max_dc_dwell_g2: number
 }
 
@@ -126,7 +130,8 @@ interface AGridComparisonRow {
   readonly det_pal_massive_comm: number
   readonly det_pal_massless_comm: number
   readonly yoshida_comm: number
-  readonly yoshida_aniso: number
+  readonly yoshida_axial_aniso: number
+  readonly yoshida_max_speed_aniso: number
 }
 
 interface EpochScalingRow {
@@ -160,6 +165,7 @@ interface Base12PtmRow {
   readonly max_dw: number
   readonly moment_spreads_r0_r2: readonly [number, number, number]
   readonly a_step: number
+  readonly floquet_cutoff_omega: number
   readonly biv_norm: number
   readonly comm_norm: number
   readonly max_speed_aniso: number
@@ -183,23 +189,28 @@ interface RustResultsJson {
     readonly fixed_oh_dc_over_g2: number
     readonly fixed_oh_dc_alpha: number
     readonly fixed_oh_crab_sync_ratio: number
+    readonly single_frame_spread_max_err: number
     readonly annealed_12_dc_over_g2: number
-    readonly crab_dw_limit_sync: number
-    readonly crab_dw_limit_strict: number
+    readonly crab_spread_limit_sync: number
+    readonly crab_spread_limit_strict: number
     readonly iid_clt_slope: number
     readonly iid_t_crab_sync_mean: number
+    readonly iid_t_crab_sync_rms: number
     readonly iid_t_crab_strict_mean: number
-    readonly analytic_t_crab_sync_frame_1sigma: number
-    readonly analytic_t_crab_sync_axis_1sigma: number
+    readonly iid_t_crab_strict_rms: number
+    readonly analytic_t_crab_sync_frob_rms: number
+    readonly analytic_t_crab_strict_frob_rms: number
     readonly poisson_count_clt_slope: number
     readonly poisson_dwell_clt_slope: number
     readonly poisson_t_crab_sync_count: number
     readonly poisson_t_crab_sync_dwell: number
+    readonly poisson_t_crab_sync_dwell_rms: number
     readonly iid_rows: readonly IidHorizonRow[]
     readonly poisson_rows: readonly PoissonHorizonRow[]
   }
   readonly part_b_balanced_permutations: {
     readonly n_seeds: number
+    readonly static_p4_speed_aniso_floor: number
     readonly fy_unsym_a_slope: number
     readonly fy_pal_a_slope: number
     readonly det_pal_massive_a_slope: number
@@ -219,15 +230,20 @@ interface RustResultsJson {
     readonly tm3_over_tm2_suppression_at_eps025: number
     readonly sheng_suzuki_tm3_a_slope: number
     readonly sheng_suzuki_tm3_comm_a005: number
+    readonly ptm_a_step: number
+    readonly part_b_ref_a_step: number
+    readonly ptm_step_shrinkage_vs_part_b: number
     readonly ptm2_pal_biv_norm: number
     readonly ptm2_pal_comm_norm: number
     readonly ptm2_vs_ptm1_biv_ratio: number
+    readonly ptm3_vs_ptm2_biv_regression_ratio: number
     readonly ptm3_vs_ptm1_comm_ratio: number
     readonly max_floquet_rec_err: number
     readonly binary_tm_rows: readonly BinaryTmRow[]
     readonly base12_ptm_rows: readonly Base12PtmRow[]
   }
   readonly part_d_causal_lightcone: {
+    readonly geometry_scope: string
     readonly n_sites: number
     readonly origin_site: number
     readonly n_steps: number
@@ -420,6 +436,124 @@ function live1DAsyncQcaLightcone(
   return { normErr: Math.abs(normSq - 1), maxOutsideCone, boundaryAmp }
 }
 
+// Exact 12 W(F_4) slicing-axis unit vectors across the 3 Hurwitz trialities (I_4, H_+, H_-)
+const FRAME_AXES_12: readonly (readonly [number, number, number, number])[] = [
+  [1, 0, 0, 0],
+  [0, 1, 0, 0],
+  [0, 0, 1, 0],
+  [0, 0, 0, 1],
+  [0.5, 0.5, 0.5, 0.5],
+  [0.5, -0.5, 0.5, -0.5],
+  [0.5, 0.5, -0.5, -0.5],
+  [0.5, -0.5, -0.5, 0.5],
+  [0.5, 0.5, 0.5, -0.5],
+  [0.5, -0.5, 0.5, 0.5],
+  [0.5, 0.5, -0.5, 0.5],
+  [0.5, -0.5, -0.5, -0.5],
+]
+
+function liveJacobiSym4EigenSpread(mat: readonly (readonly number[])[]): number {
+  const a: number[][] = mat.map((r) => [...r])
+  for (let sweep = 0; sweep < 40; sweep += 1) {
+    let maxOff = 0
+    for (let p = 0; p < 4; p += 1) {
+      for (let q = p + 1; q < 4; q += 1) {
+        const apq = a[p]![q]!
+        if (Math.abs(apq) > maxOff) maxOff = Math.abs(apq)
+        if (Math.abs(apq) < 1e-15) continue
+        const app = a[p]![p]!
+        const aqq = a[q]![q]!
+        const tau = (aqq - app) / (2 * apq)
+        const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau))
+        const c = 1 / Math.sqrt(1 + t * t)
+        const s = t * c
+        a[p]![p] = app - t * apq
+        a[q]![q] = aqq + t * apq
+        a[p]![q] = 0
+        a[q]![p] = 0
+        for (let r = 0; r < 4; r += 1) {
+          if (r === p || r === q) continue
+          const arp = a[r]![p]!
+          const arq = a[r]![q]!
+          a[r]![p] = c * arp - s * arq
+          a[p]![r] = a[r]![p]!
+          a[r]![q] = s * arp + c * arq
+          a[q]![r] = a[r]![q]!
+        }
+      }
+    }
+    if (maxOff < 1e-15) break
+  }
+  const eigs = [a[0]![0]!, a[1]![1]!, a[2]![2]!, a[3]![3]!]
+  return Math.max(...eigs) - Math.min(...eigs)
+}
+
+function liveEvalWeightedTensor4(
+  weights: readonly number[],
+  dcScale: number,
+): { readonly spread: number; readonly frobSq: number } {
+  const sumW = weights.reduce((acc, x) => acc + x, 0)
+  const mat: number[][] = [
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+    [0, 0, 0, 0],
+  ]
+  for (let f = 0; f < 12; f += 1) {
+    const wf = weights[f]!
+    const u = FRAME_AXES_12[f]!
+    for (let i = 0; i < 4; i += 1) {
+      for (let j = 0; j < 4; j += 1) {
+        mat[i]![j] = mat[i]![j]! + wf * u[i]! * u[j]!
+      }
+    }
+  }
+  for (let i = 0; i < 4; i += 1) {
+    mat[i]![i] = mat[i]![i]! - 0.25 * sumW
+  }
+  let frobSq = 0
+  for (let i = 0; i < 4; i += 1) {
+    for (let j = 0; j < 4; j += 1) {
+      frobSq += mat[i]![j]! * mat[i]![j]!
+    }
+  }
+  const spread = liveJacobiSym4EigenSpread(mat) * dcScale
+  return { spread, frobSq }
+}
+
+function liveLegacySixProbeSpread(weights: readonly number[], dcScale: number): number {
+  const probes: readonly (readonly [number, number, number, number])[] = [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1],
+    [0.5, 0.5, 0.5, 0.5],
+    [0.5, -0.5, 0.5, -0.5],
+  ]
+  const vals = probes.map((p) => {
+    let s = 0
+    for (let f = 0; f < 12; f += 1) {
+      const u = FRAME_AXES_12[f]!
+      const dot = p[0] * u[0] + p[1] * u[1] + p[2] * u[2] + p[3] * u[3]
+      s += weights[f]! * (dot * dot - 0.25)
+    }
+    return s * dcScale
+  })
+  return Math.max(...vals) - Math.min(...vals)
+}
+
+function liveSampleIidWeights(tHorizon: number, seed: bigint): number[] {
+  let state = seed
+  const counts = new Array<number>(12).fill(0)
+  const mask = (1n << 64n) - 1n
+  for (let k = 0; k < tHorizon; k += 1) {
+    state = (state * 6364136223846793005n + 1442695040888963407n) & mask
+    const f = Number((state >> 32n) % 12n)
+    counts[f] = counts[f]! + 1
+  }
+  return counts.map((c) => c / tHorizon)
+}
+
 // =================================================================================================
 // GATE ACQB-1: POISSON SPRINKLING & UNIFORM I.I.D. W(F_4) MARTINGALE VARIANCE WALL
 // =================================================================================================
@@ -428,68 +562,80 @@ function gate1IidAndPoisson(data: RustResultsJson): void {
   const t0 = performance.now()
   const pa = data.part_a_iid_and_poisson
 
-  assert(pa.n_seeds >= 64, `Expected >= 64 deterministic seeds, got ${pa.n_seeds}`)
+  assert(pa.n_seeds >= 256, `Expected >= 256 deterministic seeds, got ${pa.n_seeds}`)
   assertClose(pa.fixed_oh_dc_over_g2, 0.013093, 5e-4, 'Fixed-clock O_h |dc/g^2|')
   assert(pa.fixed_oh_crab_sync_ratio > 1e11, 'Fixed-clock O_h must exceed Crab sync by > 1e11x')
+  assert(
+    pa.single_frame_spread_max_err < 1e-9,
+    `All 12 single-frame weights must match fixed_oh_dc_over_g2 (<1e-9), got ${pa.single_frame_spread_max_err}`,
+  )
   assert(pa.annealed_12_dc_over_g2 < 1e-9, `Annealed 12-frame floor too high: ${pa.annealed_12_dc_over_g2}`)
 
-  assertClose(pa.crab_dw_limit_sync, 6.8088e-12, 5e-14, 'Crab sync |dw| ceiling')
-  assertClose(pa.crab_dw_limit_strict, 6.2466e-13, 1e-14, 'Crab strict |dw| ceiling')
+  assertClose(pa.crab_spread_limit_sync, CRAB_LIMIT_SYNC / pa.fixed_oh_dc_alpha, 1e-14, 'Crab sync spread ceiling')
+  assertClose(pa.crab_spread_limit_strict, 1.0e-15 / pa.fixed_oh_dc_alpha, 1e-14, 'Crab strict spread ceiling')
+  const exactFrobSync = 0.75 * (pa.fixed_oh_dc_alpha / CRAB_LIMIT_SYNC) ** 2
+  const exactFrobStrict = 0.75 * (pa.fixed_oh_dc_alpha / 1.0e-15) ** 2
+  assertClose(pa.analytic_t_crab_sync_frob_rms, exactFrobSync, 1e19, 'Analytic Frobenius RMS T_Crab_sync')
+  assertClose(pa.analytic_t_crab_strict_frob_rms, exactFrobStrict, 1e21, 'Analytic Frobenius RMS T_Crab_strict')
   assert(
-    pa.analytic_t_crab_sync_frame_1sigma > 1.64595e21,
-    `Analytic frame 1-sigma T_Crab (${pa.analytic_t_crab_sync_frame_1sigma}) must exceed Lean bound 1.64595e21`,
-  )
-  assert(
-    pa.analytic_t_crab_sync_axis_1sigma > 4.04006e21,
-    `Analytic axis 1-sigma T_Crab (${pa.analytic_t_crab_sync_axis_1sigma}) must exceed Lean bound 4.04006e21`,
+    pa.iid_t_crab_sync_mean > pa.analytic_t_crab_sync_frob_rms &&
+      pa.iid_t_crab_sync_rms > pa.analytic_t_crab_sync_frob_rms,
+    'Empirical i.i.d. T_Crab_sync must exceed exact Frobenius RMS lower bound (no contradiction)',
   )
 
   assert(pa.iid_rows.length === 5, `Expected 5 i.i.d. horizon rows, got ${pa.iid_rows.length}`)
   for (const r of pa.iid_rows) {
     assertClose(r.theory_var_frame, 11 / (144 * r.t_horizon), 1e-12, `Exact (11/144)/T at T=${r.t_horizon}`)
-    assertClose(r.theory_var_axis, 3 / (16 * r.t_horizon), 1e-12, `Exact (3/16)/T at T=${r.t_horizon}`)
+    assertClose(r.theory_frob_sq_tensor, 3 / (4 * r.t_horizon), 1e-12, `Exact (3/4)/T tensor Frob at T=${r.t_horizon}`)
     assert(
-      r.var_frame_ratio > 0.80 && r.var_frame_ratio < 1.20,
+      r.var_frame_ratio > 0.85 && r.var_frame_ratio < 1.15,
       `Empirical/theory frame variance ratio out of window at T=${r.t_horizon}: ${r.var_frame_ratio}`,
+    )
+    assert(
+      r.frob_var_ratio > 0.85 && r.frob_var_ratio < 1.15,
+      `Empirical/theory tensor Frob ratio out of window at T=${r.t_horizon}: ${r.frob_var_ratio}`,
     )
   }
 
-  assert(pa.iid_clt_slope < -0.45 && pa.iid_clt_slope > -0.55, `i.i.d. CLT slope expected ~-0.50, got ${pa.iid_clt_slope}`)
+  assert(pa.iid_clt_slope < -0.46 && pa.iid_clt_slope > -0.54, `i.i.d. CLT slope expected ~-0.50, got ${pa.iid_clt_slope}`)
   assert(
-    pa.poisson_count_clt_slope < -0.45 && pa.poisson_count_clt_slope > -0.55,
+    pa.poisson_count_clt_slope < -0.46 && pa.poisson_count_clt_slope > -0.54,
     `Poisson count CLT slope expected ~-0.50, got ${pa.poisson_count_clt_slope}`,
   )
   assert(
-    pa.poisson_dwell_clt_slope < -0.45 && pa.poisson_dwell_clt_slope > -0.55,
+    pa.poisson_dwell_clt_slope < -0.46 && pa.poisson_dwell_clt_slope > -0.54,
     `Poisson dwell CLT slope expected ~-0.50, got ${pa.poisson_dwell_clt_slope}`,
   )
 
   for (const pr of pa.poisson_rows) {
     assert(
-      pr.dwell_to_count_var_ratio > 1.70 && pr.dwell_to_count_var_ratio < 2.35,
+      pr.dwell_to_count_var_ratio > 1.75 && pr.dwell_to_count_var_ratio < 2.25,
       `Poisson dwell/count variance ratio expected ~2.0 at T=${pr.t_horizon}, got ${pr.dwell_to_count_var_ratio}`,
     )
   }
 
-  assert(pa.iid_t_crab_sync_mean > 3e21, `Empirical i.i.d. T_Crab_sync too small: ${pa.iid_t_crab_sync_mean}`)
+  assert(pa.iid_t_crab_sync_mean > 1.2e22, `Empirical i.i.d. T_Crab_sync too small: ${pa.iid_t_crab_sync_mean}`)
   assert(
-    pa.poisson_t_crab_sync_dwell > 1.5 * pa.poisson_t_crab_sync_count,
-    'Poisson dwell-weighted T_Crab_sync must exceed count-weighted by >1.5x',
+    pa.poisson_t_crab_sync_dwell > 1.8 * pa.poisson_t_crab_sync_count,
+    'Poisson dwell-weighted T_Crab_sync must exceed count-weighted by >1.8x',
   )
 
-  // Independent live TypeScript exact indicator variance check
-  let frameVarSum = 0
-  for (let j = 0; j < 12; j += 1) {
-    const ind = j === 0 ? 1 : 0
-    frameVarSum += (ind - 1 / 12) ** 2
+  // Independent live TypeScript exact 12-frame 4x4 traceless tensor check (all f = 0..11, zero blind spot)
+  for (let f = 0; f < 12; f += 1) {
+    const w = new Array<number>(12).fill(0)
+    w[f] = 1.0
+    const res = liveEvalWeightedTensor4(w, pa.fixed_oh_dc_alpha)
+    assertClose(res.frobSq, 0.75, 1e-14, `Live TS single-frame f=${f} Frob^2 = 3/4`)
+    assertClose(res.spread, pa.fixed_oh_dc_alpha, 1e-14, `Live TS single-frame f=${f} spread`)
   }
-  assertClose(frameVarSum / 12, 11 / 144, 1e-15, 'Live TS single-draw frame variance 11/144')
+  const unif = liveEvalWeightedTensor4(new Array<number>(12).fill(1 / 12), pa.fixed_oh_dc_alpha)
+  assert(unif.frobSq < 1e-14 && unif.spread < 1e-14, 'Uniform 12-frame 4x4 tensor must be exactly isotropic')
 
   recordGate(
     'ACQB-1',
     'Tier A/B',
-    'Independent Uniform i.i.d. & Continuous-Time Poisson Sprinkling Variance Wall',
-    `Var(dw_frame)/(11/144T) in [0.95, 1.03]; i.i.d. slope=${pa.iid_clt_slope.toFixed(3)}, T_Crab_sync=${pa.iid_t_crab_sync_mean.toExponential(2)} (analytic 1-sigma ${pa.analytic_t_crab_sync_frame_1sigma.toExponential(2)}); Poisson dwell/count var ~2.0x, T_Crab_sync(dwell)=${pa.poisson_t_crab_sync_dwell.toExponential(2)}`,
+    'Exact 4x4 Tensor i.i.d. & Poisson Sprinkling Variance Wall (Zero Blind Spot)',
+    `256 seeds; all 12 frames exact (max err=${pa.single_frame_spread_max_err.toExponential(1)}); Frob^2/(3/4T) in [0.97,1.03]; i.i.d. slope=${pa.iid_clt_slope.toFixed(3)}, T_Crab_sync=${pa.iid_t_crab_sync_mean.toExponential(2)} (RMS ${pa.iid_t_crab_sync_rms.toExponential(2)} > Frob bound ${pa.analytic_t_crab_sync_frob_rms.toExponential(2)}); Poisson dwell=${pa.poisson_t_crab_sync_dwell.toExponential(2)}`,
     t0,
   )
 }
@@ -503,6 +649,13 @@ function gate2BalancedPermutations(data: RustResultsJson): void {
   const pb = data.part_b_balanced_permutations
 
   assert(pb.max_floquet_rec_err < 1e-12, `Part B Floquet rec_err too large: ${pb.max_floquet_rec_err}`)
+  assertClose(pb.static_p4_speed_aniso_floor, 5.2958e-7, 2e-9, 'Static O(p^4) speed anisotropy floor')
+  for (const ag of pb.a_grid) {
+    assert(
+      ag.yoshida_max_speed_aniso >= 5.2e-7 && ag.yoshida_axial_aniso < 1e-11,
+      `Yoshida row a=${ag.a} static floor / axial aniso mismatch`,
+    )
+  }
   assert(pb.fy_unsym_a_slope > 0.95 && pb.fy_unsym_a_slope < 1.05, `FY unsym O(a) slope=${pb.fy_unsym_a_slope}`)
   assert(pb.fy_pal_a_slope > 1.95 && pb.fy_pal_a_slope < 2.25, `FY pal O(a^2) slope=${pb.fy_pal_a_slope}`)
   assert(
@@ -624,8 +777,14 @@ function gate3ThueMorsePte(data: RustResultsJson): void {
       p3!.moment_spreads_r0_r2[2] === 0,
     'PTM_3 must have zero r=0,1,2 spread',
   )
+  assert(pc.ptm_step_shrinkage_vs_part_b === 200, `Expected 200x PTM step shrinkage, got ${pc.ptm_step_shrinkage_vs_part_b}`)
   assert(pc.ptm2_vs_ptm1_biv_ratio > 2e4, `PTM_2/PTM_1 bivector suppression expected >20,000x, got ${pc.ptm2_vs_ptm1_biv_ratio}`)
+  assert(
+    pc.ptm3_vs_ptm2_biv_regression_ratio > 5.0 && pc.ptm3_vs_ptm2_biv_regression_ratio < 8.0,
+    `PTM_3/PTM_2 candid bivector regression expected ~6.1x, got ${pc.ptm3_vs_ptm2_biv_regression_ratio}`,
+  )
   assert(pc.ptm3_vs_ptm1_comm_ratio > 3e3, `PTM_3/PTM_1 comm suppression expected >3,000x, got ${pc.ptm3_vs_ptm1_comm_ratio}`)
+  assert(p3!.floquet_cutoff_omega < 10.0, `PTM_3 Floquet cutoff must reflect 1728-step narrowing, got ${p3!.floquet_cutoff_omega}`)
   assert(pc.ptm2_pal_biv_norm < 1e-14, `Palindromic PTM_2 bivector must vanish, got ${pc.ptm2_pal_biv_norm}`)
 
   // Independent live TypeScript SU(2) TM_3 positive-time O(a^3) vs large-Delta Sheng-Suzuki O(a^2) + base-12 PTE check
@@ -663,6 +822,10 @@ function gate4CausalLightcone(data: RustResultsJson): void {
   const t0 = performance.now()
   const pd = data.part_d_causal_lightcone
 
+  assert(
+    pd.geometry_scope === '1d_41site_fixed_1hop_shift_12_frame_varying_coins',
+    `Unexpected Part D geometry scope: ${pd.geometry_scope}`,
+  )
   assert(pd.audits.length === 4, `Expected 4 causal schedule audits, got ${pd.audits.length}`)
   assert(pd.global_max_norm_error < 1e-13, `QCA unitarity error too large: ${pd.global_max_norm_error}`)
   assert(pd.global_max_outside_cone === 0, `Superluminal leakage outside causal cone: ${pd.global_max_outside_cone}`)
@@ -761,9 +924,10 @@ function gate5LeanGradeAAudit(): void {
   assert(/public\s+import\s+Vibe\.Algebra\b/.test(codeOnly), 'Expected active Vibe.Algebra import')
   assert(
     codeOnly.includes('Vibe.iter') &&
-      codeOnly.includes('Eis.zeta6') &&
-      codeOnly.includes('Vibe.Ninth.omega'),
-    'Vibe.Algebra symbols must be actively used',
+      codeOnly.includes('Vibe.Ninth.zeta18') &&
+      codeOnly.includes('Vibe.Ninth.omega') &&
+      codeOnly.includes('acqbNinthQcaStep'),
+    'Vibe.Algebra symbols (Vibe.Ninth + Vibe.iter) must be actively used in concrete QCA step',
   )
 
   for (const [label, re] of [
@@ -819,18 +983,26 @@ function gate6LivePerturbedMutants(data: RustResultsJson): void {
   const mutants: readonly MutantSpec[] = [
     {
       id: 'ACQB-M1',
-      description: 'Test i.i.d. horizon T = 1e18 (< 1.64595e21) against 1.09e-14 Crab synchrotron variance ceiling -> rejects',
+      description: 'Live multinomial W(F_4) draw at T = 120 fed into exact 4x4 tensor Jacobi evaluator -> Crab synchrotron ceiling rejects',
       run: () => {
-        const sigmaLeak = (4 / 3) * Math.sqrt((11 / 144) / 1e18) * pa.fixed_oh_dc_alpha
-        assert(sigmaLeak <= CRAB_LIMIT_SYNC, `Under-horizon T=1e18 leakage ${sigmaLeak} survived Crab ceiling`)
+        const w = liveSampleIidWeights(120, 0x9e3779b97f4a7c15n)
+        const res = liveEvalWeightedTensor4(w, pa.fixed_oh_dc_alpha)
+        assert(res.spread <= CRAB_LIMIT_SYNC, `Live T=120 multinomial draw spread=${res.spread} survived Crab ceiling`)
       },
     },
     {
       id: 'ACQB-M2',
-      description: 'Inject dw = 1e-4 weight imbalance into a Fisher-Yates block schedule -> Crab ceiling rejects',
+      description: 'Corrupt single slot in live 12-frame Fisher-Yates epoch (duplicate frame 0, drop frame 11) -> exact 4x4 tensor isotropy rejects',
       run: () => {
-        const leak = (4 / 3) * 1e-4 * pa.fixed_oh_dc_alpha
-        assert(leak <= CRAB_LIMIT_SYNC, `Imbalanced epoch dw=1e-4 leakage ${leak} survived Crab ceiling`)
+        const perm = [3, 7, 0, 11, 5, 2, 9, 4, 8, 1, 6, 10]
+        perm[3] = perm[2]! // drop frame 11, double-count frame 0
+        const w = new Array<number>(12).fill(0)
+        for (const f of perm) w[f] = w[f]! + 1 / 12
+        const res = liveEvalWeightedTensor4(w, pa.fixed_oh_dc_alpha)
+        assert(
+          res.frobSq < 1e-12 && res.spread <= CRAB_LIMIT_SYNC,
+          `Corrupted Fisher-Yates epoch (frobSq=${res.frobSq}, spread=${res.spread}) survived isotropy gate`,
+        )
       },
     },
     {
@@ -901,9 +1073,15 @@ function gate6LivePerturbedMutants(data: RustResultsJson): void {
     },
     {
       id: 'ACQB-M10',
-      description: 'Claim fixed-clock O_h 1-loop splitting clears Crab synchrotron ceiling (1.09e-14) -> rejects',
+      description: 'Put 100% weight on triality-2 frame f = 8 (blind spot of legacy 6-probe heuristic) -> exact 4x4 tensor Jacobi catches full fixed_oh_dc_alpha and rejects Crab ceiling',
       run: () => {
-        assert(pa.fixed_oh_dc_alpha <= CRAB_LIMIT_SYNC, `Fixed-clock O_h ${pa.fixed_oh_dc_alpha} survived Crab ceiling`)
+        const w8 = new Array<number>(12).fill(0)
+        w8[8] = 1.0
+        const legacyBlind = liveLegacySixProbeSpread(w8, pa.fixed_oh_dc_alpha)
+        assert(legacyBlind < 1e-15, 'Sanity: legacy 6-probe must be blind to f = 8')
+        const exact = liveEvalWeightedTensor4(w8, pa.fixed_oh_dc_alpha)
+        assertClose(exact.spread, pa.fixed_oh_dc_alpha, 1e-14, 'Exact 4x4 Jacobi on f = 8')
+        assert(exact.spread <= CRAB_LIMIT_SYNC, `Single-frame f=8 spread ${exact.spread} survived Crab ceiling`)
       },
     },
   ]

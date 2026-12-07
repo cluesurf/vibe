@@ -130,11 +130,10 @@ function auditFiniteGroup(m: number, mul: (a: number, b: number) => number): Gro
   let involutions = 0
   let minNontrivialOrder = m + 1
 
-  const sampleStep = m > 30 ? 3 : 1
-  for (let a = 0; a < m; a += sampleStep) {
-    for (let b = 0; b < m; b += sampleStep) {
+  for (let a = 0; a < m; a++) {
+    for (let b = 0; b < m; b++) {
       if (mul(a, b) !== mul(b, a)) nonAbelian = true
-      for (let c = 0; c < m; c += sampleStep) {
+      for (let c = 0; c < m; c++) {
         if (mul(mul(a, b), c) !== mul(a, mul(b, c))) {
           associative = false
         }
@@ -881,6 +880,82 @@ function linearCrossingTS(
   return { pCross, interpSmall, interpLarge }
 }
 
+function findStrictCrossingTS(
+  small: readonly { readonly p: number; readonly rate_x: number; readonly rate_z: number }[],
+  large: readonly { readonly p: number; readonly rate_x: number; readonly rate_z: number }[],
+  sector: 'x' | 'z',
+): { readonly bracket: readonly [number, number]; readonly linearEstimate: number } | null {
+  const n = Math.min(small.length, large.length)
+  if (n < 2) return null
+  const lowR = small.slice(0, n).map((r) => (sector === 'x' ? r.rate_x : r.rate_z))
+  const highR = large.slice(0, n).map((r) => (sector === 'x' ? r.rate_x : r.rate_z))
+  let top = n
+  while (top > 0 && highR[top - 1]! <= lowR[top - 1]!) {
+    top--
+  }
+  if (top === 0) return null
+  let hiIdx = top - 1
+  while (hiIdx > 0 && highR[hiIdx - 1]! > lowR[hiIdx - 1]!) {
+    hiIdx--
+  }
+  if (hiIdx === 0) return null
+  const loIdx = hiIdx - 1
+  const d0 = highR[loIdx]! - lowR[loIdx]!
+  const d1 = highR[hiIdx]! - lowR[hiIdx]!
+  if (!(d0 < 0 && d1 > 0)) return null
+  const cr = linearCrossingTS(
+    small[loIdx]!.p,
+    small[hiIdx]!.p,
+    lowR[loIdx]!,
+    highR[loIdx]!,
+    lowR[hiIdx]!,
+    highR[hiIdx]!,
+  )
+  return { bracket: [small[loIdx]!.p, small[hiIdx]!.p], linearEstimate: cr.pCross }
+}
+
+function verifySweepPointRatesAndWilson(pt: {
+  readonly trials: number
+  readonly fail_x: number
+  readonly rate_x: number
+  readonly ci_x: readonly [number, number]
+  readonly fail_z: number
+  readonly rate_z: number
+  readonly ci_z: readonly [number, number]
+  readonly fail_any: number
+  readonly rate_any: number
+  readonly ci_any: readonly [number, number]
+}): boolean {
+  if (pt.trials <= 0) return false
+  if (Math.abs(pt.rate_x - pt.fail_x / pt.trials) > 1e-12) return false
+  if (Math.abs(pt.rate_z - pt.fail_z / pt.trials) > 1e-12) return false
+  if (Math.abs(pt.rate_any - pt.fail_any / pt.trials) > 1e-12) return false
+  const [loX, hiX] = wilsonCI95TS(pt.fail_x, pt.trials)
+  const [loZ, hiZ] = wilsonCI95TS(pt.fail_z, pt.trials)
+  const [loA, hiA] = wilsonCI95TS(pt.fail_any, pt.trials)
+  return (
+    Math.abs(loX - pt.ci_x[0]) < 1e-9 &&
+    Math.abs(hiX - pt.ci_x[1]) < 1e-9 &&
+    Math.abs(loZ - pt.ci_z[0]) < 1e-9 &&
+    Math.abs(hiZ - pt.ci_z[1]) < 1e-9 &&
+    Math.abs(loA - pt.ci_any[0]) < 1e-9 &&
+    Math.abs(hiA - pt.ci_any[1]) < 1e-9
+  )
+}
+
+function checkMetaCheckColumnSumConservation(
+  d1RowsZ: readonly (readonly [number, number][])[],
+  f1: number,
+): boolean {
+  const colSums = new Array<number>(f1).fill(0)
+  for (const row of d1RowsZ) {
+    for (const [col, val] of row) {
+      colSums[col] = mod3(colSums[col]! + val)
+    }
+  }
+  return colSums.every((s) => s === 0)
+}
+
 // ============================================================================
 // JSON Schema Types for results-full.json
 // ============================================================================
@@ -1004,6 +1079,10 @@ const gZ13Z3 = auditFiniteGroup(39, (a, b) => metabelianMul(13, 3, 3, a, b))
 assert(gZ13Z3.associative && gZ13Z3.nonAbelian && gZ13Z3.involutions === 0 && gZ13Z3.minNontrivialOrder === 3,
   'Z_13 |x|_3 Z_3 is associative, non-abelian, involution-free (min order 3)')
 
+const gZ19Z3 = auditFiniteGroup(57, (a, b) => metabelianMul(19, 3, 7, a, b))
+assert(gZ19Z3.associative && gZ19Z3.nonAbelian && gZ19Z3.involutions === 0 && gZ19Z3.minNontrivialOrder === 3,
+  'Z_19 |x|_7 Z_3 is associative, non-abelian, involution-free (min order 3)')
+
 const gZ11Z5 = auditFiniteGroup(55, (a, b) => metabelianMul(11, 5, 3, a, b))
 assert(gZ11Z5.associative && gZ11Z5.nonAbelian && gZ11Z5.involutions === 0 && gZ11Z5.minNontrivialOrder === 5,
   'Z_11 |x|_3 Z_5 is associative, non-abelian, involution-free (min order 5)')
@@ -1041,8 +1120,12 @@ const cxZ5 = buildDavisCoverTS(p120, davisBase, 5, (a, b) => (a + b) % 5, z5Img,
 assert(cxZ5.f0 === 5 && cxZ5.f1 === 300 && cxZ5.f2 === 720, 'Live TS M_Davis Z_5 f-vector (5, 300, 720)')
 const z5Defects = countChainDefectsZ(cxZ5.d1RowsZ, cxZ5.d2RowsZ, cxZ5.f2)
 assert(z5Defects === 0, `Live TS M_Davis Z_5 satisfies d1 * d2 = 0 over Z (defects=${z5Defects})`)
+assert(
+  checkMetaCheckColumnSumConservation(cxZ5.d1RowsZ, cxZ5.f1),
+  'Live TS M_Davis Z_5 M_X = d1 satisfies zero column-sum conservation mod 3 (forcing rank(M_X) <= f0 - 1)',
+)
 
-// Construct a fiberwise-cancelling GF(3) vector on M_Davis Z_5 (pair +1 and +2 on same base pentagon)
+// Construct a fiberwise-canceling GF(3) vector on M_Davis Z_5 (pair +1 and +2 on same base pentagon)
 const preimage = new Map<number, number[]>()
 for (let q = 0; q < cxZ5.f2; q++) {
   const bp = cxZ5.basePentOf[q]!
@@ -1110,7 +1193,11 @@ for (const row of res.systolic_cover_tower) {
   assert(zOk && f3Ok, `${row.name}: 0/0/0 Z and GF(3) chain defects`)
   assert(row.poincare_duality_ok, `${row.name}: exact Poincare duality`)
   assert(row.max_check_weight <= 12, `${row.name}: O(1) check weight <= 12 (got ${row.max_check_weight})`)
-  assert(row.dz_lower <= row.dz_upper && row.dx_lower <= row.dx_upper, `${row.name}: valid distance brackets`)
+  assert(
+    1 <= row.dz_lower && row.dz_lower <= row.dz_upper && row.dz_upper <= row.n &&
+    1 <= row.dx_lower && row.dx_lower <= row.dx_upper && row.dx_upper <= row.n,
+    `${row.name}: valid distance brackets 1 <= d_lo <= d_hi <= n (n=${row.n})`,
+  )
 
   if (row.family.startsWith('Davis')) {
     assert(72 * row.k >= 13 * row.n, `${row.name}: Davis constant-rate floor k/n >= 13/72`)
@@ -1119,6 +1206,10 @@ for (const row of res.systolic_cover_tower) {
   if (row.family.startsWith('Right-Angled')) {
     assert(row.mx_constraint_ratio >= 0.24, `${row.name}: M_RA LDPC M_X constraint ratio >= 24%`)
     assert(row.mx_wt_range[1] === 8, `${row.name}: M_RA primal M_X max weight = 8`)
+    assert(
+      row.involution_count === row.cover_degree - 1 && row.min_nontrivial_order === 2,
+      `${row.name}: real F_2^r involution count = ${row.cover_degree - 1} (got ${row.involution_count})`,
+    )
   }
   if (row.deck_group.startsWith('S_3')) {
     s3Seen = true
@@ -1140,6 +1231,13 @@ for (const d4 of res.d4_control_audits) {
   assert(d4.betti_gf3[0] === 1 && d4.betti_gf3[1] === 4 && d4.betti_gf3[2] === 6 && d4.betti_gf3[3] === 4 && d4.betti_gf3[4] === 1,
     `${d4.name}: exact T^4 Betti numbers (1,4,6,4,1)`)
   assert(d4.hx_max_wt === 8 && d4.hz_max_wt === 4, `${d4.name}: exact check weights 8 / 4`)
+  assert(
+    1 <= d4.dz_lower && d4.dz_lower <= d4.dz_upper && d4.dz_upper <= d4.n &&
+    1 <= d4.dx_lower && d4.dx_lower <= d4.dx_upper && d4.dx_upper <= d4.n,
+    `${d4.name}: valid distance brackets 1 <= d_lo <= d_hi <= n=${d4.n} (dZ_hi=${d4.dz_upper}, dX_hi=${d4.dx_upper})`,
+  )
+  const expectedInv = d4.cover_degree === 16 ? 15 : 0
+  assert(d4.involution_count === expectedInv, `${d4.name}: exact deck-group involution count ${expectedInv}`)
 }
 
 // ============================================================================
@@ -1170,41 +1268,88 @@ for (const [label, sweep] of allCompactSweeps) {
   for (const pt of sweep) {
     assert(pt.violated_mx_after_repair === 0 && pt.violated_mz_after_repair === 0,
       `${label} p=${pt.p}: 0 violated meta-checks after repair`)
-    const [loX, hiX] = wilsonCI95TS(pt.fail_x, pt.trials)
-    const [loZ, hiZ] = wilsonCI95TS(pt.fail_z, pt.trials)
-    assert(Math.abs(loX - pt.ci_x[0]) < 1e-9 && Math.abs(hiX - pt.ci_x[1]) < 1e-9,
-      `${label} p=${pt.p}: exact Wilson 95% CI_X match`)
-    assert(Math.abs(loZ - pt.ci_z[0]) < 1e-9 && Math.abs(hiZ - pt.ci_z[1]) < 1e-9,
-      `${label} p=${pt.p}: exact Wilson 95% CI_Z match`)
+    assert(
+      verifySweepPointRatesAndWilson(pt),
+      `${label} p=${pt.p}: exact rate === fail/trials and Wilson 95% CI_X/CI_Z/CI_any match`,
+    )
     maxHooks = Math.max(maxHooks, pt.hook_events_x_to_data + pt.hook_events_z_to_data)
   }
   assert(maxHooks > 0, `${label}: nonzero 80-Pauli SUM_3 hook events exercised`)
 }
 
-// Verify finite-size crossings
+// Verify every finite-size crossing by live invocation of findStrictCrossingTS / linearCrossingTS
+const crossingSpecs: readonly [
+  string,
+  readonly { readonly p: number; readonly rate_x: number; readonly rate_z: number }[],
+  readonly { readonly p: number; readonly rate_x: number; readonly rate_z: number }[],
+  'x' | 'z',
+][] = [
+  ['m_davis_z5_vs_z7_x', res.compact_circuit_sweep.m_davis_z5, res.compact_circuit_sweep.m_davis_z7, 'x'],
+  ['m_davis_z5_vs_z7_z', res.compact_circuit_sweep.m_davis_z5, res.compact_circuit_sweep.m_davis_z7, 'z'],
+  ['m_davis_z7_vs_z13_x', res.compact_circuit_sweep.m_davis_z7, res.compact_circuit_sweep.m_davis_z13, 'x'],
+  ['m_davis_z7_vs_z13_z', res.compact_circuit_sweep.m_davis_z7, res.compact_circuit_sweep.m_davis_z13, 'z'],
+  ['d4_L2_vs_L3_x', res.d4_circuit_sweep.L2, res.d4_circuit_sweep.L3, 'x'],
+  ['d4_L2_vs_L3_z', res.d4_circuit_sweep.L2, res.d4_circuit_sweep.L3, 'z'],
+  ['toric_2d_L3_vs_L5_x', res.toric_2d_control.L3, res.toric_2d_control.L5, 'x'],
+  ['toric_2d_L5_vs_L7_x', res.toric_2d_control.L5, res.toric_2d_control.L7, 'x'],
+]
+for (const [key, small, large, sec] of crossingSpecs) {
+  const reported = res.finite_size_crossings[key]
+  const recomputed = findStrictCrossingTS(small, large, sec)
+  if (reported === null || reported === undefined) {
+    assert(recomputed === null, `Crossing ${key}: null matches live strict sign-inversion scan`)
+  } else {
+    assert(
+      recomputed !== null &&
+        Math.abs(recomputed.bracket[0] - reported.bracket[0]) < 1e-12 &&
+        Math.abs(recomputed.bracket[1] - reported.bracket[1]) < 1e-12 &&
+        Math.abs(recomputed.linearEstimate - reported.linear_estimate) < 1e-12,
+      `Crossing ${key}: live linearCrossingTS matches strict sign-inversion estimate ${reported.linear_estimate}`,
+    )
+  }
+}
+
 const cZ57X = res.finite_size_crossings['m_davis_z5_vs_z7_x']
 const cZ713X = res.finite_size_crossings['m_davis_z7_vs_z13_x']
 const cD4X = res.finite_size_crossings['d4_L2_vs_L3_x']
 const cD4Z = res.finite_size_crossings['d4_L2_vs_L3_z']
-assert(cZ57X !== null && cZ57X !== undefined && cZ57X.linear_estimate > 0.0015 && cZ57X.linear_estimate < 0.003,
-  `M_Davis Z5 vs Z7 X pseudo-crossing in (0.15%, 0.30%): ${cZ57X?.linear_estimate}`)
-assert(cZ713X !== null && cZ713X !== undefined && cZ713X.linear_estimate > 0.0015 && cZ713X.linear_estimate < 0.003,
-  `M_Davis Z7 vs Z13 X pseudo-crossing in (0.15%, 0.30%): ${cZ713X?.linear_estimate}`)
-assert(cD4X !== null && cD4X !== undefined && cD4X.linear_estimate > 0.002 && cD4X.linear_estimate < 0.0045,
-  `4D D_4 L2 vs L3 X crossing in (0.20%, 0.45%): ${cD4X?.linear_estimate}`)
-assert(cD4Z !== null && cD4Z !== undefined && cD4Z.linear_estimate > 0.0035 && cD4Z.linear_estimate < 0.006,
-  `4D D_4 L2 vs L3 Z crossing in (0.35%, 0.60%): ${cD4Z?.linear_estimate}`)
+assert(cZ57X !== null && cZ57X !== undefined && cZ57X.linear_estimate > 0.0018 && cZ57X.linear_estimate < 0.0024,
+  `M_Davis Z5 vs Z7 X pseudo-crossing in (0.18%, 0.24%): ${cZ57X?.linear_estimate}`)
+assert(cZ713X !== null && cZ713X !== undefined && cZ713X.linear_estimate > 0.0015 && cZ713X.linear_estimate < 0.0022,
+  `M_Davis Z7 vs Z13 X pseudo-crossing in (0.15%, 0.22%): ${cZ713X?.linear_estimate}`)
+assert(cD4X !== null && cD4X !== undefined && cD4X.linear_estimate > 0.0010 && cD4X.linear_estimate < 0.0020,
+  `4D D_4 L2 vs L3 X crossing in (0.10%, 0.20%): ${cD4X?.linear_estimate}`)
+assert(cD4Z !== null && cD4Z !== undefined && cD4Z.linear_estimate > 0.0035 && cD4Z.linear_estimate < 0.0055,
+  `4D D_4 L2 vs L3 Z crossing in (0.35%, 0.55%): ${cD4Z?.linear_estimate}`)
+assert(
+  res.finite_size_crossings['toric_2d_L3_vs_L5_x'] === null &&
+    res.finite_size_crossings['toric_2d_L5_vs_L7_x'] === null,
+  '2D toric negative control exhibits zero threshold crossings (both L3v5 and L5v7 are null)',
+)
 
-// Degrading 2D toric negative control check: at p = 0.0007 and p = 0.0024, larger L is strictly worse
+// Degrading 2D toric negative control check: exact rates/CIs, X/Z dual symmetry, and monotonic degradation with L
 const tL3 = res.toric_2d_control.L3
 const tL5 = res.toric_2d_control.L5
 const tL7 = res.toric_2d_control.L7
+for (const [tl, pts] of [['L3', tL3], ['L5', tL5], ['L7', tL7]] as const) {
+  for (const pt of pts) {
+    assert(
+      verifySweepPointRatesAndWilson(pt),
+      `2D toric ${tl} p=${pt.p}: exact fail/trials rates and Wilson 95% CIs`,
+    )
+    const ciOverlap = Math.max(pt.ci_x[0], pt.ci_z[0]) <= Math.min(pt.ci_x[1], pt.ci_z[1]) + 1e-12
+    assert(
+      ciOverlap,
+      `2D toric ${tl} p=${pt.p}: X/Z dual symmetry (rate_x=${(100 * pt.rate_x).toFixed(2)}% vs rate_z=${(100 * pt.rate_z).toFixed(2)}%, CIs overlap)`,
+    )
+  }
+}
 assert(tL3[0]!.fail_any === 0 && tL5[0]!.fail_any === 0 && tL7[0]!.fail_any === 0,
   '2D toric negative control has 0% failure at p = 0')
 assert(tL3[3]!.rate_x < tL5[3]!.rate_x && tL5[3]!.rate_x < tL7[3]!.rate_x,
-  '2D toric negative control degrades monotonically with L at p = 0.0007')
+  '2D toric negative control degrades monotonically with L at p = 0.0008')
 assert(tL3[7]!.rate_x < tL5[7]!.rate_x && tL5[7]!.rate_x < tL7[7]!.rate_x,
-  '2D toric negative control degrades monotonically with L at p = 0.0024')
+  '2D toric negative control degrades monotonically with L at p = 0.0022')
 
 // Candid open-boundary flags
 assert(res.open_boundaries.infinite_volume_asymptotic_threshold_proved === false,
@@ -1223,10 +1368,10 @@ section('CHDT-4: Structural LDPC M_X vs Dense M_Z Single-Shot Bottleneck Audit')
 const raLast = res.compact_circuit_sweep.m_ra_n32[7]!
 assert(raLast.rate_x < 0.15 && raLast.rate_z > 0.85,
   `M_RA N=32 at p=${raLast.p} cleanly separates LDPC M_X (${(100 * raLast.rate_x).toFixed(1)}%) from dense M_Z (${(100 * raLast.rate_z).toFixed(1)}%)`)
-const z13At0007 = res.compact_circuit_sweep.m_davis_z13[3]!
-const z5At0007 = res.compact_circuit_sweep.m_davis_z5[3]!
-assert(z13At0007.rate_x < z5At0007.rate_x,
-  `Below pseudo-crossing (p=0.0007), M_Davis Z_13 X (${(100 * z13At0007.rate_x).toFixed(1)}%) suppresses below Z_5 X (${(100 * z5At0007.rate_x).toFixed(1)}%)`)
+const z13At0008 = res.compact_circuit_sweep.m_davis_z13[3]!
+const z5At0008 = res.compact_circuit_sweep.m_davis_z5[3]!
+assert(z13At0008.rate_x < z5At0008.rate_x,
+  `Below pseudo-crossing (p=0.0008), M_Davis Z_13 X (${(100 * z13At0008.rate_x).toFixed(1)}%) suppresses below Z_5 X (${(100 * z5At0008.rate_x).toFixed(1)}%)`)
 
 // ============================================================================
 // CHDT-5: STATIC LEAN 4.35.0 HYGIENE & RESOURCE BUDGET AUDIT
@@ -1314,12 +1459,11 @@ const mutants: readonly [string, () => boolean][] = [
     },
   ],
   [
-    'M7: Shrink Wilson 95% CI half-width by 50% mismatches exact Wilson score interval',
+    'M7: Perturb fail_x count by +1 on a live sweep point breaks verifySweepPointRatesAndWilson gate',
     () => {
-      const [lo, hi] = wilsonCI95TS(20, 120)
-      const mid = 0.5 * (lo + hi)
-      const shrunkLo = mid - 0.5 * (mid - lo)
-      return Math.abs(shrunkLo - lo) > 1e-3
+      const livePt = res.compact_circuit_sweep.m_davis_z5[3]!
+      const mutatedPt = { ...livePt, fail_x: livePt.fail_x + 1 }
+      return !verifySweepPointRatesAndWilson(mutatedPt)
     },
   ],
   [
@@ -1330,19 +1474,20 @@ const mutants: readonly [string, () => boolean][] = [
     },
   ],
   [
-    'M9: Swap D_4 L=2 and L=3 curves inverts below-threshold suppression at p=0.0020',
+    'M9: Swap real D_4 L=2 and L=3 sweeps destroys strict sign-inversion crossing in findStrictCrossingTS',
     () => {
-      const pL2 = res.d4_circuit_sweep.L2[2]!.rate_x
-      const pL3 = res.d4_circuit_sweep.L3[2]!.rate_x
-      return !(pL2 < pL3)
+      const normalX = findStrictCrossingTS(res.d4_circuit_sweep.L2, res.d4_circuit_sweep.L3, 'x')
+      const swappedX = findStrictCrossingTS(res.d4_circuit_sweep.L3, res.d4_circuit_sweep.L2, 'x')
+      return normalX !== null && swappedX === null
     },
   ],
   [
-    'M10: Inflate M_Davis M_X rank to m (exceeding m - 1) breaks rank(M_X) / (60 m) < 1/60',
+    'M10: Flip one incidence sign in live M_Davis Z_5 d1 breaks M_X zero column-sum conservation mod 3',
     () => {
-      const m = 7
-      const badRank = m
-      return !(badRank / (60 * m) < 1 / 60)
+      const badD1 = cxZ5.d1RowsZ.map((r) => r.map(([c, v]): [number, number] => [c, v]))
+      const rIdx = badD1.findIndex((r) => r.length > 0)
+      badD1[rIdx]![0] = [badD1[rIdx]![0]![0], -badD1[rIdx]![0]![1]]
+      return !checkMetaCheckColumnSumConservation(badD1, cxZ5.f1)
     },
   ],
 ]

@@ -19,14 +19,14 @@
 \usepackage{flafter}
 \usepackage{needspace}
 \usepackage[hyphens]{url}
-\usepackage[labelfont=bf,font=small,skip=3.5pt]{caption}
-\usepackage[left=0.98in,right=0.98in,top=0.90in,bottom=0.90in]{geometry}
+\usepackage[labelfont=bf,font=small,skip=4pt]{caption}
+\usepackage[left=1.00in,right=1.00in,top=1.00in,bottom=1.00in]{geometry}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage[nocompress]{cite}
 \usepackage[
     pdfauthor={Lance Pollard},
-    pdftitle={Quenched Multi-Frame Lorentz Bounds and Non-Amenable Thermodynamics},
+    pdftitle={Microscopic Obstructions on Four-Dimensional Hyperbolic Honeycombs},
     pdfsubject={Single-trajectory quenched multi-frame W(F4) Lorentz bounds, microscopic ternary stabilizer persistence on {3,4,3,4}, finite-subgroup gauge freezing on 4D D4 triangular plaquettes, and non-amenable many-body thermodynamics and horosphere fluctuation-dissipation bounds},
     pdfkeywords={Lorentz invariance, Baker-Campbell-Hausdorff, Suzuki-Trotter, D4 root lattice, hyperbolic honeycomb, ternary stabilizer code, discrete gauge freezing, non-amenable thermodynamics, KMS states, fluctuation-dissipation theorem, Lean 4},
     pdfcreator={Lance Pollard},
@@ -46,7 +46,7 @@
 \AtBeginDocument{\def\UrlBreaks{\do\/\do-}\def\UrlBigBreaks{}\def\UrlNoBreaks{\do:\do(\do[\do\{\do<}}
 
 \usepackage{etoolbox}
-\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\parskip}{0pt}\setlength{\itemsep}{-1.2pt plus 0.1pt}\interlinepenalty=10000}{}{}
+\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\parskip}{0pt}\setlength{\itemsep}{2.4pt plus 0.4pt}\interlinepenalty=10000}{}{}
 \frenchspacing
 
 \definecolor{twViolet}{HTML}{6D28D9}
@@ -67,10 +67,10 @@
 \setcounter{bottomnumber}{2}
 \setcounter{totalnumber}{4}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.15em}
-\setlength{\textfloatsep}{8.0pt plus 1.5pt minus 1.5pt}
-\setlength{\intextsep}{7.0pt plus 1.2pt minus 1.2pt}
-\setlength{\floatsep}{6.5pt plus 1.2pt minus 1.2pt}
+\setlength{\parskip}{0.32em}
+\setlength{\textfloatsep}{10.0pt plus 2.0pt minus 2.0pt}
+\setlength{\intextsep}{9.0pt plus 1.5pt minus 1.5pt}
+\setlength{\floatsep}{8.0pt plus 1.5pt minus 1.5pt}
 \tolerance=1000
 \emergencystretch=1.5em
 \relpenalty=9000
@@ -88,24 +88,24 @@
 }
 
 \apptocmd{\normalsize}{%
-  \setlength{\abovedisplayskip}{3.8pt plus 0.9pt minus 0.9pt}%
-  \setlength{\belowdisplayskip}{3.8pt plus 0.9pt minus 0.9pt}%
-  \setlength{\abovedisplayshortskip}{2.8pt plus 0.8pt minus 0.8pt}%
-  \setlength{\belowdisplayshortskip}{3.2pt plus 0.8pt minus 0.8pt}%
+  \setlength{\abovedisplayskip}{5.5pt plus 1.2pt minus 1.0pt}%
+  \setlength{\belowdisplayskip}{5.5pt plus 1.2pt minus 1.0pt}%
+  \setlength{\abovedisplayshortskip}{4.0pt plus 1.0pt minus 0.8pt}%
+  \setlength{\belowdisplayshortskip}{4.5pt plus 1.0pt minus 0.8pt}%
 }{}{}
 \setlength{\lineskiplimit}{-1pt}
-\setlist[itemize]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=1.0pt,leftmargin=1.4em}
-\setlist[enumerate]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=1.0pt,leftmargin=1.6em}
-\renewcommand{\arraystretch}{1.02}
+\setlist[itemize]{before=\vspace{0pt},after=\vspace{-1pt},itemsep=1.5pt,leftmargin=1.4em}
+\setlist[enumerate]{before=\vspace{0pt},after=\vspace{-1pt},itemsep=1.5pt,leftmargin=1.6em}
+\renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{4.6pt}
 
 \titleformat{\section}{\large\bfseries\boldmath}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\normalsize\bfseries\boldmath}{\thesubsection.}{0.5em}{}
-\titlespacing*{\section}{0pt}{5.0pt plus 0.8pt minus 0.6pt}{1.4pt plus 0.3pt minus 0.2pt}
-\titlespacing*{\subsection}{0pt}{3.6pt plus 0.6pt minus 0.4pt}{1.0pt plus 0.3pt minus 0.2pt}
-\titlespacing*{\paragraph}{0pt}{2.4pt plus 0.4pt minus 0.2pt}{0.5em}
+\titlespacing*{\section}{0pt}{8.0pt plus 1.5pt minus 1.0pt}{2.4pt plus 0.5pt minus 0.3pt}
+\titlespacing*{\subsection}{0pt}{5.5pt plus 1.0pt minus 0.6pt}{1.8pt plus 0.4pt minus 0.2pt}
+\titlespacing*{\paragraph}{0pt}{4.0pt plus 0.6pt minus 0.3pt}{0.5em}
 
-\setstretch{0.96}
+\setstretch{1.00}
 
 \theoremheaderfont{\bfseries}
 \theorembodyfont{\normalfont}
@@ -128,8 +128,8 @@
 \DeclareMathOperator{\Tr}{Tr}
 \DeclareMathOperator{\sgn}{sgn}
 
-\title{\vspace{-2.0em}
-  {\LARGE\bfseries\boldmath Quenched Multi-Frame Lorentz Bounds and\\[2pt] Non-Amenable Thermodynamics}
+\title{\vspace{-1.6em}
+  {\LARGE\bfseries\boldmath Microscopic Obstructions on Four-Dimensional\\[2pt] Hyperbolic Honeycombs}
 }
 \author{Lance Pollard \\ \small lancejpollard@gmail.com}
 \date{December 7, 2026}

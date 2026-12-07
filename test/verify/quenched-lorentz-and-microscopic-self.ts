@@ -95,6 +95,7 @@ interface AGridRow {
   readonly spin_split?: number
   readonly comm_norm: number
   readonly axial_aniso: number
+  readonly max_speed_aniso?: number
 }
 
 interface AperiodicRow {
@@ -161,9 +162,14 @@ interface RustResultsJson {
     readonly fixed_oh_dc_over_g2: number
     readonly fixed_oh_dc_alpha: number
     readonly fixed_oh_crab_sync_ratio: number
+    readonly single_frame_spread_max_err: number
     readonly annealed_12_dc_over_g2: number
     readonly crab_dw_limit_strict: number
     readonly crab_dw_limit_sync: number
+    readonly analytic_n_crab_sync_frob: number
+    readonly analytic_n_crab_strict_frob: number
+    readonly aperiodic_floquet_window_n: number
+    readonly random_n_seeds: number
     readonly rr_spin_slope: number
     readonly rr_comm_slope: number
     readonly pal_massive_comm_slope: number
@@ -208,6 +214,8 @@ interface RustResultsJson {
     readonly d4_sites: number
     readonly d4_links: number
     readonly d4_triangles: number
+    readonly s5_pool_min_trace_gap: number
+    readonly s5_pool_max_trace_gap: number
     readonly dense_su2_lps_max_chi: number
     readonly dense_su2_lps_p_at_beta8: number
     readonly cont_su2_p_at_beta8: number
@@ -365,8 +373,14 @@ function gate1QuenchedLorentz(data: RustResultsJson): void {
 
   assertClose(p1.fixed_oh_dc_over_g2, 0.013093, 5e-4, 'Fixed-clock O_h |dc/g^2|')
   assert(p1.fixed_oh_crab_sync_ratio > 1e11, 'Fixed-clock must violate Crab sync bound by > 1e11x')
+  assert(
+    p1.single_frame_spread_max_err < 1e-9,
+    `All 12 single-frame weights must match fixed_oh_dc_over_g2 (<1e-9), got ${p1.single_frame_spread_max_err}`,
+  )
   assert(p1.annealed_12_dc_over_g2 < 1e-9, `Annealed 12-frame dim-4 too large: ${p1.annealed_12_dc_over_g2}`)
   assert(p1.max_floquet_rec_err < 1e-13, `Floquet reconstruction error too large: ${p1.max_floquet_rec_err}`)
+  assert(p1.aperiodic_floquet_window_n === 96, `Expected 96-step Floquet window, got ${p1.aperiodic_floquet_window_n}`)
+  assert(p1.random_n_seeds >= 64, `Expected >= 64 random seeds, got ${p1.random_n_seeds}`)
 
   // Asymmetric RR hits O(a) spin/bivector commutator defect (slope ~ 1.0)
   assert(p1.rr_spin_slope > 0.95 && p1.rr_spin_slope < 1.05, `RR odd slope expected ~1.0, got ${p1.rr_spin_slope}`)
@@ -408,13 +422,20 @@ function gate1QuenchedLorentz(data: RustResultsJson): void {
   assert(tm1000 !== undefined && tm1000.max_dw < 1e-3, 'Thue-Morse N=1000 must have O(1/N) discrepancy')
   assert(wc192 !== undefined && wc192.max_dw === 0, 'Weyl-Cayley N=192 must have exact max_dw=0')
 
-  // Random quenched ensemble: exact 1/sqrt(N) CLT scaling (-0.50 slope) & N_Crab > 1e21
+  // Random quenched ensemble: exact 1/sqrt(N) CLT scaling (-0.50 slope) & N_Crab > Frobenius lower bound
   assert(
-    p1.random_sqrt_n_slope < -0.42 && p1.random_sqrt_n_slope > -0.60,
+    p1.random_sqrt_n_slope < -0.45 && p1.random_sqrt_n_slope > -0.56,
     `Random quenched CLT slope expected ~-0.50, got ${p1.random_sqrt_n_slope}`,
   )
-  assert(p1.random_n_crab_sync > 1e21, `Expected N_Crab(sync) > 1e21, got ${p1.random_n_crab_sync}`)
-  assertClose(p1.crab_dw_limit_strict, 6.2466e-13, 1e-14, 'Crab strict |dw| ceiling')
+  assert(
+    p1.random_n_crab_sync > p1.analytic_n_crab_sync_frob && p1.analytic_n_crab_sync_frob > 9.0e21,
+    `Expected N_Crab(sync) > Frobenius bound 9.10e21, got ${p1.random_n_crab_sync}`,
+  )
+  assert(
+    p1.random_n_crab_strict > p1.analytic_n_crab_strict_frob && p1.analytic_n_crab_strict_frob > 1.07e24,
+    `Expected N_Crab(strict) > Frobenius bound 1.08e24, got ${p1.random_n_crab_strict}`,
+  )
+  assertClose(p1.crab_dw_limit_strict, 1.0e-15 / p1.fixed_oh_dc_alpha, 1e-14, 'Crab strict spread ceiling')
 
   // Independent live TypeScript 2x2 Suzuki-Trotter cross-check
   const rr1 = liveTrotterCommutatorCheck(0.1, false)
@@ -431,7 +452,7 @@ function gate1QuenchedLorentz(data: RustResultsJson): void {
     'QLMS-1',
     'Tier A/B',
     'Single Quenched Multi-Frame W(F_4) Schedule Audit vs Annealed 12-Frame Average (B-41)',
-    `Fixed O_h |dc/g^2|=${p1.fixed_oh_dc_over_g2.toExponential(3)}; RR O(a) slope=${p1.rr_spin_slope.toFixed(3)}; Palindromic odd=${p1.pal_massive_max_spin_split.toExponential(1)} & O(a^2) double-comm slope=${p1.pal_massive_comm_slope.toFixed(3)} (massless IR ${(massiveAt01 / masslessAt01).toFixed(1)}x smaller); Yoshida O(a^4)=${p1.yoshida_comm_slope.toFixed(3)}; 32-seed random CLT slope=${p1.random_sqrt_n_slope.toFixed(3)} (N_Crab_sync=${p1.random_n_crab_sync.toExponential(2)}); live TS cross-check PASS`,
+    `Fixed O_h |dc/g^2|=${p1.fixed_oh_dc_over_g2.toExponential(3)}; RR O(a) slope=${p1.rr_spin_slope.toFixed(3)}; Palindromic odd=${p1.pal_massive_max_spin_split.toExponential(1)} & O(a^2) double-comm slope=${p1.pal_massive_comm_slope.toFixed(3)} (massless IR ${(massiveAt01 / masslessAt01).toFixed(1)}x smaller); Yoshida O(a^4)=${p1.yoshida_comm_slope.toFixed(3)}; ${p1.random_n_seeds}-seed random CLT slope=${p1.random_sqrt_n_slope.toFixed(3)} (N_Crab_sync=${p1.random_n_crab_sync.toExponential(2)}); live TS cross-check PASS`,
     t0,
   )
 }
@@ -579,8 +600,18 @@ function gate3GaugeFreezing(data: RustResultsJson): void {
   }
 
   const d27 = byName.get('Delta(27)')!
+  const s108 = byName.get('Sigma(108)')!
+  const s216 = byName.get('Sigma(216)')!
+  const s648 = byName.get('Sigma(648)')!
   const s1080 = byName.get('Sigma(1080)')!
-  assert(d27.in_z_zeta9 && !s1080.in_z_zeta9, 'Alphabet membership mismatch for Delta(27) vs Sigma(1080)')
+  assert(
+    d27.in_z_zeta9 && s108.in_z_zeta9 && s216.in_z_zeta9 && s648.in_z_zeta9 && !s1080.in_z_zeta9,
+    'Z[zeta_9][1/6] membership mismatch across SU(3) subgroups',
+  )
+  assert(
+    p3.s5_pool_min_trace_gap > 0 && p3.s5_pool_min_trace_gap < 1e-5,
+    `Expected logged S_5 pool min trace gap < 1e-5, got ${p3.s5_pool_min_trace_gap}`,
+  )
   assert(d27.d4_beta_p985 < 1.6, `Delta(27) must freeze early (< 1.6), got ${d27.d4_beta_p985}`)
   assert(s1080.d4_beta_p985 > 1.8 * d27.d4_beta_p985, 'Sigma(1080) must push freezing scale higher than Delta(27)')
 

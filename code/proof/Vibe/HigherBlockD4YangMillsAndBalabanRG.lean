@@ -20,8 +20,8 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Higher-Order Coupled `B_25` and `S_13` `D_4` Yang-Mills Pure-Interval Contraction and 2-Step Balaban RG Coercivity
 
-Scope: Exact `decide`-verified 4D `D_4` 1D-axial combinatorics for the cube-completed 25-link star `B_25(U)` across all 3 `U`-directions and the 13-link 6-cycle star `S_13(R)` across all 8 `R`-directions, exact zero-truncation internal Dobrushin amplification factors `(1 - c)/(1 - 3 c)` and `(1 - c)/(1 - 4 c - 8 c c_U)` with `W_1` data-processing elimination of the 8 conditionally independent `cubeU` links, Weitz Theorem 2.5 matrix-power geometric decay and exact rational Collatz-Wielandt pure-interval certificates for `SU(2)` and `SU(3)` strictly exceeding both `B_9` and `B_17` ceilings (with honest dual Collatz-Wielandt first-fail certification one grid step above), universal finite-dimensional 2-step (`4^4 -> 2^4 -> 1^4`) Balaban block-spin Schur-complement coercivity preservation with exact harmonic-resistance law `1/c_2 = sigma_1^2 sigma_2^2 / c_0 + sigma_2^2 / gamma_1 + 1 / gamma_2`, exact 2-step covariant gauge intertwining and gauge-orbit invariance on `D_4 / 4 D_4 -> 2 D_4 / 4 D_4 -> 4 D_4 / 4 D_4` with `decide`-verified zero aliasing across all 15 nonzero cosets at both scales, and sharp negative controls proving broken-gauge-fixing zero-mode collapse across Steps `0 -> 1 -> 2` together with Abelian `4D U(1)` contraction failure.
-Does not prove: Infinite-volume thermodynamic-limit weak-* passage for `D_4` Wilson lattice gauge theory, unconditional analytic bridging of the intermediate crossover window `[beta_D, beta_UV]`, continuum scaling `a -> 0+`, or the open Clay Millennium 4D continuum Yang-Mills existence and mass gap problem.
+Scope: Exact `decide`-verified 4D `D_4` 1D-axial combinatorics for the cube-completed 25-link star `B_25(U)` across all 3 `U`-directions and the 13-link 6-cycle star `S_13(R)` across all 8 `R`-directions, exact zero-truncation internal Dobrushin amplification factors `(1 - c)/(1 - 3 c)` and `(1 - c)/(1 - 4 c - 8 c c_U)` with `W_1` data-processing elimination of the 8 conditionally independent 8-triangle `cubeU` links (using `c_U = c` for `SU(2)` and `SU(3)`), Weitz Theorem 2.5 matrix-power geometric decay and exact rational Collatz-Wielandt pure-interval certificates for `SU(2)` (under the chordal `R^4` metric `d_chord(u, v) = ||u - v||_{R^4}`) and `SU(3)` strictly exceeding both `B_9` and `B_17` ceilings (with honest dual Collatz-Wielandt first-fail certification one grid step above), universal finite-dimensional zero-background (`A_bg = 0`) free Abelian linearized Maxwell 2-step (`4^4 -> 2^4 -> 1^4`) Balaban block-spin Schur-complement coercivity preservation with exact harmonic-resistance law `1/c_2 = sigma_1^2 sigma_2^2 / c_0 + sigma_2^2 / gamma_1 + 1 / gamma_2`, exact 2-step linear Abelian covariant gauge intertwining and gauge-orbit invariance on `D_4 / 4 D_4 -> 2 D_4 / 4 D_4 -> 4 D_4 / 4 D_4` with `decide`-verified zero aliasing across all 15 nonzero cosets at both scales, and sharp negative controls proving broken-gauge-fixing zero-mode collapse across Steps `0 -> 1 -> 2` together with Abelian `4D U(1)` contraction failure.
+Does not prove: Non-Abelian non-zero-background (`A_bg != 0`) Balaban large-field/small-field RG stability, infinite-volume thermodynamic-limit weak-* passage for `D_4` Wilson lattice gauge theory, unconditional analytic bridging of the intermediate crossover window `[beta_D, beta_UV]`, continuum scaling `a -> 0+`, or the open Clay Millennium 4D continuum Yang-Mills existence and mass gap problem.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five unconditional
 headline theorems paired with `code/compute/physics/higher-block-d4-ym-rust/` and
@@ -551,14 +551,14 @@ theorem thm_hbdym_pure_interval_higher_block_su2_su3_certificates :
      (326 / 1000 : ℚ) < (185625 / 10000 : ℚ)) ∧
     -- SU(3): B_25(U)+S_13(R) pass at 606/1000 & first-fail at 607/1000;
     --        B_17(U)+S_13(R) pass at 607/1000 & first-fail at 608/1000
-    (hbdCheckCW2 (391963 / 1000000) (774404 / 1000000) (111106 / 1000000) (858397 / 1000000)
-        (127378 / 100000) (999925 / 1000000) ∧
-     hbdCheckCW2Fail (396596 / 1000000) (784215 / 1000000) (112242 / 1000000) (866154 / 1000000)
-        (127905 / 100000) ∧
-     hbdCheckCW2 (591121 / 1000000) (472897 / 1000000) (112243 / 1000000) (866155 / 1000000)
-        (116527 / 100000) (996950 / 1000000) ∧
-     hbdCheckCW2Fail (634474 / 1000000) (507579 / 1000000) (118579 / 1000000) (917987 / 1000000)
-        (119403 / 100000) ∧
+    (hbdCheckCW2 (394424 / 1000000) (778395 / 1000000) (110738 / 1000000) (855487 / 1000000)
+        (128912 / 100000) (998244 / 1000000) ∧
+     hbdCheckCW2Fail (398900 / 1000000) (787744 / 1000000) (111836 / 1000000) (862915 / 1000000)
+        (129406 / 100000) ∧
+     hbdCheckCW2 (588260 / 1000000) (470608 / 1000000) (111837 / 1000000) (862916 / 1000000)
+        (116284 / 100000) (992966 / 1000000) ∧
+     hbdCheckCW2Fail (594136 / 1000000) (475309 / 1000000) (112849 / 1000000) (869798 / 1000000)
+        (116686 / 100000) ∧
      (589 / 1000 : ℚ) < (601 / 1000 : ℚ) ∧
      (601 / 1000 : ℚ) < (606 / 1000 : ℚ) ∧
      (606 / 1000 : ℚ) < (607 / 1000 : ℚ) ∧
@@ -602,7 +602,7 @@ theorem thm_hbdym_pure_interval_higher_block_su2_su3_certificates :
     · unfold hbdCheckCW2Fail; norm_num
 
 
-/-! ## Section 3: Universal 2-Step (`4^4 -> 2^4 -> 1^4`) Balaban Schur-Complement Coercivity Preservation -/
+/-! ## Section 3: Universal 2-Step (`4^4 -> 2^4 -> 1^4`) Zero-Background (`A_bg = 0`) Linearized Balaban Schur-Complement Coercivity Preservation -/
 
 /-- Squared Euclidean norm `||x||_2^2 = sum_i (x i)^2` on `Fin n -> R`. -/
 def hbdNormSq {n : ℕ} (x : Fin n → ℝ) : ℝ :=
@@ -744,7 +744,7 @@ theorem thm_hbdym_twostep_balaban_schur_coercivity_preservation :
     refine ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩
 
 
-/-! ## Section 4: Exact 2-Step `D_4` Covariant Gauge Intertwining, Orbit Invariance, and Zero Aliasing -/
+/-! ## Section 4: Exact 2-Step `D_4` Zero-Background (`A_bg = 0`) Free Abelian Covariant Gauge Intertwining, Orbit Invariance, and Zero Aliasing -/
 
 /-- Exact `24` shell-2 vectors of `D_4` (`||v||^2 = 4`). -/
 def hbdShell2 (k : Fin 24) : Fin 4 → ℤ :=

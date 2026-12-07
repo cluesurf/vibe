@@ -302,7 +302,7 @@ fn main() {
     let rounds = 5usize;
     let trials_z13 = if is_smoke { 12 } else { (trials_compact * 2 / 3).max(160) };
     let trials_ra32 = if is_smoke { 10 } else { (trials_compact / 2).max(120) };
-    let trials_toric = if is_smoke { 32 } else { 1000 };
+    let trials_toric = if is_smoke { 32 } else { 2400 };
 
     let mut stats_z5 = Vec::new();
     let mut stats_z7 = Vec::new();

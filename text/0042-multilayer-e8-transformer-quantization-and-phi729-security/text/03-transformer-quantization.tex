@@ -11,11 +11,16 @@ The benchmark model is a deterministic four-layer causal Transformer with model 
 \label{eq:weight-count}
 N_{\mathrm{wt}} \;=\; 4 \bigl(2 d_{\mathrm{model}}^2 + 2 d_{\mathrm{model}} n_{\mathrm{kv}} d_{\mathrm{head}} + 3 d_{\mathrm{model}} d_{\mathrm{ff}}\bigr) \;=\; 2{,}359{,}296
 \end{equation}
-quantized weights. Token streams follow a stationary Markov plus four-step induction grammar, with the output readout head calibrated via closed-form Cholesky ridge regression on eight disjoint training sequences ($768$ transitions) and evaluated on four held-out sequences of length $96$ ($384$ next-token predictions). Unquantized FP64 inference achieves held-out next-token perplexity $1.852$.
+quantized weights. Every hidden-layer projection uses fixed, untrained deterministic Halton-sequence Gaussian matrices rather than gradient-trained weights, while only the linear output readout head $W_{\mathrm{lm}}$ is fitted by closed-form Cholesky ridge regression on eight disjoint training sequences ($768$ transitions) of a stationary Markov plus four-step induction grammar and evaluated on four held-out sequences of length $96$ ($384$ predictions). This controlled setup isolates multi-layer quantization noise propagation and outlier-rotation geometry cleanly from optimization variance. Unquantized FP64 inference achieves held-out next-token perplexity $1.852$.
 
-To test outlier stress directly, the layer weights inject realistic heavy-tailed channel spikes: $28\times$ and $15\times$ key-projection spikes (channels $5$ and $19$), $11\times$ value spikes, $14\times$ SwiGLU gate spikes, $10\times$ SwiGLU up-projection spikes, and $22\times$ down-projection row spikes. These produce raw Layer-$0$ post-RoPE key excess kurtosis $61.52$ and raw $W_{\mathrm{down}}$ excess kurtosis $151.89$. Applying orthonormal $H_{64} D$ along key heads collapses key excess kurtosis to $-0.692$, while two-dimensional rotation $H_L W H_R^\top$ collapses $W_{\mathrm{down}}$ excess kurtosis to $-0.090$ (nearly Gaussian).
+To stress outlier channels directly, the hidden blocks inject deterministic channel spikes modeled on language-model activation outliers:
+\begin{itemize}
+\item \textbf{Attention projections:} $28\times$ and $15\times$ key-channel spikes (channels $5$ and $19$) alongside $11\times$ value spikes, raising raw Layer-$0$ post-RoPE key excess kurtosis to $61.52$.
+\item \textbf{SwiGLU projections:} $14\times$ gate, $10\times$ up-projection, and $22\times$ down-projection row spikes, raising raw $W_{\mathrm{down}}$ excess kurtosis to $151.89$.
+\end{itemize}
+Applying orthonormal $H_{64} D$ along key heads collapses key excess kurtosis to $-0.692$, while two-dimensional rotation $H_L W H_R^\top$ collapses $W_{\mathrm{down}}$ excess kurtosis to $-0.090$ (nearly Gaussian).
 
-Every quantizer operates on identical $64$-element groups carrying one shared \code{fp16} scalar scale ($0.25$ bits per weight metadata). All RMS-scaled quantizers (Lloyd--Max~\cite{lloyd1982,max1960}, $D_4$ shell, $E_8$ Voronoi, and $E_8$ spherical shell) share the exact minimum-MSE group gain
+Every quantizer operates on identical $64$-element groups carrying one shared group scale computed in \code{f64} during the benchmark forward pass (corresponding to $0.25$ bits per weight metadata when stored in \code{fp16} at deployment). All RMS-scaled quantizers (Lloyd--Max~\cite{lloyd1982,max1960}, $D_4$ shell, $E_8$ Voronoi, and $E_8$ spherical shell) share the exact minimum-MSE group gain
 \begin{equation}
 \label{eq:opt-gain}
 \alpha^* \;=\; \frac{\langle x, q \rangle}{\langle q, q \rangle}
@@ -61,7 +66,7 @@ $E_8$ shell + $H$ & $4$ & $2.022$ & $1.09\times$ & $1.10\times$ & $2.478$ & $0.0
 \end{tabular}
 \end{table}
 
-Two positive findings emerge. First, on the $2.36\mathrm{M}$ two-dimensionally rotated weights (excess kurtosis $-0.090$), spherical-shell $E_8$ achieves the lowest mean weight MSE at every bit width ($1.27\times$ below Hadamard Lloyd--Max and $37.9\times$ below INT2 at $2$ bits, $1.25\times$ below Lloyd--Max at $3$ bits, and $2.94\times$ below unrotated NF4 at $4$ bits), reflecting its lower normalized second moment $G(E_8) \approx 0.0717$ versus scalar $G(\mathbb{Z}) = 1/12 \approx 0.0833$~\cite{conway1982voronoi}. Second, at $3$ bits end to end, lattice quantizers separate sharply from scalar baselines: spherical-shell $E_8$ leads top-$1$ agreement ($91.1\%$) at sub-$3.0$ perplexity and zero-table $E_8$ Voronoi minimizes KV MSE, whereas rotated Lloyd--Max degrades to $72.4\%$ top-$1$ agreement ($\mathrm{PPL} = 5.116$).
+Two positive findings stand out in Table~\ref{tab:transformer}. First, on the $2.36\mathrm{M}$ two-dimensionally rotated weights (excess kurtosis $-0.090$), spherical-shell $E_8$ achieves the lowest mean weight MSE at every bit width, consistent with its lower normalized second moment $G(E_8) \approx 0.0717$ versus scalar $G(\mathbb{Z}) = 1/12 \approx 0.0833$~\cite{conway1982voronoi}. In particular, spherical-shell $E_8$ cuts weight distortion by roughly one quarter relative to Hadamard-rotated Lloyd--Max at both $2$ and $3$ bits, and by nearly $3\times$ relative to unrotated NF4 at $4$ bits. Second, at $3$ bits end to end, lattice quantizers separate sharply from scalar baselines: spherical-shell $E_8$ reaches $91.1\%$ top-$1$ agreement at sub-$3.0$ perplexity and zero-table $E_8$ Voronoi minimizes KV MSE, whereas rotated Lloyd--Max drops to $72.4\%$ top-$1$ agreement.
 
 \begin{figure}[tb]
 \centering
@@ -101,17 +106,17 @@ Two positive findings emerge. First, on the $2.36\mathrm{M}$ two-dimensionally r
     \draw[twZinc, fill=white, line width=0.95pt] (6.35, 1.03) circle (2.1pt);
     \node[font=\scriptsize, text=twZinc, anchor=east, fill=white, inner sep=0.6pt] at (6.16, 1.08) {NF4 raw};
 
-    % Clean upper-right legend box (zero crossings or border overflow)
-    \fill[white] (4.35, 2.26) rectangle (7.46, 3.24);
-    \draw[twZincRule, line width=0.5pt] (4.35, 2.26) rectangle (7.46, 3.24);
-    \draw[twPink, line width=1.35pt] (4.46, 3.09) -- (4.76, 3.09);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.82, 3.09) {Uniform INT};
-    \draw[twBlue, line width=1.25pt, densely dashed] (4.46, 2.86) -- (4.76, 2.86);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.82, 2.86) {Lloyd--Max + $H$};
-    \draw[twViolet, line width=1.25pt] (4.46, 2.63) -- (4.76, 2.63);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.82, 2.63) {$E_8$ Voronoi + $H$};
-    \draw[twEmerald, line width=1.55pt] (4.46, 2.40) -- (4.76, 2.40);
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (4.82, 2.40) {$E_8$ shell + $H$};
+    % Airy upper-right legend box (0.27 row step, clear of pink curve below)
+    \fill[white] (4.40, 2.14) rectangle (7.46, 3.28);
+    \draw[twZincRule, line width=0.5pt] (4.40, 2.14) rectangle (7.46, 3.28);
+    \draw[twPink, line width=1.35pt] (4.52, 3.12) -- (4.82, 3.12);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.88, 3.12) {Uniform INT};
+    \draw[twBlue, line width=1.25pt, densely dashed] (4.52, 2.85) -- (4.82, 2.85);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.88, 2.85) {Lloyd--Max + $H$};
+    \draw[twViolet, line width=1.25pt] (4.52, 2.58) -- (4.82, 2.58);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.88, 2.58) {$E_8$ Voronoi + $H$};
+    \draw[twEmerald, line width=1.55pt] (4.52, 2.31) -- (4.82, 2.31);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (4.88, 2.31) {$E_8$ shell + $H$};
 
     \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {2D-rotated weight kurtosis $= -0.090$ (near-Gaussian)};
   \end{scope}
@@ -120,51 +125,52 @@ Two positive findings emerge. First, on the $2.36\mathrm{M}$ two-dimensionally r
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(b) Held-out perplexity ratio (PPL / FP64)};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.75, 3.35);
 
-    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.35) -- (7.45, 0.35);
-    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.35) -- (0.85, 3.18);
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.94, 3.12) {Ratio};
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (7.48, 0.35);
+    \draw[twZinc, ->, line width=0.7pt] (0.95, 0.35) -- (0.95, 3.20);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.03, 3.12) {Ratio};
 
-    \foreach \y/\lbl in {0.68/1\times, 1.45/2\times, 2.23/4\times, 2.95/8\times} {
-      \draw[twZincRule, line width=0.4pt] (0.85, \y) -- (7.30, \y);
-      \draw[twZinc, line width=0.5pt] (0.79, \y) -- (0.91, \y);
-      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.75, \y) {$\lbl$};
+    % Exact log2 scale: y(r) = 0.99 + 0.64 * log2(r), explicit 0.5x bottom baseline
+    \foreach \y/\lbl in {0.35/0.5\times, 0.99/1\times, 1.63/2\times, 2.27/4\times, 2.91/8\times} {
+      \draw[twZincRule, line width=0.4pt] (0.95, \y) -- (7.35, \y);
+      \draw[twZinc, line width=0.5pt] (0.89, \y) -- (1.01, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.85, \y) {$\lbl$};
     }
-    \draw[twZinc, dashed, line width=0.8pt] (0.85, 0.68) -- (7.30, 0.68);
+    \draw[twZinc, dashed, line width=0.8pt] (0.95, 0.99) -- (7.35, 0.99);
 
-    % 2-bit group centered at x=2.05
-    \fill[twBlue] (1.35, 0.35) rectangle (1.67, 1.27);
-    \fill[twViolet] (1.71, 0.35) rectangle (2.03, 1.72);
-    \fill[twEmerald] (2.07, 0.35) rectangle (2.39, 1.76);
-    \fill[twPink] (2.43, 0.35) rectangle (2.75, 2.80);
-    \node[font=\scriptsize, text=twZinc] at (2.05, 0.08) {$2$-bit};
+    % 2-bit group centered at x=2.12 (1.69x, 2.54x, 2.64x, 6.88x)
+    \fill[twBlue] (1.42, 0.35) rectangle (1.74, 1.47);
+    \fill[twViolet] (1.78, 0.35) rectangle (2.10, 1.85);
+    \fill[twEmerald] (2.14, 0.35) rectangle (2.46, 1.89);
+    \fill[twPink] (2.50, 0.35) rectangle (2.82, 2.77);
+    \node[font=\scriptsize, text=twZinc] at (2.12, 0.08) {$2$-bit};
 
-    % 3-bit group centered at x=4.25
-    \fill[twBlue] (3.55, 0.35) rectangle (3.87, 1.81);
-    \fill[twViolet] (3.91, 0.35) rectangle (4.23, 1.24);
-    \fill[twEmerald] (4.27, 0.35) rectangle (4.59, 1.20);
-    \fill[twPink] (4.63, 0.35) rectangle (4.95, 1.17);
-    \node[font=\scriptsize, text=twZinc] at (4.25, 0.08) {$3$-bit};
+    % 3-bit group centered at x=4.28 (2.76x, 1.65x, 1.59x, 1.55x)
+    \fill[twBlue] (3.58, 0.35) rectangle (3.90, 1.93);
+    \fill[twViolet] (3.94, 0.35) rectangle (4.26, 1.45);
+    \fill[twEmerald] (4.30, 0.35) rectangle (4.62, 1.42);
+    \fill[twPink] (4.66, 0.35) rectangle (4.98, 1.39);
+    \node[font=\scriptsize, text=twZinc] at (4.28, 0.08) {$3$-bit};
 
-    % 4-bit group centered at x=6.45
-    \fill[twBlue] (5.75, 0.35) rectangle (6.07, 0.61);
-    \fill[twViolet] (6.11, 0.35) rectangle (6.43, 0.74);
-    \fill[twEmerald] (6.47, 0.35) rectangle (6.79, 0.78);
-    \fill[twPink] (6.83, 0.35) rectangle (7.15, 0.72);
-    \node[font=\scriptsize, text=twZinc] at (6.45, 0.08) {$4$-bit};
+    % 4-bit group centered at x=6.44 (0.94x, 1.05x, 1.09x, 1.03x)
+    \fill[twBlue] (5.74, 0.35) rectangle (6.06, 0.93);
+    \fill[twViolet] (6.10, 0.35) rectangle (6.42, 1.03);
+    \fill[twEmerald] (6.46, 0.35) rectangle (6.78, 1.07);
+    \fill[twPink] (6.82, 0.35) rectangle (7.14, 1.02);
+    \node[font=\scriptsize, text=twZinc] at (6.44, 0.08) {$4$-bit};
 
-    % Widened legend box top right (zero clipping)
-    \fill[white] (4.65, 2.08) rectangle (7.48, 3.16);
-    \draw[twZincRule, line width=0.5pt] (4.65, 2.08) rectangle (7.48, 3.16);
-    \fill[twBlue] (4.78, 2.91) rectangle (4.96, 3.04);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.04, 2.98) {Lloyd--Max + $H$};
-    \fill[twViolet] (4.78, 2.66) rectangle (4.96, 2.79);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.04, 2.73) {$E_8$ Voronoi + $H$};
-    \fill[twEmerald] (4.78, 2.41) rectangle (4.96, 2.54);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.04, 2.48) {$E_8$ shell + $H$};
-    \fill[twPink] (4.78, 2.16) rectangle (4.96, 2.29);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.04, 2.23) {$D_4$ shell + $H$};
+    % Airy legend box top right (0.27 row step, well above 3-bit & 4-bit bars)
+    \fill[white] (4.65, 2.06) rectangle (7.52, 3.22);
+    \draw[twZincRule, line width=0.5pt] (4.65, 2.06) rectangle (7.52, 3.22);
+    \fill[twBlue] (4.78, 2.98) rectangle (4.96, 3.11);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.04, 3.05) {Lloyd--Max + $H$};
+    \fill[twViolet] (4.78, 2.71) rectangle (4.96, 2.84);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.04, 2.78) {$E_8$ Voronoi + $H$};
+    \fill[twEmerald] (4.78, 2.44) rectangle (4.96, 2.57);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.04, 2.51) {$E_8$ shell + $H$};
+    \fill[twPink] (4.78, 2.17) rectangle (4.96, 2.30);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.04, 2.24) {$D_4$ shell + $H$};
 
-    \node[font=\scriptsize, text=twZinc, align=center] at (4.10, -0.24) {Log scale relative to FP64 ($\mathrm{PPL} = 1.852$)};
+    \node[font=\scriptsize, text=twZinc, align=center] at (4.10, -0.24) {Log scale from $0.5\times$ baseline (FP64 $\mathrm{PPL} = 1.852$)};
   \end{scope}
 \end{tikzpicture}
 \caption{Multi-layer Transformer quantization across $2$, $3$, and $4$ bits. (a)~Spherical-shell $E_8$ achieves the lowest mean weight MSE at every bit width on near-Gaussian rotated weights. (b)~End-to-end perplexity exposes three regimes: a $2$-bit single-spike platykurtic boundary, a decisive $3$-bit lattice gain over scalar Lloyd--Max, and $4$-bit convergence near FP64.}
