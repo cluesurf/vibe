@@ -1085,9 +1085,13 @@ function gate6StaticAuditHygieneAndBudgets(art: RustArtifact, rawJson: string, a
   const leanCode = stripLeanComments(leanRaw)
 
   assert(/set_option\s+autoImplicit\s+false/.test(leanCode), 'Missing set_option autoImplicit false')
-  for (const modName of ['Vibe.NoContraction', 'Vibe.Fock.Ring', 'Vibe.CuspGrowth', 'Vibe.QualiaIndependence']) {
+  for (const modName of ['Vibe.NoContraction', 'Vibe.Fock.Ring', 'Vibe.CuspGrowth']) {
     assert(new RegExp(`import\\s+${modName.replace(/\./g, '\\.')}`).test(leanCode), `Missing import ${modName}`)
   }
+  assert(
+    !/import\s+Vibe\.QualiaIndependence/.test(leanCode),
+    'Quarantined Vibe.QualiaIndependence must not be imported',
+  )
 
   const forbiddenLean: readonly (readonly [string, RegExp])[] = [
     ['sor' + 'ry', new RegExp('\\b' + 'sor' + 'ry\\b')],
