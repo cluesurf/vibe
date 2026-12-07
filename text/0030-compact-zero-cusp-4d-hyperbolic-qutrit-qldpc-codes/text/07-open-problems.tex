@@ -1,13 +1,14 @@
 \section{Open Problems}
 \label{sec:open-problems}
 
-Table~\ref{tab:scope-map} separates the theorems certified inside the Lean~4 kernel from the deterministic finite-cover, Monte Carlo, and statevector computations and the open mathematical and engineering boundaries that remain.
+Table~\ref{tab:scope-map} separates Lean~4 theorems from deterministic numerical audits and remaining open boundaries.
 
 \begin{table}[tb]
 \centering
-\caption{Verification map of Lean~4 theorems, deterministic numerical audits, and open scope boundaries~\cite{pollard2026repo}.}
+\caption{Verification map of Lean~4 theorems, numerical audits, and open scope boundaries~\cite{pollard2026repo}.}
 \label{tab:scope-map}
 \footnotesize
+\renewcommand{\arraystretch}{1.02}
 \setlength{\tabcolsep}{4.0pt}
 \begin{tabularx}{\textwidth}{@{}lllX@{}}
 \toprule
@@ -23,18 +24,17 @@ Theorem~\ref{thm:binary-encoding} (zero leakage) & Lean~4 + num. & $\mathbb{Z}[\
 \end{tabularx}
 \end{table}
 
-\needspace{4\baselineskip}
 \paragraph{1. Asymptotic distance along infinite compact $4$-manifold towers.}
-Table~\ref{tab:compact-tower} lifts exact distance from $d = 2$ on $M_{\mathrm{Davis}}$ to $d = 6$ on $M_{\mathrm{Davis}}\,\mathbb{Z}_5$ and $d \in [7, 14]$ on $M_{\mathrm{Davis}}\,\mathbb{Z}_7$. On any cyclic abelian cover of degree $m$ coprime to $3$, the transfer map lifts the $72$ base weight-$2$ cycles to logicals of weight $\le 2m$, and elementary abelian covers permit shorter subgroup lifts. Constructing an infinite non-abelian congruence or expander tower of closed $120$-cell $4$-manifolds with proved polynomial distance $d = \Theta(n^\alpha)$~\cite{guth2014} remains open.
+Table~\ref{tab:compact-tower} lifts exact distance from $d = 2$ on $M_{\mathrm{Davis}}$ to $d = 6$ on $M_{\mathrm{Davis}}\,\mathbb{Z}_5$ and $d \in [7, 14]$ on $M_{\mathrm{Davis}}\,\mathbb{Z}_7$, while cyclic abelian covers lift base weight-$2$ cycles to weight $\le 2m$ and elementary abelian covers permit shorter subgroup lifts. Constructing an infinite non-abelian congruence or expander tower of closed $120$-cell $4$-manifolds with proved polynomial distance $d = \Theta(n^\alpha)$~\cite{guth2014} remains open.
 
 \paragraph{2. Full single-shot decoding on compact hyperbolic covers.}
-Theorem~\ref{thm:five-term-css} proves dual-sector noise isolation across every closed cover, and $M_{\mathrm{RA}}$ provides LDPC weight-$8$ $M_X$ meta-checks ($66.75\%$ single-readout ID). Running full $80$-Pauli circuit-level single-shot decoding directly on $M_{\mathrm{RA}}$ and deeper $\{5,3,3,4\}$ covers, and replacing local Peierls contraction with drift-free decoders, remains open.
+Theorem~\ref{thm:five-term-css} proves dual-sector noise isolation on every closed cover and $M_{\mathrm{RA}}$ provides LDPC weight-$8$ $M_X$ meta-checks ($66.75\%$ single-readout ID). Running $80$-Pauli circuit-level single-shot decoding on $M_{\mathrm{RA}}$ and deeper $\{5,3,3,4\}$ covers with drift-free decoders remains open.
 
 \paragraph{3. Thermodynamic thresholds and correlated hardware noise.}
-The $D_4$ ($L \le 4$) and genus-$10$ Floquet ($n = 432$) sweeps model independent depolarizing circuit faults. Proving infinite-volume thresholds for four-dimensional single-shot qutrit decoders and growing-genus hyperbolic Floquet families, and extending verification to analog Rydberg pulse shaping and non-Markovian crosstalk, remains open.
+The $D_4$ ($L \le 4$) and genus-$10$ Floquet ($n = 432$) sweeps model independent depolarizing faults. Proving infinite-volume thresholds for four-dimensional single-shot decoders and growing-genus Floquet families, and extending checks to Rydberg pulse shaping and non-Markovian crosstalk, remains open.
 
 \paragraph{4. Fault-tolerant non-Clifford synthesis on compact memories.}
-Theorem~\ref{thm:binary-encoding} certifies zero-leakage $\mathbb{Z}[\zeta_9]$ single-qutrit Clifford and order-$9$ $T_3$ compilation with statevector syndrome verification. Designing end-to-end fault-tolerant magic-state distillation and lattice surgery overheads tailored to compact $120$-cell qutrit memories remains open.
+Theorem~\ref{thm:binary-encoding} certifies zero-leakage $\mathbb{Z}[\zeta_9]$ single-qutrit Clifford and order-$9$ $T_3$ compilation with statevector verification. Designing end-to-end fault-tolerant magic-state distillation and lattice surgery overheads tailored to compact $120$-cell qutrit memories remains open.
 
 \paragraph{Acknowledgments.}
 Claude Opus~5.5 assisted during earlier exploratory modeling, experiments, and initial proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all claims, proofs, and any remaining errors.

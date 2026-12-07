@@ -1,12 +1,10 @@
 \section{Cryptography}
 \label{sec:cryptography}
 
-The ninth cyclotomic ring $\mathbb{Z}[\zeta_9]$, the four $\mathrm{PG}(1,3)$ mutually unbiased bases, the $[[24,1,8]]_3$ stabilizer code, and the $D_4 \times D_4 \subset E_8$ lattice support both qutrit quantum cryptography and post-quantum lattice primitives.
-
 \subsection{Four-MUB QKD}
 \label{subsec:four-mub-qkd}
 
-The four isotropic lines of $\mathrm{PG}(1,3)$ generate four Pauli eigenbases ($Z_3, X_3, X_3 Z_3, X_3 Z_3^2$) whose $\sqrt{3}$-scaled vectors live inside $\mathbb{Z}[\zeta_9]^3$ with exact intra-basis orthogonality $\langle v_a^{(b)}, v_{a'}^{(b)}\rangle = 3\delta_{a,a'}$, inter-basis unbiasedness $|\langle v_a^{(b)}, v_{a'}^{(b')}\rangle|^2 = 3$ ($b \neq b'$, normalized $1/3$), and the $2$-design identity~\eqref{eq:mub-2design}. Under isotropic depolarizing noise $Q$, $2$-MUB protocols satisfy $r_{d,2}(Q) = \log_2 d - 2H_d(Q)$ with $H_d(Q) = -(1-Q)\log_2(1-Q) - Q\log_2(Q/(d-1))$. Complete $(d+1)$-MUB monitoring fixes all $d^2 - 1$ non-identity Bell weights to $p = Q/(d(d-1))$, giving coherent Devetak--Winter rate $r_{d,d+1}^{\mathrm{coh}}(Q) = \log_2 d - S(\rho_{AB})$~\cite{sheridan2010} and individual cloning rate $r_{d,d+1}^{\mathrm{ind}}(Q) = I(A:B) - I_{\mathrm{ind}}(A:E)$~\cite{cerf2002}. Table~\ref{tab:qkd} and Figure~\ref{fig:qkd-money} separate coherent ($19.14\%$) from individual ($22.67\%$) thresholds cleanly: at $Q = 17.0\%$, qutrit $4$-MUB retains a positive coherent key rate while binary $6$-state and qutrit $2$-MUB drop below zero.
+The ring $\mathbb{Z}[\zeta_9]$, the four $\mathrm{PG}(1,3)$ mutually unbiased bases, the $[[24,1,8]]_3$ code, and the $D_4 \times D_4 \subset E_8$ lattice support both qutrit quantum and post-quantum lattice cryptography. The four isotropic lines of $\mathrm{PG}(1,3)$ generate four Pauli eigenbases ($Z_3, X_3, X_3 Z_3, X_3 Z_3^2$) whose $\sqrt{3}$-scaled vectors live in $\mathbb{Z}[\zeta_9]^3$ with exact intra-basis orthogonality $\langle v_a^{(b)}, v_{a'}^{(b)}\rangle = 3\delta_{a,a'}$, inter-basis unbiasedness $|\langle v_a^{(b)}, v_{a'}^{(b')}\rangle|^2 = 3$ ($b \neq b'$, normalized $1/3$), and the $2$-design identity~\eqref{eq:mub-2design}. Under isotropic depolarizing noise $Q$, $2$-MUB protocols satisfy $r_{d,2}(Q) = \log_2 d - 2H_d(Q)$ with $H_d(Q) = -(1-Q)\log_2(1-Q) - Q\log_2(Q/(d-1))$. Complete $(d+1)$-MUB monitoring fixes all $d^2 - 1$ non-identity Bell weights to $p = Q/(d(d-1))$, giving coherent Devetak--Winter rate $r_{d,d+1}^{\mathrm{coh}}(Q) = \log_2 d - S(\rho_{AB})$~\cite{sheridan2010} and individual cloning rate $r_{d,d+1}^{\mathrm{ind}}(Q) = I(A:B) - I_{\mathrm{ind}}(A:E)$~\cite{cerf2002}. Table~\ref{tab:qkd} and Figure~\ref{fig:qkd-money} separate coherent ($19.14\%$) from individual ($22.67\%$) thresholds: at $Q = 17.0\%$, qutrit $4$-MUB retains positive coherent key rate while binary $6$-state and qutrit $2$-MUB vanish.
 
 \begin{table}[tb]
 \centering
@@ -45,13 +43,13 @@ In Universal Blind Quantum Computation (UBQC)~\cite{broadbent2009}, a client sen
 \label{thm:ubqc-money}
 \begin{enumerate}
 \item For every symbolic $3 \times 3$ matrix $\rho$ over $\mathbb{Z}[\zeta_9]$:
-\begin{align}
+\begin{gather}
 \label{eq:ubqc-twirls}
-\sum_{r=0}^{2} Z_3^r \rho (Z_3^r)^\dagger &= 3\operatorname{diag}(\rho_{00},\rho_{11},\rho_{22}), &
-\sum_{k=0}^{8} T_3^k \rho (T_3^k)^\dagger &= 9\operatorname{diag}(\rho_{00},\rho_{11},\rho_{22}), \\
-\sum_{a,b=0}^{2} (X_3^a Z_3^b) \rho (X_3^a Z_3^b)^\dagger &= 3\operatorname{Tr}(\rho)\,I_3, &
-\bigl[\mathrm{CZ}_3,\; T_3^k \otimes T_3^\ell\bigr] &= 0.
-\end{align}
+\sum_{r=0}^{2} Z_3^r \rho (Z_3^r)^\dagger = 3\operatorname{diag}(\rho_{00},\rho_{11},\rho_{22}), \qquad
+\sum_{k=0}^{8} T_3^k \rho (T_3^k)^\dagger = 9\operatorname{diag}(\rho_{00},\rho_{11},\rho_{22}), \\
+\sum_{a,b=0}^{2} (X_3^a Z_3^b) \rho (X_3^a Z_3^b)^\dagger = 3\operatorname{Tr}(\rho)\,I_3, \qquad
+\bigl[\mathrm{CZ}_3,\; T_3^k \otimes T_3^\ell\bigr] = 0.
+\end{gather}
 Hence every equatorial client preparation averages to $I_3/3$ on the server and commutes with $\mathrm{CZ}_3$.
 \item All four $[[24,1,8]]_3$ Lagrangians $L_0,\dots,L_3$ have $\mathbb{F}_3$ rank $24$, zero symplectic defects, and pairwise non-commuting $P_b$. By~\eqref{eq:mub-2design} and Schur's lemma on $\mathrm{Sym}^2(\mathbb{C}^3)$, $m$-register private-key counterfeiting obeys
 \begin{equation}
@@ -173,7 +171,7 @@ On a $2$-qutrit $\mathrm{CZ}_3$ link, pad averaging gives server marginal trace 
 
 Over $R_q = \mathbb{Z}_q[x]/(\Phi_9(x))$, complete linear Number-Theoretic Transform (NTT) splitting occurs if and only if $q \equiv 1 \pmod 9$ (witnesses $q = 16{,}381$, $1{,}048{,}609$, and $1{,}048{,}627 \equiv 1 \pmod{81}$ for radix-$3$ $\Phi_{3^k}$ towers, versus non-splitting $q = 12{,}289 \equiv 4 \pmod 9$). With $t = 3$, $q = 1{,}048{,}609$, $b = -as + te \pmod q$, and $3$-level base-$128$ gadget relinearization keys $\mathrm{evk}[\ell] = (b_\ell, a_\ell)$, this ring executes leveled BGV homomorphic encryption~\cite{brakerski2014}. On $D_4 \times D_4 \subset E_8$, Fiat--Shamir with Aborts~\cite{lyubashevsky2009} proves knowledge of a short witness $s \in \mathbb{Z}^8$ ($\sum s_i \equiv 0 \pmod 2$, $\|s\|_\infty \le 2$) satisfying $As \equiv t \pmod{16381}$ by masking with $y \in [-256, 256]^8$, deriving $c = H(A, t, Ay \bmod q) \in \{-2,-1,1,2\}$ ($\beta = 4$), and aborting unless $\|z\|_\infty = \|y + cs\|_\infty \le 252$.
 
-\needspace{7\baselineskip}
+\needspace{3\baselineskip}
 \begin{theorem}[$\Phi_9$ NTT BGV and Fiat--Shamir Lattice Zero-Knowledge]
 \label{thm:lattice-crypto}
 \begin{enumerate}
@@ -182,7 +180,7 @@ Over $R_q = \mathbb{Z}_q[x]/(\Phi_9(x))$, complete linear Number-Theoretic Trans
 \end{enumerate}
 \end{theorem}
 
-Deterministic audits verify $100/100$ exact NTT and BGV Add/Mul+Relin decryptions ($\max\|m+tv\|_\infty = 1{,}191 \ll q/2 = 524{,}304$) and $200/200$ valid Fiat--Shamir proofs ($P_{\mathrm{acc}} = 0.851$ against theoretical $(505/513)^8 \approx 0.8819$) with exact $8/8$-coordinate rewinding extraction.
+Audits verify $100/100$ exact NTT and BGV Add/Mul+Relin decryptions ($\max\|m+tv\|_\infty = 1{,}191 \ll q/2 = 524{,}304$) and $200/200$ valid Fiat--Shamir proofs ($P_{\mathrm{acc}} = 0.851$ vs.\ $(505/513)^8 \approx 0.8819$) with exact $8/8$-coordinate extraction.
 
 \paragraph{Core-SVP parameter scaling.}
-The executable $\Phi_9$ ($n = 6$) and $D_4 \times D_4$ ($m = 8$) instances are algebraic test dimensions (BKZ blocksize $b \approx 12$, under $4$ classical bits) and are not cryptographically secure. Achieving $128$-bit post-quantum security scales along the $3$-adic cyclotomic tower $\Phi_{3^k}(x) = x^{2\cdot 3^{k-1}} + x^{3^{k-1}} + 1$: for small-$q$ KEM and signatures ($q \approx 2^{12}$--$2^{23}$, $\sigma \approx 1$--$3$), $\Phi_{729}$ ($n = 486$) at module rank $k = 2$ (dimension $972$, $b \approx 486$) reaches $0.292 b \approx 142$ classical and $0.265 b \approx 129$ quantum Core-SVP bits, matching ML-KEM-768 and ML-DSA-65. For deeper leveled BGV ($\log_2 q \approx 40$--$100+$, $\sigma \approx 3.2$), maintaining $\ge 128$-bit security requires $N = 2{,}048$--$8{,}192$, such as $\Phi_{2187}$ ($n = 1{,}458$, rank $k = 2$) or $\Phi_{6561}$ ($n = 4{,}374$).
+The $\Phi_9$ ($n = 6$) and $D_4 \times D_4$ ($m = 8$) instances are algebraic test dimensions ($b \approx 12$, $< 4$ classical bits) and are not cryptographically secure. Reaching $128$-bit post-quantum security scales along $\Phi_{3^k}(x) = x^{2\cdot 3^{k-1}} + x^{3^{k-1}} + 1$: for small-$q$ KEM/signatures ($q \approx 2^{12}$--$2^{23}$, $\sigma \approx 1$--$3$), $\Phi_{729}$ ($n = 486$) at rank $k = 2$ (dim.\ $972$, $b \approx 486$) reaches $142$ classical ($0.292b$) and $129$ quantum ($0.265b$) Core-SVP bits, matching ML-KEM-768/ML-DSA-65. For deeper BGV ($\log_2 q \approx 40$--$100+$, $\sigma \approx 3.2$), $\ge 128$-bit security requires $N = 2{,}048$--$8{,}192$, such as $\Phi_{2187}$ ($n = 1{,}458$, $k = 2$) or $\Phi_{6561}$ ($n = 4{,}374$).

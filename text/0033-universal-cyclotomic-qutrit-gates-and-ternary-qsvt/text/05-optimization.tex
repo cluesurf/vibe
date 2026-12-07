@@ -1,12 +1,10 @@
 \section{Optimization}
 \label{sec:optimization}
 
-Without leaving standard $\mathrm{BQP}$ bounds, native qutrit encodings deliver measurable resource savings on three-color optimization, four-dimensional wave simulation, fault-tolerant amplitude estimation, and randomized shadow tomography.
-
 \subsection{Max-3-Cut}
 \label{subsec:max3cut}
 
-Assigning one qutrit per vertex of $G = (V, E)$ ($n = |V|$) maps every basis state $|c_0, \dots, c_{n-1}\rangle$ ($c_v \in \{0,1,2\}$) to a valid $3$-coloring with zero unphysical states ($\dim = 3^n$). Because $\omega^{a-b} + \omega^{b-a}$ equals $2$ for $a = b$ and $-1$ for $a \neq b$, the Max-$3$-Cut objective $C(c) = \sum_{(u,v)\in E}(1 - \delta(c_u, c_v))$ and local mixer take exact two-body form
+Inside standard $\mathrm{BQP}$ bounds, native qutrit encodings deliver measurable resource savings on three-color optimization, four-dimensional wave simulation, fault-tolerant amplitude estimation, and randomized shadow tomography. Assigning one qutrit per vertex of $G = (V, E)$ ($n = |V|$) maps every basis state $|c_0, \dots, c_{n-1}\rangle$ ($c_v \in \{0,1,2\}$) to a valid $3$-coloring with zero unphysical states ($\dim = 3^n$). Because $\omega^{a-b} + \omega^{b-a}$ equals $2$ for $a = b$ and $-1$ for $a \neq b$, the Max-$3$-Cut objective $C(c) = \sum_{(u,v)\in E}(1 - \delta(c_u, c_v))$ and local mixer take exact two-body form
 \begin{equation}
 \label{eq:max3cut-ham}
 H_C = \sum_{(u,v) \in E} \left[ \frac{2}{3}\,I - \frac{1}{3}\bigl(Z_u Z_v^\dagger + Z_u^\dagger Z_v\bigr) \right],
@@ -53,12 +51,12 @@ Hence the $D_4$ Laplacian $L_{D_4}(k) = (3a^2)^{-1}\sum_{r}(1 - \cos(a u_r \cdot
 \end{enumerate}
 \end{theorem}
 
-Exact nonlinear dispersion bisection confirms $5\mathrm{D}$ spacetime stencil savings of $78\times$ at $\varepsilon = 10^{-2}$ ($17.3\times$ per-step stencils, $4.52\times$ fewer steps), $9{,}839\times$ at $10^{-3}$ ($828.6\times$, $11.88\times$), and $194{,}377\times$ at $10^{-4}$ ($9{,}013.1\times$, $21.57\times$). This compares $1$-hop stencils: a $2$-hop $17$-point $\mathbb{Z}^4$ stencil also reaches $O(a^4)$ spatial order at the cost of non-local routing and tighter stability limits.
+Exact nonlinear dispersion bisection confirms $5\mathrm{D}$ spacetime stencil savings of $78\times$ at $\varepsilon = 10^{-2}$ ($17.3\times$ stencils, $4.52\times$ fewer steps), $9{,}839\times$ at $10^{-3}$ ($828.6\times$, $11.88\times$), and $194{,}377\times$ at $10^{-4}$ ($9{,}013.1\times$, $21.57\times$). Comparing $1$-hop stencils, a $2$-hop $17$-point $\mathbb{Z}^4$ stencil also reaches $O(a^4)$ spatial order at higher routing cost.
 
 \subsection{Fault-Tolerant Volume}
 \label{subsec:ft-volume}
 
-Because physical qutrit two-qudit errors on current hardware typically sit $1.5\times$--$3\times$ above matched qubit errors, we sweep $\kappa = p_3 / p_2$ explicitly at $\varepsilon_L = 10^{-6}$ and $p_2 = 10^{-3}$. We compare binary $\mathrm{Clifford} + T$ ($[[15,1,3]]_2$ with $\gamma = 2.465$, $2\mathrm{D}$ surface code $p_{\mathrm{th},2} = 0.010$, $2d^2$ qubits, $d$ rounds) against qutrit $\mathrm{Clifford}_3 + T_3$ ($[[11,1,5]]_3$ with $\gamma = 1.490$, matched $2d^2$ density, lower phenomenological single-shot threshold $p_{\mathrm{th},3} = 0.008$, $c_{\mathrm{ss}} = 2$), using symmetric compute--uncompute pair accounting ($15 \times 4 T = 60 T$ versus $10 \times 8 T_3 = 80 T_3$ per QAE iterate). Table~\ref{tab:ft-volume} shows net spacetime speedups up to break-even ratios $4.13\times$ (QAE), $5.42\times$ ($\mathrm{SU}(3)$), and $6.97\times$ ($D_4$ PDE). Here $p_{\mathrm{th},3} = 0.008$ and $c_{\mathrm{ss}} = 2$ represent a phenomenological idealization: finite-size circuit-level $4\mathrm{D}$ $D_4$ thresholds under $80$-Pauli $\mathrm{SUM}_3$ noise sit lower at $[0.16\%, 0.19\%]$ ($M_X$) and $[0.25\%, 0.32\%]$ ($M_Z$).
+Because physical qutrit two-qudit errors typically exceed matched qubit errors by $1.5\times$--$3\times$, we sweep $\kappa = p_3 / p_2$ at $\varepsilon_L = 10^{-6}$, $p_2 = 10^{-3}$. We compare binary $\mathrm{Clifford}+T$ ($[[15,1,3]]_2$ $\gamma = 2.465$, $2\mathrm{D}$ surface $p_{\mathrm{th},2} = 0.010$, $2d^2$ qubits, $d$ rounds) against qutrit $\mathrm{Clifford}_3+T_3$ ($[[11,1,5]]_3$ $\gamma = 1.490$, $2d^2$ density, lower phenomenological single-shot $p_{\mathrm{th},3} = 0.008$, $c_{\mathrm{ss}} = 2$) under symmetric compute--uncompute accounting ($60 T$ versus $80 T_3$ per QAE iterate). Table~\ref{tab:ft-volume} shows speedups up to break-even ratios $4.13\times$ (QAE), $5.42\times$ ($\mathrm{SU}(3)$), and $6.97\times$ ($D_4$ PDE). Here $p_{\mathrm{th},3} = 0.008$ and $c_{\mathrm{ss}} = 2$ are phenomenological idealizations: finite-size circuit-level $4\mathrm{D}$ $D_4$ thresholds under $80$-Pauli $\mathrm{SUM}_3$ noise sit at $[0.16\%, 0.19\%]$ ($M_X$) and $[0.25\%, 0.32\%]$ ($M_Z$).
 
 \begin{table}[tb]
 \centering

@@ -133,7 +133,10 @@ The second compact honeycomb is the right-angled $\{5,3,3,4\}$ tiling (dihedral 
 
   % Rate floor 13/72 = 0.18056 -> y = 1.142
   \draw[twEmerald, thick, dashed] (8.85,1.142) -- (14.55,1.142);
-  \node[anchor=north west, font=\scriptsize\bfseries, text=twEmerald] at (8.98,1.12) {Floor $13/72$};
+
+  % Clean upper-right legend for Floor 13/72 (generous open whitespace)
+  \draw[twEmerald, thick, dashed] (11.75,2.44) -- (12.20,2.44);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (12.27,2.44) {Floor $13/72$};
 
   % M_Davis tower points
   \draw[twViolet, very thick]
@@ -150,9 +153,9 @@ The second compact honeycomb is the right-angled $\{5,3,3,4\}$ tiling (dihedral 
 
   % M_RA (N=32, 4.69% -> y=0.608) and M640 reference (3.75% -> y=0.570)
   \fill[twBlue] (14.18,0.56) rectangle ++(3.8pt,3.8pt);
-  \node[anchor=south east, font=\scriptsize, text=twBlue] at (14.48,0.68) {$M_{\mathrm{RA}}$ ($4.7\%$)};
-  \draw[twPink, densely dotted, thick] (8.85,0.570) -- (11.95,0.570);
-  \node[anchor=south west, font=\scriptsize, text=twPink] at (8.98,0.57) {$M_{640}^{\mathrm{filled}}$ ($3.8\%$)};
+  \node[anchor=east, font=\scriptsize, text=twBlue] at (14.10,0.68) {$M_{\mathrm{RA}}$ ($4.7\%$)};
+  \draw[twPink, densely dotted, thick] (8.85,0.570) -- (11.75,0.570);
+  \node[anchor=south west, font=\scriptsize, text=twPink] at (8.98,0.62) {$M_{640}^{\mathrm{filled}}$ ($3.8\%$)};
 \end{tikzpicture}
 \caption{Cusp obstruction versus closed $120$-cell quotients. Left: cellular cusp capping reaches check weight $36$ on $M_{640}^{\mathrm{filled}}$ and grows as $O(p^2)$ on deeper congruence covers, whereas closed $120$-cell covers keep every check weight at most $12$ ($w_X = 6$ on $M_{\mathrm{RA}}$). Right: exact $\mathbb{F}_3$ encoding rates across the $M_{\mathrm{Davis}}$ tower remain strictly above the Gauss--Bonnet--Chern floor $13/72 \approx 18.06\%$.}
 \label{fig:cusp-vs-compact}

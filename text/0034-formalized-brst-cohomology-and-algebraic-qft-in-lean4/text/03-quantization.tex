@@ -71,26 +71,26 @@ On the $7$-dimensional single-particle gauge-ghost Fock space splitting into thr
   \draw[arr, twBlue]   (cb.east) to[bend left=18] node[above, lbl, text=twBlue] {$Q_B$} (S.west);
   \draw[arr, twZinc]   (S.west) to[bend left=18] node[below, lbl, text=twZinc] {$K$} (cb.east);
 
-  \node[lbl, text=twZinc, align=center] at (2.85, -0.38) {$\{Q_B, K\} = P_{\mathrm{quartet}}$, \quad $\langle v|\eta|v\rangle = 0 \Leftrightarrow v \in \im Q_B$ \\ $H^0(Q_B) = \ker Q_B / \im Q_B \cong \mathcal{H}_{\mathrm{phys}}$ (positive definite)};
+  \node[lbl, text=twZinc, align=center] at (2.75, -0.38) {$\{Q_B, K\} = P_{\mathrm{quartet}}$, \quad $\langle v|\eta|v\rangle = 0 \Leftrightarrow v \in \im Q_B$ \\ $H^0(Q_B) = \ker Q_B / \im Q_B \cong \mathcal{H}_{\mathrm{phys}}$ (positive definite)};
 
   % Divider
-  \draw[twZincRule, thick] (6.35, -0.70) -- (6.35, 2.35);
+  \draw[twZincRule, thick] (6.50, -0.70) -- (6.50, 2.35);
 
   % Right panel: Convexity of First Gribov Region
-  \node[font=\footnotesize\bfseries, text=twZincInk] at (10.35, 2.25) {(b) First Gribov Region $\Omega$ in Landau Gauge};
-  \draw[thick, draw=twBlue, fill=twBlue!6] (7.25, 0.80) .. controls (7.45, 1.85) and (11.15, 1.92) .. (11.55, 1.05) .. controls (11.82, 0.25) and (9.55, -0.22) .. (7.85, 0.15) .. controls (7.30, 0.28) and (7.18, 0.52) .. cycle;
-  \node[lbl, text=twBlue] at (12.15, 1.68) {$\partial\Omega$ ($\lambda_{\min}=0$)};
-  \node[lbl, text=twBlue] at (8.75, 0.30) {$\Omega$: $M_{\mathrm{FP}}(A) \succ 0$};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (10.45, 2.25) {(b) First Gribov Region $\Omega$ in Landau Gauge};
+  \draw[thick, draw=twBlue, fill=twBlue!6] (7.35, 0.80) .. controls (7.55, 1.88) and (11.25, 1.95) .. (11.65, 1.05) .. controls (11.92, 0.25) and (9.65, -0.22) .. (7.95, 0.15) .. controls (7.40, 0.28) and (7.28, 0.52) .. cycle;
+  \node[lbl, text=twBlue] at (12.25, 1.68) {$\partial\Omega$ ($\lambda_{\min}=0$)};
+  \node[lbl, text=twBlue] at (8.85, 0.28) {$\Omega$: $M_{\mathrm{FP}}(A) \succ 0$};
 
-  \fill[twZincInk] (8.55, 0.85) circle (1.8pt) node[below left, lbl] {$0$};
-  \fill[twEmerald] (8.15, 1.32) circle (1.8pt) node[above, lbl, text=twEmerald] {$A_1$};
-  \fill[twEmerald] (10.30, 1.38) circle (1.8pt) node[above, lbl, text=twEmerald] {$A_2$};
-  \draw[thick, draw=twEmerald] (8.15, 1.32) -- (10.30, 1.38);
+  \fill[twZincInk] (8.65, 0.78) circle (1.8pt) node[below left, lbl] {$0$};
+  \fill[twEmerald] (8.35, 1.07) circle (1.8pt) node[above, lbl, text=twEmerald] {$A_1$};
+  \fill[twEmerald] (10.30, 1.18) circle (1.8pt) node[above, lbl, text=twEmerald] {$A_2$};
+  \draw[thick, draw=twEmerald] (8.35, 1.07) -- (10.30, 1.18);
 
-  \draw[arr, draw=twPink] (8.55, 0.85) -- (12.85, 0.45);
-  \fill[twPink] (11.42, 0.58) circle (2.0pt) node[above right, lbl, text=twPink] {$\alpha_* A$};
-  \node[lbl, text=twPink, align=center] at (12.75, 0.02) {$\alpha > \alpha_*$\\(indefinite)};
-  \node[lbl, text=twZinc] at (10.35, -0.48) {Affine $M_{\mathrm{FP}}(A)=L+K(A)$ $\Rightarrow$ $\Omega$ strictly convex};
+  \draw[arr, draw=twPink] (8.65, 0.78) -- (12.95, 0.42);
+  \fill[twPink] (11.53, 0.54) circle (2.0pt) node[above right, lbl, text=twPink] {$\alpha_* A$};
+  \node[lbl, text=twPink, align=center] at (12.85, -0.02) {$\alpha > \alpha_*$\\(indefinite)};
+  \node[lbl, text=twZinc] at (10.45, -0.48) {Affine $M_{\mathrm{FP}}(A)=L+K(A)$ $\Rightarrow$ $\Omega$ strictly convex};
 \end{tikzpicture}
 \caption{(a) Kugo--Ojima quartet homotopy removing indefinite-metric states from $H^0(Q_B)$. (b) Convexity of the Landau-gauge first Gribov region $\Omega$ and unique horizon crossing $\alpha_* A \in \partial\Omega$.}
 \label{fig:brst-gribov}

@@ -1,41 +1,38 @@
 \section{Open Problems}
 \label{sec:open-problems}
 
-Table~\ref{tab:scope-map} separates the theorems certified inside the Lean~4 kernel from the deterministic numerical audits and external asymptotic or physical questions that remain open.
+Table~\ref{tab:scope-map} summarizes verification scope across all twelve theorems.
 
 \begin{table}[tb]
 \centering
 \caption{Verification map of Lean~4 theorems, deterministic companion audits, and open scope boundaries~\cite{pollard2026repo}.}
 \label{tab:scope-map}
-\footnotesize
-\setlength{\tabcolsep}{3.8pt}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
 \begin{tabularx}{\textwidth}{@{}lllX@{}}
 \toprule
-Result & Verification & Exact domain & Open scope boundary \\
+Result & Check & Exact domain & Open scope boundary \\
 \midrule
-Theorems~\ref{thm:clifford-sep}--\ref{thm:ccz3} (gates, $\mathrm{CCZ}_3$) & Lean~4 + alg. & $\mathbb{Z}[\zeta_9]$, $\mathbb{Z}/9\mathbb{Z}$ & Asymptotic $O(\log\frac{1}{\varepsilon})$ normal-form $\mathrm{SU}(3)$ synthesis \\
-Theorems~\ref{thm:golay}--\ref{thm:fold-surgery} (Golay, surgery) & Lean~4 + num. & $\mathbb{Q}$, $\mathbb{F}_3^{48}$, $\{4,3,3,4\}$ & Constant-weight $2\mathrm{D}$ LDPC surgery bridge \\
-Theorems~\ref{thm:qsvt}--\ref{thm:hsp} (QSVT, QFT, HSP) & Lean~4 + num. & $\mathbb{R}$, $\mathbb{Z}[\zeta_9]$, $\Delta(27)$, $2T$ & $\mathrm{BQP}$/$\Omega(\kappa)$ bounds and general non-Abelian HSP \\
-Theorem~\ref{thm:qram} ($\{3,4,3,4\}$ qRAM) & Lean~4 + num. & $\mathbb{N}$, $\mathbb{R}$, $[[24,1,8]]_3$ & $O(N)$ stored hardware and circuit-level qRAM $p_{\mathrm{th}}$ \\
-Theorem~\ref{thm:qaoa-d4} (Max-$3$-Cut, $D_4$ PDE) & Lean~4 + num. & $\mathbb{Z}[\zeta_9]$, $\mathbb{R}^4$ & Asymptotic QAOA ratios and circuit-level $4\mathrm{D}$ $p_{\mathrm{th}}$ \\
-Theorem~\ref{thm:shadows} ($C_1(3)$ $2$-design) & Lean~4 + num. & $\mathbb{Z}[\zeta_9]^3$, $\mathbb{C}^3$ & Multi-qutrit $n$-local shadow variance scaling \\
-Theorems~\ref{thm:ubqc-money}--\ref{thm:lattice-crypto} (crypto, $\Phi_9$) & Lean~4 + num. & $\mathbb{Z}[\zeta_9]$, $\mathbb{F}_3^{48}$, domain $R$ & Public-key money, finite-key QKD, $\Phi_{729}$/$\Phi_{2187}$ code \\
+Thms.~\ref{thm:clifford-sep}--\ref{thm:ccz3} (gates, $\mathrm{CCZ}_3$) & Lean + alg. & $\mathbb{Z}[\zeta_9]$, $\mathbb{Z}/9\mathbb{Z}$ & Asymptotic $O(\log\frac{1}{\varepsilon})$ normal-form $\mathrm{SU}(3)$ synthesis \\
+Thms.~\ref{thm:golay}--\ref{thm:fold-surgery} (Golay, surgery) & Lean + num. & $\mathbb{Q}$, $\mathbb{F}_3^{48}$, $\{4,3,3,4\}$ & Constant-weight $2\mathrm{D}$ $\mathbb{F}_3$ LDPC surgery bridge \\
+Thms.~\ref{thm:qsvt}--\ref{thm:qram} (QSVT, QFT, qRAM) & Lean + num. & $\mathbb{R}$, $\mathbb{Z}[\zeta_9]$, $\Delta(27)$, $2T$ & $\mathrm{BQP}$/$\Omega(\kappa)$ bounds, general HSP, $O(N)$ qRAM \\
+Thms.~\ref{thm:qaoa-d4}--\ref{thm:shadows} (QAOA, PDE, shadows) & Lean + num. & $\mathbb{Z}[\zeta_9]$, $\mathbb{R}^4$, $\mathbb{C}^3$ & Asymptotic QAOA, circuit $4\mathrm{D}$ $p_{\mathrm{th}}$, $n$-local shadows \\
+Thms.~\ref{thm:ubqc-money}--\ref{thm:lattice-crypto} (crypto, $\Phi_9$) & Lean + num. & $\mathbb{Z}[\zeta_9]$, $\mathbb{F}_3^{48}$, ring $R$ & Public-key money, finite-key QKD, $\Phi_{729}$/$\Phi_{2187}$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\needspace{4\baselineskip}
 \paragraph{1. Asymptotic normal-form $\mathrm{SU}(3)$ synthesis.}
-Section~\ref{subsec:exact-synthesis} certifies minimal-$T_3$ exact synthesis on discrete targets and finite-depth commutator beam synthesis on continuous $\mathrm{SU}(3)$ rotations. Extending number-theoretic norm-equation solvers to $\mathbb{Z}[\zeta_9][1/3]$ with provable $O(\log(1/\varepsilon))$ $T_3$-count remains open.
+Section~\ref{subsec:exact-synthesis} proves minimal-$T_3$ exact synthesis and finite-depth beam synthesis. Extending norm-equation solvers to $\mathbb{Z}[\zeta_9][1/3]$ with provable $O(\log(1/\varepsilon))$ $T_3$-count remains open.
 
 \paragraph{2. Constant-weight homological ternary lattice surgery.}
-Theorem~\ref{thm:fold-surgery} proves spectator-invariant $1\mathrm{D}$ ancilla-ring merges on $\{4,3,3,4\}$, but its extended $Z$-check weight scales as $O(w)$ with measurement distance $d_{\mathrm{meas}} = 1$. Constructing a constant-weight $2\mathrm{D}$ homological LDPC surgery bridge over $\mathbb{F}_3$ with fault-tolerant distance $d_{\mathrm{meas}} = \Omega(d)$ remains open.
+Theorem~\ref{thm:fold-surgery} certifies $1\mathrm{D}$ ancilla-ring merges on $\{4,3,3,4\}$ with $O(w)$ weight and $d_{\mathrm{meas}} = 1$. Constructing a constant-weight $2\mathrm{D}$ $\mathbb{F}_3$ LDPC bridge with $d_{\mathrm{meas}} = \Omega(d)$ remains open.
 
 \paragraph{3. Circuit-level single-shot thresholds under correlated noise.}
-Table~\ref{tab:ft-volume} uses a phenomenological single-shot threshold $p_{\mathrm{th},3} = 0.008$ and cycle depth $c_{\mathrm{ss}} = 2$, whereas finite-size circuit-level $4\mathrm{D}$ $D_4$ thresholds under $80$-Pauli $\mathrm{SUM}_3$ noise currently sit near $0.16\%$--$0.32\%$. Closing this gap under realistic neutral-atom loss and correlated crosstalk remains open.
+Table~\ref{tab:ft-volume} uses phenomenological $p_{\mathrm{th},3} = 0.008$ and $c_{\mathrm{ss}} = 2$, whereas finite-size circuit-level $4\mathrm{D}$ $D_4$ thresholds under $80$-Pauli $\mathrm{SUM}_3$ noise sit at $0.16\%$--$0.32\%$. Closing this gap under atom loss and crosstalk remains open.
 
 \paragraph{4. Multi-qutrit tomography and cryptographic extensions.}
-Theorem~\ref{thm:shadows} certifies $C_1(3)$ as a $2$-design (not a $3$-design), Theorem~\ref{thm:hsp} resolves $\Delta(27)$ and $2T$, and Theorem~\ref{thm:ubqc-money} proves Mint-verified private-key quantum money ceilings $(1/2)^m$. Sharp $n$-qutrit shadow variance constants, general non-Abelian HSP, finite-key composable QKD, and publicly verifiable quantum money remain open.
+Sharp $n$-qutrit $C_n(3)$ shadow constants (Theorem~\ref{thm:shadows}), non-Abelian HSP beyond $\Delta(27)$ and $2T$ (Theorem~\ref{thm:hsp}), finite-key composable QKD, and publicly verifiable quantum money (Theorem~\ref{thm:ubqc-money}) remain open.
 
 \paragraph{Acknowledgments.}
-Claude Opus~5.5 assisted with initial modeling, experiments, and Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 expansion, constructive analyses, adversarial audits, and revision. The author takes full responsibility for all claims, proofs, and any remaining errors.
+Claude Opus~5.5 assisted with initial modeling, experiments, and Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 expansion, analyses, audits, and revision. The author takes full responsibility for all claims and any remaining errors.

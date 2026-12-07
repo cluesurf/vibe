@@ -17,7 +17,7 @@ Each node $u \in W_L \backslash W(\Gamma_{24})$ stores only its canonical Cartie
 
 \begin{theorem}[Capacity Separation and Greedy Descent]
 \label{thm:capacity-greedy}
-Let $C_D = \sum_{j=0}^{D} N_j$ and $B_r = \sum_{j=0}^{r} |\partial B_j|$ be the cumulative cusp and ball counts of $\{3,4,3,4\}$.
+For the cumulative cusp counts $C_D$ and ball counts $B_r$ of $\{3,4,3,4\}$:
 \begin{enumerate}
 \item $(C_0, C_1, C_2, C_3) = (1, 19, 349, 6{,}383)$ and $(B_0, B_1, B_2, B_3) = (1, 25, 481, 8{,}857)$. For every $D \in \mathbb{N}$, $C_D \ge 18^D$, strictly dominating flat cubic grids:
 \begin{equation}
@@ -42,7 +42,7 @@ Any injective embedding of a depth-$t$ binary tree ($2^{t+1} - 1$ nodes) with wi
 \end{equation}
 forcing $R_{\min}(t) = \Omega(2^{t/d})$ and diverging dilation $\Delta_{\min}(t) = \Omega(2^{t/d}/t)$.
 
-In $\{3,4,3,4\}$, the $24$ roots partition into three inscribed $16$-cell independent sets of size $8$: $I_0 = \{0, 1, 2, 3, 20, 21, 22, 23\}$, $I_1 = \{4, 5, 6, 7, 16, 17, 18, 19\}$, and $I_2 = \{8, 9, 10, 11, 12, 13, 14, 15\}$. Removing $L$ from $I_0$ isolates six pairwise non-commuting downward facets:
+In $\{3,4,3,4\}$, the $24$ roots partition into three size-$8$ inscribed $16$-cell independent sets $(I_0, I_1, I_2)$ with $I_0 = \{0, 1, 2, 3, 20, 21, 22, 23\}$. Removing $L$ from $I_0$ isolates six pairwise non-commuting downward facets:
 \begin{equation}
 \label{eq:tree-alphabet}
 I_0 \setminus L = \{2, 3, 20, 21, 22, 23\},
@@ -62,11 +62,11 @@ For words $u, v \in A^*$ over any decidable alphabet $A$ with longest common pre
 \end{enumerate}
 \end{theorem}
 
-Table~\ref{tab:tree-stretch} confirms that $\{3,4,3,4\}$ holds exact stretch $1.000$ up to $1{,}093$ nodes while flat $\mathbb{Z}^2$ and $\mathbb{Z}^3$ diverge to $18.49\times$ and $9.02\times$ mean stretch.
+Table~\ref{tab:tree-stretch} confirms exact stretch $1.000$ up to $1{,}093$ nodes while flat $\mathbb{Z}^2$ and $\mathbb{Z}^3$ diverge to $18.49\times$ and $9.02\times$ mean stretch. Because open balls and trees still funnel all-to-all traffic near the root, closing $W(\Gamma_{24})$ into finite vertex-transitive quotients removes that choke while exposing sharp algebraic boundaries for interconnects and cryptography.
 
 \begin{table}[tb]
 \centering
-\caption{Isometric $I_0 \setminus L$ Cartier--Foata tree stretch versus breadth-first radial embeddings on $\mathbb{Z}^2$ and $\mathbb{Z}^3$~\cite{pollard2026repo}.}
+\caption{Isometric $I_0 \setminus L$ tree stretch versus breadth-first radial embeddings on $\mathbb{Z}^2$ and $\mathbb{Z}^3$~\cite{pollard2026repo}.}
 \label{tab:tree-stretch}
 \footnotesize
 \setlength{\tabcolsep}{5.0pt}
@@ -83,5 +83,3 @@ $3$ & $6$ & $1{,}093$ & $1.000$ / $1.000$ & $18.49$ / $36$ & $8.81$ / $15$ \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-Open hyperbolic balls and trees still funnel distant all-to-all traffic near the root. Closing $W(\Gamma_{24})$ into finite vertex-transitive quotients removes that choke while exposing sharp algebraic boundaries for interconnects and cryptography.

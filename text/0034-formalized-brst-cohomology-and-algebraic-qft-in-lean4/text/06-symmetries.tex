@@ -39,32 +39,32 @@ In four-dimensional massless spinor-helicity kinematics ($p_j^{\alpha\dot\alpha}
 \begin{figure}[tb]
 \centering
 \begin{tikzpicture}[
-  nd/.style={draw=twZincRule, thick, rounded corners=2pt, align=center, font=\footnotesize, fill=white, text=twZincInk, inner sep=3.5pt},
+  nd/.style={draw=twZincRule, thick, rounded corners=2pt, align=center, font=\footnotesize, fill=white, text=twZincInk, inner sep=4pt},
   arr/.style={-{Stealth[length=4pt]}, thick},
   lbl/.style={font=\scriptsize}
 ]
   % Left: BCJ / KLT Double Copy (x in [0, 6.7])
-  \node[font=\footnotesize\bfseries, text=twZincInk] at (3.35, 2.22) {(a) Four-Point BCJ--KLT Double Copy};
-  \node[nd, draw=twBlue, minimum width=2.25cm]   (ym)  at (1.25, 1.32) {Yang--Mills\\$A_4(1,2,3,4)$};
-  \node[nd, draw=twViolet, minimum width=2.45cm] (bcj) at (5.30, 1.32) {BCJ Numerators\\$n_s + n_t + n_u = 0$};
-  \node[nd, draw=twEmerald, text width=6.15cm]   (gr)  at (3.35, -0.10) {Gravity Double Copy ($2\leftrightarrow 3$ crossing invariant):\\$M_4^{\mathrm{GR}} = -s\,A_4(1,2,3,4)A_4(1,2,4,3) = \frac{n_s^2}{s} + \frac{n_t^2}{t} + \frac{n_u^2}{u}$};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (3.35, 2.38) {(a) Four-Point BCJ--KLT Double Copy};
+  \node[nd, draw=twBlue, minimum width=2.25cm]   (ym)  at (1.35, 1.48) {Yang--Mills\\$A_4(1,2,3,4)$};
+  \node[nd, draw=twViolet, minimum width=2.45cm] (bcj) at (5.35, 1.48) {BCJ Numerators\\$n_s + n_t + n_u = 0$};
+  \node[nd, draw=twEmerald, minimum width=6.40cm] (gr) at (3.35, -0.18) {Gravity Double Copy ($2\leftrightarrow 3$ crossing invariant)\\$M_4^{\mathrm{GR}} = -s\,A_{1234}A_{1243} = n_s^2/s + n_t^2/t + n_u^2/u$};
 
   \draw[arr, twBlue]   (ym.east) -- node[above, lbl, text=twZinc] {BCJ} (bcj.west);
-  \draw[arr, twViolet] (bcj.south) -- node[right, lbl, text=twViolet] {$c_i \mapsto n_i$} (5.30, 0.44);
-  \draw[arr, twBlue]   (ym.south) -- node[left, lbl, text=twBlue] {KLT} (1.25, 0.44);
+  \draw[arr, twViolet] (bcj.south) -- node[right, lbl, text=twViolet] {$c_i \mapsto n_i$} (gr.north -| bcj.south);
+  \draw[arr, twBlue]   (ym.south) -- node[left, lbl, text=twBlue] {KLT} (gr.north -| ym.south);
 
   % Divider
-  \draw[twZincRule, thick] (7.10, -0.68) -- (7.10, 2.38);
+  \draw[twZincRule, thick] (7.10, -0.78) -- (7.10, 2.52);
 
   % Right: Penrose Twistor Incidence (x in [7.5, 14.2])
-  \node[font=\footnotesize\bfseries, text=twZincInk] at (10.85, 2.22) {(b) Penrose Twistor Null Incidence};
-  \node[nd, draw=twViolet, minimum width=2.40cm]  (tw) at (8.80, 1.32) {Twistor\\$(\lambda_\alpha, \mu^{\dot\alpha})$, $\lambda \neq 0$};
-  \node[nd, draw=twEmerald, minimum width=2.45cm] (sp) at (12.90, 1.32) {Spacetime $x, y$\\$\mu^{\dot\alpha} = -i x^{\alpha\dot\alpha}\lambda_\alpha$};
-  \node[nd, draw=twBlue, text width=6.15cm]       (null) at (10.85, -0.10) {Null Separation Forced by Shared Twistor:\\$(x - y)^{\alpha\dot\alpha}\lambda_\alpha = 0 \;\Longrightarrow\; \det(x - y) = (x - y)^2 = 0$};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (10.85, 2.38) {(b) Penrose Twistor Null Incidence};
+  \node[nd, draw=twViolet, minimum width=2.40cm]  (tw) at (8.85, 1.48) {Twistor\\$(\lambda_\alpha, \mu^{\dot\alpha})$, $\lambda \neq 0$};
+  \node[nd, draw=twEmerald, minimum width=2.45cm] (sp) at (12.85, 1.48) {Spacetime $x, y$\\$\mu^{\dot\alpha} = -i x^{\alpha\dot\alpha}\lambda_\alpha$};
+  \node[nd, draw=twBlue, minimum width=6.40cm]    (null) at (10.85, -0.18) {Null Separation Forced by Shared Twistor\\$(x - y)^{\alpha\dot\alpha}\lambda_\alpha = 0 \;\Longrightarrow\; \det(x - y) = (x - y)^2 = 0$};
 
   \draw[arr, twViolet] (tw.east) -- node[above, lbl, text=twZinc] {incidence} (sp.west);
-  \draw[arr, twEmerald] (sp.south) -- (12.90, 0.44);
-  \draw[arr, twViolet] (tw.south) -- (8.80, 0.44);
+  \draw[arr, twEmerald] (sp.south) -- (null.north -| sp.south);
+  \draw[arr, twViolet] (tw.south) -- (null.north -| tw.south);
 \end{tikzpicture}
 \caption{(a) Four-point color-kinematics duality and KLT gravitational double copy. (b) Penrose twistor incidence forcing null separation $\det(x-y) = 0$.}
 \label{fig:bcj-twistor}

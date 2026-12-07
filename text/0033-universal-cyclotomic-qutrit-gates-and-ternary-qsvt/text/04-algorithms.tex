@@ -1,12 +1,10 @@
 \section{Algorithms}
 \label{sec:algorithms}
 
-Coupling $\mathbb{Z}[\zeta_9][1/3]$ to the $24$-port geometry of $D_4$ and $\{3,4,3,4\}$ yields exact unitary block-encodings for ternary QSVT, zero-leakage base-$3$ Fourier transforms, non-Abelian Fourier sampling, and polylogarithmic-infidelity bucket-brigade qRAM.
-
 \subsection{Block Encoding}
 \label{subsec:block-encoding}
 
-On any $24$-regular graph with $N$ vertices and antipodal port involution $\mathrm{opp}$, the $24$-port shift $S |v, p\rangle = |\mathrm{next}(v, p), \mathrm{opp}(p)\rangle$ satisfies $S^2 = I$. Conjugating $S$ by a Householder preparation unitary $\mathrm{PREP}|0\rangle = (1/\sqrt{24})\sum_{p=0}^{23} |p\rangle$ defines an exact QSVT~\cite{gilyen2019} block-encoding of $A/24$ and Chebyshev walk $W = \Pi U_A$ with $\Pi = (2|0\rangle\langle 0| - I_{24}) \otimes I_N$:
+Coupling $\mathbb{Z}[\zeta_9][1/3]$ to the $24$-port geometry of $D_4$ and $\{3,4,3,4\}$ yields exact block-encodings for QSVT, zero-leakage base-$3$ QFT, non-Abelian Fourier sampling, and bucket-brigade qRAM. On any $24$-regular graph with $N$ vertices and antipodal port involution $\mathrm{opp}$, the $24$-port shift $S |v, p\rangle = |\mathrm{next}(v, p), \mathrm{opp}(p)\rangle$ satisfies $S^2 = I$. Conjugating $S$ by a Householder preparation unitary $\mathrm{PREP}|0\rangle = (1/\sqrt{24})\sum_{p=0}^{23} |p\rangle$ defines an exact QSVT~\cite{gilyen2019} block-encoding of $A/24$ and Chebyshev walk $W = \Pi U_A$ with $\Pi = (2|0\rangle\langle 0| - I_{24}) \otimes I_N$:
 \begin{equation}
 \label{eq:block-encoding}
 U_A = (\mathrm{PREP}^\dagger \otimes I_N)\, S \,(\mathrm{PREP} \otimes I_N),
@@ -16,21 +14,21 @@ U_A = (\mathrm{PREP}^\dagger \otimes I_N)\, S \,(\mathrm{PREP} \otimes I_N),
 
 \begin{theorem}[Chebyshev Walk Contraction and Parity]
 \label{thm:qsvt}
-For every $n \in \mathbb{N}$, every $\theta, x \in \mathbb{R}$ with $|x| \le 1$, and every finite $24$-regular non-negative adjacency matrix $A$, the Krylov walk block $W(\theta) = \bigl(\begin{smallmatrix}\cos\theta & \sin\theta \\ -\sin\theta & \cos\theta\end{smallmatrix}\bigr)$ satisfies
+For every $n \in \mathbb{N}$, $\theta, x \in \mathbb{R}$ with $|x| \le 1$, and finite $24$-regular non-negative adjacency matrix $A$, the Krylov walk block $W(\theta) = \bigl(\begin{smallmatrix}\cos\theta & \sin\theta \\ -\sin\theta & \cos\theta\end{smallmatrix}\bigr)$ satisfies
 \begin{equation}
 \label{eq:cheb-walk}
 T_n(\cos\theta) = \cos(n\theta),
-\qquad
+\quad
 |T_n(x)| \le 1,
-\qquad
+\quad
 T_n(-x) = (-1)^n T_n(x),
-\qquad
+\quad
 \bigl(W(\theta)^n\bigr)_{0,0} = T_n(\cos\theta),
 \end{equation}
 and the normalized adjacency operator obeys the $L^\infty$ contraction $\|(A/24)v\|_\infty \le \|v\|_\infty$~\cite{pollard2026repo}.
 \end{theorem}
 
-Table~\ref{tab:qsvt} verifies~\eqref{eq:block-encoding} on both the flat $4\mathrm{D}$ $D_4$ torus $T^4_{D_4}(4)$ ($N = 128$, port dimension $3{,}072$) and the hyperbolic $\{3,4,3,4\}$ quotient $M_{640} = \mathrm{Syl}_3 \backslash O_1(5, \mathbb{F}_3)$ ($N = 640$, port dimension $15{,}360$, spectral gap $\Delta = 0.50$) alongside single-ancilla QSP~\cite{low2017}. Native encoding of $n$ ternary registers uses $3^n$ states ($0\%$ unphysical space versus $4^n$ naive binary padding, $31.57\times$ at $n = 12$), and the $24$-port ancilla fits in $3$ qutrits ($27$ states, $11.1\%$ spare) versus $5$ qubits ($32$ states, $25.0\%$ spare), without leaving $\mathrm{BQP}$ or bypassing the $\Omega(\kappa)$ linear-solver lower bound.
+Table~\ref{tab:qsvt} verifies~\eqref{eq:block-encoding} on the flat $D_4$ torus $T^4_{D_4}(4)$ ($N = 128$, port dim.\ $3{,}072$) and hyperbolic $\{3,4,3,4\}$ quotient $M_{640} = \mathrm{Syl}_3 \backslash O_1(5, \mathbb{F}_3)$ ($N = 640$, port dim.\ $15{,}360$, $\Delta = 0.50$) alongside single-ancilla QSP~\cite{low2017}. Native encoding of $n$ qutrits uses $3^n$ states ($0\%$ unphysical space versus $4^n$ naive binary padding, $31.57\times$ at $n = 12$), and the $24$-port ancilla uses $3$ qutrits ($27$ states, $11.1\%$ spare) versus $5$ qubits ($32$ states, $25.0\%$ spare), inside $\mathrm{BQP}$ and $\Omega(\kappa)$ bounds.
 
 \begin{table}[tb]
 \centering
@@ -62,7 +60,7 @@ On $m$ qutrits ($N = 3^m$), $(F_{3^m})_{jk} = 3^{-m/2} e^{2\pi i j k / 3^m}$ pla
 Over $\mathbb{Z}[\zeta_9]$, the scaled character matrices satisfy exact character orthogonality and unitarity $F_3^\dagger F_3 = 3 I_3$ and $F_9^\dagger F_9 = 9 I_9$, while $3^k \mid 3^m$ for all $k \le m$ and $3^k \nmid 2^n$ for all $k \ge 1$ and $n \in \mathbb{N}$~\cite{pollard2026repo}.
 \end{theorem}
 
-Higher transforms satisfy $\|\mathrm{QFT}_{27}^\dagger \mathrm{QFT}_{27} - I\|_F = 2.57 \times 10^{-15}$ and $\|\mathrm{QFT}_{81}^\dagger \mathrm{QFT}_{81} - I\|_F = 5.59 \times 10^{-15}$. On $r = 3$ and $r = 9$ periodic states, $\mathrm{QFT}_{27}$ and $\mathrm{QFT}_{81}$ exhibit $0.00\%$ off-peak leakage ($< 10^{-15}$), whereas binary $\mathrm{QFT}_{32}$ and $\mathrm{QFT}_{64}$ suffer $19.63\%$ and $22.78\%$ Dirichlet side-lobe leakage. Binary continued-fraction post-processing still recovers $r = 3^k$ in $O(1)$ shots (per-shot probability $\ge 4/\pi^2 \approx 40.5\%$), so base-$3$ QFT eliminates spectral leakage without changing asymptotic $\mathrm{BQP}$ scaling.
+Higher transforms satisfy $\|\mathrm{QFT}_{27}^\dagger \mathrm{QFT}_{27} - I\|_F = 2.57 \times 10^{-15}$ and $\|\mathrm{QFT}_{81}^\dagger \mathrm{QFT}_{81} - I\|_F = 5.59 \times 10^{-15}$. On $r = 3, 9$ periodic states, $\mathrm{QFT}_{27}$ and $\mathrm{QFT}_{81}$ show $0.00\%$ off-peak leakage ($< 10^{-15}$), versus $19.63\%$ and $22.78\%$ Dirichlet side-lobe leakage for binary $\mathrm{QFT}_{32}$ and $\mathrm{QFT}_{64}$. Continued-fraction recovery still extracts $r = 3^k$ in $O(1)$ shots ($\ge 4/\pi^2 \approx 40.5\%$ per shot), so base-$3$ QFT removes leakage without changing $\mathrm{BQP}$ scaling.
 
 \subsection{Non-Abelian Sampling}
 \label{subsec:non-abelian}

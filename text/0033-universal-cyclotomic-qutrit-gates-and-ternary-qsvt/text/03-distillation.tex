@@ -14,7 +14,7 @@ P_{\mathrm{err}}(p) &= 132 (p/2)^5 (1 - p)^6 + 330 (p/2)^8 (1 - p)^3 + 24 (p/2)^
 \end{align}
 with output error $p_{\mathrm{out}}(p) = P_{\mathrm{err}}(p)/(P_{\mathrm{ok}}(p) + P_{\mathrm{err}}(p))$.
 
-\needspace{7\baselineskip}
+\needspace{3\baselineskip}
 \begin{theorem}[Ternary Golay Distillation Threshold and Exponent]
 \label{thm:golay}
 For sign-normalized $[[11,1,5]]_3$ under single-qutrit dephasing $p \in \mathbb{Q}$:
@@ -40,7 +40,7 @@ As an independent check, direct transversal $T_3^\dagger$ is verified on the $26
 \subsection{Storage Codes}
 \label{subsec:storage-codes}
 
-Neither the $12$-qutrit $W(F_4)$ slice code $[[12,1,4]]_3$ nor the $24$-qutrit $24$-cell bulk code $[[24,1,8]]_3$ carries a transversal third-level gate distilling $|M_T\rangle$. Both serve strictly as post-selected storage and error-detection buffers receiving distilled states from $[[11,1,5]]_3$ (Table~\ref{tab:distillation} and Figure~\ref{fig:distillation-ccz}).
+Neither the $12$-qutrit $W(F_4)$ slice $[[12,1,4]]_3$ nor the $24$-qutrit bulk code $[[24,1,8]]_3$ has a transversal third-level gate distilling $|M_T\rangle$. Both act strictly as post-selected storage and error-detection buffers receiving states from $[[11,1,5]]_3$ (Table~\ref{tab:distillation}, Figure~\ref{fig:distillation-ccz}).
 
 \begin{table}[tb]
 \centering
@@ -164,7 +164,7 @@ Qutrit $[[24,1,8]]_3$ & Storage detection (wt $\ge 8$ envelope) & $1.5283$ & $0.
 
 On the $W(F_4)$-covariant $[[24,1,8]]_3$ stabilizer code (rank $23$ inside $\mathbb{F}_3^{48}$, zero symplectic defects), the four Bourbaki reflections $s_0, s_1, s_2, s_3$ lift to $S_3 < \mathrm{GL}_2(3)$. Restricting to determinant $+1$ unitary words produces fault-tolerant fold-transversal logical Cliffords without ancilla routing. Because $[[24,1,8]]_3$ is non-CSS, transversal $\mathrm{CSUM}_3^{\otimes 24}$ does not preserve $S \otimes S$. To demonstrate addressable multi-logical surgery on a CSS block, we construct the flat $4\mathrm{D}$ hypercubic $\{4,3,3,4\}$ toric chain complex over $\mathbb{F}_3$ at $L = 2$ ($[[96,6,4]]_3$, $\operatorname{rk} H_X = \operatorname{rk} H_Z = 45$) and $L = 3$ ($[[486,6,9]]_3$), certifying $\partial_1\partial_2 = \partial_2\partial_3 = \partial_3\partial_4 = 0 \pmod 3$.
 
-\needspace{7\baselineskip}
+\needspace{3\baselineskip}
 \begin{theorem}[Fold-Transversal Cliffords and Spectator-Invariant Surgery]
 \label{thm:fold-surgery}
 Over $\mathbb{F}_3$:
