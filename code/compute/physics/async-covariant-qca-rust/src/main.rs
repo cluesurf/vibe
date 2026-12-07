@@ -3,29 +3,27 @@
 // Zero External Dependencies (Rust std only), 100% Deterministic
 //
 //   Part A: Independent Poisson Sprinkling & Uniform i.i.d. W(F_4) Frame Draws
-//     - Exact L=8 1-loop Yukawa-QED kinetic tensors across all 12 W(F_4) slicing frames
-//     - Uniform i.i.d. multinomial draws & continuous-time Poisson sprinkling (count + dwell-time)
-//     - Empirical Var(dw_frame) vs exact (11/144)/T, Var(dw_axis) vs (3/16)/T, CLT -0.50 slope,
-//       and exact T_Crab horizons required to clear 1.09e-14 (Crab sync) and 1.0e-15 (strict).
+//     - Exact L=8 1-loop Yukawa-QED full 4x4 kinetic tensors C_{mu nu}^{(f)} across all 12 W(F_4)
+//       slicing frames with exact Jacobi eigenvalue spread lambda_max(C) - lambda_min(C)
+//     - Exact 12-frame slicing tensor T(w) = sum_f w_f u_f u_f^T, Frobenius variance (3/4)/T,
+//       CLT -0.50 slope, and rigorous Frobenius RMS T_Crab lower bounds vs 1.09e-14 & 1.0e-15.
 //
 //   Part B: Fisher-Yates Block-Balanced Random Permutations vs Palindromic & Yoshida Schedules
 //     - Exact dw = 0 per 12-frame epoch, isolating pure non-commuting BCH [H_j, H_k] dynamics
-//     - Step-size sweep (a-grid) and epoch-count sweep (N_epochs = 1, 4, 16, 64) quantifying
+//     - Step-size sweep (a-grid) and epoch-count sweep (N_epochs = 1, 4, 16, 64, 256 seeds) quantifying
 //       O(a / sqrt(N_epochs)) unsymmetrized random-walk commutator decay, O(a^2 / sqrt(N_epochs))
 //       palindromic realization dispersion, deterministic palindromic O(a^2) wall (massive & IR
-//       massless), and 4th-order Yoshida O(a^4) (with backward sub-step s_2 < 0).
+//       massless), static O(p^4) dispersion floor, and 4th-order Yoshida O(a^4) (with s_2 < 0).
 //
 //   Part C: Thue-Morse & Prouhet-Tarry-Escott (PTE) Quasi-Periodic Deterministic Schedules
 //     - Exact PTE power-sum moment vanishing (r = 0..m-1) for binary TM_1..TM_4 and base-12
 //       Prouhet-Thue-Morse (m=1: 12, m=2: 144, m=3: 1728) with all positive step weights (+a > 0)
-//     - Live 4x4 Dirac-Yukawa Floquet cancellation of O(a) [H_bar, Delta] and O(a^2)
-//       [H_bar, [H_bar, Delta]] linear-in-Delta terms, isolating the Sheng-Suzuki O(a^2 ||Delta||^2)
-//       positive-time quadratic residual via perturbation amplitude scaling (O(eps^1) vs O(eps^2)).
+//     - Explicit Floquet validity cutoff omega << pi/(12^m a), PTM_3 vs PTM_2 bivector regression,
+//       and Sheng-Suzuki O(a^2 ||Delta||^2) positive-time quadratic residual witness.
 //
-//   Part D: Exact Causal-Diamond Light-Cone Preservation Under Arbitrary Asynchronous Frame Orders
-//     - Unitary 4-component local QCA evolution across 12 W(F_4) frame coins/shifts under random,
-//       Fisher-Yates balanced, Thue-Morse, and adversarial frame schedules verifying exact unitarity
-//       and zero superluminal amplitude leakage outside |x - x_0| <= T.
+//   Part D: Exact Causal-Diamond Light-Cone Preservation (1D 41-Site Fixed-Shift, Frame-Varying Coin QCA)
+//     - Unitary 4-component local 1D QCA with 12 frame-varying W(F_4) Dirac coins and fixed 1-hop
+//       nearest-neighbor shifts under random, Fisher-Yates, Thue-Morse, and adversarial frame orders.
 //
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
@@ -614,10 +612,99 @@ fn apply_triality_t(tri: usize, p: [f64; 4]) -> [f64; 4] {
 struct FrameOneLoopTensor {
     zf: [f64; 4],
     zb: [f64; 4],
-    zf_diag: [f64; 2],
-    zb_diag: [f64; 2],
     delta_c_over_g2: f64,
     z_mat: [[f64; 4]; 4],
+    zb_mat: [[f64; 4]; 4],
+    c_mat: [[f64; 4]; 4],
+}
+
+/// Exact 4x4 real symmetric Jacobi diagonalization returning sorted eigenvalues (ascending).
+fn jacobi_sym_4(mut m: [[f64; 4]; 4]) -> [f64; 4] {
+    for _sweep in 0..64 {
+        let mut max_off = 0.0_f64;
+        let mut p = 0usize;
+        let mut q = 1usize;
+        for i in 0..4 {
+            for j in (i + 1)..4 {
+                let mag = m[i][j].abs();
+                if mag > max_off {
+                    max_off = mag;
+                    p = i;
+                    q = j;
+                }
+            }
+        }
+        if max_off < 1e-15 {
+            break;
+        }
+        let mpq = m[p][q];
+        let diff = m[q][q] - m[p][p];
+        let tau = diff / (2.0 * mpq);
+        let t = if tau >= 0.0 {
+            1.0 / (tau + (1.0 + tau * tau).sqrt())
+        } else {
+            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
+        };
+        let c = 1.0 / (1.0 + t * t).sqrt();
+        let s = t * c;
+
+        let mut next = m;
+        for r in 0..4 {
+            if r != p && r != q {
+                let mrp = m[r][p];
+                let mrq = m[r][q];
+                let nrp = c * mrp - s * mrq;
+                let nrq = s * mrp + c * mrq;
+                next[r][p] = nrp;
+                next[p][r] = nrp;
+                next[r][q] = nrq;
+                next[q][r] = nrq;
+            }
+        }
+        next[p][p] = m[p][p] - t * mpq;
+        next[q][q] = m[q][q] + t * mpq;
+        next[p][q] = 0.0;
+        next[q][p] = 0.0;
+        m = next;
+    }
+    let mut evals = [m[0][0], m[1][1], m[2][2], m[3][3]];
+    evals.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    evals
+}
+
+/// Exact unit slicing vector u_f = R_tri^T e_axis in lab coordinates for frame f = 4*tri + axis.
+fn frame_slicing_unit_vec(frame_idx: usize) -> [f64; 4] {
+    let tri = frame_idx / 4;
+    let axis = frame_idx % 4;
+    let mut e = [0.0; 4];
+    e[axis] = 1.0;
+    apply_triality_t(tri, e)
+}
+
+/// Exact 12-frame slicing tensor Frobenius norm squared ||T(w) - (1/4) I_4||_F^2,
+/// where T(w) = sum_{f=0}^{11} w_f u_f u_f^T.
+fn eval_tensor_t_frob_sq(weights: &[f64; 12]) -> f64 {
+    let mut t_mat = [[0.0_f64; 4]; 4];
+    let mut w_sum = 0.0_f64;
+    for f in 0..12 {
+        let w = weights[f];
+        w_sum += w;
+        let u = frame_slicing_unit_vec(f);
+        for mu in 0..4 {
+            for nu in 0..4 {
+                t_mat[mu][nu] += w * u[mu] * u[nu];
+            }
+        }
+    }
+    let iso = 0.25 * w_sum;
+    let mut frob_sq = 0.0_f64;
+    for mu in 0..4 {
+        for nu in 0..4 {
+            let v = t_mat[mu][nu] - if mu == nu { iso } else { 0.0 };
+            frob_sq += v * v;
+        }
+    }
+    frob_sq
 }
 
 fn eval_one_loop_frame(tri: usize, axis: usize, l_size: usize, m0: f64, m_ph: f64) -> FrameOneLoopTensor {
@@ -682,6 +769,7 @@ fn eval_one_loop_frame(tri: usize, axis: usize, l_size: usize, m0: f64, m_ph: f6
     let mut zf = [0.0; 4];
     let mut zb = [0.0; 4];
     let mut z_mat = [[0.0; 4]; 4];
+    let mut zb_mat = [[0.0; 4]; 4];
     for mu in 0..4 {
         let mut pp = [0.0; 4];
         let mut pm = [0.0; 4];
@@ -694,31 +782,49 @@ fn eval_one_loop_frame(tri: usize, axis: usize, l_size: usize, m0: f64, m_ph: f6
         }
         zf[mu] = z_mat[mu][mu];
         zb[mu] = (pip + pim - 2.0 * pi0) / (eps * eps);
+        zb_mat[mu][mu] = zb[mu];
     }
 
-    let diag_dirs = [[0.5, 0.5, 0.5, 0.5], [0.5, -0.5, 0.5, -0.5]];
-    let mut zf_diag = [0.0; 2];
-    let mut zb_diag = [0.0; 2];
-    for d in 0..2 {
-        let dir = diag_dirs[d];
-        let pp = [eps * dir[0], eps * dir[1], eps * dir[2], eps * dir[3]];
-        let pm = [-eps * dir[0], -eps * dir[1], -eps * dir[2], -eps * dir[3]];
-        let (sp, pip) = eval_at(pp);
-        let (sm, pim) = eval_at(pm);
-        let dp = sp[0] * dir[0] + sp[1] * dir[1] + sp[2] * dir[2] + sp[3] * dir[3];
-        let dm = sm[0] * dir[0] + sm[1] * dir[1] + sm[2] * dir[2] + sm[3] * dir[3];
-        zf_diag[d] = (dm - dp) / (2.0 * eps);
-        zb_diag[d] = (pip + pim - 2.0 * pi0) / (eps * eps);
+    // Exact off-diagonal 4x4 boson Hessian entries via central mixed finite differences
+    for mu in 0..4 {
+        for nu in (mu + 1)..4 {
+            let mut p_pp = [0.0; 4];
+            let mut p_pm = [0.0; 4];
+            let mut p_mp = [0.0; 4];
+            let mut p_mm = [0.0; 4];
+            p_pp[mu] = eps;
+            p_pp[nu] = eps;
+            p_pm[mu] = eps;
+            p_pm[nu] = -eps;
+            p_mp[mu] = -eps;
+            p_mp[nu] = eps;
+            p_mm[mu] = -eps;
+            p_mm[nu] = -eps;
+            let (_, pi_pp) = eval_at(p_pp);
+            let (_, pi_pm) = eval_at(p_pm);
+            let (_, pi_mp) = eval_at(p_mp);
+            let (_, pi_mm) = eval_at(p_mm);
+            let h_mn = (pi_pp - pi_pm - pi_mp + pi_mm) / (4.0 * eps * eps);
+            zb_mat[mu][nu] = h_mn;
+            zb_mat[nu][mu] = h_mn;
+        }
     }
 
-    let delta_c_over_g2 = zf[1] - zf[0] - 0.5 * (zb[1] - zb[0]);
+    let mut c_mat = [[0.0; 4]; 4];
+    for mu in 0..4 {
+        for nu in 0..4 {
+            c_mat[mu][nu] = 0.5 * (z_mat[mu][nu] + z_mat[nu][mu]) - 0.5 * zb_mat[mu][nu];
+        }
+    }
+    let evals = jacobi_sym_4(c_mat);
+    let delta_c_over_g2 = evals[3] - evals[0];
     FrameOneLoopTensor {
         zf,
         zb,
-        zf_diag,
-        zb_diag,
         delta_c_over_g2,
         z_mat,
+        zb_mat,
+        c_mat,
     }
 }
 
