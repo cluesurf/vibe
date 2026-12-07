@@ -1,0 +1,73 @@
+\section{Tensor Algebra}
+\label{sec:algebra}
+
+Thermodynamic derivations of gravity~\cite{jacobson1995,jacobson2016} ask whether microscopic entropy equilibrium on small causal diamonds enforces the linearized Einstein equation. On one rest slice $u = (1, 0, 0, 0)$, geodesic-ball equilibrium gives only the scalar projection $G_{\mu\nu} u^\mu u^\nu = 8\pi G_{\mathrm{eff}} T_{\mu\nu} u^\mu u^\nu$. Lifting that scalar relation to all ten tensor components requires both an invertible frame set and local geometric modular Hamiltonians. Separating exact algebra from dynamical locality exposes a sharp obstruction.
+
+\subsection{Ten-Frame Inversion}
+\label{subsec:ten-frame}
+
+A symmetric $4 \times 4$ tensor $S_{\mu\nu}$ carries ten independent components ($0 \le \mu \le \nu \le 3$). Over $\mathbb{Q}$, define ten $D_4$-adapted future-directed unit timelike observer four-velocities obeying $u_0^2 - \mathbf{u}^2 = 1$: the rest frame $u^{(0)} = (1, 0, 0, 0)$ ($\gamma = 1$), six axial boosts $u^{(1..6)} = (5/4, \pm 3/4, 0, 0)$ and permutations ($\gamma = 5/4$), and three spatial $D_3 \subset D_4$ root boosts $u^{(7..9)} = (3, 2, 2, 0)$, $(3, 2, 0, 2)$, $(3, 0, 2, 2)$ ($\gamma = 3 = \cosh\eta_0$, matching the $\{3,4,3,4\}$ hyperbolic cell-center hop). With signature $\eta = \operatorname{diag}(-1, 1, 1, 1)$, the momentum-space linearized Einstein tensor of $h_{\mu\nu}(k)$ is
+\begin{equation}
+\label{eq:lin-einstein}
+2 G_{\mu\nu}(h, k) \;=\; k_\mu (k \cdot h)_\nu + k_\nu (k \cdot h)_\mu - k^2 h_{\mu\nu} - k_\mu k_\nu h - \eta_{\mu\nu}\bigl(k^\alpha k^\beta h_{\alpha\beta} - k^2 h\bigr).
+\end{equation}
+
+\begin{theorem}[Ten-Frame Reconstruction and Bianchi Conservation]
+\label{thm:ten-frame}
+Let $M \in \mathbb{Q}^{10 \times 10}$ map the ten symmetric components of $S_{\mu\nu}$ to the ten frame contractions $S_{\mu\nu} u^{(a)\mu} u^{(a)\nu}$ ($0 \le a \le 9$). Then: (1)~$\det(M) = -2{,}460{,}375 / 512$ with exact integer-cleared inverse $(16 M)(360 M^{-1}) = 5{,}760 I_{10}$, so $G_{\mu\nu} u^{(a)\mu} u^{(a)\nu} = 8\pi G_{\mathrm{eff}} T_{\mu\nu} u^{(a)\mu} u^{(a)\nu}$ across all ten frames holds if and only if $G_{\mu\nu} = 8\pi G_{\mathrm{eff}} T_{\mu\nu}$, (2)~replacing the ten timelike frames by the nine $D_4$-adapted rational null rays $(1, \pm 1, 0, 0)$ and permutations plus $(3, 2, 2, 1)$ and permutations gives rank $9$ with exact kernel $\Lambda \eta_{\mu\nu}$, and (3)~for all $(h, k)$,~\eqref{eq:lin-einstein} obeys $k^\mu G_{\mu\nu}(h, k) = 0$, forcing $k^\mu T_{\mu\nu} = 0$ under ten-frame equilibrium and $k_\nu \Lambda = 0$ under unimodular null-ray equilibrium $G_{\mu\nu} + \Lambda \eta_{\mu\nu} = 8\pi G_{\mathrm{eff}} T_{\mu\nu}$ with $k^\mu T_{\mu\nu} = 0$.
+\end{theorem}
+
+\begin{proof}
+Integer matrix multiplication certifies $(16 M)(360 M^{-1}) = 5{,}760 I_{10}$. Every null ray satisfies $\eta_{\mu\nu} k^\mu k^\nu = 0$ while spanning the $9$-dimensional traceless subspace, and direct contraction of~\eqref{eq:lin-einstein} with $k^\mu$ cancels pairwise. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Numerically, $\|M M^{-1} - I_{10}\|_F = 2.82 \times 10^{-15}$, generic perturbations $h_{\mu\nu}(k)$ reconstruct to $1.55 \times 10^{-15}$, $\max \|k^\mu T_{\mu\nu}\| = 3.15 \times 10^{-16}$, and the $9$-null Gram matrix has smallest eigenvalue $-8.65 \times 10^{-15}$. Because Theorem~\ref{thm:ten-frame} is purely algebraic, lifting it to discrete lattice dynamics remains strictly conditional on boost covariance of $G_{\mathrm{eff}}$ across boosted lattice frames and local geometric modularity $K_A = \int T_{00}$.
+
+\subsection{Modular Nonlocality}
+\label{subsec:modular-nonlocality}
+
+For any positive finite-dimensional density matrix $\rho_A$ with modular Hamiltonian $K_A = -(2\pi)^{-1} \ln\rho_A$ and traceless perturbation $\rho_A(\varepsilon) = \rho_A + \varepsilon \delta\rho_A$, the von Neumann entropy shift obeys $2\pi \delta\langle K_A \rangle - \delta S_A(\varepsilon) = D(\rho_A(\varepsilon) \| \rho_A) \ge 0$, where $D(\rho \|\sigma) = \Tr(\rho(\ln\rho - \ln\sigma))$.
+
+\begin{theorem}[Diagonal Modular First Law]
+\label{thm:modular-first-law}
+For every strictly positive finite probability vector $q = (q_i)_{i=1}^n$ and traceless real $\delta$ ($\sum_i \delta_i = 0$) with $p = q + \varepsilon\delta > 0$,
+\begin{equation}
+\label{eq:kl-sandwich}
+0 \;\le\; 2\pi \delta\langle K_q \rangle - \delta S(q + \varepsilon \delta, q) \;=\; D(p \| q) \;\le\; \varepsilon^2 \sum_{i=1}^n \frac{\delta_i^2}{q_i}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Applying $\ln x \le x - 1$ to $x = q_i / p_i$ gives $D(p \| q) \ge 0$, while applying it to $x = p_i / q_i$ gives $D(p \| q) \le \sum_i (q_i + \varepsilon\delta_i)(\varepsilon\delta_i / q_i) = \varepsilon^2 \sum_i \delta_i^2 / q_i$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Non-commuting density matrices are audited on a six-qutrit unitary circuit ($\dim = 3^6 = 729$, nearest-neighbor $\zeta_9$ phase twists, swaps, and local Fourier gates). Tracing out four qutrits gives $\rho_{01}$ ($S = 2.1082$ nats, $\lambda_{\min} = 4.90 \times 10^{-2}$). Across $\varepsilon \in \{10^{-4}, 10^{-3}, 10^{-2}, 10^{-1}\}$, $D(\rho + \varepsilon\delta\rho \| \rho)$ scales quadratically ($2.02 \times 10^{-9}$ to $2.02 \times 10^{-5}$, log-log slope $1.9994$, Bogoliubov--Kubo--Mori relative error $2.78 \times 10^{-5}$).
+
+Projecting the traceless part of $-\ln\rho_{012}$ on $A_3 = \{0, 1, 2\}$ ($\dim = 27$) onto the $216$-dimensional span of all $1$-body and $2$-body Gell--Mann operators isolates the locality wall (Table~\ref{tab:tensor-bench}). A local Gibbs state $\exp(-\beta H_{\mathrm{loc}})/Z$ carries $6.49 \times 10^{-16}$ three-body weight and $O(\varepsilon)$ local residual. By contrast, the dynamically evolved six-qutrit cluster carries $81.67\%$ three-body nonlocal modular weight, forcing an $O(1)$ discrepancy ($1.0000$) between $\delta S$ and $2\pi \delta\langle K_{\mathrm{loc}}\rangle$ as $\varepsilon \to 0$. The exact microscopic first law holds unconditionally, while local geometric modularity fails at $O(1)$ outside thermal equilibrium and directly gates the ten-frame bridge.
+
+\begin{table}[tb]
+\centering
+\caption{Ten-frame reconstruction, six-qutrit modular locality contrast, $24$-cell shifted-Laplacian Schur elimination, and six-qubit ideal-sink recovery benchmarks~\cite{pollard2026repo}.}
+\label{tab:tensor-bench}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Subsystem or benchmark & Diagnostic observable & Verified result \\
+\midrule
+Ten-frame $D_4$ inversion & $\det(M)$, recon. err., $\|k^\mu T_{\mu\nu}\|$ & $-2{,}460{,}375/512$, $1.55{\times}10^{-15}$, $3.15{\times}10^{-16}$ \\
+Local Gibbs $3$-qutrit state & $3$-body nonlocal weight in $K_A$ & $6.49 \times 10^{-16}$ ($O(\varepsilon)$ local residual) \\
+Dynamical $6$-qutrit circuit & $3$-body nonlocal weight in $K_A$ & $\mathbf{81.67\%}$ ($O(1)$ local-$K$ obstruction) \\
+$24$-cell $H = 4 I_{24} - A_{24}$ ($g{=}0.45$) & Inertia $24 \to 16 \to 10 \to 6$ & $(1,4,19) \to (1,4,11) \to (1,4,5) \to (1,4,1)$ \\
+$6$-qubit scrambling + ideal sink & Petz $F_{\mathrm{ent}}$ ($t=0 / 0.5$) at $k=5$ & $0.9815$ / $0.9769$ (integrable: $0.2500$) \\
+Closed reflecting box control & Entropy drop / reversals ($t = 0..24$) & $0.1903$ nats drop across $11$ reversals \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Indefinite Elimination}
+\label{subsec:indefinite-elim}
+
+Two compact finite-dimensional benchmarks complement the tensor algebra while keeping their toy status explicit. On the $24$ vertices of the regular $24$-cell ($D_4$ roots, adjacency $A_{24}$, Laplacian $L_{24} = 8 I_{24} - A_{24}$), the $W(F_4)$-covariant shifted graph Laplacian $H = 4 I_{24} - A_{24}$ carries exact inertia $(1, 4, 19)$ and partitions into three disjoint $16$-cells $C_k$ with $H|_{C_k} = 4 I_8 \succ 0$. Coupling $H_{\mathrm{mat}} = 2 I_{24} + L_{24}$ via an orthogonal projector sets stability ceiling $g_{\mathrm{crit}} = \sqrt{40}$. At $g = 0.45$, three sequential block-Hadamard Schur eliminations ($24 \to 16 \to 10 \to 6$, $\lambda_{\min} \ge 2.995$) preserve the single negative mode and four zero modes via Haynsworth additivity~\cite{haynsworth1968} (Lean~4 formalized, semigroup error $1.33 \times 10^{-15}$, whereas $g = 7.0$ flips all nine $+4$ modes negative). This is a one-star graph benchmark, not a multi-cell simplicial Regge RG flow.
+
+Separately, a six-qubit scrambling register emitting into an ideal memoryless sink yields a unitary Page curve~\cite{page1993} ($S_{\mathrm{Rad}} = 0 \to 1.511 \to 0$) and rotated-Petz diary recovery~\cite{junge2018} at $k = 5$ ($F_{\mathrm{ent}} = 0.9815$ at $t = 0$, $0.9769$ at $t = 0.5$, $\Delta D = 0.0313 \ge 0.0205$), versus $0.2500$ for an integrable $ZZ$ chain and $11$ reversals in a closed reflecting box. Independently, $\{3,4,3,4\}$ honeycomb shell counts obey $N_D \ge 18^D$ ($N_3 = 6{,}034$, $N_4 = 110{,}298$) as an uncoupled bath-capacity reference rather than dynamical $(3+1)$-dimensional collapse.

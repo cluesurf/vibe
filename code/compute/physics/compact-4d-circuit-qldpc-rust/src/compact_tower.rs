@@ -1,0 +1,2480 @@
+use crate::gf3_core::{
+    apply_gf3_rows, compute_edge_disjoint_schedule, decode_gf3_serial_bp_osd2,
+    decode_meta_serial_bp_osd2, det4, gf3_rank, greedy_peel_gf3_residual, hamming_weight,
+    run_gf3_serial_bp, sparse_from_dense, to_gf3_sparse, transpose_sparse_z, v4_dot, v4_neg,
+    v4_scale, v4_sub, weight_histogram, wilson_ci95, BitPackedGF3Span, DetRng,
+    EdgeDisjointSchedule, GF3SpanScratch, GF3SparseParity, MetaBpWorkspace, OrientedMetaGraph,
+    SerialBpWorkspace, Vec4, ZPhi,
+};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+use std::thread;
+use std::time::Instant;
+
+// =================================================================================================
+// 1. EXACT 120-CELL / 600-CELL GEOMETRY OVER Z[phi]
+// =================================================================================================
+
+pub struct Polytope120 {
+    pub verts: Vec<Vec4>,
+    pub neg: Vec<usize>,
+    pub refl: Vec<Vec<usize>>,
+    pub pentagons: Vec<[usize; 2]>,
+    pub pent_map: HashMap<[usize; 2], usize>,
+    pub edges: Vec<[usize; 3]>,
+    pub edge_map: HashMap<[usize; 3], usize>,
+    pub p_verts: Vec<[usize; 4]>,
+    pub p_vert_map: HashMap<[usize; 4], usize>,
+    pub edge_endpoints: Vec<([usize; 2], [usize; 2])>,
+    pub pent_edges: Vec<Vec<(usize, usize)>>,
+    pub dodec_pents: Vec<Vec<(usize, usize)>>,
+}
+
+pub fn build_polytope_120() -> Polytope120 {
+    let mut set = BTreeSet::<Vec4>::new();
+    let z = ZPhi::ZERO;
+    let one = ZPhi::ONE;
+    let two = ZPhi::new(2, 0);
+    let phi = ZPhi::PHI;
+    let phi_inv = ZPhi::new(-1, 1);
+
+    for i in 0..4 {
+        for &s in &[two, two.neg()] {
+            let mut v = [z; 4];
+            v[i] = s;
+            set.insert(v);
+        }
+    }
+    for m in 0..16 {
+        let mut v = [z; 4];
+        for i in 0..4 {
+            v[i] = if (m & (1 << i)) != 0 { one } else { one.neg() };
+        }
+        set.insert(v);
+    }
+    let even_perms: [[usize; 4]; 12] = [
+        [0, 1, 2, 3],
+        [0, 2, 3, 1],
+        [0, 3, 1, 2],
+        [1, 0, 3, 2],
+        [1, 2, 0, 3],
+        [1, 3, 2, 0],
+        [2, 0, 1, 3],
+        [2, 1, 3, 0],
+        [2, 3, 0, 1],
+        [3, 0, 2, 1],
+        [3, 1, 0, 2],
+        [3, 2, 1, 0],
+    ];
+    for p in &even_perms {
+        for m in 0..8 {
+            let s0 = if (m & 1) != 0 { phi } else { phi.neg() };
+            let s1 = if (m & 2) != 0 { one } else { one.neg() };
+            let s2 = if (m & 4) != 0 { phi_inv } else { phi_inv.neg() };
+            let mut v = [z; 4];
+            v[p[0]] = s0;
+            v[p[1]] = s1;
+            v[p[2]] = s2;
+            v[p[3]] = z;
+            set.insert(v);
+        }
+    }
+
+    let verts: Vec<Vec4> = set.into_iter().collect();
+    assert_eq!(verts.len(), 120);
+    let mut vmap = HashMap::<Vec4, usize>::new();
+    for (i, &v) in verts.iter().enumerate() {
+        assert_eq!(v4_dot(v, v), ZPhi::new(4, 0));
+        vmap.insert(v, i);
+    }
+
+    let neg: Vec<usize> = verts.iter().map(|&v| *vmap.get(&v4_neg(v)).unwrap()).collect();
+
+    let target_dot = ZPhi::new(0, 2);
+    let mut adj_mat = vec![vec![false; 120]; 120];
+    let mut adj_list = vec![Vec::new(); 120];
+    for i in 0..120 {
+        for j in (i + 1)..120 {
+            if v4_dot(verts[i], verts[j]) == target_dot {
+                adj_mat[i][j] = true;
+                adj_mat[j][i] = true;
+                adj_list[i].push(j);
+                adj_list[j].push(i);
+            }
+        }
+        assert_eq!(adj_list[i].len(), 12);
+    }
+
+    let mut refl = vec![vec![0usize; 120]; 120];
+    for u in 0..120 {
+        for x in 0..120 {
+            let c = v4_dot(verts[x], verts[u]).div2_exact();
+            let rx = v4_sub(verts[x], v4_scale(c, verts[u]));
+            refl[u][x] = *vmap.get(&rx).expect("R_{u^perp} preserves 600-cell");
+        }
+    }
+
+    let mut pentagons = Vec::with_capacity(720);
+    let mut pent_map = HashMap::with_capacity(720);
+    let mut edges = Vec::with_capacity(1200);
+    let mut edge_map = HashMap::with_capacity(1200);
+    let mut p_verts = Vec::with_capacity(600);
+    let mut p_vert_map = HashMap::with_capacity(600);
+
+    for a in 0..120 {
+        for &b in &adj_list[a] {
+            if b <= a {
+                continue;
+            }
+            let pid = pentagons.len();
+            pentagons.push([a, b]);
+            pent_map.insert([a, b], pid);
+            for &c in &adj_list[b] {
+                if c <= b || !adj_mat[a][c] {
+                    continue;
+                }
+                let eid = edges.len();
+                edges.push([a, b, c]);
+                edge_map.insert([a, b, c], eid);
+                for &d in &adj_list[c] {
+                    if d <= c || !adj_mat[a][d] || !adj_mat[b][d] {
+                        continue;
+                    }
+                    let vid = p_verts.len();
+                    p_verts.push([a, b, c, d]);
+                    p_vert_map.insert([a, b, c, d], vid);
+                }
+            }
+        }
+    }
+    assert_eq!(pentagons.len(), 720);
+    assert_eq!(edges.len(), 1200);
+    assert_eq!(p_verts.len(), 600);
+
+    let mut edge_endpoints = Vec::with_capacity(1200);
+    for &[a, b, c] in &edges {
+        let mut common = Vec::new();
+        for &d in &adj_list[a] {
+            if adj_mat[b][d] && adj_mat[c][d] {
+                let mut quad = [a, b, c, d];
+                quad.sort();
+                let vid = *p_vert_map.get(&quad).unwrap();
+                common.push((vid, d));
+            }
+        }
+        assert_eq!(common.len(), 2);
+        common.sort_by_key(|&(vid, _)| vid);
+        edge_endpoints.push(([common[0].0, common[1].0], [common[0].1, common[1].1]));
+    }
+
+    let mut pent_edges = Vec::with_capacity(720);
+    for &[a, b] in &pentagons {
+        let mut inc = Vec::new();
+        for &c in &adj_list[a] {
+            if adj_mat[b][c] {
+                let mut tri = [a, b, c];
+                tri.sort();
+                let eid = *edge_map.get(&tri).unwrap();
+                inc.push((eid, c));
+            }
+        }
+        assert_eq!(inc.len(), 5);
+        pent_edges.push(inc);
+    }
+
+    let mut dodec_pents = Vec::with_capacity(120);
+    for u in 0..120 {
+        let mut inc = Vec::new();
+        for &v in &adj_list[u] {
+            let pair = if u < v { [u, v] } else { [v, u] };
+            let pid = *pent_map.get(&pair).unwrap();
+            inc.push((pid, v));
+        }
+        assert_eq!(inc.len(), 12);
+        dodec_pents.push(inc);
+    }
+
+    Polytope120 {
+        verts,
+        neg,
+        refl,
+        pentagons,
+        pent_map,
+        edges,
+        edge_map,
+        p_verts,
+        p_vert_map,
+        edge_endpoints,
+        pent_edges,
+        dodec_pents,
+    }
+}
+
+// =================================================================================================
+// 2. DAVIS {5,3,3,5} BASE & ABELIAN / NON-ABELIAN COVER CONSTRUCTORS
+// =================================================================================================
+
+pub struct DavisBaseData {
+    pub gen_idx: Vec<usize>,
+    pub gen_dir: Vec<i32>,
+    pub canon_u: Vec<usize>,
+    pub pent_relators: Vec<Vec<(usize, i32)>>,
+    pub pent_orbit: Vec<usize>,
+    pub edge_oriented_verts: Vec<(usize, usize)>,
+    pub pent_edge_signs: Vec<Vec<(usize, i32)>>,
+    pub dodec_pent_signs: Vec<Vec<(usize, i32)>>,
+}
+
+pub fn build_davis_base(p120: &Polytope120) -> DavisBaseData {
+    let mut gen_idx = vec![0usize; 120];
+    let mut gen_dir = vec![0i32; 120];
+    let mut canon_u = Vec::with_capacity(60);
+    for u in 0..120 {
+        let nu = p120.neg[u];
+        if u < nu {
+            let gid = canon_u.len();
+            canon_u.push(u);
+            gen_idx[u] = gid;
+            gen_dir[u] = 1;
+            gen_idx[nu] = gid;
+            gen_dir[nu] = -1;
+        }
+    }
+    assert_eq!(canon_u.len(), 60);
+
+    let mut pent_orbit = vec![usize::MAX; 720];
+    let mut pent_relators = Vec::with_capacity(144);
+    for p0 in 0..720 {
+        if pent_orbit[p0] != usize::MAX {
+            continue;
+        }
+        let oid = pent_relators.len();
+        let [a0, b0] = p120.pentagons[p0];
+        let mut cur_a = a0;
+        let mut cur_b = b0;
+        let mut cycle = Vec::new();
+        let mut relator = Vec::new();
+        for _step in 0..5 {
+            let pair = if cur_a < cur_b { [cur_a, cur_b] } else { [cur_b, cur_a] };
+            let pid = *p120.pent_map.get(&pair).unwrap();
+            cycle.push(pid);
+            let target = p120.neg[cur_a];
+            relator.push((gen_idx[target], gen_dir[target]));
+            let next_a = p120.refl[cur_a][cur_b];
+            let next_b = p120.neg[cur_a];
+            cur_a = next_a;
+            cur_b = next_b;
+        }
+        assert_eq!(cur_a, a0);
+        assert_eq!(cur_b, b0);
+        for &pid in &cycle {
+            pent_orbit[pid] = oid;
+        }
+        pent_relators.push(relator);
+    }
+    assert_eq!(pent_relators.len(), 144);
+
+    let mut edge_orbit = vec![usize::MAX; 1200];
+    let mut edge_oriented_verts = vec![(0usize, 0usize); 1200];
+    let mut edge_dir_vec = vec![[ZPhi::ZERO; 4]; 1200];
+    let mut n_edge_orbits = 0usize;
+
+    for e0 in 0..1200 {
+        if edge_orbit[e0] != usize::MAX {
+            continue;
+        }
+        let oid = n_edge_orbits;
+        n_edge_orbits += 1;
+        let ([v0, v1], [z0, z1]) = p120.edge_endpoints[e0];
+        let rep_dir = v4_sub(p120.verts[z1], p120.verts[z0]);
+        let mut q = VecDeque::new();
+        edge_orbit[e0] = oid;
+        edge_oriented_verts[e0] = (v0, v1);
+        edge_dir_vec[e0] = rep_dir;
+        q.push_back(e0);
+        let mut count = 0usize;
+        while let Some(e) = q.pop_front() {
+            count += 1;
+            let tri = p120.edges[e];
+            for &a in &tri {
+                let mut ntri = [
+                    p120.refl[a][tri[0]],
+                    p120.refl[a][tri[1]],
+                    p120.refl[a][tri[2]],
+                ];
+                ntri.sort();
+                let ne = *p120.edge_map.get(&ntri).unwrap();
+                if edge_orbit[ne] == usize::MAX {
+                    edge_orbit[ne] = oid;
+                    let ([nv0, nv1], [nz0, nz1]) = p120.edge_endpoints[ne];
+                    let d = v4_sub(p120.verts[nz1], p120.verts[nz0]);
+                    if d == rep_dir {
+                        edge_oriented_verts[ne] = (nv0, nv1);
+                        edge_dir_vec[ne] = d;
+                    } else {
+                        assert_eq!(v4_neg(d), rep_dir);
+                        edge_oriented_verts[ne] = (nv1, nv0);
+                        edge_dir_vec[ne] = v4_neg(d);
+                    }
+                    q.push_back(ne);
+                }
+            }
+        }
+        assert_eq!(count, 20);
+    }
+    assert_eq!(n_edge_orbits, 60);
+
+    let mut orbit_frame = vec![([ZPhi::ZERO; 4], [ZPhi::ZERO; 4]); 144];
+    let mut orbit_done = vec![false; 144];
+    for p in 0..720 {
+        let oid = pent_orbit[p];
+        if orbit_done[oid] {
+            continue;
+        }
+        let [u, v] = p120.pentagons[p];
+        let e0 = p120.pent_edges[p][0].0;
+        let t1 = edge_dir_vec[e0];
+        let mut t2 = [ZPhi::ZERO; 4];
+        for &(ek, _) in &p120.pent_edges[p][1..] {
+            let cand = edge_dir_vec[ek];
+            if det4(p120.verts[u], p120.verts[v], t1, cand).sign() != 0 {
+                t2 = cand;
+                break;
+            }
+        }
+        orbit_frame[oid] = (t1, t2);
+        orbit_done[oid] = true;
+    }
+
+    let mut pent_edge_signs = Vec::with_capacity(720);
+    for p in 0..720 {
+        let [u, v] = p120.pentagons[p];
+        let (t1, t2) = orbit_frame[pent_orbit[p]];
+        let s_frame = det4(p120.verts[u], p120.verts[v], t1, t2).sign();
+        assert_ne!(s_frame, 0);
+        let mut inc = Vec::with_capacity(5);
+        for &(eid, w) in &p120.pent_edges[p] {
+            let s_edge = det4(p120.verts[u], p120.verts[v], p120.verts[w], edge_dir_vec[eid]).sign();
+            assert_ne!(s_edge, 0);
+            inc.push((eid, s_edge * s_frame));
+        }
+        pent_edge_signs.push(inc);
+    }
+
+    let mut dodec_pent_signs = Vec::with_capacity(120);
+    for u in 0..120 {
+        let mut inc = Vec::with_capacity(12);
+        for &(pid, v) in &p120.dodec_pents[u] {
+            let (t1, t2) = orbit_frame[pent_orbit[pid]];
+            let sgn = det4(p120.verts[u], p120.verts[v], t1, t2).sign();
+            assert_ne!(sgn, 0);
+            inc.push((pid, sgn));
+        }
+        dodec_pent_signs.push(inc);
+    }
+
+    DavisBaseData {
+        gen_idx,
+        gen_dir,
+        canon_u,
+        pent_relators,
+        pent_orbit,
+        edge_oriented_verts,
+        pent_edge_signs,
+        dodec_pent_signs,
+    }
+}
+
+pub struct ChainComplex4D {
+    pub name: String,
+    pub family: String,
+    pub deck_group: String,
+    pub is_non_abelian: bool,
+    pub cover_degree: usize,
+    pub f0: usize,
+    pub f1: usize,
+    pub f2: usize,
+    pub f3: usize,
+    pub f4: usize,
+    pub d1_rows_z: Vec<Vec<(usize, i32)>>,
+    pub d2_rows_z: Vec<Vec<(usize, i32)>>,
+    pub d3_cols_z: Vec<Vec<(usize, i32)>>,
+    pub d4_cols_z: Vec<Vec<(usize, i32)>>,
+    pub base_pent_of: Vec<usize>,
+}
+
+pub fn build_davis_cover(
+    name: &str,
+    deck_group: &str,
+    is_non_abelian: bool,
+    p120: &Polytope120,
+    base: &DavisBaseData,
+    m: usize,
+    group_mul: &dyn Fn(usize, usize) -> usize,
+    gen_img: &[usize],
+    gen_inv: &[usize],
+) -> ChainComplex4D {
+    let g_of_target = |target_u: usize| -> usize {
+        let gid = base.gen_idx[target_u];
+        if base.gen_dir[target_u] == 1 {
+            gen_img[gid]
+        } else {
+            gen_inv[gid]
+        }
+    };
+
+    // Verify all 144 pentagon relators vanish in the deck group G!
+    for (r_idx, rel) in base.pent_relators.iter().enumerate() {
+        let mut acc = 0usize;
+        for &(gid, dir) in rel {
+            let step = if dir == 1 { gen_img[gid] } else { gen_inv[gid] };
+            acc = group_mul(acc, step);
+        }
+        assert_eq!(acc, 0, "relator {} failed in {}", r_idx, name);
+    }
+
+    // Verify surjectivity onto G (so cover is connected) and verify non-abelian commutator if claimed
+    let mut reached = vec![false; m];
+    let mut q_grp = VecDeque::new();
+    reached[0] = true;
+    q_grp.push_back(0usize);
+    let mut n_reached = 1usize;
+    while let Some(g) = q_grp.pop_front() {
+        for gid in 0..60 {
+            for &s in &[gen_img[gid], gen_inv[gid]] {
+                let ng = group_mul(g, s);
+                if !reached[ng] {
+                    reached[ng] = true;
+                    n_reached += 1;
+                    q_grp.push_back(ng);
+                }
+            }
+        }
+    }
+    assert_eq!(n_reached, m, "Cover {} deck homomorphism must be surjective (reached {}/{})", name, n_reached, m);
+
+    if is_non_abelian {
+        let mut found_noncomm = false;
+        'outer: for i in 0..60 {
+            for j in (i + 1)..60 {
+                if group_mul(gen_img[i], gen_img[j]) != group_mul(gen_img[j], gen_img[i]) {
+                    found_noncomm = true;
+                    break 'outer;
+                }
+            }
+        }
+        assert!(found_noncomm, "Non-abelian cover {} must have non-commuting generator images", name);
+    }
+
+    let f4 = m;
+    let f3 = 60 * m;
+
+    let mut pent_id = vec![usize::MAX; m * 720];
+    let mut pent_reps: Vec<(usize, usize)> = Vec::with_capacity(144 * m);
+    for h0 in 0..m {
+        for p0 in 0..720 {
+            if pent_id[h0 * 720 + p0] != usize::MAX {
+                continue;
+            }
+            let id = pent_reps.len();
+            pent_reps.push((h0, p0));
+            let mut q = VecDeque::new();
+            pent_id[h0 * 720 + p0] = id;
+            q.push_back((h0, p0));
+            let mut sz = 0usize;
+            while let Some((h, p)) = q.pop_front() {
+                sz += 1;
+                let [a, b] = p120.pentagons[p];
+                for &(out_f, other_f) in &[(a, b), (b, a)] {
+                    let target = p120.neg[out_f];
+                    let nh = group_mul(h, g_of_target(target));
+                    let nb = p120.refl[out_f][other_f];
+                    let pair = if target < nb { [target, nb] } else { [nb, target] };
+                    let np = *p120.pent_map.get(&pair).unwrap();
+                    if pent_id[nh * 720 + np] == usize::MAX {
+                        pent_id[nh * 720 + np] = id;
+                        q.push_back((nh, np));
+                    }
+                }
+            }
+            assert_eq!(sz, 5);
+        }
+    }
+    let f2 = pent_reps.len();
+    assert_eq!(f2, 144 * m);
+
+    let mut edge_id = vec![usize::MAX; m * 1200];
+    let mut edge_reps: Vec<(usize, usize)> = Vec::with_capacity(60 * m);
+    for h0 in 0..m {
+        for e0 in 0..1200 {
+            if edge_id[h0 * 1200 + e0] != usize::MAX {
+                continue;
+            }
+            let id = edge_reps.len();
+            edge_reps.push((h0, e0));
+            let mut q = VecDeque::new();
+            edge_id[h0 * 1200 + e0] = id;
+            q.push_back((h0, e0));
+            let mut sz = 0usize;
+            while let Some((h, e)) = q.pop_front() {
+                sz += 1;
+                let tri = p120.edges[e];
+                for &out_f in &tri {
+                    let target = p120.neg[out_f];
+                    let nh = group_mul(h, g_of_target(target));
+                    let mut ntri = [
+                        p120.refl[out_f][tri[0]],
+                        p120.refl[out_f][tri[1]],
+                        p120.refl[out_f][tri[2]],
+                    ];
+                    ntri.sort();
+                    let ne = *p120.edge_map.get(&ntri).unwrap();
+                    if edge_id[nh * 1200 + ne] == usize::MAX {
+                        edge_id[nh * 1200 + ne] = id;
+                        q.push_back((nh, ne));
+                    }
+                }
+            }
+            assert_eq!(sz, 20);
+        }
+    }
+    let f1 = edge_reps.len();
+    assert_eq!(f1, 60 * m);
+
+    let mut vert_id = vec![usize::MAX; m * 600];
+    let mut vert_reps: Vec<(usize, usize)> = Vec::with_capacity(m);
+    for h0 in 0..m {
+        for v0 in 0..600 {
+            if vert_id[h0 * 600 + v0] != usize::MAX {
+                continue;
+            }
+            let id = vert_reps.len();
+            vert_reps.push((h0, v0));
+            let mut q = VecDeque::new();
+            vert_id[h0 * 600 + v0] = id;
+            q.push_back((h0, v0));
+            let mut sz = 0usize;
+            while let Some((h, v)) = q.pop_front() {
+                sz += 1;
+                let quad = p120.p_verts[v];
+                for &out_f in &quad {
+                    let target = p120.neg[out_f];
+                    let nh = group_mul(h, g_of_target(target));
+                    let mut nquad = [
+                        p120.refl[out_f][quad[0]],
+                        p120.refl[out_f][quad[1]],
+                        p120.refl[out_f][quad[2]],
+                        p120.refl[out_f][quad[3]],
+                    ];
+                    nquad.sort();
+                    let nv = *p120.p_vert_map.get(&nquad).unwrap();
+                    if vert_id[nh * 600 + nv] == usize::MAX {
+                        vert_id[nh * 600 + nv] = id;
+                        q.push_back((nh, nv));
+                    }
+                }
+            }
+            assert_eq!(sz, 600);
+        }
+    }
+    let f0 = vert_reps.len();
+    assert_eq!(f0, m);
+
+    let mut d1_rows_z: Vec<Vec<(usize, i32)>> = vec![Vec::new(); f0];
+    for (eid, &(h, e)) in edge_reps.iter().enumerate() {
+        let (vf, vt) = base.edge_oriented_verts[e];
+        let qvf = vert_id[h * 600 + vf];
+        let qvt = vert_id[h * 600 + vt];
+        if qvf != qvt {
+            d1_rows_z[qvt].push((eid, 1));
+            d1_rows_z[qvf].push((eid, -1));
+        }
+    }
+
+    let mut d2_rows_z: Vec<Vec<(usize, i32)>> = vec![Vec::new(); f1];
+    for (pid, &(h, p)) in pent_reps.iter().enumerate() {
+        let mut acc = BTreeMap::<usize, i32>::new();
+        for &(e_loc, sgn) in &base.pent_edge_signs[p] {
+            let qe = edge_id[h * 1200 + e_loc];
+            *acc.entry(qe).or_insert(0) += sgn;
+        }
+        for (qe, sgn) in acc {
+            if sgn != 0 {
+                d2_rows_z[qe].push((pid, sgn));
+            }
+        }
+    }
+
+    let mut d3_cols_z: Vec<Vec<(usize, i32)>> = Vec::with_capacity(f3);
+    for h in 0..m {
+        for gid in 0..60 {
+            let u = base.canon_u[gid];
+            let mut acc = BTreeMap::<usize, i32>::new();
+            for &(p_loc, sgn) in &base.dodec_pent_signs[u] {
+                let qp = pent_id[h * 720 + p_loc];
+                *acc.entry(qp).or_insert(0) += sgn;
+            }
+            let col: Vec<(usize, i32)> = acc.into_iter().filter(|&(_, s)| s != 0).collect();
+            d3_cols_z.push(col);
+        }
+    }
+
+    // Notice for ANY finite group (abelian OR non-abelian!):
+    // In 4-cell h, the +u facet (u = canon_u[gid]) is 3-cell (h, gid) with sign +1.
+    // The -u facet is identified via T_{+u} to the +u facet of 4-cell `h * gen_img[gid]`,
+    // giving 3-cell (h * gen_img[gid], gid) with sign -1!
+    let mut d4_cols_z: Vec<Vec<(usize, i32)>> = Vec::with_capacity(f4);
+    for h in 0..m {
+        let mut acc = BTreeMap::<usize, i32>::new();
+        for gid in 0..60 {
+            let c_plus = h * 60 + gid;
+            *acc.entry(c_plus).or_insert(0) += 1;
+            let h_other = group_mul(h, gen_img[gid]);
+            let c_minus = h_other * 60 + gid;
+            *acc.entry(c_minus).or_insert(0) -= 1;
+        }
+        let col: Vec<(usize, i32)> = acc.into_iter().filter(|&(_, s)| s != 0).collect();
+        d4_cols_z.push(col);
+    }
+
+    let base_pent_of: Vec<usize> = pent_reps.iter().map(|&(_, p)| base.pent_orbit[p]).collect();
+
+    ChainComplex4D {
+        name: name.to_string(),
+        family: "Davis {5,3,3,5}".to_string(),
+        deck_group: deck_group.to_string(),
+        is_non_abelian,
+        cover_degree: m,
+        f0,
+        f1,
+        f2,
+        f3,
+        f4,
+        d1_rows_z,
+        d2_rows_z,
+        d3_cols_z,
+        d4_cols_z,
+        base_pent_of,
+    }
+}
+
+fn mod_inv_prime(x: usize, p: usize) -> usize {
+    for y in 1..p {
+        if (x * y) % p == 1 {
+            return y;
+        }
+    }
+    unreachable!("No inverse for {x} mod {p}")
+}
+
+/// Nullspace basis of an `m x n` matrix over `F_p` (prime `p`).
+fn nullspace_mod_p(mut mat: Vec<Vec<usize>>, n: usize, p: usize) -> Vec<Vec<usize>> {
+    let m = mat.len();
+    let mut piv_col = vec![None::<usize>; m];
+    let mut is_piv = vec![false; n];
+    let mut row = 0usize;
+    for col in 0..n {
+        let mut found = None;
+        for r in row..m {
+            if mat[r][col] != 0 {
+                found = Some(r);
+                break;
+            }
+        }
+        let Some(r_piv) = found else {
+            continue;
+        };
+        mat.swap(row, r_piv);
+        let s = mod_inv_prime(mat[row][col], p);
+        for c in col..n {
+            mat[row][c] = (mat[row][c] * s) % p;
+        }
+        for r in 0..m {
+            if r != row && mat[r][col] != 0 {
+                let f = mat[r][col];
+                for c in col..n {
+                    mat[r][c] = (mat[r][c] + p - (f * mat[row][c]) % p) % p;
+                }
+            }
+        }
+        piv_col[row] = Some(col);
+        is_piv[col] = true;
+        row += 1;
+    }
+    let free_cols: Vec<usize> = (0..n).filter(|&c| !is_piv[c]).collect();
+    let mut basis = Vec::with_capacity(free_cols.len());
+    for &fc in &free_cols {
+        let mut v = vec![0usize; n];
+        v[fc] = 1;
+        for r in 0..row {
+            let pc = piv_col[r].unwrap();
+            let val = mat[r][fc];
+            if val != 0 {
+                v[pc] = (p - val) % p;
+            }
+        }
+        basis.push(v);
+    }
+    basis
+}
+
+pub fn extract_davis_h1_basis_mod_p(base: &DavisBaseData, p: usize) -> Vec<Vec<usize>> {
+    let n = 60;
+    let m = base.pent_relators.len();
+    let mut mat = vec![vec![0usize; n]; m];
+    for (r, rel) in base.pent_relators.iter().enumerate() {
+        for &(gid, dir) in rel {
+            let v = if dir == 1 { 1 } else { p - 1 };
+            mat[r][gid] = (mat[r][gid] + v) % p;
+        }
+    }
+    nullspace_mod_p(mat, n, p)
+}
+
+pub fn select_best_abelian_cover(
+    basis: &[Vec<usize>],
+    p: usize,
+    dim: usize,
+    seed: u64,
+) -> (Vec<usize>, Vec<usize>, usize) {
+    let b_len = basis.len();
+    let mut rng = DetRng::new(seed);
+    let mut best_nonzero = 0usize;
+    let mut best_distinct = 0usize;
+    let mut best_vecs: Vec<Vec<usize>> = Vec::new();
+
+    for _ in 0..600 {
+        let mut vecs = Vec::with_capacity(dim);
+        for d in 0..dim {
+            let mut v = vec![0usize; 60];
+            for i in 0..b_len {
+                let coeff = (rng.next_u64() as usize) % p;
+                if coeff != 0 {
+                    for g in 0..60 {
+                        v[g] = (v[g] + coeff * basis[i][g]) % p;
+                    }
+                }
+            }
+            if v.iter().all(|&x| x == 0) {
+                v = basis[d % b_len].clone();
+            }
+            vecs.push(v);
+        }
+        let mut nonzero = 0usize;
+        let mut distinct = BTreeSet::new();
+        for g in 0..60 {
+            let mut code = 0usize;
+            for d in 0..dim {
+                code = code * p + vecs[d][g];
+            }
+            if code != 0 {
+                nonzero += 1;
+                distinct.insert(code);
+            }
+        }
+        if nonzero > best_nonzero || (nonzero == best_nonzero && distinct.len() > best_distinct) {
+            best_nonzero = nonzero;
+            best_distinct = distinct.len();
+            best_vecs = vecs;
+            if best_nonzero == 60 && best_distinct >= (p.pow(dim as u32) - 1).min(60) {
+                break;
+            }
+        }
+    }
+
+    let mut gen_img = vec![0usize; 60];
+    let mut gen_inv = vec![0usize; 60];
+    for g in 0..60 {
+        let mut code = 0usize;
+        let mut inv_code = 0usize;
+        for d in 0..dim {
+            let c = best_vecs[d][g];
+            let ic = (p - c) % p;
+            code = code * p + c;
+            inv_code = inv_code * p + ic;
+        }
+        gen_img[g] = code;
+        gen_inv[g] = inv_code;
+    }
+    (gen_img, gen_inv, best_nonzero)
+}
+
+pub fn fp_pow_mul(p: usize, dim: usize, a: usize, b: usize) -> usize {
+    let mut aa = a;
+    let mut bb = b;
+    let mut out = 0usize;
+    let mut place = 1usize;
+    for _ in 0..dim {
+        let da = aa % p;
+        let db = bb % p;
+        out += ((da + db) % p) * place;
+        aa /= p;
+        bb /= p;
+        place *= p;
+    }
+    out
+}
+
+/// Find a genuine surjective NON-ABELIAN dihedral / semidirect homomorphism
+/// `rho: pi_1(M_Davis) -> Z_p |x|_chi Z_2^r` (order `m = p * 2^r`) by computing twisted
+/// 1-cocycles `Z^1(M_Davis; F_p(chi))` and factoring out 1-coboundaries `B^1 = span{1 - chi(g)}`.
+/// Returns `Some((gen_img, gen_inv, chi_mask))` where element `(a, h)` is encoded as `h * p + a`
+/// with group law `(a1, h1) * (a2, h2) = ((a1 + chi(h1)*a2) mod p, h1 ^ h2)`.
+pub fn find_nonabelian_semidirect_cover(
+    base: &DavisBaseData,
+    p: usize,
+    z2_gen_img: &[usize], // homomorphism pi_1 -> Z_2^r (values in 0..(1<<r))
+    r_bits: usize,
+) -> Option<(Vec<usize>, Vec<usize>, usize)> {
+    let max_mask = 1usize << r_bits;
+    for mask in 1..max_mask {
+        let chi_sgn = |h: usize| -> usize {
+            if (h & mask).count_ones() % 2 == 0 { 1 } else { p - 1 }
+        };
+        // Check chi is nontrivial on generators
+        if (0..60).all(|g| chi_sgn(z2_gen_img[g]) == 1) {
+            continue;
+        }
+        // Build 144 x 60 twisted relator matrix over F_p
+        let m_rel = base.pent_relators.len();
+        let mut mat = vec![vec![0usize; 60]; m_rel];
+        for (ri, rel) in base.pent_relators.iter().enumerate() {
+            let mut acc_h = 0usize;
+            for &(gid, dir) in rel {
+                let hg = z2_gen_img[gid];
+                if dir == 1 {
+                    let c = chi_sgn(acc_h);
+                    mat[ri][gid] = (mat[ri][gid] + c) % p;
+                    acc_h ^= hg;
+                } else {
+                    acc_h ^= hg;
+                    let c = (p - chi_sgn(acc_h)) % p;
+                    mat[ri][gid] = (mat[ri][gid] + c) % p;
+                }
+            }
+            assert_eq!(acc_h, 0);
+        }
+        let z1_basis = nullspace_mod_p(mat, 60, p);
+        if z1_basis.len() <= 1 {
+            continue; // only the 1-dim coboundary space B^1
+        }
+        // Coboundary vector: b[g] = (1 - chi(h_g)) mod p (equals 2 when chi = -1, 0 when chi = +1)
+        let cob: Vec<usize> = (0..60)
+            .map(|g| (1 + p - chi_sgn(z2_gen_img[g])) % p)
+            .collect();
+        // Pick a basis vector linearly independent of `cob`
+        for cand in &z1_basis {
+            // Test if `cand` is a scalar multiple of `cob`
+            let mut ratio = None;
+            let mut is_mult = true;
+            for g in 0..60 {
+                if cob[g] == 0 {
+                    if cand[g] != 0 {
+                        is_mult = false;
+                        break;
+                    }
+                } else {
+                    let r = (cand[g] * mod_inv_prime(cob[g], p)) % p;
+                    if let Some(prev) = ratio {
+                        if prev != r {
+                            is_mult = false;
+                            break;
+                        }
+                    } else {
+                        ratio = Some(r);
+                    }
+                }
+            }
+            if !is_mult {
+                // Build gen_img and gen_inv in Z_p |x|_chi Z_2^r
+                let mut gen_img = vec![0usize; 60];
+                let mut gen_inv = vec![0usize; 60];
+                for g in 0..60 {
+                    let h = z2_gen_img[g];
+                    let a = cand[g];
+                    let inv_a = ((p - chi_sgn(h)) * a) % p;
+                    gen_img[g] = h * p + a;
+                    gen_inv[g] = h * p + inv_a;
+                }
+                return Some((gen_img, gen_inv, mask));
+            }
+        }
+    }
+    None
+}
+
+pub fn semidirect_mul(p: usize, chi_mask: usize, x: usize, y: usize) -> usize {
+    let h1 = x / p;
+    let a1 = x % p;
+    let h2 = y / p;
+    let a2 = y % p;
+    let a = if (h1 & chi_mask).count_ones() % 2 == 0 {
+        (a1 + a2) % p
+    } else {
+        (a1 + p - a2) % p
+    };
+    (h1 ^ h2) * p + a
+}
+
+/// Direct search for a dihedral `D_{2p} = Z_p |x| Z_2` homomorphism on `M_Davis` by sampling
+/// sign characters `chi in H^1(M_Davis; F_2)` (giving `dim H^1(M_Davis; F_p(chi)) >= 1`).
+pub fn find_dihedral_davis_cover(
+    base: &DavisBaseData,
+    b_f2: &[Vec<usize>],
+    p: usize,
+    max_attempts: usize,
+    seed: u64,
+) -> Option<(Vec<usize>, Vec<usize>, Vec<usize>)> {
+    let mut rng = DetRng::new(seed);
+    // Test individual basis vectors, pairs, and random linear combinations in F_2^24
+    let mut candidates: Vec<Vec<usize>> = Vec::new();
+    for v in b_f2 {
+        candidates.push(v.clone());
+    }
+    for i in 0..b_f2.len() {
+        for j in (i + 1)..b_f2.len() {
+            let mut v = vec![0usize; 60];
+            for g in 0..60 {
+                v[g] = b_f2[i][g] ^ b_f2[j][g];
+            }
+            candidates.push(v);
+        }
+    }
+    for _ in 0..max_attempts {
+        let mut v = vec![0usize; 60];
+        for b in b_f2 {
+            if (rng.next_u64() & 1) != 0 {
+                for g in 0..60 {
+                    v[g] ^= b[g];
+                }
+            }
+        }
+        if v.iter().any(|&x| x != 0) {
+            candidates.push(v);
+        }
+    }
+    for chi_vec in candidates {
+        if let Some((gi, ginv, _mask)) = find_nonabelian_semidirect_cover(base, p, &chi_vec, 1) {
+            return Some((gi, ginv, chi_vec));
+        }
+    }
+    None
+}
+
+// =================================================================================================
+// 3. COMPACT RIGHT-ANGLED 120-CELL {5,3,3,4} MANIFOLDS (N = 32 AND N = 64!)
+// =================================================================================================
+
+fn gf2_rank_4(vecs: &[u8]) -> usize {
+    let mut basis = [0u8; 8];
+    let mut rk = 0usize;
+    for &raw in vecs {
+        let mut x = raw;
+        while x != 0 {
+            let b = x.trailing_zeros() as usize;
+            if basis[b] == 0 {
+                basis[b] = x;
+                rk += 1;
+                break;
+            }
+            x ^= basis[b];
+        }
+    }
+    rk
+}
+
+pub fn find_right_angled_120cell_coloring(p120: &Polytope120, r: usize) -> Option<Vec<u8>> {
+    assert!(r >= 5 && r <= 7);
+    let palette: Vec<u8> = (1u8..(1u8 << r))
+        .filter(|&x| x.count_ones() % 2 == 1)
+        .collect();
+    let mut vert_cliques = vec![Vec::<[usize; 4]>::new(); 120];
+    for &q in &p120.p_verts {
+        for &u in &q {
+            vert_cliques[u].push(q);
+        }
+    }
+
+    let mut rng = DetRng::new(0x5334_1200 + (r as u64));
+    for attempt in 0..300 {
+        let mut color = vec![0u8; 120];
+        let mut order: Vec<usize> = (0..120).collect();
+        if attempt > 0 {
+            for i in (1..120).rev() {
+                let j = rng.next_usize(i + 1);
+                order.swap(i, j);
+            }
+        }
+        let mut ok_all = true;
+        for &u in &order {
+            let mut valid = Vec::new();
+            for &c in &palette {
+                let mut ok = true;
+                for &q in &vert_cliques[u] {
+                    let mut tmp = [0u8; 4];
+                    let mut len = 0usize;
+                    tmp[len] = c;
+                    len += 1;
+                    for &v in &q {
+                        if v != u && color[v] != 0 {
+                            tmp[len] = color[v];
+                            len += 1;
+                        }
+                    }
+                    if gf2_rank_4(&tmp[..len]) < len {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok {
+                    valid.push(c);
+                }
+            }
+            if valid.is_empty() {
+                ok_all = false;
+                break;
+            }
+            color[u] = valid[rng.next_usize(valid.len())];
+        }
+        if ok_all {
+            // Also verify the coloring spans all `r` bits of F_2^r (so the manifold is connected!)
+            let mut span_b = [0u8; 8];
+            let mut rk_all = 0usize;
+            for &c in &color {
+                let mut x = c;
+                while x != 0 {
+                    let b = x.trailing_zeros() as usize;
+                    if span_b[b] == 0 {
+                        span_b[b] = x;
+                        rk_all += 1;
+                        break;
+                    }
+                    x ^= span_b[b];
+                }
+            }
+            if rk_all < r {
+                continue;
+            }
+            for &q in &p120.p_verts {
+                let cs = [color[q[0]], color[q[1]], color[q[2]], color[q[3]]];
+                assert_eq!(gf2_rank_4(&cs), 4);
+                for c in cs {
+                    assert_eq!(c.count_ones() % 2, 1);
+                }
+            }
+            return Some(color);
+        }
+    }
+    None
+}
+
+pub fn build_right_angled_120cell_manifold(
+    name: &str,
+    p120: &Polytope120,
+    r: usize,
+    color: &[u8],
+) -> ChainComplex4D {
+    let n_sheets = 1usize << r;
+    let mut edge_dir_vec = Vec::with_capacity(1200);
+    let mut edge_oriented_verts = Vec::with_capacity(1200);
+    for e in 0..1200 {
+        let ([v0, v1], [z0, z1]) = p120.edge_endpoints[e];
+        edge_oriented_verts.push((v0, v1));
+        edge_dir_vec.push(v4_sub(p120.verts[z1], p120.verts[z0]));
+    }
+    let mut pent_frame = Vec::with_capacity(720);
+    let mut pent_edge_signs = Vec::with_capacity(720);
+    for p in 0..720 {
+        let [u, v] = p120.pentagons[p];
+        let t1 = edge_dir_vec[p120.pent_edges[p][0].0];
+        let mut t2 = [ZPhi::ZERO; 4];
+        for &(ek, _) in &p120.pent_edges[p][1..] {
+            let cand = edge_dir_vec[ek];
+            if det4(p120.verts[u], p120.verts[v], t1, cand).sign() != 0 {
+                t2 = cand;
+                break;
+            }
+        }
+        let s_frame = det4(p120.verts[u], p120.verts[v], t1, t2).sign();
+        assert_ne!(s_frame, 0);
+        let mut inc = Vec::with_capacity(5);
+        for &(eid, w) in &p120.pent_edges[p] {
+            let s_edge = det4(p120.verts[u], p120.verts[v], p120.verts[w], edge_dir_vec[eid]).sign();
+            assert_ne!(s_edge, 0);
+            inc.push((eid, s_edge * s_frame));
+        }
+        pent_frame.push((t1, t2));
+        pent_edge_signs.push(inc);
+    }
+    let mut dodec_pent_signs = Vec::with_capacity(120);
+    for u in 0..120 {
+        let mut inc = Vec::with_capacity(12);
+        for &(pid, v) in &p120.dodec_pents[u] {
+            let (t1, t2) = pent_frame[pid];
+            let sgn = det4(p120.verts[u], p120.verts[v], t1, t2).sign();
+            assert_ne!(sgn, 0);
+            inc.push((pid, sgn));
+        }
+        dodec_pent_signs.push(inc);
+    }
+
+    let coset_min = |h: usize, gens: &[u8]| -> usize {
+        let mut best = h;
+        let k = gens.len();
+        for mask in 1..(1usize << k) {
+            let mut x = h;
+            for i in 0..k {
+                if (mask & (1 << i)) != 0 {
+                    x ^= gens[i] as usize;
+                }
+            }
+            if x < best {
+                best = x;
+            }
+        }
+        best
+    };
+
+    let f4 = n_sheets;
+
+    let mut d3_map = HashMap::<(usize, usize), usize>::new();
+    let mut d3_reps: Vec<(usize, usize)> = Vec::with_capacity(60 * n_sheets);
+    for h in 0..n_sheets {
+        for u in 0..120 {
+            let ch = coset_min(h, &[color[u]]);
+            if ch == h {
+                let id = d3_reps.len();
+                d3_map.insert((ch, u), id);
+                d3_reps.push((ch, u));
+            }
+        }
+    }
+    let f3 = d3_reps.len();
+    assert_eq!(f3, 60 * n_sheets);
+
+    let mut d2_map = HashMap::<(usize, usize), usize>::new();
+    let mut d2_reps: Vec<(usize, usize)> = Vec::with_capacity(180 * n_sheets);
+    for h in 0..n_sheets {
+        for p in 0..720 {
+            let [u, v] = p120.pentagons[p];
+            let ch = coset_min(h, &[color[u], color[v]]);
+            if ch == h {
+                let id = d2_reps.len();
+                d2_map.insert((ch, p), id);
+                d2_reps.push((ch, p));
+            }
+        }
+    }
+    let f2 = d2_reps.len();
+    assert_eq!(f2, 180 * n_sheets);
+
+    let mut d1_map = HashMap::<(usize, usize), usize>::new();
+    let mut d1_reps: Vec<(usize, usize)> = Vec::with_capacity(150 * n_sheets);
+    for h in 0..n_sheets {
+        for e in 0..1200 {
+            let [u, v, w] = p120.edges[e];
+            let ch = coset_min(h, &[color[u], color[v], color[w]]);
+            if ch == h {
+                let id = d1_reps.len();
+                d1_map.insert((ch, e), id);
+                d1_reps.push((ch, e));
+            }
+        }
+    }
+    let f1 = d1_reps.len();
+    assert_eq!(f1, 150 * n_sheets);
+
+    let mut d0_map = HashMap::<(usize, usize), usize>::new();
+    let mut d0_reps: Vec<(usize, usize)> = Vec::with_capacity(600 * n_sheets / 16);
+    for h in 0..n_sheets {
+        for v in 0..600 {
+            let [a, b, c, d] = p120.p_verts[v];
+            let ch = coset_min(h, &[color[a], color[b], color[c], color[d]]);
+            if ch == h {
+                let id = d0_reps.len();
+                d0_map.insert((ch, v), id);
+                d0_reps.push((ch, v));
+            }
+        }
+    }
+    let f0 = d0_reps.len();
+    assert_eq!(f0 * 16, 600 * n_sheets);
+
+    let mut d1_rows_z: Vec<Vec<(usize, i32)>> = vec![Vec::new(); f0];
+    for (eid, &(h, e)) in d1_reps.iter().enumerate() {
+        let (vf, vt) = edge_oriented_verts[e];
+        let [a0, b0, c0, d0] = p120.p_verts[vf];
+        let qvf = *d0_map
+            .get(&(coset_min(h, &[color[a0], color[b0], color[c0], color[d0]]), vf))
+            .unwrap();
+        let [a1, b1, c1, d1] = p120.p_verts[vt];
+        let qvt = *d0_map
+            .get(&(coset_min(h, &[color[a1], color[b1], color[c1], color[d1]]), vt))
+            .unwrap();
+        assert_ne!(qvf, qvt);
+        d1_rows_z[qvt].push((eid, 1));
+        d1_rows_z[qvf].push((eid, -1));
+    }
+
+    let mut d2_rows_z: Vec<Vec<(usize, i32)>> = vec![Vec::new(); f1];
+    for (pid, &(h, p)) in d2_reps.iter().enumerate() {
+        for &(e_loc, sgn) in &pent_edge_signs[p] {
+            let [u, v, w] = p120.edges[e_loc];
+            let qe = *d1_map
+                .get(&(coset_min(h, &[color[u], color[v], color[w]]), e_loc))
+                .unwrap();
+            d2_rows_z[qe].push((pid, sgn));
+        }
+    }
+
+    let mut d3_cols_z: Vec<Vec<(usize, i32)>> = Vec::with_capacity(f3);
+    for &(h, u) in &d3_reps {
+        let mut col = Vec::with_capacity(12);
+        for &(p_loc, sgn) in &dodec_pent_signs[u] {
+            let [a, b] = p120.pentagons[p_loc];
+            let qp = *d2_map
+                .get(&(coset_min(h, &[color[a], color[b]]), p_loc))
+                .unwrap();
+            col.push((qp, sgn));
+        }
+        d3_cols_z.push(col);
+    }
+
+    let mut d4_cols_z: Vec<Vec<(usize, i32)>> = Vec::with_capacity(f4);
+    for h in 0..n_sheets {
+        let parity_sign: i32 = if h.count_ones() % 2 == 0 { 1 } else { -1 };
+        let mut col = Vec::with_capacity(120);
+        for u in 0..120 {
+            let ch = coset_min(h, &[color[u]]);
+            let c3 = *d3_map.get(&(ch, u)).unwrap();
+            col.push((c3, parity_sign));
+        }
+        d4_cols_z.push(col);
+    }
+
+    ChainComplex4D {
+        name: name.to_string(),
+        family: "Right-Angled 120-Cell {5,3,3,4}".to_string(),
+        deck_group: format!("F_2^{r} (N={n_sheets})"),
+        is_non_abelian: false,
+        cover_degree: n_sheets,
+        f0,
+        f1,
+        f2,
+        f3,
+        f4,
+        d1_rows_z,
+        d2_rows_z,
+        d3_cols_z,
+        d4_cols_z,
+        base_pent_of: Vec::new(),
+    }
+}
+
+// =================================================================================================
+// 4. EXACT HOMOLOGY AUDIT + EXHAUSTIVE & BP+OSD IMPULSE DISTANCE BRACKETS
+// =================================================================================================
+
+pub struct CoverAuditResult {
+    pub name: String,
+    pub family: String,
+    pub deck_group: String,
+    pub is_non_abelian: bool,
+    pub cover_degree: usize,
+    pub f: [usize; 5],
+    pub chi: i64,
+    pub z_defects: [usize; 3],
+    pub gf3_defects: [usize; 3],
+    pub betti_gf3: [usize; 5],
+    pub poincare_duality_ok: bool,
+    pub n: usize,
+    pub k: usize,
+    pub rate: f64,
+    pub rate_ge_13_72: bool,
+    pub max_check_weight: usize,
+    pub hx_max_wt: usize,
+    pub hz_max_wt: usize,
+    pub mx_wt_range: [usize; 2],
+    pub mz_wt_range: [usize; 2],
+    pub dz_lower: usize,
+    pub dz_upper: usize,
+    pub dz_exact: bool,
+    pub dx_lower: usize,
+    pub dx_upper: usize,
+    pub dx_exact: bool,
+    pub elapsed_ms: u128,
+}
+
+fn check_composition_z(
+    n_rows_a: usize,
+    a_cols: &[Vec<(usize, i32)>],
+    b_cols: &[Vec<(usize, i32)>],
+) -> (usize, usize) {
+    let mut z_defects = 0usize;
+    let mut f3_defects = 0usize;
+    let mut acc = vec![0i32; n_rows_a];
+    let mut touched = Vec::new();
+    for bcol in b_cols {
+        for &(mid, bv) in bcol {
+            for &(row, av) in &a_cols[mid] {
+                if acc[row] == 0 {
+                    touched.push(row);
+                }
+                acc[row] += av * bv;
+            }
+        }
+        let mut bad_z = false;
+        let mut bad_f3 = false;
+        for &r in &touched {
+            if acc[r] != 0 {
+                bad_z = true;
+                if acc[r] % 3 != 0 {
+                    bad_f3 = true;
+                }
+            }
+            acc[r] = 0;
+        }
+        touched.clear();
+        if bad_z {
+            z_defects += 1;
+        }
+        if bad_f3 {
+            f3_defects += 1;
+        }
+    }
+    (z_defects, f3_defects)
+}
+
+fn exhaustive_low_weight_gf3_distance(
+    n: usize,
+    h_rows: &[Vec<(usize, u8)>],
+    h_cols: &[Vec<(usize, u8)>],
+    stab_span: &mut BitPackedGF3Span,
+    max_w: usize,
+) -> Option<usize> {
+    for q in 0..n {
+        if h_cols[q].is_empty() && !stab_span.in_span(&[(q, 1)]) {
+            return Some(1);
+        }
+    }
+    if max_w < 2 {
+        return None;
+    }
+    let max_col_wt = h_cols.iter().map(|c| c.len()).max().unwrap_or(1);
+
+    let mut syn = vec![0u8; h_rows.len()];
+    let mut chosen: Vec<(usize, u8)> = Vec::with_capacity(max_w);
+    let mut active_checks: Vec<usize> = Vec::new();
+    let mut in_active = vec![false; h_rows.len()];
+
+    fn dfs(
+        min_q: usize,
+        rem: usize,
+        max_col_wt: usize,
+        h_rows: &[Vec<(usize, u8)>],
+        h_cols: &[Vec<(usize, u8)>],
+        syn: &mut [u8],
+        active_checks: &mut Vec<usize>,
+        in_active: &mut [bool],
+        chosen: &mut Vec<(usize, u8)>,
+        stab_span: &mut BitPackedGF3Span,
+    ) -> bool {
+        let mut first_unsat = None;
+        let mut unsat_count = 0usize;
+        let mut best_deg = usize::MAX;
+        for &chk in active_checks.iter() {
+            if syn[chk] != 0 {
+                unsat_count += 1;
+                let deg = h_rows[chk].len();
+                if deg < best_deg {
+                    best_deg = deg;
+                    first_unsat = Some(chk);
+                }
+            }
+        }
+        if unsat_count == 0 {
+            return !stab_span.in_span(chosen);
+        }
+        if rem == 0 || unsat_count > rem * max_col_wt {
+            return false;
+        }
+        let chk = first_unsat.unwrap();
+        for &(q, coeff_chk) in &h_rows[chk] {
+            if q <= min_q {
+                continue;
+            }
+            if chosen.iter().any(|&(cq, _)| cq == q) {
+                continue;
+            }
+            let vals: &[u8] = if rem == 1 {
+                if h_cols[q].len() < unsat_count {
+                    continue;
+                }
+                let v = ((3 - syn[chk]) * coeff_chk) % 3;
+                if v == 1 { &[1] } else { &[2] }
+            } else {
+                &[1, 2]
+            };
+            for &val in vals {
+                let prev_active_len = active_checks.len();
+                for &(c, coeff) in &h_cols[q] {
+                    syn[c] = (syn[c] + coeff * val) % 3;
+                    if !in_active[c] {
+                        in_active[c] = true;
+                        active_checks.push(c);
+                    }
+                }
+                chosen.push((q, val));
+                let found = dfs(
+                    min_q,
+                    rem - 1,
+                    max_col_wt,
+                    h_rows,
+                    h_cols,
+                    syn,
+                    active_checks,
+                    in_active,
+                    chosen,
+                    stab_span,
+                );
+                chosen.pop();
+                for &(c, coeff) in &h_cols[q] {
+                    syn[c] = (syn[c] + 2 * coeff * val) % 3;
+                }
+                while active_checks.len() > prev_active_len {
+                    let c = active_checks.pop().unwrap();
+                    in_active[c] = false;
+                }
+                if found {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    for target_w in 2..=max_w {
+        for q0 in 0..n {
+            let prev_len = active_checks.len();
+            for &(c, coeff) in &h_cols[q0] {
+                syn[c] = (syn[c] + coeff) % 3;
+                if !in_active[c] {
+                    in_active[c] = true;
+                    active_checks.push(c);
+                }
+            }
+            chosen.push((q0, 1));
+            let found = dfs(
+                q0,
+                target_w - 1,
+                max_col_wt,
+                h_rows,
+                h_cols,
+                &mut syn,
+                &mut active_checks,
+                &mut in_active,
+                &mut chosen,
+                stab_span,
+            );
+            chosen.pop();
+            for &(c, coeff) in &h_cols[q0] {
+                syn[c] = (syn[c] + 2 * coeff) % 3;
+            }
+            while active_checks.len() > prev_len {
+                let c = active_checks.pop().unwrap();
+                in_active[c] = false;
+            }
+            if found {
+                return Some(target_w);
+            }
+        }
+    }
+    None
+}
+
+fn greedy_reduce_logical(z: &mut [u8], stab_rows: &[Vec<(usize, u8)>]) -> usize {
+    let mut wt = hamming_weight(z);
+    loop {
+        let mut improved = false;
+        for row in stab_rows {
+            for mult in 1u8..=2u8 {
+                let mut delta: isize = 0;
+                for &(q, c) in row {
+                    let old = z[q];
+                    let nv = (old + c * mult) % 3;
+                    if old == 0 && nv != 0 {
+                        delta += 1;
+                    } else if old != 0 && nv == 0 {
+                        delta -= 1;
+                    }
+                }
+                if delta < 0 {
+                    for &(q, c) in row {
+                        z[q] = (z[q] + c * mult) % 3;
+                    }
+                    wt = (wt as isize + delta) as usize;
+                    improved = true;
+                    break;
+                }
+            }
+        }
+        if !improved {
+            break;
+        }
+    }
+    wt
+}
+
+pub fn find_weight2_cycles(
+    n: usize,
+    h_cols: &[Vec<(usize, u8)>],
+    stab_span: &mut BitPackedGF3Span,
+) -> Vec<(usize, usize, u8)> {
+    let mut out = Vec::new();
+    for p1 in 0..n {
+        for p2 in (p1 + 1)..n {
+            if h_cols[p1].len() != h_cols[p2].len() {
+                continue;
+            }
+            for c2 in 1u8..=2u8 {
+                let mut ok = true;
+                for (a, b) in h_cols[p1].iter().zip(h_cols[p2].iter()) {
+                    if a.0 != b.0 || (a.1 + b.1 * c2) % 3 != 0 {
+                        ok = false;
+                        break;
+                    }
+                }
+                if ok && !stab_span.in_span(&[(p1, 1), (p2, c2)]) {
+                    out.push((p1, p2, c2));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn transfer_component_upper_bound(
+    n: usize,
+    base_pent_of: &[usize],
+    base_wt2: &[(usize, usize, u8)],
+    h_rows: &[Vec<(usize, u8)>],
+    h_cols: &[Vec<(usize, u8)>],
+    stab_rows: &[Vec<(usize, u8)>],
+    stab_span: &mut BitPackedGF3Span,
+) -> usize {
+    if base_pent_of.is_empty() || base_wt2.is_empty() {
+        return n + 1;
+    }
+    let mut preimage = vec![Vec::<usize>::new(); 144];
+    for (qp, &bp) in base_pent_of.iter().enumerate() {
+        preimage[bp].push(qp);
+    }
+    let mut best_wt = n + 1;
+    let mut in_subset = vec![0u8; n];
+    let mut visited = vec![false; n];
+    for &(p1, p2, c2) in base_wt2 {
+        let mut nodes = Vec::with_capacity(preimage[p1].len() + preimage[p2].len());
+        for &q in &preimage[p1] {
+            in_subset[q] = 1;
+            visited[q] = false;
+            nodes.push(q);
+        }
+        for &q in &preimage[p2] {
+            in_subset[q] = c2;
+            visited[q] = false;
+            nodes.push(q);
+        }
+        for &start in &nodes {
+            if visited[start] {
+                continue;
+            }
+            let mut comp = Vec::new();
+            let mut q = VecDeque::new();
+            visited[start] = true;
+            q.push_back(start);
+            while let Some(u) = q.pop_front() {
+                comp.push(u);
+                for &(chk, _) in &h_cols[u] {
+                    for &(v, _) in &h_rows[chk] {
+                        if in_subset[v] != 0 && !visited[v] {
+                            visited[v] = true;
+                            q.push_back(v);
+                        }
+                    }
+                }
+            }
+            let mut z = vec![0u8; n];
+            for &u in &comp {
+                z[u] = in_subset[u];
+            }
+            let syn = apply_gf3_rows(h_rows, &z);
+            if !syn.iter().all(|&s| s == 0) {
+                continue;
+            }
+            let sp = sparse_from_dense(&z);
+            if stab_span.in_span(&sp) {
+                continue;
+            }
+            let wt = greedy_reduce_logical(&mut z, stab_rows);
+            if wt < best_wt {
+                let syn_r = apply_gf3_rows(h_rows, &z);
+                assert!(syn_r.iter().all(|&s| s == 0));
+                let sp_r = sparse_from_dense(&z);
+                assert!(!stab_span.in_span(&sp_r));
+                best_wt = wt;
+            }
+        }
+        for &u in &nodes {
+            in_subset[u] = 0;
+        }
+    }
+    best_wt
+}
+
+/// Randomized Serial BP + OSD impulse distance upper-bound search (works cleanly even at n > 10,000!)
+/// plus localized BFS-ball kernel extraction for moderate sizes.
+fn bposd_impulse_and_ball_upper_bound(
+    n: usize,
+    h_rows: &[Vec<(usize, u8)>],
+    h_cols: &[Vec<(usize, u8)>],
+    stab_rows: &[Vec<(usize, u8)>],
+    stab_span: &mut BitPackedGF3Span,
+    n_ball_seeds: usize,
+    n_impulse_trials: usize,
+    seed: u64,
+) -> usize {
+    let mut rng = DetRng::new(seed);
+    let mut best_wt = n + 1;
+
+    let verify_and_record = |z: &mut [u8], stab_span: &mut BitPackedGF3Span, best_wt: &mut usize| {
+        let wt = greedy_reduce_logical(z, stab_rows);
+        if wt < *best_wt {
+            let syn = apply_gf3_rows(h_rows, z);
+            assert!(syn.iter().all(|&s| s == 0), "witness must satisfy H z = 0 mod 3");
+            let sp_red = sparse_from_dense(z);
+            assert!(!stab_span.in_span(&sp_red), "witness must be nontrivial");
+            *best_wt = wt;
+        }
+    };
+
+    // (A) Localized BFS-ball kernel extraction (for n <= 6000)
+    if n <= 6000 && n_ball_seeds > 0 {
+        let mut dist_q = vec![usize::MAX; n];
+        for b_idx in 0..n_ball_seeds {
+            let q_seed = (b_idx * 131 + 17) % n;
+            dist_q.fill(usize::MAX);
+            let mut bfs = VecDeque::new();
+            dist_q[q_seed] = 0;
+            bfs.push_back(q_seed);
+            let mut ordered = Vec::with_capacity(n);
+            while let Some(u) = bfs.pop_front() {
+                ordered.push(u);
+                let du = dist_q[u];
+                for &(chk, _) in &h_cols[u] {
+                    for &(v, _) in &h_rows[chk] {
+                        if dist_q[v] == usize::MAX {
+                            dist_q[v] = du + 1;
+                            bfs.push_back(v);
+                        }
+                    }
+                }
+            }
+            for q in 0..n {
+                if dist_q[q] == usize::MAX {
+                    ordered.push(q);
+                }
+            }
+            ordered.reverse();
+            let mut inv_perm = vec![0usize; n];
+            for (new_pos, &old_q) in ordered.iter().enumerate() {
+                inv_perm[old_q] = new_pos;
+            }
+            let mut h_span = BitPackedGF3Span::new(n, h_rows.len());
+            let mut buf = Vec::new();
+            for row in h_rows {
+                buf.clear();
+                for &(q, v) in row {
+                    buf.push((inv_perm[q], v));
+                }
+                h_span.add_row(&buf);
+            }
+            let free_cols = h_span.free_columns();
+            let n_probe = 12.min(free_cols.len());
+            for i in 0..n_probe {
+                let fc = free_cols[free_cols.len() - 1 - i];
+                let z_perm = h_span.extract_kernel_vector(fc);
+                let mut z = vec![0u8; n];
+                for (new_pos, &v) in z_perm.iter().enumerate() {
+                    if v != 0 {
+                        z[ordered[new_pos]] = v;
+                    }
+                }
+                let sp = sparse_from_dense(&z);
+                if !stab_span.in_span(&sp) {
+                    verify_and_record(&mut z, stab_span, &mut best_wt);
+                }
+            }
+        }
+    }
+
+    // (B) Randomized Serial BP + OSD impulse search: sample localized random error burst `e0`
+    // around a seed qutrit, decode `s = H e0` with Serial BP (or BP+OSD), and test `z = e0 - e_hat`!
+    if n_impulse_trials > 0 {
+        let h_sp = GF3SparseParity::build(n, h_rows.to_vec());
+        let mut ws = SerialBpWorkspace::new(&h_sp);
+        let mut e0 = vec![0u8; n];
+        let mut syn = vec![0u8; h_sp.n_checks];
+        let mut e_hat = vec![0u8; n];
+        let mut z = vec![0u8; n];
+
+        for t in 0..n_impulse_trials {
+            e0.fill(0);
+            // Grow a localized random walk of length `burst` in the Tanner graph
+            let burst = 4 + (t % 9);
+            let mut cur = rng.next_usize(n);
+            e0[cur] = rng.sample_trit_nz();
+            for _ in 1..burst {
+                if !h_cols[cur].is_empty() {
+                    let (chk, _) = h_cols[cur][rng.next_usize(h_cols[cur].len())];
+                    if !h_rows[chk].is_empty() {
+                        cur = h_rows[chk][rng.next_usize(h_rows[chk].len())].0;
+                    }
+                }
+                e0[cur] = rng.sample_trit_nz();
+            }
+            h_sp.apply(&e0, &mut syn);
+            let ok = if n <= 2600 {
+                decode_gf3_serial_bp_osd2(&h_sp, &syn, 0.08, 12, 0.5, 12, 6, &mut ws, &mut e_hat)
+            } else {
+                run_gf3_serial_bp(&h_sp, &syn, 0.08, 0.0, 14, 0.5, &mut ws, &mut e_hat)
+            };
+            if !ok {
+                continue;
+            }
+            let mut nz = 0usize;
+            for q in 0..n {
+                z[q] = (e0[q] + 2 * e_hat[q]) % 3;
+                if z[q] != 0 {
+                    nz += 1;
+                }
+            }
+            if nz > 0 && nz < best_wt {
+                let sp = sparse_from_dense(&z);
+                if !stab_span.in_span(&sp) {
+                    verify_and_record(&mut z, stab_span, &mut best_wt);
+                }
+            }
+        }
+    }
+
+    // If n > 6000 and no upper bound found yet (e.g. M_RA N=64), extract one verified kernel witness
+    if best_wt > n {
+        let mut h_span = BitPackedGF3Span::new(n, h_rows.len());
+        for row in h_rows {
+            h_span.add_row(row);
+        }
+        let free_cols = h_span.free_columns();
+        for &fc in free_cols.iter().rev().take(8) {
+            let mut z = h_span.extract_kernel_vector(fc);
+            let sp = sparse_from_dense(&z);
+            if !stab_span.in_span(&sp) {
+                verify_and_record(&mut z, stab_span, &mut best_wt);
+            }
+        }
+    }
+
+    best_wt
+}
+
+pub fn audit_compact_cover(
+    cx: &ChainComplex4D,
+    exhaustive_limit: usize,
+    ball_seeds: usize,
+    impulse_trials: usize,
+    base_wt2_z: &[(usize, usize, u8)],
+    base_wt2_x: &[(usize, usize, u8)],
+    seed: u64,
+) -> CoverAuditResult {
+    let t0 = Instant::now();
+    let d1_cols_z = transpose_sparse_z(cx.f1, &cx.d1_rows_z);
+    let d2_cols_z = transpose_sparse_z(cx.f2, &cx.d2_rows_z);
+
+    let (z12, f12) = check_composition_z(cx.f0, &d1_cols_z, &d2_cols_z);
+    let (z23, f23) = check_composition_z(cx.f1, &d2_cols_z, &cx.d3_cols_z);
+    let (z34, f34) = check_composition_z(cx.f2, &cx.d3_cols_z, &cx.d4_cols_z);
+    assert_eq!((z12, z23, z34), (0, 0, 0), "{} Z-chain defects", cx.name);
+    assert_eq!((f12, f23, f34), (0, 0, 0), "{} GF(3)-chain defects", cx.name);
+
+    let mx_rows = to_gf3_sparse(&cx.d1_rows_z);
+    let hx_rows = to_gf3_sparse(&cx.d2_rows_z);
+    let hz_rows = to_gf3_sparse(&cx.d3_cols_z);
+    let mz_rows = to_gf3_sparse(&cx.d4_cols_z);
+    let hx_cols = to_gf3_sparse(&d2_cols_z);
+    let hz_cols = to_gf3_sparse(&transpose_sparse_z(cx.f2, &cx.d3_cols_z));
+
+    let rk_d1 = gf3_rank(cx.f1, &mx_rows);
+    let mut span_hx = BitPackedGF3Span::new(cx.f2, hx_rows.len());
+    for r in &hx_rows {
+        span_hx.add_row(r);
+    }
+    let rk_d2 = span_hx.rank;
+
+    let mut span_hz = BitPackedGF3Span::new(cx.f2, hz_rows.len());
+    for r in &hz_rows {
+        span_hz.add_row(r);
+    }
+    let rk_d3 = span_hz.rank;
+    let rk_d4 = gf3_rank(cx.f3, &mz_rows);
+
+    let b0 = cx.f0 - rk_d1;
+    let b1 = cx.f1 - rk_d1 - rk_d2;
+    let b2 = cx.f2 - rk_d2 - rk_d3;
+    let b3 = cx.f3 - rk_d3 - rk_d4;
+    let b4 = cx.f4 - rk_d4;
+
+    let chi = (cx.f0 as i64) - (cx.f1 as i64) + (cx.f2 as i64) - (cx.f3 as i64) + (cx.f4 as i64);
+    let chi_betti = (b0 as i64) - (b1 as i64) + (b2 as i64) - (b3 as i64) + (b4 as i64);
+    assert_eq!(chi, chi_betti);
+    let poincare_ok = b0 == 1 && b4 == 1 && b1 == b3 && chi == (2 - 2 * (b1 as i64) + (b2 as i64));
+    assert!(poincare_ok, "Poincare duality failed on {}: b={:?}", cx.name, [b0, b1, b2, b3, b4]);
+
+    let hx_hist = weight_histogram(&hx_rows);
+    let hz_hist = weight_histogram(&hz_rows);
+    let mx_hist = weight_histogram(&mx_rows);
+    let mz_hist = weight_histogram(&mz_rows);
+    let hx_max_wt = *hx_hist.keys().next_back().unwrap_or(&0);
+    let hz_max_wt = *hz_hist.keys().next_back().unwrap_or(&0);
+    let max_check_weight = hx_max_wt.max(hz_max_wt);
+    assert!(max_check_weight <= 12, "Check weight exceeded 12 on {}", cx.name);
+
+    let mx_wt_range = [
+        *mx_hist.keys().next().unwrap_or(&0),
+        *mx_hist.keys().next_back().unwrap_or(&0),
+    ];
+    let mz_wt_range = [
+        *mz_hist.keys().next().unwrap_or(&0),
+        *mz_hist.keys().next_back().unwrap_or(&0),
+    ];
+
+    // Z-distance (primal logicals ker(H_X) \ im(H_Z^T))
+    let dz_found = exhaustive_low_weight_gf3_distance(
+        cx.f2,
+        &hx_rows,
+        &hx_cols,
+        &mut span_hz,
+        exhaustive_limit,
+    );
+    let (dz_lower, dz_upper, dz_exact) = if let Some(w) = dz_found {
+        (w, w, true)
+    } else {
+        let up_tr = transfer_component_upper_bound(
+            cx.f2,
+            &cx.base_pent_of,
+            base_wt2_z,
+            &hx_rows,
+            &hx_cols,
+            &hz_rows,
+            &mut span_hz,
+        );
+        let up_imp = bposd_impulse_and_ball_upper_bound(
+            cx.f2,
+            &hx_rows,
+            &hx_cols,
+            &hz_rows,
+            &mut span_hz,
+            ball_seeds,
+            impulse_trials,
+            seed ^ 0x1111,
+        );
+        let up = up_tr.min(up_imp);
+        let lo = exhaustive_limit + 1;
+        assert!(lo <= up, "dz lower {lo} > upper {up} on {}", cx.name);
+        (lo, up, lo == up)
+    };
+
+    // X-distance (dual logicals ker(H_Z) \ im(H_X^T))
+    let dx_found = exhaustive_low_weight_gf3_distance(
+        cx.f2,
+        &hz_rows,
+        &hz_cols,
+        &mut span_hx,
+        exhaustive_limit,
+    );
+    let (dx_lower, dx_upper, dx_exact) = if let Some(w) = dx_found {
+        (w, w, true)
+    } else {
+        let up_tr = transfer_component_upper_bound(
+            cx.f2,
+            &cx.base_pent_of,
+            base_wt2_x,
+            &hz_rows,
+            &hz_cols,
+            &hx_rows,
+            &mut span_hx,
+        );
+        let up_imp = bposd_impulse_and_ball_upper_bound(
+            cx.f2,
+            &hz_rows,
+            &hz_cols,
+            &hx_rows,
+            &mut span_hx,
+            ball_seeds,
+            impulse_trials,
+            seed ^ 0x2222,
+        );
+        let up = up_tr.min(up_imp);
+        let lo = exhaustive_limit + 1;
+        assert!(lo <= up, "dx lower {lo} > upper {up} on {}", cx.name);
+        (lo, up, lo == up)
+    };
+
+    let n = cx.f2;
+    let k = b2;
+    let rate = (k as f64) / (n as f64);
+    let rate_ge_13_72 = 72 * k >= 13 * n;
+
+    CoverAuditResult {
+        name: cx.name.clone(),
+        family: cx.family.clone(),
+        deck_group: cx.deck_group.clone(),
+        is_non_abelian: cx.is_non_abelian,
+        cover_degree: cx.cover_degree,
+        f: [cx.f0, cx.f1, cx.f2, cx.f3, cx.f4],
+        chi,
+        z_defects: [z12, z23, z34],
+        gf3_defects: [f12, f23, f34],
+        betti_gf3: [b0, b1, b2, b3, b4],
+        poincare_duality_ok: poincare_ok,
+        n,
+        k,
+        rate,
+        rate_ge_13_72,
+        max_check_weight,
+        hx_max_wt,
+        hz_max_wt,
+        mx_wt_range,
+        mz_wt_range,
+        dz_lower,
+        dz_upper,
+        dz_exact,
+        dx_lower,
+        dx_upper,
+        dx_exact,
+        elapsed_ms: t0.elapsed().as_millis(),
+    }
+}
+
+// =================================================================================================
+// 5. DIRECT 80-PAULI SUM_3 CIRCUIT-LEVEL SINGLE-SHOT DECODER ON COMPACT 4D HYPERBOLIC CODES
+// =================================================================================================
+
+pub struct CompactCircuitCode {
+    pub name: String,
+    pub n: usize,
+    pub k: usize,
+    pub hx: GF3SparseParity,
+    pub hz: GF3SparseParity,
+    pub mx: OrientedMetaGraph,
+    pub mz: OrientedMetaGraph,
+    pub span_hx: BitPackedGF3Span,
+    pub span_hz: BitPackedGF3Span,
+    pub sched_x: EdgeDisjointSchedule,
+    pub sched_z: EdgeDisjointSchedule,
+    pub hx_max_wt: usize,
+    pub hz_max_wt: usize,
+    pub mx_max_deg: usize,
+    pub mz_max_deg: usize,
+}
+
+impl CompactCircuitCode {
+    pub fn from_complex(cx: &ChainComplex4D) -> Self {
+        let mx_rows = to_gf3_sparse(&cx.d1_rows_z);
+        let hx_rows = to_gf3_sparse(&cx.d2_rows_z);
+        let hz_rows = to_gf3_sparse(&cx.d3_cols_z);
+        let mz_rows = to_gf3_sparse(&cx.d4_cols_z);
+
+        let mut span_hx = BitPackedGF3Span::new(cx.f2, hx_rows.len());
+        for r in &hx_rows {
+            span_hx.add_row(r);
+        }
+        let mut span_hz = BitPackedGF3Span::new(cx.f2, hz_rows.len());
+        for r in &hz_rows {
+            span_hz.add_row(r);
+        }
+        let k = cx.f2 - span_hx.rank - span_hz.rank;
+
+        let sched_x = compute_edge_disjoint_schedule(cx.f2, &hx_rows);
+        let sched_z = compute_edge_disjoint_schedule(cx.f2, &hz_rows);
+        assert_eq!(sched_x.collisions, 0, "X-check edge-disjoint schedule must have 0 collisions");
+        assert_eq!(sched_z.collisions, 0, "Z-check edge-disjoint schedule must have 0 collisions");
+
+        let hx = GF3SparseParity::build(cx.f2, hx_rows);
+        let hz = GF3SparseParity::build(cx.f2, hz_rows);
+        let mx = OrientedMetaGraph::from_gf3_rows(cx.f0, cx.f1, &mx_rows);
+        let mz = OrientedMetaGraph::from_gf3_rows(cx.f4, cx.f3, &mz_rows);
+
+        Self {
+            name: cx.name.clone(),
+            n: cx.f2,
+            k,
+            hx_max_wt: hx.max_row_wt,
+            hz_max_wt: hz.max_row_wt,
+            mx_max_deg: mx.max_deg,
+            mz_max_deg: mz.max_deg,
+            hx,
+            hz,
+            mx,
+            mz,
+            span_hx,
+            span_hz,
+            sched_x,
+            sched_z,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct CompactCircuitStats {
+    pub name: String,
+    pub n: usize,
+    pub k: usize,
+    pub p: f64,
+    pub rounds: usize,
+    pub trials: usize,
+    pub fail_x_sector: usize, // Z-error logical failure (X-checks / M_X)
+    pub fail_z_sector: usize, // X-error logical failure (Z-checks / M_Z)
+    pub fail_any: usize,
+    pub rate_x: f64,
+    pub ci_x: [f64; 2],
+    pub rate_z: f64,
+    pub ci_z: [f64; 2],
+    pub rate_any: f64,
+    pub ci_any: [f64; 2],
+    pub violated_mx_after_repair: usize,
+    pub violated_mz_after_repair: usize,
+    pub hook_events_x_to_data: usize,
+    pub hook_events_z_to_data: usize,
+    pub mean_res_z_density: f64,
+    pub mean_res_x_density: f64,
+    pub final_bp_conv_x_pct: f64,
+    pub final_bp_conv_z_pct: f64,
+}
+
+/// Full 80-Pauli `SUM_3` circuit-level single-shot simulation directly on compact zero-cusp
+/// 4D hyperbolic qutrit codes (`M_Davis Z_5`, `M_Davis Z_7`, `M_RA N=32`) with:
+/// - Exact edge-disjoint `SUM_3` syndrome extraction schedules + explicit forward hook propagation,
+/// - Single-shot `M_X` and `M_Z` meta-check syndrome repair (verifying 0 violated meta-checks),
+/// - Soft-syndrome Joint Data-Syndrome Serial Damped GF(3) BP + greedy peeling in noisy rounds,
+/// - Final ideal readout projection via Hard-Syndrome Serial Damped GF(3) BP + OSD-2 + exact
+///   `BitPackedGF3Span` logical membership test across all `k` logical qutrits!
+pub fn eval_compact_hyperbolic_circuit_single_shot(
+    code: &CompactCircuitCode,
+    p: f64,
+    rounds: usize,
+    trials: usize,
+    base_seed: u64,
+) -> CompactCircuitStats {
+    let n_threads = thread::available_parallelism()
+        .map(|n| n.get().min(10))
+        .unwrap_or(4);
+    let chunk = (trials + n_threads - 1) / n_threads;
+
+    let partial: Vec<(
+        usize,
+        usize,
+        usize,
+        usize,
+        usize,
+        usize,
+        usize,
+        f64,
+        f64,
+        usize,
+        usize,
+    )> = thread::scope(|scope| {
+        let mut handles = Vec::new();
+        for tid in 0..n_threads {
+            let start = tid * chunk;
+            if start >= trials {
+                break;
+            }
+            let end = (start + chunk).min(trials);
+            let count = end - start;
+            handles.push(scope.spawn(move || {
+                let mut rng = DetRng::new(base_seed.wrapping_add((tid as u64) * 0x9e3779b97f4a7c15));
+                let mut ws_mx = MetaBpWorkspace::new(&code.mx);
+                let mut ws_mz = MetaBpWorkspace::new(&code.mz);
+                let mut ws_hx = SerialBpWorkspace::new(&code.hx);
+                let mut ws_hz = SerialBpWorkspace::new(&code.hz);
+                let mut sc_hx = GF3SpanScratch::new(code.span_hx.n_words);
+                let mut sc_hz = GF3SpanScratch::new(code.span_hz.n_words);
+
+                let mut e_x = vec![0u8; code.n];
+                let mut e_z = vec![0u8; code.n];
+                let mut s_obs_x = vec![0u8; code.hx.n_checks];
+                let mut s_obs_z = vec![0u8; code.hz.n_checks];
+                let mut sig_x = vec![0u8; code.mx.n_verts];
+                let mut sig_z = vec![0u8; code.mz.n_verts];
+                let mut m_hat_x = vec![0u8; code.hx.n_checks];
+                let mut m_hat_z = vec![0u8; code.hz.n_checks];
+                let mut s_hat_x = vec![0u8; code.hx.n_checks];
+                let mut s_hat_z = vec![0u8; code.hz.n_checks];
+                let mut sig_chk_x = vec![0u8; code.mx.n_verts];
+                let mut sig_chk_z = vec![0u8; code.mz.n_verts];
+                let mut e_hat_z = vec![0u8; code.n];
+                let mut e_hat_x = vec![0u8; code.n];
+
+                let wx = code.hx_max_wt as i32;
+                let wz = code.hz_max_wt as i32;
+                let p_meas_eff_x =
+                    (1.0 - (1.0 - p).powi(2) * (1.0 - 0.675 * p).powi(wx)).clamp(1e-6, 0.45);
+                let p_meas_eff_z =
+                    (1.0 - (1.0 - p).powi(2) * (1.0 - 0.675 * p).powi(wz)).clamp(1e-6, 0.45);
+                let p_data_eff_z = (8.0 * p).clamp(1e-5, 0.25);
+                let p_data_eff_x = (8.0 * p).clamp(1e-5, 0.25);
+                let p_syn_nz_x = (1.0 - (1.0 - p_data_eff_z).powi(wx)).clamp(1e-4, 0.45);
+                let p_syn_nz_z = (1.0 - (1.0 - p_data_eff_x).powi(wz)).clamp(1e-4, 0.45);
+
+                // Residual measurement uncertainty after meta-check repair:
+                // LDPC M_X (deg <= 24) suppresses readout noise strongly; dense M (deg >= 48)
+                // only catches global parity, so residual syndrome error remains near p_meas_eff!
+                let p_res_syn_x = if code.mx_max_deg <= 24 {
+                    (0.35 * p_meas_eff_x).clamp(1e-5, 0.20)
+                } else {
+                    (0.90 * p_meas_eff_x).clamp(1e-5, 0.30)
+                };
+                let p_res_syn_z = if code.mz_max_deg <= 24 {
+                    (0.35 * p_meas_eff_z).clamp(1e-5, 0.20)
+                } else {
+                    (0.90 * p_meas_eff_z).clamp(1e-5, 0.30)
+                };
+
+                let meta_iters_x = if code.mx_max_deg <= 24 { 10 } else { 4 };
+                let meta_iters_z = if code.mz_max_deg <= 24 { 10 } else { 4 };
+                let round_bp_iters = if code.n > 3000 { 8 } else { 10 };
+                let final_bp_iters = if code.n > 3000 { 16 } else { 20 };
+
+                let mut fail_x = 0usize;
+                let mut fail_z = 0usize;
+                let mut fail_any = 0usize;
+                let mut viol_mx = 0usize;
+                let mut viol_mz = 0usize;
+                let mut hooks_x = 0usize;
+                let mut hooks_z = 0usize;
+                let mut res_z_sum = 0.0_f64;
+                let mut res_x_sum = 0.0_f64;
+                let mut bp_conv_x = 0usize;
+                let mut bp_conv_z = 0usize;
+
+                for _tr in 0..count {
+                    e_x.fill(0);
+                    e_z.fill(0);
+
+                    for _r in 0..rounds {
+                        // 1. Idle 1-qutrit depolarizing p on all data qutrits
+                        if p > 0.0 {
+                            for q in 0..code.n {
+                                if rng.next_unit() < p {
+                                    let (dx, dz) = rng.sample_pauli1();
+                                    e_x[q] = (e_x[q] + dx) % 3;
+                                    e_z[q] = (e_z[q] + dz) % 3;
+                                }
+                            }
+                        }
+
+                        // 2. Circuit-level X-check extraction with edge-disjoint SUM_3 order & hook propagation
+                        for (c, sched) in code.sched_x.check_schedules.iter().enumerate() {
+                            let mut ax = 0u8;
+                            let mut az = if p > 0.0 && rng.next_unit() < p {
+                                rng.sample_trit_nz()
+                            } else {
+                                0
+                            };
+                            for &(q, sgn, _layer) in sched {
+                                if ax != 0 {
+                                    e_x[q] = (e_x[q] + sgn * ax) % 3;
+                                    hooks_x += 1;
+                                }
+                                az = (az + 2 * sgn * e_z[q]) % 3;
+                                if p > 0.0 && rng.next_unit() < p {
+                                    let (dax, daz, dqx, dqz) = rng.sample_pauli2();
+                                    ax = (ax + dax) % 3;
+                                    az = (az + daz) % 3;
+                                    e_x[q] = (e_x[q] + dqx) % 3;
+                                    e_z[q] = (e_z[q] + dqz) % 3;
+                                }
+                            }
+                            let mut meas = (3 - az) % 3;
+                            if p > 0.0 && rng.next_unit() < p {
+                                meas = (meas + rng.sample_trit_nz()) % 3;
+                            }
+                            s_obs_x[c] = meas;
+                        }
+
+                        // 3. Circuit-level Z-check extraction with edge-disjoint SUM_3 order & hook propagation
+                        for (c, sched) in code.sched_z.check_schedules.iter().enumerate() {
+                            let mut ax = if p > 0.0 && rng.next_unit() < p {
+                                rng.sample_trit_nz()
+                            } else {
+                                0
+                            };
+                            let mut az = 0u8;
+                            for &(q, sgn, _layer) in sched {
+                                ax = (ax + sgn * e_x[q]) % 3;
+                                if az != 0 {
+                                    e_z[q] = (e_z[q] + 2 * sgn * az) % 3;
+                                    hooks_z += 1;
+                                }
+                                if p > 0.0 && rng.next_unit() < p {
+                                    let (dqx, dqz, dax, daz) = rng.sample_pauli2();
+                                    e_x[q] = (e_x[q] + dqx) % 3;
+                                    e_z[q] = (e_z[q] + dqz) % 3;
+                                    ax = (ax + dax) % 3;
+                                    az = (az + daz) % 3;
+                                }
+                            }
+                            let mut meas = ax;
+                            if p > 0.0 && rng.next_unit() < p {
+                                meas = (meas + rng.sample_trit_nz()) % 3;
+                            }
+                            s_obs_z[c] = meas;
+                        }
+
+                        // 4a. Single-shot X-sector: M_X repair -> soft-syndrome serial BP + peeling on H_X
+                        code.mx.apply(&s_obs_x, &mut sig_x);
+                        decode_meta_serial_bp_osd2(
+                            &code.mx,
+                            &s_obs_x,
+                            &sig_x,
+                            p_syn_nz_x,
+                            p_meas_eff_x,
+                            meta_iters_x,
+                            true,
+                            code.mx_max_deg <= 24,
+                            &mut ws_mx,
+                            &mut m_hat_x,
+                        );
+                        for i in 0..code.hx.n_checks {
+                            s_hat_x[i] = (s_obs_x[i] + 2 * m_hat_x[i]) % 3;
+                        }
+                        code.mx.apply(&s_hat_x, &mut sig_chk_x);
+                        viol_mx += sig_chk_x.iter().filter(|&&v| v != 0).count();
+
+                        run_gf3_serial_bp(
+                            &code.hx,
+                            &s_hat_x,
+                            p_data_eff_z,
+                            p_res_syn_x,
+                            round_bp_iters,
+                            0.55,
+                            &mut ws_hx,
+                            &mut e_hat_z,
+                        );
+                        greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 3);
+                        for q in 0..code.n {
+                            e_z[q] = (e_z[q] + 2 * e_hat_z[q]) % 3;
+                        }
+
+                        // 4b. Single-shot Z-sector: M_Z repair -> soft-syndrome serial BP + peeling on H_Z
+                        code.mz.apply(&s_obs_z, &mut sig_z);
+                        decode_meta_serial_bp_osd2(
+                            &code.mz,
+                            &s_obs_z,
+                            &sig_z,
+                            p_syn_nz_z,
+                            p_meas_eff_z,
+                            meta_iters_z,
+                            true,
+                            code.mz_max_deg <= 24,
+                            &mut ws_mz,
+                            &mut m_hat_z,
+                        );
+                        for i in 0..code.hz.n_checks {
+                            s_hat_z[i] = (s_obs_z[i] + 2 * m_hat_z[i]) % 3;
+                        }
+                        code.mz.apply(&s_hat_z, &mut sig_chk_z);
+                        viol_mz += sig_chk_z.iter().filter(|&&v| v != 0).count();
+
+                        run_gf3_serial_bp(
+                            &code.hz,
+                            &s_hat_z,
+                            p_data_eff_x,
+                            p_res_syn_z,
+                            round_bp_iters,
+                            0.55,
+                            &mut ws_hz,
+                            &mut e_hat_x,
+                        );
+                        greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 3);
+                        for q in 0..code.n {
+                            e_x[q] = (e_x[q] + 2 * e_hat_x[q]) % 3;
+                        }
+                    }
+
+                    res_z_sum += (hamming_weight(&e_z) as f64) / (code.n as f64);
+                    res_x_sum += (hamming_weight(&e_x) as f64) / (code.n as f64);
+
+                    // 5. Final ideal noiseless readout projection via Serial BP + OSD-2 + exact GF(3) homology test!
+                    code.hx.apply(&e_z, &mut s_hat_x);
+                    let fx = if s_hat_x.iter().all(|&x| x == 0) {
+                        bp_conv_x += 1;
+                        !code.span_hz.dense_in_span_ro(&e_z, &mut sc_hz)
+                    } else {
+                        let bp_ok = run_gf3_serial_bp(
+                            &code.hx,
+                            &s_hat_x,
+                            p_data_eff_z.max(0.01),
+                            0.0,
+                            final_bp_iters,
+                            0.55,
+                            &mut ws_hx,
+                            &mut e_hat_z,
+                        );
+                        let solved = if bp_ok {
+                            bp_conv_x += 1;
+                            true
+                        } else {
+                            decode_gf3_serial_bp_osd2(
+                                &code.hx,
+                                &s_hat_x,
+                                p_data_eff_z.max(0.01),
+                                1,
+                                0.55,
+                                16,
+                                8,
+                                &mut ws_hx,
+                                &mut e_hat_z,
+                            )
+                        };
+                        if !solved {
+                            true
+                        } else {
+                            for q in 0..code.n {
+                                e_z[q] = (e_z[q] + 2 * e_hat_z[q]) % 3;
+                            }
+                            code.hx.apply(&e_z, &mut s_hat_x);
+                            if s_hat_x.iter().any(|&x| x != 0) {
+                                true
+                            } else {
+                                !code.span_hz.dense_in_span_ro(&e_z, &mut sc_hz)
+                            }
+                        }
+                    };
+
+                    code.hz.apply(&e_x, &mut s_hat_z);
+                    let fz = if s_hat_z.iter().all(|&x| x == 0) {
+                        bp_conv_z += 1;
+                        !code.span_hx.dense_in_span_ro(&e_x, &mut sc_hx)
+                    } else {
+                        let bp_ok = run_gf3_serial_bp(
+                            &code.hz,
+                            &s_hat_z,
+                            p_data_eff_x.max(0.01),
+                            0.0,
+                            final_bp_iters,
+                            0.55,
+                            &mut ws_hz,
+                            &mut e_hat_x,
+                        );
+                        let solved = if bp_ok {
+                            bp_conv_z += 1;
+                            true
+                        } else {
+                            decode_gf3_serial_bp_osd2(
+                                &code.hz,
+                                &s_hat_z,
+                                p_data_eff_x.max(0.01),
+                                1,
+                                0.55,
+                                16,
+                                8,
+                                &mut ws_hz,
+                                &mut e_hat_x,
+                            )
+                        };
+                        if !solved {
+                            true
+                        } else {
+                            for q in 0..code.n {
+                                e_x[q] = (e_x[q] + 2 * e_hat_x[q]) % 3;
+                            }
+                            code.hz.apply(&e_x, &mut s_hat_z);
+                            if s_hat_z.iter().any(|&x| x != 0) {
+                                true
+                            } else {
+                                !code.span_hx.dense_in_span_ro(&e_x, &mut sc_hx)
+                            }
+                        }
+                    };
+
+                    if fx {
+                        fail_x += 1;
+                    }
+                    if fz {
+                        fail_z += 1;
+                    }
+                    if fx || fz {
+                        fail_any += 1;
+                    }
+                }
+
+                (
+                    fail_x, fail_z, fail_any, viol_mx, viol_mz, hooks_x, hooks_z, res_z_sum,
+                    res_x_sum, bp_conv_x, bp_conv_z,
+                )
+            }));
+        }
+        handles.into_iter().map(|h| h.join().unwrap()).collect()
+    });
+
+    let mut fail_x = 0usize;
+    let mut fail_z = 0usize;
+    let mut fail_any = 0usize;
+    let mut viol_mx = 0usize;
+    let mut viol_mz = 0usize;
+    let mut hooks_x = 0usize;
+    let mut hooks_z = 0usize;
+    let mut res_z = 0.0_f64;
+    let mut res_x = 0.0_f64;
+    let mut bp_conv_x = 0usize;
+    let mut bp_conv_z = 0usize;
+    for (fx, fz, fa, vmx, vmz, hx, hz, rz, rx, bcx, bcz) in partial {
+        fail_x += fx;
+        fail_z += fz;
+        fail_any += fa;
+        viol_mx += vmx;
+        viol_mz += vmz;
+        hooks_x += hx;
+        hooks_z += hz;
+        res_z += rz;
+        res_x += rx;
+        bp_conv_x += bcx;
+        bp_conv_z += bcz;
+    }
+
+    let tf = trials as f64;
+    CompactCircuitStats {
+        name: code.name.clone(),
+        n: code.n,
+        k: code.k,
+        p,
+        rounds,
+        trials,
+        fail_x_sector: fail_x,
+        fail_z_sector: fail_z,
+        fail_any,
+        rate_x: (fail_x as f64) / tf,
+        ci_x: wilson_ci95(fail_x, trials),
+        rate_z: (fail_z as f64) / tf,
+        ci_z: wilson_ci95(fail_z, trials),
+        rate_any: (fail_any as f64) / tf,
+        ci_any: wilson_ci95(fail_any, trials),
+        violated_mx_after_repair: viol_mx,
+        violated_mz_after_repair: viol_mz,
+        hook_events_x_to_data: hooks_x,
+        hook_events_z_to_data: hooks_z,
+        mean_res_z_density: res_z / tf,
+        mean_res_x_density: res_x / tf,
+        final_bp_conv_x_pct: 100.0 * (bp_conv_x as f64) / tf,
+        final_bp_conv_z_pct: 100.0 * (bp_conv_z as f64) / tf,
+    }
+}

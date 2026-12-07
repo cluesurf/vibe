@@ -1,0 +1,128 @@
+\section{Astrophysical Bounds}
+\label{sec:bounds}
+
+Any discrete four-dimensional hyperbolic architecture anchoring warped hierarchy scales or primordial discrete scale invariance must survive direct confrontation with official observational datasets. We test three independent frontiers without synthetic tuning: cosmic microwave background temperature and polarization spectra from Planck~2018~\cite{planck2020lik}, two-flavor Boltzmann leptogenesis at the Pati--Salam right-handed neutrino scale~\cite{buchmuller2005,nardi2006}, and warped infrared-brane dark matter against official LZ~2024 xenon limits~\cite{aalbers2025}.
+
+\subsection{Planck Spectra}
+\label{subsec:planck-spectra}
+
+The $\{3, 4, 3, 4\}$ Coxeter ball growth satisfies $P(x) = x^3 - 21 x^2 + 51 x - 23$, whose dominant real root $\lambda_{\mathrm{ball}}$ defines the shell-count log-periodic frequency $\omega_{\mathrm{ball}} = 2\pi / \ln\lambda_{\mathrm{ball}}$, alongside the one-dimensional horosphere scaling factor $\lambda_{\mathrm{1D}} = 3 + 2\sqrt{2}$ ($\omega_{\mathrm{1D}} = 3.5644$) and cube-root ball volume frequency $\omega_{\mathrm{vol}} = 6\pi / \ln\lambda_{\mathrm{ball}} = 6.4870$. For binned multipole residuals $y_i$ with nonnegative weights $w_i$ against templates $c_i = \cos(\omega\ln(\ell_i/\ell_0))$ and $s_i = \sin(\omega\ln(\ell_i/\ell_0))$, form the $2 \times 2$ generalized least-squares (GLS) Gram matrix $G = \sum_i w_i (c_i, s_i)^\top (c_i, s_i)$, projections $b = \sum_i w_i y_i (c_i, s_i)^\top$, and closed-form estimator $\hat{A} = G^{-1} b$.
+
+\begin{theorem}[Steinberg Log-Frequency and GLS Optimality]
+\label{thm:cmb-gls}
+The polynomial $P(x) = x^3 - 21 x^2 + 51 x - 23$ admits a real root $\lambda_{\mathrm{ball}} \in (18.2787, 18.2788)$ satisfying $2.162 < \omega_{\mathrm{ball}} < 2.163$. For any $n \ge 1$ and $w, c, s, y \in \mathbb{R}^n$: (1)~if $w_i > 0$ and $c_{i_0} s_{j_0} \neq c_{j_0} s_{i_0}$ for some pair, then $\det(G) > 0$, (2)~whenever $w_i \ge 0$ and $\det(G) > 0$, $\chi^2(A_c, A_s) = \sum_i w_i (y_i - A_c c_i - A_s s_i)^2$ achieves its global minimum uniquely at $\hat{A} = G^{-1} b$ with exact reduction
+\begin{equation}
+\label{eq:gls-reduction}
+\chi^2(0, 0) - \chi^2(\hat{A}_c, \hat{A}_s) \;=\; b_c \hat{A}_c + b_s \hat{A}_s \;\equiv\; \Delta\chi^2 \;\ge\; 0,
+\end{equation}
+and (3)~zero residuals yield $\hat{A} = (0, 0)$ and $\Delta\chi^2 = 0$, while any noiseless signal $y_i = A_c^{(0)} c_i + A_s^{(0)} s_i$ is recovered identically as $\hat{A} = (A_c^{(0)}, A_s^{(0)})$.
+\end{theorem}
+
+\begin{proof}
+Evaluating $P(18.2787) < 0 < P(18.2788)$ certifies $\lambda_{\mathrm{ball}}$ by the intermediate value theorem, and sharp rational bounds on $\ln 2$, $\ln 3$, and $\pi$ enclose $\omega_{\mathrm{ball}} \in (2.162, 2.163)$. Lagrange's identity $2\det(G) = \sum_{i,j} w_i w_j (c_i s_j - c_j s_i)^2$ gives $\det(G) > 0$. Completing the square around $G\hat{A} = b$ shows $\chi^2(A) - \chi^2(\hat{A}) = \sum_i w_i ((A_c - \hat{A}_c)c_i + (A_s - \hat{A}_s)s_i)^2 \ge 0$, proving~\eqref{eq:gls-reduction}, unbiasedness, and exact noiseless recovery.
+\end{proof}
+
+Applying the exact $3 \times 3$ Knox covariance~\cite{knox1995} ($f_{\mathrm{sky}} = 0.58$, $\ell_0 = 100$) to the SHA-256-verified NASA IRSA Planck~2018 PR3 binned $TT$ ($83$ bins), $TE$ ($66$ bins), and $EE$ ($66$ bins) spectra~\cite{planck2020lik}, paired with $200$ deterministic Weyl Kronecker quasi-Monte Carlo (QMC) null mocks per frequency and a flat Bayesian prior in $(A, \varphi)$, yields the null bounds in Table~\ref{tab:planck-gls}.
+
+\begin{table}[tb]
+\centering
+\caption{Official Planck~2018 PR3 $TT+TE+EE$ $3 \times 3$ Knox GLS matched filter ($f_{\mathrm{sky}} = 0.58$, $\ell_0 = 100$) across all three $\{3, 4, 3, 4\}$ geometric frequencies, calibrated with $200$ Weyl QMC null mocks and flat-prior $(A, \varphi)$ $95\%$ upper limits.}
+\label{tab:planck-gls}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}lXcccccc@{}}
+\toprule
+Frequency & Geometric origin & $\hat{A}$ & $\sigma_A$ ($TT$) & $\Delta\chi^2$ & $p_{2\mathrm{dof}}$ & $p_{\mathrm{QMC}}$ & $A_{95}$ \\
+\midrule
+$\omega_{\mathrm{1D}} = 3.5644$ & $1\mathrm{D}$ horosphere ($3 + 2\sqrt{2}$) & $0.00076$ & $0.00163$ ($0.00168$) & $0.2288$ & $0.8919$ & $0.9005$ & $0.00337$ \\
+$\omega_{\mathrm{vol}} = 6.4870$ & Cube-root volume ($\lambda_{\mathrm{ball}}^{1/3}$) & $0.00108$ & $0.00162$ ($0.00167$) & $0.4424$ & $0.8016$ & $0.8557$ & $0.00352$ \\
+$\omega_{\mathrm{ball}} = 2.1623$ & $3\mathrm{D}$ shell count ($\lambda_{\mathrm{ball}}$) & $0.00033$ & $0.00168$ ($0.00172$) & $0.0337$ & $0.9833$ & cal. & $0.00332$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All three frequencies are statistically consistent with flat $\Lambda\mathrm{CDM}$ ($p_{2\mathrm{dof}} = 0.8919$, $0.8016$, and $0.9833$ under Knox covariance, or $0.8503$ with $\hat{A} = 0.00101$ under diagonal $TT+TE+EE$ at $\omega_{\mathrm{ball}}$). The $200$ Weyl QMC mocks validate $\chi^2(2)$ calibration (mean $\Delta\chi^2 = 2.046$ and $2.015$), and noiseless injection at $A_{\mathrm{true}} = 0.005$ recovers amplitudes to $< 10^{-12}$. Projecting the same $3 \times 3$ Knox model to CMB-S4 ($\ell = 30\text{--}4000$, $f_{\mathrm{sky}} = 0.40$)~\cite{abazajian2016} tightens reach by $2.48\times$ to $\sigma_A = 6.76 \times 10^{-4}$ ($A_{95}^{(1\mathrm{dof})} = 1.11 \times 10^{-3}$, $A_{95}^{(2\mathrm{dof})} = 1.65 \times 10^{-3}$).
+
+\subsection{Flavored Leptogenesis}
+\label{subsec:leptogenesis}
+
+At $M_1 = M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$, equilibrated $\tau$-Yukawa interactions split the lepton asymmetry into $\Delta_\tau = B/3 - L_\tau$ and $\Delta_\perp = B/3 - L_\perp$~\cite{nardi2006,davidson2008}, coupled by the exact $2 \times 2$ washout matrix $C = -A$:
+\begin{equation}
+\label{eq:washout-matrix}
+C \;=\;
+\begin{pmatrix}
+417/589 & -120/589 \\
+-30/589 & 390/589
+\end{pmatrix},
+\qquad
+C^{-1} \;=\;
+\begin{pmatrix}
+13/9 & 4/9 \\
+1/9 & 139/90
+\end{pmatrix}.
+\end{equation}
+
+\begin{theorem}[Two-Flavor Washout Coercivity]
+\label{thm:leptogenesis-matrix}
+Let $C$ and $C^{-1}$ be given by~\eqref{eq:washout-matrix} and set $F_{M,s}(y) = M y + s$ on $\mathbb{R}^2$. (1)~$C C^{-1} = C^{-1} C = I_2$, $\det C = 270/589 > 0$, $\Tr C = 807/589 > 0$, every entry of $C^{-1}$ is strictly positive, and every $(x, y) \in \mathbb{R}^2$ obeys
+\begin{equation}
+\label{eq:c-coercive}
+\begin{pmatrix} x & y \end{pmatrix} C \begin{pmatrix} x \\ y \end{pmatrix}
+\;\ge\; \frac{1}{2}\bigl(x^2 + y^2\bigr).
+\end{equation}
+(2)~Electroweak sphaleron equilibrium at $(N_g, N_H) = (3, 1)$ satisfies $B = \frac{28}{79}(B - L)$ and $L = -\frac{51}{79}(B - L)$~\cite{harvey1990}. (3)~For every $M$ and $n \ge 0$, vanishing CP sources ($s = 0$) preserve $F_{M,0}^n(0) = 0$ identically~\cite{sakharov1967}, whereas opposite-sign asymmetries ($\varepsilon_\tau + \varepsilon_\perp = 0$, $\varepsilon_\tau \neq 0$) yield strictly nonzero $\varepsilon_\tau \kappa_\tau - \varepsilon_\tau \kappa_\perp \neq 0$ whenever $\kappa_\tau \neq \kappa_\perp$.
+\end{theorem}
+
+\begin{proof}
+Direct rational arithmetic verifies $C C^{-1} = I_2$ and $\det C = 270/589$, while completing the square in~\eqref{eq:c-coercive} leaves $\frac{245}{1178}(x - \frac{150}{245} y)^2 + \frac{945}{11780} y^2 \ge 0$. Solving the $(N_g, N_H) = (3, 1)$ chemical-potential system gives $28/79$ and $-51/79$, induction on $n$ proves $F_{M,0}^n(0) = 0$, and factoring $\varepsilon_\tau(\kappa_\tau - \kappa_\perp)$ proves flavored non-vanishing.
+\end{proof}
+
+We integrate the stiff coupled Boltzmann system $(N_{N_1}, N_{\Delta_\tau}, N_{\Delta_\perp})$ on $u = \ln z \in [\ln 0.1, \ln 60]$ via A-stable Crank--Nicolson with fourth-order Richardson extrapolation (convergence $2.1 \times 10^{-8}$), including $\Delta L = 2$ washout $W_{\Delta L = 2}(z) = 0.186\,(M_1 / 10^{10}\,\mathrm{GeV})(\bar{m}/0.05\,\mathrm{eV})^2 / z^2$ for $z \ge 1$ ($\bar{m} = 0.0508\,\mathrm{eV}$)~\cite{buchmuller2005} smoothly regulated to finite constant $W_z$ for $z < 1$. Because the flavored Davidson--Ibarra bound~\cite{davidson2002} restricts $|\varepsilon_\alpha| \le \sqrt{p_\alpha}\,\varepsilon_{\mathrm{DI}}^{\max}$ ($\varepsilon_{\mathrm{DI}}^{\max} = 1.666 \times 10^{-5}$), Table~\ref{tab:leptogenesis} reports both total-CP and flavored headroom. Across $K_{\mathrm{tot}} \in [5, 50]$, regulated $\Delta L = 2$ scattering lowers $\eta_B$ by $9.5\%$--$40.4\%$ while leaving $5.79\times$--$43.94\times$ flavored headroom ($18.84\times$ total-CP and $25.74\times$ flavored at $K_{\mathrm{tot}} = 12$, $p_\tau = 0.25$). Zero CP gives exact $\eta_B = 0$, while opposite-sign $\varepsilon_\tau = -\varepsilon_\perp = 10^{-6}$ at $(K_\tau, K_\perp) = (2, 28)$ yields $\eta_B = 1.31 \times 10^{-9}$.
+
+\begin{table}[tb]
+\centering
+\caption{Coupled two-flavor ($\tau + \perp$) Crank--Nicolson Boltzmann leptogenesis at $M_1 = 1.436 \times 10^{11}\,\mathrm{GeV}$ with regulated $\Delta L = 2$ washout ($\bar{m} = 0.0508\,\mathrm{eV}$, target $\eta_B = 6.12 \times 10^{-10}$).}
+\label{tab:leptogenesis}
+\footnotesize
+\setlength{\tabcolsep}{4.4pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$K_{\mathrm{tot}}$ & $p_\tau$ & $(K_\tau, K_\perp)$ & $\Delta L = 2$ drop & Required $|\varepsilon_\tau + \varepsilon_\perp|$ & $\varepsilon_{\mathrm{DI}}^{\max} / |\varepsilon_{\mathrm{tot}}|$ & Flavored $\sqrt{p_\alpha}\varepsilon_{\mathrm{DI}}^{\max} / |\varepsilon_\alpha|$ \\
+\midrule
+$5$  & $0.20$ & $(1.0,\, 4.0)$  & $9.5\%$  & $5.087 \times 10^{-7}$ & $32.75\times$ & $43.94\times$ \\
+$12$ & $0.25$ & $(3.0,\, 9.0)$  & $34.5\%$ & $8.840 \times 10^{-7}$ & $18.84\times$ & $25.74\times$ \\
+$12$ & $0.50$ & $(6.0,\, 6.0)$  & $40.4\%$ & $9.297 \times 10^{-7}$ & $17.92\times$ & $25.34\times$ \\
+$30$ & $0.10$ & $(3.0,\, 27.0)$ & $32.8\%$ & $1.626 \times 10^{-6}$ & $10.25\times$ & $12.96\times$ \\
+$50$ & $0.25$ & $(12.5,\, 37.5)$ & $33.1\%$ & $3.931 \times 10^{-6}$ & $4.24\times$ & $5.79\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Direct Detection}
+\label{subsec:direct-detection}
+
+Warping across $k_* = 20$ horosphere steps of $\{3, 4, 3, 4\}$ fixes $\Lambda_{\mathrm{IR}} = \bar{M}_{\mathrm{Pl}}(3 + 2\sqrt{2})^{-20} = 1{,}189.79\,\mathrm{GeV}$ ($\Lambda_{\mathrm{rad}} = \sqrt{6}\Lambda_{\mathrm{IR}} = 2{,}914.4\,\mathrm{GeV}$, $m_1^{\mathrm{KK}} = 4{,}558.9\,\mathrm{GeV}$)~\cite{goldberger1999}. Table~\ref{tab:lz-exclusion} evaluates nucleon spin-independent scattering $\sigma_{\mathrm{SI}}$ across Goldberger--Wise radion exchange, Higgs portal, and KK-graviton exchange directly against official HEPData LZ~2024 limits~\cite{aalbers2025} ($\sigma_{\mathrm{LZ}}(1{,}189.8\,\mathrm{GeV}) = 3.559 \times 10^{-47}\,\mathrm{cm}^2$) and projected XLZD/DARWIN sensitivity ($2.380 \times 10^{-48}\,\mathrm{cm}^2$), reporting both exact IR-brane QCD trace-anomaly coupling ($f_{\mathrm{rad},N} = 1.0$) and conservative bulk-SM Higgs-mixing ($f_{\mathrm{rad},N} = 0.4556$).
+
+\begin{table}[tb]
+\centering
+\caption{Spin-independent cross-sections $\sigma_{\mathrm{SI}}$ for $m_{\mathrm{DM}} = 1{,}189.8\,\mathrm{GeV}$ IR-brane dark matter (plus the $40\,\mathrm{GeV}$ elastic Dirac doublet control) against official HEPData LZ~2024 limits~\cite{aalbers2025} and projected XLZD/DARWIN reach.}
+\label{tab:lz-exclusion}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\textwidth}{@{}lcccc>{\raggedright\arraybackslash}X@{}}
+\toprule
+Benchmark & $f_{\mathrm{rad},N}$ & $\sigma_{\mathrm{SI}}$ ($\mathrm{cm}^2$) & / LZ & / XLZD & Status \\
+\midrule
+Radion ($c_{\mathrm{rad}}{=}1$, $169\,\mathrm{GeV}$, IR) & $1.000$ & $2.333{\times}10^{-45}$ & $65.5\times$ & $980\times$ & Excl. ($c_{\mathrm{rad}} < 0.124$) \\
+Radion ($c_{\mathrm{rad}}{=}1$, $169\,\mathrm{GeV}$, bulk) & $0.456$ & $4.888{\times}10^{-46}$ & $13.7\times$ & $205\times$ & Excl. ($c_{\mathrm{rad}} < 0.272$) \\
+Radion ($c_{\mathrm{rad}}{=}1$, $245\,\mathrm{GeV}$, IR) & $1.000$ & $5.329{\times}10^{-46}$ & $15.0\times$ & $224\times$ & Excl. ($c_{\mathrm{rad}} < 0.261$) \\
+Radion ($c_{\mathrm{rad}}{=}1$, $245\,\mathrm{GeV}$, bulk) & $0.456$ & $1.129{\times}10^{-46}$ & $3.17\times$ & $47.4\times$ & Excl. ($c_{\mathrm{rad}} < 0.572$) \\
+Heavy radion ($1{,}430\,\mathrm{GeV}$) & $1.0/0.46$ & $7.57/2.54{\times}10^{-49}$ & $0.02/0.01$ & $0.32/0.11$ & Allowed ($\nu$ fog) \\
+Higgs portal ($\lambda_H = 0.0755$) & n/a & $3.559{\times}10^{-47}$ & $1.00\times$ & $15.0\times$ & Allowed ($\lambda_H < 0.0755$) \\
+KK-graviton ($4.56\,\mathrm{TeV}$) & n/a & $3.932{\times}10^{-50}$ & $0.0011\times$ & $0.017\times$ & Allowed ($< \mathrm{XLZD}$) \\
+Dirac doublet ($40\,\mathrm{GeV}$ ctrl) & n/a & $1.844{\times}10^{-44}$ & $8{,}452\times$ & n/a & Excl. ($2.18{\times}10^{-48}$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Official LZ~2024 data exclude unprotected ($c_{\mathrm{rad}} = 1$) light $k_* = 20$ radion couplings ($169$--$245\,\mathrm{GeV}$) by $15.0\times$--$65.5\times$ under IR-brane coupling ($c_{\mathrm{rad}} < 0.124$) and $3.17\times$--$13.7\times$ under bulk-SM mixing ($c_{\mathrm{rad}} < 0.272$), alongside an $8{,}452\times$ exclusion of the elastic Dirac doublet control. Viability requires a heavy $k = 19$ radion ($1.43\,\mathrm{TeV}$), shift-symmetric pseudo-Nambu--Goldstone suppression ($c_{\mathrm{rad}} < 0.124$), a sub-$0.0755$ Higgs portal, or an inelastic mass splitting~\cite{tucker2001} $\delta m > \frac{1}{2}\mu v_{\max}^2$, where AM--GM minimization of $v_{\min}(E_R, \delta m) = (m_N E_R / \mu + \delta m)/\sqrt{2 m_N E_R}$ forces zero nuclear recoil for all $E_R > 0$ ($\delta m = 500\,\mathrm{keV}$ closes $^{131}\mathrm{Xe}$ for every $m_{\mathrm{DM}} > 0$).
