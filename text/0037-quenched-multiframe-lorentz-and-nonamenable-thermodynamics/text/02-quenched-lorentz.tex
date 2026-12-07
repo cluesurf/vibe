@@ -70,11 +70,11 @@ Clearing the astrophysical Crab Nebula synchrotron ceiling of $1.09 \times 10^{-
 \subsection{Floquet Schedules}
 \label{subsec:floquet-schedules}
 
-We evaluate~\eqref{eq:quenched-prod} using exact $4 \times 4$ Hermitian Dirac generators $H_f(p) = v_f(p) \cdot \gamma + M_f(p) \gamma_5$ dressed by the live $L = 8$ one-loop Yukawa--QED kinetic tensors ($m_0 = 0.45$, $m_{\mathrm{ph}} = 0.35$, $r_W = 1.0$, $\alpha = 1/137.036$). Exact Cayley--Jacobi Floquet logarithm extraction recovers $H_{\mathrm{eff}}$ to maximum reconstruction error $4.87 \times 10^{-15}$ across six momentum directions at $|p| = 0.12$ and $a \in \{0.20, 0.10, 0.05, 0.025\}$, splitting $H_{\mathrm{eff}} \in \mathfrak{su}(4)$ orthogonally into its $5$-dimensional vector-mass sector (even in $a$) and $10$-dimensional $\mathfrak{so}(5)$ bivector sector (odd in $a$).
+We evaluate~\eqref{eq:quenched-prod} using exact $4 \times 4$ Hermitian Dirac generators $H_f(p) = v_f(p) \cdot \gamma + M_f(p) \gamma_5$ dressed by the one-loop Yukawa--QED kinetic tensors at the benchmark parameters of Table~\ref{tab:quenched-schedules}. Exact Cayley--Jacobi Floquet logarithm extraction recovers $H_{\mathrm{eff}}$ to maximum error $4.87 \times 10^{-15}$ across six momentum directions over four halving steps $a \in [0.025, 0.20]$, decomposing $H_{\mathrm{eff}} \in \mathfrak{su}(4)$ orthogonally into its vector-mass sector (even in $a$) and $\mathfrak{so}(5)$ bivector sector (odd in $a$).
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
-\caption{Single quenched multi-frame $W(F_4)$ trajectory audit at $|p| = 0.12$ ($\alpha = 1/137.036$, $m_0 = 0.45$ unless noted)~\cite{pollard2026repo}. Bivector spin splitting and $\|H_{\mathrm{eff}} - \bar{H}\|_F$ are evaluated at $a = 0.10$ for periodic schedules and $a = 0.02$ for aperiodic walks.}
+\caption{Single quenched multi-frame $W(F_4)$ trajectory audit ($L = 8$, $|p| = 0.12$, $\alpha = 1/137.036$, $m_0 = 0.45$, $m_{\mathrm{ph}} = 0.35$, $r_W = 1.0$ unless noted)~\cite{pollard2026repo}. Bivector spin splitting and $\|H_{\mathrm{eff}} - \bar{H}\|_F$ are evaluated at $a = 0.10$ for periodic schedules and $a = 0.02$ for aperiodic walks.}
 \label{tab:quenched-schedules}
 \footnotesize
 \setlength{\tabcolsep}{3.0pt}
@@ -85,9 +85,9 @@ Schedule ($W(F_4)$ frames) & $\max |\delta w|$ or $|\Delta c/g^2|$ & Bivector sp
 Fixed clock $O_h \times \mathbb{Z}_t$ & $|\Delta c/g^2| = 1.309 \times 10^{-2}$ & N/A & Excluded (Crab) & $O(a^0)$ \\
 Annealed $12$-frame avg. & $|\Delta c/g^2| = 3.182 \times 10^{-11}$ & $0$ & $0$ (ensemble) & Floor \\
 Round-robin $[0\dots 11]$ & $\delta w = 0$ & $1.575 \times 10^{-5}$ & $1.589 \times 10^{-5}$ & $1.007$ ($O(a)$) \\
-Palindromic ($m_0 = 0.45$) & $\delta w = 0$ & $5.55 \times 10^{-16}$ & $2.670 \times 10^{-6}$ & $2.026$ ($O(a^2)$) \\
-Palindromic ($m_0 = 0$) & $\delta w = 0$ & $9.73 \times 10^{-17}$ & $9.492 \times 10^{-8}$ & $2.001$ ($O(a^2)$) \\
-Yoshida $4$th-ord. ($s_2 < 0$) & $\delta w = 0$ & $< 10^{-15}$ & $1.687 \times 10^{-7}$ & $4.067$ ($O(a^4)$) \\
+Palindromic ($m_0 = 0.45$) & $\delta w = 0$ & $5.14 \times 10^{-16}$ & $2.670 \times 10^{-6}$ & $2.026$ ($O(a^2)$) \\
+Palindromic ($m_0 = 0$) & $\delta w = 0$ & $8.52 \times 10^{-17}$ & $9.492 \times 10^{-8}$ & $2.001$ ($O(a^2)$) \\
+Yoshida $4$th-ord. ($s_2 < 0$) & $\delta w = 0$ & $0$ (sym.) & $1.687 \times 10^{-7}$ & $4.067$ ($O(a^4)$) \\
 Thue--Morse ($N = 3072$) & $\delta w = 0$ & $O(a)$ residual & $1.970 \times 10^{-6}$ & $O(1/N)$ \\
 Weyl--Cayley ($N = 3072$) & $\delta w = 0$ & $O(a)$ residual & $1.475 \times 10^{-6}$ & $O(1/N)$ \\
 Sturmian ($N = 3072$) & $|\delta w| = 3.26 \times 10^{-4}$ & $O(a)$ residual & $4.929 \times 10^{-6}$ & $O(1/N)$ \\
@@ -96,9 +96,9 @@ Async $32$-seed ($N = 7680$) & $|\Delta c/g^2| = 9.11 \times 10^{-5}$ & $O(a)$ r
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:quenched-schedules} and Figure~\ref{fig:quenched-lorentz} map the scaling hierarchy. Fixed-clock $O_h \times \mathbb{Z}_t$ yields $|\Delta c(\alpha)| = 1.201 \times 10^{-3}$ ($1.10 \times 10^{11}$ above the Crab synchrotron limit). Round-robin cycling kills $O(a^0)$ splitting ($\delta w = 0$) yet leaves an $O(a)$ bivector defect (slope $0.997$, total slope $1.007$). Palindromic $24$-step Suzuki--Trotter composition cancels odd-order splitting to machine precision ($\le 5.55 \times 10^{-16}$) and hits the $O(a^2)$ double-commutator wall (slope $2.026$). In the massless infrared limit ($m_0 = 0$), the quadratic slope persists ($2.001$) while amplitude drops $28.1\times$ to $9.492 \times 10^{-8}$ via $p^2$ suppression of $[v_j \cdot \gamma, v_k \cdot \gamma]$. Fourth-order Yoshida scaling ($4.067$, axial anisotropy $1.14 \times 10^{-11}$ at $a = 0.10$) requires a backward sub-step $s_2 = -2^{1/3}/(2 - 2^{1/3}) < 0$~\cite{yoshida1990}.
+Table~\ref{tab:quenched-schedules} and Figure~\ref{fig:quenched-lorentz} map the scaling hierarchy. Fixed-clock $O_h \times \mathbb{Z}_t$ exceeds the Crab synchrotron ceiling by eleven orders of magnitude ($|\Delta c(\alpha)| = 1.201 \times 10^{-3}$). Round-robin cycling eliminates $O(a^0)$ imbalance yet leaves an $O(a)$ bivector defect. Palindromic $24$-step Suzuki--Trotter composition cancels odd-order splitting to machine precision ($\le 5.55 \times 10^{-16}$ across all tested $a$) and reaches the $O(a^2)$ double-commutator wall. In the massless infrared limit ($m_0 = 0$), quadratic scaling persists while amplitude drops $28.1\times$ through $p^2$ suppression of $[v_j \cdot \gamma, v_k \cdot \gamma]$. Reaching fourth-order scaling (axial anisotropy $1.14 \times 10^{-11}$ at $a = 0.10$) requires a backward Yoshida sub-step $s_2 = -2^{1/3}/(2 - 2^{1/3}) < 0$~\cite{yoshida1990}.
 
-\begin{figure}[tb]
+\begin{figure}[htb]
 \centering
 \begin{tikzpicture}[>=Stealth]
   % Total width 15.6cm (6.14in) at native scale=1.0 -> zero font distortion!
@@ -110,16 +110,16 @@ Table~\ref{tab:quenched-schedules} and Figure~\ref{fig:quenched-lorentz} map the
     \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (7.20, 0.35);
     \node[font=\scriptsize, text=twZinc, anchor=north] at (4.10, -0.10) {$\log_{10} a$};
     \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (1.00, 3.78);
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.08, 3.70) {$\log_{10}\|H_{\mathrm{eff}} - \bar{H}\|_F$};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.08, 3.72) {$\log_{10}\|H_{\mathrm{eff}} - \bar{H}\|_F$};
 
     % x = 4.60 + 5.2*(log10a + 1.0) -> -1.6: 1.48, -1.3: 3.04, -1.0: 4.60, -0.7: 6.16
     \foreach \x/\lbl in {1.48/-1.6, 3.04/-1.3, 4.60/-1.0, 6.16/-0.7} {
-      \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.60);
+      \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.56);
       \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
       \node[font=\scriptsize, text=twZinc] at (\x, 0.12) {\lbl};
     }
-    % y = 2.55 + 0.62*(log10c + 6.0) -> -9: 0.69, -8: 1.31, -7: 1.93, -6: 2.55, -5: 3.17
-    \foreach \val/\y in {-9/0.69, -8/1.31, -7/1.93, -6/2.55, -5/3.17} {
+    % y = 2.40 + 0.55*(log10c + 6.0) -> -9: 0.75, -8: 1.30, -7: 1.85, -6: 2.40, -5: 2.95
+    \foreach \val/\y in {-9/0.75, -8/1.30, -7/1.85, -6/2.40, -5/2.95} {
       \draw[twZincRule, line width=0.35pt] (1.00, \y) -- (7.05, \y);
       \draw[twZinc, line width=0.5pt] (0.94, \y) -- (1.06, \y);
       \node[font=\scriptsize, text=twZinc, anchor=east] at (0.90, \y) {\val};
@@ -127,35 +127,35 @@ Table~\ref{tab:quenched-schedules} and Figure~\ref{fig:quenched-lorentz} map the
 
     % Round-robin (twPink): (-1.602,-5.403), (-1.301,-5.102), (-1.0,-4.799), (-0.699,-4.451)
     \draw[twPink, line width=1.15pt]
-      (1.47, 2.920) -- (3.035, 3.107) -- (4.60, 3.295) -- (6.165, 3.510);
-    \foreach \pt in {(1.47, 2.920), (3.035, 3.107), (4.60, 3.295), (6.165, 3.510)} {
+      (1.47, 2.728) -- (3.035, 2.894) -- (4.60, 3.061) -- (6.165, 3.252);
+    \foreach \pt in {(1.47, 2.728), (3.035, 2.894), (4.60, 3.061), (6.165, 3.252)} {
       \fill[twPink] \pt circle (1.8pt);
     }
-    \node[font=\scriptsize\bfseries, text=twPink, anchor=west, fill=white, inner sep=1pt] at (1.55, 3.38) {Round-robin ($a^{1.01}$)};
+    \node[font=\scriptsize\bfseries, text=twPink, rotate=6.4, fill=white, inner sep=1pt] at (4.05, 3.28) {Round-robin ($a^{1.01}$)};
 
     % Palindromic massive (twBlue): -6.787, -6.183, -5.573, -4.938
     \draw[twBlue, line width=1.15pt]
-      (1.47, 2.062) -- (3.035, 2.437) -- (4.60, 2.815) -- (6.165, 3.208);
-    \foreach \pt in {(1.47, 2.062), (3.035, 2.437), (4.60, 2.815), (6.165, 3.208)} {
+      (1.47, 1.967) -- (3.035, 2.299) -- (4.60, 2.635) -- (6.165, 2.984);
+    \foreach \pt in {(1.47, 1.967), (3.035, 2.299), (4.60, 2.635), (6.165, 2.984)} {
       \fill[twBlue] \pt circle (1.8pt);
     }
-    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west, fill=white, inner sep=1pt] at (1.50, 2.66) {Palindromic $m_0$ ($a^{2.03}$)};
+    \node[font=\scriptsize\bfseries, text=twBlue, rotate=12.2, fill=white, inner sep=1pt] at (3.15, 2.60) {Palindromic $m_0$ ($a^{2.03}$)};
 
     % Palindromic massless (twViolet): -8.227, -7.625, -7.023, -6.419
     \draw[twViolet, line width=1.15pt]
-      (1.47, 1.169) -- (3.035, 1.543) -- (4.60, 1.916) -- (6.165, 2.290);
-    \foreach \pt in {(1.47, 1.169), (3.035, 1.543), (4.60, 1.916), (6.165, 2.290)} {
+      (1.47, 1.175) -- (3.035, 1.506) -- (4.60, 1.837) -- (6.165, 2.170);
+    \foreach \pt in {(1.47, 1.175), (3.035, 1.506), (4.60, 1.837), (6.165, 2.170)} {
       \fill[twViolet] \pt circle (1.8pt);
     }
-    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (1.18, 1.66) {Massless ($a^{2.00}$)};
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (4.55, 1.50) {Massless ($a^{2.00}$)};
 
     % Yoshida (twEmerald): -9.187, -7.982, -6.773, -5.549
     \draw[twEmerald, line width=1.15pt, dashed]
-      (1.47, 0.574) -- (3.035, 1.321) -- (4.60, 2.071) -- (6.165, 2.830);
-    \foreach \pt in {(1.47, 0.574), (3.035, 1.321), (4.60, 2.071), (6.165, 2.830)} {
+      (1.47, 0.647) -- (3.035, 1.310) -- (4.60, 1.975) -- (6.165, 2.648);
+    \foreach \pt in {(1.47, 0.647), (3.035, 1.310), (4.60, 1.975), (6.165, 2.648)} {
       \fill[twEmerald] \pt circle (1.8pt);
     }
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=east, fill=white, inner sep=1pt] at (7.02, 1.12) {Yoshida ($a^{4.07}$, $s_2{<}0$)};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=east, fill=white, inner sep=1pt] at (7.02, 0.88) {Yoshida ($a^{4.07}$, $s_2{<}0$)};
   \end{scope}
 
   % Panel (b): Async 32-seed CLT scaling
@@ -200,8 +200,8 @@ Table~\ref{tab:quenched-schedules} and Figure~\ref{fig:quenched-lorentz} map the
     \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=1.5pt] at (1.45, 0.78) {Crab limit requires $N > 4.5 \times 10^{21}$};
   \end{scope}
 \end{tikzpicture}
-\caption{Exact Floquet and weight-imbalance scaling on single quenched $W(F_4)$ trajectories~\cite{pollard2026repo}. (a)~Asymmetric round-robin leaves $O(a)$ defects, palindromic Suzuki--Trotter hits an irreducible $O(a^2)$ double-commutator wall ($28.1\times$ smaller in the massless IR limit), and $O(a^4)$ scaling requires Yoshida backward sub-steps. (b)~Seeded asynchronous updates decay as $N^{-0.514}$, enforcing $N > 4.51 \times 10^{21}$ ticks against the Crab synchrotron ceiling.}
+\caption{Exact Floquet and weight-imbalance scaling on single quenched $W(F_4)$ trajectories~\cite{pollard2026repo}. (a)~Asymmetric round-robin leaves $O(a)$ defects, palindromic Suzuki--Trotter hits an irreducible $O(a^2)$ double-commutator wall ($28.1\times$ smaller in the massless IR limit), and $O(a^4)$ scaling requires Yoshida backward sub-steps. (b)~Seeded asynchronous updates decay as $N^{-0.514}$, enforcing $N_{\mathrm{Crab}} > 4.51 \times 10^{21}$ ticks against the Crab synchrotron ceiling.}
 \label{fig:quenched-lorentz}
 \end{figure}
 
-Low-discrepancy aperiodic walks avoid square-root drift: $12$-symbol Prouhet--Thue--Morse~\cite{allouche1999} and balanced $W(F_4)$ Weyl--Cayley walks hit exact $\delta w = 0$ at multiples of $12$ and $O(1/N)$ discrepancy ($\max|\delta w| = 6.67 \times 10^{-4}$) at $N = 1000$, while Sturmian golden-ratio walks decay from $5.21 \times 10^{-3}$ ($N = 192$) to $3.26 \times 10^{-4}$ ($N = 3072$). By contrast, $32$-seed SplitMix64 asynchronous trajectories fall from $8.08 \times 10^{-4}$ ($N = 120$) to $9.11 \times 10^{-5}$ ($N = 7680$, slope $-0.514$), requiring $N_{\mathrm{ev}} > 4.51 \times 10^{21}$ ticks per coherence volume ($> 5.36 \times 10^{23}$ at $10^{-15}$). No single forward-time trajectory achieves exact $O(a^4)$ isotropy without commuting generators or backward sub-steps.
+Low-discrepancy aperiodic walks avoid square-root drift: $12$-symbol Prouhet--Thue--Morse~\cite{allouche1999} and balanced $W(F_4)$ Weyl--Cayley walks restore exact $\delta w = 0$ at multiples of $12$ with $O(1/N)$ off-cycle discrepancy, and Sturmian golden-ratio walks likewise decay as $O(1/N)$ (Table~\ref{tab:quenched-schedules}). By contrast, $32$-seed pseudorandom asynchronous trajectories decay as $N^{-1/2}$, forcing $N_{\mathrm{Crab}} > 4.51 \times 10^{21}$ ticks per coherence volume against the Crab bound (tightening to $5.36 \times 10^{23}$ at $10^{-15}$). No single forward-time trajectory achieves exact $O(a^4)$ isotropy without commuting generators or backward sub-steps.

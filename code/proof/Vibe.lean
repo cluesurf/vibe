@@ -214,6 +214,12 @@ import Vibe.ChiralGaugeGoltermanShamirSMG
 import Vibe.DarkMatterUVClosureAndWarpCC
 import Vibe.ExactSU3SynthesisAndQLDPCSurgery
 import Vibe.ArchivalEmpiricalGWAndNeuralAudits
+import Vibe.CompactHyperbolicDistanceAndThresholds
+import Vibe.HigherBlockD4YangMillsAndBalabanRG
+import Vibe.AsynchronousCovariantQCABounds
+import Vibe.InteractingModularLocalityAndSU2Mirror
+import Vibe.MultiHingeCurvedEPRLAndPageDynamics
+import Vibe.WarpHierarchyModuliAndEFTClosure
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -396,6 +402,12 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.DarkMatterUVClosureAndWarpCC`: Inelastic recoil kinematic cutoff (`δm > μ v_max² / 2`), pseudo-Dirac diagonalization and exact zero tree-level `Z`-current, `{3,4,3,4}` warp-shell `k_Λ = 4 k_EW` hierarchy and Planck-mass mismatch, `ℤ₁₈` ALP misalignment and `0.2787°` birefringence lock, and `3 → 2` SIMP cannibal vs unimodular radiative-sequestering dichotomy
 - `Vibe.ExactSU3SynthesisAndQLDPCSurgery`: Exact `χ = 1 − ζ₉` norm and ramification identity over `ℤ[ζ₉]`, `lde_χ` invariance and strict step reduction, order-3 Householder reflection and `R_Z` synthesis algebra, constant-weight `O(1)` `𝔽₃` CKBB homological bridge lattice surgery, and non-CSS symplectic bridge dimension reduction
 - `Vibe.ArchivalEmpiricalGWAndNeuralAudits`: Rotating Kerr echo-delay spin monotonicity and comb harmonics, matched-filter Cauchy-Schwarz optimality and reflectivity scaling, three-regime (`Split`/`Nested`/`Unified`) callosotomy unity partition separation, and Neyman-Pearson sample-size ratio and intracranial sEEG power advantage
+- `Vibe.CompactHyperbolicDistanceAndThresholds`: Odd-order metabelian and Heisenberg involution-free cover group laws vs dihedral collapse, covering systole fiber bounds and `GF(3)` pushforward distance amplification, finite-size threshold crossing interpolants and exact Wilson score CI bounds, and compact hyperbolic vs `D₄` LDPC meta-check constraint-ratio separation
+- `Vibe.HigherBlockD4YangMillsAndBalabanRG`: `decide`-certified `D₄` higher-block `B₂₅(U)` and `S₁₃(R)` combinatorics and exact amplification laws, pure-interval `SU(2)` (`β_D = 0.325`) and `SU(3)` (`β_D = 0.607`) mass-gap and first-fail certificates, universal 2-step Balaban Schur-complement coercivity preservation, `4⁴ → 2⁴ → 1⁴` `D₄` covariant axial-gauge intertwining and orbit invariance, and broken-gauge zero-mode and `4D U(1)` negative controls
+- `Vibe.AsynchronousCovariantQCABounds`: Single-draw `11/144` frame and `3/16` axis martingale-difference variance and Crab synchrotron horizons, exact balanced-permutation zero imbalance and `W(F₄)` quartic isotropy, palindromic `O(a)` / Yoshida `O(a²)` / positive-time Thue-Morse PTE commutator cancellation with Sheng-Suzuki witness, exact asynchronous causal-diamond light cone bridged to `Vibe.Algebra`, and sharp asynchronous Crab Lorentz dichotomy
+- `Vibe.InteractingModularLocalityAndSU2Mirror`: Perturbative `O(g²)` / `O(g⁴)` interacting modular non-Gaussianity scaling, Bisognano-Wichmann chord profile symmetry and midpoint maximum, `Spin(7)` Cayley 4-form `SL(2, ℂ)` singlet invariance and SOS ground-state Rayleigh lower bound, multi-site Wilson-loop gauge invariance, and Golterman-Shamir particle-hole Luttinger-zero and composite bound-state threshold separation
+- `Vibe.MultiHingeCurvedEPRLAndPageDynamics`: Minimal two-interior-hinge `Δ₄^{(2h)}` curved Regge cosine and flatness-peak interference, Barbero-Immirzi `γ`-scaling and hinge-decoupling separation, exact `ℤ[ζ₉]` qutrit unitary beat closure, hyperbolic `{3,4,3,4}` `≥ 18^D` sink growth and unitary Page turnover, and Hayden-Preskill rotated Petz recovery fidelity and decoupling bounds
+- `Vibe.WarpHierarchyModuliAndEFTClosure`: Barbieri-Giudice fine-tuning lower bounds across `k_EW = 19, 20, 21`, warped KK Bessel-ratio and LHC hierarchy bounds, Peskin-Takeuchi oblique `S, T` ellipsoid Schur coercivity and decoupling, radion dark-matter exclusion and stiff-radion inelastic-threshold window, and cross-sector `ℤ[ζ₉]` Nelson-Barr `Im det = 0`, `ΔN_eff`, and 2-flavor leptogenesis locks
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

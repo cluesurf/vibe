@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1355
+const MIN_HEADLINE_THEOREM_COUNT = 1385
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1609,6 +1609,42 @@ const REQUIRED_THEOREMS = [
   'thm_aegn_matched_filter_cauchy_schwarz_and_reflectivity_scaling',
   'thm_aegn_callosotomy_unity_partition_and_regime_separation',
   'thm_aegn_neyman_pearson_sample_size_ratio_and_seeg_advantage',
+  // Vibe.CompactHyperbolicDistanceAndThresholds (5 headline)
+  'thm_chdt_odd_order_metabelian_group_laws_and_involution_free',
+  'thm_chdt_heisenberg_involution_free_vs_dihedral_involution_collapse',
+  'thm_chdt_covering_systole_fiber_bound_and_gf3_pushforward',
+  'thm_chdt_finite_size_crossing_interpolant_and_wilson_ci_bounds',
+  'thm_chdt_ldpc_metacheck_constraint_ratio_separation',
+  // Vibe.HigherBlockD4YangMillsAndBalabanRG (5 headline)
+  'thm_hbdym_b25_and_s13_d4_combinatorics_and_amplification',
+  'thm_hbdym_pure_interval_higher_block_su2_su3_certificates',
+  'thm_hbdym_twostep_balaban_schur_coercivity_preservation',
+  'thm_hbdym_twostep_d4_covariant_gauge_intertwining_and_orbit_invariance',
+  'thm_hbdym_broken_gauge_zero_mode_and_u1_negative_controls',
+  // Vibe.AsynchronousCovariantQCABounds (5 headline)
+  'thm_acqb_iid_martingale_variance_and_crab_horizon',
+  'thm_acqb_balanced_permutation_epoch_zero_imbalance',
+  'thm_acqb_palindromic_and_pte_bch_commutator_cancellation',
+  'thm_acqb_asynchronous_causal_diamond_lightcone',
+  'thm_acqb_sharp_asynchronous_lorentz_dichotomy',
+  // Vibe.InteractingModularLocalityAndSU2Mirror (5 headline)
+  'thm_imlm_perturbative_non_gaussian_scaling',
+  'thm_imlm_bisognano_wichmann_chord_profile',
+  'thm_imlm_spin7_cayley_spectrum_and_su2_invariance',
+  'thm_imlm_multisite_wilson_loop_gauge_invariance',
+  'thm_imlm_golterman_shamir_composite_bound_state_separation',
+  // Vibe.MultiHingeCurvedEPRLAndPageDynamics (5 headline)
+  'thm_mhcp_two_hinge_delta4_curved_regge_cosine_and_flatness_peak',
+  'thm_mhcp_barbero_immirzi_scaling_and_hinge_decoupling_separation',
+  'thm_mhcp_cyclotomic_z9_qutrit_unitary_beat_closure',
+  'thm_mhcp_hyperbolic_sink_growth_and_unitary_page_turnover',
+  'thm_mhcp_hayden_preskill_petz_fidelity_and_decoupling_bound',
+  // Vibe.WarpHierarchyModuliAndEFTClosure (5 headline)
+  'thm_whme_barbieri_giudice_tuning_lower_bounds',
+  'thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds',
+  'thm_whme_oblique_st_ellipsoid_and_decoupling',
+  'thm_whme_radion_dm_exclusion_and_stiff_window',
+  'thm_whme_cross_sector_nelson_barr_delta_neff_and_leptogenesis_locks',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

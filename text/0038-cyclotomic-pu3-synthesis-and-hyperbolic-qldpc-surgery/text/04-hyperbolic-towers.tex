@@ -11,25 +11,7 @@ with $H_X = \partial_2$, $H_Z = \partial_3^T$, $M_X = \partial_1$, and $M_Z = \p
 \subsection{Cover Families}
 \label{subsec:cover-families}
 
-Two compact zero-cusp families anchor our tower: unramified degree-$m$ covers of the Davis $\{5,3,3,5\}$ $120$-cell manifold~\cite{davis1985} (base $f$-vector $(1, 60, 144, 60, 1)$, $\chi = 26$), and finite covers of the right-angled $\{5,3,3,4\}$ $120$-cell manifold~\cite{davis2008racg} built from $N = 2s$ copies of the right-angled $120$-cell via $\mathbb{F}_2^r$ odd-weight colorings ($f$-vector $(75s, 300s, 360s, 120s, 2s)$, $\chi = 17s$). Beyond cyclic abelian covers $\mathbb{Z}_m$, lifting a nontrivial twisted cohomology class in $H^1(M_{\mathrm{Davis}}; \mathbb{F}_3(\chi))$ over a sign character $\chi : \mathbb{Z}_2^r \to \{\pm 1\}$ produces explicit non-abelian semidirect covers with deck group $\mathbb{Z}_p \rtimes_\chi \mathbb{Z}_2^r$.
-
-\begin{theorem}[Euler--Poincar\'e Rate Floors and Semidirect Groups]
-\label{thm:cover-rates}
-For any closed connected orientable four-manifold with $\mathbb{F}_3$ Betti numbers $(b_0, b_1, b_2, b_3, b_4)$ ($b_0 = b_4 = 1$, $b_1 = b_3$) and Euler characteristic $\chi = \sum_{j=0}^{4} (-1)^j b_j$: (1)~Poincar\'e duality forces $b_2 + 2 = \chi + 2 b_1$, (2)~every degree-$m$ ($m \ge 1$) unramified Davis $\{5,3,3,5\}$ cover satisfies $\chi = 26 m$, $k = b_2 = 26 m + 2 b_1 - 2$, and
-\begin{equation}
-\label{eq:davis-rate-floor}
-\frac{k}{144 m} \ge \frac{13}{72} - \frac{1}{72 m},
-\qquad
-b_1 \ge 1 \implies \frac{k}{144 m} \ge \frac{13}{72},
-\qquad
-b_1 \ge 2 \implies \frac{k}{144 m} > \frac{13}{72},
-\end{equation}
-(3)~every right-angled $\{5,3,3,4\}$ cover of $N = 2s$ ($s \ge 1$) cells satisfies $\chi = 17 s$, $k = b_2 = 17 s + 2 b_1 - 2$, and $k/(360 s) \ge 17/360 - 1/(180 s)$ (with $k/(360 s) \ge 17/360$ whenever $b_1 \ge 1$), and (4)~for every $p \ge 3$, $r \ge 1$, and homomorphism $\chi : \mathbb{Z}_2^r \to \{\pm 1\}$, the product $(a_1, h_1)(a_2, h_2) = (a_1 + \chi(h_1) a_2 \bmod p,\, h_1 \oplus h_2)$ on $\mathbb{Z}_p \rtimes_\chi \mathbb{Z}_2^r$ satisfies associativity, identity, and inverse laws, and is strictly non-abelian whenever $\chi(h) = -1$ for some $h \in \mathbb{Z}_2^r$, because $(1,0)(0,h) \neq (0,h)(1,0)$.
-\end{theorem}
-
-\begin{proof}
-Substituting $b_0 = b_4 = 1$ and $b_1 = b_3$ into $\chi = b_0 - b_1 + b_2 - b_3 + b_4$ yields $b_2 + 2 = \chi + 2 b_1$. Evaluating the alternating $f$-vector sums gives $\chi = 26m$ and $\chi = 17s$, and dividing $b_2 = \chi + 2(b_1 - 1)$ by $n = 144m$ or $n = 360s$ establishes~(2) and~(3). In~(4), associativity and inverses follow from $\chi(h_1 \oplus h_2) = \chi(h_1)\chi(h_2)$ and $\chi(h)^2 = 1$, while $(1,0)(0,h) = (1, h) \neq (p - 1, h) = (0,h)(1,0)$ for every $p \ge 3$. Formalized in Lean~4~\cite{pollard2026repo}.
-\end{proof}
+Two compact zero-cusp families anchor our tower: unramified degree-$m$ covers of the Davis $\{5,3,3,5\}$ $120$-cell manifold~\cite{davis1985} (base $f$-vector $(1, 60, 144, 60, 1)$, $\chi = 26$), and finite covers of the right-angled $\{5,3,3,4\}$ $120$-cell manifold~\cite{davis2008racg} built from $N = 2s$ copies of the right-angled $120$-cell via $\mathbb{F}_2^r$ odd-weight colorings ($f$-vector $(75s, 300s, 360s, 120s, 2s)$, $\chi = 17s$). Beyond cyclic abelian covers $\mathbb{Z}_m$, lifting a nontrivial twisted cohomology class in $H^1(M_{\mathrm{Davis}}, \mathbb{Z}_p(\sigma))$ (specializing to $\mathbb{F}_3(\sigma)$ at $p = 3$ in Table~\ref{tab:cover-tower}) over a sign character $\sigma : \mathbb{Z}_2^r \to \{\pm 1\}$ produces explicit non-abelian semidirect covers with deck group $\mathbb{Z}_p \rtimes_\sigma \mathbb{Z}_2^r$.
 
 \begin{table}[tb]
 \centering
@@ -53,6 +35,25 @@ $M_{\mathrm{RA}}\,\{5,3,3,4\}$ ($N{=}64$) & $64$ & $11{,}520$ & $548$ & $4.76\%$
 \bottomrule
 \end{tabular}
 \end{table}
+
+\needspace{6\baselineskip}
+\begin{theorem}[Euler--Poincar\'e Rate Floors and Semidirect Groups]
+\label{thm:cover-rates}
+For any closed connected orientable four-manifold with $\mathbb{F}_3$ Betti numbers $(b_0, b_1, b_2, b_3, b_4)$ ($b_0 = b_4 = 1$, $b_1 = b_3$) and Euler characteristic $\chi = \sum_{j=0}^{4} (-1)^j b_j$: (1)~Poincar\'e duality forces $b_2 + 2 = \chi + 2 b_1$, (2)~every degree-$m$ ($m \ge 1$) unramified Davis $\{5,3,3,5\}$ cover satisfies $\chi = 26 m$, $k = b_2 = 26 m + 2 b_1 - 2$, and
+\begin{equation}
+\label{eq:davis-rate-floor}
+\frac{k}{144 m} \ge \frac{13}{72} - \frac{1}{72 m},
+\qquad
+b_1 \ge 1 \implies \frac{k}{144 m} \ge \frac{13}{72},
+\qquad
+b_1 \ge 2 \implies \frac{k}{144 m} > \frac{13}{72},
+\end{equation}
+(3)~every right-angled $\{5,3,3,4\}$ cover of $N = 2s$ ($s \ge 1$) cells satisfies $\chi = 17 s$, $k = b_2 = 17 s + 2 b_1 - 2$, and $k/(360 s) \ge 17/360 - 1/(180 s)$ (with $k/(360 s) \ge 17/360$ whenever $b_1 \ge 1$), and (4)~for every $p \ge 3$, $r \ge 1$, and homomorphism $\sigma : \mathbb{Z}_2^r \to \{\pm 1\}$, the product $(a_1, h_1)(a_2, h_2) = (a_1 + \sigma(h_1) a_2 \bmod p,\, h_1 \oplus h_2)$ on $\mathbb{Z}_p \rtimes_\sigma \mathbb{Z}_2^r$ satisfies associativity, identity, and inverse laws, and is strictly non-abelian whenever $\sigma(h) = -1$ for some $h \in \mathbb{Z}_2^r$, because $(1,0)(0,h) \neq (0,h)(1,0)$.
+\end{theorem}
+
+\begin{proof}
+Substituting $b_0 = b_4 = 1$ and $b_1 = b_3$ into $\chi = b_0 - b_1 + b_2 - b_3 + b_4$ yields $b_2 + 2 = \chi + 2 b_1$. Evaluating the alternating $f$-vector sums gives $\chi = 26m$ and $\chi = 17s$, and dividing $b_2 = \chi + 2(b_1 - 1)$ by $n = 144m$ or $n = 360s$ establishes~(2) and~(3). In~(4), associativity and inverses follow from $\sigma(h_1 \oplus h_2) = \sigma(h_1)\sigma(h_2)$ and $\sigma(h)^2 = 1$, while $(1,0)(0,h) = (1, h) \neq (p - 1, h) = (0,h)(1,0)$ for every $p \ge 3$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
 
 Table~\ref{tab:cover-tower} reports all nine constructed covers, including three manifolds exceeding ten thousand physical qutrits. Every Davis cover clears the $13/72 \approx 18.06\%$ rate floor, with the non-abelian cover $M_{\mathrm{Davis}}\,\mathbb{Z}_3 \rtimes \mathbb{Z}_2^5$ encoding $2{,}600$ logical qutrits (equivalent to $4{,}120.9$ logical qubits) at $18.81\%$ rate. Equally informative is the negative control: the dihedral cover $M_{\mathrm{Davis}}\,S_3$ carries order-$2$ involutions admitting exact weight-$2$ lifted cycles ($d_Z = d_X = 2$) despite $b_1$ jumping from $24$ to $40$, and the $\mathbb{Z}_2^5$ quotient inside $\mathbb{Z}_3 \rtimes \mathbb{Z}_2^5$ still caps its distance upper bound at $8$. Avoiding small-order involutions is therefore necessary alongside non-abelian expansion.
 
@@ -84,12 +85,6 @@ r_{mZ} \in \ker(M_Z),
 with $\hat{s}_X = H_X(e_Z + h_Z) + r_{mX}$ and $\hat{s}_Z = H_Z(e_X + h_X) + r_{mZ}$, (2)~for any check of weight $m$, coefficients $s \in \mathbb{F}_3^m$, injection step $k \le m$, and ancilla fault $a \in \mathbb{F}_3$, the propagated hook $h$ and its stabilizer-equivalent partner $h - a s$ satisfy $\min(\wt(h), \wt(h - a s)) \le \lfloor m/2 \rfloor$ (giving $\le 2, 3, 4, 6$ for $m = 4, 6, 8, 12$), while any collision-free edge-disjoint $\mathrm{SUM}_3$ schedule obeys $T \ge \max(m, \Delta_{\mathrm{data}})$, and (3)~for any $\mathbb{F}_3$ CSS pair $(H, G)$ ($H G^T = 0$), if $H x_0 = s$ and $z \in \ker(H)$ then $H(x_0 + z) = s$, any estimate $\hat{e}$ with $H \hat{e} = H e$ leaves $e - \hat{e} \in \ker(H)$, and adding any stabilizer $g = G^T u$ leaves syndromes and $\ker(H)$ invariant.
 \end{theorem}
 
-\begin{proof}
-In~(1), $M_X H_X = \partial_1 \partial_2 = 0$ yields $M_X s^{\mathrm{obs}}_X = M_X m_X$, forcing $M_X \hat{s}_X = 0$ and $M_X r_{mX} = 0$, with the dual sector identical via $M_Z H_Z = (\partial_3 \partial_4)^T = 0$. In~(2), the supports of $h$ and $h - a s$ partition the nonzero entries of $s$ into disjoint suffix and prefix subsets summing to at most $m$, bounding their minimum by $\lfloor m/2 \rfloor$, while injectivity into $\mathrm{Fin}\,T$ gives $T \ge \max(m, \Delta_{\mathrm{data}})$. Part~(3) follows from linearity over $\mathbb{F}_3$ and $H G^T = 0$. Formalized in Lean~4~\cite{pollard2026repo}.
-\end{proof}
-
-We evaluate circuit-level decoding over $R = 5$ rounds under uniform idle, preparation, readout, and $80$-Pauli two-qutrit $\mathrm{SUM}_3$ noise rate $p$ with forward ancilla-to-data hook propagation along exact zero-collision edge-disjoint layer schedules ($12/12$ $X/Z$ layers on $M_{\mathrm{Davis}}\,\mathbb{Z}_5, \mathbb{Z}_7$ and $6/12$ on $M_{\mathrm{RA}}$ $N = 32$). Every noisy round repairs syndromes by oriented-graph serial damped ternary belief propagation plus geodesic charge annihilation (zero violated meta-checks across every trial), followed by soft-syndrome joint $[H \mid I]$ belief propagation and greedy peeling, closing with an ideal final projection decoded by hard-syndrome serial damped $\mathbb{F}_3$ BP+OSD-$2$~\cite{pollard2026repo}.
-
 \begin{table}[tb]
 \centering
 \caption{Direct $80$-Pauli circuit-level single-shot logical failure rates ($R = 5$ rounds, $N = 160$ trials on $M_{\mathrm{Davis}}$ and $2\mathrm{D}$ toric $L = 7$ control, $N = 80$ on $M_{\mathrm{RA}}$ $N = 32$)~\cite{pollard2026repo}. Brackets list $95\%$ Wilson intervals. Comparing primal LDPC $M_X$ (weight $8$) against dual dense $M_Z$ (weight $120$) on $M_{\mathrm{RA}}$ isolates the meta-check weight bottleneck.}
@@ -111,5 +106,11 @@ $0.0025$ & $98.1\%$ / $96.9\%$ & $95.6\%$ / $96.2\%$ & $15.0\%$ $[8.8, 24.4]$ & 
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{proof}
+In~(1), $M_X H_X = \partial_1 \partial_2 = 0$ yields $M_X s^{\mathrm{obs}}_X = M_X m_X$, forcing $M_X \hat{s}_X = 0$ and $M_X r_{mX} = 0$, with the dual sector identical via $M_Z H_Z = (\partial_3 \partial_4)^T = 0$. In~(2), the supports of $h$ and $h - a s$ partition the nonzero entries of $s$ into disjoint suffix and prefix subsets summing to at most $m$, bounding their minimum by $\lfloor m/2 \rfloor$, while injectivity into $\mathrm{Fin}\,T$ gives $T \ge \max(m, \Delta_{\mathrm{data}})$. Part~(3) follows from linearity over $\mathbb{F}_3$ and $H G^T = 0$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+We evaluate circuit-level decoding over $R = 5$ rounds under uniform idle, preparation, readout, and $80$-Pauli two-qutrit $\mathrm{SUM}_3$ noise rate $p$ with forward ancilla-to-data hook propagation along exact zero-collision edge-disjoint layer schedules ($12/12$ $X/Z$ layers on $M_{\mathrm{Davis}}\,\mathbb{Z}_5, \mathbb{Z}_7$ and $6/12$ on $M_{\mathrm{RA}}$ $N = 32$). Every noisy round repairs syndromes by oriented-graph serial damped ternary belief propagation plus geodesic charge annihilation (zero violated meta-checks across every trial), followed by soft-syndrome joint $[H \mid I]$ belief propagation and greedy peeling, closing with an ideal final projection decoded by hard-syndrome serial damped $\mathbb{F}_3$ BP+OSD-$2$~\cite{pollard2026repo}.
 
 Table~\ref{tab:compact-circuit} exposes the physical bottleneck inside a single four-manifold. Both sectors of $M_{\mathrm{RA}}$ $N = 32$ share the same $5{,}760$-qutrit geometry and decoder harness, yet primal $M_X$ carries sparse weight-$8$ vertex meta-checks ($66.75\%$ unique single-readout identification) and weight-$6$ $X$-checks, whereas dual $M_Z$ carries dense weight-$120$ $120$-cell meta-checks ($0.0\%$ unique identification) and weight-$12$ $Z$-checks. Primal $M_X$ stays error-free through $p = 0.0008$ (outperforming $2\mathrm{D}$ toric $L = 5$ at $1.2\%$) and beats $2\mathrm{D}$ $L = 7$ at $p = 0.0016$ while encoding $270$ logical qutrits, whereas dense dual $M_Z$ degrades rapidly above $p = 0.0012$. On $M_{\mathrm{Davis}}\,\mathbb{Z}_5$ and $\mathbb{Z}_7$, both meta-check matrices carry weight $100$--$116$ with only $m - 1$ global parity constraints over $300$--$420$ stabilizers, so algebraic $M H = 0$ alone cannot localize single-shot readout errors at $p \ge 0.0005$. Balanced dual-sector single-shot fault tolerance requires low-weight meta-checks in both sectors.

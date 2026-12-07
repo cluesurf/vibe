@@ -16,11 +16,11 @@ Result & Mechanism & Domain & Open boundary \\
 Thms.~\ref{thm:peschel-gaussian}--\ref{thm:stabilizer-flat} (modular) & Lean~4 + corr. & $D_3{\subset}D_4$, $[[24,1,8]]_3$ & Dynamical vacuum selection from bare unitary rules \\
 Sec.~\ref{subsec:coarse-graining} (ANNNI RG) & Lanczos + exact & $L=12$, $b=1{\to}2$ & Continuum interacting RG flow in $3{+}1\mathrm{D}$ \\
 Thm.~\ref{thm:su2-closure} ($SU(2)^4$ $\Delta_3$) & Lean~4 + $24\mathrm{D}$ & $16/44$ DOF, GL & Unconstrained $S^2$ boost-axis and $(\mathbb{C}P^1)^{10}$ integrals \\
-Thm.~\ref{thm:two-hinge} ($\Delta_4^{(2h)}$) & Lean~4 + $5$-simp. & $2$ hinges, $(j_1,j_2)$ & Large-complex $4\mathrm{D}$ spin-foam coarse graining \\
+Thm.~\ref{thm:two-hinge} ($\Delta_4^{(2h)}$) & Lean~4 + $5$-simp. & $8/44$ DOF, $(j_1,j_2)$ & Large-complex $4\mathrm{D}$ spin-foam coarse graining \\
 Thms.~\ref{thm:pseudo-dirac}--\ref{thm:light-relics} (DM UV) & Lean~4 + LZ 24 & Doublet, SIMP, ALP & Deriving $M_5$, $v_{\mathrm{dark}}$, and dark confinement scales \\
 Thm.~\ref{thm:warp-cc} ($\{3,4,3,4\}$ warp) & Lean~4 + audit & $k=20, 80, 160$ & Dynamical selection of unimodular $\Lambda_{\mathrm{int}}$ \\
 Thm.~\ref{thm:kerr-matched} (Kerr echoes) & Lean~4 + GWOSC & $6$ GWTC, H1/L1 & Microscopic $R(\omega)$ and ET/CE sensitivity reach \\
-Thm.~\ref{thm:neural-bounds} (sEEG, unity) & Lean~4 + OpenNeuro & $4$ cohorts, $3$-shell & Prospective clinical affective sEEG and callosotomy \\
+Thm.~\ref{thm:neural-bounds} (sEEG, unity) & Lean~4 + OpenNeuro & $4$ cohorts + synth. & Prospective clinical affective sEEG and callosotomy \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -29,7 +29,7 @@ Thm.~\ref{thm:neural-bounds} (sEEG, unity) & Lean~4 + OpenNeuro & $4$ cohorts, $
 Generic scrambled discrete states retain $O(1)$ three-body nonlocal modular weight ($81.67\%$), gapped stabilizer codes produce flat R\'enyi spectra rather than continuous ramps, and local Bisognano--Wichmann modularity requires near-vacuum relativistic Gaussianity or an infrared RG fixed point in fermionic variables. Deriving a boost-covariant relativistic vacuum dynamically from bare unitary evolution remains open.
 
 \paragraph{Unconstrained multi-hinge spin foams.}
-Section~\ref{sec:spinfoams} integrates up to $16/44$ real degrees of freedom per four-simplex ($4$ boost rapidities and $12$ $SU(2)^4$ Euler angles, with $24/24$ $SL(2,\mathbb{C})^4$ saddle verification) and couples two interior bulk hinges on $\Delta_4^{(2h)}$. Integrating the remaining $8$ boost-axis directions $\hat{m}_a \in S^2$ and $20$ face spinors $z_{ab} \in (\mathbb{C}P^1)^{10}$ without saddle fixing, and demonstrating continuum four-dimensional spin-foam renormalization, remain open.
+Section~\ref{sec:spinfoams} evaluates up to $16/44$ real degrees of freedom per four-simplex on $\Delta_3$ via complex-Hessian Laplace integration ($4$ boost rapidities and $12$ $SU(2)^4$ Euler angles, with $24/24$ $SL(2,\mathbb{C})^4$ saddle verification and live $4\mathrm{D}$ plus coarse $8\mathrm{D}$ Gauss--Legendre cross-checks), and couples two interior bulk hinges on $\Delta_4^{(2h)}$ at $8/44$ DOF per simplex on the dual-spin $(j_1, j_2)$ sweep ($4/44$ pure-boost DOF on the $2\mathrm{D}$ flatness grid). Integrating the remaining $8$ boost-axis directions $\hat{m}_a \in S^2$ and $20$ face spinors $z_{ab} \in (\mathbb{C}P^1)^{10}$ without saddle fixing, and demonstrating continuum four-dimensional spin-foam renormalization, remain open.
 
 \paragraph{Dark-sector scales and unimodular constant.}
 Post-LZ-2024 closure isolates three viable dark-matter branches (inelastic $1.12\,\mathrm{TeV}$ pseudo-Dirac doublet at $\delta m \approx 500\,\mathrm{keV}$, $20$--$350\,\mathrm{MeV}$ $\Delta(27)$ SIMP, and separate heavy fuzzy ALP or QCD axion alongside a sub-$1\%$ birefringence ALP), while trace-free unimodular projection removes radiative vacuum tuning identically. Deriving $M_5 \sim 10^8\,\mathrm{GeV}$ (or $v_{\mathrm{dark}} \sim 8.5\,\mathrm{TeV}$), dark confinement, and the numerical value of $\Lambda_{\mathrm{int}} = 4.241 \times 10^{-84}\,\mathrm{GeV}^2$ from bare discrete dynamics remain open.

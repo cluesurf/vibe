@@ -49,33 +49,6 @@ Part~(2) multiplies $L v_i \le (A v)_i$ by $v_i \ge 0$ and sums. Part~(3) procee
 
 Part~(1) lifts directly from any finite right-congruence quotient to the infinite Cayley graph $W(\Gamma_{24})$ via Nagnibeda's reciprocal edge-weight scheme~\cite{nagnibeda1997}, preserving both reciprocity $f(e)f(\bar{e}) = 1$ and the uniform vertex ceiling $U$. Part~(3) removes the main bottleneck in lower-bound certification: a single IEEE-$754$ $1$-ULP outward-rounded pass certifying~\eqref{eq:geom-window} propagates rigorous two-sided bounds across arbitrary window horizons $t \le K$ without sequential matrix-vector rounding blow-up.
 
-\subsection{Certified Ladder}
-\label{subsec:certified-ladder}
-
-Exact $128$-bit integer Nagnibeda--Schur certification on $S_6 \times \mathrm{CF}_4$ converges with primal-dual gap $2.74 \times 10^{-7}$ to
-\begin{equation}
-\label{eq:u-s6cf4}
-U_{S_6 \times \mathrm{CF}_4}
-\;=\;
-\frac{2{,}446{,}924{,}688{,}181{,}083}{213{,}833{,}350{,}000{,}000}
-\;\approx\;
-11.4431387255,
-\end{equation}
-closing $66.3\%$ of the excess gap between $U_6$ and the $10.48$-million-state uniform reference $U_7$. Relative to uniform word-length automata, the asymptotic efficiency constant $(U - \rho)\sqrt{N_{\mathrm{states}}}$ drops from $0.121$--$0.130$ down to $0.083$, a $31\%$ improvement at one tenth the state count of $S_7$.
-
-On the lower side, Cartier--Foata Markov transition classes span six orders of magnitude in stationary mass, stalling unpreconditioned gradient ascent. Replacing unpreconditioned steps with diagonally mass-preconditioned alternating Barzilai--Borwein updates $d_{\mathrm{tr}} = g_{\mathrm{tr}} / (\mathrm{mass}_{\mathrm{tr}} + \varepsilon)$ resolves that conditioning spread across the variational ladder in Table~\ref{tab:spectral-ladder}. At four steps, the Top-$60{,}000$ Split-Quad model beats an earlier $80{,}000$-state four-step optimum ($11.442951009$) at three quarters the state count. At five steps, the Top-$145{,}000$ Split-Quint model reaches asymptotic Rayleigh quotient $L_{5+} = 11.443032133$ with exact subspace-lift parity error $2.84 \times 10^{-14}$.
-
-Applying Theorem~\ref{thm:schur-cw}(3)--(4) with a single outward-rounded pass certifies $\alpha_{\mathrm{lo}} = 0.999999999999849$ and $\alpha_{\mathrm{hi}} = 1.000000000000153$. Evaluating a $K = 40{,}000$ sine-windowed finite-support test vector ($m \le 28$ overlap cascade) incurs only $9.9 \times 10^{-8}$ finite-window loss (fourteen times smaller than $K = 5{,}000$ windowing) and certifies
-\begin{equation}
-\label{eq:l-cert}
-L_{\mathrm{cert}}
-\;=\;
-\frac{11{,}443{,}032{,}033}{1{,}000{,}000{,}000}
-\;=\;
-11.443032033.
-\end{equation}
-Both negative controls in Table~\ref{tab:spectral-ladder} fail closed as required: truncating to $K = 40$ and zeroing the variational weights collapse the certified lower bound by $3.0 \times 10^{-2}$ and $1.8 \times 10^{-1}$, respectively.
-
 \begin{table}[tb]
 \centering
 \caption{Certified upper Schur ladder, variational Rayleigh--Ritz lower ladder, and fail-closed negative controls for the adjacency spectral radius $\rho(W(\Gamma_{24}))$~\cite{pollard2026repo}.}
@@ -100,6 +73,33 @@ Neg. ctrl (unopt.) & $209{,}440$ & $22{,}725{,}314$ & $11.260486248$ & Zeroed va
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{Certified Ladder}
+\label{subsec:certified-ladder}
+
+Exact $128$-bit integer Nagnibeda--Schur certification on $S_6 \times \mathrm{CF}_4$ converges with primal-dual gap $2.74 \times 10^{-7}$ to
+\begin{equation}
+\label{eq:u-s6cf4}
+U_{S_6 \times \mathrm{CF}_4}
+\;=\;
+\frac{2{,}446{,}924{,}688{,}181{,}083}{213{,}833{,}350{,}000{,}000}
+\;\approx\;
+11.4431387255,
+\end{equation}
+closing $66.3\%$ of the excess gap between $U_6$ and the $10.48$-million-state uniform reference $U_7$. Evaluated at the certified bracket midpoint $\rho_{\mathrm{mid}} = (L_{\mathrm{cert}} + U_7)/2 = 11.4430656$, the state-efficiency constant $(U - \rho_{\mathrm{mid}})\sqrt{N_{\mathrm{states}}}$ decreases monotonically across uniform automata ($0.117$ for $S_5$, $0.116$ for $S_6$, $0.109$ for $S_7$) and drops sharply to $0.076$ for $S_6 \times \mathrm{CF}_4$, a $34\%$ reduction versus $S_6$ and $30\%$ versus $S_7$ at one tenth the state count of $S_7$. Across the entire certified bracket $[L_{\mathrm{cert}}, U_7]$, $S_6 \times \mathrm{CF}_4$ stays strictly below $S_6$ ($[0.041, 0.111]$ versus $[0.090, 0.142]$).
+
+On the lower side, Cartier--Foata Markov transition classes span six orders of magnitude in stationary mass, stalling unpreconditioned gradient ascent. Replacing unpreconditioned steps with diagonally mass-preconditioned alternating Barzilai--Borwein updates $d_{\mathrm{tr}} = g_{\mathrm{tr}} / (\mathrm{mass}_{\mathrm{tr}} + \varepsilon)$ resolves that conditioning spread across the variational ladder in Table~\ref{tab:spectral-ladder}. At four steps, the Top-$60{,}000$ Split-Quad model ($64{,}440$ states) beats an earlier Top-$80{,}000$ four-step model ($84{,}440$ states, $11.442951009$) at three quarters the state count. At five steps, the Top-$145{,}000$ Split-Quint model reaches asymptotic Rayleigh quotient $L_{5+} = 11.443032133$ with exact subspace-lift parity error $2.84 \times 10^{-14}$.
+
+Applying Theorem~\ref{thm:schur-cw}(3)--(4) with a single outward-rounded pass certifies $\alpha_{\mathrm{lo}} = 0.999999999999849$ and $\alpha_{\mathrm{hi}} = 1.000000000000153$. Evaluating a $K = 40{,}000$ sine-windowed finite-support test vector ($m \le 28$ overlap cascade) incurs only $9.9 \times 10^{-8}$ finite-window loss (fourteen times smaller than $K = 5{,}000$ windowing) and certifies
+\begin{equation}
+\label{eq:l-cert}
+L_{\mathrm{cert}}
+\;=\;
+\frac{11{,}443{,}032{,}033}{1{,}000{,}000{,}000}
+\;=\;
+11.443032033.
+\end{equation}
+Both negative controls in Table~\ref{tab:spectral-ladder} fail closed as required: truncating to $K = 40$ and zeroing the variational weights collapse the certified lower bound by $3.0 \times 10^{-2}$ and $1.8 \times 10^{-1}$, respectively.
 
 \begin{theorem}[Tightened Rational Spectral Bracket and Normalized Gap]
 \label{thm:bracket-gap}
@@ -138,7 +138,7 @@ with widths $U_7 - L_{\mathrm{cert}} < 67{,}142 / 10^9$ and $U_{S_6 \times \math
 \end{theorem}
 
 \begin{proof}
-All rational inequalities in~\eqref{eq:ladder-order}--\eqref{eq:gap-enclosure} and the strict contraction $U_7 - L_{\mathrm{cert}} < U_7 - L_{\mathrm{prev}}$ are verified by exact rational arithmetic in Lean~4~\cite{pollard2026repo}.
+All rational endpoint inequalities in~\eqref{eq:ladder-order}--\eqref{eq:gap-enclosure} and the strict contraction $U_7 - L_{\mathrm{cert}} < U_7 - L_{\mathrm{prev}}$ are verified by exact rational arithmetic in Lean~4, while the enclosure $L_{\mathrm{cert}} \le \rho \le U_7$ enters from the external Schur and outward-rounded Rayleigh--Ritz certifiers (Table~\ref{tab:scope-map})~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{figure}[tb]
@@ -154,10 +154,12 @@ All rational inequalities in~\eqref{eq:ladder-order}--\eqref{eq:gap-enclosure} a
     \node[font=\scriptsize, text=twZinc] at (4.15, -0.24) {Shifted spectral scale $(x - 11.4430) \times 10^4$};
 
     % Ticks: 0 -> 0.70, 1 -> 1.65, 2 -> 2.60, 4 -> 4.50, 7 -> 7.35
-    \foreach \val/\xpos in {0/0.70, 1/1.65, 2/2.60, 4/4.50, 7/7.35} {
+    \foreach \val/\xpos in {0/0.70, 1/1.65, 2/2.60, 4/4.50} {
       \draw[twZinc, line width=0.6pt] (\xpos, 1.59) -- (\xpos, 1.77);
-      \node[font=\scriptsize, text=twZinc] at (\xpos, 1.38) {$\val$};
+      \node[font=\scriptsize, text=twZinc] at (\xpos, 1.36) {$\val$};
     }
+    \draw[twZinc, line width=0.6pt] (7.35, 1.59) -- (7.35, 1.77);
+    \node[font=\scriptsize, text=twZinc] at (7.45, 1.30) {$7$};
 
     % Shaded certified interval [L_cert, U_7]: 0.3203 -> 1.004, 0.9917 -> 1.642
     \fill[twViolet!22] (1.004, 1.49) rectangle (1.642, 1.87);
@@ -171,18 +173,19 @@ All rational inequalities in~\eqref{eq:ladder-order}--\eqref{eq:gap-enclosure} a
     % U5: 6.9586 -> 7.311
     \draw[twZincInk, line width=1.2pt] (7.311, 1.48) -- (7.311, 1.88);
 
-    % Callouts above
+    % Callouts above (non-crossing nested tiers)
     \draw[twViolet, line width=0.7pt] (1.004, 1.95) -- (1.004, 2.64) -- (1.30, 2.64);
     \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (1.33, 2.64) {$L_{\mathrm{cert}} = 11.4430320$};
 
     \draw[twBlue, line width=0.7pt] (1.642, 1.95) -- (1.642, 2.24) -- (2.08, 2.24);
     \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (2.11, 2.24) {$U_7 = 11.4430992$};
 
-    \draw[twEmerald, line width=0.7pt] (2.018, 1.40) -- (2.018, 0.84) -- (2.48, 0.84);
-    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (2.51, 0.84) {$U_{S_6 \times \mathrm{CF}_4} = 11.4431387$};
+    % Callouts below (non-crossing: right U_6 at upper tier y=0.88, left S_6xCF_4 at bottom tier y=0.36)
+    \draw[twPink, line width=0.7pt] (2.756, 1.40) -- (2.756, 0.88) -- (3.15, 0.88);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (3.18, 0.88) {$U_6 = 11.4432165$};
 
-    \draw[twPink, line width=0.7pt] (2.756, 1.40) -- (2.756, 0.36) -- (3.18, 0.36);
-    \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (3.21, 0.36) {$U_6 = 11.4432165$};
+    \draw[twEmerald, line width=0.7pt] (2.018, 1.40) -- (2.018, 0.36) -- (2.45, 0.36);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (2.48, 0.36) {$U_{S_6 \times \mathrm{CF}_4} = 11.4431387$};
 
     \draw[twZincInk, line width=0.7pt] (7.311, 1.95) -- (7.311, 2.64) -- (6.92, 2.64);
     \node[anchor=east, font=\scriptsize, text=twZincInk] at (6.89, 2.64) {$U_5 = 11.4436959$};
@@ -192,18 +195,18 @@ All rational inequalities in~\eqref{eq:ladder-order}--\eqref{eq:gap-enclosure} a
     \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.76, 3.06) {width $6.71 \times 10^{-5}$,\; $\lambda_{\mathrm{gap}} \in (0.523204, 0.523207)$};
   \end{scope}
 
-  % Panel (b): State Efficiency Scaling
+  % Panel (b): State Efficiency Scaling at certified midpoint rho_mid = 11.4430656
   \begin{scope}[xshift=8.65cm]
-    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.72) {(b) Automaton state efficiency $(U - \rho)\sqrt{N}$};
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.72) {(b) State efficiency $(U - \rho_{\mathrm{mid}})\sqrt{N}$};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.52) rectangle (7.45, 3.45);
 
     % Axes (y-axis shifted right to x=1.30 so y-label never touches tick labels)
     \draw[twZinc, ->, line width=0.8pt] (1.30, 0.45) -- (7.05, 0.45);
     \draw[twZinc, ->, line width=0.8pt] (1.30, 0.45) -- (1.30, 3.16);
     \node[font=\scriptsize, text=twZinc] at (4.15, -0.24) {Automaton state count $N_{\mathrm{states}}$};
-    \node[font=\scriptsize, text=twZinc, rotate=90] at (0.24, 1.82) {$(U - \rho)\sqrt{N}$};
+    \node[font=\scriptsize, text=twZinc, rotate=90] at (0.24, 1.82) {$(U - \rho_{\mathrm{mid}})\sqrt{N}$};
 
-    % Y ticks: 0.06 -> 0.70, 0.09 -> 1.42, 0.12 -> 2.14, 0.15 -> 2.86
+    % Y ticks: 0.06 -> 0.70, 0.09 -> 1.42, 0.12 -> 2.14, 0.15 -> 2.86 (24 units per 1.0)
     \foreach \yl/\ypos in {0.06/0.70, 0.09/1.42, 0.12/2.14, 0.15/2.86} {
       \draw[twZincRule, dashed, line width=0.45pt] (1.30, \ypos) -- (6.95, \ypos);
       \node[anchor=east, font=\scriptsize, text=twZinc] at (1.20, \ypos) {$\yl$};
@@ -214,28 +217,28 @@ All rational inequalities in~\eqref{eq:ladder-order}--\eqref{eq:gap-enclosure} a
       \node[font=\scriptsize, text=twZinc] at (\xpos, 0.16) {$10^{\xl}$};
     }
 
-    % Uniform suffix band (0.121 to 0.130)
-    \fill[twZincRule!45] (1.70, 2.16) rectangle (6.25, 2.38);
-    \draw[twBlue, line width=1.1pt] (2.43, 2.19) -- (4.09, 2.33) -- (5.78, 2.19);
+    % Uniform suffix band at rho_mid (0.109 to 0.117 -> y = 1.87 to 2.07)
+    \fill[twZincRule!45] (1.70, 1.85) rectangle (6.25, 2.09);
+    \draw[twBlue, line width=1.1pt] (2.43, 2.07) -- (4.09, 2.04) -- (5.78, 1.87);
 
-    \fill[twBlue] (2.43, 2.19) circle (2.6pt);
-    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (2.43, 2.34) {$S_5$};
+    \fill[twBlue] (2.43, 2.07) circle (2.6pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (2.43, 2.22) {$S_5$};
 
-    \fill[twBlue] (4.09, 2.33) circle (2.6pt);
-    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (4.09, 2.46) {$S_6$};
+    \fill[twBlue] (4.09, 2.04) circle (2.6pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (4.09, 2.19) {$S_6$};
 
-    \fill[twBlue] (5.78, 2.19) circle (2.6pt);
-    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (5.78, 2.34) {$S_7$};
+    \fill[twBlue] (5.78, 1.87) circle (2.6pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (5.78, 2.02) {$S_7$};
 
-    % S6xCF4: log10(1.083e6) = 6.035 -> x=4.45, eff = 0.083 -> y=1.25
-    \fill[twEmerald] (4.45, 1.25) circle (3.1pt);
-    \draw[twEmerald, dashed, line width=0.8pt, ->] (4.45, 2.22) -- (4.45, 1.36);
-    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (4.60, 1.26) {$S_6 \times \mathrm{CF}_4$};
-    \node[anchor=west, font=\scriptsize, text=twEmerald] at (4.60, 0.94) {$-31\%$ constant};
-    \node[anchor=west, font=\scriptsize, text=twZinc] at (4.60, 1.76) {$66.3\%$ gap closed};
+    % S6xCF4: log10(1.083e6) = 6.035 -> x=4.45, eff = 0.0761 -> y=1.09
+    \fill[twEmerald] (4.45, 1.09) circle (3.1pt);
+    \draw[twEmerald, dashed, line width=0.8pt, ->] (4.45, 2.00) -- (4.45, 1.20);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (4.60, 1.12) {$S_6 \times \mathrm{CF}_4$};
+    \node[anchor=west, font=\scriptsize, text=twEmerald] at (4.60, 0.80) {$-34\%$ vs.\ $S_6$};
+    \node[anchor=west, font=\scriptsize, text=twZinc] at (4.60, 1.54) {$66.3\%$ gap closed};
   \end{scope}
 \end{tikzpicture}
-\caption{Tightened rational spectral radius bracket and automaton scaling on $W(\Gamma_{24})$. Panel~(a) locates $[L_{\mathrm{cert}}, U_7]$ inside the upper Schur ladder. Panel~(b) compares $(U - \rho)\sqrt{N_{\mathrm{states}}}$ for uniform suffix automata $S_5, S_6, S_7$ against the fiber product $S_6 \times \mathrm{CF}_4$.}
+\caption{Tightened rational spectral radius bracket and automaton scaling on $W(\Gamma_{24})$. Panel~(a) locates $[L_{\mathrm{cert}}, U_7]$ inside the upper Schur ladder. Panel~(b) evaluates $(U - \rho_{\mathrm{mid}})\sqrt{N_{\mathrm{states}}}$ at the certified midpoint $\rho_{\mathrm{mid}} = (L_{\mathrm{cert}} + U_7)/2 = 11.4430656$ for uniform suffix automata $S_5, S_6, S_7$ against the fiber product $S_6 \times \mathrm{CF}_4$.}
 \label{fig:spectral-collapse}
 \end{figure}
 

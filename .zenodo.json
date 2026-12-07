@@ -1,7 +1,7 @@
 {
   "title": "Vibe Theory (@cluesurf/vibe): Deterministic Ternary QCA, Lean 4.35.0 Formal Proof Suite, and Pure-Rust Physics Verification Archive",
   "upload_type": "software",
-  "version": "2.11.0",
+  "version": "2.13.0",
   "license": "MIT",
   "access_right": "open",
   "creators": [
@@ -112,6 +112,36 @@
     },
     {
       "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0036-foliation-free-multi-frame-qca-and-empirical-bounds/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0037-quenched-multiframe-lorentz-and-nonamenable-thermodynamics/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0038-cyclotomic-pu3-synthesis-and-hyperbolic-qldpc-surgery/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0039-d4-reflection-positivity-pure-interval-su3-and-chiral-mirrors/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0040-spectral-radius-collapse-and-hyperbolic-bound-state-excision/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0041-modular-locality-multi-hinge-eprl-and-observational-bounds/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0042-multilayer-e8-transformer-quantization-and-phi729-security/paper.pdf",
       "relation": "isSupplementTo",
       "resource_type": "publication-preprint"
     }

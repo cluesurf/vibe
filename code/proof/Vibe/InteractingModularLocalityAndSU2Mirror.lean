@@ -4,7 +4,9 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.GroupTheory.Perm.Basic
 
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -124,6 +126,7 @@ theorem thm_imlm_perturbative_non_gaussian_scaling
     field_simp [htot_ne]
   · unfold imlmQuadFracSq imlmNonGaussFracSq imlmTotalNormSq
     field_simp [htot_ne]
+    ring
   · unfold imlmNonGaussFracSq imlmTotalNormSq
     simp
   · unfold imlmSexticFracSq imlmTotalNormSq
@@ -297,7 +300,6 @@ theorem thm_imlm_bisognano_wichmann_chord_profile
     · intro hone
       have h1 : dot ^ 2 = normKSq * normBwSq := by
         have hmul := congrArg (fun t => t * (normKSq * normBwSq)) hone
-        dsimp only at hmul
         rw [div_mul_cancel₀ _ (ne_of_gt (mul_pos hK hB))] at hmul
         linarith
       rw [h1]
@@ -331,6 +333,14 @@ def spin7Cayley16 (r c : Fin 16) : ℤ :=
 def spin7SingletVec (r : Fin 16) : ℤ :=
   if r.val = 6 then 1 else if r.val = 9 then -1 else 0
 
+/-- Exact odd-sector basis eigenvector `|0001>` (index `1`, `N_site = 1`, eigenvalue `0`). -/
+def spin7OddVec (r : Fin 16) : ℤ :=
+  if r.val = 1 then 1 else 0
+
+/-- Exact even-sector basis eigenvector `|0000>` (index `0`, `N_site = 0`, eigenvalue `2`). -/
+def spin7EvenVec (r : Fin 16) : ℤ :=
+  if r.val = 0 then 1 else 0
+
 /-- Matrix product over `Fin 16 → Fin 16 → ℤ`. -/
 def matMul16 (A B : Fin 16 → Fin 16 → ℤ) (r c : Fin 16) : ℤ :=
   ∑ k : Fin 16, A r k * B k c
@@ -339,29 +349,68 @@ def matMul16 (A B : Fin 16 → Fin 16 → ℤ) (r c : Fin 16) : ℤ :=
 def cayleyShift16 (s : ℤ) (r c : Fin 16) : ℤ :=
   spin7Cayley16 r c + if r = c then s else 0
 
+private theorem spin7_rayleigh_lower_bound (v : Fin 16 → ℤ) :
+    ∑ r : Fin 16, ∑ c : Fin 16, v r * spin7Cayley16 r c * v c ≥
+      -14 * ∑ r : Fin 16, (v r) ^ 2 := by
+  have hRow : ∀ r : Fin 16,
+      (∑ c : Fin 16, v r * spin7Cayley16 r c * v c) =
+        if r.val = 6 then -6 * (v 6) ^ 2 + 8 * v 6 * v 9
+        else if r.val = 9 then 8 * v 9 * v 6 - 6 * (v 9) ^ 2
+        else if sitePop4 r % 2 = 0 then 2 * (v r) ^ 2
+        else 0 := by
+    intro r
+    fin_cases r <;> simp [Fin.sum_univ_succ, spin7Cayley16, sitePop4] <;> ring
+  simp only [hRow]
+  have hDiff :
+      (∑ r : Fin 16,
+        (if r.val = 6 then -6 * (v 6) ^ 2 + 8 * v 6 * v 9
+         else if r.val = 9 then 8 * v 9 * v 6 - 6 * (v 9) ^ 2
+         else if sitePop4 r % 2 = 0 then 2 * (v r) ^ 2
+         else 0)) + 14 * ∑ r : Fin 16, (v r) ^ 2 =
+      16 * ((v 0) ^ 2 + (v 3) ^ 2 + (v 5) ^ 2 + (v 10) ^ 2 + (v 12) ^ 2 + (v 15) ^ 2) +
+      14 * ((v 1) ^ 2 + (v 2) ^ 2 + (v 4) ^ 2 + (v 7) ^ 2 + (v 8) ^ 2 + (v 11) ^ 2 + (v 13) ^ 2 + (v 14) ^ 2) +
+      8 * (v 6 + v 9) ^ 2 := by
+    simp [Fin.sum_univ_succ, sitePop4]
+    ring
+  have hNonneg :
+      0 ≤ 16 * ((v 0) ^ 2 + (v 3) ^ 2 + (v 5) ^ 2 + (v 10) ^ 2 + (v 12) ^ 2 + (v 15) ^ 2) +
+          14 * ((v 1) ^ 2 + (v 2) ^ 2 + (v 4) ^ 2 + (v 7) ^ 2 + (v 8) ^ 2 + (v 11) ^ 2 + (v 13) ^ 2 + (v 14) ^ 2) +
+          8 * (v 6 + v 9) ^ 2 := by positivity
+  linarith
+
 /-- Headline Theorem 3: Exact `16 x 16` `Spin(7)` Cayley 4-form spectral and symmetry properties:
     (a) exact symmetry `H_{rc} = H_{cr}` and exact conservation of site occupation `N_site`,
         doublet-0 occupation `N_{d0}`, and doublet-1 occupation `N_{d1}`;
     (b) exact singlet eigenvector `H |Omega_16> = -14 |Omega_16>` with exact minimal polynomial
         `H (H - 2 I) (H + 14 I) = 0` on all `16 x 16` matrix entries;
-    (c) exact multi-site static gaps `Delta_1 = 14`, `Delta_even = 16`, and 3-fermion composite
+    (c) explicit odd-sector (`0`) and even-sector (`2`) eigenvector witnesses on `spin7Cayley16`,
+        exact Rayleigh/sum-of-squares ground-state lower bound `v^T H v >= -14 ‖v‖^2`, and
+        resulting multi-site static gaps `Delta_1 = 14`, `Delta_even = 16`, and 3-fermion composite
         bond gap `Delta_{3f,bond} = 30 > 2 * Delta_1 = 28`;
-    (d) exact `SL(2)` / `SU(2)` singlet invariance: for any `2 x 2` matrix `U` with `det(U) = 1`,
-        the antisymmetric two-doublet pairing `(u00 c0 + u01 c1)(u10 c2 + u11 c3) - (u10 c0 + u11 c1)(u00 c2 + u01 c3)`
-        equals `c0 c3 - c1 c2` identically for all commuting/anticommuting scalar amplitudes. -/
+    (d) exact `SL(2, C) ⊃ SU(2)` singlet invariance: for any complex `2 x 2` matrix `U` with
+        `det(U) = 1`, the antisymmetric two-doublet pairing
+        `(u00 c0 + u01 c1)(u10 c2 + u11 c3) - (u10 c0 + u11 c1)(u00 c2 + u01 c3)` equals
+        `c0 c3 - c1 c2` identically for all complex scalar amplitudes. -/
 theorem thm_imlm_spin7_cayley_spectrum_and_su2_invariance
-    (u00 u01 u10 u11 c0 c1 c2 c3 : ℝ) (hdet : u00 * u11 - u01 * u10 = 1) :
+    (u00 u01 u10 u11 c0 c1 c2 c3 : ℂ) (hdet : u00 * u11 - u01 * u10 = 1) :
     (∀ r c : Fin 16, spin7Cayley16 r c = spin7Cayley16 c r) ∧
     (∀ r c : Fin 16, spin7Cayley16 r c ≠ 0 →
       sitePop4 r = sitePop4 c ∧ siteD0Count r = siteD0Count c ∧ siteD1Count r = siteD1Count c) ∧
     (∀ r : Fin 16, (∑ c : Fin 16, spin7Cayley16 r c * spin7SingletVec c) = -14 * spin7SingletVec r) ∧
     (∀ r c : Fin 16,
       matMul16 (matMul16 spin7Cayley16 (cayleyShift16 (-2))) (cayleyShift16 14) r c = 0) ∧
-    ((0 : ℤ) - (-14) = 14 ∧ (2 : ℤ) - (-14) = 16 ∧ ((2 : ℤ) + 0) - 2 * (-14) = 30 ∧
+    ((spin7OddVec 1 = 1 ∧
+        ∀ r : Fin 16, (∑ c : Fin 16, spin7Cayley16 r c * spin7OddVec c) = 0 * spin7OddVec r) ∧
+      (spin7EvenVec 0 = 1 ∧
+        ∀ r : Fin 16, (∑ c : Fin 16, spin7Cayley16 r c * spin7EvenVec c) = 2 * spin7EvenVec r) ∧
+      (∀ v : Fin 16 → ℤ,
+        ∑ r : Fin 16, ∑ c : Fin 16, v r * spin7Cayley16 r c * v c ≥ -14 * ∑ r : Fin 16, (v r) ^ 2) ∧
+      (0 : ℤ) - (-14) = 14 ∧ (2 : ℤ) - (-14) = 16 ∧ ((2 : ℤ) + 0) - 2 * (-14) = 30 ∧
       (30 : ℤ) > 2 * 14) ∧
     ((u00 * c0 + u01 * c1) * (u10 * c2 + u11 * c3) -
       (u10 * c0 + u11 * c1) * (u00 * c2 + u01 * c3) = c0 * c3 - c1 * c2) := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide, ?_⟩
+  refine ⟨by decide, by decide, by decide, by decide,
+    ⟨by decide, by decide, spin7_rayleigh_lower_bound, by decide, by decide, by decide, by decide⟩, ?_⟩
   have hid :
       (u00 * c0 + u01 * c1) * (u10 * c2 + u11 * c3) -
         (u10 * c0 + u11 * c1) * (u00 * c2 + u01 * c3) =
@@ -435,13 +484,21 @@ private theorem quat_normSq_mul (p q : QuatR) :
 
 private theorem quat_conj_trace_invariant (om w : QuatR) (hom : om.normSq = 1) :
     ((om.mul w).mul om.conj).w = w.w := by
-  cases om; cases w
+  cases om with | mk aw ax ay az =>
+  cases w with | mk bw bx by_ bz =>
   simp only [QuatR.normSq] at hom
   simp only [QuatR.mul, QuatR.conj]
-  nlinarith
+  have hid :
+      (aw * bw - ax * bx - ay * by_ - az * bz) * aw -
+        (aw * bx + ax * bw + ay * bz - az * by_) * -ax -
+        (aw * by_ - ax * bz + ay * bw + az * bx) * -ay -
+        (aw * bz + ax * by_ - ay * bx + az * bw) * -az =
+      (aw ^ 2 + ax ^ 2 + ay ^ 2 + az ^ 2) * bw := by ring
+  rw [hid, hom, one_mul]
 
-/-- Twice the real trace `2 * Re(g) ∈ {-2, -1, 0, 1, 2}` of the 24 elements of `2T = SL(2, 3)`
-    (first 8 entries are the quaternion group `Q_8`). -/
+/-- Tabulated conjugacy-class values of twice the real trace `2 * Re(g) ∈ {-2, -1, 0, 1, 2}`
+    for the 24 elements of `2T = SL(2, 3)` (class sizes `1, 1, 6, 8, 8`; first 8 entries
+    tabulate the quaternion subgroup `Q_8`). -/
 def twoT_twiceRe (i : Fin 24) : ℤ :=
   if i.val = 0 then 2
   else if i.val = 1 then -2
@@ -449,7 +506,8 @@ def twoT_twiceRe (i : Fin 24) : ℤ :=
   else if i.val < 16 then 1
   else -1
 
-/-- Twice the real trace `2 * Re(g) ∈ {-2, 0, 2}` of the 8 elements of `Q_8`. -/
+/-- Tabulated conjugacy-class values of twice the real trace `2 * Re(g) ∈ {-2, 0, 2}` for the
+    8 elements of `Q_8` (class sizes `1, 1, 6`). -/
 def q8_twiceRe (i : Fin 8) : ℤ :=
   twoT_twiceRe ⟨i.val, Nat.lt_trans i.isLt (by decide : 8 < 24)⟩
 
@@ -610,15 +668,16 @@ theorem thm_imlm_multisite_wilson_loop_gauge_invariance
 noncomputable def imlmSpectralDensity {m : ℕ} (E w : Fin m → ℝ) (ω η : ℝ) : ℝ :=
   ∑ n : Fin m, (w n / Real.pi) * (η / ((ω - E n) ^ 2 + η ^ 2))
 
-/-- Real part of a particle-hole symmetric retarded Green's function at `omega = 0`:
-    `Re G(0, eta) = sum_n w_n ( (-E_n)/(E_n^2 + eta^2) + (+E_n)/(E_n^2 + eta^2) )`. -/
-noncomputable def imlmSymGreenRealZero {m : ℕ} (E w : Fin m → ℝ) (η : ℝ) : ℝ :=
-  ∑ n : Fin m, w n * ((-E n) / (E n ^ 2 + η ^ 2) + E n / (E n ^ 2 + η ^ 2))
+/-- Real part of the retarded Green's function at `omega = 0`:
+    `Re G(0, eta) = sum_n w_n * (-E_n) / (E_n^2 + eta^2)`. -/
+noncomputable def imlmGreenRealZero {m : ℕ} (E w : Fin m → ℝ) (η : ℝ) : ℝ :=
+  ∑ n : Fin m, w n * (-E n) / (E n ^ 2 + η ^ 2)
 
 /-- Headline Theorem 5: Exact Golterman-Shamir composite-versus-elementary spectral separation:
-    (a) Particle-hole symmetric elementary spectrum has exact Luttinger zero `Re G_1(0, eta) = 0`
-        and gapped zero-frequency spectral ceiling `rho_1(0, eta) <= (eta / (pi Delta_1^2)) W_1`
-        whenever `|E_1 n| >= Delta_1 > 0`;
+    (a) For any particle-hole involution `sigma : Equiv.Perm (Fin m1)` satisfying
+        `E_1(sigma n) = -E_1 n` and `w_1(sigma n) = w_1 n`, the general retarded Green's function
+        has an exact Luttinger zero `Re G_1(0, eta) = 0`, paired with the gapped zero-frequency
+        spectral ceiling `rho_1(0, eta) <= (eta / (pi Delta_1^2)) W_1` whenever `|E_1 n| >= Delta_1 > 0`;
     (b) In the balanced SMG window where all composite poles satisfy `|E_{3f} n| >= 2 Delta_1`,
         `rho_{3f}(0, eta) <= (eta / (4 pi Delta_1^2)) W_{3f}` (4x tighter suppression);
     (c) Under an unbalanced mirror channel opening a light composite pole `|E_{3f} k| <= delta`
@@ -627,14 +686,17 @@ noncomputable def imlmSymGreenRealZero {m : ℕ} (E w : Fin m → ℝ) (η : ℝ
     (d) Exact quadratic spectral contrast: when `E_{3f} k = 0`, `w_k > 0`, `W_1 > 0`, and
         `0 < eta < Delta_1`, the zero-frequency composite-to-elementary contrast satisfies
         `rho_{3f}(0, eta) / rho_1(0, eta) >= (w_k / W_1) * (Delta_1 / eta)^2`;
-    (e) Exact static `Spin(7)` composite-binding threshold: `30 g - lambda_c = 0` at `lambda_c = 30 g`
-        while the elementary gap `14 g > 0` remains strictly positive for `g > 0`. -/
+    (e) Exact static `Spin(7)` composite-binding threshold equivalence: for all `lam : R`,
+        `30 g - lam <= 0 <-> 30 g <= lam`, `lam < 30 g -> 0 < 30 g - lam`, and the elementary gap
+        `14 g > 0` remains strictly positive for `g > 0`. -/
 theorem thm_imlm_golterman_shamir_composite_bound_state_separation
     {m1 m3 : ℕ} (E1 w1 : Fin m1 → ℝ) (E3 w3 : Fin m3 → ℝ)
     (Δ1 η δ g : ℝ) (hΔ1 : 0 < Δ1) (hη : 0 < η) (hg : 0 < g)
     (hw1 : ∀ n : Fin m1, 0 ≤ w1 n) (hw3 : ∀ n : Fin m3, 0 ≤ w3 n)
     (hgap1 : ∀ n : Fin m1, Δ1 ≤ |E1 n|) :
-    (imlmSymGreenRealZero E1 w1 η = 0) ∧
+    (∀ σ : Equiv.Perm (Fin m1),
+      (∀ n : Fin m1, E1 (σ n) = -E1 n ∧ w1 (σ n) = w1 n) →
+      imlmGreenRealZero E1 w1 η = 0) ∧
     (imlmSpectralDensity E1 w1 0 η ≤ (η / (Real.pi * Δ1 ^ 2)) * (∑ n : Fin m1, w1 n)) ∧
     ((∀ n : Fin m3, 2 * Δ1 ≤ |E3 n|) →
       imlmSpectralDensity E3 w3 0 η ≤ (η / (4 * Real.pi * Δ1 ^ 2)) * (∑ n : Fin m3, w3 n)) ∧
@@ -645,7 +707,8 @@ theorem thm_imlm_golterman_shamir_composite_bound_state_separation
     (∀ k : Fin m3, E3 k = 0 → 0 < imlmSpectralDensity E1 w1 0 η → 0 < (∑ n : Fin m1, w1 n) →
       (w3 k / (∑ n : Fin m1, w1 n)) * (Δ1 / η) ^ 2 ≤
         imlmSpectralDensity E3 w3 0 η / imlmSpectralDensity E1 w1 0 η) ∧
-    ((30 * g - 30 * g = 0) ∧ (0 < 14 * g)) := by
+    (∀ lam : ℝ, (30 * g - lam ≤ 0 ↔ 30 * g ≤ lam) ∧
+      (lam < 30 * g → 0 < 30 * g - lam) ∧ 0 < 14 * g) := by
   have hpi : 0 < Real.pi := Real.pi_pos
   have hterm_nonneg : ∀ (E w : Fin m3 → ℝ) (_ : ∀ n, 0 ≤ w n) (n : Fin m3),
       0 ≤ (w n / Real.pi) * (η / ((0 - E n) ^ 2 + η ^ 2)) := by
@@ -671,14 +734,22 @@ theorem thm_imlm_golterman_shamir_composite_bound_state_separation
     have hrew : (w1 n / Real.pi) * (η / Δ1 ^ 2) = (η / (Real.pi * Δ1 ^ 2)) * w1 n := by
       field_simp [ne_of_gt hpi, ne_of_gt hΔ1]
     linarith
-  refine ⟨?_, hbound1, ?_, ?_, ?_, ?_, ⟨by ring, by linarith⟩⟩
-  · unfold imlmSymGreenRealZero
-    refine Finset.sum_eq_zero fun n _ => ?_
-    have hden_pos : 0 < E1 n ^ 2 + η ^ 2 := by positivity
-    have hsum : (-E1 n) / (E1 n ^ 2 + η ^ 2) + E1 n / (E1 n ^ 2 + η ^ 2) = 0 := by
-      rw [← add_div]
-      simp
-    rw [hsum, mul_zero]
+  refine ⟨?_, hbound1, ?_, ?_, ?_, ?_, fun lam => ⟨⟨by intro h; linarith, by intro h; linarith⟩, by intro h; linarith, by linarith⟩⟩
+  · intro σ hσ
+    unfold imlmGreenRealZero
+    have hPerm :
+        (∑ n : Fin m1, w1 (σ n) * (-E1 (σ n)) / (E1 (σ n) ^ 2 + η ^ 2)) =
+          ∑ n : Fin m1, w1 n * (-E1 n) / (E1 n ^ 2 + η ^ 2) :=
+      Equiv.sum_comp σ (fun n => w1 n * (-E1 n) / (E1 n ^ 2 + η ^ 2))
+    have hNeg :
+        (∑ n : Fin m1, w1 (σ n) * (-E1 (σ n)) / (E1 (σ n) ^ 2 + η ^ 2)) =
+          -(∑ n : Fin m1, w1 n * (-E1 n) / (E1 n ^ 2 + η ^ 2)) := by
+      rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun n _ => ?_
+      obtain ⟨hE, hW⟩ := hσ n
+      rw [hE, hW]
+      ring
+    linarith
   · intro hgap3
     unfold imlmSpectralDensity
     rw [Finset.mul_sum]
@@ -704,10 +775,8 @@ theorem thm_imlm_golterman_shamir_composite_bound_state_separation
         ∑ n : Fin m3, (w3 n / Real.pi) * (η / ((0 - E3 n) ^ 2 + η ^ 2)) :=
       Finset.single_le_sum (fun n _ => hterm_nonneg E3 w3 hw3 n) (Finset.mem_univ k)
     have hE2 : (0 - E3 k) ^ 2 ≤ δ ^ 2 := by
-      have h0 : (0 - E3 k) ^ 2 = |E3 k| ^ 2 := by
-        rw [← sq_abs (E3 k)]
-        ring
-      rw [h0]
+      have h0 : (0 - E3 k) ^ 2 = E3 k ^ 2 := by ring
+      rw [h0, ← sq_abs (E3 k)]
       have hδ0 : 0 ≤ δ := le_trans (abs_nonneg (E3 k)) hk
       nlinarith [abs_nonneg (E3 k)]
     have hden_le : (0 - E3 k) ^ 2 + η ^ 2 ≤ δ ^ 2 + η ^ 2 := by linarith
@@ -724,6 +793,7 @@ theorem thm_imlm_golterman_shamir_composite_bound_state_separation
     have hsimp : (w3 k / Real.pi) * (η / ((0 - E3 k) ^ 2 + η ^ 2)) = w3 k / (Real.pi * η) := by
       rw [hk0]
       field_simp [ne_of_gt hpi, ne_of_gt hη]
+      ring
     linarith
   · intro k hk0 hrho1_pos hW1_pos
     have hlow3 : w3 k / (Real.pi * η) ≤ imlmSpectralDensity E3 w3 0 η := by
@@ -734,11 +804,11 @@ theorem thm_imlm_golterman_shamir_composite_bound_state_separation
       have hsimp : (w3 k / Real.pi) * (η / ((0 - E3 k) ^ 2 + η ^ 2)) = w3 k / (Real.pi * η) := by
         rw [hk0]
         field_simp [ne_of_gt hpi, ne_of_gt hη]
+        ring
       linarith
     have hnum_nonneg : 0 ≤ w3 k / (Real.pi * η) := by
       have hwk := hw3 k
       positivity
-    have hceil_pos : 0 < (η / (Real.pi * Δ1 ^ 2)) * (∑ n : Fin m1, w1 n) := by positivity
     have h1 : (w3 k / (Real.pi * η)) / ((η / (Real.pi * Δ1 ^ 2)) * (∑ n : Fin m1, w1 n)) ≤
         (w3 k / (Real.pi * η)) / imlmSpectralDensity E1 w1 0 η :=
       div_le_div_of_nonneg_left hnum_nonneg hrho1_pos hbound1
@@ -752,3 +822,5 @@ theorem thm_imlm_golterman_shamir_composite_bound_state_separation
 
 end InteractingModularLocalityAndSU2Mirror
 end Vibe
+
+end

@@ -13,9 +13,9 @@ N_{\mathrm{wt}} \;=\; 4 \bigl(2 d_{\mathrm{model}}^2 + 2 d_{\mathrm{model}} n_{\
 \end{equation}
 quantized weights. Token streams follow a stationary Markov plus four-step induction grammar, with the output readout head calibrated via closed-form Cholesky ridge regression on eight disjoint training sequences ($768$ transitions) and evaluated on four held-out sequences of length $96$ ($384$ next-token predictions). Unquantized FP64 inference achieves held-out next-token perplexity $1.852$.
 
-To test outlier stress directly rather than smoothing it away, the layer weights inject realistic heavy-tailed channel spikes: $28\times$ and $15\times$ key-projection spikes, $11\times$ value spikes, $14\times$ SwiGLU gate spikes, and $22\times$ down-projection row spikes. These produce raw Layer-$0$ post-RoPE key excess kurtosis $61.52$ and raw $W_{\mathrm{down}}$ excess kurtosis $151.89$. Applying orthonormal $H_{64} D$ along key heads collapses key excess kurtosis to $-0.692$, while two-dimensional rotation $H_L W H_R^\top$ collapses $W_{\mathrm{down}}$ excess kurtosis to $-0.090$ (nearly Gaussian).
+To test outlier stress directly, the layer weights inject realistic heavy-tailed channel spikes: $28\times$ and $15\times$ key-projection spikes (channels $5$ and $19$), $11\times$ value spikes, $14\times$ SwiGLU gate spikes, $10\times$ SwiGLU up-projection spikes, and $22\times$ down-projection row spikes. These produce raw Layer-$0$ post-RoPE key excess kurtosis $61.52$ and raw $W_{\mathrm{down}}$ excess kurtosis $151.89$. Applying orthonormal $H_{64} D$ along key heads collapses key excess kurtosis to $-0.692$, while two-dimensional rotation $H_L W H_R^\top$ collapses $W_{\mathrm{down}}$ excess kurtosis to $-0.090$ (nearly Gaussian).
 
-Every quantizer operates on identical $64$-element groups carrying one shared scalar scale ($0.25$ bits per weight metadata). All RMS-scaled quantizers (Lloyd--Max~\cite{lloyd1982,max1960}, $D_4$ shell, $E_8$ Voronoi, and $E_8$ spherical shell) share the exact minimum-MSE group gain
+Every quantizer operates on identical $64$-element groups carrying one shared \code{fp16} scalar scale ($0.25$ bits per weight metadata). All RMS-scaled quantizers (Lloyd--Max~\cite{lloyd1982,max1960}, $D_4$ shell, $E_8$ Voronoi, and $E_8$ spherical shell) share the exact minimum-MSE group gain
 \begin{equation}
 \label{eq:opt-gain}
 \alpha^* \;=\; \frac{\langle x, q \rangle}{\langle q, q \rangle}
@@ -25,7 +25,7 @@ at zero extra bit cost by replacing the group scale factor. For $D_4$, the $4$-d
 \subsection{End-to-End Perplexity}
 \label{subsec:perplexity}
 
-Table~\ref{tab:transformer} compiles all eighteen configurations across $2$, $3$, and $4$ bits per weight, reporting held-out next-token cross-entropy perplexity (PPL), ratio relative to FP64 ($1.852$), KL divergence perplexity proxy $\exp(D_{\mathrm{KL}}(p_{\mathrm{ref}} \| p_{\mathrm{quant}}))$, mean streaming key-value MSE, mean weight MSE over all $2{,}359{,}296$ weights, and greedy top-$1$ token agreement with FP64. Figure~\ref{fig:transformer-quant} plots the weight distortion and perplexity ratios across bit widths.
+Table~\ref{tab:transformer} and Figure~\ref{fig:transformer-quant} compare all eighteen quantizers across $2$--$4$ bits on held-out perplexity (PPL), KL proxy $\exp(D_{\mathrm{KL}}(p_{\mathrm{ref}} \| p_{\mathrm{quant}}))$, streaming KV and weight MSE, and FP64 top-$1$ agreement.
 
 \begin{table}[tb]
 \centering
@@ -61,9 +61,7 @@ $E_8$ shell + $H$ & $4$ & $2.022$ & $1.09\times$ & $1.10\times$ & $2.478$ & $0.0
 \end{tabular}
 \end{table}
 
-Two clear positive findings emerge across the multi-layer run (Table~\ref{tab:transformer}). First, on the $2.36\mathrm{M}$ two-dimensionally rotated weights (excess kurtosis $-0.090$, matching an isotropic Gaussian), spherical-shell $E_8$ achieves the lowest mean weight MSE at every bit width: $1.27\times$ below Hadamard Lloyd--Max and $37.9\times$ below INT2 at $2$ bits, $1.25\times$ below Hadamard Lloyd--Max at $3$ bits, and $2.94\times$ below unrotated NF4 at $4$ bits. This reflects the lower normalized second moment $G(E_8) \approx 0.0717$ relative to scalar quantization $G(\mathbb{Z}) = 1/12 \approx 0.0833$~\cite{conway1982voronoi}.
-
-Second, at $3$ bits end to end across all four layers, lattice quantizers separate cleanly from scalar baselines: spherical-shell $E_8$ achieves the highest top-$1$ agreement ($91.1\%$) and sub-$3.0$ perplexity, while zero-table $E_8$ Voronoi achieves the lowest $3$-bit KV MSE, whereas rotated one-dimensional Lloyd--Max drops to $72.4\%$ top-$1$ agreement and $\mathrm{PPL} = 5.116$.
+Two positive findings emerge. First, on the $2.36\mathrm{M}$ two-dimensionally rotated weights (excess kurtosis $-0.090$), spherical-shell $E_8$ achieves the lowest mean weight MSE at every bit width ($1.27\times$ below Hadamard Lloyd--Max and $37.9\times$ below INT2 at $2$ bits, $1.25\times$ below Lloyd--Max at $3$ bits, and $2.94\times$ below unrotated NF4 at $4$ bits), reflecting its lower normalized second moment $G(E_8) \approx 0.0717$ versus scalar $G(\mathbb{Z}) = 1/12 \approx 0.0833$~\cite{conway1982voronoi}. Second, at $3$ bits end to end, lattice quantizers separate sharply from scalar baselines: spherical-shell $E_8$ leads top-$1$ agreement ($91.1\%$) at sub-$3.0$ perplexity and zero-table $E_8$ Voronoi minimizes KV MSE, whereas rotated Lloyd--Max degrades to $72.4\%$ top-$1$ agreement ($\mathrm{PPL} = 5.116$).
 
 \begin{figure}[tb]
 \centering
@@ -104,16 +102,16 @@ Second, at $3$ bits end to end across all four layers, lattice quantizers separa
     \node[font=\scriptsize, text=twZinc, anchor=east, fill=white, inner sep=0.6pt] at (6.16, 1.08) {NF4 raw};
 
     % Clean upper-right legend box (zero crossings or border overflow)
-    \fill[white] (4.12, 2.18) rectangle (7.40, 3.18);
-    \draw[twZincRule, line width=0.5pt] (4.12, 2.18) rectangle (7.40, 3.18);
-    \draw[twPink, line width=1.35pt] (4.24, 3.00) -- (4.56, 3.00);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.62, 3.00) {Uniform INT};
-    \draw[twBlue, line width=1.25pt, densely dashed] (4.24, 2.76) -- (4.56, 2.76);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.62, 2.76) {Lloyd--Max 1D + $H$};
-    \draw[twViolet, line width=1.25pt] (4.24, 2.52) -- (4.56, 2.52);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.62, 2.52) {$E_8$ Voronoi + $H$};
-    \draw[twEmerald, line width=1.55pt] (4.24, 2.28) -- (4.56, 2.28);
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (4.62, 2.28) {$E_8$ shell + $H$};
+    \fill[white] (4.35, 2.26) rectangle (7.46, 3.24);
+    \draw[twZincRule, line width=0.5pt] (4.35, 2.26) rectangle (7.46, 3.24);
+    \draw[twPink, line width=1.35pt] (4.46, 3.09) -- (4.76, 3.09);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.82, 3.09) {Uniform INT};
+    \draw[twBlue, line width=1.25pt, densely dashed] (4.46, 2.86) -- (4.76, 2.86);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.82, 2.86) {Lloyd--Max + $H$};
+    \draw[twViolet, line width=1.25pt] (4.46, 2.63) -- (4.76, 2.63);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.82, 2.63) {$E_8$ Voronoi + $H$};
+    \draw[twEmerald, line width=1.55pt] (4.46, 2.40) -- (4.76, 2.40);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (4.82, 2.40) {$E_8$ shell + $H$};
 
     \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {2D-rotated weight kurtosis $= -0.090$ (near-Gaussian)};
   \end{scope}
@@ -176,6 +174,6 @@ Second, at $3$ bits end to end across all four layers, lattice quantizers separa
 \subsection{Outlier Geometry}
 \label{subsec:outlier-geometry}
 
-An equally informative boundary appears at $2$ bits and $4$ bits in Table~\ref{tab:transformer}. At $2$ bits, rotated one-dimensional Lloyd--Max achieves $\mathrm{PPL} = 3.126$ and KV MSE $9.815$, outperforming $E_8$ Voronoi ($\mathrm{PPL} = 4.711$, KV MSE $19.083$) and $E_8$ spherical shell ($\mathrm{PPL} = 4.885$, KV MSE $14.716$), even though $E_8$ still cuts uniform INT2 perplexity by $92\times$ and unrotated Lloyd--Max perplexity by $1.91\times$.
+An equally informative boundary appears at $2$ bits and $4$ bits in Table~\ref{tab:transformer}. At $2$ bits, rotated one-dimensional Lloyd--Max outperforms $E_8$ Voronoi and $E_8$ spherical shell on perplexity and KV MSE, even though $E_8$ still cuts uniform INT2 perplexity by $92\times$ and unrotated Lloyd--Max perplexity by $1.91\times$.
 
-The mechanism is precisely the kurtosis collapse proved in Theorem~\ref{thm:hadamard}. Rotating a $64$-dimensional key vector dominated by a single $28\times$ outlier spike via $H_{64} D$ collapses excess kurtosis from $+61.52$ down to $-0.692$, producing a bimodal, platykurtic distribution concentrated near the vertices of an eight-dimensional hypercube. At $2$ bits per coordinate, the product codebook $\{\pm 1.51, \pm 0.45\}^8$ of rotated Lloyd--Max places codewords directly on those hypercube corners, whereas a spherical $E_8$ shell cuts off the corners of the cube. Once rate rises to $3$ bits, shell density resolves the rotated key distribution cleanly and $E_8$ overtakes scalar quantization on both perplexity and KV MSE. At $4$ bits, all Hadamard-rotated quantizers converge within $0.94\times$--$1.09\times$ of FP64 perplexity ($94.3\%$--$95.8\%$ top-$1$ agreement), establishing that $E_8$ delivers its primary accuracy leverage at $2$--$3$ bits on Gaussianized weights and multi-channel caches rather than displacing rotated $4$-bit scalar formats everywhere.
+The mechanism is precisely the kurtosis collapse proved in Theorem~\ref{thm:hadamard}. Rotating a $64$-dimensional key vector dominated by a single $28\times$ outlier spike via $H_{64} D$ collapses excess kurtosis from $+61.52$ down to $-0.692$, producing a bimodal, platykurtic distribution concentrated near the vertices of an eight-dimensional hypercube. At $2$ bits per coordinate, the product codebook $\{\pm 1.51, \pm 0.45\}^8$ of rotated Lloyd--Max places codewords directly on those hypercube corners, whereas a spherical $E_8$ shell cuts off the corners of the cube. Once rate rises to $3$ bits, shell density resolves the rotated key distribution cleanly and $E_8$ overtakes scalar quantization on both perplexity and KV MSE. At $4$ bits, all Hadamard-rotated quantizers converge within $0.94\times$--$1.09\times$ of FP64 perplexity ($94.3\%$--$95.8\%$ top-$1$ agreement). The sub-unity $0.94\times$ perplexity of rotated $4$-bit Lloyd--Max alongside its $1.11\times$ KL proxy reflects finite-sample variance across $384$ held-out predictions on a ridge-regressed readout head rather than higher fidelity to FP64. Thus $E_8$ delivers its primary accuracy leverage at $2$--$3$ bits on Gaussianized weights and multi-channel caches rather than displacing rotated $4$-bit scalar formats everywhere.

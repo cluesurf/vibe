@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "Vibe Theory (@cluesurf/vibe)"
 message: "If you use this software, formal proof suite, or verification data, please cite it using the metadata below."
 type: software
-version: "2.11.0"
-date-released: "2026-12-06"
+version: "2.13.0"
+date-released: "2026-12-07"
 license: MIT
 repository-code: "https://github.com/cluesurf/vibe"
 url: "https://clue.surf/vibe"
@@ -160,3 +160,45 @@ references:
         given-names: Lance
     year: 2026
     url: "https://github.com/cluesurf/vibe/blob/make/text/0036-foliation-free-multi-frame-qca-and-empirical-bounds/paper.pdf"
+  - type: article
+    title: "Quenched Multi-Frame Lorentz Bounds and Non-Amenable Thermodynamics"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0037-quenched-multiframe-lorentz-and-nonamenable-thermodynamics/paper.pdf"
+  - type: article
+    title: "Exact Cyclotomic PU(3) Synthesis and Constant-Weight 4D Hyperbolic qLDPC Surgery"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0038-cyclotomic-pu3-synthesis-and-hyperbolic-qldpc-surgery/paper.pdf"
+  - type: article
+    title: "Finite-Volume D4 Reflection Positivity and Pure-Interval SU(3) Mass Gaps"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0039-d4-reflection-positivity-pure-interval-su3-and-chiral-mirrors/paper.pdf"
+  - type: article
+    title: "Spectral Radius Collapse and Hyperbolic Bound-State Excision on {3,4,3,4}"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0040-spectral-radius-collapse-and-hyperbolic-bound-state-excision/paper.pdf"
+  - type: article
+    title: "Modular Locality Scaling and Multi-Hinge Lorentzian Spin Foams"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0041-modular-locality-multi-hinge-eprl-and-observational-bounds/paper.pdf"
+  - type: article
+    title: "Multi-Layer E8 Transformer Quantization and Phi_729 Cyclotomic Lattice Security"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0042-multilayer-e8-transformer-quantization-and-phi729-security/paper.pdf"

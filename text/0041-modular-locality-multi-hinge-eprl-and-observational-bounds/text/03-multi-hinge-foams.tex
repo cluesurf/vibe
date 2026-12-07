@@ -10,23 +10,25 @@ Gauge-fixing one tetrahedron per four-simplex leaves four moving elements $g_a \
 
 \begin{theorem}[Cartan Accounting and $SU(2)$ Closure Stationarity]
 \label{thm:su2-closure}
-In a Lorentzian four-simplex: (1)~the real integration dimension partitions as $4 \times 6 + 10 \times 2 = 44 = 4 + 12 + 8 + 20$, (2)~for any tetrahedron with areas $A_b \ge 0$ and unit outward normals $\hat{n}_b \in S^2$ obeying closure $\sum_b A_b \hat{n}_b = 0$, the linear $SU(2)$ variation vanishes for all $\phi \in \mathbb{R}^3$,
+For any Lorentzian four-simplex: (1)~the real integration dimension partitions as $4 \times 6 + 10 \times 2 = 44 = 4 + 12 + 8 + 20$, (2)~for any tetrahedron with areas $A_b \ge 0$ and unit outward normals $\hat{n}_b \in S^2$ obeying bivector closure $\sum_b A_b \hat{n}_b = 0$, the defined linear $SU(2)$ variation form $L(\phi)$ vanishes identically for all $\phi \in \mathbb{R}^3$ and the defined quadratic real Hessian form $Q(\phi)$ is negative semidefinite,
 \begin{equation}
 \label{eq:su2-linear}
-\delta_{\phi}^{(1)} S \;=\; \sum_b A_b (\phi \cdot \hat{n}_b) \;=\; 0,
+L(\phi) \;=\; \sum_b A_b (\phi \cdot \hat{n}_b) \;=\; 0,
 \qquad
-\delta_{\phi}^{(2)} \operatorname{Re} S \;=\; -\frac{1}{2} \sum_b A_b \Bigl(\|\phi\|^2 - (\phi \cdot \hat{n}_b)^2\Bigr) \;\le\; 0,
+Q(\phi) \;=\; -\frac{1}{2} \sum_b A_b \Bigl(\|\phi\|^2 - (\phi \cdot \hat{n}_b)^2\Bigr) \;\le\; 0,
 \end{equation}
-and (3)~$\delta_{\phi}^{(2)} \operatorname{Re} S < 0$ strictly whenever some positive-area normal $\hat{n}_{b_0}$ is non-collinear with $\phi$.
+and (3)~$Q(\phi) < 0$ strictly whenever some positive-area normal $\hat{n}_{b_0}$ is non-collinear with $\phi$.
 \end{theorem}
 
 \begin{proof}
-Part~(1) is integer arithmetic. Pulling $\phi$ outside the sum applies closure directly, and Lagrange's identity $\|\phi\|^2 - (\phi \cdot \hat{n}_b)^2 = \|\phi \times \hat{n}_b\|^2 \ge 0$ yields negative semidefiniteness and strict negativity under non-collinearity. Formalized in Lean~4~\cite{pollard2026repo}.
+Part~(1) is integer arithmetic. Pulling $\phi$ outside the sum applies closure directly, and Lagrange's identity $\|\phi\|^2 - (\phi \cdot \hat{n}_b)^2 = \|\phi \times \hat{n}_b\|^2 \ge 0$ yields negative semidefiniteness and strict negativity under non-collinearity. Identification of $L(\phi)$ and $Q(\phi)$ with the first and second $SU(2)$ variations of the Barrett--Dowdall--Fairbairn--Hellmann--Pereira (BDFHP) action around the Regge saddle sits outside the Lean kernel proof and is verified numerically below. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Implementing the Barrett--Dowdall--Fairbairn--Hellmann--Pereira (BDFHP) antipodal-$J$ sign $s_{\mathrm{match}} = -(\varepsilon_a \varepsilon_b)$ across all three simplices of $\Delta_3$ confirms exact $24\mathrm{D}$ $SL(2,\mathbb{C})^4$ stationarity ($\max \|\nabla_{24\mathrm{D}} S\|_\infty = 3.14 \times 10^{-10}$, all $24/24$ real Hessian eigenvalues strictly negative, softest $-6.67 \times 10^{-4}$). Releasing $SU(2)$ Euler angles progressively from $4/44$ to $16/44$ DOF per four-simplex at $\lambda = 1{,}600$ yields Table~\ref{tab:delta3-su2}, cross-checked by live $4\mathrm{D}$ tensor Gauss--Legendre quadrature to $1.20\%$ ($< 0.5\%$ at $\lambda = 16{,}000$) and a $3^8 = 6{,}561$-node $8\mathrm{D}$ check. Releasing all twelve Euler angles couples boosts to rotations ($\|H_{r,\phi}\|_F = 1.733$) and shifts the Maslov/Hessian phase by $-0.387\,\mathrm{rad}$ at $\gamma = 0.5$ ($-0.407$ at $\gamma = 0.2375$, $-0.326$ at $\gamma = 1.0$) while keeping bulk Regge oscillation, flatness suppression, and exact $2^{-d/2}$ scaling invariant.
+Implementing the BDFHP antipodal-$J$ sign $s_{\mathrm{match}} = -(\varepsilon_a \varepsilon_b)$ across all three simplices of $\Delta_3$ confirms exact $24\mathrm{D}$ $SL(2,\mathbb{C})^4$ stationarity ($\max \|\nabla_{24\mathrm{D}} S\|_\infty = 3.14 \times 10^{-10}$, all $24$ real Hessian eigenvalues strictly negative, softest $-6.67 \times 10^{-4}$). Complex-Hessian Laplace integration around the Regge saddle at uniform spin scale $\lambda = 1{,}600$ agrees with live $4\mathrm{D}$ tensor-product Gauss--Legendre quadrature ($12^4 = 20{,}736$ nodes, Barbero--Immirzi parameter $\gamma = 0.5$) to $1.20\%$, falling below $0.5\%$ in an asymptotic $O(1/\lambda)$ check at $\lambda = 16{,}000$. A coarse $8\mathrm{D}$ Gauss--Legendre cross-check ($3^8 = 6{,}561$ nodes at $\gamma = 0.2375$) shows a $16.67\%$ ($1.67 \times 10^{-1}$) relative discrepancy reflecting coarse three-point-per-axis quadrature rather than saddle breakdown.
 
-\begin{table}[tb]
+Releasing $SU(2)$ Euler angles from $4/44$ to $16/44$ real degrees of freedom (DOF) per four-simplex yields Table~\ref{tab:delta3-su2}. Full rotation release couples boosts to rotations ($\|H_{r,\phi}\|_F = 1.733$) and shifts the Maslov/Hessian phase by $-0.387\,\mathrm{rad}$ at $\gamma = 0.5$ ($-0.407$ at $\gamma = 0.2375$, $-0.326$ at $\gamma = 1.0$) while keeping Regge oscillation, flatness suppression, and $2^{-d/2}$ scaling invariant.
+
+\begin{table}[htb]
 \centering
 \caption{Progressive $SU(2)^4$ Euler-angle release on $\Delta_3$ at $\gamma = 0.5$, $\lambda = 1{,}600$, with Barrett--Crane ($\gamma = 0$) control~\cite{pollard2026repo}.}
 \label{tab:delta3-su2}
@@ -67,33 +69,33 @@ For the five-simplex complex $\Delta_4^{(2h)}$ in~\eqref{eq:delta4-simplices}: (
 \left(\sum_{a,b} w_{ab}\right)^{\!2} - \|Z\|^2
 \;=\; \sum_{a,c,b,d} w_{ab} w_{cd}\Bigl(1 - \cos\bigl(\gamma((j_{1,a} - j_{1,c})\varepsilon_1 + (j_{2,b} - j_{2,d})\varepsilon_2)\bigr)\Bigr) \;\ge\; 0,
 \end{equation}
-peaking at flat curvature $(0, 0)$ (staying flat identically at $\gamma = 0$), while non-rank-one weights $w_{ab}$ are strictly non-factorizable across the two hinges.
+attaining its global upper bound at flat curvature $(0, 0)$ (and staying flat identically at $\gamma = 0$), while an explicit $2 \times 2$ weight witness ($I_2$) certifies non-factorizability inside Lean~4 (with live $\Delta_4^{(2h)}$ non-factorizability measured numerically in Table~\ref{tab:two-hinge-metrics}).
 \end{theorem}
 
 \begin{proof}
 Part~(1) is kernel-decided over $7$-bit masks in Lean~4. Part~(2) is immediate linearity. Expanding $\|Z\|^2$ via the cosine difference identity gives~\eqref{eq:two-hinge-flatness}, and $I_2$ witnesses non-factorizability via $1 \cdot 1 \ne 0 \cdot 0$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-\begin{figure}[tb]
+\begin{figure}[h!tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.84, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.82, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.45) {(a) Five-simplex complex $\Delta_4^{(2h)}$};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.45, 3.22);
 
-    \node[draw=twViolet, fill=twViolet!14, rounded corners=2pt, minimum width=1.80cm, align=center, font=\scriptsize, text=twViolet, inner sep=2.5pt] (T1) at (1.90, 1.48) {\textbf{$t_1{=}\{0,1,2\}$}\\[-1pt]{\tiny val.\ $3$, $A_{1}{=}1.30$}};
-    \node[draw=twBlue, fill=twBlue!14, rounded corners=2pt, minimum width=1.80cm, align=center, font=\scriptsize, text=twBlue, inner sep=2.5pt] (T2) at (5.35, 1.48) {\textbf{$t_2{=}\{0,1,3\}$}\\[-1pt]{\tiny val.\ $4$, $A_{2}{=}0.61$}};
+    \node[draw=twViolet, fill=twViolet!14, rounded corners=2pt, minimum width=1.80cm, align=center, font=\scriptsize, text=twViolet, inner sep=2.5pt] (T1) at (1.90, 1.56) {\textbf{$t_1{=}\{0,1,2\}$}\\[-1pt]{\tiny val.\ $3$, $A_{1}{=}1.30$}};
+    \node[draw=twBlue, fill=twBlue!14, rounded corners=2pt, minimum width=1.80cm, align=center, font=\scriptsize, text=twBlue, inner sep=2.5pt] (T2) at (5.35, 1.56) {\textbf{$t_2{=}\{0,1,3\}$}\\[-1pt]{\tiny val.\ $4$, $A_{2}{=}0.61$}};
 
-    \node[draw=twEmerald, fill=twEmerald!10, rounded corners=2pt, font=\scriptsize\bfseries, text=twEmerald] (S0) at (3.65, 2.68) {$\sigma_0$ (shared)};
-    \node[draw=twEmerald, fill=twEmerald!10, rounded corners=2pt, font=\scriptsize\bfseries, text=twEmerald] (S2) at (3.65, 0.28) {$\sigma_2$ (shared)};
-    \node[draw=twZinc, fill=twZinc!8, rounded corners=2pt, font=\scriptsize\bfseries, text=twZincInk] (S1) at (0.55, 2.68) {$\sigma_1$};
-    \node[draw=twZinc, fill=twZinc!8, rounded corners=2pt, font=\scriptsize\bfseries, text=twZincInk] (S3) at (6.70, 2.68) {$\sigma_3$};
-    \node[draw=twZinc, fill=twZinc!8, rounded corners=2pt, font=\scriptsize\bfseries, text=twZincInk] (S4) at (6.70, 0.28) {$\sigma_4$};
+    \node[draw=twEmerald, fill=twEmerald!10, rounded corners=2pt, font=\scriptsize\bfseries, text=twEmerald] (S0) at (3.65, 2.70) {$\sigma_0$ (shared)};
+    \node[draw=twEmerald, fill=twEmerald!10, rounded corners=2pt, font=\scriptsize\bfseries, text=twEmerald] (S2) at (3.65, 0.44) {$\sigma_2$ (shared)};
+    \node[draw=twZinc, fill=twZinc!8, rounded corners=2pt, font=\scriptsize\bfseries, text=twZincInk] (S1) at (0.55, 2.70) {$\sigma_1$};
+    \node[draw=twZinc, fill=twZinc!8, rounded corners=2pt, font=\scriptsize\bfseries, text=twZincInk] (S3) at (6.70, 2.70) {$\sigma_3$};
+    \node[draw=twZinc, fill=twZinc!8, rounded corners=2pt, font=\scriptsize\bfseries, text=twZincInk] (S4) at (6.70, 0.44) {$\sigma_4$};
 
     \draw[twViolet, line width=1.15pt] (T1) -- (S0) (T1) -- (S2) (T1) -- (S1);
     \draw[twBlue, line width=1.15pt] (T2) -- (S0) (T2) -- (S2) (T2) -- (S3) (T2) -- (S4);
 
-    \node[font=\scriptsize, text=twZinc, align=center] at (3.65, -0.27) {$f = (7,20,28,19,5)$, $\chi=1$, $\chi(\partial)=0$};
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.65, -0.24) {$f = (7,20,28,19,5)$, $\chi=1$, $\chi(\partial)=0$};
   \end{scope}
 
   \begin{scope}[xshift=7.85cm]
@@ -145,16 +147,14 @@ Part~(1) is kernel-decided over $7$-bit masks in Lean~4. Part~(2) is immediate l
     \node[font=\scriptsize, text=twBlue] at (4.25, 0.70) {$0.423$};
     \node[font=\scriptsize, text=twBlue] at (5.95, 0.70) {$0.366$};
 
-    \node[font=\scriptsize, text=twZinc, align=center] at (3.75, -0.27) {Envelope-normalized $|A_{\Delta_4}|$; BC ($\gamma=0$) $\equiv 1.000$};
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.75, -0.24) {Envelope-normalized $|A_{\Delta_4}|$ ($4/44$ DOF), BC $\equiv 1.000$};
   \end{scope}
 \end{tikzpicture}
-\caption{Minimal two-interior-hinge spin foam $\Delta_4^{(2h)}$. (a)~Shared simplices $\sigma_0$ and $\sigma_2$ couple interior hinges $t_1$ and $t_2$. (b)~Curvature grid peaks uniquely at flat bulk $(0,0)$, while Barrett--Crane stays flat.}
+\caption{Minimal two-interior-hinge spin foam $\Delta_4^{(2h)}$. (a)~Shared simplices $\sigma_0$ and $\sigma_2$ couple interior hinges $t_1$ and $t_2$. (b)~Curvature grid ($4/44$ pure-boost DOF) peaks at flat bulk $(0,0)$, while Barrett--Crane stays flat.}
 \label{fig:two-hinge}
 \end{figure}
 
-Embedding all five simplices in $\mathbb{R}^{1,3}$ with orthogonal-plane boosts around $t_1$ and $t_2$ yields independently tunable deficits $(\varepsilon_1, \varepsilon_2)$ with exact gluing and closure residuals (Table~\ref{tab:two-hinge-metrics}). Summing dynamically over $(j_1, j_2)$ with measure $(2j_1 + 1)(2j_2 + 1)$ at $\gamma = 0.5$ recovers coupled Regge phase correlation $r = 0.999998$ (dropping to $-0.0972$ under $\varepsilon_2 \to -\varepsilon_2$ and flat $\mathrm{std} = 7.50 \times 10^{-8}$ at $\gamma = 0$), with a sharp two-dimensional flatness peak in Figure~\ref{fig:two-hinge}(b). Dynamic integration here covers up to $16/44$ real DOF per simplex while holding the $8$ boost-axis directions $\hat{m}_a \in S^2$ and $20$ boundary spinors $z_{ab} \in (\mathbb{C}P^1)^{10}$ at the Regge saddle. We next confront dark-matter direct detection and hyperbolic vacuum-energy tuning.
-
-\begin{table}[tb]
+\begin{table}[tbh]
 \centering
 \caption{Geometric residuals and dual-spin interference on $\Delta_4^{(2h)}$ at $\gamma = 0.5$, $(\varepsilon_1, \varepsilon_2) = (+0.14, -0.11)$~\cite{pollard2026repo}.}
 \label{tab:two-hinge-metrics}
@@ -166,8 +166,10 @@ Diagnostic & Value & Control / reference & Scope \\
 \midrule
 Isometric gluing / $3\mathrm{D}$ closure & $8.88{\times}10^{-16}$ / $9.99{\times}10^{-16}$ & Machine precision & $6$ int.\ tets / $25$ inc. \\
 Schl\"afli residual / $8$-DOF grad. & $5.30{\times}10^{-9}$ / $1.29{\times}10^{-10}$ & Exact stationarity & All $5$ four-simplices \\
-Coupled $(j_1, j_2)$ Regge corr.\ $r$ & $0.999998$ & Flip $\varepsilon_2$: $-0.0972$ & Measure $(2j_1{+}1)(2j_2{+}1)$ \\
+Coupled $(j_1, j_2)$ Regge corr.\ $r$ & $0.999998$ & Flip $\varepsilon_2$: $-0.0972$ & $8/44$ DOF, $(2j_1{+}1)(2j_2{+}1)$ \\
 Non-factorizability (frozen / marg.) & $0.7401$ / $3.64{\times}10^{-6}$ & BC $\gamma = 0$ flat & Shared $\sigma_0, \sigma_2$ coupling \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+Embedding all five simplices in $\mathbb{R}^{1,3}$ with orthogonal-plane boosts around $t_1$ and $t_2$ yields independently tunable deficits $(\varepsilon_1, \varepsilon_2)$ with machine-precision gluing and closure (Table~\ref{tab:two-hinge-metrics}). On $\Delta_4^{(2h)}$, the coupled $(j_1, j_2)$ dual-spin sweep integrates $8/44$ real DOF per four-simplex ($\dim_{2h} = 8$, four boost rapidities plus four $SU(2)$ rotation angles) with measure $(2j_1 + 1)(2j_2 + 1)$ at $\gamma = 0.5$, recovering coupled Regge correlation $r = 0.999998$ (dropping to $-0.0972$ under $\varepsilon_2 \to -\varepsilon_2$ and flat $\mathrm{std} = 7.50 \times 10^{-8}$ at $\gamma = 0$). The $2\mathrm{D}$ flatness grid in Figure~\ref{fig:two-hinge}(b) evaluates $4/44$ pure-boost DOF per simplex, whereas $\Delta_3$ evaluates up to $16/44$ DOF per simplex via complex-Hessian Laplace integration (cross-checked by live $4\mathrm{D}$ and coarse $8\mathrm{D}$ Gauss--Legendre quadrature). In both complexes, the $8$ boost-axis directions $\hat{m}_a \in S^2$ and $20$ boundary spinors $z_{ab} \in (\mathbb{C}P^1)^{10}$ remain fixed at the Regge saddle. Simplicial curvature dynamics establish the gravitational sector on discrete complexes, while cosmological viability places equally sharp constraints on dark-matter interactions and vacuum energy.

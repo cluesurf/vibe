@@ -39,7 +39,7 @@ Let $L \ge 2$ and let $(H_X, H_Z)$ be any $\mathbb{F}_3$ CSS code ($H_X H_Z^T = 
 \wt(Z_0^{(r)}) &\le \wt(H_Z^{(r)}) + \rowWt_r(J_C), &
 \wt(Z_1^{(e,b)}) &\le 2 + \rowWt_b(B),
 \end{align}
-and (4)~spectator invariance, whereby every spectator logical $Z_{\mathrm{spec}}$ ($H_X Z_{\mathrm{spec}}^T = 0 \pmod{3}$) admitting an extension $u \in \mathbb{F}_3^{m_B}$ with $B^T u + Q Z_{\mathrm{spec}}^T = 0 \pmod{3}$ lifts to $Z_{\mathrm{spec}}' = [Z_{\mathrm{spec}} \mid E_0^T \otimes u \mid 0]$, commuting with every check of $H_X'$ and preserving its pairing $\langle X_{\mathrm{log}}, Z_{\mathrm{spec}}' \rangle = \langle X_{\mathrm{log}}, Z_{\mathrm{spec}} \rangle \pmod{3}$ against every data $X$-logical.
+and (4)~spectator invariance, whereby every spectator logical $Z_{\mathrm{spec}}$ ($H_X Z_{\mathrm{spec}}^T = 0 \pmod{3}$) admitting an extension $u \in \mathbb{F}_3^{m_B}$ with $B^T u + Q Z_{\mathrm{spec}}^T = 0 \pmod{3}$ lifts to $Z_{\mathrm{spec}}' = [Z_{\mathrm{spec}} \mid E_0^T \otimes u^T \mid 0]$, commuting with every check of $H_X'$ and preserving its pairing $\langle X_{\mathrm{log}}, Z_{\mathrm{spec}}' \rangle = \langle X_{\mathrm{log}}, Z_{\mathrm{spec}} \rangle \pmod{3}$ against every data $X$-logical.
 \end{theorem}
 
 \begin{proof}
@@ -48,48 +48,50 @@ The three blocks involving $X_0 = [H_X \mid 0 \mid 0]$ vanish from $H_X H_Z^T = 
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.73, transform shape]
-  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.35, -0.55) rectangle (14.45, 3.45);
+\begin{tikzpicture}[>=Stealth, scale=0.81, transform shape]
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.62) rectangle (14.65, 3.25);
 
-  \draw[twViolet, fill=twViolet!7, rounded corners=2.5pt, line width=1.1pt] (0.10, 0.35) rectangle (2.95, 2.85);
-  \node[font=\small\bfseries, text=twViolet] at (1.52, 2.53) {Data Block $D$};
-  \node[font=\scriptsize, text=twZincInk, align=center] at (1.52, 1.95) {$n$ qutrits\\$(H_X, H_Z)$};
-  \draw[twViolet, dashed, rounded corners=1.5pt, line width=0.7pt] (0.35, 0.56) rectangle (2.70, 1.44);
-  \node[font=\scriptsize\bfseries, text=twViolet, align=center] at (1.52, 1.00) {Target $M = \sum_v Q_v$\\weight $w$};
+  \draw[twViolet, fill=twViolet!7, rounded corners=2.5pt, line width=1.05pt] (0.05, 0.35) rectangle (2.95, 2.88);
+  \node[font=\small\bfseries, text=twViolet] at (1.50, 2.60) {Data Block $D$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (1.50, 2.02) {$n$ qutrits, $(H_X, H_Z)$};
+  \draw[twViolet, dashed, rounded corners=1.5pt, line width=0.7pt] (0.22, 0.50) rectangle (2.78, 1.44);
+  \node[font=\scriptsize\bfseries, text=twViolet, align=center] at (1.50, 0.97) {Target $M$\\weight $w$};
 
-  \draw[twBlue, fill=twBlue!8, rounded corners=2.5pt, line width=1.0pt] (4.05, 0.35) rectangle (6.20, 2.85);
-  \node[font=\small\bfseries, text=twBlue] at (5.12, 2.53) {$A_C[0]$};
-  \node[font=\scriptsize, text=twZincInk, align=center] at (5.12, 1.92) {$m_B$ check\\ancillas};
-  \draw[twEmerald, fill=twEmerald!10, rounded corners=1.5pt, line width=0.7pt] (4.22, 0.56) rectangle (6.03, 1.36);
-  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (5.12, 0.96) {$G_{\mathrm{loop}}$ ($Z$ loops)\\$u$ (spectators)};
+  \draw[twBlue, fill=twBlue!8, rounded corners=2.5pt, line width=1.0pt] (4.10, 0.35) rectangle (6.35, 2.88);
+  \node[font=\small\bfseries, text=twBlue] at (5.225, 2.62) {$A_C[0]$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (5.225, 2.00) {$m_B$ check\\ancillas};
+  \draw[twEmerald, fill=twEmerald!10, rounded corners=1.5pt, line width=0.7pt] (4.26, 0.50) rectangle (6.19, 1.44);
+  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (5.225, 0.97) {Loops $G_{\mathrm{loop}}$\\spectator $u$};
 
-  \draw[twPink, fill=twPink!8, rounded corners=2.5pt, line width=1.0pt] (7.15, 0.62) rectangle (8.75, 2.58);
-  \node[font=\small\bfseries, text=twPink] at (7.95, 2.22) {$A_V[0]$};
-  \node[font=\scriptsize, text=twZincInk, align=center] at (7.95, 1.44) {$w$ vertex\\ancillas};
+  \draw[twPink, fill=twPink!8, rounded corners=2.5pt, line width=1.0pt] (7.55, 0.62) rectangle (9.00, 2.58);
+  \node[font=\small\bfseries, text=twPink] at (8.275, 2.22) {$A_V[0]$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (8.275, 1.42) {$w$ vertex\\ancillas};
 
-  \draw[twBlue, fill=twBlue!6, rounded corners=2.5pt, line width=0.9pt] (9.65, 0.62) rectangle (11.15, 2.58);
-  \node[font=\small\bfseries, text=twBlue] at (10.40, 2.22) {$A_C[1]$};
-  \node[font=\scriptsize, text=twZincInk, align=center] at (10.40, 1.44) {$m_B$ check\\ancillas};
+  \draw[twBlue, fill=twBlue!6, rounded corners=2.5pt, line width=0.9pt] (10.20, 0.62) rectangle (11.65, 2.58);
+  \node[font=\small\bfseries, text=twBlue] at (10.925, 2.22) {$A_C[1]$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (10.925, 1.42) {$m_B$ check\\ancillas};
 
-  \node[font=\normalsize\bfseries, text=twZinc] at (11.88, 1.60) {$\cdots$};
-  \draw[twBlue, fill=twBlue!6, rounded corners=2.5pt, line width=0.9pt] (12.60, 0.62) rectangle (14.10, 2.58);
-  \node[font=\small\bfseries, text=twBlue] at (13.35, 2.22) {$A_C[L{-}1]$};
-  \node[font=\scriptsize, text=twZincInk, align=center] at (13.35, 1.44) {$m_B$ check\\ancillas};
+  \node[font=\normalsize\bfseries, text=twZinc] at (12.22, 1.60) {$\cdots$};
+  \draw[twBlue, fill=twBlue!6, rounded corners=2.5pt, line width=0.9pt] (12.80, 0.62) rectangle (14.35, 2.58);
+  \node[font=\small\bfseries, text=twBlue] at (13.575, 2.22) {$A_C[L{-}1]$};
+  \node[font=\scriptsize, text=twZincInk, align=center] at (13.575, 1.42) {$m_B$ check\\ancillas};
 
-  \draw[twZincInk, <->, line width=0.9pt] (2.98, 2.10) -- (4.02, 2.10);
-  \node[font=\scriptsize, text=twZincInk, anchor=south] at (3.50, 2.15) {$2 J_C$};
-  \draw[twViolet, ->, line width=0.9pt] (2.98, 1.00) -- (4.02, 1.00);
-  \node[font=\scriptsize, text=twViolet, anchor=north] at (3.50, 0.95) {$Q, B^T$};
+  \draw[twZincInk, <->, line width=0.9pt] (3.00, 2.10) -- (4.05, 2.10);
+  \node[font=\scriptsize, text=twZincInk, anchor=south] at (3.525, 2.16) {$2 J_C$};
+  \draw[twViolet, ->, line width=0.9pt] (3.00, 0.97) -- (4.05, 0.97);
+  \node[font=\scriptsize, text=twViolet, anchor=north] at (3.525, 0.91) {$Q,\, B^T$};
 
-  \draw[twZincInk, <->, line width=0.9pt] (6.23, 1.60) -- (7.12, 1.60);
-  \node[font=\scriptsize, text=twZincInk, anchor=south] at (6.68, 1.66) {$P_L, 2B$};
+  \draw[twZincInk, <->, line width=0.9pt] (6.40, 1.60) -- (7.50, 1.60);
+  \node[font=\scriptsize, text=twZincInk, anchor=south] at (6.95, 1.68) {$P_L$};
+  \node[font=\scriptsize, text=twZincInk, anchor=north] at (6.95, 1.52) {$2B$};
 
-  \draw[twZincInk, <->, line width=0.9pt] (8.78, 1.60) -- (9.62, 1.60);
-  \node[font=\scriptsize, text=twZincInk, anchor=south] at (9.20, 1.66) {$P_L^T, B^T$};
+  \draw[twZincInk, <->, line width=0.9pt] (9.05, 1.60) -- (10.15, 1.60);
+  \node[font=\scriptsize, text=twZincInk, anchor=south] at (9.60, 1.68) {$P_L^T$};
+  \node[font=\scriptsize, text=twZincInk, anchor=north] at (9.60, 1.52) {$B^T$};
 
   \draw[decorate, decoration={brace, amplitude=4pt, mirror}, twZinc, line width=0.7pt]
-    (4.05, 0.14) -- (14.10, 0.14);
-  \node[font=\scriptsize, text=twZinc] at (9.08, -0.26) {$L$-layer ternary path complex ($n_{\mathrm{anc}} = L m_B + (L{-}1) w$): check weights stay $O(1)$, bridge sum equals $M$ on $D$};
+    (4.10, 0.14) -- (14.35, 0.14);
+  \node[font=\scriptsize, text=twZinc] at (9.225, -0.34) {$L$-layer ternary path complex: $n_{\mathrm{anc}} = L m_B + (L{-}1) w$, $O(1)$ weights, sum $= M$};
 \end{tikzpicture}
 \caption{Constant-weight $O(1)$ $\mathbb{F}_3$ homological bridge lattice surgery. Original $Z$-checks extend by at most one ancilla onto layer $A_C[0]$ via $2 J_C$, while $L$ check-ancilla layers $A_C$ and $L - 1$ vertex-ancilla layers $A_V$ coupled by $P_L$ and $B$ isolate the measured logical $M$ with zero ancilla residual.}
 \label{fig:ckbb-bridge}
@@ -104,12 +106,6 @@ The same homological bridge operates without modification on non-CSS ternary sta
 \label{thm:ckbb-noncss}
 Over $\mathbb{F}_3$: (1)~for any mutually commuting non-CSS stabilizer family $(S_r)$ and mutually commuting site-disjoint Pauli decomposition $(P_v)$ coupled through $(B, J_C)$ via $\langle P_v, S_r \rangle_{\mathrm{symp}} = (B^T J_C^T)_{v,r} \pmod{3}$, the $L$-layer merged stabilizer group $(S', X_{\mathrm{bridge}}, Z_1)$ satisfies exact symplectic commutation across all six block pairs, and (2)~on the explicit $L = 2$ CSS witness built from the $[[4, 2, 2]]_3$ code ($H_X = [1, 2, 1, 2]$, $H_Z = [1, 1, 1, 1]$) measuring $M = X_0 + 2 X_1$ ($w = 2$, $m_B = 1$, $B = [1, 2]$, $n' = 8$), the merged matrices obey $H_X' (H_Z')^T = 0 \pmod{3}$, full row independence $\mathrm{rank}(H_X') = 5$ and $\mathrm{rank}(H_Z') = 2$, exact logical dimension reduction $k' = 8 - 5 - 2 = 1 = k - 1$, zero-residual bridge-sum reconstruction of $M$, and an undisturbed spectator logical pair $(X_{\mathrm{spec}}, Z_{\mathrm{spec}})$ with $\langle X_{\mathrm{spec}}, Z_{\mathrm{spec}} \rangle = 1$.
 \end{theorem}
-
-\begin{proof}
-In~(1), the four pairs disjoint on data or sharing pure-$X$/pure-$Z$ ancilla sectors commute directly from $\langle S_{r_1}, S_{r_2} \rangle_{\mathrm{symp}} = 0$ and $\langle P_{v_1}, P_{v_2} \rangle_{\mathrm{symp}} = 0$. The cross terms $(X_{\mathrm{bridge}}, S')$ at $t = 0$ cancel as $\langle P_v, S_r \rangle_{\mathrm{symp}} + 2 (B^T J_C^T)_{v,r} \equiv 0 \pmod{3}$, and $(X_{\mathrm{bridge}}, Z_1)$ cancels as $3 P_L[t, e] B_{b,v} \equiv 0 \pmod{3}$. Part~(2) is verified by finite elimination over $\mathbb{F}_3$ on the $8$-qutrit witness. Formalized in Lean~4~\cite{pollard2026repo}.
-\end{proof}
-
-Table~\ref{tab:surgery-results} verifies Theorem~\ref{thm:ckbb-css} on three multi-logical measurements inside the compact zero-cusp Davis $120$-cell cover $M_{\mathrm{Davis}}\,\mathbb{Z}_5$ ($[[720, 176, 6]]_3$, initial check weights $w_X = w_Z = 12$) using minimal lifted cycles of weight $10$ ($w = 20$ for pairs, $w = 30$ for triples) at depth $L = 6$, alongside Theorem~\ref{thm:ckbb-noncss} on two disjoint $W(F_4)$-covariant non-CSS $[[24, 1, 8]]_3$ holographic blocks ($n = 48$, $k = 2$, target $M = \bar{X}_A + \bar{X}_B$, $w = 16$) at depth $L = 8$.
 
 \begin{table}[tb]
 \centering
@@ -128,5 +124,11 @@ $2{\times}[[24,1,8]]_3$ (non-CSS) & $16 / 8$ & $296$ ($344$) & -- & $24{\to}25$ 
 \bottomrule
 \end{tabular}
 \end{table}
+
+\begin{proof}
+In~(1), the four pairs disjoint on data or sharing pure-$X$/pure-$Z$ ancilla sectors commute directly from $\langle S_{r_1}, S_{r_2} \rangle_{\mathrm{symp}} = 0$ and $\langle P_{v_1}, P_{v_2} \rangle_{\mathrm{symp}} = 0$. The cross terms $(X_{\mathrm{bridge}}, S')$ at $t = 0$ cancel as $\langle P_v, S_r \rangle_{\mathrm{symp}} + 2 (B^T J_C^T)_{v,r} \equiv 0 \pmod{3}$, and $(X_{\mathrm{bridge}}, Z_1)$ cancels as $3 P_L[t, e] B_{b,v} \equiv 0 \pmod{3}$. Part~(2) is verified by elimination over $\mathbb{F}_3$ on the $8$-qutrit witness. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:surgery-results} verifies Theorem~\ref{thm:ckbb-css} on three multi-logical measurements inside the compact zero-cusp Davis $120$-cell cover $M_{\mathrm{Davis}}\,\mathbb{Z}_5$ ($[[720, 176, 6]]_3$, initial check weights $w_X = w_Z = 12$) using minimal lifted cycles of weight $10$ ($w = 20$ for pairs, $w = 30$ for triples) at depth $L = 6$, alongside Theorem~\ref{thm:ckbb-noncss} on two disjoint $24$-qutrit self-dual non-CSS $[[24, 1, 8]]_3$ stabilizer blocks with Weyl-group $W(F_4)$ symmetry on the $24$-cell vertices ($n = 48$, $k = 2$, target $M = \bar{X}_A + \bar{X}_B$, $w = 16$) at depth $L = 8$.
 
 Across all three Davis surgeries, original check weights grow by at most $+1$, BFS-localized loop checks remain bounded by weight $4$, every spectator logical survives undisturbed, and merged distance stays $\ge 6$. On the non-CSS holographic merge, the original stabilizer weight grows by strictly $+1$ while the extended dual logical $\bar{Z}_A + 2\bar{Z}_B$ commutes with every merged stabilizer and pairs nontrivially with $\bar{X}_A$. Constant-weight surgery thus scales cleanly to compact hyperbolic memories, shifting focus to deeper four-dimensional cover towers under full circuit-level two-qutrit noise.

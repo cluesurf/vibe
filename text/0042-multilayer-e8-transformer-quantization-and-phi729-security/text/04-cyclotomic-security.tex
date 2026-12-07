@@ -1,17 +1,17 @@
 \section{Cyclotomic Lattices}
 \label{sec:cyclotomic}
 
-Shifting from Euclidean quantization lattices to algebraic lattices used in post-quantum cryptography, we analyze Module-LWE~\cite{langlois2015} over the $3$-adic cyclotomic tower $R_r = \mathbb{Z}[x] / (\Phi_{3^r}(x))$, focusing on the degree-$486$ ring $R_6 = \mathbb{Z}[x] / (\Phi_{729}(x))$. Two mathematical foundations govern any concrete security audit over $R_6$: exact linear splitting of $\Phi_{729}(x)$ modulo primes $q$ for fast polynomial multiplication, and structural monotonicity of primal and dual lattice-reduction inequalities under changes in modulus, noise width, and module rank.
+We next analyze Module-LWE~\cite{langlois2015} over the $3$-adic cyclotomic tower $R_r = \mathbb{Z}[x] / (\Phi_{3^r}(x))$, focusing on the degree-$486$ ring $R_6 = \mathbb{Z}[x] / (\Phi_{729}(x))$. Two foundations govern concrete audits over $R_6$: exact linear splitting of $\Phi_{729}(x)$ modulo primes $q$ for fast NTT multiplication, and structural monotonicity of primal and dual lattice-reduction inequalities.
 
 \subsection{Conductor Splitting}
 \label{subsec:splitting}
 
-For every integer $m \ge 1$, the $3$-adic cyclotomic polynomial is the trinomial
+For every $3$-adic power $m = 3^{r-1}$ ($r \ge 1$), the cyclotomic polynomial is the trinomial
 \begin{equation}
 \label{eq:phi3-trinomial}
-\Phi_{3m}(x) \;=\; x^{2m} + x^m + 1,
+\Phi_{3^r}(x) \;=\; \Phi_{3m}(x) \;=\; x^{2m} + x^m + 1,
 \end{equation}
-specializing at $m = 243 = 3^5$ to $\Phi_{729}(x) = x^{486} + x^{243} + 1$. Complete linear splitting of $\Phi_{729}(x)$ over the finite field $\mathbb{F}_q$ requires $\mathbb{F}_q^\times$ to contain a primitive $729$th root of unity, so $729 \mid (q - 1)$. Because every cryptographic modulus $q$ is an odd prime, divisibility by $729$ automatically forces divisibility by $2 \cdot 729 = 1458$, supplying negative wrapped convolutions at no extra arithmetic cost.
+specializing at $m = 243 = 3^5$ to $\Phi_{729}(x) = x^{486} + x^{243} + 1$. Complete linear splitting of $\Phi_{729}(x)$ over $\mathbb{F}_q$ requires a primitive $729$th root of unity in $\mathbb{F}_q^\times$, so $729 \mid (q - 1)$. For odd prime $q$, this automatically forces $1458 \mid (q - 1)$, supplying negative wrapped convolutions at no extra cost.
 
 \begin{theorem}[$\Phi_{729}$ Factorization and NTT Splitting]
 \label{thm:phi729-ntt}
@@ -27,7 +27,7 @@ Over the $3$-adic cyclotomic tower:
 \item The conductor and Euler totient satisfy $729 = 3^6$ and $\varphi(729) = 2 \cdot 3^5 = 486$.
 \item For every odd integer $q$, $q \equiv 1 \pmod{729}$ holds if and only if $q \equiv 1 \pmod{1458}$.
 \item Over any integral domain $R$, if $g \in R$ satisfies $g^{729} = 1$ and $g^{243} \ne 1$, then $\Phi_{729}(g^r) = 0$ for every integer $r$ with $3 \nmid r$, yielding $486$ roots across $1 \le r < 729$.
-\item The four moduli $q \in \{2{,}917,\; 64{,}153,\; 1{,}043{,}929,\; 8{,}379{,}127\}$ nearest to $2^{12}$, $2^{16}$, $2^{20}$, and $2^{23}$ all satisfy $q \equiv 1 \pmod{1458}$.
+\item The four moduli $q \in \{2{,}917,\; 64{,}153,\; 1{,}043{,}929,\; 8{,}379{,}127\}$ all satisfy $q \equiv 1 \pmod{1458}$.
 \end{enumerate}
 \end{theorem}
 
@@ -35,7 +35,7 @@ Over the $3$-adic cyclotomic tower:
 Expanding $(x^m - 1)(x^{2m} + x^m + 1)$ gives~\eqref{eq:phi3-factor} identically in any commutative ring. Because $\gcd(k, 3^6) = 1$ holds if and only if $3 \nmid k$, every block of three consecutive integers contributes exactly two coprime residues, so induction over $243$ blocks proves $\varphi(729) = 2 \cdot 243 = 486$. For odd $q$, $q - 1$ is even, so $729 \mid (q - 1)$ is equivalent to $1458 \mid (q - 1)$. Given $g^{729} = 1$ and $g^{243} \ne 1$ in an integral domain, substituting $x = g^r$ into~\eqref{eq:phi3-factor} at $m = 243$ yields $((g^r)^{243} - 1)\Phi_{729}(g^r) = 0$. If $r \equiv 1 \pmod{3}$, then $(g^r)^{243} = g^{243} \ne 1$. If $r \equiv 2 \pmod{3}$, then $(g^r)^{243} = (g^{243})^2$, which cannot equal $1$ because multiplying by $g^{243}$ would force $g^{243} = (g^{243})^3 = g^{729} = 1$. Since $R$ has no zero divisors, $\Phi_{729}(g^r) = 0$. Direct modular arithmetic verifies all four residues modulo $1458$. Formalized constructively in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Deterministic arithmetic verification confirms that all four residues in Theorem~\ref{thm:phi729-ntt}(5) are prime and supplies explicit primitive $729$th roots of unity: $g = 81$ modulo $2{,}917$, $g = 23{,}298$ modulo $64{,}153$, $g = 876{,}956$ modulo $1{,}043{,}929$, and $g = 6{,}063{,}827$ modulo $8{,}379{,}127$~\cite{pollard2026repo}. In each field $\mathbb{F}_q$, the ring $R_6 / q R_6$ splits completely into $486$ linear factors, supporting radix-$3$ and mixed-radix NTT evaluation with degree-two splitting overhead matching power-of-two rings.
+Deterministic arithmetic verification confirms that the four residues in Theorem~\ref{thm:phi729-ntt}(5) (chosen nearest below $2^{12}$, $2^{16}$, $2^{20}$, and $2^{23}$) are prime and supplies explicit primitive $729$th roots of unity: $g = 81$ modulo $2{,}917$, $g = 23{,}298$ modulo $64{,}153$, $g = 876{,}956$ modulo $1{,}043{,}929$, and $g = 6{,}063{,}827$ modulo $8{,}379{,}127$~\cite{pollard2026repo}. In each field $\mathbb{F}_q$, the ring $R_6 / q R_6$ splits completely into $486$ linear factors, supporting radix-$3$ and mixed-radix NTT evaluation with complete linear splitting, avoiding the degree-two factor overhead of incomplete NTT primes.
 
 \subsection{Lattice Estimators}
 \label{subsec:estimators}
@@ -85,11 +85,11 @@ Clearing fractional exponents in~\eqref{eq:primal-usvp} at balanced noise ($\sig
 \mathcal{P}(\sigma, \delta, q, \beta, d, m) \;\;:\;\;\;
 \sigma^{2d}\,\beta^d\,\delta^{2d(d+1)} \;\le\; \delta^{4d\beta}\,q^{2m}.
 \end{equation}
-Verifying two structural invariants of~\eqref{eq:gsa-profile} and~\eqref{eq:primal-poly} guarantees that the numerical trends in Section~\ref{sec:audit} follow from exact algebra rather than numerical artifacts.
+Two structural invariants of~\eqref{eq:gsa-profile} and~\eqref{eq:primal-poly} certify that the numerical trends in Section~\ref{sec:audit} follow from exact algebra.
 
 \begin{theorem}[GSA Volume Conservation and uSVP Monotonicity]
 \label{thm:gsa-usvp}
-For every lattice dimension $d \ge 0$ and every rational root Hermite factor $\delta \ne 0$:
+For every lattice dimension $d \ge 0$ and every rational root Hermite factor $\delta > 0$:
 \begin{enumerate}
 \item The GSA exponents cancel identically and the relative Gram--Schmidt factors conserve lattice volume:
 \begin{equation}
@@ -110,4 +110,4 @@ For every lattice dimension $d \ge 0$ and every rational root Hermite factor $\d
 Induction on $d$ proves the exponent sum in~\eqref{eq:gsa-vol} vanishes identically, equating the reverse and forward index sums. Combining factors therefore collapses the product in~\eqref{eq:gsa-vol} to a power of $\delta \delta^{-1} = 1$, conserving $\det(\mathcal{L})$. Monotonicity in $q$ and $\sigma$ follows directly from power monotonicity on $\mathbb{Q}_{\ge 0}$. For~\eqref{eq:usvp-dim-mono}, let $L_d = \sigma^{2d}\beta^d\delta^{2d(d+1)}$ and $R_d = \delta^{4d\beta} q^{2m}$. Because $\delta \ge 1$ and $2(d+1)d(d+1) \le 2(d+1)(d+2)d$, we have $L_d^{d+1} \le L_{d+1}^d$. Similarly, $q \ge 1$ and $2md \le 2m(d+1)$ give $R_{d+1}^d \le R_d^{d+1}$. Raising the hypothesis $L_{d+1} \le R_{d+1}$ to the $d$th power chains into $L_d^{d+1} \le R_d^{d+1}$, and strict monotonicity of $t \mapsto t^{d+1}$ on $\mathbb{Q}_{\ge 0}$ forces $L_d \le R_d$. Formalized constructively in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Theorem~\ref{thm:gsa-usvp} explains the exact geometry of the $\Phi_{729}$ security cliff mapped next: increasing modulus $q$ relaxes~\eqref{eq:primal-poly} and lowers the required BKZ blocksize $\beta$, whereas raising noise $\sigma$ or module rank $k$ (which enlarges $d$) strictly tightens~\eqref{eq:primal-poly} and drives $\beta$ upward.
+Theorem~\ref{thm:gsa-usvp} explains the exact geometry of the $\Phi_{729}$ security cliff mapped next: increasing modulus $q$ relaxes~\eqref{eq:primal-poly} and lowers the required BKZ blocksize $\beta$, whereas raising noise $\sigma$ or enlarging lattice dimension $d$ at fixed sample count $m$ (via higher module rank $k$) strictly tightens~\eqref{eq:primal-poly} and drives $\beta$ upward.

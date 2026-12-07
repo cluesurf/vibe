@@ -31,61 +31,61 @@ Independent enumeration on the reflection-symmetric box $[-2, 2]^4 \cap D_4$ con
 \begin{tikzpicture}[>=Stealth, scale=0.71, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 3.68) {(a) Site-hyperplane mirror $x_0 = 0$ on $D_4$};
-    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.42) rectangle (7.55, 3.42);
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.42) rectangle (7.45, 3.42);
 
-    \fill[twEmerald!6] (3.65, 0.25) rectangle (7.25, 3.16);
-    \fill[twViolet!6] (0.05, 0.25) rectangle (3.65, 3.16);
+    \fill[twEmerald!6] (3.60, 0.56) rectangle (7.20, 3.00);
+    \fill[twViolet!6] (0.00, 0.56) rectangle (3.60, 3.00);
 
-    \draw[twBlue, line width=1.4pt] (3.65, 0.25) -- (3.65, 3.20);
-    \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=1pt] at (3.65, 3.26) {$x_0 = 0$};
+    \draw[twBlue, line width=1.4pt] (3.60, 0.56) -- (3.60, 3.00);
+    \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=1pt] at (3.60, 3.19) {$x_0 = 0$};
 
-    \coordinate (O)  at (3.65, 1.25);
-    \coordinate (M1) at (3.65, 2.60);
-    \coordinate (P1) at (5.35, 1.92);
-    \coordinate (N1) at (1.95, 1.92);
+    \coordinate (O)  at (3.60, 0.94);
+    \coordinate (M1) at (3.60, 2.46);
+    \coordinate (P1) at (5.52, 1.70);
+    \coordinate (N1) at (1.68, 1.70);
 
     \fill[twEmerald!18] (O) -- (P1) -- (M1) -- cycle;
     \draw[twEmerald, line width=1.15pt] (O) -- (P1) -- (M1) -- cycle;
-    \node[font=\scriptsize\bfseries, text=twEmerald] at (4.55, 1.92) {$S_+$};
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (4.26, 1.95) {$S_+$};
 
     \fill[twViolet!18] (O) -- (N1) -- (M1) -- cycle;
     \draw[twViolet, line width=1.15pt] (O) -- (N1) -- (M1) -- cycle;
-    \node[font=\scriptsize\bfseries, text=twViolet] at (2.75, 1.92) {$\Theta(S_+)$};
+    \node[font=\scriptsize\bfseries, text=twViolet] at (2.98, 1.93) {$\Theta(S_+)$};
 
     \draw[twBlue, line width=1.8pt] (O) -- (M1);
-    \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=1pt] at (3.65, 0.65) {$S_0$};
+    \node[font=\scriptsize\bfseries, text=twBlue, fill=twEmerald!18, inner sep=0.8pt, anchor=west] at (3.68, 1.38) {$S_0$};
 
-    \draw[twPink, dashed, line width=1.35pt] (N1) to[bend left=22] (P1);
-    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (3.65, 2.86) {Non-root $|\Delta x_0|=2$ ($\|r\|^2=4$)};
+    \draw[twPink, dashed, line width=1.35pt] (N1) -- (P1);
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (3.60, 0.32) {Non-root dashed link: $|\Delta x_0|=2$ ($\|r\|^2=4$)};
 
-    \foreach \pt/\lbl/\pos in {
-      O/{$(0,0)$}/below,
-      M1/{$(0,2)$}/above left,
-      P1/{$(+1,1)$}/right,
-      N1/{$(-1,1)$}/left} {
-      \fill[twZincInk] (\pt) circle (2.2pt);
-      \node[font=\scriptsize, text=twZincInk, \pos=2pt] at (\pt) {\lbl};
-    }
+    \fill[twZincInk] (O) circle (2.2pt);
+    \node[font=\scriptsize, text=twZincInk, anchor=north east] at (3.48, 0.94) {$(0,0)$};
+    \fill[twZincInk] (M1) circle (2.2pt);
+    \node[font=\scriptsize, text=twZincInk, anchor=south west] at (3.68, 2.46) {$(0,2)$};
+    \fill[twZincInk] (P1) circle (2.2pt);
+    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.60, 1.70) {$(+1,1)$};
+    \fill[twZincInk] (N1) circle (2.2pt);
+    \node[font=\scriptsize, text=twZincInk, anchor=east] at (1.60, 1.70) {$(-1,1)$};
 
-    \node[font=\scriptsize, text=twEmerald] at (6.05, 0.46) {$x_0 > 0$};
-    \node[font=\scriptsize, text=twViolet] at (1.25, 0.46) {$x_0 < 0$};
-    \node[font=\scriptsize, text=twZinc] at (3.65, -0.20) {Every root edge obeys $|\Delta x_0| \le 1$: zero straddling triangles};
+    \node[font=\scriptsize, text=twEmerald] at (6.32, 2.80) {$x_0 > 0$};
+    \node[font=\scriptsize, text=twViolet] at (0.88, 2.80) {$x_0 < 0$};
+    \node[font=\scriptsize, text=twZinc] at (3.60, -0.20) {Root edges obey $|\Delta x_0| \le 1$: zero straddling};
   \end{scope}
 
-  \begin{scope}[xshift=8.15cm]
+  \begin{scope}[xshift=8.25cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.1, 3.68) {(b) Straddling countermodel $\langle(\Theta F)\cdot F\rangle_{\mathrm{cross}}$};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.42) rectangle (7.45, 3.42);
 
     \fill[twPink!7] (0.85, 0.35) rectangle (6.95, 2.65);
     \draw[twZinc, ->, line width=0.7pt] (0.85, 2.65) -- (7.05, 2.65);
     \node[font=\scriptsize, text=twZinc, anchor=west] at (7.06, 2.65) {$\gamma$};
-    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.35) -- (0.85, 3.18);
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.93, 3.10) {$\langle(\Theta F)\cdot F\rangle$};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.35) -- (0.85, 3.22);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.95, 3.16) {$\langle(\Theta F)\cdot F\rangle$};
 
-    \foreach \x/\lbl in {0.85/0, 2.85/1, 4.85/2, 6.85/3} {
+    \foreach \x/\lbl in {2.85/1, 4.85/2, 6.85/3} {
       \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 3.05);
       \draw[twZinc, line width=0.5pt] (\x, 2.59) -- (\x, 2.71);
-      \node[font=\scriptsize, text=twZinc, fill=white, inner sep=0.6pt] at (\x, 2.88) {\lbl};
+      \node[font=\scriptsize, text=twZinc, fill=white, inner sep=0.6pt] at (\x, 2.86) {\lbl};
     }
     \foreach \y/\lbl in {0.55/-1.0, 1.60/-0.5, 2.65/0.0} {
       \draw[twZincRule, line width=0.4pt] (0.85, \y) -- (6.85, \y);
@@ -98,9 +98,9 @@ Independent enumeration on the reflection-symmetric box $[-2, 2]^4 \cap D_4$ con
       (2.85, 1.051) -- (3.85, 0.750) -- (4.85, 0.626) -- (5.85, 0.578) -- (6.85, 0.560);
     \fill[twPink] (2.85, 1.051) circle (2.3pt);
     \draw[twZinc, dotted, line width=0.75pt] (2.85, 2.65) -- (2.85, 1.051);
-    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt, anchor=west] at (3.08, 1.26) {$\gamma = 1$: $-0.7616 < 0$};
-    \node[font=\scriptsize, text=twEmerald, anchor=west] at (1.10, 3.08) {OS-positive region ($\ge 0$)};
-    \node[font=\scriptsize, text=twZinc] at (3.65, -0.20) {Antiferromagnetic cross-coupling violates OS positivity for all $\gamma > 0$};
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt, anchor=west] at (3.10, 1.26) {$\gamma = 1$: $-0.7616 < 0$};
+    \node[font=\scriptsize, text=twEmerald, anchor=east] at (6.90, 3.14) {OS-positive region ($\ge 0$)};
+    \node[font=\scriptsize, text=twZinc] at (3.60, -0.20) {Straddling cross-coupling violates OS positivity};
   \end{scope}
 \end{tikzpicture}
 \caption{Geometric mechanism of $D_4$ site-hyperplane reflection positivity. (a)~Nearest-neighbor $D_4$ triangles stay on one side of $x_0 = 0$ or inside $x_0 = 0$, whereas a non-root link with $|\Delta x_0| = 2$ creates a straddling triangle. (b)~A reflection-symmetric straddling coupling $S_{\mathrm{cross}} = \gamma \sigma(u_+)\sigma(u_-)$ yields $\langle(\Theta F)\cdot F\rangle_{\mathrm{cross}} = -\tanh\gamma < 0$ for all $\gamma > 0$.}
@@ -134,11 +134,11 @@ Z_{\Lambda,\beta} \,=\, \sum_{u_0} \mu_0(u_0)\,e^{-\beta S_0(u_0)} \Bigl(\sum_{u
 \label{eq:os-factor}
 Z_{\Lambda,\beta}\,\langle(\Theta F)\cdot F\rangle_{\Lambda,\beta} \,=\, \sum_{u_0} \mu_0(u_0)\,e^{-\beta S_0(u_0)}\,|A_F(u_0)|^2 \,\ge\, 0,
 \end{equation}
-and (3)~for every $N \in \mathbb{N}$ and every $N$-point product observable $F_N(u_+, u_0) = \prod_{k=1}^{N} O_k(u_+, u_0)$ supported in $x_0 \ge 0$, the normalized expectation satisfies $\RePart\langle(\Theta F_N)\cdot F_N\rangle_{\Lambda,\beta} \ge 0$ and $\ImPart\langle(\Theta F_N)\cdot F_N\rangle_{\Lambda,\beta} = 0$.
+and (3)~for every $N \in \mathbb{N}$ and every $N$-point product observable $F_N = O_1 \cdots O_N$ supported in $x_0 \ge 0$, the normalized expectation satisfies $\RePart\langle(\Theta F_N)\cdot F_N\rangle_{\Lambda,\beta} \ge 0$ and $\ImPart\langle(\Theta F_N)\cdot F_N\rangle_{\Lambda,\beta} = 0$.
 \end{theorem}
 
 \begin{proof}
-Splitting $e^{-S}$ via~\eqref{eq:wilson-split} decouples the sums over $u_+$ and $u_-$ at fixed $u_0$. Setting $F \equiv 1$ gives~\eqref{eq:partition-pos}, where the positive witness points in $\mu_0, \mu_+$ force $Z_{\Lambda,\beta} > 0$. For general $F$, the reflected factor $\overline{F(u_-, u_0)}$ sums to $\overline{A_F(u_0)}$, yielding~\eqref{eq:os-factor}. Dividing by $Z_{\Lambda,\beta} > 0$ preserves nonnegativity and zero imaginary part, and specializing to $F = F_N$ covers all $N$-point products. Formalized in Lean~4~\cite{pollard2026repo}.
+Splitting $e^{-S}$ via~\eqref{eq:wilson-split} decouples $u_+$ and $u_-$ at fixed $u_0$. Setting $F \equiv 1$ yields~\eqref{eq:partition-pos}, where positive witness points in $\mu_0, \mu_+$ force $Z_{\Lambda,\beta} > 0$. For general $F$, $\overline{F(u_-, u_0)}$ sums to $\overline{A_F(u_0)}$, proving~\eqref{eq:os-factor}. Dividing by $Z_{\Lambda,\beta} > 0$ and setting $F = F_N$ completes the claim. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \subsection{Hilbert Quotient}

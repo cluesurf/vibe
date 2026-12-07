@@ -10,7 +10,7 @@ Constructing the Coxeter reflection group of $\{3,4,3,4\}$ in exact integer $O^+
 
 \begin{theorem}[Exponential Export and Cavity Saturation]
 \label{thm:hyperbolic-export}
-Write $|\partial B_r|$ for the $\{3,4,3,4\}$ Coxeter ball shell counts ($|\partial B_1| = 24$, $|\partial B_2| = 456$, $|\partial B_3| = 8{,}376$). (1)~For every shell depth $D \ge 0$, exact shell capacity obeys $|\partial B_{D+1}| \ge 24 \cdot 18^D$, so exporting $s \le 6$ syndrome trits per beat satisfies
+Write $|\partial B_r|$ for the $\{3,4,3,4\}$ Coxeter ball shell counts ($|\partial B_1| = 24$, $|\partial B_2| = 456$, $|\partial B_3| = 8{,}376$). (1)~For every shell depth $D \ge 0$, exact shell capacity obeys $|\partial B_{D+1}| \ge 24 \cdot 18^D$, so exporting $s \le 6$ syndrome trits per beat across four local copies (central dock plus three $S_1$ mirrors, requiring $4 \cdot 18^D$ ports per exported trit at shell $D + 1$) satisfies
 \begin{equation}
 \label{eq:export-capacity}
 s \cdot \bigl(4 \cdot 18^D\bigr) \;\le\; 24 \cdot 18^D \;\le\; |\partial B_{D+1}|,
@@ -28,12 +28,12 @@ The exact $\{3,4,3,4\}$ shell recurrence enforces $|\partial B_{D+2}| \ge 18 |\p
 On the central dock $S_0$ and three local template mirrors in $S_1$, we encode discrete $\mathbb{F}_3^{24}$ codewords in the exact Hermitian-self-orthogonal $[[24, 18, 3]]_3$ $GF(3)$ symplectic stabilizer code ($0$ symplectic violations, $192/192$ unique weight-$1$ Pauli syndromes, $48/48$ unique weight-$1$ $X$ syndromes). Map each trit $x \in \mathbb{F}_3$ to its balanced tone $\tau(0) = 0$, $\tau(1) = +1$, $\tau(2) = -1$ with charge-conjugation flip $C(x) = (-x) \bmod 3$. On four designated central slots $(s_0, s_1, s_2, s_3)$, define the microscopic chiral observable
 \begin{equation}
 \label{eq:microscopic-codd}
-V_{\mathrm{odd}}(w) \;=\; \bigl(\tau(w_{s_0}) + \tau(w_{s_1}) + \tau(w_{s_2}) + \tau(w_{s_3})\bigr)\,\bigl|\tau(w_{s_0})\,\tau(w_{s_1})\,\tau(w_{s_2})\,\tau(w_{s_3})\bigr| \in \{-4, 0, +4\}.
+V_{\mathrm{odd}}(w) \;=\; \left(\sum_{k=0}^{3} \tau(w_{s_k})\right)\left|\prod_{k=0}^{3} \tau(w_{s_k})\right| \in \{-4, -2, 0, +2, +4\}.
 \end{equation}
 
 \begin{theorem}[Ternary Conjugation and Persistence]
 \label{thm:ternary-codd}
-For the balanced ternary tone map $\tau$, flip $C(x) = (-x) \bmod 3$, and chiral observable~\eqref{eq:microscopic-codd}: (1)~in $\mathbb{Z}[\zeta_6]$, $\bar{\zeta}_6 \zeta_6 = 1$ and $\bar{\zeta}_6 \ne \zeta_6$, while on $\mathbb{F}_3$, $C(C(x)) = x$, $\tau(C(x)) = -\tau(x)$, and $V_{\mathrm{odd}}(C(w)) = -V_{\mathrm{odd}}(w)$ for all $w \in \mathbb{F}_3^{24}$, (2)~$C$ preserves every $GF(3)$ parity check ($\sum_j h_j w_j \equiv 0 \pmod{3}$ implies $\sum_j h_j C(w_j) \equiv 0 \pmod{3}$), mapping valid $[[24, 18, 3]]_3$ codewords into valid codewords, and (3)~for every $T \ge 40$, $V_0 > 0$, and $r \in [0, 1/4]$, the bare cycle mean $\bar{V}_{\mathrm{bare}} = T^{-1} \sum_{t=0}^{T-1} V_0 r^t$ obeys
+For the balanced ternary tone map $\tau$, flip $C(x) = (-x) \bmod 3$, and chiral observable~\eqref{eq:microscopic-codd}: (1)~in $\mathbb{Z}[\zeta_6]$ ($\zeta_6 = e^{2\pi i/6}$), $\bar{\zeta}_6 \zeta_6 = 1$ and $\bar{\zeta}_6 \ne \zeta_6$, while on $\mathbb{F}_3$, $C(C(x)) = x$, $\tau(C(x)) = -\tau(x)$, and $V_{\mathrm{odd}}(C(w)) = -V_{\mathrm{odd}}(w)$ for all $w \in \mathbb{F}_3^{24}$, (2)~$C$ preserves every $GF(3)$ parity check ($\sum_j h_j w_j \equiv 0 \pmod{3}$ implies $\sum_j h_j C(w_j) \equiv 0 \pmod{3}$), mapping valid $[[24, 18, 3]]_3$ codewords into valid codewords, and (3)~for every $T \ge 40$, $V_0 > 0$, and $r \in [0, 1/4]$, the bare cycle mean $\bar{V}_{\mathrm{bare}} = T^{-1} \sum_{t=0}^{T-1} V_0 r^t$ obeys
 \begin{equation}
 \label{eq:cycle-mean-sep}
 \bar{V}_{\mathrm{bare}} \;\le\; \frac{4}{3 T} V_0, \qquad 26\,\bar{V}_{\mathrm{bare}} \;<\; \frac{7}{8} V_0.
@@ -44,11 +44,11 @@ For the balanced ternary tone map $\tau$, flip $C(x) = (-x) \bmod 3$, and chiral
 Part~(1) checks all three residues of $\mathbb{F}_3$, noting that four negations preserve the product inside $|\cdot|$ while negating the sum. Part~(2) applies $(x + C(x)) \bmod 3 = 0$ term by term. For~(3), $(1 - r)\sum_{t=0}^{T-1} r^t = 1 - r^T \le 1$ with $1 - r \ge 3/4$ gives $\sum_{t=0}^{T-1} r^t \le 4/3$, and $T \ge 40$ enforces $26 \cdot 4/(3 T) \le 104/120 < 7/8$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-We run the discrete automaton over $T = 48$ beats on $B_3$ ($8{,}857$ docks), injecting weight-$1$ $GF(3)$ faults on normal beats plus four $8$-slot structural shocks at beats $t = 8, 20, 32, 44$ that corrupt two chiral central slots simultaneously, along with a $16$-seed burst ensemble.
+We run the discrete automaton over $T = 48$ beats on $B_3$ ($8{,}857$ docks), injecting weight-$1$ $GF(3)$ faults on normal beats plus four $8$-slot structural shocks at beats $t = 8, 20, 32, 44$ that strike the central $S_0$ dock (corrupting two chiral central slots simultaneously while leaving the three $S_1$ template mirrors intact), along with a $16$-seed burst ensemble.
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
-\caption{Microscopic discrete $\mathbb{F}_3$ automaton persistence on $\{3,4,3,4\}$ over $T = 48$ beats with weight-$1$ faults and four $8$-slot shocks~\cite{pollard2026repo}. Zero continuous rate envelopes appear in any run.}
+\caption{Microscopic discrete $\mathbb{F}_3$ automaton persistence on $\{3,4,3,4\}$ over $T = 48$ beats with weight-$1$ faults and four $8$-slot central $S_0$ shocks ($c_4(t)$ denotes four-slot central co-location probability at beat $t$)~\cite{pollard2026repo}. Zero continuous rate envelopes appear in any run.}
 \label{tab:microscopic-self}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -64,4 +64,4 @@ Closed reflective cavity ($B_1$) & $0.2917$ & $0.3898$ & $0.0625$ & $0.1458$ & $
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:microscopic-self} isolates each mechanism. Bare unitary dispersal on $B_2$ drops co-location to $c_4(2) = 0.3049$ and $c_4(48) = 5.11 \times 10^{-7}$. Open passive decoding repairs $7$ weight-$1$ faults before $t = 8$ without congestion, then fails on multi-slot shocks ($3/24$ final accuracy). Pairing selective cold-port export with discrete per-trit majority-vote rebuilds from three local $S_1$ mirrors holds exact $24/24$ slot accuracy, $1.0000$ logical fidelity across $48/48$ distinct $\mathbb{F}_3^{18}$ states ($44$ repairs, $4$ rebuilds), $\bar{V}/V_0 = 1.0000$ ($124.1\times$ bare), zero $C$-conjugation error, zero congestion, and peak occupancies of $0.3015\%$ ($S_2$) and $0.0164\%$ ($S_3$). All $16$ burst seeds match $1.0000$ accuracy with zero congestion. By contrast, a closed reflective $B_1$ ($25$-dock) cavity saturates at $t = 5$, triggering $88$ congestion events and $892$ backflow collisions. Autonomous self-assembly of the error-correcting boundary from bare unitary evolution remains open.
+Table~\ref{tab:microscopic-self} isolates each mechanism, where $c_4(t)$ denotes the four-slot central co-location probability at beat $t$. Bare unitary dispersal on $B_2$ destroys central co-location within a few beats, while open passive decoding repairs single-trit faults cleanly until the first $8$-slot shock. Pairing selective cold-port export with discrete per-trit majority-vote rebuilds from the three intact $S_1$ mirrors holds exact slot accuracy, zero $C$-conjugation error, and unit logical fidelity across the entire burst ensemble, achieving a $124\times$ cycle-mean gain over bare evolution while peak wake occupancy remains at $0.30\%$ on $S_2$ and $0.016\%$ on $S_3$. By contrast, a closed reflective $B_1$ cavity saturates early and accumulates $892$ backflow collisions. Autonomous self-assembly of the error-correcting boundary from bare unitary evolution remains open.

@@ -345,6 +345,12 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.DarkMatterUVClosureAndWarpCC',
   'Vibe.ExactSU3SynthesisAndQLDPCSurgery',
   'Vibe.ArchivalEmpiricalGWAndNeuralAudits',
+  'Vibe.CompactHyperbolicDistanceAndThresholds',
+  'Vibe.HigherBlockD4YangMillsAndBalabanRG',
+  'Vibe.AsynchronousCovariantQCABounds',
+  'Vibe.InteractingModularLocalityAndSU2Mirror',
+  'Vibe.MultiHingeCurvedEPRLAndPageDynamics',
+  'Vibe.WarpHierarchyModuliAndEFTClosure',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

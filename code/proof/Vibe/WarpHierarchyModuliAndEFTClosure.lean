@@ -127,7 +127,7 @@ theorem thm_whme_barbieri_giudice_tuning_lower_bounds :
       mLHC ^ 2 / (2 * j ^ 2 * v ^ 2) ≤ whmeBarbieriGiudice v lamIR) ∧
     (∀ cS v mKK sMax : ℝ, 0 < cS → 0 < v → 0 < mKK → 0 < sMax →
       whmeObliqueS cS v mKK ≤ sMax →
-      cS / (2 * sMax) ≤ whmeBarbieriGiudice v mKK) ∧
+      0 < cS / (2 * sMax) ∧ cS / (2 * sMax) ≤ whmeBarbieriGiudice v mKK) ∧
     (∀ mPl y : ℝ, 0 < mPl →
       HasDerivAt (fun u : ℝ => Real.log (whmeWarpedScale mPl u)) (-1) y ∧
       (0 < y → |y * (-1 : ℝ)| = y)) ∧
@@ -164,6 +164,7 @@ theorem thm_whme_barbieri_giudice_tuning_lower_bounds :
       exact (div_le_iff₀ hmSq).mp h2
     have hDen1 : 0 < 2 * sMax := by positivity
     have hDen2 : 0 < 2 * v ^ 2 := by positivity
+    refine ⟨div_pos hcS hDen1, ?_⟩
     rw [div_le_div_iff₀ hDen1 hDen2]
     linarith
   · intro mPl y hMPl
@@ -238,15 +239,7 @@ theorem thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds :
       rw [hSq2]
       norm_num
     nlinarith
-  have hSq2Hi : Real.sqrt 2 < 1415 / 1000 := by
-    have h1 : Real.sqrt 2 ^ 2 < (1415 / 1000 : ℝ) ^ 2 := by
-      rw [hSq2]
-      norm_num
-    nlinarith
   have hLamLo : (5828 / 1000 : ℝ) < whmeLambdaHoro := by
-    unfold whmeLambdaHoro
-    linarith
-  have hLamHi : whmeLambdaHoro < 5830 / 1000 := by
     unfold whmeLambdaHoro
     linarith
   have hLamPos : 0 < whmeLambdaHoro := by linarith
@@ -414,6 +407,7 @@ theorem thm_whme_oblique_st_ellipsoid_and_decoupling :
     have hPiLo : (314 / 100 : ℝ) < Real.pi := by
       have h := Real.pi_gt_d2
       linarith
+    have hPiSq : (985 / 100 : ℝ) < Real.pi ^ 2 := by nlinarith
     have hPiCube : (30 : ℝ) < Real.pi ^ 3 := by nlinarith
     have hyPow : yT ^ 4 ≤ 1 := by
       have h2 : yT ^ 2 ≤ 1 := by nlinarith
@@ -452,6 +446,7 @@ theorem thm_whme_radion_dm_exclusion_and_stiff_window :
     (∀ muN cRad fN mN mDM lamRad mLight mStiff : ℝ,
       0 < muN → 0 < cRad → 0 < fN → 0 < mN → 0 < mDM → 0 < lamRad → 0 < mLight →
       6 * mLight ≤ mStiff →
+      0 < whmeSigmaRadion muN cRad fN mN mDM lamRad mStiff ∧
       1296 * whmeSigmaRadion muN cRad fN mN mDM lamRad mStiff ≤
         whmeSigmaRadion muN cRad fN mN mDM lamRad mLight) ∧
     (((1 : ℝ) / ((2 / 9 : ℝ) + (7 / 9) * (3 / 10))) ^ 2 = 8100 / 1681 ∧
@@ -460,6 +455,7 @@ theorem thm_whme_radion_dm_exclusion_and_stiff_window :
       0 < muXe → 0 < vMax →
       dm1 < (1 / 2 : ℝ) * muXe * vMax ^ 2 →
       (1 / 2 : ℝ) * muXe * vMax ^ 2 < dm2 →
+      0 < (1 / 2 : ℝ) * muXe * vMax ^ 2 ∧
       0 < whmeInelasticDisc muXe vMax dm1 ∧
       ∀ vRel : ℝ, 0 ≤ vRel → vRel ≤ vMax → whmeInelasticDisc muXe vRel dm2 < 0) := by
   refine ⟨?_, ?_, ?_, ?_⟩
@@ -475,6 +471,7 @@ theorem thm_whme_radion_dm_exclusion_and_stiff_window :
     unfold whmeSigmaRadion
     have hPiPos : 0 < Real.pi := Real.pi_pos
     have hStiffPos : 0 < mStiff := by linarith
+    refine ⟨by positivity, ?_⟩
     have hPow4 : 1296 * mLight ^ 4 ≤ mStiff ^ 4 := by
       have h1 : (6 * mLight) ^ 2 ≤ mStiff ^ 2 := by nlinarith
       have h2 : (6 * mLight) ^ 4 ≤ mStiff ^ 4 := by nlinarith
@@ -493,7 +490,7 @@ theorem thm_whme_radion_dm_exclusion_and_stiff_window :
     linarith
   · norm_num
   · intro muXe vMax dm1 dm2 hMu hV hDm1 hDm2
-    constructor
+    refine ⟨by positivity, ?_, ?_⟩
     · unfold whmeInelasticDisc
       have h1 : (2 * dm1) / muXe < vMax ^ 2 := by
         rw [div_lt_iff₀ hMu]
@@ -540,20 +537,18 @@ private theorem whme_nb_det_eq (m : Fin 3 → Fin 3 → ℝ) (b : Fin 3 → ℂ)
   simp only [Fin.sum_univ_four, whmeNelsonBarrMat, Matrix.cons_val_zero, Matrix.cons_val_one,
     Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons,
     zero_mul, mul_zero, zero_add, add_zero]
-  have hSub :
-      Matrix.det ((![![(m 0 0 : ℂ), (m 0 1 : ℂ), (m 0 2 : ℂ), 0],
+  have hMat :
+      Matrix.submatrix (![![(m 0 0 : ℂ), (m 0 1 : ℂ), (m 0 2 : ℂ), 0],
         ![(m 1 0 : ℂ), (m 1 1 : ℂ), (m 1 2 : ℂ), 0],
         ![(m 2 0 : ℂ), (m 2 1 : ℂ), (m 2 2 : ℂ), 0],
-        ![b 0, b 1, b 2, (mQ : ℂ)]]).submatrix (Fin.succAbove 3) (Fin.succAbove 3)) =
-      ((whmeDet3Real m : ℝ) : ℂ) := by
-    rw [Matrix.det_fin_three]
-    simp only [Matrix.submatrix_apply, Fin.succAbove, whmeDet3Real]
-    norm_num [Fin.lt_def]
-    push_cast
-    ring
-  rw [hSub]
+        ![b 0, b 1, b 2, (mQ : ℂ)]]) (Fin.succAbove 3) (Fin.succAbove 3) =
+      Matrix.of (fun i j : Fin 3 => (m i j : ℂ)) := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> rfl
+  rw [hMat, Matrix.det_fin_three]
+  simp only [Matrix.of_apply, whmeDet3Real, Fin.isValue,
+    Complex.ofReal_mul, Complex.ofReal_add, Complex.ofReal_sub]
   norm_num
-  push_cast
   ring
 
 /-- Headline Theorem 5 (Cross-Sector Nelson-Barr Reality, BBN `Delta N_eff`, and 2-Flavor Leptogenesis):

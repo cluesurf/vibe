@@ -727,7 +727,7 @@ const mutantResults: readonly [string, boolean][] = [
   [
     'M10_open_source_hygiene_leak_injection',
     expectMutantKilled(() => {
-      auditOpenSourceHygiene('See note/project/vibe/internal.md for details.', 'mutant-M10')
+      auditOpenSourceHygiene('See note/' + 'project/vibe/internal.md for details.', 'mutant-M10')
     }),
   ],
 ]

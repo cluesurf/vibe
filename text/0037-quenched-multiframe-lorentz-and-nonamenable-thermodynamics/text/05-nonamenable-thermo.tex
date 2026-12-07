@@ -21,12 +21,14 @@ Denote by $|B_R| = \sum_{r=0}^R |\partial B_r|$ the cumulative $\{3,4,3,4\}$ bal
 18|\partial B_R| \;>\; 17|B_R|
 \qquad\text{for all } R \ge 0,
 \end{equation}
-so $|\partial B_R|/|B_R| > 17/18 \approx 0.9444$ at every radius, converging to $(\lambda - 1)/\lambda = 0.9453$. (3)~By contrast, $(R+1)|\partial Q_R| \le 4|Q_R|$ for all $R \ge 0$, drops strictly below $17/18$ for all $R \ge 2$, and falls below any $\varepsilon > 0$ at finite $R$.
+so $|\partial B_R|/|B_R| > 17/18 \approx 0.9444$ at every radius. (3)~By contrast, $(R+1)|\partial Q_R| \le 4|Q_R|$ for all $R \ge 0$, drops strictly below $17/18$ for all $R \ge 2$, and falls below any $\varepsilon > 0$ at finite $R$.
 \end{theorem}
 
 \begin{proof}
 Induction on three consecutive shells in~\eqref{eq:steinberg-cubic} proves $|\partial B_{r+1}| \ge 18|\partial B_r|$. A second induction on $R$ with $|B_{k+1}| = |B_k| + |\partial B_{k+1}|$ yields $18|\partial B_{k+1}| > 17|B_{k+1}|$. Part~(3) expands $(R+1)^4 - R^4 = 4 R^3 + 6 R^2 + 4 R + 1$ and chooses $R > 4/\varepsilon$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
+
+As $R \to \infty$, the exact hyperbolic ratio $|\partial B_R|/|B_R|$ converges to the Steinberg limit $(\lambda - 1)/\lambda = 0.9453$.
 
 \subsection{Double Transition}
 \label{subsec:double-transition}
@@ -61,9 +63,18 @@ satisfies $u(w_{\mathrm{mid}}) = (b+1)/(b^2+1)$, obeying both wired symmetry bre
 Part~(1) checks $F_b(w, 1) = G_b(w, 1) = 1$ by induction. For~(2), $(w t_{\mathrm{lo}} + 1)/(t_{\mathrm{lo}} + w) = 1 + \delta/b$, so Bernoulli's inequality yields $F_b(w, t_{\mathrm{lo}}) = (1 + \delta/b)^b \ge 1 + \delta = t_{\mathrm{lo}}$. Monotonicity of $F_b(w, \cdot)$ on $(0, \infty)$ keeps $x_n \ge t_{\mathrm{lo}}$, proving~\eqref{eq:wired-mag}. For~(3), substituting~\eqref{eq:wmid} gives $b(b+1) > b^2 + 1$ and $(b^2+1)^2 - b(b+1)^2 = (b-1)(b^3-1) > 0$ for $b \ge 2$, while $b = 1$ requires $u > 1$ inside $(0, 1)$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Bethe--Peierls criticality opens a $>4.3\times$ intermediate window at both the $24$-regular tree branching ($b = 23$) and the exact Steinberg rate ($b = \lambda = 18.2787$): Ising ($q = 2$) splits at $(\beta_u, \beta_f) = (0.0435, 0.2116)$ for $b = 23$ ($4.86\times$) and $(0.0548, 0.2383)$ for $b = \lambda$ ($4.35\times$), while first-order ternary Potts ($q = 3$) splits at $(\beta_u, \beta_{\mathrm{lin}}, \beta_f) = (0.1180, 0.1278, 0.5824)$ for $b = 23$ ($4.94\times$) and $(0.1481, 0.1601, 0.6502)$ for $b = \lambda$ ($4.39\times$).
+Bethe--Peierls criticality opens a $>4.3\times$ intermediate window at both the $24$-regular tree branching ($b = 23$) and the Steinberg growth rate ($b = \lambda$):
+\begin{equation}
+\label{eq:bethe-thresholds}
+\begin{array}{lll@{\quad}l}
+\text{Ising } (q{=}2),\, b = 23: & \beta_u = 0.0435, & \beta_f = 0.2116 & (4.86\times), \\
+\text{Ising } (q{=}2),\, b = \lambda: & \beta_u = 0.0548, & \beta_f = 0.2383 & (4.35\times), \\
+\text{Potts } (q{=}3),\, b = 23: & (\beta_u, \beta_{\mathrm{lin}}) = (0.1180, 0.1278), & \beta_f = 0.5824 & (4.94\times), \\
+\text{Potts } (q{=}3),\, b = \lambda: & (\beta_u, \beta_{\mathrm{lin}}) = (0.1481, 0.1601), & \beta_f = 0.6502 & (4.39\times).
+\end{array}
+\end{equation}
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
 \caption{Exact loopy belief-propagation scan on $\{3,4,3,4\}$ Coxeter balls $B_1$ ($25$), $B_2$ ($481$), and $B_3$ ($8{,}857$) versus flat four-dimensional $D_4$ ($R = 1, 2, 5$)~\cite{pollard2026repo}. Free-boundary origin magnetization $m_0$ vanishes identically across all rows, while $R_{\mathrm{SG}} = \sum_{x \in \partial B_R}(\partial m_x / \partial h_0)^2$ distinguishes the extremal-free phase from reconstruction.}
 \label{tab:nonamenable-bp}
@@ -85,7 +96,7 @@ Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8
 \end{tabular}
 \end{table}
 
-\begin{figure}[tb]
+\begin{figure}[htb]
 \centering
 \begin{tikzpicture}[>=Stealth]
   % Total width 15.6cm (6.14in) at native scale=1.0 -> zero font distortion!
@@ -96,7 +107,6 @@ Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8
     \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (7.20, 0.35);
     \node[font=\scriptsize, text=twZinc, anchor=north] at (4.10, -0.10) {Ball radius $R$};
     \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (1.00, 3.78);
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (1.08, 3.70) {$|\partial B_R|/|B_R|$};
 
     % x = 1.25 + 1.12*r -> 0:1.25, 1:2.37, 2:3.49, 3:4.61, 4:5.73, 5:6.85
     \foreach \r in {0, 1, 2, 3, 4, 5} {
@@ -114,7 +124,7 @@ Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8
 
     % 17/18 floor = 0.9444 -> y = 0.48 + 5.10*0.5444 = 3.257
     \draw[twEmerald, dashed, line width=0.95pt] (1.00, 3.257) -- (7.05, 3.257);
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west, fill=white, inner sep=1pt] at (3.20, 2.94) {Floor $17/18 \approx 0.9444$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west, fill=white, inner sep=1pt] at (4.15, 2.94) {Floor $17/18 \approx 0.9444$};
 
     % {3,4,3,4} ratios: 1.0, 0.96, 0.948, 0.9457, 0.9453, 0.9453
     \draw[twViolet, line width=1.25pt]
@@ -122,7 +132,7 @@ Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8
     \foreach \pt in {(1.25, 3.540), (2.37, 3.336), (3.49, 3.275), (4.61, 3.263), (5.73, 3.261), (6.85, 3.261)} {
       \fill[twViolet] \pt circle (1.8pt);
     }
-    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (3.65, 3.48) {$\{3,4,3,4\}$ hyperbolic};
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (3.65, 3.52) {$\{3,4,3,4\}$ hyperbolic};
 
     % Flat D4 ratios: R=1 (0.96), 2 (0.8521), 3 (0.7296), 4 (0.6282), 5 (0.5482)
     \draw[twBlue, line width=1.25pt]
@@ -146,43 +156,43 @@ Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8
       \node[font=\scriptsize, text=twZinc] at (\x, 0.12) {\b};
     }
 
-    % Track 1: Flat D4 Ising (y = 0.65..1.05, label at y=1.22)
-    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (0.45, 1.24) {Flat $D_4$ ($b=1$): single transition};
-    \fill[twZincRule!45] (0.45, 0.64) rectangle (0.94, 1.04);
-    \fill[twPink!18] (0.94, 0.64) rectangle (6.95, 1.04);
-    \draw[twZinc, line width=0.6pt] (0.45, 0.64) rectangle (6.95, 1.04);
-    \draw[twPink, line width=1.1pt] (0.94, 0.59) -- (0.94, 1.09);
-    \node[font=\scriptsize, text=twPink] at (3.95, 0.84) {Ordered ($R_{\mathrm{SG}}$ diverges at $\beta{=}0.10$)};
+    % Row 1: Flat D4 Ising (y = 0.56..0.94, label at y=1.12)
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (0.45, 1.12) {Flat $D_4$ ($b=1$): single transition};
+    \fill[twZincRule!45] (0.45, 0.56) rectangle (0.94, 0.94);
+    \fill[twPink!18] (0.94, 0.56) rectangle (6.95, 0.94);
+    \draw[twZinc, line width=0.6pt] (0.45, 0.56) rectangle (6.95, 0.94);
+    \draw[twPink, line width=1.1pt] (0.94, 0.52) -- (0.94, 0.98);
+    \node[font=\scriptsize, text=twPink] at (3.95, 0.75) {Ordered ($R_{\mathrm{SG}}$ diverges at $\beta{=}0.10$)};
 
-    % Track 2: {3,4,3,4} Ising (beta_u=0.055 -> x=0.97, beta_f=0.238 -> x=2.69)
-    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (0.45, 2.40) {$\{3,4,3,4\}$ Ising ($q=2$, Steinberg $b=\lambda$)};
-    \fill[twZincRule!45] (0.45, 1.80) rectangle (0.97, 2.20);
-    \fill[twEmerald!22] (0.97, 1.80) rectangle (2.69, 2.20);
-    \fill[twViolet!16] (2.69, 1.80) rectangle (6.95, 2.20);
-    \draw[twZinc, line width=0.6pt] (0.45, 1.80) rectangle (6.95, 2.20);
-    \draw[twEmerald, line width=1.1pt] (0.97, 1.75) -- (0.97, 2.25);
-    \draw[twViolet, line width=1.1pt] (2.69, 1.75) -- (2.69, 2.25);
-    \node[font=\scriptsize\bfseries, text=twEmerald] at (1.83, 2.00) {$4.35\times$};
-    \node[font=\scriptsize, text=twViolet] at (4.82, 2.00) {Spin-glass / recon. ($\beta > \beta_f$)};
-    \node[font=\scriptsize, text=twEmerald] at (0.97, 1.58) {$\beta_u$};
-    \node[font=\scriptsize, text=twViolet] at (2.69, 1.58) {$\beta_f$};
+    % Row 2: {3,4,3,4} Ising (beta_u=0.055 -> x=0.97, beta_f=0.238 -> x=2.69)
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (0.45, 2.36) {$\{3,4,3,4\}$ Ising ($q=2$, Steinberg $b=\lambda$)};
+    \fill[twZincRule!45] (0.45, 1.80) rectangle (0.97, 2.18);
+    \fill[twEmerald!22] (0.97, 1.80) rectangle (2.69, 2.18);
+    \fill[twViolet!16] (2.69, 1.80) rectangle (6.95, 2.18);
+    \draw[twZinc, line width=0.6pt] (0.45, 1.80) rectangle (6.95, 2.18);
+    \draw[twEmerald, line width=1.1pt] (0.97, 1.76) -- (0.97, 2.22);
+    \draw[twViolet, line width=1.1pt] (2.69, 1.76) -- (2.69, 2.22);
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (1.83, 1.99) {$4.35\times$};
+    \node[font=\scriptsize, text=twViolet] at (4.82, 1.99) {Spin-glass / recon. ($\beta > \beta_f$)};
+    \node[font=\scriptsize, text=twEmerald] at (0.97, 1.54) {$\beta_u$};
+    \node[font=\scriptsize, text=twViolet] at (2.69, 1.54) {$\beta_f$};
 
-    % Track 3: {3,4,3,4} Potts q=3 (beta_u=0.148 -> x=1.85, beta_f=0.650 -> x=6.58)
-    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (0.45, 3.56) {$\{3,4,3,4\}$ ternary Potts ($q=3$, $b=\lambda$)};
-    \fill[twZincRule!45] (0.45, 2.96) rectangle (1.85, 3.36);
-    \fill[twEmerald!22] (1.85, 2.96) rectangle (6.58, 3.36);
-    \fill[twViolet!16] (6.58, 2.96) rectangle (6.95, 3.36);
-    \draw[twZinc, line width=0.6pt] (0.45, 2.96) rectangle (6.95, 3.36);
-    \draw[twEmerald, line width=1.1pt] (1.85, 2.91) -- (1.85, 3.41);
-    \draw[twViolet, line width=1.1pt] (6.58, 2.91) -- (6.58, 3.41);
-    \node[font=\scriptsize, text=twZincInk] at (1.15, 3.16) {Unique};
-    \node[font=\scriptsize\bfseries, text=twEmerald] at (4.22, 3.16) {Non-unique KMS ($4.39\times$)};
-    \node[font=\scriptsize, text=twEmerald] at (1.85, 2.74) {$\beta_u$};
-    \node[font=\scriptsize, text=twViolet] at (6.58, 2.74) {$\beta_f$};
+    % Row 3: {3,4,3,4} Potts q=3 (beta_u=0.148 -> x=1.85, beta_f=0.650 -> x=6.58)
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (0.45, 3.62) {$\{3,4,3,4\}$ ternary Potts ($q=3$, $b=\lambda$)};
+    \fill[twZincRule!45] (0.45, 3.06) rectangle (1.85, 3.44);
+    \fill[twEmerald!22] (1.85, 3.06) rectangle (6.58, 3.44);
+    \fill[twViolet!16] (6.58, 3.06) rectangle (6.95, 3.44);
+    \draw[twZinc, line width=0.6pt] (0.45, 3.06) rectangle (6.95, 3.44);
+    \draw[twEmerald, line width=1.1pt] (1.85, 3.02) -- (1.85, 3.48);
+    \draw[twViolet, line width=1.1pt] (6.58, 3.02) -- (6.58, 3.48);
+    \node[font=\scriptsize, text=twZincInk] at (1.15, 3.25) {Unique};
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (4.22, 3.25) {Non-unique KMS ($4.39\times$)};
+    \node[font=\scriptsize, text=twEmerald] at (1.85, 2.80) {$\beta_u$};
+    \node[font=\scriptsize, text=twViolet] at (6.58, 2.80) {$\beta_f$};
   \end{scope}
 \end{tikzpicture}
 \caption{Geometric and thermodynamic separation between $\{3,4,3,4\}$ and flat four-dimensional $D_4$~\cite{pollard2026repo}. (a)~Hyperbolic shells stay strictly above $17/18$ while flat $D_4$ decays as $O(1/R)$. (b)~Non-amenable branching opens a wide intermediate phase ($\beta_u < \beta < \beta_f$) where wired symmetry breaking coexists with an extremal free KMS state, absent on amenable $D_4$.}
 \label{fig:nonamenable-thermo}
 \end{figure}
 
-Exact loopy belief propagation on the full $4$-cycle $\{3,4,3,4\}$ balls $B_1$--$B_3$, checked against the exact $24$-star partition function to $1.11 \times 10^{-16}$, directly witnesses all three regimes (Table~\ref{tab:nonamenable-bp} and Figure~\ref{fig:nonamenable-thermo}). Below $\beta_u$ ($\beta = 0.025$), both wired magnetization and $R_{\mathrm{SG}}$ decay to zero. Inside the intermediate phase ($\beta = 0.100$), wired magnetization locks at $0.9819$ across $B_1 \to B_3$, free magnetization vanishes identically, and $R_{\mathrm{SG}}$ decays from $0.2384$ to $0.0382$ (repeated by Potts $q = 3$ at $\beta = 0.200$). Above $\beta \approx 0.14$--$0.15$, $4$-cycle feedback drives $R_{\mathrm{SG}}$ to diverge ($9.72 \times 10^{13}$ at $\beta = 0.220$ and $4.05 \times 10^{14}$ at $\beta = 0.280$). On flat $D_4$ at $\beta = 0.100$, wired magnetization reaches $0.9819$ while $R_{\mathrm{SG}}$ explodes to $1.60 \times 10^{15}$ ($R = 5$), confirming amenable collapse.
+Exact loopy belief propagation on the full $4$-cycle $\{3,4,3,4\}$ balls $B_1$--$B_3$, validated against the exact $24$-star partition function to $1.11 \times 10^{-16}$, directly witnesses all three regimes (Table~\ref{tab:nonamenable-bp} and Figure~\ref{fig:nonamenable-thermo}). Below $\beta_u$, both wired magnetization and $R_{\mathrm{SG}}$ decay to zero. Inside the intermediate phase, wired magnetization locks near unity while free magnetization vanishes and $R_{\mathrm{SG}}$ contracts exponentially with radius (matching ternary Potts $q = 3$ at $\beta = 0.200$). Above $\beta \approx 0.14$--$0.15$, $4$-cycle feedback drives $R_{\mathrm{SG}}$ to diverge (reaching $4.05 \times 10^{14}$ at $\beta = 0.280$). On flat $D_4$ at $\beta = 0.100$, wired ordering and spin-glass divergence coincide, confirming amenable collapse.
