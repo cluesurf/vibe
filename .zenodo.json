@@ -104,6 +104,16 @@
       "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0034-formalized-brst-cohomology-and-algebraic-qft-in-lean4/paper.pdf",
       "relation": "isSupplementTo",
       "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0035-curved-overlap-induced-gravity-and-delta3-eprl/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "https://github.com/cluesurf/vibe/blob/make/text/0036-foliation-free-multi-frame-qca-and-empirical-bounds/paper.pdf",
+      "relation": "isSupplementTo",
+      "resource_type": "publication-preprint"
     }
   ]
 }

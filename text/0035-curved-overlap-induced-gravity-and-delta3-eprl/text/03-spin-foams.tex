@@ -1,0 +1,208 @@
+\section{Spin Foams}
+\label{sec:spinfoams}
+
+In four-dimensional Regge calculus~\cite{regge1961} and Lorentzian $SL(2,\mathbb{C})$ EPRL spin foams~\cite{engle2008,barrett2010}, curvature resides on triangular hinges shared by surrounding four-simplices. One four-simplex, or two simplices glued along one tetrahedron, leaves every triangle on the boundary with zero interior hinges. Genuine bulk deficit curvature begins at three four-simplices glued around one shared interior triangle.
+
+\subsection{Simplicial Hinge}
+\label{subsec:simplicial-hinge}
+
+On six vertices $\{v_0, v_1, v_2, w_0, w_1, w_2\}$, define the minimal three-simplex complex $\Delta_3 = \{\sigma_0, \sigma_1, \sigma_2\}$ by
+\begin{equation}
+\label{eq:delta3-simplices}
+\sigma_0 = \{v_0, v_1, v_2, w_0, w_1\},
+\qquad
+\sigma_1 = \{v_0, v_1, v_2, w_1, w_2\},
+\qquad
+\sigma_2 = \{v_0, v_1, v_2, w_2, w_0\},
+\end{equation}
+sharing three interior tetrahedra around the common triangle $t_{\mathrm{bulk}} = \{v_0, v_1, v_2\}$ (Figure~\ref{fig:delta3-eprl}(a)).
+
+\begin{theorem}[Interior-Hinge Combinatorics and Deficit Flatness]
+\label{thm:delta3-comb}
+For the six-vertex complex $\Delta_3$: (1)~its $f$-vector is $(6, 15, 19, 12, 3)$, with $3$ interior tetrahedra, $9$ boundary tetrahedra, $18$ boundary triangles, $\chi(\Delta_3) = 1$, $\chi(\partial\Delta_3) = 0$, and a unique interior bulk triangle $t_{\mathrm{bulk}} = \{v_0, v_1, v_2\}$ incident to $3$ four-simplices and $0$ boundary tetrahedra (versus $0$ interior triangles in two-simplex gluing $\{\sigma_0, \sigma_1\}$), (2)~compact timelike-hinge deficits $\varepsilon_{\mathrm{bulk}}^{\mathrm{Euc}} = 2\pi - \sum_{i=1}^3 \theta_i$ and Lorentzian spacelike-hinge deficits $\varepsilon_{\mathrm{bulk}}^{\mathrm{Lor}} = \Theta_0 + \Theta_1 + \Theta_2$ vanish at $\sum \theta_i = 2\pi$ and $\Theta_0 = -(\Theta_1 + \Theta_2)$, with $S_{\mathrm{Regge}} = j_{\mathrm{bulk}} \varepsilon_{\mathrm{bulk}}^{\mathrm{Lor}} + S_{\partial}$, and (3)~for $\gamma > 0$, $\varepsilon_{\mathrm{bulk}} \ne 0$, and $j_1 \ne j_2$, the phases $\gamma S_{\mathrm{Regge}}(j_1)$ and $\gamma S_{\mathrm{Regge}}(j_2)$ are distinct, whereas at $\gamma = 0$ (Barrett--Crane, BC) $\cos(0 \cdot S_{\mathrm{Regge}}) \equiv 1$.
+\end{theorem}
+
+\begin{proof}
+Part~(1) is decided in Lean~4 over $6$-bit face masks, and~(2)--(3) follow by linear algebra and cancellation of $\gamma \varepsilon_{\mathrm{bulk}}(j_1 - j_2)$~\cite{pollard2026repo}.
+\end{proof}
+
+Constructing an exact isometric Lorentzian realization of $\Delta_3$ in which all $12$ tetrahedra and $19$ triangles are strictly spacelike (equilateral $t_{\mathrm{bulk}}$ of side $\sqrt{3}$ and area $A_{\mathrm{bulk}} = 3\sqrt{3}/4 = 1.299038$, interior heights $(0.45, 1.35, 0.90)$, thin wedge $\Theta_0 = +0.50$, thick wedges $\Theta_1 = \Theta_2 = -0.18$) yields $\varepsilon_{\mathrm{bulk}}^{\mathrm{Lor}} = +0.14$ with isometric gluing mismatch $8.88 \times 10^{-16}$, bivector closure $4.88 \times 10^{-16}$ across all $15$ simplex-tetrahedron incidences ($5$ per four-simplex), and Schl\"afli residual $1.11 \times 10^{-9}$.
+
+\subsection{Coupled Amplitude}
+\label{subsec:coupled-amplitude}
+
+Gauge-fixing one tetrahedron per simplex ($g_0 = I$) yields the four-rapidity Barrett--Dowdall--Fairbairn--Hellmann--Pereira (BDFHP) action $S_{\sigma_\alpha}^{\mathrm{Lor}}(r_1, r_2, r_3, r_4; j_{\mathrm{bulk}}, \lambda, \gamma)$~\cite{barrett2010}, where $\lambda$ scales all boundary spins uniformly via $j_{\partial} = \lambda j_{\partial}^{(0)}$. At the geometric saddle, $|\operatorname{Re} S(r^*)| < 10^{-12}$, $|\operatorname{Im} S(r^*) - \gamma S_{\mathrm{Regge}}| < 10^{-11}$, gradient $\|\nabla_r S(r^*)\|_\infty = 9.44 \times 10^{-11}$, and the real Hessian is negative definite (softest eigenvalue $-0.1555$). Integrating each simplex over its four boost rapidities via live four-dimensional eigenbasis Gauss--Legendre (GL) quadrature ($n = 10$, checked against $n = 12$ to $4.12 \times 10^{-4}$) and summing dynamically over $13$ bulk spins $j_{\mathrm{bulk}} = \lambda A_{\mathrm{bulk}} + 4 k$ ($k \in \{-6, \dots, +6\}$) defines
+\begin{equation}
+\label{eq:delta3-coupled}
+A_{\Delta_3}(j_{\partial}; \gamma)
+\;=\;
+\sum_{j_{\mathrm{bulk}}} (2 j_{\mathrm{bulk}} + 1)\,
+A_{\sigma_0}(j_{\mathrm{bulk}}, j_{\partial, 0}; \gamma)\,
+A_{\sigma_1}(j_{\mathrm{bulk}}, j_{\partial, 1}; \gamma)\,
+A_{\sigma_2}(j_{\mathrm{bulk}}, j_{\partial, 2}; \gamma),
+\end{equation}
+with envelope-normalized coherence ratio
+\begin{equation}
+\label{eq:coherence-ratio}
+R(\varepsilon_{\mathrm{bulk}})
+\;=\;
+\frac{\bigl|A_{\Delta_3}(\varepsilon_{\mathrm{bulk}})\bigr|}{\sum_{j_{\mathrm{bulk}}} (2 j_{\mathrm{bulk}} + 1)\,\prod_{\alpha=0}^{2}\bigl|A_{\sigma_\alpha}\bigr|}.
+\end{equation}
+Each four-simplex carries $44$ real integration degrees of freedom ($24$ in $SL(2,\mathbb{C})^4$ plus $20$ in ten face spinors $z_{ab} \in \mathbb{C}P^1$). Equation~\eqref{eq:delta3-coupled} sums $j_{\mathrm{bulk}}$ dynamically and integrates all $12$ boost rapidities ($4$ of $44$ real DOF per four-simplex), while holding face spinors $z_{ab} \in \mathbb{C}P^1$ ($20$ DOF), boost axes $\hat{m}_a \in S^2$ ($8$ DOF), $SU(2)$ rotations ($12$ DOF), and boundary spins fixed on the pure-boost geometric Regge slice.
+
+\begin{theorem}[Coupled Bulk-Spin Flatness Peak]
+\label{thm:flatness-peak}
+For any finite weights $w_k$, spins $j_k$, and real $(\gamma, \varepsilon)$, the coupled phase sum $Z(w, j; \gamma, \varepsilon) = \sum_{k=1}^N w_k \exp(i \gamma j_k \varepsilon)$ obeys
+\begin{equation}
+\label{eq:flatness-identity}
+\left(\sum_{k=1}^N w_k\right)^{\!2} - \bigl\|Z(w, j; \gamma, \varepsilon)\bigr\|^2
+\;=\;
+\sum_{a=1}^N \sum_{b=1}^N w_a w_b \Bigl(1 - \cos\bigl(\gamma (j_a - j_b)\varepsilon\bigr)\Bigr).
+\end{equation}
+When $w_k \ge 0$: (1)~$\|Z\|$ peaks globally at flat bulk curvature $\varepsilon = 0$, (2)~$\|Z\| < \sum_k w_k$ strictly whenever any positive-weight pair obeys $\cos(\gamma(j_a - j_b)\varepsilon) < 1$, (3)~at $\gamma = 0$, $\|Z\| \equiv \sum_k w_k$ is independent of $\varepsilon$, and (4)~there exist positive weights and functions whose raw coupled triple sum $\sum_k w_k f_0(k) f_1(k) f_2(k)$ differs strictly from both the single-spin frozen product $w_{k_0} f_0(k_0) f_1(k_0) f_2(k_0)$ and the independently summed product $\prod_{\alpha=0}^2 \sum_k w_k f_\alpha(k)$ (whereas measure-normalized non-factorizability requires genuine $j_{\mathrm{bulk}}$-dependence of $A_{\sigma_\alpha}$, verified numerically in Table~\ref{tab:delta3-results}).
+\end{theorem}
+
+\begin{proof}
+Expanding $\|Z\|^2$ via $\cos(\gamma(j_a - j_b)\varepsilon)$ gives~\eqref{eq:flatness-identity}. Non-negativity proves~(1)--(3), and $N = 2$ with $w_k = f_\alpha(k) = 1$ separates the raw sums via $2 \ne 8$ and $2 \ne 1$ for~(4). All four parts are formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[htb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.72, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(a) Three-simplex $\Delta_3$ interior bulk hinge};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.20, -0.52) rectangle (7.45, 3.42);
+
+    \coordinate (V0) at (3.65, 2.15);
+    \coordinate (V1) at (2.78, 0.96);
+    \coordinate (V2) at (4.52, 0.96);
+    \coordinate (W0) at (1.30, 2.74);
+    \coordinate (W1) at (6.00, 2.74);
+    \coordinate (W2) at (3.65, 0.16);
+
+    \fill[twBlue!8] (W0) -- (V0) -- (W1) -- (V2) -- (V1) -- cycle;
+    \fill[twEmerald!8] (W1) -- (V2) -- (W2) -- (V1) -- cycle;
+    \fill[twPink!8] (W0) -- (V1) -- (W2) -- (V0) -- cycle;
+
+    \draw[twZinc, dashed, line width=0.85pt] (W0) -- (W1) -- (W2) -- cycle;
+    \draw[twBlue, line width=0.85pt] (W0) -- (V0) (W0) -- (V1) (W0) -- (V2);
+    \draw[twEmerald, line width=0.85pt] (W1) -- (V0) (W1) -- (V1) (W1) -- (V2);
+    \draw[twPink, line width=0.85pt] (W2) -- (V0) (W2) -- (V1) (W2) -- (V2);
+
+    \fill[twViolet!24] (V0) -- (V1) -- (V2) -- cycle;
+    \draw[twViolet, line width=1.8pt] (V0) -- (V1) -- (V2) -- cycle;
+
+    \foreach \p in {V0, V1, V2} { \fill[twViolet] (\p) circle (2.3pt); }
+    \foreach \p in {W0, W1, W2} { \fill[twZincInk] (\p) circle (2.3pt); }
+
+    \node[font=\scriptsize\bfseries, text=twViolet, fill=white, inner sep=1pt] at (3.65, 1.38) {$t_{\mathrm{bulk}}$};
+    \node[font=\scriptsize, text=twViolet, anchor=south, fill=white, inner sep=0.6pt] at (3.65, 2.24) {$v_0$};
+    \node[font=\scriptsize, text=twViolet, anchor=east, fill=white, inner sep=0.6pt] at (2.66, 0.94) {$v_1$};
+    \node[font=\scriptsize, text=twViolet, anchor=west, fill=white, inner sep=0.6pt] at (4.64, 0.94) {$v_2$};
+
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (1.20, 2.82) {$w_0$};
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (6.10, 2.82) {$w_1$};
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (3.76, 0.16) {$w_2$};
+
+    \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=1pt] at (3.65, 3.06) {$\sigma_0\;(\Theta_0{=}+0.50)$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (5.72, 1.44) {$\sigma_1\;(-0.18)$};
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (1.56, 1.44) {$\sigma_2\;(-0.18)$};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.65, -0.32) {$f = (6, 15, 19, 12, 3)$, $1$ interior triangle, $\varepsilon_{\mathrm{bulk}}^{\mathrm{Lor}} = +0.14$};
+  \end{scope}
+
+  \begin{scope}[xshift=7.95cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(b) Live $4\mathrm{D}$ flatness resonance peak};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.52) rectangle (7.55, 3.42);
+
+    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (6.65, 0.25) node[right, font=\scriptsize] {$\varepsilon_{\mathrm{bulk}}$};
+    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (0.75, 3.18);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.83, 3.10) {$R(\varepsilon_{\mathrm{bulk}})$};
+
+    \foreach \x/\lbl in {0.95/-0.18, 1.84/-0.12, 2.73/-0.06, 3.62/0, 4.51/+0.06, 5.40/+0.12, 6.29/+0.18} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.25) -- (\x, 2.95);
+      \draw[twZinc, line width=0.5pt] (\x, 0.19) -- (\x, 0.31);
+      \node[font=\scriptsize, text=twZinc] at (\x, -0.02) {\lbl};
+    }
+    \foreach \y/\lbl in {0.25/0.0, 0.90/0.25, 1.55/0.50, 2.20/0.75, 2.85/1.0} {
+      \draw[twZincRule, line width=0.4pt] (0.75, \y) -- (6.50, \y);
+      \draw[twZinc, line width=0.5pt] (0.69, \y) -- (0.81, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.65, \y) {\lbl};
+    }
+
+    \draw[twZinc, dashed, line width=1.1pt] (0.95, 2.85) -- (6.29, 2.85);
+    \node[font=\scriptsize\bfseries, text=twZinc, anchor=south east] at (6.34, 2.87) {BC ($\gamma=0$)};
+
+    \draw[twBlue, line width=1.3pt]
+      (0.95, 1.749) -- (1.84, 2.289) -- (2.73, 2.675) -- (3.175, 2.790) -- (3.62, 2.845) -- (4.065, 2.839) -- (4.51, 2.773) -- (5.40, 2.477) -- (6.29, 2.013);
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west, fill=white, inner sep=0.8pt] at (5.36, 2.62) {$\gamma{=}0.24$};
+
+    \draw[twViolet, line width=1.4pt]
+      (0.95, 0.458) -- (1.84, 1.032) -- (2.73, 2.223) -- (3.175, 2.644) -- (3.62, 2.839) -- (4.065, 2.772) -- (4.51, 2.461) -- (5.40, 1.381) -- (6.29, 0.510);
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=0.8pt] at (5.05, 1.92) {$\gamma{=}0.50$};
+
+    \draw[twPink, line width=1.3pt]
+      (0.95, 0.531) -- (1.84, 0.848) -- (2.73, 0.934) -- (3.175, 2.219) -- (3.62, 2.842) -- (4.065, 2.312) -- (4.51, 0.995) -- (5.40, 1.083) -- (6.29, 0.489);
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=east, fill=white, inner sep=0.8pt] at (2.72, 0.58) {$\gamma{=}1.00$};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.68, -0.32) {Live $4\mathrm{D}$ Gauss--Legendre scan ($n=10$, $12$ rapidities)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Interior-hinge $\Delta_3$ Lorentzian $SL(2,\mathbb{C})$ EPRL spin foam. (a)~Three four-simplices share the unique interior triangle $t_{\mathrm{bulk}}$ with additive deficit $\varepsilon_{\mathrm{bulk}}^{\mathrm{Lor}} = \Theta_0 + \Theta_1 + \Theta_2$. (b)~Live $4\mathrm{D}$ quadrature exhibits a sharp flatness resonance peak in $R(\varepsilon_{\mathrm{bulk}})$ at $\varepsilon_{\mathrm{bulk}} = 0$ contrasted with flat Barrett--Crane ($\gamma = 0$).}
+\label{fig:delta3-eprl}
+\end{figure}
+
+In Table~\ref{tab:delta3-results} and Figure~\ref{fig:delta3-eprl}(b), measure-normalized non-factorizability (dividing the coupled sum by $\sum_k \mu_k$ with $\mu_k = 2 j_k + 1$ and the independently summed product by $(\sum_k \mu_k^{1/3})^3$, so all three coincide if $A_{\sigma_\alpha}$ is $j_{\mathrm{bulk}}$-independent) rises monotonically with $\gamma$ against the frozen single-spin product ($0.1034$ to $1.2332$) and stays $O(1)$ ($0.9888$ to $1.0090$) against independent sums. Bulk-$j_{\mathrm{bulk}}$ oscillation correlations span $0.9486$--$0.9888$ (confirmed by an independent live four-dimensional BDFHP cross-check reaching $0.9896$ at $\gamma = 0.5$), while coupled $A_{\Delta_3}(\lambda)$ tracks Regge phase to $0.9982$--$0.9995$ and wrong-sign, flat-deficit, and all eight perturbed-computation controls fail closed. An auxiliary one-dimensional analytic phase-sum check for compact $\varepsilon_{\mathrm{bulk}}^{\mathrm{Euc}} = 0.4632\,\mathrm{rad}$ gives $0.9952$--$0.9997$ and is kept separate from the four-dimensional quadrature.
+
+\begin{table}[htb]
+\centering
+\caption{Live $4\mathrm{D}$ Gauss--Legendre $\Delta_3$ Lorentzian EPRL benchmarks across $\gamma$~\cite{pollard2026repo}. Parentheses list wrong-sign and flat-deficit control correlations.}
+\label{tab:delta3-results}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$\gamma$ & Non-fact. (frozen) & Non-fact. (indep.) & Bulk-$j_{\mathrm{bulk}}$ corr. & Coupled $A_{\Delta_3}(\lambda)$ corr. & $R(\pm 0.18) / R(0)$ \\
+\midrule
+$0.2375$ & $0.1034$ & $0.9888$ & $0.9873$ ($-0.265 / +0.150$) & $0.9995$ ($+0.014 / -0.287$) & $0.679 / 0.577$ \\
+$0.5000$ & $0.4193$ & $0.9954$ & $0.9486$ ($+0.053 / -0.143$) & $0.9988$ ($+0.074 / -0.055$) & $0.100 / 0.080$ \\
+$1.0000$ & $1.2332$ & $1.0090$ & $0.9888$ ($+0.020 / +0.239$) & $0.9982$ ($-0.028 / -0.259$) & $0.092 / 0.108$ \\
+$0.0000$ (BC) & Real positive & Real positive & Flat ($\mathrm{std} = 0$) & Flat ($\mathrm{std} = 0$) & $1.000 / 1.000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Asymmetric Benchmarks}
+\label{subsec:asymmetric-benchmarks}
+
+Two companion checks isolate boost asymmetry and radial bounce phenomenology. On an asymmetric four-simplex $\Delta_1$ (timelike apex height $T_1 = 0.34$, spatial apex offset $\delta_1 = (0.08, -0.05, 0.03)$, rapidities $r^* = (0.626, 0.598, 0.869, 0.676)$), Speziale's boost matrices~\cite{speziale2017} match quadrature to $1.3 \times 10^{-15}$ and four-rapidity BDFHP correlations span $0.9930$--$1.0000$ across $\gamma \in \{0.2375, 0.5, 1.0, 2.0\}$ (a $0.6\,\mathrm{rad}$ spinor tilt suppresses the envelope to $7.10 \times 10^{-6}$). Gluing a second asymmetric simplex $\Delta_2$ across one shared tetrahedron confirms boundary Regge additivity ($0.8940$ to $5.6 \times 10^{-15}$) and factorized single-orientation-projected (proper) EPRL correlations $0.9952$--$0.9995$ (unprojected sum over both orientations $\ge 0.9978$).
+
+Cleanly separated from $(3+1)$-dimensional discrete Regge gravity or coupled Vaidya--Lema\^itre--Tolman--Bondi (LTB) spacetimes ($G_{tr} \ne 0$), a phenomenological one-dimensional radial holonomy-bounce shell ODE evolves $16$ decoupled shells via $\rho_k = 3 M_k / (4\pi R_k^3) = \rho_c \sin^2\theta_k$ with a $C^2$ trapped-phase gate $g(\dot{R}_k) \equiv 0$ for $\dot{R}_k \ge -1$:
+\begin{equation}
+\label{eq:holonomy-ode}
+\frac{d M_k}{d t} \;=\; -\frac{\alpha_k\, g(\dot{R}_k)}{M_k^2 + M_{\mathrm{reg},k}^2} \cos^2\theta_k,
+\qquad
+P(R) \;=\; R^4 - 2 G M R^3 + \frac{3 G M^2}{2\pi \rho_c} \;=\; 0.
+\end{equation}
+RK4 integration ($dt$ vs. $dt/2$ convergence $2.3 \times 10^{-10}$) shrinks the outer horizon from $3.969$ to $3.873$ ($M_{\mathrm{out}}: 2.000 \to 1.952$, $0.0\%$ post-bounce drift) and caps the Kretschmann diagnostic at $5{,}372.5$ ($5.68 \times 10^8\times$ below the singular classical control).
+
+\begin{theorem}[Quartic Apparent-Horizon Ordering]
+\label{thm:quartic-horizon}
+For $G, M, \rho_c > 0$, define the bounce radius $R_b = \bigl(3 M / (4\pi \rho_c)\bigr)^{1/3}$ where $\dot{R}^2(R_b) = 0$. On $R > 0$, the apparent-horizon condition
+\begin{equation}
+\label{eq:apparent-horizon}
+\dot{R}^2 \;=\; \frac{2 G M}{R}\!\left(1 - \frac{3 M}{4\pi \rho_c R^3}\right) \;=\; 1
+\end{equation}
+is equivalent to $P(R) = 0$ in~\eqref{eq:holonomy-ode}, which factors around $R_{\mathrm{peak}} = \tfrac{3}{2} G M$ as
+\begin{equation}
+\label{eq:quartic-factor}
+P(R) \;=\; \frac{3 G M^2}{16\pi \rho_c}\bigl(8 - 9\pi \rho_c G^3 M^2\bigr)
+\;+\; \Bigl(R - \tfrac{3}{2} G M\Bigr)^{\!2}\!\Bigl(R^2 + G M R + \tfrac{3}{4} G^2 M^2\Bigr).
+\end{equation}
+For $9\pi \rho_c G^3 M^2 < 8$, $\dot{R}^2 < 1$ on all $R > 0$ (zero horizons). For $9\pi \rho_c G^3 M^2 > 8$, dual horizons exist and satisfy $0 < R_b < R_{\mathrm{in}} < \tfrac{3}{2} G M < R_{\mathrm{out}} < 2 G M < R_{\mathrm{obs}}$ for any $R_{\mathrm{obs}} > 2 G M$.
+\end{theorem}
+
+\begin{proof}
+Expanding~\eqref{eq:quartic-factor} yields~\eqref{eq:holonomy-ode}. Below $M_{\mathrm{crit}}^2 = 8/(9\pi \rho_c G^3)$, $P(R) > 0$ on $R > 0$. Above $M_{\mathrm{crit}}$, $9\pi \rho_c G^3 M^2 > 8 > 2$ implies $8\pi \rho_c (R_{\mathrm{peak}}^3 - R_b^3) = 3 M (9\pi \rho_c G^3 M^2 - 2) > 0$, so $0 < R_b < \tfrac{3}{2} G M$. Evaluating $P(R_b) = R_b^4 > 0$, $P(\tfrac{3}{2} G M) < 0$, and $P(2 G M) > 0$ yields both roots by the Intermediate Value Theorem. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+\FloatBarrier

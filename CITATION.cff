@@ -146,3 +146,17 @@ references:
         given-names: Lance
     year: 2026
     url: "https://github.com/cluesurf/vibe/blob/make/text/0034-formalized-brst-cohomology-and-algebraic-qft-in-lean4/paper.pdf"
+  - type: article
+    title: "Curved-Overlap Induced Gravity and Interior-Hinge Lorentzian Spin Foams"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0035-curved-overlap-induced-gravity-and-delta3-eprl/paper.pdf"
+  - type: article
+    title: "Foliation-Free Multi-Frame Quantum Cellular Automata"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    url: "https://github.com/cluesurf/vibe/blob/make/text/0036-foliation-free-multi-frame-qca-and-empirical-bounds/paper.pdf"

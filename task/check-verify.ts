@@ -274,6 +274,18 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/bound-states-ope-and-trace-anomaly.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/algebraic-qft-modular-and-wigner.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/generalized-symmetries-and-double-copy.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/quenched-lorentz-and-microscopic-self.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/compact-hyperbolic-circuit-qldpc.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/formal-npoint-d4-os-and-pure-interval-su3.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/e8-quantization-and-phi729-security.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/non-amenable-thermodynamics-3434.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/modular-locality-and-multi-hinge-eprl.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/spectral-radius-deep-collapse-3434.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/hyperbolic-bound-states-and-spin1-obstruction.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/chiral-gauge-golterman-shamir-smg.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/dark-matter-uv-closure-and-warp-cc.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/exact-su3-synthesis-and-qldpc-surgery.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/archival-empirical-gw-and-neural-audits.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

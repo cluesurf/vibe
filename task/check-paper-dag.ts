@@ -121,6 +121,16 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
     dir: 'text/0034-formalized-brst-cohomology-and-algebraic-qft-in-lean4',
     mainTex: 'paper.tex',
   },
+  {
+    id: '0035',
+    dir: 'text/0035-curved-overlap-induced-gravity-and-delta3-eprl',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0036',
+    dir: 'text/0036-foliation-free-multi-frame-qca-and-empirical-bounds',
+    mainTex: 'paper.tex',
+  },
 ]
 
 type LabelKind =

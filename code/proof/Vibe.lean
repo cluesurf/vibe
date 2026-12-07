@@ -202,6 +202,18 @@ import Vibe.NonAbelianBRSTAndSlavnovTaylor
 import Vibe.BoundStatesOPEAndTraceAnomaly
 import Vibe.AlgebraicQFTModularAndWigner
 import Vibe.GeneralizedSymmetriesAndDoubleCopy
+import Vibe.QuenchedLorentzAndMicroscopicSelf3434
+import Vibe.CompactHyperbolicCircuitQLDPC
+import Vibe.FormalNPointD4OSAndPureIntervalSU3
+import Vibe.E8QuantizationAndPhi729Security
+import Vibe.NonAmenableThermodynamics3434
+import Vibe.ModularLocalityAndMultiHingeEPRL
+import Vibe.SpectralRadiusDeepCollapse3434
+import Vibe.HyperbolicBoundStatesAndSpin1Obstruction
+import Vibe.ChiralGaugeGoltermanShamirSMG
+import Vibe.DarkMatterUVClosureAndWarpCC
+import Vibe.ExactSU3SynthesisAndQLDPCSurgery
+import Vibe.ArchivalEmpiricalGWAndNeuralAudits
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -372,6 +384,18 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.BoundStatesOPEAndTraceAnomaly`: Exact Wick-Cutkosky ladder Bethe-Salpeter spectrum `λ_n = n(n + 1)` with `HasDerivAt` Sturm-Liouville eigenfunctions, positronium Rydberg reduction, and rainbow-ladder chiral GMOR pion identity, exact `HasDerivAt` Callan-Symanzik PDE solutions with 1-loop `O(N)` Wilson-Fisher `4 - ε` fixed point and Zamolodchikov `c`-theorem / 4D Cardy `a`-anomaly monotonicity, dilatation `HasDerivAt` QCD trace anomaly and Ji proton mass sum rule, and `N_c = 3` 't Hooft anomaly matching with finite-mode heat-kernel Fujikawa chiral Jacobian invariance
 - `Vibe.AlgebraicQFTModularAndWigner`: Discrete Haag-Kastler local net axioms (isotony, Einstein microcausality, causal-diamond time-slice equivalence with 2-site `SWAP` QCA witness) and finite-dimensional GNS representation theorem, Tomita-Takesaki modular operator, KMS periodicity, Reeh-Schlieder full-rank equivalence, and Type I entropy ceiling vs UV divergence, Wigner massive `SO(3)` and massless `iso(2)` little groups with 3+1D spin-statistics obstructions, Schwinger-Keldysh contour identity, Keldysh rotation, bosonic FDT, and Gross-Pitaevskii / Bogoliubov dispersion, and weighted Gelfand triple norm ordering with finite-dimensional scattering asymptotic completeness
 - `Vibe.GeneralizedSymmetriesAndDoubleCopy`: Finite cellular `ZMod 3` 1-form center symmetry with codimension-2 topological surface invariance, Wilson-'t Hooft braiding, `T⁴` cup-square evenness, and mixed `θ = π` `CP × ℤ_N^(1)` anomaly obstruction, finite group Hopf algebras `ℝ[ℤ₃]` and `ℝ[S₃]` paired with non-invertible `ℤ₃` Potts Kramers-Wannier fusion, 4D spinor-helicity Schouten, Parke-Taylor BCJ ratio, kinematic Jacobi, KLT double copy, and Penrose twistor incidence, Maxwell `SL(2, ℤ)` duality and `BMS₄` semidirect-product Lie algebra, and Kauffman bracket Reidemeister invariance, trefoil chirality, Bogomolny-Faddeev Skyrmion bound, and 't Hooft large-`N` planar genus scaling
+- `Vibe.QuenchedLorentzAndMicroscopicSelf3434`: Palindromic Suzuki-Trotter `O(a)` commutator cancellation and `O(a²)` double-commutator wall, quenched multi-frame weight-imbalance Crab thresholds, open `{3,4,3,4}` hyperbolic shell export vs closed-bath saturation, fully microscopic `𝔽₃` `C`-odd cycle persistence, and finite-subgroup freezing gap bounds vs dense Ramanujan link generators
+- `Vibe.CompactHyperbolicCircuitQLDPC`: Exact 5-term `GF(3)` meta-check repair invariance and residual kernel, closed Davis and right-angled `{5,3,3,4}` cover Euler rate floors, edge-disjoint `SUM₃` hook-weight ceilings, non-abelian semidirect cover group laws, and `GF(3)` OSD exact syndrome and coset invariance
+- `Vibe.FormalNPointD4OSAndPureIntervalSU3`: 4D `D₄` site-mirror zero-straddling triangle partition (`(36, 24, 36, 0)`), finite-volume full `N`-point Wilson-plaquette Gibbs-measure Osterwalder-Schrader reflection positivity, normalized multi-point OS Gram PSD and Hilbert quotient, straddling-plaquette OS RP violation countermodel, and pure-interval `SU(3)` `B₁₇` Cholesky and Collatz-Wielandt Dobrushin certification (`β = 0.601`)
+- `Vibe.E8QuantizationAndPhi729Security`: `E₈` coset even-norm and spherical-shell bit budgets, unimodular `E₈` basis bijection, `Φ₇₂₉` cyclotomic degree `486` and NTT splitting primes, geometric-series-assumption volume conservation and primal uSVP monotonicity, and `H₈`/`H₆₄` Walsh-Hadamard orthogonality and kurtosis collapse
+- `Vibe.NonAmenableThermodynamics3434`: Unconditional `{3,4,3,4}` boundary-to-volume floor `> 17/18` vs vanishing Euclidean 4D ratios, Bethe/non-amenable double phase transition (`β_u < β_f`) for Ising and ternary Potts, KMS/FDT positivity and cold-bulk keeping error bounds, 3D `{4,3,4}` horosphere column-sum conservation and leakage flux accounting, and two-sided Goldilocks keeping window bridged to `Vibe.CuspGrowth`
+- `Vibe.ModularLocalityAndMultiHingeEPRL`: Exact Peschel Gaussian zero higher-body modular weight, Bisognano-Wichmann linear ramp convergence and first law, flat-spectrum stabilizer entanglement-wedge reconstruction, `SL(2, ℂ)` Cartan DOF counting and `SU(2)` closure saddle stationarity, and 2-interior-hinge `Δ₄` combinatorics (`f = (7, 20, 28, 19, 5)`) and interference
+- `Vibe.SpectralRadiusDeepCollapse3434`: Exact rational Schur reciprocal edge-weight, Collatz-Wielandt Rayleigh, geometric-window induction, and outward-rounded tail-drop framework, tightened `{3,4,3,4}` spectral bracket `[11.443032033, 11.443099175]` (`width < 6.72 × 10⁻⁵`) with `S_6 × CF_4` congruence bound, universal `∀ x : ℝ` degree-2 through degree-6 Taylor monotonicity polynomial root eliminations, and high-degree sweep census
+- `Vibe.HyperbolicBoundStatesAndSpin1Obstruction`: Birman-Schwinger contraction `‖V‖ · ‖G₀‖ < 1` with `ℤ[ζ₉]` minimal cubic excising `M_pair(ζ₁₈)` bound poles, exact `12 × 12` `M_pair` unitarity and 11D transverse kernel, arbitrary-`k` / finite-density bare-`U` `mod-2` line-parity superselection no-go, occupancy-`≥ 3` and distinct-role `M_pair` trapping, and sharp `ℤ₃` link-mediated Gauss-covariant corner-turn positive control
+- `Vibe.ChiralGaugeGoltermanShamirSMG`: 1+1D `3-4-5-0` anomaly cancellation, no-bilinear obstruction, and Wang-Wen null-vector neutrality, Luttinger-zero self-energy pole vs Dirac mass separation, `Spin(10)` 16-Weyl neutrality vs 15-Weyl and `1-2-0-0` obstructions bridged to `Vibe.Base.Spin10`, Golterman-Shamir Källén-Lehmann composite spectral positivity, and unbalanced single-operator `Q_extra` null-space obstruction
+- `Vibe.DarkMatterUVClosureAndWarpCC`: Inelastic recoil kinematic cutoff (`δm > μ v_max² / 2`), pseudo-Dirac diagonalization and exact zero tree-level `Z`-current, `{3,4,3,4}` warp-shell `k_Λ = 4 k_EW` hierarchy and Planck-mass mismatch, `ℤ₁₈` ALP misalignment and `0.2787°` birefringence lock, and `3 → 2` SIMP cannibal vs unimodular radiative-sequestering dichotomy
+- `Vibe.ExactSU3SynthesisAndQLDPCSurgery`: Exact `χ = 1 − ζ₉` norm and ramification identity over `ℤ[ζ₉]`, `lde_χ` invariance and strict step reduction, order-3 Householder reflection and `R_Z` synthesis algebra, constant-weight `O(1)` `𝔽₃` CKBB homological bridge lattice surgery, and non-CSS symplectic bridge dimension reduction
+- `Vibe.ArchivalEmpiricalGWAndNeuralAudits`: Rotating Kerr echo-delay spin monotonicity and comb harmonics, matched-filter Cauchy-Schwarz optimality and reflectivity scaling, three-regime (`Split`/`Nested`/`Unified`) callosotomy unity partition separation, and Neyman-Pearson sample-size ratio and intracranial sEEG power advantage
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/
