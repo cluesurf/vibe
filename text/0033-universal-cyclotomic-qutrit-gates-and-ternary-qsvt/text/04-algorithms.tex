@@ -4,7 +4,7 @@
 \subsection{Block Encoding}
 \label{subsec:block-encoding}
 
-Coupling $\mathbb{Z}[\zeta_9][1/3]$ to the $24$-port geometry of $D_4$ and $\{3,4,3,4\}$ yields exact block-encodings for QSVT, zero-leakage base-$3$ QFT, non-Abelian Fourier sampling, and bucket-brigade qRAM. On any $24$-regular graph with $N$ vertices and antipodal port involution $\mathrm{opp}$, the $24$-port shift $S |v, p\rangle = |\mathrm{next}(v, p), \mathrm{opp}(p)\rangle$ satisfies $S^2 = I$. Conjugating $S$ by a Householder preparation unitary $\mathrm{PREP}|0\rangle = (1/\sqrt{24})\sum_{p=0}^{23} |p\rangle$ defines an exact QSVT~\cite{gilyen2019} block-encoding of $A/24$ and Chebyshev walk $W = \Pi U_A$ with $\Pi = (2|0\rangle\langle 0| - I_{24}) \otimes I_N$:
+Coupling $\mathbb{Z}[\zeta_9][1/3]$ to the $24$-port geometry of $D_4$ and $\{3,4,3,4\}$ yields exact block-encodings for QSVT, zero-leakage base-$3$ QFT, non-Abelian Fourier sampling, and bucket-brigade qRAM. On any $24$-regular graph with $N$ vertices and port involution $\mathrm{opp}$ (antipodal on $D_4$, or the identity $\mathrm{opp}(p) = p$ on undirected involutive quotients such as $M_{640}$), the $24$-port shift $S |v, p\rangle = |\mathrm{next}(v, p), \mathrm{opp}(p)\rangle$ is an exact permutation with $S^2 = I$. Conjugating $S$ by a Householder preparation unitary $\mathrm{PREP}|0\rangle = (1/\sqrt{24})\sum_{p=0}^{23} |p\rangle$ (where $1/\sqrt{24} \notin \mathbb{Q}(\zeta_9)$ uses a real rotation outside the cyclotomic ring) defines an exact QSVT~\cite{gilyen2019} block-encoding of $A/24$ and Chebyshev walk $W = \Pi U_A$ with $\Pi = (2|0\rangle\langle 0| - I_{24}) \otimes I_N$:
 \begin{equation}
 \label{eq:block-encoding}
 U_A = (\mathrm{PREP}^\dagger \otimes I_N)\, S \,(\mathrm{PREP} \otimes I_N),
@@ -14,7 +14,7 @@ U_A = (\mathrm{PREP}^\dagger \otimes I_N)\, S \,(\mathrm{PREP} \otimes I_N),
 
 \begin{theorem}[Chebyshev Walk Contraction and Parity]
 \label{thm:qsvt}
-For every $n \in \mathbb{N}$, $\theta, x \in \mathbb{R}$ with $|x| \le 1$, and finite $24$-regular non-negative adjacency matrix $A$, the Krylov walk block $W(\theta) = \bigl(\begin{smallmatrix}\cos\theta & \sin\theta \\ -\sin\theta & \cos\theta\end{smallmatrix}\bigr)$ satisfies
+For every $n \in \mathbb{N}$, $\theta, x \in \mathbb{R}$ with $|x| \le 1$, and finite $24$-regular non-negative adjacency matrix $A$, the Krylov walk block $W(\theta) = \bigl(\begin{smallmatrix}\cos\theta & \sin\theta \\ -\sin\theta & \cos\theta\end{smallmatrix}\bigr)$ satisfies (machine-checked in Lean~4~\cite{pollard2026repo})
 \begin{equation}
 \label{eq:cheb-walk}
 T_n(\cos\theta) = \cos(n\theta),
@@ -25,10 +25,10 @@ T_n(-x) = (-1)^n T_n(x),
 \quad
 \bigl(W(\theta)^n\bigr)_{0,0} = T_n(\cos\theta),
 \end{equation}
-and the normalized adjacency operator obeys the $L^\infty$ contraction $\|(A/24)v\|_\infty \le \|v\|_\infty$~\cite{pollard2026repo}.
+and the normalized adjacency operator obeys the $L^\infty$ contraction $\|(A/24)v\|_\infty \le \|v\|_\infty$.
 \end{theorem}
 
-Table~\ref{tab:qsvt} verifies~\eqref{eq:block-encoding} on the flat $D_4$ torus $T^4_{D_4}(4)$ ($N = 128$, port dim.\ $3{,}072$) and hyperbolic $\{3,4,3,4\}$ quotient $M_{640} = \mathrm{Syl}_3 \backslash O_1(5, \mathbb{F}_3)$ ($N = 640$, port dim.\ $15{,}360$, $\Delta = 0.50$) alongside single-ancilla QSP~\cite{low2017}. Native encoding of $n$ qutrits uses $3^n$ states ($0\%$ unphysical space versus $4^n$ naive binary padding, $31.57\times$ at $n = 12$), and the $24$-port ancilla uses $3$ qutrits ($27$ states, $11.1\%$ spare) versus $5$ qubits ($32$ states, $25.0\%$ spare), inside $\mathrm{BQP}$ and $\Omega(\kappa)$ bounds.
+Table~\ref{tab:qsvt} verifies~\eqref{eq:block-encoding} on the flat $D_4$ torus $T^4_{D_4}(4)$ ($N = 128$, port dim.\ $3{,}072$) and on $M_{640} = \mathrm{Syl}_3 \backslash O_1(5, \mathbb{F}_3)$, a $640$-vertex hyperbolic $\{3,4,3,4\}$ quotient with spectral gap $\Delta = 0.50$ (port dim.\ $15{,}360$), alongside single-ancilla quantum signal processing (QSP)~\cite{low2017}. Native encoding of $n$ qutrits uses $3^n$ states ($0\%$ unphysical space vs.\ $4^n$ naive binary padding, $31.57\times$ at $n = 12$), and the $24$-port ancilla uses $3$ qutrits ($27$ states, $11.1\%$ spare) vs.\ $5$ qubits ($32$ states, $25.0\%$ spare), inside $\mathrm{BQP}$ and $\Omega(\kappa)$ bounds.
 
 \begin{table}[tb]
 \centering
@@ -53,11 +53,11 @@ Spectral projection & Dolph--Chebyshev filter ($\lambda = \pm 1$) & $16$ & Fidel
 \subsection{Base-3 Fourier}
 \label{subsec:base3-fourier}
 
-On $m$ qutrits ($N = 3^m$), $(F_{3^m})_{jk} = 3^{-m/2} e^{2\pi i j k / 3^m}$ places $(-i)F_3$ and $F_9 = \frac{1}{3}[\zeta_9^{jk}]$ strictly inside $\mathbb{Z}[\zeta_9][1/3]$ with zero irrational prefactors.
+On $m$ qutrits ($N = 3^m$), let $(\tilde{F}_{3^m})_{jk} = e^{2\pi i j k / 3^m}$ denote the unnormalized character matrix and $F_{3^m} = 3^{-m/2}\tilde{F}_{3^m}$ the unitary QFT. Because $-i/\sqrt{3} = -(2\omega+1)/3$, both $(-i)F_3 = -\frac{2\omega+1}{3}\tilde{F}_3$ and $F_9 = \frac{1}{3}\tilde{F}_9$ lie strictly inside $\mathbb{Z}[\zeta_9][1/3]$ with zero external radicals, whereas $\mathrm{QFT}_{3^m}$ for $m \ge 3$ requires controlled $3^m$-th root phase rotations beyond $\mathbb{Z}[\zeta_9]$.
 
-\begin{theorem}[Exact Base-3 Fourier Unitarity and Divisibility]
+\begin{theorem}[Base-3 Fourier Unitarity and Divisibility]
 \label{thm:qft}
-Over $\mathbb{Z}[\zeta_9]$, the scaled character matrices satisfy exact character orthogonality and unitarity $F_3^\dagger F_3 = 3 I_3$ and $F_9^\dagger F_9 = 9 I_9$, while $3^k \mid 3^m$ for all $k \le m$ and $3^k \nmid 2^n$ for all $k \ge 1$ and $n \in \mathbb{N}$~\cite{pollard2026repo}.
+Over $\mathbb{Z}[\zeta_9]$ (Lean~4~\cite{pollard2026repo}), the unnormalized character matrices satisfy exact orthogonality $\tilde{F}_3^\dagger \tilde{F}_3 = 3 I_3$ and $\tilde{F}_9^\dagger \tilde{F}_9 = 9 I_9$, while $3^k \mid 3^m$ for all $k \le m$ and $3^k \nmid 2^n$ for all $k \ge 1$ and $n \in \mathbb{N}$.
 \end{theorem}
 
 Higher transforms satisfy $\|\mathrm{QFT}_{27}^\dagger \mathrm{QFT}_{27} - I\|_F = 2.57 \times 10^{-15}$ and $\|\mathrm{QFT}_{81}^\dagger \mathrm{QFT}_{81} - I\|_F = 5.59 \times 10^{-15}$. On $r = 3, 9$ periodic states, $\mathrm{QFT}_{27}$ and $\mathrm{QFT}_{81}$ show $0.00\%$ off-peak leakage ($< 10^{-15}$), versus $19.63\%$ and $22.78\%$ Dirichlet side-lobe leakage for binary $\mathrm{QFT}_{32}$ and $\mathrm{QFT}_{64}$. Continued-fraction recovery still extracts $r = 3^k$ in $O(1)$ shots ($\ge 4/\pi^2 \approx 40.5\%$ per shot), so base-$3$ QFT removes leakage without changing $\mathrm{BQP}$ scaling.
@@ -65,16 +65,25 @@ Higher transforms satisfy $\|\mathrm{QFT}_{27}^\dagger \mathrm{QFT}_{27} - I\|_F
 \subsection{Non-Abelian Sampling}
 \label{subsec:non-abelian}
 
-The extraspecial group $\Delta(27) = \langle X_3, Z_3 \rangle$ and the binary tetrahedral group $2T = \mathrm{SL}(2,3)$ act natively on qutrit Paulis and $D_4$ roots. For a hidden subgroup $H \le G$, applying $\mathrm{QFT}_G$ to the coset state $\rho_H = |G|^{-1}\sum_{g\in G} |gH\rangle\langle gH|$ gives weak Fourier probabilities $p_H(\rho) = (d_\rho |H|/|G|)\operatorname{Tr}(\Pi_H^{(\rho)})$, where $\Pi_H^{(\rho)} = |H|^{-1}\sum_{h\in H} \rho(h)$. Trace conjugacy invariance blinds weak sampling to conjugate subgroups ($\|p_H - p_{gHg^{-1}}\|_1 = 0$), requiring strong sampling and entangled multi-register measurements.
+The extraspecial group $\Delta(27) = \langle X_3, Z_3 \rangle$ and the binary tetrahedral group $2T = \mathrm{SL}(2,3)$ act natively on qutrit Paulis and $D_4$ roots. For the hidden subgroup problem (HSP) with subgroup $H \le G$, applying $\mathrm{QFT}_G$ to the coset state $\rho_H$ yields weak Fourier probabilities $p_H(\rho)$ in total variation (TV) distance via
+\begin{equation}
+\label{eq:hsp-coset}
+\rho_H = \frac{1}{|G|}\sum_{g\in G} |gH\rangle\langle gH|,
+\qquad
+\Pi_H^{(\rho)} = \frac{1}{|H|}\sum_{h\in H} \rho(h),
+\qquad
+p_H(\rho) = \frac{d_\rho |H|}{|G|}\operatorname{Tr}\bigl(\Pi_H^{(\rho)}\bigr).
+\end{equation}
+Trace conjugacy invariance blinds weak sampling to conjugate subgroups ($\|p_H - p_{gHg^{-1}}\|_1 = 0$), requiring strong sampling and entangled multi-register measurements.
 
 \begin{theorem}[Non-Abelian Conjugacy Blindness and Irrep Geometry]
 \label{thm:hsp}
-Over any commutative ring, trace conjugacy invariance forces identical weak Fourier distributions for conjugate subgroups. Furthermore, $9\cdot 1^2 + 2\cdot 3^2 = 27 = |\Delta(27)|$ and $3\cdot 1^2 + 3\cdot 2^2 + 1\cdot 3^2 = 24 = |2T|$. In $\Delta(27)$, the order-$3$ center is normal while the three conjugate order-$3$ subgroups in each non-normal class share identical $1\mathrm{D}$ character sums yet have orthogonal projectors $(3\Pi_{H_i})(3\Pi_{H_j}) = 0$ ($i \neq j$) inside $\rho_+$. In $2T$, the four conjugate order-$3$ tetrahedral axes satisfy $\cos^2 = 1/9$ inside the $3\mathrm{D}$ irrep~\cite{pollard2026repo}.
+Over any commutative ring (machine-checked in Lean~4~\cite{pollard2026repo}), trace conjugacy invariance forces identical weak Fourier distributions for conjugate subgroups. Furthermore, $9\cdot 1^2 + 2\cdot 3^2 = 27 = |\Delta(27)|$ and $3\cdot 1^2 + 3\cdot 2^2 + 1\cdot 3^2 = 24 = |2T|$. In $\Delta(27)$, the order-$3$ center is normal while the three conjugate order-$3$ subgroups in each non-normal class share identical $1\mathrm{D}$ character sums yet have orthogonal projectors $(3\Pi_{H_i})(3\Pi_{H_j}) = 0$ ($i \neq j$) inside $\rho_+$. In $2T$, the four conjugate order-$3$ tetrahedral axes satisfy $\cos^2 = 1/9$ inside the $3\mathrm{D}$ irrep.
 \end{theorem}
 
 Enumerating all $19$ subgroups of $\Delta(27)$ ($7$ normal and $12$ non-normal $C_3$ forming the four MUBs of $\mathbb{C}^3$) and all $15$ subgroups of $2T$ ($4$ normal, $4$ $C_3$, $3$ $C_4$, $4$ $C_6$, zero order-$12$) yields exact single- versus two-register entangled Pretty-Good Measurement (PGM) probabilities in Table~\ref{tab:hsp}: two-register entanglement strictly improves every conjugate non-normal class.
 
-\begin{table}[tb]
+\begin{table}[b]
 \centering
 \caption{Weak Fourier separation and $1$- versus $2$-register entangled PGM success over $\Delta(27)$ ($\mathrm{QFT}$ err.\ $1.22 \times 10^{-15}$) and $2T$ ($1.86 \times 10^{-15}$)~\cite{pollard2026repo}.}
 \label{tab:hsp}
@@ -105,28 +114,29 @@ q_0(r) = 1,
 q_{D+1}(r) = \frac{r}{3}\,q_D(r) + \frac{2r}{3}\,\bigl(r^D\bigr)^2.
 \end{equation}
 
+\needspace{5\baselineskip}
 \begin{theorem}[Hyperbolic Ternary Bucket-Brigade qRAM]
 \label{thm:qram}
-For every $D \in \mathbb{N}$ and $p \in [0, 1]$: $2 R(D) + 1 = 3^D$, $18^D = 6^D \cdot 3^D$, $D \le R(D)$, $r^{2D} \le q_D(r) \le 1$, and
+For every $D \in \mathbb{N}$ and $p \in [0, 1]$, Lean~4 certifies $2 R(D) + 1 = 3^D$, $18^D = 6^D \cdot 3^D$, $D \le R(D)$, $r^{2D} \le q_D(r) \le 1$, and
 \begin{equation}
 \label{eq:qram-bound}
-1 - q_D\!\bigl((1 - p)^{2D+1}\bigr) \le 2D(2D+1)p = O\!\left(p \log_3^2 N\right),
+1 - q_D\!\bigl((1 - p)^{2D+1}\bigr) \le 2D(2D+1)p = O\!\left(p \log_3^2 N\right).
 \end{equation}
-with worst-case coherent phase-flip bound $1 - F_{\mathrm{coh}} \le 4D(2D+1)p$. Encoding each $2$-qutrit router in $[[24,1,8]]_3$ ($48$ physical qutrits) activates $48D$ physical qutrits per branch while total stored hardware remains $24(3^D - 1) = O(N)$~\cite{pollard2026repo}.
+By the coherent-error envelope of~\cite{hann2021} (checked in the companion Kraus engine~\cite{pollard2026repo}), worst-case coherent phase flips obey $1 - F_{\mathrm{coh}} \le 4D(2D+1)p$. Encoding each $2$-qutrit router in $[[24,1,8]]_3$ ($48$ physical qutrits) activates $48D$ physical qutrits per branch while total stored hardware remains $24(3^D - 1) = O(N)$.
 \end{theorem}
 
-Dense simulations at $D = 1, 2$ (dimensions $36$ and $6{,}912$) certify fidelity $1.000000$, router entropy $S_{\mathrm{vN}} = 9.61 \times 10^{-16}$ bits (versus $> 2.0$ bits without uncomputation), and Kraus match to $2.22 \times 10^{-16}$. At $p = 10^{-4}$, bucket-brigade infidelity is $9.31 \times 10^{-3}$ versus $1.25 \times 10^{-1}$ for naive fanout at $D = 5$ ($240$ active versus $5{,}808$ total qutrits), widening to $< 0.03$ versus $> 0.99$ at $D = 8$ (Figure~\ref{fig:qsvt-qram}).
+Dense audits at $D = 1, 2$ (dims.\ $36$ and $6{,}912$) confirm unit fidelity ($1.000000$), Kraus agreement to $2.22 \times 10^{-16}$, and vanishing router von Neumann entropy $S_{\mathrm{vN}} = 9.61 \times 10^{-16}$ bits (vs.\ $> 2.0$ bits uncomputed). At $p = 10^{-4}$, bucket-brigade infidelity is $9.31 \times 10^{-3}$ vs.\ $1.25 \times 10^{-1}$ for naive fanout at $D = 5$ ($240$ active vs.\ $5{,}808$ total qutrits), widening to $< 0.03$ vs.\ $> 0.99$ at $D = 8$ (Figure~\ref{fig:qsvt-qram}). Turning to end-to-end workloads, we next benchmark ternary optimization, wave simulation, fault-tolerant volume, and shadow tomography.
 
 \begin{figure}[tb]
 \centering
 \begin{tikzpicture}[scale=0.84, every node/.style={font=\small}]
-  \draw[twZincRule, thin] (7.50,-0.45) -- (7.50,3.25);
+  \draw[twZincRule, thin] (7.50,-0.45) -- (7.50,3.40);
 
   % Left panel: 24-port block encoding
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.15) {$24$-port QSVT block-encoding};
+  \node[anchor=center, font=\small\bfseries, text=twZincInk] at (3.70,3.28) {$24$-port QSVT block-encoding};
 
-  \draw[twZincInk, thin] (0.95,2.22) -- (7.15,2.22);
-  \draw[twZincInk, thin] (0.95,1.24) -- (7.15,1.24);
+  \draw[twZincInk, thin] (0.95,2.22) -- (7.05,2.22);
+  \draw[twZincInk, thin] (0.95,1.24) -- (7.05,1.24);
   \node[anchor=east, font=\scriptsize, text=twZincInk] at (0.90,2.22) {$|0\rangle_{24}$};
   \node[anchor=east, font=\scriptsize, text=twZincInk] at (0.90,1.24) {$|\psi\rangle_N$};
 
@@ -134,20 +144,20 @@ Dense simulations at $D = 1, 2$ (dimensions $36$ and $6{,}912$) certify fidelity
   \fill[twViolet!14, draw=twViolet, thick, rounded corners=2pt] (2.48,0.92) rectangle (3.86,2.54);
   \node[font=\scriptsize\bfseries, text=twViolet, align=center] at (3.17,1.73) {Shift $S$\\$S^2 = I$};
   \node[fill=twBlue!15, draw=twBlue, thick, minimum width=0.95cm, minimum height=0.48cm, font=\scriptsize] at (4.72,2.22) {$\mathrm{PREP}^\dagger$};
-  \node[fill=twEmerald!15, draw=twEmerald, thick, minimum width=0.68cm, minimum height=0.48cm, font=\scriptsize] at (6.05,2.22) {$\Pi$};
+  \node[fill=twEmerald!15, draw=twEmerald, thick, minimum width=0.68cm, minimum height=0.48cm, font=\scriptsize] at (6.00,2.22) {$\Pi$};
 
-  \draw[twZinc, thin, decorate, decoration={brace, mirror, amplitude=3.2pt}] (1.24,0.80) -- (5.20,0.80)
+  \draw[twZinc, thin, decorate, decoration={brace, mirror, amplitude=3.2pt}] (1.24,0.80) -- (5.16,0.80)
     node[midway, below=4pt, font=\scriptsize, text=twZincInk] {$U_A:\; \langle 0|U_A|0\rangle = A/24$};
 
-  \node[anchor=west, font=\scriptsize, text=twEmerald] at (5.58,0.48) {$W = \Pi U_A$};
-  \node[font=\scriptsize, text=twZinc] at (4.05,-0.22) {Krylov block: $\langle 0|W^k|0\rangle = T_k(A/24)$};
+  \node[anchor=west, font=\scriptsize, text=twEmerald] at (5.38,0.48) {$W = \Pi U_A$};
+  \node[font=\scriptsize, text=twZinc] at (4.00,-0.22) {Krylov block: $\langle 0|W^k|0\rangle = T_k(A/24)$};
 
   % Right panel: Bucket-brigade qRAM infidelity vs depth D at p = 1e-4
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.86,3.15) {Ternary qRAM infidelity ($p = 10^{-4}$)};
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.86,3.28) {Ternary qRAM infidelity ($p = 10^{-4}$)};
 
   \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.80,0.40) -- (14.65,0.40);
-  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.80,0.40) -- (8.80,2.78);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.89,2.80) {infidelity $1 - F$};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (8.80,0.40) -- (8.80,2.82);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (8.89,2.86) {infidelity $1 - F$};
   \node[font=\scriptsize, text=twZincInk] at (11.72,-0.32) {tree depth $D$ ($N = 3^D$ leaves)};
 
   \foreach \dd in {1,2,3,4,5,6,7,8} {
@@ -181,14 +191,14 @@ Dense simulations at $D = 1, 2$ (dimensions $36$ and $6{,}912$) certify fidelity
   \draw[twBlue, dashed, thin] (9.15,0.40) -- (12.15,0.42) -- (14.40,0.46);
 
   % Clean non-overlapping annotations
-  \node[anchor=east, font=\tiny\bfseries, text=twPink] at (13.15,1.65) {Fanout $> 0.99$};
+  \node[anchor=east, font=\tiny\bfseries, text=twPink] at (13.15,1.58) {Fanout $> 0.99$};
   \node[anchor=south east, font=\tiny\bfseries, text=twEmerald] at (14.55,0.52) {BB $< 0.03$};
 
-  % Legend top-left clean open space
-  \draw[twPink, very thick] (9.05,2.42) -- (9.45,2.42);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.51,2.42) {Naive fanout $O(p N)$};
-  \draw[twEmerald, very thick] (9.05,2.14) -- (9.45,2.14);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.51,2.14) {Bucket-brigade $O(p D^2)$};
+  % Legend top-left clean open space with ample vertical separation
+  \draw[twPink, very thick] (9.02,2.38) -- (9.40,2.38);
+  \node[anchor=west, font=\tiny, text=twZincInk] at (9.46,2.38) {Naive fanout $O(p N)$};
+  \draw[twEmerald, very thick] (9.02,2.02) -- (9.40,2.02);
+  \node[anchor=west, font=\tiny, text=twZincInk] at (9.46,2.02) {Bucket-brigade $O(p D^2)$};
 \end{tikzpicture}
 \caption{Spectral block-encoding and hyperbolic qRAM. Left: exact $24$-port block-encoding $U_A$ and Chebyshev walk $W = \Pi U_A$. Right: ternary bucket-brigade qRAM infidelity stays below $0.03$ at $D = 8$ ($N = 6{,}561$) while naive fanout exceeds $0.99$.}
 \label{fig:qsvt-qram}

@@ -18,7 +18,7 @@
 \usepackage{placeins}
 \usepackage{flafter}
 \usepackage{needspace}
-\usepackage{xurl}
+\usepackage[hyphens]{url}
 \usepackage[labelfont=bf]{caption}
 \usepackage[margin=1.00in]{geometry}
 \usepackage{fancyhdr}
@@ -40,10 +40,10 @@
 \hypersetup{
     pdfinfo={
         ContactEmail={lancejpollard@gmail.com},
-        ContactURL={https://clue.surf},
         Copyright={Copyright (C) 2026 Lance Pollard}
     }
 }
+\AtBeginDocument{\def\UrlBreaks{\do\/\do-}\def\UrlBigBreaks{}\def\UrlNoBreaks{\do:\do(\do[\do\{\do<}}
 
 \usepackage{etoolbox}
 \apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\parskip}{0pt}\setlength{\itemsep}{0.4pt plus 0.1pt}\interlinepenalty=10000}{}{}
@@ -68,8 +68,8 @@
 \setcounter{totalnumber}{4}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.24em}
-\setlength{\textfloatsep}{11pt plus 2pt minus 2pt}
-\setlength{\floatsep}{9pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{9.5pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8.5pt plus 2pt minus 2pt}
 \tolerance=1000
 \emergencystretch=1.5em
 \relpenalty=9000
@@ -87,10 +87,10 @@
 }
 
 \apptocmd{\normalsize}{%
-  \setlength{\abovedisplayskip}{6.0pt plus 1.5pt minus 1.5pt}%
-  \setlength{\belowdisplayskip}{6.0pt plus 1.5pt minus 1.5pt}%
-  \setlength{\abovedisplayshortskip}{4.5pt plus 1.2pt minus 1.2pt}%
-  \setlength{\belowdisplayshortskip}{5.5pt plus 1.2pt minus 1.2pt}%
+  \setlength{\abovedisplayskip}{5.5pt plus 1.5pt minus 1.5pt}%
+  \setlength{\belowdisplayskip}{5.5pt plus 1.5pt minus 1.5pt}%
+  \setlength{\abovedisplayshortskip}{4.0pt plus 1.2pt minus 1.2pt}%
+  \setlength{\belowdisplayshortskip}{5.0pt plus 1.2pt minus 1.2pt}%
 }{}{}
 \setlength{\lineskiplimit}{-1pt}
 \setlist[itemize]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=1.5pt,leftmargin=1.4em}
@@ -132,5 +132,5 @@
 \title{\vspace{-1.8em}
   {\LARGE\bfseries\boldmath Coupled Block Dobrushin Mass Gaps on the\\[2pt] 4D $D_4$ Lattice}
 }
-\author{Lance Pollard \\ \small ClueSurf \\ \small lancejpollard@gmail.com}
+\author{Lance Pollard \\ \small lancejpollard@gmail.com}
 \date{December 6, 2026}

@@ -11,7 +11,7 @@ In the Lorentzian model $\mathbb{R}^{4,1}$ with pairing $2B(x, y) = 2(\sum_{i=0}
 \label{eq:w-gamma24}
 W(\Gamma_{24}) = \bigl\langle s_0, \dots, s_{23} \;\big|\; s_a^2 = 1,\; s_a s_b = s_b s_a \text{ whenever } r_a \cdot r_b = 1 \bigr\rangle.
 \end{equation}
-Quotienting on the left by the octahedral cusp stabilizer $W_L = \langle s_a : a \in L \rangle$ ($L = \{0, 1, 4, 5, 8, 9\}$) yields $W_L \backslash W(\Gamma_{24})$ with shells $N_D = 1, 18, 330, 6{,}034, 110{,}298$ ($\lambda_{3434} \approx 18.278745$) and cumulative capacities $C_1 = 19$, $C_2 = 349$, $C_3 = 6{,}383$. Full spherical balls have shells $1, 24, 456, 8{,}376$ ($B_1 = 25$, $B_2 = 481$, $B_3 = 8{,}857$).
+Quotienting on the left by the octahedral cusp stabilizer $W_L = \langle s_a : a \in L \rangle$, where $L = \{a : r_{a,0} = 1\}$ collects the six facets meeting one ideal cusp (indexed $\{0, 1, 4, 5, 8, 9\}$ in the canonical lexicographic $D_4$ root order of~\cite{pollard2026repo}), yields the horospherical coset space $W_L \backslash W(\Gamma_{24})$. Its shell counts $N_D = 1, 18, 330, 6{,}034, \dots$ grow asymptotically as $\lambda_{3434}^D$ ($\lambda_{3434} \approx 18.278745$), with cumulative capacities $C_D$ and full spherical balls $B_r$ given in Theorem~\ref{thm:capacity-greedy}.
 
 Each node $u \in W_L \backslash W(\Gamma_{24})$ stores only its canonical Cartier--Foata normal form $w(u)$ of length $\ell(u) \le D$~\cite{cartier1969} ($O(\log N)$ bits, $0$ routing-table entries). To route from $u$ to $v$, a local switch forms $\delta = u^{-1} v$ and inspects its left descents. Crossing any left descent of $\delta$ that is also a right descent of $u$ steps toward the lowest common ancestor while staying inside $C_D$ without creating a left descent in $L$. Once $u$ is a prefix of $v$, appending the minimal left descent of $\delta$ advances to $v$, reducing $\ell(u^{-1} v)$ by $1$ on every hop.
 
@@ -28,7 +28,7 @@ For the cumulative cusp counts $C_D$ and ball counts $B_r$ of $\{3,4,3,4\}$:
 \end{enumerate}
 \end{theorem}
 
-Deterministic routing audits across $C_1$ ($361$ pairs, mean $1.795$ hops), $C_2$ ($4{,}000$ pairs, $3.752$), $C_3$ ($6{,}000$ pairs, $5.714$), and $B_2$ ($4{,}000$ pairs, $3.768$) confirm $100.00\%$ delivery, $0$ loops, $0$ table entries, and max stretch $1.0000$.
+Deterministic routing audits over $14{,}361$ sampled pairs across $C_1$--$C_3$ and $B_2$ confirm $100.00\%$ delivery, zero loops, zero table entries, and exact stretch $1.0000$ ($4{,}000$ sampled $B_2$ pairs including self-pairs average $3.768$ hops, vs.\ $3.777$ over all distinct pairs in Table~\ref{tab:interconnect}).
 
 \subsection{Isometric Trees}
 \label{subsec:isometric-trees}
@@ -42,7 +42,7 @@ Any injective embedding of a depth-$t$ binary tree ($2^{t+1} - 1$ nodes) with wi
 \end{equation}
 forcing $R_{\min}(t) = \Omega(2^{t/d})$ and diverging dilation $\Delta_{\min}(t) = \Omega(2^{t/d}/t)$.
 
-In $\{3,4,3,4\}$, the $24$ roots partition into three size-$8$ inscribed $16$-cell independent sets $(I_0, I_1, I_2)$ with $I_0 = \{0, 1, 2, 3, 20, 21, 22, 23\}$. Removing $L$ from $I_0$ isolates six pairwise non-commuting downward facets:
+In $\{3,4,3,4\}$, the $24$ roots partition into three size-$8$ inscribed $16$-cell independent sets $(I_0, I_1, I_2)$, starting with $I_0 = \{(\pm 1, \pm 1, 0, 0),\; (0, 0, \pm 1, \pm 1)\}$ (indices $\{0, 1, 2, 3, 20, 21, 22, 23\}$ in the canonical lexicographic order, where no two roots have inner product $1$). Removing $L$ from $I_0$ isolates six pairwise non-commuting downward facets:
 \begin{equation}
 \label{eq:tree-alphabet}
 I_0 \setminus L = \{2, 3, 20, 21, 22, 23\},
@@ -51,7 +51,7 @@ A_{\mathrm{even}} = \{2, 3, 20\},
 \qquad
 A_{\mathrm{odd}} = \{21, 22, 23\}.
 \end{equation}
-Alternating $A_{\mathrm{even}}$ at even depth with $A_{\mathrm{odd}}$ at odd depth prevents adjacent duplicates ($s_a^2 = 1$), commutations ($s_a s_b = s_b s_a$), and $L$-prefix stripping. Every binary or ternary tree path therefore maps injectively to a reduced Cartier--Foata word whose Coxeter distance equals exact tree LCA distance.
+Alternating $A_{\mathrm{even}}$ at even depth with $A_{\mathrm{odd}}$ at odd depth prevents duplicates ($s_a^2 = 1$), commutations ($s_a s_b = s_b s_a$), and $L$-prefix stripping, mapping every binary or ternary path injectively to a reduced Cartier--Foata word with exact tree LCA distance.
 
 \begin{theorem}[Tree Metric and Euclidean Lower Bound]
 \label{thm:tree-dilation}
@@ -62,7 +62,7 @@ For words $u, v \in A^*$ over any decidable alphabet $A$ with longest common pre
 \end{enumerate}
 \end{theorem}
 
-Table~\ref{tab:tree-stretch} confirms exact stretch $1.000$ up to $1{,}093$ nodes while flat $\mathbb{Z}^2$ and $\mathbb{Z}^3$ diverge to $18.49\times$ and $9.02\times$ mean stretch. Because open balls and trees still funnel all-to-all traffic near the root, closing $W(\Gamma_{24})$ into finite vertex-transitive quotients removes that choke while exposing sharp algebraic boundaries for interconnects and cryptography.
+Table~\ref{tab:tree-stretch} confirms exact stretch $1.000$ up to $1{,}093$ nodes, whereas breadth-first radial layouts in flat $\mathbb{Z}^2$ and $\mathbb{Z}^3$ diverge to $18.49\times$ and $9.02\times$ mean stretch. Recursive H-tree layouts in flat grids can keep mean edge stretch at $O(1)$ by concentrating long wires near the root, yet Theorem~\ref{thm:tree-dilation} proves that every injective Euclidean embedding must still incur unavoidable $\Omega(2^{t/d}/t)$ worst-case edge dilation. Because open balls and trees still funnel all-to-all traffic near the root, closing $W(\Gamma_{24})$ into finite vertex-transitive quotients removes that choke while exposing sharp algebraic boundaries for interconnects and cryptography.
 
 \begin{table}[tb]
 \centering

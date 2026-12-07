@@ -10,7 +10,7 @@ Fix the frozen axial direction $F = (0, 0, 1, 1) \in \Phi(D_4)$ and gauge-fix al
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.78, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.75, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(a) $B_{17}(U)$ star and $Q_3$ apex cube};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.52) rectangle (7.65, 3.42);
@@ -48,6 +48,8 @@ Fix the frozen axial direction $F = (0, 0, 1, 1) \in \Phi(D_4)$ and gauge-fix al
     \draw[twBlue, dashed, line width=0.85pt] (P4) -- (M3);
     \draw[twBlue, dashed, line width=0.85pt] (P2) -- (M3);
     \draw[twBlue, dashed, line width=0.85pt] (P3) -- (M2);
+    \draw[twBlue, dashed, line width=0.85pt] (P1) -- (M4);
+    \draw[twBlue, dashed, line width=0.85pt] (P4) -- (M1);
 
     \draw[twViolet, line width=2.2pt] (O) -- (U);
     \fill[twZincInk] (O) circle (2.2pt);
@@ -92,7 +94,7 @@ Fix the frozen axial direction $F = (0, 0, 1, 1) \in \Phi(D_4)$ and gauge-fix al
 
     \draw[twPink, dashed, line width=1.15pt]
       (0.75, 0.600) -- (1.75, 0.784) -- (2.75, 0.992) -- (3.75, 1.232) -- (4.75, 1.510) -- (5.75, 1.834) -- (6.75, 2.220);
-    \node[font=\scriptsize\bfseries, text=twPink, anchor=west] at (3.70, 0.92) {heuristic $1/(1-3c)$};
+    \node[font=\scriptsize\bfseries, text=twPink, align=center, fill=white, inner sep=1pt] at (5.92, 0.95) {heuristic\\$1/(1-3c)$};
 
     \draw[twEmerald, dotted, line width=0.95pt] (4.71, 0.25) -- (4.71, 3.00);
     \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (4.80, 2.86) {$c_{SU(2)}$};
@@ -103,21 +105,24 @@ Fix the frozen axial direction $F = (0, 0, 1, 1) \in \Phi(D_4)$ and gauge-fix al
 \label{fig:b17-geometry}
 \end{figure}
 
-Each apex $q \in Q_3$ forms a two-link arm $(a_q, b_q) = ((0, q), (q, u))$ of $R$-class spokes ($16$ spokes, $17$ edges total). Every cube edge $(q, q')$ generates two cube triangles $(0, q, q')$ and $(u, q, q')$. The $12$ edges of $Q_3$ split into $4$ frozen $F$ matching edges ($8$ frozen cube triangles creating direct $O(\beta)$ two-link spoke couplings) and $8$ active $U$-class edges ($16$ active cube triangles).
+Each apex $q \in Q_3$ forms a two-link arm $(a_q, b_q) = ((0, q), (q, u))$ of $R$-class spokes ($16$ spokes, $17$ edges total). Each cube edge $(q, q')$ generates two triangles $(0, q, q')$ and $(u, q, q')$. The $12$ edges of $Q_3$ split into $4$ frozen $F$ matching edges ($8$ frozen triangles with direct $O(\beta)$ spoke couplings) and $8$ active $U$ edges ($16$ active triangles).
 
 \subsection{Spoke Amplification}
 \label{subsec:spoke-amplification}
 
-Replacing the coupled $16$-spoke subsystem by a $3$-regular cube heuristic $(1 - 3c)^{-1}$ omits the internal arm partner $b_q$ paired with each spoke $a_q$. Retaining both the arm partner and all three cube neighbors gives internal spoke degree $4$. Conditioned on $e_0$, each two-link arm $(a_q, b_q)$ inverts $\left(\begin{smallmatrix} 1 & -c \\ -c & 1 \end{smallmatrix}\right)$ to $(1 - c^2)^{-1}\left(\begin{smallmatrix} 1 & c \\ c & 1 \end{smallmatrix}\right)$, so each arm couples to its $6$ neighboring cube spokes with total sensitivity
+Replacing the coupled $16$-spoke subsystem by a $3$-regular cube heuristic $(1 - 3c)^{-1}$ omits the internal arm partner $b_q$ paired with each spoke $a_q$. Retaining both the arm partner and all three cube neighbors gives internal spoke degree $4$. Conditioned on $e_0$, inverting each two-link arm matrix yields the $6$-neighbor arm coupling and $16$-spoke amplification factor:
 \begin{equation}
 \label{eq:inter-arm-sens}
-\frac{3c}{1 - c^2} \;+\; \frac{3c^2}{1 - c^2} \;=\; \frac{3c}{1 - c},
+\begin{pmatrix} 1 & -c \\ -c & 1 \end{pmatrix}^{-1}
+= \frac{1}{1 - c^2} \begin{pmatrix} 1 & c \\ c & 1 \end{pmatrix},
 \qquad
-\mathcal{A}_{16}(c) \;=\; 1 + \frac{3c}{1 - 4c} \;=\; \frac{1 - c}{1 - 4c}.
+\frac{3c + 3c^2}{1 - c^2} = \frac{3c}{1 - c},
+\qquad
+\mathcal{A}_{16}(c) = 1 + \frac{3c}{1 - 4c} = \frac{1 - c}{1 - 4c}.
 \end{equation}
-Solving $M \le d_0 + \frac{3c}{1-c} M$ for $4c < 1$ yields the exact $16$-spoke amplification factor $\mathcal{A}_{16}(c)$ in~\eqref{eq:inter-arm-sens}.
+Writing $d_0$ for the already-integrated single-arm hub response with cube neighbors fixed, solving $M \le d_0 + \tfrac{3c}{1-c} M$ for $4c < 1$ yields $\mathcal{A}_{16}(c)$ in~\eqref{eq:inter-arm-sens}.
 
-\begin{theorem}[Coupled $B_{17}(U)$ Combinatorics and $16$-Spoke Amplification]
+\begin{theorem}[Coupled $B_{17}(U)$ Geometry and Amplification]
 \label{thm:b17-geometry}
 For every active direction $u \in \{(1,1,0,0),\, (1,-1,0,0),\, (0,0,1,-1)\}$ on $D_4$ under $1\mathrm{D}$-axial gauge fixing along $F = (0,0,1,1)$: (1)~$B_{17}(0, u)$ has $8$ $Q_3$ apices, $16$ $R$-class spokes, $17$ edges, $4$ frozen $F$ matching cube edges ($8$ frozen triangles), and $8$ active $U$ cube edges ($16$ active triangles), (2)~the hub $e_0 = (0, u)$ has $0$ direct external active neighbors, and every spoke has internal spoke degree $4$ ($1$ arm partner plus $3$ cube neighbors) and external profile $(5\,U,\, 4\,R)$, totaling $(80\,U,\, 64\,R)$, and (3)~for all $c \in (0, 1/4)$, $\mathcal{A}_{16}(c)$ strictly exceeds $(1-3c)^{-1}$ with exact gap
 \begin{equation}
@@ -133,4 +138,4 @@ while every finite Neumann sum $\sum_{n=0}^{N-1}(4c)^n$ remains strictly below $
 Parts~(1) and~(2) are verified by finite decision procedure over $\Phi(D_4)$ in Lean~4~\cite{pollard2026repo}. For~(3), clearing $(1-3c)(1-4c) > 0$ gives $(1-c)(1-3c) - (1-4c) = 3c^2 > 0$, and $(1-4c)\sum_{n=0}^{N-1}(4c)^n = 1 - (4c)^N < 1$.
 \end{proof}
 
-At $SU(2)$ $\beta = 0.317$ ($c = 0.07925$), $\mathcal{A}_{16}(c) = 1.34810$ exceeds $(1 - 3c)^{-1} = 1.31191$ by $2.76\%$ (Figure~\ref{fig:b17-geometry}(b)), explaining why earlier heuristic $B_{17}$ calculations over-predicted contraction past the zero-truncation ceiling.
+At $SU(2)$ $\beta = 0.317$ ($c = 0.07925$), $\mathcal{A}_{16}(c) = 1.34810$ exceeds $(1 - 3c)^{-1} = 1.31191$ by $2.76\%$ (Figure~\ref{fig:b17-geometry}(b)), explaining why heuristic $B_{17}$ bounds overshot the zero-truncation ceiling.

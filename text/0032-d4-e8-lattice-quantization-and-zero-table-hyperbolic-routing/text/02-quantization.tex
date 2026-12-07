@@ -1,7 +1,7 @@
 \section{Quantization}
 \label{sec:quantization}
 
-Replacing independent scalar rounding on $\mathbb{Z}^4$ and $\mathbb{Z}^8$ by exact linear-time Conway--Sloane projection onto $D_4$ and $E_8$ cuts high-rate granular MSE by $8.08\%$ and $13.98\%$, while fixed-rate gains over optimal non-uniform $1\mathrm{D}$ scalar quantizers start at $8\mathrm{D}$ $E_8$ paired with Walsh--Hadamard rotation.
+Replacing independent scalar rounding on $\mathbb{Z}^4$ and $\mathbb{Z}^8$ by exact linear-time Conway--Sloane projection onto $D_4$ and $E_8$ cuts high-rate granular mean squared error (MSE) by $8.08\%$ and $13.98\%$, while fixed-rate gains over optimal non-uniform $1\mathrm{D}$ scalar quantizers start at $8\mathrm{D}$ $E_8$ paired with Walsh--Hadamard rotation.
 
 \subsection{Conway--Sloane Decoders}
 \label{subsec:conway-sloane}
@@ -22,7 +22,7 @@ Given $x \in \mathbb{Q}^d$ ($d \in \{4, 8\}$), Conway--Sloane decoding rounds ea
 For $D_4 \subset \mathbb{Z}^4$ and $E_8 \subset \mathbb{Q}^8$ in~\eqref{eq:d4-e8-def}:
 \begin{enumerate}
 \item $D_4$ is closed under zero, addition, and negation, contains all $24$ pairwise distinct roots of squared norm $2$, excludes all $8$ neighbors of $\mathbb{Z}^4$, and obeys $24 = 3 \times 8$.
-\item For every $x \in \mathbb{Q}^4$ and rounding $f \in \mathbb{Z}^4$ with $|x_i - f_i| \le 1/2$: if $f \in D_4$, then $\|x - f\|^2 \le \|x - z\|^2$ for all $z \in \mathbb{Z}^4$. If $f \notin D_4$ and $k$ maximizes $|x_i - f_i|$, then $g = \operatorname{flip}(x, f, k) \in D_4$ incurs exact penalty
+\item For every $x \in \mathbb{Q}^4$ and rounding $f \in \mathbb{Z}^4$ with $|x_i - f_i| \le 1/2$: if $f \in D_4$, then $\|x - f\|^2 \le \|x - z\|^2$ for all $z \in \mathbb{Z}^4$. If $f \notin D_4$ and $k$ maximizes $|x_i - f_i|$, then $g = \operatorname{flip}(x, f, k) \in D_4$ pays
 \begin{equation}
 \label{eq:flip-penalty}
 \|x - g\|^2 - \|x - f\|^2 = 1 - 2\,|x_k - f_k|
@@ -39,33 +39,33 @@ High-rate granular error per dimension is governed by the dimensionless Voronoi 
 \label{eq:second-moment}
 G(\Lambda) = \frac{1}{d}\,\frac{\int_{V(0)} \|x\|^2\,dx}{\operatorname{Vol}(V(0))^{1 + 2/d}}.
 \end{equation}
-Integrating $\|x\|^2$ over the $384$ fundamental chambers of the $24$-cell Voronoi cell gives $I(D_4) = 13/15$ and $G(D_4) = 13/(120\sqrt{2}) \approx 0.07660$, cutting granular MSE by $8.08\%$ ($+0.366\,\mathrm{dB}$) below $G(\mathbb{Z}^4) = 1/12$. In $8\mathrm{D}$, $G(E_8) = 929/12960 \approx 0.07168$ cuts MSE by $151/1080 \approx 13.98\%$ ($+0.654\,\mathrm{dB}$), matching $80{,}000$-point Halton integration within $0.04\%$. Counting lattice points of squared norm $\le 2K$ via the exact $E_8$ theta series fixes spherical codebooks $N(2K) \le 2^{db}$: $D_4$ uses $K = 4, 20, 80$ ($169$, $3{,}961$, $63{,}121$ points) and $E_8$ uses $K = 5, 22, 89$ ($56{,}881$, $16.70\mathrm{M}$, $4.16\mathrm{B}$ points) at $2$, $3$, and $4$ bits per dimension.
+Integrating $\|x\|^2$ over the $384$ fundamental chambers of the $24$-cell Voronoi cell yields $G(D_4) = 13/(120\sqrt{2}) \approx 0.07660$ ($-8.08\%$ MSE, $+0.366\,\mathrm{dB}$ below $G(\mathbb{Z}^4) = 1/12$), while $G(E_8) = 929/12960 \approx 0.07168$ lowers granular MSE by $13.98\%$ ($+0.654\,\mathrm{dB}$), matching $80{,}000$-point Halton integration within $0.04\%$. At finite width $b$, Voronoi shaping tiles an $m^d$ grid inside a scaled Voronoi cell (Figure~\ref{fig:quant-tradeoff}, left), whereas spherical-shell codebooks keep all lattice points of squared norm $\le 2K$ with $N(2K) \le 2^{db}$ via the exact $D_4$ and $E_8$ theta series (Table~\ref{tab:quant-bench}, choosing $K = 4, 20, 80$ on $D_4$ and $K = 5, 22, 89$ on $E_8$ at $b = 2, 3, 4$).
 
 \subsection{Walsh--Hadamard Compression}
 \label{subsec:walsh-hadamard}
 
-Heavy-tailed neural weights and KV-caches concentrate variance into a few outlier channels, skewing spherical shells. Applying a deterministic Rademacher sign diagonal $D_s \in \{\pm 1\}^{2^k}$ and the recursive Walsh--Hadamard transform $H_k$ spreads outlier energy isotropically using only additions and subtractions while conserving Euclidean distortion identically.
+Heavy-tailed neural weights and key-value (KV) caches concentrate variance into a few outlier channels, skewing spherical shells. Applying a deterministic Rademacher sign diagonal $D_s \in \{\pm 1\}^{2^k}$ (written $D$ when $s$ is fixed) and the $2^k \times 2^k$ Walsh--Hadamard matrix $H_{2^k}$ spreads outlier energy using only additions and subtractions while conserving Euclidean distortion.
 
 \begin{theorem}[Walsh--Hadamard MSE Preservation]
 \label{thm:wht-mse}
-For every $k \in \mathbb{N}$, Rademacher $s \in \{\pm 1\}^{2^k}$, input $x \in \mathbb{Q}^{2^k}$, and quantized candidate $q \in \mathbb{Q}^{2^k}$:
+For every $k \in \mathbb{N}$, Rademacher $s \in \{\pm 1\}^{2^k}$, input $x \in \mathbb{Q}^{2^k}$, and quantized candidate $q \in \mathbb{Q}^{2^k}$~\cite{pollard2026repo}:
 \begin{enumerate}
-\item $\|H_k x\|^2 = 2^k \|x\|^2$, $H_k(H_k x) = 2^k x$, $\|D_s x\|^2 = \|x\|^2$, and $D_s(D_s x) = x$.
-\item Setting $\hat{x} = D_s(2^{-k} H_k q)$ preserves squared error identically between domains:
+\item $\|H_{2^k} x\|^2 = 2^k \|x\|^2$, $H_{2^k}(H_{2^k} x) = 2^k x$, $\|D_s x\|^2 = \|x\|^2$, and $D_s(D_s x) = x$.
+\item Setting $\hat{x} = D_s(2^{-k} H_{2^k} q)$ preserves squared error identically between domains:
 \begin{equation}
 \label{eq:wht-mse}
-2^k \|x - \hat{x}\|^2 = \|H_k(D_s x) - q\|^2~\text{\cite{pollard2026repo}}.
+2^k \|x - \hat{x}\|^2 = \|H_{2^k}(D_s x) - q\|^2.
 \end{equation}
 \end{enumerate}
 \end{theorem}
 
-On deterministic $8{,}192$-element Halton Box--Muller vectors (isotropic Gaussian plus a $5\%$ $4\sigma$-outlier KV-cache whose excess kurtosis drops from $10.88$ to $0.44$ under $H_{64}$), equal-volume scaling ($h = 0.25$) recovers the Conway--Sloane gains directly ($-8.98\%$ for $D_4$, $-14.59\%$ for $E_8$). At fixed $4$-bit rate on $\mathcal{N}(0, 1)$ (Figure~\ref{fig:quant-tradeoff}, left), optimal non-uniform $1\mathrm{D}$ Lloyd--Max edges out uniform $D_4$ ($+1.74\%$), so fixed-rate gain over optimal $1\mathrm{D}$ scalar quantization starts at $E_8$ ($-19.05\%$ MSE at $4$ bits and $-11.77\%$ at $2$ bits).
+On $8{,}192$-element Halton Box--Muller vectors, equal-volume scaling ($h = 0.25$) recovers the Conway--Sloane MSE gains on $D_4$ and $E_8$, while $H_{64} D$ ($k = 6$) drops $5\%$ $4\sigma$-outlier kurtosis from $10.88$ to $0.44$. At fixed $4$-bit rate on $\mathcal{N}(0, 1)$ (Figure~\ref{fig:quant-tradeoff}, left), $1\mathrm{D}$ Lloyd--Max edges out uniform $D_4$ ($+1.74\%$), so fixed-rate gains over optimal scalar quantization begin at $E_8$ ($-19.05\%$ MSE at $4$ bits and $-11.77\%$ at $2$ bits).
 
-A deterministic one-layer Transformer benchmark ($d_{\mathrm{model}} = 256$, $d_{\mathrm{ff}} = 512$, four heads of $d_{\mathrm{head}} = 64$, sequence length $64$, vocabulary $256$, with $35\times$/$18\times$ key spikes, $12\times$ value spikes, and $10\times$--$22\times$ SwiGLU spikes) evaluates causal attention KL, MLP relative $L^2$, perplexity proxy $\exp(D_{\mathrm{KL}}(P_{\mathrm{ref}}\,\|\,P_{\mathrm{quant}}))$, and single-thread Rust software throughput over $2.097\mathrm{M}$ weights (Table~\ref{tab:quant-bench} and Figure~\ref{fig:quant-tradeoff}, right). Here $H_{64} D$ collapses key kurtosis from $89.59$ to $0.0633$, and two-sided $H_L W H_R^\top$ collapses $W_{\mathrm{down}}$ kurtosis from $150.35$ to $-0.186$.
+On a deterministic one-layer Transformer ($d_{\mathrm{model}} = 256$, four $64$-dimensional heads, $d_{\mathrm{ff}} = 512$, planted key, value, and SwiGLU spikes), we evaluate causal attention KL, MLP relative $L^2$, perplexity proxy $\exp(D_{\mathrm{KL}}(P_{\mathrm{ref}}\,\|\,P_{\mathrm{quant}}))$, and single-thread Rust throughput over $2.097\mathrm{M}$ weights (Table~\ref{tab:quant-bench} and Figure~\ref{fig:quant-tradeoff}, right). Here $H_{64} D$ drops key kurtosis from $89.59$ to $0.0633$, and two-sided rotation $H_L W_{\mathrm{down}} H_R^\top$ (with left and right sign-randomized Walsh--Hadamard factors $H_L, H_R$ on the MLP down-projection $W_{\mathrm{down}}$) lowers weight kurtosis from $150.35$ to $-0.186$.
 
 \begin{table}[tb]
 \centering
-\caption{Deterministic Transformer quantization with matched $64$-element group scaling and single-thread Rust quantize-and-reconstruct throughput over $2.097\mathrm{M}$ weights~\cite{pollard2026repo}.}
+\caption{Deterministic Transformer quantization with matched $64$-element group scaling (including $4$-bit QLoRA NF4~\cite{dettmers2023}) and single-thread Rust quantize-and-reconstruct throughput over $2.097\mathrm{M}$ weights~\cite{pollard2026repo}.}
 \label{tab:quant-bench}
 \footnotesize
 \setlength{\tabcolsep}{4.3pt}
@@ -82,6 +82,7 @@ $E_8$ + $H_{64}$ & $2$ & $0.590$ & $0.5306$ & $0.5694$ & $0.7672$ & $2.2675$ & $
 Uniform INT & $4$ & $1.023$ & $1.5878$ & $0.7671$ & $0.1111$ & $1.9373$ & $484.4$ \\
 QLoRA NF4 (raw) & $4$ & $0.194$ & $0.4029$ & $0.4219$ & $0.0950$ & $1.3979$ & $209.6$ \\
 QLoRA NF4 + $H_{64}$ & $4$ & $0.086$ & $0.0610$ & $0.2071$ & $0.2617$ & $1.0801$ & -- \\
+Lloyd--Max + $H_{64}$ & $4$ & $0.072$ & $0.0323$ & $0.1688$ & $0.2630$ & $1.1163$ & -- \\
 $D_4$ + $H_{64}$ & $4$ & $0.074$ & $0.0351$ & $0.1604$ & $0.2513$ & $1.0739$ & -- \\
 $E_8$ + $H_{64}$ & $4$ & $0.063$ & $0.0292$ & $0.1435$ & $0.2358$ & $1.1135$ & $94.6$ \\
 \bottomrule
@@ -166,4 +167,4 @@ $E_8$ + $H_{64}$ & $4$ & $0.063$ & $0.0292$ & $0.1435$ & $0.2358$ & $1.1135$ & $
 \label{fig:quant-tradeoff}
 \end{figure}
 
-Table~\ref{tab:quant-bench} separates two engineering regimes (at $3$ bits, $E_8 + H_{64}$ similarly cuts attention KL to $0.1634$ vs.\ $0.2295$ for rotated Lloyd--Max). At $2$ bits and on streaming outlier-heavy KV-caches at every width, $E_8 + H_{64}$ wins decisively ($2.32\times$ lower $2$-bit KL than rotated Lloyd--Max and $13.8\times$ lower $4$-bit KL than raw NF4). At $4$ bits on row-aligned outlier weights ($W_{\mathrm{down}}$), however, raw per-group NF4 isolates each outlier row inside its own scale without cross-row bleeding ($\mathrm{MLP\ Rel\ }L^2 = 0.0950$ vs.\ $0.2358$), runs $2.22\times$ faster in software ($209.6$ vs.\ $94.6\,\mathrm{M\,w/s}$), and matches block perplexity closely once rotated ($1.0801$ vs.\ $1.1135$). Because $3$- and $4$-bit $E_8$ decoding also requires combinatorial shell unranking beyond flat LUTs, lattice quantization pays its highest return in $2$-bit compression and outlier-heavy KV-caches rather than replacing $4$-bit NF4 everywhere.
+Table~\ref{tab:quant-bench} separates two regimes (at $3$ bits, $E_8 + H_{64}$ cuts attention KL from $0.2295$ for rotated Lloyd--Max to $0.1634$). At $2$ bits and on streaming outlier-heavy KV-caches at every width, $E_8 + H_{64}$ wins decisively, cutting $2$-bit KL $2.32\times$ below rotated Lloyd--Max and $4$-bit KL $13.8\times$ below raw NF4~\cite{dettmers2023}. On $4$-bit row-aligned weights ($W_{\mathrm{down}}$), however, raw NF4 isolates each outlier row inside its own scale, runs $2.22\times$ faster in software, and matches block perplexity once rotated. Since $3$- and $4$-bit $E_8$ decoding also requires shell unranking beyond flat lookup tables (LUTs), lattice quantization pays its highest return in $2$-bit weights and outlier-heavy KV-caches rather than replacing $4$-bit NF4 everywhere.

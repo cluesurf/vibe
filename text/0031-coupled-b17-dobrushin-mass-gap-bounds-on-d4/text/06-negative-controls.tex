@@ -6,29 +6,29 @@ Constructive mass-gap claims can fail silently by discarding generated multi-lin
 \subsection{Truncation Failure}
 \label{subsec:truncation-failure}
 
-Every nearest-neighbor edge of $D_4$ lies in $8$ equilateral triangles. Direct enumeration on $\Phi(D_4)$ certifies that a regular octahedron $O_6$ ($12$ edges, $8$ internal triangles, $2$ per edge) leaves $6$ external triangles per edge ($72$ total, $d_{\mathrm{int}} = 4$, $d_{\mathrm{ext}} = 12$), while a regular $24$-cell $C_{24}$ ($96$ edges, $96$ internal triangles, $3$ per edge) leaves $5$ external triangles per edge ($480$ total, $d_{\mathrm{int}} = 6$, $d_{\mathrm{ext}} = 10$). Without Haar integration of internal links, the zero-truncation Neumann block matrix $D_B = (I - A_{\mathrm{int}})^{-1} E_{\mathrm{ext}}$ satisfies Stein--Rosenberg equivalence with spectral radius
+Every nearest-neighbor edge of $D_4$ lies in $8$ equilateral triangles. Direct enumeration on $\Phi(D_4)$ shows that a regular octahedron $O_6$ ($12$ edges, $8$ internal triangles) leaves $6$ external triangles per edge with incidence degrees $(d_{\mathrm{int}}, d_{\mathrm{ext}}) = (4, 12)$, while a regular $24$-cell $C_{24}$ ($96$ edges, $96$ internal triangles) leaves $5$ external triangles per edge with $(d_{\mathrm{int}}, d_{\mathrm{ext}}) = (6, 10)$. Without Haar integration of internal links, the zero-truncation Neumann block matrix $D_B = (I - A_{\mathrm{int}})^{-1} E_{\mathrm{ext}}$ satisfies Stein--Rosenberg equivalence with spectral radius
 \begin{equation}
 \label{eq:neumann-rho}
 \rho_{\mathrm{true}}(B, c) \;=\; \frac{d_{\mathrm{ext}}\, c}{1 - d_{\mathrm{int}}\, c},
 \end{equation}
-hitting unity at $c = 1/16$ ($\beta = 0.250$ for $SU(2)$). Dropping $C_4 + C_6 + C_{\mathrm{rem}}$ under Migdal--Kadanoff truncation~\cite{migdal1975,kadanoff1976} replaces~\eqref{eq:neumann-rho} by $\rho_{\mathrm{MK}}(B, c) = d_{\mathrm{ext}} c$. At $\beta = 0.260$ ($c = 13/200$), Migdal--Kadanoff falsely predicts contraction ($\rho_{\mathrm{MK}}(O_6) = 0.780 < 1$, $\rho_{\mathrm{MK}}(C_{24}) = 0.650 < 1$) while true Neumann ratios exceed unity ($\rho_{\mathrm{true}}(O_6) = 1.0541 > 1$, $\rho_{\mathrm{true}}(C_{24}) = 1.0656 > 1$, Figure~\ref{fig:crossover-mk}(b)), verified as exact rational inequalities in Lean~4~\cite{pollard2026repo}.
+hitting unity at $c = 1/16$ ($\beta = 0.250$ for $SU(2)$). Dropping $C_4 + C_6 + C_{\mathrm{rem}}$ under Migdal--Kadanoff truncation~\cite{migdal1975,kadanoff1976} replaces~\eqref{eq:neumann-rho} by $\rho_{\mathrm{MK}}(B, c) = d_{\mathrm{ext}} c$. Just past the threshold at $\beta = 0.260$ ($c = 13/200$), Migdal--Kadanoff falsely predicts contraction on both blocks ($\rho_{\mathrm{MK}} = 0.780$ on $O_6$ and $0.650$ on $C_{24}$), whereas exact rational inequalities in Lean~4 certify that both true Neumann ratios exceed unity ($\rho_{\mathrm{true}} = 39/37 \approx 1.0541$ on $O_6$ and $65/61 \approx 1.0656$ on $C_{24}$, Figure~\ref{fig:crossover-mk}(b))~\cite{pollard2026repo}.
 
 \subsection{Abelian Obstruction}
 \label{subsec:abelian-obstruction}
 
-Four-dimensional compact $U(1)$ gauge theory deconfines into a massless Coulomb phase at finite coupling~\cite{guth1980,frohlich1982}. On $S^1 = U(1)$, $\lambda_1(\mathrm{Haar}) = 1$ gives exact single-link chordal sensitivity $c_{U(1)}(\beta) = \beta / 2$ (double $SU(2)$). At the certified $SU(2)$ ceiling $\beta = 0.317$ ($c_{U(1)} = 0.1585$), $4\mathrm{D}$ $U(1)$ fails both single-link $1\mathrm{D}$-axial contraction ($\rho_{1\mathrm{D}} = (4 + 4\sqrt{7}) c_{U(1)} = 2.3114 > 1$) and coupled $B_{17}$ contraction ($\rho_{B_{17},\mathrm{lo}} = 7 c_{U(1)} / (1 - c_{U(1)}^2) = 1.1381 > 1$).
+Four-dimensional compact $U(1)$ gauge theory deconfines into a massless Coulomb phase at finite coupling~\cite{guth1980,frohlich1982}. On $S^1 = U(1)$, $\lambda_1(\mathrm{Haar}) = 1$ gives exact single-link chordal sensitivity $c_{U(1)}(\beta) = \beta / 2$ (double $SU(2)$). At the $SU(2)$ ceiling $\beta = 0.317$ ($c_{U(1)} = 0.1585$), $4\mathrm{D}$ $U(1)$ fails both single-link $1\mathrm{D}$-axial contraction (where the $(U, R)$ active-link adjacency matrix has Perron--Frobenius eigenvalue $4 + 4\sqrt{7}$, giving $\rho_{1\mathrm{D}} = (4 + 4\sqrt{7}) c_{U(1)} \approx 2.3114 > 1$) and coupled $B_{17}$ contraction, where the $7$ $R$-neighbor incidences in $m_{11}$ alone force $\rho_{B_{17}} \ge 7 c_{U(1)} / (1 - c_{U(1)}^2) \ge 1.1380 > 1$.
 
-Under the exact $D_4$ parity-preserving time reflection $\theta_{D_4}(x_0, x_1, x_2, x_3) = (-x_0, x_1, x_2, x_3)$ (which fixes $x_0 = 0$, preserves $|x - y|^2$, and admits zero straddling triangles since $|r_0| \le 1$~\cite{pollard2026os}), any finite positive-weight synthetic K\"all\'en--Lehmann spectral sum
+To separate massive exponential clustering from massless Coulomb decay at the correlator level, we test reflection positivity directly on $D_4$. Under the exact parity-preserving time reflection $\theta_{D_4}(x_0, x_1, x_2, x_3) = (-x_0, x_1, x_2, x_3)$ (fixing $x_0 = 0$, preserving $|x - y|^2$, with zero straddling triangles since $|r_0| \le 1$~\cite{pollard2026os}), any finite positive-weight synthetic K\"all\'en--Lehmann spectral sum
 \begin{equation}
 \label{eq:kl-sum}
 S_2(x, y) \;=\; \sum_{r=1}^R w_r\, \phi_r(x)\, \phi_r(y)\, e^{-E_r |x_0 - y_0|}
 \qquad (w_r \ge 0,\; E_r \ge m > 0)
 \end{equation}
-with $\theta_{D_4}$-invariant bounded spatial modes obeys $2$-point reflection positivity (verified on an $18$-site half-space grid with Gram $\lambda_{\min} = -1.33 \times 10^{-16} \ge 0$) and exponential clustering $|S_2(x, y)| \le C e^{-m|x_0 - y_0|}$. Equation~\eqref{eq:kl-sum} applies strictly to synthetic $2$-point spectral kernels and is distinct from full $N$-point Wilson-plaquette Gibbs-measure reflection positivity~\cite{pollard2026os}. Conversely, the Coulomb decay profile $S_2^{\mathrm{rat}}(x, y) = (1 + |x - y|^2)^{-1}$ violates exponential clustering for every $(C, m) > 0$.
+with $\theta_{D_4}$-invariant bounded spatial modes obeys $2$-point reflection positivity (verified on an $18$-site half-space grid with Gram $|\lambda_{\min}| \le 1.33 \times 10^{-16}$, positive semidefinite to IEEE-754 binary64 precision) and exponential clustering $|S_2(x, y)| \le C e^{-m|x_0 - y_0|}$. Equation~\eqref{eq:kl-sum} certifies only $2$-point reflection positivity for synthetic finite sums. While~\cite{pollard2026os} establishes finite-volume lattice site-mirror and root-mirror reflection positivity, full infinite-volume and formalized $N$-point Wilson-plaquette Gibbs-measure reflection positivity remain open. Conversely, the Coulomb profile $S_2^{\mathrm{rat}}(x, y) = (1 + |x - y|^2)^{-1}$ violates exponential clustering for all $(C, m) > 0$.
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.77, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.74, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(a) Open crossover windows};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.52) rectangle (7.65, 3.42);
@@ -38,27 +38,27 @@ with $\theta_{D_4}$-invariant bounded spatial modes obeys $2$-point reflection p
     \draw[twZinc, ->, line width=0.7pt] (0.58, 0.42) -- (0.58, 3.16);
     \node[font=\scriptsize, text=twZinc, anchor=west] at (0.64, 3.12) {$m_{\mathrm{lat}}$};
 
-    \fill[twEmerald!14] (0.58, 0.42) rectangle (2.28, 2.86);
-    \fill[twPink!10] (2.28, 0.42) rectangle (5.16, 2.86);
+    \fill[twEmerald!14] (0.58, 0.42) rectangle (2.46, 2.86);
+    \fill[twPink!10] (2.46, 0.42) rectangle (5.16, 2.86);
     \fill[twBlue!12] (5.16, 0.42) rectangle (6.65, 2.86);
 
-    \draw[twEmerald, dashed, line width=0.9pt] (2.28, 0.42) -- (2.28, 2.86);
+    \draw[twEmerald, dashed, line width=0.9pt] (2.46, 0.42) -- (2.46, 2.86);
     \draw[twBlue, dashed, line width=0.9pt] (5.16, 0.42) -- (5.16, 2.86);
 
     \draw[twViolet, line width=1.45pt]
-      (0.74, 2.08) .. controls (1.65, 1.65) and (2.92, 0.65) .. (3.72, 0.42)
-      .. controls (4.50, 0.65) and (5.54, 1.32) .. (6.55, 0.78);
-    \fill[twPink] (3.72, 0.42) circle (2.5pt);
-    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (3.72, 1.38) {$\beta_*$: $m_{\mathrm{lat}}(\beta_*) = 0$};
-    \draw[twPink, ->, line width=0.65pt] (3.72, 1.18) -- (3.72, 0.52);
+      (0.74, 2.08) .. controls (1.72, 1.65) and (3.00, 0.65) .. (3.81, 0.42)
+      .. controls (4.55, 0.65) and (5.54, 1.32) .. (6.55, 0.78);
+    \fill[twPink] (3.81, 0.42) circle (2.5pt);
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (3.81, 1.38) {$\beta_*$: $m_{\mathrm{lat}}(\beta_*) = 0$};
+    \draw[twPink, ->, line width=0.65pt] (3.81, 1.18) -- (3.81, 0.52);
 
-    \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (1.43, 2.52) {Dobrushin\\$B_{17}$};
-    \node[font=\scriptsize\bfseries, text=twPink, align=center] at (3.72, 2.52) {OPEN crossover\\$[\beta_D, \beta_{\mathrm{UV}}]$};
-    \node[font=\scriptsize\bfseries, text=twBlue, align=center] at (5.91, 2.52) {Balaban\\Peierls};
+    \node[font=\tiny\bfseries, text=twEmerald, align=center] at (1.52, 2.52) {Dobrushin\\$B_{17}$};
+    \node[font=\tiny\bfseries, text=twPink, align=center] at (3.81, 2.52) {OPEN crossover\\$[\beta_D, \beta_{\mathrm{UV}}]$};
+    \node[font=\tiny\bfseries, text=twBlue, align=center] at (5.91, 2.52) {Balaban\\Peierls};
 
-    \node[font=\scriptsize, text=twEmerald] at (2.28, 0.16) {$\beta_D$};
+    \node[font=\scriptsize, text=twEmerald] at (2.46, 0.16) {$\beta_D$};
     \node[font=\scriptsize, text=twBlue] at (5.16, 0.16) {$\beta_{\mathrm{UV}}$};
-    \node[font=\scriptsize, text=twZinc, align=center] at (3.70, -0.30) {$SU(2)\,[0.317, 18.563]$, $SU(3)\,[0.601, 49.500]$};
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.70, -0.30) {$SU(2)\,[0.317, 18.5625]$, $SU(3)\,[0.601, 49.500]$};
   \end{scope}
 
   \begin{scope}[xshift=8.05cm]
@@ -69,45 +69,47 @@ with $\theta_{D_4}$-invariant bounded spatial modes obeys $2$-point reflection p
     \draw[twZinc, ->, line width=0.7pt] (0.72, 0.42) -- (0.72, 3.16);
     \node[font=\scriptsize, text=twZinc, anchor=west] at (0.82, 3.10) {$\rho$};
 
-    \draw[twZincInk, dotted, line width=0.95pt] (0.72, 2.02) -- (6.05, 2.02);
-    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (0.65, 2.02) {$1.0$};
-    \node[font=\scriptsize, text=twZinc, anchor=east] at (0.65, 1.22) {$0.5$};
+    \draw[twZincInk, dotted, line width=0.95pt] (0.72, 2.12) -- (5.56, 2.12);
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=east] at (0.65, 2.12) {$1.0$};
+    \node[font=\scriptsize, text=twZinc, anchor=east] at (0.65, 1.27) {$0.5$};
 
-    \foreach \x/\lbl in {1.92/0.10, 3.12/0.18, 4.32/0.25, 5.52/0.30} {
+    \foreach \x/\lbl in {2.32/0.10, 3.92/0.20, 4.72/0.25, 5.52/0.30} {
       \draw[twZinc, line width=0.5pt] (\x, 0.36) -- (\x, 0.48);
       \node[font=\scriptsize, text=twZinc] at (\x, 0.16) {\lbl};
     }
 
-    \draw[twViolet, line width=1.3pt]
-      (0.72, 0.42) -- (1.92, 0.95) -- (3.12, 1.47) -- (4.32, 2.02) -- (4.56, 2.13) -- (5.52, 2.60);
-    \draw[twBlue, line width=1.15pt]
-      (0.72, 0.42) -- (1.92, 0.93) -- (3.12, 1.45) -- (4.32, 2.02) -- (4.56, 2.11) -- (5.52, 2.52);
+    \draw[twBlue, line width=1.25pt]
+      (0.72, 0.420) -- (1.52, 0.688) -- (2.32, 0.987) -- (3.12, 1.320) -- (3.92, 1.695) -- (4.72, 2.120) -- (4.88, 2.212) -- (5.52, 2.606);
+    \draw[twViolet, line width=1.25pt]
+      (0.72, 0.420) -- (1.52, 0.650) -- (2.32, 0.920) -- (3.12, 1.243) -- (3.92, 1.634) -- (4.72, 2.120) -- (4.88, 2.231) -- (5.52, 2.738);
 
     \draw[twPink, dashed, line width=1.15pt]
-      (0.72, 0.42) -- (4.32, 1.62) -- (4.56, 1.67) -- (5.52, 1.86);
+      (0.72, 0.420) -- (4.72, 1.695) -- (4.88, 1.746) -- (5.52, 1.950);
     \draw[twEmerald, dashed, line width=1.05pt]
-      (0.72, 0.42) -- (4.32, 1.42) -- (4.56, 1.46) -- (5.52, 1.62);
+      (0.72, 0.420) -- (4.72, 1.483) -- (4.88, 1.525) -- (5.52, 1.695);
 
-    \draw[twPink, line width=0.8pt] (4.56, 1.46) -- (4.56, 2.13);
-    \fill[twViolet] (4.56, 2.13) circle (2.0pt);
-    \fill[twPink] (4.56, 1.67) circle (2.0pt);
+    \draw[twPink, line width=0.8pt] (4.88, 1.525) -- (4.88, 2.231);
+    \fill[twZincInk] (4.72, 2.120) circle (1.8pt);
+    \fill[twViolet] (4.88, 2.231) circle (1.9pt);
+    \fill[twPink] (4.88, 1.746) circle (1.9pt);
 
-    \node[font=\scriptsize\bfseries, text=twViolet, anchor=east] at (4.15, 2.56) {true Neumann};
-    \node[font=\scriptsize\bfseries, text=twPink, anchor=west] at (5.62, 1.88) {MK $O_6$};
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (5.62, 1.54) {MK $C_{24}$};
-    \node[font=\scriptsize, text=twZinc, align=center] at (3.70, -0.30) {At $\beta = 0.260$: $\rho_{\mathrm{MK}} < 1$ while $\rho_{\mathrm{true}} > 1$};
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west] at (5.64, 2.80) {true $C_{24}$};
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (5.64, 2.48) {true $O_6$};
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=west] at (5.64, 1.92) {MK $O_6$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (5.64, 1.62) {MK $C_{24}$};
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.70, -0.30) {Cross at $\beta = 0.25$, $\rho_{\mathrm{MK}} < 1 < \rho_{\mathrm{true}}$ at $\beta = 0.260$};
   \end{scope}
 \end{tikzpicture}
-\caption{Negative controls and open crossover geometry. (a)~Certified strong-coupling $B_{17}$ and weak-coupling Balaban endpoints admit a continuous zero-gap profile~\eqref{eq:crossover-zero-gap}. (b)~Migdal--Kadanoff truncation falsely claims $\rho < 1$ at $\beta = 0.260$ where true zero-truncation Neumann ratios exceed $1$ on $O_6$ and $C_{24}$.}
+\caption{Negative controls and open crossover geometry. (a)~Certified strong-coupling $B_{17}$ and weak-coupling Balaban endpoints admit a continuous zero-gap profile~\eqref{eq:crossover-zero-gap}. (b)~True zero-truncation Neumann curves for $O_6$ and $C_{24}$ cross at $\beta = 0.25$ ($\rho = 1$), while Migdal--Kadanoff truncation falsely claims $\rho < 1$ at $\beta = 0.260$.}
 \label{fig:crossover-mk}
 \end{figure}
 
 \subsection{Crossover Window}
 \label{subsec:crossover-window}
 
-Upgrading $B_9$ to coupled $B_{17}$ strictly narrows the intermediate-coupling window in both $\beta$ and bare coupling $g^2 = N_c/\beta$, yet leaves $[0.317, 18.563]$ for $SU(2)$ ($18.5625$ exact) and $[0.601, 49.500]$ for $SU(3)$ open.
+Upgrading $B_9$ to coupled $B_{17}$ strictly narrows the intermediate-coupling window in both $\beta$ and bare coupling $g^2 = N_c/\beta$, yet leaves the one-loop benchmark windows $[0.317, 18.5625]$ for $SU(2)$ and $[0.601, 49.500]$ for $SU(3)$ open (with the constructive Peierls window strictly wider).
 
-\begin{theorem}[Crossover-Window Monotonicity and Zero-Gap Obstruction]
+\begin{theorem}[Crossover Monotonicity and Zero-Gap Obstruction]
 \label{thm:crossover-obstruction}
 Let $0 < \beta_{B_9} < \beta_{B_{17}} < \beta_{\mathrm{UV}}$, $N_c > 0$, and $b_0 > 0$. Then: (1)~the open crossover narrows strictly in both couplings,
 \begin{equation}
@@ -121,32 +123,36 @@ Let $0 < \beta_{B_9} < \beta_{B_{17}} < \beta_{\mathrm{UV}}$, $N_c > 0$, and $b_
 \label{eq:crossover-zero-gap}
 m_{\mathrm{lat}}(\beta) \;=\; (\beta - \beta_*)^2\, e^{-\beta / (2 b_0)}
 \end{equation}
-is strictly positive on $(-\infty, \beta_{B_{17}}]$ and $[\beta_{\mathrm{UV}}, \infty)$ yet vanishes at $m_{\mathrm{lat}}(\beta_*) = 0$, and (3)~the Coulomb kernel $S_2^{\mathrm{rat}}(x, y) = (1 + |x - y|^2)^{-1}$ is strictly positive on $D_4 \times D_4$ yet violates $S_2^{\mathrm{rat}}(x, y) \le C e^{-m|x_0 - y_0|}$ for every $C, m > 0$.
+is strictly positive on $(-\infty, \beta_{B_{17}}]$ and $[\beta_{\mathrm{UV}}, \infty)$ yet vanishes at $m_{\mathrm{lat}}(\beta_*) = 0$, and (3)~the Coulomb kernel $S_2^{\mathrm{rat}}(x, y) = (1 + |x - y|^2)^{-1}$ is positive on $D_4 \times D_4$ yet violates $S_2^{\mathrm{rat}}(x, y) \le C e^{-m|x_0 - y_0|}$ for all $C, m > 0$.
 \end{theorem}
 
-\begin{proof}
-Parts~(1) and~(2) follow directly from positivity and monotonicity of $N_c/\beta$, $(\beta - \beta_*)^2$, and $e^{-\beta/(2b_0)}$ (Figure~\ref{fig:crossover-mk}(a)). For~(3), at $x = (0,0,0,0)$ and $y = (2k,0,0,0) \in D_4$, $|x-y|^2 = 4k^2$ and $|x_0 - y_0| = 2k$. Using $u^3/27 \le (1+u/3)^3 \le e^u$ at $u = 2mk$ with any integer $k > 135 C/(8 m^3)$ gives $C(1+4k^2) \le 5 C k^2 < (8/27)m^3 k^3 \le e^{2mk}$, hence $C e^{-2mk} < (1+4k^2)^{-1}$.
-\end{proof}
-
-\begin{table}[tb]
+\begin{table}[t]
 \centering
 \caption{Deterministic negative controls separating valid zero-truncation bounds from invalid approximations~\cite{pollard2026repo}.}
 \label{tab:negative-controls}
 \footnotesize
-\setlength{\tabcolsep}{4.4pt}
-\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
 \toprule
 Control & Parameter / Witness & Observed value & Falsification conclusion \\
 \midrule
 $S^1$ linear Weyl & $c = 4$, $\delta V = c\cos\theta$ & $2.3342 > 2.0000$ & Omitting $\tfrac{1}{4}|\nabla\delta V|^2$ violates Weyl \\
 $16$-spoke heuristic & $SU(2)$ $\beta = 0.317$ & $1.3119 < 1.3481$ & $(1-3c)^{-1}$ under-bounds $\mathcal{A}_{16}(c)$ \\
 MK truncation & $O_6$, $C_{24}$ at $\beta = 0.260$ & $0.780, 0.650$ vs.\ $> 1.05$ & Dropping $C_4 + C_6 + C_{\mathrm{rem}}$ invalid \\
-$4\mathrm{D}$ $U(1)$ contraction & $\beta = 0.317$, $c = \beta/2$ & $\rho_{1\mathrm{D}} = 2.311$, $\rho_{B_{17}} \ge 1.138$ & Abelian theory fails contraction \\
+$4\mathrm{D}$ $U(1)$ contraction & $\beta = 0.317$, $c = \beta/2$ & $\rho_{1\mathrm{D}} \approx 2.3114$, $\rho_{B_{17}} \ge 1.1380$ & Abelian theory fails contraction \\
 Coulomb decay & $S_2^{\mathrm{rat}} = (1 + |x-y|^2)^{-1}$ & $\forall C, m > 0$ violated & Rational decay excludes mass gap \\
-$24$-cell missing tree & $22$ tree edges ($74$ links) & $\lambda_{\min}(H_{24c}) = 0$ & Single un-gauged edge yields zero mode \\
+$24$-cell missing tree & $22$ tree edges ($74$ links) & $\lambda_{\min}(H_{24c}) = 0$ & Un-gauged edge yields zero mode \\
 Crossover zero gap & $\beta_* = (\beta_D + \beta_{\mathrm{UV}})/2$ & $m_{\mathrm{lat}}(\beta_*) = 0$ & Positive endpoints leave window open \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:negative-controls} summarizes all seven negative controls. In the companion suite~\cite{pollard2026repo}, fifteen deterministic perturbed-computation mutants (eight targeting $B_{17}$ and Witten--Schr\"odinger, seven targeting $24$-cell coercivity, Balaban Peierls, and reflection positivity) are executed live and rejected with zero survivors.
+\begin{proof}
+Parts~(1) and~(2) follow from positivity and monotonicity of $N_c/\beta$, $(\beta - \beta_*)^2$, and $e^{-\beta/(2b_0)}$ (Figure~\ref{fig:crossover-mk}(a)). For~(3), take $x = (0,0,0,0)$ and $y = (2k,0,0,0) \in D_4$, where $|x-y|^2 = 4k^2$ and $|x_0 - y_0| = 2k$. Using $u^3/27 \le (1+u/3)^3 \le e^u$ at $u = 2mk$ for $k > 135 C/(8 m^3)$ gives
+\[
+C(1 + 4k^2) \;\le\; 5 C k^2 \;<\; \frac{8}{27}\, m^3 k^3 \;\le\; e^{2mk},
+\]
+hence $C e^{-2mk} < (1 + 4k^2)^{-1}$.
+\end{proof}
+
+Table~\ref{tab:negative-controls} summarizes all seven negative controls. In the companion suite~\cite{pollard2026repo}, fifteen deterministic falsification perturbations (eight targeting $B_{17}$ and Witten--Schr\"odinger, seven targeting $24$-cell coercivity, Balaban Peierls, and reflection positivity) are rejected.

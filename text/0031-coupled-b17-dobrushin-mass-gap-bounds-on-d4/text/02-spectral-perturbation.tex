@@ -6,13 +6,13 @@ Bounding the Wasserstein-$1$ sensitivity of a coupled gauge block reduces to cer
 \subsection{Witten Transform}
 \label{subsec:witten-transform}
 
-For a smooth potential $V$, the unitary Doob map $u = e^{V/2} f$ sends the symmetric positive Dirichlet form $\int |\nabla u|^2 d\mu_V$ to the unweighted $L^2(\mu_0)$ form of $H_V = -\Delta + W_V \ge 0$ (generator $L_V = -H_V$), where $\Delta = \operatorname{div}\nabla \le 0$ is the analyst Laplacian and
+For a smooth potential $V$, the unitary Doob map $u = Z_V^{1/2} e^{V/2} f$ sends the symmetric positive Dirichlet form $\int |\nabla u|^2 d\mu_V$ to the unweighted $L^2(\mu_0)$ form of $H_V = -\Delta + W_V \ge 0$, so the weighted diffusion generator $L_V$ is unitarily conjugate to $-H_V$, where $\Delta = \operatorname{div}\nabla \le 0$ is the analyst Laplacian and
 \begin{equation}
 \label{eq:witten-potential}
 W_V \;=\; \frac{1}{4} |\nabla V|^2 \;-\; \frac{1}{2} \Delta V.
 \end{equation}
 
-\begin{theorem}[Witten--Doob Ground-State Transform and Perturbation]
+\begin{theorem}[Witten--Doob Transform]
 \label{thm:witten-transform}
 Let $V, f \in C^2(\mathbb{R})$, $u(x) = e^{V(x)/2} f(x)$, $\psi_0(x) = e^{-V(x)/2}$, and $W_V(x) = \tfrac{1}{4}(V'(x))^2 - \tfrac{1}{2}V''(x)$. Pointwise on $\mathbb{R}$: (1)~the weighted Dirichlet density obeys the exact divergence identity
 \begin{equation}
@@ -39,7 +39,7 @@ When a reference measure $\mu_V$ already carries a certified spectral gap and a 
 
 \begin{theorem}[Finite-Space Holley--Stroock Oscillation Stability]
 \label{thm:holley-stroock}
-Let $\mu_0 : \{1,\dots,N\} \to (0,\infty)$ ($N \ge 1$), let $V, \delta V : \{1,\dots,N\} \to \mathbb{R}$ satisfy $d_{\min} \le \delta V(i) \le d_{\max}$, and let $g : \{1,\dots,N\} \to [0,\infty)$. Writing $Z_V = \sum_i e^{-V(i)}\mu_0(i)$, $\Var_V(u)$ for the $\mu_V$-variance, and $\mathcal{E}_V(g) = Z_V^{-1}\sum_i e^{-V(i)}\mu_0(i)g(i)$, if $\gamma_V \ge 0$ obeys $\gamma_V \Var_V(u) \le \mathcal{E}_V(g)$, then $Z_V > 0$, $Z_{V+\delta V} > 0$, and
+Let $\mu_0 : \{1,\dots,N\} \to (0,\infty)$ ($N \ge 1$), let $V, \delta V, u : \{1,\dots,N\} \to \mathbb{R}$ with $d_{\min} \le \delta V(i) \le d_{\max}$, and let $g : \{1,\dots,N\} \to [0,\infty)$. Writing $Z_V = \sum_i e^{-V(i)}\mu_0(i)$, $\Var_V(u)$ for the $\mu_V$-variance, and $\mathcal{E}_V(g) = Z_V^{-1}\sum_i e^{-V(i)}\mu_0(i)g(i)$, if $\gamma_V \ge 0$ obeys $\gamma_V \Var_V(u) \le \mathcal{E}_V(g)$, then $Z_V > 0$, $Z_{V+\delta V} > 0$, and
 \begin{equation}
 \label{eq:holley-stroock}
 e^{-(d_{\max} - d_{\min})}\, \gamma_V\, \Var_{V + \delta V}(u) \;\le\; \mathcal{E}_{V + \delta V}(g).
@@ -47,12 +47,22 @@ e^{-(d_{\max} - d_{\min})}\, \gamma_V\, \Var_{V + \delta V}(u) \;\le\; \mathcal{
 \end{theorem}
 
 \begin{proof}
-Since variance minimizes at the mean, $\Var_{V+\delta V}(u) \le Z_{V+\delta V}^{-1}\sum_i e^{-V(i)-\delta V(i)}\mu_0(i)(u(i) - \mathbb{E}_V[u])^2$. Bounding $e^{-\delta V} \le e^{-d_{\min}}$ in the variance and $e^{-d_{\max}} \le e^{-\delta V}$ in the Dirichlet sum cancels both partition functions via $e^{-(d_{\max}-d_{\min})} e^{-d_{\min}} = e^{-d_{\max}}$.
+Since variance minimizes at the mean,
+\[
+\Var_{V+\delta V}(u) \;\le\; Z_{V+\delta V}^{-1}\sum_{i=1}^N e^{-V(i)-\delta V(i)}\mu_0(i)\bigl(u(i) - \mathbb{E}_V[u]\bigr)^2.
+\]
+Bounding $e^{-\delta V} \le e^{-d_{\min}}$ in the variance and $e^{-d_{\max}} \le e^{-\delta V}$ in the Dirichlet sum cancels both partition functions via $e^{-(d_{\max}-d_{\min})} e^{-d_{\min}} = e^{-d_{\max}}$.
 \end{proof}
 
-Inside parameter boxes $[V, V + \delta V]$, direct Weyl comparison requires retaining $|\nabla \delta V|^2$. Consider a finite $d$-dimensional tangent form $\langle f, H_V f \rangle = Q_0(f) + \sum_{i=1}^N \mu_0(i) W_V(i) f(i)^2$ with $W_V(i) = \tfrac{1}{4}\|\nabla V(i)\|_2^2 - \tfrac{1}{2}\Delta V(i)$ and generator form $\langle f, L_V f \rangle = -\langle f, H_V f \rangle$.
+Inside parameter boxes $[V, V + \delta V]$, direct Weyl comparison requires retaining $|\nabla \delta V|^2$. Consider a finite $d$-dimensional tangent form with generator form $\langle f, L_V f \rangle = -\langle f, H_V f \rangle$,
+\begin{equation}
+\label{eq:finite-witten-form}
+\langle f, H_V f \rangle \;=\; Q_0(f) + \sum_{i=1}^N \mu_0(i)\, W_V(i)\, f(i)^2,
+\qquad
+W_V(i) \;=\; \frac{1}{4}\|\nabla V(i)\|_2^2 - \frac{1}{2}\Delta V(i).
+\end{equation}
 
-\begin{theorem}[Weyl Perturbation Bound and Circle Counterexample]
+\begin{theorem}[Weyl Perturbation and Circle Separation]
 \label{thm:witten-weyl}
 Suppose $\mu_0(i) \ge 0$, $|\Delta(\delta V)(i)| \le M_\Delta$, $\|\nabla V(i)\|_2 \le M_{\nabla V}$, and $\|\nabla \delta V(i)\|_2 \le M_{\nabla \delta V}$ for all $i$. Then every $f : \{1,\dots,N\} \to \mathbb{R}$ obeys
 \begin{equation}
@@ -61,7 +71,7 @@ Suppose $\mu_0(i) \ge 0$, $|\Delta(\delta V)(i)| \le M_\Delta$, $\|\nabla V(i)\|
 \;\le\;
 \left(\frac{1}{2} M_\Delta \;+\; \frac{1}{2} M_{\nabla V} M_{\nabla \delta V} \;+\; \frac{1}{4} M_{\nabla \delta V}^2\right) \|f\|_{L^2(\mu_0)}^2.
 \end{equation}
-Conversely, on $S^1$ with $V \equiv 0$ and $\delta V(\theta) = c \cos\theta$ ($c \neq 0$), $\delta V''(\pi/2) = 0$ whereas $W_{\delta V}(\pi/2) = \tfrac{1}{4} c^2 > 0$, and omitting $\tfrac{1}{4}(\delta V')^2$ violates Weyl perturbation for $c \ge 4$.
+Conversely, on $S^1$ with $V \equiv 0$ and $\delta V(\theta) = c \cos\theta$ ($c \neq 0$), the exact Witten potential satisfies $W_{\delta V}(\pi/2) = \tfrac{1}{4} c^2 > 0$ while the omitted-quadratic linear term vanishes, $-\tfrac{1}{2}\delta V''(\pi/2) = 0$.
 \end{theorem}
 
 \begin{proof}
@@ -83,16 +93,16 @@ $1.0$ & $0.0000$ & $1.1655$ & $0.1655$ & $0.5000$ & $0.2500$ & $0.7500$ & $0.500
 $2.0$ & $0.0000$ & $1.6474$ & $0.6474$ & $1.0000$ & $1.0000$ & $2.0000$ & $1.2500$ & $0.0183$ \\
 $3.0$ & $0.0000$ & $2.3982$ & $1.3982$ & $1.5000$ & $2.2500$ & $3.7500$ & $2.5000$ & $0.0025$ \\
 $4.0$ & $0.0000$ & $3.3342$ & $\mathbf{2.3342}$ & $\mathbf{2.0000}$ & $4.0000$ & $6.0000$ & $4.2500$ & $0.0003$ \\
-$5.0$ & $0.0000$ & $4.3550$ & $\mathbf{3.3550}$ & $\mathbf{2.5000}$ & $6.2500$ & $8.7500$ & $6.5000$ & $0.00005$ \\
+$5.0$ & $0.0000$ & $4.3550$ & $\mathbf{3.3550}$ & $\mathbf{2.5000}$ & $6.2500$ & $8.7500$ & $6.5000$ & $0.000045$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:s1-witten} confirms this breakdown in the $41$-mode real Fourier basis ($k \le 20$): $\lambda_0 = 0$ identically, while $|\lambda_1 - 1|$ exceeds the omitted-quadratic linear estimate $c/2$ at $c = 4$ ($2.3342 > 2.0000$) and $c = 5$ ($3.3550 > 2.5000$), remaining strictly inside the exact quadratic Weyl bound $\tfrac{1}{2}c + \tfrac{1}{4}c^2$ and above the Holley--Stroock floor $e^{-2c}$ (Figure~\ref{fig:spectral-s1-s3}(a)).
+Table~\ref{tab:s1-witten} demonstrates the resulting numerical Weyl failure in the $41$-mode real Fourier basis ($k \le 20$): $\lambda_0 = 0$ identically, while $|\lambda_1 - 1|$ violates the omitted-quadratic linear estimate $c/2$ at $c = 4$ ($2.3342 > 2.0000$) and $c = 5$ ($3.3550 > 2.5000$), remaining strictly inside the exact quadratic Weyl bound $\tfrac{1}{2}c + \tfrac{1}{4}c^2$ and above the Holley--Stroock floor $e^{-2c}$ (Figure~\ref{fig:spectral-s1-s3}(a)).
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.78, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.75, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(a) $S^1$ spectral shift vs.\ Weyl bounds};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.52) rectangle (7.40, 3.42);
@@ -135,20 +145,20 @@ Table~\ref{tab:s1-witten} confirms this breakdown in the $41$-mode real Fourier 
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(b) $S^3$ interval Cholesky sectors ($\kappa \in [0, 1]$)};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.52) rectangle (7.70, 3.42);
 
-    \fill[twViolet!10] (0.18, 2.26) rectangle (7.38, 3.16);
-    \draw[twViolet, line width=0.85pt, rounded corners=2pt] (0.18, 2.26) rectangle (7.38, 3.16);
-    \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (0.34, 2.91) {Sector $j = 0$ ($16 \times 16$ tridiagonal + Schur tail)};
-    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.34, 2.52) {$H_{\mathrm{mid}} + 10 |v_0\rangle\langle v_0| - \mu_{\mathrm{eff}} I \succ 0$ across $2{,}048$ boxes};
+    \fill[twViolet!10] (0.14, 2.26) rectangle (7.50, 3.16);
+    \draw[twViolet, line width=0.85pt, rounded corners=2pt] (0.14, 2.26) rectangle (7.50, 3.16);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (0.28, 2.91) {Sector $j = 0$ ($16\times 16$ pentadiag., rank-$1$, Schur)};
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.28, 2.52) {$H_{\mathrm{mid}} + 10 |v_0\rangle\langle v_0| - \mu_{\mathrm{eff}} I \succ 0$ across $2{,}048$ boxes};
 
-    \fill[twBlue!10] (0.18, 1.18) rectangle (7.38, 2.08);
-    \draw[twBlue, line width=0.85pt, rounded corners=2pt] (0.18, 1.18) rectangle (7.38, 2.08);
-    \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (0.34, 1.83) {Sector $j = 1$ ($16 \times 16$ tridiagonal + Schur tail)};
-    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.34, 1.44) {Interval Cholesky PD, min pivot $6.338 \times 10^{-4}$};
+    \fill[twBlue!10] (0.14, 1.18) rectangle (7.50, 2.08);
+    \draw[twBlue, line width=0.85pt, rounded corners=2pt] (0.14, 1.18) rectangle (7.50, 2.08);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (0.28, 1.83) {Sector $j = 1$ ($16\times 16$ pentadiag., Schur tail)};
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.28, 1.44) {Interval Cholesky PD, min pivot $\ge 6.337 \times 10^{-4}$};
 
-    \fill[twEmerald!10] (0.18, 0.10) rectangle (7.38, 1.00);
-    \draw[twEmerald, line width=0.85pt, rounded corners=2pt] (0.18, 0.10) rectangle (7.38, 1.00);
-    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (0.34, 0.75) {Sectors $j \ge 2$ (analytic eigenvalue floor)};
-    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.34, 0.36) {$-\Delta + W_\kappa \ge j(j+2) - \tfrac{3}{2}\kappa \ge 8 - \tfrac{3}{2} = 6.5 > 2.999$};
+    \fill[twEmerald!10] (0.14, 0.10) rectangle (7.50, 1.00);
+    \draw[twEmerald, line width=0.85pt, rounded corners=2pt] (0.14, 0.10) rectangle (7.50, 1.00);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (0.28, 0.75) {Sectors $j \ge 2$ (analytic eigenvalue floor)};
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.28, 0.36) {$-\Delta + W_\kappa \ge j(j+2) - \tfrac{3}{2}\kappa \ge 8 - \tfrac{3}{2} = 6.5 > 2.999$};
 
     \node[font=\scriptsize\bfseries, text=twZincInk] at (3.78, -0.32) {Certified across all $\kappa \in [0, 1]$: $\lambda_1(e^{\kappa\cos\theta}) \ge 2.9990$};
   \end{scope}
@@ -160,20 +170,21 @@ Table~\ref{tab:s1-witten} confirms this breakdown in the $41$-mode real Fourier 
 \subsection{Sphere Gap}
 \label{subsec:sphere-gap}
 
-On $SU(2) \cong S^3$, the $B_{17}$ hub carries an effective linear tilt $V(\theta) = -\kappa \cos\theta$ ($\kappa \in [0, 1]$), where $-\Delta\cos\theta = 3\cos\theta$ and $|\nabla\cos\theta|^2 = \sin^2\theta$ yield the exact Witten potential and box radius on any subinterval $[\kappa_{\mathrm{lo}}, \kappa_{\mathrm{hi}}]$ of midpoint $\kappa_{\mathrm{mid}}$ and half-width $\delta\kappa$:
+On $SU(2) \cong S^3$, the $B_{17}$ hub carries an effective linear tilt $V(\theta) = -\kappa \cos\theta$ ($\kappa \in [0, 1]$), where $-\Delta\cos\theta = 3\cos\theta$ and $|\nabla\cos\theta|^2 = \sin^2\theta$ yield the Witten potential and box radius $\Delta W_{\mathrm{box}}$ on any subinterval $[\kappa_{\mathrm{lo}}, \kappa_{\mathrm{hi}}]$ of midpoint $\kappa_{\mathrm{mid}}$ and half-width $\delta\kappa$:
 \begin{equation}
 \label{eq:s3-witten-pot}
-W_\kappa(\theta) \;=\; \frac{1}{4}\kappa^2 \sin^2\theta \;-\; \frac{3}{2}\kappa \cos\theta,
-\qquad
+W_\kappa(\theta) = \frac{1}{4}\kappa^2 \sin^2\theta - \frac{3}{2}\kappa \cos\theta,
+\quad
 \bigl\|W_\kappa - W_{\kappa_{\mathrm{mid}}}\bigr\|_\infty
-\;\le\;
-\frac{3}{2}\delta\kappa \;+\; \frac{1}{2}\kappa_{\mathrm{mid}}\delta\kappa \;+\; \frac{1}{4}\delta\kappa^2.
+\le
+\Delta W_{\mathrm{box}}
+=
+\frac{3}{2}\delta\kappa + \frac{1}{2}\kappa_{\mathrm{mid}}\delta\kappa + \frac{1}{4}\delta\kappa^2.
 \end{equation}
-Decomposing $L^2(S^3)$ into azimuthal sectors $j \in \mathbb{N}$ gives an analytic floor $H_\kappa \ge j(j+2) - \tfrac{3}{2}\kappa \ge 6.5$ for $j \ge 2$. For $j = 0$ and $j = 1$, eliminating harmonics $l \ge 16$ via an exact Schur complement yields $16 \times 16$ symmetric interval matrices (with a rank-$1$ ground-state shift $10 |v_0\rangle\langle v_0|$ in $j = 0$, certifying by Courant--Fischer interlacing that $\lambda_1 > \mu_{\mathrm{eff}}$). Pure outward-rounded IEEE-754 interval Cholesky factorization~\cite{alefeld2000} across $2{,}048$ subintervals of $[0, 1]$ succeeds with minimum interval pivot $6.338 \times 10^{-4}$ (Figure~\ref{fig:spectral-s1-s3}(b)), certifying
+Decomposing $L^2(S^3)$ into azimuthal sectors $j \in \mathbb{N}$ gives $H_\kappa \ge j(j+2) - \tfrac{3}{2}\kappa \ge 6.5$ for $j \ge 2$. For $j \in \{0, 1\}$, set $\mu_{\mathrm{eff}} = \mu_{\mathrm{floor}} + \Delta W_{\mathrm{box}}$ with $\mu_{\mathrm{floor}} = 2.9990$. Since $W_\kappa$ couples $\Delta l \in \{0, \pm 1, \pm 2\}$, Schur-complementing harmonics $l \ge 16$ yields $16 \times 16$ symmetric banded pentadiagonal interval matrices (plus the rank-$1$ ground-state shift $10 |v_0\rangle\langle v_0|$ in $j = 0$, so Courant--Fischer interlacing certifies $\lambda_1 > \mu_{\mathrm{floor}}$ once $H_{\mathrm{mid}} + 10 |v_0\rangle\langle v_0| - \mu_{\mathrm{eff}} I \succ 0$). Outward-rounded interval Cholesky factorization~\cite{alefeld2000} across $2{,}048$ subintervals succeeds with minimum pivot $\ge 6.337 \times 10^{-4}$ (Figure~\ref{fig:spectral-s1-s3}(b)), certifying with zero floating-point gap
 \begin{equation}
 \label{eq:s3-gap-cert}
 \lambda_1\bigl(e^{\kappa \cos\theta}\bigr) \;\ge\; 2.9990
 \qquad
-\text{for all } \kappa \in [0, 1]
+(\forall\,\kappa \in [0, 1]).
 \end{equation}
-with zero floating-point gap.

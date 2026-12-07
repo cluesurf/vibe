@@ -1,31 +1,31 @@
 \section{Single-Shot}
 \label{sec:single-shot}
 
-Meta-check noise isolation survives full circuit-level two-qutrit $\mathrm{SUM}_3$ gate noise with propagated hook errors in both Pauli sectors, suppressing logical failure across increasing lattice sizes while a two-dimensional single-round control degrades monotonically.
+Meta-check noise isolation survives full circuit-level two-qutrit $\mathrm{SUM}_3$ gate noise with propagated hook errors in both Pauli sectors, suppressing logical failure across increasing lattice sizes while a two-dimensional single-round control degrades at larger lattice sizes.
 
 \subsection{Hook Propagation}
 \label{subsec:hook-propagation}
 
-Phenomenological error models sample data errors and syndrome readout flips independently, omitting the dominant failure channel of real stabilizer circuits. Measuring a weight-$m$ ternary check $S$ prepares an ancilla qutrit, couples it sequentially to $m$ data qutrits via two-qutrit $\mathrm{SUM}_3^s$ or $\mathrm{CZ}_3^s$ Clifford gates, and measures the ancilla. A single Pauli error striking the ancilla after gate $k$ propagates forward onto all $m - k$ remaining data qutrits in the schedule.
+Phenomenological error models sample data errors and syndrome readout flips independently, omitting the dominant failure channel of real stabilizer circuits. Measuring a weight-$w$ ternary check $S$ prepares an ancilla qutrit, couples it sequentially to $w$ data qutrits via two-qutrit $\mathrm{SUM}_3^\alpha$ or $\mathrm{CZ}_3^\alpha$ Clifford gates ($\alpha \in \mathbb{F}_3$), and measures the ancilla. A single Pauli error striking the ancilla after gate $k$ propagates forward onto all $w - k$ remaining data qutrits in the schedule.
 
-Over $\mathbb{F}_3$, the two-qutrit Clifford gate $\mathrm{SUM}_3^s$ ($0 \to 1$) acts on Pauli exponents by
+Over $\mathbb{F}_3$, the two-qutrit Clifford gate $\mathrm{SUM}_3^\alpha$ ($0 \to 1$) acts on Pauli exponents by
 \begin{equation}
 \label{eq:sum3-action}
-X_0 \;\mapsto\; X_0 X_1^s,
+X_0 \;\mapsto\; X_0 X_1^\alpha,
 \qquad
-Z_1 \;\mapsto\; Z_0^{2s} Z_1,
+Z_1 \;\mapsto\; Z_0^{2\alpha} Z_1,
 \end{equation}
-while $\mathrm{CZ}_3^s$ maps $X_0 \mapsto X_0 Z_1^s$ and $X_1 \mapsto Z_0^s X_1$. A mid-circuit ancilla error of charge $a \in \mathbb{F}_3$ after gate $k$ therefore injects a correlated suffix hook error $h$ supported on $\{k, \dots, m-1\}$ of weight at most $m - k$. Multiplying $h$ by the stabilizer check $a \cdot s$ gives an equivalent prefix error $h - a \cdot s$ supported on $\{0, \dots, k-1\}$ of weight at most $k$. Because every propagated hook $h$ is a legitimate data Pauli error, both meta-check operators in Theorem~\ref{thm:five-term-css} annihilate $h$ identically.
+while $\mathrm{CZ}_3^\alpha$ maps $X_0 \mapsto X_0 Z_1^\alpha$ and $X_1 \mapsto Z_0^\alpha X_1$. For a check vector $c : \{0, \dots, w-1\} \to \mathbb{F}_3$, a mid-circuit ancilla error of charge $a \in \mathbb{F}_3$ after gate $k$ therefore injects a correlated suffix hook error $h$ supported on $\{k, \dots, w-1\}$ of weight at most $w - k$. Multiplying $h$ by the stabilizer check $a \cdot c$ gives an equivalent prefix error $h - a \cdot c$ supported on $\{0, \dots, k-1\}$ of weight at most $k$. Because every propagated hook $h$ is a legitimate data Pauli error, both meta-check operators in Theorem~\ref{thm:five-term-css} annihilate $h$ identically.
 
 \needspace{4\baselineskip}
 \begin{theorem}[Hook Bound and Fault Isolation]
 \label{thm:hook-isolation}
-Let $m \ge 1$, $s : \{0,\dots,m-1\} \to \mathbb{F}_3$, $k \le m$, and $a \in \mathbb{F}_3$. Then~\cite{pollard2026repo}:
+Let $w \ge 1$ be a check weight, $c : \{0,\dots,w-1\} \to \mathbb{F}_3$ its Pauli check vector, $k \le w$, and $a, \alpha \in \mathbb{F}_3$. Then~\cite{pollard2026repo}:
 \begin{enumerate}
-\item Both $\mathrm{SUM}_3^s$ and $\mathrm{CZ}_3^s$ preserve the two-qutrit $\mathbb{F}_3$ symplectic form identically for all $s \in \mathbb{F}_3$, and every single-ancilla propagated hook error $h$ obeys
+\item Both $\mathrm{SUM}_3^\alpha$ and $\mathrm{CZ}_3^\alpha$ preserve the two-qutrit $\mathbb{F}_3$ symplectic form identically for all $\alpha \in \mathbb{F}_3$, and every single-ancilla propagated hook error $h$ obeys
 \begin{equation}
 \label{eq:hook-bound}
-\min\bigl(\operatorname{wt}(h),\;\operatorname{wt}(h - a \cdot s)\bigr) \le \lfloor m / 2 \rfloor.
+\min\bigl(\operatorname{wt}(h),\;\operatorname{wt}(h - a \cdot c)\bigr) \le \lfloor w / 2 \rfloor.
 \end{equation}
 \item On any five-term $\mathbb{F}_3$ chain complex with $M_X H_X = 0$ and $M_Z H_Z = 0$, every pair of data errors $(e_Z, e_X)$, circuit hook errors $(h_Z, h_X)$, and readout errors $(m_X, m_Z)$ obeys
 \begin{equation}
@@ -34,20 +34,26 @@ M_X\bigl(H_X(e_Z + h_Z) + m_X\bigr) = M_X m_X,
 \qquad
 M_Z\bigl(H_Z(e_X + h_X) + m_Z\bigr) = M_Z m_Z.
 \end{equation}
-\item Any meta-check repair $\hat{m}$ satisfying $M \hat{m} = M s_{\mathrm{obs}}$ leaves residual readout error $r_m = m - \hat{m} \in \ker(M)$ with $\operatorname{wt}(r_m) \le \operatorname{wt}(m) + \operatorname{wt}(\hat{m})$ and repaired syndrome $\hat{s} = s_{\mathrm{obs}} - \hat{m} = H e + r_m \in \ker(M)$. Every oriented-graph meta-check $M$ further obeys exact global charge conservation $\bigl(\sum_v (Ms)_v\bigr) \bmod 3 = 0$.
+\item Let $s_{\mathrm{obs}} = H e + m$ be an observed noisy syndrome with readout error $m$ on a sector satisfying $M H = 0$. Any meta-check repair $\hat{m}$ satisfying $M \hat{m} = M s_{\mathrm{obs}}$ leaves residual readout error $r_m = m - \hat{m} \in \ker(M)$ with $\operatorname{wt}(r_m) \le \operatorname{wt}(m) + \operatorname{wt}(\hat{m})$. Moreover, for every syndrome $s$, the repaired syndrome $\hat{s}$ and any oriented-graph meta-check $M$ satisfy
+\begin{equation}
+\label{eq:repaired-syndrome}
+\hat{s} = s_{\mathrm{obs}} - \hat{m} = H e + r_m \in \ker(M),
+\qquad
+\Bigl(\sum_v (Ms)_v\Bigr) \bmod 3 = 0.
+\end{equation}
 \end{enumerate}
 \end{theorem}
 
-To measure circuit-level single-shot performance across scalable sizes before tackling irregular hyperbolic geometries, we evaluate the periodic four-dimensional $D_4$ $\{3,3,4,3\}$ torus ($L = 2, 3, 4$). Its five-term $\mathbb{F}_3$ complex places $32 L^4$ data qutrits on triangles ($512$, $2{,}592$, and $8{,}192$ qutrits, $k = 6$ with full-rank $H_2 \times H^2$ pairing), $12 L^4$ weight-$8$ $X$-checks ($H_X = \partial_2$), $24 L^4$ weight-$4$ $Z$-checks ($H_Z = \partial_3^\top$), $L^4$ weight-$24$ primal meta-checks ($M_X = \partial_1$), and $3 L^4$ coherently oriented weight-$16$ dual meta-checks ($M_Z = \partial_4^\top$ on $16$-cells). All three boundary compositions vanish with $0$ defects across $L = 2, 3, 4$~\cite{pollard2026repo}.
+To measure circuit-level single-shot performance across scalable sizes before tackling irregular hyperbolic geometries, we evaluate the periodic four-dimensional $D_4$ $\{3,3,4,3\}$ torus for $L \in \{2, 3, 4\}$. Its five-term $\mathbb{F}_3$ complex places $32 L^4$ data qutrits on triangles ($512$ to $8{,}192$ qutrits, $k = 6$), couples them via $12 L^4$ weight-$8$ $X$-checks and $24 L^4$ weight-$4$ $Z$-checks, and closes both ends with $L^4$ weight-$24$ primal meta-checks $M_X = \partial_1$ and $3 L^4$ coherently oriented weight-$16$ dual meta-checks $M_Z = \partial_4^\top$. All three boundary compositions vanish identically across $L \in \{2, 3, 4\}$~\cite{pollard2026repo}.
 
-By~\eqref{eq:hook-bound}, single-ancilla hooks on $D_4$ have weight at most $4$ on $X$-checks and $2$ on $Z$-checks. An ancilla $Z$-hook during a weight-$8$ $X$-check injects a weight-$4$ equatorial $X$-loop around the $12$-tetrahedron octahedral link of a primal edge, which an $O(1)$ local edge-link contraction pass inside the dual decoder clears inside the single-shot window.
+By~\eqref{eq:hook-bound}, single-ancilla hooks on $D_4$ have weight at most $4$ on $X$-checks and $2$ on $Z$-checks. An ancilla $Z$-hook during a weight-$8$ $X$-check injects a weight-$4$ equatorial $X$-loop around the dual octahedral $3$-cell ($12$ tetrahedra) of a primal edge, which an $O(1)$ local edge-link contraction pass inside the dual decoder clears inside the single-shot window.
 
 \subsection{Circuit Benchmark}
 \label{subsec:circuit-benchmark}
 
-Under phenomenological noise ($p_{\mathrm{data}} = p_{\mathrm{meas}} = p$, $N = 200$ trials) decoded by $6$-iteration damped $\mathbb{F}_3$ BP on $M_X$, geodesic charge-annihilation OSD, and greedy Peierls contraction with $2$-face lookahead, $L = 3$ beats $L = 2$ by $13.5\times$ at $p = 0.010$ over $R = 5$ rounds ($1.0\%$ vs $13.5\%$, outperforming a $2\mathrm{D}$ control at $2.5\%$ for $L = 7$), with crossings near $2\text{--}3\%$ ($R = 1$) and $(1.5\%, 2.0\%)$ ($R = 5$) and $100\%$ unique single-$Z$-readout ID ($3{,}888/3{,}888$) at $L = 3$~\cite{pollard2026repo}.
+Under phenomenological data and readout noise decoded by damped $\mathbb{F}_3$ belief propagation (BP) on $M_X$, geodesic charge-annihilation ordered statistics decoding (OSD), and greedy Peierls contraction with $2$-face lookahead, the $4\mathrm{D}$ $D_4$ complex attains $100\%$ unique single-$Z$-readout identification at $L = 3$ and suppresses five-round logical failure by more than an order of magnitude from $L = 2$ to $L = 3$ at $p = 1.0\%$, with $R = 5$ crossings near $1.5\%$ to $2.0\%$~\cite{pollard2026repo}.
 
-The circuit-level sweep applies single-qutrit data depolarizing errors ($8$ Paulis), ancilla preparation faults, uniform two-qutrit depolarizing faults ($80$ Paulis) after every $\mathrm{SUM}_3^s$ gate with exact forward propagation through all remaining check gates, and ancilla readout flips, each at rate $p_{\mathrm{circ}}$. Table~\ref{tab:circuit-d4} and Figure~\ref{fig:circuit-d4} compare $4\mathrm{D}$ $D_4$ ($L = 2, 3, 4$) against a $2\mathrm{D}$ $L \times L$ toric qutrit control ($L = 3, 5, 7$) using single-round matching under identical $80$-Pauli $\mathrm{SUM}_3$ noise ($R = 5$, $N = 400$ trials, $0$ post-repair meta-check violations).
+The circuit-level sweep applies single-qutrit data depolarizing errors ($8$ Paulis), ancilla preparation faults, uniform two-qutrit depolarizing faults ($80$ Paulis) after every $\mathrm{SUM}_3^\alpha$ gate with exact forward propagation through all remaining check gates, and ancilla readout flips, each at rate $p_{\mathrm{circ}}$. Table~\ref{tab:circuit-d4} and Figure~\ref{fig:circuit-d4} compare $4\mathrm{D}$ $D_4$ ($L = 2, 3, 4$) against a $2\mathrm{D}$ $L \times L$ toric qutrit control ($L = 3, 5, 7$) restricted to $O(1)$-round single-round decoding without $O(d)$ spacetime matching under identical $80$-Pauli $\mathrm{SUM}_3$ noise ($R = 5$, $N = 400$ trials, zero post-repair meta-check violations).
 
 \begin{table}[tb]
 \centering
@@ -76,7 +82,7 @@ $0.0065$ & $100.0\% / 100.0\% / 100.0\%$ & $67.8\% / 95.2\% / 100.0\%$ & $15.8\%
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.86, every node/.style={font=\small}]
+\begin{tikzpicture}[scale=0.83, every node/.style={font=\small}]
   \draw[twZincRule, thin] (7.55,-0.45) -- (7.55,3.55);
 
   % Left panel: 4D M_X circuit-level sweep (p in 0.0005..0.0040 -> x in 1.15..6.85)
@@ -177,10 +183,10 @@ $0.0065$ & $100.0\% / 100.0\% / 100.0\%$ & $67.8\% / 95.2\% / 100.0\%$ & $15.8\%
   \draw[twZinc, thick, dotted] (9.10,1.71) -- (9.55,1.71);
   \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.62,1.71) {$2\mathrm{D}$ Ctrl $Z$ ($L{=}3$)};
 \end{tikzpicture}
-\caption{Full $80$-Pauli $\mathrm{SUM}_3$ circuit-level single-shot decoding ($R = 5$, $N = 400$ trials). Left: $4\mathrm{D}$ $M_X$ suppresses error with growing $L$ below $p_{\mathrm{circ}} \approx 0.19\%$. Right: $4\mathrm{D}$ $M_Z$ stays at $0.0\%$ through $p_{\mathrm{circ}} = 0.25\%$ for $L = 3, 4$, whereas the $2\mathrm{D}$ single-round control degrades monotonically from $L = 3$ to $L = 7$.}
+\caption{Full $80$-Pauli $\mathrm{SUM}_3$ circuit-level single-shot decoding ($R = 5$, $N = 400$ trials). Left: $4\mathrm{D}$ $M_X$ suppresses error with growing $L$ below $p_{\mathrm{circ}} \approx 0.19\%$. Right: $4\mathrm{D}$ $M_Z$ stays at $0.0\%$ ($L = 3$) and $\le 0.2\%$ ($L = 4$) through $p_{\mathrm{circ}} = 0.25\%$ ($0.0\%$ for both at $0.25\%$), whereas the $2\mathrm{D}$ single-round control degrades with $L = 7 > L = 3$ for all $p_{\mathrm{circ}} \ge 0.0020$ and strict monotonicity across $L = 3 \to 5 \to 7$ for $p_{\mathrm{circ}} \ge 0.0040$.}
 \label{fig:circuit-d4}
 \end{figure}
 
-Both four-dimensional sectors suppress logical error as $L$ grows below threshold while the $2\mathrm{D}$ control degrades monotonically from $L = 3$ to $L = 7$. At $p_{\mathrm{circ}} = 0.0010$, $4\mathrm{D}$ $M_X$ drops from $3.5\%$ ($L = 2$) to $0.5\%$ ($L = 3$) and $0.0\%$ ($L = 4$) while the $2\mathrm{D}$ control rises to $0.8\%$ at $L = 7$. At $p_{\mathrm{circ}} = 0.0025$, $4\mathrm{D}$ $M_Z$ holds $0.0\%$ at $L = 3$ and $L = 4$ while the $2\mathrm{D}$ control climbs to $5.8\%$.
+Both four-dimensional sectors suppress logical error as $L$ grows below threshold, whereas the $2\mathrm{D}$ control degrades with size, with $L = 7$ exceeding $L = 3$ for all $p_{\mathrm{circ}} \ge 0.0020$ and rising strictly across $L = 3 \to 5 \to 7$ for $p_{\mathrm{circ}} \ge 0.0040$. At $p_{\mathrm{circ}} = 0.0010$, $4\mathrm{D}$ $M_X$ drops from $3.5\%$ ($L = 2$) to $0.5\%$ ($L = 3$) and $0.0\%$ ($L = 4$) while the $2\mathrm{D}$ control rises to $0.8\%$ at $L = 7$. At $p_{\mathrm{circ}} = 0.0025$, $4\mathrm{D}$ $M_Z$ holds $0.0\%$ at $L = 3$ and $L = 4$ while the $2\mathrm{D}$ control climbs to $5.8\%$.
 
-Finite-size drift between $L = 2\text{ vs }3$ and $L = 3\text{ vs }4$ is explicit: the $M_X$ crossing shifts from $[0.0020, 0.0025]$ ($p \approx 0.245\%$) to $[0.0016, 0.0020]$ ($p \approx 0.187\%$), and the $M_Z$ crossing shifts from $[0.0040, 0.0050]$ ($p \approx 0.420\%$) to $[0.0025, 0.0032]$ ($p \approx 0.285\%$). Weight-$4$ $Z$-checks use half as many $\mathrm{SUM}_3$ gates as weight-$8$ $X$-checks, explaining the higher $M_Z$ band, while the downward drift reflects sub-asymptotic behavior of local cellular-automaton Peierls decoders. Accordingly, $[0.16\%, 0.19\%]$ ($M_X$) and $[0.25\%, 0.32\%]$ ($M_Z$) define conservative finite-size operating bands rather than proved infinite-volume thresholds.
+Finite-size drift between $L = 2$ versus $3$ and $L = 3$ versus $4$ is explicit: the $M_X$ crossing shifts from near $0.245\%$ to $0.187\%$, and the $M_Z$ crossing shifts from near $0.420\%$ to $0.285\%$. Weight-$4$ $Z$-checks use half as many $\mathrm{SUM}_3$ gates as weight-$8$ $X$-checks, explaining the higher $M_Z$ band, while the downward drift reflects sub-asymptotic behavior of local cellular-automaton Peierls decoders. Accordingly, $[0.16\%, 0.19\%]$ ($M_X$) and $[0.25\%, 0.32\%]$ ($M_Z$) define conservative finite-size operating bands rather than proved infinite-volume thresholds.

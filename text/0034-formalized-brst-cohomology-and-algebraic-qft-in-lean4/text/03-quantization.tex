@@ -26,7 +26,7 @@ making the effective Lagrangian $\mathcal{L}_{\mathrm{eff}} = \mathcal{L}_{\math
 
 \begin{theorem}[Grassmann BRST Nilpotency]
 \label{thm:brst-nilpotency}
-Let $n \in \mathbb{N}$ and let $f$ be any totally antisymmetric Lie structure obeying the Jacobi identity (certified explicitly for $\mathfrak{su}(2)$ and for $\mathfrak{su}(3)$ over $\mathbb{Z}[\sqrt{3}]$).
+Let $n \in \mathbb{N}$ and let $f$ be any totally antisymmetric Lie structure obeying the Jacobi identity (certified explicitly for $\mathfrak{su}(2)$ and for $\mathfrak{su}(3)$ over $\frac{1}{2}\mathbb{Z}[\sqrt{3}]$).
 \begin{enumerate}
 \item On $\Lambda(\mathbb{R}^n)$,~\eqref{eq:grassmann-mul} is associative and unital with $\theta_i\wedge\theta_j + \theta_j\wedge\theta_i = 0$ and $\theta_i\wedge\theta_i = 0$. Left Berezin derivatives satisfy $\partial_i(x\wedge y) = (\partial_i x)\wedge y + \alpha(x)\wedge(\partial_i y)$, $\partial_i\theta_j = \delta_{ij}$, anticommutativity, and $\partial_i^2 = 0$. The Berezin integral is $\mathbb{R}$-linear, normalized to $\int(\theta_0\wedge\cdots\wedge\theta_{n-1}) = 1$, and obeys $\int \partial_i x = 0$.
 \item For all Grassmann-even $(A, B, F)$ and Grassmann-odd $(c, \partial c, \bar c)$ fields in $\Lambda(\mathbb{R}^n)$, exact off-shell nilpotency and effective action invariance hold:
@@ -49,69 +49,81 @@ Explicit countermodels in $\Lambda(\mathbb{R}^3)$ prove that replacing the ghost
 \subsection{Cohomology}
 \label{subsec:cohomology}
 
-On the $7$-dimensional single-particle gauge-ghost Fock space splitting into three positive-norm modes $|0\rangle, |T_1\rangle, |T_2\rangle$ and the indefinite quartet $|L\rangle, |S\rangle, |c\rangle, |\bar c\rangle$ under Krein metric $\eta$ (null-paired on $(L, S)$ and $(c, \bar c)$), the BRST charge $Q_B|L\rangle = |c\rangle$, $Q_B|\bar c\rangle = |S\rangle$ and homotopy $K|c\rangle = |L\rangle$, $K|S\rangle = |\bar c\rangle$ isolate the positive-definite physical quotient $H^0(Q_B) = \ker Q_B/\im Q_B$~\cite{kugo1979}, as shown in Figure~\ref{fig:brst-gribov}(a). Simultaneously, non-Abelian gauge anomalies obey Wess--Zumino consistency~\cite{wess1971}, tree-level three-gluon vertices obey the Slavnov--Taylor identity, longitudinal $W$ polarizations reduce to Goldstone scalars, and the affine Landau-gauge Faddeev--Popov operator $M_{\mathrm{FP}}(A) = L + K(A)$ bounds the convex first Gribov region $\Omega$~\cite{gribov1978} in Figure~\ref{fig:brst-gribov}(b).
+Off-shell nilpotency removes unphysical polarizations only when paired with a contracting homotopy on the gauge-ghost state space. On the $7$-dimensional single-particle Fock space splitting into positive-norm modes $|0\rangle, |T_1\rangle, |T_2\rangle$ and the indefinite quartet $|L\rangle, |S\rangle, |c\rangle, |\bar c\rangle$ under the indefinite-signature Krein metric $\eta$ (null-paired on $(L, S)$ and $(c, \bar c)$), the BRST charge $Q_B$ and homotopy $K$ isolate the positive-definite physical quotient $H^0(Q_B) = \ker Q_B/\im Q_B$~\cite{kugo1979}, shown in Figure~\ref{fig:brst-gribov}(a). Simultaneously, non-Abelian anomalies obey Wess--Zumino consistency~\cite{wess1971}, tree three-gluon vertices satisfy the Slavnov--Taylor identity, longitudinal $W$ polarizations reduce to Goldstone scalars, and the affine Landau-gauge Faddeev--Popov operator $M_{\mathrm{FP}}(A) = L + K(A)$ bounds the convex first Gribov region $\Omega$~\cite{gribov1978} in Figure~\ref{fig:brst-gribov}(b).
 
-\begin{figure}[tb]
+\begin{figure}[hb]
 \centering
 \begin{tikzpicture}[
-  st/.style={draw=twZincRule, thick, rounded corners=2pt, minimum width=1.08cm, minimum height=0.56cm, align=center, font=\footnotesize, fill=white, text=twZincInk},
+  st/.style={draw=twZincRule, thick, rounded corners=2pt, minimum width=1.02cm, minimum height=0.50cm, align=center, font=\footnotesize, fill=white, text=twZincInk},
   arr/.style={-{Stealth[length=4pt]}, thick},
   lbl/.style={font=\scriptsize}
 ]
   % Left panel: Kugo-Ojima quartet homotopy
-  \node[font=\footnotesize\bfseries, text=twZincInk] at (2.8, 2.25) {(a) Kugo--Ojima Quartet Cohomology};
-  \node[st, draw=twEmerald] (phys) at (0.85, 0.95) {$|0\rangle,|T_1\rangle,|T_2\rangle$\\$\eta = +I_3$};
-  \node[st, draw=twViolet]  (L) at (3.25, 1.48) {$|L\rangle$};
-  \node[st, draw=twViolet]  (c) at (4.95, 1.48) {$|c\rangle$};
-  \node[st, draw=twBlue]    (cb) at (3.25, 0.42) {$|\bar c\rangle$};
-  \node[st, draw=twBlue]    (S) at (4.95, 0.42) {$|S\rangle$};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (2.85, 2.02) {(a) Kugo--Ojima Quartet Cohomology};
+  \node[st, draw=twEmerald] (phys) at (0.90, 0.90) {$|0\rangle,|T_1\rangle,|T_2\rangle$\\$\eta = +I_3$};
+  \node[st, draw=twViolet]  (L) at (3.20, 1.38) {$|L\rangle$};
+  \node[st, draw=twViolet]  (c) at (4.85, 1.38) {$|c\rangle$};
+  \node[st, draw=twBlue]    (cb) at (3.20, 0.40) {$|\bar c\rangle$};
+  \node[st, draw=twBlue]    (S) at (4.85, 0.40) {$|S\rangle$};
 
   \draw[arr, twViolet] (L.east) to[bend left=18] node[above, lbl, text=twViolet] {$Q_B$} (c.west);
   \draw[arr, twZinc]   (c.west) to[bend left=18] node[below, lbl, text=twZinc] {$K$} (L.east);
   \draw[arr, twBlue]   (cb.east) to[bend left=18] node[above, lbl, text=twBlue] {$Q_B$} (S.west);
   \draw[arr, twZinc]   (S.west) to[bend left=18] node[below, lbl, text=twZinc] {$K$} (cb.east);
 
-  \node[lbl, text=twZinc, align=center] at (2.75, -0.38) {$\{Q_B, K\} = P_{\mathrm{quartet}}$, \quad $\langle v|\eta|v\rangle = 0 \Leftrightarrow v \in \im Q_B$ \\ $H^0(Q_B) = \ker Q_B / \im Q_B \cong \mathcal{H}_{\mathrm{phys}}$ (positive definite)};
+  \node[lbl, text=twZinc, align=center] at (2.85, -0.35) {$\{Q_B, K\} = P_{\mathrm{quartet}}$,\; $H^0(Q_B) \cong \mathcal{H}_{\mathrm{phys}}$ ($\succ 0$) \\ $\forall v\!\in\!\ker Q_B:\; \langle v|\eta|v\rangle = 0 \Leftrightarrow v \in \im Q_B$};
 
   % Divider
-  \draw[twZincRule, thick] (6.50, -0.70) -- (6.50, 2.35);
+  \draw[twZincRule, thick] (6.35, -0.65) -- (6.35, 2.15);
 
   % Right panel: Convexity of First Gribov Region
-  \node[font=\footnotesize\bfseries, text=twZincInk] at (10.45, 2.25) {(b) First Gribov Region $\Omega$ in Landau Gauge};
-  \draw[thick, draw=twBlue, fill=twBlue!6] (7.35, 0.80) .. controls (7.55, 1.88) and (11.25, 1.95) .. (11.65, 1.05) .. controls (11.92, 0.25) and (9.65, -0.22) .. (7.95, 0.15) .. controls (7.40, 0.28) and (7.28, 0.52) .. cycle;
-  \node[lbl, text=twBlue] at (12.25, 1.68) {$\partial\Omega$ ($\lambda_{\min}=0$)};
-  \node[lbl, text=twBlue] at (8.85, 0.28) {$\Omega$: $M_{\mathrm{FP}}(A) \succ 0$};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (10.15, 2.02) {(b) First Gribov Region $\Omega$ in Landau Gauge};
+  \draw[thick, draw=twBlue, fill=twBlue!6] (7.15, 0.78) .. controls (7.35, 1.72) and (10.95, 1.78) .. (11.35, 0.96) .. controls (11.60, 0.22) and (9.40, -0.18) .. (7.75, 0.16) .. controls (7.22, 0.28) and (7.08, 0.50) .. cycle;
+  \node[lbl, text=twBlue] at (11.95, 1.54) {$\partial\Omega$ ($\lambda_{\min}=0$)};
+  \node[lbl, text=twBlue] at (8.65, 0.26) {$\Omega$: $M_{\mathrm{FP}}(A) \succ 0$};
 
-  \fill[twZincInk] (8.65, 0.78) circle (1.8pt) node[below left, lbl] {$0$};
-  \fill[twEmerald] (8.35, 1.07) circle (1.8pt) node[above, lbl, text=twEmerald] {$A_1$};
-  \fill[twEmerald] (10.30, 1.18) circle (1.8pt) node[above, lbl, text=twEmerald] {$A_2$};
-  \draw[thick, draw=twEmerald] (8.35, 1.07) -- (10.30, 1.18);
+  \fill[twZincInk] (8.45, 0.74) circle (1.8pt) node[below left, lbl] {$0$};
+  \fill[twEmerald] (8.15, 1.00) circle (1.8pt) node[above, lbl, text=twEmerald] {$A_1$};
+  \fill[twEmerald] (10.05, 1.10) circle (1.8pt) node[above, lbl, text=twEmerald] {$A_2$};
+  \draw[thick, draw=twEmerald] (8.15, 1.00) -- (10.05, 1.10);
 
-  \draw[arr, draw=twPink] (8.65, 0.78) -- (12.95, 0.42);
-  \fill[twPink] (11.53, 0.54) circle (2.0pt) node[above right, lbl, text=twPink] {$\alpha_* A$};
-  \node[lbl, text=twPink, align=center] at (12.85, -0.02) {$\alpha > \alpha_*$\\(indefinite)};
-  \node[lbl, text=twZinc] at (10.45, -0.48) {Affine $M_{\mathrm{FP}}(A)=L+K(A)$ $\Rightarrow$ $\Omega$ strictly convex};
+  \draw[arr, draw=twPink] (8.45, 0.74) -- (12.60, 0.40);
+  \fill[twPink] (11.23, 0.51) circle (2.0pt) node[above right, lbl, text=twPink] {$\alpha_* A$};
+  \node[lbl, text=twPink, align=center] at (12.50, -0.02) {$\alpha > \alpha_*$\\(indefinite)};
+  \node[lbl, text=twZinc] at (10.15, -0.45) {Affine $M_{\mathrm{FP}}(A)=L+K(A)$ $\Rightarrow$ $\Omega$ convex};
 \end{tikzpicture}
-\caption{(a) Kugo--Ojima quartet homotopy removing indefinite-metric states from $H^0(Q_B)$. (b) Convexity of the Landau-gauge first Gribov region $\Omega$ and unique horizon crossing $\alpha_* A \in \partial\Omega$.}
+\caption{(a) Kugo--Ojima quartet homotopy removing indefinite-metric states from $H^0(Q_B)$. (b) Convexity of the Landau-gauge first Gribov region $\Omega$ and ray crossing $\alpha_* A$ into the indefinite exterior.}
 \label{fig:brst-gribov}
 \end{figure}
 
 \begin{theorem}[Cohomology and Gribov Convexity]
 \label{thm:brst-cohomology-st}
-Let $T_{\nu\rho}(k) = k^2\eta_{\nu\rho} - k_\nu k_\rho$ be the transverse inverse gluon propagator and $V_{\mu\nu\rho}(k_1, k_2, k_3)$ the Yang--Mills three-gluon Lorentz tensor.
+Let $T_{\nu\rho}(k) = k^2\eta_{\nu\rho} - k_\nu k_\rho$ and $V_{\mu\nu\rho}(k_1, k_2, k_3) = \eta_{\mu\nu}(k_1 - k_2)_\rho + \eta_{\nu\rho}(k_2 - k_3)_\mu + \eta_{\rho\mu}(k_3 - k_1)_\nu$.
 \begin{enumerate}
-\item The $7\times 7$ Krein operators obey $\eta^T = \eta$, $\eta^2 = I$, $Q_B^2 = 0$, $Q_B^T\eta = \eta Q_B$, $\{Q_B, K\} = P_{\mathrm{quartet}}$, and $P_{\mathrm{phys}} + P_{\mathrm{quartet}} = I$. Every $v \in \ker Q_B$ obeys $P_{\mathrm{quartet}} v = Q_B(Kv)$, $\langle v|\eta|v\rangle = v_0^2 + v_1^2 + v_2^2 \ge 0$, $\langle v|\eta|v\rangle = 0 \Leftrightarrow v \in \im Q_B$, and $\langle v+Q_B w|\eta|v+Q_B w\rangle = \langle v|\eta|v\rangle$. The timelike mode $|L\rangle - |S\rangle$ has norm $-2$ and is excluded from $\ker Q_B$.
-\item For any antisymmetric $f_{ab}^e$, $G(\alpha) = \sum_a \alpha^a A_a$, and $\delta_\alpha G(\beta) = \sum_{a,b}\alpha^a\beta^b \delta_a A_b$, bilinear Lie-bracket consistency $\delta_\alpha G(\beta) - \delta_\beta G(\alpha) = G([\alpha,\beta])$ ($\forall\alpha,\beta$), component consistency $\delta_a A_b - \delta_b A_a = \sum_e f_{ab}^e A_e$, and Chevalley--Eilenberg BRST closure $s(\sum_a c^a A_a) = 0$ in $\Lambda(\mathbb{R}^d)$ are mutually equivalent.
-\item For all conserved momenta $k_1 + k_2 + k_3 = 0$, the tree-level non-Abelian Slavnov--Taylor identity holds:
+\item On $\mathbb{R}^7$ with $Q_B|L\rangle = |c\rangle$, $Q_B|\bar c\rangle = |S\rangle$, $K|c\rangle = |L\rangle$, $K|S\rangle = |\bar c\rangle$, we have $\eta^T = \eta$, $\eta^2 = I$, $Q_B^2 = 0$, $Q_B^T\eta = \eta Q_B$, $\{Q_B, K\} = P_{\mathrm{quartet}}$, and $P_{\mathrm{phys}} + P_{\mathrm{quartet}} = I$. Every $v \in \ker Q_B$ obeys $P_{\mathrm{quartet}} v = Q_B(Kv)$, $\langle v|\eta|v\rangle = v_0^2 + v_1^2 + v_2^2 \ge 0$, $\langle v|\eta|v\rangle = 0 \Leftrightarrow v \in \im Q_B$, and $\langle v+Q_B w|\eta|v+Q_B w\rangle = \langle v|\eta|v\rangle$, while $|L\rangle - |S\rangle$ has norm $-2$ and lies outside $\ker Q_B$.
+\item For antisymmetric $f_{ab}^e$, $G(\alpha) = \sum_a \alpha^a A_a$, and $\delta_\alpha G(\beta) = \sum_{a,b}\alpha^a\beta^b \delta_a A_b$, $\delta_\alpha G(\beta) - \delta_\beta G(\alpha) = G([\alpha,\beta])$ ($\forall\alpha,\beta$), $\delta_a A_b - \delta_b A_a = \sum_e f_{ab}^e A_e$, and Chevalley--Eilenberg BRST closure $s(\sum_a c^a A_a) = 0$ in $\Lambda(\mathbb{R}^d)$ are mutually equivalent.
+\item For conserved momenta $k_1 + k_2 + k_3 = 0$, the tree-level non-Abelian Slavnov--Taylor identity holds:
 \begin{equation}
 \label{eq:st-3gluon}
 k_1^\mu\bigl(f^{abc} V_{\mu\nu\rho}(k_1, k_2, k_3)\bigr) = f^{abc}\bigl(T_{\nu\rho}(k_3) - T_{\nu\rho}(k_2)\bigr),
 \qquad
 k^\rho T_{\nu\rho}(k) = 0.
 \end{equation}
-\item For $0 < M_W < E$ and $p = \sqrt{E^2 - M_W^2}$, the longitudinal polarization decomposes as $\varepsilon_L = k/M_W + v_{\mathrm{rem}}$ with $v_{\mathrm{rem}} = (-M_W/(E+p), 0, 0, M_W/(E+p))$ and $|v_{\mathrm{rem},0}| < M_W/E$, forcing $|\varepsilon_L\cdot M - M_\phi| \le (M_W/E)(|M_0| + |M_3|)$ under $k\cdot M = M_W M_\phi$, and cancelling $O(s^2/M_W^4)$ and $O(s/M_W^2)$ growth in $W_L^+ W_L^- \to W_L^+ W_L^-$ down to $4 M_W^2(m_H^2 - M_W^2)/(v^2(s - m_H^2))$.
-\item For affine $M_{\mathrm{FP}}(A) = L + K(A)$ and $\operatorname{div}(A)$, the first Gribov region $\Omega = \{A : \operatorname{div} A = 0,\; w^T M_{\mathrm{FP}}(A) w > 0\}$ is convex. Whenever $K(\alpha A) = \alpha K(A)$, $w^T L w > 0$, and $w^T K(A) w < 0$, the unique positive crossing $\alpha_* = -(w^T L w)/(w^T K(A) w)$ yields a zero mode of $M_{\mathrm{FP}}(\alpha_* A)$ and indefiniteness for $\alpha > \alpha_*$~\cite{pollard2026repo}.
+\item For $0 < M_W < E$ and $p = \sqrt{E^2 - M_W^2}$, $\varepsilon_L = k/M_W + v_{\mathrm{rem}}$ with $v_{\mathrm{rem}} = (-M_W/(E+p), 0, 0, M_W/(E+p))$ and $|v_{\mathrm{rem},0}| < M_W/E$, forcing $|\varepsilon_L\cdot M - M_\phi| \le (M_W/E)(|M_0| + |M_3|)$ under $k\cdot M = M_W M_\phi$. For $v > 0$ and $s \neq m_H^2$, the $s$-channel longitudinal-minus-Goldstone difference obeys
+\begin{equation}
+\label{eq:goldstone-s-diff}
+\left(\frac{s}{v^2} - \frac{(s - 2M_W^2)^2}{v^2(s - m_H^2)} - \frac{4M_W^2}{v^2}\right)
+- \left(-\frac{m_H^2}{v^2}\frac{s}{s - m_H^2}\right)
+= \frac{4M_W^2(m_H^2 - M_W^2)}{v^2(s - m_H^2)},
+\end{equation}
+distinct from the full tree Standard Model $W_L^+ W_L^-$ versus $\phi^+ \phi^-$ numerical benchmark (Table~\ref{tab:perturbative-audit}).
+\item For affine $M_{\mathrm{FP}}(A) = L + K(A)$, linear $\operatorname{div}(A)$, and nonempty nonzero $W$, the first Gribov region
+\begin{equation}
+\label{eq:gribov-region}
+\Omega = \bigl\{A : \operatorname{div} A = 0,\; \forall w \in W,\; w^T M_{\mathrm{FP}}(A) w > 0\bigr\}
+\end{equation}
+is convex. Whenever $K(\alpha A) = \alpha K(A)$ and fixed $w \in W$ obeys $w^T L w > 0$ and $w^T K(A) w < 0$, $\alpha_* = -(w^T L w)/(w^T K(A) w) > 0$ yields $w^T M_{\mathrm{FP}}(\alpha_* A) w = 0$ and $w^T M_{\mathrm{FP}}(\alpha A) w < 0$ for $\alpha > \alpha_*$, upper-bounding the horizon crossing along $\alpha A$ and giving a null vector at the infimum crossing for symmetric $M_{\mathrm{FP}}$~\cite{pollard2026repo}.
 \end{enumerate}
 \end{theorem}
 
-At one loop in Feynman gauge ($\xi = 1$) on dual $D_4^*$ momenta, gluon plus ghost loops preserve transversality to $2.48 \times 10^{-13}$ with $b_0/C_A = 11/3$, whereas omitting ghosts breaks transversality by $O(1)$ and shifts $b_0/C_A$ to $10/3$. Non-perturbatively on compact lattice groups, Neuberger's $0/0$ theorem~\cite{neuberger1987} shows that summing signed Faddeev--Popov determinants across all Gribov copies yields $Z_{\mathrm{BRST}} = 0$, separating perturbative BRST quantization from non-perturbative lattice gauge dynamics. To track how ultraviolet gauge fields produce infrared composite hadrons, we turn to bound states, renormalization-group flows, and anomalies.
+At one loop in Feynman gauge ($\xi = 1$) on dual four-dimensional $D_4^*$ root-lattice momenta, gluon plus ghost loops preserve transversality to $2.48 \times 10^{-13}$ with $b_0/C_A = 11/3$, whereas omitting ghosts breaks transversality by $O(1)$ and shifts $b_0/C_A$ to $10/3$. On compact lattice groups, Neuberger's $0/0$ theorem~\cite{neuberger1987} sums signed Faddeev--Popov determinants across Gribov copies to $Z_{\mathrm{BRST}} = 0$, separating perturbative BRST quantization from lattice gauge dynamics. Linking ultraviolet gauge fields to infrared hadrons requires bound-state equations, renormalization flows, and anomalies.

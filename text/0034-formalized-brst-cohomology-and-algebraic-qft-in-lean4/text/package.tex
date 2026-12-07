@@ -46,7 +46,7 @@
 }
 
 \usepackage{etoolbox}
-\apptocmd{\thebibliography}{\footnotesize\setlength{\itemsep}{0.3pt plus 0.1pt}\interlinepenalty=10000}{}{}
+\apptocmd{\thebibliography}{\footnotesize\setlength{\parskip}{0pt}\setlength{\itemsep}{1.0pt plus 0.2pt}\interlinepenalty=10000}{}{}
 \frenchspacing
 
 \definecolor{twViolet}{HTML}{6D28D9}
@@ -88,15 +88,15 @@
 }
 
 \apptocmd{\normalsize}{%
-  \setlength{\abovedisplayskip}{6.0pt plus 1.5pt minus 1.5pt}%
-  \setlength{\belowdisplayskip}{6.0pt plus 1.5pt minus 1.5pt}%
-  \setlength{\abovedisplayshortskip}{4.0pt plus 1.2pt minus 1.2pt}%
-  \setlength{\belowdisplayshortskip}{5.5pt plus 1.2pt minus 1.2pt}%
+  \setlength{\abovedisplayskip}{5.0pt plus 1.2pt minus 1.2pt}%
+  \setlength{\belowdisplayskip}{5.0pt plus 1.2pt minus 1.2pt}%
+  \setlength{\abovedisplayshortskip}{3.5pt plus 1.0pt minus 1.0pt}%
+  \setlength{\belowdisplayshortskip}{4.5pt plus 1.0pt minus 1.0pt}%
 }{}{}
 \setlength{\lineskiplimit}{-1pt}
-\setlist[itemize]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=0.8pt,leftmargin=1.4em}
-\setlist[enumerate]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=0.8pt,leftmargin=1.6em}
-\renewcommand{\arraystretch}{1.08}
+\setlist[itemize]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=0.5pt,leftmargin=1.4em}
+\setlist[enumerate]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=0.5pt,leftmargin=1.6em}
+\renewcommand{\arraystretch}{1.04}
 \setlength{\tabcolsep}{5.5pt}
 
 \titleformat{\section}{\large\bfseries\boldmath}{\thesection.}{0.5em}{}

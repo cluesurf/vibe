@@ -1,41 +1,45 @@
 \section{Open Problems}
 \label{sec:open-problems}
 
-Every formal theorem in Sections~\ref{sec:scattering}--\ref{sec:symmetries} operates inside an explicit algebraic, real-analytic, or finite-dimensional operator domain verified by the Lean~4 kernel without unproved axioms~\cite{pollard2026repo}. Table~\ref{tab:scope-map} pairs each certified pillar with its exact scope and the open infinite-dimensional continuum problems that remain strictly beyond finite-dimensional algebra.
+Every formal theorem in Sections~\ref{sec:scattering}--\ref{sec:symmetries} operates inside an explicit algebraic, real-analytic, or finite-dimensional operator domain verified by the Lean~4 kernel without \code{sorry}, \code{native\_decide}, or custom axioms~\cite{pollard2026repo}. Table~\ref{tab:scope-map} pairs each certified pillar with its exact scope and the open infinite-dimensional continuum problems that remain strictly beyond finite-dimensional algebra.
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
 \caption{Verification map separating Lean~4 theorems and deterministic numerical audits from open infinite-dimensional continuum boundaries~\cite{pollard2026repo}.}
 \label{tab:scope-map}
 \footnotesize
-\setlength{\tabcolsep}{4.0pt}
-\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
 \toprule
-Pillar & Verification & Certified Domain & Open Continuum Boundary \\
+Pillar (Theorems) & Audit & Certified Domain & Open Continuum Boundary \\
 \midrule
-Theorems~\ref{thm:rsp-unitarity}--\ref{thm:rsp-positivity-soft} (Scattering) & Lean~4 + num. & $M_n(\mathbb{C})$, $\mathbb{R}$, $\mathbb{R}^{1,3}$ & Non-perturbative continuum 4D $S$-matrix, all-orders QCD collinear KLN \\
-Theorems~\ref{thm:brst-nilpotency}--\ref{thm:brst-cohomology-st} (BRST) & Lean~4 + num. & $\Lambda(\mathbb{R}^n)$, $\mathfrak{su}(3)$, $\mathbb{R}^7$ & All-loop Slavnov--Taylor renormalization, Neuberger $0/0$ lattice BRST \\
-Theorems~\ref{thm:bota-bse-rg}--\ref{thm:bota-anomalies} (Flows) & Lean~4 + num. & $\mathbb{R}$, $M_d(\mathbb{R})$, $N_c{=}3$ & Crossed-box BSE, 3+1D QCD hadronization, continuum Yang--Mills gap \\
-Theorems~\ref{thm:aqft-net-modular}--\ref{thm:aqft-wigner-gelfand} (Nets) & Lean~4 + num. & $M_d(\mathbb{C})$, $\Phi_{\pm s}$, $\mathfrak{so}(3,1)$ & Continuum interacting Wightman/OS QFT, hyperfinite Type~$\mathrm{III}_1$ factors \\
-Theorems~\ref{thm:gsdc-oneform-hopf}--\ref{thm:gsdc-double-copy-topo} (Symmetries) & Lean~4 + num. & $\mathbb{Z}_3$, $\mathbb{R}[G]$, $\mathbb{C}^2$, $S^2$ & Planar $\mathcal{N}=4$ loop amplituhedron, 4D QCD positive-axis renormalons \\
+Scattering (\ref{thm:rsp-unitarity}--\ref{thm:rsp-positivity-soft}) & Lean + num. & $M_n(\mathbb{C}), \mathbb{R}, \mathbb{R}^{1,3}$ & Continuum 4D $S$-matrix, all-orders QCD KLN \\
+\addlinespace[1.5pt]
+BRST (\ref{thm:brst-nilpotency}--\ref{thm:brst-cohomology-st}) & Lean + num. & $\Lambda(\mathbb{R}^n), \mathfrak{su}(3), \mathbb{R}^7$ & All-loop ST renormalization, lattice $0/0$ BRST \\
+\addlinespace[1.5pt]
+Flows (\ref{thm:bota-bse-rg}--\ref{thm:bota-anomalies}) & Lean + num. & $\mathbb{R}, M_d(\mathbb{R}), N_c{=}3$ & Crossed-box BSE, 3+1D hadronization, YM gap \\
+\addlinespace[1.5pt]
+Nets (\ref{thm:aqft-net-modular}--\ref{thm:aqft-wigner-gelfand}) & Lean + num. & $M_d(\mathbb{C}), \Phi_{\pm s}, \mathfrak{so}(3,1)$ & Interacting Wightman/OS QFT, Type~$\mathrm{III}_1$ factors \\
+\addlinespace[1.5pt]
+Symmetries (\ref{thm:gsdc-oneform-hopf}--\ref{thm:gsdc-topology}) & Lean + num. & $\mathbb{Z}_3, \mathbb{R}[G], \mathbb{C}^2, S^2$ & Loop amplituhedron, 4D QCD renormalons \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{1. Continuum interacting four-dimensional reconstruction.}
-Constructing a non-trivial interacting four-dimensional Minkowski quantum field theory satisfying the full Wightman or Osterwalder--Schrader axioms together with continuum Haag--Ruelle asymptotic completeness remains open beyond the finite-volume causal nets, GNS quotients, and finite-dimensional M\o ller wave isometries certified in Theorems~\ref{thm:rsp-unitarity}, \ref{thm:aqft-net-modular}, and~\ref{thm:aqft-wigner-gelfand}.
+Constructing a non-trivial interacting 4D Minkowski QFT obeying the Wightman or Osterwalder--Schrader axioms and continuum Haag--Ruelle completeness remains open beyond Theorems~\ref{thm:rsp-unitarity}, \ref{thm:aqft-net-modular}, and~\ref{thm:aqft-wigner-gelfand}.
 
 \paragraph{2. Infinite-dimensional hyperfinite Type~$\mathrm{III}_1$ factors.}
-Removing the ultraviolet cutoff to build hyperfinite Type~$\mathrm{III}_1$ factors and characterize interacting modular Hamiltonians (where six-qutrit clusters carry $81.67\%$ nonlocal weight) remains open beyond Theorem~\ref{thm:aqft-net-modular}.
+Removing the UV cutoff to build hyperfinite Type~$\mathrm{III}_1$ factors and characterize interacting modular Hamiltonians (with dominant six-qutrit nonlocal weight in Table~\ref{tab:aqft-symmetries-audit}) remains open beyond Theorem~\ref{thm:aqft-net-modular}.
 
-\paragraph{3. Non-perturbative continuum Yang--Mills mass gap and lattice BRST.}
-Controlling Slavnov--Taylor renormalization to all loop orders, resolving Neuberger's $0/0$ lattice BRST cancellation~\cite{neuberger1987} without losing manifest locality, and proving an unconditional continuum $a \to 0^+$ four-dimensional Yang--Mills mass gap remain open beyond Theorems~\ref{thm:brst-nilpotency}, \ref{thm:brst-cohomology-st}, and~\ref{thm:gsdc-oneform-hopf}.
+\paragraph{3. Continuum Yang--Mills mass gap.}
+Controlling all-loop Slavnov--Taylor renormalization, resolving Neuberger's $0/0$ lattice BRST cancellation~\cite{neuberger1987} locally, and proving a continuum $a \to 0^+$ 4D Yang--Mills mass gap remain open beyond Theorems~\ref{thm:brst-nilpotency}, \ref{thm:brst-cohomology-st}, and~\ref{thm:gsdc-oneform-hopf}.
 
-\paragraph{4. Beyond-rainbow bound states, jet hadronization, and four-dimensional renormalons.}
-Extending bound-state proofs beyond rainbow-ladder truncations, deriving 3+1D QCD jet hadronization beyond the 1+1D Lund baseline, and resolving positive-axis four-dimensional QCD renormalons beyond the 1D Borel--Pad\'e baseline remain open.
+\paragraph{4. Beyond-rainbow non-perturbative dynamics.}
+Extending bound states beyond rainbow-ladder truncations, deriving 3+1D QCD hadronization beyond the 1+1D Lund baseline, and resolving 4D QCD positive-axis renormalons beyond 1D Borel--Pad\'e remain open.
 
-\paragraph{5. Loop-level positive geometries and non-amenable thermalization.}
-Formalizing multi-loop positive geometries beyond tree-level $\mathrm{Gr}_+(2,5)$ and characterizing local equilibration versus ballistic escape on non-amenable hyperbolic graphs (Section~\ref{subsec:particles}) remain open.
+\paragraph{5. Multi-loop positive geometries.}
+Formalizing loop positive geometries beyond tree-level $\mathrm{Gr}_+(2,5)$ and characterizing equilibration versus ballistic escape on non-amenable hyperbolic graphs (Section~\ref{subsec:particles}) remain open.
 
 \paragraph{Acknowledgments.}
-Claude Opus~5.5 assisted with exploratory modeling, experiments, and initial Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 expansion, constructive analyses, adversarial audits, remediation, and revision. The author takes full responsibility for all claims and any remaining errors.
+Claude Opus~5.5 assisted with exploratory modeling, experiments, and initial Lean~4 proofs, and Gemini~4 Neon assisted with Lean~4 expansion, constructive analyses, adversarial audits, remediation, and revision. The author takes full responsibility for all claims.

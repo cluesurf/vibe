@@ -1,12 +1,12 @@
 \section{Architectures}
 \label{sec:architectures}
 
-Pairing stretch-$1$ Cartier--Foata trees with Potter bit-slice associative planes~\cite{potter1992} and $D_4$ systolic lanes yields a general-purpose architecture ($\mathrm{CF\text{-}SIMD}$) ranking first across ten $\{3,4,3,4\}$ computational models, while specialized quantum, combinator, factor-graph, tensor, and local-QCA models retain clear domain advantages.
+Pairing stretch-$1$ Cartier--Foata trees with Potter bit-slice associative planes~\cite{potter1992} and $D_4$ systolic lanes yields a general-purpose architecture ($\mathrm{CF\text{-}SIMD}$) ranking first across ten $\{3,4,3,4\}$ models, while quantum, combinator, factor-graph, tensor, and local quantum cellular automaton (QCA) models hold domain advantages.
 
 \subsection{Model Ranking}
 \label{subsec:model-ranking}
 
-Three mechanisms separate general-purpose architectures from formal universality witnesses on $\{3,4,3,4\}$: exponential volume ($C_D \ge 18^D$) eliminating tree stretch, binary versus unary integer coding ($k$ bits vs.\ $2^k$ ray steps), and prefix addressing versus stencil-only locality. At $N = 1{,}024$ records ($\log_2 N = 10$, bitonic depth $55$) and $b = 16$-bit keys ($2^b = 65{,}536$), six metrics (random-access latency $L_{\mathrm{ram}}$, parallel sort depth $D_{\mathrm{sort}}$, tree dilation $\delta_{\mathrm{tree}}$, associative search $S_{\mathrm{assoc}}$, reversibility overhead $R_{\mathrm{rev}}$, and coverage $g \in [0, 1]$) combine into a $0$--$100$ score:
+Three mechanisms separate general-purpose architectures from halting witnesses on $\{3,4,3,4\}$: exponential volume ($C_D \ge 18^D$), binary vs.\ unary coding ($k$ bits vs.\ $2^k$ steps), and prefix addressing vs.\ stencil locality. Table~\ref{tab:model-ranking} evaluates analytical complexity estimates at $N = 1{,}024$ records ($\log_2 N = 10$, bitonic depth $55$) and $b = 16$-bit keys ($2^b = 65{,}536$) under an explicit weighted rubric rather than hardware measurements, combining random-access latency $L_{\mathrm{ram}}$, sort depth $D_{\mathrm{sort}}$, tree dilation $\delta_{\mathrm{tree}}$, associative search $S_{\mathrm{assoc}}$, reversibility overhead $R_{\mathrm{rev}}$, and workload generality $g \in [0, 1]$ (coverage of data structures, associative search, and parallel reductions):
 \begin{equation}
 \label{eq:model-score}
 \mathrm{Score}
@@ -22,34 +22,34 @@ Three mechanisms separate general-purpose architectures from formal universality
 \label{thm:arch-foundations}
 Over any linear order $\alpha$ with decidable equality and any $m, k, L, D \in \mathbb{N}$:
 \begin{enumerate}
-\item Every valid structural min-heap obeys root optimality ($v \le x$ for all members $x$), and skew-heap $\operatorname{merge}$, $\operatorname{insert}$, and $\operatorname{extractMin}$ preserve the min-heap invariant, node count, and exact multiset counts.
+\item Every valid structural min-heap obeys root optimality ($v \le x$ for all members $x$), and skew-heap $\operatorname{merge}$, $\operatorname{insert}$, and $\operatorname{extractMin}$ preserve the min-heap invariant, size, and multiset counts.
 \item Compare-exchange obeys $\min(a, b) \le \max(a, b)$ and $\min(a, b) + \max(a, b) = a + b$. On any $0/1$ bitonic sequence $s : \{0, \dots, 2m - 1\} \to \{0, 1\}$, Batcher's half-cleaner~\cite{batcher1968} outputs $\mathrm{lo}_i = s_i \wedge s_{i+m}$ and $\mathrm{hi}_i = s_i \vee s_{i+m}$ with at least one constant half, clean split ($\mathrm{lo}_i \le \mathrm{hi}_j$), bitonic halves, and per-pair $1$-bit conservation.
 \item Asymptotic separations hold unconditionally: $(2D + 1)^d < 18^D \le C_D$ ($d \in \{2, 3, 4\}$, $D \ge d - 1$), $k < 2^k$ (all $k$), $k^2 < 2^k$ ($k \ge 5$), and $L(L + 1)/2 < 2^L$ ($L \ge 5$)~\cite{pollard2026repo}.
 \end{enumerate}
 \end{theorem}
 
-Table~\ref{tab:model-ranking} ranks all ten architectures by~\eqref{eq:model-score}. $\mathrm{CF\text{-}SIMD}$ leads ($71.32$) by uniting stretch-$1.000$ trees, $O(b)$ bit-slice search, and $3\times$ $D_4$ systolic reuse, while $\#10$ (unary Minsky counters, $13.82$) is purely a halting witness incurring a $6{,}553\times$ RAM slowdown at $k = 16$. For $\#2$, $1.8\times$ tracks single-shot logical cycle overhead (distinct from spatial $2d^2$ QEC qubits) within strict $\mathrm{BQP}$ bounds. Specialized models win their target domains: $\#2$ on QSVT and quantum simulation, $\#3$ on lock-free lambda reduction, $\#4$ on half-girth belief propagation and LDPC decoding, $\#5$ on erasure-resilient multiscale tensor memory ($[[24, 1, 8]]_3$), and $\#6$ on local wavefields and lattice gauge stencils ($1.0\times$ reversibility, $O(a^4)$ isotropy).
+Table~\ref{tab:model-ranking} ranks all ten architectures by~\eqref{eq:model-score}. $\mathrm{CF\text{-}SIMD}$ leads ($71.32$) via stretch-$1.000$ trees, $O(b)$ bit-slice search, and $3\times$ $D_4$ systolic reuse, while $\#10$ (unary Minsky counters, $13.82$) is a halting witness with a $6{,}554\times$ RAM slowdown at $k = 16$. For $\#2$, $1.8\times$ tracks single-shot logical cycle overhead (distinct from spatial $2d^2$ quantum error correction (QEC) qubits) inside bounded-error quantum polynomial-time ($\mathrm{BQP}$) bounds. Specialized models lead their niches: $\#2$ on quantum singular value transformation (QSVT) and simulation, $\#3$ on lock-free lambda reduction, $\#4$ on half-girth low-density parity-check (LDPC) decoding, $\#5$ on erasure-resilient tensor memory ($[[24, 1, 8]]_3$), and $\#6$ on wavefields and gauge stencils ($1.0\times$ reversibility, fourth-order $O(a^4)$ lattice-spacing isotropy).
 
 \begin{table}[tb]
 \centering
-\caption{Quantitative ranking of ten $\{3,4,3,4\}$ architectures at $N = 1{,}024$ records and $b = 16$-bit keys via~\eqref{eq:model-score}~\cite{pollard2026repo}.}
+\caption{Analytical complexity ranking of ten $\{3,4,3,4\}$ architectures at $N = 1{,}024$ records and $b = 16$-bit keys via the weighted rubric~\eqref{eq:model-score}~\cite{pollard2026repo}.}
 \label{tab:model-ranking}
 \footnotesize
-\setlength{\tabcolsep}{3.4pt}
-\begin{tabularx}{\textwidth}{@{}cXrrrrrr@{}}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\textwidth}{@{}cXrrrrrrr@{}}
 \toprule
-Rank & Architecture Model & $L_{\mathrm{ram}}$ & $D_{\mathrm{sort}}$ & $\delta_{\mathrm{tree}}$ & $S_{\mathrm{assoc}}$ & $R_{\mathrm{rev}}$ & Score \\
+Rank & Architecture Model & $L_{\mathrm{ram}}$ & $D_{\mathrm{sort}}$ & $\delta_{\mathrm{tree}}$ & $S_{\mathrm{assoc}}$ & $R_{\mathrm{rev}}$ & $g$ & Score \\
 \midrule
-$\#1$ & $\mathrm{CF\text{-}SIMD}$ (Cartier--Foata + Assoc.\ / $D_4$) & $10$ & $16$ & $1.00$ & $16$ & $1.2\times$ & $71.32$ \\
-$\#2$ & Ternary $\mathbb{Z}[\zeta_9]$ QSVT + $\{3,4,3,4\}$ qRAM & $10$ & $55$ & $1.00$ & $32$ & $1.8\times$ & $63.73$ \\
-$\#3$ & Hyperbolic Interaction Combinators ($\langle S_6 \rangle$) & $14$ & $110$ & $1.25$ & $128$ & $1.5\times$ & $58.43$ \\
-$\#4$ & High-Girth Bethe / Factor Graphs & $12$ & $165$ & $1.50$ & $96$ & $2.0\times$ & $51.39$ \\
-$\#5$ & Isometric Holographic MERA / Tree Tensor Nets & $20$ & $220$ & $1.30$ & $160$ & $2.4\times$ & $49.84$ \\
-$\#6$ & Partitioned Cellular Automaton ($24$-Port QCA) & $35$ & $512$ & $2.20$ & $512$ & $1.0\times$ & $44.10$ \\
-$\#7$ & Reversible Billiard-Ball / Fredkin--Toffoli Logic & $64$ & $1{,}024$ & $3.50$ & $1{,}024$ & $4.0\times$ & $34.75$ \\
-$\#8$ & $1\mathrm{D}$ Tape Reversible Turing Machine (Bennett) & $1{,}024$ & $10{,}240$ & $102.00$ & $16{,}384$ & $58.0\times$ & $21.11$ \\
-$\#9$ & Tag Systems / Post Canonical String Rewriting & $4{,}096$ & $1{,}048{,}576$ & $1{,}024.00$ & $1{,}048{,}576$ & $16.0\times$ & $17.76$ \\
-$\#10$ & $3$-Counter Minsky Machine (Unary Rays) & $65{,}536$ & $1{,}048{,}576$ & $65{,}536.00$ & $65{,}536$ & $65{,}536.0\times$ & $13.82$ \\
+$\#1$ & $\mathrm{CF\text{-}SIMD}$ (Cartier--Foata + Assoc.\ / $D_4$) & $10$ & $16$ & $1.00$ & $16$ & $1.2\times$ & $1.00$ & $71.32$ \\
+$\#2$ & Ternary $\mathbb{Z}[\zeta_9]$ QSVT + $\{3,4,3,4\}$ qRAM & $10$ & $55$ & $1.00$ & $32$ & $1.8\times$ & $0.72$ & $63.73$ \\
+$\#3$ & Hyperbolic Interaction Combinators ($\langle S_6 \rangle$) & $14$ & $110$ & $1.25$ & $128$ & $1.5\times$ & $0.78$ & $58.43$ \\
+$\#4$ & High-Girth Bethe / Factor Graphs & $12$ & $165$ & $1.50$ & $96$ & $2.0\times$ & $0.45$ & $51.39$ \\
+$\#5$ & Isometric Holographic MERA / Tree Tensor Nets & $20$ & $220$ & $1.30$ & $160$ & $2.4\times$ & $0.35$ & $49.84$ \\
+$\#6$ & Partitioned Cellular Automaton ($24$-Port QCA) & $35$ & $512$ & $2.20$ & $512$ & $1.0\times$ & $0.30$ & $44.10$ \\
+$\#7$ & Reversible Billiard-Ball / Fredkin--Toffoli Logic & $64$ & $1{,}024$ & $3.50$ & $1{,}024$ & $4.0\times$ & $0.25$ & $34.75$ \\
+$\#8$ & $1\mathrm{D}$ Tape Reversible Turing Machine (Bennett) & $1{,}024$ & $10{,}240$ & $102.00$ & $16{,}384$ & $58.0\times$ & $0.15$ & $21.11$ \\
+$\#9$ & Tag Systems / Post Canonical String Rewriting & $4{,}096$ & $1{,}048{,}576$ & $1{,}024.00$ & $1{,}048{,}576$ & $16.0\times$ & $0.08$ & $17.76$ \\
+$\#10$ & $3$-Counter Minsky Machine (Unary Rays) & $65{,}536$ & $1{,}048{,}576$ & $65{,}536$ & $65{,}536$ & $65{,}536\times$ & $0.02$ & $13.82$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -57,6 +57,6 @@ $\#10$ & $3$-Counter Minsky Machine (Unary Rays) & $65{,}536$ & $1{,}048{,}576$ 
 \subsection{Runtime Primitives}
 \label{subsec:runtime-primitives}
 
-All six foundational data structures are verified deterministically in the $\mathrm{CF\text{-}SIMD}$ simulator with $100\%$ functional parity and live $W(\Gamma_{24})$ hop accounting~\cite{pollard2026repo}: geodesic deques ($\{2, 21\}^*$), stretch-$1.000$ binary and ternary trees on $I_0 \setminus L$, collision-free Cartier--Foata tries paired with $b$-pass Potter bit-slice CAM, $1$-hop binary and ternary min-heaps with exact extraction depth, Batcher bitonic sort (depth $\tfrac{1}{2}\log_2 N(\log_2 N + 1)$) paired with $16$-pass associative radix sort ($0$ inversions across $16$ input classes), and zero-table wavefront BFS on $B_2$ and $G_{640,D_5}$.
+All six base data structures pass deterministic verification in the $\mathrm{CF\text{-}SIMD}$ simulator with live $W(\Gamma_{24})$ hop accounting~\cite{pollard2026repo}: geodesic deques ($\{2, 21\}^*$), stretch-$1.000$ trees on $I_0 \setminus L$, Cartier--Foata tries with $b$-pass Potter bit-slice content-addressable memory (CAM), $1$-hop binary and ternary min-heaps, Batcher bitonic sort (depth $\tfrac{1}{2}\log_2 N(\log_2 N + 1)$) with $16$-pass associative radix sort ($0$ inversions), and wavefront BFS (zero-table on $B_2$ and shared-table Cayley stepping on $G_{640,D_5}$).
 
-Four composed programs match reference algorithms exactly: a $48 \times 160$ equi-join ($12$ CAM passes, stretch $1.000$), $N = 256$ sort ($16$ radix passes vs.\ $36$ bitonic stages), $64$-vertex Dijkstra ($399$ ternary-heap hops matching Bellman--Ford), and a $126$-key range/LCA workload ($797$ hops, depth $6$, stretch $1.000$). All seven perturbed-computation mutants (bitonic, heap, Dijkstra, alternation, CAM slice, $\mathbb{Z}^2$, and rank) fail deterministically.
+Four composed programs match reference algorithms: a $48 \times 160$ equi-join ($12$ CAM passes), an $N = 256$ sort ($16$ radix passes vs.\ $36$ bitonic stages), $64$-vertex Dijkstra ($399$ ternary-heap hops matching Bellman--Ford), and a $126$-key range/LCA workload at stretch $1.000$. Seven deterministic falsification perturbations, each breaking one invariant across sorting, heaps, shortest paths, alternation, CAM slicing, $\mathbb{Z}^2$ packing, or ranking, fail verification.

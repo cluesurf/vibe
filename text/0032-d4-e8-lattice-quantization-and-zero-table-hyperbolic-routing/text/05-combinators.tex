@@ -6,9 +6,9 @@ Expressing Lafont's interaction combinators on an explicit half-edge port map yi
 \subsection{Port Confluence}
 \label{subsec:port-confluence}
 
-Lafont's interaction combinators~\cite{lafont1997} rewrite graphs of constructors $\mathrm{CON}$ (arity $2$), duplicators $\mathrm{DUP}$ (arity $2$), and erasers $\mathrm{ERA}$ (arity $0$). Each cell carries one principal port ($\mathrm{slot} = 0$) and $\operatorname{arity}(c)$ auxiliary ports ($\mathrm{slot} \in \{1, 2\}$), and two cells meeting principal-to-principal form an active pair governed by six symmetric local rules: like-pair annihilation ($\mathrm{CON}$--$\mathrm{CON}$, $\mathrm{DUP}$--$\mathrm{DUP}$), cross-wired commutation ($\mathrm{CON}$--$\mathrm{DUP}$), eraser splitting ($\mathrm{ERA}$--$\mathrm{CON}$, $\mathrm{ERA}$--$\mathrm{DUP}$), and vacuum cancellation ($\mathrm{ERA}$--$\mathrm{ERA}$).
+Lafont's interaction combinators~\cite{lafont1997} rewrite graphs of constructors $\mathrm{CON}$ (arity $2$), duplicators $\mathrm{DUP}$ (arity $2$), and erasers $\mathrm{ERA}$ (arity $0$). Each cell has one principal port ($\mathrm{slot} = 0$) and $\operatorname{arity}(c)$ auxiliary ports ($\mathrm{slot} \in \{1, 2\}$). Two cells meeting principal-to-principal form an active pair under six symmetric rules: annihilation ($\mathrm{CON}$--$\mathrm{CON}$, $\mathrm{DUP}$--$\mathrm{DUP}$), commutation ($\mathrm{CON}$--$\mathrm{DUP}$), splitting ($\mathrm{ERA}$--$\mathrm{CON}$, $\mathrm{ERA}$--$\mathrm{DUP}$), and cancellation ($\mathrm{ERA}$--$\mathrm{ERA}$).
 
-Vertex disjointness alone does not cover active pairs sharing direct auxiliary wires, where one rewrite mutates a port read by the second. Modeling the net as an irreflexive port involution $w : P \to P$ ($w(w(p)) = p$, $w(p) \neq p$, $P = \alpha \times \{0, 1, 2\}$) handles shared wires and loops directly via half-edge contraction
+Vertex disjointness alone misses active pairs sharing auxiliary wires, where one rewrite mutates a port read by the second. Modeling the net as an irreflexive port involution $w : P \to P$ ($w(w(p)) = p$, $w(p) \neq p$, $P = \alpha \times \{0, 1, 2\}$) handles shared wires and loops directly via half-edge contraction:
 \begin{equation}
 \label{eq:splice}
 \operatorname{splice}(w, a, b)(p) =
@@ -33,27 +33,32 @@ Let $\operatorname{interact}(a, b)$ be the $9$-entry Lafont table and $w : P \to
 =
 \operatorname{splice}\bigl(\operatorname{splice}(w, a_2, b_2), a_1, b_1\bigr).
 \end{equation}
-\item Disjoint $\operatorname{spliceList}$ steps commute in one step. Hence port-level annihilation $\operatorname{ann}(w, u, v) = \operatorname{splice}(\operatorname{splice}(w, (u, 1), (v, 1)), (u, 2), (v, 2))$ commutes identically in one step on any two distinct active pairs regardless of shared auxiliary wires~\cite{pollard2026repo}.
+\item Disjoint $\operatorname{spliceList}$ steps commute in one step. Hence port-level annihilation,
+\begin{equation}
+\label{eq:port-ann}
+\operatorname{ann}(w, u, v) = \operatorname{splice}\!\bigl(\operatorname{splice}(w, (u, 1), (v, 1)), (u, 2), (v, 2)\bigr),
+\end{equation}
+commutes in one step on any two distinct active pairs despite shared auxiliary wires~\cite{pollard2026repo}.
 \end{enumerate}
 \end{theorem}
 
-Exhaustive tests confirm that all $4! = 24$ schedules of a four-redex net give byte-identical normal forms, directly wired $\mathrm{CON}$--$\mathrm{DUP}$/$\mathrm{CON}$--$\mathrm{CON}$ and $\mathrm{CON}$--$\mathrm{DUP}$/$\mathrm{ERA}$--$\mathrm{CON}$ pairs commute in one step, a depth-$5$ $\mathrm{DUP}$--$\mathrm{CON}$ cascade fires $31$ commutations across schedules, and a depth-$6$ $\mathrm{ERA}$ tree reduces cleanly via $127$ erasure bits.
+Exhaustive tests confirm all $4! = 24$ schedules of a four-redex net give identical normal forms, directly wired $\mathrm{CON}$--$\mathrm{DUP}$/$\mathrm{CON}$--$\mathrm{CON}$ and $\mathrm{CON}$--$\mathrm{DUP}$/$\mathrm{ERA}$--$\mathrm{CON}$ pairs commute in one step, a depth-$5$ $\mathrm{DUP}$--$\mathrm{CON}$ cascade fires $31$ commutations, and a depth-$6$ $\mathrm{ERA}$ tree emits $127$ erasure bits.
 
 \subsection{Cusp Cooling}
 \label{subsec:cusp-cooling}
 
-Inside $\{3,4,3,4\}$, the six non-commuting downward facets $S_6 = I_0 \setminus L$ generate the free product $\langle S_6 \rangle \cong \mathbb{Z}_2^{*6}$, an isometric $6$-regular tree in $\mathbb{H}^4$. At every node of a static binary tree, one generator leads to the parent, two host children, and three remain free for $1$-hop $\mathrm{ERA}$ export. Exact $O^+(4, 1; \mathbb{Z})$ arithmetic constructs all $2{,}047$ $\mathbb{H}^4$ centers through depth $t = 10$ with $0$ collisions, $2B(c, c) = -2$, and $2B(c_{\mathrm{child}}, c_{\mathrm{parent}}) = -6$. Dynamic $\mathrm{CON}$--$\mathrm{DUP}$ rewrites create $K_{2,2}$ $4$-cycles, which cannot embed at dilation $1$ inside $\langle S_6 \rangle$ (girth $\infty$) and require multi-hop routing or commuting-facet squares ($r_a \cdot r_b = 1$) in full $\{3,4,3,4\}$.
+Inside $\{3,4,3,4\}$, the six non-commuting downward facets $S_6 = I_0 \setminus L$ generate the free product $\langle S_6 \rangle \cong \mathbb{Z}_2^{*6}$, an isometric $6$-regular tree in $\mathbb{H}^4$. At every static binary tree node, one generator leads to the parent, two host children, and three remain free for $1$-hop $\mathrm{ERA}$ export. Exact $O^+(4, 1; \mathbb{Z})$ arithmetic builds all $2{,}047$ centers through $t = 10$ with $0$ collisions, $2B(c, c) = -2$, and $2B(c_{\mathrm{child}}, c_{\mathrm{parent}}) = -6$. Dynamic $\mathrm{CON}$--$\mathrm{DUP}$ rewrites create $K_{2,2}$ $4$-cycles outside $\langle S_6 \rangle$ (girth $\infty$), requiring multi-hop routing or commuting-facet squares ($r_a \cdot r_b = 1$) in full $\{3,4,3,4\}$.
 
-Exporting each $\mathrm{ERA}$ bit one hop outward via the unitary Stinespring swap $U_{\mathrm{swap}}(\rho_{\mathrm{sys}} \otimes |0\rangle\langle 0|_{\mathrm{env}}) U_{\mathrm{swap}}^\dagger$ yields $S(\rho_{\mathrm{env}}') = N_{\mathrm{erased}} \ln 2$ and $S(\rho_{\mathrm{sys}}') = 0$ (checked on full $2^{N_{\mathrm{erased}}}$ spectra at $t = 1, 2$ and biased $p_0 = 0.25$ giving $h_2(1/4) = 0.5623$). At $t = 10$, all $2{,}047$ bits occupy distinct sink cells ($S(\rho_{\mathrm{env}}') = 1418.87\,\mathrm{nats}$, occupancy $2.49 \times 10^{-10} \le 9^{-10}$), and reversing the joint map restores the tree exactly.
+Exporting each $\mathrm{ERA}$ bit one hop via the unitary Stinespring swap $U_{\mathrm{swap}}(\rho_{\mathrm{sys}} \otimes |0\rangle\langle 0|_{\mathrm{env}}) U_{\mathrm{swap}}^\dagger$ yields $S(\rho_{\mathrm{env}}') = N_{\mathrm{erased}} \ln 2$ and $S(\rho_{\mathrm{sys}}') = 0$ (checked on full $2^{N_{\mathrm{erased}}}$ spectra at $t = 1, 2$ and biased $p_0 = 0.25$, natural-log binary entropy $h(1/4) = 0.5623\,\mathrm{nats}$). At $t = 10$, all $2{,}047$ bits occupy distinct sinks ($S(\rho_{\mathrm{env}}') = 1418.87\,\mathrm{nats}$, shell-$10$ leaf occupancy $2^{10}/N_{10} \approx 2.49 \times 10^{-10} \le 9^{-10}$), and reversing the map restores the tree.
 
-Closed-box binary recursive Bennett pebbling~\cite{bennett1973,bennett1989} computes $T = 2^k$ reversible steps in space $k + 1$ and time $3^k$ ($59{,}049$ moves at $k = 10$ for $T = 1{,}024$), whereas open-sink streaming executes in $2^k$ steps exporting $2^k - 1$ states, an exact $(3/2)^k$ step ratio. Two qualifications keep this separation honest: a $1\mathrm{D}$ Euclidean history tape also runs a sequential $2^k$-step chain in $2^k$ steps using $O(2^k)$ ($2^k - 1$) garbage cells, and packing $2^k - 1$ sequential states around one compute vertex in $\langle S_6 \rangle$ requires $\Omega(k)$ radial depth ($5$ hops at $k = 10$). Closing the sink breaks streaming on step $2$, leaving Bennett's closed-box bound intact. The genuine $\{3,4,3,4\}$ advantage is therefore the unconditional Cheeger cooling floor for exponentially wide $2^t$ parallel trees (Figure~\ref{fig:cheeger-splice}).
+Closed-box binary recursive Bennett pebbling~\cite{bennett1973,bennett1989} runs $T = 2^k$ reversible steps in space $k + 1$ and time $3^k$ ($59{,}049$ moves at $k = 10$), whereas open-sink streaming uses $2^k$ steps exporting $2^k - 1$ states, an exact $(3/2)^k$ ratio. Two qualifications apply: a $1\mathrm{D}$ history tape also runs a $2^k$-step chain in $2^k$ steps using $2^k - 1$ garbage cells, and packing $2^k - 1$ sequential states around one vertex in $\langle S_6 \rangle$ takes $\Omega(k)$ radial depth ($5$ hops at $k = 10$). Closing the sink breaks streaming on step $2$, preserving Bennett's bound, so the genuine $\{3,4,3,4\}$ advantage is the Cheeger cooling floor for exponentially wide $2^t$ parallel trees (Figure~\ref{fig:cheeger-splice}).
 
 \begin{theorem}[Hyperbolic Cheeger Floor]
 \label{thm:cheeger-floor}
 Let $N_R$ be the $\{3,4,3,4\}$ cusp shell at depth $R$, and let $|\partial B_R(\mathbb{Z}^d)|$ ($4R$ for $d = 2$, $4R^2 + 2$ for $d = 3$, $R \ge 1$) be flat $L^1$ shells.
 \begin{enumerate}
 \item For all $t \in \mathbb{N}$, $2^t \cdot 9^t = 18^t \le N_t$, leaving $\ge 2^t(9^t - 1) \ge 2^t$ spare cusp channels ($t \ge 1$) and packing $2^{t+1} - 1 \le C_t$.
-\item Both the geometric lower bound ($17\sum_{j < R} 18^j + 1 = 18^R$) and exact cusp shells satisfy for all $R \in \mathbb{N}$:
+\item Geometric bounds ($17\sum_{j < R} 18^j + 1 = 18^R$) and exact cusp shells satisfy for all $R \in \mathbb{N}$:
 \begin{equation}
 \label{eq:cheeger-floor}
 17 \sum_{j=0}^{R-1} N_j < N_R,
@@ -64,20 +69,20 @@ Let $N_R$ be the $\{3,4,3,4\}$ cusp shell at depth $R$, and let $|\partial B_R(\
 \end{enumerate}
 \end{theorem}
 
-At $R = 12$, the outer shell carries $94.5292\%$ of cusp volume (flux density $1.0579 < 18/17$), whereas at $R = 1{,}000$, flat boundary fractions collapse to $0.001998$ ($\mathbb{Z}^2$) and $0.002996$ ($\mathbb{Z}^3$), pushing flux density to $500.5$ and $333.8$.
+At $R = 12$, the outer shell carries $94.5292\%$ of cusp volume (flux density $1.0579 < 18/17$), whereas at $R = 1{,}000$, flat boundary fractions collapse to $0.001998$ ($\mathbb{Z}^2$) and $0.002996$ ($\mathbb{Z}^3$), pushing flux density to $500.5$ and $333.8$. With stretch-$1$ trees, local confluence, and boundary cooling established, we next rank ten complete computational architectures hosted on $\{3,4,3,4\}$.
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.83, every node/.style={font=\small}]
-  \draw[twZincRule, thin] (7.28,-0.46) -- (7.28,3.52);
+\begin{tikzpicture}[scale=0.81, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (7.28,-0.56) -- (7.28,3.92);
 
   % Left panel: Boundary-to-volume fraction vs radius R
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.05,3.38) {Boundary-to-volume fraction};
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.05,3.76) {Boundary-to-volume fraction};
 
   \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.40) -- (6.95,0.40);
-  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.40) -- (0.95,2.92);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (1.03,2.96) {$|\partial B_R| / |B_R|$};
-  \node[font=\scriptsize, text=twZincInk] at (3.95,-0.32) {radius $R$ ($\log_{10}$ scale)};
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (0.95,0.40) -- (0.95,2.88);
+  \node[anchor=south, font=\scriptsize, text=twZincInk] at (0.95,2.92) {$|\partial B_R| / |B_R|$};
+  \node[font=\scriptsize, text=twZincInk] at (3.95,-0.46) {radius $R$ ($\log_{10}$ scale)};
 
   \foreach \yy/\lbl in {0.0/0.0, 0.5/0.5, 1.0/1.0} {
     \pgfmathsetmacro{\py}{0.40 + \yy*2.05}
@@ -100,7 +105,7 @@ At $R = 12$, the outer shell carries $94.5292\%$ of cusp volume (flux density $1
   \foreach \xx/\yy in {1.25/2.342, 3.00/2.338, 4.75/2.338, 6.50/2.338} {
     \fill[twViolet] (\xx,\yy) circle (2pt);
   }
-  \node[anchor=south west, font=\scriptsize\bfseries, text=twViolet] at (2.78,2.41) {$\{3,4,3,4\}$ ($> 94.4\%$)};
+  \node[anchor=south west, font=\scriptsize\bfseries, text=twViolet] at (3.25,2.41) {$\{3,4,3,4\}$ ($> 94.4\%$)};
 
   % Z^3: R=1: 0.857 (2.157), R=3: 0.603 (1.636), R=10: 0.258 (0.929), R=100: 0.030 (0.461), R=1000: 0.003 (0.406)
   \draw[twBlue, thick]
@@ -117,25 +122,25 @@ At $R = 12$, the outer shell carries $94.5292\%$ of cusp volume (flux density $1
   \node[anchor=west, font=\scriptsize, text=twPink] at (3.25,0.82) {$\mathbb{Z}^2$ ($< 2/R$)};
 
   % Right panel: Shared-wire half-edge splice diamond using auto-sized nodes
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.65,3.38) {Shared-wire port-map confluence};
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.65,3.76) {Shared-wire port-map confluence};
 
   \node[draw=twZincRule, rounded corners=2pt, fill=twZinc!4, inner sep=3.2pt, align=center]
-    (top) at (11.80,2.70)
+    (top) at (11.80,2.76)
     {{\scriptsize\bfseries Shared wire $w(b_1) = a_2$}\\[-1pt]
      {\tiny\textcolor{twZinc}{$w(a_1) \leftrightarrow a_1,\; b_1 \leftrightarrow a_2,\; b_2 \leftrightarrow w(b_2)$}}};
 
   \node[draw=twViolet, rounded corners=2pt, fill=twViolet!6, inner sep=3.0pt, align=center]
-    (left) at (9.55,1.52)
+    (left) at (9.55,1.62)
     {{\scriptsize\bfseries\textcolor{twViolet}{$\operatorname{splice}(w, a_1, b_1)$}}\\[-1pt]
      {\tiny $w(a_1) \leftrightarrow a_2$, retire $a_1 \leftrightarrow b_1$}};
 
   \node[draw=twBlue, rounded corners=2pt, fill=twBlue!6, inner sep=3.0pt, align=center]
-    (right) at (14.05,1.52)
+    (right) at (14.05,1.62)
     {{\scriptsize\bfseries\textcolor{twBlue}{$\operatorname{splice}(w, a_2, b_2)$}}\\[-1pt]
      {\tiny $b_1 \leftrightarrow w(b_2)$, retire $a_2 \leftrightarrow b_2$}};
 
   \node[draw=twEmerald, thick, rounded corners=2pt, fill=twEmerald!8, inner sep=3.2pt, align=center]
-    (bot) at (11.80,0.36)
+    (bot) at (11.80,0.48)
     {{\scriptsize\bfseries\textcolor{twEmerald}{Identical $w''$: $w(a_1) \leftrightarrow w(b_2)$}}\\[-1pt]
      {\tiny Both orders retire $a_1 \leftrightarrow b_1$ and $a_2 \leftrightarrow b_2$}};
 
@@ -144,7 +149,7 @@ At $R = 12$, the outer shell carries $94.5292\%$ of cusp volume (flux density $1
   \draw[-{Stealth[length=4pt]}, twBlue, thick] (left.south) -- ($(bot.north west)+(0.6,0)$);
   \draw[-{Stealth[length=4pt]}, twViolet, thick] (right.south) -- ($(bot.north east)+(-0.6,0)$);
 
-  \node[font=\scriptsize, text=twZinc] at (11.80,-0.32) {Exact $1$-step diamond across $0$, $1$, or $2$ shared wires};
+  \node[font=\scriptsize, text=twZinc] at (11.80,-0.46) {Exact $1$-step diamond across $0$, $1$, or $2$ shared wires};
 \end{tikzpicture}
 \caption{Hyperbolic boundary cooling and half-edge confluence. Left: $\{3,4,3,4\}$ cusp boundary fraction remains strictly above $17/18$ while flat $\mathbb{Z}^2$ and $\mathbb{Z}^3$ collapse as $O(1/R)$ (Theorem~\ref{thm:cheeger-floor}). Right: half-edge contraction $\operatorname{splice}$ commutes in one step even when active pairs share a direct auxiliary wire $w(b_1) = a_2$ (Theorem~\ref{thm:port-confluence}).}
 \label{fig:cheeger-splice}

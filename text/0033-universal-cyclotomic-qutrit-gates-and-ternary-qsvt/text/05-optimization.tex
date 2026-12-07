@@ -41,32 +41,38 @@ The $24$ unit-length roots of $D_4$ ($u_r = (\pm 1/\sqrt{2}, \pm 1/\sqrt{2}, 0, 
 \sum_{r=1}^{24} (u_r \cdot k)^4 = 3|k|^4
 \qquad (k \in \mathbb{R}^4).
 \end{equation}
-Hence the $D_4$ Laplacian $L_{D_4}(k) = (3a^2)^{-1}\sum_{r}(1 - \cos(a u_r \cdot k)) = |k|^2 - \frac{a^2}{24}|k|^4 + O(a^4|k|^6)$ has purely isotropic $O(a^2)$ error. Choosing the CFL step $\tau_{D_4} = a/\sqrt{2}$ in $\cos(\tau\omega(k)) = 1 - \frac{1}{2}\tau^2 L(k)$ cancels $O(a^2)$ along every direction on $S^3$, leaving worst-case relative dispersion error $C_D(a|k|)^4$ with $C_D = 1/5760$ (empirical slope $4.002$). On $\mathbb{Z}^4$, $\sum_{e=1}^8 (e \cdot k)^4 = 2\sum_\mu k_\mu^4$ varies by $4\times$ between axes and body diagonals, leaving uncanceled $O(a^2)$ error $C_Z(a|k|)^2$ with $C_Z = 1/32$ at $\tau_{\mathbb{Z}^4} = a/2$ (slope $2.001$).
+Hence the $D_4$ discrete Laplacian carries purely isotropic $O(a^2)$ error:
+\begin{equation}
+\label{eq:d4-laplacian}
+L_{D_4}(k) = \frac{1}{3a^2}\sum_{r=1}^{24}\bigl(1 - \cos(a u_r \cdot k)\bigr) = |k|^2 - \frac{a^2}{24}|k|^4 + O\!\left(a^4|k|^6\right).
+\end{equation}
+Choosing the Courant--Friedrichs--Lewy (CFL) step $\tau_{D_4} = a/\sqrt{2}$ in $\cos(\tau\omega(k)) = 1 - \frac{1}{2}\tau^2 L(k)$ cancels $O(a^2)$ along every direction on $S^3$, leaving worst-case relative dispersion error $C_D(a|k|)^4$ with $C_D = 1/5760$ (empirical slope $4.002$). On $\mathbb{Z}^4$, $\sum_{e=1}^8 (e \cdot k)^4 = 2\sum_\mu k_\mu^4$ varies by $4\times$ between axes and body diagonals, leaving uncanceled $O(a^2)$ error $C_Z(a|k|)^2$ with $C_Z = 1/32$ at $\tau_{\mathbb{Z}^4} = a/2$ (slope $2.001$).
 
 \begin{theorem}[Max-$3$-Cut Exactness and $D_4$ Split-Step Dominance]
 \label{thm:qaoa-d4}
+Over $\mathbb{Z}[\zeta_9]$ and $\mathbb{R}^4$ (machine-checked in Lean~4~\cite{pollard2026repo}):
 \begin{enumerate}
-\item For every finite graph $G$ and $3$-coloring $c$, $3 H_C |c\rangle = 3 C(c)|c\rangle$ identically in $\mathbb{Z}[\zeta_9]$ with zero illegal states, whereas two-qubit encodings incur $4^n - 3^n \ge 1$ wasted states and $(4/3)^n$ blowup.
-\item Every $k \in \mathbb{R}^4$ obeys~\eqref{eq:d4-moments}. Charging $1$-hop $D_4$ for both its $2\times$ site packing density ($\operatorname{covol}(D_4) = a^4/2$) and $3\times$ stencil connectivity ($24$ versus $8$), the $O(a^4)$ versus $O(a^2)$ scaling yields asymptotic site ratio $2.8125\,\varepsilon^{-1}$, net stencil ratio $0.9375\,\varepsilon^{-1}$, and full $5\mathrm{D}$ spacetime stencil ratio $O(\varepsilon^{-5/4})$~\cite{pollard2026repo}.
+\item For every finite graph $G$ with $n = |V| \ge 1$ and $3$-coloring $c$, $3 H_C |c\rangle = 3 C(c)|c\rangle$ identically in $\mathbb{Z}[\zeta_9]$ with zero illegal states, whereas two-qubit encodings incur $4^n - 3^n \ge 1$ wasted states and $(4/3)^n$ blowup.
+\item Every $k \in \mathbb{R}^4$ obeys~\eqref{eq:d4-moments}. Charging $1$-hop $D_4$ for both its $2\times$ site packing density ($\operatorname{covol}(D_4) = a^4/2$) and $3\times$ stencil connectivity ($24$ versus $8$), the $O(a^4)$ versus $O(a^2)$ scaling yields asymptotic site ratio $2.8125\,\varepsilon^{-1}$, net stencil ratio $0.9375\,\varepsilon^{-1}$, and full $5\mathrm{D}$ spacetime stencil ratio $O(\varepsilon^{-5/4})$.
 \end{enumerate}
 \end{theorem}
 
-Exact nonlinear dispersion bisection confirms $5\mathrm{D}$ spacetime stencil savings of $78\times$ at $\varepsilon = 10^{-2}$ ($17.3\times$ stencils, $4.52\times$ fewer steps), $9{,}839\times$ at $10^{-3}$ ($828.6\times$, $11.88\times$), and $194{,}377\times$ at $10^{-4}$ ($9{,}013.1\times$, $21.57\times$). Comparing $1$-hop stencils, a $2$-hop $17$-point $\mathbb{Z}^4$ stencil also reaches $O(a^4)$ spatial order at higher routing cost.
+Exact nonlinear dispersion bisection confirms net $5\mathrm{D}$ spacetime stencil savings rising from $78\times$ at $\varepsilon = 10^{-2}$ ($17.3\times$ spatial stencils, $4.52\times$ fewer steps) to $9{,}839\times$ at $\varepsilon = 10^{-3}$ and $194{,}377\times$ at $\varepsilon = 10^{-4}$ ($9{,}013.1\times$ spatial, $21.57\times$ temporal). This comparison pits $1$-hop stencils against one another, whereas a $2$-hop $17$-point $\mathbb{Z}^4$ stencil also reaches $O(a^4)$ spatial order at higher routing cost.
 
 \subsection{Fault-Tolerant Volume}
 \label{subsec:ft-volume}
 
-Because physical qutrit two-qudit errors typically exceed matched qubit errors by $1.5\times$--$3\times$, we sweep $\kappa = p_3 / p_2$ at $\varepsilon_L = 10^{-6}$, $p_2 = 10^{-3}$. We compare binary $\mathrm{Clifford}+T$ ($[[15,1,3]]_2$ $\gamma = 2.465$, $2\mathrm{D}$ surface $p_{\mathrm{th},2} = 0.010$, $2d^2$ qubits, $d$ rounds) against qutrit $\mathrm{Clifford}_3+T_3$ ($[[11,1,5]]_3$ $\gamma = 1.490$, $2d^2$ density, lower phenomenological single-shot $p_{\mathrm{th},3} = 0.008$, $c_{\mathrm{ss}} = 2$) under symmetric compute--uncompute accounting ($60 T$ versus $80 T_3$ per QAE iterate). Table~\ref{tab:ft-volume} shows speedups up to break-even ratios $4.13\times$ (QAE), $5.42\times$ ($\mathrm{SU}(3)$), and $6.97\times$ ($D_4$ PDE). Here $p_{\mathrm{th},3} = 0.008$ and $c_{\mathrm{ss}} = 2$ are phenomenological idealizations: finite-size circuit-level $4\mathrm{D}$ $D_4$ thresholds under $80$-Pauli $\mathrm{SUM}_3$ noise sit at $[0.16\%, 0.19\%]$ ($M_X$) and $[0.25\%, 0.32\%]$ ($M_Z$).
+Because physical qutrit two-qudit errors typically exceed matched qubit errors by $1.5\times$--$3\times$, we sweep $\kappa = p_3 / p_2$ at $\varepsilon_L = 10^{-6}$, $p_2 = 10^{-3}$ under $p_L = 0.1(p/p_{\mathrm{th}})^{(d+1)/2}$. We compare binary $\mathrm{Clifford}+T$ ($[[15,1,3]]_2$ $\gamma = 2.465$, $2\mathrm{D}$ surface $p_{\mathrm{th},2} = 0.010$, $2d^2$ qubits, $d$ rounds) against qutrit $\mathrm{Clifford}_3+T_3$ ($[[11,1,5]]_3$ $\gamma = 1.490$, $2d^2$ density, phenomenological single-shot $p_{\mathrm{th},3} = 0.008$, $c_{\mathrm{ss}} = 2$) under symmetric accounting ($60\,T$ vs.\ $80\,T_3$ per iterate) on three workloads: quantum amplitude estimation (QAE, $32/22$ logical registers, $15{,}708$ iterates), $\mathrm{SU}(3)$ Kogut--Susskind (KS) gauge evolution ($56/28$ registers, $100$ steps), and the $D_4$ vs.\ $\mathbb{Z}^4$ PDE ($44/24$ registers, $1{,}426/120$ steps). Table~\ref{tab:ft-volume} reports volume reductions up to break-even ratios $4.13\times$, $5.42\times$, and $6.97\times$. Those $2p_2$/$3p_2$ speedups and break-even ratios depend on the phenomenological $p_{\mathrm{th},3} = 0.008$ idealization: current finite-size circuit-level $4\mathrm{D}$ $D_4$ thresholds under $80$-Pauli $\mathrm{SUM}_3$ noise sit at $[0.16\%, 0.19\%]$ ($M_X$) and $[0.25\%, 0.32\%]$ ($M_Z$), so hardware gains require lower physical $p_3$ or improved decoders.
 
 \begin{table}[tb]
 \centering
-\caption{Fault-tolerant spacetime volume ratios ($\varepsilon_L = 10^{-6}$, $p_2 = 10^{-3}$) across $p_3 / p_2$ for binary $2\mathrm{D}$ surface + $[[15,1,3]]_2$ versus phenomenological single-shot qutrit + $[[11,1,5]]_3$~\cite{pollard2026repo}.}
+\caption{Fault-tolerant spacetime volume ratios ($\varepsilon_L = 10^{-6}$, $p_2 = 10^{-3}$) across $p_3 / p_2$ for binary $2\mathrm{D}$ surface + $[[15,1,3]]_2$ versus phenomenological single-shot qutrit ($p_{\mathrm{th},3} = 0.008$, $c_{\mathrm{ss}} = 2$, above current $[0.16\%,0.19\%]$ circuit-level $M_X$ thresholds) + $[[11,1,5]]_3$~\cite{pollard2026repo}.}
 \label{tab:ft-volume}
 \scriptsize
-\setlength{\tabcolsep}{3.4pt}
+\setlength{\tabcolsep}{3.1pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Workload & Binary ($d$, rds, raw/$T$) & $p_3{=}p_2$ ($d$, rds, raw/$T_3$) & $p_3{=}2p_2$ & $p_3{=}3p_2$ & Break-even \\
+Workload & Binary ($d$, dist.\ rds, raw/$T$) & $p_3{=}p_2$ ($d$, dist.\ rds, raw/$T_3$) & $p_3{=}2p_2$ & $p_3{=}3p_2$ & Break-even \\
 \midrule
 QAE ($\varepsilon{=}10^{-4}$) & $1.32{\times}10^{12}$ ($25,2,228.4$) & $51.7\times$ ($27,1,11.1$) & $21.3\times$ & $2.2\times$ & $4.13\times$ \\
 $\mathrm{SU}(3)$ KS ($24$ links) & $5.30{\times}10^{11}$ ($21,2,228.4$) & $313.3\times$ ($23,1,11.1$) & $131.4\times$ & $70.5\times$ & $5.42\times$ \\
@@ -78,11 +84,11 @@ $D_4$ vs.\ $\mathbb{Z}^4$ PDE & $4.77{\times}10^{11}$ ($23,2,228.4$) & $1{,}464.
 \subsection{Classical Shadows}
 \label{subsec:classical-shadows}
 
-Classical shadow tomography~\cite{huang2020} estimates linear observables $\operatorname{Tr}(O\rho)$ from randomized Clifford measurements. The projective single-qutrit Clifford group $C_1(3)/U(1)$ has exact order $216 = |\mathrm{Sp}(2,\mathbb{F}_3)|\cdot 3^2$, partitioning its eigenbases uniformly across the four mutually unbiased bases of $\mathbb{C}^3$ ($54$ per basis) and matching the Haar two-fold twirl to $1.36 \times 10^{-15}$. Unlike binary $C_1(2)$, odd-prime $C_1(3)$ is a unitary $2$-design and not a $3$-design, so variance bounds use strictly $2$-design identities.
+Classical shadow tomography~\cite{huang2020} estimates linear observables $\operatorname{Tr}(O\rho)$ from randomized Clifford measurements. The projective single-qutrit Clifford group $C_1(3)/U(1)$ has exact order $216 = |\mathrm{Sp}(2,\mathbb{F}_3)|\cdot 3^2$, partitioning its eigenbases uniformly across the four mutually unbiased bases indexed by the projective line $\mathrm{PG}(1,3)$ over $\mathbb{F}_3$ ($54$ per basis) and matching the Haar two-fold twirl to $1.36 \times 10^{-15}$. Unlike binary $C_1(2)$, odd-prime $C_1(3)$ is a unitary $2$-design and not a $3$-design, so variance bounds use strictly $2$-design identities.
 
-\begin{theorem}[Single-Qutrit Clifford $2$-Design Shadows]
+\begin{theorem}[Clifford $2$-Design Shadows]
 \label{thm:shadows}
-The $12$ cleared-denominator $\mathrm{PG}(1,3)$ MUB vectors $v_a^{(b)} \in \mathbb{Z}[\zeta_9]^3$ ($\|v_a^{(b)}\|^2 = 3$) obey the exact complex projective $2$-design identity
+The $12$ cleared-denominator $\mathrm{PG}(1,3)$ MUB vectors $v_a^{(b)} \in \mathbb{Z}[\zeta_9]^3$ ($\|v_a^{(b)}\|^2 = 3$) obey the Lean-certified complex projective $2$-design identity~\cite{pollard2026repo}
 \begin{equation}
 \label{eq:mub-2design}
 \sum_{b=0}^{3}\sum_{a=0}^{2} \bigl(|v_a^{(b)}\rangle\langle v_a^{(b)}|\bigr)^{\otimes 2} = 9\,(I + \mathrm{SWAP}),
@@ -98,4 +104,4 @@ Hence $\mathcal{M}(\rho) = (\rho + \operatorname{Tr}(\rho)I)/4$ inverts via $\ma
 \end{equation}
 \end{theorem}
 
-Reconstruction error is $1.47 \times 10^{-14}$ across arbitrary density matrices. Across all eight Gell--Mann matrices and $O_0 = \operatorname{diag}(2,-1,-1)$ ($\operatorname{Tr}(O_0^2) = 6$), maxima are $\mathbb{E}[\hat{O}^2]/\operatorname{Tr}(O_0^2) = 8/3$ and $\operatorname{Var}(\hat{O})/\operatorname{Tr}(O_0^2) = 2$. On $\rho = |0\rangle\langle 0|$ and $O_0 = \operatorname{diag}(2,-1,-1)$, $C_1(3)$ yields $\mathbb{E}[\hat{O}^2] = 16.0$ versus $11.2$ for a Haar $3$-design, directly certifying the $2$-design versus $3$-design separation.
+Reconstruction error is $1.47 \times 10^{-14}$ across arbitrary density matrices. Across all eight Gell--Mann matrices and $O_0 = \operatorname{diag}(2,-1,-1)$ ($\operatorname{Tr}(O_0^2) = 6$), maxima are $\mathbb{E}[\hat{O}^2]/\operatorname{Tr}(O_0^2) = 8/3$ and $\operatorname{Var}(\hat{O})/\operatorname{Tr}(O_0^2) = 2$. On $\rho = |0\rangle\langle 0|$ and $O_0 = \operatorname{diag}(2,-1,-1)$, $C_1(3)$ yields $\mathbb{E}[\hat{O}^2] = 16.0$ vs.\ $11.2$ for a Haar $3$-design, certifying the $2$-design vs.\ $3$-design separation. The same $\mathrm{PG}(1,3)$ four-MUB $2$-design and cyclotomic ring next power qutrit quantum and lattice cryptography.

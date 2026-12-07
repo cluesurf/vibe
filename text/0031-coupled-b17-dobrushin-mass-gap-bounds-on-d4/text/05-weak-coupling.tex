@@ -6,14 +6,14 @@ At weak coupling ($\beta \gg 1$), the Wilson measure concentrates near pure-gaug
 \subsection{Cell Coercivity}
 \label{subsec:cell-coercivity}
 
-The nearest-neighbor shell around a site of $D_4$ forms a regular $24$-cell $C_{24}$ with $24$ unit Hurwitz vertices, $96$ edges, and $96$ equilateral triangular faces. Because the boundary of $C_{24}$ is a topological $3$-sphere with trivial integer homology $H_1(S^3, \mathbb{Z}) = 0$, gauge redundancy can be removed on a spanning tree without creating homological zero modes. Rooting a breadth-first spanning tree at $(2, 0, 0, 0)$ fixes $23$ acyclic tree links to the identity, leaving $96 - 23 = 73$ independent physical link variables $x \in \mathbb{R}^{73}$. Writing $B_{\mathrm{phys}} \in \{-1, 0, +1\}^{96 \times 73}$ for the oriented triangular-face coboundary map gives the small-field Gaussian Hessian
+The nearest-neighbor shell around a site of $D_4$ forms a regular $24$-cell $C_{24}$ with $24$ unit Hurwitz vertices (written in doubled integer coordinates as the norm-$2$ vectors $\{\pm 2 e_\mu\} \cup \{(\pm 1, \pm 1, \pm 1, \pm 1)\}$), $96$ edges, and $96$ equilateral triangular faces. Because the boundary of $C_{24}$ is a topological $3$-sphere with trivial integer homology $H_1(S^3, \mathbb{Z}) = 0$, gauge redundancy can be removed on a spanning tree without creating homological zero modes. Rooting a breadth-first spanning tree at the doubled-coordinate vertex $(2, 0, 0, 0)$ fixes $23$ acyclic tree links to the identity, leaving $96 - 23 = 73$ independent physical link variables $x \in \mathbb{R}^{73}$. Writing $B_{\mathrm{phys}} \in \{-1, 0, +1\}^{96 \times 73}$ for the oriented triangular-face coboundary map gives the small-field Gaussian Hessian
 \begin{equation}
 \label{eq:c24-hessian}
 x^\top H_{24c} x \;=\; \bigl\|B_{\mathrm{phys}} x\bigr\|_2^2 \;=\; \sum_{f=1}^{96} \bigl(B_{\mathrm{phys}} x\bigr)_f^2,
 \qquad
 H_{24c} \;=\; B_{\mathrm{phys}}^\top B_{\mathrm{phys}}.
 \end{equation}
-Symmetric Jacobi diagonalization yields exact extremal eigenvalues $\lambda_{\min}(H_{24c}) = 0.046072$ and $\lambda_{\max}(H_{24c}) = 8.107705$. To certify strict positivity algebraically without rounding error, greedy triangular-face peeling constructs an explicit sparse integer left-inverse $W \in \{-1, 0, +1\}^{73 \times 96}$ (maximum row support $16$, total squared Frobenius norm $\|W\|_F^2 = 264$) satisfying $W B_{\mathrm{phys}} = I_{73}$.
+Symmetric Jacobi diagonalization yields numerical extremal eigenvalues $\lambda_{\min}(H_{24c}) \approx 0.046072$ and $\lambda_{\max}(H_{24c}) \approx 8.107705$. To certify strict positivity algebraically without rounding error, greedy triangular-face peeling constructs an explicit sparse integer left-inverse $W \in \{-1, 0, +1\}^{73 \times 96}$ (maximum row support $16$, total squared Frobenius norm $\|W\|_F^2 = 264$) satisfying $W B_{\mathrm{phys}} = I_{73}$.
 
 \begin{theorem}[Axial-Gauge $24$-Cell Gaussian Coercivity]
 \label{thm:c24-coercivity}
@@ -51,4 +51,4 @@ and (3)~for any entropy constant $\mu > 0$ with $c_P \beta > \ln \mu$, the Peier
 Part~(1) is exact arithmetic. Part~(2) telescopes $(1-\rho_{\mathrm{RG}})\sum_{j=0}^{k-1}\rho_{\mathrm{RG}}^j = 1 - \rho_{\mathrm{RG}}^k \le 1$. Part~(3) writes $\mu e^{-c_P\beta} = e^{-\gamma_P} < 1$, proving $z^V = e^{-\gamma_P V}$ by induction and $\sum_{V=1}^N z^V < z/(1-z)$.
 \end{proof}
 
-At the conservative threshold $c_P = 1/36$, the weak-coupling Peierls onset couplings evaluate to $\beta(\ln 24) = 114.41$, $\beta(\ln 96) = 164.32$, and $\beta(\ln(e\cdot 96)) = 200.32$. Completing the full non-perturbative multi-step renormalization group induction across arbitrarily many weak-coupling scales remains open.
+At the conservative threshold $c_P = 1/36$, constructive large-field Peierls onset couplings evaluate to $\beta(\ln 24) = 114.41$, $\beta(\ln 96) = 164.32$, and $\beta(\ln(e\cdot 96)) = 200.32$. Each lies strictly above the one-loop benchmark $\beta_{\mathrm{UV}}$ ($18.5625$ for $SU(2)$, $49.500$ for $SU(3)$), making the constructive open window strictly wider than $[\beta_D, \beta_{\mathrm{UV}}]$. Completing full non-perturbative multi-step renormalization group induction remains open.

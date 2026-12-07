@@ -10,7 +10,7 @@ The circuit-level gap between weight-$4$ $M_Z$ and weight-$8$ $M_X$ checks in Ta
 
 To realize a ternary hyperbolic Floquet code with macroscopic logical dimension, extract a closed orientable $\{4,6\}$ hyperbolic surface $S$ ($V = 36$, $E = 108$, $F = 54$, $\chi(S) = -18$, genus $g = 10$) from an $A_2$ root hexagon inside $M_{640}$~\cite{breuckmann2016,pollard2026repo} and form its barycentric dual graph $G = B(S)^*$. The graph $G$ is connected, trivalent, strictly bipartite ($V = V_+ \sqcup V_-$), and $3$-edge-colored, placing $n = 432$ physical qutrits on vertices partitioned into three disjoint weight-$2$ perfect matchings $E_0, E_1, E_2$ of $216$ edges each.
 
-Over $\mathbb{F}_3$, symmetric qubit-style pair checks fail because $\langle X_u X_v, Z_u Z_v \rangle_s = 1 + 1 \equiv 2 \not\equiv 0 \pmod 3$. Applying the anti-symplectic endpoint conjugation $(a, b) \mapsto (2a, b)$ on the $V_-$ sublattice cancels the $\mathbb{F}_3$ phase obstruction on every bipartite edge $(u \in V_+, v \in V_-)$ across all three sub-rounds $r \in \{0, 1, 2\}$:
+Over $\mathbb{F}_3$, symmetric qubit-style pair checks fail because $\langle X_u X_v, Z_u Z_v \rangle_s = 1 + 1 \equiv 2 \not\equiv 0 \pmod 3$. Applying the anti-symplectic conjugation $(a, b) \mapsto (2a, b)$ on $V_-$ cancels this phase obstruction on every bipartite edge $(u \in V_+, v \in V_-)$ for $r \in \{0, 1, 2\}$:
 \begin{equation}
 \label{eq:floquet-checks}
 M_e^{(0)} = X_u X_v^2,
@@ -19,93 +19,112 @@ M_e^{(1)} = Z_u Z_v,
 \qquad
 M_e^{(2)} = (XZ)_u (X^2 Z)_v.
 \end{equation}
-Products of adjacent round checks dynamically generate $198$ commuting plaquette stabilizers: $108$ $4$-gons $S_{20} = \prod M^{(2)} (M^{(0)})^2$ at $r = 0$, $54$ $8$-gons $S_{01} = \prod M^{(0)} M^{(1)}$ at $r = 1$, and $36$ $12$-gons $S_{12} = \prod (M^{(1)})^2 M^{(2)}$ at $r = 2$. At every sub-round, the instantaneous stabilizer group $\mathrm{ISG}(r)$ has exact rank $412 = n - 2g$, leaving $k = 2g = 20$ logical qutrits ($40$ symplectic coordinates over $\mathbb{F}_3$).
+Products of adjacent round checks dynamically generate $198$ commuting plaquette stabilizers ($108$ $4$-gons at $r = 0$, $54$ $8$-gons at $r = 1$, and $36$ $12$-gons at $r = 2$):
+\begin{equation}
+\label{eq:floquet-plaquettes}
+S_{20} = \prod M^{(2)} \bigl(M^{(0)}\bigr)^2,
+\qquad
+S_{01} = \prod M^{(0)} M^{(1)},
+\qquad
+S_{12} = \prod \bigl(M^{(1)}\bigr)^2 M^{(2)}.
+\end{equation}
+At every sub-round, the instantaneous stabilizer group $\mathrm{ISG}(r)$ has exact rank $412 = n - 2g$, leaving $k = 2g = 20$ logical qutrits ($40$ symplectic coordinates over $\mathbb{F}_3$).
 
 \needspace{4\baselineskip}
 \begin{theorem}[Floquet Algebra and Monodromy]
 \label{thm:floquet-monodromy}
-Consider the three-round bipartite Weyl--Heisenberg schedule~\eqref{eq:floquet-checks} over $\mathbb{F}_3$ on any closed orientable bipartite trivalent $3$-edge-colored surface graph with $n = 2m$ vertices, $3m$ edges, $P$ plaquettes, and genus $g$ ($P + 2g = m + 2$). Then~\cite{pollard2026repo}:
+Consider the three-round bipartite Weyl--Heisenberg schedule~\eqref{eq:floquet-checks} over $\mathbb{F}_3$ on any connected closed orientable bipartite trivalent $3$-edge-colored surface graph with $n = 2m$ vertices, $3m$ edges, $P$ plaquettes, and genus $g$ ($P + 2g = m + 2$). Then~\cite{pollard2026repo}:
 \begin{enumerate}
-\item The $\mathbb{F}_3$ symplectic form obeys self-commutation, antisymmetry, and bilinearity. All three generated plaquette types ($S_{01}, S_{12}, S_{20}$) commute identically with every interior round check, vertex-wise with every exterior third-color check, and mutually with each other, leaving exactly $k = 2m - (P + m - 2) = 2g$ logical qutrits at every round.
+\item The $\mathbb{F}_3$ symplectic form obeys self-commutation, antisymmetry, and bilinearity. All three plaquette types ($S_{01}, S_{12}, S_{20}$) commute locally with interior checks, vertex-wise with exterior third-color checks, and mutually, while Euler-genus subtraction yields $k = 2m - (P + m - 2) = 2g$ logical qutrits per round (with global rank $412$ on the genus-$10$ instance verified numerically).
 \item The symplectic group $\mathrm{Sp}(2k, \mathbb{F}_3) = \{M : M \Omega M^\top = \Omega\}$ contains $I_{2k}$, is closed under multiplication and arbitrary powers, and obeys exact period modularity $M^{qr + \mathrm{rem}} = M^{\mathrm{rem}}$ and Euclidean order divisibility ($M^a = I \land M^b = I \implies M^{\gcd(a,b)} = I$).
 \item Across all three rounds $r \in \{0, 1, 2\}$, the non-CSS quadratic phase sum vanishes identically,
 \begin{equation}
 \label{eq:floquet-quad-zero}
 p_{x,u} p_{z,u} + p_{x,v} p_{z,v} \equiv 0 \pmod 3,
 \end{equation}
-eliminating ancilla phase compensation during check extraction, and every nonzero Gate-$1$ propagated ancilla hook error $P_v^{a_x}$ ($a_x \neq 0$) anticommutes strictly with both adjacent-round checks incident to $v$.
+eliminating ancilla phase compensation during check extraction, and every nonzero Gate-$1$ propagated ancilla hook error $P_v^{a_x}$ ($a_x \neq 0$) has nonzero $\mathbb{F}_3$ symplectic inner product ($\omega^{\pm 1}$ non-commutation) with both adjacent-round checks incident to $v$.
 \end{enumerate}
 \end{theorem}
 
 \subsection{Monodromy Audit}
 \label{subsec:monodromy-audit}
 
-Extracting a complete symplectic basis of $20$ logical pairs $(\bar{L}_{X,j}, \bar{L}_{Z,j})$ at $r = 0$ and applying exact $O(n)$ alternating-cycle check dressing across $r = 0 \to 1 \to 2 \to 0$ preserves all $20$ pairs with $0$ commutation defects against $\mathrm{ISG}(r)$ and $0$ symplectic pairing defects. Computing the exact $40 \times 40$ logical monodromy matrix $M_3 \in \mathrm{Sp}(40, \mathbb{F}_3)$ over one three-round period establishes $0$ symplectic defects, $M_3 \neq I_{40}$, $M_3^2 = I_{40}$, and $\operatorname{Tr}(M_3) \equiv 0 \pmod 3$. The monodromy is therefore a symplectic involution of exact order $2$ periods ($6$ measurement rounds), splitting the logical space into a $20$-dimensional $+1$ eigenspace and a $20$-dimensional $-1$ eigenspace that exchange electric and magnetic logical sectors.
+Extracting a symplectic basis of $20$ logical pairs $(\bar{L}_{X,j}, \bar{L}_{Z,j})$ at $r = 0$ and applying exact $O(n)$ alternating-cycle check dressing across $r = 0 \to 1 \to 2 \to 0$ preserves all $20$ pairs with zero commutation or symplectic pairing defects against $\mathrm{ISG}(r)$. Evaluating the $40 \times 40$ logical monodromy $M_3 \in \mathrm{Sp}(40, \mathbb{F}_3)$ numerically over one three-round period verifies zero symplectic defects, $M_3 \neq I_{40}$, $M_3^2 = I_{40}$, and $\operatorname{Tr}(M_3) \equiv 0 \pmod 3$. Thus $M_3$ is a symplectic involution of exact order $2$ periods ($6$ rounds) that exchanges electric and magnetic logical sectors while splitting the logical space into $20$-dimensional $+1$ and $-1$ eigenspaces.
 
-Exhaustive search over $C(\mathrm{ISG}(r)) \setminus \mathrm{ISG}(r)$ proves zero nontrivial logicals of weight $\le 3$ per round, yielding $d(0), d(1) \in [4, 8]$ and $d(2) \in [4, 12]$. Propagating every fault across a full $6$-round monodromy cycle ($t_{\mathrm{inj}} \in \{3,\dots,8\}$, $216$ checks per round) inside an untruncated $18$-round window ($1{,}188$ detectors, silent closure on $t = 15\text{--}17$) certifies all $207{,}360$ single two-qutrit gate faults ($202{,}176$ detected, $5{,}184$ trivial stabilizers, $0$ undetected nontrivial) and all $67{,}392$ correlated endpoint-plus-readout faults ($0$ undetected). Every nontrivial single fault triggers $2$ to $5$ detectors, and exhaustive pairwise collision search finds $0$ weight-$2$ undetectable hook pairs, proving $d_{\mathrm{hook}} \ge 3$.
+Exhaustive search over the centralizer quotient $C(\mathrm{ISG}(r)) \setminus \mathrm{ISG}(r)$ rules out nontrivial logicals of weight $\le 3$ per sub-round, giving $d(0), d(1) \in [4, 8]$ and $d(2) \in [4, 12]$. Propagating faults across one full $6$-round monodromy cycle inside an untruncated $18$-round window certifies zero undetected nontrivial faults across all $207{,}360$ single two-qutrit gate faults and $67{,}392$ correlated endpoint-plus-readout faults. Every nontrivial single fault triggers $2$ to $5$ detectors, and pairwise collision search finds zero weight-$2$ undetectable hook pairs, proving $d_{\mathrm{hook}} \ge 3$.
 
-Table~\ref{tab:floquet-audit} and Figure~\ref{fig:floquet-schedule} report live noisy circuit-level decoding over $R = 6$ noisy rounds followed by $6$ ideal closing rounds ($12$ rounds, $792$ detectors, $19{,}440$ DEM mechanisms, $N = 400$ trials). Decoding cuts logical failure from $80.0\%$ raw to $2.8\%$ at $p = 3 \times 10^{-4}$ ($29.09\times$ suppression), holding $7.77\times$ at $p = 6 \times 10^{-4}$ and $4.81\times$ at $p = 10^{-3}$.
+Table~\ref{tab:floquet-audit} and Figure~\ref{fig:floquet-schedule} report live noisy decoding over $R = 6$ noisy rounds plus $6$ ideal closing rounds using a $19{,}440$-mechanism detector error model (DEM) over $792$ detectors ($N = 400$ trials). Here ``Raw'' denotes the undecoded $432$-qutrit Floquet circuit under the same noise, not $20$ unencoded idle qutrits. Decoding cuts logical failure from $80.0\%$ raw to $2.8\%$ at $p = 3 \times 10^{-4}$ ($29.09\times$), holding $7.77\times$ at $p = 6 \times 10^{-4}$ and $4.81\times$ at $p = 10^{-3}$.
 
 \begin{table}[tb]
 \centering
-\caption{Genus-$10$ $\{4,6\}$ hyperbolic qutrit Floquet code ($n = 432$, $k = 20$) live $R = 6$ noisy-round circuit-level decoding ($19{,}440$ DEM mechanisms, $N = 400$ trials per point, Wilson $95\%$ CIs)~\cite{pollard2026repo}.}
+\caption{Genus-$10$ $\{4,6\}$ hyperbolic qutrit Floquet code ($n = 432$, $k = 20$) live $R = 6$ decoding ($19{,}440$ DEM mechanisms, $N = 400$ trials, Wilson $95\%$ CIs)~\cite{pollard2026repo}. Static invariants: $d(0), d(1) \in [4, 8]$, $d(2) \in [4, 12]$, $d_{\mathrm{hook}} \ge 3$, $M_3^2 = I_{40}$, $6$-round period.}
 \label{tab:floquet-audit}
 \footnotesize
-\setlength{\tabcolsep}{3.6pt}
-\begin{tabular}{@{}rccrcc@{}}
+\setlength{\tabcolsep}{6.0pt}
+\begin{tabular}{@{}rcccr@{}}
 \toprule
-Gate noise $p$ & Decoded ($95\%$ CI) & Raw ($95\%$ CI) & Suppression & Residual det. & Code metric \\
+Gate noise $p$ & Decoded ($95\%$ CI) & Raw undecoded ($95\%$ CI) & Suppression & Residual det. \\
 \midrule
-$0.0000$ & $0.0\%\;[0.0, 1.0]$ & $0.0\%\;[0.0, 1.0]$ & -- & $0$ & $d(0) \in [4, 8]$ \\
-$0.0003$ & $2.8\%\;[1.5, 4.9]$ & $80.0\%\;[75.8, 83.6]$ & $29.09\times$ & $14$ & $d(1) \in [4, 8]$ \\
-$0.0006$ & $12.0\%\;[9.2, 15.6]$ & $93.2\%\;[90.4, 95.3]$ & $7.77\times$ & $161$ & $d(2) \in [4, 12]$ \\
-$0.0010$ & $20.8\%\;[17.1, 25.0]$ & $99.8\%\;[98.6, 100.0]$ & $4.81\times$ & $271$ & $d_{\mathrm{hook}} \ge 3$ \\
-$0.0020$ & $66.2\%\;[61.5, 70.7]$ & $100.0\%\;[99.0, 100.0]$ & $1.51\times$ & $1{,}585$ & $M_3^2 = I_{40}$ \\
-$0.0040$ & $98.5\%\;[96.8, 99.3]$ & $100.0\%\;[99.0, 100.0]$ & $1.02\times$ & $8{,}117$ & $6$-round period \\
+$0.0000$ & $0.0\%\;[0.0, 1.0]$ & $0.0\%\;[0.0, 1.0]$ & -- & $0$ \\
+$0.0003$ & $2.8\%\;[1.5, 4.9]$ & $80.0\%\;[75.8, 83.6]$ & $29.09\times$ & $14$ \\
+$0.0006$ & $12.0\%\;[9.2, 15.6]$ & $93.2\%\;[90.4, 95.3]$ & $7.77\times$ & $161$ \\
+$0.0010$ & $20.8\%\;[17.1, 25.0]$ & $99.8\%\;[98.6, 100.0]$ & $4.81\times$ & $271$ \\
+$0.0020$ & $66.2\%\;[61.5, 70.7]$ & $100.0\%\;[99.0, 100.0]$ & $1.51\times$ & $1{,}585$ \\
+$0.0040$ & $98.5\%\;[96.8, 99.3]$ & $100.0\%\;[99.0, 100.0]$ & $1.02\times$ & $8{,}117$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[scale=0.86, every node/.style={font=\small}]
+\begin{tikzpicture}[scale=0.83, every node/.style={font=\small}]
   \draw[twZincRule, thin] (7.55,-0.45) -- (7.55,3.55);
 
   % Left panel: Bipartite 3-round Floquet schedule & M_3^2 = I_40 monodromy
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.44) {Bipartite $3$-round schedule};
 
-  % Compact bipartite trivalent patch shifted cleanly left (x = 0.35..3.90)
-  \coordinate (u1) at (1.00,2.22);
-  \coordinate (v1) at (2.05,2.62);
-  \coordinate (u2) at (3.10,2.22);
-  \coordinate (v2) at (3.10,1.18);
-  \coordinate (u3) at (2.05,0.78);
-  \coordinate (v3) at (1.00,1.18);
+  % Mathematically faithful 8-gon plaquette S_01 centered at (2.00, 1.72), radius 0.90
+  % Alternating V+ (u1..u4) and V- (v1..v4), interior edges alternate r=0 (violet) and r=1 (blue),
+  % all 8 exterior stubs are r=2 (emerald). Every vertex has exact degree 3 with colors {0,1,2}.
+  \coordinate (u1) at ($(2.00,1.72)+(22.5:0.90)$);
+  \coordinate (v1) at ($(2.00,1.72)+(67.5:0.90)$);
+  \coordinate (u2) at ($(2.00,1.72)+(112.5:0.90)$);
+  \coordinate (v2) at ($(2.00,1.72)+(157.5:0.90)$);
+  \coordinate (u3) at ($(2.00,1.72)+(202.5:0.90)$);
+  \coordinate (v3) at ($(2.00,1.72)+(247.5:0.90)$);
+  \coordinate (u4) at ($(2.00,1.72)+(292.5:0.90)$);
+  \coordinate (v4) at ($(2.00,1.72)+(337.5:0.90)$);
 
-  % Exterior stubs
-  \draw[twEmerald, very thick] (u1) -- (0.35,2.52);
-  \draw[twEmerald, very thick] (v1) -- (2.05,3.10);
-  \draw[twViolet, very thick] (u2) -- (3.72,2.52);
-  \draw[twEmerald, very thick] (v2) -- (3.72,0.88);
-  \draw[twEmerald, very thick] (u3) -- (2.05,0.28);
-  \draw[twBlue, very thick] (v3) -- (0.35,0.88);
+  % All 8 exterior stubs: r=2 (twEmerald)
+  \draw[twEmerald, very thick] (u1) -- ++(22.5:0.42);
+  \draw[twEmerald, very thick] (v1) -- ++(67.5:0.42);
+  \draw[twEmerald, very thick] (u2) -- ++(112.5:0.42);
+  \draw[twEmerald, very thick] (v2) -- ++(157.5:0.42) coordinate (stub2);
+  \draw[twEmerald, very thick] (u3) -- ++(202.5:0.42);
+  \draw[twEmerald, very thick] (v3) -- ++(247.5:0.42);
+  \draw[twEmerald, very thick] (u4) -- ++(292.5:0.42);
+  \draw[twEmerald, very thick] (v4) -- ++(337.5:0.42);
 
-  % Interior alternating 0/1/2 edges
-  \draw[twViolet, very thick] (u1) -- node[above=2pt, font=\scriptsize\bfseries, text=twViolet] {$r{=}0$} (v1);
-  \draw[twBlue, very thick] (v1) -- node[above=2pt, font=\scriptsize\bfseries, text=twBlue] {$r{=}1$} (u2);
-  \draw[twEmerald, very thick] (u2) -- node[right=2pt, font=\scriptsize\bfseries, text=twEmerald] {$r{=}2$} (v2);
-  \draw[twViolet, very thick] (v2) -- (u3);
-  \draw[twBlue, very thick] (u3) -- (v3);
-  \draw[twViolet, very thick] (v3) -- (u1);
+  % Interior alternating r=0 (twViolet) and r=1 (twBlue) edges around S_01
+  \draw[twViolet, very thick] (u1) -- node[above right=-1pt, font=\scriptsize\bfseries, text=twViolet] {$r{=}0$} (v1);
+  \draw[twBlue, very thick] (v1) -- node[above=1pt, font=\scriptsize\bfseries, text=twBlue] {$r{=}1$} (u2);
+  \draw[twViolet, very thick] (u2) -- (v2);
+  \draw[twBlue, very thick] (v2) -- (u3);
+  \draw[twViolet, very thick] (u3) -- (v3);
+  \draw[twBlue, very thick] (v3) -- (u4);
+  \draw[twViolet, very thick] (u4) -- (v4);
+  \draw[twBlue, very thick] (v4) -- (u1);
+
+  \node[anchor=south east, font=\scriptsize\bfseries, text=twEmerald] at ($(stub2)+(0.08,0.02)$) {$r{=}2$};
 
   % Nodes: V+ filled violet, V- hollow blue
-  \foreach \p in {u1, u2, u3} {
-    \fill[twViolet] (\p) circle (3.0pt);
+  \foreach \p in {u1, u2, u3, u4} {
+    \fill[twViolet] (\p) circle (2.8pt);
   }
-  \foreach \p in {v1, v2, v3} {
-    \fill[white, draw=twBlue, very thick] (\p) circle (3.0pt);
+  \foreach \p in {v1, v2, v3, v4} {
+    \fill[white, draw=twBlue, very thick] (\p) circle (2.8pt);
   }
-  \node[font=\scriptsize, text=twZinc] at (2.05,1.70) {plaquette};
+  \node[font=\scriptsize, text=twZinc, align=center] at (2.00,1.72) {$S_{01}$\\($8$-gon)};
 
   % Legend / monodromy box comfortably inside x = 3.92..7.32 (generous padding before 7.55)
   \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (3.92,2.80) {$r{=}0:\; X_u X_v^2$};
@@ -163,10 +182,10 @@ $0.0040$ & $98.5\%\;[96.8, 99.3]$ & $100.0\%\;[99.0, 100.0]$ & $1.02\times$ & $8
 
   % Legend right panel
   \draw[twPink, very thick, dashed] (11.75,1.25) -- (12.20,1.25);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (12.27,1.25) {Raw unencoded};
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (12.27,1.25) {Raw undecoded};
   \draw[twViolet, very thick] (11.75,0.95) -- (12.20,0.95);
   \node[anchor=west, font=\scriptsize, text=twZincInk] at (12.27,0.95) {Decoded ($R{=}6$)};
 \end{tikzpicture}
-\caption{Hyperbolic qutrit Floquet schedule and live decoding. Left: bipartite $3$-edge-colored trivalent patch ($n = 432$, $k = 20$) with zero quadratic phase and exact involution monodromy $M_3^2 = I_{40}$. Right: $R = 6$ noisy-round decoding suppresses logical error by $29.1\times$ at $p = 3 \times 10^{-4}$ relative to raw unencoded evolution.}
+\caption{Hyperbolic qutrit Floquet schedule and live decoding. Left: bipartite $3$-edge-colored trivalent $8$-gon plaquette $S_{01}$ ($n = 432$, $k = 20$) with alternating $r = 0, 1$ interior edges, $r = 2$ exterior stubs, zero quadratic phase, and involution monodromy $M_3^2 = I_{40}$. Right: $R = 6$ noisy-round decoding suppresses logical error by $29.1\times$ at $p = 3 \times 10^{-4}$ relative to undecoded Floquet evolution.}
 \label{fig:floquet-schedule}
 \end{figure}

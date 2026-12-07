@@ -18,7 +18,8 @@
 \usepackage{placeins}
 \usepackage{float}
 \usepackage{needspace}
-\usepackage{xurl}
+\usepackage[hyphens]{url}
+\def\UrlBreaks{\do\/\do-}
 \usepackage[labelfont=bf]{caption}
 \usepackage[margin=1.00in]{geometry}
 \usepackage{fancyhdr}
@@ -40,7 +41,6 @@
 \hypersetup{
     pdfinfo={
         ContactEmail={lancejpollard@gmail.com},
-        ContactURL={https://clue.surf},
         Copyright={Copyright (C) 2026 Lance Pollard}
     }
 }
@@ -122,5 +122,5 @@
 \title{\vspace{-2.0em}
   {\LARGE\bfseries\boldmath Exact Lattice Quantization and\\[2pt] Hyperbolic Routing on $\{3,4,3,4\}$}
 }
-\author{Lance Pollard \\ \small ClueSurf}
+\author{Lance Pollard \\ \small lancejpollard@gmail.com}
 \date{December 6, 2026}

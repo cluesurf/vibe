@@ -1,24 +1,24 @@
 \section{Symmetries}
 \label{sec:symmetries}
 
-Modern gauge theory and gravity extend symmetry beyond invertible pointlike operators to topological surface operators acting on Wilson loops, non-invertible fusion defects, on-shell kinematic relations squaring gauge theory into gravity, infinite-dimensional asymptotic symmetries, and topological energy floors.
+Modern gauge theory and gravity extend symmetry beyond invertible pointlike operators to topological surface operators acting on Wilson loops, non-invertible fusion defects, on-shell gravitational double copy, asymptotic boosts, and topological energy floors.
 
 \subsection{Higher Forms}
 \label{subsec:higher-forms}
 
-In $SU(N)$ gauge theory, $\mathbb{Z}_N$ center symmetry acts on one-dimensional Wilson loops via codimension-$2$ Gukov--Witten surfaces, and gauging a background two-form $B \in H^2(T^4, \mathbb{Z}_N)$ exposes the Gaiotto--Kapustin--Komargodski--Seiberg (GKKS) mixed $CP \times \mathbb{Z}_N^{(1)}$ anomaly at $\theta = \pi$~\cite{gaiotto2017}. In parallel, group Hopf algebras $\mathbb{R}[G]$ formalize invertible symmetries while self-dual Potts Kramers--Wannier defects realize strictly non-invertible fusion rings.
+In $SU(N)$ gauge theory, $\mathbb{Z}_N$ center symmetry acts on Wilson loops via codimension-$2$ topological Gukov--Witten surfaces, and gauging a background two-form $B \in H^2(T^4, \mathbb{Z}_N)$ exposes the Gaiotto--Kapustin--Komargodski--Seiberg (GKKS) mixed $CP \times \mathbb{Z}_N^{(1)}$ anomaly at $\theta = \pi$~\cite{gaiotto2017}. Group Hopf algebras $\mathbb{R}[G]$ formalize invertible symmetries while self-dual Potts Kramers--Wannier defects realize strictly non-invertible fusion rings.
 
 \begin{theorem}[Higher Forms and Potts Duality]
 \label{thm:gsdc-oneform-hopf}
 Let $\omega = e^{2\pi i/3}$ and let $G$ be a finite group (instantiated on $\mathbb{Z}_3$ and non-Abelian $S_3$).
 \begin{enumerate}
-\item On any finite $\mathbb{Z}_3$ cellular $2$-chain complex with $\partial_2\partial_3 = 0$, curvature $F = \partial_2^T A$ obeys Bianchi closure $\partial_3^T F = 0$, Gukov--Witten surfaces $U_g(\Sigma_2) = \omega^{g\langle\Sigma_2, F\rangle}$ are invariant under $\Sigma_2 \mapsto \Sigma_2 + \partial_3 c_3$, and Wilson--'t~Hooft operators satisfy exact braiding:
+\item On any finite $\mathbb{Z}_3$ cellular $2$-chain complex with $\partial_2\partial_3 = 0$, $F = \partial_2^T A$ obeys Bianchi closure $\partial_3^T F = 0$, Gukov--Witten surfaces $U_g(\Sigma_2) = \omega^{g\langle\Sigma_2, F\rangle}$ are invariant under $\Sigma_2 \mapsto \Sigma_2 + \partial_3 c_3$, and Wilson--'t~Hooft operators satisfy
 \begin{equation}
 \label{eq:wilson-thooft-braiding}
 W(C)\, U_g(\Lambda) = \omega^{g\cdot \operatorname{Link}(C, \Lambda)}\, U_g(\Lambda)\, W(C).
 \end{equation}
-\item From the explicit $6\times 6$ symmetric zero-diagonal intersection matrix of $T^4$, every flux $B \in \mathbb{Z}^6$ obeys $\int_{T^4} B\cup B = 2\mathcal{P}(B) \equiv 0 \pmod{2}$, with unit flux $B_1 = (1,1,0,0,0,0)$ giving $\mathcal{P}(B_1) = 1$. Under any integer counterterm $p \in \mathbb{Z}$, for even $N \ge 2$ (certified at $N = 2, 4$), $N \nmid (2p + N - 1)$, so the $\theta = \pi$ anomaly phase never equals $1$ and any invariant partition function vanishes ($Z = 0$). For odd $N \ge 3$ ($N = 3$), $p = (N-1)/2$ cancels the $\theta = \pi$ phase. Across all $N \ge 2$, however, no single $p$ satisfies both $N \mid 2p$ and $N \mid (2p \pm (N-1))$, proving global inconsistency between $\theta = 0$ and $\theta = \pi$ alongside $2\pi$-periodicity breaking for $N \nmid k$.
-\item The finite group algebra $\mathbb{R}[G]$ obeys coassociativity, left and right counit laws, bialgebra homomorphism $\Delta(f*h) = \Delta(f)*\Delta(h)$, and both antipode identities $m\circ(S\otimes\mathrm{id})\circ\Delta = m\circ(\mathrm{id}\otimes S)\circ\Delta = \eta\circ\varepsilon$. On the exact $9\times 9$ ($L = 2$) self-dual $\mathbb{Z}_3$ Potts chain ($\eta^3 = I$, $P_{\mathrm{sym}}^2 = P_{\mathrm{sym}}$), the Kramers--Wannier operator $D$ obeys
+\item From the explicit $6\times 6$ symmetric zero-diagonal intersection matrix of $T^4$, every $B \in \mathbb{Z}^6$ obeys $\int_{T^4} B\cup B = 2\mathcal{P}(B) \equiv 0 \pmod{2}$, with $B_1 = (1,1,0,0,0,0)$ giving $\mathcal{P}(B_1) = 1$. Under any $p \in \mathbb{Z}$, for even $N \ge 2$ ($N = 2, 4$), $N \nmid (2p + N - 1)$, forcing the $\theta = \pi$ phase away from $1$ and $Z = 0$. For odd $N \ge 3$ ($N = 3$), $p = (N-1)/2$ cancels the $\theta = \pi$ phase. Across all $N \ge 2$, no single $p$ satisfies both $N \mid 2p$ and $N \mid (2p \pm (N-1))$, proving global inconsistency between $\theta = 0$ and $\theta = \pi$, while under $\theta \mapsto \theta + 2\pi k$ ($k \in \mathbb{Z}$) the anomaly phase $e^{2\pi i k/N} \neq 1$ whenever $N \nmid k$.
+\item $\mathbb{R}[G]$ obeys coassociativity, counit laws, bialgebra homomorphism $\Delta(f*h) = \Delta(f)*\Delta(h)$, and antipode identities $m\circ(S\otimes\mathrm{id})\circ\Delta = m\circ(\mathrm{id}\otimes S)\circ\Delta = \eta\circ\varepsilon$. On the $9\times 9$ ($L = 2$) self-dual $\mathbb{Z}_3$ Potts chain with $\mathbb{Z}_3$ spin-flip $\eta$ ($\eta^3 = I$) and symmetric projector $P_{\mathrm{sym}}^2 = P_{\mathrm{sym}}$, the Kramers--Wannier operator $D$ obeys
 \begin{equation}
 \label{eq:potts-fusion}
 D^\dagger D = 3 P_{\mathrm{sym}},
@@ -34,33 +34,33 @@ and annihilates $|0,0\rangle - |1,1\rangle \neq 0$, proving strict non-invertibi
 \subsection{Double Copy}
 \label{subsec:double-copy}
 
-In four-dimensional massless spinor-helicity kinematics ($p_j^{\alpha\dot\alpha} = \lambda_j^\alpha\tilde\lambda_j^{\dot\alpha}$), Bern--Carrasco--Johansson (BCJ) color-kinematics duality~\cite{bern2008} squares color-ordered Yang--Mills trees into gravity via the Kawai--Lewellen--Tye (KLT) double copy~\cite{kawai1986}, while Penrose twistor incidence maps null rays to twistors (Figure~\ref{fig:bcj-twistor}). Alongside these on-shell structures, vacuum Maxwell theory obeys $SL(2,\mathbb{Z})$ duality, asymptotically flat gravity carries the $\mathrm{BMS}_4$ algebra, Kauffman--Jones invariants separate chiral knots, Skyrme hedgehogs obey the Bogomolny--Faddeev energy floor, and $SU(N)$ ribbon graphs exhibit $1/N^2$ planar scaling.
+In four-dimensional massless spinor-helicity kinematics ($p_j^{\alpha\dot\alpha} = \lambda_j^\alpha\tilde\lambda_j^{\dot\alpha}$), Bern--Carrasco--Johansson (BCJ) color-kinematics duality~\cite{bern2008} squares color-ordered Yang--Mills trees into gravity via the Kawai--Lewellen--Tye (KLT) double copy~\cite{kawai1986}, while Penrose twistor incidence maps null rays to twistors (Figure~\ref{fig:bcj-twistor}). Alongside these on-shell relations, vacuum Maxwell theory obeys electric-magnetic $SL(2,\mathbb{Z})$ duality and asymptotically flat gravity carries the infinite-dimensional $\mathrm{BMS}_4$ supertranslation algebra forced by celestial boost leakage.
 
-\begin{figure}[tb]
+\begin{figure}[hb]
 \centering
 \begin{tikzpicture}[
-  nd/.style={draw=twZincRule, thick, rounded corners=2pt, align=center, font=\footnotesize, fill=white, text=twZincInk, inner sep=4pt},
+  nd/.style={draw=twZincRule, thick, rounded corners=2pt, align=center, font=\footnotesize, fill=white, text=twZincInk, inner sep=3.2pt},
   arr/.style={-{Stealth[length=4pt]}, thick},
   lbl/.style={font=\scriptsize}
 ]
   % Left: BCJ / KLT Double Copy (x in [0, 6.7])
-  \node[font=\footnotesize\bfseries, text=twZincInk] at (3.35, 2.38) {(a) Four-Point BCJ--KLT Double Copy};
-  \node[nd, draw=twBlue, minimum width=2.25cm]   (ym)  at (1.35, 1.48) {Yang--Mills\\$A_4(1,2,3,4)$};
-  \node[nd, draw=twViolet, minimum width=2.45cm] (bcj) at (5.35, 1.48) {BCJ Numerators\\$n_s + n_t + n_u = 0$};
-  \node[nd, draw=twEmerald, minimum width=6.40cm] (gr) at (3.35, -0.18) {Gravity Double Copy ($2\leftrightarrow 3$ crossing invariant)\\$M_4^{\mathrm{GR}} = -s\,A_{1234}A_{1243} = n_s^2/s + n_t^2/t + n_u^2/u$};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (3.35, 2.08) {(a) Four-Point BCJ--KLT Double Copy};
+  \node[nd, draw=twBlue, minimum width=2.20cm]   (ym)  at (1.35, 1.30) {Yang--Mills\\$A_4(1,2,3,4)$};
+  \node[nd, draw=twViolet, minimum width=2.40cm] (bcj) at (5.35, 1.30) {BCJ Numerators\\$n_s + n_t + n_u = 0$};
+  \node[nd, draw=twEmerald, minimum width=6.40cm] (gr) at (3.35, -0.15) {Gravity Double Copy ($2\leftrightarrow 3$ crossing invariant)\\$M_4^{\mathrm{GR}} = -s\,A_{1234}A_{1243} = n_s^2/s + n_t^2/t + n_u^2/u$};
 
   \draw[arr, twBlue]   (ym.east) -- node[above, lbl, text=twZinc] {BCJ} (bcj.west);
   \draw[arr, twViolet] (bcj.south) -- node[right, lbl, text=twViolet] {$c_i \mapsto n_i$} (gr.north -| bcj.south);
   \draw[arr, twBlue]   (ym.south) -- node[left, lbl, text=twBlue] {KLT} (gr.north -| ym.south);
 
   % Divider
-  \draw[twZincRule, thick] (7.10, -0.78) -- (7.10, 2.52);
+  \draw[twZincRule, thick] (7.10, -0.68) -- (7.10, 2.22);
 
   % Right: Penrose Twistor Incidence (x in [7.5, 14.2])
-  \node[font=\footnotesize\bfseries, text=twZincInk] at (10.85, 2.38) {(b) Penrose Twistor Null Incidence};
-  \node[nd, draw=twViolet, minimum width=2.40cm]  (tw) at (8.85, 1.48) {Twistor\\$(\lambda_\alpha, \mu^{\dot\alpha})$, $\lambda \neq 0$};
-  \node[nd, draw=twEmerald, minimum width=2.45cm] (sp) at (12.85, 1.48) {Spacetime $x, y$\\$\mu^{\dot\alpha} = -i x^{\alpha\dot\alpha}\lambda_\alpha$};
-  \node[nd, draw=twBlue, minimum width=6.40cm]    (null) at (10.85, -0.18) {Null Separation Forced by Shared Twistor\\$(x - y)^{\alpha\dot\alpha}\lambda_\alpha = 0 \;\Longrightarrow\; \det(x - y) = (x - y)^2 = 0$};
+  \node[font=\footnotesize\bfseries, text=twZincInk] at (10.85, 2.08) {(b) Penrose Twistor Null Incidence};
+  \node[nd, draw=twViolet, minimum width=2.35cm]  (tw) at (8.85, 1.30) {Twistor\\$(\lambda_\alpha, \mu^{\dot\alpha})$, $\lambda \neq 0$};
+  \node[nd, draw=twEmerald, minimum width=2.40cm] (sp) at (12.85, 1.30) {Spacetime $x, y$\\$\mu^{\dot\alpha} = -i x^{\alpha\dot\alpha}\lambda_\alpha$};
+  \node[nd, draw=twBlue, minimum width=6.40cm]    (null) at (10.85, -0.15) {Null Separation Forced by Shared Twistor\\$(x - y)^{\alpha\dot\alpha}\lambda_\alpha = 0 \;\Longrightarrow\; \det(x - y) = (x - y)^2 = 0$};
 
   \draw[arr, twViolet] (tw.east) -- node[above, lbl, text=twZinc] {incidence} (sp.west);
   \draw[arr, twEmerald] (sp.south) -- (null.north -| sp.south);
@@ -70,45 +70,81 @@ In four-dimensional massless spinor-helicity kinematics ($p_j^{\alpha\dot\alpha}
 \label{fig:bcj-twistor}
 \end{figure}
 
-\begin{theorem}[Double Copy and Topology]
-\label{thm:gsdc-double-copy-topo}
-Let $\langle ab\rangle = a_1 b_2 - a_2 b_1$ and $[ab]$ be complex spinor brackets, and let $V_L(A) = (-A^{-3})^w\langle L\rangle$ be the normalized Jones polynomial over a commutative ring $R$ with unit $A$.
+\begin{theorem}[Double Copy and Asymptotics]
+\label{thm:gsdc-double-copy}
+Let $\langle ab\rangle = a_1 b_2 - a_2 b_1$ and $[ab]$ be complex spinor brackets, and on the celestial sphere $S^2$ ($x^2 + y^2 + z^2 = 1$) let the conformal weight-$1$ Lorentz boost operator act by
+\begin{equation}
+\label{eq:bms-boost-op}
+K_z f = z f + (1 - z^2)\partial_z f - z(x\partial_x f + y\partial_y f).
+\end{equation}
 \begin{enumerate}
-\item Spinor brackets are antisymmetric and satisfy the Schouten identity $\langle ij\rangle\langle kl\rangle + \langle ik\rangle\langle lj\rangle + \langle il\rangle\langle jk\rangle = 0$. For conserved massless four-point kinematics ($\sum_{j=1}^4 \lambda_j\tilde\lambda_j = 0$) with nonzero brackets and $s, t, u$, we have $s + t + u = 0$, Parke--Taylor BCJ relations $s A_4(1,2,3,4) = u A_4(1,3,2,4)$ and $u A_4(1,2,4,3) = t A_4(1,2,3,4)$, kinematic Jacobi $n_s + n_t + n_u = 0$ for symmetric $n_s = \frac{1}{3}s(u-t)C$ ($C = A_4(1,2,3,4)/u$), and the KLT double copy
+\item Spinor brackets are antisymmetric and satisfy the Schouten identity $\langle ij\rangle\langle kl\rangle + \langle ik\rangle\langle lj\rangle + \langle il\rangle\langle jk\rangle = 0$. For conserved massless four-point kinematics ($\sum_{j=1}^4 \lambda_j\tilde\lambda_j = 0$) with nonzero brackets and $s, t, u$, we have $s + t + u = 0$, Parke--Taylor BCJ relations $s A_4(1,2,3,4) = u A_4(1,3,2,4)$ and $u A_4(1,2,4,3) = t A_4(1,2,3,4)$, kinematic Jacobi $n_s + n_t + n_u = 0$ for symmetric $n_s = \frac{1}{3}s(u-t)C$ and cyclic $(n_t, n_u)$ ($C = A_4(1,2,3,4)/u$), and the KLT double copy
 \begin{equation}
 \label{eq:klt-double-copy}
 M_4^{\mathrm{GR}} = -s\,A_4(1,2,3,4) A_4(1,2,4,3) = \frac{n_s^2}{s} + \frac{n_t^2}{t} + \frac{n_u^2}{u},
 \end{equation}
-invariant under both leg-$3\leftrightarrow 4$ swap and nontrivial $2\leftrightarrow 3$ crossing $-u A_4(1,3,2,4) A_4(1,3,4,2) = M_4^{\mathrm{GR}}$. Any two $2\times 2$ spacetime points $x, y$ incident with the same nonzero twistor $(\lambda, \mu)$ satisfy $\det(x - y) = 0$.
-\item Maxwell energy density and Poynting flux are invariant under $S:(E,B)\mapsto(B,-E)$ ($S^4 = I$) and continuous $SO(2)$ rotations. The $SL(2,\mathbb{Z})$ generators obey $S^2 = (ST)^3 = -I$ and preserve the upper half-plane $\operatorname{Im}((a\tau+b)/(c\tau+d)) = \operatorname{Im}(\tau)/|c\tau+d|^2 > 0$. Explicit $4\times 4$ $\mathfrak{so}(3,1)$ generators form the semidirect-product $\mathrm{BMS}_4$ Lie algebra, close on $\ell \le 1$ Poincar\'e harmonics with $\dim(\ell\le L) = (L+1)^2$, and leak the $\ell = 2$ quadrupole strictly outside $\operatorname{span}\{\ell \le 2\}$ on $S^2$:
+invariant under $3\leftrightarrow 4$ swap and $2\leftrightarrow 3$ crossing $-u A_4(1,3,2,4) A_4(1,3,4,2) = M_4^{\mathrm{GR}}$. Any $x, y$ incident with a shared nonzero twistor $(\lambda, \mu)$ satisfy $\det(x - y) = 0$.
+\item Maxwell energy density and Poynting flux are invariant under $S:(E,B)\mapsto(B,-E)$ ($S^4 = I$) and continuous $SO(2)$ rotations. The $SL(2,\mathbb{Z})$ generators obey $S^2 = (ST)^3 = -I$ and preserve the upper half-plane $\operatorname{Im}((a\tau+b)/(c\tau+d)) = \operatorname{Im}(\tau)/|c\tau+d|^2 > 0$. Any Lie representation in $\mathfrak{gl}_n$ defines a semidirect-product $\mathrm{BMS}_4$ Lie algebra, instantiated by explicit $4\times 4$ $\mathfrak{so}(3,1)$ generators acting on $\operatorname{span}\{1, x, y, z\}$ ($\ell \le 1$ Poincar\'e harmonics, $\dim(\ell\le L) = (L+1)^2$), whereas on $S^2$ the operator~\eqref{eq:bms-boost-op} leaks the $\ell = 2$ quadrupole strictly outside $\operatorname{span}\{\ell \le 2\}$:
 \begin{equation}
 \label{eq:bms-leakage}
 K_z(2z^2 - x^2 - y^2) = -\frac{3}{5}(5z^3 - 3z) + \frac{16}{5}z.
 \end{equation}
-\item With loop value $d = -A^2 - A^{-2}$, the Kauffman bracket is Reidemeister~II invariant, $V_L(A)$ is Reidemeister~I invariant, and trefoil chirality separates cleanly: $V_{3_1^R}(2) = -6 \neq 9/16 = V_{3_1^L}(1/2)$. Completing the square on the radial Skyrme energy yields $|6 f'\sin^2 f| \le \mathcal{E}_{\mathrm{Skyrme}}$, integrating via $\Phi(f) = 3f - \frac{3}{2}\sin(2f)$ ($\Phi' = 6\sin^2 f$) to $E_{\mathrm{Skyrme}} \ge 12\pi^2|B|$ with strict non-saturation for $r > 1$. For any ribbon graph with $V + F + 2g = E + 2$ ($V \le E$), $(\lambda/N)^{E-V} N^F = \lambda^{E-V} N^{2-2g}$, suppressing genus $g \ge 1$ by $N^{-2g} \le N^{-2} < 1$ for $N \ge 2$~\cite{pollard2026repo}.
 \end{enumerate}
 \end{theorem}
 
-Table~\ref{tab:aqft-symmetries-audit} summarizes the deterministic numerical benchmarks across Sections~\ref{sec:algebraic-nets} and~\ref{sec:symmetries}, including BCFW recursion~\cite{brito2005}, tree-level non-SUSY $\mathrm{Gr}_+(2, 5)$ Pl\"ucker checks, and a deterministic 1D quartic anharmonic Bender--Wu and $[10/10]$ Borel--Pad\'e resurgence baseline (explicitly numerical only, without a Lean~4 theorem).
+\subsection{Topology}
+\label{subsec:topology}
 
-\begin{table}[tb]
+Topological obstructions act independently of perturbative couplings, separating chiral knot embeddings through polynomial invariants, bounding soliton energies from below by baryon winding, and organizing large-$N$ gauge diagrams by surface genus.
+
+\begin{theorem}[Topological Invariants and Floors]
+\label{thm:gsdc-topology}
+Let $V_L(A) = (-A^{-3})^w\langle L\rangle$ be the normalized Jones polynomial over a commutative ring $R$ with unit $A$ and variable $t = A^{-4}$, and for $r > 0$ define the radial Skyrme energy density
+\begin{equation}
+\label{eq:skyrme-density}
+\mathcal{E}_{\mathrm{Skyrme}}(r, f, f') = r^2(f')^2 + 2\sin^2 f\,\bigl(1 + (f')^2\bigr) + \frac{\sin^4 f}{r^2}.
+\end{equation}
+\begin{enumerate}
+\item With loop value $d = -A^2 - A^{-2}$, the Kauffman bracket $\langle L\rangle$ is Reidemeister~II invariant and $V_L(A)$ is Reidemeister~I invariant. The right- and left-handed trefoil polynomials
+\begin{equation}
+\label{eq:trefoil-jones}
+V_{3_1^R}(t) = t + t^3 - t^4,
+\qquad
+V_{3_1^L}(t) = V_{3_1^R}(t^{-1}) = t^{-1} + t^{-3} - t^{-4}
+\end{equation}
+separate mirror chirality directly: $V_{3_1^R}(2) = -6 \neq 9/16 = V_{3_1^L}(2)$.
+\item Completing the square on~\eqref{eq:skyrme-density} gives $|6 f'\sin^2 f| \le \mathcal{E}_{\mathrm{Skyrme}}(r, f, f')$. The antiderivative $\Phi(f) = 3f - \frac{3}{2}\sin(2f)$ obeys $\Phi'(f) = 6\sin^2 f$, and $4\pi(\Phi(\pi) - \Phi(0)) = 12\pi^2$ certifies the $B = 1$ hedgehog floor $E_{\mathrm{Skyrme}} \ge 12\pi^2$, with strict non-saturation for $r > 1$.
+\item For any $SU(N)$ ribbon graph with $V + F + 2g = E + 2$ ($V \le E$) and $N > 0$, $(\lambda/N)^{E-V} N^F = \lambda^{E-V} N^{2-2g}$, suppressing genus $g \ge 1$ by $N^{-2g} \le N^{-2} < 1$ for $N \ge 2$~\cite{pollard2026repo}.
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:aqft-symmetries-audit} summarizes the deterministic numerical benchmarks across Sections~\ref{sec:algebraic-nets} and~\ref{sec:symmetries}, including BCFW recursion~\cite{brito2005}, tree-level non-SUSY $\mathrm{Gr}_+(2, 5)$ Pl\"ucker checks, and a 1D anharmonic Bender--Wu~\cite{bender1969} $[10/10]$ Borel--Pad\'e resurgence baseline (numerical only).
+
+\begin{table}[htb]
 \centering
 \caption{Deterministic numerical verification benchmarks across algebraic QFT, generalized symmetries, double copy, asymptotics, topology, and 1D resurgence~\cite{pollard2026repo}.}
 \label{tab:aqft-symmetries-audit}
 \footnotesize
-\setlength{\tabcolsep}{4.2pt}
-\begin{tabularx}{\textwidth}{@{}llX@{}}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
 \toprule
 Benchmark & Error / Value & Setup and Negative-Control Response \\
 \midrule
-$D_4$ net + GNS + KMS & $\le 4.5 \times 10^{-16}$ & 128-site $D_4$ spacelike vs. timelike $4.19$, 12-dim GNS ($2.8\times 10^{-16}$), $4\times 4$ KMS ($2.4\times 10^{-16}$), bipartite rank $16/16$ vs. $4/16$ \\
-Peschel BW + Wigner + Pfaffian & $\le 9.4 \times 10^{-16}$ & 1+1D fermion $K_A/K_{\mathrm{BW}} = 1.0020$ ($R^2 = 0.999999$), 3+1D area ratio $3.777$, $SO(3)/ISO(2)$ exact, $6\times 6$ Pfaffian $8.9\times 10^{-16}$ \\
-Keldysh + GP + LS bound pole & $\le 6.0 \times 10^{-15}$ & Bogoliubov quench $G^R(t<t')=0$, GP $\Delta N/N = 1.1\times 10^{-14}$ ($\omega_B$ to $3.7\times 10^{-7}$), 32-site LS pole $E_{\mathrm{bd}} = -3.7857$ \\
-24-cell $\mathbb{Z}_3$ + GKKS $T^4$ & $0$ defects & $\partial_2\partial_3 = 0 \bmod 3$, 1+1D $\mathbb{Z}_3$ twist $0.955 \to 8\times 10^{-5}$, even-$N$ anomaly $\ge 1.414$, $B=0$ mutant killed \\
-$\mathbb{R}[S_3]$ Hopf + $L{=}3$ Potts & $\le 2.23 \times 10^{-15}$ & Five Hopf axioms exact, $27\times 27$ Potts $\operatorname{rank}(D) = 9 < 27$, $[D, H_{\mathrm{SD}}] = 0$ \\
-BCFW, KLT, twistors, $\mathrm{Gr}_+$ & $\le 3.77 \times 10^{-15}$ & 4-pt and 5-pt BCFW match Parke--Taylor, $120$-perm KLT, $|\det(x-y)| = 3.3\times 10^{-16}$, 5 Pl\"ucker checks exact \\
-$\mathrm{BMS}_4$ ($\ell\le 4$) + Skyrmion & $\le 6.7 \times 10^{-15}$ & $\ell\le 1$ leakage $0$, $|(K_z)_{(3,0),(2,0)}| = 3/\sqrt{35}$, Skyrme $E/(12\pi^2) = 1.2315$, $E_2/E_4 = 1.0000$ \\
-Large-$N$ + 1D Borel--Pad\'e & $6.94 \times 10^{-9}$ & Toeplitz $\to 1/36$, $C_2/N = \frac{1}{2}-\frac{1}{2N^2}$ ($R^2{=}1$), $[10/10]$ Pad\'e $E_0 = 0.69617581$ vs. exact $0.69617582$ (baseline only) \\
+$D_4$ net + GNS + KMS & \mbox{$\le 4.5\times 10^{-16}$} (alg.) & 128-site $D_4$ spacelike vs. timelike $4.19$, GNS (\mbox{$2.8\times 10^{-16}$}), KMS (\mbox{$2.4\times 10^{-16}$}), rank $16/16$ vs. $4/16$ \\
+\addlinespace[1.5pt]
+Peschel BW + Wigner + Pfaffian & \mbox{$\le 9.4\times 10^{-16}$} (alg.) & $K_A/K_{\mathrm{BW}} = 1.0020$ ($R^2{=}0.999999$), 6-qutrit $81.7\%$ nonlocal, $SO(3)/ISO(2)$ exact, Pfaffian \mbox{$8.9\times 10^{-16}$} \\
+\addlinespace[1.5pt]
+Keldysh + GP + LS bound pole & \mbox{$\le 6.0\times 10^{-15}$} (LS) & Quench $G^R(t<t')=0$, $D_4$ KMS \mbox{$1.4\times 10^{-14}$}, 24-cell leak $13.0\%$, GP $\Delta N/N = 1.1\times 10^{-14}$, LS $E_{\mathrm{bd}} = -3.7857$ \\
+\addlinespace[1.5pt]
+24-cell $\mathbb{Z}_3$ + GKKS $T^4$ & $0$ defects & $\partial_2\partial_3 = 0 \bmod 3$, $\mathbb{Z}_3$ twist $0.955 \to 8\times 10^{-5}$, even-$N$ anomaly $\ge 1.414$, $B=0$ mutant killed \\
+\addlinespace[1.5pt]
+$\mathbb{R}[S_3]$ Hopf + $L{=}3$ Potts & \mbox{$\le 2.23\times 10^{-15}$} (Hopf) & Five Hopf axioms exact, $27\times 27$ Potts $\operatorname{rank}(D) = 9 < 27$, $[D, H_{\mathrm{SD}}] = 0$ \\
+\addlinespace[1.5pt]
+BCFW, KLT, twistors, $\mathrm{Gr}_+$ & \mbox{$\le 3.77\times 10^{-15}$} (KLT) & 4/5-pt BCFW match Parke--Taylor, $120$-perm KLT, $|\det(x-y)| = 3.3\times 10^{-16}$, 5 Pl\"ucker checks exact \\
+\addlinespace[1.5pt]
+$\mathrm{BMS}_4$ ($\ell\le 4$) + Skyrmion & \mbox{$\le 6.7\times 10^{-15}$} (BMS) & $\ell\le 1$ leakage $0$, $|(K_z)_{(3,0),(2,0)}| = 3/\sqrt{35}$, Skyrme $E/(12\pi^2) = 1.2315$, $E_2/E_4 = 1.0000$ \\
+\addlinespace[1.5pt]
+Large-$N$ + 1D Borel--Pad\'e & \mbox{$6.94\times 10^{-9}$} (Pad\'e) & Toeplitz $\to 1/36$, $C_2/N = \frac{1}{2}-\frac{1}{2N^2}$ ($R^2{=}1$), $[10/10]$ Pad\'e $E_0 = 0.69617581$ vs. $0.69617582$ (baseline) \\
 \bottomrule
 \end{tabularx}
 \end{table}

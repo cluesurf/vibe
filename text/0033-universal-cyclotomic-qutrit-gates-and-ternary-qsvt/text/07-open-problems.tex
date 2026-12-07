@@ -8,16 +8,16 @@ Table~\ref{tab:scope-map} summarizes verification scope across all twelve theore
 \caption{Verification map of Lean~4 theorems, deterministic companion audits, and open scope boundaries~\cite{pollard2026repo}.}
 \label{tab:scope-map}
 \scriptsize
-\setlength{\tabcolsep}{3.6pt}
-\begin{tabularx}{\textwidth}{@{}lllX@{}}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
 \toprule
-Result & Check & Exact domain & Open scope boundary \\
+Result & Verification split & Exact domain & Open scope boundary \\
 \midrule
-Thms.~\ref{thm:clifford-sep}--\ref{thm:ccz3} (gates, $\mathrm{CCZ}_3$) & Lean + alg. & $\mathbb{Z}[\zeta_9]$, $\mathbb{Z}/9\mathbb{Z}$ & Asymptotic $O(\log\frac{1}{\varepsilon})$ normal-form $\mathrm{SU}(3)$ synthesis \\
-Thms.~\ref{thm:golay}--\ref{thm:fold-surgery} (Golay, surgery) & Lean + num. & $\mathbb{Q}$, $\mathbb{F}_3^{48}$, $\{4,3,3,4\}$ & Constant-weight $2\mathrm{D}$ $\mathbb{F}_3$ LDPC surgery bridge \\
-Thms.~\ref{thm:qsvt}--\ref{thm:qram} (QSVT, QFT, qRAM) & Lean + num. & $\mathbb{R}$, $\mathbb{Z}[\zeta_9]$, $\Delta(27)$, $2T$ & $\mathrm{BQP}$/$\Omega(\kappa)$ bounds, general HSP, $O(N)$ qRAM \\
-Thms.~\ref{thm:qaoa-d4}--\ref{thm:shadows} (QAOA, PDE, shadows) & Lean + num. & $\mathbb{Z}[\zeta_9]$, $\mathbb{R}^4$, $\mathbb{C}^3$ & Asymptotic QAOA, circuit $4\mathrm{D}$ $p_{\mathrm{th}}$, $n$-local shadows \\
-Thms.~\ref{thm:ubqc-money}--\ref{thm:lattice-crypto} (crypto, $\Phi_9$) & Lean + num. & $\mathbb{Z}[\zeta_9]$, $\mathbb{F}_3^{48}$, ring $R$ & Public-key money, finite-key QKD, $\Phi_{729}$/$\Phi_{2187}$ \\
+Thms.~\ref{thm:clifford-sep}--\ref{thm:ccz3} (gates, $\mathrm{CCZ}_3$) & Lean (1q, cubic) + alg.\ ($27{\times}27$) & $\mathbb{Z}[\zeta_9][1/3]$, $\mathbb{Z}/9\mathbb{Z}$ & Asymptotic $O(\log\frac{1}{\varepsilon})$ normal-form $\mathrm{SU}(3)$ synthesis \\
+Thms.~\ref{thm:golay}--\ref{thm:fold-surgery} (Golay, surgery) & Lean (Golay, $w{=}2$) + $\mathbb{F}_3$ eng. & $\mathbb{Q}$, $\mathbb{F}_3^{48}$, $\{4,3,3,4\}$ & Constant-weight $2\mathrm{D}$ $\mathbb{F}_3$ LDPC surgery bridge \\
+Thms.~\ref{thm:qsvt}--\ref{thm:qram} (QSVT, QFT, qRAM) & Lean (exact) + Kraus/num. & $\mathbb{R}$, $\mathbb{Z}[\zeta_9]$, $\Delta(27)$, $2T$ & $\mathrm{BQP}$/$\Omega(\kappa)$ bounds, general HSP, $O(N)$ qRAM \\
+Thms.~\ref{thm:qaoa-d4}--\ref{thm:shadows} (QAOA, PDE, shadows) & Lean (identities) + statevec. & $\mathbb{Z}[\zeta_9]$, $\mathbb{R}^4$, $\mathbb{C}^3$ & Asymptotic QAOA, circuit $4\mathrm{D}$ $p_{\mathrm{th}}$, $n$-local shadows \\
+Thms.~\ref{thm:ubqc-money}--\ref{thm:lattice-crypto} (crypto, $\Phi_9$) & Lean (twirl, NTT) + SDP/num. & $\mathbb{Z}[\zeta_9]$, $\mathbb{F}_3^{48}$, ring $R$ & Public-key money, finite-key QKD, $\Phi_{729}$/$\Phi_{2187}$ \\
 \bottomrule
 \end{tabularx}
 \end{table}

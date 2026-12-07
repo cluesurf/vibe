@@ -1,7 +1,7 @@
 \section{Open Problems}
 \label{sec:open-problems}
 
-Table~\ref{tab:scope-map} maps the Lean~4 theorems, deterministic audits, and open scope boundaries across Sections~\ref{sec:quantization}--\ref{sec:architectures}.
+Table~\ref{tab:scope-map} summarizes all Lean~4 theorems, audits, and open boundaries across Sections~\ref{sec:quantization}--\ref{sec:architectures}.
 
 \begin{table}[tb]
 \centering
@@ -22,17 +22,17 @@ Theorem~\ref{thm:arch-foundations} (heaps, bitonic, rank) & Lean~4 + num. & $\ma
 \end{tabularx}
 \end{table}
 
-\paragraph{1. Pretrained language-model evaluation and LUT-free $E_8$ unranking.}
-Measuring perplexity on multi-billion-parameter pretrained models, building fast shell-unranking decoders for $3$- and $4$-bit $E_8$ bitstreams without flat LUTs, and closing the $2.22\times$ software speed gap against raw $4$-bit NF4 remain open.
+\paragraph{1. Pretrained language-model perplexity and LUT-free $E_8$ unranking.}
+Measuring perplexity on billion-parameter models, building fast shell-unranking decoders for $3$- and $4$-bit $E_8$ without flat LUTs, and closing the $2.22\times$ speed gap against raw $4$-bit NF4 remain open.
 
-\paragraph{2. Optical wiring geometry and congestion-aware hyperbolic interconnects.}
-Because $\Omega(N)$ bisection exceeds the $O(N^{2/3})$ separator of $3\mathrm{D}$ space, $G_{640,D_5}$ incurs $11.77\times$ more $3\mathrm{D}$ cable per host than a $3\mathrm{D}$ torus. Evaluating optical patch fabrics, transceiver power, and packet queuing across larger congruence families of $W(\Gamma_{24})$ remains open.
+\paragraph{2. Optical wiring geometry and congestion-aware quotients.}
+Because $\Omega(N)$ bisection exceeds the $O(N^{2/3})$ separator of $3\mathrm{D}$ space ($11.77\times$ cable vs.\ $3\mathrm{D}$ torus), evaluating optical patch fabrics, transceiver power, and queuing on larger congruence quotients remains open.
 
-\paragraph{3. Cryptanalysis of $\Omega(5, \mathbb{F}_p)$ walks and Minkowski-embedded $\mathbb{Z}[\zeta_9]^k$ Ring-LWE.}
-Simple $\Omega(5, \mathbb{F}_{65521})$ eliminates parity leaks, $3$-cycles, and $4$-cycles, yet resistance to subgroup and word-problem attacks remains unproved. Removing the $+0.4652$ lag-$3$ correlation in $\mathbb{Z}[\zeta_9]$ via canonical Minkowski sampling at post-quantum module ranks over $\mathbb{Z}[\zeta_9]^k$ also remains open.
+\paragraph{3. Cryptanalysis of $\Omega(5, \mathbb{F}_p)$ walks and Minkowski $\mathbb{Z}[\zeta_9]^k$ Ring-LWE.}
+Resistance of $\Omega(5, \mathbb{F}_{65521})$ walks to subgroup and word-problem attacks remains unproved, as does removing the $+0.4652$ lag-$3$ correlation via canonical Minkowski sampling over $\mathbb{Z}[\zeta_9]^k$.
 
 \paragraph{4. Dynamic $K_{2,2}$ interaction routing and bare-automaton compilation.}
-Dynamic $\mathrm{CON}$--$\mathrm{DUP}$ rewrites create $K_{2,2}$ $4$-cycles outside any pure tree subgroup $\langle S_6 \rangle$. Compiling general $\mathrm{CF\text{-}SIMD}$ programs and dynamic interaction nets directly down to a local $24$-port reversible cellular automaton on $\{3,4,3,4\}$ remains open.
+Dynamic $\mathrm{CON}$--$\mathrm{DUP}$ rewrites create $K_{2,2}$ $4$-cycles outside $\langle S_6 \rangle$. Compiling general $\mathrm{CF\text{-}SIMD}$ programs and dynamic nets to a local $24$-port reversible cellular automaton on $\{3,4,3,4\}$ remains open.
 
 \paragraph{Acknowledgments.}
-Claude Opus~5.5 assisted during earlier exploratory modeling, experiments, and initial proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all claims, proofs, and any remaining errors.
+Claude Opus~5.5 assisted during earlier modeling, experiments, and initial proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, and revision. The author takes full responsibility for all claims and any remaining errors.
