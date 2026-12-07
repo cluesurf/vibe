@@ -1,7 +1,7 @@
 \section{Open Problems}
 \label{sec:open}
 
-Table~\ref{tab:scope-map} partitions every theorem, numerical scan, and archival audit in Sections~\ref{sec:modular}--\ref{sec:obs} by verification mechanism alongside its explicit open boundary.
+Table~\ref{tab:scope-map} partitions every theorem, numerical audit, and empirical calibration in Sections~\ref{sec:modular}--\ref{sec:obs} by verification mechanism alongside its explicit open physical or experimental boundary.
 
 \begin{table}[tb]
 \centering
@@ -14,28 +14,28 @@ Table~\ref{tab:scope-map} partitions every theorem, numerical scan, and archival
 Result & Mechanism & Domain & Open boundary \\
 \midrule
 Thms.~\ref{thm:peschel-gaussian}--\ref{thm:stabilizer-flat} (modular) & Lean~4 + corr. & $D_3{\subset}D_4$, $[[24,1,8]]_3$ & Dynamical vacuum selection from bare unitary rules \\
-Sec.~\ref{subsec:coarse-graining} (ANNNI RG) & Lanczos + exact & $L=12$, $b=1{\to}2$ & Continuum interacting RG flow in $3{+}1\mathrm{D}$ \\
-Thm.~\ref{thm:su2-closure} ($SU(2)^4$ $\Delta_3$) & Lean~4 + $24\mathrm{D}$ & $16/44$ DOF, GL & Unconstrained $S^2$ boost-axis and $(\mathbb{C}P^1)^{10}$ integrals \\
-Thm.~\ref{thm:two-hinge} ($\Delta_4^{(2h)}$) & Lean~4 + $5$-simp. & $8/44$ DOF, $(j_1,j_2)$ & Large-complex $4\mathrm{D}$ spin-foam coarse graining \\
+Sec.~\ref{subsec:coarse-graining} (ANNNI RG) & Lanczos + exact & $L{=}12$ GS, $L{=}8$ RG & Continuum interacting RG flow in $3{+}1\mathrm{D}$ \\
+Thm.~\ref{thm:su2-closure} ($SU(2)^4$ $\Delta_3$) & Lean~4 + $24\mathrm{D}$ & $16/44$ DOF, GL/GH & Unconstrained $S^2$ boost-axis and $(\mathbb{C}P^1)^{10}$ integrals \\
+Thm.~\ref{thm:two-hinge} ($\Delta_4^{(2h)}$) & Lean~4 + $5$-simp. & $8/44$ DOF, $32$ sectors & Cosine-problem cancellation and $4\mathrm{D}$ coarse graining \\
 Thms.~\ref{thm:pseudo-dirac}--\ref{thm:light-relics} (DM UV) & Lean~4 + LZ 24 & Doublet, SIMP, ALP & Deriving $M_5$, $v_{\mathrm{dark}}$, and dark confinement scales \\
 Thm.~\ref{thm:warp-cc} ($\{3,4,3,4\}$ warp) & Lean~4 + audit & $k=20, 80, 160$ & Dynamical selection of unimodular $\Lambda_{\mathrm{int}}$ \\
-Thm.~\ref{thm:kerr-matched} (Kerr echoes) & Lean~4 + GWOSC & $6$ GWTC, H1/L1 & Microscopic $R(\omega)$ and ET/CE sensitivity reach \\
-Thm.~\ref{thm:neural-bounds} (sEEG, unity) & Lean~4 + OpenNeuro & $4$ cohorts + synth. & Prospective clinical affective sEEG and callosotomy \\
+Thm.~\ref{thm:kerr-matched} (Kerr echoes) & Lean~4 + GWOSC & $6$ GWTC, H1/L1 & Parameter-marginalized bank, $R(\omega)$, and ET/CE reach \\
+Thm.~\ref{thm:neural-bounds} (sEEG, unity) & Lean~4 + OpenNeuro & $4$ cohorts + LZ76 & Prospective clinical affective sEEG and callosotomy \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{Microscopic modular emergence.}
-Generic scrambled discrete states retain $O(1)$ three-body nonlocal modular weight ($81.67\%$), gapped stabilizer codes produce flat R\'enyi spectra rather than continuous ramps, and local Bisognano--Wichmann modularity requires near-vacuum relativistic Gaussianity or an infrared RG fixed point in fermionic variables. Deriving a boost-covariant relativistic vacuum dynamically from bare unitary evolution remains open.
+Generic scrambled circuits retain $O(1)$ nonlocal three-body weight, gapped stabilizer codes produce flat R\'enyi spectra, and continuous Bisognano--Wichmann ramps hold only in near-vacuum Gaussian states or infrared fermionic RG fixed points. Deriving a boost-covariant relativistic vacuum dynamically from bare unitary lattice rules remains open.
 
 \paragraph{Unconstrained multi-hinge spin foams.}
-Section~\ref{sec:spinfoams} evaluates up to $16/44$ real degrees of freedom per four-simplex on $\Delta_3$ via complex-Hessian Laplace integration ($4$ boost rapidities and $12$ $SU(2)^4$ Euler angles, with $24/24$ $SL(2,\mathbb{C})^4$ saddle verification and live $4\mathrm{D}$ plus coarse $8\mathrm{D}$ Gauss--Legendre cross-checks), and couples two interior bulk hinges on $\Delta_4^{(2h)}$ at $8/44$ DOF per simplex on the dual-spin $(j_1, j_2)$ sweep ($4/44$ pure-boost DOF on the $2\mathrm{D}$ flatness grid). Integrating the remaining $8$ boost-axis directions $\hat{m}_a \in S^2$ and $20$ face spinors $z_{ab} \in (\mathbb{C}P^1)^{10}$ without saddle fixing, and demonstrating continuum four-dimensional spin-foam renormalization, remain open.
+Universal $\mathbb{C}P^1$-invariant shifted-saddle integration closes $16/44$ real DOF per simplex on $\Delta_3$ and couples two interior hinges on $\Delta_4^{(2h)}$ with symmetric deficits across all nine grid points. Three major problems remain open: releasing the $28/44$ fixed saddle variables ($S^2$ boost axes and $(\mathbb{C}P^1)^{10}$ spinors), resolving the $30$ mixed-orientation cosine-problem sectors ($7.36\times$ RMS ratio), and establishing continuum four-dimensional spin-foam renormalization.
 
 \paragraph{Dark-sector scales and unimodular constant.}
-Post-LZ-2024 closure isolates three viable dark-matter branches (inelastic $1.12\,\mathrm{TeV}$ pseudo-Dirac doublet at $\delta m \approx 500\,\mathrm{keV}$, $20$--$350\,\mathrm{MeV}$ $\Delta(27)$ SIMP, and separate heavy fuzzy ALP or QCD axion alongside a sub-$1\%$ birefringence ALP), while trace-free unimodular projection removes radiative vacuum tuning identically. Deriving $M_5 \sim 10^8\,\mathrm{GeV}$ (or $v_{\mathrm{dark}} \sim 8.5\,\mathrm{TeV}$), dark confinement, and the numerical value of $\Lambda_{\mathrm{int}} = 4.241 \times 10^{-84}\,\mathrm{GeV}^2$ from bare discrete dynamics remain open.
+Post-LZ-2024 closure isolates three viable dark-matter branches alongside trace-free unimodular radiative sequestering. Deriving the mediator scale $M_5$ (or $v_{\mathrm{dark}}$), dark confinement, and the global integration constant $\Lambda_{\mathrm{int}}$ dynamically from bare lattice structure remains open.
 
 \paragraph{Prospective experimental tests.}
-Archival GW150914 strain sets $|R_H|_{90\%} \le 0.107$, leaving $|R_H| \sim 0.02$--$0.05$ to Einstein Telescope and Cosmic Explorer alongside a first-principles derivation of $R(\omega)$. Archival OpenNeuro cohorts confirm the scalp FAA null ($N = 49$, $p = 0.939$) and intact inter-hemispheric scales, while direct hypothesis testing on $N \ge 28$ bipolar intracranial sEEG shafts and clinical callosotomy TMS-EEG cohorts requires prospective clinical recordings.
+Live GW150914 strain sets the fixed-delay bound $|R_H|_{90\%} \le 0.107$, leaving parameter-marginalized template banks, microscopic reflectivity $R(\omega)$, and $|R_H| \sim 0.02$--$0.05$ sensitivity to Einstein Telescope and Cosmic Explorer. Archival OpenNeuro cohorts verify the scalp FAA null and anchor $16$-node binarized LZ76 calibration, while testing $N \ge 28$ bipolar sEEG shafts (with finite-element head modeling) and clinical callosotomy TMS-EEG requires prospective human recordings.
 
 \paragraph{Acknowledgments.}
 Claude Opus~5.5 assisted during earlier exploratory modeling, computational experiments, and initial proof sketches, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

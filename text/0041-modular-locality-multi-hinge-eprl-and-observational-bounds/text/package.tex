@@ -45,7 +45,7 @@
 \AtBeginDocument{\def\UrlBreaks{\do\/\do-}\def\UrlBigBreaks{}\def\UrlNoBreaks{\do:\do(\do[\do\{\do<}}
 
 \usepackage{etoolbox}
-\apptocmd{\thebibliography}{\small\sloppy\setlength{\parskip}{0pt}\setlength{\itemsep}{2.0pt plus 0.4pt}\interlinepenalty=10000}{}{}
+\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\parskip}{0pt}\setlength{\itemsep}{1.0pt plus 0.3pt}\interlinepenalty=10000}{}{}
 \frenchspacing
 
 \definecolor{twViolet}{HTML}{6D28D9}
@@ -66,9 +66,9 @@
 \setcounter{bottomnumber}{2}
 \setcounter{totalnumber}{3}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.40em}
-\setlength{\textfloatsep}{10.0pt plus 2.0pt minus 2.0pt}
-\setlength{\floatsep}{8.0pt plus 2.0pt minus 2.0pt}
+\setlength{\parskip}{0.36em}
+\setlength{\textfloatsep}{9.0pt plus 2.0pt minus 2.0pt}
+\setlength{\floatsep}{7.5pt plus 1.5pt minus 1.5pt}
 \tolerance=1000
 \emergencystretch=1.5em
 \relpenalty=9000
@@ -86,22 +86,22 @@
 }
 
 \apptocmd{\normalsize}{%
-  \setlength{\abovedisplayskip}{7.0pt plus 2.0pt minus 2.0pt}%
-  \setlength{\belowdisplayskip}{7.0pt plus 2.0pt minus 2.0pt}%
-  \setlength{\abovedisplayshortskip}{4.0pt plus 1.5pt minus 1.0pt}%
-  \setlength{\belowdisplayshortskip}{5.0pt plus 1.5pt minus 1.0pt}%
+  \setlength{\abovedisplayskip}{6.0pt plus 1.5pt minus 1.5pt}%
+  \setlength{\belowdisplayskip}{6.0pt plus 1.5pt minus 1.5pt}%
+  \setlength{\abovedisplayshortskip}{3.5pt plus 1.0pt minus 1.0pt}%
+  \setlength{\belowdisplayshortskip}{4.5pt plus 1.0pt minus 1.0pt}%
 }{}{}
 \setlength{\lineskiplimit}{-1pt}
-\setlist[itemize]{before=\vspace{0pt},after=\vspace{0pt},itemsep=2.0pt,leftmargin=1.4em}
-\setlist[enumerate]{before=\vspace{0pt},after=\vspace{0pt},itemsep=2.0pt,leftmargin=1.6em}
-\renewcommand{\arraystretch}{1.12}
+\setlist[itemize]{topsep=2.0pt,partopsep=0pt,itemsep=1.8pt,leftmargin=1.4em}
+\setlist[enumerate]{topsep=2.0pt,partopsep=0pt,itemsep=1.8pt,leftmargin=1.6em}
+\renewcommand{\arraystretch}{1.09}
 \setlength{\tabcolsep}{4.2pt}
 
 \titleformat{\section}{\large\bfseries\boldmath}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\normalsize\bfseries\boldmath}{\thesubsection.}{0.5em}{}
-\titlespacing*{\section}{0pt}{11.0pt plus 2.0pt minus 1.5pt}{4.0pt plus 1.0pt minus 0.8pt}
-\titlespacing*{\subsection}{0pt}{8.5pt plus 1.5pt minus 1.0pt}{2.5pt plus 0.8pt minus 0.6pt}
-\titlespacing*{\paragraph}{0pt}{5.5pt plus 1.0pt minus 0.5pt}{0.6em}
+\titlespacing*{\section}{0pt}{10.0pt plus 2.0pt minus 1.5pt}{3.5pt plus 0.8pt minus 0.6pt}
+\titlespacing*{\subsection}{0pt}{7.5pt plus 1.5pt minus 1.0pt}{2.2pt plus 0.6pt minus 0.5pt}
+\titlespacing*{\paragraph}{0pt}{5.0pt plus 1.0pt minus 0.5pt}{0.6em}
 
 \setstretch{1.00}
 
@@ -109,8 +109,8 @@
 \theorembodyfont{\normalfont}
 \theoremseparator{.}
 \theoremindent0pt
-\theorempreskip{6pt plus 2pt minus 1pt}
-\theorempostskip{6pt plus 2pt minus 1pt}
+\theorempreskip{5pt plus 1.5pt minus 1pt}
+\theorempostskip{5pt plus 1.5pt minus 1pt}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}

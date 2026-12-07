@@ -1,16 +1,31 @@
 \section{Dark Sectors}
 \label{sec:dark}
 
-Live LZ 2024 limits~\cite{aalbers2024lz} exclude pure elastic Dirac dark matter (DM) interacting via tree-level $U(1)_{B-L}$ or electroweak $Z$-boson exchange by factors of $8{,}452$ at $40\,\mathrm{GeV}$ and $6.85 \times 10^7$ at $1.12\,\mathrm{TeV}$. Simultaneously, extending electroweak warp scaling on the four-dimensional paracompact hyperbolic honeycomb $\{3,4,3,4\}$ (24-cells meeting four per triangular ridge) directly to vacuum energy exposes an eight-to-ten-decade discrepancy and severe radiative tuning. Auditing all three surviving dark-matter channels and both vacuum mechanisms establishes exact closure thresholds.
+Live LUX-ZEPLIN (LZ) $4.2$ tonne-year limits~\cite{aalbers2024lz} exclude pure elastic Dirac dark matter interacting through tree-level $U(1)_{B-L}$ or electroweak $Z$-boson exchange by factors of $8{,}452$ at $40\,\mathrm{GeV}$ and $6.85 \times 10^7$ at $1.12\,\mathrm{TeV}$. Simultaneously, extending electroweak warp scaling on the four-dimensional hyperbolic honeycomb $\{3,4,3,4\}$ (Table~\ref{tab:symbols}) directly to vacuum energy exposes an eight-to-ten-decade mismatch and severe radiative fine-tuning. Auditing all three surviving dark-matter channels alongside both vacuum mechanisms fixes exact closure thresholds.
 
 \subsection{Pseudo-Dirac Twins}
 \label{subsec:pseudo-dirac}
 
-Adding a Majorana splitting $\delta m$ splits a $\mathbb{Z}_3$-stable Dirac doublet $(\chi_L, \chi_R^c)$ into two Majorana eigenstates $\chi_1, \chi_2$~\cite{tuckersmith2001}, rotating the vector $Z$-current strictly off-diagonal so tree-level upscattering shuts off once $\delta m$ exceeds the maximum halo kinetic energy on a target nucleus $m_N$.
+Introducing a small Majorana mass splitting $\delta m$ splits a $\mathbb{Z}_3$-stable Dirac doublet $(\chi_L, \chi_R^c)$ into two Majorana eigenstates $\chi_1$ and $\chi_2$~\cite{tuckersmith2001}. Because the orthogonal mixing rotation drives the vector $Z$-current strictly off-diagonal, tree-level nuclear upscattering shuts off kinematically once $\delta m$ exceeds the maximum halo kinetic energy on a target nucleus $m_N$.
 
 \begin{theorem}[Inelastic Cutoff and Vector Zeroing]
 \label{thm:pseudo-dirac}
-For positive parameters $m_{\mathrm{DM}}, m_N, v_{\max} > 0$, let $\mu_N = m_{\mathrm{DM}} m_N / (m_{\mathrm{DM}} + m_N)$ be the reduced mass and take $v_{\mathrm{rel}} \in [0, v_{\max}]$. Then: (1)~$0 < \mu_N < m_N$, the inelastic discriminant $v_{\mathrm{rel}}^2 - 2\delta m / \mu_N$ is strictly negative whenever $\delta m > \tfrac{1}{2}\mu_N v_{\max}^2$, and $\delta m \ge \tfrac{1}{2}m_N v_{\max}^2$ forbids upscattering for every $m_{\mathrm{DM}} > 0$ (whereas $\delta m = 0$ leaves the discriminant positive for $v_{\mathrm{rel}} > 0$), (2)~under the $45^\circ$ orthogonal Majorana rotation $O$,
+Given $m_{\mathrm{DM}}, m_N, v_{\max} > 0$, define the reduced mass
+\begin{equation}
+\label{eq:reduced-mass}
+\mu_N \;=\; \frac{m_{\mathrm{DM}} m_N}{m_{\mathrm{DM}} + m_N},
+\qquad
+0 \;<\; \mu_N \;<\; m_N,
+\end{equation}
+and take relative halo speed $v_{\mathrm{rel}} \in [0, v_{\max}]$. Then:
+\begin{enumerate}
+\item The inelastic discriminant satisfies
+\begin{equation}
+\label{eq:inelastic-cutoff}
+\delta m \;>\; \frac{1}{2}\,\mu_N v_{\max}^2 \;\;\Longrightarrow\;\; v_{\mathrm{rel}}^2 - \frac{2\delta m}{\mu_N} \;<\; 0,
+\end{equation}
+and the mass-independent threshold $\delta m \ge \frac{1}{2} m_N v_{\max}^2$ forbids upscattering for every $m_{\mathrm{DM}} > 0$ (whereas $\delta m = 0$ leaves the discriminant positive for all $v_{\mathrm{rel}} > 0$).
+\item Under the $45^\circ$ orthogonal Majorana rotation $O$,
 \begin{align}
 \label{eq:pseudo-dirac-rot}
 O &\;=\; \frac{1}{\sqrt{2}}\begin{pmatrix} 1 & 1 \\ -1 & 1 \end{pmatrix}, &
@@ -19,59 +34,72 @@ O^\top \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix} O
 O^\top \begin{pmatrix} \delta m / 2 & M \\ M & \delta m / 2 \end{pmatrix} O
 &\;=\; \begin{pmatrix} \delta m / 2 - M & 0 \\ 0 & \delta m / 2 + M \end{pmatrix}, &&
 \end{align}
-eliminating both diagonal elastic couplings, and (3)~for $M, \delta m > 0$, the asymmetric dimension-$5$ mass matrix
+eliminating both diagonal elastic vector couplings identically.
+\item For $M, \delta m > 0$, the asymmetric dimension-$5$ mass matrix
 \begin{equation}
 \label{eq:pseudo-dirac-asym}
-\mathcal{M}_{\mathrm{asym}} \;=\; \begin{pmatrix} 0 & M \\ M & \delta m \end{pmatrix},
-\qquad
-\lambda_\pm \;=\; \frac{\delta m \pm \sqrt{4 M^2 + \delta m^2}}{2},
-\qquad
-0 \;<\; \frac{\delta m}{\sqrt{4 M^2 + \delta m^2}} \;<\; \frac{\delta m}{2M},
+\mathcal{M}_{\mathrm{asym}} = \begin{pmatrix} 0 & M \\ M & \delta m \end{pmatrix},
+\quad
+\lambda_\pm = \frac{\delta m \pm \sqrt{4 M^2 + \delta m^2}}{2},
+\quad
+0 < \frac{\delta m}{\sqrt{4 M^2 + \delta m^2}} < \frac{\delta m}{2M},
 \end{equation}
-has exact physical splitting $|\lambda_+| - |\lambda_-| = \delta m$ and suppressed diagonal residual mixing.
+yields exact physical splitting $|\lambda_+| - |\lambda_-| = \delta m$ and suppressed diagonal residual mixing.
+\end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Part~(1) follows from $\mu_N < m_N$, $v_{\max} > 0$, and $v_{\mathrm{rel}}^2 \le v_{\max}^2$. Direct $2\times 2$ multiplication yields~\eqref{eq:pseudo-dirac-rot}, and $\lambda_+ + \lambda_- = \delta m$, $\lambda_+ \lambda_- = -M^2$, and $4 M^2 < 4 M^2 + \delta m^2$ yield~\eqref{eq:pseudo-dirac-asym}. Formalized in Lean~4~\cite{pollard2026repo}.
+Part~(1) follows from $\mu_N < m_N$, $v_{\max} > 0$, and $v_{\mathrm{rel}}^2 \le v_{\max}^2$. Direct $2\times 2$ matrix multiplication yields~\eqref{eq:pseudo-dirac-rot}, while $\lambda_+ + \lambda_- = \delta m$, $\lambda_+ \lambda_- = -M^2$, and $4 M^2 < 4 M^2 + \delta m^2$ yield~\eqref{eq:pseudo-dirac-asym}. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Implicit backward-Euler $2 \to 2$ co-annihilation integration (with charged partner $\chi^+$ at $\Delta m_+ = 355\,\mathrm{MeV}$) matches $\Omega_c h^2 = 0.1200$~\cite{planck2020cosmo} at $m_{\mathrm{DM}} = 1{,}117.2\,\mathrm{GeV}$ and freeze-out ratio $x_f = m_{\mathrm{DM}}/T_f = 27.54$. On $^{131}\mathrm{Xe}$ at standard halo speed $776\,\mathrm{km/s}$ (conservative $850\,\mathrm{km/s}$), the inelastic cutoff is $368.5\,\mathrm{keV}$ ($442.2\,\mathrm{keV}$), with universal ceiling $408.8\,\mathrm{keV}$ ($490.5\,\mathrm{keV}$).
+Implicit backward-Euler $2 \to 2$ co-annihilation integration with a charged partner at $\Delta m_+ = 355\,\mathrm{MeV}$ matches the observed relic density $\Omega_c h^2 = 0.1200$~\cite{planck2020cosmo} at $m_{\mathrm{DM}} = 1.12\,\mathrm{TeV}$ ($x_f = 27.54$). On $^{131}\mathrm{Xe}$, the inelastic kinematic cutoff sits at $368.5\,\mathrm{keV}$ for standard halo speed $776\,\mathrm{km/s}$ and $442.2\,\mathrm{keV}$ at $850\,\mathrm{km/s}$, below the universal mass-independent ceiling $490.5\,\mathrm{keV}$.
 
-Bare electroweak breaking at the Pati--Salam scale $M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$ produces only $v_{\mathrm{EW}}^2 / M_{\mathrm{PS}} = 0.422\,\mathrm{keV}$ ($873\times$ too small, excluded by LZ 2024). Viable closure at $\delta m = 500\,\mathrm{keV}$ requires a singlet mediator $M_5 = 1.21 \times 10^8\,\mathrm{GeV}$ ($\le 1.64 \times 10^8\,\mathrm{GeV}$) or dark vacuum expectation value (VEV) $v_{\mathrm{dark}} = 8.47\,\mathrm{TeV}$ ($\ge 7.27\,\mathrm{TeV}$), dropping scattering to the electroweak one-loop floor $\sigma_{\mathrm{SI}}^{1\text{-loop}} = 2.31 \times 10^{-49}\,\mathrm{cm}^2$ below LZ 2024, neutrino fog, Fermi-LAT~\cite{ackermann2015fermi}, and Bullet Cluster~\cite{clowe2006bullet} bounds (Table~\ref{tab:dm-channels}). Splitting the $40\,\mathrm{GeV}$ $U(1)_{B-L}$ control evades LZ 2024 but remains $1.73\times$ above Fermi-LAT s-wave limits.
+Bare electroweak breaking at the Pati--Salam scale $M_{\mathrm{PS}}$ generates only $0.422\,\mathrm{keV}$, falling $873\times$ short of kinematic closure and remaining excluded by LZ. Reaching the safe benchmark $\delta m = 500\,\mathrm{keV}$ requires a singlet mediator $M_5 \le 1.64 \times 10^8\,\mathrm{GeV}$ or a dark vacuum expectation value $v_{\mathrm{dark}} \ge 7.27\,\mathrm{TeV}$.
+
+Above that threshold, scattering drops to the electroweak one-loop floor $\sigma_{\mathrm{SI}}^{1\text{-loop}} = 2.31 \times 10^{-49}\,\mathrm{cm}^2$, clearing LZ, neutrino fog, Fermi-LAT~\cite{ackermann2015fermi}, and Bullet Cluster~\cite{clowe2006bullet} bounds (Table~\ref{tab:dm-channels}). By contrast, splitting the $40\,\mathrm{GeV}$ $U(1)_{B-L}$ control evades LZ but remains $1.73\times$ above Fermi-LAT s-wave limits.
 
 \subsection{Light Relics}
 \label{subsec:light-relics}
 
-Sub-GeV $3 \to 2$ strongly interacting massive particles (SIMPs)~\cite{hochberg2014simp} and ultralight $\mathbb{Z}_{18}$ axion-like particles (ALPs)~\cite{marsh2016axion} evade Xenon recoil altogether under sharp algebraic ceilings.
+Sub-GeV $3 \to 2$ strongly interacting massive particles (SIMPs)~\cite{hochberg2014simp} stabilized by a discrete $\Delta(27)$ flavor symmetry, together with ultralight $\mathbb{Z}_{18}$ axion-like particles (ALPs)~\cite{marsh2016axion}, sit far below xenon recoil thresholds under sharp algebraic ceilings.
 
-\begin{theorem}[SIMP Recoil Ceiling and ALP Birefringence Lock]
+\begin{theorem}[SIMP Recoil and ALP Birefringence]
 \label{thm:light-relics}
-Assume $m, m_N, v_{\max}, \alpha > 0$ and $\Omega_m, \bar{M}_{\mathrm{Pl}} > 0$. Then: (1)~elastic maximum recoil and self-interaction per unit mass satisfy
+Assume positive parameters $m$, $m_N$, $v_{\max}$, $\alpha$, $\Omega_m$, and $\bar{M}_{\mathrm{Pl}}$. Then:
+\begin{enumerate}
+\item Elastic maximum nuclear recoil and self-interaction cross section per unit mass obey
 \begin{equation}
 \label{eq:simp-bounds}
 0 \;<\; E_{R,\max} \;=\; \frac{2\mu_N^2 v_{\max}^2}{m_N} \;<\; \frac{2 m^2 v_{\max}^2}{m_N},
 \qquad
 \frac{\sigma_{2\to 2}}{m} \;=\; \frac{\alpha^2}{4\pi m^3},
 \end{equation}
-with $\sigma_{2\to 2}/m$ strictly decreasing in $m$, (2)~for electromagnetic anomaly $c_\gamma$, cosmic birefringence $\Delta\beta(\Delta\theta) = (c_\gamma \alpha_{\mathrm{EM}} / 2\pi)\Delta\theta$ obeys
+with $\sigma_{2\to 2}/m$ strictly decreasing in $m$.
+\item For electromagnetic anomaly $c_\gamma$, cosmic birefringence $\Delta\beta(\Delta\theta) = (c_\gamma \alpha_{\mathrm{EM}} / 2\pi)\Delta\theta$ obeys
 \begin{equation}
 \label{eq:alp-biref}
 \Delta\beta(\pi) \;=\; \frac{c_\gamma \alpha_{\mathrm{EM}}}{2},
 \qquad
 18\,\Delta\beta\!\left(\frac{\pi}{18}\right) \;=\; \Delta\beta(\pi),
 \qquad
-3\,\Delta\beta\!\left(\frac{2\pi}{3}\right) \;=\; 2\,\Delta\beta(\pi),
+3\,\Delta\beta\!\left(\frac{2\pi}{3}\right) \;=\; 2\,\Delta\beta(\pi).
 \end{equation}
-and (3)~radiation-onset misalignment scales as $(f_a / f_0)^2 (m_a / m_0)^{1/2} \theta_i^2$, whereas in the matter-domination birefringence window,
+\item Radiation-onset misalignment scales as
+\begin{equation}
+\label{eq:alp-rad-scale}
+\Omega_a^{\mathrm{rad}} \;\propto\; \left(\frac{f_a}{f_0}\right)^{\!2} \left(\frac{m_a}{m_0}\right)^{\!1/2} \theta_i^2,
+\end{equation}
+whereas in the matter-domination birefringence window,
 \begin{equation}
 \label{eq:alp-matter-bound}
-\Omega_a \;=\; \frac{3}{2}\,\Omega_m \!\left(\frac{f_a \theta_i}{\bar{M}_{\mathrm{Pl}}}\right)^{\!2},
-\qquad
-\Omega_m \le \frac{1}{3},\;\; |f_a \theta_i| \le \frac{\bar{M}_{\mathrm{Pl}}}{20}
-\;\;\Longrightarrow\;\;
-\Omega_a \;\le\; \frac{1}{800} \;=\; 0.125\% \;<\; 0.25\%,
+\Omega_a = \frac{3}{2}\,\Omega_m \!\left(\frac{f_a \theta_i}{\bar{M}_{\mathrm{Pl}}}\right)^{\!2},
+\quad
+\Omega_m \le \frac{1}{3},\; |f_a \theta_i| \le \frac{\bar{M}_{\mathrm{Pl}}}{20}
+\;\Longrightarrow\;
+\Omega_a \le \frac{1}{800} = 0.125\% < 0.25\%,
 \end{equation}
-which implies a sub-$1\%$ dark-matter fraction for every cosmological $\Omega_{\mathrm{DM}} \ge 0.25$.
+forcing a sub-$1\%$ dark-matter fraction for every cosmological density $\Omega_{\mathrm{DM}} \ge 0.25$.
+\end{enumerate}
 \end{theorem}
 
 \begin{proof}
@@ -83,7 +111,7 @@ Combining $\mu_N < m$ with $m_1^3 < m_2^3$ proves~\eqref{eq:simp-bounds}. Direct
 \caption{Post-LZ-2024 dark-matter closure audit across inelastic pseudo-Dirac, $\Delta(27)$ SIMP, and $\mathbb{Z}_{18}$ ALP/axion channels~\cite{pollard2026repo}. Viable benchmarks match $\Omega_c h^2 = 0.1200$ except the sub-$1\%$ birefringence ALP.}
 \label{tab:dm-channels}
 \footnotesize
-\setlength{\tabcolsep}{2.4pt}
+\setlength{\tabcolsep}{2.8pt}
 \begin{tabularx}{\textwidth}{@{}lcccc>{\raggedright\arraybackslash}X@{}}
 \toprule
 Channel & Mass & Key scale & LZ / recoil & Secondary bound & Status \\
@@ -94,58 +122,69 @@ Inelastic doublet & $1.12\,\mathrm{TeV}$ & $\delta m = 500\,\mathrm{keV}$ & $0.0
 \midrule
 $\Delta(27)$ SIMP low & $10\,\mathrm{MeV}$ & $\alpha_{\mathrm{eff}} = 0.293$ & $0$ ($11\,\mathrm{meV}$) & $\sigma/m = 1.49\,\mathrm{cm}^2/\mathrm{g}$ & Excluded \\
 $\Delta(27)$ SIMP mid & $120\,\mathrm{MeV}$ & $\alpha_{\mathrm{eff}} = 4.004$ & $0$ ($1.58\,\mathrm{eV}$) & $\sigma/m = 0.161\,\mathrm{cm}^2/\mathrm{g}$ & Viable ($20$--$350\,\mathrm{MeV}$) \\
-$\Delta(27)$ SIMP high & $500\,\mathrm{MeV}$ & $\alpha_{\mathrm{eff}} = 17.49$ & $0$ ($27\,\mathrm{eV}$) & $\alpha_{\mathrm{eff}} > 4\pi$ & Non-pert. \\
+$\Delta(27)$ SIMP high & $500\,\mathrm{MeV}$ & $\alpha_{\mathrm{eff}} = 17.49$ & $0$ ($27\,\mathrm{eV}$) & $\alpha_{\mathrm{eff}} > 4\pi$ & Non-perturbative \\
 \midrule
 Biref.\ $\mathbb{Z}_{18}$ ALP & $10^{-32}$--$10^{-28}\,\mathrm{eV}$ & $f_a \le 10^{17}\,\mathrm{GeV}$ & $0$ & $\Delta\beta(\pi) = 0.279^\circ$ & Sub-$1\%$ DM \\
-Fuzzy ALP / QCD & $10^{-20}\,\mathrm{eV}$ / $5.7\,\mu\mathrm{eV}$ & $1.44{\times}10^{17}$ / $10^{12}\,\mathrm{GeV}$ & $0$ & Lyman-$\alpha$ safe & Viable ($100\%$) \\
+Fuzzy $\mathbb{Z}_{18}$ ALP & $10^{-20}\,\mathrm{eV}$ & $f_a = 1.44{\times}10^{17}\,\mathrm{GeV}$ & $0$ & Lyman-$\alpha$ safe & Viable ($100\%$ DM) \\
+$\mathbb{Z}_{18}$ QCD axion & $5.70\,\mu\mathrm{eV}$ & $f_a = 10^{12}\,\mathrm{GeV}$ & $0$ & Standard QCD & Viable ($100\%$ DM) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:dm-channels} summarizes the Boltzmann and misalignment scans. For a $\Delta(27)$ triplet ($g_{\mathrm{SIMP}} = 3$) with $\langle\sigma_{3\to 2}v^2\rangle = \alpha_{\mathrm{eff}}^3 / m_{\mathrm{SIMP}}^5$, matching $\Omega_c h^2 = 0.1200$ opens the window $20\,\mathrm{MeV} \le m_{\mathrm{SIMP}} \le 350\,\mathrm{MeV}$ with zero Xenon recoil ($E_{R,\max} \le 13.4\,\mathrm{eV}$) and negligible $\Delta N_{\mathrm{eff}}$, bounded below by Bullet Cluster self-scattering and above by $\alpha_{\mathrm{eff}} \le 4\pi$.
+Table~\ref{tab:dm-channels} summarizes the Boltzmann and misalignment scans. For a three-component $\Delta(27)$ SIMP triplet with $\langle\sigma_{3\to 2}v^2\rangle = \alpha_{\mathrm{eff}}^3 / m_{\mathrm{SIMP}}^5$, matching $\Omega_c h^2 = 0.1200$ opens a clean window from $20\,\mathrm{MeV}$ to $350\,\mathrm{MeV}$ with zero xenon recoil ($E_{R,\max} \le 13.4\,\mathrm{eV}$), bounded below by Bullet Cluster self-scattering and above by perturbativity $\alpha_{\mathrm{eff}} \le 4\pi$.
 
-For the $N_{\mathrm{QCD}} = 0$, $c_{a\gamma\gamma} = 8/3$ ($c_\gamma = 4/3$) ultralight $\mathbb{Z}_{18}$ ALP, half-period rolling yields $\Delta\beta(\pi) = 0.2787^\circ$ (within $0.2\sigma$ of the Planck/ACT $0.30^\circ \pm 0.11^\circ$ hint~\cite{diegopalazuelos2022}) while contributing strictly under $1\%$ of dark matter ($0.0092\%$ at $f_a = 10^{17}\,\mathrm{GeV}, \theta_i = \pi/18$ and $0.119\%$ at $f_a = M_{\mathrm{GUT}}, \theta_i = \pi$). Full $100\%$ axionic dark matter requires either a heavier fuzzy branch ($10^{-20}$--$10^{-18}\,\mathrm{eV}$, needing $f_a = 1.44 \times 10^{17}\,\mathrm{GeV}$ at $10^{-20}\,\mathrm{eV}$) or the separate $\mathbb{Z}_{18}$ quantum chromodynamics (QCD) axion ($f_a = 10^{12}\,\mathrm{GeV}$, $m_a = 5.70\,\mu\mathrm{eV}$).
+For the $N_{\mathrm{QCD}} = 0$, $c_{a\gamma\gamma} = 8/3$ ultralight $\mathbb{Z}_{18}$ ALP, half-period rolling gives $\Delta\beta(\pi) = 0.2787^\circ$ (within $0.2\sigma$ of the Planck/ACT $0.30^\circ \pm 0.11^\circ$ hint~\cite{diegopalazuelos2022}) while remaining strictly below $0.12\%$ of dark matter. Accounting for all cosmological dark matter axionically therefore requires either a separate heavier fuzzy branch ($10^{-20}$--$10^{-18}\,\mathrm{eV}$) or the $\mathbb{Z}_{18}$ quantum chromodynamics (QCD) axion listed in Table~\ref{tab:dm-channels}.
 
 \subsection{Warp Hierarchy}
 \label{subsec:warp-hierarchy}
 
-Each hyperbolic shell hop on $\{3,4,3,4\}$ rescales energy by $\lambda = 3 + 2\sqrt{2} = (1 + \sqrt{2})^2$. Comparing the electroweak depth $k_{\mathrm{EW}} = 20$ against $\rho_\Lambda = 2.515 \times 10^{-47}\,\mathrm{GeV}^4$ ($\rho_\Lambda^{1/4} = 2.239\,\mathrm{meV}$~\cite{planck2020cosmo}) exposes both Planck-convention sensitivity and a radiative tuning dichotomy.
+Each hyperbolic shell hop on $\{3,4,3,4\}$ rescales mass scales by $\lambda = 3 + 2\sqrt{2} = (1 + \sqrt{2})^2$. Comparing the electroweak depth $k_{\mathrm{EW}} = 20$ against observed dark energy $\rho_\Lambda = 2.515 \times 10^{-47}\,\mathrm{GeV}^4$ ($\rho_\Lambda^{1/4} = 2.239\,\mathrm{meV}$~\cite{planck2020cosmo}) exposes both Planck-convention sensitivity and a sharp radiative tuning split.
 
 \begin{theorem}[Warp Brackets and Unimodular Shift Invariance]
 \label{thm:warp-cc}
-Set $\lambda = 3 + 2\sqrt{2}$ and $w(k) = \lambda^{-k}$. Then: (1)~$\lambda = (1 + \sqrt{2})^2$, $\lambda^{-1} = 3 - 2\sqrt{2}$, $w(4k) = w(k)^4$, $w(8k) = w(k)^8$, and
+Set $\lambda = 3 + 2\sqrt{2}$ and $w(k) = \lambda^{-k}$. Then:
+\begin{enumerate}
+\item $\lambda = (1 + \sqrt{2})^2$, $\lambda^{-1} = 3 - 2\sqrt{2}$, $w(4k) = w(k)^4$, $w(8k) = w(k)^8$, and
 \begin{equation}
 \label{eq:warp-brackets}
 \frac{48}{10^{17}} < w(20) < \frac{49}{10^{17}},
 \qquad
 \frac{5}{10^{62}} < w(80) < \frac{6}{10^{62}},
 \qquad
-\frac{25}{10^{124}} < w(160) < \frac{36}{10^{124}},
+\frac{25}{10^{124}} < w(160) < \frac{36}{10^{124}}.
 \end{equation}
-(2)~switching from $\bar{M}_{\mathrm{Pl}}$ to $M_{\mathrm{Pl}} = \sqrt{8\pi}\,\bar{M}_{\mathrm{Pl}}$ rescales $\rho_\Lambda / (v_{\mathrm{EW}}^8 / M_{\mathrm{Pl}}^4)$ by $(8\pi)^2 \in (576, 1024)$, and (3)~while unsequestered warped vacuum energy suffers linear radiative sensitivity $\Delta V / \rho_{\mathrm{obs}}$, the trace-free unimodular projection $U(T) = T - \tfrac{1}{4}(\Tr T)\,I_4$ satisfies $U(T + \Delta V\,I_4) = U(T)$ identically.
+\item Switching from the reduced Planck mass $\bar{M}_{\mathrm{Pl}}$ to $M_{\mathrm{Pl}} = \sqrt{8\pi}\,\bar{M}_{\mathrm{Pl}}$ rescales $\rho_\Lambda / (v_{\mathrm{EW}}^8 / M_{\mathrm{Pl}}^4)$ by $(8\pi)^2 \in (576, 1024)$.
+\item While unsequestered warped vacuum energy suffers linear radiative sensitivity $\Delta V / \rho_{\mathrm{obs}}$, the trace-free unimodular projection removes constant vacuum shifts identically,
+\begin{equation}
+\label{eq:unimodular-proj}
+U(T) \;=\; T - \frac{1}{4}(\Tr T)\,I_4,
+\qquad
+U(T + \Delta V\,I_4) \;=\; U(T).
+\end{equation}
+\end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Bounding $\lambda^2 = 17 + 12\sqrt{2} \in (33.97, 34)$ proves~\eqref{eq:warp-brackets}. Expanding $(\sqrt{8\pi}\,\bar{M}_{\mathrm{Pl}})^4$ with $3 < \pi < 4$ gives~(2), and $\Tr(\Delta V I_4)/4 = \Delta V$ proves~(3) in Lean~4~\cite{pollard2026repo}.
+Bounding $\lambda^2 = 17 + 12\sqrt{2} \in (33.97, 34)$ proves~\eqref{eq:warp-brackets}. Expanding $(\sqrt{8\pi}\,\bar{M}_{\mathrm{Pl}})^4$ with $3 < \pi < 4$ gives~(2), and $\Tr(\Delta V\,I_4)/4 = \Delta V$ yields~\eqref{eq:unimodular-proj}. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-\begin{table}[tbh]
+\begin{table}[tb]
 \centering
 \caption{Hyperbolic $\{3,4,3,4\}$ warp-shell cosmological-constant audit and Barbieri--Giudice fine tuning $\Delta_{\mathrm{FT}}$~\cite{pollard2026repo}. Classical $\Delta_{\mathrm{FT}}$ lists mismatch factors for $v_{\mathrm{EW}}^8/M_{\mathrm{Pl}}^4$, classical $c_{\mathrm{bulk}}$ sensitivity for Goldberger--Wise, and boundary log-tuning (reduced / full Planck mass) for unimodular sequestering.}
 \label{tab:warp-cc}
 \footnotesize
-\setlength{\tabcolsep}{2.8pt}
+\setlength{\tabcolsep}{3.0pt}
 \begin{tabularx}{\textwidth}{@{}lccc>{\raggedright\arraybackslash}X@{}}
 \toprule
 Mechanism / convention & Scale or ratio & Class.\ $\Delta_{\mathrm{FT}}$ & Rad.\ $\Delta_{\mathrm{FT}}$ & Verdict \\
 \midrule
-Naive $k_\Lambda = 4 k_{\mathrm{EW}} = 80$ & $\lambda^{-80} = 5.70{\times}10^{-62}$ & n/a & Unseq. & Overshoots $10^{59}$--$10^{61}$ \\
-$v_{\mathrm{EW}}^8 / \bar{M}_{\mathrm{Pl}}^4$ (reduced) & $3.84{\times}10^{-55}\,\mathrm{GeV}^4$ & $6.55{\times}10^7\times$ & Unseq. & $8$-decade mismatch \\
-$v_{\mathrm{EW}}^8 / M_{\mathrm{Pl}}^4$ (full) & $6.08{\times}10^{-58}\,\mathrm{GeV}^4$ & $4.14{\times}10^{10}\times$ & Unseq. & Factor $(8\pi)^2$ larger \\
+Naive $k_\Lambda = 4 k_{\mathrm{EW}} = 80$ & $\lambda^{-80} = 5.70{\times}10^{-62}$ & n/a & Unsequestered & Overshoots $10^{59}$--$10^{61}$ \\
+$v_{\mathrm{EW}}^8 / \bar{M}_{\mathrm{Pl}}^4$ (reduced) & $3.84{\times}10^{-55}\,\mathrm{GeV}^4$ & $6.55{\times}10^7\times$ & Unsequestered & $8$-decade mismatch \\
+$v_{\mathrm{EW}}^8 / M_{\mathrm{Pl}}^4$ (full) & $6.08{\times}10^{-58}\,\mathrm{GeV}^4$ & $4.14{\times}10^{10}\times$ & Unsequestered & Factor $(8\pi)^2$ larger \\
 Goldberger--Wise ($c{=}3.85$) & $k_{\mathrm{EW}} = 20$ throat & $276.6$ & $1.40{\times}10^{120}$ & Radiatively unstable \\
 Unimodular sequestering & $\Lambda_{\mathrm{int}} = 4.24{\times}10^{-84}\,\mathrm{GeV}^2$ & $5.39$ / $1.05$ & $0$ (exact) & Boundary input open \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:warp-cc} contrasts classical warped scaling against radiative sequestering. Naive $k = 80$ overshoots by sixty decades, doubled scaling misses by eight to ten decades depending on Planck-mass convention, and Goldberger--Wise bulk-scalar localization~\cite{goldberger1999} ($c_{\mathrm{bulk}} = 3.847$) leaves electroweak symmetry breaking (EWSB, $1.46 \times 10^{56}$), QCD ($6.36 \times 10^{43}$), and Planck ($1.40 \times 10^{120}$) vacuum shifts unsequestered. Unimodular and Kaloper--Padilla sequestering~\cite{unruh1989,kaloper2014} zeroes constant radiative sensitivity identically, leaving one global integration constant $\Lambda_{\mathrm{int}} = 4.241 \times 10^{-84}\,\mathrm{GeV}^2$. With microscopic modularity, simplicial spin foams, and dark-sector thresholds bounded analytically, the remaining tests confront archival gravitational-wave and neural datasets directly.
+Table~\ref{tab:warp-cc} contrasts classical warped scaling against radiative sequestering. Naive $k = 80$ scaling overshoots by sixty decades, doubled scaling misses by eight to ten decades depending on Planck-mass convention, and Goldberger--Wise localization~\cite{goldberger1999} ($c_{\mathrm{bulk}} = 3.85$) leaves QCD ($10^{43}$), electroweak ($10^{56}$), and Planck ($10^{120}$) vacuum shifts unsequestered. Unimodular and Kaloper--Padilla sequestering~\cite{unruh1989,kaloper2014} eliminates constant radiative sensitivity identically, leaving one global integration constant $\Lambda_{\mathrm{int}} = 4.24 \times 10^{-84}\,\mathrm{GeV}^2$. With microscopic locality, simplicial spin foams, and cosmological thresholds bounded analytically, the final tests confront public gravitational-wave and neural datasets directly.

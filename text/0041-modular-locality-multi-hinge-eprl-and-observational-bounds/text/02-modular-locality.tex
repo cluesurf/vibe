@@ -1,12 +1,14 @@
 \section{Modular Locality}
 \label{sec:modular}
 
-Entanglement-equilibrium gravity requires the modular Hamiltonian $K_A = -\ln \rho_A$ of a subregion $A$ to localize to a weighted energy density rather than spreading across multi-body operators. Generic unitary scrambling destroys this locality even when the microscopic first law holds. Tracing a dynamically evolved six-qutrit circuit ($\dim = 729$) to a three-qutrit subsystem ($S = 2.783\,\mathrm{nats}$) puts $66.70\%$ of the squared Hilbert--Schmidt norm ($w_3 = 81.67\%$ Frobenius weight) into three-body operators, whereas a local thermal Gibbs state $\exp(-\beta H_{\mathrm{loc}})/Z$ on the same space has $w_3 = 0$ identically ($< 10^{-15}$). Separating free relativistic vacua, gapped stabilizer codes, and interacting renormalization flows pinpoints where geometric modularity actually holds.
+Entanglement-equilibrium gravity requires the modular Hamiltonian $K_A = -\ln \rho_A$ of a spatial subregion $A$ to localize to a weighted energy density rather than spreading across multi-body operators. Generic unitary scrambling breaks this locality even when the microscopic first law holds. Separating free relativistic lattice vacua, gapped holographic stabilizer codes, and interacting renormalization flows pinpoints the exact regimes where geometric modularity survives.
+
+As a direct negative control, tracing a scrambled six-qutrit circuit ($\dim = 729$) down to a three-qutrit subsystem puts $66.70\%$ of the squared Hilbert--Schmidt norm into three-body operators, corresponding to a $w_3 = 81.67\%$ Frobenius fraction. On the same three-qutrit space, a local thermal Gibbs state $\exp(-\beta H_{\mathrm{loc}})/Z$ carries $w_3 = 0$ identically to machine precision.
 
 \subsection{Gaussian Vacua}
 \label{subsec:gaussian-vacua}
 
-For any free relativistic lattice fermion or scalar vacuum, Wick factorization puts the reduced density matrix in Peschel normal-mode form~\cite{peschel2003}. Taking the logarithm of a product over independent modes turns a multiplicative distribution into a strictly additive sum of mode occupations, eliminating every higher-body coupling automatically.
+In any free relativistic lattice fermion or scalar vacuum, Wick factorization puts the reduced density matrix into Peschel normal-mode form~\cite{peschel2003}. Taking the negative logarithm of a product over independent modes turns a multiplicative distribution into a strictly additive sum of single-mode occupations, automatically forcing every higher-body coupling to vanish.
 
 \begin{theorem}[Finite-Mode Gaussian Orthogonality]
 \label{thm:peschel-gaussian}
@@ -19,19 +21,36 @@ K(f, n) \;=\; -\ln \rho(f, n),
 \qquad
 W_S(n) \;=\; \prod_{k \in S} (-1)^{n_k}.
 \end{equation}
-Then: (1)~$\sum_n \rho(f, n) = 1$, $\langle n_k \rangle = f_k$, and $\langle n_j n_k \rangle = f_j f_k$ for $j \ne k$, (2)~$K(f, n)$ is strictly one-body in mode occupations,
+Then:
+\begin{enumerate}
+\item The distribution is normalized with independent mode moments,
+\begin{equation}
+\label{eq:peschel-moments}
+\sum_{n \in \{0,1\}^m} \rho(f, n) \;=\; 1,
+\qquad
+\langle n_k \rangle \;=\; f_k,
+\qquad
+\langle n_j n_k \rangle \;=\; f_j f_k \quad (j \ne k).
+\end{equation}
+\item The modular Hamiltonian $K(f, n)$ is strictly additive in single-mode occupations,
 \begin{equation}
 \label{eq:peschel-k}
-K(f, n) \;=\; -\sum_{k=1}^m \ln(1 - f_k) \;+\; \sum_{k=1}^m \ln\!\left(\frac{1 - f_k}{f_k}\right) n_k,
+K(f, n) \;=\; -\sum_{k=1}^m \ln(1 - f_k) \;+\; \sum_{k=1}^m \ln\!\left(\frac{1 - f_k}{f_k}\right) n_k.
 \end{equation}
-(3)~for every subset $S$ with $|S| \ge 2$, the Walsh projection $\sum_n K(f, n)\, W_S(n) = 0$ vanishes identically, eliminating all non-quadratic operator weights, and (4)~orthogonal squared $k$-body fractions $(w_1^2 + w_2^2)/W$ and $w_{\ge 3}^2/W$ sum to unity, with $w_{\ge 3}^2/W = 0$ if and only if $w_{\ge 3}^2 = 0$.
+\item For every multi-mode subset $S \subseteq \{1,\dots,m\}$ with $|S| \ge 2$, the Walsh projection vanishes identically,
+\begin{equation}
+\label{eq:peschel-walsh}
+\sum_{n \in \{0,1\}^m} K(f, n)\, W_S(n) \;=\; 0,
+\end{equation}
+eliminating every non-quadratic operator weight in the normal-mode basis.
+\end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Factoring sums over $\{0,1\}^m$ into products over $k$ establishes~(1), and taking $-\ln$ of~\eqref{eq:peschel-rho} yields~\eqref{eq:peschel-k}. For $|S| \ge 2$ and any $j$, picking $a \in S \setminus \{j\}$ produces a factor $\sum_{n_a \in \{0,1\}} (-1)^{n_a} = 0$, proving~(3). Part~(4) follows by positivity. Formalized in Lean~4~\cite{pollard2026repo}.
+Factoring sums over $\{0,1\}^m$ into products over $k$ proves~\eqref{eq:peschel-moments}, and taking $-\ln$ of~\eqref{eq:peschel-rho} yields~\eqref{eq:peschel-k}. For $|S| \ge 2$ and any index $j$, choosing an element $a \in S \setminus \{j\}$ produces a factor $\sum_{n_a \in \{0,1\}} (-1)^{n_a} = 0$, proving~\eqref{eq:peschel-walsh}. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-In the continuum, the Bisognano--Wichmann (BW) theorem fixes the Rindler inverse temperature to $\beta_{\mathrm{loc}}(x) = 2\pi x$~\cite{bisognano1975}, while conformal invariance on a finite $1{+}1\mathrm{D}$ interval bends this linear ramp into a parabola~\cite{casini2011}.
+In the continuum limit, the Bisognano--Wichmann (BW) theorem fixes the Rindler inverse temperature to $\beta_{\mathrm{loc}}(x) = 2\pi x$~\cite{bisognano1975}, while conformal symmetry on a finite $1{+}1\mathrm{D}$ interval bends this linear ramp into a parabola~\cite{casini2011}.
 
 \begin{theorem}[Modular Ramp and First Law]
 \label{thm:bw-first-law}
@@ -42,47 +61,61 @@ Define the half-space and finite-interval inverse-temperature profiles
 \qquad
 \beta_{\mathrm{CFT}}(x, L) \;=\; \frac{2\pi x(L - x)}{L}.
 \end{equation}
-Then: (1)~$\beta_{\mathrm{loc}}$ is linear and positive for $x > 0$, (2)~on $0 < x < L$, $\beta_{\mathrm{CFT}}(x, L)$ is positive, symmetric under $x \mapsto L - x$, bounded above by its midpoint value at $x = L/2$, and satisfies $\beta_{\mathrm{CFT}}(x, L) / \beta_{\mathrm{loc}}(x) = 1 - x/L$, and (3)~for any positive normalized spectra $p, q$ with $S(p) = -\sum_i p_i \ln p_i$ and $\delta\langle K_q \rangle = -\sum_i (p_i - q_i)\ln q_i$,
+Then $\beta_{\mathrm{loc}}$ is linear and positive for $x > 0$, while on $0 < x < L$ the profile $\beta_{\mathrm{CFT}}(x, L)$ is positive, symmetric under $x \mapsto L - x$, bounded above by its midpoint value at $x = L/2$, and obeys
+\begin{equation}
+\label{eq:bw-ratio}
+\frac{\beta_{\mathrm{CFT}}(x, L)}{\beta_{\mathrm{loc}}(x)} \;=\; 1 - \frac{x}{L}.
+\end{equation}
+Moreover, for any positive normalized spectra $p$ and $q$ with von Neumann entropy $S(p)$ and modular shift $\delta\langle K_q \rangle$,
 \begin{equation}
 \label{eq:diag-first-law}
+S(p) \;=\; -\sum_{i=1}^n p_i \ln p_i,
+\qquad
+\delta\langle K_q \rangle \;=\; -\sum_{i=1}^n (p_i - q_i)\ln q_i,
+\end{equation}
+the relative entropy identity holds non-negatively,
+\begin{equation}
+\label{eq:diag-first-law-kl}
 \delta\langle K_q \rangle - \bigl(S(p) - S(q)\bigr) \;=\; D(p \,\|\, q) \;=\; \sum_{i=1}^n p_i \ln\!\left(\frac{p_i}{q_i}\right) \;\ge\; 0.
 \end{equation}
 \end{theorem}
 
 \begin{proof}
-Direct algebra and $(x - L/2)^2 \ge 0$ give~(1)--(2). Regrouping logarithms yields~\eqref{eq:diag-first-law}, and applying $\ln(q_i / p_i) \le q_i / p_i - 1$ termwise gives $D(p\,\|\,q) \ge 0$. Formalized in Lean~4~\cite{pollard2026repo}.
+Direct algebra and $(x - L/2)^2 \ge 0$ establish the ramp properties and~\eqref{eq:bw-ratio}. Regrouping logarithms yields~\eqref{eq:diag-first-law-kl}, and applying $\ln(q_i / p_i) \le q_i / p_i - 1$ termwise gives $D(p\,\|\,q) \ge 0$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{table}[tb]
 \centering
-\caption{Modular locality benchmarks across scrambled six-qutrit dynamics and Peschel Gaussian vacua ($L = 256$ chains and $L_x = 128$, $L_\perp = 8 \times 8$ $D_3 \subset D_4$ FCC scalar slabs)~\cite{pollard2026repo}. Local dominance reports $w_{1,2}^2$ for qutrit controls, nearest-neighbor squared weight for Dirac fermions, and diagonal $B_{\mathrm{mod}}$ weight for scalars.}
+\caption{Modular locality benchmarks across scrambled six-qutrit dynamics and Peschel Gaussian vacua ($L = 256$ chains and $L_x = 128$, $L_\perp = 8 \times 8$ $D_3 \subset D_4$ FCC scalar slabs)~\cite{pollard2026repo}. The fourth column reports the three-body Frobenius weight $w_3$ for qutrit operator expansions (top block) and the exact non-Gaussian multi-mode weight $w_{\mathrm{NG}}$ (bottom block). Local dominance gives $w_{1,2}^2$ for qutrits, nearest-neighbor squared weight for fermions, and diagonal $B_{\mathrm{mod}}$ weight for scalars.}
 \label{tab:peschel-vacua}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3.4pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-Microscopic state & Sites $N$ & $S_A$ (nats) & $w_{\ge 3}$ & BW corr.\ $r$ & Slope$/2\pi$ or edge & Local dom. \\
+Microscopic state & Sites $N$ & $S_A$ (nats) & $w_3$ / $w_{\mathrm{NG}}$ & BW corr.\ $r$ & Slope$/2\pi$ or edge & Local dom. \\
 \midrule
-6-qutrit circuit (control) & $3$ & $2.7830$ & $81.67\%$ & n/a & n/a & $33.30\%$ \\
-3-qutrit local Gibbs & $3$ & n/a & $0.00\%$ & n/a & n/a & $100.00\%$ \\
+$6$-qutrit circuit (control) & $3$ & $2.7830$ & $81.67\%$ ($w_3$) & n/a & n/a & $33.30\%$ \\
+$3$-qutrit local Gibbs & $3$ & n/a & $0.00\%$ ($w_3$) & n/a & n/a & $100.00\%$ \\
 \midrule
-$1{+}1\mathrm{D}$ Dirac fermion & $4$ & $1.1867$ & $0.00\%$ & $1.00000$ & $1.0089$ (edge) & $99.997\%$ \\
-$1{+}1\mathrm{D}$ Dirac fermion & $12$ & $1.5531$ & $0.00\%$ & $0.99967$ & $1.0054$ (edge) & $99.971\%$ \\
-$1{+}1\mathrm{D}$ Dirac fermion & $24$ & $1.7806$ & $0.00\%$ & $0.99893$ & $1.0026$ (edge) & $99.909\%$ \\
-$1{+}1\mathrm{D}$ scalar ($m = 0.20$) & $4$ & $0.5202$ & $0.00\%$ & $1.00000$ & $0.6963$ & $98.53\%$ \\
-$1{+}1\mathrm{D}$ scalar ($m = 0.20$) & $12$ & $0.5447$ & $0.00\%$ & $0.99963$ & $0.9607$ & $97.52\%$ \\
-$3{+}1\mathrm{D}$ $D_3 \subset D_4$ slab & $4$ & $0.0431/\mathrm{cell}$ & $0.00\%$ & $1.00000$ & $0.7631$ & $99.55\%$ \\
-$3{+}1\mathrm{D}$ $D_3 \subset D_4$ slab & $12$ & $0.0433/\mathrm{cell}$ & $0.00\%$ & $0.99921$ & $0.9823$ & $98.84\%$ \\
+$1{+}1\mathrm{D}$ Dirac fermion & $4$ & $1.1867$ & $0.00\%$ ($w_{\mathrm{NG}}$) & $1.00000$ & $1.0089$ (edge) & $99.997\%$ \\
+$1{+}1\mathrm{D}$ Dirac fermion & $12$ & $1.5531$ & $0.00\%$ ($w_{\mathrm{NG}}$) & $0.99967$ & $1.0054$ (edge) & $99.971\%$ \\
+$1{+}1\mathrm{D}$ Dirac fermion & $24$ & $1.7806$ & $0.00\%$ ($w_{\mathrm{NG}}$) & $0.99893$ & $1.0026$ (edge) & $99.909\%$ \\
+$1{+}1\mathrm{D}$ scalar ($m = 0.20$) & $4$ & $0.5202$ & $0.00\%$ ($w_{\mathrm{NG}}$) & $1.00000$ & $0.6963$ & $98.53\%$ \\
+$1{+}1\mathrm{D}$ scalar ($m = 0.20$) & $12$ & $0.5447$ & $0.00\%$ ($w_{\mathrm{NG}}$) & $0.99963$ & $0.9607$ & $97.52\%$ \\
+$3{+}1\mathrm{D}$ $D_3 \subset D_4$ slab & $4$ & $0.0431/\mathrm{cell}$ & $0.00\%$ ($w_{\mathrm{NG}}$) & $1.00000$ & $0.7631$ & $99.55\%$ \\
+$3{+}1\mathrm{D}$ $D_3 \subset D_4$ slab & $12$ & $0.0433/\mathrm{cell}$ & $0.00\%$ ($w_{\mathrm{NG}}$) & $0.99921$ & $0.9823$ & $98.84\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:peschel-vacua} summarizes exact correlation-matrix audits on $1{+}1\mathrm{D}$ half-filled Dirac fermions (Fock cross-checked at $N = 4, 6$ to $3.7 \times 10^{-14}$ and $2.8 \times 10^{-8}$), $1{+}1\mathrm{D}$ massive scalars, and $3{+}1\mathrm{D}$ $D_3 \subset D_4$ face-centered cubic (FCC) scalar slabs ($m = 0.35$, thermal recovery error $4.44 \times 10^{-15}$). In every Gaussian vacuum, $w_{\ge 3} = 0$ identically. On both the $1{+}1\mathrm{D}$ and $3{+}1\mathrm{D}$ scalar vacua, the horizon modular slope converges monotonically toward $2\pi$ (Figure~\ref{fig:modular-scaling}(a)), whereas the $1{+}1\mathrm{D}$ Dirac edge slope peaks slightly at $N = 6$ ($1.0120$) before decreasing monotonically to $1.0026$ at $N = 24$.
+Table~\ref{tab:peschel-vacua} summarizes exact correlation-matrix audits across $1{+}1\mathrm{D}$ Dirac fermions, $1{+}1\mathrm{D}$ massive scalars, and $3{+}1\mathrm{D}$ face-centered cubic (FCC) scalar slabs ($D_3 \subset D_4$, $m = 0.35$). Direct Fock-space diagonalization confirms the fermionic correlation eigenvalues to $3.7 \times 10^{-14}$ at $N = 4$, while bosonic thermal recovery agrees to $4.4 \times 10^{-15}$.
+
+In every Gaussian vacuum, higher-body non-Gaussianity vanishes identically. On both the $1{+}1\mathrm{D}$ and $3{+}1\mathrm{D}$ scalar vacua, the horizon modular slope climbs monotonically toward $2\pi$ as the slab widens (Figure~\ref{fig:modular-scaling}(a)), whereas the $1{+}1\mathrm{D}$ Dirac edge slope settles smoothly toward unity as $N$ grows to $24$.
 
 \subsection{Stabilizer Codes}
 \label{subsec:stabilizer-codes}
 
-Gapped holographic stabilizer codes behave very differently~\cite{harlow2017}: every reduced density matrix is proportional to a code-subspace projector, flattening the entire R\'enyi spectrum.
+Gapped holographic stabilizer codes occupy an orthogonal regime~\cite{harlow2017}. Because every reduced density matrix is proportional to a code-subspace projector, the entire R\'enyi spectrum is flat and admits no continuous spatial temperature gradient.
 
 \begin{theorem}[Stabilizer Flatness and Erasure Wedge]
 \label{thm:stabilizer-flat}
@@ -97,21 +130,23 @@ K_A(i) - d^{-a}\sum_{j=1}^{d^a} K_A(j) \;=\; 0.
 Direct substitution yields $\sum_i p_i^2 = 1/r$, $S_2 = S_1 = \ln r$, and zero variance. Setting $r = d^a$ gives constant $K_A(i) = a\ln d$ and zero traceless residual. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Evaluating the $W(F_4)$-covariant $[[24, 1, 8]]_3$ qutrit holographic stabilizer code directly over $\mathbb{F}_3$ (bulk rank $23$, pure Lagrangian rank $24$, logical commutator $\langle X_L, Z_L \rangle_\omega = 1 \bmod 3$) verifies $S_2 = S_1$ and $\Var(K_A) = 0$ across all $|A| \in \{4, \dots, 20\}$. Contiguous regions $|A| \le 6$ have supported stabilizer rank $r_A = 0$ and zero traceless $K_A$, while $|A| \ge 17$ ($|B| \le 7 < d = 8$) reconstruct both $X_L$ and $Z_L$ with unit fidelity. Because every supported stabilizer has weight at least $8$, stabilizer codes deliver exact entanglement-wedge reconstruction and flat spectra rather than a continuous two-body Bisognano--Wichmann ramp.
+Evaluating the $W(F_4)$-covariant $[[24, 1, 8]]_3$ qutrit holographic stabilizer code directly over $\mathbb{F}_3$ (bulk rank $23$, pure Lagrangian rank $24$, non-trivial logical commutator) verifies exact spectral flatness $S_2 = S_1$ and $\Var(K_A) = 0$ across every tested region size $|A| \in \{4, \dots, 20\}$.
+
+Small regions ($|A| \le 6$) support zero code stabilizers and carry vanishing traceless $K_A$, whereas complementary regions ($|A| \ge 17$) reconstruct both logical operators with unit fidelity. Because every supported stabilizer has weight at least $8$, gapped stabilizer codes furnish exact entanglement-wedge recovery rather than a continuous Bisognano--Wichmann ramp.
 
 \subsection{Coarse Graining}
 \label{subsec:coarse-graining}
 
-To test how genuine interactions evolve under real-space renormalization-group (RG) coarse graining, we solve the axial next-nearest-neighbor Ising (ANNNI) spin chain
+Real-space renormalization-group (RG) coarse graining tests whether genuine microscopic interactions flow back toward Gaussian modular locality in the infrared. We study the axial next-nearest-neighbor Ising (ANNNI) spin chain,
 \begin{equation}
 \label{eq:annni}
-H(g) \;=\; -\sum_i X_i X_{i+1} \;-\; h_z \sum_i Z_i \;+\; g \sum_i X_i X_{i+2}
+H(g) \;=\; -\sum_i X_i X_{i+1} \;-\; h_z \sum_i Z_i \;+\; g \sum_i X_i X_{i+2},
 \end{equation}
-via deterministic Lanczos ($L = 12$, residual $< 1.4 \times 10^{-13}$) and exact low-temperature spectra ($L = 8$, $\beta = 1.6$, $\min\mathrm{eig} > 1.6 \times 10^{-7}$). Under Jordan--Wigner mapping, $g = 0$ is quadratic in Majorana fermions while $g \ne 0$ injects a four-Majorana quartic interaction.
+using deterministic Lanczos diagonalization at $L = 12$ (ground-state residual below $1.4 \times 10^{-13}$) for ground-state non-Gaussianity scaling, together with exact low-temperature density matrices at $L = 8$ and $\beta = 1.6$ ($\min\mathrm{eig} > 1.6 \times 10^{-7}$) for block-spin renormalization. Under Jordan--Wigner mapping, $g = 0$ is quadratic in Majorana fermions while $g \ne 0$ injects a four-Majorana quartic interaction.
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.82, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.80, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.45) {(a) $D_3 \subset D_4$ slab BW slope convergence};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.45, 3.22);
@@ -132,23 +167,30 @@ via deterministic Lanczos ($L = 12$, residual $< 1.4 \times 10^{-13}$) and exact
     }
 
     \draw[twZinc, dashed, line width=1.0pt] (0.90, 2.70) -- (6.75, 2.70);
-    \node[font=\scriptsize, text=twZinc, anchor=south east] at (6.72, 2.72) {Exact BW ($2\pi$)};
+    \node[font=\scriptsize, text=twZinc, anchor=south east] at (6.72, 2.74) {Exact BW ($2\pi$)};
 
     \draw[twViolet, line width=1.45pt]
       (1.30, 1.279) -- (2.60, 2.062) -- (3.90, 2.383) -- (5.20, 2.527) -- (6.50, 2.594);
     \foreach \x/\y in {1.30/1.279, 2.60/2.062, 3.90/2.383, 5.20/2.527, 6.50/2.594} {
       \fill[twViolet] (\x, \y) circle (2.2pt);
     }
-    \node[font=\scriptsize\bfseries, text=twViolet, anchor=south east, fill=white, inner sep=0.8pt] at (3.25, 2.22) {$3{+}1\mathrm{D}\;D_3{\subset}D_4$};
 
     \draw[twBlue, line width=1.35pt]
       (1.30, 0.878) -- (2.60, 1.730) -- (3.90, 2.123) -- (5.20, 2.337) -- (6.50, 2.464);
     \foreach \x/\y in {1.30/0.878, 2.60/1.730, 3.90/2.123, 5.20/2.337, 6.50/2.464} {
       \fill[twBlue] (\x, \y) circle (2.1pt);
     }
-    \node[font=\scriptsize\bfseries, text=twBlue, anchor=north west, fill=white, inner sep=0.8pt] at (3.25, 1.78) {$1{+}1\mathrm{D}$ scalar};
 
-    \node[font=\scriptsize, text=twZinc, align=center] at (3.68, -0.27) {Exact $w_{\ge 3} = 0$ across all Gaussian intervals};
+    \fill[white, fill opacity=0.95] (3.70, 0.50) rectangle (6.65, 1.38);
+    \draw[twZincRule, rounded corners=2pt, line width=0.5pt] (3.70, 0.50) rectangle (6.65, 1.38);
+    \draw[twViolet, line width=1.45pt] (3.86, 1.14) -- (4.30, 1.14);
+    \fill[twViolet] (4.08, 1.14) circle (2.0pt);
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=west] at (4.38, 1.14) {$3{+}1\mathrm{D}\;D_3{\subset}D_4$};
+    \draw[twBlue, line width=1.35pt] (3.86, 0.74) -- (4.30, 0.74);
+    \fill[twBlue] (4.08, 0.74) circle (2.0pt);
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (4.38, 0.74) {$1{+}1\mathrm{D}$ scalar};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.68, -0.27) {Exact $w_{\mathrm{NG}} = 0$ across all Gaussian intervals};
   \end{scope}
 
   \begin{scope}[xshift=7.85cm]
@@ -175,32 +217,40 @@ via deterministic Lanczos ($L = 12$, residual $< 1.4 \times 10^{-13}$) and exact
     \foreach \x/\y in {1.30/0.300, 2.60/0.568, 3.90/0.960, 5.20/1.574, 6.50/2.668} {
       \fill[twPink] (\x, \y) circle (2.2pt);
     }
-    \node[font=\scriptsize\bfseries, text=twPink, anchor=south east, fill=white, inner sep=1.0pt] at (4.70, 2.28) {Maj.\ $b=1$};
 
     \draw[twEmerald, line width=1.45pt]
       (1.30, 0.300) -- (2.60, 0.352) -- (3.90, 0.420) -- (5.20, 0.472) -- (6.50, 0.513);
     \foreach \x/\y in {1.30/0.300, 2.60/0.352, 3.90/0.420, 5.20/0.472, 6.50/0.513} {
       \fill[twEmerald] (\x, \y) circle (2.2pt);
     }
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=south east, fill=white, inner sep=1.0pt, align=right] at (6.64, 0.70) {Maj.\ $b{=}2$\\[-1pt]($5$--$11\times\downarrow$)};
 
-    \draw[twBlue, dashed, line width=1.15pt]
+    \draw[twBlue, dashed, line width=1.20pt]
       (1.30, 0.511) -- (2.60, 0.490) -- (3.90, 0.461) -- (5.20, 0.444) -- (6.50, 0.643);
-    \node[font=\scriptsize\bfseries, text=twBlue, anchor=south west, fill=white, inner sep=1.0pt] at (1.15, 0.74) {Pauli $b=2$};
 
-    \node[font=\scriptsize, text=twZinc, align=center] at (3.68, -0.27) {ANNNI $h_z = 1.15$, ordinal $g$ grid ($N_A = 6 \to 3$)};
+    \fill[white, fill opacity=0.95] (1.06, 1.66) rectangle (4.35, 2.74);
+    \draw[twZincRule, rounded corners=2pt, line width=0.5pt] (1.06, 1.66) rectangle (4.35, 2.74);
+    \draw[twPink, line width=1.45pt] (1.20, 2.50) -- (1.62, 2.50);
+    \fill[twPink] (1.41, 2.50) circle (2.0pt);
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=west] at (1.70, 2.50) {Maj.\ $b=1$};
+    \draw[twEmerald, line width=1.45pt] (1.20, 2.18) -- (1.62, 2.18);
+    \fill[twEmerald] (1.41, 2.18) circle (2.0pt);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (1.70, 2.18) {Maj.\ $b=2$ ($5$--$11\times\downarrow$)};
+    \draw[twBlue, dashed, line width=1.20pt] (1.20, 1.86) -- (1.62, 1.86);
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (1.70, 1.86) {Pauli $w_{\ge 3}$, $b=2$};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.68, -0.27) {ANNNI $h_z = 1.15$, $L = 8$ thermal RG ($N_A = 6 \to 3$)};
   \end{scope}
 \end{tikzpicture}
-\caption{Modular locality scaling across Gaussian and interacting regimes. (a)~Horizon slope approaches exact Bisognano--Wichmann $2\pi$ monotonically on $1{+}1\mathrm{D}$ and $3{+}1\mathrm{D}$ $D_3 \subset D_4$ scalar vacua with $w_{\ge 3} \equiv 0$. (b)~Block-spin coarse graining (plotted on an ordinal $g$ grid) suppresses four-Majorana non-Gaussianity by $5.1\times$ to $11.1\times$ while Jordan--Wigner strings dress raw Pauli weights.}
+\caption{Modular locality scaling across Gaussian and interacting regimes. (a)~Horizon slope approaches exact Bisognano--Wichmann $2\pi$ monotonically on $1{+}1\mathrm{D}$ and $3{+}1\mathrm{D}$ $D_3 \subset D_4$ scalar vacua with $w_{\mathrm{NG}} \equiv 0$. (b)~Block-spin coarse graining on the $L = 8$ thermal ANNNI chain (ordinal $g$ grid) suppresses four-Majorana non-Gaussianity by $5.1\times$ to $11.1\times$ while Jordan--Wigner strings dress raw Pauli weights.}
 \label{fig:modular-scaling}
 \end{figure}
 
 \begin{table}[tb]
 \centering
-\caption{Block-spin RG ($b = 1 \to 2$, $N_A = 6 \to 3$ effective spins, $L = 8$, $\beta = 1.6$) on the ANNNI chain~\cite{pollard2026repo}. All Majorana non-Gaussian and Pauli $w_{\ge 3}$ Frobenius weights are reported in percent.}
+\caption{Block-spin RG ($b = 1 \to 2$, $N_A = 6 \to 3$ effective spins, $L = 8$ thermal chain at $\beta = 1.6$) on the ANNNI chain~\cite{pollard2026repo}. All Majorana non-Gaussian and Pauli $w_{\ge 3}$ Frobenius weights are reported in percent.}
 \label{tab:annni-rg}
 \footnotesize
-\setlength{\tabcolsep}{3.0pt}
+\setlength{\tabcolsep}{3.2pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 Phase ($h_z$) & $g$ & Maj.\ $b=1$ & Maj.\ $b=2$ & Maj.\ RG ratio & Pauli $b=1$ & Pauli $b=2$ & Disc.\ wt. \\
@@ -210,6 +260,7 @@ Gapped ($1.15$) & $0.10$ & $5.59\%$ & $1.09\%$ & $5.1\times\downarrow$ & $0.30\%
 Gapped ($1.15$) & $0.25$ & $13.76\%$ & $2.49\%$ & $5.5\times\downarrow$ & $0.85\%$ & $3.36\%$ & $8.89\%$ \\
 Gapped ($1.15$) & $0.50$ & $26.54\%$ & $3.59\%$ & $7.4\times\downarrow$ & $2.78\%$ & $3.01\%$ & $12.01\%$ \\
 Gapped ($1.15$) & $1.00$ & $49.34\%$ & $4.43\%$ & $11.1\times\downarrow$ & $5.65\%$ & $7.14\%$ & $19.03\%$ \\
+\addlinespace[2pt]
 Near-crit.\ ($1.00$) & $0.00$ & $4.0{\times}10^{-8}\%$ & $2.0{\times}10^{-13}\%$ & Exact $0$ & $0.27\%$ & $5.10\%$ & $7.70\%$ \\
 Near-crit.\ ($1.00$) & $0.25$ & $15.01\%$ & $2.97\%$ & $5.1\times\downarrow$ & $0.67\%$ & $4.28\%$ & $10.91\%$ \\
 Near-crit.\ ($1.00$) & $0.50$ & $28.89\%$ & $4.36\%$ & $6.6\times\downarrow$ & $2.28\%$ & $3.86\%$ & $15.06\%$ \\
@@ -217,4 +268,4 @@ Near-crit.\ ($1.00$) & $0.50$ & $28.89\%$ & $4.36\%$ & $6.6\times\downarrow$ & $
 \end{tabular}
 \end{table}
 
-Block-spin RG ($b = 1 \to 2$) projects six physical spins onto three effective block spins via the dominant two-site density-matrix doublet isometry $V_{\mathrm{block}} : \mathbb{C}^2 \to \mathbb{C}^4$. Table~\ref{tab:annni-rg} and Figure~\ref{fig:modular-scaling}(b) expose a clean basis split: four-Majorana non-Gaussianity is suppressed by $5.1\times$ to $11.1\times$ toward the Gaussian fixed point, whereas raw Pauli $w_{\ge 3}$ rises modestly even at $g = 0$ because Jordan--Wigner strings dress quadratic bilinears into three-body strings $X_0 Z_1 X_2$. Local geometric modularity therefore lives in near-vacuum relativistic Gaussian variables or infrared RG fixed points, never in arbitrary non-equilibrium scrambling. Establishing where modular locality holds fixes the microscopic entanglement geometry, whereas dynamical bulk curvature at the simplicial level requires Lorentzian spin foams beyond pure-boost single-hinge slices.
+Block-spin RG ($b = 1 \to 2$) projects six physical spins onto three effective block spins via the dominant two-site density-matrix doublet isometry $V_{\mathrm{block}} : \mathbb{C}^2 \to \mathbb{C}^4$. Table~\ref{tab:annni-rg} and Figure~\ref{fig:modular-scaling}(b) expose a clean basis split: four-Majorana non-Gaussianity drops by $5.1\times$ to $11.1\times$ toward the Gaussian fixed point, whereas raw Pauli $w_{\ge 3}$ rises modestly even at $g = 0$ because Jordan--Wigner strings dress quadratic fermion bilinears into three-body spin strings $X_0 Z_1 X_2$. Local geometric modularity therefore belongs to near-vacuum relativistic Gaussian variables or infrared RG fixed points rather than generic scrambled states. Establishing where microscopic modular locality holds sets the kinematic background, while dynamical bulk curvature at the simplicial level demands Lorentzian spin foams beyond pure-boost single-hinge slices.
