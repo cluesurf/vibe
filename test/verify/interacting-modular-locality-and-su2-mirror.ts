@@ -431,7 +431,13 @@ interface TsModularAudit {
 }
 
 // Independent TS Lanczos + exact rho_A + exact FWHT Pauli/Majorana audit for 1+1D XXZ chain
-function independentTsSolveXXZ(l: number, nA: number, delta: number, ringBc: number): TsModularAudit {
+function independentTsSolveXXZ(
+  l: number,
+  nA: number,
+  delta: number,
+  ringBc: number,
+  bwWeightFn?: (x: number, nAVal: number, lVal: number) => number,
+): TsModularAudit {
   const dimAll = 1 << l
   const nf = l / 2
   const states: number[] = []
@@ -619,8 +625,9 @@ function independentTsSolveXXZ(l: number, nA: number, delta: number, ringBc: num
 
   // BW local energy-density ansatz
   const hBw = new Float64Array(dimA * dimA)
+  const wFn = bwWeightFn ?? bwChord
   for (let i = 0; i < nA - 1; i++) {
-    const wb = bwChord(i + 1, nA, l)
+    const wb = wFn(i + 1, nA, l)
     for (let st = 0; st < dimA; st++) {
       const ni = ((st >> i) & 1) !== 0 ? 0.5 : -0.5
       const nj = ((st >> (i + 1)) & 1) !== 0 ? 0.5 : -0.5
@@ -666,6 +673,132 @@ function independentTsSolveXXZ(l: number, nA: number, delta: number, ringBc: num
     majW6Sq: mBins[6]! / tot,
     majWNongauss: Math.sqrt(Math.max(0, mNg / tot)),
   }
+}
+
+// Independent live exact diagonalization of a mid-spectrum eigenstate of non-integrable L=8 N_f=4
+// staggered+NNN XXZ chain (dim = 70) to test genuine volume-law non-Gaussian breakdown live.
+function independentTsMidSpectrumAudit(): { readonly majWNongaussSq: number; readonly rBw: number } {
+  const l = 8
+  const nA = 4
+  const nf = 4
+  const delta = 0.8
+  const gNnn = 0.65
+  const dimAll = 1 << l
+  const states: number[] = []
+  const idxMap = new Int32Array(dimAll).fill(-1)
+  for (let s = 0; s < dimAll; s++) {
+    if (popcount(s) === nf) {
+      idxMap[s] = states.length
+      states.push(s)
+    }
+  }
+  const n = states.length
+  const hMat = new Float64Array(n * n)
+  for (let col = 0; col < n; col++) {
+    const st = states[col]!
+    let diag = 0
+    for (let i = 0; i < l; i++) {
+      const ni = ((st >> i) & 1) !== 0 ? 0.5 : -0.5
+      const ni1 = ((st >> ((i + 1) % l)) & 1) !== 0 ? 0.5 : -0.5
+      const ni2 = ((st >> ((i + 2) % l)) & 1) !== 0 ? 0.5 : -0.5
+      diag += delta * ni * ni1 + gNnn * ni * ni2 + (i % 2 === 0 ? 0.17 : -0.17) * ni
+    }
+    hMat[col * n + col] = hMat[col * n + col]! + diag
+    for (let i = 0; i < l; i++) {
+      const j = (i + 1) % l
+      const r1 = applyFermionString(st, [[i, true], [j, false]])
+      if (r1) hMat[idxMap[r1[0]]! * n + col] = hMat[idxMap[r1[0]]! * n + col]! - 0.5 * r1[1]
+      const r2 = applyFermionString(st, [[j, true], [i, false]])
+      if (r2) hMat[idxMap[r2[0]]! * n + col] = hMat[idxMap[r2[0]]! * n + col]! - 0.5 * r2[1]
+    }
+  }
+  const { evecs } = eigRealSym(n, hMat)
+  const midIdx = Math.floor(n / 2)
+  const dimA = 1 << nA
+  const dimB = 1 << (l - nA)
+  const maskA = dimA - 1
+  const byB: Array<Array<[number, number]>> = Array.from({ length: dimB }, () => [])
+  for (let i = 0; i < n; i++) {
+    const amp = evecs[i * n + midIdx]!
+    if (Math.abs(amp) > 1e-18) byB[states[i]! >> nA]!.push([states[i]! & maskA, amp])
+  }
+  const rho = new Float64Array(dimA * dimA)
+  for (let b = 0; b < dimB; b++) {
+    const arr = byB[b]!
+    for (let p = 0; p < arr.length; p++) {
+      for (let q = 0; q < arr.length; q++) {
+        rho[arr[p]![0] * dimA + arr[q]![0]] = rho[arr[p]![0] * dimA + arr[q]![0]]! + arr[p]![1] * arr[q]![1]
+      }
+    }
+  }
+  const kMat = new Float64Array(dimA * dimA)
+  for (let na = 0; na <= nA; na++) {
+    const blk: number[] = []
+    for (let s = 0; s < dimA; s++) if (popcount(s) === na) blk.push(s)
+    const bn = blk.length
+    const sub = new Float64Array(bn * bn)
+    for (let r = 0; r < bn; r++) {
+      for (let c = 0; c < bn; c++) sub[r * bn + c] = rho[blk[r]! * dimA + blk[c]!]!
+    }
+    const { evals: ev, evecs: vc } = eigRealSym(bn, sub)
+    for (let r = 0; r < bn; r++) {
+      for (let c = 0; c < bn; c++) {
+        let val = 0
+        for (let k = 0; k < bn; k++) {
+          const p = Math.max(ev[k]!, 1e-300)
+          val += -Math.log(p) * vc[r * bn + k]! * vc[c * bn + k]!
+        }
+        kMat[blk[r]! * dimA + blk[c]!] = val
+      }
+    }
+  }
+  const mBins = new Float64Array(2 * nA + 1)
+  const buf = new Float64Array(dimA)
+  const invDim = 1 / dimA
+  for (let x = 0; x < dimA; x++) {
+    for (let r = 0; r < dimA; r++) buf[r] = kMat[r * dimA + (r ^ x)]!
+    fwhtInplace(buf)
+    for (let z = 0; z < dimA; z++) {
+      if (x === 0 && z === 0) continue
+      const c = buf[z]! * invDim
+      const md = majoranaDegreeOfPauli(nA, x, z)
+      mBins[md] = mBins[md]! + c * c
+    }
+  }
+  let tot = 0
+  let mNg = 0
+  for (let d = 1; d <= 2 * nA; d++) {
+    tot += mBins[d]!
+    if (d >= 4) mNg += mBins[d]!
+  }
+  const hBw = new Float64Array(dimA * dimA)
+  for (let i = 0; i < nA - 1; i++) {
+    const wb = bwChord(i + 1, nA, l)
+    for (let st = 0; st < dimA; st++) {
+      const ni = ((st >> i) & 1) !== 0 ? 0.5 : -0.5
+      const nj = ((st >> (i + 1)) & 1) !== 0 ? 0.5 : -0.5
+      hBw[st * dimA + st] = hBw[st * dimA + st]! + wb * delta * ni * nj
+      const r1 = applyFermionString(st, [[i, true], [i + 1, false]])
+      if (r1) hBw[r1[0] * dimA + st] = hBw[r1[0] * dimA + st]! - 0.5 * wb * r1[1]
+      const r2 = applyFermionString(st, [[i + 1, true], [i, false]])
+      if (r2) hBw[r2[0] * dimA + st] = hBw[r2[0] * dimA + st]! - 0.5 * wb * r2[1]
+    }
+  }
+  let trK = 0, trB = 0
+  for (let i = 0; i < dimA; i++) {
+    trK += kMat[i * dimA + i]!
+    trB += hBw[i * dimA + i]!
+  }
+  const mk = trK / dimA, mb = trB / dimA
+  let dot = 0, nk = 0, nb = 0
+  for (let r = 0; r < dimA; r++) {
+    for (let c = 0; c < dimA; c++) {
+      const va = kMat[r * dimA + c]! - (r === c ? mk : 0)
+      const vb = hBw[r * dimA + c]! - (r === c ? mb : 0)
+      dot += va * vb; nk += va * va; nb += vb * vb
+    }
+  }
+  return { majWNongaussSq: mNg / tot, rBw: Math.abs(dot) / Math.sqrt(nk * nb) }
 }
 
 // Quaternion helpers for independent SU(2) Wilson loop & 2T algebra checks
@@ -894,8 +1027,16 @@ function independentTsSolveL3Spin7Ground(
 function checkCleanSmgCompositeWindow(spec: MirrorSpecJson): void {
   assert(spec.delta_1 > 1.5, `elementary gap too small: ${spec.delta_1}`)
   assert(
+    spec.delta_3f_onsite > 2.0 * spec.delta_1,
+    `3f onsite composite gap ${spec.delta_3f_onsite} <= 2 Delta_1 (${2 * spec.delta_1})`,
+  )
+  assert(
     spec.delta_3f_bond > 2.0 * spec.delta_1,
     `3f composite gap ${spec.delta_3f_bond} <= 2 Delta_1 (${2 * spec.delta_1})`,
+  )
+  assert(
+    spec.delta_3f_min > 2.0 * spec.delta_1,
+    `3f min composite gap ${spec.delta_3f_min} <= 2 Delta_1 (${2 * spec.delta_1})`,
   )
   assert(
     spec.a_3f_bond_zero < 0.01,
@@ -1043,8 +1184,16 @@ function main(): void {
     const xxz14 = partA.xxz_thirring_sweep.find(
       (p) => p.l === 14 && p.n_a === 6 && Math.abs(p.coupling - 1.0) < 1e-9,
     )
+    const xxz14Free = partA.xxz_thirring_sweep.find(
+      (p) => p.l === 14 && p.n_a === 6 && Math.abs(p.coupling) < 1e-9,
+    )
+    const hgn14Free = partA.hubbard_gross_neveu_sweep.find(
+      (p) => p.l === 14 && p.n_a === 6 && Math.abs(p.coupling) < 1e-9,
+    )
     if (!cli.allowSmoke) {
-      assert(xxz14, 'Missing L=14, N_A=6, Delta=1.0 XXZ point')
+      assert(xxz14 && xxz14Free && hgn14Free, 'Missing L=14, N_A=6 XXZ/HGN points')
+      assert(xxz14Free.maj_wnongauss < 1e-10, `SVD L=14 XXZ g=0 non-Gaussian residual ${xxz14Free.maj_wnongauss}`)
+      assert(hgn14Free.maj_wnongauss < 1e-10, `SVD L=14 HGN g=0 non-Gaussian residual ${hgn14Free.maj_wnongauss}`)
       assert(xxz14.r_bw_interacting > 0.999, `L=14 Delta=1 BW overlap ${xxz14.r_bw_interacting}`)
       assert(xxz14.r_bw_free < 0.85, `L=14 Delta=1 free BW overlap ${xxz14.r_bw_free}`)
       assert(xxz14.maj_wge6_sq < 1e-3, `L=14 Delta=1 sextic weight ${xxz14.maj_wge6_sq}`)
@@ -1089,6 +1238,7 @@ function main(): void {
     // 2. Q_8 & 2T moments and L=3, L=4 quaternion Wilson loop gauge invariance
     const t24 = build2TQuats()
     assert(t24.length === 24, '2T must have 24 elements')
+    for (const q of t24) assertClose(qNormSq(q), 1.0, 1e-14, '2T unit quaternion norm')
     const sumQ8 = t24.slice(0, 8).reduce((a, q) => a + q[0], 0)
     const sumQ8Sq = t24.slice(0, 8).reduce((a, q) => a + q[0] * q[0], 0)
     const sum2T = t24.reduce((a, q) => a + q[0], 0)
@@ -1167,8 +1317,9 @@ function main(): void {
     assert(partB.dynamical_flux_averages.length >= 18, 'Expected dynamical flux averages')
     for (const fa of partB.dynamical_flux_averages) {
       assert(fa.mean_delta_1 > 1.85, `Flux avg Delta_1 too small: ${fa.mean_delta_1}`)
+      assert(fa.mean_delta_3f_onsite > 4.1, `Flux avg Delta_3f_onsite too small: ${fa.mean_delta_3f_onsite}`)
       assert(fa.mean_delta_3f_bond > 4.1, `Flux avg Delta_3f_bond too small: ${fa.mean_delta_3f_bond}`)
-      assert(fa.min_delta_3f_worst_flux > 1.85, `Worst-flux 3f gap too small: ${fa.min_delta_3f_worst_flux}`)
+      assert(fa.min_delta_3f_worst_flux > 4.1, `Worst-flux 3f gap too small: ${fa.min_delta_3f_worst_flux}`)
       if (fa.l_sites === 4) {
         assert(fa.mean_g1_zero_abs < 1e-13, `L=4 flux avg Luttinger zero: ${fa.mean_g1_zero_abs}`)
       }
@@ -1203,7 +1354,12 @@ function main(): void {
       l4Crit.a_3f_bond_zero > 2000 * l4Base.a_3f_bond_zero,
       `L=4 composite peak jump too small: ${l4Crit.a_3f_bond_zero / l4Base.a_3f_bond_zero}x`,
     )
-    assert(pc.l3_partial_site_defect.delta_3f_min < 0.02, 'L=3 partial-site defect must drop gap')
+    assert(
+      pc.l3_partial_site_defect.delta_1 < 0.02 &&
+        pc.l3_partial_site_defect.even_gap < 0.02 &&
+        pc.l3_partial_site_defect.delta_3f_min < 2.1,
+      `L=3 partial-site defect must collapse 1f/even gap and halve 3f gap: d1=${pc.l3_partial_site_defect.delta_1}, d3f=${pc.l3_partial_site_defect.delta_3f_min}`,
+    )
     const l4Free = data.part_b_multisite_su2_mirror.l4_coupling_sweep.find(
       (c) => Math.abs(c.g_smg) < 1e-12,
     )
@@ -1231,6 +1387,10 @@ function main(): void {
     assert(leanText.includes('Scope:') && leanText.includes('Does not prove:'), 'Missing Scope / Does not prove docstrings')
     const thmMatches = leanText.match(/^theorem thm_imlm_[a-z0-9_]+/gm) ?? []
     assert(thmMatches.length === 5, `Expected 5 public thm_imlm_* theorems, found ${thmMatches.length}`)
+    assert(
+      leanText.includes('def imlmFrobInner') && leanText.includes('def imlmMaj2Basis8'),
+      'Lean Theorem 1 must prove genuine finite-dimensional Hilbert-Schmidt Frobenius orthogonal decomposition',
+    )
     const forbiddenLean = [
       /\bsorry\b/,
       /\badmit\b/,
@@ -1300,18 +1460,21 @@ function main(): void {
     }, 'M02_XXZ_WRONG_SHELL_BC')
     killed++
 
-    // M03: Perturb BW chord profile asymmetrically -> reflection symmetry must reject
+    // M03: Replace symmetric BW chord profile with asymmetric linear ramp w(x) = x in live L=10 XXZ K_A
     assertMutantRejected(() => {
-      const a = bwChord(1.0 + 0.35, 6, 14)
-      const b = bwChord(5.0, 6, 14)
-      assertClose(a, b, 1e-12, 'BW reflection symmetry')
+      const mut = independentTsSolveXXZ(10, 4, 0.4, 1.0, (x) => x)
+      assert(mut.rBw > 0.995, `Asymmetric BW profile must fail modular alignment gate: r_BW=${mut.rBw}`)
     }, 'M03_BW_CHORD_BROKEN_SYMMETRY')
     killed++
 
-    // M04: Live chaotic mid-spectrum eigenstate must fail ground-state locality gate
+    // M04: Live exact diagonalization of a mid-spectrum eigenstate on non-integrable L=8 N_f=4 chain
+    //      must fail ground-state modular locality gate (w_ng^2 < 0.25 and r_BW > 0.85).
     assertMutantRejected(() => {
-      const ch = data.part_a_modular_locality.chaotic_eigenstate_control
-      assert(ch.mid_mean_maj_wnongauss_sq < 0.25 && ch.mid_mean_r_bw > 0.85, 'Chaotic state is not local')
+      const mid = independentTsMidSpectrumAudit()
+      assert(
+        mid.majWNongaussSq < 0.25 && mid.rBw > 0.85,
+        `Live mid-spectrum eigenstate is not local: w_ng^2=${mid.majWNongaussSq}, r_BW=${mid.rBw}`,
+      )
     }, 'M04_CHAOTIC_STATE_FAILS_LOCALITY')
     killed++
 

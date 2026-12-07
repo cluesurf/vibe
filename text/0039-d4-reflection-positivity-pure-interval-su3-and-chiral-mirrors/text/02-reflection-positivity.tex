@@ -6,18 +6,18 @@ Euclidean lattice gauge theory reconstructs a positive-definite physical Hilbert
 \subsection{Plaquette Geometry}
 \label{subsec:plaquette-geometry}
 
-Every site $x = (x_0, x_1, x_2, x_3) \in D_4$ satisfies $x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2}$. Every nearest-neighbor root edge $(x, y)$ and the site-hyperplane mirror reflection $\Theta$ obey
+Every site $x = (x_0, x_1, x_2, x_3) \in D_4$ satisfies $x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2}$. Every nearest-neighbor root edge $(x, y)$ and the site-hyperplane mirror involution $\theta$ obey
 \begin{equation}
 \label{eq:d4-root-mirror}
 \|x - y\|^2 \,=\, \sum_{\mu=0}^{3} (x_\mu - y_\mu)^2 \,=\, 2,
 \qquad
-\Theta(x_0, x_1, x_2, x_3) \,=\, (-x_0, x_1, x_2, x_3).
+\theta(x_0, x_1, x_2, x_3) \,=\, (-x_0, x_1, x_2, x_3).
 \end{equation}
-Over the integers, $(x_0 - y_0)^2 \le 2$ forces $|x_0 - y_0| \le 1$, so no root edge jumps from $x_0 \ge 1$ to $x_0 \le -1$. Negating $x_0$ preserves coordinate-sum parity and squared Euclidean distances, so $\Theta$ acts isometrically on $D_4$. Because every side of an equilateral triangle $(u, v, w)$ has squared length two, having $u_0 > 0$ and $v_0 < 0$ simultaneously would require $|\Delta x_0| \ge 2$, contradicting~\eqref{eq:d4-root-mirror}.
+Over the integers, $(x_0 - y_0)^2 \le 2$ forces $|x_0 - y_0| \le 1$, so no root edge jumps from $x_0 \ge 1$ to $x_0 \le -1$. Negating $x_0$ preserves coordinate-sum parity and squared Euclidean distances, so $\theta$ acts isometrically on $D_4$. Because every side of an equilateral triangle $(u, v, w)$ has squared length two, having $u_0 > 0$ and $v_0 < 0$ simultaneously would require $|\Delta x_0| \ge 2$, contradicting~\eqref{eq:d4-root-mirror}.
 
 \begin{theorem}[Zero-Straddling $D_4$ Geometry]
 \label{thm:zero-straddling}
-Under the site-hyperplane reflection $\Theta$ in~\eqref{eq:d4-root-mirror} on $D_4$: (1)~$\Theta$ is an exact involution and Euclidean isometry preserving parity, root edges, and equilateral triangles, (2)~every canonical $D_4$ root and nearest-neighbor edge $(x, y)$ obeys $-1 \le x_0 - y_0 \le 1$, (3)~every equilateral triangular plaquette $(u, v, w)$ lies completely in $x_0 \ge 0$ or completely in $x_0 \le 0$, partitioning all plaquettes into three mutually exclusive classes (strictly upper, mirror-plane, strictly lower) where $\Theta$ swaps strictly upper with strictly lower and fixes mirror-plane triangles, and (4)~the $96$ undirected triangles incident to the origin split as $36$ strictly upper, $24$ mirror-plane, $36$ strictly lower, and $0$ straddling.
+Under the site-hyperplane reflection $\theta$ in~\eqref{eq:d4-root-mirror} on $D_4$: (1)~$\theta$ is an exact involution and Euclidean isometry preserving parity, root edges, and equilateral triangles, (2)~every canonical $D_4$ root and nearest-neighbor edge $(x, y)$ obeys $-1 \le x_0 - y_0 \le 1$, (3)~every equilateral triangular plaquette $(u, v, w)$ lies completely in $x_0 \ge 0$ or completely in $x_0 \le 0$, partitioning all plaquettes into three mutually exclusive classes (strictly upper, mirror-plane, strictly lower) where $\theta$ swaps strictly upper with strictly lower and fixes mirror-plane triangles, and (4)~the $96$ undirected triangles incident to the origin split as $36$ strictly upper, $24$ mirror-plane, $36$ strictly lower, and $0$ straddling.
 \end{theorem}
 
 \begin{proof}
@@ -36,40 +36,40 @@ Independent enumeration on the reflection-symmetric box $[-2, 2]^4 \cap D_4$ con
     \fill[twEmerald!6] (3.60, 0.56) rectangle (7.20, 3.00);
     \fill[twViolet!6] (0.00, 0.56) rectangle (3.60, 3.00);
 
-    \draw[twBlue, line width=1.4pt] (3.60, 0.56) -- (3.60, 3.00);
+    \draw[twBlue, line width=1.4pt] (3.60, 0.96) -- (3.60, 3.00);
     \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=1pt] at (3.60, 3.19) {$x_0 = 0$};
 
-    \coordinate (O)  at (3.60, 0.94);
-    \coordinate (M1) at (3.60, 2.46);
-    \coordinate (P1) at (5.52, 1.70);
-    \coordinate (N1) at (1.68, 1.70);
+    \coordinate (O)  at (3.60, 0.96);
+    \coordinate (M1) at (3.60, 2.48);
+    \coordinate (P1) at (5.38, 1.72);
+    \coordinate (N1) at (1.82, 1.72);
 
     \fill[twEmerald!18] (O) -- (P1) -- (M1) -- cycle;
     \draw[twEmerald, line width=1.15pt] (O) -- (P1) -- (M1) -- cycle;
-    \node[font=\scriptsize\bfseries, text=twEmerald] at (4.26, 1.95) {$S_+$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, fill=twEmerald!18, inner sep=0.5pt] at (4.24, 1.92) {$S_+$};
 
     \fill[twViolet!18] (O) -- (N1) -- (M1) -- cycle;
     \draw[twViolet, line width=1.15pt] (O) -- (N1) -- (M1) -- cycle;
-    \node[font=\scriptsize\bfseries, text=twViolet] at (2.98, 1.93) {$\Theta(S_+)$};
+    \node[font=\scriptsize\bfseries, text=twViolet, fill=twViolet!18, inner sep=0.5pt] at (2.98, 1.92) {$\theta(S_+)$};
 
     \draw[twBlue, line width=1.8pt] (O) -- (M1);
     \node[font=\scriptsize\bfseries, text=twBlue, fill=twEmerald!18, inner sep=0.8pt, anchor=west] at (3.68, 1.38) {$S_0$};
 
     \draw[twPink, dashed, line width=1.35pt] (N1) -- (P1);
-    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (3.60, 0.32) {Non-root dashed link: $|\Delta x_0|=2$ ($\|r\|^2=4$)};
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (3.60, 0.26) {Non-root dashed link: $|\Delta x_0|=2$ ($\|r\|^2=4$)};
 
     \fill[twZincInk] (O) circle (2.2pt);
-    \node[font=\scriptsize, text=twZincInk, anchor=north east] at (3.48, 0.94) {$(0,0)$};
+    \node[font=\tiny, text=twZincInk, fill=white, inner sep=0.6pt, anchor=north] at (3.60, 0.86) {$(0,0,0,0)$};
     \fill[twZincInk] (M1) circle (2.2pt);
-    \node[font=\scriptsize, text=twZincInk, anchor=south west] at (3.68, 2.46) {$(0,2)$};
+    \node[font=\tiny, text=twZincInk, fill=white, inner sep=0.6pt, anchor=south west] at (3.70, 2.52) {$(0,1,1,0)$};
     \fill[twZincInk] (P1) circle (2.2pt);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (5.60, 1.70) {$(+1,1)$};
+    \node[font=\tiny, text=twZincInk, fill=white, inner sep=0.6pt, anchor=west] at (5.46, 1.72) {$(+1,1,0,0)$};
     \fill[twZincInk] (N1) circle (2.2pt);
-    \node[font=\scriptsize, text=twZincInk, anchor=east] at (1.60, 1.70) {$(-1,1)$};
+    \node[font=\tiny, text=twZincInk, fill=white, inner sep=0.6pt, anchor=east] at (1.74, 1.72) {$(-1,1,0,0)$};
 
-    \node[font=\scriptsize, text=twEmerald] at (6.32, 2.80) {$x_0 > 0$};
-    \node[font=\scriptsize, text=twViolet] at (0.88, 2.80) {$x_0 < 0$};
-    \node[font=\scriptsize, text=twZinc] at (3.60, -0.20) {Root edges obey $|\Delta x_0| \le 1$: zero straddling};
+    \node[font=\scriptsize, text=twEmerald] at (6.52, 2.82) {$x_0 > 0$};
+    \node[font=\scriptsize, text=twViolet] at (0.68, 2.82) {$x_0 < 0$};
+    \node[font=\scriptsize, text=twZinc] at (3.60, -0.20) {All solid $D_4$ edges have $\|r\|^2=2$, $|\Delta x_0| \le 1$};
   \end{scope}
 
   \begin{scope}[xshift=8.25cm]
@@ -103,25 +103,31 @@ Independent enumeration on the reflection-symmetric box $[-2, 2]^4 \cap D_4$ con
     \node[font=\scriptsize, text=twZinc] at (3.60, -0.20) {Straddling cross-coupling violates OS positivity};
   \end{scope}
 \end{tikzpicture}
-\caption{Geometric mechanism of $D_4$ site-hyperplane reflection positivity. (a)~Nearest-neighbor $D_4$ triangles stay on one side of $x_0 = 0$ or inside $x_0 = 0$, whereas a non-root link with $|\Delta x_0| = 2$ creates a straddling triangle. (b)~A reflection-symmetric straddling coupling $S_{\mathrm{cross}} = \gamma \sigma(u_+)\sigma(u_-)$ yields $\langle(\Theta F)\cdot F\rangle_{\mathrm{cross}} = -\tanh\gamma < 0$ for all $\gamma > 0$.}
+\caption{Geometric mechanism of $D_4$ site-hyperplane reflection positivity. (a)~Two-dimensional projection $(x_0, x_1 + x_2)$ of the four $D_4$ vertices $(0,0,0,0)$, $(0,1,1,0)$, $(+1,1,0,0)$, and $(-1,1,0,0)$: every solid triangle edge has exact $D_4$ squared length $2$ ($|\Delta x_0| \le 1$), staying on one side of $x_0 = 0$ or inside $x_0 = 0$, whereas the dashed non-root link $(2,0,0,0)$ has squared length $4$ ($|\Delta x_0| = 2$) and creates a straddling triangle. (b)~A reflection-symmetric straddling coupling $S_{\mathrm{cross}} = \gamma \sigma(u_+)\sigma(u_-)$ yields $\langle(\Theta F)\cdot F\rangle_{\mathrm{cross}} = -\tanh\gamma < 0$ for all $\gamma > 0$.}
 \label{fig:d4-mirror}
 \end{figure}
 
 \subsection{Boltzmann Factorization}
 \label{subsec:boltzmann-factorization}
 
-On any reflection-symmetric finite volume $\Lambda = \Lambda_+ \cup \Lambda_0 \cup \Theta(\Lambda_+)$ in $D_4$, Theorem~\ref{thm:zero-straddling} ensures that no Wilson plaquette couples link variables $U_+$ strictly in $x_0 > 0$ directly to $U_-$ strictly in $x_0 < 0$. Writing $u_- = \Theta(U_-)$, the Wilson action decomposes identically for every $\beta \in \mathbb{R}$ as
+On any reflection-symmetric finite volume $\Lambda = \Lambda_+ \cup \Lambda_0 \cup \theta(\Lambda_+)$ in $D_4$, Theorem~\ref{thm:zero-straddling} ensures that no Wilson plaquette couples link variables $U_+$ strictly in $x_0 > 0$ directly to $U_-$ strictly in $x_0 < 0$. Writing $u_- = \theta(U_-)$ for the link configuration reflected across $x_0 = 0$, the Wilson action decomposes identically for every $\beta \in \mathbb{R}$ as
 \begin{equation}
 \label{eq:wilson-split}
 S(u_+, u_0, u_-) \,=\, \beta\bigl(S_+(u_+, u_0) + S_+(u_-, u_0) + S_0(u_0)\bigr),
 \end{equation}
-where $S_+$ sums strictly upper triangles and $S_0$ sums mirror-plane triangles. Given nonnegative invariant reference weights $\mu_+(u_+)$ and $\mu_0(u_0)$ on finite link-configuration or quadrature spaces, each positive at some point, the unnormalized Boltzmann weight $W_{\Lambda,\beta} = \mu_0(u_0)\,\mu_+(u_+)\,\mu_+(u_-)\,e^{-S}$ and half-space amplitude for any observable $F(u_+, u_0)$ supported in $x_0 \ge 0$,
+where $S_+$ sums strictly upper triangles and $S_0$ sums mirror-plane triangles. The anti-linear Osterwalder--Schrader reflection $\Theta$ acts on any complex observable $F(u_+, u_0)$ supported in $x_0 \ge 0$ by link reflection combined with complex conjugation,
+\begin{equation}
+\label{eq:os-antilinear}
+(\Theta F)(u_+, u_0, u_-) \,=\, \overline{F(u_-, u_0)}.
+\end{equation}
+Given nonnegative invariant reference weights $\mu_+(u_+)$ and $\mu_0(u_0)$ on finite link-configuration or quadrature spaces, each positive at some point, the unnormalized Boltzmann weight $W_{\Lambda,\beta} = \mu_0(u_0)\,\mu_+(u_+)\,\mu_+(u_-)\,e^{-S}$ and half-space amplitude
 \begin{equation}
 \label{eq:half-amp}
-A_F(u_0) \,=\, \sum_{u_+} \mu_+(u_+)\,e^{-\beta S_+(u_+, u_0)}\,F(u_+, u_0),
+A_F(u_0) \,=\, \sum_{u_+} \mu_+(u_+)\,e^{-\beta S_+(u_+, u_0)}\,F(u_+, u_0)
 \end{equation}
 decouple $u_+$ and $u_-$ once $u_0$ is conditioned on, turning the OS pairing into a sum of squared moduli.
 
+\needspace{15\baselineskip}
 \begin{theorem}[Finite-Volume $N$-Point OS Positivity]
 \label{thm:npoint-os}
 For any finite reflection-symmetric configuration spaces, nonnegative weights $\mu_+, \mu_0$ each positive at some point, arbitrary $\beta \in \mathbb{R}$, real actions $S_+, S_0$, and any complex observable $F(u_+, u_0)$ supported in $x_0 \ge 0$: (1)~the partition function is strictly positive,
@@ -191,11 +197,11 @@ Audit channel & Scope & Verified output \\
 \midrule
 Origin-incident triangles & $96$ undirected triangles & $36$ upper, $24$ mirror-plane, $36$ lower, $0$ straddling \\
 Box $[-2, 2]^4 \cap D_4$ & $313$ sites, $5{,}120$ triangles & $2{,}432$ upper, $256$ mirror-plane, $2{,}432$ lower, $0$ straddling \\
-$\mathrm{SU}(2)$ / $\mathrm{SU}(3)$ $N$-point Gram & $10$ matrices ($1$-pt to $4$-pt) & $10/10$ PSD, $\lambda_{\min} \ge -1.53 \times 10^{-14}$ (direct checks: $4.01 \times 10^{-18}$, $0.0$) \\
+$\mathrm{SU}(2)$ / $\mathrm{SU}(3)$ $N$-point Gram & $10$ matrices ($1$-pt to $4$-pt) & $10/10$ PSD, $\lambda_{\min} \ge -1.53 \times 10^{-14}$ (direct non-Abelian checks: $3.74 \times 10^{-3}$, $3.63 \times 10^{-3}$) \\
 Factorization and Hermiticity & $10$ ensembles & Factor err. $\le 1.60 \times 10^{-14}$, Hermiticity err. $\le 6.68 \times 10^{-16}$ \\
 Straddling countermodel ($\gamma = 1$) & $S_{\mathrm{cross}} = \gamma \sigma(u_+)\sigma(u_-)$ & $Z(1) > 0$, $\langle(\Theta F)\cdot F\rangle_{\mathrm{cross}} = -0.761594 < 0$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Theorem~\ref{thm:os-hilbert} secures the finite-volume Hilbert space of $D_4$ Wilson gauge theory at every real coupling. Certifying a strictly positive spectral gap above the vacuum requires controlling correlation decay across non-Abelian $\mathrm{SU}(3)$ links without floating-point-anchored shortcuts.
+Theorem~\ref{thm:os-hilbert} secures the finite-volume Hilbert space of $D_4$ Wilson gauge theory at every real coupling, showing that triangular plaquettes on the isotropic root lattice preserve reflection positivity without auxiliary link-splitting tricks. Because positivity holds independently of the coupling strength, every subsequent correlation bound operates inside a bona fide positive-definite state space. Certifying a strictly positive spectral gap above the vacuum requires controlling correlation decay across non-Abelian $\mathrm{SU}(3)$ links without floating-point-anchored shortcuts.

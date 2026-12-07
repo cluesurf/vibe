@@ -123,23 +123,22 @@ Theorem~\ref{thm:hadamard} carries a direct geometric consequence for Section~\r
 \subsection{Kernel Throughput}
 \label{subsec:kernels}
 
-Every bijective codec and the ARM64 NEON \code{float32x4\_t} Conway--Sloane encoder pass deterministic bit-exactness verification prior to timing~\cite{pollard2026repo}:
-\begin{itemize}
-\item \textbf{NEON encoder parity:} \code{float32x4\_t} matches unrolled scalar \code{f32} across $16{,}384$ blocks.
-\item \textbf{Spherical-shell codecs:} the $2$-bit flat LUT passes all $56{,}881$ rank/unrank pairs, and the $411\,\mathrm{KB}$ DP coder passes $6{,}000$ roundtrips across $2$--$4$ bits.
-\item \textbf{Voronoi bijections:} $E_8 / m E_8$ passes an exhaustive $65{,}536$-codeword check at $m = 4$ plus $4{,}096$ roundtrips each at $m = 8$ and $m = 16$.
+Every bijective codec and the ARM64 NEON \code{float32x4\_t} Conway--Sloane encoder pass deterministic bit-exactness checks prior to timing~\cite{pollard2026repo}:
+\begin{itemize}[nosep,topsep=1.5pt]
+\item \textbf{NEON parity:} \code{float32x4\_t} matches unrolled scalar \code{f32} across $16{,}384$ blocks.
+\item \textbf{Shell codecs:} $2$-bit flat LUT passes all $56{,}881$ entries, and DP passes $6{,}000$ roundtrips ($2$--$4$ bits).
+\item \textbf{Voronoi bijections:} exhaustive $65{,}536$-codeword check at $m = 4$ plus $4{,}096$ each at $m \in \{8, 16\}$.
 \end{itemize}
 
-Table~\ref{tab:kernels} and Figure~\ref{fig:e8-codecs} report L2-warm, single-thread \code{aarch64} NEON microbenchmarks (excluding DRAM-bound GEMV multiply-accumulate). To ensure an apples-to-apples inference comparison, all five inference decode kernels unpack packed codes into group-scaled \code{f32} output tiles; raw unscaled \code{i8} accumulation for the $2$-bit flat LUT is reported separately.
-
-Under this matched \code{f32} dequantization contract, NEON accelerates $E_8$ encoding by $2.67\times$ over scalar \code{f64}, while the $455\,\mathrm{KB}$ $2$-bit flat LUT exceeds $4$-bit NormalFloat (NF4) LUT decode~\cite{dettmers2023} by $1.84\times$ because a single $16$-bit index unpacks eight weights at once. At $3$--$4$ bits, DP shell unranking slows sharply, whereas zero-table Voronoi $E_8 / 16 E_8$ NEON decoding restores a $4.01\times$ speedup over $4$-bit DP. In full streaming quantize-and-reconstruct pipelines, $H_{64}$ plus NEON $E_8$ trails scalar NF4 by $1.88\times$.
+Table~\ref{tab:kernels} and Figure~\ref{fig:e8-codecs} report L2-warm, single-thread \code{aarch64} NEON microbenchmarks (excluding DRAM-bound GEMV multiply-accumulate). To ensure an apples-to-apples comparison, all five inference decode kernels unpack packed codes into group-scaled \code{f32} tiles, while raw unscaled \code{i8} accumulation for the $2$-bit flat LUT is reported separately. Under this matched \code{f32} contract, NEON accelerates $E_8$ encoding by $2.67\times$ over scalar \code{f64}, the $455\,\mathrm{KB}$ $2$-bit flat LUT exceeds $4$-bit NormalFloat (NF4) LUT decode~\cite{dettmers2023} by $1.84\times$ because one $16$-bit load unpacks eight weights at once, and zero-table Voronoi $E_8 / 16 E_8$ NEON decoding beats $4$-bit DP unranking by $4.01\times$. In streaming quantize-and-reconstruct pipelines, $H_{64}$ plus NEON $E_8$ trails scalar NF4 by $1.88\times$.
 
 \begin{table}[tb]
 \centering
-\caption{Single-thread \code{aarch64} NEON and scalar codec throughput over $2.097\text{M}$ weights ($0.524\text{M}$ for DP unranking); all inference decode kernels write group-scaled \code{f32} tiles, with raw unscaled \code{i8} LUT accumulation logged separately~\cite{pollard2026repo}.}
+\caption{Single-thread \code{aarch64} NEON and scalar codec throughput over $2.097\text{M}$ weights ($0.524\text{M}$ for DP unranking). All inference decode kernels write group-scaled \code{f32} tiles, with raw unscaled \code{i8} LUT accumulation logged separately~\cite{pollard2026repo}.}
 \label{tab:kernels}
-\footnotesize
-\setlength{\tabcolsep}{4.4pt}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{4.8pt}
 \begin{tabular}{@{}llccc@{}}
 \toprule
 Kernel & Category & Bits & Elapsed (ms) & Throughput (M wt/s) \\
@@ -163,7 +162,7 @@ QLoRA NF4 \code{f32} pipeline & Streaming quant + recon & $4$ & $3.57$ & $586.9$
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.84, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.79, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(a) $E_8$ shell capacity vs.\ bit budgets};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.55, 3.35);
@@ -212,8 +211,8 @@ QLoRA NF4 \code{f32} pipeline & Streaming quant + recon & $4$ & $3.57$ & $586.9$
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(b) Single-thread NEON throughput (\code{f32})};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.75, 3.35);
 
-    % Exact log10 scale: x(v) = 2.55 + 1.35 * (log10(v) - 1.0), explicit 10^1 left baseline
-    \foreach \x/\lbl in {2.55/10^1, 3.90/10^2, 5.25/10^3, 6.60/10^4} {
+    % Exact log10 scale: x(v) = 2.55 + 1.28 * (log10(v) - 1.0), explicit 10^1 left baseline
+    \foreach \x/\lbl in {2.55/10^1, 3.83/10^2, 5.11/10^3, 6.39/10^4} {
       \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 3.05);
       \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
       \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {$\lbl$};
@@ -221,33 +220,33 @@ QLoRA NF4 \code{f32} pipeline & Streaming quant + recon & $4$ & $3.57$ & $586.9$
     \draw[twZinc, line width=0.7pt] (2.55, 0.35) -- (2.55, 3.08);
     \draw[twZinc, ->, line width=0.7pt] (2.55, 0.35) -- (7.52, 0.35);
 
-    \fill[twEmerald] (2.55, 2.75) rectangle (6.83, 2.97);
+    \fill[twEmerald] (2.55, 2.75) rectangle (6.61, 2.97);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 2.86) {$E_8$ $2\mathrm{b}$ flat LUT};
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (6.87, 2.86) {$14.9\mathrm{k}$};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (6.66, 2.86) {$14.9\mathrm{k}$};
 
-    \fill[twZinc] (2.55, 2.38) rectangle (6.47, 2.60);
+    \fill[twZinc] (2.55, 2.38) rectangle (6.27, 2.60);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 2.49) {NF4 $4\mathrm{b}$ LUT};
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (6.51, 2.49) {$8.07\mathrm{k}$};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (6.32, 2.49) {$8.07\mathrm{k}$};
 
-    \fill[twViolet] (2.55, 2.01) rectangle (5.44, 2.23);
+    \fill[twViolet] (2.55, 2.01) rectangle (5.29, 2.23);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 2.12) {$E_8$ NEON enc.};
-    \node[font=\scriptsize, text=twViolet, anchor=west] at (5.48, 2.12) {$1.39\mathrm{k}$};
+    \node[font=\scriptsize, text=twViolet, anchor=west] at (5.34, 2.12) {$1.39\mathrm{k}$};
 
-    \fill[twZinc] (2.55, 1.64) rectangle (4.94, 1.86);
+    \fill[twZinc] (2.55, 1.64) rectangle (4.81, 1.86);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 1.75) {NF4 streaming};
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (4.98, 1.75) {$587$};
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (4.86, 1.75) {$587$};
 
-    \fill[twBlue] (2.55, 1.27) rectangle (4.63, 1.49);
+    \fill[twBlue] (2.55, 1.27) rectangle (4.53, 1.49);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 1.38) {$E_8$ $4\mathrm{b}$ Voronoi};
-    \node[font=\scriptsize, text=twBlue, anchor=west] at (4.67, 1.38) {$350$};
+    \node[font=\scriptsize, text=twBlue, anchor=west] at (4.58, 1.38) {$350$};
 
-    \fill[twViolet] (2.55, 0.90) rectangle (4.57, 1.12);
+    \fill[twViolet] (2.55, 0.90) rectangle (4.46, 1.12);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 1.01) {$H_{64}{+}E_8$ stream};
-    \node[font=\scriptsize, text=twViolet, anchor=west] at (4.61, 1.01) {$312$};
+    \node[font=\scriptsize, text=twViolet, anchor=west] at (4.51, 1.01) {$312$};
 
-    \fill[twPink] (2.55, 0.53) rectangle (3.82, 0.75);
+    \fill[twPink] (2.55, 0.53) rectangle (3.75, 0.75);
     \node[font=\scriptsize, text=twZincInk, anchor=east] at (2.48, 0.64) {$E_8$ $4\mathrm{b}$ DP};
-    \node[font=\scriptsize, text=twPink, anchor=west] at (3.86, 0.64) {$87$};
+    \node[font=\scriptsize, text=twPink, anchor=west] at (3.80, 0.64) {$87$};
 
     \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {Log scale from $10^1$ M wt/s baseline (Table~\ref{tab:kernels})};
   \end{scope}

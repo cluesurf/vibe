@@ -9,7 +9,7 @@ Every quantitative result below separates verified mathematical identities, live
 1. Rotating Kerr horizons amplify Planck-scale echo cavity delays monotonically with dimensionless final spin `a_* ∈ [0, 1)` through `Δt_echo(M_f, a_*, ℓ_P) = (4 G M_f / c³) (1 + 1 / √(1 − a_*²)) ln(M_f / M_Pl)`. Across six confident LIGO/Virgo/KAGRA GWTC remnants, this tortoise-coordinate formula agrees with the polar Rindler `a_vol1 = 2 √(3 ln 3) ℓ_P` cavity delay from [macro-gr-kerr-and-cosmology-frontiers.md](macro-gr-kerr-and-cosmology-frontiers.md) within `0.13%`.
 2. Direct matched-filter auditing of the official GWOSC `4096 Hz`, `32 s` Hanford (`H1`) and Livingston (`L1`) strain files for `GW150914` recovers the live merger detection cleanly (`H1-L1` arrival lag `+7.32 ms`, inverted-polarity cross-correlation `r = −0.726`) and finds an honest null result in the `2.0 s` post-merger echo window calibrated against `500` real off-source `H1/L1` time slides (`p_emp = 0.6347`, Bayesian `90%` reflectivity upper bound `|R_H| ≤ 0.107`).
 3. Direct cross-lab auditing of OpenNeuro affective scalp EEG cohorts `ds002721` (`N = 31`) and `ds003751` (`N = 18`) confirms a pooled `N = 49` scalp frontal alpha asymmetry null (`Z = −0.076`, `p = 0.939`). Solving the exact 3-shell quasi-static Maxwell boundary problem (`3.55 × 10⁻¹⁵` residual) demonstrates `20.87×` scalp attenuation on opposing deep sulcal walls versus `105.5%` retention on a `2 mm` bipolar intracranial sEEG shaft, yielding exact Neyman-Pearson sample sizes `N_sEEG = 28` versus `N_scalp = 11,831` (`422.5×` ratio) with `0 / 200` surrogate false positives.
-4. Anchored to intact human inter-hemispheric mutual information from OpenNeuro `ds004541` (`N = 7` surgical anesthesia) and TMS-EEG global mean field power ratios from `ds005620` (`N = 12`), the three-observable callosotomy discriminator separates `Split`, `Nested (L, R ⊂ W)`, and `Unified (W)` regimes cleanly (`AUC = 1.000`) through transfer entropy `TE`, cross-hemispheric phase-locking value `PLV`, and bipartite perturbational complexity surplus `ΔPCI = PCI_whole − (PCI_L + PCI_R)`. Direct ingestion of clinical affective human sEEG (`EXP-34`) and clinical callosotomy TMS-EEG (`EXP-35`) recordings remains an open prospective experimental boundary.
+4. Anchored to intact human inter-hemispheric mutual information from OpenNeuro `ds004541` (`N = 7` surgical anesthesia) and TMS-EEG global mean field power ratios from `ds005620` (`N = 12`), the three-observable callosotomy discriminator separates `Split`, `Nested (L, R ⊂ W)`, and `Unified (W)` regimes cleanly on the synthetic 16-node cortical benchmark (`AUC = 1.000`) through transfer entropy `TE`, cross-hemispheric phase-locking value `PLV`, and binarized spatiotemporal Lempel-Ziv (`LZ76`) perturbational complexity surplus `ΔPCI = PCI_whole − (PCI_L + PCI_R)`. Direct ingestion of clinical affective human sEEG (`EXP-34`) and clinical callosotomy TMS-EEG (`EXP-35`) recordings remains an open prospective experimental boundary.
 
 ## Rotating Kerr Echo Catalog and Live GW150914 Strain Audit (`EXP-09`)
 
@@ -33,7 +33,7 @@ Applying the `K = 5` damped Kerr echo-train matched filter (`Δt_echo = 295.46 m
 - Across `500` deterministic unphysical `H1/L1` off-source time slides (`|t_H1 − t_L1| ≥ 0.50 s`), the empirical background tracks the theoretical Rayleigh distribution closely (`slides mean = 1.208` vs `√(π/2) = 1.253`, `slides 90th percentile = 2.089` vs `√(2 ln 10) = 2.146`, `99th percentile = 2.964`).
 - The resulting empirical significance is `p_emp = 0.6347` (`p_Rayleigh = 0.6751`), confirming an honest null detection consistent with published LVK ringdown-echo searches.
 - Marginalizing the Ricean likelihood under a flat prior on `|R_H| ≥ 0` yields a `90%` Bayesian upper bound `|R_H|_{90%} ≤ 0.107` relative to the live post-peak ringdown network SNR (`13.32`), with projected `5 σ` discovery thresholds at `|R_H| ≥ 0.027` for Einstein Telescope and `|R_H| ≥ 0.018` for Cosmic Explorer.
-- Live synthetic Kerr echo trains injected directly into clean off-source `GW150914` `H1` and `L1` strain recover injected reflectivities linearly without bias (`R_inj = 0.00, 0.25, 0.50, 0.75, 1.00` recover `R_hat = 0.017, 0.228, 0.476, 0.721, 0.965`).
+- Live synthetic Kerr echo trains injected directly into clean off-source `GW150914` `H1` and `L1` strain recover injected reflectivities linearly with a modest `-3.5%` to `-9.0%` whitening attenuation bias (`R_inj = 0.00, 0.25, 0.50, 0.75, 1.00` recover `R_hat = 0.017, 0.228, 0.476, 0.721, 0.965`).
 
 ## OpenNeuro Scalp FAA Null and Bipolar Intracranial sEEG Calibration (`EXP-34`)
 
@@ -50,16 +50,16 @@ Solving the exact 3-shell concentric-sphere quasi-static Maxwell boundary proble
 
 To anchor intact-brain baseline scales directly in public human electrophysiology, the pipeline ingests OpenNeuro `ds004541-clinical-anesthesia.json` (`N = 7` surgical patients) and `ds005620-tms-pci.json` (`N = 12` awake versus propofol TMS-EEG subjects). Exact Cholesky log-determinant Gaussian mutual information between left and right hemisphere montages in `ds004541` measures `1.269 nats` at awake baseline, `1.299 nats` during loss of consciousness, and `1.273 nats` upon recovery, while `ds005620` TMS-EEG global mean field power response ratios drop from `2.945` awake to `1.965` under propofol sedation.
 
-Evaluating the coupled two-hemisphere `AR(2)` plus Kuramoto phase-oscillator ensemble (`N = 30` deterministic cohorts per regime across unconditionally stable diffusive commissural coupling `g_c ∈ {0.00, 0.14, 0.55}`) yields sharp three-regime separation across all three observables:
+Evaluating the coupled two-hemisphere `AR(2)` plus Kuramoto phase-oscillator ensemble (`N = 30` deterministic cohorts per regime across unconditionally stable diffusive commissural coupling `g_c ∈ {0.00, 0.14, 0.55}`) paired with a 16-node (`8 L + 8 R`) heterogeneous nonlinear damped cortical oscillator network evaluated by exact Casali-style binarized spatiotemporal Lempel-Ziv (`LZ76`) complexity (`T_post = 128` samples, `thresh = 0.38`, `C_0 = 2048 / log₂ 2048`) yields sharp synthetic three-regime separation across all three observables:
 
 ```text
-Regime   g_c   TE_sym (nats)        PLV_LR               Delta-PCI            Composite Score
-Split    0.00  0.00024 +/- 0.00016  0.066 +/- 0.028      0.0000 +/- 0.0000    0.070 +/- 0.029
-Nested   0.14  0.03711 +/- 0.00368  0.530 +/- 0.116      0.1119 +/- 0.0020    2.018 +/- 0.147
-Unified  0.55  0.21148 +/- 0.00625  0.799 +/- 0.013      0.1903 +/- 0.0022    6.297 +/- 0.133
+Regime   g_c   TE_sym (nats)        PLV_LR               PCI_whole  PCI_iso  Delta-PCI            Composite Score
+Split    0.00  0.00024 +/- 0.00016  0.066 +/- 0.028      0.1473     0.1473   0.0000 +/- 0.0000    0.070 +/- 0.029
+Nested   0.14  0.03711 +/- 0.00368  0.530 +/- 0.116      0.2018     0.1520   0.0498 +/- 0.0197    1.604 +/- 0.170
+Unified  0.55  0.21148 +/- 0.00625  0.799 +/- 0.013      0.3118     0.1477   0.1641 +/- 0.0225    6.123 +/- 0.183
 ```
 
-Pairwise receiver operating characteristic area under the curve equals `1.000` across `Split vs Nested`, `Nested vs Unified`, and `Split vs Unified` for both symmetric transfer entropy alone and the composite three-observable score (Cohen's `d = 18.4`, `30.5`, and `64.5` respectively). Applying `200` deterministic Fourier phase-randomized null permutations to `Unified` traces collapses transfer entropy by `23×` to `0.0092 nats`.
+In this synthetic benchmark ensemble, pairwise receiver operating characteristic area under the curve equals `1.000` across `Split vs Nested`, `Nested vs Unified`, and `Split vs Unified` for both symmetric transfer entropy alone and the composite three-observable score (Cohen's `d = 12.6`, `25.6`, and `46.2` respectively). Applying `200` deterministic Fourier phase-randomized null permutations to `Unified` traces collapses transfer entropy by `23×` to `0.0092 nats`.
 
 ## Formal Lean Theorems and Open Experimental Boundaries
 

@@ -1,7 +1,7 @@
 \section{Gauge Freezing}
 \label{sec:freezing}
 
-Non-Abelian lattice gauge dynamics on four-dimensional $D_4$ triangular plaquettes encounter an algebraic barrier when link registers are restricted to finite alphabets~\cite{rebbi1980,bhanot1981}. Exact arithmetic in $\mathbb{Z}[\zeta_9][1/6]$ contains the finite subgroups $Q_8$ and $2T = SL(2,3)$ inside $SU(2)$ and $\Delta(27)$ inside $SU(3)$. Every finite subgroup $G \subset SU(N_c)$, however, carries a strictly positive minimal non-identity trace gap
+Non-Abelian lattice gauge dynamics on four-dimensional $D_4$ triangular plaquettes encounter an algebraic barrier when link registers are restricted to finite alphabets~\cite{rebbi1980,bhanot1981}. Exact arithmetic in $\mathbb{Z}[\zeta_9][1/6]$ contains the finite subgroups $Q_8$ and $2T = SL(2,3)$ inside $SU(2)$, as well as $\Delta(27)$, $\Sigma(108)$, $\Sigma(216)$, and $\Sigma(648)$ inside $SU(3)$ (because $1/(i\sqrt{3}) = (\omega^2 - \omega)/3$ and the Hessian phase matrix $\mathrm{diag}(\zeta_9^2, \zeta_9^2, \zeta_9^5)$ both lie in $\mathbb{Z}[\zeta_9][1/6]$). Every finite subgroup $G \subset SU(N_c)$, however, carries a strictly positive minimal non-identity trace gap
 \begin{equation}
 \label{eq:trace-gap}
 \Delta_G \;=\; \min_{g \in G \setminus \{I\}} \left(1 - \frac{1}{N_c}\operatorname{Re}\Tr(g)\right) \;>\; 0.
@@ -16,11 +16,16 @@ For a finite subgroup $G \subset SU(N_c)$ of order $|G| = m + 1 \ge 2$ with non-
 \label{eq:single-plaq-deficit}
 1 - \langle P \rangle_1(\beta) \;=\; \frac{\sum_{i=1}^{m} d_i\, e^{-\beta d_i}}{1 + \sum_{i=1}^{m} e^{-\beta d_i}}.
 \end{equation}
-Comparing crystal-like finite subgroups of $SU(2)$ ($Q_8$, binary tetrahedral $2T$, binary octahedral $2O$, binary icosahedral $2I = SL(2,5)$) and $SU(3)$ ($\Delta(27)$, $\Sigma(108)$, $\Sigma(216)$, Hessian $\Sigma(648)$, and Valentiner $\Sigma(1080) = 3 \cdot A_6$, the largest crystal-like finite subgroup of $SU(3)$~\cite{fairbairn1964}) yields a rigid hierarchy.
+Comparing crystal-like finite subgroups of $SU(2)$ ($Q_8$, binary tetrahedral $2T$, binary octahedral $2O$, binary icosahedral $2I = SL(2,5)$) and $SU(3)$ ($\Delta(27)$, $\Sigma(108)$, $\Sigma(216)$, Hessian $\Sigma(648)$, and Valentiner $\Sigma(1080) = 3 \cdot A_6$, the largest crystal-like finite subgroup of $SU(3)$~\cite{fairbairn1964}) yields a rigid hierarchy. Notably, $\Sigma(648)$ achieves an even smaller trace gap than $\Sigma(1080)$,
+\begin{equation}
+\label{eq:sigma648-gap}
+\Delta_{\Sigma(648)} \;=\; 1 - \frac{2\cos(2\pi/9) + \cos(4\pi/9)}{3} \;\approx\; 0.4314 \;<\; \Delta_{\Sigma(1080)} \;=\; \frac{5 - \sqrt{5}}{6} \;\approx\; 0.4607,
+\end{equation}
+because $\Sigma(648)$ contains ninth-root diagonal elements inside $\mathbb{Z}[\zeta_9][1/6]$.
 
 \begin{theorem}[Trace-Gap Hierarchy and Peierls Freezing]
 \label{thm:freezing-gap}
-Let $\omega = \zeta_9^3$ be the primitive cube root of unity in $\mathbb{Z}[\zeta_9]$. (1)~Every non-identity element of $\Delta(27)$ obeys $d_i \ge 1$ ($24$ non-central elements have $\Tr(g) = 0$ and gap $1$, while $\omega I, \omega^2 I$ have $\operatorname{Re}\Tr(g) = -3/2$ and gap $3/2$), fixing $\Delta_{\Delta(27)} = 1$. (2)~Across the $SU(2)$ and $SU(3)$ finite-subgroup ladders, minimal trace gaps satisfy
+Let $\omega = \zeta_9^3$ be the primitive cube root of unity in $\mathbb{Z}[\zeta_9]$. (1)~Every non-identity element of $\Delta(27)$ obeys $d_i \ge 1$ ($24$ non-central elements have $\Tr(g) = 0$ and gap $1$, while $\omega I, \omega^2 I$ have $\operatorname{Re}\Tr(g) = -3/2$ and gap $3/2$), fixing $\Delta_{\Delta(27)} = 1$. (2)~Across the radical-ordered $SU(2)$ and $SU(3)$ finite-subgroup benchmarks, minimal trace gaps satisfy
 \begin{equation}
 \label{eq:gap-ladder}
 0 \;<\; \underbrace{\frac{3 - \sqrt{5}}{4}}_{\Delta_{2I}} \;<\; \underbrace{1 - \frac{\sqrt{2}}{2}}_{\Delta_{2O}} \;<\; \underbrace{\frac{5 - \sqrt{5}}{6}}_{\Delta_{\Sigma(1080)}} \;<\; \underbrace{\frac{1}{2}}_{\Delta_{2T}} \;<\; \underbrace{\frac{2}{3}}_{\Delta_{\Sigma(108)}} \;<\; \underbrace{1}_{\Delta_{\Delta(27)}}.
@@ -34,32 +39,32 @@ Hence for every tolerance $\varepsilon > 0$, choosing $\beta \ge \Delta_G^{-1}\l
 \end{theorem}
 
 \begin{proof}
-Part~(1) checks $\omega^3 = 1$ in $\mathbb{Z}[\zeta_9]$ and verifies the conjugacy-class gap table bound. Part~(2) establishes the strict algebraic radical chain~\eqref{eq:gap-ladder} by bounding $\sqrt{2} \in (1.41, 1.42)$ and $\sqrt{5} \in (2.23, 2.24)$ through rational squaring. For~(3), the denominator of~\eqref{eq:single-plaq-deficit} is at least $1$, while each numerator term obeys $d_i e^{-\beta d_i} \le 2 e^{-\beta \Delta_G}$ since $\beta \ge 0$ and $\Delta_G \le d_i \le 2$. Summing $m$ terms yields~\eqref{eq:peierls-bound}, and substituting $\beta \Delta_G \ge \ln(2 m / \varepsilon)$ gives $2 m e^{-\beta \Delta_G} \le \varepsilon$. Lean~4 formalizes $\omega^3 = 1$ in $\mathbb{Z}[\zeta_9]$, the conjugacy-class gap table bound, the strict algebraic radical chain~\eqref{eq:gap-ladder}, and the universal Peierls inequality~\eqref{eq:peierls-bound}, while explicit $3 \times 3$ and $2 \times 2$ finite-subgroup matrix closures and trace-gap enumerations are verified deterministically in Rust~\cite{pollard2026repo}.
+Part~(1) checks $\omega^3 = 1$ in $\mathbb{Z}[\zeta_9]$ and verifies the conjugacy-class gap table bound. Part~(2) establishes the strict algebraic radical chain~\eqref{eq:gap-ladder} by bounding $\sqrt{2} \in (1.41, 1.42)$ and $\sqrt{5} \in (2.23, 2.24)$ through rational squaring. For~(3), the denominator of~\eqref{eq:single-plaq-deficit} is at least $1$, while each numerator term obeys $d_i e^{-\beta d_i} \le 2 e^{-\beta \Delta_G}$ since $\beta \ge 0$ and $\Delta_G \le d_i \le 2$. Summing $m$ terms yields~\eqref{eq:peierls-bound}, and substituting $\beta \Delta_G \ge \ln(2 m / \varepsilon)$ gives $2 m e^{-\beta \Delta_G} \le \varepsilon$. Lean~4 formalizes $\omega^3 = 1$ in $\mathbb{Z}[\zeta_9]$, the conjugacy-class gap table bound, the strict algebraic radical chain~\eqref{eq:gap-ladder}, and the universal Peierls inequality~\eqref{eq:peierls-bound}, while explicit $3 \times 3$ and $2 \times 2$ finite-subgroup matrix closures and trace-gap enumerations (including~\eqref{eq:sigma648-gap}) are verified deterministically in Rust~\cite{pollard2026repo}.
 \end{proof}
 
 \subsection{Plaquette Benchmarks}
 \label{subsec:plaquette-benchmarks}
 
-We measure live bulk freezing directly on a four-dimensional $D_4$ checkerboard lattice ($L = 4$: $128$ sites, $1{,}536$ links, $4{,}096$ equilateral triangular plaquettes, $8$ triangles per link) using exact finite-group Gibbs heatbaths for $|G| \le 216$ and local-neighborhood multi-hit Metropolis updates for $|G| \in \{648, 1080\}$, contrasted against dense Lubotzky--Phillips--Sarnak (LPS) Ramanujan generators $S_5$ and $S_{13}$ in $SU(2)$, block-embedded $\langle S_5 \rangle$ in $SU(3)$, and continuous $SU(2)/SU(3)$ heatbaths.
+We measure live bulk freezing directly on a four-dimensional $D_4$ checkerboard lattice ($L = 4$: $128$ sites, $1{,}536$ links, $4{,}096$ equilateral triangular plaquettes, $8$ triangles per link). Exact finite-group Gibbs heatbaths are used for $|G| \le 216$, local-neighborhood multi-hit Metropolis updates are used for $|G| \in \{648, 1080\}$, and $4$-hit Metropolis updates are used for dense Lubotzky--Phillips--Sarnak (LPS) Ramanujan generators $S_5$ and $S_{13}$ in $SU(2)$, block-embedded $\langle S_5 \rangle$ in $SU(3)$, and continuous $SU(2)/SU(3)$ gauge fields. Because large-group Metropolis runs start from cold (identity) configurations without hot-start hysteresis brackets, the finite-volume freezing couplings for $\Sigma(648)$ and $\Sigma(1080)$ represent cold-start transition benchmarks rather than infinite-volume coexistence points.
 
 \begin{table}[htb]
 \centering
-\caption{Exact minimal trace gaps, single-plaquette $99\%$ freezing couplings, and live four-dimensional $D_4$ triangular-plaquette freezing couplings $\beta_f$ ($\langle P \rangle = 0.985$) across finite subgroups of $SU(2)$ and $SU(3)$ versus dense LPS and continuous gauge fields ($\beta_{\mathrm{hi}} = 8$ for $SU(2)$ and $12$ for $SU(3)$, where $2I$ reaches $\langle P \rangle \ge 0.9999$, rounding to $1.0000$ to four decimals)~\cite{pollard2026repo}.}
+\caption{Exact minimal trace gaps, single-plaquette $99\%$ freezing couplings, and live four-dimensional $D_4$ triangular-plaquette freezing couplings $\beta_f$ ($\langle P \rangle = 0.985$) across finite subgroups of $SU(2)$ and $SU(3)$ versus dense LPS and continuous gauge fields ($\beta_{\mathrm{hi}} = 8$ for $SU(2)$ and $12$ for $SU(3)$, where $2I$ reaches $\langle P \rangle \ge 0.9999$)~\cite{pollard2026repo}.}
 \label{tab:gauge-freezing}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-Group ($N_c$) & $|G|$ & $\mathbb{Z}[\zeta_9]$ & $\Delta_G$ & $\beta_{1\text{-p},0.99}$ & $D_4\;\beta_f$ & $\beta_f \Delta_G$ & $\langle P \rangle(\beta_{\mathrm{hi}})$ \\
+Group ($N_c$) & $|G|$ & $\mathbb{Z}[\zeta_9][1/6]$ & $\Delta_G$ & $\beta_{1\text{-p},0.99}$ & $D_4\;\beta_f$ & $\beta_f \Delta_G$ & $\langle P \rangle(\beta_{\mathrm{hi}})$ \\
 \midrule
 $Q_8$ ($2$) & $8$ & Yes & $1.0000$ & $6.39$ & $1.06$ & $1.06$ & $1.0000$ \\
 $2T = SL(2,3)$ ($2$) & $24$ & Yes & $0.5000$ & $11.95$ & $1.78$ & $0.89$ & $1.0000$ \\
 $2O$ ($2$) & $48$ & No & $0.2929$ & $17.72$ & $2.63$ & $0.77$ & $1.0000$ \\
 $2I = SL(2,5)$ ($2$) & $120$ & No & $0.1910$ & $28.18$ & $4.26$ & $0.81$ & $\ge 0.9999$ \\
 $\Delta(27)$ ($3$) & $27$ & Yes & $1.0000$ & $7.78$ & $1.27$ & $1.27$ & $1.0000$ \\
-$\Sigma(108)$ ($3$) & $108$ & No & $0.6667$ & $10.97$ & $1.55$ & $1.03$ & $1.0000$ \\
-$\Sigma(216)$ ($3$) & $216$ & No & $0.6667$ & $12.36$ & $1.90$ & $1.27$ & $1.0000$ \\
-$\Sigma(648)$ ($3$) & $648$ & No & $0.4314$ & $16.37$ & $2.29$ & $0.99$ & $1.0000$ \\
+$\Sigma(108)$ ($3$) & $108$ & Yes & $0.6667$ & $10.97$ & $1.55$ & $1.03$ & $1.0000$ \\
+$\Sigma(216)$ ($3$) & $216$ & Yes & $0.6667$ & $12.36$ & $1.90$ & $1.27$ & $1.0000$ \\
+$\Sigma(648)$ ($3$) & $648$ & Yes & $0.4314$ & $16.37$ & $2.29$ & $0.99$ & $1.0000$ \\
 $\Sigma(1080)$ ($3$) & $1080$ & No & $0.4607$ & $17.66$ & $2.44$ & $1.12$ & $1.0000$ \\
 \midrule
 LPS $S_5$ ($2$) & $\infty$ & No & $\to 0$ & Unfrozen & None & N/A & $0.9337$ ($0.9340$ cont.) \\
@@ -68,6 +73,14 @@ LPS $\langle S_5 \rangle$ ($3$) & $\infty$ & No & $\to 0$ & Unfrozen & None & N/
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:gauge-freezing} confirms the Peierls law across all nine finite subgroups, with live four-dimensional $D_4$ freezing locked inside $\beta_f \Delta_G \in [0.77, 1.27]$ and sharp susceptibility peaks (reaching $\chi_{\max} = 19.05$ on $\Sigma(648)$). Every finite subgroup freezes completely by $\beta_{\mathrm{hi}} = 8$ for $SU(2)$ (where $2I$ reaches $\langle P \rangle \ge 0.9999$, $1.0000$ to four decimals) or $\beta_{\mathrm{hi}} = 12$ for $SU(3)$, including $\Delta(27)$ inside $\mathbb{Z}[\zeta_9][1/6]$ and the largest crystal-like subgroup $\Sigma(1080)$.
+Table~\ref{tab:gauge-freezing} confirms the Peierls law across all nine finite subgroups, with live four-dimensional $D_4$ freezing locked inside $\beta_f \Delta_G \in [0.77, 1.27]$ and sharp susceptibility peaks (reaching $\chi_{\max} = 19.05$ on $\Sigma(648)$). Every finite subgroup freezes completely by $\beta_{\mathrm{hi}} = 8$ for $SU(2)$ or $\beta_{\mathrm{hi}} = 12$ for $SU(3)$, covering every cyclotomic subgroup inside $\mathbb{Z}[\zeta_9][1/6]$ ($\Delta(27)$ through $\Sigma(648)$) as well as $\Sigma(1080)$.
 
-By contrast, dense LPS word balls collapse the minimal trace gap rapidly across short word lengths (nested commutators reach below $10^{-3}$), matching continuous $SU(2)$ to $0.03\%$ at $\beta = 8$ and remaining unfrozen for $SU(3)$ at $\beta = 12$. The $+2.6\%$ offset of block-embedded $\langle S_5 \rangle$ above the continuous $SU(3)$ plaquette reflects finite-word truncation of the discrete generator pool. Avoiding freezing therefore requires infinite dense generators or continuous links outside $\mathbb{Z}[\zeta_9][1/6]$.
+By contrast, dense LPS word balls collapse the minimal trace gap rapidly across short word lengths,
+\begin{equation}
+\label{eq:lps-gap-decay}
+\begin{aligned}
+\Delta_{S_5}(L = 1, \dots, 5) &\;=\; (0.553,\, 0.553,\, 0.195,\, 0.160,\, 0.123), \\
+\Delta_{S_{13}}(L = 1, 2, 3) &\;=\; (0.168,\, 0.168,\, 0.0399),
+\end{aligned}
+\end{equation}
+covering $4{,}687$ distinct words for $S_5$ ($L = 5$) and $2{,}563$ words for $S_{13}$ ($L = 3$), while the nested-commutator proposal pool used in live Metropolis updates reaches a logged minimal trace gap of $4.80 \times 10^{-6}$ (maximum $3.94 \times 10^{-2}$). Dense $S_5$ matches continuous $SU(2)$ to $0.03\%$ at $\beta = 8$ and remains unfrozen for $SU(3)$ at $\beta = 12$. The $+2.6\%$ offset of block-embedded $\langle S_5 \rangle$ above the continuous $SU(3)$ plaquette reflects finite-word truncation of the discrete proposal pool. Avoiding strong-coupling freezing therefore requires infinite dense generators or continuous link variables rather than any finite subgroup.

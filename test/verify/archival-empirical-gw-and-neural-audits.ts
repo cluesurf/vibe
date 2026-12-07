@@ -513,7 +513,120 @@ function gaussianTransferEntropyLag2(src: readonly number[], dst: readonly numbe
   return Math.max(0, 0.5 * Math.log(rssRed / rssFull))
 }
 
-function simulateCallosotomyTs(gc: number, subjIdx: number): { readonly teSym: number; readonly deltaPci: number } {
+function lz76ComplexityTs(bits: readonly number[]): number {
+  const n = bits.length
+  if (n === 0) return 0
+  let c = 1
+  let i = 0
+  let k = 1
+  let l = 1
+  let kMax = 1
+  while (true) {
+    if (l + k > n) {
+      c += 1
+      break
+    }
+    if (bits[i + k - 1]! === bits[l + k - 1]!) {
+      k += 1
+      if (l + k > n) {
+        c += 1
+        break
+      }
+    } else {
+      if (k > kMax) kMax = k
+      i += 1
+      if (i === l) {
+        c += 1
+        l += kMax
+        if (l + 1 > n) break
+        i = 0
+        k = 1
+        kMax = 1
+      } else {
+        k = 1
+      }
+    }
+  }
+  return c
+}
+
+function runOscillatorPciTs(gcInter: number, subjIdx: number, stimNode: number): number {
+  const nHemi = 8
+  const nNodes = 16
+  const tPost = 128
+  const dt = 0.004
+  const a1 = new Array<number>(nNodes).fill(0)
+  const a2 = new Array<number>(nNodes).fill(0)
+  for (let i = 0; i < nNodes; i += 1) {
+    const uF = weylU01(subjIdx * 37 + i * 5 + 1, 2)
+    const uR = weylU01(subjIdx * 41 + i * 7 + 3, 3)
+    const freq = i < nHemi ? 9.0 + 2.1 * i + 1.8 * uF : 10.2 + 2.3 * (i - nHemi) + 1.8 * uF
+    const rPole = 0.855 + 0.045 * uR
+    a1[i] = 2 * rPole * Math.cos(2 * PI * freq * dt)
+    a2[i] = -(rPole * rPole)
+  }
+  const x: number[][] = Array.from({ length: tPost + 4 }, () => new Array<number>(nNodes).fill(0))
+  x[3]![stimNode] = 3.0
+  x[4]![stimNode] = -0.9
+  for (let t = 4; t < tPost + 4; t += 1) {
+    for (let i = 0; i < nNodes; i += 1) {
+      const hemi = Math.floor(i / nHemi)
+      const loc = i % nHemi
+      const base = hemi * nHemi
+      const nbPrev = base + ((loc + nHemi - 1) % nHemi)
+      const nbNext = base + ((loc + 1) % nHemi)
+      const nbLong = base + ((loc + 3) % nHemi)
+      const sInh = i % 3 === 2 ? -1 : 1
+      const intra =
+        0.105 * Math.tanh(x[t - 1]![nbPrev]!) +
+        0.075 * sInh * Math.tanh(x[t - 2]![nbNext]!) +
+        0.055 * Math.tanh(x[t - 3]![nbLong]!)
+      const otherBase = (1 - hemi) * nHemi
+      const homo = otherBase + loc
+      const hetero = otherBase + ((loc + 2) % nHemi)
+      const heteroInh = otherBase + ((loc + 5) % nHemi)
+      const comm =
+        gcInter > 0
+          ? gcInter *
+            (0.16 * Math.tanh(x[t - 2]![homo]!) +
+              0.11 * Math.tanh(x[t - 3]![hetero]!) -
+              0.07 * Math.tanh(x[t - 2]![heteroInh]!))
+          : 0
+      const selfDyn = a1[i]! * x[t - 1]![i]! + a2[i]! * x[t - 2]![i]!
+      const raw = selfDyn + intra + comm
+      x[t]![i] = t === 4 && i === stimNode ? x[4]![i]! + 0.5 * raw : 2.5 * Math.tanh(raw / 2.5)
+    }
+  }
+  const thresh = 0.38
+  const rows: { readonly cnt: number; readonly bits: number[] }[] = []
+  for (let i = 0; i < nNodes; i += 1) {
+    const bits: number[] = []
+    let cnt = 0
+    for (let t = 0; t < tPost; t += 1) {
+      const bit = Math.abs(x[t + 4]![i]!) > thresh ? 1 : 0
+      cnt += bit
+      bits.push(bit)
+    }
+    rows.push({ cnt, bits })
+  }
+  rows.sort((ra, rb) => rb.cnt - ra.cnt)
+  const flat: number[] = []
+  let activeTot = 0
+  for (const r of rows) {
+    activeTot += r.cnt
+    for (const b of r.bits) flat.push(b)
+  }
+  if (activeTot === 0) return 0
+  const c0 = (nNodes * tPost) / Math.log2(nNodes * tPost)
+  return lz76ComplexityTs(flat) / c0
+}
+
+function simulateCallosotomyTs(gc: number, subjIdx: number): {
+  readonly teSym: number
+  readonly pciWhole: number
+  readonly pciIso: number
+  readonly deltaPci: number
+} {
   const n = 1024
   const dt = 0.004
   const xl = new Array<number>(n).fill(0)
@@ -532,35 +645,10 @@ function simulateCallosotomyTs(gc: number, subjIdx: number): { readonly teSym: n
     xr[t] = a1R * xr[t - 1]! + a2 * xr[t - 2]! + gEff * (xl[t - 1]! - xr[t - 1]!) + nr
   }
   const teSym = 0.5 * (gaussianTransferEntropyLag2(xl, xr) + gaussianTransferEntropyLag2(xr, xl))
-  const nSteps = 80
-  const ipsiAlone = new Array<number>(nSteps).fill(0)
-  const ipsiC = new Array<number>(nSteps).fill(0)
-  const contraC = new Array<number>(nSteps).fill(0)
-  ipsiAlone[2] = 1
-  ipsiC[2] = 1
-  for (let t = 3; t < nSteps; t += 1) {
-    ipsiAlone[t] = a1L * ipsiAlone[t - 1]! + a2 * ipsiAlone[t - 2]!
-    ipsiC[t] = a1L * ipsiC[t - 1]! + a2 * ipsiC[t - 2]! + gEff * (contraC[t - 1]! - ipsiC[t - 1]!)
-    contraC[t] = a1R * contraC[t - 1]! + a2 * contraC[t - 2]! + gEff * (ipsiC[t - 1]! - contraC[t - 1]!)
-  }
-  let eIpsi = 0
-  let eContra = 0
-  let dotLR = 0
-  let eLC = 0
-  for (let t = 0; t < nSteps; t += 1) {
-    eIpsi += ipsiAlone[t]! * ipsiAlone[t]!
-    eContra += contraC[t]! * contraC[t]!
-    dotLR += ipsiC[t]! * contraC[t]!
-    eLC += ipsiC[t]! * ipsiC[t]!
-  }
-  const proj = dotLR / Math.max(1e-12, eLC)
-  let eOrth = 0
-  for (let t = 0; t < nSteps; t += 1) {
-    const d = contraC[t]! - proj * ipsiC[t]!
-    eOrth += d * d
-  }
-  const deltaPci = 0.45 * (1 - Math.exp((-1.6 * (eContra + eOrth)) / Math.max(1e-12, eIpsi)))
-  return { teSym, deltaPci }
+  const pciWhole = 0.5 * (runOscillatorPciTs(gc, subjIdx, 1) + runOscillatorPciTs(gc, subjIdx, 9))
+  const pciIso = 0.5 * (runOscillatorPciTs(0.0, subjIdx, 1) + runOscillatorPciTs(0.0, subjIdx, 9))
+  const deltaPci = Math.max(0, pciWhole - pciIso)
+  return { teSym, pciWhole, pciIso, deltaPci }
 }
 
 // =================================================================================================
@@ -667,12 +755,15 @@ interface RustResults {
     readonly ds005620_n_subjects: number
     readonly ds005620_awake_gmfp_ratio: number
     readonly ds005620_propofol_gmfp_ratio: number
+    readonly pci_algorithm: string
     readonly regimes: readonly {
       readonly regime: string
       readonly g_c: number
       readonly n_subjects: number
       readonly mean_te_sym: number
       readonly mean_plv: number
+      readonly mean_pci_whole: number
+      readonly mean_pci_isolated_sum: number
       readonly mean_delta_pci: number
       readonly mean_composite_score: number
     }[]
@@ -962,11 +1053,17 @@ assert(RUST.schema === 'vibe-archival-gw-seeg-callosotomy-audit-v1', `Unexpected
   assertClose(awakeGmfpTs, e35.ds005620_awake_gmfp_ratio, 1e-7, 'ds005620 awake GMFP ratio')
   assertClose(propGmfpTs, e35.ds005620_propofol_gmfp_ratio, 1e-7, 'ds005620 propofol GMFP ratio')
 
-  // Verify three-regime ordering and independent TS dynamics match
+  // Verify genuine 16-node binarized LZ76 algorithm & three-regime ordering
+  assert(
+    e35.pci_algorithm === '16_node_8L_8R_nonlinear_oscillator_binarized_LZ76',
+    `Unexpected PCI algorithm: ${e35.pci_algorithm}`,
+  )
   assert(e35.regimes.length === 3, 'Expected 3 callosotomy regimes')
   const [rSplit, rNested, rUnified] = [e35.regimes[0]!, e35.regimes[1]!, e35.regimes[2]!]
   assert(rSplit.regime === 'Split' && rNested.regime === 'Nested' && rUnified.regime === 'Unified', 'Regime labels mismatch')
   assertClose(rSplit.mean_delta_pci, 0, 1e-12, 'Split Delta-PCI must vanish identically')
+  assertClose(rSplit.mean_pci_whole, rSplit.mean_pci_isolated_sum, 1e-12, 'Split PCI_whole must equal PCI_isolated')
+  assert(rUnified.mean_pci_whole > 0.25 && rUnified.mean_pci_whole < 0.65, `Unified PCI_whole out of Casali range: ${rUnified.mean_pci_whole}`)
   assert(rSplit.mean_te_sym < 0.002, `Split TE must sit at noise floor, got ${rSplit.mean_te_sym}`)
   assert(rSplit.mean_te_sym < rNested.mean_te_sym && rNested.mean_te_sym < rUnified.mean_te_sym, 'TE ordering failed')
   assert(rSplit.mean_plv < rNested.mean_plv && rNested.mean_plv < rUnified.mean_plv, 'PLV ordering failed')

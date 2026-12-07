@@ -15,14 +15,13 @@ P_{\ell,\tau,r}(c) \;=\; n_{\ell,\tau,r}(c) \bmod 2.
 \end{equation}
 Every microscopic layer in~\eqref{eq:bare-u} respects these parities uniformly at every finite particle count $k \ge 1$.
 
-\begin{theorem}[Finite-Density Bare-$U$ Line-Parity Superselection]
+\needspace{5\baselineskip}
+\begin{theorem}[Finite-Density Line-Parity Superselection]
 \label{thm:line-parity}
 Consider bare $0$-link $U$ in~\eqref{eq:bare-u} on arbitrary dock sets and finite excitation count $k \ge 1$.
-\begin{enumerate}
-\item \emph{All-layer conservation.} Every multi-step trajectory of length $t \in \mathbb{N}$ preserves all $12$ line parities $P_\ell(c)$ and all $12 \times 2 \times 9 = 216$ species-line parities $P_{\ell,\tau,r}(c)$ identically.
-\item \emph{Sector decomposition.} For fixed total particle parity, the $12$-line parity constraint partitions each species orbit into exactly $2^{12}/2 = 2{,}048$ disjoint superselection sectors ($4{,}096$ across both total parities, and $2^{216}$ across all species-line channels).
-\item \emph{Single-quantum transverse no-go.} Let $c_1, c_2$ differ by moving one excitation from line $\ell_1$ to $\ell_2 \neq \ell_1$ ($n_{\ell_1}(c_1) = n_{\ell_1}(c_2) + 1$ and $n_{\ell_2}(c_2) = n_{\ell_2}(c_1) + 1$). Then $P_{\ell_1}(c_1) \neq P_{\ell_1}(c_2)$ and $P_{\ell_2}(c_1) \neq P_{\ell_2}(c_2)$, so no bare-$U$ trajectory of any duration $t \in \mathbb{N}$ connects $c_1$ to $c_2$.
-\end{enumerate}
+(1)~Every multi-step trajectory of length $t \in \mathbb{N}$ preserves all $12$ line parities $P_\ell(c)$ and all $12 \times 2 \times 9 = 216$ species-line parities $P_{\ell,\tau,r}(c)$ identically.
+(2)~For fixed total particle parity, the $12$-line parity constraint partitions each species orbit into exactly $2^{12}/2 = 2{,}048$ disjoint superselection sectors ($4{,}096$ across both total parities and $2^{216}$ across all species-line channels).
+(3)~If $c_1, c_2$ differ by moving one excitation from line $\ell_1$ to $\ell_2 \neq \ell_1$ ($n_{\ell_1}(c_1) = n_{\ell_1}(c_2) + 1$ and $n_{\ell_2}(c_2) = n_{\ell_2}(c_1) + 1$), then $P_{\ell_1}(c_1) \neq P_{\ell_1}(c_2)$ and $P_{\ell_2}(c_1) \neq P_{\ell_2}(c_2)$, so no bare-$U$ trajectory of any duration $t \in \mathbb{N}$ connects $c_1$ to $c_2$.
 \end{theorem}
 
 \begin{proof}
@@ -81,23 +80,24 @@ U_{\mathrm{gate}}
 \end{equation}
 on the $\{0,1\}$ and $\{1,2\}$ transitions defines two-step covariant corner-turn evolution $U_{\mathrm{turn}} = U_y U_x$.
 
-\begin{theorem}[Link-Mediated Parity Breaking and Covariant Corner Turn]
+\needspace{5\baselineskip}
+\begin{theorem}[Link-Mediated Covariant Corner Turn]
 \label{thm:link-control}
 On the four-vertex $\mathbb{Z}_3$ link-flux plaquette with gate~\eqref{eq:pythag-gate}:
-\begin{enumerate}
-\item \emph{Exact local Gauss preservation.} Every Gauss-neutral state obeying~\eqref{eq:gauss-z3} remains strictly Gauss-neutral under the covariant $x$-hop, the orthogonal $y$-hop, and the composed corner turn $0 \to 1 \to 2$ (sending $(0, 0,0,0,0) \mapsto (2, 2,2,0,0)$).
-\item \emph{Explicit line-parity breaking.} Moving a single excitation from line $\ell_1$ to orthogonal line $\ell_2 \neq \ell_1$ flips both $P_{\ell_1}$ and $P_{\ell_2}$, escaping the $2{,}048$-sector bare-$U$ superselection barrier.
-\item \emph{Exact orthogonality and corner-turn probability.} The matrices $U_x$, $U_y$, and $U_{\mathrm{turn}} = U_y U_x$ satisfy exact orthogonality ($U_{\mathrm{turn}}^\top U_{\mathrm{turn}} = I_3$), with exact two-step corner-turn amplitude $a_{\mathrm{turn}} = (U_{\mathrm{turn}})_{2,0} = 16/25 > 0$ and probability $P_{\mathrm{turn}} = 256/625 = 0.4096$.
-\end{enumerate}
+(1)~every Gauss-neutral state obeying~\eqref{eq:gauss-z3} remains strictly Gauss-neutral under the covariant $x$-hop, the orthogonal $y$-hop, and the composed corner turn $0 \to 1 \to 2$ (sending $(0, 0,0,0,0) \mapsto (2, 2,2,0,0)$),
+(2)~moving a single excitation from line $\ell_1$ to orthogonal line $\ell_2 \neq \ell_1$ flips both $P_{\ell_1}$ and $P_{\ell_2}$, escaping the $2{,}048$-sector bare-$U$ superselection barrier, and
+(3)~the matrices $U_x$, $U_y$, and $U_{\mathrm{turn}} = U_y U_x$ satisfy exact orthogonality ($U_{\mathrm{turn}}^\top U_{\mathrm{turn}} = I_3$), with exact two-step corner-turn amplitude $a_{\mathrm{turn}} = (U_{\mathrm{turn}})_{2,0} = 16/25 > 0$ and probability $P_{\mathrm{turn}} = 256/625 = 0.4096$.
 \end{theorem}
 
 \begin{proof}
 All three parts are verified over exact integers via $25 U_{\mathrm{turn}} = (5 U_y)(5 U_x)$ (giving $(25 U_{\mathrm{turn}})_{2,0} = 16$ and column-$0$ squared norm $625$) and finite case exhaustion on $\mathbb{Z}_4 \times \mathbb{Z}_3^4$ in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-\begin{figure}[tb]
+In the $12$-dimensional physical Gauss-zero space of the $\mathbb{Z}_3$ plaquette (Figure~\ref{fig:spin1}(b)), the deterministic audit confirms unitarity error $2.22 \times 10^{-16}$, exact Gauss commutation $0.0$, parity-breaking norm $\|[U_{\mathrm{turn}}, P_x]\|_F = 3.919$, corner-turn probability $0.4096$, and velocity $v_T = 16/25 = 0.6400$. Linearized continuous $U(1)$ Maxwell dynamics on $3\mathrm{D}$ $\{4,3,4\}$ yields two gapless transverse modes ($v_T = 1.000000$, $\Delta_T(q \to 0) = 0$, longitudinal nullity $0.00$). Edge-carried link flux is thus necessary and sufficient for single-quantum transverse spin-$1$ propagation beyond bare $U$.
+
+\begin{figure}[htbp]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.74, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.77, transform shape]
   % Panel (a): Bare-U Z2 line-parity wall
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.75) {(a) Bare-$U$ $\mathbb{Z}_2$ line-parity superselection};
@@ -134,25 +134,25 @@ All three parts are verified over exact integers via $25 U_{\mathrm{turn}} = (5 
   % Panel (b): Z3 link-flux plaquette corner turn
   \begin{scope}[xshift=8.25cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.75) {(b) $\mathbb{Z}_3$ link-flux covariant corner turn};
-    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.50) rectangle (7.95, 3.48);
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.50) rectangle (8.25, 3.48);
 
     % Square plaquette vertices shifted cleanly left
-    \coordinate (V0) at (1.28, 0.86);
-    \coordinate (V1) at (3.88, 0.86);
-    \coordinate (V2) at (3.88, 2.82);
-    \coordinate (V3) at (1.28, 2.82);
+    \coordinate (V0) at (1.18, 0.86);
+    \coordinate (V1) at (3.62, 0.86);
+    \coordinate (V2) at (3.62, 2.82);
+    \coordinate (V3) at (1.18, 2.82);
 
     % Background links
     \draw[twZincRule, line width=1.2pt] (V2) -- (V3) -- (V0);
-    \node[anchor=south, font=\scriptsize, text=twZinc] at (2.58, 2.88) {$e_2 = 0$};
-    \node[anchor=east, font=\scriptsize, text=twZinc] at (1.16, 1.84) {$e_3 = 0$};
+    \node[anchor=south, font=\scriptsize, text=twZinc] at (2.40, 2.88) {$e_2 = 0$};
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (1.06, 1.84) {$e_3 = 0$};
 
     % Active covariant path 0 -> 1 -> 2
-    \draw[twBlue, ->, line width=1.8pt] (V0) -- (3.68, 0.86);
-    \draw[twViolet, ->, line width=1.8pt] (V1) -- (3.88, 2.62);
+    \draw[twBlue, ->, line width=1.8pt] (V0) -- (3.42, 0.86);
+    \draw[twViolet, ->, line width=1.8pt] (V1) -- (3.62, 2.62);
 
-    \node[anchor=north, font=\scriptsize\bfseries, text=twBlue] at (2.58, 0.74) {$e_0: 0 \to 2 \pmod 3$};
-    \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (3.98, 1.84) {$e_1: 0 \to 2$};
+    \node[anchor=north, font=\scriptsize\bfseries, text=twBlue] at (2.40, 0.74) {$e_0: 0 \to 2 \pmod 3$};
+    \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (3.72, 1.84) {$e_1: 0 \to 2$};
 
     % Vertices
     \fill[twZincInk] (V0) circle (3.1pt);
@@ -160,22 +160,21 @@ All three parts are verified over exact integers via $25 U_{\mathrm{turn}} = (5 
     \fill[twEmerald] (V2) circle (3.5pt);
     \fill[twZinc] (V3) circle (2.5pt);
 
-    \node[anchor=north east, font=\scriptsize\bfseries, text=twZincInk] at (1.20, 0.82) {$v_0$ ($-1$)};
-    \node[anchor=north west, font=\scriptsize\bfseries, text=twBlue] at (3.96, 0.82) {$v_1$};
-    \node[anchor=south west, font=\scriptsize\bfseries, text=twEmerald] at (3.96, 2.84) {$v_2$ ($+1$)};
-    \node[anchor=south east, font=\scriptsize, text=twZinc] at (1.20, 2.84) {$v_3$};
+    \node[anchor=north east, font=\scriptsize\bfseries, text=twZincInk] at (1.10, 0.82) {$v_0$ ($-1$)};
+    \node[anchor=north west, font=\scriptsize\bfseries, text=twBlue] at (3.70, 0.82) {$v_1$};
+    \node[anchor=south west, font=\scriptsize\bfseries, text=twEmerald] at (3.70, 2.84) {$v_2$ ($+1$)};
+    \node[anchor=south east, font=\scriptsize, text=twZinc] at (1.10, 2.84) {$v_3$};
 
-    % Metrics box on right with generous margin
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (5.42, 2.82) {Gauss exact};
-    \node[anchor=west, font=\scriptsize, text=twZinc] at (5.42, 2.48) {$\dim_{\mathrm{phys}} = 12$};
-    \node[anchor=west, font=\scriptsize, text=twEmerald] at (5.42, 1.24) {$a_{\mathrm{turn}} = 16/25$};
-    \node[anchor=west, font=\scriptsize, text=twEmerald] at (5.42, 0.90) {$P_{\mathrm{turn}} = 256/625$};
+    % Metrics box on right with generous margin inside x=8.25
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (5.32, 2.82) {Gauss exact};
+    \node[anchor=west, font=\scriptsize, text=twZinc] at (5.32, 2.48) {$\dim_{\mathrm{phys}} = 12$};
+    \node[anchor=west, font=\scriptsize, text=twEmerald] at (5.32, 1.24) {$a_{\mathrm{turn}} = 16/25$};
+    \node[anchor=west, font=\scriptsize, text=twEmerald] at (5.32, 0.90) {$P_{\mathrm{turn}} = 256/625$};
 
-    \node[font=\scriptsize, text=twZinc] at (3.90, -0.18) {$\|[U_{\mathrm{turn}}, P_x]\|_F = 3.919$,\; $v_T = 0.640$ ($U(1)$: $v_T = 1.000$)};
+    \node[font=\scriptsize, text=twZinc] at (4.05, -0.18) {$\|[U_{\mathrm{turn}}, P_x]\|_F = 3.919$,\; $v_T = 0.640$ ($U(1)$: $v_T = 1.000$)};
   \end{scope}
 \end{tikzpicture}
 \caption{Bare-$U$ superselection barrier versus covariant link-mediated transport. Panel~(a) depicts the exact $\mathbb{Z}_2$ line-parity wall forbidding single-quantum hops across all finite densities. Panel~(b) shows the $\mathbb{Z}_3$ link-flux plaquette covariant corner turn breaking line parity while keeping local Gauss neutrality exact.}
 \label{fig:spin1}
 \end{figure}
-
-In the $12$-dimensional physical Gauss-zero space of the $\mathbb{Z}_3$ plaquette (Figure~\ref{fig:spin1}(b)), the deterministic audit confirms unitarity error $2.22 \times 10^{-16}$, exact Gauss commutation $0.0$, parity-breaking norm $\|[U_{\mathrm{turn}}, P_x]\|_F = 3.919$, corner-turn probability $0.4096$, and velocity $v_T = 16/25 = 0.6400$. Linearized continuous $U(1)$ Maxwell dynamics on $3\mathrm{D}$ $\{4,3,4\}$ yields two gapless transverse modes ($v_T = 1.000000$, $\Delta_T(q \to 0) = 0$, longitudinal nullity $0.00$). Edge-carried link flux is thus necessary and sufficient for single-quantum transverse spin-$1$ propagation beyond bare $U$.
+\FloatBarrier

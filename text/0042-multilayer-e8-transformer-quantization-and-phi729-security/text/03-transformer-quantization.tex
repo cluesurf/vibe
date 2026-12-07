@@ -11,14 +11,14 @@ The benchmark model is a deterministic four-layer causal Transformer with model 
 \label{eq:weight-count}
 N_{\mathrm{wt}} \;=\; 4 \bigl(2 d_{\mathrm{model}}^2 + 2 d_{\mathrm{model}} n_{\mathrm{kv}} d_{\mathrm{head}} + 3 d_{\mathrm{model}} d_{\mathrm{ff}}\bigr) \;=\; 2{,}359{,}296
 \end{equation}
-quantized weights. Every hidden-layer projection uses fixed, untrained deterministic Halton-sequence Gaussian matrices rather than gradient-trained weights, while only the linear output readout head $W_{\mathrm{lm}}$ is fitted by closed-form Cholesky ridge regression on eight disjoint training sequences ($768$ transitions) of a stationary Markov plus four-step induction grammar and evaluated on four held-out sequences of length $96$ ($384$ predictions). This controlled setup isolates multi-layer quantization noise propagation and outlier-rotation geometry cleanly from optimization variance. Unquantized FP64 inference achieves held-out next-token perplexity $1.852$.
+quantized weights. Every hidden-layer projection uses fixed, untrained deterministic Halton-sequence Gaussian matrices, while only the linear readout head $W_{\mathrm{lm}}$ is fitted via closed-form Cholesky ridge regression on eight disjoint training sequences ($768$ transitions) of a stationary Markov plus four-step induction grammar and evaluated on four held-out sequences ($384$ predictions). This isolates depth-$4$ quantization noise and outlier geometry from training variance, with unquantized FP64 perplexity $1.852$.
 
-To stress outlier channels directly, the hidden blocks inject deterministic channel spikes modeled on language-model activation outliers:
-\begin{itemize}
-\item \textbf{Attention projections:} $28\times$ and $15\times$ key-channel spikes (channels $5$ and $19$) alongside $11\times$ value spikes, raising raw Layer-$0$ post-RoPE key excess kurtosis to $61.52$.
-\item \textbf{SwiGLU projections:} $14\times$ gate, $10\times$ up-projection, and $22\times$ down-projection row spikes, raising raw $W_{\mathrm{down}}$ excess kurtosis to $151.89$.
+To stress outlier channels directly, the hidden blocks inject deterministic channel spikes:
+\begin{itemize}[nosep,topsep=1.5pt]
+\item \textbf{Attention:} $28\times$ and $15\times$ key spikes (channels $5, 19$) and $11\times$ value spikes (raw key kurtosis $61.52$).
+\item \textbf{SwiGLU:} $14\times$ gate, $10\times$ up, and $22\times$ down-projection row spikes (raw $W_{\mathrm{down}}$ kurtosis $151.89$).
 \end{itemize}
-Applying orthonormal $H_{64} D$ along key heads collapses key excess kurtosis to $-0.692$, while two-dimensional rotation $H_L W H_R^\top$ collapses $W_{\mathrm{down}}$ excess kurtosis to $-0.090$ (nearly Gaussian).
+Orthonormal $H_{64} D$ collapses key excess kurtosis to $-0.692$, while two-dimensional rotation $H_L W H_R^\top$ collapses $W_{\mathrm{down}}$ excess kurtosis to $-0.090$ (nearly Gaussian).
 
 Every quantizer operates on identical $64$-element groups carrying one shared group scale computed in \code{f64} during the benchmark forward pass (corresponding to $0.25$ bits per weight metadata when stored in \code{fp16} at deployment). All RMS-scaled quantizers (Lloyd--Max~\cite{lloyd1982,max1960}, $D_4$ shell, $E_8$ Voronoi, and $E_8$ spherical shell) share the exact minimum-MSE group gain
 \begin{equation}
@@ -36,8 +36,9 @@ Table~\ref{tab:transformer} and Figure~\ref{fig:transformer-quant} compare all e
 \centering
 \caption{Joint weight and streaming KV-cache quantization across a four-layer causal Transformer ($2{,}359{,}296$ quantized weights, $384$ held-out predictions, FP64 reference $\mathrm{PPL} = 1.852$)~\cite{pollard2026repo}.}
 \label{tab:transformer}
-\footnotesize
-\setlength{\tabcolsep}{3.6pt}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.0pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
 Quantizer & Bits & Held-Out PPL & PPL / FP64 & KL Proxy & Mean KV MSE & Mean Wt. MSE & Top-$1$ \\
@@ -70,7 +71,7 @@ Two positive findings stand out in Table~\ref{tab:transformer}. First, on the $2
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.84, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.79, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(a) Mean weight MSE across $2.36\mathrm{M}$ weights};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.55, 3.35);
@@ -180,6 +181,8 @@ Two positive findings stand out in Table~\ref{tab:transformer}. First, on the $2
 \subsection{Outlier Geometry}
 \label{subsec:outlier-geometry}
 
-An equally informative boundary appears at $2$ bits and $4$ bits in Table~\ref{tab:transformer}. At $2$ bits, rotated one-dimensional Lloyd--Max outperforms $E_8$ Voronoi and $E_8$ spherical shell on perplexity and KV MSE, even though $E_8$ still cuts uniform INT2 perplexity by $92\times$ and unrotated Lloyd--Max perplexity by $1.91\times$.
+An equally informative boundary appears at $2$ and $4$ bits in Table~\ref{tab:transformer}. At $2$ bits, rotated one-dimensional Lloyd--Max outperforms $E_8$ Voronoi and spherical shell on perplexity and KV MSE, while $E_8$ still cuts uniform INT2 perplexity by $92\times$ and unrotated Lloyd--Max by $1.91\times$.
 
-The mechanism is precisely the kurtosis collapse proved in Theorem~\ref{thm:hadamard}. Rotating a $64$-dimensional key vector dominated by a single $28\times$ outlier spike via $H_{64} D$ collapses excess kurtosis from $+61.52$ down to $-0.692$, producing a bimodal, platykurtic distribution concentrated near the vertices of an eight-dimensional hypercube. At $2$ bits per coordinate, the product codebook $\{\pm 1.51, \pm 0.45\}^8$ of rotated Lloyd--Max places codewords directly on those hypercube corners, whereas a spherical $E_8$ shell cuts off the corners of the cube. Once rate rises to $3$ bits, shell density resolves the rotated key distribution cleanly and $E_8$ overtakes scalar quantization on both perplexity and KV MSE. At $4$ bits, all Hadamard-rotated quantizers converge within $0.94\times$--$1.09\times$ of FP64 perplexity ($94.3\%$--$95.8\%$ top-$1$ agreement). The sub-unity $0.94\times$ perplexity of rotated $4$-bit Lloyd--Max alongside its $1.11\times$ KL proxy reflects finite-sample variance across $384$ held-out predictions on a ridge-regressed readout head rather than higher fidelity to FP64. Thus $E_8$ delivers its primary accuracy leverage at $2$--$3$ bits on Gaussianized weights and multi-channel caches rather than displacing rotated $4$-bit scalar formats everywhere.
+The mechanism is the kurtosis collapse of Theorem~\ref{thm:hadamard}. Rotating a $64$-channel key vector dominated by a single $28\times$ spike via $H_{64} D$ collapses excess kurtosis from $+61.52$ to $-0.692$, concentrating mass near hypercube vertices. At $2$ bits, the rotated Lloyd--Max product codebook $\{\pm 1.51, \pm 0.45\}^8$ places codewords directly on those corners, whereas a spherical $E_8$ shell clips them.
+
+At $3$ bits, shell density resolves the rotated key distribution and $E_8$ overtakes scalar quantization on both perplexity and KV MSE. At $4$ bits, all rotated quantizers converge within $0.94\times$--$1.09\times$ of FP64 perplexity ($94.3\%$--$95.8\%$ top-$1$). The sub-unity $0.94\times$ perplexity of $4$-bit Lloyd--Max alongside its $1.11\times$ KL proxy reflects finite-sample variance across $384$ predictions on the ridge-regressed head rather than higher fidelity. Thus $E_8$ delivers its primary leverage at $2$--$3$ bits on Gaussianized weights and multi-channel caches.

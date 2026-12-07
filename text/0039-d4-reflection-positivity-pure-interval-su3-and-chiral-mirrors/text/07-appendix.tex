@@ -1,0 +1,24 @@
+\appendix
+\section{Explicit Operator and Root Conventions}
+\label{app:conventions}
+
+For self-contained reproduction of the numerical audits in Sections~\ref{sec:rp}--\ref{sec:mirror-audits}, this appendix records the exact root vectors, finite non-Abelian gauge subgroups, and single-site $\mathrm{Spin}(7)$ interaction matrix used across the deterministic verifiers~\cite{pollard2026repo}.
+
+\paragraph{Four-dimensional $D_4$ roots.}
+The twenty-four minimal roots of $D_4$ are $\pm e_\mu \pm e_\nu$ ($0 \le \mu < \nu \le 3$), each of squared Euclidean norm $2$. The twelve positive roots $\Phi_+$ entering the Kaplan--Shamir dispersion~\eqref{eq:d4-bz-dispersion} are the pairs $e_\mu \pm e_\nu$ with $\mu < \nu$. Setting $k_0 = 0$ on the three-dimensional spatial slice gives $r(0,0,0) = 1 - M_5 = 0.400$ at $M_5 = 0.6$, while the seven nonzero time-reversal-invariant doubler corners $X = (\pi, 0, 0)$, $M = (\pi, \pi, 0)$, $R = (\pi, \pi, \pi)$, and their coordinate permutations satisfy $r(k_3) \in \{2.400, 3.067\} > 1$.
+
+\paragraph{Finite non-Abelian subgroups of $\mathrm{SU}(2)$.}
+Identifying unit quaternions $q = (q_0, q_1, q_2, q_3) \in S^3$ with $U(q) = q_0 I + i(q_1 \sigma_1 + q_2 \sigma_2 + q_3 \sigma_3) \in \mathrm{SU}(2)$, the quaternion group $Q_8$ consists of the eight signed basis units $\{\pm 1, \pm i, \pm j, \pm k\}$, and the binary tetrahedral group $2T = \mathrm{SL}(2, 3)$ adjoins the sixteen half-integer vertices $(\pm \tfrac{1}{2}, \pm \tfrac{1}{2}, \pm \tfrac{1}{2}, \pm \tfrac{1}{2})$. Conjugacy classes in $2T$ partition uniquely by $\RePart\Tr(W) \in \{+2, +1, 0, -1, -2\}$, matching the five holonomy rows of Table~\ref{tab:slab-spin7} (Panel~A).
+
+\paragraph{Single-site $\mathrm{Spin}(7)$ Cayley interaction.}
+On four complex fermions $(c_0, c_1, c_2, c_3)$ forming two fundamental $\mathrm{SU}(2)$ doublets $(c_0, c_1)$ and $(c_2, c_3)$, the $14$-term $\mathrm{Spin}(7)$ Cayley four-form Hamiltonian acts on the $16$-state single-site Fock space (indexed by occupation bitmasks $n_0 n_1 n_2 n_3$) as
+\begin{equation}
+\label{eq:cayley-explicit}
+H_{\mathrm{Cayley}} \,=\,
+\begin{cases}
+0 & \text{on all } 8 \text{ odd-parity states}, \\[2pt]
+\begin{pmatrix} -6 & 8 \\ 8 & -6 \end{pmatrix} & \text{on the two-state block } \mathrm{span}\{|0110\rangle,\, |1001\rangle\}, \\[8pt]
++2\,I_6 & \text{on the } 6 \text{ remaining even-parity states}.
+\end{cases}
+\end{equation}
+The unique ground state $|\Omega_{16}\rangle = (|0110\rangle - |1001\rangle)/\sqrt{2}$ carries eigenvalue $-14$, is an exact $\mathrm{SU}(2)$ singlet under $U \oplus U$, and separates from all odd-parity states by gap $14 g_{\mathrm{SMG}}$ before inter-site gauge hopping $M(U_1, U_2) = t_1 U_1 + t_2 U_2$ is switched on.

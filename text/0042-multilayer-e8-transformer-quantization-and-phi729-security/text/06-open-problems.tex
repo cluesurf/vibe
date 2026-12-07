@@ -1,42 +1,19 @@
 \section{Open Problems}
 \label{sec:open}
 
-Table~\ref{tab:scope-map} summarizes each result's verification mechanism and open boundary across Sections~\ref{sec:codecs}--\ref{sec:audit}.
-
-\begin{table}[tb]
-\centering
-\caption{Verification scope map separating constructive Lean~4 proofs, deterministic Rust and TypeScript benchmarks with perturbed negative controls, and explicit open boundaries~\cite{pollard2026repo}.}
-\label{tab:scope-map}
-\footnotesize
-\setlength{\tabcolsep}{3.0pt}
-\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
-\toprule
-Result & Mechanism & Domain & Open boundary \\
-\midrule
-Thm.~\ref{thm:e8-shells} ($E_8$ shells) & Lean~4 + audit & $b \in \{1,2,3,4\}$ & Internal derivation of $\Theta_{E_8} = E_4$ in Lean~4 \\
-Thm.~\ref{thm:e8-bijection} ($E_8 \cong \mathbb{Z}^8$) & Lean~4 + codec & $m \in \{4,8,16\}$ & GPU tensor-core fused Voronoi dequantization \\
-Thm.~\ref{thm:hadamard} ($H_k$ collapse) & Lean~4 + kernel & $k \ge 0$, $H_8$, $H_{64}$ & Rounding error bounds in \code{fp16}/\code{bf16} \\
-Sec.~\ref{subsec:kernels} (NEON codecs) & Rust \code{aarch64} & $2.1\mathrm{M}$ weights & Multi-threaded GEMV bandwidth saturation \\
-Sec.~\ref{sec:transformer} ($4$-layer LM) & Rust + TS audit & $2.36\mathrm{M}$ weights & Billion-parameter pretrained language models \\
-Thm.~\ref{thm:phi729-ntt} ($\Phi_{729}$ NTT) & Lean~4 + arith. & $q \equiv 1 \pmod{1458}$ & Formal Lean primality proofs for $4$ large moduli \\
-Thm.~\ref{thm:gsa-usvp} (GSA, uSVP) & Lean~4 $\mathbb{Q}$-proof & All $d, \delta, q, \sigma$ & Worst-case to average-case Module-LWE reductions \\
-Sec.~\ref{sec:audit} ($\Phi_{729}$ sweep) & Rust + TS est. & $4$ NIST + $28$ $3$-adic & Subfield attacks and constant-time masking \\
-\bottomrule
-\end{tabularx}
-\end{table}
+Sections~\ref{sec:codecs}--\ref{sec:audit} leave four concrete boundaries open~\cite{pollard2026repo}.
 
 \paragraph{Pretrained checkpoints.}
-Section~\ref{sec:transformer} tests a deterministic synthetic Transformer ($V = 128$) rather than billion-parameter pretrained checkpoints. Measuring whether the $2$-bit single-spike platykurtic boundary persists on natural-language key heads and pairing Hessian weighting~\cite{tseng2024quip} with zero-table Voronoi $E_8 / m E_8$ packing remain open.
+Section~\ref{sec:transformer} uses a deterministic synthetic Transformer ($V = 128$) with fixed Halton Gaussian hidden weights and a ridge-regressed readout head. Testing the $2$-bit single-spike platykurtic boundary on pretrained language models, bounding \code{fp16}/\code{bf16} Hadamard rounding, and pairing Hessian weighting~\cite{tseng2024quip} with Voronoi $E_8 / m E_8$ packing remain open.
 
 \paragraph{Hardware-fused decoding.}
-While $2$-bit flat-LUT $E_8$ decoding beats NF4 LUT throughput by $3.28\times$ on a single NEON thread, $3$--$4$-bit DP unranking carries real latency overhead over Voronoi decoding (Table~\ref{tab:kernels}). Designing SIMD and GPU warp-fused Voronoi dequantization kernels that hide arithmetic latency behind DRAM streaming bandwidth remains open.
+Under matched group-scaled \code{f32} decoding, $2$-bit flat-LUT $E_8$ exceeds NF4 by $1.84\times$ on one NEON thread while zero-table $4$-bit Voronoi beats DP unranking by $4.01\times$ (Table~\ref{tab:kernels}). Multi-threaded SIMD and GPU warp-fused Voronoi kernels saturating GEMV bandwidth remain open.
 
-\paragraph{Cryptanalytic reductions.}
-Section~\ref{sec:audit} uses calibrated GSA estimators rather than worst-case reductions~\cite{regev2009,langlois2015}. Theorem~\ref{thm:e8-shells} adopts $r_{E_8}(2k) = 240\,\sigma_3(k)$ constructively in Lean~4, and Theorem~\ref{thm:phi729-ntt} certifies $q \equiv 1 \pmod{1458}$ alongside deterministic primality checks for the four moduli.
+\paragraph{Formal boundaries.}
+Theorem~\ref{thm:e8-shells} adopts $r_{E_8}(2k) = 240\,\sigma_3(k)$ constructively rather than deriving $\Theta_{E_8} = E_4$ internally in Lean~4, and Theorem~\ref{thm:phi729-ntt} pairs $q \equiv 1 \pmod{1458}$ with deterministic primality checks rather than internal Lean~4 primality certificates for the four moduli.
 
-\paragraph{Side-channel hardening.}
-Production $\Phi_{729}$ Module-LWE at rank $k = 3$ requires constant-time radix-$3$ NTTs, power and timing masking, and dedicated cryptanalysis ruling out $3$-adic subfield or Galois-automorphism speedups beyond generic lattice reduction.
+\paragraph{Cryptanalytic hardening.}
+Section~\ref{sec:audit} uses calibrated GSA estimators rather than worst-case Module-LWE reductions~\cite{regev2009,langlois2015}. Deploying $\Phi_{729}$ Module-LWE at $k = 3$ still requires constant-time radix-$3$ NTTs, side-channel masking, and $3$-adic subfield cryptanalysis.
 
-\FloatBarrier
 \paragraph{Acknowledgments.}
 Claude Opus~5.5 assisted with exploratory modeling, experiments, and initial proof sketches, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

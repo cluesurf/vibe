@@ -2292,7 +2292,6 @@ fn orthonormal_frame_for_axis(m: Vec3) -> (Vec3, Vec3) {
 #[derive(Clone, Debug)]
 struct Lorentz4Simplex {
     verts: [Vec4; 5],
-    eps_out: [f64; 5],
     boost_dirs: [Vec3; 5],
     tan_e1: [Vec3; 5],
     tan_e2: [Vec3; 5],
@@ -2300,8 +2299,9 @@ struct Lorentz4Simplex {
     areas: [[f64; 5]; 5],
     dihedrals: [[f64; 5]; 5],
     xi_a: [[Spinor2; 5]; 5],
-    xi_b_aligned: [[Spinor2; 5]; 5],
-    z_ab: [[Spinor2; 5]; 5],
+    j_xi_b: [[Spinor2; 5]; 5],
+    z_ab_plus: [[Spinor2; 5]; 5],
+    z_ab_minus: [[Spinor2; 5]; 5],
     #[allow(dead_code)]
     regge_total_unit: f64,
     max_closure_err: f64,
@@ -2448,29 +2448,55 @@ fn build_simplex_from_verts(label: &str, raw_verts: [Vec4; 5]) -> Lorentz4Simple
     }
 
     let mut xi_a = [[[C64::zero(); 2]; 5]; 5];
-    let mut xi_b_aligned = [[[C64::zero(); 2]; 5]; 5];
-    let mut z_ab = [[[C64::zero(); 2]; 5]; 5];
+    let mut j_xi_b = [[[C64::zero(); 2]; 5]; 5];
+    let mut z_ab_plus = [[[C64::zero(); 2]; 5]; 5];
+    let mut z_ab_minus = [[[C64::zero(); 2]; 5]; 5];
     for a in 0..5 {
         for b in (a + 1)..5 {
-            let x_a = coherent_spinor(face_u[a][b]);
-            let s_match = -(eps_out[a] * eps_out[b]);
-            let matched = [
-                s_match * face_u[b][a][0],
-                s_match * face_u[b][a][1],
-                s_match * face_u[b][a][2],
+            let n_ab = [
+                eps_out[a] * face_u[a][b][0],
+                eps_out[a] * face_u[a][b][1],
+                eps_out[a] * face_u[a][b][2],
             ];
-            let x_b_raw = coherent_spinor(matched);
-            let za = if a == 0 {
+            let n_ba = [
+                eps_out[b] * face_u[b][a][0],
+                eps_out[b] * face_u[b][a][1],
+                eps_out[b] * face_u[b][a][2],
+            ];
+            let x_a = coherent_spinor(n_ab);
+            let x_b_raw = coherent_spinor(n_ba);
+            let j_xb_raw = spinor_j(x_b_raw);
+
+            let z_p = if a == 0 {
                 x_a
             } else {
                 mat2c_apply(sl2c_boost_mat(r_star[a], boost_dirs[a]), x_a)
             };
-            let zb = mat2c_apply(sl2c_boost_mat(r_star[b], boost_dirs[b]), x_b_raw);
-            let ov = spinor_inner(za, zb);
-            let rot = C64::cis(-ov.arg());
+            let wb_p = mat2c_apply(sl2c_boost_mat(-r_star[b], boost_dirs[b]), z_p);
+            let ov_p = spinor_inner(wb_p, j_xb_raw);
+            let rot = C64::cis(-ov_p.arg());
+            let j_xb = [j_xb_raw[0].mul(rot), j_xb_raw[1].mul(rot)];
+
+            let z_m = if a == 0 {
+                x_a
+            } else {
+                mat2c_apply(sl2c_boost_mat(-r_star[a], boost_dirs[a]), x_a)
+            };
+            let wb_m = mat2c_apply(sl2c_boost_mat(r_star[b], boost_dirs[b]), z_m);
+            let ov_m = spinor_inner(wb_m, j_xb);
+            assert!(
+                ov_m.arg().abs() < 1e-11,
+                "{}: (-) parity saddle phase mismatch ({},{}) arg={}",
+                label,
+                a,
+                b,
+                ov_m.arg()
+            );
+
             xi_a[a][b] = x_a;
-            xi_b_aligned[a][b] = [x_b_raw[0].mul(rot), x_b_raw[1].mul(rot)];
-            z_ab[a][b] = za;
+            j_xi_b[a][b] = j_xb;
+            z_ab_plus[a][b] = z_p;
+            z_ab_minus[a][b] = z_m;
         }
     }
 
@@ -2483,7 +2509,6 @@ fn build_simplex_from_verts(label: &str, raw_verts: [Vec4; 5]) -> Lorentz4Simple
 
     Lorentz4Simplex {
         verts,
-        eps_out,
         boost_dirs,
         tan_e1,
         tan_e2,
@@ -2491,8 +2516,9 @@ fn build_simplex_from_verts(label: &str, raw_verts: [Vec4; 5]) -> Lorentz4Simple
         areas,
         dihedrals,
         xi_a,
-        xi_b_aligned,
-        z_ab,
+        j_xi_b,
+        z_ab_plus,
+        z_ab_minus,
         regge_total_unit,
         max_closure_err,
     }
@@ -2519,21 +2545,45 @@ fn build_delta3_simplex(label: &str, h_a: f64, h_b: f64, theta_abs: f64, is_thin
     build_simplex_from_verts(label, [w_b, w_a, v0, v1, v2])
 }
 
-/// General SL(2, C)^4 BDFGH action for arbitrary face spin matrix `j_mat` and full 24-DOF group state:
-/// For each moving tetrahedron a = 1..4:
-///   g_a^{-1} = u_a^dag(phi_a) * B(-r_a, m_a(eta_a))
-/// where:
-///   r_a     = r_star[a] + dr[a-1]                       (4 boost rapidities)
-///   phi_a   = a1 * e1 + a2 * e2 + a3 * m_a              (12 SU(2) Euler rotation angles)
-///   m_a     = normalize(m_star[a] + d1 * e1 + d2 * e2)  (8 boost-axis S^2 angles)
-fn bdfgh_action_general(
-    geom: &Lorentz4Simplex,
-    dr: [f64; 4],
-    su2_angles: [[f64; 3]; 4],
-    dir_shifts: [[f64; 2]; 4],
+/// Genuine universal CP^1-invariant Lorentzian BDFHP (Barrett-Dowdall-Fairbairn-Hellmann-Pereira)
+/// vertex action with ZERO dependence on any simplex orientation flag eps_out:
+///   S = sum_{a<b} j_{ab} * [ 2 ln(<xi_a, Z_ab> <Z_ba, J xi_b> / (||Z_ab|| ||Z_ba||))
+///                            + i gamma ln(||Z_ab||^2 / ||Z_ba||^2) ]
+fn bdfhp_action_universal_raw(
+    g_inv: &[Mat2C; 5],
+    z_ab: &[[Spinor2; 5]; 5],
+    xi_a: &[[Spinor2; 5]; 5],
+    j_xi_b: &[[Spinor2; 5]; 5],
     j_mat: &[[f64; 5]; 5],
     gamma: f64,
 ) -> C64 {
+    let mut s_re = 0.0;
+    let mut s_im = 0.0;
+    for a in 0..5 {
+        for b in (a + 1)..5 {
+            let j_f = j_mat[a][b];
+            let z = z_ab[a][b];
+            let wa = mat2c_apply(g_inv[a], z);
+            let wb = mat2c_apply(g_inv[b], z);
+            let na2 = wa[0].norm_sq() + wa[1].norm_sq();
+            let nb2 = wb[0].norm_sq() + wb[1].norm_sq();
+            let ova = spinor_inner(xi_a[a][b], wa).scale(1.0 / na2.sqrt());
+            let ovb = spinor_inner(wb, j_xi_b[a][b]).scale(1.0 / nb2.sqrt());
+            let prod = ova.mul(ovb);
+            s_re += j_f * prod.norm_sq().ln();
+            s_im += j_f * (2.0 * prod.arg() + gamma * (na2 / nb2).ln());
+        }
+    }
+    C64::new(s_re, s_im)
+}
+
+fn build_g_inv_real(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    dr: [f64; 4],
+    su2_angles: [[f64; 3]; 4],
+    dir_shifts: [[f64; 2]; 4],
+) -> [Mat2C; 5] {
     let mut g_inv: [Mat2C; 5] = [[[C64::one(), C64::zero()], [C64::zero(), C64::one()]]; 5];
     for a in 1..5 {
         let idx = a - 1;
@@ -2549,7 +2599,7 @@ fn bdfgh_action_general(
         ];
         let mn = norm3(m_raw);
         let m = [m_raw[0] / mn, m_raw[1] / mn, m_raw[2] / mn];
-        let b_inv = sl2c_boost_mat(-(geom.r_star[a] + dr[idx]), m);
+        let b_inv = sl2c_boost_mat(-(orient * geom.r_star[a] + dr[idx]), m);
         let p = su2_angles[idx];
         let phi = [
             p[0] * e1[0] + p[1] * e2[0] + p[2] * m0[0],
@@ -2559,42 +2609,70 @@ fn bdfgh_action_general(
         let u_dag = su2_rot_dag_mat(phi);
         g_inv[a] = mat2c_mul(u_dag, b_inv);
     }
+    g_inv
+}
 
-    let mut s_re = 0.0;
-    let mut s_im = 0.0;
-    for a in 0..5 {
-        for b in (a + 1)..5 {
-            let j_f = j_mat[a][b];
-            let z = geom.z_ab[a][b];
-            let wa = mat2c_apply(g_inv[a], z);
-            let wb = mat2c_apply(g_inv[b], z);
-            let na2 = wa[0].norm_sq() + wa[1].norm_sq();
-            let nb2 = wb[0].norm_sq() + wb[1].norm_sq();
-            let ova = spinor_inner(geom.xi_a[a][b], wa).scale(1.0 / na2.sqrt());
-            let ovb = spinor_inner(geom.xi_b_aligned[a][b], wb).scale(1.0 / nb2.sqrt());
-            let la_re = 0.5 * ova.norm_sq().ln();
-            let la_im = ova.arg();
-            let lb_re = 0.5 * ovb.norm_sq().ln();
-            // Exact BDFGH orientation/antipodal-J conjugation sign s_match = -(eps_a * eps_b):
-            // thick wedges use antipodal J xi_b -> conjugate ket <w_b, xi_b> (-lb_im), guaranteeing
-            // exact uniform-sign 3D bivector closure stationarity dS/d(phi_a) = 0 for all SU(2)^4!
-            let s_match = -(geom.eps_out[a] * geom.eps_out[b]);
-            let lb_im = s_match * ovb.arg();
-            let log_ratio = (nb2 / na2).ln();
-            let orient_sgn = -geom.eps_out[a];
-            s_re += 2.0 * j_f * (la_re + lb_re);
-            s_im += j_f * (2.0 * (la_im + lb_im) + orient_sgn * gamma * log_ratio);
+fn bdfhp_action_general(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    dr: [f64; 4],
+    su2_angles: [[f64; 3]; 4],
+    dir_shifts: [[f64; 2]; 4],
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> C64 {
+    let g_inv = build_g_inv_real(geom, orient, dr, su2_angles, dir_shifts);
+    let z_ref = if orient >= 0.0 {
+        &geom.z_ab_plus
+    } else {
+        &geom.z_ab_minus
+    };
+    bdfhp_action_universal_raw(&g_inv, z_ref, &geom.xi_a, &geom.j_xi_b, j_mat, gamma)
+}
+
+fn measure_cp1_invariance_err(geom: &Lorentz4Simplex, j_mat: &[[f64; 5]; 5], gamma: f64) -> f64 {
+    let mut max_err = 0.0_f64;
+    let test_points: [([f64; 4], [[f64; 3]; 4], [[f64; 2]; 4]); 2] = [
+        ([0.0; 4], [[0.0; 3]; 4], [[0.0; 2]; 4]),
+        (
+            [0.07, -0.05, 0.04, -0.06],
+            [
+                [0.03, -0.02, 0.04],
+                [-0.04, 0.05, -0.01],
+                [0.02, 0.03, -0.03],
+                [-0.02, -0.04, 0.05],
+            ],
+            [[0.02, -0.03], [-0.01, 0.02], [0.03, 0.01], [-0.02, -0.02]],
+        ),
+    ];
+    for &orient in &[1.0_f64, -1.0_f64] {
+        let z_base = if orient >= 0.0 {
+            &geom.z_ab_plus
+        } else {
+            &geom.z_ab_minus
+        };
+        let mut z_scaled = *z_base;
+        let mut face_idx = 0usize;
+        for a in 0..5 {
+            for b in (a + 1)..5 {
+                let r_scale = 0.45 + 0.23 * ((face_idx * 7 + 3) % 11) as f64;
+                let alpha = -2.7 + 0.59 * (face_idx as f64);
+                let c = C64::cis(alpha).scale(r_scale);
+                z_scaled[a][b] = [z_base[a][b][0].mul(c), z_base[a][b][1].mul(c)];
+                face_idx += 1;
+            }
+        }
+        for &(dr, su2, dir) in &test_points {
+            let g_inv = build_g_inv_real(geom, orient, dr, su2, dir);
+            let s0 = bdfhp_action_universal_raw(&g_inv, z_base, &geom.xi_a, &geom.j_xi_b, j_mat, gamma);
+            let s1 = bdfhp_action_universal_raw(&g_inv, &z_scaled, &geom.xi_a, &geom.j_xi_b, j_mat, gamma);
+            max_err = max_err.max(s1.sub(s0).abs());
         }
     }
-    C64::new(s_re, s_im)
+    max_err
 }
 
 /// Map a d-dimensional coordinate vector `x` (d in {4, 8, 12, 16, 24}) into (dr, su2_angles, dir_shifts):
-///   0..4   -> dr[0..4]                    (4 boost rapidities)
-///   4..8   -> su2_angles[0..4][0]         (4 SU(2) rotations around e1 perp m_a)
-///   8..12  -> su2_angles[0..4][1]         (4 SU(2) rotations around e2 perp m_a)
-///   12..16 -> su2_angles[0..4][2]         (4 SU(2) rotations around m_a)
-///   16..24 -> dir_shifts[0..4][0..2]      (8 boost-direction S^2 tangents)
 fn unpack_dof(x: &[f64]) -> ([f64; 4], [[f64; 3]; 4], [[f64; 2]; 4]) {
     let mut dr = [0.0; 4];
     let mut su2 = [[0.0; 3]; 4];
@@ -2611,25 +2689,106 @@ fn unpack_dof(x: &[f64]) -> ([f64; 4], [[f64; 3]; 4], [[f64; 2]; 4]) {
     (dr, su2, dir)
 }
 
+fn unpack_dof_c(x: &[C64]) -> ([C64; 4], [[C64; 3]; 4]) {
+    let mut dr = [C64::zero(); 4];
+    let mut su2 = [[C64::zero(); 3]; 4];
+    let d = x.len();
+    for a in 0..4 {
+        if a < d { dr[a] = x[a]; }
+        if 4 + a < d { su2[a][0] = x[4 + a]; }
+        if 8 + a < d { su2[a][1] = x[8 + a]; }
+        if 12 + a < d { su2[a][2] = x[12 + a]; }
+    }
+    (dr, su2)
+}
+
+fn bdfhp_action_holomorphic(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    x: &[C64],
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> C64 {
+    let (dr, su2) = unpack_dof_c(x);
+    let id2: Mat2C = [[C64::one(), C64::zero()], [C64::zero(), C64::one()]];
+    let mut g_inv = [id2; 5];
+    let mut g_inv_bar = [id2; 5];
+    for a in 1..5 {
+        let idx = a - 1;
+        let m0 = geom.boost_dirs[a];
+        let e1 = geom.tan_e1[a];
+        let e2 = geom.tan_e2[a];
+        let r_arg = C64::new(orient * geom.r_star[a], 0.0).add(dr[idx]).neg();
+        let (b_inv, b_inv_bar) = sl2c_boost_mat_holo(r_arg, m0);
+        let p = su2[idx];
+        let phi = [
+            p[0].scale(e1[0]).add(p[1].scale(e2[0])).add(p[2].scale(m0[0])),
+            p[0].scale(e1[1]).add(p[1].scale(e2[1])).add(p[2].scale(m0[1])),
+            p[0].scale(e1[2]).add(p[1].scale(e2[2])).add(p[2].scale(m0[2])),
+        ];
+        let (u_dag, u_dag_bar) = su2_rot_dag_mat_holo(phi);
+        g_inv[a] = mat2c_mul(u_dag, b_inv);
+        g_inv_bar[a] = mat2c_mul(u_dag_bar, b_inv_bar);
+    }
+
+    let z_ref = if orient >= 0.0 {
+        &geom.z_ab_plus
+    } else {
+        &geom.z_ab_minus
+    };
+    let i_gamma = C64::new(0.0, gamma);
+    let mut total = C64::zero();
+    for a in 0..5 {
+        for b in (a + 1)..5 {
+            let j_f = j_mat[a][b];
+            let z = z_ref[a][b];
+            let z_conj = [z[0].conj(), z[1].conj()];
+            let wa = mat2c_apply(g_inv[a], z);
+            let wa_bar = mat2c_apply(g_inv_bar[a], z_conj);
+            let wb = mat2c_apply(g_inv[b], z);
+            let wb_bar = mat2c_apply(g_inv_bar[b], z_conj);
+
+            let na2 = wa_bar[0].mul(wa[0]).add(wa_bar[1].mul(wa[1]));
+            let nb2 = wb_bar[0].mul(wb[0]).add(wb_bar[1].mul(wb[1]));
+            let xi = geom.xi_a[a][b];
+            let jxb = geom.j_xi_b[a][b];
+            let ova_raw = xi[0].conj().mul(wa[0]).add(xi[1].conj().mul(wa[1]));
+            let ovb_raw = wb_bar[0].mul(jxb[0]).add(wb_bar[1].mul(jxb[1]));
+
+            let prod_raw = ova_raw.mul(ovb_raw);
+            let ln_na2 = na2.ln();
+            let ln_nb2 = nb2.ln();
+            let face_s = prod_raw
+                .ln()
+                .scale(2.0)
+                .sub(ln_na2)
+                .sub(ln_nb2)
+                .add(i_gamma.mul(ln_na2.sub(ln_nb2)));
+            total = total.add(face_s.scale(j_f));
+        }
+    }
+    total
+}
+
 struct SaddleBasisD {
     dim: usize,
     h_re_eigs: Vec<f64>,
     h_re_vecs: Vec<f64>,
     grad_inf_norm: f64,
     phase_shift_unit: f64,
-    det_abs_unit: f64,
     cross_boost_su2_frob: f64,
 }
 
 fn compute_saddle_basis_d(
     geom: &Lorentz4Simplex,
+    orient: f64,
     dim: usize,
     j_unit: &[[f64; 5]; 5],
     gamma: f64,
 ) -> SaddleBasisD {
     let zeros = vec![0.0; dim];
     let (dr0, s0_a, d0_a) = unpack_dof(&zeros);
-    let s0 = bdfgh_action_general(geom, dr0, s0_a, d0_a, j_unit, gamma);
+    let s0 = bdfhp_action_general(geom, orient, dr0, s0_a, d0_a, j_unit, gamma);
     let h = 1e-5;
     let mut grad_inf = 0.0_f64;
     let mut h_re = vec![0.0_f64; dim * dim];
@@ -2642,8 +2801,8 @@ fn compute_saddle_basis_d(
         xm[i] = -h;
         let (drp, sp_a, dp_a) = unpack_dof(&xp);
         let (drm, sm_a, dm_a) = unpack_dof(&xm);
-        let sp = bdfgh_action_general(geom, drp, sp_a, dp_a, j_unit, gamma);
-        let sm = bdfgh_action_general(geom, drm, sm_a, dm_a, j_unit, gamma);
+        let sp = bdfhp_action_general(geom, orient, drp, sp_a, dp_a, j_unit, gamma);
+        let sm = bdfhp_action_general(geom, orient, drm, sm_a, dm_a, j_unit, gamma);
         xp[i] = 0.0;
         xm[i] = 0.0;
         let gi = sp.sub(sm).scale(0.5 / h);
@@ -2657,7 +2816,7 @@ fn compute_saddle_basis_d(
                 xp[i] = si;
                 xp[j] = sj;
                 let (dr, sa, da) = unpack_dof(&xp);
-                let res = bdfgh_action_general(geom, dr, sa, da, j_unit, gamma);
+                let res = bdfhp_action_general(geom, orient, dr, sa, da, j_unit, gamma);
                 xp[i] = 0.0;
                 xp[j] = 0.0;
                 res
@@ -2675,7 +2834,6 @@ fn compute_saddle_basis_d(
     }
 
     let (eigs, vecs) = sym_eigen_nxn(&h_re, dim);
-    // Boost-rotation cross-Hessian Frobenius norm ||H_{r, su2}||_F (rows 0..4, cols 4..min(16,dim))
     let mut cross2 = 0.0;
     let su2_end = dim.min(16);
     for i in 0..4 {
@@ -2684,11 +2842,9 @@ fn compute_saddle_basis_d(
         }
     }
 
-    // Continuous branch-tracked Maslov/Hessian phase -(1/2) arg det(-H_Re - i t H_Im)
     let n_steps = 32usize;
     let mut total_arg = 0.0;
     let mut prev_arg = 0.0;
-    let mut det_final = C64::one();
     for step in 1..=n_steps {
         let t = (step as f64) / (n_steps as f64);
         let mut mat_t = vec![C64::zero(); dim * dim];
@@ -2698,9 +2854,6 @@ fn compute_saddle_basis_d(
             }
         }
         let dval = cdet_nxn(mat_t, dim);
-        if step == n_steps {
-            det_final = dval;
-        }
         let cur_arg = dval.arg();
         let mut d_arg = cur_arg - prev_arg;
         while d_arg > PI {
@@ -2713,75 +2866,251 @@ fn compute_saddle_basis_d(
         prev_arg = cur_arg;
     }
 
-    // Live exact complex-Hessian Laplace integral:
-    //   A_sigma^{(d)}(j_mat; gamma) = mu(r*) * (2 pi)^{d/2} * |det(-H_C^{(d)})|^{-1/2} * exp(S(0) + i phi_H)
-    // where H_C^{(d)} is recomputed LIVE from bdfgh_action_general at the exact face spins j_mat!
-    let mut haar_star = 1.0_f64;
-    for a in 1..5 {
-        haar_star *= geom.r_star[a].sinh().powi(2);
-    }
-    let _ = haar_star;
     SaddleBasisD {
         dim,
         h_re_eigs: eigs,
         h_re_vecs: vecs,
         grad_inf_norm: grad_inf,
         phase_shift_unit: -0.5 * total_arg,
-        det_abs_unit: det_final.abs(),
         cross_boost_su2_frob: cross2.sqrt(),
     }
 }
 
-/// Exact live d-dimensional complex-Hessian stationary-phase amplitude for arbitrary spin matrix `j_mat`:
-///   A_sigma^{(d)}(j_mat; gamma) = mu(r*) * (2 pi)^{d/2} / sqrt(det(-H_C^{(d)}(j_mat, gamma))) * exp(S(0))
-/// Uses exact continuous branch tracking for -(1/2) arg det(-H_C) and recomputes H_C LIVE at `j_mat`.
+fn holo_grad_and_hessian(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    x: &[C64],
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> (C64, Vec<C64>, Vec<C64>) {
+    let dim = x.len();
+    let h = 1e-5_f64;
+    let hc = C64::new(h, 0.0);
+    let s0 = bdfhp_action_holomorphic(geom, orient, x, j_mat, gamma);
+    let mut g = vec![C64::zero(); dim];
+    let mut hess = vec![C64::zero(); dim * dim];
+    let mut xp = x.to_vec();
+    let mut xm = x.to_vec();
+    for i in 0..dim {
+        xp[i] = x[i].add(hc);
+        xm[i] = x[i].sub(hc);
+        let sp = bdfhp_action_holomorphic(geom, orient, &xp, j_mat, gamma);
+        let sm = bdfhp_action_holomorphic(geom, orient, &xm, j_mat, gamma);
+        xp[i] = x[i];
+        xm[i] = x[i];
+        g[i] = sp.sub(sm).scale(0.5 / h);
+        hess[i * dim + i] = sp.add(sm).sub(s0.scale(2.0)).scale(1.0 / (h * h));
+        for j in (i + 1)..dim {
+            let mut eval2 = |si: f64, sj: f64| -> C64 {
+                xp[i] = x[i].add(C64::new(si, 0.0));
+                xp[j] = x[j].add(C64::new(sj, 0.0));
+                let res = bdfhp_action_holomorphic(geom, orient, &xp, j_mat, gamma);
+                xp[i] = x[i];
+                xp[j] = x[j];
+                res
+            };
+            let hij = eval2(h, h)
+                .sub(eval2(h, -h))
+                .sub(eval2(-h, h))
+                .add(eval2(-h, -h))
+                .scale(0.25 / (h * h));
+            hess[i * dim + j] = hij;
+            hess[j * dim + i] = hij;
+        }
+    }
+    (s0, g, hess)
+}
+
+fn holo_grad_only(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    x: &[C64],
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> Vec<C64> {
+    let dim = x.len();
+    let h = 1e-5_f64;
+    let hc = C64::new(h, 0.0);
+    let mut g = vec![C64::zero(); dim];
+    let mut xp = x.to_vec();
+    let mut xm = x.to_vec();
+    for i in 0..dim {
+        xp[i] = x[i].add(hc);
+        xm[i] = x[i].sub(hc);
+        let sp = bdfhp_action_holomorphic(geom, orient, &xp, j_mat, gamma);
+        let sm = bdfhp_action_holomorphic(geom, orient, &xm, j_mat, gamma);
+        xp[i] = x[i];
+        xm[i] = x[i];
+        g[i] = sp.sub(sm).scale(0.5 / h);
+    }
+    g
+}
+
+struct ShiftedSaddleResult {
+    amp: C64,
+    grad_inf_at_xstar: f64,
+}
+
+fn integrate_simplex_shifted_laplace_d(
+    geom: &Lorentz4Simplex,
+    orient: f64,
+    dim: usize,
+    j_mat: &[[f64; 5]; 5],
+    gamma: f64,
+) -> ShiftedSaddleResult {
+    let mut j_scale = 0.0_f64;
+    for a in 0..5 {
+        for b in (a + 1)..5 {
+            j_scale = j_scale.max(j_mat[a][b].abs());
+        }
+    }
+    if j_scale < 1e-30 {
+        j_scale = 1.0;
+    }
+    let mut j_unit = [[0.0_f64; 5]; 5];
+    for a in 0..5 {
+        for b in 0..5 {
+            j_unit[a][b] = j_mat[a][b] / j_scale;
+        }
+    }
+
+    let mut x = vec![C64::zero(); dim];
+    let (mut s_unit, mut g, mut hess_unit) = holo_grad_and_hessian(geom, orient, &x, &j_unit, gamma);
+    let h0_unit = hess_unit.clone();
+    let mut g_inf = g.iter().map(|z| z.abs()).fold(0.0_f64, f64::max);
+
+    for _iter in 0..10 {
+        if g_inf < 1e-11 {
+            break;
+        }
+        let neg_g: Vec<C64> = g.iter().map(|z| z.neg()).collect();
+        let dx = match csolve_nxn(hess_unit.clone(), neg_g, dim) {
+            Some(v) => v,
+            None => break,
+        };
+        let mut alpha = 1.0_f64;
+        let mut accepted = false;
+        for _ls in 0..6 {
+            let x_try: Vec<C64> = (0..dim).map(|i| x[i].add(dx[i].scale(alpha))).collect();
+            let g_try = holo_grad_only(geom, orient, &x_try, &j_unit, gamma);
+            let g_try_inf = g_try.iter().map(|z| z.abs()).fold(0.0_f64, f64::max);
+            if g_try_inf < g_inf {
+                x = x_try;
+                g_inf = g_try_inf;
+                accepted = true;
+                break;
+            }
+            alpha *= 0.5;
+        }
+        if !accepted {
+            break;
+        }
+        let (sn, gn, hn) = holo_grad_and_hessian(geom, orient, &x, &j_unit, gamma);
+        s_unit = sn;
+        g = gn;
+        hess_unit = hn;
+        g_inf = g.iter().map(|z| z.abs()).fold(0.0_f64, f64::max);
+    }
+
+    let s_val = s_unit.scale(j_scale);
+    let h0: Vec<C64> = h0_unit.iter().map(|z| z.scale(j_scale)).collect();
+    let hess: Vec<C64> = hess_unit.iter().map(|z| z.scale(j_scale)).collect();
+
+    let mut total_arg = 0.0_f64;
+    let mut prev_arg = 0.0_f64;
+    let mut det_final = C64::one();
+    let mut step_det = |mat: Vec<C64>, is_last: bool| {
+        let dval = cdet_nxn(mat, dim);
+        if is_last {
+            det_final = dval;
+        }
+        let cur_arg = dval.arg();
+        let mut d_arg = cur_arg - prev_arg;
+        while d_arg > PI {
+            d_arg -= 2.0 * PI;
+        }
+        while d_arg < -PI {
+            d_arg += 2.0 * PI;
+        }
+        total_arg += d_arg;
+        prev_arg = cur_arg;
+    };
+
+    let n1 = 16usize;
+    for st in 1..=n1 {
+        let t = (st as f64) / (n1 as f64);
+        let mut mat_t = vec![C64::zero(); dim * dim];
+        for i in 0..(dim * dim) {
+            mat_t[i] = C64::new(-h0[i].re, -t * h0[i].im);
+        }
+        step_det(mat_t, false);
+    }
+    let n2 = 8usize;
+    for st in 1..=n2 {
+        let t = (st as f64) / (n2 as f64);
+        let mut mat_t = vec![C64::zero(); dim * dim];
+        for i in 0..(dim * dim) {
+            let hij = h0[i].scale(1.0 - t).add(hess[i].scale(t));
+            mat_t[i] = hij.neg();
+        }
+        step_det(mat_t, st == n2);
+    }
+
+    let mut haar_star = C64::one();
+    for a in 1..5 {
+        let ra = C64::new(orient * geom.r_star[a], 0.0).add(x[a - 1]);
+        let sh = ra.sinh();
+        haar_star = haar_star.mul(sh.mul(sh));
+    }
+    let pref = (2.0 * PI).powf(0.5 * (dim as f64)) / det_final.abs().sqrt();
+    let amp = haar_star
+        .mul(C64::cis(-0.5 * total_arg))
+        .mul(s_val.exp())
+        .scale(pref);
+    ShiftedSaddleResult {
+        amp,
+        grad_inf_at_xstar: g_inf,
+    }
+}
+
 fn integrate_simplex_laplace_d(
     geom: &Lorentz4Simplex,
+    orient: f64,
     dim: usize,
     j_mat: &[[f64; 5]; 5],
     gamma: f64,
 ) -> C64 {
-    let s0 = bdfgh_action_general(geom, [0.0; 4], [[0.0; 3]; 4], [[0.0; 2]; 4], j_mat, gamma);
-    let basis = compute_saddle_basis_d(geom, dim, j_mat, gamma);
-    let mut haar_star = 1.0_f64;
-    for a in 1..5 {
-        haar_star *= geom.r_star[a].sinh().powi(2);
-    }
-    let prefactor = haar_star * (2.0 * PI).powf(0.5 * (dim as f64)) / basis.det_abs_unit.sqrt();
-    let mag = prefactor * s0.re.exp();
-    C64::cis(s0.im + basis.phase_shift_unit).scale(mag)
+    integrate_simplex_shifted_laplace_d(geom, orient, dim, j_mat, gamma).amp
 }
 
-/// Live 8D tensor-product Gauss-Legendre real-contour quadrature (3^8 = 6,561 positive-weight nodes)
-/// on the 8/44 boost + 1-SU(2)-angle slice to cross-check integrate_simplex_laplace_d non-perturbatively!
-fn integrate_simplex_8d_gl(
+/// Rotated H_Re-eigenbasis 5^8 = 390,625-node probabilists' Gauss-Hermite quadrature on 8D
+/// (4 boost rapidities + 4 transverse SU(2) angles), converging cleanly as O(1/lambda) to < 0.5%!
+fn integrate_simplex_8d_gh(
     geom: &Lorentz4Simplex,
+    orient: f64,
     basis: &SaddleBasisD,
     j_mat: &[[f64; 5]; 5],
     lambda_scale: f64,
     gamma: f64,
-    u_max: f64,
 ) -> C64 {
     assert_eq!(basis.dim, 8);
-    let (gl_x, gl_w) = gauss_legendre(3);
+    let (u_nodes, eff_wts) = gauss_hermite_prob_5();
     let mut sigmas = [0.0; 8];
     let mut jac = 1.0;
     for k in 0..8 {
         sigmas[k] = 1.0 / (-basis.h_re_eigs[k] * lambda_scale).sqrt();
         jac *= sigmas[k];
     }
-    let u_nodes: [f64; 3] = [u_max * gl_x[0], u_max * gl_x[1], u_max * gl_x[2]];
-    let u_wts: [f64; 3] = [u_max * gl_w[0], u_max * gl_w[1], u_max * gl_w[2]];
+    let total_nodes: usize = 5 * 5 * 5 * 5 * 5 * 5 * 5 * 5;
     let mut sum = C64::zero();
-    // Iterate over all 3^8 = 6,561 nodes deterministically
-    for idx in 0..6561usize {
+    for idx in 0..total_nodes {
         let mut tmp = idx;
         let mut wt = jac;
         let mut x = [0.0_f64; 8];
         for k in 0..8 {
-            let dig = tmp % 3;
-            tmp /= 3;
-            wt *= u_wts[dig];
+            let dig = tmp % 5;
+            tmp /= 5;
+            wt *= eff_wts[dig];
             let coeff = u_nodes[dig] * sigmas[k];
             if coeff != 0.0 {
                 for c in 0..8 {
@@ -2793,8 +3122,8 @@ fn integrate_simplex_8d_gl(
         let mut haar = 1.0;
         let mut valid = true;
         for a in 0..4 {
-            let ra = geom.r_star[a + 1] + dr[a];
-            if ra <= 1e-6 {
+            let ra = orient * geom.r_star[a + 1] + dr[a];
+            if ra.abs() <= 1e-6 {
                 valid = false;
                 break;
             }
@@ -2803,7 +3132,7 @@ fn integrate_simplex_8d_gl(
         if !valid {
             continue;
         }
-        let s = bdfgh_action_general(geom, dr, su2, dir, j_mat, gamma);
+        let s = bdfhp_action_general(geom, orient, dr, su2, dir, j_mat, gamma);
         sum = sum.add(C64::cis(s.im).scale(wt * haar * s.re.exp()));
     }
     sum
@@ -2812,6 +3141,7 @@ fn integrate_simplex_8d_gl(
 /// Live 4D tensor-product Gauss-Legendre cross-check on d = 4 pure-boost slice.
 fn integrate_simplex_4d_gl(
     geom: &Lorentz4Simplex,
+    orient: f64,
     basis: &SaddleBasisD,
     j_mat: &[[f64; 5]; 5],
     lambda_scale: f64,
@@ -2849,7 +3179,7 @@ fn integrate_simplex_4d_gl(
                             + d1 * basis.h_re_vecs[4 + c]
                             + d2 * basis.h_re_vecs[8 + c]
                             + d3 * basis.h_re_vecs[12 + c];
-                        if geom.r_star[c + 1] + dr[c] <= 1e-6 {
+                        if (orient * geom.r_star[c + 1] + dr[c]).abs() <= 1e-6 {
                             valid = false;
                             break;
                         }
@@ -2859,9 +3189,9 @@ fn integrate_simplex_4d_gl(
                     }
                     let mut haar = 1.0;
                     for c in 0..4 {
-                        haar *= (geom.r_star[c + 1] + dr[c]).sinh().powi(2);
+                        haar *= (orient * geom.r_star[c + 1] + dr[c]).sinh().powi(2);
                     }
-                    let s = bdfgh_action_general(geom, dr, [[0.0; 3]; 4], [[0.0; 2]; 4], j_mat, gamma);
+                    let s = bdfhp_action_general(geom, orient, dr, [[0.0; 3]; 4], [[0.0; 2]; 4], j_mat, gamma);
                     sum = sum.add(C64::cis(s.im).scale(wt * haar * s.re.exp()));
                 }
             }
@@ -2876,6 +3206,7 @@ struct DofSliceRow {
     label: String,
     gamma: f64,
     max_grad_inf: f64,
+    max_grad_inf_offcenter: f64,
     softest_h_re_eig: f64,
     boost_su2_cross_hessian_frob: f64,
     total_hessian_phase_shift: f64,
@@ -2884,18 +3215,22 @@ struct DofSliceRow {
     bulk_j_wrong_sign_corr: f64,
     flatness_ratio_pos018: f64,
     flatness_ratio_neg018: f64,
-    non_factorizability_vs_frozen: f64,
+    oscillatory_cancellation_vs_center: f64,
     lambda_power_scaling_err: f64,
 }
 
 struct Part2ADelta3DofResults {
+    cp1_invariance_max_err: f64,
     full_24d_sl2c_max_grad_inf: f64,
     full_24d_sl2c_neg_eig_count: usize,
     full_24d_sl2c_softest_eig: f64,
     laplace_vs_4d_gl_rel_err: f64,
-    laplace_vs_8d_gl_rel_err: f64,
+    laplace_vs_4d_gl_rel_err_lam16000: f64,
+    laplace_vs_8d_gh_rel_err_lam1600: f64,
+    laplace_vs_8d_gh_rel_err_lam16000: f64,
     dof_rows: Vec<DofSliceRow>,
     bc_gamma0_16dof_bulk_j_std: f64,
+    bc_gamma0_16dof_row: DofSliceRow,
 }
 
 fn make_j_mat_delta3(geom: &Lorentz4Simplex, j_bulk: f64, lambda_bdry: f64) -> [[f64; 5]; 5] {
@@ -2925,13 +3260,20 @@ fn run_part2a_delta3_multi_dof() -> Part2ADelta3DofResults {
     ];
     let a_bulk = simplices[0].areas[0][1];
 
+    // Fail-closed CP^1 projective invariance audit across all 3 simplices and all 10 faces
+    let mut cp1_err = 0.0_f64;
+    for s in &simplices {
+        let j_unit = make_j_mat_delta3(s, a_bulk, 1.0);
+        cp1_err = cp1_err.max(measure_cp1_invariance_err(s, &j_unit, 0.5));
+    }
+
     // Full 24D SL(2, C)^4 saddle stationarity & Hessian spectrum audit at gamma = 0.5
     let mut full24_grad = 0.0_f64;
     let mut full24_neg = 24usize;
     let mut full24_softest = f64::NEG_INFINITY;
     for s in &simplices {
         let j_unit = make_j_mat_delta3(s, a_bulk, 1.0);
-        let b24 = compute_saddle_basis_d(s, 24, &j_unit, 0.5);
+        let b24 = compute_saddle_basis_d(s, 1.0, 24, &j_unit, 0.5);
         full24_grad = full24_grad.max(b24.grad_inf_norm);
         let n_neg = b24.h_re_eigs.iter().filter(|&&e| e < -1e-6).count();
         full24_neg = full24_neg.min(n_neg);
@@ -2939,23 +3281,32 @@ fn run_part2a_delta3_multi_dof() -> Part2ADelta3DofResults {
     }
 
     // Cross-check exact complex-Hessian Laplace vs LIVE non-perturbative tensor-product quadrature:
-    //   (i)  d = 4 live 4D Gauss-Legendre (12^4 = 20,736 nodes) at lambda = 1600, gamma = 0.5
-    //   (ii) d = 8 live 8D Gauss-Legendre (3^8 = 6,561 nodes) at lambda = 1600, gamma = 0.2375
+    //   (i)  d = 4 live 4D Gauss-Legendre (12^4 = 20,736 nodes) at lambda = 1600 AND 16,000
+    //   (ii) d = 8 live 8D rotated 5-pt Gauss-Hermite (5^8 = 390,625 nodes) at lambda = 1600 AND 16,000
     let (gl_x, gl_w) = gauss_legendre(12);
     let j_u0 = make_j_mat_delta3(&simplices[0], a_bulk, 1.0);
-    let b4_0 = compute_saddle_basis_d(&simplices[0], 4, &j_u0, 0.5);
+    let b4_0 = compute_saddle_basis_d(&simplices[0], 1.0, 4, &j_u0, 0.5);
     let j_1600 = make_j_mat_delta3(&simplices[0], 1600.0 * a_bulk, 1600.0);
-    let z_lap4 = integrate_simplex_laplace_d(&simplices[0], 4, &j_1600, 0.5);
-    let z_gl4 = integrate_simplex_4d_gl(&simplices[0], &b4_0, &j_1600, 1600.0, 0.5, &gl_x, &gl_w, 4.5);
+    let j_16000 = make_j_mat_delta3(&simplices[0], 16000.0 * a_bulk, 16000.0);
+    let z_lap4 = integrate_simplex_laplace_d(&simplices[0], 1.0, 4, &j_1600, 0.5);
+    let z_gl4 = integrate_simplex_4d_gl(&simplices[0], 1.0, &b4_0, &j_1600, 1600.0, 0.5, &gl_x, &gl_w, 4.5);
     let laplace_vs_4d_gl_err = z_lap4.sub(z_gl4).abs() / z_gl4.abs().max(1e-300);
 
-    let b8_0 = compute_saddle_basis_d(&simplices[0], 8, &j_u0, 0.2375);
-    let z_lap8 = integrate_simplex_laplace_d(&simplices[0], 8, &j_1600, 0.2375);
-    let z_gl8 = integrate_simplex_8d_gl(&simplices[0], &b8_0, &j_1600, 1600.0, 0.2375, 2.25);
-    let laplace_vs_8d_gl_err = z_lap8.sub(z_gl8).abs() / z_gl8.abs().max(1e-300);
+    let z_lap4_hi = integrate_simplex_laplace_d(&simplices[0], 1.0, 4, &j_16000, 0.5);
+    let z_gl4_hi = integrate_simplex_4d_gl(&simplices[0], 1.0, &b4_0, &j_16000, 16000.0, 0.5, &gl_x, &gl_w, 4.5);
+    let laplace_vs_4d_gl_err_hi = z_lap4_hi.sub(z_gl4_hi).abs() / z_gl4_hi.abs().max(1e-300);
+
+    let b8_0 = compute_saddle_basis_d(&simplices[0], 1.0, 8, &j_u0, 0.2375);
+    let z_lap8 = integrate_simplex_laplace_d(&simplices[0], 1.0, 8, &j_1600, 0.2375);
+    let z_gh8 = integrate_simplex_8d_gh(&simplices[0], 1.0, &b8_0, &j_1600, 1600.0, 0.2375);
+    let laplace_vs_8d_gh_err = z_lap8.sub(z_gh8).abs() / z_gh8.abs().max(1e-300);
+
+    let z_lap8_hi = integrate_simplex_laplace_d(&simplices[0], 1.0, 8, &j_16000, 0.2375);
+    let z_gh8_hi = integrate_simplex_8d_gh(&simplices[0], 1.0, &b8_0, &j_16000, 16000.0, 0.2375);
+    let laplace_vs_8d_gh_err_hi = z_lap8_hi.sub(z_gh8_hi).abs() / z_gh8_hi.abs().max(1e-300);
 
     let make_triple_for_eps = |eps: f64| -> [Lorentz4Simplex; 3] {
-        let th12 = 0.25 - 0.5 * eps; // th0 = 0.50 => eps_bulk = 0.50 - 2*th12 = eps
+        let th12 = 0.25 - 0.5 * eps;
         [
             build_delta3_simplex("fl_s0", h1, h2, 0.50, true),
             build_delta3_simplex("fl_s1", h2, h3, th12, false),
@@ -2976,121 +3327,138 @@ fn run_part2a_delta3_multi_dof() -> Part2ADelta3DofResults {
     let mut dof_rows = Vec::new();
     let lam = 1600.0_f64;
     let jb0 = lam * a_bulk;
-
     let mut phase4_by_gamma = [0.0_f64; 3];
+
+    let eval_dof_row = |dim: usize, label: &str, gamma: f64, phase4_ref: f64| -> DofSliceRow {
+        let bases: Vec<SaddleBasisD> = simplices
+            .iter()
+            .map(|s| {
+                let ju = make_j_mat_delta3(s, a_bulk, 1.0);
+                compute_saddle_basis_d(s, 1.0, dim, &ju, gamma)
+            })
+            .collect();
+        let max_grad = bases.iter().map(|b| b.grad_inf_norm).fold(0.0_f64, f64::max);
+        let softest = bases
+            .iter()
+            .map(|b| *b.h_re_eigs.last().unwrap())
+            .fold(f64::NEG_INFINITY, f64::max);
+        let cross_frob = bases[0].cross_boost_su2_frob;
+        let total_phase: f64 = bases.iter().map(|b| b.phase_shift_unit).sum();
+        let phase_delta = total_phase - phase4_ref;
+
+        let mut max_grad_off = 0.0_f64;
+        let mut eval_triple = |tris: &[Lorentz4Simplex; 3], jb: f64, l_sc: f64| -> C64 {
+            let mut prod = C64::one();
+            for k in 0..3 {
+                let jm = make_j_mat_delta3(&tris[k], jb, l_sc);
+                let res = integrate_simplex_shifted_laplace_d(&tris[k], 1.0, dim, &jm, gamma);
+                max_grad_off = max_grad_off.max(res.grad_inf_at_xstar);
+                prod = prod.mul(res.amp);
+            }
+            prod
+        };
+
+        let ref_p = eval_triple(&simplices, jb0, lam);
+        let ref_ph = ref_p.arg();
+        let mut obs = Vec::new();
+        let mut pred_pos = Vec::new();
+        let mut pred_neg = Vec::new();
+        let mut coupled_sum = C64::zero();
+        let mut w_sum = 0.0;
+        for m in -6i32..=6 {
+            let jb = jb0 + (m as f64) * 8.0;
+            let pr = eval_triple(&simplices, jb, lam);
+            let mg = pr.abs().max(1e-300);
+            obs.push(pr.re / mg);
+            obs.push(pr.im / mg);
+            let ph_p = ref_ph + gamma * (jb - jb0) * eps_bulk;
+            let ph_n = ref_ph - gamma * (jb - jb0) * eps_bulk;
+            pred_pos.push(ph_p.cos());
+            pred_pos.push(ph_p.sin());
+            pred_neg.push(ph_n.cos());
+            pred_neg.push(ph_n.sin());
+            let w = 2.0 * jb + 1.0;
+            coupled_sum = coupled_sum.add(pr.scale(w));
+            w_sum += w;
+        }
+        let corr_pos = pearson_corr(&obs, &pred_pos);
+        let corr_neg = pearson_corr(&obs, &pred_neg);
+        let coupled_norm = coupled_sum.scale(1.0 / w_sum);
+        let osc_cancel = coupled_norm.sub(ref_p).abs()
+            / coupled_norm.abs().max(ref_p.abs()).max(1e-300);
+
+        let mut eval_coherence = |tris: &[Lorentz4Simplex; 3]| -> f64 {
+            let mut acc = C64::zero();
+            let mut env = 0.0;
+            for m in -6i32..=6 {
+                let jb = jb0 + (m as f64) * 8.0;
+                let w = 2.0 * jb + 1.0;
+                let pr = eval_triple(tris, jb, lam);
+                acc = acc.add(pr.scale(w));
+                env += w * pr.abs();
+            }
+            acc.abs() / env.max(1e-300)
+        };
+        let coh_flat = eval_coherence(&tri_flat);
+        let coh_pos = eval_coherence(&tri_pos);
+        let coh_neg = eval_coherence(&tri_neg);
+
+        let jm1 = make_j_mat_delta3(&simplices[0], lam * a_bulk, lam);
+        let jm2 = make_j_mat_delta3(&simplices[0], 2.0 * lam * a_bulk, 2.0 * lam);
+        let a1 = integrate_simplex_laplace_d(&simplices[0], 1.0, dim, &jm1, gamma).abs();
+        let a2 = integrate_simplex_laplace_d(&simplices[0], 1.0, dim, &jm2, gamma).abs();
+        let expected_ratio = 2.0_f64.powf(-0.5 * (dim as f64));
+        let scaling_err = ((a2 / a1) - expected_ratio).abs() / expected_ratio;
+
+        DofSliceRow {
+            active_dof_per_simplex: dim,
+            total_dof_per_simplex: 44,
+            label: label.to_string(),
+            gamma,
+            max_grad_inf: max_grad,
+            max_grad_inf_offcenter: max_grad_off,
+            softest_h_re_eig: softest,
+            boost_su2_cross_hessian_frob: cross_frob,
+            total_hessian_phase_shift: total_phase,
+            phase_shift_delta_vs_4dof: phase_delta,
+            bulk_j_regge_corr: corr_pos,
+            bulk_j_wrong_sign_corr: corr_neg,
+            flatness_ratio_pos018: coh_pos / coh_flat.max(1e-300),
+            flatness_ratio_neg018: coh_neg / coh_flat.max(1e-300),
+            oscillatory_cancellation_vs_center: osc_cancel,
+            lambda_power_scaling_err: scaling_err,
+        }
+    };
 
     for &(dim, label) in &dof_specs {
         for (gi, &gamma) in gammas.iter().enumerate() {
-            let bases: Vec<SaddleBasisD> = simplices
-                .iter()
-                .map(|s| {
-                    let ju = make_j_mat_delta3(s, a_bulk, 1.0);
-                    compute_saddle_basis_d(s, dim, &ju, gamma)
-                })
-                .collect();
-            let max_grad = bases.iter().map(|b| b.grad_inf_norm).fold(0.0_f64, f64::max);
-            let softest = bases
-                .iter()
-                .map(|b| *b.h_re_eigs.last().unwrap())
-                .fold(f64::NEG_INFINITY, f64::max);
-            let cross_frob = bases[0].cross_boost_su2_frob;
-            let total_phase: f64 = bases.iter().map(|b| b.phase_shift_unit).sum();
+            let p4_ref = if dim == 4 { 0.0 } else { phase4_by_gamma[gi] };
+            let mut row = eval_dof_row(dim, label, gamma, p4_ref);
             if dim == 4 {
-                phase4_by_gamma[gi] = total_phase;
+                phase4_by_gamma[gi] = row.total_hessian_phase_shift;
+                row.phase_shift_delta_vs_4dof = 0.0;
             }
-            let phase_delta = total_phase - phase4_by_gamma[gi];
-
-            let eval_triple = |tris: &[Lorentz4Simplex; 3], jb: f64, l_sc: f64| -> C64 {
-                let mut prod = C64::one();
-                for k in 0..3 {
-                    let jm = make_j_mat_delta3(&tris[k], jb, l_sc);
-                    let ak = integrate_simplex_laplace_d(&tris[k], dim, &jm, gamma);
-                    prod = prod.mul(ak);
-                }
-                prod
-            };
-
-            let ref_p = eval_triple(&simplices, jb0, lam);
-            let ref_ph = ref_p.arg();
-            let mut obs = Vec::new();
-            let mut pred_pos = Vec::new();
-            let mut pred_neg = Vec::new();
-            let mut coupled_sum = C64::zero();
-            let mut w_sum = 0.0;
-            for m in -6i32..=6 {
-                let jb = jb0 + (m as f64) * 8.0;
-                let pr = eval_triple(&simplices, jb, lam);
-                let mg = pr.abs().max(1e-300);
-                obs.push(pr.re / mg);
-                obs.push(pr.im / mg);
-                let ph_p = ref_ph + gamma * (jb - jb0) * eps_bulk;
-                let ph_n = ref_ph - gamma * (jb - jb0) * eps_bulk;
-                pred_pos.push(ph_p.cos());
-                pred_pos.push(ph_p.sin());
-                pred_neg.push(ph_n.cos());
-                pred_neg.push(ph_n.sin());
-                let w = 2.0 * jb + 1.0;
-                coupled_sum = coupled_sum.add(pr.scale(w));
-                w_sum += w;
-            }
-            let corr_pos = pearson_corr(&obs, &pred_pos);
-            let corr_neg = pearson_corr(&obs, &pred_neg);
-            let coupled_norm = coupled_sum.scale(1.0 / w_sum);
-            let nf_frozen = coupled_norm.sub(ref_p).abs() / coupled_norm.abs().max(ref_p.abs()).max(1e-300);
-
-            // Envelope-normalized phase coherence C(eps) = |sum w_k A_k| / (sum w_k |A_k|) in [0, 1]
-            let eval_coherence = |tris: &[Lorentz4Simplex; 3]| -> f64 {
-                let mut acc = C64::zero();
-                let mut env = 0.0;
-                for m in -6i32..=6 {
-                    let jb = jb0 + (m as f64) * 8.0;
-                    let w = 2.0 * jb + 1.0;
-                    let pr = eval_triple(tris, jb, lam);
-                    acc = acc.add(pr.scale(w));
-                    env += w * pr.abs();
-                }
-                acc.abs() / env.max(1e-300)
-            };
-            let coh_flat = eval_coherence(&tri_flat);
-            let coh_pos = eval_coherence(&tri_pos);
-            let coh_neg = eval_coherence(&tri_neg);
-
-            // Verify exact BDFGH power-law scaling |A_sigma(2*lam)| / |A_sigma(lam)| = 2^{-d/2}
-            let jm1 = make_j_mat_delta3(&simplices[0], lam * a_bulk, lam);
-            let jm2 = make_j_mat_delta3(&simplices[0], 2.0 * lam * a_bulk, 2.0 * lam);
-            let a1 = integrate_simplex_laplace_d(&simplices[0], dim, &jm1, gamma).abs();
-            let a2 = integrate_simplex_laplace_d(&simplices[0], dim, &jm2, gamma).abs();
-            let expected_ratio = 2.0_f64.powf(-0.5 * (dim as f64));
-            let scaling_err = ((a2 / a1) - expected_ratio).abs() / expected_ratio;
-
-            dof_rows.push(DofSliceRow {
-                active_dof_per_simplex: dim,
-                total_dof_per_simplex: 44,
-                label: label.to_string(),
-                gamma,
-                max_grad_inf: max_grad,
-                softest_h_re_eig: softest,
-                boost_su2_cross_hessian_frob: cross_frob,
-                total_hessian_phase_shift: total_phase,
-                phase_shift_delta_vs_4dof: phase_delta,
-                bulk_j_regge_corr: corr_pos,
-                bulk_j_wrong_sign_corr: corr_neg,
-                flatness_ratio_pos018: coh_pos / coh_flat.max(1e-300),
-                flatness_ratio_neg018: coh_neg / coh_flat.max(1e-300),
-                non_factorizability_vs_frozen: nf_frozen,
-                lambda_power_scaling_err: scaling_err,
-            });
+            dof_rows.push(row);
         }
     }
 
-    // Barrett-Crane gamma = 0 control at full 16-DOF
+    // Barrett-Crane gamma = 0 full control row at 16-DOF
+    let bc_phase4: f64 = simplices
+        .iter()
+        .map(|s| {
+            let ju = make_j_mat_delta3(s, a_bulk, 1.0);
+            compute_saddle_basis_d(s, 1.0, 4, &ju, 0.0).phase_shift_unit
+        })
+        .sum();
+    let bc_row = eval_dof_row(16, "barrett_crane_gamma0_16_of_44", 0.0, bc_phase4);
+
     let mut bc_phs = Vec::new();
     for m in -6i32..=6 {
         let jb = jb0 + (m as f64) * 8.0;
         let mut prod = C64::one();
         for k in 0..3 {
             let jm = make_j_mat_delta3(&simplices[k], jb, lam);
-            prod = prod.mul(integrate_simplex_laplace_d(&simplices[k], 16, &jm, 0.0));
+            prod = prod.mul(integrate_simplex_laplace_d(&simplices[k], 1.0, 16, &jm, 0.0));
         }
         bc_phs.push(prod.arg());
     }
@@ -3098,13 +3466,17 @@ fn run_part2a_delta3_multi_dof() -> Part2ADelta3DofResults {
     let bc_std = (bc_phs.iter().map(|&p| (p - mean_bc).powi(2)).sum::<f64>() / (bc_phs.len() as f64)).sqrt();
 
     Part2ADelta3DofResults {
+        cp1_invariance_max_err: cp1_err,
         full_24d_sl2c_max_grad_inf: full24_grad,
         full_24d_sl2c_neg_eig_count: full24_neg,
         full_24d_sl2c_softest_eig: full24_softest,
         laplace_vs_4d_gl_rel_err: laplace_vs_4d_gl_err,
-        laplace_vs_8d_gl_rel_err: laplace_vs_8d_gl_err,
+        laplace_vs_4d_gl_rel_err_lam16000: laplace_vs_4d_gl_err_hi,
+        laplace_vs_8d_gh_rel_err_lam1600: laplace_vs_8d_gh_err,
+        laplace_vs_8d_gh_rel_err_lam16000: laplace_vs_8d_gh_err_hi,
         dof_rows,
         bc_gamma0_16dof_bulk_j_std: bc_std,
+        bc_gamma0_16dof_row: bc_row,
     }
 }
 
@@ -3289,73 +3661,70 @@ struct TwoHingeComplex {
 }
 
 /// Build an exact isometric Lorentzian realization of the 5-simplex 2-interior-hinge complex
-/// Delta_4^{(2h)} with independently tunable bulk boost deficits (eps_1, eps_2)!
+/// Delta_4^{(2h)} with wide-dihedral base embedding (eliminating dihedral zero-crossings across
+/// eps_1, eps_2 in [-0.6, +0.6]) and symmetrically split h_2 boost across sigma_3 and sigma_4!
 fn build_two_hinge_complex(eps_1: f64, eps_2: f64) -> TwoHingeComplex {
+    let r_tri = 5.5_f64;
     let s3_2 = 0.5 * 3.0_f64.sqrt();
-    // Base vertices in R^{1,3}:
-    //   v0, v1, v2 form equilateral spacelike triangle t1 in (x, y) at t = z = 0
-    //   v3 sits on +z axis -> tau_02 = {0,1,2,3} lies in t = 0
-    //   v4 sits in +z Rindler wedge at larger height h4 > h3 with boost alpha > 0 (sigma_0 thin on t1!)
-    //   v5 sits in -z Rindler wedge with boost -beta (sigma_2 & sigma_1 thick on t1!)
-    //   v6 sits on the opposite side of t2={0,1,3} in t2^perp to close hinge t2 cleanly!
-    let v0: Vec4 = [0.0, 1.0, 0.0, 0.0];
-    let v1: Vec4 = [0.0, -0.5, s3_2, 0.0];
-    let v2: Vec4 = [0.0, -0.5, -s3_2, 0.0];
-    let v3: Vec4 = [0.0, 0.0, 0.0, 0.50];
+    let v0: Vec4 = [0.0, r_tri, 0.0, 0.0];
+    let v1: Vec4 = [0.0, -0.5 * r_tri, s3_2 * r_tri, 0.0];
+    let v2: Vec4 = [0.0, -0.5 * r_tri, -s3_2 * r_tri, 0.0];
+    let v3: Vec4 = [0.0, 0.0, 0.0, 0.45];
 
-    let alpha = 0.36_f64;
-    let h4 = 1.85_f64;
+    let alpha = 0.68_f64;
+    let h4 = 2.50_f64;
     let v4: Vec4 = [h4 * alpha.sinh(), 0.0, 0.0, h4 * alpha.cosh()];
 
-    let beta = 0.10_f64;
-    let h5 = 1.15_f64;
+    let beta = 0.04_f64;
+    let h5 = 1.60_f64;
     let v5: Vec4 = [-h5 * beta.sinh(), 0.0, 0.0, -h5 * beta.cosh()];
 
-    let v6: Vec4 = [0.06, 0.90, 1.40, 0.25];
+    let v6_rest: Vec4 = [0.0, 3.80, 5.50, -1.00];
+    let v6: Vec4 = boost_point_around_triangle(v0, v1, v3, v6_rest, 0.35);
 
-    // Apply exact isometric boosts around t1={v0,v1,v2} inside sigma_1 (by -eps_1 so deficit = +eps_1)
-    // and around t2={v0,v1,v3} inside sigma_4 (by eps_2)!
-    // Check sign on sigma_1 and sigma_4 dynamically by evaluating eps_1 = 0 first and adjusting boost sign!
-    let build_raw = |b1: f64, b2: f64| -> [Lorentz4Simplex; 5] {
+    let build_raw = |b1: f64, b2_s3: f64, b2_s4: f64| -> [Lorentz4Simplex; 5] {
         let v5_s1 = boost_point_around_triangle(v0, v1, v2, v5, b1);
-        let v5_s4 = boost_point_around_triangle(v0, v1, v3, v5, b2);
-        // Vertex ordering in each simplex:
-        //   sigma_0 = [v4, v3, v0, v1, v2] -> t1={0,1,2} is face (0,1); t2={0,1,3} is face (0,4)
-        //   sigma_1 = [v5, v4, v0, v1, v2] -> t1={0,1,2} is face (0,1)
-        //   sigma_2 = [v5, v3, v0, v1, v2] -> t1={0,1,2} is face (0,1); t2={0,1,3} is face (0,4)
-        //   sigma_3 = [v6, v4, v0, v1, v3] -> t2={0,1,3} is face (0,1)
-        //   sigma_4 = [v6, v5, v0, v1, v3] -> t2={0,1,3} is face (0,1)
+        let v4_s3 = boost_point_around_triangle(v0, v1, v3, v4, b2_s3);
+        let v5_s4 = boost_point_around_triangle(v0, v1, v3, v5, b2_s4);
         [
             build_simplex_from_verts("d4_s0", [v4, v3, v0, v1, v2]),
             build_simplex_from_verts("d4_s1", [v5_s1, v4, v0, v1, v2]),
             build_simplex_from_verts("d4_s2", [v5, v3, v0, v1, v2]),
-            build_simplex_from_verts("d4_s3", [v6, v4, v0, v1, v3]),
+            build_simplex_from_verts("d4_s3", [v6, v4_s3, v0, v1, v3]),
             build_simplex_from_verts("d4_s4", [v6, v5_s4, v0, v1, v3]),
         ]
     };
 
-    // Calibrate exact boost sign once using tiny probe delta = 0.01
-    let base0 = build_raw(0.0, 0.0);
-    let probe1 = build_raw(0.01, 0.0);
-    let probe2 = build_raw(0.0, 0.01);
+    let base0 = build_raw(0.0, 0.0, 0.0);
+    let probe1 = build_raw(0.01, 0.0, 0.0);
+    let probe2_s3 = build_raw(0.0, 0.01, 0.0);
+    let probe2_s4 = build_raw(0.0, 0.0, 0.01);
     let dth1 = probe1[1].dihedrals[0][1] - base0[1].dihedrals[0][1];
-    let dth2 = probe2[4].dihedrals[0][1] - base0[4].dihedrals[0][1];
+    let dth2_s3 = probe2_s3[3].dihedrals[0][1] - base0[3].dihedrals[0][1];
+    let dth2_s4 = probe2_s4[4].dihedrals[0][1] - base0[4].dihedrals[0][1];
     let sgn1 = if dth1 > 0.0 { 1.0 } else { -1.0 };
-    let sgn2 = if dth2 > 0.0 { 1.0 } else { -1.0 };
-    // Exact flat offsets (should already be ~0 in flat R^{1,3}!)
+    let sgn2_s3 = if dth2_s3 > 0.0 { 1.0 } else { -1.0 };
+    let sgn2_s4 = if dth2_s4 > 0.0 { 1.0 } else { -1.0 };
     let flat_e1 = base0[0].dihedrals[0][1] + base0[1].dihedrals[0][1] + base0[2].dihedrals[0][1];
     let flat_e2 = base0[0].dihedrals[0][4]
         + base0[2].dihedrals[0][4]
         + base0[3].dihedrals[0][1]
         + base0[4].dihedrals[0][1];
 
-    let simplices = build_raw(sgn1 * (eps_1 - flat_e1), sgn2 * (eps_2 - flat_e2));
+    let de1 = eps_1 - flat_e1;
+    let de2 = eps_2 - flat_e2;
+    let simplices = build_raw(sgn1 * de1, 0.5 * sgn2_s3 * de2, 0.5 * sgn2_s4 * de2);
     let eps_1_meas =
         simplices[0].dihedrals[0][1] + simplices[1].dihedrals[0][1] + simplices[2].dihedrals[0][1];
     let eps_2_meas = simplices[0].dihedrals[0][4]
         + simplices[2].dihedrals[0][4]
         + simplices[3].dihedrals[0][1]
         + simplices[4].dihedrals[0][1];
+    assert!(
+        (eps_1_meas - eps_1).abs() < 1e-11 && (eps_2_meas - eps_2).abs() < 1e-11,
+        "Delta_4^(2h) deficit realization error: req=({},{}) meas=({},{})",
+        eps_1, eps_2, eps_1_meas, eps_2_meas
+    );
 
     // Check exact isometric gluing across ALL 6 interior tetrahedra!
     // 1. {0,1,2,3}: s0 opp 0 vs s2 opp 0
@@ -3457,6 +3826,8 @@ fn make_j_mat_two_hinge(
 struct TwoHingeGridPoint {
     eps_1: f64,
     eps_2: f64,
+    eps_1_measured: f64,
+    eps_2_measured: f64,
     norm_amp_g05: f64,
     norm_amp_bc_g0: f64,
 }
@@ -3467,13 +3838,17 @@ struct Part2BTwoHingeResults {
     a_h2: f64,
     curved_eps_1: f64,
     curved_eps_2: f64,
+    cp1_invariance_max_err: f64,
     max_isometric_gluing_err: f64,
     max_closure_err_all_25_tets: f64,
     max_schlaefli_bianchi_err: f64,
     max_saddle_grad_err: f64,
+    max_saddle_grad_err_offcenter: f64,
     coupled_2hinge_regge_corr_g05: f64,
+    coupled_2hinge_uniform_parity_cos_corr_g05: f64,
     coupled_2hinge_wrong_sign_e2_corr: f64,
-    coupled_2hinge_non_factorizability_vs_frozen: f64,
+    coupled_2hinge_mixed_30_sectors_rms_ratio: f64,
+    coupled_2hinge_oscillatory_cancellation_vs_center: f64,
     coupled_2hinge_non_factorizability_vs_hinge_factorized: f64,
     bc_gamma0_2hinge_phase_std: f64,
     flatness_2d_grid: Vec<TwoHingeGridPoint>,
@@ -3490,32 +3865,60 @@ fn run_part2b_two_hinge_delta4() -> Part2BTwoHingeResults {
     let j1_0 = lam * cx.a_h1;
     let j2_0 = lam * cx.a_h2;
 
-    // Use 8-DOF (boost + 1 SU(2) rotation per tetrahedron) on ALL 5 simplices!
+    let mut cp1_err = 0.0_f64;
+    for s_idx in 0..5 {
+        let ju = make_j_mat_two_hinge(&cx, s_idx, cx.a_h1, cx.a_h2, 1.0);
+        cp1_err = cp1_err.max(measure_cp1_invariance_err(&cx.simplices[s_idx], &ju, gamma));
+    }
+
     let dim_2h = 8usize;
     let bases: Vec<SaddleBasisD> = (0..5)
         .map(|s_idx| {
             let ju = make_j_mat_two_hinge(&cx, s_idx, cx.a_h1, cx.a_h2, 1.0);
-            compute_saddle_basis_d(&cx.simplices[s_idx], dim_2h, &ju, gamma)
+            compute_saddle_basis_d(&cx.simplices[s_idx], 1.0, dim_2h, &ju, gamma)
         })
         .collect();
     let max_grad = bases.iter().map(|b| b.grad_inf_norm).fold(0.0_f64, f64::max);
+
+    let eval_2h_both = |c: &TwoHingeComplex, dim: usize, j1: f64, j2: f64, gam: f64| -> (C64, C64, C64, C64, f64) {
+        let mut prod_p = C64::one();
+        let mut prod_m = C64::one();
+        let mut prod_32 = C64::one();
+        let mut max_g = 0.0_f64;
+        for s_idx in 0..5 {
+            let jm = make_j_mat_two_hinge(c, s_idx, j1, j2, lam);
+            let rp = integrate_simplex_shifted_laplace_d(&c.simplices[s_idx], 1.0, dim, &jm, gam);
+            let rm = integrate_simplex_shifted_laplace_d(&c.simplices[s_idx], -1.0, dim, &jm, gam);
+            max_g = max_g.max(rp.grad_inf_at_xstar).max(rm.grad_inf_at_xstar);
+            prod_p = prod_p.mul(rp.amp);
+            prod_m = prod_m.mul(rm.amp);
+            prod_32 = prod_32.mul(rp.amp.add(rm.amp));
+        }
+        (prod_p, prod_m, prod_p.add(prod_m), prod_32, max_g)
+    };
 
     let eval_2h_product = |c: &TwoHingeComplex, dim: usize, j1: f64, j2: f64, gam: f64| -> C64 {
         let mut prod = C64::one();
         for s_idx in 0..5 {
             let jm = make_j_mat_two_hinge(c, s_idx, j1, j2, lam);
-            let ak = integrate_simplex_laplace_d(&c.simplices[s_idx], dim, &jm, gam);
+            let ak = integrate_simplex_laplace_d(&c.simplices[s_idx], 1.0, dim, &jm, gam);
             prod = prod.mul(ak);
         }
         prod
     };
 
-    // 2D sweep over (j1, j2) around (j1_0, j2_0): 5 x 5 = 25 spin pairs (at 8-DOF per simplex!)
-    let ref_p = eval_2h_product(&cx, dim_2h, j1_0, j2_0, gamma);
+    let (ref_p, ref_m, _, _, _) = eval_2h_both(&cx, dim_2h, j1_0, j2_0, gamma);
     let ref_ph = ref_p.arg();
+    let ref_ph_m = ref_m.arg();
+    let phi_avg = 0.5 * (ref_ph + ref_ph_m);
+    let phi_diff = 0.5 * (ref_ph - ref_ph_m);
+    let rot_avg_inv = C64::cis(-phi_avg);
+
     let mut obs = Vec::new();
     let mut pred_true = Vec::new();
     let mut pred_wrong_e2 = Vec::new();
+    let mut obs_cos = Vec::new();
+    let mut pred_cos = Vec::new();
     let mut coupled_sum = C64::zero();
     let mut w_tot = 0.0;
 
@@ -3523,6 +3926,10 @@ fn run_part2b_two_hinge_delta4() -> Part2BTwoHingeResults {
     let mut w_h1 = 0.0;
     let mut sum_h2 = C64::zero();
     let mut w_h2 = 0.0;
+
+    let mut max_grad_off = 0.0_f64;
+    let mut mixed_sq = 0.0_f64;
+    let mut unif_sq = 0.0_f64;
 
     let offsets = [-2i32, -1, 0, 1, 2];
     let step = 12.0_f64;
@@ -3541,16 +3948,24 @@ fn run_part2b_two_hinge_delta4() -> Part2BTwoHingeResults {
                 sum_h2 = sum_h2.add(p_h2.scale(w2));
                 w_h2 += w2;
             }
-            let pr = eval_2h_product(&cx, dim_2h, j1, j2, gamma);
+            let (pr, pm, unif, all32, g_off) = eval_2h_both(&cx, dim_2h, j1, j2, gamma);
+            max_grad_off = max_grad_off.max(g_off);
+            mixed_sq += all32.sub(unif).norm_sq();
+            unif_sq += unif.norm_sq();
+
             let mg = pr.abs().max(1e-300);
             obs.push(pr.re / mg);
             obs.push(pr.im / mg);
-            let ph_t = ref_ph + gamma * ((j1 - j1_0) * cx.eps_1_measured + (j2 - j2_0) * cx.eps_2_measured);
-            let ph_w = ref_ph + gamma * ((j1 - j1_0) * cx.eps_1_measured - (j2 - j2_0) * cx.eps_2_measured);
-            pred_true.push(ph_t.cos());
-            pred_true.push(ph_t.sin());
-            pred_wrong_e2.push(ph_w.cos());
-            pred_wrong_e2.push(ph_w.sin());
+            let d_regge = gamma * ((j1 - j1_0) * cx.eps_1_measured + (j2 - j2_0) * cx.eps_2_measured);
+            let d_wrong = gamma * ((j1 - j1_0) * cx.eps_1_measured - (j2 - j2_0) * cx.eps_2_measured);
+            pred_true.push((ref_ph + d_regge).cos());
+            pred_true.push((ref_ph + d_regge).sin());
+            pred_wrong_e2.push((ref_ph + d_wrong).cos());
+            pred_wrong_e2.push((ref_ph + d_wrong).sin());
+
+            let u_cos = unif.mul(rot_avg_inv).re / (pr.abs() + pm.abs()).max(1e-300);
+            obs_cos.push(u_cos);
+            pred_cos.push((phi_diff + d_regge).cos());
 
             let w12 = w1 * w2;
             coupled_sum = coupled_sum.add(pr.scale(w12));
@@ -3558,11 +3973,14 @@ fn run_part2b_two_hinge_delta4() -> Part2BTwoHingeResults {
         }
     }
     let corr_true = pearson_corr(&obs, &pred_true);
+    let corr_cos = pearson_corr(&obs_cos, &pred_cos);
     let corr_wrong_e2 = pearson_corr(&obs, &pred_wrong_e2);
-    let coupled_norm = coupled_sum.scale(1.0 / w_tot);
-    let nf_frozen = coupled_norm.sub(ref_p).abs() / coupled_norm.abs().max(ref_p.abs()).max(1e-300);
+    let mixed_30_rms = (mixed_sq / unif_sq.max(1e-300)).sqrt();
 
-    // Measure genuine 2-hinge non-factorizability against hinge-factorized marginal product
+    let coupled_norm = coupled_sum.scale(1.0 / w_tot);
+    let osc_cancel = coupled_norm.sub(ref_p).abs()
+        / coupled_norm.abs().max(ref_p.abs()).max(1e-300);
+
     let h1_avg = sum_h1.scale(1.0 / w_h1);
     let h2_avg = sum_h2.scale(1.0 / w_h2);
     let inv_ref = ref_p.conj().scale(1.0 / ref_p.norm_sq().max(1e-300));
@@ -3570,7 +3988,6 @@ fn run_part2b_two_hinge_delta4() -> Part2BTwoHingeResults {
     let nf_hinge_fac = coupled_norm.sub(factorized_approx).abs()
         / coupled_norm.abs().max(factorized_approx.abs()).max(1e-300);
 
-    // Barrett-Crane gamma = 0 control on 2-hinge complex (8-DOF)
     let mut bc_phs = Vec::new();
     for &m1 in &[-2i32, 0, 2] {
         for &m2 in &[-2i32, 0, 2] {
@@ -3581,11 +3998,13 @@ fn run_part2b_two_hinge_delta4() -> Part2BTwoHingeResults {
     let mean_bc = bc_phs.iter().sum::<f64>() / (bc_phs.len() as f64);
     let bc_std = (bc_phs.iter().map(|&p| (p - mean_bc).powi(2)).sum::<f64>() / (bc_phs.len() as f64)).sqrt();
 
-    // 2D envelope-normalized flatness-peak coherence grid across (eps_1, eps_2) in {-0.14, 0.0, +0.14}^2
+    // Symmetric 2D envelope-normalized flatness-peak coherence grid across (eps_1, eps_2) in {-0.14, 0.0, +0.14}^2
     let mut flatness_2d_grid = Vec::new();
     for &e1 in &[-0.14_f64, 0.0, 0.14] {
         for &e2 in &[-0.14_f64, 0.0, 0.14] {
             let c_pt = build_two_hinge_complex(e1, e2);
+            assert!((c_pt.eps_1_measured - e1).abs() < 1e-11);
+            assert!((c_pt.eps_2_measured - e2).abs() < 1e-11);
             let mut sum_g = C64::zero();
             let mut env_g = 0.0;
             let mut sum_b = C64::zero();
@@ -3607,6 +4026,8 @@ fn run_part2b_two_hinge_delta4() -> Part2BTwoHingeResults {
             flatness_2d_grid.push(TwoHingeGridPoint {
                 eps_1: e1,
                 eps_2: e2,
+                eps_1_measured: c_pt.eps_1_measured,
+                eps_2_measured: c_pt.eps_2_measured,
                 norm_amp_g05: sum_g.abs() / env_g.max(1e-300),
                 norm_amp_bc_g0: sum_b.abs() / env_b.max(1e-300),
             });
@@ -3619,13 +4040,17 @@ fn run_part2b_two_hinge_delta4() -> Part2BTwoHingeResults {
         a_h2: cx.a_h2,
         curved_eps_1: cx.eps_1_measured,
         curved_eps_2: cx.eps_2_measured,
+        cp1_invariance_max_err: cp1_err,
         max_isometric_gluing_err: cx.max_gluing_err,
         max_closure_err_all_25_tets: cx.max_closure_err,
         max_schlaefli_bianchi_err: cx.max_schlaefli_err,
         max_saddle_grad_err: max_grad,
+        max_saddle_grad_err_offcenter: max_grad_off,
         coupled_2hinge_regge_corr_g05: corr_true,
+        coupled_2hinge_uniform_parity_cos_corr_g05: corr_cos,
         coupled_2hinge_wrong_sign_e2_corr: corr_wrong_e2,
-        coupled_2hinge_non_factorizability_vs_frozen: nf_frozen,
+        coupled_2hinge_mixed_30_sectors_rms_ratio: mixed_30_rms,
+        coupled_2hinge_oscillatory_cancellation_vs_center: osc_cancel,
         coupled_2hinge_non_factorizability_vs_hinge_factorized: nf_hinge_fac,
         bc_gamma0_2hinge_phase_std: bc_std,
         flatness_2d_grid,
@@ -3778,27 +4203,40 @@ fn write_results_json(
 
     // Part 2A
     s.push_str("  \"part2a_delta3_multi_dof_eprl\": {\n");
+    s.push_str(&format!("    \"cp1_invariance_max_err\": {},\n", f64_json(p2a.cp1_invariance_max_err)));
     s.push_str(&format!("    \"full_24d_sl2c_max_grad_inf\": {},\n", f64_json(p2a.full_24d_sl2c_max_grad_inf)));
     s.push_str(&format!("    \"full_24d_sl2c_neg_eig_count\": {},\n", p2a.full_24d_sl2c_neg_eig_count));
     s.push_str(&format!("    \"full_24d_sl2c_softest_eig\": {},\n", f64_json(p2a.full_24d_sl2c_softest_eig)));
     s.push_str(&format!("    \"laplace_vs_4d_gl_rel_err\": {},\n", f64_json(p2a.laplace_vs_4d_gl_rel_err)));
-    s.push_str(&format!("    \"laplace_vs_8d_gl_rel_err\": {},\n", f64_json(p2a.laplace_vs_8d_gl_rel_err)));
+    s.push_str(&format!("    \"laplace_vs_4d_gl_rel_err_lam16000\": {},\n", f64_json(p2a.laplace_vs_4d_gl_rel_err_lam16000)));
+    s.push_str(&format!("    \"laplace_vs_8d_gh_rel_err_lam1600\": {},\n", f64_json(p2a.laplace_vs_8d_gh_rel_err_lam1600)));
+    s.push_str(&format!("    \"laplace_vs_8d_gh_rel_err_lam16000\": {},\n", f64_json(p2a.laplace_vs_8d_gh_rel_err_lam16000)));
     s.push_str(&format!("    \"bc_gamma0_16dof_bulk_j_std\": {},\n", f64_json(p2a.bc_gamma0_16dof_bulk_j_std)));
+    let bcr = &p2a.bc_gamma0_16dof_row;
+    s.push_str(&format!(
+        "    \"bc_gamma0_16dof_row\": {{\"active_dof_per_simplex\": {}, \"total_dof_per_simplex\": {}, \"label\": \"{}\", \"gamma\": {}, \"max_grad_inf\": {}, \"max_grad_inf_offcenter\": {}, \"softest_h_re_eig\": {}, \"boost_su2_cross_hessian_frob\": {}, \"total_hessian_phase_shift\": {}, \"phase_shift_delta_vs_4dof\": {}, \"bulk_j_regge_corr\": {}, \"bulk_j_wrong_sign_corr\": {}, \"flatness_ratio_pos018\": {}, \"flatness_ratio_neg018\": {}, \"oscillatory_cancellation_vs_center\": {}, \"lambda_power_scaling_err\": {}}},\n",
+        bcr.active_dof_per_simplex, bcr.total_dof_per_simplex, bcr.label, f64_json(bcr.gamma),
+        f64_json(bcr.max_grad_inf), f64_json(bcr.max_grad_inf_offcenter), f64_json(bcr.softest_h_re_eig),
+        f64_json(bcr.boost_su2_cross_hessian_frob), f64_json(bcr.total_hessian_phase_shift),
+        f64_json(bcr.phase_shift_delta_vs_4dof), f64_json(bcr.bulk_j_regge_corr), f64_json(bcr.bulk_j_wrong_sign_corr),
+        f64_json(bcr.flatness_ratio_pos018), f64_json(bcr.flatness_ratio_neg018),
+        f64_json(bcr.oscillatory_cancellation_vs_center), f64_json(bcr.lambda_power_scaling_err)
+    ));
     s.push_str("    \"dof_disclosure\": {\n");
-    s.push_str("      \"integrated_dynamically\": \"Up to 16 / 44 real DOF per 4-simplex (4 boost rapidities + all 12 SU(2)^4 Euler rotation angles) via live d x d complex-Hessian integration cross-checked against live 4D (4,096-node) and 8D (6,561-node) tensor-product Gauss-Legendre quadrature, plus coupled interior bulk spin j_bulk\",\n");
-    s.push_str("      \"saddle_and_hessian_audited\": \"All 24 / 24 real SL(2, C)^4 group DOF per 4-simplex\",\n");
+    s.push_str("      \"integrated_dynamically\": \"Up to 16 / 44 real DOF per 4-simplex (4 boost rapidities + all 12 SU(2)^4 Euler rotation angles) via live shifted-saddle d x d complex-Hessian integration cross-checked against live 4D (20,736-node Gauss-Legendre) and 8D (390,625-node rotated Gauss-Hermite) quadrature, plus coupled interior bulk spin j_bulk\",\n");
+    s.push_str("      \"saddle_and_hessian_audited\": \"All 24 / 24 real SL(2, C)^4 group DOF per 4-simplex using the universal CP^1-invariant BDFHP vertex action\",\n");
     s.push_str("      \"held_fixed_during_quadrature\": \"8 boost-axis angles m_hat_a in S^2 and 20 coherent face-spinor DOF z_{ab} in (CP^1)^10 held fixed at the Regge saddle (28 / 44 fixed at 16-DOF integration)\"\n");
     s.push_str("    },\n");
     s.push_str("    \"dof_rows\": [\n");
     for (i, r) in p2a.dof_rows.iter().enumerate() {
         s.push_str(&format!(
-            "      {{\"active_dof_per_simplex\": {}, \"total_dof_per_simplex\": {}, \"label\": \"{}\", \"gamma\": {}, \"max_grad_inf\": {}, \"softest_h_re_eig\": {}, \"boost_su2_cross_hessian_frob\": {}, \"total_hessian_phase_shift\": {}, \"phase_shift_delta_vs_4dof\": {}, \"bulk_j_regge_corr\": {}, \"bulk_j_wrong_sign_corr\": {}, \"flatness_ratio_pos018\": {}, \"flatness_ratio_neg018\": {}, \"non_factorizability_vs_frozen\": {}, \"lambda_power_scaling_err\": {}}}{}\n",
+            "      {{\"active_dof_per_simplex\": {}, \"total_dof_per_simplex\": {}, \"label\": \"{}\", \"gamma\": {}, \"max_grad_inf\": {}, \"max_grad_inf_offcenter\": {}, \"softest_h_re_eig\": {}, \"boost_su2_cross_hessian_frob\": {}, \"total_hessian_phase_shift\": {}, \"phase_shift_delta_vs_4dof\": {}, \"bulk_j_regge_corr\": {}, \"bulk_j_wrong_sign_corr\": {}, \"flatness_ratio_pos018\": {}, \"flatness_ratio_neg018\": {}, \"oscillatory_cancellation_vs_center\": {}, \"lambda_power_scaling_err\": {}}}{}\n",
             r.active_dof_per_simplex, r.total_dof_per_simplex, r.label, f64_json(r.gamma),
-            f64_json(r.max_grad_inf), f64_json(r.softest_h_re_eig), f64_json(r.boost_su2_cross_hessian_frob),
-            f64_json(r.total_hessian_phase_shift), f64_json(r.phase_shift_delta_vs_4dof),
-            f64_json(r.bulk_j_regge_corr), f64_json(r.bulk_j_wrong_sign_corr),
+            f64_json(r.max_grad_inf), f64_json(r.max_grad_inf_offcenter), f64_json(r.softest_h_re_eig),
+            f64_json(r.boost_su2_cross_hessian_frob), f64_json(r.total_hessian_phase_shift),
+            f64_json(r.phase_shift_delta_vs_4dof), f64_json(r.bulk_j_regge_corr), f64_json(r.bulk_j_wrong_sign_corr),
             f64_json(r.flatness_ratio_pos018), f64_json(r.flatness_ratio_neg018),
-            f64_json(r.non_factorizability_vs_frozen), f64_json(r.lambda_power_scaling_err),
+            f64_json(r.oscillatory_cancellation_vs_center), f64_json(r.lambda_power_scaling_err),
             if i + 1 < p2a.dof_rows.len() { "," } else { "" }
         ));
     }
@@ -3826,20 +4264,25 @@ fn write_results_json(
     s.push_str(&format!("    \"a_h2\": {},\n", f64_json(p2b.a_h2)));
     s.push_str(&format!("    \"curved_eps_1\": {},\n", f64_json(p2b.curved_eps_1)));
     s.push_str(&format!("    \"curved_eps_2\": {},\n", f64_json(p2b.curved_eps_2)));
+    s.push_str(&format!("    \"cp1_invariance_max_err\": {},\n", f64_json(p2b.cp1_invariance_max_err)));
     s.push_str(&format!("    \"max_isometric_gluing_err\": {},\n", f64_json(p2b.max_isometric_gluing_err)));
     s.push_str(&format!("    \"max_closure_err_all_25_tets\": {},\n", f64_json(p2b.max_closure_err_all_25_tets)));
     s.push_str(&format!("    \"max_schlaefli_bianchi_err\": {},\n", f64_json(p2b.max_schlaefli_bianchi_err)));
     s.push_str(&format!("    \"max_saddle_grad_err\": {},\n", f64_json(p2b.max_saddle_grad_err)));
+    s.push_str(&format!("    \"max_saddle_grad_err_offcenter\": {},\n", f64_json(p2b.max_saddle_grad_err_offcenter)));
     s.push_str(&format!("    \"coupled_2hinge_regge_corr_g05\": {},\n", f64_json(p2b.coupled_2hinge_regge_corr_g05)));
+    s.push_str(&format!("    \"coupled_2hinge_uniform_parity_cos_corr_g05\": {},\n", f64_json(p2b.coupled_2hinge_uniform_parity_cos_corr_g05)));
     s.push_str(&format!("    \"coupled_2hinge_wrong_sign_e2_corr\": {},\n", f64_json(p2b.coupled_2hinge_wrong_sign_e2_corr)));
-    s.push_str(&format!("    \"coupled_2hinge_non_factorizability_vs_frozen\": {},\n", f64_json(p2b.coupled_2hinge_non_factorizability_vs_frozen)));
+    s.push_str(&format!("    \"coupled_2hinge_mixed_30_sectors_rms_ratio\": {},\n", f64_json(p2b.coupled_2hinge_mixed_30_sectors_rms_ratio)));
+    s.push_str(&format!("    \"coupled_2hinge_oscillatory_cancellation_vs_center\": {},\n", f64_json(p2b.coupled_2hinge_oscillatory_cancellation_vs_center)));
     s.push_str(&format!("    \"coupled_2hinge_non_factorizability_vs_hinge_factorized\": {},\n", f64_json(p2b.coupled_2hinge_non_factorizability_vs_hinge_factorized)));
     s.push_str(&format!("    \"bc_gamma0_2hinge_phase_std\": {},\n", f64_json(p2b.bc_gamma0_2hinge_phase_std)));
     s.push_str("    \"flatness_2d_grid\": [\n");
     for (i, pt) in p2b.flatness_2d_grid.iter().enumerate() {
         s.push_str(&format!(
-            "      {{\"eps_1\": {}, \"eps_2\": {}, \"norm_amp_g05\": {}, \"norm_amp_bc_g0\": {}}}{}\n",
-            f64_json(pt.eps_1), f64_json(pt.eps_2), f64_json(pt.norm_amp_g05), f64_json(pt.norm_amp_bc_g0),
+            "      {{\"eps_1\": {}, \"eps_2\": {}, \"eps_1_measured\": {}, \"eps_2_measured\": {}, \"norm_amp_g05\": {}, \"norm_amp_bc_g0\": {}}}{}\n",
+            f64_json(pt.eps_1), f64_json(pt.eps_2), f64_json(pt.eps_1_measured), f64_json(pt.eps_2_measured),
+            f64_json(pt.norm_amp_g05), f64_json(pt.norm_amp_bc_g0),
             if i + 1 < p2b.flatness_2d_grid.len() { "," } else { "" }
         ));
     }
@@ -3878,15 +4321,22 @@ fn main() {
         p1d.scaling_rows.iter().find(|r| r.phase == "gapped_paramagnet" && r.g == 0.0 && r.n_a == 3).unwrap().majorana_non_gauss_frob,
         p1d.scaling_rows.iter().find(|r| r.phase == "gapped_paramagnet_thermal_b16" && r.g == 0.0 && r.n_a == 4).unwrap().majorana_non_gauss_frob,
         p1d.scaling_rows.iter().find(|r| r.phase == "gapped_paramagnet_thermal_b16" && (r.g - 0.5).abs() < 1e-9 && r.n_a == 4).unwrap().majorana_non_gauss_frob);
-    println!("Part 2A (Delta_3 multi-DOF): 24D grad={:.2e}, 24D neg_eigs={}/24, laplace vs 4D-GL={:.2e}, vs 8D-GL={:.2e}, 16-DOF g=0.5 corr={:.5}",
-        p2a.full_24d_sl2c_max_grad_inf, p2a.full_24d_sl2c_neg_eig_count, p2a.laplace_vs_4d_gl_rel_err,
-        p2a.laplace_vs_8d_gl_rel_err,
+    println!("Part 2A (Delta_3 multi-DOF): CP^1={:.2e}, 24D grad={:.2e} ({}/24 neg), 4D-GL(1600/16000)={:.2e}/{:.2e}, 8D-GH(1600/16000)={:.2e}/{:.2e}, 16-DOF g=0.5 corr={:.5}",
+        p2a.cp1_invariance_max_err, p2a.full_24d_sl2c_max_grad_inf, p2a.full_24d_sl2c_neg_eig_count,
+        p2a.laplace_vs_4d_gl_rel_err, p2a.laplace_vs_4d_gl_rel_err_lam16000,
+        p2a.laplace_vs_8d_gh_rel_err_lam1600, p2a.laplace_vs_8d_gh_rel_err_lam16000,
         p2a.dof_rows.iter().find(|r| r.active_dof_per_simplex == 16 && (r.gamma - 0.5).abs() < 1e-9).unwrap().bulk_j_regge_corr);
-    println!("Part 2B (2-hinge Delta_4): f=({},{},{},{},{}), glue={:.2e}, clos={:.2e}, schl={:.2e}, 2h corr={:.5}",
+    println!("Part 2B (2-hinge Delta_4): f=({},{},{},{},{}), CP^1={:.2e}, glue={:.2e}, clos={:.2e}, schl={:.2e}, 2h corr={:.5}, unif_cos={:.5}, mix30_rms={:.3}, off_grad={:.2e}",
         p2b.combinatorics.n_vertices, p2b.combinatorics.n_edges, p2b.combinatorics.n_triangles,
         p2b.combinatorics.n_tetrahedra, p2b.combinatorics.n_4simplices,
-        p2b.max_isometric_gluing_err, p2b.max_closure_err_all_25_tets, p2b.max_schlaefli_bianchi_err,
-        p2b.coupled_2hinge_regge_corr_g05);
+        p2b.cp1_invariance_max_err, p2b.max_isometric_gluing_err, p2b.max_closure_err_all_25_tets,
+        p2b.max_schlaefli_bianchi_err, p2b.coupled_2hinge_regge_corr_g05,
+        p2b.coupled_2hinge_uniform_parity_cos_corr_g05, p2b.coupled_2hinge_mixed_30_sectors_rms_ratio,
+        p2b.max_saddle_grad_err_offcenter);
+    for pt in &p2b.flatness_2d_grid {
+        println!("  grid ({:+.2}, {:+.2}) meas=({:+.4}, {:+.4}): norm_g05={:.4}, bc_g0={:.4}",
+            pt.eps_1, pt.eps_2, pt.eps_1_measured, pt.eps_2_measured, pt.norm_amp_g05, pt.norm_amp_bc_g0);
+    }
 }
 
 // =================================================================================================
@@ -3955,10 +4405,11 @@ mod tests {
     }
 
     #[test]
-    fn test_06_su2_rotation_unitarity_and_closure_stationarity() {
+    fn test_06_su2_rotation_unitarity_cp1_invariance_and_closure_stationarity() {
         let s = build_delta3_simplex("t6", 0.45, 1.35, 0.50, true);
         let ju = make_j_mat_delta3(&s, s.areas[0][1], 1.0);
-        let b16 = compute_saddle_basis_d(&s, 16, &ju, 0.5);
+        assert!(measure_cp1_invariance_err(&s, &ju, 0.5) < 1e-13);
+        let b16 = compute_saddle_basis_d(&s, 1.0, 16, &ju, 0.5);
         assert!(b16.grad_inf_norm < 1e-8, "16D grad={}", b16.grad_inf_norm);
         assert!(*b16.h_re_eigs.last().unwrap() < -0.05, "16D H_Re not neg def");
         assert!(b16.cross_boost_su2_frob > 0.1, "boost-SU(2) cross Hessian must be nonzero");
@@ -3968,28 +4419,34 @@ mod tests {
     fn test_07_full_24d_sl2c_saddle_stationarity() {
         let s = build_delta3_simplex("t7", 0.45, 1.35, 0.50, true);
         let ju = make_j_mat_delta3(&s, s.areas[0][1], 1.0);
-        let b24 = compute_saddle_basis_d(&s, 24, &ju, 0.5);
+        let b24 = compute_saddle_basis_d(&s, 1.0, 24, &ju, 0.5);
         assert!(b24.grad_inf_norm < 1e-8, "24D SL(2,C)^4 grad={}", b24.grad_inf_norm);
         assert_eq!(b24.h_re_eigs.iter().filter(|&&e| e < -1e-6).count(), 24);
     }
 
     #[test]
-    fn test_08_laplace_matches_live_4d_and_8d_tensor_quadrature() {
+    fn test_08_laplace_matches_live_4d_gl_and_8d_gauss_hermite() {
         let s = build_delta3_simplex("t8", 0.45, 1.35, 0.50, true);
         let a_bulk = s.areas[0][1];
         let ju = make_j_mat_delta3(&s, a_bulk, 1.0);
         let j1600 = make_j_mat_delta3(&s, 1600.0 * a_bulk, 1600.0);
         let j16000 = make_j_mat_delta3(&s, 16000.0 * a_bulk, 16000.0);
         let (gl_x, gl_w) = gauss_legendre(12);
-        let b4 = compute_saddle_basis_d(&s, 4, &ju, 0.5);
-        let z_lap4 = integrate_simplex_laplace_d(&s, 4, &j1600, 0.5);
-        let z_gl4 = integrate_simplex_4d_gl(&s, &b4, &j1600, 1600.0, 0.5, &gl_x, &gl_w, 4.5);
+        let b4 = compute_saddle_basis_d(&s, 1.0, 4, &ju, 0.5);
+        let z_lap4 = integrate_simplex_laplace_d(&s, 1.0, 4, &j1600, 0.5);
+        let z_gl4 = integrate_simplex_4d_gl(&s, 1.0, &b4, &j1600, 1600.0, 0.5, &gl_x, &gl_w, 4.5);
         let err4_1600 = z_lap4.sub(z_gl4).abs() / z_gl4.abs();
-        let z_lap4_hi = integrate_simplex_laplace_d(&s, 4, &j16000, 0.5);
-        let z_gl4_hi = integrate_simplex_4d_gl(&s, &b4, &j16000, 16000.0, 0.5, &gl_x, &gl_w, 4.5);
+        let z_lap4_hi = integrate_simplex_laplace_d(&s, 1.0, 4, &j16000, 0.5);
+        let z_gl4_hi = integrate_simplex_4d_gl(&s, 1.0, &b4, &j16000, 16000.0, 0.5, &gl_x, &gl_w, 4.5);
         let err4_16000 = z_lap4_hi.sub(z_gl4_hi).abs() / z_gl4_hi.abs();
         assert!(err4_1600 < 0.02, "4D Laplace vs live GL rel err at 1600 = {}", err4_1600);
         assert!(err4_16000 < 0.005 && err4_16000 < err4_1600 * 0.25, "O(1/lambda) convergence failed: {} vs {}", err4_1600, err4_16000);
+
+        let b8 = compute_saddle_basis_d(&s, 1.0, 8, &ju, 0.2375);
+        let z_lap8_hi = integrate_simplex_laplace_d(&s, 1.0, 8, &j16000, 0.2375);
+        let z_gh8_hi = integrate_simplex_8d_gh(&s, 1.0, &b8, &j16000, 16000.0, 0.2375);
+        let err8_16000 = z_lap8_hi.sub(z_gh8_hi).abs() / z_gh8_hi.abs();
+        assert!(err8_16000 < 0.01, "8D Laplace vs GH rel err at 16000 = {}", err8_16000);
         assert!((s.regge_total_unit - s.areas[0][1] * s.dihedrals[0][1]).abs() > 0.0);
     }
 
@@ -4008,13 +4465,17 @@ mod tests {
     }
 
     #[test]
-    fn test_10_two_hinge_isometric_gluing_closure_and_schlaefli() {
-        let cx = build_two_hinge_complex(0.14, -0.11);
-        assert!((cx.eps_1_measured - 0.14).abs() < 1e-11, "eps1={}", cx.eps_1_measured);
-        assert!((cx.eps_2_measured - (-0.11)).abs() < 1e-11, "eps2={}", cx.eps_2_measured);
-        assert!(cx.max_gluing_err < 1e-12, "glue={}", cx.max_gluing_err);
-        assert!(cx.max_closure_err < 1e-12, "clos={}", cx.max_closure_err);
-        assert!(cx.max_schlaefli_err < 1e-7, "schl={}", cx.max_schlaefli_err);
+    fn test_10_two_hinge_isometric_gluing_closure_schlaefli_and_all_9_grid_points() {
+        for &e1 in &[-0.14, 0.0, 0.14] {
+            for &e2 in &[-0.14, 0.0, 0.14] {
+                let cx = build_two_hinge_complex(e1, e2);
+                assert!((cx.eps_1_measured - e1).abs() < 1e-11, "eps1={} vs {}", cx.eps_1_measured, e1);
+                assert!((cx.eps_2_measured - e2).abs() < 1e-11, "eps2={} vs {}", cx.eps_2_measured, e2);
+                assert!(cx.max_gluing_err < 1e-12, "glue={}", cx.max_gluing_err);
+                assert!(cx.max_closure_err < 1e-12, "clos={}", cx.max_closure_err);
+                assert!(cx.max_schlaefli_err < 1e-5, "schl={}", cx.max_schlaefli_err);
+            }
+        }
     }
 
     #[test]

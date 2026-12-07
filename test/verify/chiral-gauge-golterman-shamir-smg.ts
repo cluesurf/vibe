@@ -213,6 +213,21 @@ type SlabEnsembleRowJson = {
   readonly avg_a_3f_zero: number
   readonly spurious_midgap_1f_peaks: number
   readonly spurious_midgap_3f_peaks: number
+  readonly bz_grid_points_audited: number
+  readonly min_doubler_r_k: number
+  readonly max_doubler_a_phys_zero: number
+  readonly max_cone_g_mir_zero: number
+}
+
+type BzDispersionRowJson = {
+  readonly label: string
+  readonly k3: readonly [number, number, number]
+  readonly r_k: number
+  readonly sin_k_norm: number
+  readonly omega_pole: number
+  readonly z_phys_on_pole: number
+  readonly a_phys_zero: number
+  readonly g_mir_zero: number
 }
 
 type AuditArtifactJson = {
@@ -245,9 +260,11 @@ type AuditArtifactJson = {
     readonly q8_nonabelian_commutator: number
     readonly spin7_su2_commutator_err: number
     readonly d4_quartic_isotropy_split: number
+    readonly slab_ensemble_action: string
     readonly holonomy_classes_g015: readonly HolonomyClassJson[]
     readonly coupling_sweep: readonly SlabEnsembleRowJson[]
     readonly beta_sweep: readonly SlabEnsembleRowJson[]
+    readonly bz_dispersion_audit: readonly BzDispersionRowJson[]
   }
 }
 
@@ -1036,13 +1053,39 @@ function gate5D4SlabAudit(data: AuditArtifactJson, allowSmoke: boolean): void {
     }
   }
 
-  // 5c. Beta sweep across Q_8 and 2T on L_s = 6 and L_s = 8
+  // 5c. Beta sweep across Q_8 and 2T on L_s = 6 and L_s = 8 (strictly gauge-invariant Wilson loop action & 64-pt 3D BZ audit)
+  assert(
+    d.slab_ensemble_action.includes('strictly_gauge_invariant_wilson_loop'),
+    `Expected strictly gauge-invariant slab ensemble action, got: ${d.slab_ensemble_action}`,
+  )
   assert(d.beta_sweep.length >= (allowSmoke ? 12 : 20), 'Expected beta sweep rows for Q_8 and 2T on L_s=6,8')
   for (const row of d.beta_sweep) {
     assertClose(row.avg_z_phys_on_pole, 0.84, 0.005, `Beta sweep on-pole Z_phys (${row.group}, Ls=${row.ls}, beta=${row.beta_gauge})`)
     assert(row.avg_delta_mirror_1f > 1.85 && row.min_delta_mirror_3f > 4.1, 'Mirror gap collapsed in beta sweep')
     assert(row.avg_a_phys_over_a_mir > 1e5, `Spectral contrast A_phys/A_mir too low: ${row.avg_a_phys_over_a_mir}`)
     assert(row.spurious_midgap_1f_peaks === 0 && row.spurious_midgap_3f_peaks === 0, 'Spurious mid-gap peak in beta sweep')
+    assert(
+      row.bz_grid_points_audited === 64 &&
+        row.min_doubler_r_k >= 2.39 &&
+        row.max_doubler_a_phys_zero < 0.01 &&
+        row.max_cone_g_mir_zero < 1e-3,
+      `3D BZ no-doubler audit failed on (${row.group}, Ls=${row.ls}, beta=${row.beta_gauge})`,
+    )
+  }
+  // 5d. Explicit 3D Brillouin-zone Weyl cone & TRIM doubler dispersion audit
+  assert(d.bz_dispersion_audit.length === 8, `Expected 8 BZ dispersion audit points, got ${d.bz_dispersion_audit.length}`)
+  for (const pt of d.bz_dispersion_audit) {
+    if (pt.label.startsWith('Gamma') || pt.label.startsWith('Cone')) {
+      assert(
+        pt.r_k < 0.5 && pt.z_phys_on_pole > 0.8 && pt.g_mir_zero < 1e-3,
+        `Physical Weyl cone failed at ${pt.label}: r_k=${pt.r_k}, Z=${pt.z_phys_on_pole}`,
+      )
+    } else {
+      assert(
+        pt.r_k >= 2.39 && pt.z_phys_on_pole < 1e-4 && pt.a_phys_zero < 0.01,
+        `Doubler point ${pt.label} not lifted: r_k=${pt.r_k}, Z=${pt.z_phys_on_pole}, A0=${pt.a_phys_zero}`,
+      )
+    }
   }
   // Exact exponential free wall-overlap decay m_res(8) / m_res(6) = r^2 = 0.16
   const m6 = ls6Sweep[0]!.avg_m_res_free
@@ -1052,9 +1095,9 @@ function gate5D4SlabAudit(data: AuditArtifactJson, allowSmoke: boolean): void {
   recordGate(
     'CGGS-G5',
     'Tier B',
-    '3+1D D_4^* Kaplan-Shamir Slab (L_s = 6, 8) with Coupled Q_8 / 2T & Spin(7) Mirror Audit',
+    '3+1D D_4^* Kaplan-Shamir Slab (L_s = 6, 8) with Coupled Q_8 / 2T, 64-pt 3D BZ & Spin(7) Mirror Audit',
     true,
-    `5/5 2T holonomy classes split (d1=1.891..2.074, d3f=4.159..4.451), weak g=0.02 shows 40 mid-gap peaks -> 0/0 for g>=0.05, Z_phys_on_pole=0.8400 across all Q_8/2T beta in [0,4], m_res(8)/m_res(6)=0.160000`,
+    `5/5 2T holonomy classes split (d1=1.891..2.074, d3f=4.159..4.451), 64-pt 3D BZ Weyl cone Z=0.840..0.812 vs TRIM doublers r_k>=2.40 (Z<=2.1e-6), gauge-invariant tr_w action, 0/0 midgap peaks for g>=0.05, m_res(8)/m_res(6)=0.160000`,
     t0,
   )
 }

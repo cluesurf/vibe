@@ -8,28 +8,37 @@ For many regular graphs and low-complexity Coxeter groups, the adjacency spectra
 
 Testing a candidate polynomial $P$ only at $L_{\mathrm{cert}}$ and $U_7$ leaves open the possibility of an even number of roots inside the interval. Expanding $P(z_L + h)$ in exact Taylor form around $z_L$ with $0 \le h \le h_{\max}$ eliminates that loophole using purely algebraic inequalities over $\mathbb{R}$.
 
-\begin{theorem}[Real-Interval Taylor and Stratum Exclusion]
+\needspace{5\baselineskip}
+\begin{theorem}[Real-Interval Taylor Exclusion]
 \label{thm:taylor-excl}
-Let $P(z) = \sum_{k=0}^6 a_k z^k \in \mathbb{R}[z]$, $z_L \in \mathbb{R}$, $h_{\max} > 0$, and $s \in \{-1, +1\}$. Write $c_j = P^{(j)}(z_L) / j!$ for $0 \le j \le 6$.
-\begin{enumerate}
-\item \emph{Universal degree-$6$ no-root criterion.} If $s c_0 > 0$, $|c_j| \le b_j$ for $2 \le j \le 6$, and
+Let $P(z) = \sum_{k=0}^6 a_k z^k \in \mathbb{R}[z]$, $z_L \in \mathbb{R}$, $h_{\max} > 0$, and $s \in \{-1, +1\}$, with $c_j = P^{(j)}(z_L) / j!$.
+(1)~If $s c_0 > 0$, $|c_j| \le b_j$ for $2 \le j \le 6$, and
 \begin{equation}
 \label{eq:taylor-cond}
 \sum_{j=2}^6 b_j h_{\max}^{j-1} \;\le\; s c_1,
 \end{equation}
-then $s P(z) > 0$ and $P(z) \neq 0$ for every real number $z \in [z_L, z_L + h_{\max}]$.
-\item \emph{Bracket monotonicity and denominator stratum exclusion.} Tightening $L_1 \le L_2$ and $U_2 \le U_1$ transfers every real-interval exclusion from $[L_1, U_1]$ to $[L_2, U_2]$. Whenever integers $p$ and $q > 0$ obey $p < q L$ and $q U < p + 1$, no rational $r / q$ ($r \in \mathbb{Z}$) lies in $[L, U]$.
-\item \emph{Quadratic vertex separation.} For $Q(x) = a x^2 + b x + c$, if $a Q(L) > 0$, $a Q(U) > 0$, and either $a(2aL + b) \ge 0$ or $a(2aU + b) \le 0$, then $a Q(x) > 0$ across $[L, U]$.
-\item \emph{Instantiation on $[L_{\mathrm{cert}}, U_7]$.} Every $24$-cell fraction $r / 24$ ($r \in \mathbb{Z}$, covering all divisors $d \mid 24$) is excluded from $[L_{\mathrm{cert}}, U_7]$. Universally over $\mathbb{R}$, twelve explicit degree-$2$ through degree-$6$ polynomials maintain strict constant sign across $[L_{\mathrm{cert}}, U_7]$: in shifted coordinate $y = x - 11$, the quadratic $4y^2 + 5y - 3$, the cubic $3y^3 - 3y^2 + 3y - 1$, five quartics ($2y^4 + y^3 - 2y^2 - 4y + 2$, $2y^4 + 4y^3 - y^2 + 4y - 2$, $5y^4 - 2y^3 + y^2 - 5y + 2$, $5y^4 - 2y^3 + 5y^2 - 1$, $5y^4 + y^3 + 2y^2 + 3y - 2$), and two degree-$5$ height-$5$ candidates ($2y^5 + y^4 + 2y^3 + 5y^2 + 4y - 3$, $2y^5 + 4y^4 - 5y^3 - 5y^2 - 4y + 3$), alongside $x^2 - 2x - 108$, $x^3 - 24x^2 + 96x + 96$, and $x^6 - 96x^4 + 1536x^2 + 6144$ in unshifted $x$.
-\end{enumerate}
+then $s P(z) > 0$ and $P(z) \neq 0$ for every real $z \in [z_L, z_L + h_{\max}]$.
+(2)~Tightening $L_1 \le L_2$ and $U_2 \le U_1$ transfers every exclusion from $[L_1, U_1]$ to $[L_2, U_2]$, and $p < q L$ with $q U < p + 1$ ($q > 0$) excludes every rational $r / q$ from $[L, U]$.
+(3)~For $Q(x) = a x^2 + b x + c$, if $a Q(L) > 0$, $a Q(U) > 0$, and either $a(2aL + b) \ge 0$ or $a(2aU + b) \le 0$, then $a Q(x) > 0$ across $[L, U]$.
+(4)~On $[L_{\mathrm{cert}}, U_7]$, every $24$-cell fraction $r / 24$ ($r \in \mathbb{Z}$) is excluded, and all twelve explicit degree-$2$ through degree-$6$ target polynomials listed in~\eqref{eq:twelve-excluded} maintain strict constant sign across $[L_{\mathrm{cert}}, U_7]$ over $\mathbb{R}$.
 \end{theorem}
+
+The twelve machine-certified real-interval exclusions of Part~(4) comprise nine shifted polynomials in $y = x - 11$ together with three unshifted Coxeter and Steinberg targets:
+\begin{align}
+\label{eq:twelve-excluded}
+&\text{deg. }2\text{--}3:\quad 4y^2 + 5y - 3,\qquad 3y^3 - 3y^2 + 3y - 1, \nonumber \\
+&\text{deg. }4:\quad 2y^4 + y^3 - 2y^2 - 4y + 2,\quad 2y^4 + 4y^3 - y^2 + 4y - 2,\quad 5y^4 - 2y^3 + y^2 - 5y + 2, \nonumber \\
+&\phantom{\text{deg. }4:\quad} 5y^4 - 2y^3 + 5y^2 - 1,\quad 5y^4 + y^3 + 2y^2 + 3y - 2, \nonumber \\
+&\text{deg. }5:\quad 2y^5 + y^4 + 2y^3 + 5y^2 + 4y - 3,\quad 2y^5 + 4y^4 - 5y^3 - 5y^2 - 4y + 3, \nonumber \\
+&\text{unshifted }x:\quad x^2 - 2x - 108,\quad x^3 - 24x^2 + 96x + 96,\quad x^6 - 96x^4 + 1536x^2 + 6144.
+\end{align}
 
 \begin{proof}
 For~(1), writing $h = z - z_L \in [0, h_{\max}]$ yields
 \begin{equation*}
 s P(z) \;=\; s c_0 + s c_1 h + \sum_{j=2}^6 s c_j h^j \;\ge\; s c_0 + h\Bigl(s c_1 - \sum_{j=2}^6 b_j h_{\max}^{j-1}\Bigr) \;\ge\; s c_0 \;>\; 0.
 \end{equation*}
-Part~(2) follows from monotonicity of integer multiples $q\rho$, and~(3) expands $a Q(\rho)$ at $L$ or $U$ with nonnegative squared remainder $(a(\rho - L))^2$. Part~(4) applies~(1)--(3) with $h_{\max} = 10^{-4} > U_7 - L_{\mathrm{cert}}$ and $p = 274, q = 24$ (since $274 < 24 L_{\mathrm{cert}}$ and $24 U_7 < 275$). Every general theorem and all twelve real-interval exclusions are proved in Lean~4~\cite{pollard2026repo}.
+Part~(2) follows from monotonicity of integer multiples $q\rho$, and~(3) expands $a Q(\rho)$ at $L$ or $U$ with nonnegative squared remainder $(a(\rho - L))^2$. Part~(4) applies~(1)--(3) with $h_{\max} = 10^{-4} > U_7 - L_{\mathrm{cert}}$ and $p = 274, q = 24$ (since $274 < 24 L_{\mathrm{cert}}$ and $24 U_7 < 275$). Every general theorem and all twelve real-interval exclusions in~\eqref{eq:twelve-excluded} are proved in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \subsection{Exhaustive Sweep}
@@ -39,7 +48,7 @@ Pairing exact arbitrary-precision integer evaluation at $L_{\mathrm{cert}}$ and 
 
 \begin{table}[tb]
 \centering
-\caption{Exhaustive primitive polynomial exclusion over $[L_{\mathrm{cert}}, U_7]$ in $y = x - 11$ (degrees $1$--$6$) and deterministic LLL integer-relation scaling at $10^6$ precision (degrees $2$--$12$)~\cite{pollard2026repo}.}
+\caption{Exhaustive primitive polynomial exclusion over $[L_{\mathrm{cert}}, U_7]$ in $y = x - 11$ (degrees $1$--$6$) and deterministic LLL integer-relation scaling at $10^6$ precision (degrees $2$--$12$, enforcing exact degree, $c_0 \neq 0$, primitive content, and absence of rational roots)~\cite{pollard2026repo}.}
 \label{tab:algebraic-sweep}
 \footnotesize
 \setlength{\tabcolsep}{3.8pt}
@@ -51,12 +60,12 @@ $1$ & $200$ & $48{,}926$ & $48{,}925$ & $1$ & $79y - 35 = 0$ ($904/79 \approx 11
 $2$ & $30$ & $91{,}090$ & $91{,}089$ & $1$ & $10y^2 - 27y + 10 = 0$ ($11.4430821$) & $59$ ($65.31$) \\
 $3$ & $18$ & $816{,}262$ & $816{,}240$ & $22$ & $y^3 + 16y^2 + 4y - 5$ ($11.4430574$) & $15$ ($19.10$) \\
 $4$ & $10$ & $1{,}778{,}530$ & $1{,}778{,}484$ & $46$ & $0$ survivors at $H \le 5$ & $7$ ($10.20$) \\
-$5$ & $5$ & $726{,}726$ & $726{,}716$ & $10$ & $y^5 - 2y^4 + 2y^3 + 2y - 1$ & $6$ ($8.43$) \\
-$6$ & $3$ & $301{,}554$ & $301{,}545$ & $9$ & $y^6 - 3y^5 + y^4 + y^3 + 3y^2 + 3y - 2$ & $4$ ($5.39$) \\
-$7$--$8$ & -- & -- & -- & -- & Generic Minkowski lattice vectors & $3$ ($4.69$--$4.58$) \\
-$9$--$12$ & -- & -- & -- & -- & Generic Minkowski lattice vectors & $2$ ($4.12$--$3.16$) \\
+$5$ & $5$ & $726{,}726$ & $726{,}716$ & $10$ & $y^5 - 2y^4 + 2y^3 + 2y - 1$ & $10$ ($11.45$) \\
+$6$ & $3$ & $301{,}554$ & $301{,}545$ & $9$ & $y^6 - 3y^5 + y^4 + y^3 + 3y^2 + 3y - 2$ & $5$ ($6.16$) \\
+$7$--$8$ & -- & -- & -- & -- & Generic primitive Minkowski vectors ($c_0 \neq 0$) & $3$ ($5.66$--$5.10$) \\
+$9$--$12$ & -- & -- & -- & -- & Generic primitive Minkowski vectors ($c_0 \neq 0$) & $2$ ($4.24$--$3.61$) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-Deterministic LLL lattice basis reduction at $10^6$ scale across degrees $2$ through $12$ reinforces this negative result. A genuine low-height algebraic constant approximated to $5$ digits yields a short lattice vector far below the Minkowski expectation $10^{6/d}$, whereas the observed coefficient norms in Table~\ref{tab:algebraic-sweep} match generic random approximations of the same precision. No verified low-height minimal polynomial for $\rho(\{3,4,3,4\})$ emerges, leaving its exact algebraic status open while locking in $\lambda_{\mathrm{gap}} > 0.5232$ for the quantum dynamics analyzed next.
+Deterministic LLL lattice basis reduction at $10^6$ scale across degrees $2$ through $12$ reinforces this negative result, strictly enforcing exact degree, nonzero constant term $c_0 \neq 0$, primitive content, and absence of rational roots to rule out reducible $y^k P(y)$ shifts. A genuine low-height algebraic constant approximated to five digits yields a short lattice vector far below the Minkowski expectation $10^{6/d}$, whereas the observed coefficient norms in Table~\ref{tab:algebraic-sweep} match generic random approximations of the same precision. No low-height minimal polynomial for $\rho(\{3,4,3,4\})$ emerges, leaving its exact algebraic status open while establishing $\lambda_{\mathrm{gap}} > 0.5232$ for the reversible automaton on the same honeycomb.

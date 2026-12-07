@@ -33,42 +33,50 @@ T(z) \;=\; V_{\mathrm{pair}} G_0(z)
 \end{equation}
 admits a nontrivial fixed vector $T(z)\psi = \psi$.
 
+\needspace{5\baselineskip}
 \begin{theorem}[Pair-Mixing Kernel and Contraction]
 \label{thm:bs-contraction}
 Let $M_{\mathrm{pair}}(\zeta_{18})$ and $V_{\mathrm{pair}}$ be defined by~\eqref{eq:mpair-def} over $\mathbb{Z}[\zeta_9]$.
-\begin{enumerate}
-\item \emph{Exact unitarity and $11$-dimensional transverse kernel.} The scaled matrix $12 M_{\mathrm{pair}}(\zeta_{18})$ satisfies $(12 M_{\mathrm{pair}})^\dagger (12 M_{\mathrm{pair}}) = 144 I_{12}$ over $\mathbb{Z}[\zeta_9]$. Every zero-sum polarization vector $v \in \mathbb{Z}[\zeta_9]^{12}$ ($\sum_{j=0}^{11} v_j = 0$, spanned by the $11$ dipole vectors $e_0 - e_{k+1}$) obeys $V_{\mathrm{pair}} v = 0$ and $M_{\mathrm{pair}}(\zeta_{18}) v = v$ identically, forcing all $11$ transverse eigenvalues of $T(z)$ to vanish across $S^1$.
-\item \emph{Exact cyclotomic coupling scale.} In $\mathbb{Z}[\zeta_9]$, $\zeta_{18}^9 = -1$, $\zeta_{18}^{18} = 1$, and $g = |\zeta_{18} - 1|^2 = 4\sin^2(\pi/18)$ satisfies the minimal cubic
+(1)~The scaled matrix satisfies $(12 M_{\mathrm{pair}})^\dagger (12 M_{\mathrm{pair}}) = 144 I_{12}$ over $\mathbb{Z}[\zeta_9]$, and every zero-sum vector $v \in \mathbb{Z}[\zeta_9]^{12}$ ($\sum_{j=0}^{11} v_j = 0$, spanned by $e_0 - e_{k+1}$) obeys $V_{\mathrm{pair}} v = 0$ and $M_{\mathrm{pair}}(\zeta_{18}) v = v$, forcing all $11$ transverse eigenvalues of $T(z)$ to vanish across $S^1$.
+(2)~In $\mathbb{Z}[\zeta_9]$, $\zeta_{18}^9 = -1$, $\zeta_{18}^{18} = 1$, and the squared coupling scale $\kappa = |\zeta_{18} - 1|^2 = 4\sin^2(\pi/18)$ satisfies the minimal cubic
 \begin{equation}
 \label{eq:gap-cubic}
-g^3 - 6 g^2 + 9 g - 1 \;=\; 0.
+\kappa^3 - 6 \kappa^2 + 9 \kappa - 1 \;=\; 0,
+\qquad
+\frac{12}{100} \;<\; \kappa \;<\; \frac{13}{100}.
 \end{equation}
-Strict monotonicity of $f(x) = x^3 - 6x^2 + 9x - 1$ on $[0, 1)$ certifies the rational enclosure $12/100 < g < 13/100$.
-\item \emph{Abstract Birman--Schwinger contraction.} For any operators $V_{\mathrm{op}}, G_{\mathrm{op}}$ on a normed space with definite norm $N$ satisfying $\|V_{\mathrm{op}}\| \|G_{\mathrm{op}}\| < 1$ in rational arithmetic, $V_{\mathrm{op}}(G_{\mathrm{op}} x) = x$ implies $x = 0$. Whenever $\|G_0(z)\|^2 \le 1/3$ (true spectral gap) or $\|G_0(z)\|^2 \le 1$ (hyperbolic contraction ceiling), $g \|G_0(z)\|^2 < 13/300 < 1/23$ and $g \|G_0(z)\|^2 < 13/100 < 1$, guaranteeing $\ker(I - T(z)) = \{0\}$.
-\end{enumerate}
+(3)~For any operators $V_{\mathrm{op}}, G_{\mathrm{op}}$ on a normed space with $\|V_{\mathrm{op}}\|\,\|G_{\mathrm{op}}\| < 1$ in rational arithmetic, $V_{\mathrm{op}}(G_{\mathrm{op}} x) = x$ implies $x = 0$. Whenever $\|G_0(z)\|^2 \le 1/3$ (true spectral gap) or $\|G_0(z)\|^2 \le 1$ (hyperbolic ceiling), $\kappa \|G_0(z)\|^2 < 13/300 < 1/23$ and $\kappa \|G_0(z)\|^2 < 13/100 < 1$, giving $\ker(I - T(z)) = \{0\}$.
 \end{theorem}
 
 \begin{proof}
 Part~(1) reduces in $\mathbb{Z}[\zeta_9]$ to the Gram identity and factorization $(12 V_{\mathrm{pair}} v)_i = (\zeta_{18} - 1)\sum_j v_j = 0$. Part~(2) evaluates~\eqref{eq:gap-cubic} in $\mathbb{Z}[\zeta_9]$, proves $f'(x) = 3(x-1)(x-3) > 0$ on $[0,1)$, and checks $f(12/100) < 0 < f(13/100)$. Part~(3) multiplies the two rational norm bounds. All three parts are proved in pure core Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Numerically, the unique root in $(12/100, 13/100)$ gives coupling norm $|\zeta_{18} - 1| = \sqrt{g} = 0.34729636$ and cross-line scattering probability $P_{\mathrm{cross}} = (11/144)|\zeta_{18} - 1|^2 = 0.0092136$. Along any single geodesic line with center-of-mass momentum $P \in [-\pi, \pi)$, the decoupled one-dimensional return Green's function has the closed form
+Numerically, the unique root in $(12/100, 13/100)$ fixes the coupling norm $|\zeta_{18} - 1| = \sqrt{\kappa} = 0.34729636$ and cross-line scattering probability $P_{\mathrm{cross}} = (11/144)\kappa = 0.0092136$. Along any single geodesic line with center-of-mass momentum $P \in [-\pi, \pi)$, the decoupled one-dimensional return Green's function has the closed form
 \begin{equation}
 \label{eq:g0-1d}
 \hat{g}_0(P; z) \;=\; \frac{\omega^2}{Z(z, P) - \omega^2},
 \qquad
 \omega \;=\; e^{2\pi i / 3},
 \end{equation}
-where $Z(z, P)$ is the interior-chain transfer root (verified against an $M = 48$ finite chain to $7.16 \times 10^{-14}$). Across the $33.33\%$ true all-$P$ spectral gap $(0, \pi/3) \cup (-\pi, -2\pi/3)$, unitarity forces $\operatorname{Re}\hat{g}_0 = -1/2$ and $\hat{t}(P, E) = -2\operatorname{Im}\hat{g}_0 \le 1/\sqrt{3}$, yielding the Hermitian Cayley ceiling and exact binding threshold
+where $Z(z, P)$ is the interior-chain transfer root (verified against an $M = 48$ finite chain to $7.16 \times 10^{-14}$). Across the $33.33\%$ true all-$P$ spectral gap $(0, \pi/3) \cup (-\pi, -2\pi/3)$, unitarity forces $\operatorname{Re}\hat{g}_0 = -1/2$ and $\hat{t}(P, E) = -2\operatorname{Im}\hat{g}_0 \le 1/\sqrt{3}$, yielding the Hermitian Cayley ceiling and exact unsquared binding threshold
 \begin{equation}
 \label{eq:true-gap-cayley}
 K_{\mathrm{BS}}(P, E) \;=\; \tan(\pi/18)\,\hat{t}(P, E) \;\le\; \frac{\tan(\pi/18)}{\sqrt{3}} \;\approx\; 0.1018,
 \qquad
 g_{\mathrm{crit}}^{\mathrm{gap}} \;=\; \sqrt{3} \;\approx\; 1.7321.
 \end{equation}
-Here the observed maximum $K_{\mathrm{BS}} = 0.1012$ lies $9.82\times$ below unity ($\min |1 - \lambda_{\mathrm{BS}}| = 0.8851$), while $|\zeta_{18} - 1|$ sits $4.99\times$ below $g_{\mathrm{crit}}^{\mathrm{gap}}$ ($\theta_{\mathrm{crit}} = 2\pi/3$).
+The analytic ceiling $0.1018$ lies $9.82\times$ below unity and the observed grid maximum $K_{\mathrm{BS}} = 0.1012$ lies $9.88\times$ below unity ($\min |1 - \lambda_{\mathrm{BS}}| = 0.8851$), while $|\zeta_{18} - 1|$ sits $4.99\times$ below $g_{\mathrm{crit}}^{\mathrm{gap}}$ ($\theta_{\mathrm{crit}} = 2\pi/3$).
 
-Outside the true gap, $\rho/24 < 0.4772$ restricts every $\ell^2$ state away from $P = 0$, excising the hyperbolic core $[1.57737, 2.61142] \cup [-1.56422, -0.53017]$ ($32.91\%$ of $S^1$, containing $E_{\mathrm{flat}}$ and $E_{\mathrm{meet}}$). On the outer wings $(2.61142, \pi] \cup (-0.53017, 0]$ ($16.88\%$), continuum decoupling confines support to the gap side with $\sup \hat{t} \le 1.007 \ll \cot(\pi/18) \approx 5.671$. Together, the $33.33\%$ true gap and $49.79\%$ hyperbolic-core and outer-wing complement cover $83.12\%$ of $S^1$ analytically, leaving the $16.88\%$ arc $[\pi/3, 1.57737) \cup [-2\pi/3, -1.56422)$ to multi-line Bethe and Coxeter-ball audits.
+Outside the true gap, $\rho/24 < 0.4772$ restricts every $\ell^2$ state away from $P = 0$ and splits the quasienergy circle $S^1$ into four disjoint arcs:
+\begin{align}
+\label{eq:s1-partition}
+\text{True gap } (33.33\%): &\quad (0, \pi/3) \cup (-\pi, -2\pi/3), \nonumber \\
+\text{Hyperbolic core } (32.91\%): &\quad [1.57737, 2.61142] \cup [-1.56422, -0.53017], \nonumber \\
+\text{Outer wings } (16.88\%): &\quad (2.61142, \pi] \cup (-0.53017, 0], \nonumber \\
+\text{Bethe-audited arc } (16.88\%): &\quad [\pi/3, 1.57737) \cup [-2\pi/3, -1.56422).
+\end{align}
+The hyperbolic core contains both $E_{\mathrm{flat}}$ and $E_{\mathrm{meet}}$, while on the outer wings continuum decoupling confines support to the gap side with $\sup \hat{t} \le 1.007 \ll \cot(\pi/18) \approx 5.671$. Analytic criteria thus exclude bound poles across $83.12\%$ of $S^1$, leaving only the $16.88\%$ arc to multi-line Bethe and Coxeter-ball audits.
 
 \subsection{Flat Versus Hyperbolic}
 \label{subsec:flat-vs-hyperbolic}
@@ -77,7 +85,7 @@ Comparing flat $D_4$ against the $\mathbb{Z}^{*12}$ Bethe cavity and multi-shell
 
 On flat $D_4$, unit normalized spectral radius places $Q = (0,0,0,0)$ inside the spectrum. The $1\mathrm{D}$ $M_{\mathrm{meet}}$ doublon pole at $E_{\mathrm{meet}}(0) = 1.609267$ drives $\hat{g}_0(0; E) \to \infty$, giving $g_{\mathrm{crit}}^{\mathrm{flat}}(0) = 0$. Hence $\lambda_{\mathrm{BS}}^{\mathrm{flat}}(0; e^{iE}) = 1$ at $E_{\mathrm{flat}}(0) = 1.770647$ (residual $2.20 \times 10^{-14}$), forming a flat bound band that dissolves into the $(+, -)$ continuum at $q_c = 0.244134\pi$.
 
-On the infinite $\mathbb{Z}^{*12}$ Bethe cover, solving the coupled $12$-line Stieltjes cavity equation across $720$ quasienergies (sum rule $1.0056$) yields uniform separation across $S^1$ and dissolves the flat-$D_4$ pole into a finite-width Feshbach resonance~\cite{feshbach1958} beside a sharp Fano antiresonance zero~\cite{fano1961} at $E_{\mathrm{meet}}(0)$:
+On the infinite $\mathbb{Z}^{*12}$ Bethe cover, solving the coupled $12$-line Stieltjes cavity equation across $720$ quasienergies (sum rule $1.0056$, with a coarse $480$-point scan reproducing the resonance full width $0.0873$) yields uniform separation across $S^1$ with true-gap $\max |\lambda_{\mathrm{BS}}^{\mathrm{Bethe}}| = 0.6835$ and dissolves the flat-$D_4$ pole into a finite-width Feshbach resonance~\cite{feshbach1958} beside a sharp Fano antiresonance zero~\cite{fano1961} at $E_{\mathrm{meet}}(0)$:
 \begin{equation}
 \label{eq:bethe-diag}
 \min_{S^1}\bigl|1 - \lambda_{\mathrm{BS}}^{\mathrm{Bethe}}\bigr| = 0.3889,
@@ -86,13 +94,12 @@ g_{\mathrm{crit}}^{\mathrm{Bethe}} = 1.9999 > \sqrt{3},
 \quad
 E_{\mathrm{res}} = 1.6537,
 \quad
-\tau = 11.46\text{ beats}
+\tau = 11.46\text{ beats}.
 \end{equation}
-(full width $0.0873$, true-gap $\max |\lambda_{\mathrm{BS}}^{\mathrm{Bethe}}| = 0.6835$).
 
 \begin{table}[tb]
 \centering
-\caption{Birman--Schwinger excision audit comparing flat $D_4$, the infinite $\mathbb{Z}^{*12}$ Bethe cavity ($720$-point scan across all $S^1$, true-gap $\max|\lambda_{\mathrm{BS}}| = 0.6835$), and exact $W(F_4)$-lumped $\{3,4,3,4\}$ Coxeter balls $B_1$--$B_4$ ($O^+(4,1;\mathbb{Z}[\sqrt{2}])$, symmetry error $8.88 \times 10^{-16}$, sampled at $4$ gap points with $\varepsilon = 10^{-5}$ and $6$ arc points with $\varepsilon = 10^{-4}$)~\cite{pollard2026repo}.}
+\caption{Birman--Schwinger excision audit comparing flat $D_4$, the infinite $\mathbb{Z}^{*12}$ Bethe cavity ($720$-point scan reporting scalar distance $\min_{S^1}|1 - \lambda_{\mathrm{BS}}^{\mathrm{Bethe}}| = 0.3889$ across all $S^1$, true-gap $\max|\lambda_{\mathrm{BS}}| = 0.6835$), and exact $W(F_4)$-lumped $\{3,4,3,4\}$ Coxeter balls $B_1$--$B_4$ ($O^+(4,1;\mathbb{Z}[\sqrt{2}])$, symmetry error $8.88 \times 10^{-16}$, reporting matrix singular value $\sigma_{\min}(I - T^{(B_R)})$ at $4$ gap points with $\varepsilon = 10^{-5}$ and $6$ arc points with $\varepsilon = 10^{-4}$)~\cite{pollard2026repo}.}
 \label{tab:geometry-bs}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
@@ -101,7 +108,7 @@ E_{\mathrm{res}} = 1.6537,
 Geometry & Docks (Orbits) & $\rho_{\mathrm{ball}}$ & $\sigma_{\min}$ (gap) & $\sigma_{\min}$ (arc) & $\rho_{\mathrm{Fano}}$ ($10^{-6}$) & $\rho_{\mathrm{peak}}$ ($10^{-4} \to 10^{-6}$) & $\rho(E_{\mathrm{flat}})$ \\
 \midrule
 Flat $4\mathrm{D}$ $D_4$ & $\infty$ & $24.0000$ & $0.0000$ & $0.0000$ & $0.00$ & Pole at $1.770647$ & $\propto 1/\varepsilon$ \\
-Bethe $\mathbb{Z}^{*12}$ & $\infty$ & $9.5917$ & \multicolumn{2}{c}{$0.3889$ (all $S^1$)} & $0.00$ & $1.9621$ ($\tau{=}11.46$) & Continuum \\
+Bethe $\mathbb{Z}^{*12}$ & $\infty$ & $9.5917$ & \multicolumn{2}{c}{$|1{-}\lambda_{\mathrm{BS}}| \ge 0.3889$} & $0.00$ & $1.9621$ ($\tau{=}11.46$) & Continuum \\
 Ball $B_1$ & $25$ ($2$) & $4.8990$ & $0.9905$ & $0.7620$ & $8.65 \times 10^{-4}$ & $2.8992 \to 2.9163$ & $0.3972 \to 0.3970$ \\
 Ball $B_2$ & $481$ ($6$) & $7.4162$ & $0.9892$ & $0.5866$ & $1.03 \times 10^{-3}$ & $2.0493 \to 2.0521$ & $0.3972 \to 0.3969$ \\
 Ball $B_3$ & $8{,}857$ ($31$) & $8.8025$ & $0.9913$ & $0.5260$ & $1.22 \times 10^{-3}$ & $1.9840 \to 1.9887$ & $0.3975 \to 0.3973$ \\
@@ -114,7 +121,7 @@ To include exact four-cycles absent from $\mathbb{Z}^{*12}$, we build $\{3,4,3,4
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.75, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.79, transform shape]
   % Panel (a): S^1 quasienergy circle partition
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.75) {(a) Quasienergy circle $S^1$ partition};
@@ -227,21 +234,27 @@ To include exact four-cycles absent from $\mathbb{Z}^{*12}$, we build $\{3,4,3,4
 
 Excising two-particle $M_{\mathrm{pair}}$ poles leaves whether $k \ge 3$ clusters bind via $M_{\mathrm{pair}}$ or $\Phi_{\mathrm{odd}}$. An exact algebraic freeze law settles the $M_{\mathrm{pair}}$ channel across every higher occupancy.
 
-\begin{theorem}[Occupancy Freeze and Distinct-Role Geodesic Trapping]
+\needspace{5\baselineskip}
+\begin{theorem}[Occupancy Freeze on Higher Clusters]
 \label{thm:occupancy-freeze}
 Let $d$ be the excitation list residing on a single dock in the bare automaton~\eqref{eq:bare-u}.
-\begin{enumerate}
-\item On every dock with occupancy $|d| \ge 3$, $M_{\mathrm{pair}}(\zeta_{18})$ acts as the exact identity.
-\item On every dock with pairwise distinct roles, $M_{\mathrm{pair}}(\zeta_{18})$ acts as the exact identity, keeping $1\mathrm{D}$ geodesic $M_{\mathrm{meet}}$ doublons, trions, and tetrons immune to cross-line leakage.
-\item Non-vacuity: an identical-tone, identical-role antipodal pair on a sole dock activates $M_{\mathrm{pair}}(\zeta_{18})$.
-\end{enumerate}
+(1)~On every dock with occupancy $|d| \ge 3$, $M_{\mathrm{pair}}(\zeta_{18})$ acts as the exact identity.
+(2)~On every dock with pairwise distinct roles, $M_{\mathrm{pair}}(\zeta_{18})$ acts as the exact identity, keeping $1\mathrm{D}$ geodesic $M_{\mathrm{meet}}$ doublons, trions, and tetrons immune to cross-line leakage.
+(3)~Non-vacuity holds because an identical-tone, identical-role antipodal pair on a sole dock activates $M_{\mathrm{pair}}(\zeta_{18})$.
 \end{theorem}
 
 \begin{proof}
 All three parts follow by structural induction on the dock excitation list in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Direct finite-cluster audits confirm this separation. On an $L = 20$ ($M = 10$ even sublattice) geodesic line, the distinct-role symmetric trion $\mathrm{Sym}^3$ matches the exact $\mathbb{Z}[\omega][1/7]$ eigenvalue $\lambda_3 = -(8 + 3\omega)/7$ to $3.15 \times 10^{-8}$ with $\IPR = 0.28125 = 9/32$, while the antisymmetric control $\mathrm{Alt}^3$ delocalizes ($\IPR = 0.02396$, unitarity error $1.11 \times 10^{-16}$).
+Direct finite-cluster audits confirm this separation. On an $L = 20$ ($M = 10$ even sublattice) geodesic line, the distinct-role symmetric trion $\mathrm{Sym}^3$ matches the exact cyclotomic eigenvalue
+\begin{equation}
+\label{eq:trion-eig}
+\lambda_3 \;=\; -\frac{8 + 3\omega}{7} \;\in\; \mathbb{Z}[\omega][1/7],
+\qquad
+\IPR(\mathrm{Sym}^3) \;=\; \frac{9}{32} \;=\; 0.28125,
+\end{equation}
+to $3.15 \times 10^{-8}$, whereas the antisymmetric control $\mathrm{Alt}^3$ delocalizes ($\IPR = 0.02396$, unitarity error $1.11 \times 10^{-16}$).
 
 \begin{table}[tb]
 \centering

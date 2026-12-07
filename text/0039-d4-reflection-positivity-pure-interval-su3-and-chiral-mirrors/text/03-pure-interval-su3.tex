@@ -17,6 +17,7 @@ W_V \,=\, \frac{1}{4}|\nabla V|^2 - \frac{1}{2}\Delta V,
 \end{equation}
 reduces spectral certification in a finite Peter--Weyl subspace (Gram matrix $G$) to strict positive-definiteness of shifted Schur blocks $H_{\mathrm{eff}} - \mu G$ and rank-one deflated blocks $H_{\mathrm{eff}} - \mu G + c\,v_0 v_0^*$.
 
+\needspace{10\baselineskip}
 \begin{theorem}[Cholesky and Deflation Soundness]
 \label{thm:cholesky-deflation}
 Let $A, G \in \mathbb{C}^{n \times n}$ be Hermitian, $v \in \mathbb{C}^n$ arbitrary, and $c, \mu \in \mathbb{R}$. (1)~If $A = L L^*$ for lower-triangular $L$ ($L_{ij} = 0$ for $i < j$) with real pivots $L_{ii} > 0$, then $A$ is strictly positive definite ($\RePart(x^* A x) > 0$ for every $x \ne 0$). (2)~If the deflated matrix
@@ -39,7 +40,14 @@ Part~(2) removes any need to certify the ground eigenvector itself: any floating
 Every numerical stage of the $\mathrm{SU}(3)$ $B_{17}$ certifier runs in pure outward-rounded IEEE-754 interval arithmetic ($[\mathrm{lo}, \mathrm{hi}]$), eliminating every floating-point-anchored step~\cite{pollard2026repo}.
 
 \paragraph{Outward-rounded primitives and Peter--Weyl assembly.}
-Every elementary operation, root, exponential, logarithm, trigonometric function, Bessel $I_n$, and Bars--Green determinant~\cite{bars1980} uses strict outward rounding verified across zero, subnormals, signs, and binades to dominate IEEE-754 downward and upward rounding. In the $K = 2$ Peter--Weyl subspace ($\dim = 155$), exact dyadic basis polynomials feed pure-interval $\mathrm{SU}(3)$ Weingarten sums assembling $G_{\mathrm{iv}}$, $H_{0,\mathrm{iv}}$, $V_{1,\mathrm{iv}}$, and $Q_{2,\mathrm{iv}}$. Interval Cholesky certifies $G_{\mathrm{iv}} \succ 0$, Gershgorin enclosure yields $\|G\|_{\mathrm{ub}} = 1.000000000000$ and $\lambda_{\min}(G^{-1})_{\mathrm{lo}} = 0.9999999999996$, and replacing $M^* G^{-1} M$ by $\lambda_{\min}(G^{-1})_{\mathrm{lo}}\,M^* M$ inside $Q_2$ gives a sound Loewner lower bound with zero Gram--Schmidt leakage.
+Every elementary operation, root, exponential, logarithm, trigonometric function, Bessel $I_n$, and Bars--Green determinant~\cite{bars1980} uses strict outward rounding verified across zero, subnormals, signs, and binades to dominate IEEE-754 downward and upward rounding. In the $K = 2$ Peter--Weyl subspace ($\dim = 155$), exact dyadic basis polynomials feed pure-interval $\mathrm{SU}(3)$ Weingarten sums assembling $G_{\mathrm{iv}}$, $H_{0,\mathrm{iv}}$, $V_{1,\mathrm{iv}}$, and $Q_{2,\mathrm{iv}}$ while retaining every nonzero sparse operator entry without magnitude truncation. Interval Cholesky certifies $G_{\mathrm{iv}} \succ 0$, and Gershgorin enclosure confirms near-orthonormality with the explicit Loewner lower bound inside $Q_2$:
+\begin{equation}
+\label{eq:loewner-gram}
+1 - 5 \times 10^{-13} \,\le\, \lambda_{\min}(G^{-1})_{\mathrm{lo}} \,\le\, \|G\|_{\mathrm{ub}} \,\le\, 1,
+\qquad
+M^* G^{-1} M \,\succeq\, \lambda_{\min}(G^{-1})_{\mathrm{lo}}\,M^* M,
+\end{equation}
+preventing any floating-point Gram--Schmidt leakage.
 
 \paragraph{Gelfand--Tsetlin Schur polynomials, Hessians, and interval Cholesky.}
 Evaluating three-variable Schur polynomials $s_\lambda$ on nonnegative singular-value squares via the exact $U(3) \to U(2) \times U(1)$ Gelfand--Tsetlin branching recurrence uses strictly nonnegative summands, eliminating Jacobi--Trudi subtraction cancellation at degree $2K$ and holding relative interval widths below $10^{-11}$. Upper bounds on the $6 \times 6$ single-link Hessian $S_6$ are certified via $6 \times 6$ pure-interval Cholesky on $\lambda_{\mathrm{ub}} I - S_6$ paired with interval Rayleigh quotients. Every $K = 2$ Schur block $H_{\mathrm{eff}} - \mu G$ and rank-one deflated block $H_{\mathrm{eff}} - \mu G + 10\,v_0 v_0^*$ is certified positive definite by pure-interval Hermitian Cholesky requiring $d_i^{\mathrm{lo}} > 0$ on every diagonal pivot, removing all backward-error residual trust~\cite{rump2006,higham2002}.
@@ -88,17 +96,17 @@ yields a Collatz--Wielandt contraction bound $C w \le \rho_{\mathrm{hi}} w$ with
     \draw[twBlue, line width=1.35pt] (1.57, 1.655) -- (5.87, 2.422) -- (6.23, 2.488);
     \fill[twBlue] (1.57, 1.655) circle (2.2pt);
     \fill[twBlue] (5.87, 2.422) circle (2.0pt);
-    \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=0.8pt, anchor=east] at (3.65, 2.16) {$B_9$ baseline};
+    \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=0.8pt, anchor=east] at (3.55, 2.04) {$B_9$ baseline};
 
     \draw[twEmerald, line width=1.5pt] (1.57, 0.867) -- (5.87, 2.212) -- (6.23, 2.335);
     \fill[twEmerald] (1.57, 0.867) circle (2.3pt);
     \fill[twEmerald] (5.87, 2.212) circle (2.4pt);
     \fill[twPink] (6.23, 2.335) circle (2.3pt);
-    \draw[twPink, dotted, line width=0.75pt] (6.28, 2.38) -- (6.56, 2.80);
-    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=0.8pt, anchor=east] at (6.92, 2.94) {$0.602$ fail};
+    \draw[twPink, dotted, line width=0.75pt] (6.23, 2.36) -- (6.36, 2.84);
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=0.8pt, anchor=east] at (6.92, 2.98) {$0.602$ fail};
 
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (2.55, 0.96) {Pure-interval $B_{17}$};
-    \node[font=\scriptsize, text=twEmerald, fill=white, inner sep=0.8pt, anchor=east] at (6.90, 1.60) {$\beta = 0.601$ ($0.9954$)};
+    \node[font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=0.6pt, anchor=west] at (2.40, 0.82) {Pure-interval $B_{17}$};
+    \node[font=\scriptsize, text=twEmerald, fill=white, inner sep=0.8pt, anchor=east] at (6.90, 1.56) {$\beta = 0.601$ ($0.9954$)};
 
     \node[font=\scriptsize, text=twZinc] at (3.60, -0.20) {Pure-interval gain $+0.012$ over $B_9$};
   \end{scope}
@@ -136,6 +144,7 @@ yields a Collatz--Wielandt contraction bound $C w \le \rho_{\mathrm{hi}} w$ with
 \label{fig:su3-contraction}
 \end{figure}
 
+\needspace{12\baselineskip}
 \begin{theorem}[Pure-Interval $\mathrm{SU}(3)$ Certificate]
 \label{thm:su3-b17-cert}
 At $\beta = 601/1000$ (strictly above the $B_9$ baseline $589/1000$), let the conservative rational upper enclosures of the pure-interval certifier outputs be
@@ -165,7 +174,7 @@ Exact rational arithmetic checks $80 d_{0a}^{(17)} w_u + 64 d_{0a}^{(17)} \le \r
 
 \begin{table}[tb]
 \centering
-\caption{Pure outward-rounded IEEE-754 interval $\mathrm{SU}(3)$ $B_{17}$ ladder on $4\mathrm{D}$ $D_4$ (all bounds outward-rounded, zero floating-point anchors)~\cite{pollard2026repo}. Totals: $128{,}726$ spoke boxes, $373$ hub boxes, $2{,}141{,}040$ Cholesky passes, $\min d_i^{\mathrm{lo}} \ge 3.334 \times 10^{-4}$, max width $\le 6.73 \times 10^{-12}$.}
+\caption{Pure outward-rounded IEEE-754 interval $\mathrm{SU}(3)$ $B_{17}$ ladder on $4\mathrm{D}$ $D_4$ (all bounds outward-rounded, zero floating-point anchors, zero sparse entry truncation)~\cite{pollard2026repo}. Totals: $128{,}726$ spoke boxes, $373$ hub boxes, $2{,}141{,}040$ Cholesky passes, $\min d_i^{\mathrm{lo}} \ge 3.334 \times 10^{-4}$, max width $\le 7.15 \times 10^{-12}$.}
 \label{tab:su3-ladder}
 \footnotesize
 \setlength{\tabcolsep}{3.4pt}
@@ -180,6 +189,6 @@ $0.602$ & $44{,}536$ / $144$ & $749{,}369$ & $6.818 \times 10^{-4}$ & $1.009912$
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:su3-ladder} and Figure~\ref{fig:su3-contraction} summarize the pure-interval ladder. At the $B_9$ baseline $\beta = 0.589$, coupled $B_{17}$ lowers $\rho^{\mathrm{hi}}$ from $0.966044$ to $0.924579$. At $\beta = 0.601$, where $B_9$ fails, pure-interval $B_{17}$ certifies $\rho_{B_{17}}^{\mathrm{hi}} \le 0.995360 < 1$ and $m_D \ge 0.002325$ (interval output $0.0023257$, rational Theorem~\ref{thm:su3-b17-cert} $0.00232539$) across $721{,}550$ Cholesky passes with width $\le 6.70 \times 10^{-12}$. At $\beta = 0.602$, the first failure $\rho_{B_{17}}^{\mathrm{hi}} = 1.001835 > 1$ leaves $[0.601, \beta_{\mathrm{UV}}]$ open up to the weak-coupling asymptotic-scaling threshold $\beta_{\mathrm{UV}} = 49.5$.
+Table~\ref{tab:su3-ladder} and Figure~\ref{fig:su3-contraction} summarize the pure-interval ladder. Coupled $B_{17}$ widens the certified window cleanly past the $B_9$ ceiling $\beta = 0.589$ to $\beta = 0.601$, where $B_9$ already fails, holding interval widths below $7.15 \times 10^{-12}$ across every Hermitian Cholesky pass. At $\beta = 0.602$, the upper bound crosses unity honestly, leaving the intermediate crossover $[0.601, \beta_{\mathrm{UV}}]$ open up to the weak-coupling threshold $\beta_{\mathrm{UV}} = 49.5$. Removing all floating-point-anchored steps establishes a reproducible template for computer-assisted non-Abelian mass-gap bounds in which every matrix assembly, Schur evaluation, and spectral pivot carries an explicit outward-rounded enclosure.
 
 Pure-gauge reflection positivity and pure-interval mass gaps control the bosonic gauge sector. Introducing chiral matter on a domain-wall lattice raises the complementary non-perturbative obstruction: whether symmetric mass generation on a gauged mirror boundary gaps both elementary fermions and all light composite mirror bound states.

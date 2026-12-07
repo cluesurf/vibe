@@ -29,6 +29,7 @@ H_Z & 2(E_0^T \otimes J_C) & 0 \\
 \end{equation}
 where $E_0 \in \mathbb{F}_3^{L \times 1}$ selects layer $t = 0$. The factor $2 \equiv -1 \pmod{3}$ enforces oriented ternary cancellation across the boundary between data $D$ and the ancilla bulk $(A_C, A_V)$ (Figure~\ref{fig:ckbb-bridge}).
 
+\needspace{5\baselineskip}
 \begin{theorem}[Universal $\mathbb{F}_3$ Constant-Weight CKBB Bridge]
 \label{thm:ckbb-css}
 Let $L \ge 2$ and let $(H_X, H_Z)$ be any $\mathbb{F}_3$ CSS code ($H_X H_Z^T = 0 \pmod{3}$) coupled to $(Q, B, J_C, G_{\mathrm{loop}})$ satisfying $Q H_Z^T = B^T J_C^T \pmod{3}$, $B \mathbf{1}_w = 0 \pmod{3}$, and $G_{\mathrm{loop}} B = 0 \pmod{3}$. Then the merged matrices~\eqref{eq:ckbb-matrices} satisfy: (1)~exact CSS commutation $H_X' (H_Z')^T = 0 \pmod{3}$ across all six block pairs, (2)~exact bridge-sum reconstruction, whereby summing all $L w$ bridge $X$-checks recovers $M = \sum_{v=0}^{w-1} Q_v \pmod{3}$ identically on $D$ with zero residual on every qutrit of $A_C$ and $A_V$, (3)~strict $O(1)$ check-weight ceilings independent of $w$ and $L$,
@@ -39,16 +40,29 @@ Let $L \ge 2$ and let $(H_X, H_Z)$ be any $\mathbb{F}_3$ CSS code ($H_X H_Z^T = 
 \wt(Z_0^{(r)}) &\le \wt(H_Z^{(r)}) + \rowWt_r(J_C), &
 \wt(Z_1^{(e,b)}) &\le 2 + \rowWt_b(B),
 \end{align}
-and (4)~spectator invariance, whereby every spectator logical $Z_{\mathrm{spec}}$ ($H_X Z_{\mathrm{spec}}^T = 0 \pmod{3}$) admitting an extension $u \in \mathbb{F}_3^{m_B}$ with $B^T u + Q Z_{\mathrm{spec}}^T = 0 \pmod{3}$ lifts to $Z_{\mathrm{spec}}' = [Z_{\mathrm{spec}} \mid E_0^T \otimes u^T \mid 0]$, commuting with every check of $H_X'$ and preserving its pairing $\langle X_{\mathrm{log}}, Z_{\mathrm{spec}}' \rangle = \langle X_{\mathrm{log}}, Z_{\mathrm{spec}} \rangle \pmod{3}$ against every data $X$-logical.
+and (4)~spectator invariance, whereby every spectator logical $Z_{\mathrm{spec}}$ ($H_X Z_{\mathrm{spec}}^T = 0 \pmod{3}$) admitting an extension $u \in \mathbb{F}_3^{m_B}$ with $B^T u + Q Z_{\mathrm{spec}}^T = 0 \pmod{3}$ lifts to
+\begin{equation}
+\label{eq:ckbb-spectator}
+Z_{\mathrm{spec}}' = \bigl[\, Z_{\mathrm{spec}} \;\big|\; E_0^T \otimes u^T \;\big|\; 0 \,\bigr],
+\qquad
+\langle X_{\mathrm{log}}, Z_{\mathrm{spec}}' \rangle = \langle X_{\mathrm{log}}, Z_{\mathrm{spec}} \rangle \pmod{3},
+\end{equation}
+commuting with every check of $H_X'$ and preserving its logical pairing against every data $X$-logical.
 \end{theorem}
 
 \begin{proof}
-The three blocks involving $X_0 = [H_X \mid 0 \mid 0]$ vanish from $H_X H_Z^T = 0$ and disjoint ancilla support. For $X_{\mathrm{bridge}}$ against $Z_0$, only $t = 0$ overlaps and yields $Q H_Z^T + 2 B^T J_C^T = 3 B^T J_C^T \equiv 0 \pmod{3}$. Against $Z_1$, the overlap on $A_C$ and $A_V$ is $(I_L \otimes B^T)(P_L \otimes I_{m_B}) + 2 (P_L \otimes I_w)(I_{L-1} \otimes B^T) = 3 (P_L \otimes B^T) \equiv 0 \pmod{3}$. Against $Z_{\mathrm{loop}}$, only $t = 0$ overlaps via $B^T G_{\mathrm{loop}}^T = 0$. Summing $X_{\mathrm{bridge}}$ over $(t,v)$ puts $\sum_v Q_v$ on $D$, $\sum_v B_{b,v} \equiv 0$ on $A_C$, and $\sum_t P_L[t, e] = 1 + 2 \equiv 0$ on $A_V$. Weight bounds~\eqref{eq:ckbb-weights} follow because every row and column of $P_L$ has at most two nonzero entries, and spectator invariance follows directly from $B^T u + Q Z_{\mathrm{spec}}^T = 0 \pmod{3}$ at $t = 0$. Formalized in Lean~4~\cite{pollard2026repo}.
+The three blocks involving $X_0 = [H_X \mid 0 \mid 0]$ vanish from $H_X H_Z^T = 0$ and disjoint ancilla support. For $X_{\mathrm{bridge}}$ against $Z_0$, only $t = 0$ overlaps and yields $Q H_Z^T + 2 B^T J_C^T = 3 B^T J_C^T \equiv 0 \pmod{3}$. Against $Z_1$, the overlap across $A_C$ and $A_V$ cancels as
+\begin{equation*}
+(I_L \otimes B^T)(P_L \otimes I_{m_B}) + 2 (P_L \otimes I_w)(I_{L-1} \otimes B^T)
+= 3 (P_L \otimes B^T)
+\equiv 0 \pmod{3}.
+\end{equation*}
+Against $Z_{\mathrm{loop}}$, only $t = 0$ overlaps via $B^T G_{\mathrm{loop}}^T = 0$. Summing $X_{\mathrm{bridge}}$ over $(t,v)$ puts $\sum_v Q_v$ on $D$, $\sum_v B_{b,v} \equiv 0$ on $A_C$, and $\sum_t P_L[t, e] = 1 + 2 \equiv 0$ on $A_V$. Weight bounds~\eqref{eq:ckbb-weights} follow because every row and column of $P_L$ has at most two nonzero entries, and spectator invariance~\eqref{eq:ckbb-spectator} follows directly from $B^T u + Q Z_{\mathrm{spec}}^T = 0 \pmod{3}$ at $t = 0$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.81, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.86, transform shape]
   \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.62) rectangle (14.65, 3.25);
 
   \draw[twViolet, fill=twViolet!7, rounded corners=2.5pt, line width=1.05pt] (0.05, 0.35) rectangle (2.95, 2.88);
@@ -102,10 +116,15 @@ The three blocks involving $X_0 = [H_X \mid 0 \mid 0]$ vanish from $H_X H_Z^T = 
 
 The same homological bridge operates without modification on non-CSS ternary stabilizer codes whose generators mix $X$ and $Z$ Pauli terms. Writing each stabilizer $S_r$ and each site-disjoint Pauli piece $P_v$ of $M$ as a symplectic vector over $\mathbb{F}_3^{2n}$ with symplectic pairing $\langle u, v \rangle_{\mathrm{symp}} = (u_X \cdot v_Z + 2 u_Z \cdot v_X) \bmod 3$, extend $S_r$ by pure-$Z$ ancilla coupling $2 J_C$ on layer $A_C[0]$, place pure-$X$ ancilla couplings $I_L \otimes B^T$ and $P_L \otimes I_w$ on the bridge checks carrying $P_v$ at $t = 0$, and keep pure-$Z$ bulk checks $P_L^T \otimes I_{m_B}$ and $2(I_{L-1} \otimes B)$.
 
-\begin{theorem}[Non-CSS Symplectic Bridge and Rank Reduction]
+\needspace{5\baselineskip}
+\begin{theorem}[Non-CSS Symplectic Bridge]
 \label{thm:ckbb-noncss}
 Over $\mathbb{F}_3$: (1)~for any mutually commuting non-CSS stabilizer family $(S_r)$ and mutually commuting site-disjoint Pauli decomposition $(P_v)$ coupled through $(B, J_C)$ via $\langle P_v, S_r \rangle_{\mathrm{symp}} = (B^T J_C^T)_{v,r} \pmod{3}$, the $L$-layer merged stabilizer group $(S', X_{\mathrm{bridge}}, Z_1)$ satisfies exact symplectic commutation across all six block pairs, and (2)~on the explicit $L = 2$ CSS witness built from the $[[4, 2, 2]]_3$ code ($H_X = [1, 2, 1, 2]$, $H_Z = [1, 1, 1, 1]$) measuring $M = X_0 + 2 X_1$ ($w = 2$, $m_B = 1$, $B = [1, 2]$, $n' = 8$), the merged matrices obey $H_X' (H_Z')^T = 0 \pmod{3}$, full row independence $\mathrm{rank}(H_X') = 5$ and $\mathrm{rank}(H_Z') = 2$, exact logical dimension reduction $k' = 8 - 5 - 2 = 1 = k - 1$, zero-residual bridge-sum reconstruction of $M$, and an undisturbed spectator logical pair $(X_{\mathrm{spec}}, Z_{\mathrm{spec}})$ with $\langle X_{\mathrm{spec}}, Z_{\mathrm{spec}} \rangle = 1$.
 \end{theorem}
+
+\begin{proof}
+In~(1), the four pairs disjoint on data or sharing pure-$X$/pure-$Z$ ancilla sectors commute directly from $\langle S_{r_1}, S_{r_2} \rangle_{\mathrm{symp}} = 0$ and $\langle P_{v_1}, P_{v_2} \rangle_{\mathrm{symp}} = 0$. The cross terms $(X_{\mathrm{bridge}}, S')$ at $t = 0$ cancel as $\langle P_v, S_r \rangle_{\mathrm{symp}} + 2 (B^T J_C^T)_{v,r} \equiv 0 \pmod{3}$, and $(X_{\mathrm{bridge}}, Z_1)$ cancels as $3 P_L[t, e] B_{b,v} \equiv 0 \pmod{3}$. Part~(2) is verified by elimination over $\mathbb{F}_3$ on the $8$-qutrit witness. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
 
 \begin{table}[tb]
 \centering
@@ -124,10 +143,6 @@ $2{\times}[[24,1,8]]_3$ (non-CSS) & $16 / 8$ & $296$ ($344$) & -- & $24{\to}25$ 
 \bottomrule
 \end{tabular}
 \end{table}
-
-\begin{proof}
-In~(1), the four pairs disjoint on data or sharing pure-$X$/pure-$Z$ ancilla sectors commute directly from $\langle S_{r_1}, S_{r_2} \rangle_{\mathrm{symp}} = 0$ and $\langle P_{v_1}, P_{v_2} \rangle_{\mathrm{symp}} = 0$. The cross terms $(X_{\mathrm{bridge}}, S')$ at $t = 0$ cancel as $\langle P_v, S_r \rangle_{\mathrm{symp}} + 2 (B^T J_C^T)_{v,r} \equiv 0 \pmod{3}$, and $(X_{\mathrm{bridge}}, Z_1)$ cancels as $3 P_L[t, e] B_{b,v} \equiv 0 \pmod{3}$. Part~(2) is verified by elimination over $\mathbb{F}_3$ on the $8$-qutrit witness. Formalized in Lean~4~\cite{pollard2026repo}.
-\end{proof}
 
 Table~\ref{tab:surgery-results} verifies Theorem~\ref{thm:ckbb-css} on three multi-logical measurements inside the compact zero-cusp Davis $120$-cell cover $M_{\mathrm{Davis}}\,\mathbb{Z}_5$ ($[[720, 176, 6]]_3$, initial check weights $w_X = w_Z = 12$) using minimal lifted cycles of weight $10$ ($w = 20$ for pairs, $w = 30$ for triples) at depth $L = 6$, alongside Theorem~\ref{thm:ckbb-noncss} on two disjoint $24$-qutrit self-dual non-CSS $[[24, 1, 8]]_3$ stabilizer blocks with Weyl-group $W(F_4)$ symmetry on the $24$-cell vertices ($n = 48$, $k = 2$, target $M = \bar{X}_A + \bar{X}_B$, $w = 16$) at depth $L = 8$.
 

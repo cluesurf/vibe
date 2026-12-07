@@ -41,6 +41,7 @@ with $4$ $\mathrm{SU}(2)_L$ doublets ($8$ doublet Weyl components, even for Witt
 All integer sums, bilinear checks over $a \ne b$, Haldane products~\eqref{eq:haldane-null}, and $16$-Weyl versus $15$-Weyl anomaly sums follow by finite decidable arithmetic. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
+\needspace{7\baselineskip}
 \subsection{Spectral Criteria}
 \label{subsec:spectral-criteria}
 
@@ -78,6 +79,7 @@ Rewriting $\omega - \Delta^2/\omega = (\omega^2 - \Delta^2)/\omega$ gives~\eqref
 
 Even when anomalies cancel, gapping all four chiral modes of $3\text{-}4\text{-}5\text{-}0$ requires both independent Wang--Wen operators $O_1$ and $O_2$. Dropping $O_2$ leaves an exact residual conservation law blocking complete gapping.
 
+\needspace{7\baselineskip}
 \begin{theorem}[Unbalanced Obstruction]
 \label{thm:unbalanced-obstruction}
 For the residual charge $Q_{\mathrm{extra}} = (1, 0, -1, 0)$ (measuring $N_0 - N_2$): (1)~$Q_{\mathrm{extra}} \cdot \ell_1 = 0$ whereas $Q_{\mathrm{extra}} \cdot \ell_2 = 4 \ne 0$, so turning on $O_1$ alone ($g_2 = 0$) leaves $Q_{\mathrm{extra}}$ strictly conserved, (2)~$\ell_1$ and $\ell_2$ are linearly independent over $\mathbb{Z}$ with leading $2 \times 2$ minor determinant $5 \ne 0$, and (3)~together $\{\ell_1, \ell_2\}$ span the full two-dimensional charge-neutral lattice $\{v \in \mathbb{Z}^4 : v \cdot q = 0,\; v \cdot q_{\mathrm{dual}} = 0\}$ via

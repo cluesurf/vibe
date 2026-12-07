@@ -1,8 +1,30 @@
 \section{Introduction}
 \label{sec:intro}
 
-Recovering four-dimensional general relativity and viable particle phenomenology from discrete quantum substrates requires crossing four coupled quantitative walls. At the microscopic scale, entanglement-equilibrium derivations of Einstein's equations~\cite{jacobson2016} rely on a local geometric modular Hamiltonian whose inverse temperature rises linearly away from a causal horizon~\cite{bisognano1975}, yet generic non-equilibrium circuits scramble information into nonlocal multi-body operators. At the simplicial scale, Lorentzian $SL(2,\mathbb{C})$ Engle--Pereira--Rovelli--Livine (EPRL) spin foams~\cite{engle2008,barrett2010} recover Regge calculus~\cite{regge1961} on pure-boost single-hinge slices, leaving $SU(2)$ rotation coupling and multi-hinge bulk curvature interference open. At the cosmological scale, LUX-ZEPLIN (LZ, 4.2 tonne-years)~\cite{aalbers2024lz} direct-detection limits eliminate elastic Dirac vector dark matter by many orders of magnitude, while hyperbolic warp-shell hierarchies expose severe radiative fine-tuning in vacuum energy unless constant shifts are sequestered. At the empirical boundary, both near-horizon spacetime structure and macroscopic bipartite information integration must survive direct calibration against archival gravitational-wave strain and public human electrophysiology, pairing gravitational and neural datasets as complementary falsifiability tests of discrete spacetime and composite-system integration models.
+Any discrete quantum substrate aiming to recover four-dimensional general relativity, viable particle cosmology, and macroscopic physical observables must pass four quantitative falsifiability walls. At the microscopic scale, entanglement-equilibrium derivations of Einstein's equations~\cite{jacobson2016} require a local geometric modular Hamiltonian whose inverse temperature rises linearly away from a causal horizon~\cite{bisognano1975}, yet generic unitary circuits scramble information into nonlocal multi-body operators. At the simplicial scale, Lorentzian $SL(2,\mathbb{C})$ Engle--Pereira--Rovelli--Livine (EPRL) spin foams~\cite{engle2008,barrett2010} recover Regge calculus~\cite{regge1961} on single-hinge pure-boost slices, leaving $SU(2)$ rotation coupling, shifted off-center saddles, and multi-hinge orientation interference open.
 
-This work addresses all four walls through ten grouped theorem statements certified by machine-checked proofs in Lean~4, paired with deterministic numerical solvers and archival public-data audits~\cite{pollard2026repo}. Formal algebraic, combinatorial, kinematic, and statistical proofs are kept strictly separate from numerical quadratures, Boltzmann integrations, and empirical measurements, with open boundaries stated explicitly throughout.
+At the cosmological scale, LUX-ZEPLIN (LZ) direct-detection limits~\cite{aalbers2024lz} rule out elastic Dirac dark matter by many orders of magnitude, while hyperbolic warp-shell hierarchies expose severe radiative fine-tuning in vacuum energy unless constant shifts are sequestered. At the empirical boundary, compact-object horizon structure and macroscopic bipartite information integration must be calibrated against public measurements rather than unanchored toy estimates. Although gravitational-wave astronomy and human electrophysiology are distinct experimental disciplines, auditing both regimes side by side places concrete null bounds and prospective detection thresholds on both the spacetime and composite-network sectors of a discrete framework.
 
-Section~\ref{sec:modular} separates the four regimes of modular Hamiltonian locality across scrambled qutrit circuits, Peschel Gaussian lattice vacua (including $3{+}1\mathrm{D}$ $D_3 \subset D_4$ scalar slabs), $F_4$ Weyl-group $W(F_4)$-covariant $[[24,1,8]]_3$ holographic stabilizer codes, and an interacting spin chain under block-spin coarse graining. Section~\ref{sec:spinfoams} releases all twelve $SU(2)^4$ Euler angles on the three-simplex complex $\Delta_3$ and constructs the minimal two-interior-hinge five-simplex complex $\Delta_4^{(2h)}$ with coupled dual-spin interference. Section~\ref{sec:dark} audits all three post-LZ-2024 dark-matter closure channels alongside the radiative tuning split between bulk-scalar localization and unimodular sequestering on $\{3,4,3,4\}$. Section~\ref{sec:obs} tests rotating Kerr echoes against live GW150914 strain and calibrates deep-sulcus intracranial electrophysiology and synthetic callosotomy regime discriminators against four OpenNeuro cohorts. Section~\ref{sec:open} collects the verification scope map and open problems.
+\begin{table}[tb]
+\centering
+\caption{Standalone orientation to discrete-substrate geometries and model scales used across the four boundary audits.}
+\label{tab:symbols}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}ll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbol & Value or structure & Physical role in this study \\
+\midrule
+$D_3 \subset D_4$ & $3\mathrm{D}$ face-centered cubic slab & Spatial slice of the $4\mathrm{D}$ root lattice $D_4$ used for relativistic scalar vacua \\
+$\{3,4,3,4\}$ & Hyperbolic $24$-cell honeycomb & Four-dimensional regular tiling (four $24$-cells per triangular ridge) \\
+$\lambda$ & $3 + 2\sqrt{2} = (1+\sqrt{2})^2$ & Per-shell hyperbolic warp factor on $\{3,4,3,4\}$; depth $k_{\mathrm{EW}} = 20$ \\
+$\gamma$ & Barbero--Immirzi parameter & Lorentzian EPRL coupling linking area spectra to Regge phase ($\gamma = 0$: BC) \\
+$M_{\mathrm{PS}}$ & $1.436 \times 10^{11}\,\mathrm{GeV}$ & Pati--Salam intermediate symmetry-breaking scale in bare doublet tests \\
+$\Delta(27)$ & Finite non-Abelian group & Discrete flavor symmetry stabilizing a sub-GeV three-component SIMP triplet \\
+$\mathbb{Z}_{18}$ ALP & Periodic shift symmetry & Ultralight axion-like field with $c_{a\gamma\gamma} = 8/3$ driving cosmic birefringence \\
+$a_{\mathrm{vol},1}$ & $2\sqrt{3\ln 3}\,\ell_{\mathrm{Pl}}$ & Discrete minimal proper horizon distance in the polar Rindler echo cavity \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+This paper evaluates all four boundaries through ten grouped theorems certified by machine-checked proofs in Lean~4, paired with deterministic numerical solvers and archival public-data audits~\cite{pollard2026repo}. Formal algebraic, combinatorial, kinematic, and statistical proofs are kept strictly separate from numerical quadratures, Boltzmann integrations, synthetic calibration ensembles, and empirical measurements. Table~\ref{tab:symbols} collects the geometric lattices and external physical scales invoked in later sections so that every calculation can be followed directly from first principles.

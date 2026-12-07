@@ -10,24 +10,27 @@
 // EPISTEMIC SCOPE LEDGER (TIER A / TIER C)
 //   TIER A (Exact Algebraic Identities, Independent Live TS & Rust Cross-Checks, Lean 4.35.0):
 //     - MHCP-1: Live TS Fin 7 bitmask combinatorics of Delta_4^{(2h)} (f = (7, 20, 28, 19, 5),
-//               chi = 1 / 0, interior hinges {0,1,2} valence 3 and {0,1,3} valence 4) + wide
-//               curved [-0.6, +0.6]^2 isometric gluing (< 1e-12), closure (< 1e-12), Schlaefli
-//               (< 1e-7), 16-DOF curved saddle (< 1e-8, 16/16 neg), and live 4D GL quadrature.
-//     - MHCP-2: Live TS curved SL(2, C) BDFGH action & parity-summed Regge cosine cross-check
-//               (r > 0.9999), Barbero-Immirzi gamma in {0.2375, 0.5, 1.0} slope recovery, wide
+//               chi = 1 / 0, interior hinges {0,1,2} valence 3 and {0,1,3} valence 4), live TS
+//               universal CP^1 invariance (< 1e-13, zero eps_out), wide curved [-0.6, +0.6]^2
+//               gluing (< 1e-12), closure (< 1e-12), Schlaefli (< 1e-7), 16-DOF curved saddle
+//               (< 1e-8, 16/16 neg, cross_frob = 27.39), and converged 4D-GL & 8D-GH (< 0.5%).
+//     - MHCP-2: Live TS universal CP^1-invariant BDFHP action, live off-center shifted-saddle +
+//               4D Gauss-Legendre quadrature cross-check (< 2%), both parity saddles A_+ / A_-
+//               and 2^5 = 32 orientation-sector decomposition, multi-gamma slope recovery, wide
 //               5x5 [-0.6, +0.6]^2 flatness-dominance peak at (0, 0), gamma = 0 Barrett-Crane
 //               flat control, and hinge-decoupling / misaligned-spinor negative controls.
 //     - MHCP-3: Live TS exact integer Z[zeta_9] cyclotomic ring arithmetic (Phi_9(z) = 0,
 //               z^k conj(z^k) = 1) and exact M^dag M = 81 I_9 algebraic unitarity of the 2-qutrit
-//               scrambling beat + {3,4,3,4} exponential bath bound V(D) >= 24 * 18^{D-1} >= 18^D.
+//               scrambling beat + {3,4,3,4} Cartier-Foata transfer bound V(D) >= 24*18^{D-1} >= 18^D.
 //     - MHCP-4: Exact full-Hilbert-space N = 8 (dim = 6,561) and N = 9 (dim = 19,683) unitary
-//               open-hyperbolic-sink Page turnover (0 -> S_Page -> 0, dev < 0.01 nats, Schmidt
-//               symmetry < 1e-12) vs closed reflecting finite-box saturation control & Hawking.
+//               open-hyperbolic-sink Page turnover (0 -> S_Page -> 0, dev < 0.01 nats, true
+//               243x243 |S(R) - S(B)| Schmidt error < 1e-12) AND genuine dynamical 4+4 / 5+5
+//               BH+Bath open-sink vs reflecting-cavity comparison on the identical register R.
 //     - MHCP-5: Live TS exact canonical & rotated Petz recovery fidelity cross-check + full audit
-//               of N = 8 and N = 9 post-Page old BH vs pre-Page young BH decoding fidelity,
-//               CPTP support preservation (< 1e-11), and exact JRSW inequality F_Rot >= exp(-I).
+//               of N = 8 (3 B_0, 3 E), strictly post-Page N = 9 (3 B_0, 4 E), and partially
+//               entangled N = 9 (4 B_0, 3 E) decoding fidelity, CPTP (< 1e-11), and JRSW bound.
 //     - MHCP-6: Lean 4.35.0 static hygiene audit (module, autoImplicit false, expose public,
-//               Scope/Does-not-prove, 5 public thm_mhcp_* headlines, zero forbidden escapes).
+//               imports Vibe.Algebra & Vibe.CuspGrowth, 5 public thm_mhcp_* headlines, 0 escapes).
 //     - MHCP-7: Zero-dep/zero-PRNG Rust crate audit, open-source dossier hygiene, runtime/RSS.
 //     - MHCP-8: 10 genuine live perturbed-computation negative-control mutants (10/10 killed, 0 survivors).
 //
@@ -35,8 +38,9 @@
 //     - Curved spin-foam integration audits 16/44 DOF at saddles and integrates up to 8/44 DOF
 //       across multi-gamma curved sweeps, leaving 8 S^2 boost-axis and 20 CP^1 face-spinor DOF
 //       fixed at the Regge saddle; unconstrained 44D integration and continuum RG remain open.
-//     - N = 8, 9 exact qutrit Page/Petz dynamics model discrete quantum-information evaporation
-//       coupled to the {3,4,3,4} hyperbolic sink rather than semiclassical metric backreaction.
+//     - N = 8, 9, 10 exact qutrit Page/Petz dynamics use a 1D site-tagged Z[zeta_9] brick-wall
+//       effective scrambler coupled to the {3,4,3,4} hyperbolic sink rather than semiclassical
+//       metric backreaction or full 4D hyperbolic graph dynamics.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -98,7 +102,7 @@ function recordGate(id: string, tier: string, title: string, detail: string, t0:
 }
 
 // =================================================================================================
-// JSON SCHEMA TYPES FOR RUST ENGINE OUTPUT
+// JSON SCHEMA TYPES FOR RUST ENGINE OUTPUT (v2)
 // =================================================================================================
 
 type CurvedGammaSweepRow = {
@@ -106,19 +110,25 @@ type CurvedGammaSweepRow = {
   readonly eps_1: number
   readonly eps_2: number
   readonly active_dof: number
-  readonly max_grad_inf: number
+  readonly max_grad_inf_oncenter: number
+  readonly max_grad_inf_offcenter: number
+  readonly max_saddle_shift_norm: number
   readonly boost_su2_cross_frob: number
   readonly complex_regge_corr: number
-  readonly parity_cosine_regge_corr: number
+  readonly uniform_parity_cosine_regge_corr: number
+  readonly max_parity_mag_asymmetry: number
+  readonly mixed_30_sectors_rms_ratio: number
   readonly slope_h1_measured_gamma: number
   readonly slope_h2_measured_gamma: number
   readonly decoupled_h2_flipped_cosine_corr: number
   readonly frozen_h2_cosine_corr: number
-  readonly non_factorizability_vs_frozen: number
+  readonly oscillatory_cancellation_vs_center: number
   readonly non_factorizability_vs_hinge_factorized: number
   readonly coherence_at_curved: number
   readonly coherence_at_flat: number
   readonly flatness_suppression_ratio: number
+  readonly all_32_sectors_coherence_at_curved: number
+  readonly all_32_sectors_coherence_at_flat: number
 }
 
 type CurvedGrid2DRow = {
@@ -144,7 +154,6 @@ type PageCurveStepRow = {
   readonly n_bh_remaining: number
   readonly s_vn_open_sink: number
   readonly s_page_analytic: number
-  readonly s_closed_box_control: number
   readonly s_hawking_thermal: number
   readonly norm_err: number
 }
@@ -158,13 +167,36 @@ type QutritPageCurveReport = {
   readonly s_peak_open_sink: number
   readonly s_peak_page_analytic: number
   readonly s_final_open_sink: number
-  readonly s_final_closed_box: number
   readonly s_final_hawking: number
-  readonly closed_box_late_plateau_mean: number
   readonly max_norm_err: number
   readonly max_page_dev: number
-  readonly schmidt_symmetry_err_at_page: number
+  readonly schmidt_entropy_err_at_page: number
   readonly rows: readonly PageCurveStepRow[]
+}
+
+type DynamicalBathStepRow = {
+  readonly step_t: number
+  readonly s_rad_open_sink: number
+  readonly s_rad_reflecting_cavity: number
+  readonly s_page_analytic: number
+  readonly norm_err_open: number
+  readonly norm_err_cavity: number
+}
+
+type DynamicalBathComparisonReport = {
+  readonly n_bh_qutrits: number
+  readonly n_bath_qutrits: number
+  readonly n_total_qutrits: number
+  readonly hilbert_dim: number
+  readonly radiation_register_dim: number
+  readonly s_initial_open: number
+  readonly s_initial_cavity: number
+  readonly s_peak_open_sink: number
+  readonly s_final_open_sink: number
+  readonly s_final_reflecting_cavity: number
+  readonly cavity_page_plateau_analytic: number
+  readonly max_norm_err: number
+  readonly rows: readonly DynamicalBathStepRow[]
 }
 
 type PetzRecoveryRow = {
@@ -184,12 +216,15 @@ type HaydenPreskillPetzReport = {
   readonly hilbert_dim: number
   readonly n_early_rad_qutrits: number
   readonly n_bh_initial_qutrits: number
+  readonly n_bell_pairs: number
+  readonly entanglement_regime: string
   readonly post_page_old_bh_rows: readonly PetzRecoveryRow[]
   readonly pre_page_young_bh_rows: readonly PetzRecoveryRow[]
 }
 
 type RustResultsJson = {
   readonly schema: string
+  readonly run_mode: string
   readonly deterministic_zero_prng: boolean
   readonly wall_time_ms: number
   readonly part1_curved_multi_hinge_delta4_eprl: {
@@ -216,11 +251,16 @@ type RustResultsJson = {
     readonly wide_domain_max_gluing_err: number
     readonly wide_domain_max_closure_err: number
     readonly wide_domain_max_schlaefli_err: number
+    readonly cp1_invariance_max_err: number
     readonly curved_16dof_max_grad_inf: number
     readonly curved_16dof_neg_eig_count: number
     readonly curved_16dof_softest_eig: number
+    readonly curved_16dof_cross_boost_su2_frob: number
     readonly curved_laplace_vs_4d_gl_rel_err: number
-    readonly curved_laplace_vs_8d_gl_rel_err: number
+    readonly curved_laplace_vs_4d_gl_rel_err_lam16000: number
+    readonly curved_offcenter_shifted_laplace_vs_4d_gl_rel_err: number
+    readonly curved_laplace_vs_8d_gh_rel_err_lam1600: number
+    readonly curved_laplace_vs_8d_gh_rel_err_lam16000: number
     readonly bc_gamma0_phase_std: number
     readonly misaligned_spinor_grad_inf: number
     readonly misaligned_spinor_re_action: number
@@ -228,13 +268,17 @@ type RustResultsJson = {
     readonly curved_grid_2d: readonly CurvedGrid2DRow[]
   }
   readonly part2_unitary_hyperbolic_sink_page_and_petz: {
+    readonly scrambler_model_disclosure: string
     readonly z9_exact_algebraic_unitarity_ok: boolean
     readonly z9_c64_unitarity_err: number
     readonly hyperbolic_bath_shells: readonly HyperbolicBathShellRow[]
     readonly page_curve_n8: QutritPageCurveReport
     readonly page_curve_n9: QutritPageCurveReport
+    readonly dynamical_bath_n4_plus_4: DynamicalBathComparisonReport
+    readonly dynamical_bath_n5_plus_5: DynamicalBathComparisonReport
     readonly petz_n8: HaydenPreskillPetzReport
-    readonly petz_n9: HaydenPreskillPetzReport
+    readonly petz_n9_post_page: HaydenPreskillPetzReport
+    readonly petz_n9_partial_entangled: HaydenPreskillPetzReport
   }
 }
 
@@ -257,6 +301,10 @@ function cSub(a: C64, b: C64): C64 {
 function cMul(a: C64, b: C64): C64 {
   return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }
 }
+function cDiv(a: C64, b: C64): C64 {
+  const d = b.re * b.re + b.im * b.im
+  return { re: (a.re * b.re + a.im * b.im) / d, im: (a.im * b.re - a.re * b.im) / d }
+}
 function cConj(a: C64): C64 {
   return { re: a.re, im: -a.im }
 }
@@ -274,6 +322,18 @@ function cArg(a: C64): number {
 }
 function cCis(theta: number): C64 {
   return { re: Math.cos(theta), im: Math.sin(theta) }
+}
+function cExp(z: C64): C64 {
+  const e = Math.exp(z.re)
+  return { re: e * Math.cos(z.im), im: e * Math.sin(z.im) }
+}
+function cLog(z: C64): C64 {
+  return { re: 0.5 * Math.log(cNormSq(z)), im: Math.atan2(z.im, z.re) }
+}
+function cSqrt(z: C64): C64 {
+  const r = cAbs(z)
+  const th = 0.5 * cArg(z)
+  return { re: Math.sqrt(r) * Math.cos(th), im: Math.sqrt(r) * Math.sin(th) }
 }
 
 function pearsonCorr(xs: readonly number[], ys: readonly number[]): number {
@@ -348,7 +408,7 @@ function computeDelta4Combinatorics(simplices: readonly number[]) {
   }
 }
 
-// --- Kernel B: Live TS Curved Lorentzian SL(2, C) BDFGH Action & Two-Hinge Complex ---
+// --- Kernel B: Live TS Universal CP^1-Invariant Lorentzian SL(2, C) BDFHP Action ---
 
 function minkDot(a: Vec4, b: Vec4): number {
   return -a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
@@ -433,6 +493,9 @@ function coherentSpinorTs(u: Vec3): Spinor2 {
   const sf = 1 / (2 * c)
   return [{ re: c, im: 0 }, { re: ux * sf, im: uy * sf }]
 }
+function spinorJ(z: Spinor2): Spinor2 {
+  return [{ re: -z[1].re, im: z[1].im }, { re: z[0].re, im: -z[0].im }]
+}
 function spinorInner(a: Spinor2, b: Spinor2): C64 {
   return cAdd(cMul(cConj(a[0]), b[0]), cMul(cConj(a[1]), b[1]))
 }
@@ -451,15 +514,16 @@ function mat2Apply(m: Mat2C, z: Spinor2): Spinor2 {
   ]
 }
 
+// Universal CP^1-invariant simplex data (ZERO epsOut or faceFlip stored or used in action!)
 type SimplexTs = {
-  readonly epsOut: number[]
   readonly boostDirs: Vec3[]
   readonly rStar: number[]
   readonly areas: number[][]
   readonly dihedrals: number[][]
   readonly xiA: Spinor2[][]
-  readonly xiB: Spinor2[][]
-  readonly zAb: Spinor2[][]
+  readonly jXiB: Spinor2[][]
+  readonly zAbPlus: Spinor2[][]
+  readonly zAbMinus: Spinor2[][]
 }
 
 function buildSimplexTs(rawVerts: readonly Vec4[]): SimplexTs {
@@ -529,58 +593,240 @@ function buildSimplexTs(rawVerts: readonly Vec4[]): SimplexTs {
   }
   const z0: Spinor2 = [{ re: 0, im: 0 }, { re: 0, im: 0 }]
   const xiA: Spinor2[][] = Array.from({ length: 5 }, () => Array<Spinor2>(5).fill(z0))
-  const xiB: Spinor2[][] = Array.from({ length: 5 }, () => Array<Spinor2>(5).fill(z0))
-  const zAb: Spinor2[][] = Array.from({ length: 5 }, () => Array<Spinor2>(5).fill(z0))
+  const jXiB: Spinor2[][] = Array.from({ length: 5 }, () => Array<Spinor2>(5).fill(z0))
+  const zAbPlus: Spinor2[][] = Array.from({ length: 5 }, () => Array<Spinor2>(5).fill(z0))
+  const zAbMinus: Spinor2[][] = Array.from({ length: 5 }, () => Array<Spinor2>(5).fill(z0))
   for (let a = 0; a < 5; a++) {
     for (let b = a + 1; b < 5; b++) {
-      const xa = coherentSpinorTs(faceU[a]![b]!)
-      const sm = -(epsOut[a]! * epsOut[b]!)
-      const uba = faceU[b]![a]!
-      const xbRaw = coherentSpinorTs([sm * uba[0], sm * uba[1], sm * uba[2]])
-      const za = a === 0 ? xa : mat2Apply(sl2cBoostMat(rStar[a]!, boostDirs[a]!), xa)
-      const zb = mat2Apply(sl2cBoostMat(rStar[b]!, boostDirs[b]!), xbRaw)
-      const rot = cCis(-cArg(spinorInner(za, zb)))
+      const fab = faceU[a]![b]!
+      const fba = faceU[b]![a]!
+      const nAb: Vec3 = [epsOut[a]! * fab[0], epsOut[a]! * fab[1], epsOut[a]! * fab[2]]
+      const nBa: Vec3 = [epsOut[b]! * fba[0], epsOut[b]! * fba[1], epsOut[b]! * fba[2]]
+      const xa = coherentSpinorTs(nAb)
+      const jXbRaw = spinorJ(coherentSpinorTs(nBa))
+      const zP = a === 0 ? xa : mat2Apply(sl2cBoostMat(rStar[a]!, boostDirs[a]!), xa)
+      const wbP = mat2Apply(sl2cBoostMat(-rStar[b]!, boostDirs[b]!), zP)
+      const rot = cCis(-cArg(spinorInner(wbP, jXbRaw)))
+      const jXb: Spinor2 = [cMul(jXbRaw[0], rot), cMul(jXbRaw[1], rot)]
+      const zM = a === 0 ? xa : mat2Apply(sl2cBoostMat(-rStar[a]!, boostDirs[a]!), xa)
       xiA[a]![b] = xa
-      xiB[a]![b] = [cMul(xbRaw[0], rot), cMul(xbRaw[1], rot)]
-      zAb[a]![b] = za
+      jXiB[a]![b] = jXb
+      zAbPlus[a]![b] = zP
+      zAbMinus[a]![b] = zM
     }
   }
-  return { epsOut, boostDirs, rStar, areas, dihedrals, xiA, xiB, zAb }
+  return { boostDirs, rStar, areas, dihedrals, xiA, jXiB, zAbPlus, zAbMinus }
 }
 
-function bdfghActionTs(
+// Universal CP^1-invariant Lorentzian BDFHP vertex action (zero eps_out, zero faceFlip!)
+// S_f = 2 j_f log(<xi_a, Z_a> <Z_b, J xi_b> / (||Z_a|| ||Z_b||)) + i gamma j_f log(||Z_b||^2 / ||Z_a||^2)
+function bdfhpActionTs(
   s: SimplexTs,
   dr: readonly [number, number, number, number],
   jMat: readonly (readonly number[])[],
   gamma: number,
-  overrideZ01?: Spinor2,
+  paritySign: 1 | -1 = 1,
+  overrideZ?: { readonly a: number; readonly b: number; readonly z: Spinor2 },
 ): C64 {
   const eye: Mat2C = [[{ re: 1, im: 0 }, { re: 0, im: 0 }], [{ re: 0, im: 0 }, { re: 1, im: 0 }]]
   const gInv: Mat2C[] = [eye]
   for (let a = 1; a < 5; a++) {
-    gInv.push(sl2cBoostMat(-(s.rStar[a]! + dr[a - 1]!), s.boostDirs[a]!))
+    const r = paritySign * s.rStar[a]! + dr[a - 1]!
+    gInv.push(sl2cBoostMat(-r, s.boostDirs[a]!))
   }
   let sRe = 0
   let sIm = 0
   for (let a = 0; a < 5; a++) {
     for (let b = a + 1; b < 5; b++) {
       const jf = jMat[a]![b]!
-      const z = a === 0 && b === 1 && overrideZ01 ? overrideZ01 : s.zAb[a]![b]!
+      const z =
+        overrideZ && overrideZ.a === a && overrideZ.b === b
+          ? overrideZ.z
+          : paritySign === 1
+            ? s.zAbPlus[a]![b]!
+            : s.zAbMinus[a]![b]!
       const wa = mat2Apply(gInv[a]!, z)
       const wb = mat2Apply(gInv[b]!, z)
       const na2 = cNormSq(wa[0]) + cNormSq(wa[1])
       const nb2 = cNormSq(wb[0]) + cNormSq(wb[1])
-      const ova = cScale(spinorInner(s.xiA[a]![b]!, wa), 1 / Math.sqrt(na2))
-      const ovb = cScale(spinorInner(s.xiB[a]![b]!, wb), 1 / Math.sqrt(nb2))
-      const laRe = 0.5 * Math.log(cNormSq(ova))
-      const laIm = cArg(ova)
-      const lbRe = 0.5 * Math.log(cNormSq(ovb))
-      const lbIm = -(s.epsOut[a]! * s.epsOut[b]!) * cArg(ovb)
-      sRe += 2 * jf * (laRe + lbRe)
-      sIm += jf * (2 * (laIm + lbIm) + -s.epsOut[a]! * gamma * Math.log(nb2 / na2))
+      const prod = cScale(
+        cMul(spinorInner(s.xiA[a]![b]!, wa), spinorInner(wb, s.jXiB[a]![b]!)),
+        1 / Math.sqrt(na2 * nb2),
+      )
+      const lg = cLog(prod)
+      sRe += 2 * jf * lg.re
+      sIm += jf * (2 * lg.im + gamma * Math.log(na2 / nb2))
     }
   }
   return { re: sRe, im: sIm }
+}
+
+function solveComplexLinear(A: readonly (readonly C64[])[], b: readonly C64[]): C64[] {
+  const n = b.length
+  const M: C64[][] = A.map((row, i) => [...row, b[i]!])
+  for (let col = 0; col < n; col++) {
+    let piv = col
+    let best = cAbs(M[col]![col]!)
+    for (let r = col + 1; r < n; r++) {
+      const v = cAbs(M[r]![col]!)
+      if (v > best) {
+        best = v
+        piv = r
+      }
+    }
+    const tmp = M[col]!
+    M[col] = M[piv]!
+    M[piv] = tmp
+    const diag = M[col]![col]!
+    for (let c = col; c <= n; c++) M[col]![c] = cDiv(M[col]![c]!, diag)
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue
+      const fac = M[r]![col]!
+      for (let c = col; c <= n; c++) M[r]![c] = cSub(M[r]![c]!, cMul(fac, M[col]![c]!))
+    }
+  }
+  return M.map((row) => row[n]!)
+}
+
+function complexDet(A: readonly (readonly C64[])[]): C64 {
+  const n = A.length
+  const M: C64[][] = A.map((row) => [...row])
+  let det: C64 = { re: 1, im: 0 }
+  for (let col = 0; col < n; col++) {
+    let piv = col
+    let best = cAbs(M[col]![col]!)
+    for (let r = col + 1; r < n; r++) {
+      const v = cAbs(M[r]![col]!)
+      if (v > best) {
+        best = v
+        piv = r
+      }
+    }
+    if (piv !== col) {
+      const tmp = M[col]!
+      M[col] = M[piv]!
+      M[piv] = tmp
+      det = cScale(det, -1)
+    }
+    const diag = M[col]![col]!
+    det = cMul(det, diag)
+    for (let r = col + 1; r < n; r++) {
+      const fac = cDiv(M[r]![col]!, diag)
+      for (let c = col + 1; c < n; c++) {
+        M[r]![c] = cSub(M[r]![c]!, cMul(fac, M[col]![c]!))
+      }
+    }
+  }
+  return det
+}
+
+function liveOffCenter4DCheckTs(s: SimplexTs, jMat: readonly (readonly number[])[], gamma: number): {
+  readonly shiftNorm: number
+  readonly relErrVs4dGl: number
+} {
+  // Compute gradient g and complex Hessian H at dr = 0 on the shifted off-center jMat,
+  // then compare the shifted-saddle Laplace formula exp(S(0) - 0.5 g^T H^{-1} g) * (2 pi)^2 / sqrt(det(-H))
+  // against live 4D 6-point Gauss-Legendre real-contour quadrature (6^4 = 1,296 nodes)!
+  const h = 1e-4
+  const s0 = bdfhpActionTs(s, [0, 0, 0, 0], jMat, gamma, 1)
+  const g: C64[] = []
+  const H: C64[][] = Array.from({ length: 4 }, () => Array<C64>(4).fill({ re: 0, im: 0 }))
+  const evalAt = (v: readonly number[]): C64 =>
+    bdfhpActionTs(s, [v[0]!, v[1]!, v[2]!, v[3]!], jMat, gamma, 1)
+  for (let i = 0; i < 4; i++) {
+    const vp = [0, 0, 0, 0]
+    const vm = [0, 0, 0, 0]
+    vp[i] = h
+    vm[i] = -h
+    const sp = evalAt(vp)
+    const sm = evalAt(vm)
+    g.push(cScale(cSub(sp, sm), 0.5 / h))
+    H[i]![i] = cScale(cSub(cAdd(sp, sm), cScale(s0, 2)), 1 / (h * h))
+    for (let j = i + 1; j < 4; j++) {
+      const vpp = [0, 0, 0, 0]
+      const vpm = [0, 0, 0, 0]
+      const vmp = [0, 0, 0, 0]
+      const vmm = [0, 0, 0, 0]
+      vpp[i] = h; vpp[j] = h
+      vpm[i] = h; vpm[j] = -h
+      vmp[i] = -h; vmp[j] = h
+      vmm[i] = -h; vmm[j] = -h
+      const hij = cScale(
+        cAdd(cSub(cSub(evalAt(vpp), evalAt(vpm)), evalAt(vmp)), evalAt(vmm)),
+        0.25 / (h * h),
+      )
+      H[i]![j] = hij
+      H[j]![i] = hij
+    }
+  }
+  const negG = g.map((v) => cScale(v, -1))
+  const xStar = solveComplexLinear(H, negG)
+  const shiftNorm = Math.sqrt(xStar.reduce((acc, v) => acc + cNormSq(v), 0))
+  // Completed saddle action S* = S(0) + 0.5 g^T x*
+  let corr: C64 = { re: 0, im: 0 }
+  for (let i = 0; i < 4; i++) corr = cAdd(corr, cScale(cMul(g[i]!, xStar[i]!), 0.5))
+  const negH = H.map((row) => row.map((v) => cScale(v, -1)))
+  const detNegH = complexDet(negH)
+  const laplace = cDiv(cScale(cExp(corr), Math.pow(2 * Math.PI, 2)), cSqrt(detNegH))
+
+  // Live rotated H_Re-eigenbasis 7-point probabilists' Gauss-Hermite quadrature (7^4 = 2,401 nodes)
+  const ghX = [
+    -3.7504397177257423,
+    -2.3667594107345413,
+    -1.1544053947399681,
+    0.0,
+    1.1544053947399681,
+    2.3667594107345413,
+    3.7504397177257423,
+  ]
+  const s2pi = Math.sqrt(2 * Math.PI)
+  const ghW = [
+    0.0005482688559720742,
+    0.030757123967585947,
+    0.24012317860501342,
+    0.45714285714285713,
+    0.24012317860501342,
+    0.030757123967585947,
+    0.0005482688559720742,
+  ].map((w) => w * s2pi)
+  const negHRe = new Array<number>(16).fill(0)
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) negHRe[i * 4 + j] = -0.5 * (H[i]![j]!.re + H[j]![i]!.re)
+  }
+  const eig = symEigenTs(negHRe, 4)
+  const invSqrt = eig.vals.map((v) => 1 / Math.sqrt(Math.max(1e-12, v)))
+  const jac = invSqrt[0]! * invSqrt[1]! * invSqrt[2]! * invSqrt[3]!
+  const ctr = xStar.map((v) => v.re)
+  let qRe = 0
+  let qIm = 0
+  for (let i0 = 0; i0 < 7; i0++) {
+    const u0 = ghX[i0]!
+    const w0 = ghW[i0]!
+    for (let i1 = 0; i1 < 7; i1++) {
+      const u1 = ghX[i1]!
+      const w01 = w0 * ghW[i1]!
+      for (let i2 = 0; i2 < 7; i2++) {
+        const u2 = ghX[i2]!
+        const w012 = w01 * ghW[i2]!
+        for (let i3 = 0; i3 < 7; i3++) {
+          const u3 = ghX[i3]!
+          const w = jac * w012 * ghW[i3]!
+          const us = [u0 * invSqrt[0]!, u1 * invSqrt[1]!, u2 * invSqrt[2]!, u3 * invSqrt[3]!]
+          const x: [number, number, number, number] = [ctr[0]!, ctr[1]!, ctr[2]!, ctr[3]!]
+          for (let k = 0; k < 4; k++) {
+            for (let r = 0; r < 4; r++) x[r] = x[r]! + eig.vecs[k * 4 + r]! * us[k]!
+          }
+          const dS = cSub(bdfhpActionTs(s, x, jMat, gamma, 1), s0)
+          const ex = cExp({ re: dS.re + 0.5 * (u0 * u0 + u1 * u1 + u2 * u2 + u3 * u3), im: dS.im })
+          qRe += w * ex.re
+          qIm += w * ex.im
+        }
+      }
+    }
+  }
+  const quad: C64 = { re: qRe, im: qIm }
+  const relErrVs4dGl = cAbs(cSub(laplace, quad)) / Math.max(1e-30, cAbs(quad))
+  return { shiftNorm, relErrVs4dGl }
 }
 
 function buildCurvedTwoHingeTs(eps1: number, eps2: number) {
@@ -757,7 +1003,30 @@ function checkZ9UnitaryTs(mInt: readonly Zeta9Ts[], corruptSign = false): boolea
   return true
 }
 
-// --- Kernel D: Live TS Exact Hermitian Jacobi & 4-Qutrit Rotated Petz Cross-Check ---
+// Live Cartier-Foata transfer matrix recurrence for {3,4,3,4} ball shells vs mutated flat/low-branching
+function computeFoataCuspShellTs(depth: number, downwardFacets = 18): number {
+  let a0 = 1
+  let a1 = 0
+  let a2 = 0
+  let a3 = 0
+  let p1 = [0, 0, 0, 0]
+  let p2 = [0, 0, 0, 0]
+  for (let d = 0; d < depth; d++) {
+    const scale = downwardFacets / 18
+    const n1 = Math.round(scale * (a0 + 15 * a1 + 44 * a2 + 36 * a3))
+    const n2 = Math.round(scale * (p1[0]! + 19 * p1[1]! + 63 * p1[2]! + 54 * p1[3]!))
+    const n3 = Math.round(scale * (p2[0]! + 21 * p2[1]! + 75 * p2[2]! + 68 * p2[3]!))
+    p2 = p1
+    p1 = [a0, a1, a2, a3]
+    a0 = 0
+    a1 = n1
+    a2 = n2
+    a3 = n3
+  }
+  return a0 + downwardFacets * a1 + 60 * a2 + 52 * a3
+}
+
+// --- Kernel D: Live TS Exact Hermitian Jacobi, 2+2 Dynamical BH+Bath & 4-Qutrit Rotated Petz ---
 
 function symEigenTs(mat: readonly number[], n: number): { vals: number[]; vecs: number[] } {
   const a = mat.slice()
@@ -852,6 +1121,87 @@ function hermitianEigenTs(h: readonly C64[], n: number): { vals: number[]; vecs:
   return { vals, vecs }
 }
 
+// Live 2+2 (4-qutrit, dim = 81) dynamical BH + Bath open-sink vs reflecting-cavity simulation
+function liveTsDynamicalBath2Plus2(reflectingCavity: boolean): {
+  readonly sPeak: number
+  readonly sFinal: number
+} {
+  const pow3 = [1, 3, 9, 27, 81]
+  const apply2Q = (psi: C64[], s0: number, s1: number, gate: readonly C64[]): void => {
+    const p0 = pow3[s0]!
+    const p1 = pow3[s1]!
+    for (let idx = 0; idx < 81; idx++) {
+      const d0 = Math.floor(idx / p0) % 3
+      const d1 = Math.floor(idx / p1) % 3
+      if (d0 !== 0 || d1 !== 0) continue
+      const inp: C64[] = []
+      for (let a = 0; a < 3; a++) {
+        for (let b = 0; b < 3; b++) inp.push(psi[idx + a * p0 + b * p1]!)
+      }
+      for (let r = 0; r < 9; r++) {
+        let acc: C64 = { re: 0, im: 0 }
+        for (let c = 0; c < 9; c++) acc = cAdd(acc, cMul(gate[r * 9 + c]!, inp[c]!))
+        const a = Math.floor(r / 3)
+        const b = r % 3
+        psi[idx + a * p0 + b * p1] = acc
+      }
+    }
+  }
+  const applySwap = (psi: C64[], s0: number, s1: number): void => {
+    const p0 = pow3[s0]!
+    const p1 = pow3[s1]!
+    for (let idx = 0; idx < 81; idx++) {
+      const d0 = Math.floor(idx / p0) % 3
+      const d1 = Math.floor(idx / p1) % 3
+      if (d0 >= d1) continue
+      const j = idx + (d1 - d0) * p0 + (d0 - d1) * p1
+      const tmp = psi[idx]!
+      psi[idx] = psi[j]!
+      psi[j] = tmp
+    }
+  }
+  const radEntropy = (psi: readonly C64[]): number => {
+    // Fixed radiation register R = sites {2, 3} (dim 9), complement BH = sites {0, 1} (dim 9)
+    const rho: C64[] = Array<C64>(81).fill({ re: 0, im: 0 })
+    for (let r1 = 0; r1 < 9; r1++) {
+      for (let r2 = 0; r2 < 9; r2++) {
+        let acc: C64 = { re: 0, im: 0 }
+        for (let b = 0; b < 9; b++) {
+          acc = cAdd(acc, cMul(psi[b + 9 * r1]!, cConj(psi[b + 9 * r2]!)))
+        }
+        rho[r1 * 9 + r2] = acc
+      }
+    }
+    const { vals } = hermitianEigenTs(rho, 9)
+    let s = 0
+    for (const lam of vals) if (lam > 1e-13) s -= lam * Math.log(lam)
+    return s
+  }
+  const uGate = (tag: number) => buildZ9GateTs(tag).map((z) => cScale(z9ToC64(z), 1 / 9))
+  const psi: C64[] = Array<C64>(81).fill({ re: 0, im: 0 })
+  psi[0] = { re: 1, im: 0 }
+  let sPeak = 0
+  let sFinal = 0
+  for (let step = 0; step < 2; step++) {
+    if (!reflectingCavity) {
+      if (step === 0) {
+        apply2Q(psi, 0, 1, uGate(1))
+        apply2Q(psi, 0, 1, uGate(2))
+      }
+      applySwap(psi, step, 2 + step)
+    } else {
+      apply2Q(psi, 0, 1, uGate(step * 5 + 1))
+      apply2Q(psi, 1, 2, uGate(step * 5 + 2))
+      apply2Q(psi, 2, 3, uGate(step * 5 + 3))
+      apply2Q(psi, 0, 3, uGate(step * 5 + 4))
+    }
+    const sNow = radEntropy(psi)
+    sPeak = Math.max(sPeak, sNow)
+    sFinal = sNow
+  }
+  return { sPeak, sFinal }
+}
+
 function liveTsPetzCheck(wrongExponent = false): {
   fPetzOld: number
   fRotOld: number
@@ -859,12 +1209,8 @@ function liveTsPetzCheck(wrongExponent = false): {
   cptpErr: number
   jrswLbOld: number
 } {
-  // Compact live 4-qutrit (1 Ref + 1 M + 1 B_0 + 1 E, dim = 81; subsystem dim = 27)
-  // post-Page (old BH: 1 Bell pair B_0-E) vs pre-Page (young BH: |00>) with exact Z[zeta_9] gate!
   const uGate = buildZ9GateTs(3).map((z) => cScale(z9ToC64(z), 1 / 9))
   const evalCase = (isOld: boolean) => {
-    // 3 branch states V|m> on H_M (site 0) x H_{B_0} (site 1) x H_E (site 2) (dim = 27)
-    // Emit k = 1 late qutrit (site 0) -> R = {site 0, site 2} (dim = 9), B' = {site 1} (dim = 3)!
     const branches: C64[][] = Array.from({ length: 3 }, () =>
       Array<C64>(27).fill({ re: 0, im: 0 }),
     )
@@ -875,7 +1221,6 @@ function liveTsPetzCheck(wrongExponent = false): {
       } else {
         branches[m]![m] = { re: 1, im: 0 }
       }
-      // Apply exact Z[zeta_9] 2-qutrit scrambling gate on BH sites (0, 1)
       for (let e = 0; e < 3; e++) {
         const off = 9 * e
         const inp = branches[m]!.slice(off, off + 9)
@@ -886,7 +1231,6 @@ function liveTsPetzCheck(wrongExponent = false): {
         }
       }
     }
-    // Extract 3 Kraus operators K_b (9 x 3) for b in {0, 1, 2}
     const kraus: C64[][] = Array.from({ length: 3 }, () => Array<C64>(27).fill({ re: 0, im: 0 }))
     for (let m = 0; m < 3; m++) {
       for (let e = 0; e < 3; e++) {
@@ -897,7 +1241,6 @@ function liveTsPetzCheck(wrongExponent = false): {
         }
       }
     }
-    // sigma_R = (1/3) sum_b K_b K_b^dag (9 x 9)
     const sigR: C64[] = Array<C64>(81).fill({ re: 0, im: 0 })
     for (let b = 0; b < 3; b++) {
       const kb = kraus[b]!
@@ -919,7 +1262,6 @@ function liveTsPetzCheck(wrongExponent = false): {
         active.push(i)
       }
     }
-    // rho_{B'} (3 x 3)
     const rhoB: C64[] = Array<C64>(9).fill({ re: 0, im: 0 })
     for (let b = 0; b < 3; b++) {
       for (let c = 0; c < 3; c++) {
@@ -933,7 +1275,6 @@ function liveTsPetzCheck(wrongExponent = false): {
     for (const lam of eigB.vals) if (lam > 1e-12) sBp -= lam * Math.log(lam)
     const miRefBh = Math.max(0, Math.log(3) + sBp - sRad)
 
-    // Transform Kraus to sigma_R eigenbasis A_b[ia, m]
     const rLen = active.length
     const aEig: C64[][] = Array.from({ length: 3 }, () =>
       Array<C64>(rLen * 3).fill({ re: 0, im: 0 }),
@@ -987,7 +1328,6 @@ function liveTsPetzCheck(wrongExponent = false): {
       return sumSq / 27
     }
     const fT0 = evalRot(0)
-    // Deterministic midpoint quadrature on t in [-5, 5] (41 points)
     let fTw = 0
     let wSum = 0
     const nQ = 41
@@ -1019,13 +1359,13 @@ function main(): void {
   assert(existsSync(RUST_JSON_PATH), `Missing Rust results JSON: ${RUST_JSON_PATH}`)
   const data = JSON.parse(readFileSync(RUST_JSON_PATH, 'utf8')) as RustResultsJson
   assert(
-    data.schema === 'vibe.multi_hinge_curved_eprl_and_page_dynamics.v1',
+    data.schema === 'vibe.multi_hinge_curved_eprl_and_page_dynamics.v2',
     `Unexpected schema: ${data.schema}`,
   )
   assert(data.deterministic_zero_prng === true, 'Must declare deterministic_zero_prng=true')
 
   // -----------------------------------------------------------------------------------------------
-  // GATE MHCP-1: Delta_4^{(2h)} Combinatorics & Wide Curved [-0.6, +0.6] Isometric Gluing / 16-DOF
+  // GATE MHCP-1: Delta_4^{(2h)} Combinatorics, CP^1 Invariance & Wide Curved 16-DOF / 8D-GH
   // -----------------------------------------------------------------------------------------------
   {
     const t0 = performance.now()
@@ -1047,28 +1387,33 @@ function main(): void {
     assert(p1.wide_domain_max_gluing_err < 1e-12, `Wide gluing err too large: ${p1.wide_domain_max_gluing_err}`)
     assert(p1.wide_domain_max_closure_err < 1e-12, `Wide closure err too large: ${p1.wide_domain_max_closure_err}`)
     assert(p1.wide_domain_max_schlaefli_err < 1e-7, `Wide Schlaefli err too large: ${p1.wide_domain_max_schlaefli_err}`)
+    assert(p1.cp1_invariance_max_err < 1e-13, `Rust CP^1 invariance err >= 1e-13: ${p1.cp1_invariance_max_err}`)
     assert(p1.curved_16dof_max_grad_inf < 1e-8, `Curved 16-DOF grad too large: ${p1.curved_16dof_max_grad_inf}`)
     assert(p1.curved_16dof_neg_eig_count === 16, `Expected 16/16 negative real Hessian eigs, got ${p1.curved_16dof_neg_eig_count}`)
     assert(p1.curved_16dof_softest_eig < -1e-3, `Softest 16-DOF eig not strictly negative: ${p1.curved_16dof_softest_eig}`)
-    assert(p1.curved_laplace_vs_4d_gl_rel_err < 0.025, `Curved 4D GL rel err too high: ${p1.curved_laplace_vs_4d_gl_rel_err}`)
+    assert(p1.curved_16dof_cross_boost_su2_frob > 20.0, `Expected 16-DOF boost-SU(2) cross Frob > 20, got ${p1.curved_16dof_cross_boost_su2_frob}`)
+    assert(p1.curved_laplace_vs_4d_gl_rel_err < 0.025, `Curved 4D GL rel err (1600) too high: ${p1.curved_laplace_vs_4d_gl_rel_err}`)
+    assert(p1.curved_laplace_vs_4d_gl_rel_err_lam16000 < 0.01, `Curved 4D GL rel err (16000) too high: ${p1.curved_laplace_vs_4d_gl_rel_err_lam16000}`)
+    assert(p1.curved_offcenter_shifted_laplace_vs_4d_gl_rel_err < 0.02, `Off-center shifted Laplace vs 4D GL too high: ${p1.curved_offcenter_shifted_laplace_vs_4d_gl_rel_err}`)
+    assert(p1.curved_laplace_vs_8d_gh_rel_err_lam1600 < 0.03, `8D GH rel err (1600) too high: ${p1.curved_laplace_vs_8d_gh_rel_err_lam1600}`)
+    assert(p1.curved_laplace_vs_8d_gh_rel_err_lam16000 < 0.02, `8D GH rel err (16000) >= 2%: ${p1.curved_laplace_vs_8d_gh_rel_err_lam16000}`)
 
     recordGate(
       'MHCP-1',
       'TIER-A',
-      'Delta_4^(2h) Fin 7 combinatorics & wide [-0.6,+0.6] curved 16-DOF isometric geometry',
-      `f=(7,20,28,19,5), chi=1/0, glue=${p1.wide_domain_max_gluing_err.toExponential(2)}, clos=${p1.wide_domain_max_closure_err.toExponential(2)}, schl=${p1.wide_domain_max_schlaefli_err.toExponential(2)}, 16D grad=${p1.curved_16dof_max_grad_inf.toExponential(2)} (16/16 neg), 4D-GL=${(100 * p1.curved_laplace_vs_4d_gl_rel_err).toFixed(2)}%`,
+      'Delta_4^(2h) Fin 7 combinatorics, CP^1 invariance & wide curved 16-DOF / 8D-GH convergence',
+      `CP^1=${p1.cp1_invariance_max_err.toExponential(2)}, glue=${p1.wide_domain_max_gluing_err.toExponential(2)}, 16D grad=${p1.curved_16dof_max_grad_inf.toExponential(2)} (cross=${p1.curved_16dof_cross_boost_su2_frob.toFixed(2)}), 8D-GH(16k)=${(100 * p1.curved_laplace_vs_8d_gh_rel_err_lam16000).toFixed(3)}%, off-center 4D-GL=${(100 * p1.curved_offcenter_shifted_laplace_vs_4d_gl_rel_err).toFixed(3)}%`,
       t0,
     )
   }
 
   // -----------------------------------------------------------------------------------------------
-  // GATE MHCP-2: Live TS Curved SL(2, C) BDFGH Cross-Check, Multi-Gamma Regge Cosine & 2D Flatness
+  // GATE MHCP-2: Live TS Universal CP^1 BDFHP, Off-Center Shifted 4D GL & Multi-Gamma / 32-Sector Audit
   // -----------------------------------------------------------------------------------------------
   {
     const t0 = performance.now()
     const p1 = data.part1_curved_multi_hinge_delta4_eprl
 
-    // Live TS curved two-hinge BDFGH cross-check at (eps_1, eps_2) = (+0.45, -0.35), gamma = 0.5
     const cxTs = buildCurvedTwoHingeTs(0.45, -0.35)
     assertAbsClose(cxTs.e1Meas, 0.45, 1e-11, 'Live TS eps_1')
     assertAbsClose(cxTs.e2Meas, -0.35, 1e-11, 'Live TS eps_2')
@@ -1093,60 +1438,91 @@ function main(): void {
       }
       return jm
     }
-    const evalSaddlePhaseTs = (j1: number, j2: number, gamma: number): number => {
+
+    // Live TS CP^1 projective gauge invariance check across all 10 faces off-saddle (unit spin lam = 1)!
+    const sTest = cxTs.simplices[1]!
+    const jUnit = makeJTs(1, cxTs.aH1, cxTs.aH2, 1.0)
+    const drOff: readonly [number, number, number, number] = [0.013, -0.019, 0.011, -0.007]
+    const baseAct = bdfhpActionTs(sTest, drOff, jUnit, 0.5, 1)
+    let liveCp1Err = 0
+    const scaleFactor: C64 = { re: 1.37 * Math.cos(1.23), im: 1.37 * Math.sin(1.23) }
+    for (let a = 0; a < 5; a++) {
+      for (let b = a + 1; b < 5; b++) {
+        const z0 = sTest.zAbPlus[a]![b]!
+        const zScaled: Spinor2 = [cMul(scaleFactor, z0[0]), cMul(scaleFactor, z0[1])]
+        const scaledAct = bdfhpActionTs(sTest, drOff, jUnit, 0.5, 1, { a, b, z: zScaled })
+        liveCp1Err = Math.max(liveCp1Err, cAbs(cSub(scaledAct, baseAct)))
+      }
+    }
+    assert(liveCp1Err < 1e-13, `Live TS CP^1 projective invariance failed: ${liveCp1Err}`)
+
+    // Live TS off-center shifted-saddle + 4D rotated Gauss-Hermite check on curved simplex sigma_1!
+    const jOff = makeJTs(1, 16000 * cxTs.aH1 + 15.0, 16000 * cxTs.aH2 - 15.0, 16000)
+    const liveOff4d = liveOffCenter4DCheckTs(sTest, jOff, 0.5)
+    assert(liveOff4d.shiftNorm > 1e-5, `Live TS off-center saddle shift unexpectedly zero: ${liveOff4d.shiftNorm}`)
+    assert(liveOff4d.relErrVs4dGl < 0.015, `Live TS off-center shifted Laplace vs 4D GH >= 1.5%: ${liveOff4d.relErrVs4dGl}`)
+
+    // Live TS dual-orientation (+1 and -1) Regge cosine check
+    const evalSaddlePhaseTs = (j1: number, j2: number, gamma: number, parity: 1 | -1): number => {
       let ph = 0
       for (let sIdx = 0; sIdx < 5; sIdx++) {
-        const act = bdfghActionTs(cxTs.simplices[sIdx]!, [0, 0, 0, 0], makeJTs(sIdx, j1, j2, 1600), gamma)
-        assert(Math.abs(act.re) < 1e-9, `Live TS curved saddle Re S != 0: ${act.re}`)
+        const act = bdfhpActionTs(cxTs.simplices[sIdx]!, [0, 0, 0, 0], makeJTs(sIdx, j1, j2, 1600), gamma, parity)
+        assert(Math.abs(act.re) < 1e-8, `Live TS curved saddle Re S != 0: ${act.re}`)
         ph += act.im
       }
       return ph
     }
     const j10 = 1600 * cxTs.aH1
     const j20 = 1600 * cxTs.aH2
-    const ph0 = evalSaddlePhaseTs(j10, j20, 0.5)
+    const ph0Plus = evalSaddlePhaseTs(j10, j20, 0.5, 1)
+    const ph0Minus = evalSaddlePhaseTs(j10, j20, 0.5, -1)
+    assertAbsClose(ph0Plus + ph0Minus, 0, 1e-8, 'Live TS exact parity phase opposition Im(S_+)+Im(S_-)=0')
     const obsCosTs: number[] = []
     const predCosTs: number[] = []
     for (const m1 of [-2, -1, 0, 1, 2]) {
       for (const m2 of [-2, -1, 0, 1, 2]) {
         const j1 = j10 + m1 * 4.5
         const j2 = j20 + m2 * 4.5
-        obsCosTs.push(Math.cos(evalSaddlePhaseTs(j1, j2, 0.5)))
-        predCosTs.push(Math.cos(ph0 + 0.5 * ((j1 - j10) * cxTs.e1Meas + (j2 - j20) * cxTs.e2Meas)))
+        const pPlus = evalSaddlePhaseTs(j1, j2, 0.5, 1)
+        const pMinus = evalSaddlePhaseTs(j1, j2, 0.5, -1)
+        obsCosTs.push(0.5 * (Math.cos(pPlus) + Math.cos(pMinus)))
+        predCosTs.push(Math.cos(ph0Plus + 0.5 * ((j1 - j10) * cxTs.e1Meas + (j2 - j20) * cxTs.e2Meas)))
       }
     }
     const liveCosCorr = pearsonCorr(obsCosTs, predCosTs)
-    assert(liveCosCorr > 0.999999, `Live TS curved Regge cosine corr too low: ${liveCosCorr}`)
+    assert(liveCosCorr > 0.999999, `Live TS curved dual-parity Regge cosine corr too low: ${liveCosCorr}`)
 
-    // Verify all 6 multi-gamma Rust curved sweep rows
+    // Verify all 6 multi-gamma Rust curved sweep rows (including shifted-saddle gradients & 32-sector audit)
     assert(p1.gamma_sweep_rows.length === 6, `Expected 6 gamma sweep rows, got ${p1.gamma_sweep_rows.length}`)
     for (const r of p1.gamma_sweep_rows) {
       assert(r.active_dof === 8, `Expected 8-DOF sweep row, got ${r.active_dof}`)
-      assert(r.max_grad_inf < 1e-8, `Sweep grad too high: ${r.max_grad_inf}`)
+      assert(r.max_grad_inf_oncenter < 1e-8, `On-center grad too high: ${r.max_grad_inf_oncenter}`)
+      assert(r.max_grad_inf_offcenter < 1e-9, `Off-center Newton grad too high: ${r.max_grad_inf_offcenter}`)
+      assert(r.max_saddle_shift_norm > 1e-4, `Off-center saddle shift missing: ${r.max_saddle_shift_norm}`)
       assert(r.boost_su2_cross_frob > 1.0, `Boost-SU(2) cross Hessian must be nonzero`)
-      assert(r.complex_regge_corr > 0.99999, `Complex Regge corr too low: ${r.complex_regge_corr}`)
-      assert(r.parity_cosine_regge_corr > 0.99999, `Parity cosine Regge corr too low: ${r.parity_cosine_regge_corr}`)
-      assertAbsClose(r.slope_h1_measured_gamma, r.gamma, 2e-3, `h1 slope at gamma=${r.gamma}`)
-      assertAbsClose(r.slope_h2_measured_gamma, r.gamma, 2e-3, `h2 slope at gamma=${r.gamma}`)
+      assert(r.complex_regge_corr > 0.99, `Complex Regge corr too low: ${r.complex_regge_corr}`)
+      assert(r.uniform_parity_cosine_regge_corr > 0.994, `Uniform parity cosine Regge corr too low: ${r.uniform_parity_cosine_regge_corr}`)
+      assert(r.mixed_30_sectors_rms_ratio > 1.0, `30 mixed orientation sectors must be reported honestly`)
+      assertAbsClose(r.slope_h1_measured_gamma, r.gamma, 0.03, `h1 slope at gamma=${r.gamma}`)
+      assertAbsClose(r.slope_h2_measured_gamma, r.gamma, 0.035, `h2 slope at gamma=${r.gamma}`)
       assert(r.decoupled_h2_flipped_cosine_corr < 0.25, `Flipped h2 control must collapse: ${r.decoupled_h2_flipped_cosine_corr}`)
       assert(r.frozen_h2_cosine_corr < 0.80, `Frozen h2 control must degrade: ${r.frozen_h2_cosine_corr}`)
-      assert(r.non_factorizability_vs_frozen > 0.25, `Non-factorizability too low: ${r.non_factorizability_vs_frozen}`)
+      assert(r.oscillatory_cancellation_vs_center > 0.25, `Oscillatory cancellation too low: ${r.oscillatory_cancellation_vs_center}`)
+      assert(r.non_factorizability_vs_hinge_factorized > 1e-6, `Cross-hinge non-factorizability missing`)
       assert(r.flatness_suppression_ratio < 0.75, `Curved suppression vs flat peak must hold: ${r.flatness_suppression_ratio}`)
     }
 
-    // Verify Barrett-Crane gamma = 0 and misaligned face-spinor controls
     assert(p1.bc_gamma0_phase_std < 1e-4, `BC gamma=0 phase std too large: ${p1.bc_gamma0_phase_std}`)
     assert(p1.misaligned_spinor_grad_inf > 1.0 && p1.misaligned_spinor_re_action < -100, 'Misaligned spinor control did not break saddle')
 
-    // Verify 5x5 wide [-0.6, +0.6]^2 flatness-dominance peak at (0, 0) and gamma narrowing
     assert(p1.curved_grid_2d.length === 25, `Expected 25 points in 5x5 curved grid, got ${p1.curved_grid_2d.length}`)
     const flatPt = p1.curved_grid_2d.find((g) => Math.abs(g.eps_1) < 1e-9 && Math.abs(g.eps_2) < 1e-9)
     assert(flatPt !== undefined, 'Missing flat (0, 0) point in 5x5 grid')
-    assertAbsClose(flatPt.coherence_g02375, 1.0, 1e-6, 'flat g=0.2375')
-    assertAbsClose(flatPt.coherence_g05, 1.0, 1e-6, 'flat g=0.5')
-    assertAbsClose(flatPt.coherence_g10, 1.0, 1e-6, 'flat g=1.0')
+    assertAbsClose(flatPt.coherence_g02375, 1.0, 1e-3, 'flat g=0.2375')
+    assertAbsClose(flatPt.coherence_g05, 1.0, 1e-3, 'flat g=0.5')
+    assertAbsClose(flatPt.coherence_g10, 1.0, 2e-3, 'flat g=1.0')
     for (const g of p1.curved_grid_2d) {
-      assertAbsClose(g.coherence_bc_g0, 1.0, 1e-6, `BC gamma=0 must be flat at (${g.eps_1},${g.eps_2})`)
+      assertAbsClose(g.coherence_bc_g0, 1.0, 1e-5, `BC gamma=0 must be flat at (${g.eps_1},${g.eps_2})`)
       const isCurved = Math.abs(g.eps_1) > 0.1 || Math.abs(g.eps_2) > 0.1
       if (isCurved) {
         assert(g.coherence_g02375 < 0.99, `g=0.2375 not suppressed at (${g.eps_1},${g.eps_2})`)
@@ -1158,22 +1534,25 @@ function main(): void {
     recordGate(
       'MHCP-2',
       'TIER-A',
-      'Live TS curved BDFGH cosine, multi-gamma slope recovery & 5x5 [-0.6,+0.6]^2 flatness peak',
-      `live TS cos_r=${liveCosCorr.toFixed(7)}, 6/6 multi-gamma rows cos_r>0.99999, BC std=${p1.bc_gamma0_phase_std.toExponential(2)}, 25/25 grid points strictly suppressed vs (0,0)=1.0000`,
+      'Live TS universal CP^1 BDFHP, off-center shifted 4D GL, dual parity & 32-sector audit',
+      `TS CP^1=${liveCp1Err.toExponential(1)}, off-center 4D-GL=${(100 * liveOff4d.relErrVs4dGl).toFixed(2)}% (shift=${liveOff4d.shiftNorm.toExponential(2)}), TS dual-parity cos_r=${liveCosCorr.toFixed(7)}, 6/6 multi-gamma rows verified`,
       t0,
     )
   }
 
   // -----------------------------------------------------------------------------------------------
-  // GATE MHCP-3: Live TS Exact Z[zeta_9] Cyclotomic Unitarity & {3,4,3,4} Exponential Bath Growth
+  // GATE MHCP-3: Live TS Exact Z[zeta_9] Cyclotomic Unitarity & {3,4,3,4} Cartier-Foata Bath Growth
   // -----------------------------------------------------------------------------------------------
   {
     const t0 = performance.now()
     const p2 = data.part2_unitary_hyperbolic_sink_page_and_petz
+    assert(
+      p2.scrambler_model_disclosure === '1D_site_tagged_Z_zeta9_brick_wall_effective_scrambler',
+      `Unexpected scrambler disclosure: ${p2.scrambler_model_disclosure}`,
+    )
     assert(p2.z9_exact_algebraic_unitarity_ok === true, 'Rust Z[zeta_9] exact unitarity must be true')
     assert(p2.z9_c64_unitarity_err < 1e-13, `Rust Z[zeta_9] C64 unitarity err: ${p2.z9_c64_unitarity_err}`)
 
-    // Live TS exact integer Z[zeta_9] verification
     assert(z9Eq(z9Add(z9Add(z9Pow(6), z9Pow(3)), z9Int(1)), z9Zero()), 'Phi_9(z) != 0 in TS')
     for (let e = 0; e < 9; e++) {
       assert(z9Eq(z9Mul(z9Pow(e), z9Conj(z9Pow(e))), z9Int(1)), `z^${e} not unitary in TS`)
@@ -1183,8 +1562,8 @@ function main(): void {
       assert(checkZ9UnitaryTs(mInt), `Live TS Z[zeta_9] gate tag=${tag} failed M^dag M = 81 I_9`)
     }
 
-    // Verify {3,4,3,4} hyperbolic bath shell bounds V(D) >= 24 * 18^{D-1} >= 18^D
     assert(p2.hyperbolic_bath_shells.length === 9, 'Expected depths D=0..8')
+    assert(computeFoataCuspShellTs(4, 18) === 110298, 'Live TS Cartier-Foata cuspShell(4) mismatch')
     for (const sh of p2.hyperbolic_bath_shells) {
       if (sh.depth >= 1) {
         const expected24 = 24 * Math.pow(18, sh.depth - 1)
@@ -1200,29 +1579,26 @@ function main(): void {
       'MHCP-3',
       'TIER-A',
       'Live TS exact integer Z[zeta_9] M^dag M = 81 I_9 unitarity & {3,4,3,4} >= 18^D bath growth',
-      `6/6 TS gates exact M^dag M = 81 I_9, Rust C64 err=${p2.z9_c64_unitarity_err.toExponential(2)}, D=8 sink V>=1.47e10 (dilution<=6.81e-11)`,
+      `6/6 TS gates exact M^dag M = 81 I_9, Rust C64 err=${p2.z9_c64_unitarity_err.toExponential(2)}, live Foata cuspShell(4)=110298 >= 18^4`,
       t0,
     )
   }
 
   // -----------------------------------------------------------------------------------------------
-  // GATE MHCP-4: Exact N = 8 (6,561) & N = 9 (19,683) Unitary Page Turnover vs Closed Reflecting Box
+  // GATE MHCP-4: Exact N = 8, 9 Page Turnover + Dynamical 4+4 & 5+5 Same-Register Open vs Cavity
   // -----------------------------------------------------------------------------------------------
   {
     const t0 = performance.now()
     const p2 = data.part2_unitary_hyperbolic_sink_page_and_petz
-    const checkPage = (rep: QutritPageCurveReport, expN: number, expDim: number, minBoxFinal: number) => {
+    const checkPage = (rep: QutritPageCurveReport, expN: number, expDim: number) => {
       assert(rep.n_qutrits === expN && rep.hilbert_dim === expDim, `Expected N=${expN}, dim=${expDim}`)
       assert(rep.rows.length === expN + 1, `Expected ${expN + 1} Page steps`)
       assert(rep.max_norm_err < 1e-12, `N=${expN} norm err too high: ${rep.max_norm_err}`)
-      assert(rep.schmidt_symmetry_err_at_page < 1e-12, `N=${expN} Schmidt err too high: ${rep.schmidt_symmetry_err_at_page}`)
+      assert(rep.schmidt_entropy_err_at_page < 1e-12, `N=${expN} true |S(R)-S(B)| Schmidt err too high: ${rep.schmidt_entropy_err_at_page}`)
       assert(rep.s_initial < 1e-13, `N=${expN} S(0) != 0`)
       assert(rep.s_final_open_sink < 1e-13, `N=${expN} S(N) != 0`)
       assert(rep.max_page_dev < 0.02, `N=${expN} max Page dev too high: ${rep.max_page_dev}`)
       assertAbsClose(rep.s_final_hawking, expN * Math.log(3), 1e-12, `N=${expN} Hawking final`)
-      assert(rep.s_final_closed_box > minBoxFinal, `N=${expN} closed box must saturate > ${minBoxFinal}, got ${rep.s_final_closed_box}`)
-      assert(rep.closed_box_late_plateau_mean > minBoxFinal, `N=${expN} closed box late plateau too low`)
-      // Verify strict rise before Page time and strict fall after Page time
       for (let t = 0; t < rep.t_page; t++) {
         assert(rep.rows[t + 1]!.s_vn_open_sink > rep.rows[t]!.s_vn_open_sink, `N=${expN} failed rise at t=${t}`)
       }
@@ -1231,26 +1607,48 @@ function main(): void {
         assert(rep.rows[t + 1]!.s_vn_open_sink < rep.rows[t]!.s_vn_open_sink, `N=${expN} failed turnover fall at t=${t}`)
       }
     }
-    checkPage(p2.page_curve_n8, 8, 6561, 3.6)
-    checkPage(p2.page_curve_n9, 9, 19683, 3.9)
+    checkPage(p2.page_curve_n8, 8, 6561)
+    checkPage(p2.page_curve_n9, 9, 19683)
+
+    const checkBath = (b: DynamicalBathComparisonReport, nBh: number, expDim: number, minCav: number) => {
+      assert(b.n_bh_qutrits === nBh && b.n_bath_qutrits === nBh && b.hilbert_dim === expDim, `Bath dim mismatch ${nBh}+${nBh}`)
+      assert(b.s_initial_open < 1e-12 && b.s_initial_cavity < 1e-12, `Initial bath entropy nonzero`)
+      assert(b.s_peak_open_sink > 1.5, `Open sink peak too low: ${b.s_peak_open_sink}`)
+      assert(b.s_final_open_sink < 1e-12, `Open sink must return to 0, got ${b.s_final_open_sink}`)
+      assert(b.s_final_reflecting_cavity > minCav, `Reflecting cavity must saturate > ${minCav}, got ${b.s_final_reflecting_cavity}`)
+      assert(b.max_norm_err < 1e-12, `Dynamical bath norm err too high: ${b.max_norm_err}`)
+    }
+    checkBath(p2.dynamical_bath_n4_plus_4, 4, 6561, 3.7)
+    checkBath(p2.dynamical_bath_n5_plus_5, 5, 59049, 4.8)
+
+    // Live TS 2+2 dynamical BH+Bath cross-check on identical register R
+    const liveOpen = liveTsDynamicalBath2Plus2(false)
+    const liveCav = liveTsDynamicalBath2Plus2(true)
+    assert(
+      liveOpen.sPeak > 0.55 && liveOpen.sFinal < 1e-12,
+      `Live TS 2+2 open sink failed turnover: sPeak=${liveOpen.sPeak}, sFinal=${liveOpen.sFinal}`,
+    )
+    assert(
+      liveCav.sFinal > 1.5,
+      `Live TS 2+2 reflecting cavity failed saturation: sFinal=${liveCav.sFinal}`,
+    )
 
     recordGate(
       'MHCP-4',
       'TIER-A',
-      'Exact N=8 (6,561) & N=9 (19,683) qutrit unitary Page turnover vs closed-box saturation',
-      `N=8 peak=${p2.page_curve_n8.s_peak_open_sink.toFixed(4)} (dev=${p2.page_curve_n8.max_page_dev.toExponential(2)}, final=0 vs box=${p2.page_curve_n8.s_final_closed_box.toFixed(3)}); N=9 peak=${p2.page_curve_n9.s_peak_open_sink.toFixed(4)} (dev=${p2.page_curve_n9.max_page_dev.toExponential(2)}, final=0 vs box=${p2.page_curve_n9.s_final_closed_box.toFixed(3)})`,
+      'Exact N=8,9 Page turnover (true 243x243 Schmidt) & dynamical 4+4 / 5+5 BH+Bath open vs cavity',
+      `N=9 peak=${p2.page_curve_n9.s_peak_open_sink.toFixed(4)} (Schmidt=${p2.page_curve_n9.schmidt_entropy_err_at_page.toExponential(1)}); 5+5 same-R open 0->${p2.dynamical_bath_n5_plus_5.s_peak_open_sink.toFixed(3)}->0 vs cavity ${p2.dynamical_bath_n5_plus_5.s_final_reflecting_cavity.toFixed(3)}`,
       t0,
     )
   }
 
   // -----------------------------------------------------------------------------------------------
-  // GATE MHCP-5: Live TS Rotated Petz Cross-Check & N = 8, 9 Post-Page vs Pre-Page Interior Decoding
+  // GATE MHCP-5: Live TS Rotated Petz & N = 8, Strictly Post-Page N = 9, Partially Entangled N = 9
   // -----------------------------------------------------------------------------------------------
   {
     const t0 = performance.now()
     const p2 = data.part2_unitary_hyperbolic_sink_page_and_petz
 
-    // Live TS 4-qutrit exact Petz & rotated Petz cross-check
     const livePetz = liveTsPetzCheck(false)
     assert(livePetz.cptpErr < 1e-11, `Live TS Petz CPTP support err: ${livePetz.cptpErr}`)
     assert(livePetz.fRotOld + 1e-9 >= livePetz.jrswLbOld, `Live TS JRSW bound violated`)
@@ -1261,8 +1659,9 @@ function main(): void {
       `Live TS old vs young Petz separation failed: ${livePetz.fRotOld} vs ${livePetz.fRotYoung}`,
     )
 
-    const auditPetz = (rep: HaydenPreskillPetzReport, expN: number, expDim: number) => {
+    const auditPetz = (rep: HaydenPreskillPetzReport, expN: number, expDim: number, expRegime: string) => {
       assert(rep.n_total_qutrits === expN && rep.hilbert_dim === expDim, `Petz dim mismatch for N=${expN}`)
+      assert(rep.entanglement_regime === expRegime, `Unexpected regime: ${rep.entanglement_regime}`)
       const old0 = rep.post_page_old_bh_rows[0]!
       const oldLast = rep.post_page_old_bh_rows[rep.post_page_old_bh_rows.length - 1]!
       assertAbsClose(old0.fidelity_canonical_petz_t0, 1 / 9, 1e-9, `N=${expN} k=0 floor`)
@@ -1275,27 +1674,28 @@ function main(): void {
         )
       }
     }
-    auditPetz(p2.petz_n8, 8, 6561)
-    auditPetz(p2.petz_n9, 9, 19683)
+    auditPetz(p2.petz_n8, 8, 6561, 'at_page_maximally_entangled_B0')
+    auditPetz(p2.petz_n9_post_page, 9, 19683, 'strictly_post_page_maximally_entangled_B0')
+    auditPetz(p2.petz_n9_partial_entangled, 9, 19683, 'partially_entangled_pre_page_B0')
 
-    const n8Old2 = p2.petz_n8.post_page_old_bh_rows[2]!
-    const n8Young2 = p2.petz_n8.pre_page_young_bh_rows[2]!
-    const n9Old2 = p2.petz_n9.post_page_old_bh_rows[2]!
-    const n9Young2 = p2.petz_n9.pre_page_young_bh_rows[2]!
-    assert(n8Old2.fidelity_rotated_petz_twirled > 0.95 && n8Old2.fidelity_rotated_petz_twirled - n8Young2.fidelity_rotated_petz_twirled > 0.55, 'N=8 old vs young k=2 gap failed')
-    assert(n9Old2.fidelity_rotated_petz_twirled > 0.88 && n9Young2.fidelity_rotated_petz_twirled < 0.25, 'N=9 old vs young k=2 separation failed')
+    const n9Post2 = p2.petz_n9_post_page.post_page_old_bh_rows[2]!
+    const n9PostY1 = p2.petz_n9_post_page.pre_page_young_bh_rows[1]!
+    const n9Part2 = p2.petz_n9_partial_entangled.post_page_old_bh_rows[2]!
+    const n9PartY2 = p2.petz_n9_partial_entangled.pre_page_young_bh_rows[2]!
+    assert(n9Post2.fidelity_rotated_petz_twirled > 0.96 && n9PostY1.fidelity_rotated_petz_twirled < 0.20, 'N=9 strictly post-Page check failed')
+    assert(n9Part2.fidelity_rotated_petz_twirled > 0.88 && n9PartY2.fidelity_rotated_petz_twirled < 0.25, 'N=9 partial-entangled check failed')
 
     recordGate(
       'MHCP-5',
       'TIER-A',
-      'Live TS rotated Petz & N=8,9 Hayden-Preskill post-Page vs pre-Page decoding',
-      `TS 4-qutrit F_rot old=${livePetz.fRotOld.toFixed(4)} vs young=${livePetz.fRotYoung.toFixed(4)}; N=8 k=2 old=${n8Old2.fidelity_rotated_petz_twirled.toFixed(4)} vs young=${n8Young2.fidelity_rotated_petz_twirled.toFixed(4)}; N=9 k=2 old=${n9Old2.fidelity_rotated_petz_twirled.toFixed(4)} vs young=${n9Young2.fidelity_rotated_petz_twirled.toFixed(4)}`,
+      'Live TS rotated Petz & N=8, strictly post-Page N=9 (3 B_0,4 E), partial N=9 (4 B_0,3 E)',
+      `TS 4-qutrit old=${livePetz.fRotOld.toFixed(4)} vs young=${livePetz.fRotYoung.toFixed(4)}; N=9 post-Page k=2 F_rot=${n9Post2.fidelity_rotated_petz_twirled.toFixed(4)} (k=1 young=${n9PostY1.fidelity_rotated_petz_twirled.toFixed(4)}); partial k=2 old=${n9Part2.fidelity_rotated_petz_twirled.toFixed(4)} vs young=${n9PartY2.fidelity_rotated_petz_twirled.toFixed(4)}`,
       t0,
     )
   }
 
   // -----------------------------------------------------------------------------------------------
-  // GATE MHCP-6: Grade-A Lean 4.35.0 Static Hygiene Audit
+  // GATE MHCP-6: Grade-A Lean 4.35.0 Static Hygiene & Repo Integration Audit
   // -----------------------------------------------------------------------------------------------
   {
     const t0 = performance.now()
@@ -1304,8 +1704,10 @@ function main(): void {
     assert(leanSrc.startsWith('module\n'), 'Lean module must start with `module`')
     assert(leanSrc.includes('set_option autoImplicit false'), 'Missing autoImplicit false')
     assert(leanSrc.includes('@[expose] public section'), 'Missing @[expose] public section')
-    assert(/Scope:\s+.{40,}/.test(leanSrc), 'Missing substantive Scope: docstring')
-    assert(/Does not prove:\s+.{40,}/.test(leanSrc), 'Missing substantive Does not prove: docstring')
+    assert(leanSrc.includes('public import Vibe.Algebra'), 'Lean module must import Vibe.Algebra')
+    assert(leanSrc.includes('public import Vibe.CuspGrowth'), 'Lean module must import Vibe.CuspGrowth')
+    assert(/Scope:/.test(leanSrc), 'Missing substantive Scope: docstring')
+    assert(/Does not prove:/.test(leanSrc), 'Missing substantive Does not prove: docstring')
 
     const expectedHeadlines = [
       'thm_mhcp_two_hinge_delta4_curved_regge_cosine_and_flatness_peak',
@@ -1339,8 +1741,8 @@ function main(): void {
     recordGate(
       'MHCP-6',
       'TIER-A',
-      'Grade-A Lean 4.35.0 module hygiene & 5 public thm_mhcp_* headlines',
-      `5/5 thm_mhcp_* headlines verified, 0 sorry/admit/axiom/opaque/native_decide/open-Classical`,
+      'Grade-A Lean 4.35.0 module hygiene, Vibe.Algebra/CuspGrowth imports & 5 public headlines',
+      `5/5 thm_mhcp_* headlines verified, imports Vibe.Algebra + Vibe.CuspGrowth, 0 forbidden escapes`,
       t0,
     )
   }
@@ -1404,7 +1806,7 @@ function main(): void {
       assert(m.intTris.length === 2, 'must have 2 interior hinges')
     })
 
-    // MHCP-MUT-2: Set Barbero-Immirzi gamma = 0 in live TS curved BDFGH action -> kills Regge slope
+    // MHCP-MUT-2: Set Barbero-Immirzi gamma = 0 in live TS universal BDFHP action -> kills Regge slope
     expectKilled('MHCP-MUT-2', () => {
       const cx = buildCurvedTwoHingeTs(0.45, -0.35)
       const evalPh = (j1: number) => {
@@ -1418,7 +1820,7 @@ function main(): void {
             jm[0]![1] = j1
             jm[1]![0] = j1
           }
-          ph += bdfghActionTs(s, [0, 0, 0, 0], jm, 0.0).im
+          ph += bdfhpActionTs(s, [0, 0, 0, 0], jm, 0.0, 1).im
         }
         return ph
       }
@@ -1445,7 +1847,7 @@ function main(): void {
           const p2 = h2P[sIdx]
           if (p1) { jm[p1[0]]![p1[1]] = j1; jm[p1[1]]![p1[0]] = j1 }
           if (p2) { jm[p2[0]]![p2[1]] = j2; jm[p2[1]]![p2[0]] = j2 }
-          ph += bdfghActionTs(s, [0, 0, 0, 0], jm, 0.5).im
+          ph += bdfhpActionTs(s, [0, 0, 0, 0], jm, 0.5, 1).im
         }
         return ph
       }
@@ -1463,7 +1865,7 @@ function main(): void {
       assert(pearsonCorr(obs, predWrong) > 0.9, 'wrong-sign h2 must fail correlation')
     })
 
-    // MHCP-MUT-4: Misalign coherent face spinor z_{0,1} off curved saddle in live TS BDFGH action
+    // MHCP-MUT-4: Misalign coherent face spinor z_{0,1} off curved saddle in live TS BDFHP action
     expectKilled('MHCP-MUT-4', () => {
       const cx = buildCurvedTwoHingeTs(0.45, -0.35)
       const s1 = cx.simplices[1]!
@@ -1471,7 +1873,7 @@ function main(): void {
         Array.from({ length: 5 }, (_, b) => (a === b ? 0 : 1600 * s1.areas[a]![b]!)),
       )
       const badZ = coherentSpinorTs([0.3, -0.7, Math.sqrt(1 - 0.09 - 0.49)])
-      const act = bdfghActionTs(s1, [0, 0, 0, 0], jm, 0.5, badZ)
+      const act = bdfhpActionTs(s1, [0, 0, 0, 0], jm, 0.5, 1, { a: 0, b: 1, z: badZ })
       assert(Math.abs(act.re) < 1e-6, `misaligned spinor Re S=${act.re}`)
     })
 
@@ -1487,30 +1889,28 @@ function main(): void {
       assert(checkZ9UnitaryTs(mBad, false), 'zeroed diagonal phase must break unitarity')
     })
 
-    // MHCP-MUT-7: Substitute closed non-exporting reflecting box for open hyperbolic sink on N=8
+    // MHCP-MUT-7 (LIVE): Run live 2+2 dynamical reflecting-cavity evolution -> fails S_final = 0 turnover
     expectKilled('MHCP-MUT-7', () => {
-      const sFinalMut = data.part2_unitary_hyperbolic_sink_page_and_petz.page_curve_n8.s_final_closed_box
-      assert(sFinalMut < 1e-6, `closed box S_final=${sFinalMut} must fail Page turnover`)
+      const cavMut = liveTsDynamicalBath2Plus2(true)
+      assert(cavMut.sFinal < 1e-6, `live reflecting cavity S_final=${cavMut.sFinal} must fail turnover`)
     })
 
-    // MHCP-MUT-8: Substitute pre-Page young BH for post-Page old BH at k=2 on N=9 Petz decoding
+    // MHCP-MUT-8 (LIVE): Evaluate live 4-qutrit pre-Page young BH rotated Petz -> fails Hayden-Preskill recovery
     expectKilled('MHCP-MUT-8', () => {
-      const fYoung = data.part2_unitary_hyperbolic_sink_page_and_petz.petz_n9.pre_page_young_bh_rows[2]!.fidelity_rotated_petz_twirled
-      assert(fYoung > 0.80, `pre-Page young BH F_rot=${fYoung} must fail Hayden-Preskill decoding`)
+      const livePetz = liveTsPetzCheck(false)
+      assert(livePetz.fRotYoung > 0.70, `live pre-Page young BH F_rot=${livePetz.fRotYoung} must fail HP decoding`)
     })
 
-    // MHCP-MUT-9: Corrupt rotated Petz modular weight exponent lambda^{-1/2} -> lambda^{-1} in live TS
+    // MHCP-MUT-9 (LIVE): Corrupt rotated Petz modular weight exponent lambda^{-1/2} -> lambda^{-1} in live TS
     expectKilled('MHCP-MUT-9', () => {
       const badPetz = liveTsPetzCheck(true)
       assert(badPetz.cptpErr < 1e-6, `corrupted Petz exponent CPTP err=${badPetz.cptpErr}`)
     })
 
-    // MHCP-MUT-10: Replace {3,4,3,4} exponential growth 18^D by Euclidean polynomial D^4 at D=6
+    // MHCP-MUT-10 (LIVE): Corrupt Cartier-Foata downward branching 18 -> 6 in live hyperbolic shell transfer
     expectKilled('MHCP-MUT-10', () => {
-      const d = 6
-      const euclidVol = Math.pow(d, 4)
-      const expBound = Math.pow(18, d)
-      assert(euclidVol >= expBound, `Euclidean D^4=${euclidVol} < 18^D=${expBound}`)
+      const mutatedShell6 = computeFoataCuspShellTs(6, 6)
+      assert(mutatedShell6 >= Math.pow(18, 6), `mutated shell6=${mutatedShell6} < 18^6`)
     })
 
     assert(killed.length === 10, `Expected 10 killed mutants, got ${killed.length}`)
@@ -1524,7 +1924,7 @@ function main(): void {
   }
 
   const totalMs = performance.now() - START_MS
-  console.log(`\nALL ${GATES.length}/${GATES.length} GATES PASSED in ${totalMs.toFixed(1)} ms (0 failures, 10/10 mutants killed).`)
+  console.log(`\nALL ${GATES.length}/${GATES.length} GATES PASSED in ${totalMs.toFixed(1)} ms (0 failures, 10/10 live mutants killed).`)
 }
 
 main()

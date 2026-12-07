@@ -1,21 +1,22 @@
 \section{Security Audit}
 \label{sec:audit}
 
-We first calibrate independent Rust and TypeScript implementations of the Primal uSVP and Dual/Hybrid-Dual BKZ estimators against the four NIST FIPS~203 and FIPS~204 Module-LWE standards~\cite{fips203,fips204}.
+We first calibrate independent Rust and TypeScript implementations of the Primal uSVP and Dual/Hybrid-Dual BKZ estimators on the four standardized Module-LWE parameter sets of FIPS~203 and FIPS~204~\cite{fips203,fips204}, benchmarking estimated blocksizes against the published Core-SVP tables of Kyber~v3.02~\cite{avanzi2021kyber} and Dilithium~v3.1~\cite{ducas2021dilithium}.
 
 \subsection{Standard Calibration}
 \label{subsec:calibration}
 
-All four standardized targets operate over the power-of-two cyclotomic ring $\Phi_{512}(x) = x^{256} + 1$ ($n = 256$) with secret dimension $N = 256 k$. We classify security tiers using the three-tier FIPS~203 progressive-BKZ gate and classical Core-SVP thresholds (evaluating L1, L3, and L5 only, so Category-2 ML-DSA-44 clears L1 below L3): Level~1 requires $\ge 143$ classical gates and $\ge 115$ classical Core-SVP bits, Level~3 requires $\ge 207$ gates and $\ge 175$ Core-SVP bits, and Level~5 requires $\ge 272$ gates and $\ge 240$ Core-SVP bits. We additionally flag strict $128$-bit Quantum Core-SVP ($0.265\,\beta \ge 128$).
+All four standardized targets operate over $\Phi_{512}(x) = x^{256} + 1$ ($n = 256$, $N = 256 k$). Following Albrecht et al.~\cite{albrecht2018} and Kyber~v3.02~\cite{avanzi2021kyber}, our three-tier classifier (L1/L3/L5 only, placing Category-2 ML-DSA-44 at L1 below L3) requires $\ge 143$ gates and $\ge 115$ classical Core-SVP bits for Level~1, $\ge 207$ gates and $\ge 175$ bits for Level~3, and $\ge 272$ gates and $\ge 240$ bits for Level~5, alongside a strict $128$-bit Quantum Core-SVP flag ($0.265\,\beta \ge 128$).
 
-As shown in Table~\ref{tab:nist-tower} and Figure~\ref{fig:phi729-security}(b), our estimator matches published NIST reference blocksizes within $0$--$3$ blocks (and $\le 1$ block between Rust and TypeScript), hitting primal $\beta = 406$ on ML-KEM-512 and dual $\beta \in \{617, 421\}$ on ML-KEM-768 and ML-DSA-44 identically. Optimal hybrid guessing is $h = 0$ throughout because dense secrets leave pure sieve-amortized dual attacks cheaper than coordinate guessing.
+In Table~\ref{tab:nist-tower} and Figure~\ref{fig:phi729-security}(b), our independent Rust and TypeScript estimators match Kyber~v3.02 and Dilithium~v3.1 reference blocksizes within $0$--$3$ blocks ($\le 1$ block between implementations), hitting primal $\beta = 406$ on ML-KEM-512 and dual $\beta \in \{617, 421\}$ on ML-KEM-768 and ML-DSA-44 identically, with optimal guessing $h = 0$ throughout.
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
-\caption{Estimator calibration against NIST FIPS~203 and FIPS~204 standards (published reference blocksizes in parentheses, with the three-tier L1/L3/L5 gate classifier placing Category-2 ML-DSA-44 at L1 below L3) and audit along the $3$-adic cyclotomic tower $\Phi_9 \subset \Phi_{81} \subset \Phi_{243}$~\cite{fips203,fips204,pollard2026repo}.}
+\caption{Estimator calibration on FIPS~203/204 parameter sets against Kyber~v3.02 and Dilithium~v3.1 Core-SVP reference blocksizes (in parentheses, with the L1/L3/L5 classifier placing Category-2 ML-DSA-44 at L1 below L3) and audit along the $3$-adic tower $\Phi_9 \subset \Phi_{81} \subset \Phi_{243}$~\cite{avanzi2021kyber,ducas2021dilithium,fips203,fips204,pollard2026repo}.}
 \label{tab:nist-tower}
-\footnotesize
-\setlength{\tabcolsep}{2.7pt}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{3.2pt}
 \begin{tabular}{@{}lcccccccc@{}}
 \toprule
 Target ($n, k$) & $N$ & $q$ & $\sigma$ & Primal $\beta$ & Dual $\beta$ & Core-SVP (C / Q) & Gates & Level \\
@@ -38,64 +39,67 @@ $\Phi_{243}$ ($162, 6$) & $972$ & $2^{16}$ & $2.0$ & $682$ & $675$ & $197.1$ / $
 
 The lower block of Table~\ref{tab:nist-tower} traces hardness along the $3$-adic tower $\Phi_{3^r}(x)$ prior to $\Phi_{729}$. Both $\Phi_9$ and $\Phi_{81}$ remain strictly non-cryptographic ($\beta \le 10$). At $\Phi_{243}$ ($n = 162$, $q = 2^{16}$, $\sigma = 2$), rank $k = 4$ reaches NIST-L1 and rank $k = 6$ ($N = 972$) reaches NIST-L3, matching $\Phi_{729}$ at rank $k = 2$ because generic Module-LWE BKZ costs depend on total secret dimension $N = kn$.
 
-\begin{figure}[tb]
+\begin{figure}[htb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.84, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.79, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(a) $\Phi_{729}$ Quantum Core-SVP bits vs.\ $\log_2 q$};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.55, 3.35);
 
-    \fill[twPink!9] (0.90, 0.35) rectangle (6.12, 0.72);
-    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.35) -- (7.38, 0.35);
-    \node[font=\scriptsize, text=twZinc, anchor=south east] at (7.38, 0.39) {$\log_2 q$};
-    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.35) -- (0.90, 3.12);
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.98, 3.04) {Q bits};
+    % Exact linear scales: x(l) = 1.20 + 0.46 * (l - 12) [12->1.20, 16->3.04, 20->4.88, 23->6.26]
+    % y(Q) = 0.64 + 0.0066 * (Q - 100) [56->0.35, 100->0.64, 128->0.825, 163.5->1.059, 200->1.30, 300->1.96, 400->2.62]
+    \fill[twPink!9] (0.90, 0.35) rectangle (6.60, 0.825);
+    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.35) -- (7.42, 0.35);
+    \node[font=\scriptsize, text=twZinc, anchor=south east] at (7.44, 0.39) {$\log_2 q$};
+    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.35) -- (0.90, 3.16);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.98, 3.08) {Q bits};
 
-    \foreach \x/\lbl in {1.15/12, 2.85/16, 4.55/20, 5.83/23} {
-      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 2.95);
+    \foreach \x/\lbl in {1.20/12, 3.04/16, 4.88/20, 6.26/23} {
+      \draw[twZincRule, line width=0.4pt] (\x, 0.35) -- (\x, 3.00);
       \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
       \node[font=\scriptsize, text=twZinc] at (\x, 0.08) {\lbl};
     }
-    \foreach \y/\lbl in {0.53/100, 1.21/200, 1.89/300, 2.57/400} {
-      \draw[twZincRule, line width=0.4pt] (0.90, \y) -- (6.12, \y);
+    \foreach \y/\lbl in {0.64/100, 1.30/200, 1.96/300, 2.62/400} {
+      \draw[twZincRule, line width=0.4pt] (0.90, \y) -- (6.60, \y);
       \draw[twZinc, line width=0.5pt] (0.84, \y) -- (0.96, \y);
       \node[font=\scriptsize, text=twZinc, anchor=east] at (0.80, \y) {\lbl};
     }
 
-    \draw[twPink, dashed, line width=0.9pt] (0.90, 0.72) -- (6.12, 0.72);
-    \draw[twZinc, dotted, line width=0.85pt] (0.90, 0.96) -- (6.12, 0.96);
+    \draw[twPink, dashed, line width=0.9pt] (0.90, 0.825) -- (6.60, 0.825);
+    \draw[twZinc, dotted, line width=0.85pt] (0.90, 1.059) -- (6.60, 1.059);
 
     % k=3 band (sigma 1..3)
     \fill[twEmerald!16]
-      (1.15, 2.13) -- (2.85, 1.56) -- (4.55, 1.19) -- (5.83, 0.98) --
-      (5.83, 1.20) -- (4.55, 1.47) -- (2.85, 2.00) -- (1.15, 2.89) -- cycle;
-    \draw[twEmerald, line width=1.45pt] (1.15, 2.58) -- (2.85, 1.82) -- (4.55, 1.36) -- (5.83, 1.11);
-    \foreach \x/\y in {1.15/2.58, 2.85/1.82, 4.55/1.36, 5.83/1.11} {\fill[twEmerald] (\x,\y) circle (2.2pt);}
+      (1.20, 2.196) -- (3.04, 1.640) -- (4.88, 1.276) -- (6.26, 1.080) --
+      (6.26, 1.290) -- (4.88, 1.556) -- (3.04, 2.072) -- (1.20, 2.932) -- cycle;
+    \draw[twEmerald, line width=1.45pt] (1.20, 2.628) -- (3.04, 1.897) -- (4.88, 1.444) -- (6.26, 1.206);
+    \foreach \x/\y in {1.20/2.628, 3.04/1.897, 4.88/1.444, 6.26/1.206} {\fill[twEmerald] (\x,\y) circle (2.2pt);}
 
     % k=2 band (sigma 1..3)
     \fill[twBlue!15]
-      (1.15, 1.28) -- (2.85, 0.90) -- (4.55, 0.65) -- (5.83, 0.52) --
-      (5.83, 0.66) -- (4.55, 0.84) -- (2.85, 1.19) -- (1.15, 1.79) -- cycle;
-    \draw[twBlue, line width=1.35pt] (1.15, 1.57) -- (2.85, 1.07) -- (4.55, 0.76) -- (5.83, 0.60);
-    \foreach \x/\y in {1.15/1.57, 2.85/1.07, 4.55/0.76, 5.83/0.60} {\fill[twBlue] (\x,\y) circle (2.1pt);}
+      (1.20, 1.369) -- (3.04, 0.994) -- (4.88, 0.755) -- (6.26, 0.628) --
+      (6.26, 0.763) -- (4.88, 0.937) -- (3.04, 1.280) -- (1.20, 1.862) -- cycle;
+    \draw[twBlue, line width=1.35pt] (1.20, 1.654) -- (3.04, 1.161) -- (4.88, 0.863) -- (6.26, 0.709);
+    \foreach \x/\y in {1.20/1.654, 3.04/1.161, 4.88/0.863, 6.26/0.709} {\fill[twBlue] (\x,\y) circle (2.1pt);}
 
-    % Threshold labels drawn ON TOP in empty white space
-    \node[font=\scriptsize\bfseries, text=twPink, anchor=north west] at (1.00, 0.70) {$128$-bit Q};
-    \node[font=\scriptsize, text=twZinc, anchor=north west, fill=white, inner sep=0.4pt] at (1.00, 0.945) {ML-KEM-768};
+    % Non-overlapping threshold labels in clear corridors
+    \node[font=\scriptsize, text=twZinc, anchor=north west, fill=white, inner sep=0.5pt] at (0.98, 1.035) {ML-KEM-768};
+    \draw[twPink, ->, line width=0.55pt] (2.68, 0.56) -- (2.68, 0.80);
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=west] at (2.76, 0.49) {$128$-bit Q floor};
 
     % Clean upper-right legend box (zero crossings)
-    \fill[white] (4.05, 2.38) rectangle (7.28, 3.12);
-    \draw[twZincRule, line width=0.5pt] (4.05, 2.38) rectangle (7.28, 3.12);
-    \draw[twEmerald, line width=1.45pt] (4.18, 2.90) -- (4.50, 2.90);
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (4.56, 2.90) {$k = 3$ ($N = 1{,}458$)};
-    \draw[twBlue, line width=1.35pt] (4.18, 2.60) -- (4.50, 2.60);
-    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (4.56, 2.60) {$k = 2$ ($N = 972$)};
+    \fill[white] (4.15, 2.38) rectangle (7.32, 3.16);
+    \draw[twZincRule, line width=0.5pt] (4.15, 2.38) rectangle (7.32, 3.16);
+    \draw[twEmerald, line width=1.45pt] (4.28, 2.93) -- (4.60, 2.93);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west] at (4.66, 2.93) {$k = 3$ ($N = 1{,}458$)};
+    \draw[twBlue, line width=1.35pt] (4.28, 2.61) -- (4.60, 2.61);
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=west] at (4.66, 2.61) {$k = 2$ ($N = 972$)};
 
     \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.24) {Solid lines: $\sigma = 2$, shaded bands: $\sigma \in [1, 3]$};
   \end{scope}
 
   \begin{scope}[xshift=8.25cm]
-    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(b) NIST FIPS 203/204 calibration ($\beta$)};
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.60) {(b) Kyber~v3.02 / Dilithium~v3.1 ($\beta$)};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.75, 3.35);
 
     \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (7.40, 0.35);
@@ -128,12 +132,13 @@ The lower block of Table~\ref{tab:nist-tower} traces hardness along the $3$-adic
     \fill[twEmerald] (3.85, 1.55) rectangle ++(3.8pt, 3.8pt);
     \fill[twEmerald] (6.48, 2.68) rectangle ++(3.8pt, 3.8pt);
 
-    % Clean non-overlapping callouts
+    % Clean non-overlapping callouts strictly inside open white cells
     \draw[twZinc, line width=0.45pt] (1.80, 0.78) -- (1.80, 1.15);
-    \node[font=\scriptsize, text=twZincInk, anchor=south, fill=white, inner sep=0.6pt] at (1.92, 1.15) {ML-DSA-44};
-    \draw[twZinc, line width=0.45pt] (1.66, 0.60) -- (2.25, 0.54);
-    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=0.6pt] at (2.26, 0.54) {ML-KEM-512};
-    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=0.6pt] at (4.18, 1.52) {ML-KEM-768};
+    \node[font=\scriptsize, text=twZincInk, anchor=south, fill=white, inner sep=0.6pt] at (1.96, 1.15) {ML-DSA-44};
+    \draw[twZinc, line width=0.45pt] (1.66, 0.59) -- (2.26, 0.47);
+    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=0.5pt] at (2.28, 0.47) {ML-KEM-512};
+    \draw[twZinc, line width=0.45pt] (3.96, 1.54) -- (4.30, 1.18);
+    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=0.5pt] at (4.26, 1.09) {ML-KEM-768};
     \node[font=\scriptsize, text=twZincInk, anchor=east, fill=white, inner sep=0.6pt] at (6.30, 2.75) {ML-KEM-1024};
 
     % Legend top left
@@ -147,7 +152,7 @@ The lower block of Table~\ref{tab:nist-tower} traces hardness along the $3$-adic
     \node[font=\scriptsize, text=twZinc, align=center] at (4.10, -0.24) {Maximum discrepancy $|\beta_{\mathrm{est}} - \beta_{\mathrm{ref}}| \le 3$ blocks};
   \end{scope}
 \end{tikzpicture}
-\caption{Post-quantum lattice security audit of $\Phi_{729}$. (a)~At rank $k = 2$, increasing $q$ to $2^{23}$ drives every tested $\sigma \in \{1, 2, 3\}$ below $128$-bit Quantum Core-SVP, whereas raising module rank to $k = 3$ restores full NIST-L3/L5 margins above ML-KEM-768. (b)~Primal and dual blocksize estimates match published NIST FIPS~203/204 targets within $0$--$3$ blocks.}
+\caption{Post-quantum lattice security audit of $\Phi_{729}$. (a)~At rank $k = 2$, increasing $q$ to $2^{23}$ drives every tested $\sigma \in \{1, 2, 3\}$ below $128$-bit Quantum Core-SVP, whereas raising module rank to $k = 3$ restores full NIST-L3/L5 margins above ML-KEM-768. (b)~Primal and dual blocksize estimates match published Kyber~v3.02 and Dilithium~v3.1 reference targets within $0$--$3$ blocks.}
 \label{fig:phi729-security}
 \end{figure}
 
@@ -160,8 +165,9 @@ Table~\ref{tab:phi729-sweep} and Figure~\ref{fig:phi729-security}(a) present the
 \centering
 \caption{Full Primal uSVP and Dual BKZ security sweep of $\Phi_{729}(x) = x^{486} + x^{243} + 1$ across module rank $k \in \{2, 3\}$, power-of-two modulus upper bounds $q \in \{2^{12}, 2^{16}, 2^{20}, 2^{23}\}$, and noise $\sigma \in \{1, 2, 3\}$~\cite{pollard2026repo}.}
 \label{tab:phi729-sweep}
-\footnotesize
-\setlength{\tabcolsep}{3.1pt}
+\scriptsize
+\renewcommand{\arraystretch}{0.96}
+\setlength{\tabcolsep}{3.8pt}
 \begin{tabular}{@{}cccccccccc@{}}
 \toprule
 $k$ ($N$) & $q$ & $\sigma$ & Primal $\beta$ & Dual $\beta$ & Class.\ SVP & Quant.\ SVP & CL Quant. & Gates & Level ($\ge 128$ Q) \\
@@ -195,5 +201,4 @@ $3$ ($1{,}458$) & $2^{23}$ & $3$ & $754$ & $749$ & $218.7$ & $198.5$ & $192.5$ &
 \end{tabular}
 \end{table}
 
-The sweep locates a sharp deployment cliff missed by rough blocksize heuristics. At rank $k = 2$ ($N = 972$), $\Phi_{729}$ clears NIST-L3/L5 for $q \le 2^{16}$ and clears $128$-bit Quantum Core-SVP at $q = 2^{20}$ for $\sigma \ge 2$, but drops below $128$-bit Quantum Core-SVP across all tested $\sigma$ at $q = 2^{23}$ (and below NIST-L1 at $\sigma = 1$). Raising module rank to $k = 3$ ($N = 1{,}458$) closes this cliff in accordance with Theorem~\ref{thm:gsa-usvp}: even at $(q = 2^{23}, \sigma = 1)$ it clears NIST-L3 above ML-KEM-768, and across $q \le 2^{16}$ plus $(q = 2^{20}, \sigma \ge 2)$ it reaches NIST-L5 under all three Core-SVP cost models.
-\FloatBarrier
+The sweep locates a sharp deployment cliff missed by rough blocksize heuristics. At rank $k = 2$ ($N = 972$), $\Phi_{729}$ clears NIST-L3/L5 for $q \le 2^{16}$ and clears $128$-bit Quantum Core-SVP at $q = 2^{20}$ for $\sigma \ge 2$, but drops below $128$-bit Quantum Core-SVP across all tested $\sigma$ at $q = 2^{23}$ (and below NIST-L1 at $\sigma = 1$). Raising module rank to $k = 3$ ($N = 1{,}458$) closes this cliff in accordance with Theorem~\ref{thm:gsa-usvp}: even at $(q = 2^{23}, \sigma = 1)$ it clears NIST-L3 above ML-KEM-768, and across $q \le 2^{16}$ plus $(q = 2^{20}, \sigma \ge 2)$ it reaches NIST-L5 under all three Core-SVP cost models. Relaxing the sample cap from $m_{\max} = kn$ to $m_{\max} = 4kn$ shifts best BKZ blocksize $\beta$ by at most $3$ blocks (at most $4$ primal blocks) across all $24$ grid points and leaves every NIST tier and $128$-bit Quantum Core-SVP pass/fail boundary unchanged~\cite{pollard2026repo}.

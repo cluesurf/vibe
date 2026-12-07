@@ -3,7 +3,7 @@
 
 Table~\ref{tab:scope-map} partitions every theorem and numerical benchmark in Sections~\ref{sec:lorentz}--\ref{sec:response} by verification mechanism alongside its open boundary.
 
-\begin{table}[htb]
+\begin{table}[htbp]
 \centering
 \caption{Verification scope map separating Lean~4 formalizations, deterministic Rust computations with live negative-control audits, and explicit open mathematical boundaries~\cite{pollard2026repo}.}
 \label{tab:scope-map}
@@ -14,12 +14,12 @@ Table~\ref{tab:scope-map} partitions every theorem and numerical benchmark in Se
 Result & Mechanism & Domain & Open boundary \\
 \midrule
 Thm.~\ref{thm:palindromic-wall} (BCH, palindrome) & Lean~4 + Floquet & $12$ $W(F_4)$ frames & Multi-loop renormalization beyond $1$-loop \\
-Thm.~\ref{thm:weight-crab} (balance, Crab) & Lean~4 + $32$-seed & $N \le 7680$, Crab & Local mechanism holding $\delta w \to 0$ \\
+Thm.~\ref{thm:weight-crab} ($4{\times}4$ tensor, Crab) & Lean~4 + $64$-seed & $N \le 7680$, Crab & Local mechanism holding $\delta w \to 0$ \\
 Thms.~\ref{thm:hyperbolic-export}--\ref{thm:ternary-codd} ($\mathbb{F}_3$ export) & Lean~4 + $B_3$ run & $8{,}857$ docks, $48$ beats & Autonomous code and mirror nucleation \\
 Thm.~\ref{thm:freezing-gap} (trace gap, Peierls) & Lean~4 + $D_4$ MC & $9$ finite + LPS & Continuum $SU(3)$ scaling for dense LPS \\
 Thm.~\ref{thm:boundary-floor} (volume floor) & Lean~4 + Coxeter & $\{3,4,3,4\}$ vs. $D_4$ & Curved-metric coarse graining \\
-Thm.~\ref{thm:double-transition} (double KMS) & Lean~4 + loopy BP & $B_1$--$B_3$, $q \in \{2, 3\}$ & Exact infinite-volume loopy $\beta_u, \beta_f$ \\
-Thms.~\ref{thm:kms-fdt}--\ref{thm:goldilocks} (FDT, window) & Lean~4 + Verlet & $4{,}096$ Bloch, $D{=}10$ & Eigenstate thermalization (ETH), curved KMS \\
+Thm.~\ref{thm:double-transition} (double KMS) & Lean~4 + lin. BP & $B_1$--$B_3$, $q \in \{2, 3\}$ & Exact infinite-volume loopy $\beta_u, \beta_f$ \\
+Thms.~\ref{thm:kms-fdt}--\ref{thm:goldilocks} (FDT, window) & Lean~4 + Euler/Verlet & $4{,}096$ Bloch, $D{=}10$ & Eigenstate thermalization (ETH), curved KMS \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -31,10 +31,13 @@ Non-perturbative multi-loop renormalization of interacting quenched trajectories
 Deriving spontaneous nucleation of the $[[24, 18, 3]]_3$ error-correcting boundary and $S_1$ mirror template from bare unitary evolution on $\{3,4,3,4\}$ remains open.
 
 \paragraph{Dense gauge scaling.}
-Establishing four-dimensional $SU(3)$ Yang--Mills asymptotic-freedom scaling under finite word-length or Peter--Weyl truncations of dense LPS link registers on $D_4$ remains open.
+Establishing four-dimensional $SU(3)$ Yang--Mills asymptotic-freedom scaling under finite word-length or Peter--Weyl truncations of dense LPS link registers on $D_4$ remains open, along with hot-start hysteresis brackets for the largest finite subgroups.
 
-\paragraph{Loopy criticality and nonlinear thermalization.}
-Finding exact analytic thresholds $\beta_u$ and $\beta_f$ on infinite loopy $\{3,4,3,4\}$ via polymer expansions or hyperbolic Monte Carlo, extending linear response to nonlinear thermalization, and constructing continuum curved-spacetime KMS equilibrium remain open.
+\paragraph{Loopy criticality.}
+Finding exact analytic thresholds $\beta_u$ and $\beta_f$ on infinite loopy $\{3,4,3,4\}$ beyond finite-ball linearized belief-propagation spinodals, via polymer expansions or hyperbolic Monte Carlo, remains open.
+
+\paragraph{Nonlinear thermalization.}
+Extending linear Schwinger--Keldysh response and zero-temperature impulse benchmarks to nonlinear horosphere thermalization, eigenstate thermalization, and continuum curved-spacetime KMS equilibrium remains open.
 
 \paragraph{Acknowledgments.}
 Claude Opus~5.5 assisted during earlier exploratory modeling, experiments, and initial proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

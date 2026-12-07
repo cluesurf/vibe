@@ -11,7 +11,14 @@ Directly from the $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ facet reflections of $\{3,4,3,
 \label{eq:steinberg-cubic}
 |\partial B_{n+4}| + 51|\partial B_{n+2}| \;=\; 21|\partial B_{n+3}| + 23|\partial B_{n+1}|,
 \end{equation}
-with dominant branching root $\lambda = 18.278708$. On flat four-dimensional $D_4$ (same degree $24$), breadth-first balls of radii $R = 1, \dots, 5$ carry volumes $25, 169, 625, 1{,}681, 3{,}721$ and boundaries $24, 144, 456, 1{,}056, 2{,}040$, dropping $|\partial B_R|/|B_R|$ monotonically from $0.9600$ to $0.5482$.
+with dominant branching root $\lambda = 18.278708$. On flat four-dimensional $D_4$ (same degree $24$), breadth-first balls of radii $R = 1, \dots, 5$ grow only polynomially,
+\begin{equation}
+\label{eq:d4-volumes}
+|B_R(D_4)| = (25,\, 169,\, 625,\, 1{,}681,\, 3{,}721),
+\qquad
+|\partial B_R(D_4)| = (24,\, 144,\, 456,\, 1{,}056,\, 2{,}040),
+\end{equation}
+dropping the boundary-to-volume ratio $|\partial B_R|/|B_R|$ monotonically from $0.9600$ down to $0.5482$.
 
 \begin{theorem}[Boundary Floor and Euclidean Decay]
 \label{thm:boundary-floor}
@@ -74,24 +81,27 @@ Bethe--Peierls criticality opens a $>4.3\times$ intermediate window at both the 
 \end{array}
 \end{equation}
 
+To diagnose free-boundary stability on exact finite loopy balls without finite-difference artifacts, we linearize the belief-propagation fixed point analytically around zero messages. Let $B_{\mathrm{NB}}$ be the directed non-backtracking Hashimoto matrix of the graph's $2$-core with Perron--Frobenius spectral radius $\rho_{\mathrm{NB}}$. The linearized susceptibility $\eta_{u \to v} = \partial m_{u \to v}/\partial h_0$ obeys $\eta = b_0 + \tanh(\beta)\, B_{\mathrm{NB}}\,\eta$, whose spectral radius is $\rho_{\mathrm{lin}}(\beta) = \tanh(\beta)\,\rho_{\mathrm{NB}}$. Whenever $\rho_{\mathrm{lin}} < 1$, Neumann iteration converges monotonically to the exact linearized boundary susceptibility $R_{\mathrm{SG}} = \sum_{x \in \partial B_R}(\partial m_x/\partial h_0)^2 < |\partial B_R|$. Crossing $\rho_{\mathrm{lin}} \ge 1$ marks the exact finite-ball BP spinodal $\beta_s = \operatorname{arctanh}(1/\rho_{\mathrm{NB}})$ where the paramagnetic free fixed point becomes linearly unstable.
+
 \begin{table}[htb]
 \centering
-\caption{Exact loopy belief-propagation scan on $\{3,4,3,4\}$ Coxeter balls $B_1$ ($25$), $B_2$ ($481$), and $B_3$ ($8{,}857$) versus flat four-dimensional $D_4$ ($R = 1, 2, 5$)~\cite{pollard2026repo}. Free-boundary origin magnetization $m_0$ vanishes identically across all rows, while $R_{\mathrm{SG}} = \sum_{x \in \partial B_R}(\partial m_x / \partial h_0)^2$ distinguishes the extremal-free phase from reconstruction.}
+\caption{Exact wired BP magnetization and analytical linearized free-boundary susceptibility $R_{\mathrm{SG}}$ on $\{3,4,3,4\}$ Coxeter balls $B_1$ ($25$), $B_2$ ($481$), and $B_3$ ($8{,}857$) versus flat four-dimensional $D_4$ ($R = 1, 2, 5$)~\cite{pollard2026repo}. Entries with $\rho_{\mathrm{lin}} = \tanh(\beta)\,\rho_{\mathrm{NB}} \ge 1$ report exact linear spinodal instability rather than finite-difference blow-ups. Free origin magnetization vanishes identically across all rows.}
 \label{tab:nonamenable-bp}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{1.9pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 Model and $\beta$ & $m_+ (B_1)$ & $m_+ (B_2)$ & $m_+ (B_3 / R{=}5)$ & $R_{\mathrm{SG}}(B_1)$ & $R_{\mathrm{SG}}(B_2)$ & $R_{\mathrm{SG}}(B_3 / R{=}5)$ \\
 \midrule
-$\{3,4,3,4\}$ Ising $\beta = 0.025$ & $0.5370$ & $0.3017$ & $0.1707$ & $1.50 \times 10^{-2}$ & $2.93 \times 10^{-4}$ & $6.03 \times 10^{-6}$ \\
-$\{3,4,3,4\}$ Ising $\beta = 0.060$ & $0.8937$ & $0.8533$ & $0.8356$ & $8.62 \times 10^{-2}$ & $1.02 \times 10^{-2}$ & $1.29 \times 10^{-3}$ \\
+$\{3,4,3,4\}$ Ising $\beta = 0.025$ & $0.5370$ & $0.3017$ & $0.1707$ & $1.50{\times}10^{-2}$ & $2.93{\times}10^{-4}$ & $6.03{\times}10^{-6}$ \\
+$\{3,4,3,4\}$ Ising $\beta = 0.060$ & $0.8937$ & $0.8533$ & $0.8356$ & $8.62{\times}10^{-2}$ & $1.02{\times}10^{-2}$ & $1.29{\times}10^{-3}$ \\
 $\{3,4,3,4\}$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $0.2384$ & $0.0891$ & $0.0382$ \\
 $\{3,4,3,4\}$ Ising $\beta = 0.150$ & $0.9985$ & $0.9985$ & $0.9985$ & $0.5320$ & $0.6562$ & $1.8983$ \\
-$\{3,4,3,4\}$ Ising $\beta = 0.220$ & $0.9999$ & $0.9999$ & $0.9999$ & $1.125$ & $23.92$ & $9.72 \times 10^{13}$ \\
+$\{3,4,3,4\}$ Ising $\beta = 0.220$ & $0.9999$ & $0.9999$ & $0.9999$ & $1.125$ & $23.92$ & Spinodal ($\rho{=}1.25$) \\
+$\{3,4,3,4\}$ Ising $\beta = 0.280$ & $1.0000$ & $1.0000$ & $1.0000$ & $1.787$ & Spinodal ($\rho{=}1.14$) & Spinodal ($\rho{=}1.58$) \\
 \midrule
 $\{3,4,3,4\}$ Potts $q{=}3$, $\beta = 0.200$ & $0.9757$ & $0.9722$ & $0.9716$ & \multicolumn{3}{c}{(free origin order parameter $= 0$)} \\
-Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8.34 \times 10^{13}$ & $1.60 \times 10^{15}$ \\
+Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & Spinodal ($\rho{=}1.57$) & Spinodal ($\rho{=}2.09$) \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -102,31 +112,27 @@ Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8
   % Total width 15.6cm (6.14in) at native scale=1.0 -> zero font distortion!
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.18) {(a) Boundary ratio $|\partial B_R|/|B_R|$};
-    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (0.0, -0.45) rectangle (7.45, 3.96);
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (0.0, -0.62) rectangle (7.45, 3.96);
 
     \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (7.20, 0.35);
-    \node[font=\scriptsize, text=twZinc, anchor=north] at (4.10, -0.10) {Ball radius $R$};
+    \node[font=\scriptsize, text=twZinc, anchor=north] at (4.10, -0.18) {Ball radius $R$};
     \draw[twZinc, ->, line width=0.7pt] (1.00, 0.35) -- (1.00, 3.78);
 
-    % x = 1.25 + 1.12*r -> 0:1.25, 1:2.37, 2:3.49, 3:4.61, 4:5.73, 5:6.85
     \foreach \r in {0, 1, 2, 3, 4, 5} {
       \pgfmathsetmacro{\x}{1.25 + 1.12*\r}
       \draw[twZincRule, line width=0.35pt] (\x, 0.35) -- (\x, 3.60);
       \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
-      \node[font=\scriptsize, text=twZinc] at (\x, 0.12) {\r};
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.10) {\r};
     }
-    % y = 0.48 + 5.10*(val - 0.40) -> 0.5:0.99, 0.6:1.50, 0.7:2.01, 0.8:2.52, 0.9:3.03, 1.0:3.54
     \foreach \val/\y in {0.5/0.99, 0.6/1.50, 0.7/2.01, 0.8/2.52, 0.9/3.03, 1.0/3.54} {
       \draw[twZincRule, line width=0.35pt] (1.00, \y) -- (7.05, \y);
       \draw[twZinc, line width=0.5pt] (0.94, \y) -- (1.06, \y);
       \node[font=\scriptsize, text=twZinc, anchor=east] at (0.90, \y) {\val};
     }
 
-    % 17/18 floor = 0.9444 -> y = 0.48 + 5.10*0.5444 = 3.257
     \draw[twEmerald, dashed, line width=0.95pt] (1.00, 3.257) -- (7.05, 3.257);
     \node[font=\scriptsize\bfseries, text=twEmerald, anchor=west, fill=white, inner sep=1pt] at (4.15, 2.94) {Floor $17/18 \approx 0.9444$};
 
-    % {3,4,3,4} ratios: 1.0, 0.96, 0.948, 0.9457, 0.9453, 0.9453
     \draw[twViolet, line width=1.25pt]
       (1.25, 3.540) -- (2.37, 3.336) -- (3.49, 3.275) -- (4.61, 3.263) -- (5.73, 3.261) -- (6.85, 3.261);
     \foreach \pt in {(1.25, 3.540), (2.37, 3.336), (3.49, 3.275), (4.61, 3.263), (5.73, 3.261), (6.85, 3.261)} {
@@ -134,7 +140,6 @@ Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8
     }
     \node[font=\scriptsize\bfseries, text=twViolet, anchor=west, fill=white, inner sep=1pt] at (3.65, 3.52) {$\{3,4,3,4\}$ hyperbolic};
 
-    % Flat D4 ratios: R=1 (0.96), 2 (0.8521), 3 (0.7296), 4 (0.6282), 5 (0.5482)
     \draw[twBlue, line width=1.25pt]
       (2.37, 3.336) -- (3.49, 2.786) -- (4.61, 2.161) -- (5.73, 1.644) -- (6.85, 1.236);
     \foreach \pt in {(2.37, 3.336), (3.49, 2.786), (4.61, 2.161), (5.73, 1.644), (6.85, 1.236)} {
@@ -146,23 +151,23 @@ Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8
   % Panel (b): Non-amenable double phase transition regimes in beta
   \begin{scope}[xshift=8.10cm]
     \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 4.18) {(b) Non-amenable KMS splitting in $\beta$};
-    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (0.0, -0.45) rectangle (7.45, 3.96);
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (0.0, -0.62) rectangle (7.45, 3.96);
 
     % x-scale: beta in [0, 0.70] -> x in [0.45, 7.05] (scale 9.43 per unit beta)
     \draw[twZinc, ->, line width=0.7pt] (0.45, 0.35) -- (7.15, 0.35);
-    \node[font=\scriptsize, text=twZinc, anchor=north] at (3.80, -0.10) {Inverse temperature $\beta$};
+    \node[font=\scriptsize, text=twZinc, anchor=north] at (3.80, -0.18) {Inverse temperature $\beta$};
     \foreach \b/\x in {0/0.45, 0.1/1.39, 0.2/2.34, 0.4/4.22, 0.6/6.11} {
       \draw[twZinc, line width=0.5pt] (\x, 0.29) -- (\x, 0.41);
-      \node[font=\scriptsize, text=twZinc] at (\x, 0.12) {\b};
+      \node[font=\scriptsize, text=twZinc] at (\x, 0.10) {\b};
     }
 
-    % Row 1: Flat D4 Ising (y = 0.56..0.94, label at y=1.12)
-    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (0.45, 1.12) {Flat $D_4$ ($b=1$): single transition};
-    \fill[twZincRule!45] (0.45, 0.56) rectangle (0.94, 0.94);
-    \fill[twPink!18] (0.94, 0.56) rectangle (6.95, 0.94);
+    % Row 1: Flat D4 Ising (computed R=5 BP spinodal beta_s = 0.0477 -> x = 0.90; periodic Bethe 0.0435 -> x = 0.86)
+    \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (0.45, 1.12) {Flat $D_4$ (amenable, $d{=}4$): $\beta_{\mathrm{BP}} = 0.0477$};
+    \fill[twZincRule!45] (0.45, 0.56) rectangle (0.90, 0.94);
+    \fill[twPink!18] (0.90, 0.56) rectangle (6.95, 0.94);
     \draw[twZinc, line width=0.6pt] (0.45, 0.56) rectangle (6.95, 0.94);
-    \draw[twPink, line width=1.1pt] (0.94, 0.52) -- (0.94, 0.98);
-    \node[font=\scriptsize, text=twPink] at (3.95, 0.75) {Ordered ($R_{\mathrm{SG}}$ diverges at $\beta{=}0.10$)};
+    \draw[twPink, line width=1.1pt] (0.90, 0.52) -- (0.90, 0.98);
+    \node[font=\scriptsize, text=twPink] at (3.92, 0.75) {Ordered (spinodal $\rho{>}1$ by $\beta{=}0.10$)};
 
     % Row 2: {3,4,3,4} Ising (beta_u=0.055 -> x=0.97, beta_f=0.238 -> x=2.69)
     \node[font=\scriptsize\bfseries, text=twZincInk, anchor=west] at (0.45, 2.36) {$\{3,4,3,4\}$ Ising ($q=2$, Steinberg $b=\lambda$)};
@@ -191,8 +196,18 @@ Flat $D_4$ Ising $\beta = 0.100$ & $0.9837$ & $0.9820$ & $0.9819$ & $19.97$ & $8
     \node[font=\scriptsize, text=twViolet] at (6.58, 2.80) {$\beta_f$};
   \end{scope}
 \end{tikzpicture}
-\caption{Geometric and thermodynamic separation between $\{3,4,3,4\}$ and flat four-dimensional $D_4$~\cite{pollard2026repo}. (a)~Hyperbolic shells stay strictly above $17/18$ while flat $D_4$ decays as $O(1/R)$. (b)~Non-amenable branching opens a wide intermediate phase ($\beta_u < \beta < \beta_f$) where wired symmetry breaking coexists with an extremal free KMS state, absent on amenable $D_4$.}
+\caption{Geometric and thermodynamic separation between $\{3,4,3,4\}$ and flat four-dimensional $D_4$~\cite{pollard2026repo}. (a)~Hyperbolic shells stay strictly above $17/18$ while flat $D_4$ decays as $O(1/R)$. (b)~Non-amenable branching opens a wide intermediate phase ($\beta_u < \beta < \beta_f$) where wired symmetry breaking coexists with an extremal free KMS state, whereas flat $D_4$ ($R=5$ computed BP spinodal $\beta_{\mathrm{BP}} = 0.0477$, converging to periodic Bethe $\operatorname{arctanh}(1/23) = 0.0435$) collapses directly into spinodal ordering.}
 \label{fig:nonamenable-thermo}
 \end{figure}
 
-Exact loopy belief propagation on the full $4$-cycle $\{3,4,3,4\}$ balls $B_1$--$B_3$, validated against the exact $24$-star partition function to $1.11 \times 10^{-16}$, directly witnesses all three regimes (Table~\ref{tab:nonamenable-bp} and Figure~\ref{fig:nonamenable-thermo}). Below $\beta_u$, both wired magnetization and $R_{\mathrm{SG}}$ decay to zero. Inside the intermediate phase, wired magnetization locks near unity while free magnetization vanishes and $R_{\mathrm{SG}}$ contracts exponentially with radius (matching ternary Potts $q = 3$ at $\beta = 0.200$). Above $\beta \approx 0.14$--$0.15$, $4$-cycle feedback drives $R_{\mathrm{SG}}$ to diverge (reaching $4.05 \times 10^{14}$ at $\beta = 0.280$). On flat $D_4$ at $\beta = 0.100$, wired ordering and spin-glass divergence coincide, confirming amenable collapse.
+Exact belief propagation on the full $4$-cycle $\{3,4,3,4\}$ balls $B_1$--$B_3$, validated against the exact $24$-star partition function to $1.11 \times 10^{-16}$, directly witnesses all three regimes (Table~\ref{tab:nonamenable-bp} and Figure~\ref{fig:nonamenable-thermo}). Below $\beta_u$, both wired magnetization and $R_{\mathrm{SG}}$ decay to zero. Inside the intermediate phase ($\beta = 0.100$), wired magnetization locks near unity while free magnetization vanishes, $\rho_{\mathrm{lin}}(B_3) = 0.576 < 1$ remains strictly stable, and $R_{\mathrm{SG}}$ contracts exponentially with radius (matching ternary Potts $q = 3$ at $\beta = 0.200$).
+
+Computing the exact $2$-core non-backtracking spectral radii gives $\rho_{\mathrm{NB}}(B_2) = 4.184$ and $\rho_{\mathrm{NB}}(B_3) = 5.784$ on $\{3,4,3,4\}$, fixing the finite-ball linear BP spinodal ladder alongside flat $D_4$:
+\begin{equation}
+\label{eq:bp-spinodals}
+\begin{aligned}
+\beta_s(\{3,4,3,4\},\, B_2, B_3) &\;=\; (0.2437,\, 0.1747), \\
+\beta_s(D_4,\, R = 1, \dots, 5) &\;=\; (0.1093,\, 0.0638,\, 0.0537,\, 0.0497,\, 0.0477).
+\end{aligned}
+\end{equation}
+Accordingly, $B_3$ crosses its exact linear BP spinodal between $\beta = 0.150$ ($\rho_{\mathrm{lin}} = 0.861$, finite $R_{\mathrm{SG}} = 1.898$) and $\beta = 0.220$ ($\rho_{\mathrm{lin}} = 1.252$, spinodal unstable). On flat $D_4$, by contrast, finite-ball spinodals converge monotonically downward toward the periodic Bethe threshold $\operatorname{arctanh}(1/23) = 0.0435$ (mean-field $1/24 = 0.0417$). Thus at $\beta = 0.100$, flat $D_4$ is already deep inside its spinodal-unstable ordered phase for every $R \ge 2$, confirming amenable collapse without an intermediate phase.

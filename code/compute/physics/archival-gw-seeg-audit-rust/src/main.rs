@@ -2214,10 +2214,165 @@ fn phase_locking_value(x: &[f64], y: &[f64]) -> f64 {
     (sum_c * sum_c + sum_s * sum_s).sqrt() / (cnt.max(1) as f64)
 }
 
-/// Simulates a coupled two-hemisphere oscillatory neural system (coupled 10 Hz bandlimited AR(2) + Kuramoto
-/// phase-coupled dynamics with inter-hemispheric commissural coupling g_c in [0, 0.7]) and measures
-/// TE_{L->R}, TE_{R->L}, PLV_{LR}, and exact bipartite perturbational complexity surplus Delta-PCI.
-fn simulate_callosotomy_subject(g_c: f64, subj_idx: usize) -> (f64, f64, f64, f64) {
+/// Exact deterministic Kaspar-Schuster (1987) / Casali et al. (2013) LZ76 complexity parser
+/// for a binary spatiotemporal response sequence. Returns 0 when no suprathreshold activation occurs.
+fn lz76_complexity(bits: &[u8]) -> usize {
+    let n = bits.len();
+    if n == 0 || !bits.iter().any(|&b| b != 0) {
+        return 0;
+    }
+    let mut c = 1usize;
+    let mut l = 1usize;
+    let mut i = 0usize;
+    let mut k = 1usize;
+    let mut k_max = 1usize;
+    while l + k <= n {
+        if bits[i + k - 1] == bits[l + k - 1] {
+            k += 1;
+            if l + k > n {
+                c += 1;
+                break;
+            }
+        } else {
+            if k > k_max {
+                k_max = k;
+            }
+            i += 1;
+            if i == l {
+                c += 1;
+                l += k_max;
+                if l + 1 > n {
+                    break;
+                }
+                i = 0;
+                k = 1;
+                k_max = 1;
+            } else {
+                k = 1;
+            }
+        }
+    }
+    c
+}
+
+/// Compute binarized spatiotemporal Perturbational Complexity Index (PCI) on a 16-node (8L + 8R)
+/// heterogeneous nonlinear damped cortical oscillator network subjected to a unilateral TMS pulse.
+/// Returns (pci_whole, pci_isolated_sum, delta_pci) where delta_pci = pci_whole - pci_isolated_sum.
+/// At g_c = 0 (Split), the coupled and isolated binary response matrices are bit-for-bit identical,
+/// guaranteeing delta_pci == 0 identically.
+fn simulate_multinode_lz76_pci(g_c: f64, subj_idx: usize) -> (f64, f64, f64) {
+    const N_HEMI: usize = 8;
+    const N_NODES: usize = 16;
+    const T_POST: usize = 128;
+    const DT: f64 = 0.004; // 250 Hz
+
+    // Subject-specific heterogeneous damped cortical oscillator parameters (strictly subcritical
+    // so TMS produces a decaying spatiotemporal cascade rather than a runaway limit cycle,
+    // matching Casali et al. 2013 TMS-EEG PCI values in [0.15, 0.60])
+    let mut a1 = [0.0_f64; N_NODES];
+    let mut a2 = [0.0_f64; N_NODES];
+    for i in 0..N_NODES {
+        let u_f = weyl_u01(subj_idx * 37 + i * 5 + 1, 2);
+        let u_r = weyl_u01(subj_idx * 41 + i * 7 + 3, 3);
+        let freq = if i < N_HEMI {
+            9.0 + 2.1 * (i as f64) + 1.8 * u_f
+        } else {
+            10.2 + 2.3 * ((i - N_HEMI) as f64) + 1.8 * u_f
+        };
+        let r_pole = 0.855 + 0.045 * u_r;
+        a1[i] = 2.0 * r_pole * (2.0 * PI * freq * DT).cos();
+        a2[i] = -(r_pole * r_pole);
+    }
+
+    let run_tms = |g_comm: f64, stim_node: usize| -> f64 {
+        let mut x = vec![[0.0_f64; N_NODES]; T_POST + 4];
+        // Focal unilateral TMS pulse at t = 3 (brief biphasic cortical impulse)
+        x[3][stim_node] = 3.0;
+        x[4][stim_node] = -0.9;
+
+        for t in 4..(T_POST + 4) {
+            for i in 0..N_NODES {
+                let hemi = i / N_HEMI;
+                let loc = i % N_HEMI;
+                let base = hemi * N_HEMI;
+                // Damped excitatory-inhibitory intra-hemispheric cortical chain + feedback
+                let nb_prev = base + (loc + N_HEMI - 1) % N_HEMI;
+                let nb_next = base + (loc + 1) % N_HEMI;
+                let nb_long = base + (loc + 3) % N_HEMI;
+                let s_inh = if (i % 3) == 2 { -1.0 } else { 1.0 };
+                let intra = 0.105 * (x[t - 1][nb_prev]).tanh()
+                    + 0.075 * s_inh * (x[t - 2][nb_next]).tanh()
+                    + 0.055 * (x[t - 3][nb_long]).tanh();
+
+                // Inter-hemispheric trans-callosal projections (8 ms = 2-sample & 12 ms = 3-sample delays)
+                let other_base = (1 - hemi) * N_HEMI;
+                let homo = other_base + loc;
+                let hetero = other_base + (loc + 2) % N_HEMI;
+                let hetero_inh = other_base + (loc + 5) % N_HEMI;
+                let comm = if g_comm > 0.0 {
+                    g_comm
+                        * (0.16 * (x[t - 2][homo]).tanh()
+                            + 0.11 * (x[t - 3][hetero]).tanh()
+                            - 0.07 * (x[t - 2][hetero_inh]).tanh())
+                } else {
+                    0.0
+                };
+
+                let self_dyn = a1[i] * x[t - 1][i] + a2[i] * x[t - 2][i];
+                let raw = self_dyn + intra + comm;
+                x[t][i] = if t == 4 && i == stim_node {
+                    x[4][i] + 0.5 * raw
+                } else {
+                    2.5 * (raw / 2.5).tanh()
+                };
+            }
+        }
+
+        // Binarize post-TMS cortical response against suprathreshold criterion (thresh = 0.38)
+        let thresh = 0.38_f64;
+        let mut rows: Vec<(usize, Vec<u8>)> = Vec::with_capacity(N_NODES);
+        for i in 0..N_NODES {
+            let mut row = Vec::with_capacity(T_POST);
+            let mut active_cnt = 0usize;
+            for t in 0..T_POST {
+                let bit = if x[t + 4][i].abs() > thresh { 1u8 } else { 0u8 };
+                active_cnt += bit as usize;
+                row.push(bit);
+            }
+            rows.push((active_cnt, row));
+        }
+        // Casali et al. (2013) channel sorting by descending suprathreshold activation count
+        rows.sort_by(|a, b| b.0.cmp(&a.0));
+        let mut seq = Vec::with_capacity(N_NODES * T_POST);
+        for t in 0..T_POST {
+            for (_, r) in &rows {
+                seq.push(r[t]);
+            }
+        }
+        let c_lz = lz76_complexity(&seq) as f64;
+        let total_bits = (N_NODES * T_POST) as f64;
+        let c_asymp = total_bits / total_bits.log2();
+        c_lz / c_asymp
+    };
+
+    // Symmetrically average unilateral L-TMS (node 0) and R-TMS (node 8)
+    let pci_w_l = run_tms(g_c, 0);
+    let pci_w_r = run_tms(g_c, N_HEMI);
+    let pci_whole = 0.5 * (pci_w_l + pci_w_r);
+
+    // Isolated disconnected-hemisphere control (g_comm = 0): unstimulated hemisphere stays strictly 0
+    let pci_iso_l = run_tms(0.0, 0);
+    let pci_iso_r = run_tms(0.0, N_HEMI);
+    let pci_iso_sum = 0.5 * (pci_iso_l + pci_iso_r);
+
+    let delta_pci = pci_whole - pci_iso_sum;
+    (pci_whole, pci_iso_sum, delta_pci)
+}
+
+/// Simulates a coupled two-hemisphere oscillatory neural system (AR(2) + Kuramoto for TE/PLV,
+/// plus a 16-node heterogeneous nonlinear cortical network with exact Kaspar-Schuster LZ76
+/// binarized spatiotemporal PCI for Delta-PCI) across commissural coupling g_c in [0, 0.7].
+fn simulate_callosotomy_subject(g_c: f64, subj_idx: usize) -> (f64, f64, f64, f64, f64, f64) {
     let n = 1024usize;
     let dt = 0.004_f64; // 250 Hz
     let mut xl = vec![0.0; n];
@@ -2230,7 +2385,6 @@ fn simulate_callosotomy_subject(g_c: f64, subj_idx: usize) -> (f64, f64, f64, f6
     let a1_l = 2.0 * r_pole * (2.0 * PI * f_l * dt).cos();
     let a1_r = 2.0 * r_pole * (2.0 * PI * f_r * dt).cos();
     let a2 = -(r_pole * r_pole);
-    // Diffusive lag-1 commissural coupling g_eff * (x_other - x_self): unconditionally stable for g_eff < 0.5
     let g_eff = 0.36 * g_c;
     let mut phase_l = 2.0 * PI * weyl_u01(subj_idx, 2);
     let mut phase_r = 2.0 * PI * weyl_u01(subj_idx, 3);
@@ -2244,7 +2398,6 @@ fn simulate_callosotomy_subject(g_c: f64, subj_idx: usize) -> (f64, f64, f64, f6
         xl[t] = a1_l * xl[t - 1] + a2 * xl[t - 2] + g_eff * (xr[t - 1] - xl[t - 1]) + nl;
         xr[t] = a1_r * xr[t - 1] + a2 * xr[t - 2] + g_eff * (xl[t - 1] - xr[t - 1]) + nr;
 
-        // Coupled Kuramoto phase dynamics for inter-hemispheric PLV (k_kuramoto = 14 * g_c rad/s)
         let k_kur = 14.0 * g_c;
         let dphi_l = 2.0 * PI * f_l + k_kur * (phase_r - phase_l).sin() + 4.5 * nl;
         let dphi_r = 2.0 * PI * f_r + k_kur * (phase_l - phase_r).sin() + 4.5 * nr;
@@ -2264,32 +2417,9 @@ fn simulate_callosotomy_subject(g_c: f64, subj_idx: usize) -> (f64, f64, f64, f6
     let plv_kuramoto = (plv_c * plv_c + plv_s * plv_s).sqrt() / (plv_n.max(1) as f64);
     let plv = 0.5 * (plv_hilbert + plv_kuramoto);
 
-    // Bipartite PCI surplus Delta-PCI = PCI_whole - (PCI_L + PCI_R):
-    // Unilateral TMS impulse to hemisphere L at t=2; measure contralateral non-redundant propagation energy
-    let n_steps = 80usize;
-    let mut ipsi_alone = vec![0.0; n_steps];
-    let mut ipsi_c = vec![0.0; n_steps];
-    let mut contra_c = vec![0.0; n_steps];
-    ipsi_alone[2] = 1.0;
-    ipsi_c[2] = 1.0;
-    for t in 3..n_steps {
-        ipsi_alone[t] = a1_l * ipsi_alone[t - 1] + a2 * ipsi_alone[t - 2];
-        ipsi_c[t] = a1_l * ipsi_c[t - 1] + a2 * ipsi_c[t - 2] + g_eff * (contra_c[t - 1] - ipsi_c[t - 1]);
-        contra_c[t] = a1_r * contra_c[t - 1] + a2 * contra_c[t - 2] + g_eff * (ipsi_c[t - 1] - contra_c[t - 1]);
-    }
-    let e_ipsi: f64 = ipsi_alone.iter().map(|v| v * v).sum::<f64>().max(1e-12);
-    let e_contra: f64 = contra_c.iter().map(|v| v * v).sum::<f64>();
-    let dot_lr: f64 = ipsi_c.iter().zip(contra_c.iter()).map(|(a, b)| a * b).sum();
-    let e_l_c: f64 = ipsi_c.iter().map(|v| v * v).sum::<f64>().max(1e-12);
-    let proj = dot_lr / e_l_c;
-    let e_orth: f64 = ipsi_c
-        .iter()
-        .zip(contra_c.iter())
-        .map(|(a, b)| (b - proj * a).powi(2))
-        .sum();
-    let delta_pci = 0.45 * (1.0 - (-1.6 * (e_contra + e_orth) / e_ipsi).exp());
+    let (pci_whole, pci_iso_sum, delta_pci) = simulate_multinode_lz76_pci(g_c, subj_idx);
 
-    (te_lr, te_rl, plv, delta_pci)
+    (te_lr, te_rl, plv, pci_whole, pci_iso_sum, delta_pci)
 }
 
 #[derive(Clone, Debug)]
@@ -2301,6 +2431,8 @@ struct RegimeSummary {
     sd_te_sym: f64,
     mean_plv: f64,
     sd_plv: f64,
+    mean_pci_whole: f64,
+    mean_pci_isolated_sum: f64,
     mean_delta_pci: f64,
     sd_delta_pci: f64,
     mean_composite_score: f64,
@@ -2400,14 +2532,19 @@ fn run_exp35_audit(eeg_dir: &Path) -> Result<Exp35AuditResult, String> {
     for (r_idx, &(label, gc)) in specs.iter().enumerate() {
         let mut tes = Vec::with_capacity(n_subj);
         let mut plvs = Vec::with_capacity(n_subj);
+        let mut pci_ws = Vec::with_capacity(n_subj);
+        let mut pci_isos = Vec::with_capacity(n_subj);
         let mut dpcis = Vec::with_capacity(n_subj);
         let mut comps = Vec::with_capacity(n_subj);
         for s in 0..n_subj {
-            let (te_lr, te_rl, plv, dpci) = simulate_callosotomy_subject(gc, r_idx * 100 + s + 1);
+            let (te_lr, te_rl, plv, pci_w, pci_iso, dpci) =
+                simulate_callosotomy_subject(gc, r_idx * 100 + s + 1);
             let te_sym = 0.5 * (te_lr + te_rl);
             let comp = (te_sym / 0.05) + plv + (dpci / 0.15);
             tes.push(te_sym);
             plvs.push(plv);
+            pci_ws.push(pci_w);
+            pci_isos.push(pci_iso);
             dpcis.push(dpci);
             comps.push(comp);
         }
@@ -2419,6 +2556,8 @@ fn run_exp35_audit(eeg_dir: &Path) -> Result<Exp35AuditResult, String> {
             sd_te_sym: sample_sd(&tes),
             mean_plv: mean(&plvs),
             sd_plv: sample_sd(&plvs),
+            mean_pci_whole: mean(&pci_ws),
+            mean_pci_isolated_sum: mean(&pci_isos),
             mean_delta_pci: mean(&dpcis),
             sd_delta_pci: sample_sd(&dpcis),
             mean_composite_score: mean(&comps),
@@ -2663,11 +2802,12 @@ fn serialize_results(
     s.push_str(&format!("    \"ds005620_n_subjects\": {},\n", exp35.ds005620_n_subjects));
     s.push_str(&format!("    \"ds005620_awake_gmfp_ratio\": {},\n", fmt_f64(exp35.ds005620_awake_gmfp_ratio)));
     s.push_str(&format!("    \"ds005620_propofol_gmfp_ratio\": {},\n", fmt_f64(exp35.ds005620_propofol_gmfp_ratio)));
+    s.push_str("    \"pci_algorithm\": \"16_node_8L_8R_nonlinear_oscillator_binarized_LZ76\",\n");
     s.push_str("    \"regimes\": [\n");
     for (idx, r) in exp35.regimes.iter().enumerate() {
         let comma = if idx + 1 < exp35.regimes.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"regime\": {}, \"g_c\": {}, \"n_subjects\": {}, \"mean_te_sym\": {}, \"sd_te_sym\": {}, \"mean_plv\": {}, \"sd_plv\": {}, \"mean_delta_pci\": {}, \"sd_delta_pci\": {}, \"mean_composite_score\": {}, \"sd_composite_score\": {}}}{comma}\n",
+            "      {{\"regime\": {}, \"g_c\": {}, \"n_subjects\": {}, \"mean_te_sym\": {}, \"sd_te_sym\": {}, \"mean_plv\": {}, \"sd_plv\": {}, \"mean_pci_whole\": {}, \"mean_pci_isolated_sum\": {}, \"mean_delta_pci\": {}, \"sd_delta_pci\": {}, \"mean_composite_score\": {}, \"sd_composite_score\": {}}}{comma}\n",
             json_escape(&r.regime),
             fmt_f64(r.g_c),
             r.n_subjects,
@@ -2675,6 +2815,8 @@ fn serialize_results(
             fmt_f64(r.sd_te_sym),
             fmt_f64(r.mean_plv),
             fmt_f64(r.sd_plv),
+            fmt_f64(r.mean_pci_whole),
+            fmt_f64(r.mean_pci_isolated_sum),
             fmt_f64(r.mean_delta_pci),
             fmt_f64(r.sd_delta_pci),
             fmt_f64(r.mean_composite_score),
@@ -2860,13 +3002,23 @@ mod tests {
     }
 
     #[test]
+    fn test_lz76_known_sequences() {
+        assert_eq!(lz76_complexity(&[0, 0, 0, 0, 0, 0, 0, 0]), 0);
+        assert_eq!(lz76_complexity(&[1, 1, 1, 1, 1, 1, 1, 1]), 2);
+        assert_eq!(lz76_complexity(&[0, 1, 0, 1, 0, 1, 0, 1]), 3);
+        let rich = [1, 0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 0];
+        assert!(lz76_complexity(&rich) >= 6);
+    }
+
+    #[test]
     fn test_callosotomy_split_vanishing_and_regime_ordering() {
-        let (te_s_lr, te_s_rl, _, dpci_s) = simulate_callosotomy_subject(0.0, 1);
-        let (te_n_lr, te_n_rl, _, dpci_n) = simulate_callosotomy_subject(0.14, 1);
-        let (te_u_lr, te_u_rl, _, dpci_u) = simulate_callosotomy_subject(0.55, 1);
-        assert!(dpci_s.abs() < 1e-12, "split Delta-PCI must vanish identically");
+        let (te_s_lr, te_s_rl, _, pw_s, pi_s, dpci_s) = simulate_callosotomy_subject(0.0, 1);
+        let (te_n_lr, te_n_rl, _, pw_n, pi_n, dpci_n) = simulate_callosotomy_subject(0.14, 1);
+        let (te_u_lr, te_u_rl, _, pw_u, pi_u, dpci_u) = simulate_callosotomy_subject(0.55, 1);
+        assert!((pw_s - pi_s).abs() < 1e-12 && dpci_s.abs() < 1e-12, "split Delta-PCI must vanish identically");
+        assert!(pw_n > pi_n && pw_u > pi_u);
         assert!(0.5 * (te_s_lr + te_s_rl) < 0.005, "split TE must sit at noise floor");
-        assert!(dpci_s < dpci_n && dpci_n < dpci_u, "Delta-PCI must order Split < Nested < Unified");
+        assert!(dpci_s < dpci_n && dpci_n < dpci_u, "LZ76 Delta-PCI must order Split < Nested < Unified: {}, {}, {}", dpci_s, dpci_n, dpci_u);
         assert!(
             0.5 * (te_s_lr + te_s_rl) < 0.5 * (te_n_lr + te_n_rl)
                 && 0.5 * (te_n_lr + te_n_rl) < 0.5 * (te_u_lr + te_u_rl),

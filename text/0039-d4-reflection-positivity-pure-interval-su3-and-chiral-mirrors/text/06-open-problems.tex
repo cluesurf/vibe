@@ -1,9 +1,10 @@
+\FloatBarrier
 \section{Open Problems}
 \label{sec:open}
 
 Table~\ref{tab:scope-map} partitions every theorem and deterministic verification audit in Sections~\ref{sec:rp}--\ref{sec:mirror-audits} by proof mechanism alongside the explicit mathematical or physical boundary that remains open.
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
 \caption{Verification scope map separating Lean~4 formal proofs, pure outward-rounded interval and deterministic exact-diagonalization audits, and explicit open boundaries~\cite{pollard2026repo}.}
 \label{tab:scope-map}
@@ -19,7 +20,7 @@ Thm.~\ref{thm:su3-b17-cert}, Table~\ref{tab:su3-ladder} ($\mathrm{SU}(3)$ $B_{17
 Thm.~\ref{thm:chiral-algebra} (anomaly algebra) & Lean~4 integers & $3\text{-}4\text{-}5\text{-}0$, $16$-Weyl $\mathrm{Spin}(10)$ & Non-perturbative $4\mathrm{D}$ path integral \\
 Thms.~\ref{thm:luttinger-kl}--\ref{thm:unbalanced-obstruction} (spectral bounds) & Lean~4 real/int. & Finite-spectrum Lehmann & Continuous spectral branches \\
 Sec.~\ref{subsec:chiral-ring} ($1+1\mathrm{D}$ $3\text{-}4\text{-}5\text{-}0$ ring) & Lanczos + $\mathbb{Z}_8$ & $L = 4$, $1{,}360$-dim sector & Large-$L$ neutral gap scaling \\
-Sec.~\ref{subsec:domain-wall-slab} ($D_4^*$ slab + $\mathrm{Spin}(7)$) & $256$-dim + $Q_8, 2T$ & $L_s \in \{6, 8\}$, two-site wall & Continuous $\mathrm{SU}(2)_L$, left-only bulk \\
+Secs.~\ref{subsec:domain-wall-slab}--\ref{subsec:bz-audit} ($D_4^*$ slab) & $256$-dim + $Q_8, 2T$ & $L_s \in \{6, 8\}$, $64$-pt $3\mathrm{D}$ BZ & Continuous $\mathrm{SU}(2)_L$, left-only bulk \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -32,6 +33,9 @@ Theorem~\ref{thm:su3-b17-cert} and Table~\ref{tab:su3-ladder} remove all floatin
 
 \paragraph{Continuous chiral gauge theory and neutral-sector scaling.}
 Section~\ref{sec:mirror-audits} audits finite four-site $1+1\mathrm{D}$ rings and two-site $3+1\mathrm{D}$ $\mathrm{Spin}(7)$ mirror clusters coupled to finite subgroups $Q_8$ and $2T$ on a vector-like bulk domain-wall slab. Restoring bulk mass invariance under true left-only gauging ($U_L \ne U_R$), extending to continuous $\mathrm{SU}(2)_L$ and $\mathrm{Spin}(10)$ fields at infinite volume, and testing whether larger rings $L \gg 4$ lift the $O(t^2/g)$ dimer collapse without symmetry breaking remain open.
+
+\paragraph{Deterministic reproducibility and falsification controls.}
+Every numerical table and certificate in Sections~\ref{sec:rp}--\ref{sec:mirror-audits} runs deterministically with zero pseudorandom sampling~\cite{pollard2026repo}. Each computational gate pairs positive certification against live perturbed negative controls that intentionally break the underlying mechanism: introducing the non-root $\Delta x_0 = 2$ link drives the OS Gram matrix strictly indefinite, violating outward rounding or pushing $\beta = 0.602$ trips the Hermitian Cholesky pivot and Collatz--Wielandt checks, turning off $O_2$ freezes $\Var(Q_{\mathrm{extra}})$ at machine zero, and weakening $g_{\mathrm{SMG}} \le 0.02$ exposes $104$--$128$ spurious mid-gap states across the Brillouin zone.
 
 \paragraph{Acknowledgments.}
 Claude Opus~5.5 assisted during earlier exploratory modeling, computational experiments, and initial proof sketches, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and remaining errors.
