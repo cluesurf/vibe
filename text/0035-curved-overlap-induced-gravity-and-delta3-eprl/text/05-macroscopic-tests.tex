@@ -6,12 +6,12 @@ Ultraviolet lattice structure and discrete horizons acquire empirical content wh
 \subsection{Kerr Echoes}
 \label{subsec:kerr-echoes}
 
-In geometric units ($G = c = 1$), a Kerr black hole of mass $M$ and spin $a = a_* M$ ($0 \le a_* < 1$) has horizons $r_{\pm} = M \pm \sqrt{M^2 - a^2}$, angular velocity $\Omega_H = a / (2 M r_+)$, and surface gravity
+In geometric units ($G = c = 1$), a Kerr black hole of mass $M$ and dimensionless spin $a_* = a/M$ ($0 \le a_* < 1$) has horizons $r_{\pm} = M(1 \pm \sqrt{1 - a_*^2})$, angular velocity $\Omega_H = a_* / (2 r_+)$, and surface gravity
 \begin{equation}
 \label{eq:kerr-kappa}
 \kappa_+ \;=\; \frac{r_+ - r_-}{2 (r_+^2 + a^2)} \;=\; \frac{\sqrt{1 - a_*^2}}{2 M \bigl(1 + \sqrt{1 - a_*^2}\bigr)}.
 \end{equation}
-Along the polar axis ($\theta = 0$), Rindler proper distance obeys $\delta r = \tfrac{1}{2}\kappa_+ \rho^2$. Placing a reflective membrane at the saturated $D_3$ unit-volume spacing $a_{\mathrm{vol1}} = 2\sqrt{3\ln 3}\,\ell_P \approx 3.6309\,\ell_P$ gives the polar leading-log round-trip tortoise cavity echo delay~\cite{cardoso2016}
+Along the polar axis ($\theta = 0$), Rindler proper distance obeys $\delta r = \tfrac{1}{2}\kappa_+ \rho^2$. Taking as a phenomenological benchmark input a reflective membrane placed at the unit-volume horizon-area saturation scale $a_{\mathrm{vol1}} = 2\sqrt{3\ln 3}\,\ell_P \approx 3.6309\,\ell_P$ gives the polar leading-log round-trip tortoise cavity echo delay~\cite{cardoso2016}
 \begin{equation}
 \label{eq:kerr-echo}
 \Delta t_{\mathrm{echo}}(M, a_*, a_{\mathrm{vol1}}) \;=\; \frac{1}{\kappa_+} \ln\!\left(\frac{2 r_+}{\kappa_+ a_{\mathrm{vol1}}^2}\right).
@@ -20,16 +20,16 @@ Equatorial shifts alter~\eqref{eq:kerr-echo} by $< 0.4\%$, outer photon-sphere c
 
 \begin{theorem}[Kerr Surface Gravity and Echo Amplification]
 \label{thm:kerr-echo}
-For every $M > 0$ and $0 < a < M$: (1)~$0 < r_- < M < r_+ < 2M$ with $r_+ + r_- = 2M$, $r_+ r_- = a^2$, and $r_+^2 + a^2 = 2 M r_+$, (2)~$0 < \kappa_+ < 1/(4M)$ with $\kappa_+|_{a=0} = 1/(4M)$, $\kappa_+|_{a=M} = 0$, and $0 < \Omega_H < 1/(2M)$, and (3)~for all $0 < a_{\mathrm{vol1}} < 4 M$,~\eqref{eq:kerr-echo} reduces identically to $8 M \ln(4 M / a_{\mathrm{vol1}})$ at $a = 0$ and obeys strict spin amplification $\Delta t_{\mathrm{echo}}(M, 0, a_{\mathrm{vol1}}) < \Delta t_{\mathrm{echo}}(M, a, a_{\mathrm{vol1}})$.
+For every $M > 0$ and $0 < a_* < 1$ (with $a = a_* M$): (1)~$0 < r_- < M < r_+ < 2M$ with $r_+ + r_- = 2M$, $r_+ r_- = a^2$, and $r_+^2 + a^2 = 2 M r_+$, (2)~$0 < \kappa_+ < 1/(4M)$ with $\kappa_+|_{a_*=0} = 1/(4M)$, $\kappa_+|_{a_*=1} = 0$, and $0 < \Omega_H < 1/(2M)$, and (3)~for all $0 < a_{\mathrm{vol1}} < 4 M$,~\eqref{eq:kerr-echo} reduces identically to $8 M \ln(4 M / a_{\mathrm{vol1}})$ at $a_* = 0$ and obeys strict spin amplification $\Delta t_{\mathrm{echo}}(M, 0, a_{\mathrm{vol1}}) < \Delta t_{\mathrm{echo}}(M, a_*, a_{\mathrm{vol1}})$.
 \end{theorem}
 
 \begin{proof}
-Direct algebra from $r_\pm = M \pm \sqrt{M^2 - a^2}$ proves~(1)--(2). At $a = 0$, $2 r_+ / (\kappa_+ a_{\mathrm{vol1}}^2) = (4M / a_{\mathrm{vol1}})^2$. For $0 < a < M$, both $1/\kappa_+ > 4M$ and $2 r_+ / \kappa_+ = 4 M r_+^2 / \sqrt{M^2 - a^2} > 16 M^2$ hold strictly since $(r_+ - 2\sqrt{M^2 - a^2})^2 \ge 0$ with $r_+ > M$, proving~(3). Formalized in Lean~4~\cite{pollard2026repo}.
+Direct algebra from $r_\pm = M(1 \pm \sqrt{1 - a_*^2})$ proves~(1)--(2). At $a_* = 0$, $2 r_+ / (\kappa_+ a_{\mathrm{vol1}}^2) = (4M / a_{\mathrm{vol1}})^2$. For $0 < a_* < 1$, both $1/\kappa_+ > 4M$ and $2 r_+ / \kappa_+ = 4 r_+^2 / \sqrt{1 - a_*^2} > 16 M^2$ hold strictly since $r_+^2 - 4 M^2 \sqrt{1 - a_*^2} = M^2\bigl(1 - \sqrt{1 - a_*^2}\bigr)^2 > 0$, proving~(3). Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Table~\ref{tab:kerr-spin} lists $30\,M_\odot$ echo delays, eikonal $l = m = 2$ ringdown frequencies $\omega_{220} = 2\Omega_c - (i/2)\lambda_L$ at the prograde photon orbit, photon-ring demagnification factors $e^{-\gamma_L}$, and edge-on Bardeen shadow widths~\cite{bardeen1973}. A GW150914-like remnant ($62\,M_\odot$, $a_* = 0.68$) gives $264.6\,\mathrm{ms}$, and a $10^6\,M_\odot$ merger at $a_* = 0.90$ scales to $7.3 \times 10^3\,\mathrm{s}$ in LISA. The Bardeen shadow yields $39.69\,\mu\mathrm{as}$ ($\theta_0 = 17^\circ$, $a_* = 0$) for M87* (EHT $42 \pm 3\,\mu\mathrm{as}$~\cite{eht2019}) and $52.05\,\mu\mathrm{as}$ for Sgr~A* (EHT $51.8 \pm 2.3\,\mu\mathrm{as}$), while echo amplitude depends on open near-horizon reflectivity $R(\omega)$.
+Table~\ref{tab:kerr-spin} lists $30\,M_\odot$ echo delays, eikonal $l = m = 2$ ringdown frequencies $\omega_{220} = 2\Omega_c - (i/2)\lambda_L$ (from prograde equatorial photon-orbit angular velocity $\Omega_c$ and radial Lyapunov exponent $\lambda_L$), half-orbit photon-ring demagnification factors $e^{-\gamma_L}$ ($\gamma_L = \pi \lambda_L / \Omega_c$), and edge-on Bardeen shadow widths~\cite{bardeen1973}. A GW150914-like remnant ($62\,M_\odot$, $a_* = 0.68$) gives $264.6\,\mathrm{ms}$, and a $10^6\,M_\odot$ merger at $a_* = 0.90$ scales to $6.58 \times 10^3\,\mathrm{s}$ in the Laser Interferometer Space Antenna (LISA). The Bardeen shadow yields $39.69\,\mu\mathrm{as}$ ($\theta_0 = 17^\circ$, $a_* = 0$) for M87* (Event Horizon Telescope, EHT, $42 \pm 3\,\mu\mathrm{as}$~\cite{eht2019}) and $52.05\,\mu\mathrm{as}$ for Sgr~A* (EHT $51.8 \pm 2.3\,\mu\mathrm{as}$~\cite{eht2022sgra}), while echo amplitude depends on open near-horizon reflectivity $R(\omega)$.
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
 \caption{Rotating Kerr horizon, spin-amplified polar echo delay ($a_{\mathrm{vol1}} = 3.631\,\ell_P$), eikonal ringdown, photon-ring demagnification, and edge-on Bardeen shadow observables~\cite{pollard2026repo}.}
 \label{tab:kerr-spin}
@@ -51,7 +51,7 @@ $0.99$ & $1.1411$ & $436.62\,\mathrm{ms}$ & $4.063\times$ & $0.8882 - i\,0.0298$
 \subsection{Stochastic Backgrounds}
 \label{subsec:stochastic}
 
-Pulsar timing arrays isolate an isotropic spin-$2$ gravitational-wave background through the Hellings--Downs overlap~\cite{hellings1983}
+Pulsar timing arrays (PTA) isolate an isotropic spin-$2$ gravitational-wave background through the Hellings--Downs overlap~\cite{hellings1983}
 \begin{equation}
 \label{eq:hellings-downs}
 \Gamma_{\mathrm{HD}}(\theta) \;=\; \frac{1}{2} - \frac{1}{4} x + \frac{3}{2} x \ln x,
@@ -68,14 +68,14 @@ On $x \in (0, 1]$, $\Gamma_{\mathrm{HD}}$ is strictly convex ($\Gamma_{\mathrm{H
 Setting $\Gamma_{\mathrm{HD}}'(x) = \tfrac{5}{4} + \tfrac{3}{2}\ln x = 0$ locates $x_{\min} = e^{-5/6}$ uniquely, and the antiderivative $F(x) = \tfrac{1}{2} x - \tfrac{1}{2} x^2 + \tfrac{3}{4} x^2 \ln x$ gives $F(1) - F(0^+) = 0$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-\begin{figure}[tb]
+\begin{figure}[htb]
 \centering
 \begin{tikzpicture}[>=Stealth, scale=0.72, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(a) Kerr spin-amplified echo delay ($30\,M_\odot$)};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.20, -0.52) rectangle (7.45, 3.42);
 
-    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.25) -- (7.05, 0.25) node[right, font=\scriptsize] {$a_*$};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.25) -- (6.92, 0.25) node[right, font=\scriptsize] {$a_*$};
     \draw[twZinc, ->, line width=0.7pt] (0.85, 0.25) -- (0.85, 3.18);
     \node[font=\scriptsize, text=twZinc, anchor=west] at (0.93, 3.10) {$\Delta t\,(\mathrm{ms})$};
 
@@ -91,7 +91,7 @@ Setting $\Gamma_{\mathrm{HD}}'(x) = \tfrac{5}{4} + \tfrac{3}{2}\ln x = 0$ locate
     }
 
     \draw[twZinc, dashed, line width=0.8pt] (0.85, 0.883) -- (6.75, 0.883);
-    \node[font=\scriptsize, text=twZinc, anchor=south west] at (0.95, 0.90) {Schwarzschild ($107.5\,\mathrm{ms}$)};
+    \node[font=\scriptsize, text=twZinc, anchor=north west, fill=white, inner sep=0.8pt] at (0.98, 0.82) {Schwarzschild ($107.5\,\mathrm{ms}$)};
 
     \draw[twViolet, line width=1.5pt]
       (0.85, 0.883) -- (2.33, 0.896) -- (3.80, 0.932) -- (4.98, 1.010) -- (5.87, 1.163) -- (6.16, 1.293) -- (6.46, 1.569) -- (6.69, 2.821);
@@ -99,75 +99,82 @@ Setting $\Gamma_{\mathrm{HD}}'(x) = \tfrac{5}{4} + \tfrac{3}{2}\ln x = 0$ locate
       \fill[twViolet] \pt circle (2.1pt);
     }
     \node[font=\scriptsize\bfseries, text=twViolet, anchor=east] at (6.52, 2.74) {$4.06\times$ ($a_*=0.99$)};
-    \node[font=\scriptsize\bfseries, text=twBlue, anchor=east] at (5.92, 1.48) {$1.65\times$ ($a_*=0.90$)};
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=east] at (5.92, 1.48) {$1.65\times$ ($a_*=0.90$)};
 
     \node[font=\scriptsize, text=twZinc, align=center] at (3.80, -0.35) {Polar Rindler leading-log cavity at $a_{\mathrm{vol1}} = 3.631\,\ell_P$};
   \end{scope}
 
   \begin{scope}[xshift=7.95cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(b) Hellings--Downs overlap vs. dipole};
-    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.52) rectangle (7.55, 3.42);
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.22, -0.52) rectangle (7.55, 3.42);
 
-    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (7.10, 0.25) node[right, font=\scriptsize] {$\theta$};
-    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (0.75, 3.18);
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.83, 3.10) {$\Gamma(\theta)$};
+    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.25) -- (6.96, 0.25) node[right, font=\scriptsize] {$\theta$};
+    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.25) -- (0.90, 3.18);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.98, 3.10) {$\Gamma(\theta)$};
 
-    \foreach \x/\lbl in {0.85/0^\circ, 2.34/45^\circ, 3.82/90^\circ, 5.31/135^\circ, 6.79/180^\circ} {
+    \foreach \x/\lbl in {1.000/0^\circ, 2.410/45^\circ, 3.820/90^\circ, 5.230/135^\circ, 6.640/180^\circ} {
       \draw[twZincRule, line width=0.4pt] (\x, 0.25) -- (\x, 2.95);
       \draw[twZinc, line width=0.5pt] (\x, 0.19) -- (\x, 0.31);
       \node[font=\scriptsize, text=twZinc] at (\x, -0.02) {$\lbl$};
     }
     \foreach \y/\lbl in {0.35/-0.5, 0.98/-0.25, 1.60/0.0, 2.23/+0.25, 2.85/+0.5} {
-      \draw[twZincRule, line width=0.4pt] (0.75, \y) -- (6.85, \y);
-      \draw[twZinc, line width=0.5pt] (0.69, \y) -- (0.81, \y);
-      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.65, \y) {\lbl};
+      \draw[twZincRule, line width=0.4pt] (0.90, \y) -- (6.75, \y);
+      \draw[twZinc, line width=0.5pt] (0.84, \y) -- (0.96, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.81, \y) {\lbl};
     }
 
-    \draw[twZinc, dotted, line width=0.8pt] (0.75, 1.60) -- (6.85, 1.60);
+    \draw[twZinc, dotted, line width=0.8pt] (0.90, 1.60) -- (6.75, 1.60);
 
     \draw[twPink, dashed, line width=1.15pt]
-      (0.85, 2.850) -- (1.84, 2.682) -- (2.83, 2.225) -- (3.82, 1.600) -- (4.81, 0.975) -- (5.80, 0.518) -- (6.79, 0.350);
-    \node[font=\scriptsize\bfseries, text=twPink, anchor=west, fill=white, inner sep=0.8pt] at (1.15, 0.52) {dipole ($-1/2$ at $\pi$)};
+      (1.000, 2.850) -- (1.940, 2.683) -- (2.880, 2.225) -- (3.820, 1.600) -- (4.760, 0.975) -- (5.700, 0.517) -- (6.640, 0.350);
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=west, fill=white, inner sep=0.8pt] at (1.20, 0.52) {dipole ($-1/2$ at $\pi$)};
 
     \draw[twEmerald, line width=1.45pt]
-      (0.85, 2.850) -- (1.35, 2.450) -- (1.84, 2.028) -- (2.48, 1.600) -- (3.00, 1.348) -- (3.57, 1.220) -- (4.15, 1.315) -- (4.87, 1.600) -- (5.80, 2.013) -- (6.79, 2.225);
-    \fill[twEmerald] (3.57, 1.220) circle (2.2pt);
-    \fill[twEmerald] (6.79, 2.225) circle (2.2pt);
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north, fill=white, inner sep=0.6pt] at (3.52, 1.12) {$\min\,{-0.152}$ ($82.5^\circ$)};
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=south east] at (6.72, 2.26) {$\Gamma_{\mathrm{HD}}(\pi) = +1/4$};
+      (1.000, 2.850) -- (1.470, 2.579) -- (1.940, 2.129) -- (2.545, 1.600) -- (3.037, 1.325) -- (3.584, 1.220) -- (4.133, 1.310) -- (4.816, 1.600) -- (5.700, 2.024) -- (6.640, 2.225);
+    \fill[twEmerald] (3.584, 1.220) circle (2.2pt);
+    \fill[twEmerald] (6.640, 2.225) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=north east, fill=white, inner sep=0.8pt] at (3.92, 1.12) {$\min\,{-0.152}$ ($82.5^\circ$)};
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=south east] at (6.62, 2.27) {$\Gamma_{\mathrm{HD}}(\pi) = +1/4$};
 
-    \node[font=\scriptsize, text=twZinc, align=center] at (3.85, -0.35) {Zero crossings $49.32^\circ$, $121.79^\circ$, exact monopole null};
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.82, -0.35) {Zero crossings $49.32^\circ$, $121.79^\circ$, exact monopole null};
   \end{scope}
 \end{tikzpicture}
 \caption{Strong-field and gravitational-wave discriminators. (a)~Spin amplification of the Kerr polar echo delay across $a_* \in [0, 0.99]$. (b)~Hellings--Downs quadrupolar overlap $\Gamma_{\mathrm{HD}}(\theta)$ contrasted with an antisymmetric dipole error.}
 \label{fig:macro-tests}
 \end{figure}
 
-In the $\{3,4,3,4\}$ warped hierarchy ($k_* = 20$), the infrared scale sits at $\Lambda_{\mathrm{IR}} = M_{\mathrm{Pl,red}}(3 + 2\sqrt{2})^{-20} = 1{,}189.79\,\mathrm{GeV}$. A first-order confinement or radion transition near $T_* \sim \Lambda_{\mathrm{IR}}$ peaks at $12.03$--$24.06\,\mathrm{mHz}$, above the $1$--$3\,\mathrm{mHz}$ galactic confusion bump (an auxiliary $T_* = 300\,\mathrm{GeV}$ point at $3.03\,\mathrm{mHz}$ is an instrumental-only ceiling because the analytical Robson--Cornish--Liu curve~\cite{robson2019} omits confusion noise $S_c(f)$). Over $3$ effective operating years, LISA SNR spans $23.1$ ($\alpha_{\mathrm{PT}} = 0.3$, $\beta/H_* = 100$) to $3{,}639.2$ ($\alpha_{\mathrm{PT}} = 1.0$, $\beta/H_* = 50$), while the causal $f^3$ tail at $f_{\mathrm{yr}}$ lies $> 18$ orders of magnitude below NANOGrav~\cite{agazie2023nanograv}.
+As a phenomenological warped-hierarchy benchmark on the $\{3,4,3,4\}$ honeycomb at depth $k_* = 20$ from the reduced Planck mass $M_{\mathrm{Pl,red}} = (8\pi G)^{-1/2} = 2.435 \times 10^{18}\,\mathrm{GeV}$, the infrared scale sits at $\Lambda_{\mathrm{IR}} = M_{\mathrm{Pl,red}}(3 + 2\sqrt{2})^{-20} = 1{,}189.79\,\mathrm{GeV}$. A first-order confinement or radion transition near $T_* \sim \Lambda_{\mathrm{IR}}$ peaks at $12.03$--$24.06\,\mathrm{mHz}$, above the $1$--$3\,\mathrm{mHz}$ galactic confusion bump (an auxiliary $T_* = 300\,\mathrm{GeV}$ point at $3.03\,\mathrm{mHz}$ is an instrumental-only ceiling because the analytical Robson--Cornish--Liu curve~\cite{robson2019} omits confusion noise $S_c(f)$). Over $3$ effective operating years, LISA signal-to-noise ratio (SNR) spans $23.1$ ($\alpha_{\mathrm{PT}} = 0.3$, $\beta/H_* = 100$) to $3{,}639.2$ ($\alpha_{\mathrm{PT}} = 1.0$, $\beta/H_* = 50$), while the causal $f^3$ tail at $f_{\mathrm{yr}}$ lies $> 16$ orders of magnitude ($16.8$ to $19.3$ decades across the $\Lambda_{\mathrm{IR}}$ benchmarks) below NANOGrav~\cite{agazie2023nanograv}.
 
 \subsection{Cosmological Bounds}
 \label{subsec:growth-screening}
 
-Sub-horizon linear perturbations obey $D'' + (3/a + H'/H) D' - \tfrac{3}{2}\Omega_m (G_{\mathrm{eff}}/G) D/a^2 = 0$, reducing in Einstein--de Sitter cosmology to $a^2 D'' + \tfrac{3}{2} a D' - \tfrac{3}{2} D = 0$. A trace-coupled radion ($\alpha_{\mathrm{rad}} = 1/3$, mass $m_{\mathrm{rad}}$) shifts the Eddington post-Newtonian parameter $\gamma_{\mathrm{PPN}}(r)$ by
+With scale factor $a$, matter density fraction $\Omega_m(a)$, and logarithmic growth rate $f = d\ln D / d\ln a$, sub-horizon linear perturbations obey
+\begin{equation}
+\label{eq:growth-ode}
+D'' + \left(\frac{3}{a} + \frac{H'}{H}\right) D' - \frac{3}{2}\Omega_m(a)\frac{G_{\mathrm{eff}}}{G}\frac{D}{a^2} \;=\; 0,
+\qquad
+a^2 D'' + \frac{3}{2} a D' - \frac{3}{2} D \;=\; 0 \;\; (\mathrm{EdS}).
+\end{equation}
+A trace-coupled radion ($\alpha_{\mathrm{rad}} = 1/3$, mass $m_{\mathrm{rad}}$) shifts the Eddington parameterized post-Newtonian (PPN) parameter $\gamma_{\mathrm{PPN}}(r)$ by
 \begin{equation}
 \label{eq:yukawa-ppn}
 \bigl|\gamma_{\mathrm{PPN}}(r) - 1\bigr| \;=\; \frac{2\alpha_{\mathrm{rad}}(1 + m_{\mathrm{rad}} r) e^{-m_{\mathrm{rad}} r}}{1 + \alpha_{\mathrm{rad}}(1 + m_{\mathrm{rad}} r) e^{-m_{\mathrm{rad}} r}}.
 \end{equation}
 
-\begin{theorem}[Einstein--de Sitter Growth Basis and Yukawa Screening]
+\begin{theorem}[Growth Basis and Yukawa Screening]
 \label{thm:growth-ppn}
-(1)~On $a > 0$, $D_+(a) = a$ ($f_+ = 1$) and $D_-(a) = a^{-3/2}$ ($f_- = -3/2$) span the Einstein--de Sitter growth ODE with Wronskian $W(a) = -(5/2) a^{-3/2}$. (2)~For $\alpha, m, r > 0$,~\eqref{eq:yukawa-ppn} decreases strictly with $r$, approaches $2\alpha/(1 + \alpha)$ ($1/2$ at $\alpha = 1/3$) as $m \to 0$, and obeys $(1 + x)e^{-x} \le 6/x^2$ ($x = m r$), forcing $|\gamma_{\mathrm{PPN}}(r) - 1| < \varepsilon$ whenever $12\alpha < \varepsilon (m r)^2$. (3)~In the Planck convention $\Phi = -(3/5)\zeta$, Maldacena's squeezed-limit relation~\cite{maldacena2003} $f_{\mathrm{NL}}^{\mathrm{local}} = -(5/12)(n_s - 1)$ is strictly positive on $n_s \in [0.96, 0.97]$ (reversing sign under $\Phi = +(3/5)\zeta$).
+(1)~On $a > 0$, $D_+(a) = a$ ($f_+ = 1$) and $D_-(a) = a^{-3/2}$ ($f_- = -3/2$) span the Einstein--de Sitter (EdS) growth ODE in~\eqref{eq:growth-ode} with Wronskian $W(a) = -(5/2) a^{-3/2}$. (2)~For $\alpha, m, r > 0$,~\eqref{eq:yukawa-ppn} decreases strictly with $r$, approaches $2\alpha/(1 + \alpha)$ ($1/2$ at $\alpha = 1/3$) as $m \to 0$, and obeys $(1 + x)e^{-x} \le 6/x^2$ ($x = m r$), forcing $|\gamma_{\mathrm{PPN}}(r) - 1| < \varepsilon$ whenever $12\alpha < \varepsilon (m r)^2$. (3)~In the Planck convention $\Phi = -(3/5)\zeta$, Maldacena's squeezed-limit relation~\cite{maldacena2003} $f_{\mathrm{NL}}^{\mathrm{local}} = -(5/12)(n_s - 1)$ is strictly positive on $n_s \in [0.96, 0.97]$ (reversing sign under $\Phi = +(3/5)\zeta$).
 \end{theorem}
 
 \begin{proof}
 Differentiation verifies $D_\pm$ and $W(a)$. Expanding $e^x > 1 + x + x^2/2 + x^3/6$ gives $(1 + x)e^{-x} < 6/x^2$, bounding~\eqref{eq:yukawa-ppn} by $12\alpha/x^2$. Part~(3) is linear in $1 - n_s$. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Runge--Kutta integration reproduces $D_+(a) = a$ to $5.1 \times 10^{-13}$. Because $m_{\mathrm{rad}} \ge 169.31\,\mathrm{GeV}$, cosmological fifth forces vanish ($G_{\mathrm{eff}}/G = 1$, slip $\eta = 1$). A strictly null-energy-condition (NEC) preserving thawing trajectory $w(a) = -1 + (1 + w_0) a^p \ge -1$ ($w_0 = -0.942182$, $p = 1.49253$) stays close to Planck $\Lambda$CDM ($S_8 = 0.8310$, $\chi^2 = 6.21$~\cite{planck2020cosmo}) across six BOSS/eBOSS RSD points rather than erasing weak-lensing $S_8$ tensions, while an unscreened control ($G_{\mathrm{eff}}/G = 1.25$) fails at $\chi^2_{\mathrm{RSD}} = 1{,}338.9$ (Table~\ref{tab:cosmo-screening}).
+RK4 integration reproduces $D_+(a) = a$ to $5.1 \times 10^{-13}$. Across the radion mass range $m_{\mathrm{rad}} \in [169.31, 1{,}429.9]\,\mathrm{GeV}$, cosmological fifth forces vanish ($G_{\mathrm{eff}}/G = 1$, gravitational slip $\eta = 1$). A strictly null-energy-condition (NEC) preserving thawing trajectory $w(a) = -1 + (1 + w_0) a^p \ge -1$ ($w_0 = -0.942182$, $p = 1.49253$) stays close to Planck $\Lambda$CDM ($S_8 = 0.8310$, $\chi^2 = 6.21$~\cite{planck2020cosmo}) across six Baryon Oscillation Spectroscopic Survey (BOSS/eBOSS) redshift-space distortion (RSD) points rather than erasing weak-lensing $S_8$ tensions, while an unscreened control ($G_{\mathrm{eff}}/G = 1.25$) fails at $\chi^2_{\mathrm{RSD}} = 1{,}338.9$ (Table~\ref{tab:cosmo-screening}).
 
-Weak-field, multi-messenger, and primordial constraints separate sharply (Table~\ref{tab:cosmo-screening}). At $r = 1\,\mathrm{AU}$, $m_{\mathrm{rad}} r \ge 1.28 \times 10^{29}$ clears Cassini~\cite{bertotti2003} and PSR~J0737-3039~\cite{kramer2021}, whereas a massless scalar fails Cassini by $21{,}739\times$. On $W(F_4)$-symmetric $D_4$, GW170817 dispersion~\cite{abbott2017gw170817} drops to $3.66 \times 10^{-165}$, versus $1.20 \times 10^{-3}$ for an $O_h \times \mathbb{Z}_t$ split-step automaton. Horosphere inflation predicts $f_{\mathrm{NL}}^{\mathrm{local,Planck}} = +0.01386$, and an ultralight ALP ($m_{\mathrm{ALP}} \sim H_0$, $N_{\mathrm{QCD}} = 0$, distinct from a $5.7\,\mu\mathrm{eV}$ QCD axion) with $c_{a\gamma\gamma} = 8/3$ rotates CMB polarization by $0.2787^\circ$ at half-period $\pi$ (within $0.2\sigma$ of Planck/ACT $0.30^\circ \pm 0.11^\circ$).
+Weak-field, multi-messenger, and primordial constraints separate sharply (Table~\ref{tab:cosmo-screening}). At $r = 1\,\mathrm{AU}$, $m_{\mathrm{rad}} r \ge 1.28 \times 10^{29}$ clears Cassini~\cite{bertotti2003} and PSR~J0737-3039~\cite{kramer2021}, whereas a massless scalar fails Cassini by $21{,}739\times$. On $W(F_4)$-symmetric $D_4$, the GW170817 fractional speed shift $|\Delta c_T / c|$ at $f_{\mathrm{GW}} = 100\,\mathrm{Hz}$~\cite{abbott2017gw170817} drops to $3.66 \times 10^{-165}$, versus $1.20 \times 10^{-3}$ for a cubic $O_h \times \mathbb{Z}_t$ split-step quantum cellular automaton (QCA) benchmark. Phenomenological horosphere inflation (slow roll along a constant-curvature horosphere) predicts $f_{\mathrm{NL}}^{\mathrm{local,Planck}} = +0.01386$, and a benchmark $\mathbb{Z}_{18}$ ultralight axion-like particle (ALP, $m_{\mathrm{ALP}} \sim H_0$, $N_{\mathrm{QCD}} = 0$, distinct from a $5.7\,\mu\mathrm{eV}$ quantum chromodynamics (QCD) axion) with $c_{a\gamma\gamma} = 8/3$ rotates cosmic microwave background (CMB) polarization by $0.2787^\circ$ at half-period $\pi$ (within $0.2\sigma$ of Planck/Atacama Cosmology Telescope (ACT) $0.30^\circ \pm 0.11^\circ$~\cite{diegopalazuelos2022}).
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
 \caption{Late-time structure growth, LISA phase-transition, weak-field screening, multi-messenger, and primordial consistency benchmarks contrasted with controls~\cite{pollard2026repo}.}
 \label{tab:cosmo-screening}
@@ -180,10 +187,11 @@ Channel & Benchmark or model & Quantitative result and control contrast \\
 BOSS/eBOSS RSD ($6$ pts) & Thawing NEC ($\Omega_m{=}0.315 / 0.3103$) & $S_8 = 0.8237 / 0.8146$, $\eta = 1.00$, $\chi^2 = 6.56 / 6.76$ \\
 Unscreened growth control & $G_{\mathrm{eff}}/G = 1.25$, $\eta = 1.25$ & $S_8 = 2.0344$, fails RSD at $\chi^2 = 1{,}338.9$ \\
 LISA warped-throat PT & $\Lambda_{\mathrm{IR}} = 1{,}189.8\,\mathrm{GeV}$ ($12$--$24\,\mathrm{mHz}$) & $\mathrm{SNR} = 23.1$--$3{,}639.2$, PTA tail $< 6{\times}10^{-26}$ \\
-Cassini / Double Pulsar & $m_{\mathrm{rad}} \in [169.3, 1429.9]\,\mathrm{GeV}$ & $|\gamma{-}1| < e^{-10^{29}}$ (massless control: $0.5000$) \\
-GW170817 dispersion & $W(F_4)$ quartic $O(E^4/M_{\mathrm{Pl}}^4)$ & $3.66{\times}10^{-165}$ (split-step QCA: $1.20{\times}10^{-3}$) \\
+Cassini / Double Pulsar & $m_{\mathrm{rad}} \in [169.3, 1{,}429.9]\,\mathrm{GeV}$ & $|\gamma{-}1| < e^{-10^{29}}$ (massless control: $0.5000$) \\
+GW170817 dispersion & $W(F_4)$ quartic $O(E^4/M_{\mathrm{Pl}}^4)$ & $|\Delta c_T/c| = 3.66{\times}10^{-165}$ (split-step QCA: $1.20{\times}10^{-3}$) \\
 Horosphere inflation & $N = 58$, $n_s = 0.966745$ & $f_{\mathrm{NL}}^{\mathrm{local,Planck}} = +0.01386$ (falsified if $|f_{\mathrm{NL}}| > 1$) \\
 $\mathbb{Z}_{18}$ ALP birefringence & $c_{a\gamma\gamma} = 8/3$, $N_{\mathrm{QCD}} = 0$ & $\Delta\beta = 0.0310^\circ$ ($2\pi/18$), $0.1858^\circ$ ($2\pi/3$), $0.2787^\circ$ ($\pi$) \\
 \bottomrule
 \end{tabularx}
 \end{table}
+\FloatBarrier

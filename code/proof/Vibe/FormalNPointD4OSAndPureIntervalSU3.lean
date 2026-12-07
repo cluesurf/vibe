@@ -478,7 +478,7 @@ private theorem npos_gram_is_os_positive {nP n0 M : ℕ} (muP : Fin nP → ℝ) 
     have hcc :
         starRingEnd ℂ (starRingEnd ℂ (nposHalfAmp muP beta sPlus (F i) u0)) =
           nposHalfAmp muP beta sPlus (F i) u0 :=
-      Complex.ext rfl (neg_neg _)
+      Complex.ext rfl (neg_neg (nposHalfAmp muP beta sPlus (F i) u0).im)
     rw [hcc]
     ring
   · intro s c
@@ -591,7 +591,7 @@ theorem thm_npos_npoint_os_gram_matrix_psd_and_hilbert_bridge :
   exact ⟨hq.1, hq.2.2.1, hq.2.2.2⟩
 
 
-/-! ## Section 4: Sharp Negative Control — Straddling `Delta x_0 = 2` Plaquette Violates OS RP -/
+/-! ## Section 4: Sharp Negative Control: Straddling `Delta x_0 = 2` Plaquette Violates OS RP -/
 
 /-- Explicit `D_4` site `(-1, 1, 0, 0)` on the negative side `x_0 = -1`. -/
 def nposNegSite : NposD4Site :=
@@ -727,7 +727,7 @@ private theorem npos_cholesky_strict_pd {n : ℕ} (A L : Fin n → Fin n → ℂ
             refine Finset.sum_congr rfl fun j _ => ?_
             rw [map_mul]
             have hcc : starRingEnd ℂ (starRingEnd ℂ (L i k)) = L i k :=
-              Complex.ext rfl (neg_neg _)
+              Complex.ext rfl (neg_neg (L i k).im)
             rw [hcc]
             ring
   have hReEq : (nposHermQuad A x).re = ∑ k : Fin n, Complex.normSq (y k) := by
@@ -800,7 +800,7 @@ private theorem npos_courant_fischer_rank1_deflation {n : ℕ}
       rw [Finset.mul_sum, Finset.mul_sum]
       refine Finset.sum_congr rfl fun j _ => ?_
       rw [map_mul]
-      have hcc : starRingEnd ℂ (starRingEnd ℂ (v i)) = v i := Complex.ext rfl (neg_neg _)
+      have hcc : starRingEnd ℂ (starRingEnd ℂ (v i)) = v i := Complex.ext rfl (neg_neg (v i).im)
       rw [hcc]
       ring
     rw [hRank1]
@@ -843,11 +843,11 @@ theorem thm_npos_pure_interval_su3_b17_cholesky_and_dobrushin_certificate :
       (∑ i : Fin n, starRingEnd ℂ (v i) * x i) = 0 →
       mu * (nposHermQuad G x).re < (nposHermQuad A x).re) ∧
     (let betaSu3 : ℚ := 601 / 1000
-     let d0a17 : ℚ := 6893473 / 1000000000
-     let m10 : ℚ := 4047071 / 10000000
-     let m11 : ℚ := 5932159 / 10000000
-     let wu : ℚ := 9938 / 10000
-     let rho : ℚ := 995415 / 1000000
+     let d0a17 : ℚ := 6893477 / 1000000000
+     let m10 : ℚ := 4046632 / 10000000
+     let m11 : ℚ := 5931544 / 10000000
+     let wu : ℚ := 99392 / 100000
+     let rho : ℚ := 995360 / 1000000
      (589 / 1000 : ℚ) < betaSu3 ∧
      Vibe.CertifiedB17YangMillsAndWittenSchrodinger.b17wsCheckCoupledB17Mat2 d0a17 m10 m11 wu rho ∧
      0 < -Real.log (rho : ℝ) / 2 ∧
@@ -863,14 +863,14 @@ theorem thm_npos_pure_interval_su3_b17_cholesky_and_dobrushin_certificate :
   dsimp only
   have hCert :
       Vibe.CertifiedB17YangMillsAndWittenSchrodinger.b17wsCheckCoupledB17Mat2
-        (6893473 / 1000000000) (4047071 / 10000000) (5932159 / 10000000)
-        (9938 / 10000) (995415 / 1000000) := by
+        (6893477 / 1000000000) (4046632 / 10000000) (5931544 / 10000000)
+        (99392 / 100000) (995360 / 1000000) := by
     unfold Vibe.CertifiedB17YangMillsAndWittenSchrodinger.b17wsCheckCoupledB17Mat2
     norm_num
   have hBridge :=
     Vibe.CertifiedB17YangMillsAndWittenSchrodinger.thm_b17ws_zero_truncation_dobrushin_mass_gap_and_mk_separation.2.2.1
-      (6893473 / 1000000000) (4047071 / 10000000) (5932159 / 10000000)
-      (9938 / 10000) (995415 / 1000000) 2 hCert (by norm_num)
+      (6893477 / 1000000000) (4046632 / 10000000) (5931544 / 10000000)
+      (99392 / 100000) (995360 / 1000000) 2 hCert (by norm_num)
   exact ⟨by norm_num, hCert, hBridge.2.1, fun n i => (hBridge.2.2.1 n i).2⟩
 
 end FormalNPointD4OSAndPureIntervalSU3

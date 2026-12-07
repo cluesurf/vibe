@@ -112,7 +112,7 @@ private theorem qlms_bch_second_order_id {n : ℕ}
   | nil => simp [qlmsMatOrderedPairs, qlmsMatDiagSq, qlmsMatSum, qlmsMatCommDefect]
   | cons x xs ih =>
     simp only [qlmsMatOrderedPairs, qlmsMatDiagSq, qlmsMatSum, qlmsMatCommDefect]
-    rw [Matrix.add_mul, Matrix.mul_add, Matrix.mul_add]
+    rw [add_mul, mul_add, mul_add]
     ext i j
     have hEntry := congrFun (congrFun ih i) j
     simp only [Matrix.add_apply, Matrix.sub_apply] at hEntry ⊢
@@ -129,7 +129,7 @@ private theorem qlms_commDefect_append {n : ℕ}
   | cons x xs ih =>
     simp only [List.cons_append, qlmsMatCommDefect, qlms_matSum_append, qlmsMatSum]
     rw [ih]
-    rw [Matrix.mul_add, Matrix.add_mul, Matrix.add_mul, Matrix.mul_add]
+    rw [mul_add, add_mul, add_mul, mul_add]
     ext i j
     simp only [Matrix.add_apply, Matrix.sub_apply]
     ring
@@ -141,7 +141,7 @@ private theorem qlms_commDefect_reverse {n : ℕ}
   | nil => simp [qlmsMatCommDefect]
   | cons x xs ih =>
     rw [List.reverse_cons, qlms_commDefect_append, ih, qlms_matSum_reverse]
-    simp only [qlmsMatSum, qlmsMatCommDefect, add_zero]
+    simp only [qlmsMatSum, qlmsMatCommDefect, add_zero, mul_zero, zero_mul, sub_self]
     ext i j
     simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.neg_apply]
     ring
@@ -161,6 +161,10 @@ def qlmsWitnessA : Matrix (Fin 2) (Fin 2) ℝ :=
 /-- Non-commuting `2 x 2` witness generator `B` (`sigma_z`). -/
 def qlmsWitnessB : Matrix (Fin 2) (Fin 2) ℝ :=
   ![![1, 0], ![0, -1]]
+
+/-- Commutator `[A, B] = A B - B A` of the `2 x 2` witness generators. -/
+def qlmsWitnessCommAB : Matrix (Fin 2) (Fin 2) ℝ :=
+  qlmsWitnessA * qlmsWitnessB - qlmsWitnessB * qlmsWitnessA
 
 /-- Headline Theorem 1 (Palindromic Suzuki-Trotter Odd-Order Cancellation and Double-Commutator Wall):
     1. For every dimension `n` and every finite schedule `L` of `n x n` real matrices, the 2nd-order
@@ -184,8 +188,7 @@ theorem thm_qlms_palindromic_trotter_odd_cancellation_and_commutator_wall :
           qlmsMatSum (L ++ L.reverse) * qlmsMatSum (L ++ L.reverse)) ∧
     (qlmsMatCommDefect [qlmsWitnessA, qlmsWitnessB] ≠ 0 ∧
       qlmsMatCommDefect ([qlmsWitnessA, qlmsWitnessB] ++ [qlmsWitnessA, qlmsWitnessB].reverse) = 0 ∧
-      let commAB := qlmsWitnessA * qlmsWitnessB - qlmsWitnessB * qlmsWitnessA
-      commAB * qlmsWitnessA - qlmsWitnessA * commAB ≠ 0) := by
+      qlmsWitnessCommAB * qlmsWitnessA - qlmsWitnessA * qlmsWitnessCommAB ≠ 0) := by
   refine ⟨?_, ?_, ?_⟩
   · intro n L
     exact qlms_bch_second_order_id L
@@ -197,12 +200,13 @@ theorem thm_qlms_palindromic_trotter_odd_cancellation_and_commutator_wall :
     · intro hZero
       have h01 := congrFun (congrFun hZero 0) 1
       simp only [qlmsMatCommDefect, qlmsMatSum, qlmsWitnessA, qlmsWitnessB,
+        add_zero, mul_zero, zero_mul, sub_self,
         Matrix.add_apply, Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.zero_apply] at h01
       norm_num at h01
-    · intro commAB hDblZero
+    · intro hDblZero
       have h00 := congrFun (congrFun hDblZero 0) 0
-      simp only [commAB, qlmsWitnessA, qlmsWitnessB,
+      simp only [qlmsWitnessCommAB, qlmsWitnessA, qlmsWitnessB,
         Matrix.sub_apply, Matrix.mul_apply, Fin.sum_univ_two,
         Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.zero_apply] at h00
       norm_num at h00
@@ -418,6 +422,21 @@ private theorem qlms_cflip_val_mod3 (x : Fin 3) :
     (x.val + (qlmsCFlip x).val) % 3 = 0 := by
   fin_cases x <;> decide
 
+private theorem qlms_sum_add_cflip_mod3 (h : Fin 24 → ℕ) (w : Fin 24 → Fin 3)
+    (s : Finset (Fin 24)) :
+    (∑ j ∈ s, (h j * (w j).val + h j * (qlmsCFlip (w j)).val)) % 3 = 0 := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a t ha ih =>
+    rw [Finset.sum_insert ha]
+    have hMod := qlms_cflip_val_mod3 (w a)
+    have hTerm : (h a * (w a).val + h a * (qlmsCFlip (w a)).val) % 3 = 0 := by
+      have hMul : h a * (w a).val + h a * (qlmsCFlip (w a)).val =
+          h a * ((w a).val + (qlmsCFlip (w a)).val) := by ring
+      rw [hMul, Nat.mul_mod, hMod]
+      simp
+    omega
+
 private theorem qlms_geom_sum_id (r : ℝ) (n : ℕ) :
     (1 - r) * (∑ k ∈ Finset.range n, r ^ k) = 1 - r ^ n := by
   induction n with
@@ -474,14 +493,7 @@ theorem thm_qlms_microscopic_f3_codd_conjugation_and_cycle_persistence :
     have hSumMod :
         (∑ j : Fin 24, h j * (w j).val + ∑ j : Fin 24, h j * (qlmsCFlip (w j)).val) % 3 = 0 := by
       rw [← Finset.sum_add_distrib]
-      have hDiv : 3 ∣ ∑ j : Fin 24, (h j * (w j).val + h j * (qlmsCFlip (w j)).val) := by
-        refine Finset.dvd_sum ?_
-        intro j _
-        have hTerm : h j * (w j).val + h j * (qlmsCFlip (w j)).val =
-            h j * ((w j).val + (qlmsCFlip (w j)).val) := by ring
-        rw [hTerm]
-        exact dvd_mul_of_dvd_right (Nat.dvd_of_mod_eq_zero (qlms_cflip_val_mod3 (w j))) (h j)
-      exact Nat.mod_eq_zero_of_dvd hDiv
+      exact qlms_sum_add_cflip_mod3 h w Finset.univ
     omega
   · intro T V0 r hT40 hV0 hr0 hr4
     have hTReal : (40 : ℝ) ≤ (T : ℝ) := by exact_mod_cast hT40
@@ -557,18 +569,14 @@ theorem thm_qlms_discrete_subgroup_freezing_gap_bound :
     intro i
     unfold qlmsDelta27Gap
     split_ifs <;> norm_num
-  · have hSq5Lo : (223 / 100 : ℝ) < Real.sqrt 5 := by
-      rw [Real.lt_sqrt (by norm_num)]
-      norm_num
-    have hSq5Hi : Real.sqrt 5 < (224 / 100 : ℝ) := by
-      rw [Real.sqrt_lt' (by norm_num)]
-      norm_num
-    have hSq2Lo : (141 / 100 : ℝ) < Real.sqrt 2 := by
-      rw [Real.lt_sqrt (by norm_num)]
-      norm_num
-    have hSq2Hi : Real.sqrt 2 < (142 / 100 : ℝ) := by
-      rw [Real.sqrt_lt' (by norm_num)]
-      norm_num
+  · have hSq5 : (Real.sqrt 5) ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+    have hSq5Nn : 0 ≤ Real.sqrt 5 := Real.sqrt_nonneg 5
+    have hSq5Lo : (223 / 100 : ℝ) < Real.sqrt 5 := by nlinarith
+    have hSq5Hi : Real.sqrt 5 < (224 / 100 : ℝ) := by nlinarith
+    have hSq2 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hSq2Nn : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+    have hSq2Lo : (141 / 100 : ℝ) < Real.sqrt 2 := by nlinarith
+    have hSq2Hi : Real.sqrt 2 < (142 / 100 : ℝ) := by nlinarith
     refine ⟨by linarith, by linarith, by linarith, by linarith, by norm_num, by norm_num⟩
   · intro m d deltaG beta _hDelta hBeta hBounds
     unfold qlmsSinglePlaqDeficit

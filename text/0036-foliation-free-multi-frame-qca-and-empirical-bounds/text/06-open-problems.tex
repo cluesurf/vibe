@@ -1,26 +1,26 @@
 \section{Open Problems}
 \label{sec:open}
 
-Table~\ref{tab:scope-map} partitions every theorem, numerical computation, and public-data test by verification mechanism alongside its open boundary. Across both deterministic verification suites~\cite{pollard2026repo}, sixteen live perturbed-computation negative-control mutants (biased frame weights, corrupted triality frames, closed baths, disabled rebuilding, injected Planck signals, corrupted washout matrices, unprotected IR-brane dark matter, constructive sulcal dipoles, anisotropic DSE runs, corrupted orientations, and $2\mathrm{D}$ thermal controls) are rejected with zero survivors.
+Table~\ref{tab:scope-map} partitions every theorem, numerical computation, and public-data test by verification mechanism alongside its open boundary. Across both deterministic verification suites~\cite{pollard2026repo}, sixteen perturbed negative controls (biased frame weights, corrupted triality frames, closed baths, disabled rebuilding, injected Planck signals, corrupted washout matrices, unprotected IR-brane dark matter, constructive sulcal dipoles, anisotropic DSE runs, corrupted orientations, and $2\mathrm{D}$ thermal controls) are rejected with zero survivors.
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
 \caption{Verification scope map separating machine-checked Lean~4 proofs, deterministic numerical and real-data verifiers, and remaining open dynamical and empirical boundaries~\cite{pollard2026repo}.}
 \label{tab:scope-map}
 \footnotesize
-\setlength{\tabcolsep}{3.2pt}
+\setlength{\tabcolsep}{2.8pt}
 \begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
 \toprule
 Result & Mechanism & Domain & Open boundary \\
 \midrule
 Thm.~\ref{thm:foliation-splitting} ($O_h$, $D_4$ DSE) & Lean~4 + DSE & Flat $D_4$, $L \le 12$ & Vertex dressing, curved $\{3,4,3,4\}$ backreaction \\
-Thm.~\ref{thm:wf4-triality} ($12$-frame) & Lean~4 + 1-loop & Annealed $12$-frame & Single quenched asynchronous or causal-set QCA \\
+Thm.~\ref{thm:wf4-triality} ($12$-frame) & Lean~4 + 1-loop & Annealed $12$-frame & Quenched asynchronous or causal-set QCA \\
 Thm.~\ref{thm:toric-homology} ($4\mathrm{D}$ $\mathbb{F}_3$) & Lean~4 + Glauber & Flat $T^4_{D_4}$, $L \le 5$ & Non-amenable $\{3,4,3,4\}$ thermodynamics \\
-Thm.~\ref{thm:cycle-mean} (open sink) & Lean~4 + $B_2$ & $[[24,18,3]]_3$ + sink & Autonomous code assembly from bare $U$ alone \\
-Thm.~\ref{thm:cmb-gls} (Planck GLS) & Lean~4 + PR3 & $TT{+}TE{+}EE$, QMC & Null ($A_{95} \approx 0.0034$), awaits CMB-S4 reach \\
+Thm.~\ref{thm:cycle-mean} (open sink) & Lean~4 + $B_2$ & $[[24,18,3]]_3$ + sink & Autonomous assembly from bare $U$ alone \\
+Thm.~\ref{thm:cmb-gls} (Planck GLS) & Lean~4 + PR3 & $TT{+}TE{+}EE$, QMC & Null ($A_{95} \approx 0.0034$), awaits CMB-S4 \\
 Thm.~\ref{thm:leptogenesis-matrix} ($2$-flavor) & Lean~4 + CN & $1.44{\times}10^{11}\,\mathrm{GeV}$ & UV origin of flavored CP phases $\varepsilon_\tau, \varepsilon_\perp$ \\
-Tab.~\ref{tab:lz-exclusion} (LZ DM) & Lean~4 + LZ24 & $\Lambda_{\mathrm{IR}} = 1{,}190\,\mathrm{GeV}$ & Viable UV completion ($c_{\mathrm{rad}} < 0.124$ / $1.43\,\mathrm{TeV}$) \\
-Thm.~\ref{thm:sulcus-dipoles} (sulcus) & Lean~4 + 3-shell & $r{=}55$, $3.5\,\mathrm{mm}$ & Prospective human TMS-EEG and archival sEEG \\
+Sec.~\ref{subsec:direct-detection} (LZ, cutoff) & Lean~4 (inel.) + LZ24 & $\Lambda_{\mathrm{IR}}{=}1{,}190\,\mathrm{GeV}$ & UV completion ($c_{\mathrm{rad}} < 0.124$ / $1.43\,\mathrm{TeV}$) \\
+Thm.~\ref{thm:sulcus-dipoles} (sulcus) & Lean~4 + 3-shell & $r{=}55$, $3.5\,\mathrm{mm}$ & Prospective TMS-EEG and archival sEEG \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -35,7 +35,7 @@ Uncensored flat $4$-torus Glauber runs separate four-dimensional homology from $
 Official LZ~2024 data exclude unprotected light $k_* = 20$ radion couplings by up to $65.5\times$ ($13.7\times$ bulk SM) plus $8{,}452\times$ for elastic Dirac doublets, while Planck~2018 spectra return null results across all three $\{3, 4, 3, 4\}$ frequencies. Constructing a UV-complete composite or heavy-radion dark sector and pushing log-periodic searches to CMB-S4 sensitivity ($A_{\log} \approx 1.1 \times 10^{-3}$) remain open.
 
 \paragraph{Prospective intracranial and source-localized human trials.}
-Exact three-shell Maxwell electrostatics explains $20.8\times$--$30.0\times$ scalp attenuation versus $105.5\%$ bipolar intracranial retention, lowering $80\%$ power requirements from $N = 11{,}711$ on scalp EEG to $N = 28$ on bipolar sEEG. Blinded testing against archival BIDS intracranial sEEG datasets and prospective source-localized TMS-EEG cohorts remains open.
+Exact three-shell Maxwell electrostatics explains $20.8\times$--$30.0\times$ scalp attenuation versus $105.5\%$ bipolar intracranial retention, lowering $80\%$ power requirements from $N = 11{,}711$ on scalp EEG to $N = 28$ on bipolar sEEG. Blinded testing against archival Brain Imaging Data Structure (BIDS) intracranial sEEG datasets and prospective source-localized TMS-EEG cohorts remains open.
 
 \FloatBarrier
 \paragraph{Acknowledgments.}

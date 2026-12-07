@@ -23,7 +23,7 @@
 //
 // CLI: [--smoke | --full] [--out <path>]
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
@@ -650,6 +650,99 @@ impl Su3HessIv {
         Self { max_n, max_q, groups }
     }
 
+    /// Zero-cancellation pure-interval evaluation of Z(K) directly from nonnegative singular-value
+    /// squares (u0, u1, u2 >= 0) and det_r via the exact Gelfand-Tsetlin U(3) -> U(2) x U(1)
+    /// branching identity:
+    ///   s_{a, b, c}(u0, u1, u2) = (u0 u1 u2)^c * sum_{m2=0}^{b-c} sum_{m1=b-c}^{a-c}
+    ///       u2^{(a-c)+(b-c)-m1-m2} * (u0 u1)^{m2} * h_{m1 - m2}(u0, u1).
+    /// Every term is strictly nonnegative (ZERO Jacobi-Trudi subtraction cancellation!).
+    fn eval_z_only_pos_iv(&self, u0: Iv, u1: Iv, u2: Iv, dv: Iv) -> Iv {
+        let mq = self.max_q;
+        let i3v = u0.mul(u1).mul(u2);
+        let u01 = u0.mul(u1);
+
+        let mut p0 = vec![Iv::ONE; mq + 1];
+        let mut p1 = vec![Iv::ONE; mq + 1];
+        let mut p2 = vec![Iv::ONE; mq + 1];
+        let mut p01 = vec![Iv::ONE; mq + 1];
+        let mut p012 = vec![Iv::ONE; mq + 1];
+        for k in 1..=mq {
+            p0[k] = p0[k - 1].mul(u0);
+            p1[k] = p1[k - 1].mul(u1);
+            p2[k] = p2[k - 1].mul(u2);
+            p01[k] = p01[k - 1].mul(u01);
+            p012[k] = p012[k - 1].mul(i3v);
+        }
+
+        // Complete homogeneous 2-variable h_r(u0, u1) = sum_{j=0}^r u0^j u1^{r-j} (all >= 0)
+        let mut h2 = vec![Iv::ZERO; mq + 1];
+        for r in 0..=mq {
+            let mut acc = Iv::ZERO;
+            for j in 0..=r {
+                acc = acc.add(p0[j].mul(p1[r - j]));
+            }
+            h2[r] = acc;
+        }
+
+        // 2-variable Schur s_{m1, m2}(u0, u1) = (u0 u1)^{m2} * h_{m1 - m2}(u0, u1)
+        let stride = mq + 1;
+        let mut s2 = vec![Iv::ZERO; stride * stride];
+        for m2 in 0..=mq {
+            for m1 in m2..=mq {
+                s2[m1 * stride + m2] = p01[m2].mul(h2[m1 - m2]);
+            }
+        }
+
+        // 3-variable Schur s_{p, q, 0}(u0, u1, u2) via Gelfand-Tsetlin branching (all >= 0)
+        let mut s3_0 = vec![Iv::ZERO; stride * stride];
+        for q in 0..=mq {
+            for p in q..=mq {
+                let mut acc = Iv::ZERO;
+                for m2 in 0..=q {
+                    for m1 in q..=p {
+                        let e2 = p + q - m1 - m2;
+                        acc = acc.add(p2[e2].mul(s2[m1 * stride + m2]));
+                    }
+                }
+                s3_0[p * stride + q] = acc;
+            }
+        }
+
+        let mut g = vec![Iv::ZERO; self.max_n + 1];
+        for grp in &self.groups {
+            let b = grp.b as usize;
+            let c = grp.c as usize;
+            let q = b - c;
+            let base_c = p012[c];
+            for t in &grp.q2_terms {
+                let a = t.a as usize;
+                let p = a - c;
+                let schur = base_c.mul(s3_0[p * stride + q]);
+                for n in 0..=self.max_n {
+                    let cf = t.coeffs[n];
+                    if !cf.is_zero() {
+                        g[n] = g[n].add(cf.mul(schur));
+                    }
+                }
+            }
+        }
+
+        let mut t = vec![Iv::ZERO; self.max_n + 1];
+        t[0] = Iv::ONE;
+        t[1] = dv.scale_exact_pow2(0.125);
+        let d4 = dv.scale_exact_pow2(0.25);
+        let i64 = i3v.scale_exact_pow2(1.0 / 64.0);
+        for n in 2..=self.max_n {
+            t[n] = d4.mul(t[n - 1]).sub(i64.mul(t[n - 2]));
+        }
+        let mut sum = g[0].scale_exact_pow2(2.0);
+        for n in 1..=self.max_n {
+            sum = sum.add(t[n].mul(g[n]).scale_exact_pow2(4.0));
+        }
+        sum
+    }
+
+    #[cfg(test)]
     fn eval_z_only_iv(&self, i1v: Iv, i2v: Iv, i3v: Iv, dv: Iv) -> Iv {
         let mut h = vec![Iv::ZERO; self.max_q + 1];
         h[0] = Iv::ONE;
@@ -931,10 +1024,15 @@ fn cholesky_real_sym6_pd_iv(mat: &[Iv; 36]) -> bool {
     true
 }
 
-/// Untrusted Jacobi eigensolver used ONLY to propose a candidate eigenvalue shift,
-/// immediately verified in 100% pure outward-rounded 6x6 interval Cholesky.
-fn jacobi_sym6_guess_max(mat_mid: &[f64; 36]) -> f64 {
+/// Untrusted Jacobi eigensolver used ONLY to propose a candidate eigenvalue shift and
+/// approximate top eigenvector, immediately verified in 100% pure outward-rounded 6x6 interval
+/// arithmetic (Cholesky for upper bound, Rayleigh quotient for lower bound).
+fn jacobi_sym6_guess_max(mat_mid: &[f64; 36]) -> (f64, [f64; 6]) {
     let mut a = *mat_mid;
+    let mut v = [0.0f64; 36];
+    for i in 0..6 {
+        v[i * 6 + i] = 1.0;
+    }
     for _ in 0..40 {
         let mut max_off = 0.0f64;
         for p in 0..6 {
@@ -962,17 +1060,20 @@ fn jacobi_sym6_guess_max(mat_mid: &[f64; 36]) -> f64 {
                 a[p * 6 + q] = 0.0;
                 a[q * 6 + p] = 0.0;
                 for r in 0..6 {
-                    if r == p || r == q {
-                        continue;
+                    if r != p && r != q {
+                        let arp = a[r * 6 + p];
+                        let arq = a[r * 6 + q];
+                        let nrp = c * arp - s * arq;
+                        let nrq = s * arp + c * arq;
+                        a[r * 6 + p] = nrp;
+                        a[p * 6 + r] = nrp;
+                        a[r * 6 + q] = nrq;
+                        a[q * 6 + r] = nrq;
                     }
-                    let arp = a[r * 6 + p];
-                    let arq = a[r * 6 + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * 6 + p] = nrp;
-                    a[p * 6 + r] = nrp;
-                    a[r * 6 + q] = nrq;
-                    a[q * 6 + r] = nrq;
+                    let vrp = v[r * 6 + p];
+                    let vrq = v[r * 6 + q];
+                    v[r * 6 + p] = c * vrp - s * vrq;
+                    v[r * 6 + q] = s * vrp + c * vrq;
                 }
             }
         }
@@ -980,18 +1081,24 @@ fn jacobi_sym6_guess_max(mat_mid: &[f64; 36]) -> f64 {
             break;
         }
     }
+    let mut best_idx = 0usize;
     let mut m = a[0];
     for i in 1..6 {
         if a[i * 6 + i] > m {
             m = a[i * 6 + i];
+            best_idx = i;
         }
     }
-    m
+    let mut vec = [0.0f64; 6];
+    for r in 0..6 {
+        vec[r] = v[r * 6 + best_idx];
+    }
+    (m, vec)
 }
 
-/// 100% pure-interval upper bound on lambda_max(S_6) for every real symmetric S in s6_iv.
-/// Certifies (lam_ub * I - S_6) is strictly positive definite via pure-interval 6x6 Cholesky,
-/// falling back to pure-interval Gershgorin upper bound if needed.
+/// 100% pure-interval enclosure of lambda_max(S_6) for every real symmetric S in s6_iv:
+/// - Upper bound: certifies (lam_ub * I - S_6) is strictly PD via pure-interval 6x6 Cholesky.
+/// - Lower bound: exact pure-interval Rayleigh quotient (v^T S_6 v) / (v^T v) <= lambda_max(S).
 fn real_sym_max_eig6_iv(s6_iv: &[Iv; 36]) -> Iv {
     let mut mid = [0.0f64; 36];
     let mut gersh_hi = f64::NEG_INFINITY;
@@ -1012,7 +1119,24 @@ fn real_sym_max_eig6_iv(s6_iv: &[Iv; 36]) -> Iv {
             gersh_hi = g;
         }
     }
-    let guess = jacobi_sym6_guess_max(&mid);
+    let (guess, evec) = jacobi_sym6_guess_max(&mid);
+
+    // Pure-interval Rayleigh quotient lower bound (v^T S_6 v) / (v^T v) <= lambda_max(S):
+    let mut num = Iv::ZERO;
+    let mut den = Iv::ZERO;
+    for i in 0..6 {
+        let vi = Iv::point(evec[i]);
+        den = den.add(vi.sq());
+        for j in 0..6 {
+            num = num.add(vi.mul(Iv::point(evec[j])).mul(s6_iv[i * 6 + j]));
+        }
+    }
+    let ray_lo = if den.lo > 0.0 {
+        num.div(den).lo.max(diag_lo_max)
+    } else {
+        diag_lo_max
+    };
+
     let mut shifted = [Iv::ZERO; 36];
     for &pad in &[1e-8f64, 1e-6, 1e-4, 1e-2] {
         let cand = (guess + pad).next_up();
@@ -1030,10 +1154,10 @@ fn real_sym_max_eig6_iv(s6_iv: &[Iv; 36]) -> Iv {
             }
         }
         if cholesky_real_sym6_pd_iv(&shifted) {
-            return Iv::new(diag_lo_max.min(cand), cand);
+            return Iv::new(ray_lo.min(cand), cand);
         }
     }
-    Iv::new(diag_lo_max.min(gersh_hi), gersh_hi)
+    Iv::new(ray_lo.min(gersh_hi), gersh_hi)
 }
 
 struct Su3VarMeansIv {
@@ -2900,16 +3024,37 @@ fn certify_su3_small_ball_gap_iv(
 fn certify_su3_ve_ball_iv(pre: &Su3PureIntervalPrecomp, b_iv: Iv, r_cap: f64) -> (Iv, Iv) {
     let r_iv = Iv::point(r_cap);
     let m_cap_hi = r_iv.mul(b_iv).div(Iv::point(3.0)).hi;
+    let m_seed = r_iv.mul(b_iv).div(Iv::point(3.0)).lo * 0.999999;
     let pi_hi = pi_iv().hi;
-    let mut stack: Vec<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
-        vec![(0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, pi_hi, 0)];
     let mut best_v_lo = 1.0 / 6.0;
     let mut best_e_lo = 0.0f64;
+
+    // Seed certified lower bounds from deterministic strictly feasible boundary points
+    // (only tightens the stopping tolerance; every leaf box still enters max_v_hi/max_e_hi).
+    for &(s1, s2, s3) in &[
+        (m_seed, 0.0, 0.0),
+        (m_seed, m_seed, 0.0),
+        (m_seed, m_seed, m_seed),
+        (m_seed, m_seed, 0.5 * m_seed),
+        (0.75 * m_seed, 0.75 * m_seed, 0.75 * m_seed),
+    ] {
+        let vm = exact_su3_var_and_means_iv(&pre.hess, s1, s2, s3, 0.0, &pre.tail);
+        if vm.v_max.lo > best_v_lo {
+            best_v_lo = vm.v_max.lo;
+        }
+        let e_lo = vm.eu0.lo.max(vm.eu1.lo).max(vm.eu2.lo);
+        if e_lo > best_e_lo {
+            best_e_lo = e_lo;
+        }
+    }
+
+    let mut queue: VecDeque<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> = VecDeque::new();
+    queue.push_back((0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, m_cap_hi, 0.0, pi_hi, 0));
     let mut max_v_hi = 1.0 / 6.0;
     let mut max_e_hi = 0.0f64;
     let mut boxes = 0usize;
 
-    while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) = stack.pop() {
+    while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) = queue.pop_front() {
         if a3 > b2 || a2 > b1 || a3 > b1 {
             continue;
         }
@@ -2941,7 +3086,7 @@ fn certify_su3_ve_ball_iv(pre: &Su3PureIntervalPrecomp, b_iv: Iv, r_cap: f64) ->
         if e_mid_lo > best_e_lo {
             best_e_lo = e_mid_lo;
         }
-        if (v_hi <= best_v_lo + 0.006 && e_hi <= best_e_lo + 0.006) || depth >= 16 || boxes >= 24_000 {
+        if (v_hi <= best_v_lo + 0.006 && e_hi <= best_e_lo + 0.006) || depth >= 16 || boxes >= 60_000 {
             if v_hi > max_v_hi {
                 max_v_hi = v_hi;
             }
@@ -2952,18 +3097,23 @@ fn certify_su3_ve_ball_iv(pre: &Su3PureIntervalPrecomp, b_iv: Iv, r_cap: f64) ->
         }
         let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
         if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
-            stack.push((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
-            stack.push((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
+            queue.push_back((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
+            queue.push_back((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
         } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
-            stack.push((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
-            stack.push((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
+            queue.push_back((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
+            queue.push_back((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
         } else if g.d3.hi >= wp {
-            stack.push((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
-            stack.push((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
+            queue.push_back((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
+            queue.push_back((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
         } else {
-            stack.push((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
-            stack.push((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
+            queue.push_back((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
+            queue.push_back((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
         }
+    }
+    if std::env::var("NPOS_DEBUG").is_ok() {
+        eprintln!(
+            "[VE r={r_cap}] boxes={boxes} best_v_lo={best_v_lo:.6} max_v_hi={max_v_hi:.6} best_e_lo={best_e_lo:.6} max_e_hi={max_e_hi:.6}"
+        );
     }
     (
         Iv::new(0.0, max_v_hi.max(best_v_lo)),
@@ -2979,167 +3129,311 @@ fn certify_su3_l2_ball7_iv(
 ) -> (Iv, Iv, Iv, Iv) {
     let seven = Iv::point(7.0);
     let m7_hi = seven.mul(b_iv).div(Iv::point(3.0)).hi;
+    let m7_seed = seven.mul(b_iv).div(Iv::point(3.0)).lo * 0.999999;
     let pi_hi = pi_iv().hi;
     let lip_m20 = Iv::point(6.0).mul(v_max_upper).sqrt();
     let lip_m11 = Iv::point(8.0).mul(v_max_upper).sqrt();
     let sqrt6_hi = Iv::point(6.0).sqrt().hi;
     let sqrt8_hi = Iv::point(8.0).sqrt().hi;
 
-    let mut stack: Vec<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
-        vec![(0.0, m7_hi, 0.0, m7_hi, 0.0, m7_hi, 0.0, pi_hi, 0)];
     let mut best_l2_lo = 1.0f64;
     let mut best_m20_lo = 0.0f64;
     let mut best_m11_lo = 0.0f64;
     let mut best_ge3_lo = 0.0f64;
-    let mut max_l2_hi = 1.0f64;
-    let mut max_m20_hi = 0.0f64;
-    let mut max_m11_hi = 0.0f64;
-    let mut max_ge3_hi = 0.0f64;
-    let mut boxes = 0usize;
 
-    while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) = stack.pop() {
-        if a3 > b2 || a2 > b1 || a3 > b1 {
-            continue;
+    // Seed certified pure-interval lower bounds from strictly feasible points inside the 7-ball:
+    for &(s1, s2, s3) in &[
+        (m7_seed, 0.0, 0.0),
+        (m7_seed, m7_seed, 0.0),
+        (m7_seed, m7_seed, m7_seed),
+        (m7_seed, m7_seed, 0.5 * m7_seed),
+        (0.8 * m7_seed, 0.8 * m7_seed, 0.8 * m7_seed),
+    ] {
+        let sum_hi = Iv::point(s1).add(Iv::point(s2)).add(Iv::point(s3)).hi;
+        if s1 >= s2 && s2 >= s3 && sum_hi <= seven.mul(b_iv).lo {
+            let u0 = Iv::point(s1).sq();
+            let u1 = Iv::point(s2).sq();
+            let u2 = Iv::point(s3).sq();
+            let det = Iv::point(s1).mul(Iv::point(s2)).mul(Iv::point(s3));
+            let z1_raw = pre.hess.eval_z_only_pos_iv(u0, u1, u2, det);
+            let z2_raw = pre.hess_2k.eval_z_only_pos_iv(
+                u0.scale_exact_pow2(4.0),
+                u1.scale_exact_pow2(4.0),
+                u2.scale_exact_pow2(4.0),
+                det.scale_exact_pow2(8.0),
+            );
+            let z2_lo_val = z2_raw.sub(pre.tail_2k.b_total).lo.max(0.0);
+            let z1_hi_val = z1_raw.add(pre.tail.b_total).hi;
+            let ratio_lo_val = Iv::point(z2_lo_val).div(Iv::point(z1_hi_val).sq()).lo;
+            let vm = exact_su3_var_and_means_iv(&pre.hess, s1, s2, s3, 0.0, &pre.tail);
+            let fund_mid_hi = Iv::point(6.0).mul(vm.eu0.sq().add(vm.eu1.sq()).add(vm.eu2.sq()));
+            let ge3_mid_lo = Iv::point(ratio_lo_val)
+                .sub(Iv::ONE)
+                .sub(fund_mid_hi)
+                .sub(Iv::point(12.0).mul(vm.m20_sq.add(vm.err_m2_sq)))
+                .sub(Iv::point(8.0).mul(vm.m11_sq.add(vm.err_m2_sq)))
+                .lo
+                .max(0.0);
+            if ratio_lo_val > best_l2_lo {
+                best_l2_lo = ratio_lo_val;
+            }
+            if vm.m20_sq.sub(vm.err_m2_sq).lo > best_m20_lo {
+                best_m20_lo = vm.m20_sq.sub(vm.err_m2_sq).lo;
+            }
+            if vm.m11_sq.sub(vm.err_m2_sq).lo > best_m11_lo {
+                best_m11_lo = vm.m11_sq.sub(vm.err_m2_sq).lo;
+            }
+            if ge3_mid_lo > best_ge3_lo {
+                best_ge3_lo = ge3_mid_lo;
+            }
         }
-        let sum_a_lo = Iv::point(a1).add(Iv::point(a2)).add(Iv::point(a3)).lo;
-        let cos_ap3_hi = cos_iv_on_0_pi(Iv::point(ap).div(Iv::point(3.0))).hi;
-        if sum_a_lo > seven.mul(b_iv).mul(Iv::point(cos_ap3_hi)).hi {
-            continue;
-        }
-        boxes += 1;
-        let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
-        let u0 = Iv::point(g.m1).sq();
-        let u1 = Iv::point(g.m2).sq();
-        let u2 = Iv::point(g.x0).sq().add(Iv::point(g.y0).sq());
-        let i1 = u0.add(u1).add(u2);
-        let i2 = u0.mul(u1).add(u0.mul(u2)).add(u1.mul(u2));
-        let i3 = u0.mul(u1).mul(u2);
-        let det = Iv::point(g.m1).mul(Iv::point(g.m2)).mul(Iv::point(g.x0));
+    }
 
-        let z1_raw = pre.hess.eval_z_only_iv(i1, i2, i3, det);
-        let z2_raw = pre.hess_2k.eval_z_only_iv(
-            i1.scale_exact_pow2(4.0),
-            i2.scale_exact_pow2(16.0),
-            i3.scale_exact_pow2(64.0),
-            det.scale_exact_pow2(8.0),
+    // Seed depth-6 4D boxes and process in parallel across all available CPU cores.
+    let mut seed_boxes: Vec<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
+        vec![(0.0, m7_hi, 0.0, m7_hi, 0.0, m7_hi, 0.0, pi_hi, 0)];
+    for _ in 0..6 {
+        let mut next = Vec::with_capacity(seed_boxes.len() * 2);
+        for (a1, b1, a2, b2, a3, b3, ap, bp, depth) in seed_boxes {
+            if a3 > b2 || a2 > b1 || a3 > b1 {
+                continue;
+            }
+            let sum_a_lo = Iv::point(a1).add(Iv::point(a2)).add(Iv::point(a3)).lo;
+            let cos_ap3_hi = cos_iv_on_0_pi(Iv::point(ap).div(Iv::point(3.0))).hi;
+            if sum_a_lo > seven.mul(b_iv).mul(Iv::point(cos_ap3_hi)).hi {
+                continue;
+            }
+            let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
+            let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
+            if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
+                next.push((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
+                next.push((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
+            } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
+                next.push((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
+                next.push((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
+            } else if g.d3.hi >= wp {
+                next.push((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
+                next.push((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
+            } else {
+                next.push((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
+                next.push((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
+            }
+        }
+        seed_boxes = next;
+    }
+
+    let n_threads = thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(8)
+        .min(18)
+        .max(1);
+    let next_seed = AtomicUsize::new(0);
+    let total_boxes = AtomicUsize::new(0);
+    let (max_l2_hi, max_m20_hi, max_m11_hi, max_ge3_hi) = thread::scope(|s| {
+        let seeds_ref = &seed_boxes;
+        let next_ref = &next_seed;
+        let boxes_ref = &total_boxes;
+        let mut handles = Vec::with_capacity(n_threads);
+        for _ in 0..n_threads {
+            handles.push(s.spawn(move || {
+                let mut local_l2_lo = best_l2_lo;
+                let mut local_m20_lo = best_m20_lo;
+                let mut local_m11_lo = best_m11_lo;
+                let mut local_ge3_lo = best_ge3_lo;
+                let mut local_l2_hi = 1.0f64;
+                let mut local_m20_hi = 0.0f64;
+                let mut local_m11_hi = 0.0f64;
+                let mut local_ge3_hi = 0.0f64;
+                let mut queue: VecDeque<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
+                    VecDeque::with_capacity(256);
+                loop {
+                    let idx = next_ref.fetch_add(1, Ordering::Relaxed);
+                    if idx >= seeds_ref.len() {
+                        break;
+                    }
+                    queue.clear();
+                    queue.push_back(seeds_ref[idx]);
+                    while let Some((a1, b1, a2, b2, a3, b3, ap, bp, depth)) = queue.pop_front() {
+                        if a3 > b2 || a2 > b1 || a3 > b1 {
+                            continue;
+                        }
+                        let sum_a_lo = Iv::point(a1).add(Iv::point(a2)).add(Iv::point(a3)).lo;
+                        let cos_ap3_hi = cos_iv_on_0_pi(Iv::point(ap).div(Iv::point(3.0))).hi;
+                        if sum_a_lo > seven.mul(b_iv).mul(Iv::point(cos_ap3_hi)).hi {
+                            continue;
+                        }
+                        let cur_b = boxes_ref.fetch_add(1, Ordering::Relaxed) + 1;
+                        let g = compute_box_geom_iv(a1, b1, a2, b2, a3, b3, ap, bp);
+                        let u0 = Iv::point(g.m1).sq();
+                        let u1 = Iv::point(g.m2).sq();
+                        let u2 = Iv::point(g.x0).sq().add(Iv::point(g.y0).sq());
+                        let det = Iv::point(g.m1).mul(Iv::point(g.m2)).mul(Iv::point(g.x0));
+
+                        let z1_raw = pre.hess.eval_z_only_pos_iv(u0, u1, u2, det);
+                        let z2_raw = pre.hess_2k.eval_z_only_pos_iv(
+                            u0.scale_exact_pow2(4.0),
+                            u1.scale_exact_pow2(4.0),
+                            u2.scale_exact_pow2(4.0),
+                            det.scale_exact_pow2(8.0),
+                        );
+                        let z2_hi_iv = z2_raw.add(pre.tail_2k.b_total);
+                        let z2_lo_val = z2_raw.sub(pre.tail_2k.b_total).lo.max(0.0);
+                        let z1_lo_val = z1_raw.sub(pre.tail.b_total).lo.max(1e-12);
+                        let z1_hi_val = z1_raw.add(pre.tail.b_total).hi;
+                        let ratio_hi_iv = z2_hi_iv.div(Iv::point(z1_lo_val).sq());
+                        let ratio_lo_val = Iv::point(z2_lo_val).div(Iv::point(z1_hi_val).sq()).lo;
+                        let l2_lip = Iv::ONE.add(e_max7_upper).mul(g.delta).scale_exact_pow2(2.0);
+                        let l2_hi = exp_iv_nonneg(l2_lip).mul(ratio_hi_iv).hi;
+
+                        if l2_hi <= local_l2_lo
+                            && (l2_hi - 1.0) <= 12.0 * local_m20_lo
+                            && (l2_hi - 1.0) <= 8.0 * local_m11_lo
+                            && (l2_hi - 1.0) <= local_ge3_lo
+                        {
+                            continue;
+                        }
+                        let vm =
+                            exact_su3_var_and_means_iv(&pre.hess, g.m1, g.m2, g.x0, g.y0, &pre.tail);
+                        let fund_mid_hi =
+                            Iv::point(6.0).mul(vm.eu0.sq().add(vm.eu1.sq()).add(vm.eu2.sq()));
+                        let ge3_mid_lo = Iv::point(ratio_lo_val)
+                            .sub(Iv::ONE)
+                            .sub(fund_mid_hi)
+                            .sub(Iv::point(12.0).mul(vm.m20_sq.add(vm.err_m2_sq)))
+                            .sub(Iv::point(8.0).mul(vm.m11_sq.add(vm.err_m2_sq)))
+                            .lo
+                            .max(0.0);
+                        let mid_feasible = g.m1 >= g.m2
+                            && g.m2 >= Iv::point(g.x0).hypot(Iv::point(g.y0)).hi
+                            && Iv::point(g.m1)
+                                .add(Iv::point(g.m2))
+                                .add(Iv::point(g.x0).hypot(Iv::point(g.y0)))
+                                .hi
+                                <= seven
+                                    .mul(b_iv)
+                                    .mul(cos_iv_on_0_pi(Iv::point(g.phi).div(Iv::point(3.0))))
+                                    .lo;
+                        if mid_feasible {
+                            if ratio_lo_val > local_l2_lo {
+                                local_l2_lo = ratio_lo_val;
+                            }
+                            if vm.m20_sq.sub(vm.err_m2_sq).lo > local_m20_lo {
+                                local_m20_lo = vm.m20_sq.sub(vm.err_m2_sq).lo;
+                            }
+                            if vm.m11_sq.sub(vm.err_m2_sq).lo > local_m11_lo {
+                                local_m11_lo = vm.m11_sq.sub(vm.err_m2_sq).lo;
+                            }
+                            if ge3_mid_lo > local_ge3_lo {
+                                local_ge3_lo = ge3_mid_lo;
+                            }
+                        }
+
+                        let eu_shift = g.delta_f.mul(v_max_upper).add(vm.err_eu);
+                        let eu0_lo = Iv::point(vm.eu0.sub(eu_shift).lo.max(0.0));
+                        let eu1_lo = Iv::point(vm.eu1.sub(eu_shift).lo.max(0.0));
+                        let eu2_lo = Iv::point(vm.eu2.sub(eu_shift).lo.max(0.0));
+                        let fund_lo =
+                            Iv::point(6.0).mul(eu0_lo.sq().add(eu1_lo.sq()).add(eu2_lo.sq()));
+
+                        let err_m2_sqrt = vm.err_m2_sq.sqrt();
+                        let m20_hi_n = vm
+                            .m20_sq
+                            .add(vm.err_m2_sq)
+                            .sqrt()
+                            .add(lip_m20.mul(g.delta_f))
+                            .hi
+                            .min(sqrt6_hi);
+                        let m11_hi_n = vm
+                            .m11_sq
+                            .add(vm.err_m2_sq)
+                            .sqrt()
+                            .add(lip_m11.mul(g.delta_f))
+                            .hi
+                            .min(sqrt8_hi);
+                        let m20_lo_n = vm
+                            .m20_sq
+                            .sqrt()
+                            .sub(err_m2_sqrt)
+                            .sub(lip_m20.mul(g.delta_f))
+                            .lo
+                            .max(0.0);
+                        let m11_lo_n = vm
+                            .m11_sq
+                            .sqrt()
+                            .sub(err_m2_sqrt)
+                            .sub(lip_m11.mul(g.delta_f))
+                            .lo
+                            .max(0.0);
+                        let m20_hi = Iv::point(m20_hi_n).sq().hi.min(6.0);
+                        let m11_hi = Iv::point(m11_hi_n).sq().hi.min(8.0);
+                        let m20_lo = Iv::point(m20_lo_n).sq();
+                        let m11_lo = Iv::point(m11_lo_n).sq();
+                        let ge3_hi = Iv::point(l2_hi)
+                            .sub(Iv::ONE)
+                            .sub(fund_lo)
+                            .sub(Iv::point(12.0).mul(m20_lo))
+                            .sub(Iv::point(8.0).mul(m11_lo))
+                            .hi
+                            .max(0.0);
+
+                        let need_split = (ge3_hi > local_ge3_lo + 0.12
+                            || m20_hi > local_m20_lo + 0.025
+                            || m11_hi > local_m11_lo + 0.025
+                            || l2_hi > local_l2_lo + 0.25)
+                            && depth < 16
+                            && cur_b < 80_000;
+                        if !need_split {
+                            if l2_hi > local_l2_hi {
+                                local_l2_hi = l2_hi;
+                            }
+                            if m20_hi > local_m20_hi {
+                                local_m20_hi = m20_hi;
+                            }
+                            if m11_hi > local_m11_hi {
+                                local_m11_hi = m11_hi;
+                            }
+                            if ge3_hi > local_ge3_hi {
+                                local_ge3_hi = ge3_hi;
+                            }
+                            continue;
+                        }
+                        let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
+                        if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
+                            queue.push_back((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
+                            queue.push_back((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
+                        } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
+                            queue.push_back((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
+                            queue.push_back((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
+                        } else if g.d3.hi >= wp {
+                            queue.push_back((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
+                            queue.push_back((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
+                        } else {
+                            queue.push_back((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
+                            queue.push_back((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
+                        }
+                    }
+                }
+                (local_l2_hi, local_m20_hi, local_m11_hi, local_ge3_hi)
+            }));
+        }
+        let mut ml2 = 1.0f64;
+        let mut mm20 = 0.0f64;
+        let mut mm11 = 0.0f64;
+        let mut mge3 = 0.0f64;
+        for h in handles {
+            let (a, b, c, d) = h.join().unwrap();
+            ml2 = ml2.max(a);
+            mm20 = mm20.max(b);
+            mm11 = mm11.max(c);
+            mge3 = mge3.max(d);
+        }
+        (ml2, mm20, mm11, mge3)
+    });
+    if std::env::var("NPOS_DEBUG").is_ok() {
+        eprintln!(
+            "[L2] boxes={} l2={max_l2_hi:.5} m20={max_m20_hi:.5} m11={max_m11_hi:.5} ge3={max_ge3_hi:.5}",
+            total_boxes.load(Ordering::Relaxed)
         );
-        let z2_hi_iv = z2_raw.add(pre.tail_2k.b_total);
-        let z1_lo_val = z1_raw.sub(pre.tail.b_total).lo.max(1e-12);
-        let ratio_iv = z2_hi_iv.div(Iv::point(z1_lo_val).sq());
-        let l2_lip = Iv::ONE.add(e_max7_upper).mul(g.delta).scale_exact_pow2(2.0);
-        let l2_hi = exp_iv_nonneg(l2_lip).mul(ratio_iv).hi;
-
-        if l2_hi <= best_l2_lo
-            && (l2_hi - 1.0) <= 12.0 * best_m20_lo
-            && (l2_hi - 1.0) <= 8.0 * best_m11_lo
-            && (l2_hi - 1.0) <= best_ge3_lo
-        {
-            continue;
-        }
-        let vm = exact_su3_var_and_means_iv(&pre.hess, g.m1, g.m2, g.x0, g.y0, &pre.tail);
-        let fund_mid = Iv::point(6.0).mul(vm.eu0.sq().add(vm.eu1.sq()).add(vm.eu2.sq()));
-        let ge3_mid_lo = ratio_iv
-            .sub(Iv::ONE)
-            .sub(fund_mid)
-            .sub(Iv::point(12.0).mul(vm.m20_sq))
-            .sub(Iv::point(8.0).mul(vm.m11_sq))
-            .lo
-            .max(0.0);
-        if ratio_iv.lo > best_l2_lo {
-            best_l2_lo = ratio_iv.lo;
-        }
-        if vm.m20_sq.lo > best_m20_lo {
-            best_m20_lo = vm.m20_sq.lo;
-        }
-        if vm.m11_sq.lo > best_m11_lo {
-            best_m11_lo = vm.m11_sq.lo;
-        }
-        if ge3_mid_lo > best_ge3_lo {
-            best_ge3_lo = ge3_mid_lo;
-        }
-
-        let eu_shift = g.delta_f.mul(v_max_upper).add(vm.err_eu);
-        let eu0_lo = Iv::point(vm.eu0.sub(eu_shift).lo.max(0.0));
-        let eu1_lo = Iv::point(vm.eu1.sub(eu_shift).lo.max(0.0));
-        let eu2_lo = Iv::point(vm.eu2.sub(eu_shift).lo.max(0.0));
-        let fund_lo = Iv::point(6.0).mul(eu0_lo.sq().add(eu1_lo.sq()).add(eu2_lo.sq()));
-
-        let err_m2_sqrt = vm.err_m2_sq.sqrt();
-        let m20_hi_n = vm
-            .m20_sq
-            .add(vm.err_m2_sq)
-            .sqrt()
-            .add(lip_m20.mul(g.delta_f))
-            .hi
-            .min(sqrt6_hi);
-        let m11_hi_n = vm
-            .m11_sq
-            .add(vm.err_m2_sq)
-            .sqrt()
-            .add(lip_m11.mul(g.delta_f))
-            .hi
-            .min(sqrt8_hi);
-        let m20_lo_n = vm
-            .m20_sq
-            .sqrt()
-            .sub(err_m2_sqrt)
-            .sub(lip_m20.mul(g.delta_f))
-            .lo
-            .max(0.0);
-        let m11_lo_n = vm
-            .m11_sq
-            .sqrt()
-            .sub(err_m2_sqrt)
-            .sub(lip_m11.mul(g.delta_f))
-            .lo
-            .max(0.0);
-        let m20_hi = Iv::point(m20_hi_n).sq().hi.min(6.0);
-        let m11_hi = Iv::point(m11_hi_n).sq().hi.min(8.0);
-        let m20_lo = Iv::point(m20_lo_n).sq();
-        let m11_lo = Iv::point(m11_lo_n).sq();
-        let ge3_hi = Iv::point(l2_hi)
-            .sub(Iv::ONE)
-            .sub(fund_lo)
-            .sub(Iv::point(12.0).mul(m20_lo))
-            .sub(Iv::point(8.0).mul(m11_lo))
-            .hi
-            .max(0.0);
-
-        let need_split = (ge3_hi > best_ge3_lo + 0.12
-            || m20_hi > best_m20_lo + 0.025
-            || m11_hi > best_m11_lo + 0.025
-            || l2_hi > best_l2_lo + 0.25)
-            && depth < 16
-            && boxes < 30_000;
-        if !need_split {
-            if l2_hi > max_l2_hi {
-                max_l2_hi = l2_hi;
-            }
-            if m20_hi > max_m20_hi {
-                max_m20_hi = m20_hi;
-            }
-            if m11_hi > max_m11_hi {
-                max_m11_hi = m11_hi;
-            }
-            if ge3_hi > max_ge3_hi {
-                max_ge3_hi = ge3_hi;
-            }
-            continue;
-        }
-        let wp = g.m3 * 2.0 * (0.5 * g.dp_f).sin();
-        if g.d1.hi >= g.d2.hi && g.d1.hi >= g.d3.hi && g.d1.hi >= wp {
-            stack.push((a1, g.m1, a2, b2, a3, b3, ap, bp, depth + 1));
-            stack.push((g.m1, b1, a2, b2, a3, b3, ap, bp, depth + 1));
-        } else if g.d2.hi >= g.d3.hi && g.d2.hi >= wp {
-            stack.push((a1, b1, a2, g.m2, a3, b3, ap, bp, depth + 1));
-            stack.push((a1, b1, g.m2, b2, a3, b3, ap, bp, depth + 1));
-        } else if g.d3.hi >= wp {
-            stack.push((a1, b1, a2, b2, a3, g.m3, ap, bp, depth + 1));
-            stack.push((a1, b1, a2, b2, g.m3, b3, ap, bp, depth + 1));
-        } else {
-            stack.push((a1, b1, a2, b2, a3, b3, ap, g.phi, depth + 1));
-            stack.push((a1, b1, a2, b2, a3, b3, g.phi, bp, depth + 1));
-        }
     }
     (
         Iv::new(0.0, max_l2_hi.max(best_l2_lo)),
@@ -3220,10 +3514,10 @@ fn certify_su3_b9_and_b17_pure_interval(
     let scale_hub_sq = x_iv.div(c_hub_iv).sq();
     let pi_hi = pi_iv().hi;
 
-    // Seed initial 4D boxes to depth 6 so all CPU cores share the pure-interval B&B workload!
+    // Seed initial 4D boxes to depth 8 so all CPU cores share the pure-interval B&B workload evenly.
     let mut seed_boxes: Vec<(f64, f64, f64, f64, f64, f64, f64, f64, usize)> =
         vec![(0.0, m_max_hi, 0.0, m_max_hi, 0.0, m_max_hi, 0.0, pi_hi, 0)];
-    for _ in 0..6 {
+    for _ in 0..8 {
         let mut next = Vec::with_capacity(seed_boxes.len() * 2);
         for (a1, b1, a2, b2, a3, b3, ap, bp, depth) in seed_boxes {
             if a3 > b2 || a2 > b1 || a3 > b1 {
@@ -3439,6 +3733,14 @@ fn certify_su3_b9_and_b17_pure_interval(
         .add(a11_iv.mul(m11_sq_7))
         .add(df_ge3.div(ten).mul(l2_ge3_sq_7));
     let denom_arm = one.sub(a1_arm.add(r_nl_arm));
+    if std::env::var("NPOS_DEBUG").is_ok() {
+        eprintln!(
+            "[DBG beta={beta}] spoke_ok={spoke_ok} spoke_boxes={spoke_boxes} vmax8=[{:.5},{:.5}] e8=[{:.5},{:.5}] vmax7=[{:.5},{:.5}] e7=[{:.5},{:.5}] l2=[{:.5},{:.5}] m20=[{:.5},{:.5}] m11=[{:.5},{:.5}] ge3=[{:.5},{:.5}] a1_arm=[{:.5},{:.5}] r_nl=[{:.5},{:.5}] denom_arm=[{:.5},{:.5}]",
+            vmax8_iv.lo, vmax8_iv.hi, e8_iv.lo, e8_iv.hi, vmax7_iv.lo, vmax7_iv.hi, e7_iv.lo, e7_iv.hi,
+            l2_norm_sq_7.lo, l2_norm_sq_7.hi, m20_sq_7.lo, m20_sq_7.hi, m11_sq_7.lo, m11_sq_7.hi,
+            l2_ge3_sq_7.lo, l2_ge3_sq_7.hi, a1_arm.lo, a1_arm.hi, r_nl_arm.lo, r_nl_arm.hi, denom_arm.lo, denom_arm.hi
+        );
+    }
     let omega_arm = if denom_arm.lo > 0.2 {
         half.mul(a1_arm)
             .mul(a1_arm)
@@ -3478,7 +3780,12 @@ fn certify_su3_b9_and_b17_pure_interval(
         );
 
     let d00_pw = exp_om_hub_b9.mul(c_hub_iv);
-    let d00_dob = c_iv.div(one.sub(eight.mul(c_iv).mul(a13_7)));
+    let dob_den = one.sub(eight.mul(c_iv).mul(a13_7));
+    let d00_dob = if dob_den.lo > 1e-6 {
+        c_iv.div(dob_den)
+    } else {
+        d00_pw
+    };
     let d00_b9 = Iv::new(0.0, d00_pw.hi.min(d00_dob.hi));
 
     let dh_lin = two.mul(a1_iv).mul(vmax7_iv).mul(e7_iv);
@@ -3497,11 +3804,14 @@ fn certify_su3_b9_and_b17_pure_interval(
         .mul(x_iv.mul(two).mul(three.sqrt()).mul(l2_norm_7))
         .mul(l2_ge3_sq_7.sqrt());
     let dr_nl = dr_20.add(dr_11).add(dr_ge3);
-    let dlog_nl = half
-        .mul(da1_sup)
-        .mul(a1_arm)
-        .div(one.sub(a1_arm))
-        .add(da1_sup.mul(r_nl_arm).add(dr_nl).div(denom_arm));
+    let dlog_nl = if denom_arm.lo > 0.2 && one.sub(a1_arm).lo > 0.2 {
+        half.mul(da1_sup)
+            .mul(a1_arm)
+            .div(one.sub(a1_arm))
+            .add(da1_sup.mul(r_nl_arm).add(dr_nl).div(denom_arm))
+    } else {
+        Iv::point(10.0)
+    };
     let poinc_b9 = exp_om_hub_b9.div(mu_iv).sqrt();
     let d0a_b9 = exp_om_hub_b9.mul(dh_lin).mul(c_hub_iv).add(dlog_nl.mul(poinc_b9));
 
@@ -3839,26 +4149,12 @@ fn main() {
         pre.tail_2k.b_total.hi
     );
 
-    // Focused SU(3) ladder from B_9 baseline 0.589 through coupled B_17 ceiling and honest first-fail:
-    let candidates: Vec<(f64, f64, f64, f64, f64)> = if cfg.mode == RunMode::Smoke {
-        vec![
-            (0.589, 0.07452, 0.06728, 1.50, 2.58),
-            (0.601, 0.07620, 0.06890, 1.45, 2.58),
-            (0.602, 0.07634, 0.06904, 1.45, 2.58),
-            (0.603, 0.07648, 0.06918, 1.44, 2.58),
-        ]
-    } else {
-        vec![
-            (0.589, 0.07452, 0.06728, 1.50, 2.58),
-            (0.595, 0.07535, 0.06805, 1.48, 2.58),
-            (0.599, 0.07592, 0.06862, 1.46, 2.58),
-            (0.600, 0.07605, 0.06875, 1.46, 2.58),
-            (0.601, 0.07620, 0.06890, 1.45, 2.58),
-            (0.602, 0.07634, 0.06904, 1.45, 2.58),
-            (0.603, 0.07648, 0.06918, 1.44, 2.58),
-            (0.605, 0.07677, 0.06947, 1.43, 2.58),
-        ]
-    };
+    // Focused SU(3) ladder from B_9 baseline 0.589 through coupled B_17 ceiling (0.601) and honest first-fail (0.602):
+    let candidates: Vec<(f64, f64, f64, f64, f64)> = vec![
+        (0.589, 0.07452, 0.06728, 1.50, 2.50),
+        (0.601, 0.07620, 0.06890, 1.45, 2.50),
+        (0.602, 0.07634, 0.06904, 1.45, 2.50),
+    ];
     let max_boxes = if cfg.mode == RunMode::Smoke { 80_000 } else { 150_000 };
     let mut results: Vec<PureIntervalSu3PointCert> = Vec::with_capacity(candidates.len());
     for &(beta, c_t, c_h, mu_sp, mu_hub) in &candidates {
@@ -4150,6 +4446,32 @@ mod tests {
             ok && boxes > 0 && calls > 0 && min_piv > 0.0,
             "small-ball gap 2.50 on 0.35 failed: ok={ok}, boxes={boxes}, calls={calls}, min_piv={min_piv}"
         );
+
+        // Verify zero-cancellation Gelfand-Tsetlin Schur evaluator matches Jacobi-Trudi at small u
+        // and maintains < 1e-11 relative interval width at large 2K scale!
+        let (u0, u1, u2, det) = (Iv::point(0.64), Iv::point(0.36), Iv::point(0.25), Iv::point(0.24));
+        let i1 = u0.add(u1).add(u2);
+        let i2 = u0.mul(u1).add(u0.mul(u2)).add(u1.mul(u2));
+        let i3 = u0.mul(u1).mul(u2);
+        let z_pos = pre.hess.eval_z_only_pos_iv(u0, u1, u2, det);
+        let z_jt = pre.hess.eval_z_only_iv(i1, i2, i3, det);
+        assert!(z_pos.lo <= z_jt.hi && z_jt.lo <= z_pos.hi, "Gelfand-Tsetlin vs JT disjoint");
+        assert!((z_pos.hi - z_pos.lo) / z_pos.lo < 1e-12);
+        let z2_pos = pre.hess_2k.eval_z_only_pos_iv(
+            Iv::point(7.84),
+            Iv::point(6.25),
+            Iv::point(4.84),
+            Iv::point(14.0),
+        );
+        assert!(
+            z2_pos.lo > 1.0 && (z2_pos.hi - z2_pos.lo) / z2_pos.lo < 1e-11,
+            "2K Gelfand-Tsetlin interval too wide: [{}, {}]",
+            z2_pos.lo,
+            z2_pos.hi
+        );
+        let vm_edge = exact_su3_var_and_means_iv(&pre.hess, 1.5, 1.4, 1.3, 0.2, &pre.tail);
+        assert!(vm_edge.v_max.lo > 0.22 && vm_edge.v_max.hi < 0.23);
+        assert!(vm_edge.err_vmax.hi < 1e-6 && vm_edge.err_eu.hi < 1e-9);
     }
 
     #[test]

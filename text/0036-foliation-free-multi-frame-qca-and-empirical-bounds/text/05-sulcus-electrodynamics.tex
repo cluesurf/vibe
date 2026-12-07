@@ -1,16 +1,16 @@
 \section{Cortical Dipoles}
 \label{sec:sulcus}
 
-Empirical tests of signed, charge-odd neurophysiological observables confront the folded geometry of the human cerebral cortex. Deep affective regions such as the orbitofrontal cortex and anterior insula consist of narrow sulci whose opposing pyramidal walls carry anti-parallel current dipoles. Viewed from scalp electroencephalography (EEG) electrodes across a resistive skull, those opposing walls cancel in the far field~\cite{nunez2006}, whereas a $2\,\mathrm{mm}$ bipolar intracranial stereo-EEG (sEEG) shaft positioned near one wall preserves and slightly reinforces the local potential gradient.
+Testing whether any physical substrate exhibits sustained charge-odd signed observables of the kind analyzed in Section~\ref{subsec:open-sink} requires separating microscopic signal cancellation from macroscopic measurement geometry. In the human cerebral cortex, deep affective regions such as the orbitofrontal cortex and anterior insula fold into narrow sulci whose opposing pyramidal walls carry anti-parallel current dipoles. Viewed from scalp electroencephalography (EEG) electrodes across a resistive skull, those opposing walls cancel in the far field~\cite{nunez2006}, whereas a $2\,\mathrm{mm}$ bipolar intracranial stereo-EEG (sEEG) shaft positioned near one wall preserves and slightly reinforces the local potential gradient.
 
 \begin{theorem}[Opposing-Sulcus Dipoles]
 \label{thm:sulcus-dipoles}
-Let opposing dipoles separated by sulcal width $d > 0$ be observed from far-field scalp distance $R > 0$ or from a near-field intracranial contact at distance $r_1 > 0$ from wall~$1$. (1)~The relative far-field residual of opposing $1/r^2$ fields obeys
+Let opposing dipoles separated by sulcal width $d_s > 0$ be observed from far-field scalp distance $R > 0$ or from a near-field intracranial contact at distance $r_1 > 0$ from wall~$1$. (1)~The relative far-field residual of opposing $1/r^2$ fields obeys
 \begin{equation}
 \label{eq:far-field-cancel}
-\frac{R^{-2} - (R + d)^{-2}}{R^{-2}} \;=\; \frac{d(2 R + d)}{(R + d)^2} \;\le\; \frac{2 d}{R}.
+\frac{R^{-2} - (R + d_s)^{-2}}{R^{-2}} \;=\; \frac{d_s(2 R + d_s)}{(R + d_s)^2} \;\le\; \frac{2 d_s}{R}.
 \end{equation}
-(2)~Whenever $r_1 < d$, the opposing-wall contribution at the near-field contact is strictly below $1/4$, guaranteeing $1 - (r_1/(r_1 + d))^2 > 3/4$. (3)~Comparing a scalp-attenuated effect $d_0 / \alpha$ ($\alpha > 1$) against a retained intracranial effect $\rho d_0$ ($\rho > 0$), the required statistical sample size scales quadratically as
+(2)~Whenever $r_1 < d_s$, the opposing-wall contribution at the near-field contact is strictly below $1/4$, guaranteeing $1 - (r_1/(r_1 + d_s))^2 > 3/4$. (3)~Comparing a scalp-attenuated Cohen effect size $d_0 / \alpha$ ($\alpha > 1$) against a retained intracranial effect $\rho d_0$ ($\rho > 0$), the required statistical sample size scales quadratically as
 \begin{equation}
 \label{eq:sample-ratio}
 \frac{N_{\mathrm{scalp}}}{N_{\mathrm{sEEG}}} \;=\; (\alpha \rho)^2 \;>\; \rho^2.
@@ -18,33 +18,33 @@ Let opposing dipoles separated by sulcal width $d > 0$ be observed from far-fiel
 \end{theorem}
 
 \begin{proof}
-Simplifying $1 - R^2/(R + d)^2$ gives $d(2 R + d)/(R + d)^2$, and $2 d (R + d)^2 - R d(2 R + d) = 3 R d^2 + 2 d^3 > 0$ proves~\eqref{eq:far-field-cancel}. From $0 < r_1 < d$, $2 r_1 < r_1 + d$ implies $(r_1/(r_1 + d))^2 < 1/4$. Taking the ratio $(d_0/\alpha)^{-2} / (\rho d_0)^{-2}$ yields~\eqref{eq:sample-ratio}.
+Simplifying $1 - R^2/(R + d_s)^2$ gives $d_s(2 R + d_s)/(R + d_s)^2$, and $2 d_s (R + d_s)^2 - R d_s(2 R + d_s) = 3 R d_s^2 + 2 d_s^3 > 0$ proves~\eqref{eq:far-field-cancel}. From $0 < r_1 < d_s$, $2 r_1 < r_1 + d_s$ implies $(r_1/(r_1 + d_s))^2 < 1/4$. Taking the ratio $(d_0/\alpha)^{-2} / (\rho d_0)^{-2}$ yields~\eqref{eq:sample-ratio}.
 \end{proof}
 
-Beyond the homogeneous $1/r^2$ bound, we solve the exact three-shell concentric spherical quasi-static Maxwell boundary-value problem~\cite{rush1969,zhang1995} (brain $r_1 = 80\,\mathrm{mm}$, $\sigma_1 = 0.33\,\mathrm{S/m}$, skull $r_2 = 85\,\mathrm{mm}$, $\sigma_2 = 0.0042\,\mathrm{S/m}$, scalp $r_3 = 92\,\mathrm{mm}$, $\sigma_3 = 0.33\,\mathrm{S/m}$) for arbitrary tangential and radial dipoles in a $3.5\,\mathrm{mm}$-wide deep sulcus at $r = 55\,\mathrm{mm}$. The Legendre-mode boundary solution achieves maximum residual $1.25 \times 10^{-15}$ and matches the exact homogeneous Neumann limit $h_\ell = (2\ell + 1)/\ell$ through $\ell = 20$ (Table~\ref{tab:sulcus-power} and Figure~\ref{fig:bounds-sulcus}).
+Beyond the homogeneous $1/r^2$ bound, we solve the exact three-shell concentric spherical quasi-static Maxwell boundary-value problem~\cite{rush1969,zhang1995} (brain radius $R_1 = 80\,\mathrm{mm}$, conductivity $\sigma_1 = 0.33\,\mathrm{S/m}$, skull $R_2 = 85\,\mathrm{mm}$, $\sigma_2 = 0.0042\,\mathrm{S/m}$, scalp $R_3 = 92\,\mathrm{mm}$, $\sigma_3 = 0.33\,\mathrm{S/m}$) for opposing dipoles in a $d_s = 3.5\,\mathrm{mm}$ deep sulcus at $r = 55\,\mathrm{mm}$, normalized against a superficial single radial reference dipole at $r = 76\,\mathrm{mm}$. The Legendre-mode solution reaches maximum boundary residual $1.25 \times 10^{-15}$ and matches the homogeneous spherical Neumann transfer coefficient $h_\ell = (2\ell + 1)/\ell$ through $\ell = 20$ (Table~\ref{tab:sulcus-power} and Figure~\ref{fig:bounds-sulcus}). Pure opposing-wall cancellation at $r = 55\,\mathrm{mm}$ contributes $5.10\times$ (tangential) and $13.37\times$ (radial), while depth and orientation relative to the $76\,\mathrm{mm}$ radial reference contribute $4.08\times$ (tangential) and $2.24\times$ (radial), multiplying to total scalp attenuations of $20.8\times$ (tangential), $21.5\times$ (mixed $30^\circ$), and $30.0\times$ (radial).
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
-\caption{Three-shell Maxwell folded-sulcus attenuation ($r = 55\,\mathrm{mm}$, width $3.5\,\mathrm{mm}$, cortical effect $d_{\mathrm{cortical}} = 0.70$, two-sided $\alpha = 0.005$) contrasting raw scalp frontal asymmetry, cortical source-localized TMS-EEG~\cite{casali2013}, and $2\,\mathrm{mm}$ bipolar intracranial sEEG.}
+\caption{Three-shell Maxwell folded-sulcus attenuation ($r = 55\,\mathrm{mm}$, width $d_s = 3.5\,\mathrm{mm}$, referenced to a single radial dipole at $r = 76\,\mathrm{mm}$, cortical effect $d_{\mathrm{eff}} = 0.70$, two-sided $\alpha = 0.005$) contrasting raw scalp frontal asymmetry, cortical source-localized TMS-EEG~\cite{casali2013}, and $2\,\mathrm{mm}$ bipolar intracranial sEEG. Bipolar sEEG power clamps $105.5\%$ retention conservatively to $\min(1, \text{retention}) = 1.0$, and TMS-EEG $d_{\mathrm{eff}} = 0.48$ is a benchmark input parameter rather than a three-shell forward-model output.}
 \label{tab:sulcus-power}
 \footnotesize
-\setlength{\tabcolsep}{3.6pt}
+\setlength{\tabcolsep}{3.0pt}
 \begin{tabularx}{\textwidth}{@{}lccc>{\raggedright\arraybackslash}X@{}}
 \toprule
 Modality and geometry & Attenuation / retention & $N$ ($80\%$) & $N$ ($90\%$) & Operational consequence \\
 \midrule
-Scalp opposing tangential sulcus & $20.8\times$ attenuation & $11{,}711$ & $14{,}724$ & $N = 49$ yields $p = 0.813$ (null) \\
-Scalp tilted mixed $30^\circ$ sulcus & $21.5\times$ attenuation & $12{,}512$ & $15{,}732$ & Scalp $N = 84$ has $< 1\%$ power \\
-Scalp opposing radial control & $30.0\times$ attenuation & $24{,}413$ & $30{,}695$ & Severe far-field cancellation \\
-Source-localized TMS-EEG ($0.48$) & Spatial filter & $58$ & $73$ & Fits pre-registered $N = 84$ \\
+Scalp opposing tangential & $20.8\times$ attenuation & $11{,}711$ & $14{,}705$ & Illustrative $N = 49$ yields $p = 0.813$ \\
+Scalp tilted mixed $30^\circ$ & $21.5\times$ attenuation & $12{,}590$ & $15{,}809$ & Prospective $N = 84$ has $< 1\%$ power \\
+Scalp opposing radial & $30.0\times$ attenuation & $24{,}452$ & $30{,}703$ & Severe far-field cancellation \\
+Source-localized TMS-EEG ($0.48$) & Benchmark input & $58$ & $73$ & Fits prospective $N = 84$ cohort \\
 Bipolar sEEG ($2\,\mathrm{mm}$ shaft) & $105.5\%$ ($105.6\%$ mix) & $28$ & $35$ & Testable in archival sEEG \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{figure}[tb]
+\begin{figure}[htb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.80, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.76, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.10, 3.60) {(a) IR-brane $\sigma_{\mathrm{SI}}$ vs.\ live LZ~2024};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.45) rectangle (7.45, 3.34);
@@ -59,10 +59,10 @@ Bipolar sEEG ($2\,\mathrm{mm}$ shaft) & $105.5\%$ ($105.6\%$ mix) & $28$ & $35$ 
     }
 
     \draw[twPink, dashed, line width=1.0pt] (0.90, 1.82) -- (6.72, 1.82);
-    \node[font=\scriptsize, text=twPink, anchor=south east] at (6.70, 1.85) {LZ~2024 ($3.56\times 10^{-47}$)};
+    \node[font=\scriptsize, text=twPink, anchor=south east, fill=white, inner sep=1.2pt] at (6.70, 1.86) {LZ~2024 ($3.56\times 10^{-47}$)};
 
     \draw[twBlue, dotted, line width=0.95pt] (0.90, 1.30) -- (6.72, 1.30);
-    \node[font=\scriptsize, text=twBlue, anchor=south east] at (6.70, 1.33) {XLZD ($2.38\times 10^{-48}$)};
+    \node[font=\scriptsize, text=twBlue, anchor=south east, fill=white, inner sep=1.2pt] at (6.70, 1.34) {XLZD ($2.38\times 10^{-48}$)};
 
     \draw[twViolet, line width=2.6pt] (1.60, 0.15) -- (1.60, 2.62);
     \draw[twBlue, line width=2.6pt] (1.82, 0.15) -- (1.82, 2.32);
@@ -79,10 +79,11 @@ Bipolar sEEG ($2\,\mathrm{mm}$ shaft) & $105.5\%$ ($105.6\%$ mix) & $28$ & $35$ 
     \draw[twZincInk, line width=2.6pt] (6.00, 0.15) -- (6.00, 0.51);
     \node[font=\scriptsize, text=twZinc] at (6.00, -0.10) {KK $g$};
 
+    \fill[white] (3.94, 2.54) rectangle (6.76, 3.16);
     \fill[twViolet] (4.02, 2.93) rectangle (4.22, 3.07);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.28, 3.00) {IR SM ($f=1$)};
+    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=1pt] at (4.26, 3.00) {IR SM ($f=1$)};
     \fill[twBlue] (4.02, 2.64) rectangle (4.22, 2.78);
-    \node[font=\scriptsize, text=twZincInk, anchor=west] at (4.28, 2.71) {Bulk SM ($0.456$)};
+    \node[font=\scriptsize, text=twZincInk, anchor=west, fill=white, inner sep=1pt] at (4.26, 2.71) {Bulk SM ($0.456$)};
   \end{scope}
 
   \begin{scope}[xshift=8.10cm]
@@ -114,8 +115,9 @@ Bipolar sEEG ($2\,\mathrm{mm}$ shaft) & $105.5\%$ ($105.6\%$ mix) & $28$ & $35$ 
     \node[font=\scriptsize, text=twEmerald, anchor=north] at (2.95, 0.78) {$105.5\%$ retention};
   \end{scope}
 \end{tikzpicture}
-\caption{Empirical constraints spanning particle direct detection and cortical dipole geometry. (a) Official LZ~2024 limits exclude unprotected $169$--$245\,\mathrm{GeV}$ IR-brane radion couplings while leaving $1.43\,\mathrm{TeV}$ radions and KK-graviton exchange viable. (b) In a $3.5\,\mathrm{mm}$ folded sulcus, opposing dipoles cancel across the resistive skull at scalp electrodes ($20.8\times$ tangential attenuation) while reinforcing a local $2\,\mathrm{mm}$ bipolar sEEG pair ($105.5\%$ retention).}
+\caption{Empirical constraints spanning particle direct detection and cortical dipole geometry. (a) Official LZ~2024 limits exclude unprotected $169$--$245\,\mathrm{GeV}$ IR-brane radion couplings while leaving $1.43\,\mathrm{TeV}$ radions and KK-graviton exchange viable. (b) In a $3.5\,\mathrm{mm}$ folded sulcus referenced to a $76\,\mathrm{mm}$ radial dipole, opposing dipoles cancel across the resistive skull at scalp electrodes ($20.8\times$ tangential attenuation) while reinforcing a local $2\,\mathrm{mm}$ bipolar sEEG pair ($105.5\%$ retention).}
 \label{fig:bounds-sulcus}
 \end{figure}
 
-Opposing tangential sulcal walls suffer $20.8\times$ scalp attenuation ($21.5\times$ at $30^\circ$ tilt, $30.0\times$ radial), forcing raw scalp EEG to require $N = 11{,}711$ subjects for $80\%$ power at $\alpha = 0.005$ ($p = 0.813$ at $N = 49$). Conversely, a $2\,\mathrm{mm}$ bipolar intracranial pair straddling wall~$1$ achieves $105.5\%$ tangential retention because the reversed-polarity opposing wall sits beyond the $+1\,\mathrm{mm}$ contact and reinforces the local potential difference, lowering $80\%$ power requirements to $N = 28$ ($N = 35$ at $90\%$) and source-localized TMS-EEG to $N = 58$. These power calibrations remain a forward electrostatics model until tested directly on archival clinical sEEG cohorts and prospective human TMS-EEG studies.
+Because the combined $20.8\times$--$30.0\times$ scalp attenuation relative to the $76\,\mathrm{mm}$ radial reference suppresses raw frontal asymmetry below noise, an illustrative $N = 49$ null scalp-EEG cohort returns $p = 0.813$, and a prospective $N = 84$ scalp cohort has $< 1\%$ power (Table~\ref{tab:sulcus-power}). Conversely, a $2\,\mathrm{mm}$ bipolar intracranial pair straddling wall~$1$ achieves $105.5\%$ tangential retention because the reversed-polarity opposing wall sits beyond the $+1\,\mathrm{mm}$ contact and reinforces the local potential difference. Clamping retention conservatively to $1.0$ yields $80\%$ power at $N = 28$ ($N = 35$ at $90\%$), while a benchmark source-localized TMS-EEG effect ($d_{\mathrm{eff}} = 0.48$) fits the prospective $N = 84$ design ($N = 58$ at $80\%$ power). These calibrations remain a forward electrostatics model until tested directly on archival clinical sEEG cohorts and prospective human TMS-EEG studies.
+\FloatBarrier

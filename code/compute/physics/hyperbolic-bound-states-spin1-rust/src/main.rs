@@ -457,14 +457,15 @@ fn real_sym_eigen(n: usize, mat_in: &[f64]) -> (Vec<f64>, Vec<f64>) {
     (vals, vecs)
 }
 
-/// Power iteration for the spectral radius of a real symmetric matrix.
+/// Shifted power iteration for the exact largest eigenvalue of a real symmetric (possibly bipartite) matrix.
 fn real_sym_spectral_radius(n: usize, a: &[f64], iters: usize) -> f64 {
+    let shift = 25.0_f64;
     let mut v = vec![1.0 / (n as f64).sqrt(); n];
     let mut w = vec![0.0; n];
     let mut rq = 0.0;
     for _ in 0..iters {
         for i in 0..n {
-            let mut s = 0.0;
+            let mut s = shift * v[i];
             let row = &a[i * n..(i + 1) * n];
             for j in 0..n {
                 s += row[j] * v[j];
@@ -475,7 +476,7 @@ fn real_sym_spectral_radius(n: usize, a: &[f64], iters: usize) -> f64 {
         if nrm < 1e-30 {
             return 0.0;
         }
-        rq = v.iter().zip(w.iter()).map(|(a, b)| a * b).sum::<f64>();
+        rq = v.iter().zip(w.iter()).map(|(x, y)| x * y).sum::<f64>() - shift;
         for i in 0..n {
             v[i] = w[i] / nrm;
         }
@@ -538,10 +539,6 @@ impl D4Geometry {
             }
         }
         assert_eq!(lidx, 12);
-        let mut line_of_slot = [0_usize; 24];
-        for s in 0..24 {
-            line_of_slot[s] = lines.iter().position(|&[a, b]| a == s || b == s).unwrap();
-        }
 
         // Build W(F_4) (order 1,152)
         let simple_roots: [Root4; 4] = [
@@ -1285,31 +1282,33 @@ fn run_k3_k4_cluster_audits(d4: &D4Geometry) -> (f64, f64, f64, f64, Vec<ChiralK
         let mut configs: Vec<[usize; 3]> = Vec::new();
         let mut idx_map: HashMap<[usize; 3], usize> = HashMap::new();
         let mut orbits: Vec<usize> = Vec::new();
-        for b in 1..s_tot {
-            for c in (b + 1)..s_tot {
-                let triple = [0, b, c];
-                // Canonical under cyclic shift of m (by 2)
-                let mut best = [usize::MAX; 3];
-                let mut count_eq = 0_usize;
-                for sh in 0..m_len {
-                    let mut arr = [
-                        ((triple[0] >> 1) + sh) % m_len * 2 + (triple[0] & 1),
-                        ((triple[1] >> 1) + sh) % m_len * 2 + (triple[1] & 1),
-                        ((triple[2] >> 1) + sh) % m_len * 2 + (triple[2] & 1),
-                    ];
-                    arr.sort_unstable();
-                    if arr < best {
-                        best = arr;
-                        count_eq = 1;
-                    } else if arr == best {
-                        count_eq += 1;
+        for a in 0..2 {
+            for b in (a + 1)..s_tot {
+                for c in (b + 1)..s_tot {
+                    let triple = [a, b, c];
+                    // Canonical under cyclic shift of m (by 2)
+                    let mut best = [usize::MAX; 3];
+                    let mut count_eq = 0_usize;
+                    for sh in 0..m_len {
+                        let mut arr = [
+                            ((triple[0] >> 1) + sh) % m_len * 2 + (triple[0] & 1),
+                            ((triple[1] >> 1) + sh) % m_len * 2 + (triple[1] & 1),
+                            ((triple[2] >> 1) + sh) % m_len * 2 + (triple[2] & 1),
+                        ];
+                        arr.sort_unstable();
+                        if arr < best {
+                            best = arr;
+                            count_eq = 1;
+                        } else if arr == best {
+                            count_eq += 1;
+                        }
                     }
-                }
-                if !idx_map.contains_key(&best) {
-                    let id = configs.len();
-                    idx_map.insert(best, id);
-                    configs.push(best);
-                    orbits.push(m_len / count_eq);
+                    if !idx_map.contains_key(&best) {
+                        let id = configs.len();
+                        idx_map.insert(best, id);
+                        configs.push(best);
+                        orbits.push(m_len / count_eq);
+                    }
                 }
             }
         }
@@ -1784,7 +1783,8 @@ struct FiniteDensityAuditResult {
 fn run_d4_chiral_loop_gas_audit(
     d4: &D4Geometry,
     k_total: usize,
-    even_only: bool,
+    target_par_p: [u32; 4],
+    target_par_m: [u32; 4],
     label: &str,
 ) -> FiniteDensityAuditResult {
     let lines4: [usize; 4] = [0, 1, 6, 10];
@@ -1792,8 +1792,6 @@ fn run_d4_chiral_loop_gas_audit(
     let n_minus = k_total - n_plus;
     // Slot encoding: 0..16 where dock = s / 8 (0 or 1), local_line = (s % 8) / 2 (0..4), dir = s % 2 (0 or 1).
     // Bitmask state: (mask_plus: u16, mask_minus: u16) with (mask_plus & mask_minus) == 0.
-    let target_par_p: [u32; 4] = if even_only { [0, 0, 0, 0] } else { [1, 0, 0, 0] };
-    let target_par_m: [u32; 4] = if even_only { [0, 0, 0, 0] } else { [1, 0, 0, 0] };
 
     let matches_parity = |mask: u16, target: [u32; 4]| -> bool {
         for l in 0..4 {
@@ -2075,12 +2073,10 @@ fn run_d4_chiral_loop_gas_audit(
     let u_mat = SparseCMat { dim, cols };
     let uni_err = u_mat.check_unitary_err();
 
-    // Construct parity-allowed transverse dipole-pair operator J_T = N_{pair, l0} - N_{pair, l1}
-    // acting on a dense loop-gas initial state, and measure its exact spectral weight W_T(E) via
-    // T = 256 Hann-windowed exact unitary autocorrelation C(t) = <phi | U^t | phi>.
+    // Pure P-odd transverse vector current J_T = J_{l0} - J_{l1} (odd under slot reversal a <-> -a,
+    // zero static P-even quadrupole contamination!) acting on the finite-density sector.
     let mut phi = vec![C64::ZERO; dim];
     for (idx, &(mp, mm)) in states.iter().enumerate() {
-        // Dipolar transverse weight: line-0 occupancy minus line-1 occupancy (plus minus minus)
         let mut j0 = 0.0_f64;
         let mut j1 = 0.0_f64;
         for d in 0..2 {
@@ -2093,18 +2089,10 @@ fn run_d4_chiral_loop_gas_audit(
             j0 += p0a - m0a;
             j1 += p1a - m1a;
         }
-        // Pair-imbalance transverse quadrupole if odd current vanishes on even sector
-        let p_l0 = (((mp & 0b11) == 0b11) as i32 + (((mp >> 8) & 0b11) == 0b11) as i32) as f64;
-        let p_l1 = ((((mp >> 2) & 0b11) == 0b11) as i32 + (((mp >> 10) & 0b11) == 0b11) as i32) as f64;
-        let val = if (j0 - j1).abs() > 0.0 {
-            j0 - j1
-        } else {
-            p_l0 - p_l1
-        };
-        phi[idx] = C64::new(val, 0.0);
+        phi[idx] = C64::new(j0 - j1, 0.0);
     }
     let phi_nrm = phi.iter().map(|c| c.norm_sq()).sum::<f64>().sqrt();
-    assert!(phi_nrm > 1e-6, "non-vacuous transverse probe required for {}", label);
+    assert!(phi_nrm > 1e-6, "non-vacuous P-odd transverse current probe required for {}", label);
     for c in &mut phi {
         *c = c.scale(1.0 / phi_nrm);
     }
@@ -2493,14 +2481,25 @@ fn run_3d_434_torus_k4_audit(q_x: f64, label: &str) -> FiniteDensityAuditResult 
     let u_mat = SparseCMat { dim, cols };
     let uni_err = u_mat.check_unitary_err();
 
-    // Transverse polarization probe (y-axis minus z-axis pair imbalance, orthogonal to q_x!)
+    // Pure P-odd transverse vector current J_T = J_y - J_z (odd under slot reversal a <-> -a,
+    // strictly orthogonal to q_x, nonzero on every split-dock moving pair configuration!).
     let mut phi = vec![C64::ZERO; dim];
     for (idx, &st) in states.iter().enumerate() {
-        let ay_p = (((st[0] % 6) / 2 == 1) as i32 + ((st[1] % 6) / 2 == 1) as i32) as f64;
-        let az_p = (((st[0] % 6) / 2 == 2) as i32 + ((st[1] % 6) / 2 == 2) as i32) as f64;
-        let ay_m = (((st[2] % 6) / 2 == 1) as i32 + ((st[3] % 6) / 2 == 1) as i32) as f64;
-        let az_m = (((st[2] % 6) / 2 == 2) as i32 + ((st[3] % 6) / 2 == 2) as i32) as f64;
-        let val = (ay_p - az_p) - (ay_m - az_m);
+        let dir_of = |code: usize, axis: usize| -> f64 {
+            let sl = code % 6;
+            if sl / 2 != axis {
+                0.0
+            } else if sl % 2 == 0 {
+                1.0
+            } else {
+                -1.0
+            }
+        };
+        let jy_p = dir_of(st[0], 1) + dir_of(st[1], 1);
+        let jz_p = dir_of(st[0], 2) + dir_of(st[1], 2);
+        let jy_m = dir_of(st[2], 1) + dir_of(st[3], 1);
+        let jz_m = dir_of(st[2], 2) + dir_of(st[3], 2);
+        let val = (jy_p - jz_p) - (jy_m - jz_m);
         phi[idx] = C64::new(val, 0.0);
     }
     let phi_nrm = phi.iter().map(|c| c.norm_sq()).sum::<f64>().sqrt();
@@ -2772,29 +2771,40 @@ fn main() {
     .into_iter()
     .fold(0.0_f64, f64::max);
 
-    // 2. True all-P spectral gap Birman-Schwinger spectrum
+    // 2. True all-P spectral gap Birman-Schwinger spectrum:
+    //    On (0, pi/3) U (-pi, -2pi/3), Re(g0) = -1/2 and t_hat = -2 Im(g0) <= +1/sqrt(3) << cot(pi/18).
+    //    In Hermitian Cayley form: K_BS(E, P) = tan(pi/18) * t_hat(E, P) <= tan(pi/18)/sqrt(3) = 0.101802 << 1!
+    //    In unitary form: |1 - lambda_BS(E, P)| = sin(pi/18) * |cot(pi/18) - t_hat| >= cos(pi/18) - sin(pi/18)/sqrt(3) = 0.88455!
     let theta_z18 = PI / 9.0;
     let v_norm_z18 = 2.0 * (PI / 18.0).sin();
     let cot_pi18 = 1.0 / (PI / 18.0).tan();
-    let mut max_bs_gap_norm = 0.0_f64;
-    let mut max_t_gap = 0.0_f64;
+    let tan_pi18 = (PI / 18.0).tan();
+    let z18_m1_gap = C64::exp_i(theta_z18).sub(C64::ONE);
+    let mut max_cayley_bs_gap = f64::NEG_INFINITY;
+    let mut min_unitary_bs_dist_gap = f64::INFINITY;
+    let mut max_t_gap = f64::NEG_INFINITY;
     for &de in &[1e-5, 1e-4, 1e-3, 0.01, 0.05, 0.15, 0.35, 0.65, 0.95, PI / 3.0 - 1e-4] {
         for j in 0..=128 {
             let p = PI * (j as f64) / 128.0;
             for &e_ang in &[de, -PI + de] {
                 let g = g0_hat_1d(p, C64::exp_i(e_ang));
-                let bs_nrm = v_norm_z18 * g.abs();
-                if bs_nrm > max_bs_gap_norm {
-                    max_bs_gap_norm = bs_nrm;
+                let lam_bs = z18_m1_gap.mul(g);
+                let dist = C64::ONE.sub(lam_bs).abs();
+                if dist < min_unitary_bs_dist_gap {
+                    min_unitary_bs_dist_gap = dist;
                 }
                 let th = -2.0 * g.im;
                 if th > max_t_gap {
                     max_t_gap = th;
                 }
+                let k_bs = tan_pi18 * th;
+                if k_bs > max_cayley_bs_gap {
+                    max_cayley_bs_gap = k_bs;
+                }
             }
         }
     }
-    let g_crit_gap = 3.0_f64.sqrt(); // exact threshold |e^{i theta} - 1| = sqrt(3) in true gap
+    let g_crit_gap = 3.0_f64.sqrt(); // exact threshold |e^{i theta} - 1| = sqrt(3) in true gap (theta_crit = 2pi/3)
 
     // 3. Flat 4D D_4 control: exact pole E_flat(0) & dissolution threshold q_c
     let pos_d4: [[f64; 4]; 12] = [
@@ -2994,9 +3004,10 @@ fn main() {
 
     // 7. Challenge 3: Live finite-density k = 4, 6, 8 bare-U loop-gas / dipole-condensate audits
     let fd_audits = vec![
-        run_d4_chiral_loop_gas_audit(&d4, 4, true, "D4_2dock_4line_k4_even_loop_gas"),
-        run_d4_chiral_loop_gas_audit(&d4, 6, false, "D4_2dock_4line_k6_odd_probe_plus_pairs"),
-        run_d4_chiral_loop_gas_audit(&d4, 8, true, "D4_2dock_4line_k8_half_filled_loop_gas"),
+        run_d4_chiral_loop_gas_audit(&d4, 4, [0, 0, 0, 0], [0, 0, 0, 0], "D4_2dock_4line_k4_even_loop_gas"),
+        run_d4_chiral_loop_gas_audit(&d4, 4, [1, 1, 0, 0], [0, 0, 1, 1], "D4_2dock_4line_k4_chiral_4line"),
+        run_d4_chiral_loop_gas_audit(&d4, 6, [1, 0, 0, 0], [0, 1, 0, 0], "D4_2dock_4line_k6_joint_mpair_phi_odd"),
+        run_d4_chiral_loop_gas_audit(&d4, 8, [0, 0, 0, 0], [0, 0, 0, 0], "D4_2dock_4line_k8_half_filled_loop_gas"),
         run_3d_434_torus_k4_audit(0.0, "Torus3D_434_2x2x2_k4_q0"),
         run_3d_434_torus_k4_audit(PI, "Torus3D_434_2x2x2_k4_q_perp_pi"),
     ];
@@ -3019,7 +3030,8 @@ fn main() {
     json.push_str(&format!("    \"mpair12_transverse_11d_bs_max\": {},\n", fmt_f64(mp12_max_trans_bs)));
     json.push_str(&format!("    \"mpair12_p_cross\": {},\n", fmt_f64(mp12_p_cross)));
     json.push_str(&format!("    \"g0_1d_vs_chain_m48_max_err\": {},\n", fmt_f64(g0_chain_err)));
-    json.push_str(&format!("    \"true_gap_max_bs_norm\": {},\n", fmt_f64(max_bs_gap_norm)));
+    json.push_str(&format!("    \"true_gap_max_cayley_bs\": {},\n", fmt_f64(max_cayley_bs_gap)));
+    json.push_str(&format!("    \"true_gap_min_one_minus_lambda_bs\": {},\n", fmt_f64(min_unitary_bs_dist_gap)));
     json.push_str(&format!("    \"true_gap_max_t_hat\": {},\n", fmt_f64(max_t_gap)));
     json.push_str(&format!("    \"cot_pi_div_18\": {},\n", fmt_f64(cot_pi18)));
     json.push_str(&format!("    \"g_crit_true_gap\": {},\n", fmt_f64(g_crit_gap)));
@@ -3127,8 +3139,8 @@ fn main() {
     file.write_all(json.as_bytes()).expect("failed to write JSON");
 
     println!("hyperbolic-bound-states-spin1-rust completed in {:.1} ms -> {}", elapsed_ms, out_path.display());
-    println!("  [5b] 12-line M_pair: |V_s|={:.6}, 11D trans BS max={:.2e}, true-gap max|lambda_BS|={:.6} (g_crit_gap={:.6}, ratio={:.4})",
-        mp12_s_eig, mp12_max_trans_bs, max_bs_gap_norm, g_crit_gap, v_norm_z18 / g_crit_gap);
+    println!("  [5b] 12-line M_pair: |V_s|={:.6}, 11D trans BS max={:.2e}, true-gap max K_BS={:.6} (min|1-lam|={:.5}, g_crit_gap={:.6}, ratio={:.4})",
+        mp12_s_eig, mp12_max_trans_bs, max_cayley_bs_gap, min_unitary_bs_dist_gap, g_crit_gap, v_norm_z18 / g_crit_gap);
     println!("  [5b] Flat D4 pole E(0)={:.6} (res={:.2e}, q_c={:.4}pi) vs Bethe Z^*12: min|1-lam|={:.5}, sum={:.5}, Feshbach E={:.5} (tau={:.2} beats), g_crit_bethe={:.5}",
         e_flat_0, flat_pole_residual, qc_flat / PI, bethe_min_one_minus_lam, bethe_sum_rule, bethe_peak_e, bethe_tau_beats, g_crit_bethe_gap);
     for br in &ball_reports {
@@ -3189,13 +3201,25 @@ mod tests {
     }
 
     #[test]
-    fn test_d4_chiral_k4_unitary_and_parity() {
+    fn test_d4_chiral_k4_and_k6_unitary_and_parity() {
         let d4 = D4Geometry::new();
-        let res = run_d4_chiral_loop_gas_audit(&d4, 4, true, "test_k4");
-        assert!(res.unitary_err < 1e-13, "unitary_err={}", res.unitary_err);
-        assert_eq!(res.parity_leak_max, 0.0);
-        assert!(res.mpair_active_states > 0);
-        assert!(res.phi_odd_active_states > 0);
+        let res4_even = run_d4_chiral_loop_gas_audit(&d4, 4, [0, 0, 0, 0], [0, 0, 0, 0], "test_k4_even");
+        assert!(res4_even.unitary_err < 1e-13, "unitary_err={}", res4_even.unitary_err);
+        assert_eq!(res4_even.parity_leak_max, 0.0);
+        assert!(res4_even.mpair_active_states > 0);
+        assert_eq!(res4_even.phi_odd_active_states, 0); // exact k=4 mutual exclusion!
+
+        let res4_chi = run_d4_chiral_loop_gas_audit(&d4, 4, [1, 1, 0, 0], [0, 0, 1, 1], "test_k4_chi");
+        assert!(res4_chi.unitary_err < 1e-13, "unitary_err={}", res4_chi.unitary_err);
+        assert_eq!(res4_chi.parity_leak_max, 0.0);
+        assert_eq!(res4_chi.mpair_active_states, 0);
+        assert!(res4_chi.phi_odd_active_states > 0);
+
+        let res6 = run_d4_chiral_loop_gas_audit(&d4, 6, [1, 0, 0, 0], [0, 1, 0, 0], "test_k6_joint");
+        assert!(res6.unitary_err < 1e-13, "unitary_err={}", res6.unitary_err);
+        assert_eq!(res6.parity_leak_max, 0.0);
+        assert!(res6.mpair_active_states > 0);
+        assert!(res6.phi_odd_active_states > 0);
     }
 
     #[test]

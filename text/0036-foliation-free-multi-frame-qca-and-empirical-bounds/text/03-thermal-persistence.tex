@@ -14,26 +14,26 @@ Storing logical qutrits on triangular two-faces of the primitive $D_4$ $\{3, 3, 
 
 \begin{theorem}[Ternary $D_4$ Homology]
 \label{thm:toric-homology}
-On the simplicial $4$-torus $T^4_{D_4}(L)$ with cell counts $(V, E, F, T, C_4) = (1, 12, 32, 24, 3) L^4$: (1)~the boundary maps~\eqref{eq:simplicial-d2}--\eqref{eq:simplicial-d3} obey $\partial_2 \circ \partial_3 = 0$ identically over $\mathbb{Z}$ and $\mathbb{F}_3$, guaranteeing exact commutation of ternary edge and tetrahedron stabilizers, and (2)~the Euler characteristic vanishes identically, $(1 - 12 + 32 - 24 + 3) L^4 = 0$, the second Betti number equals $b_2(T^4) = \binom{4}{2} = 6$ ($3^6 = 729$-dimensional logical qutrit space), and minimum wrapping two-cycle weight scales quadratically as $d(k L) = k^2 d(L)$.
+On the simplicial four-torus $T^4_{D_4}(L)$ whose cell counts satisfy $(V, E, F, T, C_4) = (1, 12, 32, 24, 3) L^4$: (1)~the boundary maps~\eqref{eq:simplicial-d2}--\eqref{eq:simplicial-d3} obey $\partial_2 \circ \partial_3 = 0$ identically over $\mathbb{Z}$ and $\mathbb{F}_3$, guaranteeing exact commutation of ternary edge and tetrahedron stabilizers, and (2)~the Euler characteristic vanishes identically, $(1 - 12 + 32 - 24 + 3) L^4 = 0$, the second Betti number equals $b_2(T^4) = \binom{4}{2} = 6$ ($3^6 = 729$-dimensional logical qutrit space), and minimum wrapping two-cycle weight scales quadratically as $d(k L) = k^2 d(L)$.
 \end{theorem}
 
 \begin{proof}
 Expanding $\partial_2(\partial_3([v_0, v_1, v_2, v_3]))$ pairs each of the six edges $[v_i, v_j]$ ($i < j$) with opposite signs $+1$ and $-1$, vanishing identically over $\mathbb{Z}$ and modulo $3$. Summing $(1 - 12 + 32 - 24 + 3)$ gives $0$, the K\"unneth formula on $(S^1)^4$ yields $b_2(T^4) = 6$, and scaling a primitive two-sheet by $k$ along both spanning cycles multiplies its face count by $k^2$.
 \end{proof}
 
-Direct construction of $T^4_{D_4}(L)$ for $L \in \{3, 4, 5\}$ confirms zero $\partial_2 \circ \partial_3$ or dual-cocycle violations across all $1{,}944$, $6{,}144$, and $15{,}000$ tetrahedra, exact $\mathbb{F}_3$ homology rank $6$, minimum sheet weights $d(L) = 2 L^2 \in \{18, 32, 50\}$, and $0/12$ false positives with $18/18$ logical detections under a ternary Peierls membrane decoder. Coupling this complex to a stochastic Glauber bath with stabilizer Hamiltonian $H = -J \sum_e (2\delta(s_e, 0) - 1)$ ($2 J = 2$) at fine check cadence ($\le 1\%$ of expected lifetime) yields the uncensored lifetimes in Table~\ref{tab:glauber-toric}.
+Direct construction of $T^4_{D_4}(L)$ for $L \in \{3, 4, 5\}$ confirms zero $\partial_2 \circ \partial_3$ or dual-cocycle violations across all $1{,}944$, $6{,}144$, and $15{,}000$ tetrahedra, exact $\mathbb{F}_3$ homology rank $6$, minimum sheet weights $d(L) = 2 L^2 \in \{18, 32, 50\}$, and $0/12$ false positives with $18/18$ logical detections under a ternary Peierls membrane decoder. Coupling this complex to a stochastic Glauber bath at inverse temperature $\beta$ with edge stabilizer syndromes $s_e \in \mathbb{F}_3$ and Hamiltonian $H = -J \sum_e (2\delta(s_e, 0) - 1)$ ($2 J = 2$) at fine check cadence ($\le 1\%$ of expected lifetime) yields the uncensored lifetimes in Table~\ref{tab:glauber-toric}.
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
-\caption{Uncensored flat $4$-torus $\{3, 3, 4, 3\}$ ternary Glauber lifetimes ($\le 1\%$ check cadence) contrasted with $2\mathrm{D}$ $\mathbb{Z}^2$ ternary controls. All $26/26$ cold trials at $\beta = 1.580$ terminate uncensored ($0$ censored), reporting exact $1\sigma$ exponential standard errors and $95\%$ Erlang confidence intervals.}
+\caption{Uncensored flat $4$-torus $\{3, 3, 4, 3\}$ ternary Glauber lifetimes ($\le 1\%$ check cadence) contrasted with $2\mathrm{D}$ $\mathbb{Z}^2$ ternary controls. All $26/26$ cold trials at $\beta = 1.580$ terminate uncensored ($0$ censored), reporting exact $1\sigma$ exponential standard errors and $95\%$ Erlang confidence intervals. In the hot row ($L = 3/4/5$), $[2.2, 11.3]$ is the $95\%$ CI envelope across sizes ($[2.6, 11.0]$, $[2.7, 11.3]$, and $[2.2, 9.3]$).}
 \label{tab:glauber-toric}
 \footnotesize
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{4.3pt}
 \begin{tabular}{@{}lccccccr@{}}
 \toprule
 Regime & $L$ & $\beta$ & $n$ & Mean (sweeps) & $1\sigma$ Exp SE & $95\%$ Exp CI & Median \\
 \midrule
-$4\mathrm{D}$ $D_4$ $\mathbb{F}_3$ hot & $3 / 4 / 5$ & $1.100$ & $8 / 8 / 8$ & $4.8 / 4.9 / 4.0$ & $1.7 / 1.7 / 1.4$ & $[2.2, 11.3]$ & $5 / 5 / 4$ \\
+$4\mathrm{D}$ $D_4$ $\mathbb{F}_3$ hot & $3 / 4 / 5$ & $1.100$ & $8 / 8 / 8$ & $4.8 / 4.9 / 4.0$ & $1.7 / 1.7 / 1.4$ & $[2.2, 11.3]$ (env.) & $5 / 5 / 4$ \\
 $4\mathrm{D}$ $D_4$ $\mathbb{F}_3$ cold & $3$ & $1.580$ & $12$ & $2{,}455.5$ & $708.8$ & $[1{,}497.1,\, 4{,}752.1]$ & $1{,}687$ \\
 $4\mathrm{D}$ $D_4$ $\mathbb{F}_3$ cold & $4$ & $1.580$ & $8$ & $8{,}589.0$ & $3{,}036.7$ & $[4{,}764.2,\, 19{,}894.4]$ & $6{,}453$ \\
 $4\mathrm{D}$ $D_4$ $\mathbb{F}_3$ cold & $5$ & $1.580$ & $6$ & $8{,}809.2$ & $3{,}596.3$ & $[4{,}529.8,\, 24{,}004.3]$ & $3{,}681$ \\
@@ -44,14 +44,18 @@ $2\mathrm{D}$ $\mathbb{Z}^2$ $\mathbb{F}_3$ control & $5$ & $1.580$ & $24$ & $11
 \end{tabular}
 \end{table}
 
-At $\beta = 1.580$, the flat $4\mathrm{D}$ mean rises $3.59\times$ from $L = 3$ to $L = 5$ ($8{,}809.2$ sweeps, $740\times$ above the $2\mathrm{D}$ control at $L = 5$, which falls monotonically), deep cold runs at $\beta = 1.850$ show $100\%$ survival past $80$ sweeps, and below-threshold i.i.d.\ noise ($p = 0.018$) drops logical failures across $2.5\%$, $1.7\%$, and $0.0\%$ for $L = 3, 4, 5$. Because the $95\%$ confidence intervals at $L = 4$ and $L = 5$ overlap substantially at $n = 8, 6$, Table~\ref{tab:glauber-toric} is a finite-size flat-torus illustration with an external bath rather than an asymptotic scaling proof or a solution to non-amenable hyperbolic thermodynamics.
+At $\beta = 1.580$, the flat $4\mathrm{D}$ mean rises $3.59\times$ from $L = 3$ to $L = 5$ ($740\times$ above the $2\mathrm{D}$ control at $L = 5$, which falls monotonically), deep cold runs at $\beta = 1.850$ show $100\%$ survival past $80$ sweeps, and below-threshold i.i.d.\ noise ($p = 0.018$) drops logical failures from $2.5\%$ at $L = 3$ to $0.0\%$ at $L = 5$. Because the $95\%$ confidence intervals at $L = 4$ and $L = 5$ overlap substantially at $n = 8, 6$, Table~\ref{tab:glauber-toric} is a finite-size flat-torus illustration with an external bath rather than an asymptotic scaling proof or a solution to non-amenable hyperbolic thermodynamics.
 
 \subsection{Open-Sink Rebuilding}
 \label{subsec:open-sink}
 
-On curved hyperbolic geometry, we construct the exact radius-$2$ Coxeter ball $B_2$ of $\{3, 4, 3, 4\}$ via $O^+(4, 1, \mathbb{Z}[\sqrt{2}])$ cell transports: $|S_0| = 1$, $|S_1| = 24$, $|S_2| = 456$, $|B_2| = 481$, with exact bipartite parity, $23/24 = 95.8\%$ outward edges $S_1 \to S_2$, and $95.0\%$ outward escape edges $S_2 \to S_3$. On the $24$ slots of the central $24$-cell dock, a Hermitian-self-orthogonal $3 \times 24$ matrix over $\mathbb{F}_9$ yields an exact $[[24, 18, 3]]_3$ ternary symplectic stabilizer code ($6$ commuting stabilizers, $0$ symplectic violations, $192/192$ unique weight-$1$ Pauli syndromes, $48/48$ unique weight-$1$ $X$ syndromes, $k = 18$ logical qutrits, paired with a static $[[24, 1, 8]]_3$ check).
+On curved hyperbolic geometry, we construct the exact radius-$2$ Coxeter ball $B_2$ of $\{3, 4, 3, 4\}$ via $O^+(4, 1, \mathbb{Z}[\sqrt{2}])$ cell transports: shell sizes $(1, 24, 456)$ totaling $|B_2| = 481$, exact bipartite parity, and $> 95\%$ outward escape edges ($23/24$ from $S_1 \to S_2$ and $95.0\%$ from $S_2 \to S_3$). On the $24$ slots of the central $24$-cell, a Hermitian-self-orthogonal $3 \times 24$ matrix over $\mathbb{F}_9$ defines an exact $[[24, 18, 3]]_3$ ternary symplectic stabilizer code ($6$ commuting stabilizers, $0$ symplectic violations, $192/192$ unique weight-$1$ Pauli syndromes, $k = 18$ logical qutrits).
 
-Let $V(t)$ denote a charge-odd ($C$-odd) signed observable on the central register at beat $t \in \{0, \dots, T-1\}$, paired with the Eisenstein sixth root of unity $\zeta_6$ satisfying $\overline{\zeta_6}\zeta_6 = 1$ and $\overline{\zeta_6} \neq \zeta_6$. Writing $\overline{V}_T = \frac{1}{T}\sum_{t=0}^{T-1} V(t)$ for the $T$-beat cycle mean separates decaying bare-walk flashes from actively sustained codewords.
+Let $V(t)$ denote a charge-odd ($C$-odd) signed observable on the central register at beat $t \in \{0, \dots, T-1\}$. Its $T$-beat cycle mean separates decaying bare-walk flashes from actively sustained codewords:
+\begin{equation}
+\label{eq:cycle-mean-def}
+\overline{V}_T \;=\; \frac{1}{T}\sum_{t=0}^{T-1} V(t).
+\end{equation}
 
 \begin{theorem}[Cycle-Mean Persistence]
 \label{thm:cycle-mean}
@@ -64,32 +68,32 @@ so for every $T \ge 20$ any trajectory with $c_{\min} \ge 7/10$ beats the bare-f
 \end{theorem}
 
 \begin{proof}
-Linearity gives sign reversal and termwise summation gives $\overline{V}_T \ge c_{\min} V_0$. For $0 \le r \le 1/4$, $\sum_{k=0}^{T-1} r^k = (1 - r^T)/(1 - r) \le 4/3$, dividing by $T$ yields~\eqref{eq:flash-ceiling}, and at $T \ge 20$, $10 \cdot 4/(3 T) \le 2/3 < 7/10$.
+Linearity gives sign reversal and termwise summation gives $\overline{V}_T \ge c_{\min} V_0$. For $0 \le r \le 1/4$, the geometric sum satisfies $\sum_{k=0}^{T-1} r^k = (1 - r^T)/(1 - r) \le 4/3$, and dividing by $T$ yields~\eqref{eq:flash-ceiling}. At $T \ge 20$, we have $10 \cdot 4/(3 T) \le 2/3 < 7/10$.
 \end{proof}
 
-Over twenty live beats on $B_2 = 481$, deterministic weight-$1$ $\mathbb{F}_3$ errors strike each normal beat while beat $t = 4$ injects an $8/24 = 33.3\%$ structural shock corrupting two of four chiral core slots, exceeding passive distance-$3$ decoding. Table~\ref{tab:open-sink} and Figure~\ref{fig:persistence-sink} report the live $\mathbb{F}_3^{24}$ decoder and direct live $C$-conjugation ($c_i \mapsto -c_i \bmod 3$, error $0.0$) cleanly separated from the coupled phenomenological continuous rate envelope $c(t)$.
+Over twenty live beats on $B_2 = 481$, deterministic weight-$1$ $\mathbb{F}_3$ errors strike each normal beat while beat $t = 4$ injects an $8/24 = 33.3\%$ structural shock corrupting two of four central chiral slots, exceeding passive distance-$3$ decoding. We track both the live $\mathbb{F}_3^{24}$ decoder (with exact $C$-conjugation $c_i \mapsto -c_i \bmod 3$, error $0.0$) and the coupled phenomenological continuous coherence envelope $c(t)$ with beat-$4 \to 5$ recovery jump $\Delta c_{\mathrm{build}} = c(5) - c(4)$ (Table~\ref{tab:open-sink} and Figure~\ref{fig:persistence-sink}). Post-shock active rebuilding restores corrupted slots from a reference template register that is disabled in the closed-bath control, and the reported cycle mean $\overline{V}/V_0 = 0.9669$ multiplies the live $\mathbb{F}_3^{24}$ $C$-odd observable by the continuous central-slot envelope fidelity factor $f_{\mathrm{env}}$ rather than evaluating the discrete and continuous trajectories independently.
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
-\caption{Twenty-beat persistence on the $\{3, 4, 3, 4\}$ ball $B_2 = 481$ across bare dispersal, passive $[[24, 18, 3]]_3$ decoding, active rebuilding with open cold export, and a closed bath. Discrete $\mathbb{F}_3^{24}$ outcomes are separated from the coupled phenomenological continuous rate envelope $c(t)$.}
+\caption{Twenty-beat persistence on the $\{3, 4, 3, 4\}$ ball $B_2 = 481$ across bare dispersal, passive $[[24, 18, 3]]_3$ decoding, active rebuilding with open cold export, and a closed bath. Discrete $\mathbb{F}_3^{24}$ outcomes are listed beside the coupled continuous coherence envelope $c(t)$, recovery jump $\Delta c_{\mathrm{build}}$, and product-coupled cycle mean $\overline{V}/V_0$.}
 \label{tab:open-sink}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{2.8pt}
 \begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}Xccc@{}}
 \toprule
 System on $B_2 = 481$ & Live $\mathbb{F}_3^{24}$ discrete outcome & $c(2)$ / $c(20)$ & $\Delta c_{\mathrm{build}}$ & $\overline{V}/V_0$ \\
 \midrule
 Bare unitary walk $U$ & Uncoded ballistic dispersal & $0.3049$ / $1.06{\times}10^{-3}$ & $0.0000$ & $0.0192$ \\
-Passive $[[24,18,3]]_3$ + export & $19/19$ w1, $9$ post-shock errs & $>0.95$ / degraded & $0.0000$ & Degraded \\
-Active $[[24,18,3]]_3$ + export & $19/19$ w1, $0$ shock, $20/20$ states & $>0.95$ / $0.9957$ & $+0.1872$ & $0.9669$ ($50.4\times$) \\
-Closed recycled bath & Backflow w2, $264$ total errs & $>0.80$ / $0.2706$ & Fails & Collapses \\
+Passive $[[24,18,3]]_3$ + export & $3/3$ pre-shock wt-1, $9$ persistent post-shock errors & $>0.95$ / degraded & $0.0000$ & Degraded \\
+Active $[[24,18,3]]_3$ + export & $19/19$ wt-1, $0$ shock, $20/20$ states & $>0.95$ / $0.9957$ & $+0.1872$ & $0.9669$ ($50.4\times$) \\
+Closed recycled bath & Backflow wt-2, $264$ total errors & $>0.80$ / $0.2706$ & Fails & Collapses \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\begin{figure}[tb]
+\begin{figure}[htb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.80, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.76, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.10, 3.60) {(a) Uncensored Glauber lifetime ($\beta = 1.58$)};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.45) rectangle (7.45, 3.34);
@@ -115,17 +119,17 @@ Closed recycled bath & Backflow w2, $264$ total errs & $>0.80$ / $0.2706$ & Fail
       \draw[twEmerald, line width=0.8pt] (\px-0.08, \hi) -- (\px+0.08, \hi);
       \fill[twEmerald] (\px, \py) circle (2.0pt);
     }
-    \node[font=\scriptsize, text=twEmerald, anchor=south east] at (6.50, 2.58) {$4\mathrm{D}$ $D_4$ $\mathbb{F}_3$ ($95\%$ CI)};
+    \node[font=\scriptsize, text=twEmerald, anchor=north east, fill=white, inner sep=1pt] at (3.84, 2.78) {$4\mathrm{D}$ $D_4$ $\mathbb{F}_3$ ($95\%$ CI)};
 
     \draw[twPink, line width=1.15pt] (2.05, 1.04) -- (4.00, 0.99) -- (5.95, 0.81);
     \foreach \px/\py/\lo/\hi in {2.05/1.04/0.96/1.14, 4.00/0.99/0.91/1.09, 5.95/0.81/0.73/0.91} {
       \draw[twPink, line width=0.75pt] (\px, \lo) -- (\px, \hi);
       \fill[twPink] (\px, \py) circle (1.9pt);
     }
-    \node[font=\scriptsize, text=twPink, anchor=north west] at (1.50, 0.72) {$2\mathrm{D}$ $\mathbb{Z}^2$ $\mathbb{F}_3$ control};
+    \node[font=\scriptsize, text=twPink, anchor=north west, fill=white, inner sep=1pt] at (1.50, 0.72) {$2\mathrm{D}$ $\mathbb{Z}^2$ $\mathbb{F}_3$ control};
 
     \draw[twZincInk, <->, line width=0.65pt] (6.20, 0.86) -- (6.20, 2.25);
-    \node[font=\scriptsize, text=twZincInk, anchor=east] at (5.82, 1.56) {$740\times$};
+    \node[font=\scriptsize, text=twZincInk, anchor=east, fill=white, inner sep=1pt] at (5.82, 1.56) {$740\times$};
   \end{scope}
 
   \begin{scope}[xshift=8.10cm]
@@ -147,23 +151,23 @@ Closed recycled bath & Backflow w2, $264$ total errs & $>0.80$ / $0.2706$ & Fail
     }
 
     \draw[twZinc, dotted, line width=0.8pt] (1.93, 0.20) -- (1.93, 2.92);
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (2.02, 2.96) {$t=4$ shock};
+    \node[font=\scriptsize, text=twZinc, anchor=west, fill=white, inner sep=1pt] at (2.04, 2.98) {$t=4$ shock};
 
     \draw[twEmerald, line width=1.2pt] (0.85, 2.80) -- (1.66, 2.78) -- (1.93, 2.29) -- (2.20, 2.78) -- (6.25, 2.79);
     \fill[twEmerald] (6.25, 2.79) circle (1.8pt);
-    \node[font=\scriptsize, text=twEmerald, anchor=north east] at (6.24, 2.72) {Active + open export ($0.9957$)};
+    \node[font=\scriptsize, text=twEmerald, anchor=north east, fill=white, inner sep=1pt] at (6.28, 2.66) {Active + export ($0.9957$)};
 
     \draw[twBlue, dashed, line width=1.05pt] (0.85, 2.80) -- (1.66, 2.55) -- (1.93, 2.02) -- (3.55, 1.48) -- (4.90, 1.12) -- (6.25, 0.90);
     \fill[twBlue] (6.25, 0.90) circle (1.8pt);
-    \node[font=\scriptsize, text=twBlue, anchor=south west] at (3.65, 1.55) {Closed bath ($0.2706$)};
+    \node[font=\scriptsize, text=twBlue, anchor=south west, fill=white, inner sep=1pt] at (3.65, 1.55) {Closed bath ($0.2706$)};
 
     \draw[twPink, line width=1.1pt] (0.85, 2.80) -- (1.12, 1.72) -- (1.39, 0.99) -- (1.93, 0.42) -- (3.01, 0.22) -- (6.25, 0.20);
     \fill[twPink] (6.25, 0.20) circle (1.8pt);
-    \node[font=\scriptsize, text=twPink, anchor=south west] at (2.50, 0.25) {Bare walk $U$ ($1.06\times 10^{-3}$)};
+    \node[font=\scriptsize, text=twPink, anchor=south west, fill=white, inner sep=1pt] at (2.50, 0.28) {Bare walk $U$ ($1.06\times 10^{-3}$)};
   \end{scope}
 \end{tikzpicture}
-\caption{Thermal and open-sink code persistence across flat and hyperbolic four-dimensional geometries. (a) Uncensored flat $4\mathrm{D}$ $D_4$ $\mathbb{F}_3$ Glauber lifetimes exceed $2\mathrm{D}$ $\mathbb{Z}^2$ controls by $740\times$ at $L = 5$, with overlapping $L = 4, 5$ confidence intervals marking finite-size uncertainty. (b) On the $\{3, 4, 3, 4\}$ ball $B_2$, active $[[24, 18, 3]]_3$ decoding with cold outward shell export recovers from the $33.3\%$ beat-$4$ shock, whereas bare $U$ and closed recycled baths collapse.}
+\caption{Thermal and open-sink code persistence across flat and hyperbolic four-dimensional geometries. (a) Uncensored flat $4\mathrm{D}$ $D_4$ $\mathbb{F}_3$ Glauber lifetimes exceed $2\mathrm{D}$ $\mathbb{Z}^2$ controls by $740\times$ at $L = 5$, with overlapping $L = 4, 5$ confidence intervals marking finite-size uncertainty. (b) On the $\{3, 4, 3, 4\}$ ball $B_2$, active $[[24, 18, 3]]_3$ decoding with cold outward shell export recovers from the $33.3\%$ beat-$4$ shock, whereas bare $U$ (plotted along its even-beat envelope, as odd beats vanish by bipartite parity) and closed recycled baths collapse.}
 \label{fig:persistence-sink}
 \end{figure}
 
-Bare unitary evolution fails all three stresses ($c(2) = 0.3049$, $c(20) = 1.06 \times 10^{-3}$, $C$-odd mean $0.0192$). Protected $[[24, 18, 3]]_3$ decoding with active rebuilding ($0.8049 \to 0.9921$ at $t = 5$, $\Delta c_{\mathrm{build}} = +0.1872$) and open hyperbolic export succeeds on both live $\mathbb{F}_3^{24}$ codewords ($20/20$ distinct $\mathbb{F}_3^{18}$ states) and the phenomenological envelope ($c(20) = 0.9957$, $\overline{V}/V_0 = 0.9669$), while closing the bath triggers $264$ errors and collapse to $0.2706$. Autonomous boundary assembly from bare $U$ alone remains open.
+In summary, bare unitary dispersal collapses within a few beats and closing the bath triggers backflow collapse ($264$ errors), whereas active $[[24, 18, 3]]_3$ decoding with cold outward export recovers the beat-$4$ shock ($0.8049 \to 0.9921$ at $t = 5$) and maintains $20/20$ distinct logical states across the full cycle (Table~\ref{tab:open-sink}). Autonomous boundary assembly from bare unitary evolution alone remains open.

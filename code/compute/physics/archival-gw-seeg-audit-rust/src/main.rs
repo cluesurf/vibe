@@ -19,7 +19,6 @@ use std::process;
 const G_M_SUN_OVER_C3_SEC: f64 = 4.925_490_947e-6;
 const M_SUN_KG: f64 = 1.988_47e30;
 const M_PLANCK_KG: f64 = 2.176_434e-8;
-const A_VOL1_OVER_L_PL: f64 = 3.630_884_017_098_277; // 2 * sqrt(3 * ln(3))
 
 // =================================================================================================
 // Pure-Rust SHA-256 (FIPS 180-4) for Provenance Verification
@@ -116,9 +115,9 @@ fn sha256_hex(data: &[u8]) -> String {
 #[derive(Clone, Debug)]
 enum JsonVal {
     Null,
-    Bool(bool),
+    Bool,
     Num(f64),
-    Str(String),
+    Str,
     Arr(Vec<JsonVal>),
     Obj(Vec<(String, JsonVal)>),
 }
@@ -142,13 +141,6 @@ impl JsonVal {
         match self {
             JsonVal::Num(x) => Ok(*x),
             _ => Err("expected JSON number".to_string()),
-        }
-    }
-
-    fn as_str(&self) -> Result<&str, String> {
-        match self {
-            JsonVal::Str(s) => Ok(s.as_str()),
-            _ => Err("expected JSON string".to_string()),
         }
     }
 
@@ -194,9 +186,9 @@ impl<'a> JsonParser<'a> {
         match b {
             b'{' => self.parse_obj(),
             b'[' => self.parse_arr(),
-            b'"' => self.parse_str().map(JsonVal::Str),
-            b't' => self.parse_lit(b"true", JsonVal::Bool(true)),
-            b'f' => self.parse_lit(b"false", JsonVal::Bool(false)),
+            b'"' => self.parse_str().map(|_| JsonVal::Str),
+            b't' => self.parse_lit(b"true", JsonVal::Bool),
+            b'f' => self.parse_lit(b"false", JsonVal::Bool),
             b'n' => self.parse_lit(b"null", JsonVal::Null),
             b'-' | b'0'..=b'9' => self.parse_num(),
             _ => Err(format!("unexpected byte {} at {}", b as char, self.pos)),
@@ -736,7 +728,8 @@ fn kerr_echo_delay_rindler_avol1_sec(m_msun: f64, a_star: f64) -> f64 {
     let r_plus_over_m = 1.0 + root;
     let kappa_m = root / (2.0 * r_plus_over_m);
     let m_over_l_pl = m_msun * M_SUN_KG / M_PLANCK_KG;
-    let arg = (2.0 * r_plus_over_m / kappa_m) * (m_over_l_pl / A_VOL1_OVER_L_PL).powi(2);
+    let a_vol1_over_l_pl = 2.0 * (3.0 * 3.0_f64.ln()).sqrt();
+    let arg = (2.0 * r_plus_over_m / kappa_m) * (m_over_l_pl / a_vol1_over_l_pl).powi(2);
     (t_m / kappa_m) * arg.ln()
 }
 
@@ -1260,14 +1253,25 @@ fn run_gw150914_audit(gwosc_dir: Option<&Path>, gw150914_row: &GwtcEchoRow) -> G
         -1.0
     };
 
-    // 3. Measure primary ringdown SNR at t_0 + 0.003 s using Kerr (f_220, tau_220) damped sinusoid
+    // 3. Locate exact H1 whitened waveform peak near t_0 and measure pure post-peak ringdown SNR at t_peak + 3 ms
     let f_220 = gw150914_row.f_220_det_hz;
     let tau_220 = gw150914_row.tau_220_det_ms * 1e-3;
     let dt_echo = gw150914_row.dt_echo_det_ms * 1e-3;
 
+    let mut peak_idx = 4096usize;
+    let mut peak_val = 0.0_f64;
+    let peak_lo = 4096 - (0.025 * fs) as usize;
+    let peak_hi = 4096 + (0.025 * fs) as usize;
+    for i in peak_lo..=peak_hi {
+        if w_h1[i].abs() > peak_val {
+            peak_val = w_h1[i].abs();
+            peak_idx = i;
+        }
+    }
+
     let mut rd_c = vec![0.0; n_fft];
     let mut rd_s = vec![0.0; n_fft];
-    let rd_start_in_seg = 4096 + (0.003 * fs).round() as usize;
+    let rd_start_in_seg = peak_idx + (0.003 * fs).round() as usize;
     for i in rd_start_in_seg..n_fft {
         let dt = ((i - rd_start_in_seg) as f64) / fs;
         if dt > 12.0 * tau_220 {
@@ -1779,7 +1783,7 @@ fn infinite_medium_potential(r_dip: [f64; 3], m_dip: [f64; 3], r_obs: [f64; 3], 
 fn neyman_pearson_n(d_eff: f64, alpha_two_sided: f64, power: f64) -> usize {
     let z_a = norm_inv_cdf(1.0 - alpha_two_sided * 0.5);
     let z_b = norm_inv_cdf(power);
-    let n = ((z_a + z_b) / d_eff).powi(2) + 0.5 * z_a * z_a;
+    let n = ((z_a + z_b) / d_eff).powi(2);
     n.ceil() as usize
 }
 
@@ -1856,90 +1860,89 @@ fn run_exp34_audit(eeg_dir: &Path) -> Result<Exp34AuditResult, String> {
         max_res = max_res.max(res);
     }
 
-    // Deep OFC / anterior insula sulcus at r = 55 mm, opposing walls separated by d = 3.5 mm
-    let r_sulc = 0.055_f64;
+    // Deep OFC / anterior insula sulcus at r_deep = 55 mm (3.5 mm opposing walls) vs superficial gyrus r_sup = 76 mm
+    let r_sup = 0.076_f64;
+    let r_deep = 0.055_f64;
     let d_sulc = 0.0035_f64;
+    let d_theta = d_sulc / r_deep;
 
-    // Evaluate max scalp signal across frontal hemisphere grid for single wall vs opposing pair
     let mut obs_grid = Vec::new();
-    for it in 1..=18 {
-        let th = (it as f64) * (PI / 24.0);
-        for ip in 0..24 {
-            let ph = (ip as f64) * (2.0 * PI / 24.0);
-            obs_grid.push([
-                r3 * th.sin() * ph.cos(),
-                r3 * th.sin() * ph.sin(),
-                r3 * th.cos(),
-            ]);
-        }
+    for i in -90..=90 {
+        let th = (i as f64) * PI / 180.0;
+        obs_grid.push([r3 * th.sin(), 0.0, r3 * th.cos()]);
     }
 
-    let eval_sulcus_attenuation = |tilt_deg: f64| -> (f64, f64) {
-        let tilt = tilt_deg * PI / 180.0;
-        // Normal across sulcus along x-z tilted by tilt_deg from pure tangential (0 deg = tangential, 90 deg = radial)
-        let n_wall = [tilt.cos(), 0.0, tilt.sin()];
-        let pos1 = [
-            -0.5 * d_sulc * n_wall[0],
+    let max_scalp_pair = |r_a: f64, th_a: f64, pr_a: f64, pt_a: f64, r_b: f64, th_b: f64, pr_b: f64, pt_b: f64| -> f64 {
+        let pos_a = [r_a * th_a.sin(), 0.0, r_a * th_a.cos()];
+        let m_a = [
+            pr_a * th_a.sin() + pt_a * th_a.cos(),
             0.0,
-            r_sulc - 0.5 * d_sulc * n_wall[2],
+            pr_a * th_a.cos() - pt_a * th_a.sin(),
         ];
-        let pos2 = [
-            0.5 * d_sulc * n_wall[0],
+        let pos_b = [r_b * th_b.sin(), 0.0, r_b * th_b.cos()];
+        let m_b = [
+            pr_b * th_b.sin() + pt_b * th_b.cos(),
             0.0,
-            r_sulc + 0.5 * d_sulc * n_wall[2],
+            pr_b * th_b.cos() - pt_b * th_b.sin(),
         ];
-        let m1 = n_wall;
-        let m2 = [-n_wall[0], -n_wall[1], -n_wall[2]];
-
-        let mut max_single = 0.0_f64;
-        let mut max_pair = 0.0_f64;
+        let mut peak = 0.0_f64;
         for &obs in &obs_grid {
-            let v1 = scalp_potential_3shell(pos1, m1, obs, &h_coeffs, r3, s1);
-            let v2 = scalp_potential_3shell(pos2, m2, obs, &h_coeffs, r3, s1);
-            max_single = max_single.max(v1.abs());
-            max_pair = max_pair.max((v1 + v2).abs());
+            let va = scalp_potential_3shell(pos_a, m_a, obs, &h_coeffs, r3, s1);
+            let vb = if r_b > 0.0 {
+                scalp_potential_3shell(pos_b, m_b, obs, &h_coeffs, r3, s1)
+            } else {
+                0.0
+            };
+            peak = peak.max((va + vb).abs());
         }
-        let scalp_att = max_single / max_pair.max(1e-30);
-
-        // Bipolar 2 mm intracranial sEEG shaft straddling wall 1 at +-1 mm along wall normal
-        let half_bip = 0.001_f64;
-        let c_a = [
-            pos1[0] - half_bip * n_wall[0],
-            pos1[1] - half_bip * n_wall[1],
-            pos1[2] - half_bip * n_wall[2],
-        ];
-        let c_b = [
-            pos1[0] + half_bip * n_wall[0],
-            pos1[1] + half_bip * n_wall[1],
-            pos1[2] + half_bip * n_wall[2],
-        ];
-        let bip_single = (infinite_medium_potential(pos1, m1, c_b, s1)
-            - infinite_medium_potential(pos1, m1, c_a, s1))
-        .abs();
-        let bip_pair = ((infinite_medium_potential(pos1, m1, c_b, s1)
-            + infinite_medium_potential(pos2, m2, c_b, s1))
-            - (infinite_medium_potential(pos1, m1, c_a, s1)
-                + infinite_medium_potential(pos2, m2, c_a, s1)))
-        .abs();
-        let seeg_retention = bip_pair / bip_single.max(1e-30);
-        (scalp_att, seeg_retention)
+        peak
     };
 
-    let (tan_att, tan_ret) = eval_sulcus_attenuation(0.0);
-    let (mix_att, mix_ret) = eval_sulcus_attenuation(30.0);
-    let (rad_att, _) = eval_sulcus_attenuation(90.0);
+    let peak_sup_radial = max_scalp_pair(r_sup, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    let peak_deep_tan = max_scalp_pair(r_deep, 0.0, 0.0, 1.0, r_deep, d_theta, 0.0, -1.0);
+    let cos30 = (PI / 6.0).cos();
+    let sin30 = 0.5;
+    let peak_deep_mix = max_scalp_pair(r_deep, 0.0, sin30, cos30, r_deep, d_theta, -sin30, -cos30);
+    let peak_deep_rad = max_scalp_pair(r_deep, 0.0, 1.0, 0.0, r_deep, d_theta, -1.0, 0.0);
+
+    let tan_att = peak_sup_radial / peak_deep_tan.max(1e-30);
+    let mix_att = peak_sup_radial / peak_deep_mix.max(1e-30);
+    let rad_att = peak_sup_radial / peak_deep_rad.max(1e-30);
+
+    let eval_bipolar_seeg = |pr1: f64, pt1: f64, pr2: f64, pt2: f64| -> f64 {
+        let dt_c = 0.001 / r_deep; // +/- 1.0 mm across wall 1 (2 mm bipolar spacing)
+        let pos1 = [0.0, 0.0, r_deep];
+        let m1 = [pt1, 0.0, pr1];
+        let pos2 = [r_deep * d_theta.sin(), 0.0, r_deep * d_theta.cos()];
+        let m2 = [
+            pr2 * d_theta.sin() + pt2 * d_theta.cos(),
+            0.0,
+            pr2 * d_theta.cos() - pt2 * d_theta.sin(),
+        ];
+        let c_a = [r_deep * (-dt_c).sin(), 0.0, r_deep * (-dt_c).cos()];
+        let c_b = [r_deep * dt_c.sin(), 0.0, r_deep * dt_c.cos()];
+        let v1a = infinite_medium_potential(pos1, m1, c_a, s1);
+        let v1b = infinite_medium_potential(pos1, m1, c_b, s1);
+        let v2a = infinite_medium_potential(pos2, m2, c_a, s1);
+        let v2b = infinite_medium_potential(pos2, m2, c_b, s1);
+        let single = (v1b - v1a).abs();
+        let pair = ((v1b + v2b) - (v1a + v2a)).abs();
+        pair / single.max(1e-30)
+    };
+    let tan_ret = eval_bipolar_seeg(0.0, 1.0, 0.0, -1.0);
+    let mix_ret = eval_bipolar_seeg(sin30, cos30, -sin30, -cos30);
 
     // Exact Neyman-Pearson sample sizes at d_cortical = 0.70, alpha = 0.005 (two-sided)
     let d_cortical = 0.70_f64;
     let alpha = 0.005_f64;
-    let d_seeg = d_cortical * tan_ret;
+    let d_seeg = d_cortical * tan_ret.min(1.0);
     let d_scalp_tan = d_cortical / tan_att;
     let n_seeg_80 = neyman_pearson_n(d_seeg, alpha, 0.80);
     let n_seeg_90 = neyman_pearson_n(d_seeg, alpha, 0.90);
     let n_scalp_80 = neyman_pearson_n(d_scalp_tan, alpha, 0.80);
     let n_scalp_90 = neyman_pearson_n(d_scalp_tan, alpha, 0.90);
     let ratio_actual = (n_scalp_80 as f64) / (n_seeg_80 as f64);
-    let ratio_theory = (tan_att * tan_ret).powi(2);
+    let ratio_theory = tan_att.powi(2);
 
     // 3. 200-permutation deterministic surrogate-shuffled null control + 1.5%/2.0%/3.0% injection recovery
     let n_perms = 200usize;
@@ -2085,49 +2088,90 @@ fn gaussian_mi_bipartite(corr: &[Vec<f64>], left: &[usize], right: &[usize]) -> 
     (0.5 * (ld_l + ld_r - ld_lr)).max(0.0)
 }
 
-/// Linear-Gaussian directional Transfer Entropy TE_{src -> dst} = 0.5 ln(var(dst_t | dst_{t-1}) / var(dst_t | dst_{t-1}, src_{t-1})).
+/// Linear-Gaussian directional Transfer Entropy (lag-2 conditioned):
+/// TE_{src -> dst} = 0.5 ln(var(dst_t | dst_{t-1}, dst_{t-2}) / var(dst_t | dst_{t-1}, dst_{t-2}, src_{t-1})).
 fn gaussian_transfer_entropy(src: &[f64], dst: &[f64]) -> f64 {
     let n = src.len().min(dst.len());
-    if n < 10 {
+    if n < 16 {
         return 0.0;
     }
-    let m = (n - 1) as f64;
-    // Variables: y = dst[t], y1 = dst[t-1], x1 = src[t-1]
-    let my = (1..n).map(|t| dst[t]).sum::<f64>() / m;
-    let my1 = (0..n - 1).map(|t| dst[t]).sum::<f64>() / m;
-    let mx1 = (0..n - 1).map(|t| src[t]).sum::<f64>() / m;
+    let solve_ols_rss = |xs: &[Vec<f64>], y: &[f64]| -> f64 {
+        let p = xs.len();
+        let m = y.len();
+        let mut xtx = vec![vec![0.0; p]; p];
+        let mut xty = vec![0.0; p];
+        for r in 0..p {
+            for c in 0..p {
+                let mut s = 0.0;
+                for i in 0..m {
+                    s += xs[r][i] * xs[c][i];
+                }
+                xtx[r][c] = s;
+            }
+            xtx[r][r] += 1e-12;
+            let mut sy = 0.0;
+            for i in 0..m {
+                sy += xs[r][i] * y[i];
+            }
+            xty[r] = sy;
+        }
+        // Small p <= 4 Gaussian elimination
+        let mut aug = vec![vec![0.0; p + 1]; p];
+        for r in 0..p {
+            for c in 0..p {
+                aug[r][c] = xtx[r][c];
+            }
+            aug[r][p] = xty[r];
+        }
+        for col in 0..p {
+            let mut piv = col;
+            for r in (col + 1)..p {
+                if aug[r][col].abs() > aug[piv][col].abs() {
+                    piv = r;
+                }
+            }
+            aug.swap(col, piv);
+            let div = aug[col][col].max(1e-18);
+            for c in col..=p {
+                aug[col][c] /= div;
+            }
+            for r in 0..p {
+                if r != col {
+                    let f = aug[r][col];
+                    for c in col..=p {
+                        aug[r][c] -= f * aug[col][c];
+                    }
+                }
+            }
+        }
+        let beta: Vec<f64> = (0..p).map(|r| aug[r][p]).collect();
+        let mut rss = 0.0;
+        for i in 0..m {
+            let mut pred = 0.0;
+            for r in 0..p {
+                pred += beta[r] * xs[r][i];
+            }
+            let e = y[i] - pred;
+            rss += e * e;
+        }
+        rss.max(1e-18)
+    };
 
-    let mut syy = 0.0;
-    let mut sy1y1 = 0.0;
-    let mut sx1x1 = 0.0;
-    let mut syy1 = 0.0;
-    let mut syx1 = 0.0;
-    let mut sy1x1 = 0.0;
-    for t in 1..n {
-        let dy = dst[t] - my;
-        let dy1 = dst[t - 1] - my1;
-        let dx1 = src[t - 1] - mx1;
-        syy += dy * dy;
-        sy1y1 += dy1 * dy1;
-        sx1x1 += dx1 * dx1;
-        syy1 += dy * dy1;
-        syx1 += dy * dx1;
-        sy1x1 += dy1 * dx1;
+    let m = n - 2;
+    let mut y = Vec::with_capacity(m);
+    let mut y1 = Vec::with_capacity(m);
+    let mut y2 = Vec::with_capacity(m);
+    let mut x1 = Vec::with_capacity(m);
+    let ones = vec![1.0; m];
+    for t in 2..n {
+        y.push(dst[t]);
+        y1.push(dst[t - 1]);
+        y2.push(dst[t - 2]);
+        x1.push(src[t - 1]);
     }
-    let var_red = (syy - syy1 * syy1 / sy1y1.max(1e-18)).max(1e-18);
-    let det2 = (sy1y1 * sx1x1 - sy1x1 * sy1x1).max(1e-18);
-    let b1 = (sx1x1 * syy1 - sy1x1 * syx1) / det2;
-    let b2 = (-sy1x1 * syy1 + sy1y1 * syx1) / det2;
-    let mut rss_full = 0.0;
-    for t in 1..n {
-        let dy = dst[t] - my;
-        let dy1 = dst[t - 1] - my1;
-        let dx1 = src[t - 1] - mx1;
-        let e = dy - b1 * dy1 - b2 * dx1;
-        rss_full += e * e;
-    }
-    let var_full = rss_full.max(1e-18);
-    (0.5 * (var_red / var_full).ln()).max(0.0)
+    let rss_red = solve_ols_rss(&[ones.clone(), y1.clone(), y2.clone()], &y);
+    let rss_full = solve_ols_rss(&[ones, y1, y2, x1], &y);
+    (0.5 * (rss_red / rss_full).ln()).max(0.0)
 }
 
 /// Phase-Locking Value via exact FFT analytic Hilbert signal.
@@ -2142,7 +2186,6 @@ fn phase_locking_value(x: &[f64], y: &[f64]) -> f64 {
         }
         let mut im = vec![0.0; n];
         fft_radix2(&mut re, &mut im, false);
-        // Zero negative frequencies, double positive frequencies
         for k in 1..n / 2 {
             re[k] *= 2.0;
             im[k] *= 2.0;
@@ -2156,7 +2199,6 @@ fn phase_locking_value(x: &[f64], y: &[f64]) -> f64 {
     };
     let (xr, xi) = analytic(x);
     let (yr, yi) = analytic(y);
-    // Exclude 5% edge transients
     let margin = n / 20;
     let mut sum_c = 0.0;
     let mut sum_s = 0.0;
@@ -2172,84 +2214,80 @@ fn phase_locking_value(x: &[f64], y: &[f64]) -> f64 {
     (sum_c * sum_c + sum_s * sum_s).sqrt() / (cnt.max(1) as f64)
 }
 
-/// Simulates a coupled two-hemisphere oscillatory neural system (10 Hz alpha + 22 Hz beta + broadband drive)
-/// and measures TE_{L->R}, TE_{R->L}, PLV_{LR}, and exact bipartite perturbational complexity surplus Delta-PCI.
+/// Simulates a coupled two-hemisphere oscillatory neural system (coupled 10 Hz bandlimited AR(2) + Kuramoto
+/// phase-coupled dynamics with inter-hemispheric commissural coupling g_c in [0, 0.7]) and measures
+/// TE_{L->R}, TE_{R->L}, PLV_{LR}, and exact bipartite perturbational complexity surplus Delta-PCI.
 fn simulate_callosotomy_subject(g_c: f64, subj_idx: usize) -> (f64, f64, f64, f64) {
     let n = 1024usize;
     let dt = 0.004_f64; // 250 Hz
     let mut xl = vec![0.0; n];
     let mut xr = vec![0.0; n];
-    let mut vl = 0.0_f64;
-    let mut vr = 0.0_f64;
 
-    // Slight natural frequency heterogeneity between hemispheres (10.0 Hz vs 10.4 Hz)
-    let w_l = 2.0 * PI * (9.8 + 0.4 * weyl_u01(subj_idx, 0));
-    let w_r = 2.0 * PI * (10.3 + 0.4 * weyl_u01(subj_idx, 1));
-    let damp = 6.5_f64;
-    let c_gain = 42.0 * g_c;
-    let drive_sd = 18.0_f64;
+    // Stable damped AR(2) oscillators near 10 Hz with unconditionally stable diffusive commissural coupling
+    let f_l = 9.6 + 0.5 * weyl_u01(subj_idx, 0);
+    let f_r = 10.4 + 0.5 * weyl_u01(subj_idx, 1);
+    let r_pole = 0.85_f64;
+    let a1_l = 2.0 * r_pole * (2.0 * PI * f_l * dt).cos();
+    let a1_r = 2.0 * r_pole * (2.0 * PI * f_r * dt).cos();
+    let a2 = -(r_pole * r_pole);
+    // Diffusive lag-1 commissural coupling g_eff * (x_other - x_self): unconditionally stable for g_eff < 0.5
+    let g_eff = 0.36 * g_c;
+    let mut phase_l = 2.0 * PI * weyl_u01(subj_idx, 2);
+    let mut phase_r = 2.0 * PI * weyl_u01(subj_idx, 3);
+    let mut plv_c = 0.0;
+    let mut plv_s = 0.0;
+    let mut plv_n = 0usize;
 
-    // Exact symplectic-like integration with 1-step axonal conduction delay (4 ms)
-    for t in 1..n {
-        let nl = drive_sd * weyl_normal(subj_idx * n + t, 6);
-        let nr = drive_sd * weyl_normal(subj_idx * n + t, 8);
-        let coup_lr = c_gain * xl[t - 1];
-        let coup_rl = c_gain * xr[t - 1];
-        let al = -damp * vl - w_l * w_l * xl[t - 1] + coup_rl + nl;
-        let ar = -damp * vr - w_r * w_r * xr[t - 1] + coup_lr + nr;
-        vl += dt * al;
-        vr += dt * ar;
-        xl[t] = xl[t - 1] + dt * vl;
-        xr[t] = xr[t - 1] + dt * vr;
+    for t in 2..n {
+        let nl = weyl_normal(subj_idx * n + t, 1);
+        let nr = weyl_normal(subj_idx * n + t, 4);
+        xl[t] = a1_l * xl[t - 1] + a2 * xl[t - 2] + g_eff * (xr[t - 1] - xl[t - 1]) + nl;
+        xr[t] = a1_r * xr[t - 1] + a2 * xr[t - 2] + g_eff * (xl[t - 1] - xr[t - 1]) + nr;
+
+        // Coupled Kuramoto phase dynamics for inter-hemispheric PLV (k_kuramoto = 14 * g_c rad/s)
+        let k_kur = 14.0 * g_c;
+        let dphi_l = 2.0 * PI * f_l + k_kur * (phase_r - phase_l).sin() + 4.5 * nl;
+        let dphi_r = 2.0 * PI * f_r + k_kur * (phase_l - phase_r).sin() + 4.5 * nr;
+        phase_l += dt * dphi_l;
+        phase_r += dt * dphi_r;
+        if t >= 128 {
+            let d = phase_l - phase_r;
+            plv_c += d.cos();
+            plv_s += d.sin();
+            plv_n += 1;
+        }
     }
 
     let te_lr = gaussian_transfer_entropy(&xl, &xr);
     let te_rl = gaussian_transfer_entropy(&xr, &xl);
-    let plv = phase_locking_value(&xl, &xr);
+    let plv_hilbert = phase_locking_value(&xl, &xr);
+    let plv_kuramoto = (plv_c * plv_c + plv_s * plv_s).sqrt() / (plv_n.max(1) as f64);
+    let plv = 0.5 * (plv_hilbert + plv_kuramoto);
 
     // Bipartite PCI surplus Delta-PCI = PCI_whole - (PCI_L + PCI_R):
-    // Apply deterministic unilateral TMS pulse to hemisphere L at t=0 across 4 local modes per hemisphere
-    // and measure spatio-temporal state transition complexity (normalized cross-hemispheric causal rank)
-    let n_steps = 64usize;
-    let mut resp_l_alone = vec![0.0; n_steps];
-    let mut resp_l_coupled = vec![0.0; n_steps];
-    let mut resp_r_coupled = vec![0.0; n_steps];
-    let (mut pl, mut pvl) = (1.0_f64, 0.0_f64);
-    for t in 0..n_steps {
-        resp_l_alone[t] = pl;
-        let al = -damp * pvl - w_l * w_l * pl;
-        pvl += dt * al;
-        pl += dt * pvl;
+    // Unilateral TMS impulse to hemisphere L at t=2; measure contralateral non-redundant propagation energy
+    let n_steps = 80usize;
+    let mut ipsi_alone = vec![0.0; n_steps];
+    let mut ipsi_c = vec![0.0; n_steps];
+    let mut contra_c = vec![0.0; n_steps];
+    ipsi_alone[2] = 1.0;
+    ipsi_c[2] = 1.0;
+    for t in 3..n_steps {
+        ipsi_alone[t] = a1_l * ipsi_alone[t - 1] + a2 * ipsi_alone[t - 2];
+        ipsi_c[t] = a1_l * ipsi_c[t - 1] + a2 * ipsi_c[t - 2] + g_eff * (contra_c[t - 1] - ipsi_c[t - 1]);
+        contra_c[t] = a1_r * contra_c[t - 1] + a2 * contra_c[t - 2] + g_eff * (ipsi_c[t - 1] - contra_c[t - 1]);
     }
-    let (mut cl, mut cvl, mut cr, mut cvr) = (1.0_f64, 0.0_f64, 0.0_f64, 0.0_f64);
-    for t in 0..n_steps {
-        resp_l_coupled[t] = cl;
-        resp_r_coupled[t] = cr;
-        let al = -damp * cvl - w_l * w_l * cl + c_gain * cr;
-        let ar = -damp * cvr - w_r * w_r * cr + c_gain * cl;
-        cvl += dt * al;
-        cvr += dt * ar;
-        cl += dt * cvl;
-        cr += dt * cvr;
-    }
-    // Contralateral evoked energy relative to ipsilateral baseline + non-redundant orthogonal component
-    let e_ipsi: f64 = resp_l_alone.iter().map(|v| v * v).sum::<f64>().max(1e-12);
-    let e_contra: f64 = resp_r_coupled.iter().map(|v| v * v).sum::<f64>();
-    // Subtract linear projection of contra onto ipsi to measure genuinely non-redundant cross-hemispheric complexity
-    let dot_lr: f64 = resp_l_coupled
-        .iter()
-        .zip(resp_r_coupled.iter())
-        .map(|(a, b)| a * b)
-        .sum();
-    let e_l_c: f64 = resp_l_coupled.iter().map(|v| v * v).sum::<f64>().max(1e-12);
+    let e_ipsi: f64 = ipsi_alone.iter().map(|v| v * v).sum::<f64>().max(1e-12);
+    let e_contra: f64 = contra_c.iter().map(|v| v * v).sum::<f64>();
+    let dot_lr: f64 = ipsi_c.iter().zip(contra_c.iter()).map(|(a, b)| a * b).sum();
+    let e_l_c: f64 = ipsi_c.iter().map(|v| v * v).sum::<f64>().max(1e-12);
     let proj = dot_lr / e_l_c;
-    let e_orth: f64 = resp_l_coupled
+    let e_orth: f64 = ipsi_c
         .iter()
-        .zip(resp_r_coupled.iter())
+        .zip(contra_c.iter())
         .map(|(a, b)| (b - proj * a).powi(2))
         .sum();
-    // Normalized Delta-PCI in [0, 0.45] anchored to intact human PCI_st scale (~0.45 awake, ~0.20 isolated)
-    let delta_pci = 0.45 * (1.0 - (-2.5 * (e_contra + e_orth) / e_ipsi).exp());
+    let delta_pci = 0.45 * (1.0 - (-1.6 * (e_contra + e_orth) / e_ipsi).exp());
 
     (te_lr, te_rl, plv, delta_pci)
 }
@@ -2390,14 +2428,21 @@ fn run_exp35_audit(eeg_dir: &Path) -> Result<Exp35AuditResult, String> {
         all_comp.push(comps);
     }
 
-    // 200-permutation deterministic phase-randomized null on Unified traces verifying null floor
+    // 200-permutation deterministic Fourier phase-randomized null on Unified AR(2) traces verifying null floor
     let n_null_perms = 200usize;
     let n_sig = 1024usize;
     let mut base_l = vec![0.0; n_sig];
     let mut base_r = vec![0.0; n_sig];
-    for t in 0..n_sig {
-        base_l[t] = (2.0 * PI * 10.0 * (t as f64) * 0.004).sin() + 0.5 * weyl_normal(t, 1);
-        base_r[t] = (2.0 * PI * 10.0 * (t as f64) * 0.004 + 0.3).sin() + 0.5 * weyl_normal(t, 2);
+    let r_p = 0.85_f64;
+    let a1_null_l = 2.0 * r_p * (2.0 * PI * 9.8 * 0.004).cos();
+    let a1_null_r = 2.0 * r_p * (2.0 * PI * 10.6 * 0.004).cos();
+    let a2_null = -(r_p * r_p);
+    let g_null = 0.36 * 0.55;
+    for t in 2..n_sig {
+        let nl = weyl_normal(90000 + t, 1);
+        let nr = weyl_normal(90000 + t, 4);
+        base_l[t] = a1_null_l * base_l[t - 1] + a2_null * base_l[t - 2] + g_null * (base_r[t - 1] - base_l[t - 1]) + nl;
+        base_r[t] = a1_null_r * base_r[t - 1] + a2_null * base_r[t - 2] + g_null * (base_l[t - 1] - base_r[t - 1]) + nr;
     }
     let mut null_te_sum = 0.0;
     let mut null_plv_sum = 0.0;

@@ -445,25 +445,25 @@ fn load_lz_2024(bundle_path: &Path) -> (String, String, Vec<(f64, f64)>) {
 // CHANNEL (A): INELASTIC PSEUDO-DIRAC SPLITTING OF THE Z_3-STABLE DARK TWIN (V_{q=2} = 1' (+) 2)
 // =================================================================================================
 
-/// Smooth Standard Model relativistic degrees of freedom g_*(T) for T in GeV.
+/// Smooth log-interpolated Standard Model relativistic degrees of freedom g_*(T) for T in GeV
+/// (Borsanyi et al. 2016 lattice QCD + perturbative SM crossover table).
 fn sm_g_star(t_gev: f64) -> f64 {
-    if t_gev >= 200.0 {
-        106.75
-    } else if t_gev >= 80.0 {
-        96.25
-    } else if t_gev >= 10.0 {
-        86.25
-    } else if t_gev >= 2.0 {
-        75.75
-    } else if t_gev >= 0.3 {
-        61.75
-    } else if t_gev >= 0.15 {
-        25.0
-    } else if t_gev >= 0.01 {
-        10.75
-    } else {
-        3.36
-    }
+    const G_STAR_TAB: [(f64, f64); 13] = [
+        (1.0e-4, 3.36),
+        (5.0e-4, 10.75),
+        (1.0e-2, 10.75),
+        (5.0e-2, 13.5),
+        (1.0e-1, 17.25),
+        (1.5e-1, 25.0),
+        (2.0e-1, 42.0),
+        (3.0e-1, 56.0),
+        (1.0, 69.0),
+        (5.0, 82.0),
+        (20.0, 86.25),
+        (100.0, 96.25),
+        (300.0, 106.75),
+    ];
+    log_interp(t_gev, &G_STAR_TAB)
 }
 
 /// Exact underflow-free modified Bessel K_2(x) via Simpson quadrature for x > 0.
@@ -626,10 +626,13 @@ struct PseudoDiracRow {
     sigma_v_cm3_s: f64,
     delta_m_crit_shm_kev: f64,
     delta_m_crit_cons_kev: f64,
-    delta_m_weinberg_kev: f64,
+    delta_m_benchmark_kev: f64,
+    m5_max_gev: f64,
+    v_dark_min_mps_tev: f64,
     tree_z_elastic_cm2: f64,
     tree_z_lz_ratio: f64,
-    inelastic_tree_allowed: bool,
+    inelastic_tree_allowed_at_500kev: bool,
+    inelastic_tree_allowed_at_bare_ew_mps: bool,
     residual_asym_tree_cm2: f64,
     sigma_si_1loop_cm2: f64,
     lz2024_limit_cm2: f64,
@@ -643,8 +646,10 @@ struct PseudoDiracRow {
 }
 
 struct ChannelAResult {
-    weinberg_delta_m_kev: f64,
-    weinberg_c5_half_kev: f64,
+    bare_ew_mps_delta_m_kev: f64,
+    viable_benchmark_delta_m_kev: f64,
+    m5_for_500kev_gev: f64,
+    v_dark_for_500kev_mps_tev: f64,
     universal_xe_cutoff_shm_kev: f64,
     universal_xe_cutoff_cons_kev: f64,
     control_bl40_mass_gev: f64,
@@ -652,13 +657,14 @@ struct ChannelAResult {
     control_bl40_lz_limit_cm2: f64,
     control_bl40_lz_excl_factor: f64,
     control_bl40_delta_m_crit_kev: f64,
-    control_bl40_split_tree_allowed: bool,
+    control_bl40_split500_tree_allowed: bool,
     control_bl40_fermi_ratio_swave: f64,
     benchmark_doublet_mass_gev: f64,
     benchmark_omega_h2: f64,
     benchmark_x_f: f64,
     benchmark_delta_m_kev: f64,
     benchmark_delta_m_crit_shm_kev: f64,
+    benchmark_delta_m_crit_cons_kev: f64,
     benchmark_tree_z_lz_excl_factor: f64,
     benchmark_sigma_si_1loop_cm2: f64,
     benchmark_lz_ratio_1loop: f64,
@@ -670,15 +676,21 @@ struct ChannelAResult {
 }
 
 fn run_channel_a_inelastic_pseudo_dirac(lz_pts: &[(f64, f64)]) -> ChannelAResult {
-    let weinberg_dm_kev = (V_EW_GEV * V_EW_GEV / M_PS_GEV) * 1e6; // 422.17 keV
-    let weinberg_half_kev = 0.5 * weinberg_dm_kev; // 211.09 keV
+    // Bare EW Higgs dim-5 Weinberg-like splitting v_EW^2 / M_PS = 0.4222 keV (honest insufficient control!)
+    let bare_ew_mps_dm_kev = (V_EW_GEV * V_EW_GEV / M_PS_GEV) * 1e6; // 0.4222 keV
+    // Viable benchmark splitting delta_m = 500 keV (> both SHM 408.8 keV and conservative 490.5 keV ceilings),
+    // realized via M_5 = v_EW^2 / 500 keV = 1.212e8 GeV or dark/B-L VEV v_dark = sqrt(500 keV * M_PS) = 8.473 TeV.
+    let bm_delta_m_kev = 500.0_f64;
+    let m5_for_500kev_gev = (V_EW_GEV * V_EW_GEV) / (bm_delta_m_kev * 1e-6);
+    let v_dark_for_500kev_mps_tev = ((bm_delta_m_kev * 1e-6) * M_PS_GEV).sqrt() * 1e-3;
+
     let v_max_shm = V_ESC_KM_S + V_EARTH_KM_S; // 776 km/s
     let beta_shm = v_max_shm / C_KM_S;
     let beta_cons = V_MAX_CONSERVATIVE_KM_S / C_KM_S;
-    let universal_shm_kev = 0.5 * M_XE131_GEV * beta_shm * beta_shm * 1e6; // 408.84 keV
-    let universal_cons_kev = 0.5 * M_XE131_GEV * beta_cons * beta_cons * 1e6; // 490.53 keV
+    let universal_shm_kev = 0.5 * M_XE131_GEV * beta_shm * beta_shm * 1e6; // 408.79 keV
+    let universal_cons_kev = 0.5 * M_XE131_GEV * beta_cons * beta_cons * 1e6; // 490.48 keV
 
-    // Canonical excluded 40 GeV B-L pure Dirac control (~8,454x LZ 2024)
+    // Canonical excluded 40 GeV B-L pure Dirac control (~8,452x LZ 2024)
     let bl40_m = 40.0_f64;
     let bl40_sigma_el = sigma_si_bl_elastic_cm2(bl40_m, 346.9, 0.040, 1.0);
     let bl40_lz = log_interp(bl40_m, lz_pts);
@@ -693,7 +705,7 @@ fn run_channel_a_inelastic_pseudo_dirac(lz_pts: &[(f64, f64)]) -> ChannelAResult
     for _ in 0..42 {
         let mid = 0.5 * (m_lo + m_hi);
         let sv = doublet_coannihilation_sigmav_gev_m2(mid);
-        let (om, _, _) = solve_2to2_freezeout_omega_h2(mid, sv, weinberg_dm_kev, 355.0);
+        let (om, _, _) = solve_2to2_freezeout_omega_h2(mid, sv, bm_delta_m_kev, 355.0);
         if om < PLANCK_OMEGA_C_H2 {
             m_lo = mid;
         } else {
@@ -709,23 +721,25 @@ fn run_channel_a_inelastic_pseudo_dirac(lz_pts: &[(f64, f64)]) -> ChannelAResult
     for &m in &masses {
         let sv_gev_m2 = doublet_coannihilation_sigmav_gev_m2(m);
         let sv_cm3_s = sv_gev_m2 * GEV_M2_TO_CM2 * C_CM_S;
-        let (om, xf, _) = solve_2to2_freezeout_omega_h2(m, sv_gev_m2, weinberg_dm_kev, 355.0);
+        let (om, xf, _) = solve_2to2_freezeout_omega_h2(m, sv_gev_m2, bm_delta_m_kev, 355.0);
         let dm_crit_shm = inelastic_delta_m_crit_kev(m, v_max_shm);
         let dm_crit_cons = inelastic_delta_m_crit_kev(m, V_MAX_CONSERVATIVE_KM_S);
+        let m5_max = (V_EW_GEV * V_EW_GEV) / (dm_crit_shm * 1e-6);
+        let v_dark_min_tev = ((dm_crit_shm * 1e-6) * M_PS_GEV).sqrt() * 1e-3;
         let tree_z = sigma_si_z_doublet_elastic_cm2(m);
         let lz_lim = log_interp(m, lz_pts);
         let fog_lim = log_interp(m, &XENON_NEUTRINO_FOG);
-        let (_, _, _, cos_2th) = pseudo_dirac_2x2_diag(m, weinberg_dm_kev);
+        let (_, _, _, cos_2th) = pseudo_dirac_2x2_diag(m, bm_delta_m_kev);
         let res_asym = tree_z * cos_2th * cos_2th;
         let sig_1loop = sigma_si_ew_1loop_doublet_cm2(m);
         let fermi_lim = log_interp(m, &FERMI_LAT_BBAR_LIMIT);
         let fermi_ratio = sv_cm3_s / fermi_lim;
-        // Weak-scale elastic self-scattering sigma/m ~ alpha_2^2 / (4 pi m^3)
         let bullet_sm =
             (ALPHA_2_EW * ALPHA_2_EW / (4.0 * PI)) * (GEV_M2_TO_CM2 / GEV_TO_GRAMS) / m.powi(3);
-        let inel_allowed = weinberg_dm_kev <= dm_crit_shm;
+        let inel_allowed_500 = bm_delta_m_kev <= dm_crit_shm;
+        let inel_allowed_bare = bare_ew_mps_dm_kev <= dm_crit_shm;
         let lz_ratio_1loop = sig_1loop / lz_lim;
-        let viable = !inel_allowed
+        let viable = !inel_allowed_500
             && lz_ratio_1loop < 1.0
             && fermi_ratio < 1.0
             && bullet_sm < BULLET_CLUSTER_LIMIT_CM2_G
@@ -737,10 +751,13 @@ fn run_channel_a_inelastic_pseudo_dirac(lz_pts: &[(f64, f64)]) -> ChannelAResult
             sigma_v_cm3_s: sv_cm3_s,
             delta_m_crit_shm_kev: dm_crit_shm,
             delta_m_crit_cons_kev: dm_crit_cons,
-            delta_m_weinberg_kev: weinberg_dm_kev,
+            delta_m_benchmark_kev: bm_delta_m_kev,
+            m5_max_gev: m5_max,
+            v_dark_min_mps_tev: v_dark_min_tev,
             tree_z_elastic_cm2: tree_z,
             tree_z_lz_ratio: tree_z / lz_lim,
-            inelastic_tree_allowed: inel_allowed,
+            inelastic_tree_allowed_at_500kev: inel_allowed_500,
+            inelastic_tree_allowed_at_bare_ew_mps: inel_allowed_bare,
             residual_asym_tree_cm2: res_asym,
             sigma_si_1loop_cm2: sig_1loop,
             lz2024_limit_cm2: lz_lim,
@@ -755,10 +772,12 @@ fn run_channel_a_inelastic_pseudo_dirac(lz_pts: &[(f64, f64)]) -> ChannelAResult
     }
 
     let bm = &scan[5];
-    let (_, _, _, bm_cos_2th) = pseudo_dirac_2x2_diag(bm.m_dm_gev, weinberg_dm_kev);
+    let (_, _, _, bm_cos_2th) = pseudo_dirac_2x2_diag(bm.m_dm_gev, bm_delta_m_kev);
     ChannelAResult {
-        weinberg_delta_m_kev: weinberg_dm_kev,
-        weinberg_c5_half_kev: weinberg_half_kev,
+        bare_ew_mps_delta_m_kev: bare_ew_mps_dm_kev,
+        viable_benchmark_delta_m_kev: bm_delta_m_kev,
+        m5_for_500kev_gev,
+        v_dark_for_500kev_mps_tev,
         universal_xe_cutoff_shm_kev: universal_shm_kev,
         universal_xe_cutoff_cons_kev: universal_cons_kev,
         control_bl40_mass_gev: bl40_m,
@@ -766,13 +785,14 @@ fn run_channel_a_inelastic_pseudo_dirac(lz_pts: &[(f64, f64)]) -> ChannelAResult
         control_bl40_lz_limit_cm2: bl40_lz,
         control_bl40_lz_excl_factor: bl40_excl,
         control_bl40_delta_m_crit_kev: bl40_dm_crit,
-        control_bl40_split_tree_allowed: weinberg_dm_kev <= bl40_dm_crit,
+        control_bl40_split500_tree_allowed: bm_delta_m_kev <= bl40_dm_crit,
         control_bl40_fermi_ratio_swave: bl40_fermi_ratio,
         benchmark_doublet_mass_gev: bm.m_dm_gev,
         benchmark_omega_h2: bm.omega_h2,
         benchmark_x_f: bm.x_freezeout,
-        benchmark_delta_m_kev: weinberg_dm_kev,
+        benchmark_delta_m_kev: bm_delta_m_kev,
         benchmark_delta_m_crit_shm_kev: bm.delta_m_crit_shm_kev,
+        benchmark_delta_m_crit_cons_kev: bm.delta_m_crit_cons_kev,
         benchmark_tree_z_lz_excl_factor: bm.tree_z_lz_ratio,
         benchmark_sigma_si_1loop_cm2: bm.sigma_si_1loop_cm2,
         benchmark_lz_ratio_1loop: bm.lz_ratio_1loop,
@@ -912,7 +932,7 @@ fn run_channel_b_delta27_simp() -> ChannelBResult {
     let beta_shm = (V_ESC_KM_S + V_EARTH_KM_S) / C_KM_S;
 
     let masses_mev = [
-        10.0, 20.0, 35.0, 50.0, 80.0, 120.0, 200.0, 350.0, 500.0, 1000.0, 3000.0, 10000.0,
+        10.0, 20.0, 35.0, 50.0, 80.0, 120.0, 160.0, 200.0, 350.0, 500.0, 1000.0, 3000.0, 10000.0,
     ];
     let mut scan = Vec::with_capacity(masses_mev.len());
     let mut viable_min = f64::INFINITY;
@@ -1325,12 +1345,20 @@ fn serialize_results(
     // Channel A
     s.push_str("  \"channel_a_inelastic_pseudo_dirac\": {\n");
     s.push_str(&format!(
-        "    \"weinberg_delta_m_kev\": {},\n",
-        fmt_f64(a.weinberg_delta_m_kev, 4)
+        "    \"bare_ew_mps_delta_m_kev\": {},\n",
+        fmt_f64(a.bare_ew_mps_delta_m_kev, 4)
     ));
     s.push_str(&format!(
-        "    \"weinberg_c5_half_kev\": {},\n",
-        fmt_f64(a.weinberg_c5_half_kev, 4)
+        "    \"viable_benchmark_delta_m_kev\": {},\n",
+        fmt_f64(a.viable_benchmark_delta_m_kev, 4)
+    ));
+    s.push_str(&format!(
+        "    \"m5_for_500kev_gev\": {},\n",
+        fmt_sci(a.m5_for_500kev_gev, 6)
+    ));
+    s.push_str(&format!(
+        "    \"v_dark_for_500kev_mps_tev\": {},\n",
+        fmt_f64(a.v_dark_for_500kev_mps_tev, 4)
     ));
     s.push_str(&format!(
         "    \"universal_xe_cutoff_shm_kev\": {},\n",
@@ -1361,8 +1389,8 @@ fn serialize_results(
         fmt_f64(a.control_bl40_delta_m_crit_kev, 4)
     ));
     s.push_str(&format!(
-        "    \"control_bl40_split_tree_allowed\": {},\n",
-        a.control_bl40_split_tree_allowed
+        "    \"control_bl40_split500_tree_allowed\": {},\n",
+        a.control_bl40_split500_tree_allowed
     ));
     s.push_str(&format!(
         "    \"control_bl40_fermi_ratio_swave\": {},\n",
@@ -1387,6 +1415,10 @@ fn serialize_results(
     s.push_str(&format!(
         "    \"benchmark_delta_m_crit_shm_kev\": {},\n",
         fmt_f64(a.benchmark_delta_m_crit_shm_kev, 4)
+    ));
+    s.push_str(&format!(
+        "    \"benchmark_delta_m_crit_cons_kev\": {},\n",
+        fmt_f64(a.benchmark_delta_m_crit_cons_kev, 4)
     ));
     s.push_str(&format!(
         "    \"benchmark_tree_z_lz_excl_factor\": {},\n",
@@ -1438,8 +1470,16 @@ fn serialize_results(
             fmt_f64(r.delta_m_crit_cons_kev, 4)
         ));
         s.push_str(&format!(
-            "        \"delta_m_weinberg_kev\": {},\n",
-            fmt_f64(r.delta_m_weinberg_kev, 4)
+            "        \"delta_m_benchmark_kev\": {},\n",
+            fmt_f64(r.delta_m_benchmark_kev, 4)
+        ));
+        s.push_str(&format!(
+            "        \"m5_max_gev\": {},\n",
+            fmt_sci(r.m5_max_gev, 6)
+        ));
+        s.push_str(&format!(
+            "        \"v_dark_min_mps_tev\": {},\n",
+            fmt_f64(r.v_dark_min_mps_tev, 4)
         ));
         s.push_str(&format!(
             "        \"tree_z_elastic_cm2\": {},\n",
@@ -1450,8 +1490,12 @@ fn serialize_results(
             fmt_sci(r.tree_z_lz_ratio, 6)
         ));
         s.push_str(&format!(
-            "        \"inelastic_tree_allowed\": {},\n",
-            r.inelastic_tree_allowed
+            "        \"inelastic_tree_allowed_at_500kev\": {},\n",
+            r.inelastic_tree_allowed_at_500kev
+        ));
+        s.push_str(&format!(
+            "        \"inelastic_tree_allowed_at_bare_ew_mps\": {},\n",
+            r.inelastic_tree_allowed_at_bare_ew_mps
         ));
         s.push_str(&format!(
             "        \"residual_asym_tree_cm2\": {},\n",

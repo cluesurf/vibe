@@ -1241,15 +1241,17 @@ async function main(): Promise<void> {
       {
         id: 'EQPS-M4',
         name: 'corrupt-hadamard-butterfly-sign',
-        description: 'Replacing (u - v) with (u + v) in H_64 destroys norm preservation and kurtosis collapse',
+        description: 'Replacing (u - v) with (u + v) in H_64 breaks squared-norm conservation and involution',
         run: () => {
-          const spike = new Array<number>(64).fill(0)
-          spike[1] = 1
-          const bad = fwhtNormalized(spike, true)
-          const normSq = bad.reduce((a, v) => a + v * v, 0)
-          const k4 = kurtosisRatioVec(bad)
-          assertNumericMutantRejected(normSq, 1.0, 0.1, 'Corrupted H_64 normSq')
-          assertNumericMutantRejected(k4, 1.0, 0.1, 'Corrupted H_64 kurtosis ratio')
+          const vec = new Array<number>(64).fill(0)
+          vec[0] = 1
+          vec[1] = 1
+          const origNormSq = 2.0
+          const bad = fwhtNormalized(vec, true)
+          const badNormSq = bad.reduce((a, v) => a + v * v, 0)
+          assertNumericMutantRejected(badNormSq, origNormSq, 0.1, 'Corrupted H_64 normSq vs origNormSq')
+          const roundtrip = fwhtNormalized(bad, true)
+          assertNumericMutantRejected(at(roundtrip, 0), 1.0, 0.1, 'Corrupted H_64 involution')
         },
       },
       {

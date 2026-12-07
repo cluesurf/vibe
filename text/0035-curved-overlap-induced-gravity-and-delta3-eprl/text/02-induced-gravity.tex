@@ -1,7 +1,7 @@
 \section{Induced Gravity}
 \label{sec:induced}
 
-In Sakharov's one-loop mechanism~\cite{sakharov1967,visser2002}, integrating quantum matter over a curved metric induces an inverse Newton constant $G_{\mathrm{ind}}^{-1}$ summing bosonic and fermionic Seeley--DeWitt curvature weights. Gauge bosons contribute negatively, minimally coupled scalars positively, and chiral lattice fermions carry a sign controlled by how lifted ultraviolet doublers couple to curvature. Replacing the curved-space Lichnerowicz kernel with a flat chordal tadpole or subtracting sub-cutoff Pauli--Villars regulators hides on-shell ghosts inside the Brillouin zone and reverses the physical sign.
+In Sakharov's one-loop mechanism~\cite{sakharov1967,visser2002}, integrating quantum matter over a curved metric induces an inverse Newton constant $G_{\mathrm{ind}}^{-1}$ summing bosonic and fermionic Seeley--DeWitt curvature weights. Gauge bosons contribute negatively, minimally coupled scalars positively, and chiral lattice fermions carry a sign controlled by how lifted ultraviolet doublers couple to curvature. Replacing the curved-space Lichnerowicz kernel with a flat chordal tadpole or subtracting sub-cutoff Pauli--Villars (PV) regulators hides on-shell ghosts inside the Brillouin zone (BZ) and reverses the physical sign.
 
 \subsection{Overlap Scan}
 \label{subsec:overlap-scan}
@@ -13,34 +13,39 @@ On four-dimensional $D_4$~\eqref{eq:d4-def}, the scalar Laplacian and nearest-ne
 \qquad
 S_\mu(k) \;=\; \frac{1}{3} \sin(k_\mu) \sum_{\nu \ne \mu} \cos(k_\nu).
 \end{equation}
-The scalar spectrum spans $[0, 16/3]$, fixing the bosonic ultraviolet ceiling at $\Lambda_{\mathrm{UV}} = \sqrt{16/3} \approx 2.3094$. Every doubler of $S_\mu(k)$ lies at $\Delta_0(k) \ge 4$, so for Wilson parameter $r_W > 0$, the single-flavor doubler-free window is $0 < m_0 < 2 r_W$ with $b(k) = (r_W / 2)\Delta_0(k) - m_0$. Writing $S^2 = \sum_\mu S_\mu(k)^2$, the squared Neuberger overlap eigenvalue~\cite{neuberger1998} and its curved-space Lichnerowicz kernel $K_{\mathrm{lich}} = \partial_{S^2} \ln \Delta_{\mathrm{ov}}$ are
+The scalar spectrum spans $[0, 16/3]$, fixing the bosonic ultraviolet ceiling at $\Lambda_{\mathrm{UV}} = \sqrt{16/3} \approx 2.3094$. Every doubler of $S_\mu(k)$ lies at $\Delta_0(k) \ge 4$, so for Wilson parameter $r_W > 0$, the single-flavor doubler-free window is $0 < m_0 < 2 r_W$ with $b(k) = (r_W / 2)\Delta_0(k) - m_0$. Writing $S^2 = \sum_\mu S_\mu(k)^2$, the squared Neuberger overlap eigenvalue~\cite{neuberger1998} and its curved-space Lichnerowicz kernel $K_{\mathrm{lich}} = \partial_{S^2} \ln \Delta_{\mathrm{ov}}$ (evaluating the Ricci-scalar variation via the Lichnerowicz shift $S^2 \mapsto S^2 + R/4$ at fixed Wilson mass term $b(k)$) are
 \begin{equation}
 \label{eq:overlap-kernel}
 \Delta_{\mathrm{ov}}(m_0, b, S^2) \;=\; 2 m_0^2 \!\left(1 + \frac{b}{\sqrt{b^2 + S^2}}\right),
 \qquad
 K_{\mathrm{lich}}(b, S^2) \;=\; \frac{-b}{2(b^2 + S^2)\bigl(\sqrt{b^2 + S^2} + b\bigr)}.
 \end{equation}
-On the infrared cone ($b < 0$) housing the physical chiral mode, $K_{\mathrm{lich}} > 0$, whereas across the much larger ultraviolet doubler volume ($b > 0$), $K_{\mathrm{lich}} < 0$. A Pauli--Villars regulator of mass $M_{\mathrm{PV}}$ shifts the kernel to $K_{\mathrm{lich}}^{\mathrm{PV}} = \bigl(M_{\mathrm{PV}}^2 / (\Delta_{\mathrm{ov}} + M_{\mathrm{PV}}^2)\bigr) K_{\mathrm{lich}}$, preserving its pointwise sign everywhere.
+On the infrared cone ($b < 0$) housing the physical chiral mode, $K_{\mathrm{lich}} > 0$, whereas across the much larger ultraviolet doubler volume ($b > 0$), $K_{\mathrm{lich}} < 0$. A PV regulator of mass $M_{\mathrm{PV}}$ shifts the kernel to $K_{\mathrm{lich}}^{\mathrm{PV}} = \bigl(M_{\mathrm{PV}}^2 / (\Delta_{\mathrm{ov}} + M_{\mathrm{PV}}^2)\bigr) K_{\mathrm{lich}}$, preserving its pointwise sign everywhere.
 
 \begin{theorem}[Ghost-Free Ordering and Sign Invariance]
 \label{thm:ghost-free-pv}
-On the $D_4$ bosonic spectrum $\lambda \in [0, 16/3]$: (1)~$\lambda - M_{\mathrm{PV}}^2$ avoids on-shell sub-cutoff poles across the Brillouin zone if and only if $M_{\mathrm{PV}}^2 > 16/3$, with explicit ghost witness $\lambda = 4 = 2^2$ at $M_{\mathrm{PV}} = 2$, (2)~for all $m_0, S^2, M_{\mathrm{PV}}^2 > 0$, both $K_{\mathrm{lich}}$ and $K_{\mathrm{lich}}^{\mathrm{PV}}$ are strictly positive on $b < 0$ and strictly negative on $b > 0$, with $K_{\mathrm{lich}}(b, S^2) < (-b)/\bigl(\sqrt{b^2 + S^2}\,S^2\bigr) < 1/S^2$ on $b < 0$, and (3)~for M\"obius domain-wall fermions ($b_5 - c_5 = 1$, extent $L_s \ge 1$), the Hermitian kernel $H_M = \gamma_5(b_5 + c_5) D_W(2 + D_W)^{-1}$ satisfies
+For the $D_4$ bosonic eigenvalues $\lambda \in [0, 16/3]$: (1)~$\lambda - M_{\mathrm{PV}}^2$ avoids on-shell sub-cutoff poles across the BZ if and only if $M_{\mathrm{PV}}^2 > 16/3$, with explicit ghost witness $\lambda = 4 = 2^2$ at $M_{\mathrm{PV}} = 2$, (2)~for all $m_0, S^2, M_{\mathrm{PV}}^2 > 0$, both $K_{\mathrm{lich}}$ and $K_{\mathrm{lich}}^{\mathrm{PV}}$ are strictly positive on $b < 0$ and strictly negative on $b > 0$, with $K_{\mathrm{lich}}(b, S^2) < (-b)/\bigl(\sqrt{b^2 + S^2}\,S^2\bigr) < 1/S^2$ on $b < 0$, and (3)~for M\"obius domain-wall fermions (DWF, $b_5 - c_5 = 1$, extent $L_s \ge 1$) built from the Wilson operator $D_W(k) = b(k) + i \sum_\mu \gamma_\mu S_\mu(k)$, the squared-modulus identity for the Hermitian kernel $H_M = \gamma_5(b_5 + c_5) D_W(2 + D_W)^{-1}$ gives $|H_M| = (b_5 + c_5)\sqrt{(b^2 + S^2)/\bigl((2 + b)^2 + S^2\bigr)}$ via
 \begin{equation}
 \label{eq:mobius-radius}
 \bigl(b(2 + b) + S^2\bigr)^2 + 4 S^2 \;=\; (b^2 + S^2)\bigl((2 + b)^2 + S^2\bigr),
 \end{equation}
-while the polar rational sign approximation $\varepsilon_{L_s}(x) = \bigl((1 + x)^{L_s} - (1 - x)^{L_s}\bigr) / \bigl((1 + x)^{L_s} + (1 - x)^{L_s}\bigr)$ obeys $0 < \varepsilon_{L_s}(x) < 1$ on $0 < x < 1$.
+while the polar rational sign approximation evaluated at $x = |H_M|$ (where $0 < |H_M| < 1$ is the transfer-matrix reflection-positivity condition),
+\begin{equation}
+\label{eq:polar-sign}
+\varepsilon_{L_s}(x) \;=\; \frac{(1 + x)^{L_s} - (1 - x)^{L_s}}{(1 + x)^{L_s} + (1 - x)^{L_s}},
+\end{equation}
+obeys $0 < \varepsilon_{L_s}(x) < 1$ on $0 < x < 1$.
 \end{theorem}
 
 \begin{proof}
-Part~(1) is immediate since $\lambda = M_{\mathrm{PV}}^2 \in [0, 16/3]$ whenever $0 < M_{\mathrm{PV}}^2 \le 16/3$. For~(2), $S^2 > 0$ implies $|b| < \sqrt{b^2 + S^2}$, so $\Delta_{\mathrm{ov}} > 0$ and $M_{\mathrm{PV}}^2 / (\Delta_{\mathrm{ov}} + M_{\mathrm{PV}}^2) > 0$. Combining $(\sqrt{b^2 + S^2} + b)(\sqrt{b^2 + S^2} - b) = S^2$ with $\sqrt{b^2 + S^2} - b < 2\sqrt{b^2 + S^2}$ proves the upper bound. Part~(3) expands~\eqref{eq:mobius-radius} and uses $0 < (1 - x)^{L_s} < (1 + x)^{L_s}$. Formalized in Lean~4~\cite{pollard2026repo}.
+Part~(1) is immediate since $\lambda = M_{\mathrm{PV}}^2 \in [0, 16/3]$ whenever $0 < M_{\mathrm{PV}}^2 \le 16/3$. For~(2), $S^2 > 0$ implies $|b| < \sqrt{b^2 + S^2}$, so $\Delta_{\mathrm{ov}} > 0$ and $M_{\mathrm{PV}}^2 / (\Delta_{\mathrm{ov}} + M_{\mathrm{PV}}^2) > 0$. Combining $(\sqrt{b^2 + S^2} + b)(\sqrt{b^2 + S^2} - b) = S^2$ with $\sqrt{b^2 + S^2} - b < 2\sqrt{b^2 + S^2}$ proves the upper bound. Part~(3) expands~\eqref{eq:mobius-radius} and uses $0 < (1 - x)^{L_s} < (1 + x)^{L_s}$ in~\eqref{eq:polar-sign}. Formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-Evaluating $r_{\mathrm{lich}} = I_{\mathrm{lich}} / I_0$ over the $S_4$-reduced $D_4$ Brillouin zone ($L \in \{16, 24, 32, 48\}$ with Neville $1/L^2$ extrapolation, checked against $L = 64$ to $3.43 \times 10^{-5}$ and finite differences to $< 10^{-11}$, scalar tadpole $I_0 = 0.138230$, or $0.195487$ at unit volume) shows that all $52$ doubler-free points in $m_0 \in [0.1, 1.9]$, $r_W \in [0.5, 2.0]$ are strictly negative (Table~\ref{tab:curved-fermions} and Figure~\ref{fig:overlap-gravity}(a)). Pushing to large $r_W \in \{4, 8, 16\}$ suppresses the $b > 0$ ultraviolet tail as $1/r_W^2$ and turns a single Weyl fermion positive up to $+0.7823$, yet stays below the $11/12 \approx 0.9167$ minimal-Higgs gauge-boson cancellation threshold ($N_0 = 4$, $N_{\mathrm{Weyl}} = 48$, $N_1 = 12$ at $\xi = 0$).
+Evaluating $r_{\mathrm{lich}} = I_{\mathrm{lich}} / I_0$ over the $S_4$-reduced $D_4$ BZ ($L \in \{16, 24, 32, 48\}$ with Neville $1/L^2$ extrapolation, checked against $L = 64$ to $3.43 \times 10^{-5}$ and finite differences to $< 10^{-11}$, scalar tadpole $I_0 = 0.138230$, or $I_0^{\mathrm{vol1}} = 0.195487$ at unit cell four-volume $a_{\mathrm{vol1}}^4$) shows that all $52$ doubler-free points in $m_0 \in [0.1, 1.9]$, $r_W \in [0.5, 2.0]$ are strictly negative (Table~\ref{tab:curved-fermions} and Figure~\ref{fig:overlap-gravity}(a)). Pushing to large $r_W \in \{4, 8, 16\}$ suppresses the $b > 0$ ultraviolet tail as $1/r_W^2$ and turns a single Weyl fermion positive up to $+0.7823$, yet stays below the $11/12 \approx 0.9167$ minimal-Higgs Standard Model (SM) gauge-boson cancellation threshold ($N_0 = 4$, $N_{\mathrm{Weyl}} = 48$, $N_1 = 12$ at $\xi = 0$).
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
-\caption{Curved-space fermion curvature ratios $r_{\mathrm{lich}} = I_{\mathrm{lich}} / I_0$ on $4\mathrm{D}$ $D_4$ across $52$ pure overlap and $64$ domain-wall points~\cite{pollard2026repo}. No reflection-positive, ghost-free ($M_{\mathrm{PV}} \ge \sqrt{16/3} \approx 2.309$) single-flavor point reaches $11/12 \approx 0.917$.}
+\caption{Curved-space fermion curvature ratios $r_{\mathrm{lich}} = I_{\mathrm{lich}} / I_0$ on $4\mathrm{D}$ $D_4$ across $52$ pure overlap and $64$ DWF points~\cite{pollard2026repo}. The reflection-positivity (RP) condition $|H_M| < 1$ applies to finite-$L_s$ five-dimensional DWF transfer matrices. No RP, ghost-free ($M_{\mathrm{PV}} > \sqrt{16/3} \approx 2.309$) single-flavor point reaches $11/12 \approx 0.917$.}
 \label{tab:curved-fermions}
 \footnotesize
 \setlength{\tabcolsep}{2.9pt}
@@ -48,10 +53,10 @@ Evaluating $r_{\mathrm{lich}} = I_{\mathrm{lich}} / I_0$ over the $S_4$-reduced 
 \toprule
 Regime ($4\mathrm{D}$ $D_4$) & Parameter point & RP ($|H_M|{<}1$) & Ghost-free & $r_{\mathrm{lich}}$ & $N_{\mathrm{eff}}$ ($\mathrm{SM}{+}3\nu_R$) \\
 \midrule
-Overlap (canonical) & $m_0 = 1.0,\, r_W = 1.0$ & Yes & Yes (no PV) & $-0.4670$ & $-66.42$ \\
-Overlap (box min.) & $m_0 = 0.9,\, r_W = 0.5$ & Yes & Yes (no PV) & $-2.7622$ & $-176.59$ \\
-Overlap (box max.) & $m_0 = 0.1,\, r_W = 2.0$ & Yes & Yes (no PV) & $-0.0706$ & $-47.39$ \\
-Overlap (large-$r_W$) & $m_0 = 28.8,\, r_W = 16.0$ & Yes & Yes (no PV) & $+0.7823$ & $-6.45$ \\
+Overlap (canonical) & $m_0 = 1.0,\, r_W = 1.0$ & N/A & Yes (no PV) & $-0.4670$ & $-66.42$ \\
+Overlap (box min.) & $m_0 = 0.9,\, r_W = 0.5$ & N/A & Yes (no PV) & $-2.7622$ & $-176.59$ \\
+Overlap (box max.) & $m_0 = 0.1,\, r_W = 2.0$ & N/A & Yes (no PV) & $-0.0706$ & $-47.39$ \\
+Overlap (large-$r_W$) & $m_0 = 28.8,\, r_W = 16.0$ & N/A & Yes (no PV) & $+0.7823$ & $-6.45$ \\
 Shamir ($L_s = 4$, RP) & $m_0 = 1.0,\, b_5 = 1,\, c_5 = 0$ & Yes ($0.964$) & Yes (no PV) & $+0.1761$ & $-35.55$ \\
 Shamir ($L_s = 4$, PV) & $m_0 = 1.0,\, M_{\mathrm{PV}} = 3.0$ & Yes ($0.964$) & Yes ($3.0{>}2.31$) & $+0.2275$ & $-33.08$ \\
 Shamir ($L_s = 8$, RP) & $m_0 = 0.5,\, b_5 = 1,\, c_5 = 0$ & Yes ($0.520$) & Yes (no PV) & $-0.0514$ & $-46.47$ \\
@@ -63,7 +68,7 @@ Shamir ($L_s = 4$, non-RP) & $m_0 = 1.5,\, M_{\mathrm{PV}} = 3.0$ & No ($2.693$)
 \subsection{Domain Walls}
 \label{subsec:domain-walls}
 
-Truncating the sign function to finite fifth-dimension extent $L_s \in \{4, 8, 12, 16\}$ across Shamir~\cite{shamir1993}, M\"obius~\cite{brower2017}, and Bori\v{c}i domain-wall families ($64$ configurations, $m_0 \in \{0.5, 0.8, 1.0, 1.5\}$, ghost-free $M_{\mathrm{PV}} \ge \sqrt{16/3}$) produces a modest positive window only at short $L_s = 4$: Shamir at $m_0 = 1.0$ stays transfer-matrix reflection positive ($\max_k |H_M| = 0.9637 < 1$) with $r_{\mathrm{lich}} = +0.1761$ ($+0.2275$ at $M_{\mathrm{PV}} = 3.0$). At $L_s \ge 8$, every reflection-positive Shamir point reverts strictly negative ($-0.0514$ to $-0.0945$). Zero reflection-positive or ghost-free ($M_{\mathrm{PV}} = 3.0$) configurations reach $11/12$, and even the non-reflection-positive ceiling ($L_s = 4$, $m_0 = 1.5$, $\max |H_M| = 2.6928$) stops at $+0.8642$.
+Truncating the sign function to finite fifth-dimension extent $L_s \in \{4, 8, 12, 16\}$ across Shamir~\cite{shamir1993}, M\"obius~\cite{brower2017}, and Bori\v{c}i~\cite{borici2000} DWF families ($64$ configurations, $m_0 \in \{0.5, 0.8, 1.0, 1.5\}$, ghost-free $M_{\mathrm{PV}} > \sqrt{16/3}$) produces a modest positive window only at short $L_s = 4$: Shamir at $m_0 = 1.0$ stays transfer-matrix reflection positive (RP, $\max_k |H_M| = 0.9637 < 1$) with $r_{\mathrm{lich}} = +0.1761$ ($+0.2275$ at $M_{\mathrm{PV}} = 3.0$). At $L_s \ge 8$, every RP Shamir point reverts strictly negative ($-0.0514$ to $-0.0945$). Zero RP ghost-free points reach $11/12$: even right at the cutoff $M_{\mathrm{PV}} = \sqrt{16/3}$ all RP points stay $\le +0.2571$, whereas the non-RP point ($L_s = 4$, $m_0 = 1.5$, $\max_k |H_M| = 2.6928$) reaches $+0.9940 > 11/12$ at the cutoff and drops to the $M_{\mathrm{PV}} = 3.0$ non-RP ceiling $+0.8642$.
 
 \subsection{Species Dominance}
 \label{subsec:species-dominance}
@@ -75,7 +80,7 @@ a_0 \;=\; N_0 - 2 N_{\mathrm{Weyl}} + 2 N_1,
 \qquad
 N_{\mathrm{eff}}(N_0, N_{\mathrm{Weyl}}, N_1, \xi, r_f) \;=\; N_0 (1 - 6\xi) + N_{\mathrm{Weyl}} r_f - 4 N_1.
 \end{equation}
-This normalization obeys exact $\mathcal{N} = 4$ super-Yang--Mills cancellation ($N_0 = 6$, $\xi = 1/6$, $N_{\mathrm{Weyl}} = 4$, $N_1 = 1$, $r_f = 1 \implies a_0 = N_{\mathrm{eff}} = 0$).
+This normalization obeys exact $\mathcal{N} = 4$ super-Yang--Mills cancellation ($N_0 = 6$, $\xi = 1/6$, $N_{\mathrm{Weyl}} = 4$, $N_1 = 1$, $r_f = 1 \implies a_0 = N_{\mathrm{eff}} = 0$). Whenever $N_{\mathrm{eff}} > 0$, the induced Planck-to-spacing ratio at unit cell volume $a_{\mathrm{vol1}}^4$ is $\ell_P / a_{\mathrm{vol1}} = \bigl(4\pi N_{\mathrm{eff}} I_0^{\mathrm{vol1}} / 3\bigr)^{-1/2}$.
 
 \begin{theorem}[Sakharov--Visser Signs]
 \label{thm:sakharov-species}
@@ -83,17 +88,18 @@ In~\eqref{eq:sakharov-neff}, for real $N_0$, $N_{\mathrm{Weyl}}$, $N_1$, $\xi$, 
 \end{theorem}
 
 \begin{proof}
-Part~(1) rearranges~\eqref{eq:sakharov-neff}. In~(2), $N_{\mathrm{Weyl}} r_f < 0$ and $N_0(1 - 6\xi) \le N_0 \le 4 N_1$ force $N_{\mathrm{eff}} < 0$. Part~(3) divides by $6 N_0 > 0$ and substitutes the $\mathrm{Spin}(10)$ multiplicities. Formalized in Lean~4~\cite{pollard2026repo}.
+Part~(1) rearranges~\eqref{eq:sakharov-neff}. In~(2), $N_{\mathrm{Weyl}} r_f < 0$ and $N_0(1 - 6\xi) \le N_0 \le 4 N_1$ force $N_{\mathrm{eff}} < 0$. Part~(3) divides by $6 N_0 > 0$ and substitutes the $\mathrm{Spin}(10)$ scalar multiplicities. All three parts are formalized in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
-\begin{figure}[tb]
+\begin{figure}[htb]
 \centering
 \begin{tikzpicture}[>=Stealth, scale=0.72, transform shape]
   \begin{scope}[xshift=0cm]
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(a) Pure overlap $r_{\mathrm{lich}}(m_0, r_W)$ on $D_4$};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.20, -0.52) rectangle (7.55, 3.42);
 
-    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (7.10, 0.25) node[right, font=\scriptsize] {$m_0$};
+    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (7.15, 0.25);
+    \node[font=\scriptsize, text=twZinc, anchor=south east] at (7.18, 0.27) {$m_0$};
     \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (0.75, 3.18);
     \node[font=\scriptsize, text=twZinc, anchor=west] at (0.83, 3.10) {$r_{\mathrm{lich}}$};
 
@@ -135,49 +141,49 @@ Part~(1) rearranges~\eqref{eq:sakharov-neff}. In~(2), $N_{\mathrm{Weyl}} r_f < 0
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.68) {(b) Ghost-free $N_{\mathrm{eff}}(r_f)$ species restoration};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.52) rectangle (7.45, 3.42);
 
-    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (7.00, 0.25) node[right, font=\scriptsize] {$r_f$};
+    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (6.92, 0.25) node[right, font=\scriptsize] {$r_f$};
     \draw[twZinc, ->, line width=0.7pt] (0.75, 0.25) -- (0.75, 3.18);
     \node[font=\scriptsize, text=twZinc, anchor=west] at (0.83, 3.10) {$N_{\mathrm{eff}}$};
 
-    \foreach \x/\lbl in {2.12/-2, 3.64/-1, 5.16/0, 6.68/+1} {
+    \foreach \x/\lbl in {2.05/-2, 3.55/-1, 5.05/0, 6.55/+1} {
       \draw[twZincRule, line width=0.4pt] (\x, 0.25) -- (\x, 3.00);
       \draw[twZinc, line width=0.5pt] (\x, 0.19) -- (\x, 0.31);
       \node[font=\scriptsize, text=twZinc] at (\x, -0.02) {\lbl};
     }
     \foreach \y/\lbl in {0.48/-150, 1.20/-50, 1.56/0, 2.28/+100, 3.00/+200} {
-      \draw[twZincRule, line width=0.4pt] (0.75, \y) -- (6.85, \y);
+      \draw[twZincRule, line width=0.4pt] (0.75, \y) -- (6.72, \y);
       \draw[twZinc, line width=0.5pt] (0.69, \y) -- (0.81, \y);
       \node[font=\scriptsize, text=twZinc, anchor=east] at (0.65, \y) {\lbl};
     }
 
-    \fill[twEmerald!8] (0.75, 1.56) rectangle (6.85, 3.00);
-    \draw[twZinc, dashed, line width=0.75pt] (0.75, 1.56) -- (6.85, 1.56);
+    \fill[twEmerald!8] (0.75, 1.56) rectangle (6.72, 3.00);
+    \draw[twZinc, dashed, line width=0.75pt] (0.75, 1.56) -- (6.72, 1.56);
 
-    \draw[twZinc, dotted, line width=0.95pt] (4.45, 0.25) -- (4.45, 3.00);
-    \node[font=\scriptsize, text=twZinc, anchor=south east, fill=white, inner sep=0.6pt] at (4.38, 0.36) {$r_{\mathrm{lich}}(1,1)$};
+    \draw[twZinc, dotted, line width=0.95pt] (4.35, 0.25) -- (4.35, 3.00);
+    \node[font=\scriptsize, text=twZinc, anchor=south east, fill=white, inner sep=0.6pt] at (4.28, 0.36) {$r_{\mathrm{lich}}(1,1)$};
 
-    \draw[twEmerald, line width=1.45pt] (0.90, 1.507) -- (6.68, 2.820);
-    \fill[twEmerald] (4.45, 2.313) circle (2.2pt);
-    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=south east] at (4.22, 2.36) {$\mathrm{Spin}(10)\; N_0{=}307$};
+    \draw[twEmerald, line width=1.45pt] (0.90, 1.507) -- (6.55, 2.820);
+    \fill[twEmerald] (4.35, 2.313) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twEmerald, anchor=south east] at (4.15, 2.36) {$\mathrm{Spin}(10)\; N_0{=}307$};
 
-    \draw[twBlue, line width=1.25pt] (0.90, 0.794) -- (6.68, 2.107);
-    \fill[twBlue] (4.45, 1.600) circle (2.1pt);
-    \node[font=\scriptsize\bfseries, text=twBlue, anchor=south east, fill=white, inner sep=0.8pt] at (6.72, 2.16) {$\mathrm{SM},\,\xi{=}-3$};
+    \draw[twBlue, line width=1.25pt] (0.90, 0.794) -- (6.55, 2.107);
+    \fill[twBlue] (4.35, 1.600) circle (2.1pt);
+    \node[font=\scriptsize\bfseries, text=twBlue, anchor=south east, fill=white, inner sep=0.8pt] at (6.68, 2.22) {$\mathrm{SM}{+}3\nu_R,\,\xi{=}-3$};
 
-    \draw[twPink, line width=1.35pt] (0.90, 0.276) -- (6.68, 1.589);
-    \fill[twPink] (4.45, 1.082) circle (2.2pt);
-    \node[font=\scriptsize\bfseries, text=twPink, anchor=west, fill=white, inner sep=0.8pt] at (4.60, 0.84) {$\mathrm{SM},\,\xi{=}0$};
+    \draw[twPink, line width=1.35pt] (0.90, 0.276) -- (6.55, 1.589);
+    \fill[twPink] (4.35, 1.082) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twPink, anchor=west, fill=white, inner sep=0.8pt] at (4.50, 0.84) {$\mathrm{SM}{+}3\nu_R,\,\xi{=}0$};
 
     \node[font=\scriptsize, text=twZinc, align=center] at (3.80, -0.30) {Shaded band: ghost-free $G_{\mathrm{ind}} > 0$ ($N_{\mathrm{eff}} > 0$)};
   \end{scope}
 \end{tikzpicture}
-\caption{Curved-space induced gravity on $4\mathrm{D}$ $D_4$. (a)~Every physical-box overlap point has $r_{\mathrm{lich}} < 0$, and reflection-positive Shamir domain walls stay below $11/12$. (b)~On the unsubtracted curved overlap kernel ($r_{\mathrm{lich}} = -0.467$), $\mathrm{Spin}(10)$ scalar dominance ($N_0 = 307$) or $\xi = -3$ restores $N_{\mathrm{eff}} > 0$ without ghosts.}
+\caption{Curved-space induced gravity on $4\mathrm{D}$ $D_4$. (a)~Every physical-box overlap point has $r_{\mathrm{lich}} < 0$, and RP Shamir domain walls stay below $11/12$. (b)~On the unsubtracted curved overlap kernel ($r_{\mathrm{lich}} = -0.467$), $\mathrm{Spin}(10)$ scalar dominance ($N_0 = 307$) or $\xi = -3$ on $\mathrm{SM} + 3\nu_R$ ($N_{\mathrm{Weyl}} = 48$) restores $N_{\mathrm{eff}} > 0$ without ghosts.}
 \label{fig:overlap-gravity}
 \end{figure}
 
 Table~\ref{tab:species-dominance} compiles exact thresholds on the unsubtracted canonical overlap kernel ($r_{\mathrm{lich}} = -0.4670$, zero ghosts): minimal-Higgs matter stays repulsive, whereas $\mathrm{Spin}(10)$ scalars ($N_0 \ge 220$) or $\xi < -2.767$ restore $G_{\mathrm{ind}} > 0$ with $\ell_P / a_{\mathrm{vol1}} \in [0.0673, 0.4677]$ (with $N_0 = 307$ dipping to $-5.59$ only at the doubler edge $(m_0 = 0.90, r_W = 0.50)$ where $r_{\mathrm{lich}} = -2.7622$).
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
 \caption{Multi-species Sakharov--Visser induced gravity on the unsubtracted $D_4$ curved overlap kernel ($m_0 = 1.0$, $r_W = 1.0$, $r_{\mathrm{lich}} = -0.4670$, zero ghosts) versus continuum $r_f = 1$~\cite{pollard2026repo}.}
 \label{tab:species-dominance}
@@ -199,3 +205,4 @@ $\mathrm{Spin}(10)$ $10_H + 126_H + 210_H$ & $(472, 48, 45, 0)$ & $+340.00$ & $+
 \end{table}
 
 Induced gravity settles the one-loop sign on a smooth background, leaving non-perturbative simplicial curvature around interior hinges to be tested directly in Lorentzian spin foams.
+\FloatBarrier

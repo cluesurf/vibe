@@ -3,7 +3,7 @@
 
 Table~\ref{tab:scope-map} partitions every theorem, numerical scan, and observational benchmark in Sections~\ref{sec:induced}--\ref{sec:macro} by verification mechanism alongside its explicit open boundary.
 
-\begin{table}[tb]
+\begin{table}[htb]
 \centering
 \caption{Verification scope map separating Lean~4 proofs, deterministic Rust and TypeScript quadratures and ODE audits, and explicit open physical boundaries~\cite{pollard2026repo}.}
 \label{tab:scope-map}
@@ -20,14 +20,14 @@ Sec.~\ref{subsec:asymmetric-benchmarks}, Thm.~\ref{thm:quartic-horizon} ($\Delta
 Thm.~\ref{thm:ten-frame} ($10$-frame, Bianchi) & Lean~4 $\mathbb{Z}$-cert. & $10$ frames, $9$ null & Lattice boost covariance, local modularity \\
 Thm.~\ref{thm:modular-first-law} (modular law) & Lean~4 + BKM & Diag. + $3^6$ circ. & $81.67\%$ $3$-body nonlocal modular wall \\
 Sec.~\ref{subsec:indefinite-elim} (Schur, $6$-qubit) & Lean~4 + Petz & $1$-star, ideal sink & Multi-cell Regge RG, dynamical $\{3,4,3,4\}$ \\
-Thm.~\ref{thm:kerr-echo} (Kerr echoes) & Lean~4 + geod. & $0 \le a_* \le 0.99$ & Microscopic reflectivity $R(\omega)$ from bare $U$ \\
+Thm.~\ref{thm:kerr-echo} (Kerr echoes) & Lean~4 + geod. & $0 \le a_* \le 0.99$ & Microscopic reflectivity $R(\omega)$ from bare unitary evolution \\
 Thms.~\ref{thm:hellings-downs}--\ref{thm:growth-ppn} (GW, growth) & Lean~4 + RK4 & LISA, RSD, PPN & Transition EFT inputs, $S_8$, $m_{\mathrm{ALP}} \sim H_0$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \paragraph{Continuum quantum gravity.}
-Ghost-free curved-overlap induced gravity requires scalar dominance ($N_0 \ge 203$ for $\mathrm{Spin}(10)$ at $\xi = 0$), negative curvature coupling ($\xi < -2.767$), or bare Regge coupling $\kappa_R > 0$. Deriving which sector emerges dynamically beyond one loop and proving a background-independent ultraviolet fixed point remain open.
+Ghost-free curved-overlap induced gravity requires scalar dominance ($N_0 \ge 203$ for $\mathrm{Spin}(10)$ at $\xi = 0$), negative curvature coupling ($\xi < -2.767$ for $\mathrm{SM} + 3\nu_R$), or bare Regge coupling $\kappa_R > 0$. Deriving which sector emerges dynamically beyond one loop and proving a background-independent ultraviolet fixed point remain open.
 
 \paragraph{Unconstrained spin foams.}
 The $\Delta_3$ amplitude in Section~\ref{sec:spinfoams} integrates $4$ of $44$ real degrees of freedom per four-simplex ($12$ boost rapidities plus dynamical $j_{\mathrm{bulk}}$ summation) while fixing coherent spinors $z_{ab} \in \mathbb{C}P^1$, boost axes $\hat{m}_a \in S^2$, $SU(2)$ rotations, and boundary spins to the pure-boost slice. Full $44$-DOF integration and multi-hinge simplicial renormalization remain open.
@@ -36,10 +36,10 @@ The $\Delta_3$ amplitude in Section~\ref{sec:spinfoams} integrates $4$ of $44$ r
 Theorem~\ref{thm:ten-frame} inverts all ten components of $G_{\mu\nu} = 8\pi G_{\mathrm{eff}} T_{\mu\nu}$ algebraically, while Section~\ref{subsec:modular-nonlocality} demonstrates an $81.67\%$ three-body nonlocal modular weight in generic dynamical six-qutrit clusters. Identifying lattice vacuum or equilibrium states whose modular Hamiltonians localize to $\int T_{00}$ with boost-covariant $G_{\mathrm{eff}}$ remains open.
 
 \paragraph{Cosmological parameters.}
-The nine-null-ray system forces $k_\nu \Lambda = 0$ without fixing $\Lambda_{\mathrm{int}}$. A strictly NEC-preserving thawing scalar stays near Planck $\Lambda$CDM ($S_8 = 0.815$--$0.824$), LISA SNR depends on transition parameters $(\alpha_{\mathrm{PT}}, \beta/H_*)$ and galactic confusion noise near $1$--$3\,\mathrm{mHz}$, and $\Delta\beta \approx 0.28^\circ$ birefringence requires an additional ultralight ($m_{\mathrm{ALP}} \sim H_0$, $N_{\mathrm{QCD}} = 0$) pseudoscalar sector.
+The nine-null-ray system forces $k_\nu \Lambda = 0$ without fixing the integration constant $\Lambda$. A strictly NEC-preserving thawing scalar stays near Planck $\Lambda$CDM ($S_8 = 0.815$--$0.824$), LISA SNR depends on effective-field-theory (EFT) transition parameters $(\alpha_{\mathrm{PT}}, \beta/H_*)$ and galactic confusion noise near $1$--$3\,\mathrm{mHz}$, and $\Delta\beta \approx 0.28^\circ$ birefringence requires an additional ultralight ($m_{\mathrm{ALP}} \sim H_0$, $N_{\mathrm{QCD}} = 0$) pseudoscalar sector.
 
 \paragraph{Unitary black-hole evaporation.}
-Both the one-dimensional holonomy-bounce shell ODE and the six-qubit ideal-sink rotated-Petz register isolate structural mechanisms without coupling dynamically to four-dimensional discrete spacetime. Deriving collapse, horizon reflectivity $R(\omega)$, and unitary evaporation directly from bare unitary beats remains open.
+Both the one-dimensional holonomy-bounce shell ODE and the six-qubit ideal-sink rotated-Petz register isolate structural mechanisms without coupling dynamically to four-dimensional discrete spacetime. Deriving collapse, horizon reflectivity $R(\omega)$, and unitary evaporation directly from bare microscopic unitary evolution remains open.
 
 \FloatBarrier
 \paragraph{Acknowledgments.}
