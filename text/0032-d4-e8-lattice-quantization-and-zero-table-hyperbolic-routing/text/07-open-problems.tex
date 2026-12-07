@@ -1,7 +1,7 @@
 \section{Open Problems}
 \label{sec:open-problems}
 
-Table~\ref{tab:scope-map} summarizes the Lean~4 kernel theorems, deterministic audits, and open scope boundaries across Sections~\ref{sec:quantization}--\ref{sec:architectures}.
+Table~\ref{tab:scope-map} maps the Lean~4 theorems, deterministic audits, and open scope boundaries across Sections~\ref{sec:quantization}--\ref{sec:architectures}.
 
 \begin{table}[tb]
 \centering
@@ -23,13 +23,13 @@ Theorem~\ref{thm:arch-foundations} (heaps, bitonic, rank) & Lean~4 + num. & $\ma
 \end{table}
 
 \paragraph{1. Pretrained language-model evaluation and LUT-free $E_8$ unranking.}
-Measuring perplexity across multi-billion-parameter pretrained models, building fast combinatorial shell-unranking decoders for $3$-bit ($16.70\mathrm{M}$) and $4$-bit ($4.16\mathrm{B}$) $E_8$ bitstreams without flat LUTs, and narrowing the $2.22\times$ software speed gap against raw $4$-bit NF4 remain open.
+Measuring perplexity on multi-billion-parameter pretrained models, building fast shell-unranking decoders for $3$- and $4$-bit $E_8$ bitstreams without flat LUTs, and closing the $2.22\times$ software speed gap against raw $4$-bit NF4 remain open.
 
 \paragraph{2. Optical wiring geometry and congestion-aware hyperbolic interconnects.}
-Because $\Omega(N)$ bisection exceeds the $O(N^{2/3})$ separator of $3\mathrm{D}$ space, $G_{640,D_5}$ incurs $11.77\times$ more $3\mathrm{D}$ cable per host than a $3\mathrm{D}$ torus. Evaluating silicon-photonics patch fabrics, transceiver power, and packet queuing across larger torsion-free congruence families of $W(\Gamma_{24})$ remains open.
+Because $\Omega(N)$ bisection exceeds the $O(N^{2/3})$ separator of $3\mathrm{D}$ space, $G_{640,D_5}$ incurs $11.77\times$ more $3\mathrm{D}$ cable per host than a $3\mathrm{D}$ torus. Evaluating optical patch fabrics, transceiver power, and packet queuing across larger congruence families of $W(\Gamma_{24})$ remains open.
 
 \paragraph{3. Cryptanalysis of $\Omega(5, \mathbb{F}_p)$ walks and Minkowski-embedded $\mathbb{Z}[\zeta_9]^k$ Ring-LWE.}
-Simple $\Omega(5, \mathbb{F}_{65521})$ eliminates parity leaks, $3$-cycles, and $4$-cycles, yet resistance to subgroup, lifting, and word-problem attacks remains unproved. Removing the $+0.4652$ lag-$3$ correlation in $\mathbb{Z}[\zeta_9]$ via canonical Minkowski sampling and lifting to post-quantum module ranks over $\mathbb{Z}[\zeta_9]^k$ also remain open.
+Simple $\Omega(5, \mathbb{F}_{65521})$ eliminates parity leaks, $3$-cycles, and $4$-cycles, yet resistance to subgroup and word-problem attacks remains unproved. Removing the $+0.4652$ lag-$3$ correlation in $\mathbb{Z}[\zeta_9]$ via canonical Minkowski sampling at post-quantum module ranks over $\mathbb{Z}[\zeta_9]^k$ also remains open.
 
 \paragraph{4. Dynamic $K_{2,2}$ interaction routing and bare-automaton compilation.}
 Dynamic $\mathrm{CON}$--$\mathrm{DUP}$ rewrites create $K_{2,2}$ $4$-cycles outside any pure tree subgroup $\langle S_6 \rangle$. Compiling general $\mathrm{CF\text{-}SIMD}$ programs and dynamic interaction nets directly down to a local $24$-port reversible cellular automaton on $\{3,4,3,4\}$ remains open.
