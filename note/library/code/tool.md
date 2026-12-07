@@ -10,7 +10,7 @@ Import from `@/code/tool/<file>`.
 |:--- |:--- |:--- |
 | `weyl` | `makeWeyl`, `Weyl`, `weyl`, `weylFill`, `weylCell`, `weylPermutation`, `weylUnitVector`, `weylOrthogonal`, `weylUnitary`, `weylStreamPrime`, `inverseNormal`, `poissonSample`, `sampleEmpiricalFrequencies`, `GOLDEN`, `SILVER` | the Kronecker stream (`next`, `nextInt`, `nextGaussian`), one prime per start, equidistributed in up to 64 dimensions per window and independent across starts, plus golden and silver fills and the helpers built on it |
 | `weyl-point` | `weylPoint`, `weylRates` | random access into the stream: up to 64 jointly equidistributed choices per index (a fill and a sign per site, a product measure over a dock's slots) |
-| `rng` | none in use | the retired seeded generator, kept only until it is deleted by hand; nothing imports it and E-MTH-0015 fails any file that does |
+| `rng` | none in use | legacy retired generator stub (unused, and E-MTH-0015 fails any file that imports it) |
 | `graph` | `makeGraph`, `Graph`, `degree`, `meanDegree`, `toCsr`, `edgesFromCsr`, `csrDistances`, `csrBallNodes`, `largestComponent`, `greedyEdgeColoring`, `withScrambledEmbedding` | graphs, the compact CSR sparse form, BFS and distance helpers, edge colouring |
 | `poset` | `makePosetFromRelation`, `makePosetFromFuture`, `Poset`, `precedes`, `relationCount`, `intervalSize`, `pastMatrix`, `subPoset` | causal sets, built from a precedence test |
 | `bitset` | `makeBitMatrix`, `setBit`, `getBit`, `clearBit`, `popcountRow`, `popcountAnd`, `popcountAndBetween`, `forEachSetBit`, `bitMatrixTransitiveClosure`, `bitMatrixRank`, `ternaryMatrixRank` | dense bit storage for reachability matrices, GF(2) rank, and rank over the field of three elements |
@@ -30,7 +30,7 @@ Import from `@/code/tool/<file>`.
 ## Entry points
 
 ### `makeWeyl({ start })`
-The Kronecker stream. `next()` is a value in `[0, 1)`, `nextInt({ max })` an integer in `[0, max)`, `nextGaussian()` the inverse normal of one value. Draw k is frac(m sqrt(q_j P)), slot j = k mod 64, step m = floor(k / 64) + 1, q_j the j-th prime and P the prime the start owns, in exact 32-bit fixed point, so it is bit-identical on every machine. A start picks which equidistributed sequence is read; it is not a seed. A sampler driven by it is a deterministic dynamics with a quasi-random schedule, not a Markov chain. There is no source of randomness in the library.
+The Kronecker stream. `next()` is a value in `[0, 1)`, `nextInt({ max })` an integer in `[0, max)`, `nextGaussian()` the inverse normal of one value. Draw k is frac(m sqrt(q_j P)), slot j = k mod 64, step m = floor(k / 64) + 1, q_j the j-th prime and P the prime the start owns, in exact 32-bit fixed point, so it is bit-identical on every machine. A start picks which equidistributed sequence is read, not a random seed. A sampler driven by it is a deterministic dynamics with a quasi-random schedule, not a Markov chain. There is no source of randomness in the library.
 
 ### `weylPoint({ start, index, slot })`
 The stream's draw 64 index + slot, without reading the draws before it. Use it where several independent choices are made per site: two `weylCell` values of one key at two beats differ by a fixed shift, so a threshold on one decides the other (test/code/tool/weyl-point shows the empty cells), and two slots of one index do not.

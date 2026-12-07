@@ -9,26 +9,22 @@ attract, repair, capture or select restates theorem 1. Cite this note instead an
 run on what the theorems leave open (the last section but one).
 
 **Scope, first.** Both theorems are proved for a finite box. The model's mesh is the whole
-infinite {3,4,3,4} honeycomb, and its present is an amplitude state (the board's
-decisions). Neither theorem carries over to it as stated: on an infinite set a bijection can map a
+infinite {3,4,3,4} honeycomb, and its present is an amplitude state. Neither theorem carries over to it as stated: on an infinite set a bijection can map a
 set strictly into itself, and what a region can lose is bounded by its surface instead
 ([reversible-lean-and-the-open-mesh.md](reversible-lean-and-the-open-mesh.md), section 5). A
 finite box is still the right setting for every run on a flat or wrapped box, which is every
 run the simulator makes today.
 
-Written 2026-11-12 from the intention and grounding research (section 1
-and the G4 row of section 4). Amended the same day after the advisory board's round 01 to 03
-(objections S-3, S-6, S-12, Q-10, G-8, S2-4, S3-1): the unitary form of theorem 1, the
-mutual-information form of theorem 2, the lean cap's true reach, and growth marked as an
+Written 2026-11-12 for the finite-box baseline, covering the unitary form of theorem 1, the
+mutual-information and quantum forms of theorem 2, the lean cap's true reach, and growth marked as an
 injection outside both theorems.
 
 ## The setting
 
 - **The box.** A finite set X of configurations: a fixed number of docks, each holding
   finitely many tones, roles and link values. No dock is born or removed.
-- **The rule.** One beat is a map f from X to X. The paper's rule is a composition of exact
-  reversible pieces, each run backward piece by piece
-  (`text/0017-the-vibe-theory-model/text/02-the-rule.tex`, lines 4 to 6). So f is a
+- **The rule.** One beat is a map f from X to X. The working rule is a composition of exact
+  reversible pieces, each run backward piece by piece. So f is a
   bijection of X.
 - **With amplitudes.** A state is a finite sum of configurations with weights in the model's
   ring, which depends on the link lift (Z[omega][1/6] or Z[zeta9][1/6], never Z[omega][1/2],
@@ -74,7 +70,7 @@ needs |D| = 1 by point 2. An **attractor** would be a set with a basin larger th
 which point 3 forbids. Every claim above uses only that f is a bijection and X is finite. It
 does not depend on the mesh, the dock or the knit.
 
-**The unitary form** (objections Q-10, S-12). Let U be a unitary on the finite-dimensional
+**The unitary form.** Let U be a unitary on the finite-dimensional
 space spanned by X. Then:
 
 1. U has a discrete spectrum of unit phases, so every state returns as close as one likes to
@@ -125,7 +121,7 @@ safe lower bound, not the tight one.
 3. After the repair S is p for certain, so H(S) = 0 and H(S, E) = H(E after).
 4. So H(E after) = H(E before) + n H3(epsilon). The equality is exact for one beat.
 
-**The general form: mutual information** (objection S-3). The statement above assumes the
+**The general form: mutual information.** The statement above assumes the
 churn is independent of E. Drop that, and the same two steps give, for any classical
 ensemble and any bijective repair that ends with S in p,
 
@@ -135,16 +131,16 @@ So keeping costs what the repairer does not already hold about the error, not th
 whole entropy. The independent case above is I(S : E) = 0
 ([reversible-lean-and-the-open-mesh.md](reversible-lean-and-the-open-mesh.md), section 4).
 
-**The quantum form** (objection S2-4). For a global pure state the mutual information can be
+**The quantum form.** For a global pure state the mutual information can be
 twice the entropy of S, and a global unitary can restore S while the entropy of E falls (del
 Rio, Åberg, Renner, Dahlsten and Vedral, Nature 474, 2011). A cost appears only when the
 repair's reach is limited: it is the conditional entropy of S given the part of E inside the
-repair's light cone. Under the board's decision the present is one pure amplitude state, so
+repair's light cone. When the present is one pure amplitude state,
 this is the form that applies to the model, and the classical theorem holds only for errors
-whose correlations have left the repair's reach. Under the decisions the target also
+whose correlations have left the repair's reach. The target also
 depends on the record branch, since a repair to one fixed p would count a self's own records
 as errors: the cost of keeping a form F is H(F | R, E_R), with R the self's records and E_R
-the part of the rest within reach (objection S3-1, the same section 4).
+the part of the rest within reach (see [reversible-lean-and-the-open-mesh.md](reversible-lean-and-the-open-mesh.md), section 4).
 
 **The consequence for a finite box.** E can hold at most ln |E| nats. A pattern kept by
 repair from a reservoir that starts cold (H(E) near 0), with independent churn, can therefore
@@ -155,13 +151,12 @@ last at most
 After that E is no longer independent of the errors it receives, step 2 fails, and the box is
 back under theorem 1. Unbounded keeping needs a reservoir whose capacity grows without bound
 or is refreshed with known (cold) state each beat. The rate n H3(epsilon) is a natural measure
-of how strongly a pattern is grounded (research 21, G4).
+of how strongly a pattern is grounded.
 
-**Growth is outside both theorems** (objections S-6, G-8). Research 21 named growth (born
-docks written in a known state) as the cold reservoir. As sketched, growth is an injection,
+**Growth is outside both theorems.** Adding born
+docks written in a known state is an injection,
 never run backward, so it is not a bijection of any finite X and neither theorem applies to a
-box that grows. It is not a base thing either: the board's decision removed it, and the mesh is
-the whole infinite honeycomb, on which the rule is a bijection of the states that differ from
+box that grows. On the whole infinite honeycomb, the rule is a bijection of the states that differ from
 a known vacuum on a finite set. Whether that infinite mesh supplies a cold channel is
 conditional, not given. It needs reach (a line mixer), a vacuum that is locally cold and
 stable to lumps, and selective export, and what a region can lose is bounded by its surface
@@ -183,7 +178,7 @@ return is theorem 1, point 1.
 | [E-SLF-0066](../test/experiment/selves/l3-causal-emergence-needs-loss.ts) | the permutation has no degeneracy, so coarse causal power needs information loss | 1 (point 2) |
 | [E-QTM-0084](../test/experiment/quantum/no-amplifier-in-reversible-rule.ts) | the reversible rule does not amplify, and selection needs a metastable attractor | 1 (points 2 and 4) |
 | E-QTM-0043, E-QTM-0154 | selection and a pointer basis come from the environment, never the rule | 1 and 2 |
-| [E-FND-0082](../test/experiment/foundations/permutation-rule-cannot-interfere.ts) | a reversible rule lifted to superpositions is a permutation matrix, weights relabelled exactly | 1 (point 4) |
+| [E-FND-0082](../test/experiment/foundations/permutation-rule-cannot-interfere.ts) | a reversible rule lifted to superpositions is a permutation matrix, weights relabeled exactly | 1 (point 4) |
 | [E-FND-0155](../test/experiment/foundations/coarse-end-state.ts) | the coarse entropy saturates in 4 beats, the fine state recurs exactly | 1 (point 1) |
 | [E-CMP-0018](../test/experiment/computation/landauer-line.ts) | erasing a trit puts exactly ln 3 into the box, and the record returns | 2, equality case |
 

@@ -1,5 +1,7 @@
 # Multi-Link Dobrushin Contraction and Balaban Peierls Bounds on 4D `D₄`
 
+> **Supersession Note:** Subsequent coupled `B₁₇` branch-and-bound certification in [certified-b17-yang-mills-and-witten-schrodinger.md](certified-b17-yang-mills-and-witten-schrodinger.md) (`Vibe.CertifiedB17YangMillsAndWittenSchrodinger`) upgrades the certified strong-coupling Dobrushin ceilings from `B₉` (`0.311` / `0.589`) to `SU(2)` `β_D = 0.317` and `SU(3)` `β_D = 0.601`.
+
 This document records the exact mathematical constructions, Lean `4.35.0` formal proofs, deterministic verification outputs, and explicit open boundaries for three structural components on the four-dimensional `D₄` triangular-plaquette Yang-Mills lattice. Every numerical bound below is reproduced deterministically by `test/verify/d4-multi-link-dobrushin-and-balaban-peierls.ts` (`7/7` fail-closed gates, `7/7` negative-control mutants killed, `~240 ms` wall time, `~175 MB` RSS) and backed by six formal theorems in `code/proof/Vibe/D4MultiLinkDobrushinAndBalabanPeierls.lean`.
 
 ## Conceptual Dependency Graph

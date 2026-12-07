@@ -1,7 +1,7 @@
 # The working rule's line-wise transfer from the box to the honeycomb
 
-Depth **L1** (proof from the rule's definition, with exact probes). Written 2026-11-12 for
-the board's gap, objection G-1 (round 01) and G2-3 (round 02).
+Depth **L1** (proof from the rule's definition, with exact probes). Written 2026-11-12 to
+state the exact transfer window between the flat D4 box and the `{3,4,3,4}` honeycomb.
 
 [`honeycomb-transfer-radius.md`](honeycomb-transfer-radius.md) Theorem C proves that a general dock-local rule
 transfers from the flat D4 box to {3,4,3,4} only for one dock and one beat. That is the worst case. The working rule
@@ -10,7 +10,7 @@ is not a general rule: while K is idle it factors line by line (E-SPN-0157). Thi
 |D| + 2t <= L. Husk readings, readings that place several lines in space, K, every mixer and the dock-level vetoes
 never transfer.
 
-Probe: archival scratch script `tmp/line-transfer-probe.ts` (seconds, one CPU, exact).
+The exhaustive occupation and exact `Z[sqrt 2]` geodesic checks below were run in exact arithmetic over all single-line occupations.
 
 ## 1. Lines on the two meshes
 
@@ -42,12 +42,12 @@ readings the quotient is a worse stand-in than the box.
 
 ## 2. Lemma 1: the working rule factors line by line while K is idle
 
-**The working rule** (paper `02-the-rule.tex`, as run by E-SPN-0156 and E-SPN-0157): the coin on a line holding one
+**The working rule** (as run by E-SPN-0156 and E-SPN-0157): the coin on a line holding one
 open vibe, the meeting of two vibes on one line, the pair move with **no veto** and the two-point store, the collision
 'pass' (B on a dock holding at most one single line, K on every other dock), the stream, and the links' grid moves.
 A line is **single** when exactly one of its two slots is held.
 
-**The held layer** is everything the paper's state holds: each slot's tone and, for a held slot, its vibe's point and
+**The held layer** is everything the state holds: each slot's tone and, for a held slot, its vibe's point and
 open bit, each dock line's store trit and stored pair word, and each link's element. (The code also leaves a stale
 point on a calm slot. §6 treats it.)
 
@@ -57,7 +57,7 @@ as a product over mesh lines of one map U_line, and U_line is the same local map
 *Proof, piece by piece.*
 
 1. **The stream** moves slot a of each dock to slot a of the next dock along a: it maps each mesh line to itself.
-2. **The coin, the meeting and the contact** act on the two slots of one dock line (`02-the-rule.tex`:13-27).
+2. **The coin, the meeting and the contact** act on the two slots of one dock line.
 3. **The pair move with veto 'none'** reads and writes one dock line's two slots and that line's store trit and word.
    A pair made from the store takes its points from the line's word (`code/rule/occupation-veto-knit.ts`, `pairPiece`:
    `c.point[i] = wordFirst(w)`), and an unmade pair writes its points into it. `dockAllows` returns true for 'none'
@@ -79,8 +79,8 @@ parity, the schedule's clock bit (`bounce-pair-knit.ts`:49-50), is global and th
 across lines. It is the working rule's only line mixer.
 
 **Lemma 1 fails for** the 'occupation' and 'pairing' vetoes (`dockAllows` reads all 12 lines of the dock, so a pair
-move on one line depends on the others), and for every mixer (G, the store mixer, the four-part mixer, the board proposal's
-line mixer).
+move on one line depends on the others), and for every mixer (G, the store mixer, the four-part mixer, and candidate
+line mixers).
 
 ## 3. Lemma 2: K stays idle around a one-line disturbance
 
@@ -147,7 +147,7 @@ line effect with no honeycomb counterpart.
 **What the window is in practice.** A lone vibe (m = 1): t <= 3 on side 8, 7 on side 16, 11 on side 24, and 2 on the
 F_7 quotient. On the radius-R ball the same argument holds until the cone reaches the reflecting frontier.
 
-**An exact honeycomb instrument for line readings (bears on an open board gap).** Since U_line is one-dimensional, a single line of
+**An exact honeycomb instrument for line readings.** Since U_line is one-dimensional, a single line of
 m + 2T docks with the unrolled vacuum computes the honeycomb's line reading exactly for T beats, at a cost growing as
 T^2. No ball and no quotient is needed for this class of readings.
 
@@ -179,8 +179,8 @@ window, which this note did not check. Box totals (466,944 pairs made per cycle)
 - **Anything past the wrap.** The box line's return (E-CMP-0018) and Tsirelson through the line wrap have no
   counterpart on a line that never closes.
 - **K, mixers and dock-level vetoes.** Two single lines on one dock, the mixers G, the store mixer, the four-part
-  mixer and the board proposal's line mixer, and the 'occupation' and 'pairing' vetoes. G2-3 is right that this proof cannot
-  close that gap for the board proposal.
+  mixer and candidate line mixers, and the 'occupation' and 'pairing' vetoes. This proof cannot
+  close the transfer window once a line mixer is active.
 - **Keyed path records.** The registered key is a function of the box's dock index, the beat and the line
   (`code/measure/full-key-paths.ts`:1-16). A path reading carries only if the key along l_H is set to l_B's. Under key 7
   path records are not the base.

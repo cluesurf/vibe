@@ -76,7 +76,7 @@ more mesh lines that meet at a dock is outside this, and K can move its support 
 
 This section is not part of the claim above. It is the lemma the mixer screen (part 2) rests on.
 
-Let M be a dock-local mixer placed before the beat (the board's mixer family: G, its lift Gamma(G), the ring mixer at u),
+Let M be a dock-local mixer placed before the beat (the local mixer family: G, its lift Gamma(G), the ring mixer at u),
 and start from a state with every vibe on one mesh line l in the empty vacuum. Let P be the projector onto
 configurations with every vibe on l, Q = 1 - P.
 
@@ -92,7 +92,7 @@ coin, the meetings and the pair move keep each dock line (§2). B with one singl
 lines, so after K the vibes lie on two different lines whenever they did before. Neither reaches "every vibe on l".
 (2) **Across the stream.** A vibe that left l at dock x is on another mesh line m through x after the stream, at a dock
 of m other than x, which is not on l (two lines share one dock). The stream keeps every mesh line, so at the start of
-beat 2 no dock of l holds a vibe off l, and the dock-local part of beat 2 at a dock of l sees only l's vibes; at the end
+beat 2 no dock of l holds a vibe off l, and the dock-local part of beat 2 at a dock of l sees only l's vibes. At the end
 of beat 2 no vibe off l is on l's dock lines. The earliest return is beat 3's dock-local part at x, after the coin has
 turned the vibe on m back. ∎
 

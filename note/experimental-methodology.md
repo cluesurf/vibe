@@ -157,7 +157,7 @@ These are the ways a test lies, and we hunt for them in our OWN work as hard as 
   cheating AT THE TIME it is written, not only later. We grade our own tests as harshly as a stranger's.
 - **The adversarial audit.** A standing protocol re-runs each test under perturbation, traces every boolean,
   checks for a control, and assigns the depth level. A test passes only by surviving the attack. The first full
-  audit (2026-08-31, `audit/2026-08-31-experiment-audit.md`) found 40 of 92 L3 experiments with no substrate,
+  audit (2026-08-31, see [lean-proof-rigor-audit.md](lean-proof-rigor-audit.md) and [verification-discipline.md](verification-discipline.md)) found 40 of 92 L3 experiments with no substrate,
   rule or coin in their import graph, 24 typed constants reaching verdicts, and the committed rule to be a
   classical permutation with no amplitudes (E-FND-0080). Three checks now hold the line: `pnpm check:constants`
   (no literal reaches a verdict), `pnpm check:labels` (a `substrates` label names a mesh the code builds or runs

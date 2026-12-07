@@ -61,6 +61,19 @@ The rendering:
 
 - [code/render](code/render.md), [code/draw](code/draw.md), [code/viz](code/viz.md) scenes, 2D drawing, and figures
 
+Additional source directories under `code/`:
+
+- `code/atlas` MAP-Elites search, registry, and zoo scanners
+- `code/data` physical constants reference tables
+- `code/hardware` hyperbolic qutrit hardware compiler and code slices
+- `code/intelligence` solver, genome, operator, benchmark, and experience modules
+- `code/kernel` JS, WebAssembly, native Rust, and GPU execution kernels
+- `code/multiscale` multiscale refinement, composition, and equivalence checks
+- `code/proof` Lean 4 formal proof modules (`Vibe/`, `Vibe.lean`, `Statements.lean`, `assumption-dag.json`)
+- `code/research` research graph, challenge, prediction, paper, and capsule models
+- `code/verify` mutation testing and RSS memory verification probes
+- `code/visual` interactive visual simulation modules (`six-universes/`)
+
 ## Deep dives (how the engines work inside)
 
 The `api/` guides say WHICH function to call. These deep dives explain HOW each engine works, the algorithm and the idea, the layer under the API.
@@ -85,7 +98,7 @@ The fastest way in is the **model DSL**. The defaults are the committed model.
 ```ts
 import { vibe } from '@/code/model/vibe'
 
-const world = vibe().size(1500).seed(1).build().run(40)
+const world = vibe().size(1500).build().run(40) // default deterministic Kronecker start
 console.log(world.read()) // the emergent structures read off the mesh
 ```
 
@@ -96,23 +109,6 @@ For custom work, the path is **substrate** then **tone-and-rule** (or **operator
 - **Deterministic.** No `Math.random`, no seed, no generator, no hash used as a draw. Use the Kronecker stream `makeWeyl({ start })` or `weylPoint` (see [api/tool](api/tool.md)), `weylCell`, or `fillWillPattern`. Vary the lattice SIZE and enumerate starts.
 - **The `@/` alias.** Every import is absolute through `@/`, which points at the package root. No relative imports across folders, no `.js` extensions, no `/index`.
 - **Finite and exact.** Everything is finite. The base rule is integer arithmetic, so equalities are exact, not tolerant.
-
-## Doc freshness
-
-The `code/` module reference and the deep-dive engine docs were verified against
-the current source in this pass. A few of the older `api/` using-guides have
-known drift to fix:
-
-- `api/draw-and-render.md` references the GPU runner as `code/gpu/...`, but the
-  directory is `code/compute/`, and its render script names (`render-wave.ts`
-  and friends) do not match the actual `code/compute/run-*.ts` files.
-- `api/draw-and-render.md` lists the render validation folders as `533`, `73`,
-  `534`, but the real `code/render/run/` subfolders are `3434`, `534`, `73`
-  (there is no `533`, and `3434` is missing from the doc).
-- `api/measure.md` says "70 files", but `code/measure/` now holds about 155.
-
-When touching those areas, prefer the `code/<dir>.md` reference, which is
-current.
 
 ## See also
 

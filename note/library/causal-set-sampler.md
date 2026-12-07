@@ -239,6 +239,3 @@ mesh is judged against.
   sum over histories, mean recovered dimension.
 - `code/dynamics/action.ts` and `code/dynamics/uniform-sampler.ts`, the
   action and the correct sampler.
-- `note/questions/p2-p6-optimal-path.md` and `p2-dynamics-spec.md`, the
-  design notes behind the uniform measure and the height-ratio
-  discriminant.

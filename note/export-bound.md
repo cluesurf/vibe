@@ -1,22 +1,22 @@
 # How fast a pattern can export its errors through its surface
 
-Depth **L1** (proof, with exact and numeric probes). Written 2026-11-12 for
-the board's gaps, objections G2-2, S2-5, M2-5 (round 02) and G3-2, G3-3, S3-4 (round 03). It makes
-[`reversible-lean-and-the-open-mesh.md`](reversible-lean-and-the-open-mesh.md) §5.3 exact and gives the board proposal
-a falsifier that no long run has to reach.
+Depth **L1** (proof, with exact and numeric probes). Written 2026-11-12 to
+make [`reversible-lean-and-the-open-mesh.md`](reversible-lean-and-the-open-mesh.md) §5.3 exact, bound
+surface export on the flat box and the `{3,4,3,4}` honeycomb, and provide an open-mesh mixer
+falsifier that no long run has to reach.
 
-Probe: [`tmp/export-bound-probe.ts`](../tmp/export-bound-probe.ts) (seconds, one CPU).
+Verified against the archived probe and the active [`code/measure/vacuum-export.ts`](../code/measure/vacuum-export.ts) and [`test/experiment/relativity/vacuum-mixer-export.ts`](../test/experiment/relativity/vacuum-mixer-export.ts) suite.
 
 **The result.** Keeping a pattern costs a per-dock error rate that must stay below a threshold set by how many links
 the errors can leave through. Under the working rule (lines only) the threshold falls as 1/λ with the pattern's length
 along a line, the same on the box and the honeycomb. Under a rule with a dock mixer it never falls below 12.33 crossing
 capacities per dock on the honeycomb, whatever the pattern's size, where on a flat 3d lattice it falls as 1/side. The
-bound is an upper bound on export, so it can only falsify keeping, never show it (S3-4).
+bound is an upper bound on export, so it can only falsify keeping, never show it.
 
 ## 1. The export cap
 
 **Setting.** One beat is a dock-local layer (every piece of the working rule, K, and every mixer proposed so far,
-the board proposal's included, acts inside one dock) followed by the stream, a permutation that moves slot a of each dock to
+including candidate line mixers, acts inside one dock) followed by the stream, a permutation that moves slot a of each dock to
 slot a of the next dock along a. The store trits and words never stream. In the working rule a link holds a fixed
 element and no state. A finite set B of docks has n_c(B) **crossing links**, links with one end in B. Each beat each
 crossing link takes one slot value out of B and brings one in. Let d be the number of states a slot can hold.
@@ -28,8 +28,8 @@ von Neumann entropy (or Shannon entropy for an ensemble of configurations),
 
 So:
 
-1. **Hard cap** (any state, G3-3): B's entropy falls by at most **2 n_c ln d** a beat, since -S(I | B_r) <= S(I) <= n_c ln d.
-2. **Incoming independent of B** (S3-4): it falls by at most **n_c (ln d - s_in)**, where s_in is the entropy per
+1. **Hard cap** (any state): B's entropy falls by at most **2 n_c ln d** a beat, since -S(I | B_r) <= S(I) <= n_c ln d.
+2. **Incoming independent of B**: it falls by at most **n_c (ln d - s_in)**, where s_in is the entropy per
    incoming value. A hot vacuum (s_in near ln d) leaves no margin.
 
 *Proof.* The dock-local layer acts inside B or outside it, so it leaves S(B) unchanged. The stream replaces O by I.
@@ -37,7 +37,7 @@ S(B) = S(B_r O) = S(B_r) + S(O | B_r) and S(B after) = S(B_r I) = S(B_r) + S(I |
 <= n_c ln d. Araki-Lieb gives S(I | B_r) >= -S(I), and when I is independent of B_r, S(I | B_r) = S(I). ∎
 
 **The slot alphabet.** A working-rule slot is calm or holds a love or a fear with a point (9) and an open bit (2), so
-d = 1 + 2 * 9 * 2 = 37 (ln d = 3.61). The tone alone, what the husk reads, has d = 3. The board proposal's link states add a
+d = 1 + 2 * 9 * 2 = 37 (ln d = 3.61). The tone alone, what the husk reads, has d = 3. Dynamic link states add a
 channel of their own per crossing link.
 
 ## 2. The keeping threshold
@@ -62,8 +62,8 @@ With the hard cap, C(X) <= 2 n_c(X) ln d. A pattern above threshold survives at 
 
 *Proof.* Theorem 1 summed over T beats, with the churn's increase added each beat, and S(X) <= |X| ln d_dock. ∎
 
-Under the board proposals the churn is the pattern's coupling to whatever lies beyond the repair's reach, read in a
-short run as the pattern region's coarse entropy production with repair off (note 1 §4, the conditional form). That
+Under a pure amplitude present, the churn is the pattern's coupling to whatever lies beyond the repair's reach, read in a
+short run as the pattern region's coarse entropy production with repair off (the conditional form). That
 identification is argued, not proved.
 
 ### The three thresholds
@@ -77,8 +77,7 @@ links only, whatever the mesh. Taking X as the segment,
     eta*(F) = 2 Delta / λ_max,
 
 with λ_max the pattern's longest run along one line. It falls as 1/λ, and it is the same on the box and the
-honeycomb, since a line is one-dimensional on both. **The Cheeger constant never enters** (S3-4's reason, stated
-exactly). The total capacity is not the issue: n_c(F) = 2 times the number of segments, the same count as with a
+honeycomb, since a line is one-dimensional on both. **The Cheeger constant never enters.** The total capacity is not the issue: n_c(F) = 2 times the number of segments, the same count as with a
 mixer. The issue is that each segment can export only its own errors.
 
 **A rule with a dock mixer, on the honeycomb.** A mixer lets an error reach any crossing link of any region it is in.
@@ -111,7 +110,7 @@ shell and the links leaving the ball of radius R number E_R = 24 N_R - E_(R-1). 
 The sampled minimum of L is 8 ln 7 + 3 ln 9 = 22.159, at a root direction (200,000 directions and descent), which would
 give h >= 12.57. The certified bound is 12.33.
 
-**What physics reads, under the board proposal (G3-2).** A conserved quantity kept dock by dock (charge, line tone) changes
+**What physics reads on the cusp layer.** A conserved quantity kept dock by dock (charge, line tone) changes
 a column sum only through links that join two columns: a link inside a column keeps the column's sum, and the
 dock-local layer keeps each dock's. So a husk-visible error, which is charge that must be moved and cannot be erased,
 leaves a set A of columns only through its lateral links, at most q_max per crossing slot a beat. Over a cube of side
@@ -130,14 +129,13 @@ errors whose column sum is zero, which key 1 calls experience, not physics.
 | working rule, K idle | 2 Delta per line segment | 2 Delta / λ_max | falls as 1/λ, either mesh |
 | dock mixer, honeycomb | Delta per crossing link | between 12.33 Delta and n_c(F) Delta over the size of F, about 21.5 Delta for a ball | never below 12.33 Delta |
 | dock mixer, flat 3d lattice | Delta per crossing link | about 6 Delta / a for a cube of side a | falls as 1/a |
-| husk-visible charge under 005 | q_max per lateral slot | about q_max m_D 6 / a | falls as 1/a |
+| husk-visible charge on the cusp | q_max per lateral slot | about q_max m_D 6 / a | falls as 1/a |
 
 Every Delta is at most ln d, and at most 2 ln d when the incoming values may be correlated with the region.
 
 ## 3. The one-vibe spectrum
 
-S2-5 asked for the bound from the one-vibe spectrum. S3-4 is right that the hard cap is the slot count per link
-(Theorem 1). The spectrum says how fast an error **leaves**, not how much can leave.
+The hard cap comes from the slot count per link (Theorem 1), while the one-vibe spectrum bounds return rates. The spectrum says how fast an error **leaves**, not how much can leave.
 
 - **Lines only.** A lone vibe's walk is the coined walk on its line, top speed 1/2 (E-QTM-0157), and its dephased twin
   is a random walk on Z, whose return probability falls only as t^-1/2. No exponential escape.
@@ -149,7 +147,7 @@ S2-5 asked for the bound from the one-vibe spectrum. S3-4 is right that the hard
 which gives h >= 7.98, weaker than Theorem 3's 12.33. The majorant is checked on a grid
   of 1,000 points, not certified.
 
-## 4. The falsifier for the board proposal
+## 4. The mixer falsifier
 
 Each input is read without a long run:
 
@@ -159,7 +157,7 @@ Each input is read without a long run:
    carries from the box by [`line-transfer.md`](line-transfer.md) for the working vacuum),
 4. eta, the pattern's coarse entropy production per dock per beat with repair off, over a few beats.
 
-**Verdict.** If eta > eta*(F) for the rule in force, 003's keeping fails for that pattern, and the pattern lasts at
+**Verdict.** If eta > eta*(F) for the rule in force, keeping fails for that pattern, and the pattern lasts at
 most the Theorem 2 time. If eta <= eta*(F), nothing is shown.
 
 **What already follows.** Under the working rule every kept pattern lives on lines, and its threshold falls as 1/λ on
@@ -178,7 +176,7 @@ pure present. The spectral radius bound (majorant grid-checked). The sampled min
 
 **Landed (2026-11-24, `E-RLT-0122`, pass):**
 
-- **E1 (`V1` under `F-G` and `ODD`)**: `V1` (the empty mesh, `E-RLT-0121`) is an exact fixed point of `F-G`, `ODD`, and the working rule on both coin placements (`R = 2` and `R = 3` exact balls, 0 branches split, 0 occupied slots). Every incoming slot outside a finite lump's light cone is deterministically calm (`s_in = 0` exact, 0 exceptions), giving `Delta = ln 37 = 3.610918` (slot) and `ln 3 = 1.098612` (tone), and a honeycomb Cheeger export floor `h * Delta >= 12.33 * ln 37 = 44.5226` nats/dock/beat. The two board proposals share one vacuum `V1` (that gap is closed).
+- **E1 (`V1` under `F-G` and `ODD`)**: `V1` (the empty mesh, `E-RLT-0121`) is an exact fixed point of `F-G`, `ODD`, and the working rule on both coin placements (`R = 2` and `R = 3` exact balls, 0 branches split, 0 occupied slots). Every incoming slot outside a finite lump's light cone is deterministically calm (`s_in = 0` exact, 0 exceptions), giving `Delta = ln 37 = 3.610918` (slot) and `ln 3 = 1.098612` (tone), and a honeycomb Cheeger export floor `h * Delta >= 12.33 * ln 37 = 44.5226` nats/dock/beat. Both mixer families share one vacuum `V1`.
 - **E2 (`m_D` on `buildExactCusp`, period 2, floors 1 to 3)**: Symmetric across all 6 cubic neighbors of the base cusp column, lateral links between adjacent columns obey `m_D = 10, 50, 250` (`= 2 * 5^D`) against column docks `19, 349, 6383` (`m_D / colDocks = 0.5263, 0.1433, 0.0392`, decaying as `(5 / 18.28)^D`).
 
 **Still open:**
