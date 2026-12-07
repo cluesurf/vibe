@@ -23,7 +23,7 @@ Together $H_3, S_3, X_3, Z_3$ generate the $216$-element projective single-qutri
 
 \begin{theorem}[Clifford Separation and Zero-Ancilla Toffoli]
 \label{thm:ch13-clifford-ccz}
-Over $\mathbb{Z}[\zeta_9][1/3]$ (\code{Vibe.CyclotomicQutritUniversalGatesAndSurgery}~\cite{pollard2026repo}):
+Over $\mathbb{Z}[\zeta_9][1/3]$ (\code{Vibe.\allowbreak Cyclotomic\allowbreak Qutrit\allowbreak Universal\allowbreak Gates\allowbreak AndSurgery}~\cite{pollard2026repo}):
 \begin{enumerate}
 \item $T_3 \in \mathrm{SU}(3, \mathbb{Z}[\zeta_9])$ has exact order $9$ with $T_3^3 = Z_3$ and lies strictly in $\mathcal{C}_3 \setminus \mathcal{C}_2$: $\tilde{C}_T := T_3 X_3 T_3^\dagger = \zeta_9 X_3 Z_3^2 S_3^2 \in \mathcal{C}_2$, while the Pauli invariant $M_{10} M_{02} = M_{21}^2$ fails on $\tilde{C}_T$ ($\zeta_9^2 \neq \zeta_9^2 \omega$).
 \item Preparing the magic state $|M_T\rangle = T_3|+_3\rangle$ on ancilla $A$, applying $\mathrm{SUM}_3^2(D \to A)$, and measuring $Z_A$ with outcome $m \in \{0, 1, 2\}$ teleports $T_3$ onto $D$ via diagonal Clifford corrections $C_0 = I$, $C_1 = Z_3 S_3$, and $C_2 = S_3^2$.

@@ -213,7 +213,7 @@ Local hidden-variable models assigning $\pm 1$ outcomes obey $|a_0 b_0 + a_0 b_1
 
 \begin{theorem}[Garg--Mermin and Eberhard Detection Thresholds]
 \label{thm:bell-thresholds}
-Over $\mathbb{R}$, for symmetric arrival efficiency $\eta \in [0, 1]$ (certified in \code{Vibe.BellVacuumAtomic}, \code{Vibe.Toric4DMemoryAndDynamicalLinkBell}, and \code{Vibe.CanonicalLinkRuleAndAutonomousBell}):
+Over $\mathbb{R}$, for any symmetric per-arm arrival efficiency $\eta \in [0, 1]$:
 \begin{enumerate}
 \item On a maximally entangled state, the unconditioned Garg--Mermin CHSH value
 \begin{equation}
@@ -232,7 +232,7 @@ strictly exceeds $2$ iff $\eta > 2(1 + r)/(3 + r)$, achievable for some $r > 0$ 
 \end{theorem}
 
 \begin{proof}
-Factoring $S_{\mathrm{GM}}(\eta) - 2 = 2\eta((1 + \sqrt{2})\eta - 2)$ proves part~(1). In~\eqref{eq:eberhard}, $4\eta r^2/(1 + r^2) > 0$ forces $\eta(3 + r) > 2(1 + r)$, whose infimum over $r > 0$ is $2/3$. Comparing $1/(2D)$ and $1/24$ against $2/3$ yields part~(3).
+Factoring $S_{\mathrm{GM}}(\eta) - 2 = 2\eta((1 + \sqrt{2})\eta - 2)$ proves part~(1). In~\eqref{eq:eberhard}, $4\eta r^2/(1 + r^2) > 0$ forces $\eta(3 + r) > 2(1 + r)$, whose infimum over $r > 0$ is $2/3$. Comparing $1/(2D)$ and $1/24$ against $2/3$ yields part~(3). All three inequalities are certified in \code{Vibe.BellVacuumAtomic}, \code{Vibe.Toric4DMemoryAndDynamicalLinkBell}, and \code{Vibe.CanonicalLinkRuleAndAutonomousBell}.
 \end{proof}
 
 \begin{table}[tb]

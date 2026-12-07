@@ -281,21 +281,21 @@ V & Local only & Block & Broken (ABL) & Exact & Local $U^{-1}$ & Ruled out (para
   \begin{scope}[shift={(0,0)}]
     \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 3.40) {(a) Open hyperbolic scratch-wake sink};
 
-    \node[hbox, minimum width=1.80cm] (prev) at (1.15, 2.50) {Preview\\$U_{\mathrm{prevL/R}}$};
-    \node[hbox, minimum width=1.80cm] (cmp)  at (3.80, 2.50) {$C$-odd eval\\$U_{\mathrm{cmp}}$};
-    \node[hbox, minimum width=1.80cm] (act)  at (6.45, 2.50) {Route / Act\\$U_{\mathrm{route}}$};
-    \node[sbox, minimum width=2.55cm] (exp)  at (4.70, 1.32) {Reversible export $U_{\mathrm{export}}$};
+    \node[hbox, minimum width=1.75cm] (prev) at (1.35, 2.52) {Preview\\$U_{\mathrm{prevL/R}}$};
+    \node[hbox, minimum width=1.75cm] (cmp)  at (3.90, 2.52) {$C$-odd eval\\$U_{\mathrm{cmp}}$};
+    \node[hbox, minimum width=1.75cm] (act)  at (6.45, 2.52) {Route / Act\\$U_{\mathrm{route}}$};
+    \node[sbox, minimum width=2.25cm] (exp)  at (4.35, 1.32) {Reversible export\\$U_{\mathrm{export}}$};
 
     \draw[->, thick, twViolet] (prev) -- (cmp);
     \draw[->, thick, twViolet] (cmp) -- (act);
     \draw[->, thick, twZinc]   (act.south) |- (exp.east);
     \draw[->, thick, twEmerald] (exp.west) -| (prev.south);
-    \node[font=\scriptsize, text=twEmerald, anchor=north] at (2.25, 1.24) {fresh $(0,0,0)$};
+    \node[font=\scriptsize, text=twEmerald, anchor=north] at (1.85, 1.24) {fresh $(0,0,0)$};
 
     \node[sbox, minimum width=7.25cm] (sink) at (3.75, 0.16)
       {Radial shells $|\partial B_D| \ge 18^D$, backflow $q_{\mathrm{hot}} \le 18^{-D}$};
     \draw[->, thick, twEmerald] (exp.south) -- node[right, font=\scriptsize, text=twEmerald] {scratch wake} (sink.north -| exp.south);
-    \draw[->, dashed, twZinc] (0.28, 0.48) -- (0.28, 1.98) node[pos=0.52, right, font=\scriptsize, text=twZinc] {$\le 18^{-D}$};
+    \draw[->, dashed, twZinc] (0.85, 0.48) -- (0.85, 1.98) node[pos=0.52, left, font=\scriptsize, text=twZinc] {$\le 18^{-D}$};
 
     \node[font=\scriptsize, text=twEmerald, align=center] at (3.75, -0.46)
       {Open: $\langle V \rangle \to +1.00$, $p_L < p$ \quad vs \quad Box: $M(9) \le 0$};
