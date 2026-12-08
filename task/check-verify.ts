@@ -299,6 +299,19 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/multi-plaquette-gauge-and-chiral-mirrors.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/hyperbolic-qldpc-scaling-and-vaidya-horizon.ts', strictStandalone: true },
   { group: 'universality', relPath: 'test/verify/hyperbolic-interaction-net-engine.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/associative-hyperbolic-interaction-net.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/chained-hyperbolic-associative-memory.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/linked-qca-persistent-carrier.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/unitary-local-lorentz-balancing.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/curved-momentum-d4-rg-and-chiral-mirrors.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/backreacting-horizon-and-systolic-qldpc.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/hyperbolic-vector-index-and-tribank-filter.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/coxeter-tree-crdt-and-overlay-dht.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/reversible-bijective-db-and-asclog.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/isotropic-rollback-wave-engine.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/bulk-husk-navigation.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/dynamical-entanglement-and-er-epr.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/fault-tolerant-hyperbolic-qutrit-computer.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

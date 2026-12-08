@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1420
+const MIN_HEADLINE_THEOREM_COUNT = 1485
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1687,6 +1687,84 @@ const REQUIRED_THEOREMS = [
   'thm_rin_reversible_wake_bijection_and_multistep_rewind',
   'thm_rin_qutrit_zx_spider_algebra_over_ninth',
   'thm_rin_optimal_beta_duplication_and_lockfree_wave_equivalence',
+  // Vibe.AssociativeHyperbolicInteractionNet (5 headline)
+  'thm_ahin_associative_hashcons_congruence_soundness',
+  'thm_ahin_dynamic_cone_rebalance_zero_collision',
+  'thm_ahin_qutrit_zx_phase_gadget_optimizer_exact',
+  'thm_ahin_bennett_pebbling_wake_reclamation_bijective',
+  'thm_ahin_local_24port_combinator_packet_reversibility',
+  // Vibe.ChainedHyperbolicAssociativeMemory (5 headline)
+  'thm_cham_chained_record_injectivity_and_b4_capacity',
+  'thm_cham_tropical_lorentz_voronoi_separation_and_descent',
+  'thm_cham_hetero_associative_sequence_uniqueness_and_context_split',
+  'thm_cham_b5_hyperbolic_volume_dominance_over_d4',
+  'thm_cham_bennett_chained_cam_vs_unitary_no_attractor',
+  // Vibe.LinkedQCAPersistentCarrier (5 headline)
+  'thm_lqpc_gauss_invariant_confining_carrier_unitarity',
+  'thm_lqpc_confining_gap_prevents_ballistic_dilution',
+  'thm_lqpc_c_odd_cycle_mean_nonvanishing_and_c_even_zero',
+  'thm_lqpc_wilson_memory_counterfactual_separation',
+  'thm_lqpc_zero_link_bare_u_obstruction_preserved',
+  // Vibe.UnitaryLocalLorentzBalancing (5 headline)
+  'thm_ullb_unitary_12frame_register_bijection_and_exact_epoch_cancel',
+  'thm_ullb_asynchronous_offset_invariance_across_docks',
+  'thm_ullb_partial_epoch_o_inv_t_envelope_bound',
+  'thm_ullb_static_rate_bias_nonvanishing_floor',
+  'thm_ullb_fixed_clock_vs_unitary_cycle_separation',
+  // Vibe.CurvedMomentumD4RGAndChiralMirrors (5 headline)
+  'thm_cmrg_outward_interval_coercivity_certificate_sound',
+  'thm_cmrg_nonabelian_gauge_covariance_preserves_spectrum',
+  'thm_cmrg_unfixed_gauge_zero_mode_obstruction',
+  'thm_cmrg_ginsparg_wilson_chiral_zero_mode_and_wall_decay',
+  'thm_cmrg_smg_bilinear_vanishing_vs_golterman_shamir_control',
+  // Vibe.BackreactingHorizonAndSystolicQLDPC (5 headline)
+  'thm_bhsq_hayward_backreaction_monotone_and_extremal_regular',
+  'thm_bhsq_unitary_page_turnover_and_subadditivity_bound',
+  'thm_bhsq_curved_overlap_spin10_effective_sign_dichotomy',
+  'thm_bhsq_gf3_chain_complex_exactness_and_metacheck_sound',
+  'thm_bhsq_exhaustive_low_weight_logical_exclusion_certificate',
+  // Vibe.HyperbolicVectorIndexAndTriBankFilter (5 headline)
+  'thm_hvit_e8_membership_and_voronoi_bound',
+  'thm_hvit_tribank_48bit_packing_injective_and_zero_fn',
+  'thm_hvit_tribank_o1_lca_upper_bound_sound',
+  'thm_hvit_ternary_5trit_byte_packing_and_mulfree_dot',
+  'thm_hvit_deterministic_hyperbolic_routing_loop_free',
+  // Vibe.CoxeterTreeCRDTAndOverlayDHT (5 headline)
+  'thm_ccrdt_join_semilattice_comm_assoc_idem',
+  'thm_ccrdt_cycle_free_concurrent_move_invariant',
+  'thm_ccrdt_incomparable_graft_zero_move_commute',
+  'thm_cdht_commuting_square_detour_preserves_endpoint',
+  'thm_cdht_zero_table_routing_terminates_and_log_diameter',
+  // Vibe.ReversibleBijectiveDBAndAscLog (5 headline)
+  'thm_rbda_asclog_multiview_completeness_and_index_ratio',
+  'thm_rbda_datalog_monotone_fixpoint_termination',
+  'thm_rbda_wakedb_sum3_tx_bijection_and_arbitrary_scrub',
+  'thm_rbda_bijective_fsm_automatic_saga_rollback',
+  'thm_rbda_congruence_closure_preserves_relational_denotation',
+  // Vibe.IsotropicRollbackWaveEngine (5 headline)
+  'thm_irwe_lifting_verlet_step_exact_bijection',
+  'thm_irwe_multistep_zero_snapshot_rollback_exact',
+  'thm_irwe_late_input_rollback_matches_authoritative',
+  'thm_irwe_d4_fourth_moment_isotropy_cancels_oa2',
+  'thm_irwe_lossy_bitshift_non_invertible_control',
+  // Vibe.BulkHuskNavigation (5 headline)
+  'thm_bhn_dive_traverse_surface_shortcut_and_focusing_cost',
+  'thm_bhn_commuting_square_slipstream_exact_bypass',
+  'thm_bhn_reversible_bulk_lookahead_and_wake_rudder_bijection',
+  'thm_bhn_bulk_depth_warp_shadow_monotone',
+  'thm_bhn_strict_one_hop_locality_and_partial_trace_no_signaling',
+  // Vibe.DynamicalEntanglementAndEREPR (5 headline)
+  'thm_deer_partial_trace_no_signaling_exact',
+  'thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall',
+  'thm_deer_exact_cyclotomic_qutrit_teleportation_and_swap',
+  'thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy',
+  'thm_deer_hyperbolic_bulk_chord_log_vs_husk_linear',
+  // Vibe.FaultTolerantHyperbolicQutritComputer (5 headline)
+  'thm_ftq_golay11_distillation_beats_bare',
+  'thm_ftq_ame43_all_bipartitions_bijective',
+  'thm_ftq_quantum_switch_noncommutative_witness',
+  'thm_ftq_qasc_reversible_comparator_bijection',
+  'thm_ftq_single_shot_spacetime_advantage',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

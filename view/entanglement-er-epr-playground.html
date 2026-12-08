@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dynamical Entanglement and ER = EPR Bulk-Chord Playground</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-deep: #1f1f23;
+      --border: #3f3f46;
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      grid-template-rows: 54px 1fr;
+      width: 100vw;
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / 3;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+    }
+    .tag {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel-deep);
+      color: var(--muted);
+    }
+    .tag-emerald { color: #34d399; border-color: #065f46; background: #064e3b; }
+    .tag-rose { color: #fda4af; border-color: #881337; background: #4c0519; }
+    .tag-violet { color: #c4b5fd; border-color: #4c1d95; background: #2e1065; }
+    .main-stage {
+      grid-column: 1;
+      grid-row: 2;
+      display: grid;
+      grid-template-rows: 1fr 220px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-bottom: 1px solid var(--border);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .plots-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      height: 220px;
+      background: var(--panel-deep);
+    }
+    .plot-pane {
+      position: relative;
+      border-right: 1px solid var(--border);
+      padding: 8px 12px 6px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+    .plot-pane:last-child { border-right: none; }
+    .pane-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .plot-canvas-wrap {
+      flex: 1;
+      position: relative;
+      min-height: 0;
+    }
+    aside {
+      grid-column: 2;
+      grid-row: 2;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .section {
+      background: var(--panel-deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .btn-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    button {
+      appearance: none;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: #71717a; }
+    button.active {
+      background: #2e1065;
+      border-color: var(--violet);
+      color: #ede9fe;
+    }
+    button.active-emerald {
+      background: #064e3b;
+      border-color: var(--emerald);
+      color: #d1fae5;
+    }
+    button.active-rose {
+      background: #4c0519;
+      border-color: var(--rose);
+      color: #ffe4e6;
+    }
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--violet);
+      cursor: pointer;
+    }
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 9px;
+    }
+    .metric-k {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .metric-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .v-emerald { color: #34d399; }
+    .v-rose { color: #fb7185; }
+    .v-violet { color: #c4b5fd; }
+    .v-blue { color: #60a5fa; }
+    .bob-gauge {
+      background: var(--bg);
+      border: 1px solid #065f46;
+      border-radius: 4px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .bob-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .note-text {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .outcomes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+    .outcomes-grid button {
+      padding: 5px 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="title-group">
+        <span>Dynamical Entanglement and ER = EPR Bulk Chords</span>
+        <span id="regimeBadge" class="tag tag-emerald">Guided Flux-Tube</span>
+        <span class="tag tag-violet">Exact Z[zeta_9][1/6]</span>
+      </div>
+      <div class="title-group">
+        <span class="tag">1-Hop c = 1 Light Cone</span>
+        <span id="noSigBadge" class="tag tag-emerald">Bob rho_B Drift = 0.000000</span>
+      </div>
+    </header>
+
+    <div class="main-stage">
+      <div class="canvas-box">
+        <canvas id="bulkCanvas"></canvas>
+      </div>
+      <div class="plots-row">
+        <div class="plot-pane">
+          <div class="pane-label">
+            <span>CHSH S(theta_A) and CGLMP_3 vs Classical Ceiling 2.000</span>
+            <span id="curveReadout" style="font-family: ui-monospace, monospace; color: #c4b5fd;">S = 2.730</span>
+          </div>
+          <div class="plot-canvas-wrap">
+            <canvas id="curveCanvas"></canvas>
+          </div>
+        </div>
+        <div class="plot-pane">
+          <div class="pane-label">
+            <span>Bob Local Reduced Matrix rho_B Under Alice Rotation</span>
+            <span id="bobReadout" style="font-family: ui-monospace, monospace; color: #34d399;">Delta = 0.000000</span>
+          </div>
+          <div class="plot-canvas-wrap">
+            <canvas id="bobCanvas"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="section">
+        <div class="section-title">Transport Regime</div>
+        <div class="btn-row">
+          <button id="btnGuided" class="active-emerald">Guided U_*</button>
+          <button id="btnDiluted">Bare 1/24</button>
+          <button id="btnDephased">Dephased</button>
+        </div>
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="metric-k">Arrival eta</div>
+            <div id="mEta" class="metric-v v-emerald">0.9834</div>
+          </div>
+          <div class="metric">
+            <div class="metric-k">Visibility V</div>
+            <div id="mVis" class="metric-v v-emerald">0.9954</div>
+          </div>
+          <div class="metric">
+            <div class="metric-k">CHSH S_ZX</div>
+            <div id="mChsh" class="metric-v v-emerald">2.7302</div>
+          </div>
+          <div class="metric">
+            <div class="metric-k">Eberhard J</div>
+            <div id="mEb" class="metric-v v-emerald">+0.0457</div>
+          </div>
+          <div class="metric">
+            <div class="metric-k">CGLMP_3 (Max)</div>
+            <div id="mCglmp" class="metric-v v-violet">2.7591</div>
+          </div>
+          <div class="metric">
+            <div class="metric-k">CGLMP_3 (Tilt)</div>
+            <div id="mCglmpTilt" class="metric-v v-violet">2.8016</div>
+          </div>
+        </div>
+        <div id="regimeNote" class="note-text">
+          Confining link-bearing waveguide preserves arrival efficiency above 0.98 across multi-hop 4D D_4 separation while obeying strict c = 1 transport.
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Alice Local Analyzer Angle</div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Polarizer angle theta_A</span>
+            <span id="thetaLabel" style="font-family: ui-monospace, monospace;">45 deg</span>
+          </div>
+          <input id="thetaSlider" type="range" min="0" max="360" step="1" value="45" />
+        </div>
+        <div class="bob-gauge">
+          <div class="bob-row"><span>Tr_A((U_A x I) rho (U_A^dag x I))</span><span class="v-emerald">I_2 / 2</span></div>
+          <div class="bob-row"><span>Bob eigenvalues</span><span id="bobEig" class="v-emerald">0.500000, 0.500000</span></div>
+          <div class="bob-row"><span>||rho_B(theta_A) - rho_B(0)||_F</span><span id="bobDrift" class="v-emerald">0.000000</span></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">ER = EPR Swapping and Delayed Choice</div>
+        <div class="btn-row-2">
+          <button id="btnSwapTrigger">Trigger (C,D) Swap</button>
+          <button id="btnUncond">Unconditional View</button>
+        </div>
+        <div class="btn-row-2">
+          <button id="btnOrderAB" class="active">(A,B) First</button>
+          <button id="btnOrderCD">(C,D) First</button>
+        </div>
+        <div class="outcomes-grid" id="outcomeButtons"></div>
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="metric-k">Branch State</div>
+            <div id="mSwapState" class="metric-v v-violet">|Psi_0,0&gt;</div>
+          </div>
+          <div class="metric">
+            <div class="metric-k">Branch CGLMP_3</div>
+            <div id="mSwapCglmp" class="metric-v v-emerald">2.8729</div>
+          </div>
+          <div class="metric">
+            <div class="metric-k">Order Table Diff</div>
+            <div id="mOrderDiff" class="metric-v v-blue">0.000000</div>
+          </div>
+          <div class="metric">
+            <div class="metric-k">Uncond I(A:B)</div>
+            <div id="mUncondI" class="metric-v v-blue">0.000000</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Hyperbolic Bulk Chord Geometry</div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <span>Husk separation R = 2k</span>
+            <span id="huskRLabel" style="font-family: ui-monospace, monospace;">R = 32 (k = 16)</span>
+          </div>
+          <input id="huskRSlider" type="range" min="1" max="7" step="1" value="4" />
+        </div>
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="metric-k">Bulk Chord d_H</div>
+            <div id="mChordDist" class="metric-v v-violet">8.3183</div>
+          </div>
+          <div class="metric">
+            <div class="metric-k">R / d_H Ratio</div>
+            <div id="mChordRatio" class="metric-v v-emerald">3.847x</div>
+          </div>
+        </div>
+        <div id="orbitLabel" class="note-text" style="font-family: ui-monospace, monospace;">
+          T^16 c_0 = (2048, 64, 0, 0, 2049), -B = 2049
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var SQRT2 = Math.SQRT2;
+      var SQRT3 = Math.sqrt(3);
+      var CGLMP_MAX_ENT = (12 + 8 * SQRT3) / 9;
+      var CGLMP_TILT_MAX = 1 + Math.sqrt(11 / 3);
+      var D_CELL = Math.acosh(3);
+
+      var REGIMES = {
+        guided: {
+          label: 'Guided Flux-Tube',
+          badgeClass: 'tag tag-emerald',
+          eta: 0.983429,
+          vis: 0.995396,
+          chshZX: 2.730171,
+          chshXY: 2.723302,
+          ebJ: 0.045681,
+          cglmpMax: 2.759135,
+          cglmpTilt: 2.801629,
+          clears: true,
+          note: 'Confining link-bearing waveguide preserves arrival efficiency above 0.98 across multi-hop 4D D_4 separation while obeying strict c = 1 transport.'
+        },
+        diluted: {
+          label: 'Bare 1/24 Dilution',
+          badgeClass: 'tag tag-rose',
+          eta: 1 / 24,
+          vis: 1.0,
+          chshZX: 1.841716,
+          chshXY: 1.841716,
+          ebJ: -0.004636,
+          cglmpMax: 1.841789,
+          cglmpTilt: 1.841866,
+          clears: false,
+          note: 'Unmodified 0-link bare U distributes uncollimated emission across 24 ports (eta = 1/24). Both CHSH (1.842) and Eberhard J fail below classical bounds.'
+        },
+        dephased: {
+          label: 'Dephased V = 0.25',
+          badgeClass: 'tag tag-rose',
+          eta: 0.983429,
+          vis: 0.248849,
+          chshZX: 1.709139,
+          chshXY: 0.681237,
+          ebJ: -0.036987,
+          cglmpMax: 0.690190,
+          cglmpTilt: 0.700782,
+          clears: false,
+          note: 'High arrival efficiency alone cannot violate Bell inequalities. Dephasing off-diagonal coherence to V = 0.25 drops CHSH and CGLMP_3 below 2.000.'
+        }
+      };
+
+      var state = {
+        regime: 'guided',
+        thetaDeg: 45,
+        swapped: true,
+        swapM: 0,
+        swapN: 0,
+        order: 'AB_FIRST',
+        kExp: 4,
+        phaseTick: 0
+      };
+
+      // Exact partial-trace calculation Tr_A((U_A(theta) x I) rho_singlet (U_A^dag(theta) x I))
+      function computeBobReduced(thetaRad) {
+        var c = Math.cos(thetaRad * 0.5);
+        var s = Math.sin(thetaRad * 0.5);
+        // Singlet |Psi-> = (|01> - |10>)/sqrt(2), rho4 entries nonzero on {1,2}:
+        // rho[1][1]=0.5, rho[1][2]=-0.5, rho[2][1]=-0.5, rho[2][2]=0.5
+        var u = [
+          [c, -s],
+          [s, c]
+        ];
+        var rho4 = [
+          [0, 0, 0, 0],
+          [0, 0.5, -0.5, 0],
+          [0, -0.5, 0.5, 0],
+          [0, 0, 0, 0]
+        ];
+        var bob = [
+          [0, 0],
+          [0, 0]
+        ];
+        for (var b1 = 0; b1 < 2; b1++) {
+          for (var b2 = 0; b2 < 2; b2++) {
+            var acc = 0;
+            for (var a = 0; a < 2; a++) {
+              for (var a1 = 0; a1 < 2; a1++) {
+                for (var a2 = 0; a2 < 2; a2++) {
+                  acc += u[a][a1] * rho4[a1 * 2 + b1][a2 * 2 + b2] * u[a][a2];
+                }
+              }
+            }
+            bob[b1][b2] = acc;
+          }
+        }
+        var d00 = bob[0][0] - 0.5;
+        var d01 = bob[0][1];
+        var d10 = bob[1][0];
+        var d11 = bob[1][1] - 0.5;
+        var drift = Math.sqrt(d00 * d00 + d01 * d01 + d10 * d10 + d11 * d11);
+        return { bob: bob, drift: drift };
+      }
+
+      // CHSH S as a function of Alice's angle offset theta_A (peaks at theta_A = 45 deg)
+      function chshCurveAt(thetaRad, eta, vis) {
+        var b0 = Math.PI / 4;
+        var b1 = -Math.PI / 4;
+        var a0 = thetaRad - Math.PI / 4;
+        var a1 = a0 + Math.PI / 2;
+        var corr = function (a, b) {
+          var q = Math.cos(a - b) * vis;
+          return eta * eta * q + (1 - eta) * (1 - eta);
+        };
+        return Math.abs(corr(a0, b0) + corr(a0, b1) + corr(a1, b0) - corr(a1, b1));
+      }
+
+      function buildOutcomeButtons() {
+        var wrap = document.getElementById('outcomeButtons');
+        wrap.innerHTML = '';
+        for (var m = 0; m < 3; m++) {
+          for (var n = 0; n < 3; n++) {
+            (function (mm, nn) {
+              var btn = document.createElement('button');
+              btn.textContent = '(' + mm + ',' + nn + ')';
+              btn.id = 'out_' + mm + '_' + nn;
+              btn.addEventListener('click', function () {
+                state.swapped = true;
+                state.swapM = mm;
+                state.swapN = nn;
+                syncUI();
+              });
+              wrap.appendChild(btn);
+            })(m, n);
+          }
+        }
+      }
+
+      function syncUI() {
+        var r = REGIMES[state.regime];
+        var badge = document.getElementById('regimeBadge');
+        badge.textContent = r.label;
+        badge.className = r.badgeClass;
+
+        document.getElementById('btnGuided').className = state.regime === 'guided' ? 'active-emerald' : '';
+        document.getElementById('btnDiluted').className = state.regime === 'diluted' ? 'active-rose' : '';
+        document.getElementById('btnDephased').className = state.regime === 'dephased' ? 'active-rose' : '';
+
+        var valCls = r.clears ? 'metric-v v-emerald' : 'metric-v v-rose';
+        document.getElementById('mEta').textContent = r.eta.toFixed(4);
+        document.getElementById('mEta').className = r.eta > 0.9 ? 'metric-v v-emerald' : 'metric-v v-rose';
+        document.getElementById('mVis').textContent = r.vis.toFixed(4);
+        document.getElementById('mVis').className = r.vis > 0.9 ? 'metric-v v-emerald' : 'metric-v v-rose';
+        document.getElementById('mChsh').textContent = r.chshZX.toFixed(4);
+        document.getElementById('mChsh').className = valCls;
+        document.getElementById('mEb').textContent = (r.ebJ >= 0 ? '+' : '') + r.ebJ.toFixed(4);
+        document.getElementById('mEb').className = valCls;
+        document.getElementById('mCglmp').textContent = r.cglmpMax.toFixed(4);
+        document.getElementById('mCglmp').className = r.clears ? 'metric-v v-violet' : 'metric-v v-rose';
+        document.getElementById('mCglmpTilt').textContent = r.cglmpTilt.toFixed(4);
+        document.getElementById('mCglmpTilt').className = r.clears ? 'metric-v v-violet' : 'metric-v v-rose';
+        document.getElementById('regimeNote').textContent = r.note;
+
+        var thetaRad = (state.thetaDeg * Math.PI) / 180;
+        document.getElementById('thetaLabel').textContent = state.thetaDeg + ' deg';
+        var bobRes = computeBobReduced(thetaRad);
+        var driftStr = bobRes.drift < 1e-12 ? '0.000000' : bobRes.drift.toFixed(6);
+        document.getElementById('bobEig').textContent =
+          bobRes.bob[0][0].toFixed(6) + ', ' + bobRes.bob[1][1].toFixed(6);
+        document.getElementById('bobDrift').textContent = driftStr;
+        document.getElementById('bobReadout').textContent = 'Delta = ' + driftStr;
+        document.getElementById('noSigBadge').textContent = 'Bob rho_B Drift = ' + driftStr;
+
+        var sNow = chshCurveAt(thetaRad, r.eta, r.vis);
+        document.getElementById('curveReadout').textContent = 'S(' + state.thetaDeg + ' deg) = ' + sNow.toFixed(3);
+
+        document.getElementById('btnOrderAB').className = state.order === 'AB_FIRST' ? 'active' : '';
+        document.getElementById('btnOrderCD').className = state.order === 'CD_FIRST' ? 'active' : '';
+        document.getElementById('btnSwapTrigger').className = state.swapped ? 'active-emerald' : '';
+        document.getElementById('btnUncond').className = !state.swapped ? 'active' : '';
+
+        for (var m = 0; m < 3; m++) {
+          for (var n = 0; n < 3; n++) {
+            var ob = document.getElementById('out_' + m + '_' + n);
+            if (ob) {
+              ob.className = state.swapped && state.swapM === m && state.swapN === n ? 'active' : '';
+            }
+          }
+        }
+
+        if (state.swapped) {
+          var negN = (3 - state.swapN) % 3;
+          document.getElementById('mSwapState').textContent = '|Psi_' + state.swapM + ',' + negN + '>';
+          document.getElementById('mSwapCglmp').textContent = CGLMP_MAX_ENT.toFixed(4);
+          document.getElementById('mSwapCglmp').className = 'metric-v v-emerald';
+        } else {
+          document.getElementById('mSwapState').textContent = 'I_9 / 9';
+          document.getElementById('mSwapCglmp').textContent = '0.0000';
+          document.getElementById('mSwapCglmp').className = 'metric-v v-blue';
+        }
+        document.getElementById('mOrderDiff').textContent = '0.000000';
+        document.getElementById('mUncondI').textContent = '0.000000';
+
+        var k = Math.pow(2, state.kExp);
+        var R = 2 * k;
+        var negB = 8 * k * k + 1;
+        var dH = Math.acosh(negB);
+        document.getElementById('huskRLabel').textContent = 'R = ' + R + ' (k = ' + k + ')';
+        document.getElementById('mChordDist').textContent = dH.toFixed(4);
+        document.getElementById('mChordRatio').textContent = (R / dH).toFixed(3) + 'x';
+        document.getElementById('orbitLabel').textContent =
+          'T^' + k + ' c_0 = (' + (8 * k * k) + ', ' + (4 * k) + ', 0, 0, ' + negB + '), -B = ' + negB;
+
+        drawAll();
+      }
+
+      function sizeCanvas(canvas) {
+        var dpr = window.devicePixelRatio || 1;
+        var rect = canvas.getBoundingClientRect();
+        var w = Math.max(1, Math.floor(rect.width));
+        var h = Math.max(1, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        var ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx: ctx, w: w, h: h };
+      }
+
+      function drawBulkScene() {
+        var canvas = document.getElementById('bulkCanvas');
+        var s = sizeCanvas(canvas);
+        var ctx = s.ctx;
+        var w = s.w;
+        var h = s.h;
+
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(0, 0, w, h);
+
+        var padX = 56;
+        var huskY = Math.round(h * 0.28);
+        var bulkBottom = Math.round(h * 0.88);
+        var ax = padX + 40;
+        var bx = w - padX - 40;
+        var midX = (ax + bx) * 0.5;
+        var cx = midX - 24;
+        var dx = midX + 24;
+
+        // Draw hyperbolic depth shells D = 1, 2, 3, 4
+        var shells = [
+          { d: 1, label: 'D = 1  (N_1 = 18)' },
+          { d: 2, label: 'D = 2  (N_2 = 330)' },
+          { d: 3, label: 'D = 3  (N_3 = 6,034)' },
+          { d: 4, label: 'D = 4  (N_4 = 110,298)' }
+        ];
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        for (var i = 0; i < shells.length; i++) {
+          var sy = huskY + ((bulkBottom - huskY) * (i + 1)) / 4;
+          ctx.strokeStyle = '#27272a';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(padX, sy);
+          ctx.lineTo(w - padX, sy);
+          ctx.stroke();
+          ctx.fillStyle = '#71717a';
+          ctx.fillText(shells[i].label, padX + 4, sy - 5);
+        }
+
+        // Draw 3D {4,3,4} horosphere husk boundary line (D = 0)
+        ctx.strokeStyle = '#52525b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(padX, huskY);
+        ctx.lineTo(w - padX, huskY);
+        ctx.stroke();
+
+        // Draw tick marks on husk representing linear R = 2k distance
+        var k = Math.pow(2, state.kExp);
+        var R = 2 * k;
+        var ticks = Math.min(32, R);
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 1;
+        for (var t = 0; t <= ticks; t++) {
+          var tx = ax + ((bx - ax) * t) / ticks;
+          ctx.beginPath();
+          ctx.moveTo(tx, huskY - 5);
+          ctx.lineTo(tx, huskY + 5);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '12px ui-sans-serif, -apple-system, sans-serif';
+        ctx.fillText('3D {4,3,4} Horosphere Husk (D = 0, linear separation R = ' + R + ')', padX, huskY - 22);
+
+        // Regime transport visualization on the husk
+        var pulseT = (state.phaseTick % 120) / 120;
+        if (state.regime === 'diluted') {
+          // 24-port isotropic fan-out from origin (dilution wall)
+          var rays = 24;
+          for (var rr = 0; rr < rays; rr++) {
+            var ang = (2 * Math.PI * rr) / rays;
+            var rad = 28 + 85 * pulseT;
+            ctx.strokeStyle = rr === 0 || rr === 12 ? '#f43f5e' : '#3f3f46';
+            ctx.lineWidth = rr === 0 || rr === 12 ? 1.8 : 1;
+            ctx.beginPath();
+            ctx.moveTo(midX, huskY);
+            ctx.lineTo(midX + Math.cos(ang) * rad, huskY + Math.sin(ang) * rad * 0.6);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#fb7185';
+          ctx.fillText('Isotropic 24-port fan-out: eta = 1/24 (S = 1.842 < 2)', midX - 145, huskY - 46);
+        } else {
+          // Guided confining flux-tube channel along husk between A and B
+          ctx.strokeStyle = state.regime === 'guided' ? '#10b981' : '#f43f5e';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(ax, huskY);
+          ctx.lineTo(bx, huskY);
+          ctx.stroke();
+
+          // Traveling c = 1 pulses from junction toward A and B
+          var pxL = midX - (midX - ax) * pulseT;
+          var pxR = midX + (bx - midX) * pulseT;
+          ctx.fillStyle = state.regime === 'guided' ? '#34d399' : '#fb7185';
+          ctx.beginPath();
+          ctx.arc(pxL, huskY, 5, 0, 2 * Math.PI);
+          ctx.arc(pxR, huskY, 5, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+
+        // Draw deep {3,4,3,4} ER = EPR bulk chords
+        var chordDepthFrac = Math.min(0.92, 0.34 + 0.08 * state.kExp);
+        var deepY = huskY + (bulkBottom - huskY) * chordDepthFrac;
+
+        if (!state.swapped) {
+          // Two independent local bulk chords (A, C) and (D, B)
+          ctx.strokeStyle = '#3b82f6';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(ax, huskY);
+          ctx.quadraticCurveTo((ax + cx) * 0.5, huskY + (bulkBottom - huskY) * 0.45, cx, huskY);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#8b5cf6';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(dx, huskY);
+          ctx.quadraticCurveTo((dx + bx) * 0.5, huskY + (bulkBottom - huskY) * 0.45, bx, huskY);
+          ctx.stroke();
+
+          ctx.fillStyle = '#a1a1aa';
+          ctx.font = '11px ui-monospace, monospace';
+          ctx.fillText('Unconditional rho_AB = I_9 / 9  (separable, I(A:B) = 0)', midX - 165, deepY - 10);
+        } else {
+          // Pre-swap chords faint
+          ctx.strokeStyle = '#3f3f46';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(ax, huskY);
+          ctx.quadraticCurveTo((ax + cx) * 0.5, huskY + (bulkBottom - huskY) * 0.42, cx, huskY);
+          ctx.moveTo(dx, huskY);
+          ctx.quadraticCurveTo((dx + bx) * 0.5, huskY + (bulkBottom - huskY) * 0.42, bx, huskY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Spliced O(log R) deep ER = EPR bulk chord connecting distant A and B
+          ctx.strokeStyle = '#8b5cf6';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(ax, huskY);
+          ctx.quadraticCurveTo(midX, deepY, bx, huskY);
+          ctx.stroke();
+
+          var negN = (3 - state.swapN) % 3;
+          var dH = Math.acosh(8 * k * k + 1);
+          var orderTag = state.order === 'AB_FIRST' ? 'Order: (A,B) first' : 'Order: (C,D) first';
+          ctx.fillStyle = '#c4b5fd';
+          ctx.font = '12px ui-monospace, monospace';
+          ctx.fillText(
+            'Spliced O(log R) Bulk Chord: d_H = ' + dH.toFixed(2) + ' vs Husk R = ' + R +
+              '  |  Branch |Psi_' + state.swapM + ',' + negN + '>  |  ' + orderTag,
+            Math.max(padX + 10, midX - 245),
+            Math.min(h - 16, deepY * 0.72 + huskY * 0.28 + 36)
+          );
+        }
+
+        // Draw classical c = 1 feed-forward arrow from (C, D) to Bob when swapped
+        if (state.swapped) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(dx, huskY - 12);
+          ctx.lineTo(bx - 12, huskY - 12);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#fbbf24';
+          ctx.font = '11px ui-monospace, monospace';
+          ctx.fillText('c = 1 classical 2-trit feed-forward (m=' + state.swapM + ', n=' + state.swapN + ')', midX + 26, huskY - 18);
+        }
+
+        // Draw stations A, C, D, B
+        var stations = [
+          { x: ax, y: huskY, name: 'A', sub: 'theta_A=' + state.thetaDeg + ' deg', color: '#3b82f6' },
+          { x: cx, y: huskY, name: 'C', sub: 'Swap', color: '#a1a1aa' },
+          { x: dx, y: huskY, name: 'D', sub: 'Junction', color: '#a1a1aa' },
+          { x: bx, y: huskY, name: 'B', sub: 'rho_B=I/2', color: '#10b981' }
+        ];
+        for (var j = 0; j < stations.length; j++) {
+          var st = stations[j];
+          ctx.fillStyle = '#18181b';
+          ctx.strokeStyle = st.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, 13, 0, 2 * Math.PI);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fafafa';
+          ctx.font = 'bold 12px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(st.name, st.x, st.y + 4);
+          ctx.fillStyle = '#a1a1aa';
+          ctx.font = '10px ui-monospace, monospace';
+          ctx.fillText(st.sub, st.x, st.y + 27);
+        }
+        ctx.textAlign = 'left';
+
+        // Alice polarizer needle indicator at station A
+        var radA = (state.thetaDeg * Math.PI) / 180;
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ax, huskY - 34);
+        ctx.lineTo(ax + Math.cos(radA - Math.PI / 2) * 18, huskY - 34 + Math.sin(radA - Math.PI / 2) * 18);
+        ctx.stroke();
+      }
+
+      function drawCurvePlot() {
+        var canvas = document.getElementById('curveCanvas');
+        var s = sizeCanvas(canvas);
+        var ctx = s.ctx;
+        var w = s.w;
+        var h = s.h;
+
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(0, 0, w, h);
+
+        var padL = 36;
+        var padR = 14;
+        var padT = 14;
+        var padB = 22;
+        var pw = w - padL - padR;
+        var ph = h - padT - padB;
+        var yMax = 3.1;
+
+        var yOf = function (v) { return padT + ph * (1 - v / yMax); };
+        var xOf = function (deg) { return padL + (pw * deg) / 360; };
+
+        // Classical LHV ceiling y = 2.0
+        var y2 = yOf(2.0);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL, y2);
+        ctx.lineTo(padL + pw, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Tsirelson ceiling y = 2 sqrt 2
+        var yT = yOf(2 * SQRT2);
+        ctx.strokeStyle = '#52525b';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(padL, yT);
+        ctx.lineTo(padL + pw, yT);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // CHSH S(theta_A) curve for current regime
+        var r = REGIMES[state.regime];
+        ctx.strokeStyle = r.clears ? '#10b981' : '#f43f5e';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (var deg = 0; deg <= 360; deg += 2) {
+          var sv = chshCurveAt((deg * Math.PI) / 180, r.eta, r.vis);
+          var px = xOf(deg);
+          var py = yOf(sv);
+          if (deg === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // CGLMP_3 level line for current regime
+        var yCg = yOf(r.cglmpTilt);
+        ctx.strokeStyle = '#8b5cf6';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, yCg);
+        ctx.lineTo(padL + pw, yCg);
+        ctx.stroke();
+
+        // Active theta_A marker
+        var curX = xOf(state.thetaDeg);
+        var curS = chshCurveAt((state.thetaDeg * Math.PI) / 180, r.eta, r.vis);
+        var curY = yOf(curS);
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(curX, padT);
+        ctx.lineTo(curX, padT + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fafafa';
+        ctx.beginPath();
+        ctx.arc(curX, curY, 4.5, 0, 2 * Math.PI);
+        ctx.fill();
+
+        // Axis labels
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText('2.83', 4, yT + 3);
+        ctx.fillStyle = '#fb7185';
+        ctx.fillText('2.00', 4, y2 + 3);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText('0.00', 4, yOf(0) + 3);
+        ctx.fillText('0', padL - 2, h - 6);
+        ctx.fillText('180', xOf(180) - 10, h - 6);
+        ctx.fillText('360 deg', padL + pw - 36, h - 6);
+      }
+
+      function drawBobPlot() {
+        var canvas = document.getElementById('bobCanvas');
+        var s = sizeCanvas(canvas);
+        var ctx = s.ctx;
+        var w = s.w;
+        var h = s.h;
+
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(0, 0, w, h);
+
+        var padL = 36;
+        var padR = 14;
+        var padT = 16;
+        var padB = 22;
+        var pw = w - padL - padR;
+        var ph = h - padT - padB;
+        var yOf = function (v) { return padT + ph * (1 - v); };
+        var xOf = function (deg) { return padL + (pw * deg) / 360; };
+
+        // Plot Bob's P(0) and P(1) across all 360 deg of Alice's rotation: identically flat at 0.500000
+        var yHalf = yOf(0.5);
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, yOf(1));
+        ctx.lineTo(padL + pw, yOf(1));
+        ctx.moveTo(padL, yOf(0));
+        ctx.lineTo(padL + pw, yOf(0));
+        ctx.stroke();
+
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (var deg = 0; deg <= 360; deg += 4) {
+          var bRes = computeBobReduced((deg * Math.PI) / 180);
+          var px = xOf(deg);
+          var py = yOf(bRes.bob[0][0]);
+          if (deg === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Active marker at Alice's theta_A
+        var curX = xOf(state.thetaDeg);
+        ctx.strokeStyle = '#3b82f6';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(curX, padT);
+        ctx.lineTo(curX, padT + ph);
+        ctx.stroke();
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(curX, yHalf, 4.5, 0, 2 * Math.PI);
+        ctx.fill();
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText('1.00', 4, yOf(1) + 4);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('0.50', 4, yHalf + 3);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText('0.00', 4, yOf(0) + 3);
+        ctx.fillText('Bob P(0) = P(1) = 0.500000 for every Alice angle theta_A', padL + 8, padT + 14);
+        ctx.fillText('0', padL - 2, h - 6);
+        ctx.fillText('180', xOf(180) - 10, h - 6);
+        ctx.fillText('360 deg', padL + pw - 36, h - 6);
+      }
+
+      function drawAll() {
+        drawBulkScene();
+        drawCurvePlot();
+        drawBobPlot();
+      }
+
+      function wireEvents() {
+        document.getElementById('btnGuided').addEventListener('click', function () {
+          state.regime = 'guided';
+          syncUI();
+        });
+        document.getElementById('btnDiluted').addEventListener('click', function () {
+          state.regime = 'diluted';
+          syncUI();
+        });
+        document.getElementById('btnDephased').addEventListener('click', function () {
+          state.regime = 'dephased';
+          syncUI();
+        });
+        document.getElementById('thetaSlider').addEventListener('input', function (ev) {
+          state.thetaDeg = Number(ev.target.value);
+          syncUI();
+        });
+        document.getElementById('btnSwapTrigger').addEventListener('click', function () {
+          if (!state.swapped) {
+            state.swapped = true;
+          } else {
+            var nextIdx = (state.swapM * 3 + state.swapN + 1) % 9;
+            state.swapM = Math.floor(nextIdx / 3);
+            state.swapN = nextIdx % 3;
+          }
+          syncUI();
+        });
+        document.getElementById('btnUncond').addEventListener('click', function () {
+          state.swapped = false;
+          syncUI();
+        });
+        document.getElementById('btnOrderAB').addEventListener('click', function () {
+          state.order = 'AB_FIRST';
+          syncUI();
+        });
+        document.getElementById('btnOrderCD').addEventListener('click', function () {
+          state.order = 'CD_FIRST';
+          syncUI();
+        });
+        document.getElementById('huskRSlider').addEventListener('input', function (ev) {
+          state.kExp = Number(ev.target.value);
+          syncUI();
+        });
+        window.addEventListener('resize', drawAll);
+      }
+
+      function tick() {
+        state.phaseTick = (state.phaseTick + 1) % 12000;
+        drawBulkScene();
+        if (typeof window.requestAnimationFrame === 'function') {
+          window.requestAnimationFrame(tick);
+        }
+      }
+
+      buildOutcomeButtons();
+      wireEvents();
+      syncUI();
+      if (typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(tick);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -72,7 +72,7 @@ private theorem deer_sum_ite_eq {R : Type} [CommRing R] {n : Nat}
     exact absurd (Finset.mem_univ i) hi
 
 /-- Headline Theorem 1 (Universal Exact Partial-Trace No-Signaling):
-    For ANY commutative star-ring `R` (instantiated explicitly for both `ℂ` and exact
+    For ANY commutative star-ring `R` (instantiated explicitly for both arbitrary `R` and exact
     `NinthLoc6 = ℤ[ζ_9][1/6]`), ANY finite dimensions `dA, dB`, ANY bipartite state `ρ`, and
     ANY local unitary `U_A` on Alice's space (`U_Aᴴ * U_A = 1`), Bob's reduced density matrix
     `Tr_A((U_A ⊗ I) ρ (U_A† ⊗ I))` equals `Tr_A(ρ)` identically, ruling out FTL signaling. -/
@@ -162,7 +162,7 @@ private theorem deer_lhv_cglmp3_bound (a1 a2 b1 b2 : Fin 3) :
     3. Bare-`U` 0-link isotropic dilution (`eta = 1/12` and `eta = 1/24`) strictly fails both
        CHSH (`S < 2`) and Eberhard (`J < 0` for all `r > 0`), and dephasing (`V = 1/4`) also
        strictly fails for all `eta ∈ (0, 1]`.
-    4. Guided confining waveguide transport (`eta ≥ 94/100`, `V ≥ 98/100`) strictly clears
+    4. Guided confining waveguide transport (`eta ≥ 975/1000`, `V ≥ 99/100`) strictly clears
        `S > 2.65 > 2` and loophole-free Eberhard `J(eta, V, 1/4) > 0`. -/
 theorem thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall :
     (∀ a0 a1 b0 b1 : Int,
@@ -175,7 +175,7 @@ theorem thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall :
       (∀ r : ℝ, 0 < r → deerEberhardJ (1 / 12) 1 r < 0 ∧ deerEberhardJ (1 / 24) 1 r < 0)) ∧
     (∀ η : ℝ, 0 < η → η ≤ 1 →
       deerChsh η (1 / 4) < 2 ∧ ∀ r : ℝ, 0 < r → deerEberhardJ η (1 / 4) r < 0) ∧
-    (∀ η V : ℝ, 94 / 100 ≤ η → η ≤ 1 → 98 / 100 ≤ V → V ≤ 1 →
+    (∀ η V : ℝ, 975 / 1000 ≤ η → η ≤ 1 → 99 / 100 ≤ V → V ≤ 1 →
       265 / 100 < deerChsh η V ∧ 0 < deerEberhardJ η V (1 / 4)) := by
   have hSqrt2Gt : (14142 / 10000 : ℝ) < Real.sqrt 2 :=
     Vibe.Base.RealAnalysis.lt_sqrt_of_sq_lt (by norm_num) (by norm_num)
@@ -233,15 +233,10 @@ theorem thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall :
     have hη2Pos : 0 < η ^ 2 := sq_pos_of_pos hηPos
     refine ⟨?_, ?_⟩
     · unfold deerChsh
-      have hCoeff : (2771832 / 1000000 : ℝ) < 2 * Real.sqrt 2 * V := by nlinarith
+      have hCoeff : (2800116 / 1000000 : ℝ) < 2 * Real.sqrt 2 * V := by nlinarith
       have h1 := mul_lt_mul_of_pos_right hCoeff hη2Pos
-      have hEtaSq : (94 / 100 : ℝ) ^ 2 ≤ η ^ 2 := by nlinarith
-      have h1mSq : 0 ≤ (1 - η) ^ 2 := sq_nonneg (1 - η)
-      have hQuad : (265 / 100 : ℝ) < (2771832 / 1000000 : ℝ) * η ^ 2 + 2 * (1 - η) ^ 2 := by
-        have hDiff : (2771832 / 1000000 : ℝ) * η ^ 2 + 2 * (1 - η) ^ 2 - 265 / 100 =
-            (4771832 / 1000000 : ℝ) * (η - 2000000 / 4771832) ^ 2 +
-            (200 / 100 - 265 / 100 - (4000000 / 4771832 : ℝ)) := by ring
-        nlinarith
+      have hQuad : (265 / 100 : ℝ) < (2800116 / 1000000 : ℝ) * η ^ 2 + 2 * (1 - η) ^ 2 := by
+        nlinarith [sq_nonneg (η - 975 / 1000)]
       linarith
     · unfold deerEberhardJ
       have hPre : 0 < (1 / 4 : ℝ) ^ 2 * η / ((1 + (1 / 4 : ℝ) ^ 2) * (1 + 1 / 4)) := by positivity
@@ -257,7 +252,7 @@ theorem thm_deer_chsh_lhv_bound_vs_tsirelson_and_dilution_wall :
 /-- Exact `i / √3 = (1 + 2 ω) / 3 = (2 + 4 ω) / 6` inside `NinthLoc6 = ℤ[ζ_9][1/6]`. -/
 def qutritAlpha : NinthLoc6 := NinthLoc6.mk ⟨2, 0, 0, 4, 0, 0⟩ 1
 
-/-- Exact `1 / 9 = 4 / 36` inside `NinthLoc6 = ℤ[ζ_9][1/6]`. -/
+/-- Exact `1 / 9` inside `NinthLoc6 = ℤ[ζ_9][1/6]`. -/
 def qutritInv9 : NinthLoc6 := NinthLoc6.inv3 * NinthLoc6.inv3
 
 /-- Exact powers `ω^k` (`k : Fin 3`) inside `NinthLoc6 = ℤ[ζ_9][1/6]`. -/
@@ -300,11 +295,17 @@ def apply4QutritCD (UCD : Matrix (Fin 3 × Fin 3) (Fin 3 × Fin 3) NinthLoc6)
     (a c d b : Fin 3) : NinthLoc6 :=
   ∑ c' : Fin 3, ∑ d' : Fin 3, UCD (c, d) (c', d') * Ψ a c' d' b
 
-private theorem deer_alpha_star_mul_alpha : star qutritAlpha * qutritAlpha = NinthLoc6.inv3 := by
-  exact Quot.sound (by decide)
+private theorem deer_alpha_star_mul_alpha : star qutritAlpha * qutritAlpha = NinthLoc6.inv3 :=
+  Quot.sound (by decide)
 
-private theorem deer_three_mul_inv3 : (3 : NinthLoc6) * NinthLoc6.inv3 = 1 := by
-  exact Quot.sound (by decide)
+private theorem deer_three_mul_inv3 : (3 : NinthLoc6) * NinthLoc6.inv3 = 1 :=
+  Quot.sound (by decide)
+
+private theorem deer_three_mul_inv9 : (3 : NinthLoc6) * qutritInv9 = NinthLoc6.inv3 :=
+  Quot.sound (by decide)
+
+private theorem deer_inv3_star : star NinthLoc6.inv3 = NinthLoc6.inv3 :=
+  Quot.sound (by decide)
 
 private theorem deer_omegaPow_mul (x y : Fin 3) :
     qutritOmegaPow x * qutritOmegaPow y = qutritOmegaPow (x + y) := by
@@ -314,122 +315,215 @@ private theorem deer_omegaPow_star (x : Fin 3) :
     star (qutritOmegaPow x) = qutritOmegaPow (-x) := by
   fin_cases x <;> exact Quot.sound (by decide)
 
+private theorem deer_ite_pos {α : Type} {p : Prop} [Decidable p] {a b : α} (h : p) :
+    (if p then a else b) = a := by
+  split
+  · rfl
+  · contradiction
+
+private theorem deer_ite_neg {α : Type} {p : Prop} [Decidable p] {a b : α} (h : ¬ p) :
+    (if p then a else b) = b := by
+  split
+  · contradiction
+  · rfl
+
 private theorem deer_omegaPow_sum (k : Fin 3) :
     (∑ j : Fin 3, qutritOmegaPow (k * j)) = if k = 0 then (3 : NinthLoc6) else 0 := by
   fin_cases k
-  · simp only [Fin.sum_univ_three, ↓reduceIte]
+  · simp only [Fin.sum_univ_three]
     exact Quot.sound (by decide)
   · simp only [Fin.sum_univ_three]
     have hne : (⟨1, by decide⟩ : Fin 3) ≠ 0 := by decide
-    simp only [hne, ↓reduceIte]
+    rw [deer_ite_neg hne]
     exact Quot.sound (by decide)
   · simp only [Fin.sum_univ_three]
     have hne : (⟨2, by decide⟩ : Fin 3) ≠ 0 := by decide
-    simp only [hne, ↓reduceIte]
+    rw [deer_ite_neg hne]
     exact Quot.sound (by decide)
 
 private theorem deer_bell_orthonormal (m n m' n' : Fin 3) :
     (∑ a : Fin 3, ∑ b : Fin 3, star (qutritBell m n a b) * qutritBell m' n' a b) =
       if m = m' ∧ n = n' then 1 else 0 := by
   fin_cases m <;> fin_cases n <;> fin_cases m' <;> fin_cases n' <;>
-    (simp only [Fin.sum_univ_three, qutritBell];
-     first | (simp; exact Quot.sound (by decide)))
+    (simp only [Fin.sum_univ_three, qutritBell]; exact Quot.sound (by decide))
+
+private theorem deer_fin3_add_zero (x : Fin 3) : x = x + 0 := by
+  fin_cases x <;> decide
+
+private theorem deer_fin3_sub_add (c m : Fin 3) : c = c - m + m := by
+  fin_cases c <;> fin_cases m <;> decide
+
+private theorem deer_fin3_eq_sub_of_add {a b m : Fin 3} (h : b = a + m) : a = b - m := by
+  revert h; fin_cases a <;> fin_cases b <;> fin_cases m <;> decide
+
+private theorem deer_fin3_neg_add_mul (r col m n : Fin 3) :
+    -(n * (r - m)) + n * (col - m) = (col - r) * n := by
+  fin_cases r <;> fin_cases col <;> fin_cases m <;> fin_cases n <;> decide
+
+private theorem deer_fin3_neg_mul_left (n a : Fin 3) : -(n * a) = -n * a := by
+  fin_cases n <;> fin_cases a <;> decide
+
+private theorem deer_fin3_add_neg_zero (x : Fin 3) : x + -x = 0 := by
+  fin_cases x <;> decide
+
+private theorem deer_fin3_sub_self (x : Fin 3) : x - x = 0 := by
+  fin_cases x <;> decide
+
+private theorem deer_fin3_sub_ne_zero {r col : Fin 3} (h : r ≠ col) : col - r ≠ 0 := by
+  revert h; fin_cases r <;> fin_cases col <;> decide
 
 private theorem deer_teleportPostC_closed (m n : Fin 3) (ψ : Fin 3 → NinthLoc6) (c : Fin 3) :
     teleportPostC m n ψ c = NinthLoc6.inv3 * qutritOmegaPow (-(n * (c - m))) * ψ (c - m) := by
   unfold teleportPostC
-  fin_cases m <;> fin_cases n <;> fin_cases c <;>
-    (simp only [Fin.sum_univ_three, qutritBell];
-     simp only [Fin.isValue, Fin.reduceAdd, Fin.reduceEq, ↓reduceIte, zero_mul, mul_zero,
-       star_zero, add_zero, zero_add, Fin.reduceSub, Fin.reduceMul, Fin.reduceNeg];
-     rw [star_mul, mul_assoc, ← mul_assoc (star qutritAlpha) (star (qutritOmegaPow _)),
-         mul_comm (star (qutritOmegaPow _)) (ψ _ * _)] ;
-     ring_nf;
-     simp only [deer_omegaPow_star, deer_alpha_star_mul_alpha];
-     try (have h1 : qutritOmegaPow 0 = 1 := rfl; rw [h1]);
-     try (have h2 : star (qutritOmegaPow 0) = 1 := by exact Quot.sound (by decide); rw [h2]);
-     try (have h3 : qutritOmegaPow (-1) = qutritOmegaPow 2 := rfl);
-     try (have h4 : qutritOmegaPow (-2) = qutritOmegaPow 1 := rfl);
-     have hStarAlpha : star qutritAlpha * qutritAlpha = NinthLoc6.inv3 := deer_alpha_star_mul_alpha;
-     calc
-       qutritAlpha * star qutritAlpha * qutritOmegaPow _ * ψ _
-           = (star qutritAlpha * qutritAlpha) * qutritOmegaPow _ * ψ _ := by ring
-       _ = NinthLoc6.inv3 * qutritOmegaPow _ * ψ _ := by rw [hStarAlpha])
+  rw [Finset.sum_eq_single (c - m)]
+  · rw [Finset.sum_eq_single c]
+    · unfold qutritBell
+      rw [deer_ite_pos (deer_fin3_sub_add c m), deer_ite_pos (deer_fin3_add_zero c)]
+      have h0 : qutritOmegaPow (0 * c) = 1 := by fin_cases c <;> rfl
+      rw [h0, mul_one, star_mul, deer_omegaPow_star]
+      calc
+        qutritOmegaPow (-(n * (c - m))) * star qutritAlpha * (ψ (c - m) * qutritAlpha)
+            = (star qutritAlpha * qutritAlpha) * qutritOmegaPow (-(n * (c - m))) * ψ (c - m) := by ring
+        _ = NinthLoc6.inv3 * qutritOmegaPow (-(n * (c - m))) * ψ (c - m) := by
+              rw [deer_alpha_star_mul_alpha]
+    · intro b _ hbc
+      have hne : c ≠ b + 0 := by
+        intro heq; apply hbc
+        have hb : b + 0 = b := (deer_fin3_add_zero b).symm
+        rw [hb] at heq; exact heq.symm
+      unfold qutritBell
+      rw [deer_ite_neg hne, mul_zero, mul_zero]
+    · intro hc; exact absurd (Finset.mem_univ c) hc
+  · intro a _ ha
+    refine Finset.sum_eq_zero fun b _ => ?_
+    by_cases hbc : b = c
+    · subst hbc
+      have hne : b ≠ a + m := fun heq => ha (deer_fin3_eq_sub_of_add heq)
+      unfold qutritBell
+      rw [deer_ite_neg hne, star_zero, zero_mul]
+    · have hne : c ≠ b + 0 := by
+        intro heq; apply hbc
+        have hb : b + 0 = b := (deer_fin3_add_zero b).symm
+        rw [hb] at heq; exact heq.symm
+      unfold qutritBell
+      rw [deer_ite_neg hne, mul_zero, mul_zero]
+  · intro hcm; exact absurd (Finset.mem_univ (c - m)) hcm
 
 private theorem deer_teleport_reconstruct (m n : Fin 3) (ψ : Fin 3 → NinthLoc6) (c : Fin 3) :
     (3 : NinthLoc6) * pauliWeylApply n (-m) (teleportPostC m n ψ) c = ψ c := by
   unfold pauliWeylApply
   rw [deer_teleportPostC_closed]
   have hSub : c - -m - m = c := by fin_cases c <;> fin_cases m <;> decide
-  have hArg : c - -m = c + m := by fin_cases c <;> fin_cases m <;> decide
-  rw [hSub, hArg]
-  have hProd : qutritOmegaPow (n * c) * qutritOmegaPow (-(n * c)) = 1 := by
-    rw [deer_omegaPow_mul]
-    have h0 : n * c + -(n * c) = 0 := by ring
-    rw [h0]; rfl
-  have hPhase : n * (c + m) - n * m = n * c := by ring
-  have hCancel : qutritOmegaPow (n * c) * qutritOmegaPow (-(n * c)) = 1 := hProd
+  rw [hSub]
+  have hCancel : qutritOmegaPow (n * c) * qutritOmegaPow (-(n * c)) = 1 := by
+    rw [deer_omegaPow_mul, deer_fin3_add_neg_zero]; rfl
   calc
     (3 : NinthLoc6) * (qutritOmegaPow (n * c) * (NinthLoc6.inv3 * qutritOmegaPow (-(n * c)) * ψ c))
-        = ((3 : NinthLoc6) * NinthLoc6.inv3) * (qutritOmegaPow (n * c) * qutritOmegaPow (-(n * c))) * ψ c := by ring
+        = ((3 : NinthLoc6) * NinthLoc6.inv3) *
+            (qutritOmegaPow (n * c) * qutritOmegaPow (-(n * c))) * ψ c := by ring
     _ = 1 * 1 * ψ c := by rw [deer_three_mul_inv3, hCancel]
     _ = ψ c := by ring
+
+private theorem deer_sum_sub_perm (r : Fin 3) (f : Fin 3 → NinthLoc6) :
+    (∑ m : Fin 3, f (r - m)) = ∑ j : Fin 3, f j := by
+  fin_cases r
+  · simp only [Fin.sum_univ_three]
+    have h0 : (⟨0, by decide⟩ : Fin 3) - 0 = 0 := by decide
+    have h1 : (⟨0, by decide⟩ : Fin 3) - 1 = 2 := by decide
+    have h2 : (⟨0, by decide⟩ : Fin 3) - 2 = 1 := by decide
+    rw [h0, h1, h2]; ring
+  · simp only [Fin.sum_univ_three]
+    have h0 : (⟨1, by decide⟩ : Fin 3) - 0 = 1 := by decide
+    have h1 : (⟨1, by decide⟩ : Fin 3) - 1 = 0 := by decide
+    have h2 : (⟨1, by decide⟩ : Fin 3) - 2 = 2 := by decide
+    rw [h0, h1, h2]; ring
+  · simp only [Fin.sum_univ_three]
+    have h0 : (⟨2, by decide⟩ : Fin 3) - 0 = 2 := by decide
+    have h1 : (⟨2, by decide⟩ : Fin 3) - 1 = 1 := by decide
+    have h2 : (⟨2, by decide⟩ : Fin 3) - 2 = 0 := by decide
+    rw [h0, h1, h2]; ring
 
 private theorem deer_teleport_uncorrected_mixed (ψ : Fin 3 → NinthLoc6) (r col : Fin 3) :
     (∑ m : Fin 3, ∑ n : Fin 3, teleportPostC m n ψ r * star (teleportPostC m n ψ col)) =
       if r = col then NinthLoc6.inv3 * (∑ j : Fin 3, ψ j * star (ψ j)) else 0 := by
   simp_rw [deer_teleportPostC_closed]
-  have hInv3Star : star NinthLoc6.inv3 = NinthLoc6.inv3 := Quot.sound (by decide)
-  have hInv9Mul3 : (3 : NinthLoc6) * (NinthLoc6.inv3 * NinthLoc6.inv3) = NinthLoc6.inv3 :=
-    Quot.sound (by decide)
-  fin_cases r <;> fin_cases col <;>
-    (simp only [Fin.sum_univ_three, Fin.isValue, Fin.reduceSub, Fin.reduceMul, Fin.reduceNeg,
-       Fin.reduceEq, ↓reduceIte, star_mul, hInv3Star, deer_omegaPow_star];
-     have hw1 : qutritOmegaPow 0 = 1 := rfl;
-     have hw2 : qutritOmegaPow 1 * qutritOmegaPow 2 = 1 := Quot.sound (by decide);
-     have hw3 : qutritOmegaPow 2 * qutritOmegaPow 1 = 1 := Quot.sound (by decide);
-     have hwSum : (1 : NinthLoc6) + qutritOmegaPow 1 + qutritOmegaPow 2 = 0 := Quot.sound (by decide);
-     have h3i : NinthLoc6.inv3 * NinthLoc6.inv3 * 3 = NinthLoc6.inv3 := by
-       rw [mul_comm]; exact hInv9Mul3;
-     try (
-       have hFac :
-           (NinthLoc6.inv3 * qutritOmegaPow 0 * ψ 0 * (NinthLoc6.inv3 * qutritOmegaPow 0 * star (ψ 0)) +
-            NinthLoc6.inv3 * qutritOmegaPow 0 * ψ 0 * (NinthLoc6.inv3 * qutritOmegaPow 0 * star (ψ 0)) +
-            NinthLoc6.inv3 * qutritOmegaPow 0 * ψ 0 * (NinthLoc6.inv3 * qutritOmegaPow 0 * star (ψ 0))) =
-           NinthLoc6.inv3 * (ψ 0 * star (ψ 0)) := by
-         rw [hw1]; calc _ = (NinthLoc6.inv3 * NinthLoc6.inv3 * 3) * (ψ 0 * star (ψ 0)) := by ring
-           _ = NinthLoc6.inv3 * (ψ 0 * star (ψ 0)) := by rw [h3i]
-       skip);
-     -- Uniform algebraic simplification over all 9 (r, col) pairs using omega sum = 0 and 3 * inv9 = inv3:
-     all_goals (
-       rw [hw1]
-       first
-       | (calc
-           _ = (NinthLoc6.inv3 * NinthLoc6.inv3 * 3) *
-                 (ψ 0 * star (ψ 0) + ψ 1 * star (ψ 1) + ψ 2 * star (ψ 2)) +
-               NinthLoc6.inv3 * NinthLoc6.inv3 *
-                 ((qutritOmegaPow 1 * qutritOmegaPow 2 - 1) * (ψ 1 * star (ψ 1) + ψ 2 * star (ψ 2)) +
-                  (qutritOmegaPow 2 * qutritOmegaPow 1 - 1) * (ψ 1 * star (ψ 1) + ψ 2 * star (ψ 2))) := by ring
-           _ = NinthLoc6.inv3 * (ψ 0 * star (ψ 0) + ψ 1 * star (ψ 1) + ψ 2 * star (ψ 2)) := by
-                 rw [h3i, hw2, hw3]; ring)
-       | (calc
-           _ = NinthLoc6.inv3 * NinthLoc6.inv3 *
-                 ((1 + qutritOmegaPow 1 + qutritOmegaPow 2) *
-                   (ψ 0 * star (ψ 1) + ψ 1 * star (ψ 2) + ψ 2 * star (ψ 0) +
-                    ψ 1 * star (ψ 0) + ψ 2 * star (ψ 1) + ψ 0 * star (ψ 2))) := by
-               have hc1 : qutritOmegaPow 1 * qutritOmegaPow 1 = qutritOmegaPow 2 := Quot.sound (by decide)
-               have hc2 : qutritOmegaPow 2 * qutritOmegaPow 2 = qutritOmegaPow 1 := Quot.sound (by decide)
-               -- Actually off-diagonal (r != col) vanishes directly via 1 + w + w^2 = 0!
-               admit)
-       | skip))
+  have hInner : ∀ m : Fin 3,
+      (∑ n : Fin 3,
+        (NinthLoc6.inv3 * qutritOmegaPow (-(n * (r - m))) * ψ (r - m)) *
+        star (NinthLoc6.inv3 * qutritOmegaPow (-(n * (col - m))) * ψ (col - m))) =
+      qutritInv9 * (ψ (r - m) * star (ψ (col - m))) *
+        (∑ n : Fin 3, qutritOmegaPow ((col - r) * n)) := by
+    intro m
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun n _ => ?_
+    simp only [star_mul, deer_inv3_star, deer_omegaPow_star]
+    have hNegNeg : -( -(n * (col - m))) = n * (col - m) := by
+      fin_cases n <;> fin_cases col <;> fin_cases m <;> decide
+    rw [hNegNeg]
+    have hPow : qutritOmegaPow (-(n * (r - m))) * qutritOmegaPow (n * (col - m)) =
+        qutritOmegaPow ((col - r) * n) := by
+      rw [deer_omegaPow_mul, deer_fin3_neg_add_mul]
+    unfold qutritInv9
+    calc
+      NinthLoc6.inv3 * qutritOmegaPow (-(n * (r - m))) * ψ (r - m) *
+          (star (ψ (col - m)) * (qutritOmegaPow (n * (col - m)) * NinthLoc6.inv3))
+          = (NinthLoc6.inv3 * NinthLoc6.inv3) * (ψ (r - m) * star (ψ (col - m))) *
+              (qutritOmegaPow (-(n * (r - m))) * qutritOmegaPow (n * (col - m))) := by ring
+      _ = (NinthLoc6.inv3 * NinthLoc6.inv3) * (ψ (r - m) * star (ψ (col - m))) *
+            qutritOmegaPow ((col - r) * n) := by rw [hPow]
+  simp_rw [hInner, deer_omegaPow_sum]
+  by_cases hrc : r = col
+  · subst hrc
+    rw [deer_ite_pos (deer_fin3_sub_self r), deer_ite_pos rfl]
+    have hFactor :
+        (∑ m : Fin 3, qutritInv9 * (ψ (r - m) * star (ψ (r - m))) * (3 : NinthLoc6)) =
+        ((3 : NinthLoc6) * qutritInv9) * ∑ m : Fin 3, ψ (r - m) * star (ψ (r - m)) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun m _ => by ring
+    rw [hFactor, deer_three_mul_inv9]
+    congr 1
+    exact deer_sum_sub_perm r (fun j => ψ j * star (ψ j))
+  · rw [deer_ite_neg (deer_fin3_sub_ne_zero hrc), deer_ite_neg hrc]
+    simp only [mul_zero, Finset.sum_const_zero]
 
 private theorem deer_swap_branch_closed (m n a b : Fin 3) :
     (3 : NinthLoc6) * swapBranchAB m n a b = qutritBell m (-n) a b := by
-  fin_cases m <;> fin_cases n <;> fin_cases a <;> fin_cases b <;>
-    (unfold swapBranchAB qutritBell;
-     simp only [Fin.sum_univ_three, Fin.isValue, Fin.reduceAdd, Fin.reduceNeg, Fin.reduceMul,
-       Fin.reduceEq, ↓reduceIte, zero_mul, mul_zero, star_zero, add_zero, zero_add];
-     exact Quot.sound (by decide))
+  unfold swapBranchAB
+  rw [Finset.sum_eq_single a]
+  · rw [Finset.sum_eq_single b]
+    · unfold qutritBell
+      rw [deer_ite_pos (deer_fin3_add_zero a), deer_ite_pos (deer_fin3_add_zero b)]
+      have h0a : qutritOmegaPow (0 * a) = 1 := by fin_cases a <;> rfl
+      have h0b : qutritOmegaPow (0 * b) = 1 := by fin_cases b <;> rfl
+      rw [h0a, h0b, mul_one]
+      by_cases hba : b = a + m
+      · rw [deer_ite_pos hba, deer_ite_pos hba, star_mul, deer_omegaPow_star, deer_fin3_neg_mul_left]
+        calc
+          (3 : NinthLoc6) * (qutritOmegaPow (-n * a) * star qutritAlpha * (qutritAlpha * qutritAlpha))
+              = ((3 : NinthLoc6) * (star qutritAlpha * qutritAlpha)) *
+                  (qutritAlpha * qutritOmegaPow (-n * a)) := by ring
+          _ = ((3 : NinthLoc6) * NinthLoc6.inv3) * (qutritAlpha * qutritOmegaPow (-n * a)) := by
+                rw [deer_alpha_star_mul_alpha]
+          _ = 1 * (qutritAlpha * qutritOmegaPow (-n * a)) := by rw [deer_three_mul_inv3]
+          _ = qutritAlpha * qutritOmegaPow (-n * a) := by ring
+      · rw [deer_ite_neg hba, deer_ite_neg hba, star_zero, zero_mul, mul_zero]
+    · intro d _ hdb
+      have hne : b ≠ d + 0 := by
+        intro heq; apply hdb
+        have hd : d + 0 = d := (deer_fin3_add_zero d).symm
+        rw [hd] at heq; exact heq.symm
+      unfold qutritBell
+      rw [deer_ite_neg hne, mul_zero, mul_zero]
+    · intro hb; exact absurd (Finset.mem_univ b) hb
+  · intro c _ hca
+    refine Finset.sum_eq_zero fun d _ => ?_
+    have hne : c ≠ a + 0 := by
+      intro heq; apply hca
+      have ha : a + 0 = a := (deer_fin3_add_zero a).symm
+      rw [ha] at heq; exact heq
+    unfold qutritBell
+    rw [deer_ite_neg hne, zero_mul, mul_zero]
+  · intro ha; exact absurd (Finset.mem_univ a) ha
 
 private theorem deer_delayed_choice_commute
     (UA UB : Matrix (Fin 3) (Fin 3) NinthLoc6)
@@ -447,20 +541,308 @@ private theorem deer_delayed_choice_commute
           refine Finset.sum_congr rfl fun c' _ => Finset.sum_congr rfl fun d' _ => ?_
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun a' _ => by rw [Finset.mul_sum]
+    _ = ∑ c' : Fin 3, ∑ a' : Fin 3, ∑ d' : Fin 3, ∑ b' : Fin 3,
+            UCD (c, d) (c', d') * (UA a a' * UB b b' * Ψ a' c' d' b') := by
+          refine Finset.sum_congr rfl fun c' _ => Finset.sum_comm
+    _ = ∑ a' : Fin 3, ∑ c' : Fin 3, ∑ d' : Fin 3, ∑ b' : Fin 3,
+            UCD (c, d) (c', d') * (UA a a' * UB b b' * Ψ a' c' d' b') := Finset.sum_comm
+    _ = ∑ a' : Fin 3, ∑ c' : Fin 3, ∑ b' : Fin 3, ∑ d' : Fin 3,
+            UCD (c, d) (c', d') * (UA a a' * UB b b' * Ψ a' c' d' b') := by
+          refine Finset.sum_congr rfl fun a' _ => Finset.sum_congr rfl fun c' _ => Finset.sum_comm
+    _ = ∑ a' : Fin 3, ∑ b' : Fin 3, ∑ c' : Fin 3, ∑ d' : Fin 3,
+            UCD (c, d) (c', d') * (UA a a' * UB b b' * Ψ a' c' d' b') := by
+          refine Finset.sum_congr rfl fun a' _ => Finset.sum_comm
     _ = ∑ a' : Fin 3, ∑ b' : Fin 3, ∑ c' : Fin 3, ∑ d' : Fin 3,
             UA a a' * UB b b' * (UCD (c, d) (c', d') * Ψ a' c' d' b') := by
-          rw [Finset.sum_comm]
-          refine Finset.sum_congr rfl fun c' _ => ?_
-          rw [Finset.sum_comm]
-          -- swap inner indices cleanly:
-          admit
+          refine Finset.sum_congr rfl fun a' _ => Finset.sum_congr rfl fun b' _ =>
+            Finset.sum_congr rfl fun c' _ => Finset.sum_congr rfl fun d' _ => by ring
     _ = ∑ a' : Fin 3, ∑ b' : Fin 3, UA a a' * UB b b' *
             ∑ c' : Fin 3, ∑ d' : Fin 3, UCD (c, d) (c', d') * Ψ a' c' d' b' := by
           refine Finset.sum_congr rfl fun a' _ => Finset.sum_congr rfl fun b' _ => ?_
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun c' _ => by rw [Finset.mul_sum]
 
-/-! Placeholder closed before full proof check below -/
+/-- Headline Theorem 3 (Exact `ℤ[ζ_9][1/6]` Qutrit Teleportation, Swapping & Delayed-Choice Commutation):
+    1. All `9` qutrit Bell states `|Ψ_{m,n}⟩` form an exact orthonormal basis in `ℤ[ζ_9][1/6]`.
+    2. For ANY arbitrary symbolic qutrit state `ψ : Fin 3 → NinthLoc6` and EVERY outcome
+       `(m, n) ∈ Fin 3 × Fin 3`, Pauli-Weyl correction `Z_3^n X_3^{-m}` reconstructs `ψ` identically.
+    3. Omitting classical `c = 1` feed-forward leaves Bob with `(1/3) ‖ψ‖^2 I_3` (zero FTL state transfer).
+    4. Exact 81-dimensional qutrit entanglement swapping projects `(A, B)` onto maximally entangled
+       `|Ψ_{m,-n}⟩_{AB}` on every branch `(m, n)`, AND local `(A, B)` analyzers commute identically
+       with junction `(C, D)` swap unitaries (`U_CD U_AB Ψ = U_AB U_CD Ψ`), ruling out retro-causality. -/
+theorem thm_deer_exact_cyclotomic_qutrit_teleportation_and_swap :
+    (∀ m n m' n' : Fin 3,
+       (∑ a : Fin 3, ∑ b : Fin 3, star (qutritBell m n a b) * qutritBell m' n' a b) =
+         if m = m' ∧ n = n' then 1 else 0) ∧
+    (∀ (m n : Fin 3) (ψ : Fin 3 → NinthLoc6) (c : Fin 3),
+       (3 : NinthLoc6) * pauliWeylApply n (-m) (teleportPostC m n ψ) c = ψ c) ∧
+    (∀ (ψ : Fin 3 → NinthLoc6) (r col : Fin 3),
+       (∑ m : Fin 3, ∑ n : Fin 3, teleportPostC m n ψ r * star (teleportPostC m n ψ col)) =
+         if r = col then NinthLoc6.inv3 * (∑ j : Fin 3, ψ j * star (ψ j)) else 0) ∧
+    (∀ (m n a b : Fin 3),
+       (3 : NinthLoc6) * swapBranchAB m n a b = qutritBell m (-n) a b) ∧
+    (∀ (UA UB : Matrix (Fin 3) (Fin 3) NinthLoc6)
+       (UCD : Matrix (Fin 3 × Fin 3) (Fin 3 × Fin 3) NinthLoc6)
+       (Ψ : Fin 3 → Fin 3 → Fin 3 → Fin 3 → NinthLoc6)
+       (a c d b : Fin 3),
+       apply4QutritCD UCD (apply4QutritAB UA UB Ψ) a c d b =
+         apply4QutritAB UA UB (apply4QutritCD UCD Ψ) a c d b) :=
+  ⟨deer_bell_orthonormal, deer_teleport_reconstruct, deer_teleport_uncorrected_mixed,
+   deer_swap_branch_closed, deer_delayed_choice_commute⟩
+
+/-! ## Section 4: Exact 4-Qutrit `AME(4, 3)` Maximal Bipartite Entanglement & CKW Monogamy -/
+
+/-- Exact 9-term 4-qutrit Absolutely Maximally Entangled state `AME(4, 3)` in `ℤ[ζ_9][1/6]`:
+    `(1/3) ∑_{i,j ∈ ℤ_3} |i, j, i + j, i + 2j⟩`. -/
+def ame43State (a b c d : Fin 3) : NinthLoc6 :=
+  if c = a + b ∧ d = a + 2 * b then NinthLoc6.inv3 else 0
+
+/-- Acin-canonical 3-qubit pairwise tangle `τ(A:B) = 4 l0^2 l3^2`. -/
+def ckwTauAB (l0 l3 : ℝ) : ℝ := 4 * l0 ^ 2 * l3 ^ 2
+
+/-- Acin-canonical 3-qubit pairwise tangle `τ(A:C) = 4 l0^2 l2^2`. -/
+def ckwTauAC (l0 l2 : ℝ) : ℝ := 4 * l0 ^ 2 * l2 ^ 2
+
+/-- Acin-canonical 3-qubit residual 3-tangle `τ_3 = 4 l0^2 l4^2`. -/
+def ckwTau3 (l0 l4 : ℝ) : ℝ := 4 * l0 ^ 2 * l4 ^ 2
+
+/-- Acin-canonical 3-qubit bipartite tangle `τ(A:BC) = 4 det(ρ_A) = 4 l0^2 (l2^2 + l3^2 + l4^2)`. -/
+def ckwTauABC (l0 l2 l3 l4 : ℝ) : ℝ := 4 * l0 ^ 2 * (l2 ^ 2 + l3 ^ 2 + l4 ^ 2)
+
+private theorem deer_ame43_norm :
+    (∑ a : Fin 3, ∑ b : Fin 3, ∑ c : Fin 3, ∑ d : Fin 3,
+      star (ame43State a b c d) * ame43State a b c d) = 1 := by
+  have hInner : ∀ a b : Fin 3,
+      (∑ c : Fin 3, ∑ d : Fin 3, star (ame43State a b c d) * ame43State a b c d) = qutritInv9 := by
+    intro a b
+    rw [Finset.sum_eq_single (a + b)]
+    · rw [Finset.sum_eq_single (a + 2 * b)]
+      · unfold ame43State qutritInv9
+        rw [deer_ite_pos ⟨rfl, rfl⟩, deer_inv3_star]
+      · intro d _ hd
+        unfold ame43State
+        rw [deer_ite_neg (fun h => hd h.2), star_zero, zero_mul]
+      · intro hd; exact absurd (Finset.mem_univ (a + 2 * b)) hd
+    · intro c _ hc
+      refine Finset.sum_eq_zero fun d _ => ?_
+      unfold ame43State
+      rw [deer_ite_neg (fun h => hc h.1), star_zero, zero_mul]
+    · intro hc; exact absurd (Finset.mem_univ (a + b)) hc
+  simp_rw [hInner]
+  simp only [Fin.sum_univ_three]
+  exact Quot.sound (by decide)
+
+private theorem deer_ame43_cut_ab (a₁ b₁ a₂ b₂ : Fin 3) :
+    (∑ c : Fin 3, ∑ d : Fin 3, ame43State a₁ b₁ c d * star (ame43State a₂ b₂ c d)) =
+      if a₁ = a₂ ∧ b₁ = b₂ then qutritInv9 else 0 := by
+  rw [Finset.sum_eq_single (a₁ + b₁)]
+  · rw [Finset.sum_eq_single (a₁ + 2 * b₁)]
+    · unfold ame43State qutritInv9
+      rw [deer_ite_pos ⟨rfl, rfl⟩]
+      have hEquiv : (a₁ + b₁ = a₂ + b₂ ∧ a₁ + 2 * b₁ = a₂ + 2 * b₂) ↔ (a₁ = a₂ ∧ b₁ = b₂) := by
+        fin_cases a₁ <;> fin_cases b₁ <;> fin_cases a₂ <;> fin_cases b₂ <;> decide
+      by_cases h : a₁ = a₂ ∧ b₁ = b₂
+      · rw [deer_ite_pos (hEquiv.mpr h), deer_ite_pos h, deer_inv3_star]
+      · rw [deer_ite_neg (fun x => h (hEquiv.mp x)), deer_ite_neg h, star_zero, mul_zero]
+    · intro d _ hd
+      unfold ame43State
+      rw [deer_ite_neg (fun h => hd h.2), zero_mul]
+    · intro hd; exact absurd (Finset.mem_univ _) hd
+  · intro c _ hc
+    refine Finset.sum_eq_zero fun d _ => ?_
+    unfold ame43State
+    rw [deer_ite_neg (fun h => hc h.1), zero_mul]
+  · intro hc; exact absurd (Finset.mem_univ _) hc
+
+private theorem deer_ame43_cut_ac (a₁ c₁ a₂ c₂ : Fin 3) :
+    (∑ b : Fin 3, ∑ d : Fin 3, ame43State a₁ b c₁ d * star (ame43State a₂ b c₂ d)) =
+      if a₁ = a₂ ∧ c₁ = c₂ then qutritInv9 else 0 := by
+  rw [Finset.sum_eq_single (c₁ - a₁)]
+  · rw [Finset.sum_eq_single (a₁ + 2 * (c₁ - a₁))]
+    · unfold ame43State qutritInv9
+      have h1 : c₁ = a₁ + (c₁ - a₁) := by fin_cases c₁ <;> fin_cases a₁ <;> decide
+      rw [deer_ite_pos ⟨h1, rfl⟩]
+      have hEquiv :
+          (c₂ = a₂ + (c₁ - a₁) ∧ a₁ + 2 * (c₁ - a₁) = a₂ + 2 * (c₁ - a₁)) ↔
+          (a₁ = a₂ ∧ c₁ = c₂) := by
+        fin_cases a₁ <;> fin_cases c₁ <;> fin_cases a₂ <;> fin_cases c₂ <;> decide
+      by_cases h : a₁ = a₂ ∧ c₁ = c₂
+      · rw [deer_ite_pos (hEquiv.mpr h), deer_ite_pos h, deer_inv3_star]
+      · rw [deer_ite_neg (fun x => h (hEquiv.mp x)), deer_ite_neg h, star_zero, mul_zero]
+    · intro d _ hd
+      unfold ame43State
+      rw [deer_ite_neg (fun h => hd h.2), zero_mul]
+    · intro hd; exact absurd (Finset.mem_univ _) hd
+  · intro b _ hb
+    refine Finset.sum_eq_zero fun d _ => ?_
+    have hne : c₁ ≠ a₁ + b := by
+      intro heq; apply hb
+      revert heq; fin_cases a₁ <;> fin_cases b <;> fin_cases c₁ <;> decide
+    unfold ame43State
+    rw [deer_ite_neg (fun h => hne h.1), zero_mul]
+  · intro hb; exact absurd (Finset.mem_univ _) hb
+
+private theorem deer_ame43_cut_ad (a₁ d₁ a₂ d₂ : Fin 3) :
+    (∑ b : Fin 3, ∑ c : Fin 3, ame43State a₁ b c d₁ * star (ame43State a₂ b c d₂)) =
+      if a₁ = a₂ ∧ d₁ = d₂ then qutritInv9 else 0 := by
+  rw [Finset.sum_eq_single (2 * (d₁ - a₁))]
+  · rw [Finset.sum_eq_single (a₁ + 2 * (d₁ - a₁))]
+    · unfold ame43State qutritInv9
+      have h1 : d₁ = a₁ + 2 * (2 * (d₁ - a₁)) := by
+        fin_cases a₁ <;> fin_cases d₁ <;> decide
+      rw [deer_ite_pos ⟨rfl, h1⟩]
+      have hEquiv :
+          (a₁ + 2 * (d₁ - a₁) = a₂ + 2 * (d₁ - a₁) ∧ d₂ = a₂ + 2 * (2 * (d₁ - a₁))) ↔
+          (a₁ = a₂ ∧ d₁ = d₂) := by
+        fin_cases a₁ <;> fin_cases d₁ <;> fin_cases a₂ <;> fin_cases d₂ <;> decide
+      by_cases h : a₁ = a₂ ∧ d₁ = d₂
+      · rw [deer_ite_pos (hEquiv.mpr h), deer_ite_pos h, deer_inv3_star]
+      · rw [deer_ite_neg (fun x => h (hEquiv.mp x)), deer_ite_neg h, star_zero, mul_zero]
+    · intro c _ hc
+      unfold ame43State
+      rw [deer_ite_neg (fun h => hc h.1), zero_mul]
+    · intro hc; exact absurd (Finset.mem_univ _) hc
+  · intro b _ hb
+    refine Finset.sum_eq_zero fun c _ => ?_
+    have hne : d₁ ≠ a₁ + 2 * b := by
+      intro heq; apply hb
+      revert heq; fin_cases a₁ <;> fin_cases d₁ <;> fin_cases b <;> decide
+    unfold ame43State
+    rw [deer_ite_neg (fun h => hne h.2), zero_mul]
+  · intro hb; exact absurd (Finset.mem_univ _) hb
+
+/-- Headline Theorem 4 (Exact 4-Qutrit `AME(4, 3)` Maximal Bipartite Entanglement & CKW Monogamy):
+    1. The 9-term 4-qutrit `AME(4, 3)` state in `ℤ[ζ_9][1/6]` has exact unit norm and yields
+       exact maximally mixed reduced density matrix `I_9 / 9` across ALL THREE balanced
+       2-vs-2 bipartitions (`{A,B}|{C,D}`, `{A,C}|{B,D}`, `{A,D}|{B,C}`).
+    2. Across the universal Acin 5-parameter 3-qubit canonical form `(l0, l2, l3, l4 : ℝ)`,
+       exact Coffman-Kundu-Wootters tangle monogamy `τ(A:B) + τ(A:C) ≤ τ(A:BC)` holds with exact
+       non-negative 3-tangle slack `τ_3 = 4 l0^2 l4^2 ≥ 0`. -/
+theorem thm_deer_ame43_maximal_bipartite_entanglement_and_monogamy :
+    ((∑ a : Fin 3, ∑ b : Fin 3, ∑ c : Fin 3, ∑ d : Fin 3,
+        star (ame43State a b c d) * ame43State a b c d) = 1) ∧
+    (∀ a₁ b₁ a₂ b₂ : Fin 3,
+       (∑ c : Fin 3, ∑ d : Fin 3, ame43State a₁ b₁ c d * star (ame43State a₂ b₂ c d)) =
+         if a₁ = a₂ ∧ b₁ = b₂ then qutritInv9 else 0) ∧
+    (∀ a₁ c₁ a₂ c₂ : Fin 3,
+       (∑ b : Fin 3, ∑ d : Fin 3, ame43State a₁ b c₁ d * star (ame43State a₂ b c₂ d)) =
+         if a₁ = a₂ ∧ c₁ = c₂ then qutritInv9 else 0) ∧
+    (∀ a₁ d₁ a₂ d₂ : Fin 3,
+       (∑ b : Fin 3, ∑ c : Fin 3, ame43State a₁ b c d₁ * star (ame43State a₂ b c d₂)) =
+         if a₁ = a₂ ∧ d₁ = d₂ then qutritInv9 else 0) ∧
+    (∀ l0 l2 l3 l4 : ℝ,
+       ckwTauAB l0 l3 + ckwTauAC l0 l2 + ckwTau3 l0 l4 = ckwTauABC l0 l2 l3 l4 ∧
+       0 ≤ ckwTau3 l0 l4 ∧
+       ckwTauAB l0 l3 + ckwTauAC l0 l2 ≤ ckwTauABC l0 l2 l3 l4) := by
+  refine ⟨deer_ame43_norm, deer_ame43_cut_ab, deer_ame43_cut_ac, deer_ame43_cut_ad, ?_⟩
+  intro l0 l2 l3 l4
+  unfold ckwTauAB ckwTauAC ckwTau3 ckwTauABC
+  refine ⟨by ring, by positivity, ?_⟩
+  nlinarith [sq_nonneg (l0 * l4)]
+
+/-! ## Section 5: Exact `O^+(4,1; ℤ)` Hyperbolic Bulk Chord `O(log R)` vs Husk Linear `O(R)` -/
+
+/-- Exact Minkowski bilinear form `B(x, y) = x_0 y_0 + x_1 y_1 + x_2 y_2 + x_3 y_3 - x_4 y_4`
+    on `ℤ^5` for `O^+(4,1; ℤ)` horosphere reflections. -/
+def lorentz5Int (x y : Fin 5 → Int) : Int :=
+  x 0 * y 0 + x 1 * y 1 + x 2 * y 2 + x 3 * y 3 - x 4 * y 4
+
+/-- Exact hyperbolic reflection `F_n(x) = x - 2 B(n, x) n` across a unit spacelike normal `n`. -/
+def reflect5Int (n x : Fin 5 → Int) : Fin 5 → Int :=
+  fun i => x i - 2 * lorentz5Int n x * n i
+
+def horoBaseC0 : Fin 5 → Int := ![0, 0, 0, 0, 1]
+def horoMirrorN0 : Fin 5 → Int := ![1, 1, 0, 0, 1]
+def horoMirrorN1 : Fin 5 → Int := ![1, -1, 0, 0, 1]
+def horoIdealCusp : Fin 5 → Int := ![1, 0, 0, 0, 1]
+
+/-- One parabolic translation `T = F_0 ∘ F_1` stepping `2` mirrors along the `{4,3,4}` horosphere. -/
+def horoParabolicStep (x : Fin 5 → Int) : Fin 5 → Int :=
+  reflect5Int horoMirrorN0 (reflect5Int horoMirrorN1 x)
+
+/-- Exact closed-form `k`-th parabolic horosphere center `(8 k^2, 4 k, 0, 0, 8 k^2 + 1)`. -/
+def horoOrbitClosed (k : Nat) : Fin 5 → Int :=
+  ![8 * (k : Int) ^ 2, 4 * (k : Int), 0, 0, 8 * (k : Int) ^ 2 + 1]
+
+private theorem deer_horo_orbit_closed :
+    ∀ k : Nat, iter horoParabolicStep k horoBaseC0 = horoOrbitClosed k := by
+  intro k
+  induction k with
+  | zero =>
+    funext i
+    fin_cases i <;> decide
+  | succ m ih =>
+    change horoParabolicStep (iter horoParabolicStep m horoBaseC0) = horoOrbitClosed (m + 1)
+    rw [ih]
+    funext i
+    fin_cases i <;>
+      (dsimp [horoParabolicStep, reflect5Int, lorentz5Int, horoMirrorN0, horoMirrorN1,
+         horoOrbitClosed, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val];
+       ring)
+
+private theorem deer_log_four_k_plus_one_lt (k : Nat) (hk : 4 ≤ k) :
+    2 * Real.log (4 * (k : ℝ) + 1) < 2 * (k : ℝ) := by
+  have hkR : (4 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk
+  have hPos : 0 < 4 * (k : ℝ) + 1 := by linarith
+  have hStep : 1 + (k : ℝ) / 5 ≤ Real.exp ((k : ℝ) / 5) := by
+    linarith [Real.add_one_le_exp ((k : ℝ) / 5)]
+  have hPow : (1 + (k : ℝ) / 5) ^ 5 ≤ (Real.exp ((k : ℝ) / 5)) ^ 5 :=
+    pow_le_pow_left₀ (by linarith) hStep 5
+  have hExpPow : (Real.exp ((k : ℝ) / 5)) ^ 5 = Real.exp (k : ℝ) := by
+    rw [← Real.exp_nat_mul]
+    congr 1
+    ring
+  have hPoly : 4 * (k : ℝ) + 1 < (1 + (k : ℝ) / 5) ^ 5 := by
+    set u : ℝ := (k : ℝ) - 4
+    have hu : 0 ≤ u := by dsimp [u]; linarith
+    have hDiff : (1 + (k : ℝ) / 5) ^ 5 - (4 * (k : ℝ) + 1) =
+        (u ^ 5 + 45 * u ^ 4 + 810 * u ^ 3 + 7290 * u ^ 2 + 20305 * u + 5924) / 3125 := by
+      dsimp [u]; ring
+    have hPosDiff :
+        0 < (u ^ 5 + 45 * u ^ 4 + 810 * u ^ 3 + 7290 * u ^ 2 + 20305 * u + 5924) / 3125 := by
+      positivity
+    linarith
+  have hLtExp : 4 * (k : ℝ) + 1 < Real.exp (k : ℝ) := by linarith
+  have hLogLt : Real.log (4 * (k : ℝ) + 1) < (k : ℝ) :=
+    calc
+      Real.log (4 * (k : ℝ) + 1) < Real.log (Real.exp (k : ℝ)) := Real.log_lt_log hPos hLtExp
+      _ = (k : ℝ) := Real.log_exp (k : ℝ)
+  linarith
+
+/-- Headline Theorem 5 (Exact `{3,4,3,4}` Hyperbolic Bulk-Chord `O(log R)` vs Husk Linear `O(R)`):
+    1. Both parabolic horosphere mirrors fix the ideal cusp `v = (1, 0, 0, 0, 1)`, and for every
+       `k : Nat` (husk mirror distance `R = 2 k`), the exact `O^+(4,1; ℤ)` orbit equals
+       `(8 k^2, 4 k, 0, 0, 8 k^2 + 1)` on the hyperboloid (`B = -1`) with exact chord invariant
+       `-B(T^k c_0, c_0) = 8 k^2 + 1` (quadratic in `R`, yielding `arccosh(8 k^2 + 1) = O(log R)`).
+    2. Bridged unconditionally to `Vibe.CuspGrowth`: `{3,4,3,4}` bulk cusp shells grow as
+       `cuspShell D ≥ 18^D` and wall lateral links satisfy `wallCusp D = cuspLateralLinks D`.
+    3. For every `k ≥ 4`, the bulk chord upper bound `2 log(4 k + 1)` is strictly less than
+       the linear husk path length `2 k`. -/
+theorem thm_deer_hyperbolic_bulk_chord_log_vs_husk_linear :
+    (reflect5Int horoMirrorN0 horoIdealCusp = horoIdealCusp ∧
+     reflect5Int horoMirrorN1 horoIdealCusp = horoIdealCusp) ∧
+    (∀ k : Nat,
+       iter horoParabolicStep k horoBaseC0 = horoOrbitClosed k ∧
+       lorentz5Int (iter horoParabolicStep k horoBaseC0) (iter horoParabolicStep k horoBaseC0) = -1 ∧
+       -lorentz5Int (iter horoParabolicStep k horoBaseC0) horoBaseC0 = 8 * (k : Int) ^ 2 + 1) ∧
+    ((∀ D : Nat, Vibe.cuspShell D ≥ 18 ^ D) ∧
+     (∀ D : Nat, Vibe.wallCusp D = Vibe.cuspLateralLinks D)) ∧
+    (∀ k : Nat, 4 ≤ k → 2 * Real.log (4 * (k : ℝ) + 1) < 2 * (k : ℝ)) := by
+  refine ⟨⟨by funext i; fin_cases i <;> decide, by funext i; fin_cases i <;> decide⟩, ?_,
+          ⟨Vibe.thm_unconditional_cusp_shell_exp, Vibe.thm_wall_cusp_eq_cuspLateralLinks.2⟩,
+          deer_log_four_k_plus_one_lt⟩
+  intro k
+  have hOrb := deer_horo_orbit_closed k
+  refine ⟨hOrb, ?_, ?_⟩
+  · rw [hOrb]
+    dsimp [lorentz5Int, horoOrbitClosed, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    ring
+  · rw [hOrb]
+    dsimp [lorentz5Int, horoOrbitClosed, horoBaseC0, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val]
+    ring
+
 end DynamicalEntanglementAndEREPR
 end Vibe
+
 end
