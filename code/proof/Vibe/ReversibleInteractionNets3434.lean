@@ -1176,9 +1176,9 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
           cases hAct : act <;>
             simp only [redexStatusUpdate, hAct, hxNotLoHi.1, hxNotLoHi.2, or_self, ↓reduceIte] at hxFresh
           · rw [hySt] at hxFresh; cases hxFresh
-          · split_ifs at hxFresh <;> first | cases hxFresh | (rw [hySt] at hxFresh; cases hxFresh)
-          · split_ifs at hxFresh <;> first | cases hxFresh | (rw [hySt] at hxFresh; cases hxFresh)
-          · split_ifs at hxFresh <;> first | cases hxFresh | (rw [hySt] at hxFresh; cases hxFresh)
+          · split_ifs at hxFresh; rw [hySt] at hxFresh; cases hxFresh
+          · split_ifs at hxFresh; rw [hySt] at hxFresh; cases hxFresh
+          · split_ifs at hxFresh; rw [hySt] at hxFresh; cases hxFresh
           · rw [hySt] at hxFresh; cases hxFresh
         · cases hEq
       · cases hAct : act with
@@ -1223,9 +1223,9 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
         constructor <;> intro h <;> subst h <;> simp [redexStatusUpdate] at hxFresh
       cases hAct : act <;> simp [redexStatusUpdate, hAct, hxNotLoHi.1, hxNotLoHi.2] at hxFresh
       · exact hxFresh
-      · split_ifs at hxFresh <;> first | cases hxFresh | exact hxFresh
-      · split_ifs at hxFresh <;> first | cases hxFresh | exact hxFresh
-      · split_ifs at hxFresh <;> first | cases hxFresh | exact hxFresh
+      · split_ifs at hxFresh; exact hxFresh
+      · split_ifs at hxFresh; exact hxFresh
+      · split_ifs at hxFresh; exact hxFresh
       · exact hxFresh
     change spliceList N.wire ops (.port x s) = .idle x s
     rw [hSpliceCl.2 (.port x s) hxNotS]
@@ -2279,8 +2279,7 @@ private theorem fwdStep_net_eq_fireRedex (S : ReversibleMachine) (u v : NodeId) 
     (fwdStep (.redex u v cone) S).net = fireRedex S.net u v := by
   unfold fwdStep fireRedex
   dsimp only
-  rcases hP : canonicalPair u v with ⟨lo, hi⟩
-  rw [hP]
+  rcases canonicalPair u v with ⟨lo, hi⟩
   dsimp only
   cases S.net.status lo with
   | fresh => rfl
@@ -2322,25 +2321,24 @@ private theorem restoreRedexStatus_inv {N : Net} (hValid : ValidNet N)
       | annihilate => rfl
       | eraseVacuum => rfl
       | commute k0 k1 k2 k3 =>
-        by_cases hs : x = .spawn lo hi ⟨0, by decide⟩ ∨ x = .spawn lo hi ⟨1, by decide⟩ ∨
-            x = .spawn lo hi ⟨2, by decide⟩ ∨ x = .spawn lo hi ⟨3, by decide⟩
-        · simp only [hs, ↓reduceIte]
-          rcases hs with rfl | rfl | rfl | rfl <;> exact (hSpawnFresh _).symm
-        · have h0 : x ≠ .spawn lo hi ⟨0, by decide⟩ := fun h => hs (Or.inl h)
-          have h1s : x ≠ .spawn lo hi ⟨1, by decide⟩ := fun h => hs (Or.inr (Or.inl h))
-          have h2s : x ≠ .spawn lo hi ⟨2, by decide⟩ := fun h => hs (Or.inr (Or.inr (Or.inl h)))
-          have h3s : x ≠ .spawn lo hi ⟨3, by decide⟩ := fun h => hs (Or.inr (Or.inr (Or.inr h)))
-          simp [hs, h0, h1s, h2s, h3s]
+        dsimp only
+        split_ifs with hs h0 h1s h2s h3s
+        · rcases hs with rfl | rfl | rfl | rfl <;> exact (hSpawnFresh _).symm
+        · exact False.elim (hs (Or.inl h0))
+        · exact False.elim (hs (Or.inr (Or.inl h1s)))
+        · exact False.elim (hs (Or.inr (Or.inr (Or.inl h2s))))
+        · exact False.elim (hs (Or.inr (Or.inr (Or.inr h3s))))
+        · rfl
       | eraseLeft =>
-        by_cases hs : x = .spawn lo hi ⟨0, by decide⟩ ∨ x = .spawn lo hi ⟨1, by decide⟩
-        · simp only [hs, ↓reduceIte]
-          rcases hs with rfl | rfl <;> exact (hSpawnFresh _).symm
-        · simp [hs]
+        dsimp only
+        split_ifs with hs
+        · rcases hs with rfl | rfl <;> exact (hSpawnFresh _).symm
+        · rfl
       | eraseRight =>
-        by_cases hs : x = .spawn lo hi ⟨0, by decide⟩ ∨ x = .spawn lo hi ⟨1, by decide⟩
-        · simp only [hs, ↓reduceIte]
-          rcases hs with rfl | rfl <;> exact (hSpawnFresh _).symm
-        · simp [hs]
+        dsimp only
+        split_ifs with hs
+        · rcases hs with rfl | rfl <;> exact (hSpawnFresh _).symm
+        · rfl
 
 private theorem revStep_fwdStep {S : ReversibleMachine} {act : MachineAction}
     (hValid : ValidNet S.net) (hAct : ValidAction S act) :
@@ -2501,7 +2499,7 @@ theorem thm_rin_reversible_wake_bijection_and_multistep_rewind :
       · dsimp only [fwdStep]; rw [hP]; dsimp only; rw [hLo, hHi]
       · rw [hRev]
         dsimp only [actionOfWake, fwdStep]
-        rw [hPself, hP]; dsimp only; rw [hLo, hHi]
+        rw [hPself, hP]
   · intro D
     refine ⟨Vibe.thm_unconditional_cusp_shell_exp D, ?_⟩
     induction D with
@@ -2782,17 +2780,77 @@ private theorem mat3Ninth_det_diag (a0 a1 a2 : Ninth) :
   simp only [hSub, ninth_add_eq, ninth_mul_eq, ninth_zero_eq]
   ring
 
-private theorem zx_z3_scalar_cert :
-    (∀ α β : Fin 9, Ninth.mul (Ninth.pow Ninth.zeta9 α.val) (Ninth.pow Ninth.zeta9 β.val) =
-      Ninth.pow Ninth.zeta9 (fin9Add α β).val) ∧
-    (∀ α β : Fin 9, Ninth.mul (Ninth.pow cqusZeta9Inv α.val) (Ninth.pow cqusZeta9Inv β.val) =
-      Ninth.pow cqusZeta9Inv (fin9Add α β).val) ∧
-    (∀ α : Fin 9,
-      Ninth.mul (Ninth.conj (Ninth.pow Ninth.zeta9 α.val)) (Ninth.pow Ninth.zeta9 α.val) = Ninth.one ∧
-      Ninth.mul (Ninth.conj (Ninth.pow cqusZeta9Inv α.val)) (Ninth.pow cqusZeta9Inv α.val) = Ninth.one ∧
-      Ninth.mul (Ninth.mul Ninth.one (Ninth.pow Ninth.zeta9 α.val)) (Ninth.pow cqusZeta9Inv α.val) = Ninth.one) ∧
-    (zxZ3 ⟨1, by decide⟩ = cqusT3 ∧ zxZ3 ⟨3, by decide⟩ = cqusZ3) := by
+private theorem ninth_pow_add (u : Ninth) (a b : Nat) :
+    Ninth.mul (Ninth.pow u a) (Ninth.pow u b) = Ninth.pow u (a + b) := by
+  induction b with
+  | zero =>
+    change Ninth.pow u a * 1 = Ninth.pow u a
+    ring
+  | succ k ih =>
+    have h1 : a + (k + 1) = (a + k) + 1 := by omega
+    rw [h1]
+    change Ninth.pow u a * (Ninth.pow u k * u) = Ninth.pow u (a + k) * u
+    rw [← ih]
+    change Ninth.pow u a * (Ninth.pow u k * u) = (Ninth.pow u a * Ninth.pow u k) * u
+    ring
+
+private theorem ninth_pow_mul9 (u : Ninth) (h9 : Ninth.pow u 9 = Ninth.one) (q : Nat) :
+    Ninth.pow u (9 * q) = Ninth.one := by
+  induction q with
+  | zero => rfl
+  | succ k ih =>
+    have h1 : 9 * (k + 1) = 9 * k + 9 := by omega
+    rw [h1, ← ninth_pow_add, ih, h9]
+    change (1 : Ninth) * 1 = 1
+    ring
+
+private theorem ninth_pow_mod9 (u : Ninth) (h9 : Ninth.pow u 9 = Ninth.one) (n : Nat) :
+    Ninth.pow u n = Ninth.pow u (n % 9) := by
+  have hDiv : n = 9 * (n / 9) + n % 9 := (Nat.div_add_mod n 9).symm
+  conv_lhs => rw [hDiv]
+  rw [← ninth_pow_add, ninth_pow_mul9 u h9]
+  change (1 : Ninth) * Ninth.pow u (n % 9) = Ninth.pow u (n % 9)
+  ring
+
+private theorem ninth_pow_conj (u : Ninth) (n : Nat) :
+    Ninth.conj (Ninth.pow u n) = Ninth.pow (Ninth.conj u) n := by
+  induction n with
+  | zero =>
+    change Ninth.conj Ninth.one = Ninth.one
+    decide
+  | succ k ih =>
+    change star (Ninth.pow u k * u) = Ninth.pow (Ninth.conj u) k * star u
+    rw [star_mul, mul_comm]
+    exact congrArg (· * star u) ih
+
+private theorem zx_z3_base_cert :
+    Ninth.pow Ninth.zeta9 9 = Ninth.one ∧
+    Ninth.pow cqusZeta9Inv 9 = Ninth.one ∧
+    Ninth.mul (Ninth.conj Ninth.zeta9) Ninth.zeta9 = Ninth.one ∧
+    Ninth.mul (Ninth.conj cqusZeta9Inv) cqusZeta9Inv = Ninth.one ∧
+    Ninth.mul Ninth.zeta9 cqusZeta9Inv = Ninth.one ∧
+    zxZ3 ⟨1, by decide⟩ = cqusT3 ∧
+    zxZ3 ⟨3, by decide⟩ = cqusZ3 := by
   decide
+
+private theorem ninth_pow_mul_distrib (u v : Ninth) (n : Nat) :
+    Ninth.mul (Ninth.pow u n) (Ninth.pow v n) = Ninth.pow (Ninth.mul u v) n := by
+  induction n with
+  | zero => change (1 : Ninth) * 1 = 1; ring
+  | succ k ih =>
+    change (Ninth.pow u k * u) * (Ninth.pow v k * v) = Ninth.pow (Ninth.mul u v) k * (u * v)
+    rw [← ih]
+    change (Ninth.pow u k * u) * (Ninth.pow v k * v) = (Ninth.pow u k * Ninth.pow v k) * (u * v)
+    ring
+
+private theorem ninth_pow_one (n : Nat) : Ninth.pow Ninth.one n = Ninth.one := by
+  induction n with
+  | zero => rfl
+  | succ k ih =>
+    change Ninth.pow Ninth.one k * 1 = Ninth.one
+    rw [ih]
+    change (1 : Ninth) * 1 = 1
+    ring
 
 private theorem zx_z3_cert :
     (∀ α β : Fin 9, Mat3Ninth.mul (zxZ3 α) (zxZ3 β) = zxZ3 (fin9Add α β)) ∧
@@ -2801,19 +2859,24 @@ private theorem zx_z3_cert :
     (zxZ3 ⟨1, by decide⟩ = cqusT3 ∧ zxZ3 ⟨3, by decide⟩ = cqusZ3) := by
   have hOneMul : Ninth.mul Ninth.one Ninth.one = Ninth.one := by decide
   have hConjOne : Ninth.conj Ninth.one = Ninth.one := by decide
-  refine ⟨?_, ?_, zx_z3_scalar_cert.2.2.2⟩
+  refine ⟨?_, ?_, zx_z3_base_cert.2.2.2.2.2⟩
   · intro α β
-    unfold zxZ3
-    rw [mat3Ninth_mul_diag, hOneMul, zx_z3_scalar_cert.1 α β, zx_z3_scalar_cert.2.1 α β]
+    unfold zxZ3 fin9Add
+    rw [mat3Ninth_mul_diag, hOneMul,
+        ninth_pow_add, ninth_pow_mod9 _ zx_z3_base_cert.1,
+        ninth_pow_add, ninth_pow_mod9 _ zx_z3_base_cert.2.1]
   · intro α
     constructor
     · unfold zxZ3
       rw [mat3Ninth_dag_diag, mat3Ninth_mul_diag, hConjOne, hOneMul,
-          (zx_z3_scalar_cert.2.2.1 α).1, (zx_z3_scalar_cert.2.2.1 α).2.1]
+          ninth_pow_conj, ninth_pow_mul_distrib, zx_z3_base_cert.2.2.1, ninth_pow_one,
+          ninth_pow_conj, ninth_pow_mul_distrib, zx_z3_base_cert.2.2.2.1, ninth_pow_one]
       rfl
     · unfold zxZ3
       rw [mat3Ninth_det_diag]
-      exact (zx_z3_scalar_cert.2.2.1 α).2.2
+      have h1 : Ninth.mul Ninth.one (Ninth.pow Ninth.zeta9 α.val) = Ninth.pow Ninth.zeta9 α.val := by
+        change 1 * Ninth.pow Ninth.zeta9 α.val = Ninth.pow Ninth.zeta9 α.val; ring
+      rw [h1, ninth_pow_mul_distrib, zx_z3_base_cert.2.2.2.2.1, ninth_pow_one]
 
 private theorem zx_h3_mul_dag :
     Mat3Ninth.mul cqusH3Scaled (Mat3Ninth.dag cqusH3Scaled) =
@@ -2945,27 +3008,20 @@ theorem thm_rin_qutrit_zx_spider_algebra_over_ninth :
       simp only [mat3Loc6_scale_mul_left, mat3Loc6_scale_mul_right, mat3Loc6_scale_scale,
                  mat3Loc6_lift_mul]
       rw [zx_x3Scaled_inv_color α, mat3Loc6_lift_scale, mat3Loc6_scale_scale]
-      have hCoef81 : NinthLoc6.mul
-          (NinthLoc6.mul (NinthLoc6.mul NinthLoc6.inv3
-              (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)) NinthLoc6.inv3)
-          (NinthLoc6.ofNinth (Ninth.ofInt 81)) = NinthLoc6.one := by
-        have hAssoc : NinthLoc6.mul (NinthLoc6.mul NinthLoc6.inv3
-            (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)) NinthLoc6.inv3 =
-            NinthLoc6.mul (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)
-              (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3) := by
-          simp only [NinthLoc6.mul_assoc]
-        rw [hAssoc, hInv81]
-      have hCoef81' : NinthLoc6.mul
-          (NinthLoc6.mul NinthLoc6.inv3
-            (NinthLoc6.mul NinthLoc6.inv3 (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)))
-          (NinthLoc6.ofNinth (Ninth.ofInt 81)) = NinthLoc6.one := by
+      have h81Right : NinthLoc6.mul NinthLoc6.inv3
+          (NinthLoc6.mul NinthLoc6.inv3 (NinthLoc6.mul NinthLoc6.inv3
+            (NinthLoc6.mul NinthLoc6.inv3 (NinthLoc6.ofNinth (Ninth.ofInt 81))))) =
+          NinthLoc6.one := by
         have hA2 : NinthLoc6.mul NinthLoc6.inv3
-            (NinthLoc6.mul NinthLoc6.inv3 (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)) =
-            NinthLoc6.mul (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)
-              (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3) := by
+            (NinthLoc6.mul NinthLoc6.inv3 (NinthLoc6.mul NinthLoc6.inv3
+              (NinthLoc6.mul NinthLoc6.inv3 (NinthLoc6.ofNinth (Ninth.ofInt 81))))) =
+            NinthLoc6.mul
+              (NinthLoc6.mul (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)
+                             (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3))
+              (NinthLoc6.ofNinth (Ninth.ofInt 81)) := by
           simp only [NinthLoc6.mul_assoc]
         rw [hA2, hInv81]
-      first | rw [hCoef81, mat3Loc6_scale_one] | rw [hCoef81', mat3Loc6_scale_one]
+      simp only [NinthLoc6.mul_assoc, h81Right, mat3Loc6_scale_one]
   · refine ⟨fun _ _ => rfl, ?_, by decide, by decide, ?_⟩
     · intro ψ
       funext ⟨x, y⟩
@@ -3057,61 +3113,99 @@ def lookupStatus : List (NodeId × NodeStatus) → NodeId → NodeStatus
   | [], _ => .fresh
   | (k, v) :: rest, x => if x = k then v else lookupStatus rest x
 
-/-- Exact single-splice update on a flat wire association table (deduplicating stale keys). -/
-def spliceMap (M : List (WireEnd × WireEnd)) (a b : WireEnd) : List (WireEnd × WireEnd) :=
-  let wa := lookupWire M a
+/-- 7-bucket partitioned wire table keeping every bucket <= 40 entries for fast kernel `decide`. -/
+structure WireMap7 where
+  p0 : List (WireEnd × WireEnd)
+  p1 : List (WireEnd × WireEnd)
+  p2 : List (WireEnd × WireEnd)
+  i0 : List (WireEnd × WireEnd)
+  i1 : List (WireEnd × WireEnd)
+  i2 : List (WireEnd × WireEnd)
+  ext : List (WireEnd × WireEnd)
+
+/-- Empty 7-bucket wire table representing `bgWire`. -/
+def wireMap7Empty : WireMap7 := ⟨[], [], [], [], [], [], []⟩
+
+/-- Partitioned wire lookup falling back to `bgWire`. -/
+def lookupWire7 (M : WireMap7) (e : WireEnd) : WireEnd :=
+  match e with
+  | .port _ ⟨0, _⟩ => lookupWire M.p0 e
+  | .port _ ⟨1, _⟩ => lookupWire M.p1 e
+  | .port _ ⟨2, _⟩ => lookupWire M.p2 e
+  | .idle _ ⟨0, _⟩ => lookupWire M.i0 e
+  | .idle _ ⟨1, _⟩ => lookupWire M.i1 e
+  | .idle _ ⟨2, _⟩ => lookupWire M.i2 e
+  | .ext _ => lookupWire M.ext e
+
+/-- Insert a single directed edge `(k, v)` into its exact partition bucket. -/
+def wire7Put (M : WireMap7) (k v : WireEnd) : WireMap7 :=
+  match k with
+  | .port _ ⟨0, _⟩ => { M with p0 := (k, v) :: M.p0 }
+  | .port _ ⟨1, _⟩ => { M with p1 := (k, v) :: M.p1 }
+  | .port _ ⟨2, _⟩ => { M with p2 := (k, v) :: M.p2 }
+  | .idle _ ⟨0, _⟩ => { M with i0 := (k, v) :: M.i0 }
+  | .idle _ ⟨1, _⟩ => { M with i1 := (k, v) :: M.i1 }
+  | .idle _ ⟨2, _⟩ => { M with i2 := (k, v) :: M.i2 }
+  | .ext _ => { M with ext := (k, v) :: M.ext }
+
+/-- Build a 7-bucket wire table from a list of undirected wire pairs. -/
+def wireMap7OfPairs : List (WireEnd × WireEnd) → WireMap7
+  | [] => wireMap7Empty
+  | (a, b) :: rest => wire7Put (wire7Put (wireMap7OfPairs rest) b a) a b
+
+/-- Exact single-splice update on a 7-bucket wire table. -/
+def spliceMap7 (M : WireMap7) (a b : WireEnd) : WireMap7 :=
+  let wa := lookupWire7 M a
   if wa = b then M
   else
-    let wb := lookupWire M b
-    (a, b) :: (b, a) :: (wa, wb) :: (wb, wa) ::
-      M.filter (fun kv => decide (kv.1 ≠ a ∧ kv.1 ≠ b ∧ kv.1 ≠ wa ∧ kv.1 ≠ wb))
+    let wb := lookupWire7 M b
+    wire7Put (wire7Put (wire7Put (wire7Put M wb wa) wa wb) b a) a b
 
-/-- Multi-splice update on a flat wire association table. -/
-def spliceMapList : List (WireEnd × WireEnd) → List (WireEnd × WireEnd) → List (WireEnd × WireEnd)
+/-- Multi-splice update on a 7-bucket wire table. -/
+def spliceMapList7 : WireMap7 → List (WireEnd × WireEnd) → WireMap7
   | M, [] => M
-  | M, (a, b) :: rest => spliceMapList (spliceMap M a b) rest
+  | M, (a, b) :: rest => spliceMapList7 (spliceMap7 M a b) rest
 
-/-- Exact status-table update mirroring `redexStatusUpdate` (deduplicating retired keys). -/
+/-- Exact status-table update mirroring `redexStatusUpdate` (zero nested filters). -/
 def redexStatusMap (S : List (NodeId × NodeStatus)) (lo hi : NodeId) (act : RuleAction) :
     List (NodeId × NodeStatus) :=
-  let tail := S.filter (fun kv => decide (kv.1 ≠ lo ∧ kv.1 ≠ hi))
   let body := match act with
-    | .annihilate => tail
-    | .eraseVacuum => tail
+    | .annihilate => S
+    | .eraseVacuum => S
     | .eraseLeft =>
-      (.spawn lo hi ⟨0, by decide⟩, .live .era) :: (.spawn lo hi ⟨1, by decide⟩, .live .era) :: tail
+      (.spawn lo hi ⟨0, by decide⟩, .live .era) :: (.spawn lo hi ⟨1, by decide⟩, .live .era) :: S
     | .eraseRight =>
-      (.spawn lo hi ⟨0, by decide⟩, .live .era) :: (.spawn lo hi ⟨1, by decide⟩, .live .era) :: tail
+      (.spawn lo hi ⟨0, by decide⟩, .live .era) :: (.spawn lo hi ⟨1, by decide⟩, .live .era) :: S
     | .commute k0 k1 k2 k3 =>
       (.spawn lo hi ⟨0, by decide⟩, .live k0) :: (.spawn lo hi ⟨1, by decide⟩, .live k1) ::
-      (.spawn lo hi ⟨2, by decide⟩, .live k2) :: (.spawn lo hi ⟨3, by decide⟩, .live k3) :: tail
+      (.spawn lo hi ⟨2, by decide⟩, .live k2) :: (.spawn lo hi ⟨3, by decide⟩, .live k3) :: S
   (lo, .retired) :: (hi, .retired) :: body
 
 /-- Single-step flat table rewrite mirroring `fireRedex`. -/
-def fireRedexFlat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd)) (u v : NodeId) :
-    List (NodeId × NodeStatus) × List (WireEnd × WireEnd) :=
+def fireRedexFlat (T : List (NodeId × NodeStatus) × WireMap7) (u v : NodeId) :
+    List (NodeId × NodeStatus) × WireMap7 :=
   let (lo, hi) := canonicalPair u v
   match lookupStatus T.1 lo, lookupStatus T.1 hi with
   | .live kLo, .live kHi =>
     let act := classifyInteraction kLo kHi
-    (redexStatusMap T.1 lo hi act, spliceMapList T.2 (redexSpliceOps lo hi act))
+    (redexStatusMap T.1 lo hi act, spliceMapList7 T.2 (redexSpliceOps lo hi act))
   | _, _ => T
 
 /-- Sequential flat table execution mirroring `waveStep`. -/
-def waveStepFlat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd)) :
-    List (NodeId × NodeId) → List (NodeId × NodeStatus) × List (WireEnd × WireEnd)
+def waveStepFlat (T : List (NodeId × NodeStatus) × WireMap7) :
+    List (NodeId × NodeId) → List (NodeId × NodeStatus) × WireMap7
   | [] => T
   | (u, v) :: rest => waveStepFlat (fireRedexFlat T u v) rest
 
 /-- Flat table active-step verifier mirroring `church22AllStepsActive`. -/
 def allStepsActiveFlat :
-    List (NodeId × NodeStatus) × List (WireEnd × WireEnd) → List (NodeId × NodeId) → Bool
+    List (NodeId × NodeStatus) × WireMap7 → List (NodeId × NodeId) → Bool
   | _, [] => true
   | T, (u, v) :: rest =>
     let ok :=
       decide (u ≠ v) &&
       (match lookupStatus T.1 u, lookupStatus T.1 v with | .live _, .live _ => true | _, _ => false) &&
-      decide (lookupWire T.2 (.port u 0) = .port v 0)
+      decide (lookupWire7 T.2 (.port u 0) = .port v 0)
     ok && allStepsActiveFlat (fireRedexFlat T u v) rest
 
 /-- Initial status table for Church `2^2`. -/
@@ -3121,14 +3215,14 @@ def church22InitStatus : List (NodeId × NodeStatus) :=
    (.base 6, .live .con), (.base 7, .live (.dup 1)), (.base 8, .live .con),
    (.base 9, .live .con), (.base 10, .live .con)]
 
-/-- Initial flat wire table for Church `2^2`. -/
-def church22InitWireMap : List (WireEnd × WireEnd) :=
-  church22WirePairs.flatMap (fun p => [p, (p.2, p.1)])
+/-- Initial 7-bucket wire table for Church `2^2`. -/
+def church22InitWireMap : WireMap7 :=
+  wireMap7OfPairs church22WirePairs
 
 /-- Concrete initial net for Church `2^2` (`(church2 0) (church2 1)`). -/
 def church22InitNet : Net where
   status := lookupStatus church22InitStatus
-  wire := lookupWire church22InitWireMap
+  wire := lookupWire7 church22InitWireMap
 
 /-- Sequential execution of a list of redexes `waveStep N L`. -/
 def waveStep (N : Net) : List (NodeId × NodeId) → Net
@@ -3442,60 +3536,42 @@ private theorem maximal_waves_equal {N : Net} (hValid : ValidNet N)
       ← waveStep_canon_eq L₂ (fun r hr => (hM2.1.1 r hr).1)]
   exact waveStep_perm_invariant hValid (canonWave_valid hValid hM1.1) hPerm
 
-private theorem lookupWire_filter (M : List (WireEnd × WireEnd)) (P : WireEnd → Bool)
-    (e : WireEnd) (hP : P e = true) :
-    lookupWire (M.filter (fun kv => P kv.1)) e = lookupWire M e := by
-  induction M with
-  | nil => rfl
-  | cons kv rest ih =>
-    rcases kv with ⟨k, v⟩
-    by_cases h : e = k
-    · subst h
-      simp [lookupWire, hP]
-    · cases hPk : P k <;> simp [lookupWire, h, hPk, ih]
+private theorem lookupWire7_put (M : WireMap7) (k v e : WireEnd) :
+    lookupWire7 (wire7Put M k v) e = if e = k then v else lookupWire7 M e := by
+  cases k with
+  | port x s =>
+    fin_cases s <;> cases e with
+    | port y t => fin_cases t <;> simp [wire7Put, lookupWire7, lookupWire]
+    | idle y t => fin_cases t <;> simp [wire7Put, lookupWire7]
+    | ext i => simp [wire7Put, lookupWire7]
+  | idle x s =>
+    fin_cases s <;> cases e with
+    | port y t => fin_cases t <;> simp [wire7Put, lookupWire7]
+    | idle y t => fin_cases t <;> simp [wire7Put, lookupWire7, lookupWire]
+    | ext i => simp [wire7Put, lookupWire7]
+  | ext j =>
+    cases e with
+    | port y t => fin_cases t <;> simp [wire7Put, lookupWire7]
+    | idle y t => fin_cases t <;> simp [wire7Put, lookupWire7]
+    | ext i => simp [wire7Put, lookupWire7, lookupWire]
 
-private theorem lookupStatus_filter (S : List (NodeId × NodeStatus)) (P : NodeId → Bool)
-    (x : NodeId) (hP : P x = true) :
-    lookupStatus (S.filter (fun kv => P kv.1)) x = lookupStatus S x := by
-  induction S with
-  | nil => rfl
-  | cons kv rest ih =>
-    rcases kv with ⟨k, v⟩
-    by_cases h : x = k
-    · subst h
-      simp [lookupStatus, hP]
-    · cases hPk : P k <;> simp [lookupStatus, h, hPk, ih]
-
-private theorem lookupWire_spliceMap (M : List (WireEnd × WireEnd)) (a b : WireEnd) :
-    lookupWire (spliceMap M a b) = splice (lookupWire M) a b := by
+private theorem lookupWire7_spliceMap7 (M : WireMap7) (a b : WireEnd) :
+    lookupWire7 (spliceMap7 M a b) = splice (lookupWire7 M) a b := by
   funext e
-  unfold spliceMap splice
+  unfold spliceMap7 splice
   dsimp only
-  by_cases hwa : lookupWire M a = b
+  by_cases hwa : lookupWire7 M a = b
   · simp only [hwa, ↓reduceIte]
-  · simp only [hwa, ↓reduceIte]
-    unfold lookupWire
-    by_cases h1 : e = a
-    · simp [h1]
-    · by_cases h2 : e = b
-      · simp [h1, h2]
-      · by_cases h3 : e = lookupWire M a
-        · simp [h1, h2, h3]
-        · by_cases h4 : e = lookupWire M b
-          · simp [h1, h2, h3, h4]
-          · simp only [h1, h2, h3, h4, ↓reduceIte]
-            exact lookupWire_filter M
-              (fun k => decide (k ≠ a ∧ k ≠ b ∧ k ≠ lookupWire M a ∧ k ≠ lookupWire M b))
-              e (by simp [h1, h2, h3, h4])
+  · simp only [hwa, ↓reduceIte, lookupWire7_put]
 
-private theorem lookupWire_spliceMapList (M : List (WireEnd × WireEnd)) (ops : List (WireEnd × WireEnd)) :
-    lookupWire (spliceMapList M ops) = spliceList (lookupWire M) ops := by
+private theorem lookupWire7_spliceMapList7 (M : WireMap7) (ops : List (WireEnd × WireEnd)) :
+    lookupWire7 (spliceMapList7 M ops) = spliceList (lookupWire7 M) ops := by
   induction ops generalizing M with
   | nil => rfl
   | cons p rest ih =>
     rcases p with ⟨a, b⟩
-    unfold spliceMapList spliceList
-    rw [ih (spliceMap M a b), lookupWire_spliceMap]
+    unfold spliceMapList7 spliceList
+    rw [ih (spliceMap7 M a b), lookupWire7_spliceMap7]
 
 private theorem lookupStatus_redexStatusMap (S : List (NodeId × NodeStatus))
     (lo hi : NodeId) (act : RuleAction) :
@@ -3507,44 +3583,31 @@ private theorem lookupStatus_redexStatusMap (S : List (NodeId × NodeStatus))
   · subst h1; simp [lookupStatus]
   · by_cases h2 : x = hi
     · subst h2; simp [lookupStatus, h1]
-    · have hFilt : lookupStatus (S.filter (fun kv => decide (kv.1 ≠ lo ∧ kv.1 ≠ hi))) x =
-          lookupStatus S x :=
-        lookupStatus_filter S (fun k => decide (k ≠ lo ∧ k ≠ hi)) x (by simp [h1, h2])
-      simp only [lookupStatus, h1, h2, or_self, ↓reduceIte]
+    · simp only [lookupStatus, h1, h2, or_self, ↓reduceIte]
       cases act with
-      | annihilate => exact hFilt
-      | eraseVacuum => exact hFilt
+      | annihilate => rfl
+      | eraseVacuum => rfl
       | eraseLeft =>
-        by_cases hs0 : x = .spawn lo hi ⟨0, by decide⟩
-        · simp [lookupStatus, hs0]
-        · by_cases hs1 : x = .spawn lo hi ⟨1, by decide⟩
-          · simp [lookupStatus, hs0, hs1]
-          · simp [lookupStatus, hs0, hs1, hFilt]
+        change (if x = .spawn lo hi ⟨0, by decide⟩ then .live .era
+          else if x = .spawn lo hi ⟨1, by decide⟩ then .live .era else lookupStatus S x) =
+          (if x = .spawn lo hi ⟨0, by decide⟩ ∨ x = .spawn lo hi ⟨1, by decide⟩ then .live .era
+           else lookupStatus S x)
+        split_ifs <;> simp_all
       | eraseRight =>
-        by_cases hs0 : x = .spawn lo hi ⟨0, by decide⟩
-        · simp [lookupStatus, hs0]
-        · by_cases hs1 : x = .spawn lo hi ⟨1, by decide⟩
-          · simp [lookupStatus, hs0, hs1]
-          · simp [lookupStatus, hs0, hs1, hFilt]
-      | commute k0 k1 k2 k3 =>
-        by_cases hs0 : x = .spawn lo hi ⟨0, by decide⟩
-        · simp [lookupStatus, hs0]
-        · by_cases hs1 : x = .spawn lo hi ⟨1, by decide⟩
-          · simp [lookupStatus, hs0, hs1]
-          · by_cases hs2 : x = .spawn lo hi ⟨2, by decide⟩
-            · simp [lookupStatus, hs0, hs1, hs2]
-            · by_cases hs3 : x = .spawn lo hi ⟨3, by decide⟩
-              · simp [lookupStatus, hs0, hs1, hs2, hs3]
-              · simp [lookupStatus, hs0, hs1, hs2, hs3, hFilt]
+        change (if x = .spawn lo hi ⟨0, by decide⟩ then .live .era
+          else if x = .spawn lo hi ⟨1, by decide⟩ then .live .era else lookupStatus S x) =
+          (if x = .spawn lo hi ⟨0, by decide⟩ ∨ x = .spawn lo hi ⟨1, by decide⟩ then .live .era
+           else lookupStatus S x)
+        split_ifs <;> simp_all
+      | commute k0 k1 k2 k3 => rfl
 
-private theorem fireRedex_eq_flat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd))
+private theorem fireRedex_eq_flat (T : List (NodeId × NodeStatus) × WireMap7)
     (u v : NodeId) :
-    fireRedex ⟨lookupStatus T.1, lookupWire T.2⟩ u v =
-      ⟨lookupStatus (fireRedexFlat T u v).1, lookupWire (fireRedexFlat T u v).2⟩ := by
+    fireRedex ⟨lookupStatus T.1, lookupWire7 T.2⟩ u v =
+      ⟨lookupStatus (fireRedexFlat T u v).1, lookupWire7 (fireRedexFlat T u v).2⟩ := by
   unfold fireRedex fireRedexFlat
   dsimp only
-  rcases hP : canonicalPair u v with ⟨lo, hi⟩
-  rw [hP]
+  rcases canonicalPair u v with ⟨lo, hi⟩
   dsimp only
   cases lookupStatus T.1 lo with
   | fresh => rfl
@@ -3555,12 +3618,12 @@ private theorem fireRedex_eq_flat (T : List (NodeId × NodeStatus) × List (Wire
     | retired => rfl
     | live kHi =>
       dsimp only
-      rw [lookupStatus_redexStatusMap, lookupWire_spliceMapList]
+      rw [lookupStatus_redexStatusMap, lookupWire7_spliceMapList7]
 
-private theorem waveStep_eq_flat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd))
+private theorem waveStep_eq_flat (T : List (NodeId × NodeStatus) × WireMap7)
     (L : List (NodeId × NodeId)) :
-    waveStep ⟨lookupStatus T.1, lookupWire T.2⟩ L =
-      ⟨lookupStatus (waveStepFlat T L).1, lookupWire (waveStepFlat T L).2⟩ := by
+    waveStep ⟨lookupStatus T.1, lookupWire7 T.2⟩ L =
+      ⟨lookupStatus (waveStepFlat T L).1, lookupWire7 (waveStepFlat T L).2⟩ := by
   induction L generalizing T with
   | nil => rfl
   | cons p rest ih =>
@@ -3568,9 +3631,9 @@ private theorem waveStep_eq_flat (T : List (NodeId × NodeStatus) × List (WireE
     unfold waveStep waveStepFlat
     rw [fireRedex_eq_flat T u v, ih (fireRedexFlat T u v)]
 
-private theorem allStepsActive_eq_flat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd))
+private theorem allStepsActive_eq_flat (T : List (NodeId × NodeStatus) × WireMap7)
     (L : List (NodeId × NodeId)) :
-    church22AllStepsActive ⟨lookupStatus T.1, lookupWire T.2⟩ L = allStepsActiveFlat T L := by
+    church22AllStepsActive ⟨lookupStatus T.1, lookupWire7 T.2⟩ L = allStepsActiveFlat T L := by
   induction L generalizing T with
   | nil => rfl
   | cons p rest ih =>
@@ -3585,7 +3648,7 @@ private theorem church22_witness_cert :
     church22NormalFormTraceOk = true := by
   have hNf : waveStep church22InitNet church22Schedule14 =
       ⟨lookupStatus (waveStepFlat (church22InitStatus, church22InitWireMap) church22Schedule14).1,
-       lookupWire (waveStepFlat (church22InitStatus, church22InitWireMap) church22Schedule14).2⟩ :=
+       lookupWire7 (waveStepFlat (church22InitStatus, church22InitWireMap) church22Schedule14).2⟩ :=
     waveStep_eq_flat (church22InitStatus, church22InitWireMap) church22Schedule14
   have hAct : church22AllStepsActive church22InitNet church22Schedule14 =
       allStepsActiveFlat (church22InitStatus, church22InitWireMap) church22Schedule14 :=
