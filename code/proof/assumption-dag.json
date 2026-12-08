@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 247,
-  "leanModuleCount": 161,
-  "theoremCount": 1415,
+  "moduleCount": 248,
+  "leanModuleCount": 162,
+  "theoremCount": 1420,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -24,7 +24,7 @@
     "generated": 15,
     "core_substrate": 56,
     "compute_lab": 33,
-    "effective_bridge": 48,
+    "effective_bridge": 49,
     "frontier_boundary": 86,
     "quarantined_legacy": 0
   },
@@ -33,7 +33,7 @@
     "generated": 0,
     "core_substrate": 438,
     "compute_lab": 278,
-    "effective_bridge": 300,
+    "effective_bridge": 305,
     "frontier_boundary": 399,
     "quarantined_legacy": 0
   },
@@ -232,6 +232,7 @@
     "Vibe.RACGCartierFoataBijectionAndCensus",
     "Vibe.RelativisticScatteringAndPositivity",
     "Vibe.ReversibleFluidicAndHoneycombPulseComputer",
+    "Vibe.ReversibleInteractionNets3434",
     "Vibe.Rule",
     "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
     "Vibe.SchurGap",
@@ -5908,6 +5909,44 @@
         "Vibe.Base.MathlibBridges",
         "Vibe.Base.Q8",
         "Vibe.Base.RealAnalysis"
+      ]
+    },
+    {
+      "module": "Vibe.ReversibleInteractionNets3434",
+      "file": "Vibe/ReversibleInteractionNets3434.lean",
+      "isLeanModule": true,
+      "layer": "effective_bridge",
+      "epistemicScope": "effective_extension",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CuspGrowth",
+        "Vibe.CyclotomicQutritUniversalGatesAndSurgery",
+        "Vibe.Fock.Ring",
+        "Vibe.HyperbolicTreeOfKnowledge",
+        "Vibe.LatticeQuantizationAndHyperbolicCrypto",
+        "Vibe.RACGCartierFoataBijectionAndCensus"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.Fin24",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.CyclotomicQutritUniversalGatesAndSurgery",
+        "Vibe.Fock.Ring",
+        "Vibe.Geometry",
+        "Vibe.HolographicCode",
+        "Vibe.HyperbolicTreeOfKnowledge",
+        "Vibe.LatticeQuantizationAndHyperbolicCrypto",
+        "Vibe.RACGCartierFoataBijectionAndCensus",
+        "Vibe.Tone"
       ]
     },
     {
