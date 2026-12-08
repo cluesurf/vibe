@@ -604,22 +604,58 @@ struct E8PackedVec64 {
 }
 
 fn encode_e8_vec64(v: &[f64; 64]) -> (E8PackedVec64, [f64; 64]) {
-    // Choose deterministic scale so max |x_i / scale| stays safely inside E_8 / 16 E_8 Voronoi ball (radius ~7.2).
-    let mut max_abs = 0.0f64;
-    for &x in v {
-        if x.abs() > max_abs {
-            max_abs = x.abs();
+    // V(16 E_8) contains the exact 8D Euclidean ball of radius 8 * sqrt(2) ~= 11.3137.
+    // Scaling by max_block_l2 / 10.6 exploits E_8's spherical L_2 Voronoi boundary (vs Z^8's
+    // L_infinity hypercube clipping), with a deterministic fallback nudge if any block wraps.
+    let mut max_blk_l2 = 0.0f64;
+    for blk in 0..8 {
+        let mut s2 = 0.0f64;
+        for j in 0..8 {
+            let x = v[blk * 8 + j];
+            s2 += x * x;
+        }
+        let l2 = s2.sqrt();
+        if l2 > max_blk_l2 {
+            max_blk_l2 = l2;
         }
     }
-    let scale = if max_abs > 1e-12 {
-        (max_abs / 5.2) as f32
+    let mut scale_f64 = if max_blk_l2 > 1e-12 {
+        max_blk_l2 / 10.6
     } else {
-        1.0f32
+        1.0f64
     };
-    let s = scale as f64;
-    let inv_s = 1.0 / s;
     let mut codes = [0u32; 8];
     let mut recon = [0.0f64; 64];
+    for _attempt in 0..4 {
+        let scale = scale_f64 as f32;
+        let s = scale as f64;
+        let inv_s = 1.0 / s;
+        let mut wrapped = false;
+        for blk in 0..8 {
+            let mut x = [0.0f64; 8];
+            for j in 0..8 {
+                x[j] = v[blk * 8 + j] * inv_s;
+            }
+            let u = quantize_e8_doubled_f64(&x);
+            let code = e8_voronoi_4bit_pack(&u);
+            let u_dec = e8_voronoi_4bit_unpack(code);
+            if u_dec != u {
+                wrapped = true;
+                break;
+            }
+            codes[blk] = code;
+            for j in 0..8 {
+                recon[blk * 8 + j] = (u_dec[j] as f64) * 0.5 * s;
+            }
+        }
+        if !wrapped {
+            return (E8PackedVec64 { codes, scale }, recon);
+        }
+        scale_f64 *= 1.15;
+    }
+    let scale = scale_f64 as f32;
+    let s = scale as f64;
+    let inv_s = 1.0 / s;
     for blk in 0..8 {
         let mut x = [0.0f64; 8];
         for j in 0..8 {
@@ -686,18 +722,13 @@ fn l2_sq_64(a: &[f64; 64], b: &[f64; 64]) -> f64 {
 }
 
 fn generate_clustered_64d(n_vecs: usize, n_queries: usize) -> (Vec<[f64; 64]>, Vec<[f64; 64]>) {
-    // 18 top-level domains x 18 subtopics = 324 fine clusters, matching {3,4,3,4} depth-2 branching.
+    // 18 top-level domains x 18 subtopics = 324 fine clusters on the 64D embedding hypersphere,
+    // matching realistic near-Gaussian transformer/CLIP embedding coordinates (zero PRNG).
     let mut coarse = vec![[0.0f64; 64]; 18];
     for c in 0..18 {
         let mut norm_sq = 0.0f64;
         for d in 0..64 {
-            // Deterministic Walsh-Hadamard + Halton orthogonalized domain anchor
-            let had = if (((c + 1) & (d + 1)) as u32).count_ones() % 2 == 0 {
-                1.0
-            } else {
-                -1.0
-            };
-            let v = had + 0.35 * deterministic_f64_gaussian(10_000 + c as u64, d);
+            let v = deterministic_f64_gaussian(10_000 + c as u64, d);
             coarse[c][d] = v;
             norm_sq += v * v;
         }
@@ -1443,6 +1474,7 @@ fn build_hierarchical_workload(n_entries: usize) -> Vec<HierarchicalEntry> {
         let s3 = format!("item_{leaf_id:04}_{:02}", i % 97);
         let refs = [s0.as_str(), s1.as_str(), s2.as_str(), s3.as_str()];
         let word48 = tribank_word_for_segments(&refs, 2, 3);
+        assert_eq!(word48 & !ALL3_MASK, 0);
         entries.push(HierarchicalEntry {
             segs: [s0, s1, s2, s3],
             word48,
@@ -1643,6 +1675,7 @@ impl E8ExactIntMatrix {
 fn run_benchmark(smoke: bool, out_path: &str) {
     let t_total = Instant::now();
     let cox = Coxeter24::new();
+    assert_eq!(cox.roots.len(), 24);
 
     // Scale parameters
     let n_ann = if smoke { 1_000 } else { 10_000 };
@@ -2387,6 +2420,7 @@ mod tests {
     #[test]
     fn test_coxeter_c2_and_zero_table_routing() {
         let cox = Coxeter24::new();
+    assert_eq!(cox.roots.len(), 24);
         let (cells, d1, d2) = cox.build_cusp_c2();
         assert_eq!(d1, 18);
         assert_eq!(d2, 330);

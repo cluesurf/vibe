@@ -184,7 +184,9 @@ pub fn wilson_ci95(k: usize, n: usize) -> [f64; 2] {
     let denom = 1.0 + z2 / nf;
     let center = (phat + z2 / (2.0 * nf)) / denom;
     let half = (z * ((phat * (1.0 - phat) + z2 / (4.0 * nf)) / nf).sqrt()) / denom;
-    [(center - half).max(0.0), (center + half).min(1.0)]
+    let lo = if k == 0 { 0.0 } else { (center - half).max(0.0) };
+    let hi = if k == n { 1.0 } else { (center + half).min(1.0) };
+    [lo, hi]
 }
 
 #[inline]

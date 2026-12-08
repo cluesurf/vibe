@@ -484,7 +484,6 @@ pub struct HorizonGeometry {
     pub has_horizons: bool,
     pub r_in: f64,
     pub r_out: f64,
-    pub kappa_h: f64,
     pub t_hawking: f64,
     pub three_horizon_admissible: bool,
 }
@@ -497,7 +496,6 @@ pub fn solve_hayward_geometry(m: f64, l0: f64) -> HorizonGeometry {
             has_horizons: false,
             r_in: r_ext,
             r_out: r_ext,
-            kappa_h: 0.0,
             t_hawking: 0.0,
             three_horizon_admissible: false,
         };
@@ -508,7 +506,6 @@ pub fn solve_hayward_geometry(m: f64, l0: f64) -> HorizonGeometry {
             has_horizons: false,
             r_in: r_ext,
             r_out: r_ext,
-            kappa_h: 0.0,
             t_hawking: 0.0,
             three_horizon_admissible: false,
         };
@@ -546,7 +543,6 @@ pub fn solve_hayward_geometry(m: f64, l0: f64) -> HorizonGeometry {
         has_horizons: true,
         r_in,
         r_out,
-        kappa_h,
         t_hawking,
         three_horizon_admissible: admissible,
     }
@@ -1452,7 +1448,7 @@ fn apply_partial_swap(state: &mut [C64], qa: usize, qb: usize, alpha: f64) {
 }
 
 /// Deterministic algebraic unitary scrambler on active qubits `active[..]` (zero PRNG, pure prime-indexed
-/// irrational/cyclotomic angles, exact unitarity preserved to `< 1e-14`).
+/// balanced superposition angles + brickwall controlled-Z + non-local pair entanglers, exact unitarity < 1e-14).
 fn apply_deterministic_scrambler(state: &mut [C64], active: &[usize], round_tag: usize, depth: usize) {
     let m = active.len();
     if m == 0 {
@@ -1465,23 +1461,19 @@ fn apply_deterministic_scrambler(state: &mut [C64], active: &[usize], round_tag:
             let p1 = primes[k % primes.len()];
             let p2 = primes[(k + 3) % primes.len()];
             let p3 = primes[(k + 7) % primes.len()];
-            let theta = 0.6180339887498949 * PI * (1.0 + 0.17 * p1.sqrt());
+            // Balanced superposition angle near pi/2 so |0...0> rapidly reaches near-Haar Page entropy
+            let theta = 0.5 * PI + 0.35 * (p1.sqrt()).sin();
             let phi = 0.3819660112501051 * PI * p2.sqrt();
             let lam = 0.2718281828459045 * PI * p3.sqrt();
             apply_1q_unitary(state, q, theta, phi, lam);
         }
         if m >= 2 {
-            let offset = d % 2;
-            let mut j = offset;
-            while j + 1 < m {
-                let chi = PI * (0.75 + 0.13 * (((round_tag + d + j) % 5) as f64));
-                apply_2q_cphase(state, active[j], active[j + 1], chi);
-                j += 2;
-            }
-            if m >= 3 {
-                let q_last = active[m - 1];
-                let q_first = active[0];
-                apply_2q_cphase(state, q_last, q_first, PI * 0.875);
+            let stride = 1 + (d % (m - 1));
+            for i in 0..m {
+                let j = (i + stride) % m;
+                if i < j {
+                    apply_2q_cphase(state, active[i], active[j], PI);
+                }
             }
         }
     }
@@ -1648,8 +1640,8 @@ pub fn run_coupled_unitary_page_curve(bath_run: &BackreactionBathResult) -> Page
         } else {
             (m_floor.min(n_sys - m_floor)) as f64
         };
-        let s_page_bound = n_rad_eff.min(n_bh_eff);
-        let sub_ok = s_rad <= cut_bound + 1e-9 && s_rad >= -1e-12;
+        let s_page_bound = cut_bound;
+        let sub_ok = s_rad <= s_page_bound + 1e-9 && s_rad >= -1e-12;
         if !sub_ok {
             all_sub_ok = false;
         }
