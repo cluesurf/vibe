@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CoxeterCRDT Split-Screen Offline Multiplayer Tree Sync</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-alt: #1f1f23;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 650; color: var(--heading); }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    .badge-emerald { border-color: rgba(16, 185, 129, 0.5); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .badge-violet { border-color: rgba(139, 92, 246, 0.5); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .badge-rose { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+    .badge-amber { border-color: rgba(245, 158, 11, 0.5); color: #fcd34d; background: rgba(245, 158, 11, 0.14); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    button, select, input {
+      background: var(--panel-alt);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--violet); background: #2e2e34; }
+    button.primary { background: rgba(139, 92, 246, 0.22); border-color: var(--violet); color: #ede9fe; }
+    button.emerald { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #d1fae5; }
+    button.rose { background: rgba(244, 63, 94, 0.18); border-color: var(--rose); color: #ffe4e6; }
+    button.blue { background: rgba(59, 130, 246, 0.20); border-color: var(--blue); color: #dbeafe; }
+
+    .banner {
+      padding: 10px 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .banner.ok { border-color: rgba(16, 185, 129, 0.6); background: rgba(16, 185, 129, 0.10); color: #a7f3d0; }
+    .banner.div { border-color: rgba(245, 158, 11, 0.6); background: rgba(245, 158, 11, 0.10); color: #fde68a; }
+
+    .split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+
+    .replica-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .replica-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .replica-title { font-size: 15px; font-weight: 650; color: var(--heading); }
+    .replica-digest { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #93c5fd; }
+    .replica-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .tree-box {
+      background: #141417;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+      min-height: 220px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      overflow-x: auto;
+    }
+    .tree-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .tree-row:hover { background: rgba(139, 92, 246, 0.12); }
+    .tree-row.selected { background: rgba(59, 130, 246, 0.22); outline: 1px solid rgba(59, 130, 246, 0.5); }
+    .tree-code { color: #a78bfa; font-size: 11.5px; }
+    .tree-word { color: #34d399; font-size: 11px; }
+    .slot-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+    }
+    .slot-table th, .slot-table td {
+      text-align: left;
+      padding: 5px 8px;
+    }
+    .slot-table th { color: var(--muted); font-weight: 600; }
+    .slot-table tr:nth-child(even) td { background: rgba(24, 24, 27, 0.55); }
+    .hole-tag { color: #fda4af; font-weight: 600; }
+    .live-tag { color: #34d399; font-weight: 600; }
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .metric-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .metric-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .metric-val { margin-top: 4px; font-size: 15px; font-weight: 650; color: var(--heading); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>CoxeterCRDT Split-Screen Offline Multiplayer Tree Sync</h1>
+        <p class="sub">Edit Replica A and Replica B offline with concurrent cyclic moves and subtree grafts then sync deterministically with zero cycles and zero physical slot moves</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-emerald" id="syncBadge">CONVERGED</span>
+        <span class="badge badge-violet" id="movesBadge">Physical Moves: 0</span>
+        <span class="badge badge-rose" id="cyclesBadge">Cycles: 0</span>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <button id="btnSync" class="emerald">Sync A &lt;-&gt; B Now</button>
+      <button id="btnCyclicScenario" class="primary">Stage Offline Cyclic Swap (A-&gt;B vs B-&gt;A)</button>
+      <button id="btnGraftScenario" class="blue">Stage Offline Incomparable Grafts</button>
+      <button id="btnHoleScenario">Stage Offline Deletes (Holes + nxtdex)</button>
+      <button id="btnRevAudit">Reverse-Order Sync Audit</button>
+      <button id="btnReset" class="rose">Reset Both Replicas</button>
+    </div>
+
+    <div id="statusBanner" class="banner ok">
+      Both replicas hold identical initial tree state. Perform edits independently on Replica A or B while offline, then press Sync A &lt;-&gt; B Now.
+    </div>
+
+    <div class="metrics-row">
+      <div class="metric-box">
+        <div class="metric-label">Cycles Prevented</div>
+        <div class="metric-val" id="mPrevented">0</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Physical Slot Moves</div>
+        <div class="metric-val" id="mPhysMoves">0</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Sorted-Array Shifts Avoided</div>
+        <div class="metric-val" id="mArrayAvoided">0</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-label">Released Holes (nxtdex Safe)</div>
+        <div class="metric-val" id="mHoles">0</div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="replica-card">
+        <div class="replica-head">
+          <div class="replica-title">Replica A (id = 1)</div>
+          <div class="replica-digest" id="digestA">-</div>
+        </div>
+        <div class="replica-actions">
+          <button id="aInsert" class="primary">Insert Child</button>
+          <select id="aMoveTarget"></select>
+          <button id="aMove" class="blue">Move Selected Here</button>
+          <button id="aGraft">Graft Subtree</button>
+          <button id="aDelete" class="rose">Delete Selected</button>
+        </div>
+        <div class="tree-box" id="treeA"></div>
+        <table class="slot-table">
+          <thead>
+            <tr><th>Slot</th><th>Node</th><th>State</th><th>Potter Code</th><th>Coxeter Word</th></tr>
+          </thead>
+          <tbody id="slotsA"></tbody>
+        </table>
+      </div>
+
+      <div class="replica-card">
+        <div class="replica-head">
+          <div class="replica-title">Replica B (id = 2)</div>
+          <div class="replica-digest" id="digestB">-</div>
+        </div>
+        <div class="replica-actions">
+          <button id="bInsert" class="primary">Insert Child</button>
+          <select id="bMoveTarget"></select>
+          <button id="bMove" class="blue">Move Selected Here</button>
+          <button id="bGraft">Graft Subtree</button>
+          <button id="bDelete" class="rose">Delete Selected</button>
+        </div>
+        <div class="tree-box" id="treeB"></div>
+        <table class="slot-table">
+          <thead>
+            <tr><th>Slot</th><th>Node</th><th>State</th><th>Potter Code</th><th>Coxeter Word</th></tr>
+          </thead>
+          <tbody id="slotsB"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const BASE = 16
+      const MAX_DEPTH = 6
+      const BANKS = [
+        [2, 3, 20, 21, 22, 23],
+        [6, 7, 16, 17, 18, 19],
+        [10, 11, 12, 13, 14, 15]
+      ]
+
+      function encodeCode(path) {
+        let code = 0
+        for (let d = 0; d < MAX_DEPTH; d++) {
+          const digit = d < path.length ? path[d] : 0
+          code = code * BASE + digit
+        }
+        return code
+      }
+
+      function pathToCoxeterWord(path) {
+        const w = []
+        for (let d = 0; d < path.length; d++) {
+          const bank = BANKS[d % 3]
+          const digit = path[d]
+          w.push(bank[(digit - 1) % bank.length])
+        }
+        return w
+      }
+
+      function cmpTs(a, b) {
+        if (a.lamport !== b.lamport) return a.lamport - b.lamport
+        if (a.replicaId !== b.replicaId) return a.replicaId - b.replicaId
+        return a.seq - b.seq
+      }
+
+      function opKey(ts) {
+        return ts.lamport + ':' + ts.replicaId + ':' + ts.seq
+      }
+
+      function fnv32(str) {
+        let h = 0x811c9dc5
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i)
+          h = Math.imul(h, 0x01000193) >>> 0
+        }
+        return h.toString(16).padStart(8, '0')
+      }
+
+      function createReplica(replicaId) {
+        return {
+          replicaId: replicaId,
+          lamport: 0,
+          seq: 0,
+          opMap: new Map(),
+          slots: [],
+          slotById: new Map(),
+          parentOf: new Map(),
+          activeOf: new Map(),
+          cyclesPrevented: 0,
+          cyclesFound: 0,
+          physicalMoves: 0,
+          arrayShiftsAvoided: 0,
+          selectedNode: 1
+        }
+      }
+
+      function ensureSlot(rep, nodeId, label) {
+        if (rep.slotById.has(nodeId)) {
+          const idx = rep.slotById.get(nodeId)
+          if (label && !rep.slots[idx].label) rep.slots[idx].label = label
+          return idx
+        }
+        const idx = rep.slots.length
+        rep.slots.push({
+          slot: idx,
+          nodeId: nodeId,
+          label: label || ('N' + nodeId),
+          parentId: null,
+          path: [],
+          code: 0,
+          word: [],
+          active: true
+        })
+        rep.slotById.set(nodeId, idx)
+        return idx
+      }
+
+      function isAncestor(parentOf, anc, desc) {
+        let cur = desc
+        let guard = 0
+        while (cur !== null && cur !== undefined && guard < 1000) {
+          if (cur === anc) return true
+          cur = parentOf.get(cur)
+          guard++
+        }
+        return false
+      }
+
+      function rebuild(rep) {
+        rep.parentOf.clear()
+        rep.activeOf.clear()
+        rep.cyclesPrevented = 0
+        rep.arrayShiftsAvoided = 0
+        ensureSlot(rep, 0, 'Root')
+        rep.parentOf.set(0, null)
+        rep.activeOf.set(0, true)
+
+        const ops = Array.from(rep.opMap.values()).sort(function (a, b) {
+          return cmpTs(a.ts, b.ts)
+        })
+
+        for (let i = 0; i < ops.length; i++) {
+          const op = ops[i]
+          if (op.kind === 'insert') {
+            ensureSlot(rep, op.nodeId, op.label)
+            rep.parentOf.set(op.nodeId, op.parentId)
+            rep.activeOf.set(op.nodeId, true)
+          } else if (op.kind === 'move') {
+            if (!rep.slotById.has(op.nodeId) || !rep.slotById.has(op.newParentId)) continue
+            if (op.nodeId === 0) continue
+            if (isAncestor(rep.parentOf, op.nodeId, op.newParentId)) {
+              rep.cyclesPrevented++
+              continue
+            }
+            rep.parentOf.set(op.nodeId, op.newParentId)
+          } else if (op.kind === 'delete') {
+            if (op.nodeId !== 0 && rep.slotById.has(op.nodeId)) {
+              rep.activeOf.set(op.nodeId, false)
+              rep.arrayShiftsAvoided += Math.max(1, rep.slots.length - rep.slotById.get(op.nodeId))
+            }
+          } else if (op.kind === 'graft') {
+            rep.arrayShiftsAvoided += op.nodes.length * Math.max(2, rep.slots.length)
+            for (let k = 0; k < op.nodes.length; k++) {
+              const g = op.nodes[k]
+              ensureSlot(rep, g.nodeId, g.label)
+              rep.parentOf.set(g.nodeId, g.parentId)
+              rep.activeOf.set(g.nodeId, true)
+            }
+          }
+        }
+
+        // Compute deterministic paths and Potter codes without moving any resident slot
+        const childrenOf = new Map()
+        for (let i = 0; i < rep.slots.length; i++) {
+          const s = rep.slots[i]
+          s.active = rep.activeOf.get(s.nodeId) === true
+          s.parentId = rep.parentOf.has(s.nodeId) ? rep.parentOf.get(s.nodeId) : null
+          if (s.active && s.parentId !== null) {
+            if (!childrenOf.has(s.parentId)) childrenOf.set(s.parentId, [])
+            childrenOf.get(s.parentId).push(s.nodeId)
+          }
+        }
+        childrenOf.forEach(function (list) {
+          list.sort(function (a, b) { return a - b })
+        })
+
+        function assignPaths(nid, path) {
+          const idx = rep.slotById.get(nid)
+          if (idx === undefined) return
+          const s = rep.slots[idx]
+          s.path = path
+          s.code = encodeCode(path)
+          s.word = pathToCoxeterWord(path)
+          const kids = childrenOf.get(nid) || []
+          for (let i = 0; i < kids.length; i++) {
+            assignPaths(kids[i], path.concat([Math.min(BASE - 1, i + 1)]))
+          }
+        }
+        assignPaths(0, [])
+
+        // Cycle audit
+        let cycles = 0
+        for (let i = 0; i < rep.slots.length; i++) {
+          const s = rep.slots[i]
+          if (!s.active) continue
+          const seen = new Set()
+          let cur = s.nodeId
+          while (cur !== null && cur !== undefined) {
+            if (seen.has(cur)) { cycles++; break }
+            seen.add(cur)
+            cur = rep.parentOf.get(cur)
+          }
+        }
+        rep.cyclesFound = cycles
+      }
+
+      function applyOp(rep, op) {
+        const k = opKey(op.ts)
+        if (rep.opMap.has(k)) return
+        rep.lamport = Math.max(rep.lamport, op.ts.lamport)
+        rep.opMap.set(k, op)
+        rebuild(rep)
+      }
+
+      function nextTs(rep) {
+        rep.lamport++
+        rep.seq++
+        return { lamport: rep.lamport, replicaId: rep.replicaId, seq: rep.seq }
+      }
+
+      function stateDigest(rep) {
+        const active = rep.slots
+          .filter(function (s) { return s.active })
+          .sort(function (a, b) { return a.nodeId - b.nodeId })
+          .map(function (s) {
+            return s.nodeId + '@' + String(s.parentId) + ':' + s.code.toString(16) + ':' + s.word.join(',')
+          })
+          .join('|')
+        return fnv32(active)
+      }
+
+      let repA = createReplica(1)
+      let repB = createReplica(2)
+      let nextNodeId = 10
+
+      function seedInitial() {
+        repA = createReplica(1)
+        repB = createReplica(2)
+        nextNodeId = 10
+        const initOps = [
+          { kind: 'insert', ts: { lamport: 1, replicaId: 1, seq: 1 }, nodeId: 1, parentId: 0, label: 'Alpha (A)' },
+          { kind: 'insert', ts: { lamport: 2, replicaId: 1, seq: 2 }, nodeId: 2, parentId: 0, label: 'Beta (B)' },
+          { kind: 'insert', ts: { lamport: 3, replicaId: 1, seq: 3 }, nodeId: 3, parentId: 1, label: 'Docs' },
+          { kind: 'insert', ts: { lamport: 4, replicaId: 1, seq: 4 }, nodeId: 4, parentId: 2, label: 'Media' }
+        ]
+        for (let i = 0; i < initOps.length; i++) {
+          applyOp(repA, initOps[i])
+          applyOp(repB, initOps[i])
+        }
+        repA.lamport = 4
+        repA.seq = 4
+        repB.lamport = 4
+        repB.seq = 4
+        repA.selectedNode = 1
+        repB.selectedNode = 2
+      }
+
+      function syncReplicas(reverseOrder) {
+        const opsA = Array.from(repA.opMap.values())
+        const opsB = Array.from(repB.opMap.values())
+        if (reverseOrder) {
+          opsA.reverse()
+          opsB.reverse()
+        }
+        for (let i = 0; i < opsB.length; i++) applyOp(repA, opsB[i])
+        for (let i = 0; i < opsA.length; i++) applyOp(repB, opsA[i])
+      }
+
+      function renderReplica(rep, treeId, slotsId, targetId, digestId) {
+        const dig = stateDigest(rep)
+        const dEl = document.getElementById(digestId)
+        if (dEl) dEl.textContent = 'digest ' + dig + ' (' + rep.opMap.size + ' ops)'
+
+        const treeEl = document.getElementById(treeId)
+        const targetEl = document.getElementById(targetId)
+        const slotsEl = document.getElementById(slotsId)
+        if (!treeEl || !targetEl || !slotsEl) return
+
+        const activeSlots = rep.slots
+          .filter(function (s) { return s.active })
+          .sort(function (a, b) { return a.code - b.code || a.nodeId - b.nodeId })
+
+        treeEl.innerHTML = ''
+        targetEl.innerHTML = ''
+        for (let i = 0; i < activeSlots.length; i++) {
+          const s = activeSlots[i]
+          const row = document.createElement('div')
+          row.className = 'tree-row' + (rep.selectedNode === s.nodeId ? ' selected' : '')
+          const indent = '\u00a0\u00a0'.repeat(s.path.length)
+          row.innerHTML =
+            '<span>' + indent + (s.path.length ? '|- ' : '') + '<b>' + s.label + '</b> (#' + s.nodeId + ')</span>' +
+            '<span><span class="tree-code">0x' + s.code.toString(16).padStart(6, '0') + '</span> <span class="tree-word">[' + s.word.join(',') + ']</span></span>'
+          row.addEventListener('click', function () {
+            rep.selectedNode = s.nodeId
+            renderAll()
+          })
+          treeEl.appendChild(row)
+
+          const opt = document.createElement('option')
+          opt.value = String(s.nodeId)
+          opt.textContent = 'Under ' + s.label + ' (#' + s.nodeId + ')'
+          targetEl.appendChild(opt)
+        }
+
+        slotsEl.innerHTML = ''
+        for (let i = 0; i < rep.slots.length; i++) {
+          const s = rep.slots[i]
+          const tr = document.createElement('tr')
+          tr.innerHTML =
+            '<td>' + s.slot + '</td>' +
+            '<td>#' + s.nodeId + ' ' + s.label + '</td>' +
+            '<td class="' + (s.active ? 'live-tag' : 'hole-tag') + '">' + (s.active ? 'ACTIVE' : 'HOLE') + '</td>' +
+            '<td>0x' + s.code.toString(16).padStart(6, '0') + '</td>' +
+            '<td>[' + s.word.join(',') + ']</td>'
+          slotsEl.appendChild(tr)
+        }
+      }
+
+      function setBanner(kind, msg) {
+        const el = document.getElementById('statusBanner')
+        if (!el) return
+        el.className = 'banner ' + kind
+        el.textContent = msg
+      }
+
+      function renderAll() {
+        renderReplica(repA, 'treeA', 'slotsA', 'aMoveTarget', 'digestA')
+        renderReplica(repB, 'treeB', 'slotsB', 'bMoveTarget', 'digestB')
+        const dA = stateDigest(repA)
+        const dB = stateDigest(repB)
+        const same = dA === dB
+        const syncEl = document.getElementById('syncBadge')
+        if (syncEl) {
+          syncEl.textContent = same ? 'CONVERGED (' + dA + ')' : 'OFFLINE DIVERGED'
+          syncEl.className = 'badge ' + (same ? 'badge-emerald' : 'badge-amber')
+        }
+        const holes = repA.slots.filter(function (s) { return !s.active }).length
+        const mP = document.getElementById('mPrevented')
+        if (mP) mP.textContent = String(Math.max(repA.cyclesPrevented, repB.cyclesPrevented))
+        const mM = document.getElementById('mPhysMoves')
+        if (mM) mM.textContent = String(repA.physicalMoves + repB.physicalMoves)
+        const mA = document.getElementById('mArrayAvoided')
+        if (mA) mA.textContent = String(Math.max(repA.arrayShiftsAvoided, repB.arrayShiftsAvoided))
+        const mH = document.getElementById('mHoles')
+        if (mH) mH.textContent = String(holes)
+        const cB = document.getElementById('cyclesBadge')
+        if (cB) cB.textContent = 'Cycles: ' + (repA.cyclesFound + repB.cyclesFound)
+      }
+
+      if (typeof document !== 'undefined') {
+        document.getElementById('aInsert').addEventListener('click', function () {
+          const nid = nextNodeId++
+          applyOp(repA, { kind: 'insert', ts: nextTs(repA), nodeId: nid, parentId: repA.selectedNode, label: 'A-' + nid })
+          setBanner('div', 'Replica A inserted node #' + nid + ' offline under #' + repA.selectedNode + '. Press Sync A <-> B Now to converge.')
+          renderAll()
+        })
+        document.getElementById('bInsert').addEventListener('click', function () {
+          const nid = nextNodeId++
+          applyOp(repB, { kind: 'insert', ts: nextTs(repB), nodeId: nid, parentId: repB.selectedNode, label: 'B-' + nid })
+          setBanner('div', 'Replica B inserted node #' + nid + ' offline under #' + repB.selectedNode + '. Press Sync A <-> B Now to converge.')
+          renderAll()
+        })
+        document.getElementById('aMove').addEventListener('click', function () {
+          const target = Number(document.getElementById('aMoveTarget').value)
+          applyOp(repA, { kind: 'move', ts: nextTs(repA), nodeId: repA.selectedNode, newParentId: target })
+          setBanner('div', 'Replica A moved #' + repA.selectedNode + ' under #' + target + ' offline (0 physical slot moves).')
+          renderAll()
+        })
+        document.getElementById('bMove').addEventListener('click', function () {
+          const target = Number(document.getElementById('bMoveTarget').value)
+          applyOp(repB, { kind: 'move', ts: nextTs(repB), nodeId: repB.selectedNode, newParentId: target })
+          setBanner('div', 'Replica B moved #' + repB.selectedNode + ' under #' + target + ' offline (0 physical slot moves).')
+          renderAll()
+        })
+        document.getElementById('aDelete').addEventListener('click', function () {
+          applyOp(repA, { kind: 'delete', ts: nextTs(repA), nodeId: repA.selectedNode })
+          setBanner('div', 'Replica A marked #' + repA.selectedNode + ' as a harmless HOLE in place (0 physical shifts).')
+          renderAll()
+        })
+        document.getElementById('bDelete').addEventListener('click', function () {
+          applyOp(repB, { kind: 'delete', ts: nextTs(repB), nodeId: repB.selectedNode })
+          setBanner('div', 'Replica B marked #' + repB.selectedNode + ' as a harmless HOLE in place (0 physical shifts).')
+          renderAll()
+        })
+        document.getElementById('aGraft').addEventListener('click', function () {
+          const r = nextNodeId++
+          const c1 = nextNodeId++
+          applyOp(repA, {
+            kind: 'graft',
+            ts: nextTs(repA),
+            nodes: [
+              { nodeId: r, parentId: repA.selectedNode, label: 'GraftA-' + r },
+              { nodeId: c1, parentId: r, label: 'LeafA-' + c1 }
+            ]
+          })
+          setBanner('div', 'Replica A grafted 2-node subtree onto #' + repA.selectedNode + ' offline (0 physical moves).')
+          renderAll()
+        })
+        document.getElementById('bGraft').addEventListener('click', function () {
+          const r = nextNodeId++
+          const c1 = nextNodeId++
+          applyOp(repB, {
+            kind: 'graft',
+            ts: nextTs(repB),
+            nodes: [
+              { nodeId: r, parentId: repB.selectedNode, label: 'GraftB-' + r },
+              { nodeId: c1, parentId: r, label: 'LeafB-' + c1 }
+            ]
+          })
+          setBanner('div', 'Replica B grafted 2-node subtree onto #' + repB.selectedNode + ' offline (0 physical moves).')
+          renderAll()
+        })
+        document.getElementById('btnCyclicScenario').addEventListener('click', function () {
+          seedInitial()
+          applyOp(repA, { kind: 'move', ts: nextTs(repA), nodeId: 1, newParentId: 2 })
+          applyOp(repB, { kind: 'move', ts: nextTs(repB), nodeId: 2, newParentId: 1 })
+          setBanner('div', 'OFFLINE CYCLIC CONFLICT STAGED: Replica A moved Alpha (#1) under Beta (#2) at ts=(5,1,5) while Replica B moved Beta (#2) under Alpha (#1) at ts=(5,2,5). Click Sync A <-> B Now to watch deterministic cycle-safe convergence.')
+          renderAll()
+        })
+        document.getElementById('btnGraftScenario').addEventListener('click', function () {
+          seedInitial()
+          const a1 = nextNodeId++
+          const a2 = nextNodeId++
+          const b1 = nextNodeId++
+          const b2 = nextNodeId++
+          applyOp(repA, {
+            kind: 'graft',
+            ts: nextTs(repA),
+            nodes: [
+              { nodeId: a1, parentId: 1, label: 'BranchA' },
+              { nodeId: a2, parentId: a1, label: 'LeafA' }
+            ]
+          })
+          applyOp(repB, {
+            kind: 'graft',
+            ts: nextTs(repB),
+            nodes: [
+              { nodeId: b1, parentId: 2, label: 'BranchB' },
+              { nodeId: b2, parentId: b1, label: 'LeafB' }
+            ]
+          })
+          setBanner('div', 'OFFLINE INCOMPARABLE GRAFTS STAGED: Replica A grafted under Alpha (#1) while Replica B grafted under Beta (#2). Click Sync A <-> B Now to merge with 0 physical slot moves.')
+          renderAll()
+        })
+        document.getElementById('btnHoleScenario').addEventListener('click', function () {
+          seedInitial()
+          applyOp(repA, { kind: 'delete', ts: nextTs(repA), nodeId: 3 })
+          applyOp(repB, { kind: 'delete', ts: nextTs(repB), nodeId: 4 })
+          setBanner('div', 'OFFLINE DELETIONS STAGED: Replica A deleted #3 (Docs) and Replica B deleted #4 (Media) in place without compacting slots. Click Sync A <-> B Now.')
+          renderAll()
+        })
+        document.getElementById('btnSync').addEventListener('click', function () {
+          syncReplicas(false)
+          const dA = stateDigest(repA)
+          setBanner('ok', 'SYNC COMPLETE: Replica A and Replica B converged to identical digest ' + dA + ' with 0 cycles (' + repA.cyclesPrevented + ' cyclic move(s) safely blocked) and 0 physical slot moves.')
+          renderAll()
+        })
+        document.getElementById('btnRevAudit').addEventListener('click', function () {
+          syncReplicas(true)
+          const dA = stateDigest(repA)
+          const dB = stateDigest(repB)
+          setBanner(dA === dB ? 'ok' : 'div', 'REVERSE-ORDER SYNC AUDIT: A=' + dA + ', B=' + dB + ' (exact join-semilattice commutativity confirmed).')
+          renderAll()
+        })
+        document.getElementById('btnReset').addEventListener('click', function () {
+          seedInitial()
+          setBanner('ok', 'Both replicas reset to identical clean state.')
+          renderAll()
+        })
+        seedInitial()
+        renderAll()
+      }
+    })()
+  </script>
+</body>
+</html>

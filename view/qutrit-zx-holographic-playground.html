@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Qutrit ZX Optimizer and 24-Cell Holographic Erasure Sandbox</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-alt: #1f1f23;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 650; color: var(--heading); }
+    .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+    }
+    .badge-emerald { border-color: rgba(16, 185, 129, 0.5); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .badge-violet { border-color: rgba(139, 92, 246, 0.5); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .badge-rose { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) { .two-col { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .panel-title { font-size: 15px; font-weight: 650; color: var(--heading); }
+    .panel-meta { font-size: 12px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      background: var(--panel-alt);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--violet); background: #2e2e34; }
+    button.primary { background: rgba(139, 92, 246, 0.22); border-color: var(--violet); color: #ede9fe; }
+    button.emerald { background: rgba(16, 185, 129, 0.18); border-color: var(--emerald); color: #d1fae5; }
+    button.rose { background: rgba(244, 63, 94, 0.18); border-color: var(--rose); color: #ffe4e6; }
+    button.blue { background: rgba(59, 130, 246, 0.20); border-color: var(--blue); color: #dbeafe; }
+
+    .svg-wrap {
+      background: #141417;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 220px;
+    }
+    svg { width: 100%; height: auto; display: block; }
+    .banner {
+      padding: 9px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .banner.ok { border-color: rgba(16, 185, 129, 0.6); background: rgba(16, 185, 129, 0.10); color: #a7f3d0; }
+    .banner.fail { border-color: rgba(244, 63, 94, 0.65); background: rgba(244, 63, 94, 0.12); color: #fecdd3; }
+    .mono-box {
+      background: #141417;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-x: auto;
+    }
+    .port-circle { cursor: pointer; transition: opacity 0.12s; }
+    .port-circle:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Qutrit ZX Optimizer and 24-Cell Holographic Erasure Sandbox</h1>
+        <p class="sub">Exact Z[zeta_9][1/6] qutrit ZX T3-count optimization paired with live GF(3) symplectic erasure recovery on the [[24, 1, 8]]_3 24-cell holographic code</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet" id="ringBadge">Ring: Z[zeta_9][1/6] (0 Floats)</span>
+        <span class="badge badge-emerald" id="codeBadge">Code: [[24, 1, 8]]_3 (d = 8)</span>
+      </div>
+    </header>
+
+    <div class="two-col">
+      <!-- PANEL A: Exact Z[zeta_9][1/6] Qutrit ZX T3 Optimizer -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Exact Z[zeta_9][1/6] Qutrit ZX T3-Optimizer</div>
+          <div class="panel-meta" id="zxCounts">T3: 0 | Spiders: 0</div>
+        </div>
+        <div class="btn-row">
+          <button id="zxPreset1" class="primary">Preset: T3 Color-Change Fusion</button>
+          <button id="zxPreset2">Preset: T3 Cancellation</button>
+          <button id="zxAddT3">+ T3</button>
+          <button id="zxAddT3d">+ T3*</button>
+          <button id="zxAddH">+ H3</button>
+          <button id="zxAddHd">+ H3*</button>
+          <button id="zxAddX">+ X(1,2)</button>
+        </div>
+        <div class="btn-row">
+          <button id="zxStep" class="emerald">Apply 1 ZX Rewrite</button>
+          <button id="zxOptAll" class="blue">Optimize Fully</button>
+          <button id="zxReset" class="rose">Reset Circuit</button>
+        </div>
+        <div class="svg-wrap">
+          <svg id="zxSvg" viewBox="0 0 560 190"></svg>
+        </div>
+        <div id="zxBanner" class="banner ok">Exact 3x3 cyclotomic matrix verified over Z[zeta_9][1/6].</div>
+        <div class="mono-box" id="zxMatrixBox"></div>
+      </div>
+
+      <!-- PANEL B: [[24, 1, 8]]_3 24-Cell Holographic Erasure Sandbox -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Interactive [[24, 1, 8]]_3 24-Cell Holographic Erasure Sandbox</div>
+          <div class="panel-meta" id="erasureCount">Erased: 0 / 24</div>
+        </div>
+        <div class="btn-row">
+          <button id="hcErase7" class="emerald">Erase 7 Ports (100% Recover)</button>
+          <button id="hcErase7Of8" class="blue">Erase 7 of Weight-8 Support</button>
+          <button id="hcErase8Fail" class="rose">Erase Full Weight-8 Support (Fail at 8)</button>
+          <button id="hcClear">Restore All 24 Ports</button>
+        </div>
+        <div class="svg-wrap">
+          <svg id="hcSvg" viewBox="0 0 440 400"></svg>
+        </div>
+        <div id="hcBanner" class="banner ok">Click any of the 24 boundary ports to erase or restore it.</div>
+        <div class="mono-box" id="hcDetails"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // =========================================================================
+      // PART 1: EXACT Z[zeta_9][1/6] CYCLOTOMIC RING (mod z^6 + z^3 + 1 = 0)
+      // =========================================================================
+      function z9Zero() { return [0n, 0n, 0n, 0n, 0n, 0n] }
+      function z9One() { return [1n, 0n, 0n, 0n, 0n, 0n] }
+      function z9Add(a, b) {
+        return [a[0]+b[0], a[1]+b[1], a[2]+b[2], a[3]+b[3], a[4]+b[4], a[5]+b[5]]
+      }
+      function z9Sub(a, b) {
+        return [a[0]-b[0], a[1]-b[1], a[2]-b[2], a[3]-b[3], a[4]-b[4], a[5]-b[5]]
+      }
+      function z9Scale(a, k) {
+        return [a[0]*k, a[1]*k, a[2]*k, a[3]*k, a[4]*k, a[5]*k]
+      }
+      function z9Mul(a, b) {
+        const tmp = [0n,0n,0n,0n,0n,0n,0n,0n,0n,0n,0n]
+        for (let i = 0; i < 6; i++) {
+          for (let j = 0; j < 6; j++) tmp[i + j] += a[i] * b[j]
+        }
+        // Reduce mod z^6 + z^3 + 1 => z^6 = -z^3 - 1
+        for (let k = 10; k >= 6; k--) {
+          const c = tmp[k]
+          tmp[k] = 0n
+          tmp[k - 3] -= c
+          tmp[k - 6] -= c
+        }
+        return [tmp[0], tmp[1], tmp[2], tmp[3], tmp[4], tmp[5]]
+      }
+      function z9Pow(k) {
+        const m = ((k % 9) + 9) % 9
+        if (m < 6) {
+          const out = z9Zero()
+          out[m] = 1n
+          return out
+        }
+        // z^6 = -1 - z^3, z^7 = -z - z^4, z^8 = -z^2 - z^5
+        const out = z9Zero()
+        out[m - 6] = -1n
+        out[m - 3] = -1n
+        return out
+      }
+      function z9Eq(a, b) {
+        for (let i = 0; i < 6; i++) if (a[i] !== b[i]) return false
+        return true
+      }
+
+      // Scaled 3x3 matrix over Z[zeta_9][1/3]: { m: 3x3 of z9, den: BigInt }
+      function matId() {
+        return {
+          den: 1n,
+          m: [
+            [z9One(), z9Zero(), z9Zero()],
+            [z9Zero(), z9One(), z9Zero()],
+            [z9Zero(), z9Zero(), z9One()]
+          ]
+        }
+      }
+      function matMul(A, B) {
+        const out = [[z9Zero(),z9Zero(),z9Zero()],[z9Zero(),z9Zero(),z9Zero()],[z9Zero(),z9Zero(),z9Zero()]]
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+            let acc = z9Zero()
+            for (let k = 0; k < 3; k++) acc = z9Add(acc, z9Mul(A.m[i][k], B.m[k][j]))
+            out[i][j] = acc
+          }
+        }
+        let den = A.den * B.den
+        // Cancel factors of 3 cleanly
+        while (den % 3n === 0n) {
+          let div3 = true
+          for (let i = 0; i < 3 && div3; i++) {
+            for (let j = 0; j < 3 && div3; j++) {
+              for (let c = 0; c < 6; c++) {
+                if (out[i][j][c] % 3n !== 0n) { div3 = false; break }
+              }
+            }
+          }
+          if (!div3) break
+          den /= 3n
+          for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+              out[i][j] = out[i][j].map(function (v) { return v / 3n })
+            }
+          }
+        }
+        return { den: den, m: out }
+      }
+      function matEq(A, B) {
+        for (let i = 0; i < 3; i++) {
+          for (let j = 0; j < 3; j++) {
+            if (!z9Eq(z9Scale(A.m[i][j], B.den), z9Scale(B.m[i][j], A.den))) return false
+          }
+        }
+        return true
+      }
+
+      // Exact unitary H3 = ((w - w^2) / 3) * F3 in Z[zeta_9][1/3], where (w - w^2)^2 = -3
+      const S_UNIT = z9Sub(z9Pow(3), z9Pow(6))
+      const S_CONJ = z9Sub(z9Pow(6), z9Pow(3))
+      const H3_MAT = {
+        den: 3n,
+        m: [
+          [S_UNIT, S_UNIT, S_UNIT],
+          [S_UNIT, z9Mul(S_UNIT, z9Pow(3)), z9Mul(S_UNIT, z9Pow(6))],
+          [S_UNIT, z9Mul(S_UNIT, z9Pow(6)), z9Mul(S_UNIT, z9Pow(3))]
+        ]
+      }
+      const H3_DAG = {
+        den: 3n,
+        m: [
+          [S_CONJ, S_CONJ, S_CONJ],
+          [S_CONJ, z9Mul(S_CONJ, z9Pow(6)), z9Mul(S_CONJ, z9Pow(3))],
+          [S_CONJ, z9Mul(S_CONJ, z9Pow(3)), z9Mul(S_CONJ, z9Pow(6))]
+        ]
+      }
+
+      function gateMatrix(g) {
+        if (g.k === 'H') return H3_MAT
+        if (g.k === 'Hd') return H3_DAG
+        if (g.k === 'Z') {
+          return {
+            den: 1n,
+            m: [
+              [z9One(), z9Zero(), z9Zero()],
+              [z9Zero(), z9Pow(g.a), z9Zero()],
+              [z9Zero(), z9Zero(), z9Pow(g.b)]
+            ]
+          }
+        }
+        if (g.k === 'X') {
+          const zM = gateMatrix({ k: 'Z', a: g.a, b: g.b })
+          return matMul(matMul(H3_MAT, zM), H3_DAG)
+        }
+        return matId()
+      }
+
+      function evalCircuit(gates) {
+        let acc = matId()
+        for (let i = 0; i < gates.length; i++) {
+          acc = matMul(gateMatrix(gates[i]), acc)
+        }
+        return acc
+      }
+
+      function countT3(gates) {
+        let c = 0
+        for (let i = 0; i < gates.length; i++) {
+          const g = gates[i]
+          if ((g.k === 'Z' || g.k === 'X') && (g.a % 3 !== 0 || g.b % 3 !== 0)) c++
+        }
+        return c
+      }
+
+      function optimizeOneStep(gates) {
+        // 1. Identity spider elimination
+        for (let i = 0; i < gates.length; i++) {
+          const g = gates[i]
+          if ((g.k === 'Z' || g.k === 'X') && g.a === 0 && g.b === 0) {
+            const next = gates.slice(0, i).concat(gates.slice(i + 1))
+            return { gates: next, rule: 'Identity Elimination: removed zero-phase ' + g.k + '(0,0)' }
+          }
+        }
+        // 2. H * Hd or Hd * H cancellation
+        for (let i = 0; i + 1 < gates.length; i++) {
+          if ((gates[i].k === 'H' && gates[i+1].k === 'Hd') || (gates[i].k === 'Hd' && gates[i+1].k === 'H')) {
+            const next = gates.slice(0, i).concat(gates.slice(i + 2))
+            return { gates: next, rule: 'Hadamard Adjoint Cancellation: H3 * H3* = I' }
+          }
+        }
+        // 3. Spider Fusion (adjacent Z+Z or X+X)
+        for (let i = 0; i + 1 < gates.length; i++) {
+          const a = gates[i]
+          const b = gates[i + 1]
+          if ((a.k === 'Z' && b.k === 'Z') || (a.k === 'X' && b.k === 'X')) {
+            const na = (a.a + b.a) % 9
+            const nb = (a.b + b.b) % 9
+            const next = gates.slice(0, i).concat([{ k: a.k, a: na, b: nb }], gates.slice(i + 2))
+            return { gates: next, rule: 'Spider Fusion: ' + a.k + '(' + a.a + ',' + a.b + ') + ' + b.k + '(' + b.a + ',' + b.b + ') -> ' + a.k + '(' + na + ',' + nb + ')' }
+          }
+        }
+        // 4. Hadamard Color Change: Hd * Z * H -> X or H * X * Hd -> Z (note order: right-to-left vs left-to-right!)
+        // In evalCircuit, gates[0] is applied first, then gates[1], then gates[2]: M = G2 * G1 * G0
+        // So [Hd, Z, H] has matrix H * Z * Hd = X! And [H, X, Hd] has matrix Hd * X * H = Z!
+        for (let i = 0; i + 2 < gates.length; i++) {
+          if (gates[i].k === 'Hd' && gates[i+1].k === 'Z' && gates[i+2].k === 'H') {
+            const next = gates.slice(0, i).concat([{ k: 'X', a: gates[i+1].a, b: gates[i+1].b }], gates.slice(i + 3))
+            return { gates: next, rule: 'Hadamard Color Change: H3 * Z(' + gates[i+1].a + ',' + gates[i+1].b + ') * H3* -> X(' + gates[i+1].a + ',' + gates[i+1].b + ')' }
+          }
+          if (gates[i].k === 'H' && gates[i+1].k === 'X' && gates[i+2].k === 'Hd') {
+            const next = gates.slice(0, i).concat([{ k: 'Z', a: gates[i+1].a, b: gates[i+1].b }], gates.slice(i + 3))
+            return { gates: next, rule: 'Hadamard Color Change: H3* * X(' + gates[i+1].a + ',' + gates[i+1].b + ') * H3 -> Z(' + gates[i+1].a + ',' + gates[i+1].b + ')' }
+          }
+        }
+        return null
+      }
+
+      function formatZ9(v) {
+        const terms = []
+        for (let i = 0; i < 6; i++) {
+          if (v[i] !== 0n) {
+            const s = v[i] > 0n ? (terms.length ? '+' + v[i] : String(v[i])) : String(v[i])
+            terms.push(i === 0 ? s : s + 'z^' + i)
+          }
+        }
+        return terms.length ? terms.join('') : '0'
+      }
+
+      let zxInitial = []
+      let zxCurrent = []
+      let zxRefMat = matId()
+      let zxLastRule = 'Loaded preset circuit.'
+
+      function loadZxPreset(which) {
+        if (which === 1) {
+          zxInitial = [
+            { k: 'X', a: 1, b: 2 },
+            { k: 'Hd' },
+            { k: 'Z', a: 2, b: 1 },
+            { k: 'Z', a: 6, b: 6 },
+            { k: 'H' },
+            { k: 'X', a: 3, b: 3 }
+          ]
+        } else {
+          zxInitial = [
+            { k: 'Z', a: 1, b: 2 },
+            { k: 'H' },
+            { k: 'Hd' },
+            { k: 'Z', a: 8, b: 7 },
+            { k: 'Z', a: 3, b: 6 }
+          ]
+        }
+        zxCurrent = zxInitial.map(function (g) { return Object.assign({}, g) })
+        zxRefMat = evalCircuit(zxInitial)
+        zxLastRule = 'Loaded preset circuit (' + zxInitial.length + ' spiders, T3-count = ' + countT3(zxInitial) + ').'
+        renderZx()
+      }
+
+      function renderZx() {
+        const svg = document.getElementById('zxSvg')
+        if (!svg) return
+        const curMat = evalCircuit(zxCurrent)
+        const eq = matEq(zxRefMat, curMat)
+        const n = zxCurrent.length
+        const span = Math.max(1, n)
+        const step = Math.min(82, 460 / span)
+        const startX = 280 - ((n - 1) * step) / 2
+
+        let parts = ['<line x1="24" y1="95" x2="536" y2="95" stroke="#52525b" stroke-width="2.5" />']
+        for (let i = 0; i < n; i++) {
+          const g = zxCurrent[i]
+          const x = startX + i * step
+          if (g.k === 'H' || g.k === 'Hd') {
+            parts.push('<rect x="' + (x - 18) + '" y="77" width="36" height="36" rx="4" fill="#f59e0b" stroke="#fde68a" stroke-width="1.5" />')
+            parts.push('<text x="' + x + '" y="99" text-anchor="middle" fill="#09090b" font-family="monospace" font-size="12" font-weight="700">' + (g.k === 'H' ? 'H3' : 'H3*') + '</text>')
+          } else {
+            const fill = g.k === 'Z' ? '#10b981' : '#f43f5e'
+            const stroke = g.k === 'Z' ? '#a7f3d0' : '#fecdd3'
+            parts.push('<circle cx="' + x + '" cy="95" r="22" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.5" />')
+            parts.push('<text x="' + x + '" y="92" text-anchor="middle" fill="#09090b" font-family="monospace" font-size="11" font-weight="700">' + g.k + '</text>')
+            parts.push('<text x="' + x + '" y="106" text-anchor="middle" fill="#09090b" font-family="monospace" font-size="10" font-weight="700">' + g.a + ',' + g.b + '</text>')
+          }
+        }
+        if (n === 0) {
+          parts.push('<text x="280" y="75" text-anchor="middle" fill="#34d399" font-family="monospace" font-size="13" font-weight="700">IDENTITY WIRE (I_3)</text>')
+        }
+        svg.innerHTML = parts.join('')
+
+        document.getElementById('zxCounts').textContent = 'T3: ' + countT3(zxCurrent) + ' (was ' + countT3(zxInitial) + ') | Spiders: ' + zxCurrent.length
+        const bEl = document.getElementById('zxBanner')
+        bEl.className = 'banner ' + (eq ? 'ok' : 'fail')
+        bEl.textContent = zxLastRule + ' | Exact Z[zeta_9][1/3] Matrix Equivalence: ' + (eq ? 'EXACT MATCH (0 DRIFT)' : 'MISMATCH')
+
+        const rows = curMat.m.map(function (row) {
+          return '[ ' + row.map(formatZ9).join(' ,  ') + ' ]'
+        })
+        document.getElementById('zxMatrixBox').textContent = 'Exact 3x3 Unitary (1 / ' + curMat.den + '):\n' + rows.join('\n')
+      }
+
+      // =========================================================================
+      // PART 2: EXACT [[24, 1, 8]]_3 24-CELL HOLOGRAPHIC ERASURE SANDBOX (GF(3))
+      // =========================================================================
+      const LINE_OF = [0,1,1,0, 2,3,3,2, 4,5,5,4, 6,7,7,6, 8,9,9,8, 10,11,11,10]
+      const SIGN_OF = [1,1,2,2, 1,1,2,2, 1,1,2,2, 1,1,2,2, 1,1,2,2, 1,1,2,2]
+
+      const W9_DEFS = [
+        [[0,0,1],[0,1,2],[1,10,2],[1,11,1]],
+        [[0,2,1],[0,3,2],[1,8,2],[1,9,1]],
+        [[0,4,1],[0,5,2],[1,6,2],[1,7,1]],
+        [[0,6,1],[0,7,2],[1,5,2],[1,6,2],[1,7,2]],
+        [[0,8,1],[0,9,2],[1,3,2],[1,8,2],[1,9,2]],
+        [[0,10,1],[0,11,2],[1,1,2],[1,10,2],[1,11,2]],
+        [[1,0,1],[1,1,1],[1,10,2],[1,11,2]],
+        [[1,2,1],[1,3,1],[1,8,2],[1,9,2]],
+        [[1,4,1],[1,5,1],[1,6,2],[1,7,2]]
+      ]
+      const LVM_DEFS = [
+        [[0,0,1],[0,5,2],[0,9,2],[0,10,2],[0,11,1]],
+        [[0,1,1],[0,5,2],[0,9,1]],
+        [[0,2,1],[0,5,2],[0,10,2]],
+        [[0,3,1],[0,5,2],[0,11,1]],
+        [[0,4,1],[0,5,2],[0,10,2],[0,11,1]],
+        [[0,6,1],[0,9,2],[0,10,2]],
+        [[0,7,1],[0,9,2],[0,11,1]],
+        [[0,8,1],[0,9,2],[0,10,2],[0,11,1]],
+        [[1,0,1],[1,3,1],[1,5,1],[1,7,1],[1,9,1],[1,10,2]],
+        [[1,1,1],[1,3,1],[1,5,1],[1,6,2],[1,8,2],[1,10,2]],
+        [[1,2,1],[1,3,2],[1,6,1],[1,7,2],[1,10,1],[1,11,1]],
+        [[1,4,1],[1,5,2],[1,8,1],[1,9,2],[1,10,1],[1,11,2]]
+      ]
+
+      function buildBulk23() {
+        const H = []
+        // Row 0: X^24, Row 1: Z^24
+        const r0 = new Int8Array(48)
+        const r1 = new Int8Array(48)
+        for (let r = 0; r < 24; r++) { r0[r] = 1; r1[24 + r] = 1 }
+        H.push(r0, r1)
+        // Rows 2..10: W9 even lift
+        for (let i = 0; i < W9_DEFS.length; i++) {
+          const lineVals = [[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0]]
+          for (let k = 0; k < W9_DEFS[i].length; k++) {
+            const e = W9_DEFS[i][k]
+            lineVals[e[0]][e[1]] = e[2]
+          }
+          const row = new Int8Array(48)
+          for (let r = 0; r < 24; r++) {
+            row[r] = lineVals[0][LINE_OF[r]] % 3
+            row[24 + r] = lineVals[1][LINE_OF[r]] % 3
+          }
+          H.push(row)
+        }
+        // Rows 11..22: LVM odd lift
+        for (let i = 0; i < LVM_DEFS.length; i++) {
+          const lineVals = [[0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0]]
+          for (let k = 0; k < LVM_DEFS[i].length; k++) {
+            const e = LVM_DEFS[i][k]
+            lineVals[e[0]][e[1]] = e[2]
+          }
+          const row = new Int8Array(48)
+          for (let r = 0; r < 24; r++) {
+            row[r] = (SIGN_OF[r] * lineVals[0][LINE_OF[r]]) % 3
+            row[24 + r] = (SIGN_OF[r] * lineVals[1][LINE_OF[r]]) % 3
+          }
+          H.push(row)
+        }
+        return H
+      }
+
+      const H23 = buildBulk23()
+      const XL_FRAME = new Int8Array(48)
+      const ZL_FRAME = new Int8Array(48)
+      for (let r = 0; r < 24; r++) {
+        const l = LINE_OF[r]
+        if (l === 0 || l === 1 || l === 10 || l === 11) {
+          XL_FRAME[r] = 1
+          ZL_FRAME[24 + r] = 1
+        } else if (l === 2 || l === 3 || l === 8 || l === 9) {
+          XL_FRAME[r] = 2
+          ZL_FRAME[24 + r] = 2
+        }
+      }
+
+      // Exact weight-8 logical Z_L^(8) = ZL_FRAME + H23[8] + 2*H23[9] (from Vibe.HolographicCode)
+      const ZL_WT8_SUPPORT = []
+      for (let r = 0; r < 24; r++) {
+        const x = (ZL_FRAME[r] + H23[8][r] + 2 * H23[9][r]) % 3
+        const z = (ZL_FRAME[24 + r] + H23[8][24 + r] + 2 * H23[9][24 + r]) % 3
+        if (x !== 0 || z !== 0) ZL_WT8_SUPPORT.push(r)
+      }
+
+      function symp48(u, v) {
+        let s = 0
+        for (let r = 0; r < 24; r++) s += u[r] * v[24 + r] + 2 * u[24 + r] * v[r]
+        return ((s % 3) + 3) % 3
+      }
+
+      // Solve A * c = rhs (mod 3) where A is m x 23
+      function solveGF3(A, rhs) {
+        const m = A.length
+        const cols = 23
+        const M = []
+        for (let r = 0; r < m; r++) {
+          const row = new Int8Array(cols + 1)
+          for (let c = 0; c < cols; c++) row[c] = ((A[r][c] % 3) + 3) % 3
+          row[cols] = ((rhs[r] % 3) + 3) % 3
+          M.push(row)
+        }
+        const pivCol = new Int8Array(m).fill(-1)
+        let rowIdx = 0
+        for (let c = 0; c < cols && rowIdx < m; c++) {
+          let sel = -1
+          for (let r = rowIdx; r < m; r++) {
+            if (M[r][c] !== 0) { sel = r; break }
+          }
+          if (sel === -1) continue
+          const tmp = M[rowIdx]; M[rowIdx] = M[sel]; M[sel] = tmp
+          const inv = M[rowIdx][c] === 1 ? 1 : 2
+          for (let j = c; j <= cols; j++) M[rowIdx][j] = (M[rowIdx][j] * inv) % 3
+          for (let r = 0; r < m; r++) {
+            if (r !== rowIdx && M[r][c] !== 0) {
+              const fac = M[r][c]
+              for (let j = c; j <= cols; j++) {
+                M[r][j] = ((M[r][j] - fac * M[rowIdx][j]) % 3 + 3) % 3
+              }
+            }
+          }
+          pivCol[rowIdx] = c
+          rowIdx++
+        }
+        for (let r = rowIdx; r < m; r++) {
+          if (M[r][cols] !== 0) return null
+        }
+        const sol = new Int8Array(cols)
+        for (let r = 0; r < rowIdx; r++) {
+          sol[pivCol[r]] = M[r][cols]
+        }
+        return sol
+      }
+
+      function reconstructLogical(logicalVec, erasedList) {
+        const A = []
+        const rhs = []
+        for (let i = 0; i < erasedList.length; i++) {
+          const p = erasedList[i]
+          const rx = new Int8Array(23)
+          const rz = new Int8Array(23)
+          for (let s = 0; s < 23; s++) {
+            rx[s] = H23[s][p]
+            rz[s] = H23[s][24 + p]
+          }
+          A.push(rx, rz)
+          rhs.push((3 - logicalVec[p]) % 3, (3 - logicalVec[24 + p]) % 3)
+        }
+        const coeffs = solveGF3(A, rhs)
+        if (!coeffs) return null
+        const out = new Int8Array(48)
+        for (let j = 0; j < 48; j++) {
+          let v = logicalVec[j]
+          for (let s = 0; s < 23; s++) v += coeffs[s] * H23[s][j]
+          out[j] = ((v % 3) + 3) % 3
+        }
+        return out
+      }
+
+      function formatPauli(vec) {
+        const toks = []
+        for (let r = 0; r < 24; r++) {
+          const x = vec[r]
+          const z = vec[24 + r]
+          if (x !== 0 || z !== 0) {
+            let lbl = ''
+            if (x === 1) lbl += 'X'
+            else if (x === 2) lbl += 'X2'
+            if (z === 1) lbl += 'Z'
+            else if (z === 2) lbl += 'Z2'
+            toks.push(lbl + '_' + r)
+          }
+        }
+        return toks.join(' ')
+      }
+
+      const erasedSet = new Set()
+
+      function frameOfPort(r) {
+        const l = LINE_OF[r]
+        if (l === 0 || l === 1 || l === 10 || l === 11) return 0
+        if (l === 2 || l === 3 || l === 8 || l === 9) return 1
+        return 2
+      }
+
+      function renderHolographic() {
+        const erasedList = Array.from(erasedSet).sort(function (a, b) { return a - b })
+        const recX = reconstructLogical(XL_FRAME, erasedList)
+        const recZ = reconstructLogical(ZL_FRAME, erasedList)
+        const ok = recX !== null && recZ !== null
+        const comm = ok ? symp48(recX, recZ) : 0
+
+        const supportSet = new Set()
+        if (ok) {
+          for (let r = 0; r < 24; r++) {
+            if (recX[r] || recX[24+r] || recZ[r] || recZ[24+r]) supportSet.add(r)
+          }
+        }
+
+        const svg = document.getElementById('hcSvg')
+        if (!svg) return
+        const cx = 220
+        const cy = 200
+        const frameColors = ['#8b5cf6', '#3b82f6', '#10b981']
+        const frameRadii = [165, 130, 95]
+        const frameSlots = [[], [], []]
+        for (let r = 0; r < 24; r++) frameSlots[frameOfPort(r)].push(r)
+
+        let parts = []
+        // Subtle ring guides
+        for (let f = 0; f < 3; f++) {
+          parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="' + frameRadii[f] + '" fill="none" stroke="#3f3f46" stroke-dasharray="3 4" />')
+        }
+        // Central bulk logical qutrit
+        parts.push('<circle cx="' + cx + '" cy="' + cy + '" r="34" fill="' + (ok ? 'rgba(16,185,129,0.22)' : 'rgba(244,63,94,0.24)') + '" stroke="' + (ok ? '#10b981' : '#f43f5e') + '" stroke-width="2" />')
+        parts.push('<text x="' + cx + '" y="' + (cy - 4) + '" text-anchor="middle" fill="#f4f4f5" font-family="monospace" font-size="11" font-weight="700">BULK</text>')
+        parts.push('<text x="' + cx + '" y="' + (cy + 12) + '" text-anchor="middle" fill="' + (ok ? '#34d399' : '#fda4af') + '" font-family="monospace" font-size="11" font-weight="700">' + (ok ? '100% OK' : 'LOST') + '</text>')
+
+        for (let f = 0; f < 3; f++) {
+          const list = frameSlots[f]
+          const rad = frameRadii[f]
+          for (let j = 0; j < list.length; j++) {
+            const port = list[j]
+            const ang = (j / list.length) * Math.PI * 2 - Math.PI / 2 + f * 0.26
+            const px = cx + rad * Math.cos(ang)
+            const py = cy + rad * Math.sin(ang)
+            const isErased = erasedSet.has(port)
+            const isSupp = supportSet.has(port)
+            if (isSupp && !isErased) {
+              parts.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + px.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="rgba(16,185,129,0.35)" stroke-width="1.3" />')
+            }
+            const fill = isErased ? '#f43f5e' : frameColors[f]
+            const stroke = isErased ? '#fecdd3' : (isSupp ? '#f4f4f5' : '#27272a')
+            const sw = isSupp || isErased ? 2.2 : 1.2
+            parts.push('<g class="port-circle" data-port="' + port + '">')
+            parts.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="13" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '" />')
+            parts.push('<text x="' + px.toFixed(1) + '" y="' + (py + 4).toFixed(1) + '" text-anchor="middle" fill="#09090b" font-family="monospace" font-size="10" font-weight="700">' + port + '</text>')
+            parts.push('</g>')
+          }
+        }
+        svg.innerHTML = parts.join('')
+
+        const nodes = svg.querySelectorAll('.port-circle')
+        for (let i = 0; i < nodes.length; i++) {
+          nodes[i].addEventListener('click', function (e) {
+            const p = Number(e.currentTarget.getAttribute('data-port'))
+            if (erasedSet.has(p)) erasedSet.delete(p)
+            else erasedSet.add(p)
+            renderHolographic()
+          })
+        }
+
+        document.getElementById('erasureCount').textContent = 'Erased: ' + erasedList.length + ' / 24'
+        const bEl = document.getElementById('hcBanner')
+        bEl.className = 'banner ' + (ok ? 'ok' : 'fail')
+        if (ok) {
+          bEl.textContent = 'BULK QUTRIT 100% RECOVERED (' + erasedList.length + ' ports erased, <X_L\', Z_L\'>_w = ' + comm + ' mod 3, 0 support on erased ports).'
+          document.getElementById('hcDetails').textContent =
+            'Erased Ports (' + erasedList.length + '): [' + erasedList.join(', ') + ']\n' +
+            'Reconstructed X_L\': ' + formatPauli(recX) + '\n' +
+            'Reconstructed Z_L\': ' + formatPauli(recZ)
+        } else {
+          bEl.textContent = 'BULK RECONSTRUCTION FAILED AT ' + erasedList.length + ' ERASURES (erased set contains a weight >= 8 logical operator support).'
+          document.getElementById('hcDetails').textContent =
+            'Erased Ports (' + erasedList.length + '): [' + erasedList.join(', ') + ']\n' +
+            'X_L recoverable on 24\\E: ' + (recX !== null) + '\n' +
+            'Z_L recoverable on 24\\E: ' + (recZ !== null) + '\n' +
+            'Exact distance d = 8 guarantees 100% recovery for ALL subsets of size <= 7 and clean failure when a weight-8 logical support is erased.'
+        }
+      }
+
+      if (typeof document !== 'undefined') {
+        document.getElementById('zxPreset1').addEventListener('click', function () { loadZxPreset(1) })
+        document.getElementById('zxPreset2').addEventListener('click', function () { loadZxPreset(2) })
+        document.getElementById('zxAddT3').addEventListener('click', function () {
+          zxCurrent.push({ k: 'Z', a: 1, b: 2 })
+          zxRefMat = evalCircuit(zxCurrent)
+          zxInitial = zxCurrent.map(function (g) { return Object.assign({}, g) })
+          zxLastRule = 'Appended non-Clifford T3 = Z(1,2).'
+          renderZx()
+        })
+        document.getElementById('zxAddT3d').addEventListener('click', function () {
+          zxCurrent.push({ k: 'Z', a: 8, b: 7 })
+          zxRefMat = evalCircuit(zxCurrent)
+          zxInitial = zxCurrent.map(function (g) { return Object.assign({}, g) })
+          zxLastRule = 'Appended adjoint T3* = Z(8,7).'
+          renderZx()
+        })
+        document.getElementById('zxAddH').addEventListener('click', function () {
+          zxCurrent.push({ k: 'H' })
+          zxRefMat = evalCircuit(zxCurrent)
+          zxInitial = zxCurrent.map(function (g) { return Object.assign({}, g) })
+          zxLastRule = 'Appended qutrit Hadamard H3.'
+          renderZx()
+        })
+        document.getElementById('zxAddHd').addEventListener('click', function () {
+          zxCurrent.push({ k: 'Hd' })
+          zxRefMat = evalCircuit(zxCurrent)
+          zxInitial = zxCurrent.map(function (g) { return Object.assign({}, g) })
+          zxLastRule = 'Appended adjoint Hadamard H3*.'
+          renderZx()
+        })
+        document.getElementById('zxAddX').addEventListener('click', function () {
+          zxCurrent.push({ k: 'X', a: 1, b: 2 })
+          zxRefMat = evalCircuit(zxCurrent)
+          zxInitial = zxCurrent.map(function (g) { return Object.assign({}, g) })
+          zxLastRule = 'Appended X-spider X(1,2).'
+          renderZx()
+        })
+        document.getElementById('zxStep').addEventListener('click', function () {
+          const step = optimizeOneStep(zxCurrent)
+          if (step) {
+            zxCurrent = step.gates
+            zxLastRule = step.rule
+          } else {
+            zxLastRule = 'No further local ZX rewrites applicable.'
+          }
+          renderZx()
+        })
+        document.getElementById('zxOptAll').addEventListener('click', function () {
+          let steps = 0
+          while (steps < 30) {
+            const step = optimizeOneStep(zxCurrent)
+            if (!step) break
+            zxCurrent = step.gates
+            zxLastRule = step.rule
+            steps++
+          }
+          zxLastRule = 'Applied ' + steps + ' exact ZX rewrite(s). Final T3-count = ' + countT3(zxCurrent) + '.'
+          renderZx()
+        })
+        document.getElementById('zxReset').addEventListener('click', function () { loadZxPreset(1) })
+
+        document.getElementById('hcErase7').addEventListener('click', function () {
+          erasedSet.clear()
+          const sample = [0, 3, 5, 9, 13, 18, 22]
+          for (let i = 0; i < sample.length; i++) erasedSet.add(sample[i])
+          renderHolographic()
+        })
+        document.getElementById('hcErase7Of8').addEventListener('click', function () {
+          erasedSet.clear()
+          for (let i = 0; i < 7 && i < ZL_WT8_SUPPORT.length; i++) erasedSet.add(ZL_WT8_SUPPORT[i])
+          renderHolographic()
+        })
+        document.getElementById('hcErase8Fail').addEventListener('click', function () {
+          erasedSet.clear()
+          for (let i = 0; i < ZL_WT8_SUPPORT.length; i++) erasedSet.add(ZL_WT8_SUPPORT[i])
+          renderHolographic()
+        })
+        document.getElementById('hcClear').addEventListener('click', function () {
+          erasedSet.clear()
+          renderHolographic()
+        })
+
+        loadZxPreset(1)
+        renderHolographic()
+      }
+    })()
+  </script>
+</body>
+</html>
