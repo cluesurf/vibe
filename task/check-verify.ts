@@ -292,6 +292,13 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'standard-model', relPath: 'test/verify/interacting-modular-locality-and-su2-mirror.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/multi-hinge-curved-eprl-and-page-dynamics.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/warp-hierarchy-moduli-and-eft-closure.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/potter-hyperbolic-associative-mesh.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/hyperbolic-tree-of-knowledge.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/local-negative-correlation-lorentz.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/curved-background-d4-balaban-rg.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/multi-plaquette-gauge-and-chiral-mirrors.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/hyperbolic-qldpc-scaling-and-vaidya-horizon.ts', strictStandalone: true },
+  { group: 'universality', relPath: 'test/verify/hyperbolic-interaction-net-engine.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

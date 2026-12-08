@@ -1,7 +1,7 @@
 {
   "title": "Vibe Theory (@cluesurf/vibe): Deterministic Ternary QCA, Lean 4.35.0 Formal Proof Suite, and Pure-Rust Physics Verification Archive",
   "upload_type": "software",
-  "version": "2.13.0",
+  "version": "2.14.0",
   "license": "MIT",
   "access_right": "open",
   "creators": [
