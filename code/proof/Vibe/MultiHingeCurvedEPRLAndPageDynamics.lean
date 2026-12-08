@@ -30,57 +30,18 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Curved Multi-Hinge Delta_4 Lorentzian SL(2, C) EPRL and Unitary Hyperbolic-Sink Page Dynamics
 
-Scope:
-1. Kernel-decidable `Fin 7` combinatorics of the minimal two-interior-hinge 5-simplex complex
-   `Δ₄^{(2h)}` (`f = (7, 20, 28, 19, 5)`, `χ = 1`, `χ(∂) = 0`, 6 interior tetrahedra, 13 boundary
-   tetrahedra, interior bulk hinges `{0,1,2}` valence 3 and `{0,1,3}` valence 4 sharing 2
-   four-simplices), exact antilinear `J`-pairing identities (`J² = -I`, `⟨Ju, Jv⟩ = ⟨v, u⟩`,
-   `⟨u, Ju⟩ = 0`) and exact `ℂ×` (`ℂP¹`) projective invariance of the universal Lorentzian BDFHP
-   face overlap and norm-ratio building blocks, exact `2^5 = 32` orientation-sector expansion
-   splitting `∏_{k=0}^4 (A_+^{(k)} + A_-^{(k)})` into the 2 uniform orientation sectors plus 30
-   mixed orientation sectors, parity-summed curved two-hinge Regge cosine `2 cos(γ(j₁ε₁+j₂ε₂)+φ₀)`,
-   Barrett-Crane `γ = 0` curvature-blindness, and exact coupled two-hinge flatness-peak identity.
-2. Exact `SL(2, ℂ)` diagonal Cartan boost `B(r) = diag(e^{r/2}, e^{-r/2})` determinant, inverse,
-   and parity sign-flip `r ↦ -r` on the logarithmic norm-ratio Regge term, paired with the exact
-   `2 × 2` complex shifted-saddle Newton completion identity (`x* = -H⁻¹ g`) and strict cross-hinge
-   coupling non-factorizability `(h₁₂ / det H) Δj₁ Δj₂ a₁ a₂ ≠ 0`, plus opposite-deficit phase
-   separation.
-3. Exact `9 × 9` matrix unitarity over the canonical `Vibe.Ninth` ring (`ℤ[ζ₉]` from `Vibe.Algebra`):
-   proves `Φ₉(ζ₉) = 0`, `ζ₉⁹ = 1`, `ζ₉³ ≠ 1`, universal `ζ₉^e` unitarity, exact `9 × 9` unitarity
-   of every elementary layer (`CSUM₀₁`, `CSUM₁₀`, arbitrary `ℤ[ζ₉]` diagonal phase layers, and
-   `3 (F₃ ⊗ F₃)`), and exact universal `9 × 9` matrix unitarity
-   `M_int(d₁, d₂, d₃)ᴴ * M_int(d₁, d₂, d₃) = 81 • I₉` (and right-unitarity) for the full 7-layer
-   composed 2-qutrit scrambling gate `M_int = D₃ F₃⊗F₃ D₂ CSUM₁₀ F₃⊗F₃ D₁ CSUM₀₁` for all phase
-   assignments `d₁, d₂, d₃ : Fin 9 → ℕ`.
-4. Unconditional `{3,4,3,4}` hyperbolic bath shell bounds directly for `Vibe.cuspShell` and
-   `Vibe.ballShell` imported from `Vibe.CuspGrowth` (`cuspShell D ≥ 18^D`,
-   `ballShell D ≥ 24 · 18^{D-1} ≥ 18^D`, and `1 / shell D ≤ 18^{-D}` with zero free sequence
-   hypotheses), paired with exact unitary `N`-qudit Page-curve envelope turnover, pure-state zero
-   von Neumann entropy, and exact Schmidt-rank zero-padding invariance of von Neumann entropy.
-5. Matrix-level CPTP trace preservation `∑_b (L_b^{(t)})ᴴ L_b^{(t)} = I_{dR}` of the rotated Petz
-   recovery Kraus family `L_b^{(t)} = (1 / √dM) K_bᴴ σ_R^{-(1 - i t)/2}` on any positive diagonal
-   support `σ_R = (1/dM) ∑_b K_b K_bᴴ` for all `t : ℝ`, exact Kraus entanglement fidelity
-   `F_e = (1/dM²) ∑_b |Tr(K_b)|²` giving `1` on the identity channel and `1/dM²` on the full `dM²`
-   depolarizing Kraus channel for all `dM ≥ 1`, exact JRSW twirling density derivative
-   `HasDerivAt (fun t => (1/2) * Real.tanh (Real.pi * t / 2)) (mhcpJrswBeta0 t) t` with symmetric
-   integral `tanh(π T / 2) ∈ (0, 1)` and tail `2 / (e^{π T} + 1)`, plus strict `exp(-I)` decoupling
-   monotonicity.
-Does not prove: Full unconstrained 44-dimensional `SL(2, ℂ)^4 × (ℂP¹)^{10}` numerical spin-foam
-quadrature inside Lean, continuum 4D quantum-gravity renormalization-group fixed points from bare
-`U`, `59,049`-dimensional many-body Hermitian matrix diagonalization inside Lean, non-commuting
-operator proof of the Junge-Renner-Sutter-Wilde-Winter universal rotated Petz theorem inside Lean,
-or continuum semiclassical Einstein equations coupled to evaporating black-hole geometry.
+Scope: Kernel-decidable `Fin 7` two-interior-hinge complex `Δ₄^{(2h)}` (`f=(7,20,28,19,5)`, `χ=1`),
+antilinear `J`-pairing and `ℂP¹` projective invariance of universal Lorentzian BDFHP overlaps,
+`2^5=32` orientation sectors, curved two-hinge Regge cosine and Barrett-Crane `γ=0` blindness,
+`SL(2,ℂ)` Cartan boost and `2×2` complex shifted-saddle non-factorizability, exact `9×9` `ℤ[ζ₉]`
+7-layer scrambling unitarity, unconditional `{3,4,3,4}` `cuspShell`/`ballShell` bounds with unitary
+Page turnover, and matrix-level rotated Petz CPTP trace preservation, entanglement fidelity, and
+JRSW twirling density identities across five machine-checked public headline theorems.
 
-Lean `4.35.0` + Mathlib `v4.35.0` formalization accompanying the deterministic pure-Rust compute
-engine `code/compute/physics/curved-eprl-page-sink-rust/` and the standalone TypeScript verifier
-`test/verify/multi-hinge-curved-eprl-and-page-dynamics.ts` with five machine-checked public
-headline theorems:
-
-1. `Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_two_hinge_delta4_curved_regge_cosine_and_flatness_peak`
-2. `Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_barbero_immirzi_scaling_and_hinge_decoupling_separation`
-3. `Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_cyclotomic_z9_qutrit_unitary_beat_closure`
-4. `Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_hyperbolic_sink_growth_and_unitary_page_turnover`
-5. `Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_hayden_preskill_petz_fidelity_and_decoupling_bound`
+Does not prove: Full unconstrained 44-dimensional `SL(2,ℂ)^4 × (ℂP¹)^{10}` numerical quadrature
+inside Lean, continuum 4D quantum-gravity RG fixed points from bare `U`, `59,049`-dimensional
+many-body diagonalization inside Lean, non-commuting JRSW theorem inside Lean, or continuum
+semiclassical Einstein equations coupled to evaporating black-hole geometry.
 -/
 
 set_option autoImplicit false

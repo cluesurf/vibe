@@ -164,7 +164,6 @@ private theorem whme_eta0_bounds :
       have hLe : whmeLambdaHoro ^ 4 ≤ Real.exp (7 / 4 : ℝ) ^ 4 := by
         rcases eq_or_lt_of_le hGe with hEq | hStrict
         · rw [hEq]
-          exact le_rfl
         · exact le_of_lt (whme_pow_lt_pow (le_of_lt hLamPos) hStrict 4 (by decide))
       linarith
   · unfold whmeEta0
@@ -191,7 +190,6 @@ private theorem whme_eta0_bounds :
       have hLe : Real.exp (9 / 5 : ℝ) ^ 5 ≤ whmeLambdaHoro ^ 5 := by
         rcases eq_or_lt_of_le hGe with hEq | hStrict
         · rw [hEq]
-          exact le_rfl
         · exact le_of_lt (whme_pow_lt_pow (le_of_lt hE95Pos) hStrict 5 (by decide))
       linarith
 
@@ -390,12 +388,13 @@ theorem thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds :
     have hj01Ne : j01 ≠ 0 := ne_of_gt hj01
     have hj11Ne : j11 ≠ 0 := ne_of_gt hj11
     constructor
-    · field_simp [hcNe, hvNe, hLamNe, hj01Ne, hj11Ne] <;> ring
+    · field_simp [hcNe, hvNe, hLamNe, hj01Ne, hj11Ne]
     · have hDenPos1 : 0 < (j01 * lamIR) ^ 2 := by positivity
       have hDenPos2 : 0 < (j11 * lamIR) ^ 2 := by positivity
       have hDenLt : (j01 * lamIR) ^ 2 < (j11 * lamIR) ^ 2 := by
+        have hPos1 : 0 < j01 * lamIR := mul_pos hj01 hLam
         have hM : j01 * lamIR < j11 * lamIR := mul_lt_mul_of_pos_right hjLt hLam
-        nlinarith
+        nlinarith [hPos1, hM]
       have hDivLt : v ^ 2 / (j11 * lamIR) ^ 2 < v ^ 2 / (j01 * lamIR) ^ 2 := by
         rw [div_lt_div_iff₀ hDenPos2 hDenPos1]
         exact mul_lt_mul_of_pos_left hDenLt (sq_pos_of_pos hv)
@@ -498,7 +497,7 @@ theorem thm_whme_oblique_st_ellipsoid_and_decoupling :
     unfold whmeObliqueS
     have hLamNe : lamIR ≠ 0 := ne_of_gt hLam
     have hjNe : j01 ≠ 0 := ne_of_gt hj01
-    field_simp [hLamNe, hjNe] <;> ring
+    field_simp [hLamNe, hjNe]
   · intro yT alpha0 kPiR j01 cW2 hyT hAlpha _hkPiR _hj01 hcW2
     unfold whmeCoeffTNoCustRS whmeCoeffT1L
     have hyNe : yT ≠ 0 := ne_of_gt hyT
@@ -509,7 +508,8 @@ theorem thm_whme_oblique_st_ellipsoid_and_decoupling :
         ((Real.pi * kPiR * j01 ^ 2) / (2 * cW2)) /
           ((9 * yT ^ 4) / (16 * Real.pi ^ 2 * alpha0)) =
         (8 * Real.pi ^ 3 * alpha0 * kPiR * j01 ^ 2) / (9 * cW2 * yT ^ 4) := by
-      field_simp [hyNe, hAlphaNe, hcWNe, hPiNe] <;> ring
+      field_simp [hyNe, hAlphaNe, hcWNe, hPiNe]
+      ring
     refine ⟨hEq, ?_⟩
     intro hyLe hcWLe hProdGe
     rw [hEq]
@@ -728,8 +728,8 @@ theorem thm_whme_cross_sector_nelson_barr_delta_neff_and_leptogenesis_locks :
     have hg2Ne : g2 ≠ 0 := ne_of_gt hg2
     have hrNe : r ≠ 0 := ne_of_gt hr
     refine ⟨by positivity, by nlinarith, ?_, ?_⟩
-    · field_simp [hg0Ne, hg1Ne, hg2Ne] <;> ring
-    · field_simp [hg0Ne, hrNe] <;> ring
+    · field_simp [hg0Ne, hg1Ne, hg2Ne]
+    · field_simp [hg0Ne, hrNe]
   · refine ⟨by norm_num, ?_, ?_⟩
     · intro x y
       unfold whmeTwoFlavorQuad
