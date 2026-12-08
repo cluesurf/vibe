@@ -87,23 +87,27 @@ private theorem cmpMatch3_eq_iff (a b : Nat) : cmpMatch3 2 a b = true ↔ a = b 
   unfold cmpMatch3 cmpStatus3
   by_cases hlt : a < b
   · simp only [hlt, ↓reduceIte]
+    have hF : (decide (Nat.land 2 4 ≠ 0)) = false := by decide
     constructor
-    · intro h; simp at h
+    · intro h; rw [hF] at h; cases h
     · intro h; omega
   · by_cases heq : a = b
-    · simp [hlt, heq]
+    · subst heq
+      simp only [Nat.lt_irrefl, ↓reduceIte]
+      exact ⟨fun _ => trivial, fun _ => by decide⟩
     · simp only [hlt, heq, ↓reduceIte]
+      have hF : (decide (Nat.land 2 1 ≠ 0)) = false := by decide
       constructor
-      · intro h; simp at h
-      · intro h; exact False.elim (heq h)
+      · intro h; rw [hF] at h; cases h
+      · intro h; exact False.elim h
 
 private theorem cmpMatch3_dc_true (a b : Nat) : cmpMatch3 7 a b = true := by
   unfold cmpMatch3 cmpStatus3
   by_cases hlt : a < b
-  · simp [hlt]
+  · simp only [hlt, ↓reduceIte]; decide
   · by_cases heq : a = b
-    · simp [hlt, heq]
-    · simp [hlt, heq]
+    · subst heq; simp only [Nat.lt_irrefl, ↓reduceIte]; decide
+    · simp only [hlt, heq, ↓reduceIte]; decide
 
 /-- Binary operator class for interaction-net expression DAGs. -/
 inductive AOp2 where
@@ -250,7 +254,7 @@ theorem thm_ahin_associative_hashcons_congruence_soundness :
     | num v =>
       exact hSound (cls, .num v) hMem
     | op2 op l r =>
-      unfold remapENode evalENode
+      dsimp only [remapENode, evalENode]
       rw [hRedVal l, hRedVal r]
       exact hSound (cls, .op2 op l r) hMem
   · intro seed d
@@ -327,11 +331,10 @@ def rebalanced18Load (q : Nat) (_i : Fin 18) : Nat := q
 private theorem skewedHot6_total (q : Nat) :
     coneTotalLoad (skewedHot6Load q) = 18 * q := by
   unfold coneTotalLoad skewedHot6Load
-  rw [Fin.sum_univ_def]
-  change (List.finRange 18).map (fun i : Fin 18 => if i.val < 6 then 3 * q else 0) |>.sum = 18 * q
-  simp only [List.finRange]
-  dsimp [List.ofFn, List.map, List.sum]
-  omega
+  rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, smul_eq_mul]
+  have hC : (Finset.univ.filter (fun i : Fin 18 => i.val < 6)).card = 6 := by decide
+  rw [hC]
+  ring
 
 private theorem rebalanced18_total (q : Nat) :
     coneTotalLoad (rebalanced18Load q) = 18 * q := by
@@ -493,13 +496,11 @@ private theorem zPhase9_mul (α β : Fin 9) (j : Fin 3) :
       Ninth.pow Ninth.zeta9 (fin9Add α β).val
     have hZ0 : ∀ x : Ninth, Ninth.mul Ninth.zero x = Ninth.zero := fun x => by
       change (0 : Ninth) * x = 0; ring
-    have hZ0r : ∀ x : Ninth, Ninth.mul x Ninth.zero = Ninth.zero := fun x => by
-      change x * (0 : Ninth) = 0; ring
     have hA0l : ∀ x : Ninth, Ninth.add Ninth.zero x = x := fun x => by
       change (0 : Ninth) + x = x; ring
     have hA0r : ∀ x : Ninth, Ninth.add x Ninth.zero = x := fun x => by
       change x + (0 : Ninth) = x; ring
-    simp only [hZ0, hZ0r, hA0l, hA0r] at h1
+    simp only [hZ0, hA0l, hA0r] at h1
     exact h1
   · have h2 := congrArg Mat3Ninth.m22 hZ
     simp only [Mat3Ninth.mul, zxZ3, Mat3Ninth.diag] at h2
@@ -507,13 +508,9 @@ private theorem zPhase9_mul (α β : Fin 9) (j : Fin 3) :
       Ninth.pow cqusZeta9Inv (fin9Add α β).val
     have hZ0 : ∀ x : Ninth, Ninth.mul Ninth.zero x = Ninth.zero := fun x => by
       change (0 : Ninth) * x = 0; ring
-    have hZ0r : ∀ x : Ninth, Ninth.mul x Ninth.zero = Ninth.zero := fun x => by
-      change x * (0 : Ninth) = 0; ring
     have hA0l : ∀ x : Ninth, Ninth.add Ninth.zero x = x := fun x => by
       change (0 : Ninth) + x = x; ring
-    have hA0r : ∀ x : Ninth, Ninth.add x Ninth.zero = x := fun x => by
-      change x + (0 : Ninth) = x; ring
-    simp only [hZ0, hZ0r, hA0l, hA0r] at h2
+    simp only [hZ0, hA0l] at h2
     exact h2
 
 private theorem qutritSub_three (a b : Fin 3) :
@@ -523,12 +520,12 @@ private theorem qutritSub_three (a b : Fin 3) :
 private theorem opCnot3_cubed (ψ : Fin 3 × Fin 3 → Ninth) :
     opCnot3 (opCnot3 (opCnot3 ψ)) = ψ := by
   funext ⟨a, b⟩
-  unfold opCnot3
+  dsimp only [opCnot3]
   rw [qutritSub_three]
 
 private theorem opPhaseGadget_apply (α : Fin 9) (ψ : Fin 3 × Fin 3 → Ninth) (a b : Fin 3) :
     opPhaseGadget α ψ (a, b) = Ninth.mul (zPhase9 α (qutritSub b a)) (ψ (a, b)) := by
-  unfold opPhaseGadget opCnot3 opTargetZ3
+  dsimp only [opPhaseGadget, opCnot3, opTargetZ3]
   rw [qutritSub_three]
 
 private theorem opPhaseGadget_zero (ψ : Fin 3 × Fin 3 → Ninth) :
@@ -552,7 +549,7 @@ private theorem opPhaseGadget_fusion (α β : Fin 9) (ψ : Fin 3 × Fin 3 → Ni
 private theorem opPhaseGadget_1_2_6_cancel (ψ : Fin 3 × Fin 3 → Ninth) :
     opPhaseGadget ⟨1, by decide⟩ (opPhaseGadget ⟨2, by decide⟩ (opPhaseGadget ⟨6, by decide⟩ ψ)) = ψ := by
   rw [opPhaseGadget_fusion, opPhaseGadget_fusion]
-  have hSum : fin9Add ⟨1, by decide⟩ (fin9Add ⟨2, by decide⟩ ⟨6, by decide⟩) = ⟨0, by decide⟩ := by
+  have hSum : fin9Add (fin9Add ⟨1, by decide⟩ ⟨2, by decide⟩) ⟨6, by decide⟩ = ⟨0, by decide⟩ := by
     decide
   rw [hSum, opPhaseGadget_zero]
 
@@ -623,42 +620,46 @@ def progT3Cost : List ZxGate2 → Nat
   | [] => 0
   | g :: gs => gateT3Cost g + progT3Cost gs
 
+/-- Single-step local associative rewrite combining gate `g` onto an already-optimized suffix `acc`. -/
+def optZxCons : ZxGate2 → List ZxGate2 → List ZxGate2
+  | .ctrlZ α, acc =>
+    if α.val = 0 then acc
+    else match acc with
+      | .ctrlZ β :: tl =>
+        let s := fin9Add α β
+        if s.val = 0 then tl else .ctrlZ s :: tl
+      | _ => .ctrlZ α :: acc
+  | .targetZ α, acc =>
+    if α.val = 0 then acc
+    else match acc with
+      | .targetZ β :: tl =>
+        let s := fin9Add α β
+        if s.val = 0 then tl else .targetZ s :: tl
+      | _ => .targetZ α :: acc
+  | .gadget α, acc =>
+    if α.val = 0 then acc
+    else match acc with
+      | .gadget β :: tl =>
+        let s := fin9Add α β
+        if s.val = 0 then tl else .gadget s :: tl
+      | _ => .gadget α :: acc
+  | .cnot, acc =>
+    match acc with
+    | .targetZ α :: .cnot :: .cnot :: tl =>
+      if α.val = 0 then tl else .gadget α :: tl
+    | .cnot :: .cnot :: tl => tl
+    | _ => .cnot :: acc
+
 /-- Single-pass sound associative ZX optimizer fusing adjacent spiders/phase-gadgets mod 9,
     dropping zero-phase identities, extracting `CNOT (I ⊗ Z(α)) CNOT^2 -> G(α)`, and cancelling `CNOT^3`. -/
 def optZxProg2 : List ZxGate2 → List ZxGate2
   | [] => []
-  | .ctrlZ α :: rest =>
-    if α.val = 0 then optZxProg2 rest
-    else match optZxProg2 rest with
-      | .ctrlZ β :: tl =>
-        let s := fin9Add α β
-        if s.val = 0 then tl else .ctrlZ s :: tl
-      | optRest => .ctrlZ α :: optRest
-  | .targetZ α :: rest =>
-    if α.val = 0 then optZxProg2 rest
-    else match optZxProg2 rest with
-      | .targetZ β :: tl =>
-        let s := fin9Add α β
-        if s.val = 0 then tl else .targetZ s :: tl
-      | optRest => .targetZ α :: optRest
-  | .gadget α :: rest =>
-    if α.val = 0 then optZxProg2 rest
-    else match optZxProg2 rest with
-      | .gadget β :: tl =>
-        let s := fin9Add α β
-        if s.val = 0 then tl else .gadget s :: tl
-      | optRest => .gadget α :: optRest
-  | .cnot :: rest =>
-    match optZxProg2 rest with
-    | .targetZ α :: .cnot :: .cnot :: tl =>
-      if α.val = 0 then tl else .gadget α :: tl
-    | .cnot :: .cnot :: tl => tl
-    | optRest => .cnot :: optRest
+  | g :: rest => optZxCons g (optZxProg2 rest)
 
 private theorem opCtrlZ3_zero (ψ : Fin 3 × Fin 3 → Ninth) :
     opCtrlZ3 ⟨0, by decide⟩ ψ = ψ := by
   funext ⟨a, b⟩
-  unfold opCtrlZ3
+  dsimp only [opCtrlZ3]
   rw [zPhase9_zero]
   change (1 : Ninth) * ψ (a, b) = ψ (a, b)
   ring
@@ -666,7 +667,7 @@ private theorem opCtrlZ3_zero (ψ : Fin 3 × Fin 3 → Ninth) :
 private theorem opTargetZ3_zero (ψ : Fin 3 × Fin 3 → Ninth) :
     opTargetZ3 ⟨0, by decide⟩ ψ = ψ := by
   funext ⟨a, b⟩
-  unfold opTargetZ3
+  dsimp only [opTargetZ3]
   rw [zPhase9_zero]
   change (1 : Ninth) * ψ (a, b) = ψ (a, b)
   ring
@@ -674,7 +675,7 @@ private theorem opTargetZ3_zero (ψ : Fin 3 × Fin 3 → Ninth) :
 private theorem opCtrlZ3_fusion (α β : Fin 9) (ψ : Fin 3 × Fin 3 → Ninth) :
     opCtrlZ3 α (opCtrlZ3 β ψ) = opCtrlZ3 (fin9Add α β) ψ := by
   funext ⟨a, b⟩
-  unfold opCtrlZ3
+  dsimp only [opCtrlZ3]
   have hAssoc : Ninth.mul (zPhase9 α a) (Ninth.mul (zPhase9 β a) (ψ (a, b))) =
       Ninth.mul (Ninth.mul (zPhase9 α a) (zPhase9 β a)) (ψ (a, b)) := by
     change zPhase9 α a * (zPhase9 β a * ψ (a, b)) = (zPhase9 α a * zPhase9 β a) * ψ (a, b)
@@ -684,7 +685,7 @@ private theorem opCtrlZ3_fusion (α β : Fin 9) (ψ : Fin 3 × Fin 3 → Ninth) 
 private theorem opTargetZ3_fusion (α β : Fin 9) (ψ : Fin 3 × Fin 3 → Ninth) :
     opTargetZ3 α (opTargetZ3 β ψ) = opTargetZ3 (fin9Add α β) ψ := by
   funext ⟨a, b⟩
-  unfold opTargetZ3
+  dsimp only [opTargetZ3]
   have hAssoc : Ninth.mul (zPhase9 α b) (Ninth.mul (zPhase9 β b) (ψ (a, b))) =
       Ninth.mul (Ninth.mul (zPhase9 α b) (zPhase9 β b)) (ψ (a, b)) := by
     change zPhase9 α b * (zPhase9 β b * ψ (a, b)) = (zPhase9 α b * zPhase9 β b) * ψ (a, b)
@@ -694,242 +695,230 @@ private theorem opTargetZ3_fusion (α β : Fin 9) (ψ : Fin 3 × Fin 3 → Ninth
 private theorem fin9_eq_zero_of_val {α : Fin 9} (h : α.val = 0) : α = ⟨0, by decide⟩ :=
   Fin.ext h
 
+private theorem optZxCons_sound (g : ZxGate2) (acc : List ZxGate2) (ψ : Fin 3 × Fin 3 → Ninth) :
+    evalZxProg2 (optZxCons g acc) ψ = evalZxGate2 g (evalZxProg2 acc ψ) := by
+  cases g with
+  | ctrlZ α =>
+    unfold optZxCons
+    by_cases h0 : α.val = 0
+    · simp only [h0, ↓reduceIte, evalZxGate2]
+      rw [fin9_eq_zero_of_val h0, opCtrlZ3_zero]
+    · simp only [h0, ↓reduceIte]
+      cases acc with
+      | nil => rfl
+      | cons hd tl =>
+        cases hd with
+        | ctrlZ β =>
+          dsimp only
+          split_ifs with hs
+          · simp only [evalZxProg2, evalZxGate2]
+            rw [opCtrlZ3_fusion, fin9_eq_zero_of_val hs, opCtrlZ3_zero]
+          · simp only [evalZxProg2, evalZxGate2]
+            rw [opCtrlZ3_fusion]
+        | targetZ _ => rfl
+        | gadget _ => rfl
+        | cnot => rfl
+  | targetZ α =>
+    unfold optZxCons
+    by_cases h0 : α.val = 0
+    · simp only [h0, ↓reduceIte, evalZxGate2]
+      rw [fin9_eq_zero_of_val h0, opTargetZ3_zero]
+    · simp only [h0, ↓reduceIte]
+      cases acc with
+      | nil => rfl
+      | cons hd tl =>
+        cases hd with
+        | targetZ β =>
+          dsimp only
+          split_ifs with hs
+          · simp only [evalZxProg2, evalZxGate2]
+            rw [opTargetZ3_fusion, fin9_eq_zero_of_val hs, opTargetZ3_zero]
+          · simp only [evalZxProg2, evalZxGate2]
+            rw [opTargetZ3_fusion]
+        | ctrlZ _ => rfl
+        | gadget _ => rfl
+        | cnot => rfl
+  | gadget α =>
+    unfold optZxCons
+    by_cases h0 : α.val = 0
+    · simp only [h0, ↓reduceIte, evalZxGate2]
+      rw [fin9_eq_zero_of_val h0, opPhaseGadget_zero]
+    · simp only [h0, ↓reduceIte]
+      cases acc with
+      | nil => rfl
+      | cons hd tl =>
+        cases hd with
+        | gadget β =>
+          dsimp only
+          split_ifs with hs
+          · simp only [evalZxProg2, evalZxGate2]
+            rw [opPhaseGadget_fusion, fin9_eq_zero_of_val hs, opPhaseGadget_zero]
+          · simp only [evalZxProg2, evalZxGate2]
+            rw [opPhaseGadget_fusion]
+        | ctrlZ _ => rfl
+        | targetZ _ => rfl
+        | cnot => rfl
+  | cnot =>
+    unfold optZxCons
+    cases acc with
+    | nil => rfl
+    | cons hd tl =>
+      cases hd with
+      | ctrlZ _ => rfl
+      | gadget _ => rfl
+      | targetZ α =>
+        cases tl with
+        | nil => rfl
+        | cons g2 tl2 =>
+          cases g2 with
+          | cnot =>
+            cases tl2 with
+            | nil => rfl
+            | cons g3 tl3 =>
+              cases g3 with
+              | cnot =>
+                dsimp only
+                split_ifs with h0
+                · simp only [evalZxProg2, evalZxGate2]
+                  change evalZxProg2 tl3 ψ = opPhaseGadget α (evalZxProg2 tl3 ψ)
+                  rw [fin9_eq_zero_of_val h0, opPhaseGadget_zero]
+                · rfl
+              | ctrlZ _ => rfl
+              | targetZ _ => rfl
+              | gadget _ => rfl
+          | ctrlZ _ => rfl
+          | targetZ _ => rfl
+          | gadget _ => rfl
+      | cnot =>
+        cases tl with
+        | nil => rfl
+        | cons g2 tl2 =>
+          cases g2 with
+          | cnot =>
+            simp only [evalZxProg2, evalZxGate2]
+            rw [opCnot3_cubed]
+          | ctrlZ _ => rfl
+          | targetZ _ => rfl
+          | gadget _ => rfl
+
 private theorem optZxProg2_sound (prog : List ZxGate2) :
     ∀ ψ : Fin 3 × Fin 3 → Ninth, evalZxProg2 (optZxProg2 prog) ψ = evalZxProg2 prog ψ := by
   induction prog with
   | nil => intro _; rfl
   | cons g rest ih =>
     intro ψ
-    cases g with
-    | ctrlZ α =>
-      unfold optZxProg2
-      by_cases h0 : α.val = 0
-      · simp only [h0, ↓reduceIte]
-        rw [ih ψ, evalZxProg2, evalZxGate2, fin9_eq_zero_of_val h0, opCtrlZ3_zero]
-      · simp only [h0, ↓reduceIte]
-        cases hRec : optZxProg2 rest with
-        | nil =>
-          simp only [evalZxProg2, evalZxGate2]
-          rw [← hRec, ih ψ]
-        | cons hd tl =>
-          cases hd with
-          | ctrlZ β =>
-            dsimp only
-            split_ifs with hs
-            · have hIH := ih ψ; rw [hRec] at hIH
-              simp only [evalZxProg2, evalZxGate2] at hIH ⊢
-              rw [← hIH, opCtrlZ3_fusion, fin9_eq_zero_of_val hs, opCtrlZ3_zero]
-            · have hIH := ih ψ; rw [hRec] at hIH
-              simp only [evalZxProg2, evalZxGate2] at hIH ⊢
-              rw [← hIH, opCtrlZ3_fusion]
-          | targetZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-          | gadget _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-          | cnot => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-    | targetZ α =>
-      unfold optZxProg2
-      by_cases h0 : α.val = 0
-      · simp only [h0, ↓reduceIte]
-        rw [ih ψ, evalZxProg2, evalZxGate2, fin9_eq_zero_of_val h0, opTargetZ3_zero]
-      · simp only [h0, ↓reduceIte]
-        cases hRec : optZxProg2 rest with
-        | nil =>
-          simp only [evalZxProg2, evalZxGate2]
-          rw [← hRec, ih ψ]
-        | cons hd tl =>
-          cases hd with
-          | targetZ β =>
-            dsimp only
-            split_ifs with hs
-            · have hIH := ih ψ; rw [hRec] at hIH
-              simp only [evalZxProg2, evalZxGate2] at hIH ⊢
-              rw [← hIH, opTargetZ3_fusion, fin9_eq_zero_of_val hs, opTargetZ3_zero]
-            · have hIH := ih ψ; rw [hRec] at hIH
-              simp only [evalZxProg2, evalZxGate2] at hIH ⊢
-              rw [← hIH, opTargetZ3_fusion]
-          | ctrlZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-          | gadget _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-          | cnot => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-    | gadget α =>
-      unfold optZxProg2
-      by_cases h0 : α.val = 0
-      · simp only [h0, ↓reduceIte]
-        rw [ih ψ, evalZxProg2, evalZxGate2, fin9_eq_zero_of_val h0, opPhaseGadget_zero]
-      · simp only [h0, ↓reduceIte]
-        cases hRec : optZxProg2 rest with
-        | nil =>
-          simp only [evalZxProg2, evalZxGate2]
-          rw [← hRec, ih ψ]
-        | cons hd tl =>
-          cases hd with
-          | gadget β =>
-            dsimp only
-            split_ifs with hs
-            · have hIH := ih ψ; rw [hRec] at hIH
-              simp only [evalZxProg2, evalZxGate2] at hIH ⊢
-              rw [← hIH, opPhaseGadget_fusion, fin9_eq_zero_of_val hs, opPhaseGadget_zero]
-            · have hIH := ih ψ; rw [hRec] at hIH
-              simp only [evalZxProg2, evalZxGate2] at hIH ⊢
-              rw [← hIH, opPhaseGadget_fusion]
-          | ctrlZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-          | targetZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-          | cnot => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-    | cnot =>
-      unfold optZxProg2
-      cases hRec : optZxProg2 rest with
-      | nil =>
-        simp only [evalZxProg2, evalZxGate2]
-        rw [← hRec, ih ψ]
-      | cons hd tl =>
-        cases hd with
-        | ctrlZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-        | gadget _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-        | targetZ α =>
-          cases tl with
-          | nil => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-          | cons g2 tl2 =>
-            cases g2 with
-            | cnot =>
-              cases tl2 with
-              | nil => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-              | cons g3 tl3 =>
-                cases g3 with
-                | cnot =>
-                  dsimp only
-                  have hIH := ih ψ; rw [hRec] at hIH
-                  simp only [evalZxProg2, evalZxGate2] at hIH ⊢
-                  rw [← hIH]
-                  change (if α.val = 0 then evalZxProg2 tl3 ψ
-                    else opPhaseGadget α (evalZxProg2 tl3 ψ)) =
-                    opPhaseGadget α (evalZxProg2 tl3 ψ)
-                  split_ifs with h0
-                  · rw [fin9_eq_zero_of_val h0, opPhaseGadget_zero]
-                  · rfl
-                | ctrlZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-                | targetZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-                | gadget _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-            | ctrlZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-            | targetZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-            | gadget _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-        | cnot =>
-          cases tl with
-          | nil => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-          | cons g2 tl2 =>
-            cases g2 with
-            | cnot =>
-              have hIH := ih ψ; rw [hRec] at hIH
-              simp only [evalZxProg2, evalZxGate2] at hIH ⊢
-              rw [← hIH, opCnot3_cubed]
-            | ctrlZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-            | targetZ _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
-            | gadget _ => simp only [evalZxProg2, evalZxGate2]; rw [← hRec, ih ψ]
+    unfold optZxProg2
+    rw [optZxCons_sound, ih ψ]
+    rfl
 
 private theorem t3_add_le (α β : Fin 9) :
     (if (fin9Add α β).val % 3 = 0 then 0 else 1) ≤
       (if α.val % 3 = 0 then 0 else 1) + (if β.val % 3 = 0 then 0 else 1) := by
   fin_cases α <;> fin_cases β <;> decide
 
+private theorem optZxCons_t3_le (g : ZxGate2) (acc : List ZxGate2) :
+    progT3Cost (optZxCons g acc) ≤ gateT3Cost g + progT3Cost acc := by
+  cases g with
+  | ctrlZ α =>
+    unfold optZxCons
+    by_cases h0 : α.val = 0
+    · simp only [h0, ↓reduceIte]; omega
+    · simp only [h0, ↓reduceIte]
+      cases acc with
+      | nil => exact le_refl _
+      | cons hd tl =>
+        cases hd with
+        | ctrlZ β =>
+          dsimp only
+          split_ifs with hs
+          · simp only [progT3Cost]; omega
+          · have hle := t3_add_le α β
+            simp only [progT3Cost, gateT3Cost]; omega
+        | targetZ _ => exact le_refl _
+        | gadget _ => exact le_refl _
+        | cnot => exact le_refl _
+  | targetZ α =>
+    unfold optZxCons
+    by_cases h0 : α.val = 0
+    · simp only [h0, ↓reduceIte]; omega
+    · simp only [h0, ↓reduceIte]
+      cases acc with
+      | nil => exact le_refl _
+      | cons hd tl =>
+        cases hd with
+        | targetZ β =>
+          dsimp only
+          split_ifs with hs
+          · simp only [progT3Cost]; omega
+          · have hle := t3_add_le α β
+            simp only [progT3Cost, gateT3Cost]; omega
+        | ctrlZ _ => exact le_refl _
+        | gadget _ => exact le_refl _
+        | cnot => exact le_refl _
+  | gadget α =>
+    unfold optZxCons
+    by_cases h0 : α.val = 0
+    · simp only [h0, ↓reduceIte]; omega
+    · simp only [h0, ↓reduceIte]
+      cases acc with
+      | nil => exact le_refl _
+      | cons hd tl =>
+        cases hd with
+        | gadget β =>
+          dsimp only
+          split_ifs with hs
+          · simp only [progT3Cost]; omega
+          · have hle := t3_add_le α β
+            simp only [progT3Cost, gateT3Cost]; omega
+        | ctrlZ _ => exact le_refl _
+        | targetZ _ => exact le_refl _
+        | cnot => exact le_refl _
+  | cnot =>
+    unfold optZxCons
+    cases acc with
+    | nil => exact le_refl _
+    | cons hd tl =>
+      cases hd with
+      | ctrlZ _ => exact le_refl _
+      | gadget _ => exact le_refl _
+      | targetZ α =>
+        cases tl with
+        | nil => exact le_refl _
+        | cons g2 tl2 =>
+          cases g2 with
+          | cnot =>
+            cases tl2 with
+            | nil => exact le_refl _
+            | cons g3 tl3 =>
+              cases g3 with
+              | cnot =>
+                dsimp only
+                split_ifs
+                · simp only [progT3Cost, gateT3Cost]; omega
+                · simp only [progT3Cost, gateT3Cost]; omega
+              | ctrlZ _ => exact le_refl _
+              | targetZ _ => exact le_refl _
+              | gadget _ => exact le_refl _
+          | ctrlZ _ => exact le_refl _
+          | targetZ _ => exact le_refl _
+          | gadget _ => exact le_refl _
+      | cnot =>
+        cases tl with
+        | nil => exact le_refl _
+        | cons g2 tl2 =>
+          cases g2 with
+          | cnot => simp only [progT3Cost, gateT3Cost]; omega
+          | ctrlZ _ => exact le_refl _
+          | targetZ _ => exact le_refl _
+          | gadget _ => exact le_refl _
+
 private theorem optZxProg2_t3_le (prog : List ZxGate2) :
     progT3Cost (optZxProg2 prog) ≤ progT3Cost prog := by
   induction prog with
   | nil => exact le_refl 0
   | cons g rest ih =>
-    cases g with
-    | ctrlZ α =>
-      unfold optZxProg2
-      by_cases h0 : α.val = 0
-      · simp only [h0, ↓reduceIte, progT3Cost]; omega
-      · simp only [h0, ↓reduceIte]
-        cases hRec : optZxProg2 rest with
-        | nil => rw [hRec] at ih; simp only [progT3Cost] at ih ⊢; omega
-        | cons hd tl =>
-          rw [hRec] at ih
-          cases hd with
-          | ctrlZ β =>
-            dsimp only
-            split_ifs with hs
-            · simp only [progT3Cost] at ih ⊢; omega
-            · have hle := t3_add_le α β
-              simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-          | targetZ _ => simp only [progT3Cost] at ih ⊢; omega
-          | gadget _ => simp only [progT3Cost] at ih ⊢; omega
-          | cnot => simp only [progT3Cost] at ih ⊢; omega
-    | targetZ α =>
-      unfold optZxProg2
-      by_cases h0 : α.val = 0
-      · simp only [h0, ↓reduceIte, progT3Cost]; omega
-      · simp only [h0, ↓reduceIte]
-        cases hRec : optZxProg2 rest with
-        | nil => rw [hRec] at ih; simp only [progT3Cost] at ih ⊢; omega
-        | cons hd tl =>
-          rw [hRec] at ih
-          cases hd with
-          | targetZ β =>
-            dsimp only
-            split_ifs with hs
-            · simp only [progT3Cost] at ih ⊢; omega
-            · have hle := t3_add_le α β
-              simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-          | ctrlZ _ => simp only [progT3Cost] at ih ⊢; omega
-          | gadget _ => simp only [progT3Cost] at ih ⊢; omega
-          | cnot => simp only [progT3Cost] at ih ⊢; omega
-    | gadget α =>
-      unfold optZxProg2
-      by_cases h0 : α.val = 0
-      · simp only [h0, ↓reduceIte, progT3Cost]; omega
-      · simp only [h0, ↓reduceIte]
-        cases hRec : optZxProg2 rest with
-        | nil => rw [hRec] at ih; simp only [progT3Cost] at ih ⊢; omega
-        | cons hd tl =>
-          rw [hRec] at ih
-          cases hd with
-          | gadget β =>
-            dsimp only
-            split_ifs with hs
-            · simp only [progT3Cost] at ih ⊢; omega
-            · have hle := t3_add_le α β
-              simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-          | ctrlZ _ => simp only [progT3Cost] at ih ⊢; omega
-          | targetZ _ => simp only [progT3Cost] at ih ⊢; omega
-          | cnot => simp only [progT3Cost] at ih ⊢; omega
-    | cnot =>
-      unfold optZxProg2
-      cases hRec : optZxProg2 rest with
-      | nil => rw [hRec] at ih; simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-      | cons hd tl =>
-        rw [hRec] at ih
-        cases hd with
-        | ctrlZ _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-        | gadget _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-        | targetZ α =>
-          cases tl with
-          | nil => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-          | cons g2 tl2 =>
-            cases g2 with
-            | cnot =>
-              cases tl2 with
-              | nil => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-              | cons g3 tl3 =>
-                cases g3 with
-                | cnot =>
-                  dsimp only
-                  split_ifs
-                  · simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-                  · simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-                | ctrlZ _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-                | targetZ _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-                | gadget _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-            | ctrlZ _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-            | targetZ _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-            | gadget _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-        | cnot =>
-          cases tl with
-          | nil => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-          | cons g2 tl2 =>
-            cases g2 with
-            | cnot => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-            | ctrlZ _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-            | targetZ _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
-            | gadget _ => simp only [progT3Cost, gateT3Cost] at ih ⊢; omega
+    change progT3Cost (optZxCons g (optZxProg2 rest)) ≤ gateT3Cost g + progT3Cost rest
+    exact le_trans (optZxCons_t3_le g (optZxProg2 rest)) (Nat.add_le_add_left ih (gateT3Cost g))
 
 /-- **Headline Theorem 3 (`thm_ahin_qutrit_zx_phase_gadget_optimizer_exact`):**
     Exact zero-float `ℤ[ζ_9]` and `ℤ[ζ_9][1/6]` qutrit ZX optimizer soundness bridged to
