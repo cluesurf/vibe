@@ -1,0 +1,343 @@
+\chapter{The Born Measure}
+\label{ch:born-measure}
+
+Unitary evolution preserves the $L^2$ Hilbert-space norm of every pure state, yet never specifies on its own which rule maps complex amplitudes to branch probabilities. Classic derivations close that gap with distinct postulates: Gleason imposes frame-function additivity in dimension three or higher~\cite{gleason1957}, Everett imposes relative-state additivity~\cite{everett1957}, Deutsch and Wallace impose decision-theoretic rationality~\cite{deutsch1999,wallace2012}, and Zurek derives uniform weights from bipartite entanglement-assisted invariance (envariance)~\cite{zurek2003,zurek2005}.
+
+This chapter isolates the exact operational boundary of what unitary dynamics over $\Zring$ forces and cannot force. Orthogonal fine-graining additivity, envariance with monotone extension, and adjoining a single native $\Zring$ gate ($H_3$ or $C_{1/2}$) to signed permutations each force the Born exponent $q = 2$ uniquely, while Chernoff--Hoeffding concentration separates $q = 2$ exponentially from every deformed $L^q$ law across $N$ trials. Conversely, explicit signed-permutation and reduced-density countermodels prove zero-axiom impossibility, isolating orthogonal subspace additivity as the minimal one-axiom floor and marking single-shot $|c_k|^2$ sampling as an explicit base postulate alongside unitary einselection and Quantum Darwinism.
+
+\section{Fine-Graining Defect}
+\label{sec:fine-graining-defect}
+
+\intuitionbox{Why Unequal Coins Expose Rival Probability Rules}{%
+A balanced $50/50$ quantum coin producing $(1/\sqrt{2}, 1/\sqrt{2})$ masks every difference among $L^q$ rules and branch counting. Switching to the bare Eisenstein half-coin $C_{1/2}$ or full coin $C = C_{1/2}^2$ over $\Zring$ yields unequal squared weights $(3/4, 1/4)$ and $(1/4, 3/4)$. Subdividing one branch secretly into $m$ equal orthogonal sub-branches leaves its total probability invariant if and only if the exponent equals $2$.}
+
+Over $\Zring$, the bare half-coin $C_{1/2}$ and full coin $C = C_{1/2}^2$ defined in Eq.~\eqref{eq:half-and-full-coin} of Chapter~\ref{ch:ring-and-beat} carry exact unequal squared moduli $|(C_{1/2})_{00}|^2 = |C_{01}|^2 = 3/4$ and $|(C_{1/2})_{01}|^2 = |C_{00}|^2 = 1/4$. For nonzero $\psi \in \mathbb{R}^n$ and $q \in \mathbb{R}$, define the normalized $L^q$ weight $w_q(\psi)_i = |\psi_i|^q / \sum_j |\psi_j|^q$ and the $q = 0$ counting weight $w_0(\psi)_i = |\mathrm{supp}(\psi)|^{-1}$ on $\psi_i \neq 0$ (zero otherwise). Given $(a, b)$ with $a, b > 0$ and $m \ge 1$, the $m$-way isometric refinement divides branch~$0$ into $m$ orthogonal sub-branches:
+\begin{equation}
+\label{eq:ch10-split}
+S_m(a, b) = \Bigl(\underbrace{\frac{a}{\sqrt{m}},\;\dots,\;\frac{a}{\sqrt{m}}}_{m\text{ copies}},\; b\Bigr) \in \mathbb{R}^{m+1},
+\qquad
+W_q^{\mathrm{split}}(m, a, b) = \sum_{k=0}^{m-1} w_q\bigl(S_m(a, b)\bigr)_k.
+\end{equation}
+
+\begin{theorem}[Orthogonal Fine-Graining Uniqueness]
+\label{thm:ch10-fine-graining}
+Let $a, b > 0$, $q \in \mathbb{R}$, and $m \ge 1$:
+\begin{enumerate}
+\item $S_m(a, b)$ is an exact $L^2$ isometry, and the fine-graining defect $\Delta_q = W_q^{\mathrm{split}} - W_q^{\mathrm{coarse}}$ obeys
+\begin{equation}
+\label{eq:ch10-defect}
+\Delta_q(m, a, b) = \frac{a^q b^q\,\bigl(m^{1 - q/2} - 1\bigr)}{\bigl(m^{1 - q/2} a^q + b^q\bigr)\bigl(a^q + b^q\bigr)}.
+\end{equation}
+\item For $q > 0$, $\Delta_q(m, a, b) = 0$ for all $m \ge 2$ iff $q = 2$, already on the single bare coin state $(1/2, \sqrt{3}/2)$.
+\item For branch counting ($q = 0$) and $m \ge 2$, splitting inflates weight strictly by $\Delta_0(m, a, b) = (m - 1)/(2(m + 1)) > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Each split copy contributes $(a/\sqrt{m})^q = m^{-q/2} a^q$, giving $W_q^{\mathrm{split}} = m^{1 - q/2} a^q / (m^{1 - q/2} a^q + b^q)$ and subtracting $a^q/(a^q + b^q)$ yields~\eqref{eq:ch10-defect}. Since $a^q b^q > 0$ and the denominator is positive, $\Delta_q = 0$ forces $m^{1 - q/2} = 1$, hence $q = 2$ for $m \ge 2$. At $q = 0$, $m/(m + 1) - 1/2 = (m - 1)/(2(m + 1))$.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Exact $L^q$ fine-graining defects at $m = 4$ on $(3/5, 4/5)$ and the bare coin state $(1/2, \sqrt{3}/2)$~\cite{pollard2026repo}.}
+\label{tab:ch10-fine-graining}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}crrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Pythagorean state $(3/5, 4/5)$, $m = 4$} & \multicolumn{3}{c}{Coin state $(1/2, \sqrt{3}/2)$, $m = 4$} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+$q$ & $W_q^{\mathrm{coarse}}$ & $W_q^{\mathrm{split}}$ & Exact defect $\Delta_q$ & $W_q^{\mathrm{coarse}}$ & $W_q^{\mathrm{split}}$ & Defect $\Delta_q$ \\
+\midrule
+$0$ & $1/2$ & $4/5$ & $+3/10 = +0.3000$ & $0.5000$ & $0.8000$ & $+0.3000$ \\
+$1$ & $3/7$ & $3/5$ & $+6/35 \approx +0.1714$ & $0.3660$ & $0.5359$ & $+0.1699$ \\
+$2$ & $9/25$ & $9/25$ & $0 = \phantom{+}0.0000$ & $0.2500$ & $0.2500$ & $0.0000$ \\
+$3$ & $27/91$ & $27/155$ & $-1728/14105 \approx -0.1225$ & $0.1614$ & $0.0878$ & $-0.0736$ \\
+$4$ & $81/337$ & $81/1105$ & $-62208/372385 \approx -0.1671$ & $0.1000$ & $0.0270$ & $-0.0730$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ch10-fine-graining} and Figure~\ref{fig:born-defect-separation}(a) show the exact zero crossing at $q = 2$: exponents $q < 2$ manufacture probability from idle ancilla splits ($\Delta_q > 0$), while $q > 2$ erase probability ($\Delta_q < 0$).
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize
+]
+  % Left panel: Exact fine-graining defect Delta_q(4) vs q
+  \begin{scope}[shift={(0,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.1, 3.82) {(a) Fine-graining defect $\Delta_q(4)$};
+
+    \draw[->, twZincInk, thick] (0.75, 0.35) -- (6.95, 0.35);
+    \draw[->, twZincInk, thick] (0.75, 0.35) -- (0.75, 3.38);
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.84, 3.38) {$\Delta_q(4)$};
+    \node[font=\scriptsize, text=twZincInk] at (3.75, -0.35) {exponent $q$};
+
+    \draw[twZinc, dashed, thin] (0.75, 1.55) -- (6.80, 1.55);
+
+    \foreach \q/\xx in {0/0.75, 1/2.25, 2/3.75, 3/5.25, 4/6.75} {
+      \draw[twZincInk, thin] (\xx, 0.35) -- (\xx, 0.26);
+      \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx, 0.24) {\q};
+    }
+    \foreach \val/\yy in {-0.2/0.59, -0.1/1.07, 0.0/1.55, 0.1/2.03, 0.2/2.51, 0.3/2.99} {
+      \draw[twZincInk, thin] (0.75, \yy) -- (0.66, \yy);
+      \draw[twZincRule, dotted, thin] (0.75, \yy) -- (6.80, \yy);
+      \node[anchor=east, font=\scriptsize, text=twZinc] at (0.62, \yy) {\val};
+    }
+
+    \draw[twBlue, thick, dashed]
+      (0.75, 2.990) -- (1.50, 2.753) -- (2.25, 2.366) -- (3.00, 1.925) --
+      (3.75, 1.550) -- (4.50, 1.309) -- (5.25, 1.197) -- (6.75, 1.200);
+
+    \draw[twViolet, very thick]
+      (0.75, 2.990) -- (1.50, 2.731) -- (2.25, 2.373) -- (3.00, 1.959) --
+      (3.75, 1.550) -- (4.50, 1.208) -- (5.25, 0.962) -- (6.75, 0.748);
+
+    \foreach \px/\py in {0.75/2.990, 2.25/2.373, 5.25/0.962, 6.75/0.748} {
+      \fill[twViolet] (\px, \py) circle (1.9pt);
+    }
+    \draw[twEmerald, thick, fill=white] (3.75, 1.550) circle (3.4pt);
+    \fill[twEmerald] (3.75, 1.550) circle (1.7pt);
+
+    \node[anchor=west, font=\scriptsize, text=twViolet] at (0.90, 2.98) {$+3/10$};
+    \node[anchor=south west, font=\scriptsize, text=twViolet] at (2.30, 2.40) {$+6/35$};
+    \node[anchor=south west, font=\scriptsize\bfseries, text=twEmerald] at (3.88, 1.63) {$q = 2$ (unique zero)};
+    \node[anchor=north east, font=\scriptsize, text=twViolet] at (5.22, 0.88) {$-0.123$};
+    \node[anchor=north east, font=\scriptsize, text=twViolet] at (6.78, 0.67) {$-0.167$};
+
+    \draw[twViolet, very thick] (4.35, 3.12) -- (4.85, 3.12);
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (4.90, 3.12) {$(3/5, 4/5)$};
+    \draw[twBlue, thick, dashed] (4.35, 2.76) -- (4.85, 2.76);
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (4.90, 2.76) {$(1/2, \sqrt{3}/2)$};
+  \end{scope}
+
+  % Divider
+  \draw[twZincRule, thick] (7.35, -0.52) -- (7.35, 4.02);
+
+  % Right panel: Generously spaced zero-axiom separation matrix (width 10.5cm)
+  \begin{scope}[shift={(7.75,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 3.82) {(b) Zero-axiom separation floor};
+
+    \fill[twZincTint] (0.0, 2.95) rectangle (10.50, 3.45);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (0.14, 3.20) {Rule};
+    \node[font=\scriptsize\bfseries, text=twZincInk] at (3.28, 3.20) {$B_n$ sym.};
+    \node[font=\scriptsize\bfseries, text=twZincInk] at (5.12, 3.20) {No-sig.};
+    \node[font=\scriptsize\bfseries, text=twZincInk] at (7.16, 3.20) {Joint GPT};
+    \node[font=\scriptsize\bfseries, text=twZincInk] at (9.32, 3.20) {Additivity};
+
+    % Row 1: Born w_2
+    \draw[draw=twEmerald, thick, rounded corners=2pt, fill=twEmeraldTint] (0.0, 2.22) rectangle (10.50, 2.82);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald] at (0.14, 2.52) {$w_2$ (Born)};
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (3.28, 2.52) {Pass};
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (5.12, 2.52) {Pass};
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (7.16, 2.52) {Pass};
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (9.32, 2.52) {Exact ($\Delta_2=0$)};
+
+    % Row 2: mu_sq
+    \draw[draw=twBlue, thick, rounded corners=2pt, fill=twBlueTint] (0.0, 1.48) rectangle (10.50, 2.08);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (0.14, 1.78) {$\mu_{\mathrm{sq}}$ (1-party)};
+    \node[font=\scriptsize, text=twEmerald] at (3.28, 1.78) {$\WFfour^+$};
+    \node[font=\scriptsize, text=twEmerald] at (5.12, 1.78) {$I_A\otimes V_B$};
+    \node[font=\scriptsize\bfseries, text=twPink] at (7.16, 1.78) {Fails ($0.0957$)};
+    \node[font=\scriptsize\bfseries, text=twPink] at (9.32, 1.78) {Fails ($81/1105$)};
+
+    % Row 3: raw L^4
+    \draw[draw=twZincRule, rounded corners=2pt, fill=white] (0.0, 0.74) rectangle (10.50, 1.34);
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.14, 1.04) {$w_4$ (raw $L^4$)};
+    \node[font=\scriptsize, text=twEmerald] at (3.28, 1.04) {Pass ($440$)};
+    \node[font=\scriptsize\bfseries, text=twPink] at (5.12, 1.04) {Fails ($+9.6\%$)};
+    \node[font=\scriptsize, text=twZinc] at (7.16, 1.04) {Product};
+    \node[font=\scriptsize\bfseries, text=twPink] at (9.32, 1.04) {Fails ($\Delta_4<0$)};
+
+    % Row 4: w_0, w_1
+    \draw[draw=twZincRule, rounded corners=2pt, fill=white] (0.0, 0.00) rectangle (10.50, 0.60);
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.14, 0.30) {$w_0, w_1$ ($L^1$/cnt)};
+    \node[font=\scriptsize, text=twEmerald] at (3.28, 0.30) {Pass ($440$)};
+    \node[font=\scriptsize\bfseries, text=twPink] at (5.12, 0.30) {Fails};
+    \node[font=\scriptsize, text=twZinc] at (7.16, 0.30) {Product};
+    \node[font=\scriptsize\bfseries, text=twPink] at (9.32, 0.30) {Fails ($\Delta_q>0$)};
+
+    \node[anchor=west, font=\scriptsize, text=twZincInk] at (0.0, -0.35)
+      {Minimal floor: orthogonal subspace additivity forces $q = 2$};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Exact separation of Born weighting from rival rules. (a) Fine-graining defect $\Delta_q(4)$ (Theorem~\ref{thm:ch10-fine-graining}) crossing zero uniquely at $q = 2$. (b) Zero-axiom separation ledger contrasting $w_2$ against signed-permutation countermodels $w_0, w_1, w_4$ and the single-party no-signaling countermodel $\mu_{\mathrm{sq}}$ (Theorem~\ref{thm:ch10-impossibility}).}
+\label{fig:born-defect-separation}
+\end{figure}
+
+\section{Envariance}
+\label{sec:envariance-monotone}
+
+Theorem~\ref{thm:ch10-fine-graining} eliminates every $L^q$ power law with $q \neq 2$, yet leaves open non-power-law maps $\mu : [0, 1] \to \mathbb{R}$ of squared amplitudes. Zurek's envariance framework removes the power-law ansatz~\cite{zurek2003,zurek2005}. Suppose Alice and Bob hold matched sealed cards whose labels agree on every draw, and Alice secretly swaps her cards on her side of the table. If Bob can completely undo her swap by shuffling only his own cards, then the joint state never changed, proving that Alice's cards cannot differ in probability. On an equal-magnitude quantum Schmidt state $|\Psi\rangle_{SE} = \sum_{i=0}^{M-1} c_i |s_i\rangle_S |e_i\rangle_E$, any system swap $U_S$ is undone identically by a compensating environment unitary $U_E$. Inside $\mathbb{Z}[\omega][1/2]$, this symmetry acts directly on a two-branch coin state and its four-branch equal-norm refinement via $\mathrm{diag}(I_3, Z_3 F_3)$ on $\mathrm{path}(2) \otimes \mathrm{role}(3)$:
+\begin{equation}
+\label{eq:ch10-env-states}
+2\,|\Psi_2\rangle = (1 + \omega)|0, 0\rangle + (1 - \omega)|1, 1\rangle,
+\qquad
+2\,|\Psi_4\rangle = (1 + \omega)|0, 0\rangle - (1 + \omega)|3, 3\rangle + |4, 4\rangle + \omega\,|5, 5\rangle.
+\end{equation}
+All $36$ phase pairs in $\mathbb{Z}_6 \times \mathbb{Z}_6$ fix $|\Psi_2\rangle$ identically (eliminating relative-phase dependence), and all $24$ permutations of $S_4$ admit compensating exact $\mathbb{Z}[\omega]$ unitaries fixing $|\Psi_4\rangle$.
+
+\begin{theorem}[Envariance and Monotone Extension]
+\label{thm:ch10-envariance}
+Let $M \ge 1$, $K \ge 0$, and let $\mu : \mathbb{R} \to \mathbb{R}$ map squared amplitudes to weights. The following hold:
+\begin{enumerate}
+\item Every normalized $w : \{0, \dots, M-1\} \to \mathbb{R}$ invariant under $S_M$ satisfies $w_i = 1/M$.
+\item Any integer counts $c_0, \dots, c_{K-1}$ summing to $M$ admit a fiber partition $\alpha : \{0, \dots, M-1\} \to \{0, \dots, K-1\}$ with $|\alpha^{-1}(j)| = c_j$, forcing $\sum_{b \in \alpha^{-1}(j)} w_b = c_j / M$ under orthogonal fiber additivity (giving $(1/4, 3/4)$ on $C$ and $(3/4, 1/4)$ on $C_{1/2}$).
+\item If $\mu(m/n) = m/n$ for all integers $0 \le m \le n$ ($n \ge 1$) and $\mu$ is monotone on $[0, 1]$, then $\mu(x) = x$ for every real $x \in [0, 1]$ without assuming continuity, covering both $6$-adic Eisenstein norms and irrational norms in $\mathbb{Z}[2\cos(2\pi/9)][1/6]$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Transpositions $\tau_{ij} \in S_M$ force $w_j = w_i$, hence $w_i = 1/M$ and fiber sum $c_j / M$. If $\mu(x) \neq x$ at some $x \in [0, 1]$, choose $N \ge 1$ with $1/N < |\mu(x) - x|$ by the Archimedean property and bracket $m/N \le x \le \min(N, m + 1)/N$. Monotonicity then forces $|\mu(x) - x| \le 1/N$, a contradiction.
+\end{proof}
+
+\section{Cyclotomic Subgroups}
+\label{sec:cyclotomic-subgroups}
+
+While signed pointer permutations $B_n \cong S_n \ltimes \{\pm 1\}^n$ leave every $L^q$ functional unchanged, adjoining a single native $\Zring$ gate breaks every $q \neq 2$ exponent immediately. Write $(H_3)_{j,k} = -s_3 \omega^{jk}$ with $s_3 = (\omega - \omega^2)/3 = (2\omega + 1)/3 \in \Zring$ ($\overline{s_3} s_3 = 1/3$), noting that the sign-flipped variant $M_3 = -H_3$ carries identical moduli. Acting on $e_0 = (1, 0, 0)$, $H_3$ produces equal squared moduli $(1/3, 1/3, 1/3)$, while half-coin $C_{1/2}$ maps $(1, 0)$ to $(3/4, 1/4)$. Alongside these gates, consider three orthonormal qutrit frames in $\mathbb{R}^3$: the standard basis $E_{\mathrm{std}}$, the Hadamard frame $E_{\mathrm{had}} = \{(1/\sqrt{2}, 1/\sqrt{2}, 0), (1/\sqrt{2}, -1/\sqrt{2}, 0), (0, 0, 1)\}$, and the symmetric trihedral frame $E_{\mathrm{tri}}$ containing $(1/\sqrt{3}, 1/\sqrt{3}, 1/\sqrt{3})$.
+
+\begin{theorem}[Cyclotomic Subgroup and $\mathbb{R}^3$ Frame Rigidity]
+\label{thm:ch10-subgroup-gleason}
+Over $\Zring$ and $\mathbb{R}^3$, adjoining a single native gate removes all $q \neq 2$ exponents:
+\begin{enumerate}
+\item Every signed permutation $u \in B_n$ preserves $\sum_j |\psi_j|^q$ and $|\mathrm{supp}(\psi)|$ identically for every $q \in \mathbb{R}$.
+\item Adjoining $H_3$ (equivalently $M_3 = -H_3$) alone or half-coin $C_{1/2}$ alone locks the exponent uniquely to $q = 2$:
+\begin{equation}
+\label{eq:ch10-subgroup-locks}
+\sum_{j=0}^{2} \bigl|(H_3 e_0)_j\bigr|^q = 3^{1 - q/2} = 1 \iff q = 2,
+\qquad
+\left(\frac{3}{4}\right)^{q/2} + \left(\frac{1}{4}\right)^{q/2} = 1 \iff q = 2,
+\end{equation}
+with explicit $H_3$ defects $\sqrt{3} - 1$ ($q = 1$), $-2/3$ ($q = 4$), and $+2$ ($q = 0$), and $C_{1/2}$ defects $(\sqrt{3} - 1)/2$ ($q = 1$), $-3/8$ ($q = 4$), and $+1$ ($q = 0$).
+\item Across orthonormal triples $(e_0, e_1, e_2)$ in $\mathbb{R}^3$, frame-function additivity
+\begin{equation}
+\label{eq:ch10-frame-add}
+\sum_{a=0}^{2} \bigl|\langle \psi, e_a \rangle\bigr|^q = 1 \qquad (\forall\,\|\psi\|_2 = 1)
+\end{equation}
+holds iff $q = 2$ (Parseval additivity), with explicit failures $2^{1 - q/2}$ on $(e_0, E_{\mathrm{had}})$ and $3^{1 - q/2}$ on $(w_0, E_{\mathrm{std}})$ for $q \neq 2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Signed permutations permute coordinates and flip signs, preserving $|\psi_j|^q$ and support count. Exact $\Zring$ multiplication gives $H_3^\dagger H_3 = I_3$ and $|(H_3 e_0)_j|^2 = 1/3$, yielding $3^{1 - q/2} = 1 \iff q = 2$, while $(3/4)^{q/2} + (1/4)^{q/2}$ decreases strictly across $q \in \mathbb{R}$ and hits $1$ uniquely at $q = 2$. In $\mathbb{R}^3$, the orthogonal frame matrix $E$ obeys $E^T E = I_3$, proving Parseval additivity at $q = 2$, while $(e_0, E_{\mathrm{had}})$ gives $2^{1 - q/2} = 1 \iff q = 2$. All three parts are formally certified in Lean~4.35.0.
+\end{proof}
+
+Theorem~\ref{thm:ch10-subgroup-gleason} realizes the discrete algebraic heart of Gleason's theorem~\cite{gleason1957} inside $\Zring$: a single native non-permutation generator excludes every non-quadratic power law once unnormalized frame additivity is required.
+
+\section{Concentration and Zeno}
+\label{sec:concentration-zeno}
+
+Repeating an unequal coin across $N$ independent trials turns single-trial gaps into exponential divergence. On outcome strings $x \in \{0, 1\}^N$ with empirical frequency $f_N(x) = N^{-1}\sum_{t=0}^{N-1} x_t$, factoring the denominator $(p^{q/2} + (1 - p)^{q/2})^N$ identifies every $L^q$ product weight as an exact Bernoulli product $W_{q,N}(p, x) = B_N(p_q(p), x)$ centered on the deformed frequency
+\begin{equation}
+\label{eq:ch10-deformed}
+p_q(p) = \frac{p^{q/2}}{p^{q/2} + (1 - p)^{q/2}},
+\qquad
+p_q(p) = p \iff q = 2 \quad (p \in (0, 1) \setminus \{1/2\}).
+\end{equation}
+Frequent intermediate checks produce the opposite extreme: because a quantum amplitude departs from its starting state only quadratically over a short interval, checking it repeatedly resets that tiny quadratic drift back to zero on every step and freezes the transition, the Quantum Zeno effect.
+
+\begin{theorem}[Multi-Trial Concentration and Quantum Zeno Freezing]
+\label{thm:ch10-concentration-zeno}
+Let $p \in [0, 1]$, $N \ge 1$, and $\varepsilon > 0$:
+\begin{enumerate}
+\item \textbf{Chernoff--Hoeffding and Chebyshev concentration.} Under $B_N(p, \cdot)$, $\mathbb{E}[f_N] = p$, $\mathrm{Var}(f_N) = p(1 - p)/N$, and
+\begin{equation}
+\label{eq:ch10-chernoff}
+\sum_{|f_N(x) - p| \ge \varepsilon} B_N(p, x) \le \min\biggl\{\frac{p(1 - p)}{N\varepsilon^2},\; 2\,e^{-2 N \varepsilon^2}\biggr\}.
+\end{equation}
+\item \textbf{Exponential off-band drift.} At coin $C$ ($p = 1/4$), $p_0 = 1/2$, $p_1 = 1/(1 + \sqrt{3}) > 7/20$, and $p_4 = 1/10$, forcing $W_{4,N}$ and $W_{1,N}$ on the Born band $|f_N(x) - 1/4| \le 1/20$ below $2 e^{-2N/100}$ and $2 e^{-2N/400}$.
+\item \textbf{Bernoulli Quantum Zeno freezing.} From $(1 - \delta)^N \ge 1 - N\delta$, any short-time bound $p_{\mathrm{step}} \ge 1 - c T^2 / N^2$ yields $p_{\mathrm{step}}^N \ge 1 - c T^2 / N > 1 - \varepsilon$ for $N > c T^2 / \varepsilon$, suppressing leakage $N$-fold relative to coherent quadratic growth $N^2 \delta$. Checking between the two $C_{1/2}$ layers of $C = C_{1/2}^2$ lifts single-beat survival from $1/4$ to $(3/4)^2 = 9/16$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Setting $r(u) = p e^u/(1 - p + p e^u)$ and $\varphi(u) = u^2/8 + pu - \ln(1 - p + p e^u)$ gives $\varphi(0) = \varphi'(0) = 0$ and $\varphi''(u) = (r(u) - 1/2)^2 \ge 0$, proving Hoeffding's lemma $(1 - p)e^{-tp} + pe^{t(1 - p)} \le e^{t^2/8}$~\cite{hoeffding1963}. Raising to the $N$-th power at $t = \pm 4\varepsilon$ proves~\eqref{eq:ch10-chernoff} alongside Chebyshev via Markov's inequality. Part~(2) applies~\eqref{eq:ch10-chernoff} to $B_N(p_q(1/4), x)$, and part~(3) applies Bernoulli's inequality at $\delta = c T^2/N^2$.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Exhaustive $2^{20} = 1{,}048{,}576$-amplitude trial statistics at $N = 20$ on full coin $C$ ($p = 1/4$) and half-coin $C_{1/2}$ ($p = 3/4$), giving Born-band ($|f_{20} - p| \le 0.05$) and tail ($|f_{20} - p| \ge 0.10$) weights (equal across $C$ and $C_{1/2}$ by $p \leftrightarrow 1 - p$ mirror symmetry)~\cite{pollard2026repo}.}
+\label{tab:ch10-n20}
+\footnotesize
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}crrrrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Mean $\mathbb{E}_q[f_{20}]$} & & \multicolumn{2}{c}{Born band ($\le 0.05$)} & \multicolumn{2}{c}{Tail ($\ge 0.10$)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+$q$ & Coin $C$ & Coin $C_{1/2}$ & $\mathrm{Var}_q(f_{20})$ & Coin $C$ & Coin $C_{1/2}$ & Coin $C$ & Coin $C_{1/2}$ \\
+\midrule
+$0$ & $0.5000$ & $0.5000$ & $0.012500$ & $0.0564$ & $0.0564$ & $0.9436$ & $0.9436$ \\
+$1$ & $0.3660$ & $0.6340$ & $0.011603$ & $0.3266$ & $0.3266$ & $0.6734$ & $0.6734$ \\
+$2$ & $0.2500$ & $0.7500$ & $0.009375$ & $0.5606$ & $0.5606$ & $0.4394$ & $0.4394$ \\
+$3$ & $0.1614$ & $0.8386$ & $0.006767$ & $0.3761$ & $0.3761$ & $0.6239$ & $0.6239$ \\
+$4$ & $0.1000$ & $0.9000$ & $0.004500$ & $0.1306$ & $0.1306$ & $0.8694$ & $0.8694$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:ch10-n20} confirms Theorem~\ref{thm:ch10-concentration-zeno} across all $1{,}048{,}576$ amplitudes at $N = 20$ to $< 10^{-13}$: the Born-band weight peaks sharply at $q = 2$ ($0.5606$) while $q = 0$ falls to $0.0564$ and $q = 4$ drops to $0.1306$, with identical band and tail columns between $C$ and $C_{1/2}$ reflecting exact $p \leftrightarrow 1 - p$ outcome relabeling mirror symmetry.
+
+\section{Zero-Axiom Impossibility}
+\label{sec:impossibility-floor}
+
+\intuitionbox{Why Unitary Symmetry Alone Cannot Ban Rival Rules}{%
+Every uniqueness theorem above relied on one extra bridge: orthogonal subspace additivity or frame additivity. Attempting to drop that axiom and derive $|c_k|^2$ from basis-level unitarity and no-signaling alone fails provably: explicit non-Born rules satisfy every basis symmetry and even local-unitary no-signaling while assigning wrong coin probabilities.}
+
+Call $W : \mathbb{R}^n \to \mathbb{R}^n$ a \emph{unitary basis weight rule} when every unit vector obeys nonnegativity, normalization, zero-amplitude vanishing, and signed pointer-permutation equivariance $W(U_{\sigma, s}\psi)_{\sigma(i)} = W(\psi)_i$ across $B_n$. On bipartite states $\psi(a, b)$ with reduced $L^2$ marginal $w_A(a) = \sum_b |\psi(a, b)|^2$, define also the single-party nonlinear reduced-density rule
+\begin{equation}
+\label{eq:ch10-mu-sq}
+\mu_{\mathrm{sq}}(\psi)(a) = \frac{w_A(a)^2}{\sum_{a'} w_A(a')^2} = \frac{\bigl(\sum_b |\psi(a, b)|^2\bigr)^2}{\sum_{a'} \bigl(\sum_b |\psi(a', b)|^2\bigr)^2}.
+\end{equation}
+
+\begin{theorem}[Zero-Axiom Impossibility and QCA Microcausality Dichotomy]
+\label{thm:ch10-impossibility}
+For every dimension $n \ge 2$, the explicit countermodels separate strictly:
+\begin{enumerate}
+\item \textbf{Signed-permutation countermodels.} Rules $w_2, w_0, w_1, w_4$ all satisfy the four basis-level axioms across $B_n$ ($440/440$ operators of $B_2, B_3, B_4$ verified at $0.0$ error), yet separate strictly on $\psi_{\mathrm{coin}} = (1/2, \sqrt{3}/2)$:
+\begin{equation}
+\label{eq:ch10-counter-sep}
+w_2(\psi_{\mathrm{coin}})_0 = \frac{1}{4},
+\qquad
+w_0(\psi_{\mathrm{coin}})_0 = \frac{1}{2},
+\qquad
+w_1(\psi_{\mathrm{coin}})_0 = \frac{1}{1 + \sqrt{3}},
+\qquad
+w_4(\psi_{\mathrm{coin}})_0 = \frac{1}{10}.
+\end{equation}
+\item \textbf{Raw $L^4$ signaling violation.} On the bipartite state $a|0,0\rangle + b|1,1\rangle$ ($a, b > 0$), applying the vacuum-fixing half-coin $C_{1/2}$ on Bob's site (fixing the empty state $|0\rangle_B$ while splitting the occupied state $|1\rangle_B$ onto two antipodal slots with squared weights $3/4$ and $1/4$) leaves the $q = 2$ marginal invariant while shifting Alice's raw $L^4$ marginal superluminally by
+\begin{equation}
+\label{eq:ch10-l4-signal}
+\Delta_{\mathrm{sig}}^{(4)}(a, b) = \frac{3 a^4 b^4}{\bigl(8 a^4 + 5 b^4\bigr)\bigl(a^4 + b^4\bigr)} > 0 \qquad (+9.5744\%\text{ at }(3/5, 4/5)).
+\end{equation}
+\item \textbf{Single-party reduced-density countermodel $\mu_{\mathrm{sq}}$.} Rule~\eqref{eq:ch10-mu-sq} obeys exact normalization, zero-vanishing, all $576$ $\WFfour^+$ symmetries on $A$, and exact spacelike no-signaling under every local real orthogonal gate $I_A \otimes V_B$. Yet $\mu_{\mathrm{sq}}$ breaks multipartite joint-to-marginal consistency ($\sum_b P_{AB}(a, b) \neq \mu_{\mathrm{sq}}(a)$ by $0.095744$, ruling it out as a consistent multipartite generalized probabilistic theory) and violates orthogonal additivity on $(3/5, 4/5)$ ($81/1105 \neq 81/337 \neq 9/25$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Signed permutations leave $|\psi_i|^q$ and support cardinality invariant while giving~\eqref{eq:ch10-counter-sep} directly. Under $I_A \otimes (C_{1/2})_B$, $a^4$ stays fixed on $|0,0\rangle$ while $b^4 \mapsto ((3/4)^2 + (1/4)^2) b^4 = (5/8) b^4$ across Bob's two occupied antipodal slots, shifting $a^4/(a^4 + b^4)$ to $8a^4/(8a^4 + 5b^4)$ and yielding~\eqref{eq:ch10-l4-signal}. Because $V_B^T V_B = I$ fixes $w_A(a) = \langle \psi_a, \psi_a \rangle$, $\mu_{\mathrm{sq}}$ is strictly non-signaling under $I_A \otimes V_B$, while $m = 4$ splitting on $(3/5, 4/5)$ produces $81/1105 \neq 81/337 \neq 9/25$ and joint-to-marginal discrepancy $0.095744$.
+\end{proof}
+
+Figure~\ref{fig:born-defect-separation}(b) displays the resulting floor: pointer-basis symmetry admits $w_0, w_1, w_4$, and local-unitary no-signaling still admits single-party $\mu_{\mathrm{sq}}$. Orthogonal subspace additivity is the minimal one-axiom bridge forcing $w_2(\psi)_i = |\psi_i|^2$ uniquely.
+
+\section{Einselection}
+\label{sec:einselection-postulate}
+
+Classical facts look objective inside linear quantum evolution because the surrounding environment acts like a photocopier, stamping many redundant copies of a system's preferred pointer state across neighboring bath docks. Under this Quantum Darwinism mechanism~\cite{zurek2009}, independent observers who each intercept only a small fragment of the bath recover virtually identical records of the system without ever disturbing it directly.
+
+To model that broadcasting cleanly, couple a system sequentially to $M$ fresh bath docks via a pointer-commuting controlled unitary $[U_{\mathrm{ctrl}}, Z_S \otimes I_B] = 0$ rotating the bath by $\arccos \gamma$ on $\lvert 1 \rangle_S$ ($\gamma^2 + s^2 = 1$). Exact partial-trace iteration in Lean~4.35.0 proves that pointer diagonals remain invariant ($\rho_{aa}(M) = \rho_{aa}(0)$), off-diagonal coherences vanish exponentially,
+\begin{equation}
+\label{eq:ch10-einselection}
+\bigl|\rho_{01}(M)\bigr| = |\gamma|^M\,\bigl|\rho_{01}(0)\bigr| \longrightarrow 0 \qquad (|\gamma| < 1),
+\end{equation}
+$X$-basis purity decays as $(1 + \gamma^{2M})/2 \to 1/2$ (versus full retention at $\gamma = 1$), and multi-trial concentration persists under weak bath bias $|\delta| \le \varepsilon/4$ with tail bound $\le 2\exp(-2N(\varepsilon - |\delta|)^2)$.
+
+Across $n_{\mathrm{env}} = 10$ recording docks ($2{,}048$-dimensional pure state, $\cos(\pi/3) = 1/2$, formally certified in Lean~4.35.0), exact partial traces obey $I(S : F) + I(S : F^c) = 2 H(S)$ and reach the Quantum Darwinism plateau~\cite{zurek2009}: off-diagonal coherence falls to $2^{-11} = 4.88 \times 10^{-4}$, a three-dock fragment captures $I(S : F_3) = 0.9887$ bits, five docks reach $0.999999$ bits, and all ten docks recover $1.999999$ bits (error $3.33 \times 10^{-16}$, against zero information in the decoupled control and ceiling $R_\delta \le 2$ for Haar-scrambled states).
+
+\scopecard{Why Single-Shot Born Sampling Remains Posited}{%
+Unitary dynamics selects pointer bases, broadcasts records redundantly (cross-checked in the companion verification code), and forces $|c_k|^2$ uniquely once orthogonal subspace additivity is imposed. Neither envariance nor concentration derives single-shot collapse onto one outcome. Under Ruling~8 of Vibe Theory, the global present is selfless unitary amplitude while subjects inhabit decohered record branches weighted operationally by $|c_k|^2$ as an explicit base postulate. Demonstrating rule-grown pointer bases directly inside interacting many-body $\Hcomb$ dynamics remains open.}
+
+Inside a single decohered branch, two structural questions remain: what draws sharp, non-overlapping boundaries around integrated subjects, and how can localized systems deliberate and steer outcomes inside reversible dynamics? Chapter~\ref{ch:laminarity-agency} answers both.

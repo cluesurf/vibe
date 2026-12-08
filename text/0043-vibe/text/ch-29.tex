@@ -1,0 +1,107 @@
+% =============================================================================
+% Chapter 29: Experimental Protocols
+% Target: ~6 pages
+% =============================================================================
+\chapter{Experimental Protocols}
+\chaptermark{Experimental Protocols}
+\label{ch:experiments}
+
+A theoretical framework earns scientific standing only when it exposes concrete failure conditions across multiple experimental arenas. Across cosmology, high-energy astrophysics, strong-field gravity, particle physics, dark matter, quantum foundations, quantum hardware, condensed matter, neuroscience, and associative computing, Vibe Theory generates forty explicit protocols labeled \code{EXP-01} through \code{EXP-40} \cite{vibe_0041}.
+
+To prevent goalpost moving, every protocol carries one strict epistemic tier separating zero-parameter structural tests from conditional effective-field-theory branches, near-term hardware benchmarks, and psychophysical proxies. This chapter organizes all forty protocols by tier, highlights the five highest-leverage tests executable within twelve months on public data or cloud hardware, details the archival neural and intracranial stereo-EEG calibration audits, and provides a compact falsification decision matrix.
+
+\intuitionbox{Why One Failed Branch Should Never Blur the Scoreboard}{When a tall building has a foundation, steel frame, plumbing, and paint, a leaky pipe means replacing the pipe, whereas a cracked foundation condemns the structure. Grading every experiment into four clear tiers tells an experimentalist upfront exactly what a negative measurement kills: a specific effective-theory extension, a hardware speedup claim, a psychophysical proxy, or the microscopic rule itself.}
+
+\scopecard{Epistemic Scope of Chapter~29}{Every archival likelihood audit, three-shell cortical Maxwell forward calculation, binarized Lempel--Ziv complexity benchmark, and power calculation in this chapter is verified deterministically in the code and accompanied by formal bounds in the formal proofs \cite{vibe_0036,vibe_0041}. Prospective human-subject intracranial stereo-EEG and simultaneous TMS--EEG acquisitions remain outside pure computation and require clinical laboratory execution.}
+
+\section{The Four-Tier Protocol Taxonomy}
+\label{sec:ch29-tiers}
+
+All forty experimental protocols partition cleanly into four epistemic tiers with zero overlap (Table~\ref{tab:ch29-taxonomy}):
+
+\begin{itemize}
+  \item \textbf{Tier P1 (3 protocols):} Zero-parameter structural and shared unitary baselines. Includes exact absence of vacuum photon birefringence (\code{EXP-07}, conditional on palindromic $\mathcal{CPT}$ surviving the dynamical gauge lift) and universal unitary interferometry with zero spontaneous collapse rate $\lambda_{\mathrm{CSL}} = 0$ (\code{EXP-21}, \code{EXP-22}, shared with standard unitary quantum mechanics).
+  \item \textbf{Tier P2 (19 protocols):} Conditional effective-field-theory, foliation-bridge, and locked-sector predictions across cosmology (\code{EXP-01}--\code{05}), astrophysics (\code{EXP-06}, \code{EXP-08}), strong-field gravity (\code{EXP-09}--\code{11}), particle physics (\code{EXP-12}--\code{15}), and neutrinos and dark matter (\code{EXP-16}--\code{20}). Refuting a Tier~P2 protocol eliminates the named extension branch while leaving bare $\Hcomb$ geometry intact unless all viable branches fail together.
+  \item \textbf{Tier P3 (12 protocols):} Immediate benchtop, optical-lattice, quantum-hardware, and associative-computing benchmarks (\code{EXP-23}--\code{32}, \code{EXP-38}, \code{EXP-39}) testing exact $\Zring$ qutrit gates, $[[24,1,8]]_3$ holographic syndrome recovery, compact 4D qLDPC single-shot thresholds, $D_4$/$E_8$ lattice quantization, and zero-table hyperbolic routing.
+  \item \textbf{Tier P4 (6 protocols):} Phenomenological neuroscience, split-brain unity, intrinsic valence orthogonality, and deliberative memory protocols (\code{EXP-33}--\code{37}, \code{EXP-40}) testing operational proxies for the experience-first postulate without altering third-person physics.
+\end{itemize}
+
+\begin{table}[tb]
+\centering
+\caption{Distribution of all forty experimental protocols across ten scientific domains and four epistemic tiers.}
+\label{tab:ch29-taxonomy}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{2.3cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}p{0.85cm}>{\centering\arraybackslash}X@{}}
+\toprule
+Scientific Domain & Protocol IDs & P1 & P2 & P3 & P4 & Total \\
+\midrule
+Cosmology and Early Universe & \code{EXP-01}--\code{05} & $0$ & $5$ & $0$ & $0$ & $5$ \\
+Astrophysics and UV Lorentz & \code{EXP-06}--\code{08} & $1$ & $2$ & $0$ & $0$ & $3$ \\
+Strong-Field Gravity and Horizons & \code{EXP-09}--\code{11} & $0$ & $3$ & $0$ & $0$ & $3$ \\
+Particle Physics and Rare Decays & \code{EXP-12}--\code{15} & $0$ & $4$ & $0$ & $0$ & $4$ \\
+Neutrinos and Dark Matter & \code{EXP-16}--\code{20} & $0$ & $5$ & $0$ & $0$ & $5$ \\
+Quantum Foundations & \code{EXP-21}--\code{24} & $2$ & $0$ & $2$ & $0$ & $4$ \\
+Quantum Hardware and Circuit QED & \code{EXP-25}--\code{28} & $0$ & $0$ & $4$ & $0$ & $4$ \\
+Optical Lattices and Condensed Matter & \code{EXP-29}--\code{32} & $0$ & $0$ & $4$ & $0$ & $4$ \\
+Neuroscience and Consciousness & \code{EXP-33}--\code{37} & $0$ & $0$ & $0$ & $5$ & $5$ \\
+Associative Memory and Compute & \code{EXP-38}--\code{40} & $0$ & $0$ & $2$ & $1$ & $3$ \\
+\midrule
+\textbf{Total} & \code{EXP-01}--\code{40} & \textbf{3} & \textbf{19} & \textbf{12} & \textbf{6} & \textbf{40} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Seven concrete negative controls have already executed and retired branches permanently before any future telescope turns on: Cheeger holographic dark energy ($\Delta\chi^2 = +103.0$), minimal pure-Dirac $U(1)_{B-L}$ dark twins (excluded $8{,}452\times$ by LZ 2024), the $1{,}150\,$GeV bulk $J_0$ KK-DM benchmark (excluded $2.49\times$ by LHC gravitons), low-height discrete cyclotomic quark Yukawas ($9.19\sigma$ exclusion), unprotected light $k=20$ radion scattering ($15.0\times$ to $65.5\times$ LZ exclusion), Planck PR3 log-oscillation null baselines, and scalp EEG frontal alpha asymmetry nulls \cite{vibe_0041}.
+
+\section{Top Five Immediate Twelve-Month Tests}
+\label{sec:ch29-top5}
+
+Five protocols require zero new billion-dollar observatories and can execute immediately on public archives, cloud quantum processors, or standard GPU clusters:
+
+\begin{enumerate}
+  \item \textbf{Ternary Golay and $[[24,1,8]]_3$ holographic syndrome compilation (\code{EXP-25}, Tier~P3):} Run the compiled OpenQASM~3.0 and neutral-atom tweezer schedules on trapped-ion or neutral-atom hardware to benchmark qutrit syndrome suppression against matched qubit surface-code baselines.
+  \item \textbf{Compact 4D hyperbolic qLDPC single-shot decoding (\code{EXP-26}, Tier~P3):} Execute the eighty-Pauli $\mathrm{SUM}_3$ circuit-level decoder on reconfigurable neutral-atom arrays to test single-shot error suppression on $M_{\mathrm{Davis}}$ and $D_4$ codes against 2D toric controls.
+  \item \textbf{Archival intracranial stereo-EEG valence orthogonality (\code{EXP-34}, Tier~P4):} Query archival human $2\,$mm bipolar stereo-EEG datasets ($N \ge 28$) to test whether $\mathcal{C}$-odd affective valence dipoles survive cleanly inside folded cortical sulci where scalp EEG loses signal.
+  \item \textbf{Multi-layer $E_8$ Transformer KV-cache and weight quantization (\code{EXP-38}, Tier~P3):} Benchmark Walsh--Hadamard rotated $D_4$/$E_8$ nearest-point quantization on open production language models to verify $2$-bit perplexity gains and SIMD unpack latency against scalar NF4.
+  \item \textbf{Archival CMB polarization and GWOSC O4 ringdown stacks (\code{EXP-01}, \code{EXP-09}, Tier~P2):} Extend the live Planck PR3 Knox GLS and GW150914 time-slide pipelines to ACT DR6 polarization and full GWTC-4 high-SNR ringdown stacks.
+\end{enumerate}
+
+\section{Neural, Scalp-Null, and Stereo-EEG Calibration}
+\label{sec:ch29-neural}
+
+Operational tests of the experience-first postulate (\code{EXP-33}--\code{37}) examine two measurable signatures in human brain dynamics: whether unified conscious states correspond to laminar cross-boundary coupling above an external decoherence threshold (measured via perturbational complexity $\Delta\mathrm{PCI}$ and interhemispheric transfer entropy), and whether affective valence ($\pm 1$) exhibits a $\mathcal{C}$-odd dipole structure orthogonal to arousal \cite{casali2013}.
+
+Auditing two zero-overlap public OpenNeuro affective scalp EEG cohorts (\code{ds002721} and \code{ds003751}, combined $N = 49$) yields a clean scalp frontal-alpha-asymmetry null ($Z = -0.076$, $p = 0.939$) \cite{vibe_0041}. Rather than discarding the null, we solved the exact three-shell spherical Maxwell volume-conduction forward model across folded cortical sulci. Tangential sulcal dipoles suffer a $20.87\times$ scalp voltage attenuation across skull and cerebrospinal fluid layers, inflating the sample size needed for $80\%$ statistical power to $N_{\mathrm{scalp}} = 11{,}831$ subjects (making standard scalp EEG mathematically underpowered to falsify the hypothesis). By contrast, $2\,$mm bipolar intracranial stereo-EEG contacts sitting inside gray matter retain $105.5\%$ relative dipole contrast, cutting the $80\%$-power threshold cleanly to $N_{\mathrm{sEEG}} = 28$ subjects ($35$ at $90\%$ power).
+
+In parallel, benchmarking genuine sixteen-node binarized Lempel--Ziv complexity ($\mathrm{LZ76}$) across simulated callosotomy and anesthesia regimes yields a sharp three-level perturbational separation: $\Delta\mathrm{PCI} = 0.0000$ in deep disconnected anesthesia, $0.0498$ across a severed split-brain bridge, and $0.1641$ in an integrated awake hemisphere pair, anchored to archival OpenNeuro anesthesia cohorts (\code{ds004541}, \code{ds005620}) \cite{vibe_0041}.
+
+\section{Falsification Decision Matrix}
+\label{sec:ch29-matrix}
+
+Table~\ref{tab:ch29-decision} summarizes how decisive future measurements map directly onto structural verdicts across every layer of the framework.
+
+\begin{table}[tb]
+\centering
+\caption{Actionable falsification decision matrix separating bare-rule refutations from conditional branch retirements.}
+\label{tab:ch29-decision}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Decisive Observation & Killed Hypothesis & Surviving Remainder \\
+\midrule
+Vacuum photon birefringence ($\eta_{\mathrm{biref}} \neq 0$) & Palindromic $\mathcal{CPT}$ gauge lift (\code{EXP-07}) & Forces $\mathcal{CPT}$-odd micro-rule \\
+\addlinespace[3pt]
+Spontaneous wave-function collapse ($\lambda_{\mathrm{CSL}} > 0$) & Strict global unitarity (\code{EXP-21}/\code{22}) & Refutes unitary QCA base \\
+\addlinespace[3pt]
+Phantom dark energy $w(z) < -1$ ($>5\sigma$) & Ghost-free NEC thawing scalar (\code{EXP-02}) & Bare $\Hcomb$ geometry intact \\
+\addlinespace[3pt]
+Spin-0/spin-1 GW polarization mode & 4D $D_4$ spin-2 uniqueness (\code{EXP-09}) & Points to fixed-clock khronon \\
+\addlinespace[3pt]
+Proton decay $p \to K^+\bar{\nu}$ dominant & Non-SUSY $\mathrm{Spin}(10)$ Pati--Salam (\code{EXP-12}) & Favors SUSY GUT extension \\
+\addlinespace[3pt]
+Intracranial $N \ge 35$ sEEG valence null & Operational $\mathcal{C}$-odd proxy (\code{EXP-34}) & Third-person math untouched \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+With all empirical bounds and experimental protocols established across Part~X, Part~XI steps back to synthesize the unified human and philosophical picture alongside the practical engineering tools before Part~XII closes with the complete verification architecture and open-problem ledger.

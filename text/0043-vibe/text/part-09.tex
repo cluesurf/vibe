@@ -1,0 +1,75 @@
+% =============================================================================
+% Part IX Opener: Gravity and Horizons
+% Target: 1 page
+% =============================================================================
+\clearpage
+\thispagestyle{plain}
+\part{Gravity and Horizons}
+\label{part:gravity-horizons}
+
+\vspace{6pt}
+Parts~VII and~VIII built gauge dynamics and anomaly-free chiral matter over fixed discrete lattices, leaving spacetime curvature untouched. Einstein's equations tie matter energy directly to geometry, while quantum mechanics demands unitary evolution across black hole formation and evaporation. Testing whether a fixed hyperbolic honeycomb can support classical general relativity, Lorentzian quantum gravity amplitudes, and information-preserving horizons exposes the sharpest structural walls in the entire program.
+
+Chapter~\ref{ch:emergent-gravity} derives the unique ghost-free Einstein--Hilbert spin-2 kinetic ray on four-dimensional $D_4$, carries out curved four-dimensional Regge variations and Schwarzschild exterior convergence, and audits curved-overlap induced gravity. Chapter~\ref{ch:modular-eprl} examines the two leading microscopic routes to curved spacetime: perturbative modular locality in interacting quantum chains and multi-hinge Lorentzian $SL(2,\mathbb{C})$ spin-foam amplitudes on curved five-simplex complexes. Chapter~\ref{ch:horizons-page} closes Part~IX with genuine dynamical black-hole-plus-bath unitary Page curves on the hyperbolic sink, post-Page rotated Petz recovery, nonsingular bounce interiors, and rotating Kerr echo delays, separating verified finite-system mechanisms from the open problem of non-perturbative four-dimensional quantum gravity.
+
+\vspace{16pt}
+\begin{center}
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize,
+  card/.style={draw=twZincRule, line width=0.6pt, rounded corners=2pt, fill=white, align=left, text width=4.35cm, inner sep=6pt, minimum height=2.60cm},
+  pill/.style={draw=twZincRule, line width=0.55pt, rounded corners=2pt, fill=white, align=center, text width=4.35cm, inner sep=5pt, minimum height=1.08cm},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.75pt, draw=twZincInk}
+]
+  \node[card] (c24) at (0.00, 0) {%
+    {\bfseries\color{twViolet} Chapter~\ref{ch:emergent-gravity}}\\[1pt]
+    {\scriptsize\bfseries Emergent Gravity}\\[4pt]
+    Unique $D_4$ spin-2 ray\\
+    Ten-frame Jacobson algebra\\
+    Curved 4D Regge backreaction\\
+    Induced gravity sign audit
+  };
+  \draw[line width=1.8pt, draw=twViolet, shorten <=1pt, shorten >=1pt] (c24.north west) -- (c24.north east);
+
+  \node[card] (c25) at (5.30, 0) {%
+    {\bfseries\color{twBlue} Chapter~\ref{ch:modular-eprl}}\\[1pt]
+    {\scriptsize\bfseries Spin Foams and Modularity}\\[4pt]
+    Interacting modular scaling\\
+    Mid-spectrum chaotic failure\\
+    Universal $\mathbb{CP}^1$ BDFHP\\
+    Two-hinge curved EPRL grid
+  };
+  \draw[line width=1.8pt, draw=twBlue, shorten <=1pt, shorten >=1pt] (c25.north west) -- (c25.north east);
+
+  \node[card] (c26) at (10.60, 0) {%
+    {\bfseries\color{twEmerald} Chapter~\ref{ch:horizons-page}}\\[1pt]
+    {\scriptsize\bfseries Horizons and Page Curves}\\[4pt]
+    Hyperbolic sink Page curve\\
+    Reflecting cavity control\\
+    Post-Page rotated Petz map\\
+    Three-horizon bounce and Kerr
+  };
+  \draw[line width=1.8pt, draw=twEmerald, shorten <=1pt, shorten >=1pt] (c26.north west) -- (c26.north east);
+
+  \draw[arr] (c24.east) -- (c25.west);
+  \draw[arr] (c25.east) -- (c26.west);
+
+  \node[pill] (b1) at (0.00, -2.95) {%
+    {\bfseries\color{twEmerald} Verified Finite Mechanisms}\\[2pt]
+    {\scriptsize Regge, EPRL, and Page turnover}
+  };
+  \node[pill] (b2) at (5.30, -2.95) {%
+    {\bfseries\color{twPink} Modular Locality Wall}\\[2pt]
+    {\scriptsize $81.67\%$ nonlocal chaotic weight}
+  };
+  \node[pill] (b3) at (10.60, -2.95) {%
+    {\bfseries\color{twViolet} Open Quantum Gravity}\\[2pt]
+    {\scriptsize Continuum UV completion in Part~X}
+  };
+
+  \draw[arr] (c24.south) -- (b1.north);
+  \draw[arr] (c25.south) -- (b2.north);
+  \draw[arr] (c26.south) -- (b3.north);
+\end{tikzpicture}
+\end{center}
+\clearpage

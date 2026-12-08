@@ -1,0 +1,318 @@
+% =============================================================================
+% Chapter 27: Warped Hierarchies
+% Target: ~6 pages
+% =============================================================================
+\chapter{Warped Hierarchies}
+\chaptermark{Warped Hierarchies}
+\label{ch:warped-dark}
+
+Part~IX examined four concrete gravitational windows on $D_4$ and $\Hcomb$, closing with unitary horizon entropy and rotated Petz recovery on the exponential bulk sink. Confronting nature immediately exposes the twenty-order-of-magnitude hierarchy separating the reduced Planck mass $\bar{M}_{\mathrm{Pl}} = 2.435 \times 10^{18}\,\mathrm{GeV}$ from the electroweak scale $v = 246.22\,\mathrm{GeV}$ alongside the dark-matter density $\Omega_c h^2 = 0.1200$~\cite{planck2020cosmo}. On a fixed discrete hyperbolic honeycomb, radial depth does not vary continuously: each outward hop across a $24$-cell shell rescales horosphere lengths by the exact algebraic warp factor $\lambda = 3 + 2\sqrt{2}$, locking candidate infrared scales onto an unforgiving discrete ladder~\cite{randall1999,goldberger1999,vibe_0036,vibe_0041,pollard2026repo}.
+
+Auditing that discrete ladder simultaneously against eight coupled experimental and consistency constraints reveals how severely real data trims parameter space. When spin-$1$ Kaluza--Klein gauge bosons replace spin-$2$ gravitons in electroweak precision fits, ghost-inducing brane-localized gluon lifts are retired, Goldberger--Wise backreaction stays perturbative, and live LUX-ZEPLIN~(LZ)~2024 xenon limits~\cite{aalbers2025} are applied under the Baxter et~al.~(2021) Standard Halo Model, both the bare $k_{\mathrm{EW}} = 20$ shell and an intermediate $1{,}800\,\mathrm{GeV}$ throat fail cleanly. A single discrete $\{3,4,3,4\}$ shell survives all eight constraints: $k_{\mathrm{EW}} = 19$ ($\Lambda_{\mathrm{IR}} = 6{,}935.5\,\mathrm{GeV}$), carrying an irreducible, candidly quantified little-hierarchy tuning cost~\cite{pollard2026repo}.
+
+\intuitionbox{Why Integer Shells Make Experimental Exclusion Sharp}{A continuous warped extra dimension can slide its infrared energy scale smoothly upward by ten or twenty percent whenever collider or dark-matter bounds tighten. On the $\{3,4,3,4\}$ honeycomb, neighboring radial floors sit a factor of $5.83$ apart. Once collider gluon bounds, spin-$1$ electroweak precision, and perturbative radion stability close shell $20$ at $1.19\,\mathrm{TeV}$, the model cannot stop halfway: it jumps cleanly to shell $19$ at $6.94\,\mathrm{TeV}$, surviving every current bound while paying a measurable electroweak fine-tuning price.}
+
+\section{Discrete Warp Shells}
+\label{sec:ch27-shells}
+
+Stepping radially through the $\{3,4,3,4\}$ honeycomb stretches horosphere coordinates by an exact quadratic irrational fixed by Coxeter geometry in Chapter~\ref{ch:uniqueness}. That geometric ratio determines both the discrete ladder of candidate infrared scales and the mass ordering of spin-$1$ and spin-$2$ Kaluza--Klein resonances~\cite{randall1999,vibe_0036,pollard2026repo}.
+
+Each radial step multiplies lengths by $\lambda = 3 + 2\sqrt{2} = (1 + \sqrt{2})^2 \approx 5.828427$, corresponding to hyperbolic geodesic step $\eta_0 = \ln\lambda = \operatorname{arccosh}(3) \approx 1.762747$ (bounded strictly inside $7/4 < \eta_0 < 9/5$). Assigning $k$ discrete radial shells between the ultraviolet Planck scale and the infrared brane yields the scale ladder
+\begin{equation}
+\label{eq:ch27-ladder}
+\Lambda_{\mathrm{IR}}(k) = \bar{M}_{\mathrm{Pl}}\,\lambda^{-k},
+\qquad
+k \pi R = k\,\eta_0,
+\qquad
+k_{\mathrm{EW}}(\Lambda_{\mathrm{IR}}) = \frac{\ln(\bar{M}_{\mathrm{Pl}}/\Lambda_{\mathrm{IR}})}{\eta_0},
+\end{equation}
+fixing exact discrete infrared scales $\Lambda_{\mathrm{IR}}(19) = 6{,}935.5\,\mathrm{GeV}$ ($k\pi R = 33.49$), $\Lambda_{\mathrm{IR}}(20) = 1{,}190.0\,\mathrm{GeV}$ ($k\pi R = 35.25$), and $\Lambda_{\mathrm{IR}}(21) = 204.2\,\mathrm{GeV}$ ($k\pi R = 37.02$). Any continuous non-discrete scale $\Lambda_{\mathrm{IR}}$ maps via~\eqref{eq:ch27-ladder} to a real depth $k_{\mathrm{EW}}$.
+
+Solving the five-dimensional Sturm--Liouville warped wave equations anchors the first excited Kaluza--Klein masses to zeros of Bessel functions $J_1$ and $J_0$:
+\begin{align}
+\label{eq:ch27-bessel}
+m_1^{\mathrm{grav}} &= j_{1,1}\,\Lambda_{\mathrm{IR}} \approx 3.8317\,\Lambda_{\mathrm{IR}},
+&
+m_1^{\mathrm{vec}} &= j_{0,1}\,\Lambda_{\mathrm{IR}} \approx 2.4048\,\Lambda_{\mathrm{IR}},
+\nonumber\\
+\frac{m_1^{\mathrm{grav}}}{m_1^{\mathrm{vec}}} &= \frac{j_{1,1}}{j_{0,1}} \approx 1.5933 \in \left(\frac{3}{2},\, \frac{8}{5}\right).
+\end{align}
+Because bare spin-$1$ bulk gauge bosons sit $1.593\times$ lighter than spin-$2$ Kaluza--Klein gravitons, collider dijet and $t\bar{t}$ resonance limits ($m_{\mathrm{KK}} > 4.2\,\mathrm{TeV}$) strike the gluon first. Shell $k_{\mathrm{EW}} = 21$ fails catastrophically ($m_1^{\mathrm{grav}} = 782.3\,\mathrm{GeV}$, $m_1^{\mathrm{gluon}} = 491.0\,\mathrm{GeV}$). Bare shell $k_{\mathrm{EW}} = 20$ clears the graviton search at $4{,}559.5\,\mathrm{GeV}$, yet its bare Kaluza--Klein gluon lands at $2{,}861.6\,\mathrm{GeV} < 4.2\,\mathrm{TeV}$. Crucially, earlier attempts to lift the gluon mass upward using an infrared brane-localized kinetic term (BKT) fail on sign consistency: a ghost-free positive infrared BKT lowers $m_1^{\mathrm{gluon}}$ further, whereas raising $m_1^{\mathrm{gluon}}$ requires a negative ghost-inducing kinetic coefficient. Requiring ghost-free bare bulk gluons above $4.2\,\mathrm{TeV}$ therefore enforces the strict collider floor
+\begin{equation}
+\label{eq:ch27-lhc-floor}
+\Lambda_{\mathrm{IR}} \ge \frac{4{,}200\,\mathrm{GeV}}{j_{0,1}} = 1{,}746.5\,\mathrm{GeV},
+\end{equation}
+eliminating bare shell $k_{\mathrm{EW}} = 20$ on collider grounds alone~\cite{pollard2026repo}.
+
+\section{Electroweak Oblique Floor}
+\label{sec:ch27-oblique}
+
+Precision measurements at the $Z$ pole impose an even stronger lower bound on $\Lambda_{\mathrm{IR}}$ than direct collider searches, while Goldberger--Wise moduli stabilization caps how heavy the scalar radion can become without destroying the warped background geometry~\cite{goldberger1999,pollard2026repo}.
+
+Correlated PDG~2024 Peskin--Takeuchi electroweak precision parameters ($S = -0.04 \pm 0.10$, $T = 0.01 \pm 0.12$, correlation $\rho_{ST} = 0.92$) admit a $95\%$ confidence region $\chi^2_{ST} < 5.9915$ on two degrees of freedom. Because electroweak oblique shifts originate from tree-level mixing with spin-$1$ Kaluza--Klein gauge bosons rather than spin-$2$ gravitons, substituting $j_{1,1}$ for $j_{0,1}$ spuriously suppresses $S$ and $T$ by $(j_{1,1}/j_{0,1})^2 = 2.539\times$ and hides genuine exclusions. Under the true spin-$1$ scale with custodial $SO(4)$ symmetry (Chapter~\ref{ch:unification-generations}), the warped Agashe--Delgado--May--Sundrum (ADMS) infrared-Higgs shift and flat reference read
+\begin{equation}
+\label{eq:ch27-adms}
+S_{\mathrm{RS}} = 2\pi\!\left(\frac{v}{\Lambda_{\mathrm{IR}}}\right)^2,
+\qquad
+S_{\mathrm{flat}} = 4\pi\!\left(\frac{v}{m_1^{\mathrm{vec}}}\right)^2,
+\end{equation}
+controlling the oblique ellipsoid directly.
+
+\begin{theorem}[Spin-1 Oblique Decoupling and Perturbative Backreaction]
+\label{thm:ch27-oblique-gw}
+For warped five-dimensional gauge fields with custodial $SO(4)$ protection, correlated $(S, T)$ covariance ($\sigma_S, \sigma_T > 0$, $|\rho_{ST}| < 1$), and Goldberger--Wise stabilization~\cite{goldberger1999,pollard2026repo}:
+\begin{enumerate}
+\item The correlated quadratic form
+\begin{equation}
+\label{eq:ch27-chi2-st}
+\chi^2_{ST}(\Delta S, \Delta T) = \frac{1}{1 - \rho_{ST}^2}\left[\left(\frac{\Delta S}{\sigma_S}\right)^2 - 2\rho_{ST}\frac{\Delta S\,\Delta T}{\sigma_S\,\sigma_T} + \left(\frac{\Delta T}{\sigma_T}\right)^2\right]
+\end{equation}
+is strictly positive definite, decoupling as $1/\Lambda_{\mathrm{IR}}^2$ under $S_{\mathrm{RS}} = 2\pi(v/\Lambda_{\mathrm{IR}})^2$.
+\item Dropping custodial $SO(4)$ activates the tree-level shift
+\begin{equation}
+\label{eq:ch27-t-nocust}
+T_{\mathrm{noCust}} = \frac{\pi k \pi R}{2\cos^2\theta_W}\left(\frac{v}{\Lambda_{\mathrm{IR}}}\right)^2,
+\end{equation}
+inflating $T$ by more than $52\times$ over the one-loop custodial floor (driving $\chi^2_{ST} = 3{,}386.3$ at $k_{\mathrm{EW}} = 20$ and $109.7$ at $\Lambda_{\mathrm{IR}} = 2{,}700\,\mathrm{GeV}$).
+\item In perturbative Goldberger--Wise stabilization, the bulk backreaction parameter $l \varepsilon$ is fixed directly by the radion-to-scale ratio:
+\begin{equation}
+\label{eq:ch27-gw-backreaction}
+l \varepsilon = \frac{\sqrt{3}}{2}\,\frac{m_{\mathrm{rad}}}{\Lambda_{\mathrm{IR}}},
+\end{equation}
+requiring $m_{\mathrm{rad}} / \Lambda_{\mathrm{IR}} \le 0.25$ to maintain controlled small-backreaction geometry.
+\end{enumerate}
+\end{theorem}
+
+Evaluating the correlated PDG~2024 ellipsoid against the true spin-$1$ shift enforces the strict warped oblique floor
+\begin{equation}
+\label{eq:ch27-pdg-floor}
+\Lambda_{\mathrm{IR}} \ge 2{,}575.6\,\mathrm{GeV} \quad (\text{warped } S_{\mathrm{RS}}),
+\qquad
+\Lambda_{\mathrm{IR}} \ge 1{,}225.7\,\mathrm{GeV} \quad (\text{flat } S_{\mathrm{flat}}).
+\end{equation}
+Together,~\eqref{eq:ch27-lhc-floor},~\eqref{eq:ch27-gw-backreaction}, and~\eqref{eq:ch27-pdg-floor} permanently close both formerly explored low-scale windows:
+\begin{itemize}
+\item \textbf{Excluded Window~A ($k_{\mathrm{EW}} = 20$, $\Lambda_{\mathrm{IR}} = 1{,}190.0\,\mathrm{GeV}$, $m_{\mathrm{rad}} = 1{,}200\,\mathrm{GeV}$):} Fails warped spin-$1$ $(S, T)$ decisively ($S_{\mathrm{RS}} = 0.2690$, $T_{\mathrm{1L}} = 0.0560$, $\chi^{2,\mathrm{RS}}_{ST} = 48.94 \gg 5.99$, while even $S_{\mathrm{flat}}$ fails at $6.37$), fails bare LHC gluon limits ($2{,}861.6\,\mathrm{GeV}$), and breaks Goldberger--Wise perturbativity ($m_{\mathrm{rad}}/\Lambda_{\mathrm{IR}} = 1.008$, $l\varepsilon = 0.873$, $\log_{10}(v_{\mathrm{UV}}/v_{\mathrm{IR}}) = 26.7$ at $l = 0.5$).
+\item \textbf{Excluded Window~B ($\Lambda_{\mathrm{IR}} = 1{,}800.0\,\mathrm{GeV}$, derived $k_{\mathrm{EW}} = 19.765$, $m_{\mathrm{rad}} = 1{,}500\,\mathrm{GeV}$):} Clears the bare LHC gluon bound at $4{,}328.7\,\mathrm{GeV}$, yet fails true spin-$1$ $(S, T)$ beyond $99.9\%$ confidence ($S_{\mathrm{RS}} = 0.1176$, $T_{\mathrm{1L}} = 0.0245$, $\chi^{2,\mathrm{RS}}_{ST} = 13.98 \gg 5.99$) and breaks small-backreaction Goldberger--Wise theory ($m_{\mathrm{rad}}/\Lambda_{\mathrm{IR}} = 0.833$, $l\varepsilon = 0.722$).
+\end{itemize}
+
+\section{Dark Matter Channels}
+\label{sec:ch27-dm}
+
+Live LUX-ZEPLIN~2024 spin-independent xenon recoil limits ($4.2$ tonne-years~\cite{aalbers2025}) act in tandem with collider and oblique constraints to retire three naive dark-matter benchmarks permanently while isolating three distinct surviving channels~\cite{tuckersmith2001,hochberg2014simp,clowe2006bullet,marsh2016axion,vibe_0041,pollard2026repo}.
+
+Three early benchmarks are formally retired. First, pure elastic Dirac dark matter ($\delta m = 0$) coupled via $U(1)_{B-L}$ ($40\,\mathrm{GeV}$) or electroweak $Z$-boson exchange ($1.12\,\mathrm{TeV}$ doublet) exceeds live LZ~2024 bounds by $8{,}452\times$ and $6.85 \times 10^7\times$ respectively. Second, a bulk $J_0$ Kaluza--Klein dark-matter~(KK-DM) mode at $k_{\mathrm{EW}} = 20$ ($m_{\mathrm{DM}} = 2{,}861.6\,\mathrm{GeV}$) overcloses Planck cold dark matter by $6.12\times$ ($\Omega_c h^2 = 0.7344$), while lowering $\Lambda_{\mathrm{IR}}$ to fix $\Omega_c h^2 = 0.1200$ pulls the spin-$2$ graviton into LHC exclusion. Third, an unprotected light $k_{\mathrm{EW}} = 20$ radion ($m_{\mathrm{rad}} = 169.3\,\mathrm{GeV}$) mediates spin-independent nuclear scattering exceeding live LZ~2024 by $62.1\times$ (infrared trace anomaly) and $58.6\times$ (Randall--Sundrum~1~(RS1) bulk-gluon anomaly $f_{\mathrm{rad,bulk}} = 0.9716$) even after tree-level $Z$ exchange is shut off.
+
+\begin{theorem}[Pseudo-Dirac Decoupling and Inelastic Recoil Cutoff]
+\label{thm:ch27-dm-kinematics}
+For a Majorana-split Dirac doublet $(\chi_L, \chi_R^c)$ with splitting $\delta m > 0$, warped radion mass $m_{\mathrm{rad}}$, and target nucleus $^{131}\mathrm{Xe}$ of reduced mass $\mu_{\mathrm{Xe}} = m_{\mathrm{DM}} M_{\mathrm{Xe}} / (m_{\mathrm{DM}} + M_{\mathrm{Xe}})$~\cite{tuckersmith2001,pollard2026repo}:
+\begin{enumerate}
+\item The $45^\circ$ orthogonal rotation $O$ diagonalizing the symmetric Majorana mass matrix maps the diagonal vector $Z$-current strictly off-diagonal,
+\begin{equation}
+\label{eq:ch27-pseudo-dirac}
+M_\chi = \begin{pmatrix} \delta m / 2 & M \\ M & \delta m / 2 \end{pmatrix},
+\qquad
+O^T \operatorname{diag}(1, -1) O = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix},
+\end{equation}
+shutting off elastic tree-level $Z$ scattering identically (and suppressing single-entry asymmetric models by $\cos^2(2\theta) = \delta m^2/(4M^2 + \delta m^2) < 10^{-13}$).
+\item Endothermic upscattering $\chi_1 N \to \chi_2 N$ is kinematically forbidden at all halo velocities $v \le v_{\max}$ whenever
+\begin{equation}
+\label{eq:ch27-inelastic}
+\delta m > \delta m_{\mathrm{crit}}(m_{\mathrm{DM}}) = \frac{1}{2}\,\mu_{\mathrm{Xe}}\, v_{\max}^2.
+\end{equation}
+\item Radion-mediated elastic nuclear recoil scales quartically with radion stiffness,
+\begin{equation}
+\label{eq:ch27-radion-scaling}
+\sigma_{\mathrm{rad}} \propto f_{\mathrm{rad}}^2\,(\Lambda_{\mathrm{rad}}\, m_{\mathrm{rad}})^{-4},
+\qquad
+f_{\mathrm{rad,bulk}} = 1 - \frac{1}{k \pi R} \in (0, 1),
+\end{equation}
+giving $f_{\mathrm{rad,bulk}} = 0.9701$ at $k_{\mathrm{EW}} = 19$.
+\end{enumerate}
+\end{theorem}
+
+Integrating the stiff $2 \to 2$ co-annihilation Boltzmann equation for the electroweak doublet fixes the exact Planck thermal relic mass at $m_{\mathrm{DM}} = 1{,}117.2\,\mathrm{GeV}$ ($x_f = 27.54$, $\Omega_c h^2 = 0.12000$). Adopting the official LZ~2024 Baxter et~al.~(2021) Standard Halo Model~(SHM) ($v_0 = 238\,\mathrm{km/s}$, $v_E = 250\,\mathrm{km/s}$, $v_{\mathrm{esc}} = 544\,\mathrm{km/s}$, $v_{\max} = 794\,\mathrm{km/s}$) sets the exact $^{131}\mathrm{Xe}$ inelastic threshold at $\delta m_{\mathrm{crit}} = 385.84\,\mathrm{keV}$ ($442.18\,\mathrm{keV}$ at a conservative $850\,\mathrm{km/s}$ halo ceiling), with the velocity-integral ratio $\eta(v_{\min}^*)/\eta(0)$ serving as a conservative kinematic phase-space upper bound. Consequently, a sub-threshold splitting of $\delta m = 200\,\mathrm{keV}$ leaves $\eta(v_{\min}^*)/\eta(0) = 2.865 \times 10^{-2}$ and still violates LZ~2024 by $1.96 \times 10^6\times$, while bare electroweak dimension-$5$ splitting $v^2 / M_{\mathrm{PS}} = 0.422\,\mathrm{keV}$ falls nearly three orders of magnitude short. Clearing the inelastic wall at $\delta m = 500\,\mathrm{keV}$ requires an intermediate singlet mediator near $M_5 \approx 1.21 \times 10^8\,\mathrm{GeV}$ or a dark scalar expectation value $v_{\mathrm{dark}} \approx 8.47\,\mathrm{TeV}$.
+
+Three dark-matter channels survive all current observational and astrophysical bounds cleanly:
+\begin{enumerate}
+\item \textbf{Inelastic pseudo-Dirac dark twin:} Anchored at $m_{\mathrm{DM}} = 1{,}117.2\,\mathrm{GeV}$ with $\delta m = 500\,\mathrm{keV} > 385.84\,\mathrm{keV}$, this channel shuts off tree-level $Z$ scattering completely. At shell $k_{\mathrm{EW}} = 19$ ($m_{\mathrm{rad}} = 1{,}430\,\mathrm{GeV}$), combined radion and one-loop electroweak scattering sits at $\sigma_{\mathrm{SI}}/\sigma_{\mathrm{LZ}} = 0.00742$ (IR) and $0.00741$ (bulk), clearing Fermi-LAT dwarf-spheroidal limits ($0.096\times$) and testable via XLZD and displaced $\chi_2 \to \chi_1 f \bar{f}$ vertices at HL-LHC and MATHUSLA.
+\item \textbf{Sub-GeV $\mathbb{Z}_3$ / $\Delta(27)$ strongly interacting massive particle~(SIMP):} Thermal $3 \to 2$ cannibalization~\cite{hochberg2014simp} matches $\Omega_c h^2 = 0.12000$ across $20\,\mathrm{MeV} \le m_{\mathrm{SIMP}} \le 350\,\mathrm{MeV}$, bounded below by Bullet Cluster self-interaction ($\sigma/m < 1.0\,\mathrm{cm}^2/\mathrm{g}$~\cite{clowe2006bullet}, excluding $10\,\mathrm{MeV}$) and above by perturbativity ($\alpha_{\mathrm{eff}} \le 4\pi$, excluding $\ge 500\,\mathrm{MeV}$). The representative $120\,\mathrm{MeV}$ benchmark ($\alpha_{\mathrm{eff}} = 4.004$, $\sigma/m = 0.161\,\mathrm{cm}^2/\mathrm{g}$) deposits zero nuclear recoil in LZ~2024 ($E_{R,\max} = 1.58 \times 10^{-3}\,\mathrm{keV}$) and is directly testable at LDMX and Belle~II.
+\item \textbf{Separate $\mathbb{Z}_{18}$ QCD axion branch:} As established in Chapter~\ref{ch:flavor-sm}, trading Nelson--Barr for the separate $\mathbb{Z}_{18}$ QCD axion ($m_a \approx 5.7\,\mu\mathrm{eV}$ at $f_a = 10^{12}\,\mathrm{GeV}$) supplies $100\%$ cold dark matter with zero nuclear recoil, testable at ADMX and CAPP. By contrast, an ultralight $N_{\mathrm{QCD}} = 0$ $\mathbb{Z}_{18}$ axion-like particle matching Planck/ACT cosmic birefringence ($\Delta\beta(\pi) = 0.2787^\circ$~\cite{diegopalazuelos2022}) remains strictly a sub-$1\%$ component ($\le 0.12\%$ at $f_a = 2 \times 10^{16}\,\mathrm{GeV}$).
+\end{enumerate}
+
+\section{Perturbative Survival Window}
+\label{sec:ch27-window}
+
+Combining all eight constraints simultaneously isolates a single surviving discrete $\{3,4,3,4\}$ shell alongside one non-discrete continuous effective-theory reference~\cite{pollard2026repo}. The coupled audit enforces live LZ~2024 direct detection, correlated PDG~2024 spin-$1$ $(S, T)$ precision, bare LHC Kaluza--Klein resonance bounds, big-bang nucleosynthesis radiation ($\Delta N_{\mathrm{eff}} < 0.28$), UV-brane-sequestered $\mathbb{Z}_{18}$ Nelson--Barr strong-CP stability (with no conflated QCD axion~\cite{nelson1984,barr1984}), Planck dark-matter relic density, coupled two-flavor same-sign leptogenesis~\cite{davidson2002,nardi2006}, and perturbative Goldberger--Wise backreaction ($m_{\mathrm{rad}}/\Lambda_{\mathrm{IR}} \le 0.25$).
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize
+]
+  % Left panel: (m_rad, delta_m) exclusion plane at k_EW = 19
+  \begin{scope}[shift={(0,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.45, 4.78) {(a) Post-LZ-2024 $(m_{\mathrm{rad}}, \delta m)$ plane at discrete shell $k_{\mathrm{EW}} = 19$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.45, -0.58) rectangle (7.75, 4.48);
+
+    % Plot box: x = m_rad in [0, 2200 GeV] -> [0.95, 7.25] (scale 6.30 / 2200 = 0.0028636)
+    % y = delta_m in [0, 650 keV] -> [0.35, 3.95] (scale 3.60 / 650 = 0.0055385)
+    % m_rad = 84.5 -> x = 1.19; m_rad = 1430 -> x = 5.05; m_rad = 1733.9 -> x = 5.92
+    % delta_m = 200 -> y = 1.46; delta_m = 385.84 -> y = 2.49; delta_m = 500 -> y = 3.12
+
+    % Surviving quadrant (twEmeraldTint)
+    \fill[twEmeraldTint] (1.19, 2.49) rectangle (5.92, 3.95);
+    % Excluded LZ elastic/sub-threshold region (twRoseTint)
+    \fill[twRoseTint] (0.95, 0.35) rectangle (7.25, 2.49);
+    % Excluded light-radion strip m_rad < 84.5 GeV
+    \fill[twRoseTint] (0.95, 2.49) rectangle (1.19, 3.95);
+    % Excluded GW non-perturbative region m_rad > 0.25 Lambda_IR = 1733.9 GeV
+    \fill[twRoseTint, opacity=0.85] (5.92, 2.49) rectangle (7.25, 3.95);
+    \pattern[pattern=north east lines, pattern color=twRose!45] (5.92, 0.35) rectangle (7.25, 3.95);
+
+    % Threshold boundaries
+    \draw[twRose, line width=1.0pt] (0.95, 2.49) -- (7.25, 2.49);
+    \draw[twRose, line width=0.9pt, densely dashed] (5.92, 0.35) -- (5.92, 3.95);
+    \draw[twRose, line width=0.8pt] (1.19, 2.49) -- (1.19, 3.95);
+
+    % Axes
+    \draw[->, twZincInk, line width=0.7pt] (0.95, 0.35) -- (7.45, 0.35) node[below=2pt, font=\scriptsize] {$m_{\mathrm{rad}}$ (GeV)};
+    \draw[->, twZincInk, line width=0.7pt] (0.95, 0.35) -- (0.95, 4.18) node[left=2pt, font=\scriptsize] {$\delta m$ (keV)};
+
+    % Ticks
+    \foreach \x/\lbl in {0.95/0, 2.38/500, 3.81/1000, 5.25/1500, 6.68/2000} {
+      \draw[twZinc] (\x, 0.35) -- (\x, 0.26);
+      \node[below=1pt, font=\tiny, text=twZinc] at (\x, 0.26) {\lbl};
+    }
+    \foreach \y/\lbl in {0.35/0, 1.46/200, 2.57/400, 3.67/600} {
+      \draw[twZinc] (0.95, \y) -- (0.86, \y);
+      \node[left=1pt, font=\tiny, text=twZinc] at (0.86, \y) {\lbl};
+    }
+
+    % Region labels
+    \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (2.75, 3.05) {Surviving Perturbative\\Inelastic Window ($39.5\%$)};
+    \node[font=\scriptsize\bfseries, text=twRose, align=center] at (2.75, 0.90) {LZ~2024 Excluded ($\delta m < 385.84\,\mathrm{keV}$)\\{\tiny Baxter SHM $v_{\max} = 794\,\mathrm{km/s}$}};
+    \node[font=\tiny\bfseries, text=twRose, align=center, fill=white, inner sep=1.5pt] at (6.58, 3.35) {GW breaks\\$m_{\mathrm{rad}} > 0.25\Lambda_{\mathrm{IR}}$};
+
+    % Benchmark points
+    \fill[twEmerald] (5.05, 3.12) circle (3.2pt);
+    \draw[twZincInk, line width=0.5pt] (5.05, 3.12) circle (3.2pt);
+    \node[above=3pt, font=\tiny\bfseries, text=twEmerald, fill=white, inner sep=1.2pt, align=center] at (4.85, 3.24) {Window~C ($8/8$)\\$1{,}430\,\mathrm{GeV},\; 500\,\mathrm{keV}$};
+
+    \fill[twRose] (5.05, 1.46) circle (2.8pt);
+    \node[anchor=east, font=\tiny\bfseries, text=twRose, fill=twRoseTint, inner sep=1.2pt] at (4.92, 1.46) {$200\,\mathrm{keV}$ fail ($1.96{\times}10^6\times$)};
+  \end{scope}
+
+  % Right panel: Discrete shell ladder vs collider & spin-1 oblique floors
+  \begin{scope}[shift={(8.35,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.30, 4.78) {(b) Discrete $\{3,4,3,4\}$ shells vs.\ spin-$1$ oblique and LHC floors};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.30, -0.58) rectangle (7.45, 4.48);
+
+    % Log-scale horizontal axis: log10(Lambda_IR / GeV) in [1.95, 4.05] -> [0.35, 6.95] (width 6.60, scale 3.14286)
+    % 10^2 (2.000) -> 0.51; 204.2 (2.310) -> 1.48; 10^3 (3.000) -> 3.65; 1190 (3.076) -> 3.89;
+    % 1746.5 (3.242) -> 4.41; 1800 (3.255) -> 4.45; 2575.6 (3.411) -> 4.94; 2700 (3.431) -> 5.00;
+    % 6935.5 (3.841) -> 6.29; 10^4 (4.000) -> 6.79
+
+    % Shaded exclusion zones
+    \fill[twRoseTint] (0.35, 0.45) rectangle (4.94, 4.05);
+    \fill[twEmeraldTint] (4.94, 0.45) rectangle (6.95, 4.05);
+
+    % Floor lines
+    \draw[twRose, densely dashed, line width=0.8pt] (4.41, 0.45) -- (4.41, 4.05);
+    \draw[twRose, line width=1.1pt] (4.94, 0.45) -- (4.94, 4.05);
+
+    % Floor callouts at top (anchored cleanly east/west of floor lines)
+    \node[anchor=east, font=\tiny\bfseries, text=twRose, align=right] at (4.33, 3.68) {Bare LHC gluon\\$1{,}746.5\,\mathrm{GeV}$};
+    \node[anchor=west, font=\tiny\bfseries, text=twRose, align=left, fill=white, inner sep=1pt] at (5.02, 3.68) {PDG spin-$1$ $(S,T)$\\$2{,}575.6\,\mathrm{GeV}$};
+
+    % Horizontal shell bar
+    \draw[->, twZincInk, line width=0.8pt] (0.35, 1.55) -- (7.10, 1.55) node[below=2pt, font=\scriptsize] {$\Lambda_{\mathrm{IR}}$};
+
+    % Exact log-scale ticks
+    \foreach \x/\lbl in {0.51/$10^2$, 3.65/$10^3$, 6.79/$10^4$} {
+      \draw[twZinc] (\x, 1.55) -- (\x, 1.45);
+      \node[below=1pt, font=\tiny, text=twZinc] at (\x, 1.45) {\lbl};
+    }
+
+    % Shell markers
+    \fill[twRose] (1.48, 1.55) circle (3.0pt);
+    \node[above=5pt, font=\scriptsize\bfseries, text=twRose, align=center] at (1.48, 1.60) {$k = 21$\\{\tiny $204\,\mathrm{GeV}$}};
+
+    \fill[twRose] (3.89, 1.55) circle (3.0pt);
+    \node[anchor=north, font=\scriptsize\bfseries, text=twRose, align=center] at (3.00, 1.18) {$k = 20$ (Win.~A)\\{\tiny $1{,}190\,\mathrm{GeV}$, $\chi^2{=}48.9$}};
+    \draw[twRose, thin] (3.84, 1.48) -- (3.38, 1.18);
+
+    \fill[twRose] (4.45, 2.75) circle (2.5pt);
+    \draw[twRose, densely dotted, line width=0.6pt] (4.45, 1.55) -- (4.45, 2.75);
+    \node[anchor=east, font=\tiny\bfseries, text=twRose, align=right] at (4.35, 2.75) {Win.~B ($1{,}800$)\\$\chi^2{=}14.0$, GW fail};
+
+    \fill[twBlue] (5.00, 2.75) circle (2.6pt);
+    \draw[twBlue, densely dotted, line width=0.6pt] (5.00, 1.55) -- (5.00, 2.75);
+    \node[anchor=west, font=\tiny\bfseries, text=twBlue, align=left] at (5.08, 2.75) {Cont.\ edge ($2{,}700$)\\$k{=}19.54$, $1.66\%$ tune};
+
+    \fill[twEmerald] (6.29, 1.55) circle (3.4pt);
+    \draw[twZincInk, line width=0.55pt] (6.29, 1.55) circle (3.4pt);
+    \node[anchor=north, font=\scriptsize\bfseries, text=twEmerald, align=center] at (5.88, 1.24) {$k = 19$ (Win.~C)\\{\tiny $6{,}935.5\,\mathrm{GeV}$, $\chi^2{=}1.93$}};
+    \draw[twEmerald, thin] (6.25, 1.47) -- (6.05, 1.24);
+
+    % Bottom legend strip
+    \node[draw=twZincRule, fill=twZincTint, rounded corners=2pt, font=\tiny, text=twZincInk, align=center, text width=6.95cm, inner sep=2.8pt] at (3.58, -0.05) {Only discrete integer shell $k_{\mathrm{EW}} = 19$ clears all $8/8$ constraints simultaneously (rose regions excluded)};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Post-LZ-2024 and spin-$1$ electroweak exclusion geometry~\cite{aalbers2025,pollard2026repo}. (a)~At discrete shell $k_{\mathrm{EW}} = 19$, live LZ~2024 recoil bounds ($\delta m < 385.84\,\mathrm{keV}$ under Baxter et~al.~2021 SHM and $m_{\mathrm{rad}} < 84.5\,\mathrm{GeV}$) combine with Goldberger--Wise perturbativity ($m_{\mathrm{rad}} \le 0.25\,\Lambda_{\mathrm{IR}}$) to isolate the emerald survival quadrant containing Window~C ($32/81 = 39.5\%$ of the scan grid). (b)~On the $\Lambda_{\mathrm{IR}}$ axis, ghost-free bare gluons ($1{,}746.5\,\mathrm{GeV}$) and correlated spin-$1$ PDG~2024 precision ($2{,}575.6\,\mathrm{GeV}$) eliminate $k = 21$, Window~A ($k = 20$), and Window~B ($1{,}800\,\mathrm{GeV}$), leaving integer shell $k_{\mathrm{EW}} = 19$ ($6{,}935.5\,\mathrm{GeV}$) as the sole surviving discrete solution.}
+\label{fig:ch27-exclusion-map}
+\end{figure}
+
+Figure~\ref{fig:ch27-exclusion-map} and Table~\ref{tab:ch27-joint-audit} record the complete eight-constraint audit across ruled-out corners, the continuous non-discrete boundary reference, and the sole surviving discrete window. Every constraint is reported separately, pairing $\chi^2_{ST}$ on two degrees of freedom with explicit pass and fail ratios across $9$ free effective parameters and $4$ Gaussian observables rather than collapsing them into a diluted multi-constraint average.
+
+At the sole surviving discrete shell (Window~C, $k_{\mathrm{EW}} = 19$, $l\varepsilon = 0.1786$, $\log_{10}(v_{\mathrm{UV}}/v_{\mathrm{IR}}) = 5.19$ at $l = 0.5$), bare Kaluza--Klein resonances sit well above collider limits ($m_1^{\mathrm{grav}} = 26.58\,\mathrm{TeV}$ and $m_1^{\mathrm{gluon}} = 16.68\,\mathrm{TeV}$) while spin-$1$ electroweak precision stays comfortably inside the ellipsoid ($S_{\mathrm{RS}} = 0.00792$, $T_{\mathrm{1L}} = 0.00165$, $\chi^{2,\mathrm{RS}}_{ST} = 1.93$). The remaining ultraviolet and cosmological locks pass simultaneously: UV-sequestered $\mathbb{Z}_{18}$ Nelson--Barr holds $|\bar{\theta}| = 5.72 \times 10^{-13}$ with $\delta m_H^2 = 1{,}929\,\mathrm{GeV}^2$, early scalar decoupling gives $\Delta N_{\mathrm{eff}} = 0.0268$ (radion lifetime $1.63 \times 10^{-24}\,\mathrm{s}$), thermal co-annihilation matches $\Omega_c h^2 = 0.12000$, and two-flavor leptogenesis clears the same-sign Davidson--Ibarra cap by $18.84\times$. Across the coupled $9 \times 9$ scan in $(m_{\mathrm{rad}}, \delta m)$, $32/81$ points ($39.5\%$) pass both LZ~2024 and Goldberger--Wise perturbativity at $k_{\mathrm{EW}} = 19$.
+
+\begin{table}[tb]
+\centering
+\caption{Simultaneous eight-constraint audit of ruled-out corners, the continuous non-discrete effective-theory edge, and the sole surviving discrete $\{3,4,3,4\}$ shell (Window~C, $k_{\mathrm{EW}} = 19$)~\cite{aalbers2025,pollard2026repo}.}
+\label{tab:ch27-joint-audit}
+\footnotesize
+\setlength{\tabcolsep}{3.1pt}
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Benchmark & $k_{\mathrm{EW}}$ & $\Lambda_{\mathrm{IR}}$ & $m_{\mathrm{rad}}$ & $\delta m$ & $\sigma_{\mathrm{SI}}/\sigma_{\mathrm{LZ}}$ & $\chi^{2,\mathrm{RS}}_{ST}$ & $m_{\mathrm{rad}}/\Lambda_{\mathrm{IR}}$ & Pass \\
+ & & (GeV) & (GeV) & (keV) & (IR) & (2 dof) & ($\le 0.25$) & (/8) \\
+\midrule
+Deeper shell $k = 21$ & $21.0$ & $204.2$ & $50$ & $500$ & $9.37{\times}10^6$ & $39{,}135$ & $0.245$ & $5/8$ \\
+Light $k = 20$ elastic & $20.0$ & $1{,}190.0$ & $169.3$ & $0$ & $6.85{\times}10^7$ & $48.95$ & $0.142$ & $5/8$ \\
+Light $k = 20$ inelastic & $20.0$ & $1{,}190.0$ & $169.3$ & $500$ & $62.1$ & $48.95$ & $0.142$ & $5/8$ \\
+Bulk $J_0$ KK-DM ($k=20$) & $20.0$ & $1{,}190.0$ & $1{,}200$ & $500$ & $0.129$ & $48.94$ & $1.008$ & $4/8$ \\
+Excluded Window~A & $20.0$ & $1{,}190.0$ & $1{,}200$ & $500$ & $0.0727$ & $48.94$ & $1.008$ & $5/8$ \\
+Excluded Window~B & $19.77$ & $1{,}800.0$ & $1{,}500$ & $500$ & $0.0175$ & $13.98$ & $0.833$ & $6/8$ \\
+Sub-threshold $200\,\mathrm{keV}$ & $19.0$ & $6{,}935.5$ & $1{,}430$ & $200$ & $1.96{\times}10^6$ & $1.93$ & $0.206$ & $7/8$ \\
+Unseq.\ Nelson--Barr / sub-DI & $19.0$ & $6{,}935.5$ & $1{,}430$ & $500$ & $0.00742$ & $1.93$ & $0.206$ & $5/8$ \\
+\midrule
+Cont.\ edge (non-discrete) & $19.54$ & $2{,}700.0$ & $600$ & $500$ & $0.0417$ & $5.46$ & $0.222$ & $8/8$ \\
+\textbf{Window~C (discrete)} & $\mathbf{19.0}$ & $\mathbf{6{,}935.5}$ & $\mathbf{1{,}430}$ & $\mathbf{500}$ & $\mathbf{0.00742}$ & $\mathbf{1.93}$ & $\mathbf{0.206}$ & $\mathbf{8/8}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Tuning Tradeoffs}
+\label{sec:ch27-tuning}
+
+Surviving all eight empirical bounds on an integer $\{3,4,3,4\}$ shell carries an exact, non-negotiable fine-tuning price. Measuring sensitivity via the Barbieri--Giudice logarithmic derivative $\Delta_{\mathrm{BG}}(p) = |\partial \ln v^2 / \partial \ln p|$ exposes the precise little-hierarchy tradeoff separating discrete shell $k_{\mathrm{EW}} = 19$ from a continuous throat~\cite{pollard2026repo}.
+
+In a composite Higgs realization with decay constant $f_H = \Lambda_{\mathrm{IR}} / 3 = 2{,}311.8\,\mathrm{GeV}$ at $k_{\mathrm{EW}} = 19$, misalignment $\xi = v^2 / f_H^2$ forces irreducible tuning across four distinct diagnostics:
+\begin{align}
+\label{eq:ch27-tuning}
+\Delta_{\mathrm{BG}}(f_H) &= 44.08 \quad (2.3\%), &
+\Delta_{\mathrm{BG}}(\Lambda_{\mathrm{IR}}) &= 396.72 \quad (0.25\%), \nonumber\\
+\Delta_{\mathrm{BG}}^{\mathrm{top}}(f_H) &= 1{,}328.3, &
+\Delta_{\mathrm{BG}}^{\mathrm{GW}}(k = 19) &= 19\,\eta_0 = 33.49,
+\end{align}
+where the Goldberger--Wise warp sensitivity $\Delta_{\mathrm{BG}}^{\mathrm{GW}} = k\pi R$ follows from exact calculus differentiation of $\Lambda_{\mathrm{IR}}(k)$ with respect to the bulk stabilizing ratio. Comparing Window~C against the continuous non-discrete effective-theory boundary at $\Lambda_{\mathrm{IR}} = 2{,}700.0\,\mathrm{GeV}$ ($k_{\mathrm{EW}} = 19.535$, $m_{\mathrm{rad}} = 600.0\,\mathrm{GeV} = 0.2222\,\Lambda_{\mathrm{IR}}$, $l\varepsilon = 0.1925$, bare $m_1^{\mathrm{gluon}} = 6{,}493.0\,\mathrm{GeV}$, $S_{\mathrm{RS}} = 0.0523$, $\chi^{2,\mathrm{RS}}_{ST} = 5.46 < 5.99$, $8/8$ pass) clarifies the geometric origin of that tuning. At $2{,}700\,\mathrm{GeV}$, electroweak tuning relaxes by $6.6\times$ to $\Delta_{\mathrm{BG}}(f_H = 900\,\mathrm{GeV}) = 6.68$ ($15.0\%$), $\Delta_{\mathrm{BG}}(\Lambda_{\mathrm{IR}}) = 60.12$ ($1.66\%$), and $\Delta_{\mathrm{BG}}^{\mathrm{top}} = 201.3$. Reaching that lower-tuning boundary, however, violates integer shell quantization ($k_{\mathrm{EW}} = 19.535 \notin \mathbb{Z}$) and would require modifying either the bulk honeycomb spacing or the infrared brane boundary conditions beyond bare $\{3,4,3,4\}$.
+
+The exact same discrete-shell discipline governs the cosmological constant, where naive scaling meets an immediate unit-consistency audit. Evaluating the observed Planck~2018 vacuum energy density $\rho_\Lambda = 2.515 \times 10^{-47}\,\mathrm{GeV}^4$ ($\rho_\Lambda^{1/4} = 2.240\,\mathrm{meV}$~\cite{planck2020cosmo}) in consistent Planck units shows that heuristic $k_\Lambda = 4 k_{\mathrm{EW}}$ relations mask a $(8\pi)^2 = 631.65$ rescaling between reduced $\bar{M}_{\mathrm{Pl}}$ and full $M_{\mathrm{Pl}}$, producing a $6.55 \times 10^7\times$ to $4.14 \times 10^{10}\times$ discrepancy when written in a single unit convention. Suppressing $\bar{M}_{\mathrm{Pl}}^4$ via Goldberger--Wise bulk-scalar localization leaves unshielded electroweak radiative shifts of $\Delta_{\mathrm{FT}}^{\mathrm{rad,EWSB}} \sim 10^{56}$, whereas unimodular trace-free projection and Kaloper--Padilla sequestering~\cite{unruh1989,kaloper2014} cancel every constant vacuum shift identically ($\Delta_{\mathrm{FT}}^{\mathrm{rad}} = 0$) while leaving a single global boundary constant $\Lambda_{\mathrm{int}} = 4.24 \times 10^{-84}\,\mathrm{GeV}^2$ open.
+
+\scopecard{Verification Anchor and Moduli Boundary}{The discrete $\{3,4,3,4\}$ warp-shell identities, exact $\eta_0 = \ln(3 + 2\sqrt{2})$ brackets, spin-$1$ versus spin-$2$ oblique ratios, Goldberger--Wise backreaction scaling, correlated $(S, T)$ ellipsoid, pseudo-Dirac $Z$-current cancellation, inelastic recoil threshold, bulk-gluon trace anomaly, SIMP bounds, and unimodular shift invariance are formally proved in Lean~4.35.0 and paired with deterministic Boltzmann, PDG~2024, and live HEPData LZ~2024 numerical engines. Zero-input derivation of $\alpha$, $v = 246.22\,\mathrm{GeV}$, $m_H = 125.13\,\mathrm{GeV}$, the integer shell $k_{\mathrm{EW}} = 19$, the splitting $\delta m \approx 500\,\mathrm{keV}$, and the residual unimodular constant $\Lambda_{\mathrm{int}}$ directly from the bare rule remains open.}
+
+Unimodular decoupling removes radiative vacuum-energy tuning at the cost of leaving $\Lambda_{\mathrm{int}}$ and late-time cosmic acceleration to observational testing. Chapter~28 confronts those cosmological sectors directly against Planck~PR3, DESI~DR2, Pantheon+, and gravitational-wave ringdown archives from GW150914.

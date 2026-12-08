@@ -1,0 +1,84 @@
+% =============================================================================
+% Part VIII Opener: Chiral Fermions and the Standard Model
+% Target: 1 page
+% =============================================================================
+\clearpage
+\thispagestyle{plain}
+\part{The Standard Model}
+\label{part:chiral-sm}
+
+\vspace{6pt}
+Part~VII certified bosonic gauge dynamics on four-dimensional $D_4$ together with the five algebraic pillars of relativistic quantum field theory, yet pure gauge forces leave observed matter completely unaccounted for. Quarks and leptons arrive with fractional hypercharges synchronized to color and weak isospin, cancel six independent anomalies at once, obey fermionic exchange antisymmetry with half-integer spin, repeat across three generations, and couple chirally to weak bosons while hiding an unexplained hierarchy of masses and mixing angles. Placing chiral matter onto a discrete four-dimensional lattice immediately sharpens that puzzle because local fermion walks spawn unwanted mirror partners of opposite handedness.
+
+Chapter~\ref{ch:unification-generations} isolates the exact finite representation theory behind one $\mathrm{Spin}(10)/\mathbb{Z}_6$ generation, proving six-fold anomaly cancellation, two-loop Pati--Salam unification, three-generation indexing from $D_4$ triality and primitive flux, binary tetrahedral spinors with three-dimensional bosonization, and custodial $SO(5)/SO(4)$ electroweak symmetry breaking. Chapter~\ref{ch:chiral-mirrors} confronts the lattice fermion doubling barrier directly, pairing exponentially localized $D_4$ overlap operators and five-dimensional $D_4^*$ domain walls with full Brillouin-zone no-doubler audits and non-perturbative composite mirror-state checks under dynamical gauge fluxes. Chapter~\ref{ch:flavor-sm} closes Part~VIII with a candid audit of retired discrete quark Yukawas, surviving modular neutrino and strong-CP effective theories, baryogenesis, and a complete $484$-item Standard Model coverage census that separates proved structures from open walls before gravity enters in Part~IX.
+
+\vspace{16pt}
+\begin{center}
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize,
+  card/.style={draw=twZincRule, line width=0.6pt, rounded corners=2pt, fill=white, align=left, text width=4.35cm, inner sep=6pt, minimum height=2.60cm},
+  pill/.style={draw=twZincRule, line width=0.55pt, rounded corners=2pt, fill=white, align=center, text width=4.35cm, inner sep=5pt, minimum height=1.08cm},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.75pt, draw=twZincInk}
+]
+  % Top row: Chapters 21, 22, 23
+  \node[card] (c21) at (0.00, 0) {%
+    {\bfseries\color{twViolet} Chapter~\ref{ch:unification-generations}}\\[1pt]
+    {\scriptsize\bfseries Unification Algebra}\\[4pt]
+    $\mathrm{Spin}(10)/\mathbb{Z}_6$ $16$-Weyl spinor\\
+    Six exact anomaly zeros\\
+    $D_4$ triality $3$-gen index\\
+    $2T$ spinors and $SO(5)/SO(4)$
+  };
+  \draw[line width=1.8pt, draw=twViolet, shorten <=1pt, shorten >=1pt] (c21.north west) -- (c21.north east);
+
+  \node[card] (c22) at (5.30, 0) {%
+    {\bfseries\color{twBlue} Chapter~\ref{ch:chiral-mirrors}}\\[1pt]
+    {\scriptsize\bfseries Chiral Lattice Mirrors}\\[4pt]
+    $72$-cone doubling vs.\ overlap\\
+    $64$-point $\mathrm{BZ}(D_4^*)$ slab\\
+    $\mathrm{Spin}(7)$ symmetric gapping\\
+    $L{=}3,4$ Haar composite audits
+  };
+  \draw[line width=1.8pt, draw=twBlue, shorten <=1pt, shorten >=1pt] (c22.north west) -- (c22.north east);
+
+  \node[card] (c23) at (10.60, 0) {%
+    {\bfseries\color{twEmerald} Chapter~\ref{ch:flavor-sm}}\\[1pt]
+    {\scriptsize\bfseries Flavor and Coverage}\\[4pt]
+    Retired discrete Yukawas\\
+    Modular seesaw and strong CP\\
+    Sphaleron and leptogenesis\\
+    Complete $484$-item SM census
+  };
+  \draw[line width=1.8pt, draw=twEmerald, shorten <=1pt, shorten >=1pt] (c23.north west) -- (c23.north east);
+
+  \draw[arr] (c21.east) -- (c22.west);
+  \draw[arr] (c22.east) -- (c23.west);
+
+  % Bottom row: Epistemic status and bridge to Part IX
+  \node[pill] (b1) at (0.00, -2.95) {%
+    {\bfseries\color{twEmerald} Certified Matter Skeleton}\\[2pt]
+    {\scriptsize Anomalies, $3$ gens, finite mirror gaps}
+  };
+  \draw[line width=1.5pt, draw=twEmerald, shorten <=1pt, shorten >=1pt] (b1.north west) -- (b1.north east);
+
+  \node[pill] (b2) at (5.30, -2.95) {%
+    {\bfseries\color{twPink} Open Chiral Continuum}\\[2pt]
+    {\scriptsize $3+1\mathrm{D}$ chiral gauge and Yukawa inputs}
+  };
+  \draw[line width=1.5pt, draw=twPink, shorten <=1pt, shorten >=1pt] (b2.north west) -- (b2.north east);
+
+  \node[pill] (b3) at (10.60, -2.95) {%
+    {\bfseries\color{twViolet} Bridge to Part IX}\\[2pt]
+    {\scriptsize Induced gravity and curved horizons}
+  };
+  \draw[line width=1.5pt, draw=twViolet, shorten <=1pt, shorten >=1pt] (b3.north west) -- (b3.north east);
+
+  \draw[arr, draw=twZinc] (c21.south) -- (b1.north);
+  \draw[arr, draw=twZinc] (c22.south) -- (b2.north);
+  \draw[arr, draw=twZinc] (c23.south) -- (b3.north);
+  \draw[arr, densely dashed, draw=twZinc] (b1.east) -- (b2.west);
+  \draw[arr, densely dashed, draw=twZinc] (b2.east) -- (b3.west);
+\end{tikzpicture}
+\end{center}
+\clearpage

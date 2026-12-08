@@ -1,0 +1,280 @@
+\chapter{Cyclotomic Qutrits}
+\chaptermark{Cyclotomic Qutrits}
+\label{ch:cyclotomic-qutrit}
+
+Picking up from Model~$\#2$ of Chapter~\ref{ch:reversible-universality}'s architectural ranking, the same localized cyclotomic ring $\Zring$ that governs the bare honeycomb automaton supplies a self-contained arithmetic foundation for universal three-level quantum computation. Every single-qutrit Clifford gate, the canonical third-level non-Clifford gate $T_3$, exact two-qutrit and three-qutrit arithmetic circuits, base-$3$ Fourier transforms $\mathrm{QFT}_3$ and $\mathrm{QFT}_9$, and $O(\log_3(1/\varepsilon))$-depth $\mathrm{PU}(3)$ synthesis all live inside $\mathbb{Z}[\zeta_9][1/3] \subset \Zring$ with zero floating-point drift~\cite{gottesman1999,campbell2012,pollard2026repo}.
+
+\intuitionbox{Why Three-Level Logic Fits the Ring}{Binary quantum hardware forces three-state variables such as $3$-coloring problems or three-color quark indices into pairs of qubits, creating an unused fourth state $|11\rangle$ on every register and wasting $(4/3)^n$ of Hilbert space. Because $i\sqrt{3} = \omega - \omega^2 = 2\omega + 1$ already belongs to $\mathbb{Z}[\zeta_9]$, the ternary Fourier gate $H_3$ and cubic phase gate $T_3 = \operatorname{diag}(1, \zeta_9, \zeta_9^8)$ require no external square roots, while the $24$-port geometry of $D_4$ and $\Hcomb$ supplies native block-encodings and logarithmic-depth routing inside standard $\mathrm{BQP}$ bounds.}
+
+Fault-tolerant quantum computers organize gates into a nested Clifford hierarchy to separate cheap error-corrected steps from expensive universal ones. Level~$\mathcal{C}_1$ consists of basic Pauli shift and phase errors, while Level~$\mathcal{C}_2$ contains Clifford gates that map Paulis to Paulis cleanly and execute cheaply inside stabilizer codes yet remain efficiently simulable on a classical computer. Reaching universal quantum computation requires adding a single non-Clifford gate from Level~$\mathcal{C}_3$ such as $T_3$, which cannot be run directly on a code and is instead injected by magic-state distillation factories that purify noisy resource states into high-fidelity triggers.
+
+\section{Cyclotomic Gate Algebra}
+\label{sec:ch13-gates}
+
+Let $\zeta_9 = e^{2\pi i/9}$ satisfy $\Phi_9(z) = z^6 + z^3 + 1 = 0$, with $\omega = \zeta_9^3$ and $\zeta_9^{-1} = \zeta_9^8 = -\zeta_9^5 - \zeta_9^2$. Because $-i/\sqrt{3} = -(2\omega + 1)/3 \in \mathbb{Z}[\omega][1/3]$, the Weyl--Heisenberg shift $X_3$, clock $Z_3$, Clifford phase $S_3$, Fourier gate $H_3$, controlled sum $\mathrm{SUM}_3$, and determinant-$1$ non-Clifford gate $T_3$ act directly over $\mathbb{Z}[\zeta_9][1/3]$:
+\begin{align}
+\label{eq:ch13-gates}
+X_3 |j\rangle &= |(j + 1) \bmod 3\rangle, &
+Z_3 &= \operatorname{diag}(1, \omega, \omega^2), &
+S_3 &= \operatorname{diag}(1, 1, \omega), \nonumber \\
+(H_3)_{jk} &= -\frac{2\omega + 1}{3}\,\omega^{jk}, &
+\mathrm{SUM}_3 |a, b\rangle &= |a, (b + a) \bmod 3\rangle, &
+T_3 &= \operatorname{diag}(1, \zeta_9, \zeta_9^8).
+\end{align}
+Together $H_3, S_3, X_3, Z_3$ generate the $216$-element projective single-qutrit Clifford group $C_1(3)/U(1) = \mathcal{C}_2/U(1)$, where $\mathcal{C}_1 = \langle X_3, Z_3 \rangle$ and $\mathcal{C}_{k+1} = \{U \in U(3) : U \mathcal{C}_1 U^\dagger \subseteq \mathcal{C}_k\}$.
+
+\begin{theorem}[Clifford Separation and Zero-Ancilla Toffoli]
+\label{thm:ch13-clifford-ccz}
+Over $\mathbb{Z}[\zeta_9][1/3]$ (formally certified in Lean~4.35.0~\cite{pollard2026repo}):
+\begin{enumerate}
+\item $T_3 \in \mathrm{SU}(3, \mathbb{Z}[\zeta_9])$ has exact order $9$ with $T_3^3 = Z_3$ and lies strictly in $\mathcal{C}_3 \setminus \mathcal{C}_2$: $\tilde{C}_T := T_3 X_3 T_3^\dagger = \zeta_9 X_3 Z_3^2 S_3^2 \in \mathcal{C}_2$, while the Pauli invariant $M_{10} M_{02} = M_{21}^2$ fails on $\tilde{C}_T$ ($\zeta_9^2 \neq \zeta_9^2 \omega$).
+\item Preparing the magic state $|M_T\rangle = T_3|+_3\rangle$ on ancilla $A$, applying $\mathrm{SUM}_3^2(D \to A)$, and measuring $Z_A$ with outcome $m \in \{0, 1, 2\}$ teleports $T_3$ onto $D$ via diagonal Clifford corrections $C_0 = I$, $C_1 = Z_3 S_3$, and $C_2 = S_3^2$.
+\item Because $(x + 3m)^3 \equiv x^3 \pmod{9}$, $T_3|x\rangle = \zeta_9^{x^3}|x\rangle$ acts as a well-defined cubic phase over $\mathbb{Z}/3\mathbb{Z}$. The inclusion--exclusion identity
+\begin{equation}
+\label{eq:ch13-cubic}
+-(a + b + c)^3 + (a + b)^3 + (a + c)^3 + (b + c)^3 - a^3 - b^3 - c^3 \equiv 3abc \pmod{9}
+\end{equation}
+compiles exact zero-ancilla $\mathrm{CCZ}_3 |a,b,c\rangle = \omega^{abc}|a,b,c\rangle$ in $7\,T_3^{\pm 1}$ and $6\,\mathrm{SUM}_3^{\pm 1}$ gates (and ternary Toffoli $C^2 X_3$ by conjugating $|c\rangle$ with $H_3$). Dropping the $(a, b)$-only terms $(a+b)^3 - a^3 - b^3$ yields the relative-phase gates $\mathrm{RCCZ}_3$ and $\mathrm{RCCX}_3|a,b,c\rangle = \omega^{-ab(a+b)}|a,b,(c+ab)\bmod 3\rangle$ in $4\,T_3^{\pm 1}$ and $4\,\mathrm{SUM}_3^{\pm 1}$ gates.
+\end{enumerate}
+\end{theorem}
+
+In every compute--uncompute pair $\mathrm{RCCX}_3^\dagger U_{\mathrm{targ}} \mathrm{RCCX}_3$ that is diagonal on control wires $(a, b)$, the relative factor $\omega^{-ab(a+b)}$ cancels identically, cutting non-Clifford cost from $14$ to $8$ $T_3$ gates ($42.9\%$ savings) with exact $27 \times 27$ unitarity verified over $\mathbb{Z}[\zeta_9]$.
+
+\section{Exact Synthesis}
+\label{sec:ch13-synthesis}
+
+Turning a finite discrete gate set into an arbitrary continuous single-qutrit rotation proceeds in two concrete steps. A Householder reflection acts as a geometric mirror in $\mathbb{C}^3$ that reflects any target state onto a chosen coordinate axis, decomposing arbitrary matrices into short products of exact unitaries. To hit continuous angles within error $\varepsilon$, Lenstra--Lenstra--Lov\'asz (LLL) lattice reduction~\cite{lenstra1982} searches six-dimensional integer grids inside $\mathbb{Z}[\zeta_9]$ for short cyclotomic coefficients approximating the target amplitudes cleanly.
+
+Compiling arbitrary continuous rotations in $\mathrm{PU}(3)$ with optimal $O(\log_3(1/\varepsilon))$ $T$-count mirrors Ross--Selinger binary synthesis~\cite{kliuchnikov2013,ross2016} yet hits two arithmetic twists specific to base $3$: the prime $3$ ramifies to degree six in $\mathbb{Z}[\zeta_9]$, and $-1$ is a quadratic non-residue modulo $3$, ruling out nontrivial two-level exact unitaries $\operatorname{diag}(1, U_2)$ in a single coordinate plane~\cite{washington1997,bocharov2017,glaudell2019}.
+
+Let $\chi = 1 - \zeta_9$ and let $\alpha = \zeta_9 + \zeta_9^{-1} = 2\cos(2\pi/9)$ generate the maximal real subfield $\mathbb{Q}(\alpha)$, whose ring of integers $\mathbb{Z}[\alpha]$ has narrow class number one so every totally positive unit is a square. The squared modulus $\mu = |\chi|^2 = 2 - \alpha$ obeys $3/\mu = (\alpha + 1)^2$. Evaluating $x = \sum_{j=0}^5 c_j \zeta_9^j$ at $\zeta_9 = 1$ gives the residue sum $\Sigma(x) = \sum_{j=0}^5 c_j$.
+
+\begin{theorem}[Cyclotomic Ramification and Householder Synthesis]
+\label{thm:ch13-pu3}
+\mbox{}\par\noindent
+Over $\mathbb{Z}[\zeta_9][1/\chi] = \mathbb{Z}[\zeta_9][1/3]$ (formally certified in Lean~4.35.0~\cite{pollard2026repo}):
+\begin{enumerate}
+\item The prime $\chi = 1 - \zeta_9$ has field norm $N_{\mathbb{Q}(\zeta_9)/\mathbb{Q}}(\chi) = 3$, and $3 = u \chi^6$, $1 - \omega = u_3 \chi^3$ for explicit units $u, u_3 \in \mathbb{Z}[\zeta_9]^\times$. Moreover $\chi \mid x \iff \Sigma(x) \equiv 0 \pmod{3}$, giving exact $O(1)$ integer division by $\chi$.
+\item Defining least denominator exponent $\operatorname{lde}_\chi(M)$ as the minimal $k \ge 0$ with $\chi^k M \in M_3(\mathbb{Z}[\zeta_9])$, every matrix in $U_3(\mathbb{Z}[\zeta_9])$ leaves $\operatorname{lde}_\chi$ invariant, while $3 H_3 = (u_H \chi^3)\,\mathrm{DFT}_3$ fixes $\operatorname{lde}_\chi(H_3) = 3$. Adjoining $T_a = \operatorname{diag}(1, 1, \zeta_9)$ ($T_a^3 = S_3$, $T_3 = (P_{12} T_a P_{12}) T_a^\dagger$) closes all three determinant cosets in $\langle \zeta_9 \rangle / \langle \omega \rangle$.
+\item Bypassing the $-1 \pmod 3$ obstruction, every three-component unit vector $w = v/d \in (\mathbb{Z}[\zeta_9][1/\chi])^3$ with $|v_0|^2 + |v_1|^2 + |v_2|^2 = |d|^2$ defines an exact order-$3$ Householder reflection
+\begin{equation}
+\label{eq:ch13-householder}
+R_v(\omega) = I - (1 - \omega) w w^\dagger,
+\qquad
+\widetilde{R}_v(\omega)^\dagger \widetilde{R}_v(\omega) = |d|^4 I,
+\end{equation}
+realized as $W(X_3 S_3 X_3^\dagger) W^\dagger$ from a zero-$T$ Clifford basis reflection $R_{e_0}(\omega) = X_3 S_3 X_3^\dagger$. Composing $M(\phi, \beta) = R_{e_1}(\omega^2) R_{w(\phi,\beta)}(\omega)$ yields exact diagonal rotations $M(\phi, 0) M(\phi, 2\psi + \pi) = \operatorname{diag}(1, e^{2i\psi}, e^{-2i\psi})$.
+\end{enumerate}
+\end{theorem}
+
+Exact synthesis reduces $\operatorname{lde}_\chi$ monotonically by left-multiplying with single layers $H_3 D$. Across $520/520$ deterministic test words through $\operatorname{lde}_\chi \le 20$, the reducer achieves zero failures and cuts mean $T_3$-count from $9.47$ down to $5.44$. For continuous target gates, six-dimensional LLL lattice reduction in $106$-bit double-double arithmetic locates cyclotomic pairs $(u_1, u_2)$ inside the unit disk with bounded Galois conjugates ($|\sigma_2|, |\sigma_4| < 0.68$), rescales $\xi = \mu^s - |u_1|^2 - |u_2|^2 \in \mathbb{Z}[\alpha]$ by a unit square, and solves $|u_0|^2 = \xi$ via prime factorization and short-vector extraction. Composing diagonal pairs builds arbitrary Cartan gates $R_Z(\theta_1, \theta_2)$, and Givens $\mathrm{SU}(2)^3$ factorization compiles arbitrary non-diagonal $\mathrm{SU}(3)$ gates (Table~\ref{tab:ch13-pu3}). Linear regression confirms strict $O(\log_3(1/\varepsilon))$ scaling across all three families ($R^2 \in [0.987, 0.998]$), cutting arbitrary $\mathrm{SU}(3)$ $T$-count at $\varepsilon = 10^{-6}$ by $191.8\times$ below the analytical single-qubit binary Solovay--Kitaev curve~\cite{dawson2006}.
+
+\begin{table}[tb]
+\centering
+\caption{Verified $\mathbb{Z}[\zeta_9][1/\chi]$ approximate $\mathrm{PU}(3)$ synthesis sweep measuring exact projective Frobenius distance $d_{\mathrm{proj}}(U, V) = \sqrt{1 - |\operatorname{Tr}(U^\dagger V)|/3} < \varepsilon$ alongside analytical single-qubit binary Ross--Selinger ($3\log_2(1/\varepsilon)$) and Solovay--Kitaev references~\cite{pollard2026repo}.}
+\label{tab:ch13-pu3}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$\varepsilon$ & $\log_3(1/\varepsilon)$ & $R_Z(\pi/7)$ $T$ / err & Cartan $T$ / err & Arb. $\mathrm{SU}(3)$ $T$ / err & Bin. RS & Bin. SK \\
+\midrule
+$10^{-2}$ & $4.19$ & $76$ / $3.94{\times}10^{-3}$ & $164$ / $2.52{\times}10^{-3}$ & $640$ / $1.02{\times}10^{-3}$ & $19.9$ & $3{,}682$ \\
+$10^{-3}$ & $6.29$ & $92$ / $3.29{\times}10^{-4}$ & $234$ / $2.67{\times}10^{-4}$ & $864$ / $1.15{\times}10^{-4}$ & $29.9$ & $18{,}413$ \\
+$10^{-4}$ & $8.38$ & $134$ / $3.61{\times}10^{-5}$ & $278$ / $3.24{\times}10^{-5}$ & $1{,}042$ / $2.92{\times}10^{-5}$ & $39.9$ & $57{,}694$ \\
+$10^{-5}$ & $10.48$ & $158$ / $3.27{\times}10^{-6}$ & $348$ / $3.33{\times}10^{-6}$ & $1{,}288$ / $2.94{\times}10^{-6}$ & $49.8$ & $139{,}914$ \\
+$10^{-6}$ & $12.58$ & $190$ / $3.83{\times}10^{-7}$ & $396$ / $3.42{\times}10^{-7}$ & $1{,}504$ / $1.65{\times}10^{-7}$ & $59.8$ & $288{,}542$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Magic Distillation}
+\label{sec:ch13-distillation}
+
+By the Eastin--Knill theorem~\cite{eastin2009}, no single stabilizer code realizes a universal transversal gate set, separating fault-tolerant computation into a magic-state distillation factory feeding high-distance storage blocks. For qutrits, the punctured ternary Golay CSS code $[[11, 1, 5]]_3$~\cite{anwar2012} distills $|M_T\rangle = T_3|+_3\rangle$ directly because sign-normalizing its $[11, 5, 6]_3$ dual parity-check matrix $H_5$ obeys $H_5 H_5^\top = 0 \pmod{3}$ and $H_5 \mathbf{1} = 0 \pmod{3}$, making $\tilde{C}_T^{\otimes 11}$ transversal on $[[11, 1, 5]]_3$. Under single-qutrit dephasing infidelity $p$, its dual weight enumerator $1 + 132 z^6 + 110 z^9$ and logical error enumerator $132 z^5 + 330 z^8 + 24 z^{11}$ yield quintic error suppression $(33/8) p^5$ with exact rational fixed-point factorization proved in Lean~4~\cite{pollard2026repo}:
+\begin{equation}
+\label{eq:ch13-golay}
+2048\bigl((1 - p) P_{\mathrm{err}}(p) - p P_{\mathrm{ok}}(p)\bigr) = p(3p - 2)(3p^2 - 6p + 2)\,Q(p),
+\end{equation}
+where $Q(p) > 0$ on $(0, 1/2)$ by an explicit Bernstein-like expansion. The positive root of $3p^2 - 6p + 2 = 0$ certifies the exact distillation threshold and overhead exponent
+\begin{equation}
+\label{eq:ch13-golay-th}
+p_{\mathrm{th}} = 1 - \frac{1}{\sqrt{3}} \approx 42.26\%,
+\qquad
+\gamma(11, 5) = \frac{\log 11}{\log 5} \approx 1.4899 < \frac{3}{2} < \frac{12}{5} < \frac{\log 15}{\log 3} \approx 2.4650.
+\end{equation}
+At $p = 0.01$, $[[11, 1, 5]]_3$ achieves $89.53\%$ acceptance and output infidelity $4.34 \times 10^{-10}$, beating the binary $[[15, 1, 3]]_2$ Bravyi--Kitaev factory~\cite{bravyi2005} ($p_{\mathrm{th}} = 14.15\%$, output $3.61 \times 10^{-5}$) by $83{,}198\times$. Direct transversal $T_3^\dagger$ also exists on the $26$-qutrit punctured ternary Reed--Muller code $\mathrm{RM}_3(1, 3)^*$~\cite{campbell2012}.
+
+This factory role must remain separated from storage codes. Neither the $12$-qutrit even-line slice $[[12, 1, 4]]_3$ nor the $24$-qutrit bulk code $[[24, 1, 8]]_3$ of Chapter~\ref{ch:holographic-qldpc} supports a transversal third-level gate distilling $|M_T\rangle$. Both serve strictly as high-distance post-selected storage buffers ($8$-Pauli depolarizing suppression $(9/512) p^4$ on $[[12, 1, 4]]_3$ and channel-agnostic weight-$\ge 8$ suppression $\le 8.12 \times 10^{-11}$ on $[[24, 1, 8]]_3$ at $p = 0.01$) fed by distilled $|M_T\rangle$ states from $[[11, 1, 5]]_3$ (Figure~\ref{fig:ch13-clifford-golay}).
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm, every node/.style={font=\small}]
+  \draw[twZincRule, thin] (8.10,-0.55) -- (8.10,4.25);
+
+  % Left panel: Nested Z[zeta_9][1/6] Clifford hierarchy ladder (0.0 .. 7.80)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,4.05) {(a) Native $\Zring$ Clifford hierarchy};
+
+  \draw[twBlue, fill=twBlueTint, rounded corners=2pt, thick] (0.02,0.22) rectangle (7.88,3.62);
+  \node[font=\scriptsize\bfseries, text=twBlue] at (3.95,3.34) {Universal $\mathrm{PU}(3)$ via $R_v(\omega)$ ($O(\log_3(1/\varepsilon))$ $T$-count)};
+
+  \draw[twViolet, fill=twVioletTint, rounded corners=2pt, thick] (0.24,0.38) rectangle (7.66,2.92);
+  \node[font=\scriptsize\bfseries, text=twViolet] at (3.95,2.64) {Level $\mathcal{C}_3$: $T_3, T_a$ ($7$-$T_3$ $\mathrm{CCZ}_3$, $4$-$T_3$ $\mathrm{RCCX}_3$)};
+
+  \draw[twEmerald, fill=twEmeraldTint, rounded corners=2pt, thick] (0.46,0.54) rectangle (7.44,2.22);
+  \node[font=\scriptsize\bfseries, text=twEmerald] at (3.95,1.94) {Level $\mathcal{C}_2$: $H_3, S_3, \mathrm{SUM}_3$ ($|C_1(3)/U(1)|{=}216$)};
+
+  \draw[twZinc, fill=white, rounded corners=2pt, thick] (0.68,0.72) rectangle (7.22,1.52);
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (3.95,1.12) {Level $\mathcal{C}_1$: Weyl--Heisenberg $\langle X_3, Z_3 \rangle = \Delta(27)$};
+
+  \node[font=\scriptsize, text=twZinc] at (3.95,-0.36) {Zero external radicals: $-i/\sqrt{3} = -(2\omega + 1)/3$};
+
+  % Right panel: Distillation curves p_out vs p (8.45 .. 16.20)
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (8.45,4.05) {(b) Magic-state distillation threshold};
+
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (9.45,0.48) -- (15.95,0.48);
+  \draw[-{Stealth[length=4pt]}, twZincInk, thin] (9.45,0.48) -- (9.45,3.55);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.55,3.52) {$\log_{10} p_{\mathrm{out}}$};
+  \node[font=\scriptsize, text=twZincInk] at (12.70,-0.36) {input dephasing infidelity $p$};
+
+  \foreach \pp/\lbl in {0.0/0, 0.1/0.1, 0.2/0.2, 0.3/0.3, 0.4/0.4, 0.5/0.5} {
+    \pgfmathsetmacro{\xx}{9.45 + \pp*12.2}
+    \draw[twZincInk, thin] (\xx,0.48) -- (\xx,0.40);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\xx,0.36) {\lbl};
+  }
+  % y: -10 to 0 mapped to 0.48..3.18 (0.27 per decade)
+  \foreach \yy/\lbl in {-10/-10, -8/-8, -6/-6, -4/-4, -2/-2, 0/0} {
+    \pgfmathsetmacro{\py}{3.18 + \yy*0.27}
+    \draw[twZincInk, thin] (9.45,\py) -- (9.37,\py);
+    \draw[twZincRule, dotted, thin] (9.45,\py) -- (15.75,\py);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (9.33,\py) {\lbl};
+  }
+
+  % Break-even p_out = p
+  \draw[twZinc, dashed, thick]
+    (9.57,2.64) -- (10.06,2.83) -- (11.18,2.95) -- (13.11,3.04) -- (14.61,3.08) -- (15.55,3.10);
+  \node[anchor=south, font=\scriptsize, text=twZinc] at (13.10,3.10) {$p_{\mathrm{out}} = p$};
+
+  % Binary [[15,1,3]]_2
+  \draw[twPink, very thick]
+    (9.57,1.98) -- (10.06,2.57) -- (10.67,2.83) -- (11.18,2.95) -- (11.89,3.04);
+  \fill[twPink] (11.18,2.95) circle (2.3pt);
+  \draw[twPink, densely dotted, thin] (11.18,0.48) -- (11.18,2.95);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (11.28,1.90) {$14.15\%$};
+
+  % Qutrit [[11,1,5]]_3
+  \draw[twViolet, very thick]
+    (9.57,0.65) -- (9.82,1.30) -- (10.18,1.73) -- (10.67,2.06) -- (11.28,2.33) -- (11.89,2.53) -- (13.11,2.85) -- (14.61,3.08) -- (15.31,3.12);
+  \fill[twViolet] (14.61,3.08) circle (2.3pt);
+  \draw[twViolet, densely dotted, thin] (14.61,0.48) -- (14.61,3.08);
+  \node[anchor=east, font=\scriptsize\bfseries, text=twViolet, fill=white, inner sep=1pt] at (14.50,2.24) {$42.26\%$};
+
+  % Legend cleanly in bottom-center open space (well left of x=14.61)
+  \fill[white] (10.55,0.62) rectangle (14.32,1.38);
+  \draw[twZincRule, thin] (10.55,0.62) rectangle (14.32,1.38);
+  \draw[twViolet, very thick] (10.70,1.16) -- (11.15,1.16);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (11.22,1.16) {$[[11,1,5]]_3$ ($\gamma{=}1.49$)};
+  \draw[twPink, very thick] (10.70,0.82) -- (11.15,0.82);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (11.22,0.82) {$[[15,1,3]]_2$ ($\gamma{=}2.47$)};
+\end{tikzpicture}}
+\caption{Ternary Clifford hierarchy and magic-state distillation. (a)~Nested gate tower inside $\Zring$ compiling arbitrary $\mathrm{PU}(3)$ rotations in $O(\log_3(1/\varepsilon))$ $T$-count. (b)~Exact output infidelity $p_{\mathrm{out}}(p)$ separating $[[11,1,5]]_3$ Golay distillation ($p_{\mathrm{th}} = 1 - 1/\sqrt{3} \approx 42.26\%$) from binary $[[15,1,3]]_2$ ($14.15\%$).}
+\label{fig:ch13-clifford-golay}
+\end{figure}
+
+\section{Spectral Transforms}
+\label{sec:ch13-transforms}
+
+Pairing the $\mathbb{Z}[\zeta_9][1/3]$ gate set with the $24$-port geometry of $D_4$ and $\Hcomb$ yields four exact algorithmic primitives that operate directly on ternary registers (summarized quantitatively in Table~\ref{tab:ch13-primitives}).
+
+\paragraph{Twenty-four-port QSVT and QSP.}
+Quantum singular value transformation (QSVT)~\cite{gilyen2019} embeds a matrix inside the top-left corner of a larger unitary so polynomial functions can be applied directly to its singular values, while quantum signal processing (QSP)~\cite{low2017} selects a short sequence of single-ancilla rotation angles to sculpt the desired polynomial filter. On any $24$-regular graph of $N$ vertices with port involution $\mathrm{opp}$, the shift $S|v, p\rangle = |\mathrm{next}(v, p), \mathrm{opp}(p)\rangle$ obeys $S^2 = I$. Conjugating $S$ by $\mathrm{PREP}|0\rangle = (1/\sqrt{24})\sum_{p=0}^{23} |p\rangle$ produces an exact block-encoding of $A/24$ and Chebyshev walk polynomials (formally certified in Lean~4.35.0~\cite{pollard2026repo}):
+\begin{equation}
+\label{eq:ch13-qsvt}
+U_A = (\mathrm{PREP}^\dagger \otimes I_N)\, S\, (\mathrm{PREP} \otimes I_N),
+\qquad
+(\langle 0| \otimes I_N)\,(\Pi U_A)^k\,(|0\rangle \otimes I_N) = T_k(A/24),
+\end{equation}
+with $\Pi = (2|0\rangle\langle 0| - I_{24}) \otimes I_N$. The $24$-port ancilla packs into $3$ qutrits ($27$ states, $11.1\%$ spare) compared with $5$ qubits ($32$ states, $25.0\%$ spare).
+
+\paragraph{Zero-leakage base-$3$ Fourier transforms.}
+On $m$ qutrits ($N = 3^m$), both $(-i) F_3 = -\frac{2\omega + 1}{3}\tilde{F}_3$ and $F_9 = \frac{1}{3}\tilde{F}_9$ sit strictly inside $\mathbb{Z}[\zeta_9][1/3]$, with exact orthogonality $\tilde{F}_3^\dagger \tilde{F}_3 = 3 I_3$ and $\tilde{F}_9^\dagger \tilde{F}_9 = 9 I_9$ proved in Lean~4 (while $m \ge 3$ introduces controlled $3^m$-th root rotations beyond $\mathbb{Z}[\zeta_9]$). Because $3^k$ divides $3^m$ cleanly whereas $3^k$ never divides $2^n$, period finding on powers of three using $\mathrm{QFT}_{27}$ and $\mathrm{QFT}_{81}$ incurs zero spectral leakage, eliminating the Dirichlet leakage of binary $\mathrm{QFT}_{32}$ and $\mathrm{QFT}_{64}$ (while binary continued fractions still recover $r = 3^k$ in $O(1)$ shots inside $\mathrm{BQP}$).
+
+\paragraph{Non-Abelian hidden subgroup sampling.}
+The hidden subgroup problem (HSP) asks to identify an unknown symmetry subgroup of a finite group from oracle evaluations that stay constant on its cosets, generalizing Shor's factoring algorithm. Both the extraspecial Pauli group $\Delta(27) = \langle X_3, Z_3 \rangle$ ($9 \cdot 1^2 + 2 \cdot 3^2 = 27$) and the binary tetrahedral group $2T = \mathrm{SL}(2, 3)$ ($3 \cdot 1^2 + 3 \cdot 2^2 + 1 \cdot 3^2 = 24$) act natively on qutrit Paulis and $D_4$ roots. Lean~4 proves that trace conjugacy invariance blinds weak Fourier sampling across every conjugate subgroup class ($\mathrm{TV} = 0$). Applying the Pretty-Good Measurement (PGM), a canonical square-root measurement that nearly maximizes discrimination among non-orthogonal coset states, lifts recovery sharply across all non-normal classes (including the $12$ non-normal $C_3$ subgroups of $\Delta(27)$, which span the four mutually unbiased bases (MUBs) of $\mathbb{C}^3$, frames so completely misaligned that a definite outcome in one gives uniform outcomes in every other).
+
+\begin{table}[tb]
+\centering
+\caption{Verified numerical accuracy and discrimination benchmarks for native $24$-port and ternary spectral primitives~\cite{pollard2026repo}.}
+\label{tab:ch13-primitives}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Primitive & Substrate / Group & Verified quantitative outcome \\
+\midrule
+$24$-port QSVT block-encoding & $T^4_{D_4}(4)$ ($N{=}128$), $M_{640}$ ($\Delta{=}0.50$) & Encoding err $\le 3.35{\times}10^{-16}$, deg-$20$ $e^{-i(A/24)t}$ err $1.45{\times}10^{-15}$ \\
+QSP filter \& linear solver & Single-ancilla QSP on $A/24$ & Phase synth.\ err $6.35{\times}10^{-11}$, inversion err $2.57{\times}10^{-12}$, unit Dolph--Chebyshev \\
+Base-$3$ $\mathrm{QFT}_{27}$, $\mathrm{QFT}_{81}$ & $r = 3, 9$ periodic states & $0.00\%$ spectral leakage ($< 10^{-15}$) vs.\ $19.63\%$/$22.78\%$ on $\mathrm{QFT}_{32}$/$\mathrm{QFT}_{64}$ \\
+Strong PGM HSP ($\Delta(27)$) & $C_3$ class / all $12$ non-normal $C_3$ & Weak $\mathrm{TV}{=}0$, strong PGM $7/9 \to 25/27$ ($0.9259$) and $1/4 \to 0.6327$ \\
+Strong PGM HSP ($2T$) & Conjugate $C_3$ ($\cos^2{=}1/9$ in $3\mathrm{D}$) & Weak $\mathrm{TV}{=}0$, strong PGM $9/16 \to 0.8508$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Hyperbolic ternary bucket-brigade qRAM.}
+Quantum random-access memory (qRAM) uses a branching router tree to retrieve classical data in coherent superposition across all queried addresses. Because each ideal $24$-cell dock sends $18$ facets downward into the cusp, a depth-$D$ full ternary routing tree ($N = 3^D$ leaves, $R(D) = (3^D - 1)/2$ routers) embeds with multiplicity $18^D / 3^D = 6^D$. Each router stores $\{|W\rangle, |0\rangle, |1\rangle, |2\rangle\}$ in $2$ logical qutrits and routes a superposition query in $T(D) = 2D + 1$ steps. Under independent branch faults with router survival $r = (1 - p)^{2D+1}$~\cite{hann2021}, query fidelity obeys $q_{D+1}(r) = (r/3) q_D(r) + (2r/3) r^{2D}$, yielding the Lean-certified polylogarithmic bound
+\begin{equation}
+\label{eq:ch13-qram}
+1 - q_D\bigl((1 - p)^{2D+1}\bigr) \le 2D(2D + 1) p = O\bigl(p \log_3^2 N\bigr),
+\end{equation}
+and $1 - F_{\mathrm{coh}} \le 4D(2D + 1)p$ for coherent phase errors. At $p = 10^{-4}$ and $D = 8$ ($N = 6{,}561$), bucket-brigade infidelity stays below $0.03$ while naive fanout exceeds $0.99$ (with total stored hardware remaining $O(N)$).
+
+\section{Applications}
+\label{sec:ch13-applications}
+
+Inside standard quantum complexity limits, native ternary registers and $D_4$/$\Hcomb$ geometry deliver measurable operational reductions across five concrete workloads (Table~\ref{tab:ch13-apps}).
+
+\begin{table}[tb]
+\centering
+\caption{Native qutrit and $D_4$/$\Hcomb$ quantum algorithm benchmarks inside $\mathrm{BQP}$~\cite{pollard2026repo}.}
+\label{tab:ch13-apps}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Workload & Structural source & Verified quantitative separation \\
+\midrule
+Max-$3$-Cut QAOA & Native $3^n$ basis, $0$ penalty & $K_{2,2,2}$ ($p{=}3$): $r = 0.9437$ ($0\%$ leak, $24$ $\mathrm{SUM}_3$) vs.\ binary $0.7631$ ($6.2\%$ leak, $84$ CNOTs) \\
+$4\mathrm{D}$ Wave PDE & $D_4$ spherical $5$-design & $O(a^4)$ vs.\ $\mathbb{Z}^4$ $O(a^2)$: $78\times$ ($10^{-2}$), $9{,}839\times$ ($10^{-3}$), $194{,}377\times$ ($10^{-4}$) $5\mathrm{D}$ savings \\
+Spatial Search & $M_{640}$ ($\Delta{=}0.50$) and $D_4$ & $p_{\mathrm{peak}} = 0.4718$, $T_* = 1.107\sqrt{N}$ on $M_{640}$ ($0.491$ on $D_4$) vs.\ $0.222$ on $2\mathrm{D}$ $\mathbb{Z}^2$ \\
+Classical Shadows & $\mathrm{PG}(1,3)$ $2$-design $C_1(3)$ & $\mathbb{E}[\hat{O}^2] \le 4\operatorname{Tr}(O_0^2)$, exact $2$- vs.\ $3$-design split ($16.0$ vs.\ $11.2$ on $|0\rangle\langle 0|$) \\
+Color Registers & Native $3$-level $\Delta(27)$ & $n{=}12$: $31.57\times$ smaller space than $4^{12}$ padding, $0\%$ vs.\ $27.18\%$ baryon leakage at $p{=}0.05$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Max-$3$-Cut QAOA and $D_4$ split-step PDEs.}
+The Quantum Approximate Optimization Algorithm (QAOA) alternates a problem cost layer and a state-mixing layer to steer a quantum register toward low-cost combinatorial colorings. Mapping each vertex of a graph $G = (V, E)$ to one qutrit puts every $3$-coloring in bijection with the computational basis of $\mathbb{C}^{3^n}$ using the two-body cost Hamiltonian
+\begin{equation}
+\label{eq:ch13-qaoa}
+H_C = \sum_{(u,v)\in E} \left[\frac{2}{3}\,I - \frac{1}{3}\bigl(Z_u Z_v^\dagger + Z_u^\dagger Z_v\bigr)\right]
+\end{equation}
+and zero penalty terms, eliminating the $(4/3)^n$ wasted-state blowup and $6|E| + 2|V|$ CNOT overhead of two-qubit encodings. On $4\mathrm{D}$ wave PDEs, the $24$ unit roots of $D_4$ form a spherical $5$-design ($\sum (u_r \cdot k)^2 = 6|k|^2$, $\sum (u_r \cdot k)^4 = 3|k|^4$), so tuning the Courant step to $\tau_{D_4} = a/\sqrt{2}$ cancels $O(a^2)$ dispersion error isotropically on $S^3$ down to $(1/5760)(a|k|)^4$. Charging $1$-hop $D_4$ for both its $2\times$ packing density and $3\times$ stencil degree still yields an $O(\varepsilon^{-5/4})$ $5\mathrm{D}$ spacetime stencil reduction over $1$-hop $\mathbb{Z}^4$ (noting that $2$-hop $17$-point $\mathbb{Z}^4$ stencils also reach $O(a^4)$ at higher routing cost).
+
+\paragraph{Spatial search and classical shadows.}
+Coined Grover spatial search on $M_{640}$ ($N = 640$, $\Delta = 0.50$) matches flat $4\mathrm{D}$ $D_4$ tori ($p_{\mathrm{peak}} = 0.4908$, $T_* = 1.149\sqrt{N}$ at $N = 512$) and avoids the $O(1/\log N)$ success depression seen on $2\mathrm{D}$ $\mathbb{Z}^2$ (Table~\ref{tab:ch13-apps}). Hyperbolic curvature is not needed for $O(\sqrt{N})$ search because any lattice of dimension $d \ge 4$ reaches $O(\sqrt{N})$, and every trajectory obeys the Bennett--Bernstein--Brassard--Vazirani (BBBV) query lower bound~\cite{bennett1997bbbv} showing that no quantum search can find an unmarked item in fewer than $\Omega(\sqrt{N})$ oracle calls ($T_* \ge 1.409 (\pi/4)\sqrt{N}$, zero violations).
+
+For classical shadow tomography~\cite{huang2020}, the $12$ cleared-denominator $\mathrm{PG}(1, 3)$ MUB vectors satisfy exact projective $2$-design twirling and yield the shadow inverse channel
+\begin{equation}
+\label{eq:ch13-shadow}
+\sum_{b, a} \bigl|v_a^{(b)}\bigr\rangle\bigl\langle v_a^{(b)}\bigr|^{\otimes 2} = 9\bigl(I + \mathrm{SWAP}\bigr),
+\qquad
+\mathcal{M}^{-1}(X) = 4X - \operatorname{Tr}(X)I,
+\end{equation}
+with variance ceiling $\mathbb{E}[\hat{O}^2] \le 4\operatorname{Tr}(O_0^2)$, strictly separating $C_1(3)$ from the binary $3$-design $C_1(2)$. Likewise, $O(\log_3 N)$-depth isometric ternary tree tensor networks avoid the $O(2.93^{-N})$ barren plateau of deep $O(N)$ brickwork ($5.25 \times 10^{-2}$ variance at $N = 81$), though matched shallow $O(\log N)$ $1\mathrm{D}$ brickwork controls ($3.24 \times 10^{-1}$) prove that logarithmic causal-cone depth rather than curvature alone drives local trainability.
+
+\paragraph{Native qutrit color registers.}
+Encoding $n$ three-state quark color indices directly into $n$ qutrits matches the $\Delta(27) = \langle Z_3, X_3 \rangle < \mathrm{SU}(3)$ Weyl--Heisenberg subgroup natively with $0\%$ unphysical states, avoiding both the $(4/3)^n$ Hilbert bloat ($31.57\times$ at $n = 12$) and the operator-entangling single-site shift ($2\sqrt{3}$ entanglement norm) of naive $2$-qubit padding. Under $10$-step depolarizing evolution of the $3$-quark baryon singlet $|B\rangle = (1/\sqrt{6})\sum \varepsilon_{abc}|a, b, c\rangle$ at $p = 0.05$, native qutrits keep unphysical leakage identically zero while $2$-qubit padding leaks $27.18\%$ into unphysical $|11\rangle$ states. Replacing continuous $\mathrm{SU}(3)$ by finite $\Delta(27)$ still meets a first-order bulk freezing transition near $\beta_f \approx 1$--$2$~\cite{bhanot1981,alexandru2019}, so this advantage applies specifically to color-register encoding rather than continuum $\mathrm{SU}(3)$ Yang--Mills dynamics.
+
+\scopecard{BQP and Fault-Tolerant Overhead Scope}{Every finite-degree automaton on $\Hcomb$ or $D_4$ simulates $T$ steps on $N$ sites in $24 N T$ local gates inside $\mathrm{BQP}$ and respects the BBBV $\Omega(\sqrt{N})$ oracle lower bound without exception. Moreover, phenomenological fault-tolerant spacetime volume estimates comparing $[[11,1,5]]_3$ against binary surface codes ($51.7\times$ to $1{,}464\times$ at $p_3 = p_2$ with break-even physical error ratios $p_3/p_2 \in [4.13, 6.97]$ under $p_{\mathrm{th},3} = 0.008$) assume single-shot thresholds substantially higher than current circuit-level decoders achieve. Achieving practical qutrit fault tolerance requires turning next to the stabilizer codes, holographic towers, and compact four-dimensional qLDPC manifolds of Chapter~\ref{ch:holographic-qldpc}.}

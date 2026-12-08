@@ -1,0 +1,372 @@
+\chapter{Ballistic Scattering}
+\label{ch:integrable-excision}
+
+Chapter~\ref{ch:ring-and-beat} fixed the bare beat $U$ without free parameters. Running $U$ on the curved honeycomb $\Hcomb$ splits its dynamics cleanly into two opposite regimes. Along any single straight geodesic line, distinct-role same-tone excitations decouple from the other eleven lines, obey Yang's rational $R$-matrix, and bind exact infinite-support $\ell^2$ composites over Eisenstein localizations. Across the full four-dimensional honeycomb, by contrast, hyperbolic convexity forces every finite-support packet to leak at least $1/4$ of its frontier norm outward on every beat, and the spectral gap $\lambda_{\mathrm{gap}} > 1/2$ dissolves flat-$D_4$'s isotropic pair pole into a finite-width Feshbach resonance.
+
+\intuitionbox{Why Hyperbolic Frontiers Flush Finite Clusters Outward}{At the outermost occupied dock of a wave on a flat grid, inward and outward directions balance symmetrically, allowing local interference to bounce amplitude inward forever. On curved $\Hcomb$, negative curvature bends every antipodal through-line outward at the frontier: out of $24$ facets on any maximal-height dock, at most $3$ lead back into occupied territory and at least $21$ open onto untouched space. Regardless of how many excitations crowd that frontier, a quarter or more of their weight spills forward every beat. Only infinite-tail waves riding one straight line can bind permanently.}
+
+\section{Geodesic Scattering}
+\label{sec:geodesic-scattering}
+
+\intuitionbox{Collision Order Independence Versus Opposite-Sign Chaos}{Watch three particles glide toward one another along a single straight line. When all three carry the same tone, the final outcome is identical whether the left pair collides first or the right pair collides first, a strict algebraic factorization known as the Yang--Baxter equation that makes collinear same-tone physics exactly solvable. The moment an opposite tone borders a like-tone pair, collision order changes the final state, breaking factorization and turning the multi-particle spectrum chaotic.}
+
+Place excitations on one straight antipodal geodesic line $\ell$ of $\Hcomb$. A lone excitation ($k = 1$) evolves under the full coin $C = C_{1/2}^2$ from Equation~\eqref{eq:half-and-full-coin} followed by the $1\mathrm{D}$ stream. Representing a plane wave of momentum $p \in (-\pi, \pi]$ by $a = e^{ip}$ and $\mu = e^{iW}$ gives the exact $1\mathrm{D}$ dispersion, eigenmode, and spinor:
+\begin{gather}
+2\mu^2 - (a + a^{-1})\mu + 2 = 0,
+\qquad
+\cos W = \frac{\cos p}{2},
+\qquad
+E_1^\pm(p) = \frac{\pi}{3} \pm \arccos\!\left(\frac{\cos p}{2}\right), \label{eq:line-dispersion} \\
+\lambda = \zeta_6 \mu,
+\qquad
+v(p) = (C_{01},\; \lambda a - C_{00})^\top. \label{eq:line-spinor}
+\end{gather}
+With $\sqrt{3} = -i(2\omega + 1)$, the corresponding scattering rapidity reads
+\begin{equation}
+\theta(p)
+= \frac{\frac{1}{2}\cos p + \sin W / \sqrt{3}}{\sin p}
+= \frac{\omega(a + a^{-1}) + 2\mu}{\sqrt{3}\,(a - a^{-1})}.
+\label{eq:rapidity}
+\end{equation}
+On head-on contact inside one dock, each half-coin imparts $\det C_{1/2} = \zeta_6$, giving the one-step contact blocks
+\begin{equation}
+2 L_{\mathrm{meet}} = 2(C_{1/2} M_{\mathrm{meet}} C_{1/2})
+= \omega \begin{pmatrix} 1 + \omega & \omega - 1 \\ \omega - 1 & 1 + \omega \end{pmatrix},
+\qquad
+L_K = -\omega \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}.
+\label{eq:contact-blocks}
+\end{equation}
+Accounting for left-right order reversal across streaming (with $\Pi$ swapping the two particles) yields the line-order contact operators for like-tone distinct-role pairs, opposite-tone pairs, and spectator-collinear identical pairs:
+\begin{equation}
+T = \Pi L_{\mathrm{meet}} = -\frac{i\sqrt{3}}{2}\,I - \frac{1}{2}\,\Pi,
+\qquad
+T_K = -\omega I,
+\qquad
+T_{\mathrm{id}} = \omega^2 I.
+\label{eq:line-order-contact}
+\end{equation}
+Writing $E = \lambda_1\lambda_2$ and $y = a_2/a_1$, exact contact matching reads
+\begin{equation}
+\bigl(v_{2,0} v_{1,1} T - E y^{-1} v_{1,0} v_{2,1}\bigr)\,S
+= E y\, v_{1,1} v_{2,0} - v_{1,0} v_{2,1} T.
+\label{eq:contact-matching}
+\end{equation}
+For three collinear particles with rapidity gaps $x = \theta_a - \theta_b$ and $y = \theta_b - \theta_c$, let $\check{R} = \Pi R$ and form the two three-body braid orders
+\begin{equation}
+\mathcal{B}_1(x, y) = \check{R}_0(y)\check{R}_1(x + y)\check{R}_0(x),
+\qquad
+\mathcal{B}_2(x, y) = \check{R}_1(x)\check{R}_0(x + y)\check{R}_1(y),
+\label{eq:braid-orders}
+\end{equation}
+which, cleared of $(x + i)(y + i)(x + y + i)$, act on adjacent letters by $(u\Pi - i I)$ for like tones and $-(u + i)I$ for opposite tones.
+
+\begin{theorem}[Integrable Like-Tone Yang $R$-Matrix and Mixed-Tone Braid Defect]
+\label{thm:yang-and-defect}
+Over any commutative ring holding $\omega$ ($\omega^2 + \omega + 1 = 0$), $i$ ($i^2 = -1$), and $1/2$, let $(a_j, \mu_j)$ obey the bare $1\mathrm{D}$ dispersion and set $w = \theta(p_1) - \theta(p_2)$.
+\begin{enumerate}
+\item For like-tone, distinct-role particles, contact matching solves uniquely (in cleared polynomial form and wherever invertible over $\mathbb{C}$) to Yang's rational $R$-matrix~\cite{yang1967, baxter1982}:
+\begin{equation}
+\Pi S = R(\theta_1 - \theta_2) = \frac{w I - i \Pi}{w + i}.
+\label{eq:yang-rmatrix}
+\end{equation}
+Opposite-tone pairs reflect totally ($S = -1$), and spectator-frozen identical pairs obey $S = (w - i)/(w + i)$.
+\item On three-letter tone words $(p, q, r)$, $\mathcal{B}_1(x,y) f = \mathcal{B}_2(x,y) f$ identically whenever all three tones match or an opposite tone sits centered as $(p, r, q)$.
+\item Whenever a like-tone pair $(p, q)$ borders an opposite tone $r$, the cleared braid orders differ by
+\begin{equation}
+\bigl(\mathcal{B}_1(x, y) f - \mathcal{B}_2(x, y) f\bigr)(p, q, r)
+= -x y (x + y)\,\bigl(f(p, q, r) + f(q, p, r)\bigr),
+\label{eq:ybe-defect}
+\end{equation}
+with opposite sign on $(r, p, q)$, vanishing over an integral domain only at coincident rapidities or on the antisymmetric like-pair subspace.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Substituting $v(p)$ and Equation~\eqref{eq:rapidity} into contact matching cancels all square roots into polynomial identities verified in Lean~4.35.0, and direct expansion of $\mathcal{B}_1 - \mathcal{B}_2$ gives~(2) and~(3)~\cite{pollard2026repo}.
+\end{proof}
+
+Pure-tone collinear scattering is thus strictly Yang--Baxter integrable~\cite{yang1967, baxter1972}, whereas mixing opposite tones breaks factorization via~\eqref{eq:ybe-defect} and drives mixed-tone finite-ring Floquet spectra to Circular Orthogonal Ensemble level repulsion ($\langle r \rangle = 0.5164$ across $336$ gaps at $L = 5$, close to COE $0.5307$ against Poisson $0.3863$).
+
+\section{Hyperbolic Convexity}
+\label{sec:hyperbolic-convexity}
+
+Across the four-dimensional honeycomb, dock centers $g c_0$ lie on the upper hyperboloid of $\mathbb{R}^{4,1}$ with doubled Gram matrix $2B$ over $\mathbb{Z}[\sqrt{2}]$ ($2B(c_0, c_0) = -2$, $(2B)c_0 = -2 e_4$, transport $k_a = F_{n_a} Z$). The doubled Lorentz height $H_2(g) = -2 B(g c_0, c_0) = 2(g c_0)_4$ obeys $H_2(I_5) = 2$ and $H_2(k_a) = 6$.
+
+\begin{theorem}[Hyperbolic Convexity and Frontier Degree Bound]
+\label{thm:hyperbolic-convexity}
+Let $g \in \mathrm{Mat}_5(\mathbb{Z}[\sqrt{2}])$ and let $w$ be any finite word in $\{k_a\}_{a=0}^{23}$~\cite{coxeter1956, davis2008racg}.
+\begin{enumerate}
+\item Across all $24$ facets, $n_a + n_{-a} = 2 c_0$, $k_a c_0 + k_{-a} c_0 = 6 c_0$, and by linearity
+\begin{equation}
+H_2(g k_a) + H_2(g k_{-a}) = 6\, H_2(g).
+\label{eq:midpoint-convexity}
+\end{equation}
+\item Every $k_a$ preserves the $\mathbb{Z}_2$-grading placing coordinates $\{0, 1, 4\}$ in $\mathbb{Z}$ and $\{2, 3\}$ in $\mathbb{Z}\sqrt{2}$, forcing $H_2(w) \in 2\mathbb{Z}$. On the spacelike slice $v = (a_0, a_1, b_2\sqrt{2}, b_3\sqrt{2}, 0)^\top$, Cholesky positivity
+\begin{equation}
+6\,\bigl(2 B(v, v)\bigr)
+= 3(2 a_0 - a_1)^2 + (3 a_1 - 4 b_2)^2 + 2(2 b_2 - 3 b_3)^2 + 6 b_3^2 \ge 0
+\label{eq:cholesky-positivity}
+\end{equation}
+certifies $(w c_0)_4 \ge 1$ and $H_2(w) \ge 2$ on every finite word.
+\item For every unit direction $u \in S^3$, the strict inward facet set $S_{\mathrm{in}}(u) = \{a : \mathbf{r}_a \cdot u > 1\}$ is a clique in $\Gamma_{24}$, which has zero $4$-cliques. Hence every maximal-height frontier dock has at most $3$ inward facets and at least $21$ outward facets.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(1) and~(2) verify directly over all $24$ generators $k_a$ in Lean~4.35.0. For~(3), $\mathbf{r}_a \cdot u > 1$ and $\mathbf{r}_b \cdot u > 1$ imply $\|\mathbf{r}_a - \mathbf{r}_b\|^2 < 4$, forcing $\mathbf{r}_a \cdot \mathbf{r}_b = 1$, and exhaustive search over $\Phi(D_4)$ confirms zero $4$-cliques in $\Gamma_{24}$~\cite{pollard2026repo}.
+\end{proof}
+
+\section{Compacton Obstruction}
+\label{sec:compacton-obstruction}
+
+Set $M(t) = \max_g H_2(g)$ over occupied docks of a finite-support state $|\psi(t)\rangle \neq |V_1\rangle$. Whenever $M(t) \ge M(t-1) > 0$, fix a frontier dock $g$ with $H_2(g) = M(t)$ and let $A_* = \{a : H_2(g k_{-a}) \le M(t-1)\}$ be its arrival slots. Equation~\eqref{eq:midpoint-convexity} sends every opposite slot strictly outward:
+\begin{equation}
+H_2(g k_a) = 6 M(t) - H_2(g k_{-a}) \ge 6 M(t) - M(t-1) \ge 5 M(t) > M(t).
+\label{eq:five-leap}
+\end{equation}
+Thus $A_* \cap (-A_*) = \emptyset$, forcing zero full lines ($N_{\mathrm{full}} = 0$) at $g$. Because $C_{1/2}$ preserves per-line occupancy, $K = M_{\mathrm{pair}}(\zeta_{18}) = M_{\mathrm{meet}} = I$ on $g$, $\Phi_{\mathrm{odd}}$ acts by unit scalars $\zeta_6^n$, and $C^{\otimes m}$ maps distinct $A_*$-configurations to orthogonal supports with zero cross-dock cancellation since $S$ is bijective.
+
+\begin{theorem}[All-$k$ All-$T$ Compacton No-Go and Sharp $1/36$ Cavity Threshold]
+\label{thm:compacton-nogo}
+Let $a_0 = a_1 = 1$, $a_{n+2} = 6 a_{n+1} - a_n$ ($1, 1, 5, 29, 169, 985, \dots$) be the Pell--Chebyshev sequence ($a_{n+1} \ge 5^n$, Cassini invariant $a_{n+1}^2 + a_n^2 + 4 = 6 a_{n+1} a_n$).
+\begin{enumerate}
+\item On any antipodal-free arrival set $A$ ($A \cap (-A) = \emptyset$), every $m$-line configuration ($m \ge 1$) leaks exact outward probability
+\begin{equation}
+P_{\mathrm{out}}(m) = 1 - \left(\frac{3}{4}\right)^m \ge \frac{1}{4}
+\qquad
+\left(P_{\mathrm{out}}(1,\dots,4) = \frac{1}{4},\; \frac{7}{16},\; \frac{37}{64},\; \frac{175}{256}\right).
+\label{eq:pout-leakage}
+\end{equation}
+\item Every nontrivial finite-support bare-$U$ trajectory reaches a turnaround $t_0$ after which $M(t+1) \ge 6 M(t) - M(t-1)$ and $M(t_0 + n) \ge M(t_0)\,a_n \ge 5^{n-1} M(t_0)$, forbidding any finite-support periodic eigenstate $U^T |\psi\rangle = \lambda |\psi\rangle$ for all $k \ge 1$ and all $T \ge 1$.
+\item Across the $5$-parameter $\WFfour^+$ Bose--Mesner family of $24 \times 24$ isotropic unitary coins ($1 + 4 + 9 + 8 + 2 = 24$), the $3$-clique leakage bound excludes finite-support eigenstates across $100\%$ of $S^1$ whenever transmission satisfies $|c_t|^2 > 1/36$ (bare $U$ has $|c_t|^2 = 1/4$). At the exact boundary $|c_t|^2 = 1/36$ (and $1/144$), rational unitary coins saturate Cauchy--Schwarz and admit exact finite-support $Q_3$-cavity (and $C_4$) breathers on infinite $\Hcomb$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(1) and~(2) follow from Equation~\eqref{eq:five-leap}, Gram orthogonality of $C^{\otimes m}$, and induction on $a_n$. Part~(3) constructs the five $\WFfour^+$ association-scheme idempotents in Lean~4.35.0, bounds $3$-clique exterior leakage below by $\min(1 - |c_r + 2 c_{120}|^2, 1 - |c_r - c_{120}|^2)\|v\|^2$, and pairs $|c_r + 2 c_{120}| = 1 \Rightarrow |c_t|^2 \le 1/36$ with explicit infinite-honeycomb rational breathers~\cite{pollard2026repo}.
+\end{proof}
+
+Alongside Theorem~\ref{thm:compacton-nogo}, Klein ping-pong freeness of $F_4 = \mathbb{Z}^{*4} \le O^+(4,1; \mathbb{Z}[\sqrt{2}])$ excises $97.24\%$ of $S^1$ via free projections (formally certified in Lean~4.35.0), while symplectic form preservation and parabolic Jordan growth exclude single-particle $\ell^2(\mathbb{Z})$ eigenstates across $100\%$ of $S^1$.
+
+\section{Collinear Bound States}
+\label{sec:collinear-bound-states}
+
+\intuitionbox{How Infinite Tails Evade the Compacton Wall}{Theorem~\ref{thm:compacton-nogo} rules out strictly finite clumps because every finite patch has an outermost frontier dock where $M(t)$ spills weight outward. A bound composite riding one straight geodesic line avoids that trap by carrying an exponentially decaying infinite tail along the line, leaving no outermost frontier dock to flush. Below we measure how tightly each composite binds using its \emph{inverse participation ratio} ($\mathrm{IPR} = \sum_x p(x)^2$, near $1$ for a tight clump and near $0$ for a spread-out wave), and encounter a four-body \emph{bound state in the continuum} ($\mathrm{BIC}$): an exact normalizable composite whose quasienergy sits directly inside the continuum band of free waves rather than in an empty gap.}
+
+Infinite-support $\ell^2$ bound states survive in bare $U$ along any single straight geodesic line whenever $k \le 9$ same-tone excitations carry pairwise-distinct roles from $\{0, \dots, 8\}$~\cite{ahlbrecht2012}. Distinct roles switch $M_{\mathrm{pair}}(\zeta_{18})$ and $\Phi_{\mathrm{odd}}$ identically to $I$, confining motion to one line where $M_{\mathrm{meet}}$ binds exact Eisenstein eigenstates at $P = 0$ (coexisting with Theorem~\ref{thm:compacton-nogo} by delocalizing center of mass). In effective contact phase $\mu_0^{\mathrm{eff}} = \sigma\lambda_{\mathrm{coll}}/\omega$, symmetric $L_{\mathrm{meet}}$ yields $\mu_0^{\mathrm{eff}} = \omega$ and binds, whereas antisymmetric $L_{\mathrm{meet}}$ and both $L_K$ channels give $\mu_0^{\mathrm{eff}} = -1$ and bind nothing.
+
+\begin{theorem}[Exact Infinite-Support Collinear Bound States]
+\label{thm:collinear-bound-states}
+At $P = 0$ on one straight geodesic line of $\Hcomb$, bare $U$ admits exact symmetric-role $\ell^2$ eigenstates over localized Eisenstein rings (full probabilities and $\mathrm{IPR}$ values in Table~\ref{tab:collinear-tower}).
+\begin{enumerate}
+\item \emph{Doublon ($k = 2$, $\mathbb{Z}[\omega][1/13]$).} $U_2(0)$ admits an exact $\ell^2$ eigenstate with eigenvalue $\lambda_2 = (7 + 15\omega)/13$ ($|7 + 15\omega|^2 = 169$), contact amplitude $a_0 = 13$ on $|0, +-\rangle + |0, -+\rangle$, and bulk spinors $v(+m) = 13^{1-m} u$ ($v(-m)_{s_1 s_2} = v(+m)_{s_2 s_1}$, $m \ge 1$) where
+\begin{equation}
+u = \bigl(3 + 4\omega,\; -7 + 8\omega,\; 1,\; 3 + 4\omega\bigr),
+\qquad
+\|u\|^2 = 196.
+\label{eq:doublon-spinor}
+\end{equation}
+The state carries contact probability $p(0) = 6/13$, even-step geometric decay $1/169$, nearest single-side weight $588/2{,}197$ on $m = +1$ (equally on $m = -1$, for combined nearest-shell weight $1{,}176/2{,}197$), and site-level $\mathrm{IPR}_2 = 5{,}118/14{,}365$ (spin-resolved $3/7$).
+\item \emph{Trion ($k = 3$, $\mathbb{Z}[\omega][1/7]$).} On $\mathrm{Sym}^3$, $U_3(0)$ admits an exact $\ell^2$ eigenstate with $\lambda_3 = -(8 + 3\omega)/7$ and flip ratio $r = (-3 - 2\omega)/7$ ($|r|^2 = 1/7$), strictly separated below both $\omega\lambda_2 = (-15 - 8\omega)/13$ ($|\lambda_3 - \omega\lambda_2|^2 = 3/91$) and the $3$-free edge $-11/16$:
+\begin{equation}
+-1 < \operatorname{Re}(\lambda_3) = -\frac{13}{14}
+< -\frac{17}{20}
+< \operatorname{Re}(\omega\lambda_2) = -\frac{11}{13}
+< -\frac{11}{16} < 0.
+\label{eq:trion-gap}
+\end{equation}
+\item \emph{Tetron ($k = 4$, $\mathbb{Z}[\omega][1/7]$) and Bethe tower.} On $\mathrm{Sym}^4$, the four-body bound state in the continuum ($\mathrm{BIC}$) satisfies all five infinite-line contact regimes with $\lambda_4 = (16 - 39\omega)/49 = \overline{\lambda}_3^2$. For every $k \ge 1$ and $P \in \mathbb{R}$, the universal $k$-string dispersion obeys
+\begin{equation}
+\alpha_k \Lambda^2 - 2\cos(P)\,\Lambda + \overline{\alpha}_k = 0,
+\qquad
+\alpha_k = (1 + i k\sqrt{3})\,\omega^{-k},
+\qquad
+|\alpha_k|^2 = 1 + 3k^2.
+\label{eq:allk-secular}
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+All infinite-line stencils for $k = 2, 3, 4$, rational IPR sums, Equation~\eqref{eq:trion-gap}, and the all-$k$ M\"obius telescoping proof of~\eqref{eq:allk-secular} are formally verified in Lean~4.35.0~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:collinear-tower} collects the exact ring, contact weights, inverse participation ratios, and maximal group speeds for the first five species. Because any straight geodesic of $\Hcomb$ meets the flat $D = 0$ horosphere on only two adjacent docks, these composites remain strictly one-dimensional bulk fibers rather than three-dimensional husk particles.
+
+\begin{table}[tb]
+\centering
+\caption{Exact $P = 0$ collinear $\mathrm{Sym}^k$ bound-state tower on one straight geodesic line of $\Hcomb$~\cite{pollard2026repo}.}
+\label{tab:collinear-tower}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}llll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Species ($k$) & Eigenvalue $\lambda_k$ & Ring & Contact / $\mathrm{IPR}$ & Shell weights, maximal speed, and status \\
+\midrule
+Lone ($k = 1$) & $1$ ($E_{1,-} = 0$) & $\mathbb{Z}[\omega][1/2]$ & n/a & $v_{1,\max} = 1/2$, analytic \\
+Doublon ($k = 2$) & $(7 + 15\omega)/13$ & $\mathbb{Z}[\omega][1/13]$ & $6/13$ / $5{,}118/14{,}365$ (site) & Single-side $m = \pm 1$: $588/2{,}197$ (sum $1{,}176/2{,}197$), $v_{2,\max} = 1/\sqrt{13}$, Lean~4 \\
+Trion ($k = 3$) & $-(8 + 3\omega)/7$ & $\mathbb{Z}[\omega][1/7]$ & $6/7$ / $9/32$ (spin) & Top cluster $18/49$, $v_{3,\max} = 1/\sqrt{28}$, Lean~4 \\
+Tetron ($k = 4$) & $(16 - 39\omega)/49$ & $\mathbb{Z}[\omega][1/7]$ & $24/25$ / $3{,}888/24{,}025$ (spin) & Two-pair $324/1{,}225$, middle pair $24/49$, $v_{4,\max} = 1/7$, Lean~4 $\mathrm{BIC}$ \\
+Penton ($k = 5$) & $(16 + 21\omega)/19$ & $\mathbb{Z}[\omega][1/133]$ & Bethe $5$-string & $v_{5,\max} = 1/\sqrt{76}$, algebraic $\lambda_5$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Spectral Excision}
+\label{sec:spectral-excision}
+
+\intuitionbox{Opening the Walls of an Echo Chamber}{On a flat $D_4$ lattice, waves spread slowly enough that a colliding identical pair traps itself in a permanent standing hum (an isolated bound-state pole whose spectral density spikes to infinity). On curved $\Hcomb$, the exponentially widening bulk opens the walls of the echo chamber so no standing wave can lock permanently. The flat-space pole dissolves into a fading \emph{Feshbach resonance} hum lasting roughly $11$ to $13$ beats, parked right beside a sharp \emph{Fano antiresonance} dip where competing decay paths cancel each other to zero.}
+
+When two identical excitations (same tone, same role) collide on a sole dock, $M_{\mathrm{pair}}(\zeta_{18}) = I_{12} + V_{\mathrm{pair}}$ ($V_{\mathrm{pair}} = (\zeta_{18} - 1) P_s$, $P_s = J_{12}/12$) couples all $12$ lines. On flat $D_4$, this rank-$1$ gate pulls a discrete $Q = 0$ or $Q = \pm 2$ bound band out of the continuum at $E_{\mathrm{flat}}(0) = 1.770647\text{ rad}$ (dissolving at $q_c = 0.244134\pi$). On curved $\Hcomb$, the spectral gap $\lambda_{\mathrm{gap}} > 1/2$ excises that flat bound pocket.
+
+Writing $G_0(z) = U_{\mathrm{dec}}(z I - U_{\mathrm{dec}})^{-1}$ for the decoupled line-local return resolvent and $F_0(z) = 1 + 2 G_0(z)$ for the Carath\'eodory--Herglotz function~\cite{simon2005}, a discrete $\ell^2$ bound pole at $z = e^{iE} \in S^1$ exists if and only if the Birman--Schwinger operator~\cite{birman1961, schwinger1961} $T(z) = V_{\mathrm{pair}} G_0(z)$ has eigenvalue $1$. Keeping unsquared and squared couplings strictly distinct, define
+\begin{equation}
+g = |\zeta_{18} - 1| = 2\sin\!\left(\frac{\pi}{18}\right) \approx 0.3473,
+\qquad
+\gamma = g^2 = |\zeta_{18} - 1|^2 = 4\sin^2\!\left(\frac{\pi}{18}\right),
+\label{eq:g-vs-gamma}
+\end{equation}
+giving cross-line probability $P_{\mathrm{cross}} = 11\gamma / 144 \approx 0.009214$ ($P_{\mathrm{hop}} = \gamma / 144 \approx 0.000838$ per partner line).
+
+\begin{theorem}[Transverse Decoupling and Birman--Schwinger Excision]
+\label{thm:bs-excision}
+For $M_{\mathrm{pair}}(\zeta_{18})$ with unsquared norm $g$ and squared coupling $\gamma = g^2$ in Equation~\eqref{eq:g-vs-gamma}:
+\begin{enumerate}
+\item \emph{$11$-dimensional transverse kernel.} Every zero-sum vector $v \in \Zring^{12}$ ($\sum_{j=0}^{11} v_j = 0$, spanned by $e_0 - e_{k+1}$) obeys $V_{\mathrm{pair}} v = 0$ and $M_{\mathrm{pair}}(\zeta_{18}) v = v$, forcing all $11$ transverse eigenvalues of $T(z)$ to vanish across $S^1$.
+\item \emph{Exact cyclotomic cubics.} In $\mathbb{Z}[\zeta_9]$, $\gamma$ and $v = \cot^2(\pi/18) = 4\gamma^2 - 24\gamma + 35$ satisfy $\gamma^3 - 6\gamma^2 + 9\gamma - 1 = 0$ and $v^3 - 33 v^2 + 27 v - 3 = 0$, certifying $12/100 < \gamma < 13/100$ and $32.163 < \cot^2(\pi/18) < 32.164$. A pole in the isotropic channel requires $K_{\mathrm{BS}} = \tan(\pi/18)\,\hat{t}$ ($\hat{t} = -2\operatorname{Im} G_0$) to reach unity.
+\item \emph{True-gap contraction.} Across the $33.33\%$ true all-$P$ gap $(0, \pi/3) \cup (-\pi, -2\pi/3)$, unitarity forces $|\hat{t}| \le 1/\sqrt{3}$, yielding the analytic ceiling and unsquared critical gap coupling
+\begin{equation}
+K_{\mathrm{BS}}(P, E) \le \frac{\tan(\pi/18)}{\sqrt{3}} \approx 0.1018,
+\qquad
+g_{\mathrm{crit}}^{\mathrm{gap}} = \sqrt{3} \approx 1.7321.
+\label{eq:gap-contraction}
+\end{equation}
+The analytic ceiling $0.1018$ lies $9.82\times$ below unity, the observed scan maximum $0.1012$ lies $9.88\times$ below unity, and $g_{\mathrm{crit}}^{\mathrm{gap}} = \sqrt{3}$ is $4.99\times$ larger than $g = |\zeta_{18} - 1| \approx 0.3473$.
+\item \emph{Hyperbolic spectral excision.} The Depth-$1$ Nagnibeda bound~\cite{nagnibeda1997} $\rho/24 \le 335/672$, doublon phase $\cos P_* = 7/13$, and flat-$D_4$ threshold $q_c < 0.2442\pi$ satisfy
+\begin{equation}
+\frac{335}{672} < \frac{1}{2} < \frac{7}{13} < \frac{7}{10} < \cos(q_c),
+\label{eq:excision-inequality}
+\end{equation}
+excising $83.12\%$ of $S^1$ analytically ($33.33\%$ true gap plus $49.79\%$ central hyperbolic band and outer wings). On $k$-regular Bethe walks ($T_{12}, T_{24}$), $|\operatorname{Im} F_k| \le \sqrt{k-1} < 5.67 < \cot(\pi/18)$ and $\operatorname{Re} F_k > 0$ on the interior~\cite{kesten1959, mckay1981, szegedy2004}, excising $100\%$ of $S^1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(1)--(3) follow directly in $\mathbb{Z}[\zeta_9]$ and from cubic monotonicity, with $1/(\tan(\pi/18)/\sqrt{3}) = 9.823$, $1/0.1012 = 9.881$, and $\sqrt{3}/(2\sin(\pi/18)) = 4.987$. Part~(4) combines~\eqref{eq:excision-inequality} with the Kesten--McKay Carath\'eodory formula in Lean~4.35.0~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Flat-$D_4$ bound pole versus hyperbolic Birman--Schwinger excision across $\mathbb{Z}^{*12}$ and $\WFfour$-lumped $\Hcomb$ Coxeter balls $B_1$--$B_4$~\cite{pollard2026repo}.}
+\label{tab:geometry-excision}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Geometry & Docks (Orbits) & $\rho_{\mathrm{ball}}$ & $\sigma_{\min}$ (gap) & $\sigma_{\min}$ (arc) & Peak $\rho_s$ ($10^{-4}\!\to\!10^{-6}$) & $\rho_s(E_{\mathrm{flat}})$ \\
+\midrule
+Flat $4\mathrm{D}$ $D_4$ & $\infty$ & $24.0000$ & $0.0000$ & $0.0000$ & Pole at $1.7706$ & $\propto 1/\varepsilon$ \\
+Bethe $\mathbb{Z}^{*12}$ & $\infty$ & $9.5917$ & \multicolumn{2}{c}{$0.3889$ (all $S^1$)} & $1.9621$ ($\tau = 11.46$) & Continuum \\
+Ball $B_1$ & $25$ ($2$) & $4.8990$ & $0.9905$ & $0.7620$ & $2.8992 \to 2.9163$ & $0.3972 \to 0.3970$ \\
+Ball $B_2$ & $481$ ($6$) & $7.4162$ & $0.9892$ & $0.5866$ & $2.0493 \to 2.0521$ & $0.3972 \to 0.3969$ \\
+Ball $B_3$ & $8{,}857$ ($31$) & $8.8025$ & $0.9913$ & $0.5260$ & $1.9840 \to 1.9887$ & $0.3975 \to 0.3973$ \\
+Ball $B_4$ & $162{,}049$ ($278$) & $9.6098$ & $0.9925$ & $0.4579$ & $1.9256 \to 1.9294$ & $0.3978 \to 0.3976$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.75, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.62) {(a) Frontier convexity ($N_{\mathrm{full}} = 0$)};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.15,-0.50) rectangle (7.75,3.38);
+
+    \draw[twZincRule, dashed, thin] (1.26,0.60) -- (7.50,0.60);
+    \draw[twZincRule, dashed, thin] (1.26,1.58) -- (7.50,1.58);
+    \draw[twZincRule, dashed, thin] (1.26,2.70) -- (7.50,2.70);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (1.20,0.60) {$\le M_{t-1}$};
+    \node[anchor=east, font=\scriptsize\bfseries, text=twZincInk] at (1.20,1.58) {$M_t$};
+    \node[anchor=east, font=\scriptsize\bfseries, text=twViolet] at (1.20,2.70) {$\ge 5M_t$};
+
+    \node[circle, draw=twBlue, fill=twBlueTint, thick, inner sep=2.2pt] (in1) at (2.10,0.60) {};
+    \node[circle, draw=twBlue, fill=twBlueTint, thick, inner sep=2.2pt] (in2) at (4.65,0.60) {};
+    \node[circle, draw=twZincInk, fill=twZincTint, thick, inner sep=3.4pt] (g) at (3.55,1.58) {};
+    \node[circle, draw=twViolet, fill=twVioletTint, thick, inner sep=2.5pt] (out1) at (5.21,2.70) {};
+    \node[circle, draw=twViolet, fill=twVioletTint, thick, inner sep=2.5pt] (out2) at (2.29,2.70) {};
+
+    \node[anchor=north, font=\scriptsize, text=twBlue] at (2.10,0.44) {$g k_{-a_1}$};
+    \node[anchor=north, font=\scriptsize, text=twBlue] at (4.65,0.44) {$g k_{-a_2}$};
+    \node[anchor=south, font=\scriptsize\bfseries, text=twZincInk] at (3.55,1.76) {$g$};
+    \node[anchor=west, font=\scriptsize, text=twZincInk, fill=white, inner sep=1.2pt] at (5.05,1.58) {$\le 3$ in, $\ge 21$ out};
+    \node[anchor=south, font=\scriptsize, text=twViolet] at (5.21,2.84) {$g k_{a_1}$};
+    \node[anchor=south, font=\scriptsize, text=twViolet] at (2.29,2.84) {$g k_{a_2}$};
+
+    \draw[->, twBlue, thick] (in1) -- node[above left=-1pt, font=\scriptsize, pos=0.48] {$a_1$} (g);
+    \draw[->, twBlue, thick] (in2) -- node[below left=-1pt, font=\scriptsize, pos=0.48] {$a_2$} (g);
+    \draw[->, twViolet, very thick] (g) -- node[below right=-1pt and 2pt, font=\scriptsize\bfseries, text=twViolet, fill=white, inner sep=1pt, pos=0.58] {$1/4$} (out1);
+    \draw[->, twViolet, very thick] (g) -- node[below left=-1pt and 2pt, font=\scriptsize\bfseries, text=twViolet, fill=white, inner sep=1pt, pos=0.58] {$1/4$} (out2);
+    \draw[->, twZinc, dashed, thick] (g) to[bend left=26] node[below right=-2pt, font=\scriptsize, fill=white, inner sep=0.8pt, pos=0.50] {$3/4$} (in1);
+    \draw[->, twZinc, dashed, thick] (g) to[bend left=26] node[above right=-1pt, font=\scriptsize, fill=white, inner sep=0.8pt, pos=0.46] {$3/4$} (in2);
+
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (3.80,-0.20) {$P_{\mathrm{out}}(m) = 1 - (3/4)^m \ge 1/4$ (no compactons)};
+  \end{scope}
+
+  \begin{scope}[xshift=8.05cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.62) {(b) Flat $D_4$ pole vs. $\Hcomb$ $B_4$ excision};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.15,-0.50) rectangle (8.25,3.38);
+
+    \draw[twZinc, ->, line width=0.8pt] (1.22,0.42) -- (7.90,0.42);
+    \draw[twZinc, ->, line width=0.8pt] (1.22,0.42) -- (1.22,3.10);
+    \node[font=\scriptsize, text=twZinc] at (4.55,-0.20) {Quasienergy $E$ (rad)};
+    \node[font=\scriptsize, text=twZinc, rotate=90] at (0.24,1.76) {Spectral density $\rho_s(E)$};
+
+    \foreach \el/\xp in {1.60/2.26, 1.65/3.26, 1.70/4.26, 1.77/5.66} {
+      \draw[twZinc, line width=0.6pt] (\xp,0.35) -- (\xp,0.49);
+      \node[font=\scriptsize, text=twZinc] at (\xp,0.14) {$\el$};
+    }
+    \foreach \yl/\yp in {1.0/1.28, 2.0/2.12} {
+      \draw[twZincRule, dashed, line width=0.45pt] (1.22,\yp) -- (7.80,\yp);
+      \node[anchor=east, font=\scriptsize, text=twZinc] at (1.12,\yp) {$\yl$};
+    }
+
+    \draw[twPink, dashed, line width=1.1pt] (5.66,0.42) -- (5.66,3.00);
+    \draw[twPink, ->, line width=1.2pt] (5.66,2.46) -- (5.66,3.06);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (5.80,2.86) {Flat $D_4$ pole};
+    \node[anchor=west, font=\scriptsize, text=twPink] at (5.80,2.54) {($\propto 1/\varepsilon$ at $1.771$)};
+
+    \draw[twBlue, line width=1.6pt, smooth]
+      plot coordinates {
+        (1.38,0.86) (1.88,0.70) (2.26,0.54) (2.44,0.45)
+        (2.70,0.78) (3.08,1.52) (3.44,2.04) (3.88,1.44)
+        (4.42,1.00) (5.04,0.82) (5.66,0.77) (6.60,0.74) (7.60,0.72)
+      };
+
+    \fill[twEmerald] (2.44,0.45) circle (2.3pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twEmerald] at (2.06,1.48) {Fano zero};
+    \draw[twEmerald, line width=0.6pt] (2.14,1.46) -- (2.42,0.52);
+
+    \fill[twBlue] (3.44,2.04) circle (2.4pt);
+    \node[anchor=south, font=\scriptsize\bfseries, text=twBlue] at (3.44,2.62) {Feshbach peak ($B_4$)};
+    \node[anchor=south, font=\scriptsize, text=twBlue] at (3.44,2.32) {$\tau \approx 11.5\text{--}12.7$ beats};
+    \draw[twBlue, line width=0.6pt] (3.44,2.30) -- (3.44,2.12);
+
+    \fill[twViolet] (5.66,0.77) circle (2.4pt);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twViolet] at (5.80,1.44) {$B_4$ continuum};
+    \node[anchor=west, font=\scriptsize, text=twViolet] at (5.80,1.12) {($\rho_s \approx 0.398$)};
+    \draw[twViolet, line width=0.6pt] (5.80,1.08) -- (5.70,0.84);
+  \end{scope}
+\end{tikzpicture}
+\caption{Hyperbolic escape and bound-state excision. Panel~(a) shows Theorem~\ref{thm:hyperbolic-convexity} splitting each incoming frontier line into $1/4$ forward spillover and $3/4$ backward reflection ($1/4 + 3/4 = 1$ per line), forcing $P_{\mathrm{out}}(m) \ge 1/4$ at maximal-height docks. Panel~(b) contrasts flat $D_4$'s $1/\varepsilon$ pole at $E_{\mathrm{flat}} = 1.771$ against the saturated Feshbach resonance, Fano zero, and smooth continuum on $B_4$ ($162{,}049$ docks).}
+\label{fig:convexity-and-excision}
+\end{figure}
+
+Across the remaining $16.88\%$ quasienergy arc $[\pi/3, 1.57737) \cup [-2\pi/3, -1.56422)$, both the infinite $\mathbb{Z}^{*12}$ Bethe cavity and $\WFfour$-lumped Coxeter balls $B_1$--$B_4$ up to $162{,}049$ docks (Table~\ref{tab:geometry-excision} and Figure~\ref{fig:convexity-and-excision}) dissolve flat $D_4$'s pole cleanly:
+\begin{itemize}
+\item On the Bethe cavity $\mathbb{Z}^{*12}$, the Birman--Schwinger margin stays strictly positive ($\min |1 - \lambda_{\mathrm{BS}}^{\mathrm{Bethe}}| = 0.3889$, $g_{\mathrm{crit}}^{\mathrm{Bethe}} = 1.9999 > \sqrt{3}$), yielding a Feshbach resonance~\cite{feshbach1958} at $E_{\mathrm{res}} \approx 1.654\text{ rad}$ with lifetime $\tau = 11.46$ beats.
+\item Across $\WFfour$-lumped balls $B_1$--$B_4$, the resonance stabilizes at $E_{\mathrm{res}} \approx 1.656\text{ rad}$ ($\tau = 12.73$ beats on $B_3$) beside a sharp Fano antiresonance zero~\cite{fano1961} at $E_{\mathrm{meet}}(0) = 1.6093\text{ rad}$.
+\item Exact $16 \times 16$ resolvents across all four $k = 4$ chiral $\Phi_{\mathrm{odd}}$ orbits likewise remain invertible ($\min \sigma_{\min} \ge 0.1598$, zero $\ell^2$ poles, transient trapping up to $207.6\times$).
+\end{itemize}
+An unconditional analytic proof closing all four-cycles on the $16.88\%$ arc remains open.
+
+Genuine $\ell^2$ bound states in bare $U$ therefore live strictly on one-dimensional distinct-role geodesic lines, while multi-line $M_{\mathrm{pair}}(\zeta_{18})$ is both weak and purely isotropic. Chapter~\ref{ch:obstructions-and-links} proves three exact algebraic walls showing what this structure forbids without dynamical link registers.
