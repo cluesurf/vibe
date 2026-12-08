@@ -25,20 +25,28 @@ commutations, multi-step Church-Rosser confluence, unique normal forms, and exac
 invariance; exact 1-hop dilation `K_{2,2}` commuting-square embedding across all `96` 24-cell
 and `60` downward cross-bank commuting facet pairs of `W(Γ_24)` bridged to
 `Vibe.RACGCartierFoataBijectionAndCensus`, `Vibe.CuspGrowth`, and
-`Vibe.HyperbolicTreeOfKnowledge`; two-sided exact bijective reversible `(Net, CoxeterPos, WakeSink)`
-forward/reverse step and `T`-step rewind across all rule classes (`CON-CON`, `DUP-DUP`, `CON-DUP`,
-`DUP-SUP`, `ERA-*`, `REF`) paired with an explicit closed-box non-injectivity witness and
-`18^D <= cuspShell D` wake headroom; exact `ℤ[ζ_9]` and `ℤ[ζ_9][1/6]` qutrit ZX-spider algebra
-(`Z_3(α)`, `X_3(β)`, spider fusion, Hadamard color-change, linear-operator `CON-DUP` bialgebra,
-3-wire qutrit Hopf disconnection vs 2-wire non-disconnection, and non-Clifford `T_3 = Z_3(1)`
-preservation); and optimal labeled λ-calculus β-duplication (`APP-LAM`, `DUP-SUP`, `APP-SUP`,
-`DUP-LAM`) with an exact Church `2^2 = 4` normal-form and step-count witness plus lock-free
-maximal disjoint redex wave permutation invariance.
+`Vibe.HyperbolicTreeOfKnowledge`; exact left-inverse reversible `(Net, CoxeterPos, WakeSink)`
+forward/reverse step with canonical action recovery on every reachable post-state and `T`-step
+rewind across all 5 interaction-combinator rule classes (coupling 4-node commutation spawns
+directly to `K_{2,2}` commuting squares in `S.loc`) plus 1-hop Coxeter placement (`coxeterMove`),
+paired with a `ValidNet`-certified closed-box non-injectivity witness (`ERA ⋈ CON` vs `ERA ⋈ DUP 0`)
+whose reversible `fwdStep` post-states remain strictly separated, and `18^D <= cuspShell D` wake
+headroom; exact `ℤ[ζ_9]` and `ℤ[ζ_9][1/6]` qutrit ZX-spider algebra (`Z_3(α)`, `X_3(β)`, spider
+fusion, Hadamard color-change, genuinely composed linear operators `opMu`, `opDelta`, `opDelta2`,
+`opSwap23`, `opMu2`, `opDelta3`, `opMu3`, `opHopf2`, `qutritAntipode` for `CON-DUP` bialgebra,
+3-wire qutrit Hopf disconnection vs 2-wire charge-conjugation antipode negative control, and
+non-Clifford `T_3 = Z_3(1)` preservation); and optimal labeled λ-calculus β-duplication
+(`APP-LAM`, `DUP-SUP`, `APP-SUP`, `DUP-LAM`) with a `ValidNet`-certified Church `2^2 = 4`
+`RedStar 14` + `IsNormalForm` + 11-wire readout witness plus lock-free maximal disjoint redex
+wave permutation invariance.
 Does not prove: Dilation-1 embedding of `K_{2,2}` 4-cycles inside any single-bank tree subgroup
 `<S_6>`, O(T) garbage-tape speedup from negative curvature alone (isolated instead to the `> 17/18`
 Cheeger boundary export floor, `60` downward commuting squares per 24-cell, and `>= 18^D` cusp
-headroom), physical silicon routing or thermodynamic heat dissipation below Landauer's `ln 2` bound,
-or compilation of arbitrary untyped interaction nets directly into the bare microscopic beat `U`.
+headroom), supercombinator `REF` unfolding inside Lean's `MachineAction` (verified instead in the
+executable TS/Rust simulators while Lean formalizes the 5 interaction-combinator rule classes plus
+1-hop Coxeter placement), physical silicon routing or thermodynamic heat dissipation below
+Landauer's `ln 2` bound, or compilation of arbitrary untyped interaction nets directly into the
+bare microscopic beat `U`.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization of five unconditional Grade-A headline theorems:
 
@@ -81,11 +89,14 @@ inductive NodeId where
   deriving DecidableEq, Repr
 
 /-- Half-edge wire endpoints: real node ports (`slot 0` principal, `1..2` auxiliary),
-    paired idle shadow endpoints for fresh/inactive slots, and external boundary interface ports. -/
+    paired idle shadow endpoints for fresh/inactive slots, active external boundary interface ports,
+    and paired non-live external boundary shadow endpoints (preserving parity closure of
+    `IsLiveEndpoint` for nets with odd external arity such as single-root λ-calculus nets). -/
 inductive WireEnd where
   | port (node : NodeId) (slot : Fin 3)
   | idle (node : NodeId) (slot : Fin 3)
   | ext (idx : Nat)
+  | extShadow (idx : Nat)
   deriving DecidableEq, Repr
 
 /-- Lifecycle status of every canonical node address. -/
@@ -2057,39 +2068,43 @@ theorem thm_rin_commuting_square_k22_and_three_bank_embedding :
       Finset.disjoint_sdiff, hNoIntra k⟩
 
 
-/-! ## Section 3: Bijective Coupled `(Net, CoxeterPos, WakeSink)` Machine & Exact `T`-Step Rewind -/
+/-! ## Section 3: Reversible Coupled `(Net, CoxeterPos, WakeSink)` Machine & Exact `T`-Step Rewind -/
 
-/-- The six reversible machine rule classes covering all interaction combinators plus `REF`. -/
+/-- The five interaction-combinator rule classes plus 1-hop Coxeter placement (`coxeterStep`).
+    Supercombinator `REF` unfolding is verified in the executable TS/Rust simulators. -/
 inductive MachineRuleClass where
   | annihilateCon
   | annihilateDupSup
   | commute
   | eraseSplit
   | eraseVacuum
-  | refStep
+  | coxeterStep
   deriving DecidableEq, Repr
 
 /-- Exact forward machine action: either fire an active redex `(u, v)` exporting its wake 1 hop
-    outward into a downward cone `cone`, or perform a 1-hop Coxeter reflection `REF` step on node `u`. -/
+    outward into a downward cone `cone` (with cross-bank commuting facet pair `(commA, commB)`
+    coupling any 4-node commutation spawn directly to a `K_{2,2}` square in `S.loc`), or perform
+    a 1-hop Coxeter facet reflection `coxeterMove` on node `u`. -/
 inductive MachineAction where
-  | redex (u v : NodeId) (cone : Fin 24)
-  | refMove (u : NodeId) (facet : Fin 24) (cone : Fin 24)
+  | redex (u v : NodeId) (cone commA commB : Fin 24)
+  | coxeterMove (u : NodeId) (facet : Fin 24) (cone : Fin 24)
   deriving DecidableEq, Repr
 
 /-- Minimal fixed-width wake record emitted 1 hop outward into the `{3,4,3,4}` cusp sink
-    (`≤ 8` splice endpoint witnesses plus agent tags and downward cone index). -/
+    (`≤ 8` splice endpoint witnesses, agent tags, downward cone index, commuting facet pair,
+    and previous Coxeter coordinates of the 4 spawned nodes on commutation rules). -/
 inductive WakeRecord where
   | redexRec
       (ruleClass : MachineRuleClass)
       (lo hi : NodeId)
       (kLo kHi : AgentKind)
-      (cone : Fin 24)
+      (cone commA commB : Fin 24)
       (spliceLog : List (WireEnd × Option WireEnd))
-  | refRec
+      (prevSpawnLoc : Option (RACG24 × RACG24 × RACG24 × RACG24))
+  | coxeterRec
       (u : NodeId)
       (facet : Fin 24)
       (cone : Fin 24)
-  deriving DecidableEq, Repr
 
 /-- Coupled reversible hyperbolic interaction-net machine state `(Net, CoxeterPos, WakeSink)`. -/
 structure ReversibleMachine where
@@ -2218,10 +2233,59 @@ def restoreRedexStatus (st : NodeId → NodeStatus) (lo hi : NodeId) (kLo kHi : 
 def locMove (loc : NodeId → RACG24) (u : NodeId) (a : Fin 24) : NodeId → RACG24 :=
   fun x => if x = u then racgMulR (loc u) a else loc x
 
-/-- Exact single forward step of the coupled reversible `(Net, CoxeterPos, WakeSink)` machine. -/
+/-- Couple 4-node commutation spawns `(n0, n1, n2, n3)` directly onto the 1-hop `K_{2,2}`
+    commuting square `(g, g·a·b, g·a, g·b)` in `W(Γ_24)`, so all four internal `K_{2,2}` wires
+    `(n0-n2, n0-n3, n1-n2, n1-n3)` realize exact 1-hop `CayleyAdj24` edges. -/
+def commutePlaceLoc (loc : NodeId → RACG24) (lo hi : NodeId) (a b : Fin 24) :
+    NodeId → RACG24 :=
+  let g := loc lo
+  fun x =>
+    if x = .spawn lo hi ⟨0, by decide⟩ then g
+    else if x = .spawn lo hi ⟨2, by decide⟩ then racgMulR g a
+    else if x = .spawn lo hi ⟨3, by decide⟩ then racgMulR g b
+    else if x = .spawn lo hi ⟨1, by decide⟩ then racgMulR (racgMulR g a) b
+    else loc x
+
+/-- Restore previous Coxeter cell coordinates on the 4 commutation spawn slots. -/
+def restoreCommuteLoc (loc : NodeId → RACG24) (lo hi : NodeId)
+    (prev : Option (RACG24 × RACG24 × RACG24 × RACG24)) : NodeId → RACG24 :=
+  match prev with
+  | none => loc
+  | some (p0, p1, p2, p3) =>
+    fun x =>
+      if x = .spawn lo hi ⟨0, by decide⟩ then p0
+      else if x = .spawn lo hi ⟨1, by decide⟩ then p1
+      else if x = .spawn lo hi ⟨2, by decide⟩ then p2
+      else if x = .spawn lo hi ⟨3, by decide⟩ then p3
+      else loc x
+
+private theorem restoreCommuteLoc_commutePlaceLoc (loc : NodeId → RACG24)
+    (lo hi : NodeId) (a b : Fin 24) :
+    restoreCommuteLoc (commutePlaceLoc loc lo hi a b) lo hi
+      (some (loc (.spawn lo hi ⟨0, by decide⟩),
+             loc (.spawn lo hi ⟨1, by decide⟩),
+             loc (.spawn lo hi ⟨2, by decide⟩),
+             loc (.spawn lo hi ⟨3, by decide⟩))) = loc := by
+  funext x
+  unfold restoreCommuteLoc commutePlaceLoc
+  dsimp only
+  by_cases h0 : x = .spawn lo hi 0
+  · subst h0; simp
+  · by_cases h1 : x = .spawn lo hi 1
+    · subst h1; simp
+    · by_cases h2 : x = .spawn lo hi 2
+      · subst h2; simp
+      · by_cases h3 : x = .spawn lo hi 3
+        · subst h3; simp
+        · simp [h0, h1, h2, h3]
+
+/-- Exact single forward step of the coupled reversible `(Net, CoxeterPos, WakeSink)` machine.
+    On every commutation rule (`conDup`, `dupCon`, `conSup`, `supCon`, `dupSupDiff`, etc.),
+    the 4 spawned nodes are placed onto the `K_{2,2}` commuting square `(g, g·a·b, g·a, g·b)`
+    in `S.loc` while recording their previous coordinates in `WakeSink`. -/
 def fwdStep (act : MachineAction) (S : ReversibleMachine) : ReversibleMachine :=
   match act with
-  | .redex u v cone =>
+  | .redex u v cone commA commB =>
     let (lo, hi) := canonicalPair u v
     match S.net.status lo, S.net.status hi with
     | .live kLo, .live kHi =>
@@ -2229,12 +2293,21 @@ def fwdStep (act : MachineAction) (S : ReversibleMachine) : ReversibleMachine :=
       let ops := redexSpliceOps lo hi rAct
       let res := fwdSpliceList S.net.wire ops
       let net' : Net := ⟨redexStatusUpdate S.net.status lo hi rAct, res.1⟩
+      let locPrev : (NodeId → RACG24) × Option (RACG24 × RACG24 × RACG24 × RACG24) :=
+        match rAct with
+        | .commute _ _ _ _ =>
+          (commutePlaceLoc S.loc lo hi commA commB,
+           some (S.loc (.spawn lo hi ⟨0, by decide⟩),
+                 S.loc (.spawn lo hi ⟨1, by decide⟩),
+                 S.loc (.spawn lo hi ⟨2, by decide⟩),
+                 S.loc (.spawn lo hi ⟨3, by decide⟩)))
+        | _ => (S.loc, none)
       let wRec : WakeRecord :=
-        .redexRec (classifyRuleClass kLo kHi) lo hi kLo kHi cone res.2
-      ⟨net', S.loc, wRec :: S.wake⟩
+        .redexRec (classifyRuleClass kLo kHi) lo hi kLo kHi cone commA commB res.2 locPrev.2
+      ⟨net', locPrev.1, wRec :: S.wake⟩
     | _, _ => S
-  | .refMove u facet cone =>
-    ⟨S.net, locMove S.loc u facet, .refRec u facet cone :: S.wake⟩
+  | .coxeterMove u facet cone =>
+    ⟨S.net, locMove S.loc u facet, .coxeterRec u facet cone :: S.wake⟩
 
 /-- Exact single reverse step consuming the top `WakeRecord` from `WakeSink`. -/
 def revStep (S : ReversibleMachine) : ReversibleMachine :=
@@ -2242,23 +2315,25 @@ def revStep (S : ReversibleMachine) : ReversibleMachine :=
   | [] => S
   | wRec :: rest =>
     match wRec with
-    | .redexRec _ lo hi kLo kHi _ log =>
+    | .redexRec _ lo hi kLo kHi _ _ _ log prevLoc =>
       let st' := restoreRedexStatus S.net.status lo hi kLo kHi
       let w' := revSpliceList S.net.wire log
-      ⟨⟨st', w'⟩, S.loc, rest⟩
-    | .refRec u facet _ =>
+      let loc' := restoreCommuteLoc S.loc lo hi prevLoc
+      ⟨⟨st', w'⟩, loc', rest⟩
+    | .coxeterRec u facet _ =>
       ⟨S.net, locMove S.loc u facet, rest⟩
 
-/-- Recover the exact `MachineAction` corresponding to a `WakeRecord`. -/
+/-- Recover the canonical `MachineAction` corresponding to a `WakeRecord`. -/
 def actionOfWake : WakeRecord → MachineAction
-  | .redexRec _ lo hi _ _ cone _ => .redex lo hi cone
-  | .refRec u facet cone => .refMove u facet cone
+  | .redexRec _ lo hi _ _ cone commA commB _ _ => .redex lo hi cone commA commB
+  | .coxeterRec u facet cone => .coxeterMove u facet cone
 
 /-- Forward action validity on a machine state `S`. -/
 def ValidAction (S : ReversibleMachine) : MachineAction → Prop
-  | .redex u v cone =>
-    IsActiveRedex S.net u v ∧ cone ∈ downwardCones
-  | .refMove _ _ cone =>
+  | .redex u v cone commA commB =>
+    IsActiveRedex S.net u v ∧ cone ∈ downwardCones ∧
+    Vibe.adj24 commA commB = true ∧ bankOf commA ≠ bankOf commB
+  | .coxeterMove _ _ cone =>
     cone ∈ downwardCones
 
 /-- Multi-step forward execution along a schedule `sched : List MachineAction`. -/
@@ -2276,8 +2351,9 @@ def ValidSchedule : List MachineAction → ReversibleMachine → Prop
   | [], _ => True
   | act :: rest, S => ValidAction S act ∧ ValidSchedule rest (fwdStep act S)
 
-private theorem fwdStep_net_eq_fireRedex (S : ReversibleMachine) (u v : NodeId) (cone : Fin 24) :
-    (fwdStep (.redex u v cone) S).net = fireRedex S.net u v := by
+private theorem fwdStep_net_eq_fireRedex (S : ReversibleMachine) (u v : NodeId)
+    (cone commA commB : Fin 24) :
+    (fwdStep (.redex u v cone commA commB) S).net = fireRedex S.net u v := by
   unfold fwdStep fireRedex
   dsimp only
   rcases canonicalPair u v with ⟨lo, hi⟩
@@ -2297,10 +2373,10 @@ private theorem fwdStep_preserves_valid {S : ReversibleMachine} {act : MachineAc
     (hValid : ValidNet S.net) (hAct : ValidAction S act) :
     ValidNet (fwdStep act S).net := by
   cases act with
-  | redex u v cone =>
+  | redex u v cone commA commB =>
     rw [fwdStep_net_eq_fireRedex]
     exact fireRedex_preserves_valid hValid hAct.1
-  | refMove u facet cone =>
+  | coxeterMove u facet cone =>
     exact hValid
 
 private theorem restoreRedexStatus_inv {N : Net} (hValid : ValidNet N)
@@ -2345,7 +2421,7 @@ private theorem revStep_fwdStep {S : ReversibleMachine} {act : MachineAction}
     (hValid : ValidNet S.net) (hAct : ValidAction S act) :
     revStep (fwdStep act S) = S := by
   cases act with
-  | refMove u facet cone =>
+  | coxeterMove u facet cone =>
     unfold fwdStep revStep locMove
     cases S with
     | mk net loc wake =>
@@ -2355,7 +2431,7 @@ private theorem revStep_fwdStep {S : ReversibleMachine} {act : MachineAction}
       by_cases hx : x = u
       · subst hx; simp [racgMulR_invol]
       · simp [hx]
-  | redex u v cone =>
+  | redex u v cone commA commB =>
     have hCan := canonical_isActiveRedex hValid hAct.1
     rcases hP : canonicalPair u v with ⟨lo, hi⟩
     rw [hP] at hCan
@@ -2368,13 +2444,100 @@ private theorem revStep_fwdStep {S : ReversibleMachine} {act : MachineAction}
     cases S with
     | mk net loc wake =>
       dsimp only at hValid hLo hHi ⊢
-      congr 1
       cases net with
       | mk st w =>
         dsimp only at hValid hLo hHi ⊢
-        congr 1
-        · exact restoreRedexStatus_inv hValid hne hLo hHi
-        · exact revSpliceList_fwdSpliceList _ (redexSpliceOps_valid lo hi hne _).1 w hValid.1
+        have hNetEq :
+            (⟨restoreRedexStatus (redexStatusUpdate st lo hi (classifyInteraction kLo kHi)) lo hi kLo kHi,
+              revSpliceList (fwdSpliceList w (redexSpliceOps lo hi (classifyInteraction kLo kHi))).1
+                (fwdSpliceList w (redexSpliceOps lo hi (classifyInteraction kLo kHi))).2⟩ : Net) =
+            ⟨st, w⟩ := by
+          congr 1
+          · exact restoreRedexStatus_inv hValid hne hLo hHi
+          · exact revSpliceList_fwdSpliceList _ (redexSpliceOps_valid lo hi hne _).1 w hValid.1
+        have hLocEq :
+            restoreCommuteLoc
+              (match classifyInteraction kLo kHi with
+               | .commute _ _ _ _ =>
+                 (commutePlaceLoc loc lo hi commA commB,
+                  some (loc (.spawn lo hi ⟨0, by decide⟩),
+                        loc (.spawn lo hi ⟨1, by decide⟩),
+                        loc (.spawn lo hi ⟨2, by decide⟩),
+                        loc (.spawn lo hi ⟨3, by decide⟩)))
+               | _ => (loc, none)).1
+              lo hi
+              (match classifyInteraction kLo kHi with
+               | .commute _ _ _ _ =>
+                 (commutePlaceLoc loc lo hi commA commB,
+                  some (loc (.spawn lo hi ⟨0, by decide⟩),
+                        loc (.spawn lo hi ⟨1, by decide⟩),
+                        loc (.spawn lo hi ⟨2, by decide⟩),
+                        loc (.spawn lo hi ⟨3, by decide⟩)))
+               | _ => (loc, none)).2 = loc := by
+          cases classifyInteraction kLo kHi with
+          | annihilate => rfl
+          | eraseLeft => rfl
+          | eraseRight => rfl
+          | eraseVacuum => rfl
+          | commute _ _ _ _ => exact restoreCommuteLoc_commutePlaceLoc loc lo hi commA commB
+        exact congrArg₂ (fun n l => ReversibleMachine.mk n l wake) hNetEq hLocEq
+
+private theorem fwdStep_commute_places_k22 {S : ReversibleMachine} {u v : NodeId}
+    {cone commA commB : Fin 24} {kLo kHi k0 k1 k2 k3 : AgentKind}
+    (hAct : ValidAction S (.redex u v cone commA commB))
+    (hLo : S.net.status (canonicalPair u v).1 = .live kLo)
+    (hHi : S.net.status (canonicalPair u v).2 = .live kHi)
+    (hComm : classifyInteraction kLo kHi = .commute k0 k1 k2 k3) :
+    let lo := (canonicalPair u v).1
+    let hi := (canonicalPair u v).2
+    let S' := fwdStep (.redex u v cone commA commB) S
+    let n0 := NodeId.spawn lo hi ⟨0, by decide⟩
+    let n1 := NodeId.spawn lo hi ⟨1, by decide⟩
+    let n2 := NodeId.spawn lo hi ⟨2, by decide⟩
+    let n3 := NodeId.spawn lo hi ⟨3, by decide⟩
+    let g := S.loc lo
+    S'.loc n0 = g ∧
+    S'.loc n2 = racgMulR g commA ∧
+    S'.loc n3 = racgMulR g commB ∧
+    S'.loc n1 = racgMulR (racgMulR g commA) commB ∧
+    CayleyAdj24 (S'.loc n0) (S'.loc n2) ∧
+    CayleyAdj24 (S'.loc n0) (S'.loc n3) ∧
+    CayleyAdj24 (S'.loc n2) (S'.loc n1) ∧
+    CayleyAdj24 (S'.loc n3) (S'.loc n1) := by
+  rcases hP : canonicalPair u v with ⟨lo, hi⟩
+  rw [hP] at hLo hHi
+  dsimp only [fwdStep]
+  rw [hP]
+  dsimp only
+  rw [hLo, hHi]
+  dsimp only
+  rw [hComm]
+  dsimp only [commutePlaceLoc]
+  have hL0 : (if NodeId.spawn lo hi ⟨0, by decide⟩ = NodeId.spawn lo hi ⟨0, by decide⟩ then S.loc lo
+    else if NodeId.spawn lo hi ⟨0, by decide⟩ = NodeId.spawn lo hi ⟨2, by decide⟩ then racgMulR (S.loc lo) commA
+    else if NodeId.spawn lo hi ⟨0, by decide⟩ = NodeId.spawn lo hi ⟨3, by decide⟩ then racgMulR (S.loc lo) commB
+    else if NodeId.spawn lo hi ⟨0, by decide⟩ = NodeId.spawn lo hi ⟨1, by decide⟩ then racgMulR (racgMulR (S.loc lo) commA) commB
+    else S.loc (NodeId.spawn lo hi ⟨0, by decide⟩)) = S.loc lo := by simp
+  have hL2 : (if NodeId.spawn lo hi ⟨2, by decide⟩ = NodeId.spawn lo hi ⟨0, by decide⟩ then S.loc lo
+    else if NodeId.spawn lo hi ⟨2, by decide⟩ = NodeId.spawn lo hi ⟨2, by decide⟩ then racgMulR (S.loc lo) commA
+    else if NodeId.spawn lo hi ⟨2, by decide⟩ = NodeId.spawn lo hi ⟨3, by decide⟩ then racgMulR (S.loc lo) commB
+    else if NodeId.spawn lo hi ⟨2, by decide⟩ = NodeId.spawn lo hi ⟨1, by decide⟩ then racgMulR (racgMulR (S.loc lo) commA) commB
+    else S.loc (NodeId.spawn lo hi ⟨2, by decide⟩)) = racgMulR (S.loc lo) commA := by simp
+  have hL3 : (if NodeId.spawn lo hi ⟨3, by decide⟩ = NodeId.spawn lo hi ⟨0, by decide⟩ then S.loc lo
+    else if NodeId.spawn lo hi ⟨3, by decide⟩ = NodeId.spawn lo hi ⟨2, by decide⟩ then racgMulR (S.loc lo) commA
+    else if NodeId.spawn lo hi ⟨3, by decide⟩ = NodeId.spawn lo hi ⟨3, by decide⟩ then racgMulR (S.loc lo) commB
+    else if NodeId.spawn lo hi ⟨3, by decide⟩ = NodeId.spawn lo hi ⟨1, by decide⟩ then racgMulR (racgMulR (S.loc lo) commA) commB
+    else S.loc (NodeId.spawn lo hi ⟨3, by decide⟩)) = racgMulR (S.loc lo) commB := by simp
+  have hL1 : (if NodeId.spawn lo hi ⟨1, by decide⟩ = NodeId.spawn lo hi ⟨0, by decide⟩ then S.loc lo
+    else if NodeId.spawn lo hi ⟨1, by decide⟩ = NodeId.spawn lo hi ⟨2, by decide⟩ then racgMulR (S.loc lo) commA
+    else if NodeId.spawn lo hi ⟨1, by decide⟩ = NodeId.spawn lo hi ⟨3, by decide⟩ then racgMulR (S.loc lo) commB
+    else if NodeId.spawn lo hi ⟨1, by decide⟩ = NodeId.spawn lo hi ⟨1, by decide⟩ then racgMulR (racgMulR (S.loc lo) commA) commB
+    else S.loc (NodeId.spawn lo hi ⟨1, by decide⟩)) = racgMulR (racgMulR (S.loc lo) commA) commB := by simp
+  refine ⟨hL0, hL2, hL3, hL1, ?_, ?_, ?_, ?_⟩
+  · rw [hL0, hL2]; exact ⟨commA, rfl⟩
+  · rw [hL0, hL3]; exact ⟨commB, rfl⟩
+  · rw [hL2, hL1]; exact ⟨commB, rfl⟩
+  · rw [hL3, hL1]; exact ⟨commA, racgMulR_comm (S.loc lo) commA commB hAct.2.2.1⟩
 
 private theorem revRun_fwdRun (sched : List MachineAction) (S : ReversibleMachine)
     (hValid : ValidNet S.net) (hSched : ValidSchedule sched S) :
@@ -2387,7 +2550,6 @@ private theorem revRun_fwdRun (sched : List MachineAction) (S : ReversibleMachin
     have hIH := ih (fwdStep act S) hVal' hRest
     have hRevStep : revRun (rest.length + 1) (fwdRun (act :: rest) S) =
         revStep (revRun rest.length (fwdRun rest (fwdStep act S))) := by
-      -- Prove general helper `revRun (k + 1) M = revStep (revRun k M)`
       have hPull : ∀ (k : Nat) (M : ReversibleMachine), revRun (k + 1) M = revStep (revRun k M) := by
         intro k
         induction k with
@@ -2398,39 +2560,258 @@ private theorem revRun_fwdRun (sched : List MachineAction) (S : ReversibleMachin
     rw [hRevStep, hIH]
     exact revStep_fwdStep hValid hAct
 
-/-- Concrete closed-box non-injectivity witness: `ERA ⋈ CON` vs `ERA ⋈ DUP 0` on identical
-    external boundary `(ext 0, ext 1)` reduce in 1 step to the BIT-FOR-BIT EQUAL net. -/
+/-- Default background involution pairing fresh ports to their idle shadows and external
+    endpoints in disjoint 2-cycles `(2k ↔ 2k+1)`. -/
+def bgWire : WireEnd → WireEnd
+  | .port x s => .idle x s
+  | .idle x s => .port x s
+  | .ext i => .ext (if i % 2 = 0 then i + 1 else i - 1)
+  | .extShadow i => .extShadow (if i % 2 = 0 then i + 1 else i - 1)
+
+private theorem pair2_invol (i : Nat) :
+    (let j := if i % 2 = 0 then i + 1 else i - 1; if j % 2 = 0 then j + 1 else j - 1) = i := by
+  dsimp only
+  split_ifs <;> omega
+
+private theorem pair2_ne (i : Nat) :
+    (if i % 2 = 0 then i + 1 else i - 1) ≠ i := by
+  split_ifs <;> omega
+
+private theorem pair2_ge2 {i : Nat} (hi : 2 ≤ i) :
+    2 ≤ (if i % 2 = 0 then i + 1 else i - 1) := by
+  split_ifs <;> omega
+
+/-- Complete shadow-paired involution wire map for the `ERA ⋈ k` witness net:
+    explicitly pairs all 4 rewired shadow ports (`.idle (.base 0) 0 ↔ .idle (.base 1) 0` and
+    `.idle (.base 1) 1 ↔ .idle (.base 1) 2`) so `IsPortWiring` holds everywhere. -/
+def eraseWitnessWire (e : WireEnd) : WireEnd :=
+  if e = .port (.base 0) 0 then .port (.base 1) 0
+  else if e = .port (.base 1) 0 then .port (.base 0) 0
+  else if e = .port (.base 1) 1 then .ext 0
+  else if e = .ext 0 then .port (.base 1) 1
+  else if e = .port (.base 1) 2 then .ext 1
+  else if e = .ext 1 then .port (.base 1) 2
+  else if e = .idle (.base 0) 0 then .idle (.base 1) 0
+  else if e = .idle (.base 1) 0 then .idle (.base 0) 0
+  else if e = .idle (.base 1) 1 then .idle (.base 1) 2
+  else if e = .idle (.base 1) 2 then .idle (.base 1) 1
+  else bgWire e
+
+/-- Concrete `ValidNet`-certified closed-box non-injectivity witness: `ERA ⋈ CON` vs `ERA ⋈ DUP 0`
+    on identical external boundary `(ext 0, ext 1)` reduce in 1 step to the BIT-FOR-BIT EQUAL net,
+    while `fwdStep` keeps them strictly separated in `WakeSink`. -/
 def eraseWitnessNet (k : AgentKind) : Net where
   status x :=
     if x = .base 0 then .live .era
     else if x = .base 1 then .live k
     else .fresh
-  wire e :=
-    if e = .port (.base 0) 0 then .port (.base 1) 0
-    else if e = .port (.base 1) 0 then .port (.base 0) 0
-    else if e = .port (.base 1) 1 then .ext 0
-    else if e = .ext 0 then .port (.base 1) 1
-    else if e = .port (.base 1) 2 then .ext 1
-    else if e = .ext 1 then .port (.base 1) 2
-    else match e with
-      | .port x s => .idle x s
-      | .idle x s => .port x s
-      | .ext i => .ext (if i % 2 = 0 then i + 1 else i - 1)
+  wire := eraseWitnessWire
+
+private theorem eraseWitnessWire_isPortWiring : IsPortWiring eraseWitnessWire := by
+  have hSpec :
+      ∀ e ∈ ([WireEnd.port (.base 0) 0, .port (.base 1) 0, .port (.base 1) 1, .ext 0,
+              .port (.base 1) 2, .ext 1, .idle (.base 0) 0, .idle (.base 1) 0,
+              .idle (.base 1) 1, .idle (.base 1) 2] : List WireEnd),
+        eraseWitnessWire (eraseWitnessWire e) = e ∧ eraseWitnessWire e ≠ e := by
+    decide
+  have hOutPort : ∀ (x : NodeId) (s : Fin 3),
+      ¬ (x = .base 0 ∧ s = 0) → x ≠ .base 1 →
+      eraseWitnessWire (.port x s) = .idle x s := by
+    intro x s h0 h1
+    unfold eraseWitnessWire bgWire
+    have hp0 : WireEnd.port x s ≠ .port (.base 0) 0 := fun h => h0 (WireEnd.port.inj h)
+    have hp10 : WireEnd.port x s ≠ .port (.base 1) 0 := fun h => h1 (WireEnd.port.inj h).1
+    have hp11 : WireEnd.port x s ≠ .port (.base 1) 1 := fun h => h1 (WireEnd.port.inj h).1
+    have hp12 : WireEnd.port x s ≠ .port (.base 1) 2 := fun h => h1 (WireEnd.port.inj h).1
+    simp [hp0, hp10, hp11, hp12]
+  have hOutIdle : ∀ (x : NodeId) (s : Fin 3),
+      ¬ (x = .base 0 ∧ s = 0) → x ≠ .base 1 →
+      eraseWitnessWire (.idle x s) = .port x s := by
+    intro x s h0 h1
+    unfold eraseWitnessWire bgWire
+    have hi0 : WireEnd.idle x s ≠ .idle (.base 0) 0 := fun h => h0 (WireEnd.idle.inj h)
+    have hi10 : WireEnd.idle x s ≠ .idle (.base 1) 0 := fun h => h1 (WireEnd.idle.inj h).1
+    have hi11 : WireEnd.idle x s ≠ .idle (.base 1) 1 := fun h => h1 (WireEnd.idle.inj h).1
+    have hi12 : WireEnd.idle x s ≠ .idle (.base 1) 2 := fun h => h1 (WireEnd.idle.inj h).1
+    simp [hi0, hi10, hi11, hi12]
+  have hOutExt : ∀ (i : Nat), 2 ≤ i →
+      eraseWitnessWire (.ext i) = .ext (if i % 2 = 0 then i + 1 else i - 1) := by
+    intro i hi
+    unfold eraseWitnessWire bgWire
+    have h0 : WireEnd.ext i ≠ .ext 0 := fun h => by have := WireEnd.ext.inj h; omega
+    have h1 : WireEnd.ext i ≠ .ext 1 := fun h => by have := WireEnd.ext.inj h; omega
+    simp [h0, h1]
+  constructor
+  · intro e
+    cases e with
+    | port x s =>
+      by_cases h1 : x = .base 1
+      · subst h1
+        fin_cases s
+        · exact (hSpec _ (by simp)).1
+        · exact (hSpec _ (by simp)).1
+        · exact (hSpec _ (by simp)).1
+      · by_cases h0 : x = .base 0 ∧ s = 0
+        · rcases h0 with ⟨rfl, rfl⟩
+          exact (hSpec _ (by simp)).1
+        · rw [hOutPort x s h0 h1, hOutIdle x s h0 h1]
+    | idle x s =>
+      by_cases h1 : x = .base 1
+      · subst h1
+        fin_cases s
+        · exact (hSpec _ (by simp)).1
+        · exact (hSpec _ (by simp)).1
+        · exact (hSpec _ (by simp)).1
+      · by_cases h0 : x = .base 0 ∧ s = 0
+        · rcases h0 with ⟨rfl, rfl⟩
+          exact (hSpec _ (by simp)).1
+        · rw [hOutIdle x s h0 h1, hOutPort x s h0 h1]
+    | ext i =>
+      match i with
+      | 0 => exact (hSpec _ (by simp)).1
+      | 1 => exact (hSpec _ (by simp)).1
+      | k + 2 =>
+        rw [hOutExt (k + 2) (by omega), hOutExt _ (pair2_ge2 (by omega))]
+        exact congrArg WireEnd.ext (pair2_invol (k + 2))
+    | extShadow i =>
+      unfold eraseWitnessWire bgWire
+      simp only [reduceCtorEq, ↓reduceIte]
+      exact congrArg WireEnd.extShadow (pair2_invol i)
+  · intro e
+    cases e with
+    | port x s =>
+      by_cases h1 : x = .base 1
+      · subst h1
+        fin_cases s
+        · exact (hSpec _ (by simp)).2
+        · exact (hSpec _ (by simp)).2
+        · exact (hSpec _ (by simp)).2
+      · by_cases h0 : x = .base 0 ∧ s = 0
+        · rcases h0 with ⟨rfl, rfl⟩
+          exact (hSpec _ (by simp)).2
+        · rw [hOutPort x s h0 h1]; intro h; cases h
+    | idle x s =>
+      by_cases h1 : x = .base 1
+      · subst h1
+        fin_cases s
+        · exact (hSpec _ (by simp)).2
+        · exact (hSpec _ (by simp)).2
+        · exact (hSpec _ (by simp)).2
+      · by_cases h0 : x = .base 0 ∧ s = 0
+        · rcases h0 with ⟨rfl, rfl⟩
+          exact (hSpec _ (by simp)).2
+        · rw [hOutIdle x s h0 h1]; intro h; cases h
+    | ext i =>
+      match i with
+      | 0 => exact (hSpec _ (by simp)).2
+      | 1 => exact (hSpec _ (by simp)).2
+      | k + 2 =>
+        rw [hOutExt (k + 2) (by omega)]
+        intro h
+        exact pair2_ne (k + 2) (WireEnd.ext.inj h)
+    | extShadow i =>
+      unfold eraseWitnessWire bgWire
+      simp only [reduceCtorEq, ↓reduceIte]
+      intro h
+      exact pair2_ne i (WireEnd.extShadow.inj h)
+
+private theorem eraseWitnessNet_valid (k : AgentKind) (hk : k ≠ .era) :
+    ValidNet (eraseWitnessNet k) := by
+  refine ⟨eraseWitnessWire_isPortWiring, ?_, ?_, ?_, ?_⟩
+  · -- Inv 2: fresh nodes stay paired with their idle shadows
+    intro x hxFresh s
+    have h0 : x ≠ .base 0 := fun h => by subst h; simp [eraseWitnessNet] at hxFresh
+    have h1 : x ≠ .base 1 := fun h => by subst h; simp [eraseWitnessNet] at hxFresh
+    change eraseWitnessWire (.port x s) = .idle x s
+    unfold eraseWitnessWire bgWire
+    have hp0 : WireEnd.port x s ≠ .port (.base 0) 0 := fun h => h0 (WireEnd.port.inj h).1
+    have hp10 : WireEnd.port x s ≠ .port (.base 1) 0 := fun h => h1 (WireEnd.port.inj h).1
+    have hp11 : WireEnd.port x s ≠ .port (.base 1) 1 := fun h => h1 (WireEnd.port.inj h).1
+    have hp12 : WireEnd.port x s ≠ .port (.base 1) 2 := fun h => h1 (WireEnd.port.inj h).1
+    simp [hp0, hp10, hp11, hp12]
+  · -- Inv 3: inactive ports of live nodes (`ERA` aux ports 1, 2) stay paired with idle shadows
+    intro x kx hxLive s hsInact
+    by_cases h0 : x = .base 0
+    · subst h0
+      simp only [eraseWitnessNet, ↓reduceIte, NodeStatus.live.injEq] at hxLive
+      subst hxLive
+      fin_cases s
+      · cases hsInact
+      · change eraseWitnessWire (.port (.base 0) 1) = .idle (.base 0) 1; decide
+      · change eraseWitnessWire (.port (.base 0) 2) = .idle (.base 0) 2; decide
+    · by_cases h1 : x = .base 1
+      · subst h1
+        simp only [eraseWitnessNet, h0, ↓reduceIte, NodeStatus.live.injEq] at hxLive
+        subst hxLive
+        rw [portActive_of_ne_era hk s] at hsInact
+        cases hsInact
+      · simp [eraseWitnessNet, h0, h1] at hxLive
+  · -- Inv 4: `IsLiveEndpoint` closed under `eraseWitnessWire`
+    intro e he
+    rcases he with ⟨y, ky, t, rfl, hyLive, htAct⟩ | ⟨i, rfl⟩
+    · by_cases h0 : y = .base 0
+      · subst h0
+        simp only [eraseWitnessNet, ↓reduceIte, NodeStatus.live.injEq] at hyLive
+        subst hyLive
+        have ht0 : t = 0 := Fin.ext (of_decide_eq_true htAct)
+        subst ht0
+        left
+        refine ⟨.base 1, k, 0, (by decide : eraseWitnessWire (.port (.base 0) 0) = .port (.base 1) 0),
+          by simp [eraseWitnessNet], portActive_of_ne_era hk 0⟩
+      · by_cases h1 : y = .base 1
+        · subst h1
+          fin_cases t
+          · left
+            exact ⟨.base 0, .era, 0,
+              (by decide : eraseWitnessWire (.port (.base 1) 0) = .port (.base 0) 0),
+              by simp [eraseWitnessNet], rfl⟩
+          · right; exact ⟨0, (by decide : eraseWitnessWire (.port (.base 1) 1) = .ext 0)⟩
+          · right; exact ⟨1, (by decide : eraseWitnessWire (.port (.base 1) 2) = .ext 1)⟩
+        · simp [eraseWitnessNet, h0, h1] at hyLive
+    · match i with
+      | 0 =>
+        left
+        exact ⟨.base 1, k, 1, (by decide : eraseWitnessWire (.ext 0) = .port (.base 1) 1),
+          by simp [eraseWitnessNet], portActive_of_ne_era hk 1⟩
+      | 1 =>
+        left
+        exact ⟨.base 1, k, 2, (by decide : eraseWitnessWire (.ext 1) = .port (.base 1) 2),
+          by simp [eraseWitnessNet], portActive_of_ne_era hk 2⟩
+      | m + 2 =>
+        right
+        refine ⟨if (m + 2) % 2 = 0 then (m + 2) + 1 else (m + 2) - 1, ?_⟩
+        change eraseWitnessWire (.ext (m + 2)) = _
+        unfold eraseWitnessWire bgWire
+        have h0 : WireEnd.ext (m + 2) ≠ .ext 0 := fun h => by have := WireEnd.ext.inj h; omega
+        have h1 : WireEnd.ext (m + 2) ≠ .ext 1 := fun h => by have := WireEnd.ext.inj h; omega
+        simp [h0, h1]
+  · -- Inv 5: every proper structural descendant of a live node is `.fresh`
+    intro x z _ hCont
+    cases z with
+    | base _ => cases hCont
+    | spawn _ _ _ => simp [eraseWitnessNet]
 
 private theorem eraseWitness_non_injective :
+    ValidNet (eraseWitnessNet .con) ∧
+    ValidNet (eraseWitnessNet (.dup 0)) ∧
     eraseWitnessNet .con ≠ eraseWitnessNet (.dup 0) ∧
     IsActiveRedex (eraseWitnessNet .con) (.base 0) (.base 1) ∧
     IsActiveRedex (eraseWitnessNet (.dup 0)) (.base 0) (.base 1) ∧
     fireRedex (eraseWitnessNet .con) (.base 0) (.base 1) =
-      fireRedex (eraseWitnessNet (.dup 0)) (.base 0) (.base 1) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+      fireRedex (eraseWitnessNet (.dup 0)) (.base 0) (.base 1) ∧
+    (∀ (loc : NodeId → RACG24) (wake : List WakeRecord) (cone commA commB : Fin 24),
+      fwdStep (.redex (.base 0) (.base 1) cone commA commB) ⟨eraseWitnessNet .con, loc, wake⟩ ≠
+        fwdStep (.redex (.base 0) (.base 1) cone commA commB) ⟨eraseWitnessNet (.dup 0), loc, wake⟩) := by
+  refine ⟨eraseWitnessNet_valid .con (fun h => by cases h),
+          eraseWitnessNet_valid (.dup 0) (fun h => by cases h),
+          ?_, ?_, ?_, ?_, ?_⟩
   · intro hEq
     have h1 := congrArg (fun N => N.status (.base 1)) hEq
     simp [eraseWitnessNet] at h1
   · exact ⟨by decide, ⟨.era, by simp [eraseWitnessNet]⟩, ⟨.con, by simp [eraseWitnessNet]⟩,
-      by simp [eraseWitnessNet]⟩
+      by decide⟩
   · exact ⟨by decide, ⟨.era, by simp [eraseWitnessNet]⟩, ⟨.dup 0, by simp [eraseWitnessNet]⟩,
-      by simp [eraseWitnessNet]⟩
+      by decide⟩
   · unfold fireRedex
     have hCan : canonicalPair (.base 0) (.base 1) = (.base 0, .base 1) := by decide
     have hSt0C : (eraseWitnessNet .con).status (.base 0) = .live .era := by simp [eraseWitnessNet]
@@ -2449,19 +2830,38 @@ private theorem eraseWitness_non_injective :
     · by_cases h1 : x = .base 1
       · subst h1; simp
       · simp [h0, h1]
+  · intro loc wake cone commA commB hEq
+    have hCan : canonicalPair (.base 0) (.base 1) = (.base 0, .base 1) := by decide
+    have hSt0C : (eraseWitnessNet .con).status (.base 0) = .live .era := by simp [eraseWitnessNet]
+    have hSt1C : (eraseWitnessNet .con).status (.base 1) = .live .con := by simp [eraseWitnessNet]
+    have hSt0D : (eraseWitnessNet (.dup 0)).status (.base 0) = .live .era := by simp [eraseWitnessNet]
+    have hSt1D : (eraseWitnessNet (.dup 0)).status (.base 1) = .live (.dup 0) := by simp [eraseWitnessNet]
+    have hW := congrArg ReversibleMachine.wake hEq
+    dsimp only [fwdStep] at hW
+    rw [hCan] at hW
+    dsimp only at hW
+    rw [hSt0C, hSt1C, hSt0D, hSt1D] at hW
+    dsimp only [classifyInteraction, classifyRuleClass] at hW
+    have hHead := (List.cons.inj hW).1
+    cases hHead
 
 /-- **Headline Theorem 3 (`thm_rin_reversible_wake_bijection_and_multistep_rewind`):**
-    1. Exact single-step reversibility `revStep (fwdStep act S) = S` and two-sided post-state
-       bijectivity `fwdStep (actionOfWake wRec) (revStep S') = S'` for EVERY valid forward action
-       across ALL six rule classes (`CON⋈CON`, `DUP/SUP` annihilation, `CON⋈DUP`/`DUP⋈SUP`
-       commutation, `ERA⋈*` split & vacuum, and 1-hop Coxeter `REF` reflection).
-    2. Exact `T`-step rewind by induction on `sched : List MachineAction`:
+    1. Exact single-step left-inverse reversibility `revStep (fwdStep act S) = S` plus canonical
+       action recovery `fwdStep (actionOfWake wRec) (revStep (fwdStep act S)) = fwdStep act S`
+       on every reachable post-state `fwdStep act S` across all five interaction-combinator rule
+       classes (`CON⋈CON`, `DUP/SUP` annihilation, `CON⋈DUP`/`DUP⋈SUP` commutation, `ERA⋈*`
+       split & vacuum) plus 1-hop Coxeter placement (`coxeterMove`).
+    2. Exact `K_{2,2}` geometric coupling between `S.net` and `S.loc`: every commutation rewrite
+       with a cross-bank commuting pair `(commA, commB)` places the 4 spawned nodes
+       `(n0, n1, n2, n3)` onto `(g, g·commA·commB, g·commA, g·commB)` with 1-hop `CayleyAdj24`
+       edges along all 4 internal `K_{2,2}` wires, while `revStep` restores prior `S.loc` entries.
+    3. Exact `T`-step rewind by induction on `sched : List MachineAction`:
        `revRun sched.length (fwdRun sched S) = S` restoring EVERY node status, EVERY half-edge
        port wiring, EVERY Coxeter word `loc`, and the wake stack bit-for-bit.
-    3. Explicit closed-box non-injectivity witness (`ERA⋈CON` vs `ERA⋈DUP 0` collapsing to the
-       exact same observable net without wake export, while `fwdStep` keeps them bijectively
-       separated in `WakeSink`).
-    4. Unconditional `{3,4,3,4}` open-cusp wake headroom `18^D <= cuspShell D` and Cheeger export
+    4. `ValidNet`-certified closed-box non-injectivity witness (`ERA⋈CON` vs `ERA⋈DUP 0` are both
+       `ValidNet` and collapse to the exact same observable net under `fireRedex`, while `fwdStep`
+       keeps their reversible post-states strictly separated in `WakeSink`).
+    5. Unconditional `{3,4,3,4}` open-cusp wake headroom `18^D <= cuspShell D` and Cheeger export
        floor `17 * sumNat D cuspShell < cuspShell D` bridged directly to `Vibe.CuspGrowth`. -/
 theorem thm_rin_reversible_wake_bijection_and_multistep_rewind :
     (∀ (S : ReversibleMachine) (act : MachineAction),
@@ -2469,23 +2869,57 @@ theorem thm_rin_reversible_wake_bijection_and_multistep_rewind :
       revStep (fwdStep act S) = S ∧
       (∃ wRec rest, (fwdStep act S).wake = wRec :: rest ∧
         fwdStep (actionOfWake wRec) (revStep (fwdStep act S)) = fwdStep act S)) ∧
+    (∀ (S : ReversibleMachine) (u v : NodeId) (cone commA commB : Fin 24)
+       (kLo kHi k0 k1 k2 k3 : AgentKind),
+      ValidAction S (.redex u v cone commA commB) →
+      S.net.status (canonicalPair u v).1 = .live kLo →
+      S.net.status (canonicalPair u v).2 = .live kHi →
+      classifyInteraction kLo kHi = .commute k0 k1 k2 k3 →
+      let lo := (canonicalPair u v).1
+      let hi := (canonicalPair u v).2
+      let S' := fwdStep (.redex u v cone commA commB) S
+      let n0 := NodeId.spawn lo hi ⟨0, by decide⟩
+      let n1 := NodeId.spawn lo hi ⟨1, by decide⟩
+      let n2 := NodeId.spawn lo hi ⟨2, by decide⟩
+      let n3 := NodeId.spawn lo hi ⟨3, by decide⟩
+      let g := S.loc lo
+      S'.loc n0 = g ∧
+      S'.loc n2 = racgMulR g commA ∧
+      S'.loc n3 = racgMulR g commB ∧
+      S'.loc n1 = racgMulR (racgMulR g commA) commB ∧
+      CayleyAdj24 (S'.loc n0) (S'.loc n2) ∧
+      CayleyAdj24 (S'.loc n0) (S'.loc n3) ∧
+      CayleyAdj24 (S'.loc n2) (S'.loc n1) ∧
+      CayleyAdj24 (S'.loc n3) (S'.loc n1)) ∧
     (∀ (sched : List MachineAction) (S : ReversibleMachine),
       ValidNet S.net → ValidSchedule sched S →
       revRun sched.length (fwdRun sched S) = S) ∧
-    (eraseWitnessNet .con ≠ eraseWitnessNet (.dup 0) ∧
+    (ValidNet (eraseWitnessNet .con) ∧
+     ValidNet (eraseWitnessNet (.dup 0)) ∧
+     eraseWitnessNet .con ≠ eraseWitnessNet (.dup 0) ∧
      fireRedex (eraseWitnessNet .con) (.base 0) (.base 1) =
-       fireRedex (eraseWitnessNet (.dup 0)) (.base 0) (.base 1)) ∧
+       fireRedex (eraseWitnessNet (.dup 0)) (.base 0) (.base 1) ∧
+     (∀ (loc : NodeId → RACG24) (wake : List WakeRecord) (cone commA commB : Fin 24),
+       fwdStep (.redex (.base 0) (.base 1) cone commA commB) ⟨eraseWitnessNet .con, loc, wake⟩ ≠
+         fwdStep (.redex (.base 0) (.base 1) cone commA commB) ⟨eraseWitnessNet (.dup 0), loc, wake⟩)) ∧
     (∀ D : Nat, 18 ^ D ≤ Vibe.cuspShell D ∧ 17 * Vibe.sumNat D Vibe.cuspShell < Vibe.cuspShell D) := by
-  refine ⟨?_, fun sched S hV hSc => revRun_fwdRun sched S hV hSc,
-    ⟨eraseWitness_non_injective.1, eraseWitness_non_injective.2.2.2⟩, ?_⟩
+  refine ⟨?_,
+    fun _ _ _ _ _ _ _ _ _ _ _ _ hAct hLo hHi hComm => fwdStep_commute_places_k22 hAct hLo hHi hComm,
+    fun sched S hV hSc => revRun_fwdRun sched S hV hSc,
+    ⟨eraseWitness_non_injective.1,
+     eraseWitness_non_injective.2.1,
+     eraseWitness_non_injective.2.2.1,
+     eraseWitness_non_injective.2.2.2.2.2.1,
+     eraseWitness_non_injective.2.2.2.2.2.2⟩,
+    ?_⟩
   · intro S act hV hAct
     have hRev := revStep_fwdStep hV hAct
     refine ⟨hRev, ?_⟩
     cases act with
-    | refMove u facet cone =>
-      refine ⟨.refRec u facet cone, S.wake, rfl, ?_⟩
+    | coxeterMove u facet cone =>
+      refine ⟨.coxeterRec u facet cone, S.wake, rfl, ?_⟩
       rw [hRev]; rfl
-    | redex u v cone =>
+    | redex u v cone commA commB =>
       have hCan := canonical_isActiveRedex hV hAct.1
       rcases hP : canonicalPair u v with ⟨lo, hi⟩
       rw [hP] at hCan
@@ -2494,10 +2928,18 @@ theorem thm_rin_reversible_wake_bijection_and_multistep_rewind :
         have hId := canonicalPair_idem hAct.1.1
         rw [hP] at hId
         exact hId
-      refine ⟨.redexRec (classifyRuleClass kLo kHi) lo hi kLo kHi cone
-        (fwdSpliceList S.net.wire (redexSpliceOps lo hi (classifyInteraction kLo kHi))).2,
+      refine ⟨.redexRec (classifyRuleClass kLo kHi) lo hi kLo kHi cone commA commB
+        (fwdSpliceList S.net.wire (redexSpliceOps lo hi (classifyInteraction kLo kHi))).2
+        (match classifyInteraction kLo kHi with
+         | .commute _ _ _ _ =>
+           some (S.loc (.spawn lo hi ⟨0, by decide⟩),
+                 S.loc (.spawn lo hi ⟨1, by decide⟩),
+                 S.loc (.spawn lo hi ⟨2, by decide⟩),
+                 S.loc (.spawn lo hi ⟨3, by decide⟩))
+         | _ => none),
         S.wake, ?_, ?_⟩
-      · dsimp only [fwdStep]; rw [hP]; dsimp only; rw [hLo, hHi]
+      · dsimp only [fwdStep]; rw [hP]; dsimp only; rw [hLo, hHi]; dsimp only
+        cases classifyInteraction kLo kHi <;> rfl
       · rw [hRev]
         dsimp only [actionOfWake, fwdStep]
         rw [hPself, hP]
@@ -2591,26 +3033,52 @@ def fin9Add (α β : Fin 9) : Fin 9 :=
 def qutritAdd (a b : Fin 3) : Fin 3 :=
   ⟨(a.val + b.val) % 3, Nat.mod_lt _ (by decide)⟩
 
-/-- Qutrit `GF(3)` diagonal copy `|j⟩ ↦ |j, j⟩` (`DUP` spider). -/
-def qutritCopy (j : Fin 3) : Fin 3 × Fin 3 := (j, j)
+/-- Qutrit `GF(3)` charge conjugation / negation `j ↦ (-j) mod 3` (`0 ↦ 0, 1 ↦ 2, 2 ↦ 1`). -/
+def qutritNeg (j : Fin 3) : Fin 3 :=
+  ⟨(3 - j.val) % 3, Nat.mod_lt _ (by decide)⟩
 
-/-- Linear-operator LHS of `CON⋈DUP` bialgebra (`δ ∘ μ`) on `ℂ^3 ⊗ ℂ^3` over `ℤ[ζ_9]`. -/
-def qutritBialgLHS (ψ : Fin 3 × Fin 3 → Ninth) : Fin 3 × Fin 3 → Ninth :=
+/-- Linear multiplication operator `μ : (ℂ³ ⊗ ℂ³) → ℂ³` over `ℤ[ζ_9]` (`|a, b⟩ ↦ |a + b mod 3⟩`). -/
+def opMu (ψ : Fin 3 × Fin 3 → Ninth) : Fin 3 → Ninth :=
+  fun x => ∑ a : Fin 3, ∑ b : Fin 3, if qutritAdd a b = x then ψ (a, b) else Ninth.zero
+
+/-- Linear comultiplication operator `δ : ℂ³ → (ℂ³ ⊗ ℂ³)` over `ℤ[ζ_9]` (`|j⟩ ↦ |j, j⟩`). -/
+def opDelta (ψ : Fin 3 → Ninth) : Fin 3 × Fin 3 → Ninth :=
+  fun (x, y) => if x = y then ψ x else Ninth.zero
+
+/-- Tensor-product comultiplication `δ ⊗ δ : (ℂ³ ⊗ ℂ³) → (ℂ³)^⊗4` over `ℤ[ζ_9]`. -/
+def opDelta2 (ψ : Fin 3 × Fin 3 → Ninth) : Fin 3 × Fin 3 × Fin 3 × Fin 3 → Ninth :=
+  fun (a1, a2, b1, b2) => if a1 = a2 ∧ b1 = b2 then ψ (a1, b1) else Ninth.zero
+
+/-- Middle-wire transposition `swap₂₃ : (ℂ³)^⊗4 → (ℂ³)^⊗4` swapping wires 2 and 3. -/
+def opSwap23 (φ : Fin 3 × Fin 3 × Fin 3 × Fin 3 → Ninth) :
+    Fin 3 × Fin 3 × Fin 3 × Fin 3 → Ninth :=
+  fun (a1, b1, a2, b2) => φ (a1, a2, b1, b2)
+
+/-- Tensor-product multiplication `μ ⊗ μ : (ℂ³)^⊗4 → (ℂ³ ⊗ ℂ³)` over `ℤ[ζ_9]`. -/
+def opMu2 (φ : Fin 3 × Fin 3 × Fin 3 × Fin 3 → Ninth) : Fin 3 × Fin 3 → Ninth :=
   fun (x, y) =>
-    if x = y then ∑ a : Fin 3, ∑ b : Fin 3, if qutritAdd a b = x then ψ (a, b) else Ninth.zero
-    else Ninth.zero
+    ∑ a1 : Fin 3, ∑ b1 : Fin 3, ∑ a2 : Fin 3, ∑ b2 : Fin 3,
+      if qutritAdd a1 b1 = x ∧ qutritAdd a2 b2 = y then φ (a1, b1, a2, b2) else Ninth.zero
 
-/-- Linear-operator RHS of `CON⋈DUP` bialgebra (`(μ ⊗ μ) ∘ swap₂₃ ∘ (δ ⊗ δ)`) over `ℤ[ζ_9]`. -/
-def qutritBialgRHS (ψ : Fin 3 × Fin 3 → Ninth) : Fin 3 × Fin 3 → Ninth :=
-  fun (x, y) =>
-    ∑ a : Fin 3, ∑ b : Fin 3,
-      if qutritAdd a b = x ∧ qutritAdd a b = y then ψ (a, b) else Ninth.zero
+/-- 3-wire comultiplication `δ₃ : ℂ³ → (ℂ³)^⊗3` over `ℤ[ζ_9]` (`|j⟩ ↦ |j, j, j⟩`). -/
+def opDelta3 (ψ : Fin 3 → Ninth) : Fin 3 × Fin 3 × Fin 3 → Ninth :=
+  fun (a, b, c) => if a = b ∧ b = c then ψ a else Ninth.zero
 
-/-- Linear-operator 3-wire qutrit Hopf contraction `μ₃ ∘ δ₃` (`|j⟩ ↦ |3j mod 3⟩ = |0⟩`) over `ℤ[ζ_9]`. -/
-def qutritHopf3Op (ψ : Fin 3 → Ninth) : Fin 3 → Ninth :=
-  fun y => ∑ j : Fin 3, if qutritAdd (qutritAdd j j) j = y then ψ j else Ninth.zero
+/-- 3-wire multiplication `μ₃ : (ℂ³)^⊗3 → ℂ³` over `ℤ[ζ_9]` (`|a, b, c⟩ ↦ |a + b + c mod 3⟩`). -/
+def opMu3 (φ : Fin 3 × Fin 3 × Fin 3 → Ninth) : Fin 3 → Ninth :=
+  fun y =>
+    ∑ a : Fin 3, ∑ b : Fin 3, ∑ c : Fin 3,
+      if qutritAdd (qutritAdd a b) c = y then φ (a, b, c) else Ninth.zero
 
-/-- Disconnected rank-1 target `|0⟩⟨+₃|` over `ℤ[ζ_9]`. -/
+/-- 2-wire Hopf composition `μ ∘ δ : ℂ³ → ℂ³` over `ℤ[ζ_9]` (`|j⟩ ↦ |2j mod 3⟩ = |-j mod 3⟩`). -/
+def opHopf2 : (Fin 3 → Ninth) → (Fin 3 → Ninth) :=
+  opMu ∘ opDelta
+
+/-- Rank-3 qutrit charge-conjugation antipode `S₃ : ℂ³ → ℂ³` (`(S₃ ψ)(y) = ψ(-y mod 3)`). -/
+def qutritAntipode (ψ : Fin 3 → Ninth) (y : Fin 3) : Ninth :=
+  ψ (qutritNeg y)
+
+/-- Disconnected rank-1 3-wire Hopf target `|0⟩⟨+₃|` over `ℤ[ζ_9]`. -/
 def qutritHopf3Target (ψ : Fin 3 → Ninth) : Fin 3 → Ninth :=
   fun y => if y = ⟨0, by decide⟩ then ∑ j : Fin 3, ψ j else Ninth.zero
 
@@ -2939,10 +3407,11 @@ private theorem zx_x3Scaled_inv_color (α : Fin 9) :
        AND exact unscaled `X_3(α) · X_3(β) = X_3(α + β mod 9)` over `ℤ[ζ_9][1/6]`).
     3. Exact Hadamard color-change in both directions (`H_3 Z_3(α) H_3† = X_3(α)` and
        `H_3† X_3(α) H_3 = Z_3(α)`) with exact unscaled `H_3† H_3 = H_3 H_3† = I` in `ℤ[ζ_9][1/6]`.
-    4. Exact `CON⋈DUP` bialgebra identity on both `GF(3)` basis states and arbitrary linear
-       state vectors `ψ : Fin 3 × Fin 3 → Ninth`, plus exact 3-wire qutrit Hopf disconnection
-       (`3 j ≡ 0 (mod 3)`, `μ₃ ∘ δ₃ = |0⟩⟨+₃|`) contrasted against 2-wire non-disconnection
-       (`(1 + 1) % 3 = 2 ≠ 0`).
+    4. Genuinely composed linear-operator `CON⋈DUP` bialgebra
+       `opDelta (opMu ψ) = opMu2 (opSwap23 (opDelta2 ψ))`, 3-wire qutrit Hopf disconnection
+       `opMu3 (opDelta3 ψ) = qutritHopf3Target ψ` (`|0⟩⟨+₃|`), and 2-wire Hopf negative control
+       `opMu (opDelta ψ) = qutritAntipode ψ` (an involutive rank-3 charge-conjugation antipode
+       strictly distinct from `qutritHopf3Target`).
     5. Exact non-Clifford `T_3 = Z_3(1)` preservation: `Z_3(1) = cqusT3` (order `9`, `Z_3(1)^3 = Z_3`,
        and strictly outside the Clifford group `C_2` for every Pauli and every `α ∈ ℤ[ζ_9]`). -/
 theorem thm_rin_qutrit_zx_spider_algebra_over_ninth :
@@ -2958,11 +3427,11 @@ theorem thm_rin_qutrit_zx_spider_algebra_over_ninth :
      ∀ α : Fin 9,
        Mat3Loc6.conjBy zxH3Loc6 (zxZ3Loc6 α) = zxX3Loc6 α ∧
        Mat3Loc6.conjBy (Mat3Loc6.dag zxH3Loc6) (zxX3Loc6 α) = zxZ3Loc6 α) ∧
-    ((∀ a b : Fin 3, qutritCopy (qutritAdd a b) = (qutritAdd a b, qutritAdd a b)) ∧
-     (∀ ψ : Fin 3 × Fin 3 → Ninth, qutritBialgLHS ψ = qutritBialgRHS ψ) ∧
-     (∀ j : Fin 3, qutritAdd (qutritAdd j j) j = ⟨0, by decide⟩) ∧
-     (qutritAdd ⟨1, by decide⟩ ⟨1, by decide⟩ ≠ ⟨0, by decide⟩) ∧
-     (∀ ψ : Fin 3 → Ninth, qutritHopf3Op ψ = qutritHopf3Target ψ)) ∧
+    ((∀ ψ : Fin 3 × Fin 3 → Ninth, opDelta (opMu ψ) = opMu2 (opSwap23 (opDelta2 ψ))) ∧
+     (∀ ψ : Fin 3 → Ninth, opMu3 (opDelta3 ψ) = qutritHopf3Target ψ) ∧
+     (∀ ψ : Fin 3 → Ninth, opHopf2 ψ = qutritAntipode ψ) ∧
+     (∀ ψ : Fin 3 → Ninth, qutritAntipode (qutritAntipode ψ) = ψ) ∧
+     (∃ ψ : Fin 3 → Ninth, qutritAntipode ψ ≠ qutritHopf3Target ψ)) ∧
     (zxZ3 ⟨1, by decide⟩ = cqusT3 ∧
      Mat3Ninth.pow (zxZ3 ⟨1, by decide⟩) 3 = cqusZ3 ∧
      Mat3Ninth.pow (zxZ3 ⟨1, by decide⟩) 9 = Mat3Ninth.id ∧
@@ -3023,32 +3492,120 @@ theorem thm_rin_qutrit_zx_spider_algebra_over_ninth :
           simp only [NinthLoc6.mul_assoc]
         rw [hA2, hInv81]
       simp only [NinthLoc6.mul_assoc, h81Right, mat3Loc6_scale_one]
-  · refine ⟨fun _ _ => rfl, ?_, by decide, by decide, ?_⟩
-    · intro ψ
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · -- Genuine composed bialgebra: `opDelta (opMu ψ) = opMu2 (opSwap23 (opDelta2 ψ))`
+      intro ψ
       funext ⟨x, y⟩
-      unfold qutritBialgLHS qutritBialgRHS
+      unfold opDelta opMu opMu2 opSwap23 opDelta2
+      dsimp only
+      have hCollapse : ∀ a1 b1 : Fin 3,
+          (∑ a2 : Fin 3, ∑ b2 : Fin 3,
+            if qutritAdd a1 b1 = x ∧ qutritAdd a2 b2 = y then
+              (if a1 = a2 ∧ b1 = b2 then ψ (a1, b1) else Ninth.zero)
+            else Ninth.zero) =
+          (if qutritAdd a1 b1 = x ∧ qutritAdd a1 b1 = y then ψ (a1, b1) else Ninth.zero) := by
+        intro a1 b1
+        rw [Finset.sum_eq_single a1]
+        · rw [Finset.sum_eq_single b1]
+          · simp
+          · intro b2 _ hne
+            have hF : b1 ≠ b2 := hne.symm
+            simp only [hF, and_false, ↓reduceIte, ite_self]
+            rfl
+          · intro hAbs; exact False.elim (hAbs (Finset.mem_univ b1))
+        · intro a2 _ hne
+          apply Finset.sum_eq_zero; intro b2 _
+          have hF : a1 ≠ a2 := hne.symm
+          simp only [hF, false_and, ↓reduceIte, ite_self]
+          rfl
+        · intro hAbs; exact False.elim (hAbs (Finset.mem_univ a1))
+      simp only [hCollapse]
       by_cases hxy : x = y
       · subst hxy
         simp only [↓reduceIte, and_self]
       · simp only [hxy, ↓reduceIte]
         symm
-        apply Finset.sum_eq_zero; intro a _
-        apply Finset.sum_eq_zero; intro b _
-        have hF : ¬ (qutritAdd a b = x ∧ qutritAdd a b = y) := fun ⟨h1, h2⟩ => hxy (h1.symm.trans h2)
-        simp [hF]; rfl
-    · intro ψ
+        apply Finset.sum_eq_zero; intro a1 _
+        apply Finset.sum_eq_zero; intro b1 _
+        have hF : ¬ (qutritAdd a1 b1 = x ∧ qutritAdd a1 b1 = y) :=
+          fun ⟨h1, h2⟩ => hxy (h1.symm.trans h2)
+        simp only [hF, ↓reduceIte]
+        rfl
+    · -- Genuine composed 3-wire Hopf disconnection: `opMu3 (opDelta3 ψ) = qutritHopf3Target ψ`
+      intro ψ
       funext y
-      unfold qutritHopf3Op qutritHopf3Target
-      have hAll0 : ∀ j : Fin 3, qutritAdd (qutritAdd j j) j = ⟨0, by decide⟩ := by decide
+      unfold opMu3 opDelta3 qutritHopf3Target
+      dsimp only
+      have hCollapse3 : ∀ a : Fin 3,
+          (∑ b : Fin 3, ∑ c : Fin 3,
+            if qutritAdd (qutritAdd a b) c = y then
+              (if a = b ∧ b = c then ψ a else Ninth.zero)
+            else Ninth.zero) =
+          (if qutritAdd (qutritAdd a a) a = y then ψ a else Ninth.zero) := by
+        intro a
+        rw [Finset.sum_eq_single a]
+        · rw [Finset.sum_eq_single a]
+          · simp
+          · intro c _ hne
+            have hF : a ≠ c := hne.symm
+            simp only [hF, and_false, ↓reduceIte, ite_self]
+            rfl
+          · intro hAbs; exact False.elim (hAbs (Finset.mem_univ a))
+        · intro b _ hne
+          apply Finset.sum_eq_zero; intro c _
+          have hF : a ≠ b := hne.symm
+          simp only [hF, false_and, ↓reduceIte, ite_self]
+          rfl
+        · intro hAbs; exact False.elim (hAbs (Finset.mem_univ a))
+      simp only [hCollapse3]
+      have hAll0 : ∀ a : Fin 3, qutritAdd (qutritAdd a a) a = ⟨0, by decide⟩ := by decide
       simp only [hAll0]
       by_cases hy : y = ⟨0, by decide⟩
       · subst hy; simp
       · have hne : (⟨0, by decide⟩ : Fin 3) ≠ y := Ne.symm hy
         simp only [hy, ↓reduceIte]
-        apply Finset.sum_eq_zero
-        intro j _
+        apply Finset.sum_eq_zero; intro a _
         simp only [hne, ↓reduceIte]
         rfl
+    · -- Genuine 2-wire Hopf = rank-3 charge-conjugation antipode: `opMu (opDelta ψ) = qutritAntipode ψ`
+      intro ψ
+      funext y
+      unfold opHopf2 Function.comp opMu opDelta qutritAntipode
+      dsimp only
+      have hCollapse2 : ∀ a : Fin 3,
+          (∑ b : Fin 3,
+            if qutritAdd a b = y then (if a = b then ψ a else Ninth.zero) else Ninth.zero) =
+          (if qutritAdd a a = y then ψ a else Ninth.zero) := by
+        intro a
+        rw [Finset.sum_eq_single a]
+        · simp
+        · intro b _ hne
+          have hF : a ≠ b := hne.symm
+          simp only [hF, ↓reduceIte, ite_self]
+          rfl
+        · intro hAbs; exact False.elim (hAbs (Finset.mem_univ a))
+      simp only [hCollapse2]
+      have hAddIff : ∀ a z : Fin 3, qutritAdd a a = z ↔ a = qutritNeg z := by decide
+      rw [Finset.sum_eq_single (qutritNeg y)]
+      · have hHit : qutritAdd (qutritNeg y) (qutritNeg y) = y := (hAddIff (qutritNeg y) y).mpr rfl
+        simp [hHit]
+      · intro a _ hne
+        have hMiss : qutritAdd a a ≠ y := fun h => hne ((hAddIff a y).mp h)
+        simp only [hMiss, ↓reduceIte]
+        rfl
+      · intro hAbs; exact False.elim (hAbs (Finset.mem_univ (qutritNeg y)))
+    · -- Antipode involution: `qutritAntipode (qutritAntipode ψ) = ψ`
+      intro ψ
+      funext y
+      unfold qutritAntipode
+      have hNegInv : ∀ j : Fin 3, qutritNeg (qutritNeg j) = j := by decide
+      rw [hNegInv]
+    · -- Strict separation from rank-1 Hopf disconnection target `|0⟩⟨+₃|`
+      refine ⟨fun j => if j = ⟨1, by decide⟩ then Ninth.one else Ninth.zero, ?_⟩
+      intro hEq
+      have h2 := congrArg (fun f => f ⟨2, by decide⟩) hEq
+      have hNe : Ninth.one ≠ Ninth.zero := by decide
+      exact hNe (by simpa [qutritAntipode, qutritHopf3Target, qutritNeg] using h2)
   · rw [zx_z3_cert.2.2.1]
     exact ⟨rfl, thm_cqus_t3_order9_and_cube_pauli.2.2.2.1,
            thm_cqus_t3_order9_and_cube_pauli.2.2.2.2.1,
@@ -3098,15 +3655,67 @@ def church22WirePairs : List (WireEnd × WireEnd) :=
    (.port (.base 8) 2, .port (.base 9) 2),
    (.port (.base 10) 2, .port (.base 9) 1)]
 
-/-- Default background involution pairing fresh ports to their idle shadows. -/
-def bgWire : WireEnd → WireEnd
+/-- Fixed-point-free involution on `{n : Nat | n ≥ 1}` pairing `(1↔2), (3↔4), ...`. -/
+def shiftPair (n : Nat) : Nat :=
+  match n with
+  | 0 => 0
+  | k + 1 => if k % 2 = 0 then k + 2 else k
+
+private theorem shiftPair_pos {n : Nat} (hn : 1 ≤ n) : 1 ≤ shiftPair n := by
+  cases n with
+  | zero => omega
+  | succ k => unfold shiftPair; dsimp only; split_ifs <;> omega
+
+private theorem shiftPair_ne {n : Nat} (hn : 1 ≤ n) : shiftPair n ≠ n := by
+  cases n with
+  | zero => omega
+  | succ k => unfold shiftPair; dsimp only; split_ifs <;> omega
+
+private theorem shiftPair_invol {n : Nat} (hn : 1 ≤ n) : shiftPair (shiftPair n) = n := by
+  cases n with
+  | zero => omega
+  | succ k =>
+    unfold shiftPair
+    by_cases h : k % 2 = 0
+    · simp only [h, ↓reduceIte]
+      have h1 : (k + 1) % 2 ≠ 0 := by omega
+      change (if (k + 1) % 2 = 0 then (k + 1) + 2 else k + 1) = k + 1
+      simp [h1]
+    · simp only [h, ↓reduceIte]
+      cases k with
+      | zero => omega
+      | succ m =>
+        have hm : m % 2 = 0 := by omega
+        change (if m % 2 = 0 then m + 2 else m) = m + 2
+        simp [hm]
+
+/-- Background involution for single-root (`ext 0`) interaction nets: fresh ports pair with
+    their idle shadows, while unused external interface ports `ext (k+1)` and non-live boundary
+    shadows `extShadow (k+1)` pair in disjoint 2-cycles `(1↔2), (3↔4), ...` preserving
+    `IsLiveEndpoint` closure. -/
+def church22BgWire : WireEnd → WireEnd
   | .port x s => .idle x s
   | .idle x s => .port x s
-  | .ext i => .ext (if i % 2 = 0 then i + 1 else i - 1)
+  | .ext i => .ext (shiftPair i)
+  | .extShadow i => .extShadow (shiftPair i)
 
-/-- Finite-table wire lookup falling back to `bgWire` (O(|M|) flat evaluation). -/
+/-- Paired shadow endpoint of a `WireEnd` (swapping `.port ↔ .idle` and `.ext ↔ .extShadow`). -/
+def shadowWireEnd : WireEnd → WireEnd
+  | .port x s => .idle x s
+  | .idle x s => .port x s
+  | .ext i => .extShadow i
+  | .extShadow i => .ext i
+
+/-- Complete shadow-paired undirected edge list for Church `2^2`: pairs every internal
+    port-port edge `(a, b)` together with its shadow edge `(shadow a, shadow b)`, and pairs
+    the root edge `(.port (.base 0) 2, .ext 0)` together with `(.idle (.base 0) 2, .extShadow 0)`
+    so `IsPortWiring` and `ValidNet` (including `IsLiveEndpoint` closure) hold everywhere. -/
+def church22WirePairsFull : List (WireEnd × WireEnd) :=
+  church22WirePairs ++ church22WirePairs.map (fun p => (shadowWireEnd p.1, shadowWireEnd p.2))
+
+/-- Finite-table wire lookup falling back to `church22BgWire` (O(|M|) flat evaluation). -/
 def lookupWire : List (WireEnd × WireEnd) → WireEnd → WireEnd
-  | [], e => bgWire e
+  | [], e => church22BgWire e
   | (k, v) :: rest, e => if e = k then v else lookupWire rest e
 
 /-- Finite-table status lookup falling back to `.fresh`. -/
@@ -3114,8 +3723,8 @@ def lookupStatus : List (NodeId × NodeStatus) → NodeId → NodeStatus
   | [], _ => .fresh
   | (k, v) :: rest, x => if x = k then v else lookupStatus rest x
 
-/-- 7-bucket partitioned wire table keeping every bucket <= 40 entries for fast kernel `decide`. -/
-structure WireMap7 where
+/-- 8-bucket partitioned wire table keeping every bucket small for fast kernel `decide`. -/
+structure WireMap8 where
   p0 : List (WireEnd × WireEnd)
   p1 : List (WireEnd × WireEnd)
   p2 : List (WireEnd × WireEnd)
@@ -3123,12 +3732,13 @@ structure WireMap7 where
   i1 : List (WireEnd × WireEnd)
   i2 : List (WireEnd × WireEnd)
   ext : List (WireEnd × WireEnd)
+  es : List (WireEnd × WireEnd)
 
-/-- Empty 7-bucket wire table representing `bgWire`. -/
-def wireMap7Empty : WireMap7 := ⟨[], [], [], [], [], [], []⟩
+/-- Empty 8-bucket wire table representing `church22BgWire`. -/
+def wireMap8Empty : WireMap8 := ⟨[], [], [], [], [], [], [], []⟩
 
-/-- Partitioned wire lookup falling back to `bgWire`. -/
-def lookupWire7 (M : WireMap7) (e : WireEnd) : WireEnd :=
+/-- Partitioned wire lookup falling back to `church22BgWire`. -/
+def lookupWire8 (M : WireMap8) (e : WireEnd) : WireEnd :=
   match e with
   | .port _ ⟨0, _⟩ => lookupWire M.p0 e
   | .port _ ⟨1, _⟩ => lookupWire M.p1 e
@@ -3137,9 +3747,10 @@ def lookupWire7 (M : WireMap7) (e : WireEnd) : WireEnd :=
   | .idle _ ⟨1, _⟩ => lookupWire M.i1 e
   | .idle _ ⟨2, _⟩ => lookupWire M.i2 e
   | .ext _ => lookupWire M.ext e
+  | .extShadow _ => lookupWire M.es e
 
 /-- Insert a single directed edge `(k, v)` into its exact partition bucket. -/
-def wire7Put (M : WireMap7) (k v : WireEnd) : WireMap7 :=
+def wire8Put (M : WireMap8) (k v : WireEnd) : WireMap8 :=
   match k with
   | .port _ ⟨0, _⟩ => { M with p0 := (k, v) :: M.p0 }
   | .port _ ⟨1, _⟩ => { M with p1 := (k, v) :: M.p1 }
@@ -3148,24 +3759,25 @@ def wire7Put (M : WireMap7) (k v : WireEnd) : WireMap7 :=
   | .idle _ ⟨1, _⟩ => { M with i1 := (k, v) :: M.i1 }
   | .idle _ ⟨2, _⟩ => { M with i2 := (k, v) :: M.i2 }
   | .ext _ => { M with ext := (k, v) :: M.ext }
+  | .extShadow _ => { M with es := (k, v) :: M.es }
 
-/-- Build a 7-bucket wire table from a list of undirected wire pairs. -/
-def wireMap7OfPairs : List (WireEnd × WireEnd) → WireMap7
-  | [] => wireMap7Empty
-  | (a, b) :: rest => wire7Put (wire7Put (wireMap7OfPairs rest) b a) a b
+/-- Build an 8-bucket wire table from a list of undirected wire pairs. -/
+def wireMap8OfPairs : List (WireEnd × WireEnd) → WireMap8
+  | [] => wireMap8Empty
+  | (a, b) :: rest => wire8Put (wire8Put (wireMap8OfPairs rest) b a) a b
 
-/-- Exact single-splice update on a 7-bucket wire table. -/
-def spliceMap7 (M : WireMap7) (a b : WireEnd) : WireMap7 :=
-  let wa := lookupWire7 M a
+/-- Exact single-splice update on an 8-bucket wire table. -/
+def spliceMap8 (M : WireMap8) (a b : WireEnd) : WireMap8 :=
+  let wa := lookupWire8 M a
   if wa = b then M
   else
-    let wb := lookupWire7 M b
-    wire7Put (wire7Put (wire7Put (wire7Put M wb wa) wa wb) b a) a b
+    let wb := lookupWire8 M b
+    wire8Put (wire8Put (wire8Put (wire8Put M wb wa) wa wb) b a) a b
 
-/-- Multi-splice update on a 7-bucket wire table. -/
-def spliceMapList7 : WireMap7 → List (WireEnd × WireEnd) → WireMap7
+/-- Multi-splice update on an 8-bucket wire table. -/
+def spliceMapList8 : WireMap8 → List (WireEnd × WireEnd) → WireMap8
   | M, [] => M
-  | M, (a, b) :: rest => spliceMapList7 (spliceMap7 M a b) rest
+  | M, (a, b) :: rest => spliceMapList8 (spliceMap8 M a b) rest
 
 /-- Exact status-table update mirroring `redexStatusUpdate` (zero nested filters). -/
 def redexStatusMap (S : List (NodeId × NodeStatus)) (lo hi : NodeId) (act : RuleAction) :
@@ -3183,31 +3795,52 @@ def redexStatusMap (S : List (NodeId × NodeStatus)) (lo hi : NodeId) (act : Rul
   (lo, .retired) :: (hi, .retired) :: body
 
 /-- Single-step flat table rewrite mirroring `fireRedex`. -/
-def fireRedexFlat (T : List (NodeId × NodeStatus) × WireMap7) (u v : NodeId) :
-    List (NodeId × NodeStatus) × WireMap7 :=
+def fireRedexFlat (T : List (NodeId × NodeStatus) × WireMap8) (u v : NodeId) :
+    List (NodeId × NodeStatus) × WireMap8 :=
   let (lo, hi) := canonicalPair u v
   match lookupStatus T.1 lo, lookupStatus T.1 hi with
   | .live kLo, .live kHi =>
     let act := classifyInteraction kLo kHi
-    (redexStatusMap T.1 lo hi act, spliceMapList7 T.2 (redexSpliceOps lo hi act))
+    (redexStatusMap T.1 lo hi act, spliceMapList8 T.2 (redexSpliceOps lo hi act))
   | _, _ => T
 
 /-- Sequential flat table execution mirroring `waveStep`. -/
-def waveStepFlat (T : List (NodeId × NodeStatus) × WireMap7) :
-    List (NodeId × NodeId) → List (NodeId × NodeStatus) × WireMap7
+def waveStepFlat (T : List (NodeId × NodeStatus) × WireMap8) :
+    List (NodeId × NodeId) → List (NodeId × NodeStatus) × WireMap8
   | [] => T
   | (u, v) :: rest => waveStepFlat (fireRedexFlat T u v) rest
 
 /-- Flat table active-step verifier mirroring `church22AllStepsActive`. -/
 def allStepsActiveFlat :
-    List (NodeId × NodeStatus) × WireMap7 → List (NodeId × NodeId) → Bool
+    List (NodeId × NodeStatus) × WireMap8 → List (NodeId × NodeId) → Bool
   | _, [] => true
   | T, (u, v) :: rest =>
     let ok :=
       decide (u ≠ v) &&
       (match lookupStatus T.1 u, lookupStatus T.1 v with | .live _, .live _ => true | _, _ => false) &&
-      decide (lookupWire7 T.2 (.port u 0) = .port v 0)
+      decide (lookupWire8 T.2 (.port u 0) = .port v 0)
     ok && allStepsActiveFlat (fireRedexFlat T u v) rest
+
+/-- Flat table normal-form verifier: certifies no live node in `T.1` has its principal port
+    wired to another live node's principal port. -/
+def flatIsNormalForm (T : List (NodeId × NodeStatus) × WireMap8) : Bool :=
+  T.1.all (fun p =>
+    match lookupStatus T.1 p.1 with
+    | .live _ =>
+      match lookupWire8 T.2 (.port p.1 0) with
+      | .port v s =>
+        if s = 0 then
+          match lookupStatus T.1 v with
+          | .live _ => false
+          | _ => true
+        else true
+      | _ => true
+    | _ => true)
+
+/-- Initial node domain (`base 0` .. `base 10`) for Church `2^2`. -/
+def church22InitNodes : List NodeId :=
+  [.base 0, .base 1, .base 2, .base 3, .base 4, .base 5,
+   .base 6, .base 7, .base 8, .base 9, .base 10]
 
 /-- Initial status table for Church `2^2`. -/
 def church22InitStatus : List (NodeId × NodeStatus) :=
@@ -3216,14 +3849,14 @@ def church22InitStatus : List (NodeId × NodeStatus) :=
    (.base 6, .live .con), (.base 7, .live (.dup 1)), (.base 8, .live .con),
    (.base 9, .live .con), (.base 10, .live .con)]
 
-/-- Initial 7-bucket wire table for Church `2^2`. -/
-def church22InitWireMap : WireMap7 :=
-  wireMap7OfPairs church22WirePairs
+/-- Initial shadow-paired 8-bucket wire table for Church `2^2`. -/
+def church22InitWireMap : WireMap8 :=
+  wireMap8OfPairs church22WirePairsFull
 
-/-- Concrete initial net for Church `2^2` (`(church2 0) (church2 1)`). -/
+/-- Concrete `ValidNet`-certified initial net for Church `2^2` (`(church2 0) (church2 1)`). -/
 def church22InitNet : Net where
   status := lookupStatus church22InitStatus
-  wire := lookupWire7 church22InitWireMap
+  wire := lookupWire8 church22InitWireMap
 
 /-- Sequential execution of a list of redexes `waveStep N L`. -/
 def waveStep (N : Net) : List (NodeId × NodeId) → Net
@@ -3266,12 +3899,11 @@ def church22Schedule14 : List (NodeId × NodeId) :=
    (c2, e0),             -- 13. APP-LAM: c2 ⋈ e0
    (d2, e1)]             -- 14. APP-LAM: d2 ⋈ e1
 
-/-- Exact 4-application readout witness on the 14-step Church `2^2` normal form:
-    tracing the optimal-sharing loop from `b2.aux1` (input `z`) through `e2 (SUP 1)` and
-    `e3 (DUP 1)` traverses the two application nodes `(d3, c3)` twice (2 × 2 = 4 applications)
-    and exits cleanly at `b2.aux2` (output). -/
-def church22NormalFormTraceOk : Bool :=
-  let nf := waveStep church22InitNet church22Schedule14
+/-- Exact propositional readout of the 7-node Lamping-optimal shared Church `4 = 2^2` normal form:
+    all 11 half-edge wiring equalities tracing 2 × 2 = 4 shared applications across `(d3, c3)`
+    through the `e2 (SUP 1)` / `e3 (DUP 1)` loop, all 7 surviving live node kinds, and exhaustiveness
+    confirming no other live nodes exist in the net. -/
+def Church22NormalFormReadout (nf : Net) : Prop :=
   let n2 := NodeId.spawn (.base 2) (.base 6) ⟨2, by decide⟩
   let n3 := NodeId.spawn (.base 2) (.base 6) ⟨3, by decide⟩
   let a0 := NodeId.spawn (.base 7) n2 ⟨0, by decide⟩
@@ -3284,28 +3916,29 @@ def church22NormalFormTraceOk : Bool :=
   let d3 := NodeId.spawn (.base 10) a1 ⟨3, by decide⟩
   let e2 := NodeId.spawn a2 b3 ⟨2, by decide⟩
   let e3 := NodeId.spawn a2 b3 ⟨3, by decide⟩
-  -- Verify root λf -> λz, f duplicated via a3 (DUP 1) to c3, d3, and 2x2 shared loop e2/e3
-  decide (nf.wire (.ext 0) = .port (.base 3) 0) &&
-  decide (nf.wire (.port (.base 3) 1) = .port a3 0) &&
-  decide (nf.wire (.port (.base 3) 2) = .port b2 0) &&
-  decide (nf.wire (.port a3 1) = .port c3 0) &&
-  decide (nf.wire (.port a3 2) = .port d3 0) &&
-  -- Pass 1 (z enters branch 2 of e2 -> d3 -> c3 -> e3 -> branch 2 -> loops to e2 branch 1):
-  decide (nf.wire (.port b2 1) = .port e2 2) &&
-  decide (nf.wire (.port e2 0) = .port d3 1) &&
-  decide (nf.wire (.port d3 2) = .port c3 1) &&
-  decide (nf.wire (.port c3 2) = .port e3 0) &&
-  decide (nf.wire (.port e3 2) = .port e2 1) &&
-  -- Pass 2 (branch 1 of e2 -> d3 -> c3 -> e3 -> branch 1 -> exits at b2.2):
-  decide (nf.wire (.port e3 1) = .port b2 2) &&
-  -- Exact agent kinds of all 7 surviving normal-form nodes (0 active pairs remain):
-  decide (nf.status (.base 3) = .live .con) &&
-  decide (nf.status b2 = .live .con) &&
-  decide (nf.status a3 = .live (.dup 1)) &&
-  decide (nf.status c3 = .live .con) &&
-  decide (nf.status d3 = .live .con) &&
-  decide (nf.status e2 = .live (.sup 1)) &&
-  decide (nf.status e3 = .live (.dup 1))
+  -- 11 exact half-edge wiring equalities confirming Church numeral 4:
+  nf.wire (.ext 0) = .port (.base 3) 0 ∧
+  nf.wire (.port (.base 3) 1) = .port a3 0 ∧
+  nf.wire (.port (.base 3) 2) = .port b2 0 ∧
+  nf.wire (.port a3 1) = .port c3 0 ∧
+  nf.wire (.port a3 2) = .port d3 0 ∧
+  nf.wire (.port b2 1) = .port e2 2 ∧
+  nf.wire (.port e2 0) = .port d3 1 ∧
+  nf.wire (.port d3 2) = .port c3 1 ∧
+  nf.wire (.port c3 2) = .port e3 0 ∧
+  nf.wire (.port e3 2) = .port e2 1 ∧
+  nf.wire (.port e3 1) = .port b2 2 ∧
+  -- All 7 surviving normal-form node kinds:
+  nf.status (.base 3) = .live .con ∧
+  nf.status b2 = .live .con ∧
+  nf.status a3 = .live (.dup 1) ∧
+  nf.status c3 = .live .con ∧
+  nf.status d3 = .live .con ∧
+  nf.status e2 = .live (.sup 1) ∧
+  nf.status e3 = .live (.dup 1) ∧
+  -- Exhaustiveness: every live node in `nf` is one of those 7 final nodes:
+  (∀ x : NodeId, (∃ k, nf.status x = .live k) →
+    x = .base 3 ∨ x = b2 ∨ x = a3 ∨ x = c3 ∨ x = d3 ∨ x = e2 ∨ x = e3)
 
 /-- Verify every step of `church22Schedule14` fires a genuine active redex (`14` exact steps). -/
 def church22AllStepsActive : Net → List (NodeId × NodeId) → Bool
@@ -3537,42 +4170,72 @@ private theorem maximal_waves_equal {N : Net} (hValid : ValidNet N)
       ← waveStep_canon_eq L₂ (fun r hr => (hM2.1.1 r hr).1)]
   exact waveStep_perm_invariant hValid (canonWave_valid hValid hM1.1) hPerm
 
-private theorem lookupWire7_put (M : WireMap7) (k v e : WireEnd) :
-    lookupWire7 (wire7Put M k v) e = if e = k then v else lookupWire7 M e := by
+private theorem lookupWire_outside (L : List (WireEnd × WireEnd)) (e : WireEnd)
+    (h : ∀ p ∈ L, e ≠ p.1) : lookupWire L e = church22BgWire e := by
+  induction L with
+  | nil => rfl
+  | cons hd tl ih =>
+    have h1 : e ≠ hd.1 := h hd List.mem_cons_self
+    unfold lookupWire
+    simp only [h1, ↓reduceIte]
+    exact ih (fun p hp => h p (List.mem_cons_of_mem _ hp))
+
+private theorem lookupStatus_live_mem (S : List (NodeId × NodeStatus)) (x : NodeId) (k : AgentKind)
+    (h : lookupStatus S x = .live k) : x ∈ S.map Prod.fst := by
+  induction S with
+  | nil => simp [lookupStatus] at h
+  | cons hd tl ih =>
+    unfold lookupStatus at h
+    by_cases hx : x = hd.1
+    · subst hx; exact List.mem_cons_self
+    · simp only [hx, ↓reduceIte] at h
+      exact List.mem_cons_of_mem _ (ih h)
+
+private theorem lookupWire8_put (M : WireMap8) (k v e : WireEnd) :
+    lookupWire8 (wire8Put M k v) e = if e = k then v else lookupWire8 M e := by
   cases k with
   | port x s =>
     fin_cases s <;> cases e with
-    | port y t => fin_cases t <;> simp [wire7Put, lookupWire7, lookupWire]
-    | idle y t => fin_cases t <;> simp [wire7Put, lookupWire7]
-    | ext i => simp [wire7Put, lookupWire7]
+    | port y t => fin_cases t <;> simp [wire8Put, lookupWire8, lookupWire]
+    | idle y t => fin_cases t <;> simp [wire8Put, lookupWire8]
+    | ext i => simp [wire8Put, lookupWire8]
+    | extShadow i => simp [wire8Put, lookupWire8]
   | idle x s =>
     fin_cases s <;> cases e with
-    | port y t => fin_cases t <;> simp [wire7Put, lookupWire7]
-    | idle y t => fin_cases t <;> simp [wire7Put, lookupWire7, lookupWire]
-    | ext i => simp [wire7Put, lookupWire7]
+    | port y t => fin_cases t <;> simp [wire8Put, lookupWire8]
+    | idle y t => fin_cases t <;> simp [wire8Put, lookupWire8, lookupWire]
+    | ext i => simp [wire8Put, lookupWire8]
+    | extShadow i => simp [wire8Put, lookupWire8]
   | ext j =>
     cases e with
-    | port y t => fin_cases t <;> simp [wire7Put, lookupWire7]
-    | idle y t => fin_cases t <;> simp [wire7Put, lookupWire7]
-    | ext i => simp [wire7Put, lookupWire7, lookupWire]
+    | port y t => fin_cases t <;> simp [wire8Put, lookupWire8]
+    | idle y t => fin_cases t <;> simp [wire8Put, lookupWire8]
+    | ext i => simp [wire8Put, lookupWire8, lookupWire]
+    | extShadow i => simp [wire8Put, lookupWire8]
+  | extShadow j =>
+    cases e with
+    | port y t => fin_cases t <;> simp [wire8Put, lookupWire8]
+    | idle y t => fin_cases t <;> simp [wire8Put, lookupWire8]
+    | ext i => simp [wire8Put, lookupWire8]
+    | extShadow i => simp [wire8Put, lookupWire8, lookupWire]
 
-private theorem lookupWire7_spliceMap7 (M : WireMap7) (a b : WireEnd) :
-    lookupWire7 (spliceMap7 M a b) = splice (lookupWire7 M) a b := by
+private theorem lookupWire8_spliceMap8 (M : WireMap8) (a b : WireEnd) :
+    lookupWire8 (spliceMap8 M a b) = splice (lookupWire8 M) a b := by
   funext e
-  unfold spliceMap7 splice
+  unfold spliceMap8 splice
   dsimp only
-  by_cases hwa : lookupWire7 M a = b
+  by_cases hwa : lookupWire8 M a = b
   · simp only [hwa, ↓reduceIte]
-  · simp only [hwa, ↓reduceIte, lookupWire7_put]
+  · simp only [hwa, ↓reduceIte, lookupWire8_put]
 
-private theorem lookupWire7_spliceMapList7 (M : WireMap7) (ops : List (WireEnd × WireEnd)) :
-    lookupWire7 (spliceMapList7 M ops) = spliceList (lookupWire7 M) ops := by
+private theorem lookupWire8_spliceMapList8 (M : WireMap8) (ops : List (WireEnd × WireEnd)) :
+    lookupWire8 (spliceMapList8 M ops) = spliceList (lookupWire8 M) ops := by
   induction ops generalizing M with
   | nil => rfl
   | cons p rest ih =>
     rcases p with ⟨a, b⟩
-    unfold spliceMapList7 spliceList
-    rw [ih (spliceMap7 M a b), lookupWire7_spliceMap7]
+    unfold spliceMapList8 spliceList
+    rw [ih (spliceMap8 M a b), lookupWire8_spliceMap8]
 
 private theorem lookupStatus_redexStatusMap (S : List (NodeId × NodeStatus))
     (lo hi : NodeId) (act : RuleAction) :
@@ -3602,10 +4265,10 @@ private theorem lookupStatus_redexStatusMap (S : List (NodeId × NodeStatus))
         split_ifs <;> simp_all
       | commute k0 k1 k2 k3 => rfl
 
-private theorem fireRedex_eq_flat (T : List (NodeId × NodeStatus) × WireMap7)
+private theorem fireRedex_eq_flat (T : List (NodeId × NodeStatus) × WireMap8)
     (u v : NodeId) :
-    fireRedex ⟨lookupStatus T.1, lookupWire7 T.2⟩ u v =
-      ⟨lookupStatus (fireRedexFlat T u v).1, lookupWire7 (fireRedexFlat T u v).2⟩ := by
+    fireRedex ⟨lookupStatus T.1, lookupWire8 T.2⟩ u v =
+      ⟨lookupStatus (fireRedexFlat T u v).1, lookupWire8 (fireRedexFlat T u v).2⟩ := by
   unfold fireRedex fireRedexFlat
   dsimp only
   rcases canonicalPair u v with ⟨lo, hi⟩
@@ -3619,12 +4282,12 @@ private theorem fireRedex_eq_flat (T : List (NodeId × NodeStatus) × WireMap7)
     | retired => rfl
     | live kHi =>
       dsimp only
-      rw [lookupStatus_redexStatusMap, lookupWire7_spliceMapList7]
+      rw [lookupStatus_redexStatusMap, lookupWire8_spliceMapList8]
 
-private theorem waveStep_eq_flat (T : List (NodeId × NodeStatus) × WireMap7)
+private theorem waveStep_eq_flat (T : List (NodeId × NodeStatus) × WireMap8)
     (L : List (NodeId × NodeId)) :
-    waveStep ⟨lookupStatus T.1, lookupWire7 T.2⟩ L =
-      ⟨lookupStatus (waveStepFlat T L).1, lookupWire7 (waveStepFlat T L).2⟩ := by
+    waveStep ⟨lookupStatus T.1, lookupWire8 T.2⟩ L =
+      ⟨lookupStatus (waveStepFlat T L).1, lookupWire8 (waveStepFlat T L).2⟩ := by
   induction L generalizing T with
   | nil => rfl
   | cons p rest ih =>
@@ -3632,9 +4295,9 @@ private theorem waveStep_eq_flat (T : List (NodeId × NodeStatus) × WireMap7)
     unfold waveStep waveStepFlat
     rw [fireRedex_eq_flat T u v, ih (fireRedexFlat T u v)]
 
-private theorem allStepsActive_eq_flat (T : List (NodeId × NodeStatus) × WireMap7)
+private theorem allStepsActive_eq_flat (T : List (NodeId × NodeStatus) × WireMap8)
     (L : List (NodeId × NodeId)) :
-    church22AllStepsActive ⟨lookupStatus T.1, lookupWire7 T.2⟩ L = allStepsActiveFlat T L := by
+    church22AllStepsActive ⟨lookupStatus T.1, lookupWire8 T.2⟩ L = allStepsActiveFlat T L := by
   induction L generalizing T with
   | nil => rfl
   | cons p rest ih =>
@@ -3643,31 +4306,344 @@ private theorem allStepsActive_eq_flat (T : List (NodeId × NodeStatus) × WireM
     dsimp only
     rw [fireRedex_eq_flat T u v, ih (fireRedexFlat T u v)]
 
+private theorem redStar_of_allStepsActive (N : Net) (L : List (NodeId × NodeId))
+    (h : church22AllStepsActive N L = true) :
+    RedStar L.length N (waveStep N L) := by
+  induction L generalizing N with
+  | nil => exact RedStar.refl N
+  | cons hd tl ih =>
+    rcases hd with ⟨u, v⟩
+    unfold church22AllStepsActive at h
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with ⟨⟨⟨hne, hLive⟩, hWire⟩, hRest⟩
+    have hU : ∃ ku, N.status u = .live ku := by
+      cases hu : N.status u <;> simp [hu] at hLive
+      exact ⟨_, rfl⟩
+    have hV : ∃ kv, N.status v = .live kv := by
+      cases hu : N.status u <;> cases hv : N.status v <;> simp [hu, hv] at hLive
+      exact ⟨_, rfl⟩
+    have hStep : RedStep N (fireRedex N u v) := ⟨u, v, ⟨hne, hU, hV, hWire⟩, rfl⟩
+    exact RedStar.step hStep (ih (fireRedex N u v) hRest)
+
+private theorem isNormalForm_of_flat (T : List (NodeId × NodeStatus) × WireMap8)
+    (hOk : flatIsNormalForm T = true) :
+    IsNormalForm ⟨lookupStatus T.1, lookupWire8 T.2⟩ := by
+  intro N' ⟨u, v, ⟨_, ⟨ku, hU⟩, ⟨kv, hV⟩, hW⟩, _⟩
+  dsimp only at hU hV hW
+  have hMem : u ∈ T.1.map Prod.fst := lookupStatus_live_mem T.1 u ku hU
+  rcases List.mem_map.mp hMem with ⟨p, hp, rfl⟩
+  have hpOk := List.all_eq_true.mp hOk p hp
+  rw [hU] at hpOk
+  dsimp only at hpOk
+  rw [hW] at hpOk
+  simp only [↓reduceIte, hV] at hpOk
+  cases hpOk
+
+private theorem church22InitNet_valid : ValidNet church22InitNet := by
+  have hKeysPort :
+      (church22InitWireMap.p0 ++ church22InitWireMap.p1 ++ church22InitWireMap.p2).all
+        (fun p => match p.1 with | .port y _ => decide (y ∈ church22InitNodes) | _ => false) = true := by
+    decide
+  have hKeysIdle :
+      (church22InitWireMap.i0 ++ church22InitWireMap.i1 ++ church22InitWireMap.i2).all
+        (fun p => match p.1 with | .idle y _ => decide (y ∈ church22InitNodes) | _ => false) = true := by
+    decide
+  have hKeysExt :
+      church22InitWireMap.ext.all (fun p => decide (p.1 = .ext 0)) = true := by
+    decide
+  have hKeysEs :
+      church22InitWireMap.es.all (fun p => decide (p.1 = .extShadow 0)) = true := by
+    decide
+  have hDomainCert :
+      (church22InitNodes.all (fun x =>
+        ([0, 1, 2] : List (Fin 3)).all (fun s =>
+          decide (church22InitNet.wire (church22InitNet.wire (.port x s)) = .port x s) &&
+          decide (church22InitNet.wire (.port x s) ≠ .port x s) &&
+          decide (church22InitNet.wire (church22InitNet.wire (.idle x s)) = .idle x s) &&
+          decide (church22InitNet.wire (.idle x s) ≠ .idle x s)))) = true ∧
+      (church22InitNet.wire (church22InitNet.wire (.ext 0)) = .ext 0 ∧
+       church22InitNet.wire (.ext 0) ≠ .ext 0 ∧
+       church22InitNet.wire (church22InitNet.wire (.extShadow 0)) = .extShadow 0 ∧
+       church22InitNet.wire (.extShadow 0) ≠ .extShadow 0 ∧
+       church22InitNet.wire (.ext 0) = .port (.base 0) 2) ∧
+      (church22InitNodes.all (fun x =>
+        ([0, 1, 2] : List (Fin 3)).all (fun s =>
+          match church22InitNet.wire (.port x s) with
+          | .port y _ => decide (y ∈ church22InitNodes)
+          | .ext _ => true
+          | _ => false))) = true ∧
+      (church22InitNodes.all (fun x =>
+        match church22InitNet.status x with
+        | .live .con => true
+        | .live (.dup _) => true
+        | _ => false)) = true ∧
+      (church22InitStatus.map Prod.fst = church22InitNodes) := by
+    decide
+  have hOutPort : ∀ (x : NodeId), x ∉ church22InitNodes → ∀ s : Fin 3,
+      church22InitNet.wire (.port x s) = .idle x s := by
+    intro x hx s
+    have hAll := List.all_eq_true.mp hKeysPort
+    have hNeOf : ∀ p, p ∈ church22InitWireMap.p0 ++ church22InitWireMap.p1 ++ church22InitWireMap.p2 →
+        WireEnd.port x s ≠ p.1 := by
+      intro p hp hEq
+      have hP := hAll p hp
+      rw [← hEq] at hP
+      exact hx (of_decide_eq_true hP)
+    fin_cases s
+    · exact lookupWire_outside church22InitWireMap.p0 (.port x 0)
+        (fun p hp => hNeOf p (List.mem_append_left _ (List.mem_append_left _ hp)))
+    · exact lookupWire_outside church22InitWireMap.p1 (.port x 1)
+        (fun p hp => hNeOf p (List.mem_append_left _ (List.mem_append_right _ hp)))
+    · exact lookupWire_outside church22InitWireMap.p2 (.port x 2)
+        (fun p hp => hNeOf p (List.mem_append_right _ hp))
+  have hOutIdle : ∀ (x : NodeId), x ∉ church22InitNodes → ∀ s : Fin 3,
+      church22InitNet.wire (.idle x s) = .port x s := by
+    intro x hx s
+    have hAll := List.all_eq_true.mp hKeysIdle
+    have hNeOf : ∀ p, p ∈ church22InitWireMap.i0 ++ church22InitWireMap.i1 ++ church22InitWireMap.i2 →
+        WireEnd.idle x s ≠ p.1 := by
+      intro p hp hEq
+      have hP := hAll p hp
+      rw [← hEq] at hP
+      exact hx (of_decide_eq_true hP)
+    fin_cases s
+    · exact lookupWire_outside church22InitWireMap.i0 (.idle x 0)
+        (fun p hp => hNeOf p (List.mem_append_left _ (List.mem_append_left _ hp)))
+    · exact lookupWire_outside church22InitWireMap.i1 (.idle x 1)
+        (fun p hp => hNeOf p (List.mem_append_left _ (List.mem_append_right _ hp)))
+    · exact lookupWire_outside church22InitWireMap.i2 (.idle x 2)
+        (fun p hp => hNeOf p (List.mem_append_right _ hp))
+  have hOutExt : ∀ (n : Nat), 1 ≤ n →
+      church22InitNet.wire (.ext n) = .ext (shiftPair n) := by
+    intro n hn
+    exact lookupWire_outside church22InitWireMap.ext (.ext n) (fun p hp hEq => by
+      have hp0 : p.1 = .ext 0 := of_decide_eq_true (List.all_eq_true.mp hKeysExt p hp)
+      rw [hp0] at hEq
+      have := WireEnd.ext.inj hEq
+      omega)
+  have hOutEs : ∀ (n : Nat), 1 ≤ n →
+      church22InitNet.wire (.extShadow n) = .extShadow (shiftPair n) := by
+    intro n hn
+    exact lookupWire_outside church22InitWireMap.es (.extShadow n) (fun p hp hEq => by
+      have hp0 : p.1 = .extShadow 0 := of_decide_eq_true (List.all_eq_true.mp hKeysEs p hp)
+      rw [hp0] at hEq
+      have := WireEnd.extShadow.inj hEq
+      omega)
+  have hSlotMem : ∀ s : Fin 3, s ∈ ([0, 1, 2] : List (Fin 3)) := by
+    intro s; fin_cases s <;> simp
+  have hLiveOfMem : ∀ x ∈ church22InitNodes, ∃ k, church22InitNet.status x = .live k ∧ k ≠ .era := by
+    intro x hx
+    have hSt := List.all_eq_true.mp hDomainCert.2.2.2.1 x hx
+    cases h : church22InitNet.status x with
+    | fresh => simp [h] at hSt
+    | retired => simp [h] at hSt
+    | live k =>
+      cases k with
+      | con => exact ⟨.con, rfl, fun hc => by cases hc⟩
+      | dup l => exact ⟨.dup l, rfl, fun hc => by cases hc⟩
+      | sup l => simp [h] at hSt
+      | era => simp [h] at hSt
+  refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  · -- Inv 1a: involution
+    intro e
+    cases e with
+    | port x s =>
+      by_cases hx : x ∈ church22InitNodes
+      · have hP := List.all_eq_true.mp (List.all_eq_true.mp hDomainCert.1 x hx) s (hSlotMem s)
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hP
+        exact hP.1.1.1
+      · rw [hOutPort x hx s, hOutIdle x hx s]
+    | idle x s =>
+      by_cases hx : x ∈ church22InitNodes
+      · have hP := List.all_eq_true.mp (List.all_eq_true.mp hDomainCert.1 x hx) s (hSlotMem s)
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hP
+        exact hP.1.2
+      · rw [hOutIdle x hx s, hOutPort x hx s]
+    | ext i =>
+      cases i with
+      | zero => exact hDomainCert.2.1.1
+      | succ k =>
+        rw [hOutExt (k + 1) (by omega), hOutExt _ (shiftPair_pos (by omega))]
+        exact congrArg WireEnd.ext (shiftPair_invol (by omega))
+    | extShadow i =>
+      cases i with
+      | zero => exact hDomainCert.2.1.2.2.1
+      | succ k =>
+        rw [hOutEs (k + 1) (by omega), hOutEs _ (shiftPair_pos (by omega))]
+        exact congrArg WireEnd.extShadow (shiftPair_invol (by omega))
+  · -- Inv 1b: irreflexive
+    intro e
+    cases e with
+    | port x s =>
+      by_cases hx : x ∈ church22InitNodes
+      · have hP := List.all_eq_true.mp (List.all_eq_true.mp hDomainCert.1 x hx) s (hSlotMem s)
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hP
+        exact hP.1.1.2
+      · rw [hOutPort x hx s]; intro h; cases h
+    | idle x s =>
+      by_cases hx : x ∈ church22InitNodes
+      · have hP := List.all_eq_true.mp (List.all_eq_true.mp hDomainCert.1 x hx) s (hSlotMem s)
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hP
+        exact hP.2
+      · rw [hOutIdle x hx s]; intro h; cases h
+    | ext i =>
+      cases i with
+      | zero => exact hDomainCert.2.1.2.1
+      | succ k =>
+        rw [hOutExt (k + 1) (by omega)]
+        intro h
+        exact shiftPair_ne (by omega) (WireEnd.ext.inj h)
+    | extShadow i =>
+      cases i with
+      | zero => exact hDomainCert.2.1.2.2.2.1
+      | succ k =>
+        rw [hOutEs (k + 1) (by omega)]
+        intro h
+        exact shiftPair_ne (by omega) (WireEnd.extShadow.inj h)
+  · -- Inv 2: fresh nodes paired to idle shadows
+    intro x hxFresh s
+    have hxNot : x ∉ church22InitNodes := by
+      intro hxMem
+      rcases hLiveOfMem x hxMem with ⟨_, hL, _⟩
+      rw [hL] at hxFresh; cases hxFresh
+    exact hOutPort x hxNot s
+  · -- Inv 3: inactive ports of live nodes
+    intro x k hxLive s hsInact
+    have hxMem : x ∈ church22InitNodes := by
+      rw [← hDomainCert.2.2.2.2]
+      exact lookupStatus_live_mem church22InitStatus x k hxLive
+    rcases hLiveOfMem x hxMem with ⟨k', hL, hkNE⟩
+    rw [hL, NodeStatus.live.injEq] at hxLive
+    subst hxLive
+    rw [portActive_of_ne_era hkNE s] at hsInact
+    cases hsInact
+  · -- Inv 4: `IsLiveEndpoint` closed under `church22InitNet.wire`
+    intro e he
+    rcases he with ⟨y, ky, t, rfl, hyLive, _⟩ | ⟨i, rfl⟩
+    · have hyMem : y ∈ church22InitNodes := by
+        rw [← hDomainCert.2.2.2.2]
+        exact lookupStatus_live_mem church22InitStatus y ky hyLive
+      have hW := List.all_eq_true.mp (List.all_eq_true.mp hDomainCert.2.2.1 y hyMem) t (hSlotMem t)
+      cases hEq : church22InitNet.wire (.port y t) with
+      | port z u =>
+        rw [hEq] at hW
+        have hzMem : z ∈ church22InitNodes := of_decide_eq_true hW
+        rcases hLiveOfMem z hzMem with ⟨kz, hzLive, hkzNE⟩
+        exact Or.inl ⟨z, kz, u, rfl, hzLive, portActive_of_ne_era hkzNE u⟩
+      | ext j => exact Or.inr ⟨j, rfl⟩
+      | idle _ _ => rw [hEq] at hW; cases hW
+      | extShadow _ => rw [hEq] at hW; cases hW
+    · cases i with
+      | zero =>
+        rw [hDomainCert.2.1.2.2.2.2]
+        have h0Mem : NodeId.base 0 ∈ church22InitNodes := by decide
+        rcases hLiveOfMem (.base 0) h0Mem with ⟨k0, h0Live, hk0NE⟩
+        exact Or.inl ⟨.base 0, k0, 2, rfl, h0Live, portActive_of_ne_era hk0NE 2⟩
+      | succ k =>
+        rw [hOutExt (k + 1) (by omega)]
+        exact Or.inr ⟨shiftPair (k + 1), rfl⟩
+  · -- Inv 5: every proper descendant of any live node is `.fresh`
+    intro x z _ hCont
+    cases z with
+    | base _ => cases hCont
+    | spawn _ _ _ => simp [church22InitNet, church22InitStatus, lookupStatus]
+
+/-- Single-pass normal-form + 11-wire + 7-node exhaustiveness Boolean checker on any flat table `T`,
+    so `waveStepFlat` is evaluated strictly once in kernel `decide`. -/
+def church22NfChecks (T : List (NodeId × NodeStatus) × WireMap8) : Bool :=
+  let n2 := NodeId.spawn (.base 2) (.base 6) ⟨2, by decide⟩
+  let n3 := NodeId.spawn (.base 2) (.base 6) ⟨3, by decide⟩
+  let a0 := NodeId.spawn (.base 7) n2 ⟨0, by decide⟩
+  let a1 := NodeId.spawn (.base 7) n2 ⟨1, by decide⟩
+  let a2 := NodeId.spawn (.base 7) n2 ⟨2, by decide⟩
+  let a3 := NodeId.spawn (.base 7) n2 ⟨3, by decide⟩
+  let b2 := NodeId.spawn (.base 8) n3 ⟨2, by decide⟩
+  let b3 := NodeId.spawn (.base 8) n3 ⟨3, by decide⟩
+  let c3 := NodeId.spawn (.base 9) a0 ⟨3, by decide⟩
+  let d3 := NodeId.spawn (.base 10) a1 ⟨3, by decide⟩
+  let e2 := NodeId.spawn a2 b3 ⟨2, by decide⟩
+  let e3 := NodeId.spawn a2 b3 ⟨3, by decide⟩
+  flatIsNormalForm T &&
+  (T.1.all fun p =>
+    match lookupStatus T.1 p.1 with
+    | .live _ => decide (p.1 = .base 3 ∨ p.1 = b2 ∨ p.1 = a3 ∨ p.1 = c3 ∨ p.1 = d3 ∨ p.1 = e2 ∨ p.1 = e3)
+    | _ => true) &&
+  decide (lookupWire8 T.2 (.ext 0) = .port (.base 3) 0) &&
+  decide (lookupWire8 T.2 (.port (.base 3) 1) = .port a3 0) &&
+  decide (lookupWire8 T.2 (.port (.base 3) 2) = .port b2 0) &&
+  decide (lookupWire8 T.2 (.port a3 1) = .port c3 0) &&
+  decide (lookupWire8 T.2 (.port a3 2) = .port d3 0) &&
+  decide (lookupWire8 T.2 (.port b2 1) = .port e2 2) &&
+  decide (lookupWire8 T.2 (.port e2 0) = .port d3 1) &&
+  decide (lookupWire8 T.2 (.port d3 2) = .port c3 1) &&
+  decide (lookupWire8 T.2 (.port c3 2) = .port e3 0) &&
+  decide (lookupWire8 T.2 (.port e3 2) = .port e2 1) &&
+  decide (lookupWire8 T.2 (.port e3 1) = .port b2 2) &&
+  decide (lookupStatus T.1 (.base 3) = .live .con) &&
+  decide (lookupStatus T.1 b2 = .live .con) &&
+  decide (lookupStatus T.1 a3 = .live (.dup 1)) &&
+  decide (lookupStatus T.1 c3 = .live .con) &&
+  decide (lookupStatus T.1 d3 = .live .con) &&
+  decide (lookupStatus T.1 e2 = .live (.sup 1)) &&
+  decide (lookupStatus T.1 e3 = .live (.dup 1))
+
+private theorem church22NfChecks_sound (T : List (NodeId × NodeStatus) × WireMap8)
+    (h : church22NfChecks T = true) :
+    IsNormalForm ⟨lookupStatus T.1, lookupWire8 T.2⟩ ∧
+    Church22NormalFormReadout ⟨lookupStatus T.1, lookupWire8 T.2⟩ := by
+  unfold church22NfChecks at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hNF, hOnly7⟩, hW0⟩, hW1⟩, hW2⟩, hW3⟩, hW4⟩, hW5⟩,
+    hW6⟩, hW7⟩, hW8⟩, hW9⟩, hW10⟩, hS0⟩, hS1⟩, hS2⟩, hS3⟩, hS4⟩, hS5⟩, hS6⟩
+  refine ⟨isNormalForm_of_flat T hNF, ?_⟩
+  unfold Church22NormalFormReadout
+  refine ⟨hW0, hW1, hW2, hW3, hW4, hW5, hW6, hW7, hW8, hW9, hW10,
+    hS0, hS1, hS2, hS3, hS4, hS5, hS6, ?_⟩
+  intro x ⟨kx, hxLive⟩
+  dsimp only at hxLive
+  have hMem : x ∈ T.1.map Prod.fst := lookupStatus_live_mem T.1 x kx hxLive
+  rcases List.mem_map.mp hMem with ⟨p, hp, rfl⟩
+  have hpOk := List.all_eq_true.mp hOnly7 p hp
+  rw [hxLive] at hpOk
+  exact of_decide_eq_true hpOk
+
 private theorem church22_witness_cert :
+    ValidNet church22InitNet ∧
     church22Schedule14.length = 14 ∧
-    church22AllStepsActive church22InitNet church22Schedule14 = true ∧
-    church22NormalFormTraceOk = true := by
+    RedStar 14 church22InitNet (waveStep church22InitNet church22Schedule14) ∧
+    IsNormalForm (waveStep church22InitNet church22Schedule14) ∧
+    Church22NormalFormReadout (waveStep church22InitNet church22Schedule14) := by
   have hNf : waveStep church22InitNet church22Schedule14 =
       ⟨lookupStatus (waveStepFlat (church22InitStatus, church22InitWireMap) church22Schedule14).1,
-       lookupWire7 (waveStepFlat (church22InitStatus, church22InitWireMap) church22Schedule14).2⟩ :=
+       lookupWire8 (waveStepFlat (church22InitStatus, church22InitWireMap) church22Schedule14).2⟩ :=
     waveStep_eq_flat (church22InitStatus, church22InitWireMap) church22Schedule14
   have hAct : church22AllStepsActive church22InitNet church22Schedule14 =
       allStepsActiveFlat (church22InitStatus, church22InitWireMap) church22Schedule14 :=
     allStepsActive_eq_flat (church22InitStatus, church22InitWireMap) church22Schedule14
-  refine ⟨by decide, ?_, ?_⟩
-  · rw [hAct]; decide
-  · unfold church22NormalFormTraceOk
-    rw [hNf]
+  have hActTrue : church22AllStepsActive church22InitNet church22Schedule14 = true := by
+    rw [hAct]; decide
+  have hLen : church22Schedule14.length = 14 := by decide
+  have hRed14 : RedStar 14 church22InitNet (waveStep church22InitNet church22Schedule14) := by
+    rw [← hLen]
+    exact redStar_of_allStepsActive church22InitNet church22Schedule14 hActTrue
+  have hNfCert :
+      church22NfChecks (waveStepFlat (church22InitStatus, church22InitWireMap) church22Schedule14) = true := by
     decide
+  have hSound := church22NfChecks_sound _ hNfCert
+  refine ⟨church22InitNet_valid, hLen, hRed14, ?_, ?_⟩
+  · rw [hNf]; exact hSound.1
+  · rw [hNf]; exact hSound.2
 
 /-- **Headline Theorem 5 (`thm_rin_optimal_beta_duplication_and_lockfree_wave_equivalence`):**
     1. Exact labeled λ-calculus interaction combinator translation:
        `APP-LAM` (`CON⋈CON`) annihilates, `DUP(L)-SUP(L)` annihilates, `APP-SUP(L)` commutes
        into `(DUP L, SUP L, CON, CON)`, and `DUP(L)-LAM` commutes into `(SUP L, DUP L, CON, CON)`.
-    2. Machine-checked Church `2^2 = 4` optimal β-duplication witness: `church22InitNet`
-       (`(λf. λx. f (f x))_{L=0} (λg. λy. g (g y))_{L=1}`) executes 14 verified active redex steps
-       into the 7-node Lamping-optimal shared Church `4` normal form tracing 2 × 2 = 4 shared
-       applications with zero remaining active pairs.
+    2. Full machine-checked Church `2^2 = 4` optimal β-duplication witness:
+       - `ValidNet church22InitNet` (shadow-paired loopless involution & `IsLiveEndpoint` closure),
+       - `RedStar 14 church22InitNet (waveStep church22InitNet church22Schedule14)`,
+       - `IsNormalForm (waveStep church22InitNet church22Schedule14)` (proved across every live node),
+       - `Church22NormalFormReadout` (all 11 half-edge wiring equalities tracing 2 × 2 = 4 shared
+         applications plus exact kinds and exhaustiveness of the 7 final normal-form nodes).
     3. Exact lock-free parallel wave equivalence: for EVERY valid net `N` and ANY valid disjoint
        redex wave `L`, `waveStep N L` realizes `RedStar L.length N (waveStep N L)` and is
        **strictly invariant under EVERY permutation `List.Perm L L'`**.
@@ -3679,9 +4655,11 @@ theorem thm_rin_optimal_beta_duplication_and_lockfree_wave_equivalence :
      (∀ l : Nat, lambdaRuleDispatch (.dupSup l) = .annihilate) ∧
      (∀ l : Nat, lambdaRuleDispatch (.appSup l) = .commute (.dup l) (.sup l) .con .con) ∧
      (∀ l : Nat, lambdaRuleDispatch (.dupLam l) = .commute (.sup l) (.dup l) .con .con)) ∧
-    (church22Schedule14.length = 14 ∧
-     church22AllStepsActive church22InitNet church22Schedule14 = true ∧
-     church22NormalFormTraceOk = true) ∧
+    (ValidNet church22InitNet ∧
+     church22Schedule14.length = 14 ∧
+     RedStar 14 church22InitNet (waveStep church22InitNet church22Schedule14) ∧
+     IsNormalForm (waveStep church22InitNet church22Schedule14) ∧
+     Church22NormalFormReadout (waveStep church22InitNet church22Schedule14)) ∧
     (∀ (N : Net) (L L' : List (NodeId × NodeId)),
       ValidNet N → ValidRedexWave N L → List.Perm L L' →
       RedStar L.length N (waveStep N L) ∧ waveStep N L = waveStep N L') ∧

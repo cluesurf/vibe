@@ -160,7 +160,7 @@ export const DOWNWARD_COMMUTING_PAIRS_60: readonly (readonly [number, number])[]
   return out
 })()
 
-export function computeCuspShells(maxD: number): bigint[] {
+export function computeCuspShells(maxD: number, corruptBranching = false): bigint[] {
   interface FVec {
     readonly a0: bigint
     readonly a1: bigint
@@ -173,12 +173,21 @@ export function computeCuspShells(maxD: number): bigint[] {
     const v1 = hist[r - 1] ?? zero
     const v2 = hist[r - 2] ?? zero
     const v3 = hist[r - 3] ?? zero
-    hist.push({
-      a0: 0n,
-      a1: v1.a0 + 15n * v1.a1 + 44n * v1.a2 + 36n * v1.a3,
-      a2: v2.a0 + 19n * v2.a1 + 63n * v2.a2 + 54n * v2.a3,
-      a3: v3.a0 + 21n * v3.a1 + 75n * v3.a2 + 68n * v3.a3,
-    })
+    if (corruptBranching && r >= 2) {
+      hist.push({
+        a0: 0n,
+        a1: v1.a0 + v1.a1 + v1.a2 + v1.a3,
+        a2: v2.a0 + v2.a1 + v2.a2 + v2.a3,
+        a3: v3.a0 + v3.a1 + v3.a2 + v3.a3,
+      })
+    } else {
+      hist.push({
+        a0: 0n,
+        a1: v1.a0 + 15n * v1.a1 + 44n * v1.a2 + 36n * v1.a3,
+        a2: v2.a0 + 19n * v2.a1 + 63n * v2.a2 + 54n * v2.a3,
+        a3: v3.a0 + 21n * v3.a1 + 75n * v3.a2 + 68n * v3.a3,
+      })
+    }
   }
   return hist.map(v => v.a0 + 18n * v.a1 + 60n * v.a2 + 52n * v.a3)
 }
@@ -322,6 +331,14 @@ export class DynamicFlatGrid2 {
     this.occupied.delete(grid2Key(p))
   }
 
+  getCursor(): number {
+    return this.cursor
+  }
+
+  setCursor(c: number): void {
+    this.cursor = c
+  }
+
   clone(): DynamicFlatGrid2 {
     const copy = new DynamicFlatGrid2()
     for (const k of this.occupied) copy.occupied.add(k)
@@ -386,6 +403,14 @@ export class DynamicFlatGrid3 {
 
   release(p: Grid3): void {
     this.occupied.delete(grid3Key(p))
+  }
+
+  getCursor(): number {
+    return this.cursor
+  }
+
+  setCursor(c: number): void {
+    this.cursor = c
   }
 
   clone(): DynamicFlatGrid3 {
@@ -460,6 +485,11 @@ export interface WakeRecord {
   readonly prevCommSquaresUsed: number
   readonly prevTreeSpawnsUsed: number
   readonly prevWakeCursor: number
+  readonly prevTreeCursor: number
+  readonly prevTotalAllocated: number
+  readonly prevK22Max: number
+  readonly prevFlat2Cursor: number
+  readonly prevFlat3Cursor: number
   readonly destroyed: readonly [AgentNode, AgentNode]
   readonly createdIds: readonly number[]
   readonly externalBackups: readonly ExternalPortBackup[]
@@ -558,7 +588,7 @@ export function evalOp2(op: Op2Kind, a: bigint, b: bigint): bigint {
 }
 
 /**
- * Generates a unique, non-backtracking Coxeter word inside Bank 1 (for wake sink, strictly
+ * Generates a unique, non-backtracking Coxeter word inside Bank 2 (for wake sink, strictly
  * disjoint from Bank 0 primary compute tree and tracked in occupiedWords so zero collisions
  * ever occur with any compute cell or K_{2,2} square).
  * Encoding integer index k >= 1 in base-5 non-backtracking digits inside THREE_BANKS_DOWNWARD_6[2].
@@ -952,6 +982,11 @@ export class HyperbolicInteractionNet {
     const prevCommSquaresUsed = this.commSquaresUsed
     const prevTreeSpawnsUsed = this.treeSpawnsUsed
     const prevWakeCursor = this.wakeCursor
+    const prevTreeCursor = this.treeCursor
+    const prevTotalAllocated = this.totalAllocated
+    const prevK22Max = this.k22InternalMaxDilation
+    const prevFlat2Cursor = this.flat2.getCursor()
+    const prevFlat3Cursor = this.flat3.getCursor()
 
     // Allocate unique outward cusp wake coordinate BEFORE mutating compute cells
     let sinkWord: number[] = []
@@ -1140,6 +1175,11 @@ export class HyperbolicInteractionNet {
           prevCommSquaresUsed,
           prevTreeSpawnsUsed,
           prevWakeCursor,
+          prevTreeCursor,
+          prevTotalAllocated,
+          prevK22Max,
+          prevFlat2Cursor,
+          prevFlat3Cursor,
           destroyed: [snapA, snapB],
           createdIds,
           externalBackups: extBackups,
@@ -1290,6 +1330,11 @@ export class HyperbolicInteractionNet {
       prevCommSquaresUsed,
       prevTreeSpawnsUsed,
       prevWakeCursor,
+      prevTreeCursor,
+      prevTotalAllocated,
+      prevK22Max,
+      prevFlat2Cursor,
+      prevFlat3Cursor,
       destroyed: [snapA, snapB],
       createdIds,
       externalBackups: extBackups,
@@ -1346,13 +1391,18 @@ export class HyperbolicInteractionNet {
       }
     }
 
-    // 5. Restore counters
+    // 5. Restore counters and allocator cursors
     this.nextId = rec.prevNextId
     this.nextDupLabel = rec.prevNextDupLabel
     this.closedLoops = rec.prevClosedLoops
     this.commSquaresUsed = rec.prevCommSquaresUsed
     this.treeSpawnsUsed = rec.prevTreeSpawnsUsed
     this.wakeCursor = rec.prevWakeCursor
+    this.treeCursor = rec.prevTreeCursor
+    this.totalAllocated = rec.prevTotalAllocated
+    this.k22InternalMaxDilation = rec.prevK22Max
+    this.flat2.setCursor(rec.prevFlat2Cursor)
+    this.flat3.setCursor(rec.prevFlat3Cursor)
     this.steps--
     const curRuleCount = this.ruleCounts.get(rec.rule) ?? 0
     if (curRuleCount <= 1) this.ruleCounts.delete(rec.rule)
@@ -1375,14 +1425,13 @@ export class HyperbolicInteractionNet {
     seed = 0x1234_5678_9abc_def0n,
     maxSteps = 200_000,
   ): { readonly steps: number; readonly waves: number; readonly normalFormReached: boolean } {
-    const rng = new SplitMix64(seed)
-    let waves = 0
-    while (this.steps < maxSteps) {
-      const pairs = this.findActivePairs()
-      if (pairs.length === 0) {
-        return { steps: this.steps, waves, normalFormReached: true }
-      }
-      if (strategy === 'wave_parallel') {
+    if (strategy === 'wave_parallel') {
+      let waves = 0
+      while (this.steps < maxSteps) {
+        const pairs = this.findActivePairs()
+        if (pairs.length === 0) {
+          return { steps: this.steps, waves, normalFormReached: true }
+        }
         // Every active pair in a half-edge interaction net is already vertex-disjoint!
         // Because each node has only 1 principal port 0, no node can belong to two active pairs.
         waves++
@@ -1390,18 +1439,97 @@ export class HyperbolicInteractionNet {
           const p = at(pairs, i)
           this.reduceActivePair(p[0], p[1])
         }
-      } else {
-        let pickIdx = 0
-        if (strategy === 'fifo' || strategy === 'min_id') {
-          pickIdx = 0
-        } else if (strategy === 'lifo' || strategy === 'max_id') {
-          pickIdx = pairs.length - 1
-        } else {
-          pickIdx = rng.nextIndex(pairs.length)
+      }
+      return { steps: this.steps, waves, normalFormReached: this.findActivePairs().length === 0 }
+    }
+
+    const rng = new SplitMix64(seed)
+    const queue: [number, number][] = this.findActivePairs()
+    const inQueue = new Set<string>()
+    for (const [u, v] of queue) {
+      inQueue.add(`${u}:${v}`)
+    }
+
+    const enqueueCandidate = (nid: number): void => {
+      const nd = this.nodes.get(nid)
+      if (!nd || nd.kind === 'FREE') return
+      const p0 = nd.ports[0] ?? null
+      if (p0 === null || p0.port !== 0) return
+      const other = this.nodes.get(p0.nodeId)
+      if (!other || other.kind === 'FREE') return
+      const op0 = other.ports[0] ?? null
+      if (op0 === null || op0.nodeId !== nid || op0.port !== 0) return
+      const u = nid < other.id ? nid : other.id
+      const v = nid < other.id ? other.id : nid
+      const key = `${u}:${v}`
+      if (!inQueue.has(key)) {
+        inQueue.add(key)
+        queue.push([u, v])
+      }
+    }
+
+    let waves = 0
+    while (queue.length > 0 && this.steps < maxSteps) {
+      let chosen: [number, number]
+      if (strategy === 'fifo') {
+        chosen = queue.shift()!
+      } else if (strategy === 'lifo') {
+        chosen = queue.pop()!
+      } else if (strategy === 'min_id') {
+        let bestIdx = 0
+        for (let i = 1; i < queue.length; i++) {
+          const cur = at(queue, i)
+          const best = at(queue, bestIdx)
+          if (cur[0] < best[0] || (cur[0] === best[0] && cur[1] < best[1])) {
+            bestIdx = i
+          }
         }
-        const chosen = at(pairs, pickIdx)
-        this.reduceActivePair(chosen[0], chosen[1])
-        waves++
+        chosen = queue.splice(bestIdx, 1)[0]!
+      } else if (strategy === 'max_id') {
+        let bestIdx = 0
+        for (let i = 1; i < queue.length; i++) {
+          const cur = at(queue, i)
+          const best = at(queue, bestIdx)
+          if (cur[0] > best[0] || (cur[0] === best[0] && cur[1] > best[1])) {
+            bestIdx = i
+          }
+        }
+        chosen = queue.splice(bestIdx, 1)[0]!
+      } else {
+        const pickIdx = rng.nextIndex(queue.length)
+        chosen = queue.splice(pickIdx, 1)[0]!
+      }
+
+      const aId = chosen[0]
+      const bId = chosen[1]
+      inQueue.delete(`${aId}:${bId}`)
+
+      const na = this.nodes.get(aId)
+      const nb = this.nodes.get(bId)
+      if (!na || !nb) continue
+      const pa0 = na.ports[0] ?? null
+      const pb0 = nb.ports[0] ?? null
+      if (!pa0 || !pb0 || pa0.nodeId !== bId || pa0.port !== 0 || pb0.nodeId !== aId || pb0.port !== 0) {
+        continue
+      }
+
+      const touched: number[] = [aId, bId]
+      for (const nd of [na, nb]) {
+        for (let p = 1; p < nd.ports.length; p++) {
+          const tgt = nd.ports[p] ?? null
+          if (tgt !== null && tgt.nodeId !== aId && tgt.nodeId !== bId) {
+            touched.push(tgt.nodeId)
+          }
+        }
+      }
+
+      const wake = this.reduceActivePair(aId, bId)
+      waves++
+      for (let i = 0; i < wake.createdIds.length; i++) {
+        enqueueCandidate(at(wake.createdIds, i))
+      }
+      for (let i = 0; i < touched.length; i++) {
+        enqueueCandidate(at(touched, i))
       }
     }
     return { steps: this.steps, waves, normalFormReached: this.findActivePairs().length === 0 }
@@ -1410,7 +1538,7 @@ export class HyperbolicInteractionNet {
   snapshotExact(): string {
     const ids = [...this.nodes.keys()].sort((a, b) => a - b)
     const parts: string[] = [
-      `meta:${this.nextId}:${this.nextDupLabel}:${this.steps}:${this.closedLoops}:${this.wakeSink.length}`,
+      `meta:${this.nextId}:${this.nextDupLabel}:${this.steps}:${this.closedLoops}:${this.wakeSink.length}:${this.totalAllocated}:${this.k22InternalMaxDilation}:${this.treeCursor}`,
     ]
     for (const id of ids) {
       const n = this.nodes.get(id)!
@@ -2391,6 +2519,20 @@ export function qutritCnot(): Cyc9[][] {
   return mat
 }
 
+/**
+ * Genuine entangling 2-qutrit target-wire phase gadget:
+ *   G(k) = CNOT_3 * (I_3 x T_3^k) * CNOT_3^2
+ * Acting diagonally as G(k) |a, b> = (T_3^k)_{(b - a) mod 3} |a, b>,
+ * correlating control wire a and target wire b across Z/3Z.
+ */
+export function qutritTargetPhaseGadget(k: number): Cyc9[][] {
+  const I3 = cyc9Identity(3)
+  const cnot = qutritCnot()
+  const cnotInv = cyc9MatMul(cnot, cnot)
+  const targetTk = cyc9Kron(I3, qutritZSpider(1, 1, k))
+  return cyc9MatMul(cyc9MatMul(cnot, targetTk), cnotInv)
+}
+
 export interface QutritZxVerificationReport {
   readonly allEntriesInZeta9SixthRing: boolean
   readonly hadamardUnitaryExact: boolean
@@ -2402,6 +2544,9 @@ export interface QutritZxVerificationReport {
   readonly hopf2WireAntipodeNotDisconnected: boolean
   readonly t3CubedEqualsCliffordZ3: boolean
   readonly t3NinthEqualsIdentity: boolean
+  readonly t3TargetCnotNonCommutingExact: boolean
+  readonly t3PhaseGadgetNonFactorizableExact: boolean
+  readonly t3PhaseGadgetFusionExact: boolean
   readonly t3CnotPhaseGadgetSimplificationExact: boolean
 }
 
@@ -2471,19 +2616,47 @@ export function verifyQutritZxCalculus(corruptHopf2WireAsDisconnected = false): 
   const t3Ninth = cyc9MatMul(cyc9MatMul(t3Cubed, t3Cubed), t3Cubed)
   const t3NinthEqualsIdentity = cyc9MatEq(t3Ninth, I3)
 
-  // 2-qutrit CNOT_3 phase-gadget identity: (T_3 x I) CNOT_3 (T_3^2 x I) CNOT_3^2 (T_3^6 x I) = I_9
-  // (since CNOT_3 has order 3, CNOT_3^2 = CNOT_3^{-1}!)
+  // Real non-commuting entangling 2-qutrit target-wire CNOT_3 phase gadget:
+  //   [I_3 x T_3, CNOT_3] != 0
+  //   G(k) = CNOT_3 (I_3 x T_3^k) CNOT_3^2  (diagonal: |a, b> -> (T_3^k)_{(b - a) mod 3} |a, b>)
+  //   G(1) is non-factorizable (not A x B), G(1) G(2) = G(3), and G(1) G(2) G(6) = I_9.
   const cnot = qutritCnot()
-  const cnotInv = cyc9MatMul(cnot, cnot)
-  const t3_1 = cyc9Kron(qutritZSpider(1, 1, 1), I3)
-  const t3_2 = cyc9Kron(qutritZSpider(1, 1, 2), I3)
-  const t3_6 = cyc9Kron(qutritZSpider(1, 1, 6), I3)
-  const circuit = cyc9MatMul(cyc9MatMul(cyc9MatMul(cyc9MatMul(t3_1, cnot), t3_2), cnotInv), t3_6)
-  const t3CnotPhaseGadgetSimplificationExact = cyc9MatEq(circuit, I9)
+  const targetT1 = cyc9Kron(I3, qutritZSpider(1, 1, 1))
+  const t3TargetCnotNonCommutingExact = !cyc9MatEq(
+    cyc9MatMul(targetT1, cnot),
+    cyc9MatMul(cnot, targetT1),
+  )
 
-  // Check every entry of H, x12, t3 lies strictly inside Z[zeta_9][1/6]
+  const g1 = qutritTargetPhaseGadget(1)
+  const g2 = qutritTargetPhaseGadget(2)
+  const g3 = qutritTargetPhaseGadget(3)
+  const g6 = qutritTargetPhaseGadget(6)
+
+  // Verify G(1) is diagonal and strictly non-factorizable as A x B:
+  // For any diagonal A x B, every 2x2 minor D_{a1,b1}*D_{a2,b2} == D_{a1,b2}*D_{a2,b1} must hold.
+  // On (a1,a2)=(0,1), (b1,b2)=(0,2): G(1)|0,0>*G(1)|1,2> = 1*zeta = zeta != zeta^{-2} = G(1)|0,2>*G(1)|1,0>.
+  let g1Diagonal = true
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      if (r !== c && !cyc9Eq(at(at(g1, r), c), CYC9_ZERO)) g1Diagonal = false
+    }
+  }
+  const minorLhs = cyc9Mul(at(at(g1, 0), 0), at(at(g1, 5), 5))
+  const minorRhs = cyc9Mul(at(at(g1, 2), 2), at(at(g1, 3), 3))
+  const t3PhaseGadgetNonFactorizableExact = g1Diagonal && !cyc9Eq(minorLhs, minorRhs)
+
+  const g12 = cyc9MatMul(g1, g2)
+  const t3PhaseGadgetFusionExact = cyc9MatEq(g12, g3)
+  const circuit = cyc9MatMul(g12, g6)
+  const t3CnotPhaseGadgetSimplificationExact =
+    t3TargetCnotNonCommutingExact &&
+    t3PhaseGadgetNonFactorizableExact &&
+    t3PhaseGadgetFusionExact &&
+    cyc9MatEq(circuit, I9)
+
+  // Check every entry of H, x12, z1Wire, x1Wire, bialgLhs, hopf3, G(1..3,6), circuit lies in Z[zeta_9][1/6]
   let allEntriesInZeta9SixthRing = true
-  for (const mat of [H, x12, z1Wire, x1Wire, bialgLhs, hopf3, circuit]) {
+  for (const mat of [H, x12, z1Wire, x1Wire, bialgLhs, hopf3, g1, g2, g3, g6, circuit]) {
     for (const row of mat) {
       for (const cell of row) {
         if (!isInZeta9SixthRing(cell)) allEntriesInZeta9SixthRing = false
@@ -2502,6 +2675,9 @@ export function verifyQutritZxCalculus(corruptHopf2WireAsDisconnected = false): 
     hopf2WireAntipodeNotDisconnected,
     t3CubedEqualsCliffordZ3,
     t3NinthEqualsIdentity,
+    t3TargetCnotNonCommutingExact,
+    t3PhaseGadgetNonFactorizableExact,
+    t3PhaseGadgetFusionExact,
     t3CnotPhaseGadgetSimplificationExact,
   }
 }

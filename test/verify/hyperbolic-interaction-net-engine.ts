@@ -20,8 +20,9 @@
 //           antipode, non-Clifford T_3 circuit simplification, and 24-port D_4 3-bank dock embedding.
 //   HINE-5: Zero-dependency multi-threaded Rust benchmark & parity audit (results-smoke.json and
 //           results-full.json: 1/2/4/8 threads, 409,581-step depth-14 tree fold, N=50,000 dynamic
-//           {3,4,3,4} vs Z^2/Z^3 wire dilation, rewind_all 0 mismatches, and Z[zeta_9][1/6] ZX).
-//   HINE-6: Sharp negative controls and QC-6 / R8A-4 boundary audits (<S_6> K_{2,2} obstruction,
+//           {3,4,3,4} vs anchor-local and BFS-spiral Z^2/Z^3 wire dilation, rewind_all 0 mismatches,
+//           and exact Z[zeta_9][1/6] ZX).
+//   HINE-6: Sharp negative controls, <S_6> tree obstruction, and boundary audits (K_{2,2} obstruction,
 //           2-wire qutrit Hopf non-disconnection, DUP label collision, flat Cheeger collapse).
 //   HINE-7: Static Grade-A Lean 4.35.0 hygiene audit of code/proof/Vibe/ReversibleInteractionNets3434.lean
 //           plus strict wall-time (< 12 s) and RSS (< 256 MB) runtime budgets.
@@ -48,14 +49,13 @@ import {
   churchNumeralExpr,
   computeCuspShells,
   cyc9Identity,
-  cyc9Kron,
   cyc9MatEq,
   cyc9MatMul,
   decodeChurchNumeral,
   decodeScottNumList,
   decodeScottNumeral,
   embedAgentsInD4Dock,
-  qutritCnot,
+  qutritTargetPhaseGadget,
   qutritZSpider,
   readbackTerm,
   registerStandardLibrary,
@@ -192,12 +192,22 @@ interface RustDilationRow {
   readonly k22_squares: number
   readonly k22_internal_max_hop: number
   readonly edges_measured: number
+  readonly bypass_edges: number
+  readonly bypass_fraction: number
   readonly hyp_mean: number
   readonly hyp_max: number
-  readonly z2_mean: number
-  readonly z2_max: number
-  readonly z3_mean: number
-  readonly z3_max: number
+  readonly z2_local_mean: number
+  readonly z2_local_max: number
+  readonly z2_local_ratio: number
+  readonly z3_local_mean: number
+  readonly z3_local_max: number
+  readonly z3_local_ratio: number
+  readonly z2_bfs_mean: number
+  readonly z2_bfs_max: number
+  readonly z2_bfs_ratio: number
+  readonly z3_bfs_mean: number
+  readonly z3_bfs_max: number
+  readonly z3_bfs_ratio: number
   readonly all_hyperboloid_exact: boolean
   readonly all_k22_2b_minus6: boolean
 }
@@ -241,6 +251,9 @@ interface RustResults {
     readonly bialgebra_exact: boolean
     readonly hopf_3wire_disconnected: boolean
     readonly hopf_2wire_antipode_rank3: boolean
+    readonly t3_target_cnot_noncommuting: boolean
+    readonly t3_gadget_non_factorizable: boolean
+    readonly t3_gadget_fusion_exact: boolean
     readonly t3_cnot_gadget_identity: boolean
     readonly d4_dock_24port_clean: boolean
   }
@@ -296,7 +309,14 @@ function runProgramConfluence(
 // GATE HINE-1: LAMBDA COMPILER, CHURCH/SCOTT/REF/BEND-FOLD, CTOR, AND STRONG CONFLUENCE
 // =================================================================================================
 
-function gate1LambdaCompilerAndConfluence(): void {
+interface TsStepParity {
+  readonly church2Pow2Steps: number
+  readonly church2Pow3Steps: number
+  readonly church3Pow2Steps: number
+  readonly scottFact5Steps: number
+}
+
+function gate1LambdaCompilerAndConfluence(): TsStepParity {
   const t0 = performance.now()
 
   // 1. Church exponentiation: 2^2 = 4 in EXACT 14 optimal interactions, 2^3 = 8, 3^2 = 9
@@ -316,74 +336,181 @@ function gate1LambdaCompilerAndConfluence(): void {
 
   // 2. Scott numeral arithmetic & factorial 0..5 = 1, 1, 2, 6, 24, 120
   const expectedFacts = [1, 1, 2, 6, 24, 120] as const
+  let scottFact5Steps = 0
   for (let n = 0; n <= 5; n++) {
     const exp = at(expectedFacts, n)
-    runProgramConfluence(EApp(ERef('scottFact'), scottNumeralExpr(n)), term =>
+    const sfRes = runProgramConfluence(EApp(ERef('scottFact'), scottNumeralExpr(n)), term =>
       assert(decodeScottNumeral(term) === exp, `scottFact(${n}) expected ${exp}`),
     )
+    if (n === 5) scottFact5Steps = sfRes.steps
   }
 
-  // 3. Native NUM/OP2/SWI factorial: factNum(7) = 5040
-  runProgramConfluence(EApp(ERef('factNum'), ENum(7n)), term => {
-    assert(term.tag === 'num' && term.value === 5040n, 'factNum(7) must equal 5040')
-  })
+  // 3. Verify real FIFO vs LIFO vs MinId vs MaxId queue ordering produces distinct reduction traces
+  //    on a multi-redex workload while reaching the exact same normal form & step count!
+  const traceOrder = (strat: ReductionStrategy): string => {
+    const net = new HyperbolicInteractionNet({ recordWake: true, trackGeometry: false })
+    registerStandardLibrary(net)
+    net.compileRootExpr(EApp(EApp(ERef('treeSum'), ENum(4n)), ENum(0n)))
+    const res = net.normalize(strat)
+    assert(res.normalFormReached, `traceOrder(${strat}) failed`)
+    return net.wakeSink.map(w => `${w.rule}:${w.destroyed[0].id}:${w.destroyed[1].id}`).join('|')
+  }
+  const fifoTrace = traceOrder('fifo')
+  const lifoTrace = traceOrder('lifo')
+  const minIdTrace = traceOrder('min_id')
+  const maxIdTrace = traceOrder('max_id')
+  assert(
+    fifoTrace !== lifoTrace && fifoTrace !== minIdTrace && lifoTrace !== maxIdTrace && minIdTrace !== maxIdTrace,
+    'TS FIFO, LIFO, MinId, and MaxId strategies must execute genuinely distinct redex queues',
+  )
 
-  // 4. Recursive REF list map (x -> 2x + 1) and list fold sum
+  // 4. Native NUM/OP2/SWI factorial: factNum(7) = 5040 (exact 89 steps = 12*7 + 5)
+  runProgramConfluence(
+    EApp(ERef('factNum'), ENum(7n)),
+    term => {
+      assert(term.tag === 'num' && term.value === 5040n, 'factNum(7) must equal 5040')
+    },
+    89,
+  )
+
+  // 5. Recursive REF list map (x -> 2x + 1, exact 152 steps) and list fold sum (exact 218 steps)
   const srcList = scottListExpr([1n, 2n, 3n, 4n, 5n])
   const mapFn = ELam('x', EOp2('add', EOp2('mul', EVar('x'), ENum(2n)), ENum(1n)))
-  runProgramConfluence(EApp(EApp(ERef('listMap'), srcList), mapFn), term => {
-    const vals = decodeScottNumList(term)
-    const exp = [3n, 5n, 7n, 9n, 11n]
-    assert(
-      vals.length === exp.length && vals.every((v, i) => v === at(exp, i)),
-      `listMap output mismatch: [${vals.join(',')}]`,
-    )
-  })
+  runProgramConfluence(
+    EApp(EApp(ERef('listMap'), srcList), mapFn),
+    term => {
+      const vals = decodeScottNumList(term)
+      const exp = [3n, 5n, 7n, 9n, 11n]
+      assert(
+        vals.length === exp.length && vals.every((v, i) => v === at(exp, i)),
+        `listMap output mismatch: [${vals.join(',')}]`,
+      )
+    },
+    152,
+  )
   runProgramConfluence(
     EApp(EApp(ERef('listFoldAdd'), EApp(EApp(ERef('listMap'), srcList), mapFn)), ENum(0n)),
     term => assert(term.tag === 'num' && term.value === 35n, 'listFoldAdd(listMap) expected 35'),
+    218,
   )
 
-  // 5. Parallel binary-tree bend/fold sum: treeSum(6, 0) = 64 * 63 / 2 = 2016
-  const tree6 = runProgramConfluence(EApp(EApp(ERef('treeSum'), ENum(6n)), ENum(0n)), term => {
-    assert(term.tag === 'num' && term.value === 2016n, 'treeSum(6, 0) must equal 2016')
-  })
+  // 6. Parallel binary-tree bend/fold sum: treeSum(6, 0) = 64 * 63 / 2 = 2016 (exact 1581 steps)
+  const tree6 = runProgramConfluence(
+    EApp(EApp(ERef('treeSum'), ENum(6n)), ENum(0n)),
+    term => {
+      assert(term.tag === 'num' && term.value === 2016n, 'treeSum(6, 0) must equal 2016')
+    },
+    1581,
+  )
 
-  // 6. Native CTOR annihilation, DUP duplication, and ERA erasure
-  const ctorNet = new HyperbolicInteractionNet()
-  const out1 = ctorNet.addNode({ kind: 'FREE', name: 'OUT1' })
-  const out2 = ctorNet.addNode({ kind: 'FREE', name: 'OUT2' })
-  const dup = ctorNet.addNode({ kind: 'DUP', label: 1 })
-  const pair = ctorNet.addNode({ kind: 'CTOR', name: 'Pair', ctorArity: 2 })
-  const n10 = ctorNet.addNode({ kind: 'NUM', numVal: 10n })
-  const n20 = ctorNet.addNode({ kind: 'NUM', numVal: 20n })
-  ctorNet.wire(dup, 0, pair, 0)
-  ctorNet.wire(dup, 1, out1, 0)
-  ctorNet.wire(dup, 2, out2, 0)
-  ctorNet.wire(pair, 1, n10, 0)
-  ctorNet.wire(pair, 2, n20, 0)
-  const cres = ctorNet.normalize('wave_parallel')
-  assert(cres.normalFormReached && ctorNet.verifyWiringInvariant(), 'CTOR DUP normalization failed')
-  const t1 = readbackTerm(ctorNet, out1)
-  const t2 = readbackTerm(ctorNet, out2)
+  // 7a. Native CTOR x DUP duplication (verify ALL four fields t1.args[0..1] and t2.args[0..1])
+  const ctorDupNet = new HyperbolicInteractionNet()
+  const out1 = ctorDupNet.addNode({ kind: 'FREE', name: 'OUT1' })
+  const out2 = ctorDupNet.addNode({ kind: 'FREE', name: 'OUT2' })
+  const dup = ctorDupNet.addNode({ kind: 'DUP', label: 1 })
+  const pair = ctorDupNet.addNode({ kind: 'CTOR', name: 'Pair', ctorArity: 2 })
+  const n10 = ctorDupNet.addNode({ kind: 'NUM', numVal: 10n })
+  const n20 = ctorDupNet.addNode({ kind: 'NUM', numVal: 20n })
+  ctorDupNet.wire(dup, 0, pair, 0)
+  ctorDupNet.wire(dup, 1, out1, 0)
+  ctorDupNet.wire(dup, 2, out2, 0)
+  ctorDupNet.wire(pair, 1, n10, 0)
+  ctorDupNet.wire(pair, 2, n20, 0)
+  const cres = ctorDupNet.normalize('wave_parallel')
+  assert(cres.normalFormReached && ctorDupNet.verifyWiringInvariant(), 'CTOR DUP normalization failed')
+  const t1 = readbackTerm(ctorDupNet, out1)
+  const t2 = readbackTerm(ctorDupNet, out2)
   assert(
     t1.tag === 'ctor' &&
       t2.tag === 'ctor' &&
       t1.name === 'Pair' &&
+      t2.name === 'Pair' &&
       t1.args.length === 2 &&
+      t2.args.length === 2 &&
       at(t1.args, 0).tag === 'num' &&
       (at(t1.args, 0) as { readonly value: bigint }).value === 10n &&
+      at(t1.args, 1).tag === 'num' &&
+      (at(t1.args, 1) as { readonly value: bigint }).value === 20n &&
+      at(t2.args, 0).tag === 'num' &&
+      (at(t2.args, 0) as { readonly value: bigint }).value === 10n &&
       at(t2.args, 1).tag === 'num' &&
       (at(t2.args, 1) as { readonly value: bigint }).value === 20n,
-    'CTOR DUP readback mismatch',
+    'CTOR DUP readback mismatch on t1.args[0..1] or t2.args[0..1]',
+  )
+
+  // 7b. Live CTOR x CTOR annihilation + bit-for-bit rewind
+  const ctorAnnihNet = new HyperbolicInteractionNet()
+  const outA = ctorAnnihNet.addNode({ kind: 'FREE', name: 'OUT_A' })
+  const outB = ctorAnnihNet.addNode({ kind: 'FREE', name: 'OUT_B' })
+  const pairA = ctorAnnihNet.addNode({ kind: 'CTOR', name: 'Pair', ctorArity: 2 })
+  const pairB = ctorAnnihNet.addNode({ kind: 'CTOR', name: 'Pair', ctorArity: 2 })
+  const n42 = ctorAnnihNet.addNode({ kind: 'NUM', numVal: 42n })
+  const n99 = ctorAnnihNet.addNode({ kind: 'NUM', numVal: 99n })
+  ctorAnnihNet.wire(pairA, 0, pairB, 0)
+  ctorAnnihNet.wire(pairA, 1, n42, 0)
+  ctorAnnihNet.wire(pairA, 2, n99, 0)
+  ctorAnnihNet.wire(pairB, 1, outA, 0)
+  ctorAnnihNet.wire(pairB, 2, outB, 0)
+  const annihInit = ctorAnnihNet.snapshotExact()
+  const annihRes = ctorAnnihNet.normalize('wave_parallel')
+  assert(
+    annihRes.normalFormReached &&
+      annihRes.steps === 1 &&
+      ctorAnnihNet.verifyWiringInvariant() &&
+      ctorAnnihNet.ruleCounts.get('CTOR_CTOR_ANNIH') === 1,
+    'Live CTOR x CTOR annihilation failed',
+  )
+  const ra = readbackTerm(ctorAnnihNet, outA)
+  const rb = readbackTerm(ctorAnnihNet, outB)
+  assert(
+    ra.tag === 'num' && ra.value === 42n && rb.tag === 'num' && rb.value === 99n,
+    'CTOR x CTOR annihilation readback mismatch',
+  )
+  ctorAnnihNet.rewindAll()
+  assert(ctorAnnihNet.snapshotExact() === annihInit, 'CTOR x CTOR rewind mismatch')
+
+  // 7c. Live ERA x CTOR erasure + bit-for-bit rewind
+  const eraCtorNet = new HyperbolicInteractionNet()
+  const eraRoot = eraCtorNet.addNode({ kind: 'ERA' })
+  const triple = eraCtorNet.addNode({ kind: 'CTOR', name: 'Triple', ctorArity: 3 })
+  const e1 = eraCtorNet.addNode({ kind: 'NUM', numVal: 1n })
+  const e2 = eraCtorNet.addNode({ kind: 'NUM', numVal: 2n })
+  const e3 = eraCtorNet.addNode({ kind: 'NUM', numVal: 3n })
+  eraCtorNet.wire(eraRoot, 0, triple, 0)
+  eraCtorNet.wire(triple, 1, e1, 0)
+  eraCtorNet.wire(triple, 2, e2, 0)
+  eraCtorNet.wire(triple, 3, e3, 0)
+  const eraInit = eraCtorNet.snapshotExact()
+  const eraRes = eraCtorNet.normalize('fifo')
+  assert(
+    eraRes.normalFormReached &&
+      eraRes.steps === 4 &&
+      eraCtorNet.nodes.size === 0 &&
+      eraCtorNet.verifyWiringInvariant() &&
+      eraCtorNet.ruleCounts.get('ERA_CTOR_SPLIT') === 1 &&
+      eraCtorNet.ruleCounts.get('ERA_NUM_VAC') === 3,
+    'Live ERA x CTOR erasure failed',
+  )
+  eraCtorNet.rewindAll()
+  assert(
+    eraCtorNet.getStats().activeNodes === 5 &&
+      eraCtorNet.snapshotExact() === eraInit &&
+      eraCtorNet.verifyWiringInvariant(),
+    'ERA x CTOR rewind mismatch',
   )
 
   recordGate(
     'HINE-1',
     'Lambda Compiler, Church/Scott/REF/Bend-Fold, CTOR, and 9-Strategy Strong Confluence',
-    `Church 2^2=4 exact ${c22.steps} steps, 2^3=8 (${c32.steps}), 3^2=9 (${c23.steps}), scottFact(0..5), factNum(7)=5040, listMap+fold=35, treeSum(6)=2016 (${tree6.steps} steps), CTOR verified`,
+    `Church 2^2=4 exact ${c22.steps} steps, 2^3=8 (${c32.steps}), 3^2=9 (${c23.steps}), scottFact(5)=120 (${scottFact5Steps}), factNum(7)=5040, listMap+fold=35, treeSum(6)=2016 (${tree6.steps}), distinct FIFO/LIFO/MinId/MaxId queues, CTOR DUP/ANNIH/ERA verified`,
     t0,
   )
+  return {
+    church2Pow2Steps: c22.steps,
+    church2Pow3Steps: c32.steps,
+    church3Pow2Steps: c23.steps,
+    scottFact5Steps,
+  }
 }
 
 // =================================================================================================
@@ -507,9 +634,18 @@ function gate3CoupledReversibleWakeSink(): void {
         )
         assert(net.verifyWiringInvariant(), `Wiring invariant failed after rewind to step ${k - 1}`)
       }
-      // Run forward again and verify identical final snapshot
+      // Run forward again under min_id (matching pairs[0] loop) and verify bit-for-bit identical replay
+      net.normalize('min_id')
+      assert(net.snapshotExact() === at(snaps, snaps.length - 1), 'Forward min_id replay after rewind drifted')
+      // Also verify FIFO forward -> rewindAll -> FIFO replay is 100% bit-for-bit identical
+      net.rewindAll()
+      assert(net.snapshotExact() === initSnap, 'Church 2^2 second rewindAll mismatch')
       net.normalize('fifo')
-      assert(net.snapshotExact() === at(snaps, snaps.length - 1), 'Forward replay after rewind drifted')
+      const fifoSnap = net.snapshotExact()
+      net.rewindAll()
+      assert(net.snapshotExact() === initSnap, 'Church 2^2 FIFO rewindAll mismatch')
+      net.normalize('fifo')
+      assert(net.snapshotExact() === fifoSnap, 'Church 2^2 FIFO forward replay after rewind drifted')
     } else {
       const res = net.normalize('fifo')
       assert(res.normalFormReached, `${w.name} did not normalize`)
@@ -533,10 +669,36 @@ function gate3CoupledReversibleWakeSink(): void {
     assert(net.verifyWiringInvariant(), `${w.name}: wiring invariant failed after rewindAll`)
   }
 
+  // Explicit treeCursor fallback rewind-and-replay test: saturate all 18 1-hop downward neighbors
+  // of word [] so NUM x DUP reduction triggers treeCursor++, verify rewindStep() restores
+  // prevTreeCursor / prevTotalAllocated / prevK22Max / flat cursors and forward replay is bit-identical.
+  const fbNet = new HyperbolicInteractionNet()
+  const fbNum = fbNet.addNode({ kind: 'NUM', numVal: 7n })
+  const fbFrees: number[] = []
+  for (let i = 0; i < 18; i++) {
+    fbFrees.push(fbNet.addNode({ kind: 'FREE', name: `F${i}`, anchorWord: [] }))
+  }
+  for (let i = 2; i < 18; i += 2) {
+    fbNet.wire(at(fbFrees, i), 0, at(fbFrees, i + 1), 0)
+  }
+  const fbDup = fbNet.addNode({ kind: 'DUP', label: 1, anchorWord: [] })
+  fbNet.wire(fbNum, 0, fbDup, 0)
+  fbNet.wire(fbDup, 1, at(fbFrees, 0), 0)
+  fbNet.wire(fbDup, 2, at(fbFrees, 1), 0)
+  assert(fbNet.verifyWiringInvariant(), 'Fallback-cursor net failed initial wiring invariant')
+  const fbBefore = fbNet.snapshotExact()
+  fbNet.reduceActivePair(fbNum, fbDup)
+  const fbAfter = fbNet.snapshotExact()
+  assert(fbAfter !== fbBefore && fbNet.verifyWiringInvariant(), 'Fallback-cursor step failed')
+  fbNet.rewindStep()
+  assert(fbNet.snapshotExact() === fbBefore && fbNet.verifyWiringInvariant(), 'Fallback-cursor rewindStep drifted')
+  fbNet.reduceActivePair(fbNum, fbDup)
+  assert(fbNet.snapshotExact() === fbAfter, 'Fallback-cursor forward replay after rewind drifted')
+
   recordGate(
     'HINE-3',
     'Coupled Reversible (Net, WakeSink) Outward Cusp Emission & Bit-for-Bit Rewind',
-    `${workloads.length} workloads (${totalStepsRewound} total steps rewound + 14/14 intermediate Church 2^2 checkpoints), 0 bit/port/coord mismatches`,
+    `${workloads.length} workloads (${totalStepsRewound} total steps rewound + 14/14 intermediate Church 2^2 checkpoints + treeCursor fallback replay), 0 bit/port/coord mismatches`,
     t0,
   )
 }
@@ -559,7 +721,10 @@ function gate4ExactQutritZxAndD4Dock(): void {
   assert(zx.hopf2WireAntipodeNotDisconnected, '2-wire qutrit Hopf antipode check failed')
   assert(zx.t3CubedEqualsCliffordZ3, 'T_3^3 = Z_3 check failed')
   assert(zx.t3NinthEqualsIdentity, 'T_3^9 = I_3 check failed')
-  assert(zx.t3CnotPhaseGadgetSimplificationExact, 'T_3 CNOT_3 phase-gadget simplification failed')
+  assert(zx.t3TargetCnotNonCommutingExact, '[I_3 x T_3, CNOT_3] != 0 non-commutativity check failed')
+  assert(zx.t3PhaseGadgetNonFactorizableExact, 'Target-wire phase gadget G(1) non-factorizability check failed')
+  assert(zx.t3PhaseGadgetFusionExact, 'Target-wire phase gadget fusion G(1) G(2) = G(3) check failed')
+  assert(zx.t3CnotPhaseGadgetSimplificationExact, 'T_3 target-wire CNOT_3 phase-gadget simplification failed')
 
   // Live ZX_Z / ZX_X spider fusion & bialgebra rules inside HyperbolicInteractionNet
   const zxNet = new HyperbolicInteractionNet()
@@ -598,7 +763,7 @@ function gate4ExactQutritZxAndD4Dock(): void {
   recordGate(
     'HINE-4',
     'Exact Z[zeta_9][1/6] Qutrit ZX-Interaction-Net Tensor Evaluator & 24-Port D_4 Dock',
-    'All 11 exact Z[zeta_9][1/6] ZX tensor laws + live ZX_Z fusion/rewind + 24-port D_4 3-bank dock (8+8+8, 0 collisions) verified',
+    'All 14 exact Z[zeta_9][1/6] ZX tensor laws (incl. non-commuting non-factorizable target-wire G(k) phase gadget) + live ZX_Z fusion/rewind + 24-port D_4 3-bank dock (8+8+8, 0 collisions) verified',
     t0,
   )
 }
@@ -607,7 +772,7 @@ function gate4ExactQutritZxAndD4Dock(): void {
 // GATE HINE-5: RUST MULTI-THREADED ENGINE BENCHMARK & CROSS-LANGUAGE PARITY
 // =================================================================================================
 
-function gate5RustBenchmarkAndParity(): RustResults {
+function gate5RustBenchmarkAndParity(tsSteps: TsStepParity): RustResults {
   const t0 = performance.now()
 
   assert(existsSync(RUST_SMOKE_PATH), `Missing Rust smoke results at ${RUST_SMOKE_PATH}`)
@@ -619,29 +784,94 @@ function gate5RustBenchmarkAndParity(): RustResults {
   assert(smoke.mode === 'smoke' && full.mode === 'full', 'Rust JSON mode tags mismatch')
   assert(smoke.commuting_squares_60 === 60 && full.commuting_squares_60 === 60, 'Rust commuting squares must be 60')
 
-  // Exact confluence & cross-language step-count parity on Church 2^2=4 (14 steps), 2^3=8, 3^2=9, Scott fact(5)
+  // Verify smoke artifact fields thoroughly (confluence, tree fold, rewind, dilation, ZX)
+  assert(smoke.confluence.schedules_per_program === 12, 'Smoke Rust run must verify 12 schedules per program')
+  assert(
+    smoke.confluence.church_2_pow_2_steps === tsSteps.church2Pow2Steps &&
+      smoke.confluence.church_2_pow_3_steps === tsSteps.church2Pow3Steps &&
+      smoke.confluence.church_3_pow_2_steps === tsSteps.church3Pow2Steps &&
+      smoke.confluence.scott_fact_5_steps === tsSteps.scottFact5Steps &&
+      smoke.confluence.church_2_pow_2_canon_ok &&
+      smoke.confluence.church_2_pow_2_steps_ok &&
+      smoke.confluence.church_2_pow_3_canon_ok &&
+      smoke.confluence.church_2_pow_3_steps_ok &&
+      smoke.confluence.church_3_pow_2_canon_ok &&
+      smoke.confluence.church_3_pow_2_steps_ok &&
+      smoke.confluence.scott_fact_5_canon_ok &&
+      smoke.confluence.scott_fact_5_steps_ok,
+    'Smoke Rust confluence parity with TypeScript failed',
+  )
+  assert(
+    smoke.parallel_tree_fold.depth === 10 &&
+      smoke.parallel_tree_fold.leaves === 1024 &&
+      smoke.parallel_tree_fold.expected_sum === 523776 &&
+      smoke.parallel_tree_fold.exact_parity_all_threads_and_fifo &&
+      smoke.parallel_tree_fold.threads.length === 4 &&
+      smoke.parallel_tree_fold.threads.every(r => r.final_live_nodes === 2 && r.steps === 25581),
+    'Smoke Rust parallel tree fold audit failed',
+  )
+  assert(
+    smoke.reversible_rewind.programs_tested === 4 &&
+      smoke.reversible_rewind.total_steps_rewound > 5000 &&
+      smoke.reversible_rewind.mismatches === 0 &&
+      smoke.reversible_rewind.all_wake_coords_unique_hyperboloid,
+    'Smoke Rust reversible rewind audit failed',
+  )
+  assert(smoke.dynamic_dilation.length === 3, 'Smoke Rust dynamic dilation must report 3 scales')
+  for (const srow of smoke.dynamic_dilation) {
+    assert(
+      srow.k22_internal_max_hop === 1 &&
+        srow.all_hyperboloid_exact &&
+        srow.all_k22_2b_minus6 &&
+        Math.abs(srow.bypass_fraction - 0.106) < 0.01 &&
+        srow.z2_local_mean <= srow.z2_bfs_mean &&
+        srow.z3_local_mean <= srow.z3_bfs_mean,
+      `Smoke Rust dilation invariant failed at N=${srow.target_n}`,
+    )
+  }
+  assert(
+    smoke.qutrit_zx_zeta9.hadamard_unitary &&
+      smoke.qutrit_zx_zeta9.spider_fusion &&
+      smoke.qutrit_zx_zeta9.bialgebra_exact &&
+      smoke.qutrit_zx_zeta9.hopf_3wire_disconnected &&
+      smoke.qutrit_zx_zeta9.hopf_2wire_antipode_rank3 &&
+      smoke.qutrit_zx_zeta9.t3_target_cnot_noncommuting &&
+      smoke.qutrit_zx_zeta9.t3_gadget_non_factorizable &&
+      smoke.qutrit_zx_zeta9.t3_gadget_fusion_exact &&
+      smoke.qutrit_zx_zeta9.t3_cnot_gadget_identity &&
+      smoke.qutrit_zx_zeta9.d4_dock_24port_clean,
+    'Smoke Rust Z[zeta_9][1/6] ZX audit failed',
+  )
+
+  // Exact confluence & cross-language step-count parity on Church 2^2=4 (14), 2^3=8 (26), 3^2=9 (19), Scott fact(5) (3185)
   assert(full.confluence.schedules_per_program === 24, 'Full Rust run must verify 24 schedules per program')
   assert(
-    full.confluence.church_2_pow_2_steps === 14 &&
+    full.confluence.church_2_pow_2_steps === tsSteps.church2Pow2Steps &&
+      full.confluence.church_2_pow_2_steps === 14 &&
       full.confluence.church_2_pow_2_canon_ok &&
       full.confluence.church_2_pow_2_steps_ok,
-    'Rust Church 2^2=4 failed exact 14-step confluence',
+    'Rust Church 2^2=4 failed exact 14-step confluence parity',
   )
   assert(
-    full.confluence.church_2_pow_3_steps === 26 &&
+    full.confluence.church_2_pow_3_steps === tsSteps.church2Pow3Steps &&
+      full.confluence.church_2_pow_3_steps === 26 &&
       full.confluence.church_2_pow_3_canon_ok &&
       full.confluence.church_2_pow_3_steps_ok,
-    'Rust Church 2^3=8 failed confluence',
+    'Rust Church 2^3=8 failed confluence parity',
   )
   assert(
-    full.confluence.church_3_pow_2_steps === 19 &&
+    full.confluence.church_3_pow_2_steps === tsSteps.church3Pow2Steps &&
+      full.confluence.church_3_pow_2_steps === 19 &&
       full.confluence.church_3_pow_2_canon_ok &&
       full.confluence.church_3_pow_2_steps_ok,
-    'Rust Church 3^2=9 failed confluence',
+    'Rust Church 3^2=9 failed confluence parity',
   )
   assert(
-    full.confluence.scott_fact_5_canon_ok && full.confluence.scott_fact_5_steps_ok && full.confluence.scott_fact_5_steps > 1000,
-    'Rust Scott fact(5) failed confluence',
+    full.confluence.scott_fact_5_steps === tsSteps.scottFact5Steps &&
+      full.confluence.scott_fact_5_steps === 3185 &&
+      full.confluence.scott_fact_5_canon_ok &&
+      full.confluence.scott_fact_5_steps_ok,
+    `Rust Scott fact(5) step parity failed: Rust=${full.confluence.scott_fact_5_steps} vs TS=${tsSteps.scottFact5Steps}`,
   )
 
   // Parallel 1/2/4/8-thread depth-14 tree fold parity (16,384 leaves, 409,581 steps, 0 leaks)
@@ -667,14 +897,39 @@ function gate5RustBenchmarkAndParity(): RustResults {
     'Rust reversible rewind_all audit failed',
   )
 
-  // Rust dynamic dilation up to N = 50,000
+  // Rust dynamic dilation across N = 200, 1000, 10000, 50000 with constant ~10.6% bypass ratio & BOTH honest flat baselines
+  assert(full.dynamic_dilation.length === 4, 'Full Rust dynamic dilation must report 4 scales')
+  for (let i = 0; i < full.dynamic_dilation.length; i++) {
+    const row = at(full.dynamic_dilation, i)
+    assert(
+      row.k22_internal_max_hop === 1 && row.all_hyperboloid_exact && row.all_k22_2b_minus6,
+      `Rust exact geometry failed at N=${row.target_n}`,
+    )
+    assert(
+      Math.abs(row.bypass_fraction - 0.106) < 0.01,
+      `Bypass fraction drifted at N=${row.target_n}: ${row.bypass_fraction}`,
+    )
+    assert(
+      row.z2_local_mean <= row.z2_bfs_mean && row.z3_local_mean <= row.z3_bfs_mean,
+      `Anchor-local flat baseline must be <= BFS-spiral at N=${row.target_n}`,
+    )
+    if (i > 0) {
+      const prev = at(full.dynamic_dilation, i - 1)
+      assert(
+        row.hyp_mean > prev.hyp_mean,
+        `Hyperbolic mean dilation must grow monotonically with constant bypass ratio: ${prev.hyp_mean} -> ${row.hyp_mean}`,
+      )
+    }
+  }
   const maxRow = at(full.dynamic_dilation, full.dynamic_dilation.length - 1)
   assert(maxRow.allocated_agents >= 50_000, `Expected >= 50,000 agents, got ${maxRow.allocated_agents}`)
   assert(maxRow.k22_squares >= 2000 && maxRow.k22_internal_max_hop === 1, 'Rust K_{2,2} squares must have max hop 1')
-  assert(maxRow.all_hyperboloid_exact && maxRow.all_k22_2b_minus6, 'Rust i128 O^+(4,1; Z) invariants failed')
   assert(
-    maxRow.z2_mean / maxRow.hyp_mean > 25 && maxRow.z3_mean / maxRow.hyp_mean > 8,
-    `Insufficient dynamic dilation separation at N=50,000: hyp=${maxRow.hyp_mean}, Z2=${maxRow.z2_mean}, Z3=${maxRow.z3_mean}`,
+    maxRow.z2_local_mean / maxRow.hyp_mean > 15 &&
+      maxRow.z3_local_mean / maxRow.hyp_mean > 3.5 &&
+      maxRow.z2_bfs_mean / maxRow.hyp_mean > 35 &&
+      maxRow.z3_bfs_mean / maxRow.hyp_mean > 9,
+    `Insufficient dynamic dilation separation at N=50,000: hyp=${maxRow.hyp_mean}, Z2_local=${maxRow.z2_local_mean}, Z3_local=${maxRow.z3_local_mean}, Z2_bfs=${maxRow.z2_bfs_mean}, Z3_bfs=${maxRow.z3_bfs_mean}`,
   )
 
   // Rust exact Z[zeta_9][1/6] ZX parity
@@ -685,6 +940,9 @@ function gate5RustBenchmarkAndParity(): RustResults {
       rzx.bialgebra_exact &&
       rzx.hopf_3wire_disconnected &&
       rzx.hopf_2wire_antipode_rank3 &&
+      rzx.t3_target_cnot_noncommuting &&
+      rzx.t3_gadget_non_factorizable &&
+      rzx.t3_gadget_fusion_exact &&
       rzx.t3_cnot_gadget_identity &&
       rzx.d4_dock_24port_clean,
     'Rust Z[zeta_9][1/6] ZX parity failed',
@@ -693,20 +951,20 @@ function gate5RustBenchmarkAndParity(): RustResults {
   recordGate(
     'HINE-5',
     'Zero-Dep Multi-Threaded Rust Benchmark & Cross-Language Parity (1/2/4/8 Threads, N=50,000)',
-    `depth-14 fold (${at(full.parallel_tree_fold.threads, 0).steps} steps, peak ${(peakIps / 1e6).toFixed(2)}M int/s, 0 leaks); N=50,000 hyp=${maxRow.hyp_mean.toFixed(2)} vs Z^2=${maxRow.z2_mean.toFixed(2)} (${(maxRow.z2_mean / maxRow.hyp_mean).toFixed(1)}x) vs Z^3=${maxRow.z3_mean.toFixed(2)} (${(maxRow.z3_mean / maxRow.hyp_mean).toFixed(1)}x); ${full.reversible_rewind.total_steps_rewound} steps rewound (0 mismatches)`,
+    `depth-14 fold (${at(full.parallel_tree_fold.threads, 0).steps} steps, peak ${(peakIps / 1e6).toFixed(2)}M int/s, 0 leaks); scottFact(5)=${full.confluence.scott_fact_5_steps} exact TS=Rust parity; N=50,000 (10.6% bypass) hyp=${maxRow.hyp_mean.toFixed(2)} vs local Z^2=${maxRow.z2_local_mean.toFixed(2)} (${maxRow.z2_local_ratio.toFixed(2)}x) / Z^3=${maxRow.z3_local_mean.toFixed(2)} (${maxRow.z3_local_ratio.toFixed(2)}x) & BFS Z^2=${maxRow.z2_bfs_mean.toFixed(2)} (${maxRow.z2_bfs_ratio.toFixed(2)}x) / Z^3=${maxRow.z3_bfs_mean.toFixed(2)} (${maxRow.z3_bfs_ratio.toFixed(2)}x)`,
     t0,
   )
   return full
 }
 
 // =================================================================================================
-// GATE HINE-6: SHARP NEGATIVE CONTROLS & QC-6 / R8A-4 BOUNDARY AUDITS
+// GATE HINE-6: SHARP NEGATIVE CONTROLS, <S_6> TREE OBSTRUCTION, AND BOUNDARY AUDITS
 // =================================================================================================
 
 function gate6SharpNegativeControls(): void {
   const t0 = performance.now()
 
-  // 1. QC-6: Tree subgroup <S_6> cannot embed K_{2,2} at dilation 1 (0 commuting pairs, perimeter >= 6)
+  // 1. <S_6> tree obstruction: Tree subgroup <S_6> cannot embed K_{2,2} at dilation 1 (0 commuting pairs, perimeter >= 6)
   const treeAudit = auditTreeSubgroupK22Obstruction(INDEPENDENT_DOWNWARD_6)
   assert(
     treeAudit.commutingPairsInSubgroup === 0 &&
@@ -733,7 +991,7 @@ function gate6SharpNegativeControls(): void {
 
   recordGate(
     'HINE-6',
-    'Sharp Negative Controls & QC-6 / R8A-4 Boundary Audits',
+    'Sharp Negative Controls, <S_6> Tree Obstruction, and Boundary Audits',
     `<S_6> tree obstruction proved (0 commuting pairs, min K_{2,2} perim=6, max edge>=2); Z^2 ratio=${ratioZ2.toFixed(4)}, Z^3 ratio=${ratioZ3.toFixed(4)} vs {3,4,3,4} > 0.9444`,
     t0,
   )
@@ -916,44 +1174,45 @@ async function gate8TenInMemoryMutants(): Promise<void> {
     },
     {
       id: 'M8',
-      name: 'tree-subgroup-s6-unit-dilation-k22',
-      description: 'Asserting unit-dilation K_{2,2} embedding inside tree subgroup <S_6> fails sharply',
+      name: 'tree-subgroup-cross-bank-generator-injection',
+      description: 'Injecting a cross-bank Bank-1 commuting reflection (facet 6) into <S_6> breaks the 0-commuting-pair tree obstruction invariant',
       run: () => {
-        const audit = auditTreeSubgroupK22Obstruction(INDEPENDENT_DOWNWARD_6)
+        const perturbedGens = [...INDEPENDENT_DOWNWARD_6, 6]
+        const audit = auditTreeSubgroupK22Obstruction(perturbedGens)
         assertMutantRejected(
-          () => audit.k22UnitDilationPossible || audit.minMaxEdgeDilationInTree === 1,
-          'M8 <S_6> unit-dilation K_{2,2} claim',
+          () => audit.commutingPairsInSubgroup === 0 && !audit.k22UnitDilationPossible,
+          'M8 cross-bank generator injection introduces commuting K_{2,2} squares',
         )
       },
     },
     {
       id: 'M9',
-      name: 'flat-z2-z3-cheeger-floor-violation',
-      description: 'Asserting flat Z^2 or Z^3 clears the > 17/18 Cheeger boundary-to-volume floor fails at R=20',
+      name: 'corrupted-cusp-shell-recurrence-cheeger-floor',
+      description: 'Perturbing the Cartier-Foata cusp-shell recurrence branching multipliers collapses the > 17/18 Cheeger boundary floor',
       run: () => {
-        const r = 20
-        const z2Ratio = (4 * r) / (2 * r * r + 2 * r + 1)
-        const z3Ratio = (4 * r * r + 2) / ((4 * r * r * r + 6 * r * r + 8 * r + 3) / 3)
-        assertMutantRejected(
-          () => z2Ratio > 17 / 18 || z3Ratio > 17 / 18,
-          'M9 flat Z^2/Z^3 Cheeger floor violation',
-        )
+        const badShells = computeCuspShells(12, true)
+        assertMutantRejected(() => {
+          let vol = at(badShells, 0)
+          for (let r = 1; r <= 12; r++) {
+            const sr = at(badShells, r)
+            vol += sr
+            if (18n * sr <= 17n * vol) return false
+          }
+          return true
+        }, 'M9 corrupted cusp-shell recurrence violates > 17/18 Cheeger floor')
       },
     },
     {
       id: 'M10',
-      name: 't3-phase-gadget-corrupted-phase',
-      description: 'Corrupting T_3^6 to T_3^5 in 2-qutrit CNOT_3 phase gadget breaks exact I_9 cancellation',
+      name: 't3-target-phase-gadget-corrupted-phase',
+      description: 'Perturbing G(6) to G(5) on the non-commuting entangling target-wire CNOT_3 phase gadget breaks exact I_9 cancellation',
       run: () => {
-        const I3 = cyc9Identity(3)
         const I9 = cyc9Identity(9)
-        const cnot = qutritCnot()
-        const cnotInv = cyc9MatMul(cnot, cnot)
-        const t1 = cyc9Kron(qutritZSpider(1, 1, 1), I3)
-        const t2 = cyc9Kron(qutritZSpider(1, 1, 2), I3)
-        const t5Bad = cyc9Kron(qutritZSpider(1, 1, 5), I3)
-        const circ = cyc9MatMul(cyc9MatMul(cyc9MatMul(cyc9MatMul(t1, cnot), t2), cnotInv), t5Bad)
-        assertMutantRejected(() => cyc9MatEq(circ, I9), 'M10 corrupted T_3 phase gadget')
+        const g1 = qutritTargetPhaseGadget(1)
+        const g2 = qutritTargetPhaseGadget(2)
+        const g5Bad = qutritTargetPhaseGadget(5)
+        const circ = cyc9MatMul(cyc9MatMul(g1, g2), g5Bad)
+        assertMutantRejected(() => cyc9MatEq(circ, I9), 'M10 corrupted target-wire T_3 phase gadget')
       },
     },
   ]
@@ -984,11 +1243,11 @@ async function main(): Promise<void> {
   console.log('REVERSIBLE HYPERBOLIC INTERACTION NETS ON {3,4,3,4}: FAIL-CLOSED 8-GATE VERIFIER')
   console.log('=================================================================================')
 
-  gate1LambdaCompilerAndConfluence()
+  const tsSteps = gate1LambdaCompilerAndConfluence()
   gate2DynamicHyperbolicAllocatorAndCheeger()
   gate3CoupledReversibleWakeSink()
   gate4ExactQutritZxAndD4Dock()
-  gate5RustBenchmarkAndParity()
+  gate5RustBenchmarkAndParity(tsSteps)
   gate6SharpNegativeControls()
   gate7LeanHygieneAndBudgets()
   await gate8TenInMemoryMutants()

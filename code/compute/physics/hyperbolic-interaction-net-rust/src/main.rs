@@ -239,7 +239,7 @@ fn encode_bank_word(idx: usize, bank: usize) -> Vec<usize> {
 }
 
 // =================================================================================================
-// 1. INTERACTION NET REPRESENTATION, AST COMPILER, AND MULTI-THREADED LOCK-FREE SLAB REDUCER
+// 1. INTERACTION NET REPRESENTATION, AST COMPILER, AND MULTI-THREADED MUTEX-FREE SLAB REDUCER
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -488,7 +488,7 @@ fn build_std_defs() -> Vec<Expr> {
     ]
 }
 
-/// Compact pre-compiled template for O(1)-per-node lock-free REF instantiation inside any worker slab.
+/// Compact pre-compiled template for O(1)-per-node mutex-free REF instantiation inside any worker slab.
 #[derive(Clone)]
 struct CompiledTemplate {
     nodes: Vec<Node>,
@@ -1057,9 +1057,9 @@ impl InteractionNet {
         }
     }
 
-    /// True lock-free multi-threaded parallel wave reducer using `std::thread::scope`,
+    /// Mutex-free multi-threaded parallel wave reducer using `std::thread::scope`,
     /// atomic work-stealing over maximal conflict-free redex waves, and per-thread slab arenas
-    /// (zero mutexes, zero unsafe code, zero leaked nodes, deterministic exact normal form).
+    /// with wave-barrier commit (zero mutexes, zero unsafe code, zero leaked nodes, deterministic normal form).
     fn normalize_parallel(&mut self, num_threads: usize) -> usize {
         let mut waves = 0usize;
         let max_tpl_nodes = self
@@ -1827,14 +1827,186 @@ struct DilationBenchmarkRow {
     k22_squares: usize,
     k22_internal_max_hop: usize,
     edges_measured: usize,
+    bypass_edges: usize,
+    bypass_fraction: f64,
     hyp_mean: f64,
     hyp_max: usize,
-    z2_mean: f64,
-    z2_max: usize,
-    z3_mean: f64,
-    z3_max: usize,
+    z2_local_mean: f64,
+    z2_local_max: usize,
+    z2_local_ratio: f64,
+    z3_local_mean: f64,
+    z3_local_max: usize,
+    z3_local_ratio: f64,
+    z2_bfs_mean: f64,
+    z2_bfs_max: usize,
+    z2_bfs_ratio: f64,
+    z3_bfs_mean: f64,
+    z3_bfs_max: usize,
+    z3_bfs_ratio: f64,
     all_hyperboloid_exact: bool,
     all_k22_2b_minus6: bool,
+}
+
+/// Anchor-local dynamic Z^2 allocator: places each newly spawned agent at the nearest unoccupied
+/// lattice site to its parent anchor (exact minimum Manhattan distance around `anchor`).
+struct DynamicFlatGrid2 {
+    half: i32,
+    span: usize,
+    cells: Vec<u8>,
+    overflow: HashSet<(i32, i32)>,
+}
+
+impl DynamicFlatGrid2 {
+    fn new() -> Self {
+        let half = 512i32;
+        let span = (2 * half + 1) as usize;
+        Self {
+            half,
+            span,
+            cells: vec![0u8; span * span],
+            overflow: HashSet::new(),
+        }
+    }
+
+    #[inline]
+    fn is_occupied(&self, x: i32, y: i32) -> bool {
+        if x.abs() <= self.half && y.abs() <= self.half {
+            let xi = (x + self.half) as usize;
+            let yi = (y + self.half) as usize;
+            self.cells[xi * self.span + yi] != 0
+        } else {
+            self.overflow.contains(&(x, y))
+        }
+    }
+
+    #[inline]
+    fn mark(&mut self, x: i32, y: i32) {
+        if x.abs() <= self.half && y.abs() <= self.half {
+            let xi = (x + self.half) as usize;
+            let yi = (y + self.half) as usize;
+            self.cells[xi * self.span + yi] = 1;
+        } else {
+            self.overflow.insert((x, y));
+        }
+    }
+
+    fn allocate_near(&mut self, anchor: (i32, i32)) -> (i32, i32) {
+        let (ax, ay) = anchor;
+        const DIRS: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        for (dx, dy) in DIRS {
+            let (cx, cy) = (ax + dx, ay + dy);
+            if !self.is_occupied(cx, cy) {
+                self.mark(cx, cy);
+                return (cx, cy);
+            }
+        }
+        let mut r = 2i32;
+        loop {
+            for dx in -r..=r {
+                let rem = r - dx.abs();
+                let (cx, cy) = (ax + dx, ay + rem);
+                if !self.is_occupied(cx, cy) {
+                    self.mark(cx, cy);
+                    return (cx, cy);
+                }
+                if rem != 0 {
+                    let (cx2, cy2) = (ax + dx, ay - rem);
+                    if !self.is_occupied(cx2, cy2) {
+                        self.mark(cx2, cy2);
+                        return (cx2, cy2);
+                    }
+                }
+            }
+            r += 1;
+        }
+    }
+}
+
+/// Anchor-local dynamic Z^3 allocator: places each newly spawned agent at the nearest unoccupied
+/// lattice site to its parent anchor (exact minimum Manhattan distance around `anchor`).
+struct DynamicFlatGrid3 {
+    half: i32,
+    span: usize,
+    cells: Vec<u8>,
+    overflow: HashSet<(i32, i32, i32)>,
+}
+
+impl DynamicFlatGrid3 {
+    fn new() -> Self {
+        let half = 64i32;
+        let span = (2 * half + 1) as usize;
+        Self {
+            half,
+            span,
+            cells: vec![0u8; span * span * span],
+            overflow: HashSet::new(),
+        }
+    }
+
+    #[inline]
+    fn is_occupied(&self, x: i32, y: i32, z: i32) -> bool {
+        if x.abs() <= self.half && y.abs() <= self.half && z.abs() <= self.half {
+            let xi = (x + self.half) as usize;
+            let yi = (y + self.half) as usize;
+            let zi = (z + self.half) as usize;
+            self.cells[(xi * self.span + yi) * self.span + zi] != 0
+        } else {
+            self.overflow.contains(&(x, y, z))
+        }
+    }
+
+    #[inline]
+    fn mark(&mut self, x: i32, y: i32, z: i32) {
+        if x.abs() <= self.half && y.abs() <= self.half && z.abs() <= self.half {
+            let xi = (x + self.half) as usize;
+            let yi = (y + self.half) as usize;
+            let zi = (z + self.half) as usize;
+            self.cells[(xi * self.span + yi) * self.span + zi] = 1;
+        } else {
+            self.overflow.insert((x, y, z));
+        }
+    }
+
+    fn allocate_near(&mut self, anchor: (i32, i32, i32)) -> (i32, i32, i32) {
+        let (ax, ay, az) = anchor;
+        const DIRS: [(i32, i32, i32); 6] = [
+            (1, 0, 0),
+            (-1, 0, 0),
+            (0, 1, 0),
+            (0, -1, 0),
+            (0, 0, 1),
+            (0, 0, -1),
+        ];
+        for (dx, dy, dz) in DIRS {
+            let (cx, cy, cz) = (ax + dx, ay + dy, az + dz);
+            if !self.is_occupied(cx, cy, cz) {
+                self.mark(cx, cy, cz);
+                return (cx, cy, cz);
+            }
+        }
+        let mut r = 2i32;
+        loop {
+            for dx in -r..=r {
+                let rem1 = r - dx.abs();
+                for dy in -rem1..=rem1 {
+                    let dz = rem1 - dy.abs();
+                    let (cx, cy, cz) = (ax + dx, ay + dy, az + dz);
+                    if !self.is_occupied(cx, cy, cz) {
+                        self.mark(cx, cy, cz);
+                        return (cx, cy, cz);
+                    }
+                    if dz != 0 {
+                        let (cx2, cy2, cz2) = (ax + dx, ay + dy, az - dz);
+                        if !self.is_occupied(cx2, cy2, cz2) {
+                            self.mark(cx2, cy2, cz2);
+                            return (cx2, cy2, cz2);
+                        }
+                    }
+                }
+            }
+            r += 1;
+        }
+    }
 }
 
 fn gen_z2_bfs(n: usize) -> Vec<(i32, i32)> {
@@ -1892,16 +2064,27 @@ fn run_dynamic_dilation_scale(
     normals: &[Vec5; 24],
     comm60: &[(usize, usize)],
 ) -> DilationBenchmarkRow {
-    // Dynamically grow an active interaction-net topology combining:
-    //   - 5-ary / binary tree spawning inside Bank 0 (<S_6>) at exact 1-hop dilation,
+    // Synthetic dynamic tree + K_{2,2} + fixed-ratio (~10.6%) bypass topology:
+    //   - 3-way tree spawning inside Bank 0 (<S_6>) at exact 1-hop dilation,
     //   - dynamic K_{2,2} 4-cycle rewrites placed on native W(Gamma_24) commuting-facet squares,
-    //   - bypassed annihilation wires across subtrees (routed via zero-table Cartier-Foata geodesics).
+    //   - bypassed annihilation wires across subtrees (fixed N/8 ratio, routed via zero-table Cartier-Foata geodesics).
+    // Compared against BOTH an anchor-local DynamicFlatGrid2/3 (nearest free site to parent)
+    // and an origin-centered BFS-spiral baseline on the exact same edge set.
     let mut words: Vec<Vec<usize>> = Vec::with_capacity(target_n + 64);
     let mut edges: Vec<(usize, usize)> = Vec::with_capacity(target_n * 2);
     let mut occupied: HashSet<Vec<usize>> = HashSet::with_capacity(target_n * 2);
 
+    let mut grid2 = DynamicFlatGrid2::new();
+    let mut grid3 = DynamicFlatGrid3::new();
+    let mut z2_local: Vec<(i32, i32)> = Vec::with_capacity(target_n + 64);
+    let mut z3_local: Vec<(i32, i32, i32)> = Vec::with_capacity(target_n + 64);
+
     words.push(Vec::new());
     occupied.insert(Vec::new());
+    grid2.mark(0, 0);
+    grid3.mark(0, 0, 0);
+    z2_local.push((0, 0));
+    z3_local.push((0, 0, 0));
 
     let mut parent_cursor = 0usize;
     let mut k22_squares = 0usize;
@@ -1938,15 +2121,31 @@ fn run_dynamic_dilation_scale(
                     continue;
                 }
                 // Place 3 new vertices (b1=w_a, b2=w_b, a2=w_ab) anchored at existing p_idx (a1=p_word)
+                let p2 = z2_local[p_idx];
+                let p3 = z3_local[p_idx];
                 let id_b1 = words.len();
                 words.push(w_a.clone());
                 occupied.insert(w_a.clone());
+                let b1_2 = grid2.allocate_near(p2);
+                let b1_3 = grid3.allocate_near(p3);
+                z2_local.push(b1_2);
+                z3_local.push(b1_3);
+
                 let id_b2 = words.len();
                 words.push(w_b.clone());
                 occupied.insert(w_b.clone());
+                let b2_2 = grid2.allocate_near(p2);
+                let b2_3 = grid3.allocate_near(p3);
+                z2_local.push(b2_2);
+                z3_local.push(b2_3);
+
                 let id_a2 = words.len();
                 words.push(w_ab.clone());
                 occupied.insert(w_ab.clone());
+                let a2_2 = grid2.allocate_near(b1_2);
+                let a2_3 = grid3.allocate_near(b1_3);
+                z2_local.push(a2_2);
+                z3_local.push(a2_3);
 
                 edges.push((p_idx, id_b1));
                 edges.push((p_idx, id_b2));
@@ -1959,24 +2158,22 @@ fn run_dynamic_dilation_scale(
                 let d4 = coxeter_distance(&w_ab, &w_b, adj24);
                 k22_internal_max_hop = k22_internal_max_hop.max(d1).max(d2).max(d3).max(d4);
 
-                // Certify exact O^+(4,1; Z) i128 2 B(u, v) = -6 on first 64 squares & sampled squares
-                if k22_squares < 64 || k22_squares % 64 == 0 {
-                    let c0 = apply_word_to_base(normals, &p_word);
-                    let ca = apply_word_to_base(normals, &w_a);
-                    let cb = apply_word_to_base(normals, &w_b);
-                    let cab = apply_word_to_base(normals, &w_ab);
-                    let mut w_ba = p_word.clone();
-                    w_ba.push(fb);
-                    w_ba.push(fa);
-                    let cba = apply_word_to_base(normals, &w_ba);
-                    if cab != cba
-                        || twice_b(c0, ca) != -6
-                        || twice_b(c0, cb) != -6
-                        || twice_b(cab, ca) != -6
-                        || twice_b(cab, cb) != -6
-                    {
-                        all_k22_2b_minus6 = false;
-                    }
+                // Certify exact O^+(4,1; Z) i128 2 B(u, v) = -6 on 100% of ALL K_{2,2} squares (zero sampling)
+                let c0 = apply_word_to_base(normals, &p_word);
+                let ca = apply_word_to_base(normals, &w_a);
+                let cb = apply_word_to_base(normals, &w_b);
+                let cab = apply_word_to_base(normals, &w_ab);
+                let mut w_ba = p_word.clone();
+                w_ba.push(fb);
+                w_ba.push(fa);
+                let cba = apply_word_to_base(normals, &w_ba);
+                if cab != cba
+                    || twice_b(c0, ca) != -6
+                    || twice_b(c0, cb) != -6
+                    || twice_b(cab, ca) != -6
+                    || twice_b(cab, cb) != -6
+                {
+                    all_k22_2b_minus6 = false;
                 }
                 k22_squares += 1;
                 placed = true;
@@ -1987,7 +2184,7 @@ fn run_dynamic_dilation_scale(
             }
         }
 
-        // Standard tree spawn along free non-backtracking downward generators in Bank 0 (<S_6>)
+        // Standard tree spawn along free non-backtracking downward generators in parent's bank (<S_6>)
         let last = p_word.last().copied();
         let bank = last.map(slot_bank_index).unwrap_or(0);
         let gens = THREE_BANKS_DOWNWARD_6[bank];
@@ -2003,6 +2200,10 @@ fn run_dynamic_dilation_scale(
                 let cid = words.len();
                 words.push(cw.clone());
                 occupied.insert(cw);
+                let c2 = grid2.allocate_near(z2_local[p_idx]);
+                let c3 = grid3.allocate_near(z3_local[p_idx]);
+                z2_local.push(c2);
+                z3_local.push(c3);
                 edges.push((p_idx, cid));
                 spawned += 1;
                 if spawned >= 3 {
@@ -2012,23 +2213,25 @@ fn run_dynamic_dilation_scale(
         }
     }
 
-    // Add deterministic bypassed annihilation wires (connecting cousin/uncle nodes across active cones)
-    let bypass_count = (words.len() / 8).min(4000);
+    // Add deterministic bypassed annihilation wires at constant ratio (N / 8, ~10.6% of edges across all scales)
+    let bypass_count = words.len() / 8;
+    let mut bypass_edges = 0usize;
     for _ in 0..bypass_count {
         let u = rng.next_usize(words.len());
         let v = rng.next_usize(words.len());
         if u != v {
             edges.push((u, v));
+            bypass_edges += 1;
         }
     }
 
-    let z2 = gen_z2_bfs(words.len());
-    let z3 = gen_z3_bfs(words.len());
+    let z2_bfs = gen_z2_bfs(words.len());
+    let z3_bfs = gen_z3_bfs(words.len());
 
+    // Certify 2 B(c, c) = -2 on 100% of ALL allocated cells (zero sampling)
     let mut all_hyperboloid_exact = true;
-    let check_step = (words.len() / 2000).max(1);
-    for i in (0..words.len()).step_by(check_step) {
-        let c = apply_word_to_base(normals, &words[i]);
+    for w in &words {
+        let c = apply_word_to_base(normals, w);
         if twice_b(c, c) != -2 {
             all_hyperboloid_exact = false;
         }
@@ -2036,44 +2239,77 @@ fn run_dynamic_dilation_scale(
 
     let mut hyp_sum = 0u64;
     let mut hyp_max = 0usize;
-    let mut z2_sum = 0u64;
-    let mut z2_max = 0usize;
-    let mut z3_sum = 0u64;
-    let mut z3_max = 0usize;
+    let mut z2_local_sum = 0u64;
+    let mut z2_local_max = 0usize;
+    let mut z3_local_sum = 0u64;
+    let mut z3_local_max = 0usize;
+    let mut z2_bfs_sum = 0u64;
+    let mut z2_bfs_max = 0usize;
+    let mut z3_bfs_sum = 0u64;
+    let mut z3_bfs_max = 0usize;
 
     for &(u, v) in &edges {
         let dh = coxeter_distance(&words[u], &words[v], adj24);
-        let d2 = ((z2[u].0 - z2[v].0).abs() + (z2[u].1 - z2[v].1).abs()) as usize;
-        let d3 = ((z3[u].0 - z3[v].0).abs()
-            + (z3[u].1 - z3[v].1).abs()
-            + (z3[u].2 - z3[v].2).abs()) as usize;
+        let d2l = ((z2_local[u].0 - z2_local[v].0).abs() + (z2_local[u].1 - z2_local[v].1).abs()) as usize;
+        let d3l = ((z3_local[u].0 - z3_local[v].0).abs()
+            + (z3_local[u].1 - z3_local[v].1).abs()
+            + (z3_local[u].2 - z3_local[v].2).abs()) as usize;
+        let d2b = ((z2_bfs[u].0 - z2_bfs[v].0).abs() + (z2_bfs[u].1 - z2_bfs[v].1).abs()) as usize;
+        let d3b = ((z3_bfs[u].0 - z3_bfs[v].0).abs()
+            + (z3_bfs[u].1 - z3_bfs[v].1).abs()
+            + (z3_bfs[u].2 - z3_bfs[v].2).abs()) as usize;
+
         hyp_sum += dh as u64;
         if dh > hyp_max {
             hyp_max = dh;
         }
-        z2_sum += d2 as u64;
-        if d2 > z2_max {
-            z2_max = d2;
+        z2_local_sum += d2l as u64;
+        if d2l > z2_local_max {
+            z2_local_max = d2l;
         }
-        z3_sum += d3 as u64;
-        if d3 > z3_max {
-            z3_max = d3;
+        z3_local_sum += d3l as u64;
+        if d3l > z3_local_max {
+            z3_local_max = d3l;
+        }
+        z2_bfs_sum += d2b as u64;
+        if d2b > z2_bfs_max {
+            z2_bfs_max = d2b;
+        }
+        z3_bfs_sum += d3b as u64;
+        if d3b > z3_bfs_max {
+            z3_bfs_max = d3b;
         }
     }
 
     let m = edges.len().max(1) as f64;
+    let hyp_mean = (hyp_sum as f64) / m;
+    let z2_local_mean = (z2_local_sum as f64) / m;
+    let z3_local_mean = (z3_local_sum as f64) / m;
+    let z2_bfs_mean = (z2_bfs_sum as f64) / m;
+    let z3_bfs_mean = (z3_bfs_sum as f64) / m;
+
     DilationBenchmarkRow {
         target_n,
         allocated_agents: words.len(),
         k22_squares,
         k22_internal_max_hop,
         edges_measured: edges.len(),
-        hyp_mean: (hyp_sum as f64) / m,
+        bypass_edges,
+        bypass_fraction: (bypass_edges as f64) / m,
+        hyp_mean,
         hyp_max,
-        z2_mean: (z2_sum as f64) / m,
-        z2_max,
-        z3_mean: (z3_sum as f64) / m,
-        z3_max,
+        z2_local_mean,
+        z2_local_max,
+        z2_local_ratio: z2_local_mean / hyp_mean,
+        z3_local_mean,
+        z3_local_max,
+        z3_local_ratio: z3_local_mean / hyp_mean,
+        z2_bfs_mean,
+        z2_bfs_max,
+        z2_bfs_ratio: z2_bfs_mean / hyp_mean,
+        z3_bfs_mean,
+        z3_bfs_max,
+        z3_bfs_ratio: z3_bfs_mean / hyp_mean,
         all_hyperboloid_exact,
         all_k22_2b_minus6,
     }
@@ -2281,8 +2517,16 @@ struct ZxAuditResult {
     bialgebra_exact: bool,
     hopf_3wire_disconnected: bool,
     hopf_2wire_antipode_rank3: bool,
+    t3_target_cnot_noncommuting: bool,
+    t3_gadget_non_factorizable: bool,
+    t3_gadget_fusion_exact: bool,
     t3_cnot_gadget_identity: bool,
     d4_dock_24port_clean: bool,
+}
+
+fn qutrit_target_phase_gadget(cnot: &[Vec<Cyc9>], cnot_inv: &[Vec<Cyc9>], i3: &[Vec<Cyc9>], k: i32) -> Vec<Vec<Cyc9>> {
+    let target_tk = mat_kron(i3, &qutrit_z_spider(1, 1, k));
+    mat_mul(&mat_mul(cnot, &target_tk), cnot_inv)
 }
 
 fn run_zx_audit() -> ZxAuditResult {
@@ -2333,6 +2577,11 @@ fn run_zx_audit() -> ZxAuditResult {
     ];
     let hopf_2wire_antipode_rank3 = hopf2 == antipode && hopf2 != disc;
 
+    // Real non-commuting entangling target-wire CNOT_3 phase gadget over exact Z[zeta_9][1/6]:
+    //   [I_3 x T_3, CNOT_3] != 0
+    //   G(k) = CNOT_3 * (I_3 x T_3^k) * CNOT_3^2  (diagonal: |a, b> -> (T_3^k)_{(b-a) mod 3} |a, b>)
+    //   G(1) is non-factorizable as A x B (G(1)|0,0>*G(1)|1,2> != G(1)|0,2>*G(1)|1,0>),
+    //   G(1) * G(2) = G(3), and G(1) * G(2) * G(6) = I_9.
     let mut cnot = vec![vec![CYC9_ZERO; 9]; 9];
     for a in 0..3 {
         for b in 0..3 {
@@ -2340,11 +2589,31 @@ fn run_zx_audit() -> ZxAuditResult {
         }
     }
     let cnot_inv = mat_mul(&cnot, &cnot);
-    let t1 = mat_kron(&qutrit_z_spider(1, 1, 1), &i3);
-    let t2 = mat_kron(&qutrit_z_spider(1, 1, 2), &i3);
-    let t6 = mat_kron(&qutrit_z_spider(1, 1, 6), &i3);
-    let circ = mat_mul(&mat_mul(&mat_mul(&mat_mul(&t1, &cnot), &t2), &cnot_inv), &t6);
-    let t3_cnot_gadget_identity = circ == i9;
+    let target_t1 = mat_kron(&i3, &qutrit_z_spider(1, 1, 1));
+    let t3_target_cnot_noncommuting = mat_mul(&target_t1, &cnot) != mat_mul(&cnot, &target_t1);
+
+    let g1 = qutrit_target_phase_gadget(&cnot, &cnot_inv, &i3, 1);
+    let g2 = qutrit_target_phase_gadget(&cnot, &cnot_inv, &i3, 2);
+    let g3 = qutrit_target_phase_gadget(&cnot, &cnot_inv, &i3, 3);
+    let g6 = qutrit_target_phase_gadget(&cnot, &cnot_inv, &i3, 6);
+
+    let mut g1_diag = true;
+    for r in 0..9 {
+        for c in 0..9 {
+            if r != c && g1[r][c] != CYC9_ZERO {
+                g1_diag = false;
+            }
+        }
+    }
+    let t3_gadget_non_factorizable =
+        g1_diag && cyc9_mul(g1[0][0], g1[5][5]) != cyc9_mul(g1[2][2], g1[3][3]);
+    let g12 = mat_mul(&g1, &g2);
+    let t3_gadget_fusion_exact = g12 == g3;
+    let circ = mat_mul(&g12, &g6);
+    let t3_cnot_gadget_identity = t3_target_cnot_noncommuting
+        && t3_gadget_non_factorizable
+        && t3_gadget_fusion_exact
+        && circ == i9;
 
     // 24-port D_4 dock 3-bank embedding check (8 agents x 3 ports = 24 unique slots)
     let mut seen_slots = HashSet::new();
@@ -2361,6 +2630,9 @@ fn run_zx_audit() -> ZxAuditResult {
         bialgebra_exact,
         hopf_3wire_disconnected,
         hopf_2wire_antipode_rank3,
+        t3_target_cnot_noncommuting,
+        t3_gadget_non_factorizable,
+        t3_gadget_fusion_exact,
         t3_cnot_gadget_identity,
         d4_dock_24port_clean,
     }
@@ -2607,18 +2879,28 @@ fn run_benchmark(full_mode: bool) -> String {
     for (idx, r) in dilation_rows.iter().enumerate() {
         let comma = if idx + 1 < dilation_rows.len() { "," } else { "" };
         out.push_str(&format!(
-            "    {{ \"target_n\": {}, \"allocated_agents\": {}, \"k22_squares\": {}, \"k22_internal_max_hop\": {}, \"edges_measured\": {}, \"hyp_mean\": {}, \"hyp_max\": {}, \"z2_mean\": {}, \"z2_max\": {}, \"z3_mean\": {}, \"z3_max\": {}, \"all_hyperboloid_exact\": {}, \"all_k22_2b_minus6\": {} }}{}\n",
+            "    {{ \"target_n\": {}, \"allocated_agents\": {}, \"k22_squares\": {}, \"k22_internal_max_hop\": {}, \"edges_measured\": {}, \"bypass_edges\": {}, \"bypass_fraction\": {}, \"hyp_mean\": {}, \"hyp_max\": {}, \"z2_local_mean\": {}, \"z2_local_max\": {}, \"z2_local_ratio\": {}, \"z3_local_mean\": {}, \"z3_local_max\": {}, \"z3_local_ratio\": {}, \"z2_bfs_mean\": {}, \"z2_bfs_max\": {}, \"z2_bfs_ratio\": {}, \"z3_bfs_mean\": {}, \"z3_bfs_max\": {}, \"z3_bfs_ratio\": {}, \"all_hyperboloid_exact\": {}, \"all_k22_2b_minus6\": {} }}{}\n",
             r.target_n,
             r.allocated_agents,
             r.k22_squares,
             r.k22_internal_max_hop,
             r.edges_measured,
+            r.bypass_edges,
+            fmt_f64(r.bypass_fraction),
             fmt_f64(r.hyp_mean),
             r.hyp_max,
-            fmt_f64(r.z2_mean),
-            r.z2_max,
-            fmt_f64(r.z3_mean),
-            r.z3_max,
+            fmt_f64(r.z2_local_mean),
+            r.z2_local_max,
+            fmt_f64(r.z2_local_ratio),
+            fmt_f64(r.z3_local_mean),
+            r.z3_local_max,
+            fmt_f64(r.z3_local_ratio),
+            fmt_f64(r.z2_bfs_mean),
+            r.z2_bfs_max,
+            fmt_f64(r.z2_bfs_ratio),
+            fmt_f64(r.z3_bfs_mean),
+            r.z3_bfs_max,
+            fmt_f64(r.z3_bfs_ratio),
             r.all_hyperboloid_exact,
             r.all_k22_2b_minus6,
             comma
@@ -2631,6 +2913,9 @@ fn run_benchmark(full_mode: bool) -> String {
     out.push_str(&format!("    \"bialgebra_exact\": {},\n", zx.bialgebra_exact));
     out.push_str(&format!("    \"hopf_3wire_disconnected\": {},\n", zx.hopf_3wire_disconnected));
     out.push_str(&format!("    \"hopf_2wire_antipode_rank3\": {},\n", zx.hopf_2wire_antipode_rank3));
+    out.push_str(&format!("    \"t3_target_cnot_noncommuting\": {},\n", zx.t3_target_cnot_noncommuting));
+    out.push_str(&format!("    \"t3_gadget_non_factorizable\": {},\n", zx.t3_gadget_non_factorizable));
+    out.push_str(&format!("    \"t3_gadget_fusion_exact\": {},\n", zx.t3_gadget_fusion_exact));
     out.push_str(&format!("    \"t3_cnot_gadget_identity\": {},\n", zx.t3_cnot_gadget_identity));
     out.push_str(&format!("    \"d4_dock_24port_clean\": {}\n", zx.d4_dock_24port_clean));
     out.push_str("  }\n");
@@ -2724,8 +3009,27 @@ mod tests {
         assert!(z.bialgebra_exact);
         assert!(z.hopf_3wire_disconnected);
         assert!(z.hopf_2wire_antipode_rank3);
+        assert!(z.t3_target_cnot_noncommuting);
+        assert!(z.t3_gadget_non_factorizable);
+        assert!(z.t3_gadget_fusion_exact);
         assert!(z.t3_cnot_gadget_identity);
         assert!(z.d4_dock_24port_clean);
+    }
+
+    #[test]
+    fn test_dynamic_dilation_anchor_local_and_constant_bypass() {
+        let roots = d4_roots();
+        let adj24 = build_adj24(&roots);
+        let normals = facet_normals(&roots);
+        let comm60 = build_commuting_pairs_60(&adj24);
+        let r1 = run_dynamic_dilation_scale(200, &adj24, &normals, &comm60);
+        let r2 = run_dynamic_dilation_scale(1000, &adj24, &normals, &comm60);
+        assert!(r1.all_hyperboloid_exact && r1.all_k22_2b_minus6 && r1.k22_internal_max_hop == 1);
+        assert!(r2.all_hyperboloid_exact && r2.all_k22_2b_minus6 && r2.k22_internal_max_hop == 1);
+        assert!((r1.bypass_fraction - r2.bypass_fraction).abs() < 0.01);
+        assert!(r2.z2_local_mean <= r2.z2_bfs_mean);
+        assert!(r2.z3_local_mean <= r2.z3_bfs_mean);
+        assert!(r2.hyp_mean < r2.z2_local_mean && r2.hyp_mean < r2.z3_local_mean);
     }
 
     #[test]
