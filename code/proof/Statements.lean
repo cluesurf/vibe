@@ -2218,7 +2218,7 @@ private def manifest_AsynchronousCovariantQCABounds : List Unit := [
   checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_iid_martingale_variance_and_crab_horizon),
   checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_balanced_permutation_epoch_zero_imbalance),
   checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_palindromic_and_pte_bch_commutator_cancellation),
-  checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_asynchronous_causal_diamond_lightcone.{0, 0}),
+  checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_asynchronous_causal_diamond_lightcone.{0, 0, 0, 0}),
   checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_sharp_asynchronous_lorentz_dichotomy)
 ]
 
