@@ -5111,9 +5111,17 @@
         "Quot.sound",
         "propext"
       ],
-      "depth": 0,
-      "directVibeImports": [],
-      "transitiveVibeImports": []
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ]
     },
     {
       "module": "Vibe.MultiscaleHierarchies",
