@@ -1975,7 +1975,8 @@ private theorem comm_square_base_distinct (a b : Fin 24) (hab : Vibe.adj24 a b =
        `O^+(4,1; ℤ[√2])` (`faceReflection a * faceReflection b = faceReflection b * faceReflection a`).
     3. Every dynamic `CON⋈DUP` `K_{2,2}` 4-cycle embeds at **exact 1-hop Cayley dilation** on all
        4 internal edges across the 4 pairwise-distinct vertices `(g, g F_a, g F_b, g F_a F_b)`
-       (closing `QC-6` without claiming any 4-cycle embeds inside the single-bank tree `<S_6>`).
+       (strictly via cross-bank commuting reflections in `W(Γ_24)`, without claiming any 4-cycle
+       embeds inside the single-bank tree subgroup `<S_6>`).
     4. Every single-bank tree growth subgroup `bankDownwardCones k` (`6` non-commuting generators)
        retains `12` disjoint 1-hop downward export cones (`downwardCones \ bankDownwardCones k`)
        for zero-collision `ERA` and wake export. -/
