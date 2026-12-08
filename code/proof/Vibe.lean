@@ -220,6 +220,13 @@ import Vibe.AsynchronousCovariantQCABounds
 import Vibe.InteractingModularLocalityAndSU2Mirror
 import Vibe.MultiHingeCurvedEPRLAndPageDynamics
 import Vibe.WarpHierarchyModuliAndEFTClosure
+import Vibe.PotterHyperbolicAssociativeMesh
+import Vibe.HyperbolicTreeOfKnowledge
+import Vibe.LocalNegativeCorrelationLorentz
+import Vibe.CurvedBackgroundD4BalabanRG
+import Vibe.MultiPlaquetteGaugeAndChiralMirrors
+import Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon
+import Vibe.ReversibleInteractionNets3434
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -408,6 +415,13 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.InteractingModularLocalityAndSU2Mirror`: Perturbative `O(g²)` / `O(g⁴)` interacting modular non-Gaussianity scaling, Bisognano-Wichmann chord profile symmetry and midpoint maximum, `Spin(7)` Cayley 4-form `SL(2, ℂ)` singlet invariance and SOS ground-state Rayleigh lower bound, multi-site Wilson-loop gauge invariance, and Golterman-Shamir particle-hole Luttinger-zero and composite bound-state threshold separation
 - `Vibe.MultiHingeCurvedEPRLAndPageDynamics`: Minimal two-interior-hinge `Δ₄^{(2h)}` curved Regge cosine and flatness-peak interference, Barbero-Immirzi `γ`-scaling and hinge-decoupling separation, exact `ℤ[ζ₉]` qutrit unitary beat closure, hyperbolic `{3,4,3,4}` `≥ 18^D` sink growth and unitary Page turnover, and Hayden-Preskill rotated Petz recovery fidelity and decoupling bounds
 - `Vibe.WarpHierarchyModuliAndEFTClosure`: Barbieri-Giudice fine-tuning lower bounds across `k_EW = 19, 20, 21`, warped KK Bessel-ratio and LHC hierarchy bounds, Peskin-Takeuchi oblique `S, T` ellipsoid Schur coercivity and decoupling, radion dark-matter exclusion and stiff-radion inelastic-threshold window, and cross-sector `ℤ[ζ₉]` Nelson-Barr `Im det = 0`, `ΔN_eff`, and 2-flavor leptogenesis locks
+- `Vibe.PotterHyperbolicAssociativeMesh`: Jerry Potter SITDAC/ASC universal 3-bit `.cmp.` truth-table completeness and `andext` soundness, exact `2^n - 2` simultaneous multi-view count with key-value duality, `O(b)` size-independent bit-slice extremum, unconditional `{3,4,3,4}` exponential packing and logarithmic wave-diameter separation, and bare unitary isometry zero-attractor obstruction vs dissipative contraction
+- `Vibe.HyperbolicTreeOfKnowledge`: Fixed-width base-`B` Potter structure-code subtree range containment, hole-skipping `nxtdex`/`prvdex` strict leap over deleted cells, zero-move runtime grafting commutativity at incomparable prefixes, exact `24 = 8 + 8 + 8` 16-cell partition with `18 = 6 + 6 + 6` MASC cusp cones bridged to `Vibe.CuspGrowth`, and universal-cover DAG replication vs minimal-code diamond-chain exponential separation
+- `Vibe.LocalNegativeCorrelationLorentz`: Exact 12-frame `W(F₄)` traceless quadrupole zero-sum cancellation and `O(1/T)` / sharp `3/T²` local 12-bit urn-depletion bounds, symbolic `> 10¹⁰×` Crab horizon compression, exact finite-`T` geometric Markov negative-correlation variance and `ρ ≥ -1/3` spectral floor, unerasable `(108/121) ε²` static rate-bias floor, and `1/M` multi-dock spatial variance reduction with spacelike no-signaling
+- `Vibe.CurvedBackgroundD4BalabanRG`: Universal finite-dimensional Weyl spectral-stability coercivity radius bounds with rational `SU(2)` and `SU(3)` pure-interval certificates, exact orthogonal local non-Abelian gauge-covariance invariance of 2-step parallel-transported Balaban actions, curved-background Schur-complement coercivity preservation, multi-step small-field geometric RG contraction, and large-field paramagnetic Nielsen-Olesen instability witness
+- `Vibe.MultiPlaquetteGaugeAndChiralMirrors`: Exact `Δ(27)` order-27 Heisenberg-Weyl and order-648 `Δ(27) × 2T` product closure, octahedral 2-sphere combinatorics (`χ = 2`) and universal non-Abelian Bianchi cancellation, multi-vertex local Gauss covariance for 1/2-hop mesons and 3-quark baryons, exact CHSH visibility dephasing threshold `γ < 1 - 1/√2`, and finite-subgroup Peierls freezing (`Δ_{Δ(27)} = 1`) vs continuous `SU(3)` zero trace gap
+- `Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon`: Higher-order odd-order metabelian (`Z_31 ⋊ Z_3`, `Z_37 ⋊ Z_3`, `Z_43 ⋊ Z_3`, `Z_31 ⋊ Z_5`) and `Heis(Z/5Z)` involution-free cover group laws and Euler multiplicativity, outgoing-Vaidya Einstein flux conservation `M(u) + E_bath(u) = M(0)` from `HasDerivAt`, Hayward regular de Sitter core and Three-Horizon Admissibility vs Schwarzschild limit, global Hayward Kretschmann finiteness `≤ 24/l₀⁴` vs `48 M²/r⁶` blowup, and `{3,4,3,4}` hyperbolic bath return-suppression geometric tail bound
+- `Vibe.ReversibleInteractionNets3434`: Full typed `CON`/`DUP L`/`SUP L`/`ERA` half-edge interaction net with site-indexed fresh allocation, unconditional 1-step strong diamond, Church-Rosser confluence, unique normal forms, and step-count invariance, 1-hop `K_{2,2}` commuting-square embedding across all `96` 24-cell and `60` downward cross-bank commuting pairs of `W(Γ_24)`, two-sided bijective `(Net, CoxeterPos, WakeSink)` forward/reverse step and `T`-step rewind across all six rule classes with closed-box erasure counterexample and `18^D <= cuspShell D` headroom, exact `ℤ[ζ_9]`/`ℤ[ζ_9][1/6]` qutrit ZX-spider fusion/color-change/bialgebra/3-wire Hopf and non-Clifford `T_3 = Z_3(1)` preservation, and optimal Church `2^2 = 4` β-duplication with lock-free maximal redex wave permutation invariance
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

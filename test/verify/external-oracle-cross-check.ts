@@ -1516,9 +1516,9 @@ function runExo5(discovery: OracleDiscovery): Exo5State {
   const flavorLean = readFileSync(flavorPath, 'utf8')
   const comp = JSON.parse(readFileSync(comparatorPath, 'utf8')) as ComparatorJson
 
-  // Verify comparator.json theorem freeze (>= 1385 audited active headline theorems, standard axioms only)
+  // Verify comparator.json theorem freeze (>= 1415 audited active headline theorems, standard axioms only)
   const allowedAxioms = new Set(['Classical.choice', 'propext', 'Quot.sound'])
-  assert(comp.theoremCount >= 1385, `Expected >= 1385 frozen theorems, got ${comp.theoremCount}`)
+  assert(comp.theoremCount >= 1415, `Expected >= 1415 frozen theorems, got ${comp.theoremCount}`)
   assert(
     comp.theorems.length === comp.theoremCount,
     `comparator.json theorems.length=${comp.theorems.length} != theoremCount=${comp.theoremCount}`,

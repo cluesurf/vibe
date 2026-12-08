@@ -40,7 +40,7 @@ import {
 } from './check-assumption-dag'
 import { checkLeanLink } from './check-lean-link'
 
-const MIN_HEADLINE_THEOREM_COUNT = 1385
+const MIN_HEADLINE_THEOREM_COUNT = 1420
 const EXPECTED_LEAN_TOOLCHAIN = 'leanprover/lean4:v4.35.0'
 const EXPECTED_LEAN_VERSION = '4.35.0'
 
@@ -1645,6 +1645,48 @@ const REQUIRED_THEOREMS = [
   'thm_whme_oblique_st_ellipsoid_and_decoupling',
   'thm_whme_radion_dm_exclusion_and_stiff_window',
   'thm_whme_cross_sector_nelson_barr_delta_neff_and_leptogenesis_locks',
+  // Vibe.PotterHyperbolicAssociativeMesh (5 headline)
+  'thm_pham_cmp_truth_table_completeness_and_mask_soundness',
+  'thm_pham_simultaneous_multiview_binomial_count',
+  'thm_pham_bitslice_extremum_exact_and_size_independent',
+  'thm_pham_hyperbolic_shell_dominance_and_log_diameter',
+  'thm_pham_unitary_isometry_and_no_attractor_obstruction',
+  // Vibe.HyperbolicTreeOfKnowledge (5 headline)
+  'thm_htok_potter_structure_code_range_containment',
+  'thm_htok_hole_skipping_nxtdex_prvdex_correctness',
+  'thm_htok_zero_move_grafting_commutativity',
+  'thm_htok_three_bank_24cell_partition_and_18_cones',
+  'thm_htok_dag_universal_cover_vs_minimal_cardinality',
+  // Vibe.LocalNegativeCorrelationLorentz (5 headline)
+  'thm_lncl_urn_depletion_zero_sum_and_inv_t_bound',
+  'thm_lncl_quadratic_horizon_compression',
+  'thm_lncl_markov_negative_correlation_variance',
+  'thm_lncl_static_rate_bias_floor',
+  'thm_lncl_multidock_causal_independence_and_variance',
+  // Vibe.CurvedBackgroundD4BalabanRG (5 headline)
+  'thm_cbdb_weyl_spectral_stability_coercivity_radius',
+  'thm_cbdb_orthogonal_gauge_covariance_invariance',
+  'thm_cbdb_curved_schur_complement_coercivity_preservation',
+  'thm_cbdb_multistep_small_field_rg_contraction',
+  'thm_cbdb_large_field_paramagnetic_instability_witness',
+  // Vibe.MultiPlaquetteGaugeAndChiralMirrors (5 headline)
+  'thm_mpgc_delta27_heisenberg_weyl_and_product_648',
+  'thm_mpgc_octahedral_combinatorics_and_nonabelian_bianchi',
+  'thm_mpgc_multi_vertex_gauss_covariance_and_invariance',
+  'thm_mpgc_chsh_dephasing_threshold',
+  'thm_mpgc_finite_subgroup_peierls_freezing_vs_continuous_sun',
+  // Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon (5 headline)
+  'thm_hqvh_higher_order_covers_involution_free_and_euler_multiplicativity',
+  'thm_hqvh_outgoing_vaidya_einstein_flux_conservation',
+  'thm_hqvh_hayward_regular_core_critical_mass_and_schwarzschild_limit',
+  'thm_hqvh_hayward_kretschmann_finiteness_vs_schwarzschild_blowup',
+  'thm_hqvh_hyperbolic_bath_return_suppression_bound',
+  // Vibe.ReversibleInteractionNets3434 (5 headline)
+  'thm_rin_typed_half_edge_full_diamond_and_church_rosser',
+  'thm_rin_commuting_square_k22_and_three_bank_embedding',
+  'thm_rin_reversible_wake_bijection_and_multistep_rewind',
+  'thm_rin_qutrit_zx_spider_algebra_over_ninth',
+  'thm_rin_optimal_beta_duplication_and_lockfree_wave_equivalence',
 ] as const
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))

@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,227` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,420` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2249,7 +2249,70 @@ private def manifest_WarpHierarchyModuliAndEFTClosure : List Unit := [
   checkHeadline (@Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_cross_sector_nelson_barr_delta_neff_and_leptogenesis_locks)
 ]
 
-/-- Complete `1,385`-theorem manifest aggregator summing ALL `212` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.PotterHyperbolicAssociativeMesh` (5 headline theorems). -/
+private def manifest_PotterHyperbolicAssociativeMesh : List Unit := [
+  checkHeadline (@Vibe.PotterHyperbolicAssociativeMesh.thm_pham_cmp_truth_table_completeness_and_mask_soundness),
+  checkHeadline (@Vibe.PotterHyperbolicAssociativeMesh.thm_pham_simultaneous_multiview_binomial_count),
+  checkHeadline (@Vibe.PotterHyperbolicAssociativeMesh.thm_pham_bitslice_extremum_exact_and_size_independent),
+  checkHeadline (@Vibe.PotterHyperbolicAssociativeMesh.thm_pham_hyperbolic_shell_dominance_and_log_diameter),
+  checkHeadline (@Vibe.PotterHyperbolicAssociativeMesh.thm_pham_unitary_isometry_and_no_attractor_obstruction)
+]
+
+/-- `Vibe.HyperbolicTreeOfKnowledge` (5 headline theorems). -/
+private def manifest_HyperbolicTreeOfKnowledge : List Unit := [
+  checkHeadline (@Vibe.HyperbolicTreeOfKnowledge.thm_htok_potter_structure_code_range_containment),
+  checkHeadline (@Vibe.HyperbolicTreeOfKnowledge.thm_htok_hole_skipping_nxtdex_prvdex_correctness),
+  checkHeadline (@Vibe.HyperbolicTreeOfKnowledge.thm_htok_zero_move_grafting_commutativity),
+  checkHeadline (@Vibe.HyperbolicTreeOfKnowledge.thm_htok_three_bank_24cell_partition_and_18_cones),
+  checkHeadline (@Vibe.HyperbolicTreeOfKnowledge.thm_htok_dag_universal_cover_vs_minimal_cardinality)
+]
+
+/-- `Vibe.LocalNegativeCorrelationLorentz` (5 headline theorems). -/
+private def manifest_LocalNegativeCorrelationLorentz : List Unit := [
+  checkHeadline (@Vibe.LocalNegativeCorrelationLorentz.thm_lncl_urn_depletion_zero_sum_and_inv_t_bound),
+  checkHeadline (@Vibe.LocalNegativeCorrelationLorentz.thm_lncl_quadratic_horizon_compression),
+  checkHeadline (@Vibe.LocalNegativeCorrelationLorentz.thm_lncl_markov_negative_correlation_variance),
+  checkHeadline (@Vibe.LocalNegativeCorrelationLorentz.thm_lncl_static_rate_bias_floor),
+  checkHeadline (@Vibe.LocalNegativeCorrelationLorentz.thm_lncl_multidock_causal_independence_and_variance.{0, 0})
+]
+
+/-- `Vibe.CurvedBackgroundD4BalabanRG` (5 headline theorems). -/
+private def manifest_CurvedBackgroundD4BalabanRG : List Unit := [
+  checkHeadline (@Vibe.CurvedBackgroundD4BalabanRG.thm_cbdb_weyl_spectral_stability_coercivity_radius),
+  checkHeadline (@Vibe.CurvedBackgroundD4BalabanRG.thm_cbdb_orthogonal_gauge_covariance_invariance),
+  checkHeadline (@Vibe.CurvedBackgroundD4BalabanRG.thm_cbdb_curved_schur_complement_coercivity_preservation),
+  checkHeadline (@Vibe.CurvedBackgroundD4BalabanRG.thm_cbdb_multistep_small_field_rg_contraction),
+  checkHeadline (@Vibe.CurvedBackgroundD4BalabanRG.thm_cbdb_large_field_paramagnetic_instability_witness)
+]
+
+/-- `Vibe.MultiPlaquetteGaugeAndChiralMirrors` (5 headline theorems). -/
+private def manifest_MultiPlaquetteGaugeAndChiralMirrors : List Unit := [
+  checkHeadline (@Vibe.MultiPlaquetteGaugeAndChiralMirrors.thm_mpgc_delta27_heisenberg_weyl_and_product_648),
+  checkHeadline (@Vibe.MultiPlaquetteGaugeAndChiralMirrors.thm_mpgc_octahedral_combinatorics_and_nonabelian_bianchi.{0}),
+  checkHeadline (@Vibe.MultiPlaquetteGaugeAndChiralMirrors.thm_mpgc_multi_vertex_gauss_covariance_and_invariance),
+  checkHeadline (@Vibe.MultiPlaquetteGaugeAndChiralMirrors.thm_mpgc_chsh_dephasing_threshold),
+  checkHeadline (@Vibe.MultiPlaquetteGaugeAndChiralMirrors.thm_mpgc_finite_subgroup_peierls_freezing_vs_continuous_sun)
+]
+
+/-- `Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon` (5 headline theorems). -/
+private def manifest_HyperbolicQLDPCScalingAndVaidyaHorizon : List Unit := [
+  checkHeadline (@Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon.thm_hqvh_higher_order_covers_involution_free_and_euler_multiplicativity),
+  checkHeadline (@Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon.thm_hqvh_outgoing_vaidya_einstein_flux_conservation),
+  checkHeadline (@Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon.thm_hqvh_hayward_regular_core_critical_mass_and_schwarzschild_limit),
+  checkHeadline (@Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon.thm_hqvh_hayward_kretschmann_finiteness_vs_schwarzschild_blowup),
+  checkHeadline (@Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon.thm_hqvh_hyperbolic_bath_return_suppression_bound)
+]
+
+/-- `Vibe.ReversibleInteractionNets3434` (5 headline theorems). -/
+private def manifest_ReversibleInteractionNets3434 : List Unit := [
+  checkHeadline (@Vibe.ReversibleInteractionNets3434.thm_rin_typed_half_edge_full_diamond_and_church_rosser),
+  checkHeadline (@Vibe.ReversibleInteractionNets3434.thm_rin_commuting_square_k22_and_three_bank_embedding),
+  checkHeadline (@Vibe.ReversibleInteractionNets3434.thm_rin_reversible_wake_bijection_and_multistep_rewind),
+  checkHeadline (@Vibe.ReversibleInteractionNets3434.thm_rin_qutrit_zx_spider_algebra_over_ninth),
+  checkHeadline (@Vibe.ReversibleInteractionNets3434.thm_rin_optimal_beta_duplication_and_lockfree_wave_equivalence)
+]
+
+/-- Complete `1,420`-theorem manifest aggregator summing ALL `219` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2462,4 +2525,11 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_AsynchronousCovariantQCABounds.length +
   manifest_InteractingModularLocalityAndSU2Mirror.length +
   manifest_MultiHingeCurvedEPRLAndPageDynamics.length +
-  manifest_WarpHierarchyModuliAndEFTClosure.length
+  manifest_WarpHierarchyModuliAndEFTClosure.length +
+  manifest_PotterHyperbolicAssociativeMesh.length +
+  manifest_HyperbolicTreeOfKnowledge.length +
+  manifest_LocalNegativeCorrelationLorentz.length +
+  manifest_CurvedBackgroundD4BalabanRG.length +
+  manifest_MultiPlaquetteGaugeAndChiralMirrors.length +
+  manifest_HyperbolicQLDPCScalingAndVaidyaHorizon.length +
+  manifest_ReversibleInteractionNets3434.length
