@@ -15,7 +15,6 @@ public import Vibe.MultiPlaquetteGaugeAndChiralMirrors
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
@@ -24,7 +23,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Linked-QCA Persistent 4D Carrier and Sustained `C`-Odd Cycle
 
-Scope: Five exact algebraic, spectral, unitary-evolution, gauge-invariance, and boundary-preservation theorems for Proposed Extension Candidate `U_*^{3x2}`: (1) exact unitarity and all-time local Gauss-law commutation of the composite confining flux-loop carrier step, exact `2 x 2` local brickwork bond unitarity, and exact `Delta(27)` central `Z_3` Wilson-loop holonomy gauge invariance across all `27` group elements, (2) exact constructive spectral energy-conservation confinement lower bound `c >= (Delta - B_ext)^2 / ((Delta - B_ext)^2 + 4 B^2) > 0` and exterior leakage upper bound for all time `t`, strict monotonicity in the confining gap `Delta = alpha sigma_E`, and concrete witness `121 / 202 > 1 / 2` at `alpha = 3 / 2`, (3) exact discrete palindromic `SU(2)` chiral bag step induction proving `V_odd(t) = 2 n_x n_z sin^2(t Omega_eff)` from the `C`-symmetric initial state, exact `C`-even vanishing at `phi = 0`, exact `C`-odd sign reversal under `phi -> -phi`, strictly positive finite cycle mean, and exact `O(1 / T)` ceiling `(4 / (3 T)) V_0` on `>= 4x`-decaying bare-`U` flashes, (4) exact bijective global unitarity of the `486`-state `Z_3` Wilson-loop memory-action-wake circuit with exact injective counterfactual separation `Delta P = 1 > 1 / 2` vs exact zero separation `Delta P = 0` for the zero-memory negative control, and (5) explicit preservation of the unmodified 0-link bare-`U` obstruction and `Delta(27)` vs continuous `SU(3)` freezing separation bridged directly to `Vibe.CuspGrowth`, `Vibe.CanonicalUnifiedQCA`, and `Vibe.MultiPlaquetteGaugeAndChiralMirrors`.
+Scope: Five exact algebraic, spectral, unitary-evolution, gauge-invariance, and boundary-preservation theorems for Proposed Extension Candidate `U_*^{3x2}`: (1) exact unitarity and all-time local Gauss-law commutation of the composite confining flux-loop carrier step, exact `2 x 2` local brickwork bond unitarity, and exact `Delta(27)` and `Delta(27) x 2T` central `Z_3` Wilson-loop holonomy gauge invariance across all group elements, (2) exact constructive spectral energy-conservation confinement lower bound `c >= (Delta - B_ext)^2 / ((Delta - B_ext)^2 + 4 B^2) > 0` and exterior leakage upper bound for all time `t`, strict monotonicity in the confining gap `Delta = alpha sigma_E`, and concrete witness `121 / 202 > 1 / 2` at `alpha = 3 / 2`, (3) exact discrete palindromic `SU(2)` chiral bag step induction proving `V_odd(t) = 2 n_x n_z sin^2(t Omega_eff)` from the `C`-symmetric initial state, exact `C`-even vanishing at `phi = 0`, exact `C`-odd sign reversal under `phi -> -phi`, strictly positive finite cycle mean, and exact `O(1 / T)` ceiling `(4 / (3 T)) V_0` on `>= 4x`-decaying bare-`U` flashes, (4) exact bijective global unitarity of the `486`-state `Z_3` Wilson-loop memory-action-wake circuit with exact injective counterfactual separation `Delta P = 1 > 1 / 2` vs exact zero separation `Delta P = 0` for the zero-memory negative control, and (5) explicit preservation of the unmodified 0-link bare-`U` obstruction and `Delta(27)` vs continuous `SU(3)` freezing separation bridged directly to `Vibe.CuspGrowth`, `Vibe.CanonicalUnifiedQCA`, and `Vibe.MultiPlaquetteGaugeAndChiralMirrors`.
 Does not prove: Adoption of Proposed Extension `U_*^{3x2}` as unmodified bare-`U` base dynamics, spontaneous thermal nucleation of confining flux-loop carriers from a cold vacuum without preparing an initial closed loop, continuum 4D `SU(3)` Yang-Mills `beta -> infinity` scaling, or Monte Carlo sampling inside Lean.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formalization accompanying `code/physics/linked-qca-persistent-carrier.ts`,
@@ -52,13 +51,15 @@ open Vibe.MultiPlaquetteGaugeAndChiralMirrors
 
 /-- Local `2 x 2` brickwork hopping unitary `G(theta) = exp(-i theta sigma_x)`. -/
 noncomputable def lqpcBondX (θ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  ![![(Real.cos θ : ℂ), -(Complex.I * (Real.sin θ : ℂ))],
-    ![-(Complex.I * (Real.sin θ : ℂ)), (Real.cos θ : ℂ)]]
+  Matrix.of fun i j =>
+    if i.val = j.val then (Real.cos θ : ℂ) else -(Complex.I * (Real.sin θ : ℂ))
 
 /-- Local `2 x 2` diagonal `C`-odd phase layer `U_Phi(phi) = exp(-i phi sigma_z)`. -/
 noncomputable def lqpcPhaseZ (φ : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  ![![Complex.exp (-(Complex.I * (φ : ℂ))), 0],
-    ![0, Complex.exp (Complex.I * (φ : ℂ))]]
+  Matrix.of fun i j =>
+    if i.val = 0 ∧ j.val = 0 then Complex.exp (-(Complex.I * (φ : ℂ)))
+    else if i.val = 1 ∧ j.val = 1 then Complex.exp (Complex.I * (φ : ℂ))
+    else 0
 
 /-- Exact `Z_3` central holonomy element `omega^m I_3` inside `Delta(27)` (`0, 9, 18 : Fin 27`). -/
 def lqpcCenterEl (m : Fin 3) : Fin 27 :=
@@ -70,15 +71,15 @@ private theorem lqpc_unitary_mul {n : Type*} [Fintype n] [DecidableEq n]
     (hBL : Bᴴ * B = 1) (hBR : B * Bᴴ = 1) :
     (A * B)ᴴ * (A * B) = 1 ∧ (A * B) * (A * B)ᴴ = 1 := by
   constructor
-  · calc (A * B)ᴴ * (A * B) = Bᴴ * (Aᴴ * A) * B := by
-            rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc]
-      _ = Bᴴ * 1 * B := by rw [hAL]
-      _ = Bᴴ * B := by rw [Matrix.mul_one]
+  · rw [Matrix.conjTranspose_mul]
+    calc Bᴴ * Aᴴ * (A * B) = Bᴴ * ((Aᴴ * A) * B) := by simp only [Matrix.mul_assoc]
+      _ = Bᴴ * (1 * B) := by rw [hAL]
+      _ = Bᴴ * B := by rw [Matrix.one_mul]
       _ = 1 := hBL
-  · calc (A * B) * (A * B)ᴴ = A * (B * Bᴴ) * Aᴴ := by
-            rw [Matrix.conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc]
-      _ = A * 1 * Aᴴ := by rw [hBR]
-      _ = A * Aᴴ := by rw [Matrix.mul_one]
+  · rw [Matrix.conjTranspose_mul]
+    calc A * B * (Bᴴ * Aᴴ) = A * ((B * Bᴴ) * Aᴴ) := by simp only [Matrix.mul_assoc]
+      _ = A * (1 * Aᴴ) := by rw [hBR]
+      _ = A * Aᴴ := by rw [Matrix.one_mul]
       _ = 1 := hAR
 
 private theorem lqpc_comm_mul {n : Type*} [Fintype n] [DecidableEq n]
@@ -109,16 +110,32 @@ private theorem lqpc_bondX_unitary (θ : ℝ) :
     (lqpcBondX θ)ᴴ * lqpcBondX θ = 1 ∧ lqpcBondX θ * (lqpcBondX θ)ᴴ = 1 := by
   have hCS : ((Real.cos θ : ℂ) ^ 2) + ((Real.sin θ : ℂ) ^ 2) = 1 := by
     exact_mod_cast Real.cos_sq_add_sin_sq θ
-  constructor <;> (
-    ext i j
+  have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
+  have hStarCos : star (Real.cos θ : ℂ) = (Real.cos θ : ℂ) := Complex.conj_ofReal _
+  have hStarSin : star (-(Complex.I * (Real.sin θ : ℂ))) = Complex.I * (Real.sin θ : ℂ) := by
+    rw [star_neg, star_mul', Complex.star_def, Complex.conj_I, Complex.conj_ofReal]
+    ring
+  constructor
+  · ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_two]
     fin_cases i <;> fin_cases j <;>
-      simp [lqpcBondX, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two]
-    all_goals
-      try ring_nf
-      try simp only [Complex.I_sq]
-      try linear_combination hCS
-      try ring
-  )
+      simp only [Matrix.conjTranspose_apply, lqpcBondX, Matrix.of_apply, Matrix.one_apply,
+        Fin.val_zero, Fin.val_one, Fin.mk.injEq, Nat.zero_ne_one, Nat.one_ne_zero, ↓reduceIte,
+        hStarCos, hStarSin]
+    · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
+    · ring
+    · ring
+    · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
+  · ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_two]
+    fin_cases i <;> fin_cases j <;>
+      simp only [Matrix.conjTranspose_apply, lqpcBondX, Matrix.of_apply, Matrix.one_apply,
+        Fin.val_zero, Fin.val_one, Fin.mk.injEq, Nat.zero_ne_one, Nat.one_ne_zero, ↓reduceIte,
+        hStarCos, hStarSin]
+    · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
+    · ring
+    · ring
+    · linear_combination hCS - (Real.sin θ : ℂ) ^ 2 * hI
 
 private theorem lqpc_phaseZ_unitary (φ : ℝ) :
     (lqpcPhaseZ φ)ᴴ * lqpcPhaseZ φ = 1 ∧ lqpcPhaseZ φ * (lqpcPhaseZ φ)ᴴ = 1 := by
@@ -127,35 +144,79 @@ private theorem lqpc_phaseZ_unitary (φ : ℝ) :
       Complex.conj_ofReal, neg_mul, neg_neg]
   have hStarPos : star (Complex.exp (Complex.I * (φ : ℂ))) = Complex.exp (-(Complex.I * (φ : ℂ))) := by
     rw [Complex.star_def, ← Complex.exp_conj, map_mul, Complex.conj_I, Complex.conj_ofReal, neg_mul]
-  constructor <;> (
-    ext i j
+  constructor
+  · ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_two]
     fin_cases i <;> fin_cases j <;>
-      simp [lqpcPhaseZ, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two,
-        hStarNeg, hStarPos, ← Complex.exp_add]
-  )
+      simp [Matrix.conjTranspose_apply, lqpcPhaseZ, hStarNeg, hStarPos, ← Complex.exp_add]
+  · ext i j
+    rw [Matrix.mul_apply, Fin.sum_univ_two]
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.conjTranspose_apply, lqpcPhaseZ, hStarNeg, hStarPos, ← Complex.exp_add]
 
 private theorem lqpc_d27_center_comm :
     ∀ (g : Fin 27) (m : Fin 3),
       mpgcD27Mul g (mpgcD27Mul (lqpcCenterEl m) (mpgcD27Inv g)) = lqpcCenterEl m := by
   decide
 
-private theorem lqpc_d27_center_mat_inv (g : Fin 27) (m : Fin 3) :
-    mpgcD27MatC g * mpgcD27MatC (lqpcCenterEl m) * (mpgcD27MatC g)ᴴ =
-      mpgcD27MatC (lqpcCenterEl m) := by
-  have hD27 := thm_mpgc_delta27_heisenberg_weyl_and_product_648.1
-  have hMul := hD27.2.2.2.2.2.1
-  have hUnit := hD27.2.2.2.2.2.2.1
-  have hInv : (mpgcD27MatC g)ᴴ = mpgcD27MatC (mpgcD27Inv g) := by
-    have hId : mpgcD27MatC g * mpgcD27MatC (mpgcD27Inv g) = 1 := by
-      rw [← hMul, hD27.2.1.2.2 g]
-      exact hD27.2.2.2.2.1.2.2.2.1
-    calc (mpgcD27MatC g)ᴴ = (mpgcD27MatC g)ᴴ * 1 := (Matrix.mul_one _).symm
-      _ = (mpgcD27MatC g)ᴴ * (mpgcD27MatC g * mpgcD27MatC (mpgcD27Inv g)) := by rw [hId]
-      _ = ((mpgcD27MatC g)ᴴ * mpgcD27MatC g) * mpgcD27MatC (mpgcD27Inv g) :=
+private theorem lqpc_d27_center_mat_ninth_inv (g : Fin 27) (m : Fin 3) :
+    mpgcD27MatNinth g * mpgcD27MatNinth (lqpcCenterEl m) * (mpgcD27MatNinth g)ᴴ =
+      mpgcD27MatNinth (lqpcCenterEl m) := by
+  have hT := thm_mpgc_delta27_heisenberg_weyl_and_product_648
+  have hInvEq : mpgcD27Mul g (mpgcD27Inv g) = 0 := (hT.1.2.1 g).2.2.2
+  have hMul := hT.2.2.1.2.1
+  have hUnit := (hT.2.2.1.2.2 g).1
+  have hZero : mpgcD27MatNinth 0 = 1 := by
+    apply Matrix.ext; intro i j; fin_cases i <;> fin_cases j <;> decide
+  have hDag : (mpgcD27MatNinth g)ᴴ = mpgcD27MatNinth (mpgcD27Inv g) := by
+    have hId : mpgcD27MatNinth g * mpgcD27MatNinth (mpgcD27Inv g) = 1 := by
+      rw [← hMul, hInvEq, hZero]
+    calc (mpgcD27MatNinth g)ᴴ = (mpgcD27MatNinth g)ᴴ * 1 := (Matrix.mul_one _).symm
+      _ = (mpgcD27MatNinth g)ᴴ * (mpgcD27MatNinth g * mpgcD27MatNinth (mpgcD27Inv g)) := by
+            rw [hId]
+      _ = ((mpgcD27MatNinth g)ᴴ * mpgcD27MatNinth g) * mpgcD27MatNinth (mpgcD27Inv g) :=
             (Matrix.mul_assoc _ _ _).symm
-      _ = 1 * mpgcD27MatC (mpgcD27Inv g) := by rw [hUnit g]
-      _ = mpgcD27MatC (mpgcD27Inv g) := Matrix.one_mul _
-  rw [hInv, Matrix.mul_assoc, ← hMul, ← hMul, lqpc_d27_center_comm g m]
+      _ = 1 * mpgcD27MatNinth (mpgcD27Inv g) := by rw [hUnit]
+      _ = mpgcD27MatNinth (mpgcD27Inv g) := Matrix.one_mul _
+  rw [hDag, Matrix.mul_assoc, ← hMul, ← hMul, lqpc_d27_center_comm g m]
+
+private theorem lqpc_prod648_center_mat_inv (x : MpgcProd648) (m : Fin 3) :
+    mpgcProd648Rep6 x * mpgcProd648Rep6 (lqpcCenterEl m, 0) * (mpgcProd648Rep6 x)ᴴ =
+      mpgcProd648Rep6 (lqpcCenterEl m, 0) := by
+  have hT := thm_mpgc_delta27_heisenberg_weyl_and_product_648.2.2.2
+  have hProdId := hT.2.2.1
+  have hMul := hT.2.2.2.2.1
+  have hUnit := hT.2.2.2.2.2
+  have hZero : mpgcProd648Rep6 (0, 0) = 1 := by
+    have h1 := (hUnit (0, 0)).1
+    have h2 : mpgcProd648Rep6 (0, 0) * mpgcProd648Rep6 (0, 0) = mpgcProd648Rep6 (0, 0) := by
+      rw [← hMul, (hProdId (0, 0)).1]
+    calc mpgcProd648Rep6 (0, 0)
+        = ((mpgcProd648Rep6 (0, 0))ᴴ * mpgcProd648Rep6 (0, 0)) * mpgcProd648Rep6 (0, 0) := by
+            rw [h1, Matrix.one_mul]
+      _ = (mpgcProd648Rep6 (0, 0))ᴴ * (mpgcProd648Rep6 (0, 0) * mpgcProd648Rep6 (0, 0)) :=
+            Matrix.mul_assoc _ _ _
+      _ = (mpgcProd648Rep6 (0, 0))ᴴ * mpgcProd648Rep6 (0, 0) := by rw [h2]
+      _ = 1 := h1
+  have hDag : (mpgcProd648Rep6 x)ᴴ = mpgcProd648Rep6 (mpgcProd648Inv x) := by
+    have hId : mpgcProd648Rep6 x * mpgcProd648Rep6 (mpgcProd648Inv x) = 1 := by
+      rw [← hMul, (hProdId x).2.2.2, hZero]
+    calc (mpgcProd648Rep6 x)ᴴ = (mpgcProd648Rep6 x)ᴴ * 1 := (Matrix.mul_one _).symm
+      _ = (mpgcProd648Rep6 x)ᴴ * (mpgcProd648Rep6 x * mpgcProd648Rep6 (mpgcProd648Inv x)) := by
+            rw [hId]
+      _ = ((mpgcProd648Rep6 x)ᴴ * mpgcProd648Rep6 x) * mpgcProd648Rep6 (mpgcProd648Inv x) :=
+            (Matrix.mul_assoc _ _ _).symm
+      _ = 1 * mpgcProd648Rep6 (mpgcProd648Inv x) := by rw [(hUnit x).1]
+      _ = mpgcProd648Rep6 (mpgcProd648Inv x) := Matrix.one_mul _
+  have hComm648 :
+      mpgcProd648Mul x (mpgcProd648Mul (lqpcCenterEl m, 0) (mpgcProd648Inv x)) =
+        (lqpcCenterEl m, 0) := by
+    apply Prod.ext
+    · exact lqpc_d27_center_comm x.1 m
+    · change Vibe.Base.BinaryTetrahedral.sl23Mul x.2
+        (Vibe.Base.BinaryTetrahedral.sl23Mul 0 (Vibe.Base.BinaryTetrahedral.sl23Inv x.2)) = 0
+      rw [Vibe.Base.BinaryTetrahedral.sl23Mul_zero_left, Vibe.Base.BinaryTetrahedral.sl23Mul_inv_right]
+  rw [hDag, Matrix.mul_assoc, ← hMul, ← hMul, hComm648]
 
 /-- Headline Theorem 1 (Confining Carrier Layer Unitarity, All-Time Gauss Commutation, and `Z_3`
     Central Holonomy Invariance):
@@ -165,8 +226,9 @@ private theorem lqpc_d27_center_mat_inv (g : Fin 27) (m : Fin 3) :
     (b) Every local brickwork bond `lqpcBondX θ` and chiral phase layer `lqpcPhaseZ φ` is strictly
         unitary for all `θ, φ : ℝ`,
     (c) Every central `Z_3` Wilson-loop holonomy `ω^m I_3` (`m : Fin 3`) is pointwise invariant
-        under conjugation by EVERY element `g ∈ Δ(27)`, both abstractly on `Fin 27` and on the
-        faithful `3 x 3` complex `SU(3)` matrix representation `mpgcD27MatC`. -/
+        under conjugation by EVERY element `g ∈ Δ(27)` on `Fin 27` and `mpgcD27MatNinth` over
+        `ℤ[ζ₉]`, and invariant under EVERY element `x ∈ Δ(27) × 2T` on the faithful `6 × 6`
+        complex unitary representation `mpgcProd648Rep6`. -/
 theorem thm_lqpc_gauss_invariant_confining_carrier_unitarity :
     (∀ {n : Type*} [Fintype n] [DecidableEq n]
       (UPhi UE UB Scov C G : Matrix n n ℂ),
@@ -180,11 +242,15 @@ theorem thm_lqpc_gauss_invariant_confining_carrier_unitarity :
     (∀ θ φ : ℝ,
       (lqpcBondX θ)ᴴ * lqpcBondX θ = 1 ∧ lqpcBondX θ * (lqpcBondX θ)ᴴ = 1 ∧
       (lqpcPhaseZ φ)ᴴ * lqpcPhaseZ φ = 1 ∧ lqpcPhaseZ φ * (lqpcPhaseZ φ)ᴴ = 1) ∧
-    (∀ (g : Fin 27) (m : Fin 3),
-      mpgcD27Mul g (mpgcD27Mul (lqpcCenterEl m) (mpgcD27Inv g)) = lqpcCenterEl m ∧
-      mpgcD27MatC g * mpgcD27MatC (lqpcCenterEl m) * (mpgcD27MatC g)ᴴ =
-        mpgcD27MatC (lqpcCenterEl m)) := by
-  refine ⟨?_, ?_, fun g m => ⟨lqpc_d27_center_comm g m, lqpc_d27_center_mat_inv g m⟩⟩
+    ((∀ (g : Fin 27) (m : Fin 3),
+        mpgcD27Mul g (mpgcD27Mul (lqpcCenterEl m) (mpgcD27Inv g)) = lqpcCenterEl m ∧
+        mpgcD27MatNinth g * mpgcD27MatNinth (lqpcCenterEl m) * (mpgcD27MatNinth g)ᴴ =
+          mpgcD27MatNinth (lqpcCenterEl m)) ∧
+      (∀ (x : MpgcProd648) (m : Fin 3),
+        mpgcProd648Rep6 x * mpgcProd648Rep6 (lqpcCenterEl m, 0) * (mpgcProd648Rep6 x)ᴴ =
+          mpgcProd648Rep6 (lqpcCenterEl m, 0))) := by
+  refine ⟨?_, ?_, ⟨fun g m => ⟨lqpc_d27_center_comm g m, lqpc_d27_center_mat_ninth_inv g m⟩,
+    lqpc_prod648_center_mat_inv⟩⟩
   · intro n _ _ UPhi UE UB Scov C G
       hPhiL hPhiR hPhiC hEL hER hEC hBL hBR hBC hSL hSR hSC hCL hCR hCC U
     obtain ⟨h1L, h1R⟩ := lqpc_unitary_mul hPhiL hPhiR hEL hER
@@ -210,7 +276,7 @@ noncomputable def lqpcLeakageCeiling (Δ B Bext : ℝ) : ℝ :=
 
 private theorem lqpc_confinement_bound_core
     (Δ B Bext c pExt Eext Vcross Vext : ℝ)
-    (hGap : Bext < Δ) (hB : 0 ≤ B)
+    (hGap : Bext < Δ)
     (hc : 0 ≤ c) (hp : 0 ≤ pExt) (hNorm : c + pExt = 1)
     (hE : Δ * pExt ≤ Eext)
     (hVcross : |Vcross| ≤ 2 * B * Real.sqrt (c * pExt))
@@ -221,8 +287,12 @@ private theorem lqpc_confinement_bound_core
     0 < lqpcConfinementFloor Δ B Bext := by
   have hDmPos : 0 < Δ - Bext := by linarith
   have hDenPos : 0 < (Δ - Bext) ^ 2 + 4 * B ^ 2 := by positivity
-  have hCrossNeg : -Vcross ≤ 2 * B * Real.sqrt (c * pExt) := (abs_le.mp hVcross).1 |> fun h => by linarith
-  have hExtNeg : -Vext ≤ Bext * pExt := (abs_le.mp hVext).1 |> fun h => by linarith
+  have hCrossNeg : -Vcross ≤ 2 * B * Real.sqrt (c * pExt) := by
+    have h1 := (abs_le.mp hVcross).1
+    linarith
+  have hExtNeg : -Vext ≤ Bext * pExt := by
+    have h1 := (abs_le.mp hVext).1
+    linarith
   have hLin : (Δ - Bext) * pExt ≤ 2 * B * Real.sqrt (c * pExt) := by linarith
   have hSq : ((Δ - Bext) * pExt) ^ 2 ≤ (2 * B * Real.sqrt (c * pExt)) ^ 2 := by
     have hLhsNn : 0 ≤ (Δ - Bext) * pExt := by positivity
@@ -240,13 +310,13 @@ private theorem lqpc_confinement_bound_core
   have hC : lqpcConfinementFloor Δ B Bext ≤ c := by
     unfold lqpcConfinementFloor
     rw [div_le_iff₀ hDenPos]
-    have hSum : (Δ - Bext) ^ 2 * (c + pExt) ≤ ((Δ - Bext) ^ 2 + 4 * B ^ 2) * c := by nlinarith
+    have hSum : (Δ - Bext) ^ 2 * (c + pExt) ≤ c * ((Δ - Bext) ^ 2 + 4 * B ^ 2) := by nlinarith
     rw [hNorm, mul_one] at hSum
     exact hSum
   have hP : pExt ≤ lqpcLeakageCeiling Δ B Bext := by
     unfold lqpcLeakageCeiling
     rw [le_div_iff₀ hDenPos]
-    have hSum : ((Δ - Bext) ^ 2 + 4 * B ^ 2) * pExt ≤ 4 * B ^ 2 * (c + pExt) := by nlinarith
+    have hSum : pExt * ((Δ - Bext) ^ 2 + 4 * B ^ 2) ≤ 4 * B ^ 2 * (c + pExt) := by nlinarith
     rw [hNorm, mul_one] at hSum
     exact hSum
   have hPos : 0 < lqpcConfinementFloor Δ B Bext := by
@@ -267,7 +337,7 @@ private theorem lqpc_confinement_bound_core
         floor equals `121 / 202 > 1 / 2`. -/
 theorem thm_lqpc_confining_gap_prevents_ballistic_dilution :
     (∀ (Δ B Bext c pExt Eext Vcross Vext : ℝ),
-      Bext < Δ → 0 ≤ B → 0 ≤ c → 0 ≤ pExt → c + pExt = 1 →
+      Bext < Δ → 0 ≤ c → 0 ≤ pExt → c + pExt = 1 →
       Δ * pExt ≤ Eext →
       |Vcross| ≤ 2 * B * Real.sqrt (c * pExt) →
       |Vext| ≤ Bext * pExt →
@@ -306,10 +376,10 @@ theorem thm_lqpc_confining_gap_prevents_ballistic_dilution :
 
 /-- Exact `2 x 2` `SU(2)` axis-angle rotation `cos(theta) I - i sin(theta) (nx sigma_x + nz sigma_z)`. -/
 noncomputable def lqpcSu2XZ (θ nx nz : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
-  ![![(Real.cos θ : ℂ) - Complex.I * ((Real.sin θ * nz : ℝ) : ℂ),
-      -(Complex.I * ((Real.sin θ * nx : ℝ) : ℂ))],
-    ![-(Complex.I * ((Real.sin θ * nx : ℝ) : ℂ)),
-      (Real.cos θ : ℂ) + Complex.I * ((Real.sin θ * nz : ℝ) : ℂ)]]
+  Matrix.of fun i j =>
+    if i.val = 0 ∧ j.val = 0 then (Real.cos θ : ℂ) - Complex.I * ((Real.sin θ * nz : ℝ) : ℂ)
+    else if i.val = 1 ∧ j.val = 1 then (Real.cos θ : ℂ) + Complex.I * ((Real.sin θ * nz : ℝ) : ℂ)
+    else -(Complex.I * ((Real.sin θ * nx : ℝ) : ℂ))
 
 /-- Palindromic discrete chiral bag beat `U_2(phi, beta) = U_Phi(phi/2) * G(beta) * U_Phi(phi/2)`. -/
 noncomputable def lqpcChiralBagMat (φ β : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
@@ -329,26 +399,27 @@ noncomputable def lqpcCycleMean (f : ℕ → ℝ) (T : ℕ) : ℝ :=
 private theorem lqpc_su2XZ_mul (θ₁ θ₂ nx nz : ℝ) (hUnit : nx ^ 2 + nz ^ 2 = 1) :
     lqpcSu2XZ θ₁ nx nz * lqpcSu2XZ θ₂ nx nz = lqpcSu2XZ (θ₁ + θ₂) nx nz := by
   have hUnitC : (nx : ℂ) ^ 2 + (nz : ℂ) ^ 2 = 1 := by exact_mod_cast hUnit
+  have hCosAdd : (Real.cos (θ₁ + θ₂) : ℂ) =
+      (Real.cos θ₁ : ℂ) * (Real.cos θ₂ : ℂ) - (Real.sin θ₁ : ℂ) * (Real.sin θ₂ : ℂ) := by
+    exact_mod_cast Real.cos_add θ₁ θ₂
+  have hSinAdd : (Real.sin (θ₁ + θ₂) : ℂ) =
+      (Real.sin θ₁ : ℂ) * (Real.cos θ₂ : ℂ) + (Real.cos θ₁ : ℂ) * (Real.sin θ₂ : ℂ) := by
+    exact_mod_cast Real.sin_add θ₁ θ₂
+  have hI : Complex.I * Complex.I = -1 := Complex.I_mul_I
   ext i j
+  rw [Matrix.mul_apply, Fin.sum_univ_two]
   fin_cases i <;> fin_cases j <;>
-    simp only [lqpcSu2XZ, Matrix.mul_apply, Fin.sum_univ_two, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.head_cons, Real.cos_add, Real.sin_add]
-  · push_cast
-    ring_nf
-    simp only [Complex.I_sq]
-    linear_combination -(Real.sin θ₁ : ℂ) * (Real.sin θ₂ : ℂ) * hUnitC
-  · push_cast
-    ring_nf
-    simp only [Complex.I_sq]
-    ring
-  · push_cast
-    ring_nf
-    simp only [Complex.I_sq]
-    ring
-  · push_cast
-    ring_nf
-    simp only [Complex.I_sq]
-    linear_combination -(Real.sin θ₁ : ℂ) * (Real.sin θ₂ : ℂ) * hUnitC
+    simp only [lqpcSu2XZ, Matrix.of_apply, Fin.val_zero, Fin.val_one, Nat.zero_ne_one,
+      Nat.one_ne_zero, and_self, and_false, false_and, ↓reduceIte, hCosAdd, hSinAdd,
+      Complex.ofReal_mul]
+  · linear_combination (Real.sin θ₁ : ℂ) * (Real.sin θ₂ : ℂ) * (nz : ℂ) ^ 2 * hI +
+      (Real.sin θ₁ : ℂ) * (Real.sin θ₂ : ℂ) * (nx : ℂ) ^ 2 * hI +
+      (Real.sin θ₁ : ℂ) * (Real.sin θ₂ : ℂ) * (hUnitC.symm)
+  · ring
+  · ring
+  · linear_combination (Real.sin θ₁ : ℂ) * (Real.sin θ₂ : ℂ) * (nz : ℂ) ^ 2 * hI +
+      (Real.sin θ₁ : ℂ) * (Real.sin θ₂ : ℂ) * (nx : ℂ) ^ 2 * hI +
+      (Real.sin θ₁ : ℂ) * (Real.sin θ₂ : ℂ) * (hUnitC.symm)
 
 private theorem lqpc_su2XZ_pow (θ nx nz : ℝ) (hUnit : nx ^ 2 + nz ^ 2 = 1) :
     ∀ t : ℕ, (lqpcSu2XZ θ nx nz) ^ t = lqpcSu2XZ ((t : ℝ) * θ) nx nz := by
@@ -362,6 +433,32 @@ private theorem lqpc_su2XZ_pow (θ nx nz : ℝ) (hUnit : nx ^ 2 + nz ^ 2 = 1) :
     have hAng : (k : ℝ) * θ + θ = ((k + 1 : ℕ) : ℝ) * θ := by push_cast; ring
     rw [hAng]
 
+private theorem lqpc_exp_neg_i (x : ℝ) :
+    Complex.exp (-(Complex.I * (x : ℂ))) = (Real.cos x : ℂ) - Complex.I * (Real.sin x : ℂ) := by
+  have hArg : -(Complex.I * (x : ℂ)) = ((-x : ℝ) : ℂ) * Complex.I := by push_cast; ring
+  apply Complex.ext
+  · rw [hArg, Complex.exp_ofReal_mul_I_re, Real.cos_neg]
+    simp only [Complex.sub_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+      Complex.ofReal_re, Complex.ofReal_im]
+    ring
+  · rw [hArg, Complex.exp_ofReal_mul_I_im, Real.sin_neg]
+    simp only [Complex.sub_im, Complex.mul_im, Complex.I_re, Complex.I_im,
+      Complex.ofReal_re, Complex.ofReal_im]
+    ring
+
+private theorem lqpc_exp_pos_i (x : ℝ) :
+    Complex.exp (Complex.I * (x : ℂ)) = (Real.cos x : ℂ) + Complex.I * (Real.sin x : ℂ) := by
+  have hArg : Complex.I * (x : ℂ) = (x : ℂ) * Complex.I := mul_comm _ _
+  apply Complex.ext
+  · rw [hArg, Complex.exp_ofReal_mul_I_re]
+    simp only [Complex.add_re, Complex.mul_re, Complex.I_re, Complex.I_im,
+      Complex.ofReal_re, Complex.ofReal_im]
+    ring
+  · rw [hArg, Complex.exp_ofReal_mul_I_im]
+    simp only [Complex.add_im, Complex.mul_im, Complex.I_re, Complex.I_im,
+      Complex.ofReal_re, Complex.ofReal_im]
+    ring
+
 private theorem lqpc_chiralBag_eq_su2XZ (φ β Ω nx nz : ℝ)
     (hCos : Real.cos Ω = Real.cos β * Real.cos φ)
     (hNx : Real.sin Ω * nx = Real.sin β)
@@ -372,34 +469,31 @@ private theorem lqpc_chiralBag_eq_su2XZ (φ β Ω nx nz : ℝ)
       (Real.cos φ : ℂ) - Complex.I * (Real.sin φ : ℂ) := by
     rw [← Complex.exp_add]
     have hArg : -(Complex.I * ((φ / 2 : ℝ) : ℂ)) + -(Complex.I * ((φ / 2 : ℝ) : ℂ)) =
-        ((-φ : ℝ) : ℂ) * Complex.I := by push_cast; ring
-    rw [hArg, Complex.exp_mul_I, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
-    simp only [Real.cos_neg, Real.sin_neg, Complex.ofReal_neg]
-    ring
+        -(Complex.I * (φ : ℂ)) := by push_cast; ring
+    rw [hArg, lqpc_exp_neg_i]
   have hExpP : Complex.exp (Complex.I * ((φ / 2 : ℝ) : ℂ)) *
       Complex.exp (Complex.I * ((φ / 2 : ℝ) : ℂ)) =
       (Real.cos φ : ℂ) + Complex.I * (Real.sin φ : ℂ) := by
     rw [← Complex.exp_add]
     have hArg : Complex.I * ((φ / 2 : ℝ) : ℂ) + Complex.I * ((φ / 2 : ℝ) : ℂ) =
-        ((φ : ℝ) : ℂ) * Complex.I := by push_cast; ring
-    rw [hArg, Complex.exp_mul_I, Complex.cos_ofReal_re, Complex.sin_ofReal_re]
-    ring
+        Complex.I * (φ : ℂ) := by push_cast; ring
+    rw [hArg, lqpc_exp_pos_i]
   have hExpMP : Complex.exp (-(Complex.I * ((φ / 2 : ℝ) : ℂ))) *
       Complex.exp (Complex.I * ((φ / 2 : ℝ) : ℂ)) = 1 := by
-    rw [← Complex.exp_add]
-    simp
+    rw [← Complex.exp_add]; simp
   have hExpPM : Complex.exp (Complex.I * ((φ / 2 : ℝ) : ℂ)) *
       Complex.exp (-(Complex.I * ((φ / 2 : ℝ) : ℂ))) = 1 := by
-    rw [← Complex.exp_add]
-    simp
+    rw [← Complex.exp_add]; simp
   have hCosC : (Real.cos Ω : ℂ) = (Real.cos β : ℂ) * (Real.cos φ : ℂ) := by exact_mod_cast hCos
   have hNxC : ((Real.sin Ω * nx : ℝ) : ℂ) = (Real.sin β : ℂ) := by exact_mod_cast hNx
   have hNzC : ((Real.sin Ω * nz : ℝ) : ℂ) = (Real.cos β : ℂ) * (Real.sin φ : ℂ) := by
     exact_mod_cast hNz
   ext i j
+  rw [lqpcChiralBagMat, Matrix.mul_apply, Fin.sum_univ_two, Matrix.mul_apply, Matrix.mul_apply,
+    Fin.sum_univ_two, Fin.sum_univ_two]
   fin_cases i <;> fin_cases j <;>
-    simp only [lqpcChiralBagMat, lqpcPhaseZ, lqpcBondX, lqpcSu2XZ, Matrix.mul_apply,
-      Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
+    simp only [lqpcPhaseZ, lqpcBondX, lqpcSu2XZ, Matrix.of_apply, Fin.val_zero, Fin.val_one,
+      Nat.zero_ne_one, Nat.one_ne_zero, and_self, and_false, false_and, ↓reduceIte,
       zero_mul, mul_zero, add_zero, zero_add]
   · calc Complex.exp (-(Complex.I * ((φ / 2 : ℝ) : ℂ))) * (Real.cos β : ℂ) *
           Complex.exp (-(Complex.I * ((φ / 2 : ℝ) : ℂ)))
@@ -434,20 +528,29 @@ private theorem lqpc_cOddExp_su2XZ (θ nx nz : ℝ) :
   have hNormSqDiv : ∀ z : ℂ, Complex.normSq (z / (Real.sqrt 2 : ℂ)) = Complex.normSq z / 2 := by
     intro z
     rw [map_div₀, Complex.normSq_ofReal, Real.mul_self_sqrt (by norm_num)]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons, hNormSqDiv]
+  simp only [Matrix.of_apply, Fin.val_zero, Fin.val_one, Nat.zero_ne_one, Nat.one_ne_zero,
+    and_self, and_false, false_and, ↓reduceIte, hNormSqDiv]
   have hRe0 : ((Real.cos θ : ℂ) - Complex.I * ((Real.sin θ * nz : ℝ) : ℂ) +
       -(Complex.I * ((Real.sin θ * nx : ℝ) : ℂ))).re = Real.cos θ := by
-    simp
+    simp only [Complex.add_re, Complex.sub_re, Complex.neg_re, Complex.mul_re,
+      Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+    ring
   have hIm0 : ((Real.cos θ : ℂ) - Complex.I * ((Real.sin θ * nz : ℝ) : ℂ) +
       -(Complex.I * ((Real.sin θ * nx : ℝ) : ℂ))).im = -(Real.sin θ * (nz + nx)) := by
-    simp; ring
+    simp only [Complex.add_im, Complex.sub_im, Complex.neg_im, Complex.mul_im,
+      Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+    ring
   have hRe1 : (-(Complex.I * ((Real.sin θ * nx : ℝ) : ℂ)) +
       ((Real.cos θ : ℂ) + Complex.I * ((Real.sin θ * nz : ℝ) : ℂ))).re = Real.cos θ := by
-    simp
+    simp only [Complex.add_re, Complex.neg_re, Complex.mul_re,
+      Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+    ring
   have hIm1 : (-(Complex.I * ((Real.sin θ * nx : ℝ) : ℂ)) +
       ((Real.cos θ : ℂ) + Complex.I * ((Real.sin θ * nz : ℝ) : ℂ))).im =
       Real.sin θ * (nz - nx) := by
-    simp; ring
+    simp only [Complex.add_im, Complex.neg_im, Complex.mul_im,
+      Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+    ring
   rw [Complex.normSq_apply, Complex.normSq_apply, hRe0, hIm0, hRe1, hIm1]
   ring
 
@@ -456,17 +559,14 @@ private theorem lqpc_bare_flash_geom_ceiling (V0 : ℝ) (hV0 : 0 ≤ V0) (v : �
     lqpcCycleMean v T ≤ (4 / (3 * (T : ℝ))) * V0 := by
   have hGeom : ∀ m : ℕ, ∑ k ∈ Finset.range m, ((1 / 4 : ℝ) ^ k) ≤ 4 / 3 := by
     intro m
-    induction m with
-    | zero => simp; norm_num
-    | succ k ih =>
-      have hExact : ∑ j ∈ Finset.range (k + 1), (1 / 4 : ℝ) ^ j =
-          (4 / 3 : ℝ) * (1 - (1 / 4 : ℝ) ^ (k + 1)) := by
-        have hSum := geom_sum_eq (by norm_num : (1 / 4 : ℝ) ≠ 1) (k + 1)
-        rw [hSum]
-        ring
-      rw [hExact]
-      have hPowNn : 0 ≤ (1 / 4 : ℝ) ^ (k + 1) := by positivity
-      linarith
+    have hExact : ∑ j ∈ Finset.range m, (1 / 4 : ℝ) ^ j =
+        (4 / 3 : ℝ) * (1 - (1 / 4 : ℝ) ^ m) := by
+      have hSum := geom_sum_eq (by norm_num : (1 / 4 : ℝ) ≠ 1) m
+      rw [hSum]
+      ring
+    rw [hExact]
+    have hPowNn : 0 ≤ (1 / 4 : ℝ) ^ m := by positivity
+    linarith
   have hSumLe : ∑ k ∈ Finset.range T, v (k + 1) ≤ (4 / 3 : ℝ) * V0 := by
     calc ∑ k ∈ Finset.range T, v (k + 1)
         ≤ ∑ k ∈ Finset.range T, (V0 * (1 / 4 : ℝ) ^ k) := by
@@ -609,15 +709,58 @@ noncomputable def lqpcActionTv (a0 a1 : Fin 3) : ℝ :=
   (1 / 2 : ℝ) * ∑ a : Fin 3,
     |(if a = a1 then (1 : ℝ) else 0) - (if a = a0 then (1 : ℝ) else 0)|
 
-private theorem lqpc_agentPerm_left_inv :
-    ∀ (gMem : Fin 2) (st : LqpcAgentState),
-      lqpcAgentPermInv gMem (lqpcAgentPerm gMem st) = st := by
-  decide
+private theorem lqpc_agentPerm_left_inv (gMem : Fin 2) (st : LqpcAgentState) :
+    lqpcAgentPermInv gMem (lqpcAgentPerm gMem st) = st := by
+  rcases gMem with ⟨gv, hgv⟩
+  rcases st with ⟨s, m, a, b⟩
+  have hs := s.isLt
+  have hm := m.isLt
+  have ha := a.isLt
+  have hb := b.isLt
+  have hBPrev : (((b.val / 3) * 3 + s.val + 3) % 18 + 15) % 18 = (b.val / 3) * 3 + s.val := by
+    omega
+  refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_))
+  · apply Fin.ext
+    dsimp [lqpcAgentPermInv, lqpcAgentPerm]
+    rw [hBPrev]
+    omega
+  · apply Fin.ext
+    dsimp [lqpcAgentPermInv, lqpcAgentPerm]
+    rw [hBPrev]
+    have hSRec : ((b.val / 3) * 3 + s.val) % 3 = s.val := by omega
+    rw [hSRec]
+    have hgv2 : gv = 0 ∨ gv = 1 := by omega
+    rcases hgv2 with rfl | rfl <;> omega
+  · apply Fin.ext
+    dsimp [lqpcAgentPermInv, lqpcAgentPerm]
+    omega
+  · apply Fin.ext
+    dsimp [lqpcAgentPermInv, lqpcAgentPerm]
+    rw [hBPrev]
+    omega
 
-private theorem lqpc_agentPerm_right_inv :
-    ∀ (gMem : Fin 2) (st : LqpcAgentState),
-      lqpcAgentPerm gMem (lqpcAgentPermInv gMem st) = st := by
-  decide
+private theorem lqpc_agentPerm_right_inv (gMem : Fin 2) (st : LqpcAgentState) :
+    lqpcAgentPerm gMem (lqpcAgentPermInv gMem st) = st := by
+  rcases gMem with ⟨gv, hgv⟩
+  rcases st with ⟨s2, m1, a3, b2⟩
+  have hs := s2.isLt
+  have hm := m1.isLt
+  have ha := a3.isLt
+  have hb := b2.isLt
+  have hgv2 : gv = 0 ∨ gv = 1 := by omega
+  refine Prod.ext ?_ (Prod.ext ?_ (Prod.ext ?_ ?_))
+  · apply Fin.ext
+    dsimp [lqpcAgentPerm, lqpcAgentPermInv]
+    omega
+  · apply Fin.ext
+    dsimp [lqpcAgentPerm, lqpcAgentPermInv]
+    rcases hgv2 with rfl | rfl <;> omega
+  · apply Fin.ext
+    dsimp [lqpcAgentPerm, lqpcAgentPermInv]
+    rcases hgv2 with rfl | rfl <;> omega
+  · apply Fin.ext
+    dsimp [lqpcAgentPerm, lqpcAgentPermInv]
+    omega
 
 private theorem lqpc_actionTv_eq_one (a0 a1 : Fin 3) (hNe : a0 ≠ a1) :
     lqpcActionTv a0 a1 = 1 := by
@@ -680,9 +823,13 @@ theorem thm_lqpc_wilson_memory_counterfactual_separation :
         (arbitrary small positive trace deficit `0 < δ(θ) < ε` for every `ε > 0`). -/
 theorem thm_lqpc_zero_link_bare_u_obstruction_preserved :
     (∀ D : ℕ, Vibe.cuspShell D ≥ 18 ^ D) ∧
-    (∀ (t : ℕ) (ψ : Vibe.FockState9) (l : Fin 12) (s : Vibe.Sign) (r : Fin 9),
-      Vibe.fockStateLineParity9 (Vibe.iter Vibe.fockBeat9 t ψ) l s r =
-        Vibe.fockStateLineParity9 ψ l s r) ∧
+    (∀ (χ : Vibe.ChiralInvariant9) (ψ : Vibe.FockVec Vibe.NinthLoc6 Vibe.HoneycombConfig9)
+       (l₁ l₂ : Fin 12) (s : Vibe.Sign) (r : Fin 9),
+       Vibe.InObsSector9 (Vibe.lineSpeciesParity9 l₁ s r) true ψ →
+       Vibe.InObsSector9 (Vibe.lineSpeciesParity9 l₂ s r) false ψ →
+       ∀ (t : ℕ) (c : Vibe.HoneycombConfig9),
+         (Vibe.lineSpeciesParity9 l₁ s r c = false ∨ Vibe.lineSpeciesParity9 l₂ s r c = true) →
+         Vibe.iter (Vibe.fockBeat9 χ) t ψ c = Vibe.NinthLoc6.zero) ∧
     (∀ d : Vibe.FullDock9, Vibe.CanonicalUnifiedQCA.DockHasOccGe3 d →
       Vibe.isSoleIdentPairDock9 d = false) ∧
     (∀ (θ : ℝ) (v : Fin 12 → Vibe.BareUMultiBodySpin1.BuC),
@@ -698,8 +845,8 @@ theorem thm_lqpc_zero_link_bare_u_obstruction_preserved :
   have hFrz := thm_mpgc_finite_subgroup_peierls_freezing_vs_continuous_sun
   exact ⟨Vibe.thm_unconditional_cusp_shell_exp,
     hBare.1,
-    fun d hd => (hBare.2.1 d hd).1,
-    hBare.2.2.1,
+    hBare.2.1,
+    hBare.2.2.2,
     hFrz.2.2.1.2.2.1,
     hFrz.2.2.2.2.2⟩
 

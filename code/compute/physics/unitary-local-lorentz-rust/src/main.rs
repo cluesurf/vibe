@@ -497,35 +497,6 @@ fn eval_traceless_t_metrics(weights: &[f64; 12]) -> (f64, f64) {
     (evals[3] - evals[0], frob_sq)
 }
 
-fn eval_sliced_d3_disp(axis: usize, p: [f64; 4]) -> ([f64; 4], f64) {
-    let mut s = [0.0; 4];
-    let k_ax = p[axis];
-    s[axis] = k_ax.sin();
-    let mut lap = 2.0 * (1.0 - k_ax.cos());
-    let mut sp = [0usize; 3];
-    let mut idx = 0;
-    for mu in 0..4 {
-        if mu != axis {
-            sp[idx] = mu;
-            idx += 1;
-        }
-    }
-    for a in 0..3 {
-        for b in (a + 1)..3 {
-            let ia = sp[a];
-            let ib = sp[b];
-            let dp = p[ia] + p[ib];
-            let dm = p[ia] - p[ib];
-            let sp_sin = dp.sin();
-            let sm_sin = dm.sin();
-            s[ia] += 0.25 * (sp_sin + sm_sin);
-            s[ib] += 0.25 * (sp_sin - sm_sin);
-            lap += 0.5 * ((1.0 - dp.cos()) + (1.0 - dm.cos()));
-        }
-    }
-    (s, lap)
-}
-
 #[derive(Clone, Copy, Debug)]
 struct FrameOneLoopTensor {
     delta_c_over_g2: f64,
@@ -534,74 +505,92 @@ struct FrameOneLoopTensor {
 
 fn eval_one_loop_frame(tri: usize, axis: usize, l_size: usize, m0: f64, m_ph: f64) -> FrameOneLoopTensor {
     let n_vol = (l_size * l_size * l_size * l_size) as f64;
+    let inv_n = 1.0 / n_vol;
     let r_w = 1.0;
-    let eps = 5e-3;
+    let step = TWO_PI / (l_size as f64);
 
-    let eval_frame_at = |pf: [f64; 4]| -> ([f64; 4], f64) {
-        let mut sig_f = [0.0; 4];
-        let mut pi_val = 0.0;
-        let step = TWO_PI / (l_size as f64);
-        for n3 in 0..l_size {
-            let k3 = step * (n3 as f64);
-            for n2 in 0..l_size {
-                let k2 = step * (n2 as f64);
-                for n1 in 0..l_size {
-                    let k1 = step * (n1 as f64);
-                    for n0 in 0..l_size {
-                        let k0 = step * (n0 as f64);
-                        let (sk, lap_k) = eval_sliced_d3_disp(axis, [k0, k1, k2, k3]);
-                        let mk = m0 + 0.5 * r_w * lap_k;
-                        let dfk = sk[0] * sk[0] + sk[1] * sk[1] + sk[2] * sk[2] + sk[3] * sk[3] + mk * mk;
-                        let (skp, lap_kp) = eval_sliced_d3_disp(
-                            axis,
-                            [k0 + pf[0], k1 + pf[1], k2 + pf[2], k3 + pf[3]],
-                        );
-                        let dg = 1.0 / (lap_kp + m_ph * m_ph);
-                        let fac = (2.0 * dg) / dfk;
-                        sig_f[0] += fac * sk[0];
-                        sig_f[1] += fac * sk[1];
-                        sig_f[2] += fac * sk[2];
-                        sig_f[3] += fac * sk[3];
+    let mut zf_frame = [[0.0_f64; 4]; 4];
+    let mut zb_frame = [[0.0_f64; 4]; 4];
 
-                        let mkp = m0 + 0.5 * r_w * lap_kp;
-                        let dfkp = skp[0] * skp[0]
-                            + skp[1] * skp[1]
-                            + skp[2] * skp[2]
-                            + skp[3] * skp[3]
-                            + mkp * mkp;
-                        let dot_s =
-                            sk[0] * skp[0] + sk[1] * skp[1] + sk[2] * skp[2] + sk[3] * skp[3];
-                        pi_val += (4.0 * (mk * mkp - dot_s)) / (dfk * dfkp);
+    for n3 in 0..l_size {
+        let k3 = step * (n3 as f64);
+        for n2 in 0..l_size {
+            let k2 = step * (n2 as f64);
+            for n1 in 0..l_size {
+                let k1 = step * (n1 as f64);
+                for n0 in 0..l_size {
+                    let k0 = step * (n0 as f64);
+                    let (lap, gf, hf, tf) = eval_sliced_d3_lap_jet3(axis, [k0, k1, k2, k3]);
+                    let sk = [0.5 * gf[0], 0.5 * gf[1], 0.5 * gf[2], 0.5 * gf[3]];
+                    let mk = m0 + 0.5 * r_w * lap;
+                    let dfk = sk[0] * sk[0] + sk[1] * sk[1] + sk[2] * sk[2] + sk[3] * sk[3] + mk * mk;
+                    let inv_dfk = 1.0 / dfk;
+                    let inv_dfk2 = inv_dfk * inv_dfk;
+                    let inv_dfk3 = inv_dfk2 * inv_dfk;
+
+                    let dg = 1.0 / (lap + m_ph * m_ph);
+                    let dg_sq = dg * dg;
+                    for nu in 0..4 {
+                        let pref = 2.0 * sk[nu] * inv_dfk * dg_sq;
+                        for mu in 0..4 {
+                            zf_frame[nu][mu] += pref * gf[mu];
+                        }
+                    }
+
+                    // Diagonal & off-diagonal exact Hessian of 4 (m_k m_{k+p} - s_k . s_{k+p}) / (df_k df_{k+p})
+                    let mut df_g = [0.0_f64; 4];
+                    for mu in 0..4 {
+                        let mut acc = mk * (0.5 * r_w * gf[mu]);
+                        for a in 0..4 {
+                            acc += sk[a] * (0.5 * hf[a][mu]);
+                        }
+                        df_g[mu] = 2.0 * acc;
+                    }
+                    let n_val = mk * mk - (sk[0] * sk[0] + sk[1] * sk[1] + sk[2] * sk[2] + sk[3] * sk[3]);
+                    let mut n_g = [0.0_f64; 4];
+                    for mu in 0..4 {
+                        n_g[mu] = mk * (0.5 * r_w * gf[mu])
+                            - (sk[0] * (0.5 * hf[0][mu])
+                                + sk[1] * (0.5 * hf[1][mu])
+                                + sk[2] * (0.5 * hf[2][mu])
+                                + sk[3] * (0.5 * hf[3][mu]));
+                    }
+                    let pref4 = 4.0 * inv_dfk;
+                    for mu in 0..4 {
+                        for nu in mu..4 {
+                            let mut df_h_mn = (0.5 * r_w * gf[mu]) * (0.5 * r_w * gf[nu])
+                                + mk * (0.5 * r_w * hf[mu][nu]);
+                            for a in 0..4 {
+                                df_h_mn += (0.5 * hf[a][mu]) * (0.5 * hf[a][nu])
+                                    + sk[a] * (0.5 * tf[a][mu][nu]);
+                            }
+                            df_h_mn *= 2.0;
+
+                            let n_h = mk * (0.5 * r_w * hf[mu][nu])
+                                - (sk[0] * (0.5 * tf[0][mu][nu])
+                                    + sk[1] * (0.5 * tf[1][mu][nu])
+                                    + sk[2] * (0.5 * tf[2][mu][nu])
+                                    + sk[3] * (0.5 * tf[3][mu][nu]));
+                            let q_mn = n_h * inv_dfk
+                                - (n_g[mu] * df_g[nu] + n_g[nu] * df_g[mu] + n_val * df_h_mn) * inv_dfk2
+                                + (2.0 * n_val * df_g[mu] * df_g[nu]) * inv_dfk3;
+                            let contrib = pref4 * q_mn;
+                            zb_frame[mu][nu] += contrib;
+                            if mu != nu {
+                                zb_frame[nu][mu] += contrib;
+                            }
+                        }
                     }
                 }
             }
         }
-        let inv_n = 1.0 / n_vol;
-        (
-            [
-                sig_f[0] * inv_n,
-                sig_f[1] * inv_n,
-                sig_f[2] * inv_n,
-                sig_f[3] * inv_n,
-            ],
-            pi_val * inv_n,
-        )
-    };
+    }
 
-    let (_, pi0) = eval_frame_at([0.0; 4]);
-    let mut zf_frame = [[0.0; 4]; 4];
-    let mut zb_frame = [[0.0; 4]; 4];
     for mu in 0..4 {
-        let mut pp = [0.0; 4];
-        let mut pm = [0.0; 4];
-        pp[mu] = eps;
-        pm[mu] = -eps;
-        let (sp, pip) = eval_frame_at(pp);
-        let (sm, pim) = eval_frame_at(pm);
         for nu in 0..4 {
-            zf_frame[nu][mu] = (sm[nu] - sp[nu]) / (2.0 * eps);
+            zf_frame[mu][nu] *= inv_n;
+            zb_frame[mu][nu] *= inv_n;
         }
-        zb_frame[mu][mu] = (pip + pim - 2.0 * pi0) / (eps * eps);
     }
 
     let z_mat = rotate_mat4_by_triality(tri, zf_frame);
@@ -862,167 +851,333 @@ fn build_d4_bz_momenta(l_size: usize) -> Vec<[f64; 4]> {
 }
 
 struct FrameBzCache {
-    // 33 momentum shifts for exact 4x4 gradient (zf) and full 4x4 Hessian (zb):
-    //   0: zero
-    //   1..=4: +eps e_mu
-    //   5..=8: -eps e_mu
-    //   9..=32: 6 pairs (mu < nu) x 4 sign combinations (+,+), (+,-), (-,+), (-,-)
-    s_lab: Vec<Vec<[f64; 4]>>,
-    mk: Vec<Vec<f64>>,
-    dfk: Vec<Vec<f64>>,
-    dg: Vec<Vec<f64>>,
+    // Exact analytic lab-coordinate 0th, 1st, 2nd derivatives of (s, m, df, dg) at each BZ point:
+    // zero finite-difference truncation error, exact W(F_4) symmetry to machine precision (< 1e-13).
+    s_lab: Vec<[f64; 4]>,
+    mk: Vec<f64>,
+    dfk: Vec<f64>,
+    dg_grad: Vec<[f64; 4]>,
+    m_grad: Vec<[f64; 4]>,
+    m_hess: Vec<[[f64; 4]; 4]>,
+    s_grad: Vec<[[f64; 4]; 4]>,
+    s_hess: Vec<[[[f64; 4]; 4]; 4]>,
+    df_grad: Vec<[f64; 4]>,
+    df_hess: Vec<[[f64; 4]; 4]>,
 }
 
-const OFFDIAG_PAIRS: [(usize, usize); 6] = [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)];
+/// Exact analytic value, gradient, Hessian, and 3rd derivative tensor of lap(kf) in frame coords.
+/// Since s_f = 0.5 * grad(lap), all derivatives of s_f follow identically from lap's 1st..3rd derivs.
+fn eval_sliced_d3_lap_jet3(
+    axis: usize,
+    p: [f64; 4],
+) -> (f64, [f64; 4], [[f64; 4]; 4], [[[f64; 4]; 4]; 4]) {
+    let mut lap = 2.0 * (1.0 - p[axis].cos());
+    let mut g = [0.0_f64; 4];
+    let mut h = [[0.0_f64; 4]; 4];
+    let mut t = [[[0.0_f64; 4]; 4]; 4];
+
+    let s_ax = p[axis].sin();
+    let c_ax = p[axis].cos();
+    g[axis] = 2.0 * s_ax;
+    h[axis][axis] = 2.0 * c_ax;
+    t[axis][axis][axis] = -2.0 * s_ax;
+
+    let mut sp = [0usize; 3];
+    let mut idx = 0;
+    for mu in 0..4 {
+        if mu != axis {
+            sp[idx] = mu;
+            idx += 1;
+        }
+    }
+    for a in 0..3 {
+        for b in (a + 1)..3 {
+            let ia = sp[a];
+            let ib = sp[b];
+            let dp = p[ia] + p[ib];
+            let dm = p[ia] - p[ib];
+            let sp_sin = dp.sin();
+            let sm_sin = dm.sin();
+            let sp_cos = dp.cos();
+            let sm_cos = dm.cos();
+
+            lap += 0.5 * ((1.0 - sp_cos) + (1.0 - sm_cos));
+
+            let ga = 0.5 * (sp_sin + sm_sin);
+            let gb = 0.5 * (sp_sin - sm_sin);
+            g[ia] += ga;
+            g[ib] += gb;
+
+            let haa = 0.5 * (sp_cos + sm_cos);
+            let hab = 0.5 * (sp_cos - sm_cos);
+            h[ia][ia] += haa;
+            h[ib][ib] += haa;
+            h[ia][ib] += hab;
+            h[ib][ia] += hab;
+
+            let t_aaa = -0.5 * (sp_sin + sm_sin);
+            let t_aab = -0.5 * (sp_sin - sm_sin);
+            t[ia][ia][ia] += t_aaa;
+            t[ib][ib][ib] += t_aab;
+            // All 3 permutations of (ia, ia, ib)
+            t[ia][ia][ib] += t_aab;
+            t[ia][ib][ia] += t_aab;
+            t[ib][ia][ia] += t_aab;
+            // All 3 permutations of (ia, ib, ib)
+            t[ia][ib][ib] += t_aaa;
+            t[ib][ia][ib] += t_aaa;
+            t[ib][ib][ia] += t_aaa;
+        }
+    }
+    (lap, g, h, t)
+}
 
 fn precompute_frame_bz_caches(
     l_size: usize,
     m0: f64,
     m_ph: f64,
-    eps: f64,
 ) -> Vec<FrameBzCache> {
     let ks = build_d4_bz_momenta(l_size);
     let n_pts = ks.len();
     let r_w = 1.0;
 
-    let mut shifts = [[0.0_f64; 4]; 33];
-    for mu in 0..4 {
-        shifts[1 + mu][mu] = eps;
-        shifts[5 + mu][mu] = -eps;
-    }
-    for (p_idx, &(mu, nu)) in OFFDIAG_PAIRS.iter().enumerate() {
-        let base = 9 + 4 * p_idx;
-        shifts[base][mu] = eps;
-        shifts[base][nu] = eps;
-        shifts[base + 1][mu] = eps;
-        shifts[base + 1][nu] = -eps;
-        shifts[base + 2][mu] = -eps;
-        shifts[base + 2][nu] = eps;
-        shifts[base + 3][mu] = -eps;
-        shifts[base + 3][nu] = -eps;
-    }
-
     let mut caches = Vec::with_capacity(12);
     for f in 0..12 {
         let tri = f / 4;
         let axis = f % 4;
-        let mut s_lab_all = Vec::with_capacity(33);
-        let mut mk_all = Vec::with_capacity(33);
-        let mut dfk_all = Vec::with_capacity(33);
-        let mut dg_all = Vec::with_capacity(33);
+        let r_mat = triality_matrix(tri);
 
-        for sh in &shifts {
-            let mut s_lab_v = Vec::with_capacity(n_pts);
-            let mut mk_v = Vec::with_capacity(n_pts);
-            let mut dfk_v = Vec::with_capacity(n_pts);
-            let mut dg_v = Vec::with_capacity(n_pts);
-            for k in &ks {
-                let kp = [k[0] + sh[0], k[1] + sh[1], k[2] + sh[2], k[3] + sh[3]];
-                let kf = apply_triality(tri, kp);
-                let (sf, lap) = eval_sliced_d3_disp(axis, kf);
-                let sl = apply_triality_t(tri, sf);
-                let mk = m0 + 0.5 * r_w * lap;
-                let dfk = sl[0] * sl[0] + sl[1] * sl[1] + sl[2] * sl[2] + sl[3] * sl[3] + mk * mk;
-                let dg = 1.0 / (lap + m_ph * m_ph);
-                s_lab_v.push(sl);
-                mk_v.push(mk);
-                dfk_v.push(dfk);
-                dg_v.push(dg);
+        let mut s_lab_v = Vec::with_capacity(n_pts);
+        let mut mk_v = Vec::with_capacity(n_pts);
+        let mut dfk_v = Vec::with_capacity(n_pts);
+        let mut dg_grad_v = Vec::with_capacity(n_pts);
+        let mut m_grad_v = Vec::with_capacity(n_pts);
+        let mut m_hess_v = Vec::with_capacity(n_pts);
+        let mut s_grad_v = Vec::with_capacity(n_pts);
+        let mut s_hess_v = Vec::with_capacity(n_pts);
+        let mut df_grad_v = Vec::with_capacity(n_pts);
+        let mut df_hess_v = Vec::with_capacity(n_pts);
+
+        for k in &ks {
+            let kf = apply_triality(tri, *k);
+            let (lap, gf, hf, tf) = eval_sliced_d3_lap_jet3(axis, kf);
+
+            // Rotate gradient, Hessian, and 3rd tensor from frame to lab via R_tri:
+            // d/dk_mu = sum_i R[i][mu] d/dkf_i
+            let mut g_lab = [0.0_f64; 4];
+            for mu in 0..4 {
+                let mut acc = 0.0;
+                for i in 0..4 {
+                    acc += r_mat[i][mu] * gf[i];
+                }
+                g_lab[mu] = acc;
             }
-            s_lab_all.push(s_lab_v);
-            mk_all.push(mk_v);
-            dfk_all.push(dfk_v);
-            dg_all.push(dg_v);
+            let mut h_lab = [[0.0_f64; 4]; 4];
+            for mu in 0..4 {
+                for nu in 0..4 {
+                    let mut acc = 0.0;
+                    for i in 0..4 {
+                        for j in 0..4 {
+                            acc += r_mat[i][mu] * r_mat[j][nu] * hf[i][j];
+                        }
+                    }
+                    h_lab[mu][nu] = acc;
+                }
+            }
+            // Rotate 3rd tensor in 3 sequential contractions: O(4^4) instead of O(4^6)
+            let mut tmp1 = [[[0.0_f64; 4]; 4]; 4];
+            for a in 0..4 {
+                for j in 0..4 {
+                    for l in 0..4 {
+                        let mut acc = 0.0;
+                        for i in 0..4 {
+                            acc += r_mat[i][a] * tf[i][j][l];
+                        }
+                        tmp1[a][j][l] = acc;
+                    }
+                }
+            }
+            let mut tmp2 = [[[0.0_f64; 4]; 4]; 4];
+            for a in 0..4 {
+                for mu in 0..4 {
+                    for l in 0..4 {
+                        let mut acc = 0.0;
+                        for j in 0..4 {
+                            acc += r_mat[j][mu] * tmp1[a][j][l];
+                        }
+                        tmp2[a][mu][l] = acc;
+                    }
+                }
+            }
+            let mut t_lab = [[[0.0_f64; 4]; 4]; 4];
+            for a in 0..4 {
+                for mu in 0..4 {
+                    for nu in 0..4 {
+                        let mut acc = 0.0;
+                        for l in 0..4 {
+                            acc += r_mat[l][nu] * tmp2[a][mu][l];
+                        }
+                        t_lab[a][mu][nu] = acc;
+                    }
+                }
+            }
+
+            let mut sl = [0.0_f64; 4];
+            let mut m_g = [0.0_f64; 4];
+            let mut m_h = [[0.0_f64; 4]; 4];
+            let mut s_g = [[0.0_f64; 4]; 4];
+            let mut s_h = [[[0.0_f64; 4]; 4]; 4];
+            for a in 0..4 {
+                sl[a] = 0.5 * g_lab[a];
+                m_g[a] = 0.5 * r_w * g_lab[a];
+                for mu in 0..4 {
+                    m_h[a][mu] = 0.5 * r_w * h_lab[a][mu];
+                    s_g[a][mu] = 0.5 * h_lab[a][mu];
+                    for nu in 0..4 {
+                        s_h[a][mu][nu] = 0.5 * t_lab[a][mu][nu];
+                    }
+                }
+            }
+            let mk = m0 + 0.5 * r_w * lap;
+            let dfk = sl[0] * sl[0] + sl[1] * sl[1] + sl[2] * sl[2] + sl[3] * sl[3] + mk * mk;
+            let dg = 1.0 / (lap + m_ph * m_ph);
+            let dg_sq = dg * dg;
+            let dg_g = [
+                -dg_sq * g_lab[0],
+                -dg_sq * g_lab[1],
+                -dg_sq * g_lab[2],
+                -dg_sq * g_lab[3],
+            ];
+
+            let mut df_g = [0.0_f64; 4];
+            for mu in 0..4 {
+                let mut acc = mk * m_g[mu];
+                for a in 0..4 {
+                    acc += sl[a] * s_g[a][mu];
+                }
+                df_g[mu] = 2.0 * acc;
+            }
+            let mut df_h = [[0.0_f64; 4]; 4];
+            for mu in 0..4 {
+                for nu in 0..4 {
+                    let mut acc = m_g[mu] * m_g[nu] + mk * m_h[mu][nu];
+                    for a in 0..4 {
+                        acc += s_g[a][mu] * s_g[a][nu] + sl[a] * s_h[a][mu][nu];
+                    }
+                    df_h[mu][nu] = 2.0 * acc;
+                }
+            }
+
+            s_lab_v.push(sl);
+            mk_v.push(mk);
+            dfk_v.push(dfk);
+            dg_grad_v.push(dg_g);
+            m_grad_v.push(m_g);
+            m_hess_v.push(m_h);
+            s_grad_v.push(s_g);
+            s_hess_v.push(s_h);
+            df_grad_v.push(df_g);
+            df_hess_v.push(df_h);
         }
         caches.push(FrameBzCache {
-            s_lab: s_lab_all,
-            mk: mk_all,
-            dfk: dfk_all,
-            dg: dg_all,
+            s_lab: s_lab_v,
+            mk: mk_v,
+            dfk: dfk_v,
+            dg_grad: dg_grad_v,
+            m_grad: m_grad_v,
+            m_hess: m_hess_v,
+            s_grad: s_grad_v,
+            s_hess: s_hess_v,
+            df_grad: df_grad_v,
+            df_hess: df_hess_v,
         });
     }
     caches
 }
 
-/// Evaluate exact 1-loop cross-dock mixed-frame kinetic tensor C^{(a, b)} on the W(F_4)-invariant
-/// D_4 / (L D_4) BZ, where fermion line uses frame `a` (dock x) and boson/loop-shifted line uses
-/// frame `b` (neighbor dock y), including full 4x4 Hessian zb[mu][nu] in lab coordinates.
+/// Evaluate exact analytic 1-loop cross-dock mixed-frame kinetic tensor C^{(a, b)} on the exact
+/// W(F_4)-invariant D_4 / (L D_4) BZ, where fermion line uses frame `a` (dock x) and boson/shifted
+/// line uses frame `b` (neighbor dock y). Zero finite-difference error.
 fn eval_mixed_frame_pair_tensor(
     caches: &[FrameBzCache],
     a: usize,
     b: usize,
-    eps: f64,
 ) -> [[f64; 4]; 4] {
     let ca = &caches[a];
     let cb = &caches[b];
-    let n_pts = ca.dfk[0].len();
+    let n_pts = ca.dfk.len();
     let inv_n = 1.0 / (n_pts as f64);
 
-    let eval_pi_at_shift = |sh_idx: usize| -> f64 {
-        let mut pi_val = 0.0_f64;
-        let sa0 = &ca.s_lab[0];
-        let mka0 = &ca.mk[0];
-        let dfka0 = &ca.dfk[0];
-        let sb_p = &cb.s_lab[sh_idx];
-        let mkb_p = &cb.mk[sh_idx];
-        let dfkb_p = &cb.dfk[sh_idx];
-        for i in 0..n_pts {
-            let sk = sa0[i];
-            let skp = sb_p[i];
-            let dot_s = sk[0] * skp[0] + sk[1] * skp[1] + sk[2] * skp[2] + sk[3] * skp[3];
-            pi_val += (4.0 * (mka0[i] * mkb_p[i] - dot_s)) / (dfka0[i] * dfkb_p[i]);
-        }
-        pi_val * inv_n
-    };
-
-    let eval_sig_at_shift = |sh_idx: usize| -> [f64; 4] {
-        let mut sig = [0.0_f64; 4];
-        let sa0 = &ca.s_lab[0];
-        let dfka0 = &ca.dfk[0];
-        let dgb_p = &cb.dg[sh_idx];
-        for i in 0..n_pts {
-            let sk = sa0[i];
-            let fac = (2.0 * dgb_p[i]) / dfka0[i];
-            sig[0] += fac * sk[0];
-            sig[1] += fac * sk[1];
-            sig[2] += fac * sk[2];
-            sig[3] += fac * sk[3];
-        }
-        [
-            sig[0] * inv_n,
-            sig[1] * inv_n,
-            sig[2] * inv_n,
-            sig[3] * inv_n,
-        ]
-    };
-
-    let pi0 = eval_pi_at_shift(0);
     let mut zf = [[0.0_f64; 4]; 4];
     let mut zb = [[0.0_f64; 4]; 4];
-    for mu in 0..4 {
-        let sp = eval_sig_at_shift(1 + mu);
-        let sm = eval_sig_at_shift(5 + mu);
+
+    for i in 0..n_pts {
+        let sa = ca.s_lab[i];
+        let ma = ca.mk[i];
+        let dfa = ca.dfk[i];
+        let inv_dfa = 1.0 / dfa;
+
+        // zf[nu][mu] = -d/dp_mu [ (2 / dfa) * sa[nu] * dgb(k+p) ] = -(2 / dfa) * sa[nu] * dg_grad_b[mu]
+        let dg_g = cb.dg_grad[i];
         for nu in 0..4 {
-            zf[nu][mu] = (sm[nu] - sp[nu]) / (2.0 * eps);
+            let pref = -2.0 * sa[nu] * inv_dfa;
+            for mu in 0..4 {
+                zf[nu][mu] += pref * dg_g[mu];
+            }
         }
-        let pip = eval_pi_at_shift(1 + mu);
-        let pim = eval_pi_at_shift(5 + mu);
-        zb[mu][mu] = (pip + pim - 2.0 * pi0) / (eps * eps);
+
+        // zb[mu][nu] = d^2/dp_mu dp_nu [ (4 / dfa) * N(p) / D(p) ]
+        // where N(p) = ma * mb(k+p) - sa . sb(k+p), D(p) = dfb(k+p)
+        let sb = cb.s_lab[i];
+        let mb = cb.mk[i];
+        let d = cb.dfk[i];
+        let inv_d = 1.0 / d;
+        let inv_d2 = inv_d * inv_d;
+        let inv_d3 = inv_d2 * inv_d;
+
+        let n_val = ma * mb - (sa[0] * sb[0] + sa[1] * sb[1] + sa[2] * sb[2] + sa[3] * sb[3]);
+        let m_gb = cb.m_grad[i];
+        let m_hb = cb.m_hess[i];
+        let s_gb = cb.s_grad[i];
+        let s_hb = cb.s_hess[i];
+        let d_g = cb.df_grad[i];
+        let d_h = cb.df_hess[i];
+
+        let mut n_g = [0.0_f64; 4];
+        for mu in 0..4 {
+            n_g[mu] = ma * m_gb[mu]
+                - (sa[0] * s_gb[0][mu]
+                    + sa[1] * s_gb[1][mu]
+                    + sa[2] * s_gb[2][mu]
+                    + sa[3] * s_gb[3][mu]);
+        }
+
+        let pref4 = 4.0 * inv_dfa;
+        for mu in 0..4 {
+            for nu in mu..4 {
+                let n_h = ma * m_hb[mu][nu]
+                    - (sa[0] * s_hb[0][mu][nu]
+                        + sa[1] * s_hb[1][mu][nu]
+                        + sa[2] * s_hb[2][mu][nu]
+                        + sa[3] * s_hb[3][mu][nu]);
+                let q_mn = n_h * inv_d
+                    - (n_g[mu] * d_g[nu] + n_g[nu] * d_g[mu] + n_val * d_h[mu][nu]) * inv_d2
+                    + (2.0 * n_val * d_g[mu] * d_g[nu]) * inv_d3;
+                let contrib = pref4 * q_mn;
+                zb[mu][nu] += contrib;
+                if mu != nu {
+                    zb[nu][mu] += contrib;
+                }
+            }
+        }
     }
-    for (p_idx, &(mu, nu)) in OFFDIAG_PAIRS.iter().enumerate() {
-        let base = 9 + 4 * p_idx;
-        let pp = eval_pi_at_shift(base);
-        let pm = eval_pi_at_shift(base + 1);
-        let mp = eval_pi_at_shift(base + 2);
-        let mm = eval_pi_at_shift(base + 3);
-        let h_mn = (pp - pm - mp + mm) / (4.0 * eps * eps);
-        zb[mu][nu] = h_mn;
-        zb[nu][mu] = h_mn;
-    }
+
     let mut c_mat = [[0.0_f64; 4]; 4];
     for mu in 0..4 {
         for nu in 0..4 {
-            c_mat[mu][nu] = 0.5 * (zf[mu][nu] + zf[nu][mu]) - 0.5 * zb[mu][nu];
+            let zf_sym = 0.5 * (zf[mu][nu] + zf[nu][mu]) * inv_n;
+            let zb_val = zb[mu][nu] * inv_n;
+            c_mat[mu][nu] = zf_sym - 0.5 * zb_val;
         }
     }
     c_mat
@@ -1313,6 +1468,7 @@ struct DriftDetuningRow {
 struct PatchRadiativeReport {
     torus_l: usize,
     n_docks: usize,
+    degree_exact: usize,
     n_bonds: usize,
     max_dock_epoch_frob_sq: f64,
     patch_epoch_dc_over_g2: f64,
@@ -1344,6 +1500,10 @@ fn run_patch_radiative_audit(
     m_ph: f64,
 ) -> PatchRadiativeReport {
     let torus = build_d4_torus(l_size);
+    let degree_exact = torus.neighbors[0].len();
+    for nb in &torus.neighbors {
+        assert_eq!(nb.len(), degree_exact);
+    }
     let mut rng = SplitMix64::new(0x51A7_0000_u64 + (l_size as u64) * 9973);
     let offsets: Vec<usize> = (0..torus.n_docks).map(|_| rng.next_usize(12)).collect();
 
@@ -1400,12 +1560,11 @@ fn run_patch_radiative_audit(
     };
 
     // 3. Exact 144-pair cross-dock 2-vertex mixed-frame 1-loop integral on D_4 / (L D_4) BZ
-    let eps = 5e-3;
-    let caches = precompute_frame_bz_caches(l_size, m0, m_ph, eps);
+    let caches = precompute_frame_bz_caches(l_size, m0, m_ph);
     let mut c_pair = [[[[0.0_f64; 4]; 4]; 12]; 12];
     for a in 0..12 {
         for b in 0..12 {
-            c_pair[a][b] = eval_mixed_frame_pair_tensor(&caches, a, b, eps);
+            c_pair[a][b] = eval_mixed_frame_pair_tensor(&caches, a, b);
         }
     }
     // Check single-frame diagonal symmetry across all 12 frames
@@ -1468,6 +1627,7 @@ fn run_patch_radiative_audit(
     PatchRadiativeReport {
         torus_l: l_size,
         n_docks: torus.n_docks,
+        degree_exact,
         n_bonds: torus.bonds.len(),
         max_dock_epoch_frob_sq: max_dock_frob_sq,
         patch_epoch_dc_over_g2: patch_epoch_dc,
@@ -1490,11 +1650,11 @@ fn main() {
 
     let n_seeds_sched = match cli.mode {
         RunMode::Smoke => 64usize,
-        RunMode::Full => 256usize,
+        RunMode::Full => 512usize,
     };
     let n_seeds_dwell = match cli.mode {
         RunMode::Smoke => 64usize,
-        RunMode::Full => 256usize,
+        RunMode::Full => 512usize,
     };
 
     let m0 = 0.45;
@@ -1789,8 +1949,8 @@ fn main() {
         });
     }
 
-    // Continuous drift detuning delta_omega in {0.0, 1e-4, 1e-3, 1e-2}
-    let drifts = [0.0_f64, 1e-4, 1e-3, 1e-2];
+    // Continuous drift detuning delta_omega in {0.0, 1.37e-4, 1.37e-3, 1.37e-2}
+    let drifts = [0.0_f64, 1.37e-4, 1.37e-3, 1.37e-2];
     let mut drift_rows = Vec::with_capacity(drifts.len());
     for &dw in &drifts {
         let eval_drift_t = |t_h: usize| -> (f64, f64) {
@@ -2048,6 +2208,7 @@ fn main() {
         s.push_str(&format!("    \"{}\": {{\n", key));
         s.push_str(&format!("      \"torus_l\": {},\n", p.torus_l));
         s.push_str(&format!("      \"n_docks\": {},\n", p.n_docks));
+        s.push_str(&format!("      \"degree_exact\": {},\n", p.degree_exact));
         s.push_str(&format!("      \"n_bonds\": {},\n", p.n_bonds));
         s.push_str(&format!("      \"max_dock_epoch_frob_sq\": {},\n", fmt_f64(p.max_dock_epoch_frob_sq)));
         s.push_str(&format!("      \"patch_epoch_dc_over_g2\": {},\n", fmt_f64(p.patch_epoch_dc_over_g2)));
@@ -2233,17 +2394,17 @@ mod tests {
         let l = 4usize;
         let ks = build_d4_bz_momenta(l);
         assert_eq!(ks.len(), l * l * l * l);
-        let caches = precompute_frame_bz_caches(l, 0.45, 0.35, 5e-3);
-        let c0 = eval_mixed_frame_pair_tensor(&caches, 0, 0, 5e-3);
+        let caches = precompute_frame_bz_caches(l, 0.45, 0.35);
+        let c0 = eval_mixed_frame_pair_tensor(&caches, 0, 0);
         let (sp0, _) = traceless_sym4_spread_and_frob(&c0);
         for f in 1..12 {
-            let cf = eval_mixed_frame_pair_tensor(&caches, f, f, 5e-3);
+            let cf = eval_mixed_frame_pair_tensor(&caches, f, f);
             let (spf, _) = traceless_sym4_spread_and_frob(&cf);
-            assert!((spf - sp0).abs() < 1e-9, "frame {f} symmetry err={}", (spf - sp0).abs());
+            assert!((spf - sp0).abs() < 1e-13, "frame {f} symmetry err={}", (spf - sp0).abs());
         }
         let mut avg = [[0.0_f64; 4]; 4];
         for f in 0..12 {
-            let cf = eval_mixed_frame_pair_tensor(&caches, f, f, 5e-3);
+            let cf = eval_mixed_frame_pair_tensor(&caches, f, f);
             for mu in 0..4 {
                 for nu in 0..4 {
                     avg[mu][nu] += cf[mu][nu] / 12.0;
@@ -2251,7 +2412,7 @@ mod tests {
             }
         }
         let (avg_sp, _) = traceless_sym4_spread_and_frob(&avg);
-        assert!(avg_sp < 1e-9, "12-frame D4 BZ epoch average spread={avg_sp}");
+        assert!(avg_sp < 1e-13, "12-frame D4 BZ epoch average spread={avg_sp}");
     }
 
     #[test]
