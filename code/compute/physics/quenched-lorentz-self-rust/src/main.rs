@@ -575,12 +575,136 @@ fn apply_triality_t(tri: usize, p: [f64; 4]) -> [f64; 4] {
 
 #[derive(Clone, Copy, Debug)]
 struct FrameOneLoopTensor {
-    zf: [f64; 4],
-    zb: [f64; 4],
-    zf_diag: [f64; 2],
-    zb_diag: [f64; 2],
     delta_c_over_g2: f64,
-    z_mat: [[f64; 4]; 4], // full 4x4 kinetic dressing tensor in lab coordinates
+    z_mat: [[f64; 4]; 4],
+    c_mat: [[f64; 4]; 4],
+}
+
+/// Exact 4x4 real symmetric Jacobi diagonalization returning sorted eigenvalues (ascending).
+fn jacobi_sym_4(mut m: [[f64; 4]; 4]) -> [f64; 4] {
+    for _sweep in 0..64 {
+        let mut max_off = 0.0_f64;
+        let mut p = 0usize;
+        let mut q = 1usize;
+        for i in 0..4 {
+            for j in (i + 1)..4 {
+                let mag = m[i][j].abs();
+                if mag > max_off {
+                    max_off = mag;
+                    p = i;
+                    q = j;
+                }
+            }
+        }
+        if max_off < 1e-15 {
+            break;
+        }
+        let mpq = m[p][q];
+        let diff = m[q][q] - m[p][p];
+        let tau = diff / (2.0 * mpq);
+        let t = if tau >= 0.0 {
+            1.0 / (tau + (1.0 + tau * tau).sqrt())
+        } else {
+            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
+        };
+        let c = 1.0 / (1.0 + t * t).sqrt();
+        let s = t * c;
+
+        let mut next = m;
+        for r in 0..4 {
+            if r != p && r != q {
+                let mrp = m[r][p];
+                let mrq = m[r][q];
+                let nrp = c * mrp - s * mrq;
+                let nrq = s * mrp + c * mrq;
+                next[r][p] = nrp;
+                next[p][r] = nrp;
+                next[r][q] = nrq;
+                next[q][r] = nrq;
+            }
+        }
+        next[p][p] = m[p][p] - t * mpq;
+        next[q][q] = m[q][q] + t * mpq;
+        next[p][q] = 0.0;
+        next[q][p] = 0.0;
+        m = next;
+    }
+    let mut evals = [m[0][0], m[1][1], m[2][2], m[3][3]];
+    evals.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    evals
+}
+
+fn frame_slicing_unit_vec(frame_idx: usize) -> [f64; 4] {
+    let tri = frame_idx / 4;
+    let axis = frame_idx % 4;
+    let mut e = [0.0; 4];
+    e[axis] = 1.0;
+    apply_triality_t(tri, e)
+}
+
+fn eval_tensor_t_frob_sq(weights: &[f64; 12]) -> f64 {
+    let mut t_mat = [[0.0_f64; 4]; 4];
+    let mut w_sum = 0.0_f64;
+    for f in 0..12 {
+        let w = weights[f];
+        w_sum += w;
+        let u = frame_slicing_unit_vec(f);
+        for mu in 0..4 {
+            for nu in 0..4 {
+                t_mat[mu][nu] += w * u[mu] * u[nu];
+            }
+        }
+    }
+    let iso = 0.25 * w_sum;
+    let mut frob_sq = 0.0_f64;
+    for mu in 0..4 {
+        for nu in 0..4 {
+            let v = t_mat[mu][nu] - if mu == nu { iso } else { 0.0 };
+            frob_sq += v * v;
+        }
+    }
+    frob_sq
+}
+
+fn triality_matrix(tri: usize) -> [[f64; 4]; 4] {
+    let mut r = [[0.0_f64; 4]; 4];
+    for col in 0..4 {
+        let mut e = [0.0; 4];
+        e[col] = 1.0;
+        let out = apply_triality(tri, e);
+        for row in 0..4 {
+            r[row][col] = out[row];
+        }
+    }
+    r
+}
+
+fn rotate_mat4_by_triality(tri: usize, m: [[f64; 4]; 4]) -> [[f64; 4]; 4] {
+    if tri == 0 {
+        return m;
+    }
+    let r = triality_matrix(tri);
+    let mut mr = [[0.0_f64; 4]; 4];
+    for i in 0..4 {
+        for j in 0..4 {
+            let mut s = 0.0;
+            for k in 0..4 {
+                s += m[i][k] * r[k][j];
+            }
+            mr[i][j] = s;
+        }
+    }
+    let mut out = [[0.0_f64; 4]; 4];
+    for i in 0..4 {
+        for j in 0..4 {
+            let mut s = 0.0;
+            for k in 0..4 {
+                s += r[k][i] * mr[k][j];
+            }
+            out[i][j] = s;
+        }
+    }
+    out
 }
 
 fn eval_one_loop_frame(tri: usize, axis: usize, l_size: usize, m0: f64, m_ph: f64) -> FrameOneLoopTensor {
@@ -588,8 +712,7 @@ fn eval_one_loop_frame(tri: usize, axis: usize, l_size: usize, m0: f64, m_ph: f6
     let r_w = 1.0;
     let eps = 5e-3;
 
-    let eval_at = |p_lab: [f64; 4]| -> ([f64; 4], f64) {
-        let pf = apply_triality(tri, p_lab);
+    let eval_frame_at = |pf: [f64; 4]| -> ([f64; 4], f64) {
         let mut sig_f = [0.0; 4];
         let mut pi_val = 0.0;
         let step = TWO_PI / (l_size as f64);
@@ -629,59 +752,47 @@ fn eval_one_loop_frame(tri: usize, axis: usize, l_size: usize, m0: f64, m_ph: f6
             }
         }
         let inv_n = 1.0 / n_vol;
-        let sig_lab = apply_triality_t(
-            tri,
+        (
             [
                 sig_f[0] * inv_n,
                 sig_f[1] * inv_n,
                 sig_f[2] * inv_n,
                 sig_f[3] * inv_n,
             ],
-        );
-        (sig_lab, pi_val * inv_n)
+            pi_val * inv_n,
+        )
     };
 
-    let (_, pi0) = eval_at([0.0; 4]);
-    let mut zf = [0.0; 4];
-    let mut zb = [0.0; 4];
-    let mut z_mat = [[0.0; 4]; 4];
+    let (_, pi0) = eval_frame_at([0.0; 4]);
+    let mut zf_frame = [[0.0; 4]; 4];
+    let mut zb_frame = [[0.0; 4]; 4];
     for mu in 0..4 {
         let mut pp = [0.0; 4];
         let mut pm = [0.0; 4];
         pp[mu] = eps;
         pm[mu] = -eps;
-        let (sp, pip) = eval_at(pp);
-        let (sm, pim) = eval_at(pm);
+        let (sp, pip) = eval_frame_at(pp);
+        let (sm, pim) = eval_frame_at(pm);
         for nu in 0..4 {
-            z_mat[nu][mu] = (sm[nu] - sp[nu]) / (2.0 * eps);
+            zf_frame[nu][mu] = (sm[nu] - sp[nu]) / (2.0 * eps);
         }
-        zf[mu] = z_mat[mu][mu];
-        zb[mu] = (pip + pim - 2.0 * pi0) / (eps * eps);
+        zb_frame[mu][mu] = (pip + pim - 2.0 * pi0) / (eps * eps);
     }
 
-    let diag_dirs = [[0.5, 0.5, 0.5, 0.5], [0.5, -0.5, 0.5, -0.5]];
-    let mut zf_diag = [0.0; 2];
-    let mut zb_diag = [0.0; 2];
-    for d in 0..2 {
-        let dir = diag_dirs[d];
-        let pp = [eps * dir[0], eps * dir[1], eps * dir[2], eps * dir[3]];
-        let pm = [-eps * dir[0], -eps * dir[1], -eps * dir[2], -eps * dir[3]];
-        let (sp, pip) = eval_at(pp);
-        let (sm, pim) = eval_at(pm);
-        let dp = sp[0] * dir[0] + sp[1] * dir[1] + sp[2] * dir[2] + sp[3] * dir[3];
-        let dm = sm[0] * dir[0] + sm[1] * dir[1] + sm[2] * dir[2] + sm[3] * dir[3];
-        zf_diag[d] = (dm - dp) / (2.0 * eps);
-        zb_diag[d] = (pip + pim - 2.0 * pi0) / (eps * eps);
+    let z_mat = rotate_mat4_by_triality(tri, zf_frame);
+    let zb_mat = rotate_mat4_by_triality(tri, zb_frame);
+    let mut c_mat = [[0.0; 4]; 4];
+    for mu in 0..4 {
+        for nu in 0..4 {
+            c_mat[mu][nu] = 0.5 * (z_mat[mu][nu] + z_mat[nu][mu]) - 0.5 * zb_mat[mu][nu];
+        }
     }
-
-    let delta_c_over_g2 = zf[1] - zf[0] - 0.5 * (zb[1] - zb[0]);
+    let evals = jacobi_sym_4(c_mat);
+    let delta_c_over_g2 = evals[3] - evals[0];
     FrameOneLoopTensor {
-        zf,
-        zb,
-        zf_diag,
-        zb_diag,
         delta_c_over_g2,
         z_mat,
+        c_mat,
     }
 }
 
@@ -748,33 +859,33 @@ fn frame_hamiltonian_and_unitary(
     (h, u)
 }
 
+/// Exact 4x4 traceless symmetric kinetic tensor eigenvalue spread and Frobenius norm:
+/// C_{mu nu}(w) = sum_{f=0}^{11} w_f C^{(f)}_{mu nu}, returning
+/// (lambda_max(C) - lambda_min(C), ||C - (Tr C / 4) I_4||_F, ||T(w) - (1/4) I_4||_F).
 fn eval_weighted_dim4(tensors: &[FrameOneLoopTensor; 12], weights: &[f64; 12]) -> (f64, f64, f64) {
-    let mut zf = [0.0; 4];
-    let mut zb = [0.0; 4];
-    let mut zfd = [0.0; 2];
-    let mut zbd = [0.0; 2];
+    let mut c_sum = [[0.0_f64; 4]; 4];
     for f in 0..12 {
         let w = weights[f];
         for mu in 0..4 {
-            zf[mu] += w * tensors[f].zf[mu];
-            zb[mu] += w * tensors[f].zb[mu];
-        }
-        for d in 0..2 {
-            zfd[d] += w * tensors[f].zf_diag[d];
-            zbd[d] += w * tensors[f].zb_diag[d];
-        }
-    }
-    let mut max_ax: f64 = 0.0;
-    for mu in 0..4 {
-        for nu in (mu + 1)..4 {
-            let dc = (zf[nu] - zf[mu] - 0.5 * (zb[nu] - zb[mu])).abs();
-            if dc > max_ax {
-                max_ax = dc;
+            for nu in 0..4 {
+                c_sum[mu][nu] += w * tensors[f].c_mat[mu][nu];
             }
         }
     }
-    let diag = (zfd[1] - zfd[0] - 0.5 * (zbd[1] - zbd[0])).abs();
-    (max_ax, diag, max_ax.max(diag))
+    let tr4 = 0.25 * (c_sum[0][0] + c_sum[1][1] + c_sum[2][2] + c_sum[3][3]);
+    let mut c_tl = [[0.0_f64; 4]; 4];
+    let mut frob_sq = 0.0_f64;
+    for mu in 0..4 {
+        for nu in 0..4 {
+            let v = 0.5 * (c_sum[mu][nu] + c_sum[nu][mu]) - if mu == nu { tr4 } else { 0.0 };
+            c_tl[mu][nu] = v;
+            frob_sq += v * v;
+        }
+    }
+    let evals = jacobi_sym_4(c_tl);
+    let eig_spread = evals[3] - evals[0];
+    let t_frob = eval_tensor_t_frob_sq(weights).sqrt();
+    (eig_spread, frob_sq.sqrt(), t_frob)
 }
 
 /// Evaluate exact Floquet dispersion & commutator defect on a single quenched schedule of frames.
@@ -964,18 +1075,23 @@ struct Part1Result {
     fixed_oh_dc_over_g2: f64,
     fixed_oh_dc_alpha: f64,
     fixed_oh_crab_sync_ratio: f64,
+    single_frame_spread_max_err: f64,
     annealed_12_dc_over_g2: f64,
     crab_dw_limit_strict: f64,
     crab_dw_limit_sync: f64,
-    rr_a_grid: Vec<(f64, f64, f64, f64)>, // (a, spin_split, h_comm_norm, ax_aniso)
+    analytic_n_crab_sync_frob: f64,
+    analytic_n_crab_strict_frob: f64,
+    aperiodic_floquet_window_n: usize,
+    random_n_seeds: usize,
+    rr_a_grid: Vec<(f64, f64, f64, f64)>, // (a, spin_split, h_comm_norm, max_aniso)
     rr_spin_slope: f64,
     rr_comm_slope: f64,
-    pal_massive_a_grid: Vec<(f64, f64, f64, f64)>, // (a, spin_split, h_comm_norm, ax_aniso)
+    pal_massive_a_grid: Vec<(f64, f64, f64, f64)>, // (a, spin_split, h_comm_norm, max_aniso)
     pal_massive_comm_slope: f64,
     pal_massive_max_spin_split: f64,
     pal_massless_a_grid: Vec<(f64, f64, f64, f64)>,
     pal_massless_comm_slope: f64,
-    yoshida_a_grid: Vec<(f64, f64, f64)>, // (a, h_comm_norm, ax_aniso)
+    yoshida_a_grid: Vec<(f64, f64, f64, f64)>, // (a, h_comm_norm, axial_aniso, max_speed_aniso)
     yoshida_comm_slope: f64,
     aperiodic_rows: Vec<(String, usize, f64, f64, f64)>, // (name, N, max_dw, dim4_dc_g2, comm_norm)
     random_rows: Vec<(usize, f64, f64, f64, f64, f64)>,  // (N, mean_dw, std_dw, mean_dc_g2, std_dc_g2, max_dc_g2)
@@ -995,12 +1111,9 @@ fn run_part1_quenched_lorentz(mode: RunMode) -> Part1Result {
     let g2_alpha = 4.0 * PI * ALPHA_QED;
 
     let mut tensors = [FrameOneLoopTensor {
-        zf: [0.0; 4],
-        zb: [0.0; 4],
-        zf_diag: [0.0; 2],
-        zb_diag: [0.0; 2],
         delta_c_over_g2: 0.0,
         z_mat: [[0.0; 4]; 4],
+        c_mat: [[0.0; 4]; 4],
     }; 12];
     for tri in 0..3 {
         for ax in 0..4 {
@@ -1012,11 +1125,26 @@ fn run_part1_quenched_lorentz(mode: RunMode) -> Part1Result {
     let fixed_oh_dc_alpha = g2_alpha * fixed_oh_dc_over_g2;
     let fixed_oh_crab_sync_ratio = fixed_oh_dc_alpha / CRAB_LIMIT_SYNC;
 
-    let w_unif = [1.0 / 12.0; 12];
-    let (_, _, annealed_12_dc_over_g2) = eval_weighted_dim4(&tensors, &w_unif);
+    let mut single_frame_spread_max_err = 0.0_f64;
+    for f in 0..12 {
+        let mut wf = [0.0; 12];
+        wf[f] = 1.0;
+        let (sp, _, _) = eval_weighted_dim4(&tensors, &wf);
+        let err = (sp - fixed_oh_dc_over_g2).abs();
+        if err > single_frame_spread_max_err {
+            single_frame_spread_max_err = err;
+        }
+    }
 
-    let crab_dw_limit_strict = CRAB_LIMIT_STRICT / ((4.0 / 3.0) * fixed_oh_dc_alpha);
-    let crab_dw_limit_sync = CRAB_LIMIT_SYNC / ((4.0 / 3.0) * fixed_oh_dc_alpha);
+    let w_unif = [1.0 / 12.0; 12];
+    let (annealed_12_dc_over_g2, _, _) = eval_weighted_dim4(&tensors, &w_unif);
+
+    // Exact 12-frame tensor eigenvalue-spread ceiling & Frobenius RMS horizon lower bounds:
+    // lambda_max(T) - lambda_min(T) <= eps / fixed_oh_dc_alpha, and E[||T - I/4||_F^2] = 3/(4N)
+    let crab_dw_limit_strict = CRAB_LIMIT_STRICT / fixed_oh_dc_alpha;
+    let crab_dw_limit_sync = CRAB_LIMIT_SYNC / fixed_oh_dc_alpha;
+    let analytic_n_crab_sync_frob = 0.75 * (fixed_oh_dc_alpha / CRAB_LIMIT_SYNC).powi(2);
+    let analytic_n_crab_strict_frob = 0.75 * (fixed_oh_dc_alpha / CRAB_LIMIT_STRICT).powi(2);
 
     let gammas = build_dirac_gammas();
     let p_probe = 0.12;
@@ -1099,13 +1227,18 @@ fn run_part1_quenched_lorentz(mode: RunMode) -> Part1Result {
             &yosh_seq, &yosh_w, a, p_probe, g2_alpha, m0, &tensors, &gammas,
         );
         max_floquet_rec_err = max_floquet_rec_err.max(rep.max_floquet_rec_err);
-        yoshida_a_grid.push((a, rep.h_eff_commutator_norm, rep.axial_speed_aniso));
+        let max_aniso = rep
+            .axial_speed_aniso
+            .max(rep.diag_speed_aniso)
+            .max(rep.face_speed_aniso);
+        yoshida_a_grid.push((a, rep.h_eff_commutator_norm, rep.axial_speed_aniso, max_aniso));
     }
     let yoshida_comm_slope = (yoshida_a_grid[0].1 / yoshida_a_grid[1].1).ln() / 2.0_f64.ln();
 
     // (b) Aperiodic low-discrepancy schedules (balanced multiples + non-multiple N=1000)
     let mut aperiodic_rows = Vec::new();
     let a_aper = 0.02;
+    let aperiodic_floquet_window_n = 96usize;
     for &(name, builder) in &[
         ("thue_morse_12", schedule_thue_morse_12 as fn(usize) -> Vec<usize>),
         ("sturmian_golden_12", schedule_sturmian_12 as fn(usize) -> Vec<usize>),
@@ -1114,9 +1247,9 @@ fn run_part1_quenched_lorentz(mode: RunMode) -> Part1Result {
         for &n in &[192usize, 1000usize, 3072usize] {
             let seq = builder(n);
             let (w, max_dw) = schedule_weights(&seq);
-            let (_, _, dim4_dc_g2) = eval_weighted_dim4(&tensors, &w);
+            let (dim4_dc_g2, _, _) = eval_weighted_dim4(&tensors, &w);
             // Measure live Floquet commutator norm on first 96-step window (keep T * ||H|| < pi)
-            let win_n = n.min(96);
+            let win_n = n.min(aperiodic_floquet_window_n);
             let sub_seq = &seq[..win_n];
             let sub_w = vec![1.0; win_n];
             let rep = eval_quenched_schedule_floquet(
@@ -1135,8 +1268,8 @@ fn run_part1_quenched_lorentz(mode: RunMode) -> Part1Result {
 
     // (c) Local event-driven / deterministic SplitMix64-seeded asynchronous quenched trajectories
     let n_seeds = match mode {
-        RunMode::Smoke => 16,
-        RunMode::Full => 32,
+        RunMode::Smoke => 24,
+        RunMode::Full => 64,
     };
     let n_grid = [120usize, 480, 1920, 7680];
     let mut random_rows = Vec::new();
@@ -1155,7 +1288,7 @@ fn run_part1_quenched_lorentz(mode: RunMode) -> Part1Result {
                 w[f] = (counts[f] as f64) / (n_ticks as f64);
                 max_dw = max_dw.max((w[f] - 1.0 / 12.0).abs());
             }
-            let (_, _, dc_g2) = eval_weighted_dim4(&tensors, &w);
+            let (dc_g2, _, _) = eval_weighted_dim4(&tensors, &w);
             dws.push(max_dw);
             dcs.push(dc_g2);
         }
@@ -1185,9 +1318,14 @@ fn run_part1_quenched_lorentz(mode: RunMode) -> Part1Result {
         fixed_oh_dc_over_g2,
         fixed_oh_dc_alpha,
         fixed_oh_crab_sync_ratio,
+        single_frame_spread_max_err,
         annealed_12_dc_over_g2,
         crab_dw_limit_strict,
         crab_dw_limit_sync,
+        analytic_n_crab_sync_frob,
+        analytic_n_crab_strict_frob,
+        aperiodic_floquet_window_n,
+        random_n_seeds: n_seeds,
         rr_a_grid,
         rr_spin_slope,
         rr_comm_slope,
@@ -2821,11 +2959,16 @@ fn build_su3_subgroups() -> Vec<(&'static str, Vec<Mat3>, bool)> {
         }
     }
 
+    // Exact membership in SU(3, Z[zeta_9][1/6]):
+    //   1/(i sqrt(3)) = (omega^2 - omega)/3 in Z[omega][1/3] subset Z[zeta_9][1/6],
+    //   u_hess = diag(zeta_9^2, zeta_9^2, zeta_9^5) in SU(3, Z[zeta_9]).
+    // Therefore Delta(27), Sigma(108), Sigma(216), and Sigma(648) ALL lie in SU(3, Z[zeta_9][1/6]),
+    // whereas Sigma(1080) = 3.A_6 requires sqrt(5) outside Q(zeta_9).
     vec![
         ("Delta(27)", delta27, true),
-        ("Sigma(108)", sigma108, false),
-        ("Sigma(216)", sigma216, false),
-        ("Sigma(648)", sigma648, false),
+        ("Sigma(108)", sigma108, true),
+        ("Sigma(216)", sigma216, true),
+        ("Sigma(648)", sigma648, true),
         ("Sigma(1080)", sigma1080, false),
     ]
 }
@@ -3363,6 +3506,8 @@ struct Part3Result {
     d4_triangles: usize,
     finite_groups: Vec<GroupFreezingRecord>,
     lps_word_balls: Vec<LpsWordBallRecord>,
+    s5_pool_min_trace_gap: f64,
+    s5_pool_max_trace_gap: f64,
     dense_su2_lps_max_chi: f64,
     dense_su2_lps_p_at_beta8: f64,
     cont_su2_p_at_beta8: f64,
@@ -3563,6 +3708,14 @@ fn run_part3_gauge_freezing(mode: RunMode) -> Part3Result {
             .unwrap()
     });
     s5_pool.truncate(64);
+    let s5_pool_min_trace_gap = s5_pool
+        .iter()
+        .map(|m| (1.0 - m.re_tr_norm()).max(0.0))
+        .fold(f64::INFINITY, f64::min);
+    let s5_pool_max_trace_gap = s5_pool
+        .iter()
+        .map(|m| (1.0 - m.re_tr_norm()).max(0.0))
+        .fold(0.0_f64, f64::max);
     let (dense_su2_curve, _, _) = d4_mc_su2_group(
         &lat,
         None,
@@ -3619,6 +3772,8 @@ fn run_part3_gauge_freezing(mode: RunMode) -> Part3Result {
         d4_triangles: lat.n_triangles,
         finite_groups,
         lps_word_balls,
+        s5_pool_min_trace_gap,
+        s5_pool_max_trace_gap,
         dense_su2_lps_max_chi: dense_su2_curve.iter().map(|r| r.2).fold(0.0_f64, f64::max),
         dense_su2_lps_p_at_beta8: dense_su2_curve.last().unwrap().1,
         cont_su2_p_at_beta8: cont_su2_curve.last().unwrap().1,
@@ -3658,9 +3813,26 @@ fn serialize_results_json(
     s.push_str(&format!("    \"fixed_oh_dc_over_g2\": {},\n", fmt_f(p1.fixed_oh_dc_over_g2)));
     s.push_str(&format!("    \"fixed_oh_dc_alpha\": {},\n", fmt_f(p1.fixed_oh_dc_alpha)));
     s.push_str(&format!("    \"fixed_oh_crab_sync_ratio\": {},\n", fmt_f(p1.fixed_oh_crab_sync_ratio)));
+    s.push_str(&format!(
+        "    \"single_frame_spread_max_err\": {},\n",
+        fmt_f(p1.single_frame_spread_max_err)
+    ));
     s.push_str(&format!("    \"annealed_12_dc_over_g2\": {},\n", fmt_f(p1.annealed_12_dc_over_g2)));
     s.push_str(&format!("    \"crab_dw_limit_strict\": {},\n", fmt_f(p1.crab_dw_limit_strict)));
     s.push_str(&format!("    \"crab_dw_limit_sync\": {},\n", fmt_f(p1.crab_dw_limit_sync)));
+    s.push_str(&format!(
+        "    \"analytic_n_crab_sync_frob\": {},\n",
+        fmt_f(p1.analytic_n_crab_sync_frob)
+    ));
+    s.push_str(&format!(
+        "    \"analytic_n_crab_strict_frob\": {},\n",
+        fmt_f(p1.analytic_n_crab_strict_frob)
+    ));
+    s.push_str(&format!(
+        "    \"aperiodic_floquet_window_n\": {},\n",
+        p1.aperiodic_floquet_window_n
+    ));
+    s.push_str(&format!("    \"random_n_seeds\": {},\n", p1.random_n_seeds));
     s.push_str(&format!("    \"rr_spin_slope\": {},\n", fmt_f(p1.rr_spin_slope)));
     s.push_str(&format!("    \"rr_comm_slope\": {},\n", fmt_f(p1.rr_comm_slope)));
     s.push_str(&format!("    \"pal_massive_comm_slope\": {},\n", fmt_f(p1.pal_massive_comm_slope)));
@@ -3706,8 +3878,8 @@ fn serialize_results_json(
     for (i, r) in p1.yoshida_a_grid.iter().enumerate() {
         let comma = if i + 1 < p1.yoshida_a_grid.len() { "," } else { "" };
         s.push_str(&format!(
-            "      {{\"a\": {}, \"comm_norm\": {}, \"axial_aniso\": {}}}{}\n",
-            fmt_f(r.0), fmt_f(r.1), fmt_f(r.2), comma
+            "      {{\"a\": {}, \"comm_norm\": {}, \"axial_aniso\": {}, \"max_speed_aniso\": {}}}{}\n",
+            fmt_f(r.0), fmt_f(r.1), fmt_f(r.2), fmt_f(r.3), comma
         ));
     }
     s.push_str("    ],\n");
@@ -3786,6 +3958,8 @@ fn serialize_results_json(
     s.push_str(&format!("    \"d4_sites\": {},\n", p3.d4_sites));
     s.push_str(&format!("    \"d4_links\": {},\n", p3.d4_links));
     s.push_str(&format!("    \"d4_triangles\": {},\n", p3.d4_triangles));
+    s.push_str(&format!("    \"s5_pool_min_trace_gap\": {},\n", fmt_f(p3.s5_pool_min_trace_gap)));
+    s.push_str(&format!("    \"s5_pool_max_trace_gap\": {},\n", fmt_f(p3.s5_pool_max_trace_gap)));
     s.push_str(&format!("    \"dense_su2_lps_max_chi\": {},\n", fmt_f(p3.dense_su2_lps_max_chi)));
     s.push_str(&format!("    \"dense_su2_lps_p_at_beta8\": {},\n", fmt_f(p3.dense_su2_lps_p_at_beta8)));
     s.push_str(&format!("    \"cont_su2_p_at_beta8\": {},\n", fmt_f(p3.cont_su2_p_at_beta8)));
@@ -3846,8 +4020,8 @@ fn main() {
         p1.rr_spin_slope, p1.rr_comm_slope, p1.pal_massive_max_spin_split, p1.pal_massive_comm_slope, p1.pal_massless_comm_slope, p1.yoshida_comm_slope
     );
     println!(
-        "  Random quenched 32-seed CLT slope={:.3} (theory -0.50), N_Crab(1.09e-14)={:.2e}, N_Crab(1e-15)={:.2e}",
-        p1.random_sqrt_n_slope, p1.random_n_crab_sync, p1.random_n_crab_strict
+        "  Random quenched {}-seed CLT slope={:.3} (theory -0.50), N_Crab(1.09e-14)={:.2e} (Frob bound {:.2e}), N_Crab(1e-15)={:.2e} (Frob bound {:.2e})",
+        p1.random_n_seeds, p1.random_sqrt_n_slope, p1.random_n_crab_sync, p1.analytic_n_crab_sync_frob, p1.random_n_crab_strict, p1.analytic_n_crab_strict_frob
     );
     println!(
         "[Part 2 B-19/50/54/38] B_3={} docks (S3/S2={:.3}>18, 0 bip err) | T={} beats",
@@ -3870,8 +4044,8 @@ fn main() {
         );
     }
     println!(
-        "  Dense LPS SU(2) <P>(beta=8)={:.4} vs cont SU(2)={:.4} | Dense LPS SU(3) <P>(beta=12)={:.4} vs cont SU(3)={:.4}",
-        p3.dense_su2_lps_p_at_beta8, p3.cont_su2_p_at_beta8, p3.dense_su3_lps_p_at_beta12, p3.cont_su3_p_at_beta12
+        "  Dense LPS S_5 pool min_trace_gap={:.6e} (max={:.6e}) | SU(2) <P>(beta=8)={:.4} vs cont SU(2)={:.4} | Dense LPS SU(3) <P>(beta=12)={:.4} vs cont SU(3)={:.4}",
+        p3.s5_pool_min_trace_gap, p3.s5_pool_max_trace_gap, p3.dense_su2_lps_p_at_beta8, p3.cont_su2_p_at_beta8, p3.dense_su3_lps_p_at_beta12, p3.cont_su3_p_at_beta12
     );
     println!("Wrote JSON report to {}", cfg.out_path);
 
@@ -3917,17 +4091,25 @@ mod tests {
     fn test_palindromic_odd_cancellation_vs_round_robin() {
         let g = build_dirac_gammas();
         let mut tensors = [FrameOneLoopTensor {
-            zf: [0.0; 4],
-            zb: [0.0; 4],
-            zf_diag: [0.0; 2],
-            zb_diag: [0.0; 2],
             delta_c_over_g2: 0.0,
             z_mat: [[0.0; 4]; 4],
+            c_mat: [[0.0; 4]; 4],
         }; 12];
         for tri in 0..3 {
             for ax in 0..4 {
                 tensors[tri * 4 + ax] = eval_one_loop_frame(tri, ax, 4, 0.45, 0.35);
             }
+        }
+        // Verify all 12 single-frame weights produce identical fixed_oh_dc_over_g2 (zero f=8..11 blind spot)
+        let ref_dc = tensors[0].delta_c_over_g2.abs();
+        for f in 0..12 {
+            let mut wf = [0.0; 12];
+            wf[f] = 1.0;
+            let (sp, _, _) = eval_weighted_dim4(&tensors, &wf);
+            assert!(
+                (sp - ref_dc).abs() < 1e-10,
+                "Frame f={f} blind spot: spread={sp} vs ref={ref_dc}"
+            );
         }
         let rr: Vec<usize> = (0..12).collect();
         let mut pal: Vec<usize> = (0..12).collect();

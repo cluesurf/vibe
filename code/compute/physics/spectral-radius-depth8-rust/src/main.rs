@@ -5587,8 +5587,82 @@ struct LllDegreeRow {
     has_root_in_bracket: bool,
 }
 
+fn poly_has_rational_root(c_high: &[i64]) -> bool {
+    if c_high.len() < 2 {
+        return false;
+    }
+    let lead = c_high[0].abs();
+    let c0 = c_high[c_high.len() - 1].abs();
+    if c0 == 0 {
+        return true;
+    }
+    if lead == 0 || lead > 10_000 || c0 > 10_000 {
+        return false;
+    }
+    let mut p_divs = Vec::new();
+    let mut q_divs = Vec::new();
+    for d in 1..=c0 {
+        if c0 % d == 0 {
+            p_divs.push(d);
+        }
+    }
+    for d in 1..=lead {
+        if lead % d == 0 {
+            q_divs.push(d);
+        }
+    }
+    let deg = c_high.len() - 1;
+    for &p in &p_divs {
+        for &q in &q_divs {
+            if gcd_i64(p, q) != 1 {
+                continue;
+            }
+            for &sgn in &[1i128, -1i128] {
+                let pn = sgn * (p as i128);
+                let qn = q as i128;
+                // Evaluate q^deg * P(p/q) = sum_{k=0..deg} c_{deg-k} * p^{deg-k} * q^k using exact i128
+                let mut acc: i128 = 0;
+                let mut q_pow: i128 = 1;
+                let mut overflowed = false;
+                for i in 0..=deg {
+                    let ci = c_high[i] as i128;
+                    if let Some(m1) = acc.checked_mul(pn) {
+                        if let Some(m2) = ci.checked_mul(q_pow) {
+                            if let Some(s) = m1.checked_add(m2) {
+                                acc = s;
+                            } else {
+                                overflowed = true;
+                                break;
+                            }
+                        } else {
+                            overflowed = true;
+                            break;
+                        }
+                    } else {
+                        overflowed = true;
+                        break;
+                    }
+                    if i < deg {
+                        if let Some(qp) = q_pow.checked_mul(qn) {
+                            q_pow = qp;
+                        } else {
+                            overflowed = true;
+                            break;
+                        }
+                    }
+                }
+                if !overflowed && acc == 0 {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 /// Deterministic floating-point LLL lattice reduction on basis `b` (m vectors of dim m+1)
-/// seeking integer relations `sum_{k=0..d} c_k y^k = 0` at `y = rho_mid - 11`.
+/// seeking primitive exact-degree integer relations `sum_{k=0..d} c_k y^k = 0` at `y = rho_mid - 11`
+/// with `c_d > 0`, `c_0 != 0` (eliminating `y^k P(y)` reducible degeneracies), and no rational roots.
 fn run_lll_relation_search(
     y_mid: f64,
     l_num: &BigUint,
@@ -5655,15 +5729,30 @@ fn run_lll_relation_search(
                 }
             }
         }
-        // Pick shortest nonzero vector with nonzero leading coefficient (or best non-trivial polynomial)
-        let mut best_vec: Vec<i64> = Vec::new();
-        let mut best_norm = f64::INFINITY;
+        // Extract candidate vectors from reduced basis rows and small pairwise combinations.
+        // Strictly enforce exact degree (c_d != 0), nonzero constant term (c_0 != 0, ruling out
+        // y^k * P(y) reducible shifts), primitive content (gcd = 1), and no rational roots.
+        let mut cands: Vec<Vec<i64>> = Vec::new();
         for row in &basis {
-            let mut c_high: Vec<i64> = (0..m).rev().map(|i| row[i].round() as i64).collect();
-            while c_high.len() > 1 && c_high[0] == 0 {
-                c_high.remove(0);
+            cands.push((0..m).rev().map(|i| row[i].round() as i64).collect());
+        }
+        for i in 0..m {
+            for j in (i + 1)..m {
+                for &(a, b) in &[(1i64, 1i64), (1, -1), (2, 1), (2, -1), (1, 2), (1, -2)] {
+                    let v: Vec<i64> = (0..m)
+                        .rev()
+                        .map(|idx| a * (basis[i][idx].round() as i64) + b * (basis[j][idx].round() as i64))
+                        .collect();
+                    cands.push(v);
+                }
             }
-            if c_high.len() <= 1 {
+        }
+
+        let mut best_vec: Vec<i64> = Vec::new();
+        let mut best_score = f64::INFINITY;
+        let mut best_norm = f64::INFINITY;
+        for mut c_high in cands {
+            if c_high.len() != m || c_high[0] == 0 || c_high[deg] == 0 {
                 continue;
             }
             if c_high[0] < 0 {
@@ -5671,12 +5760,32 @@ fn run_lll_relation_search(
                     *x = -*x;
                 }
             }
-            let n2: f64 = c_high.iter().map(|&x| (x as f64) * (x as f64)).sum::<f64>().sqrt();
-            if n2 < best_norm && n2 > 0.5 {
+            let mut g = 0i64;
+            for &x in &c_high {
+                g = gcd_i64(g, x);
+            }
+            if g > 1 {
+                for x in &mut c_high {
+                    *x /= g;
+                }
+            }
+            if !is_primitive_poly(&c_high) || poly_has_rational_root(&c_high) {
+                continue;
+            }
+            let n2_sq: f64 = c_high.iter().map(|&x| (x as f64) * (x as f64)).sum();
+            let n2 = n2_sq.sqrt();
+            let res = eval_poly_f64(&c_high, y_mid).abs();
+            // LLL lattice Euclidean norm balances small coefficient norm against small scaled residual
+            let lat_score = (n2_sq + (scale * res) * (scale * res)).sqrt();
+            if lat_score < best_score && n2 > 0.5 {
+                best_score = lat_score;
                 best_norm = n2;
                 best_vec = c_high;
             }
         }
+        assert_eq!(best_vec.len(), m, "LLL search must find exact degree {deg} primitive c_0 != 0 candidate");
+        assert_ne!(best_vec[0], 0);
+        assert_ne!(best_vec[deg], 0);
         let max_c = best_vec.iter().map(|x| x.abs()).max().unwrap_or(0);
         let res_mid = eval_poly_f64(&best_vec, y_mid).abs();
         let s_l = poly_sign_at_rat_shifted(&best_vec, l_num, l_den, 11);
@@ -6033,5 +6142,23 @@ mod tests {
         assert_eq!(poly_sign_at_rat_shifted(&[4, 5, -3], &u_num, &u_den, 11), 1);
         // And strictly negative at 11.4429
         assert_eq!(poly_sign_at_rat_shifted(&[4, 5, -3], &BigUint::from_u64(114429), &BigUint::from_u64(10000), 11), -1);
+    }
+
+    #[test]
+    fn test_lll_relation_search_strict_degree_nonzero_c0_primitive() {
+        let l_num = BigUint::from_u64(11443032033);
+        let l_den = BigUint::from_u64(1000000000);
+        let u_num = BigUint::from_u64(U7_REF_NUM);
+        let u_den = BigUint::from_u64(U7_REF_DEN);
+        let y_mid = 0.5 * (11.443032033 + (U7_REF_NUM as f64) / (U7_REF_DEN as f64)) - 11.0;
+        let rows = run_lll_relation_search(y_mid, &l_num, &l_den, &u_num, &u_den);
+        assert_eq!(rows.len(), 11);
+        for row in &rows {
+            assert_eq!(row.best_coeffs_y.len(), row.degree + 1, "exact degree {}", row.degree);
+            assert!(row.best_coeffs_y[0] > 0, "positive leading coeff deg {}", row.degree);
+            assert_ne!(*row.best_coeffs_y.last().unwrap(), 0, "nonzero c_0 deg {}", row.degree);
+            assert!(is_primitive_poly(&row.best_coeffs_y), "primitive deg {}", row.degree);
+            assert!(!poly_has_rational_root(&row.best_coeffs_y), "no rational root deg {}", row.degree);
+        }
     }
 }

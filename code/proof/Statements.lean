@@ -2195,7 +2195,61 @@ private def manifest_ArchivalEmpiricalGWAndNeuralAudits : List Unit := [
   checkHeadline (@Vibe.ArchivalEmpiricalGWAndNeuralAudits.thm_aegn_neyman_pearson_sample_size_ratio_and_seeg_advantage)
 ]
 
-/-- Complete `1,355`-theorem manifest aggregator summing ALL `206` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CompactHyperbolicDistanceAndThresholds` (5 headline theorems). -/
+private def manifest_CompactHyperbolicDistanceAndThresholds : List Unit := [
+  checkHeadline (@Vibe.CompactHyperbolicDistanceAndThresholds.thm_chdt_odd_order_metabelian_group_laws_and_involution_free),
+  checkHeadline (@Vibe.CompactHyperbolicDistanceAndThresholds.thm_chdt_heisenberg_involution_free_vs_dihedral_involution_collapse),
+  checkHeadline (@Vibe.CompactHyperbolicDistanceAndThresholds.thm_chdt_covering_systole_fiber_bound_and_gf3_pushforward),
+  checkHeadline (@Vibe.CompactHyperbolicDistanceAndThresholds.thm_chdt_finite_size_crossing_interpolant_and_wilson_ci_bounds),
+  checkHeadline (@Vibe.CompactHyperbolicDistanceAndThresholds.thm_chdt_ldpc_metacheck_constraint_ratio_separation)
+]
+
+/-- `Vibe.HigherBlockD4YangMillsAndBalabanRG` (5 headline theorems). -/
+private def manifest_HigherBlockD4YangMillsAndBalabanRG : List Unit := [
+  checkHeadline (@Vibe.HigherBlockD4YangMillsAndBalabanRG.thm_hbdym_b25_and_s13_d4_combinatorics_and_amplification),
+  checkHeadline (@Vibe.HigherBlockD4YangMillsAndBalabanRG.thm_hbdym_pure_interval_higher_block_su2_su3_certificates),
+  checkHeadline (@Vibe.HigherBlockD4YangMillsAndBalabanRG.thm_hbdym_twostep_balaban_schur_coercivity_preservation),
+  checkHeadline (@Vibe.HigherBlockD4YangMillsAndBalabanRG.thm_hbdym_twostep_d4_covariant_gauge_intertwining_and_orbit_invariance),
+  checkHeadline (@Vibe.HigherBlockD4YangMillsAndBalabanRG.thm_hbdym_broken_gauge_zero_mode_and_u1_negative_controls)
+]
+
+/-- `Vibe.AsynchronousCovariantQCABounds` (5 headline theorems). -/
+private def manifest_AsynchronousCovariantQCABounds : List Unit := [
+  checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_iid_martingale_variance_and_crab_horizon),
+  checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_balanced_permutation_epoch_zero_imbalance),
+  checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_palindromic_and_pte_bch_commutator_cancellation),
+  checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_asynchronous_causal_diamond_lightcone.{0, 0, 0, 0}),
+  checkHeadline (@Vibe.AsynchronousCovariantQCABounds.thm_acqb_sharp_asynchronous_lorentz_dichotomy)
+]
+
+/-- `Vibe.InteractingModularLocalityAndSU2Mirror` (5 headline theorems). -/
+private def manifest_InteractingModularLocalityAndSU2Mirror : List Unit := [
+  checkHeadline (@Vibe.InteractingModularLocalityAndSU2Mirror.thm_imlm_perturbative_non_gaussian_scaling),
+  checkHeadline (@Vibe.InteractingModularLocalityAndSU2Mirror.thm_imlm_bisognano_wichmann_chord_profile),
+  checkHeadline (@Vibe.InteractingModularLocalityAndSU2Mirror.thm_imlm_spin7_cayley_spectrum_and_su2_invariance),
+  checkHeadline (@Vibe.InteractingModularLocalityAndSU2Mirror.thm_imlm_multisite_wilson_loop_gauge_invariance),
+  checkHeadline (@Vibe.InteractingModularLocalityAndSU2Mirror.thm_imlm_golterman_shamir_composite_bound_state_separation)
+]
+
+/-- `Vibe.MultiHingeCurvedEPRLAndPageDynamics` (5 headline theorems). -/
+private def manifest_MultiHingeCurvedEPRLAndPageDynamics : List Unit := [
+  checkHeadline (@Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_two_hinge_delta4_curved_regge_cosine_and_flatness_peak),
+  checkHeadline (@Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_barbero_immirzi_scaling_and_hinge_decoupling_separation),
+  checkHeadline (@Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_cyclotomic_z9_qutrit_unitary_beat_closure),
+  checkHeadline (@Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_hyperbolic_sink_growth_and_unitary_page_turnover),
+  checkHeadline (@Vibe.MultiHingeCurvedEPRLAndPageDynamics.thm_mhcp_hayden_preskill_petz_fidelity_and_decoupling_bound)
+]
+
+/-- `Vibe.WarpHierarchyModuliAndEFTClosure` (5 headline theorems). -/
+private def manifest_WarpHierarchyModuliAndEFTClosure : List Unit := [
+  checkHeadline (@Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_barbieri_giudice_tuning_lower_bounds),
+  checkHeadline (@Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_kk_bessel_ratio_and_lhc_hierarchy_bounds),
+  checkHeadline (@Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_oblique_st_ellipsoid_and_decoupling),
+  checkHeadline (@Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_radion_dm_exclusion_and_stiff_window),
+  checkHeadline (@Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_cross_sector_nelson_barr_delta_neff_and_leptogenesis_locks)
+]
+
+/-- Complete `1,385`-theorem manifest aggregator summing ALL `212` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2402,4 +2456,10 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_ChiralGaugeGoltermanShamirSMG.length +
   manifest_DarkMatterUVClosureAndWarpCC.length +
   manifest_ExactSU3SynthesisAndQLDPCSurgery.length +
-  manifest_ArchivalEmpiricalGWAndNeuralAudits.length
+  manifest_ArchivalEmpiricalGWAndNeuralAudits.length +
+  manifest_CompactHyperbolicDistanceAndThresholds.length +
+  manifest_HigherBlockD4YangMillsAndBalabanRG.length +
+  manifest_AsynchronousCovariantQCABounds.length +
+  manifest_InteractingModularLocalityAndSU2Mirror.length +
+  manifest_MultiHingeCurvedEPRLAndPageDynamics.length +
+  manifest_WarpHierarchyModuliAndEFTClosure.length

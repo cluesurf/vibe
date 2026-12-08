@@ -5,7 +5,7 @@
 // Standalone (Node built-ins only), strictly deterministic, zero working-directory dependence
 // (resolves repository root via import.meta.url), fast (< 2 s), fail-closed on structural errors.
 //
-// Parses LaTeX manuscripts (`text/0018-*` through `text/0034-*`) in exact `\input{...}`
+// Parses LaTeX manuscripts (`text/0018-*` through `text/0042-*`) in exact `\input{...}`
 // document order and audits:
 //   (a) Strict acyclicity of the theorem, lemma, proposition, corollary, definition, and equation
 //       reference graph (0 circular reference cycles via Tarjan SCC).
@@ -129,6 +129,36 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
   {
     id: '0036',
     dir: 'text/0036-foliation-free-multi-frame-qca-and-empirical-bounds',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0037',
+    dir: 'text/0037-quenched-multiframe-lorentz-and-nonamenable-thermodynamics',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0038',
+    dir: 'text/0038-cyclotomic-pu3-synthesis-and-hyperbolic-qldpc-surgery',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0039',
+    dir: 'text/0039-d4-reflection-positivity-pure-interval-su3-and-chiral-mirrors',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0040',
+    dir: 'text/0040-spectral-radius-collapse-and-hyperbolic-bound-state-excision',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0041',
+    dir: 'text/0041-modular-locality-multi-hinge-eprl-and-observational-bounds',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0042',
+    dir: 'text/0042-multilayer-e8-transformer-quantization-and-phi729-security',
     mainTex: 'paper.tex',
   },
 ]

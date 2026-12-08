@@ -1,0 +1,24 @@
+\section{Introduction}
+\label{sec:intro}
+
+Structured Euclidean and algebraic lattices appear on both sides of modern computation: as dense spherical quantizers that compress neural network weights and caches into two to four bits per coordinate~\cite{conway1982voronoi,viazovska2017,tseng2024quip}, and as hard shortest-vector substrates underlying post-quantum key encapsulation and signatures~\cite{regev2009,lyubashevsky2013,fips203,fips204}. In both settings, clean asymptotic geometry can hide sharp practical cliffs until every algebraic invariant, bit-packing kernel, and attack model is audited end to end.
+
+Two concrete questions motivate this study. First, in neural quantization, the eight-dimensional even unimodular root lattice
+\begin{equation}
+\label{eq:e8-def}
+E_8 \;=\; D_8 \cup \!\left(D_8 + \left(\tfrac{1}{2},\dots,\tfrac{1}{2}\right)\right),
+\qquad
+D_8 \;=\; \left\{\, z \in \mathbb{Z}^8 : \sum_{i=0}^{7} z_i \equiv 0 \pmod{2} \,\right\},
+\end{equation}
+achieves the densest sphere packing in eight dimensions~\cite{viazovska2017} and lowers the normalized second moment of quantization well below scalar rounding~\cite{conway1982voronoi,conway1999splag}. Yet single-layer Gaussian proxies leave open whether $E_8$ spherical shells and modulo-lattice Voronoi codes improve held-out next-token perplexity across multi-layer causal Transformers with heavy-tailed outlier channels, and what bit-unpacking throughput they sustain once flat lookup tables outgrow processor cache at three and four bits per weight.
+
+Second, in lattice cryptography, power-of-two cyclotomic rings $\mathbb{Z}[x]/(x^{2^k}+1)$ dominate current standards~\cite{fips203,fips204}, whereas $3$-adic cyclotomic rings defined by
+\begin{equation}
+\label{eq:phi729-def}
+\Phi_{3^r}(x) \;=\; x^{2 \cdot 3^{r-1}} + x^{3^{r-1}} + 1,
+\qquad
+\Phi_{729}(x) \;=\; x^{486} + x^{243} + 1,
+\end{equation}
+offer intermediate ring dimensions such as $\varphi(729) = 486$ that sit between $256$ and $512$. Deploying Module-LWE over $\Phi_{729}$ requires exact linear splitting criteria for number-theoretic transforms (NTTs) together with calibrated primal unique-SVP (uSVP) and hybrid-dual BKZ security audits~\cite{albrecht2015,alkim2016newhope,chen2011bkz}, since coarse single-line blocksize approximations can conceal security drops at large moduli.
+
+Resolving both questions pairs constructive Lean~4 proofs (zero unproved axioms or classical choice) with deterministic Rust and TypeScript benchmarks carrying live perturbed-computation negative controls~\cite{pollard2026repo}. Auditing every bit budget, rotation preconditioner, unpacking loop, NTT root, and calibrated BKZ blocksize within one reproducible testbed exposes exactly where structured lattices outperform scalar baselines and where cache cliffs, platykurtic outliers, or large moduli force architectural shifts.

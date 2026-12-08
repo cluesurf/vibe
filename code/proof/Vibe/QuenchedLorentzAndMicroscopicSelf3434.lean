@@ -436,7 +436,7 @@ def qlmsCFlip (x : Fin 3) : Fin 3 :=
   ⟨(3 - x.val) % 3, Nat.mod_lt _ (by decide)⟩
 
 /-- Exact microscopic 4-slot chiral `C`-odd observable on a `24`-trit `F_3` codeword:
-    `V_odd(w) = (t_0 + t_1 + t_2 + t_3) * |t_0 * t_1 * t_2 * t_3| in {-4, 0, +4}`. -/
+    `V_odd(w) = (t_0 + t_1 + t_2 + t_3) * |t_0 * t_1 * t_2 * t_3| in {-4, -2, 0, +2, +4}`. -/
 def qlmsWordCOdd (s0 s1 s2 s3 : Fin 24) (w : Fin 24 → Fin 3) : ℤ :=
   let t0 := qlmsBalTrit (w s0)
   let t1 := qlmsBalTrit (w s1)

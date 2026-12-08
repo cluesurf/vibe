@@ -1,0 +1,37 @@
+\section{Open Problems}
+\label{sec:open}
+
+Table~\ref{tab:scope-map} partitions every theorem and numerical audit in Sections~\ref{sec:collapse}--\ref{sec:spin1} by proof mechanism, verified domain, and open boundary.
+
+\paragraph{Algebraic status of the spectral radius.}
+The bracket $[L_{\mathrm{cert}}, U_7]$ (width $6.71 \times 10^{-5}$) excludes every $24$-cell fraction, every natural Steinberg and finite-ball candidate, and every integer polynomial of degree $\le 4$ and height $\le 5$, while LLL searches through degree $12$ yield only generic Minkowski vectors. Whether $\rho(W(\Gamma_{24}))$ is higher-degree algebraic or transcendental, and whether larger fiber products compress the bracket below $10^{-6}$, remain open.
+
+\paragraph{Infinite-graph operator closure on the Bethe-supported arc.}
+In Lean~4, Theorem~\ref{thm:bs-contraction} proves exact $12 \times 12$ unitarity, the $11$-dimensional transverse kernel, $12/100 < \kappa < 13/100$, and abstract Birman--Schwinger contraction. Combined with the $1\mathrm{D}$ transfer-root bound across the $33.33\%$ true gap and hyperbolic core and outer-wing decoupling ($49.79\%$), analytic criteria exclude $M_{\mathrm{pair}}(\zeta_{18})$ poles on $83.12\%$ of $S^1$. On the remaining $16.88\%$ arc $[\pi/3, 1.57737) \cup [-2\pi/3, -1.56422)$, both the $\mathbb{Z}^{*12}$ Bethe cavity and exact Coxeter balls up to $162{,}049$ docks stay invertible with saturated Feshbach peaks, leaving an unconditional all-four-cycle infinite-graph proof open.
+
+\paragraph{Infinite-volume collective phases and gauge dynamics.}
+Theorem~\ref{thm:line-parity} proves an all-$k$ single-quantum $\mathbb{Z}_2$ line-parity obstruction for bare $U$, and exact sparse evolutions on $k = 4, 6, 8$ sectors show gapped transverse currents with zero parity leakage, though finite $L = 2$ tori do not exclude exotic nonlocal collective condensates in the infinite-volume limit. While Theorem~\ref{thm:link-control} proves that a $\mathbb{Z}_3$ link register breaks line parity while preserving local Gauss neutrality, extending covariant links to interacting four-dimensional $U(1)$ or $SU(3)$ gauge limits on $\{3,4,3,4\}$ remains open.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted during earlier exploratory modeling, computational experiments, and initial proof sketches, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.
+
+\begin{table}[htbp]
+\centering
+\caption{Verification scope map separating Lean~4 machine-checked theorems, deterministic compiled numerical audits, and explicit open mathematical boundaries~\cite{pollard2026repo}.}
+\label{tab:scope-map}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
+\toprule
+Result & Mechanism & Verified domain & Open boundary \\
+\midrule
+Thms.~\ref{thm:schur-cw}--\ref{thm:bracket-gap} ($\rho$ bracket) & Lean~4 + Schur/CW & $S_6{\times}\mathrm{CF}_4$, $K{=}40\mathrm{k}$ & Kernel replay of $1.08\mathrm{M}$-state certificate \\
+Thm.~\ref{thm:taylor-excl}, Table~\ref{tab:algebraic-sweep} & Lean~4 + BigInt/LLL & $3.76\mathrm{M}$ polys, $d{\le}12$ & Algebraicity or transcendence of $\rho$ \\
+Thm.~\ref{thm:bs-contraction} ($M_{\mathrm{pair}}$, BS) & Lean~4 $\mathbb{Z}[\zeta_9]$ & $12{\times}12$, $11\mathrm{D}$ ker., $\kappa$, BS & Formal $\|G_0\|$ transfer lift to $S^1$ in Lean \\
+Sec.~\ref{sec:excision}, Table~\ref{tab:geometry-bs} & Analytic + $O^+(4,1)$ & $83.12\%$ $S^1$, $\mathbb{Z}^{*12}$, $B_1$--$B_4$ & All-$4$-cycle bound on $16.88\%$ arc \\
+Thm.~\ref{thm:occupancy-freeze}, Table~\ref{tab:k4-chiral} & Lean~4 + $16{\times}16$ LU & $|d|{\ge}3$, $k{=}3,4$ & Higher-$k$ resonances beyond $k{=}4$ \\
+Thm.~\ref{thm:line-parity}, Table~\ref{tab:finite-density} & Lean~4 + sparse $U$ & All $k{\ge}1$, $k{=}4,6,8$ & Infinite-volume collective condensates \\
+Thm.~\ref{thm:link-control} ($\mathbb{Z}_3$, $U(1)$) & Lean~4 + plaquette & $\dim{=}12$, $3\mathrm{D}$ $\{4,3,4\}$ & Interacting $4\mathrm{D}$ $U(1), SU(3)$ limits \\
+\bottomrule
+\end{tabularx}
+\end{table}

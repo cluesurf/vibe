@@ -143,6 +143,13 @@ pub fn det4(r0: Vec4, r1: Vec4, r2: Vec4, r3: Vec4) -> ZPhi {
         .add(m23.mul(n01))
 }
 
+#[inline]
+pub fn splitmix64_mix(mut z: u64) -> u64 {
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
+    z ^ (z >> 31)
+}
+
 #[derive(Clone)]
 pub struct DetRng {
     state: u64,
@@ -153,13 +160,25 @@ impl DetRng {
         Self { state: seed }
     }
 
+    /// Derive an independent, decorrelated SplitMix64 stream from `(base_seed, stream_id)` via
+    /// double-mixed SplitMix64 finalization so adjacent stream IDs never share state offsets.
+    pub fn from_stream(base_seed: u64, stream_id: u64) -> Self {
+        let s = splitmix64_mix(
+            base_seed
+                ^ splitmix64_mix(
+                    stream_id
+                        .wrapping_add(1)
+                        .wrapping_mul(0x9e3779b97f4a7c15)
+                        .wrapping_add(0x517cc1b727220a95),
+                ),
+        );
+        Self { state: s }
+    }
+
     #[inline]
     pub fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9e3779b97f4a7c15);
-        let mut z = self.state;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-        z ^ (z >> 31)
+        splitmix64_mix(self.state)
     }
 
     #[inline]
@@ -543,6 +562,8 @@ pub struct EdgeDisjointSchedule {
     pub collisions: usize,
     /// For each check `c`: list of `(data_q, coeff, layer_idx)` sorted by `layer_idx`.
     pub check_schedules: Vec<Vec<(usize, u8, usize)>>,
+    /// For each Konig time layer `l`: list of `(check_c, data_q, coeff)` executed simultaneously.
+    pub layer_ops: Vec<Vec<(usize, usize, u8)>>,
 }
 
 /// Compute an exact conflict-free bipartite edge coloring of check-data Tanner graph `h_rows`
@@ -625,9 +646,11 @@ pub fn compute_edge_disjoint_schedule(n_data: usize, h_rows: &[Vec<(usize, u8)>]
         }
     }
 
-    // Build ordered per-check schedules and independently verify 0 collisions
+    // Build ordered per-check schedules and per-layer parallel op lists, independently verifying 0 collisions
     let mut check_schedules = Vec::with_capacity(n_checks);
+    let mut layer_ops: Vec<Vec<(usize, usize, u8)>> = vec![Vec::new(); n_colors];
     let mut layer_data_used = vec![vec![false; n_data]; n_colors];
+    let mut layer_chk_used = vec![vec![false; n_checks]; n_colors];
     let mut collisions = 0usize;
     for (c, row) in h_rows.iter().enumerate() {
         let mut sched = Vec::with_capacity(row.len());
@@ -635,11 +658,13 @@ pub fn compute_edge_disjoint_schedule(n_data: usize, h_rows: &[Vec<(usize, u8)>]
             let col = (0..n_colors)
                 .find(|&k| chk_color[c][k] == q)
                 .expect("Every edge must receive a color");
-            if layer_data_used[col][q] {
+            if layer_data_used[col][q] || layer_chk_used[col][c] {
                 collisions += 1;
             }
             layer_data_used[col][q] = true;
+            layer_chk_used[col][c] = true;
             sched.push((q, coeff, col));
+            layer_ops[col].push((c, q, coeff));
         }
         sched.sort_by_key(|&(_, _, layer)| layer);
         check_schedules.push(sched);
@@ -651,6 +676,55 @@ pub fn compute_edge_disjoint_schedule(n_data: usize, h_rows: &[Vec<(usize, u8)>]
         max_data_deg,
         collisions,
         check_schedules,
+        layer_ops,
+    }
+}
+
+/// Compute a contiguous-hemisphere two-stage Konig schedule for 8-face edge checks whose
+/// data qutrits have degree <= 4 (such as 4D `D_4` where each triangular face touches 3 edges):
+/// Stage 1 (`layers 0..4`) colors `row[0..4]` (first 4-face hemisphere), Stage 2 (`layers 4..8`)
+/// colors `row[4..8]` (antipodal 4-face hemisphere), guaranteeing 0 collisions and exact step-4
+/// hemisphere separation for every check.
+pub fn compute_hemisphere_edge_disjoint_schedule(
+    n_data: usize,
+    h_rows_opt: &[Vec<(usize, u8)>],
+) -> EdgeDisjointSchedule {
+    let n_checks = h_rows_opt.len();
+    let mut hemi1: Vec<Vec<(usize, u8)>> = Vec::with_capacity(n_checks);
+    let mut hemi2: Vec<Vec<(usize, u8)>> = Vec::with_capacity(n_checks);
+    for row in h_rows_opt {
+        assert_eq!(row.len(), 8, "Hemisphere schedule expects degree-8 checks");
+        hemi1.push(row[0..4].to_vec());
+        hemi2.push(row[4..8].to_vec());
+    }
+    let s1 = compute_edge_disjoint_schedule(n_data, &hemi1);
+    let s2 = compute_edge_disjoint_schedule(n_data, &hemi2);
+    assert_eq!(s1.n_layers, 4);
+    assert_eq!(s2.n_layers, 4);
+    assert_eq!(s1.collisions, 0);
+    assert_eq!(s2.collisions, 0);
+
+    let mut check_schedules = Vec::with_capacity(n_checks);
+    for c in 0..n_checks {
+        let mut sched = Vec::with_capacity(8);
+        for &(q, coeff, lay) in &s1.check_schedules[c] {
+            sched.push((q, coeff, lay));
+        }
+        for &(q, coeff, lay) in &s2.check_schedules[c] {
+            sched.push((q, coeff, lay + 4));
+        }
+        check_schedules.push(sched);
+    }
+    let mut layer_ops = s1.layer_ops;
+    layer_ops.extend(s2.layer_ops);
+
+    EdgeDisjointSchedule {
+        n_layers: 8,
+        max_check_deg: 8,
+        max_data_deg: s1.max_data_deg.max(s2.max_data_deg),
+        collisions: s1.collisions + s2.collisions,
+        check_schedules,
+        layer_ops,
     }
 }
 

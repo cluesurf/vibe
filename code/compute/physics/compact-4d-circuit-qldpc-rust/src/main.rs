@@ -46,12 +46,12 @@ fn find_crossing(
     let lo_idx = hi_idx - 1;
     let d0 = high_l_rates[lo_idx] - low_l_rates[lo_idx];
     let d1 = high_l_rates[hi_idx] - low_l_rates[hi_idx];
-    let p_est = if d0 == 0.0 && low_l_rates[lo_idx] == 0.0 && high_l_rates[lo_idx] == 0.0 {
-        0.5 * (p_grid[lo_idx] + p_grid[hi_idx])
-    } else {
-        let t = (-d0) / (d1 - d0);
-        p_grid[lo_idx] + t * (p_grid[hi_idx] - p_grid[lo_idx])
-    };
+    // Strict sign inversion diff_lo < 0 < diff_hi; never fabricate 0/0 tie midpoints.
+    if !(d0 < 0.0 && d1 > 0.0) {
+        return None;
+    }
+    let t = (-d0) / (d1 - d0);
+    let p_est = p_grid[lo_idx] + t * (p_grid[hi_idx] - p_grid[lo_idx]);
     Some((p_grid[lo_idx], p_grid[hi_idx], p_est))
 }
 
@@ -71,23 +71,42 @@ fn main() {
     let t0 = Instant::now();
     let args: Vec<String> = env::args().collect();
     let mut out_path = PathBuf::from("results-full.json");
-    let mut trials_compact = 160usize;
-    let mut trials_d4 = 160usize;
+    let mut mode = "full".to_string();
+    let mut trials_compact_override: Option<usize> = None;
+    let mut trials_d4_override: Option<usize> = None;
     let mut i = 1;
     while i < args.len() {
-        if args[i] == "--output" && i + 1 < args.len() {
+        if (args[i] == "--output" || args[i] == "--out") && i + 1 < args.len() {
             out_path = PathBuf::from(&args[i + 1]);
             i += 2;
+        } else if let Some(val) = args[i].strip_prefix("--out=") {
+            out_path = PathBuf::from(val);
+            i += 1;
+        } else if let Some(val) = args[i].strip_prefix("--output=") {
+            out_path = PathBuf::from(val);
+            i += 1;
+        } else if args[i] == "--mode" && i + 1 < args.len() {
+            mode = args[i + 1].clone();
+            i += 2;
+        } else if let Some(val) = args[i].strip_prefix("--mode=") {
+            mode = val.to_string();
+            i += 1;
+        } else if args[i] == "--smoke" {
+            mode = "smoke".to_string();
+            i += 1;
         } else if args[i] == "--trials-compact" && i + 1 < args.len() {
-            trials_compact = args[i + 1].parse().expect("Invalid --trials-compact");
+            trials_compact_override = Some(args[i + 1].parse().expect("Invalid --trials-compact"));
             i += 2;
         } else if args[i] == "--trials-d4" && i + 1 < args.len() {
-            trials_d4 = args[i + 1].parse().expect("Invalid --trials-d4");
+            trials_d4_override = Some(args[i + 1].parse().expect("Invalid --trials-d4"));
             i += 2;
         } else {
             i += 1;
         }
     }
+    let is_smoke = mode == "smoke";
+    let trials_compact = trials_compact_override.unwrap_or(if is_smoke { 16 } else { 200 });
+    let trials_d4 = trials_d4_override.unwrap_or(if is_smoke { 16 } else { 200 });
 
     println!("=== Compact 4D Hyperbolic qLDPC Direct Circuit-Level Single-Shot & Deep Cover Push ===");
 
@@ -311,7 +330,8 @@ fn main() {
 
     let p_grid_compact: [f64; 8] = [0.0, 0.0002, 0.0005, 0.0008, 0.0012, 0.0016, 0.0020, 0.0025];
     let rounds_compact = 5usize;
-    let trials_ra32 = (trials_compact / 2).max(40); // M_RA has n=5,760 (8x larger than Z_5)
+    let trials_ra32 = if is_smoke { 10 } else { (trials_compact / 2).max(100) }; // M_RA has n=5,760 (8x larger than Z_5)
+    let trials_toric = if is_smoke { 32 } else { 1000 };
 
     let mut stats_z5: Vec<CompactCircuitStats> = Vec::new();
     let mut stats_z7: Vec<CompactCircuitStats> = Vec::new();
@@ -364,9 +384,9 @@ fn main() {
             assert_eq!(sra.fail_any, 0);
         }
 
-        let t3 = eval_2d_toric_circuit_level(3, p, rounds_compact, trials_compact, 0x2D03_0001 + (pi as u64) * 997);
-        let t5 = eval_2d_toric_circuit_level(5, p, rounds_compact, trials_compact, 0x2D05_0001 + (pi as u64) * 997);
-        let t7 = eval_2d_toric_circuit_level(7, p, rounds_compact, trials_compact, 0x2D07_0001 + (pi as u64) * 997);
+        let t3 = eval_2d_toric_circuit_level(3, p, rounds_compact, trials_toric, 0x2D03_0001 + (pi as u64) * 997);
+        let t5 = eval_2d_toric_circuit_level(5, p, rounds_compact, trials_toric, 0x2D05_0001 + (pi as u64) * 997);
+        let t7 = eval_2d_toric_circuit_level(7, p, rounds_compact, trials_toric, 0x2D07_0001 + (pi as u64) * 997);
 
         println!(
             "  {:.4} | {:5.1}% / {:5.1}%     | {:5.1}% / {:5.1}%     | {:5.1}% / {:5.1}%     | {:4.1}% / {:4.1}% / {:4.1}%",
@@ -396,6 +416,7 @@ fn main() {
     assert_eq!(d4_l2.sched_collisions, 0);
     assert_eq!(d4_l3.sched_collisions, 0);
     assert_eq!(d4_l4.sched_collisions, 0);
+    assert_eq!(d4_l5.sched_collisions, 0);
 
     println!(
         "\n[3] Upgraded 4D D_4 {{3,3,4,3}} Single-Shot Decoder (L=2..5, build={:.2}s):",
@@ -409,11 +430,11 @@ fn main() {
         d4_l3.hz_sched_layers
     );
 
-    let p_grid_d4: [f64; 10] = [
-        0.0, 0.0018, 0.0022, 0.0026, 0.0030, 0.0035, 0.0040, 0.0050, 0.0065, 0.0080,
+    let p_grid_d4: [f64; 11] = [
+        0.0, 0.0010, 0.0014, 0.0018, 0.0022, 0.0026, 0.0032, 0.0040, 0.0046, 0.0052, 0.0065,
     ];
     let rounds_d4 = 5usize;
-    let trials_l5 = (trials_d4 / 2).max(80);
+    let trials_l5 = if is_smoke { 8 } else { (trials_d4 / 2).max(100) };
 
     let mut base_l2 = Vec::new();
     let mut base_l3 = Vec::new();
@@ -666,7 +687,9 @@ mod tests {
         CompactCircuitCode,
     };
     use super::d4_upgraded::{eval_d4_circuit_single_shot, D4ComplexUpgraded};
-    use super::gf3_core::{decode_gf3_serial_bp_osd2, SerialBpWorkspace};
+    use super::find_crossing;
+    use super::gf3_core::{decode_gf3_serial_bp_osd2, DetRng, SerialBpWorkspace};
+    use std::collections::HashSet;
 
     #[test]
     fn test_edge_disjoint_schedule_and_serial_bp_osd2_exactness() {
@@ -771,5 +794,32 @@ mod tests {
         let nz = eval_d4_circuit_single_shot(&c2, 0.0015, 5, 10, true, 102);
         assert_eq!(nz.violated_mx_after_repair, 0);
         assert_eq!(nz.violated_mz_after_repair, 0);
+        // Verify hemisphere schedule preserves layers 0..4 = hemi1, layers 4..8 = hemi2
+        assert_eq!(c2.sched_x_opt.layer_ops.len(), 8);
+        assert_eq!(c2.sched_z.layer_ops.len(), 4);
+        for (ed, row_opt) in c2.edge_to_faces_opt.iter().enumerate() {
+            let h1: HashSet<usize> = row_opt[0..4].iter().map(|&(f, _)| f).collect();
+            for &(f, _, lay) in &c2.sched_x_opt.check_schedules[ed] {
+                if lay < 4 {
+                    assert!(h1.contains(&f), "Layer {lay} must stay in hemisphere 1");
+                } else {
+                    assert!(!h1.contains(&f), "Layer {lay} must stay in hemisphere 2");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_det_rng_stream_zero_overlap_and_strict_crossing() {
+        let mut seen: HashSet<u64> = HashSet::with_capacity(10 * 10_000);
+        for tid in 0..10u64 {
+            let mut rng = DetRng::from_stream(0xE405_0001u64, tid);
+            for _ in 0..10_000 {
+                assert!(seen.insert(rng.next_u64()), "Stream overlap at tid={tid}");
+            }
+        }
+        let p = [0.0, 0.002, 0.004, 0.006];
+        assert_eq!(find_crossing(&p, &[0.0, 0.0, 0.0, 0.2], &[0.0, 0.0, 0.0, 0.4]), None);
+        assert!(find_crossing(&p, &[0.0, 0.1, 0.2, 0.4], &[0.0, 0.05, 0.3, 0.6]).is_some());
     }
 }
