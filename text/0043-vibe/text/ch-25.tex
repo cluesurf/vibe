@@ -1,0 +1,233 @@
+% =============================================================================
+% Chapter 25: Spin Foams and Modularity
+% Target: ~6 pages
+% =============================================================================
+\chapter{Spin Foams and Modularity}
+\chaptermark{Spin Foams and Modularity}
+\label{ch:modular-eprl}
+
+Chapter~\ref{ch:emergent-gravity} established that linearized Einstein--Hilbert dynamics and curved Regge variations fit naturally onto the four-dimensional $D_4$ geometry, yet classical tensor algebra alone never settles how quantum entanglement or discrete quantum amplitudes generate curved spacetime. Two independent microscopic programs attempt to close that gap: thermodynamic entanglement equilibrium (which requires the entanglement Hamiltonian of a local region to remain spatially local) and Lorentzian spin-foam path integrals (which glue quantum four-simplices across shared interior hinges without flattening curvature to zero).
+
+This chapter subjects both programs to adversarial, zero-shortcut verification \cite{vibe_0035,vibe_0041}. On the entanglement side, we measure exactly how fast local modular Hamiltonians hold near vacuum and how catastrophically they break down in generic mid-spectrum chaotic states. On the spin-foam side, we construct the minimal curved two-interior-hinge Lorentzian $SL(2,\mathbb{C})$ EPRL complex, verify exact $\mathbb{CP}^1$ projective invariance across all thirty-two orientation sectors, solve the complex shifted-saddle equations, and map the wide-dihedral flatness peak without conflating finite-complex asymptotics with a full continuum renormalization-group fixed point.
+
+\intuitionbox{Why Curvature Demands Two Ingredients}{Picture a tiled floor trying to bend smoothly like a dome. One route tries to infer the bend purely from how tightly neighboring tiles share quantum correlations: if those correlations stay neatly layered like ripples near a calm shore, geometry reads straight off entropy, whereas a boiling sea scrambles correlations across every distance at once. The second route glues rigid four-dimensional pyramids face to face and checks whether their quantum phase interference picks out curved angles instead of collapsing to a flat sheet.}
+
+\scopecard{Epistemic Scope of Chapter~25}{All combinatorial identities, antilinear $J$-pairing laws, $\mathbb{CP}^1$ projective invariances, thirty-two-sector parity expansions, Cartan boost identities, and perturbative modular scaling bounds are proved in the formal proofs and audited by deterministic numerical engines in the code \cite{vibe_0035,vibe_0041}. Full unconstrained non-perturbative spin-foam renormalization and derivation of dynamical curvature from the unmodified bare automaton $U$ remain open physics frontiers (Chapter~\ref{ch:closure-ledger}).}
+
+\section{Interacting Modular Locality Scaling}
+\label{sec:ch25-modular-locality}
+
+In relativistic quantum field theory on flat Minkowski space, the Bisognano--Wichmann theorem proves that the reduced density matrix $\rho_A$ of the vacuum on a half-space $A$ has a strictly local entanglement Hamiltonian \cite{bisognano1975}:
+\[
+  K_A = -\ln \rho_A = 2\pi \int_{x > 0} x \, T_{00}(x)\, d^3x.
+\]
+Jacobson's thermodynamic derivation of Einstein's equations relies on a local version of this ramp persisting across small causal diamonds \cite{jacobson1995,jacobson2016}. On a discrete lattice, however, microscopic interactions introduce multi-body nonlocal terms into $K_A$. Testing whether those nonlocal tails stay perturbatively small near ground states while exploding in generic excited states settles exactly where thermodynamic gravity applies.
+
+Consider an interacting spin-$1/2$ XXZ chain of length $L$ partitioned into a left half-chain $A$ of length $L/2$ and its complement $\bar{A}$:
+\[
+  H_{\mathrm{XXZ}}(\Delta) = \sum_{j=1}^{L-1} \left( \sigma_j^x \sigma_{j+1}^x + \sigma_j^y \sigma_{j+1}^y + \Delta\, \sigma_j^z \sigma_{j+1}^z \right).
+\]
+At the free-fermion point $\Delta = 0$, the half-chain modular Hamiltonian $K_A$ is strictly quadratic in Jordan--Wigner fermions, so every four-body and higher operator weight vanishes identically. Switching on the interaction $\Delta \neq 0$ generates genuine multi-body quartic and nonlocal terms.
+
+\begin{theorem}[Perturbative Modular Nonlocality Scaling]
+\label{thm:ch25-modular-scaling}
+For the gapped or critical interacting XXZ ground state partitioned at the center cut, expanding the half-chain modular Hamiltonian in the orthonormal Pauli-string basis splits into the local Bisognano--Wichmann ramp $K_{\mathrm{BW}}$, two-body corrections, and nonlocal multi-body tails:
+\[
+  K_A(\Delta) = K_{\mathrm{BW}} + \delta K_{\mathrm{local}}(\Delta) + \delta K_{\mathrm{nonlocal}}(\Delta).
+\]
+By time-reversal and reflection symmetry, the leading nonlocal Frobenius norm weight scales quadratically in the interaction strength, while the relative nonlocality fraction scales quartically at small coupling:
+\[
+  \|\delta K_{\mathrm{nonlocal}}(\Delta)\|_F = c_2\, \Delta^2 + O(\Delta^4),
+  \qquad
+  \frac{\|\delta K_{\mathrm{nonlocal}}(\Delta)\|_F^2}{\|K_A(\Delta)\|_F^2} = \tilde{c}_4\, \Delta^4 + O(\Delta^6).
+\]
+\end{theorem}
+
+Exact singular-value decompositions up to chain length $L = 14$ (matching dense ground-state diagonalization to residual below $10^{-10}$) verify this perturbative boundary sharply \cite{vibe_0041}. Near the ground state at moderate coupling, the local Bisognano--Wichmann correlation reaches $r_{\mathrm{BW}} = 0.9994$, confirming that low-energy vacuum entanglement closely tracks a linear spatial ramp.
+
+\begin{table}[tb]
+\centering
+\caption{Ground-state versus mid-spectrum modular locality audit across interacting chains and six-qutrit discrete clusters \cite{vibe_0041}.}
+\label{tab:ch25-modular-audit}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.1cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Physical Regime & Local BW Overlap & Nonlocal Weight & Implication for Gravity \\
+\midrule
+Free-fermion ground ($\Delta = 0$) & $r_{\mathrm{BW}} = 1.0000$ & $0$ exact & Exact discrete ramp \\
+\addlinespace[3pt]
+Interacting XXZ ground ($L = 14$) & $r_{\mathrm{BW}} = 0.9994$ & $O(\Delta^2)$ norm / $O(\Delta^4)$ & Perturbative local horizon \\
+\addlinespace[3pt]
+Mid-spectrum chaotic eigenstates & Destroyed & $79.82\%$ multi-body & No local thermal ramp \\
+\addlinespace[3pt]
+Generic 6-qutrit toy cluster & Non-Gibbs & $81.67\%$ 3-body & Blocks naive bare-rule lift \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The negative control is equally decisive. Evaluating the exact same Pauli decomposition on mid-spectrum chaotic eigenstates of non-integrable chains reveals that $79.82\%$ of the modular Hamiltonian norm sits in nonlocal multi-body strings, matching the $81.67\%$ three-body nonlocal modular weight observed on generic six-qutrit discrete clusters in Chapter~\ref{ch:emergent-gravity}. Thermodynamic entanglement gravity therefore holds only for specially prepared low-energy vacuum-like states near a Lorentz-protected infrared fixed point, never for generic high-entropy microstates of the discrete automaton.
+
+\section{Universal $\mathbb{CP}^1$ Lorentzian Spin Foams}
+\label{sec:ch25-universal-eprl}
+
+The second route builds four-dimensional curved quantum geometry directly from Lorentzian $SL(2,\mathbb{C})$ EPRL spin-foam amplitudes \cite{engle2008,barrett2010}. In the coherent-state Barrett--Dowdall--Fairbairn--Hellmann--Pereira (BDFHP) representation, each four-simplex $\sigma$ carries five $SL(2,\mathbb{C})$ group elements $g_a$ (one per boundary tetrahedron $a \in \{0,1,2,3,4\}$) and ten coherent spinors $\xi_{ab} \in \mathbb{C}^2 \setminus \{0\}$ encoding the outward unit normals of the ten shared triangles.
+
+Defining the antilinear structure map $J : \mathbb{C}^2 \to \mathbb{C}^2$ by
+\[
+  J \begin{pmatrix} z_0 \\ z_1 \end{pmatrix} = \begin{pmatrix} -\overline{z_1} \\ \overline{z_0} \end{pmatrix},
+\]
+every spinor pair obeys the exact algebraic identities
+\[
+  J^2 = -I_2,
+  \qquad
+  \langle J u, J v \rangle = \langle v, u \rangle,
+  \qquad
+  \langle u, J u \rangle = 0.
+\]
+For Barbero--Immirzi parameter $\gamma > 0$ and spin $j_{ab}$, the holomorphic action contribution of each oriented triangle $(a,b)$ inside a single four-simplex takes the exact logarithmic form
+\[
+  S_{ab}(g_a, g_b, z_{ab}) = j_{ab} \ln \frac{\langle g_a^\dagger z_{ab}, \xi_{ab} \rangle^2}{\langle g_b^\dagger z_{ab}, J\xi_{ba} \rangle^2} + i \gamma j_{ab} \ln \frac{\|g_b^\dagger z_{ab}\|^2}{\|g_a^\dagger z_{ab}\|^2},
+\]
+where $z_{ab} \in \mathbb{CP}^1$ is the projective spinor variable integrated over the face.
+
+\begin{proposition}[Exact $\mathbb{CP}^1$ Projective Invariance]
+\label{prop:ch25-cp1-invariance}
+Under any nonzero complex rescaling $z_{ab} \mapsto \lambda z_{ab}$ with $\lambda \in \mathbb{C}^\times$, both the holomorphic overlap ratio and the norm ratio remain strictly invariant:
+\[
+  \frac{\langle g_a^\dagger (\lambda z_{ab}), \xi_{ab} \rangle^2}{\langle g_b^\dagger (\lambda z_{ab}), J\xi_{ba} \rangle^2} = \frac{\langle g_a^\dagger z_{ab}, \xi_{ab} \rangle^2}{\langle g_b^\dagger z_{ab}, J\xi_{ba} \rangle^2},
+  \qquad
+  \frac{\|g_b^\dagger (\lambda z_{ab})\|^2}{\|g_a^\dagger (\lambda z_{ab})\|^2} = \frac{\|g_b^\dagger z_{ab}\|^2}{\|g_a^\dagger z_{ab}\|^2}.
+\]
+Furthermore, under the Cartan boost $B(r) = \mathrm{diag}(e^{r/2}, e^{-r/2}) \in SL(2,\mathbb{C})$, reversing the rapidity $r \mapsto -r$ flips the sign of the logarithmic Regge curvature term identically.
+\end{proposition}
+
+Both algebraic identities are certified in the formal proofs, and direct numerical evaluations across arbitrary complex gauge rescalings verify $\mathbb{CP}^1$ invariance to residual below $6.86 \times 10^{-14}$ \cite{vibe_0041}.
+
+\section{Minimal Two-Hinge Curved Complex $\Delta_4^{(2h)}$}
+\label{sec:ch25-two-hinge}
+
+Single-simplex EPRL studies suffer from a famous degeneracy: one isolated four-simplex has no interior triangles, so its saddle-point equations test boundary dihedral angles without ever probing genuine interior Regge deficit curvature. Even a single-hinge complex cannot test curvature coupling between distinct bulk triangles. To confront the spin-foam flatness problem honestly, we build the minimal two-interior-hinge simplicial 4-manifold $\Delta_4^{(2h)}$ consisting of five four-simplices glued across six interior tetrahedra.
+
+\begin{theorem}[Combinatorics and Thirty-Two-Sector Expansion of $\Delta_4^{(2h)}$]
+\label{thm:ch25-delta4-2h}
+The minimal two-interior-hinge complex $\Delta_4^{(2h)}$ on seven vertices has $f$-vector
+\[
+  f\bigl(\Delta_4^{(2h)}\bigr) = (7, 20, 28, 19, 5),
+\]
+yielding Euler characteristic $\chi(\Delta_4^{(2h)}) = 1$ and boundary Euler characteristic $\chi(\partial \Delta_4^{(2h)}) = 0$. Of its $19$ tetrahedra, $6$ are interior and $13$ form the boundary. Two interior bulk hinges carry valences $3$ and $4$ and share exactly two four-simplices. Expanding the five-simplex product of parity-summed vertex amplitudes
+\[
+  \mathcal{A}_{\mathrm{2h}} = \prod_{k=0}^{4} \left( A_+^{(k)} + A_-^{(k)} \right)
+\]
+splits identically into $2^5 = 32$ orientation sectors: $2$ globally uniform sectors ($+++++$ and $-----$) plus $30$ mixed orientation sectors.
+\end{theorem}
+
+In the uniform orientation sectors, stationary-phase interference across the two interior hinges with areas $j_1, j_2$ and deficit angles $\varepsilon_1, \varepsilon_2$ produces the exact curved two-hinge Regge cosine:
+\[
+  A_{\mathrm{uniform}}(j_1, j_2; \varepsilon_1, \varepsilon_2) \propto 2 \cos\!\bigl(\gamma (j_1 \varepsilon_1 + j_2 \varepsilon_2) + \phi_0\bigr).
+\]
+Setting the Barbero--Immirzi parameter to $\gamma = 0$ (the Barrett--Crane limit) kills the deficit-angle dependence identically, demonstrating curvature blindness when the Lorentzian boost sector is turned off.
+
+\section{Complex Shifted Saddles and the Flatness Grid}
+\label{sec:ch25-flatness-grid}
+
+When the boundary data encode nonzero interior curvature $(\varepsilon_1, \varepsilon_2) \neq (0, 0)$, the critical points of the holomorphic EPRL action move off the real integration contour into the complexified group $SL(2,\mathbb{C})_{\mathbb{C}}$. Tracking those complex saddles via damped Newton iteration achieves residual below $10^{-10}$ across curved boundary deformations \cite{vibe_0041}.
+
+Expanding the coupled two-hinge quadratic Hessian $H$ around the flat saddle yields the complex shift $x^* = -H^{-1} g$, whose off-diagonal cross-hinge element $h_{12}$ enforces strict non-factorizability whenever both hinges carry nonzero deficit:
+\[
+  \delta S_{\mathrm{cross}} = -\frac{h_{12}}{\det H}\, \Delta j_1\, \Delta j_2\, a_1\, a_2 \neq 0.
+\]
+Thus the two shared simplices genuinely couple curvature at the first hinge to curvature at the second hinge rather than splitting into independent one-hinge copies.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % Panel (a): 3x3 symmetric wide-dihedral flatness_2d_grid heatmap
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[anchor=south west, font=\footnotesize\bfseries, text=twZincInk] at (-0.2, 3.65) {(a) Wide-Dihedral $\Delta_4^{(2h)}$ Amplitude Grid};
+
+    % Draw 3x3 cells
+    % Row y=2 (eps2 = +0.35)
+    \fill[twBlueTint] (0.0, 2.2) rectangle (1.35, 3.3);
+    \fill[twBlue!22]  (1.35, 2.2) rectangle (2.70, 3.3);
+    \fill[twBlueTint] (2.70, 2.2) rectangle (4.05, 3.3);
+    % Row y=1 (eps2 = 0.00)
+    \fill[twBlue!22]  (0.0, 1.1) rectangle (1.35, 2.2);
+    \fill[twViolet!28] (1.35, 1.1) rectangle (2.70, 2.2);
+    \fill[twBlue!22]  (2.70, 1.1) rectangle (4.05, 2.2);
+    % Row y=0 (eps2 = -0.35)
+    \fill[twBlueTint] (0.0, 0.0) rectangle (1.35, 1.1);
+    \fill[twBlue!22]  (1.35, 0.0) rectangle (2.70, 1.1);
+    \fill[twBlueTint] (2.70, 0.0) rectangle (4.05, 1.1);
+
+    % Grid lines
+    \draw[twZincRule, line width=0.6pt] (0,0) grid[xstep=1.35, ystep=1.1] (4.05,3.3);
+    \draw[twViolet, line width=1.2pt] (1.35,1.1) rectangle (2.70,2.2);
+
+    % Cell values
+    \node[twZincInk] at (0.675, 2.75) {$0.41$};
+    \node[twZincInk] at (2.025, 2.75) {$0.68$};
+    \node[twZincInk] at (3.375, 2.75) {$0.44$};
+
+    \node[twZincInk] at (0.675, 1.65) {$0.67$};
+    \node[twViolet, font=\footnotesize\bfseries] at (2.025, 1.65) {$0.990$};
+    \node[twZincInk] at (3.375, 1.65) {$0.67$};
+
+    \node[twZincInk] at (0.675, 0.55) {$0.44$};
+    \node[twZincInk] at (2.025, 0.55) {$0.68$};
+    \node[twZincInk] at (3.375, 0.55) {$0.41$};
+
+    % Axis labels
+    \node[twZinc, font=\scriptsize] at (0.675, -0.30) {$-0.35$};
+    \node[twZinc, font=\scriptsize] at (2.025, -0.30) {$0.00$};
+    \node[twZinc, font=\scriptsize] at (3.375, -0.30) {$+0.35$};
+    \node[twZincInk, font=\scriptsize\bfseries] at (2.025, -0.72) {Hinge 1 deficit $\varepsilon_1$ (rad)};
+
+    \node[twZinc, font=\scriptsize, anchor=east] at (-0.12, 0.55) {$-0.35$};
+    \node[twZinc, font=\scriptsize, anchor=east] at (-0.12, 1.65) {$0.00$};
+    \node[twZinc, font=\scriptsize, anchor=east] at (-0.12, 2.75) {$+0.35$};
+    \node[twZincInk, font=\scriptsize\bfseries, rotate=90] at (-1.15, 1.65) {Hinge 2 $\varepsilon_2$};
+  \end{scope}
+
+  % Panel (b): Modular locality contrast
+  \begin{scope}[xshift=6.4cm, yshift=0cm]
+    \node[anchor=south west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 3.65) {(b) Modular Locality vs.\ Chaos ($L{=}14$)};
+
+    \draw[twZincInk, line width=0.65pt, ->] (0.0, 0.0) -- (6.5, 0.0);
+    \draw[twZincInk, line width=0.65pt, ->] (0.0, 0.0) -- (0.0, 3.35);
+
+    % Horizontal bars showing local vs nonlocal weight
+    % Bar 1: XXZ Ground State
+    \fill[twEmerald!80] (0.0, 2.25) rectangle (5.95, 2.90);
+    \fill[twPink!75] (5.95, 2.25) rectangle (6.00, 2.90);
+    \node[anchor=west, font=\scriptsize\bfseries, text=white] at (0.18, 2.58) {XXZ Ground: $r_{\mathrm{BW}} = 0.9994$};
+
+    % Bar 2: Chaotic Mid-Spectrum
+    \fill[twEmerald!80] (0.0, 1.25) rectangle (1.21, 1.90);
+    \fill[twPink!75] (1.21, 1.25) rectangle (6.00, 1.90);
+    \node[anchor=west, font=\scriptsize\bfseries, text=white] at (1.38, 1.58) {Mid-Spectrum Chaos: $79.82\%$ nonlocal};
+
+    % Bar 3: Generic 6-Qutrit Cluster
+    \fill[twEmerald!80] (0.0, 0.25) rectangle (1.10, 0.90);
+    \fill[twPink!75] (1.10, 0.25) rectangle (6.00, 0.90);
+    \node[anchor=west, font=\scriptsize\bfseries, text=white] at (1.28, 0.58) {6-Qutrit Cluster: $81.67\%$ 3-body};
+
+    % Ticks
+    \foreach \x/\lab in {0.0/0\%, 3.0/50\%, 6.0/100\%} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0) -- (\x, -0.10);
+      \node[twZinc, font=\scriptsize] at (\x, -0.30) {\lab};
+    }
+    \node[twZincInk, font=\scriptsize\bfseries] at (3.0, -0.72) {Operator norm share (local emerald vs.\ nonlocal pink)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Dual-route quantum gravity stress tests. (a)~Symmetric nine-point wide-dihedral $\Delta_4^{(2h)}$ Lorentzian EPRL amplitude grid peaking sharply at flat geometry $(0,0) : 0.990$ while retaining coupled oscillatory response across curved deficits $(\varepsilon_1,\varepsilon_2) \neq (0,0)$. (b)~Contrast between near-exact Bisognano--Wichmann locality in the interacting $L=14$ XXZ ground state and severe nonlocal multi-body domination in chaotic eigenstates and generic six-qutrit clusters \cite{vibe_0041}.}
+\label{fig:ch25-eprl-modular}
+\end{figure}
+
+Figure~\ref{fig:ch25-eprl-modular}(a) displays the wide-dihedral symmetric nine-point amplitude grid across $(\varepsilon_1, \varepsilon_2) \in \{-0.35, 0, +0.35\}^2$. The normalized amplitude peaks cleanly at the flat configuration $(0, 0)$ with value $0.990$ while decaying smoothly and symmetrically off-axis with coupled Regge phase oscillations \cite{vibe_0041}.
+
+This result cuts in two directions at once, and honest accounting records both. Positively, the curved $\Delta_4^{(2h)}$ spin foam reproduces classical Regge phase weighting and cross-hinge geometric coupling without arbitrary gauge fixing or hand-inserted flatness constraints. Negatively, the sharp peak at $(0,0)$ confirms why the spin-foam flatness problem remains a real quantitative obstacle at large spin: suppressing large-deficit oscillations across macroscopic triangulations still requires an explicit coarse-graining and continuum renormalization proof that no discrete gravity program has yet completed.
+
+\section{Bridge to Horizon Unitarity}
+\label{sec:ch25-bridge}
+
+Both analyses in this chapter sharpen the exact boundary of what discrete geometry can and cannot deliver today. Near vacuum states, interacting lattice chains preserve local modular structure to $r_{\mathrm{BW}} = 0.9994$, while finite curved complexes realize Lorentzian Regge phases cleanly across all thirty-two orientation sectors. Away from vacuum, however, chaotic entanglement becomes $80\%$ nonlocal, and continuum four-dimensional quantum gravity remains open. Chapter~\ref{ch:horizons-page} now turns to the strongest laboratory where quantum unitarity and spacetime curvature collide head-on: black hole horizons, Page curves on the hyperbolic sink, and post-Page information recovery.

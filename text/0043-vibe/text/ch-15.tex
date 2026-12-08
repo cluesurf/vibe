@@ -14,7 +14,7 @@ The four-dimensional checkerboard lattice $D_4 = \{z \in \mathbb{Z}^4 : \sum z_i
 \label{eq:ch15-flip}
 \|x - g\|^2 - \|x - f\|^2 = 1 - 2 |x_k - f_k|.
 \end{equation}
-Decoding $E_8$ applies this $O(8)$ rule to both $x$ and $x - (\frac{1}{2})^8$ and picks the closer coset point (proved globally optimal in \code{Vibe.D4LatticeQuantizationAndHyperbolicRouting}~\cite{pollard2026repo}).
+Decoding $E_8$ applies this $O(8)$ rule to both $x$ and $x - (\frac{1}{2})^8$ and picks the closer coset point (proved globally optimal in Lean~4.35.0~\cite{pollard2026repo}).
 
 High-rate granular distortion per dimension is fixed by the dimensionless Voronoi second moment~\cite{conway1982voronoi},
 \begin{equation}
@@ -23,7 +23,7 @@ G(\Lambda) = \frac{1}{d}\,\operatorname{Vol}\bigl(V(0)\bigr)^{-1 - 2/d} \int_{V(
 \end{equation}
 Integrating~\eqref{eq:ch15-voronoi-moment} over the fundamental chambers yields exact rational improvements below scalar cubic rounding $G(\mathbb{Z}) = 1/12$: $G(D_4) = 13/(120\sqrt{2}) \approx 0.07660$ ($-8.08\%$ granular MSE) and $G(E_8) = 929/12960 \approx 0.07168$ ($-13.98\%$ MSE, $+0.654\,\mathrm{dB}$). On $\mathcal{N}(0, 1)$ at fixed $4$-bit rate, non-uniform $1\mathrm{D}$ Lloyd--Max~\cite{lloyd1982,max1960} still edges out uniform $D_4$ ($+1.74\%$), so fixed-rate lattice gains over optimal scalar quantizers begin at $E_8$ ($-19.05\%$ MSE at $4$ bits and $-11.77\%$ at $2$ bits).
 
-Turning $E_8$ into an executable fixed-rate codec requires packing codewords into $8b$ bits per $8$-vector (\code{Vibe.E8QuantizationAndPhi729Security}). Every point $v \in E_8$ has even squared norm $2k$, with spherical shell counts governed by $r_{E_8}(2k) = 240 \sum_{d \mid k} d^3$. While a flat $2$-bit shell table fits in L2 cache ($455\,\mathrm{KB}$), flat $3$- and $4$-bit tables explode to $133.6\,\mathrm{MB}$ and $33.3\,\mathrm{GB}$. Two compact alternatives remove that memory cliff (Table~\ref{tab:ch15-codecs}): a $411\,\mathrm{KB}$ dynamic-programming suffix table supporting exact lexicographic shell unranking through $4$ bits, and zero-table Conway--Sloane Voronoi coding $E_8 / m E_8$ ($m = 2^b$)~\cite{conway1983voronoi}, where a formally certified unimodular basis $B$ ($\det B = 1$, exact integer inverse $\Psi(2v)$) decodes every residue $z \in \{0, \dots, m-1\}^8$ in $O(8)$ arithmetic via $\hat{v} = zB - m\,Q_{E_8}((zB - d)/m)$.
+Turning $E_8$ into an executable fixed-rate codec requires packing codewords into $8b$ bits per $8$-vector (certified in Lean~4.35.0). Every point $v \in E_8$ has even squared norm $2k$, with spherical shell counts governed by $r_{E_8}(2k) = 240 \sum_{d \mid k} d^3$. While a flat $2$-bit shell table fits in L2 cache ($455\,\mathrm{KB}$), flat $3$- and $4$-bit tables explode to $133.6\,\mathrm{MB}$ and $33.3\,\mathrm{GB}$. Two compact alternatives remove that memory cliff (Table~\ref{tab:ch15-codecs}): a $411\,\mathrm{KB}$ dynamic-programming suffix table supporting exact lexicographic shell unranking through $4$ bits, and zero-table Conway--Sloane Voronoi coding $E_8 / m E_8$ ($m = 2^b$)~\cite{conway1983voronoi}, where a formally certified unimodular basis $B$ ($\det B = 1$, exact integer inverse $\Psi(2v)$) decodes every residue $z \in \{0, \dots, m-1\}^8$ in $O(8)$ arithmetic via $\hat{v} = zB - m\,Q_{E_8}((zB - d)/m)$.
 
 \begin{table}[tb]
 \centering
@@ -39,7 +39,7 @@ $E_8$ shells ($b = 1, 2, 3, 4$) & Peak $K = 1, 5, 22, 89$ & $241$, $56{,}881$, $
 Compact decoding state & DP suffix vs.\ Voronoi & $411\,\mathrm{KB}$ DP table through $4$ bits vs.\ $0\,\mathrm{B}$ Voronoi arithmetic \\
 NEON $E_8$ encoding & \code{f32x4} vs.\ scalar \code{f64} & $1{,}617.7$ vs.\ $555.1\,\mathrm{M\,wt/s}$ ($2.91\times$ speedup) \\
 $4$-bit decoding throughput & Voronoi vs.\ DP unranking & $337.6$ vs.\ $81.4\,\mathrm{M\,wt/s}$ ($4.15\times$ speedup) \\
-Streaming $H_{64} + E_8$ \code{f32} & End-to-end vs.\ $4$-bit NF4 & $298.7$ vs.\ $572.3\,\mathrm{M\,wt/s}$ ($1.92\times$ NF4 ratio) \\
+Streaming $H_{64} + E_8$ \code{f32} & End-to-end vs.\ fair \code{f32} NF4 LUT & $1.84\times$ NF4 throughput ratio (matched precision) \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -88,7 +88,7 @@ Large datacenter fabrics normally store large routing tables at every switch so 
 
 Inside the horospherical coset space $W_L \backslash W(\Gamma_{24})$ of $\Hcomb$, storing only each dock's canonical Cartier--Foata word $w(u)$ ($O(\log N)$ bits, zero routing tables) supports exact loop-free greedy descent: a switch at $u$ forms $\delta = u^{-1} v$, steps across a shared descent toward the lowest common ancestor, and then appends left descents of $\delta$, reducing Coxeter distance by $1$ on every hop ($14{,}361$ audited pairs across $C_1$--$C_3$ and $B_2$ confirm $100.00\%$ delivery and exact stretch $1.0000$). Closing $B_2$ onto the symmetric order-$640$ Cayley quotient $G_{640, D_5} = \operatorname{Cay}(\mathbb{Z}_2^6 \times D_5, S_{24})$ removes the root bottleneck of open balls while preserving all $96$ commuting facet pairs and cutting switch state from $O(N^2)$ distinct tables (as on unstructured Jellyfish~\cite{singla2012}) down to one shared $O(N)$ difference table (Table~\ref{tab:ch15-routing}).
 
-For algebraic Cayley-walk hashing $H(m) = g(a_1) \cdots g(a_L)$~\cite{tillich1994,charles2009,lubotzky1994}, raw reflection presentations hit three proved obstructions (\code{Vibe.LatticeQuantizationAndHyperbolicCrypto}): involutions cancel $[a, a]$, commuting facets swap $[a, b] = [b, a]$, and $\det(R_a) = -1$ leaks message-length parity. Grouping $16$ facets into $8$ disjoint orthogonal pairs ($r_a \cdot r_b = 0$) lifts the generator set $S_{16}$ into the finite simple group $\Omega(5, \mathbb{F}_q) \cong \mathrm{PSp}(4, \mathbb{F}_q)$, eliminating parity leakage and $4$-cycles cleanly (Table~\ref{tab:ch15-routing}), though these walks remain exploratory primitives rather than standardized cryptographic hashes.
+For algebraic Cayley-walk hashing $H(m) = g(a_1) \cdots g(a_L)$~\cite{tillich1994,charles2009,lubotzky1994}, raw reflection presentations hit three formally proved obstructions: involutions cancel $[a, a]$, commuting facets swap $[a, b] = [b, a]$, and $\det(R_a) = -1$ leaks message-length parity. Grouping $16$ facets into $8$ disjoint orthogonal pairs ($r_a \cdot r_b = 0$) lifts the generator set $S_{16}$ into the finite simple group $\Omega(5, \mathbb{F}_q) \cong \mathrm{PSp}(4, \mathbb{F}_q)$, eliminating parity leakage and $4$-cycles cleanly (Table~\ref{tab:ch15-routing}), though these walks remain exploratory primitives rather than standardized cryptographic hashes.
 
 \begin{table}[tb]
 \centering
@@ -112,7 +112,7 @@ Simple expander $\Omega(5, \mathbb{F}_q)$ & $8$ orthogonal pairs ($S_{16}$) & Gi
 \section{Qutrit Cryptography}
 \label{sec:ch15-quantum-crypto}
 
-Moving quantum key distribution and authentication from two-level qubits to three-level qutrits expands the set of completely incompatible measurement frames from three mutually unbiased bases to four. That extra basis forces any eavesdropper who intercepts and resends quantum states to leave a louder statistical disturbance, raising channel noise tolerance and tightening counterfeiting limits. The projective line $\mathrm{PG}(1, 3)$ and localized ring $\mathbb{Z}[\zeta_9][1/3]$ power five native quantum and algebraic cryptographic primitives formalized in \code{Vibe.QuantumAndLatticeCryptography3434}~\cite{pollard2026repo}.
+Moving quantum key distribution and authentication from two-level qubits to three-level qutrits expands the set of completely incompatible measurement frames from three mutually unbiased bases to four. That extra basis forces any eavesdropper who intercepts and resends quantum states to leave a louder statistical disturbance, raising channel noise tolerance and tightening counterfeiting limits. The projective line $\mathrm{PG}(1, 3)$ and localized ring $\mathbb{Z}[\zeta_9][1/3]$ power five native quantum and algebraic cryptographic primitives formalized in Lean~4.35.0~\cite{pollard2026repo}.
 
 \paragraph{Four-MUB QKD and $\mathrm{CGLMP}_3$.}
 Monitoring all four mutually unbiased bases of $\mathbb{C}^3$ ($Z_3, X_3, X_3 Z_3, X_3 Z_3^2$) raises isotropic depolarizing error thresholds to $19.14\%$ under coherent collective attacks~\cite{sheridan2010} and $22.67\%$ under optimal individual attacks~\cite{cerf2002}, outperforming binary $6$-state ($12.62\%$ coherent) and BB84 ($11.00\%$). For device-independent certification, the tilted $\mathrm{CGLMP}_3$ Bell inequality~\cite{collins2002,acin2002} reaches $I_3 = 1 + \sqrt{11/3} \approx 2.9149$ with critical visibility $V_{\mathrm{crit}} = 0.6861 < 1/\sqrt{2}$.
@@ -141,7 +141,7 @@ Complete linear NTT splitting of $\Phi_{729}(x)$ modulo an odd prime $q$ holds i
 \end{equation}
 splitting polynomial multiplication modulo $q$ into two $\omega_3$-twisted $243$-point convolutions rather than negative wrapped convolutions.
 
-We audit concrete Module-LWE hardness over $R_6^k$ (secret dimension $N = 486 k$, imbalance $\zeta = \sigma_e / \sigma_s$) using independent Rust and TypeScript implementations of the primal uSVP Kannan embedding and sieve-amortized dual and hybrid-dual BKZ estimators~\cite{albrecht2015,alkim2016newhope,chen2011bkz,becker2016sieve}. Under the Geometric Series Assumption (GSA) with Chen--Nguyen root Hermite factor $\delta = \delta_0(\beta)$, Lean~4 proves exact GSA volume conservation and cleared-denominator polynomial monotonicity of the primal uSVP predicate (\code{Vibe.E8QuantizationAndPhi729Security}):
+We audit concrete Module-LWE hardness over $R_6^k$ (secret dimension $N = 486 k$, imbalance $\zeta = \sigma_e / \sigma_s$) using independent Rust and TypeScript implementations of the primal uSVP Kannan embedding and sieve-amortized dual and hybrid-dual BKZ estimators~\cite{albrecht2015,alkim2016newhope,chen2011bkz,becker2016sieve}. Under the Geometric Series Assumption (GSA) with Chen--Nguyen root Hermite factor $\delta = \delta_0(\beta)$, Lean~4.35.0 proves exact GSA volume conservation and cleared-denominator polynomial monotonicity of the primal uSVP predicate:
 \begin{equation}
 \label{eq:ch15-gsa}
 \prod_{i=0}^{d-1} \delta^{d - 1 - i} (\delta^{-1})^i = 1,

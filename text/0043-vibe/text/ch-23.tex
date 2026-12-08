@@ -6,18 +6,36 @@
 \chaptermark{Flavor Coverage}
 \label{ch:flavor-sm}
 
-Chapter~\ref{ch:unification-generations} fixed the sixteen Weyl fermion charges per generation inside $\mathrm{Spin}(10)/\mathbb{Z}_6$ and isolated three generations from $D_4$ outer triality with primitive K\"ahler flux, while Chapter~22 audited chiral zero modes and mirror bound states on five-dimensional domain walls. Charge tables and chirality indices, however, say nothing about why the top quark outweighs the electron by five orders of magnitude, why quarks mix weakly while neutrinos mix near-maximally, why the strong nuclear force conserves charge-parity symmetry to one part in ten billion, or how much of textbook quantum field theory and the Standard Model actually stands on verified ground inside the program.
+Chapter~\ref{ch:unification-generations} fixed the sixteen Weyl fermion charges per generation inside $\mathrm{Spin}(10)/\mathbb{Z}_6$ and isolated three generations from $D_4$ outer triality with primitive K\"ahler flux, while Chapter~\ref{ch:chiral-mirrors} audited chiral zero modes and mirror bound states on five-dimensional domain walls. Charge tables and chirality indices, however, say nothing about why the top quark outweighs the electron by five orders of magnitude, why quarks mix weakly while neutrinos mix near-maximally, why the strong nuclear force conserves charge-parity symmetry to one part in ten billion, or how much of textbook quantum field theory and the Standard Model actually stands on verified ground inside the program.
 
 This chapter closes Part~VIII with two complementary audits. First, it tests discrete cyclotomic Yukawa hypotheses honestly (retiring low-height quark fits that fail precision data) and lays out the surviving continuous and modular effective textures across quarks, neutrinos, strong-CP protection, and flavored leptogenesis~\cite{fritzsch1975,koide1983,pati1974,nelson1984,barr1984,peccei1977,davidson2002,nardi2006,vibe_0036,vibe_0041,pollard2026repo}. Second, it presents the complete $484$-item Standard Model and field-theory coverage census across twenty domains, drawing an unmistakable border between derived theorems, constructed extensions, incompatible frameworks, and open walls~\cite{vibe_0034,pollard2026repo}.
 
-\intuitionbox{Why Retiring Failed Guesses Sharpens the Remaining Map}{A candidate fundamental framework loses credibility the moment it hides failed parameter guesses behind post-hoc adjustments. Testing exact cyclotomic quark ratios directly against measured masses and retiring the failures permanently clears away false hopes, separates discrete geometry from continuous effective field theory, and turns a $484$-item inventory into an honest scorecard of what works, what conflicts with the axioms, and what remains unsolved.}
+\intuitionbox{Why Retiring Failed Guesses Sharpens the Remaining Map}{If a fundamental lattice rule truly dictates particle masses, then simple algebraic ratios built from its ninth-root phase ring should land near the measured quark masses without continuous tuning. Testing that clean prediction directly against experiment and permanently retiring it when it misses by nine standard deviations keeps discrete geometry honest, isolates where continuous effective field theory must take over, and turns a $484$-item inventory into an unvarnished map of what is proved, what conflicts with the axioms, and what remains open.}
 
 \section{Quark Textures}
 \label{sec:ch23-quarks}
 
 The maximal real subfield of $\mathbb{Z}[\zeta_9]$ provides an immediate, falsifiable test of whether bare ninth-root arithmetic alone can predict the six quark masses and four Cabibbo--Kobayashi--Maskawa (CKM) mixing parameters. That test produces a decisive negative result, forcing a clean retreat to off-diagonal effective textures and algebraic mass invariants~\cite{pollard2026repo}.
 
-Set $c_1 = 2\cos(2\pi/9) = \zeta_9 + \zeta_9^{-1} \approx 1.5321$, with Galois conjugates $c_2 = 2\cos(4\pi/9) = c_1^2 - 2$ and $c_3 = 2\cos(8\pi/9) = -(c_1 + c_2)$. All three conjugates obey the irreducible cubic $c_i^3 - 3 c_i + 1 = 0$ ($c_1 \notin \mathbb{Q}$ proved by modulo-$2$ parity), satisfy $c_1 + c_2 + c_3 = 0$ and $c_1 c_2 c_3 = -1$, and invert directly inside the ring via $c_1(3 - c_1^2) = 1$. Restricting $O(1)$ Yukawa prefactors on the $\{3,4,3,4\}$ geodesic step $r = 3 - 2\sqrt{2}$ (with $\mathbb{Z}_{18}$ CP phase $\sin(7\pi/18)$) to a low-height cyclotomic alphabet ($|A| = 19$ elements) fails the ten PDG~2024 quark and CKM observables at $9.19\sigma$ ($\chi^2 = 95.40$, worst pull $|V_{us}|$, minimum-description-length BIC $148.4$ against the continuous ten-parameter Standard Model BIC $23.0$). Expanding the alphabet to medium height ($|A| = 94$) lowers $\chi^2$ to $3.62$ ($1.37\sigma$) only by incurring a look-elsewhere penalty of $18\ln 94 = 81.8$, leaving its BIC at $85.4 \gg 23.0$. Low-height discrete cyclotomic quark Yukawas are therefore retired permanently.
+The generator $c_1$ of the maximal real subfield and its two Galois conjugates $c_2$ and $c_3$ are given by
+\begin{equation}
+\label{eq:ch23-cyclotomic-reals}
+c_1 = 2\cos\!\left(\frac{2\pi}{9}\right) = \zeta_9 + \zeta_9^{-1} \approx 1.5321,
+\qquad
+c_2 = c_1^2 - 2,
+\qquad
+c_3 = -(c_1 + c_2).
+\end{equation}
+All three conjugates obey the irreducible cubic $c_i^3 - 3 c_i + 1 = 0$ (with irrationality $c_1 \notin \mathbb{Q}$ established by modulo-$2$ parity) and satisfy the exact unit relations
+\begin{equation}
+\label{eq:ch23-cubic-relations}
+c_1 + c_2 + c_3 = 0,
+\qquad
+c_1 c_2 c_3 = -1,
+\qquad
+c_1(3 - c_1^2) = 1.
+\end{equation}
+Restricting order-unity Yukawa prefactors on the $\{3,4,3,4\}$ geodesic step $r = 3 - 2\sqrt{2}$ (paired with the $\mathbb{Z}_{18}$ CP phase $\sin(7\pi/18)$) to a low-height cyclotomic alphabet of nineteen elements fails the ten Particle Data Group~(PDG)~2024 quark and CKM observables at $9.19\sigma$. The fit yields $\chi^2 = 95.40$ with its worst pull on the Cabibbo element $|V_{us}|$, raising its Bayesian Information Criterion~(BIC) penalty to $148.4$ against the continuous ten-parameter Standard Model baseline of $23.0$. Expanding the alphabet to medium height ($94$ elements) lowers $\chi^2$ to $3.62$ ($1.37\sigma$) only by incurring a look-elsewhere penalty of $18\ln 94 = 81.8$, leaving its BIC at $85.4 \gg 23.0$. Low-height discrete cyclotomic quark Yukawas are therefore retired permanently.
 
 Diagonal orbifold Yukawa assignments meet an equally rigid algebraic barrier, whereas off-diagonal nearest-neighbor textures and the Koide relation survive at the effective-field-theory level~\cite{fritzsch1975,koide1983}.
 
@@ -25,15 +43,35 @@ Diagonal orbifold Yukawa assignments meet an equally rigid algebraic barrier, wh
 \label{thm:ch23-flavor}
 For $2 \times 2$ quark mass textures and three-generation charged-lepton square roots $s_k = \sqrt{m_k}$~\cite{fritzsch1975,koide1983,pollard2026repo}:
 \begin{enumerate}
-\item A strictly diagonal Yukawa structure on the $D_4 / 3 D_4$ flavor fiber yields a bare mixing floor of $1/\sqrt{3} \approx 0.5774$, exceeding the measured Cabibbo sine $|V_{us}| = 0.2250$ by more than $2.5\times$ ($0.225^2 < 1/3$).
-\item For all real $b > 0$ and $c > 0$, the symmetric off-diagonal Fritzsch / Gatto--Sartori--Tonin (GST) matrix $M = \bigl(\begin{smallmatrix} 0 & b \\ b & c \end{smallmatrix}\bigr)$ has eigenvalues $-m_d < 0 < m_s$ obeying $m_d m_s = b^2$ and $m_s - m_d = c$, and is diagonalized by a proper rotation $R \in SO(2)$ fixing
+\item A strictly diagonal Yukawa structure on the $D_4 / 3 D_4$ flavor fiber yields a bare mixing floor of $1/\sqrt{3} \approx 0.5774$, exceeding the measured Cabibbo sine $|V_{us}| = 0.2250$ by more than $2.5\times$.
+\item For all real $b > 0$ and $c > 0$, the symmetric off-diagonal Fritzsch / Gatto--Sartori--Tonin (GST) texture
+\begin{equation}
+\label{eq:ch23-gst-matrix}
+M = \begin{pmatrix} 0 & b \\ b & c \end{pmatrix},
+\qquad
+m_d m_s = b^2,
+\qquad
+m_s - m_d = c,
+\end{equation}
+has eigenvalues $-m_d < 0 < m_s$ and is diagonalized by a proper rotation $R \in SO(2)$ fixing
 \begin{equation}
 \label{eq:ch23-gst}
 \tan^2\theta_C = \frac{m_d}{m_s},
 \qquad
 \sin^2\theta_C = \frac{m_d}{m_d + m_s}.
 \end{equation}
-\item The Koide ratio $Q(s_e, s_\mu, s_\tau) = (s_e^2 + s_\mu^2 + s_\tau^2)/(s_e + s_\mu + s_\tau)^2$ equals $2/3$ if and only if $s_e^2 + s_\mu^2 + s_\tau^2 = 4(s_e s_\mu + s_\mu s_\tau + s_\tau s_e)$, holds identically along the Brannen parameterization $s_k = \mu(1 + \sqrt{2}\cos(\delta + 2\pi k/3))$ for all $\mu \neq 0$ and $\delta \in \mathbb{R}$, and enforces the sharp hierarchy bracket
+\item The charged-lepton Koide ratio
+\begin{equation}
+\label{eq:ch23-koide-def}
+Q(s_e, s_\mu, s_\tau) = \frac{s_e^2 + s_\mu^2 + s_\tau^2}{(s_e + s_\mu + s_\tau)^2}
+\end{equation}
+equals $2/3$ if and only if $s_e^2 + s_\mu^2 + s_\tau^2 = 4(s_e s_\mu + s_\mu s_\tau + s_\tau s_e)$, holds identically along the Brannen parameterization
+\begin{equation}
+\label{eq:ch23-brannen}
+s_k = \mu\bigl(1 + \sqrt{2}\cos(\delta + 2\pi k/3)\bigr)
+\qquad (\mu \neq 0,\;\delta \in \mathbb{R}),
+\end{equation}
+and enforces the sharp hierarchy bracket
 \begin{equation}
 \label{eq:ch23-koide}
 (7 + 4\sqrt{3})\, m_\mu < m_\tau \le (34 + 24\sqrt{2})\, m_\mu
@@ -42,18 +80,27 @@ for all $0 < s_e \le s_\mu < s_\tau$, with upper-bound equality if and only if t
 \end{enumerate}
 \end{theorem}
 
-Because the measured lepton ratio $m_\tau / m_\mu \approx 16.82$ sits far below the unbroken ceiling $34 + 24\sqrt{2} \approx 67.94$, Theorem~\ref{thm:ch23-flavor} proves that breaking the $\mathbf{2}''$ generation doublet of Chapter~\ref{ch:unification-generations} is algebraically mandatory. In the quark sector, continuous heavy-decoupled $4 \times 4$ textures match all six running quark masses alongside $|V_{us}| = 0.2250$, $|V_{cb}| = 0.0411$, $|V_{ub}| = 0.00369$, and Jarlskog invariant $J = 3.080 \times 10^{-5}$, preserving first-row CKM unitarity and rare-meson GIM suppression~\cite{glashow1970} to $O(v^2 / M_V^2) < 1\%$ for vector-like quark scales $M_V > 5\,\mathrm{TeV}$ (testable at Belle~II, LHCb, NA62, and KOTO).
+Because the measured lepton ratio $m_\tau / m_\mu \approx 16.82$ sits far below the unbroken ceiling $34 + 24\sqrt{2} \approx 67.94$, Theorem~\ref{thm:ch23-flavor} proves that breaking the $\mathbf{2}''$ generation doublet of Chapter~\ref{ch:unification-generations} is algebraically mandatory. In the quark sector, continuous heavy-decoupled $4 \times 4$ textures match all six running quark masses alongside $|V_{us}| = 0.2250$, $|V_{cb}| = 0.0411$, $|V_{ub}| = 0.00369$, and Jarlskog invariant $J = 3.080 \times 10^{-5}$, preserving first-row CKM unitarity and rare-meson GIM suppression~\cite{glashow1970} to below one percent for vector-like quark scales $M_V > 5\,\mathrm{TeV}$ (testable at Belle~II, LHCb, NA62, and KOTO).
 
 \section{Modular Neutrinos}
 \label{sec:ch23-neutrinos}
 
 Pinning the heavy right-handed neutrino Majorana mass to the two-loop Pati--Salam breaking scale $M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$ from Chapter~\ref{ch:unification-generations} eliminates the free overall seesaw scale~\cite{pati1974,weinberg1980}. Pairing that locked scale with level-$3$ modular flavor symmetry anchored near the Eisenstein fixed point $\tau = \omega$ yields crisp, near-term predictions for neutrino mass ordering and neutrinoless double-beta decay~\cite{pollard2026repo}.
 
-In the modular group $SL(2, \mathbb{Z})$ ($S^2 = (ST)^3 = -I$), the Eisenstein cube root $\omega = \zeta_9^3$ is the unique upper-half-plane fixed point of $ST$: $-1/(\omega + 1) = \omega$. Its finite level-$3$ quotient $\Gamma_3 \cong A_4$ acts on weight-$2$ modular triplets with a unique one-dimensional $\omega^2$-eigenspace spanned by $(1, \omega, -\omega^2/2)$, satisfying $Y_2^2 + 2 Y_1 Y_3 = 0$ and forcing the weight-$4$ singlet $Y_1^{(4)}(\omega) = Y_1^2 + 2 Y_2 Y_3$ to vanish identically. Integrating the one-loop Weinberg operator downward from $M_R = M_{\mathrm{PS}}$ to $M_Z$ ($r_{\mathrm{RGE}} = 0.7666$) rules out minimal single-$10_H$ Yukawa equality $Y_\nu = Y_u$ by a factor of $964\times$, requiring a $10_H + \overline{126}_H$ scalar admixture with natural Dirac coupling $y_{\nu,3} \in [0.018, 0.053]$.
+In the modular group $SL(2, \mathbb{Z})$ generated by $S$ and $T$ with $S^2 = (ST)^3 = -I$, the Eisenstein cube root $\omega = \zeta_9^3$ is the unique upper-half-plane fixed point of $ST$, obeying $-1/(\omega + 1) = \omega$. Its finite level-$3$ quotient $\Gamma_3 \cong A_4$ acts on weight-$2$ modular triplets with a unique one-dimensional $\omega^2$-eigenspace,
+\begin{equation}
+\label{eq:ch23-modular-triplet}
+Y^{(2)}(\omega) \propto \left(1,\; \omega,\; -\frac{\omega^2}{2}\right),
+\qquad
+Y_2^2 + 2 Y_1 Y_3 = 0,
+\qquad
+Y_1^{(4)}(\omega) = Y_1^2 + 2 Y_2 Y_3 = 0,
+\end{equation}
+forcing the weight-$4$ modular singlet to vanish identically at $\tau = \omega$. Integrating the one-loop Weinberg operator downward under the renormalization-group equations~(RGE) from $M_R = M_{\mathrm{PS}}$ to $M_Z$ (running factor $r_{\mathrm{RGE}} = 0.7666$) rules out minimal single-$10_H$ Yukawa equality $Y_\nu = Y_u$ by a factor of $964\times$, requiring a $10_H + \overline{126}_H$ scalar admixture with natural Dirac coupling $y_{\nu,3} \in [0.018, 0.053]$.
 
-Weight-$4$ modular $A_4$ and $S_4$ Type-I seesaw benchmarks reproduce the NuFIT~6.0 mass-squared splittings ($\Delta m_{21}^2 = 7.53 \times 10^{-5}\,\mathrm{eV}^2$, $\Delta m_{31}^2 = 2.51 \times 10^{-3}\,\mathrm{eV}^2$, $\chi^2 = 0.495$) and split cleanly across three experimental discriminators:
+Weight-$4$ modular $A_4$ and $S_4$ Type-I seesaw benchmarks reproduce the global NuFIT~6.0 neutrino oscillation fit ($\Delta m_{21}^2 = 7.53 \times 10^{-5}\,\mathrm{eV}^2$, $\Delta m_{31}^2 = 2.51 \times 10^{-3}\,\mathrm{eV}^2$, $\chi^2 = 0.495$) and split cleanly across three experimental discriminators:
 \begin{itemize}
-\item \textbf{Trimaximal solar angle:} Modular $A_4$ in the $\mathrm{TM1}$ texture predicts $\sin^2\theta_{12} = 0.3183 < 1/3$ ($0.94\sigma$ from NuFIT~6.0), directly testable to sub-percent precision at JUNO (measurement of $\sin^2\theta_{12} > 0.333$ at $> 5\sigma$ refutes $\mathrm{TM1}$).
+\item \textbf{Trimaximal solar angle:} Modular $A_4$ in the first-column trimaximal mixing~($\mathrm{TM1}$) texture predicts $\sin^2\theta_{12} = 0.3183 < 1/3$ ($0.94\sigma$ from NuFIT~6.0), directly testable to sub-percent precision at JUNO (measurement of $\sin^2\theta_{12} > 0.333$ at $> 5\sigma$ refutes $\mathrm{TM1}$).
 \item \textbf{Normal ordering benchmark:} Stabilized normal ordering yields $\sum m_\nu = 63.8 \pm 2\,\mathrm{meV}$ (sitting at the edge of DESI~DR2 cosmological sensitivity) and effective Majorana mass $|m_{\beta\beta}| = 2.66\,\mathrm{meV}$ (funnel floor $0.021\,\mathrm{meV}$).
 \item \textbf{Inverted ordering benchmark:} Inverted ordering yields $\sum m_\nu = 102.4 \pm 2\,\mathrm{meV}$ and $|m_{\beta\beta}| = 41.0\,\mathrm{meV}$ (global Majorana floor $\ge 18.17\,\mathrm{meV}$). If JUNO confirms inverted ordering while LEGEND-1000 and nEXO exclude $|m_{\beta\beta}| > 15\,\mathrm{meV}$, the Majorana Type-I seesaw branch is ruled out completely in favor of Dirac neutrinos ($|m_{\beta\beta}| = 0$).
 \end{itemize}
@@ -63,7 +110,7 @@ Weight-$4$ modular $A_4$ and $S_4$ Type-I seesaw benchmarks reproduce the NuFIT~
 
 Experimental bounds on the neutron electric dipole moment ($|d_n| < 1.8 \times 10^{-26}\,e\,\mathrm{cm}$) constrain the QCD topological angle to $|\bar{\theta}| < 10^{-10}$, even though weak CKM phases are of order unity. Because the localized ring $\Zring$ naturally carries discrete $\mathbb{Z}_{18}$ phase structure, two distinct effective mechanisms arise, and internal consistency demands keeping them strictly separated rather than conflating both simultaneously~\cite{nelson1984,barr1984,bento1991,peccei1977,marsh2016axion,pollard2026repo}.
 
-The first branch solves the strong-CP problem through pure UV-brane-sequestered discrete $\mathbb{Z}_{18}$ Nelson--Barr spontaneous CP breaking with no QCD axion~\cite{nelson1984,barr1984}. Extending the three down-type quarks by a heavy vector-like quark $Q$ yields a $4 \times 4$ block-triangular mass matrix over $\mathbb{Z}[\zeta_9]$,
+The first branch solves the strong-CP problem through pure ultraviolet-brane-sequestered discrete $\mathbb{Z}_{18}$ Nelson--Barr spontaneous CP breaking with no QCD axion~\cite{nelson1984,barr1984}. Extending the three down-type quarks by a heavy vector-like quark $Q$ yields a $4 \times 4$ block-triangular mass matrix over $\mathbb{Z}[\zeta_9]$,
 \begin{equation}
 \label{eq:ch23-nb-matrix}
 M_{\mathrm{NB}} = \begin{pmatrix} M_d & 0 \\ B(\zeta_9) & M_Q \end{pmatrix},
@@ -72,9 +119,16 @@ M_{\mathrm{NB}} = \begin{pmatrix} M_d & 0 \\ B(\zeta_9) & M_Q \end{pmatrix},
 \qquad
 \bar{\theta}_{\mathrm{tree}} = \arg\det M_{\mathrm{NB}} = 0,
 \end{equation}
-while complex ninth-root phases inside $B(\zeta_9)$ survive in $B^\dagger B$ to generate the physical CKM phase. Radiative stability is the decisive test of any Nelson--Barr model: a generic tree-level scalar portal $\lambda_{H\Sigma} |H|^2 |\Sigma|^2$ both destabilizes the Higgs mass and regenerates $\bar{\theta}$ at one and two loops. Sequestering the CP-breaking scalar $\Sigma$ on the ultraviolet brane of the discrete $\{3,4,3,4\}$ warped throat at shell $k_{\mathrm{EW}} = 19$ (audited jointly in Chapter~\ref{ch:warped-dark}) suppresses the effective portal to $\lambda_{H\Sigma}^{\mathrm{seq}} = (\Lambda_{\mathrm{IR}} / m_\Sigma)^2 / (16\pi^2) = 1.48 \times 10^{-17}$, holding the radiative Higgs shift to $\delta m_H^2 = 1{,}929\,\mathrm{GeV}^2 < m_H^2$. Summing one-, two-, and three-loop Dine--Draper and Valenti--Vecchi threshold corrections leaves $|\bar{\theta}| = 5.72 \times 10^{-13}$ and $|d_n| = 8.58 \times 10^{-29}\,e\,\mathrm{cm}$, two orders of magnitude below current limits while cleanly contrasted against the unsequestered failure control ($\lambda_{H\Sigma} = 0.1 \implies |\bar{\theta}| = 5.45 \times 10^{-4}$ and $\delta m_H^2 = 6.33 \times 10^{12}\,\mathrm{GeV}^2$).
+while complex ninth-root phases inside $B(\zeta_9)$ survive in $B^\dagger B$ to generate the physical CKM phase. Radiative stability is the decisive test of any Nelson--Barr model, because a generic tree-level scalar portal $\lambda_{H\Sigma} |H|^2 |\Sigma|^2$ both destabilizes the Higgs mass and regenerates $\bar{\theta}$ at one and two loops. Sequestering the CP-breaking scalar $\Sigma$ on the ultraviolet brane of the discrete $\{3,4,3,4\}$ warped throat at shell $k_{\mathrm{EW}} = 19$ (audited jointly in Chapter~\ref{ch:warped-dark}) suppresses the effective portal to
+\begin{equation}
+\label{eq:ch23-nb-portal}
+\lambda_{H\Sigma}^{\mathrm{seq}} = \frac{1}{16\pi^2}\left(\frac{\Lambda_{\mathrm{IR}}}{m_\Sigma}\right)^2 = 1.48 \times 10^{-17},
+\qquad
+\delta m_H^2 = 1{,}929\,\mathrm{GeV}^2 < m_H^2.
+\end{equation}
+Summing one-, two-, and three-loop Dine--Draper and Valenti--Vecchi threshold corrections leaves $|\bar{\theta}| = 5.72 \times 10^{-13}$ and $|d_n| = 8.58 \times 10^{-29}\,e\,\mathrm{cm}$, two orders of magnitude below current limits while cleanly contrasted against the unsequestered failure control ($\lambda_{H\Sigma} = 0.1$, which drives $|\bar{\theta}| = 5.45 \times 10^{-4}$ and $\delta m_H^2 = 6.33 \times 10^{12}\,\mathrm{GeV}^2$).
 
-The second, mutually exclusive branch retires Nelson--Barr entirely and resolves strong CP via a discrete $\mathbb{Z}_{18}$-protected Peccei--Quinn QCD axion~\cite{peccei1977,marsh2016axion}. Imposing $\mathbb{Z}_{18}$ suppresses Planck-scale gravitational quality-problem operators to $\log_{10}(\Delta\theta) = -64.7$ at $f_a \sim 10^{11}\text{--}10^{12}\,\mathrm{GeV}$ (contrasted against $\mathbb{Z}_5$ failure at $+40.4$), driving $|d_n| < 10^{-31}\,e\,\mathrm{cm}$ while supplying misalignment cold dark matter at benchmark mass $m_a \approx 5.7\,\mu\mathrm{eV}$ ($1.38\,\mathrm{GHz}$). Next-generation experiments split the two branches sharply: a confirmed neutron dipole moment at $|d_n| \sim 10^{-28}\text{--}10^{-27}\,e\,\mathrm{cm}$ in n2EDM or SNS-nEDM rules out the pure $\mathbb{Z}_{18}$ axion, whereas a cavity haloscope detection near $1.38\,\mathrm{GHz}$ at ADMX or CAPP selects the axion branch.
+The second, mutually exclusive branch retires Nelson--Barr entirely and resolves strong CP via a discrete $\mathbb{Z}_{18}$-protected Peccei--Quinn QCD axion~\cite{peccei1977,marsh2016axion}. Imposing $\mathbb{Z}_{18}$ suppresses Planck-scale gravitational quality-problem operators to $\log_{10}(\Delta\theta) = -64.7$ at decay constant $f_a \sim 10^{11}\text{--}10^{12}\,\mathrm{GeV}$ (contrasted against $\mathbb{Z}_5$ failure at $+40.4$), driving $|d_n| < 10^{-31}\,e\,\mathrm{cm}$ while supplying misalignment cold dark matter at benchmark mass $m_a \approx 5.7\,\mu\mathrm{eV}$ ($1.38\,\mathrm{GHz}$). Next-generation experiments split the two branches sharply: a confirmed neutron dipole moment at $|d_n| \sim 10^{-28}\text{--}10^{-27}\,e\,\mathrm{cm}$ in n2EDM or SNS-nEDM rules out the pure $\mathbb{Z}_{18}$ axion, whereas a cavity haloscope detection near $1.38\,\mathrm{GHz}$ at ADMX or CAPP selects the axion branch.
 
 \section{Electroweak Baryogenesis}
 \label{sec:ch23-baryo}
@@ -85,15 +139,35 @@ In the electroweak sector, solving the three-dimensional Klinkhamer--Manton boun
 
 \begin{theorem}[Strong-CP Reality and Leptogenesis Headroom]
 \label{thm:ch23-strongcp-lepto}
+\mbox{}\par\noindent
 For arbitrary-dimension block-triangular mass matrices, finite-dimensional unitary evolution, and two-flavor leptogenesis transport~\cite{nelson1984,barr1984,sakharov1967,davidson2002,pollard2026repo}:
 \begin{enumerate}
-\item For every real $(n \times n)$ matrix $M_q$, real $(q \times q)$ matrix $M_Q$, and arbitrary complex $(q \times n)$ block $B$, the block-triangular determinant obeys $\det\!\bigl(\begin{smallmatrix} M_q & 0 \\ B & M_Q \end{smallmatrix}\bigr) = \det(M_q)\det(M_Q) \in \mathbb{R}$, enforcing $\bar{\theta}_{\mathrm{tree}} = 0$ identically whenever $\det(M_q)\det(M_Q) > 0$.
-\item Under unitary evolution $\rho(t) = U^t \rho_0 (U^\dagger)^t$, the expectation value $\operatorname{Tr}(\rho(t) O_{\mathcal{C}})$ of any $\mathcal{C}$-odd observable vanishes identically for all $t \in \mathbb{N}$ if $[U, \mathcal{C}] = 0$ and $\mathcal{C}\rho_0\mathcal{C} = \rho_0$, or if $[U, \rho_0] = 0$ and $\operatorname{Tr}(\rho_0 O_{\mathcal{C}}) = 0$, while global conservation $[U, Q] = 0$ freezes $\operatorname{Tr}(\rho(t) Q) = \operatorname{Tr}(\rho_0 Q)$.
-\item In coupled two-flavor ($\tau + \perp$) leptogenesis with positive washout efficiencies $\kappa_\tau, \kappa_\perp > 0$ and same-sign flavor asymmetries constrained by $|\varepsilon_\tau| + |\varepsilon_\perp| \le \varepsilon_{\mathrm{DI}}^{\max}$ (where $\varepsilon_{\mathrm{DI}}^{\max} = 3 M_1 m_{\nu,3}/(16\pi v^2)$~\cite{davidson2002}), reproducing $\eta_B$ requires the strict total headroom ratio $h_{\mathrm{tot}} = \varepsilon_{\mathrm{DI}}^{\max} / (|\varepsilon_\tau| + |\varepsilon_\perp|) \ge 1$.
+\item For every real $n \times n$ matrix $M_q$, real $q \times q$ matrix $M_Q$, and arbitrary complex $q \times n$ block $B$, the block-triangular determinant satisfies
+\begin{equation}
+\label{eq:ch23-block-det}
+\det\!\begin{pmatrix} M_q & 0 \\ B & M_Q \end{pmatrix} = \det(M_q)\,\det(M_Q) \in \mathbb{R},
+\end{equation}
+enforcing $\bar{\theta}_{\mathrm{tree}} = 0$ identically whenever $\det(M_q)\det(M_Q) > 0$.
+\item Under unitary evolution $\rho(t) = U^t \rho_0 (U^\dagger)^t$, the expectation value $\operatorname{Tr}(\rho(t) O_{\mathcal{C}})$ of any $\mathcal{C}$-odd observable vanishes identically for all $t \in \mathbb{N}$ whenever either
+\begin{equation}
+\label{eq:ch23-sakharov}
+\bigl([U, \mathcal{C}] = 0 \text{ and } \mathcal{C}\rho_0\mathcal{C} = \rho_0\bigr)
+\quad\text{or}\quad
+\bigl([U, \rho_0] = 0 \text{ and } \operatorname{Tr}(\rho_0 O_{\mathcal{C}}) = 0\bigr),
+\end{equation}
+while global conservation $[U, Q] = 0$ freezes $\operatorname{Tr}(\rho(t) Q) = \operatorname{Tr}(\rho_0 Q)$.
+\item In coupled two-flavor ($\tau + \perp$) leptogenesis with positive washout efficiencies $\kappa_\tau, \kappa_\perp > 0$ and same-sign flavor asymmetries constrained by the Davidson--Ibarra~(DI) bound~\cite{davidson2002},
+\begin{equation}
+\label{eq:ch23-di-bound}
+|\varepsilon_\tau| + |\varepsilon_\perp| \le \varepsilon_{\mathrm{DI}}^{\max} = \frac{3 M_1 m_{\nu,3}}{16\pi v^2},
+\qquad
+h_{\mathrm{tot}} = \frac{\varepsilon_{\mathrm{DI}}^{\max}}{|\varepsilon_\tau| + |\varepsilon_\perp|} \ge 1,
+\end{equation}
+reproducing $\eta_B$ requires the strict total headroom ratio $h_{\mathrm{tot}} \ge 1$.
 \end{enumerate}
 \end{theorem}
 
-Integrating the coupled two-flavor Crank--Nicolson Boltzmann system with Richardson extrapolation at $M_1 = M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$ ($1.91 \times 10^{-8}$ step error) matches Planck $\eta_B = 6.12 \times 10^{-10}$ with exact same-sign total headroom $h_{\mathrm{tot}} = 18.84 \ge 1.0$ ($25.74\times$ flavored headroom), contrasted against the sub-threshold control at $M_1 = 10^8\,\mathrm{GeV}$ ($h_{\mathrm{tot}} = 0.020 < 1.0$, failing cleanly)~\cite{pollard2026repo}. As an honest scope boundary, $\eta_B$ serves here as a target checking available CP headroom at benchmarked washout values rather than as an independent prediction derived from low-energy PMNS phases.
+Integrating the coupled two-flavor Crank--Nicolson Boltzmann system with Richardson extrapolation at $M_1 = M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$ ($1.91 \times 10^{-8}$ step error) matches Planck $\eta_B = 6.12 \times 10^{-10}$ with exact same-sign total headroom $h_{\mathrm{tot}} = 18.84 \ge 1.0$ ($25.74\times$ flavored headroom), contrasted against the sub-threshold control at $M_1 = 10^8\,\mathrm{GeV}$ ($h_{\mathrm{tot}} = 0.020 < 1.0$, failing cleanly)~\cite{pollard2026repo}. As an honest scope boundary, $\eta_B$ serves here as a target checking available CP headroom at benchmarked washout values rather than as an independent prediction derived from low-energy Pontecorvo--Maki--Nakagawa--Sakata~(PMNS) lepton mixing phases.
 
 \section{Standard Model Census}
 \label{sec:ch23-census}
@@ -140,7 +214,7 @@ Stepping back from individual flavor mechanisms, Parts~I through~VIII can be aud
     18/{2. Unification Groups}/0/4/0/4/0/3/11,
     17/{3. Math Spaces}/5/18/1/2/1/0/27,
     16/{4. Representations}/2/23/0/0/0/0/25,
-    15/{5. Core Equations}/2/11/7/0/1/1/22,
+    15/{5. Fundamental Equations}/2/11/7/0/1/1/22,
     14/{6. Quantum Foundations}/13/15/0/6/1/0/35,
     13/{7. Field Types}/0/8/1/1/0/2/12,
     12/{8. QFT Machinery}/2/25/0/7/0/0/34,
@@ -178,7 +252,7 @@ Stepping back from individual flavor mechanisms, Parts~I through~VIII can be aud
 \label{fig:ch23-coverage-heatmap}
 \end{figure}
 
-Figure~\ref{fig:ch23-coverage-heatmap} and Table~\ref{tab:ch23-taxonomy} display the entire $484$-item scorecard at a glance. Ten technical domains carry zero unresolved machinery items after the five formalization packages of Chapter~\ref{ch:formalized-qft} closed all fifty-six algebraic field-theory gaps. Equally informative are the two sharp boundary columns: every single entry marked Incompatible or Unresolved corresponds to a concrete mathematical or empirical obstruction.
+Figure~\ref{fig:ch23-coverage-heatmap} and Table~\ref{tab:ch23-taxonomy} display the entire $484$-item scorecard at a glance. Fifteen of the twenty domains carry zero unresolved items after the five formalization packages of Chapter~\ref{ch:formalized-qft} closed all fifty-six algebraic field-theory gaps. Equally informative are the two sharp boundary columns: every single entry marked Incompatible or Unresolved corresponds to a concrete mathematical or empirical obstruction.
 
 \begin{table}[tb]
 \centering
@@ -220,6 +294,6 @@ All ten Incompatible exclusions trace directly to three hard structural commitme
 
 The thirty-four Unresolved entries partition cleanly with zero hidden items into three exact buckets. Eighteen are the major open walls of fundamental physics and bare-substrate unification (Section~20): non-perturbative four-dimensional quantum gravity, dynamical black-hole evaporation and singularity resolution, the continuum four-dimensional Yang--Mills mass gap, unquenched three-plus-one-dimensional chiral lattice gauge theory, zero-input gauge couplings, electroweak hierarchy stabilization, single-outcome measurement actualization, the flavor puzzle, ultraviolet strong-CP sequestering, neutrino moduli, dark-matter particle identity, the cosmological constant, primordial inflation and the Past Hypothesis, bare dynamical baryogenesis, link-field unification into the bare rule, real-time foliation-free Lorentz invariance, autonomous four-dimensional error-correcting persistence, and empirical consciousness-boundary tests. Thirteen are the ultraviolet fundamental constants and continuous parameters of Section~15 ($G, e, \alpha, \alpha_s, g_s, g, g', G_F, \Lambda_{\mathrm{QCD}}, \lambda, v, y_f, \Lambda$), where dimensionless couplings and mass ratios remain external effective inputs rather than bare-rule outputs. The final three are isolated structural or foundational outliers: the exceptional Jordan algebra $J_3(\mathbb{O})$ (Section~3), the canonical Wheeler--DeWitt Hamiltonian constraint (Section~5), and single-outcome wave-function collapse (Section~6).
 
-\scopecard{Verification Anchor and Flavor Boundary}{The cyclotomic real-subfield irrationality proof, low-height discrete Yukawa no-go, diagonal Cabibbo wall, off-diagonal GST texture, Koide $\mathbf{2}''$ splitting bracket, Eisenstein $\tau = \omega$ modular fixed point, arbitrary-dimension Nelson--Barr determinant reality, unitary Sakharov necessity controls, and two-flavor same-sign leptogenesis coercivity are verified across \code{Vibe.\allowbreak FlavorAndHiggsClosure}, \code{Vibe.\allowbreak ModularFlavorHiggs}, \code{Vibe.\allowbreak CrossSectorLocks\allowbreak AndQCAFoundations}, \code{Vibe.\allowbreak CosmologyRealData\allowbreak AndBaryogenesis}, \code{Vibe.\allowbreak InducedCoupling\allowbreak AndDiscreteFlavor3434}, and \code{Vibe.\allowbreak WarpHierarchyModuli\allowbreak AndEFTClosure}. Deriving the nineteen continuous Standard Model flavor parameters, dynamical modular $\tau$ stabilization, and non-perturbative Nelson--Barr portal sequestering directly from the bare rule remains open.}
+\scopecard{Verification Anchor and Flavor Boundary}{The cyclotomic real-subfield irrationality proof, low-height discrete Yukawa no-go, diagonal Cabibbo wall, off-diagonal GST texture, Koide $\mathbf{2}''$ splitting bracket, Eisenstein $\tau = \omega$ modular fixed point, arbitrary-dimension Nelson--Barr determinant reality, unitary Sakharov necessity controls, and two-flavor same-sign leptogenesis coercivity are all machine-checked in Lean~4.35.0 and paired with deterministic numerical verification suites. Deriving the nineteen continuous Standard Model flavor parameters, dynamical modular $\tau$ stabilization, and non-perturbative Nelson--Barr portal sequestering directly from the bare rule remains open.}
 
 Every sector audited across Parts~VII and~VIII evolved on a fixed background geometry. Matter fields, however, carry stress-energy that bends spacetime and generates gravitational horizons, launching Part~IX into four concrete gravitational mechanisms starting with induced stiffness and simplicial backreaction in Chapter~\ref{ch:induced-gravity}.

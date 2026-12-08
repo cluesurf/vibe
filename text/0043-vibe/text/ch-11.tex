@@ -23,7 +23,7 @@ E_{\mathrm{ext}}(A) = I(A : A^c),
 
 \begin{theorem}[Unconditional Quantum Laminarity]
 \label{thm:ch11-laminarity}
-Let $S : \mathcal{P}(V) \to \mathbb{R}$ obey strong subadditivity (SSA), $S(A \cup B) + S(A \cap B) \le S(A) + S(B)$~\cite{lieb1973} (certified in \code{Vibe.ExperientialUnityBoundary}):
+Let $S : \mathcal{P}(V) \to \mathbb{R}$ obey strong subadditivity (SSA), $S(A \cup B) + S(A \cap B) \le S(A) + S(B)$~\cite{lieb1973}:
 \begin{enumerate}
 \item Partitioning $V$ into disjoint regions $X = A \setminus B$, $Y = A \cap B$, $Z = B \setminus A$, and $W = V \setminus (A \cup B)$ satisfies
 \begin{align}
@@ -49,7 +49,7 @@ Classical Markov blankets break down on entangled states because a Bell pair $|\
 
 \begin{theorem}[Rotated Petz Recovery and Split-Brain Regimes]
 \label{thm:ch11-blankets-split}
-Let $(I, B, E)$ partition $V$ under an SSA entropy functional with $S(\emptyset) = 0$. The following hold (certified in \code{Vibe.ExperientialUnityBoundary}):
+Let $(I, B, E)$ partition $V$ under an SSA entropy functional with $S(\emptyset) = 0$. The following hold:
 \begin{enumerate}
 \item \textbf{Universal rotated Petz recovery.} Data processing gives $0 \le I(I : E \mid B) \le \min(I(I \cup B : E), I(I : B \cup E))$, tightened to $I(I : E \mid B) < I(I : B)$ when $I \cup B$ is autonomous. Under the universal rotated Petz map $\mathcal{R}_{\mathrm{rot}}$~\cite{fawzi2015,junge2018} with kernel $\beta_0(t) = (\pi/2)/(\cosh(\pi t) + 1)$, root Uhlmann fidelity $F_{\mathrm{root}}(\rho, \sigma) = \mathrm{Tr}\sqrt{\sqrt{\rho}\sigma\sqrt{\rho}}$ obeys
 \begin{equation}
@@ -173,7 +173,7 @@ Figure~\ref{fig:laminarity-splitbrain} illustrates both results together. As a m
 \section{Hyperbolic Escape}
 \label{sec:hyperbolic-dominance}
 
-On $\Hcomb$, the Steinberg recurrence $N_{D+4} = 21 N_{D+3} - 51 N_{D+2} + 23 N_{D+1}$ (Theorem~\ref{thm:ch04-steinberg}) forces the outer shell fraction $N_D / |B_D| > 17/18 \approx 0.9444$ for every $D \ge 1$ (converging to $(\lambda - 1)/\lambda \approx 0.9453$). Both the single-dock ratio $24 / N_D$ and wall-cut ratio $5^D / N_D$ fall strictly below $1/13$ for all $D \ge 2$, ruling out strict autonomy on any uniformly coupled hyperbolic bulk ball (\code{Vibe.ExperientialUnityBoundary}). Three exact mechanisms escape this no-go bound.
+On $\Hcomb$, the Steinberg recurrence $N_{D+4} = 21 N_{D+3} - 51 N_{D+2} + 23 N_{D+1}$ (Theorem~\ref{thm:ch04-steinberg}) forces the outer shell fraction $N_D / |B_D| > 17/18 \approx 0.9444$ for every $D \ge 1$ (converging to $(\lambda - 1)/\lambda \approx 0.9453$). Both the single-dock ratio $24 / N_D$ and wall-cut ratio $5^D / N_D$ fall strictly below $1/13$ for all $D \ge 2$, ruling out strict autonomy on any uniformly coupled hyperbolic bulk ball (formally proved in Lean~4.35.0). Three exact mechanisms escape this no-go bound.
 
 \paragraph{Selective coupling contrast.}
 Raising internal-to-external coupling strictly past the boundary-to-cut factor ($w_{\mathrm{int}}/w_{\mathrm{ext}} > \mathrm{bdy}/c_{\mathrm{int}}$) restores $B_{\mathrm{int}} > E_{\mathrm{ext}}$ directly at fixed scale.
@@ -182,7 +182,7 @@ Raising internal-to-external coupling strictly past the boundary-to-cut factor (
 On an $L \times L \times L$ cubic block inside the flat $3$D horosphere $\Husk$, the surface-to-bisection ratio drops from $18^D$ to $6$ while the surface-to-volume ratio $6/L$ vanishes with $L$. Because isolating one corner site caps singleton-inclusive $B_{\mathrm{int}}(A) \le 2\log_2 d = O(1)$ against surface leakage $6 L^2 w_{\mathrm{ext}}$, macroscopic singleton-inclusive autonomy additionally requires boundary shielding driving $w_{\mathrm{ext}} = O(1/L^2)$ or coarse-grained macro-blocks.
 
 \paragraph{Holographic $[[24, 1, 8]]_3$ stabilizer shielding.}
-On the full-$\WFfour$-covariant $[[24, 1, 8]]_3$ code (\code{Vibe.HolographicCodeExt}, developed in Chapter~\ref{ch:holographic-qldpc}), exact distance $d = 8$ forces strictly zero logical leakage $I(L : E) = 0$ across all $536{,}155$ boundary erasures of weight $|E| \le 7$, setting $E_{\mathrm{ext}} = 0$ until weight $8$ hits a logical support.
+On the full-$\WFfour$-covariant $[[24, 1, 8]]_3$ code (developed in Chapter~\ref{ch:holographic-qldpc}), exact distance $d = 8$ forces strictly zero logical leakage $I(L : E) = 0$ across all $536{,}155$ boundary erasures of weight $|E| \le 7$, setting $E_{\mathrm{ext}} = 0$ until weight $8$ hits a logical support.
 
 Dynamical persistence across beats obeys a parallel commutant dichotomy: for any unitary $U$ and orthogonal projector $P$,
 \begin{equation}
@@ -191,7 +191,7 @@ Dynamical persistence across beats obeys a parallel commutant dichotomy: for any
 \qquad
 \bigl\|[U^T, P]\bigr\|_F \le T\,\bigl\|[U, P]\bigr\|_F.
 \end{equation}
-Subspaces persist forever iff $[U, P] = 0$. Inside bare $U$, the $M_{\mathrm{meet}}$ decoherence-free subspace and the $s = 0$ code sector under isolated $M_{\mathrm{pair}}$ have zero escape, whereas global $M_{\mathrm{pair}}$ breaks $18/23$ stabilizers of $[[24, 1, 8]]_3$ and homogeneous $U$ disperses unshielded packets ballistically (\code{Vibe.BareUStabilizationAndSyndromeProtection3434}).
+Subspaces persist forever iff $[U, P] = 0$. Inside bare $U$, the $M_{\mathrm{meet}}$ decoherence-free subspace and the $s = 0$ code sector under isolated $M_{\mathrm{pair}}$ have zero escape, whereas global $M_{\mathrm{pair}}$ breaks $18/23$ stabilizers of $[[24, 1, 8]]_3$ and homogeneous $U$ disperses unshielded packets ballistically.
 
 \section{Qualia Independence}
 \label{sec:qualia-independence}
@@ -202,7 +202,7 @@ Yet third-person structure alone never forces whether $+1$ feels pleasant, painf
 
 \begin{theorem}[Model-Theoretic Qualia Independence and Axiom~E]
 \label{thm:ch11-qualia-indep}
-Over canonical $\Hcomb$ dynamics (certified in \code{Vibe.ExperientialUnityBoundary} and \code{Vibe.FreeWillArchitectures3434}):
+Over canonical $\Hcomb$ dynamics (formally proved in Lean~4.35.0):
 \begin{enumerate}
 \item Every third-person physical predicate $\Phi$ obeys the exact equivalence
 \begin{equation}
@@ -226,7 +226,7 @@ Theorem~\ref{thm:ch11-qualia-indep} establishes Postulate Independence directly:
 \intuitionbox{Why Hyperbolic Space Sustains Reversible Deliberation}{%
 A reversible automaton cannot erase a scratch register without exporting its entropy~\cite{landauer1961,bennett1973}. Inside a closed flat box, exported bits bounce off the walls and saturate memory. On $\Hcomb$, every outward radial step enters a shell at least $18$ times larger than the last, draining scratch wake exponentially faster than it returns.}
 
-Five reversible agency architectures classify what linear dynamics, local extensions, collapse, and two-boundary constraints allow (\code{Vibe.FreeWillArchitectures3434}):
+Five reversible agency architectures classify what linear dynamics, local extensions, collapse, and two-boundary constraints allow (formally certified in Lean~4.35.0):
 
 \noindent\textbf{Architecture I (Open-Sink Counterfactual Self-Steering, Primary).}
 A $1{,}215$-dimensional bijective permutation unitary $U_{\mathrm{agent}} = U_{\mathrm{export}} \circ U_{\mathrm{act}} \circ U_{\mathrm{val}} \circ U_{\mathrm{sense}}$ conserves total charge, resets sensors every cycle, and lifts a neutral register in a balanced environment monotonically as $\langle V \rangle_t = 1 - 2^{-t}$ ($0$ under sensing ablation, $-1/2$ under global $\mathcal{C}$-conjugation). Extending sensing to internal deliberation, the $3^9 = 19{,}683$-dimensional unitary circuit
@@ -236,7 +236,7 @@ U_{\mathrm{cf}} = U_{\mathrm{export}} \circ U_{\mathrm{route}} \circ U_{\mathrm{
 \qquad
 \mathrm{cmp} = \mathrm{sgn}\bigl(v(p_L) - v(p_R)\bigr) \in \{0, 1, 2\},
 \end{equation}
-previews two futures reversibly, routes motor actions across all $9/9$ outcome pairs, and vents scratch wake into radial shells $|\partial B_D| \ge 18^D$ ($q_{\mathrm{hot}} \le 18^{-D}$). Respecting the exact no-contraction bound (\code{Vibe.NoContraction}: merging $|S|$ states requires bath size $|S| \le m$), this sink holds $d = 3$ QEC below threshold ($p_L < p$ at $p = 1/50$ for $D \ge 2$) and sustains positive boundary margin $M(t) > 0$ for all $t \ge 0$, whereas a heated closed box saturates ($p_{L,\mathrm{code}}(p, 1/2) \ge 1/2$) and hits $M(t) \le 0$ at beat~$9$.
+previews two futures reversibly, routes motor actions across all $9/9$ outcome pairs, and vents scratch wake into radial shells $|\partial B_D| \ge 18^D$ ($q_{\mathrm{hot}} \le 18^{-D}$). Respecting the exact no-contraction bound (merging $|S|$ states requires bath size $|S| \le m$), this sink holds $d = 3$ QEC below threshold ($p_L < p$ at $p = 1/50$ for $D \ge 2$) and sustains positive boundary margin $M(t) > 0$ for all $t \ge 0$, whereas a heated closed box saturates ($p_{L,\mathrm{code}}(p, 1/2) \ge 1/2$) and hits $M(t) \le 0$ at beat~$9$.
 
 \noindent\textbf{Architecture III (Pre-Decoherence Coherent Steering, Primary).}
 Before environmental entanglement diagonalizes a decision register, linear phase kickback concentrates Born weight from $1/2$ to $1$ inside unchanged $U$. Over $\Zring$, the ternary Fourier gate $M_3 = -H_3$ ($(M_3)_{j,k} = s_3 \omega^{jk}$, $s_3 = (\omega - \omega^2)/3$) focuses normalized valence-tagged states $\psi_v(k) = \overline{s_3}\omega^{-kv}$ strictly onto $(M_3 \psi_v)_j = \delta_{j,v}$ with exact unitarity and zero remote signaling across any entangled environment. On $U_{\mathrm{coh}} = (H \otimes I_2)\mathrm{CZ}_{\mathrm{val}}$, off-diagonal attenuation $1 - \gamma$ obeys exact linear decay
@@ -344,34 +344,34 @@ Table~\ref{tab:ch11-five-arch} and Figure~\ref{fig:agency-architectures} summari
 \section{Microscopic Persistence}
 \label{sec:microscopic-persistence}
 
-To audit discrete export without continuous rate envelopes, we simulate $24$-port $\mathbb{F}_3$ scratch-wake registers directly on Coxeter balls $B_2$ ($481$ docks) and $B_3$ ($8{,}857$ docks, $|S_3|/|S_2| = 18.368 > 18$) built in exact $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ arithmetic (\code{Vibe.QuenchedLorentzAndMicroscopicSelf3434}). Because $|\partial B_{D+1}| \ge 24 \cdot 18^D$, exporting $s \le 6$ syndrome trits per beat across $S_0$ and three $S_1$ mirrors obeys $4 s \cdot 18^D \le |\partial B_{D+1}|$ with zero congestion at every depth, whereas any closed cavity of capacity $C_{\mathrm{box}}$ saturates for $t > C_{\mathrm{box}}$.
+To audit discrete export without continuous rate envelopes, we simulate $24$-port $\mathbb{F}_3$ scratch-wake registers directly on Coxeter balls $B_2$ ($481$ docks) and $B_3$ ($8{,}857$ docks, $|S_3|/|S_2| = 18.368 > 18$) built in exact $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ arithmetic. Because $|\partial B_{D+1}| \ge 24 \cdot 18^D$, exporting $s \le 6$ syndrome trits per beat across $S_0$ and three $S_1$ mirrors obeys $4 s \cdot 18^D \le |\partial B_{D+1}|$ with zero congestion at every depth, whereas any closed cavity of capacity $C_{\mathrm{box}}$ saturates for $t > C_{\mathrm{box}}$.
 
 Encoding $\mathbb{F}_3^{24}$ states in the Hermitian-self-orthogonal $[[24, 18, 3]]_3$ stabilizer code ($192/192$ unique weight-$1$ Pauli syndromes) with balanced tone $\tau \in \{-1, 0, +1\}$, charge conjugation $\mathcal{C}(x) = (-x) \bmod 3$, and four-slot chiral observable
 \begin{equation}
 \label{eq:ch11-vodd}
 V_{\mathrm{odd}}(w) = \left(\sum_{k=0}^{3} \tau(w_{s_k})\right)\left|\prod_{k=0}^{3} \tau(w_{s_k})\right| \in \{-4, -2, 0, +2, +4\},
 \end{equation}
-we execute $T = 48$ beats with weight-$1$ faults plus four $8$-slot central shocks ($t = 8, 20, 32, 44$). Table~\ref{tab:ch11-micro-self} records all four regimes. Pairing cold-port export with majority-vote rebuilds from three intact $S_1$ mirrors sustains exact unit accuracy and fidelity across all shocks ($124\times$ cycle-mean gain over bare unitary dispersal, exceeding the Lean $> 26\times$ bound for $T \ge 40$, with wake occupancy $0.30\%$ on $S_2$ and $0.016\%$ on $S_3$), whereas the closed $B_1$ cavity saturates at beat~$5$ (recording $88$ congestion events and $892$ backflow trit collisions) and bare $U$ on $B_2$ dilutes co-location to $5.11 \times 10^{-7}$. In parallel, \code{Vibe.BareUStabilizationAndSyndromeProtection3434} certifies an unassisted bare-$U$ moving-frame logical qutrit (eternal syndrome orthogonality across charge, occupancy, and cross-line hop errors) alongside a $27 \times 27$ unitary ternary syndrome-swap gate restoring fidelity above $0.99$ at $p = 1/50$ for all $D \ge 2$.
+we execute $T = 48$ beats with weight-$1$ faults plus four $8$-slot central shocks ($t = 8, 20, 32, 44$). Table~\ref{tab:ch11-micro-self} records all four regimes. Pairing cold-port export with majority-vote rebuilds from three intact $S_1$ mirrors sustains exact unit accuracy and fidelity across all shocks ($124\times$ cycle-mean gain over bare unitary dispersal, exceeding the Lean $> 26\times$ bound for $T \ge 40$, with wake occupancy $0.30\%$ on $S_2$ and $0.016\%$ on $S_3$), whereas the closed $B_1$ cavity saturates at beat~$5$ (recording $88$ congestion events and $892$ backflow trit collisions) and bare $U$ on $B_2$ dilutes co-location to $5.11 \times 10^{-7}$. In parallel, Lean~4.35.0 certifies an unassisted bare-$U$ moving-frame logical qutrit (eternal syndrome orthogonality across charge, occupancy, and cross-line hop errors) alongside a $27 \times 27$ unitary ternary syndrome-swap gate restoring fidelity above $0.99$ at $p = 1/50$ for all $D \ge 2$.
 
 \begin{table}[tb]
 \centering
 \caption{Microscopic discrete $\mathbb{F}_3$ persistence on $\Hcomb$ over $T = 48$ beats with weight-$1$ faults and four $8$-slot central shocks ($c_4(t)$ is four-slot central co-location probability)~\cite{pollard2026repo}.}
 \label{tab:ch11-micro-self}
-\footnotesize
-\setlength{\tabcolsep}{3.2pt}
-\begin{tabular}{@{}lcccccc@{}}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcccccc@{}}
 \toprule
-Automaton regime & Final acc. & Mean acc. & Logical fid. & $\bar{V}/V_0$ & Congestion / Backflow & Exported trits \\
+Automaton regime & Final acc. & Mean acc. & Logical fid. & $\bar{V}/V_0$ & Cong.\ / Backflow & Exported \\
 \midrule
-Unmodified bare unitary ($B_2$) & N/A & $c_4(48) = 5.11{\times}10^{-7}$ & N/A & $0.00806$ & N/A & N/A \\
+Unmodified bare unitary ($B_2$) & N/A & $c_4{=}5.11{\times}10^{-7}$ & N/A & $0.00806$ & N/A & N/A \\
 Open passive $[[24, 18, 3]]_3$ ($B_3$) & $0.1250$ & $0.4280$ & $0.1458$ & $0.1667$ & $0$ / $0$ & $1{,}074$ \\
 Open active + $S_1$ mirrors ($B_3$) & $1.0000$ & $1.0000$ & $1.0000$ & $1.0000$ & $0$ / $0$ & $1{,}110$ \\
-Closed reflective cavity ($B_1$) & $0.2917$ & $0.3898$ & $0.0625$ & $0.1458$ & $88$ / $892$ ($t = 5$) & $0$ \\
+Closed reflective cavity ($B_1$) & $0.2917$ & $0.3898$ & $0.0625$ & $0.1458$ & $88$ / $892$ ($t{=}5$) & $0$ \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \scopecard{Classical-Versus-Unitary Scope and Open Base Stresses}{%
-Table~\ref{tab:ch11-micro-self} separates two distinct questions that must never be conflated. The open-sink $B_3$ automaton and the unitary modules $U_{\mathrm{agent}}$, $U_{\mathrm{cf}}$, $H_3$, and the $27 \times 27$ syndrome swap (alongside the numerical phenomenal-triality checks in \code{test/verify/uv-flavor-phenomenal.ts}) are explicitly constructed classical-stabilizer or local-unitary circuits proving that $\Hcomb$ geometry resolves Landauer congestion once an active boundary exists. They do not yet show that such error-correcting skins and template mirrors self-assemble spontaneously inside unmodified bare $U$. Three live base stresses therefore remain explicitly open: sustaining an unassisted persistent $4$D self-carrier on infinite $\Hcomb$ under unmodified bare $U$ where ballistic dispersal dilutes four-slot co-location, compiling autonomous memory-guided active building directly into bare $U$ rather than external active gates, and sustaining a nonzero cycle-mean $\mathcal{C}$-odd value arrow on a self-maintaining, non-repeating carrier purely inside unmodified bare $U$.}
+Table~\ref{tab:ch11-micro-self} separates two distinct questions that must never be conflated. The open-sink $B_3$ automaton and the unitary modules $U_{\mathrm{agent}}$, $U_{\mathrm{cf}}$, $H_3$, and the $27 \times 27$ syndrome swap (alongside the numerical phenomenal-triality cross-checks in the companion code) are explicitly constructed classical-stabilizer or local-unitary circuits proving that $\Hcomb$ geometry resolves Landauer congestion once an active boundary exists. They do not yet show that such error-correcting skins and template mirrors self-assemble spontaneously inside unmodified bare $U$. Three live base stresses therefore remain explicitly open: sustaining an unassisted persistent $4$D self-carrier on infinite $\Hcomb$ under unmodified bare $U$ where ballistic dispersal dilutes four-slot co-location, compiling autonomous memory-guided active building directly into bare $U$ rather than external active gates, and sustaining a nonzero cycle-mean $\mathcal{C}$-odd value arrow on a self-maintaining, non-repeating carrier purely inside unmodified bare $U$.}
 
 Part~IV has mapped the foundational physics of one reversible present: foliation invariance and light cones, the minimal additivity floor of the Born rule, strong-subadditivity laminarity, and the open-sink architecture of reversible agency alongside its exact open walls. Part~V now turns from foundations to computation, testing what classical universality, cyclotomic qutrit algorithms, holographic error-correcting codes, and lattice cryptography the same $\Hcomb$ substrate supports.

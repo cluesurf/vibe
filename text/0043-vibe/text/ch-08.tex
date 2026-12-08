@@ -35,10 +35,10 @@ Under unmodified $0$-link bare $U$ (Equation~\eqref{eq:beat-def}) at any finite 
 \end{theorem}
 
 \begin{proof}
-Layers $\Phi_{\mathrm{odd}}, C_{1/2}, K, M_{\mathrm{meet}}, S$ leave every $n_{\ell, \tau, j}$ unchanged, while $M_{\mathrm{pair}}(\zeta_{18})$ transfers matched pairs by $\Delta n_{\ell, \tau, j} = \pm 2 \equiv 0 \pmod 2$, proving~(1) and~(2) by induction on $t$. Any dock with $|d| \ge 3$ cannot leave all $22$ slots outside one line empty, proving~(3), and a lone tone cannot form an identical-tone pair, proving~(4) (\code{Vibe.Fock.NineRoleState}, \code{Vibe.CompactonArcClosureAndFiniteDensityBareU}, \code{Vibe.CanonicalUnifiedQCA}, \code{Vibe.BareUMultiBodySpin1})~\cite{pollard2026repo}.
+Layers $\Phi_{\mathrm{odd}}, C_{1/2}, K, M_{\mathrm{meet}}, S$ leave every $n_{\ell, \tau, j}$ unchanged, while $M_{\mathrm{pair}}(\zeta_{18})$ transfers matched pairs by $\Delta n_{\ell, \tau, j} = \pm 2 \equiv 0 \pmod 2$, proving~(1) and~(2) by induction on $t$. Any dock with $|d| \ge 3$ cannot leave all $22$ slots outside one line empty, proving~(3), and a lone tone cannot form an identical-tone pair, proving~(4), all machine-checked in Lean~4.35.0~\cite{pollard2026repo}.
 \end{proof}
 
-Sparse finite-density loop-gas audits up to $k = 8$ ($\dim = 14{,}052$, $T = 256$, norm drift $\le 4.76 \times 10^{-14}$) confirm zero parity leakage, zero single-particle transverse amplitude, and strictly gapped collective response on both two $D_4$ docks ($\Delta_T \ge 1.0247$) and the $2^3$ cubic torus $\Husk$ ($\Delta_T \ge 0.1381$, Table~\ref{tab:loop-gas-audits}). An explicit formal boundary in \code{Vibe.BareUMultiBodySpin1} notes that finite-ball and fixed-$k$ checks cannot by themselves exclude an infinite-volume phase that breaks $\mathbb{Z}_2^{216}$ spontaneously, though local single-quantum transfer inside any parity-definite background stays algebraically impossible.
+Sparse finite-density loop-gas audits up to $k = 8$ ($\dim = 14{,}052$, $T = 256$, norm drift $\le 4.76 \times 10^{-14}$) confirm zero parity leakage, zero single-particle transverse amplitude, and strictly gapped collective response on both two $D_4$ docks ($\Delta_T \ge 1.0247$) and the $2^3$ cubic torus $\Husk$ ($\Delta_T \ge 0.1381$, Table~\ref{tab:loop-gas-audits}). An explicit formal boundary in the companion proofs notes that finite-ball and fixed-$k$ checks cannot by themselves exclude an infinite-volume phase that breaks $\mathbb{Z}_2^{216}$ spontaneously, though local single-quantum transfer inside any parity-definite background stays algebraically impossible.
 
 \begin{table}[tb]
 \centering
@@ -98,7 +98,7 @@ Since $3^k \equiv 1 \pmod 2$, $\det(-I_{3^k}) = (-1)^{3^k} = -1$, while multipli
 \det(A B A^{-1} B^{-1}) = (\det A)(\det A^{-1})(\det B)(\det B^{-1}) = 1 \neq -1.
 \label{eq:comm-det-one}
 \end{equation}
-Because $-1 = [i, j]$ in $2T$, no homomorphism $\rho: 2T \to \mathrm{GL}(3^k, \mathbb{C})$ can send $-1 \mapsto -I_{3^k}$ (\code{Vibe.ChiralWalkAndCurvedHorizon})~\cite{pollard2026repo}.
+Because $-1 = [i, j]$ in $2T$, no homomorphism $\rho: 2T \to \mathrm{GL}(3^k, \mathbb{C})$ can send $-1 \mapsto -I_{3^k}$, as formally certified in Lean~4.35.0~\cite{pollard2026repo}.
 \end{proof}
 
 Adjoining an even-dimensional spinor fiber resolves~\eqref{eq:det-obstruction} immediately via $\mathrm{rep}_2(-1) = -I_2$ ($\det(-I_2) = +1$, spinorial character $-2$). Table~\ref{tab:three-walls} collects all three bare-$U$ obstructions and their minimal resolutions.
@@ -145,7 +145,7 @@ At the rational $3$--$4$--$5$ gate, $a_{\mathrm{turn}} = 16/25$, $v_T = 0.6400$,
 \end{theorem}
 
 \begin{proof}
-Finite verification over $\mathbb{Z}_4 \times \mathbb{Z}_3^4$ certifies Gauss invariance, while exact trigonometric and integer matrix proofs establish both witnesses (\code{Vibe.BareUMultiBodySpin1}, \code{Vibe.HyperbolicBoundStatesAndSpin1Obstruction})~\cite{pollard2026repo}.
+Finite verification over $\mathbb{Z}_4 \times \mathbb{Z}_3^4$ certifies Gauss invariance, while exact trigonometric and integer matrix proofs in Lean~4.35.0 establish both witnesses~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{figure}[tb]
@@ -230,10 +230,10 @@ Figure~\ref{fig:parity-vs-link} contrasts both mechanisms directly. One phase di
 Native finite subgroups of the $24$-cell and ternary qutrit yield two concrete non-Abelian link-bearing automaton prototypes, both formally audited in Lean~4 while explicitly held outside the bare base rule.
 
 \paragraph{Weak prototype $U_*$ ($Q_8$ and $2T$).}
-Placing $Q_8$ or $2T = \mathrm{SL}(2,3)$ link variables on oriented $24$-cell triangular plaquettes yields $U_* = U_F \circ U_E \circ U_B \circ S_{\mathrm{cov}} \circ C$ (spinor coin $C$, covariant shift $S_{\mathrm{cov}}$, magnetic phase $U_B$, electric update $U_E$, $2$-form stabilizer $U_F$). Under unitary Gauss-commuting layers, \code{Vibe.CanonicalUnifiedQCA} proves all-time unitarity, local Gauss commutation $U_*^t G_v = G_v U_*^t$, triangular Wilson-holonomy trace invariance~\cite{wilson1974}, and spinor sign resolution $\mathrm{rep}_2(-1) = -I_2$~\cite{pollard2026repo}.
+Placing $Q_8$ or $2T = \mathrm{SL}(2,3)$ link variables on oriented $24$-cell triangular plaquettes yields $U_* = U_F \circ U_E \circ U_B \circ S_{\mathrm{cov}} \circ C$ (spinor coin $C$, covariant shift $S_{\mathrm{cov}}$, magnetic phase $U_B$, electric update $U_E$, $2$-form stabilizer $U_F$). Under unitary Gauss-commuting layers, Lean~4.35.0 proves all-time unitarity, local Gauss commutation $U_*^t G_v = G_v U_*^t$, triangular Wilson-holonomy trace invariance~\cite{wilson1974}, and spinor sign resolution $\mathrm{rep}_2(-1) = -I_2$~\cite{pollard2026repo}.
 
 \paragraph{Color-weak prototype $U_*^{3\times 2}$ ($\Delta(27) \times 2T$).}
-Over $\mathbb{Z}[\zeta_9]$, the ternary clock $C_{\mathrm{col}} = \mathrm{diag}(1, \omega, \omega^2)$ and cyclic shift $S_{\mathrm{col}}$ ($S_{\mathrm{col}} C_{\mathrm{col}} = \omega C_{\mathrm{col}} S_{\mathrm{col}}$) generate the order-$27$ subgroup $\Delta(27) \subset SU(3)$ with center $\mathbb{Z}_3$. Pairing $\Delta(27)$ with $2T$ yields the order-$648$ product $\Delta(27) \times 2T$ acting on $12$-component matter fibers ($\mathbb{C}^2_{\mathrm{weak}} \otimes \mathbb{C}^3_{\mathrm{color}}$ times chirality). The unified beat $U_*^{3\times 2} = U_E \circ U_B \circ S_{\mathrm{cov}} \circ C$ satisfies simultaneous color-weak Gauss commutation, Wilson-holonomy invariance, faithful $2T$ spinor sign, and exact invariance of the $3$-quark Levi-Civita baryon singlet $\varepsilon_{abc}$ and meson singlet $\delta_{ab}$ across all $27$ elements of $\Delta(27)$ (\code{Vibe.CurvedOverlapAndSU3UnifiedQCA})~\cite{pollard2026repo}.
+Over $\mathbb{Z}[\zeta_9]$, the ternary clock $C_{\mathrm{col}} = \mathrm{diag}(1, \omega, \omega^2)$ and cyclic shift $S_{\mathrm{col}}$ ($S_{\mathrm{col}} C_{\mathrm{col}} = \omega C_{\mathrm{col}} S_{\mathrm{col}}$) generate the order-$27$ subgroup $\Delta(27) \subset SU(3)$ with center $\mathbb{Z}_3$. Pairing $\Delta(27)$ with $2T$ yields the order-$648$ product $\Delta(27) \times 2T$ acting on $12$-component matter fibers ($\mathbb{C}^2_{\mathrm{weak}} \otimes \mathbb{C}^3_{\mathrm{color}}$ times chirality). The unified beat $U_*^{3\times 2} = U_E \circ U_B \circ S_{\mathrm{cov}} \circ C$ satisfies simultaneous color-weak Gauss commutation, Wilson-holonomy invariance, faithful $2T$ spinor sign, and exact invariance of the $3$-quark Levi-Civita baryon singlet $\varepsilon_{abc}$ and meson singlet $\delta_{ab}$ across all $27$ elements of $\Delta(27)$ in the formal proofs~\cite{pollard2026repo}.
 
 Four structural trade-offs accompany these prototypes. First, $U_*^{3\times 2}$ uses seven continuous real couplings inside $\exp(i\beta \operatorname{Re}\operatorname{Tr} W)$ and $\exp(-i\alpha P_{\mathrm{triv}})$, departing from $\Zring$ unless replaced by cyclotomic gates. Second, finite subgroups undergo weak-coupling bulk freezing ($\beta_f \approx 1\text{--}2$ for $\Delta(27)$), obstructing a naive $\beta \to \infty$ continuum limit. Third, lifting color links to $\Sigma(648)$ preserves inert prime $2$ in $\Zring$, whereas $\Sigma(1080)$ adjoins the golden ratio $\varphi$ where $|(\varphi + \omega)/2|^2 = 1/2$ breaks Theorem~\ref{thm:inert-two}. Fourth, because $\Hcomb$ is bipartite ($\det k_s = -1$), every excitation preserves $\sigma(d)(-1)^t$, so a Gauss-law flux link carries confining strings and transverse turns without mixing the two parity-broken orientation classes.
 

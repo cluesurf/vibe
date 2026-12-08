@@ -21,7 +21,7 @@ W_q^{\mathrm{split}}(m, a, b) = \sum_{k=0}^{m-1} w_q\bigl(S_m(a, b)\bigr)_k.
 
 \begin{theorem}[Orthogonal Fine-Graining Uniqueness]
 \label{thm:ch10-fine-graining}
-Let $a, b > 0$, $q \in \mathbb{R}$, and $m \ge 1$ (\code{Vibe.BornMeasureUniqueness3434}):
+Let $a, b > 0$, $q \in \mathbb{R}$, and $m \ge 1$:
 \begin{enumerate}
 \item $S_m(a, b)$ is an exact $L^2$ isometry, and the fine-graining defect $\Delta_q = W_q^{\mathrm{split}} - W_q^{\mathrm{coarse}}$ obeys
 \begin{equation}
@@ -183,7 +183,7 @@ All $36$ phase pairs in $\mathbb{Z}_6 \times \mathbb{Z}_6$ fix $|\Psi_2\rangle$ 
 
 \begin{theorem}[Envariance and Monotone Extension]
 \label{thm:ch10-envariance}
-Let $M \ge 1$, $K \ge 0$, and let $\mu : \mathbb{R} \to \mathbb{R}$ map squared amplitudes to weights. The following hold (certified in \code{Vibe.BornMeasureUniqueness3434} and \code{Vibe.BornAndZeno}):
+Let $M \ge 1$, $K \ge 0$, and let $\mu : \mathbb{R} \to \mathbb{R}$ map squared amplitudes to weights. The following hold:
 \begin{enumerate}
 \item Every normalized $w : \{0, \dots, M-1\} \to \mathbb{R}$ invariant under $S_M$ satisfies $w_i = 1/M$.
 \item Any integer counts $c_0, \dots, c_{K-1}$ summing to $M$ admit a fiber partition $\alpha : \{0, \dots, M-1\} \to \{0, \dots, K-1\}$ with $|\alpha^{-1}(j)| = c_j$, forcing $\sum_{b \in \alpha^{-1}(j)} w_b = c_j / M$ under orthogonal fiber additivity (giving $(1/4, 3/4)$ on $C$ and $(3/4, 1/4)$ on $C_{1/2}$).
@@ -223,7 +223,7 @@ holds iff $q = 2$ (Parseval additivity), with explicit failures $2^{1 - q/2}$ on
 \end{theorem}
 
 \begin{proof}
-Signed permutations permute coordinates and flip signs, preserving $|\psi_j|^q$ and support count. Exact $\Zring$ multiplication gives $H_3^\dagger H_3 = I_3$ and $|(H_3 e_0)_j|^2 = 1/3$, yielding $3^{1 - q/2} = 1 \iff q = 2$, while $(3/4)^{q/2} + (1/4)^{q/2}$ decreases strictly across $q \in \mathbb{R}$ and hits $1$ uniquely at $q = 2$. In $\mathbb{R}^3$, the orthogonal frame matrix $E$ obeys $E^T E = I_3$, proving Parseval additivity at $q = 2$, while $(e_0, E_{\mathrm{had}})$ gives $2^{1 - q/2} = 1 \iff q = 2$. All three parts are certified in \code{Vibe.CyclotomicBornSubgroupAndEinselection3434}.
+Signed permutations permute coordinates and flip signs, preserving $|\psi_j|^q$ and support count. Exact $\Zring$ multiplication gives $H_3^\dagger H_3 = I_3$ and $|(H_3 e_0)_j|^2 = 1/3$, yielding $3^{1 - q/2} = 1 \iff q = 2$, while $(3/4)^{q/2} + (1/4)^{q/2}$ decreases strictly across $q \in \mathbb{R}$ and hits $1$ uniquely at $q = 2$. In $\mathbb{R}^3$, the orthogonal frame matrix $E$ obeys $E^T E = I_3$, proving Parseval additivity at $q = 2$, while $(e_0, E_{\mathrm{had}})$ gives $2^{1 - q/2} = 1 \iff q = 2$. All three parts are formally certified in Lean~4.35.0.
 \end{proof}
 
 Theorem~\ref{thm:ch10-subgroup-gleason} realizes the discrete algebraic heart of Gleason's theorem~\cite{gleason1957} inside $\Zring$: a single native non-permutation generator excludes every non-quadratic power law once unnormalized frame additivity is required.
@@ -242,7 +242,7 @@ Frequent intermediate checks produce the opposite extreme: because a quantum amp
 
 \begin{theorem}[Multi-Trial Concentration and Quantum Zeno Freezing]
 \label{thm:ch10-concentration-zeno}
-Let $p \in [0, 1]$, $N \ge 1$, and $\varepsilon > 0$ (\code{Vibe.BornMeasureUniqueness3434}, \code{Vibe.BornAndZeno}):
+Let $p \in [0, 1]$, $N \ge 1$, and $\varepsilon > 0$:
 \begin{enumerate}
 \item \textbf{Chernoff--Hoeffding and Chebyshev concentration.} Under $B_N(p, \cdot)$, $\mathbb{E}[f_N] = p$, $\mathrm{Var}(f_N) = p(1 - p)/N$, and
 \begin{equation}
@@ -295,7 +295,7 @@ Call $W : \mathbb{R}^n \to \mathbb{R}^n$ a \emph{unitary basis weight rule} when
 
 \begin{theorem}[Zero-Axiom Impossibility and QCA Microcausality Dichotomy]
 \label{thm:ch10-impossibility}
-For every dimension $n \ge 2$, the explicit countermodels separate strictly (certified in \code{Vibe.BornMeasureUniqueness3434} and in \code{Vibe.CrossSectorLocksAndQCAFoundations}):
+For every dimension $n \ge 2$, the explicit countermodels separate strictly:
 \begin{enumerate}
 \item \textbf{Signed-permutation countermodels.} Rules $w_2, w_0, w_1, w_4$ all satisfy the four basis-level axioms across $B_n$ ($440/440$ operators of $B_2, B_3, B_4$ verified at $0.0$ error), yet separate strictly on $\psi_{\mathrm{coin}} = (1/2, \sqrt{3}/2)$:
 \begin{equation}
@@ -328,16 +328,16 @@ Figure~\ref{fig:born-defect-separation}(b) displays the resulting floor: pointer
 
 Classical facts look objective inside linear quantum evolution because the surrounding environment acts like a photocopier, stamping many redundant copies of a system's preferred pointer state across neighboring bath docks. Under this Quantum Darwinism mechanism~\cite{zurek2009}, independent observers who each intercept only a small fragment of the bath recover virtually identical records of the system without ever disturbing it directly.
 
-To model that broadcasting cleanly, couple a system sequentially to $M$ fresh bath docks via a pointer-commuting controlled unitary $[U_{\mathrm{ctrl}}, Z_S \otimes I_B] = 0$ rotating the bath by $\arccos \gamma$ on $\lvert 1 \rangle_S$ ($\gamma^2 + s^2 = 1$). Exact partial-trace iteration (\code{Vibe.CyclotomicBornSubgroupAndEinselection3434}) proves that pointer diagonals remain invariant ($\rho_{aa}(M) = \rho_{aa}(0)$), off-diagonal coherences vanish exponentially,
+To model that broadcasting cleanly, couple a system sequentially to $M$ fresh bath docks via a pointer-commuting controlled unitary $[U_{\mathrm{ctrl}}, Z_S \otimes I_B] = 0$ rotating the bath by $\arccos \gamma$ on $\lvert 1 \rangle_S$ ($\gamma^2 + s^2 = 1$). Exact partial-trace iteration in Lean~4.35.0 proves that pointer diagonals remain invariant ($\rho_{aa}(M) = \rho_{aa}(0)$), off-diagonal coherences vanish exponentially,
 \begin{equation}
 \label{eq:ch10-einselection}
 \bigl|\rho_{01}(M)\bigr| = |\gamma|^M\,\bigl|\rho_{01}(0)\bigr| \longrightarrow 0 \qquad (|\gamma| < 1),
 \end{equation}
 $X$-basis purity decays as $(1 + \gamma^{2M})/2 \to 1/2$ (versus full retention at $\gamma = 1$), and multi-trial concentration persists under weak bath bias $|\delta| \le \varepsilon/4$ with tail bound $\le 2\exp(-2N(\varepsilon - |\delta|)^2)$.
 
-Across $n_{\mathrm{env}} = 10$ recording docks ($2{,}048$-dimensional pure state, $\cos(\pi/3) = 1/2$, certified in \code{Vibe.BellVacuumAtomic}), exact partial traces obey $I(S : F) + I(S : F^c) = 2 H(S)$ and reach the Quantum Darwinism plateau~\cite{zurek2009}: off-diagonal coherence falls to $2^{-11} = 4.88 \times 10^{-4}$, a three-dock fragment captures $I(S : F_3) = 0.9887$ bits, five docks reach $0.999999$ bits, and all ten docks recover $1.999999$ bits (error $3.33 \times 10^{-16}$, against zero information in the decoupled control and ceiling $R_\delta \le 2$ for Haar-scrambled states).
+Across $n_{\mathrm{env}} = 10$ recording docks ($2{,}048$-dimensional pure state, $\cos(\pi/3) = 1/2$, formally certified in Lean~4.35.0), exact partial traces obey $I(S : F) + I(S : F^c) = 2 H(S)$ and reach the Quantum Darwinism plateau~\cite{zurek2009}: off-diagonal coherence falls to $2^{-11} = 4.88 \times 10^{-4}$, a three-dock fragment captures $I(S : F_3) = 0.9887$ bits, five docks reach $0.999999$ bits, and all ten docks recover $1.999999$ bits (error $3.33 \times 10^{-16}$, against zero information in the decoupled control and ceiling $R_\delta \le 2$ for Haar-scrambled states).
 
 \scopecard{Why Single-Shot Born Sampling Remains Posited}{%
-Unitary dynamics selects pointer bases, broadcasts records redundantly (cross-checked in \code{test/verify/measurement-collapse-sphaleron.ts}), and forces $|c_k|^2$ uniquely once orthogonal subspace additivity is imposed. Neither envariance nor concentration derives single-shot collapse onto one outcome. Under Ruling~8 of Vibe Theory, the global present is selfless unitary amplitude while subjects inhabit decohered record branches weighted operationally by $|c_k|^2$ as an explicit base postulate. Demonstrating rule-grown pointer bases directly inside interacting many-body $\Hcomb$ dynamics remains open.}
+Unitary dynamics selects pointer bases, broadcasts records redundantly (cross-checked in the companion verification code), and forces $|c_k|^2$ uniquely once orthogonal subspace additivity is imposed. Neither envariance nor concentration derives single-shot collapse onto one outcome. Under Ruling~8 of Vibe Theory, the global present is selfless unitary amplitude while subjects inhabit decohered record branches weighted operationally by $|c_k|^2$ as an explicit base postulate. Demonstrating rule-grown pointer bases directly inside interacting many-body $\Hcomb$ dynamics remains open.}
 
 Inside a single decohered branch, two structural questions remain: what draws sharp, non-overlapping boundaries around integrated subjects, and how can localized systems deliberate and steer outcomes inside reversible dynamics? Chapter~\ref{ch:laminarity-agency} answers both.

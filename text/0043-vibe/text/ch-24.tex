@@ -1,9 +1,9 @@
 % =============================================================================
-% Chapter 24: Induced Gravity and Simplicial Backreaction
+% Chapter 24: Induced Gravity
 % Target: ~6 pages
 % =============================================================================
-\chapter{Induced Gravity and Simplicial Backreaction}
-\chaptermark{Induced Gravity and Backreaction}
+\chapter{Induced Gravity}
+\chaptermark{Induced Gravity}
 \label{ch:induced-gravity}
 
 Matter fields do not merely propagate across a frozen lattice. Energy-momentum curves trajectories, shifts local clock rates, and sources long-range spin-$2$ attraction. Testing whether a discrete $D_4$ and $\Hcomb$ substrate can support four-dimensional gravity without smuggling in negative-norm ghosts or putting Newton's constant in by hand exposes four sharp hurdles: fixing the dimensionless ratio between the Planck length $\ell_P$ and the lattice spacing $a$, securing an attractive positive Newton coupling $G_{\mathrm{ind}} > 0$ from curved-space lattice fermions, isolating the unique massless spin-$2$ kinetic operator, and lifting scalar entropy balance and discrete simplicial hinge deficits to the full linearized Einstein equation.
@@ -15,9 +15,13 @@ Each hurdle yields exact machine-checked constraints alongside explicit boundari
 \section{Planck Scale Ratios}
 \label{sec:ch24-planck}
 
-Any discrete spacetime model must relate its microscopic cell spacing $a$ to the macroscopic Planck length $\ell_P = \sqrt{\hbar G_{\mathrm{eff}} / c^3}$ without relying on unit conventions. Formalizing the dimensionless ratio $\ell_P / a$ inside \code{Vibe.PlanckLengthMeshRatio} and \code{Vibe.WalkInducedGravityAndHorizonEntropy} bridges three independent routes through exact $D_4$ hyperplane geometry~\cite{pollard2026repo}.
+Any discrete spacetime model must relate its microscopic cell spacing $a$ to the macroscopic Planck length $\ell_P = \sqrt{\hbar G_{\mathrm{eff}} / c^3}$ without relying on unit conventions. Machine-checked Lean~4.35.0 proofs bridge three independent routes to the dimensionless ratio $\ell_P / a$ through exact $D_4$ hyperplane geometry~\cite{pollard2026repo}.
 
-Counting signed crossings of the $24$ roots of $D_4$ across any axial hyperplane $x_\mu = 1/2$ yields $6$ positive, $6$ negative, and $12$ in-plane roots, matching the dual $24$-cell diagonal hyperplane $(1, 1, 1, 1)/2$ identically by $W(F_4)$ self-duality. Restricting to the three-dimensional spatial slice $D_3$ ($r_0 = 0$) leaves $12$ spatial roots ($4$ positive, $4$ negative, $4$ in-plane per spatial axis), fixing the unit-volume spherical-average crossing density to $\sigma_{\mathrm{vol1}} = (3\sqrt{2}/2)\cdot\sqrt{2} = 3$.
+Counting signed crossings of the $24$ roots of $D_4$ across any axial hyperplane $x_\mu = 1/2$ yields $6$ positive, $6$ negative, and $12$ in-plane roots, matching the dual $24$-cell diagonal hyperplane $(1, 1, 1, 1)/2$ identically by $W(F_4)$ self-duality. Restricting to the three-dimensional spatial slice $D_3$ ($r_0 = 0$) leaves $12$ spatial roots ($4$ positive, $4$ negative, $4$ in-plane per spatial axis), fixing the unit-volume spherical-average crossing density to
+\begin{equation}
+\label{eq:ch24-crossing-density}
+\sigma_{\mathrm{vol1}} = \frac{3\sqrt{2}}{2}\cdot\sqrt{2} = 3.
+\end{equation}
 
 Matching Bekenstein--Hawking horizon entropy density $1/(4\ell_P^2)$ to the finite-port lattice flux capacity $\sigma s / a^2$ (Route~1), where $s$ is the entanglement entropy per crossed link bounded above by the ternary Gibbs ceiling $s \le \ln 3$ (saturated at balanced filling $(1/3, 1/3, 1/3)$), establishes the exact bidirectional identity
 \begin{equation}
@@ -47,14 +51,21 @@ Evaluating Route~2 on a four-dimensional lattice requires computing how chiral f
 \qquad
 S_\mu(k) = \frac{1}{3}\sin(k_\mu)\sum_{\nu \neq \mu} \cos(k_\nu).
 \end{equation}
-Because $\Delta_0(k)$ spans $[0, 16/3]$, the bosonic Brillouin-zone ceiling sits at $\Lambda_{\mathrm{UV}} = \sqrt{16/3} \approx 2.3094$. Every fermion doubler of $S_\mu(k)$ lies at $\Delta_0(k) \ge 4$, confining single-flavor Wilson--Dirac mass parameters $b(k) = (r_W / 2)\Delta_0(k) - m_0$ to the doubler-free window $0 < m_0 < 2 r_W$. Writing $S^2 = \sum_\mu S_\mu(k)^2$, the squared Neuberger overlap eigenvalue and its curved-space Lichnerowicz variation $K_{\mathrm{lich}} = \partial_{S^2} \ln \Delta_{\mathrm{ov}}$ (entering through $S^2 \mapsto S^2 + R/4$) are
+Because $\Delta_0(k)$ spans $[0, 16/3]$, the bosonic Brillouin-zone ceiling sits at $\Lambda_{\mathrm{UV}} = \sqrt{16/3} \approx 2.3094$. Every fermion doubler of $S_\mu(k)$ lies at $\Delta_0(k) \ge 4$, confining the single-flavor Wilson--Dirac mass function
+\begin{equation}
+\label{eq:ch24-wilson-b}
+b(k) = \frac{r_W}{2}\,\Delta_0(k) - m_0,
+\qquad
+S^2 = \sum_{\mu=0}^{3} S_\mu(k)^2,
+\end{equation}
+to the doubler-free window $0 < m_0 < 2 r_W$. The squared Neuberger overlap eigenvalue and its curved-space Lichnerowicz variation $K_{\mathrm{lich}} = \partial_{S^2} \ln \Delta_{\mathrm{ov}}$ (entering through $S^2 \mapsto S^2 + R/4$) are
 \begin{equation}
 \label{eq:ch24-overlap}
 \Delta_{\mathrm{ov}}(m_0, b, S^2) = 2 m_0^2\!\left(1 + \frac{b}{\sqrt{b^2 + S^2}}\right),
 \qquad
 K_{\mathrm{lich}}(b, S^2) = \frac{-b}{2(b^2 + S^2)\bigl(\sqrt{b^2 + S^2} + b\bigr)}.
 \end{equation}
-On the small infrared cone ($b < 0$) housing the physical chiral mode, $K_{\mathrm{lich}} > 0$, whereas across the much larger ultraviolet doubler region ($b > 0$), $K_{\mathrm{lich}} < 0$. Multiplying by a Pauli--Villars (PV) factor $M_{\mathrm{PV}}^2 / (\Delta_{\mathrm{ov}} + M_{\mathrm{PV}}^2)$ preserves the pointwise sign everywhere, certified in \code{Vibe.CurvedOverlapGravityAndDelta3EPRL}.
+On the small infrared cone ($b < 0$) housing the physical chiral mode, $K_{\mathrm{lich}} > 0$, whereas across the much larger ultraviolet doubler region ($b > 0$), $K_{\mathrm{lich}} < 0$. Multiplying by a Pauli--Villars~(PV) factor $M_{\mathrm{PV}}^2 / (\Delta_{\mathrm{ov}} + M_{\mathrm{PV}}^2)$ preserves the pointwise sign everywhere, as formally certified in Lean~4.35.0.
 
 \begin{theorem}[Ghost-Free Floor and Species Dominance]
 \label{thm:ch24-induced}
@@ -67,15 +78,21 @@ For the $D_4$ bosonic spectrum $\lambda \in [0, 16/3]$ and matter counts $(N_0, 
 N_{\mathrm{eff}}(N_0, N_{\mathrm{Weyl}}, N_1, \xi, r_f) = N_0(1 - 6\xi) + N_{\mathrm{Weyl}} r_f - 4 N_1
 \end{equation}
 vanishes identically for $\mathcal{N} = 4$ super-Yang--Mills ($N_0 = 6, \xi = 1/6, N_{\mathrm{Weyl}} = 4, N_1 = 1, r_f = 1$).
-\item Whenever $N_0 \le 4 N_1$, $\xi \ge 0$, and $r_f < 0$, necessarily $N_{\mathrm{eff}} < 0$ (the minimal-Higgs no-go). Restoring $G_{\mathrm{ind}} > 0$ requires either scalar dominance $N_0 > 4 N_1 - N_{\mathrm{Weyl}} r_f$ or negative non-minimal curvature coupling $\xi < (N_0 + N_{\mathrm{Weyl}} r_f - 4 N_1)/(6 N_0)$.
+\item Whenever $N_0 \le 4 N_1$, $\xi \ge 0$, and $r_f < 0$, necessarily $N_{\mathrm{eff}} < 0$ (the minimal-Higgs no-go). Restoring $G_{\mathrm{ind}} > 0$ requires either scalar dominance or negative non-minimal curvature coupling,
+\begin{equation}
+\label{eq:ch24-species-restore}
+N_0 > 4 N_1 - N_{\mathrm{Weyl}} r_f
+\qquad\text{or}\qquad
+\xi < \frac{N_0 + N_{\mathrm{Weyl}} r_f - 4 N_1}{6 N_0}.
+\end{equation}
 \end{enumerate}
 \end{theorem}
 
-High-precision Brillouin-zone integration ($L \in \{16, 24, 32, 48, 64\}$, $I_0^{\mathrm{vol1}} = 0.195487$) across all $52$ doubler-free Neuberger overlap configurations ($m_0 \in [0.1, 1.9], r_W \in [0.5, 2.0]$) yields strictly negative $r_{\mathrm{lich}}$ everywhere (canonical $m_0 = 1, r_W = 1$ gives $r_{\mathrm{lich}} = -0.4670$). Across $64$ five-dimensional Shamir, M\"obius, and Bori\v{c}i domain-wall configurations ($L_s \in \{4, 8, 12, 16\}$)~\cite{shamir1993,brower2017,borici2000}, transfer-matrix reflection positivity ($|H_M| < 1$) and ghost-free PV mass ($M_{\mathrm{PV}} > \sqrt{16/3}$) cap $r_{\mathrm{lich}} \le +0.2571$ (falling strictly negative for $L_s \ge 8$), never reaching the minimal-Higgs Standard Model threshold $11/12 \approx 0.9167$. As summarized in Table~\ref{tab:ch24-species} and Figure~\ref{fig:ch24-gravity-regge}(a), minimal-Higgs Standard Model matter at $\xi = 0$ stays repulsive ($N_{\mathrm{eff}} = -66.42$), whereas $\mathrm{Spin}(10)$ scalar multiplets ($10_H + 126_H + 45_H$, $N_0 = 307$) give $N_{\mathrm{eff}} = +104.583$ ($\ell_P / a_{\mathrm{vol1}} = 0.1081$) and negative non-minimal coupling $\xi < -2.767$ restores $G_{\mathrm{ind}} > 0$ even for $\mathrm{SM} + 3\nu_R$.
+High-precision Brillouin-zone integration ($L \in \{16, 24, 32, 48, 64\}$, $I_0^{\mathrm{vol1}} = 0.195487$) across all $52$ doubler-free Neuberger overlap configurations ($m_0 \in [0.1, 1.9], r_W \in [0.5, 2.0]$) yields strictly negative $r_{\mathrm{lich}}$ everywhere (canonical $m_0 = 1, r_W = 1$ gives $r_{\mathrm{lich}} = -0.4670$). Across $64$ five-dimensional Shamir, M\"obius, and Bori\v{c}i domain-wall configurations ($L_s \in \{4, 8, 12, 16\}$)~\cite{shamir1993,brower2017,borici2000}, transfer-matrix reflection positivity ($|H_M| < 1$) and ghost-free PV mass ($M_{\mathrm{PV}} > \sqrt{16/3}$) cap $r_{\mathrm{lich}} \le +0.2571$ (falling strictly negative for $L_s \ge 8$), never reaching the minimal-Higgs Standard Model threshold $11/12 \approx 0.9167$. As summarized in Table~\ref{tab:ch24-species} and Figure~\ref{fig:ch24-gravity-regge}(a), minimal-Higgs Standard Model matter at $\xi = 0$ stays repulsive ($N_{\mathrm{eff}} = -66.42$), whereas $\mathrm{Spin}(10)$ scalar multiplets ($10_H + 126_H + 45_H$, $N_0 = 307$ real scalars) give $N_{\mathrm{eff}} = +104.583$ ($\ell_P / a_{\mathrm{vol1}} = 0.1081$) and negative non-minimal coupling $\xi < -2.767$ restores $G_{\mathrm{ind}} > 0$ even for $\mathrm{SM} + 3\nu_R$.
 
 \begin{table}[tb]
 \centering
-\caption{Ghost-free Sakharov--Visser induced gravity on the unsubtracted canonical $D_4$ curved overlap kernel ($m_0 = 1.0, r_W = 1.0, r_{\mathrm{lich}} = -0.4670$) compared against continuum $r_f = 1$~\cite{pollard2026repo}.}
+\caption{Ghost-free Sakharov--Visser induced gravity on the unsubtracted canonical $D_4$ curved overlap kernel ($m_0 = 1.0, r_W = 1.0, r_{\mathrm{lich}} = -0.4670$) compared against continuum $r_f = 1$~\cite{pollard2026repo}. Here $126_H$ is complex and contributes $252$ real scalars alongside real $10_H$, $45_H$, and $210_H$ multiplets.}
 \label{tab:ch24-species}
 \footnotesize
 \setlength{\tabcolsep}{3.8pt}
@@ -136,7 +153,7 @@ $\mathrm{Spin}(10)$ $10_H + 126_H + 210_H$ & $(472, 48, 45, 0)$ & $+340.00$ & $+
     % SM+3nuR xi = -3
     \draw[twBlue, line width=1.25pt] (1.10, 0.90) -- (6.85, 2.16);
     \fill[twBlue] (4.44, 1.63) circle (2.2pt);
-    \node[anchor=west, font=\scriptsize\bfseries, text=twBlue, fill=twEmeraldTint, inner sep=0.8pt] at (4.58, 1.88) {$\mathrm{SM}{+}3\nu_R,\,\xi{=}-3$};
+    \node[anchor=west, font=\scriptsize\bfseries, text=twBlue, fill=twEmeraldTint, inner sep=0.8pt] at (4.50, 2.08) {$\mathrm{SM}{+}3\nu_R,\,\xi{=}-3$};
 
     % SM+3nuR xi = 0 (kept cleanly inside right border x = 7.05)
     \draw[twRose, line width=1.35pt] (1.60, 0.46) -- (6.85, 1.62);
@@ -166,9 +183,9 @@ $\mathrm{Spin}(10)$ $10_H + 126_H + 210_H$ & $(472, 48, 45, 0)$ & $+340.00$ & $+
     \draw[twEmerald, line width=1.0pt] ($(H)+(-21:0.70)$) arc (-21:21:0.70);
     \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald, align=left] at (4.24, 1.72) {$\varepsilon_h = 2\pi - \sum\theta_h$\\$> 0$ (positive deficit)};
 
-    % Incoming and deflected geodesic rays around hinge
-    \draw[twBlue, line width=1.25pt, ->] (0.20, 2.66) -- (2.55, 2.66) -- (5.05, 2.18);
-    \draw[twViolet, line width=1.25pt, ->] (0.20, 0.78) -- (2.55, 0.78) -- (5.05, 1.26);
+    % Incoming and deflected geodesic rays around hinge (kink aligned with hinge H at x = 2.78)
+    \draw[twBlue, line width=1.25pt, ->] (0.20, 2.66) -- (2.78, 2.66) -- (5.15, 2.18);
+    \draw[twViolet, line width=1.25pt, ->] (0.20, 0.78) -- (2.78, 0.78) -- (5.15, 1.26);
     \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (0.18, 3.06) {null rays deflect inward};
     \node[anchor=east, font=\scriptsize, text=twZincInk, fill=white, inner sep=1pt] at (1.35, 1.72) {hinge $h$};
     \draw[twZinc, thin, ->] (1.38, 1.72) -- (2.66, 1.72);
@@ -187,7 +204,7 @@ $\mathrm{Spin}(10)$ $10_H + 126_H + 210_H$ & $(472, 48, 45, 0)$ & $+340.00$ & $+
 \section{Spin-Two Uniqueness}
 \label{sec:ch24-spin2}
 
-Securing a positive Newton constant still leaves a severe lattice danger: discrete rotational symmetry might permit extra ghost-bearing spin-$2$ derivative operators or generate a radiative graviton mass at one loop. Both obstructions are closed algebraically on $D_4$ in \code{Vibe.PlebanskiDarkFlux} and \code{Vibe.NonlinearGravityGR}~\cite{fierz1939,pollard2026repo}.
+Securing a positive Newton constant still leaves a severe lattice danger: discrete rotational symmetry might permit extra ghost-bearing spin-$2$ derivative operators or generate a radiative graviton mass at one loop. Both obstructions are closed algebraically on $D_4$ inside Lean~4.35.0~\cite{fierz1939,pollard2026repo}.
 
 Consider the most general five-parameter $W(F_4)^+$-invariant quadratic kinetic symbol $K^{\mu\nu,\rho\sigma}(q; c_1, \dots, c_5)$ for a symmetric tensor perturbation $h_{\mu\nu}(q)$ over $\mathbb{Q}$, including the fifth lattice-anisotropic invariant $I_5$ (distinct from $SO(4)$ invariants, while hypercubic $\mathbb{Z}^4$ breaks $W(F_4)^+$ on $I_5^{\mathbb{Z}^4}$). Imposing linearized diffeomorphism invariance $q_\mu K^{\mu\nu,\rho\sigma}(q) = 0$ for all momenta $q$ yields a sharp bidirectional equivalence:
 \begin{equation}
@@ -198,14 +215,23 @@ c = c_1(1, -2, +2, -1, 0),
 \end{equation}
 uniquely killing the lattice-breaking invariant ($c_5 = 0$) and locking the kinetic operator onto the one-dimensional ghost-free Fierz--Pauli / Einstein--Hilbert ray.
 
-At one loop, \code{Vibe.NonlinearGravityGR} certifies the exact four-dimensional Barnes--Rivers spin-$2$ ($P^{(2)}$) and spin-$0$ ($P^{(0)}$) transversality and tracelessness identities together with periodic Brillouin-zone total-difference cancellation $\sum_p (f(p + s) - f(p)) = 0$. For any transverse vacuum polarization $T$, the Ward identity holds on $m^2 M + T$ if and only if $m^2 = 0$, protecting graviton masslessness against perturbative radiative shifts whenever diffeomorphism covariance is preserved.
+At one loop, Lean~4.35.0 certifies the exact four-dimensional Barnes--Rivers spin-$2$ ($P^{(2)}$) and spin-$0$ ($P^{(0)}$) transversality and tracelessness identities together with periodic Brillouin-zone total-difference cancellation $\sum_p (f(p + s) - f(p)) = 0$. For any transverse vacuum polarization $T$, the Ward identity holds on $m^2 M + T$ if and only if $m^2 = 0$, protecting graviton masslessness against perturbative radiative shifts whenever diffeomorphism covariance is preserved.
 
 \section{Ten-Frame Jacobson Algebra}
 \label{sec:ch24-jacobson}
 
-Thermodynamic derivations of gravity~\cite{jacobson1995,jacobson2016} ask whether microscopic entanglement equilibrium on small causal diamonds enforces the linearized Einstein equation. On a single rest slice $u^{(0)} = (1, 0, 0, 0)$, geodesic-ball equilibrium fixes only the scalar contraction $G_{\mu\nu} u^\mu u^\nu = 8\pi G_{\mathrm{eff}} T_{\mu\nu} u^\mu u^\nu$ (yielding $G_{00} = \frac{1}{2} R^{(3)} = 8\pi G_{\mathrm{eff}} \delta T_{00}$ in \code{Vibe.ObserverPatchReggeEquilibrium}). Reconstructing all ten independent components of a symmetric $4 \times 4$ tensor requires an invertible set of observer frames aligned with the discrete substrate.
+Thermodynamic derivations of gravity~\cite{jacobson1995,jacobson2016} ask whether microscopic entanglement equilibrium on small causal diamonds enforces the linearized Einstein equation. On a single rest slice $u^{(0)} = (1, 0, 0, 0)$, geodesic-ball equilibrium fixes only the scalar contraction $G_{\mu\nu} u^\mu u^\nu = 8\pi G_{\mathrm{eff}} T_{\mu\nu} u^\mu u^\nu$ (yielding $G_{00} = \frac{1}{2} R^{(3)} = 8\pi G_{\mathrm{eff}} \delta T_{00}$). Reconstructing all ten independent components of a symmetric $4 \times 4$ tensor requires an invertible set of observer frames aligned with the discrete substrate.
 
-Over $\mathbb{Q}$, \code{Vibe.TensorJacobsonAndHyperbolicBath} defines ten $D_4$-adapted future-directed unit timelike four-velocities ($u_0^2 - \mathbf{u}^2 = 1$): the rest frame $u^{(0)} = (1, 0, 0, 0)$, six axial boosts $(5/4, \pm 3/4, 0, 0)$ and spatial permutations ($\gamma_L = 5/4$), and three spatial $D_3 \subset D_4$ root boosts $(3, 2, 2, 0)$, $(3, 2, 0, 2)$, $(3, 0, 2, 2)$ ($\gamma_L = 3 = \cosh\eta_0$, matching the cell-center boost of $\Hcomb$). With signature $\eta = \operatorname{diag}(-1, 1, 1, 1)$, the momentum-space linearized Einstein tensor reads
+Over $\mathbb{Q}$, ten $D_4$-adapted future-directed unit timelike four-velocities obeying $u_0^2 - \mathbf{u}^2 = 1$ span the symmetric tensor space:
+\begin{equation}
+\label{eq:ch24-ten-frames}
+u^{(0)} = (1,0,0,0),
+\qquad
+u^{(1..6)} = \left(\frac{5}{4}, \pm\frac{3}{4}, 0, 0\right)_{\!\text{perm}},
+\qquad
+u^{(7..9)} = (3, 2, 2, 0)_{\text{perm}},
+\end{equation}
+combining the rest frame, six axial boosts at Lorentz factor $\gamma_L = 5/4$, and three spatial $D_3 \subset D_4$ root boosts at $\gamma_L = 3 = \cosh\eta_0$ matching the cell-center boost of $\Hcomb$. With signature $\eta = \operatorname{diag}(-1, 1, 1, 1)$, the momentum-space linearized Einstein tensor reads
 \begin{equation}
 \label{eq:ch24-lin-einstein}
 2 G_{\mu\nu}(h, k) = k_\mu (k \cdot h)_\nu + k_\nu (k \cdot h)_\mu - k^2 h_{\mu\nu} - k_\mu k_\nu h - \eta_{\mu\nu}\bigl(k^\alpha k^\beta h_{\alpha\beta} - k^2 h\bigr).
@@ -221,21 +247,47 @@ Let $M \in \mathbb{Q}^{10 \times 10}$ map the ten symmetric components of $S_{\m
 \end{enumerate}
 \end{theorem}
 
-Because Theorem~\ref{thm:ch24-ten-frame} is purely algebraic, lifting it to live discrete dynamics remains explicitly conditional on two physical requirements: boost covariance of $G_{\mathrm{eff}}$ across boosted lattice frames (the Lorentz crisis analyzed in Chapter~16) and local geometric modular Hamiltonians $K_A = \int T_{00}$ (stress-tested directly in Chapter~25).
+Because Theorem~\ref{thm:ch24-ten-frame} is purely algebraic, lifting it to live discrete dynamics remains explicitly conditional on two physical requirements: boost covariance of $G_{\mathrm{eff}}$ across boosted lattice frames (the Lorentz crisis analyzed in Chapter~\ref{ch:lorentz-crisis}) and local geometric modular Hamiltonians $K_A = \int T_{00}$ (stress-tested directly in Chapter~25).
 
 \section{Simplicial Regge Dynamics}
 \label{sec:ch24-regge}
 
-Moving from linearized perturbations toward nonlinear geometry replaces smooth coordinates with flat four-simplices glued along triangular hinges in four-dimensional Regge calculus~\cite{regge1961}. Machine-checked theorems in \code{Vibe.ObserverPatchReggeEquilibrium}, \code{Vibe.NonlinearGravityGR}, and \code{Vibe.NonlinearReggeEvaporation} paired with multithreaded Rust solvers establish five concrete gravitational benchmarks~\cite{bahr2009,haynsworth1968,peters1963,pollard2026repo}.
+Moving from linearized perturbations toward nonlinear geometry replaces smooth coordinates with flat four-simplices glued along triangular hinges in four-dimensional Regge calculus~\cite{regge1961}. Machine-checked Lean~4.35.0 theorems paired with multithreaded Rust solvers establish five concrete gravitational benchmarks~\cite{bahr2009,haynsworth1968,peters1963,pollard2026repo}.
 
 \paragraph{Curved 16-cell backreaction and positive $D_3$ deficit.}
-On $D_4$, every root meets exactly $8$ neighbor roots in equilateral triangles ($192$ ordered pairs and $32$ distinct triangles per site), while the $x_0 = 0$ spatial slice $D_3$ carries $12$ roots. Under geodesic-ball entanglement equilibrium, the spatial Regge scalar curvature density $R^{(3)} = 2 \rho_L \varepsilon_h = 16\pi G_{\mathrm{eff}} \delta T_{00}$ forces a strictly positive mean deficit angle $\varepsilon_h = (8\pi G_{\mathrm{eff}}/\rho_L)\delta T_{00} > 0$ (explicitly separated from the four-dimensional spacetime trace $R^{(4)} = -8\pi G_{\mathrm{eff}} T^\mu{}_\mu$, which vanishes for conformal radiation and equals $+8\pi G_{\mathrm{eff}}\rho$ for dust). On a curved four-dimensional $16$-cell star with radial deformation parameter $\alpha$, the $4$-simplex Gram determinant $(1 + 3\alpha)(1 - \alpha)^3$ stays positive, discrete Schl\"afli cancellation $\sum_h A_h \delta\Theta_h = 0$ isolates the Regge equation of motion $\sum_h (\partial A_h / \partial l_e) \varepsilon_h = 8\pi G T_e$, and translation invariance yields the exact discrete linearized Bianchi identity $\sum_e J_{e,\mu} E_e(\delta l) = 0$.
+On $D_4$, every root meets exactly $8$ neighbor roots in equilateral triangles ($192$ ordered pairs and $32$ distinct triangles per site), while the $x_0 = 0$ spatial slice $D_3$ carries $12$ roots. Under geodesic-ball entanglement equilibrium, spatial Regge scalar curvature forces a strictly positive mean deficit angle,
+\begin{equation}
+\label{eq:ch24-regge-deficit}
+R^{(3)} = 2 \rho_L \varepsilon_h = 16\pi G_{\mathrm{eff}} \delta T_{00},
+\qquad
+\varepsilon_h = \frac{8\pi G_{\mathrm{eff}}}{\rho_L}\,\delta T_{00} > 0,
+\end{equation}
+explicitly separated from the four-dimensional spacetime trace $R^{(4)} = -8\pi G_{\mathrm{eff}} T^\mu{}_\mu$ (which vanishes for conformal radiation and equals $+8\pi G_{\mathrm{eff}}\rho$ for dust). On a curved four-dimensional $16$-cell star with radial deformation parameter $\alpha$, the $4$-simplex Gram determinant $(1 + 3\alpha)(1 - \alpha)^3$ stays positive, discrete Schl\"afli cancellation isolates the Regge equation of motion, and translation invariance yields the exact discrete linearized Bianchi identity:
+\begin{equation}
+\label{eq:ch24-regge-eom}
+\sum_h A_h \delta\Theta_h = 0,
+\qquad
+\sum_h \frac{\partial A_h}{\partial l_e}\,\varepsilon_h = 8\pi G T_e,
+\qquad
+\sum_e J_{e,\mu} E_e(\delta l) = 0.
+\end{equation}
 
 \paragraph{Bahr--Dittrich restoration and multi-level Schur coarse-graining.}
-Curved Regge triangulations typically break exact vertex-translation gauge modes at $O(\alpha^2)$ unless coarse-grained iteratively~\cite{bahr2009}. Proving the exact Crabtree--Haynsworth two-step block Schur-complement semigroup $S_{12} = S_2(S_1)$ over arbitrary dimensions (requiring only invertibility of the integrated blocks, hence valid on indefinite curved Regge saddle Hessians as well as positive-definite matrices) verifies multi-level $144$-simplex $4\mathrm{D}$ Regge coarse-graining ($O(N^{-4})$ Bahr--Dittrich diffeomorphism restoration under refinement) alongside the $24$-cell shifted-Laplacian inertia benchmark $H = 4 I_{24} - A_{24}$ ($(1, 4, 19) \to (1, 4, 1)$ across $24 \to 16 \to 10 \to 6$ via Haynsworth additivity~\cite{haynsworth1968}).
+Curved Regge triangulations typically break exact vertex-translation gauge modes at $O(\alpha^2)$ unless coarse-grained iteratively~\cite{bahr2009}. Proving the exact Crabtree--Haynsworth two-step block Schur-complement semigroup $S_{12} = S_2(S_1)$ over arbitrary dimensions (requiring only invertibility of the integrated blocks, hence valid on indefinite curved Regge saddle Hessians as well as positive-definite matrices) verifies multi-level $144$-simplex $4\mathrm{D}$ Regge coarse-graining ($O(N^{-4})$ Bahr--Dittrich diffeomorphism restoration under refinement) alongside the $24$-cell shifted-Laplacian inertia benchmark $H = 4 I_{24} - A_{24}$ (preserving inertia across $24 \to 16 \to 10 \to 6$ via Haynsworth additivity~\cite{haynsworth1968}).
 
 \paragraph{Schwarzschild exteriors, Buchdahl ceiling, and quadrupole waves.}
-In symmetry-reduced variational minisuperspace discretizations (kept strictly distinct from full $144$-simplex $4\mathrm{D}$ stars), Symanzik cancellation lifts radial Schwarzschild curvature convergence from $O(h^2)$ to $O(h^4)$, certifying the unique photon sphere maximum $r_{\mathrm{ph}} = 3 G M$ ($V_{\mathrm{null}} \le 1/(27 G^2 M^2)$), unique innermost stable circular orbit $r_{\mathrm{ISCO}} = 6 G M$ ($L^2 = 12 G^2 M^2$), Buchdahl compactness ceiling $C = 2 G M / R < 8/9$ for positive central pressure, and Euclidean Hawking period $\beta_H = 8\pi G M$ (first law $\Delta S_{\mathrm{BH}} = \beta_H \Delta M + 4\pi G \Delta M^2$). For radiative modes, Lean~4 certifies exact transversality, tracelessness, and idempotence ($\Lambda^2 = \Lambda$) of the three-dimensional gravitational-wave projector isolating the two helicity polarizations $(+, \times)$ with strictly positive Peters--Mathews quadrupole power~\cite{peters1963} (Table~\ref{tab:ch24-regge-summary}).
+In symmetry-reduced variational minisuperspace discretizations (kept strictly distinct from full $144$-simplex $4\mathrm{D}$ stars), Symanzik cancellation lifts radial Schwarzschild curvature convergence from $O(h^2)$ to $O(h^4)$, certifying the classical strong-field invariants
+\begin{equation}
+\label{eq:ch24-schwarzschild}
+r_{\mathrm{ph}} = 3 G M,
+\qquad
+r_{\mathrm{ISCO}} = 6 G M,
+\qquad
+\frac{2 G M}{R} < \frac{8}{9},
+\qquad
+\beta_H = 8\pi G M,
+\end{equation}
+together with the null barrier ceiling $V_{\mathrm{null}} \le 1/(27 G^2 M^2)$, innermost circular angular momentum $L^2 = 12 G^2 M^2$, and exact finite-step first law $\Delta S_{\mathrm{BH}} = \beta_H \Delta M + 4\pi G \Delta M^2$. For radiative modes, Lean~4 certifies exact transversality, tracelessness, and idempotence ($\Lambda^2 = \Lambda$) of the three-dimensional transverse-traceless~(TT) gravitational-wave projector isolating the two helicity polarizations $(+, \times)$ with strictly positive Peters--Mathews quadrupole power~\cite{peters1963} (Table~\ref{tab:ch24-regge-summary}).
 
 \begin{table}[tb]
 \centering
@@ -255,11 +307,11 @@ Spin-$2$ \& Ward & Unique ray $c_1(1, -2, 2, -1, 0)$, $m_g = 0$ & $\mathbb{Z}^4$
 \addlinespace[2pt]
 $10$-frame algebra & $\det M = -2{,}460{,}375/512$, $9$-null $\Lambda$ kernel & Single rest slice leaves $9$ modes free & Boost covariance and local $K_A$ \\
 \addlinespace[2pt]
-Regge \& GR & $\varepsilon_h > 0$, $O(N^{-4})$, $O(h^4)$, $r_{\mathrm{ISCO}} = 6GM$, TT $(+, \times)$ & Unconstrained BF breaks simplicity & Arbitrary-volume 4D Pachner continuum limit \\
+Regge \& GR & $\varepsilon_h > 0$, $O(N^{-4})$, $O(h^4)$, $r_{\mathrm{ISCO}} = 6GM$, TT $(+, \times)$ & Flat $\varepsilon_h = 0$ gives zero deflection & Arbitrary-volume 4D Pachner continuum limit \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \scopecard{Perturbative Sign Versus Non-Perturbative Quantum Gravity}{This chapter resolves the one-loop sign of induced gravity on $D_4$, proves uniqueness of the linearized spin-$2$ operator, inverts ten-frame equilibrium algebraically, and verifies finite-star four-dimensional Regge backreaction and classical exterior limits. Non-perturbative ultraviolet-complete four-dimensional quantum gravity and spontaneous derivation of Einstein dynamics from the unmodified bare beat remain strictly open.}
 
-Two sharp tests now determine whether this geometric scaffolding holds beyond smooth classical backgrounds. First, does an interacting quantum vacuum actually keep its modular Hamiltonian local enough to sustain ten-frame Jacobson equilibrium, or does entanglement scramble $K_A$ into nonlocal many-body operators? Second, when four-simplices are quantized directly into Lorentzian $SL(2, \mathbb{C})$ EPRL spin foams around shared interior hinges, do their amplitudes recover discrete Regge geometry? Chapter~25 confronts both questions head-on.
+Two sharp tests now determine whether this geometric scaffolding holds beyond smooth classical backgrounds. First, does an interacting quantum vacuum actually keep its modular Hamiltonian local enough to sustain ten-frame Jacobson equilibrium, or does entanglement scramble $K_A$ into nonlocal many-body operators? Second, when four-simplices are quantized directly into Lorentzian $SL(2, \mathbb{C})$ Engle--Pereira--Rovelli--Livine~(EPRL) spin foams around shared interior hinges, do their amplitudes recover discrete Regge geometry? Chapter~25 confronts both questions head-on.

@@ -23,7 +23,7 @@ Floating-point rounding breaks unitarity and ruins exact reversal over long runs
 (\zeta_{18}^9 = -1).
 \label{eq:cyclotomic-generators}
 \end{equation}
-Because $\zeta_9^6 = -\zeta_9^3 - 1$, every element of $\mathbb{Z}[\zeta_9]$ is uniquely a six-integer tuple $(a_0,\dots,a_5)$ standing for $\sum_{m=0}^{5} a_m \zeta_9^m$, with exact integer conjugation $\overline{\zeta_9^k} = \zeta_9^{-k}$. Inverting $6 = 2 \cdot 3$ produces the \emph{localized cyclotomic ring} $\Zring$ of exact fractions $x / 6^e$ (reduced denominators $2^a 3^b$), strictly a localization of $\mathbb{Z}[\zeta_9]$ because $1/6$ carries nontrivial denominator. Neither $\pi$ nor $e$ enters the discrete rule or its formal proofs: fast $64$-bit Rust engines run large sweeps, while exact arbitrary-precision cyclotomic arithmetic in the companion verifier and the Lean~4.35.0 quotient \code{NinthLoc6} (\code{Vibe.Fock.Ring}) certify zero-rounding algebra~\cite{pollard2026repo}.
+Because $\zeta_9^6 = -\zeta_9^3 - 1$, every element of $\mathbb{Z}[\zeta_9]$ is uniquely a six-integer tuple $(a_0,\dots,a_5)$ standing for $\sum_{m=0}^{5} a_m \zeta_9^m$, with exact integer conjugation $\overline{\zeta_9^k} = \zeta_9^{-k}$. Inverting $6 = 2 \cdot 3$ produces the \emph{localized cyclotomic ring} $\Zring$ of exact fractions $x / 6^e$ (reduced denominators $2^a 3^b$), strictly a localization of $\mathbb{Z}[\zeta_9]$ because $1/6$ carries nontrivial denominator. Neither $\pi$ nor $e$ enters the discrete rule or its formal proofs: fast $64$-bit Rust engines run large sweeps, while exact arbitrary-precision cyclotomic arithmetic in the companion verifier and the Lean~4.35.0 formalization certify zero-rounding algebra~\cite{pollard2026repo}.
 
 Every factor of $\Zring$ is forced by a microscopic gate: ternary phases require $\omega$, antipodal line splitting requires denominator $2$, isotropic $12$-line pair mixing introduces denominator $12 = 4 \cdot 3$ and $\zeta_{18} = -\zeta_9^5$, and the same minimal ring closes the $648$-element single-qutrit Clifford group $\Sigma(648) \subset SU(3)$. The ring also enforces a sharp number-theoretic exclusion with the same elementary structure as the irrationality of $\sqrt{2}$. In the classic proof that $\sqrt{2}$ is irrational, clearing denominators in $(p/q)^2 = 2$ gives $p^2 = 2q^2$, where the prime $2$ appears an even number of times on the left and an odd number of times on the right. Because the prime $2$ refuses to split into smaller factors inside $\mathbb{Z}[\zeta_9]$, the exact same odd-versus-even mismatch bans any single amplitude of probability weight $1/2$.
 
@@ -41,7 +41,7 @@ Because $2$ stays inert, the familiar binary Hadamard weight $1/2$ cannot occur 
 \section{Ternary Fock Space}
 \label{sec:ternary-fock}
 
-Each dock $d$ on the fixed infinite honeycomb $\Hcomb$ carries $24$ directional slots indexed by $\Phi(D_4)$ and paired into $12$ straight antipodal lines $\ell \in \{0, \dots, 11\}$. Each slot holds a signed ternary tone $\tau \in \{-1, 0, +1\}$, the smallest signed alphabet with a neutral center $0$ and exact charge conjugation $\mathcal{C}: \tau \mapsto -\tau$ (\code{Vibe.Tone}). Strict single occupancy applies on every slot: empty slots hold $\tau = 0$, while each occupied slot holds $\tau \in \{-1, +1\}$ paired with a conserved internal role label $j$ ($j \in \{0, 1\}$ in the minimal $2$-role Fock kernel \code{Vibe.Fock.State}, or $j \in \{0, \dots, 8\} \cong \mathbb{Z}_3^2$ in the full $9$-role scattering register \code{Vibe.Fock.NineRoleState}).
+Each dock $d$ on the fixed infinite honeycomb $\Hcomb$ carries $24$ directional slots indexed by $\Phi(D_4)$ and paired into $12$ straight antipodal lines $\ell \in \{0, \dots, 11\}$. Each slot holds a signed ternary tone $\tau \in \{-1, 0, +1\}$, the smallest signed alphabet with a neutral center $0$ and exact charge conjugation $\mathcal{C}: \tau \mapsto -\tau$. Strict single occupancy applies on every slot: empty slots hold $\tau = 0$, while each occupied slot holds $\tau \in \{-1, +1\}$ paired with a conserved internal role label $j$ ($j \in \{0, 1\}$ in the minimal $2$-role Fock kernel, or $j \in \{0, \dots, 8\} \cong \mathbb{Z}_3^2$ in the full $9$-role scattering register).
 
 A basis configuration $c \in \Omega_{\mathrm{cfg}}$ is a canonical finite map from active docks $g \in W(\Gamma_{24}) \subset O^+(4,1; \mathbb{Z}[\sqrt{2}])$ to non-empty $24$-slot dock states, with every unlisted dock at $\tau = 0$. The empty map is the \emph{neutral quiescent mesh state} $|V_1\rangle$. The finite-support Fock space $\mathcal{H}_{\mathrm{Fock}}$ consists of all finite sums $|\psi\rangle = \sum_{c \in \Omega_{\mathrm{cfg}}} \alpha_c |c\rangle$ ($\alpha_c \in \Zring$) under the exact inner product $\langle \phi | \psi \rangle = \sum_c \overline{\beta_c} \alpha_c$.
 
@@ -51,7 +51,7 @@ Mapping $(\mathrm{false}, \mathrm{true}) \mapsto (0, 1) \in \{0, \dots, 8\}$ on 
 \end{proposition}
 
 \begin{proof}
-Every gate in $U$ preserves local role multisets and tests roles strictly by equality ($j_a = j_b$ versus $j_a \neq j_b$). Restricting roles to $\{0, 1\}$ therefore closes identically under every layer while preserving supports and inner products (\code{Vibe.Fock.NineRoleState})~\cite{pollard2026repo}.
+Every gate in $U$ preserves local role multisets and tests roles strictly by equality ($j_a = j_b$ versus $j_a \neq j_b$). Restricting roles to $\{0, 1\}$ therefore closes identically under every layer while preserving supports and inner products, as formally certified in Lean~4.35.0~\cite{pollard2026repo}.
 \end{proof}
 
 Two exact additive invariants partition $\Omega_{\mathrm{cfg}}$: net signed electric charge $Q$ and unsigned activity $N_{\mathrm{occ}}$, defining the charge-neutral sector $0_V = \{c : Q(c) = 0\}$ and the quiescent sector $0_D = \{c : N_{\mathrm{occ}}(c) = 0\}$:
@@ -68,7 +68,7 @@ A configuration obeys $N_{\mathrm{occ}}(c) = 0$ if and only if $c = |V_1\rangle$
 \end{proposition}
 
 \begin{proof}
-Each term $\tau_{d, s}^2$ lies in $\{0, 1\}$, so the sum vanishes if and only if every slot holds $\tau = 0$. Pairing $k$ positive tones with $k$ negative tones cancels $Q$ while yielding $N_{\mathrm{occ}} = 2k$ (\code{Vibe.CausalFoliation}, \code{Vibe.Countermodels})~\cite{pollard2026repo}.
+Each term $\tau_{d, s}^2$ lies in $\{0, 1\}$, so the sum vanishes if and only if every slot holds $\tau = 0$. Pairing $k$ positive tones with $k$ negative tones cancels $Q$ while yielding $N_{\mathrm{occ}} = 2k$~\cite{pollard2026repo}.
 \end{proof}
 
 Because $U$ conserves electric charge $Q$ strictly, a neutral system in $0_V$ always carries equal numbers of $+1$ and $-1$ tones. Subject valence therefore cannot be the conserved net count $Q$. Distinguishing $+1$ from $-1$ locally inside $0_V$ requires a $\mathcal{C}$-odd, charge-neutral reading coupled to a $\mathcal{C}$-odd, $\mathcal{CP}$-even local phase, which enters at occupation scale $k^* = 4$.
@@ -95,7 +95,7 @@ C_{1/2} = \frac{1}{2}\begin{pmatrix} 2 + \omega & -\omega \\ -\omega & 2 + \omeg
 C = C_{1/2}^2 = \frac{1}{2}\begin{pmatrix} 1 + \omega & 1 - \omega \\ 1 - \omega & 1 + \omega \end{pmatrix}.
 \label{eq:half-and-full-coin}
 \end{equation}
-Dephasing amplitudes ($P_{ab} = |U_{ab}|^2$, doubly stochastic for any unitary over $\Zring$ by \code{Vibe.QuantumBoundary}) gives keep/flip weights $(3/4, 1/4)$ for $C_{1/2}$ and $(1/4, 3/4)$ for $C = C_{1/2}^2$. On every doubly occupied full line, $C_{1/2}$ leaves occupations and roles unchanged and imparts the exact determinant phase $\det C_{1/2} = (4 + 4\omega)/4 = 1 + \omega = \zeta_6$ (so $\det C = \zeta_6^2 = \omega$), maintaining strict single occupancy per slot.
+Dephasing amplitudes ($P_{ab} = |U_{ab}|^2$, doubly stochastic for any unitary over $\Zring$ in the formal proofs) gives keep/flip weights $(3/4, 1/4)$ for $C_{1/2}$ and $(1/4, 3/4)$ for $C = C_{1/2}^2$. On every doubly occupied full line, $C_{1/2}$ leaves occupations and roles unchanged and imparts the exact determinant phase $\det C_{1/2} = (4 + 4\omega)/4 = 1 + \omega = \zeta_6$ (so $\det C = \zeta_6^2 = \omega$), maintaining strict single occupancy per slot.
 
 \paragraph{3. Opposite-sign bounce $K$.}
 On every full line carrying opposite tones ($\tau_a \neq \tau_b$), $K$ swaps the two antipodal slots carrying roles alongside tones and multiplies the configuration by $(-1)^{m_{\mathrm{opp}}}$, where $m_{\mathrm{opp}}$ counts opposite-sign full lines across all docks ($K^\dagger = K$, $K^2 = I$).
@@ -233,7 +233,7 @@ On both the $2$-role and $9$-role infinite-honeycomb Fock spaces over $\Zring$, 
 \end{theorem}
 
 \begin{proof}
-For~(1), $K$ acts solely on opposite-sign full lines while $M_{\mathrm{meet}}$ and $M_{\mathrm{pair}}(\zeta_{18})$ act solely on like-sign full lines, so $K$ commutes with both. On any dock triggering $M_{\mathrm{pair}}(\zeta_{18})$, every destination line carries the same identical-role pair and receives the identical scalar phase $\omega$ from $M_{\mathrm{meet}}$, so $[M_{\mathrm{pair}}(\zeta_{18}), M_{\mathrm{meet}}] = 0$. For~(2), all local layers fix empty docks and $S$ fixes the empty map. For~(3) and~(4), each local gate lifts from a site-commuting unitary family preserving local species multisets (\code{Vibe.Fock.Gates}, \code{Vibe.Fock.NineRoleState}), and composing with the bijection $S$ closes by induction on $t$~\cite{pollard2026repo}.
+For~(1), $K$ acts solely on opposite-sign full lines while $M_{\mathrm{meet}}$ and $M_{\mathrm{pair}}(\zeta_{18})$ act solely on like-sign full lines, so $K$ commutes with both. On any dock triggering $M_{\mathrm{pair}}(\zeta_{18})$, every destination line carries the same identical-role pair and receives the identical scalar phase $\omega$ from $M_{\mathrm{meet}}$, so $[M_{\mathrm{pair}}(\zeta_{18}), M_{\mathrm{meet}}] = 0$. For~(2), all local layers fix empty docks and $S$ fixes the empty map. For~(3) and~(4), each local gate lifts from a site-commuting unitary family preserving local species multisets in Lean~4.35.0, and composing with the bijection $S$ closes by induction on $t$~\cite{pollard2026repo}.
 \end{proof}
 
 Four basic cases illustrate the beat immediately. A lone excitation ($k = 1$) skips $\Phi_{\mathrm{odd}}$ and Scale~2, collects $C_{1/2}^2 = C$ ($1/4$ keep, $3/4$ flip), and streams along its straight line. A sole identical pair ($k = 2$) collects $\zeta_6 \omega \zeta_6 = \omega^2$, scatters isotropically across all $12$ lines via $M_{\mathrm{pair}}(\zeta_{18})$, and streams to all $24$ neighbors. A distinct-role like-sign pair skips $M_{\mathrm{pair}}$, collects $\zeta_6^2 = \omega$, mixes roles by $M_{\mathrm{meet}}^{\mathrm{diff}}$, and stays collinear. An opposite-tone pair bounces by $K$ with net phase $-\omega$ while carrying roles across its line.
@@ -255,7 +255,7 @@ g U g^{-1} &= U \quad (\forall\, g \in \WFfour^+). \label{eq:global-symmetries-b
 \end{theorem}
 
 \begin{proof}
-Every local operator $L_a$ commutes with $R$ (since $R$ acts as $-I_4 \in \WFfour^+$ with $\det(-I_4) = +1$) and is complex symmetric ($L_a^\top = L_a$), so $\mathcal{K}_{\mathrm{conj}} R L_a R \mathcal{K}_{\mathrm{conj}} = L_a^\dagger$. By Theorem~\ref{thm:beat-unitarity}(1), conjugating the palindromic local block $L$ yields $L^\dagger$, and combining with $S R = R S^{-1}$ gives $\mathcal{T} U \mathcal{T}^{-1} = \mathcal{K}_{\mathrm{conj}} S R (S L) R S^{-1} \mathcal{K}_{\mathrm{conj}} = L^\dagger S^{-1} = U^\dagger$. Under $\mathcal{CP}$, $\eta(g, \varepsilon) = (-1)(-1) = +1$ fixes $\chi_{\mathrm{odd}}$ while all other layers are separately $\mathcal{C}$- and $\mathcal{P}$-even. Every proper rotation $g \in \WFfour^+$ preserves antipodal lines, $J_{12}$, and $\chi_{\mathrm{odd}}$ (\code{Vibe.Chirality}, \code{Vibe.Fock.Beat}, \code{Vibe.Fock.NineRoleState})~\cite{pollard2026repo}.
+Every local operator $L_a$ commutes with $R$ (since $R$ acts as $-I_4 \in \WFfour^+$ with $\det(-I_4) = +1$) and is complex symmetric ($L_a^\top = L_a$), so $\mathcal{K}_{\mathrm{conj}} R L_a R \mathcal{K}_{\mathrm{conj}} = L_a^\dagger$. By Theorem~\ref{thm:beat-unitarity}(1), conjugating the palindromic local block $L$ yields $L^\dagger$, and combining with $S R = R S^{-1}$ gives $\mathcal{T} U \mathcal{T}^{-1} = \mathcal{K}_{\mathrm{conj}} S R (S L) R S^{-1} \mathcal{K}_{\mathrm{conj}} = L^\dagger S^{-1} = U^\dagger$. Under $\mathcal{CP}$, $\eta(g, \varepsilon) = (-1)(-1) = +1$ fixes $\chi_{\mathrm{odd}}$ while all other layers are separately $\mathcal{C}$- and $\mathcal{P}$-even. Every proper rotation $g \in \WFfour^+$ preserves antipodal lines, $J_{12}$, and $\chi_{\mathrm{odd}}$, as formally certified in Lean~4.35.0~\cite{pollard2026repo}.
 \end{proof}
 
 Equation~\eqref{eq:global-symmetries-a} makes memoryless reversal concrete: running backward $t$ beats from $|\psi(t)\rangle$ applies $\mathcal{T}$ once, runs $U^t$ forward, and applies $\mathcal{T}$ again. Separately, every gate except $\Phi_{\mathrm{odd}}$ preserves $\mathcal{C}$ and $\mathcal{P}$ individually, while four-dimensional reflection geometry delays individual $\mathcal{C}$ and $\mathcal{P}$ breaking until four excitations occupy one dock.
@@ -272,7 +272,7 @@ Under $G = \WFfour \times \mathbb{Z}_2^{\mathcal{C}}$ (order $2{,}304$) on one $
 \end{theorem}
 
 \begin{proof}
-Any three $D_4$ roots span at most a $3$-plane in $\mathbb{R}^4$, and exhaustive check over all $24^3$ triples in \code{Vibe.Chirality} finds one of the $24$ root-hyperplane reflections of $F_4$ inside $\WFfour^-$ fixing each triple with chiral sign $\eta(g, +1) = -1$. At $k = 4$, asymmetric four-root sets have no stabilizing improper reflection, producing $\epsilon_{\mathrm{ch}}(q) = \pm 1$~\cite{pollard2026repo}.
+Any three $D_4$ roots span at most a $3$-plane in $\mathbb{R}^4$, and an exhaustive Lean~4.35.0 check over all $24^3$ triples finds one of the $24$ root-hyperplane reflections of $F_4$ inside $\WFfour^-$ fixing each triple with chiral sign $\eta(g, +1) = -1$. At $k = 4$, asymmetric four-root sets have no stabilizing improper reflection, producing $\epsilon_{\mathrm{ch}}(q) = \pm 1$~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{figure}[tb]

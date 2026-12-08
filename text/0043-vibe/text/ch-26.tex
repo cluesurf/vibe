@@ -1,0 +1,184 @@
+% =============================================================================
+% Chapter 26: Horizons and Page Curves
+% Target: ~6 pages
+% =============================================================================
+\chapter{Horizons and Page Curves}
+\chaptermark{Horizons and Page Curves}
+\label{ch:horizons-page}
+
+Black hole evaporation sets the sharpest consistency test between general relativity and unitary quantum mechanics. Hawking's semiclassical calculation predicts thermal radiation whose von Neumann entropy grows monotonically until the black hole vanishes, destroying pure-state information \cite{hawking1975particle}. Exact unitarity demands the opposite: the radiation entropy must rise only until the Page time (when half the horizon degrees of freedom have been emitted) and then bend back down to zero as late Hawking quanta purify early radiation \cite{page1993}.
+
+On the fixed infinite $\Hcomb$ honeycomb, two structural features speak directly to this paradox. First, every local region sits coupled to an exponentially branching hyperbolic bath ($N_D \ge 18^D$), providing an infinite memoryless sink without requiring an artificial external heat reservoir. Second, the microscopic beat is strictly unitary over $\Zring$, so information can never vanish at the fundamental level. This chapter verifies genuine dynamical black-hole-plus-bath Page curves against reflecting-cavity negative controls on identical registers, certifies post-Page information recovery via the rotated Petz map, derives the exact three-horizon admissibility window for nonsingular holonomy-bounce interiors, and computes rotating Kerr echo delays for gravitational-wave astronomy \cite{vibe_0035,vibe_0041}.
+
+\intuitionbox{Why a Room Must Open to an Expanding Hallway}{Put a hot cup of tea inside a tiny sealed thermos and steam bounces right back off the lid, keeping the interior scrambled forever. Open that same cup onto an endless branching corridor where every step multiplies the number of doorways by eighteen, and outgoing ripples stream away without echoing back. If the underlying dynamics stays strictly reversible, the outgoing stream first looks hotter and more entangled, then carries back every subtle correlation needed to reconstruct the original state cleanly.}
+
+\scopecard{Epistemic Scope of Chapter~26}{All exact $\Zring$ nine-by-nine scrambling unitarity proofs, hyperbolic shell growth bounds ($N_D \ge 18^D$), unitary Page turnover identities, matrix-level rotated Petz CPTP trace-preservation theorems, and three-horizon bounce root inequalities are proved in the formal proofs and matched by deterministic Rust and TypeScript verifiers in the code \cite{vibe_0041}. Full dynamical $3{+}1$D black hole collapse and semiclassical backreacting Hawking evaporation from the unmodified bare automaton $U$ remain an open physics frontier (Chapter~\ref{ch:closure-ledger}).}
+
+\section{Exact Cyclotomic Scrambling and Hyperbolic Sinks}
+\label{sec:ch26-scrambling-sink}
+
+To eliminate floating-point drift from unitary evaporation benchmarks, we construct a two-qutrit scrambling gate $M_{\mathrm{int}}$ directly over the canonical ninth-root cyclotomic ring $\Zring$ from Chapter~\ref{ch:cyclotomic-rule}. Composing seven elementary layers (two controlled-sum gates $\mathrm{CSUM}_{01}$ and $\mathrm{CSUM}_{10}$, two ternary Fourier transforms $F_3 \otimes F_3$, and three arbitrary $\Zring$ diagonal phase layers $D_1, D_2, D_3$) defines
+\[
+  M_{\mathrm{int}}(d_1, d_2, d_3) = D_3\, (F_3 \otimes F_3)\, D_2\, \mathrm{CSUM}_{10}\, (F_3 \otimes F_3)\, D_1\, \mathrm{CSUM}_{01}.
+\]
+
+\begin{theorem}[Exact $\Zring$ Scrambling Unitarity and Sink Decay]
+\label{thm:ch26-z9-scrambling}
+For every choice of integer phase exponents $d_1, d_2, d_3 : \mathrm{Fin}\,9 \to \mathbb{N}$, the unnormalized integer-ring matrix $M_{\mathrm{int}}$ satisfies exact left and right unitarity over $\Zring$:
+\[
+  M_{\mathrm{int}}^\dagger M_{\mathrm{int}} = 81\, I_9,
+  \qquad
+  M_{\mathrm{int}} M_{\mathrm{int}}^\dagger = 81\, I_9.
+\]
+Coupled to an outgoing hyperbolic radiation sink on $\Hcomb$, shell counts obey $N_D \ge 18^D$ at depth $D$, so single-shell return probability decays at least exponentially as $1 / N_D \le 18^{-D}$ with zero finite-box recurrences.
+\end{theorem}
+
+This pairing guarantees two properties simultaneously: internal black hole scrambling stays exact over $\Zring$ without loss of norm, while emitted radiation quanta escape cleanly into fresh bath slots rather than bouncing off a periodic wall.
+
+\section{Dynamical Page Curve vs.\ Reflecting Cavity Control}
+\label{sec:ch26-page-curve}
+
+A credible Page-curve verification requires a strict negative control on the exact same radiation register $R$. We simulate an $N$-qutrit unitary system partitioned into an internal black hole register $B$ and an outgoing radiation register $R$ across $N = 8$ ($4{+}4$ split, Hilbert dimension $3^8 = 6{,}561$) and $N = 9$ ($5{+}5$ swap horizon, Hilbert dimension $3^9 = 19{,}683$).
+
+At each evaporation step, $M_{\mathrm{int}}$ scrambles the remaining black hole qutrits and swaps one qutrit irreversibly into the fresh hyperbolic bath register $R$. In the reflecting-cavity control, the exact same scrambling gate acts on identical register $R$, except outgoing qutrits reflect back into $B$ instead of decoupling into the expanding sink.
+
+\begin{table}[tb]
+\centering
+\caption{Dynamical $\Zring$ black-hole-plus-bath Page curves versus reflecting-cavity controls on identical radiation registers $R$ \cite{vibe_0041}.}
+\label{tab:ch26-page-data}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+System Split & Peak $S(R)$ & Final Sink $S(R)$ & Final Cavity $S(R)$ & Purity Residual $|S(R){-}S(B)|$ \\
+\midrule
+$4{+}4$ ($N = 8$) & $1.7415$ & $3.11 \times 10^{-15}$ & $3.8743$ & $< 10^{-14}$ \\
+\addlinespace[3pt]
+$5{+}5$ ($N = 9$) & $2.0203$ & $5.22 \times 10^{-15}$ & $4.9565$ & $0$ exact \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+As Table~\ref{tab:ch26-page-data} and Figure~\ref{fig:ch26-page-petz}(a) demonstrate, the hyperbolic-sink trajectory rises smoothly to its Page peak ($1.7415$ bits-equivalent nats for $4{+}4$ and $2.0203$ for $5{+}5$) and returns cleanly to $0$ (to $10^{-15}$ machine precision) once evaporation finishes, maintaining exact bipartite purity $|S(R) - S(B)| = 0$ at every step. By contrast, the reflecting-cavity control climbs monotonically toward thermal saturation ($3.8743$ and $4.9565$) and never turns over.
+
+\section{Post-Page Hayden--Preskill Recovery via Rotated Petz}
+\label{sec:ch26-petz}
+
+Recovering a small diary state $M$ thrown into an already-entangled post-Page black hole requires an explicit quantum channel rather than merely checking entropy curves. Following the universal recovery framework of Junge, Renner, Sutter, Wilde, and Winter (JRSW) \cite{junge2018}, we audit the rotated Petz recovery channel on the evaporating $\Zring$ dynamics.
+
+Given Kraus operators $\{K_b\}$ describing the evaporation channel from diary $M$ (dimension $d_M$) to radiation $R$ with output state $\sigma_R = d_M^{-1} \sum_b K_b K_b^\dagger$, the rotated Petz Kraus family parameterized by modular flow time $t \in \mathbb{R}$ is
+\[
+  L_b^{(t)} = \frac{1}{\sqrt{d_M}}\, K_b^\dagger\, \sigma_R^{-(1 - i t)/2}.
+\]
+Averaging over $t$ with the universal JRSW twirling kernel
+\[
+  \beta_0(t) = \frac{\pi}{2 \bigl(\cosh(\pi t) + 1\bigr)}
+\]
+produces the universal rotated Petz recovery map $\mathcal{R}_{\mathrm{Rot}}$.
+
+\begin{theorem}[Trace Preservation and Twirling Normalization of Rotated Petz]
+\label{thm:ch26-petz-theorem}
+On any positive support $\sigma_R$, the rotated Petz Kraus family satisfies exact complete-positivity trace preservation for every $t \in \mathbb{R}$:
+\[
+  \sum_b \bigl(L_b^{(t)}\bigr)^\dagger L_b^{(t)} = I_{d_R}.
+\]
+The JRSW twirling kernel $\beta_0(t)$ integrates analytically via the antiderivative $\frac{1}{2}\tanh(\pi t / 2)$, yielding symmetric truncated mass $\tanh(\pi T / 2) \in (0, 1)$ and exact tail bound $2 / (e^{\pi T} + 1)$ over $|t| > T$.
+\end{theorem}
+
+Evaluating the entanglement recovery fidelity $F_{\mathrm{Rot}}$ on the exact post-Page $(3, 4)$ radiation partition yields $F_{\mathrm{Rot}} = 0.9683$, whereas the identical recovery protocol applied to a young pre-Page black hole collapses to $F_{\mathrm{Rot}} = 0.3738$ (Figure~\ref{fig:ch26-page-petz}(b)) \cite{vibe_0041}. Information hidden behind the horizon becomes decodable from outgoing radiation only after the Page transition, matching the Hayden--Preskill decoding threshold quantitatively.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % Panel (a): 5+5 Page curve vs Reflecting Cavity
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[anchor=south west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 3.65) {(a) Dynamical $5{+}5$ Page Curve vs.\ Cavity};
+
+    \draw[twZincInk, line width=0.65pt, ->] (0.0, 0.0) -- (6.2, 0.0);
+    \draw[twZincInk, line width=0.65pt, ->] (0.0, 0.0) -- (0.0, 3.35);
+
+    % Subtle grid
+    \foreach \y in {0.6, 1.2, 1.8, 2.4, 3.0} {
+      \draw[twZincRule!55, line width=0.35pt] (0.0, \y) -- (6.0, \y);
+    }
+
+    % Cavity curve (monotone up to 4.96 -> scaled y = S * 0.6)
+    \draw[twPink, line width=1.4pt, dashed]
+      (0.0, 0.0) -- (0.67, 0.56) -- (1.33, 1.11) -- (2.00, 1.65) -- (2.67, 2.15)
+      -- (3.33, 2.52) -- (4.00, 2.75) -- (4.67, 2.88) -- (5.33, 2.94) -- (6.00, 2.97);
+
+    % Hyperbolic sink Page curve (rises to 2.0203 -> y=1.21, then back to 0)
+    \draw[twViolet, line width=1.6pt]
+      (0.0, 0.0) -- (0.67, 0.52) -- (1.33, 0.94) -- (2.00, 1.15) -- (2.67, 1.21)
+      -- (3.33, 1.19) -- (4.00, 0.96) -- (4.67, 0.55) -- (5.33, 0.22) -- (6.00, 0.01);
+
+    % Peak dot
+    \fill[twViolet] (2.67, 1.21) circle (2.2pt);
+    \node[twViolet, font=\scriptsize\bfseries, anchor=south] at (2.75, 1.28) {Peak $2.02$};
+
+    % Labels
+    \node[twPink, font=\scriptsize\bfseries, anchor=east] at (5.95, 2.68) {Cavity ($4.96$)};
+    \node[twViolet, font=\scriptsize\bfseries, anchor=west] at (3.75, 0.35) {Sink ($\to 0$)};
+
+    \foreach \x/\lab in {0.0/0, 2.0/3, 4.0/6, 6.0/9} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0) -- (\x, -0.10);
+      \node[twZinc, font=\scriptsize] at (\x, -0.30) {\lab};
+    }
+    \node[twZincInk, font=\scriptsize\bfseries] at (3.0, -0.72) {Emitted qutrits $k$};
+    \node[twZincInk, font=\scriptsize\bfseries, rotate=90] at (-0.65, 1.65) {Entropy $S(R)$};
+  \end{scope}
+
+  % Panel (b): Post-Page vs Young Rotated Petz Fidelity
+  \begin{scope}[xshift=7.8cm, yshift=0cm]
+    \node[anchor=south west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 3.65) {(b) Rotated Petz Fidelity $F_{\mathrm{Rot}}$};
+
+    \draw[twZincInk, line width=0.65pt, ->] (0.0, 0.0) -- (5.6, 0.0);
+    \draw[twZincInk, line width=0.65pt, ->] (0.0, 0.0) -- (0.0, 3.35);
+
+    \foreach \y/\lab in {0.0/0.0, 1.5/0.5, 3.0/1.0} {
+      \draw[twZincRule!55, line width=0.35pt] (0.0, \y) -- (5.4, \y);
+      \node[twZinc, font=\scriptsize, anchor=east] at (-0.10, \y) {\lab};
+    }
+
+    % Bar 1: Young pre-Page (0.3738 -> y=1.12)
+    \fill[twPink!75] (0.85, 0.0) rectangle (2.15, 1.12);
+    \node[twPink, font=\scriptsize\bfseries, anchor=south] at (1.50, 1.18) {$0.3738$};
+    \node[twZincInk, font=\scriptsize, anchor=north] at (1.50, -0.14) {Young BH};
+
+    % Bar 2: Post-Page (3,4) (0.9683 -> y=2.90)
+    \fill[twEmerald!80] (3.15, 0.0) rectangle (4.45, 2.90);
+    \node[twEmerald, font=\scriptsize\bfseries, anchor=south] at (3.80, 2.96) {$0.9683$};
+    \node[twZincInk, font=\scriptsize, anchor=north] at (3.80, -0.14) {Post-Page $(3,4)$};
+
+    \node[twZincInk, font=\scriptsize\bfseries] at (2.7, -0.72) {Evaporation regime};
+  \end{scope}
+\end{tikzpicture}
+\caption{Unitary black hole evaporation on the hyperbolic sink. (a)~Exact $5{+}5$ ($N=9$) $\Zring$ Page curve rising to $2.0203$ and purifying to $5.22 \times 10^{-15}$ contrasted against the reflecting-cavity control saturating at $4.9565$ on identical register $R$. (b)~JRSW rotated Petz entanglement recovery fidelity jumping from $0.3738$ before the Page time to $0.9683$ after the Page transition \cite{vibe_0041}.}
+\label{fig:ch26-page-petz}
+\end{figure}
+
+\section{Three-Horizon Bounce Admissibility and Kerr Echoes}
+\label{sec:ch26-bounce-kerr}
+
+Classical Schwarzschild collapse drives the central density $\rho$ to infinity at $r = 0$. In a discrete lattice with maximum local ternary information density, gravitational collapse encounters a Planck-scale critical density $\rho_c$. Modeling a collapsing spherical dust shell with a holonomy-regularized effective Friedmann law yields the nonsingular bounce equation
+\[
+  \dot{R}^2 = \frac{2 G M}{R} \left( 1 - \frac{\rho(R)}{\rho_c} \right) - k_{\mathrm{shell}}.
+\]
+Because the turnaround occurs strictly where $\rho(R_{\mathrm{bounce}}) = \rho_c$, the shell never reaches $R = 0$. Solving the resulting horizon roots analytically enforces the Three-Horizon Admissibility ordering \cite{vibe_0041}:
+\[
+  0 < R_{\mathrm{bounce}} < R_{\mathrm{inner}} < R_{\mathrm{outer}} < 2 G M.
+\]
+Whenever $R_{\mathrm{bounce}}$ sits strictly inside the inner trapping horizon $R_{\mathrm{inner}}$, the exterior spacetime preserves classical Schwarzschild--Kerr geometry down to Planckian proximity while capping interior curvature cleanly at $\rho \le \rho_c$.
+
+Matching Bekenstein--Hawking entropy across saturated ternary $\mathbb{Z}_3$ ports on the $D_4$ horizon fixes a saturated-port upper bound on the unit-volume lattice spacing $a_{\mathrm{vol1}} / \ell_P \le 3.63$ \cite{bekenstein1973black}. Extending a proper-distance reflective cutoff $d_{\mathrm{prop}} = a_{\mathrm{vol1}}$ outside a rotating Kerr remnant of mass $M$ and dimensionless spin $a_* \in [0, 1)$ gives horizon radius and surface gravity
+\[
+  r_+ = M \bigl(1 + \sqrt{1 - a_*^2}\bigr),
+  \qquad
+  \kappa_+ = \frac{\sqrt{1 - a_*^2}}{2 r_+}.
+\]
+The resulting spin-dependent round-trip gravitational-wave echo delay is \cite{cardoso2016}
+\[
+  \Delta t_{\mathrm{echo}}(a_*) = \frac{1}{\kappa_+} \ln\!\left( \frac{2 r_+}{\kappa_+ a_{\mathrm{vol1}}^2} \right).
+\]
+For a $30\,M_\odot$ remnant, $\Delta t_{\mathrm{echo}}$ rises monotonically with spin from $107.46\,$ms at $a_* = 0$ to $128.99\,$ms at $a_* = 0.70$ ($1.200\times$), $177.16\,$ms at $a_* = 0.90$ ($1.649\times$), and $436.62\,$ms at $a_* = 0.99$ ($4.063\times$). For a GW150914-like merger remnant ($62\,M_\odot$, $a_* = 0.68$), the predicted echo spacing is $264.6\,$ms.
+
+Whether real astrophysical horizons possess nonzero Planck-scale reflectivity $|R(\omega)| > 0$ or absorb all infalling perturbations cleanly remains an open observational question tested directly against LIGO/Virgo/KAGRA data in Chapter~\ref{ch:cosmology}. With classical gravity, spin foams, and unitary horizons audited across Part~IX, Part~X moves outward to cosmological scales, empirical datasets, and forty concrete experimental protocols.

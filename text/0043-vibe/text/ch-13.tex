@@ -25,7 +25,7 @@ Together $H_3, S_3, X_3, Z_3$ generate the $216$-element projective single-qutri
 
 \begin{theorem}[Clifford Separation and Zero-Ancilla Toffoli]
 \label{thm:ch13-clifford-ccz}
-Over $\mathbb{Z}[\zeta_9][1/3]$ (\code{Vibe.\allowbreak Cyclotomic\allowbreak Qutrit\allowbreak Universal\allowbreak Gates\allowbreak AndSurgery}~\cite{pollard2026repo}):
+Over $\mathbb{Z}[\zeta_9][1/3]$ (formally certified in Lean~4.35.0~\cite{pollard2026repo}):
 \begin{enumerate}
 \item $T_3 \in \mathrm{SU}(3, \mathbb{Z}[\zeta_9])$ has exact order $9$ with $T_3^3 = Z_3$ and lies strictly in $\mathcal{C}_3 \setminus \mathcal{C}_2$: $\tilde{C}_T := T_3 X_3 T_3^\dagger = \zeta_9 X_3 Z_3^2 S_3^2 \in \mathcal{C}_2$, while the Pauli invariant $M_{10} M_{02} = M_{21}^2$ fails on $\tilde{C}_T$ ($\zeta_9^2 \neq \zeta_9^2 \omega$).
 \item Preparing the magic state $|M_T\rangle = T_3|+_3\rangle$ on ancilla $A$, applying $\mathrm{SUM}_3^2(D \to A)$, and measuring $Z_A$ with outcome $m \in \{0, 1, 2\}$ teleports $T_3$ onto $D$ via diagonal Clifford corrections $C_0 = I$, $C_1 = Z_3 S_3$, and $C_2 = S_3^2$.
@@ -51,7 +51,8 @@ Let $\chi = 1 - \zeta_9$ and let $\alpha = \zeta_9 + \zeta_9^{-1} = 2\cos(2\pi/9
 
 \begin{theorem}[Cyclotomic Ramification and Householder Synthesis]
 \label{thm:ch13-pu3}
-Over $\mathbb{Z}[\zeta_9][1/\chi] = \mathbb{Z}[\zeta_9][1/3]$ (formalized in \code{Vibe.\allowbreak ExactSU3\allowbreak Synthesis\allowbreak AndQLDPCSurgery}~\cite{pollard2026repo}):
+\mbox{}\par\noindent
+Over $\mathbb{Z}[\zeta_9][1/\chi] = \mathbb{Z}[\zeta_9][1/3]$ (formally certified in Lean~4.35.0~\cite{pollard2026repo}):
 \begin{enumerate}
 \item The prime $\chi = 1 - \zeta_9$ has field norm $N_{\mathbb{Q}(\zeta_9)/\mathbb{Q}}(\chi) = 3$, and $3 = u \chi^6$, $1 - \omega = u_3 \chi^3$ for explicit units $u, u_3 \in \mathbb{Z}[\zeta_9]^\times$. Moreover $\chi \mid x \iff \Sigma(x) \equiv 0 \pmod{3}$, giving exact $O(1)$ integer division by $\chi$.
 \item Defining least denominator exponent $\operatorname{lde}_\chi(M)$ as the minimal $k \ge 0$ with $\chi^k M \in M_3(\mathbb{Z}[\zeta_9])$, every matrix in $U_3(\mathbb{Z}[\zeta_9])$ leaves $\operatorname{lde}_\chi$ invariant, while $3 H_3 = (u_H \chi^3)\,\mathrm{DFT}_3$ fixes $\operatorname{lde}_\chi(H_3) = 3$. Adjoining $T_a = \operatorname{diag}(1, 1, \zeta_9)$ ($T_a^3 = S_3$, $T_3 = (P_{12} T_a P_{12}) T_a^\dagger$) closes all three determinant cosets in $\langle \zeta_9 \rangle / \langle \omega \rangle$.
@@ -187,7 +188,7 @@ This factory role must remain separated from storage codes. Neither the $12$-qut
 Pairing the $\mathbb{Z}[\zeta_9][1/3]$ gate set with the $24$-port geometry of $D_4$ and $\Hcomb$ yields four exact algorithmic primitives that operate directly on ternary registers (summarized quantitatively in Table~\ref{tab:ch13-primitives}).
 
 \paragraph{Twenty-four-port QSVT and QSP.}
-Quantum singular value transformation (QSVT)~\cite{gilyen2019} embeds a matrix inside the top-left corner of a larger unitary so polynomial functions can be applied directly to its singular values, while quantum signal processing (QSP)~\cite{low2017} selects a short sequence of single-ancilla rotation angles to sculpt the desired polynomial filter. On any $24$-regular graph of $N$ vertices with port involution $\mathrm{opp}$, the shift $S|v, p\rangle = |\mathrm{next}(v, p), \mathrm{opp}(p)\rangle$ obeys $S^2 = I$. Conjugating $S$ by $\mathrm{PREP}|0\rangle = (1/\sqrt{24})\sum_{p=0}^{23} |p\rangle$ produces an exact block-encoding of $A/24$ and Chebyshev walk polynomials (\code{Vibe.TernaryQSVTAndHyperbolicQuantumAlgos}~\cite{pollard2026repo}):
+Quantum singular value transformation (QSVT)~\cite{gilyen2019} embeds a matrix inside the top-left corner of a larger unitary so polynomial functions can be applied directly to its singular values, while quantum signal processing (QSP)~\cite{low2017} selects a short sequence of single-ancilla rotation angles to sculpt the desired polynomial filter. On any $24$-regular graph of $N$ vertices with port involution $\mathrm{opp}$, the shift $S|v, p\rangle = |\mathrm{next}(v, p), \mathrm{opp}(p)\rangle$ obeys $S^2 = I$. Conjugating $S$ by $\mathrm{PREP}|0\rangle = (1/\sqrt{24})\sum_{p=0}^{23} |p\rangle$ produces an exact block-encoding of $A/24$ and Chebyshev walk polynomials (formally certified in Lean~4.35.0~\cite{pollard2026repo}):
 \begin{equation}
 \label{eq:ch13-qsvt}
 U_A = (\mathrm{PREP}^\dagger \otimes I_N)\, S\, (\mathrm{PREP} \otimes I_N),

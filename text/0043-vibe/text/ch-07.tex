@@ -82,7 +82,7 @@ with opposite sign on $(r, p, q)$, vanishing over an integral domain only at coi
 \end{theorem}
 
 \begin{proof}
-Substituting $v(p)$ and Equation~\eqref{eq:rapidity} into contact matching cancels all square roots into polynomial identities verified in Lean~4 (\code{Vibe.LineScattering}), and direct expansion of $\mathcal{B}_1 - \mathcal{B}_2$ gives~(2) and~(3)~\cite{pollard2026repo}.
+Substituting $v(p)$ and Equation~\eqref{eq:rapidity} into contact matching cancels all square roots into polynomial identities verified in Lean~4.35.0, and direct expansion of $\mathcal{B}_1 - \mathcal{B}_2$ gives~(2) and~(3)~\cite{pollard2026repo}.
 \end{proof}
 
 Pure-tone collinear scattering is thus strictly Yang--Baxter integrable~\cite{yang1967, baxter1972}, whereas mixing opposite tones breaks factorization via~\eqref{eq:ybe-defect} and drives mixed-tone finite-ring Floquet spectra to Circular Orthogonal Ensemble level repulsion ($\langle r \rangle = 0.5164$ across $336$ gaps at $L = 5$, close to COE $0.5307$ against Poisson $0.3863$).
@@ -113,7 +113,7 @@ certifies $(w c_0)_4 \ge 1$ and $H_2(w) \ge 2$ on every finite word.
 \end{theorem}
 
 \begin{proof}
-Parts~(1) and~(2) verify directly over all $24$ generators $k_a$ (\code{Vibe.BallisticDoublon}). For~(3), $\mathbf{r}_a \cdot u > 1$ and $\mathbf{r}_b \cdot u > 1$ imply $\|\mathbf{r}_a - \mathbf{r}_b\|^2 < 4$, forcing $\mathbf{r}_a \cdot \mathbf{r}_b = 1$, and exhaustive search over $\Phi(D_4)$ confirms zero $4$-cliques in $\Gamma_{24}$ (\code{Vibe.CyclotomicBoundStatesAndCompactonThreshold})~\cite{pollard2026repo}.
+Parts~(1) and~(2) verify directly over all $24$ generators $k_a$ in Lean~4.35.0. For~(3), $\mathbf{r}_a \cdot u > 1$ and $\mathbf{r}_b \cdot u > 1$ imply $\|\mathbf{r}_a - \mathbf{r}_b\|^2 < 4$, forcing $\mathbf{r}_a \cdot \mathbf{r}_b = 1$, and exhaustive search over $\Phi(D_4)$ confirms zero $4$-cliques in $\Gamma_{24}$~\cite{pollard2026repo}.
 \end{proof}
 
 \section{Compacton Obstruction}
@@ -143,10 +143,10 @@ P_{\mathrm{out}}(m) = 1 - \left(\frac{3}{4}\right)^m \ge \frac{1}{4}
 \end{theorem}
 
 \begin{proof}
-Parts~(1) and~(2) follow from Equation~\eqref{eq:five-leap}, Gram orthogonality of $C^{\otimes m}$, and induction on $a_n$ (\code{Vibe.BallisticDoublon}). Part~(3) constructs the five $\WFfour^+$ association-scheme idempotents in \code{Vibe.MultiAxisCompactonClosure}, bounds $3$-clique exterior leakage below by $\min(1 - |c_r + 2 c_{120}|^2, 1 - |c_r - c_{120}|^2)\|v\|^2$, and pairs $|c_r + 2 c_{120}| = 1 \Rightarrow |c_t|^2 \le 1/36$ with explicit infinite-honeycomb rational breathers (\code{Vibe.CyclotomicBoundStatesAndCompactonThreshold})~\cite{pollard2026repo}.
+Parts~(1) and~(2) follow from Equation~\eqref{eq:five-leap}, Gram orthogonality of $C^{\otimes m}$, and induction on $a_n$. Part~(3) constructs the five $\WFfour^+$ association-scheme idempotents in Lean~4.35.0, bounds $3$-clique exterior leakage below by $\min(1 - |c_r + 2 c_{120}|^2, 1 - |c_r - c_{120}|^2)\|v\|^2$, and pairs $|c_r + 2 c_{120}| = 1 \Rightarrow |c_t|^2 \le 1/36$ with explicit infinite-honeycomb rational breathers~\cite{pollard2026repo}.
 \end{proof}
 
-Alongside Theorem~\ref{thm:compacton-nogo}, Klein ping-pong freeness of $F_4 = \mathbb{Z}^{*4} \le O^+(4,1; \mathbb{Z}[\sqrt{2}])$ excises $97.24\%$ of $S^1$ via free projections (\code{Vibe.CompactonArcClosureAndFiniteDensityBareU}), while symplectic form preservation and parabolic Jordan growth exclude single-particle $\ell^2(\mathbb{Z})$ eigenstates across $100\%$ of $S^1$.
+Alongside Theorem~\ref{thm:compacton-nogo}, Klein ping-pong freeness of $F_4 = \mathbb{Z}^{*4} \le O^+(4,1; \mathbb{Z}[\sqrt{2}])$ excises $97.24\%$ of $S^1$ via free projections (formally certified in Lean~4.35.0), while symplectic form preservation and parabolic Jordan growth exclude single-particle $\ell^2(\mathbb{Z})$ eigenstates across $100\%$ of $S^1$.
 
 \section{Collinear Bound States}
 \label{sec:collinear-bound-states}
@@ -188,7 +188,7 @@ The state carries contact probability $p(0) = 6/13$, even-step geometric decay $
 \end{theorem}
 
 \begin{proof}
-All infinite-line stencils for $k = 2, 3, 4$, rational IPR sums, Equation~\eqref{eq:trion-gap}, and the all-$k$ M\"obius telescoping proof of~\eqref{eq:allk-secular} are verified in Lean~4 (\code{Vibe.BallisticDoublon}, \code{Vibe.CompositeTrion}, \code{Vibe.CyclotomicBoundStatesAndCompactonThreshold})~\cite{pollard2026repo}.
+All infinite-line stencils for $k = 2, 3, 4$, rational IPR sums, Equation~\eqref{eq:trion-gap}, and the all-$k$ M\"obius telescoping proof of~\eqref{eq:allk-secular} are formally verified in Lean~4.35.0~\cite{pollard2026repo}.
 \end{proof}
 
 Table~\ref{tab:collinear-tower} collects the exact ring, contact weights, inverse participation ratios, and maximal group speeds for the first five species. Because any straight geodesic of $\Hcomb$ meets the flat $D = 0$ horosphere on only two adjacent docks, these composites remain strictly one-dimensional bulk fibers rather than three-dimensional husk particles.
@@ -252,7 +252,7 @@ excising $83.12\%$ of $S^1$ analytically ($33.33\%$ true gap plus $49.79\%$ cent
 \end{theorem}
 
 \begin{proof}
-Parts~(1)--(3) follow directly in $\mathbb{Z}[\zeta_9]$ and from cubic monotonicity, with $1/(\tan(\pi/18)/\sqrt{3}) = 9.823$, $1/0.1012 = 9.881$, and $\sqrt{3}/(2\sin(\pi/18)) = 4.987$ (\code{Vibe.HyperbolicBoundStates\allowbreak AndSpin1Obstruction}). Part~(4) combines~\eqref{eq:excision-inequality} with the Kesten--McKay Carath\'eodory formula (\code{Vibe.SpectralHomology\allowbreak AndBoundStates})~\cite{pollard2026repo}.
+Parts~(1)--(3) follow directly in $\mathbb{Z}[\zeta_9]$ and from cubic monotonicity, with $1/(\tan(\pi/18)/\sqrt{3}) = 9.823$, $1/0.1012 = 9.881$, and $\sqrt{3}/(2\sin(\pi/18)) = 4.987$. Part~(4) combines~\eqref{eq:excision-inequality} with the Kesten--McKay Carath\'eodory formula in Lean~4.35.0~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{table}[tb]
