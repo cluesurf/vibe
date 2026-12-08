@@ -988,25 +988,25 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
             have htNe0 : t ≠ 0 := fun ht => heLo0 (by rw [ht])
             cases hAct : act with
             | annihilate =>
-              have h1 := (hNotOps (.port lo 1, .port hi 1) (by simp [ops, hAct, redexSpliceOps])).1
-              have h2 := (hNotOps (.port lo 2, .port hi 2) (by simp [ops, hAct, redexSpliceOps])).1
+              have h1 := (hNotOps (.port y 1, .port hi 1) (by simp [ops, hAct, redexSpliceOps])).1
+              have h2 := (hNotOps (.port y 2, .port hi 2) (by simp [ops, hAct, redexSpliceOps])).1
               fin_cases t
               · exact htNe0 rfl
               · exact h1 rfl
               · exact h2 rfl
             | commute k0 k1 k2 k3 =>
-              have h1 := (hNotOps (.port lo 1, .idle (.spawn lo hi ⟨0, by decide⟩) 0)
+              have h1 := (hNotOps (.port y 1, .idle (.spawn y hi ⟨0, by decide⟩) 0)
                 (by simp [ops, hAct, redexSpliceOps])).1
-              have h2 := (hNotOps (.port lo 2, .idle (.spawn lo hi ⟨1, by decide⟩) 0)
+              have h2 := (hNotOps (.port y 2, .idle (.spawn y hi ⟨1, by decide⟩) 0)
                 (by simp [ops, hAct, redexSpliceOps])).1
               fin_cases t
               · exact htNe0 rfl
               · exact h1 rfl
               · exact h2 rfl
             | eraseRight =>
-              have h1 := (hNotOps (.port lo 1, .idle (.spawn lo hi ⟨0, by decide⟩) 0)
+              have h1 := (hNotOps (.port y 1, .idle (.spawn y hi ⟨0, by decide⟩) 0)
                 (by simp [ops, hAct, redexSpliceOps])).1
-              have h2 := (hNotOps (.port lo 2, .idle (.spawn lo hi ⟨1, by decide⟩) 0)
+              have h2 := (hNotOps (.port y 2, .idle (.spawn y hi ⟨1, by decide⟩) 0)
                 (by simp [ops, hAct, redexSpliceOps])).1
               fin_cases t
               · exact htNe0 rfl
@@ -1027,25 +1027,25 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
             have htNe0 : t ≠ 0 := fun ht => heHi0 (by rw [ht])
             cases hAct : act with
             | annihilate =>
-              have h1 := (hNotOps (.port lo 1, .port hi 1) (by simp [ops, hAct, redexSpliceOps])).2
-              have h2 := (hNotOps (.port lo 2, .port hi 2) (by simp [ops, hAct, redexSpliceOps])).2
+              have h1 := (hNotOps (.port lo 1, .port y 1) (by simp [ops, hAct, redexSpliceOps])).2
+              have h2 := (hNotOps (.port lo 2, .port y 2) (by simp [ops, hAct, redexSpliceOps])).2
               fin_cases t
               · exact htNe0 rfl
               · exact h1 rfl
               · exact h2 rfl
             | commute k0 k1 k2 k3 =>
-              have h1 := (hNotOps (.port hi 1, .idle (.spawn lo hi ⟨2, by decide⟩) 0)
+              have h1 := (hNotOps (.port y 1, .idle (.spawn lo y ⟨2, by decide⟩) 0)
                 (by simp [ops, hAct, redexSpliceOps])).1
-              have h2 := (hNotOps (.port hi 2, .idle (.spawn lo hi ⟨3, by decide⟩) 0)
+              have h2 := (hNotOps (.port y 2, .idle (.spawn lo y ⟨3, by decide⟩) 0)
                 (by simp [ops, hAct, redexSpliceOps])).1
               fin_cases t
               · exact htNe0 rfl
               · exact h1 rfl
               · exact h2 rfl
             | eraseLeft =>
-              have h1 := (hNotOps (.port hi 1, .idle (.spawn lo hi ⟨0, by decide⟩) 0)
+              have h1 := (hNotOps (.port y 1, .idle (.spawn lo y ⟨0, by decide⟩) 0)
                 (by simp [ops, hAct, redexSpliceOps])).1
-              have h2 := (hNotOps (.port hi 2, .idle (.spawn lo hi ⟨1, by decide⟩) 0)
+              have h2 := (hNotOps (.port y 2, .idle (.spawn lo y ⟨1, by decide⟩) 0)
                 (by simp [ops, hAct, redexSpliceOps])).1
               fin_cases t
               · exact htNe0 rfl
@@ -1084,12 +1084,12 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
           · left
             refine ⟨.spawn lo hi i, .era, 0, rfl, ?_, rfl⟩
             rcases hi01 with h0 | h1
-            · have hiEq : i = ⟨0, by decide⟩ := Fin.ext h0
+            · have hiEq : i = 0 := Fin.ext h0
               subst hiEq
-              simp [N', redexStatusUpdate, hAct, hSpawnNeLo ⟨0, by decide⟩, hSpawnNeHi ⟨0, by decide⟩]
-            · have hiEq : i = ⟨1, by decide⟩ := Fin.ext h1
+              simp [N', redexStatusUpdate, hAct, hSpawnNeLo 0, hSpawnNeHi 0]
+            · have hiEq : i = 1 := Fin.ext h1
               subst hiEq
-              simp [N', redexStatusUpdate, hAct, hSpawnNeLo ⟨1, by decide⟩, hSpawnNeHi ⟨1, by decide⟩]
+              simp [N', redexStatusUpdate, hAct, hSpawnNeLo 1, hSpawnNeHi 1]
           · rcases hi01 with h0 | h1
             · have hiEq : i = ⟨0, by decide⟩ := Fin.ext h0
               subst hiEq
@@ -1105,12 +1105,12 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
           · left
             refine ⟨.spawn lo hi i, .era, 0, rfl, ?_, rfl⟩
             rcases hi01 with h0 | h1
-            · have hiEq : i = ⟨0, by decide⟩ := Fin.ext h0
+            · have hiEq : i = 0 := Fin.ext h0
               subst hiEq
-              simp [N', redexStatusUpdate, hAct, hSpawnNeLo ⟨0, by decide⟩, hSpawnNeHi ⟨0, by decide⟩]
-            · have hiEq : i = ⟨1, by decide⟩ := Fin.ext h1
+              simp [N', redexStatusUpdate, hAct, hSpawnNeLo 0, hSpawnNeHi 0]
+            · have hiEq : i = 1 := Fin.ext h1
               subst hiEq
-              simp [N', redexStatusUpdate, hAct, hSpawnNeLo ⟨1, by decide⟩, hSpawnNeHi ⟨1, by decide⟩]
+              simp [N', redexStatusUpdate, hAct, hSpawnNeLo 1, hSpawnNeHi 1]
           · rcases hi01 with h0 | h1
             · have hiEq : i = ⟨0, by decide⟩ := Fin.ext h0
               subst hiEq
@@ -1126,17 +1126,17 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
           rcases hNew with ⟨i, s, rfl | rfl⟩
           · left
             fin_cases i
-            · exact ⟨.spawn lo hi ⟨0, by decide⟩, k0, s, rfl,
-                by simp [N', redexStatusUpdate, hAct, hSpawnNeLo ⟨0, by decide⟩, hSpawnNeHi ⟨0, by decide⟩],
+            · exact ⟨.spawn lo hi 0, k0, s, rfl,
+                by simp [N', redexStatusUpdate, hAct, hSpawnNeLo 0, hSpawnNeHi 0],
                 portActive_of_ne_era hk0 s⟩
-            · exact ⟨.spawn lo hi ⟨1, by decide⟩, k1, s, rfl,
-                by simp [N', redexStatusUpdate, hAct, hSpawnNeLo ⟨1, by decide⟩, hSpawnNeHi ⟨1, by decide⟩],
+            · exact ⟨.spawn lo hi 1, k1, s, rfl,
+                by simp [N', redexStatusUpdate, hAct, hSpawnNeLo 1, hSpawnNeHi 1],
                 portActive_of_ne_era hk1 s⟩
-            · exact ⟨.spawn lo hi ⟨2, by decide⟩, k2, s, rfl,
-                by simp [N', redexStatusUpdate, hAct, hSpawnNeLo ⟨2, by decide⟩, hSpawnNeHi ⟨2, by decide⟩],
+            · exact ⟨.spawn lo hi 2, k2, s, rfl,
+                by simp [N', redexStatusUpdate, hAct, hSpawnNeLo 2, hSpawnNeHi 2],
                 portActive_of_ne_era hk2 s⟩
-            · exact ⟨.spawn lo hi ⟨3, by decide⟩, k3, s, rfl,
-                by simp [N', redexStatusUpdate, hAct, hSpawnNeLo ⟨3, by decide⟩, hSpawnNeHi ⟨3, by decide⟩],
+            · exact ⟨.spawn lo hi 3, k3, s, rfl,
+                by simp [N', redexStatusUpdate, hAct, hSpawnNeLo 3, hSpawnNeHi 3],
                 portActive_of_ne_era hk3 s⟩
           · fin_cases i <;> fin_cases s
             · exact False.elim ((hNotOps (.port lo 1, .idle (.spawn lo hi ⟨0, by decide⟩) 0)
@@ -1174,20 +1174,11 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
           have hxNotLoHi : x ≠ lo ∧ x ≠ hi := by
             constructor <;> intro h <;> subst h <;> simp [redexStatusUpdate] at hxFresh
           cases hAct : act <;>
-            simp [redexStatusUpdate, hAct, hxNotLoHi.1, hxNotLoHi.2] at hxFresh
+            simp only [redexStatusUpdate, hAct, hxNotLoHi.1, hxNotLoHi.2, or_self, ↓reduceIte] at hxFresh
           · rw [hySt] at hxFresh; cases hxFresh
-          · split_ifs at hxFresh with h0 h1 h2 h3
-            · cases hxFresh
-            · cases hxFresh
-            · cases hxFresh
-            · cases hxFresh
-            · rw [hySt] at hxFresh; cases hxFresh
-          · split_ifs at hxFresh with h01
-            · cases hxFresh
-            · rw [hySt] at hxFresh; cases hxFresh
-          · split_ifs at hxFresh with h01
-            · cases hxFresh
-            · rw [hySt] at hxFresh; cases hxFresh
+          · split_ifs at hxFresh <;> first | cases hxFresh | (rw [hySt] at hxFresh; cases hxFresh)
+          · split_ifs at hxFresh <;> first | cases hxFresh | (rw [hySt] at hxFresh; cases hxFresh)
+          · split_ifs at hxFresh <;> first | cases hxFresh | (rw [hySt] at hxFresh; cases hxFresh)
           · rw [hySt] at hxFresh; cases hxFresh
         · cases hEq
       · cases hAct : act with
@@ -1198,34 +1189,34 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
           rcases hNew with ⟨i, hi01, hEq | hEq⟩
           · obtain rfl := (WireEnd.port.inj hEq).1
             rcases hi01 with h0 | h1
-            · have hiEq : i = ⟨0, by decide⟩ := Fin.ext h0
+            · have hiEq : i = 0 := Fin.ext h0
               subst hiEq
-              simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨0, by decide⟩, hSpawnNeHi ⟨0, by decide⟩] at hxFresh
-            · have hiEq : i = ⟨1, by decide⟩ := Fin.ext h1
+              simp [redexStatusUpdate, hAct, hSpawnNeLo 0, hSpawnNeHi 0] at hxFresh
+            · have hiEq : i = 1 := Fin.ext h1
               subst hiEq
-              simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨1, by decide⟩, hSpawnNeHi ⟨1, by decide⟩] at hxFresh
+              simp [redexStatusUpdate, hAct, hSpawnNeLo 1, hSpawnNeHi 1] at hxFresh
           · cases hEq
         | eraseRight =>
           simp only [isNewPort, hAct, isNewPortOf] at hNew
           rcases hNew with ⟨i, hi01, hEq | hEq⟩
           · obtain rfl := (WireEnd.port.inj hEq).1
             rcases hi01 with h0 | h1
-            · have hiEq : i = ⟨0, by decide⟩ := Fin.ext h0
+            · have hiEq : i = 0 := Fin.ext h0
               subst hiEq
-              simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨0, by decide⟩, hSpawnNeHi ⟨0, by decide⟩] at hxFresh
-            · have hiEq : i = ⟨1, by decide⟩ := Fin.ext h1
+              simp [redexStatusUpdate, hAct, hSpawnNeLo 0, hSpawnNeHi 0] at hxFresh
+            · have hiEq : i = 1 := Fin.ext h1
               subst hiEq
-              simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨1, by decide⟩, hSpawnNeHi ⟨1, by decide⟩] at hxFresh
+              simp [redexStatusUpdate, hAct, hSpawnNeLo 1, hSpawnNeHi 1] at hxFresh
           · cases hEq
         | commute k0 k1 k2 k3 =>
           simp only [isNewPort, hAct, isNewPortOf] at hNew
           rcases hNew with ⟨i, _, hEq | hEq⟩
           · obtain rfl := (WireEnd.port.inj hEq).1
             fin_cases i
-            · simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨0, by decide⟩, hSpawnNeHi ⟨0, by decide⟩] at hxFresh
-            · simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨1, by decide⟩, hSpawnNeHi ⟨1, by decide⟩] at hxFresh
-            · simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨2, by decide⟩, hSpawnNeHi ⟨2, by decide⟩] at hxFresh
-            · simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨3, by decide⟩, hSpawnNeHi ⟨3, by decide⟩] at hxFresh
+            · simp [redexStatusUpdate, hAct, hSpawnNeLo 0, hSpawnNeHi 0] at hxFresh
+            · simp [redexStatusUpdate, hAct, hSpawnNeLo 1, hSpawnNeHi 1] at hxFresh
+            · simp [redexStatusUpdate, hAct, hSpawnNeLo 2, hSpawnNeHi 2] at hxFresh
+            · simp [redexStatusUpdate, hAct, hSpawnNeLo 3, hSpawnNeHi 3] at hxFresh
           · cases hEq
     have hxOldFresh : N.status x = .fresh := by
       have hxNotLoHi : x ≠ lo ∧ x ≠ hi := by
@@ -1289,13 +1280,13 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
           rcases hNew with ⟨i, _, hEq | hEq⟩
           · obtain rfl := (WireEnd.port.inj hEq).1
             fin_cases i
-            · simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨0, by decide⟩, hSpawnNeHi ⟨0, by decide⟩] at hxLive
+            · simp [redexStatusUpdate, hAct, hSpawnNeLo 0, hSpawnNeHi 0] at hxLive
               rw [← hxLive, portActive_of_ne_era hk0] at hsInact; cases hsInact
-            · simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨1, by decide⟩, hSpawnNeHi ⟨1, by decide⟩] at hxLive
+            · simp [redexStatusUpdate, hAct, hSpawnNeLo 1, hSpawnNeHi 1] at hxLive
               rw [← hxLive, portActive_of_ne_era hk1] at hsInact; cases hsInact
-            · simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨2, by decide⟩, hSpawnNeHi ⟨2, by decide⟩] at hxLive
+            · simp [redexStatusUpdate, hAct, hSpawnNeLo 2, hSpawnNeHi 2] at hxLive
               rw [← hxLive, portActive_of_ne_era hk2] at hsInact; cases hsInact
-            · simp [redexStatusUpdate, hAct, hSpawnNeLo ⟨3, by decide⟩, hSpawnNeHi ⟨3, by decide⟩] at hxLive
+            · simp [redexStatusUpdate, hAct, hSpawnNeLo 3, hSpawnNeHi 3] at hxLive
               rw [← hxLive, portActive_of_ne_era hk3] at hsInact; cases hsInact
           · cases hEq
     change spliceList N.wire ops (.port x s) = .idle x s
@@ -1328,7 +1319,8 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
         (∀ i : Fin 4, z ≠ .spawn lo hi i) := by
       by_cases hxSp : ∃ i : Fin 4, x = .spawn lo hi i
       · rcases hxSp with ⟨i, rfl⟩
-        have hLoZ : Contains lo z := contains_trans (Or.inl rfl : Contains lo (.spawn lo hi i)) hCont
+        have hLoSp : Contains lo (.spawn lo hi i) := Or.inl rfl
+        have hLoZ : Contains lo z := contains_trans hLoSp hCont
         have hzF : N.status z = .fresh := hValid.2.2.2.2 lo z ⟨kLo, hLo⟩ hLoZ
         refine ⟨hzF, (fun h => by rw [h, hLo] at hzF; cases hzF),
           (fun h => by rw [h, hHi] at hzF; cases hzF), ?_⟩
@@ -1371,11 +1363,11 @@ private theorem fireRedex_preserves_valid {N : Net} {u v : NodeId}
         · have hF := hValid.2.2.2.2 x hi ⟨kx, hxOldLive⟩ hCHi
           rw [hHi] at hF; cases hF
     cases hAct : act with
-    | annihilate => simp [redexStatusUpdate, hAct, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.1]
-    | eraseVacuum => simp [redexStatusUpdate, hAct, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.1]
-    | commute _ _ _ _ => simp [redexStatusUpdate, hAct, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.2.2.2, hzOldFresh.1]
-    | eraseLeft => simp [redexStatusUpdate, hAct, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.2.2.2, hzOldFresh.1]
-    | eraseRight => simp [redexStatusUpdate, hAct, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.2.2.2, hzOldFresh.1]
+    | annihilate => simp [redexStatusUpdate, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.1]
+    | eraseVacuum => simp [redexStatusUpdate, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.1]
+    | commute _ _ _ _ => simp [redexStatusUpdate, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.2.2.2, hzOldFresh.1]
+    | eraseLeft => simp [redexStatusUpdate, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.2.2.2, hzOldFresh.1]
+    | eraseRight => simp [redexStatusUpdate, hzOldFresh.2.1, hzOldFresh.2.2.1, hzOldFresh.2.2.2, hzOldFresh.1]
 
 /-- Distinct active redexes in any valid net are strictly vertex-disjoint. -/
 private theorem active_redexes_disjoint {N : Net} (hValid : ValidNet N)
@@ -1790,7 +1782,7 @@ def downwardOrderedCrossBankPairs : Finset (Fin 24 × Fin 24) :=
     (fun p => Vibe.adj24 p.1 p.2 = true ∧ bankOf p.1 ≠ bankOf p.2)
 
 /-- Quotient constructor for `RACG24` avoiding semireducible `Quot` unfolding mismatches. -/
-private def racgMk (w : List (Fin 24)) : RACG24 :=
+def racgMk (w : List (Fin 24)) : RACG24 :=
   Quot.mk RACGStep w
 
 /-- Right-multiplication of a Coxeter cell `g : RACG24` by a single facet generator `a : Fin 24`. -/
@@ -2141,15 +2133,7 @@ private theorem rin_splice_inv {P : Type} [DecidableEq P] {w : P → P}
   have hNe2 : splice w a b a ≠ w a := by rw [hw'a]; exact hwa.symm
   funext p
   unfold splice
-  simp only [hwa, ↓reduceIte]
-  have hCond : (if a = a then b else if a = b then a else if a = w a then w b
-      else if a = w b then w a else w a) ≠ w a := by simp [hwa.symm]
-  rw [if_neg hCond]
-  have hValA : (if a = a then b else if a = b then a else if a = w a then w b
-      else if a = w b then w a else w a) = b := by simp
-  have hValWA : (if w a = a then b else if w a = b then a else if w a = w a then w b
-      else if w a = w b then w a else w (w a)) = w b := by simp [hwa_ne_a, hwa]
-  rw [hValA, hValWA]
+  simp only [hwa, hwa.symm, hwa_ne_a, ↓reduceIte]
   by_cases h1 : p = a
   · subst h1; simp
   · by_cases h2 : p = w a
@@ -2294,7 +2278,10 @@ def ValidSchedule : List MachineAction → ReversibleMachine → Prop
 private theorem fwdStep_net_eq_fireRedex (S : ReversibleMachine) (u v : NodeId) (cone : Fin 24) :
     (fwdStep (.redex u v cone) S).net = fireRedex S.net u v := by
   unfold fwdStep fireRedex
-  rcases canonicalPair u v with ⟨lo, hi⟩
+  dsimp only
+  rcases hP : canonicalPair u v with ⟨lo, hi⟩
+  rw [hP]
+  dsimp only
   cases S.net.status lo with
   | fresh => rfl
   | retired => rfl
@@ -2325,7 +2312,6 @@ private theorem restoreRedexStatus_inv {N : Net} (hValid : ValidNet N)
     hValid.2.2.2.2 lo (.spawn lo hi i) ⟨kLo, hLo⟩ (Or.inl rfl)
   funext x
   unfold restoreRedexStatus redexStatusUpdate
-  dsimp only
   by_cases h1 : x = lo
   · subst h1; simp [hLo]
   · by_cases h2 : x = hi
@@ -2375,10 +2361,11 @@ private theorem revStep_fwdStep {S : ReversibleMachine} {act : MachineAction}
     rcases hP : canonicalPair u v with ⟨lo, hi⟩
     rw [hP] at hCan
     rcases hCan with ⟨hne, ⟨kLo, hLo⟩, ⟨kHi, hHi⟩, _⟩
-    unfold fwdStep
-    rw [hP, hLo, hHi]
+    dsimp only [fwdStep]
+    rw [hP]
     dsimp only
-    unfold revStep
+    rw [hLo, hHi]
+    dsimp only [revStep]
     cases S with
     | mk net loc wake =>
       dsimp only at hValid hLo hHi ⊢
@@ -2456,14 +2443,13 @@ private theorem eraseWitness_non_injective :
     rw [hSt0C, hSt1C, hSt0D, hSt1D]
     dsimp only [classifyInteraction]
     congr 1
-    · funext x
-      unfold redexStatusUpdate eraseWitnessNet
-      by_cases h0 : x = .base 0
-      · subst h0; simp
-      · by_cases h1 : x = .base 1
-        · subst h1; simp
-        · simp [h0, h1]
-    · rfl
+    funext x
+    unfold redexStatusUpdate eraseWitnessNet
+    by_cases h0 : x = .base 0
+    · subst h0; simp
+    · by_cases h1 : x = .base 1
+      · subst h1; simp
+      · simp [h0, h1]
 
 /-- **Headline Theorem 3 (`thm_rin_reversible_wake_bijection_and_multistep_rewind`):**
     1. Exact single-step reversibility `revStep (fwdStep act S) = S` and two-sided post-state
@@ -2512,9 +2498,9 @@ theorem thm_rin_reversible_wake_bijection_and_multistep_rewind :
       refine ⟨.redexRec (classifyRuleClass kLo kHi) lo hi kLo kHi cone
         (fwdSpliceList S.net.wire (redexSpliceOps lo hi (classifyInteraction kLo kHi))).2,
         S.wake, ?_, ?_⟩
-      · unfold fwdStep; rw [hP]; dsimp only; rw [hLo, hHi]
+      · dsimp only [fwdStep]; rw [hP]; dsimp only; rw [hLo, hHi]
       · rw [hRev]
-        unfold actionOfWake fwdStep
+        dsimp only [actionOfWake, fwdStep]
         rw [hPself, hP]; dsimp only; rw [hLo, hHi]
   · intro D
     refine ⟨Vibe.thm_unconditional_cusp_shell_exp D, ?_⟩
@@ -2720,21 +2706,166 @@ private theorem zx_x3Loc6_eq_scaled (β : Fin 9) :
       mat3Loc6_lift_dag, mat3Loc6_scale_mul_left, mat3Loc6_scale_mul_right,
       mat3Loc6_scale_scale, mat3Loc6_lift_mul]
 
-private theorem zx_ninth_cert :
+private theorem ninth_add_eq (x y : Ninth) : Ninth.add x y = x + y := rfl
+private theorem ninth_mul_eq (x y : Ninth) : Ninth.mul x y = x * y := rfl
+private theorem ninth_zero_eq : Ninth.zero = 0 := rfl
+private theorem ninth_one_eq : Ninth.one = 1 := rfl
+
+private theorem mat3Ninth_mul_assoc (A B C : Mat3Ninth) :
+    Mat3Ninth.mul (Mat3Ninth.mul A B) C = Mat3Ninth.mul A (Mat3Ninth.mul B C) := by
+  cases A; cases B; cases C
+  unfold Mat3Ninth.mul
+  dsimp only
+  simp only [ninth_add_eq, ninth_mul_eq]
+  congr 1 <;> ring
+
+private theorem mat3Ninth_scale_mul_left (s : Ninth) (A B : Mat3Ninth) :
+    Mat3Ninth.mul (Mat3Ninth.scale s A) B = Mat3Ninth.scale s (Mat3Ninth.mul A B) := by
+  cases A; cases B
+  unfold Mat3Ninth.mul Mat3Ninth.scale
+  dsimp only
+  simp only [ninth_add_eq, ninth_mul_eq]
+  congr 1 <;> ring
+
+private theorem mat3Ninth_scale_mul_right (s : Ninth) (A B : Mat3Ninth) :
+    Mat3Ninth.mul A (Mat3Ninth.scale s B) = Mat3Ninth.scale s (Mat3Ninth.mul A B) := by
+  cases A; cases B
+  unfold Mat3Ninth.mul Mat3Ninth.scale
+  dsimp only
+  simp only [ninth_add_eq, ninth_mul_eq]
+  congr 1 <;> ring
+
+private theorem mat3Ninth_scale_scale (s t : Ninth) (A : Mat3Ninth) :
+    Mat3Ninth.scale s (Mat3Ninth.scale t A) = Mat3Ninth.scale (Ninth.mul s t) A := by
+  cases A
+  unfold Mat3Ninth.scale
+  dsimp only
+  simp only [ninth_mul_eq]
+  congr 1 <;> ring
+
+private theorem mat3Ninth_mul_id_left (A : Mat3Ninth) :
+    Mat3Ninth.mul Mat3Ninth.id A = A := by
+  cases A
+  unfold Mat3Ninth.mul Mat3Ninth.id
+  dsimp only
+  simp only [ninth_add_eq, ninth_mul_eq, ninth_zero_eq, ninth_one_eq]
+  congr 1 <;> ring
+
+private theorem mat3Ninth_mul_id_right (A : Mat3Ninth) :
+    Mat3Ninth.mul A Mat3Ninth.id = A := by
+  cases A
+  unfold Mat3Ninth.mul Mat3Ninth.id
+  dsimp only
+  simp only [ninth_add_eq, ninth_mul_eq, ninth_zero_eq, ninth_one_eq]
+  congr 1 <;> ring
+
+private theorem mat3Ninth_mul_diag (a0 a1 a2 b0 b1 b2 : Ninth) :
+    Mat3Ninth.mul (Mat3Ninth.diag a0 a1 a2) (Mat3Ninth.diag b0 b1 b2) =
+      Mat3Ninth.diag (Ninth.mul a0 b0) (Ninth.mul a1 b1) (Ninth.mul a2 b2) := by
+  unfold Mat3Ninth.mul Mat3Ninth.diag
+  dsimp only
+  simp only [ninth_add_eq, ninth_mul_eq, ninth_zero_eq]
+  congr 1 <;> ring
+
+private theorem mat3Ninth_dag_diag (a0 a1 a2 : Ninth) :
+    Mat3Ninth.dag (Mat3Ninth.diag a0 a1 a2) =
+      Mat3Ninth.diag (Ninth.conj a0) (Ninth.conj a1) (Ninth.conj a2) := by
+  have hZ : Ninth.conj Ninth.zero = Ninth.zero := by decide
+  unfold Mat3Ninth.dag Mat3Ninth.diag
+  simp only [hZ]
+
+private theorem mat3Ninth_det_diag (a0 a1 a2 : Ninth) :
+    Mat3Ninth.det (Mat3Ninth.diag a0 a1 a2) = Ninth.mul (Ninth.mul a0 a1) a2 := by
+  unfold Mat3Ninth.det Mat3Ninth.diag
+  dsimp only
+  have hSub : ∀ x y : Ninth, Ninth.sub x y = x - y := fun _ _ => rfl
+  simp only [hSub, ninth_add_eq, ninth_mul_eq, ninth_zero_eq]
+  ring
+
+private theorem zx_z3_scalar_cert :
+    (∀ α β : Fin 9, Ninth.mul (Ninth.pow Ninth.zeta9 α.val) (Ninth.pow Ninth.zeta9 β.val) =
+      Ninth.pow Ninth.zeta9 (fin9Add α β).val) ∧
+    (∀ α β : Fin 9, Ninth.mul (Ninth.pow cqusZeta9Inv α.val) (Ninth.pow cqusZeta9Inv β.val) =
+      Ninth.pow cqusZeta9Inv (fin9Add α β).val) ∧
+    (∀ α : Fin 9,
+      Ninth.mul (Ninth.conj (Ninth.pow Ninth.zeta9 α.val)) (Ninth.pow Ninth.zeta9 α.val) = Ninth.one ∧
+      Ninth.mul (Ninth.conj (Ninth.pow cqusZeta9Inv α.val)) (Ninth.pow cqusZeta9Inv α.val) = Ninth.one ∧
+      Ninth.mul (Ninth.mul Ninth.one (Ninth.pow Ninth.zeta9 α.val)) (Ninth.pow cqusZeta9Inv α.val) = Ninth.one) ∧
+    (zxZ3 ⟨1, by decide⟩ = cqusT3 ∧ zxZ3 ⟨3, by decide⟩ = cqusZ3) := by
+  decide
+
+private theorem zx_z3_cert :
     (∀ α β : Fin 9, Mat3Ninth.mul (zxZ3 α) (zxZ3 β) = zxZ3 (fin9Add α β)) ∧
     (∀ α : Fin 9, Mat3Ninth.mul (Mat3Ninth.dag (zxZ3 α)) (zxZ3 α) = Mat3Ninth.id ∧
                   Mat3Ninth.det (zxZ3 α) = Ninth.one) ∧
-    (∀ α β : Fin 9, Mat3Ninth.mul (zxX3Scaled α) (zxX3Scaled β) =
-      Mat3Ninth.scale (Ninth.ofInt 9) (zxX3Scaled (fin9Add α β))) ∧
-    (∀ α : Fin 9, Mat3Ninth.conjBy (Mat3Ninth.dag cqusH3Scaled) (zxX3Scaled α) =
-      Mat3Ninth.scale (Ninth.ofInt 81) (zxZ3 α)) ∧
     (zxZ3 ⟨1, by decide⟩ = cqusT3 ∧ zxZ3 ⟨3, by decide⟩ = cqusZ3) := by
-  decide
+  have hOneMul : Ninth.mul Ninth.one Ninth.one = Ninth.one := by decide
+  have hConjOne : Ninth.conj Ninth.one = Ninth.one := by decide
+  refine ⟨?_, ?_, zx_z3_scalar_cert.2.2.2⟩
+  · intro α β
+    unfold zxZ3
+    rw [mat3Ninth_mul_diag, hOneMul, zx_z3_scalar_cert.1 α β, zx_z3_scalar_cert.2.1 α β]
+  · intro α
+    constructor
+    · unfold zxZ3
+      rw [mat3Ninth_dag_diag, mat3Ninth_mul_diag, hConjOne, hOneMul,
+          (zx_z3_scalar_cert.2.2.1 α).1, (zx_z3_scalar_cert.2.2.1 α).2.1]
+      rfl
+    · unfold zxZ3
+      rw [mat3Ninth_det_diag]
+      exact (zx_z3_scalar_cert.2.2.1 α).2.2
 
 private theorem zx_h3_mul_dag :
     Mat3Ninth.mul cqusH3Scaled (Mat3Ninth.dag cqusH3Scaled) =
       Mat3Ninth.scale (Ninth.ofInt 9) Mat3Ninth.id := by
   decide
+
+private theorem zx_x3Scaled_fusion (α β : Fin 9) :
+    Mat3Ninth.mul (zxX3Scaled α) (zxX3Scaled β) =
+      Mat3Ninth.scale (Ninth.ofInt 9) (zxX3Scaled (fin9Add α β)) := by
+  have hHDH : Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled) cqusH3Scaled =
+      Mat3Ninth.scale (Ninth.ofInt 9) Mat3Ninth.id :=
+    thm_cqus_weyl_heisenberg_and_clifford_algebra.2.2.2.1
+  unfold zxX3Scaled Mat3Ninth.conjBy
+  calc Mat3Ninth.mul (Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled (zxZ3 α)) (Mat3Ninth.dag cqusH3Scaled))
+        (Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled (zxZ3 β)) (Mat3Ninth.dag cqusH3Scaled))
+      = Mat3Ninth.mul (Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled (zxZ3 α))
+          (Mat3Ninth.mul (Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled) cqusH3Scaled) (zxZ3 β)))
+          (Mat3Ninth.dag cqusH3Scaled) := by
+        simp only [mat3Ninth_mul_assoc]
+    _ = Mat3Ninth.mul (Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled (zxZ3 α))
+          (Mat3Ninth.scale (Ninth.ofInt 9) (zxZ3 β))) (Mat3Ninth.dag cqusH3Scaled) := by
+        rw [hHDH, mat3Ninth_scale_mul_left, mat3Ninth_mul_id_left]
+    _ = Mat3Ninth.scale (Ninth.ofInt 9)
+          (Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled (Mat3Ninth.mul (zxZ3 α) (zxZ3 β)))
+            (Mat3Ninth.dag cqusH3Scaled)) := by
+        rw [mat3Ninth_scale_mul_right, mat3Ninth_scale_mul_left]
+        simp only [mat3Ninth_mul_assoc]
+    _ = Mat3Ninth.scale (Ninth.ofInt 9)
+          (Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled (zxZ3 (fin9Add α β)))
+            (Mat3Ninth.dag cqusH3Scaled)) := by
+        rw [zx_z3_cert.1 α β]
+
+private theorem zx_x3Scaled_inv_color (α : Fin 9) :
+    Mat3Ninth.mul (Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled) (zxX3Scaled α)) cqusH3Scaled =
+      Mat3Ninth.scale (Ninth.ofInt 81) (zxZ3 α) := by
+  have hHDH : Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled) cqusH3Scaled =
+      Mat3Ninth.scale (Ninth.ofInt 9) Mat3Ninth.id :=
+    thm_cqus_weyl_heisenberg_and_clifford_algebra.2.2.2.1
+  have h99 : Ninth.mul (Ninth.ofInt 9) (Ninth.ofInt 9) = Ninth.ofInt 81 := by decide
+  unfold zxX3Scaled Mat3Ninth.conjBy
+  calc Mat3Ninth.mul (Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled)
+          (Mat3Ninth.mul (Mat3Ninth.mul cqusH3Scaled (zxZ3 α)) (Mat3Ninth.dag cqusH3Scaled)))
+          cqusH3Scaled
+      = Mat3Ninth.mul (Mat3Ninth.mul (Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled) cqusH3Scaled) (zxZ3 α))
+          (Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled) cqusH3Scaled) := by
+        simp only [mat3Ninth_mul_assoc]
+    _ = Mat3Ninth.mul (Mat3Ninth.scale (Ninth.ofInt 9) (zxZ3 α))
+          (Mat3Ninth.scale (Ninth.ofInt 9) Mat3Ninth.id) := by
+        rw [hHDH, mat3Ninth_scale_mul_left, mat3Ninth_mul_id_left]
+    _ = Mat3Ninth.scale (Ninth.ofInt 81) (zxZ3 α) := by
+        rw [mat3Ninth_scale_mul_left, mat3Ninth_scale_mul_right, mat3Ninth_scale_scale,
+            h99, mat3Ninth_mul_id_right]
 
 /-- **Headline Theorem 4 (`thm_rin_qutrit_zx_spider_algebra_over_ninth`):**
     Exact zero-float qutrit ZX-calculus algebra over `ℤ[ζ_9]` (`Vibe.Ninth`) and
@@ -2779,12 +2910,12 @@ theorem thm_rin_qutrit_zx_spider_algebra_over_ninth :
                      (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3))
       (NinthLoc6.ofNinth (Ninth.ofInt 81)) = NinthLoc6.one := by
     apply Quot.sound; decide
-  refine ⟨zx_ninth_cert.1, zx_ninth_cert.2.1, ?_, ?_, ?_, ?_⟩
+  refine ⟨zx_z3_cert.1, zx_z3_cert.2.1, ?_, ?_, ?_, ?_⟩
   · intro α β
-    refine ⟨zx_ninth_cert.2.2.1 α β, ?_⟩
+    refine ⟨zx_x3Scaled_fusion α β, ?_⟩
     rw [zx_x3Loc6_eq_scaled α, zx_x3Loc6_eq_scaled β, zx_x3Loc6_eq_scaled (fin9Add α β),
         mat3Loc6_scale_mul_left, mat3Loc6_scale_mul_right, mat3Loc6_scale_scale,
-        mat3Loc6_lift_mul, zx_ninth_cert.2.2.1 α β, mat3Loc6_lift_scale,
+        mat3Loc6_lift_mul, zx_x3Scaled_fusion α β, mat3Loc6_lift_scale,
         mat3Loc6_scale_scale]
     have hCoef : NinthLoc6.mul
         (NinthLoc6.mul (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)
@@ -2810,18 +2941,10 @@ theorem thm_rin_qutrit_zx_spider_algebra_over_ninth :
       unfold Mat3Loc6.conjBy zxH3Loc6 zxZ3Loc6
       have hDagDag : ∀ A : Mat3Loc6, Mat3Loc6.dag (Mat3Loc6.dag A) = A := by
         intro A; cases A; unfold Mat3Loc6.dag; simp only [NinthLoc6.conj_conj]
-      rw [hDagDag, mat3Loc6_dag_scale, ninthLoc6_inv3_conj, mat3Loc6_lift_dag,
-          mat3Loc6_scale_mul_left, mat3Loc6_scale_mul_right, mat3Loc6_scale_scale,
-          mat3Loc6_lift_mul, mat3Loc6_scale_mul_left, mat3Loc6_scale_mul_right,
-          mat3Loc6_scale_scale, mat3Loc6_lift_mul]
-      have hBack : Mat3Ninth.mul (Mat3Ninth.mul (Mat3Ninth.dag cqusH3Scaled) (zxX3Scaled α))
-          cqusH3Scaled = Mat3Ninth.scale (Ninth.ofInt 81) (zxZ3 α) := by
-        have h := zx_ninth_cert.2.2.2.1 α
-        unfold Mat3Ninth.conjBy at h
-        have hDD : Mat3Ninth.dag (Mat3Ninth.dag cqusH3Scaled) = cqusH3Scaled := by decide
-        rw [hDD] at h
-        exact h
-      rw [hBack, mat3Loc6_lift_scale, mat3Loc6_scale_scale]
+      rw [hDagDag, mat3Loc6_dag_scale, ninthLoc6_inv3_conj, mat3Loc6_lift_dag]
+      simp only [mat3Loc6_scale_mul_left, mat3Loc6_scale_mul_right, mat3Loc6_scale_scale,
+                 mat3Loc6_lift_mul]
+      rw [zx_x3Scaled_inv_color α, mat3Loc6_lift_scale, mat3Loc6_scale_scale]
       have hCoef81 : NinthLoc6.mul
           (NinthLoc6.mul (NinthLoc6.mul NinthLoc6.inv3
               (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)) NinthLoc6.inv3)
@@ -2832,7 +2955,17 @@ theorem thm_rin_qutrit_zx_spider_algebra_over_ninth :
               (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3) := by
           simp only [NinthLoc6.mul_assoc]
         rw [hAssoc, hInv81]
-      rw [hCoef81, mat3Loc6_scale_one]
+      have hCoef81' : NinthLoc6.mul
+          (NinthLoc6.mul NinthLoc6.inv3
+            (NinthLoc6.mul NinthLoc6.inv3 (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)))
+          (NinthLoc6.ofNinth (Ninth.ofInt 81)) = NinthLoc6.one := by
+        have hA2 : NinthLoc6.mul NinthLoc6.inv3
+            (NinthLoc6.mul NinthLoc6.inv3 (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)) =
+            NinthLoc6.mul (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3)
+              (NinthLoc6.mul NinthLoc6.inv3 NinthLoc6.inv3) := by
+          simp only [NinthLoc6.mul_assoc]
+        rw [hA2, hInv81]
+      first | rw [hCoef81, mat3Loc6_scale_one] | rw [hCoef81', mat3Loc6_scale_one]
   · refine ⟨fun _ _ => rfl, ?_, by decide, by decide, ?_⟩
     · intro ψ
       funext ⟨x, y⟩
@@ -2854,11 +2987,15 @@ theorem thm_rin_qutrit_zx_spider_algebra_over_ninth :
       by_cases hy : y = ⟨0, by decide⟩
       · subst hy; simp
       · have hne : (⟨0, by decide⟩ : Fin 3) ≠ y := Ne.symm hy
-        simp [hy, hne]; rfl
-  · rw [zx_ninth_cert.2.2.2.2.1]
+        simp only [hy, ↓reduceIte]
+        apply Finset.sum_eq_zero
+        intro j _
+        simp only [hne, ↓reduceIte]
+        rfl
+  · rw [zx_z3_cert.2.2.1]
     exact ⟨rfl, thm_cqus_t3_order9_and_cube_pauli.2.2.2.1,
            thm_cqus_t3_order9_and_cube_pauli.2.2.2.2.1,
-           thm_cqus_t3_third_level_clifford_separation.2.2.2.2.1⟩
+           thm_cqus_t3_third_level_clifford_separation.2.2.2.2.2.2.1⟩
 
 
 /-! ## Section 5: Optimal Labeled β-Duplication (`2² = 4`) & Lock-Free Maximal Wave Equivalence -/
@@ -2904,34 +3041,94 @@ def church22WirePairs : List (WireEnd × WireEnd) :=
    (.port (.base 8) 2, .port (.base 9) 2),
    (.port (.base 10) 2, .port (.base 9) 1)]
 
-/-- Helper: build a symmetric involution wiring from a disjoint list of wire pairs. -/
-def wiringFromPairs (pairs : List (WireEnd × WireEnd)) : WireEnd → WireEnd :=
-  fun e =>
-    match pairs.find? (fun p => decide (p.1 = e ∨ p.2 = e)) with
-    | some (a, b) => if a = e then b else a
-    | none =>
-      match e with
-      | .port x s => .idle x s
-      | .idle x s => .port x s
-      | .ext i => .ext (if i % 2 = 0 then i + 1 else i - 1)
+/-- Default background involution pairing fresh ports to their idle shadows. -/
+def bgWire : WireEnd → WireEnd
+  | .port x s => .idle x s
+  | .idle x s => .port x s
+  | .ext i => .ext (if i % 2 = 0 then i + 1 else i - 1)
+
+/-- Finite-table wire lookup falling back to `bgWire` (O(|M|) flat evaluation). -/
+def lookupWire : List (WireEnd × WireEnd) → WireEnd → WireEnd
+  | [], e => bgWire e
+  | (k, v) :: rest, e => if e = k then v else lookupWire rest e
+
+/-- Finite-table status lookup falling back to `.fresh`. -/
+def lookupStatus : List (NodeId × NodeStatus) → NodeId → NodeStatus
+  | [], _ => .fresh
+  | (k, v) :: rest, x => if x = k then v else lookupStatus rest x
+
+/-- Exact single-splice update on a flat wire association table (deduplicating stale keys). -/
+def spliceMap (M : List (WireEnd × WireEnd)) (a b : WireEnd) : List (WireEnd × WireEnd) :=
+  let wa := lookupWire M a
+  if wa = b then M
+  else
+    let wb := lookupWire M b
+    (a, b) :: (b, a) :: (wa, wb) :: (wb, wa) ::
+      M.filter (fun kv => decide (kv.1 ≠ a ∧ kv.1 ≠ b ∧ kv.1 ≠ wa ∧ kv.1 ≠ wb))
+
+/-- Multi-splice update on a flat wire association table. -/
+def spliceMapList : List (WireEnd × WireEnd) → List (WireEnd × WireEnd) → List (WireEnd × WireEnd)
+  | M, [] => M
+  | M, (a, b) :: rest => spliceMapList (spliceMap M a b) rest
+
+/-- Exact status-table update mirroring `redexStatusUpdate` (deduplicating retired keys). -/
+def redexStatusMap (S : List (NodeId × NodeStatus)) (lo hi : NodeId) (act : RuleAction) :
+    List (NodeId × NodeStatus) :=
+  let tail := S.filter (fun kv => decide (kv.1 ≠ lo ∧ kv.1 ≠ hi))
+  let body := match act with
+    | .annihilate => tail
+    | .eraseVacuum => tail
+    | .eraseLeft =>
+      (.spawn lo hi ⟨0, by decide⟩, .live .era) :: (.spawn lo hi ⟨1, by decide⟩, .live .era) :: tail
+    | .eraseRight =>
+      (.spawn lo hi ⟨0, by decide⟩, .live .era) :: (.spawn lo hi ⟨1, by decide⟩, .live .era) :: tail
+    | .commute k0 k1 k2 k3 =>
+      (.spawn lo hi ⟨0, by decide⟩, .live k0) :: (.spawn lo hi ⟨1, by decide⟩, .live k1) ::
+      (.spawn lo hi ⟨2, by decide⟩, .live k2) :: (.spawn lo hi ⟨3, by decide⟩, .live k3) :: tail
+  (lo, .retired) :: (hi, .retired) :: body
+
+/-- Single-step flat table rewrite mirroring `fireRedex`. -/
+def fireRedexFlat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd)) (u v : NodeId) :
+    List (NodeId × NodeStatus) × List (WireEnd × WireEnd) :=
+  let (lo, hi) := canonicalPair u v
+  match lookupStatus T.1 lo, lookupStatus T.1 hi with
+  | .live kLo, .live kHi =>
+    let act := classifyInteraction kLo kHi
+    (redexStatusMap T.1 lo hi act, spliceMapList T.2 (redexSpliceOps lo hi act))
+  | _, _ => T
+
+/-- Sequential flat table execution mirroring `waveStep`. -/
+def waveStepFlat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd)) :
+    List (NodeId × NodeId) → List (NodeId × NodeStatus) × List (WireEnd × WireEnd)
+  | [] => T
+  | (u, v) :: rest => waveStepFlat (fireRedexFlat T u v) rest
+
+/-- Flat table active-step verifier mirroring `church22AllStepsActive`. -/
+def allStepsActiveFlat :
+    List (NodeId × NodeStatus) × List (WireEnd × WireEnd) → List (NodeId × NodeId) → Bool
+  | _, [] => true
+  | T, (u, v) :: rest =>
+    let ok :=
+      decide (u ≠ v) &&
+      (match lookupStatus T.1 u, lookupStatus T.1 v with | .live _, .live _ => true | _, _ => false) &&
+      decide (lookupWire T.2 (.port u 0) = .port v 0)
+    ok && allStepsActiveFlat (fireRedexFlat T u v) rest
+
+/-- Initial status table for Church `2^2`. -/
+def church22InitStatus : List (NodeId × NodeStatus) :=
+  [(.base 0, .live .con), (.base 1, .live .con), (.base 2, .live (.dup 0)),
+   (.base 3, .live .con), (.base 4, .live .con), (.base 5, .live .con),
+   (.base 6, .live .con), (.base 7, .live (.dup 1)), (.base 8, .live .con),
+   (.base 9, .live .con), (.base 10, .live .con)]
+
+/-- Initial flat wire table for Church `2^2`. -/
+def church22InitWireMap : List (WireEnd × WireEnd) :=
+  church22WirePairs.flatMap (fun p => [p, (p.2, p.1)])
 
 /-- Concrete initial net for Church `2^2` (`(church2 0) (church2 1)`). -/
 def church22InitNet : Net where
-  status x :=
-    match x with
-    | .base 0 => .live .con
-    | .base 1 => .live .con
-    | .base 2 => .live (.dup 0)
-    | .base 3 => .live .con
-    | .base 4 => .live .con
-    | .base 5 => .live .con
-    | .base 6 => .live .con
-    | .base 7 => .live (.dup 1)
-    | .base 8 => .live .con
-    | .base 9 => .live .con
-    | .base 10 => .live .con
-    | _ => .fresh
-  wire := wiringFromPairs church22WirePairs
+  status := lookupStatus church22InitStatus
+  wire := lookupWire church22InitWireMap
 
 /-- Sequential execution of a list of redexes `waveStep N L`. -/
 def waveStep (N : Net) : List (NodeId × NodeId) → Net
@@ -2945,75 +3142,75 @@ def church22Schedule14 : List (NodeId × NodeId) :=
   let n1 := NodeId.spawn (.base 2) (.base 6) ⟨1, by decide⟩
   let n2 := NodeId.spawn (.base 2) (.base 6) ⟨2, by decide⟩
   let n3 := NodeId.spawn (.base 2) (.base 6) ⟨3, by decide⟩
-  let a0 := NodeId.spawn (.base 7) n0 ⟨0, by decide⟩
-  let a1 := NodeId.spawn (.base 7) n0 ⟨1, by decide⟩
-  let a2 := NodeId.spawn (.base 7) n0 ⟨2, by decide⟩
-  let b0 := NodeId.spawn (.base 8) n1 ⟨0, by decide⟩
-  let b1 := NodeId.spawn (.base 8) n1 ⟨1, by decide⟩
-  let b3 := NodeId.spawn (.base 8) n1 ⟨3, by decide⟩
+  let a0 := NodeId.spawn (.base 7) n2 ⟨0, by decide⟩
+  let a1 := NodeId.spawn (.base 7) n2 ⟨1, by decide⟩
+  let a2 := NodeId.spawn (.base 7) n2 ⟨2, by decide⟩
+  let b0 := NodeId.spawn (.base 8) n3 ⟨0, by decide⟩
+  let b1 := NodeId.spawn (.base 8) n3 ⟨1, by decide⟩
+  let b3 := NodeId.spawn (.base 8) n3 ⟨3, by decide⟩
   let c0 := NodeId.spawn (.base 9) a0 ⟨0, by decide⟩
   let c1 := NodeId.spawn (.base 9) a0 ⟨1, by decide⟩
   let c2 := NodeId.spawn (.base 9) a0 ⟨2, by decide⟩
   let d0 := NodeId.spawn (.base 10) a1 ⟨0, by decide⟩
   let d1 := NodeId.spawn (.base 10) a1 ⟨1, by decide⟩
   let d2 := NodeId.spawn (.base 10) a1 ⟨2, by decide⟩
-  let e2 := NodeId.spawn a2 b3 ⟨2, by decide⟩
-  let e3 := NodeId.spawn a2 b3 ⟨3, by decide⟩
+  let e0 := NodeId.spawn a2 b3 ⟨0, by decide⟩
+  let e1 := NodeId.spawn a2 b3 ⟨1, by decide⟩
   [(.base 0, .base 1),   -- 1.  APP-LAM: rootApp ⋈ lam_f0
    (.base 2, .base 6),   -- 2.  DUP-LAM: dup_f0 ⋈ lam_f1
-   (.base 7, n0),        -- 3.  DUP(1)-SUP(0): dup_f1 ⋈ n0
-   (.base 8, n1),        -- 4.  DUP-LAM: lam_x1 ⋈ n1
-   (.base 4, n2),        -- 5.  APP-LAM: app_10 ⋈ n2
-   (.base 5, n3),        -- 6.  APP-LAM: app_20 ⋈ n3
+   (.base 4, n0),        -- 3.  APP-LAM: app_10 ⋈ n0
+   (.base 5, n1),        -- 4.  APP-LAM: app_20 ⋈ n1
+   (.base 7, n2),        -- 5.  DUP(1)-SUP(0): dup_f1 ⋈ n2
+   (.base 8, n3),        -- 6.  DUP-LAM: lam_x1 ⋈ n3
    (.base 9, a0),        -- 7.  APP-SUP: app_11 ⋈ a0
    (.base 10, a1),       -- 8.  APP-SUP: app_21 ⋈ a1
    (b1, c1),             -- 9.  DUP(0)-SUP(0): annihilate
-   (b0, d0),             -- 10. DUP(0)-SUP(0): annihilate
+   (b0, d0),             -- 10. SUP(0)-DUP(0): annihilate
    (c0, d1),             -- 11. DUP(0)-SUP(0): annihilate
    (a2, b3),             -- 12. DUP-LAM: a2 (DUP 1) ⋈ b3 (CON)
-   (c2, e2),             -- 13. APP-LAM: c2 ⋈ e2
-   (d2, e3)]             -- 14. APP-LAM: d2 ⋈ e3
+   (c2, e0),             -- 13. APP-LAM: c2 ⋈ e0
+   (d2, e1)]             -- 14. APP-LAM: d2 ⋈ e1
 
 /-- Exact 4-application readout witness on the 14-step Church `2^2` normal form:
-    tracing the optimal-sharing loop from `b2.aux1` (input `z`) through `e0 (SUP 1)` and
-    `e1 (DUP 1)` traverses the two application nodes `(d3, c3)` twice (2 × 2 = 4 applications)
+    tracing the optimal-sharing loop from `b2.aux1` (input `z`) through `e2 (SUP 1)` and
+    `e3 (DUP 1)` traverses the two application nodes `(d3, c3)` twice (2 × 2 = 4 applications)
     and exits cleanly at `b2.aux2` (output). -/
 def church22NormalFormTraceOk : Bool :=
   let nf := waveStep church22InitNet church22Schedule14
-  let n0 := NodeId.spawn (.base 2) (.base 6) ⟨0, by decide⟩
-  let n1 := NodeId.spawn (.base 2) (.base 6) ⟨1, by decide⟩
-  let a0 := NodeId.spawn (.base 7) n0 ⟨0, by decide⟩
-  let a1 := NodeId.spawn (.base 7) n0 ⟨1, by decide⟩
-  let a2 := NodeId.spawn (.base 7) n0 ⟨2, by decide⟩
-  let a3 := NodeId.spawn (.base 7) n0 ⟨3, by decide⟩
-  let b2 := NodeId.spawn (.base 8) n1 ⟨2, by decide⟩
-  let b3 := NodeId.spawn (.base 8) n1 ⟨3, by decide⟩
+  let n2 := NodeId.spawn (.base 2) (.base 6) ⟨2, by decide⟩
+  let n3 := NodeId.spawn (.base 2) (.base 6) ⟨3, by decide⟩
+  let a0 := NodeId.spawn (.base 7) n2 ⟨0, by decide⟩
+  let a1 := NodeId.spawn (.base 7) n2 ⟨1, by decide⟩
+  let a2 := NodeId.spawn (.base 7) n2 ⟨2, by decide⟩
+  let a3 := NodeId.spawn (.base 7) n2 ⟨3, by decide⟩
+  let b2 := NodeId.spawn (.base 8) n3 ⟨2, by decide⟩
+  let b3 := NodeId.spawn (.base 8) n3 ⟨3, by decide⟩
   let c3 := NodeId.spawn (.base 9) a0 ⟨3, by decide⟩
   let d3 := NodeId.spawn (.base 10) a1 ⟨3, by decide⟩
-  let e0 := NodeId.spawn a2 b3 ⟨0, by decide⟩
-  let e1 := NodeId.spawn a2 b3 ⟨1, by decide⟩
-  -- Verify root λf -> λz, f duplicated via a3 (DUP 1) to c3, d3, and 2x2 shared loop e0/e1
+  let e2 := NodeId.spawn a2 b3 ⟨2, by decide⟩
+  let e3 := NodeId.spawn a2 b3 ⟨3, by decide⟩
+  -- Verify root λf -> λz, f duplicated via a3 (DUP 1) to c3, d3, and 2x2 shared loop e2/e3
   decide (nf.wire (.ext 0) = .port (.base 3) 0) &&
   decide (nf.wire (.port (.base 3) 1) = .port a3 0) &&
   decide (nf.wire (.port (.base 3) 2) = .port b2 0) &&
   decide (nf.wire (.port a3 1) = .port c3 0) &&
   decide (nf.wire (.port a3 2) = .port d3 0) &&
-  -- Pass 1 (z enters branch 2 of e0 -> d3 -> c3 -> e1 -> branch 2 -> loops to e0 branch 1):
-  decide (nf.wire (.port b2 1) = .port e0 2) &&
-  decide (nf.wire (.port e0 0) = .port d3 1) &&
+  -- Pass 1 (z enters branch 2 of e2 -> d3 -> c3 -> e3 -> branch 2 -> loops to e2 branch 1):
+  decide (nf.wire (.port b2 1) = .port e2 2) &&
+  decide (nf.wire (.port e2 0) = .port d3 1) &&
   decide (nf.wire (.port d3 2) = .port c3 1) &&
-  decide (nf.wire (.port c3 2) = .port e1 0) &&
-  decide (nf.wire (.port e1 2) = .port e0 1) &&
-  -- Pass 2 (branch 1 of e0 -> d3 -> c3 -> e1 -> branch 1 -> exits at b2.2):
-  decide (nf.wire (.port e1 1) = .port b2 2) &&
+  decide (nf.wire (.port c3 2) = .port e3 0) &&
+  decide (nf.wire (.port e3 2) = .port e2 1) &&
+  -- Pass 2 (branch 1 of e2 -> d3 -> c3 -> e3 -> branch 1 -> exits at b2.2):
+  decide (nf.wire (.port e3 1) = .port b2 2) &&
   -- Exact agent kinds of all 7 surviving normal-form nodes (0 active pairs remain):
   decide (nf.status (.base 3) = .live .con) &&
   decide (nf.status b2 = .live .con) &&
   decide (nf.status a3 = .live (.dup 1)) &&
   decide (nf.status c3 = .live .con) &&
   decide (nf.status d3 = .live .con) &&
-  decide (nf.status e0 = .live (.sup 1)) &&
-  decide (nf.status e1 = .live (.dup 1))
+  decide (nf.status e2 = .live (.sup 1)) &&
+  decide (nf.status e3 = .live (.dup 1))
 
 /-- Verify every step of `church22Schedule14` fires a genuine active redex (`14` exact steps). -/
 def church22AllStepsActive : Net → List (NodeId × NodeId) → Bool
@@ -3132,6 +3329,7 @@ private theorem waveStep_perm_invariant {N : Net} (hValid : ValidNet N)
     have hNe : ¬ SameRedex u₁ v₁ u₂ v₂ :=
       (List.pairwise_cons.mp hW.2).1 (u₂, v₂) List.mem_cons_self
     unfold waveStep
+    unfold waveStep
     rw [fireRedex_diamond hValid hR1 hR2 hNe]
   | trans hP1 _ ih1 ih2 =>
     exact (ih1 hValid hW).trans (ih2 hValid (validRedexWave_of_perm hW hP1))
@@ -3189,7 +3387,7 @@ private theorem canonWave_nodup_direct {N : Net} {L : List (NodeId × NodeId)}
 private theorem canonWave_valid {N : Net} (hValid : ValidNet N) {L : List (NodeId × NodeId)}
     (hW : ValidRedexWave N L) : ValidRedexWave N (canonWave L) := by
   induction L with
-  | nil => exact ⟨fun _ h => by cases h, List.Pairwise.nil⟩
+  | nil => exact ⟨(fun _ h => by cases h), List.Pairwise.nil⟩
   | cons hd tl ih =>
     rcases hW with ⟨hAct, hPw⟩
     rcases List.pairwise_cons.mp hPw with ⟨hDisj, hTlPw⟩
@@ -3211,20 +3409,10 @@ private theorem canonWave_valid {N : Net} (hValid : ValidNet N) {L : List (NodeI
       have hEqC := (canonicalPair_eq_iff_sameRedex
         (canonical_isActiveRedex hValid (hAct hd List.mem_cons_self)).1
         (canonical_isActiveRedex hValid (hAct q (List.mem_cons_of_mem _ hq))).1).mpr hSame
-      have hIdem : ∀ a b : NodeId, a ≠ b →
-          canonicalPair (canonicalPair a b).1 (canonicalPair a b).2 = canonicalPair a b := by
-        intro a b hab
-        unfold canonicalPair
-        split_ifs with hlt
-        · simp [hlt]
-        · have hlt2 : nodeCmp b a = .lt := by
-            cases hc : nodeCmp b a with
-            | lt => rfl
-            | eq => exact False.elim (hab ((nodeCmp_eq_iff b a).mp hc).symm)
-            | gt => exact False.elim (hlt ((nodeCmp_lt_iff_gt a b).mpr hc))
-          simp [hlt2]
-      rw [hIdem hd.1 hd.2 h1, hIdem q.1 q.2 h2] at hEqC
-      exact hDisj q hq ((canonicalPair_eq_iff_sameRedex h1 h2).mp hEqC)
+      have hEqC' : canonicalPair (canonicalPair hd.1 hd.2).1 (canonicalPair hd.1 hd.2).2 =
+          canonicalPair (canonicalPair q.1 q.2).1 (canonicalPair q.1 q.2).2 := hEqC
+      rw [canonicalPair_idem h1, canonicalPair_idem h2] at hEqC'
+      exact hDisj q hq ((canonicalPair_eq_iff_sameRedex h1 h2).mp hEqC')
 
 private theorem maximal_waves_equal {N : Net} (hValid : ValidNet N)
     {L₁ L₂ : List (NodeId × NodeId)}
@@ -3254,11 +3442,159 @@ private theorem maximal_waves_equal {N : Net} (hValid : ValidNet N)
       ← waveStep_canon_eq L₂ (fun r hr => (hM2.1.1 r hr).1)]
   exact waveStep_perm_invariant hValid (canonWave_valid hValid hM1.1) hPerm
 
+private theorem lookupWire_filter (M : List (WireEnd × WireEnd)) (P : WireEnd → Bool)
+    (e : WireEnd) (hP : P e = true) :
+    lookupWire (M.filter (fun kv => P kv.1)) e = lookupWire M e := by
+  induction M with
+  | nil => rfl
+  | cons kv rest ih =>
+    rcases kv with ⟨k, v⟩
+    by_cases h : e = k
+    · subst h
+      simp [lookupWire, hP]
+    · cases hPk : P k <;> simp [lookupWire, h, hPk, ih]
+
+private theorem lookupStatus_filter (S : List (NodeId × NodeStatus)) (P : NodeId → Bool)
+    (x : NodeId) (hP : P x = true) :
+    lookupStatus (S.filter (fun kv => P kv.1)) x = lookupStatus S x := by
+  induction S with
+  | nil => rfl
+  | cons kv rest ih =>
+    rcases kv with ⟨k, v⟩
+    by_cases h : x = k
+    · subst h
+      simp [lookupStatus, hP]
+    · cases hPk : P k <;> simp [lookupStatus, h, hPk, ih]
+
+private theorem lookupWire_spliceMap (M : List (WireEnd × WireEnd)) (a b : WireEnd) :
+    lookupWire (spliceMap M a b) = splice (lookupWire M) a b := by
+  funext e
+  unfold spliceMap splice
+  dsimp only
+  by_cases hwa : lookupWire M a = b
+  · simp only [hwa, ↓reduceIte]
+  · simp only [hwa, ↓reduceIte]
+    unfold lookupWire
+    by_cases h1 : e = a
+    · simp [h1]
+    · by_cases h2 : e = b
+      · simp [h1, h2]
+      · by_cases h3 : e = lookupWire M a
+        · simp [h1, h2, h3]
+        · by_cases h4 : e = lookupWire M b
+          · simp [h1, h2, h3, h4]
+          · simp only [h1, h2, h3, h4, ↓reduceIte]
+            exact lookupWire_filter M
+              (fun k => decide (k ≠ a ∧ k ≠ b ∧ k ≠ lookupWire M a ∧ k ≠ lookupWire M b))
+              e (by simp [h1, h2, h3, h4])
+
+private theorem lookupWire_spliceMapList (M : List (WireEnd × WireEnd)) (ops : List (WireEnd × WireEnd)) :
+    lookupWire (spliceMapList M ops) = spliceList (lookupWire M) ops := by
+  induction ops generalizing M with
+  | nil => rfl
+  | cons p rest ih =>
+    rcases p with ⟨a, b⟩
+    unfold spliceMapList spliceList
+    rw [ih (spliceMap M a b), lookupWire_spliceMap]
+
+private theorem lookupStatus_redexStatusMap (S : List (NodeId × NodeStatus))
+    (lo hi : NodeId) (act : RuleAction) :
+    lookupStatus (redexStatusMap S lo hi act) = redexStatusUpdate (lookupStatus S) lo hi act := by
+  funext x
+  unfold redexStatusMap redexStatusUpdate
+  dsimp only
+  by_cases h1 : x = lo
+  · subst h1; simp [lookupStatus]
+  · by_cases h2 : x = hi
+    · subst h2; simp [lookupStatus, h1]
+    · have hFilt : lookupStatus (S.filter (fun kv => decide (kv.1 ≠ lo ∧ kv.1 ≠ hi))) x =
+          lookupStatus S x :=
+        lookupStatus_filter S (fun k => decide (k ≠ lo ∧ k ≠ hi)) x (by simp [h1, h2])
+      simp only [lookupStatus, h1, h2, or_self, ↓reduceIte]
+      cases act with
+      | annihilate => exact hFilt
+      | eraseVacuum => exact hFilt
+      | eraseLeft =>
+        by_cases hs0 : x = .spawn lo hi ⟨0, by decide⟩
+        · simp [lookupStatus, hs0]
+        · by_cases hs1 : x = .spawn lo hi ⟨1, by decide⟩
+          · simp [lookupStatus, hs0, hs1]
+          · simp [lookupStatus, hs0, hs1, hFilt]
+      | eraseRight =>
+        by_cases hs0 : x = .spawn lo hi ⟨0, by decide⟩
+        · simp [lookupStatus, hs0]
+        · by_cases hs1 : x = .spawn lo hi ⟨1, by decide⟩
+          · simp [lookupStatus, hs0, hs1]
+          · simp [lookupStatus, hs0, hs1, hFilt]
+      | commute k0 k1 k2 k3 =>
+        by_cases hs0 : x = .spawn lo hi ⟨0, by decide⟩
+        · simp [lookupStatus, hs0]
+        · by_cases hs1 : x = .spawn lo hi ⟨1, by decide⟩
+          · simp [lookupStatus, hs0, hs1]
+          · by_cases hs2 : x = .spawn lo hi ⟨2, by decide⟩
+            · simp [lookupStatus, hs0, hs1, hs2]
+            · by_cases hs3 : x = .spawn lo hi ⟨3, by decide⟩
+              · simp [lookupStatus, hs0, hs1, hs2, hs3]
+              · simp [lookupStatus, hs0, hs1, hs2, hs3, hFilt]
+
+private theorem fireRedex_eq_flat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd))
+    (u v : NodeId) :
+    fireRedex ⟨lookupStatus T.1, lookupWire T.2⟩ u v =
+      ⟨lookupStatus (fireRedexFlat T u v).1, lookupWire (fireRedexFlat T u v).2⟩ := by
+  unfold fireRedex fireRedexFlat
+  dsimp only
+  rcases hP : canonicalPair u v with ⟨lo, hi⟩
+  rw [hP]
+  dsimp only
+  cases lookupStatus T.1 lo with
+  | fresh => rfl
+  | retired => rfl
+  | live kLo =>
+    cases lookupStatus T.1 hi with
+    | fresh => rfl
+    | retired => rfl
+    | live kHi =>
+      dsimp only
+      rw [lookupStatus_redexStatusMap, lookupWire_spliceMapList]
+
+private theorem waveStep_eq_flat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd))
+    (L : List (NodeId × NodeId)) :
+    waveStep ⟨lookupStatus T.1, lookupWire T.2⟩ L =
+      ⟨lookupStatus (waveStepFlat T L).1, lookupWire (waveStepFlat T L).2⟩ := by
+  induction L generalizing T with
+  | nil => rfl
+  | cons p rest ih =>
+    rcases p with ⟨u, v⟩
+    unfold waveStep waveStepFlat
+    rw [fireRedex_eq_flat T u v, ih (fireRedexFlat T u v)]
+
+private theorem allStepsActive_eq_flat (T : List (NodeId × NodeStatus) × List (WireEnd × WireEnd))
+    (L : List (NodeId × NodeId)) :
+    church22AllStepsActive ⟨lookupStatus T.1, lookupWire T.2⟩ L = allStepsActiveFlat T L := by
+  induction L generalizing T with
+  | nil => rfl
+  | cons p rest ih =>
+    rcases p with ⟨u, v⟩
+    unfold church22AllStepsActive allStepsActiveFlat
+    dsimp only
+    rw [fireRedex_eq_flat T u v, ih (fireRedexFlat T u v)]
+
 private theorem church22_witness_cert :
     church22Schedule14.length = 14 ∧
     church22AllStepsActive church22InitNet church22Schedule14 = true ∧
     church22NormalFormTraceOk = true := by
-  decide
+  have hNf : waveStep church22InitNet church22Schedule14 =
+      ⟨lookupStatus (waveStepFlat (church22InitStatus, church22InitWireMap) church22Schedule14).1,
+       lookupWire (waveStepFlat (church22InitStatus, church22InitWireMap) church22Schedule14).2⟩ :=
+    waveStep_eq_flat (church22InitStatus, church22InitWireMap) church22Schedule14
+  have hAct : church22AllStepsActive church22InitNet church22Schedule14 =
+      allStepsActiveFlat (church22InitStatus, church22InitWireMap) church22Schedule14 :=
+    allStepsActive_eq_flat (church22InitStatus, church22InitWireMap) church22Schedule14
+  refine ⟨by decide, ?_, ?_⟩
+  · rw [hAct]; decide
+  · unfold church22NormalFormTraceOk
+    rw [hNf]
+    decide
 
 /-- **Headline Theorem 5 (`thm_rin_optimal_beta_duplication_and_lockfree_wave_equivalence`):**
     1. Exact labeled λ-calculus interaction combinator translation:
