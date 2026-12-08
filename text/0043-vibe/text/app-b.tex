@@ -2,11 +2,11 @@
 % Appendix B: Self-Contained Technical Reference Card
 % Target: ~4 pages
 % =============================================================================
-\chapter{Self-Contained Technical Reference Card}
-\chaptermark{Technical Reference Card}
+\chapter{Technical Reference}
+\chaptermark{Technical Reference}
 \label{app:reference-card}
 
-This appendix condenses the complete mathematical specification, foundational rulings, verified post-audit bounds, proved obstructions, open walls, and execution commands of Vibe Theory into one self-contained reference card~\cite{pollard2026repo}. Human researchers and automated reasoning tools can verify or audit every base definition directly from the formulas below without consulting earlier chapters.
+This appendix condenses the complete mathematical specification, foundational rulings, verified post-audit bounds, proved obstructions, and open walls of Vibe Theory into one self-contained reference card~\cite{pollard2026repo}. Human researchers and automated reasoning tools can verify or audit every base definition directly from the formulas below without consulting earlier chapters.
 
 \section{Geometric and Group Specification}
 \label{sec:app-b-geometry}
@@ -14,7 +14,7 @@ This appendix condenses the complete mathematical specification, foundational ru
 The spatial arena is the fixed, infinite four-dimensional paracompact hyperbolic honeycomb $\Hcomb$~\cite{coxeter1956,vibe_0021}. Identical regular self-dual 24-cell blocks $\{3,4,3\}$ (called \emph{docks}, never points) meet four around every triangular ridge, sending every vertex to the ideal boundary where its link forms the flat three-dimensional cubic horosphere $\Husk$ (the \emph{husk}). Among all regular integer symbols $\{p,q,r,s\} \in \mathbb{N}_{\ge 3}^4$, exact $\mathbb{Z}[\sqrt{5}]$ Coxeter minor classification ($D_5 = -32$) uniquely selects $\Hcomb$ as the sole finite-cell honeycomb with flat three-dimensional horospheres, and unfrustrated bipartite cell-crossing parity uniquely selects $p = 4$ among all finite-covolume $\{3,4,3,p\}$ families.
 
 \paragraph{Single-dock root geometry.}
-Each dock carries $24$ octahedral doorways (\emph{slots}) indexed by the integer $D_4$ root system $\Phi(D_4) = \{\text{permutations of } (\pm 1, \pm 1, 0, 0)\} \subset \mathbb{Z}^4$ ($\|\mathbf{r}\|^2 = 2$)~\cite{conway1999}. Relative to any fixed slot $\mathbf{r}$, inner products $\mathbf{r} \cdot \mathbf{r}' \in \{+2, +1, 0, -1, -2\}$ divide the $24$ slots into five angular shells of sizes $1 + 8 + 6 + 8 + 1$ ($0^\circ, 60^\circ, 90^\circ, 120^\circ, 180^\circ$). Antipodal pairs $(+\mathbf{r}, -\mathbf{r})$ form $12$ straight corridors (\emph{lines} $\Phi^+(D_4)$), while complementary coordinate-plane pairs partition the $24$ slots into $3$ disjoint orthogonal inscribed 16-cell \emph{banks}:
+Each dock carries $24$ octahedral doorways (\emph{slots}) indexed by the integer $D_4$ root system of squared norm $2$, consisting of all coordinate permutations of $(\pm 1, \pm 1, 0, 0)$~\cite{conway1999}. Relative to any fixed slot $\mathbf{r}$, inner products $\mathbf{r} \cdot \mathbf{r}' \in \{+2, +1, 0, -1, -2\}$ divide the $24$ slots into five angular shells of sizes $1 + 8 + 6 + 8 + 1$ ($0^\circ, 60^\circ, 90^\circ, 120^\circ, 180^\circ$). Antipodal pairs $(+\mathbf{r}, -\mathbf{r})$ form $12$ straight corridors (\emph{lines}), while complementary coordinate-plane pairs partition the $24$ slots into $3$ disjoint orthogonal inscribed 16-cell \emph{banks}:
 \begin{equation}
 \label{eq:app-b-banks}
 B_0 = \{01, 23\},
@@ -23,7 +23,7 @@ B_1 = \{02, 13\},
 \qquad
 B_2 = \{03, 12\}.
 \end{equation}
-Adjoining the Walsh--Hadamard reflection $H_4$ across $(-1,1,1,1)/2$ to the hypercubic Weyl group $W(B_4)$ (order $384$) generates the full dock symmetry group $\WFfour = \langle W(B_4), H_4 \rangle$ of order $1{,}152$ and its proper rotation subgroup $\WFfour^+$ of order $576$. Because $\Phi(D_4)$ forms a four-dimensional spherical $5$-design,
+Adjoining the Walsh--Hadamard reflection $H_4$ across $(-1,1,1,1)/2$ to the hypercubic Weyl group $W(B_4)$ (order $384$) generates the full dock symmetry group $\WFfour$ of order $1{,}152$ and its proper rotation subgroup $\WFfour^+$ of order $576$. Because the root set forms a four-dimensional spherical $5$-design,
 \begin{equation}
 \label{eq:app-b-isotropy}
 \sum_{\mathbf{r} \in \Phi(D_4)} r_a r_b r_c r_d
@@ -31,8 +31,19 @@ Adjoining the Walsh--Hadamard reflection $H_4$ across $(-1,1,1,1)/2$ to the hype
 \end{equation}
 every $\WFfour$-invariant quartic polynomial collapses to $\|k\|^4$, canceling leading $O(a^2)$ rotational distortion down to $O(a^4)$ with first anisotropic invariant $I_6(k)$ at degree six~\cite{vibe_0024}.
 
-\paragraph{Exact hyperboloid transport in $O^+(4,1; \mathbb{Z}[\sqrt{2}])$.}
-On the Minkowski hyperboloid paired by the doubled Coxeter Gram matrix $2B$ ($\det(2B) = -2$, leading minors $(2, 3, 2, 1)$), the base dock center $c_0 = (2, 4, 3\sqrt{2}, 2\sqrt{2}, 1)^\top$, ideal cusp $v = (0, 1, \sqrt{2}, \sqrt{2}, 1)^\top$, central inversion $Z = 2 c_0 e_4^\top - I_5$, facet reflections $F_a = I_5 - n_a((2B)n_a)^\top$, and geodesic facet transports $k_a = F_a Z \in O^+(4,1; \mathbb{Z}[\sqrt{2}])$ satisfy
+\paragraph{Exact hyperboloid transport.}
+On the Minkowski hyperboloid paired by the doubled Coxeter Gram matrix $2B$ (determinant $-2$, leading minors $2, 3, 2, 1$), the base dock center $c_0$, ideal cusp $v$, central inversion $Z$, facet reflections $F_a$, and geodesic facet transports $k_a \in O^+(4,1; \mathbb{Z}[\sqrt{2}])$ are given explicitly by
+\begin{align*}
+c_0 &= (2, 4, 3\sqrt{2}, 2\sqrt{2}, 1)^\top,
+&
+v &= (0, 1, \sqrt{2}, \sqrt{2}, 1)^\top, \\
+Z &= 2 c_0 e_4^\top - I_5,
+&
+F_a &= I_5 - n_a\bigl((2B)n_a\bigr)^\top,
+\qquad
+k_a = F_a Z.
+\end{align*}
+These integer-quadratic transport matrices satisfy exact algebraic identities with zero floating-point rounding at arbitrary depth:
 \begin{equation}
 \label{eq:app-b-transport}
 \det(k_a) = -1,
@@ -41,24 +52,33 @@ k_a k_{\mathrm{opp}(a)} = I_5,
 \qquad
 \bigl(k_a k_{\mathrm{opp}(b)}\bigr)^2 = I_5 \;\; (\mathbf{r}_a \cdot \mathbf{r}_b = 1),
 \qquad
-\cosh d_{\mathbb{H}^4}(k_a c_0, c_0) = 3,
+\cosh d_{\mathbb{H}^4}(k_a c_0, c_0) = 3.
 \end{equation}
-with zero floating-point rounding at arbitrary depth.
 
 \paragraph{Exponential shell expansion and horosphere scaling.}
-The dual $1$-skeleton of $\Hcomb$ is the $24$-regular Cayley graph of the right-angled Coxeter group $W(\Gamma_{24})$ ($96$ commuting pairs, clique $f$-vector $(1, 24, 96, 96, 0)$, zero $4$-cliques)~\cite{steinberg1968,davis2008racg}. Cartier--Foata transfer yields the exact rational generating function, Steinberg recurrence, and growth constants:
+The dual $1$-skeleton of $\Hcomb$ is the $24$-regular Cayley graph of the right-angled Coxeter group $W(\Gamma_{24})$ ($96$ commuting pairs, clique $f$-vector $(1, 24, 96, 96, 0)$, zero $4$-cliques)~\cite{steinberg1968,davis2008racg}. Cartier--Foata transfer yields the exact rational generating function and Steinberg recurrence:
 \begin{equation}
 \label{eq:app-b-growth}
 W_{\Gamma_{24}}(t) = \frac{(1 + t)^3}{1 - 21t + 51t^2 - 23t^3},
 \qquad
 N_{D+4} = 21 N_{D+3} - 51 N_{D+2} + 23 N_{D+1}.
 \end{equation}
-Exact spherical shell counts $|\partial B_r|$ ($r = 0, \dots, 4$) are $1, 24, 456, 8{,}376, 153{,}192$, while outward cusp shells behind one husk dock count $N_D = 1, 18, 330, 6{,}034, 110{,}298 \ge 18^D$. The Perron growth rate is $\lambda_{3434} \in (18.2787, 18.2788)$, every ball obeys the uniform non-amenable boundary floor $|\partial B_R| / |B_R| > 17/18$ with edge Cheeger constant $12.55 < h_{\mathrm{edge}} \le 18$, and stepping one radial shell stretches horospheric lengths on $\Husk$ by the exact factor $\lambda_{\mathrm{horo}} = 3 + 2\sqrt{2} \approx 5.828427$ ($\eta_0 = \ln \lambda_{\mathrm{horo}} \approx 1.762747$).
+Exact spherical shell counts for radii $0$ through $4$ are $1, 24, 456, 8{,}376$, and $153{,}192$, while outward cusp shells behind one husk dock count $1, 18, 330, 6{,}034$, and $110{,}298$ (strictly at least $18^D$). The growth, Cheeger, and horospheric scaling constants are
+\[
+\lambda_{3434} \in (18.2787, 18.2788),
+\qquad
+\frac{|\partial B_R|}{|B_R|} > \frac{17}{18},
+\qquad
+12.55 < h_{\mathrm{edge}} \le 18,
+\qquad
+\lambda_{\mathrm{horo}} = 3 + 2\sqrt{2} \approx 5.828427,
+\]
+with logarithmic radial step $\eta_0 = \ln \lambda_{\mathrm{horo}} \approx 1.762747$.
 
 \section{Cyclotomic Arithmetic and Eight-Layer Beat}
 \label{sec:app-b-beat}
 
-Every bare-automaton amplitude lives in the \emph{localized cyclotomic ring} $\Zring = \mathbb{Z}[x]/(x^6 + x^3 + 1)[1/6]$ (strictly a localization at $6 = 2 \cdot 3$, never algebraic integers), represented uniquely by six arbitrary-precision integers $(a_0, \dots, a_5)$ over one positive denominator $2^a 3^b$ with zero floating-point drift, zero $\pi$, zero $e$, and zero pseudo-random numbers~\cite{vibe_0018,pollard2026repo}. Its roots and conjugation obey
+Every bare-automaton amplitude lives in the localized cyclotomic ring $\Zring$, constructed by adjoining $1/6$ to $\mathbb{Z}[x]/(x^6 + x^3 + 1)$. Each element is represented uniquely by six arbitrary-precision integers over one positive denominator $2^a 3^b$ with zero floating-point drift, zero $\pi$, zero $e$, and zero pseudo-random numbers~\cite{vibe_0018,pollard2026repo}. Its roots and conjugation obey
 \begin{equation}
 \label{eq:app-b-ring}
 \zeta_9^6 + \zeta_9^3 + 1 = 0,
@@ -71,14 +91,18 @@ Every bare-automaton amplitude lives in the \emph{localized cyclotomic ring} $\Z
 \qquad
 \overline{\zeta_9^k} = \zeta_9^{-k}.
 \end{equation}
-Because the rational prime $2$ stays completely inert in $\mathbb{Z}[\zeta_9]$ ($\operatorname{ord}_9(2) = 6$), no element $\alpha \in \mathbb{Q}(\zeta_9)$ obeys $|\alpha|^2 = 1/2$, ruling out binary Hadamard half-weights natively. By contrast, prime $3$ ramifies totally as $(3) = (1 - \zeta_9)^6$, yielding $|(\omega - \omega^2)/3|^2 = 1/3 \in \Zring$ and closing the $648$-element qutrit Clifford group $\Sigma(648) \subset SU(3)$.
+Because the rational prime $2$ stays completely inert in $\mathbb{Z}[\zeta_9]$, no element of $\mathbb{Q}(\zeta_9)$ has squared modulus $1/2$, ruling out binary Hadamard half-weights natively. By contrast, prime $3$ ramifies totally as $(3) = (1 - \zeta_9)^6$, giving $|(\omega - \omega^2)/3|^2 = 1/3$ inside $\Zring$ and closing the $648$-element qutrit Clifford group $\Sigma(648) \subset SU(3)$.
 
-Each slot holds a signed ternary tone $\tau \in \{-1, 0, +1\}$ paired when occupied ($\tau = \pm 1$) with a conserved local role tag ($2$ roles in minimal base Fock space, embedded isometrically via $\mathrm{embed}_{2 \to 9}$ into the full $9$-role scattering register $\mathbb{Z}_3^2$). The empty map is the neutral quiescent fixed point $|V_1\rangle$ ($U|V_1\rangle = |V_1\rangle$). Signed electric charge $Q = N_+ - N_-$ and unsigned activity $N_{\mathrm{occ}} = N_+ + N_-$ separate the quiescent state $0_D = \{|V_1\rangle\}$ strictly from the charge-neutral sector $0_V = \{Q = 0\}$ ($0_D \subsetneq 0_V$).
+Each slot holds a signed ternary tone $\tau \in \{-1, 0, +1\}$ paired when occupied with a conserved local role tag ($2$ roles in the minimal base Fock space, embedded isometrically into the full $9$-role scattering register $\mathbb{Z}_3^2$). The empty configuration is the neutral quiescent fixed point $|V_1\rangle$ obeying $U|V_1\rangle = |V_1\rangle$. Signed electric charge $Q = N_+ - N_-$ and unsigned activity $N_{\mathrm{occ}} = N_+ + N_-$ separate the quiescent singleton $0_D = \{|V_1\rangle\}$ strictly from the charge-neutral sector $0_V = \{Q = 0\}$.
 
 \paragraph{Six generating unitary gates.}
 Six exact $\Zring$-unitary operators assemble one global beat~\cite{schumacher2004,arrighi2019,farrelly2020,vibe_0018}:
 \begin{enumerate}
-\item \textbf{Scale-4 chiral phase $\Phi_{\mathrm{odd}}$:} On docks with occupation $k \ge 4$, sums chiral orbit signs $\epsilon_{\mathrm{ch}}(q) \in \{-1, 0, +1\}$ under $\WFfour \times \mathbb{Z}_2^{\mathcal{C}}$ across unordered $4$-tuples of slot-tone pairs, acting diagonally by $\Phi_{\mathrm{odd}}|c\rangle = \zeta_6^{\sum_d \sigma(d)\chi_{\mathrm{odd}}(d)}|c\rangle$ ($\sigma(d) = \det(\mathrm{frame}(d))$, vanishing identically for $k \le 3$).
+\item \textbf{Scale-4 chiral phase $\Phi_{\mathrm{odd}}$:} On docks with occupation $k \ge 4$, sums chiral orbit signs under $\WFfour \times \mathbb{Z}_2^{\mathcal{C}}$ across unordered $4$-tuples of slot-tone pairs, acting diagonally by
+\[
+\Phi_{\mathrm{odd}}|c\rangle \;=\; \zeta_6^{\sum_d \sigma(d)\chi_{\mathrm{odd}}(d)}|c\rangle,
+\]
+where $\sigma(d) = \det(\mathrm{frame}(d))$, vanishing identically for $k \le 3$.
 \item \textbf{Deterministic antipodal half-coin $C_{1/2}$:} On singly occupied lines, splits antipodal slots via
 \begin{equation}
 \label{eq:app-b-coin}
@@ -87,8 +111,12 @@ C_{1/2} = \frac{1}{2}\begin{pmatrix} 2 + \omega & -\omega \\ -\omega & 2 + \omeg
 C = C_{1/2}^2 = \frac{1}{2}\begin{pmatrix} 1 + \omega & 1 - \omega \\ 1 - \omega & 1 + \omega \end{pmatrix},
 \end{equation}
 giving keep/flip weights $(3/4, 1/4)$ for $C_{1/2}$ and $(1/4, 3/4)$ for $C$, while applying $\det C_{1/2} = \zeta_6$ on doubly occupied lines.
-\item \textbf{Opposite-sign bounce $K$:} On every opposite-tone full line ($\tau_a \neq \tau_b$), swaps antipodal slots carrying roles and multiplies by $(-1)^{m_{\mathrm{opp}}}$ ($K^\dagger = K$, $K^2 = I$).
-\item \textbf{Isotropic 12-line pair mixer $M_{\mathrm{pair}}(\zeta_{18})$:} On docks holding solely one identical-tone, identical-role full-line pair, scatters across all $12$ lines by $M_{\mathrm{pair}}(\zeta_{18}) = I_{12} + \frac{\zeta_{18} - 1}{12} J_{12}$ (identity on all other dock occupations).
+\item \textbf{Opposite-sign bounce $K$:} On every opposite-tone full line ($\tau_a \neq \tau_b$), swaps antipodal slots carrying roles and multiplies by $(-1)^{m_{\mathrm{opp}}}$, obeying $K^\dagger = K$ and $K^2 = I$.
+\item \textbf{Isotropic 12-line pair mixer $M_{\mathrm{pair}}(\zeta_{18})$:} On docks holding solely one identical-tone, identical-role full-line pair, scatters across all $12$ lines by
+\[
+M_{\mathrm{pair}}(\zeta_{18}) \;=\; I_{12} + \frac{\zeta_{18} - 1}{12}\, J_{12},
+\]
+acting as the identity on all other dock occupations.
 \item \textbf{Like-sign role meeting $M_{\mathrm{meet}}$:} On like-sign full lines ($\tau_a = \tau_b$), imparts phase $\omega$ on equal-role pairs and mixes distinct-role pairs by
 \begin{equation}
 \label{eq:app-b-mmeet}
@@ -96,7 +124,14 @@ M_{\mathrm{meet}}^{\mathrm{diff}} = \frac{1}{2}\begin{pmatrix} 1 + \omega & \ome
 \qquad
 \bigl(M_{\mathrm{meet}}^{\mathrm{diff}}\bigr)^3 = +I_2.
 \end{equation}
-\item \textbf{Exact hyperbolic stream $S$:} Bijectively shifts each occupied slot across its shared octahedral facet without rotating its index: $S(d, s) = (\mathrm{step}(d, s), s)$ via $\mathrm{frame}(\mathrm{step}(d, s)) = \mathrm{frame}(d)\,k_s$, with inverse $S^{-1}(d, s) = (\mathrm{step}(d, \mathrm{opp}(s)), s)$ and involution $S R S = R$.
+\item \textbf{Exact hyperbolic stream $S$:} Bijectively shifts each occupied slot across its shared octahedral facet without rotating its index:
+\[
+S(d, s) = \bigl(\mathrm{step}(d, s),\, s\bigr),
+\qquad
+\mathrm{frame}\bigl(\mathrm{step}(d, s)\bigr) = \mathrm{frame}(d)\,k_s,
+\qquad
+S R S = R.
+\]
 \end{enumerate}
 
 \paragraph{Palindromic composition and exact symmetries.}
@@ -105,7 +140,19 @@ Reading from inner layer to outer stream, one reversible beat is
 \label{eq:app-b-beat}
 U = S \circ \Phi_{\mathrm{odd}} \circ C_{1/2} \circ M_{\mathrm{meet}} \circ M_{\mathrm{pair}}(\zeta_{18}) \circ K \circ C_{1/2} \circ \Phi_{\mathrm{odd}}.
 \end{equation}
-The three Scale-2 gates commute pairwise ($[K, M_{\mathrm{pair}}] = [K, M_{\mathrm{meet}}] = [M_{\mathrm{pair}}, M_{\mathrm{meet}}] = 0$). With antiunitary motion reversal $\mathcal{T} = \mathcal{K}_{\mathrm{conj}} \circ S \circ R$ ($\mathcal{T}^2 = I$), the beat obeys exact all-time unitarity $(U^\dagger)^t U^t = I$, memoryless reversal $\mathcal{T} U \mathcal{T} = U^{-1}$, exact $\mathcal{CP}\, U\, (\mathcal{CP})^{-1} = U$, exact $(\mathcal{CPT})\, U\, (\mathcal{CPT})^{-1} = U^{-1}$, full order-$576$ proper-rotation covariance $g U g^{-1} = U$ ($g \in \WFfour^+$), conservation of $Q$, $N_{\mathrm{occ}}$, and all $18$ per-$(\text{tone}, \text{role})$ species counts, and sharp individual $\mathcal{C}$ and $\mathcal{P}$ breaking at $k^* = 4$.
+The three Scale-2 gates ($K$, $M_{\mathrm{pair}}$, and $M_{\mathrm{meet}}$) commute pairwise. With antiunitary motion reversal $\mathcal{T} = \mathcal{K}_{\mathrm{conj}} \circ S \circ R$ ($\mathcal{T}^2 = I$), the beat satisfies exact all-time unitarity, memoryless time reversal, discrete symmetry locks, and full order-$576$ proper-rotation covariance:
+\[
+(U^\dagger)^t U^t = I,
+\qquad
+\mathcal{T} U \mathcal{T} = U^{-1},
+\qquad
+\mathcal{CP}\, U\, (\mathcal{CP})^{-1} = U,
+\qquad
+(\mathcal{CPT})\, U\, (\mathcal{CPT})^{-1} = U^{-1},
+\qquad
+g U g^{-1} = U \;\; (g \in \WFfour^+).
+\]
+Every beat also conserves electric charge $Q$, total occupation $N_{\mathrm{occ}}$, and all $18$ per-$(\text{tone}, \text{role})$ species counts, while breaking individual $\mathcal{C}$ and $\mathcal{P}$ sharply at occupation threshold $k^* = 4$.
 
 \section{Foundational Rulings and Scope Boundaries}
 \label{sec:app-b-rulings}
@@ -189,37 +236,20 @@ Subgroup freezing and Yukawas & Finite subgroups freeze ($\beta_f = O(1/\Delta_G
 Six open walls separate the certified results above from a complete derivation of continuum physics and persistent self-organization:
 \begin{enumerate}
 \item \textbf{Continuum Yang--Mills mass gap:} Closing the non-perturbative crossover windows $SU(2)\; [0.325, 18.5625]$ and $SU(3)\; [0.607, 49.500]$ unconditionally as $a \to 0^+$~\cite{jaffe2000ym,vibe_0039}.
-\item \textbf{Quenched foliation-free Lorentz protection:} Replacing fixed-clock $O_h \times \mathbb{Z}_t$ stepping with a single quenched microscopic rule maintaining $< 6.25 \times 10^{-13}$ frame balance without fine-tuning~\cite{vibe_0036,vibe_0037}.
+\item \textbf{Quenched foliation-free Lorentz protection:} Replacing fixed-clock $O_h \times \mathbb{Z}_t$ stepping with a single quenched microscopic rule maintaining $< 8.33 \times 10^{-13}$ frame balance against the strict $10^{-15}$ ceiling ($< 9.08 \times 10^{-12}$ against the Crab synchrotron ceiling) without fine-tuning~\cite{vibe_0036,vibe_0037}.
 \item \textbf{Dynamical gauge links and chiral gauge theory:} Resolving the link-bearing architectural fork beyond zero-link bare $U$ and constructing unquenched infinite-volume $3+1\mathrm{D}$ chiral lattice gauge theory~\cite{vibe_0039}.
 \item \textbf{Nonlinear 4D quantum gravity and evaporation:} Completing curved-overlap gravity and multi-hinge $\mathrm{SL}(2,\mathbb{C})$ EPRL spin foams to continuum UV quantum gravity, resolving generic non-equilibrium $81.67\%$ nonlocal modular weights, and deriving dynamical black-hole evaporation beyond toy Page/Petz registers~\cite{junge2018,vibe_0035,vibe_0041}.
 \item \textbf{Zero-input Standard Model and cosmological moduli:} Deriving $\alpha$, $v = 246.22\,\mathrm{GeV}$, $m_H = 125.13\,\mathrm{GeV}$, Yukawa/neutrino moduli, and the unimodular integration constant $\Lambda_{\mathrm{int}} \sim 10^{-122} M_{\mathrm{Pl}}^2$ from bare geometry.
 \item \textbf{Kept-self dynamics and asymptotic compact qLDPC:} Realizing persistent self-maintenance, active building, and sustained $\mathcal{C}$-odd valence on unmodified bare $U$, alongside proving infinite compact 4D hyperbolic qLDPC distance scaling $d = \Theta(n^\alpha)$ with simultaneous dual-LDPC meta-checks~\cite{vibe_0030,vibe_0038}.
 \end{enumerate}
 
-\section{Reproduction Commands}
+\section{Reproducibility Protocol}
 \label{sec:app-b-commands}
 
-Every claim in this monograph is reproducible locally from the companion repository~\cite{pollard2026repo} or inside its self-contained \code{ubuntu:24.04} container image pre-baking Node.js~24, \code{pnpm}, Rust stable, Lean~4.35.0, and cached Mathlib4 \code{.olean} files~\cite{demoura2021lean4}:
-
-\begin{lstlisting}[style=vibecode,caption={Exact verification and containerized reproduction commands for \code{@cluesurf/vibe}.},label={lst:app-b-repro}]
-# 1. Zero-import pure-BigInt bare beat verifier (< 0.2 s)
-npx tsx test/universe.ts
-
-# 2. Full strict verification suites, in-memory mutants, and Lean 4.35.0 audit
-pnpm test
-pnpm run check:verify
-pnpm run check:lean
-pnpm run check:dag
-pnpm run check:paper-dag
-pnpm run check:lean-mutants
-
-# 3. Direct pipeline runner and self-contained Docker reproduction
-task/reproduce.sh --mode=quick
-task/reproduce.sh --mode=lean
-task/reproduce.sh --mode=verify
-task/reproduce.sh --mode=rust
-task/reproduce.sh --mode=full
-
-docker build -t vibe-reproduce .
-docker run --rm vibe-reproduce --mode=quick
-\end{lstlisting}
+Every mathematical proof, numerical bound, negative control, and benchmark reported in this monograph can be reproduced from the open companion repository (\url{https://github.com/cluesurf/vibe}) or its companion portal (\url{https://clue.surf/vibe})~\cite{pollard2026repo}. Rather than hardcoding mutable script paths that may shift across future software releases, the archive maintains four permanent verification tiers documented in its top-level build guide:
+\begin{enumerate}
+\item \textbf{Standalone exact beat kernel:} A zero-import arbitrary-precision integer implementation of the eight-layer cyclotomic beat~\eqref{eq:app-b-beat} that checks exact unitarity, $\mathcal{T}$ reversal, $\mathcal{CP}/\mathcal{CPT}$ symmetry, and $k^* = 4$ chirality in under a fifth of a second.
+\item \textbf{Deterministic verification and mutation suites:} Automated TypeScript and Rust verification suites covering every quantitative bound, negative control, and in-memory falsification mutant across Parts~I through~XII.
+\item \textbf{Machine-checked Lean~4.35.0 kernel and dependency audits:} Full Lean compilation against Mathlib4~\cite{demoura2021lean4}, acyclic epistemic layer auditing, cryptographic comparator hashing of kernel definitions and public theorem signatures, and live proof-level mutation checks.
+\item \textbf{Containerized offline reproduction:} A self-contained Linux container specification bundling the exact Node.js, Rust, and Lean~4.35.0 toolchains with cached Mathlib4 artifacts so every tier can be re-executed identically years after publication.
+\end{enumerate}

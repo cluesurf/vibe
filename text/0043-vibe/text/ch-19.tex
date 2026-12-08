@@ -2,13 +2,13 @@
 % Chapter 19: Subgroup Freezing
 % Target: ~6 pages
 % =============================================================================
-\chapter{Subgroup Freezing}
-\chaptermark{Subgroup Freezing}
+\chapter{Subgroup Freezing and Links}
+\chaptermark{Subgroup Freezing and Links}
 \label{ch:subgroup-em}
 
-Chapter~18 established four-dimensional $D_4$ reflection positivity, strong-coupling mass gaps, and weak-coupling Balaban coercivity using continuous $SU(2)$ and $SU(3)$ link matrices. Yet the bare automaton of Chapter~\ref{ch:ring-and-beat} evolves strictly inside the localized cyclotomic ring $\Zring$, while Chapter~\ref{ch:obstructions-and-links} proved that zero-link bare evolution traps lone excitations by $\mathbb{Z}_2^{216}$ line-parity conservation. Upgrading links into gauge registers raises a decisive question: can a finite gauge subgroup inside $\Zring$ sustain continuum Yang--Mills scaling, or does discreteness freeze the gauge field solid first?
+Chapter~\ref{ch:ym-mass-gap} established four-dimensional $D_4$ reflection positivity, strong-coupling mass gaps, and weak-coupling Balaban coercivity using continuous $SU(2)$ and $SU(3)$ link matrices. Yet the bare automaton of Chapter~\ref{ch:ring-and-beat} evolves strictly inside the localized cyclotomic ring $\Zring$, while Chapter~\ref{ch:obstructions-and-links} proved that zero-link bare evolution traps lone excitations by $\mathbb{Z}_2^{216}$ line-parity conservation. Upgrading links into gauge registers raises a decisive question: can a finite gauge subgroup inside $\Zring$ sustain continuum Yang--Mills scaling, or does discreteness freeze the gauge field solid first?
 
-Every finite crystal-like subgroup of $SU(2)$ or $SU(3)$ hits a universal Peierls freezing wall set by its minimal trace gap~\cite{rebbi1980,bhanot1981,vibe_0037,pollard2026repo}. Escaping that wall drives dense Lubotzky--Phillips--Sarnak (LPS) quaternion generators~\cite{lubotzky1986,lubotzky1988}, finite-dimensional quantum-link rishon models~\cite{brower1999} with basis-invariant sign obstructions, and a complete five-sector closure of Abelian electromagnetism from octahedral $GF(3)$ exterior calculus to quantized Hall plateaus~\cite{vibe_0018,vibe_0019,pollard2026repo}.
+Every finite crystal-like subgroup of $SU(2)$ or $SU(3)$ hits a universal Peierls freezing wall set by its minimal trace gap~\cite{rebbi1980,bhanot1981,vibe_0037,pollard2026repo}. Escaping that wall drives dense Lubotzky--Phillips--Sarnak (LPS) quaternion generators~\cite{lubotzky1986,lubotzky1988}, finite-dimensional quantum-link models built from fermionic sub-particles (\emph{rishons})~\cite{brower1999} with basis-invariant sign obstructions, and a complete five-sector closure of Abelian electromagnetism from octahedral $GF(3)$ exterior calculus to quantized Hall plateaus~\cite{vibe_0018,vibe_0019,pollard2026repo}.
 
 \intuitionbox{Why a Coarse Finite Gauge Dial Snaps Flat}{Continuous gauge matrices can tilt by an arbitrarily small angle away from the identity, letting low-energy gluons and photons ripple smoothly at weak coupling. A finite subgroup acts like a notched dial with minimum click size $\Delta_G > 0$. Once the inverse coupling $\beta$ exceeds roughly $1/\Delta_G$, fluctuations can no longer climb one notch, so every plaquette locks onto the identity before continuum scaling begins.}
 
@@ -129,12 +129,14 @@ driving exponential equidistribution $(2\sqrt{p}/(p+1))^n \to 0$ on $SU(2)$ vers
       \node[left=1pt, font=\tiny, text=twZinc] at (0.66, \y) {\lbl};
     }
 
-    % Shaded Peierls band beta_f * Delta_G in [0.77, 1.27]
+    % Shaded Peierls band beta_f * Delta_G in [0.77, 1.27]:
+    % Upper edge y = 0.25 + 0.72 * (1.27 / Delta_G) capped at y=3.85 (Delta_G=0.254 -> x=2.27)
+    % Lower edge y = 0.25 + 0.72 * (0.77 / Delta_G) capped at y=3.85 (Delta_G=0.154 -> x=1.67)
     \fill[twZincTint, opacity=0.85]
-      (1.89, 3.85) -- (2.25, 3.04) -- (2.85, 2.23) -- (3.75, 1.69) -- (5.25, 1.21) -- (6.75, 1.01) --
+      (2.27, 3.85) -- (2.85, 2.86) -- (3.75, 2.08) -- (5.25, 1.47) -- (6.75, 1.16) --
       (6.75, 0.80) -- (5.25, 0.99) -- (3.75, 1.36) -- (2.85, 1.83) -- (2.25, 2.47) -- (1.67, 3.85) -- cycle;
     \draw[twZincRule, densely dashed, line width=0.55pt]
-      plot[smooth] coordinates {(1.92, 3.85) (2.25, 3.13) (2.85, 2.31) (3.75, 1.69) (5.25, 1.21) (6.75, 0.97)};
+      plot[smooth] coordinates {(1.95, 3.85) (2.25, 3.13) (2.85, 2.31) (3.75, 1.69) (5.25, 1.21) (6.75, 0.97)};
     \node[font=\tiny, text=twZinc, align=center] at (5.55, 2.55) {Peierls law\\$\beta_f \Delta_G \in [0.77, 1.27]$};
 
     % Z[zeta_9][1/6] points (twViolet filled circles)
@@ -170,12 +172,12 @@ driving exponential equidistribution $(2\sqrt{p}/(p+1))^n \to 0$ on $SU(2)$ vers
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.30, -0.55) rectangle (7.40, 4.42);
 
     % Octahedron vertices
-    \coordinate (T) at (3.55, 3.72);
-    \coordinate (B) at (3.55, 0.42);
-    \coordinate (L) at (1.40, 2.07);
-    \coordinate (R) at (5.70, 2.07);
-    \coordinate (F) at (2.85, 1.56);
-    \coordinate (K) at (4.25, 2.58);
+    \coordinate (T) at (3.55, 3.74);
+    \coordinate (B) at (3.55, 0.60);
+    \coordinate (L) at (1.40, 2.17);
+    \coordinate (R) at (5.70, 2.17);
+    \coordinate (F) at (2.85, 1.66);
+    \coordinate (K) at (4.25, 2.68);
 
     % Highlight two flux-carrying front faces adjacent to edge T-F (A_0 = 1)
     \fill[twVioletTint, opacity=0.9] (T) -- (L) -- (F) -- cycle;
@@ -223,7 +225,7 @@ evaluating to $1, 5, 14, 30, 55$ for $j_{\max} = 0, 1/2, 1, 3/2, 2$, with Clebsc
 \section{Quantum Links}
 \label{sec:ch19-qlm}
 
-Quantum-link models and D-theory pursue a third route: they keep exact continuous $SU(2)$ or $SU(3)$ gauge invariance on a finite-dimensional link Hilbert space by realizing link operators as bilinears of fermionic rishons and recovering continuum gauge fields through dimensional reduction from an extra fifth slab~\cite{brower1999}. On four-dimensional $D_4$ and square-plaquette lattices, exact diagonalization and formal verification reveal both exact continuous gauge symmetry and a sharp basis-invariant quantum Monte Carlo sign obstruction~\cite{pollard2026repo}.
+Quantum-link models and D-theory (which recovers continuous four-dimensional gauge fields via dimensional reduction from an extra fifth slab) pursue a third route: they preserve exact continuous $SU(2)$ or $SU(3)$ gauge invariance on a finite-dimensional link Hilbert space by realizing link operators as bilinears of fermionic constituent sub-particles (\emph{rishons})~\cite{brower1999}. On four-dimensional $D_4$ and square-plaquette lattices, exact diagonalization and formal verification reveal both exact continuous gauge symmetry and a sharp basis-invariant quantum Monte Carlo sign obstruction~\cite{pollard2026repo}.
 
 In the $SO(5)$ spinor quantum-link realization of $SU(2)$, each link carries a four-dimensional spinor space with exact left and right $su(2)$ generators satisfying $[G_v^a, P_{\square}] = 0$ on every $256$-dimensional four-edge square plaquette. Placing one spin-$1/2$ rishon per link enforces an exact even-link parity selection rule: an all-singlet physical state exists only when the total edge count $|E|$ is even, forcing zero singlets on the $7$-link two-square ladder. For $SU(3)$, the minimal $SU(6)$ three-rishon link space $\Lambda^3(\mathbb{C}^6)$ has dimension $20 = 1 + 9 + 9 + 1$, satisfies exact Gell--Mann commutation and $[L^a, R^b] = 0$, yields a $10$-dimensional singlet sector on a single $D_4$ triangle (ground gap $8.0$), and guarantees gauge invariance of both parallel-transported mesons $\psi_u^\dagger U_{uv} \psi_v$ and antisymmetric three-quark baryons $\varepsilon_{abc} q^a q^b q^c$.
 
@@ -309,6 +311,6 @@ Quantum Hall & 2D $\Husk$ Brillouin torus and slab & Exact FHS $C \in \mathbb{Z}
 \end{tabularx}
 \end{table}
 
-\scopecard{Verification Anchor and Unification Boundary}{The subgroup freezing hierarchy, dense LPS generators, Peter--Weyl saturation ceiling, quantum-link sign obstructions, dynamical fermion-gauge binding, octahedral exterior calculus, and Brillouin-torus Hall quantization are formalized across \code{Vibe.\allowbreak QuenchedLorentz\allowbreak AndMicroscopicSelf3434}, \code{Vibe.\allowbreak HyperbolicDenseGauge\allowbreak AndDualPeterWeyl}, \code{Vibe.\allowbreak SO5QuantumLinkSign\allowbreak And5DCoulomb}, \code{Vibe.\allowbreak DynamicalQEC\allowbreak AndGaugeClosure}, \code{Vibe.\allowbreak DynamicalGauge\allowbreak 3D4DSU3}, \code{Vibe.\allowbreak DynamicalFermion\allowbreak GaugeBinding}, \code{Vibe.\allowbreak StandardModel\allowbreak Precision}, and \code{Vibe.\allowbreak MagneticChernHall\allowbreak AndHuskLandau3434}. Unifying continuous $SU(3) \times SU(2) \times U(1)$ gauge bosons with matter ripples inside one unmodified bare rule, proving an unconditional five-dimensional non-Abelian Coulomb phase, and proving the continuum four-dimensional Yang--Mills mass gap remain open.}
+\scopecard{Verification Anchor and Unification Boundary}{The subgroup freezing hierarchy, dense LPS generators, Peter--Weyl saturation ceiling, quantum-link sign obstructions, dynamical fermion-gauge binding, octahedral exterior calculus, and Brillouin-torus Hall quantization are all machine-checked in Lean~4.35.0 and paired with deterministic verification suites in the companion archive~\cite{vibe_0037,pollard2026repo}. Unifying continuous $SU(3) \times SU(2) \times U(1)$ gauge bosons with matter ripples inside one unmodified bare rule, proving an unconditional five-dimensional non-Abelian Coulomb phase, and proving the continuum four-dimensional Yang--Mills mass gap remain open.}
 
 With four-dimensional lattice reflection positivity, mass gaps, subgroup freezing, quantum-link obstructions, and discrete electromagnetism mapped out, Part~VII turns next to the broader algebraic scaffolding of relativistic field theory itself. Chapter~\ref{ch:formalized-qft} compiles scattering positivity, non-Abelian ghost cohomology, trace anomalies, local operator nets, and gravitational double copy inside one machine-checked kernel to expose exactly which algebraic hypotheses drive each law.

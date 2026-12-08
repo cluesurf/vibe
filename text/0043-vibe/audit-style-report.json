@@ -18,22 +18,22 @@
       "file": "00-frontmatter.tex",
       "line": 136,
       "kind": "chapter",
-      "title": "Master Glossary and Symbol Reserve",
-      "len": 34
+      "title": "Glossary and Symbols",
+      "len": 20
     },
     {
       "file": "app-a.tex",
       "line": 5,
       "kind": "chapter",
-      "title": "Companion Corpus and Experimental Index",
-      "len": 39
+      "title": "Companion Index",
+      "len": 15
     },
     {
       "file": "app-b.tex",
       "line": 5,
       "kind": "chapter",
-      "title": "Self-Contained Technical Reference Card",
-      "len": 39
+      "title": "Technical Reference",
+      "len": 19
     },
     {
       "file": "ch-01.tex",
@@ -311,91 +311,23 @@
   ],
   "codePaths": [
     {
-      "file": "00-frontmatter.tex",
-      "count": 4,
-      "lines": [
-        {
-          "line": 56,
-          "hits": [
-            "test/universe.ts",
-            "code/kernel/",
-            "task/reproduce.sh"
-          ]
-        },
-        {
-          "line": 130,
-          "hits": [
-            "test/universe.ts"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "app-a.tex",
-      "count": 2,
-      "lines": [
-        {
-          "line": 91,
-          "hits": [
-            "dag.json",
-            "comparator.json"
-          ]
-        }
-      ]
-    },
-    {
-      "file": "app-b.tex",
-      "count": 6,
-      "lines": [
-        {
-          "line": 206,
-          "hits": [
-            "test/universe.ts"
-          ]
-        },
-        {
-          "line": 217,
-          "hits": [
-            "task/reproduce.sh"
-          ]
-        },
-        {
-          "line": 218,
-          "hits": [
-            "task/reproduce.sh"
-          ]
-        },
-        {
-          "line": 219,
-          "hits": [
-            "task/reproduce.sh"
-          ]
-        },
-        {
-          "line": 220,
-          "hits": [
-            "task/reproduce.sh"
-          ]
-        },
-        {
-          "line": 221,
-          "hits": [
-            "task/reproduce.sh"
-          ]
-        }
-      ]
-    },
-    {
       "file": "ch-02.tex",
-      "count": 4,
+      "count": 11,
       "lines": [
         {
           "line": 245,
           "hits": [
+            "Vibe.\\allowbreak Experiential\\allowbreak",
+            "Vibe.\\allowbreak Free\\allowbreak",
+            "test/\\allowbreak",
             "universe.ts",
+            "code/\\allowbreak",
             "beat.ts",
+            "code/\\allowbreak",
             "field.ts",
-            "phenomenal.ts"
+            "test/\\allowbreak",
+            "phenomenal.ts",
+            "code/\\allowbreak"
           ]
         }
       ]
@@ -555,8 +487,8 @@
         {
           "line": 255,
           "hits": [
-            "Vibe.HyperbolicBoundStates",
-            "Vibe.SpectralHomology"
+            "Vibe.HyperbolicBoundStates\\allowbreak",
+            "Vibe.SpectralHomology\\allowbreak"
           ]
         }
       ]
@@ -790,12 +722,13 @@
     },
     {
       "file": "ch-12.tex",
-      "count": 5,
+      "count": 8,
       "lines": [
         {
           "line": 56,
           "hits": [
-            "Vibe.Chirality"
+            "Vibe.Chirality",
+            "Vibe.\\allowbreak FullSymmetry\\"
           ]
         },
         {
@@ -817,6 +750,18 @@
           ]
         },
         {
+          "line": 271,
+          "hits": [
+            "Vibe.\\allowbreak HyperbolicData\\"
+          ]
+        },
+        {
+          "line": 274,
+          "hits": [
+            "Vibe.\\allowbreak ReversibleFluidic\\"
+          ]
+        },
+        {
           "line": 293,
           "hits": [
             "code/compute/hyperbolic-runtime.ts"
@@ -826,8 +771,20 @@
     },
     {
       "file": "ch-13.tex",
-      "count": 1,
+      "count": 3,
       "lines": [
+        {
+          "line": 28,
+          "hits": [
+            "Vibe.\\allowbreak Cyclotomic\\allowbreak"
+          ]
+        },
+        {
+          "line": 54,
+          "hits": [
+            "Vibe.\\allowbreak ExactSU3\\allowbreak"
+          ]
+        },
         {
           "line": 190,
           "hits": [
@@ -838,7 +795,7 @@
     },
     {
       "file": "ch-14.tex",
-      "count": 12,
+      "count": 15,
       "lines": [
         {
           "line": 38,
@@ -863,6 +820,14 @@
           "line": 182,
           "hits": [
             "Vibe.CompactHyperbolic4DQLDPC"
+          ]
+        },
+        {
+          "line": 193,
+          "hits": [
+            "Vibe.\\allowbreak CompactHyperbolic\\allowbreak",
+            "Vibe.\\allowbreak CompactHyperbolic\\allowbreak",
+            "Vibe.\\allowbreak CircuitLevelQutrit\\allowbreak"
           ]
         },
         {
@@ -926,6 +891,59 @@
           "line": 144,
           "hits": [
             "Vibe.E8QuantizationAndPhi729Security"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "ch-17.tex",
+      "count": 4,
+      "lines": [
+        {
+          "line": 526,
+          "hits": [
+            "Vibe.\\allowbreak NonAmenable\\allowbreak",
+            "Vibe.\\allowbreak QuenchedLorentz\\allowbreak",
+            "Vibe.\\allowbreak DynamicalHorizon\\allowbreak",
+            "Vibe.\\allowbreak CuspGrowth"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "ch-18.tex",
+      "count": 8,
+      "lines": [
+        {
+          "line": 435,
+          "hits": [
+            "Vibe.\\allowbreak FormalNPointD4OSAndPureIntervalSU3",
+            "Vibe.\\allowbreak HigherBlockD4YangMillsAndBalabanRG",
+            "Vibe.\\allowbreak CertifiedB17YangMillsAndWittenSchrodinger",
+            "Vibe.\\allowbreak OsterwalderSchraderContinuumMassGap",
+            "Vibe.\\allowbreak WilsonFlowJacobianAndPolchinskiLSI",
+            "Vibe.\\allowbreak YMContinuumReduction",
+            "code/\\allowbreak",
+            "code/\\allowbreak"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "ch-19.tex",
+      "count": 8,
+      "lines": [
+        {
+          "line": 312,
+          "hits": [
+            "Vibe.\\allowbreak QuenchedLorentz\\allowbreak",
+            "Vibe.\\allowbreak HyperbolicDenseGauge\\allowbreak",
+            "Vibe.\\allowbreak SO5QuantumLinkSign\\allowbreak",
+            "Vibe.\\allowbreak DynamicalQEC\\allowbreak",
+            "Vibe.\\allowbreak DynamicalGauge\\allowbreak",
+            "Vibe.\\allowbreak DynamicalFermion\\allowbreak",
+            "Vibe.\\allowbreak StandardModel\\allowbreak",
+            "Vibe.\\allowbreak MagneticChernHall\\allowbreak"
           ]
         }
       ]
@@ -1028,6 +1046,43 @@
       ]
     },
     {
+      "file": "ch-22.tex",
+      "count": 9,
+      "lines": [
+        {
+          "line": 323,
+          "hits": [
+            "Vibe.\\allowbreak ChiralWalkAndCurvedHorizon",
+            "Vibe.\\allowbreak ChiralGaugeSMG4D",
+            "Vibe.\\allowbreak ChiralGaugeSMGAndNonPertLorentz",
+            "Vibe.\\allowbreak LiveNonAbelianChiralSlabSMG",
+            "Vibe.\\allowbreak ChiralGaugeGoltermanShamirSMG",
+            "Vibe.\\allowbreak InteractingModularLocalityAndSU2Mirror",
+            "Vibe.\\allowbreak BreakthroughAlgebra",
+            "code/\\allowbreak",
+            "code/\\allowbreak"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "ch-23.tex",
+      "count": 6,
+      "lines": [
+        {
+          "line": 223,
+          "hits": [
+            "Vibe.\\allowbreak FlavorAndHiggsClosure",
+            "Vibe.\\allowbreak ModularFlavorHiggs",
+            "Vibe.\\allowbreak CrossSectorLocks\\allowbreak",
+            "Vibe.\\allowbreak CosmologyRealData\\allowbreak",
+            "Vibe.\\allowbreak InducedCoupling\\allowbreak",
+            "Vibe.\\allowbreak WarpHierarchyModuli\\allowbreak"
+          ]
+        }
+      ]
+    },
+    {
       "file": "ch-24.tex",
       "count": 11,
       "lines": [
@@ -1080,52 +1135,120 @@
       ]
     },
     {
+      "file": "ch-27.tex",
+      "count": 4,
+      "lines": [
+        {
+          "line": 280,
+          "hits": [
+            "Vibe.\\allowbreak WarpHierarchyModuli\\allowbreak",
+            "Vibe.\\allowbreak DarkMatterUVClosure\\allowbreak",
+            "Vibe.\\allowbreak LoopLorentzProtection\\allowbreak",
+            "Vibe.\\allowbreak PlebanskiDarkFlux"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "ch-30.tex",
+      "count": 1,
+      "lines": [
+        {
+          "line": 118,
+          "hits": [
+            "Vibe.\\allowbreak Experiential\\allowbreak"
+          ]
+        }
+      ]
+    },
+    {
       "file": "ch-31.tex",
-      "count": 17,
+      "count": 55,
       "lines": [
         {
           "line": 16,
           "hits": [
+            "test/\\allowbreak",
             "universe.ts",
+            "test/\\allowbreak",
             "universe.ts",
+            "code/\\allowbreak",
             "beat.ts",
+            "code/\\allowbreak",
             "field.ts"
           ]
         },
         {
           "line": 19,
           "hits": [
+            "code/\\allowbreak",
+            "code/\\allowbreak",
+            "task/\\allowbreak",
             "reproduce.sh"
           ]
         },
         {
           "line": 22,
           "hits": [
+            "Dockerfile",
+            "task/\\allowbreak",
             "reproduce.sh"
           ]
         },
         {
           "line": 33,
           "hits": [
+            "test/\\allowbreak",
             "universe.ts"
           ]
         },
         {
           "line": 54,
           "hits": [
+            "code/\\allowbreak",
             "runtime.ts"
           ]
         },
         {
           "line": 57,
           "hits": [
+            "code/\\allowbreak",
             "compiler.ts",
+            "code/\\allowbreak",
             "4.ts"
+          ]
+        },
+        {
+          "line": 78,
+          "hits": [
+            "code/\\allowbreak"
+          ]
+        },
+        {
+          "line": 81,
+          "hits": [
+            "code/\\allowbreak",
+            "Vibe.\\allowbreak Base.\\allowbreak",
+            "Vibe.\\allowbreak Base.\\allowbreak",
+            "Vibe.\\allowbreak Coxeter\\allowbreak",
+            "Vibe.\\allowbreak Spectral\\allowbreak",
+            "Vibe.\\allowbreak Spectral\\allowbreak",
+            "Vibe.\\allowbreak Holographic\\allowbreak",
+            "Vibe.\\allowbreak Holographic\\allowbreak",
+            "Vibe.\\allowbreak D4Mass\\allowbreak",
+            "Vibe.\\allowbreak Formal\\allowbreak",
+            "Vibe.\\allowbreak Relativistic\\allowbreak",
+            "Vibe.\\allowbreak Non\\allowbreak",
+            "Vibe.\\allowbreak Bound\\allowbreak",
+            "Vibe.\\allowbreak Algebraic\\allowbreak",
+            "Vibe.\\allowbreak Generalized\\allowbreak"
           ]
         },
         {
           "line": 95,
           "hits": [
+            "code/\\allowbreak",
+            "code/\\allowbreak",
             "mutant.ts"
           ]
         },
@@ -1137,17 +1260,39 @@
           ]
         },
         {
+          "line": 107,
+          "hits": [
+            "code/\\allowbreak"
+          ]
+        },
+        {
           "line": 113,
           "hits": [
+            "test/\\allowbreak",
             "universe.ts",
+            "code/\\allowbreak",
             "beat.ts",
+            "code/\\allowbreak",
             "field.ts"
           ]
         },
         {
           "line": 128,
           "hits": [
+            "task/\\allowbreak",
             "reproduce.sh"
+          ]
+        },
+        {
+          "line": 147,
+          "hits": [
+            "test/\\allowbreak"
+          ]
+        },
+        {
+          "line": 176,
+          "hits": [
+            "test/\\allowbreak"
           ]
         }
       ]
@@ -1247,141 +1392,141 @@
     {
       "file": "app-b.tex",
       "line": 16,
-      "inlineCount": 14,
-      "heavyCount": 5,
-      "ratio": 0.38,
+      "inlineCount": 13,
+      "heavyCount": 3,
+      "ratio": 0.27,
       "sample": [
-        "\\Phi(D_4) = \\{\\text{permutations of } (\\pm 1, \\pm 1, 0, 0)\\}",
-        "\\|\\mathbf{r}\\|^2 = 2",
-        "\\mathbf{r} \\cdot \\mathbf{r}' \\in \\{+2, +1, 0, -1, -2\\}"
-      ]
-    },
-    {
-      "file": "app-b.tex",
-      "line": 26,
-      "inlineCount": 10,
-      "heavyCount": 1,
-      "ratio": 0.26,
-      "sample": [
-        "\\WFfour = \\langle W(B_4), H_4 \\rangle"
+        "\\mathbf{r} \\cdot \\mathbf{r}' \\in \\{+2, +1, 0, -1, -2\\}",
+        "0^\\circ, 60^\\circ, 90^\\circ, 120^\\circ, 180^\\circ",
+        "(+\\mathbf{r}, -\\mathbf{r})"
       ]
     },
     {
       "file": "app-b.tex",
       "line": 34,
-      "inlineCount": 9,
-      "heavyCount": 7,
-      "ratio": 0.47,
-      "sample": [
-        "O^+(4,1; \\mathbb{Z}[\\sqrt{2}])",
-        "\\det(2B) = -2",
-        "c_0 = (2, 4, 3\\sqrt{2}, 2\\sqrt{2}, 1)^\\top"
-      ]
-    },
-    {
-      "file": "app-b.tex",
-      "line": 56,
-      "inlineCount": 10,
-      "heavyCount": 7,
-      "ratio": 0.5,
-      "sample": [
-        "1, 24, 456, 8{,}376, 153{,}192",
-        "N_D = 1, 18, 330, 6{,}034, 110{,}298 \\ge 18^D",
-        "\\lambda_{3434} \\in (18.2787, 18.2788)"
-      ]
-    },
-    {
-      "file": "app-b.tex",
-      "line": 61,
-      "inlineCount": 6,
+      "inlineCount": 8,
       "heavyCount": 1,
-      "ratio": 0.18,
+      "ratio": 0.17,
       "sample": [
-        "\\Zring = \\mathbb{Z}[x]/(x^6 + x^3 + 1)[1/6]"
-      ]
-    },
-    {
-      "file": "app-b.tex",
-      "line": 74,
-      "inlineCount": 10,
-      "heavyCount": 6,
-      "ratio": 0.43,
-      "sample": [
-        "\\operatorname{ord}_9(2) = 6",
-        "\\alpha \\in \\mathbb{Q}(\\zeta_9)",
-        "|\\alpha|^2 = 1/2"
+        "k_a \\in O^+(4,1; \\mathbb{Z}[\\sqrt{2}])"
       ]
     },
     {
       "file": "app-b.tex",
       "line": 76,
-      "inlineCount": 13,
-      "heavyCount": 4,
-      "ratio": 0.34,
+      "inlineCount": 1,
+      "heavyCount": 1,
+      "ratio": 0.62,
       "sample": [
-        "\\mathrm{embed}_{2 \\to 9}",
-        "U|V_1\\rangle = |V_1\\rangle",
-        "N_{\\mathrm{occ}} = N_+ + N_-"
+        "\\eta_0 = \\ln \\lambda_{\\mathrm{horo}} \\approx 1.762747"
       ]
     },
     {
       "file": "app-b.tex",
-      "line": 78,
+      "line": 81,
+      "inlineCount": 6,
+      "heavyCount": 1,
+      "ratio": 0.12,
+      "sample": [
+        "\\mathbb{Z}[x]/(x^6 + x^3 + 1)"
+      ]
+    },
+    {
+      "file": "app-b.tex",
+      "line": 94,
       "inlineCount": 10,
-      "heavyCount": 4,
-      "ratio": 0.34,
+      "heavyCount": 3,
+      "ratio": 0.32,
       "sample": [
-        "\\epsilon_{\\mathrm{ch}}(q) \\in \\{-1, 0, +1\\}",
-        "\\WFfour \\times \\mathbb{Z}_2^{\\mathcal{C}}",
-        "\\Phi_{\\mathrm{odd}}|c\\rangle = \\zeta_6^{\\sum_d \\sigma(d)\\chi"
+        "(3) = (1 - \\zeta_9)^6",
+        "|(\\omega - \\omega^2)/3|^2 = 1/3",
+        "\\Sigma(648) \\subset SU(3)"
       ]
     },
     {
       "file": "app-b.tex",
-      "line": 89,
-      "inlineCount": 16,
+      "line": 96,
+      "inlineCount": 10,
       "heavyCount": 3,
-      "ratio": 0.3,
+      "ratio": 0.27,
+      "sample": [
+        "U|V_1\\rangle = |V_1\\rangle",
+        "N_{\\mathrm{occ}} = N_+ + N_-",
+        "0_D = \\{|V_1\\rangle\\}"
+      ]
+    },
+    {
+      "file": "app-b.tex",
+      "line": 98,
+      "inlineCount": 5,
+      "heavyCount": 1,
+      "ratio": 0.18,
+      "sample": [
+        "\\WFfour \\times \\mathbb{Z}_2^{\\mathcal{C}}"
+      ]
+    },
+    {
+      "file": "app-b.tex",
+      "line": 105,
+      "inlineCount": 3,
+      "heavyCount": 1,
+      "ratio": 0.25,
+      "sample": [
+        "\\sigma(d) = \\det(\\mathrm{frame}(d))"
+      ]
+    },
+    {
+      "file": "app-b.tex",
+      "line": 113,
+      "inlineCount": 12,
+      "heavyCount": 2,
+      "ratio": 0.26,
       "sample": [
         "\\det C_{1/2} = \\zeta_6",
-        "M_{\\mathrm{pair}}(\\zeta_{18})",
-        "M_{\\mathrm{pair}}(\\zeta_{18}) = I_{12} + \\frac{\\zeta_{18} - "
+        "M_{\\mathrm{pair}}(\\zeta_{18})"
       ]
     },
     {
       "file": "app-b.tex",
-      "line": 99,
-      "inlineCount": 5,
-      "heavyCount": 3,
-      "ratio": 0.43,
+      "line": 143,
+      "inlineCount": 6,
+      "heavyCount": 2,
+      "ratio": 0.32,
       "sample": [
-        "S(d, s) = (\\mathrm{step}(d, s), s)",
-        "\\mathrm{frame}(\\mathrm{step}(d, s)) = \\mathrm{frame}(d)\\,k_s",
-        "S^{-1}(d, s) = (\\mathrm{step}(d, \\mathrm{opp}(s)), s)"
-      ]
-    },
-    {
-      "file": "app-b.tex",
-      "line": 108,
-      "inlineCount": 17,
-      "heavyCount": 8,
-      "ratio": 0.56,
-      "sample": [
-        "[K, M_{\\mathrm{pair}}] = [K, M_{\\mathrm{meet}}] = [M_{\\mathr",
         "\\mathcal{T} = \\mathcal{K}_{\\mathrm{conj}} \\circ S \\circ R",
         "\\mathcal{T}^2 = I"
       ]
     },
     {
       "file": "app-b.tex",
-      "line": 188,
-      "inlineCount": 16,
+      "line": 155,
+      "inlineCount": 7,
+      "heavyCount": 1,
+      "ratio": 0.3,
+      "sample": [
+        "(\\text{tone}, \\text{role})"
+      ]
+    },
+    {
+      "file": "app-b.tex",
+      "line": 235,
+      "inlineCount": 18,
       "heavyCount": 7,
-      "ratio": 0.15,
+      "ratio": 0.16,
       "sample": [
         "SU(2)\\; [0.325, 18.5625]",
         "SU(3)\\; [0.607, 49.500]",
         "\\mathrm{SL}(2,\\mathbb{C})"
+      ]
+    },
+    {
+      "file": "app-b.tex",
+      "line": 249,
+      "inlineCount": 3,
+      "heavyCount": 1,
+      "ratio": 0.03,
+      "sample": [
+        "\\mathcal{CP}/\\mathcal{CPT}"
       ]
     },
     {
@@ -5100,7 +5245,7 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 20,
+      "line": 21,
       "inlineCount": 4,
       "heavyCount": 1,
       "ratio": 0.13,
@@ -5110,78 +5255,50 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 33,
-      "inlineCount": 15,
-      "heavyCount": 4,
-      "ratio": 0.28,
+      "line": 34,
+      "inlineCount": 8,
+      "heavyCount": 2,
+      "ratio": 0.19,
       "sample": [
-        "\\|H_4 k\\|^2 = \\|k\\|^2",
         "\\WFfour = \\langle W(B_4), H_4 \\rangle",
         "e_0 = (1, 0, 0, 0)"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 50,
-      "inlineCount": 7,
-      "heavyCount": 3,
+      "line": 78,
+      "inlineCount": 6,
+      "heavyCount": 1,
+      "ratio": 0.2,
+      "sample": [
+        "P_4(e_0) = \\alpha"
+      ]
+    },
+    {
+      "file": "ch-16.tex",
+      "line": 94,
+      "inlineCount": 2,
+      "heavyCount": 1,
       "ratio": 0.37,
       "sample": [
-        "\\alpha = P_4(e_0)",
-        "\\beta = P_4(e_0 + e_1) - 2 P_4(e_0)",
-        "P_4(k) = P_4(e_0)\\,\\|k\\|^4"
-      ]
-    },
-    {
-      "file": "ch-16.tex",
-      "line": 58,
-      "inlineCount": 2,
-      "heavyCount": 2,
-      "ratio": 0.49,
-      "sample": [
-        "I_6(e_0) = I_6(H_4 e_0) = -3/2",
-        "I_6(e_0 + e_1) = 12"
-      ]
-    },
-    {
-      "file": "ch-16.tex",
-      "line": 62,
-      "inlineCount": 12,
-      "heavyCount": 6,
-      "ratio": 0.3,
-      "sample": [
-        "\\alpha = P_4(e_0)",
-        "\\beta = P_4(e_0 + e_1) - 2 P_4(e_0)",
-        "H_4 e_0 = (1/2, 1/2, 1/2, 1/2)"
-      ]
-    },
-    {
-      "file": "ch-16.tex",
-      "line": 68,
-      "inlineCount": 12,
-      "heavyCount": 5,
-      "ratio": 0.32,
-      "sample": [
-        "Z_{\\psi,00}^{(n)}\\,\\delta_{\\mu\\nu}",
-        "Z_{\\gamma,B}^{(n)} = Z_{\\gamma,E}^{(n)}",
-        "\\sum_{j=0}^N \\alpha^j \\Delta c_{f-\\gamma}^{(j)} = 0"
-      ]
-    },
-    {
-      "file": "ch-16.tex",
-      "line": 75,
-      "inlineCount": 8,
-      "heavyCount": 5,
-      "ratio": 0.27,
-      "sample": [
-        "\\omega^2 = |\\mathbf{p}|^2",
-        "1/(6 \\cdot 6!) = 1/4320",
-        "H_0 = 67.4\\,\\mathrm{km\\,s^{-1}\\,Mpc^{-1}}"
+        "s = -\\omega^2 + |\\mathbf{p}|^2"
       ]
     },
     {
       "file": "ch-16.tex",
       "line": 101,
+      "inlineCount": 7,
+      "heavyCount": 3,
+      "ratio": 0.2,
+      "sample": [
+        "H_0 = 67.4\\,\\mathrm{km\\,s^{-1}\\,Mpc^{-1}}",
+        "\\Omega_m = 0.315",
+        "\\Omega_\\Lambda = 0.685"
+      ]
+    },
+    {
+      "file": "ch-16.tex",
+      "line": 127,
       "inlineCount": 6,
       "heavyCount": 1,
       "ratio": 0.14,
@@ -5191,52 +5308,39 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 109,
-      "inlineCount": 6,
-      "heavyCount": 2,
-      "ratio": 0.21,
+      "line": 135,
+      "inlineCount": 5,
+      "heavyCount": 1,
+      "ratio": 0.08,
       "sample": [
-        "\\Delta c^{(1)} = \\Delta c^{(2)}_{\\mathrm{1PI}} = \\Delta c^{(",
         "2.69 \\times 10^{9}\\times"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 111,
-      "inlineCount": 18,
-      "heavyCount": 1,
-      "ratio": 0.16,
+      "line": 177,
+      "inlineCount": 15,
+      "heavyCount": 2,
+      "ratio": 0.17,
       "sample": [
-        "(T\\Sigma)(i) = b(i) + \\sum_j K_{ij}\\,\\Phi(\\Sigma_j)"
+        "|\\mathbf{p}| = 1.2",
+        "\\lambda_{\\min} = -8.2 \\times 10^{-3}"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 140,
-      "inlineCount": 17,
-      "heavyCount": 5,
-      "ratio": 0.23,
+      "line": 186,
+      "inlineCount": 5,
+      "heavyCount": 2,
+      "ratio": 0.2,
       "sample": [
-        "G_E(p) = (c_2\\|p\\|^2 + c_4\\|p\\|^4 + m^2)^{-1}",
-        "z_* = (c_2 + \\sqrt{c_2^2 + 4|c_4|m^2})/(2|c_4|) > 0",
-        "|\\mathbf{p}| = 1.2"
+        "\\sqrt{3}",
+        "u = e^{i(M+\\pi)}"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 143,
-      "inlineCount": 19,
-      "heavyCount": 8,
-      "ratio": 0.3,
-      "sample": [
-        "\\{u_j = r_j/\\sqrt{2}\\}_{j=0}^{11}",
-        "M_2(n) = 3\\|n\\|^2",
-        "M_4(n) = \\frac{3}{2}\\|n\\|^4"
-      ]
-    },
-    {
-      "file": "ch-16.tex",
-      "line": 149,
+      "line": 197,
       "inlineCount": 6,
       "heavyCount": 0,
       "ratio": 0.34,
@@ -5244,7 +5348,7 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 158,
+      "line": 206,
       "inlineCount": 3,
       "heavyCount": 1,
       "ratio": 0.11,
@@ -5254,7 +5358,7 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 165,
+      "line": 213,
       "inlineCount": 5,
       "heavyCount": 2,
       "ratio": 0.32,
@@ -5265,45 +5369,40 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 178,
-      "inlineCount": 4,
-      "heavyCount": 2,
-      "ratio": 0.46,
+      "line": 244,
+      "inlineCount": 6,
+      "heavyCount": 1,
+      "ratio": 0.36,
       "sample": [
-        "\\Delta_{D_4}(p) = \\frac{1}{3}\\sum_{r \\in \\Phi^+(D_4)}(1 - \\c",
-        "\\Delta_{D_4}(p_{\\mathrm{ax}}(t)) = \\Delta_{D_4}(p_{\\mathrm{d"
+        "\\eta_4 = \\operatorname{diag}(-1, 1, 1, 1)"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 185,
-      "inlineCount": 9,
-      "heavyCount": 4,
-      "ratio": 0.41,
+      "line": 248,
+      "inlineCount": 2,
+      "heavyCount": 1,
+      "ratio": 0.3,
       "sample": [
-        "c_f^{(n)} = c_b^{(n)} = 1",
-        "\\eta_4 = \\operatorname{diag}(-1, 1, 1, 1)",
-        "(S_{01}^T \\eta_4 S_{01})_{00} = +1 \\neq -1"
+        "\\operatorname{diag}(3, -1, -1, -1)"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 189,
-      "inlineCount": 16,
-      "heavyCount": 4,
-      "ratio": 0.34,
+      "line": 257,
+      "inlineCount": 6,
+      "heavyCount": 1,
+      "ratio": 0.24,
       "sample": [
-        "g^2(2\\delta_f - \\delta_b)",
-        "\\frac{1}{720}t^6 + O(t^8) \\le t^6/240",
         "8(1 - \\cos(t/2)) - 2(1 - \\cos t)"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 193,
-      "inlineCount": 8,
+      "line": 260,
+      "inlineCount": 17,
       "heavyCount": 2,
-      "ratio": 0.27,
+      "ratio": 0.26,
       "sample": [
         "\\alpha = 1/137.036",
         "m_{\\mathrm{ph}} = 0.35"
@@ -5311,7 +5410,7 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 200,
+      "line": 267,
       "inlineCount": 14,
       "heavyCount": 5,
       "ratio": 0.36,
@@ -5323,7 +5422,7 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 309,
+      "line": 377,
       "inlineCount": 5,
       "heavyCount": 2,
       "ratio": 0.3,
@@ -5334,7 +5433,7 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 314,
+      "line": 382,
       "inlineCount": 7,
       "heavyCount": 3,
       "ratio": 0.29,
@@ -5346,7 +5445,7 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 323,
+      "line": 391,
       "inlineCount": 10,
       "heavyCount": 3,
       "ratio": 0.26,
@@ -5358,43 +5457,68 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 334,
-      "inlineCount": 8,
-      "heavyCount": 3,
-      "ratio": 0.34,
+      "line": 402,
+      "inlineCount": 7,
+      "heavyCount": 1,
+      "ratio": 0.17,
       "sample": [
-        "\\|Q_f\\|_F^2 = 3/4",
-        "T(w) = \\frac{1}{4} I_4",
-        "\\|Q(w)\\|_F^2 = 0"
+        "\\frac{1}{4}I_4"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 339,
-      "inlineCount": 10,
-      "heavyCount": 5,
-      "ratio": 0.45,
+      "line": 407,
+      "inlineCount": 3,
+      "heavyCount": 2,
+      "ratio": 0.43,
       "sample": [
         "(\\lambda_0, \\dots, \\lambda_3)",
-        "[\\lambda_{\\min}, \\lambda_{\\max}]",
-        "\\sum_{i=0}^3 \\lambda_i^2 \\le (\\lambda_{\\max} - \\lambda_{\\min"
+        "[\\lambda_{\\min}, \\lambda_{\\max}]"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 348,
-      "inlineCount": 12,
-      "heavyCount": 6,
-      "ratio": 0.42,
+      "line": 413,
+      "inlineCount": 5,
+      "heavyCount": 1,
+      "ratio": 0.25,
       "sample": [
-        "(u_{4t+a} \\cdot u_{4t'+b})^2 = 1/4",
-        "\\operatorname{Tr}(Q_{4t+a} Q_{4t'+b}) = (u_{4t+a} \\cdot u_{4",
+        "\\mathbb{E}[\\|Q(w)\\|_F^2] = 3/(4T)"
+      ]
+    },
+    {
+      "file": "ch-16.tex",
+      "line": 421,
+      "inlineCount": 2,
+      "heavyCount": 1,
+      "ratio": 0.21,
+      "sample": [
+        "(u_{4t+a} \\cdot u_{4t'+b})^2 = 1/4"
+      ]
+    },
+    {
+      "file": "ch-16.tex",
+      "line": 426,
+      "inlineCount": 4,
+      "heavyCount": 1,
+      "ratio": 0.26,
+      "sample": [
         "(\\lambda_{\\max} - \\lambda_i)(\\lambda_i - \\lambda_{\\min}) \\ge"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 352,
+      "line": 430,
+      "inlineCount": 1,
+      "heavyCount": 1,
+      "ratio": 0.14,
+      "sample": [
+        "\\mathbb{E}[\\|Q(w)\\|_F^2] = 3/(4T)"
+      ]
+    },
+    {
+      "file": "ch-16.tex",
+      "line": 433,
       "inlineCount": 8,
       "heavyCount": 1,
       "ratio": 0.14,
@@ -5404,42 +5528,39 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 359,
-      "inlineCount": 16,
-      "heavyCount": 5,
-      "ratio": 0.31,
+      "line": 440,
+      "inlineCount": 17,
+      "heavyCount": 3,
+      "ratio": 0.27,
       "sample": [
-        "\\varepsilon/\\Delta c_{O_h} = 9.08 \\times 10^{-12}",
-        "T \\in \\{120, 480, 1920, 7680, 30720\\}",
-        "[0.977, 1.023]"
+        "[0.977, 1.023]",
+        "T_{\\mathrm{Crab}} = 1.53 \\times 10^{22}",
+        "T_{\\mathrm{Crab}} = 3.05 \\times 10^{22}"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 371,
-      "inlineCount": 4,
-      "heavyCount": 2,
-      "ratio": 0.13,
+      "line": 452,
+      "inlineCount": 3,
+      "heavyCount": 1,
+      "ratio": 0.07,
       "sample": [
-        "f_t \\in \\{0, \\dots, 11\\}",
-        "[H_j(p), H_k(p)] \\neq 0"
+        "f_t \\in \\{0, \\dots, 11\\}"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 373,
-      "inlineCount": 6,
-      "heavyCount": 4,
-      "ratio": 0.4,
+      "line": 454,
+      "inlineCount": 3,
+      "heavyCount": 1,
+      "ratio": 0.2,
       "sample": [
-        "L = [X_1, \\dots, X_m]",
-        "S(L) = \\sum_i X_i",
-        "M_2(L) = \\sum_i X_i^2"
+        "L = [X_1, \\dots, X_m]"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 378,
+      "line": 465,
       "inlineCount": 2,
       "heavyCount": 2,
       "ratio": 0.52,
@@ -5450,31 +5571,39 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 391,
-      "inlineCount": 22,
-      "heavyCount": 8,
-      "ratio": 0.32,
+      "line": 478,
+      "inlineCount": 3,
+      "heavyCount": 1,
+      "ratio": 0.2,
       "sample": [
-        "2 s_1^3 + s_2^3 = 0",
-        "s_2 = -2^{1/3}/(2 - 2^{1/3}) \\approx -1.7024",
-        "\\mathrm{TM}_3 = (+,-,-,+,-,+,+,-)"
+        "2 s_1^3 + s_2^3 = 0"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 396,
-      "inlineCount": 13,
-      "heavyCount": 7,
-      "ratio": 0.52,
+      "line": 482,
+      "inlineCount": 16,
+      "heavyCount": 6,
+      "ratio": 0.29,
       "sample": [
-        "2x S(xs) = x S(xs) + S(xs) x + [x, S(xs)]",
-        "C(L_1 \\mathbin{+\\!\\!+} L_2) = [S(L_1), S(L_2)] + C(L_1) + C(",
+        "\\mathrm{TM}_3 = (+,-,-,+,-,+,+,-)",
+        "[\\bar{H}, \\Delta]",
+        "[\\bar{H}, [\\bar{H}, \\Delta]]"
+      ]
+    },
+    {
+      "file": "ch-16.tex",
+      "line": 492,
+      "inlineCount": 2,
+      "heavyCount": 1,
+      "ratio": 0.23,
+      "sample": [
         "S(\\bar{L}) = S(L)"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 413,
+      "line": 519,
       "inlineCount": 18,
       "heavyCount": 3,
       "ratio": 0.29,
@@ -5486,29 +5615,18 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 418,
-      "inlineCount": 7,
-      "heavyCount": 1,
+      "line": 536,
+      "inlineCount": 10,
+      "heavyCount": 2,
       "ratio": 0.21,
       "sample": [
-        "d(x_0, y) \\le d(x_0, z) + d(z, y) \\le d(x_0, z) + 1"
-      ]
-    },
-    {
-      "file": "ch-16.tex",
-      "line": 422,
-      "inlineCount": 12,
-      "heavyCount": 3,
-      "ratio": 0.24,
-      "sample": [
-        "H_f(p) = v_f(p) \\cdot \\gamma + M_f(p)\\gamma_5",
         "\\le 7.06 \\times 10^{-15}",
         "H_{\\mathrm{eff}} \\in \\mathfrak{su}(4)"
       ]
     },
     {
       "file": "ch-16.tex",
-      "line": 454,
+      "line": 568,
       "inlineCount": 12,
       "heavyCount": 3,
       "ratio": 0.21,
@@ -5520,7 +5638,7 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 457,
+      "line": 571,
       "inlineCount": 6,
       "heavyCount": 1,
       "ratio": 0.16,
@@ -5530,23 +5648,13 @@
     },
     {
       "file": "ch-16.tex",
-      "line": 460,
+      "line": 574,
       "inlineCount": 22,
       "heavyCount": 2,
       "ratio": 0.3,
       "sample": [
         "O(a^1) \\to O(a^2) \\to O(a^3) \\to O(a^4)",
         "[\\Delta, [\\bar{H}, \\Delta]]"
-      ]
-    },
-    {
-      "file": "ch-16.tex",
-      "line": 576,
-      "inlineCount": 10,
-      "heavyCount": 1,
-      "ratio": 0.07,
-      "sample": [
-        "f = 8, \\dots, 11"
       ]
     },
     {

@@ -2,7 +2,7 @@
 % Chapter 20: Formalized Algebraic Foundations of Field Theory
 % Target: ~6 pages
 % =============================================================================
-\chapter{Formalized Algebraic Foundations of Field Theory}
+\chapter{Formalized Field Theory}
 \chaptermark{Formalized Field Theory}
 \label{ch:formalized-qft}
 
@@ -10,7 +10,7 @@ Constructive reflection positivity on $D_4$, strong-coupling mass gaps, and disc
 
 Formalizing all five domains inside the Lean~4.35.0 kernel forces every sign, factor of two, non-degeneracy hypothesis, and scope limit into the theorem statement before a proof compiles~\cite{demoura2021lean4,pollard2026repo}. Pairing those machine-checked algebraic theorems with deterministic numerical benchmarks and perturbed negative controls turns field-theory machinery into a single auditable chain while keeping finite-dimensional operator proofs strictly separated from the open problem of continuum interacting reconstruction.
 
-\intuitionbox{Why Checking Field Theory Like a Compiler Sharpens Physics}{A symbolic derivation on paper can skip over an unstated assumption because human readers mentally patch the missing sign or domain restriction. A proof assistant refuses every unstated step. Compiling scattering positivity, non-Abelian ghost cancellation, renormalization flows, modular thermal nets, and gravitational double copy inside one kernel exposes the exact algebraic lever behind each law and draws an unmistakable line where finite algebra ends and infinite-volume continuum analysis begins.}
+\intuitionbox{Five Structural Laws Under One Roof}{Every relativistic field theory obeys five interlocked constraints: colliding waves cannot create or destroy probability (scattering unitarity), unphysical polarizations of force carriers must cancel cleanly against auxiliary ghost fields (BRST cohomology), coupling strengths drift with energy scale and bind quarks into massive hadrons (renormalization and anomalies), measurements in causally separated regions must commute (local operator nets), and higher-dimensional topological defects constrain strong-coupling phases (generalized symmetries). Compiling all five inside a proof assistant exposes the exact algebraic lever behind each law and draws an unmistakable line where finite algebra ends and infinite-volume continuum analysis begins.}
 
 Figure~\ref{fig:ch20-qft-pillars} lays out the five formalized pillars side by side. Each column moves from one concrete algebraic hypothesis at the top to the physical conservation law or no-go theorem it certifies in Lean~4, halting cleanly above the dashed continuum frontier where infinite-dimensional reconstruction remains open.
 
@@ -34,27 +34,27 @@ Figure~\ref{fig:ch20-qft-pillars} lays out the five formalized pillars side by s
   % Column 2: BRST
   \node[hdr, draw=twBlue, fill=twBlueTint, text=twBlue] (H2) at (3.32, 3.70) {\textbf{2. BRST}\\{\scriptsize $\Lambda(\mathbb{R}^n)$ + Jacobi}};
   \node[box] (M2) at (3.32, 2.08) {\textbf{Off-Shell $s^2 = 0$}\\{\scriptsize $\mathfrak{su}(2)/\mathfrak{su}(3)$ ghosts\\$s\mathcal{L}_{\mathrm{eff}} = 0$}};
-  \node[box] (B2) at (3.32, 0.36) {\textbf{Cohomology}\\{\scriptsize Kugo--Ojima $H^0$\\ST, GBE, Gribov $\Omega$}};
+  \node[box] (B2) at (3.32, 0.36) {\textbf{Cohomology}\\{\scriptsize Kugo--Ojima, Gribov\\Slavnov--Taylor, Goldstone}};
   \draw[arr] (H2.south) -- (M2.north);
   \draw[arr] (M2.south) -- (B2.north);
 
   % Column 3: Flows
   \node[hdr, draw=twEmerald, fill=twEmeraldTint, text=twEmerald] (H3) at (6.64, 3.70) {\textbf{3. Flows}\\{\scriptsize Dilatation \& gap}};
-  \node[box] (M3) at (6.64, 2.08) {\textbf{BSE \& RG}\\{\scriptsize Wick--Cutkosky, GMOR\\CS PDE, $c$ \& $a$ drop}};
+  \node[box] (M3) at (6.64, 2.08) {\textbf{Bound States \& RG}\\{\scriptsize Bethe--Salpeter, pion\\Callan--Symanzik, $c, a$}};
   \node[box] (B3) at (6.64, 0.36) {\textbf{Trace \& Chiral}\\{\scriptsize $T^\mu{}_\mu$, Ji $(3/4, 1/4)$\\Fujikawa $\partial_M = 0$}};
   \draw[arr] (H3.south) -- (M3.north);
   \draw[arr] (M3.south) -- (B3.north);
 
   % Column 4: Algebraic Nets
   \node[hdr, draw=twPink, fill=twPinkTint, text=twPink] (H4) at (9.96, 3.70) {\textbf{4. Local Nets}\\{\scriptsize Microcausality}};
-  \node[box] (M4) at (9.96, 2.08) {\textbf{HK, GNS, KMS}\\{\scriptsize Time-slice, $(\Delta, J, \sigma_t)$\\Type~I vs.\ Type~$\mathrm{III}_1$}};
+  \node[box] (M4) at (9.96, 2.08) {\textbf{Haag--Kastler, KMS}\\{\scriptsize Time-slice, $(\Delta, J, \sigma_t)$\\Type~I vs.\ Type~$\mathrm{III}_1$}};
   \node[box] (B4) at (9.96, 0.36) {\textbf{Wigner \& Wave}\\{\scriptsize $SO(3), \mathfrak{iso}(2)$, spin-stat\\Keldysh, M\o ller $\Omega_\pm$}};
   \draw[arr] (H4.south) -- (M4.north);
   \draw[arr] (M4.south) -- (B4.north);
 
   % Column 5: Generalized Symmetries
   \node[hdr, draw=twZincInk, fill=twZincTint, text=twZincInk] (H5) at (13.28, 3.70) {\textbf{5. Symmetries}\\{\scriptsize 1-form \& BCJ}};
-  \node[box] (M5) at (13.28, 2.08) {\textbf{Higher \& Hopf}\\{\scriptsize $\mathbb{Z}_3$ GW, GKKS $\theta=\pi$\\Non-inv.\ Potts $D^2$}};
+  \node[box] (M5) at (13.28, 2.08) {\textbf{Higher \& Hopf}\\{\scriptsize Gukov--Witten, $\theta=\pi$\\Non-inv.\ Potts $D^2$}};
   \node[box] (B5) at (13.28, 0.36) {\textbf{Double Copy}\\{\scriptsize KLT, twistors, $\mathrm{BMS}_4$\\Jones, Skyrme $12\pi^2$}};
   \draw[arr] (H5.south) -- (M5.north);
   \draw[arr] (M5.south) -- (B5.north);
@@ -65,12 +65,12 @@ Figure~\ref{fig:ch20-qft-pillars} lays out the five formalized pillars side by s
   \draw[arr, twZinc] (H3.east) -- (H4.west);
   \draw[arr, twZinc] (H4.east) -- (H5.west);
 
-  % Dashed continuum boundary separating proved finite algebra from open 4D QFT
-  \draw[twRose, dashed, line width=0.95pt] (-1.62, -0.78) -- (14.90, -0.78);
-  \node[fill=white, inner sep=2.5pt, font=\scriptsize\bfseries, text=twRose] at (6.64, -0.78) {Exact Scope Boundary: Certified Finite-Dimensional Algebra Above / Open Continuum 4D Interacting QFT Below};
+  % Dashed continuum boundary separating proved finite algebra from open 4D QFT (twPink = open frontier)
+  \draw[twPink, dashed, line width=0.95pt] (-1.62, -0.78) -- (14.90, -0.78);
+  \node[fill=white, inner sep=2.5pt, font=\scriptsize\bfseries, text=twPink] at (6.64, -0.78) {Exact Scope Boundary: Certified Finite-Dimensional Algebra Above / Open Continuum 4D Interacting QFT Below};
 
   % Continuum frontier bar
-  \node[draw=twZincRule, rounded corners=2pt, fill=twZincTint, text=twZinc, font=\scriptsize, align=center, text width=16.2cm, minimum height=0.68cm] at (6.64, -1.46) {Open continuum frontiers: interacting 4D Wightman/OS reconstruction $\cdot$ all-loop ST renormalization \& lattice $0/0$ BRST $\cdot$ crossed-box BSE \& 3+1D hadronization $\cdot$ hyperfinite Type~$\mathrm{III}_1$ factors $\cdot$ loop amplituhedron \& 4D QCD renormalons};
+  \node[draw=twZincRule, rounded corners=2pt, fill=twZincTint, text=twZinc, font=\scriptsize, align=center, text width=16.2cm, minimum height=0.68cm] at (6.64, -1.46) {Open continuum frontiers: interacting 4D Wightman/OS reconstruction $\cdot$ all-loop Slavnov--Taylor \& lattice $0/0$ BRST $\cdot$ crossed-box Bethe--Salpeter \& 3+1D hadronization $\cdot$ hyperfinite Type~$\mathrm{III}_1$ factors $\cdot$ loop amplituhedron \& 4D QCD renormalons};
 \end{tikzpicture}%
 }
 \caption{The five machine-checked algebraic pillars of field theory and their driving hypotheses. Each vertical column traces exact Lean~4 theorems from explicit finite-dimensional or real-analytic premises down to the dashed boundary separating certified algebra from open non-perturbative continuum construction.}
@@ -80,21 +80,33 @@ Figure~\ref{fig:ch20-qft-pillars} lays out the five formalized pillars side by s
 \section{Relativistic Scattering}
 \label{sec:ch20-scattering}
 
-Probability conservation, pole amputation, causal analyticity, and soft-boson gauge invariance restrict every relativistic amplitude before a microscopic Lagrangian is chosen. Formalizing these relations in \code{Vibe.RelativisticScatteringAndPositivity} over complex $n$-channel matrices and real kinematics isolates the cancellations protecting unitarity and subluminal propagation~\cite{adams2006,bloch1937,weinberg1965,pollard2026repo}.
+Probability conservation, pole amputation, causal analyticity, and soft-boson gauge invariance restrict every relativistic amplitude before a microscopic Lagrangian is chosen. Formalizing these relations over complex $n$-channel matrices and real kinematics isolates the cancellations protecting unitarity and subluminal propagation~\cite{adams2006,bloch1937,weinberg1965,pollard2026repo}.
 
-Write a finite-channel scattering matrix as $S = I + i T$. Unitarity $S^\dagger S = I$ forces the optical theorem $2\operatorname{Im} T_{ii} = \sum_{k=1}^n |T_{ki}|^2 \ge 0$, confines every partial wave $a \in \mathbb{C}$ ($S_\ell = 1 + 2ia$) to the Argand disk $|a - i/2|^2 \le 1/4$, and locks perturbative Dyson terms $U_k = (-i H)^k / k!$ for Hermitian $H$ to exact cancellation $\sum_{k=0}^m U_k^\dagger U_{m-k} = 0$ ($m \ge 1$). In longitudinal $W_L^+ W_L^-$ scattering, Higgsless exchange grows as $(s+t)/v^2$ and violates $|\operatorname{Re} a_0| \le 1/2$ above $s_c = 8\pi v^2$, whereas $s$- and $t$-channel Higgs exchange cancels that linear growth:
+Write a finite-channel scattering matrix as $S = I + i T$. Unitarity $S^\dagger S = I$ forces the optical theorem, confines every partial wave $a \in \mathbb{C}$ ($S_\ell = 1 + 2ia$) to the Argand disk, and locks perturbative Dyson terms $U_k = (-i H)^k / k!$ for Hermitian $H$ to exact order-by-order cancellation:
+\[
+2\operatorname{Im} T_{ii} = \sum_{k=1}^{n} |T_{ki}|^2 \ge 0,
+\qquad
+\left|a - \frac{i}{2}\right|^2 \le \frac{1}{4},
+\qquad
+\sum_{k=0}^{m} U_k^\dagger U_{m-k} = 0 \quad (m \ge 1).
+\]
+In longitudinal $W_L^+ W_L^-$ scattering, Higgsless exchange grows as $(s+t)/v^2$ and violates $|\operatorname{Re} a_0| \le 1/2$ above $s_c = 8\pi v^2$, whereas $s$- and $t$-channel Higgs exchange cancels that linear growth:
 \begin{equation}
 \label{eq:ch20-higgs-cancel}
 \frac{s + t}{v^2} - \frac{1}{v^2}\left(\frac{s^2}{s - m_H^2} + \frac{t^2}{t - m_H^2}\right) = -\frac{m_H^2}{v^2}\left(\frac{s}{s - m_H^2} + \frac{t}{t - m_H^2}\right),
 \end{equation}
 yielding the Lee--Quigg--Thacker elastic ($m_H^2 < 4\pi v^2$) and coupled-neutral ($m_H^2 < (8\pi/3) v^2$) ceilings.
 
-The same module certifies Lehmann--Symanzik--Zimmermann (LSZ) pole-residue amputation and on-shell field-redefinition invariance under $\phi \mapsto \phi + c\phi^2$ ($c \in \mathbb{R}$). With external inverse propagators $e_i = p_i^2 - m^2$ and channel denominators $E_s, E_t, E_u \neq 0$, summing the $s, t, u$ cubic exchanges with the quartic contact shift yields
+The formal scattering pillar also certifies Lehmann--Symanzik--Zimmermann (LSZ) pole-residue amputation and on-shell field-redefinition invariance under $\phi \mapsto \phi + c\phi^2$. With external inverse propagators $e_i = p_i^2 - m^2$ and channel denominators $E_s, E_t, E_u \neq 0$, summing the $s, t, u$ cubic exchanges with the quartic contact shift yields
 \begin{equation}
 \label{eq:ch20-field-redef}
 \delta M_4 = 4c^2\Bigl(E_s + E_t + E_u - \sum_{\substack{\mathrm{ch} \in \{s,t,u\}}} \frac{(e_a + e_b + E_{\mathrm{ch}})(e_c + e_d + E_{\mathrm{ch}})}{E_{\mathrm{ch}}}\Bigr),
 \end{equation}
-which vanishes identically on shell ($e_i = 0$) yet leaves $\delta M_4 = -48 c^2 \delta(E + \delta)/E < 0$ at any uniform off-shell shift $e_i = \delta > 0$ ($E_{\mathrm{ch}} = E > 0$). For the $S_3$-crossing symmetric scalar amplitude $M(s, t, u) = \lambda + c_2(s^2 + t^2 + u^2) + c_3 s t u$, its forward limit ($t = 0, u = 4m^2 - s$) carries curvature $a_2 = 2c_2$.
+which vanishes identically on shell ($e_i = 0$) yet leaves a strictly nonzero shift $-48 c^2 \delta(E + \delta)/E < 0$ at any uniform off-shell shift $e_i = \delta > 0$. For the $S_3$-crossing symmetric scalar amplitude
+\[
+M(s, t, u) \;=\; \lambda + c_2(s^2 + t^2 + u^2) + c_3 s t u,
+\]
+the forward limit ($t = 0$, $u = 4m^2 - s$) carries curvature $a_2 = 2c_2$.
 
 \begin{theorem}[Dispersion Positivity and Soft Ward Identities]
 \label{thm:ch20-scattering}
@@ -105,8 +117,12 @@ For scalar effective amplitudes, one-loop QED infrared shifts, and leading soft-
 \label{eq:ch20-dispersion}
 0 < a_2 = \frac{2}{\pi}\sum_{k=1}^{n} \frac{w_k \rho_k}{(s_k')^3} \le \frac{2}{\pi s_{\mathrm{th}}^3}\sum_{k=1}^{n} w_k \rho_k,
 \end{equation}
-forcing $c_2 > 0$ (matched by massive exchange $c_2 = g^2/M^6 > 0$). On a unit-gradient scalar background, $v_g^2 = (1 + 4c_2)/(1 + 12c_2)$ stays subluminal for $c_2 > 0$ and superluminal for $c_2 < 0$.
-\item Summing virtual QED and real soft bremsstrahlung removes the infrared cutoff $\lambda_{\mathrm{IR}} > 0$ identically, leaving $\delta_{\mathrm{virt}} + \delta_{\mathrm{soft}} = (\alpha/\pi) B_{\mathrm{IR}} \ln(4\Delta E^2 / Q^2) + C_{\mathrm{virt}} + C_{\mathrm{soft}}$, whereas $\delta_{\mathrm{virt}}$ alone diverges logarithmically as $\lambda_{\mathrm{IR}} \to 0^+$.
+forcing $c_2 > 0$ (matched by massive exchange $c_2 = g^2/M^6 > 0$). On a unit-gradient scalar background, the group velocity squared $v_g^2 = (1 + 4c_2)/(1 + 12c_2)$ stays subluminal for $c_2 > 0$ and turns superluminal for $c_2 < 0$.
+\item Summing virtual QED and real soft bremsstrahlung removes the infrared cutoff $\lambda_{\mathrm{IR}} > 0$ identically:
+\[
+\delta_{\mathrm{virt}} + \delta_{\mathrm{soft}} \;=\; \frac{\alpha}{\pi}\, B_{\mathrm{IR}} \ln\!\left(\frac{4\Delta E^2}{Q^2}\right) + C_{\mathrm{virt}} + C_{\mathrm{soft}},
+\]
+whereas $\delta_{\mathrm{virt}}$ alone diverges logarithmically as $\lambda_{\mathrm{IR}} \to 0^+$ (the Bloch--Nordsieck mechanism generalized to QCD by Kinoshita--Lee--Nauenberg, KLN).
 \item Under $\varepsilon_\mu \mapsto \varepsilon_\mu + \alpha k_\mu$, the soft-photon pole shifts by $\alpha \sum_i \eta_i Q_i$ (forcing charge conservation). Under $\varepsilon_{\mu\nu} = k_\mu \xi_\nu + \xi_\mu k_\nu$, the soft-graviton pole obeys
 \begin{equation}
 \label{eq:ch20-weinberg}
@@ -121,7 +137,13 @@ Longitudinal cancellation~\eqref{eq:ch20-higgs-cancel} depends on gauge Ward ide
 \section{Covariant Quantization}
 \label{sec:ch20-brst}
 
-Covariant Yang--Mills quantization introduces unphysical longitudinal and scalar polarizations alongside anticommuting Faddeev--Popov ghosts~\cite{becchi1976,tyutin1975}. Unlike canonical lattice fermions ($\{c, c^\dagger\} = 1$, a Clifford algebra), Faddeev--Popov integrals require an exterior Grassmann algebra $\Lambda(\mathbb{R}^n)$ built recursively as $\Lambda(\mathbb{R}^{n+1}) = \Lambda(\mathbb{R}^n) \oplus \Lambda(\mathbb{R}^n) \wedge \theta_n$ with parity $\alpha(a + b \wedge \theta_n) = \alpha(a) - \alpha(b) \wedge \theta_n$, associative product $(a + b \wedge \theta_n) \wedge (c + d \wedge \theta_n) = a \wedge c + (a \wedge d + b \wedge \alpha(c)) \wedge \theta_n$, graded-Leibniz Berezin derivatives $\partial_i$ ($\partial_i^2 = 0$), and top-form integral $\int \partial_i x = 0$. Over $\Lambda(\mathbb{R}^n)$, \code{Vibe.NonAbelianBRSTAndSlavnovTaylor} defines the off-shell BRST differential on even $(A_\mu^a, B^a)$ and odd $(c^a, \bar{c}^a)$ fields by
+Covariant Yang--Mills quantization introduces unphysical longitudinal and scalar polarizations alongside anticommuting Faddeev--Popov ghosts~\cite{becchi1976,tyutin1975}. Unlike canonical lattice fermions ($\{c, c^\dagger\} = 1$, a Clifford algebra), Faddeev--Popov integrals require an exterior Grassmann algebra $\Lambda(\mathbb{R}^n)$ built recursively with parity involution $\alpha$, associative wedge product, graded-Leibniz Berezin derivatives ($\partial_i^2 = 0$), and top-form integral $\int \partial_i x = 0$:
+\[
+\Lambda(\mathbb{R}^{n+1}) \;=\; \Lambda(\mathbb{R}^n) \oplus \Lambda(\mathbb{R}^n) \wedge \theta_n,
+\qquad
+(a + b \wedge \theta_n) \wedge (c + d \wedge \theta_n) \;=\; a \wedge c + \bigl(a \wedge d + b \wedge \alpha(c)\bigr) \wedge \theta_n.
+\]
+Over $\Lambda(\mathbb{R}^n)$, the off-shell BRST differential acts on even $(A_\mu^a, B^a)$ and odd $(c^a, \bar{c}^a)$ fields by
 \begin{equation}
 \label{eq:ch20-brst}
 s A_\mu^a = \partial_\mu c^a + g f^{bca} A_\mu^b c^c,
@@ -139,7 +161,7 @@ rendering $\mathcal{L}_{\mathrm{eff}} = \mathcal{L}_{\mathrm{YM}} + s\Psi$ invar
 For totally antisymmetric Lie structure constants $f^{abc}$ obeying the Jacobi identity (certified for $\mathfrak{su}(2)$ and for $\mathfrak{su}(3)$ over $\frac{1}{2}\mathbb{Z}[\sqrt{3}]$)~\cite{kugo1979,wess1971,gribov1978,pollard2026repo}:
 \begin{enumerate}
 \item Off-shell nilpotency $s^2 c = 0$, $s^2 A = 0$, $s(s\Psi) = 0$, and $s\mathcal{L}_{\mathrm{eff}} = 0$ hold over $\Lambda(\mathbb{R}^n)$. Countermodels in $\Lambda(\mathbb{R}^3)$ prove that shifting $1/2 \to 1$ in $sc$ breaks $s^2 A = 0$ on $\mathfrak{su}(2)$ and dropping the Jacobi identity breaks $s^2 c = 0$.
-\item On the $7$-dimensional Krein space splitting positive-norm $|0\rangle, |T_1\rangle, |T_2\rangle$ from the null-paired quartet $|L\rangle, |S\rangle, |c\rangle, |\bar{c}\rangle$, $Q_B^2 = 0$ and $\{Q_B, K\} = P_{\mathrm{quartet}}$ force $\langle v|\eta|v\rangle = 0 \Leftrightarrow v \in \operatorname{im} Q_B$ on $\ker Q_B$, leaving $H^0(Q_B)$ strictly positive definite while $|L\rangle - |S\rangle$ (norm $-2$) falls outside $\ker Q_B$.
+\item On the $7$-dimensional Krein space splitting positive-norm $|0\rangle, |T_1\rangle, |T_2\rangle$ from the null-paired quartet $|L\rangle, |S\rangle, |c\rangle, |\bar{c}\rangle$, the relations $Q_B^2 = 0$ and $\{Q_B, K\} = P_{\mathrm{quartet}}$ force null vectors in $\ker Q_B$ to lie in $\operatorname{im} Q_B$, leaving $H^0(Q_B)$ strictly positive definite while $|L\rangle - |S\rangle$ (norm $-2$) falls outside $\ker Q_B$.
 \item Wess--Zumino consistency $\delta_\alpha G(\beta) - \delta_\beta G(\alpha) = G([\alpha, \beta])$ is equivalent to $s(\sum_a c^a A_a) = 0$. Conserved momenta ($k_1 + k_2 + k_3 = 0$) obey the tree three-gluon Slavnov--Taylor identity
 \begin{equation}
 \label{eq:ch20-st}
@@ -147,8 +169,11 @@ k_1^\mu\bigl(f^{abc} V_{\mu\nu\rho}(k_1, k_2, k_3)\bigr) = f^{abc}\bigl(T_{\nu\r
 \qquad
 k^\rho T_{\nu\rho}(k) = 0,
 \end{equation}
-with $T_{\nu\rho}(k) = k^2 \eta_{\nu\rho} - k_\nu k_\rho$. Longitudinal polarizations satisfy Goldstone Boson Equivalence $|\varepsilon_L \cdot M - M_\phi| \le (M_W / E)(|M_0| + |M_3|)$ with $s$-channel difference $4 M_W^2 (m_H^2 - M_W^2)/(v^2(s - m_H^2))$.
-\item For any affine Landau-gauge operator $M_{\mathrm{FP}}(A) = L + K(A)$, the first Gribov region $\Omega = \{A : \operatorname{div} A = 0,\; M_{\mathrm{FP}}(A) \succ 0\}$ is convex, and rays with $w^T K(A) w < 0$ cross the horizon at or before $\alpha_* = -(w^T L w)/(w^T K(A) w) > 0$.
+with $T_{\nu\rho}(k) = k^2 \eta_{\nu\rho} - k_\nu k_\rho$. Longitudinal polarizations satisfy Goldstone Boson Equivalence:
+\[
+|\varepsilon_L \cdot M - M_\phi| \;\le\; \frac{M_W}{E}\bigl(|M_0| + |M_3|\bigr).
+\]
+\item For any affine Landau-gauge operator $M_{\mathrm{FP}}(A) = L + K(A)$, the first Gribov region $\Omega = \{A : \operatorname{div} A = 0,\; M_{\mathrm{FP}}(A) \succ 0\}$ is convex, and any ray with $w^T K(A) w < 0$ crosses the horizon at or before $\alpha_* = -(w^T L w)/(w^T K(A) w) > 0$.
 \end{enumerate}
 \end{theorem}
 
@@ -157,20 +182,36 @@ One-loop $D_4^*$ Feynman-gauge checks preserve transversality to $2.48 \times 10
 \section{Bound States and Anomalies}
 \label{sec:ch20-flows}
 
-Running couplings bind quarks into hadrons, break classical scale invariance, and match ultraviolet anomalies onto infrared spectra, formalized across \code{Vibe.BoundStatesOPEAndTraceAnomaly}~\cite{callan1970,shifman1979,ji1995,fujikawa1979,pollard2026repo}.
+Running couplings bind quarks into hadrons, break classical scale invariance, and match ultraviolet anomalies onto infrared spectra~\cite{callan1970,shifman1979,ji1995,fujikawa1979,pollard2026repo}.
 
-At $P^2 = 0$, the ladder Bethe--Salpeter equation reduces to the Wick--Cutkosky problem $(1 - z^2) g''(z) + \lambda g(z) = 0$ with $g(\pm 1) = 0$, fixing eigenvalues $\lambda_n = n(n+1)$ ($\lambda_{1,2,3} = 2, 6, 12$) and weak-binding positronium levels $E_n = -m\alpha^2/(4n^2)$. Axial Ward--Takahashi consistency equates the pseudoscalar bound-state kernel to the rainbow-ladder gap kernel $K_{\mathrm{gap}}$, forcing a massless pion at $K_{\mathrm{gap}} B = B$ and Gell-Mann--Oakes--Renner scaling $f_\pi^2(\sigma_{\mathrm{GMOR}} m_q) = -2 m_q \langle \bar{q} q \rangle$ ($\sigma_{\mathrm{GMOR}} > 0$). Scale transformations obey the Callan--Symanzik PDE $(\mu\partial_\mu + \beta\partial_g + n\gamma) G = 0$ (via \code{HasDerivAt}), isolate the $O(N)$ Wilson--Fisher fixed point $g_* = 16\pi^2 \varepsilon/(N+8)$ in $d = 4 - \varepsilon$ ($N = 1, 2, 3$), drive Zamolodchikov's $dc/dt = -\beta^T G \beta \le 0$ ($G \succ 0$), and reduce Cardy's $a$-anomaly strictly upon decoupling ($\Delta a = 559/360$ for $N_f = 2$ and $587/360$ for $N_f = 3$ QCD).
+At $P^2 = 0$, the ladder Bethe--Salpeter equation reduces to the Wick--Cutkosky boundary-value problem,
+\[
+(1 - z^2) g''(z) + \lambda g(z) \;=\; 0,
+\qquad
+g(\pm 1) \;=\; 0,
+\qquad
+\lambda_n \;=\; n(n+1),
+\]
+fixing eigenvalues $\lambda_{1,2,3} = 2, 6, 12$ and weak-binding positronium levels $E_n = -m\alpha^2/(4n^2)$. Axial Ward--Takahashi consistency equates the pseudoscalar bound-state kernel to the rainbow-ladder gap kernel $K_{\mathrm{gap}}$, forcing a massless pion at $K_{\mathrm{gap}} B = B$ and Gell-Mann--Oakes--Renner (GMOR) scaling $f_\pi^2(\sigma_{\mathrm{GMOR}} m_q) = -2 m_q \langle \bar{q} q \rangle$. Scale transformations obey the Callan--Symanzik partial differential equation,
+\[
+\bigl(\mu\partial_\mu + \beta\partial_g + n\gamma\bigr) G \;=\; 0,
+\qquad
+g_* \;=\; \frac{16\pi^2 \varepsilon}{N + 8},
+\qquad
+\frac{dc}{dt} \;=\; -\beta^T G \beta \;\le\; 0,
+\]
+isolating the $O(N)$ Wilson--Fisher fixed point in $d = 4 - \varepsilon$ ($N = 1, 2, 3$), driving Zamolodchikov's monotonic $c$-theorem, and reducing Cardy's $a$-anomaly strictly upon decoupling ($\Delta a = 559/360$ for $N_f = 2$ and $587/360$ for $N_f = 3$ QCD).
 
 \begin{theorem}[Scale Trace and Chiral Index Invariance]
 \label{thm:ch20-flows}
-For differentiable $g'(\mu) = \beta/\mu$, $m_f'(\mu) = -\gamma_m m_f/\mu$, and real symmetric $D = D^T$ anticommuting with $\gamma_5$~\cite{ji1995,fujikawa1979,pollard2026repo}:
+For differentiable running couplings ($g'(\mu) = \beta/\mu$, $m_f'(\mu) = -\gamma_m m_f/\mu$) and real symmetric $D = D^T$ anticommuting with $\gamma_5$~\cite{ji1995,fujikawa1979,pollard2026repo}:
 \begin{enumerate}
 \item Differentiating the rescaled action $\mathcal{L}_{\mathrm{dil}}(\sigma)$ at $\sigma = 0$ yields the trace anomaly
 \begin{equation}
 \label{eq:ch20-trace}
 T^\mu{}_\mu = -\left.\partial_\sigma \mathcal{L}_{\mathrm{dil}}(\sigma)\right|_{\sigma = 0} = \frac{\beta(g)}{2g}\, F_{\mathrm{can}}^2 + (1 + \gamma_m)\sum_{f} m_f \bar{q}_f q_f.
 \end{equation}
-Asymptotic freedom $b_0 = \frac{11}{3} N_c - \frac{2}{3} N_f > 0$ holds iff $N_f < \frac{11}{2} N_c$ (flipping negative at $N_c = 3, N_f = 17$), while splitting rest-frame $T^{\mu\nu}$ ($T^{00} = M_p, T^{ij} = 0$) enforces Ji's $(3/4, 1/4)$ proton mass sum rule.
+Asymptotic freedom ($b_0 = \frac{11}{3} N_c - \frac{2}{3} N_f > 0$) holds if and only if $N_f < \frac{11}{2} N_c$ (flipping negative at $N_c = 3$, $N_f = 17$), while splitting the rest-frame stress tensor enforces Ji's $(3/4, 1/4)$ proton mass sum rule.
 \item For $N_c = N_f = 3$ QCD, quark flavor anomalies ($-2/3$ and $1/2$) fail to match the baryon octet ($0, 0$), obstructing unbroken chiral symmetry via the octet alone, while $N_f = 2$ $SU(2)_L^2 \times U(1)_B$ matching selects $N_c = 3$ uniquely.
 \item Nonzero modes of $D$ pair with $\gamma_5 \psi$ at $-\lambda$, giving $\operatorname{Tr}(\gamma_5 D^{2k}) = 0$ ($k \ge 1$) and regulator-independent Fujikawa index
 \begin{equation}
@@ -182,43 +223,52 @@ Asymptotic freedom $b_0 = \frac{11}{3} N_c - \frac{2}{3} N_f > 0$ holds iff $N_f
 \end{enumerate}
 \end{theorem}
 
-Paired numerical checks confirm the Shifman--Vainshtein--Zakharov $1/6$ Adler OPE ($\langle (\alpha_s/\pi) G^2 \rangle = 0.01190\,\mathrm{GeV}^4$, $0.83\%$ fit), $6 \times 6$ two-dimensional overlap index quantization ($Q \in \{-2, \dots, +2\}$), and a $1+1\mathrm{D}$ Lund string baseline.
+Paired numerical checks confirm the Shifman--Vainshtein--Zakharov (SVZ) $1/6$ Adler operator product expansion (OPE, measuring short-distance gluon condensate $\langle (\alpha_s/\pi) G^2 \rangle = 0.01190\,\mathrm{GeV}^4$, $0.83\%$ fit), $6 \times 6$ two-dimensional overlap index quantization ($Q \in \{-2, \dots, +2\}$), and a $1+1\mathrm{D}$ Lund string baseline.
 
 \section{Algebraic Nets}
 \label{sec:ch20-nets}
 
-Algebraic quantum field theory builds causality, thermal periodicity, single-particle spectra, non-equilibrium contours, and scattering completeness directly from observable algebras and positive states, formalized on finite matrices in \code{Vibe.AlgebraicQFTModularAndWigner}~\cite{haag1964,takesaki1970,wigner1939,pollard2026repo}. On a causal graph $G$, a one-hop unitary beat $U \in M_d(\mathbb{C})$ evolves site algebras via $A(t, x) = (U^\dagger)^t A_0 U^t$ into a net $\mathcal{A}(\mathcal{O})$, positive states $\omega_W(A) = \operatorname{Tr}((W W^\dagger) A)$ induce Gel'fand--Naimark--Segal (GNS) representations modulo $N_\omega = \{A : A W = 0\}$, and full-rank $\rho = \operatorname{diag}(p_i)$ defines Tomita--Takesaki modular operators $\Delta(\Psi)_{ij} = (p_i/p_j)\Psi_{ij}$, $J(\Psi) = \Psi^\dagger$, and $\sigma_t(A) = \rho^{it} A \rho^{-it}$.
+Algebraic quantum field theory (the Haag--Kastler framework) builds causality, thermal periodicity, single-particle spectra, non-equilibrium contours, and scattering completeness directly from observable algebras and positive states~\cite{haag1964,takesaki1970,wigner1939,pollard2026repo}. On a causal graph, a one-hop unitary beat $U \in M_d(\mathbb{C})$ evolves site algebras into a local net $\mathcal{A}(\mathcal{O})$, positive states induce Gel'fand--Naimark--Segal (GNS) representations modulo their null ideal, and any full-rank density matrix $\rho = \operatorname{diag}(p_i)$ defines Tomita--Takesaki modular operators:
+\[
+A(t, x) \;=\; (U^\dagger)^t A_0 U^t,
+\qquad
+\Delta(\Psi)_{ij} \;=\; \frac{p_i}{p_j}\,\Psi_{ij},
+\qquad
+J(\Psi) \;=\; \Psi^\dagger,
+\qquad
+\sigma_t(A) \;=\; \rho^{it} A \rho^{-it}.
+\]
 
 \begin{theorem}[Local Nets, Modularity, and Particle Completeness]
 \label{thm:ch20-aqft}
 For causal matrix nets $\mathcal{A}(\mathcal{O})$, full-rank states $\rho$, metric $\eta = \operatorname{diag}(1, -1, -1, -1)$, and isometric M\o ller operators $\Omega_\pm$~\cite{haag1964,takesaki1970,wigner1939,pollard2026repo}:
 \begin{enumerate}
-\item $\mathcal{A}(\mathcal{O})$ obeys isotony, microcausality ($|t_1 - t_2| < \operatorname{dist}(x_1, x_2) \Rightarrow [A, B] = 0$), and causal-diamond time-slice equivalence $\mathcal{A}(D(\Sigma)) = \mathcal{A}(\{0\} \times \Sigma)$.
-\item Modular operators satisfy $J^2 = I$, $J \Delta J = \Delta^{-1}$, $J \Delta^{1/2}(A \Omega_\rho) = A^\dagger \Omega_\rho$, and KMS periodicity $\operatorname{Tr}(\rho A \sigma_{-i}(B)) = \operatorname{Tr}(\rho B A)$, with $\Omega_\rho$ cyclic iff separating ($\forall i,\, p_i > 0$). Type~I matrix entropy obeys $S(p) \le \ln d$, whereas $(c/3)\ln(L/\varepsilon)$ and $\alpha A/\varepsilon^2$ diverge past every $M$ as $\varepsilon \to 0^+$, marking the Type~I to Type~$\mathrm{III}_1$ boundary.
-\item Massive $p_m = (m, 0, 0, 0)$ stabilizes $O(3)$ ($SO(3)$ properly), while null $p_0 = (E, 0, 0, E)$ stabilizes $\mathfrak{iso}(2) = \operatorname{span}\{J_3, T_1, T_2\}$ ($[T_1, T_2] = 0$). Free spin-$0$ equal-time spacelike commutators vanish while anticommutators stay strictly positive. Conversely, bosonic quantization of a spin-$1/2$ Dirac mode leaves $H = \omega(n_b - n_d)$ unbounded below whereas canonical anticommutators restore $H = \omega(n_b + n_d) \ge 0$.
-\item Under $G^T + G^{\bar{T}} = G^< + G^>$, Larkin--Ovchinnikov rotation $S_K$ upper-triangularizes the Schwinger--Keldysh matrix to $\bigl(\begin{smallmatrix} G^R & G^K \\ 0 & G^A \end{smallmatrix}\bigr)$, discrete Gross--Pitaevskii condensates conserve number and energy with bounded Bogoliubov dispersion $\omega_B(k)$, weighted Gelfand triples $\Phi_s \subset \ell^2 \subset \Phi_{-s}$ separate plane waves ($\|e\|_{-1,M}^2 < 2$) from $\ell^2$, and $\Omega_\pm$ ($\Omega_+ \Omega_+^\dagger = \Omega_- \Omega_-^\dagger$) yield unitary $S = \Omega_+^\dagger \Omega_-$ obeying $[S, H_0] = 0$.
+\item The net obeys isotony, microcausality ($[A, B] = 0$ whenever $|t_1 - t_2| < \operatorname{dist}(x_1, x_2)$), and causal-diamond time-slice equivalence $\mathcal{A}(D(\Sigma)) = \mathcal{A}(\{0\} \times \Sigma)$.
+\item Modular operators satisfy $J^2 = I$, $J \Delta J = \Delta^{-1}$, $J \Delta^{1/2}(A \Omega_\rho) = A^\dagger \Omega_\rho$, and KMS periodicity $\operatorname{Tr}(\rho A \sigma_{-i}(B)) = \operatorname{Tr}(\rho B A)$, with $\Omega_\rho$ cyclic if and only if separating (all $p_i > 0$). Type~I matrix entropy obeys $S(p) \le \ln d$, whereas $(c/3)\ln(L/\varepsilon)$ and $\alpha A/\varepsilon^2$ diverge as $\varepsilon \to 0^+$, marking the Type~I to Type~$\mathrm{III}_1$ boundary.
+\item Massive four-momentum $p_m = (m, 0, 0, 0)$ stabilizes $SO(3)$, while null momentum $p_0 = (E, 0, 0, E)$ stabilizes the little algebra $\mathfrak{iso}(2) = \operatorname{span}\{J_3, T_1, T_2\}$. Free spin-$0$ equal-time spacelike commutators vanish while anticommutators stay strictly positive; conversely, bosonic quantization of a spin-$1/2$ Dirac mode leaves $H = \omega(n_b - n_d)$ unbounded below whereas canonical anticommutators restore $H = \omega(n_b + n_d) \ge 0$.
+\item Under $G^T + G^{\bar{T}} = G^< + G^>$, Larkin--Ovchinnikov rotation upper-triangularizes the Schwinger--Keldysh matrix, discrete Gross--Pitaevskii condensates conserve number and energy with bounded Bogoliubov dispersion, weighted Gelfand triples $\Phi_s \subset \ell^2 \subset \Phi_{-s}$ separate plane waves from $\ell^2$, and isometric M\o ller maps yield unitary $S = \Omega_+^\dagger \Omega_-$ obeying $[S, H_0] = 0$.
 \end{enumerate}
 \end{theorem}
 
-A periodic four-dimensional $D_4$ box satisfies retarded causality and KMS ratios to machine precision, while a branching $24$-cell hyperbolic graph leaks wavepackets ballistically onto its outer shell.
+A periodic four-dimensional $D_4$ box satisfies retarded causality, KMS ratios, and Peschel--Bisognano--Wichmann modular wedge scaling (connecting the modular Hamiltonian of a spatial half-space directly to a Lorentz boost generator) to machine precision, while a branching $24$-cell hyperbolic graph leaks wavepackets ballistically onto its outer shell.
 
 \begin{table}[tb]
 \centering
 \caption{Exact boundary separating machine-checked Lean~4 domains and deterministic numerical checks from open continuum non-perturbative field theory~\cite{pollard2026repo}.}
 \label{tab:ch20-scope-map}
 \footnotesize
-\setlength{\tabcolsep}{4.0pt}
+\setlength{\tabcolsep}{3.6pt}
 \begin{tabularx}{\textwidth}{@{}lll>{\raggedright\arraybackslash}X@{}}
 \toprule
 Pillar & Lean~4 Domain & Numerical Check & Open Continuum Frontier \\
 \midrule
 Scattering & $M_n(\mathbb{C}), \mathbb{R}, \mathbb{R}^{1,3}$ & Dyson, LSZ, $a_2$, QED IR ($\le 10^{-13}$) & Interacting 4D $S$-matrix, all-orders QCD KLN \\
 \addlinespace[2pt]
-BRST & $\Lambda(\mathbb{R}^n), \mathfrak{su}(3), \mathbb{R}^7$ & Berezin det, $D_4^*$ $\Pi_{\mu\nu}$, Gribov ($\le 10^{-13}$) & All-loop ST renormalization, lattice $0/0$ BRST \\
+BRST & $\Lambda(\mathbb{R}^n), \mathfrak{su}(3), \mathbb{R}^7$ & Berezin det, $D_4^*$ $\Pi_{\mu\nu}$, Gribov ($\le 10^{-13}$) & All-loop Slavnov--Taylor, lattice $0/0$ BRST \\
 \addlinespace[2pt]
 Flows & $\mathbb{R}, M_d(\mathbb{R}), N_c = 3$ & 48-pt BSE, GMOR, SVZ OPE, 2D overlap & Crossed-box BSE, 3+1D hadronization, YM gap \\
 \addlinespace[2pt]
-Local Nets & $M_d(\mathbb{C}), \Phi_{\pm s}, \mathfrak{so}(3,1)$ & 128-site $D_4$ net, GNS, KMS, Peschel BW & Interacting Wightman/OS QFT, Type~$\mathrm{III}_1$ factors \\
+Local Nets & $M_d(\mathbb{C}), \Phi_{\pm s}, \mathfrak{so}(3,1)$ & 128-site $D_4$ net, GNS, KMS, modular wedge & Interacting Wightman/OS QFT, Type~$\mathrm{III}_1$ factors \\
 \addlinespace[2pt]
 Symmetries & $\mathbb{Z}_3, \mathbb{R}[G], \mathbb{C}^2, S^2$ & 24-cell $\mathbb{Z}_3$, $L{=}3$ Potts, KLT, Pad\'e & Loop amplituhedron, 4D QCD renormalons \\
 \bottomrule
@@ -228,9 +278,13 @@ Symmetries & $\mathbb{Z}_3, \mathbb{R}[G], \mathbb{C}^2, S^2$ & 24-cell $\mathbb
 \section{Generalized Symmetries}
 \label{sec:ch20-symmetries}
 
-Modern gauge theory widens symmetry from pointlike operators to topological surface operators, non-invertible fusion defects, on-shell gravitational double copy, asymptotic boosts, and topological energy bounds, all certified inside \code{Vibe.GeneralizedSymmetriesAndDoubleCopy}~\cite{gaiotto2017,bern2008,kawai1986,pollard2026repo}.
+Modern gauge theory widens symmetry from pointlike operators to topological surface operators, non-invertible fusion defects, on-shell gravitational double copy, asymptotic boosts, and topological energy bounds~\cite{gaiotto2017,bern2008,kawai1986,pollard2026repo}.
 
-On any finite $\mathbb{Z}_3$ cellular $2$-chain complex with $\partial_2 \partial_3 = 0$, $F = \partial_2^T A$ obeys Bianchi closure $\partial_3^T F = 0$, making codimension-$2$ Gukov--Witten surfaces $U_g(\Sigma_2) = \omega^{g \langle \Sigma_2, F \rangle}$ ($\omega = e^{2\pi i/3}$) invariant under $\Sigma_2 \mapsto \Sigma_2 + \partial_3 c_3$ and fixing Wilson--'t~Hooft braiding $W(C)\, U_g(\Lambda) = \omega^{g \cdot \operatorname{Link}(C, \Lambda)}\, U_g(\Lambda)\, W(C)$. Gauging $B \in H^2(T^4, \mathbb{Z}_N)$ evaluates the Gaiotto--Kapustin--Komargodski--Seiberg (GKKS) mixed $CP \times \mathbb{Z}_N^{(1)}$ anomaly at $\theta = \pi$~\cite{gaiotto2017}: $\int_{T^4} B \cup B = 2 \mathcal{P}(B)$ is always even ($\mathcal{P}(B_1) = 1$), so even $N \ge 2$ admits no $\theta = \pi$ counterterm ($N \nmid 2p + N - 1$), odd $N \ge 3$ cancels $\theta = \pi$ at $p = (N - 1)/2$, and no single $p$ cancels $\theta = 0$ and $\theta = \pi$ together. Finite group Hopf algebras $\mathbb{R}[G]$ ($\mathbb{Z}_3, S_3$) capture invertible symmetry, whereas on the self-dual $\mathbb{Z}_3$ Potts chain the Kramers--Wannier defect $D$ satisfies
+On any finite $\mathbb{Z}_3$ cellular $2$-chain complex with $\partial_2 \partial_3 = 0$, the field strength $F = \partial_2^T A$ obeys Bianchi closure $\partial_3^T F = 0$. Codimension-$2$ Gukov--Witten surfaces $U_g(\Sigma_2) = \omega^{g \langle \Sigma_2, F \rangle}$ ($\omega = e^{2\pi i/3}$) then stay invariant under closed deformations and satisfy Wilson--'t~Hooft braiding:
+\[
+W(C)\, U_g(\Lambda) \;=\; \omega^{g \cdot \operatorname{Link}(C, \Lambda)}\, U_g(\Lambda)\, W(C).
+\]
+Gauging $B \in H^2(T^4, \mathbb{Z}_N)$ evaluates the Gaiotto--Kapustin--Komargodski--Seiberg (GKKS) mixed $CP \times \mathbb{Z}_N^{(1)}$ anomaly at $\theta = \pi$~\cite{gaiotto2017}: because $\int_{T^4} B \cup B = 2\mathcal{P}(B)$ is always even, even $N \ge 2$ admits no $\theta = \pi$ counterterm, odd $N \ge 3$ cancels $\theta = \pi$ at $p = (N - 1)/2$, and no single $p$ cancels $\theta = 0$ and $\theta = \pi$ simultaneously. Finite group Hopf algebras capture invertible symmetry, whereas on the self-dual $\mathbb{Z}_3$ Potts chain the Kramers--Wannier defect $D$ satisfies
 \begin{equation}
 \label{eq:ch20-potts}
 D^\dagger D = 3 P_{\mathrm{sym}},
@@ -246,8 +300,8 @@ In four-dimensional massless spinor-helicity kinematics ($p_j^{\alpha\dot{\alpha
 \label{eq:ch20-klt}
 M_4^{\mathrm{GR}} = -s\, A_4(1, 2, 3, 4)\, A_4(1, 2, 4, 3) = \frac{n_s^2}{s} + \frac{n_t^2}{t} + \frac{n_u^2}{u}.
 \end{equation}
-Two points $x, y$ incident with a shared nonzero Penrose twistor $(\lambda_\alpha, \mu^{\dot{\alpha}})$ obey $\det(x - y) = 0$. The same module certifies Maxwell $SL(2, \mathbb{Z})$ duality ($S^2 = (ST)^3 = -I$), $\mathrm{BMS}_4$ quadrupole boost leakage into $\ell = 3$, Kauffman--Jones trefoil mirror separation ($V_{3_1^R}(2) = -6 \neq 9/16 = V_{3_1^L}(2)$), the Skyrmion bound $E_{\mathrm{Skyrme}} \ge 12\pi^2 |B|$, and $SU(N)$ genus suppression $N^{2 - 2g}$ alongside BCFW~\cite{brito2005} and $1\mathrm{D}$ $[10/10]$ Bender--Wu Borel--Pad\'e resurgence checks~\cite{bender1969}.
+Two points $x, y$ incident with a shared nonzero Penrose twistor obey $\det(x - y) = 0$. The same algebraic library certifies Maxwell $SL(2, \mathbb{Z})$ duality ($S^2 = (ST)^3 = -I$), four-dimensional Bondi--Metzner--Sachs ($\mathrm{BMS}_4$, asymptotic null-infinity boost) quadrupole leakage into $\ell = 3$, Kauffman--Jones trefoil mirror separation ($V_{3_1^R}(2) = -6 \neq 9/16$), the Skyrmion bound $E_{\mathrm{Skyrme}} \ge 12\pi^2 |B|$, and $SU(N)$ genus suppression $N^{2 - 2g}$, paired with Britto--Cachazo--Feng--Witten (BCFW) on-shell recursion~\cite{brito2005} and $1\mathrm{D}$ $[10/10]$ Bender--Wu Borel--Pad\'e resurgence checks~\cite{bender1969}.
 
-\scopecard{Algebraic Proof Versus Continuum Existence}{Every theorem in this chapter compiles in Lean~4.35.0 with zero \code{sorry}, zero custom axioms, and zero \code{native\_decide}. Table~\ref{tab:ch20-scope-map} marks the boundary: finite-dimensional operator identities, real-analytic ODEs, and algebraic cohomology are proved unconditionally, whereas interacting four-dimensional continuum quantum field theory, hyperfinite Type~$\mathrm{III}_1$ factors, and multi-loop renormalons remain strictly open.}
+\scopecard{Algebraic Proof Versus Continuum Existence}{Every theorem in this chapter compiles in Lean~4.35.0 with zero placeholders, zero custom axioms, and zero unverified native escapes. Table~\ref{tab:ch20-scope-map} marks the boundary: finite-dimensional operator identities, real-analytic differential equations, and algebraic cohomology are proved unconditionally, whereas interacting four-dimensional continuum quantum field theory, hyperfinite Type~$\mathrm{III}_1$ factors, and multi-loop renormalons remain strictly open.}
 
 With lattice gauge dynamics and the five algebraic pillars of field theory certified on firm ground, the next question turns directly to matter. Gauge forces alone never explain why chiral fermions arrive in peculiar fractional hypercharges, cancel six separate anomalies simultaneously, and repeat across exactly three generations. Part~VIII takes up that chiral puzzle next.

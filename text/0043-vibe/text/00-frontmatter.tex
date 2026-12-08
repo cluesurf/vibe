@@ -53,7 +53,7 @@ All companion source code, deterministic verification suites, hardware compilers
 
 \bigskip
 {\normalsize\bfseries\color{twZincInk} Companion Software and Reproducibility}\\[4pt]
-Every mathematical theorem, algebraic calculation, simulation benchmark, and negative control reported in this monograph corresponds to inspectable source code, deterministic verification runs, or machine-checked Lean~4.35.0 proofs built on Mathlib4 \cite{demoura2021lean4}. The repository includes a standalone zero-import \code{BigInt} kernel (\code{test/universe.ts}), a fast \code{f64} Rust engine (\code{code/kernel/}), reusable hyperbolic runtime and qutrit compiler libraries, and a containerized reproducibility environment (\code{Dockerfile} and \code{task/reproduce.sh}).
+Every mathematical theorem, algebraic calculation, simulation benchmark, and negative control reported in this monograph corresponds to inspectable source code, deterministic verification runs, or machine-checked Lean~4.35.0 proofs built on Mathlib4 \cite{demoura2021lean4}. The companion repository provides a standalone zero-import exact integer kernel, a fast compiled Rust engine, reusable hyperbolic runtime and qutrit compiler libraries, and a containerized reproducibility capsule.
 
 \bigskip
 {\normalsize\bfseries\color{twZincInk} Scope and Independence}\\[4pt]
@@ -127,15 +127,15 @@ Reader Track & Recommended Sequence & Primary Focus and Outcomes \\
 \end{table}
 
 \paragraph{Verification.}
-Wherever a theorem, numerical ceiling, or negative control appears, the corresponding Lean~4.35.0 module, deterministic TypeScript suite, or Rust engine is indexed in Chapter~\ref{ch:engineering-tools} and Appendix~A. The microscopic beat itself executes from scratch in under a fifth of a second via \code{npx tsx test/universe.ts}.
+Wherever a theorem, numerical ceiling, or negative control appears, its proof tier and companion preprint are indexed in Chapter~\ref{ch:engineering-tools} and Appendix~A. The standalone exact microscopic beat executes from scratch in under a fifth of a second in the companion repository.
 \clearpage
 
 % -----------------------------------------------------------------------------
-% Page viii: One-Page Master Glossary and Symbol Reserve Card
+% Page viii: One-Page Glossary and Symbols Card
 % -----------------------------------------------------------------------------
-\chapter*{Master Glossary and Symbol Reserve}
-\markboth{Master Glossary and Symbol Reserve}{Master Glossary and Symbol Reserve}
-\addcontentsline{toc}{chapter}{Master Glossary and Symbol Reserve}
+\chapter*{Glossary and Symbols}
+\markboth{Glossary and Symbols}{Glossary and Symbols}
+\addcontentsline{toc}{chapter}{Glossary and Symbols}
 
 Every base object of the discrete automaton carries one permanent four-letter English name paired with one reserved mathematical symbol. Fixing this vocabulary upfront prevents routine terminology collisions, such as confusing a 24-cell lattice site with a biological cell or a cellular automaton, or confusing a deterministic unitary gate with a random coin flip.
 

@@ -98,11 +98,11 @@ Independent enumeration on the reflection-symmetric box $[-2, 2]^4 \cap D_4$ con
     \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.15, 3.82) {(b) Straddling countermodel $\langle(\Theta F)\cdot F\rangle_{\mathrm{cross}}$};
     \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.25, -0.45) rectangle (7.45, 3.55);
 
-    \fill[twPinkTint] (0.90, 0.38) rectangle (6.95, 2.68);
-    \draw[twZinc, ->, line width=0.7pt] (0.90, 2.68) -- (7.08, 2.68);
+    \fill[twPinkTint] (0.85, 0.38) rectangle (6.95, 2.68);
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 2.68) -- (7.08, 2.68);
     \node[font=\scriptsize, text=twZinc, anchor=west] at (7.10, 2.68) {$\gamma$};
-    \draw[twZinc, ->, line width=0.7pt] (0.90, 0.38) -- (0.90, 3.30);
-    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.98, 3.24) {$\langle(\Theta F)\cdot F\rangle$};
+    \draw[twZinc, ->, line width=0.7pt] (0.85, 0.38) -- (0.85, 3.30);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.93, 3.24) {$\langle(\Theta F)\cdot F\rangle$};
 
     \foreach \x/\lbl in {2.85/1, 4.85/2, 6.85/3} {
       \draw[twZincRule, line width=0.4pt] (\x, 0.38) -- (\x, 3.12);
@@ -110,13 +110,13 @@ Independent enumeration on the reflection-symmetric box $[-2, 2]^4 \cap D_4$ con
       \node[font=\scriptsize, text=twZinc, fill=white, inner sep=0.6pt] at (\x, 2.90) {\lbl};
     }
     \foreach \y/\lbl in {0.58/-1.0, 1.63/-0.5, 2.68/0.0} {
-      \draw[twZincRule, line width=0.4pt] (0.90, \y) -- (6.85, \y);
-      \draw[twZinc, line width=0.5pt] (0.84, \y) -- (0.96, \y);
-      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.80, \y) {\lbl};
+      \draw[twZincRule, line width=0.4pt] (0.85, \y) -- (6.85, \y);
+      \draw[twZinc, line width=0.5pt] (0.79, \y) -- (0.91, \y);
+      \node[font=\scriptsize, text=twZinc, anchor=east] at (0.75, \y) {\lbl};
     }
 
     \draw[twPink, line width=1.45pt]
-      (0.90, 2.680) -- (1.39, 2.165) -- (1.88, 1.710) -- (2.36, 1.347) --
+      (0.85, 2.680) -- (1.35, 2.165) -- (1.85, 1.710) -- (2.35, 1.347) --
       (2.85, 1.081) -- (3.85, 0.780) -- (4.85, 0.656) -- (5.85, 0.608) -- (6.85, 0.590);
     \fill[twPink] (2.85, 1.081) circle (2.3pt);
     \draw[twZinc, dotted, line width=0.75pt] (2.85, 2.68) -- (2.85, 1.081);
@@ -280,12 +280,12 @@ Comparing $B_{17}(U) + S_{13}(R)$ directly against $B_{25}(U) + S_{13}(R)$ expos
   \draw[twEmerald, line width=1.4pt] (6.20, 3.44) -- (6.20, 4.36);
   \draw[twBlue, line width=1.4pt]    (11.40, 3.44) -- (11.40, 4.36);
 
-  % Internal ladder ticks inside SU(2) certified region
+  % Internal ladder ticks inside SU(2) certified region (short top notches so text stays clean)
   \foreach \x/\lbl in {2.55/$\beta_{\mathrm{BE}}$, 4.15/$B_9$, 5.05/$B_{17}$, 5.65/$B_{25}$} {
-    \draw[twEmerald, densely dotted, line width=0.7pt] (\x, 3.55) -- (\x, 4.25);
-    \node[font=\tiny, text=twEmerald] at (\x, 4.44) {\lbl};
+    \draw[twEmerald, line width=0.8pt] (\x, 4.14) -- (\x, 4.30);
+    \node[font=\tiny, text=twEmerald] at (\x, 4.46) {\lbl};
   }
-  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (3.80, 3.90) {Pure-interval certified\\$B_{17}{+}S_{13}$ ($m_D > 0$)};
+  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (3.80, 3.86) {Pure-interval certified\\$B_{17}{+}S_{13}$ ($m_D > 0$)};
   \node[font=\scriptsize\bfseries, text=twPink, align=center] at (8.80, 3.90) {Open Clay crossover window\\$[0.325,\; 18.5625]$};
   \node[font=\scriptsize\bfseries, text=twBlue, align=center] at (13.25, 3.90) {Weak-coupling UV\\Linearized Balaban};
 
@@ -305,10 +305,10 @@ Comparing $B_{17}(U) + S_{13}(R)$ directly against $B_{25}(U) + S_{13}(R)$ expos
   \draw[twBlue, line width=1.4pt]    (11.40, 1.34) -- (11.40, 2.26);
 
   \foreach \x/\lbl in {3.40/$B_9$, 4.65/$B_{17}$, 5.45/$B_{25}$} {
-    \draw[twEmerald, densely dotted, line width=0.7pt] (\x, 1.45) -- (\x, 2.15);
-    \node[font=\tiny, text=twEmerald] at (\x, 2.34) {\lbl};
+    \draw[twEmerald, line width=0.8pt] (\x, 2.04) -- (\x, 2.20);
+    \node[font=\tiny, text=twEmerald] at (\x, 2.36) {\lbl};
   }
-  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (3.80, 1.80) {Pure-interval certified\\$B_{17}{+}S_{13}$ ($2.23\times 10^6$ Chol.)};
+  \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (3.80, 1.76) {Pure-interval certified\\$B_{17}{+}S_{13}$ ($2.23\times 10^6$ Chol.)};
   \node[font=\scriptsize\bfseries, text=twPink, align=center] at (8.80, 1.80) {Open Clay crossover window\\$[0.607,\; 49.500]$};
   \node[font=\scriptsize\bfseries, text=twBlue, align=center] at (13.25, 1.80) {Weak-coupling UV\\Linearized Balaban};
 
@@ -376,7 +376,7 @@ Channel & Scale / Structure & Verified Pure-Interval or Exact Output \\
 \midrule
 $D_4 / 4 D_4$ Voronoi blocking & $4^4 \to 2^4 \to 1^4$ ($256 \to 16 \to 1$) & Aliasing err.\ $0.0$ ($15/15$ cosets), intertwining err.\ $0.0$, Step~$2$ gap $3.000$ \\
 $24$-cell axial gauge ($73$ links) & $73 \to 24 \to 8$ Schur chain & $\lambda_{\min}$ climbs $0.046627 \to 0.060545 \to 0.085545$, floors $1/264 \to 8/2113 \to 4/1057$ \\
-$24$-cell saddle-point Cholesky & $97 \times 97$ ($S_1$), $105 \times 105$ ($S_2$) & Un-inverted pure-interval PD, min pivots $0.409341$ ($S_1$) and $0.210037$ ($S_2$) \\
+$24$-cell saddle-point Cholesky & $97 \times 97$ ($S_1$), $105 \times 105$ ($S_2$) & Un-inverted pure-interval positive definite, min pivots $0.409341$ ($S_1$) and $0.210037$ ($S_2$) \\
 Broken-gauge control ($74$ links) & Omit $1$ spanning-tree edge & Zero mode survives Steps $0, 1, 2$ ($\lambda_{\min} \sim 10^{-16}$), interval Cholesky rejected \\
 Large-field Peierls onset & $24$-cell coordination / faces & $\beta(\ln 24) = 114.41$, $\beta(\ln 96) = 164.32$ (strictly above $\beta_{\mathrm{UV}}$) \\
 \bottomrule
@@ -404,7 +404,13 @@ For families of finite-support reflection-positive lattice Schwinger kernels $(K
 Pointwise limits preserve nonnegativity of quadratic forms $f^* K_k f \ge 0$. Bracketing real $t \ge 0$ by $t - a_k < \lfloor t/a_k \rfloor a_k \le t$ transfers uniform lattice decay to continuum $t$, while Cantor diagonalization extracts a pointwise convergent subsequence. Direct evaluation verifies both countermodels.
 \end{proof}
 
-Two widely explored continuous-flow strategies for bridging the intermediate crossover window ($g \sim 1$) encounter sharp analytic walls that are also machine-checked on $D_4$~\cite{luscher2010,polchinski1984,bauerschmidt2019}. First, pushing the Wilson measure forward under L\"uscher's gradient flow $\Phi_t$ produces an effective action $S_t(v) = \beta S_0(u(v)) + \ln\det(D\Phi_t(u(v)))$ whose second derivative splits into bare, coordinate-pullback, and Jacobian pieces ($S_t'' = H_{\mathrm{bare}}^{\mathrm{push}} + H_{\mathrm{coord}}^{\mathrm{push}} + H_{\mathrm{jac}}^{\mathrm{push}}$). Even for strictly convex bare actions $S_0''(0) = 1 > 0$, smooth diffeomorphisms such as $\Phi(u) = (e^{2u} - 1)/2$ drive the pushforward Hessian strictly negative ($S_t''(0) = -3 < 0$, while the algebraic witness $\Phi(u) = u + u^2$ gives $-7 < 0$), while the Maurer--Cartan skew connection leaves saddle tangent condition numbers growing exponentially without bound. Second, the Polchinski--Hamilton--Jacobi--Bellman renormalization flow avoids flow inversion via Cole--Hopf equivalence to the linear heat equation, yet on four-dimensional $D_4$ $SU(2)$ its Bauerschmidt--Bodineau ultraviolet curvature discriminant
+Two widely explored continuous-flow strategies for bridging the intermediate crossover window ($g \sim 1$) encounter sharp analytic walls that are also machine-checked on $D_4$~\cite{luscher2010,polchinski1984,bauerschmidt2019}. First, pushing the Wilson measure forward under L\"uscher's gradient flow $\Phi_t$ produces an effective action and pushforward Hessian
+\[
+S_t(v) \;=\; \beta S_0\bigl(u(v)\bigr) + \ln\det\bigl(D\Phi_t(u(v))\bigr),
+\qquad
+S_t'' \;=\; H_{\mathrm{bare}}^{\mathrm{push}} + H_{\mathrm{coord}}^{\mathrm{push}} + H_{\mathrm{jac}}^{\mathrm{push}}.
+\]
+Even for strictly convex bare actions ($S_0''(0) = 1 > 0$), smooth diffeomorphisms such as $\Phi(u) = (e^{2u} - 1)/2$ drive the pushforward Hessian strictly negative ($S_t''(0) = -3$, while the algebraic witness $\Phi(u) = u + u^2$ gives $-7$), and the Maurer--Cartan skew connection leaves saddle tangent condition numbers growing exponentially without bound. Second, the Polchinski--Hamilton--Jacobi--Bellman renormalization flow avoids flow inversion via Cole--Hopf equivalence to the linear heat equation, yet on four-dimensional $D_4$ $SU(2)$ its Bauerschmidt--Bodineau ultraviolet curvature discriminant
 \begin{equation}
 \label{eq:ch18-polchinski-stall}
 \kappa_{\mathrm{eff}}(\beta, t) = 2 - 24\beta + t^{-1},
@@ -423,15 +429,15 @@ remains globally positive only for $\beta \le 1/12$. At intermediate coupling $\
 \toprule
 Result & Method & Certified Domain & Open Frontier \\
 \midrule
-$D_4$ OS RP and $V/\mathcal{N}_K$ & Lean~4 + $SU(2)/SU(3)$ & Finite $\Lambda$, all $\beta \in \mathbb{R}$ & Infinite-volume weak-$*$ Haar limit \\
+$D_4$ OS positivity and $V/\mathcal{N}_K$ & Lean~4 + $SU(2)/SU(3)$ & Finite $\Lambda$, all $\beta \in \mathbb{R}$ & Infinite-volume weak-$*$ Haar limit \\
 $B_{17}{+}S_{13}$ / $B_{25}{+}S_{13}$ gap & Lean~4 + pure interval & $SU(2)\,\le 0.325$, $SU(3)\,\le 0.607$ & Crossover $[0.325, 18.56]$ / $[0.607, 49.50]$ \\
 $2$-step Balaban blocking & Lean~4 + interval Chol. & $A_{\mathrm{bg}} = 0$ Maxwell, $24$-cell $73{\to}8$ & Non-Abelian $A_{\mathrm{bg}} \ne 0$, all scales $k \to \infty$ \\
-Flow stall diagnostics & Lean~4 calculus + ODE & $S_t'' < 0$, $t_{\mathrm{stall}} = (24\beta - 2)^{-1}$ & Non-local LSI across $g \sim 1$ \\
+Flow stall diagnostics & Lean~4 calculus + ODE & $S_t'' < 0$, $t_{\mathrm{stall}} = (24\beta - 2)^{-1}$ & Non-local log-Sobolev across $g \sim 1$ \\
 Conditional Clay reduction & Lean~4 analysis & UV stability $\land$ bridge $\Rightarrow m > 0$ & Unconditional $a \to 0^+$ existence and gap \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\scopecard{Machine-Checked Scope and Open Clay Frontier}{Every theorem in this chapter compiles in Lean~4.35.0 with zero placeholders and zero custom axioms inside \code{Vibe.\allowbreak FormalNPointD4OSAndPureIntervalSU3}, \code{Vibe.\allowbreak HigherBlockD4YangMillsAndBalabanRG}, \code{Vibe.\allowbreak CertifiedB17YangMillsAndWittenSchrodinger}, \code{Vibe.\allowbreak OsterwalderSchraderContinuumMassGap}, \code{Vibe.\allowbreak WilsonFlowJacobianAndPolchinskiLSI}, and \code{Vibe.\allowbreak YMContinuumReduction}, backed by deterministic zero-dependency Rust pure-interval engines (\code{code/\allowbreak compute/\allowbreak physics/\allowbreak pure-interval-su3-b17-rust/} and \code{code/\allowbreak compute/\allowbreak physics/\allowbreak higher-block-d4-ym-rust/}). Bridging the intermediate crossover windows $[0.325, 18.5625]$ ($SU(2)$) and $[0.607, 49.500]$ ($SU(3)$), proving non-Abelian non-zero-background Balaban stability across all scales, and establishing continuum four-dimensional Yang--Mills existence and mass gap as $a \to 0^+$ remain strictly open.}
+\scopecard{Machine-Checked Scope and Open Clay Frontier}{Every theorem in this chapter compiles in Lean~4.35.0 with zero placeholders and zero custom axioms, backed by deterministic zero-dependency Rust pure-interval engines in the companion archive~\cite{pollard2026repo}. Bridging the intermediate crossover windows $[0.325, 18.5625]$ ($SU(2)$) and $[0.607, 49.500]$ ($SU(3)$), proving non-Abelian non-zero-background Balaban stability across all scales, and establishing continuum four-dimensional Yang--Mills existence and mass gap as $a \to 0^+$ remain strictly open.}
 
 Continuous compact groups $SU(2)$ and $SU(3)$ sustain certified strong-coupling clustering on four-dimensional $D_4$ precisely because their smooth group manifolds keep local links fluctuating without locking into discrete minima. Attempting to replace continuous gauge manifolds with finite subgroups to fit inside a finite-state discrete automaton immediately runs into Peierls freezing on triangular plaquettes, raising the twin questions taken up in Chapter~\ref{ch:subgroup-em}: how dense generators evade subgroup freezing, and how full discrete electromagnetism closes on the $24$-cell and its horosphere husk.
