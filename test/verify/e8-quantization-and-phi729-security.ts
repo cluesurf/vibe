@@ -35,9 +35,11 @@
 //     wins weight MSE at 2, 3, and 4 bits and wins end-to-end 3-bit PPL and Top-1 agreement.
 //   - At 4-bit, scalar NF4 LUT decode and streaming pipelines remain faster in raw throughput than
 //     H_64 + E_8 or 3-bit/4-bit DP shell unranking, while 2-bit E_8 flat-LUT (455 KB) exceeds NF4
-//     decode throughput and 4-bit Voronoi E_8 / 16 E_8 decode runs ~4x faster than DP unranking.
+//     under fair group-scaled f32 dequantization (~1.84x; raw unscaled i8->i32 logged separately)
+//     and 4-bit Voronoi E_8 / 16 E_8 decode runs ~4x faster than DP unranking.
 //   - Lattice Estimator Core-SVP and progressive-BKZ gate counts are standard GSA heuristic security
-//     estimates (matching NIST FIPS 203 methodology), not worst-case hardness proofs.
+//     estimates following Albrecht-Player-Scott (2015), ADPS16, Kyber v3.02 / Dilithium v3.1, and
+//     Albrecht et al. (2018) (with FIPS 203/204 supplying parameter sets), not worst-case proofs.
 // =================================================================================================
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -222,6 +224,22 @@ interface NttPrimeJson {
   readonly mod_1458: number
 }
 
+interface UnconstrainedMSensitivityJson {
+  readonly label: string
+  readonly n_sec: number
+  readonly m_max_kn: number
+  readonly primal_beta_kn: number
+  readonly dual_beta_kn: number
+  readonly best_beta_kn: number
+  readonly m_max_unconstrained: number
+  readonly primal_beta_unc: number
+  readonly primal_opt_m_unc: number
+  readonly dual_beta_unc: number
+  readonly dual_opt_m_unc: number
+  readonly best_beta_unc: number
+  readonly delta_beta: number
+}
+
 interface RustResultsJson {
   readonly schema: string
   readonly deterministic_zero_prng: boolean
@@ -253,6 +271,7 @@ interface RustResultsJson {
     readonly nist_calibrations: readonly LweAuditJson[]
     readonly tower_audit: readonly LweAuditJson[]
     readonly phi729_sweep: readonly LweAuditJson[]
+    readonly unconstrained_m_sensitivity: readonly UnconstrainedMSensitivityJson[]
   }
 }
 
@@ -750,7 +769,9 @@ function estimateDualBkzTs(
       if (costC < bestCostC) {
         bestCostC = costC
         const extraQ = Math.max(0, log2R - 0.2075 * beta)
-        const guessQ = 0.5 * guessC
+        // Quantum collision / MitM lower bound with QRAM is (1/3) * h * H(s)
+        // (and (1/2) * h * H(s) without QRAM; never Grover-halved to (1/4) * h * H(s)).
+        const guessQ = (1 / 3) * h * coordEntropy
         best = {
           beta,
           optM,
@@ -856,7 +877,7 @@ async function main(): Promise<void> {
     assert(data.transformer.n_layers === 4, 'Expected 4-layer causal Transformer')
     assert(data.transformer.total_quantized_weights === 2_359_296, 'Expected 2,359,296 quantized weights')
     assert(data.transformer.rows.length === 18, `Expected 18 Transformer rows, got ${data.transformer.rows.length}`)
-    assert(data.transformer.kernels.length === 10, `Expected 10 kernel rows, got ${data.transformer.kernels.length}`)
+    assert(data.transformer.kernels.length === 11, `Expected 11 kernel rows, got ${data.transformer.kernels.length}`)
 
     // Cross-check D_4 and E_8 exact theta-series shell counts
     const expectedD4: readonly (readonly [number, number, bigint])[] = [
@@ -894,7 +915,7 @@ async function main(): Promise<void> {
       'Tier A',
       'Rust results-full.json Schema, Theta-Series Shell Counts & Codec Audit',
       true,
-      `4L Transformer (2.36M weights, 18 eval rows, 10 kernels), SIMD=${ca.simd_backend} ` +
+      `4L Transformer (2.36M weights, 18 eval rows, 11 kernels), SIMD=${ca.simd_backend} ` +
         `(${ca.simd_exact_matches}/${ca.simd_total_tested}), 2b LUT=${ca.lut_2bit_roundtrip_exact}/56881, ` +
         `DP=${ca.dp_roundtrip_exact}/6000, Voronoi m=4=${ca.voronoi_m4_bijection_exact}/65536`,
       t0,
@@ -995,11 +1016,24 @@ async function main(): Promise<void> {
     const kScalar = findKern('e8_encode_scalar_f64')
     const kNeon = findKern('e8_encode_neon_f32')
     const kLut2 = findKern('e8_2bit_flat_lut_decode')
+    const kLut2Raw = findKern('e8_2bit_flat_lut_i8_accum_raw')
     const kNf4Dec = findKern('nf4_4bit_lut_decode')
     const kVor4 = findKern('e8_voronoi_4bit_neon_decode')
     const kDp4 = findKern('e8_4bit_dp_shell_unrank_decode')
+    assert(
+      kLut2.category === 'decode_inference_f32' && kNf4Dec.category === 'decode_inference_f32',
+      '2-bit E8 flat LUT and NF4 decode benchmarks must both use fair group-scaled f32 dequantization',
+    )
+    assert(
+      kVor4.category === 'decode_inference_f32' && kDp4.category === 'decode_inference_f32',
+      '4-bit Voronoi and DP decode benchmarks must both use fair group-scaled f32 dequantization',
+    )
+    assert(
+      kLut2Raw.category === 'decode_raw_i8_unscaled' && kLut2Raw.m_weights_per_sec > 1000,
+      'Raw unscaled i8->i32 2-bit E8 throughput must be logged separately',
+    )
     assert(kNeon.m_weights_per_sec > kScalar.m_weights_per_sec * 1.5, 'NEON E8 encode speedup over scalar f64')
-    assert(kLut2.m_weights_per_sec > kNf4Dec.m_weights_per_sec, '2b E8 flat LUT beats NF4 LUT decode')
+    assert(kLut2.m_weights_per_sec > kNf4Dec.m_weights_per_sec, '2b E8 flat LUT beats NF4 LUT decode under fair f32')
     assert(kVor4.m_weights_per_sec > kDp4.m_weights_per_sec * 2.0, 'Voronoi 4b decode beats DP unranking')
 
     recordGate(
@@ -1154,13 +1188,49 @@ async function main(): Promise<void> {
       }
     }
 
+    // 4. Verify unconstrained-m sensitivity (m_max = 4 * k * n vs m_max = k * n) across all 24 points
+    const sens = data.lattice_estimator.unconstrained_m_sensitivity
+    assert(sens.length === 24, `Expected 24 unconstrained_m_sensitivity rows, got ${sens.length}`)
+    let maxSensDelta = 0
+    for (let i = 0; i < 24; i++) {
+      const a = at(sweep, i)
+      const sRow = at(sens, i)
+      assert(sRow.label === a.label, `Sensitivity row label mismatch at ${i}: ${sRow.label} vs ${a.label}`)
+      assert(sRow.m_max_kn === a.m_max && sRow.m_max_unconstrained === 4 * a.n_sec, `Sensitivity m_max mismatch on ${a.label}`)
+      assert(sRow.best_beta_kn === a.best_beta, `Sensitivity best_beta_kn mismatch on ${a.label}`)
+      const tsPUnc = estimatePrimalUsvpTs(a.n_sec, a.q, a.sigma_s, a.sigma_e, sRow.m_max_unconstrained)
+      const tsDUnc = estimateDualBkzTs(a.n_sec, a.q, a.sigma_s, a.sigma_e, sRow.m_max_unconstrained)
+      assert(Math.abs(tsPUnc.beta - sRow.primal_beta_unc) <= 1, `Unconstrained primal mismatch on ${a.label}`)
+      assert(Math.abs(tsDUnc.beta - sRow.dual_beta_unc) <= 1, `Unconstrained dual mismatch on ${a.label}`)
+      assert(sRow.delta_beta === sRow.best_beta_kn - sRow.best_beta_unc, `delta_beta mismatch on ${a.label}`)
+      assert(sRow.delta_beta >= 0 && sRow.delta_beta <= 4, `Unexpected unconstrained-m shift ${sRow.delta_beta} on ${a.label}`)
+      if (sRow.delta_beta > maxSensDelta) maxSensDelta = sRow.delta_beta
+      // Verify relaxing m_max never flips the 128-bit quantum Core-SVP pass/fail boundary
+      const bestQUnc = Math.min(tsPUnc.quantumCoreSvp, tsDUnc.quantumCoreSvp)
+      assert(
+        (bestQUnc >= 128.0) === a.clears_128bit_quantum_core_svp,
+        `Unconstrained-m flipped 128-bit Q boundary on ${a.label}`,
+      )
+    }
+
+    // 5. Verify quantum MitM lower bound (>= (1/3) * h * H(s)) on a sparse-secret hybrid-dual instance
+    const sparseDual = estimateDualBkzTs(512, 3329, 0.25, 1.0, 512)
+    if (sparseDual.optH > 0) {
+      const hCoord = Math.max(1.585, Math.log2(Math.sqrt(2 * PI * E * 0.25 * 0.25)))
+      const minQuantumMitm = (1 / 3) * sparseDual.optH * hCoord
+      assert(
+        sparseDual.quantumCoreSvp >= 0.265 * sparseDual.beta + minQuantumMitm - 1e-9,
+        'Quantum hybrid-dual cost must obey >= (1/3) h H(s) MitM lower bound',
+      )
+    }
+
     recordGate(
       'EQPS-G4',
       'Tier A',
-      'Full Phi_729 (n=486, k=2,3) Security Sweep & Primitive 729th NTT Roots',
+      'Full Phi_729 (n=486, k=2,3) Security Sweep, Unconstrained-m Audit & Primitive 729th NTT Roots',
       true,
-      `24/24 TS/Rust parity, strict (q, sigma, k) monotonicity; k=2 q=2^23 drops to 98.2-118.7Q (<128Q), ` +
-        `k=3 q=2^23 clears 166.7-198.5Q (NIST-L3); NTT primes: ${rootList.join(', ')}`,
+      `24/24 TS/Rust parity, strict (q, sigma, k) monotonicity, 24/24 unconstrained-m (max delta_beta=${maxSensDelta}, 0 threshold flips); ` +
+        `k=2 q=2^23 drops to 98.2-118.7Q (<128Q), k=3 q=2^23 clears 166.7-198.5Q (NIST-L3); NTT primes: ${rootList.join(', ')}`,
       t0,
     )
   }

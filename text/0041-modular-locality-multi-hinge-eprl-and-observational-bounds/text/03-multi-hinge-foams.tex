@@ -1,0 +1,213 @@
+\section{Multi-Hinge Foams}
+\label{sec:spinfoams}
+
+In four-dimensional Regge calculus~\cite{regge1961} and Lorentzian $SL(2,\mathbb{C})$ EPRL spin foams~\cite{engle2008,barrett2010}, bulk curvature concentrates on triangular hinges shared by surrounding four-simplices. Earlier evaluations on the three-simplex complex $\Delta_3$ integrated only four boost rapidities per simplex out of $44$ real variables, leaving $SU(2)$ rotation coupling, shifted off-center saddles, and multi-hinge orientation interference open.
+
+\subsection{Rotation Coupling}
+\label{subsec:rotation-coupling}
+
+Gauge-fixing one tetrahedron per four-simplex leaves four moving group elements $g_a \in SL(2,\mathbb{C})$ ($24$ real variables) and ten coherent face spinors $z_{ab} \in \mathbb{C}P^1$ ($20$ real variables). Polar decomposition $g_a^{-1} = u_a^\dagger(\phi_a) B(-r_a, \hat{m}_a)$ splits the $24$ group variables into $4$ boost rapidities, $12$ $SU(2)^4$ Euler angles, and $8$ boost-axis directions on $S^2$. Because rotating a tetrahedron by $\phi_a$ turns its face normals by $\phi_a \times \hat{n}_b$, three-dimensional bivector closure places every non-degenerate tetrahedron at an exact negative-definite $SU(2)$ saddle.
+
+\begin{theorem}[$SU(2)$ Closure Stationarity]
+\label{thm:su2-closure}
+In any Lorentzian four-simplex with gauge-fixed base tetrahedron:
+\begin{enumerate}
+\item The real integration dimension partitions as $4 \times 6 + 10 \times 2 = 44 = 4 + 12 + 8 + 20$.
+\item For any tetrahedron with face areas $A_b \ge 0$ and unit outward normals $\hat{n}_b \in S^2$ obeying bivector closure $\sum_b A_b \hat{n}_b = 0$, the linear $SU(2)$ variation form $L(\phi)$ vanishes identically for all $\phi \in \mathbb{R}^3$ and the quadratic real Hessian form $Q(\phi)$ is negative semidefinite,
+\begin{equation}
+\label{eq:su2-linear}
+L(\phi) \;=\; \sum_b A_b (\phi \cdot \hat{n}_b) \;=\; 0,
+\qquad
+Q(\phi) \;=\; -\frac{1}{2} \sum_b A_b \Bigl(\|\phi\|^2 - (\phi \cdot \hat{n}_b)^2\Bigr) \;\le\; 0.
+\end{equation}
+\item Strictly, $Q(\phi) < 0$ whenever at least one positive-area normal $\hat{n}_{b_0}$ is non-collinear with $\phi$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is integer arithmetic. Pulling $\phi$ outside the sum applies closure directly, and Lagrange's identity $\|\phi\|^2 - (\phi \cdot \hat{n}_b)^2 = \|\phi \times \hat{n}_b\|^2 \ge 0$ establishes negative semidefiniteness and strict negativity under non-collinearity. Identifying $L(\phi)$ and $Q(\phi)$ with the first and second $SU(2)$ variations of the Lorentzian spin-foam action around the Regge saddle sits outside the Lean kernel proof and is verified numerically below. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+To avoid hard-wiring classical orientation flags into the integrand, every evaluation uses the universal $\mathbb{C}P^1$-invariant Barrett--Dowdall--Fairbairn--Hellmann--Pereira (BDFHP) vertex action~\cite{barrett2010},
+\begin{equation}
+\label{eq:universal-bdfhp}
+S_{\mathrm{BDFHP}}(g, z) \;=\; \sum_{a < b} j_{ab} \left[ 2 \ln \frac{\langle \xi_{ab}, Z_{ab} \rangle}{\|\xi_{ab}\|\,\|Z_{ab}\|} + 2 \ln \frac{\langle Z_{ba}, \xi_{ba} \rangle}{\|Z_{ba}\|\,\|\xi_{ba}\|} + 2 i \gamma \ln \frac{\|Z_{ba}\|}{\|Z_{ab}\|} \right],
+\end{equation}
+where $Z_{ab} = g_a^\dagger z_{ab}$, $Z_{ba} = g_b^\dagger z_{ab}$, and $\xi_{ba} = J\xi_{ab}$ carries the antilinear spinor map $J(u_0, u_1) = (-\bar{u}_1, \bar{u}_0)$ with zero dependence on classical outward-normal signs. Direct complex-phase sweeps confirm projective invariance $\max |S(e^{i\alpha} z_{ab}) - S(z_{ab})| = 2.46 \times 10^{-15}$ on $\Delta_3$ and $6.86 \times 10^{-14}$ on $\Delta_4^{(2h)}$.
+
+On $\Delta_3$,~\eqref{eq:universal-bdfhp} achieves full $24\mathrm{D}$ $SL(2,\mathbb{C})^4$ stationarity ($\max \|\nabla_{24\mathrm{D}} S\|_\infty = 3.22 \times 10^{-10}$) with all $24$ real Hessian eigenvalues strictly negative (softest $-6.77 \times 10^{-4}$).
+
+Asymptotic Laplace accuracy is verified directly against multi-dimensional numerical quadrature at $\gamma = 0.5$. Live $4\mathrm{D}$ Gauss--Legendre quadrature ($12^4$ nodes) improves from $1.19\%$ at $\lambda = 1{,}600$ to $0.055\%$ at $\lambda = 16{,}000$, while $8\mathrm{D}$ rotated Hessian-eigenbasis Gauss--Hermite quadrature ($5^8$ nodes) drops from $2.59\%$ to $0.443\%$ over the same decade.
+
+Because shifting an interior spin $j$ away from its classical center perturbs three-dimensional closure ($\nabla S(0) \ne 0$), every off-center sweep point re-solves the shifted complex critical point $x^*(j)$ via damped complex Newton iteration ($\max \|\nabla S(x^*(j))\|_\infty < 8 \times 10^{-11}$). Table~\ref{tab:delta3-su2} tracks progressive $SU(2)^4$ Euler-angle release from $4/44$ to $16/44$ real degrees of freedom (DOF) per simplex at $\gamma = 0.5$, together with the explicitly logged Barrett--Crane ($\gamma = 0$) control.
+
+\begin{table}[tb]
+\centering
+\caption{Progressive $SU(2)^4$ Euler-angle release on $\Delta_3$ at $\gamma = 0.5$, $\lambda = 1{,}600$ using the universal $\mathbb{C}P^1$-invariant BDFHP action and shifted-saddle complex Newton solver, with logged Barrett--Crane ($\gamma = 0$) control~\cite{pollard2026repo}.}
+\label{tab:delta3-su2}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Active DOF / simplex & $\|H_{r,\phi}\|_F$ & $\phi_H$ (rad) & $\Delta\phi_H$ vs.\ $4$ & Bulk-$j$ corr. & $C(\pm 0.18)/C(0)$ & $2^{-d/2}$ err. \\
+\midrule
+$4/44$ (pure boost) & $0.000$ & $-0.2296$ & $0.0000$ & $0.9681$ & $0.198 / 0.165$ & $4.2{\times}10^{-12}$ \\
+$8/44$ (boost $+ 1\,SU(2)$) & $0.378$ & $+0.1285$ & $+0.3582$ & $0.9714$ & $0.196 / 0.165$ & $4.0{\times}10^{-12}$ \\
+$12/44$ (boost $+ 2\,SU(2)$) & $0.518$ & $+0.3450$ & $+0.5747$ & $0.9733$ & $0.194 / 0.165$ & $1.9{\times}10^{-12}$ \\
+$16/44$ (boost $+$ full $SU(2)^4$) & $1.733$ & $-0.1691$ & $+0.0606$ & $0.9429$ & $0.193 / 0.077$ & $2.4{\times}10^{-12}$ \\
+\addlinespace[2pt]
+$16/44$ BC ($\gamma = 0$) & $1.733$ & $+0.0065$ & $+0.0065$ & Flat ($1.6{\times}10^{-5}$) & $1.000 / 1.000$ & $2.4{\times}10^{-12}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Full $SU(2)^4$ release couples boosts directly to rotations ($\|H_{r,\phi}\|_F = 1.733$) and shifts the Hessian phase relative to the pure-boost slice across all tested Barbero--Immirzi values (Table~\ref{tab:delta3-su2}). Solving the true shifted saddle $x^*(j)$ exposes physical $O(\gamma^2 \Delta j^2 / j_0)$ closure-mismatch dispersion that frozen $x = 0$ evaluations conceal: the $16$-DOF Regge correlation tracks $0.975$ at $\gamma = 0.2375$ and $0.943$ at $\gamma = 0.5$, softening to $0.741$ at $\gamma = 1.0$ as spin excursions move the saddle further from classical closure.
+
+\subsection{Two-Hinge Complex}
+\label{subsec:two-hinge}
+
+Gluing four four-simplices on six vertices closes all four triangles around a single interior edge ($2$--$4$ Pachner complex). Realizing two coupled interior triangle hinges inside a four-ball requires at least five four-simplices on seven vertices $\{0, \dots, 6\}$,
+\begin{align}
+\label{eq:delta4-simplices}
+\sigma_0 &= \{0,1,2,3,4\}, &
+\sigma_1 &= \{0,1,2,4,5\}, &
+\sigma_2 &= \{0,1,2,3,5\}, \nonumber\\
+\sigma_3 &= \{0,1,3,4,6\}, &
+\sigma_4 &= \{0,1,3,5,6\},
+\end{align}
+where $\sigma_0$ and $\sigma_2$ carry both interior bulk triangles $t_1 = \{0,1,2\}$ and $t_2 = \{0,1,3\}$ simultaneously, coupling $(j_1, j_2)$ dynamically (Figure~\ref{fig:two-hinge}(a)).
+
+\begin{theorem}[Two-Hinge Spin Foam]
+\label{thm:two-hinge}
+For the five-simplex complex $\Delta_4^{(2h)}$ in~\eqref{eq:delta4-simplices} and universal action~\eqref{eq:universal-bdfhp}:
+\begin{enumerate}
+\item Its $f$-vector is $(7, 20, 28, 19, 5)$ with $\chi(\Delta_4^{(2h)}) = 1$, $\chi(\partial\Delta_4^{(2h)}) = 0$, $6$ interior tetrahedra, $13$ boundary tetrahedra, $26$ boundary triangles, and exactly two interior bulk hinges $t_1 = \{0,1,2\}$ (valence $3$) and $t_2 = \{0,1,3\}$ (valence $4$).
+\item Under any face-spinor phase shift $z_{ab} \mapsto e^{i\alpha} z_{ab}$, the pairings $\langle \xi_{ab}, Z_{ab} \rangle \langle Z_{ba}, \xi_{ba} \rangle$ and norm ratio $\|Z_{ba}\|/\|Z_{ab}\|$ are strictly invariant, while summing independent binary orientations across five simplices partitions into $2^5 = 32$ sectors ($2$ uniform parity sectors $A_+ + A_-$ plus $30$ mixed-orientation sectors).
+\item For non-negative weights $w_{ab} \ge 0$, spins $(j_{1,a}, j_{2,b})$, and deficits $(\varepsilon_1, \varepsilon_2)$, the coupled phase sum
+\begin{equation}
+\label{eq:two-hinge-sum}
+Z(\varepsilon_1, \varepsilon_2) \;=\; \sum_{a,b} w_{ab} \exp\!\Bigl(i\gamma\bigl(j_{1,a}\varepsilon_1 + j_{2,b}\varepsilon_2\bigr)\Bigr)
+\end{equation}
+obeys the cosine-difference flatness inequality
+\begin{equation}
+\label{eq:two-hinge-flatness}
+\left(\sum_{a,b} w_{ab}\right)^{\!2} - \|Z\|^2
+\;=\; \sum_{a,c,b,d} w_{ab} w_{cd}\Bigl(1 - \cos\bigl(\gamma((j_{1,a} - j_{1,c})\varepsilon_1 + (j_{2,b} - j_{2,d})\varepsilon_2)\bigr)\Bigr) \;\ge\; 0,
+\end{equation}
+peaking at flat curvature $(0, 0)$ and staying flat at $\gamma = 0$. Whenever a non-singular $2 \times 2$ complex Hessian $H$ couples two shifted modes with $H_{12} \ne 0$, saddle completion yields a non-factorizable bilinear cross-term,
+\begin{equation}
+\label{eq:saddle-cross-term}
+S(x^*) \;=\; -\frac{1}{2}\, g^\top H^{-1} g
+\quad\Longrightarrow\quad
+\frac{\partial^2 S(x^*)}{\partial \Delta j_1 \,\partial \Delta j_2} \;\propto\; \frac{H_{12}}{\det H} \;\ne\; 0.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is kernel-decided over $7$-bit vertex masks in Lean~4. Canceling opposite phases $e^{i\alpha} e^{-i\alpha} = 1$ in the inner-product pair and $|e^{i\alpha}| = 1$ in the norm ratio proves~(2), together with $2^5 = 2 + 30$. Expanding $\|Z\|^2$ via the cosine difference identity proves~\eqref{eq:two-hinge-flatness}, and inverting the $2 \times 2$ Hessian explicitly yields the cross-term $(H_{12}/\det H)\,\Delta j_1 \Delta j_2$. Formalized in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.80, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.45) {(a) Five-simplex complex $\Delta_4^{(2h)}$};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.45, 3.22);
+
+    \node[draw=twViolet, fill=twViolet!14, rounded corners=2pt, minimum width=1.85cm, align=center, font=\scriptsize, text=twViolet, inner sep=2.5pt] (T1) at (1.90, 1.56) {\textbf{$t_1{=}\{0,1,2\}$}\\[-1pt]{\tiny val.\ $3$, $A_{1}{=}39.3$}};
+    \node[draw=twBlue, fill=twBlue!14, rounded corners=2pt, minimum width=1.85cm, align=center, font=\scriptsize, text=twBlue, inner sep=2.5pt] (T2) at (5.35, 1.56) {\textbf{$t_2{=}\{0,1,3\}$}\\[-1pt]{\tiny val.\ $4$, $A_{2}{=}13.3$}};
+
+    \node[draw=twEmerald, fill=twEmerald!10, rounded corners=2pt, font=\scriptsize\bfseries, text=twEmerald] (S0) at (3.65, 2.70) {$\sigma_0$ (shared)};
+    \node[draw=twEmerald, fill=twEmerald!10, rounded corners=2pt, font=\scriptsize\bfseries, text=twEmerald] (S2) at (3.65, 0.44) {$\sigma_2$ (shared)};
+    \node[draw=twZinc, fill=twZinc!8, rounded corners=2pt, font=\scriptsize\bfseries, text=twZincInk] (S1) at (0.55, 2.70) {$\sigma_1$};
+    \node[draw=twZinc, fill=twZinc!8, rounded corners=2pt, font=\scriptsize\bfseries, text=twZincInk] (S3) at (6.70, 2.70) {$\sigma_3$};
+    \node[draw=twZinc, fill=twZinc!8, rounded corners=2pt, font=\scriptsize\bfseries, text=twZincInk] (S4) at (6.70, 0.44) {$\sigma_4$};
+
+    \draw[twViolet, line width=1.15pt] (T1) -- (S0) (T1) -- (S2) (T1) -- (S1);
+    \draw[twBlue, line width=1.15pt] (T2) -- (S0) (T2) -- (S2) (T2) -- (S3) (T2) -- (S4);
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.65, -0.24) {$f = (7,20,28,19,5)$, $\chi=1$, $\chi(\partial)=0$};
+  \end{scope}
+
+  \begin{scope}[xshift=7.85cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0, 3.45) {(b) Symmetric $2\mathrm{D}$ flatness peak ($\gamma = 0.5$)};
+    \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.15, -0.45) rectangle (7.45, 3.22);
+
+    \node[font=\scriptsize, text=twZinc] at (4.25, 2.96) {$\varepsilon_2$ (hinge $t_2$)};
+    \node[font=\scriptsize, text=twZinc, rotate=90] at (0.28, 1.40) {$\varepsilon_1$ (hinge $t_1$)};
+
+    \node[font=\scriptsize, text=twZinc] at (2.55, 2.64) {$-0.14$};
+    \node[font=\scriptsize, text=twZinc] at (4.25, 2.64) {$0.00$};
+    \node[font=\scriptsize, text=twZinc] at (5.95, 2.64) {$+0.14$};
+
+    \node[font=\scriptsize, text=twZinc, anchor=east] at (1.68, 2.10) {$-0.14$};
+    \node[font=\scriptsize, text=twZinc, anchor=east] at (1.68, 1.40) {$0.00$};
+    \node[font=\scriptsize, text=twZinc, anchor=east] at (1.68, 0.70) {$+0.14$};
+
+    \fill[twPink!14] (1.80, 1.80) rectangle (3.30, 2.40);
+    \fill[twBlue!14] (3.50, 1.80) rectangle (5.00, 2.40);
+    \fill[twPink!14] (5.20, 1.80) rectangle (6.70, 2.40);
+
+    \fill[twBlue!16] (1.80, 1.10) rectangle (3.30, 1.70);
+    \fill[twViolet!26] (3.50, 1.10) rectangle (5.00, 1.70);
+    \fill[twBlue!18] (5.20, 1.10) rectangle (6.70, 1.70);
+
+    \fill[twPink!14] (1.80, 0.40) rectangle (3.30, 1.00);
+    \fill[twBlue!14] (3.50, 0.40) rectangle (5.00, 1.00);
+    \fill[twPink!14] (5.20, 0.40) rectangle (6.70, 1.00);
+
+    \draw[twZincRule, line width=0.5pt] (1.80, 1.80) rectangle (3.30, 2.40);
+    \draw[twZincRule, line width=0.5pt] (3.50, 1.80) rectangle (5.00, 2.40);
+    \draw[twZincRule, line width=0.5pt] (5.20, 1.80) rectangle (6.70, 2.40);
+    \draw[twZincRule, line width=0.5pt] (1.80, 1.10) rectangle (3.30, 1.70);
+    \draw[twViolet, line width=1.2pt] (3.50, 1.10) rectangle (5.00, 1.70);
+    \draw[twZincRule, line width=0.5pt] (5.20, 1.10) rectangle (6.70, 1.70);
+    \draw[twZincRule, line width=0.5pt] (1.80, 0.40) rectangle (3.30, 1.00);
+    \draw[twZincRule, line width=0.5pt] (3.50, 0.40) rectangle (5.00, 1.00);
+    \draw[twZincRule, line width=0.5pt] (5.20, 0.40) rectangle (6.70, 1.00);
+
+    \node[font=\scriptsize, text=twPink] at (2.55, 2.10) {$0.189$};
+    \node[font=\scriptsize, text=twBlue] at (4.25, 2.10) {$0.403$};
+    \node[font=\scriptsize, text=twPink] at (5.95, 2.10) {$0.222$};
+
+    \node[font=\scriptsize, text=twBlue] at (2.55, 1.40) {$0.465$};
+    \node[font=\scriptsize\bfseries, text=twViolet] at (4.25, 1.40) {$0.990$};
+    \node[font=\scriptsize, text=twBlue] at (5.95, 1.40) {$0.545$};
+
+    \node[font=\scriptsize, text=twPink] at (2.55, 0.70) {$0.207$};
+    \node[font=\scriptsize, text=twBlue] at (4.25, 0.70) {$0.441$};
+    \node[font=\scriptsize, text=twPink] at (5.95, 0.70) {$0.243$};
+
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.75, -0.24) {Normalized $|A_{\Delta_4}|$ ($|\Delta\varepsilon| < 4{\times}10^{-15}$), BC $\equiv 1.000$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Minimal two-interior-hinge spin foam $\Delta_4^{(2h)}$. (a)~Shared simplices $\sigma_0$ and $\sigma_2$ couple interior hinges $t_1$ and $t_2$ in the wide-dihedral embedding. (b)~Verified symmetric curvature grid ($4/44$ shifted-saddle boost DOF, zero dihedral crossings) peaks sharply at flat bulk $(0,0)$ while Barrett--Crane stays flat.}
+\label{fig:two-hinge}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Geometric residuals, shifted-saddle dual-spin interference, and orientation-sector decomposition on $\Delta_4^{(2h)}$ at $\gamma = 0.5$, $(\varepsilon_1, \varepsilon_2) = (+0.14, -0.11)$~\cite{pollard2026repo}.}
+\label{tab:two-hinge-metrics}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\textwidth}{@{}lcc>{\raggedright\arraybackslash}X@{}}
+\toprule
+Diagnostic & Value & Control / reference & Scope \\
+\midrule
+$\mathbb{C}P^1$ phase invariance & $6.86{\times}10^{-14}$ & $\Delta_3$: $2.46{\times}10^{-15}$ & Universal BDFHP~\eqref{eq:universal-bdfhp} \\
+Gluing / $3\mathrm{D}$ closure & $2.13{\times}10^{-14}$ / $2.89{\times}10^{-14}$ & Machine precision & $6$ int.\ tets / $25$ inc. \\
+Schl\"afli / center grad. & $2.87{\times}10^{-7}$ / $1.16{\times}10^{-9}$ & Off-center $5.79{\times}10^{-11}$ & All $5$ four-simplices \\
+Regge corr.\ ($A_+$ / $A_\pm$) & $0.9909$ / $0.9988$ & Flip $\varepsilon_2$: $-0.0618$ & $8/44$ shifted-saddle DOF \\
+Mixed $30$ of $32$ sectors & $7.36\times$ RMS ratio & Cosine problem open & All $2^5 = 32$ sign choices \\
+Osc.\ canc.\ / non-fact. & $0.757$ / $3.77{\times}10^{-5}$ & BC std $8.98{\times}10^{-6}$ & Shared $\sigma_0, \sigma_2$ coupling \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Embedding all five simplices in $\mathbb{R}^{1,3}$ with a wide-dihedral base geometry prevents dihedral zero-crossings across the entire curvature grid: every single grid point satisfies $|\varepsilon_{i,\mathrm{meas}} - \varepsilon_i| < 4 \times 10^{-15}$, giving the symmetric flatness peak in Figure~\ref{fig:two-hinge}(b) while Barrett--Crane remains unity everywhere.
+
+On $\Delta_4^{(2h)}$ at $(\varepsilon_1, \varepsilon_2) = (+0.14, -0.11)$, integrating $8/44$ shifted-saddle real DOF per simplex with measure $(2j_1 + 1)(2j_2 + 1)$ recovers strong coupled Regge correlation in both the single uniform sector $A_+$ and the explicit parity pair $A_+ + A_-$, while flipping $\varepsilon_2 \to -\varepsilon_2$ destroys correlation (Table~\ref{tab:two-hinge-metrics}). Separating oscillatory cancellation against the frozen center from genuine two-hinge non-factorizability against the hinge-factorized product confirms real but small off-diagonal coupling across $\sigma_0$ and $\sigma_2$.
+
+Explicitly evaluating all $2^5 = 32$ orientation assignments reveals that the $30$ mixed-orientation sectors carry an RMS amplitude $7.36\times$ larger than the uniform parity pair $A_+ + A_-$ and do not cancel automatically at finite spin without an orientation restriction. Across both complexes, $8$ boost-axis directions $\hat{m}_a \in S^2$ and $20$ boundary spinors $z_{ab} \in (\mathbb{C}P^1)^{10}$ remain fixed at the Regge saddle. Simplicial curvature dynamics constrain the discrete gravitational sector, while cosmological observations impose equally sharp boundaries on dark matter and vacuum energy.

@@ -286,6 +286,12 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/dark-matter-uv-closure-and-warp-cc.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/exact-su3-synthesis-and-qldpc-surgery.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/archival-empirical-gw-and-neural-audits.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/compact-hyperbolic-distance-and-thresholds.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/higher-block-d4-yang-mills-and-balaban-rg.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/asynchronous-covariant-qca-bounds.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/interacting-modular-locality-and-su2-mirror.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/multi-hinge-curved-eprl-and-page-dynamics.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/warp-hierarchy-moduli-and-eft-closure.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

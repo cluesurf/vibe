@@ -152,6 +152,12 @@ DEFAULT_RUST_CRATES=(
   "dark-matter-uv-warp-cc-rust"
   "su3-synthesis-qldpc-surgery-rust"
   "archival-gw-seeg-audit-rust"
+  "compact-hyperbolic-thresholds-rust"
+  "higher-block-d4-ym-rust"
+  "async-covariant-qca-rust"
+  "interacting-modular-su2-mirror-rust"
+  "curved-eprl-page-sink-rust"
+  "warp-hierarchy-eft-closure-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -179,8 +185,8 @@ Modes:
   --mode=verify  Run check:private, test:private, check:paper-dag, all gated
                  verification suites, in-memory mutant controls, and external
                  oracle cross-checks (check:oracles).
-  --mode=rust    Build, unit-test, and run release smoke checks on all 124
-                 zero-dependency Rust crates (122 physics crates,
+  --mode=rust    Build, unit-test, and run release smoke checks on all 130
+                 zero-dependency Rust crates (128 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,

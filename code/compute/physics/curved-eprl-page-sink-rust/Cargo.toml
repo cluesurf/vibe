@@ -1,0 +1,12 @@
+[package]
+name = "curved-eprl-page-sink-rust"
+version = "0.1.0"
+edition = "2021"
+description = "Deterministic pure-Rust compute engine for curved multi-hinge Delta_4 Lorentzian SL(2, C) EPRL Regge recovery and exact N=8,9 qutrit Z[zeta_9] unitary hyperbolic-sink Page curves with rotated Petz recovery"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

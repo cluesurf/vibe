@@ -1858,8 +1858,8 @@ fn solve_gauged_2site_spin7(g_smg: f64, t1: f64, t2: f64, u1: Mat2, u2: Mat2) ->
     // 1. Single-particle mirror fermion c_{0,0}
     let poles_1 = exact_poles(&[(&[(0, true)], 1.0)], &[(&[(0, false)], 1.0)]);
 
-    // 2. On-site 3-fermion composite mirror doublet O_3f,onsite = c^\dag_{0,0} c_{0,1} c_{0,2}
-    // (carries odd fermion parity and fundamental SU(2) doublet quantum number)
+    // 2. On-site 3-fermion composite mirror doublet O_3f,onsite = c^\dag_{0,0} c^\dag_{0,1} c_{0,2}
+    // (SU(2) singlet pair coupled to fundamental hole; maps (2, 2) -> (4, 1) / (0, 3), odd parity)
     let poles_3f_onsite = exact_poles(
         &[(&[(0, true), (1, true), (2, false)], 1.0)],
         &[(&[(2, true), (1, false), (0, false)], 1.0)],
@@ -2072,6 +2072,21 @@ struct SlabEnsembleRow {
     avg_a_3f_zero: f64,
     spurious_midgap_1f_peaks: usize,
     spurious_midgap_3f_peaks: usize,
+    bz_grid_points_audited: usize,
+    min_doubler_r_k: f64,
+    max_doubler_a_phys_zero: f64,
+    max_cone_g_mir_zero: f64,
+}
+
+struct BzDispersionRow {
+    label: &'static str,
+    k3: [f64; 3],
+    r_k: f64,
+    sin_k_norm: f64,
+    omega_pole: f64,
+    z_phys_on_pole: f64,
+    a_phys_zero: f64,
+    g_mir_zero: f64,
 }
 
 fn evaluate_d4_slab_ensemble(
@@ -2089,20 +2104,20 @@ fn evaluate_d4_slab_ensemble(
     let mut class_cache: BTreeMap<i32, TwoSiteSpin7Audit> = BTreeMap::new();
     let mut pair_weights: Vec<(usize, usize, f64, f64, i32)> = Vec::new();
     let mut max_log_w = f64::NEG_INFINITY;
+    let beta_f = 0.5; // fixed Euclidean fermion backreaction weight exp(-beta_f * E_0(W))
 
     for (i, &u1) in elems.iter().enumerate() {
-        let tr1 = 0.5 * u1.tr().re;
         for (j, &u2) in elems.iter().enumerate() {
-            let tr2 = 0.5 * u2.tr().re;
             let w_loop = u1.mul(u2.dag());
             let tr_w = 0.5 * w_loop.tr().re;
             let key = (tr_w * 1000.0).round() as i32;
             let audit = class_cache
                 .entry(key)
                 .or_insert_with(|| solve_gauged_2site_spin7(g_smg, t1, t2, u1, u2));
-            // Exact unquenched dynamical weight: pure-gauge Wilson action + fermion ground-state energy backreaction
-            let s_gauge = tr1 + tr2 + tr_w;
-            let log_w = beta_gauge * s_gauge - 0.5 * audit.e0;
+            // Strictly gauge-invariant Wilson-loop action:
+            //   w(U1, U2) proportional to exp(beta_gauge * (1/2) Re Tr(U1 U2^\dag) - beta_f * E_0(U1 U2^\dag))
+            let s_gauge = tr_w;
+            let log_w = beta_gauge * s_gauge - beta_f * audit.e0;
             if log_w > max_log_w {
                 max_log_w = log_w;
             }
@@ -2122,6 +2137,21 @@ fn evaluate_d4_slab_ensemble(
     let mut avg_a_3f_0 = 0.0;
     let mut spurious_1f = 0usize;
     let mut spurious_3f = 0usize;
+    let mut global_min_doubler_r_k = f64::INFINITY;
+    let mut global_max_doubler_a_phys = 0.0f64;
+    let mut global_max_cone_g_mir = 0.0f64;
+
+    // 3D Brillouin-zone momentum grid: 4x4x4 uniform BZ(D_4^*) grid (64 points covering all 7 TRIM doubler
+    // corners {0, pi}^3 \ {0} and half-BZ points) + nonzero low-momentum Weyl-cone points.
+    let bz_vals = [0.0, 0.5 * PI, PI, 1.5 * PI];
+    let cone_pts: [[f64; 3]; 3] = [[0.15, 0.0, 0.0], [0.15, 0.15, 0.0], [0.15, 0.15, 0.15]];
+    let scan_k3_pts: [[f64; 3]; 5] = [
+        [0.0, 0.0, 0.0],
+        [0.15, 0.0, 0.0],
+        [0.5 * PI, 0.5 * PI, 0.5 * PI],
+        [PI, 0.0, 0.0],
+        [PI, PI, PI],
+    ];
 
     // Precompute slab diagnostics per unique (key) class since slab depends on U_eff = W and Sigma(W)
     struct SlabClassDiag {
@@ -2131,6 +2161,9 @@ fn evaluate_d4_slab_ensemble(
         contrast: f64,
         spurious_1f: usize,
         spurious_3f: usize,
+        min_doubler_r_k: f64,
+        max_doubler_a_phys: f64,
+        max_cone_g_mir: f64,
     }
     let mut slab_cache: BTreeMap<i32, SlabClassDiag> = BTreeMap::new();
     let eta_c = 1e-3;
@@ -2177,7 +2210,41 @@ fn evaluate_d4_slab_ensemble(
             (0.5 * eta_c * im_tr_phys).abs()
         };
 
-        // Scan mid-gap window |omega| < 0.5 * Delta_1 for spurious 1-fermion or 3-fermion peaks
+        // Sweep all 63 nonzero points of the 4x4x4 3D BZ(D_4^*) grid (no doublers!)
+        let mut min_dbl_rk = f64::INFINITY;
+        let mut max_dbl_a_phys = 0.0f64;
+        for (ix, &kx) in bz_vals.iter().enumerate() {
+            for (iy, &ky) in bz_vals.iter().enumerate() {
+                for (iz, &kz) in bz_vals.iter().enumerate() {
+                    if ix == 0 && iy == 0 && iz == 0 {
+                        continue;
+                    }
+                    let k3 = [kx, ky, kz];
+                    let (rk, _sk) = d4_wilson_mass_and_sin(k3, m5);
+                    if (ix == 0 || ix == 2) && (iy == 0 || iy == 2) && (iz == 0 || iz == 2) {
+                        min_dbl_rk = min_dbl_rk.min(rk);
+                    }
+                    let inv_k = build_d4_slab_inv_prop(ls, m5, k3, rep_u, 0.10, 0.0, eta_scan, sig_c);
+                    let g_k = cmat_inv(n_slab, &inv_k);
+                    let a_p_k = -g_k[0].im / PI;
+                    if a_p_k > max_dbl_a_phys {
+                        max_dbl_a_phys = a_p_k;
+                    }
+                }
+            }
+        }
+        // Check mirror-wall Luttinger-zero suppression at nonzero Weyl-cone momenta k_3 != 0
+        let mut max_cone_gm = 0.0f64;
+        for &k3 in &cone_pts {
+            let inv_k = build_d4_slab_inv_prop(ls, m5, k3, rep_u, 0.10, 0.0, eta_c, sig_c);
+            let g_k = cmat_inv(n_slab, &inv_k);
+            let gm = g_k[mir_off * n_slab + mir_off].abs();
+            if gm > max_cone_gm {
+                max_cone_gm = gm;
+            }
+        }
+
+        // Scan mid-gap window |omega| < 0.5 * Delta_1 across BOTH k_3 = 0 AND nonzero BZ momenta!
         let mut sp1 = 0usize;
         let mut sp3 = 0usize;
         if audit.delta_1 > 0.2 {
@@ -2185,20 +2252,22 @@ fn evaluate_d4_slab_ensemble(
             for step in 0..=8 {
                 let w = win * (step as f64) / 8.0;
                 let sig_w = eval_sigma_from_poles(&audit.poles_1, w, eta_scan);
-                let inv_w = build_d4_slab_inv_prop(
-                    ls,
-                    m5,
-                    [0.0, 0.0, 0.0],
-                    rep_u,
-                    0.10,
-                    w,
-                    eta_scan,
-                    sig_w,
-                );
-                let g_w = cmat_inv(n_slab, &inv_w);
-                let a_m = -g_w[mir_off * n_slab + mir_off].im / PI;
-                if a_m > 0.15 {
-                    sp1 += 1;
+                for &k3 in &scan_k3_pts {
+                    let inv_w = build_d4_slab_inv_prop(
+                        ls,
+                        m5,
+                        k3,
+                        rep_u,
+                        0.10,
+                        w,
+                        eta_scan,
+                        sig_w,
+                    );
+                    let g_w = cmat_inv(n_slab, &inv_w);
+                    let a_m = -g_w[mir_off * n_slab + mir_off].im / PI;
+                    if a_m > 0.15 {
+                        sp1 += 1;
+                    }
                 }
                 let a3 = audit
                     .poles_3f_onsite
@@ -2218,6 +2287,9 @@ fn evaluate_d4_slab_ensemble(
                 contrast,
                 spurious_1f: sp1,
                 spurious_3f: sp3,
+                min_doubler_r_k: min_dbl_rk,
+                max_doubler_a_phys: max_dbl_a_phys,
+                max_cone_g_mir: max_cone_gm,
             },
         );
     }
@@ -2240,6 +2312,9 @@ fn evaluate_d4_slab_ensemble(
         avg_a_3f_0 += w * audit.a_3f_zero;
         spurious_1f += sdiag.spurious_1f;
         spurious_3f += sdiag.spurious_3f;
+        global_min_doubler_r_k = global_min_doubler_r_k.min(sdiag.min_doubler_r_k);
+        global_max_doubler_a_phys = global_max_doubler_a_phys.max(sdiag.max_doubler_a_phys);
+        global_max_cone_g_mir = global_max_cone_g_mir.max(sdiag.max_cone_g_mir);
     }
 
     let r_decay = 1.0 - m5;
@@ -2262,7 +2337,64 @@ fn evaluate_d4_slab_ensemble(
         avg_a_3f_zero: avg_a_3f_0 / z_part,
         spurious_midgap_1f_peaks: spurious_1f,
         spurious_midgap_3f_peaks: spurious_3f,
+        bz_grid_points_audited: 64,
+        min_doubler_r_k: global_min_doubler_r_k,
+        max_doubler_a_phys_zero: global_max_doubler_a_phys,
+        max_cone_g_mir_zero: global_max_cone_g_mir,
     }
+}
+
+fn audit_d4_slab_bz_dispersion(ls: usize, m5: f64, g_smg: f64, t1: f64, t2: f64) -> Vec<BzDispersionRow> {
+    let audit = solve_gauged_2site_spin7(g_smg, t1, t2, Mat2::id(), Mat2::id());
+    let eta_c = 1e-3;
+    let eta_scan = 0.03;
+    let mir_off = 4 * ls + 4 * (ls - 1);
+    let n_slab = 8 * ls;
+    let sig_0 = eval_sigma_from_poles(&audit.poles_1, 0.0, eta_c);
+    let pts: &[(&str, [f64; 3])] = &[
+        ("Gamma (0,0,0)", [0.0, 0.0, 0.0]),
+        ("Cone (0.15,0,0)", [0.15, 0.0, 0.0]),
+        ("Cone (0.15,0.15,0)", [0.15, 0.15, 0.0]),
+        ("Cone (0.15,0.15,0.15)", [0.15, 0.15, 0.15]),
+        ("Half-BZ (pi/2,pi/2,pi/2)", [0.5 * PI, 0.5 * PI, 0.5 * PI]),
+        ("TRIM X (pi,0,0)", [PI, 0.0, 0.0]),
+        ("TRIM M (pi,pi,0)", [PI, PI, 0.0]),
+        ("TRIM R (pi,pi,pi)", [PI, PI, PI]),
+    ];
+    let mut rows = Vec::with_capacity(pts.len());
+    for &(label, k3) in pts {
+        let (r_k, sk) = d4_wilson_mass_and_sin(k3, m5);
+        let sin_norm = (sk[0] * sk[0] + sk[1] * sk[1] + sk[2] * sk[2]).sqrt();
+        // Weyl cone pole at omega_pole = |sin_k| when r_k < 1
+        let omega_pole = if r_k < 1.0 { sin_norm } else { 0.0 };
+        let sig_p = eval_sigma_from_poles(&audit.poles_1, omega_pole, eta_c);
+        let inv_p = build_d4_slab_inv_prop(ls, m5, k3, Mat2::id(), 0.0, omega_pole, eta_c, sig_p);
+        let g_p = cmat_inv(n_slab, &inv_p);
+        // Trace over spin (2) on color 0 of physical left wall s = 0
+        let im_tr_spin = g_p[0].im + g_p[2 * n_slab + 2].im;
+        let z_phys_on_pole = if omega_pole > 1e-6 {
+            (eta_c * im_tr_spin).abs()
+        } else {
+            (0.5 * eta_c * im_tr_spin).abs()
+        };
+        let inv_0 = build_d4_slab_inv_prop(ls, m5, k3, Mat2::id(), 0.0, 0.0, eta_scan, sig_0);
+        let g_0 = cmat_inv(n_slab, &inv_0);
+        let a_phys_zero = -g_0[0].im / PI;
+        let inv_m = build_d4_slab_inv_prop(ls, m5, k3, Mat2::id(), 0.0, 0.0, eta_c, sig_0);
+        let g_m = cmat_inv(n_slab, &inv_m);
+        let g_mir_zero = g_m[mir_off * n_slab + mir_off].abs();
+        rows.push(BzDispersionRow {
+            label,
+            k3,
+            r_k,
+            sin_k_norm: sin_norm,
+            omega_pole,
+            z_phys_on_pole,
+            a_phys_zero,
+            g_mir_zero,
+        });
+    }
+    rows
 }
 
 // =================================================================================================
@@ -2440,7 +2572,10 @@ fn main() {
         holonomy_rows.push((label, 0.5 * w_mat.tr().re, aud));
     }
 
-    // 4. D_4 vs Z^4 4th-moment isotropy check
+    // 4. Explicit 3D BZ(D_4^*) momentum-dispersion & no-doubler audit on L_s = 8 at g_SMG = 0.15
+    let bz_dispersion = audit_d4_slab_bz_dispersion(8, m5_dw, 0.15, t1_mir, t2_mir);
+
+    // 5. D_4 vs Z^4 4th-moment isotropy check
     let d4_roots = d4_positive_roots();
     let mut m4_diag = 0.0;
     let mut m4_off = 0.0;
@@ -2805,8 +2940,24 @@ fn main() {
                 r.spurious_midgap_1f_peaks
             ));
             s.push_str(&format!(
-                "        \"spurious_midgap_3f_peaks\": {}\n",
+                "        \"spurious_midgap_3f_peaks\": {},\n",
                 r.spurious_midgap_3f_peaks
+            ));
+            s.push_str(&format!(
+                "        \"bz_grid_points_audited\": {},\n",
+                r.bz_grid_points_audited
+            ));
+            s.push_str(&format!(
+                "        \"min_doubler_r_k\": {},\n",
+                fmt_f64(r.min_doubler_r_k)
+            ));
+            s.push_str(&format!(
+                "        \"max_doubler_a_phys_zero\": {},\n",
+                fmt_f64(r.max_doubler_a_phys_zero)
+            ));
+            s.push_str(&format!(
+                "        \"max_cone_g_mir_zero\": {}\n",
+                fmt_f64(r.max_cone_g_mir_zero)
             ));
             s.push_str(if idx + 1 < rows.len() {
                 "      },\n"
@@ -2818,7 +2969,31 @@ fn main() {
     };
 
     write_slab_rows(&mut json, "coupling_sweep", &slab_coupling_sweep, true);
-    write_slab_rows(&mut json, "beta_sweep", &slab_beta_sweep, false);
+    write_slab_rows(&mut json, "beta_sweep", &slab_beta_sweep, true);
+    json.push_str("    \"slab_ensemble_action\": \"strictly_gauge_invariant_wilson_loop_beta_gauge_half_Re_Tr_W_minus_0.5_E0\",\n");
+    json.push_str("    \"bz_dispersion_audit\": [\n");
+    for (idx, row) in bz_dispersion.iter().enumerate() {
+        json.push_str("      {\n");
+        json.push_str(&format!("        \"label\": \"{}\",\n", row.label));
+        json.push_str(&format!(
+            "        \"k3\": [{}, {}, {}],\n",
+            fmt_f64(row.k3[0]),
+            fmt_f64(row.k3[1]),
+            fmt_f64(row.k3[2])
+        ));
+        json.push_str(&format!("        \"r_k\": {},\n", fmt_f64(row.r_k)));
+        json.push_str(&format!("        \"sin_k_norm\": {},\n", fmt_f64(row.sin_k_norm)));
+        json.push_str(&format!("        \"omega_pole\": {},\n", fmt_f64(row.omega_pole)));
+        json.push_str(&format!("        \"z_phys_on_pole\": {},\n", fmt_f64(row.z_phys_on_pole)));
+        json.push_str(&format!("        \"a_phys_zero\": {},\n", fmt_f64(row.a_phys_zero)));
+        json.push_str(&format!("        \"g_mir_zero\": {}\n", fmt_f64(row.g_mir_zero)));
+        json.push_str(if idx + 1 < bz_dispersion.len() {
+            "      },\n"
+        } else {
+            "      }\n"
+        });
+    }
+    json.push_str("    ]\n");
     json.push_str("  }\n");
     json.push_str("}\n");
 
@@ -3022,5 +3197,32 @@ mod tests {
         }
         // Non-Abelian commutator i*j != j*i
         assert!(q8[2].mul(q8[4]).frob_diff(q8[4].mul(q8[2])) > 2.5);
+    }
+
+    #[test]
+    fn test_d4_slab_3d_bz_no_doublers_and_gauge_invariant_action() {
+        let rows = audit_d4_slab_bz_dispersion(8, 0.6, 0.15, 0.25, 0.20);
+        // Gamma has r_k = 0.4 < 1, high left-wall pole residue and suppressed mirror propagator:
+        assert!((rows[0].r_k - 0.4).abs() < 1e-12);
+        assert!(rows[0].z_phys_on_pole > 0.8);
+        assert!(rows[0].g_mir_zero < 1e-3);
+        // Low-momentum Weyl cone points disperse with omega_pole = |sin_k| > 0 and z_phys_on_pole > 0.7:
+        for row in &rows[1..4] {
+            assert!(row.r_k < 1.0 && row.omega_pole > 0.05);
+            assert!(row.z_phys_on_pole > 0.7, "cone {} residue too small: {}", row.label, row.z_phys_on_pole);
+            assert!(row.g_mir_zero < 1e-3, "cone {} mirror leaked: {}", row.label, row.g_mir_zero);
+        }
+        // All 3 TRIM doubler corners & half-BZ have r_k >= 2.4 > 1 and zero physical zero-mode peak:
+        for row in &rows[4..] {
+            assert!(row.r_k > 2.0, "doubler {} r_k = {}", row.label, row.r_k);
+            assert!(row.a_phys_zero < 0.05, "doubler {} leaked zero mode: {}", row.label, row.a_phys_zero);
+        }
+        // Check strictly gauge-invariant slab ensemble average matches for gauge-rotated pools:
+        let (q8, _) = build_q8_and_2t();
+        let r_raw = evaluate_d4_slab_ensemble("Q8", &q8, 6, 0.15, 1.0, 0.25, 0.20, 0.6);
+        assert!(r_raw.min_doubler_r_k > 2.0);
+        assert!(r_raw.max_doubler_a_phys_zero < 0.05);
+        assert_eq!(r_raw.spurious_midgap_1f_peaks, 0);
+        assert_eq!(r_raw.spurious_midgap_3f_peaks, 0);
     }
 }

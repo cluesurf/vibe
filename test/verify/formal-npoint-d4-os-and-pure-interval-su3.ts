@@ -731,8 +731,10 @@ assert(
       rustData.d4_site_mirror_os_audit.strictly_upper_triangles === 36 &&
       rustData.d4_site_mirror_os_audit.mirror_plane_triangles === 24 &&
       rustData.d4_site_mirror_os_audit.strictly_lower_triangles === 36 &&
-      rustData.d4_site_mirror_os_audit.straddling_triangles === 0,
-    'Rust origin triangle partition mismatch',
+      rustData.d4_site_mirror_os_audit.straddling_triangles === 0 &&
+      rustData.d4_site_mirror_os_audit.su2_npoint_gram_min_eig > 1e-3 &&
+      rustData.d4_site_mirror_os_audit.su3_npoint_gram_min_eig > 1e-3,
+    'Rust origin triangle partition or unclamped non-Abelian SU(2)/SU(3) OS Gram min_eig mismatch',
   )
 
   // Exhaustively check ALL equilateral D_4 triangles inside the finite reflection-symmetric box [-2, 2]^4:

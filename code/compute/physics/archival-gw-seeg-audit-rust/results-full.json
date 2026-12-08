@@ -104,10 +104,11 @@
     "ds005620_n_subjects": 12,
     "ds005620_awake_gmfp_ratio": 2.9454166667,
     "ds005620_propofol_gmfp_ratio": 1.9650833333,
+    "pci_algorithm": "16_node_8L_8R_nonlinear_oscillator_binarized_LZ76",
     "regimes": [
-      {"regime": "Split", "g_c": 0, "n_subjects": 30, "mean_te_sym": 0.0002403489, "sd_te_sym": 0.0001554818, "mean_plv": 0.0655706618, "sd_plv": 0.0276916047, "mean_delta_pci": 0, "sd_delta_pci": 0, "mean_composite_score": 0.0703776394, "sd_composite_score": 0.0288729463},
-      {"regime": "Nested", "g_c": 0.14, "n_subjects": 30, "mean_te_sym": 0.0371142719, "sd_te_sym": 0.003677861, "mean_plv": 0.5299507433, "sd_plv": 0.1159995588, "mean_delta_pci": 0.1118797728, "sd_delta_pci": 0.002030488, "mean_composite_score": 2.0181013329, "sd_composite_score": 0.1471210974},
-      {"regime": "Unified", "g_c": 0.55, "n_subjects": 30, "mean_te_sym": 0.2114788247, "sd_te_sym": 0.0062517884, "mean_plv": 0.7990560391, "sd_plv": 0.01297808, "mean_delta_pci": 0.1903257425, "sd_delta_pci": 0.0022214274, "mean_composite_score": 6.2974708156, "sd_composite_score": 0.1333682993}
+      {"regime": "Split", "g_c": 0, "n_subjects": 30, "mean_te_sym": 0.0002403489, "sd_te_sym": 0.0001554818, "mean_plv": 0.0655706618, "sd_plv": 0.0276916047, "mean_pci_whole": 0.147257487, "mean_pci_isolated_sum": 0.147257487, "mean_delta_pci": 0, "sd_delta_pci": 0, "mean_composite_score": 0.0703776394, "sd_composite_score": 0.0288729463},
+      {"regime": "Nested", "g_c": 0.14, "n_subjects": 30, "mean_te_sym": 0.0371142719, "sd_te_sym": 0.003677861, "mean_plv": 0.5299507433, "sd_plv": 0.1159995588, "mean_pci_whole": 0.2017740885, "mean_pci_isolated_sum": 0.1520019531, "mean_delta_pci": 0.0497721354, "sd_delta_pci": 0.0197186896, "mean_composite_score": 1.6040504173, "sd_composite_score": 0.1700059415},
+      {"regime": "Unified", "g_c": 0.55, "n_subjects": 30, "mean_te_sym": 0.2114788247, "sd_te_sym": 0.0062517884, "mean_plv": 0.7990560391, "sd_plv": 0.01297808, "mean_pci_whole": 0.3117919922, "mean_pci_isolated_sum": 0.1477050781, "mean_delta_pci": 0.1640869141, "sd_delta_pci": 0.0225390721, "mean_composite_score": 6.1225452926, "sd_composite_score": 0.1831849554}
     ],
     "auc_split_vs_nested_te": 1,
     "auc_nested_vs_unified_te": 1,
@@ -115,9 +116,9 @@
     "auc_split_vs_nested_composite": 1,
     "auc_nested_vs_unified_composite": 1,
     "auc_split_vs_unified_composite": 1,
-    "cohens_d_split_vs_nested": 18.3721912793,
-    "cohens_d_nested_vs_unified": 30.47697926,
-    "cohens_d_split_vs_unified": 64.535959893,
+    "cohens_d_split_vs_nested": 12.5779210186,
+    "cohens_d_nested_vs_unified": 25.5689064712,
+    "cohens_d_split_vs_unified": 46.1538030758,
     "surrogate_null_perms": 200,
     "surrogate_null_mean_te": 0.0092050205,
     "surrogate_null_mean_plv": 0.3814043959
