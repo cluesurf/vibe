@@ -1,0 +1,244 @@
+% =============================================================================
+% Appendix A: Companion Corpus and Experimental Index
+% Target: ~6 pages
+% =============================================================================
+\chapter{Companion Index}
+\chaptermark{Companion Index}
+\label{app:corpus-index}
+
+This appendix maps the monograph directly to the open companion archive~\cite{pollard2026repo}. Section~\ref{sec:app-a-preprints} indexes all twenty-five published companion preprints by exact archival title, permanent Zenodo Digital Object Identifier (DOI), primary mathematical subject, and corresponding book chapters. Section~\ref{sec:app-a-lean} summarizes the machine-checked Lean~4.35.0 proof scope across Parts~I through~XII under the acyclic epistemic layers audited in Chapter~\ref{ch:proof-rigor}~\cite{demoura2021lean4}. Section~\ref{sec:app-a-experiments} catalogs all forty experimental falsification protocols (\code{EXP-01} through \code{EXP-40}) alongside the seven already-completed retired negative-control branches.
+
+\section{Published Companion Preprints}
+\label{sec:app-a-preprints}
+
+Every major derivation, constructive lattice bound, quantum error-correcting code, and empirical audit synthesized across Chapters~1 through~33 corresponds to one or more archival preprints deposited under permanent DOIs on Zenodo. Table~\ref{tab:app-a-preprints} lists all twenty-five preprints in archival release order.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.39\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.11\textwidth}@{}}
+\caption{All twenty-five published Vibe Theory companion preprints mapped by archival title, Zenodo DOI, primary subject, and monograph chapters~\cite{pollard2026repo}.}
+\label{tab:app-a-preprints} \\
+\toprule
+Preprint Title & Zenodo DOI & Primary Subject & Chapters \\
+\midrule
+\endfirsthead
+\multicolumn{4}{@{}l}{\footnotesize\itshape Table~\thetable\ (continued)} \\
+\toprule
+Preprint Title & Zenodo DOI & Primary Subject & Chapters \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r@{}}{\footnotesize\itshape Continued on next page} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\textit{A Reversible Ternary Quantum Cellular Automaton on the 4D $\Hcomb$ Honeycomb}~\cite{vibe_0018} & \code{10.5281/\allowbreak zenodo.\allowbreak 24503628} & Bare 24-port cyclotomic QCA and effective bridges & Ch.~1--4, 6, 9, 19, 21, 24 \\
+\addlinespace[2pt]
+\textit{Quantum Dynamics on the Fixed 4D $\Hcomb$ Hyperbolic Honeycomb}~\cite{vibe_0019} & \code{10.5281/\allowbreak zenodo.\allowbreak 24568984} & Holography, foliation causality, and bare obstructions & Ch.~4, 6--9, 19 \\
+\addlinespace[2pt]
+\textit{Reversible Computation on the 4D $\Hcomb$ Hyperbolic Honeycomb}~\cite{vibe_0020} & \code{10.5281/\allowbreak zenodo.\allowbreak 24625871} & Reversible Turing universality and hyperbolic memory & Ch.~12 \\
+\addlinespace[2pt]
+\textit{Uniqueness of the 4D $\Hcomb$ Hyperbolic Honeycomb}~\cite{vibe_0021} & \code{10.5281/\allowbreak zenodo.\allowbreak 24845581} & Exact $\mathbb{Z}[\sqrt{5}]$ Coxeter classification and parity & Ch.~3--4 \\
+\addlinespace[2pt]
+\textit{Spectral Radius Brackets on the $\Hcomb$ Coxeter Graph}~\cite{vibe_0022} & \code{10.5281/\allowbreak zenodo.\allowbreak 24845587} & Nagnibeda--Schur ceilings and Markov spectral bounds & Ch.~5 \\
+\addlinespace[2pt]
+\textit{Osterwalder--Schrader Mass Gap Bounds on the 4D $D_4$ Lattice}~\cite{vibe_0023} & \code{10.5281/\allowbreak zenodo.\allowbreak 24845589} & $D_4$ reflection positivity and strong-coupling gaps & Ch.~18 \\
+\addlinespace[2pt]
+\textit{All-Order $\WFfour$ Invariant Collapse and Lattice Dispersion}~\cite{vibe_0024} & \code{10.5281/\allowbreak zenodo.\allowbreak 24845592} & Spherical $5$-design isotropy and two-loop QED & Ch.~3, 16 \\
+\addlinespace[2pt]
+\textit{Ternary 24-Cell Holographic Codes and 4D Toric Memory}~\cite{vibe_0025} & \code{10.5281/\allowbreak zenodo.\allowbreak 24845596} & $[[24,1,8]]_3$ HaPPY tower and 4D thermal codes & Ch.~14, 26 \\
+\addlinespace[2pt]
+\textit{Ballistic Compacton Obstructions in Cyclotomic Quantum Walks}~\cite{vibe_0026} & \code{10.5281/\allowbreak zenodo.\allowbreak 24845598} & Finite-support compacton no-go and $\ell^2$ bound states & Ch.~7 \\
+\addlinespace[2pt]
+\textit{Reversible Agency Architectures on the 4D $\Hcomb$ Hyperbolic Honeycomb}~\cite{vibe_0027} & \code{10.5281/\allowbreak zenodo.\allowbreak 24861642} & Five agency architectures, SSA unity, and qualia & Ch.~9, 11 \\
+\addlinespace[2pt]
+\textit{Born-Measure Uniqueness Beyond Unitary Basis Equivariance}~\cite{vibe_0028} & \code{10.5281/\allowbreak zenodo.\allowbreak 24861644} & Fine-graining $q=2$ rigidity and countermodels & Ch.~10 \\
+\addlinespace[2pt]
+\textit{Boundaryless Ideal 24-Cell Hyperbolic 4-Manifolds}~\cite{vibe_0029} & \code{10.5281/\allowbreak zenodo.\allowbreak 24861646} & Smooth ideal covers, $S^1$-fibrations, and Dehn filling & Ch.~5, 14 \\
+\addlinespace[2pt]
+\textit{Compact 4D Hyperbolic Qutrit qLDPC Codes}~\cite{vibe_0030} & \code{10.5281/\allowbreak zenodo.\allowbreak 24915867} & Zero-cusp $120$-cell covers and hyperbolic Floquet & Ch.~14 \\
+\addlinespace[2pt]
+\textit{Coupled Block Dobrushin Mass Gaps on the 4D $D_4$ Lattice}~\cite{vibe_0031} & \code{10.5281/\allowbreak zenodo.\allowbreak 24915869} & Multi-link $B_{17}$ bounds and Witten--Schr\"odinger & Ch.~18 \\
+\addlinespace[2pt]
+\textit{Exact Lattice Quantization and Hyperbolic Routing on $\Hcomb$}~\cite{vibe_0032} & \code{10.5281/\allowbreak zenodo.\allowbreak 24915871} & $D_4$/$E_8$ quantizers, Cartier--Foata routing, and nets & Ch.~12, 15 \\
+\addlinespace[2pt]
+\textit{Cyclotomic Qutrit Gates and Ternary Quantum Singular Value Transformation}~\cite{vibe_0033} & \code{10.5281/\allowbreak zenodo.\allowbreak 24915873} & Native $T_3$ universality, Golay distillation, and QSVT & Ch.~13, 15 \\
+\addlinespace[2pt]
+\textit{Formalized Algebraic Foundations of Quantum Field Theory}~\cite{vibe_0034} & \code{10.5281/\allowbreak zenodo.\allowbreak 24915879} & Five Lean~4 QFT pillars from scattering to KLT & Ch.~20 \\
+\addlinespace[2pt]
+\textit{Curved-Overlap Induced Gravity and Interior-Hinge Lorentzian Spin Foams}~\cite{vibe_0035} & \code{10.5281/\allowbreak zenodo.\allowbreak 24952538} & Ghost-free $\mathrm{Spin}(10)$ induced gravity and $\Delta_3$ EPRL & Ch.~21, 24--26, 28 \\
+\addlinespace[2pt]
+\textit{Foliation-Free Multi-Frame Quantum Cellular Automata}~\cite{vibe_0036} & \code{10.5281/\allowbreak zenodo.\allowbreak 24952543} & 12-frame averaging, open-sink persistence, and data & Ch.~11, 14, 16, 27--29 \\
+\addlinespace[2pt]
+\textit{Microscopic Obstructions on Four-Dimensional Hyperbolic Honeycombs}~\cite{vibe_0037} & \code{10.5281/\allowbreak zenodo.\allowbreak 24954622} & Quenched Lorentz schedules, subgroup freezing, and KMS & Ch.~11, 16--17, 19 \\
+\addlinespace[2pt]
+\textit{Cyclotomic Qutrit Synthesis for Four-Dimensional Hyperbolic qLDPC Surgery}~\cite{vibe_0038} & \code{10.5281/\allowbreak zenodo.\allowbreak 24954626} & Exact $PU(3)$ synthesis, CKBB surgery, and covers & Ch.~13--14 \\
+\addlinespace[2pt]
+\textit{Constructive $D_4$ Lattice Gauge Certification with Chiral Mirrors}~\cite{vibe_0039} & \code{10.5281/\allowbreak zenodo.\allowbreak 24954632} & Full $N$-point $D_4$ OS RP, pure-interval $SU(3)$, and SMG & Ch.~18, 21--22 \\
+\addlinespace[2pt]
+\textit{Spectral Radius Collapse Driving Bound-State Excision on $\Hcomb$}~\cite{vibe_0040} & \code{10.5281/\allowbreak zenodo.\allowbreak 24954636} & Degree 2--6 spectral exclusion and pole excision & Ch.~5, 7--8 \\
+\addlinespace[2pt]
+\textit{Falsifiability Boundaries of Discrete Spacetime Models}~\cite{vibe_0041} & \code{10.5281/\allowbreak zenodo.\allowbreak 24954642} & Bisognano--Wichmann scaling, $\Delta_4^{(2h)}$ EPRL, Page/Petz, echoes & Ch.~25--29 \\
+\addlinespace[2pt]
+\textit{Constructive $E_8$ Transformer Quantization Alongside $\Phi_{729}$ Cyclotomic Lattice Security}~\cite{vibe_0042} & \code{10.5281/\allowbreak zenodo.\allowbreak 24954646} & Multi-layer $E_8$ NEON codecs and $\Phi_{729}$ Module-LWE & Ch.~15 \\
+\end{longtable}
+}
+
+\section{Formal Proof Scope by Part}
+\label{sec:app-a-lean}
+
+Every formal theorem cited in this monograph compiles on Lean~4.35.0 against Mathlib4 with zero \code{sorry}, zero custom axioms beyond Lean's standard three (propositional extensionality, quotient soundness, and classical choice), zero unverified native-decision escapes, zero opaque or unsafe escapes, and zero quarantined legacy imports~\cite{demoura2021lean4,pollard2026repo}. An automated dependency manifest partitions the formal library into six ordered epistemic layers (base definitions, generated witnesses, bare substrate, computational laboratory, effective bridges, and frontier boundaries) with zero cycles, while a cryptographic comparator hashes every transitive kernel definition body alongside each public theorem signature. Rather than listing mutable source filenames that evolve over repository releases, Table~\ref{tab:app-a-lean} indexes the permanent formal scope covered in each part of this book.
+
+{\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\renewcommand{\arraystretch}{1.14}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.56\textwidth}>{\raggedright\arraybackslash}p{0.21\textwidth}@{}}
+\caption{Machine-checked Lean~4.35.0 proof scope organized by monograph part and epistemic stratum~\cite{demoura2021lean4,pollard2026repo}.}
+\label{tab:app-a-lean} \\
+\toprule
+Part (Ch.) & Formalized Mathematical Scope & Epistemic Stratum \\
+\midrule
+\endfirsthead
+\multicolumn{3}{@{}l}{\footnotesize\itshape Table~\thetable\ (continued)} \\
+\toprule
+Part (Ch.) & Formalized Mathematical Scope & Epistemic Stratum \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r@{}}{\footnotesize\itshape Continued on next page} \\
+\endfoot
+\bottomrule
+\endlastfoot
+Part~I (Ch.~1--2) & Signed ternary tones, neutral quiescent fixed point $|V_1\rangle$, base vocabulary invariants, and independent countermodels & Base substrate \\
+\addlinespace[2.5pt]
+Part~II (Ch.~3--5) & 24-cell $\WFfour$ spherical $5$-design isotropy, exact $\mathbb{Z}[\sqrt{5}]$ Coxeter uniqueness of $\Hcomb$, bipartite parity selection, $O^+(4,1;\mathbb{Z}[\sqrt{2}])$ transport, Steinberg shell recurrence, depth-$7$ spectral brackets, degree $2$--$6$ algebraic exclusion, and closed ideal $4$-manifold covers & Bare substrate \\
+\addlinespace[2.5pt]
+Part~III (Ch.~6--8) & Localized cyclotomic ring $\Zring$, all-time unitarity and $\mathcal{T}/\mathcal{CP}/\mathcal{CPT}$ reversal of the $8$-layer beat, $k^* = 4$ chirality threshold, all-$k$ finite-support compacton no-go, $\ell^2$ bound states, and bare-$U$ spin-$1$ and spinor obstructions & Bare substrate \\
+\addlinespace[2.5pt]
+Part~IV (Ch.~9--11) & Discrete Tomonaga--Schwinger foliation invariance, strict $1$-hop light cones, partial-trace no-signaling, Born $q = 2$ fine-graining rigidity with explicit equivariant countermodels, strong-subadditivity quantum laminarity, model-theoretic qualia independence, and reversible agency & Bare substrate and postulates \\
+\addlinespace[2.5pt]
+Part~V (Ch.~12--15) & Reversible Turing universality, hyperbolic interaction nets and Cartier--Foata routing, exact $PU(3)$ cyclotomic qutrit synthesis, $[[24,1,8]]_3$ holographic codes, compact 4D hyperbolic qLDPC covers and $\mathbb{F}_3$ rank-nullity bounds, $D_4$/$E_8$ Voronoi quantization, and $\Phi_{729}$ cyclotomic security & Scoped compute extensions \\
+\addlinespace[2.5pt]
+Part~VI (Ch.~16--17) & All-order Euclidean $\WFfour$ invariant collapse, two-loop Ward telescoping, fixed-clock $O_h \times \mathbb{Z}_t$ obstruction, exact $12$-frame orthogonal tensor horizon bounds, palindromic BCH cancellation, asynchronous light cones, and non-amenable hyperbolic thermodynamics & Effective bridge and open walls \\
+\addlinespace[2.5pt]
+Part~VII (Ch.~18--20) & All-$\beta$ $N$-point $D_4$ Osterwalder--Schrader reflection positivity, pure-interval $SU(2)$/$SU(3)$ Dobrushin mass gaps, linearized Balaban saddle-point RG contraction, finite-subgroup freezing, discrete electromagnetism and Hall quantization, and five algebraic QFT pillars & Effective bridge and open walls \\
+\addlinespace[2.5pt]
+Part~VIII (Ch.~21--23) & $\mathrm{Spin}(10)/\mathbb{Z}_6$ anomaly cancellation, three-generation counting, 4D overlap and domain-wall chiral mirrors, symmetric mass generation bounds, and modular flavor and strong-CP constraints & Effective bridge and open walls \\
+\addlinespace[2.5pt]
+Part~IX (Ch.~24--26) & Curved-overlap induced gravity signs, simplicial Regge backreaction, algebraic Jacobson thermodynamics, modular locality scaling, multi-hinge Lorentzian EPRL spin foams, and dynamical Page/Petz recovery & Effective bridge and open walls \\
+\addlinespace[2.5pt]
+Part~X (Ch.~27--29) & Warped RS1/Goldberger--Wise $k_{\mathrm{EW}}=19$ closure, post-LZ dark matter bounds, unimodular cosmological constant, Kerr horizon echoes, empirical CMB/GW/neural audits, and identifiability ceilings & Effective bridge and empirical walls \\
+\addlinespace[2.5pt]
+Parts~XI--XII (Ch.~30--33) & Cross-sector closure aggregation, multiscale hierarchy locks, acyclic layer enforcement, and adversarial mutation auditing & Cross-domain closure \\
+\end{longtable}
+}
+
+\section{Experimental Falsification Index}
+\label{sec:app-a-experiments}
+
+Forty falsifiable protocols span ten empirical arenas, each classified into one of four epistemic tiers so a refutation always targets the exact claim it tests~\cite{pollard2026repo}. Tier~\textbf{P1} ($3$ protocols) tests zero-parameter structural symmetry or shared universal unitarity (\code{EXP-07} conditional on $\mathcal{CPT}$ surviving the gauge lift, plus shared unitary baselines \code{EXP-21} and \code{EXP-22}). Tier~\textbf{P2} ($19$ protocols) tests conditional effective field theories, 4D Euclidean $\WFfour$ bridges, or locked parameter branches whose refutation eliminates the named extension without touching the bare honeycomb. Tier~\textbf{P3} ($12$ protocols) covers immediate benchtop optical, superconducting, trapped-ion, acoustic, and GPU hardware benchmarks. Tier~\textbf{P4} ($6$ protocols) tests phenomenological operational proxies for experience, unity cuts, valence asymmetry, and hierarchical hyperbolic memory. Table~\ref{tab:app-a-exp} catalogs all forty protocols, and Table~\ref{tab:app-a-retired} records the seven already-completed negative controls and retired branches permanently locked in the verifier suites.
+
+{\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.10\textwidth}>{\centering\arraybackslash}p{0.055\textwidth}>{\raggedright\arraybackslash}p{0.425\textwidth}>{\raggedright\arraybackslash}p{0.255\textwidth}>{\raggedright\arraybackslash}p{0.085\textwidth}@{}}
+\caption{Complete forty-protocol experimental falsification index (\code{EXP-01} through \code{EXP-40}) grouped across ten empirical domains~\cite{pollard2026repo}.}
+\label{tab:app-a-exp} \\
+\toprule
+ID & Tier & Protocol and Primary Observable & Facility and Timeline & Ch. \\
+\midrule
+\endfirsthead
+\multicolumn{5}{@{}l}{\footnotesize\itshape Table~\thetable\ (continued)} \\
+\toprule
+ID & Tier & Protocol and Primary Observable & Facility and Timeline & Ch. \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r@{}}{\footnotesize\itshape Continued on next page} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\code{EXP-01} & P2 & Primordial CMB log-oscillations ($\omega_{1\mathrm{D}}=3.564$, $\omega_{\mathrm{vol}}=6.487$, $\omega_{\log}=2.162$) & CMB-S4, LiteBIRD, Euclid (2026--2033) & Ch.~28 \\
+\code{EXP-02} & P2 & NEC-preserving warped-scalar dark energy ($w(z)\ge -1$, $\eta=1.00$, $S_8\approx 0.82$) & DESI DR3, Euclid, Rubin/Roman (2026--2030) & Ch.~28 \\
+\code{EXP-03} & P2 & Horosphere-plateau inflation ($n_s = 0.9667$, $r = 0.00316$) & Simons Obs., BICEP, LiteBIRD (2026--2032+) & Ch.~28 \\
+\code{EXP-04} & P2 & Cosmic birefringence and quantized $\mathbb{Z}_{18}$ ALP rotation ($E/N=8/3$) & Simons Obs. calibrator, LiteBIRD (2026--2032+) & Ch.~28 \\
+\code{EXP-05} & P2 & Unquotiented horosphere isotropy (zero matched CMB circles $\alpha \ge 5^\circ$) & Planck PR4, ACT DR6, SPT-3G, CMB-S4 (2026--2030) & Ch.~28 \\
+\addlinespace[3pt]
+\code{EXP-06} & P2 & Zero $O(p^3)$ and $O(p^4)$ vacuum dispersion conditional on 4D $\WFfour$ restoration & LHAASO, Fermi-LAT, CTAO (2026--2035) & Ch.~16 \\
+\code{EXP-07} & P1 & Exact zero vacuum photon birefringence ($\eta_{\mathrm{biref}}=0$, $\mathcal{CPT}$ survival) & IXPE, COSI, POLAR-2 (2026--2030+) & Ch.~6, 16 \\
+\code{EXP-08} & P2 & Intact GZK cutoff and species-universal $c$ ($|c_e-c_\gamma|/c < 10^{-18}$, 4D $\WFfour$) & Pierre Auger Prime, TA$\times 4$, LHAASO (2026--2032) & Ch.~16 \\
+\addlinespace[3pt]
+\code{EXP-09} & P2 & Kerr horizon-echo delay $\Delta t_{\mathrm{echo}}(a_*)$, pure TT modes, and LISA mHz throat & LVK O5, LISA, ET/CE (2027--2035+) & Ch.~24, 28 \\
+\code{EXP-10} & P2 & Horizon photon-ring Kerr compatibility ($O((\ell_P/r_s)^2)$ null check) & EHT, ngEHT, BHEX (2026--2035) & Ch.~24, 28 \\
+\code{EXP-11} & P2 & Inverse-square gravity ($|\alpha_{\mathrm{5th}}|<10^{-4}$ for $\lambda_{\mathrm{range}}\ge 1\,\mu\mathrm{m}$) & E\"ot-Wash, HUST, microspheres (2026--2030) & Ch.~27--28 \\
+\addlinespace[3pt]
+\code{EXP-12} & P2 & $\mathrm{Spin}(10)\to$ Pati--Salam proton decay $p\to e^+\pi^0$ ($\tau_p \sim 9.3\times 10^{34}\,$yr) & Hyper-K, DUNE, JUNO, MoEDAL (2026--2040) & Ch.~21 \\
+\code{EXP-13} & P2 & Warped radion and Bessel-$J_1$ KK graviton tower (sole perturbative $k_{\mathrm{EW}}=19$ shell) & HL-LHC, FCC-hh (2029--2040s) & Ch.~27 \\
+\code{EXP-14} & P2 & Neutron EDM separating $\mathbb{Z}_{18}$ QCD axion from radiative Nelson--Barr floors & n2EDM (PSI), LANL, SNS-nEDM (2026--2033) & Ch.~23, 27 \\
+\code{EXP-15} & P2 & First-row CKM unitarity ($<10^{-4}$) and rare meson FCNC decoupling ($M_V>5\,$TeV) & Belle~II, LHCb Upgrade, NA62/KOTO (2026--2035) & Ch.~23 \\
+\addlinespace[3pt]
+\code{EXP-16} & P2 & Modular $A_4$/$S_4$ Type-I seesaw ($\sin^2\theta_{12}<1/3$, NO/IO $|m_{\beta\beta}|$) & JUNO, DUNE, LEGEND-1000, nEXO (2026--2036) & Ch.~23 \\
+\code{EXP-17} & P2 & $\mathbb{Z}_{18}$-protected QCD axion haloscope search ($m_a \approx 5.7\,\mu\mathrm{eV}$, $1.38\,$GHz) & ADMX, MADMAX, DMRadio (2026--2033) & Ch.~23, 27 \\
+\code{EXP-18} & P2 & IR-brane dark multiplet ($k_{\mathrm{EW}}=19$ radion $1{,}430\,$GeV or Higgs portal $\lambda_H<0.0755$) & LZ, XENONnT, XLZD/DARWIN, CTAO (2026--2036) & Ch.~27 \\
+\code{EXP-19} & P2 & Sub-GeV $120\,$MeV $\mathbb{Z}_3$ SIMP ($3\to 2$ dark photon, $\sigma/m$, $\Delta N_{\mathrm{eff}}$) & Belle~II, LDMX, CMB-S4 (2026--2032) & Ch.~27 \\
+\code{EXP-20} & P2 & Inelastic $U(1)_{B-L}$ $Z'$ displaced vertices ($\delta m > 385.8\,$keV SHM, $M_{Z'}=480\,$GeV) & LHC Run~3, HL-LHC, FASER2, MATHUSLA (2026--2035) & Ch.~27 \\
+\addlinespace[3pt]
+\code{EXP-21} & P1 & Strict unitarity ($\lambda_{\mathrm{CSL}}=0$) vs.\ GRW/D\'iosi--Penrose nanosphere fringes & Vienna/UCL/ETH traps, MAQRO (2026--2030s) & Ch.~9 \\
+\code{EXP-22} & P1 & Underground spontaneous X-ray and cryogenic force-noise null floor ($\lambda_{\mathrm{CSL}}=0$) & LEGEND-200, VIP-3, cantilevers (2026--2030) & Ch.~9 \\
+\code{EXP-23} & P3 & Bell--Eberhard confined waveguide vs.\ unconfined walk ($\eta > 2/3$, $S\to 2\sqrt{2}$) & Integrated photonic walk chip (6--12 mo) & Ch.~9, 29 \\
+\code{EXP-24} & P3 & Multi-particle HOM bunching and Sorkin $q=2$ fine-graining ($|\kappa_{\mathrm{Sorkin}}|<10^{-4}$) & 3-/6-port quantum optics bench (6--12 mo) & Ch.~10, 29 \\
+\addlinespace[3pt]
+\code{EXP-25} & P3 & Cloud QPU execution of $[[12,1,4]]_3$/$[[24,1,8]]_3$ $\WFfour$ codes and Petz recovery & Quantinuum~H2, IonQ Forte-1 (1--3 mo) & Ch.~14, 29 \\
+\code{EXP-26} & P3 & Palindromic $\mathcal{T}U\mathcal{T}=U^{-1}$ Loschmidt echo on native qutrit hardware & Superconducting / $^{137}\mathrm{Ba}^+$ qutrits (2--4 mo) & Ch.~6, 29 \\
+\code{EXP-27} & P3 & Hyperbolic circuit-QED resonator lattice ($65.1\times$ causal-echo suppression) & RF PCB / cryogenic cQED array (4--12 mo) & Ch.~17, 29 \\
+\code{EXP-28} & P3 & 4D $\{3,3,4,3\}$ ternary 2-form thermal memory and compact qLDPC decoding & Classical emulator / neutral atoms (2026--2028+) & Ch.~14, 29 \\
+\addlinespace[3pt]
+\code{EXP-29} & P3 & Synthetic-dimension $D_4$ photonic crystal ($502\times$ $O(a^4)$ isotropy gain vs.\ $\mathbb{Z}^4$) & Direct-written silica waveguide chip (6--12 mo) & Ch.~3, 29 \\
+\code{EXP-30} & P3 & Chiral $D_4^*$ Ginsparg--Wilson and domain-wall walk ($\exp(-\alpha L_s)$ residual) & Cold-atom / ring-resonator slab (9--18 mo) & Ch.~22, 29 \\
+\code{EXP-31} & P3 & Tabletop $D_3$ acoustic/optical Regge-deficit lensing ($0.14\%$ vs.\ $6.3\%$ $\mathbb{Z}^3$) & 3D-printed metamaterial truss (3--6 mo) & Ch.~24, 29 \\
+\code{EXP-32} & P3 & 4D $D_4$ vs.\ $\mathbb{Z}^4$ pure $SU(3)$ glueball isotropy ($4.51\times$) and $\Lambda$-ratio ($0.299$) & Open-source GPU Monte Carlo (1--4 mo) & Ch.~18--19, 29 \\
+\addlinespace[3pt]
+\code{EXP-33} & P4 & Pre-registered $N=84$ source-localized TMS-EEG PCI and arousal-orthogonal valence & Academic TMS-EEG lab, gated on \code{EXP-34} (12--24 mo) & Ch.~29 \\
+\code{EXP-34} & P4 & Archival $2\,$mm bipolar intracranial stereo-EEG $\mathcal{C}$-odd valence audit ($N=28$) & DANDI, OpenNeuro, RAM/UPenn archives (2--4 mo) & Ch.~29 \\
+\code{EXP-35} & P4 & Human callosotomy audit of Unified / Nested / Split $B_{\mathrm{int}}>E_{\mathrm{ext}}$ phases & Clinical callosotomy EEG/fMRI archives (2--5 mo) & Ch.~11, 29 \\
+\code{EXP-36} & P4 & Propofol/NREM vs.\ ketamine/REM $B_{\mathrm{int}}/E_{\mathrm{ext}}$ literature consistency check & OpenNeuro \code{ds004541}, \code{ds005620} (3--6 mo) & Ch.~11, 29 \\
+\code{EXP-37} & P4 & Closed-loop MEG/EEG+TMS compatibilist deliberation vs.\ reflex ($I_{\mathrm{acausal}}=0$) & Academic closed-loop TMS-MEG study (9--18 mo) & Ch.~11, 29 \\
+\addlinespace[3pt]
+\code{EXP-38} & P4 & $\mathbb{H}^4$ $\Hcomb$ hierarchical tree associative memory (depth $\ge 6$, disclosing $M_{640}$ control) & PyTorch/Rust WordNet/WikiData benchmark (1--2 mo) & Ch.~12, 29 \\
+\code{EXP-39} & P3 & $D_4$/$E_8$ lattice quantization vs.\ uniform $\mathbb{Z}^d$ and 1D NF4 in vector search & Rust/CUDA GIST-1M/BEIR benchmark (2--4 wk) & Ch.~15, 29 \\
+\code{EXP-40} & P3 & Adiabatic reversible CMOS / flux-logic open-sink syndrome cooling benchmark & Adiabatic CMOS / RQFP test chip (6--12 mo) & Ch.~12, 29 \\
+\end{longtable}
+}
+
+\subsection{Retired Negative-Control Branches}
+\label{sec:app-a-retired}
+
+Recording failed branches permanently blocks post-hoc goalpost moving. Table~\ref{tab:app-a-retired} lists the seven negative results already completed and retired inside the deterministic verification suites~\cite{pollard2026repo}.
+
+\begin{table}[htb]
+\centering
+\caption{The seven already-completed negative controls and permanently retired branches locked inside the repository verification suites~\cite{pollard2026repo}.}
+\label{tab:app-a-retired}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.28\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Retired Branch or Null Audit & Quantitative Refutation or Null & Permanent Status and Surviving Alternative \\
+\midrule
+Cheeger holographic dark energy ($w_a=+0.2467$) & $\Delta\chi^2 = +103.0$ vs.\ $\Lambda$CDM across Planck, DESI DR2, Pantheon+, SH0ES & Permanently retired in favor of NEC-preserving warped thawing scalar (\code{EXP-02}) \\
+\addlinespace[2pt]
+Minimal pure-Dirac $U(1)_{B-L}$ dark twin ($\delta m = 0$) & Excluded by $8{,}452\times$ against live HEPData LZ~2024 xenon recoil bounds & Permanently retired in favor of inelastic splitting $\delta m > 385.8\,$keV (\code{EXP-20}) \\
+\addlinespace[2pt]
+$1{,}150\,$GeV bulk $J_0$ KK-parity dark matter & $2.49\times$ conflict with LHC graviton bound ($\Omega_c h^2 = 0.7344$ overclosure at $2.86\,$TeV) & Permanently retired in favor of IR-brane dark multiplet (\code{EXP-18}) \\
+\addlinespace[2pt]
+Low-height discrete $\mathbb{Z}[2\cos(2\pi/9)][1/6]$ Yukawas & Excluded at $9.19\sigma$ ($\chi^2 = 95.4$ across 10 quark/CKM observables, BIC fail) & Permanently retired in favor of continuous Nelson--Barr EFT textures (\code{EXP-15}) \\
+\addlinespace[2pt]
+Planck PR3 primordial log-oscillation baselines & Joint TT+TE+EE Knox GLS nulls ($p = 0.850$, $0.892$, $0.802$, 200 QMC mocks) & Locked null baseline awaiting $2.48\times$ tighter CMB-S4 reach (\code{EXP-01}) \\
+\addlinespace[2pt]
+Unprotected light $k_{\mathrm{EW}}=20$ radion and $1{,}800\,$GeV throat & Excluded $58.6\times$--$62.1\times$ by LZ~2024 and $\chi^2_{ST}=13.98$--$48.94$ under spin-1 $(S,T)$ & Permanently retired leaving discrete $k_{\mathrm{EW}}=19$ ($m_{\mathrm{rad}}=1{,}430\,$GeV) as sole perturbative shell \\
+\addlinespace[2pt]
+Public scalp EEG frontal alpha asymmetry (FAA) & Null in OpenNeuro \code{ds002721} ($p=0.779$) and \code{ds003751} ($p>0.54$), $0/6$ anesthesia & Explained by $20.8\times$ folded-sulcus attenuation ($N\approx 11{,}711$ scalp vs.\ $N=28$ sEEG, \code{EXP-34}) \\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,154 @@
+% =============================================================================
+% Chapter 28: Cosmological Evolution
+% Target: ~6 pages
+% =============================================================================
+\chapter{Cosmological Evolution}
+\chaptermark{Cosmological Evolution}
+\label{ch:cosmology}
+
+Chapter~\ref{ch:warp-hierarchy} audited particle-scale warped hierarchies against electroweak precision tests, collider resonance limits, and dark-matter direct detection. Moving from laboratory scales to the largest observable distances exposes discrete spacetime proposals to public sky surveys whose statistical precision leaves zero room for loose narratives: Planck cosmic microwave background temperature and polarization spectra \cite{planck2020cosmo}, DESI baryon acoustic oscillations, Pantheon+ supernovae, LIGO gravitational-wave ringdowns \cite{abbott2016gw150914}, and future space interferometers.
+
+This chapter audits every cosmological branch of the framework against archival public datasets without softening negative controls \cite{vibe_0036,vibe_0041}. We begin with the live Planck PR3 temperature and polarization likelihood across all three discrete horosphere log-oscillation frequencies, retire Cheeger holographic dark energy permanently against joint late-time expansion data, evaluate the surviving ghost-free null-energy-condition thawing scalar, audit GW150914 archival strain for post-merger echoes alongside LISA millihertz throat signals, and record the quantized $\mathbb{Z}_{18}$ axion-like cosmic birefringence angles.
+
+\intuitionbox{Why Sky Surveys Act as a Sieve}{Cosmology puts every extra assumption on a public scoreboard. If a discrete honeycomb stretched the early universe in sharp radial steps, faint logarithmic ripples should echo across the oldest light in the sky. If dark energy were driven purely by hyperbolic surface-to-volume ratios, distant supernovae and galaxy clusters would trace a specific expansion curve. Running the exact numbers against public telescope releases tells us immediately which branches survive and which ones die cleanly.}
+
+\scopecard{Epistemic Scope of Chapter~28}{Every likelihood integration, mock calibration, gravitational-wave time-slide background, and RK4 growth evolution in this chapter is verified deterministically in the code and accompanied by algebraic bounds in the formal proofs \cite{vibe_0036,vibe_0041}. Because the unmodified bare automaton $U$ lives on a fixed static honeycomb with zero intrinsic cosmic expansion, all cosmological observables below are conditional effective-field-theory branches rather than unconditional predictions of bare $U$.}
+
+\section{Planck PR3 Log-Oscillation Baselines}
+\label{sec:ch28-planck-log}
+
+Radial shells on the fixed $\Hcomb$ honeycomb grow asymptotically with 3D ball-count root $\lambda_{\mathrm{ball}} \approx 18.2787$, while one radial step stretches linear horosphere wavenumbers by the exact hyperbolic warp factor
+\[
+  \lambda = 3 + 2\sqrt{2} \approx 5.828427,
+  \qquad
+  \lambda_{\mathrm{ball}}^{1/3} \approx 2.634.
+\]
+If primordial inflation exited discrete radial shells sharply rather than adiabatically, the scalar power spectrum would acquire a log-periodic modulation
+\[
+  P_\zeta(k) = P_0(k) \Bigl[ 1 + A_{\log} \cos\!\bigl(\omega \ln(k / k_*) + \phi\bigr) \Bigr]
+\]
+at one of three geometric frequencies:
+\[
+  \omega_{\log} = \frac{2\pi}{\ln \lambda_{\mathrm{ball}}} = 2.162338,
+  \qquad
+  \omega_{\mathrm{1D}} = \frac{2\pi}{\ln \lambda} = 3.5644,
+  \qquad
+  \omega_{\mathrm{vol}} = \frac{2\pi}{\ln(\lambda_{\mathrm{ball}}^{1/3})} = 6.4870.
+\]
+Auditing live NASA IRSA Planck 2018 PR3 $TT + TE + EE$ spectra via Knox generalized least squares \cite{knox1995,planck2020lik}, calibrated against $200$ Weyl quasi-Monte Carlo null realizations, yields clean null baselines at all three frequencies (Table~\ref{tab:ch28-planck}).
+
+\begin{table}[tb]
+\centering
+\caption{Live Planck PR3 $TT+TE+EE$ Knox GLS log-oscillation audit across all three $\Hcomb$ geometric frequencies \cite{vibe_0036}.}
+\label{tab:ch28-planck}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Geometric Frequency & Best-Fit $\hat{A}$ & $\Delta\chi^2$ & $p$-Value & $95\%$ Upper Limit $A_{95}$ \\
+\midrule
+$\omega_{\log} = 2.162338$ & $0.00101$ & $0.324$ & $0.8503$ & $0.00348$ \\
+\addlinespace[3pt]
+$\omega_{\mathrm{1D}} = 3.5644$ & $0.00076$ & $0.2288$ & $0.8919$ & $0.00337$ \\
+\addlinespace[3pt]
+$\omega_{\mathrm{vol}} = 6.4870$ & $0.00108$ & $0.4424$ & $0.8016$ & $0.00352$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+All three amplitudes sit below $1.1 \times 10^{-3}$ with $p > 0.80$, completely consistent with smooth primordial power. A sharp heavy-scale shell-exit benchmark ($A_{\log} = 1.13 \times 10^{-3}$) stays below Planck's sensitivity floor and awaits CMB-S4 polarization, which tightens $\sigma(A_{\log})$ by $2.48\times$ to $6.72 \times 10^{-4}$ \cite{vibe_0036}. Meanwhile, integrating the horosphere-plateau inflationary potential at $N = 58$ e-folds gives scalar tilt $n_s = 0.9667$ and tensor-to-scalar ratio $r = 0.00316$, sitting inside current BICEP/Keck bounds and directly testable by Simons Observatory and LiteBIRD.
+
+\section{Dark Energy: Retired Cheeger HDE vs.\ NEC Thawing Scalar}
+\label{sec:ch28-dark-energy}
+
+As shown in Chapter~\ref{ch:emergent-gravity}, unimodular trace-free gravitational dynamics removes arbitrary constant vacuum-energy shifts identically without fixing the tiny surviving integration constant $\Lambda_{\mathrm{int}} \sim 10^{-122}\, M_{\mathrm{Pl}}^2$ \cite{unruh1989,weinberg1989}. Moreover, heuristic warp-shell comparisons of the form $k_\Lambda = 4\,k_{\mathrm{EW}}$ exhibit a $10^7$ to $10^{10}$ mismatch once reduced and full Planck masses are held to one consistent convention \cite{vibe_0041}.
+
+Testing dynamical dark-energy candidates against the locked four-probe joint likelihood (Planck 2018 distance priors, DESI DR2 baryon acoustic oscillations, Pantheon+ supernovae, and SH0ES local calibration) separates viable physics from retired hypotheses sharply:
+
+\begin{enumerate}
+  \item \textbf{Cheeger holographic dark energy (retired permanently).} Attempting to source late-time acceleration from the non-amenable hyperbolic surface-to-volume ratio drives a stiff positive drift $w_a = +0.2467$, incurring a catastrophic penalty $\Delta\chi^2 = +103.0$ relative to flat $\Lambda\mathrm{CDM}$. This branch is permanently falsified.
+  \item \textbf{Ghost-free warped thawing scalar (surviving NEC branch).} A canonical scalar field rolling gently down a warped horosphere potential satisfies the Null Energy Condition $w(a) \ge -1$ at every Runge--Kutta step with zero phantom crossing and zero ghost instabilities. Across the locked four-probe dataset, it improves the fit slightly to $\Delta\chi^2 = -2.57$ relative to $\Lambda\mathrm{CDM}$ while predicting exact zero gravitational slip ($\eta = 1.00$) and BOSS/eBOSS linear growth $S_8 = 0.8237$ at fixed $\Omega_m$ (or $0.8146$ in the joint $\Omega_m$ fit) \cite{vibe_0041}.
+\end{enumerate}
+
+A future $> 5\sigma$ confirmation of genuine phantom crossing $w(z) < -1$ or nonzero gravitational slip $\eta \neq 1$ by DESI DR3, Euclid, or Roman would refute both $\Lambda\mathrm{CDM}$ and this ghost-free NEC branch cleanly.
+
+\section{Gravitational-Wave Echoes, LISA Throats, and Birefringence}
+\label{sec:ch28-gw-birefringence}
+
+Three additional observational windows connect the discrete framework to active telescopes and detectors.
+
+\paragraph{GW150914 archival ringdown echo audit.}
+Applying a matched-filter post-merger echo search directly to official GWOSC $4096\,$Hz Hanford and Livingston strain around GW150914 \cite{abbott2016gw150914}, calibrated against $500$ off-source time slides, recovers the primary binary merger cleanly (cross-correlation $r = -0.726$) while yielding an honest post-merger echo null ($p_{\mathrm{emp}} = 0.6347$) \cite{vibe_0041}. Accounting for spectral whitening attenuation ($-3.5\%$ to $-9.0\%$ across candidate echo templates) places a $90\%$ upper bound $|R_H| \le 0.107$ on hard-wall horizon reflectivity at the Kerr delay $\Delta t_{\mathrm{echo}} = 264.6\,$ms from Chapter~\ref{ch:horizons-page}.
+
+\paragraph{LISA millihertz warped-throat phase transitions.}
+If the warped infrared throat undergoes a strong first-order confining phase transition near $T_* \approx \Lambda_{\mathrm{IR}}$, sound-wave collisions generate a stochastic gravitational-wave background peaking in the millihertz band ($f_{\mathrm{sw}} = 12.03$ to $24.06\,$mHz), achieving a four-year LISA signal-to-noise ratio between $23.1$ and $3{,}639.2$ across benchmark transition strengths while remaining separated by over eighteen orders of magnitude from pulsar-timing-array nanohertz signals \cite{vibe_0035}.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+  % Panel (a): Dark energy model comparison Delta chi^2
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[anchor=south west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 3.55) {(a) Joint 4-Probe Dark Energy $\Delta\chi^2$};
+
+    \draw[twZincInk, line width=0.65pt, ->] (0.0, 0.0) -- (6.2, 0.0);
+    \draw[twZincInk, line width=0.65pt, ->] (0.8, 0.0) -- (0.8, 3.25);
+
+    % Zero line at x=0.8
+    \node[twZinc, font=\scriptsize] at (0.8, -0.28) {$0$};
+    \node[twZinc, font=\scriptsize] at (5.5, -0.28) {$+103$};
+
+    % Bar 1: Warped NEC Scalar (-2.57)
+    \fill[twEmerald!80] (0.45, 2.25) rectangle (0.80, 2.85);
+    \node[twEmerald, font=\scriptsize\bfseries, anchor=west] at (0.95, 2.55) {NEC Thawing Scalar ($\Delta\chi^2 = -2.57$)};
+
+    % Bar 2: LCDM (0)
+    \fill[twZinc!60] (0.76, 1.30) rectangle (0.84, 1.90);
+    \node[twZincInk, font=\scriptsize\bfseries, anchor=west] at (0.95, 1.60) {Flat $\Lambda\mathrm{CDM}$ Baseline ($\Delta\chi^2 = 0.0$)};
+
+    % Bar 3: Cheeger HDE (+103.0 -> retired)
+    \fill[twPink!80] (0.80, 0.35) rectangle (5.60, 0.95);
+    \node[white, font=\scriptsize\bfseries, anchor=west] at (0.95, 0.65) {Cheeger HDE ($+103.0$, Retired)};
+
+    \node[twZincInk, font=\scriptsize\bfseries] at (3.1, -0.68) {$\Delta\chi^2$ relative to $\Lambda\mathrm{CDM}$};
+  \end{scope}
+
+  % Panel (b): Z18 ALP cosmic birefringence ladder
+  \begin{scope}[xshift=7.6cm, yshift=0cm]
+    \node[anchor=south west, font=\footnotesize\bfseries, text=twZincInk] at (0.0, 3.55) {(b) Quantized $\mathbb{Z}_{18}$ ALP Rotation $\beta_{\mathrm{CB}}$};
+
+    \draw[twZincInk, line width=0.65pt, ->] (0.0, 0.0) -- (6.2, 0.0);
+    \draw[twZincInk, line width=0.65pt, ->] (0.0, 0.0) -- (0.0, 3.25);
+
+    % Shaded Planck/ACT 1-sigma band: 0.30 +/- 0.11 deg -> scaled y = beta * 4.8
+    % 0.19 -> 0.91, 0.41 -> 1.97, 0.30 -> 1.44
+    \fill[twBlueTint] (0.02, 0.91) rectangle (5.95, 1.97);
+    \draw[twBlue, line width=0.8pt, dashed] (0.02, 1.44) -- (5.95, 1.44);
+    \node[twBlue, font=\scriptsize, anchor=east] at (5.92, 1.76) {Planck/ACT $0.30^\circ{\pm}0.11^\circ$};
+
+    % Quantized bars: 0.031 -> 0.15, 0.186 -> 0.89, 0.279 -> 1.34, 0.557 -> 2.68
+    \fill[twZinc!60] (0.50, 0.0) rectangle (1.35, 0.18);
+    \node[twZincInk, font=\scriptsize, anchor=south] at (0.92, 0.22) {$0.031^\circ$};
+    \node[twZinc, font=\scriptsize, anchor=north] at (0.92, -0.10) {$\mathbb{Z}_{18}$};
+
+    \fill[twViolet!65] (1.85, 0.0) rectangle (2.70, 0.89);
+    \node[twViolet, font=\scriptsize, anchor=south] at (2.27, 0.93) {$0.186^\circ$};
+    \node[twZinc, font=\scriptsize, anchor=north] at (2.27, -0.10) {$\mathbb{Z}_3$};
+
+    \fill[twEmerald!80] (3.20, 0.0) rectangle (4.05, 1.34);
+    \node[twEmerald, font=\scriptsize\bfseries, anchor=south] at (3.62, 1.38) {$0.279^\circ$};
+    \node[twZincInk, font=\scriptsize\bfseries, anchor=north] at (3.62, -0.10) {$\pi$ half};
+
+    \fill[twPink!75] (4.55, 0.0) rectangle (5.40, 2.68);
+    \node[twPink, font=\scriptsize, anchor=south] at (4.97, 2.72) {$0.557^\circ$};
+    \node[twZinc, font=\scriptsize, anchor=north] at (4.97, -0.10) {$2\pi$ full};
+
+    \node[twZincInk, font=\scriptsize\bfseries] at (3.0, -0.68) {Discrete $\mathbb{Z}_{18}$ shift step ($E/N = 8/3$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Cosmological falsification benchmarks. (a)~Four-probe dark-energy likelihood retiring Cheeger HDE at $\Delta\chi^2 = +103.0$ while retaining the ghost-free warped thawing scalar ($\Delta\chi^2 = -2.57$, $S_8 = 0.8237$). (b)~Quantized cosmic birefringence angles for an ultralight $\mathbb{Z}_{18}$ axion-like particle with $\mathrm{Spin}(10)$ anomaly ratio $E/N = 8/3$, placing the half-period shift $0.2787^\circ$ inside the Planck/ACT measurement band \cite{vibe_0041}.}
+\label{fig:ch28-cosmo-audit}
+\end{figure}
+
+\paragraph{Quantized $\mathbb{Z}_{18}$ cosmic birefringence.}
+In the $\mathrm{Spin}(10)$ unification sector with electromagnetic-to-color anomaly ratio $E/N = 8/3$, an ultralight $\mathbb{Z}_{18}$-protected axion-like particle undergoing a discrete domain-wall or period shift rotates CMB linear polarization uniformly by $\beta_{\mathrm{CB}} = (g_{a\gamma\gamma}/2)\,\Delta a$. The allowed discrete steps form a sharp ladder (Figure~\ref{fig:ch28-cosmo-audit}(b)): $0.0310^\circ$ ($\mathbb{Z}_{18}$ unit step), $0.1858^\circ$ ($\mathbb{Z}_3$ step), $0.2787^\circ$ (half-period $\pi$, sitting within $0.2\sigma$ of the uncalibrated Planck/ACT hint $0.30^\circ \pm 0.11^\circ$), and $0.5574^\circ$ (full $2\pi$ period) \cite{vibe_0041}. Drone-calibrated polarization measurements from Simons Observatory and LiteBIRD will settle whether cosmic birefringence is physical or an instrumental angle offset.
+
+Cosmology tests the largest scales of the framework. Chapter~\ref{ch:experiments} now assembles all forty experimental protocols across cosmology, astrophysics, colliders, quantum hardware, and neuroscience into one actionable decision matrix.

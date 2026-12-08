@@ -1,0 +1,61 @@
+\clearpage
+\thispagestyle{plain}
+\part{Quantum Computation}
+\label{part:computation}
+
+\vspace{6pt}
+A discrete universe whose local rule preserves exact algebraic unitarity on a non-amenable four-dimensional honeycomb does more than model field theory. The same $24$-facet right-angled Coxeter geometry $\Hcomb$, $D_4$ root lattice, and localized cyclotomic ring $\Zring$ compile directly into reversible machines, universal three-level quantum circuits, fault-tolerant topological memories, low-distortion lattice quantizers, and post-quantum cryptographic rings.
+
+Chapter~\ref{ch:reversible-universality} solves addressing, symmetry-respecting chirality, reversible Turing universality, confluent interaction combinators, and general-purpose tree computing on $\Hcomb$. Chapter~\ref{ch:cyclotomic-qutrit} builds universal ternary quantum logic inside $\Zring$, pairing exact Householder gate synthesis and high-threshold magic-state distillation with spectral transforms and native three-level algorithms. Chapter~\ref{ch:holographic-qldpc} protects quantum information across single-dock holographic tensors, four-dimensional thermal membranes, zero-cusp hyperbolic manifolds, homological surgery, and weight-$2$ Floquet schedules. Chapter~\ref{ch:lattice-crypto} brings $D_4$, $E_8$, hyperbolic routing, qutrit key distribution, and high-degree cyclotomic rings to neural compression and post-quantum security. Every construction in Part~V stands strictly independent of any interpretive premise about experience and stays inside standard classical and quantum complexity limits ($\mathrm{BQP}$ and the $\Omega(\sqrt{N})$ search floor).
+
+\vspace{14pt}
+\begin{center}
+\begin{tikzpicture}[
+  >=Stealth,
+  scale=0.92,
+  transform shape,
+  font=\footnotesize,
+  stage/.style={draw=twZincRule, line width=0.6pt, rounded corners=2pt, fill=white, align=left, text width=3.30cm, inner sep=5pt}
+]
+  \node[stage] (c12) at (0,0) {%
+    {\bfseries\color{twViolet} Chapter 12}\\[1pt]
+    {\scriptsize\bfseries Reversible Universality}\\[2pt]
+    Linear-time addressing\\
+    Chiral reversible automata\\
+    Combinators and trees
+  };
+  \draw[line width=1.6pt, draw=twViolet] (c12.north west) -- (c12.north east);
+
+  \node[stage] (c13) at (4.10,0) {%
+    {\bfseries\color{twBlue} Chapter 13}\\[1pt]
+    {\scriptsize\bfseries Cyclotomic Qutrits}\\[2pt]
+    Universal $\Zring$ gates\\
+    Exact $\mathrm{PU}(3)$ synthesis\\
+    Distillation and search
+  };
+  \draw[line width=1.6pt, draw=twBlue] (c13.north west) -- (c13.north east);
+
+  \node[stage] (c14) at (8.20,0) {%
+    {\bfseries\color{twEmerald} Chapter 14}\\[1pt]
+    {\scriptsize\bfseries Hyperbolic Codes}\\[2pt]
+    Holographic $[[24,1,8]]_3$\\
+    4D thermal membranes\\
+    Zero-cusp covers and surgery
+  };
+  \draw[line width=1.6pt, draw=twEmerald] (c14.north west) -- (c14.north east);
+
+  \node[stage] (c15) at (12.30,0) {%
+    {\bfseries\color{twPink} Chapter 15}\\[1pt]
+    {\scriptsize\bfseries Lattice Engineering}\\[2pt]
+    $D_4$ and $E_8$ compression\\
+    Zero-table tree routing\\
+    Qutrit keys and $\Phi_{729}$
+  };
+  \draw[line width=1.6pt, draw=twPink] (c15.north west) -- (c15.north east);
+
+  \draw[->, line width=0.8pt, draw=twZincInk] (c12.east) -- (c13.west);
+  \draw[->, line width=0.8pt, draw=twZincInk] (c13.east) -- (c14.west);
+  \draw[->, line width=0.8pt, draw=twZincInk] (c14.east) -- (c15.west);
+\end{tikzpicture}
+\end{center}
+\clearpage

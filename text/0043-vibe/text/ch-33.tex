@@ -1,0 +1,139 @@
+% =============================================================================
+% Chapter 33: Closure Ledger and Open Walls
+% Target: ~6 pages
+% =============================================================================
+\chapter{Closure Ledger and Open Walls}
+\chaptermark{Closure Ledger and Open Walls}
+\label{ch:closure-ledger}
+
+Across thirty-two chapters, this monograph started from a single austere geometric object, the fixed infinite four-dimensional hyperbolic honeycomb $\Hcomb$ carrying signed ternary tones under one reversible $\Zring$ beat, and pushed it methodically across combinatorics, spectral analysis, computation, data structures, quantum error correction, lattice quantization, formalized quantum field theory, chiral gauge symmetry, gravity, cosmology, and mind.
+
+One strategic conclusion stands out clearly at the close of this survey. \textbf{The discrete geometry, universal reversible computation, hyperbolic data structures, quantum error correction, and algebraic field-theory machinery are largely constructed and verified. The irreducible frontier physics problems now stand as the main remaining frontier of the program.} Solving how an exact discrete microscopic rule reproduces continuous four-dimensional Lorentz symmetry without fine-tuning, bridges the continuum Yang--Mills mass gap, generates dynamical chiral gauge bosons, and completes non-perturbative four-dimensional quantum gravity is where every remaining deep scientific challenge lives.
+
+This final chapter presents the complete zero-duplicate master closure ledger across all forty-one canonical items plus two companion physics frontiers, maps the atlas of proved no-go theorems and live architectural forks, states the six irreducible continuum walls and base-substrate stresses without euphemism, and closes with a calm assessment of what has been established and what remains to be discovered.
+
+\scopecard{Epistemic Scope of Chapter~33}{Every count, partition boundary, no-go theorem, and open wall listed below matches the machine-checked formal proofs and deterministic verification suite in the companion repository \cite{pollard2026repo,vibe_0041}. Nothing in this ledger promotes a conditional effective-field-theory fit or a finite-volume bound into a continuum theorem.}
+
+\section{The Complete 41+2 Master Closure Ledger}
+\label{sec:ch33-ledger}
+
+All forty-one canonical items of Vibe Theory partition without duplicates across eight scientific domains and four closure classes (Table~\ref{tab:ch33-partition}): six items proved unconditionally on the bare $\Hcomb$ geometry or unmodified beat $U$, twenty items closed by explicitly scoped minimal extensions, eleven irreducible physics frontiers with certified partial bounds, obstructions, and negative controls, and four explicit base postulates or prospective laboratory boundaries. Two companion open physics frontiers, black hole evaporation singularities (\code{FP-02}) and dark matter UV identity (\code{FP-11}), sit beside the canonical partition so no major question in fundamental physics is omitted.
+
+\begin{table}[tb]
+\centering
+\caption{Zero-duplicate master partition of all $41$ canonical items across eight domains plus two companion open physics frontiers.}
+\label{tab:ch33-partition}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.1cm}>{\centering\arraybackslash}p{1.6cm}>{\centering\arraybackslash}p{2.0cm}>{\centering\arraybackslash}p{2.0cm}>{\centering\arraybackslash}p{1.8cm}>{\centering\arraybackslash}X@{}}
+\toprule
+Domain & Bare Rule & Minimal Ext. & Physics Front. & Post./Lab & Total \\
+\midrule
+Spacetime & $3$ & $2$ & $1$ & $0$ & $6$ \\
+Quantum Mechanics & $3$ & $3$ & $0$ & $0$ & $6$ \\
+Standard Model & $0$ & $5$ & $3$ & $0$ & $8$ \\
+Electromagnetism & $0$ & $5$ & $0$ & $0$ & $5$ \\
+Gravity and Cosmology & $0$ & $3$ & $2$ & $0$ & $5$ \\
+Computation and Mind & $0$ & $2$ & $0$ & $2$ & $4$ \\
+Posited Axioms & $0$ & $0$ & $0$ & $2$ & $2$ \\
+Open Physics Problems & $0$ & $0$ & $5$ & $0$ & $5$ \\
+\midrule
+\textbf{Canonical Total} & \textbf{6} & \textbf{20} & \textbf{11} & \textbf{4} & \textbf{41} \\
+\addlinespace[3pt]
+Companion Frontiers & $0$ & $0$ & $2$ & $0$ & $2$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:ch33-items} summarizes all four classes in compact reference form, showing why engineering, information theory, and finite algebraic physics sit overwhelmingly in the closed columns while continuum relativistic field theory and quantum gravity concentrate in the remaining open frontier.
+
+\begin{table}[tb]
+\centering
+\caption{Complete inventory of the $41{+}2$ ledger items grouped by verified closure status.}
+\label{tab:ch33-items}
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Closure Class & Certified Items and Scope Boundary \\
+\midrule
+\textbf{\color{twEmerald} Closed on Bare Rule (6)} &
+  (1)~$\Hcomb$ uniqueness and $D_4$ 5-design isotropy;
+  (2)~exact 1-hop light-cone speed limit and causal foliation invariance;
+  (3)~exact $\mathcal{T}$, $\mathcal{CP}$, $\mathcal{CPT}$ with $k^*=4$ chirality onset;
+  (4)~exact all-time $\Zring$ unitarity;
+  (5)~exact path-role interference and Yang--Baxter scattering;
+  (6)~exact spacelike no-signaling. \\
+\addlinespace[4pt]
+\textbf{\color{twBlue} Closed with Minimal Extensions (20)} &
+  (7)~Time dilation and (8)~length contraction on Symanzik $D_4$;
+  (9)~chiral tunneling;
+  (10)~waveguide Bell violation;
+  (11)~compact 4D qLDPC, holographic QEC, and Floquet memory;
+  (12)~$\mathrm{Spin}(10)/\mathbb{Z}_6$ charges, (13)~six-fold anomaly cancellation, (14)~gauge quotient and 5-pillar QFT machinery, (15)~three generations, and (16)~binary tetrahedral spinors with 3D bosonization;
+  (17)~Maxwell equations, (18)~Coulomb $O(1/r^5)$ isotropy, (19)~Landau levels, (20)~Aharonov--Bohm phase, and (21)~TKNN Quantum Hall plateaus;
+  (22)~linearized Einstein--Hilbert gravity, (23)~Schwarzschild exterior, and (24)~TT gravitational waves;
+  (25)~universal reversible computation (\code{CF-SIMD}, QSVT, QFT, qRAM, crypto) and (26)~content-addressable memory and $D_4$/$E_8$ quantization. \\
+\addlinespace[4pt]
+\textbf{\color{twPink} Irreducible Physics Frontiers (11+2)} &
+  (27)~Quenched foliation-free Lorentz symmetry;
+  (28)~electroweak scale and radion derivation ($k_{\mathrm{EW}}=19$ survivor);
+  (29)~CP phases and strong-CP sequestering;
+  (30)~neutrino mass moduli;
+  (31)~primordial inflation potential and CMB amplitude;
+  (32)~bare-rule baryogenesis;
+  (33)~continuum 4D Yang--Mills mass gap across $\beta \to \infty$;
+  (34)~cosmological constant integration constant $\Lambda_{\mathrm{int}}$;
+  (35)~Cabibbo angle and continuous Yukawa ratios;
+  (36)~non-perturbative 4D quantum gravity from bare beats;
+  (37)~dynamical non-Abelian gauge bosons unified in one rule;
+  plus (\code{FP-02})~3+1D dynamical black hole evaporation and (\code{FP-11})~UV dark matter identity. \\
+\addlinespace[4pt]
+\textbf{\color{twViolet} Postulates and Lab Boundaries (4)} &
+  (38)~Information synergy and neural unity boundary (prospective TMS--EEG);
+  (39)~intrinsic valence orthogonality (prospective $N \ge 28$ intracranial sEEG);
+  (40)~selfless elementary experience (explicit starting postulate);
+  (41)~operational single-shot Born sampling when subspace additivity is dropped. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Atlas of Proved No-Go Theorems}
+\label{sec:ch33-nogo}
+
+Progress in discrete fundamental physics depends at least as much on proving what an unadorned rule cannot do as on proving what it can do. Eight major obstructions are permanently established across this monograph so no future research wastes years chasing dead ends:
+
+\begin{enumerate}
+  \item \textbf{Bare-rule spin-1 obstruction:} The $\mathbb{Z}_2^{216}$ line-parity superselection and eleven-dimensional transverse kernel block propagating non-Abelian or Maxwell spin-1 bosons inside the unmodified zero-link rule $U$ (Chapter~\ref{ch:bare-obstructions}).
+  \item \textbf{Hyperbolic bound-state excision:} Non-amenable shell growth ($N_D \ge 18^D$) depresses the Birman--Schwinger kernel to $0.1012 \ll 1$, eliminating stable bare-rule $M_{\mathrm{pair}}$ bound pockets on $\Hcomb$ even where flat $D_4$ binds (Chapter~\ref{ch:bare-obstructions}).
+  \item \textbf{Closed-box cooling obstruction:} Exact unitarity prevents autonomous error reset inside any finite isolated box. Sustained error correction and self-maintenance require open hyperbolic sinks (Chapters~\ref{ch:qec-holographic} and~\ref{ch:non-amenable-thermo}).
+  \item \textbf{Fixed-clock Lorentz crisis:} Separating discrete time from space on a fixed-clock $3{+}1$D split-step automaton breaks $W(F_4)$ to $O_h \times \mathbb{Z}_t$, generating radiative speed splitting $|\Delta c / g^2| = 1.31 \times 10^{-2}$ ($1.20 \times 10^{12}\times$ above Crab Nebula bounds, Chapter~\ref{ch:lorentz-protection}).
+  \item \textbf{Discrete low-height Yukawa exclusion:} Low-height cyclotomic integer Yukawas fail quark and CKM precision data at $9.19\sigma$ ($\chi^2 = 95.4$), retiring simple algebraic mass-ratio formulas (Chapter~\ref{ch:flavor-sm}).
+  \item \textbf{Odd-dimension bare-qutrit spinor obstruction:} Bare odd-dimensional $3^k$ qutrit commutators cannot realize double-cover spin-$1/2$ sign flips without binary tetrahedral or $\mathbb{Z}_2$ flux-attachment lifts (Chapter~\ref{ch:unification-generations}).
+  \item \textbf{Mid-spectrum modular nonlocality wall:} While low-energy ground states obey local Bisognano--Wichmann scaling ($r_{\mathrm{BW}} = 0.9994$), chaotic eigenstates and generic six-qutrit clusters put $79.82\%$ to $81.67\%$ of modular weight into nonlocal multi-body terms (Chapter~\ref{ch:modular-eprl}).
+  \item \textbf{Model-theoretic qualia independence:} Structural isomorphisms construct normal, inverted-valence, and zero-experience models with identical third-person dynamics, proving that consciousness cannot be deduced from pure syntax alone (Chapter~\ref{ch:agency-experience}).
+\end{enumerate}
+
+\section{Frontier Physics as the Main Remaining Frontier}
+\label{sec:ch33-frontier-walls}
+
+Looking across the ledger reveals an unmistakable asymmetry. Every purely mathematical, algorithmic, and computational pillar asked of the infinite $\Hcomb$ substrate (exact Coxeter addressing, Margenstern-inspired hyperbolic navigation, unit-stretch trees, associative memory, reversible universality across two hundred computational models, cyclotomic qutrit compilers, compact 4D qLDPC codes, $D_4$/$E_8$ quantization, and formalized algebraic quantum field theory) now runs in deterministic software backed by machine-checked proofs.
+
+What remains open is not software engineering or discrete combinatorics. What remains open are the deepest unresolved problems of fundamental physics, distilled into six continuum walls and four active base-substrate stresses:
+
+\begin{itemize}
+  \item \textbf{Wall 1: Foliation-free Lorentz protection (\code{B-41}).} Finding a local, quenched, non-fine-tuned asynchronous or foliation-free update mechanism that holds multi-frame weights balanced below $8.33 \times 10^{-13}$ without global coordination, resolving the fixed-clock $O_h \times \mathbb{Z}_t$ crisis.
+  \item \textbf{Wall 2: Continuum 4D Yang--Mills mass gap.} Bridging the coupling interval between pure-interval strong-coupling Dobrushin ceilings ($\mathrm{SU}(2)$ $\beta \le 0.325$, $\mathrm{SU}(3)$ $\beta \le 0.607$) and weak-coupling Balaban renormalization-group stability as $\beta \to \infty$ (the Clay Millennium problem).
+  \item \textbf{Wall 3: Dynamical non-Abelian chiral gauge fields (\code{B-19}, \code{B-50}).} Deciding the live architectural fork between keeping bare $U$ as an unperturbed geometric ground layer versus adopting a gauge-linked microscopic update $U_*$ that propagates continuous $\mathrm{SU}(3) \times \mathrm{SU}(2) \times \mathrm{U}(1)$ bosons and survives non-perturbative composite mirror-state checks.
+  \item \textbf{Wall 4: Non-perturbative 4D quantum gravity and dynamical black holes (\code{B-54}).} Unifying curved multi-hinge Lorentzian spin-foam renormalization, dynamical horizon formation and Hawking evaporation, and metric backreaction directly from discrete unitary beats.
+  \item \textbf{Wall 5: Continuous Standard Model parameters and $\Lambda_{\mathrm{int}}$.} Determining whether the electroweak scale, Yukawa hierarchies, dark-matter UV identity, and tiny cosmological constant $\Lambda_{\mathrm{int}} \sim 10^{-122}\, M_{\mathrm{Pl}}^2$ arise from dynamical moduli selection on the hyperbolic bulk or remain contingent initial conditions.
+  \item \textbf{Wall 6: Prospective empirical validation.} Executing the immediate near-term quantum hardware benchmarks, next-generation CMB and gravitational-wave searches, and $N \ge 28$ intracranial stereo-EEG valence trials to let experiment prune the surviving branches.
+\end{itemize}
+
+\section{Epilogue: Standing on Solid Ground}
+\label{sec:ch33-epilogue}
+
+When a single person asks whether one discrete, deterministic, reversible geometry can hold a universe without hiding randomness, erasing history, or pretending that hard obstructions do not exist, the honest outcome is rarely a tidy triumph and rarely an empty failure. It is a sharply carved map.
+
+What stands carved in stone today is concrete. The fixed infinite $\Hcomb$ honeycomb is uniquely forced by regularity and flat three-dimensional horospheres. Its palindromic $\Zring$ beat is exact, unitary, and bit-for-bit reversible without stored memory. Its exponential bulk shells resolve closed-box thermodynamic bottlenecks, sustain hyperbolic data structures and associative memory at unit tree stretch, drive compact four-dimensional quantum error correction, and support exact $D_4$ and $E_8$ lattice algorithms. Every algebraic skeleton of modern field theory, from $\mathrm{Spin}(10)/\mathbb{Z}_6$ anomaly cancellation to BRST cohomology and Osterwalder--Schrader reflection positivity, sits verified in a proof kernel anyone can run on standard commodity hardware.
+
+Just as clearly, the remaining mountain stands in plain sight: uniting continuous Lorentz symmetry, continuum Yang--Mills confinement, chiral gauge dynamics, and non-perturbative quantum gravity inside one microscopic law. That frontier belongs not to speculation or rhetoric, but to better mathematics, sharper computations, and decisive experiments. The tools, the proofs, the negative controls, and the open walls are now completely on the table.

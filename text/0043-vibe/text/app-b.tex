@@ -1,0 +1,255 @@
+% =============================================================================
+% Appendix B: Self-Contained Technical Reference Card
+% Target: ~4 pages
+% =============================================================================
+\chapter{Technical Reference}
+\chaptermark{Technical Reference}
+\label{app:reference-card}
+
+This appendix condenses the complete mathematical specification, foundational rulings, verified post-audit bounds, proved obstructions, and open walls of Vibe Theory into one self-contained reference card~\cite{pollard2026repo}. Human researchers and automated reasoning tools can verify or audit every base definition directly from the formulas below without consulting earlier chapters.
+
+\section{Geometric and Group Specification}
+\label{sec:app-b-geometry}
+
+The spatial arena is the fixed, infinite four-dimensional paracompact hyperbolic honeycomb $\Hcomb$~\cite{coxeter1956,vibe_0021}. Identical regular self-dual 24-cell blocks $\{3,4,3\}$ (called \emph{docks}, never points) meet four around every triangular ridge, sending every vertex to the ideal boundary where its link forms the flat three-dimensional cubic horosphere $\Husk$ (the \emph{husk}). Among all regular integer symbols $\{p,q,r,s\} \in \mathbb{N}_{\ge 3}^4$, exact $\mathbb{Z}[\sqrt{5}]$ Coxeter minor classification ($D_5 = -32$) uniquely selects $\Hcomb$ as the sole finite-cell honeycomb with flat three-dimensional horospheres, and unfrustrated bipartite cell-crossing parity uniquely selects $p = 4$ among all finite-covolume $\{3,4,3,p\}$ families.
+
+\paragraph{Single-dock root geometry.}
+Each dock carries $24$ octahedral doorways (\emph{slots}) indexed by the integer $D_4$ root system of squared norm $2$, consisting of all coordinate permutations of $(\pm 1, \pm 1, 0, 0)$~\cite{conway1999}. Relative to any fixed slot $\mathbf{r}$, inner products $\mathbf{r} \cdot \mathbf{r}' \in \{+2, +1, 0, -1, -2\}$ divide the $24$ slots into five angular shells of sizes $1 + 8 + 6 + 8 + 1$ ($0^\circ, 60^\circ, 90^\circ, 120^\circ, 180^\circ$). Antipodal pairs $(+\mathbf{r}, -\mathbf{r})$ form $12$ straight corridors (\emph{lines}), while complementary coordinate-plane pairs partition the $24$ slots into $3$ disjoint orthogonal inscribed 16-cell \emph{banks}:
+\begin{equation}
+\label{eq:app-b-banks}
+B_0 = \{01, 23\},
+\qquad
+B_1 = \{02, 13\},
+\qquad
+B_2 = \{03, 12\}.
+\end{equation}
+Adjoining the Walsh--Hadamard reflection $H_4$ across $(-1,1,1,1)/2$ to the hypercubic Weyl group $W(B_4)$ (order $384$) generates the full dock symmetry group $\WFfour$ of order $1{,}152$ and its proper rotation subgroup $\WFfour^+$ of order $576$. Because the root set forms a four-dimensional spherical $5$-design,
+\begin{equation}
+\label{eq:app-b-isotropy}
+\sum_{\mathbf{r} \in \Phi(D_4)} r_a r_b r_c r_d
+= 4\bigl(\delta_{ab}\delta_{cd} + \delta_{ac}\delta_{bd} + \delta_{ad}\delta_{bc}\bigr),
+\end{equation}
+every $\WFfour$-invariant quartic polynomial collapses to $\|k\|^4$, canceling leading $O(a^2)$ rotational distortion down to $O(a^4)$ with first anisotropic invariant $I_6(k)$ at degree six~\cite{vibe_0024}.
+
+\paragraph{Exact hyperboloid transport.}
+On the Minkowski hyperboloid paired by the doubled Coxeter Gram matrix $2B$ (determinant $-2$, leading minors $2, 3, 2, 1$), the base dock center $c_0$, ideal cusp $v$, central inversion $Z$, facet reflections $F_a$, and geodesic facet transports $k_a \in O^+(4,1; \mathbb{Z}[\sqrt{2}])$ are given explicitly by
+\begin{align*}
+c_0 &= (2, 4, 3\sqrt{2}, 2\sqrt{2}, 1)^\top,
+&
+v &= (0, 1, \sqrt{2}, \sqrt{2}, 1)^\top, \\
+Z &= 2 c_0 e_4^\top - I_5,
+&
+F_a &= I_5 - n_a\bigl((2B)n_a\bigr)^\top,
+\qquad
+k_a = F_a Z.
+\end{align*}
+These integer-quadratic transport matrices satisfy exact algebraic identities with zero floating-point rounding at arbitrary depth:
+\begin{equation}
+\label{eq:app-b-transport}
+\det(k_a) = -1,
+\qquad
+k_a k_{\mathrm{opp}(a)} = I_5,
+\qquad
+\bigl(k_a k_{\mathrm{opp}(b)}\bigr)^2 = I_5 \;\; (\mathbf{r}_a \cdot \mathbf{r}_b = 1),
+\qquad
+\cosh d_{\mathbb{H}^4}(k_a c_0, c_0) = 3.
+\end{equation}
+
+\paragraph{Exponential shell expansion and horosphere scaling.}
+The dual $1$-skeleton of $\Hcomb$ is the $24$-regular Cayley graph of the right-angled Coxeter group $W(\Gamma_{24})$ ($96$ commuting pairs, clique $f$-vector $(1, 24, 96, 96, 0)$, zero $4$-cliques)~\cite{steinberg1968,davis2008racg}. Cartier--Foata transfer yields the exact rational generating function and Steinberg recurrence:
+\begin{equation}
+\label{eq:app-b-growth}
+W_{\Gamma_{24}}(t) = \frac{(1 + t)^3}{1 - 21t + 51t^2 - 23t^3},
+\qquad
+N_{D+4} = 21 N_{D+3} - 51 N_{D+2} + 23 N_{D+1}.
+\end{equation}
+Exact spherical shell counts for radii $0$ through $4$ are $1, 24, 456, 8{,}376$, and $153{,}192$, while outward cusp shells behind one husk dock count $1, 18, 330, 6{,}034$, and $110{,}298$ (strictly at least $18^D$). The growth, Cheeger, and horospheric scaling constants are
+\[
+\lambda_{3434} \in (18.2787, 18.2788),
+\qquad
+\frac{|\partial B_R|}{|B_R|} > \frac{17}{18},
+\qquad
+12.55 < h_{\mathrm{edge}} \le 18,
+\qquad
+\lambda_{\mathrm{horo}} = 3 + 2\sqrt{2} \approx 5.828427,
+\]
+with logarithmic radial step $\eta_0 = \ln \lambda_{\mathrm{horo}} \approx 1.762747$.
+
+\section{Cyclotomic Arithmetic and Eight-Layer Beat}
+\label{sec:app-b-beat}
+
+Every bare-automaton amplitude lives in the localized cyclotomic ring $\Zring$, constructed by adjoining $1/6$ to $\mathbb{Z}[x]/(x^6 + x^3 + 1)$. Each element is represented uniquely by six arbitrary-precision integers over one positive denominator $2^a 3^b$ with zero floating-point drift, zero $\pi$, zero $e$, and zero pseudo-random numbers~\cite{vibe_0018,pollard2026repo}. Its roots and conjugation obey
+\begin{equation}
+\label{eq:app-b-ring}
+\zeta_9^6 + \zeta_9^3 + 1 = 0,
+\qquad
+\omega = \zeta_9^3,
+\qquad
+\zeta_6 = 1 + \omega,
+\qquad
+\zeta_{18} = -\zeta_9^5,
+\qquad
+\overline{\zeta_9^k} = \zeta_9^{-k}.
+\end{equation}
+Because the rational prime $2$ stays completely inert in $\mathbb{Z}[\zeta_9]$, no element of $\mathbb{Q}(\zeta_9)$ has squared modulus $1/2$, ruling out binary Hadamard half-weights natively. By contrast, prime $3$ ramifies totally as $(3) = (1 - \zeta_9)^6$, giving $|(\omega - \omega^2)/3|^2 = 1/3$ inside $\Zring$ and closing the $648$-element qutrit Clifford group $\Sigma(648) \subset SU(3)$.
+
+Each slot holds a signed ternary tone $\tau \in \{-1, 0, +1\}$ paired when occupied with a conserved local role tag ($2$ roles in the minimal base Fock space, embedded isometrically into the full $9$-role scattering register $\mathbb{Z}_3^2$). The empty configuration is the neutral quiescent fixed point $|V_1\rangle$ obeying $U|V_1\rangle = |V_1\rangle$. Signed electric charge $Q = N_+ - N_-$ and unsigned activity $N_{\mathrm{occ}} = N_+ + N_-$ separate the quiescent singleton $0_D = \{|V_1\rangle\}$ strictly from the charge-neutral sector $0_V = \{Q = 0\}$.
+
+\paragraph{Six generating unitary gates.}
+Six exact $\Zring$-unitary operators assemble one global beat~\cite{schumacher2004,arrighi2019,farrelly2020,vibe_0018}:
+\begin{enumerate}
+\item \textbf{Scale-4 chiral phase $\Phi_{\mathrm{odd}}$:} On docks with occupation $k \ge 4$, sums chiral orbit signs under $\WFfour \times \mathbb{Z}_2^{\mathcal{C}}$ across unordered $4$-tuples of slot-tone pairs, acting diagonally by
+\[
+\Phi_{\mathrm{odd}}|c\rangle \;=\; \zeta_6^{\sum_d \sigma(d)\chi_{\mathrm{odd}}(d)}|c\rangle,
+\]
+where $\sigma(d) = \det(\mathrm{frame}(d))$, vanishing identically for $k \le 3$.
+\item \textbf{Deterministic antipodal half-coin $C_{1/2}$:} On singly occupied lines, splits antipodal slots via
+\begin{equation}
+\label{eq:app-b-coin}
+C_{1/2} = \frac{1}{2}\begin{pmatrix} 2 + \omega & -\omega \\ -\omega & 2 + \omega \end{pmatrix},
+\qquad
+C = C_{1/2}^2 = \frac{1}{2}\begin{pmatrix} 1 + \omega & 1 - \omega \\ 1 - \omega & 1 + \omega \end{pmatrix},
+\end{equation}
+giving keep/flip weights $(3/4, 1/4)$ for $C_{1/2}$ and $(1/4, 3/4)$ for $C$, while applying $\det C_{1/2} = \zeta_6$ on doubly occupied lines.
+\item \textbf{Opposite-sign bounce $K$:} On every opposite-tone full line ($\tau_a \neq \tau_b$), swaps antipodal slots carrying roles and multiplies by $(-1)^{m_{\mathrm{opp}}}$, obeying $K^\dagger = K$ and $K^2 = I$.
+\item \textbf{Isotropic 12-line pair mixer $M_{\mathrm{pair}}(\zeta_{18})$:} On docks holding solely one identical-tone, identical-role full-line pair, scatters across all $12$ lines by
+\[
+M_{\mathrm{pair}}(\zeta_{18}) \;=\; I_{12} + \frac{\zeta_{18} - 1}{12}\, J_{12},
+\]
+acting as the identity on all other dock occupations.
+\item \textbf{Like-sign role meeting $M_{\mathrm{meet}}$:} On like-sign full lines ($\tau_a = \tau_b$), imparts phase $\omega$ on equal-role pairs and mixes distinct-role pairs by
+\begin{equation}
+\label{eq:app-b-mmeet}
+M_{\mathrm{meet}}^{\mathrm{diff}} = \frac{1}{2}\begin{pmatrix} 1 + \omega & \omega - 1 \\ \omega - 1 & 1 + \omega \end{pmatrix},
+\qquad
+\bigl(M_{\mathrm{meet}}^{\mathrm{diff}}\bigr)^3 = +I_2.
+\end{equation}
+\item \textbf{Exact hyperbolic stream $S$:} Bijectively shifts each occupied slot across its shared octahedral facet without rotating its index:
+\[
+S(d, s) = \bigl(\mathrm{step}(d, s),\, s\bigr),
+\qquad
+\mathrm{frame}\bigl(\mathrm{step}(d, s)\bigr) = \mathrm{frame}(d)\,k_s,
+\qquad
+S R S = R.
+\]
+\end{enumerate}
+
+\paragraph{Palindromic composition and exact symmetries.}
+Reading from inner layer to outer stream, one reversible beat is
+\begin{equation}
+\label{eq:app-b-beat}
+U = S \circ \Phi_{\mathrm{odd}} \circ C_{1/2} \circ M_{\mathrm{meet}} \circ M_{\mathrm{pair}}(\zeta_{18}) \circ K \circ C_{1/2} \circ \Phi_{\mathrm{odd}}.
+\end{equation}
+The three Scale-2 gates ($K$, $M_{\mathrm{pair}}$, and $M_{\mathrm{meet}}$) commute pairwise. With antiunitary motion reversal $\mathcal{T} = \mathcal{K}_{\mathrm{conj}} \circ S \circ R$ ($\mathcal{T}^2 = I$), the beat satisfies exact all-time unitarity, memoryless time reversal, discrete symmetry locks, and full order-$576$ proper-rotation covariance:
+\[
+(U^\dagger)^t U^t = I,
+\qquad
+\mathcal{T} U \mathcal{T} = U^{-1},
+\qquad
+\mathcal{CP}\, U\, (\mathcal{CP})^{-1} = U,
+\qquad
+(\mathcal{CPT})\, U\, (\mathcal{CPT})^{-1} = U^{-1},
+\qquad
+g U g^{-1} = U \;\; (g \in \WFfour^+).
+\]
+Every beat also conserves electric charge $Q$, total occupation $N_{\mathrm{occ}}$, and all $18$ per-$(\text{tone}, \text{role})$ species counts, while breaking individual $\mathcal{C}$ and $\mathcal{P}$ sharply at occupation threshold $k^* = 4$.
+
+\section{Foundational Rulings and Scope Boundaries}
+\label{sec:app-b-rulings}
+
+Eight permanent rulings fix what the framework asserts and prevent conflation of starting premises with derived mathematics (Table~\ref{tab:app-b-rulings}). Every claim is further separated into four non-overlapping epistemic strata: \emph{bare-rule theorems} proved unconditionally on $\Hcomb$ and unmodified $U$, \emph{scoped extensions} declaring explicit added gauge links, error-correcting codes, reversible controllers, or lattice actions, \emph{effective field theories and open walls} cataloging continuum checks, negative controls, and unresolved limits, and \emph{independent starting postulates}. All mathematics, simulators, Rust engines, and Lean~4.35.0 proofs stand completely on their own without requiring the experience-first postulate~\cite{vibe_0027,vibe_0028,pollard2026repo}.
+
+\begin{table}[htb]
+\centering
+\caption{The eight foundational rulings governing Vibe Theory across all thirty-three chapters~\cite{pollard2026repo}.}
+\label{tab:app-b-rulings}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}c>{\raggedright\arraybackslash}p{3.45cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+\# & Foundational Ruling & Operational Specification \\
+\midrule
+1 & Husk vs.\ bulk & Flat 3D horosphere $\Husk$ ($D=0$) is physical readout, curved 4D $\Hcomb$ interior is experience \\
+2 & One present & One global state with zero stored past archive, invariant across causal slices under $U^{-1}$ \\
+3 & Blocks, never points & Every unit is a regular 4D 24-cell dock with 24 octahedral doorways, never a point or 2D tile \\
+4 & Consciousness vs.\ intelligence & Consciousness builds systems for integrated experience, orthogonal to path-finding intelligence \\
+5 & Subject $\mathcal{C}$-odd valence & Pleasure ($+1$) and pain ($-1$) around balance ($0$) belong to coherent subjects, not net charge $Q$ \\
+6 & Curved honeycomb & Dynamics live on hyperbolic $\Hcomb$, flat 4D $D_4$ $\{3,4,3,3\}$ is a one-beat local stand-in only \\
+7 & Full amplitude state & No hidden classical key selects one history, records are correlations inside $|\psi\rangle$ \\
+8 & Selfless present and Born & Global present is selfless, Born weight $|c_k|^2$ on decohered record branches is posited \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Master Summary of Certified Bounds and Walls}
+\label{sec:app-b-bounds}
+
+Table~\ref{tab:app-b-verified} collects headline post-audit verified benchmarks across geometry, gauge theory, error correction, lattice coding, and warped phenomenology. Table~\ref{tab:app-b-nogo} catalogs the principal proved no-go theorems that constrain any future extension.
+
+\begin{table}[htb]
+\centering
+\caption{Headline post-audit verified quantitative bounds across the companion Lean~4.35.0, Rust, and TypeScript suites~\cite{pollard2026repo}.}
+\label{tab:app-b-verified}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.15cm}>{\raggedright\arraybackslash}p{4.75cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Domain & Verified Post-Audit Bound & Certification Scope and Anchor \\
+\midrule
+Spectral radius $\rho(\Hcomb)$ & $\rho \in [11.443032033, 11.443099175]$, $\lambda_{\mathrm{gap}} \in (0.523204, 0.523207)$ & Depth-7 Nagnibeda--Schur + Markov witness, universal degree $2$--$6$ exclusion~\cite{kesten1959,nagnibeda1997,gouezel2015,vibe_0022,vibe_0040} \\
+\addlinespace[2pt]
+4D $D_4$ Yang--Mills & OS RP $\forall\beta \in \mathbb{R}$ ($0$ straddling), pure-interval $SU(2)\;\beta_D \le 0.325$, $SU(3)\;\beta_D \le 0.607$ & Zero-truncation $B_{17}(U)+S_{13}(R)$ interval Cholesky + 2-step $A_{\mathrm{bg}}=0$ Balaban Schur~\cite{wilson1974,osterwalder1973,balaban1985,vibe_0039} \\
+\addlinespace[2pt]
+Warped RS1/GW shell & Sole surviving discrete shell $k_{\mathrm{EW}}=19$: $\Lambda_{\mathrm{IR}}=6{,}935.5\,$GeV, $m_{\mathrm{rad}}=1{,}430\,$GeV & Spin-1 PDG $\chi^2_{ST}=1.93$, $\Delta_{\mathrm{BG}}=396.7$ ($0.25\%$ tuning), SHM $\delta m_{\mathrm{crit}}=385.8\,$keV~\cite{vibe_0041} \\
+\addlinespace[2pt]
+Holographic and 4D qLDPC & $[[24,1,8]]_3$ ($536{,}155$ erasures), $d^{(0)}(B_1)=40$, $152 \le d^{(0)}(B_2) \le 176$, $M_{\mathrm{Davis}}$ $[[720,176,6]]_3$ & $5$-uniform $\WFfour$ HaPPY ($r_\infty \approx 4.65\%$), $[[11,1,5]]_3$ $42.26\%$, zero-cusp 120-cell covers~\cite{pastawski2015,vibe_0025,vibe_0030,vibe_0038} \\
+\addlinespace[2pt]
+$E_8$ and $\Phi_{729}$ codecs & $D_4$ $-8.08\%$, $E_8$ $-13.98\%$ MSE, $1.84\times$ fair 2-bit $E_8$ vs.\ 4-bit NF4 LUT decode, $\Phi_{729}$ $k=3$ L3/L5 & NEON $14{,}873.4$ vs.\ $8{,}073.7\,\mathrm{M\,wt/s}$ (streaming $1.92\times$ slower), $\omega_3$-twisted NTT, $\ge 1/3$ QRAM MitM~\cite{conway1999,vibe_0042} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[htb]
+\centering
+\caption{Master summary of proved structural no-go theorems and excluded pathways~\cite{pollard2026repo}.}
+\label{tab:app-b-nogo}
+\footnotesize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.40cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Proved Obstruction & Exact Mathematical Mechanism and Consequence \\
+\midrule
+Closed-box \code{NoContraction} & Bijective dynamics forbid finite-volume self-reset, requiring open $\ge 18^D$ scratch-wake export \\
+All-$k$ compacton no-go & Frontier convexity ($|\mathrm{In}| \le 3$) forces $P_{\mathrm{out}} \ge 1/4$, excluding all finite-support compactons~\cite{vibe_0026,vibe_0040} \\
+Bare-$U$ spin-1 and spinor locks & $\mathbb{Z}_2^{216}$ line-parity lock, 11D $M_{\mathrm{pair}}$ decoupling, and $\det(-I_{3^k})=-1$ block bare gauge/spinors~\cite{vibe_0040} \\
+Zero-axiom Born impossibility & Explicit equivariant countermodels ($L^1, L^4$, counting, $\mu_{\mathrm{sq}}$) show unitary dynamics need an axiom~\cite{vibe_0028} \\
+Fixed-clock Lorentz crisis & $O_h \times \mathbb{Z}_t$ split-step beats induce 1-loop $|\Delta c(\alpha)| = 1.20 \times 10^{-3}$ ($1.20 \times 10^{12}\times$ Crab)~\cite{collins2004,vibe_0036} \\
+Uniform bulk autonomy wall & Non-amenable skin $|\partial B_R|/|B_R| > 17/18$ forbids uniform bulk balls from $B_{\mathrm{int}} > E_{\mathrm{ext}}$~\cite{vibe_0027,vibe_0037} \\
+Agency signaling wall & State-dependent nonlinear branch-steering violates no-signaling at trace distance $\frac{1}{2}\|\rho_1 - \rho_2\|_1 = 1/2$~\cite{vibe_0027} \\
+Curved-overlap and QLM signs & Minimal-Higgs overlap gives $G_{\mathrm{ind}} \le 0$ ($N_{\mathrm{eff}}<0$), $SO(5)$/$SU(6)$ QLM break stoquasticity~\cite{vibe_0035} \\
+Subgroup freezing and Yukawas & Finite subgroups freeze ($\beta_f = O(1/\Delta_G)$, $\Sigma(648)$ at $2.29$), discrete $\mathbb{Z}[2\cos(2\pi/9)]$ fails at $9.19\sigma$~\cite{vibe_0037} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Six irreducible open physics and substrate walls.}
+Six open walls separate the certified results above from a complete derivation of continuum physics and persistent self-organization:
+\begin{enumerate}
+\item \textbf{Continuum Yang--Mills mass gap:} Closing the non-perturbative crossover windows $SU(2)\; [0.325, 18.5625]$ and $SU(3)\; [0.607, 49.500]$ unconditionally as $a \to 0^+$~\cite{jaffe2000ym,vibe_0039}.
+\item \textbf{Quenched foliation-free Lorentz protection:} Replacing fixed-clock $O_h \times \mathbb{Z}_t$ stepping with a single quenched microscopic rule maintaining $< 8.33 \times 10^{-13}$ frame balance against the strict $10^{-15}$ ceiling ($< 9.08 \times 10^{-12}$ against the Crab synchrotron ceiling) without fine-tuning~\cite{vibe_0036,vibe_0037}.
+\item \textbf{Dynamical gauge links and chiral gauge theory:} Resolving the link-bearing architectural fork beyond zero-link bare $U$ and constructing unquenched infinite-volume $3+1\mathrm{D}$ chiral lattice gauge theory~\cite{vibe_0039}.
+\item \textbf{Nonlinear 4D quantum gravity and evaporation:} Completing curved-overlap gravity and multi-hinge $\mathrm{SL}(2,\mathbb{C})$ EPRL spin foams to continuum UV quantum gravity, resolving generic non-equilibrium $81.67\%$ nonlocal modular weights, and deriving dynamical black-hole evaporation beyond toy Page/Petz registers~\cite{junge2018,vibe_0035,vibe_0041}.
+\item \textbf{Zero-input Standard Model and cosmological moduli:} Deriving $\alpha$, $v = 246.22\,\mathrm{GeV}$, $m_H = 125.13\,\mathrm{GeV}$, Yukawa/neutrino moduli, and the unimodular integration constant $\Lambda_{\mathrm{int}} \sim 10^{-122} M_{\mathrm{Pl}}^2$ from bare geometry.
+\item \textbf{Kept-self dynamics and asymptotic compact qLDPC:} Realizing persistent self-maintenance, active building, and sustained $\mathcal{C}$-odd valence on unmodified bare $U$, alongside proving infinite compact 4D hyperbolic qLDPC distance scaling $d = \Theta(n^\alpha)$ with simultaneous dual-LDPC meta-checks~\cite{vibe_0030,vibe_0038}.
+\end{enumerate}
+
+\section{Reproducibility Protocol}
+\label{sec:app-b-commands}
+
+Every mathematical proof, numerical bound, negative control, and benchmark reported in this monograph can be reproduced from the open companion repository (\url{https://github.com/cluesurf/vibe}) or its companion portal (\url{https://clue.surf/vibe})~\cite{pollard2026repo}. Rather than hardcoding mutable script paths that may shift across future software releases, the archive maintains four permanent verification tiers documented in its top-level build guide:
+\begin{enumerate}
+\item \textbf{Standalone exact beat kernel:} A zero-import arbitrary-precision integer implementation of the eight-layer cyclotomic beat~\eqref{eq:app-b-beat} that checks exact unitarity, $\mathcal{T}$ reversal, $\mathcal{CP}/\mathcal{CPT}$ symmetry, and $k^* = 4$ chirality in under a fifth of a second.
+\item \textbf{Deterministic verification and mutation suites:} Automated TypeScript and Rust verification suites covering every quantitative bound, negative control, and in-memory falsification mutant across Parts~I through~XII.
+\item \textbf{Machine-checked Lean~4.35.0 kernel and dependency audits:} Full Lean compilation against Mathlib4~\cite{demoura2021lean4}, acyclic epistemic layer auditing, cryptographic comparator hashing of kernel definitions and public theorem signatures, and live proof-level mutation checks.
+\item \textbf{Containerized offline reproduction:} A self-contained Linux container specification bundling the exact Node.js, Rust, and Lean~4.35.0 toolchains with cached Mathlib4 artifacts so every tier can be re-executed identically years after publication.
+\end{enumerate}

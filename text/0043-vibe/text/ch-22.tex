@@ -1,0 +1,338 @@
+% =============================================================================
+% Chapter 22: Chiral Lattice Mirrors
+% Target: ~6 pages
+% =============================================================================
+\chapter{Chiral Lattice Mirrors}
+\chaptermark{Chiral Lattice Mirrors}
+\label{ch:chiral-mirrors}
+
+Chapter~\ref{ch:unification-generations} secured the $16$-Weyl $\mathrm{Spin}(10)/\mathbb{Z}_6$ multiplet, six-fold anomaly cancellation, and three-generation orbifold index algebraically, yet placing chiral fermions onto a discrete four-dimensional lattice triggers an immediate obstruction. By the Nielsen--Ninomiya doubling theorem~\cite{nielsen1981}, every strictly finite-range lattice fermion operator preserving naive chiral symmetry creates equal numbers of left-handed and right-handed massless cones across the Brillouin zone, turning any chiral gauge coupling into a vector-like theory.
+
+Resolving doubling through exponentially localized Ginsparg--Wilson overlap operators~\cite{ginsparg1982remnant,neuberger1998} or five-dimensional Kaplan--Shamir domain-wall slabs~\cite{kaplan1992,shamir1993} separates the wanted left-handed Weyl mode onto one wall and its opposite-chirality mirror partner onto the opposite wall. Removing the mirror fermion without breaking chiral gauge symmetry requires anomaly-matching multi-fermion symmetric mass generation (SMG)~\cite{eichten1986,wang2013,wang2022}. As Golterman and Shamir emphasized~\cite{golterman1993,golterman2001}, opening a single-particle gap through a Luttinger zero $G_1(0) = 0$ with vanishing bilinear condensates is never enough on its own, because strong interactions can still leave light or massless composite mirror fermions carrying the exact same gauge charges. This chapter audits both the Brillouin-zone doubling geometry on $D_4^*$ and every accessible composite mirror channel under dynamical gauge fluxes, while drawing an unmistakable boundary around what remains open in infinite-volume four-dimensional chiral gauge theory.
+
+\intuitionbox{Why Freezing Single Mirror Particles Cannot Exclude Composite Mirrors}{A periodic lattice acts like a hall of mirrors for quantum waves. Moving to a five-dimensional slab isolates the physical left-handed wave on the front wall and pushes its unwanted right-handed partner to the back wall. Turning on a strong local multi-particle interaction on the back wall can lock individual mirror particles out of low energy without breaking gauge symmetry, creating a zero in the single-particle response instead of an ordinary mass pole. Yet blocking single particles never rules out three or five mirror particles binding into a light composite molecule carrying the same gauge charge. Reliable mirror audits therefore measure single-particle, three-fermion, and five-fermion spectra directly across the entire Brillouin zone and calibrate the detector against an explicit bound-state control that forces a light composite pole into view.}
+
+\section{Doubling Obstruction}
+\label{sec:ch22-doubling}
+
+Strict one-hop locality on four-dimensional $D_4$ yields exact rotational isotropy at low momentum while inevitably multiplying massless cones across the Brillouin zone. Passing from a one-hop chiral walk to an exponentially localized Ginsparg--Wilson unitary or a five-dimensional $D_4^*$ slab lifts every extra cone into the bulk while exposing an explicit bulk mass tension under left-only gauging.
+
+On the $24$ unit-normalized $D_4$ roots $u_a = r_a/\sqrt{2}$ embedded as unit quaternions $q_a \in SU(2)$, the strictly one-hop $24$-port $2T$-spinor walk $U_{24,2T} = S_{D_4} C_{2T}$ acts on $\mathbb{C}^{24} \otimes \mathbb{C}^2$ with exact kinetic vector $S_\mu(k) = \frac{1}{3}\sin(k_\mu)\sum_{\nu \ne \mu}\cos(k_\nu)$. Because the fourth-rank $D_4$ root tensor obeys the exact isotropic identity
+\begin{equation}
+\label{eq:ch22-chiral-isotropy}
+\sum_{r \in \Phi(D_4)} r_\mu (r \cdot k)^3 = 12 k_\mu \sum_{\nu=0}^{3} k_\nu^2,
+\end{equation}
+the low-momentum expansion $S_\mu(k) = k_\mu(1 - |k|^2/6) + O(k^5)$ carries zero $O(a^2)$ cubic anisotropy. Yet unbroken naive chirality obeys the Nielsen--Ninomiya theorem~\cite{nielsen1981} and produces $72$ isolated massless zeros of $S_\mu(k)$ across six symmetry orbits ($1 + 4 + 3 + 8 + 32 + 24$) in the four-dimensional $D_4$ Brillouin zone~\cite{pollard2026repo}.
+
+Replacing the strictly one-hop coin with the Ginsparg--Wilson unitary $V_{\mathrm{GW}}(k; m_0)$ defines the Neuberger overlap operator $D_{\mathrm{ov}} = m_0(I_4 - V_{\mathrm{GW}})$ satisfying~\cite{ginsparg1982remnant,neuberger1998}
+\begin{equation}
+\label{eq:ch22-gw}
+\gamma_5 V_{\mathrm{GW}} \gamma_5 = V_{\mathrm{GW}}^\dagger,
+\qquad
+\gamma_5 D_{\mathrm{ov}} + D_{\mathrm{ov}} \gamma_5 = \frac{1}{m_0} D_{\mathrm{ov}} \gamma_5 D_{\mathrm{ov}},
+\qquad
+\Bigl(1 - \frac{a}{m_0}\Bigr)^2 + \Bigl(\frac{b}{m_0}\Bigr)^2 = 1
+\end{equation}
+for every eigenvalue $a + i b$ of $D_{\mathrm{ov}}$. Inside the physical mass window $0 < m_0 < 2$, all $71$ doubler points carry Wilson term $\Delta_0(k)/2 \ge 2 > m_0$ and lift cleanly to $D_{\mathrm{ov}} = 2 m_0 I_4$, leaving a single massless chiral Dirac cone at $k = 0$. Across distinct $\WFfour$ momentum orbits at $|k| = 0.2$, $V_{\mathrm{GW}}$ cuts fractional dispersion anisotropy by $502\times$ relative to hypercubic $\mathbb{Z}^4$ ($6.556 \times 10^{-6}$ scaling as $O(a^{3.93})$ on $D_4$ versus $3.290 \times 10^{-3}$ scaling as $O(a^{1.94})$ on $\mathbb{Z}^4$) while keeping exact $\WFfour$ self-duality to $2.8 \times 10^{-17}$.
+
+Unfolding the overlap operator into an explicit fifth dimension yields the five-dimensional $D_4^*$ Kaplan--Shamir domain-wall slab~\cite{kaplan1992,shamir1993} of thickness $L_s$ with bulk mass $M_5 \in (0, 1)$ and decay factor $r = 1 - M_5$. Physical left-handed modes localize on the front wall as $\phi_L(s) \propto r^s$, mirror right-handed modes localize on the back wall as $\phi_R(s) \propto r^{L_s - 1 - s}$, and the free residual wall-to-wall mixing falls exponentially as $m_{\mathrm{res}}(L_s) \propto r^{L_s}$ (at $M_5 = 0.6$, $r = 0.4$, $m_{\mathrm{res}}(8)/m_{\mathrm{res}}(6) = r^2 = 0.160000$). Direct matrix audits on a gauged slab expose an essential boundary right away: while pure kinetic links support exact left-only covariance $W_{\mathrm{chiral}}(U_e) = P_L \otimes U_e + P_R \otimes I_2$, the five-dimensional bulk Kaplan--Shamir mass term couples $L(s)$ directly to $R(s)$, so exact slab gauge covariance holds under vector-like gauging ($U_L = U_R$, error $0.0$) whereas naive left-only gauging breaks bulk mass invariance immediately (Frobenius error $15.26$).
+
+\section{Symmetric Mirror Gapping}
+\label{sec:ch22-smg}
+
+To decouple the unwanted mirror mode on the back wall ($s = L_s - 1$) without breaking chiral gauge symmetry, every fermion bilinear mass term $\bar{\psi}\psi$ must remain strictly zero. Symmetric mass generation replaces bilinears with an anomaly-matching multi-fermion interaction whose single-particle propagator opens a gap through a zero-frequency self-energy pole rather than a symmetry-breaking condensate~\cite{wang2022,luttinger1960}.
+
+In $3+1\mathrm{D}$, the minimal anomaly-free chiral generation is the $16$-Weyl $\mathrm{Spin}(10)$ spinor audited in Chapter~\ref{ch:unification-generations} (where omitting $e_R^c$ leaves cubic hypercharge anomaly $-216 \ne 0$ and omitting $\nu_R^c$ leaves cubic $3(B-L)$ anomaly $-27 \ne 0$). On one site of the mirror boundary carrying eight Majorana modes (four complex fermions organized as two fundamental $SU(2)$ doublets, Hilbert dimension $2^4 = 16$), the $14$-term $D_4$ Cayley four-form $\mathrm{Spin}(7)$ interaction $H_{\mathrm{Cayley}}$ built from the seven Fano triples and their seven dual complements obeys the exact cubic minimal polynomial~\cite{pollard2026repo}
+\begin{equation}
+\label{eq:ch22-spin7-minpoly}
+H_{\mathrm{Cayley}}\bigl(H_{\mathrm{Cayley}} + 14 I_{16}\bigr)\bigl(H_{\mathrm{Cayley}} - 2 I_{16}\bigr) = 0.
+\end{equation}
+Its unique frustration-free singlet ground state $|\Omega_{16}\rangle = |0110\rangle - |1001\rangle$ sits at eigenvalue $-14$ with single-particle gap $\Delta_0 = 14$ and even-sector gap $16$. Across all $28$ Majorana bilinears $i\gamma_a\gamma_b$, $\langle\Omega_{16}|i\gamma_a\gamma_b|\Omega_{16}\rangle = 0$ identically, and $H_{\mathrm{Cayley}}$ commutes identically (error $0.0$) with every group element of both $Q_8$ and the binary tetrahedral group $2T = \mathrm{SL}(2, 3)$.
+
+Distinguishing genuine symmetric gapping from both ordinary Dirac mass generation and hidden light composite mirror states relies on exact spectral identities formalized in Lean~4~\cite{luttinger1960,golterman1993,pollard2026repo}.
+
+\begin{theorem}[Luttinger Zero and Composite K\"all\'en--Lehmann Bounds]
+\label{thm:ch22-luttinger-kl}
+Let $\Delta, \eta > 0$, $m \ne 0$, and let $w_n \ge 0$, $E_n \in \mathbb{R}$ ($1 \le n \le M$) be finite-spectrum K\"all\'en--Lehmann weights for a composite fermion operator $\Psi_{\mathrm{comp}}$ with broadened spectral density
+\begin{equation}
+\label{eq:ch22-kl-density}
+\rho_{\mathrm{comp}}(\omega, \eta) = \frac{1}{\pi}\sum_{n=1}^{M} w_n\,\frac{\eta}{(\omega - E_n)^2 + \eta^2}.
+\end{equation}
+Then:
+\begin{enumerate}
+\item A zero-frequency self-energy pole $\Sigma(\omega) = \Delta^2/\omega$ yields the exact single-particle propagator $G(\omega) = (\omega - \Delta^2/\omega)^{-1} = \omega/(\omega^2 - \Delta^2)$ with exact Luttinger zero $G(0) = 0$, odd parity $G(-\omega) = -G(\omega)$, imaginary-frequency ceiling $|G(i\eta)|^2 \le 1/(4\Delta^2)$, and Ward derivative $d G^{-1}/d\omega = 1 + \Delta^2/\omega^2$ (breaking the naive bare vertex $\Gamma_{\mathrm{bare}} = 1$), whereas a Dirac bilinear mass gives $G_{\mathrm{mass}}(0) = -1/m \ne 0$.
+\item Everywhere on $\mathbb{R}$, $\rho_{\mathrm{comp}}(\omega, \eta) \ge 0$. Any composite eigenstate at energy $E_k$ enforces a lower peak bound, while gapping every composite state above $|E_n| \ge \Delta$ enforces a strict mid-gap upper ceiling for $|\omega| \le \Delta/2$:
+\begin{equation}
+\label{eq:ch22-kl-bounds}
+\rho_{\mathrm{comp}}(E_k, \eta) \ge \frac{w_k}{\pi\eta},
+\qquad
+\rho_{\mathrm{comp}}(\omega, \eta) \le \frac{4\eta}{\pi\Delta^2}\sum_{n=1}^{M} w_n.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Simplifying $(\omega - \Delta^2/\omega)^{-1} = \omega/(\omega^2 - \Delta^2)$ gives $G(0) = 0$, odd parity, and the derivative identity directly, while $(\eta^2 - \Delta^2)^2 \ge 0$ implies $\eta^2/(\eta^2 + \Delta^2)^2 \le 1/(4\Delta^2)$. In~\eqref{eq:ch22-kl-density}, dropping non-$k$ nonnegative terms gives the lower bound at $\omega = E_k$, and $|E_n| \ge \Delta$ with $|\omega| \le \Delta/2$ gives $(\omega - E_n)^2 \ge \Delta^2/4$, yielding the right inequality in~\eqref{eq:ch22-kl-bounds}.
+\end{proof}
+
+Equation~\eqref{eq:ch22-kl-bounds} provides an unmistakable pass/fail spectral contrast scaling quadratically as $(\Delta/\eta)^2$ whenever a light composite mirror state drops into the mid-gap window. We evaluate this diagnostic directly on two interacting gauged benchmarks: the $1+1\mathrm{D}$ Abelian $3\text{-}4\text{-}5\text{-}0$ ring and the $3+1\mathrm{D}$ $D_4^*$ slab coupled to multi-site gauged $SU(2)$/$\mathrm{Spin}(7)$ mirror clusters.
+
+\section{Abelian Ring Audits}
+\label{sec:ch22-3450}
+
+Before tackling non-Abelian four-dimensional slabs, the $1+1\mathrm{D}$ Wang--Wen $3\text{-}4\text{-}5\text{-}0$ chiral model~\cite{wang2013} provides an exact testbed in which gauge symmetry forbids every fermion bilinear completely. Direct sparse Lanczos diagonalization of a live-gauged four-site ring verifies composite gapping while simultaneously uncovering two subtle finite-volume obstructions that naive mean-field arguments miss.
+
+Assign four complex Weyl fermions $(c_0, c_1, c_2, c_3)$ $U(1)$ charges $q = (3, 4, 5, 0)$ and chiralities $\chi = (+1, +1, -1, -1)$ ($K = \mathrm{diag}(1, 1, -1, -1)$), paired with the dual anomaly-free charge $q_{\mathrm{dual}} = (0, 5, 4, 3)$ and the two Wang--Wen six-fermion null vectors $\ell_1 = (1, -2, 1, 2)$ and $\ell_2 = (2, 1, -2, 1)$.
+
+\begin{theorem}[$3\text{-}4\text{-}5\text{-}0$ Anomaly and Null-Space Obstruction]
+\label{thm:ch22-3450-algebra}
+For the $1+1\mathrm{D}$ $3\text{-}4\text{-}5\text{-}0$ charge assignment~\cite{wang2013,haldane1995,pollard2026repo}:
+\begin{enumerate}
+\item Gauge and gravitational anomalies cancel identically ($3^2 + 4^2 - 5^2 - 0^2 = 0$ and $\sum_a \chi_a = 0$), and no gauge-invariant Dirac or pairing bilinear exists ($q_a \pm q_b \ne 0$).
+\item Both six-fermion vectors satisfy $\ell_\alpha \cdot q = \ell_\alpha \cdot q_{\mathrm{dual}} = 0$ and commuting Haldane null-vector orthogonality:
+\[
+\ell_1^T K \ell_1 \;=\; \ell_2^T K \ell_2 \;=\; \ell_1^T K \ell_2 \;=\; 0.
+\]
+\item Dropping the second operator ($g_2 = 0$) leaves the residual charge $Q_{\mathrm{extra}} = (1, 0, -1, 0)$ strictly conserved because $Q_{\mathrm{extra}} \cdot \ell_1 = 0$ whereas $Q_{\mathrm{extra}} \cdot \ell_2 = 4 \ne 0$. Together $\{\ell_1, \ell_2\}$ span the full two-dimensional charge-neutral lattice:
+\[
+5v \;=\; (v_0 - 2v_1)\,\ell_1 + (2v_0 + v_1)\,\ell_2.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Finite integer arithmetic verifies every anomaly sum, pairwise inequality $q_a \pm q_b \ne 0$, Haldane inner product, and $Q_{\mathrm{extra}} \cdot \ell_\alpha$. Solving $3v_0 + 4v_1 + 5v_2 = 0$ and $5v_1 + 4v_2 + 3v_3 = 0$ over $\mathbb{Z}$ yields the exact span identity.
+\end{proof}
+
+Placing $(c_0, c_1, c_2, c_3)$ on a four-site ring ($16$ fermion modes, $65{,}536$ states, $1{,}360$-dimensional half-filled neutral sector $(Q_1, Q_2) = (24, 24)$) with point-split gauged Wang--Wen operators $O_1(x, A)$ and $O_2(x, A)$ preserves inhomogeneous local $U(1)$ gauge invariance to $6.36 \times 10^{-16}$. Table~\ref{tab:ch22-ring-3450} records deterministic sparse Lanczos Lehmann measurements across antiperiodic boundary conditions (APBC), periodic boundary conditions (PBC), the unbalanced control ($g_2 = 0$), and dynamical $\mathbb{Z}_8$ flux weighting $W(\Phi_m) \propto \exp(\beta_g\cos\Phi_m - \frac{1}{2}E_0(\Phi_m))$~\cite{pollard2026repo}.
+
+\begin{table}[tb]
+\centering
+\caption{Sparse Lanczos Lehmann audit of the $L = 4$ ($1{,}360$-dim neutral sector) gauged $1+1\mathrm{D}$ $3\text{-}4\text{-}5\text{-}0$ ring ($\eta = 0.05$)~\cite{pollard2026repo}. Every bilinear and pairing condensate vanishes identically ($0.0$), and $|\operatorname{Re} G_1(0)| \le 6.3 \times 10^{-15}$ throughout the gapped regime.}
+\label{tab:ch22-ring-3450}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Regime & $E_1 - E_0$ & $\Delta_1$ & $\Delta_{3f}^{(q=2)}$ & $\Delta_{3f}^{(q=3)}$ & $\Delta_{5f}$ & $A_1(0)$ & $\operatorname{Var}(Q_{\mathrm{extra}})$ \\
+\midrule
+APBC, $g = 0.0$ & $2.828$ & $1.414$ & $4.243$ & $4.243$ & $7.071$ & $7.95 \times 10^{-3}$ & $5.8 \times 10^{-32}$ \\
+APBC, $g = 2.0$ & $1.668$ & $1.643$ & $2.748$ & $4.028$ & $1.643$ & $5.40 \times 10^{-3}$ & $0.869$ \\
+APBC, $g = 6.0$ & $0.0386$ & $4.519$ & $7.788$ & $8.529$ & $4.519$ & $3.79 \times 10^{-4}$ & $3.935$ \\
+APBC, $g = 16.0$ & $0.00208$ & $11.697$ & $20.408$ & $22.198$ & $11.697$ & $5.62 \times 10^{-5}$ & $3.994$ \\
+\midrule
+PBC, $g = 0.0$ & $1.8 \times 10^{-15}$ & $0.000$ & $0.000$ & $2.000$ & $4.000$ & $3.185$ & $6.1 \times 10^{-33}$ \\
+PBC, $g = 6.0$ & $3.9 \times 10^{-14}$ & $4.476$ & $7.423$ & $8.243$ & $4.476$ & $5.65 \times 10^{-4}$ & $1.050$ \\
+Unbal.\ ($g_1{=}6, g_2{=}0$) & $5.444$ & $4.500$ & $12.472$ & $13.903$ & $20.698$ & $6.30 \times 10^{-4}$ & $9.0 \times 10^{-32}$ \\
+\midrule
+$\mathbb{Z}_8$ avg., $\beta_g = 0.0$ & $\langle\cos\Phi\rangle = 0.002$ & $4.156$ & \multicolumn{3}{c}{$\langle\Delta_{\mathrm{comp}}\rangle = 4.837$ ($\min_\Phi = 3.474$)} & \multicolumn{2}{c}{$\langle|\operatorname{Re} G_1(0)|\rangle = 5.2 \times 10^{-16}$} \\
+$\mathbb{Z}_8$ avg., $\beta_g = 4.0$ & $\langle\cos\Phi\rangle = 0.905$ & $4.280$ & \multicolumn{3}{c}{$\langle\Delta_{\mathrm{comp}}\rangle = 4.335$ ($\min_\Phi = 3.474$)} & \multicolumn{2}{c}{$\langle|\operatorname{Re} G_1(0)|\rangle = 3.6 \times 10^{-16}$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Balanced interaction at $g = 6.0$ under PBC lifts both the gapless elementary zero modes ($\Delta_1: 0 \to 4.476$) and the gapless three-fermion composite $\Psi_{3f}^{(q=+2)} = c_0^\dagger c_1^\dagger c_2$ ($\Delta_{3f}^{(q=2)}: 0 \to 7.423$), locks charge-matched five-fermion composites cleanly to $\Delta_{5f} = \Delta_1$, keeps zero condensates everywhere, and sustains $\min_\Phi \Delta_{\mathrm{comp}} = 3.474$ under dynamical $\mathbb{Z}_8$ flux backreaction. Simultaneously, the exact spectrum exposes two candid obstructions: inside $(Q_1, Q_2) = (24, 24)$, strong-coupling competition between $O_1$-dominated and $O_2$-dominated dimers collapses the neutral excitation gap $E_1 - E_0$ monotonically to $0.00208$ at $g = 16$ (and $3.9 \times 10^{-14}$ under PBC), while turning off $O_2$ reproduces Theorem~\ref{thm:ch22-3450-algebra} dynamically by freezing $\operatorname{Var}(Q_{\mathrm{extra}}) = 9.0 \times 10^{-32}$ against $3.935$ when balanced.
+
+\section{Domain-Wall Slab Spectra}
+\label{sec:ch22-slab}
+
+Auditing only the zero-momentum point $\Gamma = (0, 0, 0)$ of a domain-wall slab can never rule out light doublers or mid-gap states hiding elsewhere in momentum space. Moving to three-plus-one dimensions, we couple the mirror boundary ($s = L_s - 1$) of an $L_s \in \{6, 8\}$ $D_4^*$ Kaplan--Shamir slab ($M_5 = 0.6$, $r = 0.4$) directly to an exact $256$-dimensional ($128$ even plus $128$ odd) interacting two-site $\mathrm{Spin}(7)$ mirror cluster over non-Abelian $Q_8$ ($64$ link pairs) and $2T = \mathrm{SL}(2, 3)$ ($576$ link pairs) ensembles~\cite{pollard2026repo}.
+
+Coupling the two mirror sites through $M(U_1, U_2) = t_1 U_1 + t_2 U_2$ ($t_1 = 0.25$, $t_2 = 0.20$) produces a holonomy-dependent mirror self-energy $\Sigma_{\mathrm{mir}}(\omega, W)$ ($W = U_1 U_2^\dagger$) and genuine three-fermion composite propagators in both on-site ($c_0^\dagger c_1^\dagger c_2$) and inter-site channels. Dynamical ensemble averaging uses the strictly gauge-invariant Wilson-loop weight
+\begin{equation}
+\label{eq:ch22-slab-weight}
+W_{\mathrm{slab}}(U_1, U_2) \propto \exp\!\Bigl(\frac{\beta_g}{2}\operatorname{Re}\operatorname{Tr}(U_1 U_2^\dagger) - \frac{1}{2} E_0(U_1 U_2^\dagger)\Bigr),
+\end{equation}
+which depends exclusively on the gauge-invariant conjugacy class of $W = U_1 U_2^\dagger$ and removes gauge-fixing bias across equivalent link pairs. Across the three-dimensional spatial Brillouin zone $\mathrm{BZ}(D_4^*)$, the twelve positive $D_4$ roots $\Phi_+$ determine the Kaplan--Shamir decay factor and spatial Weyl kinetic vector:
+\begin{equation}
+\label{eq:ch22-bz-disp}
+r(k_3) = 1 - M_5 + \frac{1}{6}\sum_{a \in \Phi_+}\bigl(1 - \cos(a \cdot k_3)\bigr),
+\qquad
+s_\mu(k_3) = \frac{1}{6}\sum_{a \in \Phi_+} a_\mu \sin(a \cdot k_3).
+\end{equation}
+Left-wall localization requires $|r(k_3)| < 1$, whereas $r(k_3) > 1$ drives states exponentially into the five-dimensional bulk. Evaluating the full $8 L_s \times 8 L_s$ coupled slab propagator across the $64$-point three-dimensional grid $k_3 \in \{0, \pi/2, \pi, 3\pi/2\}^3$ covers all seven nonzero time-reversal-invariant (TRIM) doubler corners ($X, M, R$) alongside the low-momentum Weyl cone (Table~\ref{tab:ch22-bz-slab}).
+
+\begin{table}[tb]
+\centering
+\caption{Three-dimensional $64$-point $\mathrm{BZ}(D_4^*)$ doubler audit ($L_s = 8$, $g_{\mathrm{SMG}} = 0.15$, $W = +I$) and strictly gauge-invariant Wilson-loop~\eqref{eq:ch22-slab-weight} slab sweeps over $Q_8$ and $2T$~\cite{pollard2026repo}.}
+\label{tab:ch22-bz-slab}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X cccccc@{}}
+\toprule
+\multicolumn{7}{@{}l}{\textbf{Panel A: $3\mathrm{D}$ $\mathrm{BZ}(D_4^*)$ Weyl-cone dispersion vs.\ all $7$ TRIM doubler corners ($L_s = 8$)}} \\
+\midrule
+Momentum $k_3 \in \mathrm{BZ}(D_4^*)$ & $r(k_3)$ & $\omega_{\mathrm{pole}}$ & $Z_{\mathrm{pole}}$ & $A_{\mathrm{phys}}(0)$ & $|G_{\mathrm{mir}}(0)|$ & Status \\
+\midrule
+$\Gamma = (0, 0, 0)$ & $0.400$ & $0.0000$ & $0.8400$ & $8.914$ & $2.38{\times}10^{-4}$ & Physical Weyl pole \\
+Cone $(0.15, 0.15, 0.15)$ & $0.434$ & $0.2569$ & $0.8120$ & $0.118$ & $2.38{\times}10^{-4}$ & Dispersing Weyl cone \\
+Half-BZ $(\pi/2, \pi/2, \pi/2)$ & $2.400$ & $0.0000$ & $1.94{\times}10^{-7}$ & $1.85{\times}10^{-3}$ & $2.38{\times}10^{-4}$ & Bulk-lifted ($r > 1$) \\
+TRIM $X$ / $R$ & $2.400$ & $0.0000$ & $2.05{\times}10^{-6}$ & $2.05{\times}10^{-3}$ & $1.12{\times}10^{-4}$ & Doublers lifted \\
+TRIM $M = (\pi, \pi, 0)$ & $3.067$ & $0.0000$ & $1.65{\times}10^{-7}$ & $1.14{\times}10^{-3}$ & $7.93{\times}10^{-5}$ & Doubler lifted \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{Panel B: Strictly gauge-invariant Wilson-loop~\eqref{eq:ch22-slab-weight} sweeps ($64$-point $k_3$ mid-gap scan)}} \\
+\midrule
+Ensemble / Parameters & $\langle Z_{\mathrm{pole}}\rangle$ & $\langle Z_{\mathrm{phys}}(0)\rangle$ & $\langle\Delta_{1f}\rangle$ & $\langle\Delta_{3f}\rangle$ & $\min \Delta_{3f}$ & Mid-gap ($1f/3f$) \\
+\midrule
+$Q_8$, $L_s{=}6$, $g_{\mathrm{SMG}}{=}0.00$, $\beta_g{=}1$ & $0.8397$ & $0.3224$ & $0.3612$ & $1.0836$ & $0.1500$ & $104 / 0$ \\
+$Q_8$, $L_s{=}6$, $g_{\mathrm{SMG}}{=}0.02$, $\beta_g{=}1$ & $0.8399$ & $0.3236$ & $0.3789$ & $1.1518$ & $0.5597$ & $128 / 0$ \\
+$Q_8$, $L_s{=}6$, $g_{\mathrm{SMG}}{=}0.05$, $\beta_g{=}1$ & $0.8400$ & $0.3130$ & $0.5883$ & $1.4936$ & $1.4187$ & $0 / 0$ \\
+$Q_8$, $L_s{=}6$, $g_{\mathrm{SMG}}{=}0.15$, $\beta_g{=}1$ & $0.8400$ & $0.2896$ & $1.9299$ & $4.2179$ & $4.1586$ & $0 / 0$ \\
+$2T$, $L_s{=}8$, $g_{\mathrm{SMG}}{=}0.15$, $\beta_g{=}0$ & $0.8400$ & $0.0702$ & $1.9471$ & $4.2444$ & $4.1586$ & $0 / 0$ \\
+$2T$, $L_s{=}8$, $g_{\mathrm{SMG}}{=}0.15$, $\beta_g{=}4$ & $0.8400$ & $0.3832$ & $1.9040$ & $4.1781$ & $4.1586$ & $0 / 0$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Two sharp spectral behaviors stand out in Table~\ref{tab:ch22-bz-slab}. Along the low-momentum cone, the physical Weyl pole disperses cleanly ($Z_{\mathrm{phys,pole}} = 0.8400 \to 0.8120$, mirror suppression $|G_{\mathrm{mir}}(0)| \le 2.38 \times 10^{-4}$), whereas every nonzero TRIM doubler corner satisfies $r(k_3) \ge 2.400 > 1$, driving $Z_{\mathrm{phys,pole}} \le 2.05 \times 10^{-6}$ and $A_{\mathrm{phys}}(0) \le 4.48 \times 10^{-3}$ across the full $64$-point grid.
+
+Sweeping the mirror coupling $g_{\mathrm{SMG}}$ simultaneously exposes a genuine weak-coupling obstruction: at $g_{\mathrm{SMG}} = 0.00$ and $0.02$, $104$ and $128$ spurious mid-gap peaks appear across momentum space. Once $g_{\mathrm{SMG}} \ge 0.05$, every single-particle and three-fermion mid-gap peak vanishes ($0/0$). At $g_{\mathrm{SMG}} = 0.15$, all five conjugacy classes of $W \in 2T$ split distinctly ($\Delta_1$ climbs from $1.8913$ at $W = +I$ to $2.0745$ at $W = -I$, with $|G_1(0)| < 6 \times 10^{-16}$), and at $\beta_g = 4$ on the $L_s = 8$ $2T$ slab, strictly gauge-invariant averaging holds $\langle Z_{\mathrm{phys}}(0)\rangle = 0.3832$, $\langle\Delta_{\mathrm{mir},1f}\rangle = 1.9040$, and $\langle\Delta_{\mathrm{mir},3f}\rangle = 4.1781$.
+
+\section{Multi-Site Haar Rings}
+\label{sec:ch22-multisite}
+
+A two-site finite-subgroup cluster cannot test ring-spanning three-site trimer composites or continuous $SU(2)$ gauge fluctuations, and a clean gap alone never proves that the composite detector would catch a light Golterman--Shamir bound state if one existed. Extending the $14$-term $\mathrm{Spin}(7)$ mirror interaction onto closed $L = 3$ ($12$ modes, $4{,}096$ states) and $L = 4$ ($16$ modes, $65{,}536$ states) rings with $SU(2)$-covariant hopping ($t = 0.20$, $g_{\mathrm{SMG}} = 0.15$) resolves both tests directly~\cite{pollard2026repo}.
+
+Working in the diagonalized Wilson-loop frame $W(\theta) = \mathrm{diag}(e^{i\theta}, e^{-i\theta})$ preserves exact doublet numbers $(N_{d0}, N_{d1})$ and total spin projection $2 S_z$, reducing the ground, single-particle, and three-fermion composite sectors to manageable exact Lanczos blocks (up to dimension $1{,}810$ on $L = 4$, residual $\le 3 \times 10^{-14}$). We monitor three genuine three-fermion composite channels: the fixed on-site channel $O_{3f,\mathrm{onsite}} = c^\dagger_{0,0} c^\dagger_{0,1} c_{0,2}$, the nearest-neighbor bond channel $O_{3f,\mathrm{bond}}$, and the ring-spanning trimer channel $O_{3f,\mathrm{trimer}}$.
+
+\begin{theorem}[Multi-Site Wilson-Loop Covariance and Spectral Contrast]
+\label{thm:ch22-multisite-gauge}
+On closed $L = 3$ and $L = 4$ rings of $SU(2)$ doublets coupled to the $14$-term $\mathrm{Spin}(7)$ Cayley four-form~\cite{pollard2026repo}:
+\begin{enumerate}
+\item Every link chain obeys exact inhomogeneous quaternion gauge covariance $U_i \mapsto \Omega_{i+1} U_i \Omega_i^{-1}$, trace class invariance of the Wilson loop $W = U_{L-1}\cdots U_0$, and axial reduction to $W(\theta)$, while $Q_8$ and $2T$ trace moments match low-order continuous $SU(2)$ Haar moments identically.
+\item When a composite bound state drops to energy $E_c \approx 0$ behind a gapped elementary fermion spectrum ($\Delta_1 > 0$), the zero-frequency composite-to-elementary K\"all\'en--Lehmann peak contrast scales quadratically as $(\Delta_1 / \eta)^2$, providing an unambiguous bound-state detector.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Telescoping $\Omega_i^{-1}\Omega_i = I_2$ across the cyclic product $U_{L-1}\cdots U_0$ proves Wilson-loop conjugation and trace invariance. Substituting $E_c = 0$ and $|E_n| \ge \Delta_1$ into Theorem~\ref{thm:ch22-luttinger-kl} yields the quadratic $(\Delta_1/\eta)^2$ ratio.
+\end{proof}
+
+Inhomogeneous gauge transformations across three distinct $2T$ links on $L = 3$ leave $E_0$, $\Delta_1$, and $\Delta_{3f,\mathrm{bond}}$ invariant to $\le 8.9 \times 10^{-15}$. Dynamical continuous $SU(2)$ Haar integration uses exact Gauss--Chebyshev quadrature of the second kind ($16$ nodes on $L = 3$, $9$ nodes on $L = 4$, reproducing continuous Haar moments to $< 10^{-14}$), weighted by $\exp(\frac{\beta_g}{2}\operatorname{Re}\operatorname{Tr} W - \frac{1}{2}E_0(W))$. Across $\beta_g \in [0, 4]$, $2T$ tracks continuous $SU(2)$ Haar closely (at $\beta_g = 4.0$, $\langle\frac{1}{2}\operatorname{Re}\operatorname{Tr} W\rangle = 0.6919$ for $2T$ versus $0.6580$ for continuous Haar, whereas $Q_8$ overshoots to $0.9004$). Across every finite subgroup and continuous Haar flux, the worst-case composite gap satisfies $\min_W \Delta_{3f} \ge 4.1264 > 2\Delta_1$ while the bipartite $L = 4$ ring preserves an exact Luttinger zero $|\operatorname{Re} G_1(0)| \le 3.15 \times 10^{-15}$ (Table~\ref{tab:ch22-multisite}).
+
+\begin{figure}[tb]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth, font=\footnotesize]
+  % Panel (a): 5D D4* domain-wall slab profile & 64-pt BZ doubler lifting
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.15, 3.85) {(a) $5\mathrm{D}$ $D_4^*$ slab and $64$-pt $\mathrm{BZ}(D_4^*)$ lifting};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.25, -0.45) rectangle (7.45, 3.55);
+
+    % Left physical wall (s=0) and right mirror wall (s=L_s-1)
+    \fill[twEmeraldTint] (0.55, 0.52) rectangle (1.35, 3.12);
+    \fill[twVioletTint]  (6.05, 0.52) rectangle (6.85, 3.12);
+    \draw[twEmerald, line width=1.15pt] (0.55, 0.52) rectangle (1.35, 3.12);
+    \draw[twViolet, line width=1.15pt]  (6.05, 0.52) rectangle (6.85, 3.12);
+
+    % Bulk region
+    \draw[twZincRule, dashed, line width=0.6pt] (1.35, 0.52) rectangle (6.05, 3.12);
+    \node[font=\scriptsize, text=twZinc, align=center] at (3.70, 2.86) {Bulk $s \in [0, L_s - 1]$\\$m_{\mathrm{res}} \propto r(0)^{L_s}$ ($r = 0.4$)};
+
+    % Exponential physical mode phi_L(s) decaying left->right
+    \draw[twEmerald, line width=1.6pt]
+      (0.95, 2.66) .. controls (1.68, 1.50) and (2.72, 0.88) .. (6.45, 0.62);
+    \node[font=\scriptsize\bfseries, text=twEmerald, align=left] at (2.25, 2.16) {Weyl $\phi_L(s)$\\$Z_{\mathrm{pole}} = 0.84$};
+
+    % Faded gapped right-wall mirror mode phi_R(s)
+    \draw[twViolet, dotted, line width=1.15pt]
+      (0.95, 0.60) .. controls (4.65, 0.72) and (5.65, 1.35) .. (6.45, 2.48);
+
+    % Bulk-lifted TRIM doubler mode (r >= 2.40): delocalized inside bulk, vanishing on BOTH walls
+    \draw[twPink, dashed, line width=1.35pt]
+      (0.95, 0.64) .. controls (1.80, 0.70) and (2.40, 1.72) .. (3.70, 1.72)
+                   .. controls (5.00, 1.72) and (5.60, 0.70) .. (6.45, 0.64);
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt, align=center] at (3.70, 1.24) {$7$ TRIM doublers (bulk-lifted)\\$r \ge 2.40$, $Z \le 2.1{\times}10^{-6}$};
+
+    % Right-wall SMG status neatly above the wall box
+    \node[font=\scriptsize\bfseries, text=twViolet, anchor=south east] at (7.32, 3.16) {Mirror: $G(0){=}0,\; \Delta_{3f}{>}2\Delta_1$};
+
+    % Wall captions
+    \node[font=\scriptsize\bfseries, text=twEmerald, align=center] at (0.95, 0.22) {$s = 0$\\Physical};
+    \node[font=\scriptsize\bfseries, text=twViolet, align=center] at (6.45, 0.22) {$s = L_s{-}1$\\$\mathrm{Spin}(7)$ SMG};
+    \node[font=\scriptsize, text=twZinc] at (3.60, -0.22) {Only the physical Weyl cone remains bound to $s = 0$};
+  \end{scope}
+
+  % Panel (b): L=4 gauged SU(2)/Spin(7) Lehmann spectral audit + positive control
+  \begin{scope}[xshift=8.25cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (-0.15, 3.85) {(b) $L = 4$ Lehmann audit vs.\ $H_{\mathrm{unbal}}$ control};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.25, -0.45) rectangle (7.45, 3.55);
+
+    % Axes: frequency omega from 0 to 5
+    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.48) -- (7.05, 0.48);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (7.08, 0.48) {$\omega$};
+    \draw[twZinc, ->, line width=0.7pt] (0.75, 0.48) -- (0.75, 3.30);
+    \node[font=\scriptsize, text=twZinc, anchor=west] at (0.82, 3.24) {$A(\omega)$};
+
+    % Frequency ticks: omega = 0, 1, 2, 3, 4, 5 -> x = 0.75 + 1.18 * omega
+    \foreach \w/\lbl in {0/0, 1/1, 2/2, 3/3, 4/4, 5/5} {
+      \pgfmathsetmacro{\xp}{0.75 + 1.18*\w}
+      \draw[twZincRule, line width=0.35pt] (\xp, 0.48) -- (\xp, 3.08);
+      \draw[twZinc, line width=0.5pt] (\xp, 0.42) -- (\xp, 0.54);
+      \node[font=\scriptsize, text=twZinc] at (\xp, 0.20) {\lbl};
+    }
+
+    % Shaded clean mid-gap zone [0, 1.898]
+    \fill[twEmerald!8] (0.75, 0.48) rectangle (2.99, 3.06);
+
+    % Synthetic H_unbal (lambda_c = 4.198) 3f composite pole spike at omega = 0 (twPink)
+    \draw[twPink, line width=1.55pt]
+      (0.75, 2.95) .. controls (0.82, 2.55) and (0.94, 0.65) .. (1.28, 0.51) -- (2.20, 0.50);
+    \fill[twPink] (0.75, 2.95) circle (2.2pt);
+    \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt, align=left, anchor=west] at (0.96, 2.74) {$H_{\mathrm{unbal}}$ control\\$2{,}480\times$ $3f$ peak};
+
+    % Clean SMG elementary gap peak at Delta_1 = 1.898 (x = 2.99)
+    \draw[twEmerald, line width=1.5pt]
+      (2.48, 0.50) .. controls (2.82, 0.54) and (2.90, 2.15) .. (2.99, 2.25)
+                   .. controls (3.08, 2.15) and (3.16, 0.54) .. (3.50, 0.50);
+    \node[font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1pt, align=center] at (3.62, 2.46) {$\Delta_1 = 1.90$};
+
+    % Clean SMG 3f composite gap peak at Delta_3f = 4.198 (x = 5.70)
+    \draw[twBlue, line width=1.5pt]
+      (5.15, 0.50) .. controls (5.52, 0.54) and (5.60, 2.42) .. (5.70, 2.55)
+                   .. controls (5.80, 2.42) and (5.88, 0.54) .. (6.25, 0.50);
+    \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=1pt, align=center] at (5.72, 2.86) {$\Delta_{3f} = 4.20 > 2\Delta_1$};
+
+    % Luttinger zero callout at omega = 0 for clean SMG (strictly clear of Delta_1 peak)
+    \fill[twEmerald] (0.75, 0.48) circle (2.3pt);
+    \node[font=\scriptsize, text=twEmerald, fill=white, inner sep=0.8pt, align=left, anchor=west] at (0.90, 1.05) {Clean SMG:\\$|G_1(0)|{\le}3{\times}10^{-15}$};
+
+    \node[font=\scriptsize, text=twZinc] at (3.60, -0.22) {Clean SMG gaps $1f$ and $3f$, while $H_{\mathrm{unbal}}$ exposes a light bound state};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{Five-dimensional $D_4^*$ domain-wall slab and multi-site Golterman--Shamir composite spectral audit. (a)~On the $D_4^*$ slab, the physical left-handed Weyl zero mode stays localized at $s = 0$ ($Z_{\mathrm{phys,pole}} = 0.8400$), all seven TRIM doubler corners satisfy $r(k_3) \ge 2.400$ and lift into the bulk ($Z \le 2.05 \times 10^{-6}$, vanishing at both walls), and the dotted right-wall mirror mode is symmetrically gapped at $s = L_s - 1$. (b)~On the $L = 4$ ($65{,}536$-state) gauged $SU(2)$/$\mathrm{Spin}(7)$ ring ($g_{\mathrm{SMG}} = 0.15$), clean SMG maintains $\Delta_1 = 1.8980$ and $\Delta_{3f} = 4.1977 > 2\Delta_1$ with an exact Luttinger zero, whereas adding the synthetic calibration operator $H_{\mathrm{unbal}}(\lambda_c = 4.198)$ leaves $\Delta_1$ gapped while driving a $2{,}480\times$ three-fermion bound-state spike straight through $\omega = 0$.}
+\label{fig:ch22-slab-spectral}
+\end{figure}
+
+To verify that this composite audit actually detects light Golterman--Shamir bound states hidden behind a gapped elementary fermion propagator, we add the synthetic $SU(2)$-gauge-invariant local attraction
+\begin{equation}
+\label{eq:ch22-unbal-ctrl}
+H_{\mathrm{unbal}}(\lambda_c) = -\lambda_c \sum_{i=0}^{L-1}\Bigl[I(N_i = 4)\, I(N_{i+1} = 3) + I(N_i = 3)\, I(N_{i+1} = 4)\Bigr].
+\end{equation}
+This operator is strictly a detector-calibration control rather than a physical SMG coupling. As Table~\ref{tab:ch22-multisite} and Figure~\ref{fig:ch22-slab-spectral}(b) show, dialing $\lambda_c$ on $L = 3$ ($\lambda_c = 4.217$) leaves the single-particle gap $\Delta_1 = 1.8983$ completely unchanged while pulling $\Delta_{3f,\mathrm{bond}}$ down from $4.2171$ to $0.0409$ and boosting $A_{3f,\mathrm{bond}}(0, \eta = 0.03)$ by $1{,}378\times$. On $L = 4$ ($\lambda_c = 4.198$), $\Delta_1 = 1.897$ stays solidly gapped while the composite pole crosses zero ($-0.0417$) with a $2{,}480\times$ zero-frequency spectral surge ($A_{3f,\mathrm{bond}}(0) = 2.3390$). Likewise, turning off the $\mathrm{Spin}(7)$ interaction on just one site of the $L = 3$ ring collapses $\Delta_1 \to 0.00626$ and halves the composite gaps immediately.
+
+\begin{table}[tb]
+\centering
+\caption{Multi-site $L = 3$ ($4{,}096$-state) and $L = 4$ ($65{,}536$-state) gauged $SU(2)$/$\mathrm{Spin}(7)$ mirror-ring spectral audit ($t = 0.20$, $g_{\mathrm{SMG}} = 0.15$) across clean SMG, continuous Haar Weyl flux sweeps, synthetic $H_{\mathrm{unbal}}$ positive controls, and a partial-site defect~\cite{pollard2026repo}.}
+\label{tab:ch22-multisite}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.95cm} cccc >{\raggedright\arraybackslash}X@{}}
+\toprule
+Ring Configuration & $\Delta_1$ & $\Delta_{3f,\mathrm{on}}$ & $\Delta_{3f,\mathrm{bond}}$ & $A_{3f}(0)$ & Audit Verdict \\
+\midrule
+$L = 3$, clean SMG ($W = +I$) & $1.8983$ & $4.2312$ & $4.2171$ & $9.43{\times}10^{-4}$ & Clean ($\Delta_{3f} > 2\Delta_1$) \\
+$L = 4$, clean SMG ($W = +I$) & $1.8980$ & $4.1977$ & $4.1977$ & $9.43{\times}10^{-4}$ & Clean, $|G_1(0)| \le 3.15{\times}10^{-15}$ \\
+$L = 3, 4$, $Q_8 / 2T / SU(2)$ Haar & $\ge 1.898$ & $\ge 4.1264$ & $\ge 4.1675$ & $< 10^{-3}$ & Uniformly gapped across fluxes \\
+\midrule
+$L = 3$, $H_{\mathrm{unbal}}$ ($\lambda_c = 4.217$) & $1.8983$ & $4.2312$ & $0.0409$ & $1.300$ ($1{,}378{\times}$) & Light $3f$ composite detected \\
+$L = 4$, $H_{\mathrm{unbal}}$ ($\lambda_c = 4.198$) & $1.8971$ & $4.1977$ & $-0.0417$ & $2.339$ ($2{,}480{\times}$) & Zero-crossing $3f$ pole detected \\
+$L = 3$, defect $g = [0.15, 0.15, 0]$ & $0.00626$ & $1.9347$ & $1.9508$ & Gap collapse & Partial mirror failure caught \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\scopecard{Finite-Volume Mirror Audits and Open Continuum Chiral Gauge Theory}{Every exact anomaly, Luttinger-zero, K\"all\'en--Lehmann, null-space, $D_4$ chiral-isotropy, and multi-site Wilson-loop theorem in this chapter compiles in Lean~4.35.0 with zero placeholders, backed by deterministic zero-PRNG Rust Lanczos engines in the companion archive~\cite{pollard2026repo}. Unquenched infinite-volume $3+1\mathrm{D}$ continuous $SU(2)_L$ and $\mathrm{Spin}(10)$ chiral lattice gauge theory, restoring bulk domain-wall mass invariance under true left-only gauging ($U_L \ne U_R$), and large-$L$ lifting of the $1+1\mathrm{D}$ strong-coupling dimer collapse remain strictly open.}
+
+Auditing chiral mirrors maps exactly how far discrete four-dimensional geometry carries gauge-invariant Weyl matter before reaching the open continuum chiral gauge wall. Even with anomaly-free $16$-Weyl generations and mirror diagnostics in place, observed matter still confronts a sharp empirical gauntlet of quark and lepton mass hierarchies, flavor mixing angles, neutrino masses, and strong-CP bounds. Chapter~\ref{ch:flavor-sm} tests that flavor sector against live data and closes Part~VIII with the complete $484$-item Standard Model coverage census.

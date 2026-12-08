@@ -1,0 +1,251 @@
+\chapter{Bare-Rule Obstructions}
+\label{ch:obstructions-and-links}
+
+Chapters~\ref{ch:ring-and-beat} and~\ref{ch:integrable-excision} derived the full exact kinematics of unmodified $0$-link bare $U$ over $\Zring$. Testing that rule against Standard Model gauge bosons and spin-$1/2$ fermions exposes three formal algebraic walls built directly into bare $U$: all-density $\mathbb{Z}_2^{216}$ line-parity superselection with occupancy-$\ge 3$ freezing, $11$-dimensional transverse pair-mixer blindness coupled to $1^{--}$ dipole cancellation, and the odd-dimension $\det(-I_{3^k}) = -1 \neq +1$ spinor sign obstruction. Proving these three walls isolates the minimal positive control that lifts them (edge-carried Gauss-covariant link variables) and defines an open architectural fork between keeping bare $U$ purely kinematic or adding dynamical link registers.
+
+\intuitionbox{Why Three Exact Walls Force an Architectural Fork}{Inside bare $U$, single excitations remain locked on their straight line while identical pairs change lines strictly two at a time. At any density, the even-or-odd parity of excitations on every line stays frozen, preventing a single excitation from turning $90^\circ$ onto a perpendicular line. Allowing single-quantum corner turns while preserving unitarity and local charge conservation requires edge-carried link variables obeying Gauss's law. That algebraic fact forces a clear choice: upgrade the base rule with dynamical links, or retain bare $U$ strictly as a kinematic foundation.}
+
+\section{Line-Parity Superselection}
+\label{sec:line-parity-superselection}
+
+Paralleling the continuum Weinberg--Witten restriction~\cite{weinberg1980} on massless spin-$1$ composites without gauge fields, bare $U$ enforces an exact discrete superselection law across every finite particle density. For any finite configuration $c \in \Omega_{\mathrm{cfg}}$, let $n_\ell(c)$, $n_{\ell, \tau}(c)$, and $n_{\ell, \tau, j}(c)$ count excitations across all docks on line $\ell \in \{0, \dots, 11\}$, of tone $\tau \in \{-1, +1\}$, and of role $j \in \{0, \dots, 8\}$, with $\mathbb{Z}_2$ parities
+\begin{equation}
+P_\ell(c) = n_\ell(c) \bmod 2,
+\qquad
+P_{\ell, \tau}(c) = n_{\ell, \tau}(c) \bmod 2,
+\qquad
+P_{\ell, \tau, j}(c) = n_{\ell, \tau, j}(c) \bmod 2.
+\label{eq:z2-parities}
+\end{equation}
+
+\begin{theorem}[All-Density Line-Parity Superselection and Occupancy-$\ge 3$ Freeze]
+\label{thm:line-parity-wall}
+Under unmodified $0$-link bare $U$ (Equation~\eqref{eq:beat-def}) at any finite excitation count $k \ge 1$, four exact restrictions hold.
+\begin{enumerate}
+\item Every iterate $U^t$ ($t \in \mathbb{N}$) strictly conserves all $12$ line parities $P_\ell$, $24$ tone-line parities $P_{\ell, \tau}$, and $216$ species-line parities $P_{\ell, \tau, j}$ ($48$ in the $2$-role kernel), partitioning each fixed-parity species orbit into $2^{12}/2 = 2{,}048$ disjoint sectors ($2^{216}$ across all species-line channels).
+\item Any single-excitation hop from line $\ell_1$ to $\ell_2 \neq \ell_1$ flips both $P_{\ell_1}$ and $P_{\ell_2}$, forcing zero transition amplitude for all $t \in \mathbb{N}$ and all finite densities. Against any parity-definite background $|\Omega\rangle$ (including $|V_1\rangle$ and every pair condensate), every single-dipole operator $O_{\ell_1}^\dagger(x)$ obeys
+\begin{equation}
+\langle \Omega | O_{\ell_2}(y)\, U^t\, O_{\ell_1}^\dagger(x) | \Omega \rangle = 0
+\qquad (\forall\, \ell_2 \neq \ell_1,\; \forall\, t \in \mathbb{Z}).
+\label{eq:dipole-decoupling}
+\end{equation}
+\item On every dock with occupancy $|d| \ge 3$ (or pairwise-distinct roles), $M_{\mathrm{pair}}(\zeta_{18})$ freezes to the exact identity.
+\item Whenever $\min(N_+, N_-) = 1$, $M_{\mathrm{pair}}(\zeta_{18})$ never moves the lone opposite tone, enforcing flat transverse bands ($v_T = 0$) for all $k \le 3$ and fixing $k = 4$ ($Q = 0$) as the algebraic minimum for cross-line dispersion.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Layers $\Phi_{\mathrm{odd}}, C_{1/2}, K, M_{\mathrm{meet}}, S$ leave every $n_{\ell, \tau, j}$ unchanged, while $M_{\mathrm{pair}}(\zeta_{18})$ transfers matched pairs by $\Delta n_{\ell, \tau, j} = \pm 2 \equiv 0 \pmod 2$, proving~(1) and~(2) by induction on $t$. Any dock with $|d| \ge 3$ cannot leave all $22$ slots outside one line empty, proving~(3), and a lone tone cannot form an identical-tone pair, proving~(4), all machine-checked in Lean~4.35.0~\cite{pollard2026repo}.
+\end{proof}
+
+Sparse finite-density loop-gas audits up to $k = 8$ ($\dim = 14{,}052$, $T = 256$, norm drift $\le 4.76 \times 10^{-14}$) confirm zero parity leakage, zero single-particle transverse amplitude, and strictly gapped collective response on both two $D_4$ docks ($\Delta_T \ge 1.0247$) and the $2^3$ cubic torus $\Husk$ ($\Delta_T \ge 0.1381$, Table~\ref{tab:loop-gas-audits}). An explicit formal boundary in the companion proofs notes that finite-ball and fixed-$k$ checks cannot by themselves exclude an infinite-volume phase that breaks $\mathbb{Z}_2^{216}$ spontaneously, though local single-quantum transfer inside any parity-definite background stays algebraically impossible.
+
+\begin{table}[tb]
+\centering
+\caption{Sparse finite-density bare-$U$ loop-gas audits ($T = 256$, parity leakage and single-particle transverse amplitude identically $0$) versus $\mathbb{Z}_3$ link and $U(1)$ Maxwell controls~\cite{pollard2026repo}.}
+\label{tab:loop-gas-audits}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xrrrrrr@{}}
+\toprule
+Sector or Control & $k$ & Dim & $M_{\mathrm{pair}}$ & $\Phi_{\mathrm{odd}}$ & Gap $\Delta_T$ & Transverse response \\
+\midrule
+$D_4$ $2$-dock $4$-line even gas & $4$ & $456$ & $32$ & $0$ & $1.0278$ & $0.0$ (gapped) \\
+$D_4$ $2$-dock $4$-line chiral & $4$ & $256$ & $0$ & $32$ & $2.0739$ & $0.0$ (gapped) \\
+$D_4$ $2$-dock $4$-line joint & $6$ & $3{,}040$ & $128$ & $400$ & $1.0278$ & $0.0$ (gapped) \\
+$D_4$ $2$-dock $4$-line half-fill & $8$ & $14{,}052$ & $192$ & $4{,}224$ & $1.0247$ & $0.0$ (gapped) \\
+$3\mathrm{D}$ $\Husk$ $2^3$ torus ($q = 0$) & $4$ & $624$ & $279$ & $0$ & $0.1442$ & $0.0$ (gapped) \\
+$3\mathrm{D}$ $\Husk$ $2^3$ torus ($q_\perp = \pi$) & $4$ & $610$ & $279$ & $0$ & $0.1381$ & $0.0$ (gapped) \\
+\midrule
+$\mathbb{Z}_3$ link plaquette ($\alpha = \pi/6$) & $1$ & $12$ & -- & -- & Breaks $P_\ell$ & $P_T(\pi/6) = 1/16$ \\
+$\mathbb{Z}_3$ link plaquette ($3$--$4$--$5$) & $1$ & $12$ & -- & -- & Breaks $P_\ell$ & $P_{\mathrm{turn}} = 256/625$, $v_T = 0.64$ \\
+$U(1)$ Maxwell $3\mathrm{D}$ $\Husk$ & -- & Cont. & -- & -- & $0.0000$ & $v_T = 1.0000$ ($2$ modes) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Transverse Blindness}
+\label{sec:vector-blindness}
+
+A second wall blocks vector spin-$1$ modes even inside parity-allowed channels. A transverse wave such as light oscillates sideways with opposite signs along perpendicular directions, so its amplitudes across all $12$ lines sum to zero. Because the direction-blind gate $M_{\mathrm{pair}}(\zeta_{18})$ adds an identical fraction of the total sum to every line (Theorem~\ref{thm:bs-excision}(1)), any zero-sum sideways polarization averages to zero and passes straight through untouched as if the gate were off: the sole cross-line mixer is strictly scalar ($s$-wave) and blind to all $11$ transverse dipole polarizations.
+
+Simultaneously, on opposite-tone $1^{--}$ vector dipoles (odd under both $\mathcal{P}$ and $\mathcal{C}$), the bounce operator $K = -\mathrm{SWAP}$ cancels cross-axis transfer completely, pinning the vector gap at $2\pi/3$ with $W_T(0) = 0$ and $v_T = 0$. Three independent diagnostic checks confirm the same absence of a gapless photon branch:
+\begin{itemize}
+\item Contact random-phase approximation requires an unphysical coupling $g_c = 8.7353$, while Floquet Bogoliubov response on neutral pair backgrounds ($\bar{n} \in [1/6, 1]$) retains zero low-energy transverse weight ($W(\Delta E = 0) = 0$).
+\item Sparse diagonalization at the algebraic minimum $k = 4$ ($\dim = 9{,}282$) leaves cross-axis leakage $1.345 \times 10^{-3}$, minimum gap $\min|\Omega| = 0.3665\text{ rad}$, and transverse speed $v_T = 0.0083$.
+\item Spatially varying $U(1)$ phase rotations fail to commute with the bare stream ($\|[G_2(\pi/3), S_2]\|_2 = 1$), confirming the absence of local gauge invariance.
+\end{itemize}
+
+\section{Spinor Sign Obstruction}
+\label{sec:spinor-obstruction}
+
+The third wall strikes spin-$1/2$ fermions directly. Unlike an ordinary arrow that returns to itself after one full $360^\circ$ turn, a spin-$1/2$ electron multiplies its quantum amplitude by $-1$ under a $360^\circ$ rotation and requires a $720^\circ$ turn to come back unchanged. Inside the $24$-cell's binary tetrahedral group $2T = \mathrm{SL}(2,3) < SU(2)$ (containing $Q_8 = \{\pm 1, \pm i, \pm j, \pm k\}$), that $360^\circ$ rotation element is a commutator $-1 = i j i^{-1} j^{-1}$, whose matrix determinant in any representation must equal $+1$. On a pure ternary Fock space of odd dimension $3^k$, negating every basis state produces determinant $\det(-I_{3^k}) = (-1)^{3^k} = -1$, clashing with $+1$ and killing every faithful spin-$1/2$ representation outright.
+
+\begin{theorem}[Odd-Dimension Ternary Spinor Obstruction]
+\label{thm:spinor-obstruction}
+For every $k \in \mathbb{N}$, $3^k$ is odd, so $\det(-I_{3^k}) = (-1)^{3^k} = -1 \neq +1$, whereas every commutator of invertible complex matrices has unit determinant. Hence
+\begin{equation}
+A B A^{-1} B^{-1} \neq -I_{3^k}
+\qquad \text{for all } A, B \in \mathrm{GL}(3^k, \mathbb{C}),
+\label{eq:det-obstruction}
+\end{equation}
+blocking every faithful spin-$1/2$ representation of $2T = \mathrm{SL}(2,3)$ or $SU(2)$ on pure ternary $3^k$ Fock spaces.
+\end{theorem}
+
+\begin{proof}
+Since $3^k \equiv 1 \pmod 2$, $\det(-I_{3^k}) = (-1)^{3^k} = -1$, while multiplicativity gives
+\begin{equation}
+\det(A B A^{-1} B^{-1}) = (\det A)(\det A^{-1})(\det B)(\det B^{-1}) = 1 \neq -1.
+\label{eq:comm-det-one}
+\end{equation}
+Because $-1 = [i, j]$ in $2T$, no homomorphism $\rho: 2T \to \mathrm{GL}(3^k, \mathbb{C})$ can send $-1 \mapsto -I_{3^k}$, as formally certified in Lean~4.35.0~\cite{pollard2026repo}.
+\end{proof}
+
+Adjoining an even-dimensional spinor fiber resolves~\eqref{eq:det-obstruction} immediately via $\mathrm{rep}_2(-1) = -I_2$ ($\det(-I_2) = +1$, spinorial character $-2$). Table~\ref{tab:three-walls} collects all three bare-$U$ obstructions and their minimal resolutions.
+
+\begin{table}[tb]
+\centering
+\caption{The three formal algebraic walls proved on unmodified $0$-link bare $U$ over $\Zring$ and their minimal resolutions~\cite{pollard2026repo}.}
+\label{tab:three-walls}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.65cm}>{\raggedright\arraybackslash}p{3.45cm}>{\raggedright\arraybackslash}p{3.15cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Obstruction & Exact invariant & Physical block & Minimal resolution \\
+\midrule
+Wall~1: Line parity and freeze & $\mathbb{Z}_2^{216}$ ($2$-role $\mathbb{Z}_2^{48}$), $M_{\mathrm{pair}} = I$ for $|d| \ge 3$ & Zero single-quantum transverse hop ($\forall k, t$) & Edge-carried $\mathbb{Z}_3$ Gauss-covariant link register \\
+\addlinespace[2.5pt]
+Wall~2: Transverse blindness & $V_{\mathrm{pair}} v = 0$ ($11\mathrm{D}$), $K = -\mathrm{SWAP}$ on $1^{--}$ & $W_T(0) = 0$, $v_T = 0$, $2\pi/3$ vector gap & Dynamical link transport ($U(1)$ for gapless $v_T = 1$) \\
+\addlinespace[2.5pt]
+Wall~3: Odd Fock dimension & $\det(-I_{3^k}) = -1 \neq +1$, $-1 = [i, j] \in 2T$ & No faithful spin-$1/2$ irrep on $3^k$ Fock space & Even-dimensional spinor fiber ($\mathrm{rep}_2(-1) = -I_2$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Covariant Link Control}
+\label{sec:covariant-link-controls}
+
+To verify that Wall~1 stems strictly from missing edge registers, place a minimal $\mathbb{Z}_3$ link-flux register on a four-vertex square plaquette~\cite{kogut1975}. States $(p, e_0, e_1, e_2, e_3) \in \mathbb{Z}_4 \times \mathbb{Z}_3^4$ track one mobile $+1$ charge at vertex $p$ (neutralized at $v_0$) and four oriented link fluxes $e_m \in \mathbb{Z}_3$ obeying the local $\mathbb{Z}_3$ Gauss law
+\begin{equation}
+(e_v - e_{v-1}) - q(v) \equiv 0 \pmod 3
+\qquad (v \in \{0, 1, 2, 3\}),
+\label{eq:gauss-z3-law}
+\end{equation}
+leaving a $12$-dimensional physical Gauss-zero space. Covariant hops shift $0 \to 1$ ($e_0 \mapsto e_0 - 1$) and $1 \to 2$ ($e_1 \mapsto e_1 - 1$) through a $2 \times 2$ rotation $U_{\mathrm{hop}}(\alpha) \in SO(2)$, composing to the corner turn $U_{\mathrm{turn}}(\alpha) = U_y(\alpha) U_x(\alpha)$.
+
+\begin{theorem}[Minimal $\mathbb{Z}_3$ Link Lifting and Covariant Corner Turn]
+\label{thm:z3-link-control}
+On the four-vertex $\mathbb{Z}_3$ plaquette obeying~\eqref{eq:gauss-z3-law}, $U_{\mathrm{turn}}(\alpha)$ preserves local Gauss neutrality at all four vertices (sending $(0, 0,0,0,0) \mapsto (2, 2,2,0,0)$), breaks $\mathbb{Z}_2$ line parity ($P_x, P_y$) explicitly, is strictly unitary, and achieves two-step corner-turn probability $P_T(\alpha) = \sin^4\alpha > 0$:
+\begin{equation}
+P_T\!\left(\frac{\pi}{6}\right) = \frac{1}{16} = 0.0625,
+\qquad
+P_{\mathrm{turn}}\!\left(\frac{3}{5}, \frac{4}{5}\right) = \frac{256}{625} = 0.4096.
+\label{eq:corner-turn-probs}
+\end{equation}
+At the rational $3$--$4$--$5$ gate, $a_{\mathrm{turn}} = 16/25$, $v_T = 0.6400$, and $\|[U_{\mathrm{turn}}, P_x]\|_F = 3.919$.
+\end{theorem}
+
+\begin{proof}
+Finite verification over $\mathbb{Z}_4 \times \mathbb{Z}_3^4$ certifies Gauss invariance, while exact trigonometric and integer matrix proofs in Lean~4.35.0 establish both witnesses~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.75, transform shape]
+  \begin{scope}[xshift=0cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.62) {(a) Bare $0$-link $U$: line-parity lock};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.15,-0.50) rectangle (7.85,3.38);
+
+    \draw[twBlue, line width=1.4pt] (0.55,1.84) -- (3.85,1.84);
+    \draw[twZincRule, line width=1.2pt] (2.20,0.44) -- (2.20,3.10);
+    \node[circle, draw=twZincInk, fill=white, thick, inner sep=4.5pt] (dock) at (2.20,1.84) {};
+    \fill[twBlue] (1.15,1.84) circle (3.2pt);
+    \node[above, font=\scriptsize\bfseries, text=twBlue] at (1.15,1.98) {$+1$ on $\ell_1$};
+    \node[right, font=\scriptsize, text=twZinc] at (2.30,3.04) {line $\ell_2$};
+
+    \draw[->, twEmerald, line width=1.4pt] (2.55,1.84) -- (3.75,1.84);
+    \node[below, font=\scriptsize\bfseries, text=twEmerald] at (3.20,1.70) {allowed};
+
+    \draw[->, twPink, dashed, line width=1.2pt] (2.20,2.18) -- (2.20,2.92);
+    \draw[twPink, line width=1.6pt] (2.04,2.40) -- (2.36,2.72);
+    \draw[twPink, line width=1.6pt] (2.04,2.72) -- (2.36,2.40);
+    \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (2.42,2.56) {blocked};
+
+    \draw[twPink, fill=twPinkTint, rounded corners=2pt, line width=0.7pt] (4.35,0.60) rectangle (7.58,3.02);
+    \node[font=\scriptsize\bfseries, text=twPink] at (5.96,2.70) {$\mathbb{Z}_2^{216}$ superselection};
+    \node[font=\scriptsize, text=twZincInk, align=center] at (5.96,2.10) {Single-quantum turn\\flips $(P_{\ell_1}, P_{\ell_2})$};
+    \node[font=\scriptsize\bfseries, text=twPink] at (5.96,1.44) {$\Delta n = (-1, +1) \Rightarrow 0$};
+    \node[font=\scriptsize, text=twEmerald] at (5.96,0.90) {$M_{\mathrm{pair}}$ moves $\pm 2$ only};
+
+    \node[font=\scriptsize, text=twZinc] at (3.85,-0.20) {Zero single-particle transverse amplitude for all $k \ge 1$, $t \in \mathbb{N}$};
+  \end{scope}
+
+  \begin{scope}[xshift=8.15cm]
+    \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.0,3.62) {(b) $\mathbb{Z}_3$ link register: covariant corner turn};
+    \draw[twZincRule, rounded corners=2pt, line width=0.6pt] (-0.15,-0.50) rectangle (7.95,3.38);
+
+    \coordinate (V0) at (1.12,0.84);
+    \coordinate (V1) at (3.52,0.84);
+    \coordinate (V2) at (3.52,2.74);
+    \coordinate (V3) at (1.12,2.74);
+
+    \draw[twZincRule, line width=1.2pt] (V2) -- (V3) -- (V0);
+    \node[anchor=south, font=\scriptsize, text=twZinc] at (2.32,2.80) {$e_2 = 0$};
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (1.02,1.79) {$e_3 = 0$};
+
+    \draw[->, twBlue, line width=1.8pt] (V0) -- (3.32,0.84);
+    \draw[->, twViolet, line width=1.8pt] (V1) -- (3.52,2.54);
+
+    \node[anchor=north, font=\scriptsize\bfseries, text=twBlue] at (2.32,0.72) {$e_0: 0 \to 2 \equiv -1 \pmod 3$};
+    \node[anchor=west, font=\scriptsize\bfseries, text=twViolet, align=left] at (3.62,1.79) {$e_1: 0 \to 2$\\$(\equiv -1)$};
+
+    \fill[twZincInk] (V0) circle (3.1pt);
+    \fill[twBlue] (V1) circle (3.1pt);
+    \fill[twEmerald] (V2) circle (3.5pt);
+    \fill[twZinc] (V3) circle (2.5pt);
+
+    \node[anchor=north east, font=\scriptsize\bfseries, text=twZincInk] at (1.02,0.80) {$v_0$ ($-1$)};
+    \node[anchor=north west, font=\scriptsize\bfseries, text=twBlue] at (3.60,0.80) {$v_1$};
+    \node[anchor=south west, font=\scriptsize\bfseries, text=twEmerald] at (3.60,2.78) {$v_2$ ($+1$)};
+    \node[anchor=south east, font=\scriptsize, text=twZinc] at (1.02,2.78) {$v_3$};
+
+    \draw[twEmerald, fill=twEmeraldTint, rounded corners=2pt, line width=0.7pt] (5.38,0.60) rectangle (7.72,3.02);
+    \node[font=\scriptsize\bfseries, text=twEmerald] at (6.55,2.70) {Gauss exact};
+    \node[font=\scriptsize, text=twZincInk] at (6.55,2.28) {$\dim_{\mathrm{phys}} = 12$};
+    \node[font=\scriptsize, text=twZincInk] at (6.55,1.80) {$P_T(\alpha) = \sin^4\alpha$};
+    \node[font=\scriptsize\bfseries, text=twBlue] at (6.55,1.32) {$\pi/6 \Rightarrow 1/16$};
+    \node[font=\scriptsize\bfseries, text=twViolet] at (6.55,0.88) {$3\text{--}4\text{--}5 \Rightarrow 256/625$};
+
+    \node[font=\scriptsize, text=twZinc] at (3.90,-0.20) {Breaks $P_\ell$ locally while keeping $(e_v - e_{v-1}) \equiv q(v) \pmod 3$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Line-parity lock versus link-mediated corner turn. Panel~(a) locks a lone excitation onto $\ell_1$ under bare $U$. Panel~(b) shows the $\mathbb{Z}_3$ link-flux plaquette enabling a $90^\circ$ Gauss-covariant turn along a $-1 \equiv 2 \pmod 3$ flux string with exact probabilities $P_T(\pi/6) = 1/16$ and $P_{\mathrm{turn}} = 256/625$.}
+\label{fig:parity-vs-link}
+\end{figure}
+
+Figure~\ref{fig:parity-vs-link} contrasts both mechanisms directly. One phase distinction stays essential: discrete $\mathbb{Z}_3$ link registers break line parity and permit single-quantum transverse turns, yet yield gapped topological or confined bulk phases in $3+1\mathrm{D}$, whereas gapless Maxwell photons ($v_T = 1.000$, two transverse modes) require continuous $U(1)$ link variables (Table~\ref{tab:loop-gas-audits}).
+
+\section{Link Prototypes}
+\label{sec:link-prototypes}
+
+Native finite subgroups of the $24$-cell and ternary qutrit yield two concrete non-Abelian link-bearing automaton prototypes, both formally audited in Lean~4 while explicitly held outside the bare base rule.
+
+\paragraph{Weak prototype $U_*$ ($Q_8$ and $2T$).}
+Placing $Q_8$ or $2T = \mathrm{SL}(2,3)$ link variables on oriented $24$-cell triangular plaquettes yields $U_* = U_F \circ U_E \circ U_B \circ S_{\mathrm{cov}} \circ C$ (spinor coin $C$, covariant shift $S_{\mathrm{cov}}$, magnetic phase $U_B$, electric update $U_E$, $2$-form stabilizer $U_F$). Under unitary Gauss-commuting layers, Lean~4.35.0 proves all-time unitarity, local Gauss commutation $U_*^t G_v = G_v U_*^t$, triangular Wilson-holonomy trace invariance~\cite{wilson1974}, and spinor sign resolution $\mathrm{rep}_2(-1) = -I_2$~\cite{pollard2026repo}.
+
+\paragraph{Color-weak prototype $U_*^{3\times 2}$ ($\Delta(27) \times 2T$).}
+Over $\mathbb{Z}[\zeta_9]$, the ternary clock $C_{\mathrm{col}} = \mathrm{diag}(1, \omega, \omega^2)$ and cyclic shift $S_{\mathrm{col}}$ ($S_{\mathrm{col}} C_{\mathrm{col}} = \omega C_{\mathrm{col}} S_{\mathrm{col}}$) generate the order-$27$ subgroup $\Delta(27) \subset SU(3)$ with center $\mathbb{Z}_3$. Pairing $\Delta(27)$ with $2T$ yields the order-$648$ product $\Delta(27) \times 2T$ acting on $12$-component matter fibers ($\mathbb{C}^2_{\mathrm{weak}} \otimes \mathbb{C}^3_{\mathrm{color}}$ times chirality). The unified beat $U_*^{3\times 2} = U_E \circ U_B \circ S_{\mathrm{cov}} \circ C$ satisfies simultaneous color-weak Gauss commutation, Wilson-holonomy invariance, faithful $2T$ spinor sign, and exact invariance of the $3$-quark Levi-Civita baryon singlet $\varepsilon_{abc}$ and meson singlet $\delta_{ab}$ across all $27$ elements of $\Delta(27)$ in the formal proofs~\cite{pollard2026repo}.
+
+Four structural trade-offs accompany these prototypes. First, $U_*^{3\times 2}$ uses seven continuous real couplings inside $\exp(i\beta \operatorname{Re}\operatorname{Tr} W)$ and $\exp(-i\alpha P_{\mathrm{triv}})$, departing from $\Zring$ unless replaced by cyclotomic gates. Second, finite subgroups undergo weak-coupling bulk freezing ($\beta_f \approx 1\text{--}2$ for $\Delta(27)$), obstructing a naive $\beta \to \infty$ continuum limit. Third, lifting color links to $\Sigma(648)$ preserves inert prime $2$ in $\Zring$, whereas $\Sigma(1080)$ adjoins the golden ratio $\varphi$ where $|(\varphi + \omega)/2|^2 = 1/2$ breaks Theorem~\ref{thm:inert-two}. Fourth, because $\Hcomb$ is bipartite ($\det k_s = -1$), every excitation preserves $\sigma(d)(-1)^t$, so a Gauss-law flux link carries confining strings and transverse turns without mixing the two parity-broken orientation classes.
+
+\section{Architectural Fork}
+\label{sec:architectural-fork}
+
+Running $0$-link bare $U$ over $\Zring$ beside link-bearing $U_*$ and $U_*^{3\times 2}$ without marking their separation creates an architectural contradiction. Theorems~\ref{thm:line-parity-wall} and~\ref{thm:spinor-obstruction}, together with bare-$U$ $3\mathrm{D}/4\mathrm{D}$ scattering dilution ($\eta = 1/24 < 2/3$, Chapter~\ref{ch:one-present}), define two mutually exclusive architectural paths.
+
+\scopecard{The Open Link-Field Fork}{Neither branch below has been adopted as a permanent change to the base specification, and both remain strictly separated throughout this monograph.
+
+\textbf{Option A (Dynamical Link Base).} Promote honeycomb facets to dynamical gauge link registers obeying a local Gauss law (such as $\Delta(27) \times 2T$ or $\Sigma(648)$ links with even-dimensional spinor fibers), deciding whether plaquette couplings stay continuous or close inside $\Zring$ and testing whether any finite subgroup avoids weak-coupling freezing.
+
+\textbf{Option B (Pure Kinematic Base).} Retain unmodified $0$-link bare $U$ over $\Zring$ strictly as a minimal discrete kinematic and combinatorial base, recognizing explicitly that spin-$1/2$ fermions, massless transverse gauge bosons, and unconditioned $3\mathrm{D}/4\mathrm{D}$ Bell violations require scoped extensions ($U_*$, $U_*^{3\times 2}$, and continuous-group lattice gauge theories in Parts~VII and~VIII).}
+
+Keeping this fork visible prevents silent equivocation. Every subsequent chapter using bare $U$ inherits exact $\Zring$ arithmetic and the walls of Table~\ref{tab:three-walls}, whereas every chapter introducing link registers or Wilson gauge fields names those added degrees of freedom explicitly. Before examining gauge dynamics, Part~IV analyzes what a single reversible quantum present already entails for relativistic causality, Born-measure uniqueness, unified subjects, and reversible agency.

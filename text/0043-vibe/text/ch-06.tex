@@ -1,0 +1,353 @@
+\chapter{Cyclotomic Dynamics}
+\label{ch:ring-and-beat}
+
+Part~II fixed the static hyperbolic arena of $\Hcomb$, and Chapter~\ref{ch:postulates} previewed how a single reversible beat advances amplitudes across that honeycomb in pure integer arithmetic. Turning that preview into a full microscopic dynamics requires meeting four strict constraints simultaneously~\cite{schumacher2004, arrighi2019, farrelly2020}: exact unitarity without floating-point drift, memoryless reversal from the present state alone, full proper-rotation covariance under $\WFfour^+$, and a local $\mathcal{C}$-asymmetry separating $+1$ from $-1$ inside globally $\mathcal{CP}$-balanced states. This chapter constructs the localized cyclotomic ring $\Zring$, the signed ternary Fock space, and the palindromic eight-layer beat $U$ that meet all four conditions without free parameters.
+
+\intuitionbox{Exact Reversibility Without Rounding or History Logs}{Every $24$-cell dock acts as a four-dimensional junction of $12$ straight through-corridors. Rather than evolving with floating-point decimals or random draws, every amplitude is an exact fraction built from integer multiples of a $20^\circ$ unit-circle turn. Seven local gates act inside each dock in a mirror-symmetric order, and an eighth step streams every excitation straight through its doorway. Because reversing directions and conjugating phases turns the palindrome into its exact inverse, backward evolution uses only the present state and zero stored history.}
+
+\section{Cyclotomic Amplitudes}
+\label{sec:cyclotomic-amplitudes}
+
+Ninth roots of unity supply the minimal exact clock arithmetic shared by every microscopic gate. A three-tone universe starts with a $120^\circ$ ternary clock ($\omega = e^{2\pi i/3}$), and combining two steps of that clock adds $60^\circ$ equilateral turns ($\zeta_6 = 1 + \omega$). Splitting that $60^\circ$ wedge into three equal $20^\circ$ ticks introduces $\zeta_{18} = -\zeta_9^5$, the exact rotation angle needed to couple all $12$ straight corridors isotropically inside one $24$-cell dock while closing every ternary Clifford gate without decimals.
+
+Floating-point rounding breaks unitarity and ruins exact reversal over long runs. Every bare-$U$ amplitude therefore lives inside an exact star-commutative ring constructed in three algebraic steps from $\mathbb{Z}$. Adjoining a primitive cube root of unity $\omega$ ($\omega^2 + \omega + 1 = 0$) gives the Eisenstein integers $\mathbb{Z}[\omega]$, with exact conjugation $\overline{a + b\omega} = (a - b) - b\omega$ and integer squared modulus $|a + b\omega|^2 = a^2 - ab + b^2$. Adjoining a primitive ninth root $\zeta_9$ yields $\mathbb{Z}[\zeta_9] = \mathbb{Z}[x]/(\Phi_9(x))$ with minimal polynomial and embedded roots
+\begin{equation}
+\Phi_9(\zeta_9) = \zeta_9^6 + \zeta_9^3 + 1 = 0,
+\qquad
+\omega = \zeta_9^3,
+\qquad
+\zeta_6 = 1 + \omega,
+\qquad
+\zeta_{18} = -\zeta_9^5
+\quad
+(\zeta_{18}^9 = -1).
+\label{eq:cyclotomic-generators}
+\end{equation}
+Because $\zeta_9^6 = -\zeta_9^3 - 1$, every element of $\mathbb{Z}[\zeta_9]$ is uniquely a six-integer tuple $(a_0,\dots,a_5)$ standing for $\sum_{m=0}^{5} a_m \zeta_9^m$, with exact integer conjugation $\overline{\zeta_9^k} = \zeta_9^{-k}$. Inverting $6 = 2 \cdot 3$ produces the \emph{localized cyclotomic ring} $\Zring$ of exact fractions $x / 6^e$ (reduced denominators $2^a 3^b$), strictly a localization of $\mathbb{Z}[\zeta_9]$ because $1/6$ carries nontrivial denominator. Neither $\pi$ nor $e$ enters the discrete rule or its formal proofs: fast $64$-bit Rust engines run large sweeps, while exact arbitrary-precision cyclotomic arithmetic in the companion verifier and the Lean~4.35.0 formalization certify zero-rounding algebra~\cite{pollard2026repo}.
+
+Every factor of $\Zring$ is forced by a microscopic gate: ternary phases require $\omega$, antipodal line splitting requires denominator $2$, isotropic $12$-line pair mixing introduces denominator $12 = 4 \cdot 3$ and $\zeta_{18} = -\zeta_9^5$, and the same minimal ring closes the $648$-element single-qutrit Clifford group $\Sigma(648) \subset SU(3)$. The ring also enforces a sharp number-theoretic exclusion with the same elementary structure as the irrationality of $\sqrt{2}$. In the classic proof that $\sqrt{2}$ is irrational, clearing denominators in $(p/q)^2 = 2$ gives $p^2 = 2q^2$, where the prime $2$ appears an even number of times on the left and an odd number of times on the right. Because the prime $2$ refuses to split into smaller factors inside $\mathbb{Z}[\zeta_9]$, the exact same odd-versus-even mismatch bans any single amplitude of probability weight $1/2$.
+
+\begin{theorem}[Inert Prime Two and Absence of Half-Weight Amplitudes]
+\label{thm:inert-two}
+In $\mathbb{Z}[\zeta_9]$, the rational prime $2$ is completely inert: the principal ideal $(2)$ is prime with residue field $\mathbb{Z}[\zeta_9]/(2) \cong \mathbb{F}_{64}$. Consequently, no element $\alpha \in \Zring$ (nor any element of $\mathbb{Q}(\zeta_9)$) satisfies $|\alpha|^2 = 1/2$.
+\end{theorem}
+
+\begin{proof}
+The powers $2^1, \dots, 2^6$ reduce modulo $9$ to $2, 4, 8, 7, 5, 1$, so $\operatorname{ord}_9(2) = 6 = \varphi(9)$. Equivalently, $\Phi_9(x) = x^6 + x^3 + 1$ has no roots in $\mathbb{F}_2$, no factor $x^2 + x + 1$, and no cubic factor over $\mathbb{F}_2$, making $(2)$ a prime ideal of $\mathbb{Z}[\zeta_9]$ fixed by complex conjugation. If $\alpha = x / (2^a 3^b) \in \Zring$ obeyed $\alpha\overline{\alpha} = 1/2$, clearing denominators would give $2 x \overline{x} = 2^{2a} 3^{2b}$ in $\mathbb{Z}[\zeta_9]$. Because $v_{(2)}(\overline{x}) = v_{(2)}(x)$, the left-hand side carries odd $(2)$-adic valuation $1 + 2 v_{(2)}(x)$ while the right-hand side carries even valuation $2a$, a contradiction. Clearing any integer denominator extends the same parity contradiction to $\mathbb{Q}(\zeta_9)$.
+\end{proof}
+
+Because $2$ stays inert, the familiar binary Hadamard weight $1/2$ cannot occur for a single amplitude in $\Zring$, forcing the native single-line coins to carry rational weights $(3/4, 1/4)$ and $(1/4, 3/4)$. By contrast, the prime $3$ ramifies totally as $(3) = (1 - \zeta_9)^6$ and $\sqrt{-3} = 1 + 2\omega \in \mathbb{Z}[\zeta_9]$, so $|(\omega - \omega^2)/3|^2 = 1/3$ lies in $\Zring$ and closes $\Sigma(648)$.
+
+\section{Ternary Fock Space}
+\label{sec:ternary-fock}
+
+Each dock $d$ on the fixed infinite honeycomb $\Hcomb$ carries $24$ directional slots indexed by $\Phi(D_4)$ and paired into $12$ straight antipodal lines $\ell \in \{0, \dots, 11\}$. Each slot holds a signed ternary tone $\tau \in \{-1, 0, +1\}$, the smallest signed alphabet with a neutral center $0$ and exact charge conjugation $\mathcal{C}: \tau \mapsto -\tau$. Strict single occupancy applies on every slot: empty slots hold $\tau = 0$, while each occupied slot holds $\tau \in \{-1, +1\}$ paired with a conserved internal role label $j$ ($j \in \{0, 1\}$ in the minimal $2$-role Fock kernel, or $j \in \{0, \dots, 8\} \cong \mathbb{Z}_3^2$ in the full $9$-role scattering register).
+
+A basis configuration $c \in \Omega_{\mathrm{cfg}}$ is a canonical finite map from active docks $g \in W(\Gamma_{24}) \subset O^+(4,1; \mathbb{Z}[\sqrt{2}])$ to non-empty $24$-slot dock states, with every unlisted dock at $\tau = 0$. The empty map is the \emph{neutral quiescent mesh state} $|V_1\rangle$. The finite-support Fock space $\mathcal{H}_{\mathrm{Fock}}$ consists of all finite sums $|\psi\rangle = \sum_{c \in \Omega_{\mathrm{cfg}}} \alpha_c |c\rangle$ ($\alpha_c \in \Zring$) under the exact inner product $\langle \phi | \psi \rangle = \sum_c \overline{\beta_c} \alpha_c$.
+
+\begin{proposition}[Isometric Two-to-Nine Role Embedding]
+\label{prop:embed2to9}
+Mapping $(\mathrm{false}, \mathrm{true}) \mapsto (0, 1) \in \{0, \dots, 8\}$ on every occupied slot defines an injective isometry $\mathrm{embed}_{2\to 9}: \mathcal{H}_{\mathrm{Fock}}^{(2)} \hookrightarrow \mathcal{H}_{\mathrm{Fock}}^{(9)}$ over $\Zring$ preserving $|V_1\rangle$ and charge $Q$ and commuting identically with $\mathcal{C}, R, \mathcal{P}, \mathcal{CP}, S$, and the full eight-layer beat $U$.
+\end{proposition}
+
+\begin{proof}
+Every gate in $U$ preserves local role multisets and tests roles strictly by equality ($j_a = j_b$ versus $j_a \neq j_b$). Restricting roles to $\{0, 1\}$ therefore closes identically under every layer while preserving supports and inner products, as formally certified in Lean~4.35.0~\cite{pollard2026repo}.
+\end{proof}
+
+Two exact additive invariants partition $\Omega_{\mathrm{cfg}}$: net signed electric charge $Q$ and unsigned activity $N_{\mathrm{occ}}$, defining the charge-neutral sector $0_V = \{c : Q(c) = 0\}$ and the quiescent sector $0_D = \{c : N_{\mathrm{occ}}(c) = 0\}$:
+\begin{equation}
+Q(c) = N_+(c) - N_-(c) = \sum_{(d, s)} \tau_{d, s},
+\qquad
+N_{\mathrm{occ}}(c) = N_+(c) + N_-(c) = \sum_{(d, s)} \tau_{d, s}^2.
+\label{eq:charge-and-activity}
+\end{equation}
+
+\begin{proposition}[Strict Separation $0_D \subsetneq 0_V$]
+\label{prop:two-zeros}
+A configuration obeys $N_{\mathrm{occ}}(c) = 0$ if and only if $c = |V_1\rangle$. Hence $0_D = \{|V_1\rangle\} \subsetneq 0_V$: every integer $k \ge 1$ admits balanced configurations with $Q = 0$ ($0_V$) and $N_{\mathrm{occ}} = 2k > 0$ ($\neq 0_D$).
+\end{proposition}
+
+\begin{proof}
+Each term $\tau_{d, s}^2$ lies in $\{0, 1\}$, so the sum vanishes if and only if every slot holds $\tau = 0$. Pairing $k$ positive tones with $k$ negative tones cancels $Q$ while yielding $N_{\mathrm{occ}} = 2k$~\cite{pollard2026repo}.
+\end{proof}
+
+Because $U$ conserves electric charge $Q$ strictly, a neutral system in $0_V$ always carries equal numbers of $+1$ and $-1$ tones. Subject valence therefore cannot be the conserved net count $Q$. Distinguishing $+1$ from $-1$ locally inside $0_V$ requires a $\mathcal{C}$-odd, charge-neutral reading coupled to a $\mathcal{C}$-odd, $\mathcal{CP}$-even local phase, which enters at occupation scale $k^* = 4$.
+
+\section{Local Unitary Gates}
+\label{sec:six-gates}
+
+Negative controls sort local dock interactions cleanly by occupation scale $k$. Mixing lone excitations ($k = 1$) across lines drains bound line states, so Scale~$1$ acts purely along each antipodal corridor. Cross-line mixing activates at Scale~$2$ solely on identical-tone, identical-role pairs, while four-dimensional reflection geometry delays chirality to Scale~$4$ ($k^* = 4$). Six distinct exact unitary operators over $\Zring$ generate the entire beat (Table~\ref{tab:eight-layers}).
+
+\paragraph{1. Scale-4 chiral phase $\Phi_{\mathrm{odd}}$.}
+On any dock $d$ holding $k \ge 4$ excitations $\{(s_i, \tau_i)\}_{i=1}^{k}$, encode each slot-tone pair as $c_i = 2 s_i + \mathbf{1}_{\tau_i < 0} \in \{0, \dots, 47\}$. The order-$2{,}304$ group $G = \WFfour \times \mathbb{Z}_2^{\mathcal{C}}$ acts by $(g, \varepsilon) \cdot (s, \tau) = (g(s), \varepsilon \tau)$ with chiral sign $\eta(g, \varepsilon) = \varepsilon \det g$. For each unordered $4$-tuple $q = \{c_{i_1}, c_{i_2}, c_{i_3}, c_{i_4}\}$ with lexicographically minimal orbit representative $q_{\min}$, set $\epsilon_{\mathrm{ch}}(q) \in \{-1, 0, +1\}$ to the unique sign $\eta(g, \varepsilon)$ over all maps sending $q \mapsto q_{\min}$ if all agree (chiral orbit), and $0$ if both signs occur (achiral orbit). Using dock orientation parity $\sigma(d) = \det(\mathrm{frame}(d)) \in \{+1, -1\}$, the diagonal unitary $\Phi_{\mathrm{odd}}$ acts by
+\begin{equation}
+\chi_{\mathrm{odd}}(d) = \sum_{1 \le i_1 < i_2 < i_3 < i_4 \le k} \epsilon_{\mathrm{ch}}\bigl(\{c_{i_1}, c_{i_2}, c_{i_3}, c_{i_4}\}\bigr),
+\qquad
+\Phi_{\mathrm{odd}} |c\rangle = \zeta_6^{\sum_d \sigma(d)\,\chi_{\mathrm{odd}}(d)} |c\rangle.
+\label{eq:chi-odd}
+\end{equation}
+
+\paragraph{2. Antipodal half-coin $C_{1/2}$.}
+On every singly occupied line $\ell$, the half-coin $C_{1/2}$ mixes opposite slots $(+\mathbf{r}_\ell, -\mathbf{r}_\ell)$ while preserving tone and role, squaring to the full coin $C$:
+\begin{equation}
+C_{1/2} = \frac{1}{2}\begin{pmatrix} 2 + \omega & -\omega \\ -\omega & 2 + \omega \end{pmatrix},
+\qquad
+C = C_{1/2}^2 = \frac{1}{2}\begin{pmatrix} 1 + \omega & 1 - \omega \\ 1 - \omega & 1 + \omega \end{pmatrix}.
+\label{eq:half-and-full-coin}
+\end{equation}
+Dephasing amplitudes ($P_{ab} = |U_{ab}|^2$, doubly stochastic for any unitary over $\Zring$ in the formal proofs) gives keep/flip weights $(3/4, 1/4)$ for $C_{1/2}$ and $(1/4, 3/4)$ for $C = C_{1/2}^2$. On every doubly occupied full line, $C_{1/2}$ leaves occupations and roles unchanged and imparts the exact determinant phase $\det C_{1/2} = (4 + 4\omega)/4 = 1 + \omega = \zeta_6$ (so $\det C = \zeta_6^2 = \omega$), maintaining strict single occupancy per slot.
+
+\paragraph{3. Opposite-sign bounce $K$.}
+On every full line carrying opposite tones ($\tau_a \neq \tau_b$), $K$ swaps the two antipodal slots carrying roles alongside tones and multiplies the configuration by $(-1)^{m_{\mathrm{opp}}}$, where $m_{\mathrm{opp}}$ counts opposite-sign full lines across all docks ($K^\dagger = K$, $K^2 = I$).
+
+\paragraph{4. Isotropic $12$-line pair mixer $M_{\mathrm{pair}}(\zeta_{18})$.}
+On any dock holding \emph{solely} one identical-tone, identical-role full-line pair (all $22$ other slots empty), $M_{\mathrm{pair}}(\zeta_{18})$ scatters the pair across all $12$ lines by
+\begin{equation}
+M_{\mathrm{pair}}(u) = I_{12} + \frac{u - 1}{12} J_{12},
+\qquad
+u = \zeta_{18} = -\zeta_9^5,
+\label{eq:mpair-gate}
+\end{equation}
+keeping amplitude $(11 + \zeta_{18})/12$ on the incoming line and hopping $(\zeta_{18} - 1)/12$ to each of the $11$ partner lines. On every other dock configuration ($k = 0, 1$, distinct-role or opposite-tone pairs, and all $k \ge 3$ docks), $M_{\mathrm{pair}}(\zeta_{18})$ acts as the exact identity.
+
+\paragraph{5. Like-sign role meeting $M_{\mathrm{meet}}$.}
+On every like-sign full line ($\tau_a = \tau_b$), $M_{\mathrm{meet}}$ imparts scalar phase $\omega$ on all $9$ equal-role pairs and mixes the $\binom{9}{2} = 36$ unordered distinct-role pairs $(j_a, j_b) \leftrightarrow (j_b, j_a)$ by
+\begin{equation}
+M_{\mathrm{meet}}^{\mathrm{diff}} = \frac{1}{2}\begin{pmatrix} 1 + \omega & \omega - 1 \\ \omega - 1 & 1 + \omega \end{pmatrix}
+\qquad
+\bigl((M_{\mathrm{meet}}^{\mathrm{diff}})^3 = +I_2\bigr),
+\label{eq:mmeet-gate}
+\end{equation}
+keeping roles with weight $1/4$ and swapping roles with weight $3/4$.
+
+\paragraph{6. Exact hyperbolic stream $S$.}
+The stream shifts every occupied slot across its shared octahedral facet without rotating its slot index: $S(d, s) = (\mathrm{step}(d, s), s)$ via $\mathrm{frame}(\mathrm{step}(d, s)) = \mathrm{frame}(d)\,k_s \in O^+(4,1; \mathbb{Z}[\sqrt{2}])$ ($\det k_s = -1$, $k_s k_{\bar{s}} = I_5$), giving a strict one-hop-per-beat bijection with inverse $S^{-1}(d, s) = (\mathrm{step}(d, \bar{s}), s)$.
+
+\begin{table}[tb]
+\centering
+\caption{The eight palindromic layers of one reversible beat $U$ (Equation~\eqref{eq:beat-def}) in execution order from right to left, built from six distinct unitary operators over $\Zring$.}
+\label{tab:eight-layers}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{0.62cm}>{\raggedright\arraybackslash}p{1.95cm}>{\raggedright\arraybackslash}p{2.35cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Step & Operator & Active scale & Exact action in $\Zring$ and invariance note \\
+\midrule
+1 & $\Phi_{\mathrm{odd}}$ & Scale~4 ($k \ge 4$) & Multiply each dock by $\zeta_6^{\sigma(d)\chi_{\mathrm{odd}}(d)}$ via Equation~\eqref{eq:chi-odd}. \\
+\addlinespace[2.5pt]
+2 & $C_{1/2}$ & Scale~1 (det on $2$) & Split lone lines via Equation~\eqref{eq:half-and-full-coin} ($3/4$ keep, $1/4$ flip), phase $\zeta_6$ on full lines. \\
+\addlinespace[2.5pt]
+3 & $K$ & Scale~2 (opp-sign) & Swap opposite slots carrying roles on $\tau_a \neq \tau_b$ full lines with factor $(-1)^{m_{\mathrm{opp}}}$. \\
+\addlinespace[2.5pt]
+4 & $M_{\mathrm{pair}}(\zeta_{18})$ & Scale~2 (sole pair) & Scatter sole identical-tone, identical-role pair across $12$ lines via Equation~\eqref{eq:mpair-gate}. \\
+\addlinespace[2.5pt]
+5 & $M_{\mathrm{meet}}$ & Scale~2 (like-sign) & Phase $\omega$ on equal roles ($9$ pairs), mix distinct roles ($36$ pairs) via Equation~\eqref{eq:mmeet-gate}. \\
+\addlinespace[2.5pt]
+6 & $C_{1/2}$ & Scale~1 (det on $2$) & Second half-coin completes symmetric splitting ($C_{1/2}^2 = C$ on lone lines). \\
+\addlinespace[2.5pt]
+7 & $\Phi_{\mathrm{odd}}$ & Scale~4 ($k \ge 4$) & Second chiral phase restores palindromic $\mathcal{T}$ and $\mathcal{CPT}$ symmetry. \\
+\addlinespace[2.5pt]
+8 & $S$ & All occupied & Exact $O^+(4,1; \mathbb{Z}[\sqrt{2}])$ facet shift $(d, s) \mapsto (\mathrm{step}(d, s), s)$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Palindromic Beat}
+\label{sec:palindromic-beat}
+
+Composing the mirror-symmetric local block $L$ with the stream $S$ gives the palindromic eight-layer beat $U$ and its exact memoryless adjoint $U^\dagger$ (Figure~\ref{fig:beat-pipeline}):
+\begin{align}
+U &= S \circ \underbrace{\Phi_{\mathrm{odd}} \circ C_{1/2} \circ M_{\mathrm{meet}} \circ M_{\mathrm{pair}}(\zeta_{18}) \circ K \circ C_{1/2} \circ \Phi_{\mathrm{odd}}}_{L}, \label{eq:beat-def} \\
+U^\dagger &= \Phi_{\mathrm{odd}}^\dagger \circ C_{1/2}^\dagger \circ K \circ M_{\mathrm{pair}}(\overline{\zeta}_{18}) \circ M_{\mathrm{meet}}^\dagger \circ C_{1/2}^\dagger \circ \Phi_{\mathrm{odd}}^\dagger \circ S^{-1}. \label{eq:beat-adjoint}
+\end{align}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  >=Stealth,
+  scale=0.90,
+  transform shape,
+  font=\footnotesize,
+  gate/.style={draw=twZincInk, line width=0.6pt, rounded corners=2pt, fill=white, align=center, minimum height=1.14cm, inner sep=3.5pt},
+  midgate/.style={draw=twZincInk, line width=0.55pt, rounded corners=2pt, fill=white, align=center, minimum height=0.54cm, inner sep=3pt},
+  streamgate/.style={draw=twZincInk, line width=0.65pt, rounded corners=2pt, fill=white, align=center, minimum height=1.14cm, inner sep=3.5pt},
+  arr/.style={-{Stealth[length=4.2pt]}, line width=0.65pt, draw=twZincInk}
+]
+  \draw[densely dashed, line width=0.75pt, draw=twPink] (6.10,1.02) -- (6.10,1.38);
+  \draw[densely dashed, line width=0.75pt, draw=twPink] (6.10,-1.08) -- (6.10,-0.98);
+  \node[above, font=\scriptsize\bfseries, color=twPink] at (6.10,1.40) {$\mathcal{T}$-reversal mirror axis ($U^{-1} = \mathcal{T} U \mathcal{T}^{-1}$)};
+
+  \node[gate, minimum width=1.22cm] (p1) at (0.98,0) {$\Phi_{\mathrm{odd}}$\\[2pt]{\scriptsize\color{twZinc} Scale 4}};
+  \draw[line width=1.6pt, draw=twViolet] (p1.north west) -- (p1.north east);
+  \node[gate, minimum width=1.22cm] (d1) at (2.68,0) {$C_{1/2}$\\[2pt]{\scriptsize\color{twZinc} Scale 1}};
+  \draw[line width=1.6pt, draw=twViolet] (d1.north west) -- (d1.north east);
+
+  \draw[line width=0.75pt, draw=twBlue, fill=twBlueTint, rounded corners=2pt] (3.62,-0.98) rectangle (8.58,1.02);
+  \node[midgate, minimum width=0.86cm] (k) at (4.36,0.18) {$K$};
+  \draw[line width=1.4pt, draw=twBlue] (k.north west) -- (k.north east);
+  \node[midgate, minimum width=1.52cm] (mp) at (6.00,0.18) {$M_{\mathrm{pair}}(\zeta_{18})$};
+  \draw[line width=1.4pt, draw=twBlue] (mp.north west) -- (mp.north east);
+  \node[midgate, minimum width=1.12cm] (mm) at (7.68,0.18) {$M_{\mathrm{meet}}$};
+  \draw[line width=1.4pt, draw=twBlue] (mm.north west) -- (mm.north east);
+  \node[font=\scriptsize\bfseries, color=twBlue] at (6.10,-0.64) {Commuting center (Scale 2)};
+
+  \node[gate, minimum width=1.22cm] (d2) at (9.52,0) {$C_{1/2}$\\[2pt]{\scriptsize\color{twZinc} Scale 1}};
+  \draw[line width=1.6pt, draw=twViolet] (d2.north west) -- (d2.north east);
+  \node[gate, minimum width=1.22cm] (p2) at (11.16,0) {$\Phi_{\mathrm{odd}}$\\[2pt]{\scriptsize\color{twZinc} Scale 4}};
+  \draw[line width=1.6pt, draw=twViolet] (p2.north west) -- (p2.north east);
+  \node[streamgate, minimum width=1.22cm] (s) at (12.80,0) {$S$\\[2pt]{\scriptsize\color{twZinc} $O^+(4,1)$}};
+  \draw[line width=1.6pt, draw=twEmerald] (s.north west) -- (s.north east);
+
+  \draw[arr] (-0.12,0) -- (p1.west);
+  \draw[arr] (p1.east) -- (d1.west);
+  \draw[arr] (d1.east) -- (3.62,0);
+  \draw[arr] (8.58,0) -- (d2.west);
+  \draw[arr] (d2.east) -- (p2.west);
+  \draw[arr] (p2.east) -- (s.west);
+  \draw[arr] (s.east) -- (13.86,0);
+
+  \node[left, font=\scriptsize\bfseries, color=twZincInk] at (-0.16,0) {$|\psi(t)\rangle$};
+  \node[right, font=\scriptsize\bfseries, color=twZincInk] at (13.90,0) {$|\psi(t+1)\rangle$};
+
+  \node[below, font=\scriptsize, color=twZinc] at (0.98,-0.66) {Step 1};
+  \node[below, font=\scriptsize, color=twZinc] at (2.68,-0.66) {Step 2};
+  \node[below, font=\scriptsize, color=twBlue] at (6.10,-1.08) {Steps 3--5 (any order)};
+  \node[below, font=\scriptsize, color=twZinc] at (9.52,-0.66) {Step 6};
+  \node[below, font=\scriptsize, color=twZinc] at (11.16,-0.66) {Step 7};
+  \node[below, font=\scriptsize, color=twEmerald] at (12.80,-0.66) {Step 8};
+\end{tikzpicture}
+\caption{Palindromic eight-layer reversible beat $U$ (Equation~\eqref{eq:beat-def}) in execution order from left to right. Because $K$, $M_{\mathrm{pair}}(\zeta_{18})$, and $M_{\mathrm{meet}}$ form one shaded commuting center, mirroring $C_{1/2}$ and $\Phi_{\mathrm{odd}}$ symmetrically makes the local block palindromic, while the stream $S$ reverses cleanly through the involution $S R S = R$ (Equation~\eqref{eq:ch04-srs}) so flipping slot directions swaps forward and backward hops without history logs.}
+\label{fig:beat-pipeline}
+\end{figure}
+
+The three Scale-2 operators commute identically on the full Fock space, keeping the local block $L$ palindromic regardless of their internal order.
+
+\begin{theorem}[Scale-2 Commutation and All-Time Unitarity]
+\label{thm:beat-unitarity}
+On both the $2$-role and $9$-role infinite-honeycomb Fock spaces over $\Zring$, the beat $U$ satisfies four exact laws.
+\begin{enumerate}
+\item The three Scale-2 operators commute pairwise: $[K, M_{\mathrm{pair}}(\zeta_{18})] = [K, M_{\mathrm{meet}}] = [M_{\mathrm{pair}}(\zeta_{18}), M_{\mathrm{meet}}] = 0$.
+\item The neutral quiescent mesh state is stationary: $U |V_1\rangle = |V_1\rangle$ and $U^\dagger |V_1\rangle = |V_1\rangle$.
+\item Every iterate $U^t$ ($t \in \mathbb{N}$) preserves finite support and the $\Zring$-valued inner product, obeying $(U^\dagger)^t U^t = U^t (U^\dagger)^t = I$ with zero rounding error.
+\item Every iterate $U^t$ conserves total signed charge $Q$, total unsigned activity $N_{\mathrm{occ}}$, and all $18$ individual per-$(\mathrm{tone}, \mathrm{role})$ particle counts.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), $K$ acts solely on opposite-sign full lines while $M_{\mathrm{meet}}$ and $M_{\mathrm{pair}}(\zeta_{18})$ act solely on like-sign full lines, so $K$ commutes with both. On any dock triggering $M_{\mathrm{pair}}(\zeta_{18})$, every destination line carries the same identical-role pair and receives the identical scalar phase $\omega$ from $M_{\mathrm{meet}}$, so $[M_{\mathrm{pair}}(\zeta_{18}), M_{\mathrm{meet}}] = 0$. For~(2), all local layers fix empty docks and $S$ fixes the empty map. For~(3) and~(4), each local gate lifts from a site-commuting unitary family preserving local species multisets in Lean~4.35.0, and composing with the bijection $S$ closes by induction on $t$~\cite{pollard2026repo}.
+\end{proof}
+
+Four basic cases illustrate the beat immediately. A lone excitation ($k = 1$) skips $\Phi_{\mathrm{odd}}$ and Scale~2, collects $C_{1/2}^2 = C$ ($1/4$ keep, $3/4$ flip), and streams along its straight line. A sole identical pair ($k = 2$) collects $\zeta_6 \omega \zeta_6 = \omega^2$, scatters isotropically across all $12$ lines via $M_{\mathrm{pair}}(\zeta_{18})$, and streams to all $24$ neighbors. A distinct-role like-sign pair skips $M_{\mathrm{pair}}$, collects $\zeta_6^2 = \omega$, mixes roles by $M_{\mathrm{meet}}^{\mathrm{diff}}$, and stays collinear. An opposite-tone pair bounces by $K$ with net phase $-\omega$ while carrying roles across its line.
+
+\section{Discrete Symmetries}
+\label{sec:symmetries-chirality}
+
+Because $[\Phi_{\mathrm{odd}}, C_{1/2}] \neq 0$, mirroring both $\Phi_{\mathrm{odd}}$ and $C_{1/2}$ around the commuting Scale-2 center is required for time-reversal symmetry. Let $R$ reverse every slot $s \mapsto \bar{s}$ on every dock, let $\mathcal{K}_{\mathrm{conj}}$ conjugate amplitudes in $\Zring$, and define antiunitary motion reversal $\mathcal{T} = \mathcal{K}_{\mathrm{conj}} \circ S \circ R$ (obeying $S R S = R$ and $\mathcal{T}^2 = I$). Let $\mathcal{P}$ be mirror reflection through an improper hyperplane of $\WFfour^-$ conjugated across the honeycomb frames.
+
+\begin{theorem}[Exact Reversal and Discrete Symmetries]
+\label{thm:exact-symmetries}
+The palindromic beat $U$ obeys exact motion reversal, $\mathcal{CP}$ and $\mathcal{CPT}$ invariance, and full order-$576$ proper-rotation covariance:
+\begin{align}
+\mathcal{T} U \mathcal{T}^{-1} &= U^\dagger, &
+\mathcal{CP}\, U\, (\mathcal{CP})^{-1} &= U, \label{eq:global-symmetries-a} \\
+(\mathcal{CPT})\, U\, (\mathcal{CPT})^{-1} &= U^\dagger, &
+g U g^{-1} &= U \quad (\forall\, g \in \WFfour^+). \label{eq:global-symmetries-b}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Every local operator $L_a$ commutes with $R$ (since $R$ acts as $-I_4 \in \WFfour^+$ with $\det(-I_4) = +1$) and is complex symmetric ($L_a^\top = L_a$), so $\mathcal{K}_{\mathrm{conj}} R L_a R \mathcal{K}_{\mathrm{conj}} = L_a^\dagger$. By Theorem~\ref{thm:beat-unitarity}(1), conjugating the palindromic local block $L$ yields $L^\dagger$, and combining with $S R = R S^{-1}$ gives $\mathcal{T} U \mathcal{T}^{-1} = \mathcal{K}_{\mathrm{conj}} S R (S L) R S^{-1} \mathcal{K}_{\mathrm{conj}} = L^\dagger S^{-1} = U^\dagger$. Under $\mathcal{CP}$, $\eta(g, \varepsilon) = (-1)(-1) = +1$ fixes $\chi_{\mathrm{odd}}$ while all other layers are separately $\mathcal{C}$- and $\mathcal{P}$-even. Every proper rotation $g \in \WFfour^+$ preserves antipodal lines, $J_{12}$, and $\chi_{\mathrm{odd}}$, as formally certified in Lean~4.35.0~\cite{pollard2026repo}.
+\end{proof}
+
+Equation~\eqref{eq:global-symmetries-a} makes memoryless reversal concrete: running backward $t$ beats from $|\psi(t)\rangle$ applies $\mathcal{T}$ once, runs $U^t$ forward, and applies $\mathcal{T}$ again. Separately, every gate except $\Phi_{\mathrm{odd}}$ preserves $\mathcal{C}$ and $\mathcal{P}$ individually, while four-dimensional reflection geometry delays individual $\mathcal{C}$ and $\mathcal{P}$ breaking until four excitations occupy one dock.
+
+\intuitionbox{Why Handedness Starts at Four Arrows in Four Dimensions}{Start in ordinary three-dimensional space. Any two arrows anchored at the origin lie inside one flat sheet, so reflecting across that mirror plane leaves both arrows fixed and makes every two-arrow shape achiral. Left-versus-right handedness first appears when a third arrow pokes out of the plane. Step up to the four-dimensional $24$-cell dock, and any three arrows still fit inside a single three-dimensional mirror hyperplane that holds all three motionless. Only once a fourth arrow ($k^* = 4$) breaks out of every mirror hyperplane can a dock distinguish left from right.}
+
+\begin{theorem}[Sharp $k^* = 4$ Chirality Threshold]
+\label{thm:k4-chirality}
+Under $G = \WFfour \times \mathbb{Z}_2^{\mathcal{C}}$ (order $2{,}304$) on one $24$-cell dock, chirality turns on sharply at four excitations.
+\begin{enumerate}
+\item For every occupation $k \in \{1, 2, 3\}$ and every root triple $(a, b, c)$, an explicit improper reflection $g \in \WFfour^-$ ($\det g = -1$) fixes $a, b, c$ pointwise. Exhaustive orbit counts are $1$, $8$, and $29$ with $0$ chiral orbits, forcing $\chi_{\mathrm{odd}} \equiv 0$ on all $k \le 3$ docks.
+\item At $k^* = 4$, chiral $4$-tuples occur in both mixed-tone and all-like-tone sectors (for example all-$+1$ slots $[0, 1, 4, 16]$ and $[1, 3, 4, 10]$), giving $\chi_{\mathrm{odd}}(d) \neq 0$ and breaking $\mathcal{C}$ and $\mathcal{P}$ individually while conserving $\mathcal{CP}$ and $\WFfour^+$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Any three $D_4$ roots span at most a $3$-plane in $\mathbb{R}^4$, and an exhaustive Lean~4.35.0 check over all $24^3$ triples finds one of the $24$ root-hyperplane reflections of $F_4$ inside $\WFfour^-$ fixing each triple with chiral sign $\eta(g, +1) = -1$. At $k = 4$, asymmetric four-root sets have no stabilizing improper reflection, producing $\epsilon_{\mathrm{ch}}(q) = \pm 1$~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.92, transform shape, font=\footnotesize]
+  \begin{scope}[shift={(2.45,0.0)}]
+    \node[font=\footnotesize\bfseries, color=twZincInk] at (0,2.06) {(a) Ninth-root phase wheel in $\Zring$};
+    \draw[line width=0.45pt, draw=twZincRule] (-1.75,0) -- (1.75,0);
+    \draw[line width=0.45pt, draw=twZincRule] (0,-1.72) -- (0,1.72);
+    \draw[line width=0.75pt, draw=twZincInk] (0,0) circle (1.32cm);
+
+    \foreach \k in {0,1,...,17} {
+      \fill[twZinc!45] (\k*20:1.32cm) circle (1.0pt);
+    }
+
+    \draw[->, line width=0.95pt, draw=twPink] (0,0) -- (20:1.32cm);
+    \fill[twPink] (20:1.32cm) circle (2.1pt);
+    \node[right=3pt, font=\scriptsize\bfseries, color=twPink] at (20:1.35cm) {$\zeta_{18}$ ($20^\circ$, $M_{\mathrm{pair}}$)};
+
+    \draw[->, line width=0.95pt, draw=twBlue] (0,0) -- (40:1.32cm);
+    \fill[twBlue] (40:1.32cm) circle (2.1pt);
+    \node[above right=1pt, font=\scriptsize\bfseries, color=twBlue] at (40:1.36cm) {$\zeta_9$ ($40^\circ$, $\Sigma(648)$)};
+
+    \draw[->, line width=0.95pt, draw=twEmerald] (0,0) -- (60:1.32cm);
+    \fill[twEmerald] (60:1.32cm) circle (2.1pt);
+    \node[above=2pt, font=\scriptsize\bfseries, color=twEmerald] at (64:1.38cm) {$\zeta_6$ ($60^\circ$, $\Phi_{\mathrm{odd}}$)};
+
+    \draw[->, line width=0.95pt, draw=twViolet] (0,0) -- (120:1.32cm);
+    \fill[twViolet] (120:1.32cm) circle (2.1pt);
+    \node[above left=1pt, font=\scriptsize\bfseries, color=twViolet] at (120:1.36cm) {$\omega$ ($120^\circ$, $C_{1/2}, M_{\mathrm{meet}}$)};
+
+    \fill[twZincInk] (0:1.32cm) circle (1.8pt);
+    \node[below right=1pt, font=\scriptsize, color=twZinc] at (0:1.34cm) {$1$};
+    \fill[twZincInk] (180:1.32cm) circle (1.8pt);
+    \node[left=2pt, font=\scriptsize, color=twZinc] at (180:1.34cm) {$-1$};
+    \node[font=\scriptsize, color=twZinc] at (0,-1.94) {$2$ inert in $\mathbb{Z}[\zeta_9]$ $\Rightarrow$ no $|\alpha|^2 = 1/2$};
+  \end{scope}
+
+  \draw[line width=0.5pt, draw=twZincRule] (6.30,-2.05) -- (6.30,2.20);
+
+  \begin{scope}[shift={(6.80,0.0)}]
+    \node[anchor=west, font=\footnotesize\bfseries, color=twZincInk] at (0,2.06) {(b) Sharp $k^* = 4$ chirality onset on one dock};
+
+    \draw[twZincRule, fill=twZincTint, rounded corners=2pt, line width=0.5pt] (0.0,1.12) rectangle (6.60,1.68);
+    \node[anchor=west, font=\scriptsize\bfseries, color=twZincInk] at (0.18,1.40) {$k = 1$};
+    \node[anchor=west, font=\scriptsize, color=twZinc] at (1.22,1.40) {$1$ orbit ($0$ chiral)};
+    \node[anchor=east, font=\scriptsize, color=twEmerald] at (6.44,1.40) {$\chi_{\mathrm{odd}} \equiv 0$};
+
+    \draw[twZincRule, fill=twZincTint, rounded corners=2pt, line width=0.5pt] (0.0,0.40) rectangle (6.60,0.96);
+    \node[anchor=west, font=\scriptsize\bfseries, color=twZincInk] at (0.18,0.68) {$k = 2$};
+    \node[anchor=west, font=\scriptsize, color=twZinc] at (1.22,0.68) {$8$ orbits ($0$ chiral)};
+    \node[anchor=east, font=\scriptsize, color=twEmerald] at (6.44,0.68) {$\chi_{\mathrm{odd}} \equiv 0$};
+
+    \draw[twZincRule, fill=twZincTint, rounded corners=2pt, line width=0.5pt] (0.0,-0.32) rectangle (6.60,0.24);
+    \node[anchor=west, font=\scriptsize\bfseries, color=twZincInk] at (0.18,-0.04) {$k = 3$};
+    \node[anchor=west, font=\scriptsize, color=twZinc] at (1.22,-0.04) {$29$ orbits ($0$ chiral)};
+    \node[anchor=east, font=\scriptsize, color=twEmerald] at (6.44,-0.04) {$\chi_{\mathrm{odd}} \equiv 0$};
+
+    \draw[densely dashed, line width=0.8pt, draw=twPink] (0.0,-0.54) -- (6.60,-0.54);
+    \node[anchor=center, font=\scriptsize\bfseries, color=twPink, fill=white, inner sep=2pt] at (3.30,-0.54) {hyperplane reflection fails at $k^* = 4$};
+
+    \draw[twPink, fill=twPinkTint, rounded corners=2pt, line width=0.8pt] (0.0,-1.56) rectangle (6.60,-0.76);
+    \node[anchor=west, font=\scriptsize\bfseries, color=twPink] at (0.18,-1.02) {$k^* = 4$};
+    \node[anchor=west, font=\scriptsize\bfseries, color=twZincInk] at (1.22,-1.02) {First chiral quads ($\chi_{\mathrm{odd}} \neq 0$)};
+    \node[anchor=west, font=\scriptsize, color=twZinc] at (1.22,-1.34) {Breaks $\mathcal{C}$ and $\mathcal{P}$, keeps $\mathcal{CP}$, $\mathcal{T}$, $\WFfour^+$};
+
+    \node[anchor=west, font=\scriptsize, color=twZinc] at (0.0,-1.94) {Multi-$\chi_{\mathrm{odd}}$ interference creates local $\mathcal{C}$-asymmetry};
+  \end{scope}
+\end{tikzpicture}
+\caption{Cyclotomic generators and chirality threshold. Panel~(a) locates $\zeta_{18}, \zeta_9, \zeta_6, \omega$ inside $\Zring$, where inert prime $2$ forbids $|\alpha|^2 = 1/2$. Panel~(b) contrasts $k \le 3$ achirality against the sharp $k^* = 4$ onset where $\Phi_{\mathrm{odd}}$ breaks $\mathcal{C}$ and $\mathcal{P}$ while preserving $\mathcal{CP}$.}
+\label{fig:ring-and-chirality}
+\end{figure}
+
+Figure~\ref{fig:ring-and-chirality} summarizes the cyclotomic wheel alongside the $k^* = 4$ chirality threshold. One subtle interference requirement governs observable $\mathcal{C}$-asymmetry. If every branch in a local superposition shares the same value of $\chi_{\mathrm{odd}}$, the factor $\zeta_6^{\sigma(d)\chi_{\mathrm{odd}}(d)}$ pulls out as an unobservable global phase and yields zero charge-conjugation bias. Measurable local $\mathcal{C}$-asymmetry emerges strictly from coherent interference between branches with \emph{distinct} values of $\chi_{\mathrm{odd}}$ (for instance across the post-coin branches of a chiral four-slot cluster at $k = 4$), which produces a nonzero local $\mathcal{C}$-odd neighbor charge difference inside globally neutral $0_V$ states while keeping total $\mathcal{CP}$ exact. On the bipartite honeycomb $\Hcomb$, swapping the two orientation sublattices $\sigma(d) = \pm 1$ flips the exponent $\sigma(d)\chi_{\mathrm{odd}}(d)$ uniformly and maps each parity-broken sublattice onto its mirror-conjugate twin.
+
+Finally, the full $9$-role Fock register ($j \in \{0, \dots, 8\}$) goes far beyond bookkeeping convenience. While Proposition~\ref{prop:embed2to9} embeds the $2$-role kernel isometrically inside it, nine distinct roles allow up to nine same-tone excitations to travel along a single straight geodesic line with $M_{\mathrm{pair}}(\zeta_{18}) = I$, and on two three-spin decoherence-free qubits the adjacent $M_{\mathrm{meet}}$ exchange generators close the full $80$-dimensional Lie algebra $\mathfrak{su}(9)$ (analyzed in Part~V). Moreover, the four-dimensional bulk cannot be collapsed to its three-dimensional cusp projection: distinct bulk configurations sharing identical $3\mathrm{D}$ beam charge sums separate on the $D = 0$ husk within a single beat ($L_1 = 0.5000$), confirming that the full four-dimensional state space is dynamically active.
+
+With the localized ring $\Zring$, the ternary Fock spaces, and the palindromic eight-layer beat $U$ fixed without free parameters, Chapter~\ref{ch:integrable-excision} tracks how excitations propagate, scatter, bind, or escape across the negatively curved honeycomb.

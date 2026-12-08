@@ -1,0 +1,70 @@
+% =============================================================================
+% Part VI Opener: Lorentz Protection and Non-Amenable Thermodynamics
+% Target: 1 page
+% =============================================================================
+\clearpage
+\thispagestyle{plain}
+\part{Lorentz and Thermal Limits}
+\label{part:lorentz-thermo}
+
+\vspace{6pt}
+Part~V showed that the fixed four-dimensional hyperbolic honeycomb $\Hcomb$ and its localized cyclotomic ring $\Zring$ compile into reversible machines, universal ternary quantum gates, high-rate four-dimensional error-correcting memories, and post-quantum lattice primitives. Engineering utility, however, does not guarantee relativistic continuum physics. Once quantum loops probe the lattice spacing directly, separating time from space on a single global clock breaks four-dimensional symmetry and opens a radiative speed splitting twelve orders of magnitude above astrophysical limits. At the same time, the exponential shell growth that gives $\Hcomb$ congestion-free memory export leaves more than $94\%$ of every ball on its outer boundary at every radius, rewriting equilibrium statistical mechanics and the thermal stability of the three-dimensional horosphere husk $\Husk$.
+
+Chapter~\ref{ch:lorentz-crisis} quantifies the fixed-clock Lorentz crisis from both sides. It proves that four-dimensional Euclidean $\WFfour$ symmetry collapses all quadratic and quartic dispersion invariants to exact isotropy through order $O(a^4)$, audits that protection across two-loop lattice electrodynamics, nonperturbative Schwinger--Dyson equations, and Osterwalder--Schrader reflection positivity, and then maps the exact dynamical walls facing single quenched multi-frame trajectories across uncorrelated sprinkling, block-balanced permutations, palindromic composition, and quasi-periodic schedules. Chapter~\ref{ch:non-amenable-thermo} derives the uniform non-amenable boundary floor on $\Hcomb$, proves the splitting of ferromagnetic criticality into distinct wired and free Kubo--Martin--Schwinger phases, pinpoints the two-sided Goldilocks coupling window that preserves flat-space linear response on $\Husk$ without closed-box overheating, and closes with the finite-subgroup Peierls gauge-freezing bound that launches Part~VII's four-dimensional lattice gauge theory.
+
+\vspace{16pt}
+\begin{center}
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize,
+  card/.style={draw=twZincRule, line width=0.6pt, rounded corners=2pt, fill=white, align=left, text width=6.15cm, inner sep=7pt},
+  pill/.style={draw=twZincRule, line width=0.55pt, rounded corners=2pt, fill=white, align=center, text width=3.95cm, inner sep=5pt},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.75pt, draw=twZincInk}
+]
+  % Top row: Chapters 16 and 17
+  \node[card] (c16) at (0, 0) {%
+    {\bfseries\color{twViolet} Chapter~\ref{ch:lorentz-crisis}: Fixed-Clock Lorentz Crisis}\\[4pt]
+    Euclidean $\WFfour$ quartic collapse ($O(a^4)$)\\
+    Fixed-clock $O_h \times \mathbb{Z}_t$ radiative wall\\
+    Exact $4 \times 4$ multi-frame tensor bounds\\
+    Quenched BCH, Yoshida, and $\mathrm{PTM}_m$ limits
+  };
+  \draw[line width=1.8pt, draw=twViolet] (c16.north west) -- (c16.north east);
+
+  \node[card] (c17) at (8.05, 0) {%
+    {\bfseries\color{twBlue} Chapter~\ref{ch:non-amenable-thermo}: Hyperbolic Thermodynamics}\\[4pt]
+    Boundary floor $|\partial B_R|/|B_R| > 17/18$\\
+    Wired vs.\ free double KMS transition\\
+    $\Husk$ linear response and Goldilocks window\\
+    Finite-subgroup Peierls gauge freezing
+  };
+  \draw[line width=1.8pt, draw=twBlue] (c17.north west) -- (c17.north east);
+
+  \draw[arr] (c16.east) -- node[above=2pt, font=\scriptsize\bfseries, text=twZinc] {$\Hcomb$} (c17.west);
+
+  % Bottom row: Structural tensions leading into Part VII
+  \node[pill] (b1) at (-1.00, -3.15) {%
+    {\bfseries\color{twPink} Open Dynamical Wall}\\[2pt]
+    {\scriptsize Local frame balance without global clock}
+  };
+  \draw[line width=1.5pt, draw=twPink] (b1.north west) -- (b1.north east);
+
+  \node[pill] (b2) at (4.02, -3.15) {%
+    {\bfseries\color{twEmerald} Verified Husk Window}\\[2pt]
+    {\scriptsize $<1\%$ FDT error with $10^{12}\times$ bulk dilution}
+  };
+  \draw[line width=1.5pt, draw=twEmerald] (b2.north west) -- (b2.north east);
+
+  \node[pill] (b3) at (9.05, -3.15) {%
+    {\bfseries\color{twViolet} Bridge to Part VII}\\[2pt]
+    {\scriptsize Dense $D_4$ gauge fields and mass gaps}
+  };
+  \draw[line width=1.5pt, draw=twViolet] (b3.north west) -- (b3.north east);
+
+  \draw[arr, draw=twZinc] ($(c16.south)+(-1.00,-0.02)$) -- (b1.north);
+  \draw[arr, draw=twZinc] ($(c17.south)+(-1.25,-0.02)$) -- ($(c17.south)+(-1.25,-0.55)$) -| (b2.north);
+  \draw[arr, draw=twZinc] ($(c17.south)+(1.00,-0.02)$) -- (b3.north);
+  \draw[arr, densely dashed, draw=twZinc] (b2.east) -- (b3.west);
+\end{tikzpicture}
+\end{center}
+\clearpage

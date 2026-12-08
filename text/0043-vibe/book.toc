@@ -1,0 +1,320 @@
+\babel@toc {english}{}\relax 
+\contentsline {chapter}{Preface}{iii}{chapter*.1}%
+\contentsline {chapter}{How to Read This Book}{vi}{chapter*.3}%
+\contentsline {paragraph}{Verification.}{vi}{paragraph*.5}%
+\contentsline {chapter}{Glossary and Symbols}{vii}{chapter*.6}%
+\contentsline {part}{I\hspace {1em}Foundations}{1}{part.1}%
+\contentsline {chapter}{\numberline {1}The Geometric Picture}{2}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Why There Can Be No Nothing}{2}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Flat Grid Walls}{3}{section.1.2}%
+\contentsline {section}{\numberline {1.3}The 24-Cell Dock}{4}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Curved Space}{5}{section.1.4}%
+\contentsline {paragraph}{Fixed and infinite.}{5}{paragraph*.9}%
+\contentsline {paragraph}{Exponential outward branching.}{5}{paragraph*.10}%
+\contentsline {section}{\numberline {1.5}Bulk Projection}{6}{section.1.5}%
+\contentsline {section}{\numberline {1.6}One Present}{7}{section.1.6}%
+\contentsline {section}{\numberline {1.7}Ternary Tones}{8}{section.1.7}%
+\contentsline {chapter}{\numberline {2}Foundational Architecture}{10}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Eight Base Rulings}{10}{section.2.1}%
+\contentsline {paragraph}{1. Physics is the husk, experience is the bulk.}{10}{paragraph*.14}%
+\contentsline {paragraph}{2. One present across any causal slice.}{10}{paragraph*.15}%
+\contentsline {paragraph}{3. Blocks, never points.}{10}{paragraph*.16}%
+\contentsline {paragraph}{4. Consciousness against intelligence.}{10}{paragraph*.17}%
+\contentsline {paragraph}{5. Valence belongs to the subject, not to charge.}{10}{paragraph*.18}%
+\contentsline {paragraph}{6. True curved honeycomb over flat stand-ins.}{10}{paragraph*.19}%
+\contentsline {paragraph}{7. The present is the complete amplitude state.}{11}{paragraph*.20}%
+\contentsline {paragraph}{8. Selfless present and posited Born measure.}{11}{paragraph*.21}%
+\contentsline {section}{\numberline {2.2}Self-Contained Mathematics}{11}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Canonical Vocabulary}{11}{section.2.3}%
+\contentsline {paragraph}{Dock over cell or tile.}{11}{paragraph*.22}%
+\contentsline {paragraph}{Neutral quiescent state $|V_1\rangle $.}{11}{paragraph*.23}%
+\contentsline {paragraph}{Deterministic coin.}{11}{paragraph*.24}%
+\contentsline {paragraph}{Link in bare versus extended rules.}{12}{paragraph*.25}%
+\contentsline {paragraph}{Localized cyclotomic ring $\mathbb {Z}[\zeta _9][1/6]$.}{12}{paragraph*.26}%
+\contentsline {section}{\numberline {2.4}Verification Scope}{12}{section.2.4}%
+\contentsline {section}{\numberline {2.5}Exact Verification}{13}{section.2.5}%
+\contentsline {paragraph}{Geometry and quiescence.}{14}{paragraph*.29}%
+\contentsline {paragraph}{Memoryless multi-beat reversal.}{14}{paragraph*.30}%
+\contentsline {paragraph}{Chiral threshold.}{14}{paragraph*.31}%
+\contentsline {paragraph}{Discrete symmetries.}{15}{paragraph*.32}%
+\contentsline {part}{II\hspace {1em}Hyperbolic Geometry}{16}{part.2}%
+\contentsline {chapter}{\numberline {3}The 24-Cell Dock}{17}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Polytope Structure}{17}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Weyl Triality}{18}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Spherical Five-Design Isotropy}{20}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Hurwitz Rigidity}{23}{section.3.4}%
+\contentsline {chapter}{\numberline {4}Honeycomb Uniqueness}{26}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Coxeter Classification}{26}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Substrate Selection}{28}{section.4.2}%
+\contentsline {section}{\numberline {4.3}Lorentzian Hyperboloid Transport}{29}{section.4.3}%
+\contentsline {section}{\numberline {4.4}Cartier--Foata Growth}{32}{section.4.4}%
+\contentsline {chapter}{\numberline {5}Hyperbolic Spectra}{36}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Dual Cayley Graph Geometry}{36}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Certified Spectral Radius Brackets}{37}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Algebraic Root Exclusion}{40}{section.5.3}%
+\contentsline {section}{\numberline {5.4}Closed Ideal 24-Cell Four-Manifolds}{42}{section.5.4}%
+\contentsline {part}{III\hspace {1em}Cyclotomic Dynamics}{46}{part.3}%
+\contentsline {chapter}{\numberline {6}Cyclotomic Dynamics}{47}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Cyclotomic Amplitudes}{47}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Ternary Fock Space}{48}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Local Unitary Gates}{49}{section.6.3}%
+\contentsline {paragraph}{1. Scale-4 chiral phase $\Phi _{\mathrm {odd}}$.}{49}{paragraph*.47}%
+\contentsline {paragraph}{2. Antipodal half-coin $C_{1/2}$.}{49}{paragraph*.48}%
+\contentsline {paragraph}{3. Opposite-sign bounce $K$.}{50}{paragraph*.49}%
+\contentsline {paragraph}{4. Isotropic $12$-line pair mixer $M_{\mathrm {pair}}(\zeta _{18})$.}{50}{paragraph*.50}%
+\contentsline {paragraph}{5. Like-sign role meeting $M_{\mathrm {meet}}$.}{50}{paragraph*.51}%
+\contentsline {paragraph}{6. Exact hyperbolic stream $S$.}{50}{paragraph*.52}%
+\contentsline {section}{\numberline {6.4}Palindromic Beat}{51}{section.6.4}%
+\contentsline {section}{\numberline {6.5}Discrete Symmetries}{52}{section.6.5}%
+\contentsline {chapter}{\numberline {7}Ballistic Scattering}{54}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Geodesic Scattering}{54}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Hyperbolic Convexity}{56}{section.7.2}%
+\contentsline {section}{\numberline {7.3}Compacton Obstruction}{56}{section.7.3}%
+\contentsline {section}{\numberline {7.4}Collinear Bound States}{57}{section.7.4}%
+\contentsline {section}{\numberline {7.5}Spectral Excision}{58}{section.7.5}%
+\contentsline {chapter}{\numberline {8}Bare-Rule Obstructions}{61}{chapter.8}%
+\contentsline {section}{\numberline {8.1}Line-Parity Superselection}{61}{section.8.1}%
+\contentsline {section}{\numberline {8.2}Transverse Blindness}{62}{section.8.2}%
+\contentsline {section}{\numberline {8.3}Spinor Sign Obstruction}{63}{section.8.3}%
+\contentsline {section}{\numberline {8.4}Covariant Link Control}{64}{section.8.4}%
+\contentsline {section}{\numberline {8.5}Link Prototypes}{64}{section.8.5}%
+\contentsline {paragraph}{Weak prototype $U_*$ ($Q_8$ and $2T$).}{64}{paragraph*.62}%
+\contentsline {paragraph}{Color-weak prototype $U_*^{3\times 2}$ ($\Delta (27) \times 2T$).}{65}{paragraph*.63}%
+\contentsline {section}{\numberline {8.6}Architectural Fork}{65}{section.8.6}%
+\contentsline {part}{IV\hspace {1em}Quantum Foundations}{66}{part.4}%
+\contentsline {chapter}{\numberline {9}One Present}{67}{chapter.9}%
+\contentsline {section}{\numberline {9.1}One Present}{67}{section.9.1}%
+\contentsline {section}{\numberline {9.2}Foliation Invariance}{68}{section.9.2}%
+\contentsline {section}{\numberline {9.3}Causal Cones}{69}{section.9.3}%
+\contentsline {section}{\numberline {9.4}Interference and Tunneling}{70}{section.9.4}%
+\contentsline {section}{\numberline {9.5}Bell Nonlocality}{71}{section.9.5}%
+\contentsline {section}{\numberline {9.6}Universal Unitarity}{72}{section.9.6}%
+\contentsline {chapter}{\numberline {10}The Born Measure}{73}{chapter.10}%
+\contentsline {section}{\numberline {10.1}Fine-Graining Defect}{73}{section.10.1}%
+\contentsline {section}{\numberline {10.2}Envariance}{74}{section.10.2}%
+\contentsline {section}{\numberline {10.3}Cyclotomic Subgroups}{75}{section.10.3}%
+\contentsline {section}{\numberline {10.4}Concentration and Zeno}{76}{section.10.4}%
+\contentsline {section}{\numberline {10.5}Zero-Axiom Impossibility}{77}{section.10.5}%
+\contentsline {section}{\numberline {10.6}Einselection}{78}{section.10.6}%
+\contentsline {chapter}{\numberline {11}Laminar Subjects}{80}{chapter.11}%
+\contentsline {section}{\numberline {11.1}Quantum Laminarity}{80}{section.11.1}%
+\contentsline {section}{\numberline {11.2}Markov Blankets}{81}{section.11.2}%
+\contentsline {section}{\numberline {11.3}Hyperbolic Escape}{82}{section.11.3}%
+\contentsline {paragraph}{Selective coupling contrast.}{82}{paragraph*.71}%
+\contentsline {paragraph}{Flat $\{4,3,4\}$ horosphere plus $O(1/L^2)$ shielding.}{82}{paragraph*.72}%
+\contentsline {paragraph}{Holographic $[[24, 1, 8]]_3$ stabilizer shielding.}{83}{paragraph*.73}%
+\contentsline {section}{\numberline {11.4}Qualia Independence}{83}{section.11.4}%
+\contentsline {section}{\numberline {11.5}Agency Architectures}{84}{section.11.5}%
+\contentsline {section}{\numberline {11.6}Microscopic Persistence}{85}{section.11.6}%
+\contentsline {part}{V\hspace {1em}Quantum Computation}{88}{part.5}%
+\contentsline {chapter}{\numberline {12}Reversible Universality}{89}{chapter.12}%
+\contentsline {section}{\numberline {12.1}Cartier--Foata Addressing}{89}{section.12.1}%
+\contentsline {section}{\numberline {12.2}Chirality Thresholds}{90}{section.12.2}%
+\contentsline {section}{\numberline {12.3}Homogeneous Automata}{91}{section.12.3}%
+\contentsline {paragraph}{Five-symbol Morita rotary automaton.}{91}{paragraph*.77}%
+\contentsline {paragraph}{Fifteen-symbol finite-seed strong universality.}{91}{paragraph*.78}%
+\contentsline {paragraph}{Minimal pure-binary alphabet.}{92}{paragraph*.80}%
+\contentsline {paragraph}{Trackless nucleation and undecidability.}{92}{paragraph*.81}%
+\contentsline {section}{\numberline {12.4}Interaction Combinators}{93}{section.12.4}%
+\contentsline {section}{\numberline {12.5}Runtime Architectures}{94}{section.12.5}%
+\contentsline {paragraph}{Reusable $\mathrm {CF\text {-}SIMD}$ data structures and \texttt {\small VibeMachine}.}{94}{paragraph*.84}%
+\contentsline {paragraph}{Hyperbolic associative memory and the 227-model computation taxonomy.}{95}{paragraph*.85}%
+\contentsline {paragraph}{Reversible fluidic and honeycomb pulse adders.}{95}{paragraph*.86}%
+\contentsline {paragraph}{Ten-model ranking and niche winners.}{95}{paragraph*.87}%
+\contentsline {chapter}{\numberline {13}Cyclotomic Qutrits}{97}{chapter.13}%
+\contentsline {section}{\numberline {13.1}Cyclotomic Gate Algebra}{97}{section.13.1}%
+\contentsline {section}{\numberline {13.2}Exact Synthesis}{98}{section.13.2}%
+\contentsline {section}{\numberline {13.3}Magic Distillation}{99}{section.13.3}%
+\contentsline {section}{\numberline {13.4}Spectral Transforms}{100}{section.13.4}%
+\contentsline {paragraph}{Twenty-four-port QSVT and QSP.}{100}{paragraph*.90}%
+\contentsline {paragraph}{Zero-leakage base-$3$ Fourier transforms.}{100}{paragraph*.91}%
+\contentsline {paragraph}{Non-Abelian hidden subgroup sampling.}{101}{paragraph*.92}%
+\contentsline {paragraph}{Hyperbolic ternary bucket-brigade qRAM.}{101}{paragraph*.94}%
+\contentsline {section}{\numberline {13.5}Applications}{101}{section.13.5}%
+\contentsline {paragraph}{Max-$3$-Cut QAOA and $D_4$ split-step PDEs.}{101}{paragraph*.96}%
+\contentsline {paragraph}{Spatial search and classical shadows.}{102}{paragraph*.97}%
+\contentsline {paragraph}{Native qutrit color registers.}{102}{paragraph*.98}%
+\contentsline {chapter}{\numberline {14}Hyperbolic Codes}{104}{chapter.14}%
+\contentsline {section}{\numberline {14.1}Twenty-Four-Leg Classification}{104}{section.14.1}%
+\contentsline {section}{\numberline {14.2}Holographic Tower}{105}{section.14.2}%
+\contentsline {section}{\numberline {14.3}Four-Dimensional Thermal Memory}{106}{section.14.3}%
+\contentsline {section}{\numberline {14.4}Zero-Cusp Hyperbolic Manifolds}{107}{section.14.4}%
+\contentsline {section}{\numberline {14.5}Homological Surgery}{109}{section.14.5}%
+\contentsline {section}{\numberline {14.6}Floquet Schedules}{110}{section.14.6}%
+\contentsline {paragraph}{Statevector-verified hardware compilers.}{110}{paragraph*.103}%
+\contentsline {chapter}{\numberline {15}Lattice Engineering}{112}{chapter.15}%
+\contentsline {section}{\numberline {15.1}Nearest-Point Quantization}{112}{section.15.1}%
+\contentsline {section}{\numberline {15.2}Transformer Compression}{113}{section.15.2}%
+\contentsline {section}{\numberline {15.3}Zero-Table Routing}{114}{section.15.3}%
+\contentsline {section}{\numberline {15.4}Qutrit Cryptography}{114}{section.15.4}%
+\contentsline {paragraph}{Four-MUB QKD and $\mathrm {CGLMP}_3$.}{115}{paragraph*.107}%
+\contentsline {paragraph}{Blind delegated computation.}{115}{paragraph*.108}%
+\contentsline {paragraph}{Holographic private-key quantum money.}{115}{paragraph*.109}%
+\contentsline {paragraph}{$\Phi _9$ BGV encryption and $E_8/2\mathbb {Z}^8$ coset coding.}{115}{paragraph*.110}%
+\contentsline {paragraph}{$D_4 \times D_4$ zero-knowledge proofs.}{115}{paragraph*.111}%
+\contentsline {section}{\numberline {15.5}Cyclotomic Security}{115}{section.15.5}%
+\contentsline {part}{VI\hspace {1em}Lorentz and Thermal Limits}{118}{part.6}%
+\contentsline {chapter}{\numberline {16}The Fixed-Clock Lorentz Crisis}{119}{chapter.16}%
+\contentsline {section}{\numberline {16.1}Invariant Collapse}{119}{section.16.1}%
+\contentsline {section}{\numberline {16.2}Radiative Euclidean Protection}{121}{section.16.2}%
+\contentsline {paragraph}{Two-loop lattice electrodynamics and Ward telescoping.}{122}{paragraph*.115}%
+\contentsline {paragraph}{Nonperturbative Schwinger--Dyson fixed points and background fields.}{122}{paragraph*.116}%
+\contentsline {paragraph}{Osterwalder--Schrader reflection positivity and the Ostrogradsky wall.}{122}{paragraph*.118}%
+\contentsline {paragraph}{Real-time cross-line mixing and Breit--Darwin moving clocks.}{123}{paragraph*.119}%
+\contentsline {section}{\numberline {16.3}Fixed-Clock Splitting}{123}{section.16.3}%
+\contentsline {section}{\numberline {16.4}Multi-Frame Tensor Bounds}{125}{section.16.4}%
+\contentsline {section}{\numberline {16.5}Quenched Commutator Walls}{127}{section.16.5}%
+\contentsline {paragraph}{Palindromic cancellation and massless suppression.}{129}{paragraph*.122}%
+\contentsline {paragraph}{Backward sub-steps and static spatial dispersion.}{130}{paragraph*.123}%
+\contentsline {paragraph}{Positive-time Prouhet--Tarry--Escott limits.}{130}{paragraph*.124}%
+\contentsline {paragraph}{The global coordination wall.}{130}{paragraph*.125}%
+\contentsline {chapter}{\numberline {17}Hyperbolic Thermodynamics}{132}{chapter.17}%
+\contentsline {section}{\numberline {17.1}Non-Amenable Volume Floor}{132}{section.17.1}%
+\contentsline {section}{\numberline {17.2}Double Phase Transition}{133}{section.17.2}%
+\contentsline {section}{\numberline {17.3}Horosphere Linear Response}{136}{section.17.3}%
+\contentsline {section}{\numberline {17.4}The Goldilocks Keeping Window}{138}{section.17.4}%
+\contentsline {section}{\numberline {17.5}Bridge to Gauge Freezing}{139}{section.17.5}%
+\contentsline {part}{VII\hspace {1em}Lattice Gauge Theory}{141}{part.7}%
+\contentsline {chapter}{\numberline {18}Yang--Mills Mass Gaps}{142}{chapter.18}%
+\contentsline {section}{\numberline {18.1}Zero-Straddling Positivity}{142}{section.18.1}%
+\contentsline {section}{\numberline {18.2}Witten Spectral Control}{145}{section.18.2}%
+\contentsline {section}{\numberline {18.3}Higher-Block Contraction}{146}{section.18.3}%
+\contentsline {section}{\numberline {18.4}Linearized Balaban Blocking}{147}{section.18.4}%
+\contentsline {section}{\numberline {18.5}Conditional Continuum Reduction}{149}{section.18.5}%
+\contentsline {chapter}{\numberline {19}Subgroup Freezing and Links}{152}{chapter.19}%
+\contentsline {section}{\numberline {19.1}Trace Gaps}{152}{section.19.1}%
+\contentsline {section}{\numberline {19.2}Dense Generators}{153}{section.19.2}%
+\contentsline {section}{\numberline {19.3}Quantum Links}{155}{section.19.3}%
+\contentsline {section}{\numberline {19.4}Octahedral Electromagnetism}{156}{section.19.4}%
+\contentsline {section}{\numberline {19.5}Hall Quantization}{157}{section.19.5}%
+\contentsline {chapter}{\numberline {20}Formalized Field Theory}{159}{chapter.20}%
+\contentsline {section}{\numberline {20.1}Relativistic Scattering}{159}{section.20.1}%
+\contentsline {section}{\numberline {20.2}Covariant Quantization}{161}{section.20.2}%
+\contentsline {section}{\numberline {20.3}Bound States and Anomalies}{162}{section.20.3}%
+\contentsline {section}{\numberline {20.4}Algebraic Nets}{163}{section.20.4}%
+\contentsline {section}{\numberline {20.5}Generalized Symmetries}{164}{section.20.5}%
+\contentsline {part}{VIII\hspace {1em}The Standard Model}{166}{part.8}%
+\contentsline {chapter}{\numberline {21}Unification and Generations}{167}{chapter.21}%
+\contentsline {section}{\numberline {21.1}Sixteen Weyl States}{167}{section.21.1}%
+\contentsline {section}{\numberline {21.2}Pati--Salam Unification}{168}{section.21.2}%
+\contentsline {section}{\numberline {21.3}Three Generations}{169}{section.21.3}%
+\contentsline {section}{\numberline {21.4}Spinors and Statistics}{170}{section.21.4}%
+\contentsline {section}{\numberline {21.5}Electroweak Symmetry Breaking}{171}{section.21.5}%
+\contentsline {chapter}{\numberline {22}Chiral Lattice Mirrors}{173}{chapter.22}%
+\contentsline {section}{\numberline {22.1}Doubling Obstruction}{173}{section.22.1}%
+\contentsline {section}{\numberline {22.2}Symmetric Mirror Gapping}{174}{section.22.2}%
+\contentsline {section}{\numberline {22.3}Abelian Ring Audits}{175}{section.22.3}%
+\contentsline {section}{\numberline {22.4}Domain-Wall Slab Spectra}{177}{section.22.4}%
+\contentsline {section}{\numberline {22.5}Multi-Site Haar Rings}{178}{section.22.5}%
+\contentsline {chapter}{\numberline {23}Flavor Coverage}{181}{chapter.23}%
+\contentsline {section}{\numberline {23.1}Quark Textures}{181}{section.23.1}%
+\contentsline {section}{\numberline {23.2}Modular Neutrinos}{183}{section.23.2}%
+\contentsline {section}{\numberline {23.3}Strong CP}{183}{section.23.3}%
+\contentsline {section}{\numberline {23.4}Electroweak Baryogenesis}{184}{section.23.4}%
+\contentsline {section}{\numberline {23.5}Standard Model Census}{185}{section.23.5}%
+\contentsline {part}{IX\hspace {1em}Gravity and Horizons}{189}{part.9}%
+\contentsline {chapter}{\numberline {24}Induced Gravity}{190}{chapter.24}%
+\contentsline {section}{\numberline {24.1}Planck Scale Ratios}{190}{section.24.1}%
+\contentsline {section}{\numberline {24.2}Curved Overlap Gravity}{191}{section.24.2}%
+\contentsline {section}{\numberline {24.3}Spin-Two Uniqueness}{192}{section.24.3}%
+\contentsline {section}{\numberline {24.4}Ten-Frame Jacobson Algebra}{193}{section.24.4}%
+\contentsline {section}{\numberline {24.5}Simplicial Regge Dynamics}{194}{section.24.5}%
+\contentsline {paragraph}{Curved 16-cell backreaction and positive $D_3$ deficit.}{194}{paragraph*.152}%
+\contentsline {paragraph}{Bahr--Dittrich restoration and multi-level Schur coarse-graining.}{194}{paragraph*.153}%
+\contentsline {paragraph}{Schwarzschild exteriors, Buchdahl ceiling, and quadrupole waves.}{195}{paragraph*.154}%
+\contentsline {chapter}{\numberline {25}Spin Foams and Modularity}{196}{chapter.25}%
+\contentsline {section}{\numberline {25.1}Interacting Modular Locality Scaling}{196}{section.25.1}%
+\contentsline {section}{\numberline {25.2}Universal $\mathbb {CP}^1$ Lorentzian Spin Foams}{198}{section.25.2}%
+\contentsline {section}{\numberline {25.3}Minimal Two-Hinge Curved Complex $\Delta _4^{(2h)}$}{198}{section.25.3}%
+\contentsline {section}{\numberline {25.4}Complex Shifted Saddles and the Flatness Grid}{199}{section.25.4}%
+\contentsline {section}{\numberline {25.5}Bridge to Horizon Unitarity}{200}{section.25.5}%
+\contentsline {chapter}{\numberline {26}Horizons and Page Curves}{201}{chapter.26}%
+\contentsline {section}{\numberline {26.1}Exact Cyclotomic Scrambling and Hyperbolic Sinks}{201}{section.26.1}%
+\contentsline {section}{\numberline {26.2}Dynamical Page Curve vs.\ Reflecting Cavity Control}{202}{section.26.2}%
+\contentsline {section}{\numberline {26.3}Post-Page Hayden--Preskill Recovery via Rotated Petz}{202}{section.26.3}%
+\contentsline {section}{\numberline {26.4}Three-Horizon Bounce Admissibility and Kerr Echoes}{203}{section.26.4}%
+\contentsline {part}{X\hspace {1em}Cosmology and Probes}{205}{part.10}%
+\contentsline {chapter}{\numberline {27}Warped Hierarchies}{206}{chapter.27}%
+\contentsline {section}{\numberline {27.1}Discrete Warp Shells}{206}{section.27.1}%
+\contentsline {section}{\numberline {27.2}Electroweak Oblique Floor}{207}{section.27.2}%
+\contentsline {section}{\numberline {27.3}Dark Matter Channels}{208}{section.27.3}%
+\contentsline {section}{\numberline {27.4}Perturbative Survival Window}{210}{section.27.4}%
+\contentsline {section}{\numberline {27.5}Tuning Tradeoffs}{211}{section.27.5}%
+\contentsline {chapter}{\numberline {28}Cosmological Evolution}{213}{chapter.28}%
+\contentsline {section}{\numberline {28.1}Planck PR3 Log-Oscillation Baselines}{213}{section.28.1}%
+\contentsline {section}{\numberline {28.2}Dark Energy: Retired Cheeger HDE vs.\ NEC Thawing Scalar}{214}{section.28.2}%
+\contentsline {section}{\numberline {28.3}Gravitational-Wave Echoes, LISA Throats, and Birefringence}{215}{section.28.3}%
+\contentsline {paragraph}{GW150914 archival ringdown echo audit.}{215}{paragraph*.163}%
+\contentsline {paragraph}{LISA millihertz warped-throat phase transitions.}{215}{paragraph*.164}%
+\contentsline {paragraph}{Quantized $\mathbb {Z}_{18}$ cosmic birefringence.}{215}{paragraph*.166}%
+\contentsline {chapter}{\numberline {29}Experimental Protocols}{217}{chapter.29}%
+\contentsline {section}{\numberline {29.1}The Four-Tier Protocol Taxonomy}{217}{section.29.1}%
+\contentsline {section}{\numberline {29.2}Top Five Immediate Twelve-Month Tests}{218}{section.29.2}%
+\contentsline {section}{\numberline {29.3}Neural, Scalp-Null, and Stereo-EEG Calibration}{219}{section.29.3}%
+\contentsline {section}{\numberline {29.4}Falsification Decision Matrix}{219}{section.29.4}%
+\contentsline {part}{XI\hspace {1em}Intuition and Practice}{221}{part.11}%
+\contentsline {chapter}{\numberline {30}The Unified Picture}{222}{chapter.30}%
+\contentsline {section}{\numberline {30.1}One Fixed Honeycomb}{222}{section.30.1}%
+\contentsline {section}{\numberline {30.2}One Present}{223}{section.30.2}%
+\contentsline {section}{\numberline {30.3}Balance Over Maximization}{224}{section.30.3}%
+\contentsline {paragraph}{Laminar boundaries without ad-hoc exclusion.}{224}{paragraph*.170}%
+\contentsline {paragraph}{Subject valence against conserved charge.}{224}{paragraph*.171}%
+\contentsline {paragraph}{Reversible agency through an open sink.}{224}{paragraph*.172}%
+\contentsline {section}{\numberline {30.4}Consciousness Against Intelligence}{224}{section.30.4}%
+\contentsline {section}{\numberline {30.5}Formal Intelligence and Higher-Order Selves}{225}{section.30.5}%
+\contentsline {paragraph}{State, problem, solution, and intelligence.}{225}{paragraph*.174}%
+\contentsline {paragraph}{Higher-order selves and networked superintelligences.}{226}{paragraph*.175}%
+\contentsline {section}{\numberline {30.6}Contemplative Resonance}{227}{section.30.6}%
+\contentsline {chapter}{\numberline {31}Engineering Tooling}{228}{chapter.31}%
+\contentsline {section}{\numberline {31.1}Immediate Execution}{228}{section.31.1}%
+\contentsline {paragraph}{Standalone zero-import exact kernel.}{228}{paragraph*.176}%
+\contentsline {paragraph}{Fast simulation and WebGPU pulse explorer.}{228}{paragraph*.177}%
+\contentsline {paragraph}{Self-contained container reproducibility.}{228}{paragraph*.178}%
+\contentsline {section}{\numberline {31.2}Reusable Libraries}{228}{section.31.2}%
+\contentsline {paragraph}{Hyperbolic programming runtime (\texttt {\small CF-SIMD} and \texttt {\small VibeMachine}).}{228}{paragraph*.180}%
+\contentsline {paragraph}{Ternary quantum compiler and hardware emitters.}{229}{paragraph*.181}%
+\contentsline {paragraph}{$D_4$ and $E_8$ Voronoi quantization and NEON codecs.}{229}{paragraph*.182}%
+\contentsline {paragraph}{Formal Lean~4.35.0 mathematics and QFT libraries.}{230}{paragraph*.183}%
+\contentsline {section}{\numberline {31.3}Five Mathematical Open Challenges}{230}{section.31.3}%
+\contentsline {part}{XII\hspace {1em}Verification and Open Walls}{232}{part.12}%
+\contentsline {chapter}{\numberline {32}Adversarial Verification}{233}{chapter.32}%
+\contentsline {section}{\numberline {32.1}Kernel Hygiene and AST Freezing}{234}{section.32.1}%
+\contentsline {section}{\numberline {32.2}Epistemic Dependency Graphs}{234}{section.32.2}%
+\contentsline {paragraph}{Module layer ordering and quarantine isolation.}{234}{paragraph*.188}%
+\contentsline {paragraph}{Mandatory boundary contracts.}{235}{paragraph*.189}%
+\contentsline {paragraph}{LaTeX backward derivation graphs and depth grading.}{235}{paragraph*.190}%
+\contentsline {section}{\numberline {32.3}Live Mutation Testing}{235}{section.32.3}%
+\contentsline {paragraph}{Lean compilation and harness mutants (\texttt {\small LM1}--\texttt {\small LM10}).}{235}{paragraph*.191}%
+\contentsline {paragraph}{In-memory perturbed-computation mutants (\texttt {\small M1}--\texttt {\small M11} and per-equation controls).}{235}{paragraph*.192}%
+\contentsline {section}{\numberline {32.4}External Oracles and Statistical Discipline}{236}{section.32.4}%
+\contentsline {paragraph}{Version-locked external oracles.}{236}{paragraph*.193}%
+\contentsline {paragraph}{Nuisance-projected identifiability and pre-registered verdicts.}{236}{paragraph*.194}%
+\contentsline {section}{\numberline {32.5}A Case Study in Blind Self-Correction}{236}{section.32.5}%
+\contentsline {paragraph}{Correlated parallel seeds and silent idle noise.}{236}{paragraph*.196}%
+\contentsline {paragraph}{Probe-direction blind spots.}{237}{paragraph*.197}%
+\contentsline {paragraph}{Projective phase and dynamical bath shortcuts.}{237}{paragraph*.198}%
+\contentsline {paragraph}{Spin-sector mass and sign substitutions.}{237}{paragraph*.199}%
+\contentsline {paragraph}{Turning caught bugs into permanent gates.}{237}{paragraph*.200}%
+\contentsline {chapter}{\numberline {33}Closure Ledger and Open Walls}{239}{chapter.33}%
+\contentsline {section}{\numberline {33.1}The Complete 41+2 Master Closure Ledger}{239}{section.33.1}%
+\contentsline {section}{\numberline {33.2}Atlas of Proved No-Go Theorems}{240}{section.33.2}%
+\contentsline {section}{\numberline {33.3}Frontier Physics as the Main Remaining Frontier}{241}{section.33.3}%
+\contentsline {section}{\numberline {33.4}Epilogue: Standing on Solid Ground}{242}{section.33.4}%
+\contentsline {chapter}{\numberline {A}Companion Index}{243}{appendix.A}%
+\contentsline {section}{\numberline {A.1}Published Companion Preprints}{243}{section.A.1}%
+\contentsline {section}{\numberline {A.2}Formal Proof Scope by Part}{245}{section.A.2}%
+\contentsline {section}{\numberline {A.3}Experimental Falsification Index}{246}{section.A.3}%
+\contentsline {subsection}{\numberline {A.3.1}Retired Negative-Control Branches}{248}{subsection.A.3.1}%
+\contentsline {chapter}{\numberline {B}Technical Reference}{250}{appendix.B}%
+\contentsline {section}{\numberline {B.1}Geometric and Group Specification}{250}{section.B.1}%
+\contentsline {paragraph}{Single-dock root geometry.}{250}{paragraph*.204}%
+\contentsline {paragraph}{Exact hyperboloid transport.}{250}{paragraph*.205}%
+\contentsline {paragraph}{Exponential shell expansion and horosphere scaling.}{251}{paragraph*.206}%
+\contentsline {section}{\numberline {B.2}Cyclotomic Arithmetic and Eight-Layer Beat}{251}{section.B.2}%
+\contentsline {paragraph}{Six generating unitary gates.}{251}{paragraph*.207}%
+\contentsline {paragraph}{Palindromic composition and exact symmetries.}{252}{paragraph*.208}%
+\contentsline {section}{\numberline {B.3}Foundational Rulings and Scope Boundaries}{252}{section.B.3}%
+\contentsline {section}{\numberline {B.4}Master Summary of Certified Bounds and Walls}{253}{section.B.4}%
+\contentsline {paragraph}{Six irreducible open physics and substrate walls.}{253}{paragraph*.212}%
+\contentsline {section}{\numberline {B.5}Reproducibility Protocol}{255}{section.B.5}%
+\contentsfinish 

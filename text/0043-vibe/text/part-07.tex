@@ -1,0 +1,84 @@
+% =============================================================================
+% Part VII Opener: Lattice Gauge Theory and Formalized Field Theory
+% Target: 1 page
+% =============================================================================
+\clearpage
+\thispagestyle{plain}
+\part{Lattice Gauge Theory}
+\label{part:gauge-qft}
+
+\vspace{6pt}
+Part~VI exposed two structural facts about discrete dynamics on the hyperbolic honeycomb $\Hcomb$ and its local four-dimensional $D_4$ root geometry. Exact four-dimensional $\WFfour$ symmetry cancels leading quadratic and quartic rotational artifacts down to $O(a^4)$, yet a non-amenable bulk forces boundary-dominated equilibrium and finite gauge subgroups freeze sharply once triangular plaquette actions exceed their minimal trace gap. Turning those static symmetry bounds into constructive four-dimensional gauge theory requires three independent advances: a positive-definite physical state space at every coupling, rigorous control of non-Abelian correlation decay without floating-point shortcuts, and an auditable algebraic backbone for continuum field-theory identities.
+
+Chapter~\ref{ch:ym-mass-gap} establishes finite-volume $N$-point Osterwalder--Schrader reflection positivity on $D_4$ across all real couplings, certifies pure outward-rounded interval strong-coupling mass gaps for $SU(2)$ and $SU(3)$ through coupled higher-block stars, verifies zero-background two-step linearized Balaban blocking on $D_4$, and isolates the exact conditional hypotheses separating lattice bounds from the open continuum mass-gap problem. Chapter~\ref{ch:subgroup-em} explains why finite gauge subgroups freeze on triangular plaquettes while dense Ramanujan generators stay unfrozen, maps sign-problem obstructions in quantum-link models, and completes discrete electromagnetism from octahedral Gauss laws to quantized Hall plateaus. Chapter~\ref{ch:formalized-qft} then machine-checks five central algebraic pillars of relativistic quantum field theory in Lean~4, drawing a sharp line between certified finite-dimensional identities and open infinite-volume reconstruction.
+
+\vspace{16pt}
+\begin{center}
+\begin{tikzpicture}[
+  >=Stealth,
+  font=\footnotesize,
+  card/.style={draw=twZincRule, line width=0.6pt, rounded corners=2pt, fill=white, align=left, text width=4.35cm, inner sep=6pt, minimum height=2.60cm},
+  pill/.style={draw=twZincRule, line width=0.55pt, rounded corners=2pt, fill=white, align=center, text width=4.35cm, inner sep=5pt, minimum height=1.08cm},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.75pt, draw=twZincInk}
+]
+  % Top row: Chapters 18, 19, 20
+  \node[card] (c18) at (0.00, 0) {%
+    {\bfseries\color{twViolet} Chapter~\ref{ch:ym-mass-gap}}\\[1pt]
+    {\scriptsize\bfseries Yang--Mills Mass Gaps}\\[4pt]
+    Zero-straddling $D_4$ OS RP\\
+    Pure-interval $SU(2)/SU(3)$\\
+    Linearized Balaban blocking\\
+    Conditional continuum limit
+  };
+  \draw[line width=1.8pt, draw=twViolet, shorten <=1pt, shorten >=1pt] (c18.north west) -- (c18.north east);
+
+  \node[card] (c19) at (5.30, 0) {%
+    {\bfseries\color{twBlue} Chapter~\ref{ch:subgroup-em}}\\[1pt]
+    {\scriptsize\bfseries Subgroups and Maxwell}\\[4pt]
+    Finite-group Peierls freezing\\
+    Dense Ramanujan generators\\
+    Quantum-link sign barriers\\
+    Discrete Maxwell and Hall
+  };
+  \draw[line width=1.8pt, draw=twBlue, shorten <=1pt, shorten >=1pt] (c19.north west) -- (c19.north east);
+
+  \node[card] (c20) at (10.60, 0) {%
+    {\bfseries\color{twEmerald} Chapter~\ref{ch:formalized-qft}}\\[1pt]
+    {\scriptsize\bfseries Formalized Field Theory}\\[4pt]
+    Scattering and Adams bounds\\
+    Off-shell non-Abelian BRST\\
+    RG flows and trace anomaly\\
+    Nets, KMS, and double copy
+  };
+  \draw[line width=1.8pt, draw=twEmerald, shorten <=1pt, shorten >=1pt] (c20.north west) -- (c20.north east);
+
+  \draw[arr] (c18.east) -- (c19.west);
+  \draw[arr] (c19.east) -- (c20.west);
+
+  % Bottom row: Epistemic status and bridge to Part VIII
+  \node[pill] (b1) at (0.00, -2.95) {%
+    {\bfseries\color{twEmerald} Certified Lattice Bounds}\\[2pt]
+    {\scriptsize OS RP, interval $m_D > 0$, Lean QFT}
+  };
+  \draw[line width=1.5pt, draw=twEmerald, shorten <=1pt, shorten >=1pt] (b1.north west) -- (b1.north east);
+
+  \node[pill] (b2) at (5.30, -2.95) {%
+    {\bfseries\color{twPink} Open Continuum Wall}\\[2pt]
+    {\scriptsize Intermediate crossover and $a \to 0^+$}
+  };
+  \draw[line width=1.5pt, draw=twPink, shorten <=1pt, shorten >=1pt] (b2.north west) -- (b2.north east);
+
+  \node[pill] (b3) at (10.60, -2.95) {%
+    {\bfseries\color{twViolet} Bridge to Part VIII}\\[2pt]
+    {\scriptsize Chiral matter and $16$-Weyl algebra}
+  };
+  \draw[line width=1.5pt, draw=twViolet, shorten <=1pt, shorten >=1pt] (b3.north west) -- (b3.north east);
+
+  \draw[arr, draw=twZinc] (c18.south) -- (b1.north);
+  \draw[arr, draw=twZinc] (c19.south) -- (b2.north);
+  \draw[arr, draw=twZinc] (c20.south) -- (b3.north);
+  \draw[arr, densely dashed, draw=twZinc] (b1.east) -- (b2.west);
+  \draw[arr, densely dashed, draw=twZinc] (b2.east) -- (b3.west);
+\end{tikzpicture}
+\end{center}
+\clearpage

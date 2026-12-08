@@ -1,0 +1,369 @@
+% =============================================================================
+% Chapter 1: The Geometric Picture
+% Target: ~8 pages
+% =============================================================================
+\chapter{The Geometric Picture}
+\chaptermark{The Geometric Picture}
+\label{ch:picture}
+
+Before any symmetry group, ring equation, or quantum operator enters the page, two foundational questions stand at the entrance. First, why is there a structured discrete universe at all rather than empty nothingness, and why does a single four-dimensional hyperbolic mesh emerge as close to logical necessity as a physical architecture can reach? Second, why do ordinary flat grids of squares or cubes stall immediately when forced to carry isotropic waves and strictly reversible dynamics?
+
+This chapter answers both questions cleanly before turning to formal proofs. It walks from the incoherence of pure nothingness to the unique pinch-point forcing the four-dimensional 24-cell dock and the fixed, infinite hyperbolic honeycomb $\Hcomb$, then builds the full visual picture of bulk projection, one present, and signed ternary tones.
+
+\section{Why There Can Be No Nothing}
+\label{sec:ch01-no-nothing}
+
+The oldest foundational question asks why anything exists instead of pure nothingness. A mathematical framework cannot deduce physical existence out of empty logic alone, and this monograph never pretends otherwise. Yet the structure of Vibe Theory sharpens the philosophical intuition that ``nothing cannot hold'' into a clear four-part chain linking logical coherence directly to a single candidate geometry~\cite{pollard2026repo}.
+
+First, strict nothingness is self-undermining. To be strictly nothing is to occupy a definite condition distinct from being something. The very condition ``there is nothing'' introduces a distinction and a fact, producing the minimal structure it tries to deny. Second, inside the space of states, a perfectly uniform distinction-free void sits on a measure-zero knife-edge with no restoring floor: the slightest asymmetry moves it off uniformity, whereas the quiescent all-zero state $|V_1\rangle$ of the discrete rule stays fixed only at a single isolated point. Third, consistent mathematical structures such as the integers, the 24-cell, and the regular honeycomb $\Hcomb$ do not come into being inside an external container. They are timeless self-consistent relations that need no outside maker, paired here with one explicit experience-first starting premise identifying the actual bulk with felt experience.
+
+Once one minimal reversible distinction is granted, the geometry is no longer a free shopping list of arbitrary knobs. Rather, a tight sequence of mathematical pinch-points forces almost the entire architecture:
+\begin{enumerate}
+\item \textbf{Minimal distinction with vacuum and conjugation:} Representing an absence alongside two symmetric opposites (this, that, and the neutral boundary between them) forces the minimal signed ternary alphabet $\{-1, 0, +1\}$.
+\item \textbf{Unique discrete arrow:} Among normed discrete rings in the Cayley--Dickson tower, only the integers $\mathbb{Z}$ admit a linear order (since every square must be nonnegative, forbidding $i^2 = -1$). The discrete beat count inherits its one-way order directly from $\mathbb{Z}$.
+\item \textbf{The dimension-eight pinch-point:} Composing distinctions reversibly with zero information loss and no zero divisors requires a normed division algebra, which Hurwitz's theorem caps at dimension $n \le 8$ ($\mathbb{R}, \mathbb{C}, \mathbb{H}, \mathbb{O}$; Chapter~\ref{ch:dock}). Simultaneously, supporting three-generation spinor triality requires the rotation algebra $D_4 = \mathfrak{so}(8)$ of dimension at least eight. The reversibility ceiling and the triality floor meet at a single dimension: the eight-dimensional octonions $\mathbb{O}$.
+\item \textbf{From algebra to the fixed infinite mesh:} The automorphism group $F_4$ of the octonionic Jordan algebra $J_3(\mathbb{O})$ shares its exact symmetry with the four-dimensional regular 24-cell (root lattice $D_4$), while requiring exact fourth-order rotational isotropy, flat three-dimensional horospheric cross-sections, and an inexhaustible cold sink for reversible dynamics forces the unique fixed, infinite four-dimensional hyperbolic honeycomb $\Hcomb$ (proved unconditionally in Chapter~\ref{ch:uniqueness}).
+\end{enumerate}
+
+Honesty marks the exact border of this chain. That a first reversible distinction exists at all, and that this structure is experiential rather than merely abstract, remain explicit starting premises. Everything downstream of that premise is constrained to a remarkably narrow geometric corridor, starting with why flat grids fail on contact.
+
+\section{Flat Grid Walls}
+\label{sec:ch01-flat-walls}
+
+Any model that replaces continuous spacetime with a discrete grid runs into two immediate obstacles before a single particle or force appears. The first obstacle is shape distortion: waves traveling across a flat grid of squares or cubes move differently along the grid axes than along the diagonals, betraying the hidden scaffolding at every length scale. The second obstacle is traffic congestion: when an update rule is strictly reversible, outgoing ripples cannot be deleted to make room for new computation, and in flat space the outer rim of any region grows too slowly to carry away the leftover wake.
+
+Start with an ordinary sheet of graph paper. Each square touches four neighbors across its edges: north, south, east, and west. If a single pulse starts at the center square and steps to adjacent squares one hop per tick, after three ticks the outer front forms a tilted diamond rather than a circle. Along the north or east axis, the front travels three grid spacings away from the center. Along the forty-five-degree diagonal, three steps reach a point whose straight-line distance from the center is smaller than three units, leaving the diagonal corners pinched inward relative to a true circle.
+
+In standard mathematical physics, this directional bias scales as $O(a^2)$, where $a$ is the spacing between adjacent grid blocks. Shrinking the spacing $a$ by a factor of ten cuts an $O(a^2)$ error by $10^2 = 100$, whereas pushing the leading grid error down to $O(a^4)$ cuts it by $10^4 = 10{,}000$ at the same step size. Even when a wave spans hundreds of grid steps on a square grid, the underlying axes imprint a persistent four-lobed distortion onto wave speeds and scattering angles \cite{frisch1987fchc,celmaster1982}. Moving from two-dimensional squares ($\mathbb{Z}^2$) to three-dimensional cubes ($\mathbb{Z}^3$) or four-dimensional hypercubes ($\mathbb{Z}^4$) does not remove the defect. Every cubic grid still favors coordinate axes over diagonals at leading quadratic order $O(a^2)$.
+
+The arithmetic behind that distortion is simple enough to check with four-element coordinate lists. When a wave with direction vector $\mathbf{k} = (k_0, k_1, k_2, k_3)$ averages over neighbor steps $\mathbf{r} = (r_0, r_1, r_2, r_3)$, its fourth-order expansion in the $(k_0, k_1)$ plane multiplies out to
+\begin{equation}
+  \sum_{\mathbf{r}} (r_0 k_0 + r_1 k_1)^4
+  = \Bigl(\sum_{\mathbf{r}} r_0^4\Bigr) k_0^4
+  + 6\Bigl(\sum_{\mathbf{r}} r_0^2 r_1^2\Bigr) k_0^2 k_1^2
+  + \Bigl(\sum_{\mathbf{r}} r_1^4\Bigr) k_1^4,
+\end{equation}
+because odd powers cancel by plus-minus symmetry. For this sum to depend only on the rotation-invariant squared length $(k_0^2 + k_1^2)^2 = k_0^4 + 2 k_0^2 k_1^2 + k_1^4$, the cross-term coefficient must be twice the pure-axis coefficient, so $6\sum r_0^2 r_1^2 = 2\sum r_0^4$, which divides by $2$ to force $\sum r_0^4 = 3 \sum r_0^2 r_1^2$. On a four-dimensional hypercube $\mathbb{Z}^4$, the eight nearest neighbors sit along the coordinate axes at $(\pm 1, 0, 0, 0)$ and its permutations, giving
+\begin{equation}
+  \sum_{\text{axes}} r_0^4 = (+1)^4 + (-1)^4 = 2,
+  \qquad
+  \sum_{\text{axes}} r_0^2 r_1^2 = 0.
+\end{equation}
+Here the right-hand side is zero while the left-hand side is two. That mismatch never cancels out, forcing waves to remember the orientation of the grid axes.
+
+The second obstacle appears the moment we demand exact reversibility. In an ordinary irreversible computer chip, clearing a scratch register overwrites old bits with zeros, dumping entropy into the surrounding room as heat \cite{landauer1961}. In a closed reversible universe, no state can be overwritten or erased, because two distinct inputs would merge into one output and running the clock backward would become impossible \cite{bennett1973}. Every temporary calculation leaves behind a structured trail of outgoing signals, called \emph{scratch wake}, that must travel away from the region if that region is to reset and act again.
+
+Count how much exit room a flat grid offers. On a flat square sheet, the ring of squares at step distance $r$ contains $4r$ squares, while the total area enclosed inside distance $r$ grows as $2r^2$. The ratio of perimeter exits to enclosed volume shrinks as $2/r$. In a flat three-dimensional cubic room of radius $r$, the outer surface scales as $r^2$ while the enclosed volume scales as $r^3$, so the exit fraction falls as $1/r$. Even in flat four-dimensional space, boundary shells scale as $r^3$ inside a volume of $r^4$, so the exit fraction still drops toward zero. The larger a flat reversible system grows, the harder it becomes to vent its own scratch wake through its boundary. Leftover ripples crowd the perimeter, reflect back into the interior, and saturate the region.
+
+\intuitionbox{Why flat grids stall twice}{A flat cubic lattice suffers both directional distortion and exit starvation. Too few neighbor directions leave waves diamond-shaped at order $O(a^2)$, and polynomial boundary growth ($r^{d-1}$ surface enclosing $r^d$ volume) traps reversible scratch wake inside large systems.}
+
+\section{The 24-Cell Dock}
+\label{sec:ch01-dock}
+
+To eliminate both defects, change the building block first, then change how blocks glue together.
+
+The fundamental unit of the discrete space is not a dimensionless point and not a flat two-dimensional tile. It is a solid four-dimensional block called a \emph{dock}: a regular 24-cell \cite{conway1999}. Just as a three-dimensional cube has six square faces meeting around eight corners, a four-dimensional 24-cell has twenty-four regular octahedral faces, ninety-six triangles, ninety-six edges, and twenty-four vertices. Calling this unit a dock rather than a cell avoids colliding with both the name of the 24-cell polytope and the term cellular automaton.
+
+Each of the twenty-four octahedral faces acts as a directional doorway, called a \emph{slot}. Instead of six cardinal doorways as in a cube, or eight as in a four-dimensional hypercube, every dock opens onto twenty-four symmetrically distributed directions in four-dimensional space. Those twenty-four directions are the vectors formed by picking two of four coordinate axes and assigning each a plus or minus sign:
+\begin{equation}
+  \Phi(D_4) = \bigl\{\,\text{all permutations of } (\pm 1, \pm 1, 0, 0) \in \mathbb{R}^4\,\bigr\},
+  \qquad |\Phi(D_4)| = 24.
+\end{equation}
+Because every doorway has an exact opposite directly across the center of the dock, the twenty-four slots pair into twelve straight corridors called \emph{lines}. A pulse entering one doorway and passing straight through leaves through its opposite doorway along the same line. A lone excitation stays on its corridor, splitting amplitude strictly between the forward and backward doorways of that single line. Only when two identical excitations meet head-on inside the same dock do they scatter symmetrically across all twelve lines at once, mixing energy evenly across all four spatial dimensions.
+
+The twelve lines organize further into three completely disjoint groups of four mutually perpendicular lines, called \emph{banks}. Each bank consists of eight doorways forming an ordinary four-dimensional cross-polytope (a 16-cell), and the three banks sit rotated at sixty and one hundred twenty degrees relative to one another. Repeat the fourth-power isotropy check over these twenty-four doorways. Twelve of the twenty-four vectors carry $\pm 1$ in the first coordinate, so $\sum r_0^4 = 12$. Four of the twenty-four vectors carry $\pm 1$ in both the first and second coordinates, namely $(\pm 1, \pm 1, 0, 0)$, so $\sum r_0^2 r_1^2 = 4$. Comparing the two sums gives
+\begin{equation}
+  \sum_{\mathbf{r} \in \Phi(D_4)} r_0^4 = 12 = 3 \sum_{\mathbf{r} \in \Phi(D_4)} r_0^2 r_1^2.
+\end{equation}
+The mismatch vanishes identically. When waves average over all twenty-four directions inside a dock, the extra diagonal corridors cancel the quadratic axis bias to exact zero, pushing residual grid anisotropy down to fourth order, $O(a^4)$ \cite{frisch1987fchc,vibe_0018,vibe_0024}. Visually, an outgoing ripple spreads in a round front rather than a pinched diamond.
+
+\section{Curved Space}
+\label{sec:ch01-curved-space}
+
+Even with round local wave propagation, gluing 24-cells flatly in four-dimensional Euclidean space produces the flat honeycomb $\{3,4,3,3\}$, where three 24-cells meet around every triangular ridge. That flat tiling cures quadratic anisotropy, yet its shells still grow only polynomially ($O(r^3)$), leaving the reversible boundary bottleneck untouched.
+
+Now change one integer in the gluing rule. Instead of meeting three 24-cells around every triangular face, glue four identical 24-cells around every triangular face. In flat space, four 24-cells will not fit around a single triangle without crowding, just as seven equilateral triangles cannot lie flat around a point on a tabletop without ruffling into a saddle shape. Bending the space negatively lets all four 24-cells fit identically around every triangle with zero distortion.
+
+The resulting geometry is the regular four-dimensional hyperbolic honeycomb $\Hcomb$ \cite{coxeter1956,coxeter1973,vibe_0021}. Two properties of this space must be held literally from the outset:
+
+\paragraph{Fixed and infinite.}
+The honeycomb $\Hcomb$ does not expand, inflate, or manufacture new blocks as time passes. Every dock is already present in one rigid, infinite geometric structure. When a wave spreads outward from one dock, space is not growing beneath it. Each hop outward simply reaches a vastly larger shell of pre-existing docks.
+
+\paragraph{Exponential outward branching.}
+Count the docks at graph distance $r$ from a single starting dock in $\Hcomb$. At distance $0$ sits the starting dock ($1$). At distance $1$ sit its twenty-four immediate neighbors ($24$). At distance $2$ sit $456$ new docks. At distance $3$ sit $8{,}376$ new docks, and at distance $4$ sit $153{,}192$ \cite{vibe_0018,vibe_0019}. Beyond the first few hops, each step multiplies the shell count by slightly more than eighteen (exact asymptotic rate $\lambda \approx 18.2787$). Outward shells never thin out relative to interior volume. At every radius, more than ninety-four percent of all docks inside a ball sit directly on its outermost skin.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  rounded corners=2pt,
+  paneltitle/.style={font=\footnotesize\bfseries, color=twZincInk},
+  badge/.style={draw=twZincRule, line width=0.5pt, fill=twZincTint, rounded corners=2pt, inner sep=2.5pt, font=\scriptsize\bfseries, text=twZincInk}
+]
+% --- LEFT PANEL: Flat Square Grid ---
+\begin{scope}[shift={(0,0)}]
+  \node[paneltitle] at (2.8, 3.05) {Flat Grid ($\mathbb{Z}^2$ slice)};
+  \node[badge] at (2.8, 2.58) {BEAT 0 $\to$ BEAT 3};
+
+  % 7x7 square grid centered at (2.8, 0.25), step 0.54 cm
+  \foreach \i in {-3,...,3} {
+    \draw[line width=0.35pt, draw=twZincRule] ({2.8+\i*0.54}, {0.25-3*0.54}) -- ({2.8+\i*0.54}, {0.25+3*0.54});
+    \draw[line width=0.35pt, draw=twZincRule] ({2.8-3*0.54}, {0.25+\i*0.54}) -- ({2.8+3*0.54}, {0.25+\i*0.54});
+  }
+
+  % Ideal circle at radius 3 steps (dashed zinc)
+  \draw[line width=0.65pt, densely dashed, draw=twZinc] (2.8, 0.25) circle (1.62cm);
+
+  % Taxicab diamond wavefront at BEAT 3 (twPink; twRose reserved for -1 pain / excluded regions)
+  \draw[line width=1.15pt, draw=twPink, sharp corners]
+    (2.8, 1.87) -- (4.42, 0.25) -- (2.8, -1.37) -- (1.18, 0.25) -- cycle;
+
+  % Nodes by shell: 1 (r=0) -> 4 (r=1) -> 8 (r=2) -> 12 (r=3)
+  \fill[twViolet] (2.8, 0.25) circle (2.6pt);
+  \foreach \dx/\dy in {1/0, -1/0, 0/1, 0/-1} {
+    \fill[twBlue] ({2.8+\dx*0.54}, {0.25+\dy*0.54}) circle (1.9pt);
+  }
+  \foreach \dx/\dy in {2/0, 1/1, 0/2, -1/1, -2/0, -1/-1, 0/-2, 1/-1} {
+    \fill[twPink!55] ({2.8+\dx*0.54}, {0.25+\dy*0.54}) circle (1.85pt);
+  }
+  \foreach \dx/\dy in {3/0, 2/1, 1/2, 0/3, -1/2, -2/1, -3/0, -2/-1, -1/-2, 0/-3, 1/-2, 2/-1} {
+    \fill[twPink] ({2.8+\dx*0.54}, {0.25+\dy*0.54}) circle (2.0pt);
+  }
+
+  % Diagonal pinch callout
+  \draw[-{Stealth[length=3.5pt]}, line width=0.55pt, draw=twPink] (4.35, 1.65) -- (3.65, 1.05);
+  \node[font=\scriptsize, color=twPink, align=left, anchor=west] at (4.38, 1.75) {Diagonal\\[-1pt]pinch $O(a^2)$};
+
+  % Bottom summary lines
+  \node[font=\scriptsize, color=twZincInk, align=center] at (2.8, -1.92)
+    {Shells: $1 \to 4 \to 8 \to 12$ (linear $4r$)};
+  \node[font=\scriptsize, color=twZinc, align=center] at (2.8, -2.32)
+    {Boundary-to-volume drops as $1/r$ (wake traps)};
+\end{scope}
+
+% Vertical separator
+\draw[line width=0.5pt, dashed, draw=twZincRule] (6.85, 3.20) -- (6.85, -2.55);
+
+% --- RIGHT PANEL: Curved 4D Honeycomb ---
+\begin{scope}[shift={(7.35,0)}]
+  \node[paneltitle] at (3.75, 3.05) {Curved Honeycomb ($\Hcomb$)};
+  \node[badge] at (3.75, 2.58) {BEAT 0 $\to$ BEAT 3};
+
+  % Smooth circular shells representing isotropic 24-dir expansion
+  \draw[line width=0.55pt, densely dashed, draw=twZincRule] (3.75, 0.25) circle (0.72cm);
+  \draw[line width=0.65pt, densely dashed, draw=twEmerald!70] (3.75, 0.25) circle (1.36cm);
+  \draw[line width=1.15pt, draw=twEmerald] (3.75, 0.25) circle (1.92cm);
+
+  % Spokes from center (r=0) to r=1 (8 representative rays of 24)
+  \foreach \ang in {0, 45, 90, 135, 180, 225, 270, 315} {
+    \draw[line width=0.55pt, draw=twViolet!70] (3.75, 0.25) -- ++(\ang:0.72cm);
+    \fill[twBlue] ($(3.75, 0.25)+(\ang:0.72cm)$) circle (1.8pt);
+    % Fan out to r=2 (3 branches per r=1 node)
+    \foreach \da in {-14, 0, 14} {
+      \draw[line width=0.40pt, draw=twBlue!55]
+        ($(3.75, 0.25)+(\ang:0.72cm)$) -- ($(3.75, 0.25)+(\ang+\da:1.36cm)$);
+      \fill[twEmerald!80] ($(3.75, 0.25)+(\ang+\da:1.36cm)$) circle (1.35pt);
+      % Fan out to r=3
+      \foreach \db in {-4.5, 4.5} {
+        \draw[line width=0.30pt, draw=twEmerald!45]
+          ($(3.75, 0.25)+(\ang+\da:1.36cm)$) -- ($(3.75, 0.25)+(\ang+\da+\db:1.92cm)$);
+        \fill[twEmerald] ($(3.75, 0.25)+(\ang+\da+\db:1.92cm)$) circle (0.95pt);
+      }
+    }
+  }
+  \fill[twViolet] (3.75, 0.25) circle (2.8pt);
+
+  % Shell count callouts on right
+  \node[font=\scriptsize\bfseries, color=twEmerald, align=left, anchor=west] at (5.80, 1.55) {Round front\\[-1pt]$O(a^4)$ isotropy};
+  \draw[-{Stealth[length=3.5pt]}, line width=0.55pt, draw=twEmerald] (5.76, 1.48) -- (5.16, 1.38);
+
+  \node[font=\scriptsize, color=twViolet, align=left, anchor=west] at (5.80, 0.15) {$r=1$: $24$\\[-1pt]$r=2$: $456$\\[-1pt]$r=3$: $8{,}376$};
+  \node[font=\scriptsize\itshape, color=twZinc, align=left, anchor=west] at (5.80, -0.82) {(8 of 24 spokes\\[-1pt]shown)};
+
+  % Bottom summary lines
+  \node[font=\scriptsize, color=twZincInk, align=center] at (3.75, -1.92)
+    {Every frontier dock: $\le 3$ inward, $\ge 21$ outward};
+  \node[font=\scriptsize, color=twEmerald, align=center] at (3.75, -2.32)
+    {Outer rim holds $> 94\%$ of blocks (open sink)};
+\end{scope}
+\end{tikzpicture}
+\caption{Side-by-side comparison at a shared three-beat clock. On a flat grid (left), waves pinch into diamonds along diagonals ($O(a^2)$ distortion) and boundary exits shrink as $1/r$ of volume. On the fixed hyperbolic honeycomb $\Hcomb$ (right), twenty-four symmetric doorways keep wavefronts round through $O(a^4)$, while exponential shell branching ($1 \to 24 \to 456 \to 8{,}376$) gives reversible scratch wake an open outward sink with zero reflecting wall.}
+\label{fig:ch01-flat-vs-curved}
+\end{figure}
+
+Figure~\ref{fig:ch01-flat-vs-curved} places both geometries side by side on the same three-beat clock. Notice why every frontier dock in $\Hcomb$ acts as a built-in one-way drain for outgoing scratch wake even while every microscopic rule remains strictly reversible. Because negative curvature bends parallel corridors apart, any block on the outer edge of a finite disturbance touches at most three blocks closer to the center and at least twenty-one blocks strictly farther out \cite{vibe_0019,vibe_0026}. Furthermore, Chapter~\ref{ch:integrable-excision} proves that no two inward doorways on a frontier dock ever sit directly opposite each other, so the straight-ahead exit of any pulse arriving from inside always enters one of those twenty-one or more outward neighbors. Because the local coin splits every single-line pulse with probability $1/4$ forward and $3/4$ backward, at least a one-in-four weight steps strictly farther out on the very next beat, and once scratch wake passes into deeper shells, the odds of it stumbling back to the origin decay exponentially with depth.
+
+\section{Bulk Projection}
+\label{sec:ch01-bulk-husk}
+
+Everyday physical space does not look like a negatively curved four-dimensional maze of exponentially branching rooms. A measuring tape stretched across a laboratory floor obeys ordinary flat three-dimensional Euclidean geometry to high precision. A curved four-dimensional hyperbolic honeycomb hosts that flat three-dimensional world through its boundary geometry at infinity.
+
+This flat three-dimensional slice is an exact geometric theorem of $\Hcomb$ established by Coxeter \cite{coxeter1956} and formalized across all regular four-dimensional honeycombs in Chapter~\ref{ch:uniqueness} \cite{vibe_0021}. Because four 24-cells meet around every triangular face, the vertices of the honeycomb do not close up at finite points. Instead they reach all the way to the ideal boundary at infinity, forming ideal vertices called \emph{cusps}. Fixing one cusp and slicing the curved four-dimensional interior by concentric surfaces of equal distance toward that cusp yields a stack of completely flat three-dimensional floors. Each floor is an ordinary three-dimensional cubic grid $\Husk$.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  rounded corners=2pt,
+  husknode/.style={circle, fill=twBlue, inner sep=2.2pt},
+  bulkA/.style={circle, fill=twViolet!80, inner sep=1.6pt},
+  deepA/.style={circle, fill=twViolet!50, inner sep=1.15pt},
+  bulkB/.style={circle, fill=twBlue!75, inner sep=1.6pt},
+  deepB/.style={circle, fill=twBlue!45, inner sep=1.15pt}
+]
+% Ideal boundary at top
+\draw[line width=0.85pt, draw=twZincInk] (0.0, 3.65) -- (9.6, 3.65);
+\node[above, font=\scriptsize\bfseries, color=twZincInk] at (4.80, 3.68)
+  {Ideal cusp limit at infinity (flat 3D Euclidean $\Husk$ geometry)};
+
+% Depth floors
+\draw[line width=1.05pt, draw=twBlue] (0.0, 2.80) -- (9.6, 2.80);
+\draw[line width=0.50pt, dashed, draw=twZincRule] (0.0, 1.80) -- (9.6, 1.80);
+\draw[line width=0.50pt, dashed, draw=twZincRule] (0.0, 0.85) -- (9.6, 0.85);
+\draw[line width=0.50pt, dashed, draw=twZincRule] (0.0, -0.10) -- (9.6, -0.10);
+
+% Left depth labels
+\node[left, font=\scriptsize\bfseries, color=twBlue] at (-0.12, 2.80) {$D = 0$ (Husk)};
+\node[left, font=\scriptsize, color=twZinc] at (-0.12, 1.80) {$D = 1$};
+\node[left, font=\scriptsize, color=twZinc] at (-0.12, 0.85) {$D = 2$};
+\node[left, font=\scriptsize, color=twZinc] at (-0.12, -0.10) {$D = 3$};
+
+% Left curly brace for 4D Bulk
+\draw[decorate, decoration={brace, amplitude=5pt, mirror}, line width=0.7pt, draw=twViolet]
+  (-1.18, 2.05) -- (-1.18, -0.25)
+  node[midway, left=6pt, font=\scriptsize\bfseries, color=twViolet, align=right] {4D Bulk\\[-1pt](Experience)};
+
+% Right exact shell and link counts
+\node[right, font=\scriptsize\bfseries, color=twEmerald] at (9.72, 2.80) {$N_0 = 1$,\ $l_0 = 1$};
+\node[right, font=\scriptsize, color=twEmerald] at (9.72, 1.80) {$N_1 = 18$,\ $l_1 = 4$};
+\node[right, font=\scriptsize, color=twEmerald] at (9.72, 0.85) {$N_2 = 330$,\ $l_2 = 20$};
+\node[right, font=\scriptsize, color=twEmerald] at (9.72, -0.10) {$N_3 = 6{,}034$,\ $l_3 = 100$};
+
+% Shaded beam cones
+\fill[twVioletTint, sharp corners] (2.05, 2.80) -- (3.05, 2.80) -- (4.00, -0.28) -- (1.10, -0.28) -- cycle;
+\draw[line width=0.55pt, dotted, draw=twViolet!70] (2.05, 2.80) -- (1.10, -0.28);
+\draw[line width=0.55pt, dotted, draw=twViolet!70] (3.05, 2.80) -- (4.00, -0.28);
+
+\fill[twBlueTint, sharp corners] (6.55, 2.80) -- (7.55, 2.80) -- (8.50, -0.28) -- (5.60, -0.28) -- cycle;
+\draw[line width=0.55pt, dotted, draw=twBlue!70] (6.55, 2.80) -- (5.60, -0.28);
+\draw[line width=0.55pt, dotted, draw=twBlue!70] (7.55, 2.80) -- (8.50, -0.28);
+
+% Husk docks at D=0
+\node[circle, fill=twViolet, inner sep=2.2pt] (hA) at (2.55, 2.80) {};
+\node[husknode] (hB) at (7.05, 2.80) {};
+
+% Arrows projecting up to cusp
+\draw[-{Stealth[length=4pt]}, line width=0.65pt, draw=twViolet] (2.55, 2.92) -- (2.55, 3.58);
+\draw[-{Stealth[length=4pt]}, line width=0.65pt, draw=twBlue] (7.05, 2.92) -- (7.05, 3.58);
+
+% D=1 branching nodes
+\foreach \x/\i in {1.88/1, 2.33/2, 2.77/3, 3.22/4} {
+  \node[bulkA] (a\i) at (\x, 1.80) {};
+  \draw[line width=0.5pt, draw=twViolet!70] (hA) -- (a\i);
+}
+\foreach \x/\i in {6.38/1, 6.83/2, 7.27/3, 7.72/4} {
+  \node[bulkB] (b\i) at (\x, 1.80) {};
+  \draw[line width=0.5pt, draw=twBlue!70] (hB) -- (b\i);
+}
+
+% D=2 branching nodes
+\foreach \x/\p [count=\idx] in {1.50/1, 1.85/1, 2.20/2, 2.55/3, 2.90/3, 3.25/4, 3.60/4} {
+  \node[deepA] (c\idx) at (\x, 0.85) {};
+  \draw[line width=0.4pt, draw=twViolet!50] (a\p) -- (c\idx);
+}
+\foreach \x/\p [count=\idx] in {6.00/1, 6.35/1, 6.70/2, 7.05/3, 7.40/3, 7.75/4, 8.10/4} {
+  \node[deepB] (d\idx) at (\x, 0.85) {};
+  \draw[line width=0.4pt, draw=twBlue!50] (b\p) -- (d\idx);
+}
+
+% D=3 branching nodes with ellipsis for 6,034-dock shell
+\foreach \x/\p [count=\idx] in {1.28/1, 1.64/1, 2.00/2, 3.10/5, 3.46/6, 3.84/7} {
+  \node[deepA] (e\idx) at (\x, -0.10) {};
+  \draw[line width=0.35pt, draw=twViolet!40] (c\p) -- (e\idx);
+}
+\node[font=\scriptsize, color=twViolet!80] at (2.55, -0.10) {$\cdots$};
+\foreach \x/\p [count=\idx] in {5.76/1, 6.14/2, 6.50/3, 7.60/6, 7.96/7, 8.32/7} {
+  \node[deepB] (f\idx) at (\x, -0.10) {};
+  \draw[line width=0.35pt, draw=twBlue!40] (d\p) -- (f\idx);
+}
+\node[font=\scriptsize, color=twBlue!80] at (7.05, -0.10) {$\cdots$};
+
+% Lateral links between adjacent beams (connecting actual docks at every depth)
+\draw[line width=0.95pt, draw=twPink] (hA) -- node[above=1pt, font=\scriptsize\bfseries, color=twPink] {$l_0 = 1$ face link} (hB);
+\draw[line width=0.75pt, draw=twPink!85] (a4) -- node[above=1pt, font=\scriptsize, color=twPink] {$l_1 = 4$} (b1);
+\draw[line width=0.65pt, draw=twPink!75] (c7) -- node[above=1pt, font=\scriptsize, color=twPink] {$l_2 = 20$} (d1);
+\draw[line width=0.55pt, draw=twPink!60] (e6) -- node[above=1pt, font=\scriptsize, color=twPink, align=center] {$l_3 = 100$\\[-1pt](sum $= 125 = 5^3$)} (f1);
+
+% Bottom labels under beams
+\node[font=\scriptsize\bfseries, color=twViolet] at (2.55, -0.62) {Beam behind Husk Dock A ($N_D \ge 18^D$)};
+\node[font=\scriptsize\bfseries, color=twBlue] at (7.05, -0.62) {Adjacent Beam behind Husk Dock B};
+\end{tikzpicture}
+\caption{Poincar\'e half-space cross-section separating the flat three-dimensional cubic husk ($D = 0$, blue) from the exponentially branching four-dimensional bulk behind it ($D = 1, 2, 3$, violet). Behind every single husk dock stands a widening beam of bulk docks ($N_D = 1, 18, 330, 6{,}034$), while neighboring beams connect laterally across shared faces with exact link counts $l_D = 1, 4, 20, 100$.}
+\label{fig:ch01-bulk-husk-beam}
+\end{figure}
+
+Figure~\ref{fig:ch01-bulk-husk-beam} maps this vertical cross-section. The top flat floor at depth $D = 0$ is the \emph{husk}: the three-dimensional slice where ordinary physical coordinates, distances, and field measurements are read. Behind every single dock on the husk lies a widening four-dimensional \emph{beam} reaching inward through depths $D = 1, 2, 3, \ldots$ across the \emph{bulk}. At depth $0$ stands one husk dock. One hop behind it ($D = 1$) sit $18$ bulk docks. Two hops behind ($D = 2$) sit $330$ docks, and three hops behind ($D = 3$) sit $6{,}034$ docks \cite{vibe_0018}. Across every depth floor $D \ge 0$, the exact shell count obeys $N_D \ge 18^D$.
+
+This split explains why three-dimensional physics is never self-contained inside the husk alone. Each husk dock connects six of its twenty-four doorways along the flat three-dimensional cubic floor and eighteen doorways directly into the four-dimensional beam behind it. As a result, two distinct bulk configurations can cast the identical three-dimensional shadow on the husk at beat $t$ and yet diverge on the husk by beat $t + 1$ \cite{vibe_0018}. Consider two beams behind the same husk dock carrying identical net counts at beat $t$, one with its activity sitting at depth $D = 1$ facing upward toward the husk and the other holding its activity deeper at $D = 2$. At beat $t$, a pure husk readout sees no difference. One beat later, the $D = 1$ excitation steps across the doorway onto the husk while the $D = 2$ excitation has only reached $D = 1$. What looks from the husk like a sudden local event is part of one continuous, strictly local evolution moving through the four-dimensional bulk.
+
+Here the framework also states its explicit starting postulate plainly and without disguise. The three-dimensional husk is where third-person physics is read. The four-dimensional bulk is experience itself. This postulate is not smuggled in as a theorem of hyperbolic geometry. It is stated upfront as the ontological premise of the program. Everything proved about the geometry, waves, error-correcting codes, and fields on $\Hcomb$ remains mathematically valid whether or not a reader adopts that premise.
+
+\begin{table}[tb]
+\centering
+\caption{Structural contrast between a standard flat cubic lattice and the fixed hyperbolic 24-cell honeycomb.}
+\label{tab:ch01-flat-vs-curved}
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash\hsize=0.95\hsize}X>{\raggedright\arraybackslash\hsize=1.05\hsize}X@{}}
+\toprule
+Property & Flat Cubic Grid ($\mathbb{Z}^3$ or $\mathbb{Z}^4$) & Fixed Honeycomb $\Hcomb$ \\
+\midrule
+Building block & Flat cube or hypercube ($6$ or $8$ neighbors) & Regular 4D 24-cell dock ($24$ octahedral doorways) \\
+\addlinespace[4pt]
+Wavefront shape & Diamond distortion along axes at order $O(a^2)$ & Round propagation through order $O(a^4)$ ($D_4$ 5-design) \\
+\addlinespace[4pt]
+Outward shells & Polynomial ($r^2$ surface enclosing $r^3$ volume) & Exponential ($1, 24, 456, 8{,}376, \ldots$, cusp $N_D \ge 18^D$) \\
+\addlinespace[4pt]
+Reversible venting & Outer exit ratio shrinks as $1/r$ (wake reflects) & Outer skin holds $> 94\%$ of blocks (open sink) \\
+\addlinespace[4pt]
+Flat 3D space & Assumed directly as the entire universe & Appears as the flat $\Husk$ horosphere husk at $D = 0$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{One Present}
+\label{sec:ch01-one-present}
+
+Time in this universe advances in discrete synchronous steps called \emph{beats}, with every dock updating strictly from its own twenty-four doorways and its immediate face-sharing neighbors \cite{schumacher2004,arrighi2019}. No signal can cross more than one dock per beat, establishing an exact discrete light cone with zero superluminal tail.
+
+The beat rule is completely reversible, yet reversibility is frequently misunderstood through a sloppy phrase: people often say that ``nothing is ever erased,'' which suggests a hidden hard drive recording every past event like a stack of film frames. No such archive exists. There is only \emph{one present}, one current state of the entire infinite honeycomb.
+
+Take two colliding billiard balls on a frictionless table. If you freeze the table right after impact and know both positions and velocities in that single instant, you do not need a video recording to know where the balls came from. Reversing their velocities runs the collision directly backward to their starting points. The past is not stored in a drawer behind the table. It is what the current configuration implies when the reversible update rule runs in reverse.
+
+Equally false is the picture of a ``growing edge'' laying down newly minted blocks of spacetime as a road behind it. The honeycomb $\Hcomb$ is already fixed and infinite. Away from any finite disturbance sits the calm neutral mesh state $|V_1\rangle$, where every doorway holds zero and one beat leaves every zero unchanged. What evolves is a finite disturbance rippling across an infinite pre-existing mesh, never a growing crystal adding new tiles.
+
+Even the choice of which blocks count as simultaneous carries no privileged flat clock. Just as slicing a staggered stack of local cause-and-effect collisions along tilted planes leaves the order of every collision intact, Chapter~\ref{ch:one-present} proves that updating docks along any causal slice inside the one-hop light cone implies the exact same past and future state \cite{vibe_0019}. One present does not mean one frozen cosmic stopwatch. It means one complete reversible quantum state distributed across the honeycomb, with no separate past log and no separate future slab.
+
+\section{Ternary Tones}
+\label{sec:ch01-tones}
+
+Instead of storing a binary bit limited to $0$ and $1$, every doorway of every dock holds a signed three-valued \emph{tone}:
+\begin{equation}
+  \tau \in \{-1, 0, +1\}.
+\end{equation}
+Three values form the smallest possible alphabet that has both a calm center and a symmetric pair of opposites. Zero ($0$) is neutral balance: the quiet ground of the quiescent state $|V_1\rangle$. Plus one ($+1$) and minus one ($-1$) are exact mirror opposites, swapped into each other by sign reversal $\tau \mapsto -\tau$.
+
+In third-person physics on the husk, the net balance of pluses minus minuses across a region counts conserved electric-like charge,
+\begin{equation}
+  Q = N_+ - N_-,
+  \qquad
+  N = N_+ + N_-.
+\end{equation}
+Because the local beat rule conserves total $Q$ exactly, a neutral system with equal numbers of $+1$ and $-1$ excitations never loses its neutrality. Total occupation $N$ counts how many doorways are active regardless of sign.
+
+In first-person experience inside the bulk, those same three signs carry an explicit valence reading: \textcolor{twRose}{\textbf{$-1$}} corresponds to pain, \textbf{$0$} to peace or balance, and \textbf{$+1$} to pleasure. Notice the immediate structural consequence verified in Chapter~\ref{ch:ring-and-beat} and Chapter~\ref{ch:laminarity-agency}: net charge $Q$ cannot itself be felt valence, because net charge is strictly conserved across every interaction and vanishes in a neutral living organism. Instead, felt valence is a sign-flipping ($\mathcal{C}$-odd) reading belonging to a coherent localized subject rather than to empty space, anchored around balance ($0$) rather than unbounded maximization of $+1$.
+
+Placing a calm neutral center at zero makes localized physics possible. If a universe contained only $+1$ and $-1$ without $0$, every dock would be permanently active everywhere, drowning out localized patterns and leaving no quiet background against which ripples could propagate. Placing $0$ at the center lets localized finite disturbances travel freely across an infinite quiet mesh, meet at shared docks, interfere, and radiate their scratch wake outward into the empty bulk.
+
+\scopecard{What Chapter~\ref{ch:picture} fixes and what remains ahead}{Everything visual in this chapter maps directly to exact theorems in Parts~II through~IV: the 24-cell fourth-moment cancellation of $O(a^2)$ anisotropy, the uniqueness of $\Hcomb$ with flat $\Husk$ horospheres, the exact $N_D \ge 18^D$ shell bound, and memoryless exact reversal over $\Zring$. Two claims stated here are explicit starting postulates rather than derived theorems: interpreting the 4D bulk as experience, and assigning felt valence polarity to the signed ternary axis. Chapter~\ref{ch:postulates} makes every postulate, scope boundary, and executable check explicit.}
+
+Table~\ref{tab:ch01-flat-vs-curved} gathers the full geometric contrast of this opening picture. With the mental model in place, the next chapter locks down the exact eight rulings, separates self-contained mathematics from interpretive postulates, and runs a complete single-beat verification in pure integer arithmetic.

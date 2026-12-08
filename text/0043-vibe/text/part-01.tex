@@ -1,0 +1,70 @@
+% =============================================================================
+% Part I Opener: Foundations and Mental Models
+% Target: 1 page
+% =============================================================================
+\clearpage
+\thispagestyle{plain}
+\part{Foundations}
+\label{part:foundations}
+
+\vspace{6pt}
+A physical theory should make sense before its machinery enters the room. Chapter~\ref{ch:picture} starts with two structural failures of flat discrete grids: directional wave distortion and boundary congestion under reversible dynamics. Replacing flat cubes with identical four-dimensional 24-cell blocks glued into the fixed, infinite hyperbolic honeycomb $\Hcomb$ resolves both bottlenecks at once, setting up the flat three-dimensional husk, the exponentially branching four-dimensional bulk behind it, one reversible present with no stored archive, and signed ternary tones anchored around neutral balance.
+
+Chapter~\ref{ch:postulates} draws the epistemic boundaries that govern the entire monograph. It states all eight foundational rulings explicitly, shows why every theorem, simulator, and Lean~4 proof stands independently of the experience-first starting premise, defines the scope boundaries separating bare-rule theorems from added extensions and open physical limits alongside the evidence depth rubric, and walks step by step through a single exact beat executed in pure integer arithmetic.
+
+\vspace{14pt}
+\begin{center}
+\begin{tikzpicture}[
+  font=\footnotesize,
+  rounded corners=2pt,
+  doorbox/.style={draw=twZincRule, line width=0.6pt, fill=white, align=left, text width=5.60cm, inner sep=6.5pt, minimum height=2.65cm},
+  tierpill/.style={draw=twZincRule, line width=0.55pt, fill=white, align=center, text width=4.05cm, inner sep=5.5pt, minimum height=1.28cm},
+  arr/.style={-{Stealth[length=4.5pt]}, line width=0.7pt, draw=twZincInk}
+]
+% Dual-Door row (husk at x=0 [-3.03..3.03], bulk at x=8.40 [5.37..11.43] -> 2.34 cm gap)
+\node[doorbox] (husk) at (0,0) {%
+  {\bfseries\color{twBlue} Outer Door: Husk Mechanics}\\[4pt]
+  Inspectable third-person mathematics: $\Hcomb$ geometry, $D_4$ isotropy, exact $\Zring$ unitary beat, Rust engines, and Lean~4.35.0 proofs. Fully self-contained without metaphysics.
+};
+\draw[line width=1.8pt, draw=twBlue, shorten <=1pt, shorten >=1pt] (husk.north west) -- (husk.north east);
+
+\node[doorbox] (bulk) at (8.40,0) {%
+  {\bfseries\color{twViolet} Inner Door: Bulk Premise}\\[4pt]
+  Explicit experience-first starting postulate: the 4D bulk is experience, signed tones carry valence polarity, one selfless present evolves reversibly, and subjects are record branches.
+};
+\draw[line width=1.8pt, draw=twViolet, shorten <=1pt, shorten >=1pt] (bulk.north west) -- (bulk.north east);
+
+\draw[<->, densely dashed, line width=0.65pt, draw=twEmerald] (husk.east) -- node[above=3pt, font=\scriptsize\bfseries, color=twEmerald] {Independent} (bulk.west);
+
+% Three scope boxes aligned flush across [-3.03..11.43], all routed strictly from Outer Door
+\node[tierpill] (ta) at (-0.81,-3.65) {%
+  {\bfseries\color{twViolet} Bare Rule}\\[2pt]
+  {\scriptsize $\Hcomb$ geometry and unmodified beat $U$}
+};
+\draw[line width=1.5pt, draw=twViolet, shorten <=1pt, shorten >=1pt] (ta.north west) -- (ta.north east);
+
+\node[tierpill] (tb) at (4.20,-3.65) {%
+  {\bfseries\color{twBlue} Scoped Extensions}\\[2pt]
+  {\scriptsize Added links, codes, CA, and lattice QFT}
+};
+\draw[line width=1.5pt, draw=twBlue, shorten <=1pt, shorten >=1pt] (tb.north west) -- (tb.north east);
+
+\node[tierpill] (tc) at (9.21,-3.65) {%
+  {\bfseries\color{twZincInk} EFTs and Open Walls}\\[2pt]
+  {\scriptsize Continuum tests, no-gos, and unsolved limits}
+};
+\draw[line width=1.5pt, draw=twZinc, shorten <=1pt, shorten >=1pt] (tc.north west) -- (tc.north east);
+
+\draw[arr] (ta.east) -- (tb.west);
+\draw[arr] (tb.east) -- (tc.west);
+
+% Single clean distribution rail from Outer Door ONLY (zero downward arrows from Inner Door)
+\coordinate (bus) at ($(husk.south)+(0,-0.62)$);
+\draw[line width=0.7pt, draw=twBlue] (husk.south) -- (bus);
+\draw[arr, draw=twBlue] (bus) -| (ta.north);
+\draw[arr, draw=twBlue] (bus) -| (tb.north);
+\draw[arr, draw=twBlue] (bus) -| (tc.north);
+\node[above=2pt, font=\scriptsize, color=twBlue] at (tb.north |- bus) {self-contained proof chain};
+\end{tikzpicture}
+\end{center}
+\clearpage
