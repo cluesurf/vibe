@@ -1457,13 +1457,16 @@ function decode2dToricBfs(
   code: CssCodeComplex,
   sTarget: Uint8Array,
   routeStrayToOrigin: boolean,
+  scratch?: SingleShotScratch,
 ): { eHat: Uint8Array; synWt: number } {
   const l = code.sideL
   const hEdge = (x: number, y: number): number => (x * l + y) * 2
   const vEdge = (x: number, y: number): number => (x * l + y) * 2 + 1
 
-  const syn = new Uint8Array(sTarget)
-  const eHat = new Uint8Array(code.nData)
+  const syn = scratch ? scratch.syn2d : new Uint8Array(code.mZ)
+  syn.set(sTarget)
+  const eHat = scratch ? scratch.eHat2d : new Uint8Array(code.nData)
+  if (scratch) eHat.fill(0)
 
   const applyStep = (cur: number, next: number, edge: number, cCur: number, cNext: number): void => {
     const delta = (syn[cur]! * cCur) % 3
@@ -1580,8 +1583,11 @@ function decodeHzSparse(
   sTarget: Uint8Array,
   maxSweeps: number,
   useClusterRref: boolean,
+  scratch?: SingleShotScratch,
+  slot: 1 | 2 = 1,
 ): { eHat: Uint8Array; synWt: number } {
-  const syn = new Uint8Array(sTarget)
+  const syn = scratch ? (slot === 1 ? scratch.syn1 : scratch.syn2) : new Uint8Array(code.mZ)
+  syn.set(sTarget)
   let synWt = 0
   let activeChecks: number[] = []
   for (let z = 0; z < code.mZ; z++) {
@@ -1590,15 +1596,20 @@ function decodeHzSparse(
       activeChecks.push(z)
     }
   }
-  const eHat = new Uint8Array(code.nData)
+  const eHat = scratch ? (slot === 1 ? scratch.eHat1 : scratch.eHat2) : new Uint8Array(code.nData)
+  if (scratch) eHat.fill(0)
   if (synWt === 0) return { eHat, synWt: 0 }
 
-  const seenQ = new Uint32Array(code.nData)
-  let stamp = 0
+  const seenQ = scratch ? (slot === 1 ? scratch.seenQ1 : scratch.seenQ2) : new Uint32Array(code.nData)
+  let stamp = scratch ? (slot === 1 ? scratch.seenStamp1 : scratch.seenStamp2) : 0
 
   for (let sweep = 0; sweep < maxSweeps; sweep++) {
     if (synWt === 0) break
     stamp++
+    if (stamp === 0xffffffff) {
+      seenQ.fill(0)
+      stamp = 1
+    }
     const candQ: number[] = []
     for (const z of activeChecks) {
       if (syn[z] === 0) continue
@@ -1650,30 +1661,44 @@ function decodeHzSparse(
     }
     activeChecks = nextActive
   }
+  if (scratch) {
+    if (slot === 1) scratch.seenStamp1 = stamp
+    else scratch.seenStamp2 = stamp
+  }
 
   if (synWt === 0 || !useClusterRref || synWt > 128) return { eHat, synWt }
 
   if (code.rZ === 0) {
-    const { eHat: e2d, synWt: remWt } = decode2dToricBfs(code, syn, false)
+    const { eHat: e2d, synWt: remWt } = decode2dToricBfs(code, syn, false, scratch)
     for (let q = 0; q < code.nData; q++) {
       eHat[q] = (eHat[q]! + e2d[q]!) % 3
     }
     return { eHat, synWt: remWt }
   }
 
-  const visitedZ = new Uint8Array(code.mZ)
+  const visitedZ = scratch ? (slot === 1 ? scratch.visitedZ1 : scratch.visitedZ2) : new Uint32Array(code.mZ)
+  let visStamp = scratch ? (slot === 1 ? scratch.visZStamp1 : scratch.visZStamp2) : 0
+  visStamp++
+  if (visStamp === 0xffffffff) {
+    visitedZ.fill(0)
+    visStamp = 1
+  }
+  if (scratch) {
+    if (slot === 1) scratch.visZStamp1 = visStamp
+    else scratch.visZStamp2 = visStamp
+  }
   for (let seedZ = 0; seedZ < code.mZ; seedZ++) {
-    if (visitedZ[seedZ] !== 0 || syn[seedZ] === 0) continue
+    if (visitedZ[seedZ] === visStamp || syn[seedZ] === 0) continue
     const compZ: number[] = [seedZ]
-    visitedZ[seedZ] = 1
+    visitedZ[seedZ] = visStamp
     let head = 0
     while (head < compZ.length && compZ.length <= 64) {
       const z = compZ[head++]!
       if (code.mzCols.length > 0) {
         for (const [r] of code.mzCols[z]!) {
           for (const [z2] of code.mzRows[r]!) {
-            if (syn[z2] !== 0 && visitedZ[z2] === 0) {
-              visitedZ[z2] = 1
+            if (syn[z2] !== 0 && visitedZ[z2] !== visStamp) {
+              visitedZ[z2] = visStamp
               compZ.push(z2)
             }
           }
@@ -1681,8 +1706,8 @@ function decodeHzSparse(
       }
       for (const [q] of code.hzRows[z]!) {
         for (const [z2] of code.hzCols[q]!) {
-          if (syn[z2] !== 0 && visitedZ[z2] === 0) {
-            visitedZ[z2] = 1
+          if (syn[z2] !== 0 && visitedZ[z2] !== visStamp) {
+            visitedZ[z2] = visStamp
             compZ.push(z2)
           }
         }
@@ -1817,6 +1842,7 @@ export function runSingleShotSweep(
   const sRep = new Uint8Array(code.mZ)
   const eRem = new Uint8Array(code.nData)
   const sIdeal = new Uint8Array(code.mZ)
+  const scratch = makeSingleShotScratch(code)
 
   for (let pi = 0; pi < pGrid.length; pi++) {
     const pNoise = pGrid[pi]!
@@ -1840,7 +1866,7 @@ export function runSingleShotSweep(
         sNoisy[z] = acc
       }
 
-      const mHat = repairMetaSyndrome(code, sNoisy, disableMeta)
+      const mHat = repairMetaSyndrome(code, sNoisy, disableMeta, scratch)
       for (let z = 0; z < code.mZ; z++) {
         if (mHat[z] !== mErr[z]) totalResMeas++
         sRep[z] = (sNoisy[z]! + 3 - mHat[z]!) % 3
@@ -1848,8 +1874,8 @@ export function runSingleShotSweep(
 
       const { eHat: eHat1 } =
         code.rZ === 0
-          ? decode2dToricBfs(code, sRep, true)
-          : decodeHzSparse(code, sRep, 6, false)
+          ? decode2dToricBfs(code, sRep, true, scratch)
+          : decodeHzSparse(code, sRep, 6, false, scratch, 1)
       for (let q = 0; q < code.nData; q++) {
         eRem[q] = (eData[q]! + 3 - eHat1[q]!) % 3
       }
@@ -1865,7 +1891,7 @@ export function runSingleShotSweep(
 
       // Identical Bombín / Campbell ideal-readout follow-up criterion across ALL codes and disableMeta
       let failed = false
-      const { eHat: eHat2, synWt } = decodeHzSparse(code, sIdeal, 8, true)
+      const { eHat: eHat2, synWt } = decodeHzSparse(code, sIdeal, 8, true, scratch, 2)
       if (synWt > 0) {
         failed = true
       } else {
