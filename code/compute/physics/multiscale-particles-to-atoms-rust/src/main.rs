@@ -1600,7 +1600,7 @@ fn run_rung3(r0: &Rung0Data, r1: &Rung1Data, r2: &Rung2Data, smoke: bool) -> Run
     let eval_min_sing_ev = |r: f64| -> f64 {
         let mut zlo = 1.0;
         let mut zhi = 1.4;
-        for _ in 0..28 {
+        for _ in 0..54 {
             let z1 = zhi - inv_phi * (zhi - zlo);
             let z2 = zlo + inv_phi * (zhi - zlo);
             if eval_hl(r, z1).0 < eval_hl(r, z2).0 {
@@ -1613,7 +1613,7 @@ fn run_rung3(r0: &Rung0Data, r1: &Rung1Data, r2: &Rung2Data, smoke: bool) -> Run
     };
     let mut rlo = (best_r - 0.15).max(0.8);
     let mut rhi = best_r + 0.15;
-    for _ in 0..36 {
+    for _ in 0..54 {
         let r1p = rhi - inv_phi * (rhi - rlo);
         let r2p = rlo + inv_phi * (rhi - rlo);
         if eval_min_sing_ev(r1p) < eval_min_sing_ev(r2p) {
@@ -1642,7 +1642,7 @@ fn run_rung3(r0: &Rung0Data, r1: &Rung1Data, r2: &Rung2Data, smoke: bool) -> Run
     };
     let mut alo = 0.5;
     let mut ahi = 2.0;
-    for _ in 0..36 {
+    for _ in 0..54 {
         let a1 = ahi - inv_phi * (ahi - alo);
         let a2 = alo + inv_phi * (ahi - alo);
         if eval_morse_rmse(a1) < eval_morse_rmse(a2) {

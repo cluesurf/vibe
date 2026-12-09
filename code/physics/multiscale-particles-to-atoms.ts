@@ -2192,7 +2192,7 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
     let zLo = 1.0
     let zHi = 1.4
     const invPhi = (Math.sqrt(5.0) - 1.0) / 2.0
-    for (let it = 0; it < 28; it++) {
+    for (let it = 0; it < 54; it++) {
       const z1 = zHi - invPhi * (zHi - zLo)
       const z2 = zLo + invPhi * (zHi - zLo)
       if (evalHeitlerLondon(R, z1).singletHa < evalHeitlerLondon(R, z2).singletHa) zHi = z2
@@ -2204,7 +2204,7 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
   let rLo = Math.max(0.8, bestR - 0.15)
   let rHi = bestR + 0.15
   const invPhi = (Math.sqrt(5.0) - 1.0) / 2.0
-  for (let it = 0; it < 36; it++) {
+  for (let it = 0; it < 54; it++) {
     const r1 = rHi - invPhi * (rHi - rLo)
     const r2 = rLo + invPhi * (rHi - rLo)
     if (evalMinSingletEv(r1) < evalMinSingletEv(r2)) rHi = r2
@@ -2230,7 +2230,7 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
   }
   let aLo = 0.5
   let aHi = 2.0
-  for (let it = 0; it < 36; it++) {
+  for (let it = 0; it < 54; it++) {
     const a1 = aHi - invPhi * (aHi - aLo)
     const a2 = aLo + invPhi * (aHi - aLo)
     if (evalMorseRmse(a1) < evalMorseRmse(a2)) aHi = a2
