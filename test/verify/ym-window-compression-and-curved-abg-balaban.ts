@@ -362,7 +362,11 @@ async function main(): Promise<void> {
   const leanSrc = fs.readFileSync(LEAN_PATH, 'utf8')
   check('rust.forbid_unsafe', rustSrc.includes('#![forbid(unsafe_code)]'))
   check('rust.deny_warnings', rustSrc.includes('#![deny(warnings)]'))
-  check('rust.no_hashmap', !/\bHashMap\b|\bHashSet\b/.test(rustSrc))
+  const rustCodeOnly = rustSrc
+    .split('\n')
+    .filter((l) => !l.trim().startsWith('//'))
+    .join('\n')
+  check('rust.no_hashmap', !/\bHashMap\b|\bHashSet\b/.test(rustCodeOnly))
   check('rust.zero_deps', !/\[dependencies\]\s*\n\s*[a-zA-Z]/.test(cargoSrc))
   check('lean.module_line1', leanSrc.startsWith('module\n'))
   check('lean.no_sorry_axiom', !/\bsorry\b|\badmit\b|\baxiom\b|\bopaque\b|\bnative_decide\b|\bopen Classical\b/.test(leanSrc))

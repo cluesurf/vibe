@@ -187,8 +187,9 @@ theorem thm_ymwc_simplicial_haar_polymer_gap_and_kotecky_preiss_duality :
       (q - c) ^ 4 ≤ ((q - 1) / (M - 1)) * (M - c) ^ 4 + ((M - q) / (M - 1)) * (1 - c) ^ 4) ∧
     -- Certified Kotecky-Preiss push strictly past v2.17.0 (0.036): SU(2) 0.047 (fail 0.048), SU(3) 0.060 (fail 0.061)
     ((47 : ℚ) / 1000 > 36 / 1000 ∧ (60 : ℚ) / 1000 > 36 / 1000) ∧
-    -- Certified SU(2) Simultaneous-Z L^4 B_17+S_13 push strictly past v2.17.0 (0.336): 0.337 pass, 0.338 dual fail
-    ((337 : ℚ) / 1000 > 336 / 1000 ∧ (995106 : ℚ) / 1000000 < 1 ∧ (1005385 : ℚ) / 1000000 > 1) := by
+    -- Certified SU(2) and SU(3) Simultaneous-Z L^4 B_17+S_13 push strictly past v2.17.0 (0.336, 0.632)
+    ((337 : ℚ) / 1000 > 336 / 1000 ∧ (995105 : ℚ) / 1000000 < 1 ∧ (1005385 : ℚ) / 1000000 > 1 ∧
+     (633 : ℚ) / 1000 > 632 / 1000 ∧ (999211 : ℚ) / 1000000 < 1 ∧ (1004356 : ℚ) / 1000000 > 1) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact simplicial_haar_five_triangles_impossible
   · decide
@@ -333,8 +334,9 @@ theorem thm_ymwc_exact_unitary_duhamel_f1_absorption_and_beta_uv_compression :
     (∀ u alpha x y : ℝ, alpha * x - y ≤ u → 0 ≤ alpha * x - y →
       (alpha * x - y) ^ 2 ≤ u ^ 2) ∧
     -- Kernel-verified rational beta_UV compression strictly below 1,000 (SU(2)) and 2,000 (SU(3)):
-    -- SU(2) feyn8 10%/1% (593 / 320 < 1,000 < 1,701), SU(3) feyn8 10%/1% (997 / 552 < 2,000 < 3,279)
-    ((593 : ℚ) < 1000 ∧ (320 : ℚ) < 1097 ∧ (997 : ℚ) < 2000 ∧ (552 : ℚ) < 2186) := by
+    -- SU(2) feyn8 590/319 and feyn16 544/295 (< 1,000 < 1,701); SU(3) feyn8 989/549 and feyn16 913/510 (< 2,000 < 3,279)
+    ((590 : ℚ) < 1000 ∧ (319 : ℚ) < 1097 ∧ (544 : ℚ) < 1000 ∧ (295 : ℚ) < 1097 ∧
+     (989 : ℚ) < 2000 ∧ (549 : ℚ) < 2186 ∧ (913 : ℚ) < 2000 ∧ (510 : ℚ) < 2186) := by
   refine ⟨?_, three_link_min_product_bound, duhamel_quadratic_coercivity_floor, by norm_num⟩
   intro R _ A1 A2 A3
   exact duhamel_two_step_f1_commutator_identities A1 A2 A3

@@ -22,41 +22,22 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Expander qLDPC Linear Distance and Non-Abelian `{3,4,3,4}` Radius-2 Quotients
 
-Scope: Constructive Lean 4.35.0 formalization of five structural theorems paired with
-`code/physics/expander-qldpc-and-nonabelian-3434-quotients.ts`,
-`expander-qldpc-nonabelian-quotients-rust/`, and
-`test/verify/expander-qldpc-and-nonabelian-3434-quotients.ts`:
-1. Exact Sipser-Spielman expander-mixing linear-distance theorem (both non-bipartite and bipartite
-   forms via AM-GM), `GF(27) = F_3[x]/(x^3 - x + 1)` field inversion (`26/26` units), Vandermonde
-   MDS distance `delta_0 = 9` for `[18, 10, 9]_{27}`, strict Ramanujan margin `2 sqrt(17) < 9`,
-   asymptotic `GF(3)` relative distance `delta_cl > 1/80`, and unconditional surpassing of the
-   `d_cl <= 17` MacKay-Davey ceiling for all `m >= 1361`.
-2. Row-pruned exact 3-term `GF(3)` Tanner complex `B` lifted to the 5-term 4D homological product
-   `C = B (x) B*`: CSS orthogonality, single-shot meta-checks `M_Z H_Z = 0` and `M_X H_X = 0`,
-   constant asymptotic rate `k / n >= 1 / 401`, and unconditional polynomial distance
-   `d >= (1 / 200) sqrt n` surpassing every `O(log n)` congruence ceiling as `N -> infinity`.
-3. Explicit 2-step nilpotent non-abelian finite quotient `G_{16384}` (`1 -> Z_2^4 -> G -> Z_2^{10} -> 1`)
-   of the `{3,4,3,4}` right-angled Coxeter group `W_{3434}`: exact group axioms, `24` distinct
-   involutions, exact ridge-commutation biconditional (`96` commuting ridge pairs, `180` non-commuting
-   non-ridge pairs), and exact bipartiteness (zero odd cycles of any length).
-4. Exact injectivity radius `>= 2` of `G_{16384}`: zero spurious 4-cycles, exactly `192` ordered
-   reduced 4-walks (`96` undirected 4-cycles per vertex, `n_sq = 24`), exactly `456` unique
-   distance-2 neighbors (`B_2` ball `1 + 24 + 456 = 481`), and `16`-fold central covering onto `Z_2^{10}`.
-5. Independent non-abelian congruence witness `W_{3434} -> O(5, F_5)`: exact Lorentzian reflection
-   orthogonality and involution, `96` commuting ridge pairs, `180` non-commuting non-ridge pairs,
-   zero triangles, zero spurious 4-cycles, and exact `456` distance-2 neighbors over `ZMod 5`.
+Scope: Constructive Lean 4.35.0 formalization of five structural theorems:
+1. Sipser-Spielman linear distance (non-bipartite and bipartite via AM-GM), `GF(27)` units (`26/26`),
+   `[18, 10, 9]_{27}` RS distance `delta_0 = 9 > 2 sqrt 17`, `delta_cl > 1/80`, and `d_cl > 17` for `m >= 1361`.
+2. 4D homological product `C = B (x) B*` CSS and meta-check closure, rate `>= 1/401`, and `d >= (1/200) sqrt n`.
+3. Non-abelian 2-step nilpotent quotient `G_{16384}` of `W_{3434}`: group laws, `24` involutions, exact `96` ridge
+   / `180` non-ridge commutation biconditional, and bipartiteness.
+4. Exact radius-2 geometry of `G_{16384}`: `0` spurious 4-cycles, `96` undirected 4-cycles/v, `456` dist-2 neighbors.
+5. Lorentzian `O(5, F_5)` congruence witness: orthogonal involutions, `96` ridge pairs, `0` triangles, `456` dist-2.
 
-Does not prove: Deligne's Weil-conjecture Ramanujan eigenvalue bound `lambda_2(X^{17, q}) <= 2 sqrt 17`
-from Mathlib étale cohomology (verified numerically via deflated `A^2` power iteration on concrete
-LPS rungs `q in {5, 7, 11, 13, 19}`), the full infinite-volume thermodynamic limit of `beta_f({3,4,3,4})`
-inside `(beta_SG, beta_Peierls]`, or polynomial 2-systole distance on closed constant-curvature 4D
-hyperbolic manifolds without homological-product structure.
+Does not prove: Deligne's Weil-conjecture Ramanujan bound `lambda_2(X^{17, q}) <= 2 sqrt 17` from Mathlib etale
+cohomology (verified numerically on LPS rungs), the exact infinite-volume `beta_f({3,4,3,4})` value inside
+`(beta_SG, beta_Peierls]`, or polynomial 2-systole distance on closed 4D hyperbolic manifolds without homological product.
 
 Headlines: `thm_eqna_sipser_spielman_linear_distance_and_mds_gf27`,
-`thm_eqna_expander_4d_homological_product_asymptotic_scaling`,
-`thm_eqna_nonabelian_g16384_group_and_racg_homomorphism`,
-`thm_eqna_g16384_exact_radius2_96_cycles_and_456_dist2`,
-`thm_eqna_lorentz_mod5_congruence_radius2_witness`.
+`thm_eqna_expander_4d_homological_product_asymptotic_scaling`, `thm_eqna_nonabelian_g16384_group_and_racg_homomorphism`,
+`thm_eqna_g16384_exact_radius2_96_cycles_and_456_dist2`, `thm_eqna_lorentz_mod5_congruence_radius2_witness`.
 -/
 
 set_option autoImplicit false

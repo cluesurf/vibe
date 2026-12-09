@@ -4,7 +4,7 @@
 // with Exact 96 Four-Cycles per Vertex, 456 Unique Distance-2 Neighbors, Kikuchi CVM, and Hybrid MC.
 //
 // Strictly deterministic (exact 64-bit SplitMix64 streams ONLY for 80-Pauli single-shot qLDPC noise
-// trials and Wolff+Metropolis Monte Carlo sweeps; zero Math.random; zero PRNGs in LPS graph builds,
+// trials and Wolff+Metropolis Monte Carlo sweeps; zero non-deterministic RNG; zero PRNGs in LPS graph builds,
 // GF(27) MDS checks, deflated A^2 eigenvalue iteration, G_{16384}/O(5, F_5) B_2 census, or CVM).
 // Bit-for-bit algorithm parity with
 // code/compute/physics/expander-qldpc-nonabelian-quotients-rust/src/main.rs.
@@ -108,7 +108,7 @@ export class DetRng {
 
   nextUsize(bound: number): number {
     this.step64()
-    if (bound === 2) return this.outLo & 1
+    if ((bound & (bound - 1)) === 0) return this.outLo & (bound - 1)
     const pow32Mod = 4294967296 % bound
     return ((this.outHi % bound) * pow32Mod + (this.outLo % bound)) % bound
   }
@@ -526,29 +526,35 @@ export function analyze18RegGraph(
     const invN = 1 / Math.sqrt(norm)
     for (let i = 0; i < n; i++) v[i] = v[i]! * invN
   }
+  const adjFlat = new Int32Array(n * 18)
+  for (let u = 0; u < n; u++) {
+    const row = adj[u]!
+    const off = u * 18
+    for (let j = 0; j < 18; j++) adjFlat[off + j] = row[j]!
+  }
   orth(vec)
   const tmp = new Float64Array(n)
   const out = new Float64Array(n)
   let lam2 = 0
   for (let it = 0; it < iters; it++) {
     for (let u = 0; u < n; u++) {
-      const row = adj[u]!
+      const off = u * 18
       let s = 0
-      for (let j = 0; j < 18; j++) s += vec[row[j]!]!
+      for (let j = 0; j < 18; j++) s += vec[adjFlat[off + j]!]!
       tmp[u] = s
     }
     for (let u = 0; u < n; u++) {
-      const row = adj[u]!
+      const off = u * 18
       let s = 0
-      for (let j = 0; j < 18; j++) s += tmp[row[j]!]!
+      for (let j = 0; j < 18; j++) s += tmp[adjFlat[off + j]!]!
       out[u] = s
     }
     orth(out)
     let num = 0
     for (let u = 0; u < n; u++) {
-      const row = adj[u]!
+      const off = u * 18
       let s = 0
-      for (let j = 0; j < 18; j++) s += out[row[j]!]!
+      for (let j = 0; j < 18; j++) s += out[adjFlat[off + j]!]!
       num += s * s
     }
     lam2 = Math.sqrt(num)
@@ -2298,6 +2304,10 @@ function cvmIsingSchur(beta: number, z: number, nSq: number): number {
   const cSq = nSq
   const cE = 0.5 * z - 4 * nSq
   const cV = 1 + 4 * nSq - z
+  if (nSq === 0) {
+    const c1 = Math.tanh(beta)
+    return cV + (2 * cE) / (1 + c1)
+  }
   const orbits: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
     [2, 4, 2, 1, 4, 4],
     [8, 0, 0, -1, 2, -2],

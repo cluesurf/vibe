@@ -66,7 +66,12 @@ export function ivRat(num: number, den: number): Iv {
 }
 
 export function ivAdd(a: Iv, b: Iv): Iv {
-  return ivNew(nextDown(a.lo + b.lo), nextUp(a.hi + b.hi))
+  const sLo = a.lo + b.lo
+  const sHi = a.hi + b.hi
+  return ivNew(
+    sLo === 0 && a.lo === 0 && b.lo === 0 ? 0 : nextDown(sLo),
+    sHi === 0 && a.hi === 0 && b.hi === 0 ? 0 : nextUp(sHi),
+  )
 }
 
 export function ivSub(a: Iv, b: Iv): Iv {
@@ -476,7 +481,7 @@ export function su2CenteredL8NormIv(bIv: Iv, nBins: number): Iv {
     const fAbs = ivNew(0, ivAbsHi(fIv))
     acc = ivAdd(acc, ivMul(ivMul(ivMul(ivPow(fAbs, 8), ivSq(sIv)), dth), ivDiv(two, piV)))
   }
-  return ivSqrt(ivSqrt(ivSqrt(acc)))
+  return ivSqrt(ivSqrt(ivSqrt(ivClampNonneg(acc))))
 }
 
 export function su3CenteredL8NormIv(bIv: Iv, nGrid: number): Iv {
@@ -512,7 +517,7 @@ export function su3CenteredL8NormIv(bIv: Iv, nGrid: number): Iv {
       acc = ivAdd(acc, ivMul(ivMul(ivMul(ivPow(fAbs, 8), vand), ivMul(dt1, dt2)), inv24PiSq))
     }
   }
-  return ivSqrt(ivSqrt(ivSqrt(acc)))
+  return ivSqrt(ivSqrt(ivSqrt(ivClampNonneg(acc))))
 }
 
 export function certifyCharacterExpansionKpSharpIv(isSmoke: boolean): CharacterExpansionKpSharp {
@@ -1593,7 +1598,7 @@ export interface DuhamelF1AuditSample {
 }
 
 export function auditDuhamelF1Samples(n: number): DuhamelF1AuditSample[] {
-  const deltas = [0.05, 0.15, 0.25, 0.35, 0.42]
+  const deltas = [0.05, 0.15, 0.25, 0.35, 0.45]
   const out: DuhamelF1AuditSample[] = []
   const normK = (m: readonly C64[]) => Math.sqrt(0.5 * matFrobSq(m))
   const scaleTo = (m: readonly C64[], target: number) => {

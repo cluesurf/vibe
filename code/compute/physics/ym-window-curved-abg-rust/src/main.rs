@@ -4023,8 +4023,8 @@ fn main() {
     let l8_betas: Vec<f64> = if is_smoke { vec![1.55, 1.75] } else { vec![1.55, 1.70, 1.85] };
 
     let (l4_th, l4_me, l4_ev) = if is_smoke { (18, 36, 2) } else { (32, 72, 2) };
-    let (l6_th, l6_me, l6_ev) = if is_smoke { (14, 24, 3) } else { (24, 48, 3) };
-    let (l8_th, l8_me, l8_ev) = if is_smoke { (10, 16, 4) } else { (20, 32, 4) };
+    let (l6_th, l6_me, l6_ev) = if is_smoke { (16, 24, 3) } else { (44, 64, 3) };
+    let (l8_th, l8_me, l8_ev) = if is_smoke { (12, 16, 4) } else { (24, 36, 4) };
 
     let (l4_pts, l6_pts, l8_pts) = thread::scope(|s| {
         let mut h4 = Vec::new();

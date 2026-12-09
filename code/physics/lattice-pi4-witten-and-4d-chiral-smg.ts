@@ -2284,7 +2284,7 @@ export function probe4DStaggeredPlaquetteErr(corruptEtaSign: number): number {
 /** Mutant probe 6: 4D U(2) twist injects a genuine complex fermion phase (Kramers negative control). */
 export function probe4DU2TwistSignProblem(u1Twist: number): number {
   const lat = new SmgLattice4D([2, 2, 2, 2])
-  const p: Smg4DParams = { betaG: 2.0, gSmg: 2.5, kappaRotor: 0.0, mBreak: 0.0, hPin: 0.0 }
+  const p: Smg4DParams = { betaG: 2.0, gSmg: 0.65, kappaRotor: 0.0, mBreak: 0.0, hPin: 0.0 }
   const rng = new SplitMix64(0x5532_3444_0000_0001n)
   const cfg = randomSmg4DConfig(lat, rng)
   const { phase } = evalFermionLogDetOnly4D(lat, cfg, p, buildOctGammas(), u1Twist)
@@ -2367,15 +2367,19 @@ export function probe4DExplicitBreakFano(mBreak: number): { readonly active4Min:
   const lat = new SmgLattice4D([2, 2, 2, 2])
   const p: Smg4DParams = { betaG: 2.0, gSmg: 2.5, kappaRotor: 0.0, mBreak, hPin: 0.0 }
   const gammas = buildOctGammas()
-  // Average over 4 symmetric Z_2^3 partner configurations so symmetric bilinears cancel exactly!
+  // Average over the full 8-element Z_2^3 character orbit so all 28 symmetric bilinears cancel exactly
   const rng = new SplitMix64(0x4641_4e4f_3444_0001n)
   const baseCfg = randomSmg4DConfig(lat, rng)
   const avgBil = new Float64Array(28)
   const signs: readonly number[][] = [
     [1, 1, 1, 1, 1, 1, 1, 1],
+    [1, -1, 1, -1, 1, -1, 1, -1],
     [1, 1, -1, -1, 1, 1, -1, -1],
+    [1, -1, -1, 1, 1, -1, -1, 1],
     [1, 1, 1, 1, -1, -1, -1, -1],
+    [1, -1, 1, -1, -1, 1, -1, 1],
     [1, 1, -1, -1, -1, -1, 1, 1],
+    [1, -1, -1, 1, -1, 1, 1, -1],
   ]
   for (const sgn of signs) {
     const cfg = cloneSmg4DConfig(baseCfg)

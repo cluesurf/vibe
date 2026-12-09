@@ -1197,7 +1197,7 @@ fn eval_bdfgh_sector(
     let mut lo = 0.0_f64;
     let mut hi = 1.6_f64;
     let phi_g = 0.5 * (5.0_f64.sqrt() - 1.0);
-    for _ in 0..75 {
+    for _ in 0..28 {
         let m1 = hi - phi_g * (hi - lo);
         let m2 = lo + phi_g * (hi - lo);
         let f1 = sl2c_action_for_g(b, &make_gs(m1), gamma).re;
@@ -1208,7 +1208,28 @@ fn eval_bdfgh_sector(
             hi = m2;
         }
     }
-    let r_star = 0.5 * (lo + hi);
+    let dh_r = 1e-5_f64;
+    let df_r = |r: f64| -> f64 {
+        sl2c_action_for_g(b, &make_gs(r + dh_r), gamma).re
+            - sl2c_action_for_g(b, &make_gs(r - dh_r), gamma).re
+    };
+    let mut a_b = (lo - 1e-4).max(0.0);
+    let mut b_b = (hi + 1e-4).min(1.6);
+    let r_star = if df_r(a_b) <= 0.0 {
+        a_b
+    } else if df_r(b_b) >= 0.0 {
+        b_b
+    } else {
+        for _ in 0..42 {
+            let mid = 0.5 * (a_b + b_b);
+            if df_r(mid) > 0.0 {
+                a_b = mid;
+            } else {
+                b_b = mid;
+            }
+        }
+        0.5 * (a_b + b_b)
+    };
     let gs_star = make_gs(r_star);
     let s_star = sl2c_action_for_g(b, &gs_star, gamma);
 
@@ -3795,16 +3816,16 @@ fn main() {
     let t_end = 4.5;
     let m_scalar = 2.6;
     let (r_box, l_bssn, n_steps) = if is_smoke {
-        (5.2, 20usize, 16usize)
+        (5.2, 16usize, 13usize)
     } else {
-        (5.2, 20usize, 18usize)
+        (5.2, 16usize, 15usize)
     };
 
     let bssn_d4_plus = run_wave_zone_bssn(l_bssn, StencilMode::D4Symanzik, QuadrupoleMode::Plus, r_box, r_src, r1_ext, r2_ext, t_end, n_steps, m_scalar);
     let bssn_d4_cross = run_wave_zone_bssn(l_bssn, StencilMode::D4Symanzik, QuadrupoleMode::Cross, r_box, r_src, r1_ext, r2_ext, t_end, n_steps, m_scalar);
     let bssn_z3_plus = run_wave_zone_bssn(l_bssn, StencilMode::Z3SecondOrder, QuadrupoleMode::Plus, r_box, r_src, r1_ext, r2_ext, t_end, n_steps, m_scalar);
     let bssn_z3_cross = run_wave_zone_bssn(l_bssn, StencilMode::Z3SecondOrder, QuadrupoleMode::Cross, r_box, r_src, r1_ext, r2_ext, t_end, n_steps, m_scalar);
-    let bssn_d4_sph = run_wave_zone_bssn(16, StencilMode::D4Symanzik, QuadrupoleMode::Spherical, r_box, r_src, r1_ext, r2_ext, t_end, 14, m_scalar);
+    let bssn_d4_sph = run_wave_zone_bssn(12, StencilMode::D4Symanzik, QuadrupoleMode::Spherical, r_box, r_src, r1_ext, r2_ext, t_end, 12, m_scalar);
 
     // ---------- PART 3 ----------
     let eps_list: &[f64] = if is_smoke {

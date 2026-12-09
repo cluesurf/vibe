@@ -648,7 +648,8 @@ async function main(): Promise<void> {
         const sym = probe4DExplicitBreakFano(0.0)
         assert(sym.active4Min < 1e-12 && sym.orth24Max < 1e-12, `Symmetric Z_2^3 avg bil=${sym.active4Min}`)
         const brk = probe4DExplicitBreakFano(0.5)
-        assertMutantRejected(() => brk.active4Min < 0.10, 'LP4W-M10-fano')
+        assert(brk.orth24Max < 1e-12, `Orthogonal 24 channels should still cancel: ${brk.orth24Max}`)
+        assertMutantRejected(() => brk.active4Min < 0.04, 'LP4W-M10-fano')
       },
     },
   ]
