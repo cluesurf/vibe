@@ -398,6 +398,8 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.RenormalizedUStarTTNAndMultiscaleAtoms',
   'Vibe.PolynomialDistance4DQLDPCAndLoopyKMS',
   'Vibe.IntracranialECoGSourceEEGAndCallosotomy',
+  'Vibe.Multiscale3DD4AtomsAndVisualization',
+  'Vibe.MultiscaleD4WaveletAMRAndCuspAtoms',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

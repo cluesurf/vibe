@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,620` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,630` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -2672,7 +2672,25 @@ private def manifest_IntracranialECoGSourceEEGAndCallosotomy : List Unit := [
   checkHeadline (@Vibe.IntracranialECoGSourceEEGAndCallosotomy.thm_ieeg_orthogonal_affective_axis_projection)
 ]
 
-/-- Complete `1,620`-theorem manifest aggregator summing ALL `259` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.Multiscale3DD4AtomsAndVisualization` (5 headline theorems). -/
+private def manifest_Multiscale3DD4AtomsAndVisualization : List Unit := [
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_d4_3d_horosphere_fourth_order_isotropy_vs_z3),
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_pauli_lithium_exclusion_gap_over_bosonic_collapse),
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_helium_hund_exchange_splitting_and_fermi_hole),
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_unitary_dipole_bulk_probability_and_energy_conservation),
+  checkHeadline (@Vibe.Multiscale3DD4AtomsAndVisualization.thm_m3da_84_step_isotropy_scaling_and_qcd_seam_partition)
+]
+
+/-- `Vibe.MultiscaleD4WaveletAMRAndCuspAtoms` (5 headline theorems). -/
+private def manifest_MultiscaleD4WaveletAMRAndCuspAtoms : List Unit := [
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_berger_colella_gauss_flux_conservation),
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_reversible_lifting_bijection),
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_parseval_wavelet_truncation_bound),
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_nested_amr_dof_compression_scaling),
+  checkHeadline (@Vibe.MultiscaleD4WaveletAMRAndCuspAtoms.thm_mdwa_variational_rayleigh_ritz_amr_monotonicity)
+]
+
+/-- Complete `1,630`-theorem manifest aggregator summing ALL `261` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -2932,4 +2950,6 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_DynamicalModuliAndOverconstrainedFlavor.length +
   manifest_RenormalizedUStarTTNAndMultiscaleAtoms.length +
   manifest_PolynomialDistance4DQLDPCAndLoopyKMS.length +
-  manifest_IntracranialECoGSourceEEGAndCallosotomy.length
+  manifest_IntracranialECoGSourceEEGAndCallosotomy.length +
+  manifest_Multiscale3DD4AtomsAndVisualization.length +
+  manifest_MultiscaleD4WaveletAMRAndCuspAtoms.length

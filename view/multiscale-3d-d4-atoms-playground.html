@@ -1,0 +1,1579 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D D4 Lattice Atoms and Multiscale Visualizer</title>
+  <style>
+    :root {
+      --bg: #18181b;
+      --panel: #27272a;
+      --panel-alt: #1f1f23;
+      --border: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --zinc-deep: #111114;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 16px 16px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 650;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+    }
+    .badge-emerald { border-color: rgba(16, 185, 129, 0.5); color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .badge-violet { border-color: rgba(139, 92, 246, 0.5); color: #c4b5fd; background: rgba(139, 92, 246, 0.14); }
+    .badge-blue { border-color: rgba(59, 130, 246, 0.5); color: #93c5fd; background: rgba(59, 130, 246, 0.14); }
+    .badge-rose { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; background: rgba(244, 63, 94, 0.14); }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 16px;
+    }
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--heading);
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .scale-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 980px) {
+      .scale-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .scale-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .scale-btn {
+      text-align: left;
+      padding: 8px 10px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .scale-btn:hover { border-color: var(--violet); }
+    .scale-btn.active {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .scale-btn.seam-btn.active {
+      border-color: var(--rose);
+      background: rgba(244, 63, 94, 0.14);
+    }
+    .scale-k {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .scale-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    input[type="range"] {
+      flex: 1;
+      min-width: 140px;
+      accent-color: var(--violet);
+      cursor: pointer;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr) 300px;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1120px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    button {
+      background: var(--panel-alt);
+      color: var(--heading);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--violet); }
+    button.active {
+      background: rgba(139, 92, 246, 0.2);
+      border-color: var(--violet);
+      color: #ede9fe;
+    }
+    button.active-emerald {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--emerald);
+      color: #d1fae5;
+    }
+    button.active-rose {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: var(--rose);
+      color: #ffe4e6;
+    }
+    button.active-blue {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: var(--blue);
+      color: #dbeafe;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 10px 0 6px;
+    }
+    .section-label:first-child { margin-top: 0; }
+
+    .viewport-wrap {
+      position: relative;
+      background: var(--zinc-deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #canvas-3d {
+      display: block;
+      width: 100%;
+      height: 460px;
+      cursor: grab;
+    }
+    #canvas-3d:active { cursor: grabbing; }
+    .vp-overlay-top {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 8px;
+    }
+    .vp-chip {
+      background: rgba(24, 24, 27, 0.82);
+      border: 1px solid rgba(63, 63, 70, 0.85);
+      border-radius: 4px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .vp-overlay-bottom {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .legend {
+      display: flex;
+      gap: 12px;
+      background: rgba(24, 24, 27, 0.82);
+      border: 1px solid rgba(63, 63, 70, 0.85);
+      border-radius: 4px;
+      padding: 4px 10px;
+    }
+    .leg-item { display: flex; align-items: center; gap: 5px; }
+    .dot { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    #canvas-2d, #canvas-chart {
+      display: block;
+      width: 100%;
+      background: var(--zinc-deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    #canvas-2d { height: 240px; }
+    #canvas-chart { height: 185px; margin-top: 10px; }
+
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      background: var(--panel-alt);
+    }
+    .kv-row:nth-child(even) { background: transparent; }
+    .kv-k { color: var(--muted); }
+    .kv-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+      font-weight: 600;
+      text-align: right;
+    }
+    .kv-v.em { color: #34d399; }
+    .kv-v.ro { color: #fda4af; }
+    .kv-v.vi { color: #c4b5fd; }
+    .kv-v.bl { color: #93c5fd; }
+
+    .sub-controls {
+      margin-top: 10px;
+      padding: 10px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hidden { display: none !important; }
+
+    .epistemic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .epistemic-grid { grid-template-columns: 1fr; }
+    }
+    .tier-box {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .tier-head {
+      font-weight: 650;
+      margin-bottom: 4px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>3D D<sub>4</sub> Lattice Atoms and Multiscale Visualizer</h1>
+        <p class="sub">Embedded Rust-verified 3D D<sub>4</sub> horosphere eigenstates, Pauli shell filling, molecular bonding, and unitary bulk radiation</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-emerald" id="badge-grid">L = 12³ D₄</span>
+        <span class="badge badge-violet" id="badge-iso">8.86× Potential Isotropy</span>
+        <span class="badge badge-blue" id="badge-mol">11.10× H₂⁺ Isotropy</span>
+        <span class="badge badge-rose" id="badge-seam">QCD Seam n=64..68 Open</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="card-title">
+        <span>6-Scale Multiscale Bridge (10⁻³⁵ m to 10⁻⁹ m)</span>
+        <span class="badge" id="scale-regime-badge">exact_schur</span>
+      </div>
+      <div class="scale-tabs">
+        <button class="scale-btn" id="scale-0" data-scale="0">
+          <span class="scale-k">10⁻³⁵ m · n=0</span>
+          <span class="scale-name">1. Planck 24-Cell U_*</span>
+        </button>
+        <button class="scale-btn" id="scale-1" data-scale="1">
+          <span class="scale-k">10⁻¹⁸ m · n=56</span>
+          <span class="scale-name">2. ℤ₃ Color Flux Strings</span>
+        </button>
+        <button class="scale-btn seam-btn" id="scale-2" data-scale="2">
+          <span class="scale-k">10⁻¹⁵ m · n=66</span>
+          <span class="scale-name">3. qqq Y-Junction Proton</span>
+        </button>
+        <button class="scale-btn active" id="scale-3" data-scale="3">
+          <span class="scale-k">10⁻¹⁰ m · n=83</span>
+          <span class="scale-name">4. 3D D₄ Atomic Orbitals</span>
+        </button>
+        <button class="scale-btn" id="scale-4" data-scale="4">
+          <span class="scale-k">10⁻¹⁰ m · n=84</span>
+          <span class="scale-name">5. Covalent H₂ Molecule</span>
+        </button>
+        <button class="scale-btn" id="scale-5" data-scale="5">
+          <span class="scale-k">10⁻⁹ m · n=86</span>
+          <span class="scale-name">6. {4,3,4} Husk Crystal</span>
+        </button>
+      </div>
+      <div class="slider-row">
+        <span>RG Scale Step <strong id="scale-n-label" style="color:var(--heading)">n = 83</strong></span>
+        <input type="range" id="scale-slider" min="0" max="86" step="1" value="83" />
+        <span class="badge" id="scale-telemetry">L = 1.56e-10 m · 4ⁿ = 9.35e49</span>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <!-- LEFT CONTROL PANEL -->
+      <aside class="card">
+        <div class="card-title">
+          <span>Species and Orbitals</span>
+          <span class="badge badge-emerald" id="lattice-tag">D₄</span>
+        </div>
+
+        <div class="section-label">Hydrogen (Z = 1)</div>
+        <div class="btn-group">
+          <button id="sp-h-1s" class="active-emerald" data-species="h_1s">H 1s</button>
+          <button id="sp-h-2s" data-species="h_2s">H 2s</button>
+          <button id="sp-h-2pz" data-species="h_2pz">H 2p_z</button>
+          <button id="sp-h-2px" data-species="h_2px">H 2p_x</button>
+          <button id="sp-h-3dz2" data-species="h_3dz2">H 3d_z²</button>
+          <button id="sp-h-3dxy" data-species="h_3dxy">H 3d_xy</button>
+        </div>
+
+        <div class="section-label">Helium (Z = 2, Exchange Hole)</div>
+        <div class="btn-group">
+          <button id="sp-he-1s2" data-species="he_1s2">He 1s² ¹S</button>
+          <button id="sp-he-ortho" data-species="he_ortho">He 1s2s ³S Ortho</button>
+          <button id="sp-he-para" data-species="he_para">He 1s2s ¹S Para</button>
+        </div>
+
+        <div class="section-label">Lithium (Z = 3, Pauli Shell)</div>
+        <div class="btn-group">
+          <button id="sp-li-pauli" data-species="li_pauli">Li 1s² 2s Pauli</button>
+          <button id="sp-li-boson" data-species="li_boson">Li 1s³ Boson</button>
+        </div>
+
+        <div class="section-label">Molecules (H₂⁺ and H₂)</div>
+        <div class="btn-group">
+          <button id="sp-h2p-sg" data-species="h2p_sg">H₂⁺ σ_g</button>
+          <button id="sp-h2p-su" data-species="h2p_su">H₂⁺ σ_u</button>
+          <button id="sp-h2-sing" data-species="h2_sing">H₂ ↑↓ Singlet</button>
+          <button id="sp-h2-trip" data-species="h2_trip">H₂ ↑↑ Triplet</button>
+        </div>
+
+        <div class="section-label">Unitary Bulk Radiation</div>
+        <div class="btn-group">
+          <button id="sp-rad" data-species="rad_2p_1s">2p_z → 1s Dipole</button>
+        </div>
+
+        <div class="section-label">Lattice Comparison</div>
+        <div class="btn-group">
+          <button id="btn-lat-d4" class="active-emerald">D₄ Horosphere</button>
+          <button id="btn-lat-z3">ℤ³ Cubic Control</button>
+        </div>
+
+        <div class="sub-controls hidden" id="ctrl-bond">
+          <div class="slider-row">
+            <span>Bond R = <strong id="bond-r-val" style="color:var(--heading)">2</strong> a</span>
+            <input type="range" id="bond-r-slider" min="0" max="5" step="1" value="2" />
+          </div>
+        </div>
+
+        <div class="sub-controls hidden" id="ctrl-rad">
+          <div class="btn-group" style="margin-bottom:0">
+            <button id="btn-rad-bulk" class="active-emerald">Open Bulk (364)</button>
+            <button id="btn-rad-cavity">Closed Cavity (6)</button>
+            <button id="btn-rad-play">Pause</button>
+          </div>
+          <div class="slider-row">
+            <span>t = <strong id="rad-t-val" style="color:var(--heading)">0.00</strong></span>
+            <input type="range" id="rad-t-slider" min="0" max="96" step="1" value="0" />
+          </div>
+        </div>
+
+        <div class="section-label" style="margin-top:12px">3D Render Controls</div>
+        <div class="slider-row" style="margin-bottom:6px">
+          <span>Threshold</span>
+          <input type="range" id="iso-slider" min="2" max="55" step="1" value="12" />
+          <span id="iso-val" class="scale-k">12%</span>
+        </div>
+        <div class="slider-row">
+          <span>Opacity</span>
+          <input type="range" id="alpha-slider" min="20" max="100" step="2" value="78" />
+          <span id="alpha-val" class="scale-k">78%</span>
+        </div>
+      </aside>
+
+      <!-- CENTER 3D VOLUMETRIC VIEWPORT -->
+      <main class="card">
+        <div class="card-title">
+          <span id="vp-title">H 1s · 3D D₄ Volumetric Cloud</span>
+          <span class="scale-k" id="vp-hash">fnv1a: —</span>
+        </div>
+        <div class="viewport-wrap">
+          <canvas id="canvas-3d" width="760" height="460"></canvas>
+          <div class="vp-overlay-top">
+            <div class="vp-chip" id="vp-hud-left">E = -1.02784 · &lt;r&gt; = 0.960 a</div>
+            <div class="vp-chip" id="vp-hud-right">Drag to orbit · Scroll to zoom</div>
+          </div>
+          <div class="vp-overlay-bottom">
+            <div class="legend" id="vp-legend">
+              <span class="leg-item"><span class="dot" style="background:var(--emerald)"></span>+ψ lobe</span>
+              <span class="leg-item"><span class="dot" style="background:var(--rose)"></span>−ψ lobe</span>
+              <span class="leg-item"><span class="dot" style="background:var(--violet)"></span>|ψ|² density</span>
+              <span class="leg-item"><span class="dot" style="background:var(--blue)"></span>core / nucleus</span>
+            </div>
+            <div class="vp-chip" id="vp-camera-readout">yaw 32° · pitch 22°</div>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button id="btn-orbit" class="active-violet active">Auto-Orbit: On</button>
+          <button id="btn-cage" class="active-blue">D₄ Lattice Cage: On</button>
+          <button id="btn-reset-cam">Reset View</button>
+          <button id="btn-plane-xz" class="active">2D Slice: x-z</button>
+          <button id="btn-plane-xy">2D Slice: x-y</button>
+        </div>
+      </main>
+
+      <!-- RIGHT 2D SLICE + TELEMETRY + LIVE PLOT -->
+      <aside class="card">
+        <div class="card-title">
+          <span id="slice-title">2D Cross-Section (y = 0)</span>
+          <span class="scale-k" id="slice-mode-tag">Signed ψ</span>
+        </div>
+        <canvas id="canvas-2d" width="280" height="240"></canvas>
+
+        <div class="kv-list" id="telemetry-list">
+          <div class="kv-row"><span class="kv-k">Energy E</span><span class="kv-v em" id="stat-energy">-1.02784</span></div>
+          <div class="kv-row"><span class="kv-k">Mean Radius &lt;r&gt;</span><span class="kv-v" id="stat-radius">0.960 a</span></div>
+          <div class="kv-row"><span class="kv-k">3d Split D₄ vs ℤ³</span><span class="kv-v vi" id="stat-cf">0.0391 vs 0.0650</span></div>
+          <div class="kv-row"><span class="kv-k">Pot. Isotropy (r=3)</span><span class="kv-v em" id="stat-pot-iso">8.86× cleaner</span></div>
+          <div class="kv-row"><span class="kv-k">H₂⁺ Iso (r=3 / 110)</span><span class="kv-v bl" id="stat-mol-iso">11.10× / 7.29×</span></div>
+          <div class="kv-row"><span class="kv-k">Primary Metric</span><span class="kv-v" id="stat-extra">2p err 9.4e-16</span></div>
+        </div>
+
+        <div class="section-label" style="margin-top:12px" id="chart-title">H₂ Potential Curve E(R) / Bulk Radiation</div>
+        <canvas id="canvas-chart" width="280" height="185"></canvas>
+      </aside>
+    </div>
+
+    <!-- EPISTEMIC SCOPE HUD -->
+    <section class="card">
+      <div class="card-title">
+        <span>Epistemic Scope Ledger</span>
+        <span class="scale-k" id="epistemic-summary">Tier A: 5 Lean thms · Tier B: 12³ D₄ exact · Tier C: 4 open</span>
+      </div>
+      <div class="epistemic-grid">
+        <div class="tier-box">
+          <div class="tier-head" style="color:#34d399">Tier A · Kernel-Checked Proofs</div>
+          Five constructive Lean 4.35.0 theorems (<code>thm_m3da_*</code>): 3D D₄ horosphere fourth-order isotropy vs ℤ³ and unprojected FCC, Pauli Lithium 1s² 2s exclusion gap, Helium 1s2s Hund exchange splitting and Fermi hole, unitary dipole-bulk conservation, and 4⁸⁴ multiscale isotropy scaling.
+        </div>
+        <div class="tier-box">
+          <div class="tier-head" style="color:#c4b5fd">Tier B · Verified 3D Computations</div>
+          Exact 3D cosine-DFT Gauss-law Poisson kernel (&lt; 10⁻¹⁵ residual, 8.86× isotropy), full 3D H/He/Li/H₂⁺/H₂ eigenstates and ROHF/CI matched to &lt; 10⁻⁹ between Rust and TypeScript, plus 364-site b=3, D=5 unitary radiative dipole dynamics (10.88× cavity revival suppression).
+        </div>
+        <div class="tier-box">
+          <div class="tier-head" style="color:#fda4af">Tier C · Explicitly Open Boundaries</div>
+          Non-perturbative QCD confinement seam (n = 64..68) is <strong>uncertified</strong> (<code>false</code>). Zero-parameter derivations of α_EM(0) and m_e / M_Pl and full 4D many-body atomic evolution on unreduced {3,4,3,4} lattices remain open (<code>false</code>).
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DATA = {"mode":"full","lattice_side":12,"t_hop":0.5,"g_coul":3.1,"wall_ms":370.414,"poisson":{"d4_max_residual":9.75998795671451e-16,"z3_max_residual":1.078130640319586e-15,"d4_core_gauss_residual":1.52655665885959e-16,"z3_core_gauss_residual":1.387778780781446e-16,"d4_phi_point_origin":3.81373076220991,"d4_phi_origin":0.78018307693631,"z3_phi_origin":0.6347125623160562,"d4_r3_axial":0.1754222428541838,"d4_r3_offaxis":0.173349536019064,"d4_r3_rel_anisotropy":0.01188574856495518,"z3_r3_axial":0.1902124746044626,"z3_r3_offaxis":0.1711772336793911,"z3_r3_rel_anisotropy":0.1053446763354995,"potential_isotropy_gain":8.86310826447276},"hydrogen":{"d4_e_1s":-1.027842586012365,"d4_e_2s":-0.3640422660917891,"d4_e_2px":-0.4165230472580514,"d4_e_2py":-0.4165230472580504,"d4_e_2pz":-0.4165230472580508,"d4_e_3dz2":-0.1037632393596608,"d4_e_3dx2y2":-0.1037632393596615,"d4_e_3dxy":-0.06462236858121802,"d4_r_1s":0.9598978771165101,"d4_r_2s":1.98637824017522,"d4_r_2p":2.109240113049112,"d4_r_3d_eg":3.797588563803249,"d4_r_3d_t2g":3.211814121831803,"d4_degeneracy_2p_err":9.43689570931383e-16,"d4_degeneracy_3d_eg_err":6.522560269672795e-16,"d4_crystal_field_3d_split":0.03914087077844283,"d4_max_3d_residual":3.183951777146381e-15,"z3_e_1s":-0.8696859795204966,"z3_e_3dz2":-0.09911852914505244,"z3_e_3dxy":-0.03409096546354486,"z3_crystal_field_3d_split":0.06502756368150758,"crystal_field_suppression_gain":1.66137243214635},"helium":{"e_he_plus_1s":-3.060981703505596,"e_he_rhf":-4.235819637317115,"e_he_ci_singlet_ground":-4.261900213858985,"e_he_corr":-0.02608057654187057,"ie1_he":1.20091851035339,"j_1s2s":1.220383851025723,"k_1s2s":0.172169910736058,"e_he_1s2s_ortho_triplet":-3.658598354450259,"e_he_1s2s_para_singlet":-3.314258532978144,"hund_ortho_para_split":0.3443398214721158,"e_he_ci_triplet_lowest":-3.669202999981251,"e_he_ci_singlet_excited":-3.465785951136474,"fermi_hole_same_spin_coinc":0,"fermi_hole_opp_spin_coinc":0.3712608495758601,"rhf_scf_residual":9.702097412965883e-14},"lithium":{"e_li_plus_1s2":-8.521600855260532,"e_li_pauli_rohf":-9.17591374726008,"e_li_boson_1s3":-9.803057631154315,"pauli_stability_gap":0.6271438838942363,"ie1_li":0.6543128919995471,"r_1s_core":0.2415520226019345,"r_2s_valence":1.634470911220505,"shell_radius_ratio_2s_over_1s":6.766537881216712,"rohf_scf_residual":9.94561867493059e-13,"rohf_full_3d_verify_err":7.815970093361102e-14,"boson_scf_residual":5.633519958227764e-14},"molecular":{"h2_plus_r_eq":3,"h2_plus_e_min":-1.164742816968002,"h2_plus_de":0.1095824989165193,"h2_r_eq":2,"h2_e_min":-2.140186342996377,"h2_de":0.08319399346900225,"h2_inner_wall_excess":0.2967163667780175,"h2_triplet_min_above_2h":0.007895991410275638,"h2_plus_r3_axial_d4":-1.164742816967945,"h2_plus_r3_offaxis_d4":-1.16307850733079,"h2_plus_r3_iso_err_d4":0.001664309637154915,"h2_plus_r3_axial_z3":-1.019984242870297,"h2_plus_r3_offaxis_z3":-1.038453004750635,"h2_plus_r3_iso_err_z3":0.0184687618803383,"h2_plus_r3_iso_gain":11.09695063228143,"h2_plus_diag_110_d4":-1.168881203320616,"h2_plus_diag_110_z3":-1.033402968903701,"h2_plus_axial_interp_2sqrt2_d4":-1.17133065534891,"h2_plus_axial_interp_2sqrt2_z3":-1.015538387500946,"h2_plus_110_iso_err_d4":0.002449452028294052,"h2_plus_110_iso_err_z3":0.0178645814027556,"h2_plus_110_iso_gain":7.293297111516644,"lanczos_max_residual":2.123544193894577e-13,"curve":[{"r":0,"v_nn":2.418567538502561,"e_h2_plus_sigma_g":-0.6424141650030388,"e_h2_plus_sigma_u":0.8001211025918453,"e_h2_singlet":-1.84346997621836,"e_h2_triplet":-1.116708217257488,"singlet_double_occ":0.2420292054913792,"triplet_double_occ":0},{"r":1,"v_nn":1.598028193781535,"e_h2_plus_sigma_g":-0.9720175714062977,"e_h2_plus_sigma_u":-0.3963299061771308,"e_h2_singlet":-2.116171996499898,"e_h2_triplet":-1.722689962859814,"singlet_double_occ":0.05701977275478493,"triplet_double_occ":0},{"r":2,"v_nn":0.9357961143180318,"e_h2_plus_sigma_g":-1.156624256668242,"e_h2_plus_sigma_u":-0.736147118947267,"e_h2_singlet":-2.140186342996377,"e_h2_triplet":-1.974736318698493,"singlet_double_occ":0.01612857846843633,"triplet_double_occ":0},{"r":3,"v_nn":0.5327068757800503,"e_h2_plus_sigma_g":-1.164742816968002,"e_h2_plus_sigma_u":-0.9258067134123243,"e_h2_singlet":-2.086177826980894,"e_h2_triplet":-2.047789180614455,"singlet_double_occ":0.002629855106763035,"triplet_double_occ":0},{"r":4,"v_nn":0.3183288098720131,"e_h2_plus_sigma_g":-1.101693718928664,"e_h2_plus_sigma_u":-0.9998401504800023,"e_h2_singlet":-2.061854052710194,"e_h2_triplet":-2.056769387025665,"singlet_double_occ":0.0002128791579553748,"triplet_double_occ":0},{"r":5,"v_nn":0.2138130832539375,"e_h2_plus_sigma_g":-1.055160318051482,"e_h2_plus_sigma_u":-1.023083407844137,"e_h2_singlet":-2.056992349527375,"e_h2_triplet":-2.056304855835009,"singlet_double_occ":0.00001633692980814556,"triplet_double_occ":0}]},"radiative":{"omega_21":0.6113195387543144,"dipole_z_matrix_elem":0.7159738877769214,"dipole_x_selection_zero":0,"dipole_y_selection_zero":0,"g_rad":0.38,"tree_sites":364,"cavity_sites":6,"max_norm_err_bulk":1.287858708565182e-14,"max_energy_err_bulk":8.104628079763643e-15,"max_norm_err_cavity":1.310063169057685e-14,"p2_final_bulk":0.005731307536526472,"p2_late_peak_bulk":0.08892190854621329,"p2_late_peak_cavity":0.9674162049614943,"revival_suppression_ratio":10.87939092601371,"dipole_peak_early":0.7159738877769214,"dipole_peak_late_bulk":0.209097230494123,"dipole_peak_late_cavity":0.6469673672051267,"time_reversal_err_bulk":1.209362516792216e-14,"samples":[{"t":0,"p2_bulk":1,"p2_cavity":1,"dipole_z_bulk":0.7159738877769214,"dipole_z_cavity":0.7159738877769214,"c2_re_bulk":1,"c2_im_bulk":0,"c2_re_cavity":1,"c2_im_cavity":0},{"t":0.25,"p2_bulk":0.9910486888975101,"p2_cavity":0.9910486888648721,"dipole_z_bulk":0.7044544369604093,"dipole_z_cavity":0.7044544369490481,"c2_re_bulk":0.9839107947745418,"c2_im_bulk":-0.1515527526099065,"c2_re_cavity":0.9839107947586735,"c2_im_cavity":-0.1515527526052483},{"t":0.5,"p2_bulk":0.9650570821394021,"p2_cavity":0.9650570740430602,"dipole_z_bulk":0.6707521439763706,"dipole_z_cavity":0.6707521412340488,"c2_re_bulk":0.936838836481924,"c2_im_bulk":-0.2956181263024935,"c2_re_cavity":0.9368388326517259,"c2_im_cavity":-0.2956181247467951},{"t":0.75,"p2_bulk":0.9244549558973619,"p2_cavity":0.9244547588823688,"dipole_z_bulk":0.617302277934515,"dipole_z_cavity":0.6173022143878394,"c2_re_bulk":0.8621854630079052,"c2_im_bulk":-0.4255480974874709,"c2_re_cavity":0.8621853742523281,"c2_im_cavity":-0.4255480458276619},{"t":1,"p2_bulk":0.8728106124770065,"p2_cavity":0.8728087799976072,"dipole_z_bulk":0.547751370013508,"dipole_z_cavity":0.5477508222677786,"c2_re_bulk":0.765043780736558,"c2_im_bulk":-0.5362076333225031,"c2_re_cavity":0.7650430157006555,"c2_im_cavity":-0.5362070161096868},{"t":1.25,"p2_bulk":0.8142427285148143,"p2_cavity":0.8142327418472034,"dipole_z_bulk":0.4664378574321141,"dipole_z_cavity":0.466435191306487,"c2_re_bulk":0.6514732805136099,"c2_im_bulk":-0.6243599068579353,"c2_re_cavity":0.6514695567386612,"c2_im_cavity":-0.6243557947916681},{"t":1.5,"p2_bulk":0.7528156446452372,"p2_cavity":0.7527770383533157,"dipole_z_bulk":0.3778344526786596,"dipole_z_cavity":0.3778257306029813,"c2_re_bulk":0.5277209953170566,"c2_im_bulk":-0.6887134351432476,"c2_re_cavity":0.5277088132028382,"c2_im_cavity":-0.6886947413922715},{"t":1.75,"p2_bulk":0.692044716995015,"p2_cavity":0.6919273989706771,"dipole_z_bulk":0.286064286391143,"dipole_z_cavity":0.286043731920452,"c2_re_bulk":0.3995456975105119,"c2_im_bulk":-0.7296629033984484,"c2_re_cavity":0.3995169891022278,"c2_im_cavity":-0.7295982280607372},{"t":2,"p2_bulk":0.6345882278229759,"p2_cavity":0.6342900883863386,"dipole_z_bulk":0.1945733954177978,"dipole_z_cavity":0.1945392063467906,"c2_re_bulk":0.2717604632508913,"c2_im_bulk":-0.748822060596933,"c2_re_cavity":0.2717127114102293,"c2_im_cavity":-0.7486402946972865},{"t":2.25,"p2_bulk":0.5821413287283679,"p2_cavity":0.581481692118493,"dipole_z_bulk":0.1059947511092098,"dipole_z_cavity":0.1059651813937771,"c2_re_bulk":0.1480427609424702,"c2_im_bulk":-0.7484815760330367,"c2_re_cavity":0.1480014609510355,"c2_im_cavity":-0.7480489687679892},{"t":2.5,"p2_bulk":0.5354979854011133,"p2_cavity":0.5341918381885143,"dipole_z_bulk":0.02218870390918078,"dipole_z_cavity":0.02223198556295896,"c2_re_bulk":0.03099094015575914,"c2_im_bulk":-0.7311207472294678,"c2_re_cavity":0.03105139159751852,"c2_im_cavity":-0.7302243828224115},{"t":2.75,"p2_bulk":0.4947213399151466,"p2_cavity":0.4923611060527218,"dipole_z_bulk":-0.05559417911296155,"dipole_z_cavity":-0.05531725876241546,"c2_re_bulk":-0.07764833335693275,"c2_im_bulk":-0.6990651444908673,"c2_re_cavity":-0.07726155898530598,"c2_im_cavity":-0.6974179217340789},{"t":3,"p2_bulk":0.4593612120874713,"p2_cavity":0.4554137925188411,"dipole_z_bulk":-0.1265000919241163,"dipole_z_cavity":-0.1256896468965925,"c2_re_bulk":-0.1766825495785825,"c2_im_bulk":-0.6543275087919528,"c2_re_cavity":-0.1755506018338955,"c2_im_cavity":-0.6516101431949921},{"t":3.25,"p2_bulk":0.4286709299952215,"p2_cavity":0.4224972420969205,"dipole_z_bulk":-0.1898766146131294,"dipole_z_cavity":-0.1880595908015732,"c2_re_bulk":-0.2652004742836236,"c2_im_bulk":-0.5986147663021374,"c2_re_cavity":-0.2626626389762521,"c2_im_cavity":-0.594563352539451},{"t":3.5,"p2_bulk":0.4017937258415125,"p2_cavity":0.3926953151602415,"dipole_z_bulk":-0.2451411295256817,"dipole_z_cavity":-0.2416704866584216,"c2_re_bulk":-0.3423883659875334,"c2_im_bulk":-0.5334453417904212,"c2_re_cavity":-0.3375409226288987,"c2_im_cavity":-0.5279786366048094},{"t":3.75,"p2_bulk":0.3779043370242778,"p2_cavity":0.3651964249046022,"dipole_z_bulk":-0.2917298131451441,"dipole_z_cavity":-0.2858353348491055,"c2_re_bulk":-0.4074587329587632,"c2_im_bulk":-0.4603061133201656,"c2_re_cavity":-0.3992259211248836,"c2_im_cavity":-0.4536684789651916},{"t":4,"p2_bulk":0.3563019234379495,"p2_cavity":0.3394053151213324,"dipole_z_bulk":-0.3291171623892231,"dipole_z_cavity":-0.3200158338899412,"c2_re_bulk":-0.4596776055773801,"c2_im_bulk":-0.3807865837560406,"c2_re_cavity":-0.4469657893300847,"c2_im_cavity":-0.3736668279227723},{"t":4.25,"p2_bulk":0.3364569900641174,"p2_cavity":0.3149948345324152,"dipole_z_bulk":-0.3568790250478108,"dipole_z_cavity":-0.3439362646295718,"c2_re_bulk":-0.4984525708834299,"c2_im_bulk":-0.2966513520006554,"c2_re_cavity":-0.4803754305865598,"c2_im_cavity":-0.2902314252819507},{"t":4.5,"p2_bulk":0.3180194419310317,"p2_cavity":0.2919017689701837,"dipole_z_bulk":-0.3747674758439692,"dipole_z_cavity":-0.3576824158112982,"c2_re_bulk":-0.5234373518950692,"c2_im_bulk":-0.2098398927089632,"c2_re_cavity":-0.4995746659447203,"c2_im_cavity":-0.2057350775060121},{"t":4.75,"p2_bulk":0.3007979900397564,"p2_cavity":0.2702792382947963,"dipole_z_bulk":-0.3827715179470397,"dipole_z_cavity":-0.3617462016400904,"c2_re_bulk":-0.534616589350115,"c2_im_bulk":-0.1224054428177396,"c2_re_cavity":-0.5052505514737445,"c2_im_cavity":-0.122479053434754},{"t":5,"p2_bulk":0.2847226028969677,"p2_cavity":0.2504248586949097,"dipole_z_bulk":-0.3811486088802438,"dipole_z_cavity":-0.3569976086591039,"c2_re_bulk":-0.5323498739090883,"c2_im_bulk":-0.03641723006964463,"c2_re_cavity":-0.4986181964925723,"c2_im_cavity":-0.04248238248267464},{"t":5.25,"p2_bulk":0.2698010777429025,"p2_cavity":0.2327060912783691,"dipole_z_bulk":-0.3704232339897771,"dipole_z_cavity":-0.3445887321591105,"c2_re_bulk":-0.5173697537209503,"c2_im_bulk":0.04614775918314676,"c2_re_cavity":-0.4812867313206752,"c2_im_cavity":0.03269821911097499},{"t":5.5,"p2_bulk":0.2560781962867461,"p2_cavity":0.217500937623699,"dipole_z_bulk":-0.351356766529772,"dipole_z_cavity":-0.3258121443831137,"c2_re_bulk":-0.4907396380344607,"c2_im_bulk":0.1235022426863273,"c2_re_cavity":-0.455061490293663,"c2_im_cavity":0.1020782918911237},{"t":5.75,"p2_bulk":0.2436021976704744,"p2_cavity":0.2051647921005121,"dipole_z_bulk":-0.3248968324196763,"dipole_z_cavity":-0.3019432319086442,"c2_re_bulk":-0.4537830750063689,"c2_im_bulk":0.1941214014688709,"c2_re_cavity":-0.4217238045456789,"c2_im_cavity":0.1652689468110392},{"t":6,"p2_bulk":0.232399669594005,"p2_cavity":0.1960257061040796,"dipole_z_bulk":-0.2921155524744721,"dipole_z_cavity":-0.2740934814203986,"c2_re_bulk":-0.4079974946872471,"c2_im_bulk":0.2567833988460602,"c2_re_cavity":-0.3828260863974399,"c2_im_cavity":0.2224182853942082},{"t":6.25,"p2_bulk":0.2224574534377798,"p2_cavity":0.1904033110332029,"dipole_z_bulk":-0.2541462079451612,"dipole_z_cavity":-0.2430928245792873,"c2_re_bulk":-0.3549657498463777,"c2_im_bulk":0.3105749021955551,"c2_re_cavity":-0.3395275005546412,"c2_im_cavity":0.2740882839530377},{"t":6.5,"p2_bulk":0.2137092666617364,"p2_cavity":0.1886425384160591,"dipole_z_bulk":-0.2121281076822769,"dipole_z_cavity":-0.2094096243223328,"c2_re_bulk":-0.2962791119951715,"c2_im_bulk":0.3548632898132589,"c2_re_cavity":-0.2924822090545003,"c2_im_cavity":0.3210867418668337},{"t":6.75,"p2_bulk":0.2060253820758257,"p2_cavity":0.1911517477024191,"dipole_z_bulk":-0.1671692859762467,"dipole_z_cavity":-0.1731113360662749,"c2_re_bulk":-0.2334851714987855,"c2_im_bulk":0.3892429277019795,"c2_re_cavity":-0.2417844268088893,"c2_im_cavity":0.3642691843336682},{"t":7,"p2_bulk":0.1992053894266043,"p2_cavity":0.1984345523940885,"dipole_z_bulk":-0.1203346028670225,"dipole_z_cavity":-0.13386898094138,"c2_re_bulk":-0.1680712172907005,"c2_im_bulk":0.4134700174680462,"c2_re_cavity":-0.1869746693654421,"c2_im_cavity":0.4043204489136953},{"t":7.25,"p2_bulk":0.1929761237932943,"p2_cavity":0.2111041373555669,"dipole_z_bulk":-0.07266146037100824,"dipole_z_cavity":-0.0910123680552242,"c2_re_bulk":-0.1014861877108675,"c2_im_bulk":0.4274069226126419,"c2_re_cavity":-0.1271168817871487,"c2_im_cavity":0.4415262571130725},{"t":7.5,"p2_bulk":0.186998514757805,"p2_cavity":0.2298677717344515,"dipole_z_bulk":-0.02519676707248685,"dipole_z_cavity":-0.04364590401404646,"c2_re_bulk":-0.03519229891291441,"c2_im_bulk":0.4309988594590815,"c2_re_cavity":-0.06096018969290312,"c2_im_cavity":0.4755540211238433},{"t":7.75,"p2_bulk":0.1808875813306393,"p2_cavity":0.2554686975608998,"dipole_z_bulk":0.02096080345429568,"dipole_z_cavity":0.009168164124155083,"c2_re_bulk":0.02927593284076097,"c2_im_bulk":0.4243000130649804,"c2_re_cavity":0.01280516549649872,"c2_im_cavity":0.5052768798366962},{"t":8,"p2_bulk":0.1742483215560925,"p2_cavity":0.2885752309486989,"dipole_z_bulk":0.06463594050957207,"dipole_z_cavity":0.06816393693938512,"c2_re_bulk":0.09027695229258267,"c2_im_bulk":0.4075517064629411,"c2_re_cavity":0.0952045013136334,"c2_im_cavity":0.5286883144900417},{"t":8.25,"p2_bulk":0.1667264497939572,"p2_cavity":0.3296157525520508,"dipole_z_bulk":0.1045917937840646,"dipole_z_cavity":0.1335876105070554,"c2_re_bulk":0.1460832518750358,"c2_im_bulk":0.3812953360789666,"c2_re_cavity":0.1865816795663332,"c2_im_cavity":0.5429576681494211},{"t":8.5,"p2_bulk":0.1580673155517206,"p2_cavity":0.3785746671073736,"dipole_z_bulk":0.1395986310000025,"dipole_z_cavity":0.2049203233074104,"c2_re_bulk":0.194977265767963,"c2_im_bulk":0.3464840276049817,"c2_re_cavity":0.2862120068982993,"c2_im_cavity":0.5446626058530377},{"t":8.75,"p2_bulk":0.148170614843375,"p2_cavity":0.4347859501910125,"dipole_z_bulk":0.1685530420997272,"dipole_z_cavity":0.280669100356373,"c2_re_bulk":0.2354178622674071,"c2_im_bulk":0.304547278708609,"c2_re_cavity":0.3920102466695295,"c2_im_cavity":0.5302017697981657},{"t":9,"p2_bulk":0.1371253591566642,"p2_cavity":0.4967803895154677,"dipole_z_bulk":0.1906252735193519,"dipole_z_cavity":0.3582885000550155,"c2_re_bulk":0.2662461254156041,"c2_im_bulk":0.2573681407203359,"c2_re_cavity":0.5004211831907601,"c2_im_cavity":0.4963456748370306},{"t":9.25,"p2_bulk":0.1252115241927869,"p2_cavity":0.5622497946698239,"dipole_z_bulk":0.2053970096976228,"dipole_z_cavity":0.4342788286559983,"c2_re_bulk":0.2868777942941113,"c2_im_bulk":0.2071536997828726,"c2_re_cavity":0.6065567977687312,"c2_im_cavity":0.4408385710783104},{"t":9.5,"p2_bulk":0.1128626380323552,"p2_cavity":0.6281773962389194,"dipole_z_bulk":0.2129472933159221,"dipole_z_cavity":0.5044729135639884,"c2_re_bulk":0.2974232677355279,"c2_im_bulk":0.1562115163548312,"c2_re_cavity":0.7045968046828669,"c2_im_cavity":0.3629335188014651},{"t":9.75,"p2_bulk":0.1005952184977173,"p2_cavity":0.6911464106226477,"dipole_z_bulk":0.2138536417604459,"dipole_z_cavity":0.5644797944345442,"c2_re_bulk":0.2986891636850826,"c2_im_bulk":0.1066770921745773,"c2_re_cavity":0.7884083540912895,"c2_im_cavity":0.2637397918815276},{"t":10,"p2_bulk":0.08892190854621329,"p2_cavity":0.7477867665293102,"dipole_z_bulk":0.209097230494123,"dipole_z_cavity":0.6102120858616418,"c2_re_bulk":0.2920458889127423,"c2_im_bulk":0.060258670043235,"c2_re_cavity":0.8522825989594858,"c2_im_cavity":0.146291278072804},{"t":10.25,"p2_bulk":0.07827046796197201,"p2_cavity":0.7952708046866552,"dipole_z_bulk":0.1998888992341311,"dipole_z_cavity":0.6383968821872661,"c2_re_bulk":0.2791846220185215,"c2_im_bulk":0.018066952990123,"c2_re_cavity":0.8916482752876229,"c2_im_cavity":0.01530221759297151},{"t":10.5,"p2_bulk":0.06892786839040971,"p2_cavity":0.831742293996274,"dipole_z_bulk":0.1874574878380101,"dipole_z_cavity":0.6469673672051267,"c2_re_bulk":0.2618216823801497,"c2_im_bulk":-0.01942356882855789,"c2_re_cavity":0.9036186629849617,"c2_im_cavity":-0.1233515541107778},{"t":10.75,"p2_bulk":0.06101901352511322,"p2_cavity":0.85657237865848,"dipole_z_bulk":0.1728548568066245,"dipole_z_cavity":0.6352565760161504,"c2_re_bulk":0.2414262024881019,"c2_im_bulk":-0.0522723854179935,"c2_re_cavity":0.8872622128561196,"c2_im_cavity":-0.2633213707547147},{"t":11,"p2_bulk":0.0545178386406196,"p2_cavity":0.8703801584686205,"dipole_z_bulk":0.1568278721856796,"dipole_z_cavity":0.6039607907708316,"c2_re_bulk":0.2190413293878994,"c2_im_bulk":-0.08086244283102859,"c2_re_cavity":0.8435514214716863,"c2_im_cavity":-0.3984986296108407},{"t":11.25,"p2_bulk":0.04928015431825348,"p2_cavity":0.8748190389502603,"dipole_z_bulk":0.1397874133241588,"dipole_z_cavity":0.5548956845146811,"c2_re_bulk":0.1952409378478799,"c2_im_bulk":-0.1056462517391591,"c2_re_cavity":0.7750222375254724,"c2_im_cavity":-0.5236024926327896},{"t":11.5,"p2_bulk":0.04508555313707124,"p2_cavity":0.8721894997746149,"dipole_z_bulk":0.1218745989631343,"dipole_z_cavity":0.4906179619715492,"c2_re_bulk":0.1702221282700008,"c2_im_bulk":-0.1269250967472652,"c2_re_cavity":0.6852456079018524,"c2_im_cavity":-0.6345297129574278},{"t":11.75,"p2_bulk":0.04167905641696153,"p2_cavity":0.8649742398962579,"dipole_z_bulk":0.1030949244225761,"dipole_z_cavity":0.4140145751030961,"c2_re_bulk":0.1439925759620689,"c2_im_bulk":-0.144724546932334,"c2_re_cavity":0.5782537354659674,"c2_im_cavity":-0.7284207968721876},{"t":12,"p2_bulk":0.03880822839144146,"p2_cavity":0.8553945220534305,"dipole_z_bulk":0.08347177649275221,"dipole_z_cavity":0.3279620812144984,"c2_re_bulk":0.116584945230237,"c2_im_bulk":-0.1587960293493011,"c2_re_cavity":0.458064304876832,"c2_im_cavity":-0.8034747131373426},{"t":12.25,"p2_bulk":0.03625455474176067,"p2_cavity":0.8450631588554359,"dipole_z_bulk":0.06316808983515784,"dipole_z_cavity":0.2351303706161371,"c2_re_bulk":0.08822680675030338,"c2_im_bulk":-0.1687322888851013,"c2_re_cavity":0.328406349212274,"c2_im_cavity":-0.8586107550296012},{"t":12.5,"p2_bulk":0.03385777859705614,"p2_cavity":0.8347753566940433,"dipole_z_bulk":0.0425390878664695,"dipole_z_cavity":0.1379564821453887,"c2_re_bulk":0.05941430070662516,"c2_im_bulk":-0.1741485557465202,"c2_re_cavity":0.1926836781348823,"c2_im_cavity":-0.8931116150148628},{"t":12.75,"p2_bulk":0.03153028156135644,"p2_cavity":0.8244487215035855,"dipole_z_bulk":0.0221045673163912,"dipole_z_cavity":0.03876024602657741,"c2_re_bulk":0.03087342666228408,"c2_im_bulk":-0.1748631267234033,"c2_re_cavity":0.05413639615674654,"c2_im_cavity":-0.9063762861608556},{"t":13,"p2_bulk":0.02925827136624663,"p2_cavity":0.8132051991782587,"dipole_z_bulk":0.002456758753708026,"dipole_z_cavity":-0.06006975469651259,"c2_re_bulk":0.003431352449648956,"c2_im_bulk":-0.1710160728896934,"c2_re_cavity":-0.08389936521711354,"c2_im_cavity":-0.8978675268069473},{"t":13.25,"p2_bulk":0.02708898599849206,"p2_cavity":0.7995777584276224,"dipole_z_bulk":-0.01586010260418943,"dipole_z_cavity":-0.1559112230731605,"c2_re_bulk":-0.02215178915733169,"c2_im_bulk":-0.1630898042049876,"c2_re_cavity":-0.2177610465058445,"c2_im_cavity":-0.8672703644494615},{"t":13.5,"p2_bulk":0.02510737476522806,"p2_cavity":0.7818152583146837,"dipole_z_bulk":-0.03245605764059787,"dipole_z_cavity":-0.245846523578282,"c2_re_bulk":-0.04533134265744385,"c2_im_bulk":-0.1518303136336795,"c2_re_cavity":-0.3433735891425153,"c2_im_cavity":-0.8148066252762497},{"t":13.75,"p2_bulk":0.02340915967330081,"p2_cavity":0.758244646527933,"dipole_z_bulk":-0.04715363538595888,"dipole_z_cavity":-0.3267524522248476,"c2_re_bulk":-0.06585943452821943,"c2_im_bulk":-0.1381003061434839,"c2_re_cavity":-0.4563748172987212,"c2_im_cavity":-0.7415973790834834},{"t":14,"p2_bulk":0.02207760962840323,"p2_cavity":0.7276325032758335,"dipole_z_bulk":-0.05998312141846503,"dipole_z_cavity":-0.3955409368680699,"c2_re_bulk":-0.08377836460588098,"c2_im_bulk":-0.122714283000665,"c2_re_cavity":-0.5524516237543429,"c2_im_cavity":-0.6499459259715561},{"t":14.25,"p2_bulk":0.02116858463507243,"p2_cavity":0.689477078932072,"dipole_z_bulk":-0.07112194295209245,"dipole_z_cavity":-0.4495024066468227,"c2_re_bulk":-0.09933594529951933,"c2_im_bulk":-0.1063059481239095,"c2_re_cavity":-0.6278195536467327,"c2_im_cavity":-0.5434332406017223},{"t":14.5,"p2_bulk":0.02070426558737216,"p2_cavity":0.6441675792306014,"dipole_z_bulk":-0.08080216720447274,"dipole_z_cavity":-0.4866706561562901,"c2_re_bulk":-0.1128563046556924,"c2_im_bulk":-0.08926208650280198,"c2_re_cavity":-0.6797324098891213,"c2_im_cavity":-0.4267685908978412},{"t":14.75,"p2_bulk":0.02067290977012962,"p2_cavity":0.5929736400615763,"dipole_z_bulk":-0.08921684793842263,"dipole_z_cavity":-0.5061190450549709,"c2_re_bulk":-0.1246090806683445,"c2_im_bulk":-0.07173204852170073,"c2_re_cavity":-0.7068959548601083,"c2_im_cavity":-0.3054042387786916},{"t":15,"p2_bulk":0.02103131739974847,"p2_cavity":0.5378688932027319,"dipole_z_bulk":-0.09645164111257892,"dipole_z_cavity":-0.5081142531983448,"c2_re_bulk":-0.1347139089276825,"c2_im_bulk":-0.05369804597164175,"c2_re_cavity":-0.7096826600422889,"c2_im_cavity":-0.1849849054329379},{"t":15.25,"p2_bulk":0.02170805848394167,"p2_cavity":0.4812345029270609,"dipole_z_bulk":-0.1024560482247739,"dipole_z_cavity":-0.4940894021731262,"c2_re_bulk":-0.1431002582271499,"c2_im_bulk":-0.03507669567197969,"c2_re_cavity":-0.6900941648965156,"c2_im_cavity":-0.07074281944368352},{"t":15.5,"p2_bulk":0.02260737167270892,"p2_cavity":0.4255164151111731,"dipole_z_bulk":-0.1070544941683128,"dipole_z_cavity":-0.4664418206424396,"c2_re_bulk":-0.1495229029940099,"c2_im_bulk":-0.01582002379747945,"c2_re_cavity":-0.6514788159254358,"c2_im_cavity":0.03304190538642116},{"t":15.75,"p2_bulk":0.02361463262262849,"p2_cavity":0.3729145239182138,"dipole_z_bulk":-0.1099866693301807,"dipole_z_cavity":-0.4281994327986677,"c2_re_bulk":-0.1536182690568314,"c2_im_bulk":0.004007497300241608,"c2_re_cavity":-0.5980657117652919,"c2_im_cavity":0.1234176986047325},{"t":16,"p2_bulk":0.02460403606941124,"p2_cavity":0.3251635187267198,"dipole_z_bulk":-0.1109622540608982,"dipole_z_cavity":-0.3826237366056999,"c2_re_bulk":-0.1549808672568114,"c2_im_bulk":0.02418608802055116,"c2_re_cavity":-0.5344101833011478,"c2_im_cavity":0.1989202722468314},{"t":16.25,"p2_bulk":0.0254482351514825,"p2_cavity":0.2834329286994376,"dipole_z_bulk":-0.1097170924216396,"dipole_z_cavity":-0.3328221451513515,"c2_re_bulk":-0.1532417512631754,"c2_im_bulk":0.04433058561848223,"c2_re_cavity":-0.4648523512285551,"c2_im_cavity":0.2595095764258453},{"t":16.5,"p2_bulk":0.02602896299593137,"p2_cavity":0.2483405239026563,"dipole_z_bulk":-0.1060632092263854,"dipole_z_cavity":-0.2814298614130777,"c2_re_bulk":-0.1481383763250202,"c2_im_bulk":0.06390605961658151,"c2_re_cavity":-0.3930728008627654,"c2_im_cavity":0.3063238435456128},{"t":16.75,"p2_bulk":0.02624750962396334,"p2_cavity":0.2200492369538407,"dipole_z_bulk":-0.09992996702615742,"dipole_z_cavity":-0.2303980763823619,"c2_re_bulk":-0.1395720831892866,"c2_im_bulk":0.08226264777021344,"c2_re_cavity":-0.3217967586747352,"c2_im_cavity":0.3413152253566706},{"t":17,"p2_bulk":0.02603413350704394,"p2_cavity":0.1984077583003129,"dipole_z_bulk":-0.09139542225017394,"dipole_z_cavity":-0.1808997604796997,"c2_re_bulk":-0.1276518931911807,"c2_im_bulk":0.09868701876007471,"c2_re_cavity":-0.2526625112563649,"c2_im_cavity":0.3668370397137402},{"t":17.25,"p2_bulk":0.02535560973595095,"p2_cavity":0.1830974369863297,"dipole_z_bulk":-0.08070524061795008,"dipole_z_cavity":-0.1333440910257438,"c2_re_bulk":-0.1127209273909941,"c2_im_bulk":0.1124704506262209,"c2_re_cavity":-0.1862415561547551,"c2_im_cavity":0.3852421572821242},{"t":17.5,"p2_bulk":0.02421994199042563,"p2_cavity":0.1737578728044809,"dipole_z_bulk":-0.0682734584518287,"dipole_z_cavity":-0.08747946286423755,"c2_re_bulk":-0.09535746989854037,"c2_im_bulk":0.1229914424867625,"c2_re_cavity":-0.1221824767043653,"c2_im_cavity":0.3985339573874077},{"t":17.75,"p2_bulk":0.02267699276170258,"p2_cavity":0.1700749308222815,"dipole_z_bulk":-0.05465817887939808,"dipole_z_cavity":-0.04256254524451429,"c2_re_bulk":-0.07634102278381992,"c2_im_bulk":0.1298038558827236,"c2_re_cavity":-0.05944706360265426,"c2_im_cavity":0.4080943242086362},{"t":18,"p2_bulk":0.02081385673596103,"p2_cavity":0.1718241422962357,"dipole_z_bulk":-0.04050850425054273,"dipole_z_cavity":0.002426890654689196,"c2_re_bulk":-0.05657818663795196,"c2_im_bulk":0.1327130948050045,"c2_re_cavity":0.003389635706163283,"c2_im_cavity":0.4145028982600908},{"t":18.25,"p2_bulk":0.0187445570141565,"p2_cavity":0.1788687270266325,"dipole_z_bulk":-0.02648686482681128,"dipole_z_cavity":0.04854359388703985,"c2_re_bulk":-0.03699417713270556,"c2_im_bulk":0.1318180104250952,"c2_re_cavity":0.06780078815131979,"c2_im_cavity":0.4174587167046489},{"t":18.5,"p2_bulk":0.01659505341667137,"p2_cavity":0.1911161749683891,"dipole_z_bulk":-0.01318086581141769,"dipole_z_cavity":0.09662678438916919,"c2_re_bulk":-0.0184097018570662,"c2_im_bulk":0.127499554094143,"c2_re_cavity":0.1349585313637521,"c2_im_cavity":0.4158153072946307},{"t":18.75,"p2_bulk":0.01448615418013475,"p2_cavity":0.2084425767192348,"dipole_z_bulk":-0.00102643452666528,"dipole_z_cavity":0.1470680059991022,"c2_re_bulk":-0.001433620058201187,"c2_im_bulk":0.1203499020093638,"c2_re_cavity":0.2054097342233306,"c2_im_cavity":0.4077369468242183},{"t":19,"p2_bulk":0.01251798772395159,"p2_cavity":0.2306008046368309,"dipole_z_bulk":0.009734899692777143,"dipole_z_cavity":0.1996290872154312,"c2_re_bulk":0.01359672448810072,"c2_im_bulk":0.1110545668000478,"c2_re_cavity":0.2788217428365632,"c2_im_cavity":0.3909721733811913},{"t":19.25,"p2_bulk":0.01075956608248506,"p2_cavity":0.2571360996457627,"dipole_z_bulk":0.01904938625929467,"dipole_z_cavity":0.2533448303054254,"c2_re_bulk":0.02660625839085064,"c2_im_bulk":0.1002580325805586,"c2_re_cavity":0.3538464665129812,"c2_im_cavity":0.363220012915093},{"t":19.5,"p2_bulk":0.00924547324996615,"p2_cavity":0.2873372015335512,"dipole_z_bulk":0.02699469820572598,"dipole_z_cavity":0.3065384746532014,"c2_re_bulk":0.03770346749592188,"c2_im_bulk":0.08845293544450694,"c2_re_cavity":0.428141975407783,"c2_im_cavity":0.3225393781036241},{"t":19.75,"p2_bulk":0.007979364152349098,"p2_cavity":0.3202485997629088,"dipole_z_bulk":0.03369056500321479,"dipole_z_cavity":0.3569605206198525,"c2_re_bulk":0.0470555778337434,"c2_im_bulk":0.07592849759531407,"c2_re_cavity":0.4985663956659157,"c2_im_cavity":0.2677314865226098},{"t":20,"p2_bulk":0.006941845827145647,"p2_cavity":0.3547571756265016,"dipole_z_bulk":0.03920601490743644,"dipole_z_cavity":0.4020356499415184,"c2_re_bulk":0.05475900109872722,"c2_im_bulk":0.06279568158572083,"c2_re_cavity":0.561522782890627,"c2_im_cavity":0.1986185789931731},{"t":20.25,"p2_bulk":0.006099499780111024,"p2_cavity":0.3897459061112434,"dipole_z_bulk":0.04349595295189901,"dipole_z_cavity":0.4391749317678451,"c2_re_bulk":0.06075075319709314,"c2_im_bulk":0.04907999354214405,"c2_re_cavity":0.6133951799994701,"c2_im_cavity":0.1161561847886758},{"t":20.5,"p2_bulk":0.005412642853498519,"p2_cavity":0.4242845308627046,"dipole_z_bulk":0.04639094393054553,"dipole_z_cavity":0.4660901893291935,"c2_re_bulk":0.06479418414907294,"c2_im_bulk":0.034847619057183,"c2_re_cavity":0.6509876928282823,"c2_im_cavity":0.02235071920128372},{"t":20.75,"p2_bulk":0.004841221672484635,"p2_cavity":0.457810868505495,"dipole_z_bulk":0.04764568112136693,"dipole_z_cavity":0.481042365295633,"c2_re_bulk":0.06654667430582618,"c2_im_bulk":0.02031654033832848,"c2_re_cavity":0.6718713817751872,"c2_im_cavity":-0.07999821783637168},{"t":21,"p2_bulk":0.00434966690790011,"p2_cavity":0.4902539867226844,"dipole_z_bulk":0.04703009090679713,"dipole_z_cavity":0.4829699539904079,"c2_re_bulk":0.06568688007997642,"c2_im_bulk":0.005907680869758172,"c2_re_cavity":0.6745636429423647,"c2_im_cavity":-0.1876642702887535},{"t":21.25,"p2_bulk":0.003911589966590336,"p2_cavity":0.5220633192905019,"dipole_z_bulk":0.04443039250046129,"dipole_z_cavity":0.4714749863183426,"c2_re_bulk":0.06205588396305401,"c2_im_bulk":-0.007788275300367329,"c2_re_cavity":0.6585086332998247,"c2_im_cavity":-0.2973713152946983},{"t":21.5,"p2_bulk":0.003514003276983925,"p2_cavity":0.554130892550363,"dipole_z_bulk":0.03992228498716105,"dipole_z_cavity":0.4466845043485021,"c2_re_bulk":0.05575941478971896,"c2_im_bulk":-0.0201219019799818,"c2_re_cavity":0.6238837923760667,"c2_im_cavity":-0.4060786945418583},{"t":21.75,"p2_bulk":0.003159496040683115,"p2_cavity":0.5876176829925024,"dipole_z_bulk":0.03378722671262721,"dipole_z_cavity":0.4090428929689252,"c2_re_bulk":0.04719058514485157,"c2_im_bulk":-0.03053759509800386,"c2_re_cavity":0.5713097920917085,"c2_im_cavity":-0.5110996032600996},{"t":22,"p2_bulk":0.002864844482292086,"p2_cavity":0.6237114571425726,"dipole_z_bulk":0.02646270160982532,"dipole_z_cavity":0.3591126378581369,"c2_re_bulk":0.03696042839214606,"c2_im_bulk":-0.03871396667045537,"c2_re_cavity":0.5015722556211811,"c2_im_cavity":-0.6100301054322264},{"t":22.25,"p2_bulk":0.002656175851243598,"p2_cavity":0.6633496809200657,"dipole_z_bulk":0.01844128663164979,"dipole_z_cavity":0.2974597960761453,"c2_re_bulk":0.02575692626013144,"c2_im_bulk":-0.04464030242811701,"c2_re_cavity":0.4154617942837964,"c2_im_cavity":-0.70052921310289},{"t":22.5,"p2_bulk":0.002562878685626922,"p2_cavity":0.7069413232563913,"dipole_z_bulk":0.01015240250788624,"dipole_z_cavity":0.2246744524696937,"c2_re_bulk":0.01417985024483109,"c2_im_bulk":-0.04859846224584772,"c2_re_cavity":0.3138025789841323,"c2_im_cavity":-0.7800443991718027},{"t":22.75,"p2_bulk":0.002613163715444763,"p2_cavity":0.7541225951543928,"dipole_z_bulk":0.001867673795263931,"dipole_z_cavity":0.1415323525057684,"c2_re_bulk":0.00260857808804034,"c2_im_bulk":-0.05105251253173891,"c2_re_cavity":0.1976780926260067,"c2_im_cavity":-0.8456039065958345},{"t":23,"p2_bulk":0.002832602918235623,"p2_cavity":0.8035875742324178,"dipole_z_bulk":-0.006336901113158869,"dipole_z_cavity":0.04925462676226805,"c2_re_bulk":-0.00885074333204353,"c2_im_bulk":-0.05248111337143973,"c2_re_cavity":0.06879388704412429,"c2_im_cavity":-0.8937868735541925},{"t":23.25,"p2_bulk":0.003244020385440115,"p2_cavity":0.8530414680741001,"dipole_z_bulk":-0.01454851513838075,"dipole_z_cavity":-0.05021668400084814,"c2_re_bulk":-0.02031989627939292,"c2_im_bulk":-0.05320829071333553,"c2_re_cavity":-0.07013759140961065,"c2_im_cavity":-0.9209354952141646},{"t":23.5,"p2_bulk":0.00386506841268965,"p2_cavity":0.8993217368279259,"dipole_z_bulk":-0.02292597014780973,"dipole_z_cavity":-0.1540258676009604,"c2_re_bulk":-0.0320206791605127,"c2_im_bulk":-0.05328925331423923,"c2_re_cavity":-0.2151277724376323,"c2_im_cavity":-0.9236026084599092},{"t":23.75,"p2_bulk":0.004700676215749296,"p2_cavity":0.9387102536292411,"dipole_z_bulk":-0.03158056569414328,"dipole_z_cavity":-0.2583791695273837,"c2_re_bulk":-0.04410854394732193,"c2_im_bulk":-0.05248916618309407,"c2_re_cavity":-0.3608779229779506,"c2_im_cavity":-0.8991537011748111},{"t":24,"p2_bulk":0.005731307536526472,"p2_cavity":0.9674162049614943,"dipole_z_bulk":-0.04047025971945594,"dipole_z_cavity":-0.3587347970884548,"c2_re_bulk":-0.05652477054032647,"c2_im_bulk":-0.05036127333467565,"c2_re_cavity":-0.5010445258029119,"c2_im_cavity":-0.8463867839967903}]},"multiscale_bridge":{"n_steps":84,"certified_schur_steps":5,"perturbative_rg_steps":75,"uncertified_qcd_seam_steps":5,"qcd_seam_start":64,"qcd_seam_end":68,"d4_over_z3_advantage_84":3.741444191567111e+50,"c_aniso_d4_0":0.00003812334302111253,"c_aniso_z3_0":0.01373531212301593,"length_n84_m":3.126291840929988e-10,"bohr_ratio_n84":5.907835365009791,"key_steps":[{"n":0,"length_m":1.616255e-35,"energy_gev":12208900000000000000,"regime":"exact_schur","certified":true,"alpha_s":0.01867437021680727,"alpha_em":0.01623952384874065,"d4_over_z3_advantage":1},{"n":4,"length_m":2.586008e-34,"energy_gev":763056250000000000,"regime":"exact_schur","certified":true,"alpha_s":0.01983131616750878,"alpha_em":0.01508635741756349,"d4_over_z3_advantage":256},{"n":20,"length_m":1.69476620288e-29,"energy_gev":11643314361572.27,"regime":"perturbative_rg","certified":false,"alpha_s":0.02638298651332355,"alpha_em":0.01174913839192675,"d4_over_z3_advantage":1099511627776},{"n":40,"length_m":1.777091165951099e-23,"energy_gev":11103929.8644755,"regime":"perturbative_rg","certified":false,"alpha_s":0.045151789955631,"alpha_em":0.009204112295210292,"d4_over_z3_advantage":1.208925819614629e+24},{"n":56,"length_m":1.164634466517712e-18,"energy_gev":169.4325235668259,"regime":"perturbative_rg","certified":false,"alpha_s":0.1075406344907102,"alpha_em":0.007845008816030582,"d4_over_z3_advantage":5.192296858534828e+33},{"n":63,"length_m":1.490732117142672e-16,"energy_gev":1.323691590365828,"regime":"perturbative_rg","certified":false,"alpha_s":0.4511139482922036,"alpha_em":0.00745212096359421,"d4_over_z3_advantage":8.507059173023462e+37},{"n":64,"length_m":2.981464234285343e-16,"energy_gev":0.6618457951829138,"regime":"uncertified_nonperturbative_qcd_seam","certified":false,"alpha_s":1,"alpha_em":0.007418944552630351,"d4_over_z3_advantage":3.402823669209385e+38},{"n":66,"length_m":1.192585693714137e-15,"energy_gev":0.1654614487957284,"regime":"uncertified_nonperturbative_qcd_seam","certified":false,"alpha_s":1,"alpha_em":0.007368423475515495,"d4_over_z3_advantage":5.444517870735015e+39},{"n":68,"length_m":4.770342774856549e-15,"energy_gev":0.04136536219893211,"regime":"uncertified_nonperturbative_qcd_seam","certified":false,"alpha_s":1,"alpha_em":0.00734734427985916,"d4_over_z3_advantage":8.711228593176025e+40},{"n":69,"length_m":9.540685549713098e-15,"energy_gev":0.02068268109946605,"regime":"perturbative_rg","certified":false,"alpha_s":1,"alpha_em":0.007339412402126167,"d4_over_z3_advantage":3.48449143727041e+41},{"n":80,"length_m":1.953932400581243e-11,"energy_gev":0.00001009896538059866,"regime":"perturbative_rg","certified":false,"alpha_s":1,"alpha_em":0.007297352569283808,"d4_over_z3_advantage":1.461501637330903e+48},{"n":84,"length_m":3.126291840929988e-10,"energy_gev":6.311853362874162e-7,"regime":"perturbative_rg","certified":false,"alpha_s":1,"alpha_em":0.007297352569283808,"d4_over_z3_advantage":3.741444191567111e+50}]},"epistemic_ledger":{"qcd_confinement_seam_certified":false,"zero_param_alpha_em_derived":false,"zero_param_electron_mass_derived":false,"full_4d_many_body_3434_dynamics_solved":false},"orbitals_i8_b64":{"h2_sg_r0":{"max_abs":0.9076054481803721,"fnv1a":"d1f33c5557c4058e","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAgEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEECQQBAAAAAAAAAAEJEwkBAAAAAAAAAAEECQQBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgEAAAAAAAAAAAEJEwkBAAAAAAAAAAITfxMCAAAAAAAAAAEJEwkBAAAAAAAAAAABAgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEECQQBAAAAAAAAAAEJEwkBAAAAAAAAAAEECQQBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAgEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_sg_r1":{"max_abs":0.5797843682718203,"fnv1a":"adba755d88c21fb5","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAgEAAAAAAAAAAAECAwIBAAAAAAAAAAABAgEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAwIBAAAAAAAAAAIGDAYCAAAAAAAAAAMMFgwDAAAAAAAAAAIGDAYCAAAAAAAAAAECAwIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEEBgQBAAAAAAAAAQQRJBEEAQAAAAAAAQYkfyQGAQAAAAAAAQQRJBEEAQAAAAAAAAEEBgQBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEEBgQBAAAAAAAAAQQRJBEEAQAAAAAAAQYkfyQGAQAAAAAAAQQRJBEEAQAAAAAAAAEEBgQBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAwIBAAAAAAAAAAIGDAYCAAAAAAAAAAMMFgwDAAAAAAAAAAIGDAYCAAAAAAAAAAECAwIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAgEAAAAAAAAAAAECAwIBAAAAAAAAAAABAgEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_sg_r2":{"max_abs":0.4415699201694741,"fnv1a":"be4f68943b4fd382","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAAEDBAMBAAAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBAMBAAAAAAAAAQMIDggDAQAAAAAAAQQOFw4EAQAAAAAAAQMIDggDAQAAAAAAAAEDBAMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgEBAAAAAAAAAQIGCQYCAQAAAAAAAQYXKRcGAQAAAAAAAgkpcikJAgAAAAAAAQYXKRcGAQAAAAAAAQIGCQYCAQAAAAAAAAEBAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIBAAAAAAAAAQMIDAgDAQAAAAAAAggeOh4IAgAAAAAAAgw6fzoMAgAAAAAAAggeOh4IAgAAAAAAAQMIDAgDAQAAAAAAAAECAgIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgEBAAAAAAAAAQIGCQYCAQAAAAAAAQYXKRcGAQAAAAAAAgkpcikJAgAAAAAAAQYXKRcGAQAAAAAAAQIGCQYCAQAAAAAAAAEBAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBAMBAAAAAAAAAQMIDggDAQAAAAAAAQQOFw4EAQAAAAAAAQMIDggDAQAAAAAAAAEDBAMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAAEDBAMBAAAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_sg_r3":{"max_abs":0.3344561388509832,"fnv1a":"3406710c3e5e4d25","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAgEBAAAAAAAAAAEDBQMBAAAAAAAAAQIFBwUCAQAAAAAAAAEDBQMBAAAAAAAAAAEBAgEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgEBAAAAAAAAAQIEBgQCAQAAAAAAAQQMFAwEAQAAAAAAAgYUIBQGAgAAAAAAAQQMFAwEAQAAAAAAAQIEBgQCAQAAAAAAAAEBAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAECAwIBAAAAAAAAAQQJDQkEAQAAAAAAAgkeMR4JAgAAAAABAw0xfzENAwEAAAAAAgkeMR4JAgAAAAAAAQQJDQkEAQAAAAAAAAECAwIBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBAMBAAAAAAAAAQUMEgwFAQAAAAABAwwmQCYMAwEAAAABBBJAckASBAEAAAABAwwmQCYMAwEAAAAAAQUMEgwFAQAAAAAAAAEDBAMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBAMBAAAAAAAAAQUMEgwFAQAAAAABAwwmQCYMAwEAAAABBBJAckASBAEAAAABAwwmQCYMAwEAAAAAAQUMEgwFAQAAAAAAAAEDBAMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAECAwIBAAAAAAAAAQQJDQkEAQAAAAAAAgkeMR4JAgAAAAABAw0xfzENAwEAAAAAAgkeMR4JAgAAAAAAAQQJDQkEAQAAAAAAAAECAwIBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgEBAAAAAAAAAQIEBgQCAQAAAAAAAQQMFAwEAQAAAAAAAgYUIBQGAgAAAAAAAQQMFAwEAQAAAAAAAQIEBgQCAQAAAAAAAAEBAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAgEBAAAAAAAAAAEDBQMBAAAAAAAAAQIFBwUCAQAAAAAAAAEDBQMBAAAAAAAAAAEBAgEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_sg_r4":{"max_abs":0.3479469139629403,"fnv1a":"f8321bb522e52ff2","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAQIFBwUCAQAAAAAAAQMHCQcDAQAAAAAAAQIFBwUCAQAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAgEBAAAAAAAAAAECAgIBAAAAAAAAAAEBAgEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAgEBAAAAAAAAAAECAgIBAAAAAAAAAAEBAgEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAQIFBwUCAQAAAAAAAQMHCQcDAQAAAAAAAQIFBwUCAQAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIBAAAAAAAAAQIGCAYCAQAAAAAAAgYPGA8GAgAAAAAAAggYJxgIAgAAAAAAAgYPGA8GAgAAAAAAAQIGCAYCAQAAAAAAAAECAgIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDAwMBAAAAAAAAAQQKDgoEAQAAAAABAwoeMR4KAwEAAAABAw4xfzEOAwEAAAABAwoeMR4KAwEAAAAAAQQKDgoEAQAAAAAAAAEDAwMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQIDBAMCAQAAAAAAAgULEAsFAgAAAAABAwseMR4LAwEAAAABBBAxUTEQBAEAAAABAwseMR4LAwEAAAAAAgULEAsFAgAAAAAAAQIDBAMCAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQIDBAMCAQAAAAAAAgULDwsFAgAAAAABAwscKRwLAwEAAAABBA8pPikPBAEAAAABAwscKRwLAwEAAAAAAgULDwsFAgAAAAAAAQIDBAMCAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQIDBAMCAQAAAAAAAgULEAsFAgAAAAABAwseMR4LAwEAAAABBBAxUTEQBAEAAAABAwseMR4LAwEAAAAAAgULEAsFAgAAAAAAAQIDBAMCAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDAwMBAAAAAAAAAQQKDgoEAQAAAAABAwoeMR4KAwEAAAABAw4xfzEOAwEAAAABAwoeMR4KAwEAAAAAAQQKDgoEAQAAAAAAAAEDAwMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIBAAAAAAAAAQIGCAYCAQAAAAAAAgYPGA8GAgAAAAAAAggYJxgIAgAAAAAAAgYPGA8GAgAAAAAAAQIGCAYCAQAAAAAAAAECAgIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_sg_r5":{"max_abs":0.3816065022537805,"fnv1a":"4b05be0d531b98d5","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAECAgIBAAAAAAAAAQMGCQYDAQAAAAAAAgYRGxEGAgAAAAABAgkbLBsJAgEAAAAAAgYRGxEGAgAAAAAAAQMGCQYDAQAAAAAAAAECAgIBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQEDBAMBAQAAAAAAAQMHCQcDAQAAAAAAAQQJDAkEAQAAAAAAAQMHCQcDAQAAAAAAAQEDBAMBAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAgEBAAAAAAAAAQEDAwMBAQAAAAAAAQIDBAMCAQAAAAAAAQEDAwMBAQAAAAAAAAEBAgEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAgEBAAAAAAAAAQEDAwMBAQAAAAAAAQIDBAMCAQAAAAAAAQEDAwMBAQAAAAAAAAEBAgEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQEDBAMBAQAAAAAAAQMHCQcDAQAAAAAAAQQJDAkEAQAAAAAAAQMHCQcDAQAAAAAAAQEDBAMBAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAECAgIBAAAAAAAAAQMGCQYDAQAAAAAAAgYRGxEGAgAAAAABAgkbLBsJAgEAAAAAAgYRGxEGAgAAAAAAAQMGCQYDAQAAAAAAAAECAgIBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQEDAwMBAQAAAAAAAQQKDQoEAQAAAAABAwoeMB4KAwEAAAABAw0wfzANAwEAAAABAwoeMB4KAwEAAAAAAQQKDQoEAQAAAAAAAQEDAwMBAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQEDAwMBAQAAAAAAAQQJDAkEAQAAAAABAwkXJRcJAwEAAAABAwwlPCUMAwEAAAABAwkXJRcJAwEAAAAAAQQJDAkEAQAAAAAAAQEDAwMBAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQECAwIBAQAAAAAAAQMHCQcDAQAAAAABAgcPFQ8HAgEAAAABAwkVHhUJAwEAAAABAgcPFQ8HAgEAAAAAAQMHCQcDAQAAAAAAAQECAwIBAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQECAwIBAQAAAAAAAQMHCQcDAQAAAAABAgcPFQ8HAgEAAAABAwkVHhUJAwEAAAABAgcPFQ8HAgEAAAAAAQMHCQcDAQAAAAAAAQECAwIBAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQEDAwMBAQAAAAAAAQQJDAkEAQAAAAABAwkXJRcJAwEAAAABAwwlPCUMAwEAAAABAwkXJRcJAwEAAAAAAQQJDAkEAQAAAAAAAQEDAwMBAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQEDAwMBAQAAAAAAAQQKDQoEAQAAAAABAwoeMB4KAwEAAAABAw0wfzANAwEAAAABAwoeMB4KAwEAAAAAAQQKDQoEAQAAAAAAAQEDAwMBAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAA"},"h2_su_r0":{"max_abs":0.4938171550117527,"fnv1a":"50419699d3f9f53d","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAAAAD///8AAAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAP/+/v7/AAAAAAAAAP78+/z+AAAAAAAA//77+fv+/wAAAAAAAP78+/z+AAAAAAAAAP/+/v7/AAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP78+vz+AAAAAAAA//zz6/P8/wAAAAAA//rr3+v6/wAAAAAA//zz6/P8/wAAAAAAAP78+vz+AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA//769/r+/wAAAAAA//rnz+f6/wAAAAAA//fPgc/3/wAAAAAA//rnz+f6/wAAAAAA//769/r+/wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQIGCQYCAQAAAAAAAQYZMRkGAQAAAAAAAQkxfzEJAQAAAAAAAQYZMRkGAQAAAAAAAQIGCQYCAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAIEBgQCAAAAAAAAAQQNFQ0EAQAAAAAAAQYVIRUGAQAAAAAAAQQNFQ0EAQAAAAAAAAIEBgQCAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAECAgIBAAAAAAAAAAIEBQQCAAAAAAAAAQIFBwUCAQAAAAAAAAIEBQQCAAAAAAAAAAECAgIBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAQEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_su_r1":{"max_abs":0.6414502061522201,"fnv1a":"3c6f840374682843","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAQEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAAEDBQMBAAAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAwIBAAAAAAAAAAIGDgYCAAAAAAAAAAMOHA4DAAAAAAAAAAIGDgYCAAAAAAAAAAECAwIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAgEAAAAAAAAAAAEKEQoBAAAAAAAAAAIRfxECAAAAAAAAAAEKEQoBAAAAAAAAAAABAgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD//v8AAAAAAAAAAP/27/b/AAAAAAAAAP7vge/+AAAAAAAAAP/27/b/AAAAAAAAAAD//v8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/+/f7/AAAAAAAAAP768vr+AAAAAAAAAP3y5PL9AAAAAAAAAP768vr+AAAAAAAAAP/+/f7/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP/+/f7/AAAAAAAAAP/9+/3/AAAAAAAAAP/+/f7/AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAAD///8AAAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_su_r2":{"max_abs":0.5610157599785026,"fnv1a":"b526524462c68a6d","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgEBAAAAAAAAAAEDBQMBAAAAAAAAAAIFBwUCAAAAAAAAAAEDBQMBAAAAAAAAAAEBAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBQMBAAAAAAAAAQMKEwoDAQAAAAAAAQUTIRMFAQAAAAAAAQMKEwoDAQAAAAAAAAEDBQMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEEBgQBAAAAAAAAAQQSIhIEAQAAAAAAAQYifyIGAQAAAAAAAQQSIhIEAQAAAAAAAAEEBgQBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP/8+vz/AAAAAAAA//zu3u78/wAAAAAA//regd76/wAAAAAA//zu3u78/wAAAAAAAP/8+vz/AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP/9+/3/AAAAAAAA//327fb9/wAAAAAA//vt3+37/wAAAAAA//327fb9/wAAAAAAAP/9+/3/AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///v//AAAAAAAAAP/9+/3/AAAAAAAAAP77+fv+AAAAAAAAAP/9+/3/AAAAAAAAAP///v//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAAD///8AAAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_su_r3":{"max_abs":0.4747933212277672,"fnv1a":"13e5c2231a5b8ba9","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAAAP///v//AAAAAAAAAP//////AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAQEBAAAAAAAAAAEBAgEBAAAAAAAAAAEBAQEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAgIBAAAAAAAAAQIEBgQCAQAAAAAAAQIGCQYCAQAAAAAAAQIEBgQCAQAAAAAAAAECAgIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQIFBwUCAQAAAAAAAQUNFg0FAQAAAAAAAQcWJhYHAQAAAAAAAQUNFg0FAQAAAAAAAQIFBwUCAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgEBAAAAAAAAAQMHCgcDAQAAAAAAAQcYKhgHAQAAAAAAAgoqfyoKAgAAAAAAAQcYKhgHAQAAAAAAAQMHCgcDAQAAAAAAAAEBAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBQMBAAAAAAAAAQMLFgsDAQAAAAAAAQUWKhYFAQAAAAAAAQMLFgsDAQAAAAAAAAEDBQMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP/9+/3/AAAAAAAA//316vX9/wAAAAAA//vq1ur7/wAAAAAA//316vX9/wAAAAAAAP/9+/3/AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///v//AAAAAAAA//359vn9/wAAAAAA//no1uj5/wAAAAAA/vbWgdb2/gAAAAAA//no1uj5/wAAAAAA//359vn9/wAAAAAAAP///v//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA//77+fv+/wAAAAAA//vz6vP7/wAAAAAA//nq2ur5/wAAAAAA//vz6vP7/wAAAAAA//77+fv+/wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP/+/v7/AAAAAAAA//78+vz+/wAAAAAA//769/r+/wAAAAAA//78+vz+/wAAAAAAAP/+/v7/AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_su_r4":{"max_abs":0.4312386314513566,"fnv1a":"d1bb22131402b659","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP/+/f7/AAAAAAAA//77+fv+/wAAAAAA//359vn9/wAAAAAA//77+fv+/wAAAAAAAP/+/f7/AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP///v//AAAAAAAAAP/+/v7/AAAAAAAAAP///v//AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAgEBAAAAAAAAAAECAgIBAAAAAAAAAAEBAgEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAQIFBwUCAQAAAAAAAQMHCgcDAQAAAAAAAQIFBwUCAQAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAECAgIBAAAAAAAAAQIGCAYCAQAAAAAAAgYPGQ8GAgAAAAAAAggZKhkIAgAAAAAAAgYPGQ8GAgAAAAAAAQIGCAYCAQAAAAAAAAECAgIBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAECAwIBAAAAAAAAAQMIDAgDAQAAAAAAAggbLhsIAgAAAAABAwwufy4MAwEAAAAAAggbLhsIAgAAAAAAAQMIDAgDAQAAAAAAAAECAwIBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgEBAAAAAAAAAQIGCAYCAQAAAAAAAQYSHhIGAQAAAAAAAggeNR4IAgAAAAAAAQYSHhIGAQAAAAAAAQIGCAYCAQAAAAAAAAEBAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP///v//AAAAAAAA//76+Pr+/wAAAAAA//ru4u76/wAAAAAA/vjiy+L4/gAAAAAA//ru4u76/wAAAAAA//76+Pr+/wAAAAAAAP///v//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAP/+/f7/AAAAAAAA//349Pj9/wAAAAAA/vjl0uX4/gAAAAD//fTSgdL0/f8AAAAA/vjl0uX4/gAAAAAA//349Pj9/wAAAAAAAP/+/f7/AAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/+/v7/AAAAAAAA//76+Pr+/wAAAAAA/vrx5/H6/gAAAAAA/vjn1uf4/gAAAAAA/vrx5/H6/gAAAAAA//76+Pr+/wAAAAAAAP/+/v7/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h2_su_r5":{"max_abs":0.414006968219829,"fnv1a":"70e9d7b135d36e51","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAP/+/v7/AAAAAAAA//369/r9/wAAAAAA/vrv5O/6/gAAAAD//vfk0+T3/v8AAAAA/vrv5O/6/gAAAAAA//369/r9/wAAAAAAAP/+/v7/AAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP/9/P3/AAAAAAAA//369/r9/wAAAAAA//z39Pf8/wAAAAAA//369/r9/wAAAAAAAP/9/P3/AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP///v//AAAAAAAAAP/+/v7/AAAAAAAAAP///v//AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAgEBAAAAAAAAAAECAgIBAAAAAAAAAAEBAgEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBAMBAAAAAAAAAQMGCQYDAQAAAAAAAQQJDAkEAQAAAAAAAQMGCQYDAQAAAAAAAAEDBAMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAECAgIBAAAAAAAAAQMGCQYDAQAAAAAAAgYRHBEGAgAAAAABAgkcLRwJAgEAAAAAAgYRHBEGAgAAAAAAAQMGCQYDAQAAAAAAAAECAgIBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAQQJDQkEAQAAAAABAgkdLx0JAgEAAAABAw0vfy8NAwEAAAABAgkdLx0JAgEAAAAAAQQJDQkEAQAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAECAgIBAAAAAAAAAQMHCgcDAQAAAAAAAgcTHxMHAgAAAAABAgofNB8KAgEAAAAAAgcTHxMHAgAAAAAAAQMHCgcDAQAAAAAAAAECAgIBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAQIGCAYCAQAAAAAAAQMIDAgDAQAAAAAAAQIGCAYCAQAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP/+/f7/AAAAAAAA//76+Pr+/wAAAAAA//349Pj9/wAAAAAA//76+Pr+/wAAAAAAAP/+/f7/AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAP/+/v7/AAAAAAAA//359vn9/wAAAAAA/vnt4e35/gAAAAD//vbhzOH2/v8AAAAA/vnt4e35/gAAAAAA//359vn9/wAAAAAAAP/+/v7/AAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP/+/f7/AAAAAAAA//z38/f8/wAAAAD//vfj0eP3/v8AAAD//fPRgdHz/f8AAAD//vfj0eP3/v8AAAAA//z38/f8/wAAAAAAAP/+/f7/AAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAA"},"h_1s_d4":{"max_abs":0.5760188292002844,"fnv1a":"9412343063aedcbe","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAQEBAAAAAAAAAAECAwIBAAAAAAAAAQEDAwMBAQAAAAAAAAECAwIBAAAAAAAAAAEBAQEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQIDBAMCAQAAAAAAAQMHCgcDAQAAAAAAAQQKDQoEAQAAAAAAAQMHCgcDAQAAAAAAAQIDBAMCAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAQMHCgcDAQAAAAABAgcSHhIHAgEAAAABAwoeMB4KAwEAAAABAgcSHhIHAgEAAAAAAQMHCgcDAQAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQEDAwMBAQAAAAAAAQQKDQoEAQAAAAABAwoeMB4KAwEAAAABAw0wfzANAwEAAAABAwoeMB4KAwEAAAAAAQQKDQoEAQAAAAAAAQEDAwMBAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAwIBAAAAAAAAAQMHCgcDAQAAAAABAgcSHhIHAgEAAAABAwoeMB4KAwEAAAABAgcSHhIHAgEAAAAAAQMHCgcDAQAAAAAAAAECAwIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQIDBAMCAQAAAAAAAQMHCgcDAQAAAAAAAQQKDQoEAQAAAAAAAQMHCgcDAQAAAAAAAQIDBAMCAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAQEBAAAAAAAAAAECAwIBAAAAAAAAAQEDAwMBAQAAAAAAAAECAwIBAAAAAAAAAAEBAQEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h_1s_z3":{"max_abs":0.3498520730277557,"fnv1a":"bfef7722cf82be3a","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAQEBAAAAAAAAAAECAgIBAAAAAAAAAQECAwIBAQAAAAAAAAECAgIBAAAAAAAAAAEBAQEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAgEBAAAAAAAAAQIDBAMCAQAAAAAAAQMGBwYDAQAAAAABAgQHCQcEAgEAAAAAAQMGBwYDAQAAAAAAAQIDBAMCAQAAAAAAAAEBAgEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQIDBAMCAQAAAAABAgQICggEAgEAAAABAwgQFhAIAwEAAAABBAoWHxYKBAEAAAABAwgQFhAIAwEAAAABAgQICggEAgEAAAAAAQIDBAMCAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAgIBAAAAAAAAAQMGBwYDAQAAAAABAwgQFhAIAwEAAAECBhAlNiUQBgIBAAECBxY2UTYWBwIBAAECBhAlNiUQBgIBAAABAwgQFhAIAwEAAAAAAQMGBwYDAQAAAAAAAAECAgIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAQECAwIBAQAAAAABAgQHCQcEAgEAAAABBAoWHxYKBAEAAAECBxY2UTYWBwIBAAEDCR9Rf1EfCQMBAAECBxY2UTYWBwIBAAABBAoWHxYKBAEAAAABAgQHCQcEAgEAAAAAAQECAwIBAQAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAECAgIBAAAAAAAAAQMGBwYDAQAAAAABAwgQFhAIAwEAAAECBhAlNiUQBgIBAAECBxY2UTYWBwIBAAECBhAlNiUQBgIBAAABAwgQFhAIAwEAAAAAAQMGBwYDAQAAAAAAAAECAgIBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQIDBAMCAQAAAAABAgQICggEAgEAAAABAwgQFhAIAwEAAAABBAoWHxYKBAEAAAABAwgQFhAIAwEAAAABAgQICggEAgEAAAAAAQIDBAMCAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAgEBAAAAAAAAAQIDBAMCAQAAAAAAAQMGBwYDAQAAAAABAgQHCQcEAgEAAAAAAQMGBwYDAQAAAAAAAQIDBAMCAQAAAAAAAAEBAgEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAQEBAAAAAAAAAAECAgIBAAAAAAAAAQECAwIBAQAAAAAAAAECAgIBAAAAAAAAAAEBAQEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h_2px_d4":{"max_abs":0.2647321563668422,"fnv1a":"e61b7f37be6b1421","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA/////v///wAAAAD///79/f3+//8AAAD///38/Pz9//8AAAD//v38+/z9/v8AAAD///38/Pz9//8AAAD///79/f3+//8AAAAA/////v///wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAD///38/Pz9//8AAP///fv5+Pn7/f/////+/Pn29Pb5/P7////+/Pj08vT4/P7////+/Pn29Pb5/P7/AP///fv5+Pn7/f//AAD///38/Pz9//8AAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAP//////AAAAAAAA/////////wAAAAD///79/f3+//8AAP///vz5+Pn8/v/////+/Pfy7/L3/P7////9+fLo4+jy+f3////9+O/j3OPv+P3////9+fLo4+jy+f3////+/Pfy7/L3/P7/AP///vz5+Pn8/v//AAD///79/f3+//8AAAAA/////////wAAAAAAAP//////AAAAAAAA/////v///wAAAAD///78/Pz+//8AAP///fr29fb6/f/////++vPp4+nz+v7////89unSxNLp9vz///789ePEsMTj9fz+///89unSxNLp9vz////++vPp4+nz+v7/AP///fr29fb6/f//AAD///78/Pz+//8AAAAA/////v///wAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAA//79/f3+/wAAAAD//vv49vj7/v8AAP/++/Tp4un0+/7////9+OnKscrp+P3////99uKxgbHi9v3////9+OnKscrp+P3/AP/++/Tp4un0+/7/AAD//vv49vj7/v8AAAAA//79/f3+/wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAQEBAAAAAAAAAQIDAwMCAQAAAAABAgUICggFAgEAAAECBQwXHhcMBQIBAQEDCBc2TzYXCAMBAQEDCh5Pf08eCgMBAQEDCBc2TzYXCAMBAAECBQwXHhcMBQIBAAABAgUICggFAgEAAAAAAQIDAwMCAQAAAAAAAAEBAQEBAAAAAAAAAAEBAQEBAAAAAAAAAQEBAgEBAQAAAAABAQIEBAQCAQEAAAEBAwYKCwoGAwEBAQECBg0XHRcNBgIBAQEEChcuPC4XCgQBAQIECx08UDwdCwQCAQEEChcuPC4XCgQBAQECBg0XHRcNBgIBAAEBAwYKCwoGAwEBAAABAQIEBAQCAQEAAAAAAQEBAgEBAQAAAAAAAAEBAQEBAAAAAAAAAQEBAQEBAQAAAAABAQIDAwMCAQEAAAEBAgQHCAcEAgEBAQECBAkOEQ4JBAIBAQEDBw4YHRgOBwMBAQEDCBEdJB0RCAMBAQEDBw4YHRgOBwMBAQECBAkOEQ4JBAIBAAEBAgQHCAcEAgEBAAABAQIDAwMCAQEAAAAAAQEBAQEBAQAAAAAAAAABAQEAAAAAAAAAAAEBAQEBAAAAAAAAAQECAgIBAQAAAAABAQMEBAQDAQEAAAEBAwUHCAcFAwEBAQECBAcKDAoHBAIBAQECBAgMDgwIBAIBAQECBAcKDAoHBAIBAAEBAwUHCAcFAwEBAAABAQMEBAQDAQEAAAAAAQECAgIBAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQEBAgEBAQAAAAABAQIDAwMCAQEAAAABAQMEBAQDAQEAAAABAgMEBQQDAgEAAAABAQMEBAQDAQEAAAABAQIDAwMCAQEAAAAAAQEBAgEBAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAA"},"h_2pz_d4":{"max_abs":0.2647321563668424,"fnv1a":"d8a88800456c0ab1","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAABAQAAAAD/////AAEBAQEAAAD/////AAEBAQEAAAD/////AAEBAQEAAAAA//8AAAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAABAQAAAAD/////AAEBAQEAAAD/////AAEBAQEAAAD///7/AAECAQEAAAD/////AAEBAQEAAAD/////AAEBAQEAAAAA//8AAAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAABAQAAAAD/////AAEBAQEAAP///v7+AAICAgEBAP/+/fz9AAMEAwIBAP/+/fz9AAMEAwIBAP/+/fz9AAMEAwIBAP///v7+AAICAgEBAAD/////AAEBAQEAAAAA//8AAAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAABAQAAAAD/////AAEBAQEAAP///v3+AAIDAgEBAP/9/Pr7AAUGBAMBAP/8+fb4AAgKBwQBAP78+PX2AAoLCAQCAP/8+fb4AAgKBwQBAP/9/Pr7AAUGBAMBAP///v3+AAIDAgEBAAD/////AAEBAQEAAAAA//8AAAABAQAAAAAA//8AAAABAQAAAAD/////AAEBAQEAAP///v7+AAICAgEBAP/9/Pr7AAUGBAMBAP779/P0AAwNCQUCAP358unpABcXDgcDAP347+PiAB4dEQgDAP358unpABcXDgcDAP779/P0AAwNCQUCAP/9/Pr7AAUGBAMBAP///v7+AAICAgEBAAD/////AAEBAQEAAAD/////AAEBAQEAAAD/////AAEBAQEAAP/+/fz9AAMEAwIBAP/8+fb4AAgKBwQBAP358unpABcXDgcDAPz26NLKADYuGAoEAPz048SxAE88HQwEAPz26NLKADYuGAoEAP358unpABcXDgcDAP/8+fb4AAgKBwQBAP/+/fz9AAMEAwIBAAD/////AAEBAQEAAAD/////AAEBAQEAAAD///7/AAECAQEAAP/+/fz9AAMEAwIBAP78+PX2AAoLCAQCAP347+PiAB4dEQgDAPz048SxAE88HQwEAPvy3LCBAH9QJA4FAPz048SxAE88HQwEAP347+PiAB4dEQgDAP78+PX2AAoLCAQCAP/+/fz9AAMEAwIBAAD///7/AAECAQEAAAD/////AAEBAQEAAAD/////AAEBAQEAAP/+/fz9AAMEAwIBAP/8+fb4AAgKBwQBAP358unpABcXDgcDAPz26NLKADYuGAoEAPz048SxAE88HQwEAPz26NLKADYuGAoEAP358unpABcXDgcDAP/8+fb4AAgKBwQBAP/+/fz9AAMEAwIBAAD/////AAEBAQEAAAAA//8AAAABAQAAAAD/////AAEBAQEAAP///v7+AAICAgEBAP/9/Pr7AAUGBAMBAP779/P0AAwNCQUCAP358unpABcXDgcDAP347+PiAB4dEQgDAP358unpABcXDgcDAP779/P0AAwNCQUCAP/9/Pr7AAUGBAMBAP///v7+AAICAgEBAAD/////AAEBAQEAAAAAAAAAAAAAAAAAAAAA//8AAAABAQAAAAD/////AAEBAQEAAP///v3+AAIDAgEBAP/9/Pr7AAUGBAMBAP/8+fb4AAgKBwQBAP78+PX2AAoLCAQCAP/8+fb4AAgKBwQBAP/9/Pr7AAUGBAMBAP///v3+AAIDAgEBAAD/////AAEBAQEAAAAA//8AAAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAABAQAAAAD/////AAEBAQEAAP///v7+AAICAgEBAP/+/fz9AAMEAwIBAP/+/fz9AAMEAwIBAP/+/fz9AAMEAwIBAP///v7+AAICAgEBAAD/////AAEBAQEAAAAA//8AAAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//8AAAABAQAAAAD/////AAEBAQEAAAD/////AAEBAQEAAAD///7/AAECAQEAAAD/////AAEBAQEAAAD/////AAEBAQEAAAAA//8AAAABAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"h_2s_d4":{"max_abs":0.576128245099888,"fnv1a":"976f1bdd1ef6eddc","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA/////////wAAAAD///////////8AAAD////+/v7///8AAAD////+/v7///8AAAD////+/v7///8AAAD///////////8AAAAA/////////wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAA/////////wAAAAD////+/v7///8AAP////7+/f7+////AP////79/f3+////AP////7+/f7+////AAD////+/v7///8AAAAA/////////wAAAAAAAP//////AAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAA/////////wAAAAD///7+/v7+//8A/////v79/P3+/v///////v38+/z9/v///////vz7+/v8/v///////v38+/z9/v///////v79/P3+/v//AAD///7+/v7+//8AAAAA/////////wAAAAAAAP//////AAAAAAAA/////////wAAAAAA/////////wAAAAD///7+/v7+//8A/////v38/Pz9/v/////+/fv6+fr7/f7////+/Pr49/j6/P7////+/Pn39vf5/P7////+/Pr49/j6/P7////+/fv6+fr7/f7//////v38/Pz9/v//AAD///7+/v7+//8AAAAA/////////wAAAAD///////////8AAAD////+/v7///8A/////v79/P3+/v/////+/fv6+fr7/f7////++/j29fb4+/7///79+vby8fL2+v3+//78+fXx8PH1+fz+//79+vby8fL2+v3+///++/j29fb4+/7////+/fv6+fr7/f7//////v79/P3+/v//AAD////+/v7///8AAAD////+/v7///8AAP////7+/f7+/////////v38+/z9/v/////+/Pr49/j6/P7///79+vby8fL2+v3+/v78+PLv9u/y+Pz+/v379/H2A/bx9/v9/v78+PLv9u/y+Pz+//79+vby8fL2+v3+///+/Pr49/j6/P7//////v38+/z9/v//AP////7+/f7+////AAD////+/v7///8AAP////79/f3+/////////vz7+/v8/v/////+/Pn39vf5/P7///78+fXx8PH1+fz+/v379/H2A/bx9/v9/v379vADfwPw9vv9/v379/H2A/bx9/v9//78+fXx8PH1+fz+///+/Pn39vf5/P7//////vz7+/v8/v//AP////79/f3+////AAD////+/v7///8AAP////7+/f7+/////////v38+/z9/v/////+/Pr49/j6/P7///79+vby8fL2+v3+/v78+PLv9u/y+Pz+/v379/H2A/bx9/v9/v78+PLv9u/y+Pz+//79+vby8fL2+v3+///+/Pr49/j6/P7//////v38+/z9/v//AP////7+/f7+////AAD///////////8AAAD////+/v7///8A/////v79/P3+/v/////+/fv6+fr7/f7////++/j29fb4+/7///79+vby8fL2+v3+//78+fXx8PH1+fz+//79+vby8fL2+v3+///++/j29fb4+/7////+/fv6+fr7/f7//////v79/P3+/v//AAD////+/v7///8AAAAA/////////wAAAAAA/////////wAAAAD///7+/v7+//8A/////v38/Pz9/v/////+/fv6+fr7/f7////+/Pr49/j6/P7////+/Pn39vf5/P7////+/Pr49/j6/P7////+/fv6+fr7/f7//////v38/Pz9/v//AAD///7+/v7+//8AAAAA/////////wAAAAAAAP//////AAAAAAAAAP//////AAAAAAAA/////////wAAAAD///7+/v7+//8A/////v79/P3+/v///////v38+/z9/v///////vz7+/v8/v///////v38+/z9/v///////v79/P3+/v//AAD///7+/v7+//8AAAAA/////////wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAA/////////wAAAAD////+/v7///8AAP////7+/f7+////AP////79/f3+////AP////7+/f7+////AAD////+/v7///8AAAAA/////////wAAAAAAAP//////AAAAAAAAAAD///8AAAAA"},"h_3dxy_d4":{"max_abs":0.1388359076760788,"fnv1a":"d40673560f8008f5","b64":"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"},"h_3dxy_z3":{"max_abs":0.1075013749705024,"fnv1a":"a9c4b971693c480d","b64":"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"},"h_3dz2_d4":{"max_abs":0.1331854556643647,"fnv1a":"7b28651d88474e2a","b64":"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"},"h_3dz2_z3":{"max_abs":0.1145073337684606,"fnv1a":"79ea0910503b8da6","b64":"AP/9+vbz8vP2+v3/AAD9+vby8fL2+v0AAQH++vTw7vD0+v4BAwL/+vPt6u3z+v8CBQQA+vHp5enx+gAEBwUB+u/m4ebv+gEFBwYC+u/k4OTv+gIGBwUB+u/m4ebv+gEFBQQA+vHp5enx+gAEAwL/+vPt6u3z+v8CAQH++vTw7vD0+v4BAAD9+vby8fL2+v0AAAD9+vby8fL2+v0AAQD++vXx8PH1+v4AAgH++vTv7e/0+v4BBAMA+vLr6Ovy+gADBwUC+/Hn4+fx+wIFCQcD+/Dk3uTw+wMHCQgE/O/i3eLv/AQICQcD+/Dk3uTw+wMHBwUC+/Hn4+fx+wIFBAMA+vLr6Ovy+gADAgH++vTv7e/0+v4BAQD++vXx8PH1+v4AAQH++vTw7vD0+v4BAgH++vTv7e/0+v4BBAMA+vPs6ezz+gADBwYD/PLn4+fy/AMGCwoH/vHj3OPx/gcKDw4KAfLf1t/yAQoOEA8MAvLe1N7yAgwPDw4KAfLf1t/yAQoOCwoH/vHj3OPx/gcKBwYD/PLn4+fy/AMGBAMA+vPs6ezz+gADAgH++vTv7e/0+v4BAwL/+vPt6u3z+v8CBAMA+vLr6Ovy+gADBwYD/PLn4+fy/AMGDQwIAPLi2uLyAAgMFBMQB/Xd0N31BxATGhoXD/rbydv6DxcaHBwbE/3bx9v9ExscGhoXD/rbydv6DxcaFBMQB/Xd0N31BxATDQwIAPLi2uLyAAgMBwYD/PLn4+fy/AMGBAMA+vLr6Ovy+gADBQQA+vHp5enx+gAEBwUC+/Hn4+fx+wIFCwoH/vHj3OPx/gcKFBMQB/Xd0N31BxATHh8eFgDbxdsAFh4fKCksKRLiv+ISKSwpLC4yMh7qwOoeMjIuKCksKRLiv+ISKSwpHh8eFgDbxdsAFh4fFBMQB/Xd0N31BxATCwoH/vHj3OPx/gcKBwUC+/Hn4+fx+wIFBwUB+u/m4ebv+gEFCQcD+/Dk3uTw+wMHDw4KAfLf1t/yAQoOGhoXD/rbydv6DxcaKCksKRLiv+ISKSwpNTlCSjwAyAA8SkI5Oj9MXFcc2RxXXEw/NTlCSjwAyAA8SkI5KCksKRLiv+ISKSwpGhoXD/rbydv6DxcaDw4KAfLf1t/yAQoOCQcD+/Dk3uTw+wMHBwYC+u/k4OTv+gIGCQgE/O/i3eLv/AQIEA8MAvLe1N7yAgwPHBwbE/3bx9v9ExscLC4yMh7qwOoeMjIuOj9MXFcc2RxXXEw/QUdZc39OAE5/c1lHOj9MXFcc2RxXXEw/LC4yMh7qwOoeMjIuHBwbE/3bx9v9ExscEA8MAvLe1N7yAgwPCQgE/O/i3eLv/AQIBwUB+u/m4ebv+gEFCQcD+/Dk3uTw+wMHDw4KAfLf1t/yAQoOGhoXD/rbydv6DxcaKCksKRLiv+ISKSwpNTlCSjwAyAA8SkI5Oj9MXFcc2RxXXEw/NTlCSjwAyAA8SkI5KCksKRLiv+ISKSwpGhoXD/rbydv6DxcaDw4KAfLf1t/yAQoOCQcD+/Dk3uTw+wMHBQQA+vHp5enx+gAEBwUC+/Hn4+fx+wIFCwoH/vHj3OPx/gcKFBMQB/Xd0N31BxATHh8eFgDbxdsAFh4fKCksKRLiv+ISKSwpLC4yMh7qwOoeMjIuKCksKRLiv+ISKSwpHh8eFgDbxdsAFh4fFBMQB/Xd0N31BxATCwoH/vHj3OPx/gcKBwUC+/Hn4+fx+wIFAwL/+vPt6u3z+v8CBAMA+vLr6Ovy+gADBwYD/PLn4+fy/AMGDQwIAPLi2uLyAAgMFBMQB/Xd0N31BxATGhoXD/rbydv6DxcaHBwbE/3bx9v9ExscGhoXD/rbydv6DxcaFBMQB/Xd0N31BxATDQwIAPLi2uLyAAgMBwYD/PLn4+fy/AMGBAMA+vLr6Ovy+gADAQH++vTw7vD0+v4BAgH++vTv7e/0+v4BBAMA+vPs6ezz+gADBwYD/PLn4+fy/AMGCwoH/vHj3OPx/gcKDw4KAfLf1t/yAQoOEA8MAvLe1N7yAgwPDw4KAfLf1t/yAQoOCwoH/vHj3OPx/gcKBwYD/PLn4+fy/AMGBAMA+vPs6ezz+gADAgH++vTv7e/0+v4BAAD9+vby8fL2+v0AAQD++vXx8PH1+v4AAgH++vTv7e/0+v4BBAMA+vLr6Ovy+gADBwUC+/Hn4+fx+wIFCQcD+/Dk3uTw+wMHCQgE/O/i3eLv/AQICQcD+/Dk3uTw+wMHBwUC+/Hn4+fx+wIFBAMA+vLr6Ovy+gADAgH++vTv7e/0+v4BAQD++vXx8PH1+v4A"},"he_1s_d4":{"max_abs":0.7406414862102096,"fnv1a":"8cc8777ab9867dc2","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAQEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAgEBAAAAAAAAAAEEBQQBAAAAAAAAAQIFBwUCAQAAAAAAAAEEBQQBAAAAAAAAAAEBAgEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEEBQQBAAAAAAAAAQQKEwoEAQAAAAAAAQUTIRMFAQAAAAAAAQQKEwoEAQAAAAAAAAEEBQQBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAAAAAAAAAQIFBwUCAQAAAAAAAQUTIRMFAQAAAAAAAQchfyEHAQAAAAAAAQUTIRMFAQAAAAAAAQIFBwUCAQAAAAAAAAEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEEBQQBAAAAAAAAAQQKEwoEAQAAAAAAAQUTIRMFAQAAAAAAAQQKEwoEAQAAAAAAAAEEBQQBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAEBAgEBAAAAAAAAAAEEBQQBAAAAAAAAAQIFBwUCAQAAAAAAAAEEBQQBAAAAAAAAAAEBAgEBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAQEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"he_2s_d4":{"max_abs":0.5753704123666933,"fnv1a":"77448aee7c6a50cd","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAAAAD///8AAAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAAA//7+/f7+/wAAAAD///79/f3+//8AAAAA//7+/f7+/wAAAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAD///38/Pz9//8AAAD//vz6+fr8/v8AAAD//vz5+Pn8/v8AAAD//vz6+fr8/v8AAAD///38/Pz9//8AAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAD///38/Pz9//8AAP///fv49/j7/f//AP/+/Pjz8PP4/P7////+/Pfw7fD3/P7/AP/+/Pjz8PP4/P7/AP///fv49/j7/f//AAD///38/Pz9//8AAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAA//7+/f7+/wAAAAD//vz6+fr8/v8AAP/+/Pjz8PP4/P7////++vPp6unz+v7////9+fDq6+rw+f3////++vPp6unz+v7/AP/+/Pjz8PP4/P7/AAD//vz6+fr8/v8AAAAA//7+/f7+/wAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAD///79/f3+//8AAAD//vz5+Pn8/v8A///+/Pfw7fD3/P7////9+fDq6+rw+f3////9+O3rf+vt+P3////9+fDq6+rw+f3////+/Pfw7fD3/P7/AAD//vz5+Pn8/v8AAAD///79/f3+//8AAAAAAP//////AAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAA//7+/f7+/wAAAAD//vz6+fr8/v8AAP/+/Pjz8PP4/P7////++vPp6unz+v7////9+fDq6+rw+f3////++vPp6unz+v7/AP/+/Pjz8PP4/P7/AAD//vz6+fr8/v8AAAAA//7+/f7+/wAAAAAAAP//////AAAAAAAAAAAA/wAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAD///38/Pz9//8AAP///fv49/j7/f//AP/+/Pjz8PP4/P7////+/Pfw7fD3/P7/AP/+/Pjz8PP4/P7/AP///fv49/j7/f//AAD///38/Pz9//8AAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAD///38/Pz9//8AAAD//vz6+fr8/v8AAAD//vz5+Pn8/v8AAAD//vz6+fr8/v8AAAD///38/Pz9//8AAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAAA//7+/f7+/wAAAAD///79/f3+//8AAAAA//7+/f7+/wAAAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"li_1s_core_d4":{"max_abs":0.8970386676229496,"fnv1a":"0e9776906316f8e2","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAgEBAAAAAAAAAAECAwIBAAAAAAAAAAEBAgEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgEBAAAAAAAAAAEECgQBAAAAAAAAAAIKFAoCAAAAAAAAAAEECgQBAAAAAAAAAAEBAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAECAwIBAAAAAAAAAAIKFAoCAAAAAAAAAQMUfxQDAQAAAAAAAAIKFAoCAAAAAAAAAAECAwIBAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAgEBAAAAAAAAAAEECgQBAAAAAAAAAAIKFAoCAAAAAAAAAAEECgQBAAAAAAAAAAEBAgEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEBAgEBAAAAAAAAAAECAwIBAAAAAAAAAAEBAgEBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"li_2s_valence_d4":{"max_abs":0.3780851711604396,"fnv1a":"bf919fd767d3096d","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD///8AAAAAAAAAAAD///8AAAAAAAAAAAD///8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAAA//79/f3+/wAAAAD///79/P3+//8AAAAA//79/f3+/wAAAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA//7+/f7+/wAAAAD//v37+vv9/v8AAAD//vv49/j7/v8AAAD//fr39ff6/f8AAAD//vv49/j7/v8AAAD//v37+vv9/v8AAAAA//7+/f7+/wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAD//v37+vv9/v8AAP///fn18/X5/f//AP/++/Xs5+z1+/7/AP/++vPn4efz+v7/AP/++/Xs5+z1+/7/AP///fn18/X5/f//AAD//v37+vv9/v8AAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAA//79/f3+/wAAAAD//vv49/j7/v8AAP/++/Xs5+z1+/7////9+OzZ1Nns+P3////99+fUytTn9/3////9+OzZ1Nns+P3/AP/++/Xs5+z1+/7/AAD//vv49/j7/v8AAAAA//79/f3+/wAAAAAAAP//////AAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAD///79/P3+//8AAAD//fr39ff6/f8AAP/++vPn4efz+v7////99+fUytTn9/3////89eHKf8rh9fz////99+fUytTn9/3/AP/++vPn4efz+v7/AAD//fr39ff6/f8AAAD///79/P3+//8AAAAAAP//////AAAAAAAAAAD///8AAAAAAAAAAP//////AAAAAAAA//79/f3+/wAAAAD//vv49/j7/v8AAP/++/Xs5+z1+/7////9+OzZ1Nns+P3////99+fUytTn9/3////9+OzZ1Nns+P3/AP/++/Xs5+z1+/7/AAD//vv49/j7/v8AAAAA//79/f3+/wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAD//v37+vv9/v8AAP///fn18/X5/f//AP/++/Xs5+z1+/7/AP/++vPn4efz+v7/AP/++/Xs5+z1+/7/AP///fn18/X5/f//AAD//v37+vv9/v8AAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAA//7+/f7+/wAAAAD//v37+vv9/v8AAAD//vv49/j7/v8AAAD//fr39ff6/f8AAAD//vv49/j7/v8AAAD//v37+vv9/v8AAAAA//7+/f7+/wAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/wAAAAAAAAAAAP//////AAAAAAAA///+/v7//wAAAAAA//79/f3+/wAAAAD///79/P3+//8AAAAA//79/f3+/wAAAAAA///+/v7//wAAAAAAAP//////AAAAAAAAAAAA/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAP//////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},"li_boson_1s_d4":{"max_abs":0.8068301944765889,"fnv1a":"6a9ddbeaff87928a","b64":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBAMBAAAAAAAAAAEEBQQBAAAAAAAAAAEDBAMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBAMBAAAAAAAAAQMIDwgDAQAAAAAAAQQPHA8EAQAAAAAAAQMIDwgDAQAAAAAAAAEDBAMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEEBQQBAAAAAAAAAQQPHA8EAQAAAAAAAQUcfxwFAQAAAAAAAQQPHA8EAQAAAAAAAAEEBQQBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBAMBAAAAAAAAAQMIDwgDAQAAAAAAAQQPHA8EAQAAAAAAAQMIDwgDAQAAAAAAAAEDBAMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAEDBAMBAAAAAAAAAAEEBQQBAAAAAAAAAAEDBAMBAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAABAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}}};
+
+      const L = DATA.lattice_side;
+      const HALF = L >> 1;
+      const N3 = L * L * L;
+
+      function decodeB64I8(b64) {
+        const table = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+        const rev = new Int16Array(128).fill(-1);
+        for (let i = 0; i < table.length; i++) rev[table.charCodeAt(i)] = i;
+        const clean = b64.replace(/=+$/, '');
+        const outLen = Math.floor((clean.length * 3) / 4);
+        const bytes = new Uint8Array(outLen);
+        let p = 0;
+        for (let i = 0; i < clean.length; i += 4) {
+          const a = rev[clean.charCodeAt(i)];
+          const b = rev[clean.charCodeAt(i + 1)];
+          const c = i + 2 < clean.length ? rev[clean.charCodeAt(i + 2)] : 0;
+          const d = i + 3 < clean.length ? rev[clean.charCodeAt(i + 3)] : 0;
+          const t = (a << 18) | (b << 12) | (c << 6) | d;
+          if (p < outLen) bytes[p++] = (t >> 16) & 255;
+          if (p < outLen) bytes[p++] = (t >> 8) & 255;
+          if (p < outLen) bytes[p++] = t & 255;
+        }
+        const f = new Float32Array(outLen);
+        for (let i = 0; i < outLen; i++) {
+          const s = bytes[i] > 127 ? bytes[i] - 256 : bytes[i];
+          f[i] = s / 127.0;
+        }
+        return { raw: bytes, field: f };
+      }
+
+      const ORB_CACHE = {};
+      for (const k of Object.keys(DATA.orbitals_i8_b64)) {
+        const rec = DATA.orbitals_i8_b64[k];
+        const dec = decodeB64I8(rec.b64);
+        ORB_CACHE[k] = {
+          maxAbs: rec.max_abs,
+          fnv1a: rec.fnv1a,
+          field: dec.field,
+          raw: dec.raw
+        };
+      }
+
+      const state = {
+        scaleIdx: 3,
+        scaleN: 83,
+        species: 'h_1s',
+        lattice: 'd4',
+        bondR: 2,
+        radMode: 'bulk',
+        radStep: 0,
+        radPlaying: true,
+        autoOrbit: true,
+        showCage: true,
+        slicePlane: 'xz',
+        isoThresh: 0.12,
+        opacity: 0.78,
+        yaw: 0.56,
+        pitch: 0.38,
+        zoom: 1.0,
+        animPhase: 0.0,
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+      };
+
+      const el = (id) => document.getElementById(id);
+      const canvas3d = el('canvas-3d');
+      const canvas2d = el('canvas-2d');
+      const canvasChart = el('canvas-chart');
+      const ctx3d = canvas3d.getContext('2d');
+      const ctx2d = canvas2d.getContext('2d');
+      const ctxChart = canvasChart.getContext('2d');
+
+      const SCALE_PRESETS = [
+        { idx: 0, n: 0, label: 'Planck 24-Cell U_* Beat (24 = 6 + 18)', regime: 'exact_schur' },
+        { idx: 1, n: 56, label: 'Z_3 Color Flux Strings (10^-18 m)', regime: 'perturbative_rg' },
+        { idx: 2, n: 66, label: 'qqq Y-Junction Proton (Uncertified QCD Seam)', regime: 'uncertified_nonperturbative_qcd_seam' },
+        { idx: 3, n: 83, label: '3D D_4 Atomic Orbitals (H / He / Li)', regime: 'perturbative_rg' },
+        { idx: 4, n: 84, label: 'Covalent H_2 Molecule (1 Sigma_g^+ vs 3 Sigma_u^+)', regime: 'perturbative_rg' },
+        { idx: 5, n: 86, label: '3D {4,3,4} Horosphere Husk Crystal (10^-9 m)', regime: 'perturbative_rg' }
+      ];
+
+      function idx3(gx, gy, gz) {
+        return (gx * L + gy) * L + gz;
+      }
+
+      function computeActiveField() {
+        const sp = state.species;
+        const lat = state.lattice;
+        const out = new Float32Array(N3);
+        const signedMode = { signed: true, coreField: null, nuclei: [[0, 0, 0]], label: '', energy: 0, radius: 0, extra: '', hash: '' };
+
+        if (sp === 'h_1s') {
+          const key = lat === 'z3' ? 'h_1s_z3' : 'h_1s_d4';
+          const o = ORB_CACHE[key];
+          out.set(o.field);
+          signedMode.label = `H 1s (${lat === 'd4' ? 'D₄' : 'ℤ³'})`;
+          signedMode.energy = lat === 'd4' ? DATA.hydrogen.d4_e_1s : DATA.hydrogen.z3_e_1s;
+          signedMode.radius = DATA.hydrogen.d4_r_1s;
+          signedMode.extra = `2p err ${DATA.hydrogen.d4_degeneracy_2p_err.toExponential(1)}`;
+          signedMode.hash = o.fnv1a;
+        } else if (sp === 'h_2s') {
+          const o = ORB_CACHE['h_2s_d4'];
+          out.set(o.field);
+          signedMode.label = 'H 2s (Radial Node)';
+          signedMode.energy = DATA.hydrogen.d4_e_2s;
+          signedMode.radius = DATA.hydrogen.d4_r_2s;
+          signedMode.extra = `3D res ${DATA.hydrogen.d4_max_3d_residual.toExponential(1)}`;
+          signedMode.hash = o.fnv1a;
+        } else if (sp === 'h_2pz') {
+          const o = ORB_CACHE['h_2pz_d4'];
+          out.set(o.field);
+          signedMode.label = 'H 2p_z (T₁u Triplet)';
+          signedMode.energy = DATA.hydrogen.d4_e_2pz;
+          signedMode.radius = DATA.hydrogen.d4_r_2p;
+          signedMode.extra = `d_z = ${DATA.radiative.dipole_z_matrix_elem.toFixed(4)}`;
+          signedMode.hash = o.fnv1a;
+        } else if (sp === 'h_2px') {
+          const o = ORB_CACHE['h_2px_d4'];
+          out.set(o.field);
+          signedMode.label = 'H 2p_x (T₁u Triplet)';
+          signedMode.energy = DATA.hydrogen.d4_e_2px;
+          signedMode.radius = DATA.hydrogen.d4_r_2p;
+          signedMode.extra = `|E_x - E_z| = ${DATA.hydrogen.d4_degeneracy_2p_err.toExponential(1)}`;
+          signedMode.hash = o.fnv1a;
+        } else if (sp === 'h_3dz2') {
+          const key = lat === 'z3' ? 'h_3dz2_z3' : 'h_3dz2_d4';
+          const o = ORB_CACHE[key];
+          out.set(o.field);
+          signedMode.label = `H 3d_z² (${lat === 'd4' ? 'D₄' : 'ℤ³'} E_g)`;
+          signedMode.energy = lat === 'd4' ? DATA.hydrogen.d4_e_3dz2 : DATA.hydrogen.z3_e_3dz2;
+          signedMode.radius = DATA.hydrogen.d4_r_3d_eg;
+          signedMode.extra = `CF gain ${DATA.hydrogen.crystal_field_suppression_gain.toFixed(2)}×`;
+          signedMode.hash = o.fnv1a;
+        } else if (sp === 'h_3dxy') {
+          const key = lat === 'z3' ? 'h_3dxy_z3' : 'h_3dxy_d4';
+          const o = ORB_CACHE[key];
+          out.set(o.field);
+          signedMode.label = `H 3d_xy (${lat === 'd4' ? 'D₄' : 'ℤ³'} T₂g)`;
+          signedMode.energy = lat === 'd4' ? DATA.hydrogen.d4_e_3dxy : DATA.hydrogen.z3_e_3dxy;
+          signedMode.radius = DATA.hydrogen.d4_r_3d_t2g;
+          signedMode.extra = `Δ(3d) ${(lat === 'd4' ? DATA.hydrogen.d4_crystal_field_3d_split : DATA.hydrogen.z3_crystal_field_3d_split).toFixed(4)}`;
+          signedMode.hash = o.fnv1a;
+        } else if (sp === 'he_1s2') {
+          const o = ORB_CACHE['he_1s_d4'];
+          out.set(o.field);
+          signedMode.signed = false;
+          signedMode.label = 'He 1s² (¹S Ground)';
+          signedMode.energy = DATA.helium.e_he_ci_singlet_ground;
+          signedMode.radius = DATA.hydrogen.d4_r_1s * 0.56;
+          signedMode.extra = `IE₁ ${DATA.helium.ie1_he.toFixed(3)} · E_c ${DATA.helium.e_he_corr.toFixed(4)}`;
+          signedMode.hash = o.fnv1a;
+        } else if (sp === 'he_ortho' || sp === 'he_para') {
+          // Conditional 2-electron density |psi(r, r_ref)|^2 with electron 1 pinned at r_ref = (1, 0, 0)
+          const o1 = ORB_CACHE['he_1s_d4'];
+          const o2 = ORB_CACHE['he_2s_d4'];
+          const refIdx = idx3(HALF + 1, HALF, HALF);
+          const p1r = o1.field[refIdx] * o1.maxAbs;
+          const p2r = o2.field[refIdx] * o2.maxAbs;
+          const sgn = sp === 'he_ortho' ? -1.0 : 1.0;
+          let maxV = 1e-12;
+          for (let i = 0; i < N3; i++) {
+            const v = (o1.field[i] * o1.maxAbs) * p2r + sgn * (o2.field[i] * o2.maxAbs) * p1r;
+            out[i] = v;
+            const a = Math.abs(v);
+            if (a > maxV) maxV = a;
+          }
+          for (let i = 0; i < N3; i++) out[i] /= maxV;
+          signedMode.signed = true;
+          signedMode.nuclei = [[0, 0, 0], [1, 0, 0]];
+          signedMode.label = sp === 'he_ortho' ? 'He 1s2s ³S (Fermi Hole at x=1)' : 'He 1s2s ¹S (Para Singlet)';
+          signedMode.energy = sp === 'he_ortho' ? DATA.helium.e_he_1s2s_ortho_triplet : DATA.helium.e_he_1s2s_para_singlet;
+          signedMode.radius = DATA.hydrogen.d4_r_2s * 0.65;
+          signedMode.extra = sp === 'he_ortho'
+            ? `ρ(r,r)=0.000 · 2K=${DATA.helium.hund_ortho_para_split.toFixed(3)}`
+            : `ρ(r,r)=${DATA.helium.fermi_hole_opp_spin_coinc.toFixed(3)} · K=${DATA.helium.k_1s2s.toFixed(3)}`;
+          signedMode.hash = o2.fnv1a;
+        } else if (sp === 'li_pauli') {
+          const core = ORB_CACHE['li_1s_core_d4'];
+          const val = ORB_CACHE['li_2s_valence_d4'];
+          out.set(val.field);
+          signedMode.coreField = core.field;
+          signedMode.label = 'Li 1s² 2s (Pauli Core + Valence)';
+          signedMode.energy = DATA.lithium.e_li_pauli_rohf;
+          signedMode.radius = DATA.lithium.r_2s_valence;
+          signedMode.extra = `r₂s/r₁s = ${DATA.lithium.shell_radius_ratio_2s_over_1s.toFixed(2)}× · IE₁ ${DATA.lithium.ie1_li.toFixed(3)}`;
+          signedMode.hash = val.fnv1a;
+        } else if (sp === 'li_boson') {
+          const bos = ORB_CACHE['li_boson_1s_d4'];
+          out.set(bos.field);
+          signedMode.signed = false;
+          signedMode.label = 'Li 1s³ (Unphysical Bosonic Collapse)';
+          signedMode.energy = DATA.lithium.e_li_boson_1s3;
+          signedMode.radius = DATA.lithium.r_1s_core;
+          signedMode.extra = `Pauli gap +${DATA.lithium.pauli_stability_gap.toFixed(3)}`;
+          signedMode.hash = bos.fnv1a;
+        } else if (sp === 'h2p_sg' || sp === 'h2p_su' || sp === 'h2_sing' || sp === 'h2_trip') {
+          const r = state.bondR;
+          const pt = DATA.molecular.curve[r];
+          const sg = ORB_CACHE[`h2_sg_r${r}`];
+          const su = ORB_CACHE[`h2_su_r${r}`];
+          // Shift display so bond midpoint sits near center of 3D box
+          const shiftX = Math.floor(r / 2);
+          const shifted = (src) => {
+            const arr = new Float32Array(N3);
+            for (let gx = 0; gx < L; gx++) {
+              const sx = (gx + shiftX) % L;
+              for (let gy = 0; gy < L; gy++) {
+                for (let gz = 0; gz < L; gz++) {
+                  arr[idx3(gx, gy, gz)] = src[idx3(sx, gy, gz)];
+                }
+              }
+            }
+            return arr;
+          };
+          const fSg = shifted(sg.field);
+          const fSu = shifted(su.field);
+          if (sp === 'h2p_sg' || sp === 'h2_sing') {
+            out.set(fSg);
+            signedMode.signed = sp === 'h2p_sg';
+          } else if (sp === 'h2p_su') {
+            out.set(fSu);
+            signedMode.signed = true;
+          } else {
+            // H2 triplet: show antisymmetric sigma_u nodal exclusion plane + total density
+            out.set(fSu);
+            signedMode.signed = true;
+          }
+          const xA = -shiftX;
+          const xB = r - shiftX;
+          signedMode.nuclei = r === 0 ? [[0, 0, 0]] : [[xA, 0, 0], [xB, 0, 0]];
+          if (sp === 'h2p_sg') {
+            signedMode.label = `H₂⁺ σ_g Bonding (R = ${r} a)`;
+            signedMode.energy = pt.e_h2_plus_sigma_g;
+            signedMode.extra = `D_e(H₂⁺) = ${DATA.molecular.h2_plus_de.toFixed(4)}`;
+            signedMode.hash = sg.fnv1a;
+          } else if (sp === 'h2p_su') {
+            signedMode.label = `H₂⁺ σ_u Antibonding (R = ${r} a)`;
+            signedMode.energy = pt.e_h2_plus_sigma_u;
+            signedMode.extra = `Node between nuclei`;
+            signedMode.hash = su.fnv1a;
+          } else if (sp === 'h2_sing') {
+            signedMode.label = `H₂ ¹Σ_g⁺ Covalent Singlet (R = ${r} a)`;
+            signedMode.energy = pt.e_h2_singlet;
+            signedMode.extra = `D_e=${DATA.molecular.h2_de.toFixed(4)} · R_eq=${DATA.molecular.h2_r_eq}`;
+            signedMode.hash = sg.fnv1a;
+          } else {
+            signedMode.label = `H₂ ³Σ_u⁺ Pauli Triplet (R = ${r} a)`;
+            signedMode.energy = pt.e_h2_triplet;
+            signedMode.extra = `Unbound (+${DATA.molecular.h2_triplet_min_above_2h.toFixed(4)})`;
+            signedMode.hash = su.fnv1a;
+          }
+          signedMode.radius = Math.max(0.9, r * 0.5 + 0.8);
+        } else if (sp === 'rad_2p_1s') {
+          const o1 = ORB_CACHE['h_1s_d4'];
+          const o2 = ORB_CACHE['h_2pz_d4'];
+          const samp = DATA.radiative.samples[state.radStep];
+          const p2 = state.radMode === 'bulk' ? samp.p2_bulk : samp.p2_cavity;
+          const c2Re = state.radMode === 'bulk' ? samp.c2_re_bulk : samp.c2_re_cavity;
+          const rho22 = 0.5 * p2;
+          const rho11 = 1.0 - rho22;
+          const coh = c2Re; // 2 * Re(0.5 * c2) = c2_re
+          let maxV = 1e-12;
+          for (let i = 0; i < N3; i++) {
+            const a1 = o1.field[i] * o1.maxAbs;
+            const a2 = o2.field[i] * o2.maxAbs;
+            const dens = rho11 * a1 * a1 + rho22 * a2 * a2 + coh * a1 * a2;
+            const signedApprox = Math.sqrt(Math.max(0, dens)) * (a1 + c2Re * a2 >= 0 ? 1 : -1);
+            out[i] = signedApprox;
+            const av = Math.abs(signedApprox);
+            if (av > maxV) maxV = av;
+          }
+          for (let i = 0; i < N3; i++) out[i] /= maxV;
+          signedMode.signed = true;
+          signedMode.label = `2p_z → 1s Dipole (${state.radMode === 'bulk' ? '364-Site Bulk Tree' : '6-Site Cavity'})`;
+          signedMode.energy = DATA.hydrogen.d4_e_1s + p2 * DATA.radiative.omega_21;
+          signedMode.radius = DATA.hydrogen.d4_r_1s + p2 * (DATA.hydrogen.d4_r_2p - DATA.hydrogen.d4_r_1s);
+          const dip = state.radMode === 'bulk' ? samp.dipole_z_bulk : samp.dipole_z_cavity;
+          signedMode.extra = `|c₂|²=${p2.toFixed(3)} · <z>=${dip.toFixed(3)}`;
+          signedMode.hash = o2.fnv1a;
+        }
+        return { field: out, meta: signedMode };
+      }
+
+      function project3d(x, y, z, w, h, scale) {
+        const cy = Math.cos(state.yaw);
+        const sy = Math.sin(state.yaw);
+        const cp = Math.cos(state.pitch);
+        const sp = Math.sin(state.pitch);
+        const x1 = x * cy - y * sy;
+        const y1 = x * sy + y * cy;
+        const z2 = z * cp - y1 * sp;
+        const y2 = z * sp + y1 * cp;
+        const camDist = 20.0;
+        const persp = (camDist / (camDist - y2)) * scale * state.zoom;
+        return { sx: w * 0.5 + x1 * persp, sy: h * 0.5 - z2 * persp, depth: y2, persp };
+      }
+
+      function drawLatticeCage(w, h, scale) {
+        const r = HALF - 0.5;
+        const corners = [
+          [-r, -r, -r], [r, -r, -r], [r, r, -r], [-r, r, -r],
+          [-r, -r, r], [r, -r, r], [r, r, r], [-r, r, r]
+        ];
+        const edges = [
+          [0, 1], [1, 2], [2, 3], [3, 0],
+          [4, 5], [5, 6], [6, 7], [7, 4],
+          [0, 4], [1, 5], [2, 6], [3, 7]
+        ];
+        const pts = corners.map((c) => project3d(c[0], c[1], c[2], w, h, scale));
+        ctx3d.strokeStyle = 'rgba(113, 113, 122, 0.34)';
+        ctx3d.lineWidth = 1;
+        ctx3d.beginPath();
+        for (const [a, b] of edges) {
+          ctx3d.moveTo(pts[a].sx, pts[a].sy);
+          ctx3d.lineTo(pts[b].sx, pts[b].sy);
+        }
+        ctx3d.stroke();
+
+        // Subtle axes through origin
+        const o = project3d(0, 0, 0, w, h, scale);
+        const ax = [
+          [r + 0.8, 0, 0, 'x', 'rgba(16,185,129,0.55)'],
+          [0, r + 0.8, 0, 'y', 'rgba(139,92,246,0.55)'],
+          [0, 0, r + 0.8, 'z', 'rgba(59,130,246,0.65)']
+        ];
+        ctx3d.font = '11px ui-monospace, Menlo, monospace';
+        for (const [x, y, z, lbl, col] of ax) {
+          const p = project3d(x, y, z, w, h, scale);
+          ctx3d.strokeStyle = col;
+          ctx3d.beginPath();
+          ctx3d.moveTo(o.sx, o.sy);
+          ctx3d.lineTo(p.sx, p.sy);
+          ctx3d.stroke();
+          ctx3d.fillStyle = col;
+          ctx3d.fillText(lbl, p.sx + 4, p.sy + 3);
+        }
+      }
+
+      function renderNonAtomicScale3D(w, h) {
+        const sc = Math.min(w, h) * 0.058;
+        ctx3d.fillStyle = '#111114';
+        ctx3d.fillRect(0, 0, w, h);
+
+        if (state.scaleIdx === 0) {
+          // Scale 1: Planck 24-cell U_* beat (6 lateral + 18 downward bulk rays)
+          const roots = [];
+          for (const s1 of [-1, 1]) {
+            for (const s2 of [-1, 1]) {
+              roots.push([s1 * 2.4, s2 * 2.4, 0, 'bulk']);
+              roots.push([s1 * 2.4, 0, s2 * 2.4, 'bulk']);
+              roots.push([0, s1 * 2.4, s2 * 2.4, 'bulk']);
+            }
+          }
+          const lat = [[3.4,0,0],[-3.4,0,0],[0,3.4,0],[0,-3.4,0],[0,0,3.4],[0,0,-3.4]];
+          const o = project3d(0, 0, 0, w, h, sc);
+          const pulse = 0.5 + 0.5 * Math.sin(state.animPhase * 2.2);
+
+          // 18 bulk rays (violet) + 6 lateral ports (emerald)
+          for (let i = 0; i < roots.length; i++) {
+            const p = project3d(roots[i][0], roots[i][1], roots[i][2], w, h, sc);
+            ctx3d.strokeStyle = `rgba(139, 92, 246, ${0.25 + 0.35 * pulse})`;
+            ctx3d.lineWidth = 1.2;
+            ctx3d.beginPath();
+            ctx3d.moveTo(o.sx, o.sy);
+            ctx3d.lineTo(p.sx, p.sy);
+            ctx3d.stroke();
+            ctx3d.fillStyle = '#a78bfa';
+            ctx3d.beginPath();
+            ctx3d.arc(p.sx, p.sy, 4.2, 0, Math.PI * 2);
+            ctx3d.fill();
+          }
+          for (let i = 0; i < lat.length; i++) {
+            const p = project3d(lat[i][0], lat[i][1], lat[i][2], w, h, sc);
+            ctx3d.strokeStyle = 'rgba(16, 185, 129, 0.8)';
+            ctx3d.lineWidth = 2;
+            ctx3d.beginPath();
+            ctx3d.moveTo(o.sx, o.sy);
+            ctx3d.lineTo(p.sx, p.sy);
+            ctx3d.stroke();
+            ctx3d.fillStyle = '#10b981';
+            ctx3d.beginPath();
+            ctx3d.arc(p.sx, p.sy, 6.2, 0, Math.PI * 2);
+            ctx3d.fill();
+          }
+          ctx3d.fillStyle = '#f4f4f5';
+          ctx3d.beginPath();
+          ctx3d.arc(o.sx, o.sy, 7 + 2 * pulse, 0, Math.PI * 2);
+          ctx3d.fill();
+        } else if (state.scaleIdx === 1) {
+          // Scale 2: Z_3 color flux strings
+          drawLatticeCage(w, h, sc);
+          const q1 = [-3.2, 0, 0];
+          const q2 = [3.2, 0, 0];
+          const p1 = project3d(q1[0], q1[1], q1[2], w, h, sc);
+          const p2 = project3d(q2[0], q2[1], q2[2], w, h, sc);
+          for (let strand = 0; strand < 3; strand++) {
+            const ph = state.animPhase * 2.5 + strand * 2.094;
+            ctx3d.strokeStyle = strand === 0 ? '#10b981' : strand === 1 ? '#3b82f6' : '#f43f5e';
+            ctx3d.lineWidth = 2.2;
+            ctx3d.beginPath();
+            for (let k = 0; k <= 36; k++) {
+              const t = k / 36;
+              const x = -3.2 + 6.4 * t;
+              const env = Math.sin(Math.PI * t);
+              const y = 0.75 * env * Math.cos(ph + t * 5.0);
+              const z = 0.75 * env * Math.sin(ph + t * 5.0);
+              const pt = project3d(x, y, z, w, h, sc);
+              if (k === 0) ctx3d.moveTo(pt.sx, pt.sy);
+              else ctx3d.lineTo(pt.sx, pt.sy);
+            }
+            ctx3d.stroke();
+          }
+          for (const [pt, col] of [[p1, '#10b981'], [p2, '#f43f5e']]) {
+            ctx3d.fillStyle = col;
+            ctx3d.beginPath();
+            ctx3d.arc(pt.sx, pt.sy, 9, 0, Math.PI * 2);
+            ctx3d.fill();
+          }
+        } else if (state.scaleIdx === 2) {
+          // Scale 3: qqq Y-junction proton (explicitly tagged non-perturbative QCD seam)
+          drawLatticeCage(w, h, sc);
+          const rad = 3.2;
+          const quarks = [
+            [rad, 0, 0.3, '#f43f5e', 'u (R)'],
+            [-0.5 * rad, 0.866 * rad, -0.2, '#10b981', 'u (G)'],
+            [-0.5 * rad, -0.866 * rad, 0.1, '#3b82f6', 'd (B)']
+          ];
+          const junc = project3d(0, 0, 0, w, h, sc);
+          for (const [qx, qy, qz, col, lbl] of quarks) {
+            const qp = project3d(qx, qy, qz, w, h, sc);
+            ctx3d.strokeStyle = col;
+            ctx3d.lineWidth = 3.2;
+            ctx3d.beginPath();
+            ctx3d.moveTo(junc.sx, junc.sy);
+            ctx3d.lineTo(qp.sx, qp.sy);
+            ctx3d.stroke();
+            ctx3d.fillStyle = col;
+            ctx3d.beginPath();
+            ctx3d.arc(qp.sx, qp.sy, 10, 0, Math.PI * 2);
+            ctx3d.fill();
+            ctx3d.fillStyle = '#f4f4f5';
+            ctx3d.font = '12px ui-monospace, Menlo, monospace';
+            ctx3d.fillText(lbl, qp.sx + 13, qp.sy + 4);
+          }
+          ctx3d.fillStyle = '#c4b5fd';
+          ctx3d.beginPath();
+          ctx3d.arc(junc.sx, junc.sy, 6.5, 0, Math.PI * 2);
+          ctx3d.fill();
+        } else {
+          // Scale 6: 3D {4,3,4} horosphere husk crystal
+          const pts = [];
+          for (let ix = -2; ix <= 2; ix++) {
+            for (let iy = -2; iy <= 2; iy++) {
+              for (let iz = -2; iz <= 2; iz++) {
+                const p = project3d(ix * 2.0, iy * 2.0, iz * 2.0, w, h, sc);
+                pts.push({ ix, iy, iz, ...p });
+              }
+            }
+          }
+          const mapP = (ix, iy, iz) => pts[(ix + 2) * 25 + (iy + 2) * 5 + (iz + 2)];
+          ctx3d.strokeStyle = 'rgba(139, 92, 246, 0.28)';
+          ctx3d.lineWidth = 1;
+          ctx3d.beginPath();
+          for (const p of pts) {
+            if (p.ix < 2) { const q = mapP(p.ix + 1, p.iy, p.iz); ctx3d.moveTo(p.sx, p.sy); ctx3d.lineTo(q.sx, q.sy); }
+            if (p.iy < 2) { const q = mapP(p.ix, p.iy + 1, p.iz); ctx3d.moveTo(p.sx, p.sy); ctx3d.lineTo(q.sx, q.sy); }
+            if (p.iz < 2) { const q = mapP(p.ix, p.iy, p.iz + 1); ctx3d.moveTo(p.sx, p.sy); ctx3d.lineTo(q.sx, q.sy); }
+          }
+          ctx3d.stroke();
+          pts.sort((a, b) => a.depth - b.depth);
+          for (const p of pts) {
+            const center = p.ix === 0 && p.iy === 0 && p.iz === 0;
+            const rNode = center ? 8.5 : 4.2 * (p.persp / (sc * state.zoom));
+            ctx3d.fillStyle = center ? '#10b981' : (p.ix + p.iy + p.iz) % 2 === 0 ? '#60a5fa' : '#a78bfa';
+            ctx3d.beginPath();
+            ctx3d.arc(p.sx, p.sy, Math.max(2, rNode), 0, Math.PI * 2);
+            ctx3d.fill();
+          }
+        }
+      }
+
+      function renderAtomic3D(field, meta) {
+        const w = canvas3d.width;
+        const h = canvas3d.height;
+        const sc = Math.min(w, h) * 0.058;
+        ctx3d.fillStyle = '#111114';
+        ctx3d.fillRect(0, 0, w, h);
+
+        if (state.showCage) drawLatticeCage(w, h, sc);
+
+        // If radiative dipole mode is active, render the branching bulk tree underneath the atom
+        if (state.species === 'rad_2p_1s') {
+          const samp = DATA.radiative.samples[state.radStep];
+          const p2 = state.radMode === 'bulk' ? samp.p2_bulk : samp.p2_cavity;
+          const bulkEnergy = 1.0 - p2;
+          const b = state.radMode === 'bulk' ? 3 : 1;
+          const treeY = -HALF - 0.5;
+          let prev = [[0, 0, treeY + 1.0]];
+          for (let d = 0; d < 4; d++) {
+            const next = [];
+            const spread = 1.3 + d * 0.9;
+            for (const par of prev) {
+              for (let c = 0; c < b; c++) {
+                const ang = (c / Math.max(b, 1)) * Math.PI * 2 + d * 0.9;
+                const nx = par[0] + (b === 1 ? 0 : Math.cos(ang) * (spread / (d + 1.4)));
+                const ny = par[1] + (b === 1 ? 0 : Math.sin(ang) * (spread / (d + 1.4)));
+                const nz = par[2] - 1.15;
+                next.push([nx, ny, nz]);
+                const pA = project3d(par[0], par[1], par[2], w, h, sc * 0.72);
+                const pB = project3d(nx, ny, nz, w, h, sc * 0.72);
+                const glow = 0.14 + 0.65 * bulkEnergy * Math.exp(-0.35 * d);
+                ctx3d.strokeStyle = state.radMode === 'bulk'
+                  ? `rgba(139, 92, 246, ${glow.toFixed(3)})`
+                  : `rgba(244, 63, 94, ${glow.toFixed(3)})`;
+                ctx3d.lineWidth = Math.max(1, 2.2 - d * 0.4);
+                ctx3d.beginPath();
+                ctx3d.moveTo(pA.sx, pA.sy);
+                ctx3d.lineTo(pB.sx, pB.sy);
+                ctx3d.stroke();
+              }
+            }
+            prev = next;
+          }
+        }
+
+        const splats = [];
+        const thresh = state.isoThresh;
+        for (let gx = 0; gx < L; gx++) {
+          const x = gx - HALF;
+          for (let gy = 0; gy < L; gy++) {
+            const y = gy - HALF;
+            for (let gz = 0; gz < L; gz++) {
+              const z = gz - HALF;
+              const v = field[idx3(gx, gy, gz)];
+              const av = Math.abs(v);
+              if (av >= thresh) {
+                const p = project3d(x, y, z, w, h, sc);
+                splats.push({ sx: p.sx, sy: p.sy, depth: p.depth, persp: p.persp, v, av, core: false });
+              }
+              if (meta.coreField) {
+                const cv = Math.abs(meta.coreField[idx3(gx, gy, gz)]);
+                if (cv >= thresh * 0.8) {
+                  const p = project3d(x, y, z, w, h, sc);
+                  splats.push({ sx: p.sx, sy: p.sy, depth: p.depth + 0.01, persp: p.persp, v: cv, av: cv, core: true });
+                }
+              }
+            }
+          }
+        }
+
+        // Back-to-front depth sort
+        splats.sort((a, b) => a.depth - b.depth);
+
+        ctx3d.save();
+        ctx3d.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < splats.length; i++) {
+          const sp = splats[i];
+          const intensity = Math.min(1.0, Math.pow(sp.av, 1.15));
+          const rad = Math.max(4.5, (0.45 + 0.95 * intensity) * sp.persp);
+          const alpha = Math.min(0.82, intensity * state.opacity * 0.68);
+          let rgb;
+          if (sp.core) {
+            rgb = '59, 130, 246'; // Tailwind blue for Li 1s^2 core
+          } else if (!meta.signed) {
+            rgb = '139, 92, 246'; // Tailwind violet for pure density
+          } else if (sp.v >= 0) {
+            rgb = '16, 185, 129'; // Tailwind emerald for + lobe
+          } else {
+            rgb = '244, 63, 94';  // Tailwind rose for - lobe
+          }
+          const grad = ctx3d.createRadialGradient(sp.sx, sp.sy, 0, sp.sx, sp.sy, rad);
+          grad.addColorStop(0, `rgba(${rgb}, ${alpha.toFixed(3)})`);
+          grad.addColorStop(0.5, `rgba(${rgb}, ${(alpha * 0.36).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${rgb}, 0)`);
+          ctx3d.fillStyle = grad;
+          ctx3d.beginPath();
+          ctx3d.arc(sp.sx, sp.sy, rad, 0, Math.PI * 2);
+          ctx3d.fill();
+        }
+        ctx3d.restore();
+
+        // Crisp nuclear markers
+        for (let k = 0; k < meta.nuclei.length; k++) {
+          const [nx, ny, nz] = meta.nuclei[k];
+          const p = project3d(nx, ny, nz, w, h, sc);
+          const isRefElectron = (state.species === 'he_ortho' || state.species === 'he_para') && k === 1;
+          ctx3d.fillStyle = isRefElectron ? '#f43f5e' : '#f4f4f5';
+          ctx3d.beginPath();
+          ctx3d.arc(p.sx, p.sy, isRefElectron ? 5.5 : 6.0, 0, Math.PI * 2);
+          ctx3d.fill();
+          ctx3d.strokeStyle = isRefElectron ? '#fda4af' : '#3b82f6';
+          ctx3d.lineWidth = 2;
+          ctx3d.stroke();
+        }
+      }
+
+      function renderSlice2D(field, meta) {
+        const w = canvas2d.width;
+        const h = canvas2d.height;
+        ctx2d.fillStyle = '#111114';
+        ctx2d.fillRect(0, 0, w, h);
+        const pad = 14;
+        const cellW = (w - 2 * pad) / L;
+        const cellH = (h - 2 * pad) / L;
+
+        for (let a = 0; a < L; a++) {
+          for (let b = 0; b < L; b++) {
+            const gx = a;
+            const gy = state.slicePlane === 'xz' ? HALF : b;
+            const gz = state.slicePlane === 'xz' ? (L - 1 - b) : HALF;
+            const v = field[idx3(gx, gy, gz)];
+            const av = Math.abs(v);
+            const cv = meta.coreField ? Math.abs(meta.coreField[idx3(gx, gy, gz)]) : 0;
+            let fill;
+            if (cv > 0.25 && cv > av * 0.7) {
+              fill = `rgba(59, 130, 246, ${Math.min(0.95, cv).toFixed(3)})`;
+            } else if (!meta.signed) {
+              fill = `rgba(139, 92, 246, ${Math.min(0.95, Math.pow(av, 0.85)).toFixed(3)})`;
+            } else if (v >= 0) {
+              fill = `rgba(16, 185, 129, ${Math.min(0.95, Math.pow(av, 0.85)).toFixed(3)})`;
+            } else {
+              fill = `rgba(244, 63, 94, ${Math.min(0.95, Math.pow(av, 0.85)).toFixed(3)})`;
+            }
+            ctx2d.fillStyle = fill;
+            ctx2d.fillRect(pad + a * cellW, pad + b * cellH, cellW - 1, cellH - 1);
+          }
+        }
+
+        // Crosshair through origin
+        ctx2d.strokeStyle = 'rgba(244, 244, 245, 0.18)';
+        ctx2d.lineWidth = 1;
+        const ox = pad + (HALF + 0.5) * cellW;
+        const oy = pad + (L - 1 - HALF + 0.5) * cellH;
+        ctx2d.beginPath();
+        ctx2d.moveTo(pad, oy); ctx2d.lineTo(w - pad, oy);
+        ctx2d.moveTo(ox, pad); ctx2d.lineTo(ox, h - pad);
+        ctx2d.stroke();
+
+        el('slice-title').textContent = state.slicePlane === 'xz' ? '2D Meridional Slice (y = 0)' : '2D Equatorial Slice (z = 0)';
+        el('slice-mode-tag').textContent = meta.signed ? 'Signed ψ' : '|ψ|² Density';
+      }
+
+      function renderChart() {
+        const w = canvasChart.width;
+        const h = canvasChart.height;
+        ctxChart.fillStyle = '#111114';
+        ctxChart.fillRect(0, 0, w, h);
+        const padL = 34;
+        const padR = 12;
+        const padT = 14;
+        const padB = 22;
+        const pw = w - padL - padR;
+        const ph = h - padT - padB;
+
+        ctxChart.strokeStyle = '#3f3f46';
+        ctxChart.lineWidth = 1;
+        ctxChart.strokeRect(padL, padT, pw, ph);
+
+        if (state.species === 'rad_2p_1s') {
+          el('chart-title').textContent = '|c₂(t)|² Open Bulk (Emerald) vs Closed Cavity (Rose)';
+          const samps = DATA.radiative.samples;
+          const mapX = (i) => padL + (i / (samps.length - 1)) * pw;
+          const mapY = (v) => padT + (1.0 - Math.max(0, Math.min(1, v))) * ph;
+
+          // Closed cavity curve (rose)
+          ctxChart.strokeStyle = '#f43f5e';
+          ctxChart.lineWidth = 1.6;
+          ctxChart.beginPath();
+          for (let i = 0; i < samps.length; i++) {
+            const x = mapX(i);
+            const y = mapY(samps[i].p2_cavity);
+            if (i === 0) ctxChart.moveTo(x, y); else ctxChart.lineTo(x, y);
+          }
+          ctxChart.stroke();
+
+          // Open bulk curve (emerald)
+          ctxChart.strokeStyle = '#10b981';
+          ctxChart.lineWidth = 2.0;
+          ctxChart.beginPath();
+          for (let i = 0; i < samps.length; i++) {
+            const x = mapX(i);
+            const y = mapY(samps[i].p2_bulk);
+            if (i === 0) ctxChart.moveTo(x, y); else ctxChart.lineTo(x, y);
+          }
+          ctxChart.stroke();
+
+          // Current time playhead
+          const px = mapX(state.radStep);
+          ctxChart.strokeStyle = 'rgba(244, 244, 245, 0.7)';
+          ctxChart.beginPath();
+          ctxChart.moveTo(px, padT);
+          ctxChart.lineTo(px, padT + ph);
+          ctxChart.stroke();
+        } else {
+          el('chart-title').textContent = '3D D₄ H₂ Singlet (Emerald) vs Pauli Triplet (Rose)';
+          const curve = DATA.molecular.curve;
+          const eMin = -2.22;
+          const eMax = -1.05;
+          const mapX = (r) => padL + (r / 5.0) * pw;
+          const mapY = (e) => padT + (1.0 - (Math.max(eMin, Math.min(eMax, e)) - eMin) / (eMax - eMin)) * ph;
+
+          // 2 E(H 1s) dissociation reference
+          const twoH = 2.0 * DATA.hydrogen.d4_e_1s;
+          const yRef = mapY(twoH);
+          ctxChart.strokeStyle = 'rgba(161, 161, 170, 0.45)';
+          ctxChart.setLineDash([4, 3]);
+          ctxChart.beginPath();
+          ctxChart.moveTo(padL, yRef);
+          ctxChart.lineTo(padL + pw, yRef);
+          ctxChart.stroke();
+          ctxChart.setLineDash([]);
+
+          // Triplet (rose)
+          ctxChart.strokeStyle = '#f43f5e';
+          ctxChart.lineWidth = 1.8;
+          ctxChart.beginPath();
+          for (let i = 0; i < curve.length; i++) {
+            const x = mapX(curve[i].r);
+            const y = mapY(curve[i].e_h2_triplet);
+            if (i === 0) ctxChart.moveTo(x, y); else ctxChart.lineTo(x, y);
+          }
+          ctxChart.stroke();
+
+          // Singlet (emerald)
+          ctxChart.strokeStyle = '#10b981';
+          ctxChart.lineWidth = 2.2;
+          ctxChart.beginPath();
+          for (let i = 0; i < curve.length; i++) {
+            const x = mapX(curve[i].r);
+            const y = mapY(curve[i].e_h2_singlet);
+            if (i === 0) ctxChart.moveTo(x, y); else ctxChart.lineTo(x, y);
+          }
+          ctxChart.stroke();
+
+          // Highlight active R
+          const pt = curve[state.bondR];
+          const rx = mapX(pt.r);
+          const ry = mapY(pt.e_h2_singlet);
+          ctxChart.fillStyle = '#34d399';
+          ctxChart.beginPath();
+          ctxChart.arc(rx, ry, 4.5, 0, Math.PI * 2);
+          ctxChart.fill();
+        }
+      }
+
+      function updateScaleHUD() {
+        const n = state.scaleN;
+        const nClamped = Math.min(84, n);
+        const lengthM = 1.616255e-35 * Math.pow(2.0, n);
+        const adv = Math.pow(4.0, nClamped);
+        let regime = 'perturbative_rg';
+        let badgeCls = 'badge badge-blue';
+        if (n <= 4) { regime = 'exact_schur'; badgeCls = 'badge badge-emerald'; }
+        else if (n >= 64 && n <= 68) { regime = 'uncertified_nonperturbative_qcd_seam'; badgeCls = 'badge badge-rose'; }
+
+        el('scale-n-label').textContent = `n = ${n}`;
+        el('scale-regime-badge').textContent = regime;
+        el('scale-regime-badge').className = badgeCls;
+        el('scale-telemetry').textContent = `L = ${lengthM.toExponential(2)} m · 4ⁿ = ${adv.toExponential(2)}`;
+
+        for (let i = 0; i < 6; i++) {
+          const btn = el(`scale-${i}`);
+          if (btn) btn.classList.toggle('active', state.scaleIdx === i);
+        }
+      }
+
+      function refreshUI() {
+        updateScaleHUD();
+        const isMol = state.species.startsWith('h2');
+        const isRad = state.species === 'rad_2p_1s';
+        el('ctrl-bond').classList.toggle('hidden', !isMol);
+        el('ctrl-rad').classList.toggle('hidden', !isRad);
+        el('lattice-tag').textContent = state.lattice === 'd4' ? 'D₄' : 'ℤ³';
+        el('bond-r-val').textContent = String(state.bondR);
+        el('iso-val').textContent = `${Math.round(state.isoThresh * 100)}%`;
+        el('alpha-val').textContent = `${Math.round(state.opacity * 100)}%`;
+
+        const samp = DATA.radiative.samples[state.radStep];
+        el('rad-t-val').textContent = samp.t.toFixed(2);
+        el('rad-t-slider').value = String(state.radStep);
+
+        const { field, meta } = computeActiveField();
+        if (state.scaleIdx === 3 || state.scaleIdx === 4) {
+          renderAtomic3D(field, meta);
+          el('vp-title').textContent = `${meta.label} · 3D Volumetric Cloud`;
+          el('vp-hud-left').textContent = `E = ${meta.energy.toFixed(5)} · <r> = ${meta.radius.toFixed(3)} a`;
+          el('vp-hash').textContent = `fnv1a: ${meta.hash}`;
+        } else {
+          renderNonAtomicScale3D(canvas3d.width, canvas3d.height);
+          el('vp-title').textContent = SCALE_PRESETS[state.scaleIdx].label;
+          el('vp-hud-left').textContent = `Scale n = ${state.scaleN} · ${SCALE_PRESETS[state.scaleIdx].regime}`;
+          el('vp-hash').textContent = `L = ${(1.616255e-35 * Math.pow(2, state.scaleN)).toExponential(2)} m`;
+        }
+
+        renderSlice2D(field, meta);
+        renderChart();
+
+        el('stat-energy').textContent = meta.energy.toFixed(5);
+        el('stat-radius').textContent = `${meta.radius.toFixed(3)} a`;
+        el('stat-cf').textContent = `${DATA.hydrogen.d4_crystal_field_3d_split.toFixed(4)} vs ${DATA.hydrogen.z3_crystal_field_3d_split.toFixed(4)}`;
+        el('stat-pot-iso').textContent = `${DATA.poisson.potential_isotropy_gain.toFixed(2)}× cleaner`;
+        el('stat-mol-iso').textContent = `${DATA.molecular.h2_plus_r3_iso_gain.toFixed(2)}× / ${DATA.molecular.h2_plus_110_iso_gain.toFixed(2)}×`;
+        el('stat-extra').textContent = meta.extra;
+
+        const yawDeg = Math.round(((state.yaw * 180) / Math.PI) % 360);
+        const pitchDeg = Math.round((state.pitch * 180) / Math.PI);
+        el('vp-camera-readout').textContent = `yaw ${yawDeg}° · pitch ${pitchDeg}°`;
+      }
+
+      // Wire species buttons
+      const spIds = [
+        'sp-h-1s', 'sp-h-2s', 'sp-h-2pz', 'sp-h-2px', 'sp-h-3dz2', 'sp-h-3dxy',
+        'sp-he-1s2', 'sp-he-ortho', 'sp-he-para', 'sp-li-pauli', 'sp-li-boson',
+        'sp-h2p-sg', 'sp-h2p-su', 'sp-h2-sing', 'sp-h2-trip', 'sp-rad'
+      ];
+      for (const id of spIds) {
+        const btn = el(id);
+        btn.addEventListener('click', () => {
+          state.species = btn.getAttribute('data-species');
+          if (state.species.startsWith('h2')) {
+            state.scaleIdx = 4;
+            state.scaleN = 84;
+            el('scale-slider').value = '84';
+          } else {
+            state.scaleIdx = 3;
+            state.scaleN = 83;
+            el('scale-slider').value = '83';
+          }
+          for (const oid of spIds) {
+            el(oid).className = '';
+          }
+          btn.className = state.species === 'li_boson' || state.species === 'h2_trip' ? 'active-rose' : 'active-emerald';
+          refreshUI();
+        });
+      }
+
+      // Scale tabs & continuous slider
+      for (let i = 0; i < 6; i++) {
+        el(`scale-${i}`).addEventListener('click', () => {
+          state.scaleIdx = i;
+          state.scaleN = SCALE_PRESETS[i].n;
+          el('scale-slider').value = String(state.scaleN);
+          if (i === 4 && !state.species.startsWith('h2')) {
+            state.species = 'h2_sing';
+            for (const oid of spIds) el(oid).className = '';
+            el('sp-h2-sing').className = 'active-emerald';
+          }
+          refreshUI();
+        });
+      }
+      el('scale-slider').addEventListener('input', (e) => {
+        const n = Number(e.target.value);
+        state.scaleN = n;
+        if (n <= 10) state.scaleIdx = 0;
+        else if (n <= 60) state.scaleIdx = 1;
+        else if (n <= 72) state.scaleIdx = 2;
+        else if (n <= 83) state.scaleIdx = 3;
+        else if (n === 84) state.scaleIdx = 4;
+        else state.scaleIdx = 5;
+        refreshUI();
+      });
+
+      // Lattice toggle
+      el('btn-lat-d4').addEventListener('click', () => {
+        state.lattice = 'd4';
+        el('btn-lat-d4').className = 'active-emerald';
+        el('btn-lat-z3').className = '';
+        refreshUI();
+      });
+      el('btn-lat-z3').addEventListener('click', () => {
+        state.lattice = 'z3';
+        el('btn-lat-z3').className = 'active-rose';
+        el('btn-lat-d4').className = '';
+        refreshUI();
+      });
+
+      // Bond slider
+      el('bond-r-slider').addEventListener('input', (e) => {
+        state.bondR = Number(e.target.value);
+        refreshUI();
+      });
+
+      // Radiative controls
+      el('btn-rad-bulk').addEventListener('click', () => {
+        state.radMode = 'bulk';
+        el('btn-rad-bulk').className = 'active-emerald';
+        el('btn-rad-cavity').className = '';
+        refreshUI();
+      });
+      el('btn-rad-cavity').addEventListener('click', () => {
+        state.radMode = 'cavity';
+        el('btn-rad-cavity').className = 'active-rose';
+        el('btn-rad-bulk').className = '';
+        refreshUI();
+      });
+      el('btn-rad-play').addEventListener('click', () => {
+        state.radPlaying = !state.radPlaying;
+        el('btn-rad-play').textContent = state.radPlaying ? 'Pause' : 'Play';
+      });
+      el('rad-t-slider').addEventListener('input', (e) => {
+        state.radStep = Number(e.target.value);
+        refreshUI();
+      });
+
+      // Render controls
+      el('iso-slider').addEventListener('input', (e) => {
+        state.isoThresh = Number(e.target.value) / 100.0;
+        refreshUI();
+      });
+      el('alpha-slider').addEventListener('input', (e) => {
+        state.opacity = Number(e.target.value) / 100.0;
+        refreshUI();
+      });
+      el('btn-orbit').addEventListener('click', () => {
+        state.autoOrbit = !state.autoOrbit;
+        el('btn-orbit').textContent = `Auto-Orbit: ${state.autoOrbit ? 'On' : 'Off'}`;
+        el('btn-orbit').className = state.autoOrbit ? 'active' : '';
+      });
+      el('btn-cage').addEventListener('click', () => {
+        state.showCage = !state.showCage;
+        el('btn-cage').textContent = `D₄ Lattice Cage: ${state.showCage ? 'On' : 'Off'}`;
+        el('btn-cage').className = state.showCage ? 'active-blue' : '';
+        refreshUI();
+      });
+      el('btn-reset-cam').addEventListener('click', () => {
+        state.yaw = 0.56;
+        state.pitch = 0.38;
+        state.zoom = 1.0;
+        refreshUI();
+      });
+      el('btn-plane-xz').addEventListener('click', () => {
+        state.slicePlane = 'xz';
+        el('btn-plane-xz').className = 'active';
+        el('btn-plane-xy').className = '';
+        refreshUI();
+      });
+      el('btn-plane-xy').addEventListener('click', () => {
+        state.slicePlane = 'xy';
+        el('btn-plane-xy').className = 'active';
+        el('btn-plane-xz').className = '';
+        refreshUI();
+      });
+
+      // Mouse drag orbit + wheel zoom
+      canvas3d.addEventListener('mousedown', (e) => {
+        state.dragging = true;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+      });
+      window.addEventListener('mouseup', () => { state.dragging = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!state.dragging) return;
+        const dx = e.clientX - state.lastX;
+        const dy = e.clientY - state.lastY;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        state.yaw += dx * 0.01;
+        state.pitch = Math.max(-1.35, Math.min(1.35, state.pitch + dy * 0.01));
+        refreshUI();
+      });
+      canvas3d.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        state.zoom = Math.max(0.55, Math.min(2.1, state.zoom * (e.deltaY > 0 ? 0.93 : 1.07)));
+        refreshUI();
+      });
+
+      // Initial render + deterministic frame loop
+      refreshUI();
+      let tickCounter = 0;
+      function frame() {
+        tickCounter++;
+        let dirty = false;
+        if (state.autoOrbit && !state.dragging) {
+          state.yaw += 0.008;
+          state.animPhase += 0.03;
+          dirty = true;
+        }
+        if (state.species === 'rad_2p_1s' && state.radPlaying && tickCounter % 3 === 0) {
+          state.radStep = (state.radStep + 1) % DATA.radiative.samples.length;
+          dirty = true;
+        }
+        if (dirty) refreshUI();
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(frame);
+        }
+      }
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(frame);
+      }
+
+      // Expose read-only verification snapshot on globalThis for deterministic Node VM audits
+      globalThis.__VIBE_3D_ATOMS_STATE__ = {
+        data: DATA,
+        orbitalsCount: Object.keys(ORB_CACHE).length,
+        getOrbitalHash: (name) => (ORB_CACHE[name] ? ORB_CACHE[name].fnv1a : ''),
+        getState: () => ({ ...state })
+      };
+    })();
+  </script>
+</body>
+</html>

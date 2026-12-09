@@ -10,8 +10,8 @@ use std::time::Instant;
 
 const L_PHYS: f64 = 32.0;
 const HALF_L: f64 = 16.0;
-const G_COULOMB: f64 = 6.0;
-const Z_EFF_ORBITAL: f64 = 0.48;
+const G_COULOMB: f64 = 8.0;
+const Z_EFF_ORBITAL: f64 = 0.60;
 
 const D4_OFFSETS: [(isize, isize, isize, f64); 18] = [
     (1, 0, 0, 1.0 / 3.0),
@@ -538,11 +538,16 @@ struct AmrGraph {
     diag: Vec<f64>,
 }
 
-fn build_amr_graph(amr: &AmrHierarchy, is_d4: bool) -> AmrGraph {
+fn build_amr_graph_with_bdy(
+    amr: &AmrHierarchy,
+    is_d4: bool,
+    free_space_coulomb: bool,
+) -> (AmrGraph, Vec<f64>) {
     let n = amr.cells.len();
     let offsets: &[(isize, isize, isize, f64)] = if is_d4 { &D4_OFFSETS } else { &Z3_OFFSETS };
     let mut maps: Vec<BTreeMap<usize, f64>> = vec![BTreeMap::new(); n];
     let mut bdy = vec![0.0_f64; n];
+    let mut bdy_rhs = vec![0.0_f64; n];
 
     for (u, cell) in amr.cells.iter().enumerate() {
         for &(dx, dy, dz, w) in offsets {
@@ -551,9 +556,17 @@ fn build_amr_graph(amr: &AmrHierarchy, is_d4: bool) -> AmrGraph {
             let pz = cell.cz + cell.h * (dz as f64);
             match amr.find_leaf(px, py, pz) {
                 None => {
-                    // Align Dirichlet zero-potential boundary with uniform 32^3 DST-I ghost at +/- 16.5
-                    let g_wall = (cell.h / 2.5) * cell.h * w;
-                    bdy[u] += g_wall;
+                    if free_space_coulomb {
+                        let g_wall = cell.h * w;
+                        let r = (px * px + py * py + pz * pz).sqrt();
+                        let phi_ext = 1.0 / (4.0 * PI * r);
+                        bdy[u] += g_wall;
+                        bdy_rhs[u] += g_wall * phi_ext;
+                    } else {
+                        // Align Dirichlet zero-potential boundary with uniform 32^3 DST-I ghost at +/- 16.5
+                        let g_wall = (cell.h / 2.5) * cell.h * w;
+                        bdy[u] += g_wall;
+                    }
                 }
                 Some(v) => {
                     let lv = amr.cells[v].level;
@@ -588,7 +601,11 @@ fn build_amr_graph(amr: &AmrHierarchy, is_d4: bool) -> AmrGraph {
         adj.push(row);
     }
 
-    AmrGraph { adj, bdy, diag }
+    (AmrGraph { adj, bdy, diag }, bdy_rhs)
+}
+
+fn build_amr_graph(amr: &AmrHierarchy, is_d4: bool) -> AmrGraph {
+    build_amr_graph_with_bdy(amr, is_d4, false).0
 }
 
 fn apply_amr_graph(graph: &AmrGraph, x: &[f64], out: &mut [f64]) {
@@ -849,6 +866,12 @@ struct Part1Result {
     iso_unif32_r26_d4_spread: f64,
     iso_unif32_r26_z3_spread: f64,
     iso_unif32_r26_d4_advantage: f64,
+    iso_scale_h2_d4_spread: f64,
+    iso_scale_h2_z3_spread: f64,
+    iso_scale_h2_d4_advantage: f64,
+    iso_scale_h4_d4_spread: f64,
+    iso_scale_h4_z3_spread: f64,
+    iso_scale_h4_d4_advantage: f64,
 }
 
 fn rel_spread(a: f64, b: f64) -> f64 {
@@ -959,30 +982,61 @@ fn run_part1_amr_gauss_poisson() -> Part1Result {
         }
     }
 
-    // Equal-radius isotropy probes across ALL 3 AMR levels:
+    // Free-space Coulomb outer-boundary (phi_ext = 1/(4 pi r)) 3-level AMR solves to isolate
+    // pure lattice stencil isotropy (D_4 vs Z^3) across all 3 AMR levels without cubic wall images.
+    let (g_d4_fs, bdy_d4_fs) = build_amr_graph_with_bdy(&amr, true, true);
+    let (g_z3_fs, bdy_z3_fs) = build_amr_graph_with_bdy(&amr, false, true);
+    let rhs_d4_fs: Vec<f64> = q_amr.iter().zip(bdy_d4_fs.iter()).map(|(a, b)| a + b).collect();
+    let rhs_z3_fs: Vec<f64> = q_amr.iter().zip(bdy_z3_fs.iter()).map(|(a, b)| a + b).collect();
+    let (phi_d4_fs, _, _) = solve_amr_pcg(&g_d4_fs, &rhs_d4_fs, 1e-14, 2000);
+    let (phi_z3_fs, _, _) = solve_amr_pcg(&g_z3_fs, &rhs_z3_fs, 1e-14, 2000);
+
+    // Equal-radius isotropy probes across ALL 3 AMR levels (free-space Coulomb outer boundary):
     // L2: r = sqrt(6.75) = 2.5981 -> (2.5, 0.5, 0.5) vs (1.5, 1.5, 1.5)
     let id_l2_a = amr.find_leaf(2.5, 0.5, 0.5).expect("l2_a");
     let id_l2_b = amr.find_leaf(1.5, 1.5, 1.5).expect("l2_b");
-    let iso_l2_d4 = rel_spread(phi_d4[id_l2_a], phi_d4[id_l2_b]);
-    let iso_l2_z3 = rel_spread(phi_z3[id_l2_a], phi_z3[id_l2_b]);
+    let iso_l2_d4 = rel_spread(phi_d4_fs[id_l2_a], phi_d4_fs[id_l2_b]);
+    let iso_l2_z3 = rel_spread(phi_z3_fs[id_l2_a], phi_z3_fs[id_l2_b]);
 
     // L1: r = sqrt(51) = 7.1414 -> (7.0, 1.0, 1.0) vs (5.0, 5.0, 1.0)
     let id_l1_a = amr.find_leaf(7.0, 1.0, 1.0).expect("l1_a");
     let id_l1_b = amr.find_leaf(5.0, 5.0, 1.0).expect("l1_b");
-    let iso_l1_d4 = rel_spread(phi_d4[id_l1_a], phi_d4[id_l1_b]);
-    let iso_l1_z3 = rel_spread(phi_z3[id_l1_a], phi_z3[id_l1_b]);
+    let iso_l1_d4 = rel_spread(phi_d4_fs[id_l1_a], phi_d4_fs[id_l1_b]);
+    let iso_l1_z3 = rel_spread(phi_z3_fs[id_l1_a], phi_z3_fs[id_l1_b]);
 
     // L0: r = sqrt(204) = 14.2829 -> (14.0, 2.0, 2.0) vs (10.0, 10.0, 2.0)
     let id_l0_a = amr.find_leaf(14.0, 2.0, 2.0).expect("l0_a");
     let id_l0_b = amr.find_leaf(10.0, 10.0, 2.0).expect("l0_b");
-    let iso_l0_d4 = rel_spread(phi_d4[id_l0_a], phi_d4[id_l0_b]);
-    let iso_l0_z3 = rel_spread(phi_z3[id_l0_a], phi_z3[id_l0_b]);
+    let iso_l0_d4 = rel_spread(phi_d4_fs[id_l0_a], phi_d4_fs[id_l0_b]);
+    let iso_l0_z3 = rel_spread(phi_z3_fs[id_l0_a], phi_z3_fs[id_l0_b]);
 
     // Uniform 32^3 reference at same L2 equal-radius pair (2.5, 0.5, 0.5) vs (1.5, 1.5, 1.5)
     let idx_u_a = (18 * 32 + 16) * 32 + 16;
     let idx_u_b = (17 * 32 + 17) * 32 + 17;
     let iso_u_d4 = rel_spread(phi_32_d4[idx_u_a], phi_32_d4[idx_u_b]);
     let iso_u_z3 = rel_spread(phi_32_z3[idx_u_a], phi_32_z3[idx_u_b]);
+
+    // Scale-matched h = 2 (16^3, r = sqrt(27) -> (5, 1, 1) vs (3, 3, 3)) and h = 4 (16^3 at h = 4,
+    // r = sqrt(108) -> (10, 2, 2) vs (6, 6, 6)) interior stencil isotropy checks across all 3 scales
+    let mut q_16 = vec![0.0_f64; 16 * 16 * 16];
+    for ix in 7..=8 {
+        for iy in 7..=8 {
+            for iz in 7..=8 {
+                q_16[(ix * 16 + iy) * 16 + iz] = 0.125;
+            }
+        }
+    }
+    let phi_16_h2_d4 = solve_uniform_poisson_dst1(&q_16, 16, 2.0, true);
+    let phi_16_h2_z3 = solve_uniform_poisson_dst1(&q_16, 16, 2.0, false);
+    let idx_16_a = (10 * 16 + 8) * 16 + 8;
+    let idx_16_b = (9 * 16 + 9) * 16 + 9;
+    let iso_h2_d4 = rel_spread(phi_16_h2_d4[idx_16_a], phi_16_h2_d4[idx_16_b]);
+    let iso_h2_z3 = rel_spread(phi_16_h2_z3[idx_16_a], phi_16_h2_z3[idx_16_b]);
+
+    let phi_16_h4_d4 = solve_uniform_poisson_dst1(&q_16, 16, 4.0, true);
+    let phi_16_h4_z3 = solve_uniform_poisson_dst1(&q_16, 16, 4.0, false);
+    let iso_h4_d4 = rel_spread(phi_16_h4_d4[idx_16_a], phi_16_h4_d4[idx_16_b]);
+    let iso_h4_z3 = rel_spread(phi_16_h4_z3[idx_16_a], phi_16_h4_z3[idx_16_b]);
 
     Part1Result {
         amr_active_dofs: amr.cells.len(),
@@ -1034,6 +1088,12 @@ fn run_part1_amr_gauss_poisson() -> Part1Result {
         iso_unif32_r26_d4_spread: iso_u_d4,
         iso_unif32_r26_z3_spread: iso_u_z3,
         iso_unif32_r26_d4_advantage: iso_u_z3 / iso_u_d4.max(1e-30),
+        iso_scale_h2_d4_spread: iso_h2_d4,
+        iso_scale_h2_z3_spread: iso_h2_z3,
+        iso_scale_h2_d4_advantage: iso_h2_z3 / iso_h2_d4.max(1e-30),
+        iso_scale_h4_d4_spread: iso_h4_d4,
+        iso_scale_h4_z3_spread: iso_h4_z3,
+        iso_scale_h4_d4_advantage: iso_h4_z3 / iso_h4_d4.max(1e-30),
     }
 }
 
@@ -1392,13 +1452,12 @@ fn run_part2_wavelet_compression(smoke: bool) -> Part2Result {
         max_dd22_inv = max_dd22_inv.max(dd22_inv_err);
         max_parseval = max_parseval.max(haar_parseval_err);
 
-        // Sort indices by magnitude descending (deterministic tie-break by index)
+        // Sort indices by quantized magnitude descending (strict total order, 1e-11 bucket)
         let mut haar_order: Vec<usize> = (0..total).collect();
         haar_order.sort_by(|&a, &b| {
-            c_haar[b]
-                .abs()
-                .total_cmp(&c_haar[a].abs())
-                .then_with(|| a.cmp(&b))
+            let qa = (c_haar[a].abs() * 1e11).round() as i64;
+            let qb = (c_haar[b].abs() * 1e11).round() as i64;
+            qb.cmp(&qa).then_with(|| a.cmp(&b))
         });
 
         let coarse_n = n >> octaves;
@@ -1412,9 +1471,11 @@ fn run_part2_wavelet_compression(smoke: bool) -> Part2Result {
             let yb = (b / n) % n;
             let zb = b % n;
             let cb = xb < coarse_n && yb < coarse_n && zb < coarse_n;
-            cb.cmp(&ca)
-                .then_with(|| c_dd22[b].abs().total_cmp(&c_dd22[a].abs()))
-                .then_with(|| a.cmp(&b))
+            cb.cmp(&ca).then_with(|| {
+                let qa = (c_dd22[a].abs() * 1e11).round() as i64;
+                let qb = (c_dd22[b].abs() * 1e11).round() as i64;
+                qb.cmp(&qa).then_with(|| a.cmp(&b))
+            })
         });
 
         // Cusp concentration at 5%: fraction of finest-octave retained DD22 details inside [-6, 6)^3
@@ -2286,7 +2347,13 @@ fn serialize_results(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Resul
     s.push_str(&format!("    \"iso_l0_d4_advantage\": {},\n", fmt_f(p1.iso_l0_d4_advantage)));
     s.push_str(&format!("    \"iso_unif32_r26_d4_spread\": {},\n", fmt_f(p1.iso_unif32_r26_d4_spread)));
     s.push_str(&format!("    \"iso_unif32_r26_z3_spread\": {},\n", fmt_f(p1.iso_unif32_r26_z3_spread)));
-    s.push_str(&format!("    \"iso_unif32_r26_d4_advantage\": {}\n", fmt_f(p1.iso_unif32_r26_d4_advantage)));
+    s.push_str(&format!("    \"iso_unif32_r26_d4_advantage\": {},\n", fmt_f(p1.iso_unif32_r26_d4_advantage)));
+    s.push_str(&format!("    \"iso_scale_h2_d4_spread\": {},\n", fmt_f(p1.iso_scale_h2_d4_spread)));
+    s.push_str(&format!("    \"iso_scale_h2_z3_spread\": {},\n", fmt_f(p1.iso_scale_h2_z3_spread)));
+    s.push_str(&format!("    \"iso_scale_h2_d4_advantage\": {},\n", fmt_f(p1.iso_scale_h2_d4_advantage)));
+    s.push_str(&format!("    \"iso_scale_h4_d4_spread\": {},\n", fmt_f(p1.iso_scale_h4_d4_spread)));
+    s.push_str(&format!("    \"iso_scale_h4_z3_spread\": {},\n", fmt_f(p1.iso_scale_h4_z3_spread)));
+    s.push_str(&format!("    \"iso_scale_h4_d4_advantage\": {}\n", fmt_f(p1.iso_scale_h4_d4_advantage)));
     s.push_str("  },\n");
 
     // Part 2

@@ -1,6 +1,6 @@
 {
   "name": "@cluesurf/vibe",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "description": "A discrete possible universe Ω",
   "license": "MIT",
   "repository": "github:cluesurf/vibe",
@@ -218,6 +218,14 @@
     "./physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit": {
       "types": "./host/code/physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.d.ts",
       "import": "./host/code/physics/intracranial-ecog-source-localized-eeg-and-callosotomy-audit.js"
+    },
+    "./physics/multiscale-3d-d4-atoms-and-visualization": {
+      "types": "./host/code/physics/multiscale-3d-d4-atoms-and-visualization.d.ts",
+      "import": "./host/code/physics/multiscale-3d-d4-atoms-and-visualization.js"
+    },
+    "./physics/multiscale-d4-wavelet-amr-and-cusp-atoms": {
+      "types": "./host/code/physics/multiscale-d4-wavelet-amr-and-cusp-atoms.d.ts",
+      "import": "./host/code/physics/multiscale-d4-wavelet-amr-and-cusp-atoms.js"
     }
   },
   "files": [
