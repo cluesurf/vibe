@@ -1,0 +1,9 @@
+[package]
+name = "real-human-eeg-unity-rust"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+
+[dev-dependencies]

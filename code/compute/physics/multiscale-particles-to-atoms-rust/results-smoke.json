@@ -1,6 +1,6 @@
 {
   "mode": "smoke",
-  "wall_ms": 39.640166000000001,
+  "wall_ms": 44.098666999999999,
   "rung0": {
     "d4_root_count": 24,
     "d4_rank2_error": 0.0,
@@ -8,7 +8,7 @@
     "d4_rotational_defect_o_a2": 8.881784197001252e-15,
     "z4_rotational_defect_o_a2": 1.500000000000000,
     "d4_slice_3d_weight_sum": 24,
-    "d4_slice_3d_rotational_defect": 1.421085471520200e-14,
+    "d4_slice_3d_rotational_defect": 1.065814103640150e-14,
     "u_star_v1_vacuum_drift_64": 0.0,
     "u_star_pocket_unitarity_error": 1.110223024625157e-16,
     "u_star_pocket_rewind_error": 0.0,

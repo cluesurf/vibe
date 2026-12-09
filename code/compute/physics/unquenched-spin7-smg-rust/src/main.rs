@@ -2136,7 +2136,7 @@ fn measure_config(
             }
             c2f[dt] += f2;
 
-            // Phase-coherent gauge-invariant 2f SU(2)-singlet diquark (flavors 0, 1)
+            // Phase-coherent gauge-invariant 2f SU(2) x Spin(7)-singlet diquark (summed over all i, j in 0..8)
             let w2 = wick_2f_singlet(n, g_re, g_im, y, x);
             c2f_singlet[dt] += w2.re;
 

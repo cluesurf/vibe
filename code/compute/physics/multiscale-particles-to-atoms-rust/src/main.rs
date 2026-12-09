@@ -2660,7 +2660,7 @@ fn run_rung3(r0: &Rung0Data, r1: &Rung1Data, r2: &Rung2Data, smoke: bool) -> Run
     let t_eff = 1.0;
     let g = 0.40;
     let gamma_fgr = (2.0 * g * g) / t_eff;
-    let branch_dephase_w = 0.78 * (1.0 + 0.0 * (r0.lambda_bulk_floor as f64));
+    let branch_dephase_w = 0.78;
 
     let build_tree_h = |b: usize, d_max: usize, dephase_w: f64| -> SparseSymH {
         let mut diag = vec![omega0, omega0];

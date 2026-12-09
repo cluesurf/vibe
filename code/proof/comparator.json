@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1550,
+  "theoremCount": 1585,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 11360,
+  "definitionCount": 11506,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -347,6 +347,31 @@
     "Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.alebHorizonRadius": "14a41da8e30b745a072a7d8d20444e67",
     "Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.alebObserverBoundary": "4b86b40feb8b6c2ace4c611508cbc22b",
     "Vibe.AsymmetricLorentzianEPRLAndBackreactingLTB.alebShellEnergySq": "15d27fd50c30c8885eb2813e677d19b9",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.applyEnvOp": "6fe79b9bd93d9bcf1140e6e375e9dff6",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.betheAtanh": "9a6be92e2c124edb9ba5e32c80dfc84e",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.cavityEntropyGen": "2b6eea5c5db2643547de8bf96a492008",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.condMutualInfo": "529768fa3149eefc0e75e6d609d1e30f",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift": "9feed9329ce01e8637dbdf4849472591",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5": "9362bed68c7cec14a04acfa9ff80b3db",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2": "e9684310c5a4f2cb9413793c7b35947a",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.euclidExportCap": "f823b8e20ae5d991cd953422ff2bb714",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.huskBulkExportCap": "b11ca05dbb66fede4856281843a7e7b9",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ": "0c5c19756d73b6a435ab4f1eb79712bb",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo": "e44c9fde09ba487dfbfcce01ba34363c",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7": "ee82a300333e1ef392acac7134476e16",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7.match_1": "a9756a28c9a1f580846a07266f4337cf",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o5OrderReal": "8e28a4b8e4655f13d8d6bc82fc663666",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.potts3BetaOfTheta": "11342e89ee7e9d19dbf56fddfd6aa4f4",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.psl2OrderReal": "f68c3cf1e72a00a0eeafa96de08fa4ef",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.reducedSystemRho": "1b8590d6d681b3e764d2f93a9e78b4ee",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA": "06a56333378d5404cb24a0195173e96f",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA.match_1": "b24e75974cf5ac19009a7d2daeff9180",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2": "685076f8c1d489c24fc281b0ed470ef9",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5": "d1b0cb1a208e03d02d776591436f4027",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonCenter": "680f0bbce5d59de6d2e90f7b0ccbf2a9",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonHalfWidth": "ca84664b017e936f3f86d004d0040d96",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonLower": "cf22bcf80e85ac1e82d0e58d76d3b2a5",
+    "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonUpper": "8b0278f191ff10dd0a0ae7b99d31c724",
     "Vibe.AsynchronousCovariantQCABounds.acqbApplySched": "4d9cd91e82a910e44eb83383b1a25841",
     "Vibe.AsynchronousCovariantQCABounds.acqbApplySched._f": "1f6b768d53704eee4038eda9247f85df",
     "Vibe.AsynchronousCovariantQCABounds.acqbApplySched.match_1": "368769e66bd77c7231c9c9224715f08f",
@@ -1349,6 +1374,37 @@
     "Vibe.ChiralityShared.rotPInv": "67f2a4033991ee4096d0714c71f94a23",
     "Vibe.ChiralityShared.rotQ": "877a388f9d47161b8b19b8a6e7fd417e",
     "Vibe.ChiralityShared.rotQInv": "d0ee5adcd8d3e5012975bc3b41d0ad18",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.berryCurv": "ae7dc979689f4260915f962d3cf9a419",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.driftJac": "6310fd235b003be281fc02beef8cdbc7",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5": "08b173eaba3187fd42eb5f92ba8e8bae",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.kickJac": "ada0d638ad98645f053cc0d5d0c339f4",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.kramersPairedDet": "58454f83992c88d75bf40fd16d639ba4",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.kramersPartner": "4a6d84592985ec6bc456ca33e38c0ccc",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.leapfrogIter": "3c15c49d626e9b0a07a8f0e3ea52b493",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.leapfrogIter._f": "3ea79e55f3011dfb47a87ca2972e6a04",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.leapfrogIter.match_1": "7409dff195a09d164e389baf867a3fe3",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.leapfrogStep": "24f0abf1a7d25f607cd105277534971d",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.majoranaBilinearPairs": "b761c7dfebd6ba884e36df9a86b4cb7d",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.matConjIdx": "369a37cc45bc6c00a1d022fcf0e00745",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD": "0a689ff83fbf7d729e5b5970c9b1ffa3",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.PhaseState": "8a31e9e49341213f11db83d6d802780e",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.PhaseState.p": "cb5acef0bb54068adc74b115fed35d8b",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.PhaseState.q": "086f76a2774100ff011c40ee353a2050",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.projMinus": "26459a655b2e99462c8b04313df32127",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus": "ed299bf6cd8245348e3a128266953fcd",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.revPhase": "2da86803f8635b35f515fc801326ca9e",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.sm15Anomalous6Y": "1ac848897e7a373395c054fece304a4c",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.sm15Anomalous6Y.match_1": "1e7d1a8547735cdea5843504d3fc5943",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.sm16Hypercharge6Y": "2764a54a348e03982d20dee6e30e2da1",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.sm16Hypercharge6Y.match_1": "db439263c9ecbc96f0bbfb4a5c15b3ab",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.su2J": "12029751629b853465b833becea10429",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat": "c746605a085808c76d9f8c36c3943184",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.sympBlockJ": "f14194e03fd82aff251cdccc4f604d8c",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.u2SignControl": "5581dd2e055920d25793c9cf02592bdf",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessGamma5": "c31de0edd46474df023d0c90eeda2158",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessSignQ": "535e61589b5c7c14bd3dce2919e72e4d",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.z2CubeSign": "a40ca05d314148d5e68ca143cec0d97a",
+    "Vibe.ChiralOverlapLuscherAndGaugedSMG.z2CubeSignInt": "f72d52a45f48452ab8293b5230ef5aab",
     "Vibe.ChiralWalkAndCurvedHorizon.CovLinkState": "8464d125da3044b769efcffe10553e8a",
     "Vibe.ChiralWalkAndCurvedHorizon.CovLinkState.color": "d6888604f43a01aea6653d4b79cf551f",
     "Vibe.ChiralWalkAndCurvedHorizon.CovLinkState.link": "4c230f25e0ac9b256af8edcb6e003af6",
@@ -3632,6 +3688,20 @@
     "Vibe.DynamicalHorizonEntropySink.dheTreePOut": "2d28abc3532db0ae4d29b2ff1cc460bd",
     "Vibe.DynamicalHorizonEntropySink.dheTreeReturnProb": "072284333c7bf908abe1ad027c437763",
     "Vibe.DynamicalHorizonEntropySink.dheTritProb": "36100cca947437944ed65fda6c01ec23",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgBinaryQuadI": "5151b9f5189a192f9b5b95d407118ab8",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgBinaryQuadI3": "92ea35f3367eb97eacd0a8baa2188f8b",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgD4Symbol": "346f3722ab996c97cdfa9c21cb25e550",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgD4Taylor4": "49022c2290f4116000af89e559eae4d5",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgDelta3": "3ef9fb500b974a60b54178aa84f29245",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgHamRhs": "4245fe7bf147646ad1302ee17c7c158b",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgMisnerSharpMass": "12df2a90d947959798e4ea3897367068",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgPolarRhs": "dfd4da40afa9951229823a9b1db03ac3",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjectTT": "b8ac4aeeff0a64cf2188ad898a6f50ac",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjP": "006bc00bbfea539dea34e02ec12f6482",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgSmsFriedmannH2": "598f7530135a36a7983099c85409d4ec",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgSmsRadiationQ": "84aeaaf27c8a972b9e7b8fc76ed17ebc",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgZ3Symbol": "0f0a018ae2a2233f4143285fc1118a80",
+    "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgZ3Taylor4": "143c778004390ac785caeaf89ba78864",
     "Vibe.DynamicalQECAndGaugeClosure.BeatLayerType": "5cd9e23ff9a7b82efa83e3b9ecc1b781",
     "Vibe.DynamicalQECAndGaugeClosure.binaryQuadD3": "b3a14d95dc9f0454b45329b71e555153",
     "Vibe.DynamicalQECAndGaugeClosure.binaryQuadD3.match_1": "068df470d9f02d2ec4b5f4b6bc5052a1",
@@ -7875,6 +7945,31 @@
     "Vibe.PairRuleLink.toneIdx": "fdcdf8505067102314e8a3df7f7294f0",
     "Vibe.PairRuleLink.toneIdx.match_1": "c0865588ee3ec87fc2a03174048b3208",
     "Vibe.paracompactHyp4DList": "ae191b582af3f883d13ee193e63a8014",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykCircYukawa": "d13144b888a932b2b34241849fe9777d",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykElemSym2": "71a5ff61daf9facd1b57c86f39942ba4",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykGradedYukawa": "e89081f8f34d0795c88ebd6721195574",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykJarlskogQuartic": "9a5eaa4c149badae247180c4505e98bd",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideCirculant": "61f3545e951a4869b2789c9850d5ec60",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot": "dbabce5bfbe348cc8cb5fa59177184b3",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR": "9e90974fb05f7a92faa81238d9ae7f4d",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykMPlRedGev": "c0b4c57369189c5bac5428fc6252b422",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg": "f6adbe9251c1b5da5cc076270526f971",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellA": "d89b1a1c84f18309f269b6ab0bb4c1c4",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellB": "cc9011a28a1dcf1de3820aeed2c48d14",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellPair": "cea98bfd168717cb9560f61a3fa1ccfa",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellPair._f": "042ce6aede52491566ade7b5aeba74c0",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellPair.match_1": "cfe3b8190bdc6133d561e80645940176",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykRhoT": "88c6f9b18596f1a16e52069f21c6321c",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq": "08b36a80927ecd2ffdaa2a807066c8f2",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowNormSq": "ee4024bd177913fa695fecf77f26de69",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykY4Singlet": "254a2df91cbe57d2491b2c6fb1e8cf65",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykY4Triplet": "44b0c5e5def13b0697b2704cd8c61705",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykY6Singlet": "d049d3622fa93990857a672ce374529b",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykY6Triplet1": "77c462094b2b6339546b8b54ce176c54",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecI": "b28c29732279844922b8387ca612ed0c",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecInfty": "f2dd81c8631c6d34c76bc91cb502a023",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega": "bc54c9f9320c0391c26a4243f174f0f8",
+    "Vibe.ParameterFreeYukawaAndK19Bounds.pfykZeroParamCirc": "04421f1e95793314385150597614520b",
     "Vibe.parityConfig": "5d2a3a7019465cd4d0441e484ebe7c8d",
     "Vibe.parityConfig9": "1c3add1cf952db10827b12f3f96985b9",
     "Vibe.parityDock": "045bad5a7e3fa9f4ceee1fb1fcafc80b",
@@ -8380,6 +8475,22 @@
     "Vibe.RACGCartierFoataBijectionAndCensus.z5Dot4": "a8174555b6b780929649ecbd479cff97",
     "Vibe.RACGCartierFoataBijectionAndCensus.z5Mul": "06fec09bec97fc670d19ddecd316143c",
     "Vibe.RACGCartierFoataBijectionAndCensus.Z5Vec4": "6ed6bd1b6514b19408ee7bf5298b2431",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.gaussianCondMI": "fbc0eb7fe706bf09e705fbcf4536da3e",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI": "819c1742f9076fbe2448b17f09e8fdef",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI2x2": "24a51be029110b7ac12f1df99a66e82b",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.gaussianWienerRootFidelity": "dc21f60943b7daa57e79512f2bc5d03a",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.HasSubmodularSSA": "f6f1249abd92a21545e5f0b2cf7a3622",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.IsAutonomousRegion": "469f20f88e88a1b2dbee7b7bad40ea9b",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.mutualInfo": "15f178e51b20d161e243d23f49db2d86",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.pageK3PermValues": "0bb4b6649a72658cd18e52ac3e2dc911",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.pageNullMeanK3": "9245f5bf8d0eb34f62c04cf92281cf30",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.pageNullVarK3": "5b77e4ac4be4930682300a9e49d2365f",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.rankSqSumQ": "e4d80c4bb2dd459cdb95174e9736b269",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.rankSumQ": "c961639444e278d1c8f9c600c8dc61ba",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedCorr": "26621fffed0080b5a81bed0f9edc6d96",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedMI": "856adf2a925f67ef9b8d3e5f1dc690c0",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.wilcoxonNullMean": "107ad875c491e3db8413b4de5c3286e0",
+    "Vibe.RealHumanEEGUnityBoundaryAudit.wilcoxonNullVar": "f6d41312adbc9c307bf762b11e35ac15",
     "Vibe.reducedRhoS4": "1631b72d5c6f0a1b8c74196e9b4110ea",
     "Vibe.reducedRhoS6": "75eb16f1ce8c46473a37f59b6c574696",
     "Vibe.reflectionIn": "c33d3cb2622d107ffc62fa4498973d84",
@@ -10614,6 +10725,34 @@
     "Vibe.UnifiedLinkBeatAndBellTransport.ulbUElec": "4f6a562c2a41825b9679c8158552d046",
     "Vibe.UnifiedLinkBeatAndBellTransport.ulbUHopCov": "db4ef8ef9472ae1cc363e5634bff47cf",
     "Vibe.UnifiedLinkBeatAndBellTransport.ulbULink": "a72aafdf2e879da4c73facb0f0c4f7ef",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcAntiquarkHopLinks": "de934e25db22d41227b2b3aee465024d",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcD4Moment2": "47d139912dbb97c0a7302cd46e0592c7",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcD4Moment4": "7287547dcb2f8a436becdef01fbef74a",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcDirectJ": "ff053d7c381b55f7122cc0f4f1018092",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcExchangeK": "89de291a478c982a38222f27cf6191ad",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcGaussRing": "9f30cd6724bd82ad65bd5b1f8ccd2780",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcGraphLaplacian": "713f9d659d5fa28dfd9229e885246aa0",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcIsolatedQuarkGauss": "7eb1193cde13f43955bea680cfdfeea4",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcKs2x2Charge": "a3d4a3965c40f4f2d8564d48d41ad485",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcKs2x2Charge.match_1": "9a0b1414d04b68c8d89890c5905cb533",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcKs2x2Edge": "c25797b95f85c04154a150167f41b76c",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcKs2x2Edge.match_1": "4bb8dd892d68a43c7cb87ca6eb79fc47",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcKs2x2Edge.match_3": "d61a6a91eaae1c2aaff06a293e789ef9",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcKs2x2GaussResidual": "44ead97e69fd0e69af24dc5326409840",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcKs2x2GaussResidual.match_1": "41fa8a0a303ca3e33cc03bc6aa9ea0d2",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcPlaquetteShift": "b2980bd1a1e9271153d5d7c771e331d0",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcQuarkHopLinks": "cddd81a3dbf875deb2c5fa0bc42441c5",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcSingletPsi": "8cd1d72fd2658a77d0f1e0db3d2ed1ba",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcStringEnergy": "5a4feed7b1add25efad29cb521ef4f91",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcTreeSiteCount": "f983682f53cdfdc8dae77a49b97394ef",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcTripletPsi": "b3e48115c4d39d2992e799b0776c8e18",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcTwoBodyPot": "a7d7b2967f7e590e9efbd2e67a7ad9a9",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcVecEnergy": "de2a09a9f7c9d51f6e9086d049b947e6",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcVecNormSq": "aaec0d11393b5d938ac63b9ce4bd96d2",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcZ3Add": "902d3f95203f4d52d8878a2c796db8e5",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcZ3Moment2": "b2e9dab97bd4aa1cc566f793bea8abdb",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcZ3Moment4": "1bf4f93e5896c74d835497c29af0c158",
+    "Vibe.UnifiedUStarMicroscopicComposites.uumcZ3Sub": "66ed73eddf7c65968411e353cd29881d",
     "Vibe.UnimodularState": "65cf3c27c58e6c9680d6e67019ad6993",
     "Vibe.uniquePred24": "bcfdbb91419e11ec42704f797602f1f5",
     "Vibe.Unit2T": "018ce05005ab3febee6570ec8a63ee44",
@@ -11233,6 +11372,13 @@
     "Vibe.witnessSig": "adc19c336c4948f57c406ba0546af890",
     "Vibe.write5": "e2c204432e7f9473521b47d689a3bfb8",
     "Vibe.xor4": "74629f053bdb429ff4e96e5f12d317d6",
+    "Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwCert": "5971e1ae6b3531decacf63f375342f49",
+    "Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwFailWitness": "d41848d85539081fd726fe4f429e7c2e",
+    "Vibe.YangMillsCrossoverAndTightBalaban.ymcbDelta27TwoNormReTr": "ddc3826bdc0cab63c4a627966991d94e",
+    "Vibe.YangMillsCrossoverAndTightBalaban.ymcbExpTailUb": "a2b309379f164d9898f6f715b7ce3737",
+    "Vibe.YangMillsCrossoverAndTightBalaban.ymcbMuAllRat": "2e31677508189a3dd10a881d72e88048",
+    "Vibe.YangMillsCrossoverAndTightBalaban.ymcbTwoStepFloor": "b0f3d8abaa50da9b4160bba84327a282",
+    "Vibe.YangMillsCrossoverAndTightBalaban.ymcbWeitzStep": "01921873e2a76728149308de47ee6b4b",
     "Vibe.YMContinuumReduction.ymrCanonTriple": "6c49945123400ddc368406dcb28c73ed",
     "Vibe.YMContinuumReduction.ymrComplexConj": "19ec9637d7a4d7a7d416c9d2a81fc6cc",
     "Vibe.YMContinuumReduction.ymrD4RootTriples": "d44efcf6cb63e6838db6742af83c779c",
@@ -11533,6 +11679,61 @@
         "Quot.sound"
       ],
       "defBodyHash": "6d786a424879a509b5bf1b1855a0660d4f831c541c28effa3a216bee5f0a5c27"
+    },
+    {
+      "name": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_bethe_uniqueness_vs_reconstruction_ordering",
+      "module": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics",
+      "signature": "(∀ (b : ℝ), 2 ≤ b → 0 < 1 / b ∧ 1 / b < 1 / √b ∧ 1 / √b < 1) ∧ (∀ (b : ℝ), 2 ≤ b → 0 < Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.betheAtanh (1 / b) ∧ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.betheAtanh (1 / b) < Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.betheAtanh (1 / √b)) ∧ (∀ (b : ℝ), 2 ≤ b → 0 < Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.potts3BetaOfTheta (1 / b) ∧ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.potts3BetaOfTheta (1 / b) < Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.potts3BetaOfTheta (1 / √b)) ∧ 1 / 1 = 1 / √1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "de55f75ec2d84b9d7bc1b40a9bbaf9dfc4c2e435c57591e8ce72981b64acd6f0"
+    },
+    {
+      "name": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_congruence_trace_systole_lower_bound",
+      "module": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics",
+      "signature": "(∀ (p : ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ), 3 ≤ p → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) = 1 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) = 2 - p ^ 2 * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 A) ∧ (∀ (p : ℤ) (A : Matrix (Fin 2) (Fin 2) ℤ), 3 ≤ p → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) = 1 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) ≠ 2 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A) ≠ -2 → p ^ 2 - 2 ≤ |Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p A)|) ∧ (∀ (p : ℤ), 3 ≤ p → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.det2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA p)) = 1 ∧ |Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr2 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift p (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.sharpWitnessA p))| = p ^ 2 - 2) ∧ ((∀ (p : ℤ) (A : Matrix (Fin 5) (Fin 5) ℤ), 3 ≤ p → (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 p A).transpose * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 p A = Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ → 2 * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 A = -p * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ * A.transpose * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ * A) ∧ (p % 2 = 1 → ∃ q, Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 A = p * q ∧ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 p A) = 5 + p ^ 2 * q)) ∧ (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 7 Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7).transpose * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ * Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 7 Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7 = Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.lorentzJ ∧ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.tr5 (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.congruenceLift5 7 Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o41WitnessA7) = 201) ∧ ∀ (p : ℝ), 3 ≤ p → 1 / 2 * Real.log (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.psl2OrderReal p) ≤ Real.log (p ^ 2 - 2) ∧ 1 / 6 * Real.log (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.o5OrderReal p) ≤ Real.log ((p ^ 2 + 2) / 2 + √(((p ^ 2 + 2) / 2) ^ 2 - 1))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "89bfd0263ec28fbca613e3a7c1f901006631daa825a7ba9ad0dd945fc660a9e9"
+    },
+    {
+      "name": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_husk_bulk_landauer_keeping_budget",
+      "module": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics",
+      "signature": "({a | Vibe.isLayerFacet a = true}.card = 6 ∧ {a | Vibe.isLayerFacet a = false}.card = 18 ∧ ∀ (D : ℕ), 18 ^ D ≤ Vibe.cuspShell D) ∧ (∀ (C s R : ℝ), 0 < C → 0 < s → 6 * C / s < R → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.euclidExportCap C R < Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.cavityEntropyGen s R ∧ 0 < s - 6 * C / R) ∧ ∀ (C s R : ℝ), 0 < C → 0 < s → s ≤ 18 * C → 0 < R → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.cavityEntropyGen s R < Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.huskBulkExportCap C R ∧ 1 < Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.huskBulkExportCap C R / Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.cavityEntropyGen s R",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "6a0a12fa485a3c62c47cf1132370c8ad6ebf7fbdf47e73f5e2a4bb7dc2456dfe"
+    },
+    {
+      "name": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_pointer_fragment_cmi_monotonicity_and_no_signaling",
+      "module": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics",
+      "signature": "(∀ (hS hF1 hF1F2 hSF1 hSF1F2 : ℝ), hSF1F2 + hF1 ≤ hSF1 + hF1F2 → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo hS hF1F2 hSF1F2 = Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo hS hF1 hSF1 + Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.condMutualInfo hSF1 hF1F2 hSF1F2 hF1 ∧ 0 ≤ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.condMutualInfo hSF1 hF1F2 hSF1F2 hF1 ∧ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo hS hF1 hSF1 ≤ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo hS hF1F2 hSF1F2) ∧ (∀ (hS hF hE' hSF hSE' : ℝ), hSF = hE' → hF = hSE' → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo hS hF hSF + Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo hS hE' hSE' = 2 * hS ∧ (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo hS hF hSF = hS → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.mutualInfo hS hE' hSE' = hS)) ∧ ∀ {R : Type} [inst : CommRing R] [inst_1 : StarRing R] {dS dE : ℕ} (U : Matrix (Fin dE) (Fin dE) R) (psi : Fin dS → Fin dE → R), U.conjTranspose * U = 1 → ∀ (s1 s2 : Fin dS), Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.reducedSystemRho (Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.applyEnvOp U psi) s1 s2 = Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.reducedSystemRho psi s1 s2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "83b5585b3ac6c516906c2bc3f7a8011d664c5eb41d4578cb0d167311d7d12ee7"
+    },
+    {
+      "name": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.thm_aqnt_wilson_interval_and_threshold_crossing",
+      "module": "Vibe.AsymptoticQLDPCAndNonamenableThermodynamics",
+      "signature": "(∀ (p n z : ℝ), 0 ≤ p → p ≤ 1 → 0 < n → 0 < z → 0 ≤ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonLower p n z ∧ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonLower p n z ≤ p ∧ p ≤ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonUpper p n z ∧ Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonUpper p n z ≤ 1) ∧ (∀ (p n z : ℝ), 0 ≤ p → p ≤ 1 → 0 < n → 0 < z → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonHalfWidth p n z ≤ z / (2 * √(n + z ^ 2))) ∧ ∀ (p1 p2 n1 n2 z : ℝ), 0 ≤ p1 → p1 ≤ 1 → 0 ≤ p2 → p2 ≤ 1 → 0 < n1 → 0 < n2 → 0 < z → Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonUpper p1 n1 z < Vibe.AsymptoticQLDPCAndNonamenableThermodynamics.wilsonLower p2 n2 z → p1 < p2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "24d29a8248e021ad075a3660ce013148aa1a5234088ddcee17bd87419079d638"
     },
     {
       "name": "Vibe.AsynchronousCovariantQCABounds.thm_acqb_asynchronous_causal_diamond_lightcone",
@@ -12565,6 +12766,61 @@
         "Quot.sound"
       ],
       "defBodyHash": "af9ca42845df53ab06d7712ea5553cbb4aafa819d7ff947209cf36a8eaa727df"
+    },
+    {
+      "name": "Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_atiyah_singer_index_trace_and_mode_pairing",
+      "module": "Vibe.ChiralOverlapLuscherAndGaugedSMG",
+      "signature": "(∀ (n : ℕ) (a : ℝ) (g5 S : Matrix (Fin n) (Fin n) ℂ), a ≠ 0 → g5 * g5 = 1 → (Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) - Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus g5).trace = 2⁻¹ * (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S - g5).trace ∧ (g5.trace = 0 → (Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) - Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus g5).trace = 2⁻¹ * (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S).trace ∧ (Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) - Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus g5).trace = -2⁻¹ * S.trace)) ∧ (∀ (n : ℕ) (a : ℝ) (g5 S : Matrix (Fin n) (Fin n) ℂ) (v : Fin n → ℂ), ((Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S).mulVec v = 0 → (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S).mulVec v = g5.mulVec v) ∧ (↑a • (Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S).mulVec v = 2 • v → (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S).mulVec v = -g5.mulVec v)) ∧ (∀ (m : ℕ) (s : Fin (2 * m) → ℤ), (∀ (i : Fin (2 * m)), s i = 1 ∨ s i = -1) → ∃ q, ∑ i, s i = 2 * q) ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessGamma5.trace = 0 ∧ 2⁻¹ * (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 1 Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessGamma5 (Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessSignQ 1) - Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessGamma5).trace = 1 ∧ 2⁻¹ * (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 1 Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessGamma5 (Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessSignQ (-1)) - Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessGamma5).trace = -1 ∧ 2⁻¹ * (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 1 Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessGamma5 (Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessSignQ 0) - Vibe.ChiralOverlapLuscherAndGaugedSMG.witnessGamma5).trace = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "6f88ea6e2943abf2836fc382459e4bb1f004b361fa1265f7a16b60f52991d475"
+    },
+    {
+      "name": "Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_gauged_su2_kramers_positivity_and_wilson_plaquette_invariance",
+      "module": "Vibe.ChiralOverlapLuscherAndGaugedSMG",
+      "signature": "(∀ (a0 a1 a2 a3 : ℝ), a0 ^ 2 + a1 ^ 2 + a2 ^ 2 + a3 ^ 2 = 1 → (Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat a0 a1 a2 a3).conjTranspose * Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat a0 a1 a2 a3 = 1 ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat a0 a1 a2 a3 * (Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat a0 a1 a2 a3).conjTranspose = 1) ∧ (∀ (a0 a1 a2 a3 : ℝ), Vibe.ChiralOverlapLuscherAndGaugedSMG.su2J * Vibe.ChiralOverlapLuscherAndGaugedSMG.matConjIdx (Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat a0 a1 a2 a3) * -Vibe.ChiralOverlapLuscherAndGaugedSMG.su2J = Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat a0 a1 a2 a3 ∧ (Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat a0 a1 a2 a3).det.re = a0 ^ 2 + a1 ^ 2 + a2 ^ 2 + a3 ^ 2 ∧ 0 ≤ (Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat a0 a1 a2 a3).det.re ∧ (Vibe.ChiralOverlapLuscherAndGaugedSMG.su2Mat a0 a1 a2 a3).det.im = 0) ∧ (∀ (g0 g1 g2 g3 U01 U12 U23 U30 : Matrix (Fin 2) (Fin 2) ℂ), g0.conjTranspose * g0 = 1 → g1.conjTranspose * g1 = 1 → g2.conjTranspose * g2 = 1 → g3.conjTranspose * g3 = 1 → (g0 * U01 * g1.conjTranspose * (g1 * U12 * g2.conjTranspose) * (g2 * U23 * g3.conjTranspose) * (g3 * U30 * g0.conjTranspose)).trace = (U01 * U12 * U23 * U30).trace) ∧ (∀ (n : ℕ) (M : Matrix (Fin n × Fin 2) (Fin n × Fin 2) ℂ) (v : Fin n × Fin 2 → ℂ) (lam : ℂ), Vibe.ChiralOverlapLuscherAndGaugedSMG.sympBlockJ n * Vibe.ChiralOverlapLuscherAndGaugedSMG.matConjIdx M = M * Vibe.ChiralOverlapLuscherAndGaugedSMG.sympBlockJ n → M.mulVec v = lam • v → M.mulVec (Vibe.ChiralOverlapLuscherAndGaugedSMG.kramersPartner v) = star lam • Vibe.ChiralOverlapLuscherAndGaugedSMG.kramersPartner v) ∧ (∀ (n : ℕ) (eigs : Fin n → ℂ), (Vibe.ChiralOverlapLuscherAndGaugedSMG.kramersPairedDet eigs).re = ∏ k, ((eigs k).re ^ 2 + (eigs k).im ^ 2) ∧ 0 ≤ (Vibe.ChiralOverlapLuscherAndGaugedSMG.kramersPairedDet eigs).re ∧ (Vibe.ChiralOverlapLuscherAndGaugedSMG.kramersPairedDet eigs).im = 0) ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.u2SignControl.det.re = -1 ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.su2J * Vibe.ChiralOverlapLuscherAndGaugedSMG.matConjIdx Vibe.ChiralOverlapLuscherAndGaugedSMG.u2SignControl * -Vibe.ChiralOverlapLuscherAndGaugedSMG.su2J ≠ Vibe.ChiralOverlapLuscherAndGaugedSMG.u2SignControl",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "aaca1bf01c9b4d7fb93c2f15d1c32ca2dd301f21cbb2906bbf817bf9d720b580"
+    },
+    {
+      "name": "Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_gauged_symplectic_hmc_reversibility_and_smg_bilinear_protection",
+      "module": "Vibe.ChiralOverlapLuscherAndGaugedSMG",
+      "signature": "(∀ (n k : ℕ) (F : (Fin n → ℝ) → Fin n → ℝ) (dt : ℝ) (s : Vibe.ChiralOverlapLuscherAndGaugedSMG.PhaseState n), Vibe.ChiralOverlapLuscherAndGaugedSMG.revPhase (Vibe.ChiralOverlapLuscherAndGaugedSMG.leapfrogIter F dt k (Vibe.ChiralOverlapLuscherAndGaugedSMG.revPhase (Vibe.ChiralOverlapLuscherAndGaugedSMG.leapfrogIter F dt k s))) = s) ∧ (∀ (dt a1 a2 : ℝ), (Vibe.ChiralOverlapLuscherAndGaugedSMG.kickJac (dt / 2) a2 * Vibe.ChiralOverlapLuscherAndGaugedSMG.driftJac dt * Vibe.ChiralOverlapLuscherAndGaugedSMG.kickJac (dt / 2) a1).det = 1) ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.majoranaBilinearPairs.card = 28 ∧ (∀ (B : Fin 8 → Fin 8 → ℝ), (∀ (g a b : Fin 8), B a b = Vibe.ChiralOverlapLuscherAndGaugedSMG.z2CubeSign g a * Vibe.ChiralOverlapLuscherAndGaugedSMG.z2CubeSign g b * B a b) → ∀ (a b : Fin 8), a ≠ b → B a b = 0) ∧ ∀ (m : ℝ) (B : Fin 8 → Fin 8 → ℝ), m ≠ 0 → B 0 1 = m → ¬∀ (g a b : Fin 8), B a b = Vibe.ChiralOverlapLuscherAndGaugedSMG.z2CubeSign g a * Vibe.ChiralOverlapLuscherAndGaugedSMG.z2CubeSign g b * B a b",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "56092de50e4b6f300a0a22161a0a498dc7d029bf4576b00bbbabd4baa33bf8c0"
+    },
+    {
+      "name": "Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_luscher_berry_curvature_antisymmetry_reality_and_anomaly_cancellation",
+      "module": "Vibe.ChiralOverlapLuscherAndGaugedSMG",
+      "signature": "(∀ (n : ℕ) (P d1P d2P : Matrix (Fin n) (Fin n) ℂ), Vibe.ChiralOverlapLuscherAndGaugedSMG.berryCurv P d2P d1P = -Vibe.ChiralOverlapLuscherAndGaugedSMG.berryCurv P d1P d2P ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.berryCurv P d1P d1P = 0) ∧ (∀ (n : ℕ) (P d1P d2P : Matrix (Fin n) (Fin n) ℂ), P.conjTranspose = P → d1P.conjTranspose = d1P → d2P.conjTranspose = d2P → (Vibe.ChiralOverlapLuscherAndGaugedSMG.berryCurv P d1P d2P).im = 0) ∧ (∀ (n : ℕ) (U P d1P d2P : Matrix (Fin n) (Fin n) ℂ), U.conjTranspose * U = 1 → U * U.conjTranspose = 1 → Vibe.ChiralOverlapLuscherAndGaugedSMG.berryCurv (U * P * U.conjTranspose) (U * d1P * U.conjTranspose) (U * d2P * U.conjTranspose) = Vibe.ChiralOverlapLuscherAndGaugedSMG.berryCurv P d1P d2P) ∧ (∀ (n : ℕ) (P d1P d2P : Matrix (Fin n) (Fin n) ℂ), Vibe.ChiralOverlapLuscherAndGaugedSMG.berryCurv (1 - P) (-d1P) (-d2P) = -Vibe.ChiralOverlapLuscherAndGaugedSMG.berryCurv P d1P d2P) ∧ 3 ^ 2 + 4 ^ 2 - 5 ^ 2 + 0 ^ 2 = 0 ∧ 3 ^ 2 + 4 ^ 2 - 4 ^ 2 + 0 ^ 2 ≠ 0 ∧ ∑ i, Vibe.ChiralOverlapLuscherAndGaugedSMG.sm16Hypercharge6Y i = 0 ∧ ∑ i, Vibe.ChiralOverlapLuscherAndGaugedSMG.sm16Hypercharge6Y i ^ 3 = 0 ∧ ∑ i, Vibe.ChiralOverlapLuscherAndGaugedSMG.sm15Anomalous6Y i = -6 ∧ ∑ i, Vibe.ChiralOverlapLuscherAndGaugedSMG.sm15Anomalous6Y i ^ 3 = -216",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "4d095039fce22ecfff6c0fea35bc1f10922d2b9ebe1e348861e45eed6bee1eae"
+    },
+    {
+      "name": "Vibe.ChiralOverlapLuscherAndGaugedSMG.thm_colg_overlap_ginsparg_wilson_and_luscher_chiral_algebra",
+      "module": "Vibe.ChiralOverlapLuscherAndGaugedSMG",
+      "signature": "∀ (n : ℕ) (a : ℝ) (g5 S : Matrix (Fin n) (Fin n) ℂ), a ≠ 0 → g5.conjTranspose = g5 → g5 * g5 = 1 → S.conjTranspose = S → S * S = 1 → (Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S).conjTranspose = g5 * Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S * g5 ∧ g5 * Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S + Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S * g5 = ↑a • (Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S * g5 * Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S) ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S = -S ∧ (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S).conjTranspose = Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S * Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S = 1 ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S * Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S + g5 * Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S = 0 ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) * Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) = Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.projMinus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) * Vibe.ChiralOverlapLuscherAndGaugedSMG.projMinus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) = Vibe.ChiralOverlapLuscherAndGaugedSMG.projMinus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) * Vibe.ChiralOverlapLuscherAndGaugedSMG.projMinus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) = 0 ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) + Vibe.ChiralOverlapLuscherAndGaugedSMG.projMinus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) = 1 ∧ (Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S)).conjTranspose = Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.projMinus g5 * Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S = Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S * Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S) ∧ Vibe.ChiralOverlapLuscherAndGaugedSMG.projPlus g5 * Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S = Vibe.ChiralOverlapLuscherAndGaugedSMG.overlapD a g5 S * Vibe.ChiralOverlapLuscherAndGaugedSMG.projMinus (Vibe.ChiralOverlapLuscherAndGaugedSMG.gammaHat5 a g5 S)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "11a877b9db64518f16267bd9d8ccb293821802b8ee519167434bd7aff4391685"
     },
     {
       "name": "Vibe.ChiralWalkAndCurvedHorizon.thm_cw_2t_spinor_sign_and_odd_3k_obstruction",
@@ -17287,6 +17543,61 @@
       "defBodyHash": "0429f73421649dc2c54f5daa46e09f2eb132120bd94e3ffc87a5055555c448d8"
     },
     {
+      "name": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_ads5_sms_friedmann_raychaudhuri_and_uv_crossover",
+      "module": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW",
+      "signature": "(∀ (H rho P : ℝ → ℝ) (G4 sigmaRS lambdaEff t : ℝ), sigmaRS ≠ 0 → HasDerivAt rho (-3 * H t * (rho t + P t)) t → HasDerivAt H (-4 * Real.pi * G4 * (rho t + P t) * (1 + rho t / sigmaRS)) t → HasDerivAt (fun s ↦ H s ^ 2 - Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgSmsFriedmannH2 G4 sigmaRS lambdaEff (rho s)) 0 t) ∧\n  (∀ (a rhoR rhoM H : ℝ → ℝ) (t : ℝ), HasDerivAt a (H t * a t) t → HasDerivAt rhoR (-4 * H t * rhoR t) t → HasDerivAt rhoM (-3 * H t * rhoM t) t → HasDerivAt (fun s ↦ rhoR s * a s ^ 4) 0 t ∧ HasDerivAt (fun s ↦ rhoM s * a s ^ 3) 0 t) ∧\n    (∀ (G4 sigmaRS rho : ℝ), 0 < G4 → 0 < sigmaRS → 0 < rho → 1 < Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgSmsRadiationQ sigmaRS rho ∧ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgSmsRadiationQ sigmaRS rho < 3 ∧ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgSmsRadiationQ sigmaRS (2 * sigmaRS) = 2 ∧ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgSmsFriedmannH2 G4 sigmaRS 0 (2 * sigmaRS) = 2 * (8 * Real.pi * G4 / 3 * (2 * sigmaRS))) ∧\n      ∀ (L delta t : ℝ),\n        0 < L →\n          0 < delta →\n            0 < t →\n              have lambdaEff := 3 / L ^ 2 * delta * (2 + delta);\n              0 < lambdaEff ∧ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgSmsFriedmannH2 1 1 lambdaEff 0 = lambdaEff / 3 ∧ -1 - -1 / (4 * t ^ 2) / (1 / (4 * t)) ^ 2 = 3 ∧ -1 - -1 / (2 * t ^ 2) / (1 / (2 * t)) ^ 2 = 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "b3f02cb336a6126600d4a417707f8dc25600abc19f5692a235286c03c06bccbf"
+    },
+    {
+      "name": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_d4_symanzik_stencil_isotropy_vs_cubic_z3",
+      "module": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW",
+      "signature": "(∀ (kx ky kz : ℝ), Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgD4Taylor4 kx ky kz = kx ^ 2 + ky ^ 2 + kz ^ 2 - (kx ^ 2 + ky ^ 2 + kz ^ 2) ^ 2 / 12) ∧ (∀ (k : ℝ), k ≠ 0 → Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgD4Taylor4 (k / √3) (k / √3) (k / √3) - Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgD4Taylor4 k 0 0 = 0 ∧ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgZ3Taylor4 (k / √3) (k / √3) (k / √3) - Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgZ3Taylor4 k 0 0 = k ^ 4 / 18 ∧ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgZ3Taylor4 (k / √2) (k / √2) 0 - Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgZ3Taylor4 k 0 0 = k ^ 4 / 24 ∧ 0 < k ^ 4 / 18) ∧ ∀ (kx ky kz : ℝ), 0 ≤ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgD4Symbol kx ky kz ∧ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgD4Symbol kx ky kz ≤ 16 / 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "54a1557f05081341893dec1e23ef702e41adbeae5c44a7f65a90d17d1de3c67b"
+    },
+    {
+      "name": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_ekg_bianchi_momentum_constraint_compatibility",
+      "module": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW",
+      "signature": "(∀ (G r a alpha Phi Pi Phi_r Pi_r : ℝ),\n    r ≠ 0 →\n      a ≠ 0 →\n        alpha ≠ 0 →\n          have a_r := a * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgHamRhs G r a Pi Phi;\n          have alpha_r := alpha * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgPolarRhs G r a Pi Phi;\n          have X := alpha / a;\n          have X_r := (alpha_r * a - alpha * a_r) / a ^ 2;\n          have Phi_t := X_r * Pi + X * Pi_r;\n          have Pi_t := 2 / r * X * Phi + X_r * Phi + X * Phi_r;\n          have a_t := 4 * Real.pi * G * r * alpha * Phi * Pi;\n          have dm_dr_t := 2 * Real.pi * G * r ^ 2 * ((2 * Pi * Pi_t + 2 * Phi * Phi_t) / a ^ 2 - 2 * (Pi ^ 2 + Phi ^ 2) * a_t / a ^ 3);\n          have dm_dt_r := 4 * Real.pi * G * ((2 * r * alpha * Phi * Pi + r ^ 2 * alpha_r * Phi * Pi + r ^ 2 * alpha * (Phi_r * Pi + Phi * Pi_r)) / a ^ 3 - 3 * r ^ 2 * alpha * Phi * Pi * a_r / a ^ 4);\n          X_r = X * (a ^ 2 - 1) / r ∧ dm_dr_t = dm_dt_r) ∧\n  (∀ (G r a alpha Phi Pi Phi_r Pi_r : ℝ),\n      0 < G →\n        0 < r →\n          0 < a →\n            0 < alpha →\n              Phi ≠ 0 →\n                Pi ≠ 0 →\n                  have a_r := a * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgHamRhs G r a Pi Phi;\n                  have alpha_r := alpha * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgPolarRhs G r a Pi Phi;\n                  have X := alpha / a;\n                  have X_r := (alpha_r * a - alpha * a_r) / a ^ 2;\n                  have Phi_t := X_r * Pi + X * Pi_r;\n                  have Pi_t := 2 / r * X * Phi + X_r * Phi + X * Phi_r;\n                  have a_t_bad := -(4 * Real.pi * G * r * alpha * Phi * Pi);\n                  have dm_dr_t_bad := 2 * Real.pi * G * r ^ 2 * ((2 * Pi * Pi_t + 2 * Phi * Phi_t) / a ^ 2 - 2 * (Pi ^ 2 + Phi ^ 2) * a_t_bad / a ^ 3);\n                  have dm_dt_r := 4 * Real.pi * G * ((2 * r * alpha * Phi * Pi + r ^ 2 * alpha_r * Phi * Pi + r ^ 2 * alpha * (Phi_r * Pi + Phi * Pi_r)) / a ^ 3 - 3 * r ^ 2 * alpha * Phi * Pi * a_r / a ^ 4);\n                  dm_dr_t_bad - dm_dt_r = 32 * Real.pi ^ 2 * G ^ 2 * r ^ 3 * alpha * (Pi ^ 2 + Phi ^ 2) * Phi * Pi / a ^ 3 ∧ dm_dr_t_bad ≠ dm_dt_r) ∧\n    ∀ (G r a alpha : ℝ),\n      r ≠ 0 →\n        a ≠ 0 →\n          have a_r := a * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgHamRhs G r a 0 0;\n          have alpha_r := alpha * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgPolarRhs G r a 0 0;\n          a_r * alpha + a * alpha_r = 0 ∧ 2 * Real.pi * G * r ^ 2 / a ^ 2 * (0 ^ 2 + 0 ^ 2) = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e8a9aabda94344a09c57935c852fea6b902fc64bcbb07677b58ac54800563dd1"
+    },
+    {
+      "name": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_ekg_misner_sharp_hamiltonian_and_lapse_collapse",
+      "module": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW",
+      "signature": "(∀ (a : ℝ → ℝ) (G r Pi Phi : ℝ), 0 < r → 0 ≤ G → 0 < a r → HasDerivAt a (a r * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgHamRhs G r (a r) Pi Phi) r → HasDerivAt (fun x ↦ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgMisnerSharpMass x (a x)) (2 * Real.pi * G * r ^ 2 / a r ^ 2 * (Pi ^ 2 + Phi ^ 2)) r ∧ 0 ≤ 2 * Real.pi * G * r ^ 2 / a r ^ 2 * (Pi ^ 2 + Phi ^ 2)) ∧ (∀ (u P : ℝ → ℝ) (G r Pi Phi Pmax : ℝ), 0 < r → 0 < u r → HasDerivAt P (4 * Real.pi * G * r * (Pi ^ 2 + Phi ^ 2)) r → HasDerivAt (fun x ↦ x * u x * Real.exp (P x)) (Real.exp (P r)) r → ∃ du, HasDerivAt u du r ∧ du = (1 - u r) / r - 4 * Real.pi * G * r * (Pi ^ 2 + Phi ^ 2) * u r ∧ HasDerivAt (fun x ↦ √(u x) * Real.exp (P x - Pmax)) (√(u r) * Real.exp (P r - Pmax) * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgPolarRhs G r (1 / √(u r)) Pi Phi) r) ∧ (∀ (Pmax1 Pmax2 : ℝ), 0 < Pmax1 → Pmax1 < Pmax2 → 0 < Real.exp (-Pmax2) ∧ Real.exp (-Pmax2) < Real.exp (-Pmax1) ∧ Real.exp (-Pmax1) < 1) ∧ ∀ (r : ℝ), r ≠ 0 → Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgMisnerSharpMass r 1 = 0 ∧ 2 * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgMisnerSharpMass r 1 / r = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "1f44982579ae2e439a5f1cbe9f0794ad7b5388b6f2f8da60c0865931cca3855f"
+    },
+    {
+      "name": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.thm_dhbg_quadrupole_tt_projector_and_einstein_luminosity",
+      "module": "Vibe.DynamicalHuskBackreactionAndQuadrupoleGW",
+      "signature": "(∀ (n : Fin 3 → ℝ) (h : Fin 3 → Fin 3 → ℝ), ∑ k, n k ^ 2 = 1 → (∀ (i j : Fin 3), h i j = h j i) → ∑ i, Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjectTT n h i i = 0 ∧ (∀ (j : Fin 3), ∑ i, n i * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjectTT n h i j = 0) ∧ (∀ (i j : Fin 3), Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjectTT n h i j = Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjectTT n h j i) ∧ ∀ (i j : Fin 3), Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjectTT n (Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjectTT n h) i j = Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjectTT n h i j) ∧ (∀ (n : Fin 3 → ℝ) (c : ℝ), ∑ k, n k ^ 2 = 1 → ∀ (i j : Fin 3), Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgProjectTT n (fun a b ↦ c * Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgDelta3 a b) i j = 0) ∧ ∀ (G c mu r0 omega t : ℝ), 0 < G → 0 < c → 0 < mu → 0 < r0 → 0 < omega → ∑ i, Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgBinaryQuadI mu r0 omega t i i = 0 ∧ HasDerivAt (fun s ↦ deriv (fun u ↦ deriv (fun v ↦ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgBinaryQuadI mu r0 omega v 0 0) u) s) (Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgBinaryQuadI3 mu r0 omega t 0 0) t ∧ HasDerivAt (fun s ↦ deriv (fun u ↦ deriv (fun v ↦ Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgBinaryQuadI mu r0 omega v 0 1) u) s) (Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgBinaryQuadI3 mu r0 omega t 0 1) t ∧ ∑ i, ∑ j, Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgBinaryQuadI3 mu r0 omega t i j ^ 2 = 32 * mu ^ 2 * r0 ^ 4 * omega ^ 6 ∧ G / (5 * c ^ 5) * ∑ i, ∑ j, Vibe.DynamicalHuskBackreactionAndQuadrupoleGW.dhbgBinaryQuadI3 mu r0 omega t i j ^ 2 = 32 / 5 * (G / c ^ 5) * mu ^ 2 * r0 ^ 4 * omega ^ 6 ∧ 0 < 32 / 5 * (G / c ^ 5) * mu ^ 2 * r0 ^ 4 * omega ^ 6",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "a7191bcf3fdf70ffd45af8de5730475feb12cbc7de448d16d522aa0c4b3e38fd"
+    },
+    {
       "name": "Vibe.DynamicalQECAndGaugeClosure.thm_dqg_coupled_4d_regge_matter_backreaction",
       "module": "Vibe.DynamicalQECAndGaugeClosure",
       "signature": "((∀ (nh ne : ℕ) (A : Fin nh → ℝ) (dAdl : Fin nh → Fin ne → ℝ) (ε : Fin nh → ℝ) (dε : Fin nh → Fin ne → ℝ) (T : Fin ne → ℝ) (G : ℝ), (∀ (e : Fin ne), ∑ h, A h * dε h e = 0) → (∀ (dl : Fin ne → ℝ), Vibe.NonlinearReggeEvaporation.nreReggeVar A dAdl ε dε dl = ∑ e, dl e * ∑ h, dAdl h e * ε h) ∧ ((∀ (dl : Fin ne → ℝ), Vibe.NonlinearReggeEvaporation.nreReggeVar A dAdl ε dε dl = ∑ e, dl e * (8 * Real.pi * G * T e)) ↔ ∀ (e : Fin ne), ∑ h, dAdl h e * ε h = 8 * Real.pi * G * T e)) ∧\n    (∀ (nv nh : ℕ) (x : Fin nv → Fin 4 → ℝ) (v0 v1 v2 : Fin nh → Fin nv) (ε : Fin nh → ℝ) (t : Fin 4 → ℝ), ∑ h, (Vibe.NonlinearReggeEvaporation.nreTriArea (fun μ ↦ x (v0 h) μ + t μ) (fun μ ↦ x (v1 h) μ + t μ) fun μ ↦ x (v2 h) μ + t μ) * ε h = ∑ h, Vibe.NonlinearReggeEvaporation.nreTriArea (x (v0 h)) (x (v1 h)) (x (v2 h)) * ε h) ∧\n      ∀ (ne nh : ℕ) (H : Fin ne → Fin ne → ℝ) (J : Fin ne → Fin 4 → ℝ) (dl : Fin ne → ℝ) (dAdl : Fin nh → Fin ne → ℝ) (ε : Fin nh → ℝ) (T : Fin ne → ℝ) (G : ℝ),\n        (∀ (e1 e2 : Fin ne), H e1 e2 = H e2 e1) →\n          (∀ (e : Fin ne) (μ : Fin 4), ∑ e', H e e' * J e' μ = 0) →\n            have E := fun e ↦ ∑ e', H e e' * dl e';\n            (∀ (μ : Fin 4), ∑ e, J e μ * E e = 0) ∧ ((∀ (e : Fin ne), E e = ∑ h, dAdl h e * ε h) → ∀ (μ : Fin 4), ∑ e, J e μ * ∑ h, dAdl h e * ε h = 0) ∧ (G ≠ 0 → (∀ (e : Fin ne), E e = 8 * Real.pi * G * T e) → ∀ (μ : Fin 4), ∑ e, J e μ * T e = 0)) ∧\n  ((Vibe.DynamicalQECAndGaugeClosure.dqgHeron16 1 1 √2 = 4 ∧ Vibe.DynamicalQECAndGaugeClosure.dqgHeronArea 1 1 √2 = 1 / 2 ∧ HasDerivAt (fun a ↦ Vibe.DynamicalQECAndGaugeClosure.dqgHeron16 a 1 √2) 8 1 ∧ HasDerivAt (fun b ↦ Vibe.DynamicalQECAndGaugeClosure.dqgHeron16 1 b √2) 8 1 ∧ HasDerivAt (fun c ↦ Vibe.DynamicalQECAndGaugeClosure.dqgHeron16 1 1 c) 0 √2 ∧ 8 / (32 * Vibe.DynamicalQECAndGaugeClosure.dqgHeronArea 1 1 √2) = 1 / 2 ∧ 0 / (32 * Vibe.DynamicalQECAndGaugeClosure.dqgHeronArea 1 1 √2) = 0) ∧ ((∀ (r1 r2 : Fin 8), Vibe.DynamicalQECAndGaugeClosure.starReggeHessRad r1 r2 = if ↑r1 / 2 = ↑r2 / 2 then 0 else 4) ∧ (∀ (r1 r2 : Fin 8), Vibe.DynamicalQECAndGaugeClosure.starReggeHessRad r1 r2 = Vibe.DynamicalQECAndGaugeClosure.starReggeHessRad r2 r1) ∧ (∀ (r : Fin 8) (μ : Fin 4), ∑ r', Vibe.DynamicalQECAndGaugeClosure.starReggeHessRad r r' * Vibe.DynamicalQECAndGaugeClosure.starTransJacRad r' μ = 0) ∧ ∀ (dl : Fin 8 → ℝ) (μ : Fin 4), ∑ r, Vibe.DynamicalQECAndGaugeClosure.starTransJacRad r μ * ∑ r', Vibe.DynamicalQECAndGaugeClosure.starReggeHessRad r r' * dl r' = 0) ∧ (∀ (ε : ℝ), (∀ (h : Fin 24), Vibe.DynamicalQECAndGaugeClosure.starLinDeficit (Vibe.DynamicalQECAndGaugeClosure.starWeylBdyPert ε) h = ↑(Vibe.DynamicalQECAndGaugeClosure.starWeylDeficitCoeff h) * √2 * ε) ∧ (∀ (e : Fin 32), ∑ h, Vibe.DynamicalQECAndGaugeClosure.starAreaJac h e * Vibe.DynamicalQECAndGaugeClosure.starLinDeficit (Vibe.DynamicalQECAndGaugeClosure.starWeylBdyPert ε) h = 0) ∧ ∑ h, Vibe.DynamicalQECAndGaugeClosure.starLinDeficit (Vibe.DynamicalQECAndGaugeClosure.starWeylBdyPert ε) h ^ 2 = 512 * ε ^ 2 ∧ (ε ≠ 0 → (Vibe.DynamicalQECAndGaugeClosure.starLinDeficit (Vibe.DynamicalQECAndGaugeClosure.starWeylBdyPert ε) ≠ fun x ↦ 0) ∧ 0 < ∑ h, Vibe.DynamicalQECAndGaugeClosure.starLinDeficit (Vibe.DynamicalQECAndGaugeClosure.starWeylBdyPert ε) h ^ 2)) ∧ ∀ (nh : ℕ) (ε3d : Fin nh → ℝ), (∀ (e : Fin nh), ∑ h, (if h = e then 1 else 0) * ε3d h = 0) → ∀ (h : Fin nh), ε3d h = 0) ∧ ∀ (G c : ℝ), 0 < G → 0 < c → (∀ (q3 : Fin 3 → Fin 3 → ℝ), (∀ (i j : Fin 3), q3 i j = q3 j i) → ∑ i, q3 i i = 0 → 0 ≤ Vibe.DynamicalQECAndGaugeClosure.quadPower G c q3 ∧ (Vibe.DynamicalQECAndGaugeClosure.quadPower G c q3 = 0 ↔ ∀ (i j : Fin 3), q3 i j = 0)) ∧ ∀ (μ r ω t : ℝ), (∀ (i j : Fin 3), Vibe.DynamicalQECAndGaugeClosure.binaryQuadD3 μ r ω t i j = Vibe.DynamicalQECAndGaugeClosure.binaryQuadD3 μ r ω t j i) ∧ ∑ i, Vibe.DynamicalQECAndGaugeClosure.binaryQuadD3 μ r ω t i i = 0 ∧ Vibe.DynamicalQECAndGaugeClosure.quadPower G c (Vibe.DynamicalQECAndGaugeClosure.binaryQuadD3 μ r ω t) = 32 / 5 * (G / c ^ 5) * μ ^ 2 * r ^ 4 * ω ^ 6 ∧ (0 < μ → 0 < r → 0 < ω → 0 < Vibe.DynamicalQECAndGaugeClosure.quadPower G c (Vibe.DynamicalQECAndGaugeClosure.binaryQuadD3 μ r ω t))",
@@ -21012,6 +21323,61 @@
       "defBodyHash": "0ffb475de2ab672a1045a9b29ff178494e8d13affb603e6864475da8e324d73c"
     },
     {
+      "name": "Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_cp_fixed_point_jarlskog_vanishing",
+      "module": "Vibe.ParameterFreeYukawaAndK19Bounds",
+      "signature": "(∀ (H1 H2 X : Matrix (Fin 3) (Fin 3) ℂ), X.conjTranspose * X = 1 → X * X.conjTranspose = 1 → X.conjTranspose * H1.transpose * X = H1 → X.conjTranspose * H2.transpose * X = H2 → X.conjTranspose * (H1 * H2 - H2 * H1).transpose * X = -(H1 * H2 - H2 * H1) ∧ (H1 * H2 - H2 * H1).det = 0) ∧\n  (∀ (V : Matrix (Fin 3) (Fin 3) ℂ), (∀ (i j : Fin 3), (V i j).im = 0) → Vibe.ParameterFreeYukawaAndK19Bounds.pfykJarlskogQuartic V = 0) ∧\n    (∀ (a b y : Fin 3 → ℝ),\n        have yc := fun k ↦ ↑(y k);\n        have Ha := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykCircYukawa a yc).conjTranspose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykCircYukawa a yc;\n        have Hb := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykCircYukawa b yc).conjTranspose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykCircYukawa b yc;\n        have Hnu := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg yc).conjTranspose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg yc;\n        (Ha * Hb - Hb * Ha).det = 0 ∧ (Ha * Hnu - Hnu * Ha).det = 0) ∧\n      ∀ (a b : Fin 3 → ℝ),\n        have Ha := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykCircYukawa a Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega).conjTranspose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykCircYukawa a Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega;\n        have Hb := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykCircYukawa b Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega).conjTranspose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykCircYukawa b Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega;\n        have Hnu := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega).conjTranspose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega;\n        Vibe.ParameterFreeYukawaAndK19Bounds.pfykRhoT.conjTranspose * Ha.transpose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykRhoT = Ha ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykRhoT.conjTranspose * Hnu.transpose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykRhoT = Hnu ∧ (Ha * Hb - Hb * Ha).det = 0 ∧ (Ha * Hnu - Hnu * Ha).det = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "38d82d93abf63af21f6c7757dd2c8e04285296b7d4e8e6828c773d8010086d22"
+    },
+    {
+      "name": "Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_fixed_point_yukawa_rank_collapse_and_degeneracy",
+      "module": "Vibe.ParameterFreeYukawaAndK19Bounds",
+      "signature": "(∀ (c : ℂ),\n    have Mi := Vibe.ParameterFreeYukawaAndK19Bounds.pfykZeroParamCirc (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecI);\n    have MnuI := Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecI);\n    Mi.det = 0 ∧ MnuI.det = 0 ∧ MnuI ^ 3 = (↑(18 * (2 - √3)) * c ^ 2) • MnuI ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykY6Singlet (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecI) = 0) ∧\n  (∀ (c : ℂ),\n      have MOm := Vibe.ParameterFreeYukawaAndK19Bounds.pfykZeroParamCirc (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega);\n      have HnuOm := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega)).conjTranspose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega);\n      have s := star c * c;\n      MOm.conjTranspose * MOm = (9 / 4 * s) • 1 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykY4Singlet (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega) = 0 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykY6Triplet1 (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecOmega) = 0 ∧ (HnuOm - (9 / 4 * s) • 1) * (HnuOm - (9 * s) • 1) = 0) ∧\n    ∀ (c : ℂ),\n      have MInf := Vibe.ParameterFreeYukawaAndK19Bounds.pfykZeroParamCirc (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecInfty);\n      have HnuInf := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecInfty)).conjTranspose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykNuWeinberg (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecInfty);\n      have s := star c * c;\n      MInf = c • 1 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykY4Triplet (c • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecInfty) = c ^ 2 • Vibe.ParameterFreeYukawaAndK19Bounds.pfykYVecInfty ∧ (HnuInf - s • 1) * (HnuInf - (4 * s) • 1) = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "a1b1cb532a792ae27cfe05cc2ec570ea4548893534a6619144125e347faaa59a"
+    },
+    {
+      "name": "Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_koide_two_thirds_identity",
+      "module": "Vibe.ParameterFreeYukawaAndK19Bounds",
+      "signature": "(∀ (theta : ℝ), Real.cos theta + Real.cos (theta + 2 * Real.pi / 3) + Real.cos (theta + 4 * Real.pi / 3) = 0 ∧ Real.cos theta ^ 2 + Real.cos (theta + 2 * Real.pi / 3) ^ 2 + Real.cos (theta + 4 * Real.pi / 3) ^ 2 = 3 / 2) ∧\n  (∀ (theta : ℝ),\n      have s0 := Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot theta 0;\n      have s1 := Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot theta 1;\n      have s2 := Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot theta 2;\n      s0 + s1 + s2 = 3 ∧ s0 ^ 2 + s1 ^ 2 + s2 ^ 2 = 6 ∧ (s0 ^ 2 + s1 ^ 2 + s2 ^ 2) / (s0 + s1 + s2) ^ 2 = 2 / 3) ∧\n    (∀ (M theta : ℝ),\n        0 < M →\n          0 ≤ Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot theta 0 →\n            0 ≤ Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot theta 1 →\n              0 ≤ Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot theta 2 →\n                have m0 := M * Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot theta 0 ^ 2;\n                have m1 := M * Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot theta 1 ^ 2;\n                have m2 := M * Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideRoot theta 2 ^ 2;\n                (m0 + m1 + m2) / (√m0 + √m1 + √m2) ^ 2 = 2 / 3) ∧\n      ∀ (M theta : ℝ),\n        0 < M →\n          have K := Vibe.ParameterFreeYukawaAndK19Bounds.pfykKoideCirculant M theta;\n          K.trace = ↑√M ∧ (K.conjTranspose * K).trace = ↑(2 / 3 * M) ∧ (K.conjTranspose * K).trace / K.trace ^ 2 = 2 / 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "07b4a41d9eec9d3c8eb2157d3d7f5cd17054ddf7a4e884477eb3b608d86aac0f"
+    },
+    {
+      "name": "Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_modular_departure_hierarchy_scaling",
+      "module": "Vibe.ParameterFreeYukawaAndK19Bounds",
+      "signature": "(∀ (a0 a1 a2 b0 b1 b2 c0 c1 c2 : ℂ), (∀ (u : ℂ), a0 + a1 * (Vibe.Base.BinaryTetrahedral.omegaC2 * u) + a2 * (Vibe.Base.BinaryTetrahedral.omegaC2 * u) ^ 2 = Vibe.Base.BinaryTetrahedral.omegaC * (a0 + a1 * u + a2 * u ^ 2) ∧ b0 + b1 * (Vibe.Base.BinaryTetrahedral.omegaC2 * u) + b2 * (Vibe.Base.BinaryTetrahedral.omegaC2 * u) ^ 2 = Vibe.Base.BinaryTetrahedral.omegaC2 * (b0 + b1 * u + b2 * u ^ 2) ∧ c0 + c1 * (Vibe.Base.BinaryTetrahedral.omegaC2 * u) + c2 * (Vibe.Base.BinaryTetrahedral.omegaC2 * u) ^ 2 = c0 + c1 * u + c2 * u ^ 2) → a0 = 0 ∧ a1 = 0 ∧ b0 = 0 ∧ b2 = 0 ∧ c1 = 0 ∧ c2 = 0) ∧\n  (∀ (u : ℝ) (G : Matrix (Fin 3) (Fin 3) ℝ),\n      have H := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykGradedYukawa u G).transpose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykGradedYukawa u G;\n      H.trace = Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowNormSq G 2 + Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowNormSq G 1 * u ^ 2 + Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowNormSq G 0 * u ^ 4 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykElemSym2 H = u ^ 2 * (Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq G 1 2 + Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq G 0 2 * u ^ 2 + Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq G 0 1 * u ^ 4) ∧ H.det = u ^ 6 * G.det ^ 2) ∧\n    ∀ (u : ℝ) (G : Matrix (Fin 3) (Fin 3) ℝ) (s1 s2 s3 : ℝ),\n      0 < u →\n        0 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowNormSq G 2 →\n          0 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq G 1 2 →\n            G.det ≠ 0 →\n              0 < s1 →\n                s1 ≤ s2 →\n                  s2 ≤ s3 →\n                    have H := (Vibe.ParameterFreeYukawaAndK19Bounds.pfykGradedYukawa u G).transpose * Vibe.ParameterFreeYukawaAndK19Bounds.pfykGradedYukawa u G;\n                    have e1 := H.trace;\n                    have e2 := Vibe.ParameterFreeYukawaAndK19Bounds.pfykElemSym2 H;\n                    have e3 := H.det;\n                    have B2 := Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq G 1 2 + Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq G 0 2 * u ^ 2 + Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq G 0 1 * u ^ 4;\n                    s1 ^ 2 + s2 ^ 2 + s3 ^ 2 = e1 → s1 ^ 2 * s2 ^ 2 + s1 ^ 2 * s3 ^ 2 + s2 ^ 2 * s3 ^ 2 = e2 → s1 ^ 2 * s2 ^ 2 * s3 ^ 2 = e3 → Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowNormSq G 2 / 3 ≤ s3 ^ 2 ∧ s3 ^ 2 ≤ e1 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq G 1 2 * u ^ 2 / (3 * e1) ≤ s2 ^ 2 ∧ s2 ^ 2 ≤ 3 * e2 / Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowNormSq G 2 ∧ u ^ 4 * G.det ^ 2 / B2 ≤ s1 ^ 2 ∧ s1 ^ 2 ≤ 3 * u ^ 4 * G.det ^ 2 / Vibe.ParameterFreeYukawaAndK19Bounds.pfykRowCrossSq G 1 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "086a82d2fd235b8fd0de5648895bf660496f7f2881d0f45c15185b4cb5c2a50c"
+    },
+    {
+      "name": "Vibe.ParameterFreeYukawaAndK19Bounds.thm_pfyk_pell_lambda_r_k19_unique_bracket",
+      "module": "Vibe.ParameterFreeYukawaAndK19Bounds",
+      "signature": "(∀ (n : ℕ), Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ n = ↑(Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellA n) + ↑(Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellB n) * √2 ∧ ↑(Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellA n) ^ 2 - 2 * ↑(Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellB n) ^ 2 = 1) ∧ (Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellA 19 = 175568277047523 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellB 19 = 124145519261542 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellA 20 = 1023286908188737 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykPellB 20 = 723573111879672) ∧ (602455 * 10 ^ 8 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 18 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 18 < 602456 * 10 ^ 8 ∧ 3511365 * 10 ^ 8 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 19 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 19 < 3511367 * 10 ^ 8 ∧ 2046573 * 10 ^ 9 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 20 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 20 < 2046575 * 10 ^ 9) ∧ (Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 19 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykMPlRedGev / 4000 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykMPlRedGev / 4000 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 20 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 19 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykMPlRedGev / 3000 ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykMPlRedGev / 3000 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ 20) ∧ ∀ (k : ℕ), 3000 < Vibe.ParameterFreeYukawaAndK19Bounds.pfykMPlRedGev / Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ k ∧ Vibe.ParameterFreeYukawaAndK19Bounds.pfykMPlRedGev / Vibe.ParameterFreeYukawaAndK19Bounds.pfykLambdaR ^ k < 15000 ↔ k = 19",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "6c70a23acce010da97b9d0e49a268a369981e75ffeb5c56aeff828d85b043ff5"
+    },
+    {
       "name": "Vibe.PhysicsWallsAndIdentifiability.thm_pw_balanced_2x2_valence_arousal_orthogonality",
       "module": "Vibe.PhysicsWallsAndIdentifiability",
       "signature": "(Vibe.PhysicsWallsAndIdentifiability.pwContrastI4 ⬝ᵥ Vibe.PhysicsWallsAndIdentifiability.pwArousal4 = 0 ∧ Vibe.PhysicsWallsAndIdentifiability.pwContrastV4 ⬝ᵥ Vibe.PhysicsWallsAndIdentifiability.pwArousal4 = 0 ∧ Vibe.PhysicsWallsAndIdentifiability.pwContrastI4 ⬝ᵥ Vibe.PhysicsWallsAndIdentifiability.pwContrastV4 = 0) ∧\n  (Vibe.PhysicsWallsAndIdentifiability.pwProjArousal4.mulVec Vibe.PhysicsWallsAndIdentifiability.pwArousal4 = 0 ∧ Vibe.PhysicsWallsAndIdentifiability.pwProjArousal4.mulVec Vibe.PhysicsWallsAndIdentifiability.pwContrastI4 = Vibe.PhysicsWallsAndIdentifiability.pwContrastI4 ∧ Vibe.PhysicsWallsAndIdentifiability.pwProjArousal4.mulVec Vibe.PhysicsWallsAndIdentifiability.pwContrastV4 = Vibe.PhysicsWallsAndIdentifiability.pwContrastV4) ∧\n    Vibe.PhysicsWallsAndIdentifiability.pwGramDet2 (Vibe.PhysicsWallsAndIdentifiability.pwProjArousal4.mulVec Vibe.PhysicsWallsAndIdentifiability.pwContrastI4) (Vibe.PhysicsWallsAndIdentifiability.pwProjArousal4.mulVec Vibe.PhysicsWallsAndIdentifiability.pwContrastV4) = 16 ∧\n      ∀ (α β : ℝ),\n        have vConf := fun i ↦ α * Vibe.PhysicsWallsAndIdentifiability.pwArousal4 i + β * Vibe.PhysicsWallsAndIdentifiability.pwContrastI4 i;\n        (Vibe.PhysicsWallsAndIdentifiability.pwProjArousal4.mulVec vConf = fun i ↦ β * Vibe.PhysicsWallsAndIdentifiability.pwContrastI4 i) ∧ Vibe.PhysicsWallsAndIdentifiability.pwGramDet2 (Vibe.PhysicsWallsAndIdentifiability.pwProjArousal4.mulVec Vibe.PhysicsWallsAndIdentifiability.pwContrastI4) (Vibe.PhysicsWallsAndIdentifiability.pwProjArousal4.mulVec vConf) = 0",
@@ -21514,6 +21880,61 @@
         "Quot.sound"
       ],
       "defBodyHash": "ee0a7d560cf8f8a2ceba4eb0d200451f8f9d2459d9745119490aa437d319935e"
+    },
+    {
+      "name": "Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_gaussian_mi_nonneg_and_scale_invariance",
+      "module": "Vibe.RealHumanEEGUnityBoundaryAudit",
+      "signature": "(∀ (detA detB detAB : ℝ), 0 < detA → 0 < detB → 0 < detAB → detAB ≤ detA * detB → 0 ≤ Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI detA detB detAB ∧ (Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI detA detB detAB = 0 ↔ detAB = detA * detB)) ∧ (∀ (detA detB detAB sA sB : ℝ), 0 < sA → 0 < sB → Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI (sA * detA) (sB * detB) (sA * sB * detAB) = Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI detA detB detAB) ∧ (∀ (detA detB detAB : ℝ), Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI detA detB detAB = Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI detB detA detAB) ∧ ∀ (v1 v2 r : ℝ), 0 < v1 → 0 < v2 → r ^ 2 < 1 → Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI v1 v2 (v1 * v2 * (1 - r ^ 2)) = Vibe.RealHumanEEGUnityBoundaryAudit.gaussianMI2x2 r",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "b182d1e594295064f4fc1ec890f880b7754d4b7384e623f1ae6c3d172b3564c1"
+    },
+    {
+      "name": "Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_gaussian_petz_wiener_fidelity_bound",
+      "module": "Vibe.RealHumanEEGUnityBoundaryAudit",
+      "signature": "(∀ (r : ℝ), 0 < r → r ≤ 1 → Real.exp (-Vibe.RealHumanEEGUnityBoundaryAudit.gaussianCondMI r / 2) ≤ Vibe.RealHumanEEGUnityBoundaryAudit.gaussianWienerRootFidelity r ∧ Vibe.RealHumanEEGUnityBoundaryAudit.gaussianWienerRootFidelity r ≤ 1) ∧ (∀ (m : ℕ) (r : Fin m → ℝ), (∀ (i : Fin m), 0 < r i ∧ r i ≤ 1) → Real.exp ((-∑ i, Vibe.RealHumanEEGUnityBoundaryAudit.gaussianCondMI (r i)) / 2) ≤ ∏ i, Vibe.RealHumanEEGUnityBoundaryAudit.gaussianWienerRootFidelity (r i) ∧ ∏ i, Vibe.RealHumanEEGUnityBoundaryAudit.gaussianWienerRootFidelity (r i) ≤ 1) ∧ (∀ (r1 r2 : ℝ), 0 < r1 → r1 < r2 → r2 ≤ 1 → Vibe.RealHumanEEGUnityBoundaryAudit.gaussianWienerRootFidelity r1 < Vibe.RealHumanEEGUnityBoundaryAudit.gaussianWienerRootFidelity r2) ∧ Vibe.RealHumanEEGUnityBoundaryAudit.gaussianCondMI 1 = 0 ∧ Vibe.RealHumanEEGUnityBoundaryAudit.gaussianWienerRootFidelity 1 = 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f9678d14775b8941a9e57979074a4ec60cf317697d5767d7d5480dae25fb2c2e"
+    },
+    {
+      "name": "Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_laminar_noncrossing_and_bipartition_symmetry",
+      "module": "Vibe.RealHumanEEGUnityBoundaryAudit",
+      "signature": "(∀ {α : Type u_1} [inst : DecidableEq α] (S : Finset α → ℝ) (R P : Finset α), Vibe.RealHumanEEGUnityBoundaryAudit.mutualInfo S P (R \\ P) = Vibe.RealHumanEEGUnityBoundaryAudit.mutualInfo S (R \\ P) P) ∧ (∀ {α : Type u_2} [inst : DecidableEq α] (S : Finset α → ℝ) (V : Finset α), Vibe.RealHumanEEGUnityBoundaryAudit.HasSubmodularSSA S → ∀ (A B : Finset α), Vibe.RealHumanEEGUnityBoundaryAudit.IsAutonomousRegion S V A → Vibe.RealHumanEEGUnityBoundaryAudit.IsAutonomousRegion S V B → Disjoint A B ∨ A ⊆ B ∨ B ⊆ A) ∧ ∃ S A B, Vibe.RealHumanEEGUnityBoundaryAudit.HasSubmodularSSA S ∧ (∀ (P : Finset (Fin 3)), P.Nonempty → P ⊂ A → 0 < Vibe.RealHumanEEGUnityBoundaryAudit.mutualInfo S P (A \\ P)) ∧ (∀ (P : Finset (Fin 3)), P.Nonempty → P ⊂ B → 0 < Vibe.RealHumanEEGUnityBoundaryAudit.mutualInfo S P (B \\ P)) ∧ ¬Disjoint A B ∧ ¬A ⊆ B ∧ ¬B ⊆ A",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "07f2e18c970ccba703296b4dd11fa0023bc94892e3e57f6aec8539f81d24690a"
+    },
+    {
+      "name": "Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_page_trend_and_wilcoxon_null_moments",
+      "module": "Vibe.RealHumanEEGUnityBoundaryAudit",
+      "signature": "(Vibe.RealHumanEEGUnityBoundaryAudit.pageK3PermValues.sum / 6 = 12 ∧ (List.map (fun x ↦ (x - 12) ^ 2) Vibe.RealHumanEEGUnityBoundaryAudit.pageK3PermValues).sum / 6 = 2) ∧ (∀ (n : ℕ), Vibe.RealHumanEEGUnityBoundaryAudit.pageNullMeanK3 n = 12 * ↑n ∧ Vibe.RealHumanEEGUnityBoundaryAudit.pageNullVarK3 n = 2 * ↑n) ∧ (∀ (n : ℕ) (vals : Fin n → ℚ), (∀ (i : Fin n), 10 ≤ vals i ∧ vals i ≤ 14) → 10 * ↑n ≤ ∑ i, vals i ∧ ∑ i, vals i ≤ 14 * ↑n) ∧ ∀ (n : ℕ), Vibe.RealHumanEEGUnityBoundaryAudit.rankSumQ n = ↑n * (↑n + 1) / 2 ∧ Vibe.RealHumanEEGUnityBoundaryAudit.wilcoxonNullMean n = ↑n * (↑n + 1) / 4 ∧ Vibe.RealHumanEEGUnityBoundaryAudit.wilcoxonNullVar n = ↑n * (↑n + 1) * (2 * ↑n + 1) / 24",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "0777ca4bec85a41d56d71be06e8b02c8f1d4a4869d0541f4931fa7c4ab933d01"
+    },
+    {
+      "name": "Vibe.RealHumanEEGUnityBoundaryAudit.thm_rheg_volume_conduction_mixing_inflation",
+      "module": "Vibe.RealHumanEEGUnityBoundaryAudit",
+      "signature": "(∀ (alpha : ℝ), 1 - Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedCorr alpha ^ 2 = ((1 - alpha ^ 2) / (1 + alpha ^ 2)) ^ 2) ∧ (Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedCorr 0 = 0 ∧ Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedMI 0 = 0) ∧ (∀ (alpha : ℝ), alpha ≠ 0 → alpha ^ 2 ≠ 1 → 0 < 1 - Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedCorr alpha ^ 2 ∧ 1 - Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedCorr alpha ^ 2 < 1 ∧ 0 < Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedMI alpha) ∧ (∀ (a1 a2 : ℝ), 0 ≤ a1 → a1 < a2 → a2 < 1 → Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedCorr a1 < Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedCorr a2 ∧ Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedMI a1 < Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedMI a2) ∧ ∀ (bInt beta : ℝ), 0 < bInt → bInt < Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedMI beta → bInt - Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedMI beta < 0 ∧ max 0 ((bInt - Vibe.RealHumanEEGUnityBoundaryAudit.volumeConductedMI beta) / bInt) = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "715a89b8a7ff47371151b48747aa11f36e99949edf2fe8aaff33268fdd520d06"
     },
     {
       "name": "Vibe.RelativisticScatteringAndPositivity.thm_rsp_bloch_nordsieck_ir_cancellation_and_weinberg_soft_theorem",
@@ -27265,6 +27686,61 @@
       "defBodyHash": "e9f41b9a463db1686328bdf11ba812ec5b732ae2415af7b1e4faacee4d4456a5"
     },
     {
+      "name": "Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_2d_plaquette_ks_exact_curl_gauss_c_odd_null_and_scale_ceiling",
+      "module": "Vibe.UnifiedUStarMicroscopicComposites",
+      "signature": "(∀ (sec : Fin 9) (m0 m1 m2 m3 : Fin 3) (v : Fin 9), Vibe.UnifiedUStarMicroscopicComposites.uumcKs2x2GaussResidual sec m0 m1 m2 m3 v = ⟨0, Vibe.UnifiedUStarMicroscopicComposites.uumcZ3Add._proof_1⟩) ∧ (∀ {n : ℕ} (C U V : Matrix (Fin n) (Fin n) ℂ) (ψ0 : Fin n → ℂ), C.mulVec ψ0 = ψ0 → C * U = U * C → C.conjTranspose * V * C = -V → ∀ (T : ℕ), star ((U ^ T).mulVec ψ0) ⬝ᵥ V.mulVec ((U ^ T).mulVec ψ0) = 0) ∧ ∀ (R : ℝ), 3 * 10 ^ 24 ≤ R → 10 ^ 75 < (10 * R) ^ 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "918a62f43c468fd6fc7503b6d730ba60f65edff81b3929abd7770220c39ba988"
+    },
+    {
+      "name": "Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_d4_3d_stencil_rank4_isotropy_and_gauss_poisson_uniqueness",
+      "module": "Vibe.UnifiedUStarMicroscopicComposites",
+      "signature": "(∀ (kx ky kz : ℝ), Vibe.UnifiedUStarMicroscopicComposites.uumcD4Moment2 kx ky kz = 2 * (kx ^ 2 + ky ^ 2 + kz ^ 2) ∧ Vibe.UnifiedUStarMicroscopicComposites.uumcZ3Moment2 kx ky kz = 2 * (kx ^ 2 + ky ^ 2 + kz ^ 2) ∧ Vibe.UnifiedUStarMicroscopicComposites.uumcD4Moment4 kx ky kz = 2 * (kx ^ 2 + ky ^ 2 + kz ^ 2) ^ 2) ∧ (Vibe.UnifiedUStarMicroscopicComposites.uumcD4Moment4 1 1 1 = Vibe.UnifiedUStarMicroscopicComposites.uumcD4Moment4 (√3) 0 0 ∧ Vibe.UnifiedUStarMicroscopicComposites.uumcZ3Moment4 1 1 1 ≠ Vibe.UnifiedUStarMicroscopicComposites.uumcZ3Moment4 (√3) 0 0) ∧ ∀ {n : ℕ} (w : Fin n → Fin n → ℝ), (∀ (u v : Fin n), w u v = w v u) → (∀ (u v : Fin n), 0 ≤ w u v) → (∀ (Φ : Fin n → ℝ), ∑ u, Φ u * Vibe.UnifiedUStarMicroscopicComposites.uumcGraphLaplacian w Φ u = 1 / 2 * ∑ u, ∑ v, w u v * (Φ u - Φ v) ^ 2 ∧ 0 ≤ ∑ u, Φ u * Vibe.UnifiedUStarMicroscopicComposites.uumcGraphLaplacian w Φ u) ∧ ∀ (Φ1 Φ2 : Fin n → ℝ), (∀ (u : Fin n), Vibe.UnifiedUStarMicroscopicComposites.uumcGraphLaplacian w Φ1 u = Vibe.UnifiedUStarMicroscopicComposites.uumcGraphLaplacian w Φ2 u) → ∀ (u v : Fin n), 0 < w u v → Φ1 u - Φ2 u = Φ1 v - Φ2 v",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "7ec4f2603e7f3e7dbfabe58283a92ab5d6ab9cabe374c24b5d685ace25f35630"
+    },
+    {
+      "name": "Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_microscopic_dipole_tree_unitarity_and_exponential_bath_growth",
+      "module": "Vibe.UnifiedUStarMicroscopicComposites",
+      "signature": "(∀ (b D : ℕ), 1 ≤ b → (b - 1) * Vibe.UnifiedUStarMicroscopicComposites.uumcTreeSiteCount b D = b ^ (D + 1) - 1) ∧ (∀ (b D : ℕ), 2 ≤ b → 1 ≤ D → D + 1 < Vibe.UnifiedUStarMicroscopicComposites.uumcTreeSiteCount b D) ∧ (Vibe.UnifiedUStarMicroscopicComposites.uumcTreeSiteCount 3 5 = 364 ∧ Vibe.UnifiedUStarMicroscopicComposites.uumcTreeSiteCount 1 5 = 6) ∧ (∀ {n : ℕ} (U H : Matrix (Fin n) (Fin n) ℂ), U.conjTranspose * U = 1 → U.conjTranspose * H * U = H → ∀ (ψ : Fin n → ℂ) (T : ℕ), Vibe.UnifiedUStarMicroscopicComposites.uumcVecNormSq ((U ^ T).mulVec ψ) = Vibe.UnifiedUStarMicroscopicComposites.uumcVecNormSq ψ ∧ Vibe.UnifiedUStarMicroscopicComposites.uumcVecEnergy H ((U ^ T).mulVec ψ) = Vibe.UnifiedUStarMicroscopicComposites.uumcVecEnergy H ψ ∧ (U.conjTranspose ^ T).mulVec ((U ^ T).mulVec ψ) = ψ) ∧ ∀ {n : ℕ} (U : Matrix (Fin n) (Fin n) ℂ) (ψ : Fin n → ℂ) (c : ℂ), star c * c = 1 → U.mulVec ψ = c • ψ → ∀ (T : ℕ), (U ^ T).mulVec ψ = c ^ T • ψ ∧ star (c ^ T) * c ^ T = 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "fe7db1c76c16907f7787ff3321e7a3f6bf897c6f4b752d5054d84d74936acfe9"
+    },
+    {
+      "name": "Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_two_fermion_pauli_exchange_splitting_and_bosonic_collapse",
+      "module": "Vibe.UnifiedUStarMicroscopicComposites",
+      "signature": "(∀ {M : ℕ} (Ψ : Fin M → Fin M → ℝ), (∀ (x y : Fin M), Ψ x y = -Ψ y x) → ∀ (x : Fin M), Ψ x x = 0) ∧ (∀ {M : ℕ} (φg : Fin M → ℝ), (∃ x, φg x ≠ 0) → 0 < ∑ x, Vibe.UnifiedUStarMicroscopicComposites.uumcSingletPsi φg x x ^ 2) ∧ ∀ {M : ℕ} (V : Fin M → Fin M → ℝ), (∀ (x y : Fin M), V x y = V y x) → ∀ (φg φu : Fin M → ℝ) (εg εu : ℝ), Vibe.UnifiedUStarMicroscopicComposites.uumcTwoBodyPot V (Vibe.UnifiedUStarMicroscopicComposites.uumcSingletPsi φg) = Vibe.UnifiedUStarMicroscopicComposites.uumcDirectJ V φg φg ∧ Vibe.UnifiedUStarMicroscopicComposites.uumcTwoBodyPot V (Vibe.UnifiedUStarMicroscopicComposites.uumcTripletPsi φg φu) = Vibe.UnifiedUStarMicroscopicComposites.uumcDirectJ V φg φu - Vibe.UnifiedUStarMicroscopicComposites.uumcExchangeK V φg φu ∧ εg + εu + Vibe.UnifiedUStarMicroscopicComposites.uumcTwoBodyPot V (Vibe.UnifiedUStarMicroscopicComposites.uumcTripletPsi φg φu) - (2 * εg + Vibe.UnifiedUStarMicroscopicComposites.uumcTwoBodyPot V (Vibe.UnifiedUStarMicroscopicComposites.uumcSingletPsi φg)) = εu - εg + (Vibe.UnifiedUStarMicroscopicComposites.uumcDirectJ V φg φu - Vibe.UnifiedUStarMicroscopicComposites.uumcExchangeK V φg φu - Vibe.UnifiedUStarMicroscopicComposites.uumcDirectJ V φg φg) ∧ (Vibe.UnifiedUStarMicroscopicComposites.uumcDirectJ V φg φg < εu - εg + Vibe.UnifiedUStarMicroscopicComposites.uumcDirectJ V φg φu - Vibe.UnifiedUStarMicroscopicComposites.uumcExchangeK V φg φu → 2 * εg + Vibe.UnifiedUStarMicroscopicComposites.uumcTwoBodyPot V (Vibe.UnifiedUStarMicroscopicComposites.uumcSingletPsi φg) < εg + εu + Vibe.UnifiedUStarMicroscopicComposites.uumcTwoBodyPot V (Vibe.UnifiedUStarMicroscopicComposites.uumcTripletPsi φg φu))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "7f5f84040a0b6d235a4ce180a358cc964728fca88c8abcc3f89832ff6c0b0051"
+    },
+    {
+      "name": "Vibe.UnifiedUStarMicroscopicComposites.thm_uumc_z3_link_matter_gauss_commutation_and_string_tension",
+      "module": "Vibe.UnifiedUStarMicroscopicComposites",
+      "signature": "(∀ (xq xqb x : Fin 4) (e : Fin 4 → Fin 3), Vibe.UnifiedUStarMicroscopicComposites.uumcGaussRing ⟨(↑xq + 1) % 4, ⋯⟩ xqb (Vibe.UnifiedUStarMicroscopicComposites.uumcQuarkHopLinks xq e) x = Vibe.UnifiedUStarMicroscopicComposites.uumcGaussRing xq xqb e x) ∧ (∀ (xq xqb x : Fin 4) (e : Fin 4 → Fin 3), Vibe.UnifiedUStarMicroscopicComposites.uumcGaussRing xq ⟨(↑xqb + 1) % 4, ⋯⟩ (Vibe.UnifiedUStarMicroscopicComposites.uumcAntiquarkHopLinks xqb e) x = Vibe.UnifiedUStarMicroscopicComposites.uumcGaussRing xq xqb e x) ∧ (∀ (xq xqb x : Fin 4) (e : Fin 4 → Fin 3), Vibe.UnifiedUStarMicroscopicComposites.uumcGaussRing xq xqb (Vibe.UnifiedUStarMicroscopicComposites.uumcPlaquetteShift e) x = Vibe.UnifiedUStarMicroscopicComposites.uumcGaussRing xq xqb e x) ∧ (¬∃ e, ∀ (x : Fin 4), Vibe.UnifiedUStarMicroscopicComposites.uumcIsolatedQuarkGauss e x = ⟨0, Vibe.UnifiedUStarMicroscopicComposites.uumcZ3Add._proof_1⟩) ∧ ∀ (gE2 c2 : ℝ), 0 < gE2 → 0 < c2 → Vibe.UnifiedUStarMicroscopicComposites.uumcStringEnergy gE2 c2 0 = 0 ∧ ∀ (r1 r2 : ℕ), r1 < r2 → Vibe.UnifiedUStarMicroscopicComposites.uumcStringEnergy gE2 c2 r1 < Vibe.UnifiedUStarMicroscopicComposites.uumcStringEnergy gE2 c2 r2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "ab0f2f6f352a1b060a27f327b3b42d055c057d68a40ba207ee6056b3c15b676a"
+    },
+    {
       "name": "Vibe.UnitaryLocalLorentzBalancing.thm_ullb_asynchronous_offset_invariance_across_docks",
       "module": "Vibe.UnitaryLocalLorentzBalancing",
       "signature": "(∀ {M : ℕ} (offsets : Fin M → Fin 12) (m : ℕ), Vibe.UnitaryLocalLorentzBalancing.ullbPatchEpochSum offsets m = 0 ∧ Vibe.AsynchronousCovariantQCABounds.acqbFrobSq4 ((1 / ↑(M * (12 * m))) • Vibe.UnitaryLocalLorentzBalancing.ullbPatchEpochSum offsets m) = 0) ∧ (∀ (fx fy : Fin 12), Vibe.UnitaryLocalLorentzBalancing.ullbBondEpochSum fx fy = 0) ∧ ((∀ (f0 : Fin 12), ∑ k, Vibe.AsynchronousCovariantQCABounds.acqbFrameTraceless (Vibe.UnitaryLocalLorentzBalancing.ullbStrideFrame f0 1 ↑k) = 0 ∧ ∑ k, Vibe.AsynchronousCovariantQCABounds.acqbFrameTraceless (Vibe.UnitaryLocalLorentzBalancing.ullbStrideFrame f0 5 ↑k) = 0 ∧ ∑ k, Vibe.AsynchronousCovariantQCABounds.acqbFrameTraceless (Vibe.UnitaryLocalLorentzBalancing.ullbStrideFrame f0 7 ↑k) = 0 ∧ ∑ k, Vibe.AsynchronousCovariantQCABounds.acqbFrameTraceless (Vibe.UnitaryLocalLorentzBalancing.ullbStrideFrame f0 11 ↑k) = 0) ∧ Vibe.AsynchronousCovariantQCABounds.acqbFrobSq4 ((1 / 12) • ∑ k, Vibe.AsynchronousCovariantQCABounds.acqbFrameTraceless (Vibe.UnitaryLocalLorentzBalancing.ullbStrideFrame 0 2 ↑k)) = 1 / 12 ∧ Vibe.AsynchronousCovariantQCABounds.acqbFrobSq4 ((1 / 12) • ∑ k, Vibe.AsynchronousCovariantQCABounds.acqbFrameTraceless (Vibe.UnitaryLocalLorentzBalancing.ullbStrideFrame 0 3 ↑k)) = 5 / 32 ∧ Vibe.AsynchronousCovariantQCABounds.acqbFrobSq4 ((1 / 12) • ∑ k, Vibe.AsynchronousCovariantQCABounds.acqbFrameTraceless (Vibe.UnitaryLocalLorentzBalancing.ullbStrideFrame 0 4 ↑k)) = 1 / 4 ∧ Vibe.AsynchronousCovariantQCABounds.acqbFrobSq4 ((1 / 12) • ∑ k, Vibe.AsynchronousCovariantQCABounds.acqbFrameTraceless (Vibe.UnitaryLocalLorentzBalancing.ullbStrideFrame 0 6 ↑k)) = 3 / 8) ∧ ∀ (offsets₁ offsets₂ : ℤ → Fin 12) (ψ₁ ψ₂ : ℤ → Fin 2 → Vibe.Ninth) (t : ℕ) (y : ℤ), (∀ (z : ℤ), Vibe.AsynchronousCovariantQCABounds.acqbIntDist z y < t → offsets₁ z = offsets₂ z) → (∀ (z : ℤ), Vibe.AsynchronousCovariantQCABounds.acqbIntDist z y ≤ t → ψ₁ z = ψ₂ z) → Vibe.LocalNegativeCorrelationLorentz.lnclLocalSchedApply Vibe.LocalNegativeCorrelationLorentz.lnclLocalNinthQcaStep (fun k z ↦ Vibe.UnitaryLocalLorentzBalancing.ullbOrbitFrame (offsets₁ z) k) t ψ₁ y = Vibe.LocalNegativeCorrelationLorentz.lnclLocalSchedApply Vibe.LocalNegativeCorrelationLorentz.lnclLocalNinthQcaStep (fun k z ↦ Vibe.UnitaryLocalLorentzBalancing.ullbOrbitFrame (offsets₂ z) k) t ψ₂ y",
@@ -27725,6 +28201,61 @@
         "propext"
       ],
       "defBodyHash": "b51e826ca8ce584f20bef0fb89a74ff1a66c7b2224ca7e4593fb940e39934223"
+    },
+    {
+      "name": "Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_detailed_balance_crossover_and_delta27_gap",
+      "module": "Vibe.YangMillsCrossoverAndTightBalaban",
+      "signature": "(∀ (πx πy qxy qyx : ℝ), 0 < πx → 0 < πy → qxy = qyx → πx * qxy * min 1 (πy / πx) = πy * qyx * min 1 (πx / πy)) ∧\n  (∀ (A B σ R T : ℝ),\n      0 < A →\n        have W := fun r t ↦ A * Real.exp (-(B * (r + t) + σ * r * t));\n        -Real.log (W R T * W (R - 1) (T - 1) / (W R (T - 1) * W (R - 1) T)) = σ) ∧\n    ((∀ (p q r : Fin 3), ↑p = 0 ∧ ↑q = 0 ∧ ↑r = 0 ∨ 2 ≤ 2 - Vibe.YangMillsCrossoverAndTightBalaban.ymcbDelta27TwoNormReTr p q r) ∧ {x | Vibe.YangMillsCrossoverAndTightBalaban.ymcbDelta27TwoNormReTr x.1 x.2.1 x.2.2 = 2}.card = 1 ∧ {x | Vibe.YangMillsCrossoverAndTightBalaban.ymcbDelta27TwoNormReTr x.1 x.2.1 x.2.2 = -1}.card = 2 ∧ {x | Vibe.YangMillsCrossoverAndTightBalaban.ymcbDelta27TwoNormReTr x.1 x.2.1 x.2.2 = 0}.card = 24) ∧ ∀ (τ c₀ n : ℝ), 1 / 2 ≤ τ → 0 ≤ c₀ → 0 < n → c₀ / n ≤ 2 * τ * c₀ / n",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "adfc7a88787fb31db4f7718ce14a1a313e79189c1e0effe1837ad0d3ecec47bc"
+    },
+    {
+      "name": "Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_exact_chordal_commutator_coercivity_and_optimal_eps",
+      "module": "Vibe.YangMillsCrossoverAndTightBalaban",
+      "signature": "(∀ (f e ip ε : ℝ), 0 < ε → ε < 1 → |ip| ≤ f * e → (1 - ε) * f ^ 2 - (1 - ε) / ε * e ^ 2 ≤ f ^ 2 + 2 * ip + e ^ 2) ∧\n  (∀ (lam₀ M : ℝ),\n      0 < lam₀ →\n        0 < M →\n          M < lam₀ →\n            have ε_star := √(M / lam₀);\n            0 < ε_star ∧ ε_star < 1 ∧ (1 - ε_star) * (lam₀ - M / ε_star) = (√lam₀ - √M) ^ 2 ∧ 0 < (√lam₀ - √M) ^ 2 ∧ ∀ (ε : ℝ), 0 < ε → ε < 1 → (1 - ε) * (lam₀ - M / ε) ≤ (√lam₀ - √M) ^ 2) ∧\n    ((∀ (a b c : ℝ), (a - b) ^ 2 ≤ 2 * (a ^ 2 + b ^ 2 + c ^ 2)) ∧ ∀ (a b c δ : ℝ), 0 ≤ a → a ≤ δ → 0 ≤ b → b ≤ δ → 0 ≤ c → c ≤ δ → a * b + a * c + b * c ≤ δ * (a + b + c) ∧ (a + b + c) ^ 2 ≤ 3 * (a ^ 2 + b ^ 2 + c ^ 2)) ∧ ∀ (x : ℝ), 0 ≤ x → ∀ (k : ℕ), 3 ≤ k → x ^ (k - 1) / ↑k.factorial ≤ x ^ 2 / 6 * (x / 4) ^ (k - 3)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_strong_coupling_collatz_wielandt_push_and_dual_fail",
+      "module": "Vibe.YangMillsCrossoverAndTightBalaban",
+      "signature": "(∀ (m00 m01 m10 m11 w ρ : ℝ),\n    Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwCert m00 m01 m10 m11 w ρ →\n      ∀ (k : ℕ),\n        have vk := (Vibe.YangMillsCrossoverAndTightBalaban.ymcbWeitzStep m00 m01 m10 m11)^[k] (w, 1);\n        0 ≤ vk.1 ∧ 0 ≤ vk.2 ∧ vk.1 ≤ ρ ^ k * w ∧ vk.2 ≤ ρ ^ k) ∧\n  (∀ (m00 m01 m10 m11 : ℝ), Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwFailWitness m00 m01 m10 m11 → ∀ (w ρ : ℝ), 0 < w → ρ < 1 → ¬(m00 * w + m01 ≤ ρ * w ∧ m10 * w + m11 ≤ ρ)) ∧ (Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwCert (5801 / 10000) (4641 / 10000) (1098 / 10000) (8733 / 10000) (11166 / 10000) (996 / 1000) ∧ Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwFailWitness (5872 / 10000) (4698 / 10000) (1109 / 10000) (8818 / 10000)) ∧ Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwCert (5836 / 10000) (4669 / 10000) (1142 / 10000) (8705 / 10000) (11244 / 10000) (999 / 1000) ∧ Vibe.YangMillsCrossoverAndTightBalaban.ymcbCwFailWitness (5872 / 10000) (4697 / 10000) (1148 / 10000) (8748 / 10000)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e0ae72648cc857bfbd749627fa9a02e376619e63ba0ff8141360318525dc5241"
+    },
+    {
+      "name": "Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_su3_det1_projection_and_s3_gradient_sharpening",
+      "module": "Vibe.YangMillsCrossoverAndTightBalaban",
+      "signature": "(∀ (c : ℝ), 2 / 3 * (1 - c ^ 2) * (1 + 2 * c) ^ 2 ≤ (69 + 11 * √33) / 64) ∧ (69 + 11 * √33) / 64 < 8 / 3 ∧ (∀ (M₁ M₂ : ℝ), 0 < M₁ → 0 < M₂ → 2 * M₁ * M₂ / (M₁ + M₂) ≤ (M₁ + M₂) / 2 ∧ ∀ (t y : ℝ), -1 ≤ t → t ≤ 1 → y ≤ M₁ * (t + 1) → y ≤ M₂ * (1 - t) → y ≤ 2 * M₁ * M₂ / (M₁ + M₂)) ∧ ∀ (θ : ℝ), Real.sin θ ^ 2 = 1 - Real.cos θ ^ 2 ∧ Real.sin θ ^ 2 ≤ 1 ∧ (|Real.cos θ| = 1 → Real.sin θ = 0)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vibe.YangMillsCrossoverAndTightBalaban.thm_ymcb_tight_balaban_twostep_schur_and_uv_compression",
+      "module": "Vibe.YangMillsCrossoverAndTightBalaban",
+      "signature": "(∀ (φ : ℝ), φ ^ 2 / 2 - φ ^ 4 / 24 ≤ 1 - Real.cos φ) ∧ (∀ (c₀ σ₁ σ₂ γ₁ γ₂ : ℝ), 0 < c₀ → 0 < γ₁ → 0 < γ₂ → 0 < Vibe.YangMillsCrossoverAndTightBalaban.ymcbTwoStepFloor c₀ σ₁ σ₂ γ₁ γ₂ ∧ 1 / Vibe.YangMillsCrossoverAndTightBalaban.ymcbTwoStepFloor c₀ σ₁ σ₂ γ₁ γ₂ = σ₁ ^ 2 * σ₂ ^ 2 / c₀ + σ₂ ^ 2 / γ₁ + 1 / γ₂) ∧ (∀ (a b : ℝ), Real.exp 1 ≤ a → a < b → a / Real.log a < b / Real.log b) ∧ 1 / 10 * (1527864 / 2000000) < (√(1527864 / 1000000) - √24 * (139 / 1000 + Vibe.YangMillsCrossoverAndTightBalaban.ymcbExpTailUb (3 * (139 / 1000)))) ^ 2 / 2 ∧ 1 / 10 * (1527864 / 3000000) < (√(1527864 / 1000000) - √24 * (131 / 1000 + Vibe.YangMillsCrossoverAndTightBalaban.ymcbExpTailUb (2 * √3 * (131 / 1000)))) ^ 2 / 3 ∧ 2 * (Real.log ↑Vibe.YangMillsCrossoverAndTightBalaban.ymcbMuAllRat + 1) / ((139 / 1000) ^ 2 * (1 - (139 / 1000) ^ 2 / 12)) ≤ 3953 / Real.log 3953 ∧ 3 * (Real.log ↑Vibe.YangMillsCrossoverAndTightBalaban.ymcbMuAllRat + 1) / ((131 / 1000) ^ 2 * (1 - (131 / 1000) ^ 2 / 9)) ≤ 7155 / Real.log 7155 ∧ 327 * 3953 < 1295542 ∧ 351 * 7155 < 2512024",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f2f6dbbb603ac09f2c07f19af21797b6ecbc1cc8a890706dc18a3b3c92ff5fef"
     },
     {
       "name": "Vibe.YMContinuumReduction.thm_ymr_continuum_extrapolation_error_bound",

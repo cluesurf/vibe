@@ -1603,10 +1603,12 @@ export function certifyS3K3BoundIntervalProof(rMax = 3.0, nSub = 2000): S3K3Inte
       qk = ivMul(qk, qIv);
     }
     const ratio = ivDiv(qIv, ivPoint((maxM + 1) * (maxM + 2)));
+    const ratioDa = ivDiv(qIv, ivPoint(maxM * (maxM + 3)));
     const tailFac = ivDiv(ratio, ivSub(IV_ONE, ratio));
+    const tailFacDa = ivDiv(ratioDa, ivSub(IV_ONE, ratioDa));
     const f1aFull = ivNew(f1a.lo, ivAdd(f1a, ivMul(lastF1, tailFac)).hi);
     const f2aFull = ivNew(f2a.lo, ivAdd(f2a, ivMul(lastF2, tailFac)).hi);
-    const daFull = ivNew(da.lo, ivAdd(da, ivMul(lastDa, tailFac)).hi);
+    const daFull = ivNew(da.lo, ivAdd(da, ivMul(lastDa, tailFacDa)).hi);
     const f1 = ivAdd(IV_ONE, ivMul(xIv, f1aFull));
     const f2 = ivAdd(IV_ONE, ivMul(xIv, f2aFull));
     const dVal = ivAdd(ivRat(1, 24), ivMul(xIv, daFull));
@@ -2223,7 +2225,17 @@ export function buildTorus4TwoStepBalabanEigs(): Torus4TwoStepBalaban {
       ((cIdx >> 3) & 1) * 2,
     ];
     const q2K = qLinkAt(bigK2x);
-    const src = cIdx === 0 ? cmatScale(heff1ByCoarse[0]!, 1 / (lam1Opt * lam1Opt)) : heff1ByCoarse[cIdx]!;
+    if (cIdx !== 0) {
+      let q2NormSq = 0;
+      for (let i = 0; i < 12; i += 1) {
+        q2NormSq += q2K.re[i]! * q2K.re[i]! + q2K.im[i]! * q2K.im[i]!;
+      }
+      if (q2NormSq >= 1e-24) {
+        throw new Error(`Step 2 aliasing must vanish on nonzero coset cIdx=${cIdx}: ||q2||^2=${q2NormSq}`);
+      }
+      continue;
+    }
+    const src = cmatScale(heff1ByCoarse[0]!, 1 / (lam1Opt * lam1Opt));
     for (let i = 0; i < 12; i += 1) {
       for (let j = 0; j < 12; j += 1) {
         const ar = q2K.re[i]! * src.re[i * 12 + j]! - q2K.im[i]! * src.im[i * 12 + j]!;

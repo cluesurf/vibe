@@ -1,6 +1,6 @@
 {
   "name": "@cluesurf/vibe",
-  "version": "2.15.0",
+  "version": "2.16.0",
   "description": "A discrete possible universe Ω",
   "license": "MIT",
   "repository": "github:cluesurf/vibe",
@@ -162,6 +162,34 @@
     "./physics/lorentz-rg-self-sync-and-finite-link-gauge": {
       "types": "./host/code/physics/lorentz-rg-self-sync-and-finite-link-gauge.d.ts",
       "import": "./host/code/physics/lorentz-rg-self-sync-and-finite-link-gauge.js"
+    },
+    "./physics/yang-mills-crossover-and-tight-balaban": {
+      "types": "./host/code/physics/yang-mills-crossover-and-tight-balaban.d.ts",
+      "import": "./host/code/physics/yang-mills-crossover-and-tight-balaban.js"
+    },
+    "./physics/chiral-overlap-luscher-measure-and-gauged-smg": {
+      "types": "./host/code/physics/chiral-overlap-luscher-measure-and-gauged-smg.d.ts",
+      "import": "./host/code/physics/chiral-overlap-luscher-measure-and-gauged-smg.js"
+    },
+    "./physics/dynamical-husk-backreaction-and-quadrupole-gw": {
+      "types": "./host/code/physics/dynamical-husk-backreaction-and-quadrupole-gw.d.ts",
+      "import": "./host/code/physics/dynamical-husk-backreaction-and-quadrupole-gw.js"
+    },
+    "./physics/parameter-free-yukawa-and-k19-bounds": {
+      "types": "./host/code/physics/parameter-free-yukawa-and-k19-bounds.d.ts",
+      "import": "./host/code/physics/parameter-free-yukawa-and-k19-bounds.js"
+    },
+    "./physics/unified-u-star-microscopic-composites": {
+      "types": "./host/code/physics/unified-u-star-microscopic-composites.d.ts",
+      "import": "./host/code/physics/unified-u-star-microscopic-composites.js"
+    },
+    "./physics/real-human-eeg-unity-boundary-audit": {
+      "types": "./host/code/physics/real-human-eeg-unity-boundary-audit.d.ts",
+      "import": "./host/code/physics/real-human-eeg-unity-boundary-audit.js"
+    },
+    "./physics/asymptotic-qldpc-and-nonamenable-thermodynamics": {
+      "types": "./host/code/physics/asymptotic-qldpc-and-nonamenable-thermodynamics.d.ts",
+      "import": "./host/code/physics/asymptotic-qldpc-and-nonamenable-thermodynamics.js"
     }
   },
   "files": [
