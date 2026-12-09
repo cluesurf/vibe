@@ -660,9 +660,9 @@ function buildSurfaceCover(g: FiniteGroupSpec): SurfaceComplex {
       const pu = pathToRoot(u)
       for (const [v, e, dir] of at(adj, u)) {
         const parU = parent[u]
-        if (parU !== null && parU[0] === v && parU[1] === e) continue
+        if (parU !== undefined && parU !== null && parU[0] === v && parU[1] === e) continue
         const parV = parent[v]
-        if (parV !== null && parV[0] === u && parV[1] === e) continue
+        if (parV !== undefined && parV !== null && parV[0] === u && parV[1] === e) continue
         const pv = pathToRoot(v)
         const cyc = new Int32Array(nE)
         for (const [pe, d] of pu) cyc[pe] = cyc[pe]! + d
@@ -755,7 +755,7 @@ export interface Product4DCodeAudit {
   readonly hxRows: readonly (readonly SparseEntry[])[]
   readonly hxCols: readonly (readonly SparseEntry[])[]
   readonly mxCols: readonly (readonly SparseEntry[])[]
-  readonly lxSparse: readonly (readonly SparseEntry[])[]
+  readonly lxPacked: readonly Int32Array[]
 }
 
 function sparseMulDefectsZ(
@@ -797,7 +797,7 @@ export function buildProduct4DCode(
   name: string,
   ga: FiniteGroupSpec,
   gb: FiniteGroupSpec,
-  options: { readonly swapDualForPrimalMutant?: boolean } = {},
+  options: { readonly swapDualForPrimalMutant?: boolean; readonly retainDecoderData?: boolean } = {},
 ): Product4DCodeAudit {
   const sa = buildSurfaceCover(ga)
   const sb = buildSurfaceCover(gb)
@@ -913,92 +913,175 @@ export function buildProduct4DCode(
     rows.reduce((m, r) => (r.length > m ? r.length : m), 0)
 
   const k = 2 + sa.b1 * sb.b1
-  const lzSparse: SparseEntry[][] = []
-  const lxSparse: SparseEntry[][] = []
-
-  lzSparse.push(Array.from({ length: fa }, (_, f) => ({ idx: f * vb, val: 1 })))
-  lxSparse.push(Array.from({ length: vb }, (_, w) => ({ idx: w, val: 1 })))
-  lzSparse.push(Array.from({ length: fb }, (_, f) => ({ idx: f2a + f2b + f, val: 1 })))
-  lxSparse.push(Array.from({ length: va }, (_, v) => ({ idx: f2a + f2b + v * fb, val: 1 })))
-
-  const nzOf = (arr: Uint8Array): SparseEntry[] => {
-    const out: SparseEntry[] = []
-    for (let i = 0; i < arr.length; i++) {
-      if (arr[i]! !== 0) out.push({ idx: i, val: arr[i]! })
-    }
-    return out
-  }
-  for (let i = 0; i < sa.b1; i++) {
-    const za = nzOf(at(sa.h1Cycles, i))
-    const xa = nzOf(at(sa.h1Cocycles, i))
-    for (let j = 0; j < sb.b1; j++) {
-      const zb = nzOf(at(sb.h1Cycles, j))
-      const xb = nzOf(at(sb.h1Cocycles, j))
-      const vz: SparseEntry[] = []
-      for (const a of za) {
-        for (const b of zb) vz.push({ idx: f2a + a.idx * eb + b.idx, val: (a.val * b.val) % 3 })
-      }
-      const vx: SparseEntry[] = []
-      for (const a of xa) {
-        for (const b of xb) vx.push({ idx: f2a + a.idx * eb + b.idx, val: (a.val * b.val) % 3 })
-      }
-      lzSparse.push(vz)
-      lxSparse.push(vx)
-    }
-  }
-
-  // Optional live mutant: confuse primal 2-cycles L_Z for dual 2-cocycles L_X
-  const lxAudited = options.swapDualForPrimalMutant ? lzSparse : lxSparse
-
   const hxCols = colsOf(hxRows, f2)
   const hzCols = colsOf(hzRows, f2)
   const mxCols = colsOf(mxRows, f1)
 
-  const checkOrth = (
-    matCols: readonly (readonly SparseEntry[])[],
-    vecs: readonly (readonly SparseEntry[])[],
-  ): number => {
-    let defects = 0
-    const acc = new Map<number, number>()
-    for (const v of vecs) {
-      acc.clear()
-      for (const { idx, val } of v) {
-        for (const { idx: row, val: mv } of at(matCols, idx)) {
-          acc.set(row, (acc.get(row) ?? 0) + val * mv)
+  const packNz = (arr: Uint8Array): Int32Array => {
+    let cnt = 0
+    for (let i = 0; i < arr.length; i++) if (arr[i]! !== 0) cnt++
+    const out = new Int32Array(cnt)
+    let p = 0
+    for (let i = 0; i < arr.length; i++) {
+      const v = arr[i]!
+      if (v !== 0) out[p++] = (i << 2) | v
+    }
+    return out
+  }
+  const zaPacked = sa.h1Cycles.map(packNz)
+  const xaPacked = sa.h1Cocycles.map(packNz)
+  const zbPacked = sb.h1Cycles.map(packNz)
+  const xbPacked = sb.h1Cocycles.map(packNz)
+
+  // Stream logical rows through a single reused Int32Array buffer (packed as (idx << 2) | val)
+  // to avoid tens of millions of heap objects on high-rank rungs while checking every entry exactly.
+  const rowBuf = new Int32Array(f2)
+  const forEachLogical = (
+    useDual: boolean,
+    fn: (rowIdx: number, buf: Int32Array, len: number) => void,
+  ): void => {
+    let len0 = 0
+    if (!useDual) {
+      for (let f = 0; f < fa; f++) rowBuf[len0++] = ((f * vb) << 2) | 1
+    } else {
+      for (let w = 0; w < vb; w++) rowBuf[len0++] = (w << 2) | 1
+    }
+    fn(0, rowBuf, len0)
+
+    let len1 = 0
+    if (!useDual) {
+      for (let f = 0; f < fb; f++) rowBuf[len1++] = ((f2a + f2b + f) << 2) | 1
+    } else {
+      for (let v = 0; v < va; v++) rowBuf[len1++] = ((f2a + f2b + v * fb) << 2) | 1
+    }
+    fn(1, rowBuf, len1)
+
+    let rowIdx = 2
+    for (let i = 0; i < sa.b1; i++) {
+      const av = useDual ? at(xaPacked, i) : at(zaPacked, i)
+      for (let j = 0; j < sb.b1; j++) {
+        const bv = useDual ? at(xbPacked, j) : at(zbPacked, j)
+        let len = 0
+        for (let ai = 0; ai < av.length; ai++) {
+          const ap = av[ai]!
+          const aIdx = ap >>> 2
+          const aVal = ap & 3
+          const base = f2a + aIdx * eb
+          for (let bi = 0; bi < bv.length; bi++) {
+            const bp = bv[bi]!
+            const bIdx = bp >>> 2
+            const bVal = bp & 3
+            rowBuf[len++] = ((base + bIdx) << 2) | ((aVal * bVal) % 3)
+          }
         }
-      }
-      for (const s of acc.values()) {
-        if (s % 3 !== 0) defects++
+        fn(rowIdx++, rowBuf, len)
       }
     }
-    return defects
   }
 
-  const hxLzDefects = checkOrth(hxCols, lzSparse)
-  const hzLxDefects = checkOrth(hzCols, lxAudited)
-  const primalVsDualHzLzNonzero = checkOrth(hzCols, lzSparse)
+  // Optional live mutant: confuse primal 2-cycles L_Z for dual 2-cocycles L_X
+  const useDualForLx = !options.swapDualForPrimalMutant
+  const retainDecoder = options.retainDecoderData ?? f2 <= 4000
 
-  const lxInv: SparseEntry[][] = Array.from({ length: f2 }, () => [])
-  for (let b = 0; b < lxAudited.length; b++) {
-    for (const { idx, val } of at(lxAudited, b)) at(lxInv, idx).push({ idx: b, val })
+  const accHx = new Int32Array(f1)
+  const touchedHx = new Int32Array(f1)
+  const accHz = new Int32Array(f3)
+  const touchedHz = new Int32Array(f3)
+  const accPair = new Int32Array(k)
+  const touchedPair = new Int32Array(k)
+
+  const countMatVecDefects = (
+    matCols: readonly (readonly SparseEntry[])[],
+    buf: Int32Array,
+    len: number,
+    acc: Int32Array,
+    touched: Int32Array,
+  ): number => {
+    let nt = 0
+    for (let t = 0; t < len; t++) {
+      const packed = buf[t]!
+      const idx = packed >>> 2
+      const val = packed & 3
+      const col = at(matCols, idx)
+      for (let ci = 0; ci < col.length; ci++) {
+        const entry = col[ci]!
+        const r = entry.idx
+        if (acc[r] === 0) touched[nt++] = r
+        acc[r] = acc[r]! + val * entry.val
+      }
+    }
+    let def = 0
+    for (let i = 0; i < nt; i++) {
+      const r = touched[i]!
+      if (acc[r]! % 3 !== 0) def++
+      acc[r] = 0
+    }
+    return def
   }
+
+  // Pass 1 over L_X: audit H_Z L_X^T = 0, measure CSR column degrees, optionally snapshot for decoder
+  let hzLxDefects = 0
+  let totalLxNnz = 0
+  const lxColDeg = new Int32Array(f2)
+  const lxPackedRetained: Int32Array[] = []
+  forEachLogical(useDualForLx, (_rowIdx, buf, len) => {
+    hzLxDefects += countMatVecDefects(hzCols, buf, len, accHz, touchedHz)
+    totalLxNnz += len
+    for (let t = 0; t < len; t++) {
+      const idx = buf[t]! >>> 2
+      lxColDeg[idx] = lxColDeg[idx]! + 1
+    }
+    if (retainDecoder) lxPackedRetained.push(buf.slice(0, len))
+  })
+
+  // Pass 2 over L_X: build compact flat CSR transpose lxInv (packed as (rowIdx << 2) | val)
+  const lxInvOff = new Int32Array(f2 + 1)
+  for (let c = 0; c < f2; c++) lxInvOff[c + 1] = lxInvOff[c]! + lxColDeg[c]!
+  const lxInvCur = Int32Array.from(lxInvOff)
+  const lxInvData = new Int32Array(totalLxNnz)
+  forEachLogical(useDualForLx, (rowIdx, buf, len) => {
+    for (let t = 0; t < len; t++) {
+      const packed = buf[t]!
+      const idx = packed >>> 2
+      const val = packed & 3
+      const pos = lxInvCur[idx]!
+      lxInvCur[idx] = pos + 1
+      lxInvData[pos] = (rowIdx << 2) | val
+    }
+  })
+
+  // Pass 3 over L_Z: audit H_X L_Z^T = 0, H_Z L_Z^T != 0, and exact k x k Kronecker pairing L_Z L_X^T = I_k
+  let hxLzDefects = 0
+  let primalVsDualHzLzNonzero = 0
   let sympDefects = 0
   let diagOnes = 0
-  const accPair = new Map<number, number>()
-  for (let a = 0; a < lzSparse.length; a++) {
-    accPair.clear()
-    for (const { idx, val } of at(lzSparse, a)) {
-      for (const { idx: b, val: xv } of at(lxInv, idx)) {
-        accPair.set(b, (accPair.get(b) ?? 0) + val * xv)
+  forEachLogical(false, (a, buf, len) => {
+    hxLzDefects += countMatVecDefects(hxCols, buf, len, accHx, touchedHx)
+    primalVsDualHzLzNonzero += countMatVecDefects(hzCols, buf, len, accHz, touchedHz)
+    let np = 0
+    for (let t = 0; t < len; t++) {
+      const packed = buf[t]!
+      const idx = packed >>> 2
+      const val = packed & 3
+      const start = lxInvOff[idx]!
+      const end = lxInvOff[idx + 1]!
+      for (let p = start; p < end; p++) {
+        const entry = lxInvData[p]!
+        const b = entry >>> 2
+        const xv = entry & 3
+        if (accPair[b] === 0) touchedPair[np++] = b
+        accPair[b] = accPair[b]! + val * xv
       }
     }
-    const diag = (accPair.get(a) ?? 0) % 3
+    const diag = accPair[a]! % 3
     if (diag === 1) diagOnes++
     else sympDefects++
-    for (const [b, s] of accPair.entries()) {
-      if (b !== a && s % 3 !== 0) sympDefects++
+    for (let i = 0; i < np; i++) {
+      const b = touchedPair[i]!
+      if (b !== a && accPair[b]! % 3 !== 0) sympDefects++
+      accPair[b] = 0
     }
-  }
+  })
 
   const coverDegree = ga.order * gb.order
   return {
@@ -1026,11 +1109,11 @@ export function buildProduct4DCode(
     dzKunnethExact: Math.min(fa, fb, sa.sys1Exact * sb.sys1Exact),
     dxKunnethExact: Math.min(va, vb, sa.cosys1Exact * sb.cosys1Exact),
     commutatorWt4Trap: sa.commutatorClosesWt4 || sb.commutatorClosesWt4,
-    mxRows,
-    hxRows,
-    hxCols,
-    mxCols,
-    lxSparse: lxAudited,
+    mxRows: retainDecoder ? mxRows : [],
+    hxRows: retainDecoder ? hxRows : [],
+    hxCols: retainDecoder ? hxCols : [],
+    mxCols: retainDecoder ? mxCols : [],
+    lxPacked: lxPackedRetained,
   }
 }
 
@@ -1307,9 +1390,12 @@ export function eval4DSingleShot(
     totalResSyn += resWt
     let logErr = resWt > 0
     if (!logErr) {
-      for (const lx of code.lxSparse) {
+      for (const lx of code.lxPacked) {
         let dot = 0
-        for (const e of lx) dot += e.val * eZ[e.idx]!
+        for (let i = 0; i < lx.length; i++) {
+          const e = lx[i]!
+          dot += (e & 3) * eZ[e >>> 2]!
+        }
         if (dot % 3 !== 0) {
           logErr = true
           break
@@ -1538,7 +1624,7 @@ function applyPrimOp(re: Float64Array, im: Float64Array, nQubits: number, op: Pr
         im[j] = si * ai + co * bi
       }
     }
-  } else {
+  } else if (op.kind === 'ccx') {
     const b0 = bit(op.c0)
     const b1 = bit(op.c1)
     const bt = bit(op.t)

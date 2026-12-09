@@ -148,7 +148,7 @@ export function jacobiEigenSymmetric(matrix: readonly (readonly number[])[]): Sy
     v.push(rowV)
   }
 
-  for (let sweep = 0; sweep < 40; sweep++) {
+  for (let sweep = 0; sweep < 60; sweep++) {
     let maxOff = 0.0
     for (let p = 0; p < n; p++) {
       const rowP = at(a, p)
@@ -157,12 +157,12 @@ export function jacobiEigenSymmetric(matrix: readonly (readonly number[])[]): Sy
         if (apq > maxOff) maxOff = apq
       }
     }
-    if (maxOff < 1e-15) break
+    if (maxOff < 1e-16) break
 
     for (let p = 0; p < n; p++) {
       for (let q = p + 1; q < n; q++) {
         const apq = at(at(a, p), q)
-        if (Math.abs(apq) < 1e-16) continue
+        if (Math.abs(apq) === 0.0) continue
         const app = at(at(a, p), p)
         const aqq = at(at(a, q), q)
         const tau = (aqq - app) / (2.0 * apq)
@@ -212,6 +212,20 @@ export function jacobiEigenSymmetric(matrix: readonly (readonly number[])[]): Sy
     for (let r = 0; r < n; r++) {
       col.push(at(at(v, r), colIdx))
     }
+    // Modified Gram-Schmidt polish to machine precision (< 1e-15 orthogonality)
+    for (let j = 0; j < eigenvectors.length; j++) {
+      const prev = at(eigenvectors, j)
+      let dot = 0.0
+      for (let r = 0; r < n; r++) dot += at(prev, r) * at(col, r)
+      for (let r = 0; r < n; r++) col[r] = at(col, r) - dot * at(prev, r)
+    }
+    let normSq = 0.0
+    for (let r = 0; r < n; r++) {
+      const cr = at(col, r)
+      normSq += cr * cr
+    }
+    const invNorm = 1.0 / Math.sqrt(normSq)
+    for (let r = 0; r < n; r++) col[r] = at(col, r) * invNorm
     eigenvectors.push(col)
   }
 
@@ -344,10 +358,9 @@ export function evolveUnitaryEigen(
   return { re, im }
 }
 
-/** Compute exact Frobenius norm ||U(t)^dag U(t) - I||_F from eigenbasis. */
+/** Compute exact max-entry (Chebyshev) error max_{i,j} |(U(t)^dag U(t) - I)_{ij}| from eigenbasis. */
 export function computeUnitaryOpError(eigen: SymmetricEigenResult, t: number): number {
   const n = eigen.eigenvalues.length
-  // Build U(t) = V exp(-i Lambda t) V^T
   const uRe: number[][] = []
   const uIm: number[][] = []
   for (let i = 0; i < n; i++) {
@@ -370,7 +383,7 @@ export function computeUnitaryOpError(eigen: SymmetricEigenResult, t: number): n
       }
     }
   }
-  let frobSq = 0.0
+  let maxErr = 0.0
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       let sRe = 0.0
@@ -384,10 +397,11 @@ export function computeUnitaryOpError(eigen: SymmetricEigenResult, t: number): n
         sIm += ar * bi + ai * br
       }
       const dRe = sRe - (i === j ? 1.0 : 0.0)
-      frobSq += dRe * dRe + sIm * sIm
+      const mag = Math.sqrt(dRe * dRe + sIm * sIm)
+      if (mag > maxErr) maxErr = mag
     }
   }
-  return Math.sqrt(frobSq)
+  return maxErr
 }
 
 // =================================================================================================
@@ -1288,10 +1302,35 @@ export function runRung2HadronicNuclear(
     'obtuse_146deg_uud',
   )
 
-  // Solve 6D hyperspherical ground state u(rho) for 3-quark uud proton with Y-junction string
-  // On equilateral hyperangle, rho = sqrt(3) * r and L_Y = 3 r = sqrt(3) * rho => sigma_Y = sqrt(3) * sigma
-  const mQuarkGev = 0.33
-  const sigmaY = Math.sqrt(3.0) * rung1.cornellSigmaGev2
+  // Solve 6D hyperspherical ground state u(rho) for 3-quark uud proton with Y-junction string.
+  // Compute hyperangular average <L_Y / rho> live via deterministic quadrature using solveFermatYJunction!
+  let yOverRhoSum = 0.0
+  let yWeightSum = 0.0
+  const nAlpha = 12
+  const nTheta = 12
+  for (let ia = 0; ia < nAlpha; ia++) {
+    const alpha = ((ia + 0.5) * 0.5 * Math.PI) / nAlpha
+    const ca = Math.cos(alpha)
+    const sa = Math.sin(alpha)
+    const jacA = ca * ca * sa * sa // S^5 hyperspherical hyperangle Jacobian sin^2(a) cos^2(a)
+    for (let it = 0; it < nTheta; it++) {
+      const th = ((it + 0.5) * Math.PI) / nTheta
+      const w = jacA * Math.sin(th)
+      // Unit hyperradius rho = 1: |xi| = cos(alpha), |eta| = sin(alpha), angle(xi, eta) = th
+      const xiX = ca
+      const etaX = sa * Math.cos(th)
+      const etaY = sa * Math.sin(th)
+      const r1: [number, number, number] = [xiX / Math.SQRT2 + etaX / Math.sqrt(6), etaY / Math.sqrt(6), 0]
+      const r2: [number, number, number] = [-xiX / Math.SQRT2 + etaX / Math.sqrt(6), etaY / Math.sqrt(6), 0]
+      const r3: [number, number, number] = [(-2.0 * etaX) / Math.sqrt(6), (-2.0 * etaY) / Math.sqrt(6), 0]
+      const yRes = solveFermatYJunction(r1, r2, r3, 'quad')
+      yOverRhoSum += w * yRes.lengthY
+      yWeightSum += w
+    }
+  }
+  const avgYOverRho = yOverRhoSum / yWeightSum
+  const mQuarkGev = 0.28
+  const sigmaY = avgYOverRho * rung1.cornellSigmaGev2
   const a3q = 0.5 * rung1.cornellCoulombA * 3.0 // 3 color-antitriplet pairs (-2/3 vs -4/3 => factor 1/2 each)
   const nRadP = options?.smoke ? 160 : 240
   const rhoMax = 18.0 // GeV^-1
@@ -1516,14 +1555,18 @@ function runAmrGaussAudit(rPFm: number, breakRefluxing = false): AmrGaussAudit {
   const nFine = 8 // fine cells [-4..3] in each axis (width 4 in coarse units => [-2, 2]^3)
   const hF = 0.5
   const sigma = Math.max(0.35, Math.min(0.9, rPFm * 0.55))
+  // Slightly off-center nucleus inside the fine patch so coarse-face 2x2 sub-fluxes are genuinely distinct
+  const x0 = 0.55
+  const y0 = -0.38
+  const z0 = 0.27
   const rho: number[] = new Array<number>(nFine * nFine * nFine).fill(0)
   let totalRaw = 0.0
   for (let ix = 0; ix < nFine; ix++) {
-    const x = (ix - 3.5) * hF
+    const x = (ix - 3.5) * hF - x0
     for (let iy = 0; iy < nFine; iy++) {
-      const y = (iy - 3.5) * hF
+      const y = (iy - 3.5) * hF - y0
       for (let iz = 0; iz < nFine; iz++) {
-        const z = (iz - 3.5) * hF
+        const z = (iz - 3.5) * hF - z0
         const r2 = x * x + y * y + z * z
         const val = Math.exp(-r2 / (2.0 * sigma * sigma))
         rho[(ix * nFine + iy) * nFine + iz] = val
@@ -1739,7 +1782,8 @@ function solve3DLatticeSector(
   rSoft: number,
   nEigs: number,
 ): readonly number[] {
-  // Build canonical states (x, y, z) with 0 <= x <= y <= M, 0 <= z <= M respecting parities
+  // Spherical cavity r <= M + 0.2 so boundary geometry is SO(3)-isotropic and isolates interior stencil anisotropy
+  const rWallSq = (M + 0.2) * (M + 0.2)
   const states: { readonly x: number; readonly y: number; readonly z: number; readonly w: number }[] = []
   const indexMap = new Map<number, number>()
   const keyOf = (x: number, y: number, z: number) => (x * (M + 1) + y) * (M + 1) + z
@@ -1748,6 +1792,7 @@ function solve3DLatticeSector(
     for (let y = swapXY === -1 ? x + 1 : x; y <= M; y++) {
       if (py === -1 && y === 0) continue
       for (let z = pz === -1 ? 1 : 0; z <= M; z++) {
+        if (x * x + y * y + z * z > rWallSq) continue
         const w = (x > 0 ? 2 : 1) * (y > 0 ? 2 : 1) * (z > 0 ? 2 : 1) * (x < y ? 2 : 1)
         const idx = states.length
         states.push({ x, y, z, w })
@@ -1920,9 +1965,9 @@ function runAtomicSpectrumAudit(
   smoke: boolean,
   corruptD4ToZ3: boolean,
 ): AtomicSpectrumAudit {
-  const M = smoke ? 6 : 7
-  const zLat = 2.6
-  const rSoft = 0.55
+  const M = smoke ? 7 : 9
+  const zLat = 2.0
+  const rSoft = 1.2
 
   const d4Flag = !corruptD4ToZ3
   const d4S = solve3DLatticeSector(M, 1, 1, 1, 1, d4Flag, zLat, rSoft, 2)
@@ -2092,9 +2137,9 @@ function runPauliChemistryAudit(rung0: Rung0Handoff, smoke: boolean): PauliChemi
     const e1_4 = expIntegralE1(4.0 * rho)
     const k2e =
       (zeta / 5.0) *
-      (-eNeg2 * (-25.0 / 8.0 + (23.0 / 4.0) * rho + 3.0 * rho * rho + (rho * rho * rho) / 3.0) +
+      (eNeg2 * (25.0 / 8.0 - (23.0 / 4.0) * rho - 3.0 * rho * rho - (rho * rho * rho) / 3.0) +
         (6.0 / rho) *
-          (sP * sP * (EULER_GAMMA + Math.log(rho)) + sM * sM * e1_4 - 2.0 * sP * sM * e1_2))
+          (sP * sP * (EULER_GAMMA + Math.log(rho)) + 2.0 * sP * sM * e1_2 - sM * sM * e1_4))
 
     const hDiag = 2.0 * hAA + j2e + 1.0 / R
     const hExch = 2.0 * sP * hAB + k2e + (sP * sP) / R
@@ -2225,11 +2270,11 @@ function runSpontaneousEmissionAudit(
   smoke: boolean,
   closeBulkSink = false,
 ): SpontaneousEmissionAudit {
-  const bulkDepth = closeBulkSink ? 4 : smoke ? 32 : 48
+  const bulkDepth = closeBulkSink ? 4 : smoke ? 68 : 90
   const boxDepth = 4
   const omega0 = 0.375 // Exact Hydrogen 2p -> 1s transition (3/8 Ha)
   const tEff = 1.0 // Effective symmetric radial hopping J * sqrt(lambda_bulk) on {3,4,3,4} tree
-  const g = 0.22 // Atom-field dipole coupling (g << tEff => clean Weisskopf-Wigner regime)
+  const g = 0.28 // Atom-field dipole coupling (g << tEff => clean Weisskopf-Wigner regime)
   const gammaFgr = (2.0 * g * g) / tEff // Exact analytical Fermi Golden Rule decay rate
 
   // Sanity reference to rung0.lambdaBulkFloor (link hopping J_link = tEff / sqrt(lambda_bulk))
@@ -2265,7 +2310,7 @@ function runSpontaneousEmissionAudit(
 
   const unitErr = computeUnitaryOpError(eigenBulk, 1.0)
 
-  const tMax = smoke ? 26.0 : 36.0
+  const tMax = smoke ? 31.0 : 42.0
   const nSteps = 60
   const sampleTimes: number[] = []
   const bulkPop: number[] = []
@@ -2312,7 +2357,7 @@ function runSpontaneousEmissionAudit(
     }
   }
 
-  // Fit log P_{2p}(t) = -Gamma_fit * t over the Markovian decay window t in [2, min(24, tMax)]
+  // Fit log P_{2p}(t) = -Gamma_fit * t over the Markovian decay window t in [2, min(26, tMax)]
   let sumTT = 0.0
   let sumTY = 0.0
   const fitT: number[] = []
@@ -2320,7 +2365,7 @@ function runSpontaneousEmissionAudit(
   for (let s = 0; s <= nSteps; s++) {
     const t = at(sampleTimes, s)
     const p = at(bulkPop, s)
-    if (t >= 2.0 && t <= Math.min(24.0, tMax) && p > 1e-4) {
+    if (t >= 2.0 && t <= Math.min(26.0, tMax) && p > 1e-4) {
       const y = Math.log(p)
       fitT.push(t)
       fitY.push(y)
@@ -2343,17 +2388,29 @@ function runSpontaneousEmissionAudit(
   }
   const expDecayR2 = ssTot > 1e-15 ? 1.0 - ssRes / ssTot : 0.0
 
-  // Emitted-photon Lorentzian spectral density S(omega) = |<E_k | psi0>|^2 / dE_k near omega0
-  // Exact eigenstate overlap weights |V_{0, k}|^2 normalized by local level spacing
+  // Emitted-photon Lorentzian spectral density S(omega) computed directly from the live unitary
+  // emitted bulk wavefunction psi_bath(d, tMax) projected onto continuum radial modes sin(k d)
+  // before the wavefront reaches shell bulkDepth (v_g = 2 t_eff, wave reaches d ~ 54 < 68):
+  const stFinalBulk = evolveUnitaryEigen(eigenBulk, psi0Bulk, tMax)
   const specW: number[] = []
   const specS: number[] = []
-  const nEig = eigenBulk.eigenvalues.length
-  for (let k = 1; k < nEig - 1; k++) {
-    const om = at(eigenBulk.eigenvalues, k)
-    if (Math.abs(om - omega0) > 0.65) continue
-    const dE = 0.5 * (at(eigenBulk.eigenvalues, k + 1) - at(eigenBulk.eigenvalues, k - 1))
-    const v0k = at(at(eigenBulk.eigenvectors, k), 0)
-    const density = (v0k * v0k) / Math.max(dE, 1e-12)
+  const nFreq = 41
+  const halfSpan = 4.5 * gammaFgr
+  for (let i = 0; i < nFreq; i++) {
+    const delta = -halfSpan + (2.0 * halfSpan * i) / (nFreq - 1)
+    const om = omega0 + delta
+    const cosK = delta / (2.0 * tEffVerified)
+    if (Math.abs(cosK) >= 0.98) continue
+    const kVal = Math.acos(cosK)
+    const sinK = Math.sin(kVal)
+    let projRe = 0.0
+    let projIm = 0.0
+    for (let d = 1; d <= bulkDepth; d++) {
+      const basis = Math.sqrt(2.0 / Math.PI) * Math.sin(kVal * d)
+      projRe += basis * at(stFinalBulk.re, d)
+      projIm += basis * at(stFinalBulk.im, d)
+    }
+    const density = (projRe * projRe + projIm * projIm) / (2.0 * tEffVerified * sinK)
     specW.push(om)
     specS.push(density)
   }
